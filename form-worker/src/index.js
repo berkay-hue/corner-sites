@@ -5,21 +5,63 @@ import { EmailMessage } from "cloudflare:email";
 import { platform, cleanup, keepDays } from "./platform.js";
 import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
-import { generate, genCleanup } from "./generate.js";
+import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
 import { chatbot, botCleanup } from "./chatbot.js";
+import { SITES } from "./sites.js";
 
-const MAX_FIELDS = 30, MAX_LEN = 5000, RATE = 5; // 10 dakikada IP başına en fazla RATE gönderim
+// 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
+// site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
+const MAX_FIELDS = 30, MAX_LEN = 5000, RATE = 5, NET_RATE = 10, MAIL_DAY = 200;
+
+// Bizim Pages projelerimiz: blog-deploy.yml'deki "web-${host%%.*}" adları (app.* alt alanları hariç: "web-app" bizim değil)
+// ve sites.js önizlemeleri (web-brandcorner, web-smcapp). PAGES_PROJECTS (virgüllü) verilirse sabit liste yerine o kullanılır.
+const PAGES = ["web-saascorner", "web-cornergroup", "web-socialmediacorner", "web-salescorner", "web-yalcinberkay", "web-brandcorner", "web-wishceo"];
+const LOCAL = new Set(["localhost", "127.0.0.1"]);
+
+function pagesProjects(env) {
+  const list = env.PAGES_PROJECTS ? String(env.PAGES_PROJECTS).split(",").map(p => p.trim()).filter(Boolean) : PAGES;
+  return [...new Set([...list, ...Object.values(SITES).map(s => s.preview).filter(Boolean)])];
+}
+// <proje>.pages.dev ya da tek etiketli <dal>.<proje>.pages.dev (sites.js previewSite ile aynı biçim)
+const ownPages = (env, h) => pagesProjects(env).some(p => {
+  const tail = `${p}.pages.dev`;
+  return h === tail || (h.endsWith("." + tail) && /^[a-z0-9-]+$/.test(h.slice(0, -tail.length - 1)));
+});
 
 function allowedOrigin(env, origin) {
   if (!origin) return null;
+  let u;
+  try { u = new URL(origin); } catch { return null; }
+  // http yalnız yerel geliştirmede (localhost, 127.0.0.1); öbür her origin https olmalı
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && LOCAL.has(u.hostname))) return null;
   // DEV_ORIGINS: yalnızca yerel geliştirme (wrangler dev --var), canlıda tanımlı değil
   if ((env.DEV_ORIGINS || "").split(",").includes(origin)) return origin;
-  let h;
-  try { h = new URL(origin).hostname; } catch { return null; }
-  const ok = env.ALLOWED_HOSTS.split(",").some(d => h === d || h === "www." + d) || /^web-[a-z]+\.pages\.dev$|\.web-[a-z]+\.pages\.dev$/.test(h);
+  const h = u.hostname;
+  const ok = String(env.ALLOWED_HOSTS || "").split(",").some(d => d && (h === d || h === "www." + d)) || ownPages(env, h);
   return ok ? origin : null;
+}
+
+// Hız sınırı anahtarı: IPv4 /24, IPv6 /48 (ipPrefix'in /64'ü kısaltılır; IPv4-mapped IPv6 IPv4 sayılır)
+function netPrefix(ip) {
+  const p = ipPrefix(ip);
+  if (p.endsWith("::/64")) return p.split(":").slice(0, 3).join(":") + "::/48";
+  const v4 = p.split(".");
+  return v4.length === 4 ? `${v4.slice(0, 3).join(".")}.0/24` : p;
+}
+
+function mailCap(env) {
+  const v = env.SUBMIT_MAIL_DAY;
+  if (v === undefined || v === null || String(v).trim() === "") return MAIL_DAY;
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 ? n : MAIL_DAY;
+}
+
+// gen_usage'ta koşullu artış (generate.js reserve, atomik): item | false (sınır dolu) | null (tablo yok, sınır atlanır)
+async function counter(env, day, item) {
+  try { return (await reserve(env.DB, day, [item])).ok ? item : false; }
+  catch (e) { if (/no such table/i.test(e?.message || "")) return null; throw e; }
 }
 
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
@@ -55,7 +97,7 @@ export default {
     // Onaylı gönderilerin yayın kuyruğu (src/publish.js); PUBLISH_ENABLED kapalıyken 503 not_ready, D1'e dokunmaz
     if (url.pathname.startsWith("/publish/")) return publish(req, url, env, origin);
     // brandcorner.co platformu: üyelik ve panel
-    if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver);
+    if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver, ctx);
     if (url.pathname !== "/submit" || req.method !== "POST") return json({ ok: false }, 404, origin);
     if (!origin) return json({ ok: false, error: "origin" }, 403, null);
 
@@ -69,14 +111,26 @@ export default {
     if (!fields.length) return json({ ok: false, error: "empty" }, 400, origin);
 
     const ip = req.headers.get("cf-connecting-ip") || "";
-    const { n } = await env.DB.prepare("SELECT count(*) n FROM submissions WHERE ip = ? AND created_at > datetime('now', '-10 minutes')").bind(ip).first();
-    if (n >= RATE) return json({ ok: false, error: "rate" }, 429, origin);
-
     const site = new URL(origin).hostname.replace(/^www\./, "");
     const page = String(data.page || "/").slice(0, 300);
-    const row = await env.DB.prepare("INSERT INTO submissions (site, page, fields, ip, ua) VALUES (?, ?, ?, ?, ?) RETURNING id, created_at")
-      .bind(site, page, JSON.stringify(fields), ip, (req.headers.get("user-agent") || "").slice(0, 300)).first();
-    await deliver(env, { ...row, site, page, fields });
+    const now = Date.now(), day = genDay(now);
+    // Ağ öneki başına 10 dakikalık sabit pencere (gen_usage, genCleanup 2 günde siler); /64 içinde adres değiştirmek aşmaz
+    const net = await counter(env, day, { name: "net", kind: "sn", key: await keyOf(env, day, "sn", `${netPrefix(ip)}|${Math.floor(now / 600e3)}`), inc: 1, max: NET_RATE });
+    if (net === false) return json({ ok: false, error: "rate" }, 429, origin);
+    // Tam IP sınırı: sayma ve yazma tek ifadede (eşzamanlı istekler aynı sayıyı okuyup sınırı aşamaz); ip sütunu bugünkü gibi ham IP
+    const row = await env.DB.prepare("INSERT INTO submissions (site, page, fields, ip, ua) SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM submissions WHERE ip = ? AND created_at > datetime('now', '-10 minutes')) < ? RETURNING id, created_at")
+      .bind(site, page, JSON.stringify(fields), ip, (req.headers.get("user-agent") || "").slice(0, 300), ip, RATE).first();
+    if (!row) {
+      if (net) await env.DB.prepare(DECR).bind(1, day, net.key).run();
+      return json({ ok: false, error: "rate" }, 429, origin);
+    }
+    // Site başına günlük e-posta tavanı: aşan kayıt D1'de kalır, e-postası gitmez; error 'mail_cap' cron'da da denenmez
+    const cap = mailCap(env);
+    // *.pages.dev önizlemeleri tek kovada: dal etiketi istemcinin seçtiği Origin'den gelir (x1., x2. … ayrı site sayılıp tavanı çoğaltmasın)
+    const capSite = site.endsWith(".pages.dev") ? "pages.dev" : site;
+    const mail = cap > 0 ? await counter(env, day, { name: "mail", kind: "sm", key: await keyOf(env, day, "sm", capSite), inc: 1, max: cap }) : false;
+    if (mail === false) await env.DB.prepare("UPDATE submissions SET error = 'mail_cap' WHERE id = ?").bind(row.id).run();
+    else await deliver(env, { ...row, site, page, fields });
     return json({ ok: true }, 200, origin);
   },
 
@@ -91,7 +145,8 @@ export default {
       try { await cmsTick(env, fetch, { d1: Math.max(0, 50 - used.d1), sub: Math.max(0, 50 - used.sub) }); } catch (e) { console.log("cms", e?.message?.slice(0, 80)); }
       return;
     }
-    const { results } = await env.DB.prepare("SELECT * FROM submissions WHERE emailed = 0 ORDER BY id LIMIT 50").all();
+    // Günlük e-posta tavanını aşmış kayıtlar (error 'mail_cap') tekrar denenmez
+    const { results } = await env.DB.prepare("SELECT * FROM submissions WHERE emailed = 0 AND (error IS NULL OR error <> 'mail_cap') ORDER BY id LIMIT 50").all();
     for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
     // YouTube saklama kuralı (src/oauth.js ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir

@@ -15,7 +15,7 @@
 // A9b plan: aynı koşullarla girişli kullanıcı (account) ve users.plan varsa (migrations/0018_plans.sql) üretim aylık plan
 // sayacından (gen_month, src/plans.js) düşer; anon/IP günlük hakları yerine kullanıcı günlük tavanı (GEN_USER_PER_DAY) ve global
 // tavan. /gen/stock pro|enterprise'da sınırsız; demo/basic'te ömür boyu stock_trial (1) deneme görseli: arama hak kullanılana
-// dek açık, hak POST /gen/stock/use ile düşer (gen_usage day STOCK_TRIAL_DAY, kind 'pt'; foto başına tekrar kaydı 'pi'). /gen/quota plan, month, stock (anahtar +
+// dek açık, hak /gen/stock aramasında düşer (gen_usage day STOCK_TRIAL_DAY, kind 'pt'; /gen/stock/use yalnız durum döner). /gen/quota plan, month, stock (anahtar +
 // plan ya da kullanılmamış deneme) ve deneme planında stock_trial {limit, used} taşır. 0018 yoksa anonim akış.
 // A15: GEN_LOGIN_REQUIRED="1" (wrangler.toml) → oturumsuz /gen/* 401 login_required, /gen/quota plan "anon" left 0; anon/IP
 // günlük hakları (GEN_PER_DAY) bu bayrakla fiilen kullanılmaz. demo planı (src/plans.js): aylık değil deneme boyunca TOPLAM
@@ -59,6 +59,9 @@ export const limits = env => ({
   anon: int(env.GEN_PER_DAY, 3), ip: int(env.GEN_IP_PER_DAY, 10), cap: int(env.GEN_DAILY_CAP, 300),
   ra: int(env.GEN_REFINE_PER_DAY, 9), ri: int(env.GEN_REFINE_IP_PER_DAY, 30),
 });
+// Demo alt tavanı: demo planının üretim/refine birimleri 'all'a ek olarak günlük tek 'dc' anahtarında da sayılır
+// (GEN_DAILY_CAP_DEMO, varsayılan GEN_DAILY_CAP'in %40'ı); demo hesapları global tavanı tek başına doldurup ücretli planları 429'a düşüremez.
+export const demoCap = (env, L = limits(env)) => int(env.GEN_DAILY_CAP_DEMO, Math.max(GEN_UNITS, Math.floor(L.cap * 0.4)));
 
 // Europe/Istanbul günü (sabit UTC+3) ve bir sonraki gece yarısı (21:00 UTC)
 const OFFSET = 3 * 3600e3;
@@ -668,13 +671,18 @@ async function producePlan(c, v, req, post, save, a) {
   if (P.trial_ended) return fail("trial_ended", 403, origin, { plan: P.plan, ...trialOut(P) });
   let m, off;
   try { ({ m, off } = await planCounts(db, month, uid, a.user, P)); } catch (e) { if (noTable(e)) return null; throw e; }
-  const [uK, allK, ridK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "all"), keyOf(env, day, "rid", `u:${uid}:${v.rid}`)]);
-  const n = await counts(db, day, { u: uK, all: allK, rid: ridK });
+  // rid anahtarı kullanıcı + tür (lb|vg) bağlı: linkedin'de harcanan rid /gen/video'da tekrar sayılmaz
+  const dmax = P.plan === "demo" ? demoCap(env, L) : 0;
+  const [uK, allK, ridK, dK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "all"), keyOf(env, day, "rid", `u:${uid}:${mk}:${v.rid}`),
+    dmax ? keyOf(env, day, "dc", "demo") : null]);
+  const n = await counts(db, day, { u: uK, all: allK, rid: ridK, ...(dK && { demo: dK }) });
   const pq = (nn, mo) => planQuota(L, U, P, nn, { ...m, [mk]: mo }, mk);
   const limit = (scope, nn, mo) => fail("limit", 429, origin, { ...pq(nn, mo), scope, ...(scope === "plan" && { kind: KIND_NAME[mk] }) });
-  // aynı rid ile 1 tekrar: aylık hak ve kullanıcı günlük tavanından düşmez, global'den düşer
+  // rid satırı: 0 yeni, 2 sürüyor/kullanıldı (normal deneme 2 ayırır, başarıda 2 kalır), 1 = faturalı başarısız deneme sonrası
+  // tek ücretsiz tekrar hakkı. Tekrar aylık hak ve kullanıcı günlük tavanından düşmez, global'den (ve demo alt tavanından) düşer.
   const retry = n.rid === 1;
-  const full = !retry && m[mk] + 1 > mmax ? "plan" : !retry && n.u + 1 > U ? "user" : n.all + GEN_UNITS > L.cap ? "global" : null;
+  const full = !retry && m[mk] + 1 > mmax ? "plan" : !retry && n.u + 1 > U ? "user"
+    : n.all + GEN_UNITS > L.cap || (dK && n.demo + GEN_UNITS > dmax) ? "global" : null;
   if (full) return limit(full, n, m[mk]);
 
   if (!(await turnstile(env, io.fetch, v.ts, ip))) return fail("bot", 403, origin);
@@ -683,10 +691,13 @@ async function producePlan(c, v, req, post, save, a) {
     mo: { name: "mo", month, user: uid, kind: mk, inc: 1, max: mmax - off[mk] },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
     all: { name: "all", kind: "all", key: allK, inc: GEN_UNITS, max: L.cap },
-    rid: { name: "rid", kind: "rid", key: ridK, inc: 1, max: 2 },
+    rid: { name: "rid", kind: "rid", key: ridK, inc: 2, max: 2 },
+    rr: { name: "rid", kind: "rid", key: ridK, inc: 1, max: 2 },
+    ...(dK && { demo: { name: "demo", kind: "dc", key: dK, inc: GEN_UNITS, max: dmax } }),
   };
+  const dm = it.demo ? [it.demo] : [];
   let mode = retry ? "retry" : "normal";
-  const tasi = md => md === "retry" ? [it.all, it.rid] : [it.mo, it.u, it.all, ...(n.rid < 2 ? [it.rid] : [])];
+  const tasi = md => md === "retry" ? [it.all, ...dm, it.rr] : [it.mo, it.u, it.all, ...dm, ...(n.rid < 2 ? [it.rid] : [])];
   let r = await reserve(db, day, tasi(mode));
   if (!r.ok && r.failed.length === 1 && r.failed[0] === "rid") { mode = "normal"; n.rid = 2; r = await reserve(db, day, tasi(mode)); }
   if (!r.ok) {
@@ -728,6 +739,11 @@ async function producePlan(c, v, req, post, save, a) {
       const res = await db.prepare(UPSERT).bind(day, rfK, "rf", 1, 1).all();
       if (res?.results?.length) refund = [it.mo, it.u];
     } catch (e) { console.log("gen rf", e?.message?.slice(0, 80)); }
+    // faturalı kalan başarısız deneme: rid 2 → 1, aynı rid + aynı tür ile tek ücretsiz tekrar açılır (başarıda ya da rf iadesinde
+    // 2 kalır → tekrar ücretli)
+    if (!refund.length && reserved.includes(it.rid)) {
+      try { await db.prepare(DECR).bind(1, day, ridK).run(); } catch (e) { console.log("gen rid", e?.message?.slice(0, 80)); }
+    }
   }
   for (const i of refund) if (after[i.name] !== undefined) after[i.name] = Math.max(0, after[i.name] - i.inc);
   await batchLater(ctx, db, [...decr(db, day, refund), daily(db, day, inc)]);
@@ -805,18 +821,21 @@ async function refinePlan(c, v, a) {
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
   let m;
   try { ({ m } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P)); } catch (e) { if (noTable(e)) return null; throw e; }
-  const [uK, anonK, allK, raK] = await Promise.all([
+  const dmax = a.P.plan === "demo" ? demoCap(env, L) : 0;
+  const [uK, anonK, allK, raK, dK] = await Promise.all([
     keyOf(env, day, "u", uid), keyOf(env, day, "anon", v.anon), keyOf(env, day, "all"), keyOf(env, day, "ra", `u:${uid}`),
+    dmax ? keyOf(env, day, "dc", "demo") : null,
   ]);
-  const n = await counts(db, day, { u: uK, anon: anonK, all: allK, ra: raK });
+  const n = await counts(db, day, { u: uK, anon: anonK, all: allK, ra: raK, ...(dK && { demo: dK }) });
   const pq = nn => planQuota(L, U, a.P, nn, m);
   if (n.u < 1 && n.anon < 1) return fail("bad_input", 400, origin, { field: "anon", ...pq(n) });
-  const full = n.ra + 1 > L.ra ? "user" : n.all + REFINE_UNITS > L.cap ? "global" : null;
+  const full = n.ra + 1 > L.ra ? "user" : n.all + REFINE_UNITS > L.cap || (dK && n.demo + REFINE_UNITS > dmax) ? "global" : null;
   if (full) return fail("limit", 429, origin, { ...pq(n), scope: full });
 
   const items = [
     { name: "ra", kind: "ra", key: raK, inc: 1, max: L.ra },
     { name: "all", kind: "all", key: allK, inc: REFINE_UNITS, max: L.cap },
+    ...(dK ? [{ name: "demo", kind: "dc", key: dK, inc: REFINE_UNITS, max: dmax }] : []),
   ];
   const r = await reserve(db, day, items);
   if (!r.ok) return fail("limit", 429, origin, { ...pq(n), scope: r.failed.includes("ra") ? "user" : "global" });
@@ -897,7 +916,8 @@ async function event(c) {
 // /gen/stock (GET): Pexels fotoğraf araması; kullanıcı Stüdyo'da sahneye görseli kendi seçer. Anahtar yalnız sunucuda
 // (PEXELS_API_KEY secret); yoksa 503 not_ready. Oturumsuz (Bearer yok/geçersiz, ACCOUNTS kapalı) → 401 login_required;
 // A9b: girişli ama plan pro|enterprise değil (ya da 0018 yok) → 403 plan {need:"pro"}; 25.11: demo/basic deneme hakkı
-// (stock_trial) kullanılmamışsa arama açık, kullanıldıysa 403 plan {need:"pro", trial_used:true}. Arama hak düşürmez; kullanıcı, IP ve günlük
+// (stock_trial) kullanılmamışsa arama açık, kullanıldıysa 403 plan {need:"pro", trial_used:true}. 29.11 #11: deneme hakkı ARAMADA düşer (pt, reserve içinde;
+// /gen/stock/use artık yazmaz); deneme aramaları ayrıca günlük global "trial|day" (#20) ve saatlik "trial|<saat>" ile sınırlı. Kullanıcı, IP ve günlük
 // toplam sayaçla sınırlı (su / st / sa). lang=tr|en → Pexels locale (tr-TR / en-US): Türkçe konularda daha iyi sonuç.
 // Yanıt ince: yalnız kimlik, boyut, alt, fotoğrafçı, Pexels sayfası ve src.medium/large/large2x (yalnız images.pexels.com);
 // üst akış hatası ayrıntısız 502; Pexels'in kendi oran sınırı (429) → 429 limit {scope:"global"}. Üst akış başarısızsa sayaçlar
@@ -979,8 +999,9 @@ async function stockRoute(c) {
   // Deneme aramaları ayrıca hepsi birlikte saatlik 'sd' (GEN_STOCK_TRIAL_PER_HOUR, 40) alt tavanında: demo hesaplar 'sh'yi
   // doldurup Pro'nun sahne aramasını o saat durduramaz (aşım 429 scope "trial", per "hour").
   const hour = new Date(Date.now() + OFFSET).toISOString().slice(11, 13);
-  const [uK, ipK, allK, hK, ukK, tdK] = await Promise.all([keyOf(env, day, "su", String(a.user.id)), keyOf(env, day, "st", ipPrefix(ip)), keyOf(env, day, "sa", "global"),
-    keyOf(env, day, "sh", "global|" + hour), keyOf(env, day, "sk", `${a.user.id}|${hour}`), trial ? keyOf(env, day, "sd", "trial|" + hour) : null]);
+  const [uK, ipK, allK, hK, ukK, tdK, tgK] = await Promise.all([keyOf(env, day, "su", String(a.user.id)), keyOf(env, day, "st", ipPrefix(ip)), keyOf(env, day, "sa", "global"),
+    keyOf(env, day, "sh", "global|" + hour), keyOf(env, day, "sk", `${a.user.id}|${hour}`), trial ? keyOf(env, day, "sd", "trial|" + hour) : null,
+    trial ? keyOf(env, day, "sd", "trial|day") : null]);
   const items = [
     // deneme kullanıcısı (demo/basic) hak harcanana kadar arayabilir; ücretsiz hesaplar Pro'nun paylaştığı günlük toplamı
     // tüketmesin diye günlük arama tavanı GEN_STOCK_TRIAL_PER_DAY (varsayılan 20) ile daraltılır
@@ -989,14 +1010,25 @@ async function stockRoute(c) {
     { name: "all", kind: "sa", key: allK, inc: 1, max: int(env.GEN_STOCK_PER_DAY, STOCK_DAY_MAX) },
     { name: "hour", kind: "sh", key: hK, inc: 1, max: int(env.GEN_STOCK_PER_HOUR, 180) },
     { name: "uhour", kind: "sk", key: ukK, inc: 1, max: int(env.GEN_STOCK_USER_PER_HOUR, 40) },
-    ...(trial ? [{ name: "trial_hour", kind: "sd", key: tdK, inc: 1, max: int(env.GEN_STOCK_TRIAL_PER_HOUR, 40) }] : []),
+    ...(trial ? [
+      { name: "trial_hour", kind: "sd", key: tdK, inc: 1, max: int(env.GEN_STOCK_TRIAL_PER_HOUR, 40) },
+      // deneme aramaları birlikte günlük alt tavan (GEN_STOCK_TRIAL_PER_DAY_GLOBAL, 200): Pro'nun paylaştığı 'sa' günlük toplamı korunur
+      { name: "trial_day", kind: "sd", key: tgK, inc: 1, max: int(env.GEN_STOCK_TRIAL_PER_DAY_GLOBAL, 200) },
+      // deneme hakkı aramanın kendisinde düşer (istemci /gen/stock/use çağırmasa da); Pexels başarısızsa iade ile geri gelir
+      { name: "trial", kind: "pt", key: trial.key, inc: 1, max: trial.limit, day: STOCK_TRIAL_DAY },
+    ] : []),
   ];
   const r = await reserve(db, day, items);
   if (!r.ok) {
     const f = r.failed;
-    return fail("limit", 429, origin, { scope: f.includes("user") || f.includes("uhour") ? "user" : f.includes("ip") ? "ip" : f.includes("trial_hour") ? "trial" : "global",
+    // eşzamanlı başka arama son hakkı aldı → 403 trial_used (önceden okunan used'a bakmadan)
+    if (f.includes("trial")) return fail("plan", 403, origin, { need: "pro", trial_used: true, stock_trial: { limit: trial.limit, used: trial.limit } });
+    return fail("limit", 429, origin, { scope: f.includes("user") || f.includes("uhour") ? "user" : f.includes("ip") ? "ip" : f.includes("trial_hour") || f.includes("trial_day") ? "trial" : "global",
       ...(f.includes("hour") || f.includes("uhour") || f.includes("trial_hour") ? { per: "hour" } : {}) });
   }
+  // yanıtta harcama ÖNCESİ görünüm (sayaç DB'de düştü): used 1 dönerse istemci (studyo-kabuk stokDurum) D.stock true iken
+  // 'acik' sayar → Pro gibi davranır (blog kapak + H2 görselleri, /use atlanır); 'deneme'de kalır, /use DB'den güncel used döner
+  const tv = trial && { limit: trial.limit, used: Math.max(0, Math.min(trial.limit, r.n.trial - 1)) };
   const u = new URL(type === "video" ? STOCK_VIDEO_URL : STOCK_URL);
   u.searchParams.set("query", q);
   u.searchParams.set("per_page", String(STOCK_PER_PAGE));
@@ -1026,80 +1058,41 @@ async function stockRoute(c) {
     if (!data || !Array.isArray(data.videos)) return iade("upstream", 502);
     const videos = data.videos.slice(0, STOCK_PER_PAGE).map(v => stockVideo(v, o)).filter(Boolean);
     const total = Number.isFinite(data.total_results) ? data.total_results : videos.length;
-    return json({ ok: true, type, videos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(trial && { stock_trial: trialView(trial) }) }, 200, origin);
+    return json({ ok: true, type, videos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(trial && { stock_trial: tv }) }, 200, origin);
   }
   if (!data || !Array.isArray(data.photos)) return iade("upstream", 502);
   const photos = data.photos.slice(0, STOCK_PER_PAGE).map(stockPhoto).filter(Boolean);
   const total = Number.isFinite(data.total_results) ? data.total_results : photos.length;
-  return json({ ok: true, photos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(trial && { stock_trial: trialView(trial) }) }, 200, origin);
+  return json({ ok: true, photos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(trial && { stock_trial: tv }) }, 200, origin);
 }
 
 // 25.11 Pexels deneme hakkı: stock false olan planda (demo/basic) hesap başına ÖMÜR BOYU P.stock_trial görsel. Sayaç gen_usage'ta
 // sabit day STOCK_TRIAL_DAY ('stock_trial'; tarih değil → genCleanup silmez), kind 'pt', anahtar keyOf(salt|stock_trial|pt|uid);
 // göç gerekmez. Demo denemesi bittiyse (trial_ended) hak yok. Dönüş {limit, used, key} ya da null (deneme yok / sınırsız plan).
 export const STOCK_TRIAL_DAY = "stock_trial";
-// pid verilirse (Pexels fotoğraf kimliği) aynı sorguda o fotoğrafın "harcandı" kaydı da okunur: {pkey, pdone} (bkz. stockUseRoute).
-async function stockTrial(c, a, pid) {
+async function stockTrial(c, a) {
   const limit = Number(a?.P?.stock_trial) || 0;
   if (!a?.P || a.P.stock || limit <= 0 || a.P.trial_ended) return null;
-  const uid = String(a.user.id);
-  const key = await keyOf(c.env, STOCK_TRIAL_DAY, "pt", uid);
-  const pkey = pid ? await keyOf(c.env, STOCK_TRIAL_DAY, "pi", `${uid}|${pid}`) : null;
-  const n = await counts(c.db, STOCK_TRIAL_DAY, pkey ? { t: key, p: pkey } : { t: key });
-  return { limit, used: Math.min(limit, n.t), key, ...(pkey && { pkey, pdone: n.p > 0 }) };
+  const key = await keyOf(c.env, STOCK_TRIAL_DAY, "pt", String(a.user.id));
+  const n = await counts(c.db, STOCK_TRIAL_DAY, { t: key });
+  return { limit, used: Math.min(limit, n.t), key };
 }
 const trialView = t => ({ limit: t.limit, used: t.used });
 
-// POST /gen/stock/use: kullanıcı görseli sahneye EKLEDİĞİ an çağrılır. pro|enterprise → {ok, unlimited:true} (sayaç yok);
-// deneme planı → koşullu tek UPSERT (n + 1 <= limit) ile atomik düşüm: iki eşzamanlı çağrıdan yalnız biri geçer; hak bittiyse
-// 403 plan {need:"pro", trial_used:true}. Gövde isteğe bağlı ({id}: Pexels fotoğraf kimliği).
-// 25.11 tekrar güvenliği (göçsüz): id verilirse hak düşümüyle AYNI db.batch'te gen_usage'a "harcandı" kaydı yazılır
-// (day STOCK_TRIAL_DAY, kind 'pi', anahtar keyOf(salt|stock_trial|pi|uid|id), tavan 1; ham id saklanmaz). Yanıtı zaman aşımına
-// uğrayan istemci aynı id ile yeniden denerse hak bitmiş olsa da {ok, charged:false, repeat:true, stock_trial} döner, ikinci
-// düşüm olmaz. Eşzamanlı aynı-id iki çağrı: biri düşer, öbürününki geri alınır → kayıt görülür, repeat. Farklı id ile hak
-// bittiyse 403 (eskisi gibi). id'siz çağrı eskisi gibi (kayıt yok, tekrar 403).
-// "Harcandı" kaydı YALNIZ hak düşümü (pt) aynı batch'te başarılıysa yazılır (PI_UPSERT: changes() > 0 koşulu; batch tek işlem,
-// bir önceki deyim pt). Böylece hak düşmeyen bir istek kısa süre de olsa 'pi' kaydı bırakmaz; aynı anda aynı id ile gelen
-// başka istek onu "tekrar" sayıp hak düşmeden 200 alamaz.
-export const PI_UPSERT = "INSERT INTO gen_usage (day, key, kind, n) SELECT ?, ?, ?, ? WHERE changes() > 0 ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + excluded.n WHERE gen_usage.n + excluded.n <= ? RETURNING n";
+// POST /gen/stock/use: kullanıcı görseli sahneye EKLEDİĞİ an çağrılır. pro|enterprise → {ok, unlimited:true} (sayaç yok).
+// 29.11: deneme hakkı artık /gen/stock aramasında düşer (istemci bu ucu atlasa da hak yer); bu uç deneme planında YALNIZ
+// durumu döner {ok, charged:false, stock_trial} — sayaç yazmaz, tekrar/eşzamanlı çağrı ikinci düşüm yapamaz (idempotent).
+// Gövde isteğe bağlı ({id}: Pexels fotoğraf kimliği; yalnız biçim denetlenir, eski istemci uyumu).
 async function stockUseRoute(c) {
-  const { env, db, origin, body } = c;
+  const { env, origin, body } = c;
   if (body && body.id !== undefined && !(Number.isSafeInteger(body.id) && body.id > 0)) return fail("bad_input", 400, origin, { field: "id" });
   if (!env.PEXELS_API_KEY) return fail("not_ready", 503, origin);
   const a = await account(c);
   if (!a) return fail("login_required", 401, origin);
   if (a.P?.stock) return json({ ok: true, charged: false, unlimited: true }, 200, origin);
-  const pid = body?.id;
-  const t = a.P ? await stockTrial(c, a, pid) : null;
+  const t = a.P ? await stockTrial(c, a) : null;
   if (!t) return fail("plan", 403, origin, { need: "pro", ...(a.P?.trial_ended && { trial_ended: true }) });
-  const used = { need: "pro", trial_used: true, stock_trial: { limit: t.limit, used: t.limit } };
-  const repeat = async () => {
-    const n = await counts(db, STOCK_TRIAL_DAY, { t: t.key });
-    return json({ ok: true, charged: false, repeat: true, stock_trial: { limit: t.limit, used: Math.min(t.limit, Math.max(1, n.t)) } }, 200, origin);
-  };
-  if (t.pdone) return repeat();
-  if (t.used >= t.limit) return fail("plan", 403, origin, used);
-  if (!t.pkey) {
-    const r = await reserve(db, STOCK_TRIAL_DAY, [{ name: "t", kind: "pt", key: t.key, inc: 1, max: t.limit }]);
-    if (!r.ok) return fail("plan", 403, origin, used);
-    return json({ ok: true, charged: false, stock_trial: { limit: t.limit, used: r.n.t } }, 200, origin);
-  }
-  const pdone = async () => (await counts(db, STOCK_TRIAL_DAY, { p: t.pkey })).p > 0;
-  const res = await db.batch([
-    db.prepare(UPSERT).bind(STOCK_TRIAL_DAY, t.key, "pt", 1, t.limit),
-    db.prepare(PI_UPSERT).bind(STOCK_TRIAL_DAY, t.pkey, "pi", 1, 1),
-  ]);
-  const ptRow = res[0]?.results?.[0], piRow = res[1]?.results?.[0];
-  // hak düşmedi (pi de yazılmadı): eşzamanlı aynı-id çağrı önce düşürdüyse kayıt var → repeat; yoksa hak bitmiş
-  if (!ptRow) return (await pdone()) ? repeat() : fail("plan", 403, origin, used);
-  if (!piRow) {
-    // hak düştü ama kayıt yazılamadı: eşzamanlı aynı-id çağrı önce işaretledi → bizim düşümümüzü geri al, repeat
-    const back = () => db.prepare(DECR).bind(1, STOCK_TRIAL_DAY, t.key).run().then(repeat);
-    if (await pdone()) return back();
-    // kayıt yok (changes() beklenmedik 0 döndü): hak düşmüş kalsın, kaydı ayrıca yaz; arada aynı id işaretlediyse geri al
-    if (!(await db.prepare(UPSERT).bind(STOCK_TRIAL_DAY, t.pkey, "pi", 1, 1).first())) return back();
-  }
-  return json({ ok: true, charged: false, stock_trial: { limit: t.limit, used: Number(ptRow.n) } }, 200, origin);
+  return json({ ok: true, charged: false, stock_trial: trialView(t) }, 200, origin);
 }
 
 // W2 (26.11) + 27.11 seslendirme: POST /gen/tts → ElevenLabs REST, yanıt audio/mpeg.
@@ -1125,7 +1118,8 @@ async function stockUseRoute(c) {
 //  - ornek:true → "Dinle": metin sunucudaki TTS_ORNEK[dil] (gövdedeki metin yok sayılır), hak harcanmaz, rid yok; günlük
 //    kullanıcı başına GEN_TTS_SAMPLE_PER_DAY (30) 'to' sayacı (aşım 429 tts_limit scope "ornek"). Örnekler ödenmiş işin global
 //    'ta' sayacını yemez: ayrı global/gün 'tg' (GEN_TTS_SAMPLE_GLOBAL_PER_DAY 150, aşım scope "ornek_global") ve aylık örnek
-//    karakter alt tavanı 'tk' (GEN_TTS_SAMPLE_CHARS_PER_MONTH 10000, day "tts:YYYY-MM"; aşım scope "ornek_global"); karakterleri
+//    karakter alt tavanı 'tk' (GEN_TTS_SAMPLE_CHARS_PER_MONTH 10000, day "tts:YYYY-MM"; aşım scope "ornek_global"); 29.11 ayrıca
+//    kullanıcı başı aylık 'tm' (TTS_ORNEK_USER_MONTH 20, day "tts:YYYY-MM"; aşım scope "ornek_month"); karakterleri
 //    yine 'tc'ye sayılır (gerçek kredi), ama tc'nin en çok ~%9'unu yiyebilir. Demo da dinleyebilir (BRIEF kararı).
 //  - rid yok + yeni:true → hak düşer (önce aylık: day "ses:YYYY-MM" key "u:<id>" kind 'ss' koşullu artış ≤ plan seslendirme;
 //    bitmişse ek bakiye: day "ses_ek" key "u:<id>" kind 'se' n-1), yeni imzalı rid (24 saat) üretilir. İkisi de yoksa 402
@@ -1341,9 +1335,10 @@ async function ttsRoute(c) {
     } else return ttsFail("hak_onay_gerek", 400, origin);
   }
   const uKey = "u:" + uid, ay = sesAy();
-  const [uK, allK, cK, oK, gK, kK] = await Promise.all([keyOf(env, day, "tu", String(uid)), ornek ? null : keyOf(env, day, "ta", "global"), keyOf(env, month, "tc", "global"),
+  const [uK, allK, cK, oK, gK, kK, mK] = await Promise.all([keyOf(env, day, "tu", String(uid)), ornek ? null : keyOf(env, day, "ta", "global"), keyOf(env, month, "tc", "global"),
     ornek ? keyOf(env, day, "to", String(uid)) : rid ? sha(rid).then(h => "r:" + h.slice(0, 32)) : null,
-    ornek ? keyOf(env, day, "tg", "global") : null, ornek ? keyOf(env, month, "tk", "global") : null]);
+    ornek ? keyOf(env, day, "tg", "global") : null, ornek ? keyOf(env, month, "tk", "global") : null,
+    ornek ? keyOf(env, month, "tm", String(uid)) : null]);
   const items = [
     { name: "user", kind: "tu", key: uK, inc: 1, max: int(env.GEN_TTS_USER_PER_DAY, 60) },
     { name: "chars", kind: "tc", key: cK, inc: n, max: int(env.GEN_TTS_CHARS_PER_MONTH, 108000), day: month },
@@ -1352,6 +1347,8 @@ async function ttsRoute(c) {
       { name: "ornek", kind: "to", key: oK, inc: 1, max: int(env.GEN_TTS_SAMPLE_PER_DAY, 30) },
       { name: "ornek_global", kind: "tg", key: gK, inc: 1, max: int(env.GEN_TTS_SAMPLE_GLOBAL_PER_DAY, 150) },
       { name: "ornek_ay", kind: "tk", key: kK, inc: n, max: int(env.GEN_TTS_SAMPLE_CHARS_PER_MONTH, 10000), day: month },
+      // kullanıcı başı aylık örnek tavanı: tek hesap aylık 'tk' örnek bütçesini tüketip herkesin "Dinle"sini kapatamaz
+      { name: "ornek_kisi", kind: "tm", key: mK, inc: 1, max: int(env.TTS_ORNEK_USER_MONTH, 20), day: month },
     ] : [
       { name: "all", kind: "ta", key: allK, inc: 1, max: int(env.GEN_TTS_PER_DAY, 600) },
       { name: "rid", kind: "sr", key: oK, inc: n, max: int(env.GEN_TTS_RID_CHARS, 6000), day: ridDay },
@@ -1363,7 +1360,7 @@ async function ttsRoute(c) {
     const f = r.failed;
     if (f.includes("rid")) return ttsFail("ses_oturum_bitti", 409, origin, { neden: "karakter" });
     const scope = f.includes("user") ? "user" : f.includes("user_month") ? "user_month" : f.includes("ornek") ? "ornek"
-      : f.includes("ornek_global") || f.includes("ornek_ay") ? "ornek_global" : f.includes("chars") ? "month" : "global";
+      : f.includes("ornek_kisi") ? "ornek_month" : f.includes("ornek_global") || f.includes("ornek_ay") ? "ornek_global" : f.includes("chars") ? "month" : "global";
     return ttsFail("tts_limit", 429, origin, { scope });
   }
   // hak düşme (yalnız yeni oturum): önce aylık (koşullu artış, eşzamanlı isteklerde tavanı aşmaz), yoksa ek bakiye.

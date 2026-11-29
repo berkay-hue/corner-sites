@@ -16,7 +16,7 @@ registerHooks({
 // Kayıt Turnstile siteverify'ı dışında ağ yok
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 globalThis.fetch = async u => {
-  if (String(u) === SITEVERIFY) return Response.json({ success: true });
+  if (String(u) === SITEVERIFY) return Response.json({ success: true, hostname: "app.socialmediacorner.co", action: "register" });
   throw new Error("gerçek ağ çağrısı yasak");
 };
 

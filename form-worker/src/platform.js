@@ -49,12 +49,13 @@ export function platformSite(env, origin) {
   return previewSite(env, h, hosts);
 }
 
-export async function platform(req, url, env, origin, deliver) {
+// ctx (Worker ExecutionContext) varsa forgot e-postası ctx.waitUntil'de gider; yoksa (testler) satır içinde beklenir
+export async function platform(req, url, env, origin, deliver, ctx) {
   const site = platformSite(env, origin);
   // origin index.js'te ALLOWED_HOSTS/DEV_ORIGINS süzgecinden geçmiştir (yoksa null): izinli ama hesap sitesi olmayan
   // (ya da bayrağı kapalı) origin 403'ü CORS başlığıyla alır, istemci "origin" kodunu okuyabilir (smc-hesap.js kapali ekranı)
   if (!site) return reply({ ok: false, error: "origin" }, 403, origin);
-  const c = { env, origin, api: url.origin, site, deliver, ip:req.headers.get("cf-connecting-ip") || "", body: {}, query: Object.fromEntries(url.searchParams) };
+  const c = { env, origin, api: url.origin, site, deliver, ctx, ip:req.headers.get("cf-connecting-ip") || "", body: {}, query: Object.fromEntries(url.searchParams) };
   try {
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "")}`;
     // son parça tireli olabilir (27.11 admin/:id/ses-ek)
@@ -94,6 +95,11 @@ export async function platform(req, url, env, origin, deliver) {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
       return ok(c, {});
     }
+    // Tüm cihazlardan çıkış: kullanıcının bütün oturumları (bu istekteki dahil) silinir
+    if (route === "POST /auth/logout-all") {
+      await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(c.user.id).run();
+      return ok(c, {});
+    }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
     const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
@@ -125,7 +131,9 @@ const SMC_APP = "app.socialmediacorner.co";
 
 // Cloudflare Turnstile doğrulaması (src/generate.js turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
-async function turnstile(env, token, ip) {
+// expect: { hosts, action }. Başarılı yanıtta hostname bu sitelerden biri (istek Origin'inin hostname'i ya da sitenin kendisi)
+// olmalı, action verilmişse aynısı: başka bir sitede (ya da başka bir eylemde) çözülmüş jeton burada geçmez.
+async function turnstile(env, token, ip, expect = {}) {
   if (typeof token !== "string" || !token || token.length > 2048) return false;
   try {
     const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -135,8 +143,14 @@ async function turnstile(env, token, ip) {
       signal: AbortSignal.timeout(5000),
     });
     const d = await r.json();
-    if (d?.success !== true) console.log("register bot", (d?.["error-codes"] || []).join(",").slice(0, 80));
-    return d?.success === true;
+    if (d?.success !== true) {
+      console.log("register bot", (d?.["error-codes"] || []).join(",").slice(0, 80));
+      return false;
+    }
+    const host = String(d.hostname ?? "").toLowerCase();
+    if (!(expect.hosts || []).includes(host)) { console.log("register bot", "hostname", host.slice(0, 80)); return false; }
+    if (expect.action && d.action !== expect.action) { console.log("register bot", "action", String(d.action ?? "").slice(0, 40)); return false; }
+    return true;
   } catch (e) {
     console.log("register siteverify", e?.name);
     return false;
@@ -163,7 +177,7 @@ async function register(c) {
   // IP sınırı Turnstile'dan önce: sınırdaki IP siteverify'ı tetikleyemez. Başarısız Turnstile da deneme sayılır (ok = 0),
   // yoksa aynı IP sınırsız siteverify çağrısı yaptırabilirdi.
   if (await attempts(env, "register", "ip", ip, 60, false) >= 5) throw new Bad("rate", 429);
-  if (smc && !(await turnstile(env, body.ts, ip))) {
+  if (smc && !(await turnstile(env, body.ts, ip, { hosts: tsHosts(c.origin, site), action: "register" }))) {
     await attempt(env, ip, null, "register", 0);
     throw new Bad("bot", 403);
   }
@@ -195,11 +209,20 @@ async function login(c) {
   const { env, site, ip, body } = c;
   const email = String(body.email ?? "").trim().toLowerCase().slice(0, 254), password = String(body.password ?? "").slice(0, 200);
   if (!email || !password) throw new Bad("missing");
-  if (await attempts(env, "login", "email", email, 15, true) >= 5 || await attempts(env, "login", "ip", ip, 15, true) >= 20) throw new Bad("rate", 429);
+  // Hız sınırı siteye göre (kind "login@<site>"): bir sitedeki hatalı denemeler öbür sitedeki aynı adresi kilitlemez.
+  // Sert sınır e-posta + istemci ağı (IPv4 /24, IPv6 /48): başka ağdan gelen yabancı kurbanın girişini kilitleyemez.
+  // Gevşek sınır yalnız e-posta (dağıtık şifre denemesine karşı), IP sınırı bütün sitelerde toplam.
+  const kind = `login@${site}`, net = ipNet(ip), nip = normIp(ip);
+  const fails = async (where, ...args) => (await env.DB.prepare(
+    `SELECT count(*) n FROM auth_attempts WHERE ${where} AND ok = 0 AND created_at > datetime('now', '-15 minutes')`,
+  ).bind(...args).first()).n;
+  if (await fails(`kind = ? AND email = ? AND ${net ? "ip LIKE ?" : "ip = ?"}`, kind, email, net ? `${net}%` : nip) >= LOGIN_NET_MAX
+    || await fails("kind = ? AND email = ?", kind, email) >= LOGIN_EMAIL_MAX
+    || await fails("ip = ? AND kind LIKE 'login@%'", nip) >= LOGIN_IP_MAX) throw new Bad("rate", 429);
   const user = await env.DB.prepare("SELECT * FROM users WHERE site = ? AND email = ?").bind(site, email).first();
   // Rolü sitede kabul edilmeyen hesap yanlış şifre gibi reddedilir (brandcorner.co'da her rol kabul)
-  const good = await checkPass(password, user?.pass) && roleAllowed(site, user.role);
-  await attempt(env, ip, email, "login", good ? 1 : 0);
+  const good = await checkPass(password, user?.pass, env) && roleAllowed(site, user.role);
+  await attempt(env, ip, email, kind, good ? 1 : 0);
   if (!good) throw new Bad("invalid", 401);
   if (Number(user.pass.split("$")[1]) < iterations(env))
     await env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(await hashPass(env, password), user.id).run();
@@ -212,14 +235,27 @@ async function forgot(c) {
   if (!smtpReady(env)) throw new Bad("mail", 503);
   const email = String(body.email ?? "").trim().toLowerCase();
   if (email.length > 254 || !EMAIL_RE.test(email)) throw new Bad("email");
+  // IP sınırı her istekte (e-postasız "forgot" satırı); e-posta sayacı yalnız sitede kullanıcı bulununca, siteye göre
   if (await attempts(env, "forgot", "ip", ip, 60, false) >= 10) throw new Bad("rate", 429);
-  // Aynı adrese saatte en çok 3 e-posta; fazlası gönderilmeden yanıtlanır
-  if (await attempts(env, "forgot", "email", email, 60, false) >= 3) return ok(c, {});
-  await attempt(env, ip, email, "forgot", 1);
+  await attempt(env, ip, null, "forgot", 1);
   const user = await env.DB.prepare("SELECT * FROM users WHERE site = ? AND email = ?").bind(site, email).first();
   // Rolü sitede kabul edilmeyen (pasif) hesap yok sayılır: login/reset/sessionUser gibi; e-posta gitmez, yanıt aynı
   if (!user || !roleAllowed(site, user.role)) return ok(c, {});
+  // Jeton + e-posta arka planda (ctx.waitUntil): yanıt hemen ve her durumda aynı 200; SMTP hatası yalnız sunucu logunda
+  const job = forgotSend(c, user, email).catch(e => console.error("reset mail", noEmail(e?.message || e)));
+  await (c.ctx?.waitUntil ? c.ctx.waitUntil(job) : job);
+  return ok(c, {});
+}
 
+async function forgotSend(c, user, email) {
+  const { env, site, ip, body } = c, kind = `forgot@${site}`;
+  // Aynı adrese saatte en çok 3 e-posta; fazlası gönderilmez. Sayım + yazım tek deyimde: yanıt işi beklemediği için
+  // art arda gelen istekler ayrı SELECT/INSERT arasında yarışıp sınırı aşamaz
+  const r = await env.DB.prepare(
+    `INSERT INTO auth_attempts (ip, email, kind, ok) SELECT ?, ?, ?, 1 WHERE (SELECT count(*) FROM auth_attempts
+      WHERE kind = ? AND email = ? AND created_at > datetime('now', '-60 minutes')) < ?`,
+  ).bind(normIp(ip), email, kind, kind, email, FORGOT_EMAIL_MAX).run();
+  if (!r?.meta?.changes) return;
   const token = b64u(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.batch([
     env.DB.prepare("DELETE FROM password_resets WHERE user_id = ?").bind(user.id),
@@ -231,13 +267,7 @@ async function forgot(c) {
   // siteden kurulur: boşluk ya da yol içeren, http ya da başka portlu bir Origin e-postaya başka bir adres sokamaz.
   // Sayfa yolu siteye göre sabit tablodan (src/sites.js): brandcorner /sifre-yenile, /reset-password.
   const link = `${returnBase(env, c.origin, site)}${resetPath(site, lang)}#t=${token}`;
-  try {
-    await smtpSend(env, resetMail(env, lang, user, link, site));
-  } catch (e) {
-    console.error("reset mail", e);
-    throw new Bad("mail", 503);
-  }
-  return ok(c, {});
+  await smtpSend(env, resetMail(env, lang, user, link, site));
 }
 
 async function reset(c) {
@@ -298,10 +328,40 @@ export function resetMail(env, lang, user, link, site) {
 
 const attempts = async (env, kind, col, value, minutes, failedOnly) => (await env.DB.prepare(
   `SELECT count(*) n FROM auth_attempts WHERE kind = ? AND ${col} = ? AND created_at > datetime('now', ?)${failedOnly ? " AND ok = 0" : ""}`,
-).bind(kind, value, `-${minutes} minutes`).first()).n;
+).bind(kind, col === "ip" ? normIp(value) : value, `-${minutes} minutes`).first()).n;
 
+// auth_attempts.ip tek biçimde yazılır (IPv6 tam açık): ağ öneki LIKE ile sayılabilsin
 const attempt = (env, ip, email, kind, good) =>
-  env.DB.prepare("INSERT INTO auth_attempts (ip, email, kind, ok) VALUES (?, ?, ?, ?)").bind(ip, email, kind, good).run();
+  env.DB.prepare("INSERT INTO auth_attempts (ip, email, kind, ok) VALUES (?, ?, ?, ?)").bind(normIp(ip), email, kind, good).run();
+
+const LOGIN_NET_MAX = 5, LOGIN_EMAIL_MAX = 30, LOGIN_IP_MAX = 20, FORGOT_EMAIL_MAX = 3;
+const V4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+// IPv4 (::ffff: önekli de) düz; IPv6 8 hextet, 4 haneli, küçük harf; çözülemeyen değer olduğu gibi
+export function normIp(ip) {
+  const s = String(ip ?? "").trim().toLowerCase(), v4 = s.replace(/^::ffff:/, "");
+  if (V4.test(v4)) return v4;
+  const parts = s.split("::");
+  if (!s.includes(":") || !/^[0-9a-f:]+$/.test(s) || parts.length > 2) return s;
+  const head = parts[0] ? parts[0].split(":") : [], tail = parts[1] ? parts[1].split(":") : [];
+  const all = parts.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  if (all.length !== 8 || all.some(h => !/^[0-9a-f]{1,4}$/.test(h))) return s;
+  return all.map(h => h.padStart(4, "0")).join(":");
+}
+// İstemci ağı: IPv4 /24 ("1.2.3."), IPv6 /48 ("2001:0db8:0001:"); çözülemezse null (tam IP eşleşir)
+export function ipNet(ip) {
+  const n = normIp(ip);
+  if (V4.test(n)) return n.slice(0, n.lastIndexOf(".") + 1);
+  if (/^([0-9a-f]{4}:){7}[0-9a-f]{4}$/.test(n)) return n.slice(0, 15);
+  return null;
+}
+// Turnstile hostname'i: istek Origin'inin hostname'i ya da sitenin kendisi
+const tsHosts = (origin, site) => {
+  let h = "";
+  try { h = new URL(origin).hostname.toLowerCase(); } catch {}
+  return [...new Set([h, site].filter(Boolean))];
+};
+// Log satırına e-posta adresi düşmesin (SMTP hata metinleri alıcıyı içerebilir)
+export const noEmail = s => String(s).replace(/[^\s<>()"',;:]+@[^\s<>()"',;:]+/g, "<e-posta>").slice(0, 200);
 
 async function newSession(env, userId) {
   const token = b64u(crypto.getRandomValues(new Uint8Array(32)));
@@ -660,7 +720,7 @@ async function deleteAccount(c) {
   if (!password) throw new Bad("missing");
   if (await attempts(env, "delete", "email", user.email, 15, true) >= 5 || await attempts(env, "delete", "ip", ip, 15, true) >= 20)
     throw new Bad("rate", 429);
-  const good = await checkPass(password, user.pass);
+  const good = await checkPass(password, user.pass, env);
   await attempt(env, ip, user.email, "delete", good ? 1 : 0);
   if (!good) throw new Bad("invalid", 401);
 
@@ -1141,9 +1201,10 @@ async function hashPass(env, password) {
 }
 
 // Kullanıcı yoksa da aynı iş yapılsın diye sahte özetle karşılaştırılır (süre farkı e-postayı ele vermesin)
-const DUMMY = "pbkdf2$50000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-async function checkPass(password, stored) {
-  const [, iter, salt, hash] = (stored || DUMMY).split("$");
+// Tur sayısı gerçek özetlerinkiyle aynı (iterations(env)): PBKDF2_ITER değişince de süre farkı kalmaz
+export const dummyHash = env => `pbkdf2$${iterations(env)}$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
+async function checkPass(password, stored, env) {
+  const [, iter, salt, hash] = (stored || dummyHash(env)).split("$");
   const got = await pbkdf2(password, unb64u(salt), Number(iter)), want = unb64u(hash);
   let diff = got.length ^ want.length;
   for (let i = 0; i < got.length; i++) diff |= got[i] ^ (want[i] ?? 0);

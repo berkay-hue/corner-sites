@@ -90,6 +90,9 @@ var EN={"Yönetim":"Admin","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hid
 "Taslak silindi.":"Draft deleted.",
 "Ton":"Tone",
 "Ton: {t}":"Tone: {t}",
+"Tüm cihazlardan çıkış yap":"Log out of all devices",
+"Tüm cihazlardan çıkış yaptın.":"You are logged out of all devices.",
+"Tüm cihazlardan çıkılıyor…":"Logging out of all devices…",
 "Veri odaklı":"Data-driven",
 "Verilerin JSON dosyası olarak indirildi.":"Your data was downloaded as a JSON file.",
 "Yasaklı kelime":"Banned words",
@@ -315,7 +318,7 @@ function tsYukle(){
   tsHal='yukleniyor';
   window.smcKayitTs=function(){
     try{
-      tsId=window.turnstile.render(k,{sitekey:TS,appearance:'always',size:'flexible',language:dil,
+      tsId=window.turnstile.render(k,{sitekey:TS,appearance:'always',size:'flexible',language:dil,action:'register',
         callback:function(v){tsTok=typeof v==='string'?v:'';tsHataYaz('')},
         'expired-callback':function(){tsSifirla()},
         'error-callback':function(){tsTok='';tsHataYaz('Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.');return true}});
@@ -488,7 +491,16 @@ function cikisKur(){$$('#cikis,#cikis-2').forEach(function(b){b.addEventListener
   if(ORNEK){yerelTemizle();notBirak('Çıkış yaptın.','ok');gitYol(yol('giris'));return}
   var bitir=mesgul(b,'Çıkış yapılıyor…');
   istek('/auth/logout','POST',{}).then(function(){bitir();tokenSil();yerelTemizle();notBirak('Çıkış yaptın.','ok');location.assign(yol('giris'))});
-})})}
+})});
+  /* Bütün oturumlar sunucuda silinir (POST /auth/logout-all); 401 = oturum zaten yok, yine yerelden çıkılır */
+  var tum=$('#cikis-tum');if(tum)tum.addEventListener('click',function(){
+    if(bosMu(tum))return;
+    if(ORNEK){yerelTemizle();notBirak('Tüm cihazlardan çıkış yaptın.','ok');gitYol(yol('giris'));return}
+    var bitir=mesgul(tum,'Tüm cihazlardan çıkılıyor…');
+    istek('/auth/logout-all','POST',{}).then(function(j){bitir();
+      if(j._s!==200&&j._s!==401){genelHata(j);return}
+      tokenSil();yerelTemizle();notBirak('Tüm cihazlardan çıkış yaptın.','ok');location.assign(yol('giris'))});
+  })}
 
 /* ---- veri indirme ---- */
 function indir(veri,ad){try{var u=URL.createObjectURL(new Blob([JSON.stringify(veri,null,2)],{type:'application/json'})),a=el('a',null,null,{href:u,download:ad});d.body.appendChild(a);a.click();a.remove();zaman(function(){URL.revokeObjectURL(u)},1000);return true}catch(e){return false}}

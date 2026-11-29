@@ -132,6 +132,24 @@ test("oluştur: geçersiz → 400 invalid {alan,neden}; bot_limit; bad_json; too
   assert.equal((await call("POST", "/gen/bot", { body: { ad: "x" }, cl: 999999 })).status, 413);
 });
 
+test("oluştur: eşzamanlı istekler plan bot sınırını aşamaz (koşullu INSERT)", async () => {
+  const { call, db } = setup();
+  const rs = await Promise.all(Array.from({ length: 6 }, (_, i) => call("POST", "/gen/bot", { body: { ad: "Y" + i } })));
+  assert.equal(rs.filter(r => r.status === 200).length, BOT_PLANS.basic.bot);
+  assert.ok(rs.filter(r => r.status !== 200).every(r => r.status === 403 && r.body.error === "bot_limit" && r.body.limit === BOT_PLANS.basic.bot));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM chatbots").get().n, BOT_PLANS.basic.bot);
+  for (const r of rs.filter(r => r.status === 200)) assert.ok(r.body.kota.bot.used <= BOT_PLANS.basic.bot);
+
+  // yarış: erken sayım bayat (0) okunsa bile koşullu INSERT sınırı korur
+  const db2 = freshDb(), gercek = d1(db2);
+  const bayat = { ...gercek, prepare: sql => /^SELECT COUNT\(\*\) AS n FROM chatbots WHERE user_id = \?$/.test(sql) ? { bind: () => ({ first: async () => ({ n: 0 }) }) } : gercek.prepare(sql) };
+  const t2 = setup({ db: db2, extra: { DB: bayat } });
+  for (let i = 0; i < BOT_PLANS.basic.bot; i++) assert.equal((await t2.call("POST", "/gen/bot", { body: { ad: "Z" + i } })).status, 200);
+  const fazla = await t2.call("POST", "/gen/bot", { body: { ad: "fazla" } });
+  assert.deepEqual([fazla.status, fazla.body.error, fazla.body.limit], [403, "bot_limit", BOT_PLANS.basic.bot]);
+  assert.equal(db2.prepare("SELECT COUNT(*) AS n FROM chatbots").get().n, BOT_PLANS.basic.bot);
+});
+
 test("getir / sahiplik / id biçimi", async () => {
   const { call } = setup();
   const id = (await call("POST", "/gen/bot", { body: { ad: "A botu" } })).body.bot.id;

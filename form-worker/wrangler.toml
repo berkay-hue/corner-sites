@@ -45,6 +45,8 @@ YT_ANALYTICS = "1"
 # A2/A4 önerileri gibi, limitler 3/10/300); kapatmak için "0" + wrangler deploy.
 GEN_ENABLED = "1"
 GEN_DAILY_CAP = "300"
+# demo planı üretimleri GEN_DAILY_CAP içinde ayrı alt tavanda (varsayılan %40); Pro'ya pay kalır
+GEN_DAILY_CAP_DEMO = "120"
 GEN_PER_DAY = "3"
 GEN_IP_PER_DAY = "10"
 # A15: 1 = /gen/* yalnız girişli kullanıcıya (ziyaretçi 401 login_required; /gen/quota left 0); ziyaretçi hakkı GEN_PER_DAY o zaman etkisiz.
@@ -64,11 +66,15 @@ GEN_TTS_RID_CHARS = "6000"
 GEN_TTS_SAMPLE_PER_DAY = "30"
 GEN_TTS_SAMPLE_GLOBAL_PER_DAY = "150"
 GEN_TTS_SAMPLE_CHARS_PER_MONTH = "10000"
+# kullanıcı başı ayda en çok bu kadar "Dinle" örneği
+TTS_ORNEK_USER_MONTH = "20"
 # Stok medya araması (POST /gen/stock): 27.11 E5 sahne başına İngilizce q ile arama artar; saatlik global tavan (Pexels
 # saatlik kotasının altında kalsın diye) ve kullanıcı başı saatlik tavan (GEN_STOCK_USER_PER_HOUR, kodda varsayılan 40);
 # deneme (demo) aramalarının hepsi birlikte saatte en çok GEN_STOCK_TRIAL_PER_HOUR (global tavanın bir kısmı Pro'ya kalsın).
 GEN_STOCK_PER_HOUR = "180"
 GEN_STOCK_TRIAL_PER_HOUR = "40"
+# deneme aramalarının hepsi birlikte günlük tavan
+GEN_STOCK_TRIAL_PER_DAY_GLOBAL = "200"
 # Yayın kuyruğu (src/publish.js: /publish/* uçları ve 5 dakikalık cron). "1" yapmadan ÖNCE migrations/0016_publish.sql
 # uygulanmalı. "0" iken uçlar 503 not_ready döner, cron dalı D1'e ve dış API'ye dokunmaz. PUBLISH_SITES ve
 # PUBLISH_PLATFORMS virgüllü izin listeleri (ör. "brandcorner.co" ve "linkedin,instagram"); boşsa hiçbir iş kiralanmaz,

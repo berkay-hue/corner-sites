@@ -14,7 +14,7 @@ registerHooks({
   },
 });
 
-const { platform } = await import("./platform.js");
+const { platform, normIp, ipNet, dummyHash, noEmail } = await import("./platform.js");
 const { errText } = await import("./oauth.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -770,4 +770,198 @@ test("ajans eski clients sınırları: 0 ve 10000 saklanır, 10001 null; marka D
   const stored = JSON.parse(db.prepare("SELECT profile FROM users WHERE id = ?").get(br.id).profile);
   assert.equal(Object.hasOwn(stored, "client_names"), false);
   assert.equal(Object.hasOwn(stored, "clients"), false);
+});
+
+// ---- Güvenlik (A-auth): giriş kilidi, forgot sayacı ve arka plan e-postası, dummy hash, Turnstile, logout-all ----
+
+const APP = "https://app.socialmediacorner.co", BC = "https://brandcorner.co", PREV = "https://pr-1.web-smcapp.pages.dev";
+const SV = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+// Origin + ctx verilebilen ham çağrı
+const rawCall = (env, origin, ctx) => async (method, path, { token, body, ip = "10.0.0.1" } = {}) => {
+  const headers = { "cf-connecting-ip": ip, "content-type": "application/json" };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const req = new Request(`https://forms.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await platform(req, new URL(req.url), env, origin, async () => {}, ctx);
+  return { status: res.status, body: await res.json() };
+};
+// Aynı şifreyle başka sitede hesap (kayıt brandcorner'da yapılır, hash kopyalanır)
+const cloneUser = (db, fromId, site, role = "brand") => Number(db.prepare(
+  "INSERT INTO users (site, email, name, role, pass) SELECT ?, email, name, ?, pass FROM users WHERE id = ?",
+).run(site, role, fromId).lastInsertRowid);
+const PASS = "sifre-12345";
+const loginAs = (call, email, password, ip) => call("POST", "/auth/login", { ip, body: { email, password } });
+
+test("#1 giriş: 5 hatalı deneme aynı /24'ü kilitler; başka ağdan doğru şifre girer, yanlış şifre 401", async () => {
+  const { call, join } = await setup();
+  await join("brand", "kilit@x.co");
+  for (let i = 1; i <= 5; i++) fails(await loginAs(call, "kilit@x.co", "yanlis-sifre", `1.2.3.${i}`), 401, "invalid");
+  fails(await loginAs(call, "kilit@x.co", PASS, "1.2.3.200"), 429, "rate");
+  fails(await loginAs(call, "kilit@x.co", PASS, "::ffff:1.2.3.201"), 429, "rate");
+  fails(await loginAs(call, "kilit@x.co", "yanlis-sifre", "5.6.7.8"), 401, "invalid");
+  ok200(await loginAs(call, "kilit@x.co", PASS, "5.6.7.8"));
+  ok200(await loginAs(call, "kilit@x.co", PASS, "1.2.4.1"));
+});
+
+test("#1 giriş: e-posta başına gevşek sınır 30/15 dk (dağıtık deneme); başka adres etkilenmez", async () => {
+  const { call, join } = await setup();
+  await join("brand", "dagitik@x.co");
+  await join("brand", "oteki@x.co");
+  for (let i = 1; i <= 30; i++) fails(await loginAs(call, "dagitik@x.co", "yanlis-sifre", `20.${i}.0.1`), 401, "invalid");
+  fails(await loginAs(call, "dagitik@x.co", PASS, "99.9.9.9"), 429, "rate");
+  ok200(await loginAs(call, "oteki@x.co", PASS, "99.9.9.9"));
+});
+
+test("#1 giriş: sayım siteye göre; brandcorner.co'daki hatalar aynı adresin app girişini kilitlemez", async () => {
+  const { db, env, join } = await setup();
+  env.ACCOUNTS_ENABLED = "1";
+  const u = await join("brand", "iki@x.co");
+  cloneUser(db, u.id, "app.socialmediacorner.co");
+  const bc = rawCall(env, BC), app = rawCall(env, APP);
+  for (let i = 1; i <= 5; i++) fails(await loginAs(bc, "iki@x.co", "yanlis-sifre", `1.2.3.${i}`), 401, "invalid");
+  fails(await loginAs(bc, "iki@x.co", PASS, "1.2.3.9"), 429, "rate");
+  ok200(await loginAs(app, "iki@x.co", PASS, "1.2.3.9"));
+  assert.deepEqual(db.prepare("SELECT DISTINCT kind FROM auth_attempts WHERE email = 'iki@x.co' AND kind LIKE 'login%' ORDER BY kind").all().map(r => r.kind),
+    ["login@app.socialmediacorner.co", "login@brandcorner.co"]);
+});
+
+test("#1 giriş: IPv6 /48 tek ağ sayılır (kısa ve açık yazım aynı); başka /48 girer; ip tam açık saklanır", async () => {
+  const { db, call, join } = await setup();
+  await join("brand", "v6@x.co");
+  for (const ip of ["2001:db8:1::1", "2001:0db8:0001:0000::2", "2001:db8:1:ffff::3", "2001:DB8:1::4", "2001:db8:1:2:3:4:5:6"])
+    fails(await loginAs(call, "v6@x.co", "yanlis-sifre", ip), 401, "invalid");
+  fails(await loginAs(call, "v6@x.co", PASS, "2001:db8:1::99"), 429, "rate");
+  ok200(await loginAs(call, "v6@x.co", PASS, "2001:db8:2::1"));
+  assert.equal(db.prepare("SELECT ip FROM auth_attempts WHERE email = 'v6@x.co' AND kind LIKE 'login%' ORDER BY id LIMIT 1").get().ip, "2001:0db8:0001:0000:0000:0000:0000:0001");
+});
+
+test("#1 normIp / ipNet", () => {
+  assert.equal(normIp("1.2.3.4"), "1.2.3.4");
+  assert.equal(normIp("::ffff:1.2.3.4"), "1.2.3.4");
+  assert.equal(normIp("::1"), "0000:0000:0000:0000:0000:0000:0000:0001");
+  assert.equal(normIp("2001:DB8::"), "2001:0db8:0000:0000:0000:0000:0000:0000");
+  assert.equal(normIp("fe80::1::2"), "fe80::1::2");
+  assert.equal(normIp(""), "");
+  assert.equal(ipNet("1.2.3.4"), "1.2.3.");
+  assert.equal(ipNet("2001:db8:1::5"), "2001:0db8:0001:");
+  assert.equal(ipNet("2001:db8:1:2:3:4:5:6"), ipNet("2001:0db8:0001::"));
+  for (const bad of ["", "abc", "1.2.3", "fe80::1::2", "1:2:3:4:5:6:7:8:9"]) assert.equal(ipNet(bad), null, bad);
+});
+
+const SMTP = { SMTP_USER: "gonderen@ornek.com", SMTP_PASS: "x" };
+const resets = db => db.prepare("SELECT count(*) n FROM password_resets").get().n;
+
+test("#6/#9 forgot: bilinmeyen adres e-posta sayacı yazmaz, öbür sitenin kotasını yemez; SMTP hatası 200, log e-postasız", async t => {
+  const errs = [];
+  t.mock.method(console, "error", (...a) => errs.push(a.join(" ")));
+  const { db, env, join } = await setup();
+  Object.assign(env, SMTP, { ACCOUNTS_ENABLED: "1" });
+  await join("brand", "unuttum@x.co");
+  const bc = rawCall(env, BC), app = rawCall(env, APP);
+  // app'te bu adresin hesabı yok: 5 istek de aynı 200, e-postalı deneme satırı ve mail yok
+  for (let i = 1; i <= 5; i++) ok200(await app("POST", "/auth/forgot", { ip: `30.0.0.${i}`, body: { email: "unuttum@x.co" } }));
+  assert.equal(db.prepare("SELECT count(*) n FROM auth_attempts WHERE email IS NOT NULL AND kind LIKE 'forgot%'").get().n, 0);
+  assert.equal(errs.length, 0);
+  // brandcorner'da hesap var: 3 e-posta denenir (SMTP testte çöker), yanıt yine 200; 4. istek gönderilmez
+  for (let i = 1; i <= 4; i++) ok200(await bc("POST", "/auth/forgot", { ip: `31.0.0.${i}`, body: { email: "unuttum@x.co" } }));
+  assert.equal(db.prepare("SELECT count(*) n FROM auth_attempts WHERE kind = 'forgot@brandcorner.co' AND email = 'unuttum@x.co'").get().n, 3);
+  assert.equal(resets(db), 1);
+  assert.equal(errs.length, 3);
+  for (const e of errs) { assert.match(e, /^reset mail /); assert.doesNotMatch(e, /@/); }
+});
+
+test("#6 forgot: IP sınırı (10/saat) bilinmeyen adreslerde de geçerli", async () => {
+  const { env, call } = await setup();
+  Object.assign(env, SMTP);
+  for (let i = 1; i <= 10; i++) ok200(await call("POST", "/auth/forgot", { ip: "40.0.0.1", body: { email: `yok${i}@x.co` } }));
+  fails(await call("POST", "/auth/forgot", { ip: "40.0.0.1", body: { email: "yok11@x.co" } }), 429, "rate");
+  ok200(await call("POST", "/auth/forgot", { ip: "40.0.0.2", body: { email: "yok11@x.co" } }));
+});
+
+test("#9 forgot: ctx varken e-posta işi waitUntil'e verilir, yanıt beklemez; bilinmeyen adreste iş yok", async t => {
+  t.mock.method(console, "error", () => {});
+  const { db, env, join } = await setup();
+  Object.assign(env, SMTP);
+  await join("brand", "arka@x.co");
+  const jobs = [];
+  const call = rawCall(env, ORIGIN, { waitUntil: p => { jobs.push(p); } });
+  ok200(await call("POST", "/auth/forgot", { ip: "50.0.0.1", body: { email: "yok@x.co" } }));
+  assert.equal(jobs.length, 0);
+  const r = await call("POST", "/auth/forgot", { ip: "50.0.0.1", body: { email: "arka@x.co" } });
+  assert.deepEqual([r.status, r.body], [200, { ok: true }]);
+  assert.equal(jobs.length, 1);
+  await jobs[0];
+  assert.equal(resets(db), 1);
+  assert.equal(console.error.mock.callCount(), 1);
+  // SMTP ayarsızken eski davranış: 503 mail
+  fails(await rawCall({ ...env, SMTP_PASS: "" }, ORIGIN)("POST", "/auth/forgot", { body: { email: "arka@x.co" } }), 503, "mail");
+});
+
+test("#9 noEmail: e-posta adresleri maskelenir, en çok 200 karakter", () => {
+  assert.equal(noEmail("550 <a.b@x.co> rejected; to=c@d.com"), "550 <<e-posta>> rejected; <e-posta>");
+  assert.equal(noEmail("x".repeat(300)).length, 200);
+});
+
+test("#10 dummyHash PBKDF2_ITER'e uyar (10000–100000, varsayılan 50000); bilinmeyen adres 401", async () => {
+  assert.match(dummyHash({ PBKDF2_ITER: "10000" }), /^pbkdf2\$10000\$[A]{22}\$[A]{43}$/);
+  assert.match(dummyHash({}), /^pbkdf2\$50000\$/);
+  assert.match(dummyHash({ PBKDF2_ITER: "999999" }), /^pbkdf2\$100000\$/);
+  assert.match(dummyHash({ PBKDF2_ITER: "5" }), /^pbkdf2\$10000\$/);
+  const { call } = await setup();
+  fails(await loginAs(call, "hic@x.co", PASS, "60.0.0.1"), 401, "invalid");
+});
+
+test("#16 Turnstile: hostname Origin ya da site olmalı, action 'register' olmalı", async t => {
+  t.mock.method(console, "log", () => {});
+  let answer;
+  t.mock.method(globalThis, "fetch", async u => { assert.equal(String(u), SV); return Response.json(answer); });
+  const db = freshDb();
+  const env = { DB: d1(db), DEV_ORIGINS: ORIGIN, PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", TURNSTILE_SECRET: "ts-gizli" };
+  let n = 0;
+  const reg = (origin, a) => {
+    answer = a; n++;
+    return rawCall(env, origin)("POST", "/auth/register", { ip: `70.0.${n}.1`, body: { name: "Ad", email: `ts${n}@x.co`, password: PASS, consent: true, ai_consent: true, hp: "", t: 2000, ts: "tok" } });
+  };
+  const good = { success: true, hostname: "app.socialmediacorner.co", action: "register" };
+  for (const a of [{ ...good, hostname: "evil.example" }, { ...good, hostname: "" }, { success: true, action: "register" },
+    { ...good, action: "login" }, { ...good, action: undefined }, { success: false }])
+    fails(await reg(APP, a), 403, "bot");
+  ok200(await reg(APP, good));
+  ok200(await reg(APP, { ...good, hostname: "APP.socialmediacorner.co" }));
+  // Önizleme: Origin'in hostname'i de, sitenin kendisi de geçer; başka pages.dev geçmez
+  ok200(await reg(PREV, { ...good, hostname: "pr-1.web-smcapp.pages.dev" }));
+  ok200(await reg(PREV, good));
+  fails(await reg(PREV, { ...good, hostname: "pr-2.web-smcapp.pages.dev" }), 403, "bot");
+  assert.equal(db.prepare("SELECT count(*) n FROM users").get().n, 4);
+});
+
+test("logout-all: kullanıcının bütün oturumları silinir, başkasınınki kalır; token yoksa 401; app'te de açık", async () => {
+  const { db, env, call, join } = await setup();
+  const a = await join("brand", "cok@x.co"), b = await join("brand", "baska@x.co");
+  const t2 = (await loginAs(call, "cok@x.co", PASS, "80.0.0.1")).body.token, t3 = (await loginAs(call, "cok@x.co", PASS, "80.0.0.2")).body.token;
+  fails(await call("POST", "/auth/logout-all", {}), 401, "auth");
+  ok200(await call("POST", "/auth/logout-all", { token: t2, body: {} }));
+  for (const tk of [a.token, t2, t3]) assert.equal((await call("GET", "/auth/me", { token: tk })).status, 401);
+  ok200(await call("GET", "/auth/me", { token: b.token }));
+  assert.equal(db.prepare("SELECT count(*) n FROM sessions WHERE user_id = ?").get(a.id).n, 0);
+  // app.socialmediacorner.co rota listesinde: 404 değil
+  env.ACCOUNTS_ENABLED = "1";
+  cloneUser(db, a.id, "app.socialmediacorner.co");
+  const app = rawCall(env, APP);
+  const tk = (await loginAs(app, "cok@x.co", PASS, "80.0.0.3")).body.token;
+  ok200(await app("POST", "/auth/logout-all", { token: tk, body: {} }));
+  assert.equal((await app("GET", "/auth/me", { token: tk })).status, 401);
+  ok200(await call("GET", "/auth/me", { token: b.token }));
+});
+
+test("#6 forgot: aynı anda gelen istekler e-posta sınırını (3/saat) yarışla aşamaz", async t => {
+  t.mock.method(console, "error", () => {});
+  const { db, env, join } = await setup();
+  Object.assign(env, SMTP);
+  await join("brand", "yaris@x.co");
+  const jobs = [];
+  const call = rawCall(env, ORIGIN, { waitUntil: p => { jobs.push(p); } });
+  const rs = await Promise.all([1, 2, 3, 4, 5, 6].map(i => call("POST", "/auth/forgot", { ip: `90.0.0.${i}`, body: { email: "yaris@x.co" } })));
+  for (const r of rs) ok200(r);
+  await Promise.all(jobs);
+  assert.equal(db.prepare("SELECT count(*) n FROM auth_attempts WHERE kind = 'forgot@brandcorner.co' AND email = 'yaris@x.co'").get().n, 3);
 });
