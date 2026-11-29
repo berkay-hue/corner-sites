@@ -784,6 +784,46 @@ function sesCoz(ab){
     if(p&&typeof p.then==='function')p.then(ok,no);
   });
 }
+/* 29.11 öz ayar (ek hak harcamaz). Sunucu metni gen-prompt KELIME_HIZI (tr 2,3 / en 2,6 kelime/sn, ölçülmemiş tahmin) ile
+   boyutlar; gerçek ses yuvadan uzunsa en çok %15 hızlandırılır. Ses AudioBuffer olarak çalındığından playbackRate perdeyi
+   de yükseltirdi: onun yerine WSOLA ile perde korunarak kısaltılmış yeni tampon üretilir; önizleme ve dışa aktarma aynı
+   tamponu çaldığı için indirilen video önizlemeyle aynıdır. r ≤ 1 ya da hata → tampon aynen döner. */
+function sesSikistir(b,r){
+  try{
+    var sr=b.sampleRate,L=b.length,C=b.numberOfChannels,N=2*Math.round(sr*0.015),H=N/2,D=Math.round(sr*0.008),M2=Math.floor(L/r);
+    if(!(r>1)||L<N*4||!(M2>0))return b;
+    var x0=b.getChannelData(0),w=new Float32Array(N),ws=new Float32Array(M2+N),gi=[],ci=[],i,j,c,k,p,once=0,pos;
+    for(i=0;i<N;i++)w[i]=0.5-0.5*Math.cos(2*Math.PI*i/N); // periyodik Hann: %50 örtüşmede toplam 1
+    for(c=0;c<C;c++){gi.push(b.getChannelData(c));ci.push(new Float32Array(M2+N))}
+    for(k=0;k*H<M2;k++){
+      var ideal=Math.min(L-N,Math.round(k*H*r));pos=ideal;
+      /* önceki çerçevenin doğal devamına (once+H) en çok benzeyen yer, ±8 ms içinde (normalleştirilmiş ilinti, seyrek örnek) */
+      if(k>0){var hd=once+H,en=-Infinity,a0=Math.max(0,ideal-D),a1=Math.min(L-N,ideal+D);
+        for(p=a0;p<=a1;p+=2){var sm=0,e=1e-9;for(j=0;j<H;j+=4){var v=x0[p+j];sm+=x0[hd+j]*v;e+=v*v}sm/=Math.sqrt(e);if(sm>en){en=sm;pos=p}}}
+      var o=k*H;
+      for(c=0;c<C;c++){var xi=gi[c],yo=ci[c];for(j=0;j<N;j++)yo[o+j]+=w[j]*xi[pos+j]}
+      for(j=0;j<N;j++)ws[o+j]+=w[j];
+      once=pos;
+    }
+    var nb;try{nb=new AudioBuffer({length:M2,numberOfChannels:C,sampleRate:sr})}catch(e){var cx=M.audioContext&&M.audioContext();if(!cx)return b;nb=cx.createBuffer(C,M2,sr)}
+    for(c=0;c<C;c++){var y=ci[c];for(i=0;i<M2;i++)if(ws[i]>1e-3)y[i]/=ws[i];nb.getChannelData(c).set(y.subarray(0,M2))}
+    return nb.duration>0?nb:b;
+  }catch(e){return b}
+}
+/* ölçülen kelime/sn dile göre cihazda yürüyen ortalama (son ~20 ölçüm; değerler 1,6..3,4). Sunucuya hız ipucu gitmediği
+   için yalnız saklanır. Kelime sayımı gen-prompt kelimeSay ile aynı. */
+var KH_ANAHTAR='smc-kelime-hizi';
+function sesHizKaydet(dil,metin,sure){
+  var n=String(metin||'').split(/\s+/).filter(function(x){return /[\p{L}\p{N}]/u.test(x)}).length;
+  if(n<3||!(sure>=1))return;
+  try{
+    var o=JSON.parse(S.depo(KH_ANAHTAR)||'{}');if(!o||typeof o!=='object'||Array.isArray(o))o={};
+    var dl=String(dil||'tr').slice(0,2),x=Math.min(3.4,Math.max(1.6,n/sure)),q=o[dl]&&typeof o[dl]==='object'?o[dl]:null;
+    var m=q&&q.v>=1.6&&q.v<=3.4?q.v:x,say=q&&q.n>0?Math.min(20,Math.floor(q.n)):0;
+    o[dl]={v:Math.round((say?m+(x-m)/(say+1):x)*1000)/1000,n:say+1};
+    S.depo(KH_ANAHTAR,JSON.stringify(o));
+  }catch(e){}
+}
 function sesDur(){
   if(SES.iptal){try{SES.iptal.abort()}catch(e){}SES.iptal=null}
   if(SES.dinleKaynak){try{SES.dinleKaynak.stop()}catch(e){}SES.dinleKaynak=null}
@@ -824,11 +864,13 @@ function sesOlustur(){
         bu.ses.rid=o.rid;bu.ses.ridSon=Date.now()+RID_OM;bu.ses.yeniden=false;SES.hakYok=false;kayitZamanla();
       }
       if(st!==bu)throw {kod:'iptal'};
-      var b=o.b;
+      var b=o.b,i=st.sahneler.indexOf(x.s),gec=i>=0&&sesMetni(x.s)===x.m;
+      sesHizKaydet(sesDili(sesBul(id)),x.m,b.duration);
+      /* 29.11 öz ayar: ses sahne yuvasına (secs − 0,4) sığmıyorsa en çok ×1,15 hızlanır (perde korunur); yine taşarsa eski uzatma sürer */
+      if(gec){var hz=Math.min(1.15,b.duration/Math.max(0.5,x.s.secs-0.4));if(hz>1.02)b=sesSikistir(b,hz)}
       SES.tampon[id+'|'+x.m]=b;SES.uretildi=true;k++;
-      var i=st.sahneler.indexOf(x.s);
-      if(i>=0&&sesMetni(x.s)===x.m){
-        var hd=Math.min(15,Math.max(x.s.secs,Math.ceil((b.duration+0.4)*2)/2));
+      if(gec){
+        var hd=Math.min(15,Math.max(x.s.secs,Math.ceil((b.duration+0.4)*2-1e-6)/2));
         if(b.duration+0.4>15.01)uzun.push(i);
         if(hd!==x.s.secs){x.s.secs=hd;var gi=R.liste&&R.liste.querySelector('#kr-'+MOD+'-sn-'+i);if(gi)gi.value=String(hd);var ks=R.kareler&&R.kareler[i]&&R.kareler[i].querySelector('.kr-kare-sn');if(ks)ks.textContent=sn(hd)}
       }

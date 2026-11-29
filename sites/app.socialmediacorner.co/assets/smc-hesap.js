@@ -446,21 +446,31 @@ function yeniKur(){
 }
 
 /* ---- e-posta doğrulama (0023; /hesap/eposta-dogrula · /en/hesap/verify-email) ----
-   Bağlantı #t=<43 karakter>. Oturum gerekmez. Adres yalnız kesin sonuçta (doğrulandı, geçersiz, adres dolu) temizlenir:
-   ağ hatası ya da sınırda "Yeniden dene" sayfayı yeniler ve aynı jetonla dener (jeton ancak doğrulanınca harcanır). */
+   Bağlantı #t=<43 karakter>. Oturum gerekmez. Jeton belleğe alınır, adres istekten ÖNCE temizlenir (geçmişte/adres çubuğunda kalmaz).
+   Ağ hatası ya da sınırda "Yeniden dene" sayfayı yenilemez, bellekteki jetonla isteği yineler (jeton ancak doğrulanınca harcanır).
+   Elle yenileme için jeton sessionStorage'da (DBILET) da durur; kesin sonuçta (doğrulandı, geçersiz, adres dolu) silinir. */
+var DBILET='smc-dogrula-bilet';
 function dogrulaBasla(){
   var m=/(?:^|&)t=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1)),bilet=m?m[1]:'';
+  if(m)adresTemizle();
   if(ORNEK){ekran('tamam',true);return}
+  try{if(bilet)sessionStorage.setItem(DBILET,bilet);else{var k=sessionStorage.getItem(DBILET)||'';if(/^[A-Za-z0-9_-]{43}$/.test(k))bilet=k}}catch(e){}
+  function bitti(){try{sessionStorage.removeItem(DBILET)}catch(e){}}
   if(!bilet){ekran('gecersiz',true);return}
-  ekran('ana');
-  istek('/auth/verify','POST',{token:bilet}).then(function(j){
-    if(j._s===200&&j.user){adresTemizle();var a=$('#dogrula-adres');if(a&&j.user.email)a.textContent=t('{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.',{e:j.user.email});ekran('tamam',true);return}
-    if(j._s===400&&j.error==='verify_invalid'){adresTemizle();ekran('gecersiz',true);return}
-    if(j._s===409&&j.error==='email_taken'){adresTemizle();$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.');ekran('gecersiz',true);return}
-    if((j._s===403&&j.error==='origin')||bolumYok(j)){ekran('kapali',true);return}
-    if(j._s===429){hataGoster('rate',true);return}
-    hataGoster(j.error||String(j._s),true);
-  });
+  function dene(son){
+    ekran('ana');
+    istek('/auth/verify','POST',{token:bilet}).then(function(j){
+      if(son)son();
+      if(j._s===200&&j.user){bitti();var a=$('#dogrula-adres');if(a&&j.user.email)a.textContent=t('{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.',{e:j.user.email});ekran('tamam',true);return}
+      if(j._s===400&&j.error==='verify_invalid'){bitti();ekran('gecersiz',true);return}
+      if(j._s===409&&j.error==='email_taken'){bitti();$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.');ekran('gecersiz',true);return}
+      if((j._s===403&&j.error==='origin')||bolumYok(j)){ekran('kapali',true);return}
+      TEKRAR=dene;
+      if(j._s===429){hataGoster('rate',true);return}
+      hataGoster(j.error||String(j._s),true);
+    });
+  }
+  dene();
 }
 
 /* ---- oturumlu kabuk ---- */
@@ -730,15 +740,28 @@ function baglarGetir(){
     bagCiz();return j;
   });
 }
+/* OAuth dönüşü (?oauth=&result= + #ticket=): korumaliBasla /auth/me'yi beklemeden okur ve adresi temizler (DONUS bellekte) */
+var DONUS;
 function donusOku(){
+  if(DONUS!==undefined)return DONUS;DONUS=null;
   var q;try{q=new URLSearchParams(location.search)}catch(e){return null}
   var p=q.get('oauth'),r=q.get('result');if(!p||!PAD[p])return null;
   var m=/(?:^|&)ticket=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1));
   adresTemizle();
-  return {p:p,r:r,bilet:m?m[1]:''};
+  return DONUS={p:p,r:r,bilet:m?m[1]:''};
 }
 /* A14: "Web siteniz (blog)" bölümü cms.js içinde (B3: ayrı sayfa /blog-otomatik); ortak yardımcılar buradan verilir. */
-function cmsBasla(){if(typeof window.smcCmsBasla==='function')window.smcCmsBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil})}
+function cmsBasla(){if(typeof window.smcCmsBasla==='function')window.smcCmsBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,cmsBilet:cmsBiletAl()})}
+/* site bağlama dönüşü ?cms_bilet=: /blog-otomatik açılışta /auth/me beklenmeden adresten silinir; cms.js api.cmsBilet ile alır */
+var CMS_BILET;
+function cmsBiletAl(){
+  if(CMS_BILET!==undefined)return CMS_BILET;CMS_BILET='';
+  var q;try{q=new URLSearchParams(location.search)}catch(e){return ''}
+  var b=q.get('cms_bilet');if(!b)return '';CMS_BILET=b;
+  q.delete('cms_bilet');var s=q.toString();
+  try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
+  return b;
+}
 function baglarYukle(){
   if(ORNEK){bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'}};bagCiz();ekran('ana');cmsBasla();return}
   var don=donusOku();
@@ -992,7 +1015,9 @@ function epostaKur(){
 }
 
 /* ---- başlangıç ---- */
-function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;mesgul(b,'Deneniyor…');location.reload()})}
+/* Yeniden dene: TEKRAR doluysa (adresten belleğe alınmış bilet/jeton olan akışlar) sayfa yenilenmeden yinelenir, yoksa yenilenir */
+var TEKRAR=null;
+function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
 function yukle(){
   if(SAYFA==='kurulum')kurulumYukle();
   else if(SAYFA==='baglantilar'){if(/[?&]cms(_bilet)?=/.test(location.search)){location.replace(yol('blog-otomatik')+location.search);return}baglarYukle()}
@@ -1007,25 +1032,30 @@ function korumaliBasla(){
   /* ÖRNEK: demo planı, 10 gün kaldı; adreste #ornek&bitti varsa deneme bitmiş görünür */
   if(ORNEK){var bt=/(^|&)bitti(=|&|$)/.test(location.hash.slice(1));oturumKur({name:'Deniz Yılmaz',email:'deniz@ornekajans.com.tr',plan:'demo',trial_ends_at:new Date(Date.now()+(bt?-1:10)*864e5).toISOString(),trial_ended:bt});yukle();return}
   if(!tokenAl()){location.replace(girisYolu());return}
-  yokla().then(function(r){
+  /* adresteki bilet /auth/me beklenmeden belleğe alınıp silinir; yokla hatasında Yeniden dene yenilemeden yineler (bilet kaybolmaz) */
+  if(SAYFA==='baglantilar')donusOku();else if(SAYFA==='blog-otomatik')cmsBiletAl();
+  (function dene(son){yokla().then(function(r){
+    if(son)son();
     if(r.d==='acik'){oturumBitti();return}
     if(r.d==='kapali'){ekran('kapali');return}
-    if(r.d==='hata'){hataGoster(r.kod);return}
+    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod);return}
     oturumKur(r.user);yukle();
-  });
+  })})();
 }
 function acikBasla(){
   if(SAYFA==='eposta-dogrula'){dogrulaBasla();return}
   if(ORNEK){uyelikDurum('acik');ekran('ana');return}
   var tok=tokenAl();
-  yokla().then(function(r){
+  /* sifre-yenile: #t= bileti yeniKur'da zaten belleğe alınıp silindi; Yeniden dene yenilemeden yineler */
+  (function dene(son){yokla().then(function(r){
+    if(son)son();
     if(r.d==='oturum'&&(SAYFA==='giris'||SAYFA==='kayit')){location.replace(hedefYol());return}
     if(r.d==='kapali'){uyelikDurum('kapali');ekran('kapali');return}
-    if(r.d==='hata'){hataGoster(r.kod);return}
+    if(r.d==='hata'){TEKRAR=dene;hataGoster(r.kod);return}
     if(r.d==='acik'){uyelikDurum('acik');if(tok)tokenSil()}
     ekran('ana');
     if(SAYFA==='kayit')tsYukle();
-  });
+  })})();
 }
 temaKur();dilKur();dlgKur();formOrtak();hataTekrarKur();
 if(ORNEK)ornekKur();

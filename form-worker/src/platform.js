@@ -49,6 +49,11 @@ export function platformSite(env, origin) {
   return previewSite(env, h, hosts);
 }
 
+// /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek).
+// appKey aynı kalıpla "POST cms/:id/run" biçiminde anahtar verir (src/index.js doğrulama kapısı, uç eşlemesiyle birebir); eşleşmezse null.
+const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
+export const appKey = (method, pathname) => { const m = `${method} ${pathname.replace(/\/+$/, "")}`.match(APP_RE); return m && `${m[1]} ${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; };
+
 // ctx (Worker ExecutionContext) varsa forgot e-postası ctx.waitUntil'de gider; yoksa (testler) satır içinde beklenir
 export async function platform(req, url, env, origin, deliver, ctx) {
   const site = platformSite(env, origin);
@@ -58,8 +63,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
   const c = { env, origin, api: url.origin, site, deliver, ctx, ip:req.headers.get("cf-connecting-ip") || "", body: {}, query: Object.fromEntries(url.searchParams) };
   try {
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "")}`;
-    // son parça tireli olabilir (27.11 admin/:id/ses-ek)
-    const m = route.match(/^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/);
+    const m = route.match(APP_RE);
     const key = m && `${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; // APP anahtarının yol kısmı
     // Sitenin uç izin listesi (src/sites.js routes; brandcorner.co'da yok): listede olmayan uç oturuma ve gövdeye bakılmadan 404
     const rkey = m ? `${m[1]} /app/${key}` : route;
@@ -441,8 +445,11 @@ async function pendingOut(c, user = c.user) {
 }
 // Ücretli uç kapısı (src/index.js): Bearer oturumu app.socialmediacorner.co'da ve hesap doğrulanmamışsa true. Oturum yoksa,
 // başka sitedeyse ya da 0023 uygulanmamışsa (sütun yok) false: istek eskisi gibi kendi uç mantığına gider.
+// SMTP kurulu değilse de false: doğrulama e-postası gidemez, kullanıcı kapıda kilitli kalmasın. Dikkat: kayıt SMTP'siz de
+// email_verified = 0 yazar (yalnız e-posta gitmez); SMTP kurulunca bu hesaplar kapıya takılır, Hesap sayfasından "yeniden gönder"
+// ile doğrularlar (bot kanalı ve blog otomatiğini durdurma kapıda değil).
 export async function emailUnverified(env, req, origin) {
-  if (platformSite(env, origin) !== SMC_APP) return false;
+  if (!smtpReady(env) || platformSite(env, origin) !== SMC_APP) return false;
   const token = bearerToken(req);
   if (!token) return false;
   const user = await sessionUser(env, token, SMC_APP);

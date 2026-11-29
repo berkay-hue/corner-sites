@@ -1168,3 +1168,20 @@ test("üretim sürerken atlanan yazının kuyruk konusu düşmez", async t => {
   assert.equal(db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(run.body.post.id).state, "iptal");
   assert.equal(db.prepare("SELECT topics FROM cms_sites WHERE id = ?").get(s.id).topics, JSON.stringify(["Konu A", "Konu B"]));
 });
+
+const V23 = read("../migrations/0023_email_verify.sql");
+for (const [smtp, verified, exp] of [[true, 0, 1], [false, 0, 0], [true, 1, 0]]) test(`e-posta kapısı: cmsTick doğrulanmamış smc hesabının sitesini duraklatır (smtp=${smtp}, doğrulandı=${verified})`, async t => {
+  stubProviders(t);
+  const db = freshDb(); db.exec(V23);
+  const { env, call } = setup(db, smtp ? { SMTP_USER: "g@o.test", SMTP_PASS: "x" } : {});
+  const s = (await connect(call)).body.site;
+  db.prepare("UPDATE users SET email_verified = ? WHERE id = 1").run(verified);
+  db.prepare("UPDATE cms_sites SET next_run_at = datetime('now', '-1 minutes') WHERE id = ?").run(s.id);
+  const out = await cmsTick(env, async () => LLM_OK(), { log: () => {} });
+  assert.equal(out.email_paused, exp, JSON.stringify(out));
+  assert.equal(out.plan_paused, 0);
+  const row = db.prepare("SELECT state, last_error, next_run_at FROM cms_sites WHERE id = ?").get(s.id);
+  if (exp) assert.deepEqual({ ...row }, { state: "duraklatildi", last_error: "email_unverified", next_run_at: null });
+  else assert.equal(row.state, "aktif");
+  assert.equal(out.scheduled, exp ? 0 : 1);
+});

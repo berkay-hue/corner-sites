@@ -1,7 +1,7 @@
 // node --test src/dogrulama.test.mjs — app.socialmediacorner.co e-posta doğrulaması (migrations/0023_email_verify.sql):
 // kayıtta email_verified 0 + doğrulama bağlantısı, POST /auth/verify (tek kullanımlık, 24 saat, site sınırlı), POST /auth/verify/resend
 // (sınır 3/saat), e-posta değişikliği (yeni adres doğrulanana dek users.email değişmez), /auth/me alanları ve src/index.js ücretli
-// uç kapısı (403 email_unverified; görsel arama ve fazladan eğik çizgili bot yolları dahil), şifre sıfırlamanın hesabı doğrulaması
+// uç kapısı (403 email_unverified; görsel arama, fazladan eğik çizgili bot yolları, bot ayarı ve blog otomatiği dahil; SMTP yoksa açık), şifre sıfırlamanın hesabı doğrulaması
 // ve adres değişince öbür oturumların kapanması. brandcorner.co akışı değişmez. Ağ yok: SMTP soketi atar, Turnstile fetch taklit; D1 yerine node:sqlite.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -386,8 +386,8 @@ test("resend: bekleyen değişiklik varsa yeni adrese, pending_email döner; otu
 // ---- src/index.js ücretli uç kapısı ----
 
 const PAID = ["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/bot", "/gen/bot/7/test"];
-function workerSetup(db = freshDb()) {
-  const env = { DB: d1(db), ALLOWED_HOSTS: HOSTS, ACCOUNTS_ENABLED: "1", GEN_SALT: "test-salt" };
+function workerSetup(db = freshDb(), extra = SMTP) {
+  const env = { DB: d1(db), ALLOWED_HOSTS: HOSTS, ACCOUNTS_ENABLED: "1", GEN_SALT: "test-salt", ...extra };
   const hit = async (method, path, { token, body = {}, origin = APP } = {}) => {
     const headers = { origin, "content-type": "application/json", "cf-connecting-ip": "10.0.0.9" };
     if (token) headers.authorization = `Bearer ${token}`;
@@ -425,13 +425,13 @@ test("kapı: doğrulanmış, oturumsuz, SEO kota sorgusu, GET ve ücretsiz uçla
   }
   assert.ok(!gated(await hit("POST", "/gen/seo", { token: tok("G"), body: { check: true } })), "seo check");
   assert.ok(gated(await hit("POST", "/gen/seo", { token: tok("G"), body: { check: "true" } })), "seo check yalnız true");
-  for (const [m, p] of [["GET", "/gen/quota"], ["GET", "/gen/bot"], ["POST", "/gen/event"], ["POST", "/gen/bot/7"], ["POST", "/gen/bot/7/test/x"], ["POST", "/bot/w/abc/mesaj"]])
+  for (const [m, p] of [["GET", "/gen/quota"], ["GET", "/gen/bot"], ["POST", "/gen/event"], ["POST", "/gen/bot/7/test/x"], ["POST", "/bot/w/abc/mesaj"]])
     assert.ok(!gated(await hit(m, p, { token: tok("G") })), `${m} ${p}`);
   // Hesap uçları (Hesap sayfası, yeniden gönder) kapıda değil
   assert.equal((await hit("GET", "/auth/me", { token: tok("G") })).status, 200);
 });
 
-test("kapı: fazladan eğik çizgili bot yolları ve görsel arama/deneme görseli de kapıda; liste ve bot güncelleme serbest", async t => {
+test("kapı: fazladan eğik çizgili bot yolları ve görsel arama/deneme görseli de kapıda; liste ve bot silme serbest", async t => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
   t.mock.method(console, "log", () => {});
   t.mock.method(console, "error", () => {});
@@ -446,7 +446,7 @@ test("kapı: fazladan eğik çizgili bot yolları ve görsel arama/deneme görse
     assert.ok(!gated(await hit(m, p, { token: tok("V"), body: { id: 1 } })), `doğrulanmış ${m} ${p}`);
     assert.ok(!gated(await hit(m, p, { body: { id: 1 } })), `oturumsuz ${m} ${p}`);
   }
-  for (const [m, p] of [["GET", "/gen/bot/"], ["GET", "/gen/bot//7/test"], ["POST", "/gen/bot/7/"], ["POST", "/gen/bot/7/sil"], ["GET", "/gen/tts/sesler"], ["POST", "/gen/stock"]])
+  for (const [m, p] of [["GET", "/gen/bot/"], ["GET", "/gen/bot//7/test"], ["POST", "/gen/bot/7/sil"], ["GET", "/gen/tts/sesler"], ["POST", "/gen/stock"]])
     assert.ok(!gated(await hit(m, p, { token: tok("G") })), `${m} ${p}`);
 });
 
@@ -462,12 +462,49 @@ test("kapı: brandcorner.co oturumu ve 0023 uygulanmamış veritabanı kapıdan 
   assert.ok(!gated(await eski.hit("POST", "/gen/linkedin", { token: tok("E") })));
 });
 
-test("emailUnverified: yalnız smc oturumu ve email_verified 0 ise true", async () => {
+// Bot ayarı (güncelleme, web anahtarı, IG kanalı) ve A14 blog otomatiği: değer üreten/yapılandıran uçlar kapıda; durdurma,
+// kaldırma, atlama, önizleme, silme ve okumalar serbest (kullanıcı otomatiği her zaman durdurabilir)
+const BOT_KAPI = [["POST", "/gen/bot/7"], ["POST", "/gen/bot/7/"], ["PUT", "/gen/bot/7"], ["POST", "/gen/bot/7/anahtar"], ["POST", "/gen/bot//7/anahtar/"], ["POST", "/gen/bot/7/kanal/ig"]];
+const CMS_KAPI = ["/app/cms/probe", "/app/cms/connect", "/app/cms/7/settings", "/app/cms/7/run", "/app/cms/7/resume", "/app/cms/7/run/",
+  "/app/cmsposts/7/retry", "/app/cmsposts/7/now", "/app/cmsposts/7/edit", "/app/cmsposts/7/reschedule", "/app/cmsoauth/start", "/app/cmsoauth/finish"].map(p => ["POST", p]);
+const SERBEST = [["GET", "/gen/bot/7"], ["POST", "/gen/bot/7/sil"], ["GET", "/gen/bot/7/konusmalar"], ["POST", "/gen/bot/7/konusma/3/devir"], ["POST", "/gen/bot/7/konusma/3/sil"],
+  ["POST", "/gen/bot/7/lead/4/sil"], ["GET", "/gen/bot/7/kanal/ig"], ["GET", "/app/cms"], ["GET", "/app/cmsposts"], ["POST", "/app/cms/7/pause"], ["POST", "/app/cms/7/disconnect"],
+  ["POST", "/app/cms/7/pause/"], ["POST", "/app/cmsposts/7/skip"], ["POST", "/app/cmsposts/7/view"], ["POST", "/app/profile"], ["GET", "/app/posts"]];
+
+test("kapı: bot ayarı ve blog otomatiği uçları doğrulanmamış smc oturumuna 403; durdur/kaldır/atla/sil serbest; doğrulanmış ve oturumsuz geçer", async t => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  const { db, hit } = workerSetup();
+  addUser(db, SMC, "kapi@ornek.test", 0, tok("G"));
+  addUser(db, SMC, "dogru@ornek.test", 1, tok("V"));
+  for (const [m, p] of [...BOT_KAPI, ...CMS_KAPI]) {
+    const r = await hit(m, p, { token: tok("G"), body: { id: 1 } });
+    assert.deepEqual([r.status, r.body], [403, { ok: false, error: "email_unverified" }], `${m} ${p}`);
+    assert.ok(!gated(await hit(m, p, { token: tok("V"), body: { id: 1 } })), `doğrulanmış ${m} ${p}`);
+    assert.ok(!gated(await hit(m, p, { body: { id: 1 } })), `oturumsuz ${m} ${p}`);
+  }
+  for (const [m, p] of SERBEST) assert.ok(!gated(await hit(m, p, { token: tok("G"), body: {} })), `serbest ${m} ${p}`);
+});
+
+test("kapı: blog otomatiği ve bot ayarı brandcorner.co oturumunu etkilemez; SMTP yoksa kapı açık (kilitlenme yok)", async t => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  const { db, hit } = workerSetup();
+  addUser(db, "brandcorner.co", "bc@ornek.test", 0, tok("C"));
+  for (const [m, p] of [...BOT_KAPI, ...CMS_KAPI, ["POST", "/gen/linkedin"]]) assert.ok(!gated(await hit(m, p, { token: tok("C"), origin: BC, body: {} })), `brandcorner.co ${m} ${p}`);
+  const smtpsiz = workerSetup(freshDb(), {});
+  addUser(smtpsiz.db, SMC, "kapi@ornek.test", 0, tok("G"));
+  for (const [m, p] of [...BOT_KAPI, ...CMS_KAPI, ...PAID.map(p => ["POST", p])]) assert.ok(!gated(await smtpsiz.hit(m, p, { token: tok("G"), body: {} })), `SMTP yok ${m} ${p}`);
+});
+
+test("emailUnverified: yalnız smc oturumu ve email_verified 0 ise true; SMTP yoksa false", async () => {
   const db = freshDb();
   addUser(db, SMC, "a@ornek.test", 0, tok("a"));
   addUser(db, SMC, "b@ornek.test", 1, tok("b"));
   addUser(db, "brandcorner.co", "c@ornek.test", 0, tok("c"));
-  const env = { DB: d1(db), ACCOUNTS_ENABLED: "1" };
+  const env = { DB: d1(db), ACCOUNTS_ENABLED: "1", ...SMTP };
   const req = t => new Request("https://forms.test/gen/linkedin", { method: "POST", headers: t ? { authorization: `Bearer ${t}` } : {} });
   assert.equal(await emailUnverified(env, req(tok("a")), APP), true);
   assert.equal(await emailUnverified(env, req(tok("b")), APP), false);
@@ -476,4 +513,21 @@ test("emailUnverified: yalnız smc oturumu ve email_verified 0 ise true", async 
   assert.equal(await emailUnverified(env, req(tok("c")), BC), false);
   assert.equal(await emailUnverified(env, req(tok("c")), APP), false);
   assert.equal(await emailUnverified(env, req(tok("a")), null), false);
+  assert.equal(await emailUnverified({ ...env, SMTP_PASS: "" }, req(tok("a")), APP), false);
+  assert.equal(await emailUnverified({ DB: env.DB, ACCOUNTS_ENABLED: "1" }, req(tok("a")), APP), false);
+});
+
+test("kapı: bot kapatma (aktif:false, yalnız surum/web görünümü) serbest; açma, başka alan ve öbür bot uçları 403", async t => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
+  t.mock.method(console, "log", () => {}); t.mock.method(console, "error", () => {});
+  const { db, hit } = workerSetup();
+  addUser(db, SMC, "kapi@ornek.test", 0, tok("G"));
+  const serbest = [["POST", "/gen/bot/7/kanal/ig", { aktif: false }], ["POST", "/gen/bot//7/kanal/ig/", { aktif: false }], ["POST", "/gen/bot/7", { surum: 3, aktif: false }],
+    ["POST", "/gen/bot/7", { surum: 3, web: { aktif: false, alanlar: ["a.com"], gorunum: {} } }], ["PUT", "/gen/bot/7/", { surum: 3, aktif: false, web: { aktif: false } }]];
+  for (const [m, p, b] of serbest) assert.ok(!gated(await hit(m, p, { token: tok("G"), body: b })), `serbest ${m} ${p} ${JSON.stringify(b)}`);
+  const kapili = [["POST", "/gen/bot/7/kanal/ig", { aktif: true }], ["POST", "/gen/bot/7/kanal/ig", { aktif: "false" }], ["POST", "/gen/bot/7/kanal/ig", {}],
+    ["POST", "/gen/bot/7", { surum: 3 }], ["POST", "/gen/bot/7", { surum: 3, aktif: true }], ["POST", "/gen/bot/7", { surum: 3, aktif: false, ad: "x" }],
+    ["POST", "/gen/bot/7", { surum: 3, web: { aktif: true } }], ["POST", "/gen/bot/7", { surum: 3, web: { aktif: false, anahtar: 1 } }], ["POST", "/gen/bot/7", [false]],
+    ["POST", "/gen/bot", { aktif: false }], ["POST", "/gen/bot/7/anahtar", { aktif: false }], ["POST", "/gen/bot/7/test", { aktif: false }]];
+  for (const [m, p, b] of kapili) assert.ok(gated(await hit(m, p, { token: tok("G"), body: b })), `kapılı ${m} ${p} ${JSON.stringify(b)}`);
 });

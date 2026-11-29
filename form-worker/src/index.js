@@ -2,7 +2,7 @@
 //   { page: "/iletisim", fields: [["Ad", "..."], ["E-posta", "..."]], hp: "" }
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
-import { platform, cleanup, keepDays, emailUnverified, smcRetention } from "./platform.js";
+import { platform, cleanup, keepDays, emailUnverified, smcRetention, appKey } from "./platform.js";
 import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
@@ -67,15 +67,38 @@ async function counter(env, day, item) {
 // Doğrulama kapısındaki uçlar: taslak/video/seslendirme/SEO üretimi, Pexels araması (GET /gen/stock; deneme hakkı aramada düşer)
 // ve deneme görseli (POST /gen/stock/use). generate() yolu birebir eşler (ROUTES[pathname]), sondaki eğik çizgi 404 olur.
 const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/stock/use"].map(p => `POST ${p}`).concat("GET /gen/stock"));
-// Chatbot paneli: bot oluşturma (POST /gen/bot) ve botun test sohbeti (POST /gen/bot/:id/test) LLM harcar. chatbot() /gen/bot
-// sonrasını baştaki ve sondaki eğik çizgilerden arındırarak eşler (/gen/bot/, /gen/bot//7/test/ aynı uca gider); kapı da aynı
-// parçalara bakar, yoksa fazladan eğik çizgi kapıyı atlatır.
+// Chatbot paneli: bot oluşturma (POST /gen/bot), güncelleme (/gen/bot/:id; chatbot() GET dışı her yöntemi güncellemeye verir),
+// test sohbeti (LLM harcar), web anahtarı yenileme ve Instagram kanalı bağlama. Serbest: bütün GET'ler, sil, konusma/:kid ve
+// lead/:lid alt yolları (kullanıcı botunu her zaman silebilir, devralabilir). chatbot() /gen/bot sonrasını baştaki ve sondaki
+// eğik çizgilerden arındırarak eşler (/gen/bot/, /gen/bot//7/test/ aynı uca gider); kapı da aynı parçalara bakar, yoksa
+// fazladan eğik çizgi kapıyı atlatır.
 const botParts = p => { const r = p.slice("/gen/bot".length).replace(/^\/+|\/+$/g, ""); return r ? r.split("/") : []; };
+const BOT_GATED = new Set(["test", "anahtar", "kanal/ig"]);
+// A14 otomatik blog yazarı (src/cms.js CMS_ROUTES, /app/cms…, /app/cmsposts…, /app/cmsoauth…): GET dışı uçlar varsayılan kapıda
+// (bağlama, ayar, çalıştırma, sürdürme, yeniden deneme, düzenleme, erteleme, OAuth); yalnız durdurma/kaldırma/atlama/önizleme
+// serbest, kullanıcı otomatik yayını her zaman durdurabilir. Anahtar platform() eşlemesiyle aynı (appKey: sondaki eğik çizgi atılır).
+const CMS_FREE = new Set(["POST cms/:id/pause", "POST cms/:id/disconnect", "POST cmsposts/:id/skip", "POST cmsposts/:id/view"]);
+const cmsGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ cms(posts|oauth)?(\/|$)/.test(k) && !CMS_FREE.has(k); };
 const gatedPath = (m, p) => {
-  if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m === "POST" && (!b.length || (b.length === 2 && b[1] === "test")); }
+  if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
+  if (p.startsWith("/app/")) return cmsGated(m, p);
   return GATED.has(`${m} ${p}`);
 };
 const seoCheck = async req => { try { return (await req.clone().json())?.check === true; } catch { return false; } };
+// Kapatma serbest (chatbot-ig.js: kullanıcı kanalı her zaman bırakabilir; CMS_FREE gibi): kanal/ig gövdesi {aktif:false} ya da
+// güncelleme (/gen/bot/:id) gövdesi yalnız surum + aktif:false + web{aktif:false, alanlar, gorunum} ise kapı açık. Açan ya da
+// başka alanı (niyetler, ai, menu…) değiştiren her gövde kapıda kalır; bozuk gövdeyi uç kendisi reddeder.
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+const botOff = async (p, req) => {
+  const b = botParts(p), y = b.slice(1).join("/");
+  if (b.length !== 1 && y !== "kanal/ig") return false;
+  let g; try { g = await req.clone().json(); } catch { return false; }
+  if (!isObj(g)) return false;
+  if (y === "kanal/ig") return g.aktif === false;
+  const ks = Object.keys(g);
+  return ks.some(k => k === "aktif" || k === "web") && ks.every(k => k === "surum" || (k === "aktif" && g.aktif === false)
+    || (k === "web" && isObj(g.web) && g.web.aktif === false && Object.keys(g.web).every(w => ["aktif", "alanlar", "gorunum"].includes(w))));
+};
 
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
   status,
@@ -104,11 +127,13 @@ export default {
     // Sosyal hesap bağlama dönüşü (src/oauth.js): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
     if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
     // E-posta doğrulama kapısı (src/platform.js emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
-    // üretim uçlarını kullanamaz → 403 email_unverified (istemci Hesap sayfasına yönlendirir). Oturumsuz istek, başka site ve
+    // üretim uçlarını, blog otomatiğini (bağlama/çalıştırma) ve bot ayarını kullanamaz → 403 email_unverified (istemci Hesap
+    // sayfasına yönlendirir). platform() yönlendirmesinden ÖNCE, Origin süzgeci aynı. Oturumsuz istek, SMTP'siz kurulum, başka site ve
     // 0023 uygulanmadan (sütun yok) kapı açıktır; uçların kendi oturum/kota denetimi aynen çalışır. SEO kota sorgusu (check) serbest.
     // Yöntem de eşlenir: GET /gen/bot (liste), GET /gen/tts/sesler gibi ücretsiz okumalar kapıda değil.
+    // Bot kanalını kapatma (botOff: kanal/ig aktif:false, güncellemede aktif/web.aktif false) da serbest.
     if (gatedPath(req.method, url.pathname) && !(url.pathname === "/gen/seo" && await seoCheck(req))
-      && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
+      && !(url.pathname.startsWith("/gen/bot/") && await botOff(url.pathname, req)) && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
     // Chatbot paneli (src/chatbot.js): /gen/bot ve /gen/bot/…; generate()'ten ÖNCE (yoksa 404). BOT_ENABLED kapalıyken 503 not_ready
     if (url.pathname === "/gen/bot" || url.pathname.startsWith("/gen/bot/")) return chatbot(req, url, env, origin, ctx);
     // app.socialmediacorner.co taslak üretimi (src/generate.js); GEN_ENABLED kapalıyken 503 not_ready

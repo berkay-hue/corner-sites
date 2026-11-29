@@ -148,7 +148,8 @@ window.smcBotBasla=function(api){
     return '';
   }
   /* 401/403 origin/ağ → smc-hesap genelHata; tanınan kodlar → kendi metni */
-  function hataBildir(j){var m=hataMetni(j);if(m&&j._s!==401){bildir(m,'hata');return}api.genelHata(j)}
+  // 403 email_unverified (oluşturma, kaydetme, anahtar, kanal/ig): ortak uyarı + Hesap sayfası bağlantısı (smc-hesap.js dogrulaUyar)
+  function hataBildir(j){if(j&&j._s===403&&j.error==='email_unverified'){api.genelHata(j);return}var m=hataMetni(j);if(m&&j._s!==401){bildir(m,'hata');return}api.genelHata(j)}
 
   function onayla(baslik,metin,evet,fn,tetik){
     if(!onayDlg){if(window.confirm(baslik+'\n'+metin))fn();return}
@@ -670,6 +671,8 @@ window.smcBotBasla=function(api){
       }
       KZ.tekrar=false;
       if(j.error==='cakisma'){KZ.durdu=true;KZ.son='cakisma';durumYaz();bildir(hataMetni(j),'hata');return false}
+      // Doğrulanmamış e-posta: otomatik kayıt durur (her tuşta 403 üretmesin), uyarı + Hesap bağlantısı; elle Kaydet yine dener
+      if(j.error==='email_unverified'){KZ.durdu=true;KZ.son='dogrula';durumYaz();hataBildir(j);return false}
       if(j.error==='invalid'){KZ.son='eksik';durumYaz();hatalariIsle([{alan:j.alan||'',neden:j.neden||'bos'}],elle);
         if(!elle)KZ.durdu=false;return false}
       KZ.son='hata';durumYaz();
@@ -680,6 +683,7 @@ window.smcBotBasla=function(api){
   function durumMetni(){
     if(KZ.ucuyor)return {m:T('Kaydediliyor…','Saving…'),t:'mesgul'};
     if(KZ.son==='cakisma')return {m:T('Kaydedilmedi: bot başka sekmede değişti','Not saved: bot changed in another tab'),t:'hata'};
+    if(KZ.son==='dogrula')return {m:T('Kaydedilmedi: önce e-posta adresini doğrula','Not saved: verify your email first'),t:'hata'};
     if(KZ.son==='eksik')return {m:T('Kaydedilmedi: eksik alanlar var','Not saved: some fields need attention'),t:'hata',goster:true};
     if(KZ.son==='hata'&&kirli())return {m:T('Kaydedilemedi; yeniden dene','Couldn\'t save; try again'),t:'hata'};
     if(kirli())return {m:T('Kaydedilmemiş değişiklik','Unsaved changes'),t:'kirli'};
