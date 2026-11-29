@@ -832,7 +832,7 @@ export async function cmsPurge(env) {
 }
 
 export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => console.log(m), now = () => Date.now(), mail = smtpSend } = {}) {
-  const out = { stale: 0, cancelled: 0, purged: 0, pushed: 0, push_failed: 0, scheduled: 0, quota: 0, plan_paused: 0, produced: 0, produce_failed: 0, mailed: 0, mail_skipped: 0 };
+  const out = { stale: 0, cancelled: 0, purged: 0, pushed: 0, push_failed: 0, scheduled: 0, quota: 0, plan_paused: 0, email_paused: 0, produced: 0, produce_failed: 0, mailed: 0, mail_skipped: 0 };
   if (env?.CMS_ENABLED !== "1" || !env.DB) return out;
   const B = { d1, sub };
   const take = (q, s = 0) => { if (B.d1 < q || B.sub < s) return false; B.d1 -= q; B.sub -= s; return true; };
@@ -980,13 +980,16 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
       const P = user ? planLimits(user) : null;
       // Plan düştü: blog otomatiği yok (cms_sites 0 → plan_required) ya da site sıklığı > planın cms_per_week (plan_frequency).
       // Bu slotta üretim yok, site duraklatılır (istemci last_error'u açıklar)
+      // E-posta doğrulanmadı (index.js kapısıyla aynı koşul: SMTP kurulu, smc hesabı, email_verified = 0): kapı öncesi ya da
+      // SMTP'siz kurulmuş aktif site de üretmez, duraklatılır (email_unverified); doğrulayınca kullanıcı devam ettirir.
       const why = P && !((P.cms_sites ?? PLANS.basic.cms_sites) > 0) ? "plan_required"
-        : P && weekOf(s) > (P.cms_per_week ?? PLANS.basic.cms_per_week) ? "plan_frequency" : null;
+        : P && weekOf(s) > (P.cms_per_week ?? PLANS.basic.cms_per_week) ? "plan_frequency"
+        : user && smtpReady(env) && user.site === "app.socialmediacorner.co" && user.email_verified === 0 ? "email_unverified" : null;
       if (why) {
         await db.prepare(
           "UPDATE cms_sites SET state = 'duraklatildi', last_error = ?, next_run_at = NULL, lease_until = NULL, updated_at = datetime('now') WHERE id = ? AND state = 'aktif'",
         ).bind(why, s.id).run();
-        out.plan_paused++;
+        out[why === "email_unverified" ? "email_paused" : "plan_paused"]++;
         return;
       }
       if (P) {

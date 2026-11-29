@@ -24,6 +24,8 @@ function str(x){return x==null?'':String(x)}
 function yerel(o,k){return o?str(EN?(o[k+'_en']||o[k+'_tr']):(o[k+'_tr']||o[k+'_en'])):''}
 var PLANLAR=EN?'/en/pricing':'/fiyatlar';
 var ILETISIM=EN?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form';
+/* Hesap sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
+var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
 var GUNLER=[[1,'Pzt','Mon','Pazartesi','Monday'],[2,'Sal','Tue','Salı','Tuesday'],[3,'Çar','Wed','Çarşamba','Wednesday'],[4,'Per','Thu','Perşembe','Thursday'],[5,'Cum','Fri','Cuma','Friday'],[6,'Cmt','Sat','Cumartesi','Saturday'],[7,'Paz','Sun','Pazar','Sunday']];
 /* DOĞRULANMALI: gün numarası 1=Pazartesi … 7=Pazar (ISO) varsayıldı; çekirdek next_run_at hesabı aynı ölçeği kullanmalı. */
 var VARSAYILAN_GUN={1:[2],2:[2,4],3:[1,3,5],7:[1,2,3,4,5,6,7]};
@@ -56,6 +58,7 @@ var HATA={
   site_state:['Bu site etkin değil. Yazı istemek için önce siteyi devam ettir ya da bağlantısını düzelt.','This site isn’t active. Resume it or fix its connection before asking for a post.'],
   trial_ended:['Deneme süren bitti. Otomatik blogu kullanmak için Pro’ya yükselt.','Your trial has ended. Upgrade to Pro to use blog autopilot.'],
   plan_required:['Otomatik blog Pro ve Enterprise planlarda. Kullanmak için Pro’ya yükselt.','Blog autopilot is on the Pro and Enterprise plans. Upgrade to Pro to use it.'],
+  email_unverified:['Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'],
   plan_frequency:['Bu sıklık planında yok. Günde 1 yazı yalnız Enterprise planda; diğer planlarda haftada en çok 3 yazı seçebilirsin.','This frequency isn’t in your plan. Daily posts are on the Enterprise plan only; other plans allow up to 3 posts a week.']
 };
 /* sitenin last_error alanı plan_frequency ise: plan düştü, site duraklatıldı */
@@ -144,7 +147,8 @@ function not(kutu,metin,tur,bag){
 function hataBilgi(j){
   var k=j.error||(j._s===0?'network':j._s===429?'rate':j._s>=500?'server':'');
   if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return null}
-  var bag=k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
+  /* 403 email_unverified: CMS'te değişiklik yapan uçlar (probe, connect, settings, run, resume, cmsposts, cmsoauth) doğrulama ister */
+  var bag=k==='email_unverified'?[L('Hesap sayfasına git','Go to your Account page'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
   var m=hataMetni(k||String(j._s));
   if(k==='plan_frequency'&&siklikOk(+j.max)&&+j.max<7)m=(EN?'Your plan allows up to '+j.max+' post'+(+j.max>1?'s':'')+' a week. Daily posts are on the Enterprise plan.':'Planın haftada en çok '+j.max+' yazıya izin veriyor. Günde 1 yazı Enterprise planda.');
   return {k:k,m:m,bag:bag};
@@ -187,17 +191,18 @@ window.smcCmsBasla=function(a){
   var b=biletBitir();donusNotu();kaldirKur();
   if(b)b.then(function(){yukle(false)});else yukle(false);
 };
-/* OAuth dönüşü: ?cms_bilet=<bilet> → oturumla POST /app/cmsoauth/finish (site ancak akışı başlatan kullanıcının oturumunda bağlanır) */
+/* OAuth dönüşü: ?cms_bilet=<bilet> → oturumla POST /app/cmsoauth/finish (site ancak akışı başlatan kullanıcının oturumunda bağlanır).
+   Bilet smc-hesap.js'te /auth/me beklenmeden adresten silinir ve api.cmsBilet ile gelir; yoksa (eski kabuk) adresten okunur. */
 function biletBitir(){
-  var q;try{q=new URLSearchParams(location.search)}catch(e){return null}
-  var b=q.get('cms_bilet');if(!b)return null;
-  q.delete('cms_bilet');var s=q.toString();
-  try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
+  var b=api.cmsBilet;
+  if(b===undefined){var q;try{q=new URLSearchParams(location.search)}catch(e){return null}
+    b=q.get('cms_bilet');if(b){q.delete('cms_bilet');var s=q.toString();try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}}}
+  if(!b)return null;
   var g=$('#cms-govde');if(g){g.textContent='';g.appendChild(el('p','ince',L('Site bağlantısı tamamlanıyor…','Finishing the site connection…'),{role:'status'}))}
   function son(j){
     j=j||{_s:0};
     if(j._s===200){api.bildir(L('Siten bağlandı. İlk yazı planladığın gün ve saatte hazırlanır.','Your site is connected. The first post is prepared on the day and time you picked.'),'ok');return}
-    if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
+    if(j._s===401||(j._s===403&&(j.error==='origin'||j.error==='email_unverified'))){api.genelHata(j);return}
     if(j.error==='forbidden'){api.bildir(L('Bağlantı onayı geçersiz ya da süresi dolmuş. Panelden yeniden bağlanmayı dene.','The connection approval is invalid or has expired. Try connecting again from the panel.'),'uyari');return}
     api.bildir(hataMetni(j.error||(j._s===0?'network':j._s===429?'rate':'server')),'uyari');
   }
@@ -747,7 +752,7 @@ function siteKart(s){
     if(s.state!=='aktif'){var pa=el('div','bildirim bildirim-uyari');pa.appendChild(el('p',null,L(PLAN_ACILDI_SITE[0],PLAN_ACILDI_SITE[1])));kart.appendChild(pa)}
   }else if(s.last_error==='plan_frequency'&&s.state!=='aktif'){
     var pf=el('div','bildirim bildirim-uyari'),pp=el('p',null,planDustuMetni()+' ');pp.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));pf.appendChild(pp);kart.appendChild(pf);
-  }else if(s.last_error&&(s.state==='hata'||s.state==='aktif')){
+  }else if(s.last_error&&(s.state==='hata'||s.state==='aktif'||s.last_error==='email_unverified')){
     var hb=el('div','bildirim '+(s.state==='hata'?'bildirim-hata':'bildirim-uyari'));hb.appendChild(el('p',null,hataMetni(s.last_error)));kart.appendChild(hb);
   }
   if(!kl&&s.state==='aktif'){var ne=ist(s.next_run_at);kart.appendChild(el('p','bag-kim',ne?L('Sonraki yazı: ','Next post: ')+ne+' '+L('(İstanbul)','(Istanbul)'):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}

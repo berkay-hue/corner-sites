@@ -22,6 +22,25 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
 
+# Doğrulama ve şifre yenileme sayfaları: bilet adres çubuğunda (#t=) gelir; JS hemen siler ama sayfa dışına giden hiçbir isteğe
+# kaynak bilgisi gitmesin. Üstteki /* kuralının strict-origin-when-cross-origin değeri ! ile ayrılır (kural içinde önce silme,
+# sonra ekleme uygulanır); ayrılmasa da birleşik değerde son geçerli belirteç (no-referrer) kazanır. Uzantılı ve uzantısız yol.
+/hesap/eposta-dogrula*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/en/hesap/verify-email*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/hesap/sifre-yenile*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/en/hesap/reset-password*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
 # Chatbot web widget'ı (w/sohbet.js): müşteri sitelerinden yüklenir; gömme kodu sabit, sürüm parametresiz → kısa önbellek
 /w/*
   Cache-Control: public, max-age=300
