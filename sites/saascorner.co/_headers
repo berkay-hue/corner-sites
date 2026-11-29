@@ -1,0 +1,25 @@
+# saascorner.co — tanıtım sitesi + günlük blog (Cloudflare Pages, statik). Nonce/hash yok: HTML her gün blog işiyle yeniden
+#      üretilir ve CF Email Obfuscation canlı HTML'i değiştirir. Ölçüm ve enforce testi 29.11.2026: 15 sayfa, rıza reddi + onayı.
+# Script: her sayfada satır içi rıza varsayılanı, gtag config, GTM yükleyici (GTM-NSTTSX3Z), çerez bandı (sc_consent), form
+#      istemcisi (data-sk-forms) ve küçük arayüz script'leri var → 'unsafe-inline'. 'unsafe-eval' YOK (eval yoklaması 0 ihlal).
+#      Dış script: googletagmanager (gtm.js, gtag/js), Ads için googleadservices, www.google.com, googleads.g.doubleclick.net
+#      (viewthroughconversion), CF Web Analytics beacon (static.cloudflareinsights). /cdn-cgi/ e-posta gizleme 'self' içinde.
+#      script-src-attr 'none': sitede on*= öznitelik yok (el.onclick = ... özelliği etkilenmez).
+# UYARI: script-src'ye 'sha256-...' ya da 'nonce-...' eklemek 'unsafe-inline'ı sessizce kapatır ve bütün satır içi script'ler
+#      (rıza, gtag, Ads, form istemcisi, bant) durur. Nonce olmadan 'strict-dynamic' de ekleme.
+# Stil: sayfa başına 7-11 <style> ve 12-128 style="" → style-src 'unsafe-inline'. Fontlar /_a/ altında → font-src 'self'.
+# Görsel: img-src https: bilinçli olarak geniş. Ads yeniden pazarlama pikseli (1p-user-list) ziyaretçinin ülke alan adına gider
+#      (www.google.com.tr, .de ...); ~190 alan adı 2000 karaktere sığmaz. Blog kapakları (images.pexels.com) da bunun içinde.
+# Bağlantı: forms worker /submit (iletişim formu fetch), beacon /cdn-cgi/rum ('self'; yedek cloudflareinsights.com), GA4
+#      *.google-analytics.com, Ads/rıza ping'leri *.google.com, google.com, *.g.doubleclick.net, ad.doubleclick.net,
+#      pagead2.googlesyndication.com, googleadservices. Dönüşüm zinciri www.google.<ülke>'ye 302 ile gider: başlıca pazarlar tek
+#      tek yazıldı (TLD için joker yok); listede olmayan ülkede yalnız bu 1p-conversion isteği engellenir.
+# FORM BAĞI: tools/forms-client.js içindeki END adresi değişirse (ör. custom domain) bu connect-src aynı PR'da güncellenmeli,
+#      yoksa iletişim formu sessizce gönderilemez.
+# Sınır: satır içi script'e izin verildiği için bu CSP XSS'e karşı sınırlıdır ve veri sızdırma sınırı DEĞİLDİR (img-src https:,
+#      GA4, *.google.com uçları, yönlendirme). Asıl kazanç: clickjacking, object/embed, <base>, form-action, on*= öznitelikleri,
+#      yabancı script/stil/iframe/worker kaynağı.
+# Çerçeve: GTM ns.html (<noscript>) → frame-src googletagmanager. Bu CSP varsayılan frame-ancestors 'self''in yerine geçer.
+# dist.mjs varsayılan güvenlik başlıklarından eksik olanları bu /* bloğuna ekler (nosniff, HSTS, X-Frame-Options...).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com https://googleads.g.doubleclick.net https://static.cloudflareinsights.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://corner-forms.berkay-999.workers.dev https://www.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://ad.doubleclick.net https://pagead2.googlesyndication.com https://www.googleadservices.com https://*.google.com https://google.com https://www.google.com.tr https://www.google.co.uk https://www.google.de https://www.google.nl https://www.google.fr https://www.google.be https://www.google.at https://www.google.ch https://www.google.ie https://www.google.es https://www.google.it https://www.google.se https://www.google.ae https://www.google.com.sa https://www.google.az https://www.google.com.cy https://www.google.ca https://www.google.com.au; frame-src https://www.googletagmanager.com; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
