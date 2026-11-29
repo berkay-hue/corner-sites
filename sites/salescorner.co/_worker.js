@@ -14684,12 +14684,12 @@ async function turnstileDogrula(env, token, req) {
     return !!j?.success;
   } catch (e) { console.log("turnstile", e?.message); return false; }
 }
-// Panel (app.salescorner.co ve /app/) için CSP: önce yalnız rapor eder (Report-Only), tarayıcı konsolunda ihlaller görülür; temizse zorunlu yapılır.
-const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jqllcrmwjxnuzxbzfydu.supabase.co wss://jqllcrmwjxnuzxbzfydu.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+// Panel (app.salescorner.co ve /app/) için zorunlu CSP. Report-Only döneminde ihlal görülmedi; CF Web Analytics beacon'ı (static.cloudflareinsights.com) eklendi.
+const APP_CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jqllcrmwjxnuzxbzfydu.supabase.co wss://jqllcrmwjxnuzxbzfydu.supabase.co https://cloudflareinsights.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 async function appCsp(resP) {
   const res = await resP;
   if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
-  const h = new Headers(res.headers); h.set("content-security-policy-report-only", APP_CSP);
+  const h = new Headers(res.headers); h.set("content-security-policy", APP_CSP);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 

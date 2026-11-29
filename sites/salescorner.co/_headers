@@ -2,6 +2,6 @@
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
 
-# Panel CSP (önce yalnız rapor). salescorner.co/app/ statik sunulur (_routes.json), worker başlığı burada verilir; app.salescorner.co kökü workerdaki APP_CSP ile aynı.
+# Panel CSP (zorunlu; Report-Only döneminde ihlal yoktu). salescorner.co/app/ statik sunulur (_routes.json), worker başlığı burada verilir; app.salescorner.co kökü workerdaki APP_CSP ile aynı.
 /app/*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jqllcrmwjxnuzxbzfydu.supabase.co wss://jqllcrmwjxnuzxbzfydu.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jqllcrmwjxnuzxbzfydu.supabase.co wss://jqllcrmwjxnuzxbzfydu.supabase.co https://cloudflareinsights.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
