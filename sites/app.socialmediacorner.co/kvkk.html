@@ -37,7 +37,7 @@
 
 <main id="icerik" class="belge" tabindex="-1">
   <h1>KVKK Aydınlatma Metni</h1>
-  <p class="belge-tarih">Son güncelleme: 29 Kasım 2026 · Metin sürümü: v3</p>
+  <p class="belge-tarih">Son güncelleme: 30 Kasım 2026 · Metin sürümü: v4</p>
   <p>Bu metin, Social Media Corner Stüdyo’yu (app.socialmediacorner.co) kullanırken kişisel verilerinin nasıl işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca anlatır.</p>
 
   <section class="belge-ozet" aria-labelledby="ozet">
@@ -78,7 +78,7 @@
   <h3>Araç kullanımı</h3>
   <ul>
     <li><strong>Konu ve seçimler:</strong> Yazdığın konu ve araçta yaptığın seçimler (platform, açı, ton gibi) taslak üretmek için işlenir. Üretilen taslaklar konusu ile birlikte taslak geçmişine yazılır ve 3 gün saklanır.</li>
-    <li><strong>Tarayıcıda tuttuğun marka sesi:</strong> Marka sesi penceresinde girdiğin profil yalnız tarayıcında durur. Taslak isterken o istekle birlikte gönderilir. Sunucumuzda saklanmaz.</li>
+    <li><strong>Tarayıcıda tuttuğun marka sesi:</strong> Marka sesi penceresinde girdiğin profil tarayıcında durur ve taslak isterken o istekle birlikte gönderilir. Giriş yaptıysan profili kaydettiğinde sektör, ton, örnek metin ve kaçınılacak kelimeler hesabındaki marka sesine de yazılır; marka adı, hedef kitle, hitap ve emoji tercihi sunucumuzda saklanmaz.</li>
     <li><strong>Kullanım sınırı bilgisi:</strong> Kullanım hakkın hesabına göre sayılır.</li>
     <li><strong>Bot doğrulaması:</strong> Kötüye kullanımı önlemek için Cloudflare Turnstile kullanılır. Doğrulama anahtarı ve IP adresin bu kontrol için Cloudflare’e iletilir.</li>
     <li><strong>Teknik kayıtlar ve ölçüm:</strong> Site Cloudflare altyapısında çalışır. Cloudflare, hizmeti sunmak ve korumak için IP adresi ve tarayıcı bilgisi gibi teknik verileri işler. Sayfa görüntülemelerini toplu olarak ölçmek için çerez kullanmayan Cloudflare Web Analytics kullanılabilir.</li>
@@ -208,7 +208,7 @@
   <ul>
     <li><code>smc-tema</code>, <code>smc-dil</code> (localStorage): tema ve dil tercihin.</li>
     <li><code>smc-ray</code> (localStorage): masaüstünde sol menüyü daralttıysan bu tercih.</li>
-    <li><code>smc-ses-v1</code> (localStorage): Marka sesi penceresinde girdiğin profil. Bu tarayıcıda saklanır; taslak isteğiyle birlikte sunucumuza gönderilir.</li>
+    <li><code>smc-ses-v1</code> (localStorage): Marka sesi penceresinde girdiğin profil. Bu tarayıcıda saklanır; taslak isteğiyle birlikte sunucumuza gönderilir. Giriş yaptıysan kaydettiğinde bir kısmı hesabındaki marka sesine de yazılır (yukarıya bak).</li>
     <li><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code> (localStorage): Video ve Görsel stüdyosunda seçtiğin şablon, en-boy oranı, renkler, marka adı ve kullanıcı adı.</li>
     <li><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code> (localStorage): stok görsel kullanıp kullanmama tercihin.</li>
     <li><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code> (sessionStorage): bir araçtan ötekine geçerken ya da sayfa yenilenince konunun ve kancanın kaybolmaması için. Sekme kapanınca silinir.</li>
@@ -218,7 +218,7 @@
     <li><strong>Hepsi birden:</strong> tarayıcının ayarlarından bu sitenin verilerini (site verileri, çerezler ve depolanan veriler) sil. Chrome’da adres çubuğundaki site simgesine tıklayıp “Çerezler ve site verileri” bölümünden de yapabilirsin.</li>
     <li><strong>sessionStorage:</strong> sekmeyi ya da tarayıcıyı kapatınca kendiliğinden silinir.</li>
     <li><strong>Oturum:</strong> çıkış yaptığında <code>smc-oturum</code> silinir.</li>
-    <li><strong>Marka sesi:</strong> Marka sesi penceresindeki “Profili sil” düğmesiyle silebilirsin.</li>
+    <li><strong>Marka sesi:</strong> Tarayıcıdaki kopyayı Marka sesi penceresindeki “Profili sil” düğmesiyle silebilirsin. Hesabındaki marka sesini hesap ekranındaki Marka sesi sekmesinden değiştirebilir ya da hesabını silerek kaldırabilirsin.</li>
     <li><strong>Çerez seçimin:</strong> sayfanın altındaki “Çerez tercihleri” düğmesiyle istediğin zaman değiştirebilirsin.</li>
   </ul>
 
