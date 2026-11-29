@@ -14671,6 +14671,20 @@ async function liRoute(req, env, url, path, cfctx) {
   } catch (e) { console.log(path, e?.node, e?.message); return liJson({ ok: false, error: String(e?.message || "İşlem sırasında hata oluştu.").slice(0, 300) }, 500); }
 }
 
+// Cloudflare Turnstile (iletişim formu bot koruması). Anahtarlar secret olarak girilince kendiliğinden açılır.
+const turnstileAcik = env => !!(env.TURNSTILE_SITEKEY && env.TURNSTILE_SECRET);
+async function turnstileDogrula(env, token, req) {
+  if (!token) return false;
+  try {
+    const fd = new FormData(); fd.append("secret", env.TURNSTILE_SECRET); fd.append("response", token);
+    const ip = req.headers.get("cf-connecting-ip"); if (ip) fd.append("remoteip", ip);
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: fd });
+    const j = await r.json().catch(() => null);
+    if (!j?.success) console.log("turnstile", r.status, (j?.["error-codes"] || []).join(","));
+    return !!j?.success;
+  } catch (e) { console.log("turnstile", e?.message); return false; }
+}
+
 export default {
   async fetch(req, env, cfctx) {
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, "");
@@ -14701,12 +14715,16 @@ export default {
     }
     if (path === "/api/rapor") return new Response(VIEWER, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "public, max-age=300" } });
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+    // İletişim formu Turnstile anahtarı (herkese açık sitekey); kapalıysa null döner, form widget göstermez.
+    if (path === "/api/turnstile" && req.method === "GET") return new Response(JSON.stringify({ sitekey: turnstileAcik(env) ? env.TURNSTILE_SITEKEY : null }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     // İletişim formu kopyası: corner-forms'a ek olarak Supabase app_iletisim'e yazılır (yönetim panelinde görünür).
     if (path === "/api/iletisim" && req.method === "POST") {
       if (!sameSite(req)) return fail("Bu uç yalnızca salescorner.co üzerinden kullanılabilir.", 403);
       let b; try { b = await req.json(); } catch { return fail("Geçersiz istek.", 400); }
       if (!b || typeof b !== "object") return fail("Geçersiz istek.", 400);
       if (str(b.hp, 200)) return J({ ok: true });
+      // Turnstile: yalnız TURNSTILE_SITEKEY + TURNSTILE_SECRET ikisi de tanımlıysa zorunlu (yoksa eski davranış).
+      if (turnstileAcik(env) && !(await turnstileDogrula(env, str(b.ts, 2048), req))) return J({ ok: false, error: "Güvenlik doğrulaması tamamlanamadı. Sayfayı yenileyip tekrar deneyin." }, 403);
       const p = { sayfa: str(b.sayfa, 80), ad: str(b.ad, 200), email: str(b.email, 200), konu: str(b.konu, 200), telefon: str(b.telefon, 40), mesaj: str(b.mesaj, 5000) };
       try {
         const r = await sbRpc(SB_ANON_AU, "app_iletisim_ekle", { p });
