@@ -355,6 +355,8 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .not-ok{background:var(--ok-soft);color:var(--ok)}
 .not-uyari{background:var(--warn-soft);color:var(--warn)}
 .not:focus{outline:none}
+/* 0023 doğrulanmamış e-posta uyarısı (ust-hesap.js dogrulaUyari) */
+.st-dogrula{margin:0 0 var(--g3)}
 
 /* hata + duvar */
 .st-hata-alt{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s2)}

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=ap16">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=ap9">
 <link rel="stylesheet" href="/assets/panel.css?v=ak1">
-<script src="/assets/smc-hesap.js?v=ap14" defer></script>
+<script src="/assets/smc-hesap.js?v=ap15" defer></script>
 <script src="/assets/ust-hesap.js?v=ap9" defer></script>
 <script src="/assets/hak-cip.js?v=bt1" defer></script>
 </head>
@@ -63,8 +63,10 @@
           <div><dt>Ad</dt><dd id="a-ad"></dd></div>
           <div><dt>E-posta</dt><dd id="a-eposta"></dd></div>
         </dl>
+        <div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>
         <div class="alt-sira">
           <a class="btn btn-cizgi" href="/hesap/kurulum">Marka sesini düzenle</a>
+          <button type="button" class="btn btn-cizgi" id="eposta-degis-ac">E-postayı değiştir</button>
           <button type="button" class="btn btn-cizgi" id="cikis-2">Çıkış yap</button>
           <button type="button" class="btn btn-cizgi" id="cikis-tum">Tüm cihazlardan çıkış yap</button>
         </div>
@@ -157,6 +159,29 @@
       </div>
       <div class="dlg-alt">
         <button type="submit" class="btn btn-tehlike">Hesabı kalıcı olarak sil</button>
+        <button type="button" class="btn btn-cizgi" data-kapat>Vazgeç</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog class="dlg-k" id="dlg-eposta" aria-labelledby="dlg-eposta-b">
+  <div class="sheet dlg">
+    <h2 class="dlg-baslik" id="dlg-eposta-b" tabindex="-1">E-posta adresini değiştir</h2>
+    <p>Yeni adrese bir doğrulama bağlantısı göndeririz. Adresin, bağlantıya tıklayınca değişir; o zamana kadar bu adresle giriş yaparsın.</p>
+    <form data-sk-noform id="f-eposta" novalidate>
+      <div class="alan-k">
+        <label class="etiket" for="e-yeni">Yeni e-posta</label>
+        <input class="kutu" id="e-yeni" type="email" autocomplete="email" maxlength="254" required aria-describedby="e-yeni-hata">
+        <p class="alan-hata" id="e-yeni-hata"></p>
+      </div>
+      <div class="alan-k">
+        <label class="etiket" for="e-sifre">Onay için şifren</label>
+        <input class="kutu" id="e-sifre" type="password" autocomplete="current-password" maxlength="200" required aria-describedby="e-sifre-hata">
+        <p class="alan-hata" id="e-sifre-hata"></p>
+      </div>
+      <div class="dlg-alt">
+        <button type="submit" class="btn btn-ana">Doğrulama bağlantısı gönder</button>
         <button type="button" class="btn btn-cizgi" data-kapat>Vazgeç</button>
       </div>
     </form>

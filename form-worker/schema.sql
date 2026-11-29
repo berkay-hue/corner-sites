@@ -368,6 +368,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0019_cms.sql          otomatik blog yazarı: cms_sites, cms_posts (yalnız migrations/ altında)
 --   0020_drafts_3gun.sql  drafts.platform CHECK'ine blog ve video (tablo yeniden kurulur; tablo yukarıdakiyle aynı)
 --   0022_chatbot.sql      chatbot: chatbots, bot_conversations, bot_messages, bot_leads (tablolar yukarıdakiyle aynı)
+--   0023_email_verify.sql e-posta doğrulaması: users.email_verified (var olanlar 1), email_verifications (yalnız migrations/ altında)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

@@ -2,7 +2,7 @@
 //   { page: "/iletisim", fields: [["Ad", "..."], ["E-posta", "..."]], hp: "" }
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
-import { platform, cleanup, keepDays } from "./platform.js";
+import { platform, cleanup, keepDays, emailUnverified, smcRetention } from "./platform.js";
 import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
@@ -64,6 +64,19 @@ async function counter(env, day, item) {
   catch (e) { if (/no such table/i.test(e?.message || "")) return null; throw e; }
 }
 
+// Doğrulama kapısındaki uçlar: taslak/video/seslendirme/SEO üretimi, Pexels araması (GET /gen/stock; deneme hakkı aramada düşer)
+// ve deneme görseli (POST /gen/stock/use). generate() yolu birebir eşler (ROUTES[pathname]), sondaki eğik çizgi 404 olur.
+const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/stock/use"].map(p => `POST ${p}`).concat("GET /gen/stock"));
+// Chatbot paneli: bot oluşturma (POST /gen/bot) ve botun test sohbeti (POST /gen/bot/:id/test) LLM harcar. chatbot() /gen/bot
+// sonrasını baştaki ve sondaki eğik çizgilerden arındırarak eşler (/gen/bot/, /gen/bot//7/test/ aynı uca gider); kapı da aynı
+// parçalara bakar, yoksa fazladan eğik çizgi kapıyı atlatır.
+const botParts = p => { const r = p.slice("/gen/bot".length).replace(/^\/+|\/+$/g, ""); return r ? r.split("/") : []; };
+const gatedPath = (m, p) => {
+  if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m === "POST" && (!b.length || (b.length === 2 && b[1] === "test")); }
+  return GATED.has(`${m} ${p}`);
+};
+const seoCheck = async req => { try { return (await req.clone().json())?.check === true; } catch { return false; } };
+
 const json = (body, status, origin) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json", ...(origin && { "access-control-allow-origin": origin, vary: "Origin" }) },
@@ -90,6 +103,12 @@ export default {
     if (cmsCb) return cmsOAuthCallback(req, env, cmsCb[1]);
     // Sosyal hesap bağlama dönüşü (src/oauth.js): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
     if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
+    // E-posta doğrulama kapısı (src/platform.js emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
+    // üretim uçlarını kullanamaz → 403 email_unverified (istemci Hesap sayfasına yönlendirir). Oturumsuz istek, başka site ve
+    // 0023 uygulanmadan (sütun yok) kapı açıktır; uçların kendi oturum/kota denetimi aynen çalışır. SEO kota sorgusu (check) serbest.
+    // Yöntem de eşlenir: GET /gen/bot (liste), GET /gen/tts/sesler gibi ücretsiz okumalar kapıda değil.
+    if (gatedPath(req.method, url.pathname) && !(url.pathname === "/gen/seo" && await seoCheck(req))
+      && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
     // Chatbot paneli (src/chatbot.js): /gen/bot ve /gen/bot/…; generate()'ten ÖNCE (yoksa 404). BOT_ENABLED kapalıyken 503 not_ready
     if (url.pathname === "/gen/bot" || url.pathname.startsWith("/gen/bot/")) return chatbot(req, url, env, origin, ctx);
     // app.socialmediacorner.co taslak üretimi (src/generate.js); GEN_ENABLED kapalıyken 503 not_ready
@@ -158,12 +177,14 @@ export default {
     // Chatbot saklama (src/chatbot.js botCleanup, 4 ifade): 90 günden eski mesaj/konuşma, 365 günden eski lead,
     // 13 aydan eski bot:YYYY-MM kota satırları. 0022 uygulanmadan "no such table" sessizce yutulur.
     try { await botCleanup(env); } catch (e) { console.log("bot cleanup", e?.message?.slice(0, 80)); }
+    // smc form kayıtları saklama (src/platform.js smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
+    try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
     // Günlük metrik senkronu (src/oauth.js syncDue), METRICS_ENABLED "1" ise. Ücretsiz plan çağrı başına 50 alt
     // istek ve 50 D1 sorgusu veriyor; gönderilen her e-postayı bir istek sayıp kalanı senkrona bırakıyoruz. D1'de
-    // bekleyen listesi (1), e-posta başına işaret (1), cleanup (4 ifade), YouTube saklama (5 ifade),
-    // taslak sayaç temizliği (2 ifade), 3 gün saklama (2 ifade) ve chatbot saklama (4 ifade) düşülür.
+    // bekleyen listesi (1), e-posta başına işaret (1), cleanup (5 ifade), YouTube saklama (5 ifade),
+    // taslak sayaç temizliği (2 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
     if (metricsEnabled(env)) {
-      const d1 = 50 - 1 - results.length - 4 - 5 - 2 - 2 - 4;
+      const d1 = 50 - 1 - results.length - 5 - 5 - 2 - 2 - 4 - 1;
       try { await syncDue(env, fetch, { budget: 40 - results.length, d1 }); } catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
     }
   },

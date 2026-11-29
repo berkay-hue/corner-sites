@@ -147,13 +147,31 @@ var EN={"Yönetim":"Admin","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hid
 "Bu e-posta zaten kayıtlı.":"This email is already registered.",
 "Giriş yap":"Log in",
 "Çok fazla deneme yapıldı. Biraz sonra yeniden dene.":"Too many attempts. Try again in a little while.",
-"Üyelik çok yakında açılıyor.":"Accounts are opening very soon."};
+"Üyelik çok yakında açılıyor.":"Accounts are opening very soon.",
+"Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.":"Your account is ready. We’ve sent a verification link to your email; verify your address before creating content. Now describe your brand voice.",
+"Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.":"Please verify your email first. You can resend the verification email from your Account page.",
+"Hesap sayfasına git":"Go to your Account page",
+"{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.":"{e} is verified. You can now create content in the Studio.",
+"Bu adres kullanılamıyor":"This address can’t be used",
+"Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.":"This email address is used by another account. Try a different address from your Account page.",
+"Doğrulanmadı":"Not verified",
+"Doğrulandı":"Verified",
+"E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.":"Your email address isn’t verified yet. Click the link in your email to create content; the link is valid for 24 hours.",
+"Yeni adresin {e} doğrulama bekliyor. Bağlantıya tıklayınca adresin değişir; o zamana kadar bu adresle giriş yaparsın.":"Your new address {e} is waiting for verification. It changes when you click the link; until then you log in with your current address.",
+"Doğrulama e-postasını yeniden gönder":"Resend verification email",
+"ÖRNEK: Doğrulama e-postası gönderildi.":"SAMPLE: Verification email sent.",
+"E-posta adresin zaten doğrulanmış.":"Your email address is already verified.",
+"Doğrulama bağlantısını e-postana gönderdik. Bağlantı 24 saat geçerli.":"We’ve sent a verification link to your email. The link is valid for 24 hours.",
+"Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.":"We’ve sent a verification link to {e}. The link is valid for 24 hours.",
+"Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.":"Too many verification emails requested. Try again later.",
+"Yeni adres şu anki adresinle aynı.":"The new address is the same as your current one.",
+"Bu e-posta başka bir hesapta kayıtlı.":"This email is registered to another account."};
 var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
 var T0=Date.now();
 var YOL={giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot']};
-var ACIK_SAYFA=/\/(giris|kayit|sifre-unuttum|sifre-yenile|login|register|forgot-password|reset-password)$/;
+var ACIK_SAYFA=/\/(giris|kayit|sifre-unuttum|sifre-yenile|eposta-dogrula|login|register|forgot-password|reset-password|verify-email)$/;
 var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var meta=d.querySelector('meta[name="api-base"]');
 var API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
@@ -235,11 +253,14 @@ function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(t
 function genelHata(j){
   if(j._s===0){bildir('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.','hata');return}
   if(j._s===403&&j.error==='origin'){ekran('kapali',true);return}
+  if(j._s===403&&j.error==='email_unverified'){dogrulaUyar();return}
   if(j._s===401&&KORUMALI&&j.error!=='invalid'){oturumBitti();return}
   if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene.','hata');return}
   if(bolumYok(j)){bildir('Bu bölüm yakında.','uyari');return}
   bildir('Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})','hata',{k:j.error||j._s});
 }
+/* 0023: ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
+function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Hesap sayfasına git'),{href:yol('ayarlar')}))}}
 function metinDugum(b){var c=b.childNodes;for(var i=0;i<c.length;i++)if(c[i].nodeType===3&&c[i].data.trim())return c[i];var x=d.createTextNode('');b.appendChild(x);return x}
 function mesgul(b,tr){var n=metinDugum(b),eski=n.data;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');n.data=t(tr);return function(){n.data=eski;b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}}
 function bosMu(b){return b.getAttribute('aria-busy')==='true'||b.getAttribute('aria-disabled')==='true'}
@@ -353,7 +374,7 @@ function kayitKur(){
     var ts=tsTok;tsTok='';
     istek('/auth/register','POST',{name:adv,email:ep.value.trim(),password:s.value,role:'brand',consent:true,ai_consent:true,ts:ts,hp:$('#k-hp').value,t:Date.now()-T0,lang:dil}).then(function(j){
       bitir();
-      if(j._s===200&&j.token){tokenYaz(j.token,false);notBirak('Hesabın açıldı. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')));return}
+      if(j._s===200&&j.token){tokenYaz(j.token,false);notBirak('Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')));return}
       tsSifirla();
       if(j._s===409){
         hataYaz(ep,'Bu e-postayla bir hesap var. Giriş yap ya da şifreni sıfırla.');
@@ -424,6 +445,24 @@ function yeniKur(){
   });
 }
 
+/* ---- e-posta doğrulama (0023; /hesap/eposta-dogrula · /en/hesap/verify-email) ----
+   Bağlantı #t=<43 karakter>. Oturum gerekmez. Adres yalnız kesin sonuçta (doğrulandı, geçersiz, adres dolu) temizlenir:
+   ağ hatası ya da sınırda "Yeniden dene" sayfayı yeniler ve aynı jetonla dener (jeton ancak doğrulanınca harcanır). */
+function dogrulaBasla(){
+  var m=/(?:^|&)t=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1)),bilet=m?m[1]:'';
+  if(ORNEK){ekran('tamam',true);return}
+  if(!bilet){ekran('gecersiz',true);return}
+  ekran('ana');
+  istek('/auth/verify','POST',{token:bilet}).then(function(j){
+    if(j._s===200&&j.user){adresTemizle();var a=$('#dogrula-adres');if(a&&j.user.email)a.textContent=t('{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.',{e:j.user.email});ekran('tamam',true);return}
+    if(j._s===400&&j.error==='verify_invalid'){adresTemizle();ekran('gecersiz',true);return}
+    if(j._s===409&&j.error==='email_taken'){adresTemizle();$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.');ekran('gecersiz',true);return}
+    if((j._s===403&&j.error==='origin')||bolumYok(j)){ekran('kapali',true);return}
+    if(j._s===429){hataGoster('rate',true);return}
+    hataGoster(j.error||String(j._s),true);
+  });
+}
+
 /* ---- oturumlu kabuk ---- */
 var KULLANICI=null;
 function oturumKur(u){
@@ -442,6 +481,7 @@ function oturumKur(u){
   if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin'});var sp=el('span','st-link-ad',t('Yönetim'));ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';ra.appendChild(sp);g.appendChild(ra)}
   planRozet();
   planKutu();
+  dogrulaDurum();
 }
 /* ray altı plan kutusu (ust-hesap.js ile aynı): teklif kartı yerine plan adı + durum + Planı yükselt; Enterprise'da düğme yok */
 function planKutu(){
@@ -893,6 +933,64 @@ function ayarKur(){
   });
 }
 
+/* ---- ayarlar: e-posta doğrulama durumu ve adres değişikliği (0023; yalnız smc /auth/me email_verified + pending_email) ----
+   email_verified yoksa (eski sunucu, 0023 yok) rozet ve kutu çıkmaz. Yeni adres doğrulanana dek users.email değişmez. */
+function dogrulaDurum(){
+  var u=KULLANICI||{},k=$('#a-dogrula'),e=$('#a-eposta');
+  $$('.smc-dogru').forEach(function(x){x.remove()});
+  if(e&&typeof u.email_verified==='boolean'){e.appendChild(d.createTextNode(' '));e.appendChild(el('span','smc-dogru rozet'+(u.email_verified?' rozet-ok':' rozet-uyari'),t(u.email_verified?'Doğrulandı':'Doğrulanmadı')))}
+  if(!k)return;
+  k.textContent='';
+  var bekleyen=typeof u.pending_email==='string'&&u.pending_email;
+  if(u.email_verified!==false&&!bekleyen){k.hidden=true;return}
+  k.appendChild(el('p',null,bekleyen?t('Yeni adresin {e} doğrulama bekliyor. Bağlantıya tıklayınca adresin değişir; o zamana kadar bu adresle giriş yaparsın.',{e:bekleyen}):t('E-posta adresin henüz doğrulanmadı. İçerik üretmek için e-postandaki bağlantıya tıkla; bağlantı 24 saat geçerli.')));
+  var s=el('div','alt-sira'),b=el('button','btn btn-cizgi',t('Doğrulama e-postasını yeniden gönder'),{type:'button',id:'dogrula-gonder'});
+  b.addEventListener('click',function(){dogrulaGonder(b)});s.appendChild(b);k.appendChild(s);k.hidden=false;
+}
+function dogrulaGonder(b){
+  if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');
+  if(ORNEK){zaman(function(){bitir();bildir('ÖRNEK: Doğrulama e-postası gönderildi.','ok')},600);return}
+  istek('/auth/verify/resend','POST',{lang:dil}).then(function(j){
+    bitir();
+    if(j._s===200&&j.already){KULLANICI.email_verified=true;dogrulaDurum();bildir('E-posta adresin zaten doğrulanmış.','ok');return}
+    if(j._s===200){if(j.pending_email)bildir('Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.','ok',{e:j.pending_email});else bildir('Doğrulama bağlantısını e-postana gönderdik. Bağlantı 24 saat geçerli.','ok');return}
+    if(j._s===429){bildir('Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.','hata');return}
+    if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return}
+    genelHata(j);
+  });
+}
+function epostaKur(){
+  var f=$('#f-eposta'),ac=$('#eposta-degis-ac');if(!f||!ac)return;
+  ac.addEventListener('click',function(){var y=$('#e-yeni'),s=$('#e-sifre');y.value='';s.value='';hataYaz(y,'');hataYaz(s,'');dlgAc($('#dlg-eposta'),ac);y.focus()});
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var b=$('[type=submit]',f),y=$('#e-yeni'),s=$('#e-sifre');if(bosMu(b))return;
+    var yeni=y.value.trim().toLowerCase(),simdi=String((KULLANICI&&KULLANICI.email)||'').toLowerCase();
+    if(epostaBak(y)&&yeni===simdi)hataYaz(y,'Yeni adres şu anki adresinle aynı.');
+    hataYaz(s,s.value?'':'Şifreni yaz.');
+    if(!ilkHata(f))return;
+    var bitir=mesgul(b,'Gönderiliyor…');
+    if(ORNEK){zaman(function(){bitir();$('#dlg-eposta').close();KULLANICI.pending_email=yeni;dogrulaDurum();bildir('ÖRNEK: Doğrulama e-postası gönderildi.','ok')},600);return}
+    /* profile: updateProfile gövdedeki profili yazar; mevcut profil aynen gönderilir ki silinmesin */
+    istek('/app/profile','POST',{email:yeni,password:s.value,lang:dil,profile:(KULLANICI&&KULLANICI.profile)||{}}).then(function(j){
+      bitir();
+      if(j._s===200&&j.user){
+        ['email_verified','pending_email'].forEach(function(k){if(j.user[k]===undefined)delete KULLANICI[k];else KULLANICI[k]=j.user[k]});
+        $('#dlg-eposta').close();dogrulaDurum();
+        if(j.user.pending_email)bildir('Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.','ok',{e:j.user.pending_email});
+        return;
+      }
+      if(j._s===400&&j.error==='email'){hataYaz(y,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');y.focus();return}
+      if(j._s===400&&j.error==='missing'){hataYaz(s,'Şifreni yaz.');s.focus();return}
+      if(j._s===401&&j.error==='invalid'){hataYaz(s,'Şifre hatalı.');s.focus();return}
+      if(j._s===409&&j.error==='email_taken'){hataYaz(y,'Bu e-posta başka bir hesapta kayıtlı.');y.focus();return}
+      $('#dlg-eposta').close();
+      if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene.','hata');return}
+      if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return}
+      genelHata(j);
+    });
+  });
+}
+
 /* ---- başlangıç ---- */
 function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;mesgul(b,'Deneniyor…');location.reload()})}
 function yukle(){
@@ -917,6 +1015,7 @@ function korumaliBasla(){
   });
 }
 function acikBasla(){
+  if(SAYFA==='eposta-dogrula'){dogrulaBasla();return}
   if(ORNEK){uyelikDurum('acik');ekran('ana');return}
   var tok=tokenAl();
   yokla().then(function(r){
@@ -930,7 +1029,7 @@ function acikBasla(){
 }
 temaKur();dilKur();dlgKur();formOrtak();hataTekrarKur();
 if(ORNEK)ornekKur();
-girisKur();kayitKur();sifreKur();yeniKur();cikisKur();indirKur();kurulumKur();baglarKur();gecmisKur();ayarKur();
+girisKur();kayitKur();sifreKur();yeniKur();cikisKur();indirKur();kurulumKur();baglarKur();gecmisKur();ayarKur();epostaKur();
 notAl();
 // Giriş ↔ kayıt geçişinde ?r= dönüş yolu korunur (stüdyo kapısı kayda ?r= ile yollar).
 (function(){var r=donusR();if(!r)return;[yol('giris'),yol('kayit')].forEach(function(p){var l=document.querySelectorAll('a[href="'+p+'"]');for(var i=0;i<l.length;i++)l[i].setAttribute('href',p+'?r='+encodeURIComponent(r))})})();

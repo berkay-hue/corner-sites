@@ -89,6 +89,16 @@ function durum(s,u){
   if(u.admin===true&&rg&&!$('.st-link[href="/hesap/admin"]',rg)){var ra=d.createElement('a'),sp=d.createElement('span');ra.className='st-link';ra.href='/hesap/admin';
     ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';sp.className='st-link-ad';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
   planKutu(u);
+  dogrulaUyari(u);
+}
+/* 0023: /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Hesap > Ayarlar'da.
+   Alan yoksa (eski sunucu, 0023 uygulanmamış) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
+function dogrulaUyari(u){
+  var ic=$('main#icerik');if(!ic||$('.st-dogrula',ic)||u.email_verified!==false)return;
+  var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
+  n.appendChild(d.createTextNode(T('E-posta adresin henüz doğrulanmadı; içerik üretmeden önce e-postandaki bağlantıya tıkla. ','Your email isn’t verified yet; click the link in your email before creating content. ')));
+  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Hesap sayfasına git','Go to your Account page');n.appendChild(a);
+  ic.insertBefore(n,ic.firstChild);
 }
 /* ray altı plan kutusu: üyede teklif kartı yerine plan adı + durum + Planı yükselt (Enterprise'da düğme yok) */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};

@@ -269,6 +269,23 @@ test("/gen/video video: sahne sayısı/secs/toplam denetimi, istek şeması ve m
   assert.throws(P({ angle: "video", title: " ", scenes: scenes(4, 4, { text: "" }), caption: "" }), e => e.kind === "refusal");
 });
 
+test("/gen/video video 29.11: sahne seslendirmesi secs'e sığmıyorsa sub cümle sınırında kısalır, text kalır; istemde kelime sınırı", async () => {
+  const uzun = "Bu cümle tam altı kelimedir. Bu da ikinci altılı cümledir. Üçüncü cümle de altı kelime.";
+  const s = setup({ llm: () => ok([videoDraft({ scenes: scenes(6, 5, { sub: uzun }) })]) });
+  const r = await s.video();
+  assert.equal(r.status, 200);
+  const sc = r.body.drafts[0].scenes;
+  // 5 sn TR: floor(5 × 2,3 × 0,9) = 10 kelime; "Sahne N" 2 kelime → sub en çok 8 → ilk cümle (5 kelime)
+  assert.deepEqual(sc.map(x => x.text), scenes(6, 5).map(x => x.text));
+  assert.deepEqual(sc.map(x => x.sub), Array(6).fill("Bu cümle tam altı kelimedir."));
+  assert.ok(s.calls.llm[0].messages[0].content.includes("en çok 62 kelime"));
+  // carousel dokunulmaz
+  const c = setup({ llm: () => ok([carDraft({ scenes: scenes(7, 0, { sub: uzun }) })]) });
+  const rc = await c.video({ kind: "carousel", length: "7" });
+  assert.equal(rc.status, 200);
+  assert.deepEqual(rc.body.drafts[0].scenes.map(x => x.sub), Array(7).fill(uzun));
+});
+
 test("/gen/video carousel: slayt sayısı = length, secs 0'a sabitlenir; yanlış sayı llm_fail", async () => {
   const s = setup({ llm: [ok([carDraft({ scenes: scenes(7, 3) })]), ok([carDraft({ scenes: scenes(6, 0) })])] });
   const r = await s.video({ kind: "carousel", length: "7" });
