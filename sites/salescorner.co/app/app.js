@@ -2904,7 +2904,7 @@ async function pageAdmin() {
     <form id="af" data-sk-noform><div class="adm-grid">
       <div class="f" style="margin:0"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" required></div>
       <div class="f" style="margin:0"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(p.ad)}</option>`).join("")}</select></div>
-      <div class="f" style="margin:0"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="1" max="3660" placeholder="Değişmesin"></div>
+      <div class="f" style="margin:0"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
       <button class="btn btn-p" type="submit">Ata</button></div>
       <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
   <section class="card"><div class="res-h adm-bar"><h3>Kullanıcılar</h3><div class="adm-f"><input class="in" id="aq" placeholder="Ara: e-posta, ad, şirket, durum" value="${esc(ADM.q)}"><button class="btn btn-g btn-s" id="acsv" type="button" ${rows && rows.length ? "" : "disabled"}>CSV indir</button></div></div>
@@ -2949,7 +2949,8 @@ async function pageAdmin() {
       e.preventDefault();
       const btn = af.querySelector("[type=submit]");
       busy(btn, true, "Atanıyor…");
-      const gun = af.ag.value ? parseInt(af.ag.value, 10) : null;
+      const gun = af.ag.value.trim() === "" ? null : Number(af.ag.value);
+      if (gun !== null && !(Number.isInteger(gun) && gun >= 0 && gun <= 3650)) { busy(btn, false); setMsg("am", "err", "Gün 0 ile 3650 arasında tam sayı olmalı."); return; }
       try {
         await rpc("app_admin_ata", { p_email: af.ae.value.trim(), p_plan: af.ap.value, p_gun: gun });
         toast("Plan atandı ✓");

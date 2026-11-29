@@ -1,3 +1,9 @@
+# Ana site taban CSP (dış denetim 29.11). Sayfalar Framer aynası + araç sayfaları; satır içi betik ve çok sayıda dış bağlantı (GTM, Turnstile, Supabase, Google API) kullanıyor.
+# Tam allowlist kırma riski taşıdığı için kırılmayacak taban kurallar zorunlu: eklenti nesnesi yok, <base> enjeksiyonu yok, başka siteye çerçeve yok.
+# /app/* aşağıdaki kendi CSP'sini de alır; iki politika birlikte uygulanır (kesişim), ikisi de bu kuralları içeriyor.
+/*
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
 /r/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
