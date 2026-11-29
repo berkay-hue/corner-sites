@@ -1,6 +1,6 @@
 /* Stüdyo kabuğu (A8-S2): üst çubuk (hak, tema, hesap), üretim akışı (Turnstile, hak, hata, duvar), teklif ve bekleme listesi.
    Sayfa modülleri (studyo-linkedin.js, studyo-blog.js, studyo-medya.js) Studyo.kaydet(cfg) ile bağlanır.
-   Sözleşme: form-worker/src/generate.js (/gen/linkedin|blog|video|refine|quota|event) + /submit. Satır içi stil/betik yok (CSP).
+   Sözleşme: sunucunun üretim uçları (/gen/linkedin|blog|video|refine|quota|event) + /submit. Satır içi stil/betik yok (CSP).
    Metinler T(tr,en) ile iki dilli yazılır; smc-en.js yalnız smc-ses.js metinleri için yüklü kalır. */
 (function(){'use strict';
 var d=document,root=d.documentElement,EN=root.lang==='en';
@@ -81,6 +81,13 @@ function oturumJeton(){var ds=[];try{ds.push(window.sessionStorage)}catch(e){}tr
   for(var i=0;i<ds.length;i++){var v=null;try{v=ds[i]&&ds[i].getItem('smc-oturum')}catch(e){v=null}if(!v)continue;var t=v;
     if(v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t))return t}
   return null}
+/* login_required körlemesine jeton silmez (uç tek başına reddetmiş olabilir): bir kez GET /auth/me sorulur; yalnız 401'de jeton
+   iki depodan silinir ve ust-hesap.js'in yerel temizliği çağrılır, 200'de jeton kalır. Duvar her iki durumda da gösterilir. */
+var SINANDI=false;
+function oturumSina(){if(SINANDI)return;SINANDI=true;var tk=oturumJeton();if(!tk||!API||!window.fetch)return;
+  try{fetch(API+'/auth/me',{headers:{authorization:'Bearer '+tk},credentials:'omit',cache:'no-store'}).then(function(r){if(!r||r.status!==401)return;
+    try{window.sessionStorage.removeItem('smc-oturum')}catch(e){}try{window.localStorage.removeItem('smc-oturum')}catch(e){}
+    try{if(typeof window.smcYerelTemizle==='function')window.smcYerelTemizle()}catch(e){}},function(){})}catch(e){}}
 /* A9b: girişliyken (plan basic|pro|enterprise) yanıt month taşır; left = aylık (bu sayfanın türü) ∧ kullanıcı günlük ∧ global.
    Quota tür bilmez (iki türün büyüğünü verir); sayfanın türü cfg.yol'dan, kalan buradan daraltılır. */
 var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/video':'video_gorsel','/gen/instagram':'video_gorsel'};
@@ -409,12 +416,12 @@ function kayitNot(r,tek){var n=$('#kayit-not');if(!n)return;n.textContent='';n.h
 function hataIsle(h){
   var k=h.kod||'genel';if(k==='vazgec')return;var s=typeof h.left==='number';if(s)hakAl(h);
   /* A15: oturum yok/süresi dolmuş → giriş duvarı; deneme bitti → teklif + planlar */
-  if(k==='login_required'){D.giris=true;D.left=0;D.hakBilinmez=false;duvarGoster('giris',true);return}
+  if(k==='login_required'){oturumSina();D.giris=true;D.left=0;D.hakBilinmez=false;duvarGoster('giris',true);return}
   if(k==='trial_ended'){D.dBitti=true;if(typeof h.trial_ends_at==='string')D.dSon=h.trial_ends_at;if(typeof h.plan==='string')D.plan=h.plan;D.left=0;D.hakBilinmez=false;duvarGoster('deneme',true);return}
   if(k==='limit'){duvarGoster(h.scope==='plan'&&D.plan==='demo'?'demo':(h.scope||'anon'),true);return}
   if(k==='not_ready'){D.acik=false;depo('smc-acik',null);duvarGoster('yakinda',true);return}
   if(k==='llm_limit'){duvarGoster('kapasite',true);return}
-  /* 0023: doğrulanmamış smc hesabı (403 email_unverified, hak düşmez); yeniden gönderme Hesap sayfasında, kalıcı uyarı ust-hesap.js'te */
+  /* doğrulanmamış smc hesabı (403 email_unverified, hak düşmez); yeniden gönderme Hesap sayfasında, kalıcı uyarı ust-hesap.js'te */
   if(k==='email_unverified'){goster(D.kartVar?'sonuc':'bos',false);durum('');formNot(T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),'uyari');return}
   if(k==='too_large'||k==='slow_down'||(k==='bad_input'&&/^(topic|goal|style)$/.test(h.field||''))){
     goster(D.kartVar?'sonuc':'bos',false);durum('');
@@ -656,7 +663,7 @@ function taslakAc(id,zorla){
     if(sonUygula(k,new Date(ts).toISOString()))sonYaz();
   },function(h){var c=h&&h.kod;
     if(c==='not_found')aktarimNot(T('Taslak bulunamadı ya da 3 günlük saklama süresi doldu.','The draft wasn’t found, or its 3-day storage has ended.'));
-    else if(c==='auth'||c==='login_required'||c==='invalid')aktarimNot(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true);
+    else if(c==='auth'||c==='login_required'||c==='invalid'){oturumSina();aktarimNot(T('Oturumun kapanmış; taslağı açmak için yeniden giriş yap.','Your session has ended; sign in again to open the draft.'),true)}
     else aktarimNot(T('Taslak şu an açılamadı; biraz sonra sayfayı yenile.','The draft couldn’t be opened right now; refresh the page in a moment.'))});
 }
 function medyaYerel(id){return jsonOku('studyo-medya-'+id)}
@@ -728,7 +735,7 @@ function stokHataMetni(e){
   var k=e&&e.kod;
   if(k==='not_ready')return T('Görsel arama şu an kullanılamıyor.','Image search isn’t available right now.');
   if(k==='login_required')return T('Görsel aramak için giriş yap.','Sign in to search images.');
-  /* 0023: GET /gen/stock ve POST /gen/stock/use da kapıda (403 email_unverified) */
+  /* GET /gen/stock ve POST /gen/stock/use da kapıda (403 email_unverified) */
   if(k==='email_unverified')return T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
   if(k==='plan')return e.trial_used?DENEME_BITTI+'.':T('Görsel arama Pro ve Enterprise planlarında var.','Image search comes with the Pro and Enterprise plans.');
   if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra tekrar dene.','This hour’s image search limit is reached; try again a little later.');

@@ -1,10 +1,10 @@
 // brandcorner.co platformu: üyelik (/auth/*) ve panel (/app/*) API'si. ACCOUNTS_ENABLED açıkken app.socialmediacorner.co
-// da aynı uçları kullanır (src/sites.js); kullanıcı ve oturumlar users.site ile siteye bağlı, siteler birbirini görmez.
+// da aynı uçları kullanır (sites modülü); kullanıcı ve oturumlar users.site ile siteye bağlı, siteler birbirini görmez.
 // Oturum: rastgele 32 baytlık token; D1'de yalnızca SHA-256 özeti tutulur. Ön yüz token'ı
 // "Authorization: Bearer <token>" başlığıyla gönderir (site ile worker farklı alan adında, çerez yok).
 // Şifre: PBKDF2-SHA256 + 16 bayt tuz. Tur sayısı özetin içinde saklanır; PBKDF2_ITER artırılırsa
 // eski özetler bir sonraki girişte yenilenir. Varsayılan 50000: ücretsiz plandaki 10 ms CPU sınırına sığar.
-// Şifre sıfırlama: tek kullanımlık, RESET_MINUTES geçerli link; e-posta Gmail SMTP ile (src/smtp.js, SMTP_USER hesabından).
+// Şifre sıfırlama: tek kullanımlık, RESET_MINUTES geçerli link; e-posta Gmail SMTP ile (smtp modülü, SMTP_USER hesabından).
 // MAIL binding'i yalnızca MAIL_TO adresine gönderebildiği için o kullanılmaz.
 
 import { OAUTH, LISTED, CONNECTABLE, oauthReady, listConnections, startOAuth, finishOAuth, disconnectOAuth, OAuthFail, returnBase, fetchOlderPosts, OLDER_SYNCED, ProviderError, fetchPostAudience, postAudSkip, MISSING, batchOr, liPostRef } from "./oauth.js";
@@ -37,20 +37,23 @@ const reply = (body, status, origin) => new Response(JSON.stringify(body), {
 });
 
 // Yalnızca hesap siteleri (AUTH_HOSTS, varsayılan brandcorner.co; app.socialmediacorner.co yalnız ACCOUNTS_ENABLED
-// açıkken, src/sites.js) ve onların pages.dev önizlemeleri
+// açıkken, site tanımları) ve onların pages.dev önizlemeleri. Şema https olmalı; http yalnız localhost/127.0.0.1 için
+// (DEV_ORIGINS'te birebir yazılı origin önceden döner). Başka şema ya da düz http alan adı → null.
 export function platformSite(env, origin) {
   if (!origin) return null;
   const hosts = authHosts(env);
   if ((env.DEV_ORIGINS || "").split(",").includes(origin)) return hosts[0] || null;
-  let h;
-  try { h = new URL(origin).hostname; } catch { return null; }
+  let u;
+  try { u = new URL(origin); } catch { return null; }
+  const h = u.hostname;
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && (h === "localhost" || h === "127.0.0.1"))) return null;
   const site = hosts.find(d => h === d || h === "www." + d);
   if (site) return site;
   return previewSite(env, h, hosts);
 }
 
 // /app/… yönlendirme kalıbı: yöntem, bölüm, isteğe bağlı :id ve son parça (son parça tireli olabilir, 27.11 admin/:id/ses-ek).
-// appKey aynı kalıpla "POST cms/:id/run" biçiminde anahtar verir (src/index.js doğrulama kapısı, uç eşlemesiyle birebir); eşleşmezse null.
+// appKey aynı kalıpla "POST cms/:id/run" biçiminde anahtar verir (index modülü doğrulama kapısı, uç eşlemesiyle birebir); eşleşmezse null.
 const APP_RE = /^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/;
 export const appKey = (method, pathname) => { const m = `${method} ${pathname.replace(/\/+$/, "")}`.match(APP_RE); return m && `${m[1]} ${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; };
 
@@ -65,7 +68,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "")}`;
     const m = route.match(APP_RE);
     const key = m && `${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; // APP anahtarının yol kısmı
-    // Sitenin uç izin listesi (src/sites.js routes; brandcorner.co'da yok): listede olmayan uç oturuma ve gövdeye bakılmadan 404
+    // Sitenin uç izin listesi (sites modülü routes; brandcorner.co'da yok): listede olmayan uç oturuma ve gövdeye bakılmadan 404
     const rkey = m ? `${m[1]} /app/${key}` : route;
     if (!routeAllowed(site, rkey) && !(site === SMC_APP && SMC_EXTRA.has(rkey))) throw new Bad("not_found", 404);
     // İzin listeli sitede (smc) yönetim uçları: oturum ve admin yetkisi gövdeden önce; oturumsuz, başka sitenin oturumu,
@@ -94,7 +97,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     if (route === "POST /auth/verify/resend") return await verifyResend(c);
 
     // Yönetici ise admin: true; kendi yetkileri (admin hariç) perms, yoksa alan yok. A15: yalnız app.socialmediacorner.co'da
-    // (0018 plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
+    // (plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
     if (route === "GET /auth/me") {
       const p = await perms(c) || [], own = p.filter(x => x !== "admin");
       return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
@@ -119,8 +122,8 @@ export async function platform(req, url, env, origin, deliver, ctx) {
   }
 }
 
-// Oturum çözümleyici (platform() ve /gen/* taslak kaydı, src/generate.js): biçimi bozuk, süresi dolmuş, başka sitenin
-// ya da rolü sitede kabul edilmeyen (src/sites.js roles; brandcorner.co'da her rol) oturum null.
+// Oturum çözümleyici (platform() ve /gen/* taslak kaydı, generate modülü): biçimi bozuk, süresi dolmuş, başka sitenin
+// ya da rolü sitede kabul edilmeyen (sites modülü roles; brandcorner.co'da her rol) oturum null.
 export const bearerToken = req => (req.headers.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
 export async function sessionUser(env, token, site) {
   const user = token && await env.DB.prepare(
@@ -139,7 +142,7 @@ const SMC_APP = "app.socialmediacorner.co";
 // smc'nin sites.js APP_ROUTES listesine ek uçları (e-posta doğrulama, yönetimde form kaydı silme). sites.js'e taşınınca bu küme kalkabilir.
 const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete"]);
 
-// Cloudflare Turnstile doğrulaması (src/generate.js turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
+// Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
 // expect: { hosts, action }. Başarılı yanıtta hostname bu sitelerden biri (istek Origin'inin hostname'i ya da sitenin kendisi)
 // olmalı, action verilmişse aynısı: başka bir sitede (ya da başka bir eylemde) çözülmüş jeton burada geçmez.
@@ -193,10 +196,10 @@ async function register(c) {
   }
   await attempt(env, ip, email, "register", 1);
 
-  // A15: app.socialmediacorner.co kaydı plan='demo' (14 günlük deneme, src/plans.js); öbür siteler sütun varsayılanında (0018
-  // 'basic'). 0018 uygulanmamışsa (plan sütunu yok) demo'suz eski INSERT'e düşülür: kullanıcı plansız, üretim anonim akışta.
-  // 0023: email_verified smc'de 0 (doğrulama e-postası gider, ücretli uçlar doğrulanana dek 403), öbür sitelerde 1 (akış aynı).
-  // Sütun yoksa (0023 uygulanmamış) sütunsuz INSERT'e düşülür: herkes doğrulanmış sayılır, e-posta gitmez.
+  // A15: app.socialmediacorner.co kaydı plan='demo' (14 günlük deneme, plans modülü); öbür siteler sütun varsayılanında (plan göçü:
+  // 'basic'). Plan göçü uygulanmamışsa (plan sütunu yok) demo'suz eski INSERT'e düşülür: kullanıcı plansız, üretim anonim akışta.
+  // E-posta doğrulama: email_verified smc'de 0 (doğrulama e-postası gider, ücretli uçlar doğrulanana dek 403), öbür sitelerde 1 (akış aynı).
+  // Sütun yoksa (doğrulama göçü uygulanmamış) sütunsuz INSERT'e düşülür: herkes doğrulanmış sayılır, e-posta gitmez.
   const pass = await hashPass(env, password);
   const insert = (withPlan, withVerify) => env.DB.prepare(
     `INSERT INTO users (site, email, name, role, lang, pass, consent_at${withPlan ? ", plan" : ""}${withVerify ? ", email_verified" : ""}) VALUES (?, ?, ?, ?, ?, ?, datetime('now')${withPlan ? ", 'demo'" : ""}${withVerify ? `, ${smc ? 0 : 1}` : ""}) ON CONFLICT DO NOTHING RETURNING *`,
@@ -284,7 +287,7 @@ async function forgotSend(c, user, email) {
   const lang = ["tr", "en"].includes(body.lang) ? body.lang : user.lang;
   // Token URL'nin # kısmında: sunucu loglarına ve Referer'a düşmez. Adres ham Origin'den değil doğrulanmış
   // siteden kurulur: boşluk ya da yol içeren, http ya da başka portlu bir Origin e-postaya başka bir adres sokamaz.
-  // Sayfa yolu siteye göre sabit tablodan (src/sites.js): brandcorner /sifre-yenile, /reset-password.
+  // Sayfa yolu siteye göre sabit tablodan (sites modülü): brandcorner /sifre-yenile, /reset-password.
   const link = `${returnBase(env, c.origin, site)}${resetPath(site, lang)}#t=${token}`;
   await smtpSend(env, resetMail(env, lang, user, link, site));
 }
@@ -303,10 +306,10 @@ async function reset(c) {
   if (user && !roleAllowed(site, user.role)) user = null;
   await attempt(env, ip, user ? user.email : null, "reset", user ? 1 : 0);
   if (!user) throw new Bad("reset_invalid");
-  // Şifre değişince açık oturumlar kapanır. app.socialmediacorner.co (0023): sıfırlama bağlantısı adrese sahip olmayı kanıtlar →
+  // Şifre değişince açık oturumlar kapanır. app.socialmediacorner.co (e-posta doğrulama): sıfırlama bağlantısı adrese sahip olmayı kanıtlar →
   // hesap doğrulanır, bekleyen e-posta değişikliği ve doğrulama jetonları silinir. Yoksa başkasının adresiyle önceden kayıt açan
   // biri, bekleyen değişikliğin jetonuyla adresi sıfırlamadan sonra kendi adresine çekip hesabı geri alabilirdi.
-  // 0023 uygulanmamışsa (sütun/tablo yok; batch tek işlemdir, hepsi geri alınır) eski üç ifade yeniden çalışır.
+  // Doğrulama göçü uygulanmamışsa (sütun/tablo yok; batch tek işlemdir, hepsi geri alınır) eski üç ifade yeniden çalışır.
   const pass = await hashPass(env, password);
   const base = () => [
     env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(pass, user.id),
@@ -326,7 +329,7 @@ async function reset(c) {
   return ok(c, { token: await newSession(env, user.id), user: me(user) });
 }
 
-// Metinlerde marka adı siteden gelir (src/sites.js; brandcorner.co için "Brand Corner", çıktı A5-1'den öncekiyle aynı)
+// Metinlerde marka adı siteden gelir (sites modülü; brandcorner.co için "Brand Corner", çıktı A5-1'den öncekiyle aynı)
 const RESET_TEXT = {
   tr: b => ({
     subject: `${b} şifre sıfırlama`,
@@ -359,7 +362,7 @@ export function resetMail(env, lang, user, link, site) {
   };
 }
 
-// ---- e-posta doğrulama (yalnız app.socialmediacorner.co; migrations/0023_email_verify.sql) ----
+// ---- e-posta doğrulama (yalnız app.socialmediacorner.co; e-posta doğrulama göçü) ----
 // Kayıtta hesabın adresine, e-posta değişikliğinde yeni adrese tek kullanımlık 24 saatlik bağlantı gider. Jetonun yalnız
 // SHA-256 özeti saklanır; jeton URL'nin # kısmında (sunucu loglarına ve Referer'a düşmez). Yeni bağlantı eskilerini geçersiz kılar.
 const VERIFY_HOURS = 24, VERIFY_HOUR_MAX = 3, VERIFY_DAY_MAX = 10;
@@ -443,8 +446,8 @@ async function pendingOut(c, user = c.user) {
   try { const r = await pendingRow(c.env, user); return r ? { pending_email: r.email } : {}; }
   catch (e) { if (missingSchema(e)) return {}; throw e; }
 }
-// Ücretli uç kapısı (src/index.js): Bearer oturumu app.socialmediacorner.co'da ve hesap doğrulanmamışsa true. Oturum yoksa,
-// başka sitedeyse ya da 0023 uygulanmamışsa (sütun yok) false: istek eskisi gibi kendi uç mantığına gider.
+// Ücretli uç kapısı (index modülü): Bearer oturumu app.socialmediacorner.co'da ve hesap doğrulanmamışsa true. Oturum yoksa,
+// başka sitedeyse ya da doğrulama göçü uygulanmamışsa (sütun yok) false: istek eskisi gibi kendi uç mantığına gider.
 // SMTP kurulu değilse de false: doğrulama e-postası gidemez, kullanıcı kapıda kilitli kalmasın. Dikkat: kayıt SMTP'siz de
 // email_verified = 0 yazar (yalnız e-posta gitmez); SMTP kurulunca bu hesaplar kapıya takılır, Hesap sayfasından "yeniden gönder"
 // ile doğrularlar (bot kanalı ve blog otomatiğini durdurma kapıda değil).
@@ -549,7 +552,7 @@ async function newSession(env, userId) {
   return token;
 }
 
-// email_verified yalnız app.socialmediacorner.co'da (0023 sütunu yoksa ya da 1 ise true); öbür sitelerin yanıtı aynen
+// email_verified yalnız app.socialmediacorner.co'da (doğrulama sütunu yoksa ya da 1 ise true); öbür sitelerin yanıtı aynen
 const me = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, lang: u.lang, profile: JSON.parse(u.profile || "{}"), ...(u.site === SMC_APP && { email_verified: u.email_verified !== 0 }) });
 // A15 /auth/me plan alanları (yalnız smc çağırır): plan sütunu yoksa boş; demo'da deneme bitişi + bitti mi
 const planOut = u => {
@@ -557,8 +560,8 @@ const planOut = u => {
   return P ? { plan: P.plan, ...(P.plan === "demo" && { trial_ends_at: P.trial_ends_at, trial_ended: P.trial_ended }) } : {};
 };
 
-// Yetkiler (migrations/0012_admin.sql user_perms): istek başına tek SELECT, c.perms'te tutulur.
-// Tablo yoksa null: yönetici yok, edit_metrics kapısı açık (0012'den önceki davranış).
+// Yetkiler (yönetim göçü user_perms): istek başına tek SELECT, c.perms'te tutulur.
+// Tablo yoksa null: yönetici yok, edit_metrics kapısı açık (yönetim göçünden önceki davranış).
 const noTable = e => /no such table/i.test(String(e && e.message));
 async function perms(c) {
   if (c.perms !== undefined) return c.perms;
@@ -570,7 +573,7 @@ const isAdmin = async c => !!(await perms(c))?.includes("admin");
 const canEdit = async c => { const p = await perms(c); return !p || p.includes("edit_metrics") || p.includes("admin"); };
 
 // cron'dan: süresi dolan oturumlar ve sıfırlama linkleri, eski deneme kayıtları, süresi dolan OAuth state'leri.
-// oauth_states 0002'de; ayrı ifade, tablo yoksa ya da hata verirse diğer temizlik yine yapılır.
+// oauth_states OAuth göçünde; ayrı ifade, tablo yoksa ya da hata verirse diğer temizlik yine yapılır.
 export async function cleanup(env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')"),
@@ -582,7 +585,7 @@ export async function cleanup(env) {
   } catch (e) {
     console.log("cleanup oauth_states", e?.message?.slice(0, 80));
   }
-  // 0023 e-posta doğrulama bağlantıları; tablo yoksa sessiz geçilir
+  // E-posta doğrulama bağlantıları; tablo yoksa sessiz geçilir
   try {
     await env.DB.prepare("DELETE FROM email_verifications WHERE expires_at < datetime('now')").run();
   } catch (e) {
@@ -603,7 +606,7 @@ export async function smcRetention(env) {
 // app taslak geçmişi ve otomatik blog yazıları 3 gün saklanır (A15). Saatlik cron'dan; tam 2 D1 ifadesi (index.js bütçesi).
 // drafts: 3 günden eski satır silinir (listDrafts zaten göstermez). cms_posts: satır silinmez (kota/liste geçmişi), son
 // durumdaki yazının gövdesi (markdown) son değişiklikten 3 gün sonra boşaltılır; başlık/slug/durum/uzak URL kalır.
-// uretiliyor/hazir/gonderiliyor dokunulmaz (gönderilecek gövde). Tablo yoksa (0017/0019 uygulanmamış) sessiz geçilir.
+// uretiliyor/hazir/gonderiliyor dokunulmaz (gönderilecek gövde). Tablo yoksa (hesap/blog göçleri uygulanmamış) sessiz geçilir.
 export const DRAFT_KEEP_DAYS = 3;
 const KEEP = `-${DRAFT_KEEP_DAYS} days`;
 export const CMS_DONE_STATES = ["gonderildi", "yayinlandi", "basarisiz", "kota", "iptal"];
@@ -661,19 +664,19 @@ const APP = {
 const isOwnerRole = u => u.role === "brand" || u.role === "agency";
 const need = (cond, code = "forbidden", status = 403) => { if (!cond) throw new Bad(code, status); };
 
-// ---- app hesap bölümleri (migrations/0017_accounts.sql; A5-3) ----
-// Yalnız uç izin listesi olan sitede (app.socialmediacorner.co ve önizlemesi, src/sites.js APP_ROUTES) çalışır;
+// ---- app hesap bölümleri (hesap bölümleri göçü; A5-3) ----
+// Yalnız uç izin listesi olan sitede (app.socialmediacorner.co ve önizlemesi, sites modülü APP_ROUTES) çalışır;
 // brandcorner.co'da bu anahtarlar APP'te olmadığı için eskisi gibi 404. Her sorgu user_id = ? AND site = ? ile süzülür.
 // Arayüz sözleşmesi: sites/app.socialmediacorner.co/assets/smc-hesap.js (sesDoldur, taslakGetir, verileriIndir, hesapSil).
 const VOICE_SECTORS = ["", "agency", "ecom", "edu", "estate", "fin", "food", "health", "industry", "other", "services", "tech", "travel"];
 const VOICE_TONES = ["samimi", "kurumsal", "esprili", "ogretici", "ilham", "net", "veri"];
 const VOICE_MAX = { tones: 3, samples: 3, sample: 2200, banned: 30, word: 40 };
-// generate.js DRAFT_DB ile aynı (0020 CHECK); karusel video, reels instagram satırıdır (meta.kind)
+// generate.js DRAFT_DB ile aynı (tablodaki CHECK); karusel video, reels instagram satırıdır (meta.kind)
 const DRAFT_PLATFORMS = ["linkedin", "instagram", "blog", "video"], DRAFT_PAGE = 50, EXPORT_MAX = 10000;
 // generate.js'in meta.kind değerleri (linkedin li, blog, video/carousel, instagram caption/reels)
 const DRAFT_KINDS = ["li", "blog", "video", "carousel", "caption", "reels"];
 const missingSchema = e => /no such (table|column)/i.test(String(e && e.message));
-// 0017 uygulanmadıysa tablo yok: arayüz 503 not_ready'yi "Bu bölüm yakında" gösterir
+// Hesap bölümleri göçü uygulanmadıysa tablo yok: arayüz 503 not_ready'yi "Bu bölüm yakında" gösterir
 const acct = fn => async (c, id) => {
   try { return await fn(c, id); } catch (e) { if (missingSchema(e)) throw new Bad("not_ready", 503); throw e; }
 };
@@ -697,7 +700,7 @@ const ACCT = {
   "POST admin/:id/submission-delete": (c, id) => smcAdminSubmissionDelete(c, id),
 };
 
-// A14 otomatik blog yazarı (src/cms.js): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
+// A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
 // CMS_ROUTES döngüsel import yüzünden istek anında okunur.
 const cmsHandler = k => (Object.hasOwn(CMS_ROUTES, k) ? acct(CMS_ROUTES[k]) : null);
 
@@ -888,9 +891,9 @@ async function exportData(c) {
     posts: await listOr(env, `SELECT id, platform, url, type, date, caption, created_at FROM posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     publish_jobs: await listOr(env, `SELECT id, platform, state, body, run_at, created_at, updated_at FROM publish_jobs WHERE user_id = ? AND site = ?
       ORDER BY id LIMIT ${EXPORT_MAX}`, user.id, site),
-    // A9b aylık üretim sayaçları (0018 gen_month; tablo yoksa boş)
+    // A9b aylık üretim sayaçları (gen_month; tablo yoksa boş)
     usage: await listOr(env, "SELECT month, kind, n FROM gen_month WHERE user_id = ? ORDER BY month, kind", user.id),
-    // A14 bağlı blog siteleri (0019; secret_box/token_box/hint hiç seçilmez, hata kodu yok) ve yazıları
+    // A14 bağlı blog siteleri (secret_box/token_box/hint hiç seçilmez, hata kodu yok) ve yazıları
     cms_sites: (await listOr(env, `SELECT id, platform, label, base_url, config, state, auto_publish, per_week, days, hour, lang, length, tone, brief,
       topics, next_run_at, created_at, updated_at FROM cms_sites WHERE user_id = ? AND site = ? ORDER BY id`, user.id, site))
       .map(r => { const { last_error, hint, ...o } = siteOut(r); return o; }),
@@ -944,7 +947,9 @@ async function deleteAccount(c) {
     q("DELETE FROM applications WHERE user_id = ? OR campaign_id IN (SELECT id FROM campaigns WHERE owner_id = ?)", id, id));
   add(["campaigns"], q("DELETE FROM campaigns WHERE owner_id = ?", id));
   add(["user_perms"], q("DELETE FROM user_perms WHERE user_id = ?", id));
-  add(["perm_log"], q("DELETE FROM perm_log WHERE user_id = ?", id));
+  // Form kaydı silme denetim satırları ('submission_delete:<id>', user_id = silen yönetici) hesap silinse de kalır: kişisel veri
+  // değil, KVKK silme talebinin kanıtı. Öbür perm_log satırları (yetki, plan, ek ses) silinir.
+  add(["perm_log"], q("DELETE FROM perm_log WHERE user_id = ? AND substr(perm, 1, 18) <> 'submission_delete:'", id));
   add(["post_edits"], q("DELETE FROM post_edits WHERE user_id = ?", id));
   add(["brand_voice"], q("DELETE FROM brand_voice WHERE user_id = ?", id));
   add(["drafts"], q("DELETE FROM drafts WHERE user_id = ?", id));
@@ -997,7 +1002,7 @@ async function updateProfile(c) {
 }
 
 // E-posta değişikliği denetimleri (sırayla): biçim, şifre (deleteAccount gibi 15 dk'da 5 yanlış e-posta / 20 IP), sitede başka
-// hesabın adresi değil, 0023 uygulanmış, SMTP hazır, doğrulama e-postası sınırı (verifySlot). Geçemeyen istekte hiçbir şey yazılmaz
+// hesabın adresi değil, doğrulama göçü uygulanmış, SMTP hazır, doğrulama e-postası sınırı (verifySlot). Geçemeyen istekte hiçbir şey yazılmaz
 // (sınır sayacı dışında).
 async function emailChangeCheck(c, email) {
   const { env, ip, body, user } = c;
@@ -1037,7 +1042,7 @@ function agencyClients(p) {
   return { client_names: names, clients: names.length };
 }
 
-// Sosyal hesap bağlama (resmi OAuth, src/oauth.js): influencer, marka ve ajans. Rolün bağlayabildiği platformlar
+// Sosyal hesap bağlama (resmi OAuth, oauth modülü): influencer, marka ve ajans. Rolün bağlayabildiği platformlar
 // CONNECTABLE'da (üç rolde de instagram, tiktok, youtube, linkedin), yanıtta "connectable". Secret yoksa "yapılandırılmadı".
 // METRICS_ENABLED kapalıyken bağlanılamaz (disabled); bağı koparmak her zaman açık. Kapalıyken liste yalnız
 // bağlı ve hatalı satırları döner ({disabled: true, connectable, connections}), panel bunlara "Kes" çizebilsin.
@@ -1350,7 +1355,7 @@ async function putNotify(c) {
   return ok(c, { notify: notifyOut(user, savedNotify(row)), sending: false });
 }
 
-// ---- sosyal metrikler (src/metrics.js) ----
+// ---- sosyal metrikler (metrics modülü) ----
 
 // Markaya giden ölçümde gönderi kitlesi ve kanal kaynakları yok (yalnız içerik üreticisinin kendi panelinde)
 const OWN_AUD = ["watch", "sources", "demo", "unlisted", "ig", "comments_off", "mid"];
@@ -1440,7 +1445,7 @@ async function checkPass(password, stored, env) {
   return Boolean(stored) && diff === 0;
 }
 
-// ---- gönderi ölçümleri (migrations/0006_posts.sql) ----
+// ---- gönderi ölçümleri (gönderi göçü) ----
 // Panelin "Gönderiler" sekmesindeki kaydın sunucu karşılığı; alan adları panelle (#217) aynı:
 // {id, url, platform, type, date, caption, thumb, snaps: [{at, likes, comments, views, reach}]}.
 // POSTS_ENABLED = "1" değilse uçlar 404 döner, panel tarayıcıdaki kayda düşer. Tablolar yoksa 503 not_ready.
@@ -1520,7 +1525,7 @@ const postWrite = (env, uid, r) => [
     .bind(uid, r.url, r.snap.at, r.snap.likes, r.snap.comments, r.snap.views, r.snap.reach)],
 ];
 
-// Elle değişiklik günlüğü (0012 post_edits): yazılacak (url, gün) ölçümlerinin önceki hali tek SELECT'le (json_each) okunur
+// Elle değişiklik günlüğü (post_edits): yazılacak (url, gün) ölçümlerinin önceki hali tek SELECT'le (json_each) okunur
 async function snapsBefore(env, uid, rows) {
   const keys = [...new Set(rows.map(r => JSON.stringify([r.url, r.snap.at])))], cur = new Map();
   if (!keys.length) return cur;
@@ -1556,13 +1561,13 @@ async function postRows(env, uid, where = "", args = []) {
   if (!posts.length) return [];
   const snaps = (await env.DB.prepare(`SELECT s.post_id, s.at, s.likes, s.comments, s.views, s.reach FROM post_snaps s JOIN posts p ON p.id = s.post_id
     WHERE p.user_id = ?${where.replace(/\burl\b/g, "p.url")} ORDER BY s.at`).bind(uid, ...args).all()).results;
-  // synced: bağlı hesaptan gelen gönderi (0007 account_id); ölçümü elle değiştirmek edit_metrics ister
+  // synced: bağlı hesaptan gelen gönderi (account_id); ölçümü elle değiştirmek edit_metrics ister
   const by = new Map(posts.map(({ account_id, ...p }) => [p.id, { ...p, id: String(p.id), audience: parseAudience(p.audience), ...(account_id != null && { synced: true }), snaps: [] }]));
   for (const s of snaps) by.get(s.post_id)?.snaps.push({ at: s.at, likes: s.likes, comments: s.comments, views: s.views, reach: s.reach });
   return [...by.values()];
 }
 
-// Bayrak kapalıysa 404 (panel tarayıcı kaydına düşer); tablo (0006) ya da kitle sütunu (0010) yoksa 503
+// Bayrak kapalıysa 404 (panel tarayıcı kaydına düşer); tablo ya da kitle sütunu yoksa 503
 const postsRoute = fn => async (c, id) => {
   need(postsEnabled(c.env), "not_found", 404);
   try { return await fn(c, id); } catch (e) { if (/no such (table|column)/i.test(String(e && e.message))) throw new Bad("not_ready", 503); throw e; }
@@ -1655,7 +1660,7 @@ const postAudience = postsRoute(async (c, id) => {
   catch (e) { if (!(e instanceof ProviderError)) throw e; return ok(c, { audience, fetched: false, reason: POST_AUD_FAIL[e.code] || "upstream" }); }
 });
 
-// ---- yönetim paneli (migrations/0012_admin.sql) ----
+// ---- yönetim paneli (yönetim göçü) ----
 // Yalnız user_perms'te admin satırı olana açık; diğerlerine (tablo yoksa da) 404, uçların varlığı belli olmaz.
 // Sosyal hesaplardan yalnız durum sütunları okunur (token sütunları ve scope asla). Tablo/sütun yoksa 503 not_ready.
 const adminRoute = fn => async (c, id) => {
@@ -1697,7 +1702,7 @@ const adminPosts = adminRoute(async (c, id) => {
   return ok(c, { posts: await postRows(c.env, id) });
 });
 
-// Gövde: {perm: "edit_metrics", on: bool}. API yalnız edit_metrics'i açar/kapatır; admin yalnız elle eklenir (0012 başlığı).
+// Gövde: {perm: "edit_metrics", on: bool}. API yalnız edit_metrics'i açar/kapatır; admin yalnız elle eklenir (yönetim göçünün başlığı).
 const adminPerm = adminRoute(async (c, id) => {
   const { env } = c;
   need(c.body.perm === "edit_metrics" && typeof c.body.on === "boolean", "bad_perm", 400);
@@ -1734,13 +1739,13 @@ const adminSnap = adminRoute(async (c, id) => {
   return ok(c, { snap: { post_id: String(post.id), ...snap }, changed });
 });
 
-// ---- app.socialmediacorner.co yönetimi (A13; migrations/0012 user_perms + 0016/0017/0018 tabloları) ----
+// ---- app.socialmediacorner.co yönetimi (A13; user_perms + yayın kuyruğu, hesap bölümleri ve plan tabloları) ----
 // Kapı brandcorner.co ile aynı (adminRoute): user_perms'te admin satırı olmayana 404, tablo/sütun yoksa 503 not_ready.
 // Kullanıcı site başına (users.site, oturum u.site = ? ile çözülür): başka sitenin yöneticisi burada oturum açamaz, her sorgu
-// c.site ile süzülür. Form gönderileri smc'nin iki alanından (src/sites.js submitSites); IP maskeli, user agent hiç seçilmez.
-// Uçlar yalnız izin listesi olan sitede (ACCT, src/sites.js APP_ROUTES); brandcorner.co'nun GET admin'i APP'te, değişmedi.
+// c.site ile süzülür. Form gönderileri smc'nin iki alanından (sites modülü submitSites); IP maskeli, user agent hiç seçilmez.
+// Uçlar yalnız izin listesi olan sitede (ACCT, sites modülü APP_ROUTES); brandcorner.co'nun GET admin'i APP'te, değişmedi.
 const SMC_ADMIN_PAGE = 50, LIMIT_MAX = 100000, SES_MAX = 100;
-const smcMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7); // gen_month ayı (UTC+3, src/generate.js genDay)
+const smcMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7); // gen_month ayı (UTC+3, generate modülü genDay)
 const smcDay = back => new Date(Date.now() + 3 * 3600e3 - back * 864e5).toISOString().slice(0, 10);
 // ?before=<son id> imleci; boşsa ilk sayfa
 const beforeOf = c => {
@@ -1748,6 +1753,13 @@ const beforeOf = c => {
   if (b === "") return null;
   need(/^[1-9]\d{0,15}$/.test(b) && Number.isSafeInteger(Number(b)), "before", 400);
   return Number(b);
+};
+// ?user=<kullanıcı id> süzgeci (taslaklar, yayın kuyruğu); beforeOf ile aynı biçim, bozuksa 400 user. Boşsa süzgeç yok.
+const userOf = c => {
+  const u = c.query.user ?? "";
+  if (u === "") return null;
+  need(/^[1-9]\d{0,15}$/.test(u) && Number.isSafeInteger(Number(u)), "user", 400);
+  return Number(u);
 };
 const pageOf = rows => { const page = rows.slice(0, SMC_ADMIN_PAGE); return { page, next: rows.length > SMC_ADMIN_PAGE ? page[page.length - 1].id : null }; };
 // IPv4 ilk iki sekizli, IPv6 ilk iki grup; gerisi gizli
@@ -1780,7 +1792,7 @@ async function smcUsers(c, before) {
     FROM users u WHERE u.site = ?${before ? " AND u.id < ?" : ""} ORDER BY u.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
   month, month, c.site, ...(before ? [before] : []));
   const { page, next } = pageOf(rows);
-  // A14 bağlı blog siteleri (kaldırılanlar hariç) durum sayıları; 0019 yoksa boş (liste 503'e düşmesin)
+  // A14 bağlı blog siteleri (kaldırılanlar hariç) durum sayıları; blog tabloları yoksa boş (liste 503'e düşmesin)
   if (page.length) {
     const ids = page.map(u => u.id), cms = new Map((await listOr(c.env, `SELECT user_id, COUNT(*) sites, SUM(state = 'aktif') aktif,
       SUM(state = 'duraklatildi') duraklatildi, SUM(state = 'hata') hata FROM cms_sites WHERE site = ? AND state != 'kaldirildi'
@@ -1795,10 +1807,11 @@ async function smcUsers(c, before) {
   return { users: page.map(u => smcUserOut(u)), next };
 }
 
-// Panelin ilk isteği: kullanıcıların ilk sayfası, plan dağılımı, bu ayın sayaç toplamı, son 30 günün gen_daily'si, plan geçmişi
+// Panelin ilk isteği: kullanıcıların ilk sayfası, plan dağılımı, bu ayın sayaç toplamı, son 30 günün gen_daily'si, plan geçmişi,
+// ek ses hakları ve form kaydı silmeleri
 const smcAdminHome = adminRoute(async c => {
   const { env, site } = c, month = smcMonth();
-  const [users, plans, monthTotals, daily, planLog, sesLog] = await Promise.all([
+  const [users, plans, monthTotals, daily, planLog, sesLog, delLog] = await Promise.all([
     smcUsers(c, null),
     listAll(env, "SELECT plan, COUNT(*) n FROM users WHERE site = ? GROUP BY plan ORDER BY plan", site),
     listAll(env, `SELECT g.kind, SUM(g.n) n, COUNT(DISTINCT g.user_id) users FROM gen_month g JOIN users u ON u.id = g.user_id AND u.site = ?
@@ -1813,12 +1826,17 @@ const smcAdminHome = adminRoute(async c => {
     listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, l.user_id, u.email, CAST(substr(l.perm, 9) AS INTEGER) n
       FROM perm_log l JOIN users u ON u.id = l.user_id AND u.site = ? LEFT JOIN users a ON a.id = l.actor_id
       WHERE substr(l.perm, 1, 8) = 'ses_ek:+' ORDER BY l.id DESC LIMIT 100`, site),
+    // Form kaydı silmeleri (smcAdminSubmissionDelete 'submission_delete:<id>'; yalnız smc'de yazılır). Silen yönetici hesabını
+    // sonradan silmiş olabilir: LEFT JOIN, e-posta yoksa actor_id kalır. submission_id silinen kaydın numarası
+    site === SMC_APP ? listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, CAST(substr(l.perm, 19) AS INTEGER) submission_id
+      FROM perm_log l LEFT JOIN users a ON a.id = l.actor_id AND a.site = ?
+      WHERE substr(l.perm, 1, 18) = 'submission_delete:' ORDER BY l.id DESC LIMIT 100`, site) : [],
   ]);
   return ok(c, {
     month, ...users,
     plans: Object.fromEntries(plans.map(r => [r.plan, r.n])),
     gen_month: Object.fromEntries(monthTotals.map(r => [KIND_NAME[r.kind] || r.kind, { n: r.n, users: r.users }])),
-    gen_daily: daily, plan_log: planLog, ses_log: sesLog,
+    gen_daily: daily, plan_log: planLog, ses_log: sesLog, del_log: delLog,
   });
 });
 
@@ -1834,23 +1852,24 @@ const smcAdminSubmissions = adminRoute(async c => {
   return ok(c, { submissions: page.map(r => ({ id: r.id, created_at: r.created_at, site: r.site, page: r.page, fields: jsonOr(r.fields, []), ip: maskIp(r.ip), emailed: !!r.emailed })), next });
 });
 
-// Son taslaklar: kullanıcı, platform, konu ve metnin başı (tam metin dışa aktarılmaz)
+// Son taslaklar: kullanıcı, platform, konu ve metnin başı (tam metin dışa aktarılmaz). ?user= tek kullanıcıya süzer; imleç aynı
 const smcAdminDrafts = adminRoute(async c => {
-  const before = beforeOf(c);
+  const before = beforeOf(c), user = userOf(c);
   const rows = await listAll(c.env, `SELECT d.id, d.created_at, d.user_id, u.email, d.platform, d.topic, substr(d.body, 1, 280) body, length(d.body) len
-    FROM drafts d JOIN users u ON u.id = d.user_id AND u.site = ? WHERE d.site = ?${before ? " AND d.id < ?" : ""} ORDER BY d.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
-  c.site, c.site, ...(before ? [before] : []));
+    FROM drafts d JOIN users u ON u.id = d.user_id AND u.site = ? WHERE d.site = ?${user ? " AND d.user_id = ?" : ""}${before ? " AND d.id < ?" : ""}
+    ORDER BY d.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
+  c.site, c.site, ...(user ? [user] : []), ...(before ? [before] : []));
   const { page, next } = pageOf(rows);
   return ok(c, { drafts: page, next });
 });
 
-// Yayın kuyruğu ve olayları (0016). Token, hesap kimliği, uzak kimlik seçilmez; metnin yalnız başı.
+// Yayın kuyruğu ve olayları. Token, hesap kimliği, uzak kimlik seçilmez; metnin yalnız başı. ?user= taslaklardaki gibi
 const smcAdminJobs = adminRoute(async c => {
-  const before = beforeOf(c);
+  const before = beforeOf(c), user = userOf(c);
   const rows = await listAll(c.env, `SELECT j.id, j.user_id, u.email, j.platform, j.state, j.run_at, j.attempts, j.next_try_at, substr(j.body, 1, 200) body,
     j.last_error, j.created_at, j.updated_at FROM publish_jobs j JOIN users u ON u.id = j.user_id AND u.site = ?
-    WHERE j.site = ?${before ? " AND j.id < ?" : ""} ORDER BY j.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
-  c.site, c.site, ...(before ? [before] : []));
+    WHERE j.site = ?${user ? " AND j.user_id = ?" : ""}${before ? " AND j.id < ?" : ""} ORDER BY j.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
+  c.site, c.site, ...(user ? [user] : []), ...(before ? [before] : []));
   const { page, next } = pageOf(rows);
   const events = page.length ? await listAll(c.env, `SELECT e.id, e.job_id, e.at, e.actor, e.from_state, e.to_state, e.note FROM publish_events e
     JOIN publish_jobs j ON j.id = e.job_id AND j.site = ? WHERE e.job_id IN (SELECT value FROM json_each(?)) ORDER BY e.id DESC LIMIT 500`,
@@ -1888,7 +1907,7 @@ const smcAdminPlan = adminRoute(async (c, id) => {
 
 // 27.11 ek seslendirme hakkı (elle SQL yerine): gövde {n} tam sayı 1..60 (yoksa 6 = bir ek paket, plans.js SES_EK); dışı 400 bad_n.
 // Hedef bu sitenin kullanıcısı değilse 404. gen_usage ('ses_ek', 'u:<id>', 'se') bakiyesine eklenir (TTS önce aylık hakkı, bitince
-// bunu düşer; src/generate.js sesDurum). perm_log'a 'ses_ek:+<n>' satırı (aynı batch'te; perm_log yoksa günlüksüz).
+// bunu düşer; generate modülü sesDurum). perm_log'a 'ses_ek:+<n>' satırı (aynı batch'te; perm_log yoksa günlüksüz).
 // Dönüş {user_id, ses: {plan, used_month, extra, kalan}}: plan = aylık plan hakkı; kalan kullanıcının gördüğüyle aynı.
 const SES_EK_MAX = 60;
 const smcAdminSesEk = adminRoute(async (c, id) => {
@@ -1908,7 +1927,8 @@ const smcAdminSesEk = adminRoute(async (c, id) => {
 
 // Yönetim panelinden tek form kaydını silme (KVKK silme talebi vb.): yalnız smc'nin form sitelerindeki (sites.js submitSites)
 // kayıt; başka sitenin kaydı yokmuş gibi 404. Silme perm_log'a yazılır ('submission_delete:<id>', user_id = işlemi yapan
-// yönetici: kayıt bir kullanıcıya bağlı değil). perm_log yoksa (0012) yalnız silinir.
+// yönetici: kayıt bir kullanıcıya bağlı değil; yönetici hesabını silse de satır kalır, deleteAccount bu satırları atlar).
+// perm_log tablosu yoksa yalnız silinir. Panel özeti (smcAdminHome del_log) son 100 silmeyi gösterir.
 const smcAdminSubmissionDelete = adminRoute(async (c, id) => {
   if (c.site !== SMC_APP) throw new Bad("not_found", 404); // brandcorner yönetimi routeAllowed'dan geçse de bu uç yalnız smc'nin
   const { env } = c, sites = submitSites(c);

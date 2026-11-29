@@ -1,5 +1,5 @@
 // node --test src/index-guvenlik.test.mjs — index.js güvenlik düzeltmeleri: #12 Pages origin listesi, origin https şartı,
-// #14 /submit (IP öneki sınırı, atomik sayma+yazma, site başına günlük e-posta tavanı). Ağ yok; D1 yerine node:sqlite + schema.sql.
+// #14 /submit (IP öneki sınırı, atomik sayma+yazma, site başına günlük e-posta tavanı), her yanıtta CSP + nosniff. Ağ yok; D1 yerine node:sqlite + schema.sql.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -100,6 +100,55 @@ test("origin: http yalnız DEV_ORIGINS'te yazılı localhost/127.0.0.1 için", a
   assert.equal(await acao(env, "http://localhost:9999"), null);
   const { env: yok } = setup();
   assert.equal(await acao(yok, "http://localhost:8788"), null);
+});
+
+// Güvenlik başlıkları (madde 8) ------------------------------------------------------------------------------------
+
+const CSP = "default-src 'none'; frame-ancestors 'none'";
+const sec = r => [r.headers.get("content-security-policy"), r.headers.get("x-content-type-options")];
+
+test("başlıklar: /submit JSON, OAuth düz metin hatası, OPTIONS 204/403 ve 404 yanıtlarında CSP + nosniff", async () => {
+  const { env } = setup();
+  const ok = await submit(env);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(sec(ok), [CSP, "nosniff"]);
+  assert.equal(ok.headers.get("access-control-allow-origin"), "https://socialmediacorner.co");
+  const red = await submit(env, { origin: "https://evil.example" });
+  assert.equal(red.status, 403);
+  assert.deepEqual(sec(red), [CSP, "nosniff"]);
+  const get = (path, init) => worker.fetch(new Request(`https://forms.example${path}`, init), env, {});
+  for (const path of ["/oauth/nope/callback", "/oauth/youtube/callback", "/oauth/youtube/callback?state=x"]) {
+    const r = await get(path);
+    assert.match(r.headers.get("content-type"), /^text\/plain/, path);
+    assert.ok(r.status >= 400, path);
+    assert.deepEqual(sec(r), [CSP, "nosniff"], path);
+  }
+  const pre = await get("/submit", { method: "OPTIONS", headers: { origin: "https://socialmediacorner.co" } });
+  assert.equal(pre.status, 204);
+  assert.deepEqual(sec(pre), [CSP, "nosniff"]);
+  assert.equal(pre.headers.get("access-control-allow-methods"), "GET, POST, PUT");
+  const preRed = await get("/submit", { method: "OPTIONS", headers: { origin: "https://evil.example" } });
+  assert.equal(preRed.status, 403);
+  assert.deepEqual(sec(preRed), [CSP, "nosniff"]);
+  for (const [path, init] of [["/yok"], ["/submit"], ["/rakip/yok", { headers: { origin: "https://socialmediacorner.co" } }]]) {
+    const r = await get(path, init);
+    assert.equal(r.status, 404, path);
+    assert.deepEqual(sec(r), [CSP, "nosniff"], path);
+    assert.deepEqual(await r.json(), { ok: false }, path);
+  }
+});
+
+test("başlıklar: n8n aktarımı (rakip) da başlık alır; gövde ve tür aynen", async () => {
+  const { env } = setup({ RAKIP_STATUS: "https://n8n.example/status" });
+  const eski = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<b>x</b>", { status: 200, headers: { "content-type": "text/html" } });
+  try {
+    const r = await worker.fetch(new Request("https://forms.example/rakip/status?executionId=1", { headers: { origin: "https://socialmediacorner.co" } }), env, {});
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("content-type"), "text/html");
+    assert.deepEqual(sec(r), [CSP, "nosniff"]);
+    assert.equal(await r.text(), "<b>x</b>");
+  } finally { globalThis.fetch = eski; }
 });
 
 // #14 /submit -------------------------------------------------------------------------------------------------------

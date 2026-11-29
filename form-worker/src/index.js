@@ -74,7 +74,7 @@ const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/vid
 // fazladan eğik çizgi kapıyı atlatır.
 const botParts = p => { const r = p.slice("/gen/bot".length).replace(/^\/+|\/+$/g, ""); return r ? r.split("/") : []; };
 const BOT_GATED = new Set(["test", "anahtar", "kanal/ig"]);
-// A14 otomatik blog yazarı (src/cms.js CMS_ROUTES, /app/cms…, /app/cmsposts…, /app/cmsoauth…): GET dışı uçlar varsayılan kapıda
+// A14 otomatik blog yazarı (cms modülü CMS_ROUTES, /app/cms…, /app/cmsposts…, /app/cmsoauth…): GET dışı uçlar varsayılan kapıda
 // (bağlama, ayar, çalıştırma, sürdürme, yeniden deneme, düzenleme, erteleme, OAuth); yalnız durdurma/kaldırma/atlama/önizleme
 // serbest, kullanıcı otomatik yayını her zaman durdurabilir. Anahtar platform() eşlemesiyle aynı (appKey: sondaki eğik çizgi atılır).
 const CMS_FREE = new Set(["POST cms/:id/pause", "POST cms/:id/disconnect", "POST cmsposts/:id/skip", "POST cmsposts/:id/view"]);
@@ -105,84 +105,101 @@ const json = (body, status, origin) => new Response(JSON.stringify(body), {
   headers: { "content-type": "application/json", ...(origin && { "access-control-allow-origin": origin, vary: "Origin" }) },
 });
 
+// Her yanıta (JSON, düz metin OAuth hatası, OPTIONS, 404, n8n aktarımı) CSP ve nosniff: yanıt tarayıcıda belge olarak açılsa da
+// betik/çerçeve/kaynak yüklenmez, tür tahmini yapılmaz. Yanıt kendi değerini vermişse korunur. Başlıkları değişmez (immutable) bir
+// yanıtta kopya üzerinden yazılır; 101 (WebSocket yükseltmesi) olduğu gibi döner.
+const SEC_HDR = [["content-security-policy", "default-src 'none'; frame-ancestors 'none'"], ["x-content-type-options", "nosniff"]];
+function harden(r) {
+  if (!r || r.status === 101 || r.webSocket) return r;
+  const eksik = SEC_HDR.filter(([k]) => !r.headers.has(k));
+  if (!eksik.length) return r;
+  try { for (const [k, v] of eksik) r.headers.set(k, v); return r; }
+  catch { const c = new Response(r.body, r); for (const [k, v] of eksik) c.headers.set(k, v); return c; }
+}
+
+// İstek yönlendirmesi; fetch() her yanıtı harden() ile döner
+async function route(req, env, ctx) {
+  const url = new URL(req.url);
+  const origin = allowedOrigin(env, req.headers.get("origin"));
+  // Chatbot (chatbot modülü): web widget'ı /bot/w/* (müşteri sitelerinden; Origin'i botun web_alanlar listesiyle kendisi
+  // denetler, OPTIONS ve CORS başlıklarını kendisi verir) ve Instagram DM webhook'u /bot/ig/webhook (Meta sunucusu, Origin
+  // yok, X-Hub-Signature-256 ile korunur). Genel OPTIONS'tan ÖNCE: widget origin'leri ALLOWED_HOSTS'ta değil.
+  // ctx şart: webhook 200'ü hemen döner, işi ctx.waitUntil içinde yapar.
+  if (url.pathname.startsWith("/bot/")) return chatbot(req, url, env, origin, ctx);
+  if (req.method === "OPTIONS") return new Response(null, {
+    status: origin ? 204 : 403,
+    headers: origin ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "86400", vary: "Origin" } : {},
+  });
+  if (url.pathname.startsWith("/rakip/")) return rakip(req, url, env, origin);
+  // Meta'nın deauthorize ve veri silme geri çağrıları (oauth modülü; imzalı, sunucudan sunucuya)
+  if (/^\/oauth\/instagram\/(deauthorize|delete)$/.test(url.pathname)) return metaCallback(req, url, env);
+  // A14 blog sitesi bağlama dönüşü (cms modülü; WordPress.com vb.): genel /oauth/ dönüşünden önce
+  const cmsCb = url.pathname.match(/^\/oauth\/cms\/([a-z]+)\/callback$/);
+  if (cmsCb) return cmsOAuthCallback(req, env, cmsCb[1]);
+  // Sosyal hesap bağlama dönüşü (oauth modülü): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
+  if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
+  // E-posta doğrulama kapısı (platform modülü emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
+  // üretim uçlarını, blog otomatiğini (bağlama/çalıştırma) ve bot ayarını kullanamaz → 403 email_unverified (istemci Hesap
+  // sayfasına yönlendirir). platform() yönlendirmesinden ÖNCE, Origin süzgeci aynı. Oturumsuz istek, SMTP'siz kurulum, başka site ve
+  // e-posta doğrulama göçü uygulanmadan (sütun yok) kapı açıktır; uçların kendi oturum/kota denetimi aynen çalışır. SEO kota sorgusu (check) serbest.
+  // Yöntem de eşlenir: GET /gen/bot (liste), GET /gen/tts/sesler gibi ücretsiz okumalar kapıda değil.
+  // Bot kanalını kapatma (botOff: kanal/ig aktif:false, güncellemede aktif/web.aktif false) da serbest.
+  if (gatedPath(req.method, url.pathname) && !(url.pathname === "/gen/seo" && await seoCheck(req))
+    && !(url.pathname.startsWith("/gen/bot/") && await botOff(url.pathname, req)) && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
+  // Chatbot paneli (chatbot modülü): /gen/bot ve /gen/bot/…; generate()'ten ÖNCE (yoksa 404). BOT_ENABLED kapalıyken 503 not_ready
+  if (url.pathname === "/gen/bot" || url.pathname.startsWith("/gen/bot/")) return chatbot(req, url, env, origin, ctx);
+  // app.socialmediacorner.co taslak üretimi (generate modülü); GEN_ENABLED kapalıyken 503 not_ready
+  if (url.pathname.startsWith("/gen/")) return generate(req, url, env, origin, ctx);
+  // Onaylı gönderilerin yayın kuyruğu (publish modülü); PUBLISH_ENABLED kapalıyken 503 not_ready, D1'e dokunmaz
+  if (url.pathname.startsWith("/publish/")) return publish(req, url, env, origin);
+  // brandcorner.co platformu: üyelik ve panel
+  if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver, ctx);
+  if (url.pathname !== "/submit" || req.method !== "POST") return json({ ok: false }, 404, origin);
+  if (!origin) return json({ ok: false, error: "origin" }, 403, null);
+
+  let data;
+  try { data = await req.json(); } catch { return json({ ok: false, error: "json" }, 400, origin); }
+  // Bal küpü dolduysa bot: sessizce başarılı dön
+  if (data.hp) return json({ ok: true }, 200, origin);
+  const fields = (Array.isArray(data.fields) ? data.fields : []).slice(0, MAX_FIELDS)
+    .map(f => [String(f?.[0] ?? "").slice(0, 100).trim(), String(f?.[1] ?? "").slice(0, MAX_LEN).trim()])
+    .filter(([k, v]) => k && v);
+  if (!fields.length) return json({ ok: false, error: "empty" }, 400, origin);
+
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  const site = new URL(origin).hostname.replace(/^www\./, "");
+  const page = String(data.page || "/").slice(0, 300);
+  const now = Date.now(), day = genDay(now);
+  // Ağ öneki başına 10 dakikalık sabit pencere (gen_usage, genCleanup 2 günde siler); /64 içinde adres değiştirmek aşmaz
+  const net = await counter(env, day, { name: "net", kind: "sn", key: await keyOf(env, day, "sn", `${netPrefix(ip)}|${Math.floor(now / 600e3)}`), inc: 1, max: NET_RATE });
+  if (net === false) return json({ ok: false, error: "rate" }, 429, origin);
+  // Tam IP sınırı: sayma ve yazma tek ifadede (eşzamanlı istekler aynı sayıyı okuyup sınırı aşamaz); ip sütunu bugünkü gibi ham IP
+  const row = await env.DB.prepare("INSERT INTO submissions (site, page, fields, ip, ua) SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM submissions WHERE ip = ? AND created_at > datetime('now', '-10 minutes')) < ? RETURNING id, created_at")
+    .bind(site, page, JSON.stringify(fields), ip, (req.headers.get("user-agent") || "").slice(0, 300), ip, RATE).first();
+  if (!row) {
+    if (net) await env.DB.prepare(DECR).bind(1, day, net.key).run();
+    return json({ ok: false, error: "rate" }, 429, origin);
+  }
+  // Site başına günlük e-posta tavanı: aşan kayıt D1'de kalır, e-postası gitmez; error 'mail_cap' cron'da da denenmez
+  const cap = mailCap(env);
+  // *.pages.dev önizlemeleri tek kovada: dal etiketi istemcinin seçtiği Origin'den gelir (x1., x2. … ayrı site sayılıp tavanı çoğaltmasın)
+  const capSite = site.endsWith(".pages.dev") ? "pages.dev" : site;
+  const mail = cap > 0 ? await counter(env, day, { name: "mail", kind: "sm", key: await keyOf(env, day, "sm", capSite), inc: 1, max: cap }) : false;
+  if (mail === false) await env.DB.prepare("UPDATE submissions SET error = 'mail_cap' WHERE id = ?").bind(row.id).run();
+  else await deliver(env, { ...row, site, page, fields });
+  return json({ ok: true }, 200, origin);
+}
+
 export default {
   async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-    const origin = allowedOrigin(env, req.headers.get("origin"));
-    // Chatbot (src/chatbot.js): web widget'ı /bot/w/* (müşteri sitelerinden; Origin'i botun web_alanlar listesiyle kendisi
-    // denetler, OPTIONS ve CORS başlıklarını kendisi verir) ve Instagram DM webhook'u /bot/ig/webhook (Meta sunucusu, Origin
-    // yok, X-Hub-Signature-256 ile korunur). Genel OPTIONS'tan ÖNCE: widget origin'leri ALLOWED_HOSTS'ta değil.
-    // ctx şart: webhook 200'ü hemen döner, işi ctx.waitUntil içinde yapar.
-    if (url.pathname.startsWith("/bot/")) return chatbot(req, url, env, origin, ctx);
-    if (req.method === "OPTIONS") return new Response(null, {
-      status: origin ? 204 : 403,
-      headers: origin ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "86400", vary: "Origin" } : {},
-    });
-    if (url.pathname.startsWith("/rakip/")) return rakip(req, url, env, origin);
-    // Meta'nın deauthorize ve veri silme geri çağrıları (src/oauth.js; imzalı, sunucudan sunucuya)
-    if (/^\/oauth\/instagram\/(deauthorize|delete)$/.test(url.pathname)) return metaCallback(req, url, env);
-    // A14 blog sitesi bağlama dönüşü (src/cms.js; WordPress.com vb.): genel /oauth/ dönüşünden önce
-    const cmsCb = url.pathname.match(/^\/oauth\/cms\/([a-z]+)\/callback$/);
-    if (cmsCb) return cmsOAuthCallback(req, env, cmsCb[1]);
-    // Sosyal hesap bağlama dönüşü (src/oauth.js): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
-    if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
-    // E-posta doğrulama kapısı (src/platform.js emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
-    // üretim uçlarını, blog otomatiğini (bağlama/çalıştırma) ve bot ayarını kullanamaz → 403 email_unverified (istemci Hesap
-    // sayfasına yönlendirir). platform() yönlendirmesinden ÖNCE, Origin süzgeci aynı. Oturumsuz istek, SMTP'siz kurulum, başka site ve
-    // 0023 uygulanmadan (sütun yok) kapı açıktır; uçların kendi oturum/kota denetimi aynen çalışır. SEO kota sorgusu (check) serbest.
-    // Yöntem de eşlenir: GET /gen/bot (liste), GET /gen/tts/sesler gibi ücretsiz okumalar kapıda değil.
-    // Bot kanalını kapatma (botOff: kanal/ig aktif:false, güncellemede aktif/web.aktif false) da serbest.
-    if (gatedPath(req.method, url.pathname) && !(url.pathname === "/gen/seo" && await seoCheck(req))
-      && !(url.pathname.startsWith("/gen/bot/") && await botOff(url.pathname, req)) && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
-    // Chatbot paneli (src/chatbot.js): /gen/bot ve /gen/bot/…; generate()'ten ÖNCE (yoksa 404). BOT_ENABLED kapalıyken 503 not_ready
-    if (url.pathname === "/gen/bot" || url.pathname.startsWith("/gen/bot/")) return chatbot(req, url, env, origin, ctx);
-    // app.socialmediacorner.co taslak üretimi (src/generate.js); GEN_ENABLED kapalıyken 503 not_ready
-    if (url.pathname.startsWith("/gen/")) return generate(req, url, env, origin, ctx);
-    // Onaylı gönderilerin yayın kuyruğu (src/publish.js); PUBLISH_ENABLED kapalıyken 503 not_ready, D1'e dokunmaz
-    if (url.pathname.startsWith("/publish/")) return publish(req, url, env, origin);
-    // brandcorner.co platformu: üyelik ve panel
-    if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver, ctx);
-    if (url.pathname !== "/submit" || req.method !== "POST") return json({ ok: false }, 404, origin);
-    if (!origin) return json({ ok: false, error: "origin" }, 403, null);
-
-    let data;
-    try { data = await req.json(); } catch { return json({ ok: false, error: "json" }, 400, origin); }
-    // Bal küpü dolduysa bot: sessizce başarılı dön
-    if (data.hp) return json({ ok: true }, 200, origin);
-    const fields = (Array.isArray(data.fields) ? data.fields : []).slice(0, MAX_FIELDS)
-      .map(f => [String(f?.[0] ?? "").slice(0, 100).trim(), String(f?.[1] ?? "").slice(0, MAX_LEN).trim()])
-      .filter(([k, v]) => k && v);
-    if (!fields.length) return json({ ok: false, error: "empty" }, 400, origin);
-
-    const ip = req.headers.get("cf-connecting-ip") || "";
-    const site = new URL(origin).hostname.replace(/^www\./, "");
-    const page = String(data.page || "/").slice(0, 300);
-    const now = Date.now(), day = genDay(now);
-    // Ağ öneki başına 10 dakikalık sabit pencere (gen_usage, genCleanup 2 günde siler); /64 içinde adres değiştirmek aşmaz
-    const net = await counter(env, day, { name: "net", kind: "sn", key: await keyOf(env, day, "sn", `${netPrefix(ip)}|${Math.floor(now / 600e3)}`), inc: 1, max: NET_RATE });
-    if (net === false) return json({ ok: false, error: "rate" }, 429, origin);
-    // Tam IP sınırı: sayma ve yazma tek ifadede (eşzamanlı istekler aynı sayıyı okuyup sınırı aşamaz); ip sütunu bugünkü gibi ham IP
-    const row = await env.DB.prepare("INSERT INTO submissions (site, page, fields, ip, ua) SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM submissions WHERE ip = ? AND created_at > datetime('now', '-10 minutes')) < ? RETURNING id, created_at")
-      .bind(site, page, JSON.stringify(fields), ip, (req.headers.get("user-agent") || "").slice(0, 300), ip, RATE).first();
-    if (!row) {
-      if (net) await env.DB.prepare(DECR).bind(1, day, net.key).run();
-      return json({ ok: false, error: "rate" }, 429, origin);
-    }
-    // Site başına günlük e-posta tavanı: aşan kayıt D1'de kalır, e-postası gitmez; error 'mail_cap' cron'da da denenmez
-    const cap = mailCap(env);
-    // *.pages.dev önizlemeleri tek kovada: dal etiketi istemcinin seçtiği Origin'den gelir (x1., x2. … ayrı site sayılıp tavanı çoğaltmasın)
-    const capSite = site.endsWith(".pages.dev") ? "pages.dev" : site;
-    const mail = cap > 0 ? await counter(env, day, { name: "mail", kind: "sm", key: await keyOf(env, day, "sm", capSite), inc: 1, max: cap }) : false;
-    if (mail === false) await env.DB.prepare("UPDATE submissions SET error = 'mail_cap' WHERE id = ?").bind(row.id).run();
-    else await deliver(env, { ...row, site, page, fields });
-    return json({ ok: true }, 200, origin);
+    return harden(await route(req, env, ctx));
   },
 
   // E-postası gitmemiş kayıtları tekrar dene (binding sonradan açılınca eskiler de gelir)
   async scheduled(event, env) {
-    // 5 dakikalık yayın kuyruğu cron'u (src/publish.js publishTick) yalnız kendi işini yapar; saatlik iş aşağıda aynen
+    // 5 dakikalık yayın kuyruğu cron'u (publish modülü publishTick) yalnız kendi işini yapar; saatlik iş aşağıda aynen
     if (event?.cron === PUBLISH_CRON) {
-      // Ücretsiz plan çağrı başına 50 alt istek + 50 D1 sorgusu: publishTick'in harcadığı düşülür, kalan cmsTick'e (A14, src/cms.js).
+      // Ücretsiz plan çağrı başına 50 alt istek + 50 D1 sorgusu: publishTick'in harcadığı düşülür, kalan cmsTick'e (A14, cms modülü).
       // publishTick hata atarsa harcaması bilinmez: tam bütçe harcanmış sayılır, cmsTick o tur çalışmaz.
       let used = { sub: 50, d1: 50 };
       try { const r = await publishTick(env); used = { sub: r?.sub || 0, d1: r?.d1 || 0 }; } catch (e) { console.log("publish", e?.message?.slice(0, 80)); }
@@ -193,18 +210,18 @@ export default {
     const { results } = await env.DB.prepare("SELECT * FROM submissions WHERE emailed = 0 AND (error IS NULL OR error <> 'mail_cap') ORDER BY id LIMIT 50").all();
     for (const r of results) await deliver(env, { ...r, fields: JSON.parse(r.fields) });
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
-    // YouTube saklama kuralı (src/oauth.js ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
+    // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (src/generate.js genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month satırları
+    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month satırları
     try { await genCleanup(env); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
-    // 3 gün saklama (src/platform.js keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
+    // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
-    // Chatbot saklama (src/chatbot.js botCleanup, 4 ifade): 90 günden eski mesaj/konuşma, 365 günden eski lead,
-    // 13 aydan eski bot:YYYY-MM kota satırları. 0022 uygulanmadan "no such table" sessizce yutulur.
+    // Chatbot saklama (chatbot modülü botCleanup, 4 ifade): 90 günden eski mesaj/konuşma, 365 günden eski lead,
+    // 13 aydan eski bot:YYYY-MM kota satırları. Chatbot tabloları kurulmadan "no such table" sessizce yutulur.
     try { await botCleanup(env); } catch (e) { console.log("bot cleanup", e?.message?.slice(0, 80)); }
-    // smc form kayıtları saklama (src/platform.js smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
+    // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
     try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
-    // Günlük metrik senkronu (src/oauth.js syncDue), METRICS_ENABLED "1" ise. Ücretsiz plan çağrı başına 50 alt
+    // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Ücretsiz plan çağrı başına 50 alt
     // istek ve 50 D1 sorgusu veriyor; gönderilen her e-postayı bir istek sayıp kalanı senkrona bırakıyoruz. D1'de
     // bekleyen listesi (1), e-posta başına işaret (1), cleanup (5 ifade), YouTube saklama (5 ifade),
     // taslak sayaç temizliği (2 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.

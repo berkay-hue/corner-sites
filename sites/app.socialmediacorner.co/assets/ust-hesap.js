@@ -25,11 +25,27 @@ var GIRIS=EN?'/en/hesap/login':'/hesap/giris';
 function depo(k){try{return k==='l'?window.localStorage:window.sessionStorage}catch(e){return null}}
 function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&s.getItem('smc-oturum');if(v&&TOKEN_RE.test(v)){r=v;return true}}catch(e){}return false});return r}
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
-/* D: çıkışta stüdyo kayıtları da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi birlikte değişir) */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-'],YEREL_TAM=['smc-ses-secim'];
+/* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
+   birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}})}
+window.smcYerelTemizle=yerelTemizle; /* studyo-kabuk.js oturum bitince çağırır */
+/* sahip etiketi (smc-hesap.js sahipBak ile aynı): başka hesabın etiketi varsa önce temizlik, etiket yoksa misafir işi kalır */
+var SAHIP='smc-yerel-sahip',BILINEN=null;
+function sahipBak(u){if(!u||u.id==null)return;var id=String(u.id);BILINEN=id;try{var s=depo('l');if(!s)return;var e=s.getItem(SAHIP);if(e===id)return;if(e)yerelTemizle();s.setItem(SAHIP,id)}catch(e){}}
+/* başka sekmede çıkış, depo temizliği ya da hesap değişimi: girişli görünen sekme bir kez yenilenir; 30 sn sekme kilidi döngüyü keser */
+function yerelDinle(){try{window.addEventListener('storage',function(e){
+  var l=depo('l');if(!l||e.storageArea!==l)return;
+  /* belirteç yalnız bu sekmede (sessionStorage): oturum öteki sekmelerden bağımsız; yenileme yok. Çıkış etiketi sildiyse
+     etiket bu hesapla yeniden yazılır ki sonraki başka hesap girişi bu sekmenin bıraktığı kayıtları temizlesin. */
+  var so=null;try{var ss0=depo('s');so=ss0&&ss0.getItem('smc-oturum')}catch(x){}
+  if(so){if((e.key===SAHIP||e.key===null)&&BILINEN){try{if(!l.getItem(SAHIP))l.setItem(SAHIP,BILINEN)}catch(x){}}return}
+  if(!(e.key===null||(e.key==='smc-oturum'&&!e.newValue)||(e.key===SAHIP&&e.newValue&&e.newValue!==BILINEN)))return;
+  if(!BILINEN&&!tokenAl())return;
+  try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
+  location.reload()})}catch(e){}}
 function istek(yol,yontem){
   var tok=tokenAl(),h={'Accept':'application/json'},o={method:yontem||'GET',headers:h,credentials:'omit',cache:'no-store',mode:'cors'},z=null;
   if(tok)h.Authorization='Bearer '+tok;
@@ -91,8 +107,8 @@ function durum(s,u){
   planKutu(u);
   dogrulaUyari(u);
 }
-/* 0023: /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Hesap > Ayarlar'da.
-   Alan yoksa (eski sunucu, 0023 uygulanmamış) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
+/* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Hesap > Ayarlar'da.
+   Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
 function dogrulaUyari(u){
   var ic=$('main#icerik');if(!ic||$('.st-dogrula',ic)||u.email_verified!==false)return;
   var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
@@ -148,11 +164,12 @@ function studyoBasla(){
   if(!ust)return;
   cikisKur();
   if(ORNEK){durum('uye',{name:'Deniz Yılmaz',email:'deniz@ornekajans.com.tr',plan:'pro'});return}
+  yerelDinle();
   if(!API||!tokenAl()){durum('misafir');uyelikYokla();return}
   durum('uye');
   istek('/auth/me').then(function(j){
-    if(j._s===200&&j.user&&typeof j.user==='object'){durum('uye',j.user);return}
-    if(j._s===401){tokenSil();
+    if(j._s===200&&j.user&&typeof j.user==='object'){sahipBak(j.user);durum('uye',j.user);return}
+    if(j._s===401){tokenSil();yerelTemizle();
       /* A15: kapılı stüdyo sayfasında süresi dolmuş oturum → girişe, ?r= ile geri */
       if(document.querySelector('script[src="/assets/giris-kapisi.js"]')){var en=/^\/en(\/|$)/.test(location.pathname);location.replace((en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
       durum('misafir');uyelikYaz('acik');return}

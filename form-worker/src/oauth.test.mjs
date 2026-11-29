@@ -1192,12 +1192,13 @@ test("dönüş adresi ham Origin'den değil: https, port ve yol yok; yalnız DEV
     ["https://www.brandcorner.co", "https://www.brandcorner.co/panel"],
     ["https://pr-7.web-brandcorner.pages.dev", "https://pr-7.web-brandcorner.pages.dev/panel"],
     [ORIGIN, `${ORIGIN}/panel`],
-    // Alan adı doğru ama şema, port, kullanıcı ya da yol saldırganın: doğrulanmış siteye düşer
-    ["http://brandcorner.co", "https://brandcorner.co/panel"],
+    // Alan adı doğru ama port, kullanıcı ya da yol saldırganın: doğrulanmış siteye düşer
     ["https://brandcorner.co:8443", "https://brandcorner.co/panel"],
     ["https://x@brandcorner.co", "https://brandcorner.co/panel"],
     ["https://www.brandcorner.co/p?x=", "https://brandcorner.co/panel"],
-    ["http://pr-7.web-brandcorner.pages.dev", "https://brandcorner.co/panel"],
+    // http yalnız localhost/127.0.0.1 için; öbür alanlarda 403
+    ["http://brandcorner.co", null],
+    ["http://pr-7.web-brandcorner.pages.dev", null],
     ["http://localhost:9999", null],
   ];
   for (const [origin, want] of cases) {
@@ -1209,7 +1210,7 @@ test("dönüş adresi ham Origin'den değil: https, port ve yol yok; yalnız DEV
     assert.equal((await backTo(origin))[1], want, origin);
   }
   // Sağlayıcı dönüşü bileti bu adrese götürür
-  const [state] = await backTo("http://brandcorner.co");
+  const [state] = await backTo("https://brandcorner.co:8443");
   const r = await callback(env, `/oauth/instagram/callback?code=k&state=${state}`);
   assert.match(r.headers.get("location"), /^https:\/\/brandcorner\.co\/panel\?oauth=instagram&result=pending#ticket=[A-Za-z0-9_-]{43}$/);
 });
@@ -1266,7 +1267,6 @@ test("şifre sıfırlama linki ham Origin'den değil doğrulanmış siteden kuru
     // Alan adı doğru ama Origin'in geri kalanı saldırganın: link doğrulanmış siteye döner
     ["https://brandcorner.co/ Yeni adres: https://evil.example/r", "https://brandcorner.co"],
     ["https://brandcorner.co/x https://evil.example", "https://brandcorner.co"],
-    ["http://brandcorner.co", "https://brandcorner.co"],
     ["https://brandcorner.co:8443", "https://brandcorner.co"],
     ["https://evil.example@brandcorner.co", "https://brandcorner.co"],
   ];
@@ -1274,6 +1274,10 @@ test("şifre sıfırlama linki ham Origin'den değil doğrulanmış siteden kuru
     const link = await linkFor(origin);
     assert.ok(link?.startsWith(`${base}/sifre-yenile#t=`), `${origin} → ${link}`);
   }
+  // http şeması (localhost dışı) 403, e-posta gitmez
+  const n = sent.length;
+  assert.deepEqual(fail(await api(env, "http://brandcorner.co")("POST", "/auth/forgot", { body: { email: "marka@x.co", lang: "tr" } })), [403, "origin"]);
+  assert.equal(sent.length, n);
 });
 
 test("syncAccount: okuma ile yazma arasında hesap değişirse eski token ve kullanıcı adı yazılmaz", async () => {
@@ -3803,9 +3807,10 @@ test("app.socialmediacorner.co (ACCOUNTS_ENABLED=1): ayrı hesaplar, sıfırlama
   assert.match((await mailFor(app, "en@x.co", "tr")).link[0], /^https:\/\/app\.socialmediacorner\.co\/hesap\/sifre-yenile#t=/);
   // İstekteki dil tr/en değilse kayıtlı dil; yol hep tablodan
   assert.match((await mailFor(app, "ortak@x.co", "../../evil.example")).link[0], /^https:\/\/app\.socialmediacorner\.co\/hesap\/sifre-yenile#t=/);
-  // Şema ya da port saldırganınsa doğrulanmış siteye düşer
-  for (const o of ["http://app.socialmediacorner.co", "https://app.socialmediacorner.co:8443", "https://evil.example@app.socialmediacorner.co"])
+  // Port ya da kullanıcı saldırganınsa doğrulanmış siteye düşer; http şeması 403
+  for (const o of ["https://app.socialmediacorner.co:8443", "https://evil.example@app.socialmediacorner.co"])
     assert.match((await mailFor(api(env, o), "ortak@x.co")).link[0], /^https:\/\/app\.socialmediacorner\.co\/hesap\/sifre-yenile#t=/, o);
+  assert.deepEqual(fail(await api(env, "http://app.socialmediacorner.co")("POST", "/auth/forgot", { body: { email: "ortak@x.co" } })), [403, "origin"]);
   // brandcorner değişmedi
   const b = await mailFor(bcCall, "ortak@x.co");
   assert.match(b.link[0], /^https:\/\/brandcorner\.co\/sifre-yenile#t=/);
@@ -3833,12 +3838,12 @@ test("app.socialmediacorner.co (ACCOUNTS_ENABLED=1): ayrı hesaplar, sıfırlama
   const evil = { return_to: "https://evil.example/x", returnTo: "//evil.example", next: "https://evil.example", back: "/\\evil.example", redirect: "https://evil.example", lang: "en" };
   assert.equal((await backTo(app, trTok, evil))[1], `${APP}/hesap/baglantilar`);
   assert.equal((await backTo(bcCall, bc.token, evil))[1], `${BC}/panel`);
-  // Şema, port, kullanıcı ya da yol saldırganınsa doğrulanmış siteye düşer
-  for (const o of ["http://app.socialmediacorner.co", "https://app.socialmediacorner.co:8443", "https://x@app.socialmediacorner.co", "https://app.socialmediacorner.co/x?y=", "http://pr-1.web-smcapp.pages.dev"])
+  // Port, kullanıcı ya da yol saldırganınsa doğrulanmış siteye düşer
+  for (const o of ["https://app.socialmediacorner.co:8443", "https://x@app.socialmediacorner.co", "https://app.socialmediacorner.co/x?y="])
     assert.equal((await backTo(api(env, o), trTok))[1], `${APP}/hesap/baglantilar`, o);
-  // Başka alan adı: 403, state yazılmaz
+  // Başka alan adı ya da localhost dışı http: 403, state yazılmaz
   const states = count(db, "oauth_states");
-  for (const o of ["https://evil.example", "https://app.socialmediacorner.co.evil.example", "https://x.web-smcapp-1a2.pages.dev"])
+  for (const o of ["https://evil.example", "https://app.socialmediacorner.co.evil.example", "https://x.web-smcapp-1a2.pages.dev", "http://app.socialmediacorner.co", "http://pr-1.web-smcapp.pages.dev"])
     assert.deepEqual(fail(await api(env, o)("POST", "/app/connect", { token: trTok, body: { platform: "instagram" } })), [403, "origin"], o);
   assert.equal(count(db, "oauth_states"), states);
   // Kayıtlı dil beklenmedik bir değerse tr yolu (dil yol olarak kullanılmaz)
