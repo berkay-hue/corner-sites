@@ -12,9 +12,9 @@ routes = [
 # Sitelerdeki tüm formlar buraya POST eder (/submit). Her gönderim önce D1'e yazılır,
 # sonra e-posta ile iletilir. E-posta gönderilemezse (binding yoksa/hata) saatlik cron tekrar dener.
 [triggers]
-# İkinci ifade yayın kuyruğu (src/publish.js publishTick): her 5 dakikada bir. PUBLISH_ENABLED = "0" iken bu tetik 0 D1
-# sorgusu ve 0 istekle hemen döner; saatlik cron ("17 * * * *") ondan bağımsız ve aynen çalışır. Ücretsiz planda hesap
-# başına cron sayısı sınırı deploy öncesi doğrulanmalı; sınır aşılırsa yalnız "*/5 * * * *" silinir (kod bunu bekler).
+# İkinci ifade her 5 dakikada bir: yayın kuyruğu (src/publish.js publishTick; PUBLISH_ENABLED = "0" iken 0 D1 sorgusu ve
+# 0 istekle döner) ve ardından CMS otomatik yazarı (src/cms.js cmsTick). Saatlik cron ("17 * * * *") ondan bağımsız
+# çalışır. İki tetik de canlıda (ücretsiz plan sınırı içinde, 29.11.2026).
 crons = ["17 * * * *", "*/5 * * * *"]
 
 [[d1_databases]]
@@ -32,11 +32,13 @@ RAKIP_STATUS = "https://smcorner.app.n8n.cloud/webhook/rakip-analizi-status"
 # Yoksa redirect_uri isteğin geldiği adresten (api.socialmediacorner.co) üretilir ve sağlayıcı reddeder.
 OAUTH_REDIRECT_BASE = "https://corner-forms.berkay-999.workers.dev"
 ALLOWED_HOSTS ="saascorner.co,cornergroup.co,socialmediacorner.co,salescorner.co,app.salescorner.co,yalcinberkay.com.tr,brandcorner.co,wishceo.com,app.socialmediacorner.co"
-# brandcorner.co şifre sıfırlama e-postaları (src/smtp.js): bu Google Workspace hesabından Gmail SMTP ile, ücretsiz.
-# Hesabın uygulama şifresi secret olarak girilir: wrangler secret put SMTP_PASS --name corner-forms
+# Şifre sıfırlama (brandcorner.co + app.socialmediacorner.co) ve app.socialmediacorner.co e-posta doğrulama e-postaları
+# (src/smtp.js): bu Google Workspace hesabından Gmail SMTP ile, ücretsiz. Uygulama şifresi secret: SMTP_PASS (girildi).
+# SMTP_USER + SMTP_PASS ikisi de varsa (smtpReady) doğrulanmamış app hesabı CMS otopilot ve chatbot ayar uçlarında
+# 403 email_unverified alır, cmsTick sitesini duraklatır; biri eksikse kapı kendiliğinden kapanır (kimse kilitlenmez).
 SMTP_USER = "berkay@saascorner.co"
 # brandcorner sosyal metrikleri (src/metrics.js). "1": gerçek veri D1'den okunur; önce migrations/0001_metrics.sql uygulanmalı.
-# "0": D1 metrik tablolarına dokunulmaz, panel "örnek" etiketli örnek veri gösterir. D1 0001–0007, 0009 ve 0010 uygulandı (25 Eki 2026).
+# "0": D1 metrik tablolarına dokunulmaz, panel "örnek" etiketli örnek veri gösterir. Uzak D1'de göçler 0023'e kadar uygulandı (29.11.2026); sıradaki 0024.
 METRICS_ENABLED = "1"
 # brandcorner gönderi ölçümleri (GET/POST /app/posts*). "1": D1'e yazılır; önce migrations/0006_posts.sql uygulanmalı.
 # "0": uçlar 404 döner, panel kaydı tarayıcıda tutar. D1 0006 uygulandı (19 Eki 2026). Gönderi başına kitle (audience
@@ -97,10 +99,13 @@ PUBLISH_PER_RUN = "3"
 # app.socialmediacorner.co hesapları (/auth/*, /app/*; src/sites.js, A5-1). AUTH_HOSTS burada yazılmaz, varsayılan
 # brandcorner.co kalır. "0": app 403 origin (bugünkü davranış). "preview": yalnız <dal>.web-smcapp.pages.dev önizlemesi.
 # "1": canlı app.socialmediacorner.co da eklenir (A13'te açıldı; 0015..0018 uygulanmış olmalı, etkisi wrangler deploy ile).
+# E-posta doğrulama ve 12 ay saklama 0023 ile geldi (29.11.2026); mevcut kullanıcılar doğrulanmış sayıldı.
 ACCOUNTS_ENABLED = "1"
-# Chatbot (src/chatbot.js): panel /gen/bot + web widget /bot/w/*; 0022 uygulanıp bağlama bitince "1"
+# Chatbot (src/chatbot.js): panel /gen/bot + web widget /bot/w/*. 0022 uygulandı, 27.11.2026'dan beri "1" (canlı).
 BOT_ENABLED = "1"
-# Chatbot Instagram DM (src/chatbot-ig.js): webhook /bot/ig/webhook; Meta App Review + secret'lar + webhook ayarı bitince "1"
+# Chatbot Instagram DM (src/chatbot-ig.js): webhook /bot/ig/webhook. "1" yapmadan önce: Meta App Review
+# (instagram_business_manage_messages), secret BOT_IG_VERIFY_TOKEN (henüz girilmedi; imza için BOT_IG_APP_SECRET yoksa
+# INSTAGRAM_CLIENT_SECRET kullanılır) ve Meta panelinde webhook (workers.dev/bot/ig/webhook, messages aboneliği).
 BOT_IG_ENABLED = "0"
 # A14 otomatik blog yazarı (src/cms.js: /app/cms*, /oauth/cms/<p>/callback, */5 cron'da publishTick'ten sonra cmsTick).
 # 0019_cms.sql uygulanmadan önce de güvenli: tablo yoksa uçlar 503 not_ready, cron sessiz. "0" iken uçlar 503 ve cron 0 D1.
