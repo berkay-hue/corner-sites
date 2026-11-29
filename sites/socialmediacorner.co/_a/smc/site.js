@@ -35,7 +35,7 @@
 (function () {
   var forms = document.querySelectorAll('form[data-sk-form]');
   if (!forms.length) return;
-  var END = 'https://corner-forms.berkay-999.workers.dev/submit';
+  var END = 'https://api.socialmediacorner.co/submit';
   var en = /^en/i.test(document.documentElement.lang || '');
   var T = en ? {
     sending: 'Sending…',

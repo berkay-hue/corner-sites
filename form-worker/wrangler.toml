@@ -4,7 +4,7 @@ compatibility_date = "2026-09-01"
 # workers.dev adresi açık kalmalı: chatbot gömme kodu (connect-src) ve öteki siteler corner-forms.berkay-999.workers.dev'e gider.
 workers_dev = true
 # Özel alan adı (socialmediacorner.co zonu bu hesapta): Cloudflare DNS kaydını ve sertifikayı deploy'da kendisi kurar.
-# Sayfalardaki api-base meta'sı ayrı PR'da bu adrese geçer; _headers CSP'lerinde iki adres de izinli.
+# app.socialmediacorner.co sayfalarının api-base meta'sı bu adreste; _headers CSP'lerinde iki adres de izinli.
 routes = [
   { pattern = "api.socialmediacorner.co", custom_domain = true },
 ]
@@ -28,6 +28,9 @@ MAIL_TO = "berkay@saascorner.co"
 MAIL_FROM = "form@cornergroup.co"
 RAKIP_START = "https://smcorner.app.n8n.cloud/webhook/rakip-analizi-pro-v5"
 RAKIP_STATUS = "https://smcorner.app.n8n.cloud/webhook/rakip-analizi-status"
+# OAuth dönüş adresi sabit: sağlayıcılara (Meta, LinkedIn, Google, WordPress.com, CMS) kayıtlı callback workers.dev'de.
+# Yoksa redirect_uri isteğin geldiği adresten (api.socialmediacorner.co) üretilir ve sağlayıcı reddeder.
+OAUTH_REDIRECT_BASE = "https://corner-forms.berkay-999.workers.dev"
 ALLOWED_HOSTS ="saascorner.co,cornergroup.co,socialmediacorner.co,salescorner.co,app.salescorner.co,yalcinberkay.com.tr,brandcorner.co,wishceo.com,app.socialmediacorner.co"
 # brandcorner.co şifre sıfırlama e-postaları (src/smtp.js): bu Google Workspace hesabından Gmail SMTP ile, ücretsiz.
 # Hesabın uygulama şifresi secret olarak girilir: wrangler secret put SMTP_PASS --name corner-forms
