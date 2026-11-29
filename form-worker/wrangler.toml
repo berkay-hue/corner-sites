@@ -1,6 +1,13 @@
 name = "corner-forms"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
+# workers.dev adresi açık kalmalı: chatbot gömme kodu (connect-src) ve öteki siteler corner-forms.berkay-999.workers.dev'e gider.
+workers_dev = true
+# Özel alan adı (socialmediacorner.co zonu bu hesapta): Cloudflare DNS kaydını ve sertifikayı deploy'da kendisi kurar.
+# Sayfalardaki api-base meta'sı ayrı PR'da bu adrese geçer; _headers CSP'lerinde iki adres de izinli.
+routes = [
+  { pattern = "api.socialmediacorner.co", custom_domain = true },
+]
 
 # Sitelerdeki tüm formlar buraya POST eder (/submit). Her gönderim önce D1'e yazılır,
 # sonra e-posta ile iletilir. E-posta gönderilemezse (binding yoksa/hata) saatlik cron tekrar dener.

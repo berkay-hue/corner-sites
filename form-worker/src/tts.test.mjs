@@ -166,6 +166,37 @@ test("başarılı: ElevenLabs'e anahtar/biçim/JSON doğru gider; yanıt audio/m
   assert.deepEqual(s.hak("pro"), { ay: 1, ek: 0 });
 });
 
+test("29.11 sure: metin süreye sığmıyorsa ElevenLabs'ten ve sayaçlardan önce cümle sınırında kısalır; tahmini/kısaltıldı başlıkları", async () => {
+  // 3 sn TR: floor(3 × 2,3 × 0,9) = 6 kelime → ilk cümle (5 kelime)
+  const uzun = "Bu cümle tam beş kelime. Bu ikinci cümle de sığmaz zaten.";
+  const kisa = "Bu cümle tam beş kelime.";
+  const s = setup();
+  const r = await s.tts(Y(uzun, { sure: 3 }));
+  assert.equal(r.status, 200);
+  assert.equal(s.calls[0].json.text, kisa);
+  assert.equal(r.headers.get("x-ses-kisaltildi"), "1");
+  assert.equal(r.headers.get("x-ses-tahmini"), "2.2");
+  assert.equal(r.headers.get("access-control-expose-headers"), "x-ses-rid, x-ses-kalan, x-ses-tahmini, x-ses-kisaltildi");
+  const day = genDay();
+  assert.deepEqual(s.usage("tc"), [{ day: "tts:" + day.slice(0, 7), n: kisa.length }]);
+  assert.deepEqual(s.usage("sr"), [{ day, n: kisa.length }]);
+  // sığıyorsa aynen, kisaltildi 0; EN hızı (en-US): 3 sn = 7 kelime
+  const e = setup();
+  const re = await e.tts(Y("One two three four five six seven.", { ses: "en-US-Kadin", sure: 3 }));
+  assert.equal(e.calls[0].json.text, "One two three four five six seven.");
+  assert.equal(re.headers.get("x-ses-kisaltildi"), "0");
+  assert.equal(re.headers.get("x-ses-tahmini"), "2.7");
+  // geçersiz/aralık dışı sure yok sayılır: metin aynen, ek başlık yok
+  for (const sure of [0, 121, "abc", null, -5]) {
+    const g = setup();
+    const rg = await g.tts(Y(uzun, { sure }));
+    assert.equal(rg.status, 200, String(sure));
+    assert.equal(g.calls[0].json.text, uzun, String(sure));
+    assert.equal(rg.headers.get("x-ses-tahmini"), null, String(sure));
+    assert.equal(rg.headers.get("access-control-expose-headers"), "x-ses-rid, x-ses-kalan", String(sure));
+  }
+});
+
 test("yuvalar: 12 yuva tanımlı, hepsi açık (SESLER kimlikleri), Alicia dışı yerel; language_code multilingual'da yok", async () => {
   const s = setup();
   assert.deepEqual(TTS_VOICES.map(v => v.id), ["tr-TR-Kadin", "tr-TR-Erkek", "tr-TR-KadinB", "tr-TR-ErkekB", "en-US-Kadin", "en-US-Erkek", "en-US-Anlatici", "en-GB-Erkek", "de-DE-Kadin", "es-ES-Erkek", "fr-FR-Erkek", "ar-SA-Erkek"]);

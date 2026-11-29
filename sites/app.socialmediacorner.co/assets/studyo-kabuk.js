@@ -414,6 +414,8 @@ function hataIsle(h){
   if(k==='limit'){duvarGoster(h.scope==='plan'&&D.plan==='demo'?'demo':(h.scope||'anon'),true);return}
   if(k==='not_ready'){D.acik=false;depo('smc-acik',null);duvarGoster('yakinda',true);return}
   if(k==='llm_limit'){duvarGoster('kapasite',true);return}
+  /* 0023: doğrulanmamış smc hesabı (403 email_unverified, hak düşmez); yeniden gönderme Hesap sayfasında, kalıcı uyarı ust-hesap.js'te */
+  if(k==='email_unverified'){goster(D.kartVar?'sonuc':'bos',false);durum('');formNot(T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),'uyari');return}
   if(k==='too_large'||k==='slow_down'||(k==='bad_input'&&/^(topic|goal|style)$/.test(h.field||''))){
     goster(D.kartVar?'sonuc':'bos',false);durum('');
     if(k==='slow_down'){formNot(T('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.','The request came in too fast. Try again in a few seconds.'),'uyari');return}
@@ -726,6 +728,8 @@ function stokHataMetni(e){
   var k=e&&e.kod;
   if(k==='not_ready')return T('Görsel arama şu an kullanılamıyor.','Image search isn’t available right now.');
   if(k==='login_required')return T('Görsel aramak için giriş yap.','Sign in to search images.');
+  /* 0023: GET /gen/stock ve POST /gen/stock/use da kapıda (403 email_unverified) */
+  if(k==='email_unverified')return T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
   if(k==='plan')return e.trial_used?DENEME_BITTI+'.':T('Görsel arama Pro ve Enterprise planlarında var.','Image search comes with the Pro and Enterprise plans.');
   if(k==='limit'&&e.per==='hour')return T('Bu saatlik görsel arama sınırı doldu; biraz sonra tekrar dene.','This hour’s image search limit is reached; try again a little later.');
   if(k==='limit')return e.scope==='trial'?T('Deneme görsel aramaları şu an çok yoğun. Biraz sonra tekrar dene ya da giriş yap.','Trial image search is very busy right now. Try again a little later or sign in.'):e.scope==='global'?T('Görsel arama bugün çok yoğun. Biraz sonra tekrar dene.','Image search is very busy today. Try again a little later.'):T('Bugünkü görsel arama hakkın doldu; yarın yenilenir.','You’ve used today’s image searches; they renew tomorrow.');

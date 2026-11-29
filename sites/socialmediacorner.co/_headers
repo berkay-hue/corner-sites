@@ -4,10 +4,10 @@
 #      style="" çok → style-src 'unsafe-inline'. Görsel: blog kapakları images.pexels.com. Form: site.js corner-forms /submit'e fetch.
 # dist.mjs varsayılan güvenlik başlıklarından eksik olanları bu /* bloğuna ekler (nosniff, HSTS, X-Frame-Options...).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.pexels.com; font-src 'self'; connect-src 'self' https://corner-forms.berkay-999.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' https://corner-forms.berkay-999.workers.dev; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.pexels.com; font-src 'self'; connect-src 'self' https://corner-forms.berkay-999.workers.dev https://api.socialmediacorner.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' https://corner-forms.berkay-999.workers.dev https://api.socialmediacorner.co; frame-ancestors 'self'
 
 # Ücretsiz araçlar (5 sayfa) satır içi <script> ile çalışır: script-src 'unsafe-inline' yalnız burada.
 # "!" /* bloğundaki CSP'yi düşürür (iki CSP birlikte gelirse ikisi de uygulanır, gevşetme olmaz)
 /araclar/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.pexels.com; font-src 'self'; connect-src 'self' https://corner-forms.berkay-999.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' https://corner-forms.berkay-999.workers.dev; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.pexels.com; font-src 'self'; connect-src 'self' https://corner-forms.berkay-999.workers.dev https://api.socialmediacorner.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self' https://corner-forms.berkay-999.workers.dev https://api.socialmediacorner.co; frame-ancestors 'self'

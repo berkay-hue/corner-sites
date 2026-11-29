@@ -7,7 +7,8 @@ function $(s){return d.querySelector(s)}
 function el(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 var API=((d.querySelector('meta[name="api-base"]')||{}).content||'').replace(/\/+$/,'');
 var GIRIS=EN?'/en/hesap/login?r=%2Fen%2Fseo-analysis':'/hesap/giris?r=%2Fseo-analizi';
-var PLAN=EN?'/en/pricing':'/fiyatlar',BLOG=EN?'/en/blog':'/blog';
+var PLAN=EN?'/en/pricing':'/fiyatlar',BLOG=EN?'/en/blog':'/blog',HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
+var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
 var TAHMIN=60,SURE=145000; // sunucu: ≤12 sn indirme + ≤120 sn model (seo.js LLM_RUN)
 var f=$('#sa-form'),inp=$('#sa-url'),btn=$('#sa-uret'),hak=$('#sa-hak'),uHata=$('#sa-url-hata');
 var yuk=$('#sa-yuk'),hata=$('#sa-hata'),sonuc=$('#sa-sonuc');
@@ -54,7 +55,8 @@ function hakAl(){
   if(!jeton()){if(hak){hak.textContent='';var a=el('a',null,T('Analiz için giriş yap.','Sign in to run an analysis.'));a.href=GIRIS;hak.appendChild(a)}return}
   istek({check:true,lang:EN?'en':'tr'},15000).then(function(r){hakYaz(r.seo_quota)},function(e){
     if(e&&e.kod==='login_required'&&hak){hak.textContent='';var a=el('a',null,T('Oturumun kapanmış; yeniden giriş yap.','Your session has ended; sign in again.'));a.href=GIRIS;hak.appendChild(a)}
-    else if(e&&e.kod==='trial_ended'&&hak){hak.textContent=T('Deneme süren bitti.','Your trial has ended.')}})}
+    else if(e&&e.kod==='trial_ended'&&hak){hak.textContent=T('Deneme süren bitti.','Your trial has ended.')}
+    else if(e&&e.kod==='email_unverified'&&hak){hak.textContent=DOGRULA+' ';var h=el('a',null,T('Hesap sayfası','Account page'));h.href=HESAP;hak.appendChild(h)}})}
 
 /* ---- adres ---- */
 function adresDuzelt(v){
@@ -105,19 +107,23 @@ function cekNeden(r){
     redirect_empty:T('Sayfa boş bir adrese yönlendiriyor.','The page redirects to an empty address.'),too_many_redirects:T('Sayfa çok fazla yönlendirme yapıyor.','The page redirects too many times.'),
     redirect_blocked:T('Sayfa izin verilmeyen bir adrese yönlendiriyor.','The page redirects to an address we can’t open.'),not_html:T('Adres bir HTML sayfası değil (örn. PDF ya da görsel).','The address isn’t an HTML page (e.g. a PDF or image).'),
     empty:T('Sayfa boş döndü.','The page came back empty.')})[r]||T('Sayfa okunamadı.','The page couldn’t be read.')}
+// sunucu charged:true döndüyse (ör. refused/llm_fail ikinci kez) hak düşmüştür; yoksa iade edilmiştir
+function hakNotu(e){return e&&e.charged===true?T('Bu deneme hakkından düştü.','This used up an analysis.'):T('Hakkın düşmedi.','This didn’t use up an analysis.')}
 function hataGoster(e){
   e=e||{};var k=e.kod||'genel',b,m,aks=[],tekrar=true;
   if(k==='login_required'){location.assign(GIRIS);b=T('Giriş yapman gerekiyor','You need to sign in');m=T('SEO analizi hesabınla çalışır. Giriş sayfasına yönlendiriliyorsun.','SEO analysis works with your account. Taking you to the sign-in page.');aks.push(['a',T('Giriş yap','Sign in'),GIRIS,true]);tekrar=false}
   else if(k==='seo_limit'){b=T('Bugünkü analiz hakkın doldu','You’ve used today’s analyses');m=T('Günde '+(e.limit||'')+' SEO analizi yapabilirsin; hakların yarın yenilenir. Daha fazlası için planını yükseltebilirsin.','Your plan includes '+(e.limit||'')+' SEO analyses a day; they renew tomorrow. Upgrade your plan for more.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
   else if(k==='trial_ended'){b=T('Deneme süren bitti','Your trial has ended');m=T('SEO analizine devam etmek için bir plan seç.','Choose a plan to keep using SEO analysis.');aks.push(['a',T('Planları gör','See plans'),PLAN,true]);tekrar=false}
+  else if(k==='email_unverified'){b=T('E-posta adresin doğrulanmadı','Your email isn’t verified');m=DOGRULA;aks.push(['a',T('Hesap sayfasına git','Go to your Account page'),HESAP,true]);tekrar=false}
   else if(k==='bad_url'){b=T('Bu adres analiz edilemiyor','This address can’t be analysed');m=URL_NEDEN[e.reason]||T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
-  else if(k==='fetch_failed'){b=T('Sayfa okunamadı','We couldn’t read the page');m=cekNeden(e.reason)+' '+T('Hakkın düşmedi.','This didn’t use up an analysis.')}
-  else if(k==='llm_busy'||k==='llm_limit'){b=T('Yapay zekâ şu an yoğun','The AI is busy right now');m=T('Birkaç dakika sonra tekrar dene. Hakkın düşmedi.','Try again in a few minutes. This didn’t use up an analysis.')}
-  else if(k==='refused'){b=T('Bu sayfa için öneri üretilemedi','We couldn’t write suggestions for this page');m=T('Yapay zekâ bu içerik için yanıt vermedi. Başka bir sayfa dene. Hakkın düşmedi.','The AI declined this content. Try another page. This didn’t use up an analysis.')}
+  else if(k==='fetch_failed'){b=T('Sayfa okunamadı','We couldn’t read the page');m=cekNeden(e.reason)+' '+hakNotu(e)}
+  else if(k==='llm_busy'||k==='llm_limit'){b=T('Yapay zekâ şu an yoğun','The AI is busy right now');m=T('Birkaç dakika sonra tekrar dene.','Try again in a few minutes.')+' '+hakNotu(e)}
+  else if(k==='refused'){b=T('Bu sayfa için öneri üretilemedi','We couldn’t write suggestions for this page');m=T('Yapay zekâ bu içerik için yanıt vermedi. Başka bir sayfa dene.','The AI declined this content. Try another page.')+' '+hakNotu(e)}
   else if(k==='zaman'){b=T('Analiz çok uzun sürdü','The analysis took too long');m=T('Bağlantı zaman aşımına uğradı. Tekrar dene.','The connection timed out. Please try again.')}
   else if(k==='ag'){b=T('Bağlantı kurulamadı','Couldn’t connect');m=T('İnternet bağlantını kontrol edip tekrar dene.','Check your internet connection and try again.')}
   else if(k==='too_large'||k==='bad_input'){b=T('İstek geçersiz','Invalid request');m=T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
-  else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra tekrar dene.','The analysis couldn’t finish. Please try again shortly.')}
+  else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra tekrar dene.','The analysis couldn’t finish. Please try again shortly.');
+    if(k==='llm_fail'&&typeof e.charged==='boolean')m+=' '+hakNotu(e)}
   if(e.seo_quota)hakYaz(e.seo_quota);
   $('#sa-hata-b').textContent=b;$('#sa-hata-m').textContent=m;
   var a=$('#sa-hata-a');a.textContent='';

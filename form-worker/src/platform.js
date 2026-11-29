@@ -62,7 +62,8 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     const m = route.match(/^(GET|POST|PUT) \/app\/([a-z]+)(?:\/(\d+))?(?:\/([a-z]+(?:-[a-z]+)*))?$/);
     const key = m && `${m[2]}${m[3] ? "/:id" : ""}${m[4] ? "/" + m[4] : ""}`; // APP anahtarının yol kısmı
     // Sitenin uç izin listesi (src/sites.js routes; brandcorner.co'da yok): listede olmayan uç oturuma ve gövdeye bakılmadan 404
-    if (!routeAllowed(site, m ? `${m[1]} /app/${key}` : route)) throw new Bad("not_found", 404);
+    const rkey = m ? `${m[1]} /app/${key}` : route;
+    if (!routeAllowed(site, rkey) && !(site === SMC_APP && SMC_EXTRA.has(rkey))) throw new Bad("not_found", 404);
     // İzin listeli sitede (smc) yönetim uçları: oturum ve admin yetkisi gövdeden önce; oturumsuz, başka sitenin oturumu,
     // yönetici olmayan ve gövdesi bozuk/büyük istek aynı 404'ü alır (uçların varlığı belli olmaz). brandcorner.co değişmez.
     if (m && m[2] === "admin" && siteConf(site).routes) {
@@ -80,16 +81,19 @@ export async function platform(req, url, env, origin, deliver, ctx) {
     if (route === "POST /auth/login") return await login(c);
     if (route === "POST /auth/forgot") return await forgot(c);
     if (route === "POST /auth/reset") return await reset(c);
+    // E-posta doğrulama (yalnız app.socialmediacorner.co): bağlantıdaki jeton yeter, oturum istemez (başka cihazda açılabilir)
+    if (route === "POST /auth/verify") return await verifyEmail(c, bearerToken(req));
 
     const token = bearerToken(req);
     c.user ||= await sessionUser(env, token, site);
     if (!c.user) throw new Bad("auth", 401);
+    if (route === "POST /auth/verify/resend") return await verifyResend(c);
 
     // Yönetici ise admin: true; kendi yetkileri (admin hariç) perms, yoksa alan yok. A15: yalnız app.socialmediacorner.co'da
     // (0018 plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
     if (route === "GET /auth/me") {
       const p = await perms(c) || [], own = p.filter(x => x !== "admin");
-      return ok(c, { user: { ...me(c.user), ...(site === SMC_APP && planOut(c.user)), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
+      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
     }
     if (route === "POST /auth/logout") {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
@@ -128,6 +132,8 @@ const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
 // A11: app.socialmediacorner.co kaydı (canlı ve önizleme, site aynı) ayrıca AI kullanım onayı (body.ai_consent) ve
 // Turnstile (body.ts) ister; diğer hesap siteleri (brandcorner.co) eskisi gibi.
 const SMC_APP = "app.socialmediacorner.co";
+// smc'nin sites.js APP_ROUTES listesine ek uçları (e-posta doğrulama, yönetimde form kaydı silme). sites.js'e taşınınca bu küme kalkabilir.
+const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete"]);
 
 // Cloudflare Turnstile doğrulaması (src/generate.js turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -185,15 +191,24 @@ async function register(c) {
 
   // A15: app.socialmediacorner.co kaydı plan='demo' (14 günlük deneme, src/plans.js); öbür siteler sütun varsayılanında (0018
   // 'basic'). 0018 uygulanmamışsa (plan sütunu yok) demo'suz eski INSERT'e düşülür: kullanıcı plansız, üretim anonim akışta.
+  // 0023: email_verified smc'de 0 (doğrulama e-postası gider, ücretli uçlar doğrulanana dek 403), öbür sitelerde 1 (akış aynı).
+  // Sütun yoksa (0023 uygulanmamış) sütunsuz INSERT'e düşülür: herkes doğrulanmış sayılır, e-posta gitmez.
   const pass = await hashPass(env, password);
-  const insert = withPlan => env.DB.prepare(
-    `INSERT INTO users (site, email, name, role, lang, pass, consent_at${withPlan ? ", plan" : ""}) VALUES (?, ?, ?, ?, ?, ?, datetime('now')${withPlan ? ", 'demo'" : ""}) ON CONFLICT DO NOTHING RETURNING *`,
+  const insert = (withPlan, withVerify) => env.DB.prepare(
+    `INSERT INTO users (site, email, name, role, lang, pass, consent_at${withPlan ? ", plan" : ""}${withVerify ? ", email_verified" : ""}) VALUES (?, ?, ?, ?, ?, ?, datetime('now')${withPlan ? ", 'demo'" : ""}${withVerify ? `, ${smc ? 0 : 1}` : ""}) ON CONFLICT DO NOTHING RETURNING *`,
   ).bind(site, email, name, role, lang, pass).first();
+  const noCol = e => /no (such )?column|has no column named/i.test(String(e?.message));
   let user;
-  if (smc) {
-    try { user = await insert(true); } catch (e) { if (!/no (such )?column|has no column named plan/i.test(String(e?.message))) throw e; user = await insert(false); }
-  } else user = await insert(false);
+  try { user = await insert(smc, true); } catch (e) {
+    if (!noCol(e)) throw e;
+    try { user = await insert(smc, false); } catch (e2) { if (!smc || !noCol(e2)) throw e2; user = await insert(false, false); }
+  }
   if (!user) throw new Bad("exists", 409);
+  // Doğrulama e-postası arka planda (forgot gibi): kayıt yanıtı beklemez, SMTP hatası yalnız sunucu logunda
+  if (smc && user.email_verified === 0 && smtpReady(env)) {
+    const job = verifySend(c, user, user.email, lang).catch(e => console.error("verify mail", noEmail(e?.message || e)));
+    await (c.ctx?.waitUntil ? c.ctx.waitUntil(job) : job);
+  }
 
   // Yeni üye bildirimi: form kayıtlarıyla aynı yoldan Berkay'a e-posta (gitmezse cron tekrar dener)
   // app.socialmediacorner.co: şema değişmedi (migration yok). users.consent_at bu sürümden (A11) sonra kaydolanlarda
@@ -284,12 +299,26 @@ async function reset(c) {
   if (user && !roleAllowed(site, user.role)) user = null;
   await attempt(env, ip, user ? user.email : null, "reset", user ? 1 : 0);
   if (!user) throw new Bad("reset_invalid");
-  // Şifre değişince açık oturumlar kapanır
-  await env.DB.batch([
-    env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(await hashPass(env, password), user.id),
+  // Şifre değişince açık oturumlar kapanır. app.socialmediacorner.co (0023): sıfırlama bağlantısı adrese sahip olmayı kanıtlar →
+  // hesap doğrulanır, bekleyen e-posta değişikliği ve doğrulama jetonları silinir. Yoksa başkasının adresiyle önceden kayıt açan
+  // biri, bekleyen değişikliğin jetonuyla adresi sıfırlamadan sonra kendi adresine çekip hesabı geri alabilirdi.
+  // 0023 uygulanmamışsa (sütun/tablo yok; batch tek işlemdir, hepsi geri alınır) eski üç ifade yeniden çalışır.
+  const pass = await hashPass(env, password);
+  const base = () => [
+    env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(pass, user.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM password_resets WHERE user_id = ?").bind(user.id),
-  ]);
+  ];
+  if (user.site === SMC_APP) {
+    try {
+      await env.DB.batch([
+        ...base(),
+        env.DB.prepare("UPDATE users SET email_verified = 1 WHERE id = ?").bind(user.id),
+        env.DB.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(user.id),
+      ]);
+      user = { ...user, email_verified: 1 };
+    } catch (e) { if (!missingSchema(e)) throw e; await env.DB.batch(base()); }
+  } else await env.DB.batch(base());
   return ok(c, { token: await newSession(env, user.id), user: me(user) });
 }
 
@@ -324,6 +353,149 @@ export function resetMail(env, lang, user, link, site) {
 <p style="font-size:13px;color:#555;word-break:break-all">${esc(link)}</p>
 <p style="font-size:13px;color:#555">${esc(t.ignore)}</p><p>${esc(brand)}</p></div>`,
   };
+}
+
+// ---- e-posta doğrulama (yalnız app.socialmediacorner.co; migrations/0023_email_verify.sql) ----
+// Kayıtta hesabın adresine, e-posta değişikliğinde yeni adrese tek kullanımlık 24 saatlik bağlantı gider. Jetonun yalnız
+// SHA-256 özeti saklanır; jeton URL'nin # kısmında (sunucu loglarına ve Referer'a düşmez). Yeni bağlantı eskilerini geçersiz kılar.
+const VERIFY_HOURS = 24, VERIFY_HOUR_MAX = 3, VERIFY_DAY_MAX = 10;
+const VERIFY_PATH = { tr: "/hesap/eposta-dogrula", en: "/en/hesap/verify-email" };
+
+// Kullanıcı başına saatte VERIFY_HOUR_MAX, günde VERIFY_DAY_MAX doğrulama e-postası (kayıt, yeniden gönder ve adres değişikliği
+// toplamı; başka adreslere istenmeden e-posta yağdırılamaz). Sayım + yazım tek deyimde (forgotSend gibi). auth_attempts.email
+// burada "#<kullanıcı id>" (kind ayrı: login/forgot sayaçlarına karışmaz); cleanup 1 günden eskiyi sildiği için günlük sayım doğru.
+async function verifySlot(env, ip, user) {
+  const kind = `verify@${user.site}`, who = `#${user.id}`;
+  const r = await env.DB.prepare(
+    `INSERT INTO auth_attempts (ip, email, kind, ok) SELECT ?, ?, ?, 1
+      WHERE (SELECT count(*) FROM auth_attempts WHERE kind = ? AND email = ? AND created_at > datetime('now', '-60 minutes')) < ?
+        AND (SELECT count(*) FROM auth_attempts WHERE kind = ? AND email = ? AND created_at > datetime('now', '-1 day')) < ?`,
+  ).bind(normIp(ip), who, kind, kind, who, VERIFY_HOUR_MAX, kind, who, VERIFY_DAY_MAX).run();
+  return !!r?.meta?.changes;
+}
+
+// Jetonu yazar ve e-postayı gönderir (sınır çağıranda: verifySlot). email: doğrulanacak adres
+async function verifyIssue(c, user, email, lang) {
+  const { env, site } = c;
+  const token = b64u(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(user.id),
+    env.DB.prepare(`INSERT INTO email_verifications (token_hash, user_id, email, expires_at) VALUES (?, ?, ?, datetime('now', '+${VERIFY_HOURS} hours'))`)
+      .bind(await sha256(token), user.id, email),
+  ]);
+  // Adres doğrulanmış siteden (returnBase), yol sabit tablodan: istekten hiçbir şey bağlantıya girmez
+  const link = `${returnBase(env, c.origin, site)}${VERIFY_PATH[lang === "en" ? "en" : "tr"]}#t=${token}`;
+  await smtpSend(env, verifyMail(env, lang, user, email, link, site));
+}
+
+// Kayıt yolu: sınır doluysa sessizce gönderilmez (kayıt yine başarılı; kullanıcı Hesap sayfasından yeniden ister)
+async function verifySend(c, user, email, lang) {
+  if (!(await verifySlot(c.env, c.ip, user))) return;
+  await verifyIssue(c, user, email, lang);
+}
+
+const VERIFY_TEXT = {
+  tr: b => ({
+    subject: `${b} e-posta adresini doğrula`,
+    hi: "Merhaba",
+    body: `${b} hesabın için bu e-posta adresini doğrulaman gerekiyor. Aşağıdaki bağlantıya tıklaman yeterli. Bağlantı 24 saat geçerli ve tek kullanımlıktır.`,
+    button: "E-postamı doğrula",
+    ignore: "Bu isteği sen yapmadıysan bu e-postayı dikkate alma; adresin hiçbir hesaba bağlanmaz.",
+  }),
+  en: b => ({
+    subject: `Verify your ${b} email address`,
+    hi: "Hi",
+    body: `Please verify this email address for your ${b} account by clicking the link below. The link is valid for 24 hours and works once.`,
+    button: "Verify my email",
+    ignore: "If you did not ask for this, you can ignore this email; your address will not be linked to any account.",
+  }),
+};
+
+// resetMail kalıbı; alıcı doğrulanacak adres (e-posta değişikliğinde users.email değil yeni adres)
+export function verifyMail(env, lang, user, email, link, site) {
+  const brand = siteConf(site).name, t = (VERIFY_TEXT[lang] || VERIFY_TEXT.tr)(brand), hi = `${t.hi} ${user.name},`;
+  return {
+    to: email,
+    from: { email: smtpFrom(env), name: brand },
+    subject: t.subject,
+    text: `${hi}\n\n${t.body}\n\n${link}\n\n${t.ignore}\n\n${brand}\n`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">
+<p>${esc(hi)}</p><p>${esc(t.body)}</p>
+<p><a href="${esc(link)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${esc(t.button)}</a></p>
+<p style="font-size:13px;color:#555;word-break:break-all">${esc(link)}</p>
+<p style="font-size:13px;color:#555">${esc(t.ignore)}</p><p>${esc(brand)}</p></div>`,
+  };
+}
+
+// Bekleyen adres değişikliği: süresi dolmamış, hesabın bugünkü adresinden farklı adrese giden son bağlantı (yoksa null)
+async function pendingRow(env, user) {
+  return env.DB.prepare(
+    "SELECT email FROM email_verifications WHERE user_id = ? AND expires_at > datetime('now') AND email != ? ORDER BY created_at DESC LIMIT 1",
+  ).bind(user.id, user.email).first();
+}
+// /auth/me ve profil yanıtına pending_email (yalnız smc; tablo yoksa alan yok, öbür siteler aynen)
+async function pendingOut(c, user = c.user) {
+  if (c.site !== SMC_APP) return {};
+  try { const r = await pendingRow(c.env, user); return r ? { pending_email: r.email } : {}; }
+  catch (e) { if (missingSchema(e)) return {}; throw e; }
+}
+// Ücretli uç kapısı (src/index.js): Bearer oturumu app.socialmediacorner.co'da ve hesap doğrulanmamışsa true. Oturum yoksa,
+// başka sitedeyse ya da 0023 uygulanmamışsa (sütun yok) false: istek eskisi gibi kendi uç mantığına gider.
+export async function emailUnverified(env, req, origin) {
+  if (platformSite(env, origin) !== SMC_APP) return false;
+  const token = bearerToken(req);
+  if (!token) return false;
+  const user = await sessionUser(env, token, SMC_APP);
+  return !!user && user.email_verified === 0;
+}
+
+// POST /auth/verify {token}: bağlantıdaki jeton. Doğrulanan adres hesabın adresi olur (kayıtta aynı, değişiklikte yeni adres);
+// kullanıcının bütün doğrulama jetonları silinir. Adresi o arada sitede başka hesap aldıysa 409 email_taken. Adres gerçekten
+// değiştiyse hesabın öbür oturumları kapanır; isteği yapan tarayıcının oturumu (bearer, aynı hesabınsa) açık kalır.
+async function verifyEmail(c, bearer) {
+  const { env, site, ip, body } = c;
+  if (site !== SMC_APP) throw new Bad("not_found", 404);
+  const token = String(body.token ?? "");
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Bad("verify_invalid");
+  if (await attempts(env, "verify", "ip", ip, 15, true) >= 20) throw new Bad("rate", 429);
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "SELECT v.user_id, v.email, u.email AS old_email FROM email_verifications v JOIN users u ON u.id = v.user_id WHERE v.token_hash = ? AND v.expires_at > datetime('now') AND u.site = ?",
+    ).bind(await sha256(token), site).first();
+  } catch (e) { if (missingSchema(e)) throw new Bad("not_ready", 503); throw e; }
+  await attempt(env, ip, null, "verify", row ? 1 : 0);
+  if (!row) throw new Bad("verify_invalid");
+  if (await env.DB.prepare("SELECT 1 FROM users WHERE site = ? AND email = ? AND id != ?").bind(site, row.email, row.user_id).first())
+    throw new Bad("email_taken", 409);
+  try {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET email = ?, email_verified = 1 WHERE id = ?").bind(row.email, row.user_id),
+      env.DB.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(row.user_id),
+      ...(row.email !== row.old_email
+        ? [env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").bind(row.user_id, bearer ? await sha256(bearer) : "")]
+        : []),
+    ]);
+  } catch (e) { if (/unique/i.test(String(e?.message))) throw new Bad("email_taken", 409); throw e; }
+  const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(row.user_id).first();
+  return ok(c, { user: me(user) });
+}
+
+// POST /auth/verify/resend (oturum gerekir): bekleyen adres değişikliği varsa yeni adrese, yoksa doğrulanmamış hesabın adresine
+// yeni bağlantı. Doğrulanmış ve bekleyen değişikliği olmayan hesap {already: true}. Sınır (verifySlot) dolu → 429 rate.
+async function verifyResend(c) {
+  const { env, site, body, user } = c;
+  if (site !== SMC_APP) throw new Bad("not_found", 404);
+  let pending;
+  try { pending = await pendingRow(env, user); } catch (e) { if (missingSchema(e)) throw new Bad("not_ready", 503); throw e; }
+  const to = pending?.email || (user.email_verified === 0 ? user.email : null);
+  if (!to) return ok(c, { already: true });
+  if (!smtpReady(env)) throw new Bad("mail", 503);
+  if (!(await verifySlot(env, c.ip, user))) throw new Bad("rate", 429);
+  const lang = ["tr", "en"].includes(body.lang) ? body.lang : user.lang;
+  const job = verifyIssue(c, user, to, lang).catch(e => console.error("verify mail", noEmail(e?.message || e)));
+  await (c.ctx?.waitUntil ? c.ctx.waitUntil(job) : job);
+  return ok(c, { ...(pending && { pending_email: pending.email }) });
 }
 
 const attempts = async (env, kind, col, value, minutes, failedOnly) => (await env.DB.prepare(
@@ -370,7 +542,8 @@ async function newSession(env, userId) {
   return token;
 }
 
-const me = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, lang: u.lang, profile: JSON.parse(u.profile || "{}") });
+// email_verified yalnız app.socialmediacorner.co'da (0023 sütunu yoksa ya da 1 ise true); öbür sitelerin yanıtı aynen
+const me = u => ({ id: u.id, name: u.name, email: u.email, role: u.role, lang: u.lang, profile: JSON.parse(u.profile || "{}"), ...(u.site === SMC_APP && { email_verified: u.email_verified !== 0 }) });
 // A15 /auth/me plan alanları (yalnız smc çağırır): plan sütunu yoksa boş; demo'da deneme bitişi + bitti mi
 const planOut = u => {
   const P = planLimits(u);
@@ -402,6 +575,22 @@ export async function cleanup(env) {
   } catch (e) {
     console.log("cleanup oauth_states", e?.message?.slice(0, 80));
   }
+  // 0023 e-posta doğrulama bağlantıları; tablo yoksa sessiz geçilir
+  try {
+    await env.DB.prepare("DELETE FROM email_verifications WHERE expires_at < datetime('now')").run();
+  } catch (e) {
+    if (!noTable(e)) console.log("cleanup email_verifications", e?.message?.slice(0, 80));
+  }
+}
+
+// app.socialmediacorner.co form kayıtlarının saklama süresi: 12 aydan eski submissions satırları (pazarlama sitesi + uygulama,
+// sites.js submitSites) saatlik cron'da silinir. Tek D1 ifadesi (index.js bütçesi). Öbür sitelerin kayıtlarına dokunulmaz.
+export const SMC_SUBMIT_KEEP = "-12 months";
+export async function smcRetention(env) {
+  const r = await env.DB.prepare(
+    "DELETE FROM submissions WHERE site IN ('socialmediacorner.co', 'app.socialmediacorner.co') AND created_at < datetime('now', ?)",
+  ).bind(SMC_SUBMIT_KEEP).run();
+  return Number(r?.meta?.changes) || 0;
 }
 
 // app taslak geçmişi ve otomatik blog yazıları 3 gün saklanır (A15). Saatlik cron'dan; tam 2 D1 ifadesi (index.js bütçesi).
@@ -428,7 +617,7 @@ export async function keepDays(env) {
 // ---- panel ----
 
 const APP = {
-  "GET profile": c => ok(c, { user: me(c.user) }),
+  "GET profile": async c => ok(c, { user: { ...me(c.user), ...(await pendingOut(c)) } }),
   "POST profile": updateProfile,
   "GET connections": connections,
   "POST connect": connect,
@@ -498,6 +687,7 @@ const ACCT = {
   "GET admin/jobs": c => smcAdminJobs(c),
   "POST admin/:id/plan": (c, id) => smcAdminPlan(c, id),
   "POST admin/:id/ses-ek": (c, id) => smcAdminSesEk(c, id),
+  "POST admin/:id/submission-delete": (c, id) => smcAdminSubmissionDelete(c, id),
 };
 
 // A14 otomatik blog yazarı (src/cms.js): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -760,6 +950,7 @@ async function deleteAccount(c) {
   add(["cms_sites"], q("DELETE FROM cms_sites WHERE user_id = ?", id));
   // Yeni üye bildirimi (register: site + '/kayit' + fields içinde ["E-posta", email])
   steps.push(q("DELETE FROM submissions WHERE site = ? AND page = '/kayit' AND instr(fields, ?) > 0", site, JSON.stringify(["E-posta", user.email])));
+  add(["email_verifications"], q("DELETE FROM email_verifications WHERE user_id = ?", id));
   steps.push(q("DELETE FROM password_resets WHERE user_id = ?", id), q("DELETE FROM sessions WHERE user_id = ?", id));
   steps.push(q("DELETE FROM users WHERE id = ? AND site = ?", id, site));
   await env.DB.batch(steps);
@@ -784,8 +975,39 @@ async function updateProfile(c) {
   };
   const name = body.name === undefined ? user.name : text(body.name, 100);
   if (!name) throw new Bad("name");
+  // E-posta değişikliği yalnız app.socialmediacorner.co'da (öbür sitelerde body.email eskisi gibi yok sayılır): adres hemen
+  // değişmez, yeni adrese doğrulama bağlantısı gider (POST /auth/verify değiştirir); yanıtta pending_email. Şifre ister.
+  const newEmail = c.site === SMC_APP && body.email !== undefined ? String(body.email ?? "").trim().toLowerCase() : null;
+  const change = newEmail !== null && newEmail !== user.email;
+  if (change) await emailChangeCheck(c, newEmail);
   const u = await env.DB.prepare("UPDATE users SET name = ?, profile = ? WHERE id = ? RETURNING *").bind(name, JSON.stringify(profile), user.id).first();
-  return ok(c, { user: me(u) });
+  if (change) {
+    const job = verifyIssue(c, u, newEmail, ["tr", "en"].includes(body.lang) ? body.lang : u.lang).catch(e => console.error("verify mail", noEmail(e?.message || e)));
+    await (c.ctx?.waitUntil ? c.ctx.waitUntil(job) : job);
+    return ok(c, { user: { ...me(u), pending_email: newEmail } });
+  }
+  return ok(c, { user: { ...me(u), ...(await pendingOut(c, u)) } });
+}
+
+// E-posta değişikliği denetimleri (sırayla): biçim, şifre (deleteAccount gibi 15 dk'da 5 yanlış e-posta / 20 IP), sitede başka
+// hesabın adresi değil, 0023 uygulanmış, SMTP hazır, doğrulama e-postası sınırı (verifySlot). Geçemeyen istekte hiçbir şey yazılmaz
+// (sınır sayacı dışında).
+async function emailChangeCheck(c, email) {
+  const { env, ip, body, user } = c;
+  if (email.length > 254 || !EMAIL_RE.test(email)) throw new Bad("email");
+  const password = String(body.password ?? "").slice(0, 200);
+  if (!password) throw new Bad("missing");
+  if (await attempts(env, "email_change", "email", user.email, 15, true) >= 5 || await attempts(env, "email_change", "ip", ip, 15, true) >= 20)
+    throw new Bad("rate", 429);
+  const good = await checkPass(password, user.pass, env);
+  await attempt(env, ip, user.email, "email_change", good ? 1 : 0);
+  if (!good) throw new Bad("invalid", 401);
+  if (await env.DB.prepare("SELECT 1 FROM users WHERE site = ? AND email = ? AND id != ?").bind(c.site, email, user.id).first())
+    throw new Bad("email_taken", 409);
+  try { await env.DB.prepare("SELECT 1 FROM email_verifications LIMIT 1").first(); }
+  catch (e) { if (missingSchema(e)) throw new Bad("not_ready", 503); throw e; }
+  if (!smtpReady(env)) throw new Bad("mail", 503);
+  if (!(await verifySlot(env, ip, user))) throw new Bad("rate", 429);
 }
 
 // Ajans müşteri adları: en çok 20, her biri kırpılmış (≤80), büyük-küçük harf farkı gözetmeden tekil (ilk yazım kalır;
@@ -1675,4 +1897,18 @@ const smcAdminSesEk = adminRoute(async (c, id) => {
   await batchOr(env, "perm_log", ed => ed ? [log, add] : [add]);
   const s = await sesDurum(env.DB, id, planLimits(u));
   return ok(c, { user_id: id, ses: { plan: s.limit, used_month: s.used, extra: s.ek, kalan: s.kalan } });
+});
+
+// Yönetim panelinden tek form kaydını silme (KVKK silme talebi vb.): yalnız smc'nin form sitelerindeki (sites.js submitSites)
+// kayıt; başka sitenin kaydı yokmuş gibi 404. Silme perm_log'a yazılır ('submission_delete:<id>', user_id = işlemi yapan
+// yönetici: kayıt bir kullanıcıya bağlı değil). perm_log yoksa (0012) yalnız silinir.
+const smcAdminSubmissionDelete = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404); // brandcorner yönetimi routeAllowed'dan geçse de bu uç yalnız smc'nin
+  const { env } = c, sites = submitSites(c);
+  const row = await env.DB.prepare("SELECT id FROM submissions WHERE id = ? AND site IN (SELECT value FROM json_each(?))").bind(id, sites).first();
+  need(row, "not_found", 404);
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, c.user.id, `submission_delete:${id}`);
+  const del = env.DB.prepare("DELETE FROM submissions WHERE id = ? AND site IN (SELECT value FROM json_each(?))").bind(id, sites);
+  await batchOr(env, "perm_log", ed => ed ? [log, del] : [del]);
+  return ok(c, { id });
 });

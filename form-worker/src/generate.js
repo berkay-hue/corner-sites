@@ -25,6 +25,7 @@
 import {
   SYSTEM_GEN, SYSTEM_REFINE, SYSTEM_IG_CAPTION, SYSTEM_IG_REELS, SYSTEM_IG_CAPTION_REFINE, SYSTEM_IG_REELS_REFINE, SCHEMA, SCHEMA_REELS,
   SYSTEM_BLOG, SYSTEM_VIDEO, SCHEMA_BLOG, SCHEMA_VIDEO, BLOG_LENGTHS, VIDEO_KINDS, VIDEO_LENGTHS, STUDIO_MAX, withStyle, userBlog, userVideo,
+  sahneSesButcesi, sesKisalt, kelimeButcesi, kelimeSay, sesSuresi,
   SECTORS, TONES, LANGS, OPS, ANGLES, MAX, IG_KINDS, FORMATS, CTAS, VIDEOS, ADJECTIVES, ADDRESS, EMOJI, REELS_ANGLES, IG_OPS, IG_MAX,
   clean, fold, neutralize, banMatch, userGen, userRefine, userIg, userIgRefine,
 } from "./gen-prompt.js";
@@ -491,14 +492,19 @@ async function blog(c) {
   return produce(c, v, blogRequest(v), undefined, { platform: "blog", topic: v.topic, max: MAX.topic, meta: pickMeta({ kind: "blog", tone: v.tone, sector: v.sector, lang: v.lang, length: v.length, style: v.style ? true : null }) });
 }
 
-// A8 video/carousel: tek taslak, en çok 14 sahne × (70+120+~15 q) + 700 açıklama ≈ 1700 token; 2500 pay bırakır
+// A8 video/carousel: tek taslak, en çok 14 sahne × (70+120+~15 q) + 700 açıklama ≈ 1700 token; 2500 pay bırakır.
+// 29.11: video'da seslendirme (text + sub) <uzunluk> saniyeye sığsın diye sub'lar kelime bütçesine cümle sınırında
+// kısaltılır (gen-prompt sahneSesButcesi); spec denetiminden sonra, kayıt ve sayaçlar değişmeden. Carousel'e dokunulmaz.
+const videoPost = v => v.kind === "video"
+  ? d => (Array.isArray(d) ? d.map(x => (x && Array.isArray(x.scenes) ? { ...x, scenes: sahneSesButcesi(x.scenes, v.length, v.lang) } : x)) : d)
+  : undefined;
 async function video(c) {
   const { field, v } = validateVideo(c.body);
   if (field) return fail("bad_input", 400, c.origin, { field });
   return produce(c, v, {
     system: withStyle(SYSTEM_VIDEO, v.style), schema: SCHEMA_VIDEO, count: 1, spec: videoSpec(v.kind, v.length), maxTokens: 2500, timeout: 60000,
     user: userVideo({ kind: v.kind, topic: neutralize(v.topic), sector: v.sector, tone: v.tone, length: v.length, lang: v.lang, style: styleOf(v) }),
-  }, undefined, { platform: "video", topic: v.topic, max: MAX.topic, meta: pickMeta({ kind: v.kind, tone: v.tone, sector: v.sector, lang: v.lang, length: v.length, style: v.style ? true : null }) });
+  }, videoPost(v), { platform: "video", topic: v.topic, max: MAX.topic, meta: pickMeta({ kind: v.kind, tone: v.tone, sector: v.sector, lang: v.lang, length: v.length, style: v.style ? true : null }) });
 }
 
 // ISTEM-IG §5.1: caption max_tokens 3000 (SCHEMA, A2 ile aynı), reels 1200 (SCHEMA_REELS)
@@ -1113,8 +1119,9 @@ async function stockUseRoute(c) {
 // %10 pay; day "tts:YYYY-MM"); kullanıcı başına AYLIK karakter 'sc' (day "ses:YYYY-MM", key "c:u:<id>", tavan
 // GEN_TTS_USER_CHARS_PER_MONTH ya da (plan seslendirme + ek bakiye, en az 1) × GEN_TTS_CHARS_PER_HAK (2500); aşım 429 scope
 // "user_month").
-// Hak sistemi (27.11, plans.js seslendirme): 1 hak = bir videonun tüm sahneleri. Gövde {metin, ses, rid?, yeni?} ya da
-// {ornek:true, ses}.
+// Hak sistemi (27.11, plans.js seslendirme): 1 hak = bir videonun tüm sahneleri. Gövde {metin, ses, rid?, yeni?, sure?} ya da
+// {ornek:true, ses}. sure (29.11, saniye 1..120): metin o süreye sığmıyorsa cümle sınırında kısaltılır (sayaçlardan önce);
+// yanıtta x-ses-tahmini (sn) + x-ses-kisaltildi ("1"/"0") başlıkları da döner.
 //  - ornek:true → "Dinle": metin sunucudaki TTS_ORNEK[dil] (gövdedeki metin yok sayılır), hak harcanmaz, rid yok; günlük
 //    kullanıcı başına GEN_TTS_SAMPLE_PER_DAY (30) 'to' sayacı (aşım 429 tts_limit scope "ornek"). Örnekler ödenmiş işin global
 //    'ta' sayacını yemez: ayrı global/gün 'tg' (GEN_TTS_SAMPLE_GLOBAL_PER_DAY 150, aşım scope "ornek_global") ve aylık örnek
@@ -1317,6 +1324,18 @@ async function ttsRoute(c) {
   const v = typeof sid === "string" ? ttsSlots(env).find(x => x.id === sid) : null;
   if (!v) return ttsFail("ses_gecersiz", 400, origin, { field: "ses" });
   if (ornek) metin = TTS_ORNEK[v.dil.slice(0, 2)] || TTS_ORNEK.en;
+  // 29.11 isteğe bağlı sure (saniye, 1..120; geçersizse yok sayılır): metin bu süreye sığmıyorsa (kelime bütçesi, gen-prompt
+  // KELIME_HIZI × SES_PAYI) ElevenLabs'ten ve sayaçlardan ÖNCE cümle sınırında kısaltılır; tc/sc/sr kısa metni sayar.
+  let tahmini = null, kisaltildi = false;
+  const sure = !ornek && body?.sure !== undefined && body?.sure !== null && body?.sure !== "" ? Number(body.sure) : NaN;
+  if (Number.isFinite(sure) && sure >= 1 && sure <= 120) {
+    const butce = kelimeButcesi(sure, v.dil);
+    if (kelimeSay(metin) > butce) {
+      const k = sesKisalt(metin, butce);
+      if (k) { metin = k; kisaltildi = true; }
+    }
+    tahmini = sesSuresi(metin, v.dil);
+  }
   const n = cp(metin);
   const uid = a.user.id;
   const day = genDay(), month = "tts:" + day.slice(0, 7);
@@ -1414,6 +1433,12 @@ async function ttsRoute(c) {
     headers["x-ses-rid"] = rid;
     try { headers["x-ses-kalan"] = String((await sesDurum(db, uid, a.P)).kalan); } catch (e) { console.log("tts kalan", e?.message?.slice(0, 80)); }
     headers["access-control-expose-headers"] = "x-ses-rid, x-ses-kalan";
+  }
+  // sure gönderildiyse: tahmini okuma süresi (sn) ve metnin kısaltılıp kısaltılmadığı
+  if (tahmini !== null) {
+    headers["x-ses-tahmini"] = String(tahmini);
+    headers["x-ses-kisaltildi"] = kisaltildi ? "1" : "0";
+    headers["access-control-expose-headers"] = (headers["access-control-expose-headers"] ? headers["access-control-expose-headers"] + ", " : "") + "x-ses-tahmini, x-ses-kisaltildi";
   }
   return new Response(audio, { status: 200, headers });
 }

@@ -53,6 +53,10 @@ window.smcBotBasla=function(api){
     {d:'gelen',ad:T('Gelen','Inbox')},{d:'istatistik',ad:T('İstatistik','Stats')}];
   var PLANLAR=EN?'/en/pricing':'/fiyatlar';
   var BAGLANTILAR=EN?'/en/hesap/connections':'/hesap/baglantilar';
+  var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
+  var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
+  /* web pencereciği aylık AI payı; sunucu form-worker/src/chatbot.js BOT_WEB.PAY / botWebPay ile aynı (kota.web gelirse o kullanılır) */
+  var WEB_PAY=0.7;
   var UST=['ad','mod','aktif','dil','karsilama','geri_donus','devir_mesaji','bulunamazsa','menu','niyetler','ai','web'];
 
   /* ---------- DOM yardımcıları ---------- */
@@ -121,6 +125,8 @@ window.smcBotBasla=function(api){
     var ic=d.getElementById('icerik');if(ic)ic.removeAttribute('aria-busy');
     var x=d.querySelector('[data-ekran="'+ad+'"] h1');if(x&&ad!=='ana')x.focus();
   }
+  function dogrulaEkrani(){bosalt(kok);kok.appendChild(h('div',{class:'bildirim bildirim-uyari',role:'alert'},h('p',{text:DOGRULA}),
+    h('a',{class:'btn btn-cizgi btn-kucuk',href:HESAP,text:T('Hesap sayfasına git','Go to your Account page')})))}
   function hataEkrani(kod){var k=d.getElementById('hata-kod');if(k)k.textContent=f(T('Kod: {k}','Code: {k}'),{k:kod||'network'});ekranGoster('hata')}
   function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
   function hataMetni(j){
@@ -129,6 +135,7 @@ window.smcBotBasla=function(api){
     if(j.error==='hiz')return f(T('Biraz yavaşla, {n} sn sonra dene.','Slow down a little, try again in {n} s.'),{n:j.retry_after||5});
     if(j.error==='deneme_bitti')return T('Deneme süren bitti; bot şu an kapalı.','Your trial has ended; the bot is off for now.');
     if(j.error==='cakisma')return T('Bu bot başka bir sekmede değişti. Sayfayı yenile.','This bot changed in another tab. Reload the page.');
+    if(j.error==='email_unverified')return DOGRULA;
     var m={too_large:T('İçerik çok uzun; kısaltıp yeniden dene.','The content is too long; shorten it and try again.'),
       kapali:T('Bot şu an kapalı.','The bot is off for now.'),
       ig_kapali:T('Instagram DM yakında: Meta onayı bekleniyor.','Instagram DMs are coming soon: waiting for Meta approval.'),
@@ -163,6 +170,7 @@ window.smcBotBasla=function(api){
     istek('/gen/bot','GET').then(function(j){
       if(!j.ok){
         if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
+        if(j.error==='email_unverified'){dogrulaEkrani();return}
         if(bolumYok(j)){ekranGoster('yakinda');return}
         hataEkrani(j.error||j._s);return;
       }
@@ -184,6 +192,7 @@ window.smcBotBasla=function(api){
         if(j.error==='bulunamadi'||j.error==='not_found'){lsYaz('smc-cb-bot','');S.botlar=S.botlar.filter(function(b){return b.id!==id});
           if(S.botlar.length)botYukle(S.botlar[0].id);else sihirbaz(false);return}
         if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
+        if(j.error==='email_unverified'){dogrulaEkrani();return}
         hataEkrani(j.error||j._s);return;
       }
       if(j.kota)S.kota=j.kota;
@@ -782,6 +791,12 @@ window.smcBotBasla=function(api){
     return h('div',{class:'cb-kota-k'},h('div',{class:'cb-kota-ust'},h('span',{class:'cb-kota-ad',text:etiket}),
       h('span',{class:'cb-kota-n',text:sayi(used)+' / '+sayi(lim)})),c);
   }
+  // web payı: sunucu kota.web.limit verirse o; yoksa botWebPay ile aynı hesap (max(1, floor(ai*0.7)))
+  function webPay(k){
+    if(k&&k.web&&typeof k.web.limit==='number')return k.web.limit;
+    var ai=Number(k&&k.ai&&k.ai.limit)||0;
+    return ai>0?Math.max(1,Math.floor(ai*WEB_PAY)):0;
+  }
   function kotaCiz(){
     if(!R.kota)return;
     bosalt(R.kota);
@@ -794,6 +809,9 @@ window.smcBotBasla=function(api){
     if(k.test&&k.test.used)parca.push(f(T('Test: {n}','Test: {n}'),{n:sayi(k.test.used)}));
     alt.textContent=parca.join(' · ');
     R.kota.appendChild(ic);if(parca.length)R.kota.appendChild(alt);
+    var wp=webPay(k);
+    if(wp)R.kota.appendChild(h('p',{class:'ipucu cb-kota-alt',text:f(T('Web sohbeti: aylık AI cevap kotanın en fazla %{y}\'i ({n} cevap); herkese açık pencere kotanın tamamını tek başına bitiremez.',
+      'Web chat: up to {y}% of your monthly AI replies ({n} replies), so the public widget can\'t use up your whole quota on its own.'),{y:Math.round(WEB_PAY*100),n:sayi(wp)})}));
     var uy=null;
     if(k.deneme_bitti)uy=[T('Deneme süren bitti; bot şu an kapalı.','Your trial has ended; the bot is off for now.'),'hata'];
     else if(k.uyari==='dolu')uy=[T('AI cevap hakkın doldu; bot şimdilik hazır cevaplarla ve geri dönüş mesajıyla cevap veriyor.','Your AI replies are used up; the bot answers with quick replies and the fallback message for now.'),'uyari'];

@@ -370,7 +370,8 @@ const BLOK_VIDEO = [
   "",
   "# Görev: video ya da carousel",
   "<girdi> içindeki konu, sektör, ton, biçim, uzunluk ve dil ile tek bir taslak yaz. drafts dizisinde tam bir nesne olur; angle değeri <bicim> ile aynıdır (\"video\" ya da \"carousel\"). Sektör örneklerin ve kelimelerin dünyasını belirler; sektör \"Genel\" ya da \"General\" ise sektöre özgü terim kullanma.",
-  "- video: <uzunluk> videonun saniye cinsinden süresidir. 15 ise 4-5, 30 ise 6-8, 60 ise 10-14 sahne yaz. Her sahnenin secs değeri 2 ile 8 arasındadır ve secs toplamı <uzunluk> değerine eşit ya da çok yakındır. Kanca sahnesi 2-3 saniyedir.",
+  "- video: <uzunluk> videonun saniye cinsinden süresidir. 15 ise 4-5, 30 ise 6-8, 60 ise 10-14 sahne yaz. Her sahnenin secs değeri 2 ile 8 arasındadır ve secs toplamı <uzunluk> değerine eşit ya da çok yakındır; <uzunluk> değerini aşmaz. Kanca sahnesi 2-3 saniyedir.",
+  "- video seslendirme süresi: her sahnenin text'i ve sub'ı arka arkaya sesli okunur ve okuma secs içine sığmalıdır. Bir sahnede text ve sub toplam kelime sayısı secs × 2 (dil en ise secs × 2,3) değerini geçmez; 5 saniyelik sahne Türkçede en çok 10 kelimedir. Tüm sahnelerin toplam kelime sayısı istemin sonunda verilen sınırı geçmez. Sığmıyorsa sub'ı kısalt ya da boş bırak; text'i kısa tut. Sınırı aşan sub sunucuda cümle sınırından kesilir.",
   "- carousel: <uzunluk> slayt sayısıdır; tam o kadar sahne yaz. İlk slayt kapaktır: kaydırmaya değeceğini söyleyen bir başlık, gerekirse sub'da kısa bir alt başlık. Son slayt çağrıdır. Aradaki her slayt bir adım, madde ya da fikirdir; slayt numarası yazma. Her slaytın secs değeri 0'dır.",
 ].join("\n");
 
@@ -476,6 +477,67 @@ export const VIDEO_KINDS = ["video", "carousel"];
 export const VIDEO_LENGTHS = { video: ["15", "30", "60"], carousel: ["5", "7", "10"] };
 export const STUDIO_MAX = { style: 3000, blogGoal: 300, title: 90, meta: 160, blogText: 16000, videoTitle: 80, scene: 70, sub: 120, caption: 700 };
 
+// 29.11 seslendirme süre bütçesi. Neden: 30 sn video 0:48 ses verdi. İstemci (studyo-kurgu sesMetni) her sahnenin text'i ile
+// sub'ını arka arkaya okutur; istem yalnız karakter sınırı (70 + 120) koyuyordu, 7 sahne × ~25 kelime ≈ 110-170 kelime eder.
+// İstemci her sahnenin secs'ini sesin süresine uzattığı için video da sesle birlikte uzuyordu. Hız: ElevenLabs
+// multilingual_v2 doğal okumada Türkçe ~2,3, İngilizce ~2,6 kelime/sn (Türkçe kelimeler eklerle uzun, sayı ve kısaltmalar
+// açılarak okunur). SES_PAYI 0,9 = ~%10 pay (sahne geçişi, nefes, normalleştirmenin uzattığı sayılar).
+export const KELIME_HIZI = { tr: 2.3, en: 2.6 };
+export const SES_PAYI = 0.9;
+const hizOf = lang => KELIME_HIZI[String(lang || "").slice(0, 2).toLowerCase()] ?? KELIME_HIZI.tr;
+// harf ya da rakam taşıyan boşlukla ayrılmış parça bir kelimedir ("—", "-", "…" sayılmaz)
+export const kelimeSay = s => (typeof s === "string" ? s.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length : 0);
+// secs saniyeye pay bırakarak sığan en çok kelime (en az 1)
+export const kelimeButcesi = (secs, lang) => Math.max(1, Math.floor((Number(secs) || 0) * hizOf(lang) * SES_PAYI));
+// kelime sayısından tahmini okuma süresi (saniye, 0,1 hassasiyet; pay eklenmez)
+export const sesSuresi = (metin, lang) => Math.round((kelimeSay(metin) / hizOf(lang)) * 10) / 10;
+// İsteme yazılan sahne başı hız: secs × bu sayı kelime (tr 2,0; en 2,3). Aşağı yuvarlanır, model hesabı bütçeyi aşmasın.
+export const sahneHizi = lang => Math.floor(hizOf(lang) * SES_PAYI * 10) / 10;
+
+// metni en çok `butce` kelimeye indirir. Bütçe içindeyse metin AYNEN döner. Önce cümle sınırında keser (. ! ? … ve
+// ardından boşluk; "3.5" ya da "v2.1" bölünmez); ilk cümle bile sığmıyorsa bütün kelimelerle keser (kelime ortası asla),
+// sondaki , ; : – - atılır ve "…" eklenir. Boş/dize olmayan girdi "" döner.
+export function sesKisalt(metin, butce) {
+  const t = typeof metin === "string" ? metin.replace(/\s+/g, " ").trim() : "";
+  const b = Math.max(1, Math.floor(Number(butce) || 0));
+  if (!t || kelimeSay(t) <= b) return t;
+  const cumleler = t.split(/(?<=[.!?…]["'”’»)\]]?)\s+/);
+  let out = "", n = 0;
+  for (const c of cumleler) {
+    const k = kelimeSay(c);
+    if (n + k > b) break;
+    out = out ? out + " " + c : c;
+    n += k;
+  }
+  if (out) return out;
+  const parca = t.split(" "), al = [];
+  let say = 0;
+  for (const w of parca) {
+    const k = kelimeSay(w);
+    if (say + k > b) break;
+    al.push(w);
+    say += k;
+  }
+  return al.join(" ").replace(/[\s,;:–—-]+$/u, "") + "…";
+}
+
+// /gen/video çıktısı: her sahnenin seslendirmesi (text + sub) secs'ine, toplam seçilen <uzunluk>'a sığsın. secs toplamı
+// uzunluğu aşıyorsa (videoSpec ±%25'e izin verir) sahne bütçeleri uzunluk/toplam oranıyla küçülür. Ekran başlığı text
+// kısaltılmaz; önce sub cümle sınırında kısalır, text'ten sonra 3 kelimeden az yer kalıyorsa sub boşalır.
+export function sahneSesButcesi(scenes, length, lang) {
+  if (!Array.isArray(scenes)) return scenes;
+  const L = Number(length) || 0;
+  const sum = scenes.reduce((a, x) => a + (Number(x?.secs) || 0), 0);
+  const oran = L > 0 && sum > L ? L / sum : 1;
+  return scenes.map(x => {
+    if (!x || !(Number(x.secs) > 0)) return x;
+    const butce = kelimeButcesi(x.secs * oran, lang), kt = kelimeSay(x.text), ks = kelimeSay(x.sub);
+    if (kt + ks <= butce) return x;
+    const kalan = butce - kt;
+    return { ...x, sub: kalan >= 3 ? sesKisalt(x.sub, kalan) : "" };
+  });
+}
+
 // Instagram sabit listeleri (ISTEM-IG §1.1, §1.2, §1.5). Kodlar isteme kod olarak yazılır.
 export const IG_KINDS = ["caption", "reels"];
 export const FORMATS = ["post", "carousel", "reels"];
@@ -579,7 +641,9 @@ export function userBlog({ topic, sector, tone, goal, length, lang, style }) {
 export function userVideo({ kind, topic, sector, tone, length, lang, style }) {
   const l = ["<girdi>", `<konu>${topic}</konu>`, `<sektor>${SECTORS[sector][lang]}</sektor>`, `<ton>${tone}</ton>`,
     `<bicim>${kind}</bicim>`, `<uzunluk>${length}</uzunluk>`, `<dil>${lang}</dil>`, ...stilLines(style), "</girdi>", "",
-    kind === "video" ? `Yukarıdaki girdiyle ${length} saniyelik bir video taslağı yaz.` : `Yukarıdaki girdiyle ${length} slaytlık bir carousel taslağı yaz.`];
+    kind === "video"
+      ? `Yukarıdaki girdiyle ${length} saniyelik bir video taslağı yaz. Seslendirme sınırı: tüm sahnelerde text ve sub toplamı en çok ${kelimeButcesi(length, lang)} kelime; sahne başına en çok secs × ${String(sahneHizi(lang)).replace(".", ",")} kelime.`
+      : `Yukarıdaki girdiyle ${length} slaytlık bir carousel taslağı yaz.`];
   return l.join("\n");
 }
 

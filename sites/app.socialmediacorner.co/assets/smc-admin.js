@@ -211,8 +211,31 @@ window.smcAdminBasla=function(api){
     {b:'Site / sayfa',v:function(r){return r.site+(r.page?' '+r.page:'')}},
     {b:'Alanlar',s:'ad-uzun',v:function(r){return (Array.isArray(r.fields)?r.fields:[]).map(function(x){return Array.isArray(x)?String(x[0])+': '+String(x[1]):String(x)}).join('\n')||'—'}},
     {b:'IP (maskeli)',v:function(r){return r.ip||'—'}},
-    {b:'E-posta gitti',v:function(r){return r.emailed?'Evet':'Hayır'}}
+    {b:'E-posta gitti',v:function(r){return r.emailed?'Evet':'Hayır'}},
+    {b:'İşlem',v:function(r){return formSilDugme(r)}}
   ];
+  /* 0023 tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. İki tık: ilki "Emin misin?"e döner,
+     ikincisi siler; 5 sn içinde ikinci tık gelmezse ya da odak düğmeden çıkarsa eski haline döner. Silinen satır tablodan çıkar. */
+  function formSilDugme(r){
+    var b=el('button','btn btn-cizgi btn-kucuk','Sil'),bekle=null;b.type='button';
+    var etiket='Form kaydını sil: '+zaman(r.created_at)+' '+r.site;b.setAttribute('aria-label',etiket);
+    function geri(){clearTimeout(bekle);bekle=null;b.removeAttribute('data-onay');b.textContent='Sil';b.setAttribute('aria-label',etiket)}
+    b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
+    b.addEventListener('click',function(){
+      if(bosMu(b))return;
+      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? Silmek için yeniden bas.');bekle=setTimeout(geri,5000);return}
+      geri();var bitir=mesgul(b,'Siliniyor…');
+      istek('/app/admin/'+encodeURIComponent(r.id)+'/submission-delete','POST',{}).then(function(j){
+        bitir();
+        if(j._s===200||(j._s===404&&j.error==='not_found')){
+          var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
+          bildir(j._s===200?'Form kaydı silindi.':'Kayıt bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari');return}
+        if(j._s===503&&j.error==='not_ready'){bildir('Form kaydı şu an silinemedi (not_ready).','uyari');return}
+        genelHata(j);
+      });
+    });
+    return b;
+  }
   var KOL_TASLAK=[
     {b:'Zaman',v:function(r){return zaman(r.created_at)}},
     {b:'Kullanıcı',s:'ad-eposta',v:function(r){return r.email}},
