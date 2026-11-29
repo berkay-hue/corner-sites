@@ -410,6 +410,51 @@ test("/gen/seo: indirme ve model hatasında hak iade edilir", async () => {
   assert.equal(t4.used("pro"), 0);
 });
 
+test("/gen/seo: model hatası iadesi günde bir kez; busy/limit hep iade; deneme sayacı iade edilmez", async () => {
+  const { seoAttempts } = await import("./seo.js");
+  assert.equal(seoAttempts(3), 9); assert.equal(seoAttempts(1), 6); assert.equal(seoAttempts(25), 75);
+  const att = (t, who = "pro") => t.db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").get(seoDay(), "at:u:" + UID[who])?.n ?? 0;
+  const bad = () => Response.json({ stop_reason: "end_turn", model: "m", usage: {}, content: [{ type: "text", text: "{\"keywords\":{}}" }] });
+
+  // fail/refusal: ilki iade, ikincisi harcanır (charged:true)
+  const t = setup({ fetch: fakeFetch({ anth: bad }) });
+  let r = await t.seo();
+  assert.deepEqual([r.status, r.body.error, r.body.charged, r.body.seo_quota.used], [502, "llm_fail", false, 0]);
+  assert.equal(t.used("pro"), 0);
+  r = await t.seo();
+  assert.deepEqual([r.status, r.body.error, r.body.charged, r.body.seo_quota.used], [502, "llm_fail", true, 1]);
+  assert.equal(t.used("pro"), 1);
+  assert.equal(att(t), 2);
+  const rf = t.db.prepare("SELECT kind, n FROM gen_usage WHERE day = ? AND key = ?").get(seoDay(), "rf:u:" + UID.pro);
+  assert.deepEqual({ ...rf }, { kind: "rf", n: 1 });
+  // iade hakkı kullanıcıya özel: başka kullanıcının ilk hatası yine iade
+  r = await t.seo(undefined, { auth: BEARER("basic") });
+  assert.equal(r.body.charged, false); assert.equal(t.used("basic"), 0);
+
+  // busy (sağlayıcı 529): her seferinde iade, rf harcanmaz
+  const tb = setup({ fetch: fakeFetch({ anth: () => new Response("x", { status: 529, headers: { "retry-after": "0" } }) }) });
+  for (let i = 0; i < 3; i++) {
+    r = await tb.seo();
+    assert.deepEqual([r.status, r.body.error, r.body.charged], [503, "llm_busy", false]);
+  }
+  assert.equal(tb.used("pro"), 0);
+  assert.equal(tb.db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").get(seoDay(), "rf:u:" + UID.pro), undefined);
+  assert.equal(att(tb), 3);
+
+  // deneme sayacı doluysa model çağrılmaz, hak iade, 429 seo_limit
+  const tc = setup({ fetch: fakeFetch({ anth: () => new Response("x", { status: 529, headers: { "retry-after": "0" } }) }) });
+  tc.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'st', ?)").run(seoDay(), "at:u:" + UID.demo, seoAttempts(SEO_PER_DAY.demo));
+  r = await tc.seo(undefined, { auth: BEARER("demo") });
+  assert.deepEqual([r.status, r.body.error, r.body.charged], [429, "seo_limit", false]);
+  assert.ok(!tc.ff.calls.some(c => c.url === AN));
+  assert.equal(tc.used("demo"), 0);
+  assert.equal(att(tc, "demo"), seoAttempts(SEO_PER_DAY.demo));
+  // başarılı analiz de denemeyi sayar
+  const td = setup();
+  r = await td.seo();
+  assert.equal(r.status, 200); assert.equal(att(td), 1);
+});
+
 test("/gen/seo: GEN_PROVIDER=fake + DEV_ORIGINS model çağırmaz", async () => {
   const t = setup({ env: { GEN_PROVIDER: "fake", DEV_ORIGINS: "http://localhost:8788" } });
   const r = await t.seo();

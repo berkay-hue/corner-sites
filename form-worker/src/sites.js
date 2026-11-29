@@ -19,7 +19,7 @@ export const DEFAULT_SITE = "brandcorner.co";
 // Kampanya, başvuru, influencer arama, eşleşme, istatistik, metrics, gönderi ve bildirim uçları yok (404). Yönetim uçları (A13)
 // smc'nin kendisi (src/platform.js smcAdmin*): yöneticisi olmayana yine 404; brandcorner.co'nun admin/:id/perm|posts|snap uçları yok.
 export const APP_ROUTES = Object.freeze([
-  "POST /auth/register", "POST /auth/login", "POST /auth/logout", "GET /auth/me", "POST /auth/forgot", "POST /auth/reset",
+  "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/logout-all", "GET /auth/me", "POST /auth/forgot", "POST /auth/reset",
   "GET /app/profile", "POST /app/profile",
   "GET /app/connections", "POST /app/connect", "POST /app/connect/finish", "POST /app/disconnect",
   "GET /app/voice", "PUT /app/voice", "GET /app/drafts", "GET /app/drafts/:id", "POST /app/drafts/:id/delete", "POST /app/drafts/:id/media", "GET /app/export", "POST /app/account/delete",

@@ -229,13 +229,108 @@ test("kullanıcı günlük tavanı (GEN_USER_PER_DAY) → 429 scope user; varsay
   assert.deepEqual([q.body.cap, q.body.left, q.body.scope], [40, 39, "user"]);
 });
 
-test("aynı rid tekrarı: aylık hak ve kullanıcı tavanından düşmez (charged false), global düşer", async () => {
+test("başarılı rid tekrarı ücretli: aynı rid ile ikinci başarılı üretim aylık hak + kullanıcı tavanından düşer", async () => {
   const s = setup();
   const [p, b] = GEN.linkedin();
   assert.equal((await s.call(p, b, auth("basic"))).body.charged, true);
   const r = await s.call(p, b, auth("basic"));
+  assert.deepEqual([r.status, r.body.charged], [200, true]);
+  assert.deepEqual([s.month(1, "lb"), s.usage("u"), s.usage("all")], [2, [2], [6]]);
+  // üçüncü kez de ücretli (rid sınırsız bedava üretim açmaz)
+  assert.equal((await s.call(p, b, auth("basic"))).body.charged, true);
+  assert.equal(s.month(1, "lb"), 3);
+});
+
+test("rid ücretsiz tekrarı yalnız faturalı başarısız denemeden sonra ve tek sefer", async () => {
+  // günün ilk llm_fail'i rf ile iade edilir → rid ücretsiz tekrar açmaz; ikinci (faturalı kalan) llm_fail → tek ücretsiz tekrar
+  let fail = 2;
+  const bad = { status: 200, body: { ...llmBody(drafts("")), stop_reason: "max_tokens" } };
+  const s = setup({ fetch: fakeFetch({ llm: (_, body) => fail-- > 0 ? bad : { status: 200, body: llmBody(drafts(body.system)) } }) });
+  const [p0, b0] = GEN.linkedin();
+  assert.deepEqual((await s.call(p0, b0, auth("basic"))).body.charged, false);
+  const [p, b] = GEN.linkedin();
+  const a = await s.call(p, b, auth("basic"));
+  assert.deepEqual([a.status, a.body.error, a.body.charged], [502, "llm_fail", true]);
+  assert.equal(s.month(1, "lb"), 1);
+  const r = await s.call(p, b, auth("basic"));
   assert.deepEqual([r.status, r.body.charged], [200, false]);
-  assert.deepEqual([s.month(1, "lb"), s.usage("u"), s.usage("all")], [1, [1], [6]]);
+  assert.deepEqual([s.month(1, "lb"), s.usage("u")], [1, [1]]);
+  // ücretsiz tekrar kullanıldı → aynı rid yine ücretli
+  const t = await s.call(p, b, auth("basic"));
+  assert.deepEqual([t.status, t.body.charged], [200, true]);
+  assert.deepEqual([s.month(1, "lb"), s.usage("u")], [2, [2]]);
+  // rf ile iade edilen ilk denemenin rid'i de ücretli
+  const q = await s.call(p0, b0, auth("basic"));
+  assert.deepEqual([q.status, q.body.charged], [200, true]);
+  assert.equal(s.month(1, "lb"), 3);
+});
+
+test("rid türe bağlı: linkedin'de faturalı başarısız rid /gen/video'da ücretsiz değil, vg'den düşer", async () => {
+  let fail = 2;
+  const bad = { status: 200, body: { ...llmBody(drafts("")), stop_reason: "max_tokens" } };
+  const s = setup({ fetch: fakeFetch({ llm: (_, body) => fail-- > 0 ? bad : { status: 200, body: llmBody(drafts(body.system)) } }) });
+  await gen(s, "linkedin", auth("basic"));
+  const [p, b] = GEN.linkedin();
+  assert.equal((await s.call(p, b, auth("basic"))).body.charged, true);
+  const [vp, vb] = GEN.video();
+  const v = await s.call(vp, { ...vb, rid: b.rid }, auth("basic"));
+  assert.deepEqual([v.status, v.body.charged], [200, true]);
+  assert.deepEqual([s.month(1, "vg"), s.month(1, "lb")], [1, 1]);
+  // linkedin'deki ücretsiz tekrar hakkı yerinde
+  assert.equal((await s.call(p, b, auth("basic"))).body.charged, false);
+});
+
+test("başka kullanıcının rid'i ücretsiz tekrar açmaz", async () => {
+  let fail = 2;
+  const bad = { status: 200, body: { ...llmBody(drafts("")), stop_reason: "max_tokens" } };
+  const s = setup({ fetch: fakeFetch({ llm: (_, body) => fail-- > 0 ? bad : { status: 200, body: llmBody(drafts(body.system)) } }) });
+  await gen(s, "linkedin", auth("basic"));
+  const [p, b] = GEN.linkedin();
+  await s.call(p, b, auth("basic"));
+  const r = await s.call(p, b, auth("pro"));
+  assert.deepEqual([r.status, r.body.charged], [200, true]);
+  assert.equal(s.month(2, "lb"), 1);
+});
+
+const demoUser = (s, i) => {
+  const tok = String(i).repeat(43);
+  const uid = s.db.prepare("INSERT INTO users (site, email, name, role, pass, plan, created_at) VALUES ('app.socialmediacorner.co', ?, 'Demo', 'brand', 'x', 'demo', datetime('now'))").run(`demo${i}@ornek.test`).lastInsertRowid;
+  s.db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(hash(tok), Number(uid));
+  return { auth: `Bearer ${tok}` };
+};
+
+test("demo alt tavanı: varsayılan GEN_DAILY_CAP'in %40'ı, dolunca demo 429 global, Pro etkilenmez", async () => {
+  const s = setup({ env: { GEN_DAILY_CAP: "30" } }); // demo tavanı 12 = 4 üretim
+  const d1u = demoUser(s, 1), d2u = demoUser(s, 2);
+  for (let i = 0; i < 3; i++) assert.equal((await gen(s, "linkedin", d1u)).status, 200, `demo1 ${i}`);
+  assert.equal((await gen(s, "linkedin", d2u)).status, 200);
+  const llm = s.calls.llm;
+  const r = await gen(s, "linkedin", d2u);
+  assert.deepEqual([r.status, r.body.error, r.body.scope, r.body.charged], [429, "limit", "global", false]);
+  assert.equal(s.calls.llm, llm);
+  assert.deepEqual([s.usage("dc"), s.usage("all")], [[12], [12]]);
+  // ücretli plan alt tavana tabi değil
+  for (let i = 0; i < 6; i++) assert.equal((await gen(s, "linkedin", auth("pro"))).status, 200, `pro ${i}`);
+  assert.deepEqual([s.usage("dc"), s.usage("all")], [[12], [30]]);
+  // refine de demo alt tavanına sayılır
+  const ref = { anon: ANON2, op: "shorten", text: "Uzun bir taslak metni", lang: "tr", angle: ANGLES[0] };
+  const f = await s.call("/gen/refine", ref, d1u);
+  assert.deepEqual([f.status, f.body.scope], [429, "global"]);
+});
+
+test("demo alt tavanı GEN_DAILY_CAP_DEMO ile ayarlanır; busy iadesi demo sayacını da geri verir", async () => {
+  const busy = { status: 529, body: { type: "error", error: { type: "overloaded_error" } }, headers: { "retry-after": "0" } };
+  let down = true;
+  const s = setup({ env: { GEN_DAILY_CAP_DEMO: "6" }, fetch: fakeFetch({ llm: (_, body) => down ? busy : { status: 200, body: llmBody(drafts(body.system)) } }) });
+  const du = demoUser(s, 1), du2 = demoUser(s, 2);
+  assert.equal((await gen(s, "linkedin", du)).status, 503);
+  down = false;
+  assert.deepEqual(s.usage("dc"), [0]);
+  assert.equal((await gen(s, "linkedin", du)).status, 200);
+  assert.equal((await gen(s, "linkedin", du2)).status, 200);
+  const r = await gen(s, "linkedin", du2);
+  assert.deepEqual([r.status, r.body.scope], [429, "global"]);
+  assert.equal((await gen(s, "linkedin", auth("basic"))).status, 200);
 });
 
 test("iade: llm_busy → aylık + günlük + global + rid tam iade; llm_fail günün ilki aylık+günlük iade, ikincisi charged true", async () => {

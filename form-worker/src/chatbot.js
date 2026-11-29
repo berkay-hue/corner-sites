@@ -166,14 +166,16 @@ async function botOlustur(req, env, origin, h, now) {
   const d = v.deger;
   const sab = d.sablon === "genel" ? (SABLON[d.dil] || SABLON.tr) : { niyetler: [], menu: [] };
   const niyetler = sab.niyetler || [], menu = sab.menu || [];
+  // sayım + ekleme tek koşullu deyim: eşzamanlı isteklerle plan sınırı aşılamaz (yukarıdaki sayım yalnız erken ret)
   const ekle = anahtar => env.DB.prepare(
-    "INSERT INTO chatbots (user_id, ad, mod, dil, menu, niyetler, dizin, web_anahtar, web_gorunum) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *"
-  ).bind(h.user.id, d.ad, d.mod, d.dil, JSON.stringify(menu), JSON.stringify(niyetler), JSON.stringify(botDizin(niyetler)), anahtar, JSON.stringify(GORUNUM0)).first();
+    "INSERT INTO chatbots (user_id, ad, mod, dil, menu, niyetler, dizin, web_anahtar, web_gorunum) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM chatbots WHERE user_id = ?) < ? RETURNING *"
+  ).bind(h.user.id, d.ad, d.mod, d.dil, JSON.stringify(menu), JSON.stringify(niyetler), JSON.stringify(botDizin(niyetler)), anahtar, JSON.stringify(GORUNUM0), h.user.id, h.limits.bot).first();
   let row;
   try { row = await ekle(botAnahtar()); }
   catch (e) { if (!anahtarCakisma(e)) throw e; row = await ekle(botAnahtar()); }
+  if (!row) return botFail(origin, 403, "bot_limit", { limit: h.limits.bot });
   const igb = await botIgBaglam(env, h.user);
-  return botOk(origin, { bot: botPanel(row, { ig: botIgDurum(row, igb) }), kota: await botKota(env, h.user, h.limits, now, say + 1) });
+  return botOk(origin, { bot: botPanel(row, { ig: botIgDurum(row, igb) }), kota: await botKota(env, h.user, h.limits, now) });
 }
 
 async function botGetir(env, origin, h, id, now) {
@@ -381,10 +383,34 @@ async function botAyir(env, c, kind) {
   const it = hz ? { name: "hazir", kind: "bh", key: k.h, inc: 1, max } : { name: "ai", kind: "ba", key: k.a, inc: 1, max };
   return (await reserve(env.DB, botAy(c.now), [it])).ok;
 }
-// AI hatasında ba iadesi (§6 4b); iade başarısızsa akış sürer.
+// Web pencereciği AI sınırları (herkese açık uç sahibin aylık AI kotasını tek başına bitiremesin):
+// aylık web payı = ai*%70; konuşma başına en çok 15 AI çağrısı; bot başına günlük AI = min(W_BOT_GUN, ceil(ai/30)*3).
+// Konuşma ve günlük sayaç iade edilmez (hata/yeniden denemeyle sınırsız çağrı olmasın).
+export const BOT_WEB = { PAY: 0.7, KONUSMA_AI: 15 };
+export const botWebPay = ai => Math.max(1, Math.floor((Number(ai) || 0) * BOT_WEB.PAY));
+export const botWebGunAi = ai => Math.max(1, Math.min(BOT_HIZ.W_BOT_GUN, Math.ceil((Number(ai) || 0) / 30) * 3));
+const botWebAi = c => c.kanal === "web" && !c.test;
+// ba + (web'de) bw/bd/bk tek batch'te; biri dolarsa hepsi geri alınır. null = tamam; "kota" = aylık kota/web payı dolu; "geri" = konuşma/gün sınırı
+async function botAyirAi(env, c, bot, konusma) {
+  if (c.test && c.kotaAyir === false) return null;
+  const max = Number(c.limits.ai) || 0;
+  if (max <= 0) return "kota";
+  const it = [{ name: "ai", kind: "ba", key: botKotaKeys(c.user.id).a, inc: 1, max }];
+  if (botWebAi(c)) {
+    it.push({ name: "web", kind: "bw", key: `aw:u:${c.user.id}`, inc: 1, max: botWebPay(max) });
+    if (bot?.id != null) it.push({ name: "gun", kind: "bd", key: `ad:b:${bot.id}:${genDay(c.now)}`, inc: 1, max: botWebGunAi(max) });
+    if (konusma?.id != null) it.push({ name: "konusma", kind: "bk", key: `ak:k:${konusma.id}`, inc: 1, max: BOT_WEB.KONUSMA_AI });
+  }
+  const r = await reserve(env.DB, botAy(c.now), it);
+  if (r.ok) return null;
+  return r.failed.some(n => n === "ai" || n === "web") ? "kota" : "geri";
+}
+// AI hatasında ba (web'de bw de) iadesi (§6 4b); iade başarısızsa akış sürer.
 async function botIade(env, c) {
   if (c.test && c.kotaAyir === false) return;
-  try { await env.DB.prepare(DECR).bind(1, botAy(c.now), botKotaKeys(c.user.id).a).run(); }
+  const ay = botAy(c.now), q = [env.DB.prepare(DECR).bind(1, ay, botKotaKeys(c.user.id).a)];
+  if (botWebAi(c)) q.push(env.DB.prepare(DECR).bind(1, ay, `aw:u:${c.user.id}`));
+  try { await env.DB.batch(q); }
   catch (e) { console.log(`bot iade ${String(e?.message || e).slice(0, 80)}`); }
 }
 const botKanarya = () => "K" + [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -437,7 +463,7 @@ function butonEtiket(hedef, menu, niyetler, eylem) {
 // Dönüş (dış): Sonuc = {cevaplar, devir, lead_iste, eslesme, dil}; iç alanlar: eslesmedi, ai_hata, sistem[], devirAc, bekleyen,
 // lead, mesajIdler (kayıt yapıldıysa {kullanici, bot[]}). Test değilse ve konusma varsa adım 6 kaydını da yapar.
 export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = false } = {}) {
-  c = { ...c, test: !!(c.test || test) };
+  c = { ...c, test: !!(c.test || test), kanal };
   const env = c.env;
   const dil0 = konusma?.dil === "tr" || konusma?.dil === "en" ? konusma.dil : (bot.dil || "tr");
   const metin = typeof girdi.metin === "string" ? girdi.metin : "";
@@ -513,12 +539,13 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
   // 4b. AI
   if ((mod === "ai" || mod === "karma") && aiVar(env)) {
     const gecmis = await botGecmis(c, konusma);
-    if (!(await botAyir(env, c, "ba"))) {
+    const red = await botAyirAi(env, c, bot, konusma);
+    if (red) {
       if (mod === "ai") {
         const e = eslestir();
         if (e && (await botAyir(env, c, "bh"))) return hazir(e.n, e.puan);
       }
-      return geri("kota");
+      return geri(red === "kota" || bhDolu ? "kota" : "geri");
     }
     const r = await botAi(c, bot, metin, gecmis, dil);
     if (r.ok) {
@@ -827,15 +854,28 @@ const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits,
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
 
 // §5.2 widget hız sınırları; tek reserve (UTC+3 gün). tur: "mesaj" | "lead" | "yeni" (konuşma açma) | "guncel". oturum yeni ise bwo atlanır.
+// IPv6 /48 öneki (ipPrefix /64 verir; tek kullanıcı /48'in 65536 /64'ünü dolaşarak IP sınırlarını aşmasın). IPv4: null.
+export function ip48(ip) {
+  const p = ipPrefix(ip);
+  return p.endsWith("::/64") ? p.split(":").slice(0, 3).join(":") + "::/48" : null;
+}
+// /48 sınırları /64 sınırının KAT katı (aynı /48'de birkaç gerçek ziyaretçi olabilir)
+export const BOT_HIZ48 = { KAT: 5 };
 async function botWidgetHiz(env, bot, ip, oturum, tur, now) {
-  const day = genDay(now), dk = new Date(now + 3 * 3600e3).toISOString().slice(11, 16), p = ipPrefix(ip);
+  const day = genDay(now), dk = new Date(now + 3 * 3600e3).toISOString().slice(11, 16), p = ipPrefix(ip), p48 = ip48(ip), K = BOT_HIZ48.KAT;
   const it = [{ name: "wm", kind: "wm", key: await keyOf(env, day, "bwm", `${bot.id}|${p}|${dk}`), inc: 1, max: BOT_HIZ.W_DAKIKA }];
-  if (tur === "lead") it.push({ name: "wl", kind: "wl", key: await keyOf(env, day, "bwl", p), inc: 1, max: BOT_HIZ.W_LEAD_GUN });
-  else if (tur === "mesaj") {
+  if (tur === "lead") {
+    it.push({ name: "wl", kind: "wl", key: await keyOf(env, day, "bwl", p), inc: 1, max: BOT_HIZ.W_LEAD_GUN });
+    if (p48) it.push({ name: "wl48", kind: "wl", key: await keyOf(env, day, "bwl48", p48), inc: 1, max: BOT_HIZ.W_LEAD_GUN * K });
+  } else if (tur === "mesaj") {
     it.push({ name: "wi", kind: "wi", key: await keyOf(env, day, "bwi", p), inc: 1, max: BOT_HIZ.W_IP_GUN });
+    if (p48) it.push({ name: "wi48", kind: "wi", key: await keyOf(env, day, "bwi48", p48), inc: 1, max: BOT_HIZ.W_IP_GUN * K });
     it.push({ name: "wb", kind: "wb", key: await keyOf(env, day, "bwb", String(bot.id)), inc: 1, max: BOT_HIZ.W_BOT_GUN });
     if (oturum) it.push({ name: "wo", kind: "wo", key: await keyOf(env, day, "bwo", oturum), inc: 1, max: BOT_HIZ.W_OTURUM_GUN });
-  } else if (tur === "yeni") it[0] = { name: "wy", kind: "wy", key: await keyOf(env, day, "bwy", `${bot.id}|${p}`), inc: 1, max: BOT_HIZ.W_YENI_OTURUM_GUN };
+  } else if (tur === "yeni") {
+    it[0] = { name: "wy", kind: "wy", key: await keyOf(env, day, "bwy", `${bot.id}|${p}`), inc: 1, max: BOT_HIZ.W_YENI_OTURUM_GUN };
+    if (p48) it.push({ name: "wy48", kind: "wy", key: await keyOf(env, day, "bwy48", `${bot.id}|${p48}`), inc: 1, max: BOT_HIZ.W_YENI_OTURUM_GUN * K });
+  }
   // tur "guncel" (aynı konuşmada lead düzeltme): yalnız dakika sınırı
   const r = await reserve(env.DB, day, it);
   return r.ok ? null : (r.failed.includes("wm") ? 60 : 3600);

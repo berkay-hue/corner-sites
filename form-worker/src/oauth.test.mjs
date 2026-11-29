@@ -805,7 +805,7 @@ const ORIGIN = "http://localhost:8788";
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 async function withSiteverify(run) {
   const prev = globalThis.fetch;
-  globalThis.fetch = async (u, init) => (String(u) === SITEVERIFY ? Response.json({ success: true }) : prev(u, init));
+  globalThis.fetch = async (u, init) => (String(u) === SITEVERIFY ? Response.json({ success: true, hostname: "app.socialmediacorner.co", action: "register" }) : prev(u, init));
   try { return await run(); } finally { globalThis.fetch = prev; }
 }
 function api(env, origin = ORIGIN) {
@@ -3942,7 +3942,7 @@ test("A5-2w: brandcorner.co'da eski uçların hepsi yönlendirilir, üç rol de 
 });
 
 test("A5-2w: APP_ROUTES izin listesi yalnız mevcut hesap uçları (A5-3 ile hesap bölümleri)", () => {
-  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
+  assert.deepEqual([...APP_ROUTES].sort(), [...OLD_AUTH, "POST /auth/logout-all", ...[...APP_OK, ...ACCT_OK, ...ADMIN_OK, ...CMS_OK].map(k => k.replace(" ", " /app/")), ...GEN_OK].sort());
   assert.equal(CMS_OK.length, 17);
   assert.ok(Object.isFrozen(APP_ROUTES));
 });
@@ -4022,7 +4022,7 @@ test("A5-2w: app'te rolü brand olmayan hesap (elle yazılmış satır) giriş y
       assert.deepEqual(fail(await app(m, p, { token: r.body.token, body: b })), [401, "auth"], `${role} ${p}`);
     assert.deepEqual(fail(await app("POST", "/auth/login", { body: { email: "a@x.co", password: "sifre-12345" } })), [401, "invalid"], role);
     // Başarısız deneme olarak sayılır (hız sınırı yanlış şifredeki gibi işler)
-    assert.equal(db.prepare("SELECT ok FROM auth_attempts WHERE kind = 'login'").get().ok, 0);
+    assert.equal(db.prepare("SELECT ok FROM auth_attempts WHERE kind = 'login@app.socialmediacorner.co'").get().ok, 0);
   }
   db.prepare("UPDATE users SET role = 'brand' WHERE site = 'app.socialmediacorner.co'").run();
   assert.equal((await app("GET", "/auth/me", { token: r.body.token })).status, 200);
@@ -4410,7 +4410,7 @@ const a11Net = (t, verify = () => true) => {
     const form = Object.fromEntries(new URLSearchParams(String(init.body)));
     calls.push(form);
     const v = verify(form.response);
-    return Response.json(v ? { success: true } : { success: false, "error-codes": ["invalid-input-response"] });
+    return Response.json(v ? { success: true, hostname: "app.socialmediacorner.co", action: "register" } : { success: false, "error-codes": ["invalid-input-response"] });
   });
   return calls;
 };

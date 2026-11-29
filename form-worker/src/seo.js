@@ -448,6 +448,10 @@ export const seoLimit = P => SEO_PER_DAY[P?.plan] ?? SEO_PER_DAY.basic;
 const RESERVE = "INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'so', 1) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1 WHERE gen_usage.n + 1 <= ? RETURNING n";
 const REFUND = "UPDATE gen_usage SET n = n - 1 WHERE day = ? AND key = ? AND n >= 1";
 const USED = "SELECT n FROM gen_usage WHERE day = ? AND key = ?";
+// genel sayaç (kind bağlanır): ilk satır max'a bakmaz, max >= 1 ile kullan
+const BUMP = "INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, key) DO UPDATE SET n = gen_usage.n + 1 WHERE gen_usage.n + 1 <= ? RETURNING n";
+// günlük LLM denemesi (iade edilmez): plan sınırının 3 katı, en az 6
+export const seoAttempts = limit => Math.max(6, 3 * limit);
 
 // gen_daily ölçümü (produce() ile aynı sütunlar: ok/fail/refused/busy/tok_in/tok_out); gün genDay ile aynı (UTC+3)
 const tok = u => ({ tok_in: Number(u?.input_tokens) || 0, tok_out: Number(u?.output_tokens) || 0 });
@@ -498,6 +502,13 @@ export async function seoRoute(c) {
     return fail("fetch_failed", 422, origin, { reason: pg.reason, seo_quota: quota });
   }
 
+  // iadeli hakla sınırsız LLM çağrısı olmasın: deneme sayacı hiç iade edilmez
+  const att = await db.prepare(BUMP).bind(day, "at:" + key, "st", seoAttempts(limit)).first().catch(e => { console.log("gen seo att", e?.message?.slice(0, 80)); return null; });
+  if (!att) {
+    await refund();
+    return fail("seo_limit", 429, origin, { limit, used: used - 1, seo_quota: quota });
+  }
+
   let ai, usage = null;
   try {
     let raw;
@@ -506,11 +517,18 @@ export async function seoRoute(c) {
     ai = cleanAi(raw);
     if (!ai) throw new LlmError("fail", "seo_shape", usage);
   } catch (e) {
-    await refund();
     const err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
+    // busy/limit (sağlayıcı tarafı) hep iade; fail/refusal/bozuk şekil günde kullanıcı başına bir kez (generate.js "rf" gibi)
+    let iade = err.kind === "busy" || err.kind === "limit";
+    if (!iade) {
+      const rf = await db.prepare(BUMP).bind(day, "rf:" + key, "rf", 1).first().catch(e2 => { console.log("gen seo rf", e2?.message?.slice(0, 80)); return null; });
+      iade = !!rf;
+    }
+    if (iade) await refund();
     await metric(c, { [err.kind === "refusal" ? "refused" : err.kind === "fail" ? "fail" : "busy"]: 1, ...tok(err.usage) });
     const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
-    return fail(code, status, origin, { seo_quota: quota });
+    return iade ? fail(code, status, origin, { seo_quota: quota })
+      : json({ ok: false, error: code, charged: true, seo_quota: { used, limit } }, status, origin);
   }
   await metric(c, { ok: 1, ...tok(usage) });
 

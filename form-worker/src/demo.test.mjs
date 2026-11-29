@@ -20,7 +20,7 @@ registerHooks({
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 // Genel fetch yalnız platform.js kayıt Turnstile'ı için (sahte başarılı); başka her çağrı test hatası
 globalThis.fetch = async u => {
-  if (String(u) === SITEVERIFY) return Response.json({ success: true });
+  if (String(u) === SITEVERIFY) return Response.json({ success: true, hostname: "app.socialmediacorner.co", action: "register" });
   throw new Error("gerçek ağ çağrısı yasak: " + u);
 };
 

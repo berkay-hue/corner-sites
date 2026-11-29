@@ -1,7 +1,7 @@
 // node --test src/generate-stock.test.mjs — /gen/stock (Pexels arama vekili) ve /gen/quota stock bayrağı.
 // Gerçek ağ çağrısı yok: fetch sahte verilir, api.pexels.com dışında bir URL gelirse hata fırlatır. D1 yerine node:sqlite.
 // A9b: /gen/stock pro|enterprise planlı girişli kullanıcıya sınırsız (Bearer); şema schema.sql + migrations/0018_plans.sql.
-// 25.11: demo/basic ömür boyu 1 deneme görseli — arama hak kullanılana dek açık, POST /gen/stock/use hakkı atomik düşürür.
+// 25.11: demo/basic ömür boyu 1 deneme görseli. 29.11: hak /gen/stock aramasında atomik düşer; POST /gen/stock/use yalnız durum döner.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -264,16 +264,16 @@ test("oturum yok → 401 login_required (başlık yok, jeton geçersiz, Bearer d
 
 test("plan kilidi: deneme hakkı kullanılmış basic, 0018 yok → 403 plan need pro; pro ve enterprise → 200", async () => {
   const s = setup();
-  assert.equal((await s.use({ auth: BEARER("basic") })).status, 200); // tek deneme hakkı düştü
+  assert.equal((await s.call("?q=ilk", { auth: BEARER("basic") })).status, 200); // 29.11: tek deneme hakkı aramada düştü
   const r = await s.call("?q=kedi", { auth: BEARER("basic") });
   assert.equal(r.status, 403);
   assert.deepEqual(r.body, { ok: false, error: "plan", charged: false, need: "pro", trial_used: true, stock_trial: { limit: 1, used: 1 } });
   assert.equal(r.headers.get("access-control-allow-origin"), ORIGIN);
-  assert.equal(s.calls.length, 0);
-  assert.deepEqual(s.usage("st"), []); // 403'te sayaç dokunulmaz
+  assert.equal(s.calls.length, 1);
+  assert.deepEqual(s.usage("st"), [1]); // 403'te sayaç dokunulmaz
   assert.equal((await s.call("?q=kedi")).status, 200);
   assert.equal((await s.call("?q=kedi", { auth: BEARER("enterprise") })).status, 200);
-  assert.equal(s.calls.length, 2);
+  assert.equal(s.calls.length, 3);
   const old = setup({ db: freshDb({ mig18: false }) });
   const o = await old.call("?q=kedi");
   assert.deepEqual([o.status, o.body, old.calls.length], [403, { ok: false, error: "plan", charged: false, need: "pro" }, 0]);
@@ -318,27 +318,49 @@ test("index.js: GET /gen/stock CORS başlıklı; OPTIONS GET'e izin verir; izins
   assert.equal(x.status, 403);
 });
 
-// 25.11 Pexels deneme hakkı (demo/basic ömür boyu 1 görsel)
-test("deneme: demo arar (sayaçlar su/st/sa çalışır), use hakkı düşürür, ikinci use 403 trial_used, sonra arama 403 trial_used", async () => {
+// 25.11 Pexels deneme hakkı (demo/basic ömür boyu 1 görsel). 29.11 #11/#20: hak /gen/stock aramasında düşer (istemci use'u atlasa da);
+// /gen/stock/use yalnız durum döner, sayaç yazmaz. Deneme aramaları ayrıca günlük global alt tavanda (GEN_STOCK_TRIAL_PER_DAY_GLOBAL).
+const uidOf = (db, plan) => db.prepare("SELECT id FROM users WHERE plan = ?").get(plan).id;
+// genDay ile aynı gün (İstanbul) → keyOf(salt|day|kind|value) satırı elle yazılır
+const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+const seed = (db, day, kind, value, n) => db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, ?, ?)").run(day, hash(`salt|${day}|${kind}|${value}`), kind, n);
+// n ayrı deneme kullanıcısı (her birinin kendi 1 hakkı); Bearer başlıklarını döner
+function trialUsers(db, n, plan = "demo") {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const tok = "U" + String(i).padStart(42, "0");
+    const uid = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, plan) VALUES ('app.socialmediacorner.co', ?, 'Ad', 'brand', 'x', ?)").run(`t${i}@ornek.test`, plan).lastInsertRowid);
+    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(hash(tok), uid);
+    out.push(`Bearer ${tok}`);
+  }
+  return out;
+}
+
+test("29.11 #11/#20 deneme: hak aramada düşer (pt 1; yanıtta harcama öncesi used 0, use used 1); ikinci arama/sayfa 403 trial_used, Pexels'e gitmez; use yalnız durum, sayaç yazmaz", async () => {
   const s = setup();
   const r = await s.call("?q=kedi", { auth: BEARER("demo") });
   assert.equal(r.status, 200);
+  // istemci 'deneme'de kalsın (used 1 + D.stock true → 'acik' = Pro gibi davranırdı); DB'de hak düşmüş
   assert.deepEqual(r.body.stock_trial, { limit: 1, used: 0 });
-  assert.equal((await s.call("?q=kopek&page=2", { auth: BEARER("demo") })).status, 200); // arama hak düşürmez
-  assert.deepEqual([s.usage("su"), s.usage("pt")], [[2], []]);
-  const u = await s.use({ auth: BEARER("demo"), body: { id: 1 } });
-  assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, stock_trial: { limit: 1, used: 1 } }]);
+  assert.deepEqual([s.usage("su"), s.usage("pt")], [[1], [1]]);
+  const r2 = await s.call("?q=kopek&page=2", { auth: BEARER("demo") });
+  assert.deepEqual([r2.status, r2.body], [403, { ok: false, error: "plan", charged: false, need: "pro", trial_used: true, stock_trial: { limit: 1, used: 1 } }]);
+  assert.equal(s.calls.length, 1);
+  assert.deepEqual([s.usage("su"), s.usage("pt")], [[1], [1]]); // 403'te sayaç dokunulmaz
+  // use: tekrar, farklı id, id'siz → hep aynı durum; ikinci düşüm yok, 'pi' kaydı yok
+  for (const body of [{ id: 1 }, { id: 1 }, { id: 2 }, {}, undefined]) {
+    const u = await s.use({ auth: BEARER("demo"), body });
+    assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, stock_trial: { limit: 1, used: 1 } }], JSON.stringify(body));
+  }
+  assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], []]);
+  // eski istemci use'u aramadan önce çağırsa da hak düşmez; arama düşürür. Hak kullanıcıya bağlı.
+  assert.deepEqual((await s.use({ auth: BEARER("basic"), body: { id: 5 } })).body, { ok: true, charged: false, stock_trial: { limit: 1, used: 0 } });
   assert.deepEqual(s.usage("pt"), [1]);
-  const u2 = await s.use({ auth: BEARER("demo"), body: { id: 2 } });
-  assert.deepEqual([u2.status, u2.body], [403, { ok: false, error: "plan", charged: false, need: "pro", trial_used: true, stock_trial: { limit: 1, used: 1 } }]);
-  assert.deepEqual(s.usage("pt"), [1]);
-  const r2 = await s.call("?q=kedi", { auth: BEARER("demo") });
-  assert.deepEqual([r2.status, r2.body.error, r2.body.trial_used, r2.body.need], [403, "plan", true, "pro"]);
-  assert.equal(s.calls.length, 2);
-  // hak kullanıcıya bağlı: basic'in kendi hakkı duruyor
-  assert.equal((await s.call("?q=kedi", { auth: BEARER("basic") })).status, 200);
-  assert.equal((await s.use({ auth: BEARER("basic"), body: {} })).status, 200);
+  const b = await s.call("?q=kedi", { auth: BEARER("basic") });
+  assert.deepEqual([b.status, b.body.stock_trial], [200, { limit: 1, used: 0 }]);
+  assert.deepEqual((await s.use({ auth: BEARER("basic"), body: { id: 5 } })).body.stock_trial, { limit: 1, used: 1 });
   assert.deepEqual(s.usage("pt"), [1, 1]);
+  assert.equal((await s.call("?q=kedi", { auth: BEARER("basic") })).status, 403);
   // satır tarih değil: ömür boyu, genCleanup silmez (gün dönümünde sıfırlanmaz)
   const { genCleanup } = await import("./generate.js");
   s.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES ('2000-01-01', 'eski', 'su', 1)").run();
@@ -347,95 +369,24 @@ test("deneme: demo arar (sayaçlar su/st/sa çalışır), use hakkı düşürür
   assert.deepEqual(s.db.prepare("SELECT key FROM gen_usage WHERE key = 'eski'").all(), []);
 });
 
-test("deneme: demo/basic günlük arama tavanı GEN_STOCK_TRIAL_PER_DAY (varsayılan 20, kullanıcı tavanını aşmaz); pro etkilenmez", async () => {
-  const s = setup({ env: { GEN_STOCK_TRIAL_PER_DAY: "2", GEN_STOCK_IP_PER_DAY: "50" } });
-  assert.equal((await s.call("?q=a", { auth: BEARER("demo") })).status, 200);
-  assert.equal((await s.call("?q=b", { auth: BEARER("demo") })).status, 200);
-  const l = await s.call("?q=c", { auth: BEARER("demo") });
-  assert.deepEqual([l.status, l.body.error, l.body.scope], [429, "limit", "user"]);
-  for (const q of ["d", "e", "f"]) assert.equal((await s.call("?q=" + q, { auth: BEARER("pro") })).status, 200);
-  const v = setup({ env: { GEN_STOCK_IP_PER_DAY: "50" } });
-  for (let i = 0; i < 20; i++) assert.equal((await v.call("?q=x" + i, { auth: BEARER("basic") })).status, 200);
-  assert.equal((await v.call("?q=son", { auth: BEARER("basic") })).body.scope, "user");
-  const k = setup({ env: { GEN_STOCK_TRIAL_PER_DAY: "9", GEN_STOCK_USER_PER_DAY: "1" } });
-  assert.equal((await k.call("?q=a", { auth: BEARER("demo") })).status, 200);
-  assert.equal((await k.call("?q=b", { auth: BEARER("demo") })).status, 429);
-});
-
-test("F8: deneme aramaları birlikte saatlik tavanda (GEN_STOCK_TRIAL_PER_HOUR, varsayılan 40) → 429 scope trial per hour; pro etkilenmez, reddedilen Pexels'e gitmez", async () => {
-  const s = setup({ env: { GEN_STOCK_TRIAL_PER_HOUR: "2", GEN_STOCK_IP_PER_DAY: "50" } });
-  assert.equal((await s.call("?q=a", { auth: BEARER("demo") })).status, 200);
-  assert.equal((await s.call("?q=b", { auth: BEARER("basic") })).status, 200);
-  const l = await s.call("?q=c", { auth: BEARER("demo") });
-  assert.deepEqual([l.status, l.body.error, l.body.scope, l.body.per], [429, "limit", "trial", "hour"]);
-  const l2 = await s.call("?q=d", { auth: BEARER("basic") });
-  assert.deepEqual([l2.status, l2.body.scope], [429, "trial"]);
-  assert.equal(s.calls.length, 2);
-  for (const q of ["e", "f", "g"]) assert.equal((await s.call("?q=" + q, { auth: BEARER("pro") })).status, 200, q);
-  assert.equal(s.usage("sd").reduce((t, n) => t + n, 0), 2);
-  // varsayılan 40: 40 deneme araması geçer, 41. trial
-  const v = setup({ env: { GEN_STOCK_IP_PER_DAY: "500", GEN_STOCK_TRIAL_PER_DAY: "500", GEN_STOCK_USER_PER_DAY: "500", GEN_STOCK_USER_PER_HOUR: "500", GEN_STOCK_PER_HOUR: "500" } });
-  for (let i = 0; i < 40; i++) assert.equal((await v.call("?q=x" + i, { auth: BEARER("demo") })).status, 200, String(i));
-  assert.equal((await v.call("?q=son", { auth: BEARER("demo") })).body.scope, "trial");
-});
-
-test("deneme: pro/enterprise use sınırsız (sayaç yok, ok unlimited); arama 200", async () => {
-  const s = setup();
-  for (let i = 0; i < 5; i++) {
-    for (const p of ["pro", "enterprise"]) {
-      const u = await s.use({ auth: BEARER(p), body: { id: i + 1 } });
-      assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, unlimited: true }], p);
-    }
+test("29.11 deneme: Pexels hatası (5xx, 429, ağ, bozuk gövde) → pt dahil tüm sayaçlar iade, hak durur; sonraki başarılı arama hakkı düşürür", async () => {
+  const fail = [{ status: 500, body: "x" }, { status: 429, body: "x" }, new Error("ağ"), { status: 200, body: { photos: "yok" } }];
+  const s = setup({ fetch: fakeFetch(i => fail[i - 1] || { status: 200, body: { page: 1, per_page: 15, total_results: 1, photos: [photo(1)], next_page: null } }) });
+  for (const want of [502, 429, 502, 502]) {
+    const r = await s.call("?q=kedi", { auth: BEARER("demo") });
+    assert.equal(r.status, want);
+    assert.deepEqual([s.usage("pt"), s.usage("su"), s.usage("sd")], [[0], [0], [0, 0]], String(want));
+    assert.deepEqual((await s.use({ auth: BEARER("demo") })).body.stock_trial, { limit: 1, used: 0 });
   }
-  assert.deepEqual(s.usage("pt"), []);
-  assert.equal((await s.call("?q=kedi")).status, 200);
-  assert.equal((await s.call("?q=kedi")).body.stock_trial, undefined);
+  const ok = await s.call("?q=kedi", { auth: BEARER("demo") });
+  assert.deepEqual([ok.status, ok.body.stock_trial], [200, { limit: 1, used: 0 }]);
+  assert.deepEqual([s.usage("pt"), s.usage("sd")], [[1], [1, 1]]);
 });
 
-test("deneme: iki eşzamanlı use → yalnız biri geçer (koşullu atomik UPSERT)", async () => {
+test("29.11 deneme: iki eşzamanlı arama (ikisi de used 0 okur) → yalnız biri 200, öbürü 403 trial_used; Pexels bir kez, pt 1", async () => {
   for (const plan of ["demo", "basic"]) {
     const s = setup();
-    const res = await Promise.all([s.use({ auth: BEARER(plan), body: { id: 1 } }), s.use({ auth: BEARER(plan), body: { id: 2 } })]);
-    assert.deepEqual(res.map(r => r.status).sort(), [200, 403], plan);
-    assert.equal(res.find(r => r.status === 403).body.trial_used, true);
-    assert.deepEqual(s.usage("pt"), [1], plan);
-  }
-});
-
-// 25.11 tekrar güvenliği: yanıtı zaman aşımına uğrayan istemci aynı id ile yeniden dener → hak ikinci kez düşmez
-test("deneme use tekrar: aynı id → 200 repeat (sayaç 1, hak bitmiş olsa da); farklı id → 403; ham id saklanmaz; başka kullanıcı ayrı", async () => {
-  for (const plan of ["demo", "basic"]) {
-    const s = setup();
-    const u = await s.use({ auth: BEARER(plan), body: { id: 77 } });
-    assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, stock_trial: { limit: 1, used: 1 } }], plan);
-    for (let i = 0; i < 2; i++) {
-      const r = await s.use({ auth: BEARER(plan), body: { id: 77 } });
-      assert.deepEqual([r.status, r.body], [200, { ok: true, charged: false, repeat: true, stock_trial: { limit: 1, used: 1 } }], plan);
-    }
-    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], [1]], plan);
-    const f = await s.use({ auth: BEARER(plan), body: { id: 78 } });
-    assert.deepEqual([f.status, f.body.error, f.body.trial_used], [403, "plan", true], plan);
-    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], [1]], plan);
-    // kayıt kullanıcıya bağlı: öbür deneme kullanıcısı aynı id ile kendi hakkını düşürür (repeat değil)
-    const other = plan === "demo" ? "basic" : "demo";
-    const o = await s.use({ auth: BEARER(other), body: { id: 77 } });
-    assert.deepEqual([o.status, o.body.repeat], [200, undefined], other);
-    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1, 1], [1, 1]], plan);
-    // ham fotoğraf kimliği ve kullanıcı kimliği anahtarda yok (sha256); satırlar ömür boyu (genCleanup silmez)
-    for (const r of s.db.prepare("SELECT day, key FROM gen_usage WHERE kind = 'pi'").all()) {
-      assert.equal(r.day, "stock_trial");
-      assert.match(r.key, /^[0-9a-f]{64}$/);
-    }
-    const { genCleanup } = await import("./generate.js");
-    await genCleanup(s.env);
-    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1, 1], [1, 1]], plan);
-  }
-});
-
-test("deneme use tekrar: iki eşzamanlı aynı id → ikisi de 200 (biri repeat), sayaç 1; aynı id + farklı id eşzamanlı → aynı-id'ler 200, farklı 403", async () => {
-  for (const plan of ["demo", "basic"]) {
-    const s = setup();
-    // gerçek yarış: iki istek de "harcandı" kaydını okumadan hiçbir batch çalışmaz (ikisi de kayıt yokken reserve'e girer)
+    // gerçek yarış: iki istek de hak sayacını okumadan hiçbir batch çalışmaz
     const db0 = s.env.DB;
     let okunan = 0, ac;
     const kapi = new Promise(r => { ac = r; });
@@ -448,89 +399,103 @@ test("deneme use tekrar: iki eşzamanlı aynı id → ikisi de 200 (biri repeat)
       },
       batch: async list => { await kapi; return db0.batch(list); },
     };
-    const res = await Promise.all([s.use({ auth: BEARER(plan), body: { id: 5 } }), s.use({ auth: BEARER(plan), body: { id: 5 } })]);
+    const res = await Promise.all([s.call("?q=a", { auth: BEARER(plan) }), s.call("?q=b", { auth: BEARER(plan) })]);
     s.env.DB = db0;
-    assert.deepEqual(res.map(r => r.status), [200, 200], plan);
-    assert.deepEqual(res.map(r => !!r.body.repeat).sort(), [false, true], plan);
-    for (const r of res) assert.deepEqual(r.body.stock_trial, { limit: 1, used: 1 }, plan);
-    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], [1]], plan);
-    const k = setup();
-    const r3 = await Promise.all([k.use({ auth: BEARER(plan), body: { id: 9 } }), k.use({ auth: BEARER(plan), body: { id: 8 } }), k.use({ auth: BEARER(plan), body: { id: 9 } })]);
-    const ok = r3.filter(r => r.status === 200), no = r3.filter(r => r.status === 403);
-    assert.equal(k.usage("pt")[0], 1, plan);
-    // kazanan 9 ise iki 9 da 200 + 8 403; kazanan 8 ise 8 200, iki 9 403 — her durumda tek düşüm, karışık sonuç yok
-    assert.ok((ok.length === 2 && no.length === 1) || (ok.length === 1 && no.length === 2), plan);
-    for (const r of no) assert.equal(r.body.trial_used, true);
-    // geri alınan "harcandı" kaydı 0'da kalır, tekrar sayılmaz
-    assert.equal(k.usage("pi").filter(n => n > 0).length, 1, plan);
+    assert.deepEqual(res.map(r => r.status).sort(), [200, 403], plan);
+    const no = res.find(r => r.status === 403).body;
+    assert.deepEqual([no.error, no.trial_used, no.stock_trial], ["plan", true, { limit: 1, used: 1 }], plan);
+    assert.equal(s.calls.length, 1, plan);
+    assert.deepEqual(s.usage("pt"), [1], plan);
+    // eşzamanlı use çağrıları hiçbir şey yazmaz
+    const u = await Promise.all([s.use({ auth: BEARER(plan), body: { id: 1 } }), s.use({ auth: BEARER(plan), body: { id: 2 } })]);
+    assert.deepEqual(u.map(x => x.status), [200, 200], plan);
+    assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], []], plan);
   }
 });
 
-// İnceleme bulgusu: hak düşmeyen istek (pt başarısız) 'pi' kaydını batch'te bırakıp ancak sonradan DECR ile siliyordu; o arada aynı
-// id ile gelen istek "tekrar" sayılıp hak düşmeden 200 alıyordu (1 hakla 2 görsel). Artık pi yalnız pt aynı batch'te geçtiyse yazılır.
-test("deneme use: hak düşmeyen isteğin 'pi' kaydı ara durumda bile görünmez → aynı id ile araya giren istek repeat almaz (403)", async () => {
-  for (const plan of ["demo", "basic"]) {
-    const s = setup();
-    const db0 = s.env.DB;
-    let tut, tutuldu, w = null;
-    const bekle = new Promise(r => { tut = r; });
-    const geldi = new Promise(r => { tutuldu = r; });
-    let ilk = true;
-    s.env.DB = {
-      prepare: sql => db0.prepare(sql),
-      batch: async list => {
-        if (!ilk) return db0.batch(list);
-        ilk = false;
-        tutuldu();
-        await bekle; // X used=0 okudu; Z bu arada hakkı düşürür
-        const out = await db0.batch(list);
-        // X'in batch'i bitti, olası geri alma (DECR) henüz çalışmadı: W aynı id ile araya girer
-        s.env.DB = db0;
-        w = await s.use({ auth: BEARER(plan), body: { id: 6 } });
-        // ara durumda id 6 için "harcandı" kaydı olmamalı
-        assert.deepEqual(s.db.prepare("SELECT n FROM gen_usage WHERE kind = 'pi' AND n > 0").all().length, 1, plan);
-        return out;
-      },
-    };
-    const x = s.use({ auth: BEARER(plan), body: { id: 6 } });
-    await geldi;
-    const z = await s.use({ auth: BEARER(plan), body: { id: 5 } });
-    assert.deepEqual([z.status, z.body.repeat], [200, undefined], plan);
-    tut();
-    const xr = await x;
-    s.env.DB = db0;
-    assert.deepEqual([xr.status, xr.body.trial_used], [403, true], plan);
-    assert.deepEqual([w.status, w.body.repeat, w.body.trial_used], [403, undefined, true], plan);
-    assert.deepEqual([s.usage("pt"), s.usage("pi").filter(n => n > 0)], [[1], [1]], plan);
-    // Z'nin kendi tekrarı hâlâ repeat
-    const zr = await s.use({ auth: BEARER(plan), body: { id: 5 } });
-    assert.deepEqual([zr.status, zr.body.repeat], [200, true], plan);
+test("deneme: kullanıcı başı günlük arama tavanı GEN_STOCK_TRIAL_PER_DAY (varsayılan 20, kullanıcı tavanını aşmaz) hâlâ uygulanır; reddedilen arama hakkı düşürmez; pro etkilenmez", async () => {
+  const db = freshDb();
+  seed(db, today(), "su", uidOf(db, "demo"), 2);
+  const s = setup({ db, env: { GEN_STOCK_TRIAL_PER_DAY: "2", GEN_STOCK_IP_PER_DAY: "50" } });
+  const l = await s.call("?q=c", { auth: BEARER("demo") });
+  assert.deepEqual([l.status, l.body.error, l.body.scope, l.body.per], [429, "limit", "user", undefined]);
+  assert.equal(s.calls.length, 0);
+  assert.deepEqual((await s.use({ auth: BEARER("demo") })).body.stock_trial, { limit: 1, used: 0 });
+  for (const q of ["d", "e", "f"]) assert.equal((await s.call("?q=" + q, { auth: BEARER("pro") })).status, 200);
+  // varsayılan 20: 19 aramalı basic geçer (hak düşer), 20 aramalı demo 429 user
+  const vdb = freshDb();
+  seed(vdb, today(), "su", uidOf(vdb, "basic"), 19);
+  seed(vdb, today(), "su", uidOf(vdb, "demo"), 20);
+  const v = setup({ db: vdb });
+  assert.deepEqual((await v.call("?q=x", { auth: BEARER("basic") })).body.stock_trial, { limit: 1, used: 0 });
+  assert.equal((await v.call("?q=son", { auth: BEARER("demo") })).body.scope, "user");
+  // GEN_STOCK_USER_PER_DAY daha düşükse o geçerli
+  const kdb = freshDb();
+  seed(kdb, today(), "su", uidOf(kdb, "demo"), 1);
+  const k = setup({ db: kdb, env: { GEN_STOCK_TRIAL_PER_DAY: "9", GEN_STOCK_USER_PER_DAY: "1" } });
+  assert.equal((await k.call("?q=b", { auth: BEARER("demo") })).status, 429);
+});
+
+test("F8: deneme aramaları birlikte saatlik tavanda (GEN_STOCK_TRIAL_PER_HOUR, varsayılan 40) → 429 scope trial per hour; pro etkilenmez, reddedilen Pexels'e gitmez, hak düşmez", async () => {
+  const db = freshDb();
+  const [t1, t2, t3] = trialUsers(db, 3);
+  const s = setup({ db, env: { GEN_STOCK_TRIAL_PER_HOUR: "2", GEN_STOCK_IP_PER_DAY: "50" } });
+  assert.equal((await s.call("?q=a", { auth: BEARER("demo") })).status, 200);
+  assert.equal((await s.call("?q=b", { auth: BEARER("basic") })).status, 200);
+  for (const auth of [t1, t2]) {
+    const l = await s.call("?q=c", { auth });
+    assert.deepEqual([l.status, l.body.error, l.body.scope, l.body.per], [429, "limit", "trial", "hour"]);
+  }
+  assert.equal(s.calls.length, 2);
+  assert.deepEqual((await s.use({ auth: t3 })).body.stock_trial, { limit: 1, used: 0 });
+  assert.equal(s.usage("pt").filter(n => n > 0).length, 2);
+  for (const q of ["e", "f", "g"]) assert.equal((await s.call("?q=" + q, { auth: BEARER("pro") })).status, 200, q);
+  // varsayılan 40: 40 deneme kullanıcısının araması geçer, 41. trial per hour
+  const vdb = freshDb();
+  const many = trialUsers(vdb, 41);
+  const v = setup({ db: vdb, env: { GEN_STOCK_IP_PER_DAY: "500", GEN_STOCK_PER_HOUR: "500" } });
+  for (let i = 0; i < 40; i++) assert.equal((await v.call("?q=x" + i, { auth: many[i] })).status, 200, String(i));
+  const son = await v.call("?q=son", { auth: many[40] });
+  assert.deepEqual([son.status, son.body.scope, son.body.per], [429, "trial", "hour"]);
+});
+
+test("29.11 #20 deneme günlük global alt tavan GEN_STOCK_TRIAL_PER_DAY_GLOBAL (varsayılan 200) → 429 scope trial, per yok; hak düşmez, Pexels'e gitmez; pro etkilenmez", async () => {
+  const db = freshDb();
+  const users = trialUsers(db, 3);
+  const s = setup({ db, env: { GEN_STOCK_TRIAL_PER_DAY_GLOBAL: "2", GEN_STOCK_IP_PER_DAY: "50" } });
+  assert.equal((await s.call("?q=a", { auth: users[0] })).status, 200);
+  assert.equal((await s.call("?q=b", { auth: users[1] })).status, 200);
+  const l = await s.call("?q=c", { auth: users[2] });
+  assert.deepEqual([l.status, l.body.error, l.body.scope, l.body.per], [429, "limit", "trial", undefined]);
+  const l2 = await s.call("?type=video&q=c", { auth: BEARER("basic") });
+  assert.deepEqual([l2.status, l2.body.scope], [429, "trial"]);
+  assert.equal(s.calls.length, 2);
+  assert.deepEqual((await s.use({ auth: users[2] })).body.stock_trial, { limit: 1, used: 0 });
+  assert.equal(s.usage("pt").filter(n => n > 0).length, 2);
+  for (const q of ["e", "f", "g"]) assert.equal((await s.call("?q=" + q, { auth: BEARER("pro") })).status, 200, q);
+  assert.equal(s.calls.length, 5);
+  // varsayılan 200: günlük 'sd' trial|day satırı 199 → geçer, 200 → 429 trial (per yok)
+  for (const [n, want] of [[199, 200], [200, 429]]) {
+    const vdb = freshDb();
+    seed(vdb, today(), "sd", "trial|day", n);
+    const v = setup({ db: vdb });
+    const r = await v.call("?q=x", { auth: BEARER("demo") });
+    assert.deepEqual([r.status, r.body.scope, r.body.per], [want, want === 429 ? "trial" : undefined, undefined], String(n));
   }
 });
 
-test("deneme use: changes() koşulu kaydı yazmazsa (D1 farkı) yedek yol kaydı ayrıca yazar → 200, tekrar repeat, sayaç 1", async () => {
+test("deneme: pro/enterprise use sınırsız (sayaç yok, ok unlimited); arama 200, stock_trial yok, pt/sd yazılmaz", async () => {
   const s = setup();
-  const db0 = s.env.DB;
-  s.env.DB = { prepare: sql => db0.prepare(sql.replace("WHERE changes() > 0", "WHERE 0")), batch: l => db0.batch(l) };
-  const u = await s.use({ auth: BEARER("demo"), body: { id: 3 } });
-  assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, stock_trial: { limit: 1, used: 1 } }]);
-  const r = await s.use({ auth: BEARER("demo"), body: { id: 3 } });
-  assert.deepEqual([r.status, r.body.repeat], [200, true]);
-  assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], [1]]);
-});
-
-test("deneme use id'siz: eskisi gibi — kayıt yazılmaz, ikinci id'siz çağrı 403 trial_used", async () => {
-  const s = setup();
-  const u = await s.use({ auth: BEARER("demo"), body: {} });
-  assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, stock_trial: { limit: 1, used: 1 } }]);
-  assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], []]);
-  const u2 = await s.use({ auth: BEARER("demo"), body: {} });
-  assert.deepEqual([u2.status, u2.body.trial_used], [403, true]);
-  const u3 = await s.use({ auth: BEARER("demo"), body: undefined });
-  assert.equal(u3.status, 403);
-  // id'siz harcanan hak sonradan id ile "repeat" sayılmaz
-  assert.equal((await s.use({ auth: BEARER("demo"), body: { id: 1 } })).status, 403);
-  assert.deepEqual([s.usage("pt"), s.usage("pi")], [[1], []]);
+  for (let i = 0; i < 5; i++) {
+    for (const p of ["pro", "enterprise"]) {
+      const u = await s.use({ auth: BEARER(p), body: { id: i + 1 } });
+      assert.deepEqual([u.status, u.body], [200, { ok: true, charged: false, unlimited: true }], p);
+    }
+  }
+  assert.deepEqual(s.usage("pt"), []);
+  assert.equal((await s.call("?q=kedi")).status, 200);
+  assert.equal((await s.call("?q=kedi")).body.stock_trial, undefined);
+  assert.deepEqual([s.usage("pt"), s.usage("sd")], [[], []]);
 });
 
 test("deneme use: oturum yok 401, anahtar yok 503, bozuk id 400, GET 404, gövdesiz (content-length yok) 413; demo denemesi bittiyse 403", async () => {
@@ -685,7 +650,7 @@ test("type=video Pexels 429 → 429 limit scope global, sayaçlar iade; 5xx/ağ 
 test("type=video plan kapısı ve sınırlar fotoğrafla aynı: oturumsuz 401, denemesi bitmiş basic 403, kullanıcı tavanı ortak (foto + video)", async () => {
   const s = setup({ fetch: videoFetch(), env: { GEN_STOCK_USER_PER_DAY: "2" } });
   assert.equal((await s.call("?type=video&q=kedi", { auth: null })).status, 401);
-  assert.equal((await s.use({ auth: BEARER("basic") })).status, 200);
+  assert.deepEqual((await s.call("?type=video&q=ilk", { auth: BEARER("basic") })).body.stock_trial, { limit: 1, used: 0 }); // 29.11: hak aramada (yanıt harcama öncesi)
   const p = await s.call("?type=video&q=kedi", { auth: BEARER("basic") });
   assert.deepEqual([p.status, p.body.error, p.body.need, p.body.trial_used], [403, "plan", "pro", true]);
   const d = await s.call("?type=video&q=kedi", { auth: BEARER("demo") });
@@ -694,7 +659,7 @@ test("type=video plan kapısı ve sınırlar fotoğrafla aynı: oturumsuz 401, d
   assert.equal((await s.call("?type=video&q=kopek")).status, 200);
   const l = await s.call("?type=video&q=kus");
   assert.deepEqual([l.status, l.body.error, l.body.scope], [429, "limit", "user"]);
-  assert.equal(s.calls.length, 3);
+  assert.equal(s.calls.length, 4);
   const none = setup({ fetch: videoFetch(), env: { PEXELS_API_KEY: "" } });
   assert.deepEqual([(await none.call("?type=video&q=kedi")).status, none.calls.length], [503, 0]);
 });

@@ -16,7 +16,7 @@ registerHooks({
 });
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
-const { chatbot, chatbotRoute, botAy, botOriginIzinli, botAi } = await import("./chatbot.js");
+const { chatbot, chatbotRoute, botAy, botOriginIzinli, botAi, BOT_WEB, botWebPay, botWebGunAi, ip48, BOT_HIZ48 } = await import("./chatbot.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -565,6 +565,100 @@ test("hız sınırı: dakikada 20 mesaj (IP öneki + bot), 21. → 429 retry_aft
   const g = await s2.w(b2.key, "mesaj", { body: { metin: "kargom nerede" } });
   assert.deepEqual([g.status, g.body.retry_after], [429, 3600]);
   assert.equal(sayi(s2.db, "SELECT COUNT(*) AS n FROM bot_conversations"), 0);
+});
+
+// ---------- §5 web pencereciği AI sınırları (inceleme #5) ----------
+test("web AI: konuşma başına 15 AI çağrısı, sonra geri metni (model çağrılmaz); yeni konuşma yine AI", async () => {
+  const s = setup({ extra: { ANTHROPIC_API_KEY: "test-anahtar", GEN_MODEL: "m" } });
+  sahteAi(s, () => ({ cevap: "AI cevabı.", devret: false, dil: "tr" }));
+  const { key } = await botKur(s, { mod: "ai" });
+  assert.equal(BOT_WEB.KONUSMA_AI, 15);
+  let o;
+  for (let i = 0; i < 15; i++) {
+    const r = await s.w(key, "mesaj", { body: { metin: "fiyat soru " + i, ...(o ? { oturum: o } : {}) } });
+    assert.equal(r.body.cevaplar[0].kaynak, "ai", `mesaj ${i + 1}`);
+    o = r.body.oturum;
+  }
+  const f = await s.w(key, "mesaj", { body: { metin: "fiyatlarınız ne kadar", oturum: o } });
+  assert.equal(f.body.cevaplar[0].kaynak, "geri");
+  assert.equal(s.ai.length, 15, "16. mesajda model çağrılmaz");
+  assert.equal(kota(s, "a"), 15, "red edilen çağrı aylık kotadan düşmez (batch geri alındı)");
+  // ai modunda eşleşen hazır niyet yine cevaplanır
+  const h = await s.w(key, "mesaj", { body: { metin: "kargom nerede", oturum: o } });
+  assert.equal(h.body.cevaplar[0].kaynak, "hazir");
+  // yeni konuşma: sayaç ayrı
+  const y = await s.w(key, "mesaj", { now: NOW + 60e3, body: { metin: "fiyatlarınız ne kadar" } });
+  assert.equal(y.body.cevaplar[0].kaynak, "ai");
+  assert.equal(s.ai.length, 16);
+});
+
+test("web AI: aylık web payı (%70) dolunca kota metni; panel testi paydan yemez; AI hatasında pay da iade", async () => {
+  assert.deepEqual([botWebPay(30), botWebPay(500), botWebPay(3000), botWebPay(15000)], [21, 350, 2100, 10500]);
+  const s = setup({ extra: { ANTHROPIC_API_KEY: "test-anahtar", GEN_MODEL: "m" } });
+  let hata = false;
+  sahteAi(s, () => hata ? new Response("{}", { status: 400 }) : ({ cevap: "AI cevabı.", devret: false, dil: "tr" }));
+  const { id, key } = await botKur(s, { mod: "ai" });
+  const web = () => Number(s.db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").get(botAy(NOW), `aw:u:${s.A}`)?.n ?? 0);
+  const r = await s.w(key, "mesaj", { body: { metin: "fiyatlarınız ne kadar" } });
+  assert.equal(r.body.cevaplar[0].kaynak, "ai");
+  assert.deepEqual([kota(s, "a"), web()], [1, 1]);
+  // AI hatası → ba ve bw iade
+  hata = true;
+  const e = await s.w(key, "mesaj", { body: { metin: "başka soru", oturum: r.body.oturum } });
+  assert.equal(e.body.cevaplar[0].kaynak, "geri");
+  assert.deepEqual([kota(s, "a"), web()], [1, 1]);
+  hata = false;
+  // pay dolu (basic 500 → 350): aylık kota boş olsa da kota metni, model çağrılmaz
+  s.db.prepare("UPDATE gen_usage SET n = ? WHERE day = ? AND key = ?").run(350, botAy(NOW), `aw:u:${s.A}`);
+  const n0 = s.ai.length;
+  const k = await s.w(key, "mesaj", { body: { metin: "fiyatlarınız ne kadar", oturum: r.body.oturum } });
+  assert.equal(k.body.cevaplar[0].kaynak, "kota");
+  assert.equal(s.ai.length, n0);
+  assert.equal(kota(s, "a"), 1);
+  // panel testi (sahibin kendisi) web payına bakmaz
+  const t = await s.call("POST", `/gen/bot/${id}/test`, { body: { metin: "fiyatlarınız ne kadar" } });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  assert.equal(t.body.cevaplar[0].kaynak, "ai");
+  assert.equal(web(), 350);
+});
+
+test("web AI: bot başına günlük AI sınırı plana bağlı min(W_BOT_GUN, ceil(ai/30)*3); dolunca geri, ertesi gün açılır", async () => {
+  assert.deepEqual([botWebGunAi(30), botWebGunAi(500), botWebGunAi(3000), botWebGunAi(15000), botWebGunAi(10 ** 6)], [3, 51, 300, 1500, 3000]);
+  const s = setup({ extra: { ANTHROPIC_API_KEY: "test-anahtar", GEN_MODEL: "m" } });
+  sahteAi(s, () => ({ cevap: "AI cevabı.", devret: false, dil: "tr" }));
+  const { id, key } = await botKur(s, { mod: "karma" });
+  const { genDay } = await import("./generate.js");
+  s.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'bd', ?)").run(botAy(NOW), `ad:b:${id}:${genDay(NOW)}`, botWebGunAi(500));
+  const r = await s.w(key, "mesaj", { body: { metin: "fiyatlarınız ne kadar" } });
+  assert.equal(r.body.cevaplar[0].kaynak, "geri");
+  assert.equal(s.ai.length, 0);
+  assert.equal(kota(s, "a"), 0);
+  // hazır eşleşme etkilenmez
+  assert.equal((await s.w(key, "mesaj", { body: { metin: "kargom nerede", oturum: r.body.oturum } })).body.cevaplar[0].kaynak, "hazir");
+  // ertesi gün (aynı ay) yeni sayaç
+  const y = await s.w(key, "mesaj", { now: NOW + 864e5, body: { metin: "fiyatlarınız ne kadar" } });
+  assert.equal(y.body.cevaplar[0].kaynak, "ai");
+});
+
+test("hız sınırı: IPv6 /48 öneki ayrıca sayılır (/64 dolaşarak IP sınırı aşılamaz)", async () => {
+  assert.equal(ip48("2001:db8:abcd:12:1::5"), "2001:db8:abcd::/48");
+  assert.equal(ip48("2001:0db8:abcd:0012::1"), "2001:db8:abcd::/48");
+  assert.equal(ip48("203.0.113.7"), null);
+  assert.equal(ip48("::ffff:203.0.113.7"), null);
+  const { keyOf, genDay } = await import("./generate.js");
+  const day = genDay(NOW);
+  const s = setup();
+  const { id, key } = await botKur(s);
+  s.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'wi', ?)").run(day, await keyOf(s.env, day, "bwi48", "2001:db8:abcd::/48"), 300 * BOT_HIZ48.KAT);
+  // aynı /48'in farklı /64'ü: /64 sayacı boş ama /48 dolu
+  const g = await s.w(key, "mesaj", { ip: "2001:db8:abcd:77::1", body: { metin: "kargom nerede" } });
+  assert.deepEqual([g.status, g.body.retry_after], [429, 3600]);
+  assert.equal((await s.w(key, "mesaj", { ip: "2001:db8:ffff:1::1", body: { metin: "kargom nerede" } })).status, 200, "başka /48 açık");
+  assert.equal((await s.w(key, "mesaj", { ip: "198.51.100.9", body: { metin: "kargom nerede" } })).status, 200, "IPv4 etkilenmez");
+  // yeni konuşma açma: /48 başına bot sınırı
+  s.db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'wy', ?)").run(day, await keyOf(s.env, day, "bwy48", `${id}|2001:db8:eeee::/48`), 20 * BOT_HIZ48.KAT);
+  const y = await s.w(key, "mesaj", { ip: "2001:db8:eeee:5::1", body: { metin: "kargom nerede" } });
+  assert.deepEqual([y.status, y.body.retry_after], [429, 3600]);
 });
 
 // ---------- §9 lead ----------

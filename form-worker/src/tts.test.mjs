@@ -581,7 +581,7 @@ test("hak (9): ornek:true → gövde metni yok sayılır, dilin örneği gider; 
   assert.deepEqual(s.usage("tk").map(x => x.n), [TTS_ORNEK.tr.length * 2 + TTS_ORNEK.en.length]);
   // ornek: true dışındaki değerler örnek sayılmaz
   assert.equal((await s.tts({ ornek: "true", ses: "tr-TR-Kadin" })).body.hata, "metin_bos");
-  const t = setup();
+  const t = setup({ env: { TTS_ORNEK_USER_MONTH: "100" } }); // günlük 'to' tavanı ölçülsün diye aylık kişi tavanı (#13) gevşek
   for (let i = 0; i < 30; i++) assert.equal((await t.tts({ ornek: true, ses: "tr-TR-Kadin" })).status, 200, String(i));
   const over = await t.tts({ ornek: true, ses: "tr-TR-Kadin" });
   assert.deepEqual([over.status, over.body.hata, over.body.scope], [429, "tts_limit", "ornek"]);
@@ -609,6 +609,32 @@ test("F6: örnek global tavanları — günlük tg aşımı ve aylık tk karakte
   assert.deepEqual(k.usage("tk").map(x => [x.day.slice(0, 4), x.n]), [["tts:", TTS_ORNEK.tr.length]]);
   assert.equal((await k.tts()).status, 200);
   assert.deepEqual(k.usage("ta").map(x => x.n), [1]);
+});
+
+test("29.11 #13: kullanıcı başı AYLIK örnek tavanı TTS_ORNEK_USER_MONTH (varsayılan 20) → 21. örnek 429 scope ornek_month; gün dönümü sıfırlamaz; başka kullanıcı ve seslendirme etkilenmez", async () => {
+  const s = setup();
+  for (let i = 0; i < 20; i++) assert.equal((await s.tts({ ornek: true, ses: i % 2 ? "tr-TR-Kadin" : "en-US-Kadin" })).status, 200, String(i));
+  const over = await s.tts({ ornek: true, ses: "tr-TR-Kadin" });
+  assert.deepEqual([over.status, over.body.hata, over.body.scope], [429, "tts_limit", "ornek_month"]);
+  assert.equal(s.calls.length, 20);
+  // reddedilen örnek öbür sayaçları yakmaz (reserve ya hep ya hiç)
+  assert.deepEqual(s.usage("to").map(x => x.n), [20]);
+  assert.deepEqual(s.usage("tg").map(x => x.n), [20]);
+  // sayaç ay satırında ("tts:YYYY-MM"), ham kullanıcı kimliği anahtarda yok
+  const tm = s.db.prepare("SELECT day, key, n FROM gen_usage WHERE kind = 'tm'").all();
+  assert.deepEqual(tm.map(r => [r.day.slice(0, 4), r.day.length, Number(r.n)]), [["tts:", 11, 20]]);
+  assert.match(tm[0].key, /^[0-9a-f]{64}$/);
+  // yeni gün: günlük 'to' sıfırlansa da aylık tavan sürer
+  s.db.prepare("DELETE FROM gen_usage WHERE kind = 'to'").run();
+  assert.deepEqual((await s.tts({ ornek: true, ses: "tr-TR-Erkek" })).body.scope, "ornek_month");
+  // başka kullanıcı kendi tavanında; seslendirme (ornek değil) etkilenmez
+  assert.equal((await s.tts({ ornek: true, ses: "tr-TR-Kadin" }, { auth: BEARER("basic") })).status, 200);
+  assert.equal((await s.tts()).status, 200);
+  assert.equal(s.calls.length, 22);
+  // var ile ayarlanır
+  const k = setup({ env: { TTS_ORNEK_USER_MONTH: "2" } });
+  for (let i = 0; i < 2; i++) assert.equal((await k.tts({ ornek: true, ses: "tr-TR-Kadin" })).status, 200);
+  assert.deepEqual((await k.tts({ ornek: true, ses: "tr-TR-Kadin" })).body.scope, "ornek_month");
 });
 
 test("F5: hak düşerken D1 hatası → 503 tts_hata neden diger (402 değil); sayaçlar iade, ElevenLabs'e gidilmez", async () => {
