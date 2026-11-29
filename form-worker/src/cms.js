@@ -2,12 +2,12 @@
 // Yönlendirici (platform.js) /app/<seg>[/<id>][/<alt>] biçimini eşler; anahtarlar "METHOD seg[/:id][/alt]" (platform.js ACCT ile aynı),
 // işleyici (c, id). Regex'e uymayan yollar tek parçaya indirildi: /app/cmsposts/:id/retry, /app/cmsoauth/start (K2).
 // Güvenlik: secret_box/token_box/creds hiçbir yanıtta ve logda yok; tek iz hint (son 4 karakter). last_error yalnız kısa kod.
-// CMS_ENABLED !== "1" ya da 0019 uygulanmamışsa her uç 503 not_ready. Üretim (LLM) ve gönderim (push) cmsTick'te (K2):
+// CMS_ENABLED !== "1" ya da cms tabloları yoksa her uç 503 not_ready. Üretim (LLM) ve gönderim (push) cmsTick'te (K2):
 // elle çalıştırma kotayı burada önden düşer (charged=1, month/day yazılı); cmsTick bu satırda yeniden düşmez, LLM hatasında iade eder.
 import { PROVIDERS, UNSUPPORTED, ERROR_HELP, slugify, escHtml } from "./cms-providers.js";
 import { encrypt, decrypt, redirectUri, returnBase } from "./oauth.js";
 import { planLimits, PLANS, CMS_FREQS } from "./plans.js";
-import { genDay, resetAt, genEnabled, keyOf, reserve, UPSERT, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
+import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
 import { TONES, SECTORS, STUDIO_MAX } from "./gen-prompt.js";
 import { makeLlm, LlmError } from "./llm.js";
 import { cmsBackPath, siteConf } from "./sites.js";
@@ -18,16 +18,20 @@ export class CmsError extends Error {
 }
 const fail = (code, status = 400, extra = null) => { throw new CmsError(code, status, extra); };
 
-// platform.js reply ile aynı başlıklar (orada dışa aktarılmıyor)
-function reply(body, status, origin) {
-  const h = { "content-type": "application/json", "cache-control": "no-store" };
+// Yönlendiricideki reply ile aynı başlıklar (orada dışa aktarılmıyor); more: ek başlıklar (retry-after)
+function reply(body, status, origin, more = null) {
+  const h = { "content-type": "application/json", "cache-control": "no-store", ...(more || {}) };
   if (origin) { h["access-control-allow-origin"] = origin; h.vary = "Origin"; }
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
 
 const NO_TABLE = /no such (table|column)/i;
-const LIST_POSTS = 30, PROBE_PER_DAY = 20, MAX_INPUT = 4000, MAX_ITEMS = 500;
+const LIST_POSTS = 30, MAX_INPUT = 4000, MAX_ITEMS = 500;
+// Dış çağrı yapan uçların (probe/connect/oauth start) sınırları, gen_usage: cp kullanıcı başına günlük toplam (başarılı da sayılır),
+// ci IP öneki başına günlük (NAT'taki ekip kilitlenmesin diye yüksek), cf kullanıcı + IP öneki başına 15 dk'lık sabit pencerede
+// başarısız doğrulama (doğrulama geçerse geri verilir; üçüncü taraf sitelere parola denemeyi frenler)
+const CP_DAY = 40, CI_DAY = 100, CF_MAX = 5, CF_WIN = 15 * 60e3;
 const LANGS = ["tr", "en"], LENGTHS = ["short", "medium", "long"];
 const RID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OPTS = "_opts"; // config içinde probe seçeneklerinin anlık görüntüsü (ayar değişikliğinde seçim yeniden denetlenir)
@@ -39,7 +43,10 @@ const gate = fn => async (c, id) => {
   try {
     return await fn(c, id);
   } catch (e) {
-    if (e instanceof CmsError) return reply({ ok: false, error: e.code, ...(e.extra || {}) }, e.status, c.origin);
+    if (e instanceof CmsError) {
+      const ra = e.extra?.retry_after;
+      return reply({ ok: false, error: e.code, ...(e.extra || {}) }, e.status, c.origin, Number.isFinite(ra) ? { "retry-after": String(ra) } : null);
+    }
     if (NO_TABLE.test(String(e?.message || ""))) return reply({ ok: false, error: "not_ready" }, 503, c.origin);
     throw e;
   }
@@ -49,7 +56,7 @@ const jsonOr = (s, d) => { try { const v = JSON.parse(s ?? "null"); return v ?? 
 const str = v => (typeof v === "string" ? v : v == null ? "" : String(v));
 
 // ---- sıklık (blog otomatiği, Desktop/app-smc/BLOG-OTOMATIK.md): per_week ∈ CMS_FREQS (1/2/3/7; 7 = günde 1), plan tavanı cms_per_week ----
-// 0019'daki CHECK (per_week BETWEEN 1 AND 3) D1'de tablo yeniden kurulmadan gevşetilemez (cms_posts ON DELETE CASCADE ile bağlı):
+// cms_sites tablosundaki CHECK (per_week BETWEEN 1 AND 3) D1'de tablo yeniden kurulmadan gevşetilemez (cms_posts ON DELETE CASCADE ile bağlı):
 // sütuna en çok 3 yazılır (dbWeek), gerçek sıklık days uzunluğudur (settingsOf days.length === per_week'i zorlar) → weekOf.
 const dbWeek = n => Math.min(n, 3);
 export function weekOf(r) {
@@ -245,11 +252,25 @@ function providerOf(id) {
 // OAuth sağlayıcısı da gereken env'leri (wpcom: WPCOM_CLIENT_ID/SECRET) tanımlıysa hazır; bağlantı /app/cmsoauth/start ile
 const readyOf = (env, p) => (p.requires || []).every(k => env?.[k]) ? { ready: true } : { ready: false, reason: "not_ready" };
 
-// Dış istek yapan uçlarda (probe/connect) kullanıcı başına günlük sınır (gen_usage, kind "cp")
-async function probeLimit(c) {
-  const day = genDay(), key = await keyOf(c.env, day, "cp", `u:${c.user.id}`);
-  const row = await c.env.DB.prepare(UPSERT).bind(day, key, "cp", 1, PROBE_PER_DAY).first();
-  if (!row) fail("rate", 429);
+// Dış istekten önce üç sayaç birlikte ayrılır (reserve: tek batch, biri dolarsa artanlar geri alınır, engellenen deneme sayılmaz).
+// Dolu: 429 rate {scope day|ip|fail, retry_after sn, reset_at}; önce uzun süren kapsam bildirilir (gün dolduysa 15 dk beklemek boşuna).
+// Döner: cf satırı (doğrulama geçince guardBack ile geri verilir).
+async function probeGuard(c) {
+  const now = Date.now(), day = genDay(now), u = `u:${c.user.id}`, ip = ipPrefix(c.ip), win = Math.floor(now / CF_WIN);
+  const [cpK, ciK, cfK] = await Promise.all([keyOf(c.env, day, "cp", u), keyOf(c.env, day, "ci", ip), keyOf(c.env, day, "cf", `${u}|${win}`)]);
+  const r = await reserve(c.env.DB, day, [
+    { name: "day", kind: "cp", key: cpK, inc: 1, max: CP_DAY }, { name: "ip", kind: "ci", key: ciK, inc: 1, max: CI_DAY },
+    { name: "fail", kind: "cf", key: cfK, inc: 1, max: CF_MAX },
+  ]);
+  if (!r.ok) {
+    const scope = ["day", "ip", "fail"].find(s => r.failed.includes(s)), end = scope === "fail" ? (win + 1) * CF_WIN : Date.parse(resetAt(now));
+    fail("rate", 429, { scope, retry_after: Math.max(1, Math.ceil((end - now) / 1000)), reset_at: new Date(end).toISOString() });
+  }
+  return { day, key: cfK };
+}
+// Doğrulama geçti (ya da dış çağrı olmadı): başarısız deneme hakkı geri verilir; DB hatası yanıtı bozmaz
+async function guardBack(c, g) {
+  try { await c.env.DB.prepare(DECR).bind(1, g.day, g.key).run(); } catch (e) { console.log("cms cf", String(e?.message || "").slice(0, 80)); }
 }
 // Sağlayıcı probe'u; log yalnız kısa kod (cms-providers note); creds yalnız bellekte
 async function runProbe(c, prov, inputs) {
@@ -322,8 +343,9 @@ async function postList(c) {
 async function probe(c) {
   needPlan(c);
   const prov = providerOf(c.body.platform), inputs = inputsOf(prov, c.body.inputs);
-  await probeLimit(c);
+  const g = await probeGuard(c);
   const r = await runProbe(c, prov, inputs);
+  await guardBack(c, g);
   return ok(c, { account: account(r), options: r.options || {} });
 }
 
@@ -332,8 +354,9 @@ async function connect(c) {
   const prov = providerOf(c.body.platform), inputs = inputsOf(prov, c.body.inputs);
   const set = settingsOf(c.body.settings, DEFAULTS, freqMax(c.user));
   if (await activeCount(c) >= siteLimit(c.user)) fail("site_limit", 403);
-  await probeLimit(c);
+  const g = await probeGuard(c);
   const r = await runProbe(c, prov, inputs);
+  await guardBack(c, g); // doğrulama geçti; sonraki hatalar (seçim, site sınırı) kullanıcı hatası, başarısız deneme sayılmaz
   const opts = snapOptions(r.options), choices = checkChoices(c.body.choices, opts);
   const config = { ...(r.config || {}), ...choices, [OPTS]: opts };
   let box;
@@ -342,7 +365,7 @@ async function connect(c) {
   const sv = secret ? inputs[secret.key] : "", hint = sv.length >= 12 ? sv.slice(-4) : null;
   const acc = account(r), label = set.label || acc.name || prov.name;
   // Sınır yarışında (iki eşzamanlı bağlantı) ekleme koşulu sayacı yeniden denetler. Saklanan platform stored_as (cloudflare →
-  // github; 0019 CHECK listesinde cloudflare yok, ayrım config.host'ta)
+  // github; tablodaki CHECK listesinde cloudflare yok, ayrım config.host'ta)
   const row = await c.env.DB.prepare(
     `INSERT INTO cms_sites (user_id, site, platform, label, base_url, config, secret_box, hint, state, auto_publish, per_week, days, hour, lang, length, tone, brief, topics, next_run_at)
      SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'aktif', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
@@ -601,10 +624,11 @@ async function oauthStart(c) {
   for (const f of prov.fields || []) if (f.required && !inputs[f.key]) bad(f.key);
   const set = settingsOf(c.body.settings, DEFAULTS, freqMax(c.user));
   if (await activeCount(c) >= siteLimit(c.user)) fail("site_limit", 403);
-  await probeLimit(c);
+  const g = await probeGuard(c);
   const state = b64u(crypto.getRandomValues(new Uint8Array(32))), p = `cms/${prov.id}`, redirectTo = redirectUri(env, c.api, p);
   const url = prov.oauth.authorizeUrl(inputs, { redirectUri: redirectTo, state, clientId: clientIdOf(env, prov, inputs) });
   if (!url || !/^https:\/\//.test(url)) bad(prov.id === "ideasoft" ? "store" : "platform");
+  await guardBack(c, g); // burada dış çağrı yok; geçerli yetki adresi başarısız deneme sayılmaz
   let box;
   try { box = await encrypt(env, JSON.stringify({ site: c.site, inputs, settings: set })); } catch { fail("not_ready", 503); }
   await env.DB.batch([
@@ -748,7 +772,7 @@ function excerptOf(md) {
 }
 
 // Bildirim e-postası (25.11): gönderim/yayın başarısı ve hata (gönderilemedi, sonucu bilinmiyor, üretilemedi) sonrası kullanıcıya kısa
-// TR/EN e-posta (dil users.lang), Gmail SMTP (src/smtp.js; SMTP_USER/SMTP_PASS yoksa hiç gönderilmez). Ayar yok: varsayılan açık.
+// TR/EN e-posta (dil users.lang), Gmail SMTP (SMTP modülü; SMTP_USER/SMTP_PASS yoksa hiç gönderilmez). Ayar yok: varsayılan açık.
 // Hata e-postası kullanıcı başına günde en çok 1 (gen_usage kind 'ne', göç yok; genCleanup 2 gün sonra siler). Tik başına en çok
 // MAIL_PER_TICK e-posta (CPU/alt istek bütçesi); sığmayan bildirim düşer (kalıcı kuyruk yok; yazının durumu panelde zaten görünür).
 const MAIL_PER_TICK = 2, NOTE_MAX = 8, MAIL_TITLE = 120, READY_MAIL_MIN = 2 * 3600 * 1000;
@@ -840,7 +864,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
   const T = () => sqlTime(now()), lease = () => sqlTime(now() + LEASE_MS);
   const step = async (phase, fn) => {
     try { await fn(); return true; } catch (e) {
-      if (NO_TABLE.test(String(e?.message || ""))) return false; // 0019 uygulanmamış: sessizce çık
+      if (NO_TABLE.test(String(e?.message || ""))) return false; // cms tabloları yok: sessizce çık
       log(JSON.stringify({ cms: "tick", phase, err: str(e?.name).slice(0, 40) }));
       return true;
     }

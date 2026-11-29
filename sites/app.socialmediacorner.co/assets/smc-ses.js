@@ -1,6 +1,8 @@
 /* A4-2c · Marka sesi (G9): yalnız IG ve Reels sayfalarında, smc-app.js'ten önce defer ile yüklenir.
-   Profil yalnız bu tarayıcıda durur: localStorage['smc-ses-v1'] (her okuma/yazma try/catch). Yazılamazsa
-   bellekte kalır, sekme kapanınca silinir. Sunucu sözleşmesi form-worker/src/generate.js validateVoice ile aynı:
+   Profil bu tarayıcıda durur: localStorage['smc-ses-v1'] (her okuma/yazma try/catch). Yazılamazsa bellekte kalır,
+   sekme kapanınca silinir. Girişliyse ve GET /app/voice 200 verdiyse dialog kaydında hesabaYaz() sektörü, sıfatlardan
+   türeyen tonları, örnek metni ve yasak kelimeleri PUT /app/voice ile hesabın marka sesine birleştirir; marka adı,
+   hedef kitle, hitap ve emoji sunucuya yazılmaz. sil() yalnız yerel kopyayı siler. Üretim isteğindeki ses sınırları sunucuyla aynı:
    name ≤60, audience ≤160, adjectives ≤3 (sabit 12), banned ≤10 × ≤30, sample ≤600, address sen|siz,
    emoji none|few; toplam (name+audience+banned+sample) ≤1200. Kullanıcı metni yalnız textContent/value ile yazılır. */
 (function(){'use strict';
@@ -23,7 +25,7 @@ var depoYok=false,bellek=null,zorla=false;/* zorla: yalnız ÖRNEK ses-saklanama
 
 /* ---- saklama ve doğrulama (DOM'suz) ---- */
 function temiz(s){return String(s==null?'':s).normalize('NFC').replace(/\r\n?/g,'\n').replace(/\t/g,' ').replace(CTRL,'').replace(INVIS,'').trim().replace(/\n{3,}/g,'\n\n')}
-/* sunucu gen-prompt.js fold ile aynı: U+FE00-FE0F atlanır, harf başına TR → tek kod noktalık NFKC → küçük harf → LOOK */
+/* sunucudaki yasak kelime katlamasıyla aynı: U+FE00-FE0F atlanır, harf başına TR → tek kod noktalık NFKC → küçük harf → LOOK */
 var LOOK={'а':'a','с':'c','ԁ':'d','е':'e','һ':'h','і':'i','ј':'j','к':'k','о':'o','р':'p','ѕ':'s','у':'y','α':'a','ε':'e','ι':'i','κ':'k','ν':'v','ο':'o','ρ':'p','τ':'t','υ':'u'};
 function katla1(c){if(TRK[c])return TRK[c];var n=c.normalize('NFKC');if([...n].length===1)c=n;if(TRK[c])c=TRK[c];else{var l=c.toLowerCase();if([...l].length===1)c=l}return LOOK[c]||c}
 function katla(s){var f='';for(var c of String(s)){var k=c.codePointAt(0);if(!(k>=0xFE00&&k<=0xFE0F))f+=katla1(c)}return f}/* görünmezler temiz()'de gitti */
@@ -78,17 +80,17 @@ window.SMCSes=API;
    yazılmaz (elle yazılan ezilmesin); kabuk istekKur() gövdeyi kurarken SMCSes.stilAl() çıktısını style'a ekler.
    Hesap sesi: girişliyse bir kez GET; 401/404/503/ağ hatasında seçenek gizli kalır, kullanıcıya hata gösterilmez. */
 var EN=d.documentElement.lang==='en',SECIM_KEY='smc-ses-secim',STIL_MAX=3000,TURLER=['hesap','yerel','hazir','yok'],
-    /* fw/cms.js SECTOR_MAP istemci kopyası: brand_voice.sector → stüdyo sektör çipi; listede olmayan dolu değer Genel */
+    /* sunucu sektör eşlemesinin istemci kopyası: brand_voice.sector → stüdyo sektör çipi; listede olmayan dolu değer Genel */
     SEKTOR_ESLE={ecom:'E-ticaret',tech:'Yazılım',services:'Danışmanlık',agency:'Danışmanlık',fin:'Danışmanlık',edu:'Eğitim',health:'Sağlık',estate:'Gayrimenkul',industry:'Üretim'},
     SEKTOR_TERS={'E-ticaret':'ecom','Yazılım':'tech','Danışmanlık':'services','Eğitim':'edu','Sağlık':'health','Gayrimenkul':'estate','Üretim':'industry'},
-    /* onboarding tonu (fw/platform.js VOICE_TONES) → stüdyo ton çipi */
+    /* onboarding tonu (sunucu ton listesi) → stüdyo ton çipi */
     TON_ESLE={samimi:'samimi',kurumsal:'profesyonel',net:'profesyonel',veri:'profesyonel',ogretici:'ogretici',esprili:'cesur',ilham:'cesur'},
     TON_AD={samimi:['samimi','friendly'],kurumsal:['kurumsal','corporate'],esprili:['esprili','witty'],ogretici:['öğretici','educational'],ilham:['ilham verici','inspiring'],net:['net ve kısa','clear and brief'],veri:['veri odaklı','data-driven']},
     /* yerel profil sıfatı → stüdyo ton çipi (ilk sıfat) ve → sunucu tonu (PUT) */
     SIFAT_TON={sicak:'samimi',esprili:'cesur',yalin:'profesyonel',sakin:'profesyonel',enerjik:'cesur',uzman:'ogretici',oyuncu:'cesur',zarif:'profesyonel',dogrudan:'profesyonel',guven_veren:'profesyonel',merakli:'ogretici',mutevazi:'samimi'},
     SIFAT_SUNUCU={sicak:'samimi',esprili:'esprili',yalin:'net',sakin:'kurumsal',enerjik:'ilham',uzman:'ogretici',oyuncu:'esprili',zarif:'kurumsal',dogrudan:'net',guven_veren:'kurumsal',merakli:'ogretici',mutevazi:'samimi'},
     SIFAT_AD={sicak:['sıcak','warm'],esprili:['esprili','witty'],yalin:['yalın','plain'],sakin:['sakin','calm'],enerjik:['enerjik','energetic'],uzman:['uzman','expert'],oyuncu:['oyuncu','playful'],zarif:['zarif','elegant'],dogrudan:['doğrudan','direct'],guven_veren:['güven veren','reassuring'],merakli:['meraklı','curious'],mutevazi:['mütevazı','modest']},
-    /* fw/platform.js VOICE_MAX ve listeleri (validateVoice) */
+    /* sunucu marka sesi sınırları ve listeleri (PUT doğrulamasıyla aynı) */
     V_SEKTOR=['','agency','ecom','edu','estate','fin','food','health','industry','other','services','tech','travel'],
     V_TON=['samimi','kurumsal','esprili','ogretici','ilham','net','veri'],VMAX={tones:3,samples:3,sample:2200,banned:30,word:40};
 var hesap={durum:'bilinmez',voice:null},secimBellek=null;/* durum: bilinmez | acik (GET 200) | kapali */

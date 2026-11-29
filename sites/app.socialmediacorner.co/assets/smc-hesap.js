@@ -216,7 +216,7 @@ function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||
 function rEk(p){var r=donusR();return r?p+'?r='+encodeURIComponent(r):p}
 function girisYolu(){return yol('giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
 function hedefYol(){return donusR()||yol('gecmis')}
-function oturumBitti(){tokenSil();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
+function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
 
 /* ---- istek ---- */
 function istek(yolu,yontem,govde){
@@ -233,7 +233,7 @@ function ulasilir(){return fetch(API+'/',{method:'GET',credentials:'omit',cache:
 /* /auth/me: 200 oturum · 401 açık · 403 origin ya da yanıt okunamayıp kök no-cors ile yanıt veriyorsa kapalı · diğerleri hata */
 function yokla(){
   return istek('/auth/me').then(function(j){
-    if(j._s===200&&j.user)return {d:'oturum',user:j.user};
+    if(j._s===200&&j.user){sahipBak(j.user);return {d:'oturum',user:j.user}}
     if(j._s===401)return {d:'acik'};
     if((j._s===403&&j.error==='origin')||j._s===404||(j._s===503&&j.error==='not_ready'))return {d:'kapali'};
     if(j._s===0)return ulasilir().then(function(v){return v?{d:'kapali'}:{d:'hata',kod:'network'}});
@@ -259,7 +259,7 @@ function genelHata(j){
   if(bolumYok(j)){bildir('Bu bölüm yakında.','uyari');return}
   bildir('Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})','hata',{k:j.error||j._s});
 }
-/* 0023: ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
+/* ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
 function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Hesap sayfasına git'),{href:yol('ayarlar')}))}}
 function metinDugum(b){var c=b.childNodes;for(var i=0;i<c.length;i++)if(c[i].nodeType===3&&c[i].data.trim())return c[i];var x=d.createTextNode('');b.appendChild(x);return x}
 function mesgul(b,tr){var n=metinDugum(b),eski=n.data;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');n.data=t(tr);return function(){n.data=eski;b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}}
@@ -311,7 +311,7 @@ function girisKur(){
     if(ORNEK){zaman(function(){bitir();gitYol(hedefYol())},600);return}
     istek('/auth/login','POST',{email:ep.value.trim(),password:s.value}).then(function(j){
       bitir();
-      if(j._s===200&&j.token){tokenYaz(j.token,$('#g-hatirla').checked);location.assign(hedefYol());return}
+      if(j._s===200&&j.token){tokenYaz(j.token,$('#g-hatirla').checked);sahipBak(j.user);location.assign(hedefYol());return}
       if(j._s===401){girisHata(true);s.value='';s.focus();return}
       if(j._s===429){bildir('Çok fazla hatalı deneme. 15 dakika bekleyip yeniden dene.','hata');return}
       if(j._s===400&&j.error==='email'){hataYaz(ep,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');ep.focus();return}
@@ -374,7 +374,7 @@ function kayitKur(){
     var ts=tsTok;tsTok='';
     istek('/auth/register','POST',{name:adv,email:ep.value.trim(),password:s.value,role:'brand',consent:true,ai_consent:true,ts:ts,hp:$('#k-hp').value,t:Date.now()-T0,lang:dil}).then(function(j){
       bitir();
-      if(j._s===200&&j.token){tokenYaz(j.token,false);notBirak('Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')));return}
+      if(j._s===200&&j.token){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Hesabın açıldı. E-postana bir doğrulama bağlantısı gönderdik; içerik üretmeden önce adresini doğrula. Şimdi marka sesini tanıt.','ok');location.assign(rEk(yol('kurulum')));return}
       tsSifirla();
       if(j._s===409){
         hataYaz(ep,'Bu e-postayla bir hesap var. Giriş yap ya da şifreni sıfırla.');
@@ -436,7 +436,7 @@ function yeniKur(){
     if(ORNEK){zaman(function(){bitir();notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');gitYol(yol('giris'))},600);return}
     istek('/auth/reset','POST',{token:bilet,password:a.value}).then(function(j){
       bitir();
-      if(j._s===200&&j.token){tokenYaz(j.token,false);notBirak('Şifren yenilendi.','ok');location.assign(yol('gecmis'));return}
+      if(j._s===200&&j.token){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Şifren yenilendi.','ok');location.assign(yol('gecmis'));return}
       if(j._s===200){notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');location.assign(yol('giris'));return}
       if(j.error==='reset_invalid'){gecersiz();$('#yenile-hata a').focus();return}
       if(j._s===400&&j.error==='password'){hataYaz(a,'Şifre en az 8 karakter olmalı.');a.focus();return}
@@ -445,7 +445,7 @@ function yeniKur(){
   });
 }
 
-/* ---- e-posta doğrulama (0023; /hesap/eposta-dogrula · /en/hesap/verify-email) ----
+/* ---- e-posta doğrulama (/hesap/eposta-dogrula · /en/hesap/verify-email) ----
    Bağlantı #t=<43 karakter>. Oturum gerekmez. Jeton belleğe alınır, adres istekten ÖNCE temizlenir (geçmişte/adres çubuğunda kalmaz).
    Ağ hatası ya da sınırda "Yeniden dene" sayfayı yenilemez, bellekteki jetonla isteği yineler (jeton ancak doğrulanınca harcanır).
    Elle yenileme için jeton sessionStorage'da (DBILET) da durur; kesin sonuçta (doğrulandı, geçersiz, adres dolu) silinir. */
@@ -507,7 +507,7 @@ function planKutu(){
   k.appendChild(b);k.appendChild(el('p',null,dur));k.classList.add('st-plan');
   if(p!=='enterprise')k.appendChild(el('a','st-plan-btn',en?'Upgrade plan':'Planı yükselt',{href:en?'/en/pricing':'/fiyatlar'}));
 }
-/* A15 plan rozeti: /auth/me user.plan (yalnız smc, 0018 varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
+/* A15 plan rozeti: /auth/me user.plan (yalnız smc, sunucuda plan alanı varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
    Hesap menüsünde e-postanın altında, Ayarlar'da Ad/E-posta dökümünde ayrı satır. Deneme bittiyse üst çubuktaki Teklif al adresi. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 function teklifAdres(){var a=$('.st-teklif-ust');return (a&&a.getAttribute('href'))||(dil==='en'?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form')}
@@ -530,12 +530,30 @@ function planRozet(){
     if(s.bitti){dd.appendChild(d.createTextNode(' '));dd.appendChild(teklif('bag'))}
     r.appendChild(dd);sat.parentNode.insertBefore(r,sat.nextSibling)}
 }
-/* D: çıkışta ve hesap silmede bu cihazdaki stüdyo kayıtları silinir (son sonuç, süren blog, yerel medya yedeği, ses seçimi).
-   tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi. ust-hesap.js çıkışı aynı listeyi kullanır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-'],YEREL_TAM=['smc-ses-secim'];
+/* D: çıkışta, hesap silmede ve oturum bitince bu cihazdaki kullanıcıya ait kayıtlar silinir (son sonuç, süren blog, yerel medya
+   yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
+   çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
+   ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. */
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}})}
+/* sahip etiketi: localStorage 'smc-yerel-sahip' = kullanıcı id (metin). /auth/me 200'de ve giriş/kayıt/şifre yanıtında bakılır:
+   başka hesabın etiketi varsa önce yerel kayıtlar silinir; etiket yoksa misafir işi korunur. Sonra bu hesabın id'si yazılır. */
+var SAHIP='smc-yerel-sahip',SAHIP_ID=null;
+function sahipBak(u){if(!u||u.id==null)return;var id=String(u.id);SAHIP_ID=id;try{var s=depo('l');if(!s)return;var e=s.getItem(SAHIP);if(e===id)return;if(e)yerelTemizle();s.setItem(SAHIP,id)}catch(e){}}
+/* başka sekmede çıkış, depo temizliği ya da hesap değişimi: bu sekme girişli görünüyorsa bir kez yenilenir (misafir sekmeye
+   dokunulmaz). Sekme başına 30 sn kilit (sessionStorage) iki farklı oturumlu sekmenin birbirini sürekli yenilemesini önler. */
+function yerelDinle(){try{window.addEventListener('storage',function(e){
+  var l=depo('l');if(!l||e.storageArea!==l)return;
+  /* belirteç yalnız bu sekmede (sessionStorage): oturum öteki sekmelerden bağımsız; yenileme yok. Çıkış etiketi sildiyse
+     etiket bu hesapla yeniden yazılır ki sonraki başka hesap girişi bu sekmenin bıraktığı kayıtları temizlesin. */
+  var so=null;try{var ss0=depo('s');so=ss0&&ss0.getItem('smc-oturum')}catch(x){}
+  if(so){if((e.key===SAHIP||e.key===null)&&SAHIP_ID){try{if(!l.getItem(SAHIP))l.setItem(SAHIP,SAHIP_ID)}catch(x){}}return}
+  if(!(e.key===null||(e.key==='smc-oturum'&&!e.newValue)||(e.key===SAHIP&&e.newValue&&e.newValue!==SAHIP_ID)))return;
+  if(!SAHIP_ID&&!KULLANICI&&!tokenAl())return;
+  try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
+  location.reload()})}catch(e){}}
 function cikisKur(){$$('#cikis,#cikis-2').forEach(function(b){b.addEventListener('click',function(){
   if(bosMu(b))return;
   if(ORNEK){yerelTemizle();notBirak('Çıkış yaptın.','ok');gitYol(yol('giris'));return}
@@ -554,16 +572,28 @@ function cikisKur(){$$('#cikis,#cikis-2').forEach(function(b){b.addEventListener
 
 /* ---- veri indirme ---- */
 function indir(veri,ad){try{var u=URL.createObjectURL(new Blob([JSON.stringify(veri,null,2)],{type:'application/json'})),a=el('a',null,null,{href:u,download:ad});d.body.appendChild(a);a.click();a.remove();zaman(function(){URL.revokeObjectURL(u)},1000);return true}catch(e){return false}}
+/* indirilen dosyaya bu tarayıcıdaki panel kayıtları da eklenir (this_browser). Yalnız izin listesi; oturum jetonu, notlar ve
+   biletler asla. Her okuma try/catch, JSON değilse ham metin, değer başına ~20 KB'ta kesilir. */
+var IZINLI_TAM=['smc-ses-v1','smc-ses-secim','smc-kurgu-video','smc-kurgu-gorsel','smc-gorsel-video','smc-gorsel-gorsel','smc-gorsel-linkedin','smc-gorsel-blog','smc-anon','smc-tema','smc-dil','smc-ray','smc-cerez'],
+    IZINLI_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-'],IZIN_MAX=20000;
+function buTarayici(){
+  var o={note:dil==='en'?'Panel records kept in this device’s browser; not on our servers.':'Bu cihazın tarayıcısında tutulan panel kayıtları; sunucumuzda değil.',local:{},session:{}};
+  [['l','local'],['s','session']].forEach(function(p){try{var s=depo(p[0]);if(!s)return;
+    for(var i=0;i<s.length;i++){try{var a=s.key(i);if(typeof a!=='string'||!(IZINLI_TAM.indexOf(a)>=0||IZINLI_ON.some(function(x){return a.indexOf(x)===0})))continue;
+      var v=s.getItem(a);if(v==null)continue;if(v.length>IZIN_MAX){o[p[1]][a]=v.slice(0,IZIN_MAX);continue}
+      try{o[p[1]][a]=JSON.parse(v)}catch(e){o[p[1]][a]=v}}catch(e){}}}catch(e){}});
+  return o;
+}
 function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('click',function(){
   if(bosMu(b))return;
   if(ORNEK){
-    indir({ornek:true,profil:{ad:KULLANICI&&KULLANICI.name,eposta:KULLANICI&&KULLANICI.email,dil:dil},taslaklar:TASLAK.map(function(x){return {tarih:x.tarih,platform:x.p,konu:x.konu,metin:x.metin}})},'smc-verilerim-ORNEK.json');
+    indir({ornek:true,profil:{ad:KULLANICI&&KULLANICI.name,eposta:KULLANICI&&KULLANICI.email,dil:dil},taslaklar:TASLAK.map(function(x){return {tarih:x.tarih,platform:x.p,konu:x.konu,metin:x.metin}}),this_browser:buTarayici()},'smc-verilerim-ORNEK.json');
     bildir('ÖRNEK: Verilerin JSON dosyası olarak indirildi.','ok');return;
   }
   var bitir=mesgul(b,'Hazırlanıyor…');
   istek('/app/export').then(function(j){
     bitir();
-    if(j._s===200){delete j._s;if(indir(j,'smc-verilerim.json'))bildir('Verilerin JSON dosyası olarak indirildi.','ok');else bildir('Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.','hata');return}
+    if(j._s===200){delete j._s;j.this_browser=buTarayici();if(indir(j,'smc-verilerim.json'))bildir('Verilerin JSON dosyası olarak indirildi.','ok');else bildir('Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.','hata');return}
     genelHata(j);
   });
 })})}
@@ -956,8 +986,8 @@ function ayarKur(){
   });
 }
 
-/* ---- ayarlar: e-posta doğrulama durumu ve adres değişikliği (0023; yalnız smc /auth/me email_verified + pending_email) ----
-   email_verified yoksa (eski sunucu, 0023 yok) rozet ve kutu çıkmaz. Yeni adres doğrulanana dek users.email değişmez. */
+/* ---- ayarlar: e-posta doğrulama durumu ve adres değişikliği (yalnız smc /auth/me email_verified + pending_email) ----
+   email_verified yoksa (eski sunucu, doğrulama alanı yok) rozet ve kutu çıkmaz. Yeni adres doğrulanana dek users.email değişmez. */
 function dogrulaDurum(){
   var u=KULLANICI||{},k=$('#a-dogrula'),e=$('#a-eposta');
   $$('.smc-dogru').forEach(function(x){x.remove()});
@@ -1063,5 +1093,6 @@ girisKur();kayitKur();sifreKur();yeniKur();cikisKur();indirKur();kurulumKur();ba
 notAl();
 // Giriş ↔ kayıt geçişinde ?r= dönüş yolu korunur (stüdyo kapısı kayda ?r= ile yollar).
 (function(){var r=donusR();if(!r)return;[yol('giris'),yol('kayit')].forEach(function(p){var l=document.querySelectorAll('a[href="'+p+'"]');for(var i=0;i<l.length;i++)l[i].setAttribute('href',p+'?r='+encodeURIComponent(r))})})();
+if(!ORNEK)yerelDinle();
 if(KORUMALI)korumaliBasla();else acikBasla();
 })();

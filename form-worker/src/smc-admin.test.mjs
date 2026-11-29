@@ -1,4 +1,4 @@
-// node --test src/smc-admin.test.mjs — A13: app.socialmediacorner.co yönetim uçları (src/platform.js smcAdmin*, src/sites.js APP_ROUTES).
+// node --test src/smc-admin.test.mjs — A13: app.socialmediacorner.co yönetim uçları (platform modülü smcAdmin*, sites modülü APP_ROUTES).
 // Kapı: yönetici olmayana 404, brandcorner.co yöneticisi smc'de oturum açamaz, tablo yoksa 503 not_ready; veri c.site ile süzülür;
 // plan ucu doğrulaması ve perm_log. brandcorner.co'nun GET /app/admin'i değişmeden çalışır. D1 yerine node:sqlite.
 import { test } from "node:test";
@@ -256,7 +256,7 @@ test("A13: tablo/sütun yoksa yöneticiye 503 not_ready, üyeye yine 404; user_p
       assert.deepEqual(fail(await call("GET", p, { token: tok("M") })), [404, "not_found"], `${drop} ${p}`);
     }
   }
-  // 0018 yok (plan sütunu yok)
+  // plan göçü yok (plan sütunu yok)
   const db0 = new DatabaseSync(":memory:");
   db0.exec(SCHEMA);
   for (const m of MIGRATIONS.slice(0, -1)) db0.exec(m);
@@ -391,4 +391,88 @@ test("27.11 ek seslendirme hakkı: perm_log yoksa günlüksüz eklenir; gen_usag
   assert.ok(u.body.users.every(x => x.ses.used_month === 0 && x.ses.extra === 0));
   assert.deepEqual(fail(await s2.call("POST", "/app/admin/2/ses-ek", { token: tok("A"), body: { n: 6 } })), [503, "not_ready"]);
   assert.equal(s2.db.prepare("SELECT COUNT(*) n FROM perm_log").get().n, 0);
+});
+
+test("madde 6a: taslak ve kuyrukta ?user= süzgeci (bağlı parametre); bozuk değer 400 user; 51 satırda sayfa + süzgeç birlikte", async () => {
+  const { db, call } = setup();
+  const get = p => call("GET", p, { token: tok("A") });
+  const dr = db.prepare("INSERT INTO drafts (user_id, site, platform, topic, body) VALUES (?, ?, 'linkedin', 'k', 'g')");
+  for (let i = 0; i < 51; i++) dr.run(2, SMC);
+  dr.run(3, SMC); dr.run(5, "brandcorner.co");
+  // süzgeçsiz: 52 smc taslağı, ilk sayfa 50
+  const a = await get("/app/admin/drafts");
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.deepEqual([a.body.drafts.length, a.body.next], [50, a.body.drafts[49].id]);
+  const u2 = await get("/app/admin/drafts?user=2");
+  assert.equal(u2.body.drafts.length, 50);
+  assert.ok(u2.body.drafts.every(d => d.user_id === 2));
+  assert.equal(u2.body.next, u2.body.drafts[49].id);
+  const u2b = await get(`/app/admin/drafts?user=2&before=${u2.body.next}`);
+  assert.deepEqual([u2b.body.drafts.length, u2b.body.drafts[0].user_id, u2b.body.next], [1, 2, null]);
+  assert.ok(u2b.body.drafts[0].id < u2.body.next);
+  assert.deepEqual((await get("/app/admin/drafts?user=3")).body.drafts.map(d => [d.user_id, d.email]), [[3, "ikinci@ornek.test"]]);
+  // başka sitenin kullanıcısı ya da olmayan kimlik: boş liste
+  for (const u of ["5", "999"]) assert.deepEqual((await get(`/app/admin/drafts?user=${u}`)).body, { ok: true, drafts: [], next: null }, u);
+  db.prepare("INSERT INTO social_accounts (user_id, platform, external_id, status) VALUES (2, 'linkedin', 'e2', 'connected'), (3, 'linkedin', 'e3', 'connected')").run();
+  const job = db.prepare("INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state) VALUES (?, ?, ?, ?, 'linkedin', 'M', 'h', 'planlandi')");
+  job.run(2, SMC, 1, "e2"); job.run(3, SMC, 2, "e3"); job.run(2, SMC, 1, "e2");
+  db.prepare("INSERT INTO publish_events (job_id, from_state, to_state) VALUES (1, 'taslak', 'planlandi'), (2, 'taslak', 'planlandi'), (3, 'taslak', 'planlandi')").run();
+  const j3 = await get("/app/admin/jobs?user=3");
+  assert.equal(j3.status, 200, JSON.stringify(j3.body));
+  assert.deepEqual([j3.body.jobs.map(j => j.id), j3.body.events.map(e => e.job_id), j3.body.next], [[2], [2], null]);
+  assert.deepEqual((await get("/app/admin/jobs?user=2")).body.jobs.map(j => j.id), [3, 1]);
+  assert.deepEqual((await get("/app/admin/jobs?user=2&before=3")).body.jobs.map(j => j.id), [1]);
+  assert.deepEqual((await get("/app/admin/jobs")).body.jobs.map(j => j.id), [3, 2, 1]);
+  for (const bad of ["abc", "0", "01", "-1", "1.5", "1e3", "2%20OR%201=1", "99999999999999999"])
+    for (const p of ["drafts", "jobs"]) assert.deepEqual(fail(await get(`/app/admin/${p}?user=${bad}`)), [400, "user"], `${p} ${bad}`);
+  assert.deepEqual((await get("/app/admin/jobs?user=")).body.jobs.map(j => j.id), [3, 2, 1]); // boş değer ?before= gibi süzgeçsiz
+  // yönetici olmayana süzgeç doğrulamasından önce 404
+  assert.deepEqual(fail(await call("GET", "/app/admin/drafts?user=abc", { token: tok("M") })), [404, "not_found"]);
+});
+
+test("madde 6b: özet del_log son form silmelerini gösterir (silen e-postası, kayıt no); boşken []; brandcorner'da alan yok", async () => {
+  const { db, call } = setup();
+  const empty = await call("GET", "/app/admin", { token: tok("A") });
+  assert.deepEqual([empty.status, empty.body.del_log], [200, []]);
+  const ins = db.prepare("INSERT INTO submissions (site, page, fields, ip, ua, emailed) VALUES (?, '/iletisim', '[]', '203.0.113.1', 'x', 0)");
+  const a = Number(ins.run("socialmediacorner.co").lastInsertRowid), b = Number(ins.run("app.socialmediacorner.co").lastInsertRowid);
+  for (const id of [a, b]) assert.equal((await call("POST", `/app/admin/${id}/submission-delete`, { token: tok("A"), body: {} })).status, 200);
+  db.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (1, 2, 'plan:pro', 1), (99, 99, 'submission_delete:777', 1)").run();
+  const r = await call("GET", "/app/admin", { token: tok("A") });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.del_log.map(({ actor_id, actor_email, submission_id }) => [actor_id, actor_email, submission_id]),
+    [[99, null, 777], [1, "yonetici@ornek.test", b], [1, "yonetici@ornek.test", a]]); // silinmiş yöneticinin satırı e-postasız kalır
+  for (const x of r.body.del_log) assert.deepEqual(Object.keys(x).sort(), ["actor_email", "actor_id", "at", "id", "submission_id"]);
+  for (let i = 0; i < 105; i++) db.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (1, 1, ?, 1)").run(`submission_delete:${1000 + i}`);
+  const l = (await call("GET", "/app/admin", { token: tok("A") })).body.del_log;
+  assert.deepEqual([l.length, l[0].submission_id], [100, 1104]);
+  // okuma ucu günlüğe yazmaz
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM perm_log").get().n, 2 + 2 + 105);
+  const bc = await call("GET", "/app/admin", { token: tok("B"), origin: BC });
+  assert.equal(bc.status, 200);
+  assert.ok(!("del_log" in bc.body));
+});
+
+test("madde 6b: yönetici hesabını silince submission_delete satırı kalır, öbür perm_log satırları silinir", async () => {
+  const { pbkdf2Sync } = await import("node:crypto");
+  const db = freshDb();
+  const salt = Buffer.alloc(16, 9), pw = "parola-67890";
+  db.prepare("UPDATE users SET pass = ? WHERE id = 1").run(`pbkdf2$10000$${salt.toString("base64url")}$${pbkdf2Sync(pw, salt, 10000, 32, "sha256").toString("base64url")}`);
+  const { call } = setup(db);
+  const id = Number(db.prepare("INSERT INTO submissions (site, page, fields, ip, ua, emailed) VALUES ('socialmediacorner.co', '/iletisim', '[]', '203.0.113.1', 'x', 0)").run().lastInsertRowid);
+  assert.equal((await call("POST", `/app/admin/${id}/submission-delete`, { token: tok("A"), body: {} })).status, 200);
+  db.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (1, 1, 'plan:pro', 1), (1, 2, 'plan:pro', 1), (4, 1, 'submission_deleteX', 1)").run();
+  const r = await call("POST", "/app/account/delete", { token: tok("A"), body: { password: pw } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE id = 1").get().n, 0);
+  const rows = db.prepare("SELECT actor_id, user_id, perm FROM perm_log ORDER BY id").all().map(x => ({ ...x }));
+  assert.deepEqual(rows, [{ actor_id: 1, user_id: 1, perm: `submission_delete:${id}` }, { actor_id: 1, user_id: 2, perm: "plan:pro" }]);
+});
+
+test("madde 6b: admin.html Form silmeleri bölümü ve a18 sürümü; smc-admin.js del_log'u çizer", () => {
+  const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+  const html = readFileSync(new URL("hesap/admin.html", site), "utf8"), js = readFileSync(new URL("assets/smc-admin.js", site), "utf8");
+  assert.match(html, /<h2>Form silmeleri<\/h2><div id="ad-dellog"><\/div>/);
+  assert.match(html, /\/assets\/smc-admin\.js\?v=a18"/);
+  assert.match(js, /\$\('#ad-dellog'\)[\s\S]*?j\.del_log/);
 });

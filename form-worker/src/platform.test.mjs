@@ -14,7 +14,7 @@ registerHooks({
   },
 });
 
-const { platform, normIp, ipNet, dummyHash, noEmail } = await import("./platform.js");
+const { platform, platformSite, normIp, ipNet, dummyHash, noEmail } = await import("./platform.js");
 const { errText } = await import("./oauth.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -33,7 +33,7 @@ function d1(db) {
   return { prepare: sql => stmt(sql), batch, exec: async sql => db.exec(sql) };
 }
 
-// notify=false: 0005 uygulanmamış canlı D1 gibi (users.notify sütunu yok)
+// notify=false: notify göçü uygulanmamış canlı D1 gibi (users.notify sütunu yok)
 function freshDb(notify = true) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
@@ -964,4 +964,23 @@ test("#6 forgot: aynı anda gelen istekler e-posta sınırını (3/saat) yarış
   for (const r of rs) ok200(r);
   await Promise.all(jobs);
   assert.equal(db.prepare("SELECT count(*) n FROM auth_attempts WHERE kind = 'forgot@brandcorner.co' AND email = 'yaris@x.co'").get().n, 3);
+});
+
+test("platformSite: https şart; http yalnız localhost/127.0.0.1; DEV_ORIGINS birebir eşleşmesi önce döner", () => {
+  const env = { AUTH_HOSTS: "brandcorner.co", DEV_ORIGINS: "http://localhost:8788" };
+  assert.equal(platformSite(env, "https://brandcorner.co"), "brandcorner.co");
+  assert.equal(platformSite(env, "https://www.brandcorner.co"), "brandcorner.co");
+  assert.equal(platformSite(env, "https://pr-1.web-brandcorner.pages.dev"), "brandcorner.co");
+  assert.equal(platformSite(env, "http://localhost:8788"), "brandcorner.co");
+  for (const o of ["http://brandcorner.co", "http://www.brandcorner.co", "http://pr-1.web-brandcorner.pages.dev", "ftp://brandcorner.co",
+    "ws://brandcorner.co", "javascript://brandcorner.co", "null", "", null, "brandcorner.co"])
+    assert.equal(platformSite(env, o), null, String(o));
+  // http yerel adres: şema geçer, ama site listesinde olmadığı için yine null (DEV_ORIGINS dışı)
+  assert.equal(platformSite(env, "http://localhost:9999"), null);
+  assert.equal(platformSite(env, "http://127.0.0.1:5173"), null);
+  // Yerel adres site listesindeyse http kabul edilir; https her zaman
+  const yerel = { AUTH_HOSTS: "localhost,127.0.0.1" };
+  assert.equal(platformSite(yerel, "http://localhost:3000"), "localhost");
+  assert.equal(platformSite(yerel, "http://127.0.0.1:5173"), "127.0.0.1");
+  assert.equal(platformSite(yerel, "https://localhost"), "localhost");
 });

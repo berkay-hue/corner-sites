@@ -83,12 +83,12 @@ const ENV = {
 };
 function setup(db = freshDb(), extra = {}) {
   const env = { DB: d1(db), ...ENV, ...extra };
-  const call = async (method, path, { token = tok("A"), body, origin = APP } = {}) => {
-    const headers = { "cf-connecting-ip": "10.0.0.1", "content-type": "application/json" };
+  const call = async (method, path, { token = tok("A"), body, origin = APP, ip = "10.0.0.1" } = {}) => {
+    const headers = { "cf-connecting-ip": ip, "content-type": "application/json" };
     if (token) headers.authorization = `Bearer ${token}`;
     const req = new Request(`https://forms.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const res = await platform(req, new URL(req.url), env, origin, async () => {});
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json(), headers: res.headers };
   };
   return { db, env, call };
 }
@@ -119,7 +119,7 @@ test("CMS_ENABLED kapalı → 503 not_ready", async () => {
   assert.deepEqual([r.status, r.body.error], [503, "not_ready"]);
 });
 
-test("0019 uygulanmamış (tablo yok) → 503 not_ready", async () => {
+test("cms tabloları yok → 503 not_ready", async () => {
   const { call } = setup(freshDb({ cms: false }));
   for (const [m, p] of [["GET", "/app/cms"], ["GET", "/app/cmsposts"], ["POST", "/app/cms/1/pause"]]) {
     const r = await call(m, p, { body: m === "POST" ? {} : undefined });
@@ -572,7 +572,7 @@ test("sıklık: enterprise per_week 7 (günde 1) bağlanır; sütunda 3, yanıtt
   const r = await connect(call, tok("A"), { settings: DAILY });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual([r.body.site.per_week, r.body.site.days], [7, [1, 2, 3, 4, 5, 6, 7]]);
-  assert.equal(db.prepare("SELECT per_week FROM cms_sites WHERE id = ?").get(r.body.site.id).per_week, 3); // 0019 CHECK 1..3
+  assert.equal(db.prepare("SELECT per_week FROM cms_sites WHERE id = ?").get(r.body.site.id).per_week, 3); // tablodaki CHECK 1..3
   const l = await call("GET", "/app/cms");
   assert.equal(l.body.limits.per_week_max, 7);
   assert.equal(l.body.sites[0].per_week, 7);
@@ -1184,4 +1184,119 @@ for (const [smtp, verified, exp] of [[true, 0, 1], [false, 0, 0], [true, 1, 0]])
   if (exp) assert.deepEqual({ ...row }, { state: "duraklatildi", last_error: "email_unverified", next_run_at: null });
   else assert.equal(row.state, "aktif");
   assert.equal(out.scheduled, exp ? 0 : 1);
+});
+
+// ---- dış çağrı sınırları: cf (15 dk'da 5 başarısız, kullanıcı + IP öneki), cp (kullanıcı/gün 40), ci (IP öneki/gün 100) ----
+// Saat sabitlenir (15 dk penceresinin 1. dakikası, İstanbul öğlen): pencere ve gün sınırı testin ortasında dönmez
+const T0 = Date.parse("2030-03-12T09:01:00Z");
+async function atTime(t, ms, fn) {
+  const real = Date.now;
+  Date.now = () => ms;
+  t.after(() => { Date.now = real; });
+  return fn(v => { Date.now = () => v; });
+}
+const probeReq = (call, token = tok("A"), ip) => call("POST", "/app/cms/probe", { token, ip, body: { platform: "hubspot", inputs: { api_key: KEY } } });
+const usage = (db, kind) => db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM gen_usage WHERE kind = ?").get(kind).n;
+const authFail = () => { PROVIDERS.hubspot.probe = async () => ({ ok: false, error: "auth" }); };
+
+test("sınır cf: 5 auth hatasından sonra 6. probe 429 scope fail + Retry-After; 15 dk sonra yeniden 400 auth", async t => {
+  stubProviders(t); authFail();
+  const { db, call } = setup();
+  await atTime(t, T0, async set => {
+    for (let i = 0; i < 5; i++) {
+      const r = await probeReq(call);
+      assert.deepEqual([r.status, r.body.error], [400, "auth"], `${i}`);
+    }
+    const r = await probeReq(call);
+    assert.deepEqual([r.status, r.body.ok, r.body.error, r.body.scope], [429, false, "rate", "fail"]);
+    assert.ok(r.body.retry_after >= 1 && r.body.retry_after <= 900, String(r.body.retry_after));
+    assert.equal(r.headers.get("retry-after"), String(r.body.retry_after));
+    assert.equal(Date.parse(r.body.reset_at), T0 + r.body.retry_after * 1000);
+    assert.equal(usage(db, "cp"), 5, "engellenen deneme günlük toplama sayılmaz");
+    // connect ve oauth start aynı kilidi paylaşır
+    const c = await connect(call);
+    assert.deepEqual([c.status, c.body.scope], [429, "fail"]);
+    set(T0 + 15 * 60e3);
+    const r2 = await probeReq(call);
+    assert.deepEqual([r2.status, r2.body.error], [400, "auth"]);
+    assert.equal(r2.headers.get("retry-after"), null);
+  });
+});
+
+test("sınır cp: başarılı probe/connect cf'yi artırmaz; günlük 40'ta 429 scope day + reset_at (İstanbul gece yarısı)", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  await atTime(t, T0, async () => {
+    const c = await connect(call);
+    assert.equal(c.status, 200, JSON.stringify(c.body));
+    for (let i = 1; i < 40; i++) {
+      const r = await probeReq(call);
+      assert.equal(r.status, 200, `${i}: ${JSON.stringify(r.body)}`);
+    }
+    assert.equal(usage(db, "cf"), 0);
+    assert.equal(usage(db, "cp"), 40);
+    const r = await probeReq(call);
+    assert.deepEqual([r.status, r.body.error, r.body.scope], [429, "rate", "day"]);
+    assert.equal(r.body.reset_at, "2030-03-12T21:00:00.000Z");
+    assert.equal(r.body.retry_after, (Date.parse(r.body.reset_at) - T0) / 1000);
+    assert.equal(r.headers.get("retry-after"), String(r.body.retry_after));
+  });
+});
+
+test("sınır cf: connect'te doğrulama sonrası kullanıcı hatası (seçim) başarısız deneme sayılmaz", async t => {
+  stubProviders(t);
+  PROVIDERS.hubspot.probe = async inputs => ({ ok: true, account: { name: "Blog" }, options: { blog: { required: true, items: [{ id: "b1", name: "B1" }] } }, config: {}, creds: { api_key: inputs.api_key } });
+  const { db, call } = setup();
+  await atTime(t, T0, async () => {
+    const r = await connect(call, tok("A"), { choices: { blog: "yok" } });
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", "blog"], JSON.stringify(r.body));
+    assert.equal(usage(db, "cf"), 0);
+    assert.equal(usage(db, "cp"), 1);
+  });
+});
+
+test("sınır cf: oauth start dış çağrı yapmaz; geçerli yetki adresinde cf geri verilir, cp sayılır", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  await atTime(t, T0, async () => {
+    const r = await call("POST", "/app/cmsoauth/start", { body: { platform: "wpcom" } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([usage(db, "cf"), usage(db, "cp"), usage(db, "ci")], [0, 1, 1]);
+  });
+});
+
+test("sınır cf: aynı IP'den başka kullanıcı kilitten etkilenmez; IP değiştirmek kilidi açmaz (anahtar yalnız kullanıcı)", async t => {
+  stubProviders(t); authFail();
+  const { call } = setup();
+  await atTime(t, T0, async () => {
+    for (let i = 0; i < 5; i++) await probeReq(call);
+    assert.equal((await probeReq(call)).status, 429);
+    const m = await probeReq(call, tok("M"));
+    assert.deepEqual([m.status, m.body.error], [400, "auth"]);
+    const o = await probeReq(call, tok("A"), "10.0.0.2");
+    assert.deepEqual([o.status, o.body.error, o.body.scope], [429, "rate", "fail"]);
+  });
+});
+
+test("sınır ci: IP öneki başına günlük 100 (başka kullanıcılar da sayılır) → 429 scope ip", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  await atTime(t, T0, async () => {
+    db.prepare("INSERT INTO gen_usage (day, key, kind, n) VALUES (?, ?, 'ci', 99)").run("2030-03-12", hash("salt|2030-03-12|ci|10.0.0.9"));
+    assert.equal((await probeReq(call, tok("A"), "10.0.0.9")).status, 200);
+    const r = await probeReq(call, tok("M"), "10.0.0.9");
+    assert.deepEqual([r.status, r.body.error, r.body.scope], [429, "rate", "ip"]);
+    assert.equal((await probeReq(call, tok("M"), "10.0.0.8")).status, 200);
+  });
+});
+
+test("sağlayıcıdan gelen rate (hedef CMS 429) 400 kalır, 429'a dönmez; Retry-After yok", async t => {
+  stubProviders(t);
+  PROVIDERS.hubspot.probe = async () => ({ ok: false, error: "rate" });
+  const { call } = setup();
+  await atTime(t, T0, async () => {
+    const r = await probeReq(call);
+    assert.deepEqual([r.status, r.body.error, r.body.scope], [400, "rate", undefined]);
+    assert.equal(r.headers.get("retry-after"), null);
+  });
 });

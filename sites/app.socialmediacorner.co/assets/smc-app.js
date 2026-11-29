@@ -47,7 +47,9 @@ var HATA={
  llm_busy:{b:'Yoğunluk var, 1 dakika sonra dene.',m:'',e:'sunucu'},
  ag:{b:'Bağlantı yok.',m:'İnternete bağlanınca tekrar dene.',e:'istemci'},
  zaman:{b:'Yanıt gelmedi.',m:'',e:'istemci'},
- genel:{b:'Bir sorun oldu.',m:'Biraz sonra tekrar dene.',e:'sunucu'}
+ genel:{b:'Bir sorun oldu.',m:'Biraz sonra tekrar dene.',e:'sunucu'},
+ /* oturum kapanmış (401 login_required, hak düşmez): düğme giriş sayfasına götürür, konu sekmede saklanır; EN sayfa kendi metniyle */
+ login_required:root.lang==='en'?{b:'Your session has ended.',m:'Sign in again and retry; your topic stays in this tab.',e:'giris'}:{b:'Oturumun kapanmış.',m:'Yeniden giriş yapıp tekrar dene; konun bu sekmede saklanır.',e:'giris'}
 };
 /* G6 (K:604-611). reset_at örnek sabit; canlı geri sayım yok */
 var YEN='gece yarısı (İstanbul saati), yaklaşık 5 sa 20 dk sonra';
@@ -487,6 +489,7 @@ function hataGoster(kod,odak,sayac){
   var b=$('#hata-tekrar');b.textContent='';b.removeAttribute('aria-label');
   if(h.e==='duzenle')b.textContent='Konuyu düzenle';
   else if(h.e==='yenile')b.textContent='Sayfayı yenile';
+  else if(h.e==='giris')b.textContent=root.lang==='en'?'Sign in':'Giriş yap';
   else if(h.e==='istemci'&&D.deneme<1)b.textContent='Tekrar dene';
   else{
     var ay=el('span','ayirici','│');ay.setAttribute('aria-hidden','true');
@@ -504,6 +507,8 @@ $('#hata-tekrar').addEventListener('click',function(){
   if(h.e==='duzenle'){konu.focus();konu.select();return}
   /* tur-5: yenilemede konu ve hedef kaybolmasın; tek seferlik sekme deposu, açılışta okunup silinir */
   if(h.e==='yenile'){try{sessionStorage.setItem('smc-konu',JSON.stringify([konu.value,hedef.value]))}catch(e){}location.reload();return}
+  /* giriş: konu aynı tek seferlik depoya; giriş sayfası ?r= ile bu araca döner */
+  if(h.e==='giris'){try{sessionStorage.setItem('smc-konu',JSON.stringify([konu.value,hedef.value]))}catch(e){}location.assign((root.lang==='en'?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')));return}
   if(D.left<=0){hakYok();return}
   /* istemci hatası: aynı rid ile bir kez bedelsiz; ikinci denemede bedel etiketi */
   if(h.e==='istemci')D.deneme++;else{D.deneme=0;D.rid=yeniRid()}
@@ -613,7 +618,7 @@ bForm.addEventListener('submit',function(e){
   var nb=D.istek;prov.submit('bekleme',alanlar(bForm)).then(function(){if(nb!==D.istek)return;bBtn.textContent=eski;rizaYaz();bekleBitti()},function(h){if(nb!==D.istek)return;bBtn.textContent=eski;rizaYaz();alanHata(bEposta,$('#b-eposta-hata'),gonderHata(h))});
 });
 
-/* ---- istek (A3-1: corner-forms worker'ı; sözleşme form-worker/src/generate.js + index.js /submit) ---- */
+/* ---- istek (A3-1: corner-forms worker'ı; sözleşme sunucunun üretim uçları + /submit) ---- */
 /* yerel depo: smc-anon (rastgele kimlik, kişisel veri değil), smc-son (son başarılı üretim günü, ret için), smc-acik (araç açık görüldü) */
 function depo(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function uuid(){try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}var a=new Uint8Array(16);crypto.getRandomValues(a);a[6]=a[6]&15|64;a[8]=a[8]&63|128;var h=Array.prototype.map.call(a,function(x){return(256+x).toString(16).slice(1)}).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
@@ -633,7 +638,7 @@ function istekKur(){var g=hedef.value.replace(/\s+/g,' ').trim(),hp=$('input[nam
   if(g)q.goal=g;return q}
 function hakAl(r){if(!r)return;if(typeof r.left==='number'){D.left=Math.max(0,r.left);D.hakBilinmez=false}if(typeof r.cap==='number'&&r.cap>0)D.cap=r.cap;if(typeof r.reset_at==='string')D.reset=r.reset_at;if(r.scope==='anon'||r.scope==='ip'||r.scope==='global'||r.scope==='plan'||r.scope==='user')D.hakScope=r.scope}
 /* A5-4: oturum jetonu smc-oturum (smc-hesap.js yazar; önce sessionStorage, sonra localStorage; düz ya da {"token":…}, smc-yayin.js ile aynı okuma).
-   Yalnız okunur; depo kapalıysa ya da biçim dışıysa null → istek jetonsuz, bugünkü gibi. Sunucu geçersiz jetonda anonime düşer (401 yok). */
+   Yalnız okunur; depo kapalıysa ya da biçim dışıysa null → istek jetonsuz, bugünkü gibi. Sunucu geçersiz jetonda anonime düşer; girişin zorunlu olduğu kurulumda 401 login_required → HATA.login_required. */
 function oturumJeton(){var ds=[];try{ds.push(window.sessionStorage)}catch(e){}try{ds.push(window.localStorage)}catch(e){}
   for(var i=0;i<ds.length;i++){var v=null;try{v=ds[i]&&ds[i].getItem('smc-oturum')}catch(e){v=null}if(!v)continue;var t=v;
     if(v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t))return t}
@@ -648,7 +653,7 @@ function post(yol,govde,ms,kalici){
   if(JETON_YOL.test(yol)){var tk=oturumJeton();if(tk)o.headers.authorization='Bearer '+tk}
   return fetch(API+yol,o).then(function(r){clearTimeout(tm);if(r.status===204)return {};return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',scope:j.scope,charged:!!j.charged,left:j.left,cap:j.cap,reset_at:j.reset_at,field:j.field}},function(){throw {kod:'genel'}})},function(e){clearTimeout(tm);throw {kod:e&&e.name==='AbortError'?'zaman':'ag'}});
 }
-/* /submit (index.js): {page, fields:[[etiket, değer]], hp}; site origin'den gelir. Boş alanlar gönderilmez. */
+/* /submit (sunucunun form ucu): {page, fields:[[etiket, değer]], hp}; site origin'den gelir. Boş alanlar gönderilmez. */
 var ROL={isletme:'işletme',ajans:'ajans',serbest:'serbest'};function RIZA(){return 'Evet — metin v1 (https://app.socialmediacorner.co/'+(dilAl()==='en'?'en/privacy':'kvkk')+')'}
 function gercekProv(){return{
   linkedin:function(q){return tsAl().then(function(ts){q.ts=ts;return post('/gen/linkedin',q,46000)}).then(function(r){tsSifirla();D.acik=true;depo('smc-acik','1');var g=gunAl();if(g)depo('smc-son',g);return r},function(h){tsSifirla();throw h})},
@@ -673,7 +678,7 @@ function yenMetin(){var g='gece yarısı (İstanbul saati)';if(!D.reset)return O
 function gonderHata(h){var k=h&&h.kod;return k==='rate'?'Kısa sürede çok gönderim oldu. Birkaç dakika sonra tekrar dene.':k==='ag'?'Bağlantı yok. İnternete bağlanınca tekrar dene.':k==='zaman'?'Yanıt gelmedi. Biraz sonra tekrar dene.':'Gönderilemedi. Alanları kontrol edip tekrar dene.'}
 function alanlar(f){var o={};$$('input[name],textarea[name],select[name]',f).forEach(function(x){if(x.type==='checkbox')o[x.name]=x.checked;else if(x.type!=='radio'||x.checked)o[x.name]=x.value});return o}
 function taslakNorm(a,i){if(a&&a.kanca)return a;var rl=ARAC==='reels',L=rl?ACIS_R:ACIS,b=(rl?ACI_R:ACI)[a&&a.angle]||L[i]||L[0],o={id:b.id,no:b.no,ad:b.ad,alt:b.alt,text:String(a&&a.text||''),lang:dilAl()};if(rl)o.say=String(a&&a.say||'');if(a&&Array.isArray(a.flags)&&a.flags.length)o.flags=a.flags.slice(0,5);return o}
-function hataIsle(h){var k=h.kod||'genel';if(k==='vazgec')return;var s=typeof h.left==='number';if(s)hakAl(h);if(k==='limit'){duvarGoster(h.scope||'anon',true);return}if(k==='not_ready'){D.acik=false;depo('smc-acik',null);duvarGoster('yakinda',true);return}if(k==='llm_limit'){duvarGoster('kapasite',true);return}/* 0023: doğrulanmamış hesap (403 email_unverified, hak düşmez) */if(k==='email_unverified'){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');formNot('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.');return}if(k==='bad_input'&&/^voice/.test(h.field||'')&&window.SMCSes&&SMCSes.sunucuHata){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');SMCSes.sunucuHata(h.field);return}if(k==='too_large'||k==='slow_down'){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');if(k==='too_large'){konuHata('Metin çok uzun. Konuyu 300 karaktere indir.');konu.focus()}else{formNot('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.');kopru.hidden=true}return}hataGoster(k+(h.charged?'-charged':''),true,s)}
+function hataIsle(h){var k=h.kod||'genel';if(k==='vazgec')return;var s=typeof h.left==='number';if(s)hakAl(h);if(k==='limit'){duvarGoster(h.scope||'anon',true);return}if(k==='not_ready'){D.acik=false;depo('smc-acik',null);duvarGoster('yakinda',true);return}if(k==='llm_limit'){duvarGoster('kapasite',true);return}/* doğrulanmamış hesap (403 email_unverified, hak düşmez) */if(k==='email_unverified'){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');formNot('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.');return}if(k==='bad_input'&&/^voice/.test(h.field||'')&&window.SMCSes&&SMCSes.sunucuHata){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');SMCSes.sunucuHata(h.field);return}if(k==='too_large'||k==='slow_down'){durdur();uretMesgul(false);goster(D.kartVar?'sonuc':'bos',false);durum('');if(k==='too_large'){konuHata('Metin çok uzun. Konuyu 300 karaktere indir.');konu.focus()}else{formNot('İstek çok hızlı geldi. Birkaç saniye sonra tekrar dene.');kopru.hidden=true}return}/* login_required da HATA sözlüğünden (e:'giris') */hataGoster(k+(h.charged?'-charged':''),true,s)}
 
 /* ---- derin bağlantı: #tema=dark&teklif=1; #d=durum yalnız ÖRNEK modunda (ornek.js) ---- */
 function hashOku(){

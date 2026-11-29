@@ -92,3 +92,25 @@ test("ORNEK sahte API run hatalarını döner (yenileme yolu örnekte de çalı�
   assert.match(JS, /j=yan\(\{error:'quota'\},402\)/);
   assert.match(JS, /j=yan\(\{error:'daily_limit'\},429\)/);
 });
+
+// d) hız sınırı metni: sabit "yarın" metni yok; 429'da scope/retry_after/reset_at, 429 değilse hedef platform/site sınırı
+test("rate: probe'da sabit metin yok, hataBilgi hizMetni'ne düşer; hizMetni retry_after ve reset_at kullanır", () => {
+  assert.doesNotMatch(JS, /Bugünlük bağlantı denemesi/);
+  assert.doesNotMatch(govde("probe"), /error==='rate'/);
+  assert.match(govde("hataBilgi"), /k==='rate'\?hizMetni\(j\)/);
+  const g = govde("hizMetni");
+  assert.match(g, /j\._s!==429/);
+  assert.match(g, /retry_after/);
+  assert.match(g, /ist\(j\.reset_at\)/);
+  // davranış: yalnız bu fonksiyon, L/ist/HATA taklitleriyle (TR ve EN)
+  const yap = en => new Function("EN", "L", "ist", "HATA", g + "\nreturn hizMetni;")(en, (tr, e) => (en ? e : tr), v => (v ? "13 Mart 00:00" : ""), { rate: ["genel", "general"] });
+  const tr = yap(false), en = yap(true);
+  assert.equal(tr({ _s: 429, error: "rate", scope: "fail", retry_after: 840 }), "Çok fazla başarısız deneme. 14 dakika sonra yeniden dene.");
+  assert.equal(tr({ _s: 429, error: "rate", scope: "fail", retry_after: 5 }), "Çok fazla başarısız deneme. 1 dakika sonra yeniden dene.");
+  assert.equal(en({ _s: 429, error: "rate", scope: "fail", retry_after: 61 }), "Too many failed attempts. Try again in 2 minutes.");
+  assert.match(tr({ _s: 429, error: "rate", scope: "day", reset_at: "2030-03-12T21:00:00.000Z" }), /13 Mart 00:00 itibarıyla yenilenir/);
+  assert.match(tr({ _s: 429, error: "rate", scope: "ip", reset_at: "2030-03-12T21:00:00.000Z" }), /^Bu ağdan .*13 Mart 00:00/);
+  assert.match(en({ _s: 429, error: "rate", scope: "day", reset_at: "x" }), /resets on 13 Mart 00:00/);
+  assert.match(tr({ _s: 400, error: "rate" }), /istek sınırına takıldık/);
+  assert.equal(tr({ _s: 429, error: "rate" }), "genel");
+});

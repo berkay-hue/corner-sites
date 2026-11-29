@@ -92,6 +92,12 @@ window.smcAdminBasla=function(api){
       {b:'Eklenen hak',s:'ad-sayi',v:function(r){return '+'+sayi(r.n)}},
       {b:'Veren',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
     ],j.ses_log||[],'Henüz ek seslendirme hakkı verilmedi.');
+    /* Form kaydı silmeleri (son 100): silinen kaydın numarası ve silen yönetici; hesabı silinmişse #id */
+    tablo($('#ad-dellog'),[
+      {b:'Zaman',v:function(r){return zaman(r.at)}},
+      {b:'Kayıt no',s:'ad-sayi',v:function(r){return '#'+r.submission_id}},
+      {b:'Silen',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
+    ],j.del_log||[],'Henüz form kaydı silinmedi.');
   }
 
   /* ---- kullanıcılar ---- */
@@ -157,7 +163,7 @@ window.smcAdminBasla=function(api){
         return;
       }
       if(j._s===400||(j._s===404&&j.error==='not_found')){ph.textContent=HATA[j.error]||('Kaydedilemedi (Kod: '+(j.error||j._s)+').');return}
-      if(j._s===503&&j.error==='not_ready'){ph.textContent='Plan sütunları henüz yok (0018 göçü uygulanmalı).';return}
+      if(j._s===503&&j.error==='not_ready'){ph.textContent='Plan sütunları henüz yok (veritabanı göçü uygulanmalı).';return}
       genelHata(j);
     });
   });
@@ -214,7 +220,7 @@ window.smcAdminBasla=function(api){
     {b:'E-posta gitti',v:function(r){return r.emailed?'Evet':'Hayır'}},
     {b:'İşlem',v:function(r){return formSilDugme(r)}}
   ];
-  /* 0023 tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. İki tık: ilki "Emin misin?"e döner,
+  /* Tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. İki tık: ilki "Emin misin?"e döner,
      ikincisi siler; 5 sn içinde ikinci tık gelmezse ya da odak düğmeden çıkarsa eski haline döner. Silinen satır tablodan çıkar. */
   function formSilDugme(r){
     var b=el('button','btn btn-cizgi btn-kucuk','Sil'),bekle=null;b.type='button';

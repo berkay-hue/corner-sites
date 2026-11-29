@@ -149,9 +149,19 @@ function hataBilgi(j){
   if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return null}
   /* 403 email_unverified: CMS'te değişiklik yapan uçlar (probe, connect, settings, run, resume, cmsposts, cmsoauth) doğrulama ister */
   var bag=k==='email_unverified'?[L('Hesap sayfasına git','Go to your Account page'),HESAP]:k==='site_limit'?[L('İletişime geç','Contact us'),ILETISIM]:(k==='quota'||k==='plan_required'||k==='plan_frequency'||k==='trial_ended')?[L('Planları gör','See plans'),PLANLAR]:null;
-  var m=hataMetni(k||String(j._s));
+  var m=k==='rate'?hizMetni(j):hataMetni(k||String(j._s));
   if(k==='plan_frequency'&&siklikOk(+j.max)&&+j.max<7)m=(EN?'Your plan allows up to '+j.max+' post'+(+j.max>1?'s':'')+' a week. Daily posts are on the Enterprise plan.':'Planın haftada en çok '+j.max+' yazıya izin veriyor. Günde 1 yazı Enterprise planda.');
   return {k:k,m:m,bag:bag};
+}
+/* rate: 429 ise bizim sınırımız (probe/connect/oauth start). scope fail: 15 dk'lık başarısız deneme penceresi (retry_after sn);
+   day/ip: günlük sınır, reset_at'ta (İstanbul gece yarısı) yenilenir. 429 değilse hedef platformun/sitenin istek sınırı. */
+function hizMetni(j){
+  if(j._s!==429)return L('Platformun ya da sitenin istek sınırına takıldık. Biraz sonra yeniden dene.','We hit the platform’s or site’s rate limit. Try again shortly.');
+  if(j.scope==='fail'){var n=Math.max(1,Math.ceil((+j.retry_after||0)/60));return EN?'Too many failed attempts. Try again in '+n+' minute'+(n>1?'s':'')+'.':'Çok fazla başarısız deneme. '+n+' dakika sonra yeniden dene.'}
+  if(j.scope==='day'||j.scope==='ip'){var s=ist(j.reset_at),ag=j.scope==='ip';
+    if(s)return ag?L('Bu ağdan bugünkü bağlantı denemesi sınırı doldu. Sınır '+s+' itibarıyla yenilenir.','Today’s connection-check limit for this network is used up. It resets on '+s+'.'):L('Bugünkü bağlantı denemesi sınırın doldu. Sınır '+s+' itibarıyla yenilenir.','You’ve used up today’s connection checks. The limit resets on '+s+'.');
+    return ag?L('Bu ağdan bugünkü bağlantı denemesi sınırı doldu. Yarın yeniden dene.','Today’s connection-check limit for this network is used up. Try again tomorrow.'):L('Bugünkü bağlantı denemesi sınırın doldu. Yarın yeniden dene.','You’ve used up today’s connection checks. Try again tomorrow.')}
+  return L(HATA.rate[0],HATA.rate[1]);
 }
 function hataNot(kutu,j){var h=hataBilgi(j);if(h)not(kutu,h.m,'hata',h.bag)}
 /* kart bildirimi: saklanır (siteKart yeniden çizerken geri yazar); kart ya da bildirim alanı yoksa (kaldırılmış site) sayfa notuna */
@@ -571,7 +581,6 @@ function probe(b){
     bitti();if(akis!==a)return;
     if(j._s===200&&j.ok!==false){a.inputs=inp;a.probe=j;adim2Ciz(j);return}
     if(bolumYok(j)){not(a.fnot,hataMetni('not_ready'),'uyari');return}
-    if(j.error==='rate'){not(a.fnot,L('Bugünlük bağlantı denemesi sınırına ulaştın. Yarın yeniden dene.','You’ve hit today’s connection-check limit. Try again tomorrow.'),'hata');return}
     hataNot(a.fnot,j);
   });
 }
