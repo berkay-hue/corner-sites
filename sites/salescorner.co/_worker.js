@@ -14671,6 +14671,15 @@ async function liRoute(req, env, url, path, cfctx) {
   } catch (e) { console.log(path, e?.node, e?.message); return liJson({ ok: false, error: String(e?.message || "İşlem sırasında hata oluştu.").slice(0, 300) }, 500); }
 }
 
+// Panel (app.salescorner.co ve /app/) için CSP: önce yalnız rapor eder (Report-Only), tarayıcı konsolunda ihlaller görülür; temizse zorunlu yapılır.
+const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://jqllcrmwjxnuzxbzfydu.supabase.co wss://jqllcrmwjxnuzxbzfydu.supabase.co; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+async function appCsp(resP) {
+  const res = await resP;
+  if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const h = new Headers(res.headers); h.set("content-security-policy-report-only", APP_CSP);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
 export default {
   async fetch(req, env, cfctx) {
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, "");
@@ -14678,10 +14687,10 @@ export default {
     { const lp = path.replace(/^\/{2,}/, "/"); if (lp.startsWith("/api/li/") || lp.startsWith("/webhook/")) return liRoute(req, env, url, lp, cfctx); }
     // SaaS paneli: app.salescorner.co kökü /app/ içeriğini gösterir, arama motorlarına kapalıdır
     if (url.hostname === "app.salescorner.co") {
-      if (path === "" || path === "/index.html") return env.ASSETS.fetch(new Request(new URL("/app/", url), req));
+      if (path === "" || path === "/index.html") return appCsp(env.ASSETS.fetch(new Request(new URL("/app/", url), req)));
       if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
-    if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (!path.startsWith("/api/")) return (path === "/app" || path.startsWith("/app/")) ? appCsp(env.ASSETS.fetch(req)) : env.ASSETS.fetch(req);
     if (path.startsWith("/api/app/")) return appRoute(req, env, url, path, cfctx);
     // Browser Run tanı ucu: zinciri atlayıp doğrudan isteği ve Cloudflare tarayıcısını ayrı ayrı dener; HTML döndürmez, yalnız durum kodları.
     // Kötüye kullanılmasın diye yalnız sabit test sitelerine açıktır (ücretsiz plan günde 10 tarayıcı dakikası).
