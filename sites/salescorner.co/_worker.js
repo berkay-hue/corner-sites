@@ -2227,6 +2227,163 @@ async function bildirimCikis(req, sub) {
   return dhSayfa("Çıkış yapıldı", `<h1>Hatırlatmalardan çıktınız</h1><p>Deneme hatırlatma e-postaları artık size gönderilmeyecek. Fikrinizi değiştirirseniz Hesabım sayfasından yeniden açabilirsiniz.</p><a class="b g" href="${DH_APP}hesap">Hesabım</a>`);
 }
 
+// ---------- iyzico abonelik (app.salescorner.co) ----------
+// Gizli değerler (Pages secret): IYZICO_API_KEY, IYZICO_SECRET, IYZICO_MERCHANT_ID, IYZICO_DB_SIR.
+// Değişken: IYZICO_PLANLAR = {"baslangic_aylik":"<fiyat planı ref>", …, "ekip_yillik":"…"} (iyzico panelindeki fiyat planı kodları).
+// Biri eksikse ödeme kapalıdır: uçlar 503 döner, panel eski "teklif al" formunu gösterir.
+// Anahtar "sandbox-" ile başlıyorsa sandbox adresi kullanılır.
+// Akış: panel → POST odeme/sayfa (form, üst düzey gezinme) → iyzico ödeme formu → POST odeme/donus (iyzico) → plan açılır.
+// Yenileme/başarısız çekim iyzico webhook'u (odeme/webhook, X-IYZ-SIGNATURE-V3) ile gelir.
+const IYZ_PLAN = new Set(["baslangic", "profesyonel", "ekip"]);
+const IYZ_DONEM = new Set(["aylik", "yillik"]);
+function iyzCfg(env) {
+  const k = env.IYZICO_API_KEY, s = env.IYZICO_SECRET, m = env.IYZICO_MERCHANT_ID, d = env.IYZICO_DB_SIR;
+  if (!k || !s || !m || !d || !env.IYZICO_PLANLAR) return null;
+  let p = env.IYZICO_PLANLAR;
+  if (typeof p === "string") { try { p = JSON.parse(p); } catch { return null; } }
+  if (!p || typeof p !== "object") return null;
+  const planlar = {};
+  for (const a of IYZ_PLAN) for (const b of IYZ_DONEM) { const r = str(p[`${a}_${b}`], 80); if (r) planlar[`${a}_${b}`] = r; }
+  if (!Object.keys(planlar).length) return null;
+  return { k, s, m, d, planlar, base: String(k).startsWith("sandbox-") ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
+}
+const iyzPlanBul = (c, ref) => { for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem] = k.split("_"); return { plan, donem }; } return null; };
+const __u8hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+async function iyzHmac(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return __u8hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)));
+}
+// IYZWSv2: imza = hex(HMAC-SHA256(secret, rnd + yol + gövde))
+async function iyzFetch(c, method, yol, body) {
+  const rnd = __u8hex(crypto.getRandomValues(new Uint8Array(12)));
+  const b = body ? JSON.stringify(body) : "";
+  const sig = await iyzHmac(c.s, rnd + yol.split("?")[0] + b);
+  const auth = "IYZWSv2 " + btoa(`apiKey:${c.k}&randomKey:${rnd}&signature:${sig}`);
+  let r, j = null;
+  try {
+    r = await fetch(c.base + yol, { method, headers: { authorization: auth, "x-iyzi-rnd": rnd, "content-type": "application/json", accept: "application/json" }, body: b || undefined });
+    const t = await r.text(); try { j = t ? JSON.parse(t) : null; } catch {}
+  } catch (e) { console.log("iyzico ağ", yol.split("/").slice(0, 4).join("/"), e?.message || e); return { ok: false, j: null }; }
+  const ok = r.ok && j && j.status === "success";
+  if (!ok) console.log("iyzico hata", method, yol.split("/").slice(0, 4).join("/"), r.status, j?.errorCode || "", str(j?.errorMessage, 200));
+  return { ok, j, d: j ? (j.data || j) : null };
+}
+// Sabit zamanlı karşılaştırma
+function iyzEsit(a, b) {
+  a = String(a || "").toLowerCase(); b = String(b || "").toLowerCase();
+  if (!a || a.length !== b.length) return false;
+  let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+const IYZ_UYARI = "Ödeme şu an başlatılamadı. Lütfen biraz sonra tekrar deneyin ya da bizimle iletişime geçin.";
+// Oturum tarayıcıda köke göre tutulur: app.salescorner.co → "/", salescorner.co → "/app/"
+const iyzKok = url => url.hostname === "app.salescorner.co" ? "/" : "/app/";
+function iyzSayfa(url, baslik, ic, s = 200) {
+  return dhSayfa(baslik, `<h1>${rtEsc(baslik)}</h1>${ic}<p style="margin-top:18px"><a class="b g" href="${iyzKok(url)}#/fiyatlar">Planlara dön</a></p>`, s);
+}
+// Fatura alanları (formdan). E-posta hesaptan gelir.
+function iyzFatura(f) {
+  const ad = str(f.get("ad"), 60), soyad = str(f.get("soyad"), 60), adres = str(f.get("adres"), 300), sehir = str(f.get("sehir"), 60);
+  let tel = String(f.get("tel") || "").replace(/[^\d+]/g, "");
+  if (/^0?5\d{9}$/.test(tel)) tel = "+90" + tel.replace(/^0/, "");
+  else if (/^905\d{9}$/.test(tel)) tel = "+" + tel;
+  const kimlik = String(f.get("kimlik") || "").replace(/\D/g, "");
+  if (ad.length < 2 || soyad.length < 2) return { hata: "Ad ve soyad gerekli." };
+  if (!/^\+905\d{9}$/.test(tel)) return { hata: "Cep telefonu 05xx xxx xx xx biçiminde olmalı." };
+  if (!/^\d{10,11}$/.test(kimlik)) return { hata: "T.C. kimlik no (11 hane) ya da vergi no (10 hane) gerekli." };
+  if (adres.length < 10) return { hata: "Fatura adresi eksik görünüyor." };
+  if (sehir.length < 2) return { hata: "Şehir gerekli." };
+  return { ad, soyad, tel, kimlik, adres, sehir };
+}
+async function iyzOdemeSayfa(req, env, url) {
+  const c = iyzCfg(env);
+  if (!c) return iyzSayfa(url, "Online ödeme kapalı", "<p>Online ödeme şu an açık değil. Plan için bizimle iletişime geçebilirsiniz.</p>", 503);
+  let f; try { f = await req.formData(); } catch { return iyzSayfa(url, "İstek okunamadı", "<p>Lütfen planlar sayfasından tekrar deneyin.</p>", 400); }
+  const tok = String(f.get("access_token") || ""), apikey = String(f.get("apikey") || "");
+  const au = appAuth(new Request("https://x/", { headers: { authorization: "Bearer " + tok, apikey } }));
+  if (!au) return iyzSayfa(url, "Oturum gerekli", "<p>Oturumunuzun süresi dolmuş olabilir. Panele yeniden giriş yapıp tekrar deneyin.</p>", 401);
+  const plan = str(f.get("plan"), 20), donem = str(f.get("donem"), 10), ref = c.planlar[`${plan}_${donem}`];
+  if (!IYZ_PLAN.has(plan) || !IYZ_DONEM.has(donem) || !ref) return iyzSayfa(url, "Plan bulunamadı", "<p>Seçtiğiniz plan online ödemeye açık değil. Bizimle iletişime geçebilirsiniz.</p>", 400);
+  const fa = iyzFatura(f);
+  if (fa.hata) return iyzSayfa(url, "Fatura bilgisi eksik", `<p>${rtEsc(fa.hata)} Lütfen geri dönüp formu düzeltin.</p>`, 400);
+  const k = await sbRpc(au, "app_odeme_kontrol", {});
+  if (k.status === 401 || k.status === 403) return iyzSayfa(url, "Oturum gerekli", "<p>Oturumunuzun süresi dolmuş olabilir. Panele yeniden giriş yapıp tekrar deneyin.</p>", 401);
+  if (!k.ok || !k.j) { console.log("app_odeme_kontrol", k.status); return iyzSayfa(url, "Bir sorun oluştu", `<p>${IYZ_UYARI}</p>`, 502); }
+  if (!k.j.ok) return iyzSayfa(url, k.j.neden === "aktif" ? "Aboneliğiniz zaten var" : "Ödeme başlatılamadı",
+    k.j.neden === "aktif" ? "<p>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bizimle iletişime geçin.</p>" : `<p>${IYZ_UYARI}</p>`, 409);
+  const email = str(k.j.email, 200);
+  const adres = { contactName: `${fa.ad} ${fa.soyad}`, city: fa.sehir, country: "Turkey", address: fa.adres };
+  const r = await iyzFetch(c, "POST", "/v2/subscription/checkoutform/initialize", {
+    locale: "tr",
+    callbackUrl: `https://${url.host}/api/app/odeme/donus`,
+    pricingPlanReferenceCode: ref,
+    subscriptionInitialStatus: "ACTIVE",
+    customer: { name: fa.ad, surname: fa.soyad, email, gsmNumber: fa.tel, identityNumber: fa.kimlik, billingAddress: adres, shippingAddress: adres },
+  });
+  const icerik = r.ok ? String(r.j.checkoutFormContent || r.d.checkoutFormContent || "") : "", token = r.ok ? str(r.j.token || r.d.token, 200) : "";
+  if (!icerik || !token) return iyzSayfa(url, "Ödeme başlatılamadı", `<p>${IYZ_UYARI}</p>`, 502);
+  const s = await sbRpc(au, "app_odeme_baslat", { p_token_hash: await __hex(token), p_plan: plan, p_donem: donem });
+  if (!s.ok || !s.j?.ok) { console.log("app_odeme_baslat", s.status); return iyzSayfa(url, "Ödeme başlatılamadı", `<p>${IYZ_UYARI}</p>`, 502); }
+  const nonce = __u8hex(crypto.getRandomValues(new Uint8Array(16)));
+  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ödeme · Sales Corner</title>`
+    + `<style>body{margin:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#222}main{max-width:640px;margin:32px auto;padding:0 16px}h1{font-size:20px;margin:0 0 6px}p{margin:0 0 16px;color:#555;font-size:14px}a{color:#4f46e5}</style></head>`
+    + `<body><main><h1>Güvenli ödeme</h1><p>Kart bilgileriniz Sales Corner'a değil, doğrudan iyzico'ya iletilir. <a href="${iyzKok(url)}#/fiyatlar">Vazgeç</a></p>`
+    + `<div id="iyzipay-checkout-form" class="responsive"></div>${icerik.replace(/<script\b/gi, `<script nonce="${nonce}"`)}</main></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer",
+    "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; connect-src https://*.iyzipay.com; frame-src https:; form-action 'self' https:; base-uri 'none'; frame-ancestors 'none'` } });
+}
+// iyzico ödeme formu sonucu: tarayıcı iyzico'dan buraya POST eder (kökeni iyzico), sonuç iyzico'dan doğrulanır
+async function iyzDonus(req, env, url) {
+  const geri = d => Response.redirect(`https://${url.host}${iyzKok(url)}?odeme=${d}#/hesap`, 303);
+  const c = iyzCfg(env);
+  if (!c) return geri("hata");
+  let token = "";
+  if (req.method === "POST") { try { token = String((await req.formData()).get("token") || ""); } catch {} }
+  else token = url.searchParams.get("token") || "";
+  if (!/^[\w-]{10,200}$/.test(token)) return geri("hata");
+  const r = await iyzFetch(c, "GET", `/v2/subscription/checkoutform/${encodeURIComponent(token)}`);
+  const d = r.ok ? r.d : null;
+  if (!d || !["ACTIVE", "PENDING"].includes(String(d.subscriptionStatus || "").toUpperCase())) return geri("hata");
+  const pl = iyzPlanBul(c, d.pricingPlanReferenceCode);
+  if (!pl) { console.log("iyzico dönüş: bilinmeyen fiyat planı"); return geri("hata"); }
+  const a = await sbRpc(SB_ANON_AU, "app_odeme_aktif", {
+    p_sir: c.d, p_token_hash: await __hex(token), p_abonelik_ref: str(d.referenceCode, 80), p_musteri_ref: str(d.customerReferenceCode, 80),
+    p_plan_ref: str(d.pricingPlanReferenceCode, 80), p_plan: pl.plan, p_donem: pl.donem,
+  });
+  if (!a.ok || !a.j?.ok) { console.log("app_odeme_aktif", a.status, a.j?.neden || ""); return geri("hata"); }
+  return geri("tamam");
+}
+// iyzico webhook: abonelik yenileme çekimi başarılı/başarısız. 2xx dönmezsek iyzico yeniden dener.
+async function iyzWebhook(req, env) {
+  const c = iyzCfg(env);
+  if (!c) return new Response("kapali", { status: 503 });
+  const ham = await req.text();
+  let b; try { b = JSON.parse(ham); } catch { return new Response("bad", { status: 400 }); }
+  const tur = str(b.iyziEventType, 60), sub = str(b.subscriptionReferenceCode, 80), ord = str(b.orderReferenceCode, 80), cus = str(b.customerReferenceCode, 80);
+  if (!tur || !sub || !ord) return new Response("bad", { status: 400 });
+  const imza = req.headers.get("x-iyz-signature-v3") || "";
+  if (!iyzEsit(imza, await iyzHmac(c.s, c.m + c.s + tur + sub + ord + cus))) { console.log("iyzico webhook: imza tutmadı"); return new Response("imza", { status: 401 }); }
+  const a = await sbRpc(SB_ANON_AU, "app_odeme_olay", { p_sir: c.d, p_tur: tur, p_abonelik_ref: sub, p_order_ref: ord });
+  if (!a.ok) { console.log("app_odeme_olay", a.status); return new Response("db", { status: 500 }); }
+  return new Response("ok");
+}
+// Kullanıcının kendi aboneliğini iptal etmesi: iyzico'da yenileme durur, erişim dönem sonuna kadar sürer
+async function iyzIptal(req, env) {
+  const c = iyzCfg(env);
+  if (!c) return fail("Online ödeme şu an kapalı.", 503);
+  const au = appAuth(req);
+  if (!au) return fail("Oturum gerekli. Lütfen tekrar giriş yapın.", 401);
+  const b = await sbRpc(au, "app_abonelik_ben", {});
+  if (b.status === 401 || b.status === 403) return fail("Oturum gerekli. Lütfen tekrar giriş yapın.", 401);
+  const ab = b.ok ? b.j : null;
+  if (!ab || !ab.abonelik_ref || ab.durum === "iptal") return fail("İptal edilecek etkin bir abonelik bulunamadı.", 404);
+  const r = await iyzFetch(c, "POST", `/v2/subscription/subscriptions/${encodeURIComponent(ab.abonelik_ref)}/cancel`, {});
+  if (!r.ok) return fail("İptal şu an yapılamadı. Lütfen biraz sonra tekrar deneyin ya da bizimle iletişime geçin.", 502);
+  const x = await sbRpc(SB_ANON_AU, "app_odeme_iptal", { p_sir: c.d, p_abonelik_ref: ab.abonelik_ref });
+  if (!x.ok) console.log("app_odeme_iptal", x.status);
+  return J({ success: true, bitis: ab.bitis || null });
+}
+
 // ---- Ekip daveti: kayıt veritabanında (app_ekip_davet), davet e-postası buradan gider. Jeton yalnız e-postada, yanıtta yok. ----
 const EKIP_NEDEN = {
   uye: "Başka bir ekibin üyesisiniz; davet gönderemezsiniz.",
@@ -2297,8 +2454,27 @@ async function appRoute(req, env, url, path, cfctx) {
     try { return await bildirimCikis(req, sub); }
     catch (e) { console.log(path, e?.stack || e); return dhSayfa("Bir sorun oluştu", "<h1>Bir sorun oluştu</h1><p>Lütfen biraz sonra tekrar deneyin.</p>", 500); }
   }
+  // iyzico: ödeme formu dönüşü (tarayıcı iyzico'dan gelir) ve webhook (iyzico sunucusu) kökensizdir; sonuç iyzico'dan/imzadan doğrulanır
+  if (sub === "odeme/donus" && ["GET", "POST"].includes(req.method)) {
+    try { return await iyzDonus(req, env, url); }
+    catch (e) { console.log(path, e?.stack || e); return Response.redirect(`https://${url.host}${iyzKok(url)}?odeme=hata#/hesap`, 303); }
+  }
+  if (sub === "odeme/webhook" && req.method === "POST") {
+    try { return await iyzWebhook(req, env); }
+    catch (e) { console.log(path, e?.stack || e); return new Response("hata", { status: 500 }); }
+  }
   if (!sameSite(req)) return fail("Bu uç yalnızca salescorner.co üzerinden kullanılabilir.", 403);
+  if (sub === "odeme/sayfa" && req.method === "POST") {
+    try { return await iyzOdemeSayfa(req, env, url); }
+    catch (e) { console.log(path, e?.stack || e); return iyzSayfa(url, "Bir sorun oluştu", `<p>${IYZ_UYARI}</p>`, 500); }
+  }
   try {
+    if (sub === "odeme/durum" && req.method === "GET") {
+      // Sandbox anahtarıyla düğme yalnız ?test=1 isteyen (panelde test bayrağı açık) tarayıcıda görünür
+      const c = iyzCfg(env);
+      return J({ success: true, acik: !!c && (!c.base.includes("sandbox") || url.searchParams.get("test") === "1"), kdv: 20 });
+    }
+    if (sub === "odeme/iptal" && req.method === "POST") return await iyzIptal(req, env);
     if (sub === "takip/calistir" && req.method === "POST") return await takipCalistir(req, env);
     if (sub === "fireflies/liste" && req.method === "GET") return await ffListe(req);
     if (req.method !== "POST") return fail("Bulunamadı.", 404);

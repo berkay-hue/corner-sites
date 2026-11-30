@@ -9,7 +9,7 @@ const initialHash = location.hash;
 const sb = createClient(SB_URL, SB_ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 const $app = document.getElementById("app");
-const S = { session: null, ben: null, benErr: "", setupErr: false, planlar: null, recovery: /type=recovery/.test(initialHash), authErr: "", yillik: false };
+const S = { session: null, ben: null, benErr: "", setupErr: false, planlar: null, recovery: /type=recovery/.test(initialHash), authErr: "", yillik: false, odeme: null, abonelik: null };
 {
   const m = initialHash.match(/error_description=([^&]+)/);
   if (m) S.authErr = decodeURIComponent(m[1].replace(/\+/g, " "));
@@ -767,6 +767,129 @@ const OZ_ADIM = [
 const OZ_SEL = new Set();
 // Teklif formu aynı origin'de (/iletisim) ve aynı sekmede açılır: Supabase oturumu localStorage'da olduğundan
 // iletişim sayfası girişli kullanıcıyı tanır ve "Panele dön" gösterir. Dönüş adresi sessionStorage'a yazılır.
+// ---------- iyzico abonelik (sunucu bayrağı kapalıysa eski teklif akışı aynen kalır) ----------
+// Ödeme sayfası aynı origin'de açılır (/api/app/odeme/sayfa); iyzico dönüşü ?odeme=tamam|hata#/hesap ile panele gelir.
+const ODEME_PLAN = new Set(["baslangic", "profesyonel", "ekip"]);
+let ODM = { sec: "", hata: "", iptal: false, sonuc: "", v: {} };
+const odemeAcik = () => !!S.odeme?.acik;
+const abonelikVar = () => !!S.abonelik && ["aktif", "bekliyor", "odenmedi"].includes(S.abonelik.durum);
+async function odemeYukle() {
+  if (S.odeme) return;
+  S.odeme = { acik: false, yuk: true };
+  let acik = false, kdv = 20;
+  try { let tst = ""; try { if (localStorage.getItem("sc_odeme_test") === "1") tst = "?test=1"; } catch {}
+    const r = await api("/api/app/odeme/durum" + tst); acik = r.success === true && r.acik === true; kdv = Number(r.kdv) || 20; } catch {}
+  if (acik) {
+    try { const { data, error } = await sb.rpc("app_abonelik_ben"); S.abonelik = !error && data && typeof data === "object" && data.durum ? data : null; }
+    catch { S.abonelik = null; }
+  }
+  S.odeme = { acik, kdv };
+}
+function odemeTutar(p, yillik) {
+  const m = Number(p.aylik_tl) || 0, f = yillik ? Math.round((m * 0.8) / 10) * 10 : m;
+  const net = yillik ? f * 12 : f, kdv = Number(S.odeme?.kdv) || 20;
+  return { net, brut: Math.round(net * (1 + kdv / 100)), kdv };
+}
+function odemeForm(planlar) {
+  const p = planlar.find(x => x.kod === ODM.sec);
+  if (!p || !odemeAcik()) return "";
+  const y = S.yillik, t = odemeTutar(p, y), v = ODM.v, b = S.ben || {};
+  const ad0 = String(b.ad || "").trim().split(/\s+/), soy0 = ad0.length > 1 ? ad0.pop() : "";
+  const val = (k, d) => esc(v[k] ?? d ?? "");
+  return `<section class="card pad" id="odeme-kutu" style="margin-top:18px;max-width:760px">
+    <div class="row" style="margin-bottom:6px"><h3>${esc(p.ad)} · ${y ? "yıllık" : "aylık"} abonelik</h3><button type="button" class="linkbtn" data-odeme-kapat>Vazgeç</button></div>
+    <p style="color:var(--mute);font-size:14px;margin-bottom:14px">Fatura bilgilerinizi girin; ardından iyzico'nun güvenli ödeme sayfasında kart bilgilerinizi gireceksiniz. Kart bilgileriniz bize ulaşmaz.</p>
+    <div id="odm-m">${ODM.hata ? msg("err", esc(ODM.hata)) : ""}</div>
+    <form id="odeme-f" method="post" action="/api/app/odeme/sayfa" data-sk-noform novalidate>
+      <input type="hidden" name="access_token" value=""><input type="hidden" name="apikey" value="">
+      <input type="hidden" name="plan" value="${esc(p.kod)}"><input type="hidden" name="donem" value="${y ? "yillik" : "aylik"}">
+      <div class="grid2">
+        <div class="f"><label for="o-ad">Ad</label><input class="in" id="o-ad" name="ad" maxlength="60" autocomplete="given-name" value="${val("ad", ad0.join(" "))}" required></div>
+        <div class="f"><label for="o-soyad">Soyad</label><input class="in" id="o-soyad" name="soyad" maxlength="60" autocomplete="family-name" value="${val("soyad", soy0)}" required></div>
+        <div class="f"><label for="o-tel">Cep telefonu</label><input class="in" id="o-tel" name="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="05xx xxx xx xx" value="${val("tel")}" required></div>
+        <div class="f"><label for="o-kimlik">T.C. kimlik no ya da vergi no</label><input class="in" id="o-kimlik" name="kimlik" inputmode="numeric" maxlength="11" autocomplete="off" value="${val("kimlik")}" required></div>
+      </div>
+      <div class="f"><label for="o-adres">Fatura adresi</label><input class="in" id="o-adres" name="adres" maxlength="300" autocomplete="street-address" value="${val("adres")}" required></div>
+      <div class="grid2"><div class="f"><label for="o-sehir">Şehir</label><input class="in" id="o-sehir" name="sehir" maxlength="60" autocomplete="address-level1" value="${val("sehir")}" required></div></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""} style="margin-top:3px"><span><a href="/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
+      <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
+        <div><b style="font-size:18px">₺${fmtN(t.brut)}</b> <span style="color:var(--mute);font-size:13px">KDV dahil · ${y ? "yılda" : "ayda"} bir</span><div style="color:var(--mute);font-size:12.5px">₺${fmtN(t.net)} + %${t.kdv} KDV</div></div>
+        <button class="btn btn-p" type="submit">Ödemeye geç</button>
+      </div>
+    </form></section>`;
+}
+function odemeDogrula(f) {
+  const tel = f.tel.value.replace(/[^\d+]/g, ""), kim = f.kimlik.value.replace(/\D/g, "");
+  if (f.ad.value.trim().length < 2 || f.soyad.value.trim().length < 2) return "Ad ve soyad gerekli.";
+  if (!/^(\+?90|0)?5\d{9}$/.test(tel)) return "Cep telefonu 05xx xxx xx xx biçiminde olmalı.";
+  if (!/^\d{10,11}$/.test(kim)) return "T.C. kimlik no (11 hane) ya da vergi no (10 hane) gerekli.";
+  if (f.adres.value.trim().length < 10) return "Fatura adresini eksiksiz yazın.";
+  if (f.sehir.value.trim().length < 2) return "Şehir gerekli.";
+  if (!f.onay.checked) return "Devam etmek için koşulları onaylayın.";
+  return "";
+}
+function bindOdeme() {
+  document.querySelectorAll("[data-odeme]").forEach(x => (x.onclick = () => {
+    ODM.sec = x.dataset.odeme; ODM.hata = ""; pageFiyatlar();
+    setTimeout(() => { const k = document.getElementById("odeme-kutu"); if (k) { k.scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("o-ad")?.focus({ preventScroll: true }); } }, 0);
+  }));
+  const kap = document.querySelector("[data-odeme-kapat]");
+  if (kap) kap.onclick = () => { ODM.sec = ""; ODM.hata = ""; pageFiyatlar(); };
+  const f = document.getElementById("odeme-f");
+  if (!f) return;
+  f.oninput = () => { for (const k of ["ad", "soyad", "tel", "kimlik", "adres", "sehir"]) ODM.v[k] = f[k].value; ODM.v.onay = f.onay.checked; };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const h = odemeDogrula(f);
+    if (h) { ODM.hata = h; return setMsg("odm-m", "err", esc(h)); }
+    const btn = f.querySelector("[type=submit]");
+    busy(btn, true, "Ödeme sayfası hazırlanıyor…");
+    const { data } = await sb.auth.getSession();
+    const tok = data.session?.access_token;
+    if (!tok) { busy(btn, false); return go("giris"); }
+    f.access_token.value = tok; f.apikey.value = SB_ANON;
+    HTMLFormElement.prototype.submit.call(f);
+  };
+}
+function abonelikBolum() {
+  if (!odemeAcik() || !S.abonelik) return "";
+  const a = S.abonelik, pl = (S.planlar || PLAN_FALLBACK).find(x => x.kod === a.plan);
+  const DUR = { aktif: ["Etkin", "ok"], bekliyor: ["Onay bekliyor", "acc"], odenmedi: ["Ödeme alınamadı", "bad"], iptal: ["İptal edildi", "warn"] };
+  const [dt, dc] = DUR[a.durum] || [a.durum, ""];
+  const iptalEdilebilir = a.durum === "aktif" || a.durum === "odenmedi";
+  return `<section class="card pad" id="abonelik-bolum"><div class="row" style="margin-bottom:10px"><h3>Abonelik</h3><span class="pill ${dc}">${esc(dt)}</span></div>
+    <div id="abm">${ODM.sonuc === "tamam" ? msg("ok", "Ödemeniz alındı; planınız hesabınıza tanımlandı.") : ODM.sonuc === "hata" ? msg("err", "Ödeme tamamlanamadı. Kartınızdan çekim yapılmadıysa planlar sayfasından tekrar deneyebilirsiniz.") : ""}</div>
+    <p style="font-size:14.5px">${esc(pl?.ad || a.plan || "")} · ${a.donem === "yillik" ? "yıllık" : "aylık"} ödeme · iyzico ile kartınızdan otomatik</p>
+    <p style="color:var(--mute);font-size:14px;margin:4px 0 12px">${a.durum === "iptal" ? `Yenileme durduruldu. Planınız ${esc(fmtD(a.bitis))} tarihine kadar açık kalır.` : a.durum === "odenmedi" ? "Son yenileme ödemesi alınamadı. Kartınızı kontrol edin ya da bizimle iletişime geçin." : a.durum === "bekliyor" ? "Ödeme onayı bekleniyor; birkaç dakika içinde güncellenir." : `Sonraki yenileme: ${esc(fmtD(a.bitis))}`}</p>
+    ${iptalEdilebilir ? (ODM.iptal
+      ? `<div class="row" style="justify-content:flex-start;gap:8px"><span style="font-size:14px">Yenileme durdurulsun mu? Ödediğiniz dönemin sonuna kadar planınız açık kalır.</span><button type="button" class="btn btn-d btn-s" data-abn-iptal-ok>Aboneliği iptal et</button><button type="button" class="btn btn-g btn-s" data-abn-iptal-no>Vazgeç</button></div>`
+      : `<button type="button" class="btn btn-g btn-s" data-abn-iptal>Aboneliği iptal et</button>`) : ""}
+    </section>`;
+}
+function bindAbonelik() {
+  const i1 = document.querySelector("[data-abn-iptal]"), ok = document.querySelector("[data-abn-iptal-ok]"), no = document.querySelector("[data-abn-iptal-no]");
+  if (i1) i1.onclick = () => { ODM.iptal = true; ODM.sonuc = ""; render(); };
+  if (no) no.onclick = () => { ODM.iptal = false; render(); };
+  if (ok) ok.onclick = async () => {
+    busy(ok, true, "İptal ediliyor…");
+    const r = await api("/api/app/odeme/iptal", {});
+    if (!r.success) { busy(ok, false); return setMsg("abm", "err", esc(r.message || "İptal tamamlanamadı. Lütfen tekrar deneyin.")); }
+    ODM.iptal = false;
+    S.abonelik = { ...S.abonelik, durum: "iptal", bitis: r.bitis || S.abonelik.bitis };
+    toast("Abonelik iptal edildi; dönem sonuna kadar planınız açık");
+    render();
+  };
+}
+function odemeSonucYakala() {
+  const q = new URLSearchParams(location.search), o = q.get("odeme");
+  if (!o) return;
+  q.delete("odeme");
+  const qs = q.toString();
+  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+  if (o !== "tamam" && o !== "hata") return;
+  ODM.sonuc = o;
+  toast(o === "tamam" ? "Ödemeniz alındı ✓" : "Ödeme tamamlanamadı");
+}
 function teklifLink(msj, konu) {
   return `/iletisim?${konu ? `konu=${encodeURIComponent(konu)}&` : ""}mesaj=${encodeURIComponent(msj)}#form`;
 }
@@ -2311,31 +2434,37 @@ async function pageFiyatlar() {
   };
   const card = p => {
     const meta = PLAN_META[p.kod] || {}, cur = b.plan === p.kod && b.aktif;
-    const cta = cur ? `<span class="btn btn-g btn-w" aria-disabled="true">Mevcut planınız</span>`
+    const cta = cur && !(odemeAcik() && !abonelikVar()) ? `<span class="btn btn-g btn-w" aria-disabled="true">Mevcut planınız</span>`
+      : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? `<span class="btn btn-g btn-w" aria-disabled="true">Mevcut planınız</span>` : `<a class="btn btn-g btn-w" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>Plan değişikliği iste</a>`)
+      : odemeAcik() && ODEME_PLAN.has(p.kod) ? `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w" data-odeme="${esc(p.kod)}"${ODM.sec === p.kod ? ' aria-pressed="true"' : ""}>${cur ? "Aboneliği başlat" : "Bu planı seç"}</button>`
       : `<a class="btn ${meta.hot ? "btn-p" : p.kod === "ozel" ? "btn-g" : "btn-g"} btn-w" href="${esc(p.kod === "ozel" ? ozLink([p.ad + " paketi"]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : "Bu planı seç"}</a>`;
     if (p.kod === "ozel") return `<div class="card plan dark"><h3>${esc(p.ad)}</h3><p>${esc(meta.d)}</p><div class="price"><b>Teklif ile</b></div>
       <ul><li>Bütün araçlar, sınırsız kullanım</li><li>CRM entegrasyonu (HubSpot, Pipedrive, Salesforce…)</li><li>Şirketinize özel kişisel AI asistan</li><li>Kendi süreçlerinize göre iş akışları</li><li>Sunumlarda kendi logonuz</li><li>Özel hesap yöneticisi</li></ul>${cta}</div>`;
     const m = Number(p.aylik_tl) || 0, fiyat = y ? Math.round((m * 0.8) / 10) * 10 : m;
     return `<div class="card plan${meta.hot ? " hot" : ""}">${meta.hot ? `<span class="pill acc tag">En çok tercih edilen</span>` : ""}<h3>${esc(p.ad)}</h3><p>${esc(meta.d || "")}</p>
       <div class="price"><b>₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}${y ? " · yıllık" : ""}</span></div>
-      ${y ? `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">Yıllık ₺${fmtN(fiyat * 12)} (KDV hariç)</span>` : `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">KDV hariç</span>`}
+      ${y ? `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">Yıllık ₺${fmtN(fiyat * 12)} (KDV hariç)${odemeAcik() ? ` · KDV dahil ₺${fmtN(odemeTutar(p, true).brut)}` : ""}</span>` : `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">KDV hariç${odemeAcik() ? ` · KDV dahil ₺${fmtN(odemeTutar(p, false).brut)}` : ""}</span>`}
       <ul>${MODS.map(x => satir(p.kota, x.k)).join("")}${(meta.ek || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>${cta}</div>`;
   };
   shell(`${ph("Planlar ve fiyatlar", "Ekibinizin büyüklüğüne göre seçin; istediğiniz zaman yükseltin.", `<div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%20 indirim</em></button></div>`)}
   ${b.plan === "deneme" && b.aktif ? msg("info", `${ic("gift", 16)}<span>Ücretsiz denemedesiniz: ${daysLeft(b.bitis)} gün kaldı. Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir.</span>`) : ""}
   ${!b.aktif ? msg("warn", esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz.") : ""}
+  ${odemeAcik() && abonelikVar() ? msg("info", `Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.`) : ""}
   <div class="plans">${planlar.filter(p => p.kod !== "deneme").map(card).join("")}</div>
+  ${odemeForm(planlar)}
   <div class="faq">
     <h2 style="margin-bottom:4px">Sık sorulanlar</h2>
-    <details><summary>Plan seçince ne oluyor?</summary><p>“Bu planı seç” ile iletişim formundan talebinizi iletin; ödeme ve fatura bilgisini sizinle netleştirip planınızı hesabınıza tanımlıyoruz. Plan tanımlandığı anda yeni kotalar panelde görünür.</p></details>
+    <details><summary>Plan seçince ne oluyor?</summary><p>${odemeAcik() ? "“Bu planı seç” ile fatura bilgilerinizi girip iyzico'nun güvenli ödeme sayfasında kartınızla abone olursunuz. Ödeme onaylanınca plan hesabınıza hemen tanımlanır ve yeni kotalar panelde görünür. Faturanız e-postanıza gönderilir." : "“Bu planı seç” ile iletişim formundan talebinizi iletin; ödeme ve fatura bilgisini sizinle netleştirip planınızı hesabınıza tanımlıyoruz. Plan tanımlandığı anda yeni kotalar panelde görünür."}</p></details>
     <details><summary>Kullanım hakları nasıl sayılıyor?</summary><p>Her başarılı analiz, sekans, SEO raporu, briefing ya da toplantı analizi o ayın hakkından bir düşer. Haklar her ayın başında (Türkiye saatiyle) yenilenir; kullanılmayan haklar devretmez. Rakip takipte ise aylık hak yerine aynı anda takip edebileceğiniz firma sayısı sınırlıdır; her firma haftada bir otomatik taranır.</p></details>
     <details><summary>Yıllık ödemede ne kazanırım?</summary><p>Yıllık faturalamada aylık fiyata göre %20 indirim uygulanır.</p></details>
-    <details><summary>İptal edebilir miyim?</summary><p>Evet. Aylık planlarda dönem sonunda yenilemeyi durdurursunuz; hesabınız ve geçmiş çalışmalarınız silinmez.</p></details>
+    <details><summary>İptal edebilir miyim?</summary><p>${odemeAcik() ? "Evet. Hesabım sayfasındaki Abonelik bölümünden yenilemeyi istediğiniz an durdurursunuz; ödediğiniz dönemin sonuna kadar planınız açık kalır. Hesabınız ve geçmiş çalışmalarınız silinmez." : "Evet. Aylık planlarda dönem sonunda yenilemeyi durdurursunuz; hesabınız ve geçmiş çalışmalarınız silinmez."}</p></details>
     <details><summary>Verilerim güvende mi?</summary><p>Girdiğiniz bilgiler yalnızca istediğiniz çıktıyı üretmek için işlenir. Fireflies anahtarınız hesabınıza bağlı saklanır, sadece sizin toplantılarınızı okumak için kullanılır ve istediğiniz an kaldırabilirsiniz.</p></details>
     <details><summary>Özel AI paketi neleri kapsar?</summary><p>CRM'inize (HubSpot, Pipedrive, Salesforce vb.) bağlanan, şirketinizin satış süreçlerine ve verilerine göre kurulan kişisel AI asistan ve iş akışları. Kapsamı ihtiyacınıza göre birlikte belirleyip teklif hazırlıyoruz.</p></details>
   </div>`);
   document.querySelectorAll("[data-bill]").forEach(x => (x.onclick = () => { S.yillik = x.dataset.bill === "1"; pageFiyatlar(); }));
+  bindOdeme();
   if (!S.planlar) { await loadPlanlar(); if (route === "fiyatlar") pageFiyatlar(); }
+  if (!S.odeme) { await odemeYukle(); if (route === "fiyatlar") pageFiyatlar(); }
 }
 
 // ---------- Rakip Takip (firma firma haftalık) ----------
@@ -2803,6 +2932,7 @@ function pageHesap() {
       <div class="scroll-x"><table class="tbl"><thead><tr><th>Araç</th><th>Bu ay (${esc(b.ay || "")})</th><th>Aylık hak</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(m.ad)}</td><td>${d.kul}${m.k === "takip" ? " firma" : ""}</td><td>${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : "Plana dahil değil"}</td></tr>`; }).join("")}
       </tbody></table></div><a class="btn btn-g btn-s" href="#/fiyatlar" style="margin-top:14px">Planları gör</a></section>
+    ${abonelikBolum()}
     ${ekipBolum()}
     <section class="card pad"><div class="row" style="margin-bottom:6px"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
       ${b.fireflies ? `<p style="color:var(--mute);margin-bottom:14px">Toplantı analizi için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="row" style="justify-content:flex-start"><button class="btn btn-d btn-s" id="ffdel">Bağlantıyı kaldır</button></div><details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Anahtarı değiştir</summary><div style="margin-top:12px">${ffConnect(true)}</div></details>` : ffConnect(true)}
@@ -2823,6 +2953,8 @@ function pageHesap() {
   };
   bindFirma();
   bindBild();
+  bindAbonelik();
+  if (!S.odeme) odemeYukle().then(() => { if (route === "hesap") render(); });
   bindFfKey(render);
   const del = document.getElementById("ffdel");
   if (del) del.onclick = async () => {
@@ -3044,7 +3176,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") document.get
 sb.auth.onAuthStateChange((ev, session) => {
   S.session = session;
   if (ev === "PASSWORD_RECOVERY") { S.recovery = true; setTimeout(() => go("yeni-sifre"), 0); }
-  if (ev === "SIGNED_OUT") { tbSifirla(false); S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; LOGO_YENI = null; BILD = { v: undefined, yuk: false }; PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); if (route &&!AUTH_ROUTES.has(route)) setTimeout(render, 0); }
+  if (ev === "SIGNED_OUT") { tbSifirla(false); S.ben = null; S.odeme = null; S.abonelik = null; ODM = { sec: "", hata: "", iptal: false, sonuc: "", v: {} }; FIRMA = { v: undefined, yuk: false, err: "" }; LOGO_YENI = null; BILD = { v: undefined, yuk: false }; PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); if (route &&!AUTH_ROUTES.has(route)) setTimeout(render, 0); }
 });
 {
   const { data } = await sb.auth.getSession();
@@ -3053,6 +3185,7 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (/access_token|error_description|[?#&]type=/.test(initialHash))
     history.replaceState(null, "", location.pathname + location.search + "#/" + (S.recovery && S.session ? "yeni-sifre" : S.session ? sonraki() : "giris"));
   window.addEventListener("hashchange", render);
+  if (S.session) odemeSonucYakala();
   render();
   for (const k of Object.keys(JOBS)) if (JOBS[k].state === "run") poll(k); else if (S.session && JOBS[k].state === "err" && !JOBS[k].iade) iade(k, JOBS[k]);
 }
