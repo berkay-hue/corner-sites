@@ -2245,9 +2245,11 @@ function iyzCfg(env) {
   const planlar = {};
   for (const a of IYZ_PLAN) for (const b of IYZ_DONEM) { const r = str(p[`${a}_${b}`], 80); if (r) planlar[`${a}_${b}`] = r; }
   if (!Object.keys(planlar).length) return null;
-  return { k, s, m, d, planlar, base: String(k).startsWith("sandbox-") ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
+  // test_aylik: 1 TL'lik aylık test planı; yalnız yönetici hesabı, panelde test bayrağıyla (DB'ye baslangic/aylik yazılır)
+  const test = str(p.test_aylik, 80);
+  return { k, s, m, d, planlar, test, base: String(k).startsWith("sandbox-") ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
 }
-const iyzPlanBul = (c, ref) => { for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem] = k.split("_"); return { plan, donem }; } return null; };
+const iyzPlanBul = (c, ref) => { if (c.test && ref === c.test) return { plan: "baslangic", donem: "aylik", test: true }; for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem] = k.split("_"); return { plan, donem }; } return null; };
 const __u8hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 async function iyzHmac(secret, msg) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -2302,7 +2304,9 @@ async function iyzOdemeSayfa(req, env, url) {
   const tok = String(f.get("access_token") || ""), apikey = String(f.get("apikey") || "");
   const au = appAuth(new Request("https://x/", { headers: { authorization: "Bearer " + tok, apikey } }));
   if (!au) return iyzSayfa(url, "Oturum gerekli", "<p>Oturumunuzun süresi dolmuş olabilir. Panele yeniden giriş yapıp tekrar deneyin.</p>", 401);
-  const plan = str(f.get("plan"), 20), donem = str(f.get("donem"), 10), ref = c.planlar[`${plan}_${donem}`];
+  const testPlan = str(f.get("plan"), 20) === "test";
+  const plan = testPlan ? "baslangic" : str(f.get("plan"), 20), donem = testPlan ? "aylik" : str(f.get("donem"), 10);
+  const ref = testPlan ? c.test : c.planlar[`${plan}_${donem}`];
   if (!IYZ_PLAN.has(plan) || !IYZ_DONEM.has(donem) || !ref) return iyzSayfa(url, "Plan bulunamadı", "<p>Seçtiğiniz plan online ödemeye açık değil. Bizimle iletişime geçebilirsiniz.</p>", 400);
   const fa = iyzFatura(f);
   if (fa.hata) return iyzSayfa(url, "Fatura bilgisi eksik", `<p>${rtEsc(fa.hata)} Lütfen geri dönüp formu düzeltin.</p>`, 400);
@@ -2311,6 +2315,7 @@ async function iyzOdemeSayfa(req, env, url) {
   if (!k.ok || !k.j) { console.log("app_odeme_kontrol", k.status); return iyzSayfa(url, "Bir sorun oluştu", `<p>${IYZ_UYARI}</p>`, 502); }
   if (!k.j.ok) return iyzSayfa(url, k.j.neden === "aktif" ? "Aboneliğiniz zaten var" : "Ödeme başlatılamadı",
     k.j.neden === "aktif" ? "<p>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bizimle iletişime geçin.</p>" : `<p>${IYZ_UYARI}</p>`, 409);
+  if (testPlan && k.j.admin !== true) return iyzSayfa(url, "Plan bulunamadı", "<p>Seçtiğiniz plan online ödemeye açık değil. Bizimle iletişime geçebilirsiniz.</p>", 400);
   const email = str(k.j.email, 200);
   const adres = { contactName: `${fa.ad} ${fa.soyad}`, city: fa.sehir, country: "Turkey", address: fa.adres };
   const r = await iyzFetch(c, "POST", "/v2/subscription/checkoutform/initialize", {
@@ -2472,7 +2477,8 @@ async function appRoute(req, env, url, path, cfctx) {
     if (sub === "odeme/durum" && req.method === "GET") {
       // Sandbox anahtarıyla düğme yalnız ?test=1 isteyen (panelde test bayrağı açık) tarayıcıda görünür
       const c = iyzCfg(env);
-      return J({ success: true, acik: !!c && (!c.base.includes("sandbox") || url.searchParams.get("test") === "1"), kdv: 20 });
+      const tst = url.searchParams.get("test") === "1";
+      return J({ success: true, acik: !!c && (!c.base.includes("sandbox") || tst), test: !!c && tst && !!c.test, kdv: 20 });
     }
     if (sub === "odeme/iptal" && req.method === "POST") return await iyzIptal(req, env);
     if (sub === "takip/calistir" && req.method === "POST") return await takipCalistir(req, env);

@@ -776,14 +776,14 @@ const abonelikVar = () => !!S.abonelik && ["aktif", "bekliyor", "odenmedi"].incl
 async function odemeYukle() {
   if (S.odeme) return;
   S.odeme = { acik: false, yuk: true };
-  let acik = false, kdv = 20;
+  let acik = false, kdv = 20, test = false;
   try { let tst = ""; try { if (localStorage.getItem("sc_odeme_test") === "1") tst = "?test=1"; } catch {}
-    const r = await api("/api/app/odeme/durum" + tst); acik = r.success === true && r.acik === true; kdv = Number(r.kdv) || 20; } catch {}
+    const r = await api("/api/app/odeme/durum" + tst); acik = r.success === true && r.acik === true; kdv = Number(r.kdv) || 20; test = acik && r.test === true; } catch {}
   if (acik) {
     try { const { data, error } = await sb.rpc("app_abonelik_ben"); S.abonelik = !error && data && typeof data === "object" && data.durum ? data : null; }
     catch { S.abonelik = null; }
   }
-  S.odeme = { acik, kdv };
+  S.odeme = { acik, kdv, test };
 }
 function odemeTutar(p, yillik) {
   const m = Number(p.aylik_tl) || 0, f = yillik ? Math.round((m * 0.8) / 10) * 10 : m;
@@ -791,9 +791,12 @@ function odemeTutar(p, yillik) {
   return { net, brut: Math.round(net * (1 + kdv / 100)), kdv };
 }
 function odemeForm(planlar) {
-  const p = planlar.find(x => x.kod === ODM.sec);
+  // "test": 1 TL aylık test planı (yalnız yönetici; sunucu ayrıca denetler)
+  const test = ODM.sec === "test" && !!S.odeme?.test && !!S.ben?.admin;
+  const p = test ? { kod: "test", ad: "Test planı" } : planlar.find(x => x.kod === ODM.sec);
   if (!p || !odemeAcik()) return "";
-  const y = S.yillik, t = odemeTutar(p, y), v = ODM.v, b = S.ben || {};
+  const y = test ? false : S.yillik, v = ODM.v, b = S.ben || {};
+  const t = test ? { net: 0, brut: 1, kdv: 0 } : odemeTutar(p, y);
   const ad0 = String(b.ad || "").trim().split(/\s+/), soy0 = ad0.length > 1 ? ad0.pop() : "";
   const val = (k, d) => esc(v[k] ?? d ?? "");
   return `<section class="card pad" id="odeme-kutu" style="margin-top:18px;max-width:760px">
@@ -813,7 +816,7 @@ function odemeForm(planlar) {
       <div class="grid2"><div class="f"><label for="o-sehir">Şehir</label><input class="in" id="o-sehir" name="sehir" maxlength="60" autocomplete="address-level1" value="${val("sehir")}" required></div></div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""} style="margin-top:3px"><span><a href="/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
       <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
-        <div><b style="font-size:18px">₺${fmtN(t.brut)}</b> <span style="color:var(--mute);font-size:13px">KDV dahil · ${y ? "yılda" : "ayda"} bir</span><div style="color:var(--mute);font-size:12.5px">₺${fmtN(t.net)} + %${t.kdv} KDV</div></div>
+        <div><b style="font-size:18px">₺${fmtN(t.brut)}</b> <span style="color:var(--mute);font-size:13px">KDV dahil · ${y ? "yılda" : "ayda"} bir</span>${test ? `<div style="color:var(--mute);font-size:12.5px">Test: abonelik kaydı oluşur, hesabınızın mevcut planı değişmez. Denemeden sonra Hesabım'dan iptal edin.</div>` : `<div style="color:var(--mute);font-size:12.5px">₺${fmtN(t.net)} + %${t.kdv} KDV</div>`}</div>
         <button class="btn btn-p" type="submit">Ödemeye geç</button>
       </div>
     </form></section>`;
@@ -2451,6 +2454,7 @@ async function pageFiyatlar() {
   ${!b.aktif ? msg("warn", esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz.") : ""}
   ${odemeAcik() && abonelikVar() ? msg("info", `Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.`) : ""}
   <div class="plans">${planlar.filter(p => p.kod !== "deneme").map(card).join("")}</div>
+  ${odemeAcik() && S.odeme?.test && S.ben?.admin && !abonelikVar() ? `<section class="card pad" style="margin-top:18px;max-width:760px;border-style:dashed"><div class="row" style="justify-content:space-between;align-items:center;gap:12px"><div><h3>1 TL test aboneliği</h3><p style="color:var(--mute);font-size:13.5px">Yalnız yönetici testi: ayda ₺1 çekilir, otomatik yenilemeyi denemek içindir.</p></div><button type="button" class="btn btn-g" data-odeme="test"${ODM.sec === "test" ? ' aria-pressed="true"' : ""}>Test aboneliği başlat</button></div></section>` : ""}
   ${odemeForm(planlar)}
   <div class="faq">
     <h2 style="margin-bottom:4px">Sık sorulanlar</h2>
