@@ -117,6 +117,8 @@ function busy(btn, on, label) {
 function trErr(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e || "");
   const map = [
+    [/hesap_kapali|user is banned|user_banned/i, "Hesabınız kapatıldı. Bilgi için bizimle iletişime geçin."],
+    [/ip_engelli/i, "Bu ağdan erişim engellendi."],
     [/invalid login credentials/i, "E-posta ya da şifre hatalı."],
     [/email not confirmed/i, "E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın."],
     [/already registered|already been registered|already exists/i, "Bu e-posta ile zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
@@ -185,8 +187,9 @@ async function loadBen() {
   catch (e) {
     S.ben = null; S.benErr = trErr(e);
     // sunucu oturumu reddetti (iptal/silinmiş oturum): hata ekranında bırakma, yerel oturumu kapat → giriş
-    if (e?.status === 401 || /PGRST30[123]|jwt/i.test(`${e?.code} ${e?.message}`)) {
-      S.session = null; S.authErr = "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.";
+    const engel = /hesap_kapali|ip_engelli/.test(String(e?.message));
+    if (engel || e?.status === 401 || /PGRST30[123]|jwt/i.test(`${e?.code} ${e?.message}`)) {
+      S.session = null; S.authErr = engel ? trErr(e) : "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.";
       try { await sb.auth.signOut({ scope: "local" }); } catch {}
     }
   }
@@ -2981,8 +2984,10 @@ function pageHesap() {
 }
 
 // ---------- Yönetim (yalnızca admin) ----------
-let ADM = { rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false };
+const admBos = () => ({ rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false, olay: null, olayErr: "", olayYuk: false, oq: "", kapat: "" });
+let ADM = admBos();
 const admDurum = (r, now) => {
+  if (r.kapali) return ["Kapalı", "bad"];
   if (!r.onayli) return ["E-posta onaysız", "warn"];
   if (!r.plan) return ["Hesap açılmadı", ""];
   if (new Date(r.bitis) <= now) return ["Süresi doldu", "bad"];
@@ -3007,9 +3012,23 @@ async function pageAdmin() {
   const kisa = { rakip: "R", sekans: "S", seo: "SEO", briefing: "B", fireflies: "F", takip: "T" };
   const planAd = r => (planlar.find(p => p.kod === r.plan) || {}).ad || r.plan;
   const aktif = r => r.plan && new Date(r.bitis) > now;
-  const tabs = `<div class="tabs adm-tabs" role="tablist"><button type="button" role="tab" aria-selected="${ADM.tab === "kul"}" data-atab="kul">Kullanıcılar${rows ? ` (${fmtN(rows.length)})` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "ilt"}" data-atab="ilt">İletişim formları${yeniSay ? ` <span class="pill bad">${fmtN(yeniSay)} yeni</span>` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "mail"}" data-atab="mail">E-posta kayıtları</button></div>`;
+  const tabs = `<div class="tabs adm-tabs" role="tablist"><button type="button" role="tab" aria-selected="${ADM.tab === "kul"}" data-atab="kul">Kullanıcılar${rows ? ` (${fmtN(rows.length)})` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "ilt"}" data-atab="ilt">İletişim formları${yeniSay ? ` <span class="pill bad">${fmtN(yeniSay)} yeni</span>` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "mail"}" data-atab="mail">E-posta kayıtları</button><button type="button" role="tab" aria-selected="${ADM.tab === "ip"}" data-atab="ip">IP ve etkinlik</button></div>`;
   let body;
-  if (ADM.tab === "mail") {
+  if (ADM.tab === "ip") {
+    const ol = ADM.olay, OLAY = { oturum: "Giriş / oturum", arac: "Araç kullanımı", profil: "Profil güncelleme", yonetim_kapat: "Hesap kapatıldı", yonetim_ac: "Hesap açıldı", yonetim_ip_ban: "IP yasaklandı", yonetim_ip_ac: "IP yasağı kaldırıldı" };
+    const olAd = o => OLAY[o] || o;
+    body = `<section class="card pad" style="margin-bottom:16px"><h3 style="margin-bottom:12px">IP yasakla</h3><div id="ibm"></div>
+    <form id="ibf" data-sk-noform><div class="adm-grid adm-ban">
+      <div class="f" style="margin:0"><label for="ibi">IP adresi ya da aralık</label><input class="in" id="ibi" required maxlength="64" placeholder="Ör. 203.0.113.7 ya da 203.0.113.0/24" autocomplete="off"></div>
+      <div class="f" style="margin:0"><label for="ibn">Neden (isteğe bağlı)</label><input class="in" id="ibn" maxlength="200" autocomplete="off"></div>
+      <button class="btn btn-p" type="submit">Yasakla</button></div>
+      <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Yasaklı ağdan gelen kullanıcılar uygulamayı kullanamaz; yöneticiler etkilenmez. En geniş aralık IPv4'te /16, IPv6'da /32.</p></form>
+    ${ADM.olayErr ? "" : !ol ? "" : (ol.ban || []).length ? `<h4 style="margin:18px 0 8px">Yasaklı IP'ler (${fmtN(ol.ban.length)})</h4><div class="scroll-x"><table class="tbl"><thead><tr><th>IP / aralık</th><th>Neden</th><th>Ekleyen</th><th>Tarih</th><th></th></tr></thead><tbody>${ol.ban.map(b => `<tr><td><code>${esc(b.ip)}</code></td><td>${esc(b.neden || "—")}</td><td style="font-size:13px">${esc(b.ekleyen || "—")}</td><td style="font-size:13px">${fmtDT(b.olusturma)}</td><td><button class="btn btn-g btn-s" data-ipac="${esc(b.ip)}">Yasağı kaldır</button></td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--mute);margin:14px 0 0">Yasaklı IP yok.</p>`}</section>
+  <section class="card" style="margin-bottom:16px"><div class="res-h adm-bar"><h3>IP adresleri (son 30 gün)</h3><form class="adm-f" id="oqf" data-sk-noform><input class="in" id="oq" placeholder="Ara: e-posta, IP, ayrıntı" value="${esc(ADM.oq)}"><button class="btn btn-g btn-s" type="submit">Ara</button></form></div>
+    ${ADM.olayErr ? `<div class="res-b">${msg("err", esc(ADM.olayErr))}</div>` : !ol ? `<div class="empty"><div class="spin"></div></div>` : (ol.ipler || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>IP</th><th>Hesap</th><th>Kayıt</th><th>Son görülme</th><th>Kullanıcılar</th><th></th></tr></thead><tbody>${ol.ipler.map(x => `<tr><td><code>${esc(x.ip)}</code>${x.yasakli ? ` <span class="pill bad">Yasaklı</span>` : ""}</td><td>${x.hesap > 1 ? `<span class="pill warn">${fmtN(x.hesap)} hesap</span>` : fmtN(x.hesap)}</td><td style="font-size:13px">${fmtN(x.olay)}</td><td style="font-size:13px">${fmtDT(x.son)}</td><td style="font-size:13px">${(x.emailler || []).map(esc).join("<br>")}${x.hesap > (x.emailler || []).length ? `<br><span class="adm-sub">+${fmtN(x.hesap - x.emailler.length)} daha</span>` : ""}</td><td>${x.yasakli ? "" : `<button class="btn btn-g btn-s" data-ipban="${esc(x.ip)}">Yasakla</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="res-b"><p style="color:var(--mute);margin:0">${ADM.oq ? "Sonuç yok." : "Henüz IP kaydı yok. Kullanıcılar uygulamayı kullandıkça burada görünür."}</p></div>`}</section>
+  <section class="card"><div class="res-h adm-bar"><h3>Kim ne yaptı</h3></div>
+    ${ADM.olayErr ? "" : !ol ? `<div class="empty"><div class="spin"></div></div>` : (ol.olay || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>${ol.olay.map(o => `<tr><td style="font-size:13px;white-space:nowrap">${fmtDT(o.zaman)}</td><td style="font-size:13px">${esc(o.email || "—")}</td><td><span class="pill ${/^yonetim/.test(o.olay) ? "acc" : ""}">${esc(olAd(o.olay))}</span></td><td style="font-size:13px">${esc(o.detay || "—")}</td><td style="font-size:13px"><code>${esc(o.ip || "—")}</code>${o.ua ? `<br><span class="adm-sub adm-ua" title="${esc(o.ua)}">${esc(String(o.ua).slice(0, 60))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="hint adm-not">Son 300 kayıt. Kayıtlar 12 ay saklanır, sonra otomatik silinir.</p>` : `<div class="res-b"><p style="color:var(--mute);margin:0">${ADM.oq ? "Sonuç yok." : "Henüz kayıt yok."}</p></div>`}</section>`;
+  } else if (ADM.tab === "mail") {
     const ml = ADM.mail, TUR = { d1: "1. gün · hoş geldiniz", d7: "7. gün · yarı yol", d12: "12. gün · 2 gün kaldı", d14: "14. gün · son gün" };
     const turAd = t => TUR[t] || t;
     body = `<section class="card"><div class="res-h adm-bar"><h3>Deneme hatırlatma e-postaları</h3></div>
@@ -3057,8 +3076,8 @@ async function pageAdmin() {
     <td style="font-size:13px">${!r.plan ? "—" : aktif(r) ? `${fmtD(r.bitis)}<br><span class="adm-sub">${daysLeft(r.bitis)} gün kaldı</span>` : fmtD(r.bitis)}</td>
     <td style="font-size:13px">${Object.entries(r.kullanim || {}).map(([k, v]) => `${kisa[k] || esc(k)} ${esc(v)}`).join(" · ") || "—"}</td>
     <td style="font-size:13px">${esc(r.takip_adet ?? 0)}</td>
-    <td style="font-size:13px">${fmtDT(r.son_giris)}</td>
-    <td><div class="adm-act"><button class="btn btn-g btn-s" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">Düzenle</button>${r.onayli ? "" : `<button class="btn btn-g btn-s" data-rmail="dogrula" data-em="${esc(r.email)}">Doğrulama e-postası</button>`}<button class="btn btn-g btn-s" data-rmail="sifre" data-em="${esc(r.email)}">Şifre yenileme e-postası</button></div></td></tr>`; }).join("") || `<tr><td colspan="8" style="color:var(--mute)">Sonuç yok.</td></tr>`}
+    <td style="font-size:13px">${fmtDT(r.son_giris)}${r.son_ip ? `<br><span class="adm-sub"><code>${esc(r.son_ip)}</code></span>` : ""}</td>
+    <td>${ADM.kapat === r.email ? `<div class="adm-act adm-kapat"><input class="in" data-kneden maxlength="200" placeholder="Neden (isteğe bağlı)" aria-label="Kapatma nedeni"><button class="btn btn-p btn-s" data-konay="${esc(r.email)}">Kapatmayı onayla</button><button class="btn btn-g btn-s" data-kvaz>Vazgeç</button></div>` : `<div class="adm-act"><button class="btn btn-g btn-s" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">Düzenle</button>${r.onayli ? "" : `<button class="btn btn-g btn-s" data-rmail="dogrula" data-em="${esc(r.email)}">Doğrulama e-postası</button>`}<button class="btn btn-g btn-s" data-rmail="sifre" data-em="${esc(r.email)}">Şifre yenileme e-postası</button>${r.admin ? "" : r.kapali ? `<button class="btn btn-g btn-s" data-kac="${esc(r.email)}" title="${esc(r.kapali_neden || "")}">Hesabı aç</button>` : `<button class="btn btn-g btn-s adm-tehlike" data-kapat="${esc(r.email)}">Hesabı kapat</button>`}</div>`}</td></tr>`; }).join("") || `<tr><td colspan="8" style="color:var(--mute)">Sonuç yok.</td></tr>`}
   </tbody></table></div>`}</section>`;
   }
   shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.", `<button class="btn btn-g btn-s" id="ayen" type="button">Yenile</button>`)}
@@ -3072,9 +3091,35 @@ async function pageAdmin() {
   </div>
   ${tabs}${body}`);
   document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => { ADM.tab = b.dataset.atab; pageAdmin(); }));
-  document.getElementById("ayen").onclick = async e => { busy(e.currentTarget, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null]); if (route === "admin") pageAdmin(); };
+  document.getElementById("ayen").onclick = async e => { busy(e.currentTarget, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; ADM.olay = null; ADM.olayErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null, ADM.tab === "ip" ? loadOlay() : null]); if (route === "admin") pageAdmin(); };
   const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { set(el.value); const pos = el.selectionStart; pageAdmin(); const n = document.getElementById(id); n.focus(); n.setSelectionRange(pos, pos); }; };
-  if (ADM.tab === "ilt") {
+  if (ADM.tab === "ip") {
+    const BAN_HATA = { ip_gecersiz: "Geçerli bir IP adresi ya da aralık girin (ör. 203.0.113.7 veya 203.0.113.0/24).", aralik_genis: "Aralık çok geniş. IPv4'te en geniş /16, IPv6'da /32 yasaklanabilir.", sunucu_ip: "Bu adres sunucu altyapısına ait, yasaklanamaz.", kendi_ip: "Kendi IP adresinizi yasaklayamazsınız." };
+    const banYap = async (ip, ban, neden, btn) => {
+      busy(btn, true, "…");
+      try {
+        const r = await rpc("app_admin_ip_ban", { p_ip: ip, p_ban: ban, p_neden: neden || null });
+        if (r && r.ok === false) { busy(btn, false); return { ok: false, t: BAN_HATA[r.neden] || "İşlem yapılamadı." }; }
+        ADM.olay = null; await loadOlay();
+        return { ok: true, t: ban ? `${ip} yasaklandı ✓` : `${ip} yasağı kaldırıldı ✓` };
+      } catch (err) { busy(btn, false); return { ok: false, t: trErr(err) }; }
+    };
+    const ibf = document.getElementById("ibf");
+    ibf.onsubmit = async e => {
+      e.preventDefault();
+      const ip = ibf.ibi.value.trim(); if (!ip) return;
+      const r = await banYap(ip, true, ibf.ibn.value.trim(), ibf.querySelector("[type=submit]"));
+      if (!r.ok) return setMsg("ibm", "err", esc(r.t));
+      toast(r.t); if (route === "admin") pageAdmin();
+    };
+    document.querySelectorAll("[data-ipban]").forEach(b => (b.onclick = () => { ibf.ibi.value = b.dataset.ipban; ibf.ibn.focus(); ibf.scrollIntoView({ behavior: "smooth", block: "center" }); }));
+    document.querySelectorAll("[data-ipac]").forEach(b => (b.onclick = async () => {
+      const r = await banYap(b.dataset.ipac, false, null, b);
+      toast(r.t); if (r.ok && route === "admin") pageAdmin();
+    }));
+    const oqf = document.getElementById("oqf");
+    oqf.onsubmit = async e => { e.preventDefault(); ADM.oq = oqf.oq.value.trim().slice(0, 100); ADM.olay = null; ADM.olayErr = ""; pageAdmin(); };
+  } else if (ADM.tab === "ilt") {
     keepFocus("iq", v => (ADM.iq = v));
     const iy = document.getElementById("iy"); if (iy) iy.onchange = () => { ADM.yeni = iy.checked; pageAdmin(); };
     document.querySelectorAll("[data-okundu]").forEach(b => (b.onclick = async () => {
@@ -3116,10 +3161,27 @@ async function pageAdmin() {
       busy(b, false); toast(r.t);
     }));
     document.querySelectorAll("[data-edit]").forEach(x => (x.onclick = () => { af.ae.value = x.dataset.edit; af.ap.value = x.dataset.plan; af.ag.focus(); af.scrollIntoView({ behavior: "smooth", block: "center" }); }));
+    const KAP_HATA = { kullanici_yok: "Kullanıcı bulunamadı.", admin_kapatilamaz: "Yönetici hesabı kapatılamaz." };
+    const kapatYap = async (email, kapat, neden, btn) => {
+      busy(btn, true, "…");
+      try {
+        const r = await rpc("app_admin_hesap_kapat", { p_email: email, p_kapat: kapat, p_neden: neden || null });
+        if (r && r.ok === false) { busy(btn, false); toast(KAP_HATA[r.neden] || "İşlem yapılamadı."); return; }
+        ADM.kapat = ""; ADM.olay = null;
+        toast(kapat ? `${email} hesabı kapatıldı ✓` : `${email} hesabı yeniden açıldı ✓`);
+        ADM.rows = null; await loadAdm();
+      } catch (err) { busy(btn, false); toast(trErr(err)); return; }
+      if (route === "admin") pageAdmin();
+    };
+    document.querySelectorAll("[data-kapat]").forEach(b => (b.onclick = () => { ADM.kapat = b.dataset.kapat; pageAdmin(); const n = document.querySelector("[data-kneden]"); if (n) n.focus(); }));
+    document.querySelectorAll("[data-kvaz]").forEach(b => (b.onclick = () => { ADM.kapat = ""; pageAdmin(); }));
+    document.querySelectorAll("[data-konay]").forEach(b => (b.onclick = () => { const n = b.parentElement.querySelector("[data-kneden]"); kapatYap(b.dataset.konay, true, n ? n.value.trim() : "", b); }));
+    document.querySelectorAll("[data-kac]").forEach(b => (b.onclick = () => kapatYap(b.dataset.kac, false, null, b)));
   }
   const mailYukle = ADM.tab === "mail" && !ADM.mail && !ADM.mailErr && !ADM.mailYuk;
-  if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle) {
-    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null]);
+  const olayYukle = ADM.tab === "ip" && !ADM.olay && !ADM.olayErr && !ADM.olayYuk;
+  if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle || olayYukle) {
+    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
     if (route === "admin") pageAdmin();
   }
 }
@@ -3144,6 +3206,12 @@ async function loadMail() {
     ADM.mail = data || { log: [], aday: [], cikan: 0 }; ADM.mailErr = "";
   } catch (e) { ADM.mailErr = trErr(e); }
   ADM.mailYuk = false;
+}
+async function loadOlay() {
+  ADM.olayYuk = true;
+  try { ADM.olay = (await rpc("app_admin_olaylar", { p_q: ADM.oq || null })) || { olay: [], ban: [], ipler: [] }; ADM.olayErr = ""; }
+  catch (e) { ADM.olayErr = trErr(e); }
+  ADM.olayYuk = false;
 }
 async function loadAdm() {
   try { ADM.rows = (await rpc("app_admin_liste")) || []; ADM.err = ""; }
@@ -3172,7 +3240,7 @@ document.addEventListener("click", async e => {
     sh.classList.remove("open");
   }
   else if (t.hasAttribute("data-menu")) document.getElementById("shell")?.classList.toggle("open");
-  else if (t.hasAttribute("data-logout")) { tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; LOGO_YENI = null; BILD = { v: undefined, yuk: false }; ADM = { rows: null, err: "", q: "" }; FF = { list: null, err: "", sel: "" }; TK = { list: null, err: "", edit: null, sil: "", run: {} }; PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); go("giris"); }
+  else if (t.hasAttribute("data-logout")) { tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; LOGO_YENI = null; BILD = { v: undefined, yuk: false }; ADM = admBos(); FF = { list: null, err: "", sel: "" }; TK = { list: null, err: "", edit: null, sil: "", run: {} }; PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); go("giris"); }
   else if (t.hasAttribute("data-firma-yenile")) { FIRMA = { v: undefined, yuk: false, err: "" }; render(); }
   else if (t.dataset.paylas) paylas(t.dataset.paylas, t);
   else if (t.dataset.payKapat) payKapat(t.dataset.payKapat, t);

@@ -1662,12 +1662,19 @@ const APP_MOD = {
 };
 const appAuth = req => {
   const a = req.headers.get("authorization") || "", k = req.headers.get("apikey") || "";
-  return /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(a) && /^[\w.-]{20,}$/.test(k) ? { a, k } : null;
+  if (!(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(a) && /^[\w.-]{20,}$/.test(k))) return null;
+  // İstemci IP/UA'sı Supabase'e iletilir (etkinlik kaydı + IP yasağı); veritabanı bu başlığa yalnız
+  // Workers çıkış IP'sinden gelince güvenir.
+  const ip = (req.headers.get("CF-Connecting-IP") || "").trim().slice(0, 64);
+  const ua = (req.headers.get("user-agent") || "").slice(0, 300);
+  return { a, k, ip: /^[0-9a-fA-F:.]+$/.test(ip) ? ip : "", ua };
 };
 async function sbRpc(au, fn, args) {
+  const h = { authorization: au.a, apikey: au.k, "content-type": "application/json" };
+  if (au.ip) { h["x-istemci-ip"] = au.ip; if (au.ua) h["x-istemci-ua"] = au.ua.replace(/[^\x20-\x7e]/g, ""); }
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { authorization: au.a, apikey: au.k, "content-type": "application/json" },
+    headers: h,
     body: JSON.stringify(args || {}),
   });
   const t = await r.text();
@@ -1692,6 +1699,10 @@ async function appGate(req, modul) {
   if (!au) return { res: fail("Oturum gerekli. Lütfen tekrar giriş yapın.", 401) };
   const k = await sbRpc(au, "app_kontrol", { p_modul: modul });
   if (k.status === 401 || k.status === 403) return { res: fail("Oturum gerekli. Lütfen tekrar giriş yapın.", 401) };
+  if (k.status === 423) {
+    const kap = /hesap_kapali/.test(String(k.j && k.j.message));
+    return { res: J({ success: false, neden: kap ? "hesap_kapali" : "ip_engelli", message: kap ? "Hesabınız kapatıldı. Bilgi için bizimle iletişime geçin." : "Bu ağdan erişim engellendi." }, 403) };
+  }
   if (!k.ok || !k.j) { console.log("app_kontrol", k.status, JSON.stringify(k.j).slice(0, 200)); return { res: fail("Hesap bilgisi alınamadı, lütfen tekrar deneyin.", 502) }; }
   if (!k.j.ok) return { res: J({ success: false, neden: k.j.neden, message: APP_NEDEN[k.j.neden] || "Bu işlem şu an yapılamıyor." }, k.j.neden === "plan" ? 403 : 402) };
   return { au, d: k.j };
