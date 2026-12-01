@@ -130,7 +130,10 @@ export const redirectUri = (env, api, p) => `${String(env?.OAUTH_REDIRECT_BASE |
 // Kaynak social_accounts: "connected" (son senkron hatalıysa "error") ya da "error"; pending/revoked → available.
 // Bağlı satır platform yapılandırılmamış ya da rol artık bağlayamıyor olsa da connected/error döner: kullanıcı
 // bağı koparabilmeli. Tablo yoksa (0001 uygulanmamış) bağlı satır yoktur.
-export async function listConnections(env, userId, role = "influencer") {
+// site verilirse bağlı Instagram/LinkedIn satırına izin: { yayin|dm: { acik, verildi } } eklenir (yalnız bu sitede açılabilen
+// ya da token'da zaten verilmiş ek kapsamlar): acik = bayraklar bu sitede kapsamı istemeye izin veriyor (writeScope/botScope),
+// verildi = token'ın scope metninde var. Panel "izin ver" düğmesini buna göre çizer (connect izin: ["yayin"|"dm"]).
+export async function listConnections(env, userId, role = "influencer", site = null) {
   let rows = new Map();
   if (env?.DB) {
     try {
@@ -138,6 +141,15 @@ export async function listConnections(env, userId, role = "influencer") {
         "SELECT platform, handle, status, error, updated_at, connected_at, created_at FROM social_accounts WHERE user_id = ? AND status IN ('connected', 'error')",
       ).bind(userId).all();
       rows = new Map(results.map(r => [r.platform, r]));
+    } catch (e) {
+      if (!missing(e)) throw e;
+    }
+  }
+  const scopes = new Map();
+  if (site && env?.DB && rows.size) {
+    try {
+      const { results = [] } = await env.DB.prepare("SELECT platform, scope FROM oauth_tokens WHERE user_id = ?").bind(userId).all();
+      for (const t of results) scopes.set(t.platform, t.scope);
     } catch (e) {
       if (!missing(e)) throw e;
     }
@@ -150,7 +162,10 @@ export async function listConnections(env, userId, role = "influencer") {
     const r = OAUTH.includes(p) ? rows.get(p) : null;
     if (r) {
       const status = r.status === "error" || r.error ? "error" : "connected";
-      return SYNCED.includes(p) ? row(status, null, null, r) : row(status, NO_DATA, "no_data", r);
+      const out = SYNCED.includes(p) ? row(status, null, null, r) : row(status, NO_DATA, "no_data", r);
+      const iz = site ? izinDurum(env, site, p, scopes.get(p)) : null;
+      if (iz) out.izin = iz;
+      return out;
     }
     if (!CONNECTABLE[role]?.includes(p)) return row("no_api", NO_DATA, "no_data");
     if (!configured) return row("not_configured", NOT_CONFIGURED, "not_configured");
@@ -189,7 +204,10 @@ export function returnBase(env, origin, site) {
 // önizlemeleri); dönüş adresi returnBase + sitenin sabit dönüş yolu (src/sites.js backPath, kullanıcının diline göre;
 // brandcorner /panel). Yol istekten alınmaz; callback yalnız burada kaydedilen adrese yönlendirir (açık yönlendirme yok).
 // PKCE'li sağlayıcıda code_verifier şifreli olarak state satırına yazılır, takasta (finishOAuth) gönderilir.
-export async function startOAuth(env, userId, p, { api, origin, site, user }) {
+// izin (isteğe bağlı): undefined → eski davranış, bayrağın açtığı ek kapsamların hepsi istenir (brandcorner paneli).
+// Dizi → yalnız istenenler ("yayin" yazma, "dm" chatbot DM; yine bayrak kapısından geçerse) + token'da zaten verilmiş ek
+// kapsamlar (yeniden bağlama verilmiş izni düşürmesin). Boş dizi = temel bağlantı (App Review öncesi herkes bağlanabilsin).
+export async function startOAuth(env, userId, p, { api, origin, site, user }, izin = undefined) {
   const state = b64u(crypto.getRandomValues(new Uint8Array(32))), redirect = redirectUri(env, api, p);
   const verifier = PROVIDERS[p].pkce ? b64u(crypto.getRandomValues(new Uint8Array(32))) : null;
   await env.DB.batch([
@@ -199,8 +217,18 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }) {
     ).bind(await sha256(state), userId, p, `${returnBase(env, origin, site)}${backPath(site, user?.lang)}`, redirect,
       verifier && await encrypt(env, verifier), `+${STATE_MINUTES} minutes`),
   ]);
-  // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; IG ayırıcısı ","
-  const extra = [writeScope(env, site, p), botScope(env, site, p)].filter(Boolean).join(",") || null;
+  // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; sağlayıcının ayırıcısıyla (IG ",")
+  const kapi = { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
+  let ekler = Object.values(kapi).filter(Boolean);
+  if (izin !== undefined) {
+    const istek = new Set(Array.isArray(izin) ? izin : []);
+    const verilen = await verilenKapsam(env, userId, p);
+    ekler = [...new Set([
+      ...Object.keys(kapi).filter(k => istek.has(k) && kapi[k]).map(k => kapi[k]),
+      ...Object.values(ekKapsam(p)).filter(x => verilen.includes(x)),
+    ])];
+  }
+  const extra = ekler.join(PROVIDERS[p].scope.includes(",") ? "," : " ") || null;
   return authorizeUrl(env, p, state, redirect, verifier && await pkceChallenge(verifier), extra);
 }
 
@@ -222,6 +250,31 @@ export const BOT_DM_SCOPE = "instagram_business_manage_messages";
 export function botScope(env, site, p) {
   return p === "instagram" && site === "app.socialmediacorner.co" && env?.BOT_ENABLED === "1" && env?.BOT_IG_ENABLED === "1"
     ? BOT_DM_SCOPE : null;
+}
+// Platformun isteğe bağlı ek kapsamları: { yayin?, dm? }
+export const IZINLER = Object.freeze(["yayin", "dm"]);
+export const ekKapsam = p => ({
+  ...(Object.hasOwn(WRITE_SCOPE, p) ? { yayin: WRITE_SCOPE[p] } : {}),
+  ...(p === "instagram" ? { dm: BOT_DM_SCOPE } : {}),
+});
+const kapsamlar = scope => String(scope ?? "").split(/[\s,]+/).filter(Boolean);
+async function verilenKapsam(env, userId, p) {
+  try {
+    return kapsamlar((await env.DB.prepare("SELECT scope FROM oauth_tokens WHERE user_id = ? AND platform = ?").bind(userId, p).first())?.scope);
+  } catch (e) {
+    if (!missing(e)) throw e;
+    return [];
+  }
+}
+// listConnections için: { yayin|dm: { acik, verildi } }; hiçbiri yoksa null
+export function izinDurum(env, site, p, scope) {
+  const var_ = kapsamlar(scope), kapi = { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
+  const out = {};
+  for (const [k, sc] of Object.entries(ekKapsam(p))) {
+    const acik = !!kapi[k], verildi = var_.includes(sc);
+    if (acik || verildi) out[k] = { acik, verildi };
+  }
+  return Object.keys(out).length ? out : null;
 }
 // Token'ın scope metninde (virgül ya da boşluk ayrılı) yazma kapsamı var mı
 export const hasWriteScope = (scope, p) =>
@@ -268,6 +321,12 @@ export async function disconnectOAuth(env, userId, p, f = fetch) {
   if (p === "instagram") {
     try {
       await env.DB.prepare("UPDATE social_accounts SET scoped_id = NULL WHERE user_id = ? AND platform = ?").bind(userId, p).run();
+    } catch (e) {
+      if (!/no such (table|column)/i.test(e?.message || "")) throw e;
+    }
+    // Hesap koptu: chatbot'un Instagram kanalı da kapanır ve hesap kimliği bırakılır (0022 yoksa tablo yoktur)
+    try {
+      await env.DB.prepare("UPDATE chatbots SET ig_aktif = 0, ig_hesap = NULL WHERE user_id = ? AND (ig_aktif = 1 OR ig_hesap IS NOT NULL)").bind(userId).run();
     } catch (e) {
       if (!/no such (table|column)/i.test(e?.message || "")) throw e;
     }
@@ -1498,8 +1557,8 @@ export async function metaCallback(req, url, env, f = fetch) {
   if (req.method === "GET" && kind === "delete") {
     const code = url.searchParams.get("code") || "";
     if (!DELETE_CODE.test(code)) return page("Geçersiz silme kodu.\n\nInvalid deletion code.", 400);
-    return page(`Silme isteği ${code} tamamlandı. brandcorner'da bu Instagram hesabına ait gönderi, ölçüm, kitle ve bağlantı verisi kalmadı.\n\n`
-      + `Deletion request ${code} is complete. brandcorner holds no post, metric, audience or connection data for this Instagram account.`, 200);
+    return page(`Silme isteği ${code} tamamlandı. Corner Group uygulamalarında (Brand Corner, Social Media Corner) bu Instagram hesabına ait gönderi, ölçüm, kitle, bağlantı ve chatbot kanal verisi kalmadı.\n\n`
+      + `Deletion request ${code} is complete. Corner Group apps (Brand Corner, Social Media Corner) hold no post, metric, audience, connection or chatbot channel data for this Instagram account.`, 200);
   }
   if (req.method !== "POST") return page("İzin verilmeyen yöntem", 405);
   if (!env?.[PROVIDERS.instagram.secret]) return page(NOT_CONFIGURED, 503);

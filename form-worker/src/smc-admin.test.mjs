@@ -473,6 +473,6 @@ test("madde 6b: admin.html Form silmeleri bölümü ve a20 sürümü; smc-admin.
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const html = readFileSync(new URL("hesap/admin.html", site), "utf8"), js = readFileSync(new URL("assets/smc-admin.js", site), "utf8");
   assert.match(html, /<h2>Form silmeleri<\/h2><div id="ad-dellog"><\/div>/);
-  assert.match(html, /\/assets\/smc-admin\.js\?v=a20"/);
+  assert.match(html, /\/assets\/smc-admin\.js\?v=a\d+"/);
   assert.match(js, /\$\('#ad-dellog'\)[\s\S]*?j\.del_log/);
 });

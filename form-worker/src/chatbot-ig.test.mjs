@@ -23,7 +23,7 @@ const { keyOf, genDay } = await import("./generate.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
-const BASE = ["0001_metrics", "0002_oauth", "0018_plans"].map(n => read(`../migrations/${n}.sql`));
+const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 const BOT = read("../migrations/0022_chatbot.sql");
 
 function d1(db) {
@@ -473,4 +473,63 @@ test("kanal/ig: hesap kendi başka botunda → 409 ig_baska_botta {id,ad}; başk
   assert.deepEqual([r2.status, r2.body.error, "bot" in r2.body], [409, "ig_kullanilamiyor", false]);
   assert.equal(s.abone.length, 0);
   assert.equal(s.db.prepare("SELECT ig_aktif FROM chatbots WHERE id = ?").get(b2).ig_aktif, 0);
+});
+
+// ---------- kapatılan hesap, bağlantı kesme, seçmeli izin ----------
+test("webhook: hesabı kapatılmış (disabled_at) kullanıcının botu IG'de yanıt vermez", async () => {
+  const s = await setup();
+  await botKur(s);
+  s.db.prepare("UPDATE users SET disabled_at = datetime('now') WHERE id = ?").run(s.A);
+  assert.equal((await s.hook(olay(metinOlay("kargom nerede")))).ozet[0].durum, "bot_yok");
+  s.db.prepare("UPDATE users SET disabled_at = NULL WHERE id = ?").run(s.A);
+  assert.equal((await s.hook(olay(metinOlay("kargom nerede", "mid.2")))).ozet[0].durum, "gonderildi");
+  assert.equal(s.gonderim.length, 1);
+});
+
+test("disconnectOAuth instagram: chatbot IG kanalı kapanır (ig_aktif 0, ig_hesap NULL); başka platform dokunmaz", async () => {
+  const { disconnectOAuth } = await import("./oauth.js");
+  const s = await setup();
+  const id = await botKur(s);
+  await disconnectOAuth(s.env, s.A, "linkedin", async () => new Response("{}"));
+  assert.deepEqual({ ...s.db.prepare("SELECT ig_aktif, ig_hesap FROM chatbots WHERE id = ?").get(id) }, { ig_aktif: 1, ig_hesap: IGID });
+  await disconnectOAuth(s.env, s.A, "instagram", async () => new Response("{}"));
+  assert.deepEqual({ ...s.db.prepare("SELECT ig_aktif, ig_hesap, aktif FROM chatbots WHERE id = ?").get(id) }, { ig_aktif: 0, ig_hesap: null, aktif: 1 });
+  assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM oauth_tokens").get().n, 0);
+  // chatbots tablosu yoksa (0022 uygulanmamış) bağ yine kopar
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA); for (const m of BASE) db.exec(m);
+  const u = Number(db.prepare("INSERT INTO users (site, email, name, role, pass) VALUES (?, 'b@x.co', 'b', 'brand', 'x')").run(SMC).lastInsertRowid);
+  db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status) VALUES (?, 'instagram', 'h', '1', 'connected')").run(u);
+  await disconnectOAuth({ ...s.env, DB: d1(db) }, u, "instagram", async () => new Response("{}"));
+  assert.equal(db.prepare("SELECT status FROM social_accounts").get().status, "revoked");
+});
+
+test("startOAuth izin: [] yalnız temel kapsam; ['yayin'] / ['dm'] yalnız açık kapıdakini ister; verilmiş ek kapsam yeniden bağlamada kalır", async () => {
+  const { startOAuth, izinDurum, BOT_DM_SCOPE, WRITE_SCOPE, authorizeUrl } = await import("./oauth.js");
+  const PUB = "instagram_business_content_publish";
+  const yayinAcik = { PUBLISH_ENABLED: "1", PUBLISH_SITES: SMC, PUBLISH_PLATFORMS: "instagram" };
+  const s = await setup({ extra: { INSTAGRAM_CLIENT_ID: "ig", ...yayinAcik }, scope: "instagram_business_basic" });
+  const kapsam = url => new URL(url).searchParams.get("scope").split(",");
+  const temel = kapsam(authorizeUrl({ INSTAGRAM_CLIENT_ID: "ig" }, "instagram", "s", "https://r"));
+  const go = (izin, env = s.env, site = SMC) => startOAuth(env, s.A, "instagram", { api: "https://forms.test", origin: APP, site, user: {} }, izin).then(kapsam);
+  assert.equal(WRITE_SCOPE.instagram, PUB);
+  // izin verilmezse eski davranış: açık kapıların hepsi
+  assert.deepEqual(await go(undefined), [...temel, PUB, BOT_DM_SCOPE]);
+  assert.deepEqual(await go([]), temel);
+  assert.deepEqual(await go(["yayin"]), [...temel, PUB]);
+  assert.deepEqual(await go(["dm"]), [...temel, BOT_DM_SCOPE]);
+  assert.deepEqual(await go(["dm", "yayin"]), [...temel, PUB, BOT_DM_SCOPE]);
+  // kapı kapalıysa istense de eklenmez (başka site, bayrak kapalı)
+  assert.deepEqual(await go(["yayin", "dm"], s.env, "brandcorner.co"), temel);
+  assert.deepEqual(await go(["dm"], { ...s.env, BOT_IG_ENABLED: "0" }), temel);
+  // token'da verilmiş ek kapsam izin [] ile yeniden bağlamada düşmez (kapı kapalı olsa da)
+  s.db.prepare("UPDATE oauth_tokens SET scope = ?").run(`instagram_business_basic,${BOT_DM_SCOPE}`);
+  assert.deepEqual(await go([], { ...s.env, BOT_IG_ENABLED: "0" }), [...temel, BOT_DM_SCOPE]);
+  assert.deepEqual(await go(["yayin"]), [...temel, PUB, BOT_DM_SCOPE]);
+  // izinDurum: açık kapı ya da verilmiş kapsam görünür; hiçbiri yoksa null
+  assert.deepEqual(izinDurum(s.env, SMC, "instagram", "instagram_business_basic"), { yayin: { acik: true, verildi: false }, dm: { acik: true, verildi: false } });
+  assert.deepEqual(izinDurum(s.env, SMC, "instagram", `a,${PUB}`), { yayin: { acik: true, verildi: true }, dm: { acik: true, verildi: false } });
+  assert.deepEqual(izinDurum({}, SMC, "instagram", BOT_DM_SCOPE), { dm: { acik: false, verildi: true } });
+  assert.equal(izinDurum({}, SMC, "instagram", "instagram_business_basic"), null);
+  assert.equal(izinDurum(s.env, SMC, "tiktok", ""), null);
 });

@@ -3052,6 +3052,7 @@ test("Meta veri silme: bağ koparılır, token, ölçüm ve aktarılan gönderil
   assert.equal(st.status, 200);
   assert.match(st.type, /^text\/plain/);
   assert.ok(st.text.includes(code), st.text);
+  assert.ok(st.text.includes("Corner Group") && st.text.includes("Social Media Corner") && st.text.includes("chatbot"), st.text);
   // OAUTH_REDIRECT_BASE varsa durum bağlantısı onunla kurulur, sondaki / kırpılır
   const viaBase = await meta({ ...env, OAUTH_REDIRECT_BASE: "https://api.brandcorner.test/" }, "/oauth/instagram/delete", signed({ ...SR, user_id: "1784" }));
   assert.equal(viaBase.body.url, `https://api.brandcorner.test/oauth/instagram/delete?code=${viaBase.body.confirmation_code}`);
@@ -4549,4 +4550,15 @@ test("A11: IP sınırı Turnstile'dan önce: 5 başarısız denemeden sonra 429 
   for (let i = 0; i < 4; i++) assert.equal((await reg({ ...A11_BODY, email: `c${i}@x.co`, ai_consent: true, ts: "ts-ok" }, "10.0.24.2")).status, 200);
   assert.deepEqual(fail(await reg({ ...A11_BODY, email: "c9@x.co", ai_consent: true, ts: "ts-ok" }, "10.0.24.2")), [429, "rate"]);
   assert.equal(calls.length, 10);
+});
+
+test("POST /app/connect izin: yalnız 'yayin'/'dm' dizisi; biçim bozuksa 400 izin, [] temel kapsamla bağlar", async () => {
+  const { call, join } = await setup(ALL);
+  const inf = await join("influencer", "izin@x.co");
+  const go = izin => call("POST", "/app/connect", { token: inf.token, body: { platform: "instagram", izin } });
+  for (const bad of ["dm", ["x"], ["dm", "yayin", "dm"], { dm: true }, [1], null]) assert.deepEqual(fail(await go(bad)), [400, "izin"], JSON.stringify(bad));
+  const r = await go([]);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(!new URL(r.body.url).searchParams.get("scope").includes("manage_messages"));
+  assert.equal((await go(["dm"])).status, 200);
 });

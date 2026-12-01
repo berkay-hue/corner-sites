@@ -155,13 +155,14 @@ export async function botIgWebhook(req, env, ctx, io = {}) {
   return tamam;
 }
 
+// Yönetimden kapatılmış hesabın (0025 disabled_at) botu Instagram'da yanıt vermez.
 const IG_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no,
   t.access_token AS ig_tok
   FROM chatbots b JOIN users u ON u.id = b.user_id
   JOIN social_accounts s ON s.user_id = b.user_id AND s.platform = 'instagram' AND s.status = 'connected' AND s.external_id = b.ig_hesap
   LEFT JOIN oauth_tokens t ON t.user_id = b.user_id AND t.platform = 'instagram'
-  WHERE b.ig_hesap = ? AND b.ig_aktif = 1 AND b.aktif = 1`;
+  WHERE b.ig_hesap = ? AND b.ig_aktif = 1 AND b.aktif = 1 AND u.disabled_at IS NULL`;
 const KONUSMA_IG = `INSERT INTO bot_conversations (bot_id, kanal, dis_id, dil) VALUES (?, 'ig', ?, ?)
   ON CONFLICT (bot_id, kanal, dis_id) DO UPDATE SET updated_at = updated_at RETURNING *`;
 const tekrarMi = e => /UNIQUE/i.test(String(e?.message || e)) && /dis_mid|bot_msg_mid/i.test(String(e?.message || e));

@@ -7,7 +7,7 @@
 // Şifre sıfırlama: tek kullanımlık, RESET_MINUTES geçerli link; e-posta Gmail SMTP ile (smtp modülü, SMTP_USER hesabından).
 // MAIL binding'i yalnızca MAIL_TO adresine gönderebildiği için o kullanılmaz.
 
-import { OAUTH, LISTED, CONNECTABLE, oauthReady, listConnections, startOAuth, finishOAuth, disconnectOAuth, OAuthFail, returnBase, fetchOlderPosts, OLDER_SYNCED, ProviderError, fetchPostAudience, postAudSkip, MISSING, batchOr, liPostRef } from "./oauth.js";
+import { OAUTH, LISTED, CONNECTABLE, oauthReady, listConnections, startOAuth, IZINLER, finishOAuth, disconnectOAuth, OAuthFail, returnBase, fetchOlderPosts, OLDER_SYNCED, ProviderError, fetchPostAudience, postAudSkip, MISSING, batchOr, liPostRef } from "./oauth.js";
 import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
 import { metricsEnabled, accountMetrics, linkMetrics, parseAudience } from "./metrics.js";
 import { NICHE_LIST } from "./classify.js";
@@ -1095,7 +1095,7 @@ function agencyClients(p) {
 // bağlı ve hatalı satırları döner ({disabled: true, connectable, connections}), panel bunlara "Kes" çizebilsin.
 async function connections(c) {
   need(ROLES.includes(c.user.role));
-  const list = await listConnections(c.env, c.user.id, c.user.role);
+  const list = await listConnections(c.env, c.user.id, c.user.role, c.site);
   const connectable = CONNECTABLE[c.user.role];
   if (!metricsEnabled(c.env)) return ok(c, { disabled: true, connectable, connections: list.filter(x => x.status === "connected" || x.status === "error") });
   return ok(c, { connectable, connections: list });
@@ -1108,7 +1108,10 @@ async function connect(c) {
   need(PLATFORMS.includes(p), "platform", 400);
   need(CONNECTABLE[c.user.role].includes(p), "no_api", 400);
   need(oauthReady(c.env, p), "not_configured", 409);
-  return ok(c, { url: await startOAuth(c.env, c.user.id, p, c) });
+  // izin (isteğe bağlı): ["yayin"|"dm"]; verilmezse eski davranış (oauth.js startOAuth)
+  const izin = c.body.izin;
+  need(izin === undefined || (Array.isArray(izin) && izin.length <= IZINLER.length && izin.every(x => IZINLER.includes(x))), "izin", 400);
+  return ok(c, { url: await startOAuth(c.env, c.user.id, p, c, izin) });
 }
 
 // Panel sağlayıcıdan dönünce #ticket=<bilet>'i buraya Bearer ile gönderir; bağlama burada yapılır.
