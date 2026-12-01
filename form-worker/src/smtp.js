@@ -27,7 +27,7 @@ export const smtpFrom = env => cfOn(env) ? env.EMAIL_FROM : env.SMTP_FROM || env
 // Cloudflare Email Sending hata kodları → panelde ne yapılacağı
 const CF_HATA = {
   E_RECIPIENT_PLAN_RESTRICTED: "ücretsiz planda yalnız doğrulanmış adreslere gider: Workers Paid gerekli",
-  E_RECIPIENT_NOT_ALLOWED: "EMAIL bağlaması bu alıcıya izin vermiyor",
+  E_RECIPIENT_NOT_ALLOWED: "hesap Email Sending'e açılmamış, yalnız doğrulanmış adreslere gider: Workers Paid + alan adı onboard gerekli",
   E_SENDER_NOT_VERIFIED: "gönderen adres doğrulanmamış",
   E_SENDER_DOMAIN_NOT_AVAILABLE: "gönderen alan adı Email Sending'de onboard edilmemiş",
   E_RATE_LIMIT_EXCEEDED: "hız sınırı",
