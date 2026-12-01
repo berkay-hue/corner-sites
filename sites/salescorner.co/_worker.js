@@ -10,7 +10,7 @@ const num = v => { const n = Number(String(v ?? "").replace(",", ".")); return N
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
 const pctTxt = (a, b) => "%" + String(pct(a, b)).replace(".", ",");
 const arr = (v, n = 20) => (Array.isArray(v) ? v : []).slice(0, n);
-const lines = (s, n = 60) => str(s, 8000).split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, n);
+const lines = (s, n = 60, m = 8000) => str(s, m).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).slice(0, n);
 const readBody = async req => { try { return await req.json(); } catch { return {}; } };
 
 // ---------- base64url + sıkıştırma ----------
@@ -97,7 +97,7 @@ async function analiz(req, env, origin) {
   const musteri = str(b.musteri_adi, 120) || "Müşteri";
   const li = { baglanti: num(b.linkedin_baglanti), mesaj: num(b.linkedin_mesaj), olumlu: num(b.linkedin_cevap_olumlu), olumsuz: num(b.linkedin_cevap_olumsuz) };
   const cc = { toplam: num(b.cc_toplam), ulasilan: num(b.cc_ulasilan), olumlu: num(b.cc_olumlu) };
-  const gercek = lines(b.gerceklesen_gorusmeler), plan = lines(b.planlanan_gorusmeler);
+  const gercek = lines(b.gerceklesen_gorusmeler, 500, 60000), plan = lines(b.planlanan_gorusmeler, 500, 60000);
   const liCevap = li.olumlu + li.olumsuz;
 
   // Herkese açık (bağlantıya sahip herkes görüntüleyebilir) Google Sheet varsa CSV olarak okunur; okunamazsa geçilir
@@ -2771,6 +2771,8 @@ for (const r of rows) {
   const toEmail = r['To Email'] || r['to_email'] || '';
   const toName = r['To Name'] || r['to_name'] || '';
   const company = r['To Company'] || r['to_company'] || '';
+  // Kişi anahtarı: e-posta; e-postasız satırlar (ör. LinkedIn / cold call görüşmeleri) ad+firma ile ayrı tutulur, tek kişiye çökmez
+  const __ck = String(toEmail).trim().toLowerCase() || ((String(toName) + String(company)).trim() ? '__' + __norm(toName) + '|' + __norm(company) : '');
   const fromEmail = r['From Email'] || r['from_email'] || '';
   const subject = r['Subject'] || r['subject'] || '';
   const sentAt = r['Sent At (PST)'] || r['sent_at'] || '';
@@ -2807,28 +2809,31 @@ for (const r of rows) {
   if (isReply) totalReply++;
   if (isUnsub) totalUnsub++;
 
-  if (!allContacts[toEmail]) {
-    allContacts[toEmail] = {
+  if (!allContacts[__ck]) {
+    allContacts[__ck] = {
       email:toEmail, name:toName, company, opens:0, clicks:0, replies:0, steps:0,
       replied:false, replyTextRaw:'', replyTextClean:'', stage, subject, fromEmail,
       meetingBooked: false, meetingDone: false, sentiment: null, sector: classifySector(company), alan: ''
     };
   }
-  allContacts[toEmail].steps++;
-  { const __al = __alan(r, fromEmail); if (__al && (isMeetingBooked || isMeetingDone || !allContacts[toEmail].alan)) allContacts[toEmail].alan = __al; }
-  if (isOpen) allContacts[toEmail].opens++;
-  if (isClick) allContacts[toEmail].clicks++;
-  if (isMeetingBooked) allContacts[toEmail].meetingBooked = true;
-  if (isMeetingDone) allContacts[toEmail].meetingDone = true;
+  const __c = allContacts[__ck];
+  __c.steps++;
+  if (!__c.name && toName) __c.name = toName;
+  if (!__c.company && company) __c.company = company;
+  { const __al = __alan(r, fromEmail); if (__al && (isMeetingBooked || isMeetingDone || !__c.alan)) __c.alan = __al; }
+  if (isOpen) __c.opens++;
+  if (isClick) __c.clicks++;
+  if (isMeetingBooked) __c.meetingBooked = true;
+  if (isMeetingDone) __c.meetingDone = true;
   if (isReply) {
-    allContacts[toEmail].replies++;
-    allContacts[toEmail].replied = true;
+    __c.replies++;
+    __c.replied = true;
     const cleanReply = cleanHTML(replyMsgRaw);
-    allContacts[toEmail].replyTextClean = cleanReply;
-    allContacts[toEmail].sentiment = analyzeSentiment(cleanReply, isMeetingBooked, isMeetingDone);
+    __c.replyTextClean = cleanReply;
+    __c.sentiment = analyzeSentiment(cleanReply, isMeetingBooked, isMeetingDone);
   }
-  if ((isMeetingBooked || isMeetingDone) && !allContacts[toEmail].replied) {
-    allContacts[toEmail].sentiment = analyzeSentiment('', isMeetingBooked, isMeetingDone);
+  if ((isMeetingBooked || isMeetingDone) && !__c.replied) {
+    __c.sentiment = analyzeSentiment('', isMeetingBooked, isMeetingDone);
   }
 
   if (!senderStats[fromEmail]) senderStats[fromEmail] = {sent:0,open:0,reply:0,click:0};
@@ -3002,14 +3007,16 @@ cc.ulasma_orani = cc.toplam > 0 ? parseFloat(((cc.ulasilan / cc.toplam) * 100).t
 
 const parseG = (txt) => {
   if (!txt || !txt.trim() || txt.trim().toLowerCase() === 'yok') return [];
-  return txt.split('\n').filter(l => l.trim()).map(l => {
-    const line = l.trim();
-    let p = line.includes('|')
-      ? line.split('|').map(x => x.trim())
-      : line.split(/\s+-\s+/).map(x => x.trim());
+  // Her dolu satır bir görüşmedir (CRLF dahil); tablodan yapıştırılan sekme / ; ayraçlı satırlar da sütunlara bölünür
+  return String(txt).split(/\r\n|\r|\n/).filter(l => l.trim()).map(l => {
+    const line = l.trim().replace(/^[-•*·]\s+/, '');
+    const __ay = line.includes('|') ? '|' : line.includes('\t') ? '\t' : (line.includes(';') && !/\s[-–—]\s/.test(line)) ? ';' : '';
+    let p = __ay
+      ? line.split(__ay).map(x => x.trim())
+      : line.split(/\s+[-–—]\s+/).map(x => x.trim());
 
     // Format A: Firma | Kişi | Ünvan | Tarih
-    if (line.includes('|')) {
+    if (__ay) {
       return {firma:p[0]||'', kisi:p[1]||'', title:p[2]||'', tarih_veya_sebep:p[3]||'', alan:p[4]||''};
     }
 
@@ -3022,18 +3029,35 @@ const parseG = (txt) => {
     return {firma:p[0]||'', kisi:p[1]||'', title:'', tarih_veya_sebep:p.slice(2).filter(x => x && x !== '0').join(' - ')};
   });
 };
-const __gkey = g => __norm(g.firma) + '|' + __norm(g.kisi);
-const __plan = [...parseG(form.planlanan_gorusmeler), ...autoPlanned];
-// Sheet'te "Görüşme alındı" işaretli ama gerçekleşmemiş kayıtlar planlanana girer (tekrarsız)
-meetingsBooked.filter(c => !c.meetingDone).forEach(c => {
-  const e = { firma: c.company, kisi: c.name, title: '', tarih_veya_sebep: 'Görüşme alındı', alan: c.alan || '' };
-  const ex = __plan.find(g => __gkey(g) === __gkey(e) || (g.kisi && __norm(g.kisi) === __norm(c.name) && (!g.firma || __norm(g.firma) === __norm(c.company))));
-  if (ex) { if (!ex.alan) ex.alan = e.alan; } else __plan.push(e);
-});
-const __seenP = new Set();
+// Aynı görüşme mi? Formdan girilen satırlar birbirini asla silmez; yalnız sheet/otomatik kayıtlar formla eşlenir.
+// Kişi adı iki tarafta da varsa ad eşleşmeli (firma boş değilse firma da); ad yoksa firma eşleşmeli.
+const __ayniG = (a, b) => {
+  const ak = __norm(a.kisi), bk = __norm(b.kisi), af = __norm(a.firma), bf = __norm(b.firma);
+  if (ak && bk) return ak === bk && (!af || !bf || af === bf);
+  if (ak || bk) return false;
+  return !!af && af === bf;
+};
+const __plan = parseG(form.planlanan_gorusmeler);
+const __formPlanN = __plan.length;
+const __ekle = (liste, e) => {
+  if (!__norm(e.kisi) && !__norm(e.firma)) e.kisi = e.email || '';
+  delete e.email;
+  const ex = liste.find(g => __ayniG(g, e));
+  if (ex) { if (!ex.alan && e.alan) ex.alan = e.alan; return; }
+  liste.push(e);
+};
+// Olumlu cevaplar (otomatik) ve sheet'te "Görüşme alındı" işaretli ama gerçekleşmemiş kayıtlar planlanana girer (tekrarsız)
+autoPlanned.forEach(e => __ekle(__plan, e));
+meetingsBooked.filter(c => !c.meetingDone).forEach(c => __ekle(__plan, { firma: c.company, kisi: c.name, email: c.email, title: '', tarih_veya_sebep: 'Görüşme alındı', alan: c.alan || '' }));
+// Gerçekleşen: formdaki tüm satırlar + sheet'te "Görüşme gerçekleşti" işaretli kayıtlar (tekrarsız)
+const __done = parseG(form.gerceklesen_gorusmeler);
+const __formDoneN = __done.length;
+meetingsDone.forEach(c => __ekle(__done, { firma: c.company, kisi: c.name, email: c.email, title: '', tarih_veya_sebep: 'Görüşme gerçekleşti', alan: c.alan || '' }));
 const gor = {
-  gerceklesen: parseG(form.gerceklesen_gorusmeler),
-  planlanan: __plan.filter(g => { const k = __gkey(g); if (__seenP.has(k)) return false; __seenP.add(k); return true; }),
+  gerceklesen: __done,
+  planlanan: __plan,
+  form_gerceklesen_count: __formDoneN,
+  form_planlanan_count: __formPlanN,
   from_sheet_booked: meetingsBooked.map(c => ({name: c.name, company: c.company, email: c.email, alan: c.alan || ''})),
   from_sheet_done: meetingsDone.map(c => ({name: c.name, company: c.company, email: c.email, alan: c.alan || ''}))
 };
@@ -3041,7 +3065,8 @@ const gor = {
 const __alanBy = {};
 contactList.forEach(c => { if (c.alan && c.name) __alanBy[__norm(c.name)] = c.alan; });
 [...gor.gerceklesen, ...gor.planlanan].forEach(g => { if (!g.alan && g.kisi && __alanBy[__norm(g.kisi)]) g.alan = __alanBy[__norm(g.kisi)]; });
-gor.gerceklesen_count = gor.gerceklesen.length + meetingsDone.length;
+// Sayılar listelerle aynı (önce form + sheet ayrı toplanıp aynı görüşme iki kez sayılıyordu)
+gor.gerceklesen_count = gor.gerceklesen.length;
 gor.planlanan_count = gor.planlanan.length;
 
 const totalOutreach = totalSent + li.mesaj + cc.toplam;
@@ -4112,11 +4137,13 @@ hdr(s7, 'GÖRÜŞMELER & PİPELINE');
 
 // Formdaki TÜM görüşmeler yazılır (25.11): ilk slaytta 3 satır + "+N", kalanlar devam slaytlarında
 const __gn = s => String(s == null ? '' : s).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+// Ad iki tarafta varsa ad eşleşmeli; ad hiç yoksa firma eşleşmeli (boş firma eşleşme sayılmaz)
 const __ayniKisi = (d, sd) => (__gn(d.kisi) && __gn(sd.name))
   ? __gn(d.kisi) === __gn(sd.name) && (!__gn(d.firma) || !__gn(sd.company) || __gn(d.firma) === __gn(sd.company))
-  : __gn(d.firma) === __gn(sd.company);
+  : (!__gn(d.kisi) && !__gn(sd.name) && !!__gn(d.firma) && __gn(d.firma) === __gn(sd.company));
 const allDone=[...sa(gor.gerceklesen)];
-sa(gor.from_sheet_done).forEach(sd=>{
+// Eski veri biçimi (sheet kayıtları listeye eklenmemişse) için yedek birleştirme
+if (!('form_gerceklesen_count' in gor)) sa(gor.from_sheet_done).forEach(sd=>{
   if(!allDone.find(d=>__ayniKisi(d,sd))) allDone.push({firma:sd.company,kisi:sd.name,title:'',tarih_veya_sebep:'Görüşme gerçekleşti',alan:sd.alan||''});
 });
 const allPlan=sa(gor.planlanan);
