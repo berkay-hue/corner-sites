@@ -369,6 +369,8 @@ summary .fy-ek{color:var(--ok);font-weight:700}
 summary .fy-ck{color:var(--bad);font-weight:700}
 /* Yönetim paneli */
 .adm-grid{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:12px;align-items:end}
+.adm-grid.adm-mail{grid-template-columns:2fr auto auto}
+.adm-act{display:flex;flex-wrap:wrap;gap:6px}
 .adm-tabs{max-width:520px}
 .adm-tabs .pill{margin-left:4px;padding:1px 7px}
 .adm-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -388,7 +390,7 @@ summary .fy-ck{color:var(--bad);font-weight:700}
 .adm-mt p{margin:0}
 .adm-not{font-size:12.5px;color:var(--mute);margin:0;padding:12px 20px;border-top:1px solid var(--line)}
 .stats .stat b{word-break:break-word}
-@media (max-width:860px){.adm-grid{grid-template-columns:1fr}.adm-f,.adm-f .in{width:100%}}
+@media (max-width:860px){.adm-grid,.adm-grid.adm-mail{grid-template-columns:1fr}.adm-f,.adm-f .in{width:100%}}
 .adm-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 .adm-mh>div{min-width:0;overflow-wrap:anywhere}
 .adm-mh button{flex:none}
