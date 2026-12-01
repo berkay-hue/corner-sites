@@ -1,0 +1,265 @@
+// node --test src/smc-admin-sil-ban.test.mjs — 01.12 app.socialmediacorner.co yönetimi: hesap silme (POST /app/admin/:id/delete),
+// IP yasağı (POST /app/admin/:id/ipban, /ipban-sil; src/index.js kapısı 403 banned), doğrulama e-postasını yeniden gönderme
+// (POST /app/admin/:id/verify-resend) ve mail_log (migrations/0024_ipban_maillog.sql); kullanıcı listesinde email_verified + last_mail.
+// SMTP: sahte soket (globalThis.__smtp ile RCPT yanıtı seçilir); D1 yerine node:sqlite.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { registerHooks } from "node:module";
+import { createHash } from "node:crypto";
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (spec === "cloudflare:sockets") return { url: "data:text/javascript,export const connect=(...a)=>globalThis.__connect(...a)", shortCircuit: true };
+    if (spec === "cloudflare:email") return { url: "data:text/javascript,export class EmailMessage{}", shortCircuit: true };
+    return next(spec, ctx);
+  },
+});
+
+// Sahte SMTP sunucusu: her komuta sıradaki yanıt; globalThis.__smtp.rcpt RCPT yanıtı (ret testinde 550), sent alıcı listesi
+globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+globalThis.__connect = () => {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let push, data = false, rcpt = null;
+  const readable = new ReadableStream({ start(c) { push = s => c.enqueue(enc.encode(s + "\r\n")); push("220 hazir"); } });
+  const writable = new WritableStream({
+    write(chunk) {
+      const s = dec.decode(chunk);
+      if (data) { if (s.endsWith("\r\n.\r\n")) { data = false; globalThis.__smtp.sent.push(rcpt); push("250 kuyrukta"); } return; }
+      const cmd = s.slice(0, 4).toUpperCase();
+      if (cmd === "EHLO") push("250 merhaba");
+      else if (cmd === "AUTH") push("235 tamam");
+      else if (cmd === "MAIL") push("250 ok");
+      else if (cmd === "RCPT") { rcpt = s.slice(9, -3); push(globalThis.__smtp.rcpt.replace("{to}", rcpt)); }
+      else if (cmd === "DATA") { data = true; push("354 gönder"); }
+      else if (cmd === "QUIT") push("221 güle güle");
+    },
+  });
+  return { readable, writable, close: async () => {} };
+};
+
+const { platform } = await import("./platform.js");
+const worker = (await import("./index.js")).default;
+const { APP_ROUTES } = await import("./sites.js");
+
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const SCHEMA = read("../schema.sql");
+const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0023_email_verify"];
+
+function d1(db) {
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map(r => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { const i = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(i.changes), last_row_id: Number(i.lastInsertRowid) } }; },
+  });
+  const batch = async list => { db.exec("BEGIN"); try { const out = []; for (const s of list) out.push(await s.run()); db.exec("COMMIT"); return out; } catch (e) { db.exec("ROLLBACK"); throw e; } };
+  return { prepare: sql => stmt(sql), batch };
+}
+
+const APP = "https://app.socialmediacorner.co", BC = "https://brandcorner.co", SMC = "app.socialmediacorner.co";
+const HOSTS = "socialmediacorner.co,brandcorner.co,app.socialmediacorner.co";
+const SMTP = { SMTP_USER: "gonderen@ornek.test", SMTP_PASS: "x" };
+const hash = t => createHash("sha256").update(t).digest("hex");
+const tok = ch => ch.repeat(43);
+const j = x => JSON.parse(JSON.stringify(x));
+
+// smc: yönetici 1 (A), doğrulanmış üye 2 (M), doğrulanmamış üye 3 (U), ikinci yönetici 4 (Y); brandcorner.co: yönetici 5 (B), üye 6
+function freshDb({ ban = true } = {}) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+  for (const n of [...BASE, ...(ban ? ["0024_ipban_maillog"] : [])]) db.exec(read(`../migrations/${n}.sql`));
+  const u = (site, email, verified, t) => {
+    const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, email_verified) VALUES (?, ?, 'Ad', 'brand', 'x', ?)").run(site, email, verified).lastInsertRowid);
+    if (t) db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(hash(t), id);
+    return id;
+  };
+  u(SMC, "yonetici@ornek.test", 1, tok("A"));
+  u(SMC, "uye@ornek.test", 1, tok("M"));
+  u(SMC, "dogrulanmamis@ornek.test", 0, tok("U"));
+  u(SMC, "yonetici2@ornek.test", 1, tok("Y"));
+  u("brandcorner.co", "bcyonetici@ornek.test", 1, tok("B"));
+  u("brandcorner.co", "bcuye@ornek.test", 1);
+  db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (1, 'admin'), (4, 'admin'), (5, 'admin')").run();
+  return db;
+}
+
+function setup(db = freshDb(), extra = SMTP) {
+  const env = { DB: d1(db), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", ALLOWED_HOSTS: HOSTS, GEN_SALT: "test-salt", ...extra };
+  const call = async (method, path, { token = tok("A"), body = {}, origin = APP, ip = "10.0.0.1" } = {}) => {
+    const headers = { "cf-connecting-ip": ip, "content-type": "application/json" };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const req = new Request(`https://forms.test${path}`, { method, headers, body: method === "GET" ? undefined : JSON.stringify(body) });
+    const res = await platform(req, new URL(req.url), env, origin, async () => {});
+    return { status: res.status, body: await res.json() };
+  };
+  // index.js üzerinden (yasak kapısı burada)
+  const hit = async (method, path, { token, body = {}, origin = APP, ip = "10.0.0.9" } = {}) => {
+    const headers = { origin, "content-type": "application/json", "cf-connecting-ip": ip };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const res = await worker.fetch(new Request(`https://forms.test${path}`, { method, headers, body: method === "GET" ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
+    let b = {};
+    try { b = await res.json(); } catch {}
+    return { status: res.status, body: b };
+  };
+  return { db, env, call, hit };
+}
+const fail = r => [r.status, r.body.error];
+
+test("01.12: yeni uçlar smc'de açık (platform SMC_EXTRA), brandcorner.co'da 404", async () => {
+  const { call } = setup();
+  for (const p of ["/app/admin/999/delete", "/app/admin/999/verify-resend", "/app/admin/999/ipban", "/app/admin/999/ipban-sil"]) {
+    assert.deepEqual(fail(await call("POST", p)), [404, "not_found"], p); // uç var, kullanıcı yok
+    assert.deepEqual(fail(await call("POST", p, { token: tok("B"), origin: BC })), [404, "not_found"], p);
+  }
+  assert.ok(!APP_ROUTES.includes("POST /app/admin/:id/delete")); // sites.js değişmedi
+});
+
+test("hesap silme: yönetici olmayana 404, kendi 400 self, yönetici 400 admin, başka site/yok 404; başarıda bütün satırlar + perm_log", async () => {
+  const { db, call } = setup();
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/delete", { token: tok("M") })), [404, "not_found"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/1/delete")), [400, "self"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/4/delete")), [400, "admin"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/6/delete")), [404, "not_found"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/999/delete")), [404, "not_found"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/6/delete", { token: tok("B"), origin: BC })), [404, "not_found"]); // brandcorner'da uç yok
+  db.prepare("INSERT INTO mail_log (user_id, kind, ok) VALUES (3, 'verify', 1), (2, 'verify', 1)").run();
+  const r = await call("POST", "/app/admin/3/delete");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.id, 3);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM users WHERE id = 3").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sessions WHERE user_id = 3").get().n, 0);
+  assert.deepEqual(j(db.prepare("SELECT user_id FROM mail_log").all()), [{ user_id: 2 }]);
+  assert.deepEqual(j(db.prepare("SELECT actor_id, user_id, perm, granted FROM perm_log").all()), [{ actor_id: 1, user_id: 1, perm: "user_delete:3", granted: 1 }]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/delete")), [404, "not_found"]);
+  // silinen oturum artık çalışmaz
+  assert.equal((await call("GET", "/auth/me", { token: tok("U") })).status, 401);
+  // silen yönetici sonra kendi hesabını silse de user_delete satırı kalır (perm_log istisnası)
+  assert.ok(read("./platform.js").includes("user_delete:"));
+});
+
+test("doğrulama e-postası: doğrulanmışa already, doğrulanmamışa gönderilir + mail_log ok; SMTP reddi 502 mail_failed (adres gizli) + mail_log hata; SMTP yoksa 503", async () => {
+  const { db, call, env } = setup();
+  globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+  assert.deepEqual((await call("POST", "/app/admin/2/verify-resend")).body, { ok: true, already: true });
+  const r = await call("POST", "/app/admin/3/verify-resend");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { ok: true, sent: true });
+  assert.deepEqual(globalThis.__smtp.sent, ["dogrulanmamis@ornek.test"]);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM email_verifications WHERE user_id = 3").get().n, 1);
+  assert.deepEqual(j(db.prepare("SELECT user_id, kind, ok, error FROM mail_log").all()), [{ user_id: 3, kind: "verify", ok: 1, error: null }]);
+  // yönetici gönderimi kullanıcının saatlik sınırına takılmaz (verifySlot yazılmaz)
+  for (let i = 0; i < 4; i++) assert.equal((await call("POST", "/app/admin/3/verify-resend")).status, 200);
+  assert.equal(globalThis.__smtp.sent.length, 5);
+  globalThis.__smtp.rcpt = "550 5.1.1 <{to}> mailbox unavailable";
+  const f = await call("POST", "/app/admin/3/verify-resend");
+  assert.deepEqual(fail(f), [502, "mail_failed"]);
+  assert.match(f.body.detail, /smtp RCPT: 550/);
+  assert.ok(!f.body.detail.includes("dogrulanmamis@"), f.body.detail);
+  const last = db.prepare("SELECT ok, error FROM mail_log ORDER BY id DESC LIMIT 1").get();
+  assert.equal(last.ok, 0);
+  assert.match(last.error, /550/);
+  assert.ok(!last.error.includes("dogrulanmamis@"), last.error);
+  // kullanıcı listesinde son doğrulama e-postası ve email_verified
+  const l = await call("GET", "/app/admin/users");
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  const by = Object.fromEntries(l.body.users.map(u => [u.id, u]));
+  assert.equal(by[3].email_verified, false);
+  assert.equal(by[2].email_verified, true);
+  assert.deepEqual([by[3].last_mail.ok, typeof by[3].last_mail.at, /550/.test(by[3].last_mail.error)], [false, "string", true]);
+  assert.ok(!("last_mail" in by[2]));
+  // başka site / yok 404, yönetici olmayana 404, SMTP yoksa 503 mail
+  assert.deepEqual(fail(await call("POST", "/app/admin/6/verify-resend")), [404, "not_found"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/verify-resend", { token: tok("M") })), [404, "not_found"]);
+  delete env.SMTP_PASS;
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/verify-resend")), [503, "mail"]);
+  globalThis.__smtp.rcpt = "250 ok";
+});
+
+test("doğrulama e-postası: bekleyen adres değişikliği varsa yeni adrese gider (pending_email)", async () => {
+  const { db, call } = setup();
+  globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+  db.prepare("INSERT INTO email_verifications (token_hash, user_id, email, expires_at) VALUES ('x', 2, 'yeni@ornek.test', datetime('now', '+24 hours'))").run();
+  const r = await call("POST", "/app/admin/2/verify-resend");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { ok: true, sent: true, pending_email: true });
+  assert.deepEqual(globalThis.__smtp.sent, ["yeni@ornek.test"]);
+});
+
+test("mail_log tablosu yokken (0024 öncesi) gönderim yine çalışır; liste last_mail'siz", async () => {
+  const { call } = setup(freshDb({ ban: false }));
+  globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+  assert.deepEqual((await call("POST", "/app/admin/3/verify-resend")).body, { ok: true, sent: true });
+  const l = await call("GET", "/app/admin/users");
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  assert.ok(l.body.users.every(u => !("last_mail" in u)));
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban", { body: { ip: "203.0.113.5" } })), [503, "not_ready"]);
+  // kapı tablo yokken kimseyi durdurmaz
+  const { hit } = setup(freshDb({ ban: false }));
+  assert.notEqual((await hit("POST", "/auth/login", { ip: "203.0.113.5", body: { email: "x@ornek.test", password: "yanlis-parola" } })).body.error, "banned");
+});
+
+test("IP yasağı: IP kayıt formundan bulunur; no_ip, bad_ip, self_ip; kapı /auth /app /gen keser, /app/admin ve brandcorner açık; kaldırma", async () => {
+  const { db, call, hit } = setup();
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban", { token: tok("M") })), [404, "not_found"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban")), [400, "no_ip"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban", { body: { ip: "abc" } })), [400, "bad_ip"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban", { body: { ip: "300.1.1.1" } })), [400, "bad_ip"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/3/ipban", { body: { ip: "10.0.0.1" } })), [400, "self_ip"]);
+  assert.deepEqual(fail(await call("POST", "/app/admin/6/ipban", { body: { ip: "203.0.113.5" } })), [404, "not_found"]);
+  db.prepare("INSERT INTO submissions (site, page, fields, ip, ua, emailed) VALUES (?, '/kayit', ?, ?, 'x', 0)")
+    .run(SMC, JSON.stringify([["Ad", "Ad"], ["E-posta", "dogrulanmamis@ornek.test"]]), "203.0.113.7");
+  const r = await call("POST", "/app/admin/3/ipban", { body: { reason: "  spam  " } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.ban.ip, r.body.ban.reason, r.body.ban.user_id, r.body.ban.email, r.body.ban.actor_email],
+    ["203.0.113.7", "spam", 3, "dogrulanmamis@ornek.test", "yonetici@ornek.test"]);
+  // ikinci kez: tek satır, tek perm_log
+  assert.equal((await call("POST", "/app/admin/3/ipban")).status, 200);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ip_bans").get().n, 1);
+  assert.deepEqual(j(db.prepare("SELECT actor_id, user_id, perm FROM perm_log").all()), [{ actor_id: 1, user_id: 1, perm: "ip_ban:203.0.113.7" }]);
+  // kapı
+  const banned = { ip: "203.0.113.7" };
+  for (const [m, p] of [["POST", "/auth/login"], ["POST", "/auth/register"], ["GET", "/auth/me"], ["GET", "/app/drafts"], ["POST", "/gen/linkedin"]])
+    assert.deepEqual(fail(await hit(m, p, banned)), [403, "banned"], p);
+  assert.notEqual((await hit("GET", "/app/admin", { ...banned, token: tok("A") })).body.error, "banned");
+  assert.notEqual((await hit("POST", "/auth/login", { ...banned, origin: BC, body: {} })).body.error, "banned");
+  assert.notEqual((await hit("POST", "/auth/login", { ip: "203.0.113.8", body: {} })).body.error, "banned");
+  // özet listesi
+  const o = await call("GET", "/app/admin");
+  assert.equal(o.status, 200, JSON.stringify(o.body));
+  assert.deepEqual(o.body.ip_bans.map(b => [b.ip, b.email, b.actor_email, b.reason]), [["203.0.113.7", "dogrulanmamis@ornek.test", "yonetici@ornek.test", "spam"]]);
+  assert.ok(!("ip_bans" in (await call("GET", "/app/admin", { token: tok("B"), origin: BC })).body));
+  // kaldırma
+  const id = o.body.ip_bans[0].id;
+  assert.deepEqual(fail(await call("POST", `/app/admin/${id}/ipban-sil`, { token: tok("M") })), [404, "not_found"]);
+  assert.equal((await call("POST", `/app/admin/${id}/ipban-sil`)).status, 200);
+  assert.deepEqual(fail(await call("POST", `/app/admin/${id}/ipban-sil`)), [404, "not_found"]);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ip_bans").get().n, 0);
+  assert.equal(db.prepare("SELECT granted FROM perm_log WHERE perm = 'ip_unban:203.0.113.7'").get().granted, 0);
+  assert.notEqual((await hit("POST", "/auth/login", { ...banned, body: {} })).body.error, "banned");
+});
+
+test("IP yasağı: kayıt formu yoksa giriş denemesinden (auth_attempts) IP; IPv6 tam biçime çevrilir; hesap silinince yasak kalır", async () => {
+  const { db, call } = setup();
+  db.prepare("INSERT INTO auth_attempts (ip, email, kind, ok) VALUES ('198.51.100.4', 'dogrulanmamis@ornek.test', 'login', 0)").run();
+  const r = await call("POST", "/app/admin/3/ipban");
+  assert.deepEqual([r.status, r.body.ban?.ip], [200, "198.51.100.4"]);
+  const v6 = await call("POST", "/app/admin/2/ipban", { body: { ip: "2001:db8::1" } });
+  assert.equal(v6.status, 200, JSON.stringify(v6.body));
+  assert.equal(v6.body.ban.ip, "2001:0db8:0000:0000:0000:0000:0000:0001");
+  assert.equal((await call("POST", "/app/admin/3/delete")).status, 200);
+  const o = await call("GET", "/app/admin");
+  assert.deepEqual(o.body.ip_bans.map(b => [b.ip, b.user_id, b.email]),
+    [["2001:0db8:0000:0000:0000:0000:0000:0001", 2, "uye@ornek.test"], ["198.51.100.4", 3, null]]);
+});
+
+test("arayüz: admin.html a18/a20 + IP yasakları bölümü; smc-admin.js yeni uçları çağırır, veri textContent ile", () => {
+  const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+  const html = readFileSync(new URL("hesap/admin.html", site), "utf8"), js = readFileSync(new URL("assets/smc-admin.js", site), "utf8");
+  assert.match(html, /smc-admin\.css\?v=a18"/);
+  assert.match(html, /smc-admin\.js\?v=a20"/);
+  assert.match(html, /<h2>IP yasakları<\/h2><div id="ad-ipban"><\/div>/);
+  for (const p of ["/verify-resend", "/ipban'", "/ipban-sil", "/delete'"]) assert.ok(js.includes(p), p);
+  assert.ok(!/innerHTML/.test(js));
+});

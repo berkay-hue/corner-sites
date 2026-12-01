@@ -28,3 +28,6 @@
 .ad-islem{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .ad-hucre{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1)}
 .ad-tablo td.ad-sayi .ad-hucre{align-items:flex-end}
+.ad-tablo .ad-rozet-uyari{background:var(--warn-soft,#fdf0d5);color:var(--warn,#8a5a00)}
+.ad-posta{color:var(--ink2);font:var(--f-ipucu)}
+.ad-posta-hata{color:var(--danger)}

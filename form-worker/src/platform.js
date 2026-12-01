@@ -140,7 +140,8 @@ const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
 // Turnstile (body.ts) ister; diğer hesap siteleri (brandcorner.co) eskisi gibi.
 const SMC_APP = "app.socialmediacorner.co";
 // smc'nin sites.js APP_ROUTES listesine ek uçları (e-posta doğrulama, yönetimde form kaydı silme). sites.js'e taşınınca bu küme kalkabilir.
-const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete"]);
+const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete",
+  "POST /app/admin/:id/delete", "POST /app/admin/:id/verify-resend", "POST /app/admin/:id/ipban", "POST /app/admin/:id/ipban-sil"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -392,7 +393,20 @@ async function verifyIssue(c, user, email, lang) {
   ]);
   // Adres doğrulanmış siteden (returnBase), yol sabit tablodan: istekten hiçbir şey bağlantıya girmez
   const link = `${returnBase(env, c.origin, site)}${VERIFY_PATH[lang === "en" ? "en" : "tr"]}#t=${token}`;
-  await smtpSend(env, verifyMail(env, lang, user, email, link, site));
+  try {
+    await smtpSend(env, verifyMail(env, lang, user, email, link, site));
+  } catch (e) {
+    await mailLog(env, user.id, "verify", e);
+    throw e;
+  }
+  await mailLog(env, user.id, "verify", null);
+}
+
+// Gönderim sonucu (mail_log, 0024 göçü): yönetim panelinde "son e-posta" olarak görünür. Adres yazılmaz (noEmail); tablo yoksa
+// ya da yazım düşerse sessiz geçilir, e-posta akışı log yüzünden bozulmaz.
+async function mailLog(env, userId, kind, err) {
+  await env.DB.prepare("INSERT INTO mail_log (user_id, kind, ok, error) VALUES (?, ?, ?, ?)")
+    .bind(userId, kind, err ? 0 : 1, err ? noEmail(err?.message || err).slice(0, 300) : null).run().catch(() => {});
 }
 
 // Kayıt yolu: sınır doluysa sessizce gönderilmez (kayıt yine başarılı; kullanıcı Hesap sayfasından yeniden ister)
@@ -698,6 +712,10 @@ const ACCT = {
   "POST admin/:id/plan": (c, id) => smcAdminPlan(c, id),
   "POST admin/:id/ses-ek": (c, id) => smcAdminSesEk(c, id),
   "POST admin/:id/submission-delete": (c, id) => smcAdminSubmissionDelete(c, id),
+  "POST admin/:id/delete": (c, id) => smcAdminDelete(c, id),
+  "POST admin/:id/verify-resend": (c, id) => smcAdminVerifyResend(c, id),
+  "POST admin/:id/ipban": (c, id) => smcAdminIpBan(c, id),
+  "POST admin/:id/ipban-sil": (c, id) => smcAdminIpUnban(c, id),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -923,7 +941,13 @@ async function deleteAccount(c) {
   const good = await checkPass(password, user.pass, env);
   await attempt(env, ip, user.email, "delete", good ? 1 : 0);
   if (!good) throw new Bad("invalid", 401);
+  await purgeUser(env, site, user);
+  return ok(c, {});
+}
 
+// Kullanıcının bütün satırlarını siler (deleteAccount ve yönetimden silme smcAdminDelete): önce bağlı hesaplar koparılır.
+// user: {id, email}; site kullanıcının sitesi.
+async function purgeUser(env, site, user) {
   for (const { platform: p } of await listOr(env, "SELECT DISTINCT platform FROM social_accounts WHERE user_id = ?", user.id))
     if (OAUTH.includes(p)) await disconnectOAuth(env, user.id, p);
 
@@ -947,9 +971,11 @@ async function deleteAccount(c) {
     q("DELETE FROM applications WHERE user_id = ? OR campaign_id IN (SELECT id FROM campaigns WHERE owner_id = ?)", id, id));
   add(["campaigns"], q("DELETE FROM campaigns WHERE owner_id = ?", id));
   add(["user_perms"], q("DELETE FROM user_perms WHERE user_id = ?", id));
-  // Form kaydı silme denetim satırları ('submission_delete:<id>', user_id = silen yönetici) hesap silinse de kalır: kişisel veri
-  // değil, KVKK silme talebinin kanıtı. Öbür perm_log satırları (yetki, plan, ek ses) silinir.
-  add(["perm_log"], q("DELETE FROM perm_log WHERE user_id = ? AND substr(perm, 1, 18) <> 'submission_delete:'", id));
+  // Yönetici denetim satırları (user_id = işlemi yapan yönetici) hesap silinse de kalır: form kaydı silme ('submission_delete:<id>',
+  // KVKK silme talebinin kanıtı), hesap silme ('user_delete:<id>'), IP yasağı ('ip_ban:<ip>' / 'ip_unban:<ip>'). Öbür perm_log
+  // satırları (yetki, plan, ek ses) silinir.
+  add(["perm_log"], q(`DELETE FROM perm_log WHERE user_id = ? AND substr(perm, 1, 18) <> 'submission_delete:'
+    AND substr(perm, 1, 12) <> 'user_delete:' AND substr(perm, 1, 7) <> 'ip_ban:' AND substr(perm, 1, 9) <> 'ip_unban:'`, id));
   add(["post_edits"], q("DELETE FROM post_edits WHERE user_id = ?", id));
   add(["brand_voice"], q("DELETE FROM brand_voice WHERE user_id = ?", id));
   add(["drafts"], q("DELETE FROM drafts WHERE user_id = ?", id));
@@ -963,10 +989,10 @@ async function deleteAccount(c) {
   // Yeni üye bildirimi (register: site + '/kayit' + fields içinde ["E-posta", email])
   steps.push(q("DELETE FROM submissions WHERE site = ? AND page = '/kayit' AND instr(fields, ?) > 0", site, JSON.stringify(["E-posta", user.email])));
   add(["email_verifications"], q("DELETE FROM email_verifications WHERE user_id = ?", id));
+  add(["mail_log"], q("DELETE FROM mail_log WHERE user_id = ?", id));
   steps.push(q("DELETE FROM password_resets WHERE user_id = ?", id), q("DELETE FROM sessions WHERE user_id = ?", id));
   steps.push(q("DELETE FROM users WHERE id = ? AND site = ?", id, site));
   await env.DB.batch(steps);
-  return ok(c, {});
 }
 
 async function updateProfile(c) {
@@ -1779,6 +1805,8 @@ const smcUserOut = (u, L = planLimits(u)) => ({
   created_at: u.created_at, last_login: u.last_login, drafts: u.drafts, month: { linkedin_blog: u.lb || 0, video_gorsel: u.vg || 0 },
   cms: u.cms || { sites: 0, aktif: 0, duraklatildi: 0, hata: 0 },
   ses: { used_month: u.ses_ay || 0, extra: u.ses_ek || 0, limit_month: sesLimitOf(L) },
+  ...(u.email_verified !== undefined && { email_verified: u.email_verified !== 0 }),
+  ...(u.mail && { last_mail: u.mail }),
   ...(u.admin && { admin: true }),
 });
 async function smcUsers(c, before) {
@@ -1803,6 +1831,14 @@ async function smcUsers(c, before) {
       "ses:" + month, ...ids.map(i => "u:" + i));
     const byKey = new Map(page.map(u => ["u:" + u.id, u]));
     for (const r of ses) { const u = byKey.get(r.key); if (u) u[r.day === "ses_ek" ? "ses_ek" : "ses_ay"] = Number(r.n) || 0; }
+    // 01.12 e-posta doğrulama durumu (0023) ve son gönderim (mail_log, 0024); sütun/tablo yoksa alan yok (liste 503'e düşmesin)
+    const inIds = `IN (${ids.map(() => "?").join(",")})`, byId = new Map(page.map(u => [u.id, u]));
+    try {
+      for (const r of await listAll(c.env, `SELECT id, email_verified FROM users WHERE id ${inIds}`, ...ids)) byId.get(r.id).email_verified = r.email_verified;
+    } catch (e) { if (!missingSchema(e)) throw e; }
+    for (const r of await listOr(c.env, `SELECT m.user_id, m.ok, m.error, m.at FROM mail_log m WHERE m.id IN
+      (SELECT MAX(id) FROM mail_log WHERE kind = 'verify' AND user_id ${inIds} GROUP BY user_id)`, ...ids))
+      byId.get(r.user_id).mail = { ok: !!r.ok, at: r.at, ...(r.error && { error: r.error }) };
   }
   return { users: page.map(u => smcUserOut(u)), next };
 }
@@ -1811,7 +1847,7 @@ async function smcUsers(c, before) {
 // ek ses hakları ve form kaydı silmeleri
 const smcAdminHome = adminRoute(async c => {
   const { env, site } = c, month = smcMonth();
-  const [users, plans, monthTotals, daily, planLog, sesLog, delLog] = await Promise.all([
+  const [users, plans, monthTotals, daily, planLog, sesLog, delLog, ipBans] = await Promise.all([
     smcUsers(c, null),
     listAll(env, "SELECT plan, COUNT(*) n FROM users WHERE site = ? GROUP BY plan ORDER BY plan", site),
     listAll(env, `SELECT g.kind, SUM(g.n) n, COUNT(DISTINCT g.user_id) users FROM gen_month g JOIN users u ON u.id = g.user_id AND u.site = ?
@@ -1831,12 +1867,16 @@ const smcAdminHome = adminRoute(async c => {
     site === SMC_APP ? listOr(env, `SELECT l.id, l.at, l.actor_id, a.email actor_email, CAST(substr(l.perm, 19) AS INTEGER) submission_id
       FROM perm_log l LEFT JOIN users a ON a.id = l.actor_id AND a.site = ?
       WHERE substr(l.perm, 1, 18) = 'submission_delete:' ORDER BY l.id DESC LIMIT 100`, site) : [],
+    // 01.12 IP yasakları (smcAdminIpBan; 0024 göçü yoksa boş). email yasaklanırken seçilen kullanıcının bugünkü adresi (silindiyse null)
+    site === SMC_APP ? listOr(env, `SELECT b.id, b.ip, b.reason, b.created_at, b.user_id, u.email, a.email actor_email
+      FROM ip_bans b LEFT JOIN users u ON u.id = b.user_id AND u.site = ? LEFT JOIN users a ON a.id = b.actor_id AND a.site = ?
+      ORDER BY b.id DESC LIMIT 200`, site, site) : [],
   ]);
   return ok(c, {
     month, ...users,
     plans: Object.fromEntries(plans.map(r => [r.plan, r.n])),
     gen_month: Object.fromEntries(monthTotals.map(r => [KIND_NAME[r.kind] || r.kind, { n: r.n, users: r.users }])),
-    gen_daily: daily, plan_log: planLog, ses_log: sesLog, del_log: delLog,
+    gen_daily: daily, plan_log: planLog, ses_log: sesLog, del_log: delLog, ...(site === SMC_APP && { ip_bans: ipBans }),
   });
 });
 
@@ -1939,3 +1979,94 @@ const smcAdminSubmissionDelete = adminRoute(async (c, id) => {
   await batchOr(env, "perm_log", ed => ed ? [log, del] : [del]);
   return ok(c, { id });
 });
+
+// 01.12 yönetimden hesap silme (yalnız smc). Kendi hesabı 400 self (Hesap sayfasından şifreyle silinir), başka yönetici 400 admin
+// (önce yetkisi alınır), bu sitede yoksa 404. Silme deleteAccount ile aynı (purgeUser: bağlı hesaplar koparılır, bütün satırlar).
+// perm_log'a 'user_delete:<id>' (user_id = silen yönetici; satır kalır). Silinen kullanıcının IP'si yasaklanmaz (ayrı uç).
+const smcAdminDelete = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  need(id !== c.user.id, "self", 400);
+  const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target, "not_found", 404);
+  const admin = await env.DB.prepare("SELECT 1 FROM user_perms WHERE user_id = ? AND perm = 'admin'").bind(id).first();
+  need(!admin, "admin", 400);
+  await env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, c.user.id, `user_delete:${id}`)
+    .run().catch(e => { if (!noTable(e)) throw e; });
+  await purgeUser(env, c.site, target);
+  return ok(c, { id });
+});
+
+// 01.12 yönetimden doğrulama e-postasını yeniden gönderme (yalnız smc). Bekleyen adres değişikliği varsa yeni adrese, yoksa
+// doğrulanmamış hesabın adresine (verifyResend ile aynı seçim). Doğrulanmış hesap {already: true}. Yönetici gönderimi kullanıcının
+// saatlik/günlük sınırına (verifySlot) takılmaz. Gönderim beklenir: SMTP hatası 502 mail_failed + detail (adres gizli); sonuç mail_log'da.
+const smcAdminVerifyResend = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  const target = await env.DB.prepare("SELECT id, site, email, name, lang, email_verified FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target, "not_found", 404);
+  const pending = await pendingRow(env, target);
+  const to = pending?.email || (target.email_verified === 0 ? target.email : null);
+  if (!to) return ok(c, { already: true });
+  if (!smtpReady(env)) throw new Bad("mail", 503);
+  try { await verifyIssue(c, target, to, target.lang); }
+  catch (e) {
+    if (e instanceof Bad || missingSchema(e)) throw e;
+    console.error("admin verify mail", noEmail(e?.message || e));
+    return reply({ ok: false, error: "mail_failed", detail: noEmail(e?.message || e) }, 502, c.origin);
+  }
+  return ok(c, { sent: true, ...(pending && { pending_email: true }) });
+});
+
+// 01.12 IP yasağı (yalnız smc; 0024 ip_bans). :id kullanıcı; gövde {ip?, reason?}. ip verilmezse kullanıcının son bilinen IP'si:
+// kayıt formu satırı (submissions /kayit), yoksa son giriş/doğrulama denemesi (auth_attempts). Bulunamazsa 400 no_ip, biçim bozuksa
+// 400 bad_ip, yöneticinin kendi IP'si 400 self_ip. Yasak tam IP'dir; index modülü kapısı (smcIpBanned) /auth, /app, /gen, /publish
+// isteklerini 403 banned ile keser (yönetim uçları hariç). perm_log'a 'ip_ban:<ip>' (user_id = yönetici).
+const IP_OK = n => (V4.test(n) && n.split(".").every(o => +o <= 255)) || /^([0-9a-f]{4}:){7}[0-9a-f]{4}$/.test(n);
+const smcAdminIpBan = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c, b = c.body || {};
+  const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target, "not_found", 404);
+  let ip;
+  if (b.ip !== undefined && b.ip !== null && b.ip !== "") {
+    ip = normIp(String(b.ip).slice(0, 64));
+    need(IP_OK(ip), "bad_ip", 400);
+  } else {
+    ip = (await env.DB.prepare("SELECT ip FROM submissions WHERE site IN (SELECT value FROM json_each(?)) AND page = '/kayit' AND instr(fields, ?) > 0 ORDER BY id DESC LIMIT 1")
+      .bind(submitSites(c), JSON.stringify(["E-posta", target.email])).first())?.ip
+      || (await env.DB.prepare("SELECT ip FROM auth_attempts WHERE email IN (?, ?) ORDER BY id DESC LIMIT 1").bind(target.email, `#${id}`).first())?.ip;
+    ip = ip ? normIp(ip) : null;
+    need(ip && IP_OK(ip), "no_ip", 400);
+  }
+  need(ip !== normIp(c.ip), "self_ip", 400);
+  const reason = typeof b.reason === "string" ? b.reason.trim().slice(0, 200) || null : null;
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT ?, ?, ?, 1 WHERE NOT EXISTS (SELECT 1 FROM ip_bans WHERE ip = ?)")
+    .bind(c.user.id, c.user.id, `ip_ban:${ip}`, ip);
+  const ins = env.DB.prepare("INSERT OR IGNORE INTO ip_bans (ip, reason, actor_id, user_id) VALUES (?, ?, ?, ?)").bind(ip, reason, c.user.id, id);
+  await batchOr(env, "perm_log", ed => ed ? [log, ins] : [ins]);
+  const ban = await env.DB.prepare("SELECT id, ip, reason, created_at, user_id FROM ip_bans WHERE ip = ?").bind(ip).first();
+  return ok(c, { ban: { ...ban, email: target.email, actor_email: c.user.email } });
+});
+
+// IP yasağını kaldırma: :id ip_bans.id; yoksa 404. perm_log'a 'ip_unban:<ip>'.
+const smcAdminIpUnban = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  const row = await env.DB.prepare("SELECT id, ip FROM ip_bans WHERE id = ?").bind(id).first();
+  need(row, "not_found", 404);
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 0)").bind(c.user.id, c.user.id, `ip_unban:${row.ip}`);
+  const del = env.DB.prepare("DELETE FROM ip_bans WHERE id = ?").bind(id);
+  await batchOr(env, "perm_log", ed => ed ? [log, del] : [del]);
+  return ok(c, { id });
+});
+
+// Index modülü kapısı: istek app.socialmediacorner.co'dan ve istemci IP'si ip_bans'ta ise true. Öbür siteler sorgusuz false;
+// tablo yoksa (0024 uygulanmamış) false.
+export async function smcIpBanned(env, req, origin) {
+  if (platformSite(env, origin) !== SMC_APP) return false;
+  const ip = normIp(req.headers.get("cf-connecting-ip") || "");
+  if (!ip) return false;
+  try { return !!(await env.DB.prepare("SELECT 1 FROM ip_bans WHERE ip = ?").bind(ip).first()); }
+  catch (e) { if (noTable(e)) return false; throw e; }
+}
