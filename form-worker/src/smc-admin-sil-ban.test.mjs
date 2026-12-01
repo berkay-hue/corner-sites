@@ -29,7 +29,7 @@ globalThis.__connect = () => {
       if (data) { if (s.endsWith("\r\n.\r\n")) { data = false; globalThis.__smtp.sent.push(rcpt); push("250 kuyrukta"); } return; }
       const cmd = s.slice(0, 4).toUpperCase();
       if (cmd === "EHLO") push("250 merhaba");
-      else if (cmd === "AUTH") { globalThis.__smtp.auth = s.trim(); push("235 tamam"); }
+      else if (cmd === "AUTH") { globalThis.__smtp.auth = s.trim(); push(globalThis.__smtp.authRes || "235 tamam"); }
       else if (cmd === "MAIL") push("250 ok");
       else if (cmd === "RCPT") { rcpt = s.slice(9, -3); push(globalThis.__smtp.rcpt.replace("{to}", rcpt)); }
       else if (cmd === "DATA") { data = true; push("354 gönder"); }
@@ -271,6 +271,19 @@ test("SMTP: uygulama şifresi boşluklu girilmişse boşluksuz gönderilir (Gmai
   const r = await call("POST", "/app/admin/3/verify-resend");
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(globalThis.__smtp.auth, "AUTH PLAIN " + Buffer.from("\0gonderen@ornek.test\0abcdefghijklmnop").toString("base64"));
+});
+
+test("SMTP: AUTH reddinde hataya şifrenin kendisi değil uzunluğu + SHA-256 izi yazılır (secret karşılaştırması)", async () => {
+  const { call, env } = setup();
+  env.SMTP_USER = "gonderen@ornek.test"; env.SMTP_PASS = "abcd efgh ijkl mnop";
+  globalThis.__smtp = { rcpt: "250 ok", sent: [], authRes: "535-5.7.8 Username and Password not accepted.\r\n535 5.7.8 BadCredentials - gsmtp" };
+  const r = await call("POST", "/app/admin/3/verify-resend");
+  globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+  assert.equal(r.status, 502, JSON.stringify(r.body));
+  const iz = createHash("sha256").update("abcdefghijklmnop").digest("hex").slice(0, 6);
+  const metin = JSON.stringify(r.body);
+  assert.ok(metin.includes(`smtp AUTH [şifre 16 harf, iz ${iz}]: 535`), metin);
+  assert.ok(!metin.includes("abcdefghijklmnop") && !metin.includes(Buffer.from("\0gonderen@ornek.test\0abcdefghijklmnop").toString("base64")));
 });
 
 test("yan menü: Yönet/Manage grubu olan her app sayfasında Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
