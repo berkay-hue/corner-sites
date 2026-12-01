@@ -26,3 +26,5 @@
 @media (max-width:479px){.ad-ozet{grid-template-columns:1fr 1fr}}
 .ad-ses-hizli{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s2)}
 .ad-islem{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.ad-hucre{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1)}
+.ad-tablo td.ad-sayi .ad-hucre{align-items:flex-end}

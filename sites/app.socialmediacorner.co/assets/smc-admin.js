@@ -101,23 +101,21 @@ window.smcAdminBasla=function(api){
   }
 
   /* ---- kullanıcılar ---- */
+  function hucre(metin,dugme){var w=el('div','ad-hucre');w.appendChild(el('span',null,metin));w.appendChild(dugme);return w}
   var KOL_KULLANICI=[
     {b:'E-posta',s:'ad-eposta',v:function(u){var s=el('span',null,u.email);if(u.admin){var f=d.createDocumentFragment();f.appendChild(s);f.appendChild(el('span','ad-rozet','Yönetici'));return f}return s}},
     {b:'Ad',v:function(u){return u.name||'—'}},
-    {b:'Plan',v:planMetin},
+    /* düğmeler ilgili hücrede: geniş tabloda en sağdaki sütun kaydırma alanının dışında kalıp görünmüyordu */
+    {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},
     {b:'LinkedIn ve blog (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'linkedin_blog')}},
     {b:'Video ve görsel (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'video_gorsel')}},
-    {b:'Seslendirme',s:'ad-sayi',v:sesMetin},
+    {b:'Seslendirme',s:'ad-sayi',v:function(u){var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});return hucre(sesMetin(u),e)}},
     {b:'Taslak',s:'ad-sayi',v:function(u){return sayi(u.drafts)}},
     /* A14: cms {sites,aktif,duraklatildi,hata} (kaldırılanlar hariç); alan yoksa ya da site yoksa boş */
     {b:'Blog sitesi',s:'ad-sayi',v:function(u){var c=u.cms;if(!c||!(Number(c.sites)>0))return '';
       var t='CMS '+sayi(c.sites);if(Number(c.duraklatildi)>0)t+=' · '+sayi(c.duraklatildi)+' duraklatıldı';if(Number(c.hata)>0)t+=' · '+sayi(c.hata)+' hata';return t}},
     {b:'Kayıt',v:function(u){return zaman(u.created_at)}},
-    {b:'Son oturum',v:function(u){return zaman(u.last_login)}},
-    {b:'İşlem',v:function(u){
-      var w=el('div','ad-islem'),b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.addEventListener('click',function(){planAc(u.id,b)});
-      var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});
-      w.appendChild(b);w.appendChild(e);return w}}
+    {b:'Son oturum',v:function(u){return zaman(u.last_login)}}
   ];
   function kullaniciCiz(liste,ekle){
     liste.forEach(function(u){kullanicilar[u.id]=u});
