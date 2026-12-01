@@ -1,8 +1,11 @@
-// Herhangi bir adrese e-posta. İki yol:
-// 1) MAIL_YOLU="cf" + EMAIL bağlaması + EMAIL_FROM: Cloudflare Email Sending (salescorner formlarının MAIL bağlamasıyla aynı
+// Herhangi bir adrese e-posta. Üç yol, bu sırayla:
+// 1) GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + GOOGLE_REFRESH_TOKEN (secret, gmail.send yetkili): Gmail API (HTTPS).
+//    salescorner'ın rtMail'iyle aynı yol (deneme hatırlatma, Rakip Takip); ek ücret yok, SMTP girişi gerekmez, mail
+//    token'ın Google hesabından çıkar. Gönderen: SMTP_FROM || SMTP_USER (hesabın kendisi ya da "farklı adresten gönder" adresi).
+// 2) MAIL_YOLU="cf" + EMAIL bağlaması + EMAIL_FROM: Cloudflare Email Sending (salescorner formlarının MAIL bağlamasıyla aynı
 //    altyapı, ama kısıtsız: herhangi bir alıcı). Workers Paid plan + gönderen alan adının Email Sending'de onboard edilmesi gerekir;
 //    eksikse hata kodu (E_RECIPIENT_PLAN_RESTRICTED, E_SENDER_DOMAIN_NOT_AVAILABLE ...) panelde okunur açıklamayla görünür.
-// 2) Aksi halde Google Workspace hesabıyla Gmail SMTP (smtp.gmail.com:465, baştan TLS), ek ücret yok.
+// 3) Aksi halde Google Workspace hesabıyla Gmail SMTP (smtp.gmail.com:465, baştan TLS), ek ücret yok.
 // Ayarlar: SMTP_USER (wrangler.toml), SMTP_PASS (secret: hesabın uygulama şifresi), isteğe bağlı SMTP_FROM (varsayılan SMTP_USER;
 // Gmail başka adresi yalnızca hesapta "farklı adresten gönder" tanımlıysa kabul eder). Yerel test: SMTP_HOST, SMTP_PORT, SMTP_TLS=off.
 import { connect } from "cloudflare:sockets";
@@ -20,9 +23,44 @@ const wrap = s => b64(s).replace(/.{76}/g, "$&\r\n");
 const iz = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].slice(0, 3)
   .map(b => b.toString(16).padStart(2, "0")).join("");
 
+const gmailOn = env => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REFRESH_TOKEN && (env.SMTP_FROM || env.SMTP_USER));
 const cfOn = env => env.MAIL_YOLU === "cf" && Boolean(env.EMAIL && env.EMAIL_FROM);
-export const smtpReady = env => cfOn(env) || Boolean(env.SMTP_USER && env.SMTP_PASS);
-export const smtpFrom = env => cfOn(env) ? env.EMAIL_FROM : env.SMTP_FROM || env.SMTP_USER;
+export const smtpReady = env => gmailOn(env) || cfOn(env) || Boolean(env.SMTP_USER && env.SMTP_PASS);
+export const smtpFrom = env => !gmailOn(env) && cfOn(env) ? env.EMAIL_FROM : env.SMTP_FROM || env.SMTP_USER;
+
+// Gmail API: refresh token → erişim token'ı (yaklaşık 1 saat, isolate içinde saklanır) → users/me/messages/send
+let gtok = null;
+async function googleToken(env) {
+  if (gtok && gtok.key === env.GOOGLE_REFRESH_TOKEN && gtok.exp > Date.now() + 60000) return gtok.t;
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: env.GOOGLE_REFRESH_TOKEN, grant_type: "refresh_token" }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error(`gmail api: Google oturumu açılamadı (${String(j.error || r.status).slice(0, 40)}${j.error_description ? `: ${String(j.error_description).slice(0, 120)}` : ""})`);
+  gtok = { key: env.GOOGLE_REFRESH_TOKEN, t: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3000) * 1000 };
+  return gtok.t;
+}
+
+async function gmailSend(env, m) {
+  const tok = await googleToken(env);
+  // mime() yalnız ASCII üretir (başlıklar =?UTF-8?B?, gövdeler base64): btoa doğrudan çalışır
+  const raw = btoa(mime(m)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const r = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { authorization: `Bearer ${tok}`, "content-type": "application/json" },
+    body: JSON.stringify({ raw }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401) gtok = null;
+    throw new Error(`gmail api ${r.status}: ${String(j?.error?.message || j?.error || "").slice(0, 160)}`);
+  }
+  return { messageId: j.id };
+}
 
 // Cloudflare Email Sending hata kodları → panelde ne yapılacağı
 const CF_HATA = {
@@ -64,6 +102,7 @@ function mime(m) {
 
 export async function smtpSend(env, m) {
   if (/[\r\n<>]/.test(m.to + m.from.email)) throw new Error("smtp: geçersiz adres");
+  if (gmailOn(env)) return gmailSend(env, m);
   if (cfOn(env)) return cfSend(env, m);
   const socket = connect(
     { hostname: env.SMTP_HOST || "smtp.gmail.com", port: Number(env.SMTP_PORT || 465) },
