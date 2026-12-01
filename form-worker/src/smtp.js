@@ -70,10 +70,11 @@ export async function smtpSend(env, m) {
     await step("EHLO", `EHLO ${from.split("@")[1]}`, ["250"]);
     // Google uygulama şifresini "abcd efgh ijkl mnop" diye gösterir; boşluklu yapıştırılırsa da çalışsın
     const pass = String(env.SMTP_PASS).replace(/\s+/g, "");
+    const user = String(env.SMTP_USER).trim();
     // Ret olursa hataya şifrenin uzunluğu + SHA-256 ilk 6 hanesi eklenir (şifrenin kendisi değil): kayıtlı secret ile
     // doğru şifre yerelde `pbpaste | tr -d ' \n' | shasum -a 256 | cut -c1-6` ile karşılaştırılır
-    await step("AUTH", `AUTH PLAIN ${b64(`\0${String(env.SMTP_USER).trim()}\0${pass}`)}`, ["235"]).catch(async e => {
-      throw new Error(e.message.replace("smtp AUTH:", `smtp AUTH [şifre ${pass.length} harf, iz ${await iz(pass)}]:`));
+    await step("AUTH", `AUTH PLAIN ${b64(`\0${user}\0${pass}`)}`, ["235"]).catch(async e => {
+      throw new Error(e.message.replace("smtp AUTH:", `smtp AUTH [hesap ${user.split("@")[1]} alan adı, adı ${user.split("@")[0].length} harf; şifre ${pass.length} harf, iz ${await iz(pass)}]:`));
     });
     await step("MAIL", `MAIL FROM:<${from}>`, ["250"]);
     await step("RCPT", `RCPT TO:<${m.to}>`, ["250", "251"]);

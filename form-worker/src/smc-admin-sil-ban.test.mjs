@@ -282,7 +282,7 @@ test("SMTP: AUTH reddinde hataya şifrenin kendisi değil uzunluğu + SHA-256 iz
   assert.equal(r.status, 502, JSON.stringify(r.body));
   const iz = createHash("sha256").update("abcdefghijklmnop").digest("hex").slice(0, 6);
   const metin = JSON.stringify(r.body);
-  assert.ok(metin.includes(`smtp AUTH [şifre 16 harf, iz ${iz}]: 535`), metin);
+  assert.ok(metin.includes(`smtp AUTH [hesap ornek.test alan adı, adı 8 harf; şifre 16 harf, iz ${iz}]: 535`), metin);
   assert.ok(!metin.includes("abcdefghijklmnop") && !metin.includes(Buffer.from("\0gonderen@ornek.test\0abcdefghijklmnop").toString("base64")));
 });
 
