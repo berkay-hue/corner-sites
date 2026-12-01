@@ -100,6 +100,12 @@ var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizim
 "Yeni bağlantılar şu an kapalı. Açıldığında bu düğme çalışır.":"New connections are closed right now. This button will work once they open.",
 "Yeniden dene":"Try again",
 "Yeniden yetkilendir":"Re-authorise",
+"Paylaşım izni ver":"Allow posting",
+"DM izni ver":"Allow DMs",
+"Otomatik paylaşım izni verildi.":"Auto-posting permission granted.",
+"Instagram DM chatbot izni verildi.":"Instagram DM chatbot permission granted.",
+"İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.":"Optionally allow posting: scheduled drafts are posted to this account automatically.",
+"İstersen DM izni ver: chatbot Instagram mesajlarını otomatik yanıtlar.":"Optionally allow DMs: the chatbot answers Instagram messages automatically.",
 "Yeniden yetkilendirince ölçümler kaldığı yerden sürer. Taslakların etkilenmez.":"Re-authorise and metrics pick up where they left off. Your drafts are not affected.",
 "Yetki yenilenmeli":"Needs re-authorisation",
 "Yönlendiriliyor…":"Redirecting…",
@@ -699,7 +705,7 @@ var bag={},koparP=null;
 function bagDurum(p,r,kapali){
   if(!r)return {s:kapali?'kapali':'hazir'};
   var kul=r.handle||r.label||'';
-  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at};
+  if(r.status==='connected')return {s:'bagli',kul:kul,tarih:r.connected_at||r.updated_at,izin:r.izin||null};
   if(r.status==='error')return {s:'yenile',kul:kul,tarih:r.connected_at||r.updated_at};
   if(r.status==='available')return {s:'yok'};
   if(p==='instagram'&&(r.status==='not_configured'||r.status==='review'||r.status==='no_api'))return {s:'izin'};
@@ -718,7 +724,16 @@ function bagCiz(){
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
     if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
       var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})))}
-    if(s==='bagli'){var kb=kaldirB();kb.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb)}
+    if(s==='bagli'){
+      /* seçmeli ek izinler: yalnız sunucunun açık dediği ya da verilmiş olanlar gelir; düğme yalnız bu izni ister, verilmiş olanlar korunur */
+      if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver','İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
+        ['dm','Instagram DM chatbot izni verildi.','DM izni ver','İstersen DM izni ver: chatbot Instagram mesajlarını otomatik yanıtlar.']].forEach(function(x){
+        var z=B.izin[x[0]];if(!z)return;
+        if(z.verildi){k.appendChild(el('p','ince',t(x[1])));return}
+        if(!z.acik)return;
+        k.appendChild(el('p','ince',t(x[3])));
+        ey.appendChild(btn('btn-ink btn-kucuk',x[2],null,function(b){baglan(p,b,[x[0]])}))});
+      var kb=kaldirB();kb.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb)}
     if(s==='yenile'){var u=el('div','bildirim bildirim-uyari');u.appendChild(el('strong',null,t('{p} yetkisinin süresi doldu.',{p:ad})));u.appendChild(el('p',null,t('Yeniden yetkilendirince ölçümler kaldığı yerden sürer. Taslakların etkilenmez.')));k.appendChild(u);
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden yetkilendir',null,function(b){baglan(p,b)}));var kb2=kaldirB();kb2.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb2)}
     if(s==='yok'||s==='bekliyor'){
@@ -738,10 +753,10 @@ function bagCiz(){
   });
 }
 function odakKart(p){var h=$('#bk-'+p);if(h)h.focus()}
-function baglan(p){
+function baglan(p,_b,izin){
   var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');
   if(ORNEK){zaman(function(){bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString()};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:PAD[p]});odakKart(p)},900);return}
-  istek('/app/connect','POST',{platform:p}).then(function(j){
+  istek('/app/connect','POST',{platform:p,izin:izin||[]}).then(function(j){
     if(j._s===200&&typeof j.url==='string'){var ok=false;try{ok=new URL(j.url).protocol==='https:'}catch(e){}
       if(ok){location.assign(j.url);return}}
     bag[p]=once;

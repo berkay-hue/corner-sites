@@ -1273,13 +1273,25 @@ window.smcBotBasla=function(api){
     if(dur==='bagli_degil'){R.igKap.appendChild(h('div',{class:'cb-not'},h('p',{text:T('Önce Instagram hesabını bağla.','Connect your Instagram account first.')}),
       h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Instagram\'ı bağla','Connect Instagram')})));return}
     if(dur==='izin_yok'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('uyari'),h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
-      h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Yeniden bağla','Reconnect')})));return}
+      S.igAcik?dmIzniDugme():null,h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Bağlantılar','Connections')})));return}
     if(dur==='baska_botta'){var bb=ig.baska_bot||{};R.igKap.appendChild(h('div',{class:'cb-not'},
       h('p',{text:f(T('{h} şu an “{a}” botunda.','{h} is currently on the “{a}” bot.'),{h:hes||'Instagram',a:bb.ad||'?'})}),
       bb.id?dugme('btn-cizgi btn-kucuk',T('O bota git','Go to that bot'),function(){botYukle(bb.id)}):null));return}
     var hataP=h('p',{class:'alan-hata',role:'alert'});
     var sw=anahtar(f(T('{h} mesajlarına cevap ver','Reply to {h} messages'),{h:hes||'Instagram'}),dur==='aktif',function(v,inp){igDegistir(v,inp,hataP)});
     R.igKap.appendChild(sw);R.igKap.appendChild(hataP);
+  }
+  function dmIzniDugme(){
+    return dugme('btn-ink btn-kucuk',T('DM izni ver','Allow DMs'),function(b){
+      if(ORNEK){bildir(T('ÖRNEK: Instagram izin ekranı açılırdı.','SAMPLE: the Instagram permission screen would open.'),'ok');return}
+      b.disabled=true;
+      istek('/app/connect','POST',{platform:'instagram',izin:['dm']}).then(function(j){
+        b.disabled=false;var ok=false;
+        if(j._s===200&&typeof j.url==='string'){try{ok=new URL(j.url).protocol==='https:'}catch(e){}}
+        if(ok){location.assign(j.url);return}
+        hataBildir(j);
+      });
+    });
   }
   function igDegistir(v,inp,hataP){
     inp.disabled=true;hataP.textContent='';
@@ -1294,7 +1306,7 @@ window.smcBotBasla=function(api){
         ig_abone_hata:T('Instagram bağlantısı kurulamadı; biraz sonra yeniden dene.','Couldn\'t subscribe to Instagram; try again shortly.'),
         ig_kullanilamiyor:T('Bu Instagram hesabı başka bir hesapta kullanılıyor.','This Instagram account is used by another account.')}[j.error];
       if(j.error==='ig_baska_botta'&&j.bot)m=f(T('Bu hesap şu an “{a}” botunda.','This account is on the “{a}” bot.'),{a:j.bot.ad||'?'});
-      if(m){hataP.textContent=m;return}
+      if(m){hataP.textContent=m;if(j.error==='ig_izin_yok')hataP.appendChild(h('span',null,' ',dmIzniDugme()));return}
       hataBildir(j);
     });
   }

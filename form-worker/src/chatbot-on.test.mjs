@@ -52,7 +52,7 @@ for (const [p, dil, es] of [['chatbot.html', 'tr', '/en/chatbot'], ['en/chatbot.
     const s = oku(p);
     assert.match(s, new RegExp('<html[^>]*lang="' + dil + '"'));
     assert.match(s, /data-sayfa="chatbot"/);
-    assert.match(s, /\/assets\/chatbot\.js\?v=cb2/);
+    assert.match(s, /\/assets\/chatbot\.js\?v=cb\d+"/);
     assert.match(s, /\/assets\/chatbot\.css\?v=cb1/);
     assert.match(s, /hreflang="tr" href="https:\/\/app\.socialmediacorner\.co\/chatbot"/);
     assert.match(s, /hreflang="en" href="https:\/\/app\.socialmediacorner\.co\/en\/chatbot"/);
