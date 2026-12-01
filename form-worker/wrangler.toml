@@ -37,6 +37,11 @@ ALLOWED_HOSTS ="saascorner.co,cornergroup.co,socialmediacorner.co,salescorner.co
 # SMTP_USER + SMTP_PASS ikisi de varsa (smtpReady) doğrulanmamış app hesabı CMS otopilot ve chatbot ayar uçlarında
 # 403 email_unverified alır, cmsTick sitesini duraklatır; biri eksikse kapı kendiliğinden kapanır (kimse kilitlenmez).
 SMTP_USER = "berkay@saascorner.co"
+# MAIL_YOLU="cf": bu e-postalar Gmail yerine Cloudflare Email Sending'den (aşağıdaki EMAIL bağlaması) EMAIL_FROM adresiyle
+# gider. Gmail SMTP Cloudflare çıkışından gelen girişi 535 ile reddediyor (01.12.2026). Herhangi bir alıcıya göndermek için
+# Workers Paid plan + socialmediacorner.co'nun Email Sending'de onboard edilmesi gerekir. "smtp" yapılırsa eski Gmail yolu.
+MAIL_YOLU = "cf"
+EMAIL_FROM = "noreply@socialmediacorner.co"
 # brandcorner sosyal metrikleri (src/metrics.js). "1": gerçek veri D1'den okunur; önce migrations/0001_metrics.sql uygulanmalı.
 # "0": D1 metrik tablolarına dokunulmaz, panel "örnek" etiketli örnek veri gösterir. Uzak D1'de göçler 0023'e kadar uygulandı (29.11.2026); sıradaki 0024.
 METRICS_ENABLED = "1"
@@ -115,4 +120,9 @@ CMS_ENABLED = "1"
 [[send_email]]
 name = "MAIL"
 destination_address = "berkay@saascorner.co"
+
+# Cloudflare Email Sending: alıcı kısıtı yok (src/smtp.js MAIL_YOLU="cf"), gönderen yalnız EMAIL_FROM
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["noreply@socialmediacorner.co"]
 
