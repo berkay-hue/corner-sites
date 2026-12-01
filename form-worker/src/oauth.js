@@ -104,7 +104,7 @@ const PROVIDERS = {
 };
 
 export class ProviderError extends Error {
-  constructor(code) { super(code); this.code = String(code).slice(0, 120); }
+  constructor(code, detail = null) { super(code); this.code = String(code).slice(0, 120); this.detail = detail; }
 }
 // Beklenmeyen hata için güvenli log metni: ad + mesaj, tek satır, ≤160. Tırnak içindeki parçalar (ör. JSON ayrıştırma
 // hatasındaki gövde kesiti) ve 24+ karakterlik token benzeri diziler maskelenir.
@@ -412,7 +412,13 @@ async function json(f, url, init) {
   const body = await res.json().catch(() => null);
   const err = body?.error;
   if (!res.ok || !body || typeof err === "string" || (err && typeof err === "object" && err.code && err.code !== "ok")) {
-    throw new ProviderError(`${res.status}:${typeof err === "string" ? err : err?.code ?? err?.type ?? body?.error_type ?? "http"}`);
+    // detail yalnız log için: adresin yolu (sorgudaki token yazılmaz), alt kod ve maskelenmiş sağlayıcı mesajı
+    let path = "";
+    try { path = new URL(url).pathname; } catch { /* yol yoksa boş */ }
+    const msg = (typeof err === "object" && err?.message) || body?.error_message || body?.error_description || "";
+    const sub = typeof err === "object" && err?.error_subcode ? ` sub=${err.error_subcode}` : "";
+    throw new ProviderError(`${res.status}:${typeof err === "string" ? err : err?.code ?? err?.type ?? body?.error_type ?? "http"}`,
+      errText(`${path}${sub} ${msg}`).replace(/^Error: /, ""));
   }
   return body;
 }
@@ -1660,7 +1666,7 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
     if (e instanceof OAuthFail) throw e;
     if (/UNIQUE/i.test(e?.message || "")) throw new OAuthFail("taken", 409); // aynı anda iki kullanıcı
     // ProviderError dışı hata (ağ, ayrıştırma, D1): mesaj tek satır, ≤160; tırnak içi ve uzun token benzeri parçalar maskelenir
-    if (e instanceof ProviderError) console.log("oauth", p, e.code);
+    if (e instanceof ProviderError) console.log("oauth", p, e.code, e.detail ?? "");
     else console.log("oauth", p, "error", errText(e));
     throw new OAuthFail("provider", 502);
   }
