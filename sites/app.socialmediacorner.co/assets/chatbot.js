@@ -1153,6 +1153,25 @@ window.smcBotBasla=function(api){
     },{ik:'yenile'});
     k.appendChild(pre);
     k.appendChild(h('div',{class:'cb-kod-alt'},kop,yen));
+    /* siteye bağla: kod yapıştırmadan kurulum yolları */
+    k.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Siteme bağla','Connect to my site')}));
+    k.appendChild(h('p',{class:'ipucu',text:T('Kod yapıştırmak istemiyorsan: WordPress sitende eklentiyi indirip Eklentiler › Yeni ekle › Eklenti yükle ile kur ve etkinleştir. Başka bir altyapıdaysan kodu geliştiricine e-postayla gönder.',
+      'Don\'t want to paste code? On WordPress, download the plugin and install it via Plugins › Add New › Upload Plugin, then activate it. On another platform, email the code to your developer.')}));
+    var wp=dugme('btn-cizgi btn-kucuk',T('WordPress eklentisini indir','Download WordPress plugin'),function(){
+      var a=anahtarVar();if(!a)return;
+      indirBlob(wpZip(a),'smc-sohbet.zip','application/zip');
+      canliDuyur(T('Eklenti indirildi','Plugin downloaded'));
+    },{ik:'indir'});
+    var gel=dugme('btn-metin btn-kucuk',T('Geliştiriciye e-postayla gönder','Email to my developer'),function(){
+      if(!anahtarVar())return;
+      var konu=T('Sitemize sohbet botu kodu','Chat bot code for our site');
+      var govde=T('Merhaba,\n\nSitemizdeki her sayfada </body> etiketinden hemen önce şu kodu ekler misin:\n\n','Hi,\n\nCould you add this code right before </body> on every page of our site:\n\n')+R.kod.textContent+
+        T('\n\nSitede CSP varsa izin verilecek kaynaklar:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nTeşekkürler.','\n\nIf the site uses a CSP, allow:\nscript-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev\n\nThanks.');
+      window.location.href='mailto:?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
+    },{ik:'gonder'});
+    k.appendChild(h('div',{class:'cb-kod-alt'},wp,gel));
+    k.appendChild(h('p',{class:'ipucu',text:T('Bot yalnız yukarıdaki izinli alan adlarında çalışır; siteni oraya eklemeyi unutma. Anahtarı yenilersen eklentiyi tekrar indirip güncelle.',
+      'The bot only runs on the allowed domains above, so add your site there. If you regenerate the key, download and update the plugin again.')}));
     k.appendChild(h('details',{class:'cb-csp'},h('summary',{text:T('Sitende CSP (içerik güvenlik politikası) varsa','If your site uses a Content Security Policy')}),
       h('p',{class:'ipucu',text:T('Şu kaynakları izinli listeye ekle:','Allow these sources:')}),
       h('pre',{class:'cb-kod cb-kod-k',tabindex:'0'},h('code',{text:'script-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev'}))));
@@ -1173,6 +1192,53 @@ window.smcBotBasla=function(api){
     if(!R.kod)return;
     var a=(S.tas.web&&S.tas.web.anahtar)||'wk_…';
     R.kod.textContent='<!-- Social Media Corner sohbet -->\n<script src="https://app.socialmediacorner.co/w/sohbet.js?v=1" data-bot="'+a+'" async></script>';
+  }
+  function anahtarVar(){
+    var a=S.tas.web&&S.tas.web.anahtar;
+    if(!a||!/^wk_[A-Za-z0-9_-]{24}$/.test(a)){bildir(T('Önce botu kaydet; anahtar kayıttan sonra oluşur.','Save the bot first; the key is created after saving.'),'hata');return ''}
+    return a;
+  }
+  function indirBlob(veri,ad,tip){
+    var u=URL.createObjectURL(new Blob([veri],{type:tip}));
+    var a=h('a',{href:u,download:ad,hidden:true});d.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);
+  }
+  /* WordPress eklentisi: anahtarı gömülü tek PHP dosyası, sıkıştırmasız zip */
+  function wpZip(anahtar){
+    var php='<?php\n/**\n * Plugin Name: Social Media Corner Sohbet\n * Plugin URI: https://app.socialmediacorner.co/chatbot\n'+
+      ' * Description: Social Media Corner sohbet botunu sitenin her sayfasina ekler.\n * Version: 1.0.0\n * Author: Social Media Corner\n * License: GPLv2 or later\n */\n'+
+      "if (!defined('ABSPATH')) { exit; }\n"+
+      "add_action('wp_footer', function () {\n"+
+      "\techo '<script src=\"https://app.socialmediacorner.co/w/sohbet.js?v=1\" data-bot=\""+anahtar+"\" async></script>' . \"\\n\";\n"+
+      '}, 99);\n';
+    return zipYap([{ad:'smc-sohbet/smc-sohbet.php',veri:new TextEncoder().encode(php)}]);
+  }
+  var CRC_T=null;
+  function crc32(b){
+    if(!CRC_T){CRC_T=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_T[n]=c>>>0}}
+    var x=0xFFFFFFFF;for(var i=0;i<b.length;i++)x=CRC_T[(x^b[i])&0xFF]^(x>>>8);return (x^0xFFFFFFFF)>>>0;
+  }
+  function zipYap(dosyalar){
+    var parcalar=[],merkez=[],ofs=0,t=new Date();
+    var saat=(t.getHours()<<11)|(t.getMinutes()<<5)|(t.getSeconds()>>1);
+    var tarih=((t.getFullYear()-1980)<<9)|((t.getMonth()+1)<<5)|t.getDate();
+    dosyalar.forEach(function(f){
+      var ad=new TextEncoder().encode(f.ad),crc=crc32(f.veri),n=f.veri.length;
+      var l=new DataView(new ArrayBuffer(30));
+      l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(8,0,true);
+      l.setUint16(10,saat,true);l.setUint16(12,tarih,true);l.setUint32(14,crc,true);l.setUint32(18,n,true);l.setUint32(22,n,true);
+      l.setUint16(26,ad.length,true);l.setUint16(28,0,true);
+      var c=new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+      c.setUint16(12,saat,true);c.setUint16(14,tarih,true);c.setUint32(16,crc,true);c.setUint32(20,n,true);c.setUint32(24,n,true);
+      c.setUint16(28,ad.length,true);c.setUint32(42,ofs,true);
+      parcalar.push(l.buffer,ad,f.veri);merkez.push(c.buffer,ad);
+      ofs+=30+ad.length+n;
+    });
+    var mBoy=merkez.reduce(function(s,p){return s+(p.byteLength)},0);
+    var e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,dosyalar.length,true);e.setUint16(10,dosyalar.length,true);e.setUint32(12,mBoy,true);e.setUint32(16,ofs,true);
+    return new Blob(parcalar.concat(merkez,[e.buffer]),{type:'application/zip'});
   }
   function anahtarYenile(b){
     var geri=api.mesgul(b,T('Yenileniyor…','Regenerating…'));
