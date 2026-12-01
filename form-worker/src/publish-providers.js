@@ -14,7 +14,7 @@ export const LI = "https://api.linkedin.com", LI_VERSION = "202610";
 export const IG_API = "https://graph.instagram.com/v23.0";
 export const WRITE_TIMEOUT = 15000, PREP_TIMEOUT = 8000;
 // En kötü durumda iş başına dış istek (yenileme dahil): LinkedIn 1 (yenileme yok), IG yenileme + sınır + konteyner + 2 yoklama
-// + media_publish = 6 (TEKNIK-PLAN §3). publishTick kirayı ve 401 sonrası ikinci denemeyi buna göre sınırlar.
+// + media_publish = 6 (TEKNIK-PLAN §3). Video (Reels) da aynı: ilk yoklamadan önceki bekleme dış istek değildir. publishTick kirayı ve 401 sonrası ikinci denemeyi buna göre sınırlar.
 export const COST = { linkedin: 1, instagram: 6 };
 
 // LinkedIn "little text" biçiminde ayrılmış karakterler ters bölüyle kaçırılır (#484 kuralı: panel yalnız çözüyordu).
@@ -102,10 +102,15 @@ export async function instagram({ job, token, f, saveContainer = async () => {},
   const used = Number(q?.quota_usage), total = Number(q?.config?.quota_total) || IG_QUOTA;
   if (Number.isFinite(used) && used >= total) return { to: "planlandi", after: 3600, code: "ig_quota", attempt: false };
 
-  // 2) Konteyner (yoksa). DOĞRULANMALI: POST /{ig-user-id}/media (image_url, caption) → { id }
+  // 2) Konteyner (yoksa). DOĞRULANMALI: POST /{ig-user-id}/media (image_url, caption) → { id }; video (Reels):
+  // media_type=REELS, video_url, share_to_feed (Reels sekmesiyle birlikte akışta da görünür)
+  const video = job.media_type === "video";
   let container = job.container_id;
   if (!container) {
-    r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/media`, form({ image_url: job.media_url, caption: job.body, access_token: token }));
+    const fields = video
+      ? { media_type: "REELS", video_url: job.media_url, caption: job.body, share_to_feed: "true", access_token: token }
+      : { image_url: job.media_url, caption: job.body, access_token: token };
+    r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/media`, form(fields));
     if (r.out) return r.out;
     container = r.body?.id == null ? "" : String(r.body.id);
     if (!/^[0-9A-Za-z_-]{1,64}$/.test(container)) return { to: "planlandi", after: null, code: "ig_bad_response", attempt: true };
@@ -113,15 +118,20 @@ export async function instagram({ job, token, f, saveContainer = async () => {},
   }
 
   // 3) Durum, en çok 2 yoklama. DOĞRULANMALI: GET /{container-id}?fields=status_code (FINISHED, IN_PROGRESS, ERROR,
-  // EXPIRED, PUBLISHED)
+  // EXPIRED, PUBLISHED). Video işlenmesi sürer: ilk yoklamadan önce de beklenir; bitmezse 60 sn sonra yeni tur (ig_in_progress).
+  // Videoda status (ayrıntı metni, ör. "Error: ... 2207026") da istenir; metin kaydedilmez, ERROR'da yalnız sayısal kod
+  // ig_container_error:<kod> olarak last_error'a gider. Görsel yolu 0026 öncesiyle aynı (yalnız status_code).
   let status = null;
   for (let i = 0; i < 2 && status !== "FINISHED"; i++) {
-    if (i && pollWait) await sleep(pollWait);
-    r = await prep(f, `${IG_API}/${encodeURIComponent(container)}?${new URLSearchParams({ fields: "status_code", access_token: token })}`);
+    if ((i || video) && pollWait) await sleep(pollWait);
+    r = await prep(f, `${IG_API}/${encodeURIComponent(container)}?${new URLSearchParams({ fields: video ? "status_code,status" : "status_code", access_token: token })}`);
     if (r.out) return r.out;
     status = String(r.body?.status_code ?? "");
     if (status === "PUBLISHED") return { to: "yayinlandi", remote_id: null, code: "already_published" };
-    if (status === "ERROR" || status === "EXPIRED") return { to: "basarisiz", code: `ig_container_${status.toLowerCase()}` };
+    if (status === "ERROR" || status === "EXPIRED") {
+      const detail = video && status === "ERROR" ? String(r.body?.status ?? "").match(/\b(\d{3,7})\b/)?.[1] : null;
+      return { to: "basarisiz", code: `ig_container_${status.toLowerCase()}${detail ? `:${detail}` : ""}` };
+    }
   }
   if (status !== "FINISHED") return { to: "planlandi", after: 60, code: "ig_in_progress", attempt: false };
 

@@ -4,7 +4,9 @@
    Sayfa durumları tek tek gösterilir: #kq-misafir (oturum yok), #kq-yakinda (503 not_ready, yayın kapalı), #kq-acik (kuyruk).
    ?taslak=<id> (EN ?draft=<id>): Geçmiş'teki LinkedIn/Instagram taslağı kuyruk formuna doldurulur; video/karusel
    taslağının (worker gövdesi: sahne satırları + "\n\n" + açıklama) yalnız açıklaması Instagram metni olur. publish.js
-   draft_id almaz, iş {rid, platform, body, media_url, run_at} ile açılır; Instagram tek görselle yayınlanır.
+   draft_id almaz, iş {rid, platform, body, media_url, media_type, run_at} ile açılır; Instagram tek görselle ya da tek
+   videoyla (Reels) yayınlanır. media_type 'image'|'video': verilmezse bağlantının uzantısından çıkar (.mp4/.mov/.m4v →
+   video), bağlantı yoksa hep 'image'; LinkedIn + video 400 media_type.
    ÖRNEK kip yalnız yerel ya da önizleme adresinde (#ornek): sahte sunucu bellekte çalışır, hiçbir ağ isteği yapılmaz.
    Kurallar: kullanıcı/sunucu metni yalnız textContent ile yazılır; satır içi stil yok. Oturum anahtarı smc-oturum yalnız
    okunur. Saatler İstanbul saatidir (GMT+3). Metin uzunluğu publish.js gibi kod noktası sayılır. */
@@ -63,6 +65,23 @@
     yayinlandi: 'rozet-ok', basarisiz: 'rozet-hata', kontrol: 'rozet-uyari', iptal: 'rozet-iptal'
   };
   var KANAL = { linkedin: 'LinkedIn', instagram: 'Instagram' };
+  var TUR_AD = { image: L('Görsel', 'Image'), video: L('Video (Reels)', 'Video (Reels)') };
+  // Bağlantının yolu .mp4/.mov/.m4v ile bitiyorsa video, yoksa görsel (publish.js ile aynı kural; sorgu/parça sayılmaz)
+  function urlYol(url) {
+    var yol = String(url || '');
+    try { return new URL(yol).pathname; } catch (e) { return yol.split(/[?#]/)[0]; }
+  }
+  function turTahmin(url) { return url && /\.(mp4|mov|m4v)$/i.test(urlYol(url)) ? 'video' : 'image'; }
+  // Form için: uzantı tanınıyorsa tür, tanınmıyorsa '' (o zaman seçili tür değişmez)
+  function uzantiTur(url) {
+    var yol = url ? urlYol(url) : '';
+    return /\.(mp4|mov|m4v)$/i.test(yol) ? 'video' : /\.(jpe?g|png|webp|gif|heic)$/i.test(yol) ? 'image' : '';
+  }
+  // media_type alanı yoksa iş 0026 öncesi worker'dan gelir; o worker her işi görsel yayınlar, uzantıdan tahmin edilmez
+  function isTur(j) { return j && j.media_url && j.media_type === 'video' ? 'video' : 'image'; }
+  // Worker video desteğini liste yanıtındaki media_types ile bildirir; alan yoksa (eski worker) video gönderilmez
+  var videoDestek = null;
+  function destekYaz(d) { videoDestek = !!(d && Array.isArray(d.media_types) && d.media_types.indexOf('video') >= 0); }
   var KANAL_DA = { linkedin: "LinkedIn'de", instagram: "Instagram'da" };
   var BITTI = { yayinlandi: 1, iptal: 1 };
   var YOL = EN
@@ -72,6 +91,7 @@
   function uzunluk(s) { return Array.from(String(s == null ? '' : s)).length; }
   function rozet(state) { return h('span', { class: 'rozet ' + (DURUM_ROZET[state] || ''), text: DURUM_AD[state] || state }); }
   function ornekRozet() { return ORNEK ? h('span', { class: 'kq-ornek-rozet', text: L('örnek', 'sample') }) : null; }
+  function videoRozet(j) { return isTur(j) === 'video' ? h('span', { class: 'kq-video-rozet', text: L('Video', 'Video') }) : null; }
 
   /* ---- Zaman (İstanbul, sabit +03:00) ---- */
   var AY_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -197,7 +217,9 @@
     not_connected: L('Bu kanal için bağlı hesap yok. Önce hesabını bağla.', 'No account is connected for this channel. Connect your account first.'),
     body: L('Gönderi metni boş olamaz.', 'The post text cannot be empty.'),
     too_long: L('Metin bu kanal için çok uzun.', 'The text is too long for this channel.'),
-    media_url: L('Görsel bağlantısı geçersiz ya da eksik. Instagram için https ile başlayan herkese açık bir bağlantı gerekli.', 'The image link is invalid or missing. Instagram needs a public link that starts with https.'),
+    media_url: L('Görsel ya da video bağlantısı geçersiz ya da eksik. Instagram için https ile başlayan herkese açık bir bağlantı gerekli.', 'The image or video link is invalid or missing. Instagram needs a public link that starts with https.'),
+    video_unsupported: L('Video (Reels) paylaşımı henüz açık değil; şimdilik görsel kullan.', 'Video (Reels) posting is not available yet; use an image for now.'),
+    media_type: L('Medya türü geçersiz. Video (Reels) yalnız Instagram\'da yayınlanır; LinkedIn için görsel seç.', 'The media type is invalid. Video (Reels) is published only on Instagram; choose image for LinkedIn.'),
     run_at: L('Gün ve saat geçmiş ya da 180 günden uzak. Yeni bir gün ve saat seç.', 'The day and time is in the past or more than 180 days away. Pick a new day and time.'),
     platform: L('Bu kanal şu an kullanılamıyor.', 'This channel is not available right now.'),
     auth: L('Oturumun kapanmış. Yeniden giriş yap.', 'Your session has ended. Sign in again.'),
@@ -211,6 +233,9 @@
     if (!kod) return '';
     var k = String(kod);
     if (k.indexOf('max_attempts:') === 0) return L('Birkaç deneme başarısız oldu', 'Several attempts failed') + ' (' + sonHata(k.slice(13)).replace(/\.$/, '') + ').';
+    // Instagram video hatası sayısal kodla gelir (ig_container_error:2207026): metin + kod
+    var ek = /^(ig_container_error):(\d{3,7})$/.exec(k);
+    if (ek) return sonHata(ek[1]).replace(/\.$/, '') + ' (' + L('Instagram kodu', 'Instagram code') + ' ' + ek[2] + ').';
     var m = {
       stale: L('Planlanan saatten sonraki 24 saat içinde yayınlanamadı; süre doldu.', 'It could not be published within 24 hours of the scheduled time; the window expired.'),
       lease_expired: L('Yayın sırasında bağlantı koptu; gönderinin çıkıp çıkmadığı bilinmiyor.', 'The connection dropped while publishing; it is unknown whether the post went out.'),
@@ -221,9 +246,34 @@
       token: L('Hesap bağlantısının süresi doldu ya da izin geri alındı; hesabı yeniden bağla.', 'The account connection expired or permission was revoked; reconnect the account.'),
       ig_refresh: L('Instagram bağlantısı yenilenemedi; hesabı yeniden bağla.', 'The Instagram connection could not be refreshed; reconnect the account.'),
       not_connected: L('Bu kanal için bağlı hesap yok.', 'No account is connected for this channel.'),
-      error: L('Platform gönderiyi kabul etmedi.', 'The platform did not accept the post.')
+      error: L('Platform gönderiyi kabul etmedi.', 'The platform did not accept the post.'),
+      token_changed: L('Yayın sırasında hesap bağlantısı değişti; yeniden dene.', 'The account connection changed while publishing; try again.'),
+      ig_auth_budget: L('Instagram bağlantısı bu turda yenilenemedi; yeniden dene.', 'The Instagram connection could not be refreshed this round; try again.'),
+      ig_in_progress: L('Instagram medyayı hâlâ işliyor; hazır olunca kendiliğinden yayınlanır.', 'Instagram is still processing the media; it will be published automatically when ready.'),
+      ig_container_error: L('Instagram medyayı işleyemedi; dosya biçimini, süresini ve boyutunu kontrol et.', 'Instagram could not process the media; check the file format, length and size.'),
+      ig_container_expired: L('Instagram medya hazırlığının süresi doldu; yeniden dene.', 'Instagram media preparation expired; try again.'),
+      ig_no_media: L('Instagram gönderisi için görsel ya da video bağlantısı gerekli.', 'An Instagram post needs an image or video link.'),
+      ig_quota: L('Instagram günlük paylaşım sınırı doldu; sonra yeniden denenir.', 'The Instagram daily posting limit is reached; it will be retried later.'),
+      ig_network: L('Instagram\'a ulaşılamadı.', 'Instagram could not be reached.'),
+      li_network: L('LinkedIn\'e ulaşılamadı.', 'LinkedIn could not be reached.'),
+      ig_bad_response: L('Instagram beklenmeyen bir yanıt verdi.', 'Instagram returned an unexpected response.'),
+      ig_no_id: L('Instagram yanıtında gönderi kimliği yoktu; gönderinin çıkıp çıkmadığını kontrol et.', 'The Instagram response had no post id; check whether the post went out.'),
+      li_no_id: L('LinkedIn yanıtında gönderi kimliği yoktu; gönderinin çıkıp çıkmadığını kontrol et.', 'The LinkedIn response had no post id; check whether the post went out.'),
+      already_published: L('Gönderi Instagram\'da zaten yayınlanmış.', 'The post was already published on Instagram.')
     };
-    return m[k] || L('Bilinmeyen hata', 'Unknown error') + ' (' + k + ').';
+    if (m[k]) return m[k];
+    // Sağlayıcı kodları: ig_429, li_403, ig_forbidden, ig_500 ...
+    var pk = /^(ig|li)_(429|quota|forbidden|\d{3})$/.exec(k);
+    if (pk) {
+      var ad = pk[1] === 'ig' ? 'Instagram' : 'LinkedIn';
+      if (pk[2] === '429') return L(ad + ' istek sınırına ulaşıldı; sonra yeniden denenir.', ad + ' rate limit reached; it will be retried later.');
+      if (pk[2] === 'quota') return m.ig_quota;
+      if (pk[2] === 'forbidden') return L(ad + ' bu gönderi için izin vermedi; hesap izinlerini kontrol et.', ad + ' did not allow this post; check the account permissions.');
+      return +pk[2] >= 500
+        ? L(ad + ' geçici bir hata verdi', ad + ' returned a temporary error') + ' (' + pk[2] + ').'
+        : L(ad + ' gönderiyi kabul etmedi; metni ve medyayı kontrol et', ad + ' did not accept the post; check the text and media') + ' (' + pk[2] + ').';
+    }
+    return L('Bilinmeyen hata', 'Unknown error') + ' (' + k + ').';
   }
   function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh)$/.test(String(kod || '')); }
 
@@ -234,11 +284,12 @@
     function kopya(o) { return JSON.parse(JSON.stringify(o)); }
     function is(id, platform, state, gun, saat, tr, en, ek) {
       var j = {
-        id: id, rid: 'ornek-' + id, platform: platform, state: state, body: EN ? en : tr, media_url: null,
+        id: id, rid: 'ornek-' + id, platform: platform, state: state, body: EN ? en : tr, media_url: null, media_type: 'image',
         run_at: gun ? isoAl(yerelMs(gun, saat)) : null, approved_at: null, attempts: 0, next_try_at: null, last_error: null,
         remote_id: null, created_at: isoAl(yerelMs('2026-11-20', '14:05') + (id - 1030) * 600000), updated_at: null
       };
       Object.keys(ek || {}).forEach(function (k) { j[k] = ek[k]; });
+      j.media_type = j.media_url ? (ek && ek.media_type) || turTahmin(j.media_url) : 'image';
       j.updated_at = j.updated_at || j.created_at;
       if (state === 'planlandi' || state === 'yayinlaniyor' || state === 'yayinlandi' || state === 'basarisiz' || state === 'kontrol') {
         j.approved_at = j.approved_at || isoAl(msAl(j.created_at) + 3600000);
@@ -274,6 +325,10 @@
           'Cuma kahve molası\n\nEkipten bu haftanın en iyi fikri: toplantı notlarını toplantı bitmeden paylaşmak.\n\n#ekip #cuma',
           'Friday coffee break\n\nBest idea from the team this week: share meeting notes before the meeting ends.\n\n#team #friday',
           { media_url: 'https://cdn.example.com/ornek/kahve-molasi.jpg' }),
+        is(1048, 'instagram', 'onay_bekliyor', '2026-11-29', '18:30',
+          'Ofisten 30 saniye\n\nYeni ofiste bir günümüz nasıl geçiyor? Kısa bir tur.\n\n#ekip #reels',
+          '30 seconds from the office\n\nWhat does a day at the new office look like? A short tour.\n\n#team #reels',
+          { media_url: 'https://cdn.example.com/ornek/ofis-turu.mp4' }),
         is(1045, 'linkedin', 'planlandi', '2026-11-26', '10:00',
           'Müşteri hikâyesi: Kuzey Lojistik\n\nKuzey Lojistik, sipariş takibini tek ekranda toplayarak destek çağrılarını üçte bir azalttı.',
           'Customer story: Kuzey Logistics\n\nKuzey Logistics cut support calls by a third by bringing order tracking onto one screen.'),
@@ -325,6 +380,17 @@
       if (typeof v !== 'string' || v.length > MAX_MEDIA) return { hata: 1 };
       try { var u = new URL(v); return u.protocol === 'https:' ? { url: v } : { hata: 1 }; } catch (e) { return { hata: 1 }; }
     }
+    // media_type: verilirse 'image'|'video' olmalı; verilmezse bağlantıdan çıkar; bağlantı yoksa hep 'image'.
+    // Worker gibi: Instagram dışında açık 'video' medyasız da olsa 400.
+    function turCoz(v, url, platform) {
+      var t;
+      if (v === 'video' && platform !== 'instagram') return { hata: 1 };
+      if (v == null || v === '') t = turTahmin(url);
+      else if (v === 'image' || v === 'video') t = url ? v : 'image';
+      else return { hata: 1 };
+      if (t === 'video' && platform === 'linkedin') return { hata: 1 };
+      return { tur: t };
+    }
     function metinHata(v, platform) {
       if (typeof v !== 'string' || !v.trim()) return 'body';
       if (uzunluk(v) > LIMITS[platform]) return 'too_long';
@@ -351,18 +417,19 @@
       if (!m) return hata(404, 'not_found');
       b = b || {};
       if (!m[1]) {
-        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true });
+        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'] });
         if (method !== 'POST') return hata(404, 'not_found');
         if (typeof b.rid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(b.rid)) return hata(400, 'rid');
         if (!LIMITS[b.platform]) return hata(400, 'platform');
         var mh = metinHata(b.body, b.platform); if (mh) return hata(400, mh);
         var md = medyaCoz(b.media_url); if (md.hata) return hata(400, 'media_url');
+        var mt = turCoz(b.media_type, md.url, b.platform); if (mt.hata) return hata(400, 'media_type');
         var zc = zamanCoz(b.run_at); if (zc.hata) return hata(400, 'run_at');
         for (var i = 0; i < s.isler.length; i++) if (s.isler[i].rid === b.rid) return cevap(200, { ok: true, job: kopya(s.isler[i]), dup: true });
         var acik = s.isler.filter(function (x) { return !BITTI[x.state]; }).length;
         if (acik >= 100) return hata(409, 'limit');
         var yeni = {
-          id: ++s.sira, rid: b.rid, platform: b.platform, state: 'taslak', body: b.body, media_url: md.url,
+          id: ++s.sira, rid: b.rid, platform: b.platform, state: 'taslak', body: b.body, media_url: md.url, media_type: mt.tur,
           run_at: zc.ms == null ? null : isoAl(zc.ms), approved_at: null, attempts: 0, next_try_at: null, last_error: null,
           remote_id: null, created_at: isoAl(simdi()), updated_at: isoAl(simdi())
         };
@@ -380,8 +447,11 @@
         var text = 'body' in b ? b.body : j.body;
         var th = metinHata(text, j.platform); if (th) return hata(400, th);
         var media = 'media_url' in b ? medyaCoz(b.media_url) : { url: j.media_url }; if (media.hata) return hata(400, 'media_url');
+        // tür verilmezse: bağlantı değiştiyse yeniden çıkarılır, değişmediyse eskisi kalır
+        var tv = 'media_type' in b ? b.media_type : media.url === j.media_url ? j.media_type : null;
+        var mtp = turCoz(tv, media.url, j.platform); if (mtp.hata) return hata(400, 'media_type');
         var run = 'run_at' in b ? zamanCoz(b.run_at) : { ms: msAl(j.run_at) }; if (run.hata) return hata(400, 'run_at');
-        j.body = text; j.media_url = media.url; j.run_at = run.ms == null || !isFinite(run.ms) ? null : isoAl(run.ms);
+        j.body = text; j.media_url = media.url; j.media_type = mtp.tur; j.run_at = run.ms == null || !isFinite(run.ms) ? null : isoAl(run.ms);
         j.approved_at = null;
         olay(j, j.state, j.state === 'planlandi' ? 'onay_bekliyor' : j.state, 'edited');
         return cevap(200, { ok: true, job: kopya(j) });
@@ -548,7 +618,7 @@
       h('span', { class: 'kq-saat', text: isFinite(ms) ? ist(ms).saat : '—' }),
       h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
       h('span', { class: 'kq-ozet', text: ilkSatir(j.body) || L('(boş metin)', '(empty text)') }),
-      h('span', { class: 'kq-satir-son' }, [ornekRozet(), rozet(j.state)])
+      h('span', { class: 'kq-satir-son' }, [ornekRozet(), videoRozet(j), rozet(j.state)])
     ]));
   }
 
@@ -559,6 +629,7 @@
       if (my !== tur) return;
       if (!res.data || !res.data.ok) return sayfaHata(res, my);
       var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
+      destekYaz(res.data);
       if (takvim) takvimGoster(jobs, hafta); else listeGoster(jobs);
     });
   }
@@ -648,7 +719,7 @@
         var ul = h('ul', { class: 'kq-cipler' });
         gunun.forEach(function (j) {
           ul.appendChild(h('li', null, h('a', { class: 'kq-cip', href: lnk('is=' + j.id) }, [
-            h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] })]),
+            h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), videoRozet(j)]),
             h('span', { class: 'kq-ozet', text: ilkSatir(j.body) }),
             rozet(j.state)
           ])));
@@ -725,7 +796,7 @@
     if (on && on.yok) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('#' + on.id + ' taslağı bulunamadı (taslaklar 3 gün saklanır) ya da LinkedIn, Instagram veya video taslağı değil. Metni aşağıya kendin yazabilirsin.', 'Draft #' + on.id + ' was not found (drafts are kept for 3 days) or is not a LinkedIn, Instagram or video draft. You can write the text below yourself.') }));
     } else if (on && on.kaynak === 'video') {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('Geçmiş\'teki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle yayınlanır: görsel bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in History. The Instagram post goes out with a single image: add the image link, pick a day and time, and send it for approval.') }));
+      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('Geçmiş\'teki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle ya da tek videoyla (Reels) yayınlanır: görsel ya da video bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in History. The Instagram post goes out with a single image or a single video (Reels): add the image or video link, pick a day and time, and send it for approval.') }));
     } else if (on) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('Geçmiş\'teki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in History. Review the text, pick a day and time, and send it for approval.') }));
     }
@@ -761,21 +832,71 @@
     }
     metin.addEventListener('input', function () { metin.removeAttribute('aria-invalid'); metinHata.textContent = ''; sayacYaz(); });
 
-    // Görsel bağlantısı
+    // Görsel ya da video bağlantısı + medya türü (Görsel / Video (Reels))
     var gorsel = h('input', { class: 'kutu', type: 'url', id: 'kq-gorsel', name: 'gorsel', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', maxlength: String(MAX_MEDIA), placeholder: 'https://', 'aria-describedby': 'kq-gorsel-i kq-gorsel-h', value: job && job.media_url ? job.media_url : '' });
     var gorselIpucu = h('p', { class: 'ipucu', id: 'kq-gorsel-i' });
     var gorselHata = h('p', { class: 'alan-hata', id: 'kq-gorsel-h', role: 'alert' });
     var gorselEtiket = h('label', { class: 'etiket', for: 'kq-gorsel' });
+    // Düzenlemede işin türü, taslaktan gelince taslağın türü, yoksa bağlantıdan çıkan tür
+    var medyaTur = job ? isTur(job) : on && (on.media_type === 'video' || on.media_type === 'image') ? on.media_type : turTahmin(gorsel.value.trim());
+    if (platform === 'linkedin') medyaTur = 'image';
+    var sonTahmin = uzantiTur(gorsel.value.trim());
+    var turGrup = h('fieldset', { class: 'secim-grup kq-tur-grup', 'aria-describedby': 'kq-gorsel-i' }, [h('legend', { text: L('Medya türü', 'Media type') })]);
+    var turSira = h('div', { class: 'secim-sira segment' });
+    var turRadyo = {};
+    ['image', 'video'].forEach(function (t) {
+      var id = 'kq-tur-' + t;
+      turRadyo[t] = h('input', { type: 'radio', name: 'medya_tur', id: id, value: t, checked: t === medyaTur, 'aria-describedby': t === 'video' ? 'kq-tur-not' : null });
+      turSira.appendChild(h('span', { class: 'secim' }, [turRadyo[t], h('label', { for: id, text: TUR_AD[t] })]));
+    });
+    var turNot = h('p', { class: 'ipucu', id: 'kq-tur-not' });
+    var turHata = h('p', { class: 'alan-hata', id: 'kq-tur-h', role: 'alert' });
+    add(turGrup, [turSira, turNot, turHata]);
+    function turSec(t) {
+      if (t === 'video' && platform === 'linkedin') t = 'image';
+      medyaTur = t;
+      turRadyo[t].checked = true;
+      turHata.textContent = '';
+      turRadyo.image.removeAttribute('aria-invalid'); turRadyo.video.removeAttribute('aria-invalid');
+      ipucuYaz();
+    }
+    function ipucuYaz() {
+      var ig = platform === 'instagram';
+      gorselEtiket.textContent = ig ? L('Görsel veya video bağlantısı (gerekli)', 'Image or video link (required)') : L('Görsel bağlantısı (isteğe bağlı)', 'Image link (optional)');
+      var bas = ig
+        ? L('Instagram gönderisi görsel ya da video olmadan yayınlanamaz. Herkese açık, https ile başlayan bir bağlantı yapıştır. ', 'An Instagram post cannot be published without an image or a video. Paste a public link that starts with https. ')
+        : L('LinkedIn metni görselsiz de yayınlanabilir. ', 'A LinkedIn post can be published without an image. ');
+      // Biçim kuralları Instagram'ın; LinkedIn'de gösterilmez
+      gorselIpucu.textContent = bas + (!ig ? '' : medyaTur === 'video'
+        ? L('Video (Reels): MP4 ya da MOV, H.264, önerilen oran 9:16, 3 saniye ile 15 dakika arası, en çok 300 MB; bağlantı herkese açık ve https olmalı.', 'Video (Reels): MP4 or MOV, H.264, 9:16 recommended, 3 seconds to 15 minutes, at most 300 MB; the link must be public and https.')
+        : L('Görsel: JPEG, en-boy oranı 4:5 ile 1.91:1 arası, en çok 8 MB.', 'Image: JPEG, aspect ratio between 4:5 and 1.91:1, at most 8 MB.'));
+    }
     function kanalYaz() {
-      gorselEtiket.textContent = platform === 'instagram' ? L('Görsel bağlantısı (gerekli)', 'Image link (required)') : L('Görsel bağlantısı (isteğe bağlı)', 'Image link (optional)');
-      gorselIpucu.textContent = platform === 'instagram'
-        ? L('Instagram gönderisi görselsiz yayınlanamaz. Herkese açık, https ile başlayan bir görsel bağlantısı yapıştır.', 'An Instagram post cannot be published without an image. Paste a public image link that starts with https.')
-        : L('LinkedIn metni görselsiz de yayınlanabilir.', 'A LinkedIn post can be published without an image.');
+      var li = platform === 'linkedin';
+      turRadyo.video.disabled = li;
+      turNot.hidden = !li;
+      turNot.textContent = li ? L('Video (Reels) yalnız Instagram\'da yayınlanır; LinkedIn için görsel kullan.', 'Video (Reels) is published only on Instagram; use an image for LinkedIn.') : '';
+      if (li && medyaTur === 'video') turSec('image');
+      else ipucuYaz();
       sayacYaz();
     }
-    gorsel.addEventListener('input', function () { gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = ''; });
+    // Bağlantının uzantısı (.mp4/.mov/.m4v ya da .jpg/.png ...) türü değiştirdiğinde tür kendiliğinden seçilir;
+    // kullanıcı sonra yine değiştirebilir
+    gorsel.addEventListener('input', function () {
+      gorsel.removeAttribute('aria-invalid'); gorselHata.textContent = '';
+      var t = uzantiTur(gorsel.value.trim());
+      if (t && t !== sonTahmin) { sonTahmin = t; if (t !== medyaTur) turSec(t); }
+      else if (!t) sonTahmin = '';
+    });
+    turSira.addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'medya_tur') turSec(e.target.value);
+    });
     kanalSira.addEventListener('change', function (e) {
-      if (e.target && e.target.name === 'kanal') { platform = e.target.value; kanalHata.textContent = ''; kanalYaz(); }
+      if (e.target && e.target.name === 'kanal') {
+        platform = e.target.value; kanalHata.textContent = ''; kanalYaz();
+        // LinkedIn'den Instagram'a dönünce video bağlantısı yeniden Video seçtirir
+        if (platform === 'instagram' && medyaTur === 'image' && turTahmin(gorsel.value.trim()) === 'video') turSec('video');
+      }
     });
 
     // Gün ve saat
@@ -800,7 +921,7 @@
     add(form, [
       kanalGrup,
       h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: 'kq-metin', text: L('Gönderi metni', 'Post text') }), metin, sayac, metinHata]),
-      h('div', { class: 'alan-k' }, [gorselEtiket, gorsel, gorselIpucu, gorselHata]),
+      h('div', { class: 'alan-k' }, [gorselEtiket, gorsel, turGrup, gorselIpucu, gorselHata]),
       zamanGrup,
       h('p', { class: 'ipucu', text: L('Gönder dediğinde gönderi önce onayına düşer. Onaylamadan hiçbir şey yayınlanmaz.', 'When you send it, the post first waits for your approval. Nothing is published without it.') }),
       formHata,
@@ -828,8 +949,12 @@
         try { gecerli = new URL(url).protocol === 'https:' && url.length <= MAX_MEDIA; } catch (er) { gecerli = false; }
         if (!gecerli) { gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('https:// ile başlayan geçerli bir bağlantı gir.', 'Enter a valid link that starts with https://.'); gorsel.focus(); return; }
       } else if (platform === 'instagram' && eylem === 'onaya') {
-        gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Instagram için görsel bağlantısı gerekli.', 'Instagram needs an image link.'); gorsel.focus(); return;
+        gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Instagram için görsel ya da video bağlantısı gerekli.', 'Instagram needs an image or video link.'); gorsel.focus(); return;
       }
+      if (platform === 'linkedin' && url && turTahmin(url) === 'video') {
+        gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Bu bağlantı bir video. LinkedIn\'de video yayınlanmaz; görsel bağlantısı gir ya da bağlantıyı sil.', 'This link is a video. Video is not published on LinkedIn; enter an image link or remove the link.'); gorsel.focus(); return;
+      }
+      var mt = url && platform === 'instagram' ? medyaTur : 'image';
       var ms = zamanDogrula(z.gun, z.saat, z.hata, eylem === 'onaya');
       if (ms === false) return;
       var runAt = ms == null ? '' : ist(ms).gun + 'T' + ist(ms).saat + ':00+03:00';
@@ -837,9 +962,19 @@
       mesgul = true;
       var btn = eylem === 'taslak' ? taslakBtn : anaBtn;
       btn.setAttribute('aria-busy', 'true');
-      var istek = duzenle
-        ? api('PUT', '/publish/jobs/' + job.id, { body: tx, media_url: url, run_at: runAt })
-        : api('POST', '/publish/jobs', { rid: rid, platform: platform, body: tx, media_url: url || null, run_at: runAt || null });
+      // Video göndermeden önce worker desteği bilinmiyorsa liste yanıtından öğrenilir: eski worker media_type'ı yok sayıp
+      // videoyu görsel diye gönderirdi
+      var destekSor = mt === 'video' && videoDestek !== true ? api('GET', '/publish/jobs') : Promise.resolve(null);
+      var istek = destekSor.then(function (r) {
+        if (r) {
+          if (!r.data || !r.data.ok) return r;
+          destekYaz(r.data);
+          if (!videoDestek) return { status: 400, data: { ok: false, error: 'video_unsupported' } };
+        }
+        return duzenle
+          ? api('PUT', '/publish/jobs/' + job.id, { body: tx, media_url: url, media_type: mt, run_at: runAt })
+          : api('POST', '/publish/jobs', { rid: rid, platform: platform, body: tx, media_url: url || null, media_type: mt, run_at: runAt || null });
+      });
       istek.then(function (res) {
         if (!res.data || !res.data.ok || !res.data.job) return res;
         var j = res.data.job;
@@ -863,8 +998,8 @@
         if (son && son.git) { git('is=' + son.git); return; }
         var kod = hataKodu(son);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(son, tur);
-        var alan = { body: metin, too_long: metin, media_url: gorsel, run_at: z.gun }[kod];
-        var hataYer = { body: metinHata, too_long: metinHata, media_url: gorselHata, run_at: z.hata }[kod];
+        var alan = { body: metin, too_long: metin, media_url: gorsel, media_type: turRadyo[medyaTur], video_unsupported: turRadyo[medyaTur], run_at: z.gun }[kod];
+        var hataYer = { body: metinHata, too_long: metinHata, media_url: gorselHata, media_type: turHata, video_unsupported: turHata, run_at: z.hata }[kod];
         if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [hataMetni(kod), kod === 'not_connected' ? ' ' : null,
@@ -903,17 +1038,17 @@
     var kart;
     if (j.platform === 'instagram') {
       var gorsel = j.media_url
-        ? h('div', { class: 'kq-gorsel' }, [h('span', { class: 'kq-gorsel-et', text: L('Görsel', 'Image') }), h('span', { class: 'kq-gorsel-url', text: j.media_url })])
-        : h('div', { class: 'kq-gorsel kq-gorsel-yok' }, h('span', { class: 'rozet rozet-uyari', text: L('Görsel gerekli', 'Image required') }));
+        ? h('div', { class: 'kq-gorsel' + (isTur(j) === 'video' ? ' kq-gorsel-video' : '') }, [h('span', { class: 'kq-gorsel-et', text: TUR_AD[isTur(j)] }), h('span', { class: 'kq-gorsel-url', text: j.media_url })])
+        : h('div', { class: 'kq-gorsel kq-gorsel-yok' }, h('span', { class: 'rozet rozet-uyari', text: L('Görsel ya da video gerekli', 'Image or video required') }));
       kart = h('div', { class: 'kq-onizleme kq-ig' }, [ust, gorsel, govde]);
     } else {
-      kart = h('div', { class: 'kq-onizleme kq-li' }, [ust, govde, j.media_url ? h('div', { class: 'kq-gorsel kq-gorsel-genis' }, [h('span', { class: 'kq-gorsel-et', text: L('Görsel', 'Image') }), h('span', { class: 'kq-gorsel-url', text: j.media_url })]) : null]);
+      kart = h('div', { class: 'kq-onizleme kq-li' }, [ust, govde, j.media_url ? h('div', { class: 'kq-gorsel kq-gorsel-genis' }, [h('span', { class: 'kq-gorsel-et', text: TUR_AD[isTur(j)] }), h('span', { class: 'kq-gorsel-url', text: j.media_url })]) : null]);
     }
     return h('section', { class: 'sheet kq-onizleme-kap', 'aria-labelledby': 'kq-oniz-b' }, [
       h('h3', { id: 'kq-oniz-b', text: L('Önizleme', 'Preview') }),
       kart,
       h('p', { class: 'kq-sayac' + (n > lim ? ' kq-asim' : ''), text: n + ' / ' + lim + L(' karakter', ' characters') }),
-      h('p', { class: 'ipucu', text: L('Önizleme yaklaşıktır; ' + KANAL[j.platform] + ' metni farklı kesebilir. Görsel bu sayfada yüklenmez, yalnız bağlantısı gösterilir.', 'The preview is approximate; ' + KANAL[j.platform] + ' may cut the text differently. The image is not loaded on this page; only its link is shown.') })
+      h('p', { class: 'ipucu', text: L('Önizleme yaklaşıktır; ' + KANAL[j.platform] + ' metni farklı kesebilir. Görsel ya da video bu sayfada yüklenmez, yalnız bağlantısı gösterilir.', 'The preview is approximate; ' + KANAL[j.platform] + ' may cut the text differently. The image or video is not loaded on this page; only its link is shown.') })
     ]);
   }
 
@@ -1084,9 +1219,9 @@
       eylem.appendChild(h('p', { text: L('Taslak: henüz onaya gönderilmedi. Gönderdiğinde onayını bekler; onaylamadan yayınlanmaz.', 'Draft: not sent for approval yet. Once sent it waits for your approval; it is not published without it.') }));
       var gHata = h('p', { class: 'alan-hata', id: 'kq-gonder-h', role: 'alert' });
       var gonder = h('button', { type: 'button', class: 'btn btn-ana', 'aria-disabled': igGorselsiz ? 'true' : null, 'aria-describedby': igGorselsiz ? 'kq-gonder-h' : null, text: L('Onaya gönder', 'Send for approval') });
-      if (igGorselsiz) gHata.textContent = L('Instagram için önce görsel bağlantısı ekle (Düzenle).', 'Add an image link first for Instagram (Edit).');
+      if (igGorselsiz) gHata.textContent = L('Instagram için önce görsel ya da video bağlantısı ekle (Düzenle).', 'Add an image or video link first for Instagram (Edit).');
       gonder.addEventListener('click', function () {
-        if (gonder.getAttribute('aria-disabled') === 'true') { gHata.textContent = ''; setTimeout(function () { gHata.textContent = L('Instagram için önce görsel bağlantısı ekle (Düzenle).', 'Add an image link first for Instagram (Edit).'); }, 30); return; }
+        if (gonder.getAttribute('aria-disabled') === 'true') { gHata.textContent = ''; setTimeout(function () { gHata.textContent = L('Instagram için önce görsel ya da video bağlantısı ekle (Düzenle).', 'Add an image or video link first for Instagram (Edit).'); }, 30); return; }
         if (gonder.getAttribute('aria-busy') === 'true') return;
         gonder.setAttribute('aria-busy', 'true');
         api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (res) {
@@ -1104,7 +1239,7 @@
       if (j.last_error === 'plan_required') eylem.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: sonHata('plan_required') + ' ' + L('Pro plana geçince yeniden onayla.', 'Approve again after you move to Pro.') }));
       eylem.appendChild(h('p', { text: L('Onayını bekliyor. Onaylarsan seçilen saatte yayınlanır; onaylamazsan hiçbir şey yayınlanmaz.', 'Waiting for your approval. If you approve, it is published at the chosen time; otherwise nothing is published.') }));
       if (igGorselsiz) {
-        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: L('Instagram için görsel bağlantısı gerekli. Önce gönderiyi düzenle.', 'Instagram needs an image link. Edit the post first.') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: L('Instagram için görsel ya da video bağlantısı gerekli. Önce gönderiyi düzenle.', 'Instagram needs an image or video link. Edit the post first.') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else {
         eylem.appendChild(onayBlok(j, {}));
         eylem.appendChild(h('div', { class: 'kq-dugmeler' }, duzenleLink()));
@@ -1139,7 +1274,7 @@
       add(eylem, [
         h('div', { class: 'bildirim bildirim-hata kq-blok' }, [h('p', { class: 'kq-kalin', text: L('Yayınlanamadı', 'Not published') }), h('p', { text: sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.') })]),
         adimlar,
-        j.platform === 'instagram' && !j.media_url ? h('p', { class: 'bildirim bildirim-uyari', text: L('Instagram için görsel bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
+        j.platform === 'instagram' && !j.media_url ? h('p', { class: 'bildirim bildirim-uyari', text: L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
         h('div', { class: 'kq-dugmeler' }, kopyalaDugmesi(j))
       ]);
     } else if (j.state === 'kontrol') {
@@ -1185,10 +1320,12 @@
     function satirEkle(dt, dd) { dl.appendChild(h('div', null, [h('dt', { text: dt }), typeof dd === 'string' ? h('dd', { text: dd }) : h('dd', null, dd)])); }
     satirEkle(L('Durum', 'Status'), rozet(j.state));
     satirEkle(L('Kanal', 'Channel'), kanal);
+    if (j.media_url) satirEkle(L('Medya türü', 'Media type'), TUR_AD[isTur(j)]);
     satirEkle(L('Gün ve saat', 'Day and time'), isFinite(ms) ? zamanMetni(ms) + L(' (İstanbul)', ' (Istanbul)') : L('Seçilmedi', 'Not chosen'));
     if (j.approved_at) satirEkle(L('Onaylandı', 'Approved'), kisaTarih(msAl(j.approved_at)));
     if (j.attempts) satirEkle(L('Deneme', 'Attempts'), String(j.attempts));
-    if (j.last_error) satirEkle(L('Son hata', 'Last error'), sonHata(j.last_error));
+    // IG medyası işlenirken iş planlandi'da bekler: hata değil, bilgi
+    if (j.last_error) satirEkle(j.last_error === 'ig_in_progress' && j.state === 'planlandi' ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
     if (j.remote_id) satirEkle(L('Gönderi kimliği', 'Post ID'), String(j.remote_id));
     satirEkle(L('Oluşturuldu', 'Created'), kisaTarih(msAl(j.created_at)));
     satirEkle(L('İş no', 'Job no.'), '#' + j.id);
@@ -1235,7 +1372,9 @@
     if (x && x.platform === 'video') {
       var i = body.indexOf('\n\n');
       body = i < 0 ? '' : body.slice(i + 2);
-      return body.trim() ? { id: id, platform: 'instagram', body: body, kaynak: 'video' } : { id: id, yok: true };
+      // video taslağı Reels (video) olarak, karusel taslağı görsel olarak kuyruğa gelir
+      var mt = x.meta && x.meta.kind === 'carousel' ? 'image' : 'video';
+      return body.trim() ? { id: id, platform: 'instagram', body: body, kaynak: 'video', media_type: mt } : { id: id, yok: true };
     }
     return x && LIMITS[x.platform] && body.trim() ? { id: id, platform: x.platform, body: body } : { id: id, yok: true };
   }
