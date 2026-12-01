@@ -66,7 +66,8 @@ export async function smtpSend(env, m) {
     const from = m.from.email;
     await step("bağlantı", null, ["220"]);
     await step("EHLO", `EHLO ${from.split("@")[1]}`, ["250"]);
-    await step("AUTH", `AUTH PLAIN ${b64(`\0${env.SMTP_USER}\0${env.SMTP_PASS}`)}`, ["235"]);
+    // Google uygulama şifresini "abcd efgh ijkl mnop" diye gösterir; boşluklu yapıştırılırsa da çalışsın
+    await step("AUTH", `AUTH PLAIN ${b64(`\0${String(env.SMTP_USER).trim()}\0${String(env.SMTP_PASS).replace(/\s+/g, "")}`)}`, ["235"]);
     await step("MAIL", `MAIL FROM:<${from}>`, ["250"]);
     await step("RCPT", `RCPT TO:<${m.to}>`, ["250", "251"]);
     await step("DATA", "DATA", ["354"]);

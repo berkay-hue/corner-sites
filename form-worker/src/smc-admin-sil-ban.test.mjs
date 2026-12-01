@@ -29,7 +29,7 @@ globalThis.__connect = () => {
       if (data) { if (s.endsWith("\r\n.\r\n")) { data = false; globalThis.__smtp.sent.push(rcpt); push("250 kuyrukta"); } return; }
       const cmd = s.slice(0, 4).toUpperCase();
       if (cmd === "EHLO") push("250 merhaba");
-      else if (cmd === "AUTH") push("235 tamam");
+      else if (cmd === "AUTH") { globalThis.__smtp.auth = s.trim(); push("235 tamam"); }
       else if (cmd === "MAIL") push("250 ok");
       else if (cmd === "RCPT") { rcpt = s.slice(9, -3); push(globalThis.__smtp.rcpt.replace("{to}", rcpt)); }
       else if (cmd === "DATA") { data = true; push("354 gönder"); }
@@ -262,4 +262,25 @@ test("arayüz: admin.html a18/a20 + IP yasakları bölümü; smc-admin.js yeni u
   assert.match(html, /<h2>IP yasakları<\/h2><div id="ad-ipban"><\/div>/);
   for (const p of ["/verify-resend", "/ipban'", "/ipban-sil", "/delete'"]) assert.ok(js.includes(p), p);
   assert.ok(!/innerHTML/.test(js));
+});
+
+test("SMTP: uygulama şifresi boşluklu girilmişse boşluksuz gönderilir (Gmail 535 BadCredentials önlemi)", async () => {
+  const { call, env } = setup();
+  env.SMTP_USER = " gonderen@ornek.test "; env.SMTP_PASS = "abcd efgh ijkl mnop";
+  globalThis.__smtp = { rcpt: "250 ok", sent: [] };
+  const r = await call("POST", "/app/admin/3/verify-resend");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(globalThis.__smtp.auth, "AUTH PLAIN " + Buffer.from("\0gonderen@ornek.test\0abcdefghijklmnop").toString("base64"));
+});
+
+test("yan menü: Yönet/Manage grubu olan her app sayfasında Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
+  const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+  const sayfalar = ["index", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
+    "en/index", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  for (const s of sayfalar) {
+    const html = readFileSync(new URL(s + ".html", site), "utf8");
+    const grup = html.match(/<p class="st-grup-ad">(Yönet|Manage)<\/p>[\s\S]*?<\/div>/);
+    assert.ok(grup, s + ": Yönet grubu yok");
+    assert.match(grup[0], s.startsWith("en/") ? /href="\/en\/chatbot"/ : /href="\/chatbot"/, s + ": Chatbot bağlantısı yok");
+  }
 });
