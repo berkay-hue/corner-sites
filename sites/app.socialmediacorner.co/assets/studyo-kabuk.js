@@ -765,7 +765,9 @@ function stokOtomatik(sorgu,ayar){
   if(dr!=='acik'&&dr!=='deneme')return Promise.resolve({photos:[],hata:dr==='kilit'?stokHataMetni({kod:'plan',trial_used:stokDenemeBitti()}):stokHataMetni({kod:'not_ready'}),kod:dr==='kilit'?'plan':'not_ready'});
   var q=stokAramaMetni(sorgu);if(!q)return Promise.resolve({photos:[],hata:stokHataMetni({kod:'bad_input'}),kod:'bad_input'});
   var yon=/^(landscape|portrait|square)$/.test(ayar.yon||'')?ayar.yon:'landscape';
-  return stokAra('q='+encodeURIComponent(q)+'&orientation='+yon+'&page=1&lang='+dilAl(),ayar.ac).then(function(r){
+  /* ayar.lang: sahnenin İngilizce q'su arayüz dilinden bağımsız 'en' aranır */
+  var lg=ayar.lang==='en'||ayar.lang==='tr'?ayar.lang:dilAl();
+  return stokAra('q='+encodeURIComponent(q)+'&orientation='+yon+'&page=1&lang='+lg,ayar.ac).then(function(r){
     var a=(r&&r.photos||[]).filter(function(f){return f&&f.id!=null&&!!stokSrc(f)});
     return a.length?{photos:a}:{photos:[],hata:T('Bu konu için uygun fotoğraf bulunamadı.','No suitable photo was found for this topic.'),kod:'bos'};
   },function(e){if(e&&e.kod==='plan')stokKilitle(e);return {photos:[],hata:stokHataMetni(e),kod:e&&e.kod||'genel',scope:e&&e.scope||''}});
