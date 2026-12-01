@@ -13,6 +13,8 @@ const b64 = s => {
 };
 const word = s => `=?UTF-8?B?${b64(s)}?=`;
 const wrap = s => b64(s).replace(/.{76}/g, "$&\r\n");
+const iz = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].slice(0, 3)
+  .map(b => b.toString(16).padStart(2, "0")).join("");
 
 export const smtpReady = env => Boolean(env.SMTP_USER && env.SMTP_PASS);
 export const smtpFrom = env => env.SMTP_FROM || env.SMTP_USER;
@@ -67,7 +69,12 @@ export async function smtpSend(env, m) {
     await step("bağlantı", null, ["220"]);
     await step("EHLO", `EHLO ${from.split("@")[1]}`, ["250"]);
     // Google uygulama şifresini "abcd efgh ijkl mnop" diye gösterir; boşluklu yapıştırılırsa da çalışsın
-    await step("AUTH", `AUTH PLAIN ${b64(`\0${String(env.SMTP_USER).trim()}\0${String(env.SMTP_PASS).replace(/\s+/g, "")}`)}`, ["235"]);
+    const pass = String(env.SMTP_PASS).replace(/\s+/g, "");
+    // Ret olursa hataya şifrenin uzunluğu + SHA-256 ilk 6 hanesi eklenir (şifrenin kendisi değil): kayıtlı secret ile
+    // doğru şifre yerelde `pbpaste | tr -d ' \n' | shasum -a 256 | cut -c1-6` ile karşılaştırılır
+    await step("AUTH", `AUTH PLAIN ${b64(`\0${String(env.SMTP_USER).trim()}\0${pass}`)}`, ["235"]).catch(async e => {
+      throw new Error(e.message.replace("smtp AUTH:", `smtp AUTH [şifre ${pass.length} harf, iz ${await iz(pass)}]:`));
+    });
     await step("MAIL", `MAIL FROM:<${from}>`, ["250"]);
     await step("RCPT", `RCPT TO:<${m.to}>`, ["250", "251"]);
     await step("DATA", "DATA", ["354"]);
