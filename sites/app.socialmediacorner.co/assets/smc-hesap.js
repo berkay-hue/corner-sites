@@ -101,6 +101,8 @@ var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizim
 "Yeniden dene":"Try again",
 "Yeniden yetkilendir":"Re-authorise",
 "Paylaşım izni ver":"Allow posting",
+"Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.":"Scheduled videos are posted to this TikTok account. After connecting, you allow posting as a separate step.",
+"TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.":"Allow posting on TikTok: scheduled videos are posted to this account with the settings you choose for each video.",
 "DM izni ver":"Allow DMs",
 "Otomatik paylaşım izni verildi.":"Auto-posting permission granted.",
 "Instagram DM chatbot izni verildi.":"Instagram DM chatbot permission granted.",
@@ -698,7 +700,10 @@ var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet','Bağlı değil'],yen
 var SVGNS='http://www.w3.org/2000/svg';
 /* sade çizgi ikonlar; marka logosu dosyası yok */
 var PIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17'}]],
-  instagram:[['rect',{x:3,y:3,width:18,height:18,rx:5}],['circle',{cx:12,cy:12,r:4}],['path',{d:'M17.5 6.5v.01'}]]};
+  instagram:[['rect',{x:3,y:3,width:18,height:18,rx:5}],['circle',{cx:12,cy:12,r:4}],['path',{d:'M17.5 6.5v.01'}]],
+  tiktok:[['path',{d:'M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5'}],['path',{d:'M14 4c.5 2.5 2.5 4 5 4'}]]};
+/* Bağlantı kartları: TikTok yalnız sunucu yayın kapısını açık dediğinde (izin.yayin.acik) ya da hesap bağlıyken çizilir (baglarGetir) */
+var BAGAD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok'},bagP=['linkedin','instagram'];
 function ikonYap(parca){var v=d.createElementNS(SVGNS,'svg');v.setAttribute('class','ikon');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');v.setAttribute('focusable','false');
   parca.forEach(function(x){var e=d.createElementNS(SVGNS,x[0]);Object.keys(x[1]).forEach(function(k){e.setAttribute(k,String(x[1][k]))});v.appendChild(e)});return v}
 var bag={},koparP=null;
@@ -713,12 +718,12 @@ function bagDurum(p,r,kapali){
 }
 function bagCiz(){
   var kap=$('#baglar');kap.textContent='';
-  ['linkedin','instagram'].forEach(function(p){
-    var B=bag[p]||{s:'hazir'},s=B.s,ad=PAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
+  bagP.forEach(function(p){
+    var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     bas.appendChild(el('span',ROZET[s][0],t(ROZET[s][1])));k.appendChild(bas);
-    k.appendChild(el('p','bag-neden',t('Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
+    k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
     var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');pl.appendChild(el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}));k.appendChild(pl);
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
@@ -726,7 +731,7 @@ function bagCiz(){
       var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})))}
     if(s==='bagli'){
       /* seçmeli ek izinler: yalnız sunucunun açık dediği ya da verilmiş olanlar gelir; düğme yalnız bu izni ister, verilmiş olanlar korunur */
-      if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver','İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
+      if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver',p==='tiktok'?'TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.':'İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
         ['dm','Instagram DM chatbot izni verildi.','DM izni ver','İstersen DM izni ver: chatbot Instagram mesajlarını otomatik yanıtlar.']].forEach(function(x){
         var z=B.izin[x[0]];if(!z)return;
         if(z.verildi){k.appendChild(el('p','ince',t(x[1])));return}
@@ -755,7 +760,8 @@ function bagCiz(){
 function odakKart(p){var h=$('#bk-'+p);if(h)h.focus()}
 function baglan(p,_b,izin){
   var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');
-  if(ORNEK){zaman(function(){bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString()};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:PAD[p]});odakKart(p)},900);return}
+  if(ORNEK){zaman(function(){var iz=null;if(izin&&izin.length&&once&&once.izin){iz={};Object.keys(once.izin).forEach(function(x){iz[x]=izin.indexOf(x)>=0?{acik:true,verildi:true}:once.izin[x]})}
+    bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
   istek('/app/connect','POST',{platform:p,izin:izin||[]}).then(function(j){
     if(j._s===200&&typeof j.url==='string'){var ok=false;try{ok=new URL(j.url).protocol==='https:'}catch(e){}
       if(ok){location.assign(j.url);return}}
@@ -763,16 +769,16 @@ function baglan(p,_b,izin){
     if(j.error==='disabled'){bag[p]={s:'kapali'}}
     else if(j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bag[p]=bagDurum(p,{status:j.error})}
     bagCiz();odakKart(p);
-    if(j._s===200||j.error==='disabled'||j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bildir('{p} bağlantısı şu an başlatılamadı.','uyari',{p:PAD[p]});return}
+    if(j._s===200||j.error==='disabled'||j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bildir('{p} bağlantısı şu an başlatılamadı.','uyari',{p:BAGAD[p]});return}
     genelHata(j);
   });
 }
-function koparAc(p,tetik){koparP=p;var ad=PAD[p];$('#dlg-kopar-b').textContent=t('{p} bağlantısı kaldırılsın mı?',{p:ad});
+function koparAc(p,tetik){koparP=p;var ad=BAGAD[p];$('#dlg-kopar-b').textContent=t('{p} bağlantısı kaldırılsın mı?',{p:ad});
   $('#dlg-kopar-a').textContent=t('Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.',{p:ad});dlgAc($('#dlg-kopar'),tetik)}
 function baglarKur(){
   if(!$('#baglar'))return;
   $('#kopar-evet').addEventListener('click',function(){var b=this,p=koparP;if(!p||bosMu(b))return;
-    function bitti(){$('#dlg-kopar').close();bag[p]={s:'yok'};bagCiz();bildir('{p} bağlantısı kaldırıldı.','ok',{p:PAD[p]});odakKart(p)}
+    function bitti(){$('#dlg-kopar').close();bag[p]={s:'yok'};bagCiz();bildir('{p} bağlantısı kaldırıldı.','ok',{p:BAGAD[p]});odakKart(p)}
     if(ORNEK){bitti();return}
     var bitir=mesgul(b,'Kaldırılıyor…');
     istek('/app/disconnect','POST',{platform:p}).then(function(j){bitir();if(j._s===200){bitti();baglarGetir();return}$('#dlg-kopar').close();genelHata(j)});
@@ -781,8 +787,11 @@ function baglarKur(){
 function baglarGetir(){
   return istek('/app/connections').then(function(j){
     if(j._s!==200)return j;
-    var satir={};(Array.isArray(j.connections)?j.connections:[]).forEach(function(r){if(r&&PAD[r.platform])satir[r.platform]=r});
-    ['linkedin','instagram'].forEach(function(p){bag[p]=bagDurum(p,satir[p],!!j.disabled)});
+    var satir={};(Array.isArray(j.connections)?j.connections:[]).forEach(function(r){if(r&&BAGAD[r.platform])satir[r.platform]=r});
+    /* TikTok: bağlı/hatalıysa (kaldırılabilsin) ya da yayın kapısı açıksa; bağlanabilir listede değilse hiç */
+    var tt=satir.tiktok,ttVar=!!(tt&&(tt.status==='connected'||tt.status==='error'||(tt.status==='available'&&tt.izin&&tt.izin.yayin&&tt.izin.yayin.acik)));
+    bagP=['linkedin','instagram'].concat(ttVar?['tiktok']:[]);
+    bagP.forEach(function(p){bag[p]=bagDurum(p,satir[p],!!j.disabled)});
     bagCiz();return j;
   });
 }
@@ -791,7 +800,7 @@ var DONUS;
 function donusOku(){
   if(DONUS!==undefined)return DONUS;DONUS=null;
   var q;try{q=new URLSearchParams(location.search)}catch(e){return null}
-  var p=q.get('oauth'),r=q.get('result');if(!p||!PAD[p])return null;
+  var p=q.get('oauth'),r=q.get('result');if(!p||!BAGAD[p])return null;
   var m=/(?:^|&)ticket=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1));
   adresTemizle();
   return DONUS={p:p,r:r,bilet:m?m[1]:''};
@@ -809,7 +818,7 @@ function cmsBiletAl(){
   return b;
 }
 function baglarYukle(){
-  if(ORNEK){bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'}};bagCiz();ekran('ana');cmsBasla();return}
+  if(ORNEK){bagP=['linkedin','instagram','tiktok'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}}};bagCiz();ekran('ana');cmsBasla();return}
   var don=donusOku();
   var once=Promise.resolve(null);
   if(don&&don.r==='pending'&&don.bilet)once=istek('/app/connect/finish','POST',{ticket:don.bilet});
@@ -818,7 +827,7 @@ function baglarYukle(){
       if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s));return}
       ekran('ana');cmsBasla();
       if(!don)return;
-      var ad=PAD[don.p];
+      var ad=BAGAD[don.p];
       if(don.r==='denied'){bildir('{p} bağlantısını onaylamadın. İstediğin zaman yeniden deneyebilirsin.','uyari',{p:ad});return}
       if(!f){bildir('{p} bağlantısı tamamlanamadı. Yeniden bağlanmayı dene.','uyari',{p:ad});return}
       if(f._s===200){bildir('{p} bağlandı.','ok',{p:ad});odakKart(don.p);return}

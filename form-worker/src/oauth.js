@@ -130,9 +130,10 @@ export const redirectUri = (env, api, p) => `${String(env?.OAUTH_REDIRECT_BASE |
 // Kaynak social_accounts: "connected" (son senkron hatalıysa "error") ya da "error"; pending/revoked → available.
 // Bağlı satır platform yapılandırılmamış ya da rol artık bağlayamıyor olsa da connected/error döner: kullanıcı
 // bağı koparabilmeli. Tablo yoksa (0001 uygulanmamış) bağlı satır yoktur.
-// site verilirse bağlı Instagram/LinkedIn satırına izin: { yayin|dm: { acik, verildi } } eklenir (yalnız bu sitede açılabilen
+// site verilirse bağlı Instagram/LinkedIn/TikTok satırına izin: { yayin|dm: { acik, verildi } } eklenir (yalnız bu sitede açılabilen
 // ya da token'da zaten verilmiş ek kapsamlar): acik = bayraklar bu sitede kapsamı istemeye izin veriyor (writeScope/botScope),
 // verildi = token'ın scope metninde var. Panel "izin ver" düğmesini buna göre çizer (connect izin: ["yayin"|"dm"]).
+// Bağlı olmayan (available) TikTok satırına da yalnız açık kapılar eklenir (verildi hep false).
 export async function listConnections(env, userId, role = "influencer", site = null) {
   let rows = new Map();
   if (env?.DB) {
@@ -169,7 +170,12 @@ export async function listConnections(env, userId, role = "influencer", site = n
     }
     if (!CONNECTABLE[role]?.includes(p)) return row("no_api", NO_DATA, "no_data");
     if (!configured) return row("not_configured", NOT_CONFIGURED, "not_configured");
-    return row("available", null, null);
+    const out = row("available", null, null);
+    // Bağlı olmayan TikTok satırında da yayın kapısı açıksa izin döner: smc paneli TikTok kartını yalnız o zaman çizer
+    // (TikTok yalnız yayın kuyruğu için bağlanır; kapı kapalıyken kart görünmez). Öteki platformlarda değişiklik yok.
+    const iz = site && p === "tiktok" ? izinDurum(env, site, p, null, userId) : null;
+    if (iz) out.izin = iz;
+    return out;
   });
 }
 
@@ -219,6 +225,8 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
   ]);
   // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; sağlayıcının ayırıcısıyla (IG ",")
   const kapi = ekKapi(env, site, p, userId);
+  // TikTok'ta yazma izni yalnız açık istekle (opt-in): izin verilmezse temel bağlantı (brandcorner yalnız okuma kalır)
+  if (izin === undefined && p === "tiktok") izin = [];
   let ekler = Object.values(kapi).filter(Boolean);
   if (izin !== undefined) {
     const istek = new Set(Array.isArray(izin) ? izin : []);
@@ -236,7 +244,10 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
 // yalnız kuyruk o site ve platform için açıkken ister (PUBLISH_ENABLED "1", site PUBLISH_SITES'ta, platform
 // PUBLISH_PLATFORMS'ta; publish.js gates ile aynı okuma): kapalıyken izin ekranı değişmez. Açmadan önce izinlerin
 // sağlayıcıda onaylı olması gerekir (Meta: instagram_business_content_publish; LinkedIn: w_member_social ürünü).
-export const WRITE_SCOPE = Object.freeze({ linkedin: "w_member_social", instagram: "instagram_business_content_publish" });
+// TikTok: video.publish (Content Posting API, Direct Post; DOĞRULANMALI: kapsam adı ve TikTok'ta "Content Posting API" ürünü +
+// Direct Post onayı). TikTok'ta yazma kapsamı yalnız kullanıcı "Paylaşım izni ver"e basınca istenir (izin ["yayin"]):
+// brandcorner paneli (izin undefined) TikTok'u yine yalnız okuma kapsamlarıyla bağlar (startOAuth).
+export const WRITE_SCOPE = Object.freeze({ linkedin: "w_member_social", instagram: "instagram_business_content_publish", tiktok: "video.publish" });
 export function writeScope(env, site, p) {
   if (!Object.hasOwn(WRITE_SCOPE, p) || String(env?.PUBLISH_ENABLED ?? "") !== "1") return null;
   const list = v => String(v ?? "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -258,9 +269,16 @@ export function igOnizleme(env, userId) {
   const l = String(env?.IG_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
   return !l.length || l.includes(String(userId ?? ""));
 }
+// TikTok önizlemesi (TT_ONIZLEME, IG_ONIZLEME ile aynı biçim): TikTok Direct Post denetimi (audit) bitmeden yayın izni ve
+// TikTok kuyruğu yalnız listedeki kullanıcı id'lerine açılır; boşsa kısıt yok. publish.js de liste, onay ve kirada okur.
+export function ttOnizleme(env, userId) {
+  const l = String(env?.TT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
+  return !l.length || l.includes(String(userId ?? ""));
+}
 // Bayrak + önizleme kapısından geçen ek kapsamlar: { yayin, dm } (kapalıysa null)
 export function ekKapi(env, site, p, userId) {
   if (p === "instagram" && !igOnizleme(env, userId)) return { yayin: null, dm: null };
+  if (p === "tiktok" && !ttOnizleme(env, userId)) return { yayin: null, dm: null };
   return { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
 }
 // Platformun isteğe bağlı ek kapsamları: { yayin?, dm? }

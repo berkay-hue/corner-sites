@@ -100,6 +100,12 @@ GEN_STOCK_TRIAL_PER_DAY_GLOBAL = "200"
 # uçlar 503 not_ready. PUBLISH_PER_RUN: bir cron turunda en çok kaç iş (kod üst sınırı 6; istek/D1 bütçesinden ayrıca
 # kısılır). LinkedIn/Instagram yazma izinleri (w_member_social, instagram_business_content_publish) ayrı adımdır (A7-2).
 # 01.12.2026: Meta App Review için app.socialmediacorner.co + instagram açıldı; IG_ONIZLEME listesi dışındakilere seçenek görünmez.
+# TikTok (Content Posting API Direct Post, FILE_UPLOAD): PUBLISH_PLATFORMS'a "tiktok" eklenince açılır. Önce
+# migrations/0027_publish_tiktok.sql uygulanmalı (0027 yokken "tiktok" eklenmez; IG/LinkedIn 0027'siz de çalışır).
+# Paylaşım izni (video.publish) TikTok kartındaki "Paylaşım izni ver" ile ayrıca istenir. TikTok uygulama denetimi (audit)
+# bitmeden yalnız SELF_ONLY paylaşılabilir ve hesap gizli olmalı (DOĞRULANMALI).
+# TT_ONIZLEME (isteğe bağlı, burada tanımlı değil = boş = herkes): doluysa TikTok paylaşımı/izni yalnız bu kullanıcı
+# id'lerine (virgüllü) açılır. Ör. TT_ONIZLEME = "6"
 PUBLISH_ENABLED = "1"
 PUBLISH_SITES = "app.socialmediacorner.co"
 PUBLISH_PLATFORMS = "instagram"

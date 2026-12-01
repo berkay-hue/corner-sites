@@ -15,7 +15,8 @@ export const IG_API = "https://graph.instagram.com/v23.0";
 export const WRITE_TIMEOUT = 15000, PREP_TIMEOUT = 8000;
 // En kötü durumda iş başına dış istek (yenileme dahil): LinkedIn 1 (yenileme yok), IG yenileme + sınır + konteyner + 2 yoklama
 // + media_publish = 6 (TEKNIK-PLAN §3). Video (Reels) da aynı: ilk yoklamadan önceki bekleme dış istek değildir. publishTick kirayı ve 401 sonrası ikinci denemeyi buna göre sınırlar.
-export const COST = { linkedin: 1, instagram: 6 };
+// TikTok: yenileme + creator_info + medya GET + video/init + PUT + 2 durum yoklaması = 7.
+export const COST = { linkedin: 1, instagram: 6, tiktok: 7 };
 
 // LinkedIn "little text" biçiminde ayrılmış karakterler ters bölüyle kaçırılır (#484 kuralı: panel yalnız çözüyordu).
 // Tek karakter sınıfı, niceleyici yok: doğrusal, geri izleme yok. DOĞRULANMALI: @ ve # kaçınca anma/etiket bağlantıya
@@ -149,14 +150,207 @@ export async function instagram({ job, token, f, saveContainer = async () => {},
   return classify(res, "ig", true);
 }
 
-export const PROVIDERS = { linkedin, instagram };
+// ---- TikTok: Content Posting API, Direct Post, source=FILE_UPLOAD (alan adı doğrulaması gerekmez) ----
+// Akış: creator_info (gizlilik seçenekleri + süre sınırı yeniden okunur) → medya GET (Content-Length) → video/init
+// (tek parça: chunk_size = video_size, total_chunk_count 1) → upload_url'e PUT (gövde akış olarak geçer, arrayBuffer yok:
+// ücretsiz planda 10 ms CPU) → publish_id container_id'ye → status/fetch yoklaması. İşlem bitmezse sonraki turda yalnız
+// yoklanır (container_id dolu). DOĞRULANMALI: uçlar, alan adları (publicaly_available_post_id TikTok'un yazımı), hata
+// kodları, tek parça üst sınırı (64 MB) ve upload_url'in ömrü (1 sa).
+export const TT_API = "https://open.tiktokapis.com/v2";
+// 64 MB ondalık okunur (64.000.000): ikili okumada da (67.108.864) sınırın altında kalır. Daha büyük dosya çok parçalı
+// yükleme ister (5–64 MB parçalar, total_chunk_count > 1); o zamana kadar tt_too_large.
+export const TT_MAX_BYTES = 64_000_000; // DOĞRULANMALI: tek parçalı yükleme üst sınırı (parça en çok 64 MB)
+// PUT (medya gövdesi akarken) zaman sınırı. Kira 4 dk; yeni işe yalnız turun ilk 20 sn'sinde başlanır. İşin geri kalanı en
+// kötü ~62 sn (yenileme, creator ×2, medya başlığı, init: 8'er sn; iki yoklama 2×(3+8) sn): 20 + 62 + 90 < 240.
+export const UPLOAD_TIMEOUT = 90000; // DOĞRULANMALI: cron duvar süresi
+export const TT_PRIVACY = ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"];
+const TT_TYPES = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+const ttJson = token => ({ authorization: `Bearer ${token}`, "content-type": "application/json; charset=UTF-8" });
+const ttCode = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60) || "unknown";
+
+// TikTok hatası → sonuç. TikTok çoğu hatayı HTTP 200/4xx + error.code ile verir ("ok" başarı). write: yazma çağrısı mı.
+// DOĞRULANMALI: kod adları (access_token_invalid, scope_not_authorized, rate_limit_exceeded, spam_risk_*,
+// reached_active_user_cap, unaudited_client_can_only_post_to_private_accounts, privacy_level_option_mismatch).
+export function classifyTT(status, body, res = null, write = false) {
+  const code = String(body?.error?.code ?? "");
+  if (status === 401 || code === "access_token_invalid") return { auth: true };
+  if (code === "scope_not_authorized" || code === "scope_permission_missed") return { to: "basarisiz", code: "tt_no_publish_scope" };
+  if (status === 429 || code === "rate_limit_exceeded") return { to: "planlandi", after: retryAfter(res), code: "tt_429", attempt: false };
+  if (code === "spam_risk_user_banned_from_posting") return { to: "basarisiz", code: "tt_user_banned" };
+  // Yalnız sayı sınırları geçicidir (bir saat sonra yeniden); spam_risk_text ve düz spam_risk içerikten gelir, beklemekle
+  // düzelmez: metin düzenlenmeli (basarisiz)
+  if (code === "spam_risk_too_many_posts" || code === "reached_active_user_cap") return { to: "planlandi", after: 3600, code: `tt_${code}`, attempt: false };
+  if (/^spam_risk/.test(code)) return { to: "basarisiz", code: code === "spam_risk_text" ? "tt_spam_risk_text" : "tt_spam_risk" };
+  if (code === "unaudited_client_can_only_post_to_private_accounts") return { to: "basarisiz", code: "tt_unaudited_private" };
+  if (code === "privacy_level_option_mismatch") return { to: "basarisiz", code: "tt_privacy_unavailable" };
+  if (status >= 500 || code === "internal_error") {
+    return write ? { to: "kontrol", code: `tt_${status}` } : { to: "planlandi", after: null, code: `tt_${status}`, attempt: true };
+  }
+  return { to: "basarisiz", code: code && code !== "ok" ? `tt_${ttCode(code)}` : `tt_${status}` };
+}
+
+// JSON çağrısı (hazırlık): ağ → planlandi (deneme sayılır); başarıda data
+async function ttPost(f, path, token, payload, write = false) {
+  let res;
+  try {
+    res = await f(`${TT_API}${path}`, { method: "POST", headers: ttJson(token), body: JSON.stringify(payload ?? {}), signal: AbortSignal.timeout(write ? WRITE_TIMEOUT : PREP_TIMEOUT) });
+  } catch { return { out: write ? { to: "kontrol", code: "tt_network" } : { to: "planlandi", after: null, code: "tt_network", attempt: true } }; }
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body || (body.error?.code && body.error.code !== "ok")) return { out: classifyTT(res.status, body, res, write) };
+  return { data: body.data ?? {} };
+}
+
+// creator_info: paylaşım ekranının ve yayın anı denetiminin kaynağı (normalize). Hata: { out }.
+// DOĞRULANMALI: POST /post/publish/creator_info/query/ → data.{creator_avatar_url, creator_username, creator_nickname,
+// privacy_level_options, comment_disabled, duet_disabled, stitch_disabled, max_video_post_duration_sec}
+export async function tiktokCreator(token, f) {
+  const r = await ttPost(f, "/post/publish/creator_info/query/", token, {});
+  if (r.out) return r;
+  const d = r.data, max = Number(d.max_video_post_duration_sec);
+  const privacy = (Array.isArray(d.privacy_level_options) ? d.privacy_level_options : []).filter(x => TT_PRIVACY.includes(x));
+  return {
+    creator: {
+      nickname: String(d.creator_nickname ?? "").slice(0, 100), username: String(d.creator_username ?? "").slice(0, 100),
+      avatar: /^https:\/\//.test(d.creator_avatar_url ?? "") ? String(d.creator_avatar_url).slice(0, 1000) : null,
+      privacy_options: privacy,
+      comment_disabled: d.comment_disabled === true, duet_disabled: d.duet_disabled === true, stitch_disabled: d.stitch_disabled === true,
+      max_duration_sec: Number.isFinite(max) && max > 0 ? max : null,
+      only_self: privacy.length === 1 && privacy[0] === "SELF_ONLY",
+    },
+  };
+}
+
+const ttOpts = job => {
+  try { const o = JSON.parse(job.platform_opts ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; }
+};
+const ttType = (res, url) => {
+  const h = String(res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (Object.values(TT_TYPES).includes(h)) return h;
+  let ext = "";
+  try { ext = new URL(url).pathname.toLowerCase().split(".").pop(); } catch { /* uzantı yok */ }
+  return TT_TYPES[ext] || "video/mp4";
+};
+const drop = res => { try { res?.body?.cancel?.().catch(() => {}); } catch { /* gövde zaten kapalı */ } };
+
+// Medya gövdesini PUT'a akıtır. Workers'ta FixedLengthStream + pipeTo (Content-Length ile, chunked değil); yoksa (Node testi)
+// gövde doğrudan, duplex "half". Bayt JS'e hiç kopyalanmaz.
+function streamBody(src, size) {
+  if (typeof FixedLengthStream === "function") {
+    const { readable, writable } = new FixedLengthStream(size);
+    src.pipeTo(writable).catch(() => {}); // hata PUT yanıtında görünür
+    return { body: readable };
+  }
+  return { body: src, duplex: "half" };
+}
+
+// Yoklama: PUBLISH_COMPLETE → yayinlandi; FAILED → basarisiz tt_failed:<fail_reason> (yalnız bu önek yeniden denemede
+// publish_id'yi atar: TikTok kesin olarak yayınlamadı); işleniyor → 60 sn sonra yeni tur (deneme sayılmaz; 2 sa üst sınırı
+// publish.js hazırlığında). TikTok publish_id'yi tanımıyorsa (yükleme hiç ulaşmadı) publish_id atılır, yeni yükleme denenir.
+// DOĞRULANMALI: POST /post/publish/status/fetch/ → data.{status, fail_reason, publicaly_available_post_id}; invalid_publish_id kodu
+async function ttPoll(f, token, publishId, pollWait, first) {
+  let status = "";
+  for (let i = 0; i < 2; i++) {
+    if ((i || first) && pollWait) await sleep(pollWait);
+    const r = await ttPost(f, "/post/publish/status/fetch/", token, { publish_id: publishId });
+    if (r.out?.code === "tt_invalid_publish_id") return { to: "planlandi", after: null, code: "tt_upload_missing", attempt: true, clear: true };
+    if (r.out) return r.out.auth ? r.out : r.out.to === "basarisiz" ? r.out : { ...r.out, to: "planlandi", attempt: r.out.attempt ?? false };
+    status = String(r.data.status ?? "");
+    if (status === "PUBLISH_COMPLETE") {
+      const ids = Array.isArray(r.data.publicaly_available_post_id) ? r.data.publicaly_available_post_id : [];
+      const id = ids.length && ids[0] != null ? String(ids[0]) : publishId;
+      return { to: "yayinlandi", remote_id: id.slice(0, 200) };
+    }
+    if (status === "FAILED") return { to: "basarisiz", code: `tt_failed:${ttCode(r.data.fail_reason || "failed")}` };
+  }
+  return { to: "planlandi", after: 60, code: "tt_processing", attempt: false };
+}
+
+export async function tiktok({ job, token, f, saveContainer = async () => {}, pollWait = 3000, onWrite = () => {} }) {
+  if (job.media_type !== "video" || !job.media_url) return { to: "basarisiz", code: "tt_no_video" };
+  // Yükleme yapıldıysa (publish_id kayıtlı) yalnız yoklanır: yeniden yükleme çift gönderi olurdu
+  if (job.container_id) return ttPoll(f, token, job.container_id, pollWait, false);
+  const opts = ttOpts(job);
+  if (!opts || !TT_PRIVACY.includes(opts.privacy_level)) return { to: "basarisiz", code: "tt_opts" };
+
+  // 1) creator_info yayın anında yeniden: seçilen gizlilik hâlâ sunuluyor mu, süre sınırı
+  const c = await tiktokCreator(token, f);
+  if (c.out) return c.out;
+  if (!c.creator.privacy_options.includes(opts.privacy_level)) return { to: "basarisiz", code: "tt_privacy_unavailable" };
+  const dur = Number(opts.duration_sec);
+  if (c.creator.max_duration_sec && Number.isFinite(dur) && dur > c.creator.max_duration_sec) return { to: "basarisiz", code: "tt_too_long" };
+
+  // 2) Medya: boyut Content-Length'ten (init video_size ister); gövde okunmaz, PUT'a akar. Başlıklar için kısa sınır
+  // (PREP_TIMEOUT); aynı sinyal gövdeyi de keser, bu yüzden PUT başlarken sınır UPLOAD_TIMEOUT'a çevrilir.
+  const ac = new AbortController();
+  let timer = setTimeout(() => ac.abort(), PREP_TIMEOUT);
+  try {
+    return await ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, setLimit: ms => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), ms); } });
+  } finally { clearTimeout(timer); }
+}
+
+async function ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, setLimit }) {
+  let media;
+  try { media = await f(job.media_url, { signal: ac.signal }); } catch { return { to: "planlandi", after: null, code: "tt_media_network", attempt: true }; }
+  setLimit(UPLOAD_TIMEOUT);
+  if (!media.ok) {
+    drop(media);
+    return media.status >= 500 ? { to: "planlandi", after: null, code: `tt_media_${media.status}`, attempt: true } : { to: "basarisiz", code: `tt_media_${media.status}` };
+  }
+  const size = Number(media.headers.get("content-length"));
+  if (!Number.isSafeInteger(size) || size <= 0 || !media.body) { drop(media); return { to: "basarisiz", code: "tt_media_length" }; }
+  if (size > TT_MAX_BYTES) { drop(media); return { to: "basarisiz", code: "tt_too_large" }; }
+  const type = ttType(media, job.media_url);
+
+  // 3) video/init. DOĞRULANMALI: POST /post/publish/video/init/ → data.{publish_id, upload_url}
+  const init = await ttPost(f, "/post/publish/video/init/", token, {
+    post_info: {
+      title: job.body, privacy_level: opts.privacy_level,
+      disable_comment: c.creator.comment_disabled || opts.disable_comment !== false,
+      disable_duet: c.creator.duet_disabled || opts.disable_duet !== false,
+      disable_stitch: c.creator.stitch_disabled || opts.disable_stitch !== false,
+      brand_organic_toggle: opts.brand_organic_toggle === true, brand_content_toggle: opts.brand_content_toggle === true,
+      is_aigc: opts.is_aigc === true,
+    },
+    source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: size, total_chunk_count: 1 },
+  });
+  if (init.out) { drop(media); return init.out; }
+  const publishId = String(init.data.publish_id ?? ""), uploadUrl = String(init.data.upload_url ?? "");
+  if (!/^[0-9A-Za-z_.~-]{1,128}$/.test(publishId) || !/^https:\/\//.test(uploadUrl)) { drop(media); return { to: "planlandi", after: null, code: "tt_bad_response", attempt: true }; }
+
+  // 4) publish_id PUT'tan ÖNCE kaydedilir: PUT yanıtı kaybolsa da (ağ, 5xx) video TikTok'a ulaşmış olabilir; iş kontrol'e
+  // düşer ve yeniden deneme aynı publish_id'yi yoklar (yeni yükleme çift gönderi olurdu). Yükleme kesin olarak ulaşmadıysa
+  // (206 eksik parça, 403 upload_url süresi doldu, öteki 4xx) sonuçtaki clear ile publish_id atılır (publish.js finish).
+  await saveContainer(publishId);
+  onWrite();
+  setLimit(UPLOAD_TIMEOUT); // medya gövdesi PUT süresince akar
+  let put;
+  try {
+    put = await f(uploadUrl, {
+      method: "PUT",
+      headers: { "content-type": type, "content-length": String(size), "content-range": `bytes 0-${size - 1}/${size}` },
+      ...streamBody(media.body, size),
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+    });
+  } catch { return { to: "kontrol", code: "tt_upload_network" }; }
+  drop(put);
+  if (put.status === 206) return { to: "planlandi", after: null, code: "tt_upload_partial", attempt: true, clear: true };
+  if (put.status === 403) return { to: "planlandi", after: null, code: "tt_upload_expired", attempt: true, clear: true };
+  if (put.status >= 500) return { to: "kontrol", code: `tt_upload_${put.status}` };
+  if (put.status !== 201 && put.status !== 200) return { to: "basarisiz", code: `tt_upload_${put.status}`, clear: true };
+
+  // 5) Durum yoklaması (ilk yoklamadan önce de beklenir: işleme sürer)
+  return ttPoll(f, token, publishId, pollWait, true);
+}
+
+export const PROVIDERS = { linkedin, instagram, tiktok };
 
 // Test sahtesi: sıralı yanıt listesi ([{status, headers, body} | {throw: "timeout"|"network"}]) ya da (url, init) → yanıt
 // işlevi. Her çağrı calls'a yazılır (url, method, body metni). Gerçek ağa hiç çıkmaz.
 export function fakeProvider(responses) {
   const calls = [];
   const f = async (url, init = {}) => {
-    const body = init.body == null ? null : String(init.body);
+    // Akış gövdesi (TikTok PUT) okunur: kaydedilen metin gerçekten akan baytlardır
+    const body = init.body == null ? null : init.body instanceof ReadableStream ? await new Response(init.body).text() : String(init.body);
     calls.push({ url: String(url), method: init.method || "GET", body, headers: init.headers || {} });
     const r = typeof responses === "function" ? await responses(String(url), init, calls.length - 1) : responses.shift();
     if (!r) throw new Error("fakeProvider: yanıt kalmadı");
