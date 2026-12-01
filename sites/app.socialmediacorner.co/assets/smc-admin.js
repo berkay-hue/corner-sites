@@ -8,7 +8,10 @@ function $$(s,k){return Array.prototype.slice.call((k||d).querySelectorAll(s))}
 function el(tag,cls,txt){var e=d.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e}
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 var DURUM={taslak:'Taslak',onay_bekliyor:'Onay bekliyor',planlandi:'Planlandı',yayinlaniyor:'Yayınlanıyor',yayinlandi:'Yayınlandı',basarisiz:'Başarısız',kontrol:'Kontrol',iptal:'İptal'};
-var HATA={bad_plan:'Geçersiz plan.',bad_limits:'Enterprise için iki kotayı da 1 ile 100000 arasında tam sayı olarak yaz.',not_found:'Kullanıcı bulunamadı.',bad_n:'1 ile 60 arasında tam sayı yaz.'};
+var HATA={bad_plan:'Geçersiz plan.',bad_limits:'Enterprise için iki kotayı da 1 ile 100000 arasında tam sayı olarak yaz.',not_found:'Kullanıcı bulunamadı.',bad_n:'1 ile 60 arasında tam sayı yaz.',
+  self:'Kendi hesabını buradan silemezsin (Hesap sayfasından şifrenle silinir).',admin:'Yönetici hesabı silinemez; önce yönetici yetkisini kaldır.',
+  no_ip:'Bu kullanıcının bilinen bir IP adresi yok (kayıt ya da giriş kaydı bulunamadı).',self_ip:'Bu IP şu an senin kullandığın adres; yasaklanmadı.',bad_ip:'IP adresi geçersiz.',
+  mail:'E-posta gönderim ayarı (SMTP) yok.',banned:'Bu IP yasaklı.'};
 function sayi(n){return (n==null||n==='')?'—':Number(n).toLocaleString('tr-TR')}
 /* D1 zamanları "YYYY-MM-DD HH:MM:SS" (UTC); İstanbul saatiyle gösterilir */
 function zaman(s){
@@ -98,12 +101,105 @@ window.smcAdminBasla=function(api){
       {b:'Kayıt no',s:'ad-sayi',v:function(r){return '#'+r.submission_id}},
       {b:'Silen',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}}
     ],j.del_log||[],'Henüz form kaydı silinmedi.');
+    if($('#ad-ipban'))ipBanCiz(j.ip_bans||[]);
+  }
+
+  /* 01.12 IP yasakları: yasaklanan tam IP, sebep, yasaklanırken seçilen kullanıcı (silindiyse #id), yasaklayan; Kaldır iki tık */
+  function ipBanCiz(liste){
+    tablo($('#ad-ipban'),[
+      {b:'Zaman',v:function(r){return zaman(r.created_at)}},
+      {b:'IP',v:function(r){return r.ip}},
+      {b:'Kullanıcı',s:'ad-eposta',v:function(r){return r.email||(r.user_id==null?'—':'#'+r.user_id)}},
+      {b:'Sebep',s:'ad-uzun',v:function(r){return r.reason||'—'}},
+      {b:'Yasaklayan',s:'ad-eposta',v:function(r){return r.actor_email||(r.actor_id==null?'—':'#'+r.actor_id)}},
+      {b:'İşlem',v:function(r){return ikiTik('Kaldır','IP yasağını kaldır: '+r.ip,function(b,bitir){
+        istek('/app/admin/'+encodeURIComponent(r.id)+'/ipban-sil','POST',{}).then(function(j){
+          bitir();
+          if(j._s===200||(j._s===404&&j.error==='not_found')){var tr=b.closest('tr');if(tr)tr.remove();bildir('IP yasağı kaldırıldı: {ip}','ok',{ip:r.ip});return}
+          if(j._s===503&&j.error==='not_ready'){bildir('IP yasak tablosu henüz yok (veritabanı göçü 0024).','uyari');return}
+          genelHata(j);
+        });
+      })}}
+    ],liste,'IP yasağı yok.');
+  }
+
+  /* İki tıkla çalışan düğme (formSilDugme ile aynı davranış): ilk tık "Emin misin?", 5 sn içinde ikinci tık isle(b,bitir) */
+  function ikiTik(metin,etiket,isle){
+    var b=el('button','btn btn-cizgi btn-kucuk',metin),bekle=null;b.type='button';b.setAttribute('aria-label',etiket);
+    function geri(){clearTimeout(bekle);bekle=null;b.removeAttribute('data-onay');b.textContent=metin;b.setAttribute('aria-label',etiket)}
+    b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
+    b.addEventListener('click',function(){
+      if(bosMu(b))return;
+      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? '+etiket+' için yeniden bas.');bekle=setTimeout(geri,5000);return}
+      geri();isle(b,mesgul(b,'İşleniyor…'));
+    });
+    return b;
   }
 
   /* ---- kullanıcılar ---- */
+  /* 01.12 e-posta hücresi: doğrulanmadıysa rozet + son doğrulama e-postasının sonucu + yeniden gönder; altta IP yasakla ve Sil */
+  function postaDurum(u){
+    var m=u.last_mail;
+    if(!m)return u.email_verified===false?'Doğrulama e-postası kaydı yok':'';
+    return 'Son doğrulama e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok||!m.error?'':' · '+m.error);
+  }
+  function epostaHucre(u){
+    var w=el('div','ad-hucre'),ust=el('div');ust.appendChild(el('span',null,u.email));
+    if(u.admin)ust.appendChild(el('span','ad-rozet','Yönetici'));
+    if(u.email_verified===false)ust.appendChild(el('span','ad-rozet ad-rozet-uyari','Doğrulanmadı'));
+    w.appendChild(ust);
+    var dt=postaDurum(u);if(dt)w.appendChild(el('span',u.last_mail&&!u.last_mail.ok?'ad-posta ad-posta-hata':'ad-posta',dt));
+    var is=el('div','ad-islem');
+    if(u.email_verified===false){
+      var g=el('button','btn btn-cizgi btn-kucuk','Doğrulamayı yeniden gönder');g.type='button';g.setAttribute('aria-label','Doğrulama e-postasını yeniden gönder: '+u.email);
+      g.addEventListener('click',function(){if(!bosMu(g))dogrulamaGonder(u.id,g)});is.appendChild(g);
+    }
+    is.appendChild(ikiTik('IP yasakla','IP yasakla: '+u.email,function(b,bitir){ipYasakla(u.id,bitir)}));
+    if(!u.admin)is.appendChild(ikiTik('Sil','Hesabı sil: '+u.email,function(b,bitir){hesapSil(u.id,b,bitir)}));
+    w.appendChild(is);
+    return w;
+  }
+  function simdi(){var x=new Date();function p(n){return (n<10?'0':'')+n}return x.getUTCFullYear()+'-'+p(x.getUTCMonth()+1)+'-'+p(x.getUTCDate())+' '+p(x.getUTCHours())+':'+p(x.getUTCMinutes())+':'+p(x.getUTCSeconds())}
+  function dogrulamaGonder(id,b){
+    var u=kullanicilar[id],bitir=mesgul(b,'Gönderiliyor…');
+    istek('/app/admin/'+encodeURIComponent(id)+'/verify-resend','POST',{}).then(function(j){
+      bitir();
+      if(j._s===200&&j.already){if(u){u.email_verified=true;yenidenCiz()}bildir('{e} zaten doğrulanmış.','ok',{e:u?u.email:'#'+id});return}
+      if(j._s===200){if(u){u.last_mail={ok:true,at:simdi()};yenidenCiz()}
+        bildir(j.pending_email?'Doğrulama e-postası bekleyen yeni adrese gönderildi ({e}).':'Doğrulama e-postası gönderildi: {e}. Gelmediyse spam klasörüne baktırın.','ok',{e:u?u.email:'#'+id});return}
+      if(j._s===502&&j.error==='mail_failed'){if(u){u.last_mail={ok:false,at:simdi(),error:j.detail||''};yenidenCiz()}
+        bildir('E-posta gönderilemedi: {d}','uyari',{d:j.detail||'bilinmeyen hata'});return}
+      if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
+      if(j._s===503&&j.error==='not_ready'){bildir('E-posta doğrulama sütunları henüz yok (veritabanı göçü 0023).','uyari');return}
+      if(j._s===404&&j.error==='not_found'){bildir(HATA.not_found,'uyari');return}
+      genelHata(j);
+    });
+  }
+  function ipYasakla(id,bitir){
+    var u=kullanicilar[id];
+    istek('/app/admin/'+encodeURIComponent(id)+'/ipban','POST',{}).then(function(j){
+      bitir();
+      if(j._s===200){delete yuklendi.ozet;bildir('IP yasaklandı: {ip} ({e}). Bu adresten giriş, kayıt ve üretim artık engelli; Özet sekmesindeki IP yasakları listesinden kaldırılabilir.','ok',{ip:j.ban&&j.ban.ip||'',e:u?u.email:'#'+id});return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Yasaklanamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===503&&j.error==='not_ready'){bildir('IP yasak tablosu henüz yok (veritabanı göçü 0024).','uyari');return}
+      genelHata(j);
+    });
+  }
+  function hesapSil(id,b,bitir){
+    var u=kullanicilar[id];
+    istek('/app/admin/'+encodeURIComponent(id)+'/delete','POST',{}).then(function(j){
+      bitir();
+      if(j._s===200||(j._s===404&&j.error==='not_found')){
+        delete kullanicilar[id];var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
+        bildir(j._s===200?'Hesap silindi: {e}':'Hesap bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari',{e:u?u.email:'#'+id});return}
+      if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (not_ready).','uyari');return}
+      genelHata(j);
+    });
+  }
   function hucre(metin,dugme){var w=el('div','ad-hucre');w.appendChild(el('span',null,metin));w.appendChild(dugme);return w}
   var KOL_KULLANICI=[
-    {b:'E-posta',s:'ad-eposta',v:function(u){var s=el('span',null,u.email);if(u.admin){var f=d.createDocumentFragment();f.appendChild(s);f.appendChild(el('span','ad-rozet','Yönetici'));return f}return s}},
+    {b:'E-posta',s:'ad-eposta',v:epostaHucre},
     {b:'Ad',v:function(u){return u.name||'—'}},
     /* düğmeler ilgili hücrede: geniş tabloda en sağdaki sütun kaydırma alanının dışında kalıp görünmüyordu */
     {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},

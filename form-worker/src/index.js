@@ -2,7 +2,7 @@
 //   { page: "/iletisim", fields: [["Ad", "..."], ["E-posta", "..."]], hp: "" }
 // Kayıt D1'e yazılır; e-posta MAIL binding'i (Email Routing) üzerinden MAIL_TO adresine gider.
 import { EmailMessage } from "cloudflare:email";
-import { platform, cleanup, keepDays, emailUnverified, smcRetention, appKey } from "./platform.js";
+import { platform, cleanup, keepDays, emailUnverified, smcRetention, appKey, smcIpBanned } from "./platform.js";
 import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
@@ -138,6 +138,11 @@ async function route(req, env, ctx) {
   if (cmsCb) return cmsOAuthCallback(req, env, cmsCb[1]);
   // Sosyal hesap bağlama dönüşü (oauth modülü): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
   if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
+  // 01.12 IP yasağı kapısı (platform modülü smcIpBanned; yönetimden IP yasakla): app.socialmediacorner.co'dan gelen ve istemci IP'si
+  // ip_bans'ta olan istek /auth, /app, /gen, /publish uçlarında 403 banned (giriş, kayıt, üretim, yayın). Yönetim uçları (/app/admin)
+  // hariç: yasak yanlış IP'ye düşerse yönetici kaldırabilsin. Öbür siteler sorgusuz geçer; 0024 uygulanmadan kapı açık.
+  if (/^\/(auth|app|gen|publish)(\/|$)/.test(url.pathname) && !url.pathname.startsWith("/app/admin")
+    && await smcIpBanned(env, req, origin)) return json({ ok: false, error: "banned" }, 403, origin);
   // E-posta doğrulama kapısı (platform modülü emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
   // üretim uçlarını, blog otomatiğini (bağlama/çalıştırma) ve bot ayarını kullanamaz → 403 email_unverified (istemci Hesap
   // sayfasına yönlendirir). platform() yönlendirmesinden ÖNCE, Origin süzgeci aynı. Oturumsuz istek, SMTP'siz kurulum, başka site ve
