@@ -369,6 +369,8 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0020_drafts_3gun.sql  drafts.platform CHECK'ine blog ve video (tablo yeniden kurulur; tablo yukarıdakiyle aynı)
 --   0022_chatbot.sql      chatbot: chatbots, bot_conversations, bot_messages, bot_leads (tablolar yukarıdakiyle aynı)
 --   0023_email_verify.sql e-posta doğrulaması: users.email_verified (var olanlar 1), email_verifications (yalnız migrations/ altında)
+--   0024_ipban_maillog.sql IP yasağı + e-posta günlüğü: ip_bans, mail_log (yalnız migrations/ altında)
+--   0025_user_disable.sql hesap kapatma: users.disabled_at (yalnız migrations/ altında; uygulanmadan kapat/aç uçları 503 not_ready)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

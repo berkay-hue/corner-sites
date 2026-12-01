@@ -129,7 +129,8 @@ export async function sessionUser(env, token, site) {
   const user = token && await env.DB.prepare(
     "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.site = ?",
   ).bind(await sha256(token), site).first();
-  return user && roleAllowed(site, user.role) ? user : null;
+  // Yönetimden kapatılmış hesap (0025 disabled_at; sütun yoksa undefined) oturumsuz sayılır
+  return user && roleAllowed(site, user.role) && !user.disabled_at ? user : null;
 }
 
 const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
@@ -141,7 +142,8 @@ const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
 const SMC_APP = "app.socialmediacorner.co";
 // smc'nin sites.js APP_ROUTES listesine ek uçları (e-posta doğrulama, yönetimde form kaydı silme). sites.js'e taşınınca bu küme kalkabilir.
 const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete",
-  "POST /app/admin/:id/delete", "POST /app/admin/:id/verify-resend", "POST /app/admin/:id/ipban", "POST /app/admin/:id/ipban-sil"]);
+  "POST /app/admin/:id/delete", "POST /app/admin/:id/verify-resend", "POST /app/admin/:id/ipban", "POST /app/admin/:id/ipban-sil",
+  "POST /app/admin/:id/reset-send", "POST /app/admin/:id/disable", "POST /app/admin/:id/enable"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -247,6 +249,8 @@ async function login(c) {
   const good = await checkPass(password, user?.pass, env) && roleAllowed(site, user.role);
   await attempt(env, ip, email, kind, good ? 1 : 0);
   if (!good) throw new Bad("invalid", 401);
+  // Kapalı hesap (0025): şifre doğruysa söylenir (yanlış şifrede yine 401 invalid; kapalı olduğu şifresiz öğrenilemez)
+  if (user.disabled_at) throw new Bad("disabled", 403);
   if (Number(user.pass.split("$")[1]) < iterations(env))
     await env.DB.prepare("UPDATE users SET pass = ? WHERE id = ?").bind(await hashPass(env, password), user.id).run();
   return ok(c, { token: await newSession(env, user.id), user: me(user) });
@@ -263,7 +267,7 @@ async function forgot(c) {
   await attempt(env, ip, null, "forgot", 1);
   const user = await env.DB.prepare("SELECT * FROM users WHERE site = ? AND email = ?").bind(site, email).first();
   // Rolü sitede kabul edilmeyen (pasif) hesap yok sayılır: login/reset/sessionUser gibi; e-posta gitmez, yanıt aynı
-  if (!user || !roleAllowed(site, user.role)) return ok(c, {});
+  if (!user || !roleAllowed(site, user.role) || user.disabled_at) return ok(c, {});
   // Jeton + e-posta arka planda (ctx.waitUntil): yanıt hemen ve her durumda aynı 200; SMTP hatası yalnız sunucu logunda
   const job = forgotSend(c, user, email).catch(e => console.error("reset mail", noEmail(e?.message || e)));
   await (c.ctx?.waitUntil ? c.ctx.waitUntil(job) : job);
@@ -279,18 +283,30 @@ async function forgotSend(c, user, email) {
       WHERE kind = ? AND email = ? AND created_at > datetime('now', '-60 minutes')) < ?`,
   ).bind(normIp(ip), email, kind, kind, email, FORGOT_EMAIL_MAX).run();
   if (!r?.meta?.changes) return;
+  await resetIssue(c, user, ["tr", "en"].includes(body.lang) ? body.lang : user.lang);
+}
+
+// Sıfırlama jetonunu yazar (eskisi geçersiz) ve e-postayı gönderir; sonuç mail_log'a 'reset' (sınır çağıranda: forgotSend; yönetim
+// gönderimi sınırsız). Hata yeniden fırlatılır.
+async function resetIssue(c, user, lang) {
+  const { env, site } = c;
   const token = b64u(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.batch([
     env.DB.prepare("DELETE FROM password_resets WHERE user_id = ?").bind(user.id),
     env.DB.prepare(`INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+${RESET_MINUTES} minutes'))`)
       .bind(await sha256(token), user.id),
   ]);
-  const lang = ["tr", "en"].includes(body.lang) ? body.lang : user.lang;
   // Token URL'nin # kısmında: sunucu loglarına ve Referer'a düşmez. Adres ham Origin'den değil doğrulanmış
   // siteden kurulur: boşluk ya da yol içeren, http ya da başka portlu bir Origin e-postaya başka bir adres sokamaz.
   // Sayfa yolu siteye göre sabit tablodan (sites modülü): brandcorner /sifre-yenile, /reset-password.
   const link = `${returnBase(env, c.origin, site)}${resetPath(site, lang)}#t=${token}`;
-  await smtpSend(env, resetMail(env, lang, user, link, site));
+  try {
+    await smtpSend(env, resetMail(env, lang, user, link, site));
+  } catch (e) {
+    await mailLog(env, user.id, "reset", e);
+    throw e;
+  }
+  await mailLog(env, user.id, "reset", null);
 }
 
 async function reset(c) {
@@ -304,7 +320,7 @@ async function reset(c) {
     .bind(await sha256(token)).first();
   let user = row && await env.DB.prepare("SELECT * FROM users WHERE id = ? AND site = ?").bind(row.user_id, site).first();
   // Rolü sitede kabul edilmeyen hesap (yalnız elle DB) yok sayılır: şifre değişmez, oturum açılmaz (brandcorner.co'da her rol)
-  if (user && !roleAllowed(site, user.role)) user = null;
+  if (user && (!roleAllowed(site, user.role) || user.disabled_at)) user = null;
   await attempt(env, ip, user ? user.email : null, "reset", user ? 1 : 0);
   if (!user) throw new Bad("reset_invalid");
   // Şifre değişince açık oturumlar kapanır. app.socialmediacorner.co (e-posta doğrulama): sıfırlama bağlantısı adrese sahip olmayı kanıtlar →
@@ -716,6 +732,9 @@ const ACCT = {
   "POST admin/:id/verify-resend": (c, id) => smcAdminVerifyResend(c, id),
   "POST admin/:id/ipban": (c, id) => smcAdminIpBan(c, id),
   "POST admin/:id/ipban-sil": (c, id) => smcAdminIpUnban(c, id),
+  "POST admin/:id/reset-send": (c, id) => smcAdminResetSend(c, id),
+  "POST admin/:id/disable": (c, id) => smcAdminDisable(c, id),
+  "POST admin/:id/enable": (c, id) => smcAdminEnable(c, id),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -972,10 +991,12 @@ async function purgeUser(env, site, user) {
   add(["campaigns"], q("DELETE FROM campaigns WHERE owner_id = ?", id));
   add(["user_perms"], q("DELETE FROM user_perms WHERE user_id = ?", id));
   // Yönetici denetim satırları (user_id = işlemi yapan yönetici) hesap silinse de kalır: form kaydı silme ('submission_delete:<id>',
-  // KVKK silme talebinin kanıtı), hesap silme ('user_delete:<id>'), IP yasağı ('ip_ban:<ip>' / 'ip_unban:<ip>'). Öbür perm_log
-  // satırları (yetki, plan, ek ses) silinir.
+  // KVKK silme talebinin kanıtı), hesap silme ('user_delete:<id>'), IP yasağı ('ip_ban:<ip>' / 'ip_unban:<ip>'), hesap kapatma/açma
+  // ('user_disable:<id>' / 'user_enable:<id>'), şifre yenileme e-postası ('reset_send:<id>'). Öbür perm_log satırları (yetki, plan,
+  // ek ses) silinir.
   add(["perm_log"], q(`DELETE FROM perm_log WHERE user_id = ? AND substr(perm, 1, 18) <> 'submission_delete:'
-    AND substr(perm, 1, 12) <> 'user_delete:' AND substr(perm, 1, 7) <> 'ip_ban:' AND substr(perm, 1, 9) <> 'ip_unban:'`, id));
+    AND substr(perm, 1, 12) <> 'user_delete:' AND substr(perm, 1, 7) <> 'ip_ban:' AND substr(perm, 1, 9) <> 'ip_unban:'
+    AND substr(perm, 1, 13) <> 'user_disable:' AND substr(perm, 1, 12) <> 'user_enable:' AND substr(perm, 1, 11) <> 'reset_send:'`, id));
   add(["post_edits"], q("DELETE FROM post_edits WHERE user_id = ?", id));
   add(["brand_voice"], q("DELETE FROM brand_voice WHERE user_id = ?", id));
   add(["drafts"], q("DELETE FROM drafts WHERE user_id = ?", id));
@@ -1807,6 +1828,8 @@ const smcUserOut = (u, L = planLimits(u)) => ({
   ses: { used_month: u.ses_ay || 0, extra: u.ses_ek || 0, limit_month: sesLimitOf(L) },
   ...(u.email_verified !== undefined && { email_verified: u.email_verified !== 0 }),
   ...(u.mail && { last_mail: u.mail }),
+  ...(u.reset_mail && { last_reset_mail: u.reset_mail }),
+  ...(u.disabled_at && { disabled_at: u.disabled_at }),
   ...(u.admin && { admin: true }),
 });
 async function smcUsers(c, before) {
@@ -1836,9 +1859,14 @@ async function smcUsers(c, before) {
     try {
       for (const r of await listAll(c.env, `SELECT id, email_verified FROM users WHERE id ${inIds}`, ...ids)) byId.get(r.id).email_verified = r.email_verified;
     } catch (e) { if (!missingSchema(e)) throw e; }
-    for (const r of await listOr(c.env, `SELECT m.user_id, m.ok, m.error, m.at FROM mail_log m WHERE m.id IN
-      (SELECT MAX(id) FROM mail_log WHERE kind = 'verify' AND user_id ${inIds} GROUP BY user_id)`, ...ids))
-      byId.get(r.user_id).mail = { ok: !!r.ok, at: r.at, ...(r.error && { error: r.error }) };
+    // Kapalı hesaplar (0025); sütun yoksa alan yok
+    try {
+      for (const r of await listAll(c.env, `SELECT id, disabled_at FROM users WHERE id ${inIds} AND disabled_at IS NOT NULL`, ...ids)) byId.get(r.id).disabled_at = r.disabled_at;
+    } catch (e) { if (!missingSchema(e)) throw e; }
+    // Son doğrulama ('verify' → last_mail) ve şifre yenileme ('reset' → last_reset_mail) e-postası
+    for (const r of await listOr(c.env, `SELECT m.user_id, m.kind, m.ok, m.error, m.at FROM mail_log m WHERE m.id IN
+      (SELECT MAX(id) FROM mail_log WHERE kind IN ('verify', 'reset') AND user_id ${inIds} GROUP BY user_id, kind)`, ...ids))
+      byId.get(r.user_id)[r.kind === "reset" ? "reset_mail" : "mail"] = { ok: !!r.ok, at: r.at, ...(r.error && { error: r.error }) };
   }
   return { users: page.map(u => smcUserOut(u)), next };
 }
@@ -2047,6 +2075,67 @@ const smcAdminIpBan = adminRoute(async (c, id) => {
   await batchOr(env, "perm_log", ed => ed ? [log, ins] : [ins]);
   const ban = await env.DB.prepare("SELECT id, ip, reason, created_at, user_id FROM ip_bans WHERE ip = ?").bind(ip).first();
   return ok(c, { ban: { ...ban, email: target.email, actor_email: c.user.email } });
+});
+
+// 01.12 yönetimden şifre yenileme e-postası (yalnız smc): kullanıcının "Şifremi unuttum" e-postasının aynısı (yeni bağlantı eskisini
+// geçersiz kılar, RESET_MINUTES geçerli). Kullanıcının saatlik sınırına (FORGOT_EMAIL_MAX) takılmaz. Kapalı hesap 400 disabled
+// (bağlantı zaten çalışmaz). Gönderim beklenir: hata 502 mail_failed + detail (adres gizli); sonuç mail_log 'reset'.
+const smcAdminResetSend = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  const target = await env.DB.prepare("SELECT * FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target && roleAllowed(c.site, target.role), "not_found", 404);
+  need(!target.disabled_at, "disabled", 400);
+  if (!smtpReady(env)) throw new Bad("mail", 503);
+  try { await resetIssue(c, target, target.lang); }
+  catch (e) {
+    if (e instanceof Bad || missingSchema(e)) throw e;
+    console.error("admin reset mail", noEmail(e?.message || e));
+    return reply({ ok: false, error: "mail_failed", detail: noEmail(e?.message || e) }, 502, c.origin);
+  }
+  await env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, c.user.id, `reset_send:${id}`)
+    .run().catch(e => { if (!noTable(e)) throw e; });
+  return ok(c, { sent: true });
+});
+
+// 01.12 hesap kapatma / açma (yalnız smc; 0025 users.disabled_at). Kapatma: veriler kalır; açık oturumlar ve sıfırlama jetonları
+// silinir, giriş 403 disabled, şifremi unuttum e-postası gitmez. Kendi hesabı 400 self, başka yönetici 400 admin (silme gibi), zaten
+// kapalıysa {already: true}. Açma disabled_at'i boşaltır (oturum açmak için kullanıcı yeniden girer). perm_log 'user_disable:<id>' /
+// 'user_enable:<id>' (user_id = yönetici). IP yasağı ayrı uç (ipban).
+const smcAdminDisable = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  need(id !== c.user.id, "self", 400);
+  const target = await env.DB.prepare("SELECT id, disabled_at FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target, "not_found", 404);
+  if (target.disabled_at === undefined) throw new Bad("not_ready", 503);
+  if (target.disabled_at) return ok(c, { id, already: true, disabled_at: target.disabled_at });
+  const admin = await env.DB.prepare("SELECT 1 FROM user_perms WHERE user_id = ? AND perm = 'admin'").bind(id).first();
+  need(!admin, "admin", 400);
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 0)").bind(c.user.id, c.user.id, `user_disable:${id}`);
+  const upd = [
+    env.DB.prepare("UPDATE users SET disabled_at = datetime('now') WHERE id = ? AND site = ? AND disabled_at IS NULL").bind(id, c.site),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM password_resets WHERE user_id = ?").bind(id),
+    // Bekleyen e-posta değiştirme bağlantısı da düşsün; kapalı hesabın adresi değişmesin.
+    env.DB.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(id),
+  ];
+  await batchOr(env, "perm_log", ed => ed ? [log, ...upd] : upd);
+  const row = await env.DB.prepare("SELECT disabled_at FROM users WHERE id = ?").bind(id).first();
+  return ok(c, { id, disabled_at: row?.disabled_at });
+});
+
+const smcAdminEnable = adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  const { env } = c;
+  const target = await env.DB.prepare("SELECT id, disabled_at FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(target, "not_found", 404);
+  if (target.disabled_at === undefined) throw new Bad("not_ready", 503);
+  if (!target.disabled_at) return ok(c, { id, already: true });
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, c.user.id, `user_enable:${id}`);
+  const upd = env.DB.prepare("UPDATE users SET disabled_at = NULL WHERE id = ? AND site = ?").bind(id, c.site);
+  await batchOr(env, "perm_log", ed => ed ? [log, upd] : [upd]);
+  return ok(c, { id });
 });
 
 // IP yasağını kaldırma: :id ip_bans.id; yoksa 404. perm_log'a 'ip_unban:<ip>'.
