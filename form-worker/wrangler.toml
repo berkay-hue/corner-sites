@@ -40,6 +40,8 @@ SMTP_USER = "berkay@saascorner.co"
 # MAIL_YOLU="cf": bu e-postalar Gmail yerine Cloudflare Email Sending'den (aşağıdaki EMAIL bağlaması) EMAIL_FROM adresiyle
 # gider. Gmail SMTP Cloudflare çıkışından gelen girişi 535 ile reddediyor (01.12.2026). Herhangi bir alıcıya göndermek için
 # Workers Paid plan + socialmediacorner.co'nun Email Sending'de onboard edilmesi gerekir. "smtp" yapılırsa eski Gmail yolu.
+# Öncelikli yol: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + GOOGLE_REFRESH_TOKEN (gmail.send) secret'ları girilince mailler
+# Gmail API ile (HTTPS, salescorner rtMail'i gibi, ücretsiz) SMTP_USER hesabından gider; MAIL_YOLU o zaman dikkate alınmaz.
 MAIL_YOLU = "cf"
 EMAIL_FROM = "noreply@socialmediacorner.co"
 # brandcorner sosyal metrikleri (src/metrics.js). "1": gerçek veri D1'den okunur; önce migrations/0001_metrics.sql uygulanmalı.
