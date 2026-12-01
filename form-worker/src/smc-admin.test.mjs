@@ -469,10 +469,10 @@ test("madde 6b: yönetici hesabını silince submission_delete satırı kalır, 
   assert.deepEqual(rows, [{ actor_id: 1, user_id: 1, perm: `submission_delete:${id}` }, { actor_id: 1, user_id: 2, perm: "plan:pro" }]);
 });
 
-test("madde 6b: admin.html Form silmeleri bölümü ve a18 sürümü; smc-admin.js del_log'u çizer", () => {
+test("madde 6b: admin.html Form silmeleri bölümü ve a19 sürümü; smc-admin.js del_log'u çizer", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const html = readFileSync(new URL("hesap/admin.html", site), "utf8"), js = readFileSync(new URL("assets/smc-admin.js", site), "utf8");
   assert.match(html, /<h2>Form silmeleri<\/h2><div id="ad-dellog"><\/div>/);
-  assert.match(html, /\/assets\/smc-admin\.js\?v=a18"/);
+  assert.match(html, /\/assets\/smc-admin\.js\?v=a19"/);
   assert.match(js, /\$\('#ad-dellog'\)[\s\S]*?j\.del_log/);
 });
