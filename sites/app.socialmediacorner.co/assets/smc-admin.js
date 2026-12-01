@@ -9,7 +9,8 @@ function el(tag,cls,txt){var e=d.createElement(tag);if(cls)e.className=cls;if(tx
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 var DURUM={taslak:'Taslak',onay_bekliyor:'Onay bekliyor',planlandi:'Planlandı',yayinlaniyor:'Yayınlanıyor',yayinlandi:'Yayınlandı',basarisiz:'Başarısız',kontrol:'Kontrol',iptal:'İptal'};
 var HATA={bad_plan:'Geçersiz plan.',bad_limits:'Enterprise için iki kotayı da 1 ile 100000 arasında tam sayı olarak yaz.',not_found:'Kullanıcı bulunamadı.',bad_n:'1 ile 60 arasında tam sayı yaz.',
-  self:'Kendi hesabını buradan silemezsin (Hesap sayfasından şifrenle silinir).',admin:'Yönetici hesabı silinemez; önce yönetici yetkisini kaldır.',
+  self:'Kendi hesabını buradan silemez ya da kapatamazsın.',admin:'Yönetici hesabı silinemez ya da kapatılamaz; önce yönetici yetkisini kaldır.',
+  disabled:'Hesap kapalı; önce hesabı aç.',
   no_ip:'Bu kullanıcının bilinen bir IP adresi yok (kayıt ya da giriş kaydı bulunamadı).',self_ip:'Bu IP şu an senin kullandığın adres; yasaklanmadı.',bad_ip:'IP adresi geçersiz.',
   mail:'E-posta gönderim ayarı (SMTP) yok.',banned:'Bu IP yasaklı.'};
 function sayi(n){return (n==null||n==='')?'—':Number(n).toLocaleString('tr-TR')}
@@ -137,23 +138,31 @@ window.smcAdminBasla=function(api){
   }
 
   /* ---- kullanıcılar ---- */
-  /* 01.12 e-posta hücresi: doğrulanmadıysa rozet + son doğrulama e-postasının sonucu + yeniden gönder; altta IP yasakla ve Sil */
+  /* 01.12 e-posta hücresi: rozetler (Yönetici / Doğrulanmadı / Kapalı) + son doğrulama ve şifre yenileme e-postasının sonucu;
+     altta doğrulamayı yeniden gönder, şifre yenileme e-postası, hesabı kapat/aç, IP yasakla ve Sil */
+  function postaSatir(ad,m){return 'Son '+ad+' e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok||!m.error?'':' · '+m.error)}
   function postaDurum(u){
     var m=u.last_mail;
     if(!m)return u.email_verified===false?'Doğrulama e-postası kaydı yok':'';
-    return 'Son doğrulama e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok||!m.error?'':' · '+m.error);
+    return postaSatir('doğrulama',m);
   }
   function epostaHucre(u){
     var w=el('div','ad-hucre'),ust=el('div');ust.appendChild(el('span',null,u.email));
     if(u.admin)ust.appendChild(el('span','ad-rozet','Yönetici'));
     if(u.email_verified===false)ust.appendChild(el('span','ad-rozet ad-rozet-uyari','Doğrulanmadı'));
+    if(u.disabled_at)ust.appendChild(el('span','ad-rozet ad-rozet-kapali','Kapalı'));
     w.appendChild(ust);
     var dt=postaDurum(u);if(dt)w.appendChild(el('span',u.last_mail&&!u.last_mail.ok?'ad-posta ad-posta-hata':'ad-posta',dt));
+    var rm=u.last_reset_mail;if(rm)w.appendChild(el('span',rm.ok?'ad-posta':'ad-posta ad-posta-hata',postaSatir('şifre yenileme',rm)));
+    if(u.disabled_at)w.appendChild(el('span','ad-posta ad-posta-hata','Hesap kapalı · '+zaman(u.disabled_at)+' · giriş yapamaz'));
     var is=el('div','ad-islem');
     if(u.email_verified===false){
       var g=el('button','btn btn-cizgi btn-kucuk','Doğrulamayı yeniden gönder');g.type='button';g.setAttribute('aria-label','Doğrulama e-postasını yeniden gönder: '+u.email);
       g.addEventListener('click',function(){if(!bosMu(g))dogrulamaGonder(u.id,g)});is.appendChild(g);
     }
+    if(!u.disabled_at)is.appendChild(ikiTik('Şifre yenileme e-postası gönder','Şifre yenileme e-postası gönder: '+u.email,function(b,bitir){sifreGonder(u.id,bitir)}));
+    if(u.disabled_at)is.appendChild(ikiTik('Hesabı aç','Hesabı aç: '+u.email,function(b,bitir){hesapDurum(u.id,'enable',bitir)}));
+    else if(!u.admin)is.appendChild(ikiTik('Hesabı kapat','Hesabı kapat: '+u.email,function(b,bitir){hesapDurum(u.id,'disable',bitir)}));
     is.appendChild(ikiTik('IP yasakla','IP yasakla: '+u.email,function(b,bitir){ipYasakla(u.id,bitir)}));
     if(!u.admin)is.appendChild(ikiTik('Sil','Hesabı sil: '+u.email,function(b,bitir){hesapSil(u.id,b,bitir)}));
     w.appendChild(is);
@@ -172,6 +181,30 @@ window.smcAdminBasla=function(api){
       if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('E-posta doğrulama sütunları henüz yok (veritabanı göçü 0023).','uyari');return}
       if(j._s===404&&j.error==='not_found'){bildir(HATA.not_found,'uyari');return}
+      genelHata(j);
+    });
+  }
+  function sifreGonder(id,bitir){
+    var u=kullanicilar[id];
+    istek('/app/admin/'+encodeURIComponent(id)+'/reset-send','POST',{}).then(function(j){
+      bitir();
+      if(j._s===200){if(u){u.last_reset_mail={ok:true,at:simdi()};yenidenCiz()}
+        bildir('Şifre yenileme e-postası gönderildi: {e}. Bağlantı 1 saat geçerli; gelmediyse spam klasörüne baktırın.','ok',{e:u?u.email:'#'+id});return}
+      if(j._s===502&&j.error==='mail_failed'){if(u){u.last_reset_mail={ok:false,at:simdi(),error:j.detail||''};yenidenCiz()}
+        bildir('E-posta gönderilemedi: {d}','uyari',{d:j.detail||'bilinmeyen hata'});return}
+      if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Gönderilemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      genelHata(j);
+    });
+  }
+  function hesapDurum(id,ne,bitir){
+    var u=kullanicilar[id],kapat=ne==='disable';
+    istek('/app/admin/'+encodeURIComponent(id)+'/'+ne,'POST',{}).then(function(j){
+      bitir();
+      if(j._s===200){if(u){if(kapat)u.disabled_at=j.disabled_at||simdi();else delete u.disabled_at;yenidenCiz()}
+        bildir(kapat?'Hesap kapatıldı: {e}. Açık oturumları sonlandırıldı, giriş yapamaz; veriler duruyor. IP de engellensin istersen "IP yasakla"ya bas.':'Hesap açıldı: {e}. Kullanıcı yeniden giriş yapabilir.','ok',{e:u?u.email:'#'+id});return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('İşlem yapılamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===503&&j.error==='not_ready'){bildir('Hesap kapatma sütunu henüz yok (veritabanı göçü 0025).','uyari');return}
       genelHata(j);
     });
   }
