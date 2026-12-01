@@ -17,7 +17,7 @@ registerHooks({
 });
 
 const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS } = await import("./publish.js");
-const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter } = await import("./publish-providers.js");
+const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter, instagram } = await import("./publish-providers.js");
 const { encrypt, decrypt, writeScope } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
 
@@ -25,6 +25,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const MIGRATIONS = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes"].map(n => read(`../migrations/${n}.sql`));
 const PUBLISH_SQL = read("../migrations/0016_publish.sql");
+const MEDIA_TYPE_SQL = read("../migrations/0026_publish_media_type.sql");
 const TOML = read("../wrangler.toml");
 
 // D1 sahtesi. batch tek işlem ve kesintisiz (BEGIN … COMMIT arasında await yok): D1 gibi eşzamanlı turlar araya giremez.
@@ -120,12 +121,13 @@ const near = (v, want, tol = 3) => assert.ok(Math.abs(v - want) <= tol, `${v} �
 
 // ---- migration, yapılandırma, kapılar ----
 
-test("migration: 0016 iki kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
+test("migration: 0016 iki kez + 0026 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
   const a = new DatabaseSync(":memory:");
   a.exec(SCHEMA);
   const b = new DatabaseSync(":memory:");
   b.exec(PUBLISH_SQL);
   b.exec(PUBLISH_SQL);
+  b.exec(MEDIA_TYPE_SQL); // ALTER: tekrar çalıştırılamaz
   const info = (db, t) => db.prepare(`PRAGMA table_info(${t})`).all().map(r => ({ ...r }));
   const idx = (db, t) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY name").all(t).map(r => r.name);
   for (const t of ["publish_jobs", "publish_events"]) {
@@ -135,6 +137,7 @@ test("migration: 0016 iki kez uygulanır, schema.sql ile aynı tablo ve indeksle
   }
   assert.match(SCHEMA, /CREATE TABLE IF NOT EXISTS publish_jobs/);
   assert.match(SCHEMA, /0016_publish\.sql/);
+  assert.match(SCHEMA, /0026_publish_media_type\.sql/);
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
@@ -193,6 +196,7 @@ test("oluşturma, liste, ayrıntı: oturum, sahiplik, CORS ve ISO saatler", asyn
   const id = await s.job(u, "linkedin", { body: "Merhaba" });
   const l = ok(await s.call("GET", "/publish/jobs", { token: u.token }));
   assert.equal(l.body.enabled, true);
+  assert.deepEqual(l.body.media_types, ["image", "video"], "arayüz video desteğini buradan anlar (eski worker alanı göndermez)");
   assert.equal(l.body.jobs.length, 1);
   assert.equal(l.headers.get("access-control-allow-origin"), ORIGIN);
   const j = l.body.jobs[0];
@@ -536,6 +540,7 @@ test("IG: konteyner IN_PROGRESS → planlandi (60 sn, deneme değil); sonraki tu
   assert.deepEqual([f1.calls[1].url, f1.calls[1].method], [`${IG_API}/1789/media`, "POST"]);
   const form = new URLSearchParams(f1.calls[1].body);
   assert.deepEqual([form.get("image_url"), form.get("caption")], ["https://cdn.example.com/a.jpg", "Yeni ürün #yeni"]);
+  assert.equal(new URL(f1.calls[2].url).searchParams.get("fields"), "status_code", "görsel yoklaması 0026 öncesiyle aynı");
   assert.equal((await s.tick(fakeProvider([]))).leased, 0, "bekleme dolmadan kiralanmaz");
   s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
   const f2 = fakeProvider([IG_LIMIT(), { body: { status_code: "FINISHED" } }, { body: { id: "M9" } }]);
@@ -545,6 +550,176 @@ test("IG: konteyner IN_PROGRESS → planlandi (60 sn, deneme değil); sonraki tu
   assert.equal(f2.calls[2].url, `${IG_API}/1789/media_publish`);
   assert.equal(new URLSearchParams(f2.calls[2].body).get("creation_id"), "C77");
   assert.deepEqual([s.row(id).state, s.row(id).remote_id], ["yayinlandi", "M9"]);
+});
+
+// ---- video (Instagram Reels): publish_jobs.media_type (0026) ----
+
+const sha = s => createHash("sha256").update(s).digest("hex");
+
+test("video: media_type açık ya da uzantıdan; geçersiz değer ve LinkedIn video 400; görsel özeti değişmez", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  await s.connect(u, "linkedin", "aa");
+  const mk = body => s.call("POST", "/publish/jobs", { token: u.token, body });
+  // açık media_type
+  const v1 = ok(await mk({ rid: "v1", platform: "instagram", body: "Reel", media_url: "https://cdn.example.com/klip", media_type: "video" })).body.job;
+  assert.equal(v1.media_type, "video");
+  assert.equal(s.row(v1.id).body_hash, sha("instagram\nReel\nhttps://cdn.example.com/klip\nvideo"));
+  // uzantıdan çıkarım (büyük/küçük harf, sorgu dizesi yok sayılır)
+  for (const [rid, url, want] of [["v2", "https://cdn.example.com/a/klip.MP4?x=1", "video"], ["v3", "https://cdn.example.com/k.mov", "video"],
+    ["v4", "https://cdn.example.com/k.m4v", "video"], ["v5", "https://cdn.example.com/a.jpg", "image"], ["v6", "https://cdn.example.com/mp4?f=.mp4", "image"]]) {
+    const j = ok(await mk({ rid, platform: "instagram", body: "Gövde", media_url: url })).body.job;
+    assert.equal(j.media_type, want, url);
+    assert.equal(s.row(j.id).media_type, want, url);
+  }
+  // açık değer uzantıyı ezer
+  assert.equal(ok(await mk({ rid: "v7", platform: "instagram", body: "Gövde", media_url: "https://cdn.example.com/k.mp4", media_type: "image" })).body.job.media_type, "image");
+  // görsel işin özeti 0026 öncesiyle aynı biçimde (onaylar düşmez)
+  const img = ok(await mk({ rid: "i1", platform: "instagram", body: "Görsel", media_url: "https://cdn.example.com/a.jpg" })).body.job;
+  assert.equal(s.row(img.id).body_hash, sha("instagram\nGörsel\nhttps://cdn.example.com/a.jpg"));
+  const vid = ok(await mk({ rid: "i2", platform: "instagram", body: "Görsel", media_url: "https://cdn.example.com/a.jpg", media_type: "video" })).body.job;
+  assert.notEqual(s.row(vid.id).body_hash, s.row(img.id).body_hash);
+  // geçersiz media_type
+  for (const [rid, t] of [["b1", "gif"], ["b2", 5], ["b3", "VIDEO"], ["b4", ""]]) {
+    fails(await mk({ rid, platform: "instagram", body: "x", media_url: "https://cdn.example.com/a.jpg", media_type: t }), 400, "media_type");
+  }
+  // LinkedIn: video açık ret (medyasız da), uzantıdan video da ret; görsel/medyasız davranış aynı
+  fails(await mk({ rid: "l1", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mp4", media_type: "video" }), 400, "media_type");
+  fails(await mk({ rid: "l2", platform: "linkedin", body: "x", media_type: "video" }), 400, "media_type");
+  fails(await mk({ rid: "l3", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mp4" }), 400, "media_type");
+  const li = ok(await mk({ rid: "l4", platform: "linkedin", body: "Metin" })).body.job;
+  assert.equal(li.media_type, "image");
+  assert.equal(s.row(li.id).body_hash, sha("linkedin\nMetin\n"));
+  // medya yoksa her zaman image (IG'de onay media_url ister)
+  assert.equal(ok(await mk({ rid: "n1", platform: "instagram", body: "x", media_type: "image" })).body.job.media_type, "image");
+  // liste ve tekil görünüm media_type döner
+  const list = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.jobs;
+  assert.equal(list.find(j => j.id === v1.id).media_type, "video");
+  assert.equal(list.find(j => j.id === li.id).media_type, "image");
+  assert.equal(ok(await s.call("GET", `/publish/jobs/${v1.id}`, { token: u.token })).body.job.media_type, "video");
+});
+
+test("video: PUT media_type açık, medya değişince yeniden çıkarım, ikisi yoksa eski değer; LinkedIn video 400", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  await s.connect(u, "linkedin", "aa");
+  const id = await s.job(u, "instagram", { approve: false, body: "Reel" });
+  const put = body => s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body });
+  assert.equal(s.row(id).media_type, "image");
+  const h0 = s.row(id).body_hash;
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/klip.mov" })).body.job.media_type, "video");
+  assert.equal(s.row(id).body_hash, sha("instagram\nReel\nhttps://cdn.example.com/klip.mov\nvideo"));
+  assert.equal(ok(await put({ body: "Reel 2" })).body.job.media_type, "video", "medya değişmedi: eski değer");
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/klip.mov" })).body.job.media_type, "video", "aynı medya: eski değer");
+  assert.equal(ok(await put({ media_type: "image" })).body.job.media_type, "image");
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/klip.mov" })).body.job.media_type, "image", "aynı medya, açık image korunur");
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/b.png" })).body.job.media_type, "image");
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/c.m4v", body: "Reel" })).body.job.media_type, "video");
+  assert.equal(ok(await put({ media_url: "https://cdn.example.com/a.jpg" })).body.job.media_type, "image");
+  assert.equal(s.row(id).body_hash, h0, "görsele dönünce özet eskisiyle aynı");
+  assert.equal(ok(await put({ media_url: null, media_type: "video" })).body.job.media_type, "image", "medya yoksa image");
+  fails(await put({ media_type: "reel" }), 400, "media_type");
+  const li = await s.job(u, "linkedin", { approve: false });
+  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_type: "video" } }), 400, "media_type");
+  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/v.mp4" } }), 400, "media_type");
+  assert.equal(ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { body: "Yeni" } })).body.job.media_type, "image");
+});
+
+test("IG video: REELS konteyneri (video_url, share_to_feed), IN_PROGRESS → planlandi; FINISHED → media_publish", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const id = await s.job(u, "instagram", { body: "Reel #yeni", media_url: "https://cdn.example.com/klip.mp4" });
+  assert.equal(s.row(id).media_type, "video");
+  const f1 = fakeProvider([IG_LIMIT(), { body: { id: "C88" } }, { body: { status_code: "IN_PROGRESS", status: "In Progress: işleniyor" } },
+    { body: { status_code: "IN_PROGRESS" } }]);
+  const r1 = await s.tick(f1);
+  assert.deepEqual(r1.done, [{ id, to: "planlandi", code: "ig_in_progress" }]);
+  assert.equal(r1.d1, 14, "video iş başına D1 ifadesi görselle aynı");
+  assert.equal(f1.calls.length, 4);
+  assert.deepEqual([s.row(id).container_id, s.row(id).attempts, s.row(id).last_error], ["C88", 0, "ig_in_progress"]);
+  near(s.inSec(id), 60);
+  assert.deepEqual([f1.calls[1].url, f1.calls[1].method], [`${IG_API}/1789/media`, "POST"]);
+  const form = new URLSearchParams(f1.calls[1].body);
+  assert.deepEqual([form.get("media_type"), form.get("video_url"), form.get("caption"), form.get("share_to_feed"), form.get("image_url")],
+    ["REELS", "https://cdn.example.com/klip.mp4", "Reel #yeni", "true", null]);
+  const st = new URL(f1.calls[2].url);
+  assert.equal(st.pathname, "/v23.0/C88");
+  assert.equal(st.searchParams.get("fields"), "status_code,status");
+  s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+  const f2 = fakeProvider([IG_LIMIT(), { body: { status_code: "FINISHED" } }, { body: { id: "M10" } }]);
+  const r2 = await s.tick(f2);
+  assert.deepEqual(r2.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.equal(f2.calls.some(c => c.url.endsWith("/media")), false, "konteyner yeniden açılmaz");
+  assert.equal(f2.calls[2].url, `${IG_API}/1789/media_publish`);
+  assert.equal(new URLSearchParams(f2.calls[2].body).get("creation_id"), "C88");
+  assert.deepEqual([s.row(id).state, s.row(id).remote_id], ["yayinlandi", "M10"]);
+  const dump = JSON.stringify([s.db.prepare("SELECT * FROM publish_jobs").all(), s.db.prepare("SELECT * FROM publish_events").all()]);
+  assert.equal(dump.includes("işleniyor"), false, "status metni yazılmaz");
+});
+
+test("IG video sağlayıcı: ilk yoklamadan önce de beklenir, ERROR/EXPIRED basarisiz; COST değişmez", async () => {
+  assert.deepEqual(COST, { linkedin: 1, instagram: 6 });
+  const base = { account_external_id: "1789", body: "Reel", media_url: "https://cdn.example.com/klip.mp4", container_id: "C1" };
+  const run = async (media_type, statuses) => {
+    const f = fakeProvider([IG_LIMIT(), ...statuses.map(x => ({ body: { status_code: x } }))]);
+    const t0 = performance.now();
+    const out = await instagram({ job: { ...base, media_type }, token: "t", f, pollWait: 40 });
+    return { out, ms: performance.now() - t0, calls: f.calls.length };
+  };
+  const v = await run("video", ["IN_PROGRESS", "IN_PROGRESS"]);
+  assert.deepEqual(v.out, { to: "planlandi", after: 60, code: "ig_in_progress", attempt: false });
+  assert.equal(v.calls, 3);
+  assert.ok(v.ms >= 75, `video iki bekleme: ${v.ms}`);
+  const i = await run("image", ["IN_PROGRESS", "IN_PROGRESS"]);
+  assert.deepEqual(i.out, v.out);
+  assert.ok(i.ms < 75, `görsel tek bekleme: ${i.ms}`);
+  for (const x of ["ERROR", "EXPIRED"]) {
+    assert.deepEqual((await run("video", [x])).out, { to: "basarisiz", code: `ig_container_${x.toLowerCase()}` });
+  }
+  // Video ERROR: status metninden yalnız sayısal kod; metin yazılmaz. Görselde status istenmez, kod eklenmez.
+  const ig = async (media_type, body) => instagram({ job: { ...base, media_type }, token: "t", f: fakeProvider([IG_LIMIT(), { body }]), pollWait: 0 });
+  assert.deepEqual(await ig("video", { status_code: "ERROR", status: "Error: Media upload has failed with error code 2207026" }),
+    { to: "basarisiz", code: "ig_container_error:2207026" });
+  assert.deepEqual(await ig("video", { status_code: "ERROR", status: "Error: bilinmiyor" }), { to: "basarisiz", code: "ig_container_error" });
+  assert.deepEqual(await ig("video", { status_code: "EXPIRED", status: "Expired 2207026" }), { to: "basarisiz", code: "ig_container_expired" });
+  assert.deepEqual(await ig("image", { status_code: "ERROR", status: "Error 2207026" }), { to: "basarisiz", code: "ig_container_error" });
+});
+
+test("IG yeniden deneme: ölü konteyner (ERROR/EXPIRED/stale) atılır, yeni /media açılır; kontrol'de konteyner kalır", async () => {
+  for (const [first, code] of [[{ status_code: "ERROR", status: "Error 2207026" }, "ig_container_error:2207026"], [{ status_code: "EXPIRED" }, "ig_container_expired"], [null, "stale"]]) {
+    const s = setup();
+    const u = s.user("a@x.co");
+    await s.connect(u, "instagram", "1789");
+    const id = await s.job(u, "instagram", { body: "Reel", media_url: "https://cdn.example.com/klip.mp4" });
+    if (first) {
+      const f1 = fakeProvider([IG_LIMIT(), { body: { id: "C1" } }, { body: first }]);
+      assert.deepEqual((await s.tick(f1)).done, [{ id, to: "basarisiz", code }]);
+    } else {
+      // IN_PROGRESS döngüsünden 24 sa sonra bayatlayan iş
+      assert.deepEqual((await s.tick(fakeProvider([IG_LIMIT(), { body: { id: "C1" } }, { body: { status_code: "IN_PROGRESS" } }, { body: { status_code: "IN_PROGRESS" } }]))).done,
+        [{ id, to: "planlandi", code: "ig_in_progress" }]);
+      s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-25 hours') WHERE id = ?").run(id);
+      assert.equal((await s.tick(fakeProvider([]))).leased, 0);
+    }
+    assert.deepEqual([s.row(id).state, s.row(id).last_error, s.row(id).container_id], ["basarisiz", code, "C1"]);
+    ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+    assert.equal(s.row(id).container_id, null, code);
+    const g = fakeProvider([IG_LIMIT(), { body: { id: "C2" } }, { body: { status_code: "FINISHED" } }, { body: { id: "M2" } }]);
+    assert.deepEqual((await s.tick(g)).done, [{ id, to: "yayinlandi", code: null }]);
+    assert.deepEqual([g.calls[1].url, g.calls[1].method], [`${IG_API}/1789/media`, "POST"]);
+    assert.equal(new URLSearchParams(g.calls[3].body).get("creation_id"), "C2");
+  }
+  // Başka basarisiz nedeni (ör. 400 yayın reddi) konteyneri atmaz
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const id = await s.job(u, "instagram");
+  assert.deepEqual((await s.tick(fakeProvider([...IG_OK().slice(0, 3), { status: 400, body: { error: { code: 100 } } }]))).done, [{ id, to: "basarisiz", code: "ig_400" }]);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).container_id, "C1");
 });
 
 test("429 Retry-After: deneme sayılmaz, bekleme başlıktan; IG yayın sınırı dolu → 1 sa", async () => {

@@ -180,6 +180,7 @@ CREATE TABLE IF NOT EXISTS gen_daily (
 -- idem_key = sha256(account_id‖approved_hash‖run_at): onayda yazılır, onay düşünce NULL (aynı hesap + metin + saat iki kez
 -- planlanamaz). rid: istemcinin istek kimliği (çift kuyruğa alma). lease_until: cron kirası (syncDue düzeni).
 -- body: yayınlanan/iptal işlerde 90 gün sonra boşaltılır. last_error yalnız kısa kod (token ve metin yazılmaz).
+-- media_type: image | video (0026_publish_media_type.sql; video yalnız Instagram Reels, LinkedIn'de reddedilir).
 CREATE TABLE IF NOT EXISTS publish_jobs (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -205,7 +206,8 @@ CREATE TABLE IF NOT EXISTS publish_jobs (
   container_id TEXT,
   last_error TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  media_type TEXT NOT NULL DEFAULT 'image' CHECK (media_type IN ('image', 'video'))
 );
 CREATE INDEX IF NOT EXISTS publish_due ON publish_jobs (state, next_try_at);
 CREATE INDEX IF NOT EXISTS publish_user ON publish_jobs (user_id, id);
@@ -371,6 +373,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0023_email_verify.sql e-posta doğrulaması: users.email_verified (var olanlar 1), email_verifications (yalnız migrations/ altında)
 --   0024_ipban_maillog.sql IP yasağı + e-posta günlüğü: ip_bans, mail_log (yalnız migrations/ altında)
 --   0025_user_disable.sql hesap kapatma: users.disabled_at (yalnız migrations/ altında; uygulanmadan kapat/aç uçları 503 not_ready)
+--   0026_publish_media_type.sql yayın kuyruğunda video (IG Reels): publish_jobs.media_type (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

@@ -71,6 +71,7 @@
 .kq-durum-liste a:hover{background:var(--sunken)}
 .kq-durum-liste a[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kq-ornek-rozet{display:inline-flex;align-items:center;min-height:calc(var(--s6) + var(--s1));padding:var(--s1) var(--s2);border:1px dashed var(--warn);border-radius:var(--r-rozet);background:var(--warn-soft);color:var(--warn);font:var(--f-sayac);text-transform:uppercase;letter-spacing:var(--ls-ust)}
+.kq-video-rozet{display:inline-flex;align-items:center;min-height:calc(var(--s6) + var(--s1));padding:var(--s1) var(--s2);border:1px solid var(--edge);border-radius:var(--r-rozet);background:var(--sunken);color:var(--ink);font:var(--f-sayac);text-transform:uppercase;letter-spacing:var(--ls-ust)}
 
 /* ---------- Durum rozetleri (studyo-hesap.css .rozet üstüne) ---------- */
 .rozet-taslak{background:var(--sunken);border-style:dashed}
@@ -209,3 +210,10 @@
   .kq-satir,.kq-cip,.kq-sekme{transition:none}
   .kq-sol{position:static}
 }
+
+/* ---------- Medya türü (Görsel / Video (Reels)) ---------- */
+.kq-tur-grup{margin-top:var(--s2)}
+.kq-tur-grup legend{font:var(--f-ipucu);color:var(--ink2)}
+.kq-tur-grup .secim input:disabled{cursor:not-allowed}
+.kq-tur-grup .secim input:disabled+label{color:var(--ink3);text-decoration:line-through;cursor:not-allowed}
+.kq-tur-grup .ipucu[hidden]{display:none}

@@ -81,7 +81,8 @@ S.kaydet({
     var y=$('#sb-yer');
     if(devraldi){if(y){y.textContent='';y.hidden=true}}else yedekCiz(t);
   },
-  /* tek taslak (draft_ids[0]); Planla kuyrukta açıklamayı Instagram metni yapar (studyo-kuyruk.js taslakOn) */
+  /* tek taslak (draft_ids[0]); Planla kuyrukta açıklamayı Instagram metni yapar (studyo-kuyruk.js taslakOn):
+     meta.kind 'video' → medya türü Video (Reels), 'carousel' → Görsel */
   taslakId:function(ids){return ids[0]},
   /* C1·3: kabuk (B) son taslağı kaydederken/geri yüklerken; kurgu yoksa no-op */
   sonAl:function(){return typeof api.sonAl==='function'?api.sonAl():null},

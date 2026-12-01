@@ -98,10 +98,11 @@ const reply = (body, status, origin) => new Response(JSON.stringify(body), {
 });
 const enc = new TextEncoder();
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
-const bodyHash = (platform, body, media) => sha256(`${platform}\n${body}\n${media ?? ""}`);
+// Görsel işlerin özeti eski biçimde kalır (0026 öncesi onaylar düşmez); video yalnız sona "\nvideo" ekler.
+const bodyHash = (platform, body, media, mediaType) => sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}`);
 
 const view = j => ({
-  id: j.id, rid: j.rid, platform: j.platform, state: j.state, body: j.body, media_url: j.media_url, run_at: iso(j.run_at),
+  id: j.id, rid: j.rid, platform: j.platform, state: j.state, body: j.body, media_url: j.media_url, media_type: j.media_type || "image", run_at: iso(j.run_at),
   approved_at: iso(j.approved_at), attempts: j.attempts, next_try_at: iso(j.next_try_at), last_error: j.last_error,
   remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at),
 });
@@ -118,6 +119,21 @@ function cleanMedia(v) {
   try { u = new URL(v); } catch { throw new Bad("media_url"); }
   if (u.protocol !== "https:") throw new Bad("media_url"); // IG image_url herkese açık https olmalı (DOĞRULANMALI)
   return v;
+}
+// media_type: image | video. Verilmezse media_url yolunun uzantısından çıkarılır (.mp4/.mov/.m4v → video, gerisi image);
+// media_url yoksa her zaman image. Video yalnız Instagram'da (Reels); LinkedIn'de video 400 media_type.
+export const MEDIA_TYPES = ["image", "video"];
+const VIDEO_EXT = /\.(mp4|mov|m4v)$/;
+const guessType = media => {
+  if (!media) return "image";
+  try { return VIDEO_EXT.test(new URL(media).pathname.toLowerCase()) ? "video" : "image"; } catch { return "image"; }
+};
+function cleanMediaType(v, media, platform) {
+  if (v != null && !MEDIA_TYPES.includes(v)) throw new Bad("media_type");
+  if (v === "video" && platform !== "instagram") throw new Bad("media_type"); // açık ret: medyasız da olsa
+  const t = media ? v ?? guessType(media) : "image";
+  if (t === "video" && platform !== "instagram") throw new Bad("media_type");
+  return t;
 }
 const optRunAt = v => (v == null || v === "" ? null : parseRunAt(v));
 
@@ -185,7 +201,7 @@ async function own(c, id) {
 
 async function list(c) {
   const { results } = await c.env.DB.prepare("SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(c.user.id).all();
-  return ok(c, { jobs: results.map(view), enabled: true, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 async function show(c, job) {
@@ -203,6 +219,7 @@ async function create(c) {
   if (!g.platforms.includes(body.platform)) throw new Bad("platform");
   const platform = body.platform;
   const text = cleanBody(body.body, platform), media = cleanMedia(body.media_url), runAt = optRunAt(body.run_at);
+  const mediaType = cleanMediaType(body.media_type, media, platform);
   const dup = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ?").bind(rid).first();
   if (dup) {
     if (dup.user_id !== user.id) throw new Bad("rid", 409);
@@ -216,9 +233,9 @@ async function create(c) {
   if (!acc || (body.account_id != null && Number(body.account_id) !== acc.id)) throw new Bad("not_found", 404);
   if (!acc.external_id) throw new Bad("not_connected", 409);
   const row = await env.DB.prepare(
-    `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, body_hash, run_at, rid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
-  ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, await bodyHash(platform, text, media), runAt, rid).first();
+    `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
+  ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, await bodyHash(platform, text, media, mediaType), runAt, rid).first();
   if (!row) { // aynı rid ile eşzamanlı istek
     const again = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ? AND user_id = ?").bind(rid, user.id).first();
     if (!again) throw new Bad("rid", 409);
@@ -235,13 +252,15 @@ async function edit(c, job) {
   if (!EDITABLE.includes(job.state)) throw new Bad("state", 409);
   const text = "body" in b ? cleanBody(b.body, job.platform) : job.body;
   const media = "media_url" in b ? cleanMedia(b.media_url) : job.media_url;
+  // media_type verilmezse: medya değiştiyse uzantıdan yeniden çıkarılır, değişmediyse eski değer kalır
+  const mediaType = cleanMediaType("media_type" in b ? b.media_type : media === job.media_url ? job.media_type || "image" : undefined, media, job.platform);
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
   const to = job.state === "planlandi" ? "onay_bekliyor" : job.state;
   const [u] = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE publish_jobs SET body = ?, media_url = ?, run_at = ?, body_hash = ?, container_id = NULL, state = ?, approved_by = NULL,
+      `UPDATE publish_jobs SET body = ?, media_url = ?, media_type = ?, run_at = ?, body_hash = ?, container_id = NULL, state = ?, approved_by = NULL,
          approved_at = NULL, approved_hash = NULL, idem_key = NULL, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = ?`,
-    ).bind(text, media, runAt, await bodyHash(job.platform, text, media), to, job.id, user.id, job.state),
+    ).bind(text, media, mediaType, runAt, await bodyHash(job.platform, text, media, mediaType), to, job.id, user.id, job.state),
     env.DB.prepare("INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT ?, ?, ?, ?, 'edited' WHERE changes() > 0")
       .bind(job.id, user.id, job.state, to),
   ]);
@@ -269,6 +288,7 @@ async function approve(c, job, retry) {
   if (!g.platforms.includes(job.platform)) throw new Bad("platform");
   if (!job.body) throw new Bad("body");
   if (job.platform === "instagram" && !job.media_url) throw new Bad("media_url");
+  if (job.media_type === "video" && job.platform !== "instagram") throw new Bad("media_type");
   const now = Date.now();
   let runAt = optRunAt(b.run_at) || job.run_at;
   if (retry && !optRunAt(b.run_at)) runAt = job.run_at && fromSql(job.run_at) > now ? job.run_at : toSql(now);
@@ -282,10 +302,13 @@ async function approve(c, job, retry) {
   const tok = await env.DB.prepare("SELECT scope FROM oauth_tokens WHERE user_id = ? AND platform = ?").bind(user.id, job.platform).first();
   if (!hasWriteScope(tok?.scope, job.platform)) throw new Bad("reconnect_required", 409);
   const idem = await sha256(`${job.account_id}|${job.body_hash}|${runAt}`);
+  // Ölü IG konteyneri (ERROR/EXPIRED ya da 24 sa bayat) yeniden denemede atılır: yoksa aynı kimlik yoklanır ve iş hemen
+  // yine düşer. Bu konteynerler hiç yayınlanmamıştır; kontrol'de konteyner kalır (çift gönderiyi already_published önler).
+  const dropContainer = retry && job.state === "basarisiz" && /^(ig_container_|stale$)/.test(job.last_error || "");
   try {
     await move(env, job, "planlandi", user.id, retry ? "retry" : "approved",
       `, run_at = ?, approved_by = ?, approved_at = datetime('now'), approved_hash = body_hash, idem_key = ?, account_external_id = ?,
-         attempts = 0, next_try_at = NULL, last_error = NULL, lease_until = NULL`,
+         attempts = 0, next_try_at = NULL, last_error = NULL, lease_until = NULL${dropContainer ? ", container_id = NULL" : ""}`,
       [runAt, user.id, idem, acc.external_id], " AND body_hash = ?", [job.body_hash]);
   } catch (e) {
     if (/UNIQUE/i.test(e?.message || "")) throw new Bad("duplicate", 409);
