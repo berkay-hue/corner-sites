@@ -8,6 +8,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { BOT_HIZ, botEslestir, botDil, metinAl, eylemButonlari, menuArtiEylem, temiz } from "./chatbot-kural.js";
 import { BOT_BODY_MAX, SABLON, botLimits, botDizin, botDogrula } from "./chatbot-kural.js";
 import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul } from "./chatbot-kural.js";
+import { igOnizleme } from "./oauth.js";
 import { botIgWebhook, botKanalIg } from "./chatbot-ig.js"; // §8 (döngüsel import: yalnız fonksiyon gövdelerinde kullanılır)
 
 export * from "./chatbot-kural.js";
@@ -77,7 +78,7 @@ export const botJsonAl = (s, yedek) => { try { const v = JSON.parse(s); return v
 
 // IG durum bağlamı: bir kez okunur, her bota uygulanır.
 export async function botIgBaglam(env, user) {
-  if (env.BOT_IG_ENABLED !== "1") return { acik: false };
+  if (env.BOT_IG_ENABLED !== "1" || !igOnizleme(env, user.id)) return { acik: false };
   const hesap = await env.DB.prepare(
     "SELECT handle, external_id FROM social_accounts WHERE user_id = ? AND platform = 'instagram' AND status = 'connected'"
   ).bind(user.id).first();

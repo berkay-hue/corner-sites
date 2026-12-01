@@ -163,7 +163,7 @@ export async function listConnections(env, userId, role = "influencer", site = n
     if (r) {
       const status = r.status === "error" || r.error ? "error" : "connected";
       const out = SYNCED.includes(p) ? row(status, null, null, r) : row(status, NO_DATA, "no_data", r);
-      const iz = site ? izinDurum(env, site, p, scopes.get(p)) : null;
+      const iz = site ? izinDurum(env, site, p, scopes.get(p), userId) : null;
       if (iz) out.izin = iz;
       return out;
     }
@@ -218,7 +218,7 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
       verifier && await encrypt(env, verifier), `+${STATE_MINUTES} minutes`),
   ]);
   // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; sağlayıcının ayırıcısıyla (IG ",")
-  const kapi = { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
+  const kapi = ekKapi(env, site, p, userId);
   let ekler = Object.values(kapi).filter(Boolean);
   if (izin !== undefined) {
     const istek = new Set(Array.isArray(izin) ? izin : []);
@@ -251,6 +251,18 @@ export function botScope(env, site, p) {
   return p === "instagram" && site === "app.socialmediacorner.co" && env?.BOT_ENABLED === "1" && env?.BOT_IG_ENABLED === "1"
     ? BOT_DM_SCOPE : null;
 }
+// App Review öncesi önizleme: IG_ONIZLEME doluysa (virgüllü kullanıcı id'leri) Instagram ek kapsamları (yayın + DM) ve IG bot
+// kanalı yalnız listedekilere açılır. Meta izinleri onaylanmadan rolü olmayan kullanıcı izin ekranında hata görmesin diye;
+// boşsa kısıt yok (onaydan sonra boşaltılır). Yalnız açmayı kısar: verilmiş kapsam yeniden bağlamada korunur.
+export function igOnizleme(env, userId) {
+  const l = String(env?.IG_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
+  return !l.length || l.includes(String(userId ?? ""));
+}
+// Bayrak + önizleme kapısından geçen ek kapsamlar: { yayin, dm } (kapalıysa null)
+export function ekKapi(env, site, p, userId) {
+  if (p === "instagram" && !igOnizleme(env, userId)) return { yayin: null, dm: null };
+  return { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
+}
 // Platformun isteğe bağlı ek kapsamları: { yayin?, dm? }
 export const IZINLER = Object.freeze(["yayin", "dm"]);
 export const ekKapsam = p => ({
@@ -267,8 +279,8 @@ async function verilenKapsam(env, userId, p) {
   }
 }
 // listConnections için: { yayin|dm: { acik, verildi } }; hiçbiri yoksa null
-export function izinDurum(env, site, p, scope) {
-  const var_ = kapsamlar(scope), kapi = { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
+export function izinDurum(env, site, p, scope, userId) {
+  const var_ = kapsamlar(scope), kapi = ekKapi(env, site, p, userId);
   const out = {};
   for (const [k, sc] of Object.entries(ekKapsam(p))) {
     const acik = !!kapi[k], verildi = var_.includes(sc);

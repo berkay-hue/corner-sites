@@ -533,3 +533,27 @@ test("startOAuth izin: [] yalnız temel kapsam; ['yayin'] / ['dm'] yalnız açı
   assert.equal(izinDurum({}, SMC, "instagram", "instagram_business_basic"), null);
   assert.equal(izinDurum(s.env, SMC, "tiktok", ""), null);
 });
+
+test("IG_ONIZLEME: doluysa IG yayın/DM kapısı ve bot kanalı yalnız listedeki kullanıcıya açılır; boşsa herkese", async () => {
+  const { startOAuth, izinDurum, igOnizleme, BOT_DM_SCOPE } = await import("./oauth.js");
+  const PUB = "instagram_business_content_publish";
+  const yayinAcik = { PUBLISH_ENABLED: "1", PUBLISH_SITES: SMC, PUBLISH_PLATFORMS: "instagram" };
+  const s = await setup({ extra: { INSTAGRAM_CLIENT_ID: "ig", ...yayinAcik }, scope: "instagram_business_basic" });
+  const kapsam = url => new URL(url).searchParams.get("scope").split(",");
+  const go = (izin, env) => startOAuth(env, s.A, "instagram", { api: "https://forms.test", origin: APP, site: SMC, user: {} }, izin).then(kapsam);
+  assert.equal(igOnizleme({}, 5), true);
+  assert.equal(igOnizleme({ IG_ONIZLEME: " 6 , 9" }, 9), true);
+  assert.equal(igOnizleme({ IG_ONIZLEME: "6" }, 7), false);
+  assert.equal(igOnizleme({ IG_ONIZLEME: "6" }, undefined), false);
+  const disarida = { ...s.env, IG_ONIZLEME: String(s.A + 1000) }, icerde = { ...s.env, IG_ONIZLEME: `x,${s.A}` };
+  assert.ok(!(await go(["yayin", "dm"], disarida)).some(x => x === PUB || x === BOT_DM_SCOPE));
+  assert.deepEqual((await go(["yayin", "dm"], icerde)).slice(-2), [PUB, BOT_DM_SCOPE]);
+  assert.equal(izinDurum(disarida, SMC, "instagram", "instagram_business_basic", s.A), null);
+  assert.deepEqual(izinDurum(icerde, SMC, "instagram", "instagram_business_basic", s.A), { yayin: { acik: true, verildi: false }, dm: { acik: true, verildi: false } });
+  // listede olmasa da verilmiş kapsam görünür ve yeniden bağlamada düşmez
+  s.db.prepare("UPDATE oauth_tokens SET scope = ?").run(`instagram_business_basic,${BOT_DM_SCOPE}`);
+  assert.deepEqual(izinDurum(disarida, SMC, "instagram", `instagram_business_basic,${BOT_DM_SCOPE}`, s.A), { dm: { acik: false, verildi: true } });
+  assert.ok((await go([], disarida)).includes(BOT_DM_SCOPE));
+  // LinkedIn kısıtlanmaz
+  assert.equal((await import("./oauth.js")).ekKapi({ ...disarida, PUBLISH_PLATFORMS: "linkedin" }, SMC, "linkedin", s.A).yayin, "w_member_social");
+});

@@ -4,7 +4,7 @@
 import { BOT_LIM, BOT_HIZ, BOT_BODY_MAX, botLimits, temiz } from "./chatbot-kural.js";
 import { botFail, botOk, botReadBody, botPanel, botIgBaglam, botIgDurum, botPlanDisi, cevapla } from "./chatbot.js";
 import { genDay, reserve, keyOf } from "./generate.js";
-import { decrypt } from "./oauth.js";
+import { decrypt, igOnizleme } from "./oauth.js";
 
 export const IG_API = "https://graph.instagram.com/v23.0";
 export const IG_PENCERE_MS = 24 * 3600e3;
@@ -246,7 +246,7 @@ export async function botKanalIg(req, env, origin, h, id, now, io = {}) {
     ).bind(id, h.user.id).first();
     return yeni ? bitir(yeni) : botFail(origin, 404, "bulunamadi");
   }
-  if (env.BOT_IG_ENABLED !== "1") return botFail(origin, 503, "ig_kapali");
+  if (env.BOT_IG_ENABLED !== "1" || !igOnizleme(env, h.user.id)) return botFail(origin, 503, "ig_kapali");
   const hesap = await env.DB.prepare(
     "SELECT external_id, handle FROM social_accounts WHERE user_id = ? AND platform = 'instagram' AND status = 'connected'"
   ).bind(h.user.id).first();

@@ -18,7 +18,7 @@ registerHooks({
 
 const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS } = await import("./publish.js");
 const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter } = await import("./publish-providers.js");
-const { encrypt, decrypt } = await import("./oauth.js");
+const { encrypt, decrypt, writeScope } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -138,15 +138,18 @@ test("migration: 0016 iki kez uygulanır, schema.sql ile aynı tablo ve indeksle
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
-test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u, bayraklar kapalı", () => {
+test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC Instagram'da ve IG_ONIZLEME listesiyle açık", () => {
   assert.match(TOML, /^crons = \["17 \* \* \* \*", "\*\/5 \* \* \* \*"\]$/m);
   assert.equal(PUBLISH_CRON, "*/5 * * * *");
   const v = k => TOML.match(new RegExp(`^${k} = "([^"]*)"$`, "m"))?.[1];
-  assert.equal(v("PUBLISH_ENABLED"), "0");
-  assert.equal(v("PUBLISH_SITES"), "");
-  assert.equal(v("PUBLISH_PLATFORMS"), "");
+  // 01.12.2026 App Review: yalnız app.socialmediacorner.co + instagram; brandcorner ve LinkedIn kapalı kalır
+  assert.equal(v("PUBLISH_ENABLED"), "1");
+  assert.equal(v("PUBLISH_SITES"), "app.socialmediacorner.co");
+  assert.equal(v("PUBLISH_PLATFORMS"), "instagram");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
-  assert.equal(gates({ PUBLISH_ENABLED: v("PUBLISH_ENABLED"), PUBLISH_SITES: v("PUBLISH_SITES"), PUBLISH_PLATFORMS: v("PUBLISH_PLATFORMS") }), null);
+  // Meta onayı gelene kadar önizleme listesi dolu olmalı (boş = herkese açık)
+  assert.match(v("IG_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  assert.equal(writeScope({ PUBLISH_ENABLED: v("PUBLISH_ENABLED"), PUBLISH_SITES: v("PUBLISH_SITES"), PUBLISH_PLATFORMS: v("PUBLISH_PLATFORMS") }, "brandcorner.co", "instagram"), null);
 });
 
 test("gates: liste normalize, bilinmeyen platform atılır, PUBLISH_PER_RUN 1..6", () => {
