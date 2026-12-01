@@ -3043,6 +3043,12 @@ async function pageAdmin() {
       <div class="f" style="margin:0"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
       <button class="btn btn-p" type="submit">Ata</button></div>
       <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
+  <section class="card pad" style="margin-bottom:16px"><h3 style="margin-bottom:12px">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
+    <form id="amf" data-sk-noform><div class="adm-grid adm-mail">
+      <div class="f" style="margin:0"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" required></div>
+      <button class="btn btn-g" type="button" data-amail="dogrula">Doğrulama e-postası</button>
+      <button class="btn btn-g" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
+      <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
   <section class="card"><div class="res-h adm-bar"><h3>Kullanıcılar</h3><div class="adm-f"><input class="in" id="aq" placeholder="Ara: e-posta, ad, şirket, durum" value="${esc(ADM.q)}"><button class="btn btn-g btn-s" id="acsv" type="button" ${rows && rows.length ? "" : "disabled"}>CSV indir</button></div></div>
   ${ADM.err ? `<div class="res-b">${msg("err", esc(ADM.err))}</div>` : !rows ? `<div class="empty"><div class="spin"></div></div>` : `<div class="scroll-x"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>Durum</th><th>Kayıt</th><th>Bitiş</th><th>Bu ay</th><th>Takip</th><th>Son giriş</th><th></th></tr></thead><tbody>
   ${vis.map(r => { const [dt, dc] = admDurum(r, now); return `<tr><td><b>${esc(r.email)}</b>${r.admin ? ` <span class="pill acc">Admin</span>` : ""}<br><span class="adm-sub">${esc([r.ad, r.sirket].filter(Boolean).join(" · ") || "Ad / şirket girilmemiş")}</span></td>
@@ -3052,7 +3058,7 @@ async function pageAdmin() {
     <td style="font-size:13px">${Object.entries(r.kullanim || {}).map(([k, v]) => `${kisa[k] || esc(k)} ${esc(v)}`).join(" · ") || "—"}</td>
     <td style="font-size:13px">${esc(r.takip_adet ?? 0)}</td>
     <td style="font-size:13px">${fmtDT(r.son_giris)}</td>
-    <td><button class="btn btn-g btn-s" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">Düzenle</button></td></tr>`; }).join("") || `<tr><td colspan="8" style="color:var(--mute)">Sonuç yok.</td></tr>`}
+    <td><div class="adm-act"><button class="btn btn-g btn-s" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">Düzenle</button>${r.onayli ? "" : `<button class="btn btn-g btn-s" data-rmail="dogrula" data-em="${esc(r.email)}">Doğrulama e-postası</button>`}<button class="btn btn-g btn-s" data-rmail="sifre" data-em="${esc(r.email)}">Şifre yenileme e-postası</button></div></td></tr>`; }).join("") || `<tr><td colspan="8" style="color:var(--mute)">Sonuç yok.</td></tr>`}
   </tbody></table></div>`}</section>`;
   }
   shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.", `<button class="btn btn-g btn-s" id="ayen" type="button">Yenile</button>`)}
@@ -3096,6 +3102,19 @@ async function pageAdmin() {
     };
     keepFocus("aq", v => (ADM.q = v));
     const csv = document.getElementById("acsv"); if (csv) csv.onclick = () => admCsv(ADM.rows || [], planlar);
+    const amf = document.getElementById("amf");
+    amf.querySelectorAll("[data-amail]").forEach(b => (b.onclick = async () => {
+      const em = amf.ame.value.trim();
+      if (!amf.ame.checkValidity() || !em) { setMsg("amm", "err", "Geçerli bir e-posta adresi girin."); amf.ame.focus(); return; }
+      busy(b, true, "Gönderiliyor…"); setMsg("amm");
+      const r = await admMailGonder(b.dataset.amail, em);
+      busy(b, false); setMsg("amm", r.ok ? "ok" : "err", esc(r.t));
+    }));
+    document.querySelectorAll("[data-rmail]").forEach(b => (b.onclick = async () => {
+      busy(b, true, "Gönderiliyor…");
+      const r = await admMailGonder(b.dataset.rmail, b.dataset.em);
+      busy(b, false); toast(r.t);
+    }));
     document.querySelectorAll("[data-edit]").forEach(x => (x.onclick = () => { af.ae.value = x.dataset.edit; af.ap.value = x.dataset.plan; af.ag.focus(); af.scrollIntoView({ behavior: "smooth", block: "center" }); }));
   }
   const mailYukle = ADM.tab === "mail" && !ADM.mail && !ADM.mailErr && !ADM.mailYuk;
@@ -3103,6 +3122,19 @@ async function pageAdmin() {
     await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null]);
     if (route === "admin") pageAdmin();
   }
+}
+// Yönetici, bir kullanıcıya doğrulama ya da şifre yenileme e-postasını elle yeniden gönderir (Supabase Auth'un kendi e-postaları, aynı şablonlar).
+async function admMailGonder(tur, email) {
+  const kim = (ADM.rows || []).find(r => admLow(r.email) === admLow(email));
+  if (!kim) return { ok: false, t: "Bu e-posta ile kayıtlı kullanıcı yok." };
+  if (tur === "dogrula" && kim.onayli) return { ok: false, t: "Bu kullanıcının e-postası zaten doğrulanmış. Gerekirse şifre yenileme e-postası gönderin." };
+  try {
+    const { error } = tur === "dogrula"
+      ? await sb.auth.resend({ type: "signup", email: kim.email, options: { emailRedirectTo: redirectTo() } })
+      : await sb.auth.resetPasswordForEmail(kim.email, { redirectTo: redirectTo() });
+    if (error) throw error;
+    return { ok: true, t: `${tur === "dogrula" ? "Doğrulama" : "Şifre yenileme"} e-postası ${kim.email} adresine gönderildi ✓` };
+  } catch (e) { return { ok: false, t: trErr(e) }; }
 }
 async function loadMail() {
   ADM.mailYuk = true;
