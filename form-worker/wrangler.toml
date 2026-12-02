@@ -130,8 +130,8 @@ BOT_ENABLED = "1"
 # INSTAGRAM_CLIENT_SECRET kullanılır) ve Meta panelinde webhook (workers.dev/bot/ig/webhook, messages aboneliği).
 BOT_IG_ENABLED = "1"
 # App Review öncesi önizleme (src/oauth.js igOnizleme): doluysa IG paylaşım/DM izni seçenekleri ve IG bot kanalı yalnız bu
-# kullanıcı id'lerine (virgüllü) açılır. 6 = Berkay (app.socialmediacorner.co). Meta onaylayınca "" yapılır (herkese açılır).
-IG_ONIZLEME = "6"
+# kullanıcı id'lerine (virgüllü) açılır. 02.12.2026 Meta App Review onaylandı: boş = herkese açık.
+IG_ONIZLEME = ""
 # A14 otomatik blog yazarı (src/cms.js: /app/cms*, /oauth/cms/<p>/callback, */5 cron'da publishTick'ten sonra cmsTick).
 # 0019_cms.sql uygulanmadan önce de güvenli: tablo yoksa uçlar 503 not_ready, cron sessiz. "0" iken uçlar 503 ve cron 0 D1.
 CMS_ENABLED = "1"

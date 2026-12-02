@@ -165,8 +165,8 @@ test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC
   // 02.12.2026 TikTok Direct Post denetimi: tiktok eklendi (0027 uygulanmadan deploy edilmez)
   assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
-  // Meta onayı gelene kadar önizleme listesi dolu olmalı (boş = herkese açık)
-  assert.match(v("IG_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  // 02.12.2026 Meta App Review onaylandı: IG paylaşım/DM izni herkese açık (boş liste)
+  assert.equal(v("IG_ONIZLEME"), "");
   // TikTok denetimi bitene kadar önizleme dolu; sandbox listesi önizlemenin içinde kalır
   assert.match(v("TT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
   for (const id of (v("TT_SANDBOX") ?? "").split(",").filter(Boolean)) assert.ok(v("TT_ONIZLEME").split(",").includes(id));
