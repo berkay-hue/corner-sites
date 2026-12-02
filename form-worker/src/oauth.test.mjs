@@ -39,6 +39,7 @@ const AUDIENCE = readFileSync(new URL("../migrations/0009_audience.sql", import.
 const POST_AUD = readFileSync(new URL("../migrations/0010_post_audience.sql", import.meta.url), "utf8");
 const SCOPED = readFileSync(new URL("../migrations/0011_meta_scoped.sql", import.meta.url), "utf8");
 const LI_POSTS_SQL = readFileSync(new URL("../migrations/0013_linkedin_posts.sql", import.meta.url), "utf8");
+const SOCIAL_SITE = readFileSync(new URL("../migrations/0028_social_site.sql", import.meta.url), "utf8");
 
 // Testin ihtiyacı kadar D1: prepare().bind().all/first/run, batch (gerçek D1 gibi atomik), exec
 function d1(db) {
@@ -81,6 +82,7 @@ function freshDb() {
   db.exec(POST_AUD);
   db.exec(SCOPED);
   db.exec(LI_POSTS_SQL);
+  db.exec(SOCIAL_SITE);
   return db;
 }
 
@@ -1075,6 +1077,111 @@ test("bir platform hesabı tek kullanıcıya bağlanır (taken)", async t => {
   assert.equal((await connect(u2)).status, 200);
   const owners = db.prepare("SELECT user_id, status, external_id FROM social_accounts ORDER BY user_id").all().map(x => ({ ...x }));
   assert.deepEqual(owners, [{ user_id: u1.id, status: "revoked", external_id: null }, { user_id: u2.id, status: "connected", external_id: "1784" }]);
+});
+
+// 0028: aynı sosyal hesap Brand Corner'da ve Social Media Corner'da (farklı site, farklı kullanıcı) aynı anda bağlı kalır
+const ticketOf = async (env, state, p) => {
+  const r = await callback(env, `/oauth/${p}/callback?code=kod-1&state=${state}`);
+  assert.equal(r.status, 302);
+  const m = /[?&]oauth=(\w+)&result=pending#ticket=([A-Za-z0-9_-]{43})$/.exec(r.headers.get("location"));
+  assert.ok(m, r.headers.get("location"));
+  return m[2];
+};
+async function twoSites(t, extraEnv) {
+  const s = await setup({ ACCOUNTS_ENABLED: "1", ...extraEnv });
+  const bc = api(s.env, "https://brandcorner.co"), app = api(s.env, "https://app.socialmediacorner.co"); // BC/APP aşağıda tanımlı
+  const reg = async (call, email) => {
+    const r = await call("POST", "/auth/register", { body: { name: email, email, password: "sifre-12345", role: "brand", consent: true, hp: "", t: 2000 } });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return { token: r.body.token, id: r.body.user.id, call };
+  };
+  const connect = async (u, p) => {
+    const st = await u.call("POST", "/app/connect", { token: u.token, body: { platform: p } });
+    assert.equal(st.status, 200, JSON.stringify(st.body));
+    return u.call("POST", "/app/connect/finish", { token: u.token, body: { ticket: await ticketOf(s.env, new URL(st.body.url).searchParams.get("state"), p) } });
+  };
+  const off = (u, p) => u.call("POST", "/app/disconnect", { token: u.token, body: { platform: p } });
+  const acc = (u, p) => ({ ...s.db.prepare("SELECT status, external_id, site FROM social_accounts WHERE user_id = ? AND platform = ?").get(u.id, p) });
+  const tokens = (u, p) => s.db.prepare("SELECT COUNT(*) AS n FROM oauth_tokens WHERE user_id = ? AND platform = ?").get(u.id, p).n;
+  return { ...s, bc, app, reg, connect, off, acc, tokens };
+}
+
+test("ortak hesap: aynı IG/TikTok/YouTube hesabı iki sitede aynı anda bağlı; aynı sitede ikinci kullanıcı yine taken", async t => {
+  t.mock.method(console, "log", () => {});
+  t.mock.method(globalThis, "fetch", fakeFetch([...igRoutes(), ...ttRoutes(), ...ytRoutes()]));
+  const s = await twoSites(t, ALL);
+  const b1 = await s.reg(s.bc, "ortak@x.co"), a1 = await s.reg(s.app, "ortak@x.co"), b2 = await s.reg(s.bc, "baska@x.co");
+  assert.equal(s.db.prepare("SELECT site FROM users WHERE id = ?").get(b1.id).site, "brandcorner.co");
+  assert.equal(s.db.prepare("SELECT site FROM users WHERE id = ?").get(a1.id).site, "app.socialmediacorner.co");
+
+  for (const p of ["instagram", "tiktok", "youtube"]) {
+    assert.equal((await s.connect(b1, p)).status, 200, p);
+    assert.equal((await s.connect(a1, p)).status, 200, p);
+    const ext = s.acc(b1, p).external_id;
+    assert.ok(ext, p);
+    assert.deepEqual(s.acc(b1, p), { status: "connected", external_id: ext, site: "brandcorner.co" }, p);
+    assert.deepEqual(s.acc(a1, p), { status: "connected", external_id: ext, site: "app.socialmediacorner.co" }, p);
+    // Aynı sitede kural değişmez
+    assert.deepEqual(fail(await s.connect(b2, p)), [409, "taken"], p);
+    assert.equal(s.tokens(b2, p), 0, p);
+    // Yeniden bağlanma öbür siteyi etkilemez
+    assert.equal((await s.connect(a1, p)).status, 200, p);
+    assert.equal(s.acc(b1, p).status, "connected", p);
+  }
+
+  // Yarış aynı sitede yine UNIQUE ile yakalanır (ön kontrol atlansa da), öbür sitedeki satır engel olmaz
+  const prep = s.env.DB.prepare;
+  s.env.DB.prepare = sql => (/^SELECT 1 FROM social_accounts/.test(sql) ? { bind: () => ({ first: async () => null }) } : prep(sql));
+  assert.deepEqual(fail(await s.connect(b2, "instagram")), [409, "taken"]);
+  s.env.DB.prepare = prep;
+  assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM social_accounts WHERE user_id = ?").get(b2.id).n, 0);
+});
+
+test("ortak hesap: bir site bağı koparınca sağlayıcıda iptal yapılmaz, öbür sitenin bağı ve token'ı kalır; son bağda iptal yapılır", async t => {
+  const logs = [];
+  t.mock.method(console, "log", (...a) => logs.push(a.join(" ")));
+  let net = fakeFetch([...ttRoutes(), ...ytRoutes()]);
+  t.mock.method(globalThis, "fetch", (...a) => net(...a));
+  const s = await twoSites(t, { ...TT_ENV, ...YT_ENV, OAUTH_TOKEN_KEY: KEY });
+  const b1 = await s.reg(s.bc, "ortak@x.co"), a1 = await s.reg(s.app, "ortak@x.co");
+  const REVOKE_URL = { tiktok: `${TT}/oauth/revoke/`, youtube: "https://oauth2.googleapis.com/revoke" };
+  for (const p of ["tiktok", "youtube"]) {
+    net = fakeFetch([...ttRoutes(), ...ytRoutes()]);
+    assert.equal((await s.connect(b1, p)).status, 200, p);
+    assert.equal((await s.connect(a1, p)).status, 200, p);
+    const ext = s.acc(a1, p).external_id;
+
+    // Brand Corner koparır: yerel bağ kopar, sağlayıcı çağrılmaz, SMC bağlı kalır
+    net = fakeFetch([[REVOKE_URL[p], [200, {}]]]);
+    logs.length = 0;
+    assert.equal((await s.off(b1, p)).status, 200, p);
+    assert.equal(net.calls.length, 0, p);
+    assert.deepEqual(logs, [`oauth revoke ${p} shared`]);
+    assert.deepEqual(s.acc(b1, p), { status: "revoked", external_id: null, site: "brandcorner.co" }, p);
+    assert.equal(s.tokens(b1, p), 0, p);
+    assert.deepEqual(s.acc(a1, p), { status: "connected", external_id: ext, site: "app.socialmediacorner.co" }, p);
+    assert.equal(s.tokens(a1, p), 1, p);
+
+    // Son bağ: SMC koparınca iptal yapılır
+    assert.equal((await s.off(a1, p)).status, 200, p);
+    assert.deepEqual(net.calls.map(c => c.url), [REVOKE_URL[p]], p);
+    assert.equal(s.acc(a1, p).status, "revoked", p);
+  }
+});
+
+test("ortak hesap: Meta deauthorize iki sitedeki bağı da koparır", async t => {
+  t.mock.method(console, "log", () => {});
+  t.mock.method(globalThis, "fetch", fakeFetch(igRoutes()));
+  const s = await twoSites(t, { ...IG_ENV, OAUTH_TOKEN_KEY: KEY });
+  const b1 = await s.reg(s.bc, "ortak@x.co"), a1 = await s.reg(s.app, "ortak@x.co");
+  assert.equal((await s.connect(b1, "instagram")).status, 200);
+  assert.equal((await s.connect(a1, "instagram")).status, 200);
+  const ext = s.acc(b1, "instagram").external_id;
+  const rows = s.db.prepare("SELECT id FROM social_accounts WHERE platform = 'instagram' AND external_id = ?").all(ext);
+  assert.equal(rows.length, 2);
+  // metaCallback'in yaptığı gibi eşleşen her satır koparılır
+  for (const u of [b1, a1]) await disconnectOAuth(s.env, u.id, "instagram", fakeFetch([]));
+  for (const u of [b1, a1]) assert.equal(s.acc(u, "instagram").status, "revoked");
 });
 
 test("bilet: süresi dolunca, biçimi bozuksa ya da state yerine kullanılırsa geçersiz", async t => {
