@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en-US" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script data-cg-theme-init>try{if(localStorage.getItem("cg-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<meta name="theme-color" content="#0c0f17">
+<title>Import a Google Sheets Lead List into HubSpot with n8n</title>
+<link rel="canonical" href="https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import"><link rel="alternate" hreflang="tr" href="https://cornergroup.co/blog/n8n-ile-sheets-lead-listesini-hubspota-aktarma"><link rel="alternate" hreflang="en" href="https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import"><link rel="alternate" hreflang="x-default" href="https://cornergroup.co/blog/n8n-ile-sheets-lead-listesini-hubspota-aktarma"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:url" content="https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import">
+<meta name="description" content="Automatically import your Google Sheets lead list into HubSpot with n8n: prevent duplicate records, map fields and track errors.">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: light)">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/_a/fr/images/6WSE5LNdHL8DI6oGFkxraYy6Dg.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Import a Google Sheets Lead List into HubSpot with n8n">
+<meta property="og:description" content="Automatically import your Google Sheets lead list into HubSpot with n8n: prevent duplicate records, map fields and track errors.">
+<meta property="og:image" content="https://images.pexels.com/photos/7983587/pexels-photo-7983587.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Import a Google Sheets Lead List into HubSpot with n8n">
+<meta name="twitter:description" content="Automatically import your Google Sheets lead list into HubSpot with n8n: prevent duplicate records, map fields and track errors.">
+<meta name="twitter:image" content="https://images.pexels.com/photos/7983587/pexels-photo-7983587.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="robots" content="max-image-preview:large">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2">
+<style data-cg-kit data-cg-theme>
+/* cornergroup.co ortak tema kiti: alt sayfalarda <style data-cg-kit> icinde satir ici kullanilir */
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB4NHhg.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB41HhrUI.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --bg:#0c0f17;--surface:#141926;--panel:#171d2b;--ink:#eef0f3;--soft:#c3c8d2;--muted:#9aa2b2;
+  --line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.28);
+  --action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--field:#1f2de6;
+  --foot-bg:#080a10;--foot-muted:#9aa2b2;
+  --shadow:0 24px 48px -16px rgb(0 0 0/.6);
+  --r-sm:8px;--r-md:12px;--r-lg:20px;
+  --nav:72px;--gut:80px;--padt:120px;--padb:72px;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+  --sans:"General Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#eef0f3;--surface:#e2e5ea;--panel:#fbfcfd;--ink:#0b0c0e;--soft:#33383f;--muted:#5d6470;
+  --line:rgb(11 12 14/.13);--line-2:rgb(11 12 14/.3);
+  --action:#1f2de6;--action-h:#1c28c8;--accent:#1f2de6;
+  --foot-bg:#0b0c0e;--foot-muted:#8e8f92;
+  --shadow:0 24px 48px -16px rgb(11 12 60/.28);
+  color-scheme:light;
+}
+@media (max-width:1023px){:root{--gut:40px}}
+@media (max-width:639px){:root{--nav:56px;--gut:24px;--padt:96px;--padb:48px}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--nav) + 16px);background:var(--bg)}
+html.menu-open{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;caret-color:var(--accent)}
+h1,h2,h3,h4,p,ul,ol,dl,dd,dt,figure,blockquote{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+svg{display:block}
+[hidden]{display:none!important}
+::selection{background:var(--action);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+.wrap{width:min(100% - 2*var(--gut),1280px);margin-inline:auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.grid>*{grid-column:1/-1;min-width:0}
+
+h1,h2{font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(40px,4.45vw,64px);line-height:1.02}
+h2{font-size:clamp(30px,3.4vw,48px);line-height:1.08}
+h3,h4{font-weight:500;letter-spacing:-.015em}
+.head{max-width:760px;margin-bottom:48px}
+.head p,.lead{margin-top:16px;font-size:20px;line-height:30px;color:var(--soft);max-width:56ch;text-wrap:pretty}
+@media (max-width:639px){.head{margin-bottom:32px}.head p,.lead{font-size:18px;line-height:27px}}
+
+/* buttons and links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:var(--r-sm);border:1px solid transparent;font:500 16px/1 var(--sans);white-space:nowrap;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.btn--primary{background:var(--action);color:#fff}
+.btn--secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px}
+.alink{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 0;font:500 16px/1.3 var(--sans);color:var(--ink);background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(100% - 9px)/100% 1px no-repeat}
+.alink::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.alink svg{width:16px;height:16px;flex:none;transition:transform 150ms var(--ease-out)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:500 12px/1 var(--sans);color:var(--soft);white-space:nowrap}
+.chip--ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+@media (hover:hover) and (pointer:fine){
+  .btn--primary:hover{background:var(--action-h)}
+  .btn--secondary:hover{border-color:var(--line-2)}
+  .alink:hover::after{transform:scaleX(1)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .btn:hover{transform:translateY(-1px)}
+  .alink:hover svg,.row:hover .row__a svg{transform:translateX(3px)}
+}
+@media (prefers-reduced-motion:no-preference){.btn:active{transform:scale(.97)}}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav);background:var(--bg);border-bottom:1px solid var(--line);z-index:10}
+.nav .wrap{position:relative;height:100%;display:flex;align-items:center;gap:24px}
+.cg-skip{position:absolute;left:0;top:-200px;z-index:2;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:var(--r-sm);background:var(--ink);color:var(--bg);font:500 15px/1 var(--sans)}
+.cg-skip:focus{top:calc((var(--nav) - 44px)/2)}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:500 17px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.cg-logo{display:block;object-fit:cover;object-position:50% 50%}
+html[data-theme=light] .logo img.cg-logo{filter:url(#cg-logo-acik)}
+.nav__links{display:none;gap:28px;margin-inline:auto}
+.nav__links>a{position:relative;padding:15px 0;font:500 15px/1 var(--sans);color:var(--muted);transition:color 150ms ease}
+.nav__links>a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cg-lang{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.cg-lang a{position:relative;display:grid;place-items:center;min-width:44px;height:36px;border-radius:5px;font:500 13px/1 var(--sans);color:var(--muted);transition:color 150ms ease,background-color 150ms ease}
+.cg-lang a::before{content:"";position:absolute;inset:-4px 0}
+.cg-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+.cg-theme-t,.nav__menu{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:var(--ink);cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.cg-sun{display:block}.cg-moon{display:none}
+html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{display:block}
+.nav__menu path{transform-box:fill-box;transform-origin:center;transition:transform 200ms var(--ease-out)}
+.nav__menu[aria-expanded="true"] .l1{transform:translateY(4px) rotate(45deg)}
+.nav__menu[aria-expanded="true"] .l2{transform:translateY(-4px) rotate(-45deg)}
+.nav__cta{margin-left:8px}
+@media (hover:hover) and (pointer:fine){
+  .nav__links>a:hover,.cg-lang a:hover{color:var(--ink)}
+  .nav__links>a:hover::after{transform:scaleX(1)}
+  .cg-theme-t:hover,.nav__menu:hover{background:var(--surface);border-color:var(--line-2)}
+}
+@media (prefers-reduced-motion:no-preference){.cg-theme-t:active,.nav__menu:active{transform:scale(.97)}}
+@media (min-width:1280px){.nav__links{display:flex}.nav__menu{display:none}.nav__tools{margin-left:0}}
+@media (max-width:639px){.nav__cta{display:none}.nav .wrap{gap:12px}}
+@media (max-width:399px){.logo{font-size:15px;gap:8px}.nav__tools{gap:6px}.cg-lang a{min-width:40px}}
+@media (max-width:349px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:349px){.nav .wrap{gap:8px}.nav__tools{gap:4px}.cg-lang a{min-width:34px}.logo img.cg-logo{width:84px;height:28px}}
+
+.sheet{position:fixed;inset:var(--nav) 0 0 0;z-index:9;overflow:auto;background:var(--bg);padding:8px var(--gut) 32px;opacity:1;transition:opacity 200ms var(--ease-out)}
+@starting-style{.sheet{opacity:0}}
+.sheet nav a{display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);font:500 20px/1 var(--sans);letter-spacing:-.01em}
+.sheet .btn{width:100%;height:48px;margin-top:24px}
+
+/* firmalarimiz: acilir menu (masaustu) + akordeon (mobil) */
+.nav__links{align-items:center}
+.nav__dd{display:flex;align-items:center}
+.nav__ddb{position:relative;display:inline-flex;align-items:center;gap:6px;padding:15px 0;border:0;background:none;font:500 15px/1 var(--sans);color:var(--muted);cursor:pointer;transition:color 150ms ease}
+.nav__ddb::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__ddb svg{width:12px;height:12px;flex:none;transition:transform 180ms var(--ease-out)}
+.nav__ddb[aria-expanded="true"],.nav__ddb[aria-current],.nav__links>a[aria-current="page"]{color:var(--ink)}
+.nav__ddb[aria-expanded="true"]::after,.nav__links>a[aria-current="page"]::after{transform:scaleX(1)}
+.nav__ddb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 9px);width:min(100%,984px);margin-inline:auto;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);box-shadow:var(--shadow);opacity:1;transform:none;transform-origin:50% 0;transition:opacity 160ms var(--ease-out),transform 180ms var(--ease-out)}
+@starting-style{.dd{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dd::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+.dd__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.dd__i{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;align-content:start;gap:4px 12px;padding:14px 16px;border-radius:var(--r-sm);transition:background-color 150ms ease}
+.dd__n{font:500 16px/1.25 var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.dd__t{font:400 12px/1.25 var(--mono);color:var(--muted);white-space:nowrap}
+.dd__d{grid-column:1/-1;font:400 14px/1.4 var(--sans);color:var(--muted)}
+.dd__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;margin-top:8px;padding:4px 16px 0;border-top:1px solid var(--line)}
+.dd__foot p{font-size:14px;line-height:1.4;color:var(--muted)}
+.dd__i:focus-visible{background:var(--surface);outline-offset:-2px;border-radius:var(--r-sm)}
+@media (hover:hover) and (pointer:fine){
+  .nav__ddb:hover{color:var(--ink)}
+  .nav__ddb:hover::after{transform:scaleX(1)}
+  .dd__i:hover{background:var(--surface)}
+}
+@media (max-width:1279px){.nav__dd{display:none}}
+.sheet__acc{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font:500 20px/1 var(--sans);letter-spacing:-.01em;color:var(--ink);cursor:pointer;text-align:left}
+.sheet__acc svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.sheet__acc[aria-expanded="true"]{border-bottom-color:transparent}
+.sheet__acc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sheet__sub{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet nav .sheet__sub a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;height:auto;min-height:56px;padding:9px 0 9px 16px;border-bottom:0;letter-spacing:0}
+.sheet nav .sheet__sub a.sheet__all{display:inline-flex;align-items:center;gap:8px;min-height:48px;font:500 16px/1.3 var(--sans);color:var(--ink)}
+.sheet__all svg{width:16px;height:16px;flex:none}
+.sheet nav a[aria-current="page"]{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.dd,.nav__ddb svg,.nav__ddb::after,.sheet__acc svg{transition:none}}
+
+/* rows */
+.rows{border-bottom:1px solid var(--line)}
+.row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:8px;align-items:baseline;padding:28px 0;border-top:1px solid var(--line)}
+.row::before{content:"";position:absolute;inset:0 -16px;border-radius:var(--r-md);background:var(--surface);opacity:0;transition:opacity 150ms ease;pointer-events:none}
+.row>*{grid-column:1/-1;z-index:1}
+.row__id h3,.row__id h4{font-size:28px;line-height:1.15;letter-spacing:-.02em}
+.row__id p{margin-top:6px;font-size:15px;color:var(--muted)}
+.row__d{color:var(--soft);max-width:52ch;text-wrap:pretty}
+.row__a{display:inline-flex;align-items:center;gap:8px;justify-self:start;font:500 16px/1.3 var(--sans);white-space:nowrap}
+.row__a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.row__a:focus-visible{outline:none}
+.row__a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.row__a svg{width:16px;height:16px;transition:transform 150ms var(--ease-out)}
+.sub{margin:72px 0 24px;font-size:32px;line-height:1.15;letter-spacing:-.02em}
+@media (hover:hover) and (pointer:fine){.row:hover::before{opacity:1}}
+@media (min-width:1024px){
+  .row__id{grid-column:1/span 4}
+  .row__d{grid-column:5/span 5}
+  .row__a{grid-column:10/span 3;justify-self:end}
+}
+@media (max-width:639px){.row{padding:24px 0}.row__id h3,.row__id h4{font-size:24px}.row__a{margin-top:8px}.sub{margin-top:56px;font-size:26px}}
+
+/* footer */
+.closing{--ink:#eef0f3;--soft:#c3c8d2;--muted:var(--foot-muted);--line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.3);--action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--surface:#141926;--bg:var(--foot-bg);padding:var(--padt) 0 32px;background:var(--foot-bg);color:var(--ink);border-top:1px solid var(--line)}
+.close h2{font-size:clamp(34px,5.4vw,76px);line-height:1.02;letter-spacing:-.04em}
+.close__line{margin-top:24px;max-width:62ch;color:var(--muted)}
+.close__line a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.close__btn{width:100%;height:88px;margin-top:48px;padding:0 32px;justify-content:space-between;border-radius:var(--r-md);font-size:32px;letter-spacing:-.02em}
+.close__btn svg{width:28px;height:28px;transition:transform 150ms var(--ease-out)}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px;margin-top:96px;padding-top:48px;border-top:1px solid var(--line)}
+.foot__brand{grid-column:1/-1}
+.foot__logo{display:inline-flex;align-items:center;gap:16px;font:500 28px/1 var(--sans);letter-spacing:-.02em}
+.foot__brand p{margin-top:16px;max-width:32ch;color:var(--muted)}
+.foot__col h3{margin-bottom:8px;font:500 13px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}
+.foot__col a{display:block;padding:11px 0;font-size:15px;line-height:22px;color:var(--ink)}
+.foot__col a span,.legal a span,nav[data-cg-companies] a span{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:4px;transition:background-size 200ms var(--ease-out)}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.legal div{display:flex;gap:24px}
+.legal a{display:inline-block;padding:11px 0}
+.legal p{padding:11px 0}
+@media (hover:hover) and (pointer:fine){
+  .foot__col a:hover span,.legal a:hover span{background-size:100% 1px}
+  .legal a:hover,.close__line a:hover{color:var(--ink);text-decoration-color:currentColor}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.close__btn:hover svg{transform:translateX(3px)}}
+@media (min-width:640px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1024px){.foot{grid-template-columns:repeat(12,minmax(0,1fr))}.foot__brand{grid-column:1/span 4}.foot__col{grid-column:span 2}}
+@media (max-width:639px){.close__btn{height:48px;padding:0 20px;font-size:18px;letter-spacing:-.01em;border-radius:var(--r-sm)}.close__btn svg{width:18px;height:18px}.foot{margin-top:64px}}
+
+nav[data-cg-companies]{display:block;background:#080a10!important;background:var(--foot-bg)!important;padding:8px max(var(--gut),calc((100% - 1280px)/2)) 32px!important;text-align:left!important;font:400 14px/1.4 var(--sans)!important;border-top:0!important;color:#9aa2b2}
+nav[data-cg-companies]>span{display:block;margin:0 0 4px!important;font-weight:500;color:var(--foot-muted)!important}
+nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!important;padding:13px 0!important;color:#eef0f3!important;text-decoration:none!important}
+@media (hover:hover) and (pointer:fine){nav[data-cg-companies]>a:hover{text-decoration:underline!important;text-underline-offset:4px}}
+
+/* page primitives */
+:root{--danger:#ff8a8a;--ok:#7fd6a4}
+html[data-theme="light"]{--danger:#b42318;--ok:#17703f}
+main{display:block;padding-top:var(--nav)}
+img,video{max-width:100%;height:auto}
+
+/* page hero */
+.pg-hero{padding:72px 0 56px;border-bottom:1px solid var(--line)}
+.pg-hero h1{max-width:22ch;font-size:clamp(36px,4.2vw,56px);line-height:1.05}
+.pg-hero .lead{margin-top:20px}
+.pg-hero .btn-row,.pg-hero .meta{margin-top:28px}
+.eyebrow{display:block;margin-bottom:16px;font:400 13px/1.4 var(--mono);color:var(--accent)}
+.crumb{margin-bottom:20px;font:400 13px/1.4 var(--mono);color:var(--muted)}
+.crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.crumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.crumb li+li::before{content:"/";color:var(--line-2)}
+.crumb a{display:inline-block;padding:13px 0;transition:color 150ms ease}
+.crumb [aria-current="page"]{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36ch}
+@media (max-width:639px){.pg-hero{padding:40px 0 40px}.crumb{margin-bottom:8px}.crumb [aria-current="page"]{max-width:22ch}}
+
+/* sections */
+.sec{padding:72px 0}
+.sec--tight{padding:48px 0}
+.sec--line{border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(28px,3vw,40px);line-height:1.1}
+.sec>.wrap>h2:first-child{margin-bottom:32px}
+.split{display:grid;gap:40px}
+.split>*{min-width:0}
+.split__side{display:grid;gap:24px;align-content:start}
+@media (min-width:1024px){.split{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start}.split--even{grid-template-columns:repeat(2,minmax(0,1fr))}.split__side{position:sticky;top:calc(var(--nav) + 32px)}}
+@media (max-width:639px){.sec{padding:48px 0}.sec--tight{padding:32px 0}}
+
+/* prose */
+.prose{max-width:68ch;color:var(--soft);font-size:17px;line-height:1.7;text-wrap:pretty;overflow-wrap:break-word}
+.prose>*+*{margin-top:20px}
+.prose h2,.prose h3,.prose h4{color:var(--ink);text-wrap:balance}
+.prose h2{margin-top:56px;font-size:clamp(26px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em}
+.prose h3{margin-top:40px;font-size:22px;line-height:1.25}
+.prose h4{margin-top:32px;font-size:18px;line-height:1.3}
+.prose>:first-child{margin-top:0}
+.prose h2+*,.prose h3+*,.prose h4+*{margin-top:12px}
+.prose strong,.prose b{font-weight:500;color:var(--ink)}
+.prose a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.prose ul,.prose ol{display:grid;gap:8px}
+.prose ul>li{position:relative;padding-left:22px}
+.prose ul>li::before{content:"";position:absolute;left:0;top:.85em;width:10px;height:1px;background:var(--accent)}
+.prose ol{padding-left:26px;list-style:decimal}
+.prose ol>li{padding-left:4px}
+.prose ol>li::marker{font:400 14px/1 var(--mono);color:var(--muted)}
+.prose li>ul,.prose li>ol{margin-top:8px}
+.prose blockquote{padding:4px 0 4px 20px;border-left:2px solid var(--accent);font-size:20px;line-height:1.5;color:var(--ink)}
+.prose blockquote cite,.prose figcaption{display:block;margin-top:8px;font:400 14px/1.5 var(--sans);color:var(--muted)}
+.prose code{padding:2px 6px;border-radius:4px;background:var(--surface);font:400 .9em/1.4 var(--mono);color:var(--ink)}
+.prose pre{padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow-x:auto;font:400 14px/1.6 var(--mono);color:var(--ink)}
+.prose pre code{padding:0;background:none;font-size:inherit}
+.prose img,.prose video{display:block;border-radius:var(--r-md)}
+.prose hr{height:1px;margin:40px 0;border:0;background:var(--line)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.table-wrap table{width:100%;min-width:520px;border-collapse:collapse;font-size:15px;line-height:1.5}
+.table-wrap th,.table-wrap td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.table-wrap th{font:400 13px/1.4 var(--mono);color:var(--muted);background:var(--surface)}
+.table-wrap td{color:var(--soft)}
+.table-wrap tr:last-child td{border-bottom:0}
+@media (hover:hover) and (pointer:fine){.prose a:hover,.crumb a:hover{color:var(--accent);text-decoration-color:currentColor}}
+@media (max-width:639px){.prose{font-size:16px}.prose h2{margin-top:40px}.prose h3{margin-top:32px;font-size:20px}.prose blockquote{font-size:18px}}
+
+/* cards */
+.cards{display:grid;gap:16px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);transition:border-color 150ms ease,background-color 150ms ease}
+.card h2,.card h3{font-size:20px;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+.card p{font-size:15px;line-height:1.55;color:var(--soft)}
+.card .meta{margin-top:auto;padding-top:12px;font-size:13px;color:var(--muted)}
+.card .tag,.card .chip{align-self:flex-start}
+.card .alink{align-self:flex-start;margin-top:auto}
+.card__link::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.card__link:focus-visible{outline:none}
+.card__link:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){a.card:hover,.card:has(.card__link:hover){border-color:var(--line-2);background:var(--surface)}}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards--1{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1024px){.cards--3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards--4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:639px){.card{padding:20px}}
+
+/* small info */
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 13px/1.5 var(--mono);color:var(--muted)}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);font:400 12px/1 var(--mono);color:var(--soft);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.facts{display:grid;border-bottom:1px solid var(--line)}
+.facts>div{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}
+.facts dt{font:400 13px/1.5 var(--mono);color:var(--muted)}
+.facts dd{color:var(--ink)}
+.facts a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+@media (min-width:640px){.facts>div{grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:baseline}}
+.callout{padding:20px 24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--soft)}
+.callout strong{font-weight:500;color:var(--ink)}
+.author{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel)}
+.author__av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:500 16px/1 var(--sans);color:var(--ink)}
+.author__b{flex:1 1 240px;min-width:0}
+.author__b strong{display:block;font:500 17px/1.3 var(--sans);color:var(--ink)}
+.author__b p{margin-top:6px;font-size:15px;line-height:1.55;color:var(--soft)}
+.author__b a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+
+/* forms */
+.form{display:grid;gap:20px}
+.form-row{display:grid;gap:20px}
+@media (min-width:640px){.form-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.field{display:grid;gap:8px;min-width:0}
+.field label,.label{font:500 14px/1.4 var(--sans);color:var(--ink)}
+.input,.select,.textarea{display:block;width:100%;height:48px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:400 16px/1.4 var(--sans);transition:border-color 150ms ease,background-color 150ms ease}
+.textarea{height:auto;min-height:140px;padding:12px 14px;resize:vertical}
+.select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%239aa2b2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
+html[data-theme="light"] .select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%235d6470' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.input::placeholder,.textarea::placeholder{color:var(--muted);opacity:1}
+.input:focus-visible,.select:focus-visible,.textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);border-radius:var(--r-sm)}
+.check{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.5;color:var(--soft)}
+.check input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--action)}
+.check a,.form-note a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+.form-note{font-size:14px;line-height:1.5;color:var(--muted)}
+.form-err{font-size:14px;line-height:1.5;color:var(--danger)}
+.form-ok{font-size:15px;line-height:1.5;color:var(--ok)}
+.field--err .input,.field--err .select,.field--err .textarea{border-color:var(--danger)}
+.form .btn{justify-self:start;height:48px}
+@media (hover:hover) and (pointer:fine){.input:hover,.select:hover,.textarea:hover{border-color:var(--muted)}}
+@media (max-width:639px){.form .btn{justify-self:stretch}}
+
+/* faq */
+.faq{margin-top:32px;border-bottom:1px solid var(--line)}
+.faq__item{padding:24px 0;border-top:1px solid var(--line)}
+.faq__item h3{font-size:20px;line-height:1.3}
+.faq__item p{margin-top:12px;line-height:1.65;max-width:62ch;color:var(--soft)}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:14px 0;font:500 18px/1.3 var(--sans);color:var(--ink);cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary h3{font:inherit;letter-spacing:inherit}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;background:linear-gradient(currentColor,currentColor) 50% 50%/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) 50% 50%/1.5px 100% no-repeat;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.faq details[open]>summary::after{transform:rotate(45deg)}
+.faq details>:not(summary){max-width:62ch;padding-bottom:20px;line-height:1.65;color:var(--soft)}
+.faq details>:not(summary)+:not(summary){margin-top:-8px}
+.faq a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+@media (hover:hover) and (pointer:fine){.faq a:hover{text-decoration-color:currentColor}.faq summary:hover::after{color:var(--ink)}}
+@media (max-width:639px){.faq__item h3{font-size:18px}.faq summary{font-size:17px}}
+
+/* call to action band */
+.cta-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 48px;padding:40px 48px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.cta-band>div:first-child{flex:1 1 320px;min-width:0}
+.cta-band h2{font-size:clamp(24px,2.6vw,34px);line-height:1.12;letter-spacing:-.025em}
+.cta-band p{margin-top:10px;max-width:52ch;color:var(--soft)}
+@media (max-width:639px){.cta-band{padding:24px;border-radius:var(--r-md)}.cta-band .btn-row,.cta-band .btn{width:100%}}
+
+/* footer without the closing call */
+.closing--foot{padding-top:64px}
+.closing--foot .foot{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:639px){.closing--foot{padding-top:48px}}
+
+@media (prefers-reduced-motion:reduce){
+  .nav__menu path,.alink svg,.row__a svg,.btn,.close__btn svg,.cg-theme-t,.nav__menu,.card,.input,.select,.textarea{transition-property:background-color,border-color,color,opacity}
+  .alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span,.faq summary::after{transition:none}
+}
+@media print{.nav,.sheet{display:none}main{padding-top:0}}
+</style>
+<style data-cg-mobile>
+.post-hero{padding-top:56px}
+.post-hero .split{align-items:end}
+.post-hero .tag{margin-bottom:20px}
+.post-hero .tag:empty{display:none}
+.post-hero h1{max-width:none;font-size:clamp(30px,3.3vw,46px);line-height:1.08}
+.post-banner img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+main .prose h2{margin:56px 0 0;font-size:clamp(26px,2.4vw,34px);line-height:1.15;font-weight:500}
+main .prose h3{margin:40px 0 0;font-size:22px;font-weight:500}
+main .prose ul,main .prose ol{margin:20px 0 0}
+main .prose ul{padding-left:0}
+main .prose ol{padding-left:26px}
+main .prose li{margin:0}
+main .prose li>ul,main .prose li>ol{margin-top:8px}
+main .prose blockquote{margin:20px 0 0;padding:4px 0 4px 20px;border-left:2px solid var(--accent);opacity:1}
+main .prose a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+main .prose h2+*,main .prose h3+*,main .prose h4+*{margin-top:12px}
+main .prose>:first-child{margin-top:0}
+.author__k{display:block;margin-bottom:4px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.author__l{display:flex;flex-wrap:wrap;gap:4px 20px}
+.author__l a{display:inline-block;padding:6px 0}
+.post-next{display:grid;gap:8px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md)}
+.post-next .eyebrow{margin:0;color:var(--muted)}
+.post-next a{font:500 20px/1.3 var(--sans);letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+@media (hover:hover) and (pointer:fine){main .prose a:hover{text-decoration-color:currentColor}.post-next a:hover{color:var(--accent)}}
+@media (max-width:1023px){.post-hero{padding-top:40px}.post-hero .split{gap:32px}}
+@media (max-width:639px){main .prose h2{margin-top:40px}main .prose h3{margin-top:32px;font-size:20px}.post-next{padding:20px}.post-next a{font-size:18px}}
+body>.sk-lang{display:none;left:16px;bottom:16px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;font:500 13px/1 var(--sans);letter-spacing:0}
+body>.sk-lang a{display:grid;place-items:center;min-width:44px;height:36px;padding:0;border-radius:5px;color:var(--muted)}
+body>.sk-lang a:hover{color:var(--ink)}
+body>.sk-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+</style>
+<noscript><style>html body>.sk-lang{display:inline-flex}</style></noscript>
+<style data-sk-post>.sk-post h2{font-size:clamp(22px,2.4vw,28px);line-height:1.25;font-weight:600;margin:1.6em 0 .5em}.sk-post h3{font-size:20px;font-weight:600;margin:1.3em 0 .4em}.sk-post ul,.sk-post ol{padding-left:1.3em;margin:.4em 0 1.1em}.sk-post li{margin:.35em 0}.sk-post blockquote{border-left:3px solid currentColor;margin:1.2em 0;padding:.2em 0 .2em 1em;opacity:.85}.sk-post a{text-decoration:underline}</style><script type="application/ld+json" data-sk-post>[{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import#article","url":"https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import","headline":"Import a Google Sheets Lead List into HubSpot with n8n","description":"Automatically import your Google Sheets lead list into HubSpot with n8n: prevent duplicate records, map fields and track errors.","image":["https://images.pexels.com/photos/7983587/pexels-photo-7983587.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"],"datePublished":"2026-11-14","dateModified":"2026-11-14","mainEntityOfPage":"https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import","inLanguage":"en","articleSection":"Automation","wordCount":3080,"author":{"@type":"Person","@id":"https://www.yalcinberkay.com.tr/#person","name":"Berkay Yalçın","url":"https://www.yalcinberkay.com.tr/","jobTitle":"Founder & B2B Sales Consultant","sameAs":["https://www.linkedin.com/in/berkayyalcin2/","https://www.instagram.com/beerkayyalcin"]},"publisher":{"@type":"Organization","@id":"https://cornergroup.co/#org","name":"Corner Group","url":"https://cornergroup.co/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://cornergroup.co/en/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://cornergroup.co/en/blog"},{"@type":"ListItem","position":3,"name":"Import a Google Sheets Lead List into HubSpot with n8n","item":"https://cornergroup.co/en/blog/n8n-google-sheets-to-hubspot-lead-import"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need to know how to code to sync Google Sheets to HubSpot with n8n?","acceptedAnswer":{"@type":"Answer","text":"The basic workflow can be built entirely with drag-and-drop nodes. However, for data-cleaning steps like phone formatting or fixing Turkish characters, a short JavaScript snippet (Code node) makes the job much easier. Simply adapt the sample code in this post to your own column names."}},{"@type":"Question","name":"If the same person is added to the sheet twice, will a duplicate record be created in HubSpot?","acceptedAnswer":{"@type":"Answer","text":"Not if you use the HubSpot node's \"Create or Update\" operation, because it finds and updates the existing contact by email address. Still, the safest approach is to convert emails to lowercase and remove duplicates within the same run using the Remove Duplicates node."}},{"@type":"Question","name":"Does this workflow work with HubSpot's free plan?","acceptedAnswer":{"@type":"Answer","text":"Yes, creating, updating and associating contacts and companies can be done via the API on the free plan as well. As your needs for custom properties, advanced automation and reporting grow, upgrading to a paid plan may come into consideration."}},{"@type":"Question","name":"How often should the workflow run?","acceptedAnswer":{"@type":"Answer","text":"For live lists that are constantly being filled, a Schedule Trigger running once an hour offers a good balance for most teams. If you need to respond to incoming leads within minutes, you can use the Google Sheets Trigger with a shorter polling interval, or opt to capture leads directly from your form via webhook."}}]}]</script><link rel="alternate" type="application/rss+xml" title="Corner Group Blog" href="https://cornergroup.co/en/blog/rss.xml"><style data-sk-lang>.sk-lang{position:fixed;left:16px;bottom:16px;z-index:50;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(255,255,255,0.1);background:rgba(10,10,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:8px;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}.sk-lang a,.sk-lang span{display:block;color:#999;text-decoration:none;padding:6px 7px;border-radius:6px;transition:color .15s,background .15s}.sk-lang a:hover{color:#fff}.sk-lang [aria-current]{background:#FFB71B;color:#000}</style></head>
+<body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-out" viewBox="0 0 16 16"><path d="M5 11l6-6M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 14 14"><path d="M3 7.5l2.5 2.5L11 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<header class="nav">
+<div class="wrap">
+<a href="#icerik" class="cg-skip">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="cg-logo-acik" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 -1.0515 0 1.1115 0 0 -.7248 0 .7948 0 0 .0045 0 .1055 0 0 0 1 0"/></filter></svg><a class="logo" href="/en/" aria-label="Corner Group home"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="96" height="32"></a>
+<nav class="nav__links" aria-label="Main menu">
+<div class="nav__dd"><button type="button" class="nav__ddb" aria-expanded="false" aria-controls="firmalar">Our companies<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="dd" id="firmalar" hidden><div class="dd__grid">
+<a class="dd__i" href="/en/companies/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Qualified sales meetings via outbound</span></a>
+<a class="dd__i" href="/en/companies/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Sales, customers and tasks in one workspace</span></a>
+<a class="dd__i" href="/en/companies/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Automation</span><span class="dd__d">Sales automation with AI and n8n</span></a>
+<a class="dd__i" href="/en/companies/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer marketing platform</span></a>
+<a class="dd__i" href="/en/companies/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Social</span><span class="dd__d">Instagram and LinkedIn management</span></a>
+<a class="dd__i" href="/en/companies/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Game</span><span class="dd__d">A CEO game adapted from real crises</span></a>
+<a class="dd__i" href="/en/companies/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Visa</span><span class="dd__d">Visa applications, step by step</span></a>
+<a class="dd__i" href="/en/companies/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">Email</span><span class="dd__d">Clean your email list before sending</span></a>
+<a class="dd__i" href="/en/companies/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Founder</span><span class="dd__d">Founder, B2B sales consultant</span></a>
+</div><div class="dd__foot"><p>Short profiles open inside Corner Group.</p><a class="alink" href="/en/companies">All companies<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></div>
+<a href="/en/#brands">Brands</a>
+<a href="/en/#automation">Automation</a>
+<a href="/en/#stackbuilder">Stack</a>
+<a href="/en/#process">Process</a>
+<a href="/en/blog" aria-current="page">Blog</a>
+<a href="/en/contact">Contact</a>
+</nav>
+<div class="nav__tools">
+<nav class="cg-lang" aria-label="Language"><a href="/blog" hreflang="tr" lang="tr">TR</a><a href="/en/blog" hreflang="en" lang="en" aria-current="true">EN</a></nav>
+<button type="button" class="cg-theme-t" aria-label="Switch to light theme" title="Switch to light theme"><svg class="cg-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="cg-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<a class="btn btn--primary nav__cta" href="/en/contact">Book a discovery call</a>
+<button type="button" class="nav__menu" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M3 6h14"/><path class="l2" d="M3 14h14"/></svg></button>
+</div>
+</div>
+</header>
+
+<div class="sheet" id="menu" hidden>
+<nav aria-label="Menu">
+<button type="button" class="sheet__acc" aria-expanded="false" aria-controls="firmalar-m">Our companies<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sheet__sub" id="firmalar-m" hidden>
+<a href="/en/companies/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Qualified sales meetings via outbound</span></a>
+<a href="/en/companies/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Sales, customers and tasks in one workspace</span></a>
+<a href="/en/companies/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Automation</span><span class="dd__d">Sales automation with AI and n8n</span></a>
+<a href="/en/companies/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer marketing platform</span></a>
+<a href="/en/companies/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Social</span><span class="dd__d">Instagram and LinkedIn management</span></a>
+<a href="/en/companies/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Game</span><span class="dd__d">A CEO game adapted from real crises</span></a>
+<a href="/en/companies/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Visa</span><span class="dd__d">Visa applications, step by step</span></a>
+<a href="/en/companies/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">Email</span><span class="dd__d">Clean your email list before sending</span></a>
+<a href="/en/companies/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Founder</span><span class="dd__d">Founder, B2B sales consultant</span></a>
+<a class="sheet__all" href="/en/companies">All companies<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<a href="/en/#brands">Brands</a>
+<a href="/en/#automation">Automation</a>
+<a href="/en/#stackbuilder">Stack</a>
+<a href="/en/#process">Process</a>
+<a href="/en/blog" aria-current="page">Blog</a>
+<a href="/en/contact">Contact</a>
+</nav>
+<a class="btn btn--primary" href="/en/contact">Book a discovery call</a>
+</div>
+
+<main id="icerik">
+<article>
+<header class="pg-hero post-hero"><div class="wrap split">
+<div>
+<nav class="crumb" aria-label="Breadcrumb"><ol><li><a href="/en/">Home</a></li><li><a href="/en/blog">Blog</a></li></ol></nav>
+<div data-framer-name="Category"><p class="tag">Automation</p></div>
+<div data-framer-name="Title"><h1>Import a Google Sheets Lead List into HubSpot with n8n</h1></div>
+<div class="meta"><span data-framer-name="PublishedAt"><time datetime="2026-11-14T00:00:00.000Z">Nov 14, 2026</time></span><span>Berkay Yalçın</span></div>
+</div>
+<figure class="post-banner" data-framer-name="Banner"><img alt="Importing a Google Sheets lead list into HubSpot with n8n" src="https://images.pexels.com/photos/7983587/pexels-photo-7983587.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940" width="940" height="529" decoding="async" fetchpriority="high"></figure>
+</div></header>
+<div class="sec"><div class="wrap split">
+<div class="prose sk-post" data-framer-name="Content" data-sk-content><p dir="auto" class="framer-text framer-styles-preset-s788d1">The most practical way to move a lead list from Google Sheets into HubSpot is to build an n8n workflow with <strong>a Google Sheets trigger, a data-cleaning step and a HubSpot &quot;Create or Update&quot; (upsert) operation</strong>. The workflow reads every new row added to the sheet, creates or updates the contact in HubSpot based on the email address, and writes the result back to Sheets. Set up correctly, it largely eliminates the duplicate records, missing fields and delays that come with manual CSV imports.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In many B2B teams, leads first land in a spreadsheet. SDRs do their prospecting there, event lists get pasted in, and marketing shares a webinar attendee list. The problem is that this spreadsheet stays disconnected from the CRM where the sales team actually works. In this post, we walk through the approach we use most often on outbound and CRM projects at Corner Group: how to prepare the sheet, which nodes make up the n8n workflow, how to prevent duplicate records, and how to run bulk imports without hitting API limits.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Why automated sync instead of manual import?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">HubSpot's built-in CSV import works, but it's designed for one-off jobs. When your lead list is a live spreadsheet that keeps growing and that several people fill in at the same time, manual imports cause a few problems:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Delay:</strong> If you import the list once a week, a lead added on Monday gets contacted on Friday. We covered how decisive speed is in sales in detail in <a href="/en/blog/speed-to-lead-n8n-automated-lead-response">our post on the speed-to-lead concept and automated responses to inbound leads</a>.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Duplicate records:</strong> When different versions of the same list are imported again and again, the CRM can end up with two or three copies of the same person.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Inconsistent data:</strong> Variations like &quot;istanbul&quot;, &quot;İstanbul&quot; and &quot;IST&quot; break your reporting.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Lack of traceability:</strong> The sheet doesn't show which rows were imported and which ones failed.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">An automated n8n workflow solves all four problems at once. Each row is processed as soon as it's added (or on a schedule you define), the data is standardized, records are matched by email, and the row's status is written back to the sheet.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">What do you need before you start?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Before you begin the setup, have these four components ready:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>An n8n environment:</strong> An n8n Cloud account or a self-hosted n8n instance running on your own server. Either is sufficient for this workflow.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>A Google account and OAuth connection:</strong> You need to create a Google Sheets credential in n8n. For self-hosted setups, you may need to create an OAuth client in the Google Cloud Console.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>A HubSpot Private App token:</strong> In HubSpot, create a new app under <em>Settings &gt; Integrations &gt; Private Apps</em>. Grant at least these scopes: `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.companies.read`, `crm.objects.companies.write`. Save the token in n8n as a HubSpot credential.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>A standardized Google Sheets template:</strong> For the workflow to run reliably, your sheet's column structure must stay fixed.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">You can build this workflow on HubSpot's free plan as well, but you may hit limits early on things like the number of custom properties, automation and reporting. You can find out when it makes sense to move to a paid plan in <a href="/en/blog/hubspot-free-plan-when-to-upgrade">our post examining the HubSpot free plan limits</a>.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How should the Google Sheets spreadsheet be set up?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The quality of your automation depends on the quality of its input. Here is the minimum column structure we recommend:</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">| Column | Example value | HubSpot property | |---|---|---| | email | ayse.kaya@ornekfirma.com | email | | ad | Ayşe | firstname | | soyad | Kaya | lastname | | unvan | Sales Director | jobtitle | | sirket | Örnek Firma A.Ş. | company | | web_sitesi | ornekfirma.com | website / domain | | telefon | 0532 123 45 67 | phone | | sehir | İstanbul | city | | kaynak | LinkedIn Outbound | lead_kaynagi (custom property) | | durum | (left blank) | – | | hubspot_id | (left blank) | – | | hata | (left blank) | – |</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The last three columns are critical. The <strong>durum</strong> (status), <strong>hubspot_id</strong> and <strong>hata</strong> (error) columns are filled in by n8n. That way, anyone who opens the sheet can see which rows have been imported, which are pending and why any have failed.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">A few practical tips:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Make email mandatory.</strong> HubSpot deduplicates contacts by email address. Don't let rows without an email into the workflow.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Use data validation.</strong> Add dropdown lists to columns like &quot;kaynak&quot; (source) and &quot;sehir&quot; (city) using Sheets' <em>Data &gt; Data validation</em> feature. Free-text entry is the number one cause of inconsistency.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Don't rename columns.</strong> n8n maps fields based on column headers. If someone renames the &quot;email&quot; column to &quot;E-mail&quot;, the workflow breaks silently.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">When building the list, the accuracy of contact data matters just as much as the structure. For verified email and job title data on the prospecting side, you can paste lists exported from tools like <a href="https://get.apollo.io/679irkzm35ya" target="_blank" rel="sponsored nofollow noopener">Apollo.io</a> directly into this template.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How do you build the n8n workflow step by step?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The overall logic of the workflow is: <strong>Trigger → Filter → Data cleaning → Company check → Contact upsert → Association → Write back to Sheets.</strong> Let's go through each step one by one.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">1. Choose your trigger</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">You have two options:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Google Sheets Trigger (Row Added):</strong> The workflow runs when a new row is added to the sheet. With this trigger, n8n polls the sheet at set intervals; it can be configured to check every minute. Ideal for live lists that are constantly being filled.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Schedule Trigger + Google Sheets (Get Rows):</strong> Reads the entire sheet, for example every hour or every morning at 08:00, and processes only the rows where the &quot;durum&quot; column is empty. More reliable for lists pasted in bulk and for retroactive fixes.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">For most teams, we recommend the second method. Thanks to the &quot;durum&quot; column, the workflow becomes idempotent: the same row is never processed twice, and when you fix a failed row and clear its &quot;durum&quot; field, it is automatically retried on the next run.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">2. Filter the rows to process</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Select the <em>Get Row(s)</em> operation in the Google Sheets node, then add a <strong>Filter</strong> node. Conditions:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">`email` is not empty</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">`durum` is empty</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">These two conditions filter out both rows without an email and rows that have already been imported. If 50 new leads are added per day to a 2,000-row sheet, the workflow only deals with those 50 rows on each run.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">3. Clean and standardize the data</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This step is skipped in most setups, and it's the one that causes the most problems later. You can add a <strong>Code</strong> node and set up cleaning logic like this:</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">```javascript return $input.all().map(item =&gt; { const d = item.json;</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">const email = (d.email || '').trim().toLowerCase(); const capitalize = s =&gt; (s || '').trim() .toLocaleLowerCase('tr-TR') .replace(/(^|\s)\S/g, c =&gt; c.toLocaleUpperCase('tr-TR'));</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">// Domain: strip protocol, www and path const domain = (d.web_sitesi || email.split('@')[1] || '') .replace(/^https?:\/\//, '') .replace(/^www\./, '') .split('/')[0] .toLowerCase();</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">// Phone: keep digits only, convert to +90 format let phone = (d.telefon || '').replace(/\D/g, ''); if (phone.startsWith('0')) phone = phone.slice(1); if (phone.length === 10) phone = '+90' + phone;</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">const genericDomains = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com'];</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">return { json: { row_number: d.row_number, email, firstname: capitalize(d.ad), lastname: capitalize(d.soyad), jobtitle: (d.unvan || '').trim(), company: (d.sirket || '').trim(), domain: genericDomains.includes(domain) ? '' : domain, phone, city: capitalize(d.sehir), lead_kaynagi: d.kaynak || 'Unknown' } }; }); ```</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This code does three important things: it converts email addresses to lowercase to prevent matching errors, correctly capitalizes Turkish characters (e.g. &quot;istanbul&quot; → &quot;İstanbul&quot;), and normalizes phone numbers into a single format. It also avoids using generic email domains like gmail.com as the company domain; otherwise, hundreds of contacts could end up linked to a single company called &quot;gmail.com&quot;.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If you want to enrich leads with additional data (industry, employee count, LinkedIn URL) at this stage, you can insert an enrichment step in between. We covered this in detail in <a href="https://cornergroup.co/blog/n8n-ile-b2b-lead-zenginlestirme-otomasyonu-rehberi-verimliligi-artirin" target="_blank" rel="noopener">our guide to B2B lead enrichment automation with n8n</a>.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">4. Find or create the company</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In B2B sales, leaving a contact without a company creates a big gap in reporting. So handle the company record first:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>IF node:</strong> Is the `domain` field populated? If it's empty, skip the company step and go straight to the contact step.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>HubSpot node (Company → Search by Domain):</strong> Search HubSpot for an existing company by domain.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>IF node:</strong> Did the search return a result?</li></ol>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">If yes, grab the company ID.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">If not, create a new company with the <strong>HubSpot node (Company → Create)</strong>, filling in the `name` and `domain` fields.</li></ul>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Merge node:</strong> Combine the company ID coming from both branches into a single flow.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">With this structure, when a list of 15 people from the same company comes in, HubSpot ends up with one company and 15 contacts linked to it, not 15 separate companies.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">5. Create or update the contact (upsert)</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This is the heart of the workflow. In the <strong>HubSpot node</strong>, select the <em>Contact → Create or Update</em> operation. This operation uses the email address as the key: if the contact exists in HubSpot, it updates it; if not, it creates a new record.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Fields to map:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Email:</strong> `{{ $json.email }}`</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>First Name / Last Name:</strong> the cleaned first and last name</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Job Title, Company Name, Phone Number, City:</strong> the corresponding fields</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Lifecycle Stage:</strong> `lead`</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Lead Status:</strong> `NEW`</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Custom property (lead_kaynagi):</strong> by selecting the custom property under Additional Fields</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">There is one nuance to watch out for here: <strong>if you write the lifecycle stage as &quot;lead&quot; on every update</strong>, you'll be trying to move contacts who have already progressed to &quot;opportunity&quot; or &quot;customer&quot; back down. By default, HubSpot doesn't allow lifecycle stages to be moved backward, and you may get an error in this case. The solution: check whether the contact exists before the upsert and send the lifecycle field only for new records, or leave this field entirely to workflows inside HubSpot.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">6. Associate the contact with the company</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Once you have both the contact and company IDs, create the association. The most flexible way to do this is to call HubSpot's associations API with an <strong>HTTP Request</strong> node. You can use your HubSpot credential in this node too, so you don't need to enter the token separately. The default association type between contact and company is sufficient for most scenarios.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If you prefer, you can simplify this step by keeping HubSpot's &quot;Automatically associate contacts with companies by company domain&quot; setting turned on; however, manual association is more reliable for contacts with no domain or with a different domain.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">7. Write the result back to Google Sheets</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Finally, update the relevant row with the <strong>Google Sheets node (Update Row)</strong>. Use the `row_number` field for matching and write the following:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>durum:</strong> `Imported`</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>hubspot_id:</strong> the contact ID returned by HubSpot</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>hata:</strong> empty</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This way, an SDR who opens the sheet can instantly see which leads have landed in the CRM and jump straight to the record using the HubSpot ID.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How should errors be handled?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In the real world, not every row goes through smoothly. An invalid email format, a custom property value that doesn't exist in HubSpot or a temporary API error can halt the workflow. To handle this:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Enable the <strong>&quot;On Error: Continue (using error output)&quot;</strong> option in the settings of your HubSpot nodes. That way, a single faulty row won't stop the entire workflow.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Connect the error output to a separate Google Sheets node and write `Error` to the row's <strong>durum</strong> field and the message returned by HubSpot to the <strong>hata</strong> field.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Define an <strong>Error Workflow</strong> in n8n to get notified via Slack or email when unexpected crashes occur.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">With this setup, when the team opens the sheet in the morning, they can use the &quot;Error&quot; filter to see the problematic rows, fix them and clear the status field; the row is then automatically retried on the next run.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How do you prevent duplicate records?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The upsert operation prevents duplicates by email, but on its own it isn't enough. Additional safeguards:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Always convert emails to lowercase.</strong> Even though HubSpot treats &quot;Ayse.Kaya@&quot; and &quot;ayse.kaya@&quot; as the same, the cleaning step is essential for consistency.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Match companies by domain, not by name.</strong> &quot;Örnek Firma&quot;, &quot;Örnek Firma A.Ş.&quot; and &quot;ORNEK FIRMA&quot; create three different records; &quot;ornekfirma.com&quot; is unique.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Remove duplicates within the sheet up front.</strong> Use the Code node or the <strong>Remove Duplicates</strong> node to prevent the same email from being processed twice within the same run.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Treat the &quot;durum&quot; column as sacred.</strong> A row with this column filled in is never processed again.</li></ul>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How do you avoid hitting API limits during bulk imports?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Imagine a 3,000-row list being pasted into the sheet all at once. If each row requires 3–4 API calls, including company search, company creation, contact upsert and association, that adds up to more than 10,000 requests. HubSpot allows a limited number of requests within short time windows for private apps, and this limit varies by subscription plan. When you exceed the limit, you get a 429 error.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The solution is simple:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1">Use the <strong>Loop Over Items (Split in Batches)</strong> node to split rows into batches of 10.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Add a <strong>Wait</strong> node of 1–2 seconds at the end of each batch.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Enable the <strong>Retry On Fail</strong> option on your HubSpot nodes and set 3 attempts with a wait time of a few seconds.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">With these settings, a 3,000-row list is processed in a reasonable amount of time without straining the workflow. For a normal daily flow of 50–100 leads, these limits are practically never noticeable.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How much does it cost?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The cost of this workflow has three components:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>n8n:</strong> With a self-hosted setup, you don't pay a license fee for the software itself, only server costs; a small cloud server is sufficient for this workflow. On n8n Cloud, pricing is based on the number of workflow executions per month. A workflow running hourly with a Schedule Trigger generates about 720 executions per month; the Loop node doesn't increase the execution count, because all rows are processed within the same execution.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>HubSpot:</strong> This workflow runs on the free CRM. However, you may need Sales Hub's paid tiers for features such as custom properties, advanced automation and sequences.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Setup time:</strong> For someone familiar with n8n, the basic workflow can be built in a few hours. Making it production-ready, including error handling, company matching and testing, usually takes one to two business days.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">For comparison, consider this: an SDR who manually cleans and imports 300 leads a week easily spends 2–3 hours a week on the task. Over a year, that's more than 100 hours, and that time is taken away from sales conversations.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">A realistic use case</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Let's take a B2B SaaS company with a three-person outbound team. Every day, the SDRs identify target accounts from LinkedIn and data tools and enter them into a shared Google Sheets spreadsheet. On top of that, the marketing team adds a webinar attendee list to the same sheet once a month.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Before automation, the list was imported once a week, someone manually merged duplicate records after every import, and some leads sat waiting without being assigned to any sales rep.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">After the n8n workflow is set up, the process works like this:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1">An SDR adds a row.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Within an hour at most, the contact is created in HubSpot with &quot;NEW&quot; status, linked to the correct company and tagged with its source.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Further along the same workflow, the lead is distributed among team members in rotation. You can find this distribution logic step by step in <a href="/en/blog/n8n-round-robin-lead-assignment">our post on setting up round-robin lead assignment with n8n</a>.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">The assigned rep receives a notification via Slack.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">The row in the sheet is marked as &quot;Imported&quot;.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The result: the time between a lead entering the sheet and landing in front of a sales rep drops from days to hours, duplicate cleanup almost entirely disappears, and source-based reporting becomes reliable for the first time.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">For teams looking to outsource the list-building and campaign-execution side of outbound end to end, <a href="https://saascorner.co" target="_blank" rel="noopener">SAAS Corner, which provides outbound sales and lead generation services tailored to B2B SaaS</a>, can systematically produce the lists that feed this workflow.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Common mistakes</h2>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Using Sheets as a &quot;database&quot;:</strong> Sheets is an entry point; HubSpot should be the single source of truth. Make updates in the CRM, not in the spreadsheet.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Overwriting every field every time:</strong> A job title or phone number that a sales rep updated in HubSpot can be overwritten by stale data from the sheet. Consider filling in only empty fields during updates.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Going live without testing:</strong> Do your first run with a 5–10 row test sheet and, if possible, a HubSpot sandbox or test account.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Forgetting about KVKK (Turkey's personal data protection law):</strong> Document the legal basis and source of the personal data you transfer. The &quot;kaynak&quot; (source) column is useful here as well.</li></ul>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Frequently asked questions</h2>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Do I need to know how to code to sync Google Sheets to HubSpot with n8n?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The basic workflow can be built entirely with drag-and-drop nodes. However, for data-cleaning steps like phone formatting or fixing Turkish characters, a short JavaScript snippet (Code node) makes the job much easier. Simply adapt the sample code in this post to your own column names.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">If the same person is added to the sheet twice, will a duplicate record be created in HubSpot?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Not if you use the HubSpot node's &quot;Create or Update&quot; operation, because it finds and updates the existing contact by email address. Still, the safest approach is to convert emails to lowercase and remove duplicates within the same run using the Remove Duplicates node.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Does this workflow work with HubSpot's free plan?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Yes, creating, updating and associating contacts and companies can be done via the API on the free plan as well. As your needs for custom properties, advanced automation and reporting grow, upgrading to a paid plan may come into consideration.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">How often should the workflow run?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">For live lists that are constantly being filled, a Schedule Trigger running once an hour offers a good balance for most teams. If you need to respond to incoming leads within minutes, you can use the Google Sheets Trigger with a shorter polling interval, or opt to capture leads directly from your form via webhook.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Conclusion</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Connecting your Google Sheets lead list to HubSpot with n8n may look like a simple workflow made up of a few nodes from a technical standpoint, but its impact on sales operations is significant. With the right sheet structure, a solid data-cleaning step, email-based upserts, domain-based company matching and status information written back to the sheet, leads reach your sales team without delay, clean and traceable. As you add layers like lead assignment, enrichment and automated notifications on top, this workflow becomes the backbone of your entire outbound process.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If you want to automatically connect your own lead lists to HubSpot, review your existing n8n workflows or design your CRM and outbound processes end to end, <a href="/en/contact">get in touch with the Corner Group team</a>, and let's design the right setup for your needs together.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Related Posts</h2>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-google-ads-lead-form-crm-integration">Connect Google Ads Lead Forms to Your CRM with n8n</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/win-back-lost-deals-n8n-automated-follow-up">Win Back Lost Deals: Automated Follow-Up with n8n</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-vs-make-vs-zapier-smb-comparison">n8n vs Make vs Zapier: A Comparison for SMBs</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-overdue-invoice-follow-up">Automate Overdue Invoice Follow-Up with n8n</a></li></ul></div>
+<div class="split__side">
+<aside class="author" data-cg-author><span class="author__av" aria-hidden="true">BY</span><div class="author__b"><span class="author__k">Author</span><strong>Berkay Yalçın</strong><p>Founder of Corner Group and the Corner companies under its umbrella. Draws on 10+ years of B2B sales experience to help companies grow through outbound sales, lead generation and CRM processes.</p><p class="author__l"><a href="https://www.linkedin.com/in/berkayyalcin2/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.yalcinberkay.com.tr/" target="_blank" rel="noopener">yalcinberkay.com.tr</a></p></div></aside>
+<nav class="post-next" aria-label="Next post" data-framer-name="Next"><span class="eyebrow">Next post</span><a href="./how-to-set-sales-quotas-smes">How to Set Sales Quotas: A Step-by-Step Method for SMEs ›</a></nav>
+</div>
+</div></div>
+</article>
+</main>
+<footer class="closing">
+<div class="wrap">
+<div class="close">
+<h2>The next chapter of your growth story</h2>
+<p class="close__line">The 30-minute discovery call is free and carries no obligation; we reply within 24 hours. To write directly: <a href="mailto:info@saascorner.co">info@saascorner.co</a>. How we process your personal data is explained in the <a href="/en/privacy">Privacy Notice</a>.</p>
+<a class="btn btn--primary close__btn" href="/en/contact">Book a discovery call<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<div class="foot">
+<div class="foot__brand">
+<div class="foot__logo"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="132" height="44"></div>
+<p>A B2B growth ecosystem backed by Teknopark-approved R&amp;D.</p>
+</div>
+<div class="foot__col">
+<h3>Brands</h3>
+<a href="https://saascorner.co" rel="noopener"><span>SAAS Corner</span></a>
+<a href="https://crmcorner.co" rel="noopener"><span>CRM Corner</span></a>
+<a href="https://salescorner.co" rel="noopener"><span>Sales Corner</span></a>
+<a href="https://www.brandcorner.co" rel="noopener"><span>Brand Corner</span></a>
+<a href="https://socialmediacorner.co" rel="noopener"><span>Social Media Corner</span></a>
+<a href="https://bouncedelete.com/" rel="noopener"><span>BounceDelete</span></a>
+<a href="https://gulvize.com/" rel="noopener"><span>Gül Vize</span></a>
+</div>
+<div class="foot__col">
+<h3>Company</h3>
+<a href="/en/about"><span>About Us</span></a>
+<a href="/en/contact"><span>Contact</span></a>
+<a href="/en/blog"><span>Blog</span></a>
+<a href="/en/privacy"><span>Privacy</span></a>
+<a href="/en/companies"><span>Companies</span></a>
+</div>
+<div class="foot__col" data-cg-sector>
+<h3>Industries</h3>
+<a href="/en/industries/saas"><span>SaaS</span></a>
+<a href="/en/industries/manufacturing-export"><span>Manufacturing &amp; Export</span></a>
+<a href="/en/industries/e-commerce"><span>E-commerce</span></a>
+</div>
+<div class="foot__col">
+<h3>Social</h3>
+<a href="https://www.linkedin.com/company/saascorner/" rel="noopener"><span>LinkedIn</span></a>
+<a href="https://instagram.com/saascorner.co" rel="noopener"><span>Instagram</span></a>
+<a href="mailto:info@saascorner.co"><span>Email</span></a>
+</div>
+</div>
+<div class="legal">
+<p>© 2026 Corner Group. All rights reserved.</p>
+<div><a href="/en/privacy"><span>Privacy</span></a><a href="/blog" hreflang="tr" lang="tr"><span>Türkçe</span></a></div>
+</div>
+</div>
+</footer>
+
+<script data-cg-kit-js>
+(function(){
+var d=document,root=d.documentElement,$=function(s,c){return (c||d).querySelector(s)},$$=function(s,c){return [].slice.call((c||d).querySelectorAll(s))};
+var fine=window.matchMedia('(hover: hover) and (pointer: fine)'),en=/^en/i.test(root.lang||'');
+
+/* theme */
+(function(){var L=en?'Switch to light theme':'Aydınlık temaya geç',D=en?'Switch to dark theme':'Karanlık temaya geç';
+function lab(){var l=root.getAttribute('data-theme')==='light';$$('.cg-theme-t').forEach(function(b){var t=l?D:L;b.setAttribute('aria-label',t);b.title=t});var m=$('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#eef0f3':'#0c0f17')}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.cg-theme-t');if(!b)return;var l=root.getAttribute('data-theme')!=='light';if(l)root.setAttribute('data-theme','light');else root.removeAttribute('data-theme');try{if(l)localStorage.setItem('cg-theme','light');else localStorage.removeItem('cg-theme')}catch(x){}lab()});lab()})();
+
+/* menu */
+(function(){var btn=$('.nav__menu'),sheet=$('#menu');if(!btn||!sheet)return;
+function set(open,focus){sheet.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');btn.setAttribute('aria-label',open?(en?'Close menu':'Menüyü kapat'):(en?'Open menu':'Menüyü aç'));root.classList.toggle('menu-open',open);if(!open&&focus)btn.focus()}
+btn.addEventListener('click',function(){set(sheet.hidden)});
+sheet.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)set(false,true)});
+var wide=window.matchMedia('(min-width:1280px)');(wide.addEventListener?wide.addEventListener.bind(wide,'change'):wide.addListener.bind(wide))(function(){if(wide.matches)set(false)})})();
+
+/* companies dropdown */
+(function(){var box=$('.nav__dd'),b=$('.nav__ddb'),p=$('#firmalar');if(!box||!b||!p)return;var tIn=0,tOut=0,hoverAt=0;
+function items(){return $$('a',p)}
+function open(o,back){clearTimeout(tIn);clearTimeout(tOut);if(o===!p.hidden)return;p.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');
+if(o){var w=p.offsetParent,r=b.getBoundingClientRect();if(w)p.style.transformOrigin=Math.round(r.left+r.width/2-w.getBoundingClientRect().left-p.offsetLeft)+'px 0'}else if(back)b.focus()}
+function go(i){var a=items();if(a.length)a[Math.max(0,Math.min(a.length-1,i))].focus()}
+b.addEventListener('click',function(){if(p.hidden)open(true);else if(Date.now()-hoverAt>400)open(false)});
+b.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();open(true);go(0)}else if(e.key==='ArrowUp'){e.preventDefault();open(true);go(items().length-1)}});
+p.addEventListener('keydown',function(e){var a=items(),i=a.indexOf(d.activeElement),n=a.length-1,k=e.key,to;if(i<0)return;
+if(k==='ArrowRight')to=i+1;else if(k==='ArrowLeft')to=i-1;else if(k==='ArrowDown')to=i===n?n:Math.min(n,i+3);else if(k==='ArrowUp')to=i===n?n-3:i-3;else if(k==='Home')to=0;else if(k==='End')to=n;else return;
+e.preventDefault();if(to<0)b.focus();else go(to)});
+p.addEventListener('click',function(e){if(e.target.closest('a'))open(false)});
+box.addEventListener('mouseenter',function(){if(!fine.matches)return;clearTimeout(tOut);if(!p.hidden)return;tIn=setTimeout(function(){hoverAt=Date.now();open(true)},120)});
+box.addEventListener('mouseleave',function(){if(!fine.matches)return;clearTimeout(tIn);tOut=setTimeout(function(){open(false)},220)});
+box.addEventListener('focusout',function(e){var t=e.relatedTarget;if(!p.hidden&&t&&!box.contains(t))open(false)});
+d.addEventListener('pointerdown',function(e){if(!p.hidden&&!box.contains(e.target))open(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden)open(false,box.contains(d.activeElement))});
+var wd=window.matchMedia('(min-width:1280px)');(wd.addEventListener?wd.addEventListener.bind(wd,'change'):wd.addListener.bind(wd))(function(){open(false)})})();
+
+/* companies accordion in the mobile sheet */
+(function(){var a=$('.sheet__acc'),s=$('#firmalar-m');if(!a||!s)return;a.addEventListener('click',function(){var o=s.hidden;s.hidden=!o;a.setAttribute('aria-expanded',o?'true':'false')})})();
+})();
+</script>
+<script data-cg-blog-dil>
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(".sk-lang a[hreflang]").forEach(function(a){var h=a.getAttribute("href"),l=a.getAttribute("hreflang");if(!h)return;document.querySelectorAll('.cg-lang a[hreflang="'+l+'"],.legal a[hreflang="'+l+'"]').forEach(function(t){t.setAttribute("href",h)})})});
+</script>
+<div class="sk-lang" data-sk-lang><a href="/blog/n8n-ile-sheets-lead-listesini-hubspota-aktarma" hreflang="tr" lang="tr" aria-label="Türkçe">TR</a><a href="/en/blog/n8n-google-sheets-to-hubspot-lead-import" hreflang="en" lang="en" aria-current="page" aria-label="English">EN</a></div></body>
+</html>
