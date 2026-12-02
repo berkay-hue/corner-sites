@@ -155,17 +155,21 @@ test("migration: 0016 iki kez + 0026 ve 0027 bir kez uygulanır, schema.sql ile 
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
-test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC Instagram'da ve IG_ONIZLEME listesiyle açık", () => {
+test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC Instagram + TikTok'ta, önizleme listeleriyle açık", () => {
   assert.match(TOML, /^crons = \["17 \* \* \* \*", "\*\/5 \* \* \* \*"\]$/m);
   assert.equal(PUBLISH_CRON, "*/5 * * * *");
   const v = k => TOML.match(new RegExp(`^${k} = "([^"]*)"$`, "m"))?.[1];
   // 01.12.2026 App Review: yalnız app.socialmediacorner.co + instagram; brandcorner ve LinkedIn kapalı kalır
   assert.equal(v("PUBLISH_ENABLED"), "1");
   assert.equal(v("PUBLISH_SITES"), "app.socialmediacorner.co");
-  assert.equal(v("PUBLISH_PLATFORMS"), "instagram");
+  // 02.12.2026 TikTok Direct Post denetimi: tiktok eklendi (0027 uygulanmadan deploy edilmez)
+  assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
   // Meta onayı gelene kadar önizleme listesi dolu olmalı (boş = herkese açık)
   assert.match(v("IG_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  // TikTok denetimi bitene kadar önizleme dolu; sandbox listesi önizlemenin içinde kalır
+  assert.match(v("TT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  for (const id of (v("TT_SANDBOX") ?? "").split(",").filter(Boolean)) assert.ok(v("TT_ONIZLEME").split(",").includes(id));
   assert.equal(writeScope({ PUBLISH_ENABLED: v("PUBLISH_ENABLED"), PUBLISH_SITES: v("PUBLISH_SITES"), PUBLISH_PLATFORMS: v("PUBLISH_PLATFORMS") }, "brandcorner.co", "instagram"), null);
 });
 
@@ -1456,12 +1460,12 @@ test("TikTok yükleme: publish_id PUT'tan önce yazılır; PUT ağ/5xx → kontr
   // Öteki 4xx: basarisiz, publish_id atılır
   x = await run({ put: { status: 400, body: "" } });
   assert.deepEqual([x.out.to, x.out.code, x.row.container_id], ["basarisiz", "tt_upload_400", null]);
-  // TikTok publish_id'yi tanımıyor (yükleme hiç ulaşmadı): publish_id atılır, sonraki tur yeni yükleme
+  // TikTok publish_id'yi tanımıyor: kendiliğinden yeniden yüklenmez (çift gönderi riski), kontrol'e düşer, publish_id atılır
   const id = await ttJob(s, u);
   s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-yok' WHERE id = ?").run(id);
   const f3 = ttFake({ status: [ttErr("invalid_publish_id", 400), DONE] });
-  assert.deepEqual((await s.tick(f3)).done, [{ id, to: "planlandi", code: "tt_upload_missing" }]);
-  assert.deepEqual([s.row(id).container_id, s.row(id).attempts], [null, 1]);
+  assert.deepEqual((await s.tick(f3)).done, [{ id, to: "kontrol", code: "tt_upload_missing" }]);
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["kontrol", null]);
   assert.deepEqual(f3.calls.map(short), ["POST /post/publish/status/fetch/"]);
   // Bağdaştırıcı doğrudan: saveContainer PUT'tan önce çağrılır
   const order = [];

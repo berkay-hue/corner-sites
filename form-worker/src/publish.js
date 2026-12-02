@@ -382,7 +382,8 @@ async function approve(c, job, retry) {
   // yine düşer. Bu konteynerler hiç yayınlanmamıştır; kontrol'de konteyner kalır (çift gönderiyi already_published önler).
   // TikTok: publish_id yalnız TikTok'un kesin FAILED dediği işte atılır (tt_failed:*; video yayınlanmadı). Öteki hatalarda
   // (reconnect, max_attempts, yoklama hataları) video gönderilmiş olabilir: yeniden deneme aynı publish_id'yi yoklar.
-  // Yükleme hiç ulaşmadıysa (206/403/4xx PUT, invalid_publish_id) kimlik zaten finish'te atılmıştır (clear).
+  // Yükleme hiç ulaşmadıysa (206/403/4xx PUT) ya da TikTok kimliği tanımıyorsa (invalid_publish_id → kontrol) kimlik
+  // zaten finish'te atılmıştır (clear).
   const dropContainer = retry && job.state === "basarisiz" && (job.platform === "tiktok"
     ? /^tt_failed:/.test(job.last_error || "")
     : /^(ig_container_|stale$)/.test(job.last_error || ""));

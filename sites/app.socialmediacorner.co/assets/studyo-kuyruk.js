@@ -295,7 +295,7 @@
       tt_spam_risk_too_many_posts: L('TikTok hesabının günlük paylaşım sınırı doldu; bir saat sonra yeniden denenir.', 'The TikTok account\'s daily posting limit is reached; it will be retried in an hour.'),
       tt_spam_risk_text: L('TikTok açıklama metnini spam olarak değerlendirdi; metni değiştirip yeniden planla.', 'TikTok flagged the caption as spam; change the text and schedule it again.'),
       tt_spam_risk: L('TikTok spam koruması bu paylaşımı reddetti.', 'TikTok\'s spam protection rejected this post.'),
-      tt_upload_missing: L('TikTok yüklemeyi bulamadı; video yeniden yüklenecek.', 'TikTok could not find the upload; the video will be uploaded again.'),
+      tt_upload_missing: L('TikTok yüklemeyi bulamadı; gönderinin TikTok\'ta çıkıp çıkmadığını kontrol et, çıkmadıysa yeniden dene.', 'TikTok could not find the upload; check whether the post went out on TikTok and retry if it did not.'),
       tt_processing_timeout: L('TikTok videoyu uzun süredir işliyor; gönderinin TikTok\'ta çıkıp çıkmadığını kontrol et.', 'TikTok has been processing the video for a long time; check whether the post went out on TikTok.'),
       tt_reached_active_user_cap: L('TikTok uygulama başına günlük paylaşım sınırına ulaşıldı; bir saat sonra yeniden denenir.', 'TikTok\'s daily posting cap for the app is reached; it will be retried in an hour.'),
       tt_bad_response: L('TikTok beklenmeyen bir yanıt verdi.', 'TikTok returned an unexpected response.'),

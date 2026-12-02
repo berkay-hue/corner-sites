@@ -245,14 +245,15 @@ function streamBody(src, size) {
 
 // Yoklama: PUBLISH_COMPLETE → yayinlandi; FAILED → basarisiz tt_failed:<fail_reason> (yalnız bu önek yeniden denemede
 // publish_id'yi atar: TikTok kesin olarak yayınlamadı); işleniyor → 60 sn sonra yeni tur (deneme sayılmaz; 2 sa üst sınırı
-// publish.js hazırlığında). TikTok publish_id'yi tanımıyorsa (yükleme hiç ulaşmadı) publish_id atılır, yeni yükleme denenir.
+// publish.js hazırlığında). TikTok publish_id'yi tanımıyorsa iş kendiliğinden yeniden yüklenmez (video yine de çıkmış
+// olabilir: çift gönderi): kontrol'e düşer, publish_id atılır; kullanıcı TikTok'a bakıp "yeniden dene" derse yeni yükleme.
 // DOĞRULANMALI: POST /post/publish/status/fetch/ → data.{status, fail_reason, publicaly_available_post_id}; invalid_publish_id kodu
 async function ttPoll(f, token, publishId, pollWait, first) {
   let status = "";
   for (let i = 0; i < 2; i++) {
     if ((i || first) && pollWait) await sleep(pollWait);
     const r = await ttPost(f, "/post/publish/status/fetch/", token, { publish_id: publishId });
-    if (r.out?.code === "tt_invalid_publish_id") return { to: "planlandi", after: null, code: "tt_upload_missing", attempt: true, clear: true };
+    if (r.out?.code === "tt_invalid_publish_id") return { to: "kontrol", code: "tt_upload_missing", clear: true };
     if (r.out) return r.out.auth ? r.out : r.out.to === "basarisiz" ? r.out : { ...r.out, to: "planlandi", attempt: r.out.attempt ?? false };
     status = String(r.data.status ?? "");
     if (status === "PUBLISH_COMPLETE") {
