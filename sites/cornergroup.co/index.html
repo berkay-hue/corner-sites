@@ -210,6 +210,25 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .note li.is-off{opacity:0;transform:translateY(6px)}
 .note__t{display:block;font:500 13px/1.3 var(--sans)}
 .note__s{display:block;margin-top:2px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.jr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 76px 14px 20px}
+.jr span{position:relative;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden}
+.jr span.is-done{background:var(--accent)}
+.jr span.is-now::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(.45);transform-origin:left}
+.run li.is-now{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.run li.is-now .dot{background:var(--accent);color:#0b0c0e}
+.run li.is-next .dot{border-style:dashed;background:var(--panel)}
+.run li.is-next .run__name{color:var(--soft)}
+.chip--run{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--ink)}
+.chip--run::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.chip--wait{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .is-live .jr span.is-now::after{animation:jr-fill 2.4s var(--ease-out) infinite}
+  .is-live .run li.is-now .dot{animation:dot-ping 2.4s ease-out infinite}
+  .is-live .chip--run::before{animation:chip-blink 1.2s ease-in-out infinite}
+}
+@keyframes jr-fill{0%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+@keyframes dot-ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}70%,100%{box-shadow:0 0 0 10px transparent}}
+@keyframes chip-blink{50%{opacity:.35}}
 .pause{position:absolute;right:16px;bottom:16px;z-index:3;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform 120ms var(--ease-out)}
 .pause::before{content:"";position:absolute;inset:-4px}
 .pause svg{width:14px;height:14px}
@@ -219,12 +238,13 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
   .hero__text{grid-column:1/span 5;align-self:center}
   .hero__art{grid-column:7/span 6;margin-top:0;height:calc(100svh - 184px);min-height:520px;max-height:800px}
   .win{top:48px}
-  .run li{height:54px}
-  .run li:not(:last-child) .dot::after{height:29px}
+  .run li{height:64px}
+  .run li:not(:last-child) .dot::after{height:39px}
 }
 @media (min-width:1024px) and (max-height:859px){
-  .run li{height:46px}
-  .run li:not(:last-child) .dot::after{height:21px}
+  .jr{padding-bottom:10px}
+  .run li{height:52px}
+  .run li:not(:last-child) .dot::after{height:27px}
   .note__s{display:none}
 }
 @media (min-width:1024px) and (max-height:759px){.note,.hero__art .pause{display:none}}
@@ -240,6 +260,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
   .win{left:16px;top:16px;right:16px;bottom:-28px;box-shadow:0 16px 32px -12px rgb(60 38 0/.35)}
   .win__bar{height:44px;padding:0 12px 0 16px}
   .win__brand{display:none}
+  .jr{padding:0 12px 12px 16px}
   .run li{height:52px;padding:0 12px 0 16px}
   .run li:not(:last-child) .dot::after{height:27px}
 }
@@ -642,24 +663,24 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 <p class="hero__proof" data-e style="--e:2">5+ ülkede 100+ partner</p>
 </div>
 <div class="hero__art" data-loop>
-<div class="hero__scene" role="img" aria-label="Sales Corner'da çalışan Toplantı Briefing v10 akışı: altı adım tamamlandı, sonuç e-postayla gönderildi.">
+<div class="hero__scene" role="img" aria-label="Corner Group örnek büyüme akışı: SAAS Corner yeni müşteri adayını buluyor, Sales Corner toplantıyı hazırlıyor, CRM Corner fırsatı takip ediyor, Social Media Corner içeriği üretiyor, Brand Corner influencer kampanyası sırada.">
 <div class="win">
-<div class="win__bar"><span class="win__t">Sales Corner · Toplantı Briefing v10</span><span class="chip win__brand">Örnek akış</span></div>
+<div class="win__bar"><span class="win__t">Corner Group · Uçtan uca büyüme</span><span class="chip win__brand">Örnek akış</span></div>
+<div class="jr" aria-hidden="true"><span class="is-done"></span><span class="is-done"></span><span class="is-done"></span><span class="is-now"></span><span></span></div>
 <ol class="run">
-<li><span class="dot">1</span><div><span class="run__name">Webhook</span><span class="run__act">Form / API</span></div><span class="chip chip--ok">Tamamlandı</span></li>
-<li><span class="dot">2</span><div><span class="run__name">Apollo Lookup</span><span class="run__act">Şirket verisi çek</span></div><span class="chip chip--ok">Tamamlandı</span></li>
-<li><span class="dot">3</span><div><span class="run__name">Web Scrape</span><span class="run__act">Site analizi</span></div><span class="chip chip--ok">Tamamlandı</span></li>
-<li><span class="dot">4</span><div><span class="run__name">Gemini AI</span><span class="run__act">Brief üret</span></div><span class="chip chip--ok">Tamamlandı</span></li>
-<li><span class="dot">5</span><div><span class="run__name">Google Slides</span><span class="run__act">Sunum oluştur</span></div><span class="chip chip--ok">Tamamlandı</span></li>
-<li><span class="dot">6</span><div><span class="run__name">Gmail</span><span class="run__act">Toplantı için gönder</span></div><span class="chip chip--ok">Tamamlandı</span></li>
+<li><span class="dot">1</span><div><span class="run__name">SAAS Corner</span><span class="run__act">Hedef liste ve ilk temas</span></div><span class="chip chip--ok">Tamamlandı</span></li>
+<li><span class="dot">2</span><div><span class="run__name">Sales Corner</span><span class="run__act">Toplantı öncesi AI brief</span></div><span class="chip chip--ok">Tamamlandı</span></li>
+<li><span class="dot">3</span><div><span class="run__name">CRM Corner</span><span class="run__act">Fırsat kaydı ve takip</span></div><span class="chip chip--ok">Tamamlandı</span></li>
+<li class="is-now"><span class="dot">4</span><div><span class="run__name">Social Media Corner</span><span class="run__act">Reels ve içerik takvimi</span></div><span class="chip chip--run">Çalışıyor</span></li>
+<li class="is-next"><span class="dot">5</span><div><span class="run__name">Brand Corner</span><span class="run__act">Influencer kampanyası</span></div><span class="chip chip--wait">Sırada</span></li>
 </ol>
 </div>
 <div class="note">
-<div class="note__h"><span>Çalışma kaydı</span><span class="chip chip--ok">başarılı</span></div>
+<div class="note__h"><span>Ortak kayıt</span><span class="chip chip--ok">5 şirket · tek ekip</span></div>
 <ul>
-<li data-step><span class="note__t">Webhook tetiklendi</span><span class="note__s">Apollo veri çekildi · 1.2sn</span></li>
-<li data-step><span class="note__t">Gemini brief üretti</span><span class="note__s">28 satır içerik · 3.4sn</span></li>
-<li data-step><span class="note__t">Google Slides güncellendi</span><span class="note__s">Mail gönderildi · başarılı</span></li>
+<li data-step><span class="note__t">SAAS Corner → Sales Corner</span><span class="note__s">Toplantı talebi aktarıldı</span></li>
+<li data-step><span class="note__t">CRM Corner'a işlendi</span><span class="note__s">Fırsat aşaması: teklif</span></li>
+<li data-step><span class="note__t">Social Media Corner başladı</span><span class="note__s">Reels taslağı onayda</span></li>
 </ul>
 </div>
 </div>
@@ -1044,7 +1065,7 @@ steps.forEach(function(s,i){timers.push(setTimeout(function(){s.classList.remove
 timers.push(setTimeout(cycle,300+steps.length*700))}
 function cycle(){clear();show();timers.push(setTimeout(play,1600))}
 function stop(){clear();show()}
-function sync(){if(paused||!seen||d.hidden)stop();else cycle()}
+function sync(){var on=!(paused||!seen||d.hidden);art.classList.toggle('is-live',on);if(on)cycle();else stop()}
 btn.hidden=false;btn.innerHTML=PAUSE;
 btn.addEventListener('click',function(){paused=!paused;btn.innerHTML=paused?PLAY:PAUSE;btn.setAttribute('aria-label',paused?'Animasyonu oynat':'Animasyonu durdur');sync()});
 art.addEventListener('pointerenter',function(){if(!paused&&seen)play()});
