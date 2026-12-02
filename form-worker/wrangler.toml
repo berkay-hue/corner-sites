@@ -100,9 +100,23 @@ GEN_STOCK_TRIAL_PER_DAY_GLOBAL = "200"
 # uçlar 503 not_ready. PUBLISH_PER_RUN: bir cron turunda en çok kaç iş (kod üst sınırı 6; istek/D1 bütçesinden ayrıca
 # kısılır). LinkedIn/Instagram yazma izinleri (w_member_social, instagram_business_content_publish) ayrı adımdır (A7-2).
 # 01.12.2026: Meta App Review için app.socialmediacorner.co + instagram açıldı; IG_ONIZLEME listesi dışındakilere seçenek görünmez.
+# TikTok (Content Posting API Direct Post, FILE_UPLOAD): PUBLISH_PLATFORMS'a "tiktok" eklenince açılır. Önce
+# migrations/0027_publish_tiktok.sql uygulanmalı (0027 yokken "tiktok" eklenmez; IG/LinkedIn 0027'siz de çalışır).
+# Paylaşım izni (video.publish) TikTok kartındaki "Paylaşım izni ver" ile ayrıca istenir. TikTok uygulama denetimi (audit)
+# bitmeden yalnız SELF_ONLY paylaşılabilir ve hesap gizli olmalı (DOĞRULANMALI).
+# TT_ONIZLEME (isteğe bağlı, burada tanımlı değil = boş = herkes): doluysa TikTok paylaşımı/izni yalnız bu kullanıcı
+# id'lerine (virgüllü) açılır. Ör. TT_ONIZLEME = "6"
+# TT_SANDBOX (isteğe bağlı, boş = kimse): listedeki kullanıcı id'leri TikTok'a SANDBOX uygulamasıyla bağlanır (Direct Post
+# denetimi için demo kaydı). TIKTOK_SANDBOX_CLIENT_KEY + TIKTOK_SANDBOX_CLIENT_SECRET secret'ları ikisi de girilmeden etkisiz.
+# Listedeyken o kullanıcının TikTok analitik senkronu da sandbox token'ıyla çalışır. Listeye girince VE çıkınca TikTok
+# hemen yeniden bağlanmalı (eski uygulamanın token'ı öteki anahtarla yenilenemez). DİKKAT: open_id uygulamaya özel; geçişte
+# yeniden bağlama o kullanıcının TikTok gönderi/ölçüm geçmişini siler (finishOAuth). Yalnız TikTok verisi olmayan kullanıcı
+# listeye konur (02.12.2026: 6'da TikTok hesabı yok; TikTok verisi olan tek hesap kullanıcı 1'de).
 PUBLISH_ENABLED = "1"
 PUBLISH_SITES = "app.socialmediacorner.co"
-PUBLISH_PLATFORMS = "instagram"
+PUBLISH_PLATFORMS = "instagram,tiktok"
+TT_ONIZLEME = "6"
+TT_SANDBOX = "6"
 PUBLISH_PER_RUN = "3"
 # app.socialmediacorner.co hesapları (/auth/*, /app/*; src/sites.js, A5-1). AUTH_HOSTS burada yazılmaz, varsayılan
 # brandcorner.co kalır. "0": app 403 origin (bugünkü davranış). "preview": yalnız <dal>.web-smcapp.pages.dev önizlemesi.

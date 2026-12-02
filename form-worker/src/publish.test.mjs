@@ -26,6 +26,7 @@ const SCHEMA = read("../schema.sql");
 const MIGRATIONS = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes"].map(n => read(`../migrations/${n}.sql`));
 const PUBLISH_SQL = read("../migrations/0016_publish.sql");
 const MEDIA_TYPE_SQL = read("../migrations/0026_publish_media_type.sql");
+const TIKTOK_SQL = read("../migrations/0027_publish_tiktok.sql");
 const TOML = read("../wrangler.toml");
 
 // D1 sahtesi. batch tek işlem ve kesintisiz (BEGIN … COMMIT arasında await yok): D1 gibi eşzamanlı turlar araya giremez.
@@ -73,16 +74,25 @@ const LI_OK = (id = "urn:li:share:7001") => ({ status: 201, headers: { "x-restli
 const IG_LIMIT = (used = 0) => ({ body: { data: [{ quota_usage: used, config: { quota_total: 50 } }] } });
 const IG_OK = (container = "C1", media = "M1") => [IG_LIMIT(), { body: { id: container } }, { body: { status_code: "FINISHED" } }, { body: { id: media } }];
 
-function setup(extra = {}) {
+// 0027 öncesi tablo (canlıdaki gibi: 0016 + 0026; tiktok CHECK'i ve platform_opts yok)
+function oldDb() {
   const db = freshDb();
+  db.exec("DROP TABLE publish_events; DROP TABLE publish_jobs;");
+  db.exec(PUBLISH_SQL);
+  db.exec(MEDIA_TYPE_SQL);
+  return db;
+}
+
+function setup(extra = {}, { old = false } = {}) {
+  const db = old ? oldDb() : freshDb();
   const c = counted(d1(db));
   const env = { DB: c.db, DEV_ORIGINS: ORIGIN, ALLOWED_HOSTS: SITE, OAUTH_TOKEN_KEY: KEY, ...ON, ...extra };
   let seq = 0;
-  const call = async (method, path, { token, body, origin = ORIGIN, e = env } = {}) => {
+  const call = async (method, path, { token, body, origin = ORIGIN, e = env, f } = {}) => {
     const headers = { "content-type": "application/json" };
     if (token) headers.authorization = `Bearer ${token}`;
     const req = new Request(`https://forms.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    const res = await publish(req, new URL(req.url), e, origin);
+    const res = await (f ? publish(req, new URL(req.url), e, origin, f) : publish(req, new URL(req.url), e, origin));
     return { status: res.status, body: await res.json(), headers: res.headers };
   };
   const user = (email, site = SITE) => {
@@ -121,13 +131,16 @@ const near = (v, want, tol = 3) => assert.ok(Math.abs(v - want) <= tol, `${v} �
 
 // ---- migration, yapılandırma, kapılar ----
 
-test("migration: 0016 iki kez + 0026 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
+test("migration: 0016 iki kez + 0026 ve 0027 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
   const a = new DatabaseSync(":memory:");
   a.exec(SCHEMA);
   const b = new DatabaseSync(":memory:");
+  // 0027 RENAME'i yabancı anahtar hedeflerini denetler: canlıdaki gibi users ve social_accounts var
+  b.exec("CREATE TABLE users (id INTEGER PRIMARY KEY); CREATE TABLE social_accounts (id INTEGER PRIMARY KEY);");
   b.exec(PUBLISH_SQL);
   b.exec(PUBLISH_SQL);
   b.exec(MEDIA_TYPE_SQL); // ALTER: tekrar çalıştırılamaz
+  b.exec(TIKTOK_SQL); // tablo yeniden kurulur (tek seferlik)
   const info = (db, t) => db.prepare(`PRAGMA table_info(${t})`).all().map(r => ({ ...r }));
   const idx = (db, t) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY name").all(t).map(r => r.name);
   for (const t of ["publish_jobs", "publish_events"]) {
@@ -138,36 +151,41 @@ test("migration: 0016 iki kez + 0026 bir kez uygulanır, schema.sql ile aynı ta
   assert.match(SCHEMA, /CREATE TABLE IF NOT EXISTS publish_jobs/);
   assert.match(SCHEMA, /0016_publish\.sql/);
   assert.match(SCHEMA, /0026_publish_media_type\.sql/);
+  assert.match(SCHEMA, /0027_publish_tiktok\.sql/);
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
-test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC Instagram'da ve IG_ONIZLEME listesiyle açık", () => {
+test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC Instagram + TikTok'ta, önizleme listeleriyle açık", () => {
   assert.match(TOML, /^crons = \["17 \* \* \* \*", "\*\/5 \* \* \* \*"\]$/m);
   assert.equal(PUBLISH_CRON, "*/5 * * * *");
   const v = k => TOML.match(new RegExp(`^${k} = "([^"]*)"$`, "m"))?.[1];
   // 01.12.2026 App Review: yalnız app.socialmediacorner.co + instagram; brandcorner ve LinkedIn kapalı kalır
   assert.equal(v("PUBLISH_ENABLED"), "1");
   assert.equal(v("PUBLISH_SITES"), "app.socialmediacorner.co");
-  assert.equal(v("PUBLISH_PLATFORMS"), "instagram");
+  // 02.12.2026 TikTok Direct Post denetimi: tiktok eklendi (0027 uygulanmadan deploy edilmez)
+  assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
   // Meta onayı gelene kadar önizleme listesi dolu olmalı (boş = herkese açık)
   assert.match(v("IG_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  // TikTok denetimi bitene kadar önizleme dolu; sandbox listesi önizlemenin içinde kalır
+  assert.match(v("TT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
+  for (const id of (v("TT_SANDBOX") ?? "").split(",").filter(Boolean)) assert.ok(v("TT_ONIZLEME").split(",").includes(id));
   assert.equal(writeScope({ PUBLISH_ENABLED: v("PUBLISH_ENABLED"), PUBLISH_SITES: v("PUBLISH_SITES"), PUBLISH_PLATFORMS: v("PUBLISH_PLATFORMS") }, "brandcorner.co", "instagram"), null);
 });
 
 test("gates: liste normalize, bilinmeyen platform atılır, PUBLISH_PER_RUN 1..6", () => {
-  assert.deepEqual(gates({ PUBLISH_ENABLED: "1", PUBLISH_SITES: " BrandCorner.co ,x.co,", PUBLISH_PLATFORMS: "linkedin, tiktok", PUBLISH_PER_RUN: "99" }),
+  assert.deepEqual(gates({ PUBLISH_ENABLED: "1", PUBLISH_SITES: " BrandCorner.co ,x.co,", PUBLISH_PLATFORMS: "linkedin, youtube", PUBLISH_PER_RUN: "99" }),
     { sites: ["brandcorner.co", "x.co"], platforms: ["linkedin"], perRun: 6 });
   for (const [v, want] of [["0", 3], ["abc", 3], [undefined, 3], ["2", 2], ["6", 6]]) {
     assert.equal(gates({ ...ON, PUBLISH_PER_RUN: v }).perRun, want, String(v));
   }
-  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: "true" }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "tiktok" }]) {
+  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: "true" }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "youtube" }]) {
     assert.equal(gates({ ...ON, ...off }), null, JSON.stringify(off));
   }
 });
 
 test("kapı kapalıyken: cron 0 D1 + 0 dış istek, uçlar 503 not_ready (D1'e dokunmadan)", async () => {
-  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: undefined }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "tiktok" }]) {
+  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: undefined }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "youtube" }]) {
     const s = setup(off);
     const u = s.user("a@x.co");
     const f = fakeProvider([]);
@@ -661,7 +679,7 @@ test("IG video: REELS konteyneri (video_url, share_to_feed), IN_PROGRESS → pla
 });
 
 test("IG video sağlayıcı: ilk yoklamadan önce de beklenir, ERROR/EXPIRED basarisiz; COST değişmez", async () => {
-  assert.deepEqual(COST, { linkedin: 1, instagram: 6 });
+  assert.deepEqual(COST, { linkedin: 1, instagram: 6, tiktok: 7 });
   const base = { account_external_id: "1789", body: "Reel", media_url: "https://cdn.example.com/klip.mp4", container_id: "C1" };
   const run = async (media_type, statuses) => {
     const f = fakeProvider([IG_LIMIT(), ...statuses.map(x => ({ body: { status_code: x } }))]);
@@ -1201,4 +1219,640 @@ test("OAuth yazma kapsamını yalnız kuyruk o site ve platform için açıkken 
   const go = async site => scopeOf(await startOAuth(s.env, u.id, "linkedin", { api: "https://forms.test", origin: ORIGIN, site, user: {} }));
   assert.equal(await go(SITE), `${base.li} w_member_social`);
   assert.equal(await go("saascorner.co"), base.li);
+});
+
+// ---- TikTok (0027): Content Posting API, Direct Post, FILE_UPLOAD ----
+
+const { TT_API, TT_MAX_BYTES, tiktok } = await import("./publish-providers.js");
+const { cleanOpts } = await import("./publish.js");
+const TT_ON = { PUBLISH_PLATFORMS: "linkedin,instagram,tiktok", TIKTOK_CLIENT_KEY: "ck-test", TIKTOK_CLIENT_SECRET: "cs-test" };
+const TT_SCOPE = "user.info.basic,video.publish";
+const VIDEO = "https://cdn.example.com/klip.mp4";
+const UPLOAD = "https://open-upload.tiktokapis.com/video/?upload_id=1&upload_token=x";
+const PUB_ID = "v_pub_file~v2-1.123";
+// Sahte TikTok yanıtları (biçimler DOĞRULANMALI; yalnız bağdaştırıcının okuduğu alanlar)
+const ttOk = data => ({ body: { data, error: { code: "ok", message: "" } } });
+const ttErr = (code, status = 400) => ({ status, body: { data: {}, error: { code, message: "sahte hata" } } });
+const CREATOR = (o = {}) => ttOk({
+  creator_nickname: "Corner", creator_username: "corner", creator_avatar_url: "https://p16.tiktokcdn.com/a.jpg",
+  privacy_level_options: ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"],
+  comment_disabled: false, duet_disabled: false, stitch_disabled: true, max_video_post_duration_sec: 600, ...o,
+});
+const MEDIA = (size = 1000, len = size) => ({ body: "v".repeat(size), headers: { "content-length": String(len), "content-type": "video/mp4" } });
+const DONE = ttOk({ status: "PUBLISH_COMPLETE", publicaly_available_post_id: [7300000000001] });
+// Adrese göre yanıtlayan sahte: değer dizi ise sırayla tüketilir (son eleman kalır)
+function ttFake(r = {}) {
+  const q = {};
+  const pick = (k, def) => {
+    const v = r[k] ?? def;
+    if (!Array.isArray(v)) return v;
+    q[k] ??= [...v];
+    return q[k].length > 1 ? q[k].shift() : q[k][0];
+  };
+  return fakeProvider(url => {
+    if (url === `${TT_API}/post/publish/creator_info/query/`) return pick("creator", CREATOR());
+    if (url === VIDEO) return pick("media", MEDIA());
+    if (url === `${TT_API}/post/publish/video/init/`) return pick("init", ttOk({ publish_id: PUB_ID, upload_url: UPLOAD }));
+    if (url === UPLOAD) return pick("put", { status: 201 });
+    if (url === `${TT_API}/post/publish/status/fetch/`) return pick("status", DONE);
+    if (url === `${TT_API}/oauth/token/`) return pick("token", { body: { access_token: "tok-yeni", refresh_token: "rt-2", expires_in: 86400, token_type: "Bearer" } });
+    throw new Error(`beklenmeyen adres ${url}`);
+  });
+}
+const short = c => `${c.method} ${c.url.startsWith(TT_API) ? c.url.slice(TT_API.length) : c.url}`;
+let ttSeq = 0;
+// TikTok işi: oluştur (+ ayarlar), gönder, onayla
+async function ttJob(s, u, o = {}) {
+  const n = ++ttSeq; // idem_key = hesap|gövde|run_at: aynı saniyede aynı gövde çift sayılır
+  const body = { rid: o.rid ?? `tt-${n}`, platform: "tiktok", body: o.body ?? `TikTok klibi ${n}`, media_url: o.media_url ?? VIDEO };
+  if (o.opts !== null) body.platform_opts = o.opts ?? { privacy_level: "SELF_ONLY" };
+  const id = ok(await s.call("POST", "/publish/jobs", { token: u.token, body })).body.job.id;
+  if (o.approve === false) return id;
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+  return id;
+}
+async function ttSetup(extra = {}, o = {}) {
+  const s = setup({ ...TT_ON, ...extra }, o);
+  const u = s.user("t@x.co");
+  const acc = await s.connect(u, "tiktok", "tt-open-1", { scope: TT_SCOPE, ...o.conn });
+  return { s, u, acc };
+}
+const setRefresh = async (s, u, { rt = "rt-1", expires = "+5 minutes" } = {}) => s.db
+  .prepare("UPDATE oauth_tokens SET refresh_token = ?, expires_at = datetime('now', ?) WHERE user_id = ? AND platform = 'tiktok'")
+  .run(await encrypt(s.env, rt), expires, u.id);
+const badCode = code => e => { assert.equal(e.code, code); return true; };
+
+test("TikTok cleanOpts: privacy varsayılansız, yorum/Duet/Stitch kapalı başlar, sabit anahtar sırası, markalı içerik gizli olamaz", () => {
+  assert.equal(cleanOpts(null), null);
+  assert.equal(cleanOpts(undefined), null);
+  assert.equal(cleanOpts({}), JSON.stringify({ privacy_level: null, disable_comment: true, disable_duet: true, disable_stitch: true,
+    brand_organic_toggle: false, brand_content_toggle: false, is_aigc: false }));
+  // Girdi sırası özetten bağımsız; duration_sec 0,1 sn'ye yuvarlanır
+  assert.equal(cleanOpts({ is_aigc: true, duration_sec: 12.345, disable_comment: false, privacy_level: "PUBLIC_TO_EVERYONE", brand_content_toggle: true }),
+    JSON.stringify({ privacy_level: "PUBLIC_TO_EVERYONE", disable_comment: false, disable_duet: true, disable_stitch: true,
+      brand_organic_toggle: false, brand_content_toggle: true, is_aigc: true, duration_sec: 12.3 }));
+  assert.equal(JSON.parse(cleanOpts({ privacy_level: "" })).privacy_level, null);
+  for (const v of ["x", 1, [], { privacy_level: "EVERYONE" }, { disable_comment: "yes" }, { is_aigc: 1 }, { duration_sec: 0 },
+    { duration_sec: -3 }, { duration_sec: 36001 }, { duration_sec: "abc" }]) {
+    assert.throws(() => cleanOpts(v), badCode("platform_opts"), JSON.stringify(v));
+  }
+  assert.throws(() => cleanOpts({ privacy_level: "SELF_ONLY", brand_content_toggle: true }), badCode("tt_branded_private"));
+  assert.ok(cleanOpts({ privacy_level: "SELF_ONLY", brand_organic_toggle: true }));
+});
+
+test("TikTok uçları: kapı, yalnız video, ayarsız onay tt_opts, düzenleme yeniden onay ister, yazma kapsamı, liste platforms + TT_ONIZLEME", async () => {
+  // PUBLISH_PLATFORMS'ta tiktok yok: 400 platform, liste vermez
+  {
+    const s = setup();
+    const u = s.user("a@x.co");
+    await s.connect(u, "tiktok", "tt-open-1", { scope: TT_SCOPE });
+    fails(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "t1", platform: "tiktok", body: "x", media_url: VIDEO, platform_opts: { privacy_level: "SELF_ONLY" } } }), 400, "platform");
+    assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.platforms, ["linkedin", "instagram"]);
+  }
+  const { s, u } = await ttSetup();
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.platforms, ["linkedin", "instagram", "tiktok"]);
+  const post = body => s.call("POST", "/publish/jobs", { token: u.token, body: { platform: "tiktok", body: "Klip", ...body } });
+  fails(await post({ rid: "g1", media_url: VIDEO, media_type: "image" }), 400, "media_type");
+  fails(await post({ rid: "g2", media_url: "https://cdn.example.com/a.jpg" }), 400, "media_type");
+  fails(await post({ rid: "g3", media_url: VIDEO, platform_opts: { privacy_level: "HERKES" } }), 400, "platform_opts");
+  fails(await post({ rid: "g4", media_url: VIDEO, platform_opts: { privacy_level: "SELF_ONLY", brand_content_toggle: true } }), 400, "tt_branded_private");
+  // Uzantısız medya video sayılır; ayarsız taslak açılır (privacy yok)
+  const j = ok(await post({ rid: "g5", media_url: "https://cdn.example.com/klip" })).body.job;
+  assert.equal(j.media_type, "video");
+  assert.equal(j.platform_opts, null);
+  ok(await s.call("POST", `/publish/jobs/${j.id}/submit`, { token: u.token }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "tt_opts");
+  // privacy_level boş ayarla da onay yok
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { disable_comment: false } } }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "tt_opts");
+  const e1 = ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { privacy_level: "SELF_ONLY" } } })).body.job;
+  assert.equal(e1.state, "onay_bekliyor");
+  assert.deepEqual(e1.platform_opts, { privacy_level: "SELF_ONLY", disable_comment: true, disable_duet: true, disable_stitch: true,
+    brand_organic_toggle: false, brand_content_toggle: false, is_aigc: false });
+  assert.equal(ok(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } })).body.job.state, "planlandi");
+  const h1 = s.row(j.id).body_hash;
+  // Onaydan sonra ayar değişirse onay düşer (ayarlar özette)
+  const e2 = ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { privacy_level: "PUBLIC_TO_EVERYONE" } } })).body.job;
+  assert.equal(e2.state, "onay_bekliyor");
+  assert.notEqual(s.row(j.id).body_hash, h1);
+  assert.equal(s.row(j.id).approved_hash, null);
+  // Ayar verilmeden düzenleme eski ayarı korur
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { body: "Yeni metin" } }));
+  assert.equal(JSON.parse(s.row(j.id).platform_opts).privacy_level, "PUBLIC_TO_EVERYONE");
+  // TikTok'ta medya kaldırılamaz değil ama onay medyasız olmaz
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { media_url: null } }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "media_url");
+  // Yazma kapsamı yok (yalnız okuma bağlantısı): 409 reconnect_required
+  const v = s.user("v@x.co");
+  await s.connect(v, "tiktok", "tt-open-2", { scope: "user.info.basic,user.info.profile,video.list" });
+  const vj = await ttJob(s, v, { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${vj}/submit`, { token: v.token }));
+  fails(await s.call("POST", `/publish/jobs/${vj}/approve`, { token: v.token, body: { run_at: isoAgo(60) } }), 409, "reconnect_required");
+  // Instagram işinde platform_opts yok sayılır
+  await s.connect(u, "instagram", "ig-1");
+  const ig = ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "ig1", platform: "instagram", body: "x", media_url: "https://cdn.example.com/a.jpg", platform_opts: { privacy_level: "SELF_ONLY" } } })).body.job;
+  assert.equal("platform_opts" in ig, false);
+  assert.equal(s.row(ig.id).platform_opts, null);
+  // TT_ONIZLEME: listede olmayan kullanıcıya TikTok kapalı (liste, açma, onay), öteki platformlar açık
+  const e = { ...s.env, TT_ONIZLEME: "99999" };
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token, e })).body.platforms, ["linkedin", "instagram"]);
+  fails(await s.call("POST", "/publish/jobs", { token: u.token, e, body: { rid: "g9", platform: "tiktok", body: "x", media_url: VIDEO } }), 400, "platform");
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { media_url: VIDEO } }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, e, body: { run_at: isoAgo(60) } }), 400, "platform");
+  const e2b = { ...s.env, TT_ONIZLEME: ` 99999 , ${u.id} ` };
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token, e: e2b })).body.platforms, ["linkedin", "instagram", "tiktok"]);
+  ok(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, e: e2b, body: { run_at: isoAgo(60) } }));
+});
+
+test("TikTok tur: creator_info → medya GET → video/init (tek parça) → akışlı PUT → status; publish_id container_id'de, gönderi kimliği remote_id", async () => {
+  const { s, u } = await ttSetup();
+  const id = await ttJob(s, u, { body: "TikTok klibi", opts: { privacy_level: "PUBLIC_TO_EVERYONE", disable_comment: false, disable_stitch: false, is_aigc: true } });
+  const f = ttFake();
+  const r = await s.tick(f);
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.equal(r.sub, 5);
+  assert.deepEqual(f.calls.map(short), ["POST /post/publish/creator_info/query/", `GET ${VIDEO}`, "POST /post/publish/video/init/", `PUT ${UPLOAD}`,
+    "POST /post/publish/status/fetch/"]);
+  for (const i of [0, 2, 4]) assert.equal(f.calls[i].headers.authorization, `Bearer tok-tiktok-${u.id}`);
+  assert.equal(f.calls[1].headers.authorization, undefined); // medya adresine token gitmez
+  assert.equal(f.calls[3].headers.authorization, undefined); // upload_url imzalı; token gitmez
+  // Hesap Stitch'i kapattıysa kullanıcı açsa da kapalı gider
+  assert.deepEqual(JSON.parse(f.calls[2].body), {
+    post_info: { title: "TikTok klibi", privacy_level: "PUBLIC_TO_EVERYONE", disable_comment: false, disable_duet: true, disable_stitch: true,
+      brand_organic_toggle: false, brand_content_toggle: false, is_aigc: true },
+    source_info: { source: "FILE_UPLOAD", video_size: 1000, chunk_size: 1000, total_chunk_count: 1 },
+  });
+  assert.deepEqual(f.calls[3].headers, { "content-type": "video/mp4", "content-length": "1000", "content-range": "bytes 0-999/1000" });
+  assert.equal(f.calls[3].body, "v".repeat(1000)); // medya gövdesi aynen akar
+  assert.deepEqual(JSON.parse(f.calls[4].body), { publish_id: PUB_ID });
+  const row = s.row(id);
+  assert.equal(row.state, "yayinlandi");
+  assert.equal(row.remote_id, "7300000000001");
+  assert.equal(row.container_id, PUB_ID);
+  assert.equal(row.attempts, 0);
+  // Gönderi kimliği henüz yoksa publish_id kalır
+  const id2 = await ttJob(s, u);
+  const f2 = ttFake({ status: ttOk({ status: "PUBLISH_COMPLETE" }) });
+  assert.deepEqual((await s.tick(f2)).done, [{ id: id2, to: "yayinlandi", code: null }]);
+  assert.equal(s.row(id2).remote_id, PUB_ID);
+  // Dosya türü uzantıdan (sunucu türü vermezse)
+  const id3 = await ttJob(s, u, { media_url: "https://cdn.example.com/klip.mov" });
+  const f3 = fakeProvider(url => url === "https://cdn.example.com/klip.mov" ? { body: "abc", headers: { "content-length": "3" } } : null);
+  const f3b = ttFake();
+  const both = (url, init) => (url.endsWith(".mov") ? f3(url, init) : f3b(url, init));
+  await s.tick(both);
+  assert.equal(f3b.calls.find(c => c.url === UPLOAD).headers["content-type"], "video/quicktime");
+  assert.equal(s.row(id3).state, "yayinlandi");
+});
+
+test("TikTok sonuçları: FAILED → tt_failed:<neden>; yeniden deneme yalnız onda publish_id'yi atar, max_attempts/reconnect'te korur ve yalnız yoklar", async () => {
+  const { s, u } = await ttSetup();
+  const id = await ttJob(s, u);
+  const f = ttFake({ status: ttOk({ status: "FAILED", fail_reason: "file_format_check_failed" }) });
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "basarisiz", code: "tt_failed:file_format_check_failed" }]);
+  assert.equal(s.row(id).container_id, PUB_ID);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: {} }));
+  assert.equal(s.row(id).state, "planlandi");
+  assert.equal(s.row(id).container_id, null);
+  // Yoklama hatalarıyla deneme sınırına düşen iş: video gönderilmiş olabilir, publish_id kalır ve yalnız yoklanır
+  s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', container_id = 'pub-keep-1', last_error = 'max_attempts:tt_500' WHERE id = ?").run(id);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: {} }));
+  assert.equal(s.row(id).container_id, "pub-keep-1");
+  const f2 = ttFake();
+  assert.deepEqual((await s.tick(f2)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f2.calls.map(short), ["POST /post/publish/status/fetch/"]);
+  assert.deepEqual(JSON.parse(f2.calls[0].body), { publish_id: "pub-keep-1" });
+  // Yoklamada yeniden bağlanma hatası (reconnect) ya da öteki hatalar: video gönderilmiş olabilir, publish_id kalır
+  for (const err of ["reconnect", "tt_500", "stale"]) {
+    s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', container_id = 'pub-keep-2', last_error = ? WHERE id = ?").run(err, id);
+    ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token, body: {} }));
+    assert.equal(s.row(id).container_id, "pub-keep-2", err);
+  }
+});
+
+test("TikTok yükleme: publish_id PUT'tan önce yazılır; PUT ağ/5xx → kontrol (publish_id kalır, yeniden deneme yalnız yoklar), 206/4xx atar", async () => {
+  const { s, u } = await ttSetup();
+  const run = async r => {
+    const id = await ttJob(s, u);
+    const f = ttFake(r);
+    const out = (await s.tick(f)).done[0];
+    const row = s.row(id);
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id); // devre kesiciye takılmasın
+    return { out, row, calls: f.calls.map(short), id };
+  };
+  // PUT ağ hatası: yanıt yok, video ulaşmış olabilir → kontrol, publish_id kayıtlı
+  let x = await run({ put: { throw: "network" } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.container_id], ["kontrol", "tt_upload_network", PUB_ID]);
+  // kontrol'den yeniden deneme yeniden yüklemez: aynı publish_id yoklanır
+  s.db.prepare("UPDATE publish_jobs SET state = 'kontrol' WHERE id = ?").run(x.id);
+  ok(await s.call("POST", `/publish/jobs/${x.id}/retry`, { token: u.token, body: {} }));
+  assert.equal(s.row(x.id).container_id, PUB_ID);
+  const f2 = ttFake();
+  assert.deepEqual((await s.tick(f2)).done, [{ id: x.id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f2.calls.map(short), ["POST /post/publish/status/fetch/"]);
+  // PUT 5xx: kontrol, publish_id kalır
+  x = await run({ put: { status: 502, body: "" } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.container_id], ["kontrol", "tt_upload_502", PUB_ID]);
+  // 206 eksik parça: yeniden denenir (deneme sayılır), publish_id atılır
+  x = await run({ put: { status: 206, body: "" } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.container_id, x.row.attempts], ["planlandi", "tt_upload_partial", null, 1]);
+  // Öteki 4xx: basarisiz, publish_id atılır
+  x = await run({ put: { status: 400, body: "" } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.container_id], ["basarisiz", "tt_upload_400", null]);
+  // TikTok publish_id'yi tanımıyor: kendiliğinden yeniden yüklenmez (çift gönderi riski), kontrol'e düşer, publish_id atılır
+  const id = await ttJob(s, u);
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-yok' WHERE id = ?").run(id);
+  const f3 = ttFake({ status: [ttErr("invalid_publish_id", 400), DONE] });
+  assert.deepEqual((await s.tick(f3)).done, [{ id, to: "kontrol", code: "tt_upload_missing" }]);
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["kontrol", null]);
+  assert.deepEqual(f3.calls.map(short), ["POST /post/publish/status/fetch/"]);
+  // Bağdaştırıcı doğrudan: saveContainer PUT'tan önce çağrılır
+  const order = [];
+  const f4 = ttFake();
+  const f4w = (url, init) => { if (init?.method === "PUT") order.push("put"); return f4(url, init); };
+  const out = await tiktok({ job: { media_type: "video", media_url: VIDEO, body: "x", platform_opts: JSON.stringify({ privacy_level: "SELF_ONLY" }) },
+    token: "t", f: f4w, pollWait: 0, saveContainer: async pid => { order.push(`save:${pid}`); } });
+  assert.equal(out.to, "yayinlandi");
+  assert.deepEqual(order, [`save:${PUB_ID}`, "put"]);
+});
+
+test("TikTok spam/sınır kodları: too_many_posts ve active_user_cap 1 sa sonra (deneme sayılmaz), spam_risk_text/spam_risk basarisiz", async () => {
+  const { s, u } = await ttSetup();
+  for (const [code, to, out] of [["spam_risk_too_many_posts", "planlandi", "tt_spam_risk_too_many_posts"],
+    ["reached_active_user_cap", "planlandi", "tt_reached_active_user_cap"], ["spam_risk_text", "basarisiz", "tt_spam_risk_text"],
+    ["spam_risk", "basarisiz", "tt_spam_risk"], ["spam_risk_user_banned_from_posting", "basarisiz", "tt_user_banned"]]) {
+    const id = await ttJob(s, u);
+    assert.deepEqual((await s.tick(ttFake({ init: ttErr(code, 403) }))).done, [{ id, to, code: out }], code);
+    if (to === "planlandi") { near(s.inSec(id), 3600); assert.equal(s.row(id).attempts, 0); }
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id);
+  }
+  // Paylaşım ekranı: hesap şu an paylaşamıyorsa 429 tt_cannot_post_now (arayüz kilitler)
+  fails(await s.call("GET", "/publish/tiktok/creator", { token: u.token, f: ttFake({ creator: ttErr("spam_risk_too_many_posts", 403) }) }), 429, "tt_cannot_post_now");
+  fails(await s.call("GET", "/publish/tiktok/creator", { token: u.token, f: ttFake({ creator: ttErr("reached_active_user_cap", 403) }) }), 429, "tt_cannot_post_now");
+});
+
+test("TikTok yüklenmiş iş (publish_id kayıtlı): düzenleme/iptal 409 tt_uploading, uploaded görünür, hesap/plan değişimi onayı düşürmez", async () => {
+  const { s, u, acc } = await ttSetup();
+  const id = await ttJob(s, u);
+  const free = await ttJob(s, u);
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-held', next_try_at = datetime('now', '+1 hour') WHERE id = ?").run(id);
+  fails(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { body: "yeni" } }), 409, "tt_uploading");
+  fails(await s.call("POST", `/publish/jobs/${id}/cancel`, { token: u.token }), 409, "tt_uploading");
+  const list = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.jobs;
+  assert.equal(list.find(j => j.id === id).uploaded, true);
+  assert.equal(list.find(j => j.id === free).uploaded, false);
+  assert.equal(s.row(id).body, "TikTok klibi " + (ttSeq - 1));
+  // Yüklenmemiş iş düzenlenir ve iptal edilir
+  ok(await s.call("POST", `/publish/jobs/${free}/cancel`, { token: u.token }));
+  // Hesap başka kimlikle bağlandı: yüklenmiş iş planlandi kalır (yoklama sürer), öteki onay_bekliyor'a döner
+  const other = await ttJob(s, u);
+  s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '+1 hour') WHERE id = ?").run(other);
+  s.db.prepare("UPDATE social_accounts SET external_id = 'tt-open-yeni' WHERE id = ?").run(acc);
+  const f = fakeProvider([]);
+  await s.tick(f);
+  assert.equal(f.calls.length, 0);
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["planlandi", "pub-held"]);
+  assert.deepEqual([s.row(other).state, s.row(other).last_error], ["onay_bekliyor", "account_changed"]);
+});
+
+test("TikTok işleme üst sınırı: onaydan beri 2 sa tt_processing ya da 24 sa bayat yüklenmiş iş kontrol'e (tt_processing_timeout), yüklenmemiş bayat basarisiz", async () => {
+  const { s, u } = await ttSetup();
+  const slow = await ttJob(s, u), fresh = await ttJob(s, u), old = await ttJob(s, u), plain = await ttJob(s, u);
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-x', approved_at = datetime('now', '-3 hours'), next_try_at = datetime('now', '+1 hour') WHERE id IN (?, ?)").run(slow, fresh);
+  s.db.prepare("INSERT INTO publish_events (job_id, at, actor, from_state, to_state, note) VALUES (?, datetime('now', '-150 minutes'), NULL, 'yayinlaniyor', 'planlandi', 'tt_processing')").run(slow);
+  s.db.prepare("INSERT INTO publish_events (job_id, at, actor, from_state, to_state, note) VALUES (?, datetime('now', '-30 minutes'), NULL, 'yayinlaniyor', 'planlandi', 'tt_processing')").run(fresh);
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-y', run_at = datetime('now', '-25 hours') WHERE id = ?").run(old);
+  s.db.prepare("UPDATE publish_jobs SET run_at = datetime('now', '-25 hours') WHERE id = ?").run(plain);
+  const f = fakeProvider([]);
+  await s.tick(f);
+  assert.equal(f.calls.length, 0);
+  assert.deepEqual([s.row(slow).state, s.row(slow).last_error, s.row(slow).container_id], ["kontrol", "tt_processing_timeout", "pub-x"]);
+  assert.deepEqual(s.lastEvent(slow), { from_state: "planlandi", to_state: "kontrol", note: "tt_processing_timeout", actor: null });
+  assert.equal(s.row(fresh).state, "planlandi");
+  assert.deepEqual([s.row(old).state, s.row(old).last_error], ["kontrol", "tt_processing_timeout"]);
+  assert.deepEqual([s.row(plain).state, s.row(plain).last_error], ["basarisiz", "stale"]);
+});
+
+test("TikTok token yarışı: yenileme 4xx ama token satırı başka yolca yenilenmiş → reconnect değil (cron token_changed, ekran yeni token'la)", async () => {
+  const { s, u } = await ttSetup();
+  await setRefresh(s, u, { expires: "-1 minutes" });
+  const box = await encrypt(s.env, "tok-baskasi");
+  const race = base => (url, init) => {
+    if (url === `${TT_API}/oauth/token/`) {
+      s.db.prepare("UPDATE oauth_tokens SET access_token = ? WHERE user_id = ? AND platform = 'tiktok'").run(box, u.id);
+      return Promise.resolve(new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400, headers: { "content-type": "application/json" } }));
+    }
+    return base(url, init);
+  };
+  const id = await ttJob(s, u);
+  assert.deepEqual((await s.tick(race(ttFake()))).done, [{ id, to: "planlandi", code: "token_changed" }]);
+  assert.equal(s.row(id).attempts, 0);
+  // Paylaşım ekranı: süresi geçmiş token, yenileme 4xx, satır değişmiş → yeni token'la creator_info
+  const old = await encrypt(s.env, "tok-eski");
+  s.db.prepare("UPDATE oauth_tokens SET access_token = ? WHERE user_id = ? AND platform = 'tiktok'").run(old, u.id);
+  const base = ttFake();
+  ok(await s.call("GET", "/publish/tiktok/creator", { token: u.token, f: race(base) }));
+  assert.equal(base.calls.at(-1).headers.authorization, "Bearer tok-baskasi");
+  // Satır değişmediyse gerçekten geçersiz: reconnect_required
+  s.db.prepare("UPDATE oauth_tokens SET access_token = ? WHERE user_id = ? AND platform = 'tiktok'").run(old, u.id);
+  fails(await s.call("GET", "/publish/tiktok/creator", { token: u.token, f: ttFake({ token: { status: 400, body: { error: "invalid_grant" } } }) }), 409, "reconnect_required");
+});
+
+test("TikTok işleniyor: planlandi tt_processing (deneme sayılmaz, 60 sn), sonraki tur yeniden yüklemeden yalnız yoklar", async () => {
+  const { s, u } = await ttSetup();
+  const id = await ttJob(s, u);
+  const f = ttFake({ status: ttOk({ status: "PROCESSING_UPLOAD" }) });
+  const r = await s.tick(f);
+  assert.deepEqual(r.done, [{ id, to: "planlandi", code: "tt_processing" }]);
+  assert.equal(f.calls.filter(c => c.url.endsWith("/status/fetch/")).length, 2);
+  assert.equal(r.sub, 6);
+  const row = s.row(id);
+  assert.equal(row.attempts, 0);
+  assert.equal(row.container_id, PUB_ID);
+  near(s.inSec(id), 60);
+  s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+  const f2 = ttFake({ status: [ttOk({ status: "SEND_TO_USER_INBOX" }), DONE] });
+  assert.deepEqual((await s.tick(f2)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f2.calls.map(short), ["POST /post/publish/status/fetch/", "POST /post/publish/status/fetch/"]);
+  // Yoklamada 5xx: planlandi, yeniden yükleme yok; deneme sayılır (sınırda max_attempts, publish_id kalır)
+  const id2 = await ttJob(s, u);
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'pub-2' WHERE id = ?").run(id2);
+  const f3 = ttFake({ status: ttErr("internal_error", 500) });
+  assert.deepEqual((await s.tick(f3)).done, [{ id: id2, to: "planlandi", code: "tt_500" }]);
+  assert.equal(s.row(id2).attempts, 1);
+  assert.equal(s.row(id2).container_id, "pub-2");
+  assert.equal(f3.calls.length, 1);
+});
+
+test("TikTok medya ve ayar denetimleri: çok büyük (init yok), boyutsuz, 404, gizlilik artık sunulmuyor, süre aşımı, kapsam yok", async () => {
+  const { s, u } = await ttSetup();
+  const run = async (r, o) => {
+    const id = await ttJob(s, u, o);
+    const f = ttFake(r);
+    const out = await s.tick(f);
+    // Hesapta art arda 3 başarısız iş kirayı durdurur (devre kesici): her durum ayrı denensin diye iş kenara alınır
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id);
+    return { out: out.done[0], calls: f.calls.map(short), id };
+  };
+  let x = await run({ media: MEDIA(10, TT_MAX_BYTES + 1) });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_too_large"]);
+  assert.deepEqual(x.calls, ["POST /post/publish/creator_info/query/", `GET ${VIDEO}`]);
+  x = await run({ media: { body: "abc" } });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_media_length"]);
+  x = await run({ media: { status: 404, body: "yok" } });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_media_404"]);
+  x = await run({ media: { status: 503, body: "" } });
+  assert.deepEqual([x.out.to, x.out.code], ["planlandi", "tt_media_503"]);
+  assert.equal(s.row(x.id).attempts, 1);
+  // Seçilen gizlilik creator_info'da yok (ör. hesap gizliye döndü): medya indirilmez
+  x = await run({ creator: CREATOR({ privacy_level_options: ["SELF_ONLY"] }) }, { opts: { privacy_level: "PUBLIC_TO_EVERYONE" } });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_privacy_unavailable"]);
+  assert.deepEqual(x.calls, ["POST /post/publish/creator_info/query/"]);
+  x = await run({}, { opts: { privacy_level: "SELF_ONLY", duration_sec: 601 } });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_too_long"]);
+  assert.deepEqual(x.calls, ["POST /post/publish/creator_info/query/"]);
+  x = await run({ creator: ttErr("scope_not_authorized", 403) });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_no_publish_scope"]);
+  // init reddi: medya gövdesi bırakılır, PUT yok
+  x = await run({ init: ttErr("unaudited_client_can_only_post_to_private_accounts", 403) }, { opts: { privacy_level: "PUBLIC_TO_EVERYONE" } });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "tt_unaudited_private"]);
+  assert.equal(x.calls.some(c => c.startsWith("PUT")), false);
+  // upload_url https değil: yüklenmez
+  x = await run({ init: ttOk({ publish_id: PUB_ID, upload_url: "http://upload.example.com/x" }) });
+  assert.deepEqual([x.out.to, x.out.code], ["planlandi", "tt_bad_response"]);
+  // PUT 403 (upload_url süresi doldu): yeniden denenir, publish_id yazılmaz
+  x = await run({ put: { status: 403, body: "" } });
+  assert.deepEqual([x.out.to, x.out.code], ["planlandi", "tt_upload_expired"]);
+  assert.equal(s.row(x.id).container_id, null);
+  // Bağdaştırıcı doğrudan: görsel iş ve ayarsız iş istek atmadan düşer
+  const f = fakeProvider([]);
+  assert.deepEqual(await tiktok({ job: { media_type: "image", media_url: "https://cdn.example.com/a.jpg" }, token: "t", f }), { to: "basarisiz", code: "tt_no_video" });
+  assert.deepEqual(await tiktok({ job: { media_type: "video", media_url: VIDEO, platform_opts: null }, token: "t", f }), { to: "basarisiz", code: "tt_opts" });
+  assert.deepEqual(await tiktok({ job: { media_type: "video", media_url: VIDEO, platform_opts: "{bozuk" }, token: "t", f }), { to: "basarisiz", code: "tt_opts" });
+  assert.equal(f.calls.length, 0);
+});
+
+test("TikTok token: son 10 dk'da yenilenir (yeni refresh_token CAS ile), 401'de bir kez yenile-dene, kalıcı yenileme hatası reconnect", async () => {
+  // Eskimiş token: önce yenileme, sonra yeni token'la akış
+  {
+    const { s, u } = await ttSetup();
+    await setRefresh(s, u);
+    const id = await ttJob(s, u);
+    const f = ttFake();
+    const r = await s.tick(f);
+    assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+    assert.equal(r.sub, 6);
+    assert.equal(short(f.calls[0]), "POST /oauth/token/");
+    const q = new URLSearchParams(f.calls[0].body);
+    assert.deepEqual(Object.fromEntries(q), { client_key: "ck-test", client_secret: "cs-test", grant_type: "refresh_token", refresh_token: "rt-1" });
+    assert.equal(f.calls[1].headers.authorization, "Bearer tok-yeni");
+    const t = s.db.prepare("SELECT access_token, refresh_token, (julianday(expires_at) - julianday('now')) * 86400 AS d FROM oauth_tokens WHERE user_id = ? AND platform = 'tiktok'").get(u.id);
+    assert.equal(await decrypt(s.env, t.access_token), "tok-yeni");
+    assert.equal(await decrypt(s.env, t.refresh_token), "rt-2");
+    near(t.d, 86400, 5);
+  }
+  // Token geçerli görünür ama creator_info 401: bir kez yenilenir, aynı iş yeniden denenir
+  {
+    const { s, u } = await ttSetup();
+    await setRefresh(s, u, { expires: "+20 hours" });
+    const id = await ttJob(s, u);
+    const f = ttFake({ creator: [{ status: 401, body: { data: {}, error: { code: "access_token_invalid", message: "x" } } }, CREATOR()] });
+    assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+    assert.deepEqual(f.calls.slice(0, 3).map(short), ["POST /post/publish/creator_info/query/", "POST /oauth/token/", "POST /post/publish/creator_info/query/"]);
+    assert.equal(f.calls[2].headers.authorization, "Bearer tok-yeni");
+  }
+  // 401 + yenileme 400 invalid_grant: yeniden bağlanmalı
+  {
+    const { s, u } = await ttSetup();
+    await setRefresh(s, u, { expires: "+20 hours" });
+    const id = await ttJob(s, u);
+    const f = ttFake({ creator: { status: 401, body: { data: {}, error: { code: "access_token_invalid" } } }, token: { status: 400, body: { error: "invalid_grant", error_description: "x" } } });
+    assert.deepEqual((await s.tick(f)).done, [{ id, to: "basarisiz", code: "reconnect" }]);
+  }
+  // Süresi geçmiş token + yenileme 5xx: geçici (tt_refresh, deneme sayılır)
+  {
+    const { s, u } = await ttSetup();
+    await setRefresh(s, u, { expires: "-1 minutes" });
+    const id = await ttJob(s, u);
+    const f = ttFake({ token: { status: 502, body: { error: "server_error" } } });
+    assert.deepEqual((await s.tick(f)).done, [{ id, to: "planlandi", code: "tt_refresh" }]);
+    assert.equal(s.row(id).attempts, 1);
+    assert.equal(f.calls.length, 1);
+  }
+});
+
+test("TikTok kira kapıları: PUBLISH_PLATFORMS'ta yoksa ve TT_ONIZLEME dışındaki kullanıcıda kiralanmaz (0 dış istek); IG etkilenmez", async () => {
+  const { s, u } = await ttSetup();
+  const id = await ttJob(s, u);
+  await s.connect(u, "instagram", "ig-1");
+  const ig = await s.job(u, "instagram");
+  const igQ = IG_OK();
+  const f = fakeProvider(url => (url.startsWith(IG_API) ? igQ.shift() : null));
+  const r = await s.tick(f, {}, { ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram" });
+  assert.deepEqual(r.done, [{ id: ig, to: "yayinlandi", code: null }]);
+  assert.equal(s.row(id).state, "planlandi");
+  const f2 = fakeProvider([]);
+  assert.equal((await s.tick(f2, {}, { ...s.env, TT_ONIZLEME: "99999" })).leased, 0);
+  assert.equal(f2.calls.length, 0);
+  assert.equal(s.row(id).state, "planlandi");
+  const f3 = ttFake();
+  assert.deepEqual((await s.tick(f3, {}, { ...s.env, TT_ONIZLEME: `99999,${u.id}` })).done, [{ id, to: "yayinlandi", code: null }]);
+  // Yazma kapsamı sonradan düştüyse (yalnız okuma ile yeniden bağlandı) kiralanmaz
+  const id2 = await ttJob(s, u);
+  s.db.prepare("UPDATE oauth_tokens SET scope = 'user.info.basic,video.list' WHERE user_id = ? AND platform = 'tiktok'").run(u.id);
+  assert.equal((await s.tick(fakeProvider([]))).leased, 0);
+  assert.equal(s.row(id2).state, "planlandi");
+});
+
+test("0027 uygulanmadan (canlıdaki tablo): LinkedIn ve Instagram açma/düzenleme/onay/tur çalışır; TikTok işi açılamaz; 0027 sonra veriyi korur", async () => {
+  const s = setup(TT_ON, { old: true });
+  assert.equal(s.db.prepare("PRAGMA table_info(publish_jobs)").all().some(c => c.name === "platform_opts"), false);
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "li-1");
+  await s.connect(u, "instagram", "ig-1");
+  await s.connect(u, "tiktok", "tt-open-1", { scope: TT_SCOPE });
+  const li = await s.job(u, "linkedin");
+  const ig = await s.job(u, "instagram", { media_url: "https://cdn.example.com/r.mp4" });
+  assert.equal(s.row(ig).media_type, "video");
+  ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { body: "Düzenlendi", platform_opts: { privacy_level: "SELF_ONLY" } } }));
+  ok(await s.call("POST", `/publish/jobs/${li}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+  const list = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body;
+  assert.equal(list.jobs.length, 2);
+  // TikTok INSERT'i eski CHECK'e / olmayan sütuna takılır: hata, IG/LinkedIn'e dokunmaz
+  const err = console.error;
+  console.error = () => {};
+  try {
+    const r = await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "tt1", platform: "tiktok", body: "x", media_url: VIDEO, platform_opts: { privacy_level: "SELF_ONLY" } } });
+    assert.notEqual(r.status, 200);
+  } finally { console.error = err; }
+  const igQ = [{ body: { data: [{ quota_usage: 0, config: { quota_total: 50 } }] } }, { body: { id: "C1" } }, { body: { status_code: "FINISHED" } }, { body: { id: "M1" } }];
+  const f = fakeProvider(url => (url.startsWith(LI) ? LI_OK() : url.startsWith(IG_API) ? igQ.shift() : null));
+  const r = await s.tick(f);
+  assert.deepEqual(r.done.map(d => [d.id, d.to]).sort(), [[li, "yayinlandi"], [ig, "yayinlandi"]].sort());
+  const before = s.db.prepare("SELECT * FROM publish_jobs ORDER BY id").all().map(x => ({ ...x }));
+  const ev = s.db.prepare("SELECT * FROM publish_events ORDER BY id").all().map(x => ({ ...x }));
+  assert.ok(ev.length >= 8);
+  s.db.exec(TIKTOK_SQL);
+  assert.deepEqual(s.db.prepare("SELECT * FROM publish_jobs ORDER BY id").all().map(x => ({ ...x })), before.map(x => ({ ...x, platform_opts: null })));
+  assert.deepEqual(s.db.prepare("SELECT * FROM publish_events ORDER BY id").all().map(x => ({ ...x })), ev);
+  assert.equal(s.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'publish_events_yedek'").get().n, 0);
+  // Artık TikTok işi açılır ve ayarlar yazılır
+  const tj = await ttJob(s, u, { approve: false });
+  assert.equal(JSON.parse(s.row(tj).platform_opts).privacy_level, "SELF_ONLY");
+});
+
+test("TikTok sandbox anahtarı: yalnız TT_SANDBOX listesindeki kullanıcıda ve iki secret da varken onay + yenileme sandbox client_key ile", async () => {
+  const { startOAuth } = await import("./oauth.js");
+  const SB = { TIKTOK_SANDBOX_CLIENT_KEY: "sb-key", TIKTOK_SANDBOX_CLIENT_SECRET: "sb-secret" };
+  const s = setup(TT_ON);
+  const u = s.user("a@x.co");
+  const key = env => startOAuth(env, u.id, "tiktok", { api: "https://forms.test", origin: ORIGIN, site: SITE, user: {} }, ["yayin"])
+    .then(url => new URL(url).searchParams.get("client_key"));
+  assert.equal(await key(s.env), "ck-test");
+  assert.equal(await key({ ...s.env, ...SB }), "ck-test"); // liste boş = kimse (TT_ONIZLEME'nin tersine)
+  assert.equal(await key({ ...s.env, ...SB, TT_SANDBOX: "99999" }), "ck-test");
+  assert.equal(await key({ ...s.env, TIKTOK_SANDBOX_CLIENT_KEY: "sb-key", TT_SANDBOX: String(u.id) }), "ck-test"); // secret eksik
+  assert.equal(await key({ ...s.env, ...SB, TT_SANDBOX: ` 99999 , ${u.id} ` }), "sb-key");
+  // Yayın kuyruğunda token yenileme de sandbox anahtarıyla; başka kullanıcı üretim anahtarında kalır
+  const { s: s2, u: u2 } = await ttSetup();
+  await setRefresh(s2, u2);
+  const id = await ttJob(s2, u2);
+  const f = ttFake();
+  const r = await s2.tick(f, {}, { ...s2.env, ...SB, TT_SANDBOX: String(u2.id) });
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  const q = Object.fromEntries(new URLSearchParams(f.calls[0].body));
+  assert.deepEqual([q.client_key, q.client_secret], ["sb-key", "sb-secret"]);
+});
+
+test("startOAuth TikTok: yazma izni yalnız açık istekle (opt-in) ve kapı açıkken; verilmiş video.publish yeniden bağlamada kalır", async () => {
+  const { startOAuth, authorizeUrl } = await import("./oauth.js");
+  const scopeOf = url => new URL(url).searchParams.get("scope");
+  const base = scopeOf(authorizeUrl(TT_ON, "tiktok", "s", "https://r"));
+  assert.equal(base.includes("video.publish"), false);
+  const s = setup(TT_ON);
+  const u = s.user("a@x.co");
+  const go = (izin, env = s.env, site = SITE) => startOAuth(env, u.id, "tiktok", { api: "https://forms.test", origin: ORIGIN, site, user: {} }, izin).then(scopeOf);
+  assert.equal(await go(undefined), base); // brandcorner ve eski istemci: yalnız okuma
+  assert.equal(await go([]), base);
+  assert.equal(await go(["dm"]), base);
+  assert.equal(await go(["yayin"]), `${base},video.publish`);
+  assert.equal(await go(["yayin"], { ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram" }), base);
+  assert.equal(await go(["yayin"], { ...s.env, TT_ONIZLEME: "99999" }), base);
+  assert.equal(await go(["yayin"], { ...s.env, TT_ONIZLEME: String(u.id) }), `${base},video.publish`);
+  assert.equal(await go(["yayin"], s.env, "saascorner.co"), base);
+  // Önceden verilmiş yazma izni izin istenmese de korunur (yeniden bağlama izni düşürmez)
+  await s.connect(u, "tiktok", "tt-open-1", { scope: `${base},video.publish` });
+  assert.equal(await go([]), `${base},video.publish`);
+  assert.equal(await go(undefined), `${base},video.publish`);
+});
+
+test("listConnections TikTok: bağlı değilken izin yalnız yayın kapısı açıkken, öteki sitelerde ve platformlarda yok; bağlanınca verildi", async () => {
+  const { listConnections } = await import("./oauth.js");
+  const s = setup(TT_ON);
+  const u = s.user("a@x.co");
+  const tt = async (env = s.env, site = SITE) => (await listConnections(env, u.id, "brand", site)).find(x => x.platform === "tiktok");
+  const ac = { yayin: { acik: true, verildi: false } };
+  assert.deepEqual((await tt()).izin, ac);
+  assert.equal((await tt()).status, "available");
+  assert.equal((await tt(s.env, "saascorner.co")).izin, undefined); // PUBLISH_SITES dışındaki site
+  assert.equal((await tt(s.env, null)).izin, undefined);
+  assert.equal((await tt({ ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram" })).izin, undefined);
+  assert.equal((await tt({ ...s.env, TT_ONIZLEME: "99999" })).izin, undefined);
+  assert.deepEqual((await tt({ ...s.env, TT_ONIZLEME: String(u.id) })).izin, ac);
+  // Bağlı olmayan Instagram/LinkedIn satırları eskisi gibi izinsiz
+  const list = await listConnections(s.env, u.id, "brand", SITE);
+  assert.equal(list.filter(x => x.platform !== "tiktok" && x.izin).length, 0);
+  await s.connect(u, "tiktok", "tt-list-1", { scope: "user.info.basic,video.publish" });
+  assert.deepEqual((await tt()).izin, { yayin: { acik: true, verildi: true } });
+});
+
+test("GET /publish/tiktok/creator: paylaşım ekranı verisi, only_self, hesap/kapsam/kapı hataları, eskimiş token yenilenir", async () => {
+  const { s, u, acc } = await ttSetup();
+  const get = (o = {}) => s.call("GET", `/publish/tiktok/creator${o.q ?? `?account=${acc}`}`, { token: o.token ?? u.token, f: o.f, e: o.e });
+  let f = ttFake();
+  const r = ok(await get({ f }));
+  assert.deepEqual(r.body, {
+    ok: true, creator: { nickname: "Corner", username: "corner", avatar: "https://p16.tiktokcdn.com/a.jpg" },
+    privacy_options: ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"], only_self: false,
+    comment_disabled: false, duet_disabled: false, stitch_disabled: true, max_duration_sec: 600,
+  });
+  assert.deepEqual(f.calls.map(short), ["POST /post/publish/creator_info/query/"]);
+  assert.equal(f.calls[0].headers.authorization, `Bearer tok-tiktok-${u.id}`);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  ok(await get({ f: ttFake(), q: "" })); // hesap verilmezse bağlı hesap
+  // Onaysız uygulama: yalnız SELF_ONLY sunulur; bilinmeyen seçenek ve http avatar atılır
+  f = ttFake({ creator: CREATOR({ privacy_level_options: ["SELF_ONLY", "BILINMEYEN"], creator_avatar_url: "http://x/a.jpg", max_video_post_duration_sec: null }) });
+  const o = ok(await get({ f })).body;
+  assert.deepEqual([o.privacy_options, o.only_self, o.creator.avatar, o.max_duration_sec], [["SELF_ONLY"], true, null, null]);
+  fails(await get({ f: ttFake(), q: "?account=99999" }), 404, "not_found");
+  fails(await s.call("POST", "/publish/tiktok/creator", { token: u.token, f: ttFake() }), 404, "not_found");
+  fails(await get({ f: ttFake({ creator: { status: 401, body: { data: {}, error: { code: "access_token_invalid" } } } }) }), 409, "reconnect_required");
+  fails(await get({ f: ttFake({ creator: ttErr("scope_not_authorized", 403) }) }), 409, "reconnect_required");
+  const p = await get({ f: ttFake({ creator: ttErr("internal_error", 500) }) });
+  fails(p, 502, "provider");
+  assert.equal(p.body.code, "tt_500");
+  // Kapılar: TikTok kapalı ya da önizleme dışı → 400 platform (istek gitmez)
+  f = ttFake();
+  fails(await get({ f, e: { ...s.env, PUBLISH_PLATFORMS: "instagram" } }), 400, "platform");
+  fails(await get({ f, e: { ...s.env, TT_ONIZLEME: "99999" } }), 400, "platform");
+  fails(await get({ f: ttFake(), token: "x".repeat(43) }), 401, "auth");
+  assert.equal(f.calls.length, 0);
+  // Eskimiş token: önce yenilenir
+  await setRefresh(s, u);
+  f = ttFake();
+  ok(await get({ f }));
+  assert.deepEqual(f.calls.map(short), ["POST /oauth/token/", "POST /post/publish/creator_info/query/"]);
+  assert.equal(f.calls[1].headers.authorization, "Bearer tok-yeni");
+  // Süresi geçmiş + kalıcı yenileme hatası: 409
+  await setRefresh(s, u, { expires: "-1 minutes" });
+  s.db.prepare("UPDATE oauth_tokens SET access_token = ? WHERE user_id = ? AND platform = 'tiktok'").run(await encrypt(s.env, "tok-eski"), u.id);
+  fails(await get({ f: ttFake({ token: { status: 400, body: { error: "invalid_grant" } } }) }), 409, "reconnect_required");
+  // Yazma kapsamı yok: istek atmadan 409; bağlı hesap yok: 404
+  s.db.prepare("UPDATE oauth_tokens SET scope = 'user.info.basic' WHERE user_id = ? AND platform = 'tiktok'").run(u.id);
+  f = ttFake();
+  fails(await get({ f }), 409, "reconnect_required");
+  assert.equal(f.calls.length, 0);
+  const w = s.user("w@x.co");
+  fails(await get({ f, token: w.token, q: "" }), 404, "not_found");
 });

@@ -22,7 +22,7 @@ const {
   exchangeCode, fetchMetrics, encrypt, decrypt, syncAccount, oauthCallback, finishOAuth, OAuthFail,
   syncDue, SYNC_MIN, SYNC_D1, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
   fetchOlderPosts, OLDER, postAudSkip, fetchPostAudience, MISSING, liPostRef, LI_POSTS, LI_TOTALS: LI_TOTAL_TYPES,
-  LI_ORGS, LI_ORG_POSTS,
+  LI_ORGS, LI_ORG_POSTS, ttSandbox, istemciEnv,
 } = await import("./oauth.js");
 const { LI_KEYS } = await import("./metrics.js");
 
@@ -256,6 +256,27 @@ test("onay adresi: client id ve state var, secret yok", () => {
 
   for (const u of [ig, tt, yt]) assert.doesNotMatch(u.toString(), /gizli/);
   assert.equal(redirectUri({ OAUTH_REDIRECT_BASE: "https://api.brandcorner.co/" }, "https://forms.test", "tiktok"), "https://api.brandcorner.co/oauth/tiktok/callback");
+});
+
+test("TikTok sandbox: istemciEnv yalnız listedeki kullanıcı + iki secret varken TikTok anahtarını değiştirir; takas ve yenileme tutarlı", async () => {
+  const SB = { ...ALL, TIKTOK_SANDBOX_CLIENT_KEY: "sb-key", TIKTOK_SANDBOX_CLIENT_SECRET: "sb-gizli", TT_SANDBOX: "6, 8" };
+  assert.equal(ttSandbox(ALL, 6), false);
+  assert.equal(ttSandbox({ ...SB, TT_SANDBOX: "" }, 6), false);
+  assert.equal(ttSandbox({ ...SB, TIKTOK_SANDBOX_CLIENT_SECRET: "" }, 6), false);
+  assert.equal(ttSandbox(SB, null), false);
+  assert.equal(ttSandbox(SB, 7), false);
+  assert.equal(ttSandbox(SB, 8), true);
+  assert.equal(istemciEnv(SB, 6, "instagram"), SB);
+  assert.equal(istemciEnv(SB, 7, "tiktok"), SB);
+  const e = istemciEnv(SB, 6, "tiktok");
+  assert.deepEqual([e.TIKTOK_CLIENT_KEY, e.TIKTOK_CLIENT_SECRET, e.INSTAGRAM_CLIENT_ID, e.OAUTH_TOKEN_KEY], ["sb-key", "sb-gizli", "ig-app-id", SB.OAUTH_TOKEN_KEY]);
+  assert.equal(SB.TIKTOK_CLIENT_KEY, "tt-client-key"); // asıl env değişmez
+  assert.equal(oauthReady(e, "tiktok"), true);
+  assert.equal(new URL(authorizeUrl(e, "tiktok", "s", "r")).searchParams.get("client_key"), "sb-key");
+  const tt = fakeFetch(ttRoutes());
+  await exchangeCode(e, "tiktok", "kod", "r", tt);
+  await refreshToken(e, "tiktok", { access_token: "a", refresh_token: "tt-refresh" }, tt);
+  for (const c of tt.calls.filter(c => c.url.endsWith("/oauth/token/"))) assert.deepEqual([c.body.client_key, c.body.client_secret], ["sb-key", "sb-gizli"]);
 });
 
 // ---- sağlayıcı çağrıları ----

@@ -1,4 +1,4 @@
-// Yayın kuyruğu (A7 TEKNIK-PLAN §2, §3, §6, §7): onaylı LinkedIn/Instagram gönderilerinin zamanlanmış yayını.
+// Yayın kuyruğu (A7 TEKNIK-PLAN §2, §3, §6, §7): onaylı LinkedIn/Instagram/TikTok gönderilerinin zamanlanmış yayını.
 // KAPALI başlar: PUBLISH_ENABLED "1" değilse /publish/* uçları 503 not_ready döner, 5 dakikalık cron dalı (publishTick)
 // D1'e ve dışarıya hiç dokunmaz. Kapılar: 1-3 kodda (bayrak, PUBLISH_SITES, PUBLISH_PLATFORMS), 4-6 kira SQL'inde (yazma
 // kapsamı, onay + aynı metin özeti, bağlı ve aynı hesap). Ekip modu yok: işi onaylayan sahibidir.
@@ -6,14 +6,21 @@
 // Saatler UTC, SQLite biçimi ('YYYY-MM-DD HH:MM:SS'); API ISO (…Z) döner, yerel saat girişi Europe/Istanbul sayılır.
 // Token, metin ve sağlayıcı yanıtı log'a ve olaylara yazılmaz; yalnız kısa kodlar.
 
-import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope } from "./oauth.js";
+import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, istemciEnv } from "./oauth.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
-import { PROVIDERS, COST, PREP_TIMEOUT } from "./publish-providers.js";
+import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, tiktokCreator } from "./publish-providers.js";
 
 export const PUBLISH_CRON = "*/5 * * * *"; // wrangler.toml ikinci cron; saatlik iş "17 * * * *" aynen kalır
-export const PLATFORMS = ["linkedin", "instagram"];
-export const LIMITS = { linkedin: 3000, instagram: 2200 }; // DOĞRULANMALI: LinkedIn commentary 3000, IG caption 2200
+// TikTok (0027): yalnız PUBLISH_PLATFORMS'ta "tiktok" varsa ve kullanıcı TT_ONIZLEME listesindeyse (boşsa herkes) açılır.
+// TikTok işi yalnız video, paylaşım ayarları platform_opts'ta (JSON); 0027 uygulanmadan LinkedIn/Instagram SQL'i o sütuna
+// hiç dokunmaz (TikTok'a özel INSERT/UPDATE ayrı).
+export const PLATFORMS = ["linkedin", "instagram", "tiktok"];
+// DOĞRULANMALI: LinkedIn commentary 3000, IG caption 2200, TikTok post_info.title 2200
+export const LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200 };
+// Önizleme kapısı: TikTok platformu bu kullanıcıya açık mı (liste, iş açma, onay, creator ucu; kira SQL'i aynı listeyi okur)
+const platformOpen = (env, p, userId) => p !== "tiktok" || ttOnizleme(env, userId);
+const ttList = env => String(env?.TT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
 // Yazma kapsamları (kapı 4) oauth.js'te: OAuth onları yalnız kuyruk o site/platform için açıkken ister (writeScope).
 // Kapsamsız token'la onay/yeniden deneme 409 reconnect_required (hesap yeniden bağlanmalı). DOĞRULANMALI: kapsam adları.
 export { WRITE_SCOPE };
@@ -98,14 +105,21 @@ const reply = (body, status, origin) => new Response(JSON.stringify(body), {
 });
 const enc = new TextEncoder();
 const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
-// Görsel işlerin özeti eski biçimde kalır (0026 öncesi onaylar düşmez); video yalnız sona "\nvideo" ekler.
-const bodyHash = (platform, body, media, mediaType) => sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}`);
+// Görsel işlerin özeti eski biçimde kalır (0026 öncesi onaylar düşmez); video yalnız sona "\nvideo" ekler. TikTok'ta paylaşım
+// ayarları da özete girer: onaydan sonra gizlilik/izin değişirse yeniden onay gerekir.
+const bodyHash = (platform, body, media, mediaType, opts = null) =>
+  sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}`);
+const parseOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; } };
 
 const view = j => ({
   id: j.id, rid: j.rid, platform: j.platform, state: j.state, body: j.body, media_url: j.media_url, media_type: j.media_type || "image", run_at: iso(j.run_at),
   approved_at: iso(j.approved_at), attempts: j.attempts, next_try_at: iso(j.next_try_at), last_error: j.last_error,
   remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at),
+  ...(j.platform === "tiktok" && { platform_opts: parseOpts(j.platform_opts), uploaded: !!j.container_id }),
 });
+// TikTok'ta publish_id kayıtlıysa video TikTok'a yüklenmiş olabilir: düzenleme/iptal kimliği atar ve yeni yükleme çift
+// gönderi olurdu. Bu işte metin/ayar/zaman değişmez, iptal edilmez; sonuç yoklamayla gelir (yayinlandi/kontrol/basarisiz).
+const ttUploading = j => j.platform === "tiktok" && !!j.container_id && ["planlandi", "yayinlaniyor"].includes(j.state);
 
 function cleanBody(v, platform) {
   if (typeof v !== "string" || !v.trim()) throw new Bad("body");
@@ -121,15 +135,23 @@ function cleanMedia(v) {
   return v;
 }
 // media_type: image | video. Verilmezse media_url yolunun uzantısından çıkarılır (.mp4/.mov/.m4v → video, gerisi image);
-// media_url yoksa her zaman image. Video yalnız Instagram'da (Reels); LinkedIn'de video 400 media_type.
+// media_url yoksa her zaman image. Video yalnız Instagram'da (Reels) ve TikTok'ta; LinkedIn'de video 400 media_type.
+// TikTok yalnız video: açık image ya da görsel uzantılı medya 400 media_type; medyasız taslak da video sayılır.
 export const MEDIA_TYPES = ["image", "video"];
 const VIDEO_EXT = /\.(mp4|mov|m4v)$/;
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?)$/;
 const guessType = media => {
   if (!media) return "image";
   try { return VIDEO_EXT.test(new URL(media).pathname.toLowerCase()) ? "video" : "image"; } catch { return "image"; }
 };
 function cleanMediaType(v, media, platform) {
   if (v != null && !MEDIA_TYPES.includes(v)) throw new Bad("media_type");
+  if (platform === "tiktok") {
+    let path = "";
+    try { path = media ? new URL(media).pathname.toLowerCase() : ""; } catch { /* cleanMedia denetledi */ }
+    if (v === "image" || IMAGE_EXT.test(path)) throw new Bad("media_type");
+    return "video";
+  }
   if (v === "video" && platform !== "instagram") throw new Bad("media_type"); // açık ret: medyasız da olsa
   const t = media ? v ?? guessType(media) : "image";
   if (t === "video" && platform !== "instagram") throw new Bad("media_type");
@@ -137,10 +159,35 @@ function cleanMediaType(v, media, platform) {
 }
 const optRunAt = v => (v == null || v === "" ? null : parseRunAt(v));
 
-// /publish/jobs, /publish/jobs/:id, /publish/jobs/:id/(submit|approve|cancel|retry|done)
+// TikTok paylaşım ayarları (platform_opts) → kanonik JSON (özet sabit sırayla). privacy_level'ın varsayılanı yok: taslakta
+// boş kalabilir, onayda zorunlu (tt_opts). Yorum/Duet/Stitch kapalı başlar (disable_* true). Markalı içerik (ücretli
+// ortaklık) "Sadece ben" ile paylaşılamaz (TikTok kuralı): 400 tt_branded_private. duration_sec: arayüzün okuduğu video
+// süresi (isteğe bağlı), yayın anında creator_info'nun max_video_post_duration_sec'iyle karşılaştırılır.
+export function cleanOpts(v) {
+  if (v == null) return null;
+  if (typeof v !== "object" || Array.isArray(v)) throw new Bad("platform_opts");
+  const pl = v.privacy_level == null || v.privacy_level === "" ? null : v.privacy_level;
+  if (pl !== null && !TT_PRIVACY.includes(pl)) throw new Bad("platform_opts");
+  const bool = (k, d) => { if (v[k] == null) return d; if (typeof v[k] !== "boolean") throw new Bad("platform_opts"); return v[k]; };
+  const o = {
+    privacy_level: pl,
+    disable_comment: bool("disable_comment", true), disable_duet: bool("disable_duet", true), disable_stitch: bool("disable_stitch", true),
+    brand_organic_toggle: bool("brand_organic_toggle", false), brand_content_toggle: bool("brand_content_toggle", false),
+    is_aigc: bool("is_aigc", false),
+  };
+  if (o.brand_content_toggle && pl === "SELF_ONLY") throw new Bad("tt_branded_private");
+  if (v.duration_sec != null && v.duration_sec !== "") {
+    const d = Number(v.duration_sec);
+    if (!Number.isFinite(d) || d <= 0 || d > 36000) throw new Bad("platform_opts");
+    o.duration_sec = Math.round(d * 10) / 10;
+  }
+  return JSON.stringify(o);
+}
+
+// /publish/jobs, /publish/jobs/:id, /publish/jobs/:id/(submit|approve|cancel|retry|done); GET /publish/tiktok/creator
 const ROUTE = /^\/publish\/jobs(?:\/(\d{1,12}))?(?:\/(submit|approve|cancel|retry|done))?$/;
 
-export async function publish(req, url, env, origin) {
+export async function publish(req, url, env, origin, f = fetch) {
   const site = platformSite(env, origin);
   if (!site) return reply({ ok: false, error: "origin" }, 403, origin); // origin index.js süzgecinden: izinli değilse null
   const g = gates(env);
@@ -157,9 +204,15 @@ export async function publish(req, url, env, origin) {
     // Oturum platform.js ile aynı yoldan: rolü sitede kabul edilmeyen (pasif) hesap 401 auth (src/sites.js roles)
     const user = await sessionUser(env, token, site);
     if (!user) throw new Bad("auth", 401);
-    const m = url.pathname.replace(/\/+$/, "").match(ROUTE);
-    if (!m) throw new Bad("not_found", 404);
+    const path = url.pathname.replace(/\/+$/, "");
     const c = { env, origin, site, g, user, body };
+    if (path === "/publish/tiktok/creator") {
+      if (req.method !== "GET") throw new Bad("not_found", 404);
+      needPlan(c);
+      return await creator(c, url, f);
+    }
+    const m = path.match(ROUTE);
+    if (!m) throw new Bad("not_found", 404);
     const id = m[1] ? Number(m[1]) : null, act = m[2];
     if (!id) {
       if (act) throw new Bad("not_found", 404);
@@ -180,7 +233,10 @@ export async function publish(req, url, env, origin) {
     if (act === "submit") await move(env, job.state === "taslak" ? job : { ...job, state: "-" }, "onay_bekliyor", user.id, "submitted");
     else if (act === "approve") await approve(c, job, false);
     else if (act === "retry") await approve(c, job, true);
-    else if (act === "cancel") await move(env, job, "iptal", user.id, "cancelled", ", idem_key = NULL");
+    else if (act === "cancel") {
+      if (ttUploading(job)) throw new Bad("tt_uploading", 409);
+      await move(env, job, "iptal", user.id, "cancelled", ", idem_key = NULL");
+    }
     else if (act === "done") await move(env, job.state === "kontrol" ? job : { ...job, state: "-" }, "yayinlandi", user.id, "user_done");
     return ok(c, { job: view(await own(c, id)) });
   } catch (e) {
@@ -201,7 +257,9 @@ async function own(c, id) {
 
 async function list(c) {
   const { results } = await c.env.DB.prepare("SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(c.user.id).all();
-  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
+  const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, platforms, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 async function show(c, job) {
@@ -216,10 +274,11 @@ async function create(c) {
   const { env, user, body, g } = c;
   const rid = typeof body.rid === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(body.rid) ? body.rid : null;
   if (!rid) throw new Bad("rid");
-  if (!g.platforms.includes(body.platform)) throw new Bad("platform");
+  if (!g.platforms.includes(body.platform) || !platformOpen(env, body.platform, user.id)) throw new Bad("platform");
   const platform = body.platform;
   const text = cleanBody(body.body, platform), media = cleanMedia(body.media_url), runAt = optRunAt(body.run_at);
   const mediaType = cleanMediaType(body.media_type, media, platform);
+  const opts = platform === "tiktok" ? cleanOpts(body.platform_opts) : null;
   const dup = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ?").bind(rid).first();
   if (dup) {
     if (dup.user_id !== user.id) throw new Bad("rid", 409);
@@ -232,10 +291,17 @@ async function create(c) {
     .bind(user.id, platform).first();
   if (!acc || (body.account_id != null && Number(body.account_id) !== acc.id)) throw new Bad("not_found", 404);
   if (!acc.external_id) throw new Bad("not_connected", 409);
-  const row = await env.DB.prepare(
-    `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
-  ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, await bodyHash(platform, text, media, mediaType), runAt, rid).first();
+  const hash = await bodyHash(platform, text, media, mediaType, opts);
+  // platform_opts yalnız TikTok INSERT'inde: 0027'siz ortamda LinkedIn/Instagram işi açılmaya devam eder
+  const row = await (platform === "tiktok"
+    ? env.DB.prepare(
+      `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid, platform_opts)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
+    ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, hash, runAt, rid, opts)
+    : env.DB.prepare(
+      `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
+    ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, hash, runAt, rid)).first();
   if (!row) { // aynı rid ile eşzamanlı istek
     const again = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ? AND user_id = ?").bind(rid, user.id).first();
     if (!again) throw new Bad("rid", 409);
@@ -250,17 +316,22 @@ async function create(c) {
 async function edit(c, job) {
   const { env, user, body: b } = c;
   if (!EDITABLE.includes(job.state)) throw new Bad("state", 409);
+  if (ttUploading(job)) throw new Bad("tt_uploading", 409);
   const text = "body" in b ? cleanBody(b.body, job.platform) : job.body;
   const media = "media_url" in b ? cleanMedia(b.media_url) : job.media_url;
   // media_type verilmezse: medya değiştiyse uzantıdan yeniden çıkarılır, değişmediyse eski değer kalır
   const mediaType = cleanMediaType("media_type" in b ? b.media_type : media === job.media_url ? job.media_type || "image" : undefined, media, job.platform);
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
+  const tt = job.platform === "tiktok";
+  // platform_opts yalnız TikTok'ta okunur/yazılır (öteki platformlarda alan yok sayılır)
+  const opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null) : null;
   const to = job.state === "planlandi" ? "onay_bekliyor" : job.state;
+  const hash = await bodyHash(job.platform, text, media, mediaType, opts);
   const [u] = await env.DB.batch([
     env.DB.prepare(
       `UPDATE publish_jobs SET body = ?, media_url = ?, media_type = ?, run_at = ?, body_hash = ?, container_id = NULL, state = ?, approved_by = NULL,
-         approved_at = NULL, approved_hash = NULL, idem_key = NULL, updated_at = datetime('now') WHERE id = ? AND user_id = ? AND state = ?`,
-    ).bind(text, media, mediaType, runAt, await bodyHash(job.platform, text, media, mediaType), to, job.id, user.id, job.state),
+         approved_at = NULL, approved_hash = NULL, idem_key = NULL, updated_at = datetime('now')${tt ? ", platform_opts = ?" : ""} WHERE id = ? AND user_id = ? AND state = ?`,
+    ).bind(text, media, mediaType, runAt, hash, to, ...(tt ? [opts] : []), job.id, user.id, job.state),
     env.DB.prepare("INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT ?, ?, ?, ?, 'edited' WHERE changes() > 0")
       .bind(job.id, user.id, job.state, to),
   ]);
@@ -285,10 +356,15 @@ async function move(env, job, to, actor, note, set = "", args = [], where = "", 
 async function approve(c, job, retry) {
   const { env, user, body: b, g } = c;
   if (retry ? !["basarisiz", "kontrol"].includes(job.state) : job.state !== "onay_bekliyor") throw new Bad("state", 409);
-  if (!g.platforms.includes(job.platform)) throw new Bad("platform");
+  if (!g.platforms.includes(job.platform) || !platformOpen(env, job.platform, user.id)) throw new Bad("platform");
   if (!job.body) throw new Bad("body");
-  if (job.platform === "instagram" && !job.media_url) throw new Bad("media_url");
-  if (job.media_type === "video" && job.platform !== "instagram") throw new Bad("media_type");
+  if ((job.platform === "instagram" || job.platform === "tiktok") && !job.media_url) throw new Bad("media_url");
+  if (job.media_type === "video" && job.platform === "linkedin") throw new Bad("media_type");
+  if (job.platform === "tiktok") {
+    if (job.media_type !== "video") throw new Bad("media_type");
+    // Ayarsız TikTok işi onaylanamaz: gizlilik kullanıcı seçimi olmalı (varsayılan yok)
+    if (!TT_PRIVACY.includes(parseOpts(job.platform_opts)?.privacy_level)) throw new Bad("tt_opts");
+  }
   const now = Date.now();
   let runAt = optRunAt(b.run_at) || job.run_at;
   if (retry && !optRunAt(b.run_at)) runAt = job.run_at && fromSql(job.run_at) > now ? job.run_at : toSql(now);
@@ -304,7 +380,13 @@ async function approve(c, job, retry) {
   const idem = await sha256(`${job.account_id}|${job.body_hash}|${runAt}`);
   // Ölü IG konteyneri (ERROR/EXPIRED ya da 24 sa bayat) yeniden denemede atılır: yoksa aynı kimlik yoklanır ve iş hemen
   // yine düşer. Bu konteynerler hiç yayınlanmamıştır; kontrol'de konteyner kalır (çift gönderiyi already_published önler).
-  const dropContainer = retry && job.state === "basarisiz" && /^(ig_container_|stale$)/.test(job.last_error || "");
+  // TikTok: publish_id yalnız TikTok'un kesin FAILED dediği işte atılır (tt_failed:*; video yayınlanmadı). Öteki hatalarda
+  // (reconnect, max_attempts, yoklama hataları) video gönderilmiş olabilir: yeniden deneme aynı publish_id'yi yoklar.
+  // Yükleme hiç ulaşmadıysa (206/403/4xx PUT) ya da TikTok kimliği tanımıyorsa (invalid_publish_id → kontrol) kimlik
+  // zaten finish'te atılmıştır (clear).
+  const dropContainer = retry && job.state === "basarisiz" && (job.platform === "tiktok"
+    ? /^tt_failed:/.test(job.last_error || "")
+    : /^(ig_container_|stale$)/.test(job.last_error || ""));
   try {
     await move(env, job, "planlandi", user.id, retry ? "retry" : "approved",
       `, run_at = ?, approved_by = ?, approved_at = datetime('now'), approved_hash = body_hash, idem_key = ?, account_external_id = ?,
@@ -316,20 +398,68 @@ async function approve(c, job, retry) {
   }
 }
 
+// GET /publish/tiktok/creator?account=<id>: TikTok paylaşım ekranının verisi (creator_info; TikTok Direct Post UX kuralları).
+// Gizlilik seçenekleri varsayılansız döner; yorum/Duet/Stitch'i hesap kapattıysa arayüz kutuyu kilitler. Metinler arayüzde.
+// Token eskiyse ya da süresi geçtiyse önce yenilenir (aynı CAS). Yazma kapsamı yoksa 409 reconnect_required (izin ver).
+async function creator(c, url, f) {
+  const { env, user, g } = c;
+  if (!g.platforms.includes("tiktok") || !platformOpen(env, "tiktok", user.id)) throw new Bad("platform");
+  const want = url.searchParams.get("account");
+  const acc = await env.DB.prepare("SELECT id, external_id FROM social_accounts WHERE user_id = ? AND platform = 'tiktok' AND status = 'connected'")
+    .bind(user.id).first();
+  if (!acc || (want != null && want !== "" && Number(want) !== acc.id)) throw new Bad("not_found", 404);
+  if (!acc.external_id) throw new Bad("not_connected", 409);
+  const tok = await env.DB.prepare(TOKEN_SQL).bind(STALE_AT.tiktok, acc.id, user.id, acc.external_id).first();
+  if (!tok) throw new Bad("not_connected", 409);
+  if (!hasWriteScope(tok.scope, "tiktok")) throw new Bad("reconnect_required", 409);
+  let token;
+  try { token = await decrypt(env, tok.access_token); } catch { token = null; }
+  if (!token) throw new Bad("reconnect_required", 409);
+  if (tok.stale) {
+    const r = await renewToken(env, f, "tiktok", user.id, tok, token);
+    let fresh = null;
+    if (r.fresh) { try { fresh = await decrypt(env, r.fresh); } catch { fresh = null; } }
+    if (r.token) token = r.token;
+    else if (fresh) token = fresh; // başka yol (cron) az önce yeniledi: onun token'ı kullanılır
+    else if (r.fail === "hard") throw new Bad("reconnect_required", 409);
+    else if (tok.expired) throw new Bad(r.fail === "changed" ? "retry" : "provider", 503);
+  }
+  const r = await tiktokCreator(token, f);
+  if (r.out) {
+    if (r.out.auth || r.out.code === "tt_no_publish_scope") throw new Bad("reconnect_required", 409);
+    // Hesap şu an paylaşamıyor (günlük gönderi sınırı / etkin kullanıcı sınırı): arayüz formu kilitler, sonra dene der
+    if (r.out.code === "tt_spam_risk_too_many_posts" || r.out.code === "tt_reached_active_user_cap") throw new Bad("tt_cannot_post_now", 429);
+    throw new Bad("provider", 502, { code: r.out.code });
+  }
+  const cr = r.creator;
+  return ok(c, {
+    creator: { nickname: cr.nickname, username: cr.username, avatar: cr.avatar },
+    privacy_options: cr.privacy_options, only_self: cr.only_self,
+    comment_disabled: cr.comment_disabled, duet_disabled: cr.duet_disabled, stitch_disabled: cr.stitch_disabled,
+    max_duration_sec: cr.max_duration_sec,
+  });
+}
+
 // ---- cron: publishTick ----
 
 // Hazırlık (kiradan önce; tek batch 7 ifade, ardından plan düşüşü batch'i 2 ifade, toplam PREP_D1): süresi geçen kira →
 // kontrol (istek gitmiş olabilir); 24 sa bayat planlandi → basarisiz; hesap başka kimlikle yeniden bağlandıysa planlandi →
 // onay_bekliyor (onay silinir); 90 gün saklama. Her geçiş önce olayını yazar (aynı koşul, aynı işlem).
 const EXPIRED = "state = 'yayinlaniyor' AND lease_until <= datetime('now')";
-const STALE = "state = 'planlandi' AND run_at <= datetime('now', '-24 hours')";
-const CHANGED = `state = 'planlandi' AND id IN (SELECT j.id FROM publish_jobs j JOIN social_accounts a ON a.id = j.account_id
+// TikTok'ta publish_id kayıtlı iş (video yüklenmiş olabilir) bayatlayınca basarisiz değil kontrol'e düşer (tt_processing_timeout):
+// yayınlanmış olabilir, kullanıcı TikTok'ta bakar. Ek olarak onaydan beri 2 sa'tir işleniyor (tt_processing) yoklanan iş de.
+const TT_HELD = "platform = 'tiktok' AND container_id IS NOT NULL";
+const STALE = `state = 'planlandi' AND (run_at <= datetime('now', '-24 hours') OR (${TT_HELD} AND EXISTS (SELECT 1 FROM publish_events e
+  WHERE e.job_id = publish_jobs.id AND e.note = 'tt_processing' AND e.at >= publish_jobs.approved_at AND e.at <= datetime('now', '-2 hours'))))`;
+const STALE_TO = `CASE WHEN ${TT_HELD} THEN 'kontrol' ELSE 'basarisiz' END`;
+const STALE_NOTE = `CASE WHEN ${TT_HELD} THEN 'tt_processing_timeout' ELSE 'stale' END`;
+const CHANGED = `state = 'planlandi' AND NOT (${TT_HELD}) AND id IN (SELECT j.id FROM publish_jobs j JOIN social_accounts a ON a.id = j.account_id
   WHERE j.state = 'planlandi' AND a.status = 'connected' AND a.external_id IS NOT j.account_external_id)`;
 const prepBatch = DB => [
   DB.prepare(`INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT id, NULL, 'yayinlaniyor', 'kontrol', 'lease_expired' FROM publish_jobs WHERE ${EXPIRED}`),
   DB.prepare(`UPDATE publish_jobs SET state = 'kontrol', lease_until = NULL, last_error = 'lease_expired', updated_at = datetime('now') WHERE ${EXPIRED}`),
-  DB.prepare(`INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT id, NULL, 'planlandi', 'basarisiz', 'stale' FROM publish_jobs WHERE ${STALE}`),
-  DB.prepare(`UPDATE publish_jobs SET state = 'basarisiz', last_error = 'stale', updated_at = datetime('now') WHERE ${STALE}`),
+  DB.prepare(`INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT id, NULL, 'planlandi', ${STALE_TO}, ${STALE_NOTE} FROM publish_jobs WHERE ${STALE}`),
+  DB.prepare(`UPDATE publish_jobs SET state = ${STALE_TO}, last_error = ${STALE_NOTE}, updated_at = datetime('now') WHERE ${STALE}`),
   DB.prepare(`INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT id, NULL, 'planlandi', 'onay_bekliyor', 'account_changed' FROM publish_jobs WHERE ${CHANGED}`),
   DB.prepare(`UPDATE publish_jobs SET state = 'onay_bekliyor', approved_by = NULL, approved_at = NULL, approved_hash = NULL, idem_key = NULL,
     last_error = 'account_changed', updated_at = datetime('now') WHERE ${CHANGED}`),
@@ -340,7 +470,7 @@ const prepBatch = DB => [
 // idem_key silinir, last_error 'plan_required'. İş yayınlanmaz, kullanıcı görür; Pro'ya geçince yeniden onaylar (onay
 // HTTP'de planlıdır). users.plan 0018'de: ayrı batch, çünkü 0018'siz ortamda hata ana hazırlığı (brandcorner) düşürmesin.
 const sqlList = a => a.map(v => `'${v}'`).join(", ");
-const PLAN_DROP = `state = 'planlandi' AND site IN (${sqlList(PLAN_SITES)})
+const PLAN_DROP = `state = 'planlandi' AND NOT (${TT_HELD}) AND site IN (${sqlList(PLAN_SITES)})
   AND user_id IN (SELECT id FROM users WHERE COALESCE(plan, '') NOT IN (${sqlList(QUEUE_PLANS)}))`;
 const planDropBatch = DB => [
   DB.prepare(`INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT id, NULL, 'planlandi', 'onay_bekliyor', 'plan_required' FROM publish_jobs WHERE ${PLAN_DROP}`),
@@ -351,7 +481,7 @@ const planDropBatch = DB => [
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
-// Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 LIMIT.
+// Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 LIMIT.
 const FAILED = "c.state = 'basarisiz' AND COALESCE(c.last_error, '') <> 'stale'";
 export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes'), updated_at = datetime('now')
 WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_NUMBER() OVER (PARTITION BY j.account_id ORDER BY j.run_at, j.id) AS rn
@@ -361,8 +491,10 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
   WHERE j.state = 'planlandi' AND j.approved_at IS NOT NULL AND j.approved_hash = j.body_hash
     AND a.status = 'connected' AND a.external_id = j.account_external_id
     AND instr(' ' || replace(COALESCE(t.scope, ''), ',', ' ') || ' ',
-      ' ' || CASE j.platform WHEN 'linkedin' THEN '${WRITE_SCOPE.linkedin}' ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0
+      ' ' || CASE j.platform WHEN 'linkedin' THEN '${WRITE_SCOPE.linkedin}' WHEN 'tiktok' THEN '${WRITE_SCOPE.tiktok}'
+        ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0
     AND j.site IN (SELECT value FROM json_each(?)) AND j.platform IN (SELECT value FROM json_each(?))
+    AND (j.platform <> 'tiktok' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
     AND COALESCE(j.next_try_at, j.run_at) <= datetime('now') AND j.run_at > datetime('now', '-24 hours')
     AND NOT EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor')
     AND NOT ((SELECT count(*) FROM publish_jobs c WHERE ${FAILED} AND c.id IN (SELECT c2.id FROM publish_jobs c2
@@ -371,16 +503,48 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
       AND j.approved_at <= (SELECT max(c.updated_at) FROM publish_jobs c WHERE c.account_id = j.account_id AND ${FAILED})))
   WHERE rn = 1 ORDER BY run_at LIMIT ?) RETURNING *`;
 
-// Token: kiradaki hesapla aynı kişi ve aynı platform kimliği (yeniden bağlama yarışında eski token kullanılmaz)
-const TOKEN_SQL = `SELECT t.access_token, t.refresh_token,
+// Token: kiradaki hesapla aynı kişi ve aynı platform kimliği (yeniden bağlama yarışında eski token kullanılmaz).
+// İlk bağ: "eskimiş" eşiği (STALE_AT). IG uzun ömürlü token (60 gün) son 7 günde, TikTok access token'ı (24 sa;
+// DOĞRULANMALI) son 10 dakikada yenilenir. LinkedIn yenilenmez (eşik okunmaz).
+const STALE_AT = { instagram: "+7 days", tiktok: "+10 minutes", linkedin: "+0 seconds" };
+const TOKEN_SQL = `SELECT t.access_token, t.refresh_token, t.scope,
   (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now')) AS expired,
-  (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now', '+7 days')) AS stale
+  (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now', ?)) AS stale
   FROM oauth_tokens t JOIN social_accounts a ON a.user_id = t.user_id AND a.platform = t.platform
   WHERE a.id = ? AND a.user_id = ? AND a.status = 'connected' AND a.external_id = ?`;
 // Yenilenen token karşılaştır-yaz (oauth.js düzeni): okunan şifreli token değiştiyse 0 satır → "token_changed"
 const CAS_SQL = `UPDATE oauth_tokens SET access_token = ?, refresh_token = COALESCE(?, refresh_token), expires_at = datetime('now', ?),
   updated_at = datetime('now') WHERE user_id = ? AND platform = ? AND access_token = ?`;
 const expiry = t => { const n = Number(t?.expires_in); return t?.expires_in != null && Number.isFinite(n) && n >= 0 ? `+${Math.floor(n)} seconds` : null; };
+const PRE = { instagram: "ig", tiktok: "tt", linkedin: "li" };
+
+// Token yenileme + karşılaştır-yaz (oauth.js refreshToken). IG uzun ömürlü token'ı kendisiyle yenilenir; TikTok refresh_token'ı
+// her yenilemede döner (eskisi geçersizleşir, DOĞRULANMALI): yeni refresh_token aynı CAS ile yazılır, yarışta 0 satır.
+// Dönüş: { token } ya da { fail: "hard" (yeniden bağlanmalı) | "soft" (geçici) | "changed" (başka yol yeniledi; 4xx
+// sonrası okunduysa fresh: yeni şifreli access_token) }.
+async function renewToken(env, f, platform, userId, tok, token, onD1 = () => {}) {
+  let t;
+  try {
+    const rt = platform === "instagram" ? null : await decrypt(env, tok.refresh_token);
+    if (platform !== "instagram" && !rt) return { fail: "hard" };
+    t = await refreshToken(istemciEnv(env, userId, platform), platform, { access_token: token, refresh_token: rt }, f);
+    if (!t?.access_token) throw new ProviderError("token");
+  } catch (e) {
+    if (!(e instanceof ProviderError && /^4\d\d/.test(e.code))) return { fail: "soft" };
+    // 4xx: refresh_token başka yolun (HTTP/cron) yenilemesiyle geçersizleşmiş olabilir. Token satırı değiştiyse yeniden bağlanma
+    // değil "changed" (fresh: yeni şifreli token); değişmediyse gerçekten geçersiz.
+    onD1();
+    const row = await env.DB.prepare("SELECT access_token FROM oauth_tokens WHERE user_id = ? AND platform = ?").bind(userId, platform).first();
+    if (row?.access_token && row.access_token !== tok.access_token) return { fail: "changed", fresh: row.access_token };
+    return { fail: "hard" };
+  }
+  const box = await encrypt(env, t.access_token);
+  onD1();
+  const r = await env.DB.prepare(CAS_SQL).bind(box, await encrypt(env, t.refresh_token), expiry(t), userId, platform, tok.access_token).run();
+  if (!r?.meta?.changes) return { fail: "changed" };
+  tok.access_token = box;
+  return { token: t.access_token };
+}
 
 // Bir işi dener; sonuç nesnesi döner (publish-providers.js biçimi), istisna atmaz.
 async function runJob(env, job, f, st, pollWait, log) {
@@ -388,33 +552,23 @@ async function runJob(env, job, f, st, pollWait, log) {
   const onWrite = () => { wrote = true; };
   try {
     st.d1++;
-    const tok = await env.DB.prepare(TOKEN_SQL).bind(job.account_id, job.user_id, job.account_external_id).first();
+    const tok = await env.DB.prepare(TOKEN_SQL).bind(STALE_AT[job.platform] ?? "+0 seconds", job.account_id, job.user_id, job.account_external_id).first();
     if (!tok) return { to: "planlandi", after: null, code: "not_connected", attempt: true };
     try { token = await decrypt(env, tok.access_token); } catch { return { to: "planlandi", after: null, code: "token", attempt: true }; }
     if (!token) return { to: "planlandi", after: null, code: "token", attempt: true };
     if (job.platform === "linkedin" && tok.expired) return { to: "basarisiz", code: "reconnect" }; // LinkedIn'de yenileme yok (§5)
 
-    // IG uzun ömürlü token yenilemesi (yalnız IG; oauth.js refreshToken). null: devam, nesne: iş sonucu.
+    // Token yenilemesi (IG ve TikTok; oauth.js refreshToken). null: devam, nesne: iş sonucu.
+    const renewable = job.platform === "instagram" || job.platform === "tiktok", pre = PRE[job.platform];
     const refresh = async afterAuth => {
       refreshed = true;
-      let t;
-      try {
-        t = await refreshToken(env, "instagram", { access_token: token, refresh_token: null }, f);
-        if (!t?.access_token) throw new ProviderError("token");
-      } catch (e) {
-        const hard = e instanceof ProviderError && /^4\d\d/.test(e.code);
-        if (afterAuth || tok.expired) return hard ? { to: "basarisiz", code: "reconnect" } : { to: "planlandi", after: null, code: "ig_refresh", attempt: true };
-        return null; // eski token hâlâ geçerli
-      }
-      const box = await encrypt(env, t.access_token);
-      st.d1++;
-      const r = await env.DB.prepare(CAS_SQL).bind(box, await encrypt(env, t.refresh_token), expiry(t), job.user_id, "instagram", tok.access_token).run();
-      if (!r?.meta?.changes) return { to: "planlandi", after: 60, code: "token_changed", attempt: false };
-      tok.access_token = box;
-      token = t.access_token;
-      return null;
+      const r = await renewToken(env, f, job.platform, job.user_id, tok, token, () => { st.d1++; });
+      if (r.token) { token = r.token; return null; }
+      if (r.fail === "changed") return { to: "planlandi", after: 60, code: "token_changed", attempt: false };
+      if (afterAuth || tok.expired) return r.fail === "hard" ? { to: "basarisiz", code: "reconnect" } : { to: "planlandi", after: null, code: `${pre}_refresh`, attempt: true };
+      return null; // eski token hâlâ geçerli
     };
-    if (job.platform === "instagram" && tok.stale) {
+    if (renewable && tok.stale) {
       const o = await refresh(false);
       if (o) return o;
     }
@@ -426,8 +580,8 @@ async function runJob(env, job, f, st, pollWait, log) {
     const call = () => PROVIDERS[job.platform]({ job, token, f, saveContainer, pollWait, onWrite });
     let out = await call();
     if (out.auth) {
-      if (job.platform !== "instagram" || refreshed) return { to: "basarisiz", code: "reconnect" };
-      if (st.sub - st.used < COST.instagram) return { to: "planlandi", after: null, code: "ig_auth_budget", attempt: false };
+      if (!renewable || refreshed) return { to: "basarisiz", code: "reconnect" };
+      if (st.sub - st.used < COST[job.platform]) return { to: "planlandi", after: null, code: `${pre}_auth_budget`, attempt: false };
       const o = await refresh(true);
       if (o) return o;
       out = await call();
@@ -452,8 +606,9 @@ async function finish(env, job, out) {
   code = code == null ? null : String(code).slice(0, 80);
   const [u] = await env.DB.batch([
     env.DB.prepare(`UPDATE publish_jobs SET state = ?, lease_until = NULL, updated_at = datetime('now'), last_error = ?, remote_id = COALESCE(?, remote_id),
-      attempts = ?, next_try_at = datetime('now', ?) WHERE id = ? AND state = 'yayinlaniyor' AND lease_until = ?`)
-      .bind(to, code, out.remote_id ?? null, attempts, wait, job.id, job.lease_until),
+      attempts = ?, next_try_at = datetime('now', ?), container_id = CASE WHEN ? THEN NULL ELSE container_id END
+      WHERE id = ? AND state = 'yayinlaniyor' AND lease_until = ?`)
+      .bind(to, code, out.remote_id ?? null, attempts, wait, out.clear ? 1 : 0, job.id, job.lease_until),
     env.DB.prepare("INSERT INTO publish_events (job_id, actor, from_state, to_state, note) SELECT ?, NULL, 'yayinlaniyor', ?, ? WHERE changes() > 0")
       .bind(job.id, to, code),
   ]);
@@ -478,7 +633,8 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
   const limit = Math.min(g.perRun, Math.floor(sub / maxCost), Math.floor((d1 - PREP_D1 - 1 - RELEASE_D1) / JOB_D1));
   if (limit < 1) return { leased: 0, done: [], released: 0, sub: 0, d1: st.d1 };
   st.d1++;
-  const { results: jobs } = await env.DB.prepare(LEASE_SQL).bind(JSON.stringify(sites), JSON.stringify(g.platforms), limit).all();
+  const tt = JSON.stringify(ttList(env));
+  const { results: jobs } = await env.DB.prepare(LEASE_SQL).bind(JSON.stringify(sites), JSON.stringify(g.platforms), tt, tt, limit).all();
   // RETURNING sırası tanımsız: en erken saatli iş önce denensin (süre/bütçe yetmezse geri bırakılan sonrakiler olur)
   jobs.sort((a, b) => (a.run_at === b.run_at ? a.id - b.id : a.run_at < b.run_at ? -1 : 1));
   // Sayan fetch: her dış istek bütçeden düşer; sinyal verilmemişse hazırlık zaman aşımı

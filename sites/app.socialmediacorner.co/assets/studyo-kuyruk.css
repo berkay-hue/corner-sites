@@ -217,3 +217,28 @@
 .kq-tur-grup .secim input:disabled{cursor:not-allowed}
 .kq-tur-grup .secim input:disabled+label{color:var(--ink3);text-decoration:line-through;cursor:not-allowed}
 .kq-tur-grup .ipucu[hidden]{display:none}
+
+/* ---------- TikTok paylaşım ayarları (form) ve önizleme ---------- */
+.kq-tt-panel{display:grid;gap:var(--s3);margin-top:var(--s2)}
+.kq-tt-panel[hidden]{display:none}
+.kq-tt-panel .bildirim{margin:0}
+.kq-tt-panel .ipucu[hidden]{display:none}
+.kq-tt-kimlik{display:grid;gap:var(--s2)}
+.kq-tt-kimlik:empty{display:none}
+.kq-tt-hesap{overflow-wrap:anywhere}
+.kq-tt-blok{display:grid;gap:0;padding-top:var(--s2);border-top:1px solid var(--line)}
+.kq-tt-blok>.etiket{margin:0 0 var(--s1)}
+.kq-tt-alt{display:grid;gap:0;padding-left:calc(var(--s6) + var(--s3))}
+.kq-tt-alt[hidden]{display:none}
+.kq-tt-panel .kq-onay-kutu:disabled{cursor:not-allowed}
+.kq-tt-panel .kq-onay-kutu:disabled+.kq-cumle{color:var(--ink3);cursor:not-allowed}
+.kq-tt-riza a{color:var(--accent-strong)}
+.kq-tt-riza:empty{display:none}
+.kq-tt-panel a:focus-visible,.kq-tt-panel select:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.kq-tt .kq-avatar{border-radius:50%}
+.kq-tt-video{aspect-ratio:9/16;max-width:14rem;justify-self:center;width:100%}
+.kq-tt-video:has(.kq-tt-oynat){place-content:stretch;padding:var(--s1);grid-template-rows:minmax(0,1fr) auto}
+.kq-tt-onay{display:grid;gap:var(--s2);margin-block-end:var(--s3)}
+.kq-tt-ozet-liste{margin:0;padding-inline-start:var(--s4);font:var(--f-ipucu);color:var(--ink2)}
+.kq-tt-oynat{display:block;width:100%;height:100%;min-height:0;object-fit:contain;background:#000;border-radius:var(--r-rozet)}
+.kq-tt-ozet{display:flex;flex-wrap:wrap;gap:var(--s2);font:var(--f-ipucu);color:var(--ink2)}
