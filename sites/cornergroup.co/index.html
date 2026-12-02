@@ -206,14 +206,32 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .run__act{font-size:13px;line-height:1.3;color:var(--muted)}
 .note{position:absolute;left:32px;bottom:32px;z-index:2;width:300px;padding:16px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--line-2);box-shadow:var(--shadow)}
 .note__h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font:500 13px/1 var(--sans)}
-.note li{padding:8px 0;border-top:1px solid var(--line);transition:opacity 300ms var(--ease-out),transform 300ms var(--ease-out)}
-.note li.is-off{opacity:0;transform:translateY(6px)}
+.feed li{display:grid;grid-template-rows:1fr;transition:grid-template-rows 400ms var(--ease-out),opacity 300ms var(--ease-out)}
+.feed li>div{min-height:0;overflow:hidden}
+.feed__in{padding:8px 0;border-top:1px solid var(--line)}
+.feed li.is-off{grid-template-rows:0fr;opacity:0}
+.feed li:first-child .note__t::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--accent);vertical-align:1px}
 .note__t{display:block;font:500 13px/1.3 var(--sans)}
 .note__s{display:block;margin-top:2px;font:400 12px/1.4 var(--mono);color:var(--muted)}
 .jr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 76px 14px 20px}
 .jr span{position:relative;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden}
-.jr span.is-done{background:var(--accent)}
-.jr span.is-now::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(.45);transform-origin:left}
+.jr span::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 500ms var(--ease-out)}
+.jr span.is-done::after{transform:none}
+.jr span.is-now::after{transform:scaleX(.45)}
+.run li{transition:background-color 400ms var(--ease-out)}
+.run .dot{transition:background-color 400ms var(--ease-out),border-color 400ms var(--ease-out),color 400ms var(--ease-out)}
+.run li:not(:last-child) .dot::before{content:"";position:absolute;left:50%;top:100%;width:1px;height:35px;background:var(--line-2)}
+.run li:not(:last-child) .dot::after{opacity:.75;transform-origin:top;transition:transform 500ms var(--ease-out)}
+.run li.is-now .dot::after,.run li.is-next .dot::after{transform:scaleY(0)}
+.dot__n,.dot__c{grid-area:1/1}
+.dot__n{transition:opacity 250ms var(--ease-out),transform 300ms var(--ease-out)}
+.dot__c{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0;transition:opacity 200ms var(--ease-out),stroke-dashoffset 400ms var(--ease-out) 120ms}
+.run li:not(.is-now):not(.is-next) .dot__n{opacity:0;transform:scale(.5)}
+.run li.is-now .dot__c,.run li.is-next .dot__c{opacity:0;stroke-dashoffset:1;transition-delay:0s}
+.run__name{transition:color 400ms var(--ease-out)}
+.st{display:grid;justify-items:end;align-items:center}
+.st>.chip{grid-area:1/1;opacity:0;transform:scale(.9);transition:opacity 250ms var(--ease-out),transform 300ms var(--ease-out)}
+.run li:not(.is-now):not(.is-next) .st>.chip--ok,.run li.is-now .st>.chip--run,.run li.is-next .st>.chip--wait{opacity:1;transform:none}
 .run li.is-now{background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .run li.is-now .dot{background:var(--accent);color:#0b0c0e}
 .run li.is-next .dot{border-style:dashed;background:var(--panel)}
@@ -222,11 +240,10 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .chip--run::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
 .chip--wait{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){
-  .is-live .jr span.is-now::after{animation:jr-fill 2.4s var(--ease-out) infinite}
+  .is-live .jr span.is-now::after,.is-live .run li.is-now .dot::after{transform:none;transition:transform var(--step,1900ms) linear}
   .is-live .run li.is-now .dot{animation:dot-ping 2.4s ease-out infinite}
   .is-live .chip--run::before{animation:chip-blink 1.2s ease-in-out infinite}
 }
-@keyframes jr-fill{0%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
 @keyframes dot-ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}70%,100%{box-shadow:0 0 0 10px transparent}}
 @keyframes chip-blink{50%{opacity:.35}}
 .pause{position:absolute;right:16px;bottom:16px;z-index:3;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform 120ms var(--ease-out)}
@@ -239,15 +256,15 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
   .hero__art{grid-column:7/span 6;margin-top:0;height:calc(100svh - 184px);min-height:520px;max-height:800px}
   .win{top:48px}
   .run li{height:64px}
-  .run li:not(:last-child) .dot::after{height:39px}
+  .run li:not(:last-child) .dot::before,.run li:not(:last-child) .dot::after{height:39px}
 }
 @media (min-width:1024px) and (max-height:859px){
   .jr{padding-bottom:10px}
   .run li{height:52px}
-  .run li:not(:last-child) .dot::after{height:27px}
+  .run li:not(:last-child) .dot::before,.run li:not(:last-child) .dot::after{height:27px}
   .note__s{display:none}
 }
-@media (min-width:1024px) and (max-height:759px){.note,.hero__art .pause{display:none}}
+@media (min-width:1024px) and (max-height:759px){.note{display:none}}
 @media (max-width:1023px){.hero{min-height:0}.note{display:none}}
 @media (max-width:639px){
   .hero{display:flex;min-height:100svh;padding:var(--padt) 0 24px}
@@ -259,10 +276,12 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
   .hero__art{flex:1 1 auto;height:auto;min-height:220px;margin-top:32px}
   .win{left:16px;top:16px;right:16px;bottom:-28px;box-shadow:0 16px 32px -12px rgb(60 38 0/.35)}
   .win__bar{height:44px;padding:0 12px 0 16px}
+  .win__bar{padding-right:56px}
   .win__brand{display:none}
+  .hero__art .pause{top:22px;right:22px;bottom:auto;width:32px;height:32px}
   .jr{padding:0 12px 12px 16px}
   .run li{height:52px;padding:0 12px 0 16px}
-  .run li:not(:last-child) .dot::after{height:27px}
+  .run li:not(:last-child) .dot::before,.run li:not(:last-child) .dot::after{height:27px}
 }
 
 /* hero entrance */
@@ -579,7 +598,7 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
   #surec{min-height:100svh;display:flex;flex-direction:column;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
-  .nav__menu path,.alink svg,.bc__a svg,.hub__list svg,.pick,.btn,.close__btn svg,.pick__box svg,.cg-theme-t,.nav__menu,.pause,.tabs [role="tab"],.note li{transition-property:background-color,border-color,color,opacity}
+  .nav__menu path,.alink svg,.bc__a svg,.hub__list svg,.pick,.btn,.close__btn svg,.pick__box svg,.cg-theme-t,.nav__menu,.pause,.tabs [role="tab"],.feed li{transition-property:background-color,border-color,color,opacity}
   .tabs__ind,.alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span{transition:none}
 }
 @media print{.nav,.sheet,.pause{display:none}}
@@ -677,10 +696,12 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 </div>
 <div class="note">
 <div class="note__h"><span>Ortak kayıt</span><span class="chip chip--ok">5 şirket · tek ekip</span></div>
-<ul>
-<li data-step><span class="note__t">SAAS Corner → Sales Corner</span><span class="note__s">Toplantı talebi aktarıldı</span></li>
-<li data-step><span class="note__t">CRM Corner'a işlendi</span><span class="note__s">Fırsat aşaması: teklif</span></li>
-<li data-step><span class="note__t">Social Media Corner başladı</span><span class="note__s">Reels taslağı onayda</span></li>
+<ul class="feed">
+<li data-step="4" class="is-off"><div><div class="feed__in"><span class="note__t">Kampanya planlandı</span><span class="note__s">Brand Corner · influencer eşleşmesi</span></div></div></li>
+<li data-step="3"><div><div class="feed__in"><span class="note__t">İçerik üretimi başladı</span><span class="note__s">Social Media Corner · Reels taslağı</span></div></div></li>
+<li data-step="2"><div><div class="feed__in"><span class="note__t">Fırsat kaydı açıldı</span><span class="note__s">CRM Corner · aşama: teklif</span></div></div></li>
+<li data-step="1"><div><div class="feed__in"><span class="note__t">Toplantı hazırlandı</span><span class="note__s">Sales Corner · AI brief hazır</span></div></div></li>
+<li data-step="0" class="is-off"><div><div class="feed__in"><span class="note__t">Yeni aday bulundu</span><span class="note__s">SAAS Corner · ilk temas kuruldu</span></div></div></li>
 </ul>
 </div>
 </div>
@@ -1055,20 +1076,28 @@ setTimeout(function(){end(txt)},700+(line+1)*80+1100)}
 if(d.fonts&&d.fonts.ready){d.fonts.ready.then(go);setTimeout(go,500)}else go()})();
 
 /* hero loop */
-(function(){var art=$('[data-loop]');if(!art)return;var steps=$$('[data-step]',art),btn=$('[data-loop-pause]',art),big=window.matchMedia('(min-width:1024px)');
-if(!steps.length||!btn||reduce.matches||!fine.matches||!big.matches||!window.matchMedia('(min-height:760px)').matches)return;
-var timers=[],paused=false,seen=false;
-function clear(){timers.forEach(clearTimeout);timers=[]}
-function show(){steps.forEach(function(s){s.classList.remove('is-off')})}
-function play(){clear();steps.forEach(function(s){s.classList.add('is-off')});
-steps.forEach(function(s,i){timers.push(setTimeout(function(){s.classList.remove('is-off')},300+i*700))});
-timers.push(setTimeout(cycle,300+steps.length*700))}
-function cycle(){clear();show();timers.push(setTimeout(play,1600))}
-function stop(){clear();show()}
-function sync(){var on=!(paused||!seen||d.hidden);art.classList.toggle('is-live',on);if(on)cycle();else stop()}
+(function(){var art=$('[data-loop]');if(!art||reduce.matches)return;
+var rows=$$('.run li',art),segs=$$('.jr span',art),feed=$('.feed',art),btn=$('[data-loop-pause]',art);
+var chips=['ok','run','wait'].map(function(c){return $('.run .chip--'+c,art)});
+if(rows.length!==5||segs.length!==5||!feed||!btn||chips.indexOf(null)>-1)return;
+var N=5,STEP=1900,GAP=700,HOLD=2600,k=N,t=0,on=false,paused=false,seen=false,tpl=[];
+var CHK='<svg class="dot__c" viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M3.5 8.5l3 3 6-7"/></svg>';
+rows.forEach(function(li){var dot=$('.dot',li),old=$('.chip',li),st=d.createElement('span');st.className='st';
+chips.forEach(function(c){st.appendChild(c.cloneNode(true))});li.replaceChild(st,old);
+dot.innerHTML='<span class="dot__n">'+dot.textContent+'</span>'+CHK});
+$$('li',feed).forEach(function(li){var c=li.cloneNode(true);c.classList.remove('is-off');tpl[+li.getAttribute('data-step')]=c;if(li.classList.contains('is-off'))feed.removeChild(li)});
+art.style.setProperty('--step',STEP+'ms');
+function push(i){if(!tpl[i])return;var li=tpl[i].cloneNode(true);li.classList.add('is-off');feed.insertBefore(li,feed.firstChild);void li.offsetWidth;li.classList.remove('is-off');
+$$('li:not(.is-gone)',feed).slice(3).forEach(function(o){o.classList.add('is-off','is-gone');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},450)})}
+function render(n){rows.forEach(function(li,i){li.classList.toggle('is-now',i===n);li.classList.toggle('is-next',n<0||i>n)});
+segs.forEach(function(s,i){s.classList.toggle('is-done',i<n);s.classList.toggle('is-now',i===n)});
+if(n>=0&&n<N)push(n)}
+function tick(){if(k>=N){k=-1;render(k);t=setTimeout(tick,GAP)}else{k++;render(k);t=setTimeout(tick,k>=N?HOLD:STEP)}}
+function run(){if(on)return;on=true;art.classList.add('is-live');t=setTimeout(tick,800)}
+function stop(){clearTimeout(t);on=false;art.classList.remove('is-live')}
+function sync(){if(paused||!seen||d.hidden)stop();else run()}
 btn.hidden=false;btn.innerHTML=PAUSE;
 btn.addEventListener('click',function(){paused=!paused;btn.innerHTML=paused?PLAY:PAUSE;btn.setAttribute('aria-label',paused?'Animasyonu oynat':'Animasyonu durdur');sync()});
-art.addEventListener('pointerenter',function(){if(!paused&&seen)play()});
 if('IntersectionObserver' in window){new IntersectionObserver(function(en){seen=en[0].isIntersecting;sync()},{threshold:.3}).observe(art)}else{seen=true;sync()}
 d.addEventListener('visibilitychange',sync)})();
 
