@@ -40,7 +40,7 @@
 :root{
   --bg:#0c0f17;--surface:#141926;--panel:#171d2b;--ink:#eef0f3;--soft:#c3c8d2;--muted:#9aa2b2;
   --line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.28);
-  --action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--field:#1f2de6;
+  --action:#FFB71B;--action-h:#FFC94A;--accent:#FFB71B;--field:#FFB71B;
   --foot-bg:#080a10;--foot-muted:#9aa2b2;
   --shadow:0 24px 48px -16px rgb(0 0 0/.6);
   --r-sm:8px;--r-md:12px;--r-lg:20px;
@@ -53,9 +53,9 @@
 html[data-theme="light"]{
   --bg:#eef0f3;--surface:#e2e5ea;--panel:#fbfcfd;--ink:#0b0c0e;--soft:#33383f;--muted:#5d6470;
   --line:rgb(11 12 14/.13);--line-2:rgb(11 12 14/.3);
-  --action:#1f2de6;--action-h:#1c28c8;--accent:#1f2de6;
+  --action:#FFB71B;--action-h:#F5A800;--accent:#875600;
   --foot-bg:#0b0c0e;--foot-muted:#8e8f92;
-  --shadow:0 24px 48px -16px rgb(11 12 60/.28);
+  --shadow:0 24px 48px -16px rgb(40 28 0/.2);
   color-scheme:light;
 }
 @media (max-width:1023px){:root{--gut:40px}}
@@ -71,7 +71,7 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit}
 svg{display:block}
 [hidden]{display:none!important}
-::selection{background:var(--action);color:#fff}
+::selection{background:var(--action);color:#0b0c0e}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
@@ -91,7 +91,7 @@ h3,h4{font-weight:500;letter-spacing:-.015em}
 
 /* buttons and links */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:var(--r-sm);border:1px solid transparent;font:500 16px/1 var(--sans);white-space:nowrap;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
-.btn--primary{background:var(--action);color:#fff}
+.btn--primary{background:var(--action);color:#0b0c0e}
 .btn--secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .btn-row{display:flex;flex-wrap:wrap;gap:12px}
 .alink{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 0;font:500 16px/1.3 var(--sans);color:var(--ink);background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(100% - 9px)/100% 1px no-repeat}
@@ -106,7 +106,7 @@ h3,h4{font-weight:500;letter-spacing:-.015em}
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .btn:hover{transform:translateY(-1px)}
-  .alink:hover svg,.row:hover .row__a svg,.hub__list a:hover svg{transform:translateX(3px)}
+  .alink:hover svg,.bc:hover .bc__a svg,.hub__list a:hover svg{transform:translateX(3px)}
 }
 @media (prefers-reduced-motion:no-preference){.btn:active,.pick:active{transform:scale(.97)}}
 
@@ -193,9 +193,9 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .hero__lead{margin-top:24px;font-size:20px;line-height:30px;color:var(--soft);max-width:44ch;text-wrap:pretty}
 .hero .btn-row{margin-top:32px}
 .hero__proof{margin-top:24px;font-size:14px;line-height:1.4;color:var(--muted)}
-.hero__art{position:relative;height:520px;border-radius:var(--r-lg);overflow:hidden;background-color:var(--field);background-image:radial-gradient(circle at 1px 1px,rgb(255 255 255/.16) 1px,transparent 1.5px);background-size:24px 24px;margin-top:48px}
+.hero__art{position:relative;height:520px;border-radius:var(--r-lg);overflow:hidden;background-color:var(--field);background-image:radial-gradient(circle at 1px 1px,rgb(11 12 14/.14) 1px,transparent 1.5px);background-size:24px 24px;margin-top:48px}
 .hero__scene{position:absolute;inset:0}
-.win{position:absolute;left:64px;top:64px;right:-28px;bottom:-28px;background:var(--panel);border-radius:var(--r-md);box-shadow:0 24px 48px -12px rgb(6 10 60/.5);transform-origin:50% 40%}
+.win{position:absolute;left:64px;top:64px;right:-28px;bottom:-28px;background:var(--panel);border-radius:var(--r-md);box-shadow:0 24px 48px -12px rgb(60 38 0/.35);transform-origin:50% 40%}
 .win__bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:52px;padding:0 76px 0 20px}
 .win__t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/1 var(--sans)}
 .run li{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;height:60px;padding:0 76px 0 20px;border-top:1px solid var(--line)}
@@ -213,7 +213,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .pause{position:absolute;right:16px;bottom:16px;z-index:3;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--ink);color:var(--bg);cursor:pointer;transition:transform 120ms var(--ease-out)}
 .pause::before{content:"";position:absolute;inset:-4px}
 .pause svg{width:14px;height:14px}
-.hero__art .pause:focus-visible{outline-color:#fff}
+.hero__art .pause:focus-visible{outline-color:#0b0c0e}
 @media (prefers-reduced-motion:no-preference){.pause:active{transform:scale(.97)}}
 @media (min-width:1024px){
   .hero__text{grid-column:1/span 5;align-self:center}
@@ -237,7 +237,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
   .hero .btn{width:100%;height:48px}
   .hero__proof{margin-top:16px}
   .hero__art{flex:1 1 auto;height:auto;min-height:220px;margin-top:32px}
-  .win{left:16px;top:16px;right:16px;bottom:-28px;box-shadow:0 16px 32px -12px rgb(6 10 60/.5)}
+  .win{left:16px;top:16px;right:16px;bottom:-28px;box-shadow:0 16px 32px -12px rgb(60 38 0/.35)}
   .win__bar{height:44px;padding:0 12px 0 16px}
   .win__brand{display:none}
   .run li{height:52px;padding:0 12px 0 16px}
@@ -258,7 +258,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 /* nedir */
 .answer{margin-top:24px;font-size:20px;line-height:32px;color:var(--soft);text-wrap:pretty}
 .hub{display:grid;align-items:center;margin-top:48px}
-.hub__root{position:relative;justify-self:start;padding:20px 24px;border-radius:var(--r-md);background:var(--field);color:#fff;font:500 20px/1.2 var(--sans);letter-spacing:-.01em}
+.hub__root{position:relative;justify-self:start;padding:20px 24px;border-radius:var(--r-md);background:var(--field);color:#0b0c0e;font:500 20px/1.2 var(--sans);letter-spacing:-.01em}
 .hub__list{display:grid;gap:12px;margin-top:16px}
 .hub__list li{position:relative;padding-left:40px}
 .hub__list li::before{content:"";position:absolute;left:16px;top:50%;width:24px;height:1px;background:var(--accent);opacity:.55;transition:opacity 150ms ease}
@@ -289,27 +289,70 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 }
 
 /* markalar */
-.rows{border-bottom:1px solid var(--line)}
-.row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:8px;align-items:baseline;padding:28px 0;border-top:1px solid var(--line)}
-.row::before{content:"";position:absolute;inset:0 -16px;border-radius:var(--r-md);background:var(--surface);opacity:0;transition:opacity 150ms ease;pointer-events:none}
-.row>*{grid-column:1/-1;z-index:1}
-.row__id h3,.row__id h4{font-size:28px;line-height:1.15;letter-spacing:-.02em}
-.row__id p{margin-top:6px;font-size:15px;color:var(--muted)}
-.row__d{color:var(--soft);max-width:52ch;text-wrap:pretty}
-.row__a{display:inline-flex;align-items:center;gap:8px;justify-self:start;font:500 16px/1.3 var(--sans);white-space:nowrap}
-.row__a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
-.row__a:focus-visible{outline:none}
-.row__a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
-.row__a svg{width:16px;height:16px;transition:transform 150ms var(--ease-out)}
+.bento{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.bc{position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;padding:24px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line);transition:border-color 150ms ease,box-shadow 200ms ease,transform 200ms var(--ease-out)}
+.bc__top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.bc__top .dot{margin-right:4px}
+.bc h3,.bc h4{font-size:24px;line-height:1.15;letter-spacing:-.02em}
+.bc__cat{margin-top:4px;font-size:15px;color:var(--muted)}
+.bc__d{font-size:15px;line-height:1.55;color:var(--soft);text-wrap:pretty}
+.bc__new{display:flex;align-items:baseline;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:14px;line-height:1.45;color:var(--ink);background:color-mix(in srgb,var(--field) 11%,var(--panel));border:1px solid color-mix(in srgb,var(--field) 42%,transparent)}
+.bc__new b,.news__tag{flex:none;padding:4px 6px;border-radius:4px;background:var(--field);color:#0b0c0e;font:600 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.bc__a{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:auto;padding-top:6px;font:500 16px/1.3 var(--sans);white-space:nowrap}
+.bc__a::after{content:"";position:absolute;inset:0;border-radius:var(--r-lg)}
+.bc__a:focus-visible{outline:none}
+.bc__a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.bc__a svg{width:16px;height:16px;transition:transform 150ms var(--ease-out)}
+.bc--hero{gap:18px;padding:32px;border-color:transparent;color:#0b0c0e;background-color:var(--field);background-image:radial-gradient(circle at 1px 1px,rgb(11 12 14/.14) 1px,transparent 1.5px),radial-gradient(120% 90% at 100% 0,rgb(255 255 255/.5),transparent 60%);background-size:24px 24px,auto}
+.bc--hero h3{font-size:clamp(32px,3.2vw,46px);line-height:1.04;letter-spacing:-.03em}
+.bc--hero .bc__cat{font-size:17px;color:rgb(11 12 14/.72)}
+.bc--hero .bc__d{max-width:44ch;font-size:18px;line-height:1.55;color:rgb(11 12 14/.8)}
+.bc--hero .chip{background:rgb(255 255 255/.55);border-color:rgb(11 12 14/.14);color:#0b0c0e}
+.bc--hero .dot{border-color:#0b0c0e;background:rgb(255 255 255/.6);color:#0b0c0e}
+.bc--hero .bc__a{color:#0b0c0e}
+.bc--hero .bc__a:focus-visible::after{outline-color:#0b0c0e}
+.bc__viz{display:grid;gap:10px;padding:16px;border-radius:var(--r-md);background:var(--panel);color:var(--ink);box-shadow:0 24px 48px -24px rgb(60 38 0/.45)}
+.bc__viz li{position:relative;display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.3}
+.bc__viz li:not(:last-child) .dot::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:var(--accent);opacity:.55}
+.bc__viz li span:not(.dot){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc__viz .dot{flex:none}
+.bc__viz .chip{margin-left:auto;font-style:normal}
 .sub{margin:72px 0 24px;font-size:32px;line-height:1.15;letter-spacing:-.02em}
+.markalar__alt{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.markalar__alt .bento{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.news{align-self:start;padding:24px;border-radius:var(--r-lg);background:var(--panel);border:1px solid color-mix(in srgb,var(--field) 45%,var(--line))}
+.news__h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.news h3{font-size:24px;line-height:1.15;letter-spacing:-.02em}
+.news__live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--field);box-shadow:0 0 0 0 color-mix(in srgb,var(--field) 60%,transparent)}
+.news li{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.news li:first-child{border-top:0}
+.news time{font:400 13px/1.55 var(--mono);color:var(--muted);white-space:nowrap}
+.news li:first-child time{color:var(--accent)}
+.news strong{display:block;font-weight:500;font-size:15px;line-height:1.4;color:var(--ink)}
+.news li p{margin-top:2px;font-size:15px;line-height:1.5;color:var(--soft);text-wrap:pretty}
 .markalar__all{margin-top:32px}
-@media (hover:hover) and (pointer:fine){.row:hover::before{opacity:1}}
-@media (min-width:1024px){
-  .row__id{grid-column:1/span 4}
-  .row__d{grid-column:5/span 5}
-  .row__a{grid-column:10/span 3;justify-self:end}
+@media (hover:hover) and (pointer:fine){.bc:not(.bc--hero):hover{border-color:var(--accent)}.bc:hover .bc__a svg{transform:translateX(3px)}}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.bc:hover{transform:translateY(-2px);box-shadow:0 18px 40px -24px rgb(0 0 0/.35)}}
+@media (prefers-reduced-motion:no-preference){.news__live::before{animation:news-pulse 2.4s var(--ease-out) infinite}@keyframes news-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--field) 60%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}}
+@media (min-width:640px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bc--hero{grid-column:1/-1}
 }
-@media (max-width:639px){.row{padding:24px 0}.row__id h3,.row__id h4{font-size:24px}.row__a{margin-top:8px}.sub{margin-top:56px;font-size:26px}}
+@media (min-width:1024px){
+  .bento{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .bc{grid-column:span 3}
+  .bc--hero{grid-column:1/span 6;grid-row:span 2;padding:40px}
+  .bc--hero .bc__viz{margin-top:auto;gap:16px;padding:24px;font-size:16px}
+  .bc--hero .bc__viz li{font-size:16px}
+  .bc--hero .bc__a{margin-top:8px}
+  .markalar__alt{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;margin-top:72px}
+  .markalar__alt .sub{margin-top:0}
+  .markalar__prod{grid-column:1/span 7}
+  .markalar__alt .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .markalar__alt .bc{grid-column:auto}
+  .news{grid-column:8/span 5;padding:28px}
+}
+@media (max-width:639px){.bc{padding:20px}.bc--hero{padding:24px}.sub{margin-top:56px;font-size:26px}}
 
 /* otomasyon */
 .tour__l .head{margin-bottom:0}
@@ -372,7 +415,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .stack__cols{display:grid;gap:12px}
 .stack__col{border:1px solid var(--line);border-radius:var(--r-md);transition:background-color 150ms ease,border-color 150ms ease}
 .pick{position:relative;display:flex;align-items:flex-start;gap:12px;padding:20px;cursor:pointer;transition:transform 120ms var(--ease-out)}
-.pick__box{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border:1.5px solid var(--line-2);border-radius:6px;color:#fff;transition:background-color 150ms ease,border-color 150ms ease}
+.pick__box{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border:1.5px solid var(--line-2);border-radius:6px;color:#0b0c0e;transition:background-color 150ms ease,border-color 150ms ease}
 .pick__box svg{width:14px;height:14px;opacity:0;transform:scale(.8);transition:opacity 150ms ease,transform 150ms var(--ease-out)}
 .pick input:checked+.pick__box{background:var(--action);border-color:var(--action)}
 .pick input:checked+.pick__box svg{opacity:1;transform:none}
@@ -442,7 +485,7 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 @media (max-width:639px){.faq__item h3{font-size:18px}}
 
 /* closing */
-.closing{--ink:#eef0f3;--soft:#c3c8d2;--muted:var(--foot-muted);--line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.3);--action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--surface:#141926;--bg:var(--foot-bg);padding:var(--padt) 0 32px;background:var(--foot-bg);color:var(--ink);border-top:1px solid var(--line)}
+.closing{--ink:#eef0f3;--soft:#c3c8d2;--muted:var(--foot-muted);--line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.3);--action:#FFB71B;--action-h:#FFC94A;--accent:#FFB71B;--surface:#141926;--bg:var(--foot-bg);padding:var(--padt) 0 32px;background:var(--foot-bg);color:var(--ink);border-top:1px solid var(--line)}
 .close h2{font-size:clamp(34px,5.4vw,76px);line-height:1.02;letter-spacing:-.04em}
 .close__line{margin-top:24px;max-width:62ch;color:var(--muted)}
 .close__line a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
@@ -476,13 +519,9 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 @media (min-width:1024px) and (min-height:700px){.screen{min-height:100svh;display:flex;flex-direction:column;justify-content:center}}
 @media (min-width:1024px){.sss__l{position:sticky;top:calc(var(--nav) + 48px);align-self:start}}
 @media (min-width:1024px) and (min-height:700px) and (max-height:1000px){
-  #brands,#faq{min-height:200svh;display:flex;flex-direction:column}
-  #brands>.wrap,#faq>.wrap{flex:1 0 auto}
-  #brands>.wrap,#brands .rows,.faq{display:flex;flex-direction:column}
-  #brands .rows{flex:5 0 auto}
-  #brands .sub~.rows{flex:2 0 auto}
-  #brands .row{flex:1 0 auto;align-content:center}
-  #brands .alink{align-self:flex-start}
+  #faq{min-height:200svh;display:flex;flex-direction:column}
+  #faq>.wrap{flex:1 0 auto}
+  .faq{display:flex;flex-direction:column}
   .faq__item{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
 }
 /* column snap */
@@ -500,12 +539,13 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 /* phone: long sections stay within two screens */
 @media (max-width:639px){
   #brands .head,#stackbuilder .head,#faq .head{margin-bottom:24px}
-  #brands .row{row-gap:6px;padding:13px 0}
-  #brands .row__id h3,#brands .row__id h4{font-size:22px}
-  #brands .row__id p{margin-top:2px}
-  #brands .row__d{font-size:15px;line-height:1.45}
-  #brands .row__a{margin-top:2px}
-  #brands .sub{margin:32px 0 12px;font-size:24px}
+  #brands .bento{gap:12px}
+  #brands .bc{gap:10px}
+  #brands .bc h3,#brands .bc h4{font-size:22px}
+  #brands .bc--hero h3{font-size:30px}
+  #brands .bc__d{font-size:15px;line-height:1.45}
+  #brands .sub{margin:40px 0 12px;font-size:24px}
+  #brands .news{padding:20px}
   #brands .markalar__all{margin-top:24px}
   #stackbuilder .stack__cols{gap:8px}
   #stackbuilder .pick{padding:16px}
@@ -518,7 +558,7 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
   #process{min-height:100svh;display:flex;flex-direction:column;justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){
-  .nav__menu path,.alink svg,.row__a svg,.hub__list svg,.pick,.btn,.close__btn svg,.pick__box svg,.cg-theme-t,.nav__menu,.pause,.tabs [role="tab"],.note li{transition-property:background-color,border-color,color,opacity}
+  .nav__menu path,.alink svg,.bc__a svg,.hub__list svg,.pick,.btn,.close__btn svg,.pick__box svg,.cg-theme-t,.nav__menu,.pause,.tabs [role="tab"],.note li{transition-property:background-color,border-color,color,opacity}
   .tabs__ind,.alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span{transition:none}
 }
 @media print{.nav,.sheet,.pause{display:none}}
@@ -653,18 +693,23 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 <h2>A Corner for every job</h2>
 <p>Five brands work as one team. Use them one at a time or together.</p>
 </div>
-<ul class="rows">
-<li class="row"><div class="row__id"><h3>SAAS Corner</h3><p>B2B lead generation</p></div><p class="row__d">Company-specific outbound strategy, LinkedIn and email sequences, SDR team setup and weekly optimization.</p><a class="row__a" href="https://saascorner.co/en/" rel="noopener">saascorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
-<li class="row"><div class="row__id"><h3>CRM Corner</h3><p>CRM and process automation</p></div><p class="row__d">A Teknopark-approved, locally built CRM that brings sales and marketing into a single flow. Apollo, LinkedIn and Gmail integrations, real-time sales reporting.</p><a class="row__a" href="https://crmcorner.co" rel="noopener">crmcorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
-<li class="row"><div class="row__id"><h3>Sales Corner</h3><p>AI sales panel</p></div><p class="row__d">Meeting briefs, email sequences, competitor analysis and SEO modules in one place.</p><a class="row__a" href="https://salescorner.co/en/" rel="noopener">14-day free trial<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
-<li class="row"><div class="row__id"><h3>Brand Corner</h3><p>Influencer marketing platform</p></div><p class="row__d">Discover creators, manage campaigns and track performance in one dashboard. For brands, agencies and influencers.</p><a class="row__a" href="https://www.brandcorner.co/features" rel="noopener">brandcorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
-<li class="row"><div class="row__id"><h3>Social Media Corner</h3><p>Instagram and LinkedIn management</p></div><p class="row__d">Strategy, Reels, content production, targeting and monthly reporting from one team, with a quote tailored to your company.</p><a class="row__a" href="https://socialmediacorner.co/en/" rel="noopener">socialmediacorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<ul class="bento">
+<li class="bc bc--hero"><div class="bc__top"><span class="dot" aria-hidden="true">01</span><span class="chip">Service</span></div><div><h3>SAAS Corner</h3><p class="bc__cat">B2B lead generation</p></div><p class="bc__d">Company-specific outbound strategy, LinkedIn and email sequences, SDR team setup and weekly optimization.</p><ol class="bc__viz" aria-hidden="true"><li><span class="dot">1</span><span>Target account list</span></li><li><span class="dot">2</span><span>LinkedIn + email sequence</span></li><li><span class="dot">3</span><span>Meeting</span><i class="chip chip--ok">Booked</i></li></ol><a class="bc__a" href="https://saascorner.co/en/" rel="noopener">saascorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">02</span><span class="chip">Software</span></div><div><h3>CRM Corner</h3><p class="bc__cat">CRM and process automation</p></div><p class="bc__d">A Teknopark-approved, locally built CRM that brings sales and marketing into a single flow. Apollo, LinkedIn and Gmail integrations, real-time sales reporting.</p><a class="bc__a" href="https://crmcorner.co" rel="noopener">crmcorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">03</span><span class="chip">Software</span><span class="chip chip--ok">New</span></div><div><h3>Sales Corner</h3><p class="bc__cat">AI sales panel</p></div><p class="bc__d">Meeting briefs, email sequences, competitor analysis and SEO modules in one place.</p><p class="bc__new"><b>New</b><span>The weekly report now shows every meeting logged through the form.</span></p><a class="bc__a" href="https://salescorner.co/en/" rel="noopener">14-day free trial<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">04</span><span class="chip">Software</span><span class="chip chip--ok">New</span></div><div><h3>Brand Corner</h3><p class="bc__cat">Influencer marketing platform</p></div><p class="bc__d">Discover creators, manage campaigns and track performance in one dashboard. For brands, agencies and influencers.</p><p class="bc__new"><b>New</b><span>The same social account stays connected alongside Social Media Corner.</span></p><a class="bc__a" href="https://www.brandcorner.co/features" rel="noopener">brandcorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">05</span><span class="chip">Service</span><span class="chip chip--ok">New</span></div><div><h3>Social Media Corner</h3><p class="bc__cat">Instagram and LinkedIn management</p></div><p class="bc__d">Strategy, Reels, content production, targeting and monthly reporting from one team, with a quote tailored to your company.</p><p class="bc__new"><b>New</b><span>Instagram Reels publishing and a website chatbot.</span></p><a class="bc__a" href="https://socialmediacorner.co/en/" rel="noopener">socialmediacorner.co<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
 </ul>
+<div class="markalar__alt">
+<div class="markalar__prod">
 <h3 class="sub">Software products built by the group</h3>
-<ul class="rows">
-<li class="row"><div class="row__id"><h4>BounceDelete</h4><p>Email list cleaning</p></div><p class="row__d">Clean your list before you hit send. BounceDelete sorts every row into Deliverable, Risky or Will bounce.</p><a class="row__a" href="https://bouncedelete.com/en/" rel="noopener">bouncedelete.com<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
-<li class="row"><div class="row__id"><h4>Gül Vize</h4><p>Visa application assistant</p></div><p class="row__d">Up-to-date visa requirements country by country, a personal document checklist and pre-filled application forms in one app.</p><a class="row__a" href="https://gulvize.com/" rel="noopener">gulvize.com<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<ul class="bento">
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">06</span><span class="chip">Software</span></div><div><h4>BounceDelete</h4><p class="bc__cat">Email list cleaning</p></div><p class="bc__d">Clean your list before you hit send. BounceDelete sorts every row into Deliverable, Risky or Will bounce.</p><a class="bc__a" href="https://bouncedelete.com/en/" rel="noopener">bouncedelete.com<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
+<li class="bc"><div class="bc__top"><span class="dot" aria-hidden="true">07</span><span class="chip">App</span></div><div><h4>Gül Vize</h4><p class="bc__cat">Visa application assistant</p></div><p class="bc__d">Up-to-date visa requirements country by country, a personal document checklist and pre-filled application forms in one app.</p><a class="bc__a" href="https://gulvize.com/" rel="noopener">gulvize.com<svg aria-hidden="true"><use href="#i-out"/></svg></a></li>
 </ul>
+</div>
+<aside class="news" aria-labelledby="brands-yeni"><div class="news__h"><h3 id="brands-yeni">What's new</h3><span class="chip news__live">Latest</span></div><ol aria-label="Corner Group updates"><li><time datetime="2026-12-02">Dec 2</time><div><strong>Social Media Corner</strong><p>Instagram Reels publishing from the post queue.</p></div></li><li><time datetime="2026-12-02">Dec 2</time><div><strong>Brand Corner + Social Media Corner</strong><p>One social account can stay connected in both panels at once.</p></div></li><li><time datetime="2026-12-02">Dec 2</time><div><strong>Sales Corner</strong><p>The weekly report shows every meeting logged through the form.</p></div></li><li><time datetime="2026-11-27">Nov 27</time><div><strong>Social Media Corner</strong><p>A chatbot for your website: canned replies, AI or mixed mode.</p></div></li><li><time datetime="2026-11-27">Nov 27</time><div><strong>BounceDelete and Gül Vize</strong><p>Joined the group's software products.</p></div></li></ol></aside>
+</div>
 <a class="alink markalar__all" href="/en/companies">All companies<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
 </div>
 </section>
