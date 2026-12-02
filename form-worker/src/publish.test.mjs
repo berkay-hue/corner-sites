@@ -1738,6 +1738,29 @@ test("0027 uygulanmadan (canlıdaki tablo): LinkedIn ve Instagram açma/düzenle
   assert.equal(JSON.parse(s.row(tj).platform_opts).privacy_level, "SELF_ONLY");
 });
 
+test("TikTok sandbox anahtarı: yalnız TT_SANDBOX listesindeki kullanıcıda ve iki secret da varken onay + yenileme sandbox client_key ile", async () => {
+  const { startOAuth } = await import("./oauth.js");
+  const SB = { TIKTOK_SANDBOX_CLIENT_KEY: "sb-key", TIKTOK_SANDBOX_CLIENT_SECRET: "sb-secret" };
+  const s = setup(TT_ON);
+  const u = s.user("a@x.co");
+  const key = env => startOAuth(env, u.id, "tiktok", { api: "https://forms.test", origin: ORIGIN, site: SITE, user: {} }, ["yayin"])
+    .then(url => new URL(url).searchParams.get("client_key"));
+  assert.equal(await key(s.env), "ck-test");
+  assert.equal(await key({ ...s.env, ...SB }), "ck-test"); // liste boş = kimse (TT_ONIZLEME'nin tersine)
+  assert.equal(await key({ ...s.env, ...SB, TT_SANDBOX: "99999" }), "ck-test");
+  assert.equal(await key({ ...s.env, TIKTOK_SANDBOX_CLIENT_KEY: "sb-key", TT_SANDBOX: String(u.id) }), "ck-test"); // secret eksik
+  assert.equal(await key({ ...s.env, ...SB, TT_SANDBOX: ` 99999 , ${u.id} ` }), "sb-key");
+  // Yayın kuyruğunda token yenileme de sandbox anahtarıyla; başka kullanıcı üretim anahtarında kalır
+  const { s: s2, u: u2 } = await ttSetup();
+  await setRefresh(s2, u2);
+  const id = await ttJob(s2, u2);
+  const f = ttFake();
+  const r = await s2.tick(f, {}, { ...s2.env, ...SB, TT_SANDBOX: String(u2.id) });
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  const q = Object.fromEntries(new URLSearchParams(f.calls[0].body));
+  assert.deepEqual([q.client_key, q.client_secret], ["sb-key", "sb-secret"]);
+});
+
 test("startOAuth TikTok: yazma izni yalnız açık istekle (opt-in) ve kapı açıkken; verilmiş video.publish yeniden bağlamada kalır", async () => {
   const { startOAuth, authorizeUrl } = await import("./oauth.js");
   const scopeOf = url => new URL(url).searchParams.get("scope");

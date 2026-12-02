@@ -237,7 +237,7 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
     ])];
   }
   const extra = ekler.join(PROVIDERS[p].scope.includes(",") ? "," : " ") || null;
-  return authorizeUrl(env, p, state, redirect, verifier && await pkceChallenge(verifier), extra);
+  return authorizeUrl(istemciEnv(env, userId, p), p, state, redirect, verifier && await pkceChallenge(verifier), extra);
 }
 
 // Yayın kuyruğunun yazma kapsamları (publish.js kapı 4: kira SQL'i ve onay bunları token'ın scope'unda arar). OAuth bunları
@@ -274,6 +274,22 @@ export function igOnizleme(env, userId) {
 export function ttOnizleme(env, userId) {
   const l = String(env?.TT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
   return !l.length || l.includes(String(userId ?? ""));
+}
+// TikTok sandbox anahtarı (TT_SANDBOX, virgüllü kullanıcı id'leri; boş = kimse): Direct Post denetimi için demo kaydı
+// sandbox uygulamasıyla çekilir (üretim uygulaması video.publish'i denetimden sonra alır). Yalnız listedeki kullanıcıda ve
+// TIKTOK_SANDBOX_CLIENT_KEY + _SECRET ikisi de varsa TikTok'un onayı, takası, yenilemesi ve iptali sandbox anahtarıyla
+// yapılır; başka herkes ve başka platformlar env'i olduğu gibi alır. TT_ONIZLEME'den ayrı: o boşken herkes demek.
+// Listeden çıkarılan kullanıcının token'ı sandbox'a ait kalır; TikTok'u yeniden bağlaması gerekir.
+export function ttSandbox(env, userId) {
+  if (!env?.TIKTOK_SANDBOX_CLIENT_KEY || !env?.TIKTOK_SANDBOX_CLIENT_SECRET) return false;
+  const l = String(env?.TT_SANDBOX ?? "").split(",").map(x => x.trim()).filter(Boolean);
+  return userId != null && l.includes(String(userId));
+}
+export function istemciEnv(env, userId, p) {
+  if (p !== "tiktok" || !ttSandbox(env, userId)) return env;
+  return Object.assign(Object.create(env), {
+    TIKTOK_CLIENT_KEY: env.TIKTOK_SANDBOX_CLIENT_KEY, TIKTOK_CLIENT_SECRET: env.TIKTOK_SANDBOX_CLIENT_SECRET,
+  });
 }
 // Bayrak + önizleme kapısından geçen ek kapsamlar: { yayin, dm } (kapalıysa null)
 export function ekKapi(env, site, p, userId) {
@@ -363,7 +379,7 @@ export async function disconnectOAuth(env, userId, p, f = fetch) {
   }
   if (!row || !REVOKE[p] || !oauthReady(env, p)) return;
   try {
-    const [url, init] = REVOKE[p](env, await decrypt(env, row.access_token), await decrypt(env, row.refresh_token));
+    const [url, init] = REVOKE[p](istemciEnv(env, userId, p), await decrypt(env, row.access_token), await decrypt(env, row.refresh_token));
     const res = await f(url, init);
     if (!res.ok) throw new ProviderError(`revoke:${res.status}`);
   } catch (e) {
@@ -1159,7 +1175,7 @@ async function withToken(env, userId, p, f, use) {
   try {
     let access = await decrypt(env, row.access_token);
     if (row.stale) {
-      const t = await refreshToken(env, p, { access_token: access, refresh_token: await decrypt(env, row.refresh_token) }, f);
+      const t = await refreshToken(istemciEnv(env, userId, p), p, { access_token: access, refresh_token: await decrypt(env, row.refresh_token) }, f);
       const next = await encrypt(env, t.access_token);
       const r = await env.DB.prepare(
         "UPDATE oauth_tokens SET access_token = ?, refresh_token = COALESCE(?, refresh_token), expires_at = datetime('now', ?), updated_at = datetime('now') WHERE user_id = ? AND platform = ? AND access_token = ?",
@@ -1644,7 +1660,7 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
   if (!oauthReady(env, p)) throw new OAuthFail("not_configured", 409);
   try {
     const verifier = st.code_verifier ? await decrypt(env, st.code_verifier) : null;
-    const t = await exchangeCode(env, p, await decrypt(env, st.code), st.redirect_uri, f, verifier);
+    const t = await exchangeCode(istemciEnv(env, userId, p), p, await decrypt(env, st.code), st.redirect_uri, f, verifier);
     const prof = await fetchProfile(p, t.access_token, f);
     if (!prof.external_id) throw new ProviderError("no_id");
     const other = await env.DB.prepare("SELECT 1 FROM social_accounts WHERE platform = ? AND external_id = ? AND user_id <> ?")

@@ -6,7 +6,7 @@
 // Saatler UTC, SQLite biçimi ('YYYY-MM-DD HH:MM:SS'); API ISO (…Z) döner, yerel saat girişi Europe/Istanbul sayılır.
 // Token, metin ve sağlayıcı yanıtı log'a ve olaylara yazılmaz; yalnız kısa kodlar.
 
-import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme } from "./oauth.js";
+import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, istemciEnv } from "./oauth.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
 import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, tiktokCreator } from "./publish-providers.js";
@@ -526,7 +526,7 @@ async function renewToken(env, f, platform, userId, tok, token, onD1 = () => {})
   try {
     const rt = platform === "instagram" ? null : await decrypt(env, tok.refresh_token);
     if (platform !== "instagram" && !rt) return { fail: "hard" };
-    t = await refreshToken(env, platform, { access_token: token, refresh_token: rt }, f);
+    t = await refreshToken(istemciEnv(env, userId, platform), platform, { access_token: token, refresh_token: rt }, f);
     if (!t?.access_token) throw new ProviderError("token");
   } catch (e) {
     if (!(e instanceof ProviderError && /^4\d\d/.test(e.code))) return { fail: "soft" };
