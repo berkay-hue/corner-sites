@@ -333,9 +333,16 @@ export const pkceChallenge = async verifier => b64u(new Uint8Array(await crypto.
 // Platform yapılandırılmamış olsa da çalışır; 0002 uygulanmamışsa (oauth_tokens yok) silinecek token yoktur,
 // bağ yine koparılır; 0001 de yoksa yapılacak bir şey yoktur. Ardından sağlayıcıda izin geri alınmaya
 // çalışılır (TikTok, Google); olmazsa yine de bağ kopmuştur. Instagram'ın ve LinkedIn'in iptal ucu yok, kullanıcı
-// izni platformun ayarlarından kaldırır.
+// izni platformun ayarlarından kaldırır. Aynı platform hesabı başka bir kullanıcıya da bağlıysa (öbür sitede, 0028)
+// sağlayıcıda iptal yapılmaz: Google'ın iptali uygulamanın o hesaptaki tüm iznini kaldırır, TikTok'ta da öbür
+// sitenin bağı kopabilir; yalnız bu kullanıcının bağı ve verisi silinir.
 export async function disconnectOAuth(env, userId, p, f = fetch) {
-  let row = null, tokens = true;
+  let row = null, tokens = true, ext = null;
+  try {
+    ext = (await env.DB.prepare("SELECT external_id FROM social_accounts WHERE user_id = ? AND platform = ?").bind(userId, p).first())?.external_id ?? null;
+  } catch (e) {
+    if (!missing(e)) throw e;
+  }
   try {
     row = await env.DB.prepare("SELECT access_token, refresh_token FROM oauth_tokens WHERE user_id = ? AND platform = ?").bind(userId, p).first();
   } catch (e) {
@@ -378,6 +385,14 @@ export async function disconnectOAuth(env, userId, p, f = fetch) {
     }
   }
   if (!row || !REVOKE[p] || !oauthReady(env, p)) return;
+  if (ext) {
+    const shared = await env.DB.prepare("SELECT COUNT(*) AS n FROM social_accounts WHERE platform = ? AND external_id = ? AND user_id <> ?")
+      .bind(p, ext, userId).first();
+    if (Number(shared?.n) > 0) {
+      console.log("oauth revoke", p, "shared");
+      return;
+    }
+  }
   try {
     const [url, init] = REVOKE[p](istemciEnv(env, userId, p), await decrypt(env, row.access_token), await decrypt(env, row.refresh_token));
     const res = await f(url, init);
@@ -1663,8 +1678,11 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
     const t = await exchangeCode(istemciEnv(env, userId, p), p, await decrypt(env, st.code), st.redirect_uri, f, verifier);
     const prof = await fetchProfile(p, t.access_token, f);
     if (!prof.external_id) throw new ProviderError("no_id");
-    const other = await env.DB.prepare("SELECT 1 FROM social_accounts WHERE platform = ? AND external_id = ? AND user_id <> ?")
-      .bind(p, prof.external_id, userId).first();
+    // Bir platform hesabı aynı sitede tek kullanıcıya bağlanır; farklı sitelerde (Brand Corner + Social Media Corner)
+    // aynı anda bağlı kalabilir (0028: social_accounts.site, tekil indeks platform+external_id+site).
+    const other = await env.DB.prepare(
+      "SELECT 1 FROM social_accounts WHERE platform = ? AND external_id = ? AND user_id <> ? AND site = (SELECT site FROM users WHERE id = ?)",
+    ).bind(p, prof.external_id, userId, userId).first();
     // Sağlayıcıda iptal yapılmaz: Google'da bu, hesabı bağlı tutan diğer kullanıcının iznini de kaldırır.
     if (other) throw new OAuthFail("taken", 409);
     // Upsert social_accounts.id'yi korur. Kullanıcı bu platformda başka bir hesap bağlıyorsa (ya da bağ
@@ -1679,13 +1697,13 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
       env.DB.prepare(`DELETE FROM metric_snapshots WHERE account_id IN (${old})`).bind(userId, p, prof.external_id),
       env.DB.prepare(`UPDATE link_snapshots SET account_id = NULL WHERE account_id IN (${old})`).bind(userId, p, prof.external_id),
       env.DB.prepare(
-        `INSERT INTO social_accounts (user_id, platform, handle, external_id, scoped_id, status, connected_at, error)
-         VALUES (?, ?, ?, ?, ?, 'connected', datetime('now'), NULL)
+        `INSERT INTO social_accounts (user_id, platform, handle, external_id, scoped_id, status, connected_at, error, site)
+         VALUES (?, ?, ?, ?, ?, 'connected', datetime('now'), NULL, COALESCE((SELECT site FROM users WHERE id = ?), ''))
          ON CONFLICT (user_id, platform) DO UPDATE SET handle = excluded.handle, external_id = excluded.external_id,
-           scoped_id = excluded.scoped_id,
+           scoped_id = excluded.scoped_id, site = excluded.site,
            status = 'connected', connected_at = excluded.connected_at, error = NULL, next_sync_at = NULL, sync_changes = 0,
            updated_at = datetime('now')`,
-      ).bind(userId, p, prof.handle ?? null, prof.external_id, prof.scoped_id ?? null),
+      ).bind(userId, p, prof.handle ?? null, prof.external_id, prof.scoped_id ?? null, userId),
       SYNCED.includes(p)
         ? env.DB.prepare(
           `INSERT INTO oauth_tokens (user_id, platform, access_token, refresh_token, expires_at, scope)
@@ -1698,7 +1716,7 @@ export async function finishOAuth(env, userId, ticket, f = fetch, role = null) {
     return { platform: p, handle: prof.handle ?? null };
   } catch (e) {
     if (e instanceof OAuthFail) throw e;
-    if (/UNIQUE/i.test(e?.message || "")) throw new OAuthFail("taken", 409); // aynı anda iki kullanıcı
+    if (/UNIQUE/i.test(e?.message || "")) throw new OAuthFail("taken", 409); // aynı sitede aynı anda iki kullanıcı
     // ProviderError dışı hata (ağ, ayrıştırma, D1): mesaj tek satır, ≤160; tırnak içi ve uzun token benzeri parçalar maskelenir
     if (e instanceof ProviderError) console.log("oauth", p, e.code, e.detail ?? "");
     else console.log("oauth", p, "error", errText(e));

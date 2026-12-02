@@ -354,7 +354,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 
 -- Sosyal metrikler bu dosyada değil, migrations/ altında; bu dosyadan sonra sırayla uygulanır:
 --   0001_metrics.sql  sosyal hesaplar ve metrik tabloları
---   0002_oauth.sql    OAuth akışı, şifreli token, social_accounts (platform, external_id) UNIQUE
+--   0002_oauth.sql    OAuth akışı, şifreli token, social_accounts (platform, external_id) UNIQUE (0028 site ekler)
 --   0003_sync.sql     günlük senkron (next_sync_at) ve YouTube PKCE (oauth_states.code_verifier)
 --   0004_sync_changes.sql  kalıcı hesap kimliği uyuşmazlığı sayacı (social_accounts.sync_changes)
 --   0005_notify.sql   bildirim tercihleri (users.notify, JSON; yalnız saklama, gönderim yok)
@@ -378,6 +378,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0025_user_disable.sql hesap kapatma: users.disabled_at (yalnız migrations/ altında; uygulanmadan kapat/aç uçları 503 not_ready)
 --   0026_publish_media_type.sql yayın kuyruğunda video (IG Reels): publish_jobs.media_type (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0027_publish_tiktok.sql yayın kuyruğunda TikTok: platform CHECK'ine 'tiktok' + publish_jobs.platform_opts (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
+--   0028_social_site.sql  social_accounts.site + tekil indeks (platform, external_id, site): aynı sosyal hesap farklı sitelerde (Brand Corner + Social Media Corner) aynı anda bağlı kalır, aynı sitede tek kullanıcı (deploy'dan ÖNCE uygulanmalı)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.
