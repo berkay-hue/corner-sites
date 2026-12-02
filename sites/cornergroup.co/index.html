@@ -119,8 +119,8 @@ h3,h4{font-weight:500;letter-spacing:-.015em}
 .cg-logo{display:block;object-fit:cover;object-position:50% 50%}
 html[data-theme=light] .logo img.cg-logo{filter:url(#cg-logo-acik)}
 .nav__links{display:none;gap:28px;margin-inline:auto}
-.nav__links a{position:relative;padding:15px 0;font:500 15px/1 var(--sans);color:var(--muted);transition:color 150ms ease}
-.nav__links a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__links>a{position:relative;padding:15px 0;font:500 15px/1 var(--sans);color:var(--muted);transition:color 150ms ease}
+.nav__links>a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
 .nav__tools{margin-left:auto;display:flex;align-items:center;gap:8px}
 .cg-lang{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm)}
 .cg-lang a{position:relative;display:grid;place-items:center;min-width:44px;height:36px;border-radius:5px;font:500 13px/1 var(--sans);color:var(--muted);transition:color 150ms ease,background-color 150ms ease}
@@ -134,20 +134,58 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 .nav__menu[aria-expanded="true"] .l2{transform:translateY(-4px) rotate(-45deg)}
 .nav__cta{margin-left:8px}
 @media (hover:hover) and (pointer:fine){
-  .nav__links a:hover,.cg-lang a:hover{color:var(--ink)}
-  .nav__links a:hover::after{transform:scaleX(1)}
+  .nav__links>a:hover,.cg-lang a:hover{color:var(--ink)}
+  .nav__links>a:hover::after{transform:scaleX(1)}
   .cg-theme-t:hover,.nav__menu:hover{background:var(--surface);border-color:var(--line-2)}
 }
 @media (prefers-reduced-motion:no-preference){.cg-theme-t:active,.nav__menu:active{transform:scale(.97)}}
-@media (min-width:1180px){.nav__links{display:flex}.nav__menu{display:none}.nav__tools{margin-left:0}}
+@media (min-width:1280px){.nav__links{display:flex}.nav__menu{display:none}.nav__tools{margin-left:0}}
 @media (max-width:639px){.nav__cta{display:none}.nav .wrap{gap:12px}}
 @media (max-width:399px){.logo{font-size:15px;gap:8px}.nav__tools{gap:6px}.cg-lang a{min-width:40px}}
 @media (max-width:349px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:349px){.nav .wrap{gap:8px}.nav__tools{gap:4px}.cg-lang a{min-width:34px}.logo img.cg-logo{width:84px;height:28px}}
 
 .sheet{position:fixed;inset:var(--nav) 0 0 0;z-index:9;overflow:auto;background:var(--bg);padding:8px var(--gut) 32px;opacity:1;transition:opacity 200ms var(--ease-out)}
 @starting-style{.sheet{opacity:0}}
 .sheet nav a{display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);font:500 20px/1 var(--sans);letter-spacing:-.01em}
 .sheet .btn{width:100%;height:48px;margin-top:24px}
+
+/* firmalarimiz: acilir menu (masaustu) + akordeon (mobil) */
+.nav__links{align-items:center}
+.nav__dd{display:flex;align-items:center}
+.nav__ddb{position:relative;display:inline-flex;align-items:center;gap:6px;padding:15px 0;border:0;background:none;font:500 15px/1 var(--sans);color:var(--muted);cursor:pointer;transition:color 150ms ease}
+.nav__ddb::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__ddb svg{width:12px;height:12px;flex:none;transition:transform 180ms var(--ease-out)}
+.nav__ddb[aria-expanded="true"],.nav__ddb[aria-current],.nav__links>a[aria-current="page"]{color:var(--ink)}
+.nav__ddb[aria-expanded="true"]::after,.nav__links>a[aria-current="page"]::after{transform:scaleX(1)}
+.nav__ddb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 9px);width:min(100%,984px);margin-inline:auto;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);box-shadow:var(--shadow);opacity:1;transform:none;transform-origin:50% 0;transition:opacity 160ms var(--ease-out),transform 180ms var(--ease-out)}
+@starting-style{.dd{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dd::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+.dd__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.dd__i{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;align-content:start;gap:4px 12px;padding:14px 16px;border-radius:var(--r-sm);transition:background-color 150ms ease}
+.dd__n{font:500 16px/1.25 var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.dd__t{font:400 12px/1.25 var(--mono);color:var(--muted);white-space:nowrap}
+.dd__d{grid-column:1/-1;font:400 14px/1.4 var(--sans);color:var(--muted)}
+.dd__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;margin-top:8px;padding:4px 16px 0;border-top:1px solid var(--line)}
+.dd__foot p{font-size:14px;line-height:1.4;color:var(--muted)}
+.dd__i:focus-visible{background:var(--surface);outline-offset:-2px;border-radius:var(--r-sm)}
+@media (hover:hover) and (pointer:fine){
+  .nav__ddb:hover{color:var(--ink)}
+  .nav__ddb:hover::after{transform:scaleX(1)}
+  .dd__i:hover{background:var(--surface)}
+}
+@media (max-width:1279px){.nav__dd{display:none}}
+.sheet__acc{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font:500 20px/1 var(--sans);letter-spacing:-.01em;color:var(--ink);cursor:pointer;text-align:left}
+.sheet__acc svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.sheet__acc[aria-expanded="true"]{border-bottom-color:transparent}
+.sheet__acc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sheet__sub{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet nav .sheet__sub a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;height:auto;min-height:56px;padding:9px 0 9px 16px;border-bottom:0;letter-spacing:0}
+.sheet nav .sheet__sub a.sheet__all{display:inline-flex;align-items:center;gap:8px;min-height:48px;font:500 16px/1.3 var(--sans);color:var(--ink)}
+.sheet__all svg{width:16px;height:16px;flex:none}
+.sheet nav a[aria-current="page"]{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.dd,.nav__ddb svg,.nav__ddb::after,.sheet__acc svg{transition:none}}
 
 /* hero */
 .hero{min-height:100svh;padding:var(--padt) 0 64px}
@@ -324,18 +362,10 @@ html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{
 }
 @media (max-width:639px){.flowp{padding:20px}}
 
-/* marquee */
-.mo-mq{--mo-gap:64px;--mo-dur:40s;--mo-w:1000px;position:relative;margin-top:64px;padding-block:16px;border-top:1px solid var(--line)}
-.mo-mq__rail{display:flex;gap:var(--mo-gap);overflow:hidden}
-.mo-mq__track{display:flex;flex:1 1 auto;min-width:0;flex-wrap:wrap;align-items:center;gap:12px 32px;font:500 20px/1.2 var(--sans);letter-spacing:-.01em;color:var(--muted)}
-.mo-mq__clone,.mo-mq__pause{display:none}
-.mo-mq.is-live .mo-mq__rail{margin-right:56px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.mo-mq.is-live .mo-mq__track{flex:none;flex-wrap:nowrap;white-space:nowrap;gap:var(--mo-gap);animation:mo-mq var(--mo-dur) linear infinite;animation-play-state:paused;will-change:transform}
-.mo-mq.is-live .mo-mq__clone{display:flex}
-.mo-mq.is-live.is-on:not(.is-paused) .mo-mq__track{animation-play-state:running}
-.mo-mq.is-live .mo-mq__pause{display:grid;position:absolute;right:0;top:50%;bottom:auto;margin-top:-18px}
-@media (hover:hover) and (pointer:fine){.mo-mq.is-live .mo-mq__rail:hover .mo-mq__track{animation-play-state:paused}}
-@keyframes mo-mq{to{transform:translateX(calc(-1*var(--mo-w) - var(--mo-gap)))}}
+/* tools row */
+.mo-mq{margin-top:64px;padding-block:16px;border-top:1px solid var(--line)}
+.mo-mq__track{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;font:500 20px/1.2 var(--sans);letter-spacing:-.01em;color:var(--muted)}
+@media (min-width:1280px){.mo-mq__track{flex-wrap:nowrap;justify-content:space-between;gap:20px;white-space:nowrap}}
 @media (max-width:639px){.mo-mq{margin-top:48px}.mo-mq__track{font-size:18px;gap:10px 24px}}
 
 /* stack */
@@ -455,10 +485,41 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
   #markalar .alink{align-self:flex-start}
   .faq__item{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
 }
+/* column snap */
+@media (min-width:1280px){
+  .hub{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:24px}
+  .hub__root{grid-column:1/span 2;justify-self:stretch;margin-right:0;padding-inline:12px;text-align:center;white-space:nowrap}
+  .hub__root::after{width:24px}
+  .hub__list{grid-column:3/span 4}
+  .stack__sum{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+  .stack__sum h3{grid-column:1/span 2}
+  .stack__sum p{grid-column:3/span 4}
+  .stack__sum .btn{grid-column:7/span 3;justify-self:start}
+  .stack__sum .alink{grid-column:10/span 3;justify-self:end}
+}
+/* phone: long sections stay within two screens */
+@media (max-width:639px){
+  #markalar .head,#stackbuilder .head,#sss .head{margin-bottom:24px}
+  #markalar .row{row-gap:6px;padding:13px 0}
+  #markalar .row__id h3,#markalar .row__id h4{font-size:22px}
+  #markalar .row__id p{margin-top:2px}
+  #markalar .row__d{font-size:15px;line-height:1.45}
+  #markalar .row__a{margin-top:2px}
+  #markalar .sub{margin:32px 0 12px;font-size:24px}
+  #markalar .markalar__all{margin-top:24px}
+  #stackbuilder .stack__cols{gap:8px}
+  #stackbuilder .pick{padding:16px}
+  #stackbuilder .stack__list{padding:0 16px 6px}
+  #stackbuilder .stack__list li{padding:5px 0;line-height:1.4}
+  #stackbuilder .stack__sum{margin-top:24px;padding-top:20px}
+  #sss .faq{margin-top:20px}
+  #sss .faq__item{padding:13px 0}
+  #sss .faq__item p{margin-top:8px;font-size:15px;line-height:1.55}
+  #surec{min-height:100svh;display:flex;flex-direction:column;justify-content:center}
+}
 @media (prefers-reduced-motion:reduce){
-  .mo-mq__track{animation:none!important}
   .nav__menu path,.alink svg,.row__a svg,.hub__list svg,.pick,.btn,.close__btn svg,.pick__box svg,.cg-theme-t,.nav__menu,.pause,.tabs [role="tab"],.note li{transition-property:background-color,border-color,color,opacity}
-  .tabs__ind,.alink::after,.nav__links a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span{transition:none}
+  .tabs__ind,.alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span{transition:none}
 }
 @media print{.nav,.sheet,.pause{display:none}}
 </style>
@@ -474,6 +535,18 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 <a href="#icerik" class="cg-skip">İçeriğe geç</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="cg-logo-acik" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 -1.0515 0 1.1115 0 0 -.7248 0 .7948 0 0 .0045 0 .1055 0 0 0 1 0"/></filter></svg><a class="logo" href="/" aria-label="Corner Group ana sayfa"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="96" height="32"></a>
 <nav class="nav__links" aria-label="Ana menü">
+<div class="nav__dd"><button type="button" class="nav__ddb" aria-expanded="false" aria-controls="firmalar">Firmalarımız<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="dd" id="firmalar" hidden><div class="dd__grid">
+<a class="dd__i" href="/sirketler/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Outbound ile nitelikli satış toplantısı</span></a>
+<a class="dd__i" href="/sirketler/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Satış, müşteri ve görevler tek çalışma alanında</span></a>
+<a class="dd__i" href="/sirketler/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Otomasyon</span><span class="dd__d">AI ve n8n ile satış otomasyonu</span></a>
+<a class="dd__i" href="/sirketler/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer pazarlama platformu</span></a>
+<a class="dd__i" href="/sirketler/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Sosyal medya</span><span class="dd__d">Instagram ve LinkedIn yönetimi</span></a>
+<a class="dd__i" href="/sirketler/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Oyun</span><span class="dd__d">Gerçek krizlerden uyarlanmış CEO oyunu</span></a>
+<a class="dd__i" href="/sirketler/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Vize</span><span class="dd__d">Vize başvurusunu adım adım hazırlama</span></a>
+<a class="dd__i" href="/sirketler/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">E-posta</span><span class="dd__d">E-posta listesini gönderimden önce temizleme</span></a>
+<a class="dd__i" href="/sirketler/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Kurucu</span><span class="dd__d">Kurucu, B2B satış danışmanı</span></a>
+</div><div class="dd__foot"><p>Kısa tanıtımlar Corner Group içinde açılır.</p><a class="alink" href="/sirketler">Tüm şirketler<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></div>
 <a href="#markalar">Markalar</a>
 <a href="#otomasyon">Otomasyon</a>
 <a href="#stackbuilder">Paket</a>
@@ -492,6 +565,19 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 
 <div class="sheet" id="menu" hidden>
 <nav aria-label="Menü">
+<button type="button" class="sheet__acc" aria-expanded="false" aria-controls="firmalar-m">Firmalarımız<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sheet__sub" id="firmalar-m" hidden>
+<a href="/sirketler/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Outbound ile nitelikli satış toplantısı</span></a>
+<a href="/sirketler/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Satış, müşteri ve görevler tek çalışma alanında</span></a>
+<a href="/sirketler/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Otomasyon</span><span class="dd__d">AI ve n8n ile satış otomasyonu</span></a>
+<a href="/sirketler/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer pazarlama platformu</span></a>
+<a href="/sirketler/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Sosyal medya</span><span class="dd__d">Instagram ve LinkedIn yönetimi</span></a>
+<a href="/sirketler/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Oyun</span><span class="dd__d">Gerçek krizlerden uyarlanmış CEO oyunu</span></a>
+<a href="/sirketler/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Vize</span><span class="dd__d">Vize başvurusunu adım adım hazırlama</span></a>
+<a href="/sirketler/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">E-posta</span><span class="dd__d">E-posta listesini gönderimden önce temizleme</span></a>
+<a href="/sirketler/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Kurucu</span><span class="dd__d">Kurucu, B2B satış danışmanı</span></a>
+<a class="sheet__all" href="/sirketler">Tüm şirketler<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
 <a href="#markalar">Markalar</a>
 <a href="#otomasyon">Otomasyon</a>
 <a href="#stackbuilder">Paket</a>
@@ -672,10 +758,7 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 </div>
 </div>
 <div class="mo-mq">
-<div class="mo-mq__rail">
 <ul class="mo-mq__track" aria-label="Akışlarda kullanılan araçlar"><li>Apollo</li><li>n8n</li><li>Fireflies</li><li>Gemini</li><li>LinkedIn</li><li>Gmail</li><li>Slack</li><li>Google Slides</li><li>Google Docs</li><li>Google Sheets</li><li>Zoom</li><li>Meet</li></ul>
-</div>
-<button type="button" class="pause mo-mq__pause" aria-label="Kaydırmayı durdur"></button>
 </div>
 </div>
 </section>
@@ -690,23 +773,23 @@ nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!import
 <div class="stack__cols">
 <div class="stack__col">
 <label class="pick"><input class="sr" type="checkbox" value="SAAS Corner"><span class="pick__box"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><span class="pick__n">SAAS Corner</span><span class="pick__j">B2B müşteri bulma</span></span></label>
-<ul class="stack__list"><li>Firmaya özel dış satış stratejisi</li><li>LinkedIn &amp; e-posta sekansları</li><li>Apollo.io + kendi veri havuzumuz</li><li>SDR ekip kurulumu ve haftalık optimizasyon</li></ul>
+<ul class="stack__list" data-edge-free><li>Firmaya özel dış satış stratejisi</li><li>LinkedIn &amp; e-posta sekansları</li><li>Apollo.io + kendi veri havuzumuz</li><li>SDR ekip kurulumu ve haftalık optimizasyon</li></ul>
 </div>
 <div class="stack__col">
 <label class="pick"><input class="sr" type="checkbox" value="CRM Corner"><span class="pick__box"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><span class="pick__n">CRM Corner</span><span class="pick__j">CRM ve süreç otomasyonu</span></span></label>
-<ul class="stack__list"><li>Teknopark onaylı Ar-Ge</li><li>Apollo, LinkedIn, Gmail entegrasyonu</li><li>Özelleştirilebilir satış akışı</li><li>Gerçek zamanlı satış raporlaması</li></ul>
+<ul class="stack__list" data-edge-free><li>Teknopark onaylı Ar-Ge</li><li>Apollo, LinkedIn, Gmail entegrasyonu</li><li>Özelleştirilebilir satış akışı</li><li>Gerçek zamanlı satış raporlaması</li></ul>
 </div>
 <div class="stack__col">
 <label class="pick"><input class="sr" type="checkbox" value="Sales Corner"><span class="pick__box"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><span class="pick__n">Sales Corner</span><span class="pick__j">AI satış paneli</span></span></label>
-<ul class="stack__list"><li>Toplantı öncesi AI brifingi</li><li>Kişiye özel e-posta sekansı yazarı</li><li>Toplantı ve satış analizi</li><li>Rakip analizi &amp; SEO modülleri</li></ul>
+<ul class="stack__list" data-edge-free><li>Toplantı öncesi AI brifingi</li><li>Kişiye özel e-posta sekansı yazarı</li><li>Toplantı ve satış analizi</li><li>Rakip analizi &amp; SEO modülleri</li></ul>
 </div>
 <div class="stack__col">
 <label class="pick"><input class="sr" type="checkbox" value="Brand Corner"><span class="pick__box"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><span class="pick__n">Brand Corner</span><span class="pick__j">Influencer pazarlama platformu</span></span></label>
-<ul class="stack__list"><li>Influencer keşfi &amp; akıllı eşleştirme</li><li>Uçtan uca kampanya yönetimi</li><li>Analitik &amp; performans raporları</li><li>Mesajlaşma, ödemeler ve entegrasyonlar</li></ul>
+<ul class="stack__list" data-edge-free><li>Influencer keşfi &amp; akıllı eşleştirme</li><li>Uçtan uca kampanya yönetimi</li><li>Analitik &amp; performans raporları</li><li>Mesajlaşma, ödemeler ve entegrasyonlar</li></ul>
 </div>
 <div class="stack__col">
 <label class="pick"><input class="sr" type="checkbox" value="Social Media Corner"><span class="pick__box"><svg aria-hidden="true"><use href="#i-check"/></svg></span><span><span class="pick__n">Social Media Corner</span><span class="pick__j">Instagram ve LinkedIn yönetimi</span></span></label>
-<ul class="stack__list"><li>Strateji &amp; içerik takvimi</li><li>Reels ve özgün içerik üretimi</li><li>LinkedIn içerik &amp; hedefleme</li><li>Aylık performans raporlaması</li></ul>
+<ul class="stack__list" data-edge-free><li>Strateji &amp; içerik takvimi</li><li>Reels ve özgün içerik üretimi</li><li>LinkedIn içerik &amp; hedefleme</li><li>Aylık performans raporlaması</li></ul>
 </div>
 </div>
 <div class="stack__sum">
@@ -869,7 +952,29 @@ function set(open,focus){sheet.hidden=!open;btn.setAttribute('aria-expanded',ope
 btn.addEventListener('click',function(){set(sheet.hidden)});
 sheet.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
 d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)set(false,true)});
-var wide=window.matchMedia('(min-width:1180px)');(wide.addEventListener?wide.addEventListener.bind(wide,'change'):wide.addListener.bind(wide))(function(){if(wide.matches)set(false)})})();
+var wide=window.matchMedia('(min-width:1280px)');(wide.addEventListener?wide.addEventListener.bind(wide,'change'):wide.addListener.bind(wide))(function(){if(wide.matches)set(false)})})();
+
+/* companies dropdown */
+(function(){var box=$('.nav__dd'),b=$('.nav__ddb'),p=$('#firmalar');if(!box||!b||!p)return;var tIn=0,tOut=0,hoverAt=0;
+function items(){return $$('a',p)}
+function open(o,back){clearTimeout(tIn);clearTimeout(tOut);if(o===!p.hidden)return;p.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');
+if(o){var w=p.offsetParent,r=b.getBoundingClientRect();if(w)p.style.transformOrigin=Math.round(r.left+r.width/2-w.getBoundingClientRect().left-p.offsetLeft)+'px 0'}else if(back)b.focus()}
+function go(i){var a=items();if(a.length)a[Math.max(0,Math.min(a.length-1,i))].focus()}
+b.addEventListener('click',function(){if(p.hidden)open(true);else if(Date.now()-hoverAt>400)open(false)});
+b.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();open(true);go(0)}else if(e.key==='ArrowUp'){e.preventDefault();open(true);go(items().length-1)}});
+p.addEventListener('keydown',function(e){var a=items(),i=a.indexOf(d.activeElement),n=a.length-1,k=e.key,to;if(i<0)return;
+if(k==='ArrowRight')to=i+1;else if(k==='ArrowLeft')to=i-1;else if(k==='ArrowDown')to=i===n?n:Math.min(n,i+3);else if(k==='ArrowUp')to=i===n?n-3:i-3;else if(k==='Home')to=0;else if(k==='End')to=n;else return;
+e.preventDefault();if(to<0)b.focus();else go(to)});
+p.addEventListener('click',function(e){if(e.target.closest('a'))open(false)});
+box.addEventListener('mouseenter',function(){if(!fine.matches)return;clearTimeout(tOut);if(!p.hidden)return;tIn=setTimeout(function(){hoverAt=Date.now();open(true)},120)});
+box.addEventListener('mouseleave',function(){if(!fine.matches)return;clearTimeout(tIn);tOut=setTimeout(function(){open(false)},220)});
+box.addEventListener('focusout',function(e){var t=e.relatedTarget;if(!p.hidden&&t&&!box.contains(t))open(false)});
+d.addEventListener('pointerdown',function(e){if(!p.hidden&&!box.contains(e.target))open(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden)open(false,box.contains(d.activeElement))});
+var wd=window.matchMedia('(min-width:1280px)');(wd.addEventListener?wd.addEventListener.bind(wd,'change'):wd.addListener.bind(wd))(function(){open(false)})})();
+
+/* companies accordion in the mobile sheet */
+(function(){var a=$('.sheet__acc'),s=$('#firmalar-m');if(!a||!s)return;a.addEventListener('click',function(){var o=s.hidden;s.hidden=!o;a.setAttribute('aria-expanded',o?'true':'false')})})();
 
 /* hero entrance */
 (function(){var h=$('.hero h1');if(!h||!root.classList.contains('m-enter'))return;var done=false;
@@ -912,18 +1017,6 @@ list.addEventListener('keydown',function(e){var n=cur,k=e.key;
 if(k==='ArrowDown'||k==='ArrowRight')n=(cur+1)%tabs.length;else if(k==='ArrowUp'||k==='ArrowLeft')n=(cur-1+tabs.length)%tabs.length;else if(k==='Home')n=0;else if(k==='End')n=tabs.length-1;else return;
 e.preventDefault();sel(n,true);tabs[n].focus()});
 tour.classList.add('is-js');sel(0,true);window.addEventListener('resize',function(){tour.classList.add('no-anim');place()})})();
-
-/* marquee */
-(function(){var mq=$('.mo-mq');if(!mq)return;var rail=$('.mo-mq__rail',mq),track=$('.mo-mq__track',mq),btn=$('.mo-mq__pause',mq),wide=window.matchMedia('(min-width:640px)'),clone=null,ro=null;
-function fit(){var w=track.scrollWidth;mq.style.setProperty('--mo-w',w+'px');mq.style.setProperty('--mo-dur',Math.max(16,Math.min(80,w/36))+'s')}
-function live(on){if(on&&!clone){clone=track.cloneNode(true);clone.classList.add('mo-mq__clone');clone.setAttribute('aria-hidden','true');clone.removeAttribute('aria-label');rail.appendChild(clone)}
-mq.classList.toggle('is-live',on);if(on)fit()}
-function sync(){live(wide.matches&&!reduce.matches)}
-if(btn){btn.innerHTML=PAUSE;btn.addEventListener('click',function(){var p=mq.classList.toggle('is-paused');btn.innerHTML=p?PLAY:PAUSE;btn.setAttribute('aria-label',p?'Kaydırmayı oynat':'Kaydırmayı durdur')})}
-if('IntersectionObserver' in window){new IntersectionObserver(function(en){mq.classList.toggle('is-on',en[0].isIntersecting)}).observe(mq)}else mq.classList.add('is-on');
-if('ResizeObserver' in window){ro=new ResizeObserver(function(){if(mq.classList.contains('is-live'))fit()});ro.observe(track)}
-[wide,reduce].forEach(function(m){if(m.addEventListener)m.addEventListener('change',sync);else m.addListener(sync)});
-if(d.fonts&&d.fonts.ready)d.fonts.ready.then(function(){if(mq.classList.contains('is-live'))fit()});sync()})();
 
 /* liquid type */
 (function(){var el=$('.mo-lt__type');if(!el||reduce.matches||!fine.matches||!('SVGFEDisplacementMapElement' in window))return;

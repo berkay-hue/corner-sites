@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en-US" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script data-cg-theme-init>try{if(localStorage.getItem("cg-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<meta name="theme-color" content="#0c0f17">
+<title>Automate Overdue Invoice Follow-Up with n8n - Corner Group</title>
+<link rel="canonical" href="https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up"><link rel="alternate" hreflang="tr" href="https://cornergroup.co/blog/n8n-ile-vadesi-gecen-tahsilat-takibi"><link rel="alternate" hreflang="en" href="https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up"><link rel="alternate" hreflang="x-default" href="https://cornergroup.co/blog/n8n-ile-vadesi-gecen-tahsilat-takibi"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="tr_TR">
+<meta property="og:url" content="https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up">
+<meta name="description" content="Manually chasing overdue invoices hurts cash flow. Learn how to build an automated reminder and escalation workflow in n8n, step by step.">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: light)">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/_a/fr/images/6WSE5LNdHL8DI6oGFkxraYy6Dg.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Automate Overdue Invoice Follow-Up with n8n">
+<meta property="og:description" content="Manually chasing overdue invoices hurts cash flow. Learn how to build an automated reminder and escalation workflow in n8n, step by step.">
+<meta property="og:image" content="https://images.pexels.com/photos/4872034/pexels-photo-4872034.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Automate Overdue Invoice Follow-Up with n8n">
+<meta name="twitter:description" content="Manually chasing overdue invoices hurts cash flow. Learn how to build an automated reminder and escalation workflow in n8n, step by step.">
+<meta name="twitter:image" content="https://images.pexels.com/photos/4872034/pexels-photo-4872034.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="robots" content="max-image-preview:large">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2">
+<style data-cg-kit data-cg-theme>
+/* cornergroup.co ortak tema kiti: alt sayfalarda <style data-cg-kit> icinde satir ici kullanilir */
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB4NHhg.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB41HhrUI.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --bg:#0c0f17;--surface:#141926;--panel:#171d2b;--ink:#eef0f3;--soft:#c3c8d2;--muted:#9aa2b2;
+  --line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.28);
+  --action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--field:#1f2de6;
+  --foot-bg:#080a10;--foot-muted:#9aa2b2;
+  --shadow:0 24px 48px -16px rgb(0 0 0/.6);
+  --r-sm:8px;--r-md:12px;--r-lg:20px;
+  --nav:72px;--gut:80px;--padt:120px;--padb:72px;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+  --sans:"General Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#eef0f3;--surface:#e2e5ea;--panel:#fbfcfd;--ink:#0b0c0e;--soft:#33383f;--muted:#5d6470;
+  --line:rgb(11 12 14/.13);--line-2:rgb(11 12 14/.3);
+  --action:#1f2de6;--action-h:#1c28c8;--accent:#1f2de6;
+  --foot-bg:#0b0c0e;--foot-muted:#8e8f92;
+  --shadow:0 24px 48px -16px rgb(11 12 60/.28);
+  color-scheme:light;
+}
+@media (max-width:1023px){:root{--gut:40px}}
+@media (max-width:639px){:root{--nav:56px;--gut:24px;--padt:96px;--padb:48px}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--nav) + 16px);background:var(--bg)}
+html.menu-open{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;caret-color:var(--accent)}
+h1,h2,h3,h4,p,ul,ol,dl,dd,dt,figure,blockquote{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+svg{display:block}
+[hidden]{display:none!important}
+::selection{background:var(--action);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+.wrap{width:min(100% - 2*var(--gut),1280px);margin-inline:auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.grid>*{grid-column:1/-1;min-width:0}
+
+h1,h2{font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(40px,4.45vw,64px);line-height:1.02}
+h2{font-size:clamp(30px,3.4vw,48px);line-height:1.08}
+h3,h4{font-weight:500;letter-spacing:-.015em}
+.head{max-width:760px;margin-bottom:48px}
+.head p,.lead{margin-top:16px;font-size:20px;line-height:30px;color:var(--soft);max-width:56ch;text-wrap:pretty}
+@media (max-width:639px){.head{margin-bottom:32px}.head p,.lead{font-size:18px;line-height:27px}}
+
+/* buttons and links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:var(--r-sm);border:1px solid transparent;font:500 16px/1 var(--sans);white-space:nowrap;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.btn--primary{background:var(--action);color:#fff}
+.btn--secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px}
+.alink{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 0;font:500 16px/1.3 var(--sans);color:var(--ink);background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(100% - 9px)/100% 1px no-repeat}
+.alink::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.alink svg{width:16px;height:16px;flex:none;transition:transform 150ms var(--ease-out)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:500 12px/1 var(--sans);color:var(--soft);white-space:nowrap}
+.chip--ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+@media (hover:hover) and (pointer:fine){
+  .btn--primary:hover{background:var(--action-h)}
+  .btn--secondary:hover{border-color:var(--line-2)}
+  .alink:hover::after{transform:scaleX(1)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .btn:hover{transform:translateY(-1px)}
+  .alink:hover svg,.row:hover .row__a svg{transform:translateX(3px)}
+}
+@media (prefers-reduced-motion:no-preference){.btn:active{transform:scale(.97)}}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav);background:var(--bg);border-bottom:1px solid var(--line);z-index:10}
+.nav .wrap{position:relative;height:100%;display:flex;align-items:center;gap:24px}
+.cg-skip{position:absolute;left:0;top:-200px;z-index:2;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:var(--r-sm);background:var(--ink);color:var(--bg);font:500 15px/1 var(--sans)}
+.cg-skip:focus{top:calc((var(--nav) - 44px)/2)}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:500 17px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.cg-logo{display:block;object-fit:cover;object-position:50% 50%}
+html[data-theme=light] .logo img.cg-logo{filter:url(#cg-logo-acik)}
+.nav__links{display:none;gap:28px;margin-inline:auto}
+.nav__links>a{position:relative;padding:15px 0;font:500 15px/1 var(--sans);color:var(--muted);transition:color 150ms ease}
+.nav__links>a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cg-lang{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.cg-lang a{position:relative;display:grid;place-items:center;min-width:44px;height:36px;border-radius:5px;font:500 13px/1 var(--sans);color:var(--muted);transition:color 150ms ease,background-color 150ms ease}
+.cg-lang a::before{content:"";position:absolute;inset:-4px 0}
+.cg-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+.cg-theme-t,.nav__menu{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:var(--ink);cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.cg-sun{display:block}.cg-moon{display:none}
+html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{display:block}
+.nav__menu path{transform-box:fill-box;transform-origin:center;transition:transform 200ms var(--ease-out)}
+.nav__menu[aria-expanded="true"] .l1{transform:translateY(4px) rotate(45deg)}
+.nav__menu[aria-expanded="true"] .l2{transform:translateY(-4px) rotate(-45deg)}
+.nav__cta{margin-left:8px}
+@media (hover:hover) and (pointer:fine){
+  .nav__links>a:hover,.cg-lang a:hover{color:var(--ink)}
+  .nav__links>a:hover::after{transform:scaleX(1)}
+  .cg-theme-t:hover,.nav__menu:hover{background:var(--surface);border-color:var(--line-2)}
+}
+@media (prefers-reduced-motion:no-preference){.cg-theme-t:active,.nav__menu:active{transform:scale(.97)}}
+@media (min-width:1280px){.nav__links{display:flex}.nav__menu{display:none}.nav__tools{margin-left:0}}
+@media (max-width:639px){.nav__cta{display:none}.nav .wrap{gap:12px}}
+@media (max-width:399px){.logo{font-size:15px;gap:8px}.nav__tools{gap:6px}.cg-lang a{min-width:40px}}
+@media (max-width:349px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:349px){.nav .wrap{gap:8px}.nav__tools{gap:4px}.cg-lang a{min-width:34px}.logo img.cg-logo{width:84px;height:28px}}
+
+.sheet{position:fixed;inset:var(--nav) 0 0 0;z-index:9;overflow:auto;background:var(--bg);padding:8px var(--gut) 32px;opacity:1;transition:opacity 200ms var(--ease-out)}
+@starting-style{.sheet{opacity:0}}
+.sheet nav a{display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);font:500 20px/1 var(--sans);letter-spacing:-.01em}
+.sheet .btn{width:100%;height:48px;margin-top:24px}
+
+/* firmalarimiz: acilir menu (masaustu) + akordeon (mobil) */
+.nav__links{align-items:center}
+.nav__dd{display:flex;align-items:center}
+.nav__ddb{position:relative;display:inline-flex;align-items:center;gap:6px;padding:15px 0;border:0;background:none;font:500 15px/1 var(--sans);color:var(--muted);cursor:pointer;transition:color 150ms ease}
+.nav__ddb::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__ddb svg{width:12px;height:12px;flex:none;transition:transform 180ms var(--ease-out)}
+.nav__ddb[aria-expanded="true"],.nav__ddb[aria-current],.nav__links>a[aria-current="page"]{color:var(--ink)}
+.nav__ddb[aria-expanded="true"]::after,.nav__links>a[aria-current="page"]::after{transform:scaleX(1)}
+.nav__ddb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 9px);width:min(100%,984px);margin-inline:auto;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);box-shadow:var(--shadow);opacity:1;transform:none;transform-origin:50% 0;transition:opacity 160ms var(--ease-out),transform 180ms var(--ease-out)}
+@starting-style{.dd{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dd::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+.dd__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.dd__i{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;align-content:start;gap:4px 12px;padding:14px 16px;border-radius:var(--r-sm);transition:background-color 150ms ease}
+.dd__n{font:500 16px/1.25 var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.dd__t{font:400 12px/1.25 var(--mono);color:var(--muted);white-space:nowrap}
+.dd__d{grid-column:1/-1;font:400 14px/1.4 var(--sans);color:var(--muted)}
+.dd__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;margin-top:8px;padding:4px 16px 0;border-top:1px solid var(--line)}
+.dd__foot p{font-size:14px;line-height:1.4;color:var(--muted)}
+.dd__i:focus-visible{background:var(--surface);outline-offset:-2px;border-radius:var(--r-sm)}
+@media (hover:hover) and (pointer:fine){
+  .nav__ddb:hover{color:var(--ink)}
+  .nav__ddb:hover::after{transform:scaleX(1)}
+  .dd__i:hover{background:var(--surface)}
+}
+@media (max-width:1279px){.nav__dd{display:none}}
+.sheet__acc{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font:500 20px/1 var(--sans);letter-spacing:-.01em;color:var(--ink);cursor:pointer;text-align:left}
+.sheet__acc svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.sheet__acc[aria-expanded="true"]{border-bottom-color:transparent}
+.sheet__acc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sheet__sub{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet nav .sheet__sub a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;height:auto;min-height:56px;padding:9px 0 9px 16px;border-bottom:0;letter-spacing:0}
+.sheet nav .sheet__sub a.sheet__all{display:inline-flex;align-items:center;gap:8px;min-height:48px;font:500 16px/1.3 var(--sans);color:var(--ink)}
+.sheet__all svg{width:16px;height:16px;flex:none}
+.sheet nav a[aria-current="page"]{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.dd,.nav__ddb svg,.nav__ddb::after,.sheet__acc svg{transition:none}}
+
+/* rows */
+.rows{border-bottom:1px solid var(--line)}
+.row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:8px;align-items:baseline;padding:28px 0;border-top:1px solid var(--line)}
+.row::before{content:"";position:absolute;inset:0 -16px;border-radius:var(--r-md);background:var(--surface);opacity:0;transition:opacity 150ms ease;pointer-events:none}
+.row>*{grid-column:1/-1;z-index:1}
+.row__id h3,.row__id h4{font-size:28px;line-height:1.15;letter-spacing:-.02em}
+.row__id p{margin-top:6px;font-size:15px;color:var(--muted)}
+.row__d{color:var(--soft);max-width:52ch;text-wrap:pretty}
+.row__a{display:inline-flex;align-items:center;gap:8px;justify-self:start;font:500 16px/1.3 var(--sans);white-space:nowrap}
+.row__a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.row__a:focus-visible{outline:none}
+.row__a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.row__a svg{width:16px;height:16px;transition:transform 150ms var(--ease-out)}
+.sub{margin:72px 0 24px;font-size:32px;line-height:1.15;letter-spacing:-.02em}
+@media (hover:hover) and (pointer:fine){.row:hover::before{opacity:1}}
+@media (min-width:1024px){
+  .row__id{grid-column:1/span 4}
+  .row__d{grid-column:5/span 5}
+  .row__a{grid-column:10/span 3;justify-self:end}
+}
+@media (max-width:639px){.row{padding:24px 0}.row__id h3,.row__id h4{font-size:24px}.row__a{margin-top:8px}.sub{margin-top:56px;font-size:26px}}
+
+/* footer */
+.closing{--ink:#eef0f3;--soft:#c3c8d2;--muted:var(--foot-muted);--line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.3);--action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--surface:#141926;--bg:var(--foot-bg);padding:var(--padt) 0 32px;background:var(--foot-bg);color:var(--ink);border-top:1px solid var(--line)}
+.close h2{font-size:clamp(34px,5.4vw,76px);line-height:1.02;letter-spacing:-.04em}
+.close__line{margin-top:24px;max-width:62ch;color:var(--muted)}
+.close__line a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.close__btn{width:100%;height:88px;margin-top:48px;padding:0 32px;justify-content:space-between;border-radius:var(--r-md);font-size:32px;letter-spacing:-.02em}
+.close__btn svg{width:28px;height:28px;transition:transform 150ms var(--ease-out)}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px;margin-top:96px;padding-top:48px;border-top:1px solid var(--line)}
+.foot__brand{grid-column:1/-1}
+.foot__logo{display:inline-flex;align-items:center;gap:16px;font:500 28px/1 var(--sans);letter-spacing:-.02em}
+.foot__brand p{margin-top:16px;max-width:32ch;color:var(--muted)}
+.foot__col h3{margin-bottom:8px;font:500 13px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}
+.foot__col a{display:block;padding:11px 0;font-size:15px;line-height:22px;color:var(--ink)}
+.foot__col a span,.legal a span,nav[data-cg-companies] a span{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:4px;transition:background-size 200ms var(--ease-out)}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.legal div{display:flex;gap:24px}
+.legal a{display:inline-block;padding:11px 0}
+.legal p{padding:11px 0}
+@media (hover:hover) and (pointer:fine){
+  .foot__col a:hover span,.legal a:hover span{background-size:100% 1px}
+  .legal a:hover,.close__line a:hover{color:var(--ink);text-decoration-color:currentColor}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.close__btn:hover svg{transform:translateX(3px)}}
+@media (min-width:640px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1024px){.foot{grid-template-columns:repeat(12,minmax(0,1fr))}.foot__brand{grid-column:1/span 4}.foot__col{grid-column:span 2}}
+@media (max-width:639px){.close__btn{height:48px;padding:0 20px;font-size:18px;letter-spacing:-.01em;border-radius:var(--r-sm)}.close__btn svg{width:18px;height:18px}.foot{margin-top:64px}}
+
+nav[data-cg-companies]{display:block;background:#080a10!important;background:var(--foot-bg)!important;padding:8px max(var(--gut),calc((100% - 1280px)/2)) 32px!important;text-align:left!important;font:400 14px/1.4 var(--sans)!important;border-top:0!important;color:#9aa2b2}
+nav[data-cg-companies]>span{display:block;margin:0 0 4px!important;font-weight:500;color:var(--foot-muted)!important}
+nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!important;padding:13px 0!important;color:#eef0f3!important;text-decoration:none!important}
+@media (hover:hover) and (pointer:fine){nav[data-cg-companies]>a:hover{text-decoration:underline!important;text-underline-offset:4px}}
+
+/* page primitives */
+:root{--danger:#ff8a8a;--ok:#7fd6a4}
+html[data-theme="light"]{--danger:#b42318;--ok:#17703f}
+main{display:block;padding-top:var(--nav)}
+img,video{max-width:100%;height:auto}
+
+/* page hero */
+.pg-hero{padding:72px 0 56px;border-bottom:1px solid var(--line)}
+.pg-hero h1{max-width:22ch;font-size:clamp(36px,4.2vw,56px);line-height:1.05}
+.pg-hero .lead{margin-top:20px}
+.pg-hero .btn-row,.pg-hero .meta{margin-top:28px}
+.eyebrow{display:block;margin-bottom:16px;font:400 13px/1.4 var(--mono);color:var(--accent)}
+.crumb{margin-bottom:20px;font:400 13px/1.4 var(--mono);color:var(--muted)}
+.crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.crumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.crumb li+li::before{content:"/";color:var(--line-2)}
+.crumb a{display:inline-block;padding:13px 0;transition:color 150ms ease}
+.crumb [aria-current="page"]{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36ch}
+@media (max-width:639px){.pg-hero{padding:40px 0 40px}.crumb{margin-bottom:8px}.crumb [aria-current="page"]{max-width:22ch}}
+
+/* sections */
+.sec{padding:72px 0}
+.sec--tight{padding:48px 0}
+.sec--line{border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(28px,3vw,40px);line-height:1.1}
+.sec>.wrap>h2:first-child{margin-bottom:32px}
+.split{display:grid;gap:40px}
+.split>*{min-width:0}
+.split__side{display:grid;gap:24px;align-content:start}
+@media (min-width:1024px){.split{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start}.split--even{grid-template-columns:repeat(2,minmax(0,1fr))}.split__side{position:sticky;top:calc(var(--nav) + 32px)}}
+@media (max-width:639px){.sec{padding:48px 0}.sec--tight{padding:32px 0}}
+
+/* prose */
+.prose{max-width:68ch;color:var(--soft);font-size:17px;line-height:1.7;text-wrap:pretty;overflow-wrap:break-word}
+.prose>*+*{margin-top:20px}
+.prose h2,.prose h3,.prose h4{color:var(--ink);text-wrap:balance}
+.prose h2{margin-top:56px;font-size:clamp(26px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em}
+.prose h3{margin-top:40px;font-size:22px;line-height:1.25}
+.prose h4{margin-top:32px;font-size:18px;line-height:1.3}
+.prose>:first-child{margin-top:0}
+.prose h2+*,.prose h3+*,.prose h4+*{margin-top:12px}
+.prose strong,.prose b{font-weight:500;color:var(--ink)}
+.prose a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.prose ul,.prose ol{display:grid;gap:8px}
+.prose ul>li{position:relative;padding-left:22px}
+.prose ul>li::before{content:"";position:absolute;left:0;top:.85em;width:10px;height:1px;background:var(--accent)}
+.prose ol{padding-left:26px;list-style:decimal}
+.prose ol>li{padding-left:4px}
+.prose ol>li::marker{font:400 14px/1 var(--mono);color:var(--muted)}
+.prose li>ul,.prose li>ol{margin-top:8px}
+.prose blockquote{padding:4px 0 4px 20px;border-left:2px solid var(--accent);font-size:20px;line-height:1.5;color:var(--ink)}
+.prose blockquote cite,.prose figcaption{display:block;margin-top:8px;font:400 14px/1.5 var(--sans);color:var(--muted)}
+.prose code{padding:2px 6px;border-radius:4px;background:var(--surface);font:400 .9em/1.4 var(--mono);color:var(--ink)}
+.prose pre{padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow-x:auto;font:400 14px/1.6 var(--mono);color:var(--ink)}
+.prose pre code{padding:0;background:none;font-size:inherit}
+.prose img,.prose video{display:block;border-radius:var(--r-md)}
+.prose hr{height:1px;margin:40px 0;border:0;background:var(--line)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.table-wrap table{width:100%;min-width:520px;border-collapse:collapse;font-size:15px;line-height:1.5}
+.table-wrap th,.table-wrap td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.table-wrap th{font:400 13px/1.4 var(--mono);color:var(--muted);background:var(--surface)}
+.table-wrap td{color:var(--soft)}
+.table-wrap tr:last-child td{border-bottom:0}
+@media (hover:hover) and (pointer:fine){.prose a:hover,.crumb a:hover{color:var(--accent);text-decoration-color:currentColor}}
+@media (max-width:639px){.prose{font-size:16px}.prose h2{margin-top:40px}.prose h3{margin-top:32px;font-size:20px}.prose blockquote{font-size:18px}}
+
+/* cards */
+.cards{display:grid;gap:16px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);transition:border-color 150ms ease,background-color 150ms ease}
+.card h2,.card h3{font-size:20px;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+.card p{font-size:15px;line-height:1.55;color:var(--soft)}
+.card .meta{margin-top:auto;padding-top:12px;font-size:13px;color:var(--muted)}
+.card .tag,.card .chip{align-self:flex-start}
+.card .alink{align-self:flex-start;margin-top:auto}
+.card__link::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.card__link:focus-visible{outline:none}
+.card__link:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){a.card:hover,.card:has(.card__link:hover){border-color:var(--line-2);background:var(--surface)}}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards--1{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1024px){.cards--3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards--4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:639px){.card{padding:20px}}
+
+/* small info */
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 13px/1.5 var(--mono);color:var(--muted)}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);font:400 12px/1 var(--mono);color:var(--soft);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.facts{display:grid;border-bottom:1px solid var(--line)}
+.facts>div{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}
+.facts dt{font:400 13px/1.5 var(--mono);color:var(--muted)}
+.facts dd{color:var(--ink)}
+.facts a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+@media (min-width:640px){.facts>div{grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:baseline}}
+.callout{padding:20px 24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--soft)}
+.callout strong{font-weight:500;color:var(--ink)}
+.author{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel)}
+.author__av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:500 16px/1 var(--sans);color:var(--ink)}
+.author__b{flex:1 1 240px;min-width:0}
+.author__b strong{display:block;font:500 17px/1.3 var(--sans);color:var(--ink)}
+.author__b p{margin-top:6px;font-size:15px;line-height:1.55;color:var(--soft)}
+.author__b a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+
+/* forms */
+.form{display:grid;gap:20px}
+.form-row{display:grid;gap:20px}
+@media (min-width:640px){.form-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.field{display:grid;gap:8px;min-width:0}
+.field label,.label{font:500 14px/1.4 var(--sans);color:var(--ink)}
+.input,.select,.textarea{display:block;width:100%;height:48px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:400 16px/1.4 var(--sans);transition:border-color 150ms ease,background-color 150ms ease}
+.textarea{height:auto;min-height:140px;padding:12px 14px;resize:vertical}
+.select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%239aa2b2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
+html[data-theme="light"] .select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%235d6470' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.input::placeholder,.textarea::placeholder{color:var(--muted);opacity:1}
+.input:focus-visible,.select:focus-visible,.textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);border-radius:var(--r-sm)}
+.check{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.5;color:var(--soft)}
+.check input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--action)}
+.check a,.form-note a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+.form-note{font-size:14px;line-height:1.5;color:var(--muted)}
+.form-err{font-size:14px;line-height:1.5;color:var(--danger)}
+.form-ok{font-size:15px;line-height:1.5;color:var(--ok)}
+.field--err .input,.field--err .select,.field--err .textarea{border-color:var(--danger)}
+.form .btn{justify-self:start;height:48px}
+@media (hover:hover) and (pointer:fine){.input:hover,.select:hover,.textarea:hover{border-color:var(--muted)}}
+@media (max-width:639px){.form .btn{justify-self:stretch}}
+
+/* faq */
+.faq{margin-top:32px;border-bottom:1px solid var(--line)}
+.faq__item{padding:24px 0;border-top:1px solid var(--line)}
+.faq__item h3{font-size:20px;line-height:1.3}
+.faq__item p{margin-top:12px;line-height:1.65;max-width:62ch;color:var(--soft)}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:14px 0;font:500 18px/1.3 var(--sans);color:var(--ink);cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary h3{font:inherit;letter-spacing:inherit}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;background:linear-gradient(currentColor,currentColor) 50% 50%/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) 50% 50%/1.5px 100% no-repeat;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.faq details[open]>summary::after{transform:rotate(45deg)}
+.faq details>:not(summary){max-width:62ch;padding-bottom:20px;line-height:1.65;color:var(--soft)}
+.faq details>:not(summary)+:not(summary){margin-top:-8px}
+.faq a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+@media (hover:hover) and (pointer:fine){.faq a:hover{text-decoration-color:currentColor}.faq summary:hover::after{color:var(--ink)}}
+@media (max-width:639px){.faq__item h3{font-size:18px}.faq summary{font-size:17px}}
+
+/* call to action band */
+.cta-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 48px;padding:40px 48px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.cta-band>div:first-child{flex:1 1 320px;min-width:0}
+.cta-band h2{font-size:clamp(24px,2.6vw,34px);line-height:1.12;letter-spacing:-.025em}
+.cta-band p{margin-top:10px;max-width:52ch;color:var(--soft)}
+@media (max-width:639px){.cta-band{padding:24px;border-radius:var(--r-md)}.cta-band .btn-row,.cta-band .btn{width:100%}}
+
+/* footer without the closing call */
+.closing--foot{padding-top:64px}
+.closing--foot .foot{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:639px){.closing--foot{padding-top:48px}}
+
+@media (prefers-reduced-motion:reduce){
+  .nav__menu path,.alink svg,.row__a svg,.btn,.close__btn svg,.cg-theme-t,.nav__menu,.card,.input,.select,.textarea{transition-property:background-color,border-color,color,opacity}
+  .alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span,.faq summary::after{transition:none}
+}
+@media print{.nav,.sheet{display:none}main{padding-top:0}}
+</style>
+<style data-cg-mobile>
+.post-hero{padding-top:56px}
+.post-hero .split{align-items:end}
+.post-hero .tag{margin-bottom:20px}
+.post-hero .tag:empty{display:none}
+.post-hero h1{max-width:none;font-size:clamp(30px,3.3vw,46px);line-height:1.08}
+.post-banner img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+main .prose h2{margin:56px 0 0;font-size:clamp(26px,2.4vw,34px);line-height:1.15;font-weight:500}
+main .prose h3{margin:40px 0 0;font-size:22px;font-weight:500}
+main .prose ul,main .prose ol{margin:20px 0 0}
+main .prose ul{padding-left:0}
+main .prose ol{padding-left:26px}
+main .prose li{margin:0}
+main .prose li>ul,main .prose li>ol{margin-top:8px}
+main .prose blockquote{margin:20px 0 0;padding:4px 0 4px 20px;border-left:2px solid var(--accent);opacity:1}
+main .prose a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+main .prose h2+*,main .prose h3+*,main .prose h4+*{margin-top:12px}
+main .prose>:first-child{margin-top:0}
+.author__k{display:block;margin-bottom:4px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.author__l{display:flex;flex-wrap:wrap;gap:4px 20px}
+.author__l a{display:inline-block;padding:6px 0}
+.post-next{display:grid;gap:8px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md)}
+.post-next .eyebrow{margin:0;color:var(--muted)}
+.post-next a{font:500 20px/1.3 var(--sans);letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+@media (hover:hover) and (pointer:fine){main .prose a:hover{text-decoration-color:currentColor}.post-next a:hover{color:var(--accent)}}
+@media (max-width:1023px){.post-hero{padding-top:40px}.post-hero .split{gap:32px}}
+@media (max-width:639px){main .prose h2{margin-top:40px}main .prose h3{margin-top:32px;font-size:20px}.post-next{padding:20px}.post-next a{font-size:18px}}
+body>.sk-lang{display:none;left:16px;bottom:16px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;font:500 13px/1 var(--sans);letter-spacing:0}
+body>.sk-lang a{display:grid;place-items:center;min-width:44px;height:36px;padding:0;border-radius:5px;color:var(--muted)}
+body>.sk-lang a:hover{color:var(--ink)}
+body>.sk-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+</style>
+<noscript><style>html body>.sk-lang{display:inline-flex}</style></noscript>
+<style data-sk-post>.sk-post h2{font-size:clamp(22px,2.4vw,28px);line-height:1.25;font-weight:600;margin:1.6em 0 .5em}.sk-post h3{font-size:20px;font-weight:600;margin:1.3em 0 .4em}.sk-post ul,.sk-post ol{padding-left:1.3em;margin:.4em 0 1.1em}.sk-post li{margin:.35em 0}.sk-post blockquote{border-left:3px solid currentColor;margin:1.2em 0;padding:.2em 0 .2em 1em;opacity:.85}.sk-post a{text-decoration:underline}</style><script type="application/ld+json" data-sk-post>[{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up#article","url":"https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up","headline":"Automate Overdue Invoice Follow-Up with n8n","description":"Manually chasing overdue invoices hurts cash flow. Learn how to build an automated reminder and escalation workflow in n8n, step by step.","image":["https://images.pexels.com/photos/4872034/pexels-photo-4872034.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"],"datePublished":"2026-11-04","dateModified":"2026-11-04","mainEntityOfPage":"https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up","inLanguage":"en","articleSection":"Automation","wordCount":3602,"author":{"@type":"Person","@id":"https://www.yalcinberkay.com.tr/#person","name":"Berkay Yalçın","url":"https://www.yalcinberkay.com.tr/","jobTitle":"Founder & B2B Sales Consultant","sameAs":["https://www.linkedin.com/in/berkayyalcin2/","https://www.instagram.com/beerkayyalcin"]},"publisher":{"@type":"Organization","@id":"https://cornergroup.co/#org","name":"Corner Group","url":"https://cornergroup.co/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://cornergroup.co/en/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://cornergroup.co/en/blog"},{"@type":"ListItem","position":3,"name":"Automate Overdue Invoice Follow-Up with n8n","item":"https://cornergroup.co/en/blog/n8n-overdue-invoice-follow-up"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does my accounting software need an API for collections follow-up with n8n?","acceptedAnswer":{"@type":"Answer","text":"No, it's not required. If there's no API, you can regularly export open invoices to a Google Sheets file, Excel, or a database and have n8n read from that source. However, an API integration keeps the data always up to date, which significantly reduces the risk of accidentally sending reminders for invoices that have already been paid."}},{"@type":"Question","name":"Will automated reminders harm customer relationships?","acceptedAnswer":{"@type":"Answer","text":"When designed correctly, it's usually the opposite. Consistent, polite, and informative reminders leave a professional impression and keep customers from forgetting invoices. Harm usually stems from setup mistakes such as failing to filter out disputing customers, miscalculating partial payments, or sending messages too frequently."}},{"@type":"Question","name":"Should strategic customers also receive automated emails?","acceptedAnswer":{"@type":"Answer","text":"That depends entirely on the nature of your customer relationship. Many companies prefer to have the account manager personally send the first reminder to large, strategic customers. In that case, instead of emailing the customer, n8n only creates a task and notification for the account manager. This preserves the follow-up discipline of automation while keeping communication personal."}},{"@type":"Question","name":"How can I make sure reminders stop once payment is made?","acceptedAnswer":{"@type":"Answer","text":"The most reliable method is to update the invoice status in real time with webhook notifications from your payment provider or bank. If webhooks aren't supported, add a step that rechecks the invoice's current status right before each email is sent. By also keeping send logs, you can always audit which invoice received a message at which tier."}}]}]</script><link rel="alternate" type="application/rss+xml" title="Corner Group Blog" href="https://cornergroup.co/en/blog/rss.xml"><style data-sk-lang>.sk-lang{position:fixed;left:16px;bottom:16px;z-index:50;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(255,255,255,0.1);background:rgba(10,10,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:8px;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}.sk-lang a,.sk-lang span{display:block;color:#999;text-decoration:none;padding:6px 7px;border-radius:6px;transition:color .15s,background .15s}.sk-lang a:hover{color:#fff}.sk-lang [aria-current]{background:#FFB71B;color:#000}</style></head>
+<body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-out" viewBox="0 0 16 16"><path d="M5 11l6-6M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 14 14"><path d="M3 7.5l2.5 2.5L11 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<header class="nav">
+<div class="wrap">
+<a href="#icerik" class="cg-skip">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="cg-logo-acik" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 -1.0515 0 1.1115 0 0 -.7248 0 .7948 0 0 .0045 0 .1055 0 0 0 1 0"/></filter></svg><a class="logo" href="/en/" aria-label="Corner Group home"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="96" height="32"></a>
+<nav class="nav__links" aria-label="Main menu">
+<div class="nav__dd"><button type="button" class="nav__ddb" aria-expanded="false" aria-controls="firmalar">Our companies<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="dd" id="firmalar" hidden><div class="dd__grid">
+<a class="dd__i" href="/en/companies/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Qualified sales meetings via outbound</span></a>
+<a class="dd__i" href="/en/companies/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Sales, customers and tasks in one workspace</span></a>
+<a class="dd__i" href="/en/companies/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Automation</span><span class="dd__d">Sales automation with AI and n8n</span></a>
+<a class="dd__i" href="/en/companies/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer marketing platform</span></a>
+<a class="dd__i" href="/en/companies/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Social</span><span class="dd__d">Instagram and LinkedIn management</span></a>
+<a class="dd__i" href="/en/companies/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Game</span><span class="dd__d">A CEO game adapted from real crises</span></a>
+<a class="dd__i" href="/en/companies/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Visa</span><span class="dd__d">Visa applications, step by step</span></a>
+<a class="dd__i" href="/en/companies/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">Email</span><span class="dd__d">Clean your email list before sending</span></a>
+<a class="dd__i" href="/en/companies/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Founder</span><span class="dd__d">Founder, B2B sales consultant</span></a>
+</div><div class="dd__foot"><p>Short profiles open inside Corner Group.</p><a class="alink" href="/en/companies">All companies<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></div>
+<a href="/en/#brands">Brands</a>
+<a href="/en/#automation">Automation</a>
+<a href="/en/#stackbuilder">Stack</a>
+<a href="/en/#process">Process</a>
+<a href="/en/blog" aria-current="page">Blog</a>
+<a href="/en/contact">Contact</a>
+</nav>
+<div class="nav__tools">
+<nav class="cg-lang" aria-label="Language"><a href="/blog" hreflang="tr" lang="tr">TR</a><a href="/en/blog" hreflang="en" lang="en" aria-current="true">EN</a></nav>
+<button type="button" class="cg-theme-t" aria-label="Switch to light theme" title="Switch to light theme"><svg class="cg-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="cg-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<a class="btn btn--primary nav__cta" href="/en/contact">Book a discovery call</a>
+<button type="button" class="nav__menu" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M3 6h14"/><path class="l2" d="M3 14h14"/></svg></button>
+</div>
+</div>
+</header>
+
+<div class="sheet" id="menu" hidden>
+<nav aria-label="Menu">
+<button type="button" class="sheet__acc" aria-expanded="false" aria-controls="firmalar-m">Our companies<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sheet__sub" id="firmalar-m" hidden>
+<a href="/en/companies/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Qualified sales meetings via outbound</span></a>
+<a href="/en/companies/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Sales, customers and tasks in one workspace</span></a>
+<a href="/en/companies/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Automation</span><span class="dd__d">Sales automation with AI and n8n</span></a>
+<a href="/en/companies/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer marketing platform</span></a>
+<a href="/en/companies/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Social</span><span class="dd__d">Instagram and LinkedIn management</span></a>
+<a href="/en/companies/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Game</span><span class="dd__d">A CEO game adapted from real crises</span></a>
+<a href="/en/companies/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Visa</span><span class="dd__d">Visa applications, step by step</span></a>
+<a href="/en/companies/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">Email</span><span class="dd__d">Clean your email list before sending</span></a>
+<a href="/en/companies/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Founder</span><span class="dd__d">Founder, B2B sales consultant</span></a>
+<a class="sheet__all" href="/en/companies">All companies<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<a href="/en/#brands">Brands</a>
+<a href="/en/#automation">Automation</a>
+<a href="/en/#stackbuilder">Stack</a>
+<a href="/en/#process">Process</a>
+<a href="/en/blog" aria-current="page">Blog</a>
+<a href="/en/contact">Contact</a>
+</nav>
+<a class="btn btn--primary" href="/en/contact">Book a discovery call</a>
+</div>
+
+<main id="icerik">
+<article>
+<header class="pg-hero post-hero"><div class="wrap split">
+<div>
+<nav class="crumb" aria-label="Breadcrumb"><ol><li><a href="/en/">Home</a></li><li><a href="/en/blog">Blog</a></li></ol></nav>
+<div data-framer-name="Category"><p class="tag">Automation</p></div>
+<div data-framer-name="Title"><h1>Automate Overdue Invoice Follow-Up with n8n</h1></div>
+<div class="meta"><span data-framer-name="PublishedAt"><time datetime="2026-11-04T00:00:00.000Z">Nov 4, 2026</time></span><span>Berkay Yalçın</span></div>
+</div>
+<figure class="post-banner" data-framer-name="Banner"><img alt="Automating overdue receivables follow-up with n8n" src="https://images.pexels.com/photos/4872034/pexels-photo-4872034.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940" width="940" height="529" decoding="async" fetchpriority="high"></figure>
+</div></header>
+<div class="sec"><div class="wrap split">
+<div class="prose sk-post" data-framer-name="Content" data-sk-content><p dir="auto" class="framer-text framer-styles-preset-s788d1">Automating overdue receivables follow-up with n8n means building a workflow that scans the open invoices in your accounting software or CRM at a set time every day, sends customers tiered reminders based on how many days overdue they are, and alerts the right people about receivables that cross a critical threshold. This setup eliminates manual Excel tracking and forgotten reminder emails, so your team only deals with receivables that actually need attention. Setup usually takes a few days. Thanks to n8n's built-in scheduler, HTTP requests, conditional routing, and email and messaging integrations, it runs without any additional collections software.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In B2B companies, a large share of cash flow problems doesn't come from customers being unwilling to pay. The real causes are invoices that never reach the right person, invoices forgotten during the payment approval process, or simply nobody sending a reminder on time. In this post, we explain how to build an end-to-end collections follow-up automation with n8n. We cover what data you need, how to design the workflow node by node, how to structure your reminder schedule, and common mistakes, all with concrete examples.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Why shouldn't overdue receivables be tracked manually?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In many growth-stage B2B companies, collections follow-up works like this: once a week, someone on the finance team exports open invoices from the accounting system, filters the overdue ones in Excel, and writes emails one by one. That works with 15–20 customers. Once you pass 100 customers, three core problems emerge:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Inconsistency:</strong> Some customers get a reminder three days after the due date, while others don't get one even after three weeks. Follow-up depends on how busy the team is that week.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Lack of visibility:</strong> The sales team may prepare a new expansion proposal without knowing the customer has two unpaid invoices. The account manager doesn't know they should raise the issue in their weekly meeting with the customer.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Relationship risk:</strong> The same customer may receive messages in different tones from both finance and sales, which comes across as unprofessional.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Automation solves all three problems at once. Every invoice is tracked by the same rules, everyone involved is informed on time, and customer communication stays within a single, standard framework.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How does automated collections follow-up work?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">A collections follow-up system built with n8n essentially consists of five layers:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Trigger:</strong> A scheduler that starts the workflow at a set time every business morning (for example, 09:00).</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Data collection:</strong> Pulling open invoices from your accounting software, ERP, payment provider, or CRM.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Calculation and segmentation:</strong> Calculating how many days each invoice is overdue and grouping invoices by days overdue, amount, and customer segment.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Action:</strong> Emailing the customer, notifying the account manager via Slack or Teams, creating a task in the CRM, and escalating to a manager when a threshold is crossed.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Logging and feedback:</strong> Recording every reminder sent and automatically stopping the sequence once payment arrives.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This architecture is quite similar to the <a href="/en/blog/n8n-contract-renewal-reminder">contract renewal reminder setup with n8n</a> we covered earlier. The difference is that here the date lies in the past, and the tone of communication shifts gradually as the delay grows.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">What data do you need before setup?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Before you start building the workflow, make sure your data source reliably provides the fields below. An automation built on incomplete or incorrect data can do more harm than manual tracking. Sending a reminder for an invoice that has already been paid is one of the fastest ways to lose a customer's trust.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Required fields:</strong></p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoice number</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Customer name and unique customer ID</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoice amount and currency</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoice date and due date</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Payment status (unpaid, partially paid, paid)</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Outstanding balance</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Email address of the billing contact (usually accounting or procurement)</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Recommended additional fields:</strong></p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Name of the account manager or sales rep</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Customer segment (for example, strategic, standard, small business)</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Promised payment date, if a payment commitment was made</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Dispute status</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Date of last reminder</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If you keep these fields in your CRM, clean records are critical. Duplicate records for the same company and outdated billing contacts are common problems. Our <a href="https://cornergroup.co/blog/yapay-zeka-ile-crm-verilerini-otomatik-temizleme-ve-zenginlestirme-rehberi" target="_blank" rel="noopener">guide to automatically cleaning and enriching CRM data with AI</a> is a good starting point here.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How do you build the n8n workflow step by step?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The setup below assumes a scenario where accounting data can be retrieved via API, notifications go to Slack, and reminders are sent by email. If your accounting software doesn't have an API, you can build the same structure on top of Google Sheets or a database table.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">1. Daily trigger with Schedule Trigger</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Start the workflow with a <strong>Schedule Trigger</strong> node. Set it to run every weekday at 09:00. Not running on weekends matters: in B2B, a payment reminder that arrives on a Saturday morning is usually read by no one and gets buried among other emails in Monday's inbox.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Tip: If you also want to exclude public holidays, you can add a simple <strong>IF</strong> node at the start of the workflow that checks against a list of holiday dates.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">2. Pulling open invoices</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Use an <strong>HTTP Request</strong> node to pull invoices with a payment status of &quot;unpaid&quot; or &quot;partially paid&quot; from your accounting software's API. Rather than pulling every invoice and filtering inside n8n, filtering in the API query is faster and reduces the risk of hitting API limits.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If the system you use has a ready-made n8n integration (some accounting and payment platforms have built-in nodes, for example), you can use that node directly instead of HTTP Request.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">3. Calculating days overdue</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Add a <strong>Code</strong> node to calculate the number of days overdue for each invoice and assign a reminder tier. Sample JavaScript logic might look like this:</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">```javascript const today = new Date(); today.setHours(0, 0, 0, 0);</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">return items.map(item =&gt; { const dueDate = new Date(item.json.due_date); dueDate.setHours(0, 0, 0, 0); const daysOverdue = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">let tier = 'not_due'; if (daysOverdue === -3) tier = 'pre_reminder'; else if (daysOverdue === 1) tier = 'tier_1'; else if (daysOverdue === 7) tier = 'tier_2'; else if (daysOverdue === 15) tier = 'tier_3'; else if (daysOverdue === 30) tier = 'tier_4'; else if (daysOverdue &gt; 30 &amp;&amp; daysOverdue % 15 === 0) tier = 'escalation';</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">return { json: { ...item.json, daysOverdue, tier } }; }); ```</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The key point here is that the tiers are defined with &quot;equals&quot; checks. This way, the customer receives a message only on the specified days, not every day. When the workflow runs on day 8, it won't message an invoice that already received its day-7 reminder.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">However, this approach has a weakness: if the workflow fails to run on a given day for any reason, that day's reminder is skipped. A more robust method is to store the &quot;last tier sent&quot; for each invoice and check with logic like &quot;days overdue has passed 7 and tier 2 hasn't been sent yet.&quot; We cover this in step 9.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">4. Exclusion filters</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Use a <strong>Filter</strong> node to remove the following invoices from the flow:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoices flagged as disputed</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoices with a payment commitment whose promised date hasn't passed yet</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoices with an outstanding balance below a set threshold (for example, small residuals caused by exchange rate differences)</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Receivables handed over to legal collection</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This filter is the most overlooked part of the automation, yet it prevents the most problems. Sending an automated &quot;your payment is overdue&quot; email to a customer in the middle of a dispute can easily escalate an issue that's in the process of being resolved.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">5. Routing by tier</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Use a <strong>Switch</strong> node to route invoices to different branches based on their tier value. Each branch will trigger a different set of actions. You may also want a second split by customer segment: for strategic customers, it may be better for the account manager to make the first contact personally instead of sending an automated email.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">6. Reminder email to the customer</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In each tier branch, send the customer a reminder with a <strong>Send Email</strong> node or a Gmail/Outlook node. The email must include:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Invoice number and date</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Amount and outstanding balance</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Due date</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Payment details (IBAN, payment link, etc.)</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">The invoice as a PDF attachment or a download link</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">The name and direct contact details of the person to reach if there's an issue</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Sending the email from a personal address, such as under the name of a specific person on the finance team, generally gets more replies than messages sent from &quot;noreply&quot; addresses.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">7. Internal team notification</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In the same branch, use a <strong>Slack</strong> node to inform the account manager. A sample message format:</p>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">⚠️ <em>ABC Teknoloji</em> — Invoice #2024-118, 48,000 TL, <strong>15 days</strong> overdue. The 3rd reminder was sent today. If you're meeting with the customer this week, we recommend putting this on the agenda.</p></blockquote>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This notification closes the information gap between sales and finance. For a broader framework on designing internal team notifications, check out our <a href="https://cornergroup.co/blog/n8n-ile-b2b-satis-ekibi-i-letisiminde-otomasyon-verimlilik-rehberi" target="_blank" rel="noopener">guide to automation in B2B sales team communication with n8n</a>.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">8. Creating CRM tasks and escalating</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">From tier 3 onward, a notification alone may not be enough. Use a HubSpot, Pipedrive, or Zoho node to assign the account manager a task with a deadline: &quot;Call ABC Teknoloji about the overdue payment.&quot; At tier 4 (30 days) and beyond, send a summary escalation email to the finance manager and the sales director.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">It's also useful to add an &quot;overdue payment&quot; tag to the company record in the CRM, so the sales team sees the situation when preparing a new proposal for this customer. This tag can also serve as one of the inputs for a more comprehensive risk scoring setup, such as <a href="https://cornergroup.co/blog/n8n-ile-b2b-crm-de-riskli-musteri-tespiti-otomasyonu" target="_blank" rel="noopener">at-risk customer detection automation in your CRM with n8n</a>.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">9. Logging and preventing duplicate sends</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">After each send, write the following to a Google Sheets row or a database table: invoice number, tier sent, send date, recipient email address. Read this table at the start of the workflow to prevent the same tier from being sent to the same invoice twice.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">This log also creates a valuable audit trail. When a customer says &quot;we never received a reminder,&quot; you can show within seconds what was sent, to which address, and on what date.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">10. Stopping the sequence when payment arrives</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If your payment provider or bank supports webhooks, set up a separate n8n workflow that listens for payment notifications. When a payment comes in, update the invoice status, send a &quot;payment received&quot; notification to the relevant account manager in Slack, and optionally send the customer a short thank-you email. If webhooks aren't supported, paid invoices automatically drop out of the flow on the next run, since the daily workflow only pulls open invoices. Still, to avoid a scenario where a customer pays in the morning and receives a reminder in the afternoon, it's good practice to add a final status check right before sending.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How should you structure the reminder schedule?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Every company has different payment terms and customer profiles. Still, here's a tiered structure that commonly works well in B2B:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>3 days before the due date (pre-reminder):</strong> A polite heads-up, in a &quot;reminder about your upcoming payment&quot; tone. The goal is to make sure the invoice hasn't gotten lost in the customer's approval process.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>1 day after the due date (tier 1):</strong> Friendly and non-presumptive. A &quot;we haven't seen your payment yet; it may have slipped through the cracks&quot; approach.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Day 7 (tier 2):</strong> A clearer reminder. Reattach the invoice and ask whether the payment has been scheduled.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Day 15 (tier 3):</strong> Direct and specific. A message that copies in the account manager and suggests a phone call. A CRM task is created at this point.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Day 30 (tier 4):</strong> Formal tone. Reference the payment terms in the contract and remind the customer of any penalties defined in the contract, such as possible service restrictions or late-payment interest. Escalate to management.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Every 15 days after day 30:</strong> Internal escalation and management reporting. From this point on, it's usually better to switch to human intervention rather than sending the customer automated emails.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Let's walk through an example scenario: imagine a B2B SaaS company that issues 120 invoices a month, some of which aren't paid on time each month. With manual tracking, a finance specialist has to spend several hours on this every week. After automation, the specialist only deals with invoices that reach tier 3 or beyond, usually a single-digit number. The rest close on their own through automated reminders.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">What tone should reminder emails take?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In collections communication, protecting the customer relationship matters as much as getting paid. Below are sample messages for two tiers.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Tier 1 example (1 day after the due date):</strong></p>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">Hi Ayşe,</p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1"></p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">We haven't yet seen payment in our system for invoice #2024-118, amounting to 48,000 TL and due on March 15. If your payment is already in process, please disregard this message.</p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1"></p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">I'm attaching the invoice again for your convenience. If you have any questions, feel free to write to me directly.</p></blockquote>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Tier 3 example (day 15):</strong></p>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">Hi Ayşe,</p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1"></p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">Our invoice #2024-118 has been showing as open for 15 days. If anything is missing on our side or an approval is pending in your payment process, we're ready to help resolve it.</p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1"></p></blockquote>
+<blockquote><p dir="auto" class="framer-text framer-styles-preset-s788d1">Your account manager, Mehmet, is also aware of this. We'd appreciate it if we could schedule a short phone call this week. Could you share a time that works for you?</p></blockquote>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Points to keep in mind:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Avoid accusatory language. Say &quot;we haven't seen your payment yet&quot; instead of &quot;you haven't paid.&quot;</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Offer a path to resolution in every email: who to contact with questions and how to make the payment.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Increase clarity as the tiers progress, but don't reduce respect.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Write in the customer's language and cultural context. If you have international customers, separate your templates by language.</li></ul>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How can AI contribute to this process?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Basic collections automation is rule-based and sufficient for most companies. AI, however, can make the process smarter at certain points:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Response classification:</strong> You can send replies to reminder emails to an AI node and classify them as &quot;payment made,&quot; &quot;payment commitment,&quot; &quot;dispute,&quot; &quot;wrong contact,&quot; or &quot;auto-reply.&quot; Extracting the date from replies containing a payment commitment and writing it to the relevant field lets the sequence pause automatically until that date.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Tone personalization:</strong> Adjusting the message tone based on the customer's past payment behavior. A customer who has paid reliably for years and is late for the first time shouldn't be addressed the same way as a chronically late payer.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Late payment risk prediction:</strong> Using historical payment data to predict which invoices are likely to be paid late and sending those customers a pre-reminder earlier.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">An important caveat: have a human approve AI-generated messages before they're sent, especially during the first few weeks. Approval flows in n8n or &quot;approve/reject&quot; buttons in Slack are very handy for this.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">What mistakes should you avoid?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">These are the problems teams most often run into when building collections automation:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Going live without a test environment:</strong> Having emails go out to every open invoice at once on the first run creates a serious reputational risk. Test the workflow for a few days first by routing all emails to your own address.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Ignoring legacy invoices:</strong> If there's an invoice that's 60 days overdue on the day you set up the system, decide in advance which tier it should start from. Otherwise, the customer may receive an inconsistent message like &quot;your payment is 1 day overdue.&quot;</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Mishandling partial payments:</strong> Base reminders on the outstanding balance, not the total amount. Reminding a customer who has paid 40,000 TL of a 48,000 TL invoice about the full amount creates unnecessary friction.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Not keeping billing contacts up to date:</strong> When the person in procurement changes, reminders go nowhere. Adding a small branch that catches bounced emails and notifies the account manager solves this problem.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Overlooking personal data protection:</strong> Invoice and contact data include personal data. If you self-host n8n, restrict access permissions; if you use the cloud version, review the data processing terms with your legal team in terms of KVKK compliance.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Leaving the sales team out of the process:</strong> If account managers don't know what's being sent to the customer, they may be caught off guard in a meeting when the customer asks, &quot;Why did you send us such a harsh email?&quot;</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The collections process is an integral part of the post-sale customer journey. When it's handled together with onboarding, usage tracking, and renewal processes, the result is a much more consistent customer experience. For this holistic approach, take a look at our post on <a href="https://cornergroup.co/blog/n8n-ile-satis-sonrasi-b2b-musteri-takip-surecleri-otomasyonu" target="_blank" rel="noopener">automating post-sale B2B customer follow-up processes with n8n</a>.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Which metrics should you use to measure success?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">After setting up the automation, you need to measure its impact regularly. Recommended metrics to track:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Days sales outstanding (DSO):</strong> The average number of days from invoice issuance to payment receipt. This is the metric the automation affects most directly.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>On-time payment rate:</strong> Useful for seeing the impact of the pre-reminder.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Close rate by tier:</strong> What share of invoices close at tier 1, and what share at tier 3? If most close at tier 1, the problem is likely forgetfulness or process; if they drag on to tier 3, there may be deeper causes such as cash constraints or dissatisfaction.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Receivables over 30 days:</strong> A critical metric that should be tracked separately in management reports.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Number of invoices requiring manual intervention:</strong> An indirect measure of the time your team spends on this process.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">You can compile these metrics weekly with n8n and send them to management as an automated summary report. If you're wondering how to structure sales and revenue metrics together, our <a href="/en/blog/b2b-sales-team-kpis">B2B sales team KPI guide</a> offers a useful framework.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Collections data is also a valuable signal for sales strategy. Recognizing the profiles of customers who consistently pay late helps you define your ideal customer profile more accurately and fill your future pipeline with healthier customers. For this kind of data-driven sales and targeting, you can also work with the <a href="https://salescorner.co" target="_blank" rel="noopener">Sales Corner team, which provides data-driven B2B sales and lead generation services</a>.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">How much does it cost?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The cost of a collections follow-up automation with n8n consists of three components:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>n8n license or hosting:</strong> n8n's community edition is free and can be hosted on your own server. In that case, you only pay the monthly cost of a small server. The cloud version is offered as a monthly subscription based on the number of workflow executions. A collections workflow that runs once a day comfortably stays within the limits of lower-tier plans.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Integrated tools:</strong> If you already have accounting software, a CRM, and email infrastructure, there's usually no extra cost. If you add an AI layer, the API cost of the language model is added depending on processing volume. For low-volume tasks such as replies to collections emails, this cost generally stays modest.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Setup effort:</strong> A basic workflow can be built in a few days by someone with n8n experience. Adding AI classification, webhook integrations, and multi-currency structures extends the timeline. The most time-consuming part is usually not the technical setup, but finalizing the reminder schedule, exceptions, and templates together with the finance and sales teams.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">For comparison, it helps to consider this: assuming someone on your finance team spends several hours a week on collections follow-up, most of that time is freed up by automation. When you add the effect of improved cash flow on financing costs, the investment is likely to pay for itself quickly.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Frequently asked questions</h2>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Does my accounting software need an API for collections follow-up with n8n?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">No, it's not required. If there's no API, you can regularly export open invoices to a Google Sheets file, Excel, or a database and have n8n read from that source. However, an API integration keeps the data always up to date, which significantly reduces the risk of accidentally sending reminders for invoices that have already been paid.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Will automated reminders harm customer relationships?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">When designed correctly, it's usually the opposite. Consistent, polite, and informative reminders leave a professional impression and keep customers from forgetting invoices. Harm usually stems from setup mistakes such as failing to filter out disputing customers, miscalculating partial payments, or sending messages too frequently.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Should strategic customers also receive automated emails?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">That depends entirely on the nature of your customer relationship. Many companies prefer to have the account manager personally send the first reminder to large, strategic customers. In that case, instead of emailing the customer, n8n only creates a task and notification for the account manager. This preserves the follow-up discipline of automation while keeping communication personal.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">How can I make sure reminders stop once payment is made?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">The most reliable method is to update the invoice status in real time with webhook notifications from your payment provider or bank. If webhooks aren't supported, add a step that rechecks the invoice's current status right before each email is sent. By also keeping send logs, you can always audit which invoice received a message at which tier.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Conclusion</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">In most B2B companies, overdue receivables follow-up is still a manual, irregular process that depends on individuals. An automation built with n8n tracks every invoice by the same rules, reaches the customer at the right time in the right tone, gives sales and finance teams the same information, and leaves only the cases that truly need intervention to people. The key to success lies less in the technical setup than in defining exceptions correctly, writing templates carefully, and testing the system thoroughly before going live.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">If you want to automate your collections, post-sale, or CRM processes with n8n and free up your team's time for work that truly creates value, <a href="/en/contact">get in touch with the Corner Group team</a>. Let's analyze your processes together and build an automation roadmap tailored to you.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Related Posts</h2>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-google-ads-lead-form-crm-integration">Connect Google Ads Lead Forms to Your CRM with n8n</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-contract-renewal-reminder">Contract Renewal Reminders with n8n: Step-by-Step Setup</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/n8n-google-sheets-to-hubspot-lead-import">Import a Google Sheets Lead List into HubSpot with n8n</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/en/blog/automate-b2b-quote-process-n8n">Automating B2B Quotes with n8n: A Step-by-Step Guide</a></li></ul></div>
+<div class="split__side">
+<aside class="author" data-cg-author><span class="author__av" aria-hidden="true">BY</span><div class="author__b"><span class="author__k">Author</span><strong>Berkay Yalçın</strong><p>Founder of Corner Group and the Corner companies under its umbrella. Draws on 10+ years of B2B sales experience to help companies grow through outbound sales, lead generation and CRM processes.</p><p class="author__l"><a href="https://www.linkedin.com/in/berkayyalcin2/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.yalcinberkay.com.tr/" target="_blank" rel="noopener">yalcinberkay.com.tr</a></p></div></aside>
+<nav class="post-next" aria-label="Next post" data-framer-name="Next"><span class="eyebrow">Next post</span><a href="./new-sales-rep-first-90-days-smb-plan">A New Sales Rep's First 90 Days: A Plan for SMBs ›</a></nav>
+</div>
+</div></div>
+</article>
+</main>
+<footer class="closing">
+<div class="wrap">
+<div class="close">
+<h2>The next chapter of your growth story</h2>
+<p class="close__line">The 30-minute discovery call is free and carries no obligation; we reply within 24 hours. To write directly: <a href="mailto:info@saascorner.co">info@saascorner.co</a>. How we process your personal data is explained in the <a href="/en/privacy">Privacy Notice</a>.</p>
+<a class="btn btn--primary close__btn" href="/en/contact">Book a discovery call<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<div class="foot">
+<div class="foot__brand">
+<div class="foot__logo"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="132" height="44"></div>
+<p>A B2B growth ecosystem backed by Teknopark-approved R&amp;D.</p>
+</div>
+<div class="foot__col">
+<h3>Brands</h3>
+<a href="https://saascorner.co" rel="noopener"><span>SAAS Corner</span></a>
+<a href="https://crmcorner.co" rel="noopener"><span>CRM Corner</span></a>
+<a href="https://salescorner.co" rel="noopener"><span>Sales Corner</span></a>
+<a href="https://www.brandcorner.co" rel="noopener"><span>Brand Corner</span></a>
+<a href="https://socialmediacorner.co" rel="noopener"><span>Social Media Corner</span></a>
+<a href="https://bouncedelete.com/" rel="noopener"><span>BounceDelete</span></a>
+<a href="https://gulvize.com/" rel="noopener"><span>Gül Vize</span></a>
+</div>
+<div class="foot__col">
+<h3>Company</h3>
+<a href="/en/about"><span>About Us</span></a>
+<a href="/en/contact"><span>Contact</span></a>
+<a href="/en/blog"><span>Blog</span></a>
+<a href="/en/privacy"><span>Privacy</span></a>
+<a href="/en/companies"><span>Companies</span></a>
+</div>
+<div class="foot__col" data-cg-sector>
+<h3>Industries</h3>
+<a href="/en/industries/saas"><span>SaaS</span></a>
+<a href="/en/industries/manufacturing-export"><span>Manufacturing &amp; Export</span></a>
+<a href="/en/industries/e-commerce"><span>E-commerce</span></a>
+</div>
+<div class="foot__col">
+<h3>Social</h3>
+<a href="https://www.linkedin.com/company/saascorner/" rel="noopener"><span>LinkedIn</span></a>
+<a href="https://instagram.com/saascorner.co" rel="noopener"><span>Instagram</span></a>
+<a href="mailto:info@saascorner.co"><span>Email</span></a>
+</div>
+</div>
+<div class="legal">
+<p>© 2026 Corner Group. All rights reserved.</p>
+<div><a href="/en/privacy"><span>Privacy</span></a><a href="/blog" hreflang="tr" lang="tr"><span>Türkçe</span></a></div>
+</div>
+</div>
+</footer>
+
+<script data-cg-kit-js>
+(function(){
+var d=document,root=d.documentElement,$=function(s,c){return (c||d).querySelector(s)},$$=function(s,c){return [].slice.call((c||d).querySelectorAll(s))};
+var fine=window.matchMedia('(hover: hover) and (pointer: fine)'),en=/^en/i.test(root.lang||'');
+
+/* theme */
+(function(){var L=en?'Switch to light theme':'Aydınlık temaya geç',D=en?'Switch to dark theme':'Karanlık temaya geç';
+function lab(){var l=root.getAttribute('data-theme')==='light';$$('.cg-theme-t').forEach(function(b){var t=l?D:L;b.setAttribute('aria-label',t);b.title=t});var m=$('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#eef0f3':'#0c0f17')}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.cg-theme-t');if(!b)return;var l=root.getAttribute('data-theme')!=='light';if(l)root.setAttribute('data-theme','light');else root.removeAttribute('data-theme');try{if(l)localStorage.setItem('cg-theme','light');else localStorage.removeItem('cg-theme')}catch(x){}lab()});lab()})();
+
+/* menu */
+(function(){var btn=$('.nav__menu'),sheet=$('#menu');if(!btn||!sheet)return;
+function set(open,focus){sheet.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');btn.setAttribute('aria-label',open?(en?'Close menu':'Menüyü kapat'):(en?'Open menu':'Menüyü aç'));root.classList.toggle('menu-open',open);if(!open&&focus)btn.focus()}
+btn.addEventListener('click',function(){set(sheet.hidden)});
+sheet.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)set(false,true)});
+var wide=window.matchMedia('(min-width:1280px)');(wide.addEventListener?wide.addEventListener.bind(wide,'change'):wide.addListener.bind(wide))(function(){if(wide.matches)set(false)})})();
+
+/* companies dropdown */
+(function(){var box=$('.nav__dd'),b=$('.nav__ddb'),p=$('#firmalar');if(!box||!b||!p)return;var tIn=0,tOut=0,hoverAt=0;
+function items(){return $$('a',p)}
+function open(o,back){clearTimeout(tIn);clearTimeout(tOut);if(o===!p.hidden)return;p.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');
+if(o){var w=p.offsetParent,r=b.getBoundingClientRect();if(w)p.style.transformOrigin=Math.round(r.left+r.width/2-w.getBoundingClientRect().left-p.offsetLeft)+'px 0'}else if(back)b.focus()}
+function go(i){var a=items();if(a.length)a[Math.max(0,Math.min(a.length-1,i))].focus()}
+b.addEventListener('click',function(){if(p.hidden)open(true);else if(Date.now()-hoverAt>400)open(false)});
+b.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();open(true);go(0)}else if(e.key==='ArrowUp'){e.preventDefault();open(true);go(items().length-1)}});
+p.addEventListener('keydown',function(e){var a=items(),i=a.indexOf(d.activeElement),n=a.length-1,k=e.key,to;if(i<0)return;
+if(k==='ArrowRight')to=i+1;else if(k==='ArrowLeft')to=i-1;else if(k==='ArrowDown')to=i===n?n:Math.min(n,i+3);else if(k==='ArrowUp')to=i===n?n-3:i-3;else if(k==='Home')to=0;else if(k==='End')to=n;else return;
+e.preventDefault();if(to<0)b.focus();else go(to)});
+p.addEventListener('click',function(e){if(e.target.closest('a'))open(false)});
+box.addEventListener('mouseenter',function(){if(!fine.matches)return;clearTimeout(tOut);if(!p.hidden)return;tIn=setTimeout(function(){hoverAt=Date.now();open(true)},120)});
+box.addEventListener('mouseleave',function(){if(!fine.matches)return;clearTimeout(tIn);tOut=setTimeout(function(){open(false)},220)});
+box.addEventListener('focusout',function(e){var t=e.relatedTarget;if(!p.hidden&&t&&!box.contains(t))open(false)});
+d.addEventListener('pointerdown',function(e){if(!p.hidden&&!box.contains(e.target))open(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden)open(false,box.contains(d.activeElement))});
+var wd=window.matchMedia('(min-width:1280px)');(wd.addEventListener?wd.addEventListener.bind(wd,'change'):wd.addListener.bind(wd))(function(){open(false)})})();
+
+/* companies accordion in the mobile sheet */
+(function(){var a=$('.sheet__acc'),s=$('#firmalar-m');if(!a||!s)return;a.addEventListener('click',function(){var o=s.hidden;s.hidden=!o;a.setAttribute('aria-expanded',o?'true':'false')})})();
+})();
+</script>
+<script data-cg-blog-dil>
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(".sk-lang a[hreflang]").forEach(function(a){var h=a.getAttribute("href"),l=a.getAttribute("hreflang");if(!h)return;document.querySelectorAll('.cg-lang a[hreflang="'+l+'"],.legal a[hreflang="'+l+'"]').forEach(function(t){t.setAttribute("href",h)})})});
+</script>
+<div class="sk-lang" data-sk-lang><a href="/blog/n8n-ile-vadesi-gecen-tahsilat-takibi" hreflang="tr" lang="tr" aria-label="Türkçe">TR</a><a href="/en/blog/n8n-overdue-invoice-follow-up" hreflang="en" lang="en" aria-current="page" aria-label="English">EN</a></div></body>
+</html>

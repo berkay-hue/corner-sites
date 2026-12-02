@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="tr-TR" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script data-cg-theme-init>try{if(localStorage.getItem("cg-theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<meta name="theme-color" content="#0c0f17">
+<title>Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama</title>
+<link rel="canonical" href="https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama"><link rel="alternate" hreflang="tr" href="https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama"><link rel="alternate" hreflang="en" href="https://cornergroup.co/en/blog/cold-email-bounce-rate-n8n-list-verification"><link rel="alternate" hreflang="x-default" href="https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama"><meta property="og:locale" content="tr_TR"><meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama">
+<meta name="description" content="Soğuk e-posta bounce oranını düşürmenin yolu, listeyi göndermeden önce doğrulamaktır. Bu yazıda n8n ile doğrulama akışını adım adım kuruyoruz.">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: light)">
+<link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/_a/fr/images/6WSE5LNdHL8DI6oGFkxraYy6Dg.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama">
+<meta property="og:description" content="Soğuk e-posta bounce oranını düşürmenin yolu, listeyi göndermeden önce doğrulamaktır. Bu yazıda n8n ile doğrulama akışını adım adım kuruyoruz.">
+<meta property="og:image" content="https://images.pexels.com/photos/3183171/pexels-photo-3183171.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama">
+<meta name="twitter:description" content="Soğuk e-posta bounce oranını düşürmenin yolu, listeyi göndermeden önce doğrulamaktır. Bu yazıda n8n ile doğrulama akışını adım adım kuruyoruz.">
+<meta name="twitter:image" content="https://images.pexels.com/photos/3183171/pexels-photo-3183171.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940">
+<meta name="robots" content="max-image-preview:large">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2">
+<style data-cg-kit data-cg-theme>
+/* cornergroup.co ortak tema kiti: alt sayfalarda <style data-cg-kit> icinde satir ici kullanilir */
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"General Sans";src:url("/_a/fr/third-party-assets/fontshare/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB4NHhg.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fragment Mono";src:url("/_a/gf/s/fragmentmono/v6/4iCr6K5wfMRRjxp0DA6-2CLnB41HhrUI.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  --bg:#0c0f17;--surface:#141926;--panel:#171d2b;--ink:#eef0f3;--soft:#c3c8d2;--muted:#9aa2b2;
+  --line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.28);
+  --action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--field:#1f2de6;
+  --foot-bg:#080a10;--foot-muted:#9aa2b2;
+  --shadow:0 24px 48px -16px rgb(0 0 0/.6);
+  --r-sm:8px;--r-md:12px;--r-lg:20px;
+  --nav:72px;--gut:80px;--padt:120px;--padb:72px;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+  --sans:"General Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#eef0f3;--surface:#e2e5ea;--panel:#fbfcfd;--ink:#0b0c0e;--soft:#33383f;--muted:#5d6470;
+  --line:rgb(11 12 14/.13);--line-2:rgb(11 12 14/.3);
+  --action:#1f2de6;--action-h:#1c28c8;--accent:#1f2de6;
+  --foot-bg:#0b0c0e;--foot-muted:#8e8f92;
+  --shadow:0 24px 48px -16px rgb(11 12 60/.28);
+  color-scheme:light;
+}
+@media (max-width:1023px){:root{--gut:40px}}
+@media (max-width:639px){:root{--nav:56px;--gut:24px;--padt:96px;--padb:48px}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--nav) + 16px);background:var(--bg)}
+html.menu-open{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;caret-color:var(--accent)}
+h1,h2,h3,h4,p,ul,ol,dl,dd,dt,figure,blockquote{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+svg{display:block}
+[hidden]{display:none!important}
+::selection{background:var(--action);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+.wrap{width:min(100% - 2*var(--gut),1280px);margin-inline:auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.grid>*{grid-column:1/-1;min-width:0}
+
+h1,h2{font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(40px,4.45vw,64px);line-height:1.02}
+h2{font-size:clamp(30px,3.4vw,48px);line-height:1.08}
+h3,h4{font-weight:500;letter-spacing:-.015em}
+.head{max-width:760px;margin-bottom:48px}
+.head p,.lead{margin-top:16px;font-size:20px;line-height:30px;color:var(--soft);max-width:56ch;text-wrap:pretty}
+@media (max-width:639px){.head{margin-bottom:32px}.head p,.lead{font-size:18px;line-height:27px}}
+
+/* buttons and links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 24px;border-radius:var(--r-sm);border:1px solid transparent;font:500 16px/1 var(--sans);white-space:nowrap;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.btn--primary{background:var(--action);color:#fff}
+.btn--secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px}
+.alink{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 0;font:500 16px/1.3 var(--sans);color:var(--ink);background:linear-gradient(var(--line-2),var(--line-2)) 0 calc(100% - 9px)/100% 1px no-repeat}
+.alink::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.alink svg{width:16px;height:16px;flex:none;transition:transform 150ms var(--ease-out)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font:500 12px/1 var(--sans);color:var(--soft);white-space:nowrap}
+.chip--ok::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+@media (hover:hover) and (pointer:fine){
+  .btn--primary:hover{background:var(--action-h)}
+  .btn--secondary:hover{border-color:var(--line-2)}
+  .alink:hover::after{transform:scaleX(1)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .btn:hover{transform:translateY(-1px)}
+  .alink:hover svg,.row:hover .row__a svg{transform:translateX(3px)}
+}
+@media (prefers-reduced-motion:no-preference){.btn:active{transform:scale(.97)}}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav);background:var(--bg);border-bottom:1px solid var(--line);z-index:10}
+.nav .wrap{position:relative;height:100%;display:flex;align-items:center;gap:24px}
+.cg-skip{position:absolute;left:0;top:-200px;z-index:2;display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:var(--r-sm);background:var(--ink);color:var(--bg);font:500 15px/1 var(--sans)}
+.cg-skip:focus{top:calc((var(--nav) - 44px)/2)}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:500 17px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.cg-logo{display:block;object-fit:cover;object-position:50% 50%}
+html[data-theme=light] .logo img.cg-logo{filter:url(#cg-logo-acik)}
+.nav__links{display:none;gap:28px;margin-inline:auto}
+.nav__links>a{position:relative;padding:15px 0;font:500 15px/1 var(--sans);color:var(--muted);transition:color 150ms ease}
+.nav__links>a::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cg-lang{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.cg-lang a{position:relative;display:grid;place-items:center;min-width:44px;height:36px;border-radius:5px;font:500 13px/1 var(--sans);color:var(--muted);transition:color 150ms ease,background-color 150ms ease}
+.cg-lang a::before{content:"";position:absolute;inset:-4px 0}
+.cg-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+.cg-theme-t,.nav__menu{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:var(--ink);cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+.cg-sun{display:block}.cg-moon{display:none}
+html[data-theme="light"] .cg-sun{display:none}html[data-theme="light"] .cg-moon{display:block}
+.nav__menu path{transform-box:fill-box;transform-origin:center;transition:transform 200ms var(--ease-out)}
+.nav__menu[aria-expanded="true"] .l1{transform:translateY(4px) rotate(45deg)}
+.nav__menu[aria-expanded="true"] .l2{transform:translateY(-4px) rotate(-45deg)}
+.nav__cta{margin-left:8px}
+@media (hover:hover) and (pointer:fine){
+  .nav__links>a:hover,.cg-lang a:hover{color:var(--ink)}
+  .nav__links>a:hover::after{transform:scaleX(1)}
+  .cg-theme-t:hover,.nav__menu:hover{background:var(--surface);border-color:var(--line-2)}
+}
+@media (prefers-reduced-motion:no-preference){.cg-theme-t:active,.nav__menu:active{transform:scale(.97)}}
+@media (min-width:1280px){.nav__links{display:flex}.nav__menu{display:none}.nav__tools{margin-left:0}}
+@media (max-width:639px){.nav__cta{display:none}.nav .wrap{gap:12px}}
+@media (max-width:399px){.logo{font-size:15px;gap:8px}.nav__tools{gap:6px}.cg-lang a{min-width:40px}}
+@media (max-width:349px){.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:349px){.nav .wrap{gap:8px}.nav__tools{gap:4px}.cg-lang a{min-width:34px}.logo img.cg-logo{width:84px;height:28px}}
+
+.sheet{position:fixed;inset:var(--nav) 0 0 0;z-index:9;overflow:auto;background:var(--bg);padding:8px var(--gut) 32px;opacity:1;transition:opacity 200ms var(--ease-out)}
+@starting-style{.sheet{opacity:0}}
+.sheet nav a{display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);font:500 20px/1 var(--sans);letter-spacing:-.01em}
+.sheet .btn{width:100%;height:48px;margin-top:24px}
+
+/* firmalarimiz: acilir menu (masaustu) + akordeon (mobil) */
+.nav__links{align-items:center}
+.nav__dd{display:flex;align-items:center}
+.nav__ddb{position:relative;display:inline-flex;align-items:center;gap:6px;padding:15px 0;border:0;background:none;font:500 15px/1 var(--sans);color:var(--muted);cursor:pointer;transition:color 150ms ease}
+.nav__ddb::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform 200ms var(--ease-out)}
+.nav__ddb svg{width:12px;height:12px;flex:none;transition:transform 180ms var(--ease-out)}
+.nav__ddb[aria-expanded="true"],.nav__ddb[aria-current],.nav__links>a[aria-current="page"]{color:var(--ink)}
+.nav__ddb[aria-expanded="true"]::after,.nav__links>a[aria-current="page"]::after{transform:scaleX(1)}
+.nav__ddb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 9px);width:min(100%,984px);margin-inline:auto;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);box-shadow:var(--shadow);opacity:1;transform:none;transform-origin:50% 0;transition:opacity 160ms var(--ease-out),transform 180ms var(--ease-out)}
+@starting-style{.dd{opacity:0;transform:translateY(-6px) scale(.98)}}
+.dd::before{content:"";position:absolute;left:0;right:0;top:-24px;height:24px}
+.dd__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.dd__i{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;align-content:start;gap:4px 12px;padding:14px 16px;border-radius:var(--r-sm);transition:background-color 150ms ease}
+.dd__n{font:500 16px/1.25 var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.dd__t{font:400 12px/1.25 var(--mono);color:var(--muted);white-space:nowrap}
+.dd__d{grid-column:1/-1;font:400 14px/1.4 var(--sans);color:var(--muted)}
+.dd__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;margin-top:8px;padding:4px 16px 0;border-top:1px solid var(--line)}
+.dd__foot p{font-size:14px;line-height:1.4;color:var(--muted)}
+.dd__i:focus-visible{background:var(--surface);outline-offset:-2px;border-radius:var(--r-sm)}
+@media (hover:hover) and (pointer:fine){
+  .nav__ddb:hover{color:var(--ink)}
+  .nav__ddb:hover::after{transform:scaleX(1)}
+  .dd__i:hover{background:var(--surface)}
+}
+@media (max-width:1279px){.nav__dd{display:none}}
+.sheet__acc{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;font:500 20px/1 var(--sans);letter-spacing:-.01em;color:var(--ink);cursor:pointer;text-align:left}
+.sheet__acc svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.sheet__acc[aria-expanded="true"]{border-bottom-color:transparent}
+.sheet__acc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sheet__sub{padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sheet nav .sheet__sub a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;height:auto;min-height:56px;padding:9px 0 9px 16px;border-bottom:0;letter-spacing:0}
+.sheet nav .sheet__sub a.sheet__all{display:inline-flex;align-items:center;gap:8px;min-height:48px;font:500 16px/1.3 var(--sans);color:var(--ink)}
+.sheet__all svg{width:16px;height:16px;flex:none}
+.sheet nav a[aria-current="page"]{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.dd,.nav__ddb svg,.nav__ddb::after,.sheet__acc svg{transition:none}}
+
+/* rows */
+.rows{border-bottom:1px solid var(--line)}
+.row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:8px;align-items:baseline;padding:28px 0;border-top:1px solid var(--line)}
+.row::before{content:"";position:absolute;inset:0 -16px;border-radius:var(--r-md);background:var(--surface);opacity:0;transition:opacity 150ms ease;pointer-events:none}
+.row>*{grid-column:1/-1;z-index:1}
+.row__id h3,.row__id h4{font-size:28px;line-height:1.15;letter-spacing:-.02em}
+.row__id p{margin-top:6px;font-size:15px;color:var(--muted)}
+.row__d{color:var(--soft);max-width:52ch;text-wrap:pretty}
+.row__a{display:inline-flex;align-items:center;gap:8px;justify-self:start;font:500 16px/1.3 var(--sans);white-space:nowrap}
+.row__a::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.row__a:focus-visible{outline:none}
+.row__a:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.row__a svg{width:16px;height:16px;transition:transform 150ms var(--ease-out)}
+.sub{margin:72px 0 24px;font-size:32px;line-height:1.15;letter-spacing:-.02em}
+@media (hover:hover) and (pointer:fine){.row:hover::before{opacity:1}}
+@media (min-width:1024px){
+  .row__id{grid-column:1/span 4}
+  .row__d{grid-column:5/span 5}
+  .row__a{grid-column:10/span 3;justify-self:end}
+}
+@media (max-width:639px){.row{padding:24px 0}.row__id h3,.row__id h4{font-size:24px}.row__a{margin-top:8px}.sub{margin-top:56px;font-size:26px}}
+
+/* footer */
+.closing{--ink:#eef0f3;--soft:#c3c8d2;--muted:var(--foot-muted);--line:rgb(238 240 243/.13);--line-2:rgb(238 240 243/.3);--action:#2a52f0;--action-h:#4568f0;--accent:#7aa2ff;--surface:#141926;--bg:var(--foot-bg);padding:var(--padt) 0 32px;background:var(--foot-bg);color:var(--ink);border-top:1px solid var(--line)}
+.close h2{font-size:clamp(34px,5.4vw,76px);line-height:1.02;letter-spacing:-.04em}
+.close__line{margin-top:24px;max-width:62ch;color:var(--muted)}
+.close__line a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.close__btn{width:100%;height:88px;margin-top:48px;padding:0 32px;justify-content:space-between;border-radius:var(--r-md);font-size:32px;letter-spacing:-.02em}
+.close__btn svg{width:28px;height:28px;transition:transform 150ms var(--ease-out)}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px;margin-top:96px;padding-top:48px;border-top:1px solid var(--line)}
+.foot__brand{grid-column:1/-1}
+.foot__logo{display:inline-flex;align-items:center;gap:16px;font:500 28px/1 var(--sans);letter-spacing:-.02em}
+.foot__brand p{margin-top:16px;max-width:32ch;color:var(--muted)}
+.foot__col h3{margin-bottom:8px;font:500 13px/1.4 var(--sans);letter-spacing:0;color:var(--muted)}
+.foot__col a{display:block;padding:11px 0;font-size:15px;line-height:22px;color:var(--ink)}
+.foot__col a span,.legal a span,nav[data-cg-companies] a span{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:4px;transition:background-size 200ms var(--ease-out)}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.legal div{display:flex;gap:24px}
+.legal a{display:inline-block;padding:11px 0}
+.legal p{padding:11px 0}
+@media (hover:hover) and (pointer:fine){
+  .foot__col a:hover span,.legal a:hover span{background-size:100% 1px}
+  .legal a:hover,.close__line a:hover{color:var(--ink);text-decoration-color:currentColor}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.close__btn:hover svg{transform:translateX(3px)}}
+@media (min-width:640px){.foot{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1024px){.foot{grid-template-columns:repeat(12,minmax(0,1fr))}.foot__brand{grid-column:1/span 4}.foot__col{grid-column:span 2}}
+@media (max-width:639px){.close__btn{height:48px;padding:0 20px;font-size:18px;letter-spacing:-.01em;border-radius:var(--r-sm)}.close__btn svg{width:18px;height:18px}.foot{margin-top:64px}}
+
+nav[data-cg-companies]{display:block;background:#080a10!important;background:var(--foot-bg)!important;padding:8px max(var(--gut),calc((100% - 1280px)/2)) 32px!important;text-align:left!important;font:400 14px/1.4 var(--sans)!important;border-top:0!important;color:#9aa2b2}
+nav[data-cg-companies]>span{display:block;margin:0 0 4px!important;font-weight:500;color:var(--foot-muted)!important}
+nav[data-cg-companies]>a{display:inline-block!important;margin:0 20px 0 0!important;padding:13px 0!important;color:#eef0f3!important;text-decoration:none!important}
+@media (hover:hover) and (pointer:fine){nav[data-cg-companies]>a:hover{text-decoration:underline!important;text-underline-offset:4px}}
+
+/* page primitives */
+:root{--danger:#ff8a8a;--ok:#7fd6a4}
+html[data-theme="light"]{--danger:#b42318;--ok:#17703f}
+main{display:block;padding-top:var(--nav)}
+img,video{max-width:100%;height:auto}
+
+/* page hero */
+.pg-hero{padding:72px 0 56px;border-bottom:1px solid var(--line)}
+.pg-hero h1{max-width:22ch;font-size:clamp(36px,4.2vw,56px);line-height:1.05}
+.pg-hero .lead{margin-top:20px}
+.pg-hero .btn-row,.pg-hero .meta{margin-top:28px}
+.eyebrow{display:block;margin-bottom:16px;font:400 13px/1.4 var(--mono);color:var(--accent)}
+.crumb{margin-bottom:20px;font:400 13px/1.4 var(--mono);color:var(--muted)}
+.crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+.crumb li{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.crumb li+li::before{content:"/";color:var(--line-2)}
+.crumb a{display:inline-block;padding:13px 0;transition:color 150ms ease}
+.crumb [aria-current="page"]{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:36ch}
+@media (max-width:639px){.pg-hero{padding:40px 0 40px}.crumb{margin-bottom:8px}.crumb [aria-current="page"]{max-width:22ch}}
+
+/* sections */
+.sec{padding:72px 0}
+.sec--tight{padding:48px 0}
+.sec--line{border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(28px,3vw,40px);line-height:1.1}
+.sec>.wrap>h2:first-child{margin-bottom:32px}
+.split{display:grid;gap:40px}
+.split>*{min-width:0}
+.split__side{display:grid;gap:24px;align-content:start}
+@media (min-width:1024px){.split{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start}.split--even{grid-template-columns:repeat(2,minmax(0,1fr))}.split__side{position:sticky;top:calc(var(--nav) + 32px)}}
+@media (max-width:639px){.sec{padding:48px 0}.sec--tight{padding:32px 0}}
+
+/* prose */
+.prose{max-width:68ch;color:var(--soft);font-size:17px;line-height:1.7;text-wrap:pretty;overflow-wrap:break-word}
+.prose>*+*{margin-top:20px}
+.prose h2,.prose h3,.prose h4{color:var(--ink);text-wrap:balance}
+.prose h2{margin-top:56px;font-size:clamp(26px,2.4vw,34px);line-height:1.15;letter-spacing:-.025em}
+.prose h3{margin-top:40px;font-size:22px;line-height:1.25}
+.prose h4{margin-top:32px;font-size:18px;line-height:1.3}
+.prose>:first-child{margin-top:0}
+.prose h2+*,.prose h3+*,.prose h4+*{margin-top:12px}
+.prose strong,.prose b{font-weight:500;color:var(--ink)}
+.prose a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+.prose ul,.prose ol{display:grid;gap:8px}
+.prose ul>li{position:relative;padding-left:22px}
+.prose ul>li::before{content:"";position:absolute;left:0;top:.85em;width:10px;height:1px;background:var(--accent)}
+.prose ol{padding-left:26px;list-style:decimal}
+.prose ol>li{padding-left:4px}
+.prose ol>li::marker{font:400 14px/1 var(--mono);color:var(--muted)}
+.prose li>ul,.prose li>ol{margin-top:8px}
+.prose blockquote{padding:4px 0 4px 20px;border-left:2px solid var(--accent);font-size:20px;line-height:1.5;color:var(--ink)}
+.prose blockquote cite,.prose figcaption{display:block;margin-top:8px;font:400 14px/1.5 var(--sans);color:var(--muted)}
+.prose code{padding:2px 6px;border-radius:4px;background:var(--surface);font:400 .9em/1.4 var(--mono);color:var(--ink)}
+.prose pre{padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow-x:auto;font:400 14px/1.6 var(--mono);color:var(--ink)}
+.prose pre code{padding:0;background:none;font-size:inherit}
+.prose img,.prose video{display:block;border-radius:var(--r-md)}
+.prose hr{height:1px;margin:40px 0;border:0;background:var(--line)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.table-wrap table{width:100%;min-width:520px;border-collapse:collapse;font-size:15px;line-height:1.5}
+.table-wrap th,.table-wrap td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.table-wrap th{font:400 13px/1.4 var(--mono);color:var(--muted);background:var(--surface)}
+.table-wrap td{color:var(--soft)}
+.table-wrap tr:last-child td{border-bottom:0}
+@media (hover:hover) and (pointer:fine){.prose a:hover,.crumb a:hover{color:var(--accent);text-decoration-color:currentColor}}
+@media (max-width:639px){.prose{font-size:16px}.prose h2{margin-top:40px}.prose h3{margin-top:32px;font-size:20px}.prose blockquote{font-size:18px}}
+
+/* cards */
+.cards{display:grid;gap:16px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);transition:border-color 150ms ease,background-color 150ms ease}
+.card h2,.card h3{font-size:20px;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+.card p{font-size:15px;line-height:1.55;color:var(--soft)}
+.card .meta{margin-top:auto;padding-top:12px;font-size:13px;color:var(--muted)}
+.card .tag,.card .chip{align-self:flex-start}
+.card .alink{align-self:flex-start;margin-top:auto}
+.card__link::after{content:"";position:absolute;inset:0;border-radius:var(--r-md)}
+.card__link:focus-visible{outline:none}
+.card__link:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){a.card:hover,.card:has(.card__link:hover){border-color:var(--line-2);background:var(--surface)}}
+@media (min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards--1{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1024px){.cards--3{grid-template-columns:repeat(3,minmax(0,1fr))}.cards--4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:639px){.card{padding:20px}}
+
+/* small info */
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 13px/1.5 var(--mono);color:var(--muted)}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-sm);font:400 12px/1 var(--mono);color:var(--soft);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.facts{display:grid;border-bottom:1px solid var(--line)}
+.facts>div{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line)}
+.facts dt{font:400 13px/1.5 var(--mono);color:var(--muted)}
+.facts dd{color:var(--ink)}
+.facts a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+@media (min-width:640px){.facts>div{grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:baseline}}
+.callout{padding:20px 24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--soft)}
+.callout strong{font-weight:500;color:var(--ink)}
+.author{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel)}
+.author__av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font:500 16px/1 var(--sans);color:var(--ink)}
+.author__b{flex:1 1 240px;min-width:0}
+.author__b strong{display:block;font:500 17px/1.3 var(--sans);color:var(--ink)}
+.author__b p{margin-top:6px;font-size:15px;line-height:1.55;color:var(--soft)}
+.author__b a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+
+/* forms */
+.form{display:grid;gap:20px}
+.form-row{display:grid;gap:20px}
+@media (min-width:640px){.form-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.field{display:grid;gap:8px;min-width:0}
+.field label,.label{font:500 14px/1.4 var(--sans);color:var(--ink)}
+.input,.select,.textarea{display:block;width:100%;height:48px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--panel);color:var(--ink);font:400 16px/1.4 var(--sans);transition:border-color 150ms ease,background-color 150ms ease}
+.textarea{height:auto;min-height:140px;padding:12px 14px;resize:vertical}
+.select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%239aa2b2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
+html[data-theme="light"] .select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%235d6470' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.input::placeholder,.textarea::placeholder{color:var(--muted);opacity:1}
+.input:focus-visible,.select:focus-visible,.textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);border-radius:var(--r-sm)}
+.check{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.5;color:var(--soft)}
+.check input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--action)}
+.check a,.form-note a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+.form-note{font-size:14px;line-height:1.5;color:var(--muted)}
+.form-err{font-size:14px;line-height:1.5;color:var(--danger)}
+.form-ok{font-size:15px;line-height:1.5;color:var(--ok)}
+.field--err .input,.field--err .select,.field--err .textarea{border-color:var(--danger)}
+.form .btn{justify-self:start;height:48px}
+@media (hover:hover) and (pointer:fine){.input:hover,.select:hover,.textarea:hover{border-color:var(--muted)}}
+@media (max-width:639px){.form .btn{justify-self:stretch}}
+
+/* faq */
+.faq{margin-top:32px;border-bottom:1px solid var(--line)}
+.faq__item{padding:24px 0;border-top:1px solid var(--line)}
+.faq__item h3{font-size:20px;line-height:1.3}
+.faq__item p{margin-top:12px;line-height:1.65;max-width:62ch;color:var(--soft)}
+.faq details{border-top:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:14px 0;font:500 18px/1.3 var(--sans);color:var(--ink);cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary h3{font:inherit;letter-spacing:inherit}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;background:linear-gradient(currentColor,currentColor) 50% 50%/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) 50% 50%/1.5px 100% no-repeat;color:var(--muted);transition:transform 180ms var(--ease-out)}
+.faq details[open]>summary::after{transform:rotate(45deg)}
+.faq details>:not(summary){max-width:62ch;padding-bottom:20px;line-height:1.65;color:var(--soft)}
+.faq details>:not(summary)+:not(summary){margin-top:-8px}
+.faq a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2);transition:text-decoration-color 150ms ease}
+@media (hover:hover) and (pointer:fine){.faq a:hover{text-decoration-color:currentColor}.faq summary:hover::after{color:var(--ink)}}
+@media (max-width:639px){.faq__item h3{font-size:18px}.faq summary{font-size:17px}}
+
+/* call to action band */
+.cta-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px 48px;padding:40px 48px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.cta-band>div:first-child{flex:1 1 320px;min-width:0}
+.cta-band h2{font-size:clamp(24px,2.6vw,34px);line-height:1.12;letter-spacing:-.025em}
+.cta-band p{margin-top:10px;max-width:52ch;color:var(--soft)}
+@media (max-width:639px){.cta-band{padding:24px;border-radius:var(--r-md)}.cta-band .btn-row,.cta-band .btn{width:100%}}
+
+/* footer without the closing call */
+.closing--foot{padding-top:64px}
+.closing--foot .foot{margin-top:0;padding-top:0;border-top:0}
+@media (max-width:639px){.closing--foot{padding-top:48px}}
+
+@media (prefers-reduced-motion:reduce){
+  .nav__menu path,.alink svg,.row__a svg,.btn,.close__btn svg,.cg-theme-t,.nav__menu,.card,.input,.select,.textarea{transition-property:background-color,border-color,color,opacity}
+  .alink::after,.nav__links>a::after,.foot__col a span,.legal a span,nav[data-cg-companies] a span,.faq summary::after{transition:none}
+}
+@media print{.nav,.sheet{display:none}main{padding-top:0}}
+</style>
+<style data-cg-mobile>
+.post-hero{padding-top:56px}
+.post-hero .split{align-items:end}
+.post-hero .tag{margin-bottom:20px}
+.post-hero .tag:empty{display:none}
+.post-hero h1{max-width:none;font-size:clamp(30px,3.3vw,46px);line-height:1.08}
+.post-banner img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+main .prose h2{margin:56px 0 0;font-size:clamp(26px,2.4vw,34px);line-height:1.15;font-weight:500}
+main .prose h3{margin:40px 0 0;font-size:22px;font-weight:500}
+main .prose ul,main .prose ol{margin:20px 0 0}
+main .prose ul{padding-left:0}
+main .prose ol{padding-left:26px}
+main .prose li{margin:0}
+main .prose li>ul,main .prose li>ol{margin-top:8px}
+main .prose blockquote{margin:20px 0 0;padding:4px 0 4px 20px;border-left:2px solid var(--accent);opacity:1}
+main .prose a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+main .prose h2+*,main .prose h3+*,main .prose h4+*{margin-top:12px}
+main .prose>:first-child{margin-top:0}
+.author__k{display:block;margin-bottom:4px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.author__l{display:flex;flex-wrap:wrap;gap:4px 20px}
+.author__l a{display:inline-block;padding:6px 0}
+.post-next{display:grid;gap:8px;max-width:68ch;padding:24px;border:1px solid var(--line);border-radius:var(--r-md)}
+.post-next .eyebrow{margin:0;color:var(--muted)}
+.post-next a{font:500 20px/1.3 var(--sans);letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+@media (hover:hover) and (pointer:fine){main .prose a:hover{text-decoration-color:currentColor}.post-next a:hover{color:var(--accent)}}
+@media (max-width:1023px){.post-hero{padding-top:40px}.post-hero .split{gap:32px}}
+@media (max-width:639px){main .prose h2{margin-top:40px}main .prose h3{margin-top:32px;font-size:20px}.post-next{padding:20px}.post-next a{font-size:18px}}
+body>.sk-lang{display:none;left:16px;bottom:16px;padding:3px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;font:500 13px/1 var(--sans);letter-spacing:0}
+body>.sk-lang a{display:grid;place-items:center;min-width:44px;height:36px;padding:0;border-radius:5px;color:var(--muted)}
+body>.sk-lang a:hover{color:var(--ink)}
+body>.sk-lang a[aria-current]{background:var(--surface);color:var(--ink)}
+</style>
+<noscript><style>html body>.sk-lang{display:inline-flex}</style></noscript>
+<style data-sk-post>.sk-post h2{font-size:clamp(22px,2.4vw,28px);line-height:1.25;font-weight:600;margin:1.6em 0 .5em}.sk-post h3{font-size:20px;font-weight:600;margin:1.3em 0 .4em}.sk-post ul,.sk-post ol{padding-left:1.3em;margin:.4em 0 1.1em}.sk-post li{margin:.35em 0}.sk-post blockquote{border-left:3px solid currentColor;margin:1.2em 0;padding:.2em 0 .2em 1em;opacity:.85}.sk-post a{text-decoration:underline}</style><script type="application/ld+json" data-sk-post>[{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama#article","url":"https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama","headline":"Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama","description":"Soğuk e-posta bounce oranını düşürmenin yolu, listeyi göndermeden önce doğrulamaktır. Bu yazıda n8n ile doğrulama akışını adım adım kuruyoruz.","image":["https://images.pexels.com/photos/3183171/pexels-photo-3183171.jpeg?auto=compress&cs=tinysrgb&h=650&w=940"],"datePublished":"2026-11-29","dateModified":"2026-11-29","mainEntityOfPage":"https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama","inLanguage":"tr","articleSection":"Otomasyon","wordCount":2504,"author":{"@type":"Person","@id":"https://www.yalcinberkay.com.tr/#person","name":"Berkay Yalçın","url":"https://www.yalcinberkay.com.tr/","jobTitle":"Founder & B2B Sales Consultant","sameAs":["https://www.linkedin.com/in/berkayyalcin2/","https://www.instagram.com/beerkayyalcin"]},"publisher":{"@type":"Organization","@id":"https://cornergroup.co/#org","name":"Corner Group","url":"https://cornergroup.co/"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ana Sayfa","item":"https://cornergroup.co/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://cornergroup.co/blog"},{"@type":"ListItem","position":3,"name":"Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama","item":"https://cornergroup.co/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Soğuk e-postada bounce oranı yüzde kaç olmalı?","acceptedAnswer":{"@type":"Answer","text":"Hard bounce oranını %1'in altında tutmak sağlıklı bir hedeftir. %2 ise yaygın olarak kabul edilen üst sınırdır. Bu eşiğin üzerine çıkan kampanyalar hem gönderim aracının uyarılarını tetikler hem de alan adı itibarını zedeleyerek geçerli alıcılara giden e-postaların spam klasörüne düşmesine yol açar."}},{"@type":"Question","name":"n8n tek başına e-posta doğrulaması yapabilir mi?","acceptedAnswer":{"@type":"Answer","text":"n8n; sözdizimi kontrolü, yazım hatası düzeltme, tekrar ayıklama, rol adresi filtresi ve MX kaydı kontrolünü ek bir servis gerektirmeden yapabilir. Ancak posta kutusunun gerçekten var olup olmadığını anlamak için gereken SMTP seviyesindeki kontrolü bir doğrulama servisinin API'si üzerinden yapmak daha güvenli ve doğrudur. n8n bu servisleri orkestre eden katman olarak çalışır."}},{"@type":"Question","name":"Bir listeyi ne sıklıkla yeniden doğrulamalıyım?","acceptedAnswer":{"@type":"Answer","text":"B2B iletişim verisi çalışan sirkülasyonu nedeniyle sürekli eskidiği için, son doğrulaması 60–90 günü aşan adresleri gönderimden önce yeniden kontrol etmek iyi bir pratiktir. Uzun süredir kullanılmayan listeler ise her durumda kampanyaya girmeden önce baştan doğrulanmalıdır."}},{"@type":"Question","name":"Catch-all adreslere e-posta göndermeli miyim?","acceptedAnswer":{"@type":"Answer","text":"Tamamen silmek yerine ayrı bir kuyrukta tutup küçük test gruplarıyla, tercihen ikincil bir gönderim alan adından göndermek en dengeli yaklaşımdır. Test sonuçlarına göre güvenli çıkan şirket alan adlarını işaretleyip sonraki kampanyalarda ana listeye alabilirsiniz."}}]}]</script><link rel="alternate" type="application/rss+xml" title="Corner Group Blog" href="https://cornergroup.co/blog/rss.xml"><style data-sk-lang>.sk-lang{position:fixed;left:16px;bottom:16px;z-index:50;display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid rgba(255,255,255,0.1);background:rgba(10,10,10,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:8px;font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}.sk-lang a,.sk-lang span{display:block;color:#999;text-decoration:none;padding:6px 7px;border-radius:6px;transition:color .15s,background .15s}.sk-lang a:hover{color:#fff}.sk-lang [aria-current]{background:#FFB71B;color:#000}</style></head>
+<body>
+<svg class="sprite" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-out" viewBox="0 0 16 16"><path d="M5 11l6-6M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 14 14"><path d="M3 7.5l2.5 2.5L11 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<header class="nav">
+<div class="wrap">
+<a href="#icerik" class="cg-skip">İçeriğe geç</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="cg-logo-acik" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 -1.0515 0 1.1115 0 0 -.7248 0 .7948 0 0 .0045 0 .1055 0 0 0 1 0"/></filter></svg><a class="logo" href="/" aria-label="Corner Group ana sayfa"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="96" height="32"></a>
+<nav class="nav__links" aria-label="Ana menü">
+<div class="nav__dd"><button type="button" class="nav__ddb" aria-expanded="false" aria-controls="firmalar">Firmalarımız<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="dd" id="firmalar" hidden><div class="dd__grid">
+<a class="dd__i" href="/sirketler/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Outbound ile nitelikli satış toplantısı</span></a>
+<a class="dd__i" href="/sirketler/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Satış, müşteri ve görevler tek çalışma alanında</span></a>
+<a class="dd__i" href="/sirketler/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Otomasyon</span><span class="dd__d">AI ve n8n ile satış otomasyonu</span></a>
+<a class="dd__i" href="/sirketler/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer pazarlama platformu</span></a>
+<a class="dd__i" href="/sirketler/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Sosyal medya</span><span class="dd__d">Instagram ve LinkedIn yönetimi</span></a>
+<a class="dd__i" href="/sirketler/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Oyun</span><span class="dd__d">Gerçek krizlerden uyarlanmış CEO oyunu</span></a>
+<a class="dd__i" href="/sirketler/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Vize</span><span class="dd__d">Vize başvurusunu adım adım hazırlama</span></a>
+<a class="dd__i" href="/sirketler/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">E-posta</span><span class="dd__d">E-posta listesini gönderimden önce temizleme</span></a>
+<a class="dd__i" href="/sirketler/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Kurucu</span><span class="dd__d">Kurucu, B2B satış danışmanı</span></a>
+</div><div class="dd__foot"><p>Kısa tanıtımlar Corner Group içinde açılır.</p><a class="alink" href="/sirketler">Tüm şirketler<svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></div>
+<a href="/#markalar">Markalar</a>
+<a href="/#otomasyon">Otomasyon</a>
+<a href="/#stackbuilder">Paket</a>
+<a href="/#surec">Süreç</a>
+<a href="/blog" aria-current="page">Blog</a>
+<a href="/iletisim">İletişim</a>
+</nav>
+<div class="nav__tools">
+<nav class="cg-lang" aria-label="Dil seçimi"><a href="/blog" hreflang="tr" lang="tr" aria-current="true">TR</a><a href="/en/blog" hreflang="en" lang="en">EN</a></nav>
+<button type="button" class="cg-theme-t" aria-label="Aydınlık temaya geç" title="Aydınlık temaya geç"><svg class="cg-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="cg-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+<a class="btn btn--primary nav__cta" href="/iletisim">Keşif görüşmesi planla</a>
+<button type="button" class="nav__menu" aria-expanded="false" aria-controls="menu" aria-label="Menüyü aç"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M3 6h14"/><path class="l2" d="M3 14h14"/></svg></button>
+</div>
+</div>
+</header>
+
+<div class="sheet" id="menu" hidden>
+<nav aria-label="Menü">
+<button type="button" class="sheet__acc" aria-expanded="false" aria-controls="firmalar-m">Firmalarımız<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sheet__sub" id="firmalar-m" hidden>
+<a href="/sirketler/saascorner"><span class="dd__n">SAAS Corner</span><span class="dd__t">B2B lead</span><span class="dd__d">Outbound ile nitelikli satış toplantısı</span></a>
+<a href="/sirketler/crmcorner"><span class="dd__n">CRM Corner</span><span class="dd__t">CRM</span><span class="dd__d">Satış, müşteri ve görevler tek çalışma alanında</span></a>
+<a href="/sirketler/salescorner"><span class="dd__n">Sales Corner</span><span class="dd__t">Otomasyon</span><span class="dd__d">AI ve n8n ile satış otomasyonu</span></a>
+<a href="/sirketler/brandcorner"><span class="dd__n">Brand Corner</span><span class="dd__t">Influencer</span><span class="dd__d">Influencer pazarlama platformu</span></a>
+<a href="/sirketler/socialmediacorner"><span class="dd__n">Social Media Corner</span><span class="dd__t">Sosyal medya</span><span class="dd__d">Instagram ve LinkedIn yönetimi</span></a>
+<a href="/sirketler/wishceo"><span class="dd__n">WishCEO</span><span class="dd__t">Oyun</span><span class="dd__d">Gerçek krizlerden uyarlanmış CEO oyunu</span></a>
+<a href="/sirketler/gulvize"><span class="dd__n">Gül Vize</span><span class="dd__t">Vize</span><span class="dd__d">Vize başvurusunu adım adım hazırlama</span></a>
+<a href="/sirketler/bouncedelete"><span class="dd__n">BounceDelete</span><span class="dd__t">E-posta</span><span class="dd__d">E-posta listesini gönderimden önce temizleme</span></a>
+<a href="/sirketler/yalcinberkay"><span class="dd__n">Berkay Yalçın</span><span class="dd__t">Kurucu</span><span class="dd__d">Kurucu, B2B satış danışmanı</span></a>
+<a class="sheet__all" href="/sirketler">Tüm şirketler<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<a href="/#markalar">Markalar</a>
+<a href="/#otomasyon">Otomasyon</a>
+<a href="/#stackbuilder">Paket</a>
+<a href="/#surec">Süreç</a>
+<a href="/blog" aria-current="page">Blog</a>
+<a href="/iletisim">İletişim</a>
+</nav>
+<a class="btn btn--primary" href="/iletisim">Keşif görüşmesi planla</a>
+</div>
+
+<main id="icerik">
+<article>
+<header class="pg-hero post-hero"><div class="wrap split">
+<div>
+<nav class="crumb" aria-label="Sayfa yolu"><ol><li><a href="/">Ana Sayfa</a></li><li><a href="/blog">Blog</a></li></ol></nav>
+<div data-framer-name="Category"><p class="tag">Otomasyon</p></div>
+<div data-framer-name="Title"><h1>Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama</h1></div>
+<div class="meta"><span data-framer-name="PublishedAt"><time datetime="2026-11-29T00:00:00.000Z">29 Nov 2026</time></span><span>Berkay Yalçın</span></div>
+</div>
+<figure class="post-banner" data-framer-name="Banner"><img alt="Soğuk E-posta Bounce Oranı: n8n ile Liste Doğrulama" src="https://images.pexels.com/photos/3183171/pexels-photo-3183171.jpeg?auto=compress&amp;cs=tinysrgb&amp;h=650&amp;w=940" width="940" height="529" decoding="async" fetchpriority="high"></figure>
+</div></header>
+<div class="sec"><div class="wrap split">
+<div class="prose sk-post" data-framer-name="Content" data-sk-content><p dir="auto" class="framer-text framer-styles-preset-s788d1">Soğuk e-postada bounce oranını düşürmenin en etkili yolu, listeyi gönderimden <strong>önce</strong> doğrulamak ve bu işi her yeni lead için otomatik hale getirmektir. n8n ile kurulan bir doğrulama akışı her adresi sözdizimi, alan adı (MX kaydı), tek kullanımlık adres, rol adresi ve SMTP seviyesinde kontrol eder. Ardından adresleri &quot;gönderilebilir&quot;, &quot;riskli&quot; ve &quot;geçersiz&quot; olarak etiketleyip yalnızca güvenli olanları kampanyaya aktarır. Böylece hard bounce oranı, sektörde yaygın kabul gören <strong>%2 eşiğinin</strong> altında tutulabilir ve alan adınızın gönderici itibarı korunur.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bu yazıda bounce oranının neden bu kadar kritik olduğunu, listelerin neden zamanla bozulduğunu ve n8n ile uçtan uca bir doğrulama akışını nasıl kuracağınızı anlatıyoruz. Gönderim sonrası bounce'ları otomatik yönetmenin yolunu da adım adım ele alıyoruz. Hedef okur; outbound yapan SaaS şirketleri, satış ekipleri ve kampanyalarını ölçeklendirirken itibarını kaybetmek istemeyen büyüme ekipleri.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Bounce oranı nedir ve neden bu kadar önemli?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bounce, gönderdiğiniz e-postanın alıcı sunucu tarafından teslim edilmeyip size geri dönmesidir. Bounce oranı ise geri dönen e-postaların toplam gönderime oranıdır. Soğuk e-postada iki türü ayırt etmek gerekir:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Hard bounce (kalıcı hata):</strong> Adres yok, alan adı yok ya da alıcı sunucu kalıcı olarak reddediyor. Bu adresler listeden derhal çıkarılmalıdır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Soft bounce (geçici hata):</strong> Posta kutusu dolu, sunucu geçici olarak yanıt vermiyor ya da mesaj boyutu limitleri aşılmış. Birkaç denemeden sonra hâlâ dönüyorsa hard bounce gibi ele alınmalıdır.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bounce oranı sadece &quot;birkaç e-posta boşa gitti&quot; meselesi değildir. Gmail, Outlook gibi büyük posta sağlayıcıları ve spam filtreleri, gönderici alan adının davranışını sürekli izler. Var olmayan adreslere sürekli e-posta gönderen bir alan adı, satın alınmış ya da özensiz toplanmış bir listeyle çalışan spam göndericisi profiline benzer. Sonuçta şunlar yaşanır:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1">Geçerli alıcılara giden e-postalarınız da spam klasörüne düşmeye başlar.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Gönderim aracınız (Instantly, Smartlead, Lemlist vb.) hesabınızı uyarır veya askıya alır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Aylarca ısıttığınız alan adı birkaç hafta içinde kullanılamaz hale gelir.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bu son madde özellikle acı vericidir. Alan adı ısıtma süreci haftalar alır ve <a href="/blog/soguk-eposta-alan-adi-isitma-vaka-calismasi">soğuk e-posta alan adı ısıtma vaka çalışmamızda</a> anlattığımız gibi, kazanılan itibar tek bir kötü listeyle hızla kaybedilebilir.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Kabul edilebilir bounce oranı kaç olmalı?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Kesin, evrensel bir rakam yoktur. Ancak outbound ekiplerinin ve gönderim araçlarının büyük çoğunluğu şu çerçeveyi kullanır:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>%0–1:</strong> Sağlıklı. Listeniz iyi doğrulanmış.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>%1–2:</strong> Kabul edilebilir ama dikkat gerektirir. Kaynağı ve doğrulama adımını gözden geçirin.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>%2–5:</strong> Riskli bölge. Kampanyayı yavaşlatın, listeyi yeniden doğrulayın.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>%5 üzeri:</strong> Ciddi sorun. Gönderimi durdurun. Alan adı itibarınız büyük olasılıkla zarar görmeye başlamıştır.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Pratik hedefimiz her kampanyada hard bounce'u <strong>%1'in altında</strong> tutmaktır. %2'yi ise &quot;kırmızı çizgi&quot; olarak kabul ediyoruz. Bu hedefe yalnızca manuel kontrolle ulaşmak, haftada birkaç bin lead işleyen bir ekip için gerçekçi değildir. Otomasyon tam bu noktada devreye girer.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Lead listeleri neden zamanla bozuluyor?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bir listeyi bir kez doğrulamak, onu sonsuza kadar temiz tutmaz. B2B iletişim verisi sürekli eskir:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Çalışan sirkülasyonu:</strong> İnsanlar şirket değiştirir, terfi eder, ayrılır. Eski kurumsal adresleri genellikle birkaç hafta içinde kapatılır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Şirket değişiklikleri:</strong> Birleşmeler, satın almalar ve rebranding süreçlerinde alan adları değişir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Tahmini adresler:</strong> &quot;ad.soyad@sirket.com&quot; formatıyla tahmin edilen adresler, şirketin farklı bir format kullandığı durumlarda doğrudan bounce üretir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Yazım hataları:</strong> Form, etkinlik kaydı veya manuel girişten gelen &quot;gmial.com&quot;, &quot;sirket.con&quot; gibi hatalar.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Catch-all alan adları:</strong> Her adrese &quot;kabul&quot; yanıtı veren sunucular, doğrulamayı yanıltır. Bu konuya aşağıda ayrıca değineceğiz.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Rol adresleri:</strong> info@, satis@, destek@ gibi adresler teknik olarak geçerli olabilir ama soğuk e-postada şikâyet ve düşük etkileşim riski taşır.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bu yüzden doğrulama tek seferlik bir temizlik değil, <strong>listeye giren her kayıt için çalışan bir süreç</strong> olmalıdır. Aylar önce çekilmiş bir liste de gönderimden önce yeniden kontrol edilmelidir.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">E-posta doğrulama aslında nasıl çalışır?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">n8n akışını kurmadan önce doğrulamanın katmanlarını anlamak önemli, çünkü bazı katmanları n8n içinde ücretsiz yapabilir, bazıları için ise bir doğrulama servisine ihtiyaç duyarsınız.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Sözdizimi (syntax) kontrolü</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Adres &quot;@&quot; içeriyor mu, geçersiz karakter var mı, alan adı uzantısı mantıklı mı? Bu adım tamamen n8n'in Code node'u içinde, birkaç satırlık JavaScript ile yapılabilir.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Alan adı ve MX kaydı kontrolü</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Alan adı gerçekten var mı ve e-posta alabilecek bir MX kaydı tanımlı mı? MX kaydı olmayan bir alan adına gönderilen her e-posta bounce'tur. Bu kontrol, herkese açık DNS-over-HTTPS servisleri üzerinden HTTP Request node'u ile ücretsiz yapılabilir.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Tek kullanımlık ve rol adresi tespiti</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Geçici e-posta servislerinin alan adları ve &quot;info&quot;, &quot;admin&quot;, &quot;noreply&quot; gibi rol önekleri bir liste üzerinden filtrelenebilir. Bu listeyi n8n içinde statik olarak tutabilir veya bir Google Sheets sekmesinden okuyabilirsiniz.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">SMTP seviyesinde posta kutusu kontrolü</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">En kritik katman budur: Alıcı sunucuya bağlanıp, gerçekten e-posta göndermeden, posta kutusunun var olup olmadığını sormak. Bu işlemi kendi sunucunuzdan yapmak önerilmez. IP'niz kara listeye girebilir, büyük sağlayıcılar bu tür sorguları sınırlar ve sonuçlar güvenilmez olur. Bu adım için özel bir doğrulama servisinin API'sini kullanmak hem daha güvenli hem daha doğrudur. Piyasada ZeroBounce, NeverBounce, MillionVerifier, Bouncer gibi birçok seçenek bulunur ve çoğu REST API sunar.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Catch-all tespiti</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bazı şirket sunucuları, var olsun olmasın her adrese &quot;kabul edildi&quot; yanıtı verir. Bu alan adlarındaki adresler ne kesin geçerli ne kesin geçersizdir. İyi bir doğrulama servisi bunları &quot;catch-all&quot; ya da &quot;accept-all&quot; olarak ayrıca işaretler.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">n8n ile liste doğrulama akışı: adım adım kurulum</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Aşağıdaki akış, lead'lerin Google Sheets'e (veya CRM'e) düştüğü bir yapıyı varsayıyor. Mantık, kaynağınız ne olursa olsun aynıdır. Hedef; her yeni lead'i otomatik doğrulamak, sonucu kayda yazmak ve yalnızca gönderilebilir adresleri gönderim aracına aktarmaktır.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">1. Tetikleyiciyi belirleyin</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Üç yaygın seçenek var:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Google Sheets Trigger:</strong> Sheet'e yeni satır eklendiğinde çalışır. Küçük ve orta hacimli ekipler için en pratik seçenektir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Schedule Trigger:</strong> Örneğin her gece 02:00'de &quot;doğrulanmamış&quot; etiketli tüm kayıtları toplu işler. Büyük listeler ve API maliyet kontrolü için idealdir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Webhook:</strong> Prospecting aracınızdan, formdan veya başka bir akıştan gelen lead'i anlık karşılar.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Hacim yüksekse Schedule Trigger + toplu işleme kombinasyonunu öneriyoruz. Anlık doğrulama, yalnızca inbound formlar gibi hız gerektiren senaryolarda gerçekten gereklidir.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">2. Veriyi normalize edin</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bir Code node ile adresleri temizleyin: baştaki/sondaki boşlukları silin, tamamını küçük harfe çevirin, yaygın yazım hatalarını düzeltin. Basit bir örnek:</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">```javascript const fixes = { 'gmial.com': 'gmail.com', 'gmail.con': 'gmail.com', 'hotmial.com': 'hotmail.com', 'outlook.con': 'outlook.com' };</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">return items.map(item =&gt; { let email = (item.json.email || '').trim().toLowerCase(); const [local, domain] = email.split('@'); if (domain &amp;&amp; fixes[domain]) { email = `${local}@${fixes[domain]}`; } const syntaxOk = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email); return { json: { ...item.json, email, domain: email.split('@')[1], syntaxOk } }; }); ```</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Sözdizimi geçersiz olan kayıtları bir <strong>IF node</strong> ile ayırın ve doğrudan &quot;geçersiz&quot; olarak işaretleyin. Bu kayıtlar için ücretli API'yi çağırmanıza gerek yok.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">3. Tekrarlananları ayıklayın</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Remove Duplicates</strong> node'u ile aynı adresin listede birden fazla kez geçmesini engelleyin. Ayrıca daha önce doğrulanmış adresleri tekrar sorgulamamak için mevcut &quot;doğrulama sonuçları&quot; sekmesini okuyup karşılaştırın. Bu küçük adım, özellikle birden fazla kaynaktan beslenen listelerde API maliyetinizi ciddi ölçüde düşürür.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">4. Rol ve tek kullanımlık adresleri filtreleyin</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bir Code node içinde iki liste tanımlayın:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1">Rol önekleri: info, admin, support, destek, satis, sales, noreply, muhasebe, ik, hr, contact, iletisim</li><li dir="auto" class="framer-text framer-styles-preset-s788d1">Tek kullanımlık alan adları: Ekibinizin bildiği ve düzenli güncellediği bir liste</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Eşleşen kayıtları &quot;riskli – rol adresi&quot; veya &quot;geçersiz – tek kullanımlık&quot; olarak etiketleyin. Rol adreslerini tamamen silmek yerine ayrı bir kuyrukta tutmak mantıklıdır. Bazı küçük şirketlerde info@ adresi doğrudan kurucuya gidebilir, ancak bunları ana kampanyaya karıştırmayın.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">5. MX kaydı kontrolü</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Her benzersiz alan adı için HTTP Request node'u ile bir DNS-over-HTTPS servisine MX sorgusu atın. Yanıtta MX kaydı yoksa o alan adına ait tüm adresler geçersizdir. Burada önemli bir optimizasyon var: <strong>adres bazında değil, alan adı bazında sorgulayın.</strong> Aynı şirketten 15 kişi listedeyse tek sorgu yeterlidir. Bunun için önce alan adlarını gruplayın, sorguyu yapın, sonucu <strong>Merge</strong> node'u ile adreslere geri eşleyin.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">6. Doğrulama servisi API'si ile SMTP kontrolü</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Önceki filtrelerden geçen adresleri, seçtiğiniz doğrulama servisinin API'sine HTTP Request node'u ile gönderin. Dikkat edilecek noktalar:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Batching:</strong> &quot;Loop Over Items&quot; (Split in Batches) node'u ile kayıtları örneğin 50'şerli gruplara bölün.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Rate limit:</strong> Gruplar arasına bir <strong>Wait</strong> node'u ekleyerek servisin istek limitine takılmayın.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Toplu API:</strong> Binlerce adres için çoğu servisin sunduğu toplu (bulk) doğrulama uç noktasını kullanın. Dosyayı yükleyin, belirli aralıklarla durumu sorgulayın, tamamlanınca sonucu çekin.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Hata yönetimi:</strong> HTTP Request node'unda &quot;Retry on Fail&quot; seçeneğini açın ve başarısız istekleri ayrı bir &quot;yeniden dene&quot; kuyruğuna yazın.</li></ul>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">7. Sonuçları sınıflandırın</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Bir <strong>Switch</strong> node'u ile API yanıtını dört kola ayırın:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Geçerli (valid):</strong> Gönderim kuyruğuna.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Catch-all / bilinmeyen:</strong> Ayrı &quot;riskli&quot; kuyruğa.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Geçersiz (invalid):</strong> Suppression (engelleme) listesine.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Hata / zaman aşımı:</strong> 24 saat sonra yeniden denenmek üzere bekleme listesine.</li></ul>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">8. Sonucu kayda yazın ve gönderim aracına aktarın</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Her kaydın yanına doğrulama durumu, doğrulama tarihi ve kaynak bilgisini yazın. Bu tarih alanı kritiktir, çünkü 60–90 günden eski doğrulamaların yenilenmesi gerekir. Geçerli adresleri gönderim aracınızın API'si üzerinden ilgili kampanyaya ekleyin. Lead'ler CRM'de tutuluyorsa, <a href="/blog/n8n-ile-sheets-lead-listesini-hubspota-aktarma">n8n ile Sheets lead listesini HubSpot'a aktarma rehberimizdeki</a> yapıyı doğrulama durumunu bir özel alan olarak taşıyacak şekilde genişletebilirsiniz.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">9. Raporlama ve uyarı</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Akışın sonuna basit bir özet ekleyin: Kaç kayıt işlendi, yüzde kaçı geçerli, yüzde kaçı geçersiz, yüzde kaçı catch-all? Bu özeti Slack'e veya e-postaya gönderin. Belirli bir kaynaktan gelen listede geçersiz oranı alışılmadık derecede yüksekse (örneğin %15'in üzerinde), bu bir uyarı tetiklesin. Sorun çoğu zaman doğrulamada değil, <strong>veri kaynağındadır.</strong></p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Catch-all adreslerle ne yapmalısınız?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Catch-all adresler, doğrulama sürecinin en gri alanıdır. Özellikle kurumsal B2B listelerde bu adreslerin oranı azımsanmayacak kadar yüksek olabilir. Hepsini silerseniz değerli karar vericileri kaybedersiniz, hepsine gönderirseniz bounce riskini artırırsınız. Önerdiğimiz yaklaşım şöyle:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Ana kampanyadan ayırın.</strong> Catch-all adresleri temiz listeyle aynı alan adından, aynı hacimde göndermeyin.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Küçük test grupları kullanın.</strong> Örneğin 100 catch-all adreslik bir grubu, ana alan adınızı riske atmayan ikincil bir gönderim alan adından deneyin. Bounce oranını ölçün.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Alan adı bazında öğrenin.</strong> Test sonucunda belirli bir şirket alan adından hiç bounce gelmiyorsa, o alan adını &quot;güvenli catch-all&quot; olarak işaretleyip sonraki listelerde ana kampanyaya alabilirsiniz. Bu öğrenmeyi n8n'de bir Sheets sekmesinde tutmak yeterlidir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Format doğruluğunu kontrol edin.</strong> Aynı şirketten doğrulanmış başka adresler varsa, catch-all adresin aynı formatı (ad.soyad, ad, a.soyad) kullanıp kullanmadığına bakın. Format uyuşmuyorsa adres büyük olasılıkla tahmindir.</li></ol>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Catch-all ve düşük güvenli kayıtları önceliklendirmek için yapay zekâdan da yararlanabilirsiniz. <a href="/blog/ai-ile-b2b-soguk-e-postada-lead-kalifikasyonu-otomasyonu-daha-akilli-yaklasim">AI ile soğuk e-postada lead kalifikasyonu otomasyonu</a> yazımızda anlattığımız skorlama mantığı, &quot;bu riskli adrese göndermeye değer mi?&quot; sorusunu yanıtlamakta da işe yarar.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Gönderim sonrası bounce'ları nasıl otomatik yönetirsiniz?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Ne kadar iyi doğrularsanız doğrulayın, gönderim sırasında bir miktar bounce oluşacaktır. Önemli olan, bu bounce'ların hızla yakalanıp sistemin her yerinde işlenmesidir. n8n ile ikinci bir akış kurun:</p>
+<ol><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Webhook ile bounce olayını yakalayın.</strong> Gönderim araçlarının çoğu bounce, yanıt ve abonelikten çıkma olayları için webhook desteği sunar.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Bounce türünü ayırın.</strong> Hard bounce ise adresi derhal suppression listesine ekleyin. Soft bounce ise sayaç tutun ve aynı adres üç kez soft bounce verirse hard bounce gibi işleyin.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Tüm sistemleri güncelleyin.</strong> Adresi CRM'de &quot;geçersiz e-posta&quot; olarak işaretleyin, diğer aktif kampanyalardan çıkarın ve ana doğrulama tablosundaki durumunu güncelleyin. Aynı kişinin farklı bir kampanyada tekrar bounce üretmesi en sık yapılan hatalardandır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Kampanya bazında eşik kontrolü yapın.</strong> Belirli aralıklarla kampanya istatistiklerini çekin. Bounce oranı %2'yi geçerse kampanyayı API üzerinden otomatik duraklatın ve ekibe bildirim gönderin. Bu &quot;sigorta&quot; tek başına bir alan adını kurtarabilir.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Kişi değişikliğini fırsata çevirin.</strong> Kurumsal adresi bounce veren bir karar verici muhtemelen şirket değiştirmiştir. Bu kaydı, kişinin yeni şirketini ve yeni adresini bulmak üzere bir araştırma kuyruğuna gönderebilirsiniz.</li></ol>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Liste kaynağı: doğrulamadan önce gelen adım</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Doğrulama bir filtredir, mucize değildir. Kötü bir kaynaktan gelen listeyi ne kadar temizlerseniz temizleyin, elinizde az sayıda ve düşük kaliteli kayıt kalır. Bu nedenle kaynak seçimi en az doğrulama kadar önemlidir.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Prospecting için kullandığınız veri platformunun kendi doğrulama mekanizması olup olmadığına ve verinin ne sıklıkta güncellendiğine bakın. Örneğin <a href="https://get.apollo.io/679irkzm35ya" target="_blank" rel="sponsored nofollow noopener">Apollo.io</a> gibi platformlar, adreslerin yanında doğrulama durumu bilgisi de sunar. Bu bilgi ilk eleme için faydalıdır. Ancak bu platformlardan gelen &quot;doğrulanmış&quot; etiketini bile gönderimden hemen önce kendi akışınızda yeniden kontrol etmenizi öneririz, çünkü etiketin ne zaman atandığını her zaman bilemezsiniz.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Outbound süreçlerini uçtan uca yönetmek ve doğru ICP'ye uygun listelerle çalışmak istiyorsanız, <a href="https://saascorner.co" target="_blank" rel="noopener">B2B SaaS şirketleri için outbound satış ve lead generation hizmeti sunan SAAS Corner</a> liste oluşturma ve doğrulamayı tek bir süreçte ele alır.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Unutmayın: Hangi kaynağı kullanırsanız kullanın, kişisel veri işlediğinizi kabul etmeniz gerekir. Türkiye'de soğuk outbound yaparken dikkat edilmesi gereken yasal çerçeveyi <a href="/blog/kvkk-uyumlu-soguk-outbound-rehberi">KVKK'ya uygun soğuk outbound rehberimizde</a> detaylı olarak ele aldık. Doğrulama akışınızda suppression listesini kalıcı tutmak, bu uyumun da önemli bir parçasıdır.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Maliyeti ne kadar?</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Toplam maliyet üç kalemden oluşur:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>n8n:</strong> Kendi sunucunuzda (self-hosted) çalıştırırsanız yalnızca sunucu maliyeti ödersiniz. n8n Cloud kullanırsanız aylık plan ücreti, çalıştırma (execution) sayısına göre değişir. Toplu işleme yaparak çalıştırma sayısını düşük tutabilirsiniz.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Doğrulama servisi:</strong> Çoğu servis kredi bazlı çalışır ve adres başına ücret, satın alınan hacim arttıkça düşer. Kesin rakamlar servise ve döneme göre değiştiği için güncel fiyatlarını karşılaştırmanız gerekir. Genel olarak, binlerce adreslik bir listeyi doğrulamanın maliyeti, tek bir alan adını yeniden satın alıp haftalarca ısıtmanın maliyetinin çok altındadır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Kurulum ve bakım zamanı:</strong> İlk kurulum, deneyimli biri için birkaç saatlik bir iştir. Sonrasında akış neredeyse bakım gerektirmez. Rol ve tek kullanımlık adres listelerini ara sıra güncellemek yeterlidir.</li></ul>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Maliyeti düşürmenin en etkili yolları şunlardır: Ücretsiz katmanları (sözdizimi, MX, rol filtresi) API'den <strong>önce</strong> çalıştırmak, tekrarlanan adresleri ayıklamak ve son 60–90 gün içinde doğrulanmış adresleri yeniden sorgulamamak. Bu üç adım, ücretli API'ye giden kayıt sayısını belirgin şekilde azaltır.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">n8n'i diğer otomasyon araçlarıyla karşılaştırıyorsanız, yüksek hacimli ve döngü içeren bu tür akışlarda maliyet farkı belirginleşir. Detaylar için <a href="/blog/n8n-mi-make-mi-zapier-mi-kobi-karsilastirma">n8n, Make ve Zapier karşılaştırmamıza</a> göz atabilirsiniz.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Sık yapılan hatalar</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Doğrulama akışı kuran ekiplerde en çok karşılaştığımız hatalar şunlar:</p>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Doğrulamayı tek seferlik yapmak:</strong> Üç ay önce doğrulanmış liste bugün aynı kalitede değildir. Doğrulama tarihini her kayıtta tutun ve eski olanları yeniden işleyin.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Catch-all adresleri &quot;geçerli&quot; saymak:</strong> Bu adresler, beklenmedik bounce artışlarının en yaygın kaynağıdır.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>SMTP kontrolünü kendi sunucusundan yapmak:</strong> Kısa vadede ücretsiz görünür, uzun vadede IP itibarınıza ve sonuçların güvenilirliğine mal olur.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Bounce'ları tek sistemde güncellemek:</strong> Gönderim aracında engellenen adres CRM'de hâlâ &quot;aktif&quot; görünüyorsa, bir sonraki kampanyada tekrar listeye girer.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Kaynak kalitesini ölçmemek:</strong> Hangi kaynaktan gelen listenin daha çok geçersiz adres ürettiğini raporlamazsanız, aynı sorunu her ay yeniden yaşarsınız.</li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><strong>Isınma sürecinde yüksek hacimle başlamak:</strong> Yeni alan adında doğrulanmış bir listeyle bile hacmi kademeli artırmak gerekir. Doğrulama, ısıtmanın yerini tutmaz.</li></ul>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Sık sorulan sorular</h2>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Soğuk e-postada bounce oranı yüzde kaç olmalı?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Hard bounce oranını %1'in altında tutmak sağlıklı bir hedeftir. %2 ise yaygın olarak kabul edilen üst sınırdır. Bu eşiğin üzerine çıkan kampanyalar hem gönderim aracının uyarılarını tetikler hem de alan adı itibarını zedeleyerek geçerli alıcılara giden e-postaların spam klasörüne düşmesine yol açar.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">n8n tek başına e-posta doğrulaması yapabilir mi?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">n8n; sözdizimi kontrolü, yazım hatası düzeltme, tekrar ayıklama, rol adresi filtresi ve MX kaydı kontrolünü ek bir servis gerektirmeden yapabilir. Ancak posta kutusunun gerçekten var olup olmadığını anlamak için gereken SMTP seviyesindeki kontrolü bir doğrulama servisinin API'si üzerinden yapmak daha güvenli ve doğrudur. n8n bu servisleri orkestre eden katman olarak çalışır.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Bir listeyi ne sıklıkla yeniden doğrulamalıyım?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">B2B iletişim verisi çalışan sirkülasyonu nedeniyle sürekli eskidiği için, son doğrulaması 60–90 günü aşan adresleri gönderimden önce yeniden kontrol etmek iyi bir pratiktir. Uzun süredir kullanılmayan listeler ise her durumda kampanyaya girmeden önce baştan doğrulanmalıdır.</p>
+<h3 dir="auto" class="framer-text framer-styles-preset-s788d1">Catch-all adreslere e-posta göndermeli miyim?</h3>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Tamamen silmek yerine ayrı bir kuyrukta tutup küçük test gruplarıyla, tercihen ikincil bir gönderim alan adından göndermek en dengeli yaklaşımdır. Test sonuçlarına göre güvenli çıkan şirket alan adlarını işaretleyip sonraki kampanyalarda ana listeye alabilirsiniz.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">Sonuç</h2>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Soğuk e-postada bounce oranı, kampanyanızın görünmeyen ama en belirleyici metriklerinden biridir. Düşük bounce, iyi teslim edilebilirlik ve korunmuş alan adı itibarı anlamına gelir. Yüksek bounce ise en iyi yazılmış mesajı bile spam klasörüne gönderir. n8n ile kurulan bir doğrulama akışı; ucuz kontrolleri önce çalıştırarak, ücretli doğrulamayı akıllıca kullanarak ve gönderim sonrası bounce'ları tüm sistemlerde otomatik işleyerek bu riski sistematik biçimde yönetmenizi sağlar.</p>
+<p dir="auto" class="framer-text framer-styles-preset-s788d1">Outbound altyapınızı kurarken liste doğrulama, alan adı ısıtma ve otomasyon katmanlarını birlikte ele almak istiyorsanız, ekibimiz size uygun akışı tasarlamaya hazır. <a href="/iletisim">Corner Group ile iletişime geçin</a>, listelerinizi güvenle ölçeklendirmenin yolunu birlikte planlayalım.</p>
+<h2 dir="auto" class="framer-text framer-styles-preset-s788d1">İlgili Yazılar</h2>
+<ul><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/blog/n8n-mi-make-mi-zapier-mi-kobi-karsilastirma">n8n mi Make mi Zapier mi? KOBİ İçin Karşılaştırma</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/blog/kaybedilen-firsatlari-geri-kazanma-n8n">Kaybedilen Fırsatları Geri Kazanma: n8n ile Otomatik Takip</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/blog/n8n-ile-sheets-lead-listesini-hubspota-aktarma">n8n ile Sheets Lead Listesini HubSpot'a Aktarma</a></li><li dir="auto" class="framer-text framer-styles-preset-s788d1"><a href="/blog/n8n-ile-google-ads-lead-formu-crm-baglama">n8n ile Google Ads Lead Formunu CRM'e Bağlama</a></li></ul></div>
+<div class="split__side">
+<aside class="author" data-cg-author><span class="author__av" aria-hidden="true">BY</span><div class="author__b"><span class="author__k">Yazar</span><strong>Berkay Yalçın</strong><p>Corner Group ve çatısındaki Corner şirketlerinin kurucusu; 10+ yıllık B2B satış deneyimiyle şirketlerin dış satış, lead üretimi ve CRM süreçleriyle büyümesine yardımcı oluyor.</p><p class="author__l"><a href="https://www.linkedin.com/in/berkayyalcin2/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.yalcinberkay.com.tr/" target="_blank" rel="noopener">yalcinberkay.com.tr</a></p></div></aside>
+<nav class="post-next" aria-label="Sonraki yazı" data-framer-name="Next"><span class="eyebrow">Sonraki yazı</span><a href="./b2b-satis-hunisi-donusum-oranlari">B2B Satış Hunisi Dönüşüm Oranları: KOBİ Rehberi ›</a></nav>
+</div>
+</div></div>
+</article>
+</main>
+<footer class="closing">
+<div class="wrap">
+<div class="close">
+<h2>Büyüme hikayenizin bir sonraki bölümü</h2>
+<p class="close__line">30 dakikalık keşif toplantısı ücretsiz ve yükümsüzdür; 24 saat içinde dönüş yapılır. Doğrudan yazmak için <a href="mailto:info@saascorner.co">info@saascorner.co</a>. Kişisel verilerinizin nasıl işlendiği <a href="/kvkk">KVKK Aydınlatma Metni</a>'nde açıklanır.</p>
+<a class="btn btn--primary close__btn" href="/iletisim">Keşif görüşmesi planla<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+</div>
+<div class="foot">
+<div class="foot__brand">
+<div class="foot__logo"><img class="cg-logo" src="https://raw.githubusercontent.com/berkay-hue/saascorner-assets/main/grup.png" alt="Corner Group" width="132" height="44"></div>
+<p>Teknopark onaylı Ar-Ge ile B2B büyüme ekosistemi.</p>
+</div>
+<div class="foot__col">
+<h3>Markalar</h3>
+<a href="https://saascorner.co" rel="noopener"><span>SAAS Corner</span></a>
+<a href="https://crmcorner.co" rel="noopener"><span>CRM Corner</span></a>
+<a href="https://salescorner.co" rel="noopener"><span>Sales Corner</span></a>
+<a href="https://www.brandcorner.co" rel="noopener"><span>Brand Corner</span></a>
+<a href="https://socialmediacorner.co" rel="noopener"><span>Social Media Corner</span></a>
+<a href="https://bouncedelete.com/" rel="noopener"><span>BounceDelete</span></a>
+<a href="https://gulvize.com/" rel="noopener"><span>Gül Vize</span></a>
+</div>
+<div class="foot__col">
+<h3>Şirket</h3>
+<a href="/hakkimizda"><span>Hakkımızda</span></a>
+<a href="/iletisim"><span>İletişim</span></a>
+<a href="/blog"><span>Blog</span></a>
+<a href="/kvkk"><span>KVKK</span></a>
+<a href="/sirketler"><span>Şirketler</span></a>
+</div>
+<div class="foot__col" data-cg-sector>
+<h3>Sektörler</h3>
+<a href="/sektor/saas"><span>SaaS</span></a>
+<a href="/sektor/uretim-ihracat"><span>Üretim &amp; İhracat</span></a>
+<a href="/sektor/e-ticaret"><span>E-ticaret</span></a>
+</div>
+<div class="foot__col">
+<h3>Sosyal</h3>
+<a href="https://www.linkedin.com/company/saascorner/" rel="noopener"><span>LinkedIn</span></a>
+<a href="https://instagram.com/saascorner.co" rel="noopener"><span>Instagram</span></a>
+<a href="mailto:info@saascorner.co"><span>E-posta</span></a>
+</div>
+</div>
+<div class="legal">
+<p>© 2026 Corner Group. Tüm hakları saklıdır.</p>
+<div><a href="/kvkk"><span>KVKK</span></a><a href="/en/blog" hreflang="en" lang="en"><span>English</span></a></div>
+</div>
+</div>
+</footer>
+
+<script data-cg-kit-js>
+(function(){
+var d=document,root=d.documentElement,$=function(s,c){return (c||d).querySelector(s)},$$=function(s,c){return [].slice.call((c||d).querySelectorAll(s))};
+var fine=window.matchMedia('(hover: hover) and (pointer: fine)'),en=/^en/i.test(root.lang||'');
+
+/* theme */
+(function(){var L=en?'Switch to light theme':'Aydınlık temaya geç',D=en?'Switch to dark theme':'Karanlık temaya geç';
+function lab(){var l=root.getAttribute('data-theme')==='light';$$('.cg-theme-t').forEach(function(b){var t=l?D:L;b.setAttribute('aria-label',t);b.title=t});var m=$('meta[name="theme-color"]');if(m)m.setAttribute('content',l?'#eef0f3':'#0c0f17')}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.cg-theme-t');if(!b)return;var l=root.getAttribute('data-theme')!=='light';if(l)root.setAttribute('data-theme','light');else root.removeAttribute('data-theme');try{if(l)localStorage.setItem('cg-theme','light');else localStorage.removeItem('cg-theme')}catch(x){}lab()});lab()})();
+
+/* menu */
+(function(){var btn=$('.nav__menu'),sheet=$('#menu');if(!btn||!sheet)return;
+function set(open,focus){sheet.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');btn.setAttribute('aria-label',open?(en?'Close menu':'Menüyü kapat'):(en?'Open menu':'Menüyü aç'));root.classList.toggle('menu-open',open);if(!open&&focus)btn.focus()}
+btn.addEventListener('click',function(){set(sheet.hidden)});
+sheet.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)set(false,true)});
+var wide=window.matchMedia('(min-width:1280px)');(wide.addEventListener?wide.addEventListener.bind(wide,'change'):wide.addListener.bind(wide))(function(){if(wide.matches)set(false)})})();
+
+/* companies dropdown */
+(function(){var box=$('.nav__dd'),b=$('.nav__ddb'),p=$('#firmalar');if(!box||!b||!p)return;var tIn=0,tOut=0,hoverAt=0;
+function items(){return $$('a',p)}
+function open(o,back){clearTimeout(tIn);clearTimeout(tOut);if(o===!p.hidden)return;p.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');
+if(o){var w=p.offsetParent,r=b.getBoundingClientRect();if(w)p.style.transformOrigin=Math.round(r.left+r.width/2-w.getBoundingClientRect().left-p.offsetLeft)+'px 0'}else if(back)b.focus()}
+function go(i){var a=items();if(a.length)a[Math.max(0,Math.min(a.length-1,i))].focus()}
+b.addEventListener('click',function(){if(p.hidden)open(true);else if(Date.now()-hoverAt>400)open(false)});
+b.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();open(true);go(0)}else if(e.key==='ArrowUp'){e.preventDefault();open(true);go(items().length-1)}});
+p.addEventListener('keydown',function(e){var a=items(),i=a.indexOf(d.activeElement),n=a.length-1,k=e.key,to;if(i<0)return;
+if(k==='ArrowRight')to=i+1;else if(k==='ArrowLeft')to=i-1;else if(k==='ArrowDown')to=i===n?n:Math.min(n,i+3);else if(k==='ArrowUp')to=i===n?n-3:i-3;else if(k==='Home')to=0;else if(k==='End')to=n;else return;
+e.preventDefault();if(to<0)b.focus();else go(to)});
+p.addEventListener('click',function(e){if(e.target.closest('a'))open(false)});
+box.addEventListener('mouseenter',function(){if(!fine.matches)return;clearTimeout(tOut);if(!p.hidden)return;tIn=setTimeout(function(){hoverAt=Date.now();open(true)},120)});
+box.addEventListener('mouseleave',function(){if(!fine.matches)return;clearTimeout(tIn);tOut=setTimeout(function(){open(false)},220)});
+box.addEventListener('focusout',function(e){var t=e.relatedTarget;if(!p.hidden&&t&&!box.contains(t))open(false)});
+d.addEventListener('pointerdown',function(e){if(!p.hidden&&!box.contains(e.target))open(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden)open(false,box.contains(d.activeElement))});
+var wd=window.matchMedia('(min-width:1280px)');(wd.addEventListener?wd.addEventListener.bind(wd,'change'):wd.addListener.bind(wd))(function(){open(false)})})();
+
+/* companies accordion in the mobile sheet */
+(function(){var a=$('.sheet__acc'),s=$('#firmalar-m');if(!a||!s)return;a.addEventListener('click',function(){var o=s.hidden;s.hidden=!o;a.setAttribute('aria-expanded',o?'true':'false')})})();
+})();
+</script>
+<script data-cg-blog-dil>
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll(".sk-lang a[hreflang]").forEach(function(a){var h=a.getAttribute("href"),l=a.getAttribute("hreflang");if(!h)return;document.querySelectorAll('.cg-lang a[hreflang="'+l+'"],.legal a[hreflang="'+l+'"]').forEach(function(t){t.setAttribute("href",h)})})});
+</script>
+<div class="sk-lang" data-sk-lang><a href="/blog/soguk-eposta-bounce-orani-n8n-liste-dogrulama" hreflang="tr" lang="tr" aria-current="page" aria-label="Türkçe">TR</a><a href="/en/blog/cold-email-bounce-rate-n8n-list-verification" hreflang="en" lang="en" aria-label="English">EN</a></div></body>
+</html>
