@@ -152,3 +152,13 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
   .st-bolum .cip{min-width:0}
   .st-bolum .cip label{min-width:0;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* iyzico başvurusu — alt bilgide yasal bağlantılar, şirket satırı, ödeme logo bandı (açık/koyu) */
+.yasal-bant{flex:1 1 100%;display:grid;gap:var(--s2);margin-top:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line);color:var(--ink3);font-size:.8125rem;line-height:1.5}
+.yasal-bag{display:flex;flex-wrap:wrap;gap:0 var(--s4)}
+.yasal-bag a{display:inline-flex;align-items:center;min-height:var(--dokunma);color:inherit}
+.yasal-sirket{margin:0}
+.yasal-logo{display:block;width:auto;max-width:100%;height:28px}
+.yasal-logo.yl-koyu{display:none}
+:root[data-theme="dark"] .yasal-logo.yl-acik{display:none}
+:root[data-theme="dark"] .yasal-logo.yl-koyu{display:block}

@@ -335,6 +335,15 @@ html.mnav-open body::after{content:"";position:fixed;inset:0;z-index:40;backgrou
 .ftr__bot a{color:var(--ink-2);font-weight:700;text-decoration:none}
 .ftr__bot a:hover{color:var(--blue-700)}
 .ftr__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.ftr__yasal{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin-top:32px;padding-top:20px;border-top:1px solid var(--line-2);color:var(--ink-3);font-size:13.5px}
+.ftr__legal{display:flex;flex-wrap:wrap;gap:0 18px;flex-basis:100%}
+.ftr__legal a{display:inline-flex;align-items:center;min-height:36px;color:var(--ink-2);font-weight:700;text-decoration:none}
+.ftr__legal a:hover,.ftr__sirket a:hover{color:var(--blue-700)}
+.ftr__sirket{margin:0;max-width:720px;line-height:1.6}
+.ftr__sirket a{color:var(--ink-2);font-weight:700;text-decoration:none}
+.ftr__odeme{display:block;height:22px;width:auto;max-width:100%}
+.ftr__yasal + .ftr__bot{margin-top:20px}
+@media (max-width:767px){.ftr__legal a{min-height:44px}}
 .ftr__lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px}
 .ftr__lang a,.ftr__lang span{display:inline-flex;align-items:center;min-height:36px;min-width:44px;justify-content:center;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800}
 .ftr__lang span{background:var(--ink);color:#fff}
