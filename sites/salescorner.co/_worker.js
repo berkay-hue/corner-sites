@@ -2134,9 +2134,9 @@ function dhPlanlar(planlar) {
     return k === "takip" ? (v < 0 ? "sınırsız firma takibi" : `${v} firma takibi`) : (v < 0 ? `sınırsız ${ad}` : `ayda ${v} ${ad}`);
   }).join(" · ");
   return `<h3 style="font-size:16px;margin:20px 0 6px">Planlar</h3>` + ps.map(p => `<div style="border:1px solid #e5e5ea;border-radius:10px;padding:12px 14px;margin:8px 0">`
-    + `<div style="font-weight:700;font-size:15px">${rtEsc(str(p.ad, 40))} <span style="color:#3b4cca">₺${Number(p.aylik_tl).toLocaleString("tr-TR")}${Number(p.koltuk) > 1 ? "/ay" : "/kullanıcı/ay"}</span> <span style="color:#888;font-weight:400;font-size:12px">KDV hariç</span></div>`
+    + `<div style="font-weight:700;font-size:15px">${rtEsc(str(p.ad, 40))} <span style="color:#3b4cca">₺${Number(p.aylik_tl).toLocaleString("tr-TR")}${Number(p.koltuk) > 1 ? "/ay" : "/kullanıcı/ay"}</span> <span style="color:#888;font-weight:400;font-size:12px">KDV dahil</span></div>`
     + `<div style="color:#555;font-size:13px;margin-top:2px">${rtEsc(kota(p.kota))}${Number(p.koltuk) > 1 ? ` · ${Number(p.koltuk)} kullanıcı` : ""}</div></div>`).join("")
-    + `<p style="color:#555;font-size:13px;margin:6px 0 0">Yıllık faturalamada %20 indirim var. Şirketinize özel kurulum için Özel AI paketine teklif alabilirsiniz.</p>`;
+    + `<p style="color:#555;font-size:13px;margin:6px 0 0">Yıllık faturalamada %14 indirim var. Şirketinize özel kurulum için Özel AI paketine teklif alabilirsiniz.</p>`;
 }
 // u: app_deneme_is satırı (kişiselleştirme), planlar: app_planlar (yalnız d12'de kullanılır)
 function dhMailHtml(u, planlar) {
