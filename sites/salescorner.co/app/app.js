@@ -581,7 +581,7 @@ async function pageKayit() {
     </div>
     <div class="f"><label for="em">İş e-postası</label><input class="in" id="em" type="email" autocomplete="email" required></div>
     ${pwField("pw", "Şifre", "new-password", 'minlength="8"')}
-    <div class="f"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;color:var(--mute)"><input type="checkbox" id="ok" required style="margin-top:4px"><span><a href="${SITE}/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> kabul ediyorum. <a href="${SITE}/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum.</span></label></div>
+    <div class="f"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;color:var(--mute)"><input type="checkbox" id="ok" required style="margin-top:4px"><span><a href="${SITE}/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> ve <a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>'nı kabul ediyorum. <a href="${SITE}/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum.</span></label></div>
     <button class="btn btn-p btn-w" type="submit">Ücretsiz hesap oluştur</button>
   </form>`);
   const f = document.getElementById("f");
@@ -817,11 +817,12 @@ function odemeForm(planlar) {
       </div>
       <div class="f"><label for="o-adres">Fatura adresi</label><input class="in" id="o-adres" name="adres" maxlength="300" autocomplete="street-address" value="${val("adres")}" required></div>
       <div class="grid2"><div class="f"><label for="o-sehir">Şehir</label><input class="in" id="o-sehir" name="sehir" maxlength="60" autocomplete="address-level1" value="${val("sehir")}" required></div></div>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""} style="margin-top:3px"><span><a href="/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""} style="margin-top:3px"><span><a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>, <a href="${SITE}/on-bilgilendirme-formu" target="_blank" rel="noopener">Ön Bilgilendirme Formu</a>, <a href="${SITE}/mesafeli-satis-sozlesmesi" target="_blank" rel="noopener">Mesafeli Satış Sözleşmesi</a> ve <a href="${SITE}/iade-politikasi" target="_blank" rel="noopener">İptal ve İade Politikası</a>'nı okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
       <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
         <div><b style="font-size:18px">₺${fmtN(t.brut)}</b> <span style="color:var(--mute);font-size:13px">KDV dahil · ${y ? "yılda" : "ayda"} bir</span>${test ? `<div style="color:var(--mute);font-size:12.5px">Test: abonelik kaydı oluşur, hesabınızın mevcut planı değişmez. Denemeden sonra Hesabım'dan iptal edin.</div>` : `<div style="color:var(--mute);font-size:12.5px">₺${fmtN(t.net)} + %${t.kdv} KDV</div>`}</div>
         <button class="btn btn-p" type="submit">Ödemeye geç</button>
       </div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end"><img src="/_a/odeme/iyzico_ile_ode_colored_horizontal.svg" alt="iyzico ile Öde" height="26" style="height:26px;width:auto;max-width:100%" loading="lazy"></div>
     </form></section>`;
 }
 function odemeDogrula(f) {
