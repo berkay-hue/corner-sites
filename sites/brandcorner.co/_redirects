@@ -30,6 +30,24 @@
 /feed                              /blog/rss.xml          301
 /feed/                             /blog/rss.xml          301
 
+# Yasal sayfaların kısa ve tahmin edilen adları (iyzico başvurusu, 4 Aralık 2026)
+/iade                 /iade-politikasi              301
+/iade/                /iade-politikasi              301
+/cayma                /iade-politikasi              301
+/cayma/               /iade-politikasi              301
+/refund               /refund-policy                301
+/refund/              /refund-policy                301
+/kullanim-kosullari   /hizmet-sartlari              301
+/kullanim-kosullari/  /hizmet-sartlari              301
+/terms-of-service     /terms                        301
+/terms-of-service/    /terms                        301
+/mesafeli-satis       /mesafeli-satis-sozlesmesi    301
+/mesafeli-satis/      /mesafeli-satis-sozlesmesi    301
+/distance-sales       /distance-sales-agreement     301
+/distance-sales/      /distance-sales-agreement     301
+/on-bilgilendirme     /on-bilgilendirme-formu       301
+/on-bilgilendirme/    /on-bilgilendirme-formu       301
+
 # Dinamik kurallar en sonda: /resources/blog/<yazı>/ ara adım (/blog/<yazı>/) olmadan /blog/<yazı>'ya gider.
 /resources/blog/:slug.html  /blog/:slug  301
 /resources/blog/:slug/  /blog/:slug   301
