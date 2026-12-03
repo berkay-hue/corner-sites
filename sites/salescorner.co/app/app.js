@@ -788,10 +788,12 @@ async function odemeYukle() {
   }
   S.odeme = { acik, kdv, test };
 }
+// Liste fiyatı KDV dahil aylık; yıllık = aylık × 12 × 0,86 (%14 indirim), tam TL
+const yillikToplam = m => Math.round(m * 12 * 0.86);
 function odemeTutar(p, yillik) {
-  const m = Number(p.aylik_tl) || 0, f = yillik ? Math.round((m * 0.8) / 10) * 10 : m;
-  const net = yillik ? f * 12 : f, kdv = Number(S.odeme?.kdv) || 20;
-  return { net, brut: Math.round(net * (1 + kdv / 100)), kdv };
+  const m = Number(p.aylik_tl) || 0, kdv = Number(S.odeme?.kdv) || 20;
+  const brut = yillik ? yillikToplam(m) : m;
+  return { net: Math.round(brut / (1 + kdv / 100)), brut, kdv };
 }
 function odemeForm(planlar) {
   // "test": 1 TL aylık test planı (yalnız yönetici; sunucu ayrıca denetler)
@@ -2447,13 +2449,13 @@ async function pageFiyatlar() {
       : `<a class="btn ${meta.hot ? "btn-p" : p.kod === "ozel" ? "btn-g" : "btn-g"} btn-w" href="${esc(p.kod === "ozel" ? ozLink([p.ad + " paketi"]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : "Bu planı seç"}</a>`;
     if (p.kod === "ozel") return `<div class="card plan dark"><h3>${esc(p.ad)}</h3><p>${esc(meta.d)}</p><div class="price"><b>Teklif ile</b></div>
       <ul><li>Bütün araçlar, sınırsız kullanım</li><li>CRM entegrasyonu (HubSpot, Pipedrive, Salesforce…)</li><li>Şirketinize özel kişisel AI asistan</li><li>Kendi süreçlerinize göre iş akışları</li><li>Sunumlarda kendi logonuz</li><li>Özel hesap yöneticisi</li></ul>${cta}</div>`;
-    const m = Number(p.aylik_tl) || 0, fiyat = y ? Math.round((m * 0.8) / 10) * 10 : m;
+    const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
     return `<div class="card plan${meta.hot ? " hot" : ""}">${meta.hot ? `<span class="pill acc tag">En çok tercih edilen</span>` : ""}<h3>${esc(p.ad)}</h3><p>${esc(meta.d || "")}</p>
       <div class="price"><b>₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}${y ? " · yıllık" : ""}</span></div>
-      ${y ? `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">Yıllık ₺${fmtN(fiyat * 12)} (KDV hariç)${odemeAcik() ? ` · KDV dahil ₺${fmtN(odemeTutar(p, true).brut)}` : ""}</span>` : `<span style="font-size:12.5px;color:var(--mute);margin-top:-8px">KDV hariç${odemeAcik() ? ` · KDV dahil ₺${fmtN(odemeTutar(p, false).brut)}` : ""}</span>`}
+      <span style="font-size:12.5px;color:var(--mute);margin-top:-8px">${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span>
       <ul>${MODS.map(x => satir(p.kota, x.k)).join("")}${(meta.ek || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>${cta}</div>`;
   };
-  shell(`${ph("Planlar ve fiyatlar", "Ekibinizin büyüklüğüne göre seçin; istediğiniz zaman yükseltin.", `<div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%20 indirim</em></button></div>`)}
+  shell(`${ph("Planlar ve fiyatlar", "Ekibinizin büyüklüğüne göre seçin; istediğiniz zaman yükseltin.", `<div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div>`)}
   ${b.plan === "deneme" && b.aktif ? msg("info", `${ic("gift", 16)}<span>Ücretsiz denemedesiniz: ${daysLeft(b.bitis)} gün kaldı. Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir.</span>`) : ""}
   ${!b.aktif ? msg("warn", esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz.") : ""}
   ${odemeAcik() && abonelikVar() ? msg("info", `Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.`) : ""}
@@ -2464,7 +2466,7 @@ async function pageFiyatlar() {
     <h2 style="margin-bottom:4px">Sık sorulanlar</h2>
     <details><summary>Plan seçince ne oluyor?</summary><p>${odemeAcik() ? "“Bu planı seç” ile fatura bilgilerinizi girip iyzico'nun güvenli ödeme sayfasında kartınızla abone olursunuz. Ödeme onaylanınca plan hesabınıza hemen tanımlanır ve yeni kotalar panelde görünür. Faturanız e-postanıza gönderilir." : "“Bu planı seç” ile iletişim formundan talebinizi iletin; ödeme ve fatura bilgisini sizinle netleştirip planınızı hesabınıza tanımlıyoruz. Plan tanımlandığı anda yeni kotalar panelde görünür."}</p></details>
     <details><summary>Kullanım hakları nasıl sayılıyor?</summary><p>Her başarılı analiz, sekans, SEO raporu, briefing ya da toplantı analizi o ayın hakkından bir düşer. Haklar her ayın başında (Türkiye saatiyle) yenilenir; kullanılmayan haklar devretmez. Rakip takipte ise aylık hak yerine aynı anda takip edebileceğiniz firma sayısı sınırlıdır; her firma haftada bir otomatik taranır.</p></details>
-    <details><summary>Yıllık ödemede ne kazanırım?</summary><p>Yıllık faturalamada aylık fiyata göre %20 indirim uygulanır.</p></details>
+    <details><summary>Yıllık ödemede ne kazanırım?</summary><p>Yıllık faturalamada aylık fiyata göre %14 indirim uygulanır; yıllık tutar tek seferde ödenir. Fiyatlara %20 KDV dahildir.</p></details>
     <details><summary>İptal edebilir miyim?</summary><p>${odemeAcik() ? "Evet. Hesabım sayfasındaki Abonelik bölümünden yenilemeyi istediğiniz an durdurursunuz; ödediğiniz dönemin sonuna kadar planınız açık kalır. Hesabınız ve geçmiş çalışmalarınız silinmez." : "Evet. Aylık planlarda dönem sonunda yenilemeyi durdurursunuz; hesabınız ve geçmiş çalışmalarınız silinmez."}</p></details>
     <details><summary>Verilerim güvende mi?</summary><p>Girdiğiniz bilgiler yalnızca istediğiniz çıktıyı üretmek için işlenir. Fireflies anahtarınız hesabınıza bağlı saklanır, sadece sizin toplantılarınızı okumak için kullanılır ve istediğiniz an kaldırabilirsiniz.</p></details>
     <details><summary>Özel AI paketi neleri kapsar?</summary><p>CRM'inize (HubSpot, Pipedrive, Salesforce vb.) bağlanan, şirketinizin satış süreçlerine ve verilerine göre kurulan kişisel AI asistan ve iş akışları. Kapsamı ihtiyacınıza göre birlikte belirleyip teklif hazırlıyoruz.</p></details>
