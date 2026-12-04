@@ -194,22 +194,20 @@
     uygula();
   }
 
-  /* A11-2 çerez/KVKK bandı (sitedeki .ckb ile aynı davranış). Panel reklam/izleme çerezi kullanmaz; seçim localStorage
-     'smc-cerez' ('all' | 'ess'). Depolama kapalıysa bant her sayfada yeniden görünür. Alt bilgiye ve [data-ckb-ac] öğelerine
-     "Çerez tercihleri" düğmesi bağlanır. Bant açıkken sayfa sonuna bant boyunda boşluk eklenir ki alt bilgi örtülmesin. */
+  /* A11-2 çerez bilgi bandı (iyzico 6. tur: yalnız zorunlu depolama olduğu için tek "Anladım" düğmeli bilgi bandı).
+     Kapatılınca localStorage 'smc-cerez'='ess' yazılır (eski 'all' kayıtları da geçerli sayılır). Depolama kapalıysa bant her
+     sayfada yeniden görünür. Alt bilgiye ve [data-ckb-ac] öğelerine "Çerez bildirimi" düğmesi bağlanır. Bant açıkken sayfa sonuna bant boyunda boşluk eklenir ki alt bilgi örtülmesin. */
   var CK='smc-cerez';
   var CT=EN?{
     label:'Cookie notice',
-    pre:'The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. I have read and understood the ',
-    link:'Privacy Notice and Cookie Policy',href:'/en/privacy#cerez',post:' and I accept.',
-    yes:'I accept',ess:'Essential only',open:'Cookie preferences',
-    simdi:'Your current choice: ',all:'Accepted',essAd:'Essential only'
+    pre:'The panel only keeps what it needs to work in your browser and uses no advertising or tracking cookies. Details: ',
+    link:'Cookie Policy',href:'/en/privacy#cerez',post:'.',
+    yes:'Got it',open:'Cookie notice'
   }:{
     label:'Çerez bildirimi',
-    pre:'Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. ',
-    link:'KVKK Aydınlatma Metni ve Çerez Politikası',href:'/kvkk#cerez',post:'’nı okudum, anladım, kabul ediyorum.',
-    yes:'Kabul ediyorum',ess:'Yalnız zorunlu',open:'Çerez tercihleri',
-    simdi:'Şu anki tercihin: ',all:'Kabul edildi',essAd:'Yalnız zorunlu'
+    pre:'Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: ',
+    link:'Çerez Politikası',href:'/kvkk#cerez',post:'.',
+    yes:'Anladım',open:'Çerez bildirimi'
   };
   function ckAl(){try{return localStorage.getItem(CK)}catch(e){return null}}
   function ckYaz(v){try{localStorage.setItem(CK,v)}catch(e){/* depolama kapalı */}}
@@ -231,8 +229,7 @@
         b.addEventListener('click',function(){ckYaz(val);gizle(true)});
         return b;
       }
-      btns.appendChild(mk(CT.ess,'ckb-ikincil','ess'));
-      btns.appendChild(mk(CT.yes,'ckb-birincil','all'));
+      btns.appendChild(mk(CT.yes,'ckb-birincil','ess'));
       var ic=el('div','ckb-ic');ic.appendChild(p);ic.appendChild(simdi);
       bar.appendChild(ic);bar.appendChild(btns);
       bar.addEventListener('keydown',function(e){
@@ -244,8 +241,7 @@
     }
     function goster(odak,kaynak){
       if(!bar){if(!d.body)return;kur2()}
-      var v=ckAl();
-      if(v==='all'||v==='ess'){simdi.textContent=CT.simdi+(v==='all'?CT.all:CT.essAd);simdi.hidden=false}else simdi.hidden=true;
+      simdi.hidden=true;
       bar.hidden=false;bosluk.hidden=false;r.classList.add('ckb-acik');boy();
       donus=kaynak||null;
       if(odak){var f=bar.querySelector('.ckb-birincil');if(f)f.focus()}
@@ -268,7 +264,7 @@
       var kap=ft.querySelector('.alt-site')||ft;
       var o=el('button','ckb-ac',CT.open);o.type='button';
       var kv=null,l=kap.children;
-      for(var i=0;i<l.length;i++){var h=l[i].getAttribute&&l[i].getAttribute('href');if(h==='/kvkk'||h==='/en/privacy'){kv=l[i];break}}
+      for(var i=0;i<l.length;i++){var h=l[i].getAttribute&&l[i].getAttribute('href');if(h==='/kvkk#cerez'||h==='/en/privacy#cerez'){kv=l[i];break}if(!kv&&(h==='/kvkk'||h==='/en/privacy'))kv=l[i]}
       if(kv&&kv.classList.contains('bag'))o.classList.add('bag');
       kap.insertBefore(o,kv?kv.nextSibling:null);
     }

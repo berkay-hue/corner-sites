@@ -136,20 +136,20 @@
    tek düğme ("Anladım" / "Got it") localStorage 'smc-ck' = 'ess' yazar. Eski iki düğmeli sürümden kalan 'all' değeri de
    dolu sayılır, o ziyaretçiye bant yeniden çıkmaz. Depolama yoksa bant her sayfada yeniden görünür.
    Alt bilgiye "Çerez bildirimi" düğmesi ekler.
-   Çerez Politikası ayrı sayfa değil, KVKK/Privacy sayfasındaki bölüm: /kvkk#cerez, /en/privacy#cookies.
-   O bölümdeki [data-ck-open] düğmeleri (JS'siz gizli) bandı yeniden açar. */
+   Çerez Politikası ayrı sayfa: /cerez-politikasi, /en/cookie-policy (KVKK/Privacy'deki #cerez/#cookies bölümü özet + bağlantı).
+   Sayfalardaki [data-ck-open] düğmeleri (JS'siz gizli) bandı yeniden açar. */
 (function () {
   var KEY = 'smc-ck';
   var en = /^en/i.test(document.documentElement.lang || '');
   var T = en ? {
     label: 'Cookie notice',
-    pre: 'Our site uses only the cookies strictly necessary for it to work; no analytics, advertising or tracking cookies. Details: ',
-    links: [['Privacy Notice', '/en/privacy'], ' and ', ['Cookie Policy', '/en/privacy#cookies']], post: '.',
+    pre: 'This site uses only strictly necessary cookies and storage; no analytics, advertising or tracking cookies. Details: ',
+    links: [['Cookie Policy', '/en/cookie-policy']], post: '.',
     ok: 'Got it', open: 'Cookie notice'
   } : {
     label: 'Çerez bildirimi',
-    pre: 'Sitemiz yalnızca çalışması için gerekli zorunlu çerezleri kullanır; analitik, reklam veya izleme çerezi kullanmaz. Ayrıntılar: ',
-    links: [['KVKK Aydınlatma Metni', '/kvkk'], ' ve ', ['Çerez Politikası', '/kvkk#cerez']], post: '.',
+    pre: 'Bu site yalnızca zorunlu çerez ve depolama kullanır; analitik, reklam veya izleme çerezi kullanmaz. Ayrıntılar: ',
+    links: [['Çerez Politikası', '/cerez-politikasi']], post: '.',
     ok: 'Anladım', open: 'Çerez bildirimi'
   };
   var get = function () { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } };

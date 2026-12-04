@@ -358,5 +358,7 @@ dialog::backdrop{background:var(--ortu)}
 .belge ol{list-style:decimal;padding-left:1.5em}
 .belge li+li{margin-top:var(--s1)}
 .belge code{font-size:.875em;overflow-wrap:anywhere}
+.belge table{display:block;width:100%;max-width:100%;overflow-x:auto;border-collapse:collapse;margin-top:var(--s3);font-size:.9375em}
+.belge th,.belge td{padding:6px 10px;border:1px solid var(--edge);text-align:left;vertical-align:top}
 .belge-icindekiler{margin-top:var(--s5)}
 .belge-icindekiler a{display:inline-block;padding:2px 0}

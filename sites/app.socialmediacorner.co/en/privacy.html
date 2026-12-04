@@ -37,7 +37,7 @@
 
 <main id="icerik" class="belge" tabindex="-1">
   <h1>Privacy notice (KVKK)</h1>
-  <p class="belge-tarih">Last updated: 4 December 2026 · Text version: v7</p>
+  <p class="belge-tarih">Last updated: 4 December 2026 · Text version: v8</p>
   <p>This notice explains how your personal data is processed when you use Social Media Corner Studio (app.socialmediacorner.co). It is provided under Article 10 of the Turkish Personal Data Protection Law No. 6698 (“KVKK”). If this English text and the <a href="/kvkk" hreflang="tr" lang="tr">Turkish text</a> differ, the Turkish text prevails.</p>
 
   <section class="belge-ozet" aria-labelledby="ozet">
@@ -69,8 +69,8 @@
 
   <h2 id="sorumlu">1. Data controller</h2>
   <p>SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ<br>
-  Mehmet Ali Paşa Mah. Ogün Sok. No:1, Kocaeli, Türkiye<br>
-  MERSIS No: 0735223096400001 · Tax ID: 7352230964<br>
+  Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye<br>
+  MERSIS No: 0735223096400001 · Maslak Tax Office · Tax ID: 7352230964<br>
   Email: <a href="mailto:info@saascorner.co">info@saascorner.co</a></p>
   <p>Social Media Corner and its Studio are services of this company. “We” in this notice means this company.</p>
 
@@ -163,7 +163,7 @@
   <h2 id="aktarim">5. Who receives your data</h2>
   <p>We share personal data with these recipients only as far as needed to run the service:</p>
   <ul>
-    <li><strong>Cloudflare, Inc. (USA):</strong> hosting, database, bot check (Turnstile), cookie-less measurement (Web Analytics) and email routing.</li>
+    <li><strong>Cloudflare, Inc. (USA):</strong> hosting, database, bot check (Turnstile) and email routing.</li>
     <li><strong>Anthropic, PBC (USA):</strong> AI draft generation. See section 6.</li>
     <li><strong>Google LLC (Google Workspace):</strong> sending account emails such as password resets, and keeping the form and sign-up notices sent to our team in its mailbox.</li>
     <li><strong>iyzico Ödeme Hizmetleri A.Ş. (Turkey):</strong> When you pay for a paid plan by card, to take and process the payment. You enter your card details directly on iyzico’s payment screen; we never see or store them.</li>
@@ -198,37 +198,61 @@
   <p>When you delete your account, all records linked to it are deleted at once. The access keys for connected platforms are deleted too. You can also remove the app’s access in your LinkedIn, Instagram or TikTok settings. Security records are deleted automatically within 1 day.</p>
 
   <h2 id="cerez">8. Cookies and what your browser stores</h2>
-  <p>This section is also the panel’s <strong>Cookie Policy</strong>. The panel uses no advertising, profiling or tracking cookies and sets no cookies of its own; even your session is kept in your browser’s local storage (localStorage or sessionStorage), not in a cookie. The items below are only there to make the panel work and to remember your preferences. Of these, <code>smc-anon</code> and <code>smc-oturum</code> are sent to our server with your requests, and the brand voice profile in <code>smc-ses-v1</code> is sent with your draft requests. The rest never leave your browser.</p>
-  <p>We count visits with Cloudflare Web Analytics, which uses no cookies. Cloudflare Turnstile bot checks on the log-in and sign-up forms may use Cloudflare’s strictly necessary cookies for that check only (section 5).</p>
-  <p>In the cookie notice you can choose “I accept” or “Essential only”. Since we use no non-essential cookies today, both choices leave the panel working the same way; your choice is simply saved. If we ever add an optional cookie, we will update this notice and ask for your consent again.</p>
-  <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Open cookie preferences</button></p>
+  <p>This section is also the panel’s <strong>Cookie Policy</strong>. The panel uses no advertising, profiling or tracking cookies and sets no cookies of its own; even your session is kept in your browser’s local storage (localStorage or sessionStorage), not in a cookie. Everything below is needed for the panel to work or to remember the settings you chose, so we do not ask for separate consent. Items the table does not describe as sent to our server never leave your browser. For the main site (socialmediacorner.co), see its <a href="https://socialmediacorner.co/en/cookie-policy">Cookie Policy</a>.</p>
+  <p>The cookie notice at the bottom of the page is for information only; when you press “Got it” it closes and that fact is stored in <code>smc-cerez</code>. If we ever add a non-essential cookie or tool, we will update this notice and ask for your consent first.</p>
+  <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Open the cookie notice</button></p>
 
   <h3 id="tarayici">Essential: needed for the panel to work</h3>
-  <ul>
-    <li><code>smc-cerez</code> (localStorage): your choice in the cookie notice (<code>all</code> or <code>ess</code>), so the notice does not appear on every page.</li>
-    <li><code>smc-oturum</code>: your session key. Kept in localStorage until you log out if you chose “Remember me”, otherwise in sessionStorage until the tab closes.</li>
-    <li><code>smc-anon</code> (localStorage): a random browser ID, sent with your requests. It does not contain your name or email.</li>
-    <li><code>smc-son</code> (localStorage): the last day drafts were generated.</li>
-    <li><code>smc-acik</code> (localStorage): whether draft generation is open. Removed when the service reports it is closed.</li>
-    <li><code>smc-uyelik</code> (sessionStorage): whether sign-up is currently open. Used for the “Try it free for 14 days” card on the home page, kept for at most 10 minutes and removed when the tab closes.</li>
-    <li><code>smc-hesap-not</code> (sessionStorage): a short one-time message for the account screens, such as “You are logged out.” Removed when the tab closes.</li>
-  </ul>
-  <h3>Preferences: settings you chose</h3>
-  <ul>
-    <li><code>smc-tema</code>, <code>smc-dil</code> (localStorage): your theme and language.</li>
-    <li><code>smc-ray</code> (localStorage): whether you collapsed the side menu on desktop.</li>
-    <li><code>smc-ses-v1</code> (localStorage): the profile you enter in the Brand voice dialog. It is stored in this browser and sent to our server with your draft requests. When you’re signed in, saving it also writes part of it to your account’s brand voice (see above).</li>
-    <li><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code> (localStorage): the template, aspect ratio, colours, brand name and handle you picked in the Video and Visual studios.</li>
-    <li><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code> (localStorage): whether you want stock images.</li>
-    <li><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code> (sessionStorage): keep your topic and hook when you move between tools or the page reloads. Removed when the tab closes.</li>
-  </ul>
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Storage</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
+    <tbody>
+      <tr><td><code>smc-cerez</code></td><td>localStorage</td><td>That you closed the cookie notice, so it does not appear on every page.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-oturum</code></td><td>localStorage / sessionStorage</td><td>Your session key, sent to our server with your requests. Kept in localStorage if you chose “Remember me”, otherwise in sessionStorage.</td><td>Until you log out, or until the tab closes</td></tr>
+      <tr><td><code>smc-anon</code></td><td>localStorage</td><td>A random browser ID, sent with your requests for usage limits. It does not contain your name or email.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-son</code></td><td>localStorage</td><td>The last day drafts were generated. Only a rough return bucket (e.g. “today”, “2–7 days ago”) is worked out from it and sent with requests; the date itself is not sent.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-acik</code></td><td>localStorage</td><td>Whether draft generation is open.</td><td>Until the service reports it is closed</td></tr>
+      <tr><td><code>smc-yerel-sahip</code></td><td>localStorage</td><td>Which account the data in this browser belongs to, so the previous account’s local data is cleared when someone else signs in.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-yerel-yenile</code></td><td>sessionStorage</td><td>A short lock that stops the page reloading repeatedly after an account switch.</td><td>30 seconds, or until the tab closes</td></tr>
+      <tr><td><code>smc-dogrula-bilet</code></td><td>sessionStorage</td><td>The ticket for the email verification step.</td><td>Until the tab closes</td></tr>
+      <tr><td><code>smc-uyelik</code></td><td>sessionStorage</td><td>Whether sign-up is currently open, so the sign-up card shows the right state.</td><td>At most 10 minutes, or until the tab closes</td></tr>
+      <tr><td><code>smc-hesap-not</code></td><td>sessionStorage</td><td>A short one-time message for the account screens, such as “You are logged out.”</td><td>Until the tab closes</td></tr>
+      <tr><td><code>studyo-bekleyen-blog</code></td><td>localStorage</td><td>A blog post job in progress, so you still get the result if the page reloads.</td><td>Until the job finishes</td></tr>
+    </tbody>
+  </table>
+  <h3>Functional: settings you chose and where you left off</h3>
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Storage</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
+    <tbody>
+      <tr><td><code>smc-tema</code>, <code>smc-dil</code></td><td>localStorage</td><td>Your theme and language.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-ray</code></td><td>localStorage</td><td>Whether you collapsed the side menu on desktop.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-ses-v1</code></td><td>localStorage</td><td>The profile you enter in the Brand voice dialog. Sent to our server with your draft requests; when you’re signed in, saving it also writes part of it to your account’s brand voice (see above).</td><td>Until you press “Delete profile”</td></tr>
+      <tr><td><code>smc-ses-secim</code></td><td>localStorage</td><td>The voice you picked for voice-over.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td>localStorage</td><td>The template, aspect ratio, colours, brand name and handle you picked in the Video and Visual studios.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td>localStorage</td><td>Whether you want stock images in each studio.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-onz-sessiz</code></td><td>localStorage</td><td>Whether the video preview starts muted.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-kelime-hizi</code></td><td>localStorage</td><td>The measured speaking speed of the voice-over per language, for caption timing.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-alakasiz-not</code></td><td>localStorage</td><td>That you dismissed the “Not relevant?” hint.</td><td>Until deleted</td></tr>
+      <tr><td><code>studyo-son-*</code></td><td>localStorage</td><td>The last result you generated in each studio, so it is still there when you come back.</td><td>Until deleted</td></tr>
+      <tr><td><code>studyo-medya-*</code></td><td>localStorage</td><td>The image and video layout you chose for a draft.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td>localStorage</td><td>The bot and tab you last opened on the Chatbot page.</td><td>Until deleted</td></tr>
+      <tr><td><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td>sessionStorage</td><td>Keep your topic and hook when you move between tools or the page reloads.</td><td>Until the tab closes</td></tr>
+    </tbody>
+  </table>
+  <h3 id="ucuncu">Third parties</h3>
+  <table>
+    <thead><tr><th scope="col">Service</th><th scope="col">Where</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
+    <tbody>
+      <tr><td>Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td>Sign-up form; draft generators and studio pages (shown only when needed)</td><td>Bot check, essential. The check token and your IP address are sent to Cloudflare for this check; Cloudflare may set a strictly necessary cookie for that check only.</td><td>A short period set by Cloudflare</td></tr>
+    </tbody>
+  </table>
+  <p>The names and lifetimes of any cookies Cloudflare Turnstile sets are decided by Cloudflare; see Cloudflare’s own privacy and cookie notices. If we start counting visits with Cloudflare Web Analytics, it sets no cookies and does not identify you. Stock images and videos in the studios load from Pexels’ servers (<code>images.pexels.com</code>, <code>videos.pexels.com</code>), so your IP address reaches Pexels.</p>
   <h3>How to delete them</h3>
   <ul>
     <li><strong>All at once:</strong> clear this site’s data (site data, cookies and stored data) in your browser settings. In Chrome you can also click the site icon in the address bar and open “Cookies and site data”.</li>
     <li><strong>sessionStorage:</strong> cleared automatically when you close the tab or the browser.</li>
     <li><strong>Session:</strong> logging out removes <code>smc-oturum</code>.</li>
     <li><strong>Brand voice:</strong> delete the copy in this browser with the “Delete profile” button in the Brand voice dialog. Change your account’s brand voice in the Brand voice tab of your account, or remove it by deleting your account.</li>
-    <li><strong>Your cookie choice:</strong> change it at any time with the “Cookie preferences” button at the bottom of the page.</li>
+    <li><strong>Cookie notice:</strong> if <code>smc-cerez</code> is deleted, the notice appears again. You can reopen it at any time with the “Cookie notice” button at the bottom of the page.</li>
   </ul>
 
   <h2 id="haklar">9. Your rights under KVKK</h2>
@@ -272,9 +296,10 @@
   <nav class="cg" aria-label="Corner Group companies"><p class="cg-bas">Corner Group companies</p><ul class="cg-liste"><li><a class="cg-cg" href="https://cornergroup.co/" target="_blank" rel="noopener"><b>Corner Group</b><span>B2B growth ecosystem</span></a></li><li><a class="cg-saas" href="https://saascorner.co/" target="_blank" rel="noopener"><b>SAAS Corner</b><span>B2B lead generation</span></a></li><li><a class="cg-sales" href="https://salescorner.co/" target="_blank" rel="noopener"><b>Sales Corner</b><span>Sales operations and outbound</span></a></li><li><a class="cg-crm" href="https://crmcorner.co/" target="_blank" rel="noopener"><b>CRM Corner</b><span>CRM and process automation</span></a></li><li><a class="cg-brand" href="https://brandcorner.co/" target="_blank" rel="noopener"><b>Brand Corner</b><span>Influencer marketing platform</span></a></li></ul></nav>
   <span>© 2026 Social Media Corner — a Corner Group company</span>
   <a href="/en/privacy" aria-current="page">KVKK privacy notice</a>
+  <a href="/en/privacy#cerez">Cookie Policy</a>
   <a href="/en/terms">Terms of Service</a>
   <a href="https://socialmediacorner.co/en/">socialmediacorner.co</a>
-  <div class="yasal-bant"><nav class="yasal-bag" aria-label="Legal"><a href="https://socialmediacorner.co/en/refund-policy">Delivery &amp; Refund Policy</a><a href="https://socialmediacorner.co/en/distance-sales-agreement">Distance Sales Agreement</a><a href="https://socialmediacorner.co/en/preliminary-information-form">Preliminary Information Form</a><a href="https://socialmediacorner.co/en/privacy-policy">Privacy Policy</a><a href="https://socialmediacorner.co/en/contact">Contact</a><a href="https://socialmediacorner.co/en/about">About</a></nav><p class="yasal-sirket">Social Media Corner is a brand of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ. Mehmet Ali Paşa Mah. Ogün Sok. No:1, Kocaeli, Türkiye · MERSIS No: 0735223096400001 · Tax ID: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="Pay with iyzico, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div>
+  <div class="yasal-bant"><nav class="yasal-bag" aria-label="Legal"><a href="https://socialmediacorner.co/en/refund-policy">Delivery &amp; Refund Policy</a><a href="https://socialmediacorner.co/en/distance-sales-agreement">Distance Sales Agreement</a><a href="https://socialmediacorner.co/en/preliminary-information-form">Preliminary Information Form</a><a href="https://socialmediacorner.co/en/privacy-policy">Privacy Policy</a><a href="https://socialmediacorner.co/en/contact">Contact</a><a href="https://socialmediacorner.co/en/about">About</a></nav><p class="yasal-sirket">Social Media Corner is a brand of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ. Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye · MERSIS No: 0735223096400001 · Maslak Tax Office · Tax ID: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="Pay with iyzico, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div>
 </footer>
 </body>
 </html>
