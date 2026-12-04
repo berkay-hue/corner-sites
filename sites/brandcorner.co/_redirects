@@ -47,6 +47,18 @@
 /distance-sales/      /distance-sales-agreement     301
 /on-bilgilendirme     /on-bilgilendirme-formu       301
 /on-bilgilendirme/    /on-bilgilendirme-formu       301
+/teslimat-ve-iade-sartlari    /iade-politikasi    301
+/teslimat-ve-iade-sartlari/   /iade-politikasi    301
+/teslimat                     /iade-politikasi    301
+/teslimat/                    /iade-politikasi    301
+/delivery-and-refund-policy   /refund-policy      301
+/delivery-and-refund-policy/  /refund-policy      301
+/delivery                     /refund-policy      301
+/delivery/                    /refund-policy      301
+/gizlilik                     /gizlilik-politikasi  301
+/gizlilik/                    /gizlilik-politikasi  301
+/about-us                     /about              301
+/about-us/                    /about              301
 
 # Dinamik kurallar en sonda: /resources/blog/<yazı>/ ara adım (/blog/<yazı>/) olmadan /blog/<yazı>'ya gider.
 /resources/blog/:slug.html  /blog/:slug  301
