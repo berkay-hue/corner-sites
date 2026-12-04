@@ -37,7 +37,7 @@
 
 <main id="icerik" class="belge" tabindex="-1">
   <h1>KVKK Aydınlatma Metni</h1>
-  <p class="belge-tarih">Son güncelleme: 4 Aralık 2026 · Metin sürümü: v7</p>
+  <p class="belge-tarih">Son güncelleme: 4 Aralık 2026 · Metin sürümü: v8</p>
   <p>Bu metin, Social Media Corner Stüdyo’yu (app.socialmediacorner.co) kullanırken kişisel verilerinin nasıl işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu’nun (KVKK) 10. maddesi uyarınca anlatır.</p>
 
   <section class="belge-ozet" aria-labelledby="ozet">
@@ -69,8 +69,8 @@
 
   <h2 id="sorumlu">1. Veri sorumlusu</h2>
   <p>SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ<br>
-  Mehmet Ali Paşa Mah. Ogün Sok. No:1, Kocaeli, Türkiye<br>
-  MERSİS: 0735223096400001 · Vergi No: 7352230964<br>
+  Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul<br>
+  MERSİS: 0735223096400001 · Maslak V.D. · Vergi No: 7352230964<br>
   E-posta: <a href="mailto:info@saascorner.co">info@saascorner.co</a></p>
   <p>Social Media Corner ve Stüdyo bu şirketin hizmetleridir. Metinde “biz” bu şirketi anlatır.</p>
 
@@ -163,7 +163,7 @@
   <h2 id="aktarim">5. Kimlere aktarıyoruz</h2>
   <p>Kişisel verilerin yalnız hizmeti sunmak için gerektiği kadar şu alıcılara aktarılır:</p>
   <ul>
-    <li><strong>Cloudflare, Inc. (ABD):</strong> barındırma, veritabanı, bot doğrulaması (Turnstile), çerezsiz ölçüm (Web Analytics) ve e-posta yönlendirme.</li>
+    <li><strong>Cloudflare, Inc. (ABD):</strong> barındırma, veritabanı, bot doğrulaması (Turnstile) ve e-posta yönlendirme.</li>
     <li><strong>Anthropic, PBC (ABD):</strong> yapay zekâ ile taslak üretimi. Ayrıntısı 6. bölümde.</li>
     <li><strong>Google LLC (Google Workspace):</strong> şifre sıfırlama gibi hesap e-postalarının gönderimi ve ekibimize iletilen form ve kayıt bildirimlerinin e-posta kutusunda tutulması.</li>
     <li><strong>iyzico Ödeme Hizmetleri A.Ş. (Türkiye):</strong> Ücretli plan için kartla ödeme yaptığında ödemenin alınması ve işlenmesi için. Kart bilgilerini doğrudan iyzico’nun ödeme ekranına girersin; kart bilgilerini biz görmeyiz ve saklamayız.</li>
@@ -198,37 +198,61 @@
   <p>Hesabını sildiğinde hesabına bağlı tüm kayıtlar hemen silinir. Bağlı platformların erişim anahtarları da silinir. Uygulamaya verdiğin izni LinkedIn, Instagram ya da TikTok ayarlarından ayrıca kaldırabilirsin. Güvenlik kayıtları ise 1 gün içinde kendiliğinden silinir.</p>
 
   <h2 id="cerez">8. Çerezler ve tarayıcında tutulanlar</h2>
-  <p>Bu bölüm aynı zamanda panelin <strong>Çerez Politikası</strong>’dır. Panel reklam, profilleme ya da izleme çerezi kullanmaz ve kendi çerezini koymaz; oturumun bile çerezde değil, tarayıcının yerel deposunda (localStorage ya da sessionStorage) durur. Aşağıdaki bilgiler yalnız panelin çalışması ve tercihlerini hatırlaması içindir. Bunlardan <code>smc-anon</code> ve <code>smc-oturum</code> isteklerle birlikte sunucumuza gider; <code>smc-ses-v1</code> içindeki marka sesi profili de taslak isteğiyle birlikte gönderilir. Ötekiler tarayıcından çıkmaz.</p>
-  <p>Ziyaretleri Cloudflare Web Analytics ile çerezsiz ölçeriz. Giriş ve kayıt formlarındaki Cloudflare Turnstile bot doğrulaması, yalnız bu doğrulama için Cloudflare’in zorunlu çerezlerini kullanabilir (5. bölüm).</p>
-  <p>Çerez bandında “Kabul ediyorum” ya da “Yalnız zorunlu” seçebilirsin. Bugün zorunlu olmayan bir çerez kullanmadığımız için iki seçim de panelin çalışmasını değiştirmez; seçimin yalnız kaydedilir. İleride isteğe bağlı bir çerez eklersek bu metni güncelleriz ve senden yeniden onay isteriz.</p>
-  <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Çerez tercihlerini aç</button></p>
+  <p>Bu bölüm aynı zamanda panelin <strong>Çerez Politikası</strong>’dır. Panel reklam, profilleme ya da izleme çerezi kullanmaz ve kendi çerezini koymaz; oturumun bile çerezde değil, tarayıcının yerel deposunda (localStorage ya da sessionStorage) durur. Aşağıdakilerin hepsi panelin çalışması ya da senin seçtiğin ayarları hatırlaması için gereklidir; bu yüzden ayrıca onay istemiyoruz. Tabloda isteklerle sunucumuza gittiği yazmayanlar tarayıcından çıkmaz. Ana sitenin (socialmediacorner.co) çerezleri için <a href="https://socialmediacorner.co/cerez-politikasi">Çerez Politikası</a> sayfasına bak.</p>
+  <p>Sayfanın altındaki çerez bildirimi yalnız bilgi verir; “Anladım”a bastığında bildirim kapanır ve bu bilgi <code>smc-cerez</code> içinde saklanır. İleride zorunlu olmayan bir çerez ya da araç eklersek bu metni güncelleriz ve ondan önce senden onay isteriz.</p>
+  <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Çerez bildirimini aç</button></p>
 
   <h3 id="tarayici">Zorunlu: panelin çalışması için</h3>
-  <ul>
-    <li><code>smc-cerez</code> (localStorage): çerez bandındaki seçimin (<code>all</code> ya da <code>ess</code>). Bant her sayfada yeniden çıkmasın diye.</li>
-    <li><code>smc-oturum</code>: oturum anahtarın. “Beni hatırla”yı seçtiysen localStorage’da çıkış yapana kadar, seçmediysen sessionStorage’da sekme kapanana kadar tutulur.</li>
-    <li><code>smc-anon</code> (localStorage): rastgele tarayıcı kimliği. İsteklerle birlikte gönderilir; adını ya da e-postanı içermez.</li>
-    <li><code>smc-son</code> (localStorage): son taslak üretilen gün.</li>
-    <li><code>smc-acik</code> (localStorage): taslak üretiminin açık olduğu bilgisi. Servis kapalı yanıtı gelince silinir.</li>
-    <li><code>smc-uyelik</code> (sessionStorage): üyeliğin şu an açık olup olmadığı. Ana sayfadaki “14 gün ücretsiz dene” kartı için en çok 10 dakika tutulur, sekme kapanınca silinir.</li>
-    <li><code>smc-hesap-not</code> (sessionStorage): hesap ekranlarında bir kez gösterilecek kısa bildirim, örneğin “Çıkış yaptın.” Sekme kapanınca silinir.</li>
-  </ul>
-  <h3>Tercihler: senin seçtiğin ayarlar</h3>
-  <ul>
-    <li><code>smc-tema</code>, <code>smc-dil</code> (localStorage): tema ve dil tercihin.</li>
-    <li><code>smc-ray</code> (localStorage): masaüstünde sol menüyü daralttıysan bu tercih.</li>
-    <li><code>smc-ses-v1</code> (localStorage): Marka sesi penceresinde girdiğin profil. Bu tarayıcıda saklanır; taslak isteğiyle birlikte sunucumuza gönderilir. Giriş yaptıysan kaydettiğinde bir kısmı hesabındaki marka sesine de yazılır (yukarıya bak).</li>
-    <li><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code> (localStorage): Video ve Görsel stüdyosunda seçtiğin şablon, en-boy oranı, renkler, marka adı ve kullanıcı adı.</li>
-    <li><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code> (localStorage): stok görsel kullanıp kullanmama tercihin.</li>
-    <li><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code> (sessionStorage): bir araçtan ötekine geçerken ya da sayfa yenilenince konunun ve kancanın kaybolmaması için. Sekme kapanınca silinir.</li>
-  </ul>
+  <table>
+    <thead><tr><th scope="col">Ad</th><th scope="col">Depo</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
+    <tbody>
+      <tr><td><code>smc-cerez</code></td><td>localStorage</td><td>Çerez bildirimini kapattığın bilgisi; bildirim her sayfada yeniden çıkmasın diye.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-oturum</code></td><td>localStorage / sessionStorage</td><td>Oturum anahtarın. İsteklerle birlikte sunucumuza gider. “Beni hatırla”yı seçtiysen localStorage’da, seçmediysen sessionStorage’da tutulur.</td><td>Çıkış yapana kadar ya da sekme kapanana kadar</td></tr>
+      <tr><td><code>smc-anon</code></td><td>localStorage</td><td>Rastgele tarayıcı kimliği. Kullanım sınırı için isteklerle birlikte gönderilir; adını ya da e-postanı içermez.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-son</code></td><td>localStorage</td><td>Son taslak üretilen gün. Bundan yalnız kaba bir geri dönüş aralığı (ör. “bugün”, “2–7 gün önce”) hesaplanıp isteklerle gönderilir; tarihin kendisi gönderilmez.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-acik</code></td><td>localStorage</td><td>Taslak üretiminin açık olduğu bilgisi.</td><td>Servis kapalı yanıtı gelene kadar</td></tr>
+      <tr><td><code>smc-yerel-sahip</code></td><td>localStorage</td><td>Bu tarayıcıdaki kayıtların hangi hesaba ait olduğu; başka hesapla girince öncekinin yerel verisi silinsin diye.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-yerel-yenile</code></td><td>sessionStorage</td><td>Hesap değişince sayfanın art arda yenilenmesini önleyen kısa kilit.</td><td>30 saniye ya da sekme kapanana kadar</td></tr>
+      <tr><td><code>smc-dogrula-bilet</code></td><td>sessionStorage</td><td>E-posta doğrulama adımının bileti.</td><td>Sekme kapanana kadar</td></tr>
+      <tr><td><code>smc-uyelik</code></td><td>sessionStorage</td><td>Üyeliğin şu an açık olup olmadığı; üyelik kartını doğru göstermek için.</td><td>En çok 10 dakika ya da sekme kapanana kadar</td></tr>
+      <tr><td><code>smc-hesap-not</code></td><td>sessionStorage</td><td>Hesap ekranlarında bir kez gösterilecek kısa bildirim, örneğin “Çıkış yaptın.”</td><td>Sekme kapanana kadar</td></tr>
+      <tr><td><code>studyo-bekleyen-blog</code></td><td>localStorage</td><td>Sürmekte olan blog yazısı işi; sayfa yenilense de sonucu alabilmen için.</td><td>İş bitene kadar</td></tr>
+    </tbody>
+  </table>
+  <h3>İşlevsel: senin seçtiğin ayarlar ve kaldığın yer</h3>
+  <table>
+    <thead><tr><th scope="col">Ad</th><th scope="col">Depo</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
+    <tbody>
+      <tr><td><code>smc-tema</code>, <code>smc-dil</code></td><td>localStorage</td><td>Tema ve dil tercihin.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-ray</code></td><td>localStorage</td><td>Masaüstünde sol menüyü daralttıysan bu tercih.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-ses-v1</code></td><td>localStorage</td><td>Marka sesi penceresinde girdiğin profil. Taslak isteğiyle birlikte sunucumuza gönderilir; giriş yaptıysan kaydettiğinde bir kısmı hesabındaki marka sesine de yazılır (yukarıya bak).</td><td>“Profili sil”e basana kadar</td></tr>
+      <tr><td><code>smc-ses-secim</code></td><td>localStorage</td><td>Seslendirme için seçtiğin ses.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td>localStorage</td><td>Video ve Görsel stüdyosunda seçtiğin şablon, en-boy oranı, renkler, marka adı ve kullanıcı adı.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td>localStorage</td><td>Stüdyolarda stok görsel kullanıp kullanmama tercihin.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-onz-sessiz</code></td><td>localStorage</td><td>Video önizlemesinin sessiz açılma tercihi.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-kelime-hizi</code></td><td>localStorage</td><td>Seslendirmenin dile göre ölçülen konuşma hızı; altyazı zamanlaması için.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-alakasiz-not</code></td><td>localStorage</td><td>“Alakasız mı?” ipucunu kapattığın bilgisi.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>studyo-son-*</code></td><td>localStorage</td><td>Her stüdyoda son ürettiğin sonuç; sayfaya dönünce kaybolmasın diye.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>studyo-medya-*</code></td><td>localStorage</td><td>Bir taslağa seçtiğin görsel ve video düzeni.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td>localStorage</td><td>Chatbot sayfasında seçtiğin bot ve açık sekme.</td><td>Silinene kadar</td></tr>
+      <tr><td><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td>sessionStorage</td><td>Bir araçtan ötekine geçerken ya da sayfa yenilenince konunun ve kancanın kaybolmaması için.</td><td>Sekme kapanana kadar</td></tr>
+    </tbody>
+  </table>
+  <h3 id="ucuncu">Üçüncü taraflar</h3>
+  <table>
+    <thead><tr><th scope="col">Hizmet</th><th scope="col">Nerede</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
+    <tbody>
+      <tr><td>Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td>Kayıt formu; taslak üreten araç ve stüdyo sayfaları (yalnız gerekirse görünür)</td><td>Bot doğrulaması, zorunlu. Doğrulama anahtarı ve IP adresin bu kontrol için Cloudflare’e iletilir; Cloudflare yalnız bu doğrulama için zorunlu çerez koyabilir.</td><td>Cloudflare’in belirlediği kısa süre</td></tr>
+    </tbody>
+  </table>
+  <p>Cloudflare Turnstile’ın koyabileceği çerezlerin adını ve süresini Cloudflare belirler; ayrıntılar Cloudflare’in kendi gizlilik ve çerez açıklamalarındadır. Ziyaret sayısını ölçmek için ileride Cloudflare Web Analytics kullanırsak bu araç çerez koymaz ve seni tanımlamaz. Stüdyolardaki stok görseller ve videolar Pexels’in sunucularından (<code>images.pexels.com</code>, <code>videos.pexels.com</code>) yüklenir; bu sırada IP adresin Pexels’e ulaşır.</p>
   <h3>Nasıl silinir</h3>
   <ul>
     <li><strong>Hepsi birden:</strong> tarayıcının ayarlarından bu sitenin verilerini (site verileri, çerezler ve depolanan veriler) sil. Chrome’da adres çubuğundaki site simgesine tıklayıp “Çerezler ve site verileri” bölümünden de yapabilirsin.</li>
     <li><strong>sessionStorage:</strong> sekmeyi ya da tarayıcıyı kapatınca kendiliğinden silinir.</li>
     <li><strong>Oturum:</strong> çıkış yaptığında <code>smc-oturum</code> silinir.</li>
     <li><strong>Marka sesi:</strong> Tarayıcıdaki kopyayı Marka sesi penceresindeki “Profili sil” düğmesiyle silebilirsin. Hesabındaki marka sesini hesap ekranındaki Marka sesi sekmesinden değiştirebilir ya da hesabını silerek kaldırabilirsin.</li>
-    <li><strong>Çerez seçimin:</strong> sayfanın altındaki “Çerez tercihleri” düğmesiyle istediğin zaman değiştirebilirsin.</li>
+    <li><strong>Çerez bildirimi:</strong> <code>smc-cerez</code> silinirse bildirim yeniden görünür. Sayfanın altındaki “Çerez bildirimi” düğmesiyle istediğin zaman yeniden açabilirsin.</li>
   </ul>
 
   <h2 id="haklar">9. KVKK kapsamındaki hakların</h2>
@@ -272,9 +296,10 @@
   <nav class="cg" aria-label="Corner Group şirketleri"><p class="cg-bas">Corner Group şirketleri</p><ul class="cg-liste"><li><a class="cg-cg" href="https://cornergroup.co/" target="_blank" rel="noopener"><b>Corner Group</b><span>B2B büyüme ekosistemi</span></a></li><li><a class="cg-saas" href="https://saascorner.co/" target="_blank" rel="noopener"><b>SAAS Corner</b><span>B2B müşteri bulma</span></a></li><li><a class="cg-sales" href="https://salescorner.co/" target="_blank" rel="noopener"><b>Sales Corner</b><span>Satış operasyonu ve outbound</span></a></li><li><a class="cg-crm" href="https://crmcorner.co/" target="_blank" rel="noopener"><b>CRM Corner</b><span>CRM ve süreç otomasyonu</span></a></li><li><a class="cg-brand" href="https://brandcorner.co/" target="_blank" rel="noopener"><b>Brand Corner</b><span>Influencer pazarlama platformu</span></a></li></ul></nav>
   <span>© 2026 Social Media Corner — bir Corner Group şirketi</span>
   <a href="/kvkk" aria-current="page">KVKK Aydınlatma Metni</a>
+  <a href="/kvkk#cerez">Çerez Politikası</a>
   <a href="/kosullar">Hizmet Şartları</a>
   <a href="https://socialmediacorner.co/">socialmediacorner.co</a>
-  <div class="yasal-bant"><nav class="yasal-bag" aria-label="Yasal"><a href="https://socialmediacorner.co/iade-politikasi">Teslimat ve İade Şartları</a><a href="https://socialmediacorner.co/mesafeli-satis-sozlesmesi">Mesafeli Satış Sözleşmesi</a><a href="https://socialmediacorner.co/on-bilgilendirme-formu">Ön Bilgilendirme Formu</a><a href="https://socialmediacorner.co/gizlilik-politikasi">Gizlilik Politikası</a><a href="https://socialmediacorner.co/iletisim">İletişim</a><a href="https://socialmediacorner.co/hakkimizda">Hakkımızda</a></nav><p class="yasal-sirket">Social Media Corner, SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ'nin markasıdır. Mehmet Ali Paşa Mah. Ogün Sok. No:1, Kocaeli, Türkiye · MERSİS: 0735223096400001 · Vergi No: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="iyzico ile Öde, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div>
+  <div class="yasal-bant"><nav class="yasal-bag" aria-label="Yasal"><a href="https://socialmediacorner.co/iade-politikasi">Teslimat ve İade Şartları</a><a href="https://socialmediacorner.co/mesafeli-satis-sozlesmesi">Mesafeli Satış Sözleşmesi</a><a href="https://socialmediacorner.co/on-bilgilendirme-formu">Ön Bilgilendirme Formu</a><a href="https://socialmediacorner.co/gizlilik-politikasi">Gizlilik Politikası</a><a href="https://socialmediacorner.co/iletisim">İletişim</a><a href="https://socialmediacorner.co/hakkimizda">Hakkımızda</a></nav><p class="yasal-sirket">Social Media Corner, SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ'nin markasıdır. Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul · MERSİS: 0735223096400001 · Maslak V.D. · Vergi No: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="iyzico ile Öde, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div>
 </footer>
 </body>
 </html>
