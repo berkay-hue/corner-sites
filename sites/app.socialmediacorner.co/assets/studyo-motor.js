@@ -356,18 +356,27 @@
   function isVid(x) { return typeof HTMLVideoElement !== 'undefined' && x instanceof HTMLVideoElement; }
   function vidList(P) { const a = []; P.scenes.forEach(function (s) { if (isVid(s.img) && a.indexOf(s.img) < 0) a.push(s.img); }); return a; }
   function vidPause(P) { vidList(P).forEach(function (v) { try { v.pause(); } catch (e) { /* yok */ } }); }
+  /* Klip, sahnenin ekranda kaldığı süreden (sahne + sonraki geçiş) en çok VID_HOLD sn kısaysa başa sarmaz: son karesi tutulur
+     (kısa donma çoğunlukla geçişin altında kalır; başa sarınca ilk kare bir an görünüp "uyumsuz klip" gibi duruyordu).
+     Daha kısa klip eskisi gibi döner. Döngüye motor karar verir: v.loop her eşitlemede buna göre ayarlanır.
+     1,2 = yaklaşık 1 sn + Pexels'in klip süresini tam saniyeye yuvarlama payı; studyo-kurgu.js'teki VID_TUT ile aynı kalmalı. */
+  const VID_HOLD = 1.2;
+  function vidSpan(P, j) { return P.scenes[j].secs + (j < P.scenes.length - 1 ? P.tpl.tr : 0); }
   function syncVid(P, gt, playing, onSeek) {
     const vs = vidList(P); if (!vs.length) return;
     const g = clamp(+gt || 0, 0, P.total), i = sceneIndex(P, g), local = g - P.starts[i], want = new Map();
-    if (isVid(P.scenes[i].img)) want.set(P.scenes[i].img, local);
-    if (i > 0 && local < P.tpl.tr && isVid(P.scenes[i - 1].img) && !want.has(P.scenes[i - 1].img)) want.set(P.scenes[i - 1].img, P.scenes[i - 1].secs + local);
+    if (isVid(P.scenes[i].img)) want.set(P.scenes[i].img, [local, vidSpan(P, i)]);
+    if (i > 0 && local < P.tpl.tr && isVid(P.scenes[i - 1].img) && !want.has(P.scenes[i - 1].img)) want.set(P.scenes[i - 1].img, [P.scenes[i - 1].secs + local, vidSpan(P, i - 1)]);
     vs.forEach(function (v) {
       if (!want.has(v)) { if (!v.paused) try { v.pause(); } catch (e) { /* yok */ } return; }
-      const d = v.duration > 0 && isFinite(v.duration) ? v.duration : 0, tg = d ? want.get(v) % d : want.get(v);
-      let off = Math.abs((v.currentTime || 0) - tg); if (d) off = Math.min(off, d - off);
+      const d = v.duration > 0 && isFinite(v.duration) ? v.duration : 0, w = want.get(v)[0], wrap = d > 0 && want.get(v)[1] - d > VID_HOLD + 0.01;
+      if (d && v.loop !== wrap) v.loop = wrap;
+      const hold = d > 0 && !wrap && w >= d - 0.05, tg = hold ? Math.max(0, d - 0.05) : wrap ? w % d : w, bitti = !!v.ended;
+      let off = Math.abs((v.currentTime || 0) - tg); if (wrap) off = Math.min(off, d - off);
       if (playing) {
-        if (off > 0.3 && !v.seeking) { try { v.currentTime = tg; } catch (e) { /* yok */ } }
-        if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(function () { /* otomatik oynatma engeli: kare yine çizilir */ }); }
+        if ((off > 0.3 || bitti && !hold) && !v.seeking) { try { v.currentTime = tg; } catch (e) { /* yok */ } }
+        // Son kare tutulurken ve bitmiş klip geri sarılırken play() yok: bitmiş klipte play() başa sarar (sonraki karede oynar).
+        if (v.paused && !hold && !bitti) { const pr = v.play(); if (pr && pr.catch) pr.catch(function () { /* otomatik oynatma engeli: kare yine çizilir */ }); }
       } else {
         if (!v.paused) try { v.pause(); } catch (e) { /* yok */ }
         if (off > 0.04) { try { v.currentTime = tg; if (onSeek) onSeek(v); } catch (e) { /* yok */ } }
@@ -729,7 +738,7 @@
   };
 
   const TPL = { kinetik: T_KINETIK, slayt: T_SLAYT, altyazi: T_ALTYAZI, minimal: T_MINIMAL, kart: T_KART };
-  const templates = Object.keys(TPL).map(function (k) { const t = TPL[k]; return { id: t.id, name_tr: t.name_tr, name_en: t.name_en, font: t.font, palette: t.palette }; });
+  const templates = Object.keys(TPL).map(function (k) { const t = TPL[k]; return { id: t.id, name_tr: t.name_tr, name_en: t.name_en, font: t.font, palette: t.palette, tr: t.tr }; });
 
   /* ---------- Proje normalleştirme ---------- */
   function isDrawable(x) { return !!x && typeof x === 'object' && imgW(x) > 0; }

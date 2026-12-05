@@ -73,9 +73,10 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "ap16", "studyo-kabuk.js": "ap16", "studyo-kurgu.js": "ap16", "studyo-medya.js": "ap9", "studyo-motor.js": "ap11",
-    "studyo-blog.js": "ap9", "studyo-linkedin.js": "ap9", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "ap20", "ust-hesap.js": "ap10", "studyo-hesap.css": "ap9",
+    "studyo.css": "ap17", "studyo-kabuk.js": "ap17", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
+    "studyo-blog.js": "ap9", "studyo-linkedin.js": "ap10", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "ap21", "ust-hesap.js": "ap11", "studyo-hesap.css": "ap10",
+    "panel.css": "ak3", "studyo-kuyruk.css": "ak7", "studyo-linkedin.css": "ap1", "theme.js": "ak1", "smc-admin.css": "a20",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -95,6 +96,19 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-medya.js"], 4);
   assert.equal(sayi["smc-ses.js"], 12);
   assert.equal(sayi["smc-ses-hazir.js"], 8);
+  /* theme.js her sayfada, sürümlü; panel.css her sayfada statik bağlı */
+  const hepsi = htmller().length;
+  assert.equal(sayi["theme.js"], hepsi);
+  assert.equal(sayi["panel.css"], hepsi);
+  assert.equal(sayi["studyo-linkedin.css"], 2);
+  assert.equal(sayi["studyo-kuyruk.css"], 2);
+  assert.equal(sayi["smc-admin.css"], 1);
+  /* JS içine gömülü sürümler HTML'dekiyle aynı: panel.js → panel.css, theme.js → panel.js (tek enjeksiyon, sürümlü) */
+  const PANEL = oku("assets/panel.js"), TEMA = oku("assets/theme.js");
+  assert.deepEqual(PANEL.match(/\/assets\/panel\.css[^'"]*/g), ["/assets/panel.css", "/assets/panel.css?v=" + beklenen["panel.css"]]);
+  assert.ok(PANEL.includes(`link[rel="stylesheet"][href^="/assets/panel.css"]`));
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=ak3"]);
+  assert.ok(TEMA.includes(`document.querySelector('script[src^="/assets/panel.js"]')`));
 });
 
 test("css: video ve görsel modunda .st-izgara esnek sütunu align-items:stretch (start kalırsa container-type:inline-size olan .st-onizle 0px'e çöker)", () => {

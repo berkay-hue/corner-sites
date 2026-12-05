@@ -59,6 +59,37 @@ function sureSoz(t){t=Math.max(0,Math.round(t));return EN?t+(t===1?' second':' s
 function kis(x){x=Number(x)||3.5;return Math.min(15,Math.max(1.5,Math.round(x*2)/2))}
 function iki(n){return n<10?'0'+n:''+n}
 function oranSayi(a){var x=String(a).split(':');return (+x[0]||1)/(+x[1]||1)}
+/* 05.12 video uyumu. Oran sınıfı |ln(klip oranı / kare oranı)| üzerinden; eşikler sunucudaki stockFit ile aynı (generate.js STOCK_FIT).
+   0 = kırpma fark edilmez, 1 = az kırpılır, 2 = belirgin kırpılır (yalnız son çare), 3 = uymaz (otomatik seçilmez). Ölçü bilinmiyorsa 2. */
+var VID_ESIK=[0.23,0.36,0.58];
+function vidOran(v){
+  if(!v)return 0;
+  var f=v.file||{},c=[[v.fw,v.fh],[f.width,f.height],[v.w,v.h],[v.width,v.height]],k,a,b;
+  for(k=0;k<c.length;k++){a=+c[k][0];b=+c[k][1];if(a>0&&b>0)return a/b}
+  return 0;
+}
+function vidSapma(v,a){var r=vidOran(v);return r>0?Math.abs(Math.log(r/oranSayi(a))):-1}
+function vidOranSinif(v,a){var x=vidSapma(v,a);return x<0?2:x<=VID_ESIK[0]?0:x<=VID_ESIK[1]?1:x<=VID_ESIK[2]?2:3}
+function vidKirpilir(v,a){return vidSapma(v,a)>VID_ESIK[1]}
+/* Klip, sahne süresi + bir sonraki sahneye geçiş boyunca oynar (motor syncVid). Geçiş süresi şablondan; eski motor vermezse 0,7 sn. */
+function vidGecis(){var t=st&&M&&M.templates?tplO(st.t.template):null,x=t?+t.tr:NaN;return x>=0?x:0.7}
+function vidKalis(s){
+  var n=st?st.sahneler.indexOf(s):-1,son=n>=0&&n===st.sahneler.length-1;
+  return (+(s&&s.secs)||0)+(son?0:vidGecis());
+}
+function vidGerek(s){return vidKalis(s)+0.3}
+/* Süre sınıfı: 0 = yeter, 1 = biraz kısa (motor son kareyi tutar, başa sarmaz), 2 = daha kısa (başa sarar; son çare), 3 = çok kısa (seçilmez).
+   Yüklü klipte gerçek süre (el.duration) motorla aynı ölçülür: eksik VID_TUT'u (motordaki VID_HOLD) aşmıyorsa 1, pay eklenmez.
+   Adayda yalnız Pexels'in tam saniyeye yuvarladığı süre vardır: 0,3 sn pay eklenir ve en çok 1 sn kısa olan 1 sayılır
+   (yuvarlama payıyla gerçek eksik VID_TUT'u aşmaz). Süre bilinmiyorsa 1. */
+var VID_TUT=1.2;
+function vidSureSinif(v,s){
+  var e=v&&v.el,ger=!!e&&e.duration>0&&isFinite(e.duration),du=ger?e.duration:+(v&&(v.duration||v.dur))||0,g=ger?vidKalis(s):vidGerek(s);
+  if(!(du>0))return 1;
+  return du>=g?0:du>=g-(ger?VID_TUT+0.01:1)?1:du>=Math.max(2,0.75*g)?2:3;
+}
+/* /gen/stock secs parametresi: 0,5..60, en çok bir ondalık */
+function vidSnParam(n){n=+n;return n>0?String(Math.min(60,Math.max(0.5,Math.round(n*10)/10))):''}
 function nesne(){return EN?'scene':'sahne'}
 function birim(n){return VID?(EN?n+(n===1?' scene':' scenes'):n+' sahne'):(EN?n+(n===1?' slide':' slides'):n+' slayt')}
 function tekil(i){return VID?T((i+1)+'. sahne','Scene '+(i+1)):T((i+1)+'. slayt','Slide '+(i+1))}
@@ -872,7 +903,7 @@ function sesOlustur(){
       if(gec){
         var hd=Math.min(15,Math.max(x.s.secs,Math.ceil((b.duration+0.4)*2-1e-6)/2));
         if(b.duration+0.4>15.01)uzun.push(i);
-        if(hd!==x.s.secs){x.s.secs=hd;var gi=R.liste&&R.liste.querySelector('#kr-'+MOD+'-sn-'+i);if(gi)gi.value=String(hd);var ks=R.kareler&&R.kareler[i]&&R.kareler[i].querySelector('.kr-kare-sn');if(ks)ks.textContent=sn(hd)}
+        if(hd!==x.s.secs){x.s.secs=hd;var gi=R.liste&&R.liste.querySelector('#kr-'+MOD+'-sn-'+i);if(gi)gi.value=String(hd);var ks=R.kareler&&R.kareler[i]&&R.kareler[i].querySelector('.kr-kare-sn');if(ks)ks.textContent=sn(hd);vidSureBak()}
       }
       sesIlerle(k,n);guncelle();
     },function(e){
@@ -1021,7 +1052,7 @@ function tasarimKur(){
     g2.appendChild(x.k);
   });
   f2.appendChild(g2);
-  R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse karttan değiştir.','Aspect ratio changed; photos are cropped to fit. Swap one from its card if needed.'));
+  R.kirpNot=el('p','ipucu kr-kirp-not',VID?T('Oran değişti; fotoğraf ve videolar yeni orana göre kırpılır. Gerekirse “Medyayı değiştir”den düzelt.','Aspect ratio changed; photos and videos are cropped to fit. Fix any with “Swap media” if needed.'):T('Oran değişti; fotoğraflar yeni orana göre kırpılır. Gerekirse karttan değiştir.','Aspect ratio changed; photos are cropped to fit. Swap one from its card if needed.'));
   R.kirpNot.hidden=true;f2.appendChild(R.kirpNot);ic.appendChild(f2);
 
   var f3=alanGrubu(T('Renk paleti','Colour palette'),'kr-paletler');var g3=el('div','kr-palet-izgara');R.paletRadyo=[];
@@ -1058,7 +1089,7 @@ function oranSec(a){
     if(st.t.aspect!==a){
       st.t.aspect=a;oranYaz();if(st.oynat)st.oynat.resize();
       var r=kok.querySelector('input[name="kr-'+MOD+'-oran"][value="'+a+'"]');if(r&&!r.checked)r.checked=true;
-      guncelle({tercih:true});kirpNot();
+      guncelle({tercih:true});kirpNot();vidOranDegis();
     }
   }else{
     var tr=tercihOku();tr.aspect=a;try{S.depo(TK,JSON.stringify(tr))}catch(e){}
@@ -1073,7 +1104,8 @@ function oranCipYaz(a){
 }
 function kirpNot(){
   if(!R.kirpNot||!st)return;
-  R.kirpNot.hidden=!st.sahneler.some(function(s){return s.gorsel||s.bekleyen});
+  var a=st.t.aspect;
+  R.kirpNot.hidden=!st.sahneler.some(function(s){return s.gorsel||s.bekleyen||s.video&&vidKirpilir(s.video,a)});
 }
 if(OC&&VID){
   oranCipYaz(ORANLAR.indexOf(tercihOku().aspect)>=0?tercihOku().aspect:'9:16');
@@ -1308,7 +1340,7 @@ function listeKur(){
       var si=el('input','st-girdi kr-sn');si.type='number';si.id=sid;si.min='1.5';si.max='15';si.step='0.5';si.value=String(s.secs);si.inputMode='decimal';
       si.setAttribute('aria-describedby',sid+'-b');
       var sb=el('span','kr-sn-b',T('sn','s'));sb.id=sid+'-b';
-      si.addEventListener('change',function(){var v=kis(si.value);s.secs=v;si.value=String(v);var ks=R.kareler&&R.kareler[i]&&R.kareler[i].querySelector('.kr-kare-sn');if(ks)ks.textContent=sn(v);guncelle()});
+      si.addEventListener('change',function(){var v=kis(si.value);s.secs=v;si.value=String(v);var ks=R.kareler&&R.kareler[i]&&R.kareler[i].querySelector('.kr-kare-sn');if(ks)ks.textContent=sn(v);guncelle();vidSureIsle(true)});
       sk.appendChild(sl);sk.appendChild(si);sk.appendChild(sb);ust.appendChild(sk);
     }
     var ar=el('div','kr-so-arac');
@@ -1414,7 +1446,10 @@ function videoSatir(s,i){
   var v=s.video,k=el('div','kr-so-gorsel kr-so-gorsel-var kr-so-video');
   if(v.poster){var im=el('img','kr-gorsel-kucuk');im.src=v.poster;im.alt='';im.width=44;im.height=44;im.decoding='async';k.appendChild(im)}
   else k.appendChild(ikon('oynat','ikon-dolu'));
-  k.appendChild(vidKunye(v));
+  var kn=vidKunye(v);k.appendChild(kn);
+  /* klip sahneden belirgin kısa: başa sarar. İpucu künyenin içinde (ayrı ızgara hücresi açmaz) */
+  s.vkisa=vidSureSinif(v,s)>=2;
+  if(s.vkisa){kn.appendChild(el('br'));kn.appendChild(el('span','kr-video-kisa',T('Video sahneden kısa, başa sarar. Daha uzun bir klip seç ya da sahne süresini kısalt.','This clip is shorter than the scene, so it loops. Pick a longer clip or shorten the scene.')))}
   var ar=el('div','kr-gorsel-arac');
   /* E5: elle değiştirme (seçici Video sekmesiyle açılır) ve aynı aramanın sıradaki klibi */
   if(stokVar()){
@@ -1510,6 +1545,9 @@ function medyaSatir(s,i){
   else{var sw=el('span','kr-medya-renk');sw.setAttribute('aria-hidden','true');if(t==='video')sw.appendChild(ikon('video'));k.appendChild(sw)}
   var bl=el('div','kr-medya-bilgi');bl.appendChild(el('span','kr-medya-tur',medyaAd(t)));
   if(t==='video')bl.appendChild(vidKunye(s.video));else if(t==='foto')bl.appendChild(kunye(s.gorsel));
+  /* klip sahneden belirgin kısa: başa sarar. İpucu künyenin kardeşi (künye tek satır + üç nokta; içine konursa kesilir) */
+  s.vkisa=t==='video'&&vidSureSinif(s.video,s)>=2;
+  if(s.vkisa)bl.appendChild(el('span','kr-video-kisa',T('Video sahneden kısa, başa sarar. Daha uzun bir klip seç ya da sahne süresini kısalt.','This clip is shorter than the scene, so it loops. Pick a longer clip or shorten the scene.')));
   k.appendChild(bl);
   var b=dugme('btn-hafif kr-gorsel-degis','resim',T('Medya','Media'));b.appendChild(el('span','sr',' · '+tekil(i)));b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','kr-degis');
   b.addEventListener('click',function(){alakasizKapat();degisAc(i,b)});k.appendChild(b);
@@ -1821,13 +1859,15 @@ function ara(sayfa){
   var x=SK,qq=x.q.value.trim();
   if(!qq){x.q.focus();seciciDurum('bos',T('Aramak için bir kelime yaz.','Type a word to search.'));x.izgara.textContent='';x.daha.hidden=true;return}
   var vid=x.tur==='video',lg=x.qEn&&qq===x.qEn?'en':(EN?'en':'tr');
-  var yon=stokYonu(),an=(vid?'v|':'')+qq.toLocaleLowerCase(EN?'en':'tr')+'|'+yon+'|'+sayfa+'|'+lg;
+  /* video: kare oranı ve sahne süresi de gider (sunucu uyuma göre sıralar); oran önbellek anahtarında, süre değil (aynı arama yeniden sayılmasın) */
+  var yon=stokYonu(),asp=vid?st.t.aspect:'',ss=vid?st.sahneler[x.i]:null,sv=ss?vidSnParam(ss.secs):'';
+  var an=(vid?'v|'+asp+'|':'')+qq.toLocaleLowerCase(EN?'en':'tr')+'|'+yon+'|'+sayfa+'|'+lg;
   if(x.ac){try{x.ac.abort()}catch(e){}}
   var sira=++x.sira,ac=window.AbortController?new AbortController():null;x.ac=ac;
   seciciDurum('');x.daha.hidden=true;
   if(sayfa===1){x.sonuc=[];iskelet()}else{pasif(x.daha,true);x.daha.hidden=false;x.daha.setAttribute('aria-busy','true')}
   x.durum.textContent=vid?T('Videolar yükleniyor…','Loading videos…'):T('Görseller yükleniyor…','Loading images…');
-  var pr=x.onbellek[an]?Promise.resolve(x.onbellek[an]):S.stok((vid?'type=video&':'')+'q='+encodeURIComponent(qq)+'&orientation='+yon+'&page='+sayfa+'&lang='+lg,ac);
+  var pr=x.onbellek[an]?Promise.resolve(x.onbellek[an]):S.stok((vid?'type=video&':'')+'q='+encodeURIComponent(qq)+'&orientation='+yon+(vid?'&aspect='+encodeURIComponent(asp)+(sv?'&secs='+sv:''):'')+'&page='+sayfa+'&lang='+lg,ac);
   pr.then(function(r){
     if(sira!==x.sira)return;x.ac=null;x.onbellek[an]=r;
     var ph=vid?(Array.isArray(r.videos)?r.videos.filter(vidGecerli):[]):Array.isArray(r.photos)?r.photos:[],ilkYeni=x.sonuc.length;
@@ -1869,10 +1909,16 @@ function izgaraYaz(ilkYeni,ekle){
   x.sonuc.slice(ilkYeni).forEach(function(p,k){
     var j=ilkYeni+k,b=el('button','kr-stok-foto');b.type='button';b.tabIndex=-1;
     if(x.tur==='video'){
-      var vu=String(p.user||'Pexels'),du=+(p.duration||p.dur)||0;
-      b.setAttribute('aria-label',T('Video · '+sure(du)+' · '+vu,'Video · '+sure(du)+' · by '+vu));
+      var vu=String(p.user||'Pexels'),du=+(p.duration||p.dur)||0,ss=st.sahneler[x.i],rz=[],rm='';
+      /* uyum rozetleri: belirgin kırpılacak, sahneden kısa (başa sarar), başka sahnede kullanılıyor. Metin aria-label'a da eklenir */
+      if(vidKirpilir(p,st.t.aspect))rz.push([T('Kırpılır','Cropped'),1]);
+      if(ss&&vidSureSinif(p,ss)>=2)rz.push([T('Sahneden kısa','Shorter than scene'),1]);
+      if(st.sahneler.some(function(y,n){return n!==x.i&&!!y.video&&String(y.video.id)===String(p.id)})){rz.push([T('Kullanılıyor','In use'),0]);b.className+=' kr-stok-kullanimda'}
+      rz.forEach(function(r){rm+=' · '+r[0]});
+      b.setAttribute('aria-label',T('Video · '+sure(du)+' · '+vu,'Video · '+sure(du)+' · by '+vu)+rm);
       var vi=el('img');vi.alt='';vi.loading='lazy';vi.decoding='async';if(pxSrc(p.poster))vi.src=p.poster;b.appendChild(vi);
       if(du>0){var sr=el('span','kr-stok-sure',sure(du));sr.setAttribute('aria-hidden','true');b.appendChild(sr)}
+      if(rz.length){var rk=el('span','kr-stok-rozetler');rk.setAttribute('aria-hidden','true');rz.forEach(function(r){rk.appendChild(el('span','kr-stok-rozet'+(r[1]?' kr-stok-rozet-uyari':''),r[0]))});b.appendChild(rk)}
       b.appendChild(el('span','kr-stok-ad',vu));
       b.addEventListener('click',function(){vidSec(p,b)});
       x.izgara.appendChild(b);return;
@@ -2218,32 +2264,48 @@ function vidAc(src,cb){
 function vidKoy(s,v,ve){
   if(s.video&&s.video.el!==ve)vidBirak(s.video.el);
   (s.vgor||(s.vgor={}))[String(v.id)]=1;
+  /* fw/fh: oynayan dosyanın gerçek ölçüsü (oran sınıfı için); yalnız bellekte, taslağa yazılmaz (medyaAl 8192 bayt bütçesi) */
+  var f=v.file||{};
   s.video={el:ve,hazir:true,id:v.id,src:v.src,poster:pxSrc(v.poster)?v.poster:'',w:+(v.w||v.width)||0,h:+(v.h||v.height)||0,dur:+(v.dur||v.duration)||0,
+    fw:+(ve&&ve.videoWidth)||+v.fw||+f.width||0,fh:+(ve&&ve.videoHeight)||+v.fh||+f.height||0,
     user:String(v.user||''),user_url:pxSayfa(v.user_url)?v.user_url:'',url:pxSayfa(v.url)?v.url:PX};
   var i=st?st.sahneler.indexOf(s):-1;if(i>=0)gorselYenile(i);
 }
 function vidYukMetni(o){return o.tek?T('Deneme videosu ekleniyor…','Adding the trial video…'):T('Video klipleri ekleniyor…','Adding video clips…')}
-/* E5: sahnenin aday listesi — kendi q'sunun sonuçları → yedek sorgular (taslak q, konu) → öteki sonuçlar; tekil */
+/* E5: sahnenin aday listesi — kendi q'sunun sonuçları (g 0) → yedek sorgular: taslak q'su, konu (g 1) → öteki sahnelerin sonuçları (g 2); tekil.
+   Anahtar stokSorgular ile aynı biçimde (trim + küçük harf): baştaki/sondaki boşluk sahneyi kendi sonuçlarından koparmasın. */
 function vidAday(o,s){
   var a=[],gor={},vq=o.vq||{};
-  function ek(l){(l||[]).forEach(function(v){var id=String(v.id);if(!gor[id]){gor[id]=1;a.push(v)}})}
-  if(s&&s.q)ek(vq[s.q.toLowerCase()]);(o.vyed||[]).forEach(function(k){ek(vq[k])});ek(o.videolar);
+  function ek(l,g){(l||[]).forEach(function(v){var id=String(v.id);if(!gor[id]){gor[id]=1;a.push({v:v,g:g})}})}
+  if(s&&s.q)ek(vq[String(s.q).trim().toLowerCase()],0);(o.vyed||[]).forEach(function(k){ek(vq[k],1)});ek(o.videolar,2);
   return a;
 }
-/* sıradaki klip: bozuk, yükleniyor (öteki sahneye ayrıldı), bir sahnede kullanılan ve bu sahnede daha önce gösterilen dışında.
-   Süresi sahneden uzun olan klip öne alınır. Tekrar yok: uygun klip kalmadıysa null (sahne fotoğrafa düşer). */
-function vidSiradaki(o,s){
-  var a=vidAday(o,s),kul={},gr=s&&s.vgor||{},sn=s&&+s.secs||0,yedek=null,k,v,id,du;
-  st.sahneler.forEach(function(x){if(x.video)kul[String(x.video.id)]=1});
+/* Sıradaki klip = en uyumlu aday. Hiç seçilmeyenler: bozuk, yükleniyor (öteki sahneye ayrıldı), taslakta bir sahnede kullanılan,
+   bu sahnede daha önce gösterilen (tekrar=true ise bu sayılmaz), kare oranına uymayan (sınıf 3), sahneden çok kısa (sınıf 3).
+   Öteki sahnelerin sonuçları (g 2) konu dışı olabilir: yalnız oranı tam ya da az kırpılır VE süresi yetenler.
+   Puan (küçük iyi) = kaynak [0,2,5] + oran [0,1,4] + süre [0,1,4] + komşu sahneyle aynı çekimci 1; eşitlikte Pexels sırası korunur.
+   Uygun klip yoksa null: sahne fotoğrafa düşer (vidYedek → otoAra), o da yoksa şablon rengi kalır. */
+function vidSiradaki(o,s,kosul,tekrar){
+  var a=vidAday(o,s),kul={},kom={},gr=!tekrar&&s&&s.vgor||{},asp=st.t.aspect,n=st.sahneler.indexOf(s),en=null,enP=99,k,x,v,id,oc,sc,p;
+  st.sahneler.forEach(function(y,j){
+    if(!y.video)return;kul[String(y.video.id)]=1;
+    if(n>=0&&y!==s&&Math.abs(j-n)===1&&y.video.user_url)kom[y.video.user_url]=1;
+  });
+  /* Paralel dağıtımda komşu sahne klibini henüz yüklüyor olabilir: ayrılan klibin çekimcisi de sayılır. */
+  for(k in o.vayrilan){x=o.vayrilan[k];if(x&&x.u&&n>=0&&Math.abs(x.n-n)===1)kom[x.u]=1}
   for(k=0;k<a.length;k++){
-    v=a[k];id=String(v.id);if(o.vbozuk[id]||o.vayrilan[id]||kul[id]||gr[id])continue;
-    du=+(v.duration||v.dur)||0;if(!(sn>0)||!(du>0)||du>=sn)return v;if(!yedek)yedek=v;
+    x=a[k];v=x.v;id=String(v.id);if(o.vbozuk[id]||o.vayrilan[id]||kul[id]||gr[id])continue;
+    oc=vidOranSinif(v,asp);sc=vidSureSinif(v,s);
+    if(oc>2||sc>2||x.g===2&&(oc>1||sc>0))continue;
+    if(kosul&&!kosul(v))continue;
+    p=[0,2,5][x.g]+[0,1,4][oc]+[0,1,4][sc]+(v.user_url&&kom[v.user_url]?1:0);
+    if(p<enP){enP=p;en=v}
   }
-  return yedek;
+  return en;
 }
 function vidYukle(o,s,cb){
   var v=vidSiradaki(o,s);if(!v){cb(null,null);return}
-  var id=String(v.id);o.vayrilan[id]=true;
+  var id=String(v.id);o.vayrilan[id]={n:st.sahneler.indexOf(s),u:v.user_url||''};
   vidAc(v.src,function(ve){
     delete o.vayrilan[id];
     if(!otoGecerli(o)){vidBirak(ve);return}
@@ -2255,10 +2317,12 @@ function vidYukle(o,s,cb){
    Konu (kullanıcının yazdığı metin) yalnız hiç İngilizce sorgu yoksa aranır: "satış kapatma" gibi çok anlamlı konular
    Pexels'te ayakkabı/indirim görseli getiriyordu. */
 function konuSorgu(){var q=String(st.konu||aramaMetni(st.taslak&&st.taslak.title)||'').trim();return q?{q:q,k:q.toLowerCase(),lg:EN?'en':'tr'}:null}
-function stokSorgular(o){
+function stokSorgular(o,hedef){
   var sq=[],yed=[],gor={};
   function ek(a,q,lg){q=String(q||'').trim();if(!q)return;var k=q.toLowerCase();if(gor[k])return;gor[k]=1;a.push({q:q,k:k,lg:lg})}
-  (o.tek?st.sahneler.slice(0,1):st.sahneler).forEach(function(s){if(!s.elle&&!s.video&&!s.gorsel)ek(sq,s.q,'en')});
+  /* hedef: oran değişince yalnız klibi değişecek sahnelerin sorguları (bu sahnelerin videosu VAR, olağan süzgeç onları atlardı) */
+  if(hedef)hedef.forEach(function(s){ek(sq,s.q,'en')});
+  else (o.tek?st.sahneler.slice(0,1):st.sahneler).forEach(function(s){if(!s.elle&&!s.video&&!s.gorsel)ek(sq,s.q,'en')});
   ek(yed,st.q,'en');
   if(!sq.length&&!yed.length){var kq=konuSorgu();if(kq)ek(yed,kq.q,kq.lg)}
   return {hep:sq.slice(0,Math.max(0,6-yed.length)).concat(yed),yed:yed.map(function(x){return x.k})};
@@ -2291,38 +2355,151 @@ function vidYedek(o,m){
   o.vid=false;o.vidNot=m;S.durum(m);
   return otoAra(o);
 }
-function vidAra(o){
-  if(!otoGecerli(o))return null;
-  if(o.videolar)return vidDagit(o);
-  var sg=stokSorgular(o),m=vidYukMetni(o),n=otoNot('',m);S.durum(m);
-  if(!sg.hep.length)return vidYedek(o,T('Konu boş olduğu için video aranmadı; sahnelere fotoğraf ekleniyor.','No topic to search videos for; adding photos to the scenes instead.'));
-  var ac=window.AbortController?new AbortController():null,vq={},hata=0;o.ac=ac;
-  Promise.all(sg.hep.map(function(x){
-    return S.stok('type=video&q='+encodeURIComponent(x.q)+'&orientation='+stokYonu()+'&page=1&lang='+x.lg,ac).then(function(r){
+/* Arama sonuçları kare oranına göre saklanır (o.vonb[oran]); o.vq / o.vyed / o.videolar hep o.vasp oranının sonuçlarıdır. */
+function vidOnbellek(o,asp){
+  var c=o.vonb&&o.vonb[asp];if(!c)return false;
+  o.vq=c.vq;o.vyed=c.vyed;o.videolar=c.videolar;o.vasp=asp;return true;
+}
+/* sorgunun secs'i: o q'yu paylaşan sahnelerin en uzunu; yedek sorguda (taslak q'su, konu) bütün sahnelerin en uzunu */
+function vidAraSn(k,yedek){
+  var m=0;
+  st.sahneler.forEach(function(s){var x=+s.secs||0;if((yedek||String(s.q||'').trim().toLowerCase()===k)&&x>m)m=x});
+  return vidSnParam(m);
+}
+/* Sorgu başına TEK istek (kare oranı + sahne süresiyle; eski worker bu iki parametreyi yok sayar).
+   Denemede yalnız ilk sorgu gider: deneme hakkı tek aramadır, ikinci istek 403 trial_used alır ve ilkiyle yarışırdı.
+   cb(bulundu, hepsiHata, arananOran) */
+function vidTopla(o,sg,cb){
+  var asp=st.t.aspect,hep=o.tek?sg.hep.slice(0,1):sg.hep,ac=window.AbortController?new AbortController():null,vq={},hata=0;o.ac=ac;
+  Promise.all(hep.map(function(x){
+    var sv=vidAraSn(x.k,sg.yed.indexOf(x.k)>=0);
+    return S.stok('type=video&q='+encodeURIComponent(x.q)+'&orientation='+stokYonu()+'&aspect='+encodeURIComponent(asp)+(sv?'&secs='+sv:'')+'&page=1&lang='+x.lg,ac).then(function(r){
       vq[x.k]=(r&&Array.isArray(r.videos)?r.videos:[]).filter(vidGecerli);
     },function(){hata++});
   })).then(function(){
-    if(!otoGecerli(o)||o.ac!==ac)return;o.ac=null;
-    var hep=[],gor={};sg.hep.forEach(function(x){(vq[x.k]||[]).forEach(function(v){var id=String(v.id);if(!gor[id]){gor[id]=1;hep.push(v)}})});
-    if(!hep.length){
-      vidYedek(o,hata===sg.hep.length?T('Video araması şu an yapılamadı; sahnelere fotoğraf eklendi.','Video search isn’t available right now; photos were added to the scenes instead.')
+    if(!st||st!==o.st||st.oto!==o||o.ac!==ac)return;o.ac=null;
+    var top=[],gor={};hep.forEach(function(x){(vq[x.k]||[]).forEach(function(v){var id=String(v.id);if(!gor[id]){gor[id]=1;top.push(v)}})});
+    if(top.length){(o.vonb||(o.vonb={}))[asp]={vq:vq,vyed:sg.yed,videolar:top};if(st.t.aspect===asp||!o.videolar)vidOnbellek(o,asp)}
+    cb(top.length>0,hata===hep.length,asp);
+  });
+}
+function vidAra(o){
+  if(!otoGecerli(o))return null;
+  var asp=st.t.aspect;
+  if(o.vasp!==asp)vidOnbellek(o,asp);
+  if(o.videolar&&(o.vasp===asp||o.tek))return vidDagit(o);
+  var sg=stokSorgular(o),m=vidYukMetni(o),n=otoNot('',m);S.durum(m);
+  if(!sg.hep.length)return vidYedek(o,T('Konu boş olduğu için video aranmadı; sahnelere fotoğraf ekleniyor.','No topic to search videos for; adding photos to the scenes instead.'));
+  vidTopla(o,sg,function(bulundu,hata,aranan){
+    if(!otoGecerli(o))return;
+    if(!bulundu){
+      vidYedek(o,hata?T('Video araması şu an yapılamadı; sahnelere fotoğraf eklendi.','Video search isn’t available right now; photos were added to the scenes instead.')
         :T('Bu konu için uygun video bulunamadı; sahnelere fotoğraf eklendi.','No suitable video was found for this topic; photos were added to the scenes instead.'));return}
-    o.vq=vq;o.vyed=sg.yed;o.videolar=hep;vidDagit(o);
+    /* arama sürerken oran değiştiyse yeni oran için (en çok iki kez) yeniden aranır; denemede asla */
+    if(st.t.aspect!==aranan&&!o.tek&&(o.vtur=(o.vtur||0)+1)<=2){vidAra(o);return}
+    vidDagit(o);
   });
   return n;
+}
+/* ---- oran / süre değişince OTOMATİK seçilmiş klibi yeniden atama. Elle seçime (s.elle) hiç dokunulmaz; uygun aday yoksa klip yerinde kalır. ---- */
+function vidAcikMi(o){return !!o&&!!st&&st===o.st&&!o.tek&&!o.harciyor&&!st.mesgul&&!!S.stokDurum&&S.stokDurum()==='acik'}
+function vidYeniden(o,hedef,kosul,cb){
+  var kalan=hedef.length,deg=0;
+  if(!kalan){cb(0);return}
+  function bitti(){if(--kalan===0)cb(deg)}
+  hedef.forEach(function(s){
+    var eski=s.video;
+    (function dene(){
+      if(!st||st!==o.st||st.oto!==o){bitti();return}
+      var v=vidSiradaki(o,s,function(x){return kosul(x,s)},true);
+      if(!v){bitti();return}
+      var id=String(v.id);o.vayrilan[id]=true;
+      vidAc(v.src,function(ve){
+        delete o.vayrilan[id];
+        if(!st||st!==o.st||st.oto!==o||st.mesgul||st.sahneler.indexOf(s)<0||s.video!==eski||s.elle||!s.oto){vidBirak(ve);bitti();return}
+        if(!ve){o.vbozuk[id]=true;dene();return}
+        if(!kosul(v,s)){vidBirak(ve);bitti();return}
+        s.oto=true;vidKoy(s,v,ve);deg++;bitti();
+      });
+    })();
+  });
+}
+function vidOranHedef(o,asp){return st.sahneler.filter(function(s){return !!s.video&&!!s.oto&&!s.elle&&vidKirpilir(s.video,asp)})}
+function vidOranAta(o,asp){
+  vidYeniden(o,vidOranHedef(o,asp),function(v,s){return st.t.aspect===asp&&vidOranSinif(v,asp)<=1&&vidSureSinif(v,s)<=1},function(deg){
+    if(!st||st!==o.st)return;
+    if(deg){
+      guncelle();
+      S.durum(T('Oran değişti; '+deg+' sahnenin videosu yeni orana uyan bir kliple değiştirildi.',
+        deg===1?'Aspect ratio changed; the video in 1 scene was swapped for one that fits.':'Aspect ratio changed; the videos in '+deg+' scenes were swapped for ones that fit.'));
+    }
+    kirpNot();
+  });
+}
+var vidOranZam=0;
+/* Oran seçilince: yeni oranda belirgin kırpılacak otomatik klip yoksa hiçbir şey yapılmaz (9:16 ↔ 4:5 gibi; arama da yok).
+   Varsa o oranın saklı sonuçlarından atanır; saklı sonuç yoksa yalnız o sahnelerin sorguları bir kez aranır (denemede asla). */
+function vidOranDegis(){
+  clearTimeout(vidOranZam);
+  var o=st&&st.oto;
+  if(!vidAcikMi(o)||!o.vonb||o.ac)return;
+  var asp=st.t.aspect;
+  if(!vidOranHedef(o,asp).length)return;
+  if(o.vonb[asp]){vidOnbellek(o,asp);vidOranAta(o,asp);return}
+  if(o.vbos&&o.vbos[asp]||typeof S.stok!=='function')return;
+  vidOranZam=setTimeout(function(){
+    if(!vidAcikMi(o)||st.oto!==o||st.t.aspect!==asp||o.ac)return;
+    var hedef=vidOranHedef(o,asp),sg=hedef.length?stokSorgular(o,hedef):null;
+    if(!sg||!sg.hep.length)return;
+    S.durum(T('Yeni orana uygun videolar aranıyor…','Looking for videos that fit the new aspect ratio…'));
+    vidTopla(o,sg,function(bulundu,hata,aranan){
+      /* o oranda hiç sonuç yok: aynı oran için yeniden aranmaz */
+      if(!bulundu&&!hata)(o.vbos||(o.vbos={}))[aranan]=1;
+      if(st.t.aspect!==aranan){vidOranDegis();return}
+      if(bulundu)vidOranAta(o,aranan);
+    });
+  },700);
+}
+/* satırı yeniden çizer; odak satırdaki bir düğmedeyse aynı düğmeye geri verilir */
+function vidSatirYenile(i){
+  var li=R.liste&&R.liste.querySelector('[data-i="'+i+'"]'),es=li&&li.querySelector('.kr-so-gorsel'),a=d.activeElement,odak='';
+  if(es&&a&&a!==es&&es.contains(a)&&a.classList)odak=a.classList.contains('kr-gorsel-baska')?'.kr-gorsel-baska':a.classList.contains('kr-gorsel-kaldir')?'.kr-gorsel-kaldir':'.kr-gorsel-degis';
+  gorselYenile(i,odak);
+}
+var vidSureZam=0;
+function vidSureBak(){clearTimeout(vidSureZam);vidSureZam=setTimeout(function(){vidSureIsle(false)},400)}
+/* Sahne süresi değişince: "sahneden kısa" ipucu güncellenir. Seslendirme sahneyi uzattıysa (yalnizIpucu=false) otomatik seçilmiş
+   kısa klip, eldeki sonuçlardan süresi yeten ve orana uyan bir kliple değiştirilir; yeni arama yapılmaz. */
+function vidSureIsle(yalnizIpucu){
+  if(!st||!VID)return;
+  var o=st.oto,hedef=[];
+  st.sahneler.forEach(function(s,i){
+    if(!s.video)return;
+    var k=vidSureSinif(s.video,s)>=2;
+    if(k!==!!s.vkisa)vidSatirYenile(i);
+    if(k&&s.oto&&!s.elle)hedef.push(s);
+  });
+  if(yalnizIpucu||!hedef.length||!vidAcikMi(o)||!o.videolar||o.ac)return;
+  vidYeniden(o,hedef,function(v,s){return vidSureSinif(v,s)===0&&vidOranSinif(v,st.t.aspect)<=1},function(deg){
+    if(!deg||!st||st!==o.st)return;
+    guncelle();
+    S.durum(T('Sahne uzadığı için '+deg+' sahnenin videosu daha uzun bir kliple değiştirildi.',
+      deg===1?'A scene got longer, so its video was swapped for a longer clip.':'Scenes got longer, so the videos in '+deg+' scenes were swapped for longer clips.'));
+  });
 }
 function vidDagit(o){
   if(o.tek)return vidDeneme(o);
   var hedef=st.sahneler.filter(function(s){return !s.video&&!s.gorsel&&!s.elle});
   if(!hedef.length){otoTemiz(o);return null}
   var m=vidYukMetni(o),n=otoNot('',m);S.durum(m);
-  var kalan=hedef.length,eklenen=0,olmadi=0,zam=0;
+  /* asp0: adaylar bu orana göre seçildi; klipler yüklenirken oran değiştiyse bitişte yeniden atanır (vidBitti'den önce: yedek dalı o.ac kurar) */
+  var kalan=hedef.length,eklenen=0,olmadi=0,zam=0,asp0=st.t.aspect;
   hedef.forEach(function(s){
     vidYukle(o,s,function(v,ve){
       if(!v)olmadi++;
       else if(st.sahneler.indexOf(s)>=0&&!s.video&&!s.gorsel&&!s.elle){s.oto=true;vidKoy(s,v,ve);eklenen++;clearTimeout(zam);zam=setTimeout(function(){if(st===o.st)guncelle()},120)}
       else vidBirak(ve);
-      if(--kalan===0)vidBitti(o,eklenen,olmadi);
+      if(--kalan===0){if(st===o.st&&st.t.aspect!==asp0)vidOranDegis();vidBitti(o,eklenen,olmadi)}
     });
   });
   return n;
@@ -2330,8 +2507,8 @@ function vidDagit(o){
 function vidBitti(o,eklenen,olmadi){
   if(!otoGecerli(o))return;
   if(!olmadi){otoTemiz(o);if(eklenen)S.durum(T(kartAd(eklenen)+' video klibi eklendi. İstersen kaldır.','Video clips added to '+kartAd(eklenen)+'. You can remove them.'));return}
-  vidYedek(o,eklenen?T(kartAd(olmadi)+' video yüklenemedi; bu sahnelere fotoğraf eklendi.','Couldn’t load videos for '+kartAd(olmadi)+'; photos were added to those scenes instead.')
-    :T('Videolar yüklenemedi; sahnelere fotoğraf eklendi.','Couldn’t load the videos; photos were added to the scenes instead.'));
+  vidYedek(o,eklenen?T(kartAd(olmadi)+' uygun video bulunamadı; bu sahnelere fotoğraf eklendi.','No suitable video for '+kartAd(olmadi)+'; photos were added to those scenes instead.')
+    :T('Uygun video bulunamadı; sahnelere fotoğraf eklendi.','No suitable videos were found; photos were added to the scenes instead.'));
 }
 /* deneme: yalnız 1. sahne; klip önce yüklenir (bozuk klip hakkı yakmasın), sonra S.stokHarca */
 function vidDeneme(o){
@@ -2563,4 +2740,81 @@ function ornekKur(){
   void kullanici;
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',ornekKur);else ornekKur();
+
+/* ══ LinkedIn gönderisine ekle (05.12) — AYRI BLOK ══
+   LinkedIn sekmesinden “Karusel oluştur / Video oluştur” ile gelindiyse (sekme oturumunda 'studyo-li-donus' işareti)
+   eylem çubuğuna tek düğme ekler: çıktı indirilmeden tarayıcıda saklanır (IndexedDB 'smc-ek' › 'dosya') ve LinkedIn
+   sayfasına ?ek=<id> ile dönülür; orada gönderiye eklenir (studyo-linkedin.js). Sunucuya hiçbir şey gitmez.
+   Kurgunun kendi akışına dokunmaz: yalnız mevcut yardımcıları kullanır (dugme, mesgul, aktarNot, proje, slug, indir…). */
+var LI_DONUS='studyo-li-donus',LI_DB='smc-ek',LI_DEPO='dosya',LI_SAAT=6*36e5;
+function liIsaret(){
+  var j;try{j=JSON.parse(sessionStorage.getItem(LI_DONUS)||'null')}catch(e){j=null}
+  if(!j||j.v!==1||j.mod!==MOD||typeof j.ts!=='number')return null;
+  var y=Date.now()-j.ts;return y>-6e4&&y<LI_SAAT?j:null;
+}
+function liYaz(k){return new Promise(function(ok,red){
+  var r;try{r=indexedDB.open(LI_DB,1)}catch(e){red(e);return}
+  r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains(LI_DEPO))db.createObjectStore(LI_DEPO,{keyPath:'id'})};
+  r.onerror=function(){red(r.error||new Error('idb'))};r.onblocked=function(){red(new Error('idb_blocked'))};
+  r.onsuccess=function(){
+    var db=r.result,tx;
+    try{tx=db.transaction(LI_DEPO,'readwrite');tx.objectStore(LI_DEPO).put(k)}catch(e){db.close();red(e);return}
+    tx.oncomplete=function(){db.close();ok()};tx.onerror=tx.onabort=function(){db.close();red(tx.error||new Error('idb_tx'))};
+  };
+})}
+function liKur(){
+  if(!st||!M||!R.eylem||R.eylem.querySelector('.kr-li-ekle')||!liIsaret())return;
+  if(VID&&!M.videoFormat())return;
+  var b=dugme('btn-cizgi kr-li-ekle','yukle',T('LinkedIn gönderisine ekle','Attach to LinkedIn post'));
+  b.addEventListener('click',function(){if(!pasifMi(b))liEkle(b)});
+  R.eylem.appendChild(b);
+}
+function liEkle(b){
+  if(!st||st.mesgul)return;
+  var j=liIsaret();
+  if(!j){b.hidden=true;aktarNot(T('LinkedIn gönderisine dönüş süresi doldu. Dosyayı indirip LinkedIn sayfasında “Medya ekle” ile yükleyebilirsin.','The link back to your LinkedIn post has expired. Download the file and upload it with “Add media” on the LinkedIn page.'),'uyari');return}
+  var a=M.aspects[st.t.aspect]||[0,0],ad='smc-'+slug(),is,ac=null,sesli=false;
+  if(VID){
+    if(!M.videoFormat()){aktarNot(hataMetni({message:'video_unsupported'}),'uyari');return}
+    sesli=st.sahneler.some(function(s){return !!sesTampon(s)});if(sesli)sesCtx();
+    ac=new AbortController();st.iptal=ac;if(st.oynat)st.oynat.pause();
+  }
+  mesgul(true);pasif(b,true);aktarNot('');
+  if(VID){
+    R.kayit.hidden=false;ilerleYaz(0);
+    S.durum(T('Video kaydı başladı. Yaklaşık '+sureSoz(st.toplam)+' sürer.','Video recording started. It takes about '+sureSoz(st.toplam)+'.'));
+    is=M.exportVideo(proje(),{signal:ac.signal,onProgress:ilerleYaz}).then(function(r){
+      return {k:{tur:'video',ad:ad+'.'+r.ext,mime:r.blob.type||('video/'+r.ext),boyut:r.blob.size,dosya:r.blob,en:a[0],boy:a[1],sure:st.toplam,sayfa:0,sessiz:sesli&&r.audio===false},dosyalar:[[r.blob,ad+'.'+r.ext]]};
+    });
+  }else{
+    S.durum(T(st.sahneler.length+' slayt hazırlanıyor…','Preparing '+st.sahneler.length+' slides…'));
+    is=M.exportAllPng(proje()).then(function(bl){
+      if(!bl||!bl.length)throw new Error('bos');
+      var top=0;bl.forEach(function(x){top+=x.size});
+      return {k:{tur:'karusel',ad:ad,mime:'image/png',boyut:top,kareler:bl,en:a[0],boy:a[1],sure:0,sayfa:bl.length},dosyalar:bl.map(function(x,i){return [x,ad+'-'+iki(i+1)+'.png']})};
+    });
+  }
+  is.then(function(c){
+    var k=c.k;k.id='ek-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);k.kaynak='studyo';k.ts=Date.now();
+    k.taslak=/^[1-9]\d{0,14}$/.test(String(j.taslak||''))?String(j.taslak):null;k.sahip=S.depo('smc-yerel-sahip')||'';
+    return liYaz(k).then(function(){
+      S.durum(T('Hazır. LinkedIn gönderine dönülüyor…','Ready. Going back to your LinkedIn post…'));
+      location.href=(j.dil==='en'?'/en/':'/')+'?ek='+encodeURIComponent(k.id);
+    },function(){
+      /* tarayıcı saklayamadı (gizli pencere, dolu disk): dosya yine de kullanıcıda kalsın */
+      var z=Promise.resolve();
+      c.dosyalar.forEach(function(x,i){z=z.then(function(){indir(x[0],x[1]);return i<c.dosyalar.length-1?bekle(400):null})});
+      return z.then(function(){var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. LinkedIn sayfasında “Medya ekle” › “Cihazından yükle” ile ekleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. On the LinkedIn page, attach it with “Add media” › “Upload from your device”.');aktarNot(m,'uyari');S.durum(m)});
+    });
+  }).catch(function(e){
+    if(e&&e.name==='AbortError'){var i=T('Kayıt iptal edildi.','Recording cancelled.');aktarNot(i);S.durum(i)}
+    else{var m=VID?hataMetni(e):T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.');aktarNot(m,'hata');S.durum(m)}
+  }).then(function(){
+    if(st){if(ac&&st.iptal===ac)st.iptal=null;if(VID&&R.kayit)R.kayit.hidden=true;mesgul(false)}
+    pasif(b,false);
+  });
+}
+liKur();
+if(window.MutationObserver)new MutationObserver(liKur).observe(kok,{childList:true});
+/* ══ LinkedIn bloğu sonu ══ */
 })();

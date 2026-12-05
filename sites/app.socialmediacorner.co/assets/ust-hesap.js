@@ -27,10 +27,12 @@ function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
    birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
-  sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}})}
+  sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
+  /* LinkedIn medya ekleri (studyo-linkedin.js / studyo-kurgu.js): dosyalar IndexedDB 'smc-ek' içinde durur */
+  try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-ek')}catch(e){}}
 window.smcYerelTemizle=yerelTemizle; /* studyo-kabuk.js oturum bitince çağırır */
 /* sahip etiketi (smc-hesap.js sahipBak ile aynı): başka hesabın etiketi varsa önce temizlik, etiket yoksa misafir işi kalır */
 var SAHIP='smc-yerel-sahip',BILINEN=null;
@@ -101,7 +103,7 @@ function durum(s,u){
   if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-m="uye"][href$="/gecmis"],a[data-m="uye"][href$="/history"]',m),y=d.createElement('a');
     y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('hr',m))}
   /* ray: Hesap grubuna Yönetim — stüdyo sayfalarında da (smc-hesap.js hesap sayfalarında aynısını ekler; çift eklenmez) */
-  var gs=$$('.st-rail .st-grup'),rg=gs[gs.length-1];
+  var gs=$$('.st-rail .st-grup'),rg=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
   if(u.admin===true&&rg&&!$('.st-link[href="/hesap/admin"]',rg)){var ra=d.createElement('a'),sp=d.createElement('span');ra.className='st-link';ra.href='/hesap/admin';
     ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';sp.className='st-link-ad';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
   planKutu(u);
@@ -133,7 +135,7 @@ function planKutu(u){
   while(k.firstChild)k.removeChild(k.firstChild);
   k.appendChild(b);k.appendChild(s);k.classList.add('st-plan');
   if(p!=='enterprise'){var a=d.createElement('a');a.className='st-plan-btn';a.href=EN?'/en/pricing':'/fiyatlar';a.textContent=T('Planı yükselt','Upgrade plan');k.appendChild(a)}
-  /* ≤520px'te üst çubuktaki "Teklif al" gizli; üye kartı teklif kartının yerini alınca çekmecede de kalmıyordu (CSS yalnız dar ekranda gösterir) */
+  /* ≤768px'te üst çubuktaki "Teklif al" gizli; üye kartı teklif kartının yerini alınca menü sayfasında da kalmıyordu (CSS yalnız dar ekranda gösterir; smc-hesap.js ile aynı) */
   if(tkHref&&!$('.st-plan-teklif',k)){var q=d.createElement('a');q.className='st-plan-teklif';q.href=tkHref;q.setAttribute('data-teklif','footer');q.textContent=T('Teklif al','Get a quote');k.appendChild(q)}
 }
 function cikisKur(){

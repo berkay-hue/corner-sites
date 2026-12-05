@@ -1,5 +1,5 @@
 /* A13 yönetim sayfası (hesap/admin.html): tablolar ve özet kartları; renkler tokens.css'ten */
-.ad-genis{max-width:var(--icerik-en);margin:0 auto}
+.ad-genis{max-width:var(--icerik-en);margin:0}
 .ad-sekmeler{margin:var(--g2) 0}
 .ad-ozet{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--s3);margin:0 0 var(--g2)}
 .ad-kutu{padding:var(--s3) var(--s4)}

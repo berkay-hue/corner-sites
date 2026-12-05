@@ -4,6 +4,7 @@
 // c) Verilerimi indir: this_browser yalnız izin listesinden; oturum jetonu, notlar, biletler asla.
 // d) Başka sekmede çıkış/temizlik/hesap değişimi için 'storage' dinleyicisi; 30 sn sekme kilidi.
 // e) Stüdyo login_required körlemesine jeton silmez: bir kez /auth/me sorar, 401'de siler.
+// g) 05.12 LinkedIn medya ekleri: çıkışta IndexedDB 'smc-ek' ve sessionStorage 'studyo-li-donus' da silinir (gerçek yerelTemizle vm'de çalıştırılır).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,7 +27,7 @@ test("a) iki dosyada liste aynı; kullanıcı kayıtları içeride, kalıcı ter
   const h = listeler(HESAP), u = listeler(UST);
   assert.deepEqual(h, u);
   for (const a of ["smc-ses-secim", "smc-ses-v1", "smc-kurgu-video", "smc-kurgu-gorsel", "smc-gorsel-video", "smc-gorsel-blog",
-    "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip", "studyo-son-linkedin", "studyo-bekleyen-blog", "studyo-medya-12"])
+    "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip", "studyo-son-linkedin", "studyo-bekleyen-blog", "studyo-medya-12", "studyo-li-donus"])
     assert.ok(silinir(h, a), a + " silinmeli");
   for (const a of ["smc-anon", "smc-tema", "smc-dil", "smc-ray", "smc-cerez", "smc-acik", "smc-son", "smc-onz-sessiz",
     "smc-kelime-hizi", "smc-alakasiz-not", "smc-cb-acik", "smc-oturum", "smc-hesap-not"])
@@ -89,5 +90,56 @@ test("f) yorumlarda sunucu dosya yolu ya da göç numarası yok", () => {
     assert.doesNotMatch(src, /form-worker\/|fw\/|generate\.js|platform\.js|gen-prompt/, ad);
     const yorumlar = src.match(/\/\*[\s\S]*?\*\//g) || [];
     for (const y of yorumlar) assert.doesNotMatch(y, /\b00[12]\d\b/, ad + ": " + y.slice(0, 60));
+  }
+});
+
+/* g) LinkedIn medya ekleri: dosyalar IndexedDB 'smc-ek' içinde, dönüş işareti sessionStorage 'studyo-li-donus' içinde durur.
+   Çıkışta ikisi de gitmeli: ortak bilgisayarda sıradaki kişi önceki hesabın medyasını görmesin. Gerçek yerelTemizle çalıştırılır. */
+function govde(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, bas);
+  let d = 0, j = src.indexOf("{", i);
+  for (; j < src.length; j++) { if (src[j] === "{") d++; else if (src[j] === "}" && --d === 0) break; }
+  return src.slice(i, j + 1);
+}
+const SILINEN = ["smc-ses-secim", "smc-ses-v1", "smc-kurgu-video", "smc-kurgu-gorsel", "smc-konu", "studyo-konu", "studyo-kanca", "smc-yerel-sahip",
+  "studyo-li-donus", "studyo-son-linkedin", "studyo-bekleyen-video", "studyo-medya-3", "smc-gorsel-blog"];
+const KALAN = ["smc-anon", "smc-tema", "smc-dil", "smc-ray", "smc-cerez", "smc-oturum", "smc-hesap-not", "baska-uygulama", "li-donus"];
+function sahteDepo() {
+  const m = new Map([...SILINEN, ...KALAN].map((a) => [a, "x"]));
+  return { get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null, removeItem: (a) => { m.delete(a); }, anahtarlar: () => [...m.keys()] };
+}
+/* idbKur(window): window.indexedDB'yi sınamanın istediği biçimde kurar (yok, kayıt tutan, hata atan…) */
+function temizleKos(src, idbKur) {
+  const l = sahteDepo(), s = sahteDepo(), window = { localStorage: l, sessionStorage: s };
+  if (idbKur) idbKur(window);
+  const liste = src.match(/var YEREL_ON=[^\n]*\n/);
+  assert.ok(liste, "liste satırı bulunamadı");
+  vm.runInNewContext(liste[0] + govde(src, "function yerelTemizle(){") + "\n" + govde(src, "function depo(k){") + "\nyerelTemizle();", { window });
+  return { l: l.anahtarlar(), s: s.anahtarlar() };
+}
+
+test("g) çıkışta LinkedIn ek deposu (IndexedDB 'smc-ek') ve dönüş işareti de silinir", () => {
+  const LI = oku("studyo-linkedin.js");
+  assert.ok(LI.includes("var EK_DB='smc-ek',"), "ek deposunun adı değişti: yerelTemizle de güncellenmeli");
+  assert.ok(LI.includes("DONUS='studyo-li-donus'"), "dönüş işaretinin adı değişti: YEREL_TAM da güncellenmeli");
+  assert.equal(govde(HESAP, "function yerelTemizle(){"), govde(UST, "function yerelTemizle(){"), "iki dosyada yerelTemizle birebir aynı olmalı");
+  for (const [ad, src] of [["smc-hesap.js", HESAP], ["ust-hesap.js", UST]]) {
+    assert.equal(src.split("deleteDatabase('smc-ek')").length - 1, 1, ad);
+    assert.ok(govde(src, "function yerelTemizle(){").includes("try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-ek')}catch(e){}"), ad);
+
+    const silinenDb = [];
+    let r = temizleKos(src, (w) => { w.indexedDB = { deleteDatabase: (a) => { silinenDb.push(a); return {}; } }; });
+    assert.deepEqual(silinenDb, ["smc-ek"], ad);
+    assert.deepEqual(r.l, KALAN, ad + ": localStorage");
+    assert.deepEqual(r.s, KALAN, ad + ": sessionStorage (dönüş işareti burada durur)");
+
+    /* IndexedDB yok / kapalı / hata veriyor: çıkış yarıda kalmaz, öteki kayıtlar yine silinir */
+    r = temizleKos(src);
+    assert.deepEqual([r.l, r.s], [KALAN, KALAN], ad + ": indexedDB yok");
+    r = temizleKos(src, (w) => { w.indexedDB = { deleteDatabase() { throw new Error("kapali"); } }; });
+    assert.deepEqual([r.l, r.s], [KALAN, KALAN], ad + ": deleteDatabase hata");
+    r = temizleKos(src, (w) => { Object.defineProperty(w, "indexedDB", { get() { throw new Error("guvenlik"); } }); });
+    assert.deepEqual([r.l, r.s], [KALAN, KALAN], ad + ": indexedDB erişimi hata");
   }
 });

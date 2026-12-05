@@ -92,7 +92,7 @@ function oturumSina(){if(SINANDI)return;SINANDI=true;var tk=oturumJeton();if(!tk
    Quota tür bilmez (iki türün büyüğünü verir); sayfanın türü cfg.yol'dan, kalan buradan daraltılır. */
 var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/video':'video_gorsel','/gen/instagram':'video_gorsel'};
 var AY_AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
-function ayBilgi(){var k=cfg&&AY_TUR[cfg.yol],a=k&&D.ay&&D.ay[k];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;
+function ayBilgi(){var k=cfg?AY_TUR[cfg.yol]:'linkedin_blog',a=k&&D.ay&&D.ay[k];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;
   return {kalan:Math.max(0,a.limit-a.used),limit:a.limit,ad:AY_AD[k]}}
 function hakAl(r){if(!r)return;if(typeof r.left==='number'){D.left=Math.max(0,r.left);D.hakBilinmez=false}if(typeof r.cap==='number'&&r.cap>0)D.cap=r.cap;if(typeof r.reset_at==='string')D.reset=r.reset_at;if(/^(anon|ip|global|plan|user)$/.test(r.scope||''))D.hakScope=r.scope;if(typeof r.stock==='boolean')D.stock=r.stock;
   if(typeof r.plan==='string'){D.plan=r.plan;if(r.plan==='anon')D.ay=null}stokDenemeAl(r.stock_trial);if(r.month&&typeof r.month==='object')D.ay=r.month;
@@ -694,9 +694,17 @@ function cikisKur(){
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')medyaHepsi()});
 }
 
+/* formsuz stüdyo sayfaları (SEO analizi, yayın kuyruğu): üretim akışı yok, ama üst çubuktaki hak hapı öteki sayfalarla
+   aynı veriyi gösterir (sayfa modülü yokken ayBilgi LinkedIn+Blog hakkını okur; hesap sayfalarındaki hak-cip.js ile aynı) */
+function hakHafif(){
+  if(!$('#hak'))return;
+  D.hakBilinmez=true;hakYaz();
+  if(!API)return;
+  post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);D.hakBilinmez=false;hakYaz()},function(){hakYaz()});
+}
 function basla(){
   temaKur();menuKur();hakKur();teklifKur();bekleKur();formKur();tekrarKur();
-  if(!form)return;
+  if(!form){hakHafif();return}
   aktarimAl();
   if(API&&depo('smc-acik')==='1'){D.acik=true;D.hakBilinmez=true;goster('bos',false)}
   else if(API){D.hakBilinmez=true;goster('bos',false)}
