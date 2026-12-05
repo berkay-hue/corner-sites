@@ -13,12 +13,13 @@
 <meta name="api-base" content="https://api.socialmediacorner.co">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<script src="/assets/theme.js?v=ak1"></script>
+<script src="/assets/theme.js?v=b1"></script>
 <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/tokens.css">
-<link rel="stylesheet" href="/assets/studyo.css?v=ap17">
-<link rel="stylesheet" href="/assets/studyo-hesap.css?v=ap10">
-<link rel="stylesheet" href="/assets/panel.css?v=ak3">
+<link rel="stylesheet" href="/assets/tokens.css?v=b1">
+<link rel="stylesheet" href="/assets/studyo.css?v=b1">
+<link rel="stylesheet" href="/assets/studyo-hesap.css?v=b1">
+<link rel="stylesheet" href="/assets/panel.css?v=b1">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=b1">
 <script src="/assets/smc-hesap.js?v=ap21" defer></script>
 <script src="/assets/ust-hesap.js?v=ap11" defer></script>
 <script src="/assets/hak-cip.js?v=bt1" defer></script>
@@ -31,7 +32,7 @@
   <div class="st-ust-marka"><a class="st-logo" href="/en/" aria-label="Social Media Corner Studio, home"><span class="lg"><img class="lg-acik" src="/assets/logo.svg" alt="" width="109" height="36"><img class="lg-koyu" src="/assets/logo-dark.svg" alt="" width="109" height="36"><img class="lg-isaret" src="/assets/mark.svg" alt="" width="32" height="32"></span><span class="lg-urun">Studio</span></a></div>
   <div class="st-ust-orta">
     <button type="button" class="pn-menu" id="pn-menu" aria-controls="st-rail" aria-expanded="true" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
-    <p class="st-ust-yol"><span class="st-yol-grup">Account</span><span class="st-yol-ayrac" aria-hidden="true">/</span><span class="st-yol-sayfa">History</span></p>
+    <p class="st-ust-yol"><span class="st-yol-grup">Account</span><span class="st-yol-ayrac" aria-hidden="true">/</span><span class="st-yol-sayfa">Content history</span></p>
   </div>
   <div class="st-ust-sag">
     <a class="st-teklif-ust" href="https://socialmediacorner.co/en/contact#form" data-teklif="top">Get a quote</a>
@@ -44,11 +45,12 @@
 <div class="st-kabuk">
   <nav class="st-rail" id="st-rail" aria-label="Main menu">
     <div class="st-rail-bas"><b class="st-rail-ad">Menu</b><button type="button" class="st-rail-kapat" data-ray-kapat aria-label="Close menu"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="st-grup" data-grup="olustur" role="group" aria-labelledby="ray-g-olustur"><p class="st-grup-ad" id="ray-g-olustur">Create</p><a class="st-link" href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span class="st-link-ad">LinkedIn post</span></a><a class="st-link" href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span class="st-link-ad">Video</span></a><a class="st-link" href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span class="st-link-ad">Images &amp; carousels</span></a><a class="st-link" href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="st-link-ad">Blog post</span></a></div>
+    <div class="st-grup" data-grup="olustur" role="group" aria-labelledby="ray-g-olustur"><p class="st-grup-ad" id="ray-g-olustur">Create</p><a class="st-link" href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span class="st-link-ad">LinkedIn post</span></a><a class="st-link" href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span class="st-link-ad">Short video</span></a><a class="st-link" href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span class="st-link-ad">Images &amp; carousels</span></a><a class="st-link" href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="st-link-ad">Blog post</span></a></div>
     <div class="st-grup" data-grup="otomasyon" role="group" aria-labelledby="ray-g-otomasyon"><p class="st-grup-ad" id="ray-g-otomasyon">Automate</p><a class="st-link" href="/en/blog-autopilot"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v6h6"/><circle cx="17" cy="17" r="4"/><path d="M17 15v2l1.5 1"/></svg><span class="st-link-ad">Blog autopilot</span></a><a class="st-link" href="/en/publish-queue"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="st-link-ad">Publishing queue</span></a><a class="st-link" href="/en/chatbot"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="st-link-ad">Chatbot</span></a></div>
     <div class="st-grup" data-grup="analiz" role="group" aria-labelledby="ray-g-analiz"><p class="st-grup-ad" id="ray-g-analiz">Insights</p><a class="st-link" href="/en/seo-analysis"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="st-link-ad">SEO analysis</span></a></div>
-    <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Brand</p><a class="st-link" href="/en/hesap/setup"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad">Brand voice</span></a><a class="st-link" href="/en/hesap/connections"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad">Connections</span></a></div>
-    <div class="st-grup" data-grup="hesap" role="group" aria-labelledby="ray-g-hesap"><p class="st-grup-ad" id="ray-g-hesap">Account</p><a class="st-link" href="/en/hesap/history" aria-current="page"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="st-link-ad">History</span></a><a class="st-link" href="/en/hesap/settings"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="st-link-ad">Settings</span></a></div>
+    <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Brand</p><a class="st-link" href="/en/hesap/setup"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad">Brand voice</span></a><a class="st-link" href="/en/hesap/connections"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad">Connected accounts</span></a></div>
+    <div class="st-grup" data-grup="hesap" role="group" aria-labelledby="ray-g-hesap"><p class="st-grup-ad" id="ray-g-hesap">Account</p><a class="st-link" href="/en/hesap/history" aria-current="page"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="st-link-ad">Content history</span></a><a class="st-link" href="/en/hesap/settings"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="st-link-ad">Settings</span></a></div>
+    <div class="st-kota" id="ray-kota" aria-hidden="true" hidden><p class="st-kota-yazi" id="ray-kota-yazi"></p><span class="st-kota-cubuk"><span></span></span></div>
     <div class="st-teklif-kart"><b>Want to work with the team?</b><p>Get a quote for strategy, visual production and account management.</p><a href="https://socialmediacorner.co/en/contact#form" data-teklif="footer">Get a quote<svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
   </nav>
   <main class="st-icerik" id="icerik" tabindex="-1" aria-busy="true">
@@ -59,9 +61,9 @@
   <section data-ekran="ana" aria-labelledby="h-gecmis" hidden>
     <div class="kol">
       <div class="ekran-bas">
-        <h1 id="h-gecmis" tabindex="-1">History</h1>
-        <p class="giris-p">The drafts you created with your account live here. Search, copy, delete what you don’t need.</p>
-        <p class="ince saklama">Drafts are kept for 3 days, then deleted automatically. Copy what you want to keep, or download them all <button type="button" class="btn btn-metin" data-indir>as JSON</button>.</p>
+        <h1 id="h-gecmis" tabindex="-1">Content history</h1>
+        <p class="giris-p">The drafts you created with your account. Search, copy, delete what you don’t need.</p>
+        <p class="ince saklama"><span>Drafts are kept for 3 days, then deleted.</span> <button type="button" class="btn btn-cizgi btn-kucuk" data-indir>Download as JSON</button></p>
       </div>
       <form data-sk-noform class="sheet suzgec" id="f-suzgec" role="search" aria-label="Filter drafts" novalidate>
         <div class="alan-k">
@@ -79,18 +81,19 @@
             <span class="secim"><input type="radio" id="p-gorsel" name="plat" value="gorsel"><label for="p-gorsel">Visual</label></span>
           </div>
         </fieldset>
+        <p class="sonuc-say" id="sonuc-say" role="status"></p>
       </form>
-      <p class="sonuc-say" id="sonuc-say" role="status"></p>
       <div class="kayitlar" id="kayitlar"></div>
       <div class="bos" id="bulunamadi" hidden>
+        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
         <h2>No drafts match your search</h2>
         <p>Try another word or clear the filters.</p>
         <button type="button" class="btn btn-cizgi" id="temizle">Clear filters</button>
       </div>
       <div class="bos" id="gecmis-bos" hidden>
-        <p class="ust-etiket">Empty for now</p>
-        <h2>Create your first draft</h2>
-        <p>Every draft you create in Studio while logged in is saved here for 3 days, written in your brand voice.</p>
+        <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h2>No drafts yet</h2>
+        <p>Every draft you create in Studio while logged in is saved here for 3 days.</p>
         <a class="btn btn-ana" href="/en/">Open Studio</a>
       </div>
       <div class="daha" id="daha">
@@ -118,7 +121,7 @@
       <p>This section hasn’t opened yet. Your account is ready; for now you can keep using Studio.</p>
       <div class="alt-sira">
         <a class="btn btn-ana" href="/en/">Open Studio</a>
-        <a class="bag" href="/en/hesap/connections">Go to connections</a>
+        <a class="bag" href="/en/hesap/connections">Go to connected accounts</a>
       </div>
     </div>
   </section>
@@ -155,7 +158,7 @@
       </div><div class="yasal-bant"><nav class="yasal-bag" aria-label="Legal"><a href="https://socialmediacorner.co/en/refund-policy">Delivery &amp; Refund Policy</a><a href="https://socialmediacorner.co/en/distance-sales-agreement">Distance Sales Agreement</a><a href="https://socialmediacorner.co/en/preliminary-information-form">Preliminary Information Form</a><a href="https://socialmediacorner.co/en/privacy-policy">Privacy Policy</a><a href="https://socialmediacorner.co/en/contact">Contact</a><a href="https://socialmediacorner.co/en/about">About</a></nav><p class="yasal-sirket">Social Media Corner is a brand of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ. Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye · MERSIS No: 0735223096400001 · Maslak Tax Office · Tax ID: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="Pay with iyzico, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div></footer>
   </main>
 </div>
-<nav class="st-sekme" aria-label="Shortcuts"><a href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>LinkedIn</span></a><a href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Video</span></a><a href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Images</span></a><a href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog</span></a><button type="button" class="st-sekme-fazla etkin" id="st-fazla" aria-controls="st-rail" aria-expanded="false" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>More</span></button></nav>
+<nav class="st-sekme" aria-label="Shortcuts"><a href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>LinkedIn</span></a><a href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Video</span></a><a href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Images</span></a><a href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog</span></a><button type="button" class="st-sekme-fazla etkin" id="st-fazla" aria-controls="st-rail" aria-expanded="false" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Menu</span></button></nav>
 
 <dialog class="dlg-k" id="dlg-sil" aria-labelledby="dlg-sil-b" aria-describedby="dlg-sil-a">
   <div class="sheet dlg">
