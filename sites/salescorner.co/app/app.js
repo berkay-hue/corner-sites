@@ -44,19 +44,43 @@ const P = {
   up: '<path d="M7 17 17 7M7 7h10v10"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h3.5v-6h5v6H18a1 1 0 0 0 1-1V9.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  x: '<path d="M18 6 6 18"/><path d="M6 6l12 12"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  circle: '<circle cx="12" cy="12" r="8"/>',
+  dots: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  copy: '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/>',
+  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  pause: '<path d="M9 5v14"/><path d="M15 5v14"/>',
+  play: '<path d="M7 5v14l11-7z"/>',
 };
 const ic = (k, z) => ico(P[k], z);
 
 // ---------- Modüller ----------
+// ad: sunucu ve plan satırlarında kullanılan ad (değişmez). menu: yalnız arayüzde görünen ad (silinirse ad'a düşer).
+// kisa: menü ipucu ve "Yeni çalışma" menüsündeki tek satırlık açıklama. grup: sol menüdeki grup.
 const MODS = [
-  { k: "rakip", ad: "Rakip Analizi", ic: ic("target"), bg: "#eef0ff", d: "Rakip sitelerinizi tarar, güçlü/zayıf yönleri karşılaştırır ve hazır bir sunum çıkarır." },
-  { k: "sekans", ad: "Sekans Yazarı", ic: ic("pen"), bg: "#fdf2f8", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
-  { k: "seo", ad: "SEO Analizi", ic: ic("trend"), bg: "#ecfdf3", d: "SEO puanı, eksikler, anahtar kelime hacimleri ve hazır içerik önerisi." },
-  { k: "briefing", ad: "Toplantı Briefingi", ic: ic("clip"), bg: "#fffbeb", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
-  { k: "fireflies", ad: "Toplantı Analizi", ic: ic("mic"), bg: "#f0f9ff", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
-  { k: "takip", ad: "Rakip Takip", ic: ic("radar"), bg: "#fef3f2", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
+  { k: "rakip", ad: "Rakip Analizi", ic: ic("target"), bg: "#eef0ff", grup: "kesfet", ik: "target", kisa: "Rakiplerinizi karşılaştırın, sunumunu alın", d: "Rakip sitelerinizi tarar, güçlü/zayıf yönleri karşılaştırır ve hazır bir sunum çıkarır." },
+  { k: "sekans", ad: "Sekans Yazarı", menu: "Mesaj Sekansı", ic: ic("pen"), bg: "#fdf2f8", grup: "hazirlan", ik: "pen", kisa: "Cold call senaryosu ve LinkedIn mesajları", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
+  { k: "seo", ad: "SEO Analizi", ic: ic("trend"), bg: "#ecfdf3", grup: "kesfet", ik: "trend", kisa: "Puan, eksikler ve içerik önerisi", d: "SEO puanı, eksikler, anahtar kelime hacimleri ve hazır içerik önerisi." },
+  { k: "briefing", ad: "Toplantı Briefingi", menu: "Toplantı Hazırlığı", ic: ic("clip"), bg: "#fffbeb", grup: "hazirlan", ik: "clip", kisa: "Görüşme öncesi briefing ve fırsat puanı", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
+  { k: "fireflies", ad: "Toplantı Analizi", menu: "Görüşme Analizi", ic: ic("mic"), bg: "#f0f9ff", grup: "takipet", ik: "mic", kisa: "Fireflies kayıtlarına satış koçu gözüyle puan", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
+  { k: "takip", ad: "Rakip Takip", menu: "Rakip Radarı", ic: ic("radar"), bg: "#fef3f2", grup: "takipet", ik: "radar", kisa: "Haftalık rakip takibi: blog, RSS, LinkedIn", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
 ];
 const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
+const mad = k => MOD[k]?.menu || MOD[k]?.ad; // arayüzde görünen araç adı
+const GRUP = { kesfet: "Keşfet", hazirlan: "Hazırlan", takipet: "Takip et" };
 const STEPS = {
   rakip: ["Siteler taranıyor", "Rakipler analiz ediliyor", "Karşılaştırma yapılıyor", "Sunum hazırlanıyor"],
   sekans: ["Kaynak inceleniyor", "Alıcı profili çıkarılıyor", "Cold call senaryosu yazılıyor", "LinkedIn mesajları yazılıyor", "Sunum hazırlanıyor"],
@@ -102,10 +126,14 @@ const store = {
   set(k, v) { try { localStorage.setItem("sc_app_" + k, JSON.stringify(v)); } catch {} },
 };
 let toastT;
-function toast(t) {
+function toast(t, tur) {
   const el = document.getElementById("toast");
-  el.textContent = t; el.classList.add("on");
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600);
+  let s = String(t ?? "");
+  // Sondaki " ✓" artık ikonla gösterilir; eski çağrılar değişmeden çalışır
+  if (!tur && /\s*✓\s*$/.test(s)) { tur = "ok"; s = s.replace(/\s*✓\s*$/, ""); }
+  el.className = "toast on" + (tur ? " " + tur : "");
+  el.innerHTML = (tur === "ok" ? ic("check", 16) : tur === "err" ? ic("alert", 16) : "") + `<span>${esc(s)}</span>`;
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), tur === "err" ? 4000 : 2600);
 }
 const msg = (kind, html) => `<div class="msg ${kind}" role="${kind === "err" ? "alert" : "status"}">${html}</div>`;
 function setMsg(id, kind, html) { const el = document.getElementById(id); if (el) el.innerHTML = html ? msg(kind, html) : ""; }
@@ -114,6 +142,8 @@ function busy(btn, on, label) {
   if (on) { btn.dataset.l = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin s"></span>${esc(label || "Lütfen bekleyin…")}`; }
   else { btn.disabled = false; if (btn.dataset.l) btn.innerHTML = btn.dataset.l; }
 }
+// Sunucudan gelen Türkçe iletiler aynen gösterilir; teknik (ham) iletiler genel cümleye düşer
+const HAM = /[{}<>]|https?:\/\/|\b(PGRST\w*|SQLSTATE|\w*Error|undefined|null|NaN|JSON|fetch|stack|exception|permission denied|violates|constraint|relation|duplicate key|unexpected|is not a function|cannot read|status \d{3})\b/i;
 function trErr(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e || "");
   const map = [
@@ -139,7 +169,21 @@ function trErr(e) {
     [/gecersiz_oran/i, "Logo çok ince ya da çok uzun. Daha dengeli oranlı bir logo deneyin."],
   ];
   for (const [rx, t] of map) if (rx.test(m)) return t;
-  return m || "Beklenmeyen bir hata oluştu.";
+  return m && !HAM.test(m) ? m : "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.";
+}
+// Takip kaynaklarının (site, LinkedIn) hata metinleri: teknik ayrıntı, kod ya da İngilizce ileti kullanıcıya gösterilmez
+function trKaynak(e, yedek = "Siteye ulaşılamadı.") {
+  const m = String((e && (e.message || e.error)) || e || "").trim();
+  const map = [
+    [/^LinkedIn araması başarısız/i, "LinkedIn gönderileri bu taramada alınamadı."],
+    [/arama anahtarı tanımlı değil/i, "LinkedIn araması şu an kullanılamıyor."],
+    [/^geçersiz adres/i, "Adres geçersiz. Site adresini kontrol edin."],
+    [/^istek sınırı/i, "Site bu taramada tamamlanamadı."],
+    [/^RSS \/ site haritası \/ blog sayfası bulunamadı/i, "Sitede RSS, site haritası ya da blog sayfası bulunamadı."],
+  ];
+  for (const [rx, t] of map) if (rx.test(m)) return t;
+  if (m && !HAM.test(m) && !/\d{3}/.test(m) && /[çğıöşüÇĞİÖŞÜ]/.test(m)) return m;
+  return yedek;
 }
 
 // "SEO Analizi" → "SEO analizi": kısaltmalar büyük harf kalır
@@ -239,8 +283,8 @@ function durum(k) {
 }
 const NEDEN = {
   sure: () => (S.ben?.plan === "deneme" ? "14 günlük deneme süreniz doldu." : "Plan süreniz doldu."),
-  plan: k => `${MOD[k]?.ad || "Bu araç"} mevcut planınıza dahil değil.`,
-  kota: k => (k === "takip" ? "Planınızdaki takip edilen firma sınırına ulaştınız." : `Bu ayki ${MOD[k]?.ad || ""} kullanım hakkınız doldu.`),
+  plan: k => `${mad(k) || "Bu araç"} mevcut planınıza dahil değil.`,
+  kota: k => (k === "takip" ? "Planınızdaki takip edilen firma sınırına ulaştınız." : `Bu ayki ${mad(k) || ""} kullanım hakkınız doldu.`),
 };
 
 // ---------- İşler (arka planda süren analizler) ----------
@@ -301,21 +345,22 @@ function gecmisListe(k) {
   return c.p;
 }
 function gecmisKutu(k) {
-  const v = k === "takip" && GM_TK ? `<div class="tk-body" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
-    <div class="row" style="margin-bottom:8px"><b>${esc(GM_TK.baslik || "Rakip takibi")} <span class="tk-mute" style="font-weight:400;font-size:13px">· ${esc(fmtDT(GM_TK.olusturma))}</span></b><button type="button" class="linkbtn" data-gecmis-kapat>Kapat</button></div>
+  const v = k === "takip" && GM_TK ? `<div class="gm-v">
+    <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(GM_TK.baslik || "Rakip takibi")}</span><span class="rw-m">${esc(fmtDT(GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
     ${tkSonuc(GM_TK.veri)}</div>` : "";
-  return `<section class="card pad" id="gecmis" data-gm="${esc(k)}" style="margin-top:18px" aria-label="Geçmiş (son 3 gün)">
-    <h3 style="font-size:16px;margin-bottom:10px">Geçmiş (son 3 gün)</h3><div data-gm-list>${gmListeHtml(k, GECMIS[k])}</div>${v}</section>`;
+  return `<section class="card pc gm" id="gecmis" data-gm="${esc(k)}" aria-labelledby="gm-t">
+    <div class="pc-h"><h3 id="gm-t">Son çalışmalar</h3><button type="button" class="iconbtn" data-gecmis-yenile="${esc(k)}" aria-label="Son çalışmaları yenile" title="Yenile">${ic("refresh", 16)}</button></div>
+    <div data-gm-list>${gmListeHtml(k, GECMIS[k])}</div>${v}</section>`;
 }
 function gmListeHtml(k, c) {
-  if (!c || (!c.list && !c.err)) return `<div class="spin s" aria-label="Yükleniyor"></div>`;
-  if (c.err) return `<p class="tk-mute" style="font-size:13.5px">Geçmiş şu an yüklenemedi. <button type="button" class="linkbtn" data-gecmis-yenile="${esc(k)}">Tekrar dene</button></p>`;
-  if (!c.list.length) return `<p class="tk-mute" style="font-size:13.5px">Son 3 günde kayıt yok.</p>`;
+  if (!c || (!c.list && !c.err)) return `<p class="hint pc-n"><span class="spin s" aria-hidden="true"></span>Yükleniyor…</p>`;
+  if (c.err) return `<p class="hint pc-n"><span>Son çalışmalar şu an yüklenemedi. <button type="button" class="linkbtn" data-gecmis-yenile="${esc(k)}">Tekrar dene</button></span></p>`;
+  if (!c.list.length) return `<p class="hint pc-n">Henüz çalışma yok.</p>`;
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
-  return `<ul style="list-style:none;margin:0;padding:0;display:grid;gap:8px">${c.list.slice(0, 30).map(x => {
+  return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
-    return `<li style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline"><button type="button" class="linkbtn" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}" style="text-align:left${on ? ";font-weight:700" : ""}"${on ? ' aria-current="true"' : ""}>${esc(x.baslik || "Çalışma")}</button><span class="tk-mute" style="font-size:13px">${esc(fmtDT(x.olusturma))}</span></li>`;
-  }).join("")}</ul>`;
+    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(x.baslik || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill acc">Açık</span>` : ""}</button>`;
+  }).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`;
 }
 async function gecmisYukle(k) {
   const box = document.getElementById("gecmis");
@@ -360,15 +405,22 @@ async function gecmisAc(k, id, o = {}) {
   render();
   if (!o.oto) document.getElementById(k === "takip" ? "gecmis" : "out")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
-// Panel "Son çalışmalarınız": hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
+// Panel "Son çalışmalar" kartının içi: hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
+const pgSatir = (k, baslik, at) => `<span class="rw-i" aria-hidden="true">${ic(MOD[k]?.ik || "file", 16)}</span><span class="rw-b"><span class="rw-t">${esc(baslik)}</span><span class="rw-m">${MOD[k] ? `${esc(mad(k))} · ` : ""}${esc(fmtDT(at))}</span></span>`;
+// En çok 6 satır; sağ sütunda başka kart da varsa liste kısalır (1440×900'de sayfa kaydırmasın)
+const pgSinir = () => 6 - (MODS.some(m => JOBS[m.k]?.state === "run") ? 1 : 0) - (FIRMA.v !== undefined && !FIRMA.err && firmaEksik(FIRMA.v).length ? 2 : 0);
 function panelGecmisHtml(c) {
-  if (!c || (!c.list && !c.err)) return "";
-  const bas = `<h2 style="margin:30px 0 12px">Son çalışmalarınız</h2><div class="card scroll-x"><table class="tbl"><thead><tr><th>Araç</th><th>Konu</th><th>Tarih</th><th></th></tr></thead><tbody>`;
+  if (!c || (!c.list && !c.err)) return `<p class="hint pc-n"><span class="spin s"></span>Yükleniyor…</p>`;
   if (c.err) {
-    const hist = store.get("hist", []);
-    return hist.length ? `${bas}${hist.map(h => `<tr><td>${MOD[h.k] ? esc(MOD[h.k].ad) : ""}</td><td>${esc(h.title)}</td><td>${esc(fmtDT(h.at))}</td><td style="text-align:right">${safeUrl(h.url) ? `<a class="btn btn-g btn-s" href="${esc(safeUrl(h.url))}" target="_blank" rel="noopener">Aç ↗</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "";
+    const hist = store.get("hist", []), tekrar = `<button type="button" class="linkbtn" data-gecmis-yenile="*">Tekrar dene</button>`;
+    return hist.length ? `<div class="rows">${hist.slice(0, pgSinir()).map(h => {
+      const u = safeUrl(h.url);
+      return u ? `<a class="rw" href="${esc(u)}" target="_blank" rel="noopener">${pgSatir(h.k, h.title, h.at)}<span class="rw-a" aria-hidden="true">${ic("ext", 14)}</span></a>` : `<div class="rw">${pgSatir(h.k, h.title, h.at)}</div>`;
+    }).join("")}</div><p class="hint pc-n"><span>Hesap geçmişi şu an yüklenemedi; bu cihazdaki son çalışmalar gösteriliyor. ${tekrar}</span></p>`
+      : `<p class="hint pc-n"><span>Geçmiş şu an yüklenemedi. ${tekrar}</span></p>`;
   }
-  return c.list.length ? `${bas}${c.list.slice(0, 12).map(x => `<tr><td>${MOD[x.modul] ? esc(MOD[x.modul].ad) : ""}</td><td>${esc(x.baslik || "Çalışma")}</td><td>${esc(fmtDT(x.olusturma))}</td><td style="text-align:right"><button type="button" class="btn btn-g btn-s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">Aç</button></td></tr>`).join("")}</tbody></table></div>` : "";
+  return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, x.baslik || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
+    : `<div class="empty s"><b>Henüz çalışma yok</b><p>Bir araç çalıştırdığınızda sonuçları burada görünür.</p></div>`;
 }
 async function panelGecmis() {
   const box = document.getElementById("son-gecmis");
@@ -460,9 +512,7 @@ setInterval(() => {
   if (!j || j.state !== "run") return;
   const out = document.getElementById("out");
   if (!out) return;
-  const el = (Date.now() - j.t0) / 1000, n = STEPS[route].length;
-  const pct = typeof j.prog === "number" && !j.sync ? j.prog : Math.min(95, (el / EST[route]) * 100);
-  const idx = Math.min(n - 1, Math.floor((pct / 100) * n));
+  const { el, pct, idx } = isAdim(route, j);
   const t = out.querySelector("[data-el]"); if (t) t.textContent = mmss(el);
   const b = out.querySelector("[data-bar]"); if (b) b.style.width = Math.max(3, pct).toFixed(1) + "%";
   out.querySelectorAll(".steps li").forEach((li, i) => { li.className = i < idx ? "done" : i === idx ? "on" : ""; });
@@ -499,9 +549,13 @@ function render() {
   if (!AUTH_ROUTES.has(n) && !S.ben) return errorPage();
   if (n === "admin" && !S.ben.admin) return go("panel");
   PAGES[n]();
-  if (changed) { window.scrollTo(0, 0); document.title = (TITLES[n] ? TITLES[n] + " · " : "") + "Sales Corner"; }
+  if (changed) { window.scrollTo(0, 0); const ta = barAd(n); document.title = (ta ? ta + " · " : "") + "Sales Corner"; }
 }
-const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Panel", rakip: "Rakip Analizi", sekans: "Sekans Yazarı", seo: "SEO Analizi", briefing: "Toplantı Briefingi", fireflies: "Toplantı Analizi", takip: "Rakip Takip", fiyatlar: "Fiyatlar", hesap: "Hesabım", admin: "Yönetim", ozel: "Size özel çözümler", davet: "Ekip daveti", klasor: "Ekip klasörü" };
+const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim", ozel: "Özel Çözümler", davet: "Ekip daveti", klasor: "Ekip klasörü" };
+// Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
+const barAd = r => (r === "klasor" && S.ben ? klasorAd() : MOD[r] ? mad(r) : TITLES[r] || "");
+// Rota → içerik genişliği (.wrap sınıfı)
+const EN = { panel: "wide", klasor: "wide", rakip: "wide", sekans: "wide", seo: "wide", briefing: "wide", fireflies: "wide", admin: "wide", hesap: "form" };
 
 // ---------- Giriş ekranları ----------
 const LOGO = `<img class="lg" src="/img/sales-corner-logo.png?v=1" width="495" height="178" alt="Sales Corner">`;
@@ -509,28 +563,29 @@ const LOGO_D = `<img class="lg" src="/img/sales-corner-logo-dark.png?v=1" width=
 function authLayout(inner) {
   $app.innerHTML = `<div class="auth">
   <aside class="auth-art">
-    <a class="brand" href="${SITE}/">${LOGO_D}</a>
-    <div>
-      <h1>Satışın ağır işini yapay zekâya bırakın.</h1>
+    <a class="brand" href="${SITE}/">${LOGO}</a>
+    <div class="art-b">
+      <p class="art-t">Satışın ağır işini yapay zekâya bırakın.</p>
       <p class="lead">Rakip analizi, kişiye özel sekanslar, SEO raporu, toplantı briefingi ve görüşme analizi tek panelde, dakikalar içinde.</p>
-      <ul class="feat">${MODS.filter(m => m.k !== "takip").map(m => `<li><i aria-hidden="true">${m.ic}</i><div><b>${esc(m.ad)}</b><span>${esc(m.d)}</span></div></li>`).join("")}</ul>
+      <ul class="feat">${MODS.filter(m => m.k !== "takip").map(m => `<li><i aria-hidden="true">${ic(m.ik, 18)}</i><div><b>${esc(mad(m.k))}</b><span>${esc(m.d)}</span></div></li>`).join("")}</ul>
     </div>
     <small>© ${new Date().getFullYear()} Sales Corner · <a href="${SITE}/kvkk" style="color:inherit">KVKK</a> · <a href="${SITE}/gizlilik-politikasi" style="color:inherit">Gizlilik</a> · <a href="${SITE}/cerez-politikasi" style="color:inherit">Çerez Politikası</a></small>
   </aside>
   <main class="auth-main"><div class="auth-card">
     <a class="brand" href="${SITE}/">${LOGO}</a>
+    <p class="auth-lead">Satışın ağır işini yapay zekâya bırakın.</p>
     ${inner}
     <p class="auth-legal"><a href="${SITE}/kvkk">KVKK</a> · <a href="${SITE}/gizlilik-politikasi">Gizlilik</a> · <a href="${SITE}/cerez-politikasi">Çerez Politikası</a></p>
   </div></main>
 </div>`;
 }
-const tabs = on => `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${on === "giris"}" data-go="giris">Giriş yap</button><button type="button" role="tab" aria-selected="${on === "kayit"}" data-go="kayit">Ücretsiz dene</button></div>`;
-const pwField = (id, label, ac, extra = "") => `<div class="f"><label for="${id}">${label}</label><div class="pw"><input class="in" id="${id}" type="password" autocomplete="${ac}" required ${extra}><button type="button" data-eye="${id}" aria-label="Şifreyi göster">Göster</button></div></div>`;
+const tabs = on => `<nav class="tabs" aria-label="Giriş ya da kayıt"><button type="button"${on === "giris" ? ' aria-current="page"' : ""} data-go="giris">Giriş yap</button><button type="button"${on === "kayit" ? ' aria-current="page"' : ""} data-go="kayit">Ücretsiz dene</button></nav>`;
+const pwField = (id, label, ac, extra = "", ipucu = "") => `<div class="f"><label for="${id}">${label}</label><div class="pw"><input class="in" id="${id}" type="password" autocomplete="${ac}" required ${extra}${ipucu ? ` aria-describedby="${id}-h"` : ""}><button type="button" data-eye="${id}" aria-label="Şifreyi göster">Göster</button></div>${ipucu ? `<p class="hint" id="${id}-h">${ipucu}</p>` : ""}</div>`;
 const redirectTo = () => location.origin + location.pathname;
 const davetNot = t => (davetBekleyen() ? `<div class="trial-note">${ic("mail", 16)}<span>${t}</span></div>` : "");
 
 function pageGiris() {
-  authLayout(`<h2>Tekrar hoş geldiniz</h2><p class="sub">Hesabınıza giriş yapın.</p>${tabs("giris")}
+  authLayout(`<h1>Tekrar hoş geldiniz</h1><p class="sub">Hesabınıza giriş yapın.</p>${tabs("giris")}
   ${davetNot("Ekip davetiniz hazır. Davetin geldiği e-posta adresiyle giriş yapın; hesabınız yoksa “Ücretsiz dene” ile kayıt olun.")}
   <div id="m">${S.authErr ? msg("err", esc(trErr(S.authErr))) : ""}</div>
   <form id="f" data-sk-noform>
@@ -570,7 +625,7 @@ function denemeOzet() {
   return `Denemede: ${acik.join(", ")}.${q.rakip ? "" : " Rakip Analizi deneme planında yok; Başlangıç ve üstü planlarda."}`;
 }
 async function pageKayit() {
-  authLayout(`<h2>14 gün ücretsiz deneyin</h2><p class="sub">Kredi kartı gerekmez. Dakikalar içinde ilk analizinizi alın.</p>${tabs("kayit")}
+  authLayout(`<h1>14 gün ücretsiz deneyin</h1><p class="sub">Kredi kartı gerekmez. Dakikalar içinde ilk analizinizi alın.</p>${tabs("kayit")}
   ${davetNot("Ekip davetiniz hazır. Davetin geldiği e-posta adresiyle kayıt olun; hesabınız varsa “Giriş yap” sekmesinden girin.")}
   <div class="trial-note">${ic("gift", 16)}<span id="trial-ozet">${esc(denemeOzet())}</span></div>
   <div id="m"></div>
@@ -580,8 +635,8 @@ async function pageKayit() {
       <div class="f"><label for="sr">Şirket</label><input class="in" id="sr" autocomplete="organization" maxlength="160"></div>
     </div>
     <div class="f"><label for="em">İş e-postası</label><input class="in" id="em" type="email" autocomplete="email" required></div>
-    ${pwField("pw", "Şifre", "new-password", 'minlength="8"')}
-    <div class="f"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;color:var(--mute)"><input type="checkbox" id="ok" required style="margin-top:4px"><span><a href="${SITE}/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> ve <a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>'nı kabul ediyorum. <a href="${SITE}/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum.</span></label></div>
+    ${pwField("pw", "Şifre", "new-password", 'minlength="8"', "En az 8 karakter")}
+    <div class="f"><label class="chk"><input type="checkbox" id="ok" required><span><a href="${SITE}/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> ve <a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>'nı kabul ediyorum. <a href="${SITE}/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum.</span></label></div>
     <button class="btn btn-p btn-w" type="submit">Ücretsiz hesap oluştur</button>
   </form>`);
   const f = document.getElementById("f");
@@ -602,19 +657,19 @@ async function pageKayit() {
       return go(sonraki());
     }
     f.hidden = true;
-    setMsg("m", "ok", `<div><b>Neredeyse hazır!</b><br><b>${esc(email)}</b> adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayınca paneliniz açılır.<br><button type="button" class="linkbtn" id="rs" style="margin-top:8px">E-posta gelmedi mi? Tekrar gönder</button></div>`);
+    setMsg("m", "ok", `<div><b>Neredeyse hazır!</b><br><b>${esc(email)}</b> adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayınca paneliniz açılır.<br><button type="button" class="linkbtn" id="rs">E-posta gelmedi mi? Tekrar gönder</button></div>`);
     document.getElementById("rs").onclick = () => resend(email);
   };
   if (!S.planlar) loadPlanlar().then(() => { const o = document.getElementById("trial-ozet"); if (o) o.textContent = denemeOzet(); });
 }
 function pageSifre() {
-  authLayout(`<h2>Şifrenizi sıfırlayın</h2><p class="sub">E-posta adresinizi girin, size bir sıfırlama bağlantısı gönderelim.</p>
+  authLayout(`<h1>Şifrenizi sıfırlayın</h1><p class="sub">E-posta adresinizi girin, size bir sıfırlama bağlantısı gönderelim.</p>
   <div id="m"></div>
   <form id="f" data-sk-noform>
     <div class="f"><label for="em">E-posta</label><input class="in" id="em" type="email" autocomplete="email" required></div>
     <button class="btn btn-p btn-w" type="submit">Sıfırlama bağlantısı gönder</button>
   </form>
-  <p style="margin-top:18px;text-align:center"><button type="button" class="linkbtn" data-go="giris">← Girişe dön</button></p>`);
+  <p class="auth-back"><button type="button" class="linkbtn" data-go="giris">← Girişe dön</button></p>`);
   const f = document.getElementById("f");
   f.onsubmit = async e => {
     e.preventDefault();
@@ -629,10 +684,10 @@ function pageSifre() {
   };
 }
 function pageYeniSifre() {
-  authLayout(`<h2>Yeni şifre belirleyin</h2><p class="sub">Hesabınız için yeni bir şifre seçin.</p>
+  authLayout(`<h1>Yeni şifre belirleyin</h1><p class="sub">Hesabınız için yeni bir şifre seçin.</p>
   <div id="m"></div>
   <form id="f" data-sk-noform>
-    ${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}
+    ${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"', "En az 8 karakter")}
     ${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}
     <button class="btn btn-p btn-w" type="submit">Şifreyi kaydet</button>
   </form>`);
@@ -654,51 +709,129 @@ function pageYeniSifre() {
 }
 
 // ---------- Uygulama kabuğu ----------
-const ICON_OUT = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`;
-const ICON_X = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>`;
-const ICON_LOCK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
-function shell(content) {
-  const b = S.ben, name = b.ad || b.email;
-  const nav = (n, ad, extra = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""}><span class="lb">${esc(ad)}</span>${extra}</a>`;
-  const badge = k => (JOBS[k]?.state === "run" ? '<span class="lock" title="Hazırlanıyor"><span class="spin s"></span></span>' : durum(k).neden === "plan" ? `<span class="lock" title="Planınıza dahil değil">${ICON_LOCK}</span>` : "");
+const ICON_OUT = ic("out", 17);
+const ICON_X = ic("x", 18);
+const ICON_LOCK = ic("lock", 12);
+// ph() çağrısının üst bar için bıraktığı eylem; shell() okur ve sıfırlar
+let PH = null;
+// Son çizilen kabuk rotası: rota değişince odak sayfa başlığına (#bar-t) taşınır
+let sonRota = "";
+// Hesap durumu şeridi: içerikten önce, en çok bir tane (süre doldu > deneme bitiyor)
+function durumSeridi() {
+  const b = S.ben;
+  if (route === "fiyatlar" || route === "davet") return "";
+  if (!b.aktif) return `<div class="notice bad" role="status">${ic("alert", 18)}<p>${esc(NEDEN.sure())} Araçları kullanmaya devam etmek için bir plan seçin; verileriniz ve geçmişiniz korunur.</p>${b.ekip_uye ? "" : '<a class="btn btn-p btn-s" href="#/fiyatlar">Plan seç</a>'}</div>`;
   const kalan = daysLeft(b.bitis);
-  $app.innerHTML = `<div class="shell" id="shell">
-  <aside class="side" aria-label="Menü">
-    <div class="side-head"><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ICON_X}</button><a class="brand" href="#/panel">${LOGO}</a></div>
-    <nav class="nav">
-      ${nav("panel", "Panel")}
-      ${nav("klasor", klasorAd())}
-      <div class="nav-h">Araçlar</div>
-      ${MODS.map(m => nav(m.k, m.ad, badge(m.k))).join("")}
-      <div class="nav-h">Size özel</div>
-      ${nav("ozel", "Size özel çözümler")}
+  if (b.plan === "deneme" && kalan <= 3) return `<div class="notice warn" role="status">${ic("clock", 18)}<p>Ücretsiz denemenizin bitmesine ${kalan} gün kaldı.</p>${b.ekip_uye ? "" : '<a class="btn btn-g btn-s" href="#/fiyatlar">Plan seç</a>'}</div>`;
+  return "";
+}
+// Mobil çekmece (≤860 px): açıkken arka plan (üst bar + içerik) inert olur; kapanınca odak menü düğmesine döner
+function cekmece(ac) {
+  const sh = document.getElementById("shell");
+  if (!sh) return;
+  const acikti = sh.classList.contains("open"), btn = sh.querySelector(".bar-l [data-menu]");
+  sh.classList.toggle("open", ac);
+  btn?.setAttribute("aria-expanded", String(ac));
+  for (const el of sh.querySelectorAll(".top, .main")) el.toggleAttribute("inert", ac);
+  if (ac) sh.querySelector(".nav a")?.focus();
+  else if (acikti) btn?.focus();
+}
+function shell(content) {
+  const b = S.ben, name = b.ad || b.email, h = PH;
+  PH = null;
+  const kalan = daysLeft(b.bitis);
+  const planAd = esc(b.plan_ad || b.plan);
+  const planDurum = b.ekip_uye ? `${esc(ekipAd(b.ekip_uye))} ekibi` : !b.aktif ? "Süre doldu" : b.plan === "deneme" ? `Denemede ${kalan} gün kaldı` : `Geçerlilik: ${fmtD(b.bitis)}`;
+  const acil = !b.aktif || (b.plan === "deneme" && kalan <= 3);
+  // Yeniden çizimde (iş durumu değişince) açık menü ve açık çekmece açık kalsın
+  const acik = $app.querySelector(`.shell[data-rota="${route}"] details.menu[open]`)?.dataset.m || "";
+  const ac = m => `data-m="${m}"${acik === m ? " open data-r" : ""}`;
+  const cekAcik = !!$app.querySelector(`.shell.open[data-rota="${route}"]`);
+  const odakNav = cekAcik ? document.activeElement?.closest?.(".nav a")?.getAttribute("href") || "" : "";
+  const odakBar = document.activeElement?.id === "bar-t";
+  const yakin = d => d.lim > 0 && d.kul / d.lim >= .8;
+  // Menü rozeti: öğe başına en çok bir (çalışıyor > plan dışı > hak doldu > hak azaldı). Süre dolduğunda rozet yok; onu durum şeridi anlatır.
+  const rozet = k => {
+    const d = durum(k);
+    if (JOBS[k]?.state === "run") return ["run", "Hazırlanıyor", ""];
+    if (d.neden === "plan") return ["kilit", "Planınıza dahil değil", ic("lock", 14)];
+    if (d.neden === "kota") return ["uyari dolu", "Hak doldu", "Dolu"];
+    if (d.ok && yakin(d)) return ["uyari az", "Hakkın çoğu kullanıldı", "Az"];
+    return null;
+  };
+  const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} title="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ipucu || ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 18)}</span><span class="lb">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
+  const grup = g => `<div class="nav-h">${GRUP[g]}</div>${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
+  // Üst bar: kırıntı, sayfa adı; sağda sayfa eylemi, çalışan işler, plan çipi (ray modu), yeni çalışma, kullanıcı menüsü
+  const m = MOD[route];
+  const grupAd = m ? GRUP[m.grup] : route === "fiyatlar" || route === "hesap" || route === "admin" ? "Hesap" : "";
+  const isler = MODS.filter(x => JOBS[x.k]?.state === "run");
+  const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" title="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 18)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(JOBS[x.k].title)}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
+  const planChip = (b.plan === "deneme" || !b.aktif) && !b.ekip_uye ? `<a class="chip plan-chip${!b.aktif ? " bad" : acil ? " warn" : ""}" href="#/fiyatlar">${!b.aktif ? "Süre doldu" : `Deneme · ${kalan} gün`}</a>` : "";
+  const yeniMenu = `<details class="menu yeni" ${ac("yeni")}><summary class="btn btn-t btn-s" aria-label="Yeni çalışma" title="Yeni çalışma">${ic("plus", 16)}<span>Yeni çalışma</span></summary><div class="menu-p">${MODS.map(x => {
+    const q = durum(x.k), kilit = q.neden === "plan";
+    return `<a class="mi2" href="#/${kilit ? "fiyatlar" : x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 18)}</span><span class="mt"><b>${esc(mad(x.k))}</b><span>${esc(x.kisa)}</span></span><span class="mq"${kilit ? ' title="Planınıza dahil değil"' : ""}>${kilit ? ic("lock", 12) + '<span class="sr">Planınıza dahil değil</span>' : q.lim < 0 ? "Sınırsız" : q.lim > 0 ? `${q.kul}/${q.lim}` : ""}</span></a>`;
+  }).join("")}</div></details>`;
+  const benMenu = `<details class="menu ben" ${ac("ben")}><summary class="avbtn" aria-label="Hesap menüsü" title="${esc(name)}"><span class="av" aria-hidden="true">${esc(initials(name))}</span></summary><div class="menu-p">
+      <div class="menu-u" title="${esc(b.email)}"><b>${esc(name)}</b>${b.ad ? `<span>${esc(b.email)}</span>` : ""}<span>${planAd} · ${planDurum}</span></div>
+      <div class="menu-sep"></div>
+      <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">Hesabım</span></a>
+      <a class="mi2" href="#/fiyatlar">${ic("card", 16)}<span class="mt">Planlar ve fiyatlar</span></a>
+      ${b.admin ? `<a class="mi2" href="#/admin">${ic("shield", 16)}<span class="mt">Yönetim</span></a>` : ""}
+      <div class="menu-sep"></div>
+      <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
+    </div></details>`;
+  $app.innerHTML = `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
+  <button class="skip" type="button" data-atla>İçeriğe geç</button>
+  <aside class="side" id="side" aria-label="Menü">
+    <div class="side-head"><a class="brand" href="#/panel">${LOGO}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ic("x", 18)}</button></div>
+    <nav class="nav" aria-label="Sayfalar">
+      ${nav("panel", "Genel bakış", "home")}
+      ${nav("klasor", klasorAd(), "folder")}
+      ${grup("kesfet")}
+      ${grup("hazirlan")}
+      ${grup("takipet")}
+      <div class="nav-sep"></div>
+      ${nav("ozel", "Özel Çözümler", "zap", null, "Özel Çözümler: size özel otomasyon ve entegrasyon")}
       <div class="nav-h">Hesap</div>
-      ${nav("fiyatlar", "Planlar ve fiyatlar")}
-      ${nav("hesap", "Hesabım")}
-      ${b.admin ? nav("admin", "Yönetim") : ""}
+      ${nav("fiyatlar", "Planlar ve fiyatlar", "card")}
+      ${nav("hesap", "Hesabım", "user")}
+      ${b.admin ? nav("admin", "Yönetim", "shield") : ""}
     </nav>
     <div class="side-foot">
-      <div class="plan-box"><b>${esc(b.plan_ad || b.plan)}</b><span>${b.ekip_uye ? `${esc(ekipAd(b.ekip_uye))} ekibi` : !b.aktif ? "Süre doldu" : b.plan === "deneme" ? `Denemede ${kalan} gün kaldı` : `Geçerlilik: ${fmtD(b.bitis)}`}</span>
-        ${b.plan !== "ozel" && !b.ekip_uye ? `<a class="btn btn-p btn-s btn-w" href="#/fiyatlar">${b.plan === "deneme" || !b.aktif ? "Plan seç" : "Planı yükselt"}</a>` : ""}</div>
-      <div class="me"><span class="av" aria-hidden="true">${esc(initials(name))}</span><div class="t" title="${esc(b.email)}"><b>${esc(name)}</b><span>${esc(b.email)}</span></div><button class="iconbtn" data-logout title="Çıkış yap" aria-label="Çıkış yap">${ICON_OUT}</button></div>
+      <div class="plan-box"><b>${planAd}</b><span>${planDurum}</span>
+        ${b.plan !== "ozel" && !b.ekip_uye ? `<a class="btn btn-t btn-s btn-w" href="#/fiyatlar">${b.plan === "deneme" || !b.aktif ? "Plan seç" : "Planı yükselt"}</a>` : ""}</div>
     </div>
   </aside>
-  <div>
+  <div class="frame">
     <div class="scrim" data-menu></div>
-    <header class="top"><button class="iconbtn" data-menu aria-label="Menüyü aç">${ic("menu")}</button><a class="brand" href="#/panel">${LOGO}</a><span class="av" aria-hidden="true">${esc(initials(name))}</span></header>
-    <main class="main"><div class="wrap">${content}</div></main>
+    <header class="top"${cekAcik ? " inert" : ""}>
+      <div class="bar-l"><button class="iconbtn" type="button" data-menu aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button>${grupAd ? `<span class="crumb">${grupAd}</span>` : ""}<h1 id="bar-t" tabindex="-1">${esc(barAd(route))}</h1></div>
+      <div class="bar-r">${h?.bar || ""}${islerMenu}${planChip}${yeniMenu}${benMenu}</div>
+    </header>
+    <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}>${durumSeridi()}<div class="wrap${EN[route] ? " " + EN[route] : ""}">${content}</div></main>
   </div>
 </div>`;
+  // Odak: rota değişince sayfa başlığına; aynı rotanın yeniden çiziminde yerinde kalır (ilk açılışta taşınmaz: ilk Tab "İçeriğe geç")
+  const ilk = !sonRota, degisti = sonRota !== route;
+  sonRota = route;
+  if (odakNav) $app.querySelector(`.nav a[href="${odakNav}"]`)?.focus({ preventScroll: true });
+  else if ((degisti && !ilk) || odakBar) document.getElementById("bar-t")?.focus({ preventScroll: true });
 }
-const ph = (t, p, right = "") => `<div class="ph"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ""}</div>${right}</div>`;
+// Sayfa girişi. Başlık (tek h1) üst bardadır; t yalnız Genel bakışta içerikte kalır. bar: üst bardaki eylem yuvası.
+const ph = (t, p, right = "", bar = "") => {
+  PH = { bar };
+  const sol = `${route === "panel" && t ? `<h2 class="ph-t">${t}</h2>` : ""}${p ? `<p>${p}</p>` : ""}`;
+  return sol || right ? `<div class="ph">${sol ? `<div>${sol}</div>` : ""}${right}</div>` : "";
+};
+// Hesap bilgisi yüklenemediğinde: sabit, dostça metin (ham hata ekrana yazılmaz)
 function errorPage() {
-  const setup = S.setupErr;
-  $app.innerHTML = `<div class="auth-main" style="min-height:100vh"><div class="auth-card" style="text-align:center">
-    <a class="brand" href="${SITE}/" style="display:flex;justify-content:center">${LOGO}</a>
-    <h2>${setup ? "Panel kurulumu tamamlanıyor" : "Hesap bilgileri alınamadı"}</h2>
-    <p class="sub" style="margin-top:8px">${setup ? "Sistem kısa süre içinde hazır olacak. Lütfen biraz sonra tekrar deneyin." : esc(S.benErr || "Lütfen tekrar deneyin.")}</p>
-    <div class="row" style="justify-content:center"><button class="btn btn-p" id="re">Tekrar dene</button><button class="btn btn-g" data-logout>Çıkış yap</button></div>
-  </div></div>`;
+  $app.innerHTML = `<main class="auth-main solo"><div class="empty err-p">
+    <span class="big" aria-hidden="true">${ic("alert", 20)}</span>
+    <h1>Bir şeyler ters gitti</h1>
+    <p>Sayfa yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.</p>
+    <button class="btn btn-p" id="re" type="button">Yeniden dene</button>
+    <button class="linkbtn" type="button" data-logout>Çıkış yap</button>
+  </div></main>`;
   document.getElementById("re").onclick = async e => { busy(e.currentTarget, true); await loadBen(); render(); };
 }
 
@@ -710,37 +843,53 @@ function pagePanel() {
   firmaIste("panel");
   const eksik = FIRMA.v !== undefined && !FIRMA.err ? firmaEksik(FIRMA.v) : [];
   const dolu = FIRMA_ALAN.length - eksik.length;
-  const profil = eksik.length ? `<div class="banner trial" style="align-items:center"><div style="flex:1;min-width:240px"><b style="display:flex;align-items:center;gap:6px">${ic("user", 16)}Profilinizi doldurun · %${Math.round((dolu / FIRMA_ALAN.length) * 100)}</b><span>Briefing ve sekanslar firmanızı, ürünlerinizi ve hedef müşterinizi bu bilgilerden tanır. Eksik: ${eksik.map(([, a]) => esc(a)).join(", ")}.</span>
-    <div class="meter" aria-hidden="true" style="margin-top:10px;max-width:320px"><i style="width:${(dolu / FIRMA_ALAN.length) * 100}%"></i></div></div><a class="btn btn-p" href="#/hesap">Profili doldur</a></div>` : "";
-  let banner = "";
-  if (!b.aktif) banner = `<div class="banner end"><div><b>${esc(NEDEN.sure())}</b><br><span>Araçları kullanmaya devam etmek için bir plan seçin; verileriniz ve geçmişiniz korunur.</span></div><a class="btn btn-p" href="#/fiyatlar">Planları gör</a></div>`;
-  else if (b.plan === "deneme") banner = `<div class="banner trial"><div><b>Ücretsiz denemenizin bitmesine ${kalan} gün kaldı.</b><br><span>Rakip Analizi deneme planında yok; Başlangıç ve üstü planlarda açılır. Devam etmek istediğinizde size uygun planı seçin.</span></div><a class="btn btn-g" href="#/fiyatlar">Planları gör</a></div>`;
   const run = MODS.filter(m => JOBS[m.k]?.state === "run");
+  // Süre doldu / son 3 gün uyarısı durum şeridinde (durumSeridi); burada yalnız sakin deneme bilgisi kalır
+  const banner = b.aktif && b.plan === "deneme" && kalan > 3 ? `<div class="banner pb">${ic("clock", 16)}<p><b>Ücretsiz denemenizin bitmesine ${kalan} gün kaldı.</b> Rakip Analizi deneme planında yok; Başlangıç ve üstü planlarda açılır. Devam etmek istediğinizde size uygun planı seçin.</p><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>` : "";
   const card = m => {
     const d = durum(m.k), lim = d.lim, pct = lim > 0 ? Math.min(100, (d.kul / lim) * 100) : 0;
-    const tk = m.k === "takip";
-    const foot = d.neden === "plan" ? `<span class="pill">${ICON_LOCK} Planınıza dahil değil</span><span>Planı yükselt →</span>`
-      : lim < 0 ? `<span class="pill ok">Sınırsız</span><span>${tk ? `${d.kul} firma takipte · ` : ""}Aç →</span>`
-      : `<div class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i style="width:${pct}%"></i></div><span>${d.kul} / ${lim} ${tk ? "firma · haftalık" : "bu ay"}</span>`;
+    const tk = m.k === "takip", kilit = d.neden === "plan";
+    // Kotası 0 olan modül de "0 / 0" yerine plan dışı olarak etiketlenir (bağlantı ve durum mantığı aynı)
+    const planDisi = kilit || lim === 0;
+    const st = JOBS[m.k]?.state === "run" ? `<span class="pill acc mod-k" title="Hazırlanıyor"><span class="spin s"></span><span>Hazırlanıyor</span></span>`
+      : planDisi ? `<span class="pill mod-k" title="Planınıza dahil değil">${ICON_LOCK}<span>Planınıza dahil değil</span></span>`
+      : lim < 0 ? `<span class="pill ok">Sınırsız</span>`
+      : `<span class="mod-n" title="${tk ? "Takipteki firma · haftalık" : "Bu ay kullanılan"}">${d.kul} / ${lim}</span>`;
     const off = !d.ok && !(tk && d.neden === "kota");
-    return `<a class="card mod${off ? " off" : ""}" href="#/${d.neden === "plan" ? "fiyatlar" : m.k}">
-      <div class="row" style="justify-content:flex-start"><span class="mi" aria-hidden="true">${m.ic}</span><h3>${esc(m.ad)}</h3>${JOBS[m.k]?.state === "run" ? '<span class="pill acc" style="margin-left:auto"><span class="spin s"></span>Hazırlanıyor</span>' : ""}</div>
-      <p>${esc(m.d)}</p><div class="foot">${foot}</div></a>`;
+    return `<a class="card mod${off ? " off" : ""}" href="#/${kilit ? "fiyatlar" : m.k}">
+      <span class="mi" aria-hidden="true">${ic(m.ik, 18)}</span><h4>${esc(mad(m.k))}</h4>${st}
+      <p><span>${esc(m.d)}</span>${kilit ? `<b>${b.plan === "deneme" ? "Plan seç" : "Planı yükselt"}</b>` : ""}</p>
+      ${lim > 0 ? `<span class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}</a>`;
   };
-  shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "Bugün hangi satış işini hızlandıralım?")}
-  ${banner}
-  ${profil}
-  ${b.admin ? msg("info", `${ic("shield", 16)}<span>Yönetici hesabıyla girdiniz. <a href="#/admin">Kullanıcılar ve planlar</a></span>`) : ""}
-  ${run.map(m => msg("info", `<span class="spin s"></span><span><b>${esc(m.ad)}</b> arka planda hazırlanıyor. Bu sekme açık kaldığı sürece devam eder. <a href="#/${m.k}">İzle →</a></span>`)).join("")}
-  <div class="stats">
+  const adm = b.admin ? `<p class="hint pg-adm">${ic("shield", 14)}<span>Yönetici hesabıyla girdiniz. <a href="#/admin">Kullanıcılar ve planlar</a></span></p>` : "";
+  const devam = run.length ? `<section class="card pc" aria-labelledby="pg-devam"><div class="pc-h"><h3 id="pg-devam">Devam eden</h3><span class="mute">${run.length}</span></div>
+      <div class="rows">${run.map(m => `<div class="rw s"><span class="pc-run"><span class="spin s"></span><span>${esc(mad(m.k))}</span></span><a class="linkbtn" href="#/${m.k}">İzle</a></div>`).join("")}</div>
+      <p class="hint pc-n">Bu sekme açık kaldığı sürece devam eder.</p></section>` : "";
+  const yapilacak = eksik.length ? `<div class="stack s"><section class="card pc" aria-labelledby="pg-yap"><div class="pc-h"><h3 id="pg-yap">Yapılacak</h3></div>
+      <div class="pc-b"><b>Profilinizi doldurun · %${Math.round((dolu / FIRMA_ALAN.length) * 100)}</b>
+      <div class="meter" aria-hidden="true"><i style="width:${(dolu / FIRMA_ALAN.length) * 100}%"></i></div>
+      <p class="hint">Briefing ve sekanslar firmanızı, ürünlerinizi ve hedef müşterinizi bu bilgilerden tanır. Eksik: ${eksik.map(([, a]) => esc(a)).join(", ")}.</p>
+      <a class="btn btn-t btn-s" href="#/hesap">Profili doldur</a></div></section>${adm}</div>` : "";
+  shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`)}
+  <div class="stats pst">
     <div class="card stat"><span>Plan</span><b>${esc(b.plan_ad || b.plan)}</b></div>
     <div class="card stat"><span>${b.plan === "deneme" ? "Deneme bitişi" : "Geçerlilik"}</span><b>${b.aktif ? fmtD(b.bitis) : "Süre doldu"}</b></div>
-    <div class="card stat"><span>Bu ay yapılan işlem</span><b>${fmtN(toplam)}</b></div>
-    <div class="card stat"><span>Fireflies</span><b>${b.fireflies ? "Bağlı ✓" : `<a href="#/fireflies" style="font-size:16px">Bağla →</a>`}</b></div>
+    <div class="card stat"><span>Bu ay kullanılan hak</span><b>${fmtN(toplam)}</b></div>
+    <div class="card stat"><span>Fireflies</span><b>${b.fireflies ? `<span class="pill ok">${ic("check", 14)}Bağlı</span>` : `<a class="linkbtn" href="#/fireflies">Bağla</a>`}</b></div>
   </div>
-  <div class="cards">${MODS.map(card).join("")}</div>
-  <a class="card oz-teaser" href="#/ozel"><div><span class="pill acc">Size özel</span><h3>Hazır araçların ötesine geçin</h3><p>HTML sorgusu, canlı satış destek eklentisi, keyword scanner, CRM entegrasyonu… Ekibinize özel otomasyonları biz geliştirelim.</p></div><div class="oz-mini" aria-hidden="true">${OZ_KAT.slice(0, 4).map(x => `<span><i>${x.ic}</i>${esc(x.ad)}</span>`).join("")}</div><span class="btn btn-p">Paketleri gör →</span></a>
-  <div id="son-gecmis">${panelGecmisHtml(GECMIS["*"])}</div>`);
+  ${banner}
+  <div class="pgrid">
+    <section class="pmain" aria-labelledby="pg-arac"><h3 class="pg-h" id="pg-arac">Araçlar</h3>
+      <div class="cards">${MODS.map(card).join("")}</div>
+      <a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">Paketleri gör</span></a>
+    </section>
+    <div class="pside">
+      ${devam}
+      ${yapilacak}
+      <section class="card pc" aria-labelledby="pg-son"><div class="pc-h"><h3 id="pg-son">Son çalışmalar</h3></div><div id="son-gecmis">${panelGecmisHtml(GECMIS["*"])}</div></section>
+      ${eksik.length ? "" : adm}
+    </div>
+  </div>`);
   panelGecmis();
 }
 
@@ -804,28 +953,37 @@ function odemeForm(planlar) {
   const t = test ? { net: 0, brut: 1, kdv: 0 } : odemeTutar(p, y);
   const ad0 = String(b.ad || "").trim().split(/\s+/), soy0 = ad0.length > 1 ? ad0.pop() : "";
   const val = (k, d) => esc(v[k] ?? d ?? "");
-  return `<section class="card pad" id="odeme-kutu" style="margin-top:18px;max-width:760px">
-    <div class="row" style="margin-bottom:6px"><h3>${esc(p.ad)} · ${y ? "yıllık" : "aylık"} abonelik</h3><button type="button" class="linkbtn" data-odeme-kapat>Vazgeç</button></div>
-    <p style="color:var(--mute);font-size:14px;margin-bottom:14px">Fatura bilgilerinizi girin; ardından iyzico'nun güvenli ödeme sayfasında kart bilgilerinizi gireceksiniz. Kart bilgileriniz bize ulaşmaz.</p>
-    <div id="odm-m">${ODM.hata ? msg("err", esc(ODM.hata)) : ""}</div>
-    <form id="odeme-f" method="post" action="/api/app/odeme/sayfa" data-sk-noform novalidate>
-      <input type="hidden" name="access_token" value=""><input type="hidden" name="apikey" value="">
-      <input type="hidden" name="plan" value="${esc(p.kod)}"><input type="hidden" name="donem" value="${y ? "yillik" : "aylik"}">
-      <div class="grid2">
-        <div class="f"><label for="o-ad">Ad</label><input class="in" id="o-ad" name="ad" maxlength="60" autocomplete="given-name" value="${val("ad", ad0.join(" "))}" required></div>
-        <div class="f"><label for="o-soyad">Soyad</label><input class="in" id="o-soyad" name="soyad" maxlength="60" autocomplete="family-name" value="${val("soyad", soy0)}" required></div>
-        <div class="f"><label for="o-tel">Cep telefonu</label><input class="in" id="o-tel" name="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="05xx xxx xx xx" value="${val("tel")}" required></div>
-        <div class="f"><label for="o-kimlik">T.C. kimlik no ya da vergi no</label><input class="in" id="o-kimlik" name="kimlik" inputmode="numeric" maxlength="11" autocomplete="off" value="${val("kimlik")}" required></div>
-      </div>
-      <div class="f"><label for="o-adres">Fatura adresi</label><input class="in" id="o-adres" name="adres" maxlength="300" autocomplete="street-address" value="${val("adres")}" required></div>
-      <div class="grid2"><div class="f"><label for="o-sehir">Şehir</label><input class="in" id="o-sehir" name="sehir" maxlength="60" autocomplete="address-level1" value="${val("sehir")}" required></div></div>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 14px"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""} style="margin-top:3px"><span><a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>, <a href="${SITE}/on-bilgilendirme-formu" target="_blank" rel="noopener">Ön Bilgilendirme Formu</a>, <a href="${SITE}/mesafeli-satis-sozlesmesi" target="_blank" rel="noopener">Mesafeli Satış Sözleşmesi</a> ve <a href="${SITE}/iade-politikasi" target="_blank" rel="noopener">Teslimat ve İade Şartları</a>'nı okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
-      <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
-        <div><b style="font-size:18px">₺${fmtN(t.brut)}</b> <span style="color:var(--mute);font-size:13px">KDV dahil · ${y ? "yılda" : "ayda"} bir</span>${test ? `<div style="color:var(--mute);font-size:12.5px">Test: abonelik kaydı oluşur, hesabınızın mevcut planı değişmez. Denemeden sonra Hesabım'dan iptal edin.</div>` : `<div style="color:var(--mute);font-size:12.5px">₺${fmtN(t.net)} + %${t.kdv} KDV</div>`}</div>
-        <button class="btn btn-p" type="submit">Ödemeye geç</button>
-      </div>
-      <div style="margin-top:14px;display:flex;justify-content:flex-end"><img src="/_a/odeme/iyzico_ile_ode_colored_horizontal.svg" alt="iyzico ile Öde" height="26" style="height:26px;width:auto;max-width:100%" loading="lazy"></div>
-    </form></section>`;
+  const donem = y ? "yıllık" : "aylık";
+  // ≥1024 px iki sütun: solda fatura formu, sağda yapışkan sipariş özeti (DESIGN §5.11). Alan adları ve gizli alanların sırası sunucu sözleşmesidir.
+  return `<section class="card odm" id="odeme-kutu" aria-labelledby="odm-t">
+    <div class="odm-l">
+      <h3 id="odm-t">${esc(p.ad)} · ${donem} abonelik</h3>
+      <p class="hint odm-lead">Fatura bilgilerinizi girin; ardından iyzico'nun güvenli ödeme sayfasında kart bilgilerinizi gireceksiniz. Kart bilgileriniz bize ulaşmaz.</p>
+      <form id="odeme-f" method="post" action="/api/app/odeme/sayfa" data-sk-noform novalidate>
+        <input type="hidden" name="access_token" value=""><input type="hidden" name="apikey" value="">
+        <input type="hidden" name="plan" value="${esc(p.kod)}"><input type="hidden" name="donem" value="${y ? "yillik" : "aylik"}">
+        <fieldset class="fgrp"><legend>Kişi</legend><div class="grid2">
+          <div class="f"><label for="o-ad">Ad</label><input class="in" id="o-ad" name="ad" maxlength="60" autocomplete="given-name" value="${val("ad", ad0.join(" "))}" required></div>
+          <div class="f"><label for="o-soyad">Soyad</label><input class="in" id="o-soyad" name="soyad" maxlength="60" autocomplete="family-name" value="${val("soyad", soy0)}" required></div>
+          <div class="f"><label for="o-tel">Cep telefonu</label><input class="in" id="o-tel" name="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="05xx xxx xx xx" value="${val("tel")}" required></div>
+          <div class="f"><label for="o-kimlik">T.C. kimlik no ya da vergi no</label><input class="in" id="o-kimlik" name="kimlik" inputmode="numeric" maxlength="11" autocomplete="off" value="${val("kimlik")}" required></div>
+        </div></fieldset>
+        <fieldset class="fgrp"><legend>Adres</legend>
+          <div class="f"><label for="o-adres">Fatura adresi</label><input class="in" id="o-adres" name="adres" maxlength="300" autocomplete="street-address" value="${val("adres")}" required></div>
+          <div class="grid2"><div class="f"><label for="o-sehir">Şehir</label><input class="in" id="o-sehir" name="sehir" maxlength="60" autocomplete="address-level1" value="${val("sehir")}" required></div></div>
+        </fieldset>
+        <label class="chk odm-onay"><input type="checkbox" name="onay" value="1"${v.onay ? " checked" : ""}><span><a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>, <a href="${SITE}/on-bilgilendirme-formu" target="_blank" rel="noopener">Ön Bilgilendirme Formu</a>, <a href="${SITE}/mesafeli-satis-sozlesmesi" target="_blank" rel="noopener">Mesafeli Satış Sözleşmesi</a> ve <a href="${SITE}/iade-politikasi" target="_blank" rel="noopener">Teslimat ve İade Şartları</a>'nı okudum; aboneliğin her ${y ? "yıl" : "ay"} aynı kartla otomatik yenileneceğini ve Hesabım sayfasından istediğim an iptal edebileceğimi kabul ediyorum.</span></label>
+        <div id="odm-m">${ODM.hata ? msg("err", esc(ODM.hata)) : ""}</div>
+        <div class="odm-act"><button class="btn btn-p" type="submit">Ödemeye geç</button><button type="button" class="btn btn-g" data-odeme-kapat>Vazgeç</button></div>
+      </form>
+    </div>
+    <aside class="odm-oz" aria-label="Sipariş özeti">
+      <div class="odm-pl"><b>${esc(p.ad)}</b><span>${donem} abonelik</span></div>
+      <div class="odm-tt"><b>₺${fmtN(t.brut)}</b><span>KDV dahil · ${y ? "yılda" : "ayda"} bir</span></div>
+      <p class="hint">${test ? "Test: abonelik kaydı oluşur, hesabınızın mevcut planı değişmez. Denemeden sonra Hesabım'dan iptal edin." : `₺${fmtN(t.net)} + %${t.kdv} KDV`}</p>
+      <img class="odm-iyz" src="/_a/odeme/iyzico_ile_ode_colored_horizontal.svg" alt="iyzico ile Öde" height="26" loading="lazy">
+    </aside>
+  </section>`;
 }
 function odemeDogrula(f) {
   const tel = f.tel.value.replace(/[^\d+]/g, ""), kim = f.kimlik.value.replace(/\D/g, "");
@@ -866,14 +1024,14 @@ function abonelikBolum() {
   const DUR = { aktif: ["Etkin", "ok"], bekliyor: ["Onay bekliyor", "acc"], odenmedi: ["Ödeme alınamadı", "bad"], iptal: ["İptal edildi", "warn"] };
   const [dt, dc] = DUR[a.durum] || [a.durum, ""];
   const iptalEdilebilir = a.durum === "aktif" || a.durum === "odenmedi";
-  return `<section class="card pad" id="abonelik-bolum"><div class="row" style="margin-bottom:10px"><h3>Abonelik</h3><span class="pill ${dc}">${esc(dt)}</span></div>
+  // Tek satır özet + satır içi iptal onayı (DESIGN §5.11)
+  return `<section class="card pad abn" id="abonelik-bolum">
+    <div class="abn-r"><div class="abn-t"><h3>Abonelik</h3><span class="pill ${dc}">${esc(dt)}</span></div>${iptalEdilebilir && !ODM.iptal ? `<button type="button" class="linkbtn" data-abn-iptal>Aboneliği iptal et</button>` : ""}</div>
     <div id="abm">${ODM.sonuc === "tamam" ? msg("ok", "Ödemeniz alındı; planınız hesabınıza tanımlandı.") : ODM.sonuc === "hata" ? msg("err", "Ödeme tamamlanamadı. Kartınızdan çekim yapılmadıysa planlar sayfasından tekrar deneyebilirsiniz.") : ""}</div>
-    <p style="font-size:14.5px">${esc(pl?.ad || a.plan || "")} · ${a.donem === "yillik" ? "yıllık" : "aylık"} ödeme · iyzico ile kartınızdan otomatik</p>
-    <p style="color:var(--mute);font-size:14px;margin:4px 0 12px">${a.durum === "iptal" ? `Yenileme durduruldu. Planınız ${esc(fmtD(a.bitis))} tarihine kadar açık kalır.` : a.durum === "odenmedi" ? "Son yenileme ödemesi alınamadı. Kartınızı kontrol edin ya da bizimle iletişime geçin." : a.durum === "bekliyor" ? "Ödeme onayı bekleniyor; birkaç dakika içinde güncellenir." : `Sonraki yenileme: ${esc(fmtD(a.bitis))}`}</p>
-    ${iptalEdilebilir ? (ODM.iptal
-      ? `<div class="row" style="justify-content:flex-start;gap:8px"><span style="font-size:14px">Yenileme durdurulsun mu? Ödediğiniz dönemin sonuna kadar planınız açık kalır.</span><button type="button" class="btn btn-d btn-s" data-abn-iptal-ok>Aboneliği iptal et</button><button type="button" class="btn btn-g btn-s" data-abn-iptal-no>Vazgeç</button></div>`
-      : `<button type="button" class="btn btn-g btn-s" data-abn-iptal>Aboneliği iptal et</button>`) : ""}
-    </section>`;
+    <p>${esc(pl?.ad || a.plan || "")} · ${a.donem === "yillik" ? "yıllık" : "aylık"} ödeme · iyzico ile kartınızdan otomatik</p>
+    <p class="hint">${a.durum === "iptal" ? `Yenileme durduruldu. Planınız ${esc(fmtD(a.bitis))} tarihine kadar açık kalır.` : a.durum === "odenmedi" ? "Son yenileme ödemesi alınamadı. Kartınızı kontrol edin ya da bizimle iletişime geçin." : a.durum === "bekliyor" ? "Ödeme onayı bekleniyor; birkaç dakika içinde güncellenir." : `Sonraki yenileme: ${esc(fmtD(a.bitis))}`}</p>
+    ${iptalEdilebilir && ODM.iptal ? `<div class="abn-ok"><span>Yenileme durdurulsun mu? Ödediğiniz dönemin sonuna kadar planınız açık kalır.</span><button type="button" class="btn btn-d btn-s" data-abn-iptal-ok>Aboneliği iptal et</button><button type="button" class="btn btn-g btn-s" data-abn-iptal-no>Vazgeç</button></div>` : ""}
+  </section>`;
 }
 function bindAbonelik() {
   const i1 = document.querySelector("[data-abn-iptal]"), ok = document.querySelector("[data-abn-iptal-ok]"), no = document.querySelector("[data-abn-iptal-no]");
@@ -912,65 +1070,80 @@ function ozSecilen() {
 function ozBar() {
   const s = ozSecilen(), bar = document.getElementById("oz-bar");
   if (!bar) return;
-  bar.querySelector(".oz-sel").innerHTML = s.length ? s.map(a => `<span class="pill acc">${esc(a)}</span>`).join("") : `<span class="oz-hint">Paket veya çözüm seçin; ihtiyacınızı teklif formunda birlikte netleştirelim.</span>`;
-  bar.querySelector("b").textContent = s.length ? `${s.length} seçim` : "Size özel teklif";
+  // Seçim çubuğu yalnız seçim varken görünür; düğmenin seçili görünümü .oz-sel + aria-pressed ile verilir
+  bar.hidden = !s.length;
+  bar.querySelector("b").textContent = s.length;
   document.getElementById("oz-cta").href = ozLink(s.length ? s : ["Size özel çözüm"]);
-  document.querySelectorAll("[data-oz]").forEach(x => {
+  document.querySelectorAll(".oz-pick").forEach(x => {
     const on = OZ_SEL.has(x.dataset.oz);
     x.setAttribute("aria-pressed", on);
-    const l = x.querySelector(".oz-pick");
-    if (l) l.textContent = on ? "✓ Listede" : "+ Listeye ekle";
+    if (x.matches(".oz-sel") !== on) x.classList.toggle("oz-sel", on);
   });
 }
 function pageOzel() {
-  const paket = p => `<div class="card plan${p.hot ? " hot" : ""}">${p.hot ? `<span class="pill acc tag">En çok istenen</span>` : ""}
-    <span class="oz-ic" aria-hidden="true">${p.ic}</span><h3>${esc(p.ad)}</h3><p>${esc(p.d)}</p>
-    <div class="price"><b>Teklif ile</b></div>
-    <ul>${p.li.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
-    <div class="oz-pact"><button type="button" class="btn btn-g btn-w" data-oz="p:${p.k}" aria-pressed="false"><span class="oz-pick">+ Listeye ekle</span></button>
-    <a class="btn ${p.hot ? "btn-p" : "btn-g"} btn-w" href="${esc(ozLink([p.ad + " paketi"]))}" data-teklif>Bu paket için teklif al</a></div></div>`;
-  const item = x => `<button type="button" class="card mod oz-item" data-oz="k:${x.k}" aria-pressed="false">
-    <span class="row" style="justify-content:flex-start"><span class="mi" aria-hidden="true">${x.ic}</span><h3>${esc(x.ad)}</h3></span>
-    <p>${esc(x.d)}</p><span class="foot"><span class="pill">Size özel</span><span class="oz-pick">+ Listeye ekle</span></span></button>`;
-  shell(`${ph(`Size özel çözümler`, "Hazır araçların ötesinde: satış sürecinize göre geliştirdiğimiz otomasyonlar, eklentiler ve entegrasyonlar.")}
-  <section class="oz-hero">
-    <div><span class="oz-kick">Sales Corner Özel Geliştirme</span>
-      <h2>İhtiyacınız olan satış aracını sizin için geliştirelim.</h2>
-      <p>HTML sorgusundan canlı satış destek eklentisine, keyword scanner'dan CRM entegrasyonuna kadar; ekibinizin her gün tekrarladığı işi otomasyona çeviriyoruz.</p>
-      <div class="row"><a class="btn oz-btn" href="${esc(ozLink(["Size özel çözüm"]))}" data-teklif>Ücretsiz keşif görüşmesi →</a><button type="button" class="btn oz-btn2" data-oz-to="oz-paket">Hazır paketleri gör</button></div>
-    </div>
-    <div class="oz-tags" aria-hidden="true">${OZ_KAT.map(x => `<span>${esc(x.ad)}</span>`).join("")}</div>
+  // Seçim düğmesi: artı/onay ikonu ve metni .oz-sel sınıfına göre CSS değiştirir; ekran okuyucu için ad başa eklenir
+  const sec = (k, ad, kisa) => `<button type="button" class="oz-pick" data-oz="${k}" aria-pressed="false"><span class="sr">${esc(ad)}: </span><span class="oz-off" aria-hidden="true">${ic("plus", 14)}</span><span class="oz-on" aria-hidden="true">${ic("check", 14)}</span><span class="oz-off">${kisa ? "Ekle" : "Listeye ekle"}</span><span class="oz-on">Listede</span></button>`;
+  const paket = p => `<div class="card pad oz-pk">${p.hot ? `<span class="pill acc oz-tag">En çok istenen</span>` : ""}
+    <div class="oz-ph"><h3>${esc(p.ad)}</h3><span class="oz-fy">Teklif ile</span></div>
+    <p class="hint">${esc(p.d)}</p>
+    <ul class="oz-li">${p.li.map(t => `<li>${ic("check", 14)}<span>${esc(t)}</span></li>`).join("")}</ul>
+    <div class="oz-pf">${sec("p:" + p.k, p.ad + " paketi")}<a class="linkbtn" href="${esc(ozLink([p.ad + " paketi"]))}" data-teklif>Bu paket için teklif al${ic("arrow", 14)}</a></div></div>`;
+  const item = x => `<li class="card oz-it"><span class="rw-i" aria-hidden="true">${x.ic}</span><b class="oz-ad">${esc(x.ad)}</b>${sec("k:" + x.k, x.ad, true)}<p class="oz-d">${esc(x.d)}</p></li>`;
+  shell(`${ph("Size özel çözümler")}
+  <section class="oz-hero" aria-labelledby="oz-t">
+    <h2 id="oz-t">İhtiyacınız olan satış aracını sizin için geliştirelim.</h2>
+    <p>HTML sorgusundan canlı satış destek eklentisine, keyword scanner'dan CRM entegrasyonuna kadar; ekibinizin her gün tekrarladığı işi otomasyona çeviriyoruz.</p>
+    <div class="oz-act"><a class="btn btn-p" href="${esc(ozLink(["Size özel çözüm"]))}" data-teklif>Ücretsiz keşif görüşmesi</a><button type="button" class="btn btn-g" data-oz-to="oz-paket">Paketleri gör</button></div>
   </section>
-  <div class="oz-h" id="oz-paket"><div><h2>Hazır size özel paketler</h2><p>En sık istenen çözümleri paketledik; kapsamı şirketinize göre uyarlıyoruz.</p></div></div>
+  <div class="oz-h" id="oz-paket"><h3>Hazır size özel paketler</h3><p>En sık istenen çözümleri paketledik; kapsamı şirketinize göre uyarlıyoruz.</p></div>
   <div class="plans oz-plans">${OZ_PAKET.map(paket).join("")}</div>
-  <div class="oz-h"><div><h2>Geliştirebileceklerimiz</h2><p>İhtiyacınız olanları listeye ekleyin, teklifinizi buna göre hazırlayalım.</p></div></div>
-  <div class="cards">${OZ_KAT.map(item).join("")}</div>
-  <div class="oz-h"><div><h2>Nasıl çalışıyoruz?</h2><p>Fikirden çalışan araca dört adım.</p></div></div>
-  <ol class="oz-steps">${OZ_ADIM.map((a, i) => `<li class="card"><span class="oz-n">${i + 1}</span><b>${a[0]}</b><p>${a[1]}</p></li>`).join("")}</ol>
-  <div class="card oz-more"><span aria-hidden="true">${ic("chat", 22)}</span><div><b>Listede olmayan bir fikriniz mi var?</b><p>Satış ekibinizin elle yaptığı, tekrar eden her iş otomasyon adayıdır. Anlatın, uygulanabilir mi birlikte bakalım.</p></div></div>
-  <div class="oz-bar" id="oz-bar" aria-live="polite"><div class="oz-bt"><b>Size özel teklif</b><div class="oz-sel"></div></div><a class="btn btn-p" id="oz-cta" href="#" data-teklif>Teklif iste →</a></div>`);
+  <div class="oz-h"><h3>Geliştirebileceklerimiz</h3><p>İhtiyacınız olanları listeye ekleyin, teklifinizi buna göre hazırlayalım.</p></div>
+  <ul class="oz-kat">${OZ_KAT.map(item).join("")}</ul>
+  <div class="oz-h"><h3>Nasıl çalışıyoruz?</h3><p>Fikirden çalışan araca dört adım.</p></div>
+  <ol class="oz-steps">${OZ_ADIM.map((a, i) => `<li><span class="oz-n" aria-hidden="true">${i + 1}</span><b>${a[0]}</b><p>${a[1]}</p></li>`).join("")}</ol>
+  <div class="banner oz-more">${ic("chat", 16)}<p><b>Listede olmayan bir fikriniz mi var?</b> Satış ekibinizin elle yaptığı, tekrar eden her iş otomasyon adayıdır. Anlatın, uygulanabilir mi birlikte bakalım.</p></div>
+  <div class="oz-bar" id="oz-bar" aria-live="polite" hidden><span class="oz-bt"><b>0</b> çözüm seçildi</span><a class="btn btn-p btn-s" id="oz-cta" href="${esc(ozLink(["Size özel çözüm"]))}" data-teklif>Teklif iste</a></div>`);
   document.querySelectorAll("[data-oz]").forEach(x => (x.onclick = () => { const k = x.dataset.oz; OZ_SEL.has(k) ? OZ_SEL.delete(k) : OZ_SEL.add(k); ozBar(); }));
   document.querySelectorAll("[data-oz-to]").forEach(x => (x.onclick = () => document.getElementById(x.dataset.ozTo)?.scrollIntoView({ behavior: "smooth", block: "start" })));
   ozBar();
 }
 
 // ---------- Araç sayfaları (ortak) ----------
+// Plan bağlantısı: deneme ya da süresi biten hesapta "Plan seç", ücretli planda "Planı yükselt";
+// ekip üyesi ve özel planda gösterilmez. cls verilirse düğme görünümünde döner.
+function planCta(cls = "") {
+  const b = S.ben;
+  if (!b || b.ekip_uye || b.plan === "ozel") return "";
+  return `<a${cls ? ` class="${cls}"` : ""} href="#/fiyatlar">${b.plan === "deneme" || !b.aktif ? "Plan seç" : "Planı yükselt"}</a>`;
+}
+// Sayının kesme işaretinden sonraki iyelik eki, son okunan sözcüğe göre: 3'ü, 5'i, 10'u, 20'si, 100'ü, 1000'i
+function sayEk(n) {
+  n = Math.abs(Math.trunc(Number(n) || 0));
+  if (!n) return "ı";
+  const b = n % 10, o = Math.floor(n / 10) % 10;
+  if (b) return ["", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u"][b];
+  if (o) return ["", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı"][o];
+  return n % 1000000 === 0 ? "u" : n % 1000 === 0 ? "i" : "ü";
+}
+// Araç kullanılamıyorsa formun üstündeki kısa not. Süre bitişini üst şerit zaten anlattığı için burada tekrarlanmaz.
 function gate(k) {
   const d = durum(k);
-  if (d.ok) return "";
-  return msg("warn", `${ic("alert", 16)}<span>${esc(NEDEN[d.neden] ? NEDEN[d.neden](k) : "")} <a href="#/fiyatlar">Planları inceleyin →</a></span>`);
+  if (d.ok || d.neden === "sure" || !NEDEN[d.neden]) return "";
+  const cta = planCta("btn btn-g btn-s");
+  return `<div class="notice inl${d.neden === "kota" ? " warn" : ""}" role="status">${ic(d.neden === "plan" ? "lock" : "alert", 18)}<p>${esc(NEDEN[d.neden](k))}</p>${cta}</div>`;
 }
 function quota(k) {
   const d = durum(k);
-  if (d.lim < 0) return `<div class="quota"><span>Bu ay ${d.kul} kullanım</span><span class="pill ok">Sınırsız</span></div>`;
+  if (d.lim < 0) return `<div class="quota"><div class="quota-t"><span>Bu ay ${d.kul} kullanım</span><span class="pill ok">Sınırsız</span></div></div>`;
   if (!d.lim) return "";
-  return `<div class="quota"><span>Bu ay ${d.kul} / ${d.lim} kullanıldı</span><div class="meter${d.kul >= d.lim ? " full" : ""}" aria-hidden="true"><i style="width:${Math.min(100, (d.kul / d.lim) * 100)}%"></i></div></div>`;
+  const pct = Math.min(100, (d.kul / d.lim) * 100);
+  const t = d.kul ? `Bu ay ${d.lim} hakkın ${d.kul}'${sayEk(d.kul)} kullanıldı` : `Bu ay ${d.lim} hakkın hiçbiri kullanılmadı`;
+  return `<div class="quota"><div class="quota-t"><span>${t}</span></div><div class="meter${d.kul >= d.lim ? " full" : pct >= 80 ? " near" : ""}" aria-hidden="true"><i style="width:${pct}%"></i></div></div>`;
 }
-function toolShell(k, form, intro) {
+function toolShell(k, form, intro, right = "") {
   const m = MOD[k];
-  shell(`${ph(esc(m.ad), esc(intro || m.d))}${gate(k)}
-  <div class="tool"><div class="card pad">${form}${quota(k)}</div><section class="card out" id="out" aria-live="polite"></section></div>
-  ${gecmisKutu(k)}`);
+  shell(`${ph("", esc(intro || m.d), right)}${gate(k)}
+  <div class="tool"><div class="tool-l"><div class="card pad">${quota(k)}${form}</div>${gecmisKutu(k)}</div><section class="card out" id="out" aria-live="polite" aria-label="${esc(mad(k))} sonucu"></section></div>`);
   renderJob(k);
   gecmisYukle(k);
   const f = document.getElementById("f");
@@ -981,37 +1154,55 @@ const EMPTY = {
   rakip: ["", "Rakip analiziniz burada görünecek", "Firmanızı ve 1–5 rakibi girin. Yapay zekâ siteleri tarar; konumlandırma, fiyat, mesaj ve fırsatları karşılaştıran bir Google Slides sunumu hazırlar."],
   sekans: ["", "Sekansınız burada görünecek", "Firmanızın sitesini ya da elinizdeki dokümanı verin; cold call senaryosu ve çok adımlı LinkedIn mesajları hazırlansın."],
   seo: ["", "SEO raporunuz burada görünecek", "Bir sayfa adresi girin; SEO puanı, eksikler, anahtar kelime hacimleri ve yayına hazır içerik önerisi çıkarılsın."],
-  briefing: ["", "Briefingeniz burada görünecek", "Görüşeceğiniz firma ve kişiyi girin; toplantıdan önce okuyacağınız araştırma ve fırsat puanı hazırlansın."],
-  fireflies: ["", "Toplantı analizi burada görünecek", "Soldan bir toplantı seçip analiz edin: puan, itirazlar, BANT ve takip e-postası."],
+  briefing: ["", "Briefinginiz burada görünecek", "Görüşeceğiniz firma ve kişiyi girin; toplantıdan önce okuyacağınız araştırma ve fırsat puanı hazırlansın."],
+  fireflies: ["", "Görüşme analizi burada görünecek", "Bir toplantı seçip analiz edin: puan, itirazlar, BANT ve takip e-postası."],
 };
+// Süren işin ilerlemesi; saniyelik sayaçla aynı hesap (ilk çizimde çubuk ve adım sıçramasın)
+function isAdim(k, j) {
+  const el = (Date.now() - j.t0) / 1000, n = STEPS[k].length;
+  const pct = typeof j.prog === "number" && !j.sync ? j.prog : Math.min(95, (el / EST[k]) * 100);
+  return { el, pct, idx: Math.min(n - 1, Math.floor((pct / 100) * n)) };
+}
 function renderJob(k) {
   const out = document.getElementById("out");
   if (!out) return;
   if (k === "briefing" && BRF_SEKME === "toplu") return tbCiz();
   const j = JOBS[k];
-  if (!j) { const [, t, p] = EMPTY[k]; out.innerHTML = `<div class="empty"><div class="big" aria-hidden="true">${ico(P[{ rakip: "target", sekans: "pen", seo: "trend", briefing: "clip", fireflies: "mic" }[k]], 26)}</div><h3>${t}</h3><p style="max-width:420px">${p}</p></div>`; return; }
-  if (j.state === "run") {
-    const el = (Date.now() - j.t0) / 1000;
-    out.innerHTML = `<div class="prog"><div class="spin"></div><div><h3>${esc(MOD[k].ad)} hazırlanıyor</h3><p style="color:var(--mute);margin-top:4px">${esc(j.title)}</p></div>
-      <div class="meter" style="max-width:320px;width:100%;flex:none"><i data-bar style="width:3%"></i></div>
-      <ol class="steps">${STEPS[k].map(s => `<li>${esc(s)}</li>`).join("")}</ol>
-      ${j.step ? `<p style="font-size:13.5px;color:var(--mute)">${esc(j.step)}</p>` : ""}
-      <p style="font-size:13px;color:var(--soft)">Geçen süre <span data-el>${mmss(el)}</span> · genellikle ${estDk(k)} dk${j.sync ? "" : " · Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz."}</p></div>`;
+  if (!j) {
+    const [, t, p] = EMPTY[k];
+    out.innerHTML = `<div class="empty"><div class="big" aria-hidden="true">${ic(MOD[k].ik, 20)}</div><h3>${t}</h3><p>${p}</p>
+      <ol class="steps how" aria-label="Nasıl hazırlanır">${STEPS[k].map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+      <p class="hint">Genellikle ${estDk(k)} dk sürer.</p></div>`;
     return;
   }
-  const again = `<button class="btn btn-g btn-s" data-reset="${k}">Yeni ${k === "fireflies" ? "analiz" : "çalışma"}</button>`;
+  if (j.state === "run") {
+    const { el, pct, idx } = isAdim(k, j);
+    out.innerHTML = `<div class="prog"><div class="spin" aria-hidden="true"></div><div><h3>${esc(mad(k))} hazırlanıyor</h3><p class="prog-t">${esc(j.title)}</p></div>
+      <div class="meter" aria-hidden="true"><i data-bar style="width:${Math.max(3, pct).toFixed(1)}%"></i></div>
+      <ol class="steps">${STEPS[k].map((s, i) => `<li${i < idx ? ' class="done"' : i === idx ? ' class="on"' : ""}>${esc(s)}</li>`).join("")}</ol>
+      ${j.step ? `<p class="hint">${esc(j.step)}</p>` : ""}
+      <p class="hint" aria-live="off">Geçen süre <span data-el>${mmss(el)}</span> · genellikle ${estDk(k)} dk</p>
+      ${j.sync ? "" : `<p class="hint">Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz.</p>`}</div>`;
+    return;
+  }
   if (j.state === "err") {
-    out.innerHTML = `<div class="res-b">${msg("err", `${ic("alert", 16)}<span>${esc(j.err || "İşlem tamamlanamadı.")}${j.neden ? ` <a href="#/fiyatlar">Planları inceleyin →</a>` : ""}</span>`)}${again}</div>`;
+    const cta = j.neden ? planCta() : "";
+    out.innerHTML = `<div class="res-b">${msg("err", `${ic("alert", 16)}<span>${esc(trErr({ message: j.err || "İşlem tamamlanamadı." }))}${cta ? ` ${cta}` : ""}</span>`)}<button class="btn btn-g btn-s" type="button" data-reset="${k}">${ic("refresh", 16)}Yeniden dene</button></div>`;
     return;
   }
   out.innerHTML = RESULT[k](j) + "";
-  if (j.gecmis) (out.querySelector(".res-h .row") || out.querySelector(".res-h"))?.insertAdjacentHTML("beforeend", `<span class="pill" title="Geçmişten açıldı">Geçmiş · ${esc(fmtDT(j.t0))}</span>`);
-  out.querySelector(".res-h")?.insertAdjacentHTML("beforeend", again);
-  out.querySelector(".res-b")?.insertAdjacentHTML("beforeend", paySec(k) + klasorSec(k));
+  if (j.gecmis) (out.querySelector(".res-h .row") || out.querySelector(".res-h"))?.insertAdjacentHTML("beforeend", `<span class="pill" title="Geçmişten açıldı">${ic("clock", 12)}Geçmiş · ${esc(fmtDT(j.t0))}</span>`);
+  out.querySelector(".res-h")?.insertAdjacentHTML("beforeend", `<button class="btn btn-g btn-s" type="button" data-reset="${k}">${ic("plus", 16)}Yeni ${k === "fireflies" ? "analiz" : "çalışma"}</button>`);
+  const ek = paySec(k) + klasorSec(k), rb = out.querySelector(".res-b");
+  if (ek && rb) {
+    const a = rb.querySelector(":scope>.act");
+    if (a) a.insertAdjacentHTML("afterend", `<div class="res-s">${ek}</div>`);
+    else rb.insertAdjacentHTML("afterbegin", `<div class="res-s">${ek}</div>`);
+  }
 }
 const linkBtn = (u, t, cls = "btn-g") => (safeUrl(u) ? `<a class="btn ${cls} btn-s" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "");
 const kv = rows => `<div class="kv">${rows.filter(r => r[1] !== undefined && r[1] !== null && r[1] !== "").map(([a, v]) => `<div><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
-const resHead = (t, pill = "") => `<div class="res-h"><div class="row" style="justify-content:flex-start"><h3>✓ ${esc(t)}</h3>${pill}</div></div>`;
+const resHead = (t, pill = "") => `<div class="res-h"><div class="row res-t"><h3>${esc(t)}</h3><span class="pill ok">${ic("check", 12)}Hazır</span>${pill}</div></div>`;
 function urlRows(f) {
   return [...f.querySelectorAll("[data-url]")];
 }
@@ -1021,11 +1212,17 @@ function pageRakip() {
   const b = S.ben, fp = FIRMA.v || {};
   firmaIste("rakip");
   toolShell("rakip", `<form id="f" data-sk-noform>
-    <div class="f"><label for="cn">Firma adınız</label><input class="in" id="cn" required maxlength="150" value="${esc(fp.firma_adi || b.sirket || "")}"></div>
-    <div class="f"><label for="cw">Web siteniz</label><input class="in" id="cw" inputmode="url" placeholder="ornek.com" required value="${esc(fp.web || "")}"></div>
-    <div class="f"><label>Rakip siteleri <span class="hint">(1–5)</span></label><div id="urls" style="display:grid;gap:8px"></div>
-      <button type="button" class="linkbtn" id="add" style="justify-self:start">+ Rakip ekle</button></div>
-    <div class="f"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="mail" checked> Sunum linkini e-postama da gönder</label></div>
+    <fieldset class="fgrp"><legend>Firmanız</legend>
+      <div class="f"><label for="cn">Firma adınız</label><input class="in" id="cn" required maxlength="150" autocomplete="organization" value="${esc(fp.firma_adi || b.sirket || "")}"></div>
+      <div class="f"><label for="cw">Web siteniz</label><input class="in" id="cw" inputmode="url" placeholder="ornek.com" required value="${esc(fp.web || "")}"></div>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Rakip siteleri <span class="hint">(1–5)</span></legend>
+      <div id="urls" class="urls"></div>
+      <button type="button" class="btn btn-g btn-s" id="add">${ic("plus", 16)}Rakip ekle</button>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Teslim</legend>
+      <label class="chk"><input type="checkbox" id="mail" checked><span>Sunum linkini e-postama da gönder</span></label>
+    </fieldset>
     <div id="m"></div>
     <button class="btn btn-p btn-w" type="submit">Analizi başlat</button>
   </form>`);
@@ -1033,7 +1230,7 @@ function pageRakip() {
   const add = (v = "") => {
     if (box.children.length >= 5) return;
     const i = box.children.length + 1;
-    box.insertAdjacentHTML("beforeend", `<div class="row" style="flex-wrap:nowrap"><input class="in" data-url inputmode="url" placeholder="rakip${i}.com" aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Kaldır">✕</button></div>`);
+    box.insertAdjacentHTML("beforeend", `<div class="row"><input class="in" data-url inputmode="url" placeholder="rakip${i}.com" aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
     document.getElementById("add").hidden = box.children.length >= 5;
   };
   const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);
@@ -1059,24 +1256,27 @@ function pageRakip() {
 const RESULT = {
   rakip: j => {
     const r = j.res || {};
-    return `${resHead("Rakip analizi hazır", r.slideCount ? `<span class="pill acc">${esc(r.slideCount)} slayt</span>` : "")}
-    <div class="res-b"><div class="sec">${kv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]])}</div>
-    <div class="sec"><h4>Sunum</h4><div class="row" style="justify-content:flex-start">${linkBtn(r.slides_view_url, "Sunumu aç", "btn-p")}${linkBtn(r.slides_pdf_url, "PDF indir")}${linkBtn(r.slides_url, "Google Slides'ta düzenle")}</div></div>
-    <p style="color:var(--mute);font-size:13.5px">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;
+    const ac = linkBtn(r.slides_view_url, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.slides_url, `Google Slides'ta düzenle${ic("ext", 16)}`);
+    const pdf = linkBtn(r.slides_pdf_url, `${ic("down", 16)}PDF indir`);
+    return `${resHead("Rakip analizi", r.slideCount ? `<span class="pill acc">${esc(r.slideCount)} slayt</span>` : "")}
+    <div class="res-b">${ac || pdf ? `<div class="act">${ac}${pdf ? `<div class="act-r">${pdf}</div>` : ""}</div>` : ""}<div class="sec">${kv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]])}</div>
+    <p class="hint">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;
   },
   sekans: j => {
     const r = j.res || {}, pub = safeUrl(r.publicUrl);
-    return `${resHead("Sekans hazır", r.company ? `<span class="pill acc">${esc(r.company)}</span>` : "")}
-    <div class="res-b"><div class="sec"><h4>Sekans dokümanı</h4><div class="row" style="justify-content:flex-start">${linkBtn(r.presentationViewUrl || r.presentationUrl, "Sekansı aç", "btn-p")}${linkBtn(r.presentationUrl, "Düzenle")}${pub ? `<button class="btn btn-g btn-s" data-copy="${esc(pub)}">Paylaşım linkini kopyala</button>` : ""}</div></div>
-    <p style="color:var(--mute);font-size:13.5px">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
+    const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
+    const kp = pub ? `<button class="btn btn-g btn-s" data-copy="${esc(pub)}">${ic("copy", 16)}Paylaşım linkini kopyala</button>` : "";
+    return `${resHead("Satış sekansı", r.company ? `<span class="pill acc">${esc(r.company)}</span>` : "")}
+    <div class="res-b">${ac || kp ? `<div class="act">${ac}${kp ? `<div class="act-r">${kp}</div>` : ""}</div>` : ""}
+    <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
   },
   seo: j => seoResult(j.res.sonuc || {}),
   briefing: j => {
     const r = j.res.sonuc || {};
-    return `${resHead("Briefing hazır", r.deal_pct_label ? `<span class="pill ok">${esc(r.deal_pct_label)}</span>` : "")}
-    <div class="res-b"><div class="sec">${kv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor], ["Slayt", r.slideCount]])}</div>
-    <div class="sec"><h4>Briefing sunumu</h4><div class="row" style="justify-content:flex-start">${linkBtn(r.presentationViewUrl || r.presentationUrl, "Briefingi aç", "btn-p")}${linkBtn(r.presentationUrl, "Düzenle")}</div></div>
-    ${r.message ? `<p style="color:var(--mute);font-size:13.5px">${esc(r.message)}</p>` : ""}</div>`;
+    const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Briefingi aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
+    return `${resHead("Toplantı briefingi", r.deal_pct_label ? `<span class="pill acc">${esc(r.deal_pct_label)}</span>` : "")}
+    <div class="res-b">${ac ? `<div class="act">${ac}</div>` : ""}<div class="sec">${kv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor], ["Slayt", r.slideCount]])}</div>
+    ${r.message ? `<p class="hint">${esc(r.message)}</p>` : ""}</div>`;
   },
   fireflies: j => ffResult(j),
 };
@@ -1197,19 +1397,18 @@ function payBolum() {
   if (PAY.list === null && !PAY.err && !PAY.yuk) payYukle();
   const acik = PAY.list ? PAY.list.filter(x => !x.paylasim_iptal).length : 0;
   let body;
-  if (PAY.err) body = `${msg("err", esc(PAY.err))}<button class="btn btn-g btn-s" type="button" data-pay-yenile style="margin-top:12px">Tekrar dene</button>`;
-  else if (!PAY.list) body = `<div class="empty" style="padding:18px"><div class="spin"></div></div>`;
-  else if (!PAY.list.length) body = `<p style="color:var(--mute);font-size:14px">Henüz paylaştığınız bir çıktı yok. Araç sonuçlarındaki "Paylaşım linki oluştur" düğmesiyle bağlantı açabilirsiniz.</p>`;
-  else body = `<div>${PAY.list.map(payRow).join("")}</div>`;
-  return `<section class="card pad" id="pay-bolum"><div class="row" style="margin-bottom:6px"><h3>Paylaşılan çıktılar</h3>${PAY.list && PAY.list.length ? `<span class="pill ${acik ? "acc" : ""}">${acik} açık</span>` : ""}</div>
-    <p style="color:var(--mute);font-size:14px;margin-bottom:14px">Kapattığınız bağlantı hemen geçersiz olur; açan kişi "Bu bağlantı artık geçerli değil" mesajını görür.</p>
-    <div id="paym"></div>${body}</section>`;
+  if (PAY.err) body = `${msg("err", esc(PAY.err))}<button class="btn btn-g btn-s" type="button" data-pay-yenile>Tekrar dene</button>`;
+  else if (!PAY.list) body = `<div class="empty s"><div class="spin"></div></div>`;
+  else if (!PAY.list.length) body = `<p class="hs-yok">Henüz paylaştığınız bir çıktı yok. Araç sonuçlarındaki "Paylaşım linki oluştur" düğmesiyle bağlantı açabilirsiniz.</p>`;
+  else body = `<div class="rows">${PAY.list.map(payRow).join("")}</div>`;
+  return `<div class="hs-b" id="pay-bolum"><div class="hs-h"><h3>Paylaşılan çıktılar</h3>${PAY.list && PAY.list.length ? `<span class="pill ${acik ? "acc" : ""}">${acik} açık</span>` : ""}</div>
+    <p class="hint">Kapattığınız bağlantı hemen geçersiz olur; açan kişi "Bu bağlantı artık geçerli değil" mesajını görür.</p>
+    <div id="paym"></div>${body}</div>`;
 }
 function payRow(x) {
   const acik = !x.paylasim_iptal, u = PAY_URL(x.paylas_id);
-  return `<div class="box"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.baslik)}</b>
-    <div style="color:var(--mute);font-size:13px;margin-top:2px">${esc(MOD[x.modul]?.ad || x.modul)} · ${esc(fmtDT(x.olusturma))}</div></div><span class="pill ${acik ? "ok" : ""}">${acik ? "Açık" : "Kapalı"}</span></div>
-    ${acik ? `<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Linki kopyala</button>${linkBtn(u, "Aç")}<button class="btn btn-d btn-s" type="button" data-pay-kapat="${esc(x.id)}">Paylaşımı kapat</button></div>` : ""}</div>`;
+  return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(x.baslik)}</span><span class="rw-m">${esc(MOD[x.modul]?.ad || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
+    <div class="rw-a"><span class="pill ${acik ? "ok" : ""}">${acik ? "Açık" : "Kapalı"}</span>${acik ? `<button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Linki kopyala</button>${linkBtn(u, "Aç")}<button class="btn btn-d btn-s" type="button" data-pay-kapat="${esc(x.id)}">Paylaşımı kapat</button>` : ""}</div></div>`;
 }
 async function payYukle() {
   const o = PAY;
@@ -1281,21 +1480,24 @@ function pageDavet() {
   const j = davetBekleyen(), b = S.ben, r = DAVET.sonuc;
   let body;
   if (r && r.ok) {
-    body = `${msg("ok", `<b>${esc(ekipAd(r.sahip))}</b> ekibine katıldınız. Araçlardaki kullanımınız ekip planından düşer; ekip klasörünü birlikte kullanırsınız.`)}
-      <div class="row" style="justify-content:flex-start;margin-top:14px"><a class="btn btn-p" href="#/panel">Panele git</a><a class="btn btn-g" href="#/klasor">Ekip klasörünü aç</a></div>`;
+    body = `${msg("ok", `${ic("check", 16)}<span><b>${esc(ekipAd(r.sahip))}</b> ekibine katıldınız. Araçlardaki kullanımınız ekip planından düşer; ekip klasörünü birlikte kullanırsınız.</span>`)}
+      <div class="dv-a"><a class="btn btn-p btn-w" href="#/panel">Panele git</a><a class="btn btn-g btn-w" href="#/klasor">Ekip klasörünü aç</a></div>`;
   } else if (!j) {
     body = `${msg("info", "Bekleyen bir ekip davetiniz yok. Davet bağlantısını e-postanızdan yeniden açabilirsiniz.")}
-      <div class="row" style="justify-content:flex-start;margin-top:14px"><a class="btn btn-g" href="#/panel">Panele git</a></div>`;
+      <div class="dv-a"><a class="btn btn-g btn-w" href="#/panel">Panele git</a></div>`;
   } else {
-    body = `<p style="margin-bottom:10px">Sales Corner'da bir ekibe davet edildiniz. Daveti <b>${esc(b.email)}</b> hesabıyla kabul ediyorsunuz.</p>
-      <ul style="margin:0 0 16px;padding-left:18px;color:var(--mute);font-size:14px;display:grid;gap:4px">
-        <li>Araçları kullandığınızda kullanım ekip sahibinin plan hakkından düşer.</li>
-        <li>Ekip klasörüne kaydettiğiniz çıktıları ekipteki herkes görür.</li>
-        <li>İstediğiniz zaman Hesabım › Ekip bölümünden ayrılabilirsiniz.</li></ul>
+    body = `<p class="dv-p">Sales Corner'da bir ekibe davet edildiniz. Daveti <b>${esc(b.email)}</b> hesabıyla kabul ediyorsunuz.</p>
+      <ul class="dv-l">
+        <li>${ic("check", 14)}<span>Araçları kullandığınızda kullanım ekip sahibinin plan hakkından düşer.</span></li>
+        <li>${ic("check", 14)}<span>Ekip klasörüne kaydettiğiniz çıktıları ekipteki herkes görür.</span></li>
+        <li>${ic("check", 14)}<span>İstediğiniz zaman Hesabım › Ekip bölümünden ayrılabilirsiniz.</span></li></ul>
+      <div class="dv-a"><button class="btn btn-p btn-w" type="button" data-davet-kabul>Daveti kabul et</button><button class="btn btn-g btn-w" type="button" data-davet-red>Vazgeç</button></div>
       <div id="dvm"></div>
-      <div class="row" style="justify-content:flex-start"><button class="btn btn-p" type="button" data-davet-kabul>Daveti kabul et</button><button class="btn btn-g" type="button" data-davet-red>Vazgeç</button></div>`;
+      <p class="dv-o"><button class="linkbtn" type="button" data-logout>Başka hesapla giriş yap</button></p>`;
   }
-  shell(`${ph("Ekip daveti", "Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.")}<section class="card pad" style="max-width:640px">${body}</section>`);
+  // Sade kabuk: sol menü, üst bar ve durum şeridi çizilmez (ortalı tek kart)
+  $app.innerHTML = `<main class="auth-main solo"><div class="auth-card dv"><a class="brand" href="${SITE}/">${LOGO}</a>
+    <h1>Ekip daveti</h1><p class="sub">Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.</p>${body}</div></main>`;
 }
 async function davetKabul(btn) {
   const j = davetBekleyen();
@@ -1318,7 +1520,7 @@ async function davetKabul(btn) {
   const n = DAVET_NEDEN[r && r.neden] || ["err", "Davet şu an kabul edilemedi. Biraz sonra tekrar deneyin.", false];
   busy(btn, false);
   if (n[2]) store.set("davet", null);
-  setMsg("dvm", n[0], esc(n[1]) + (n[2] ? "" : `<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-g btn-s" type="button" data-logout>Başka hesapla giriş yap</button></div>`));
+  setMsg("dvm", n[0], esc(n[1]));
   if (n[2] && btn) btn.remove();
 }
 
@@ -1327,16 +1529,39 @@ const klasorBos = () => ({ v: null, err: "", yuk: false, acik: "", ic: {}, icErr
 let KLASOR = klasorBos();
 function pageKlasor() {
   const ekip = klasorEkip();
-  shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.")}<div id="klasor-ic" style="max-width:820px">${klasorIc()}</div>`);
+  shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
+    `<div class="kl-a">${ekip ? "" : `<a class="btn btn-g btn-s" href="#/hesap">Ekibi yönet</a>`}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Yenile" title="Yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
 }
 function klasorIc() {
   const o = KLASOR;
   if (o.v === null && !o.err && !o.yuk) klasorYukle();
-  if (o.err) return `${msg("err", esc(o.err))}<button class="btn btn-g btn-s" type="button" data-klasor-yenile style="margin-top:12px">Tekrar dene</button>`;
-  if (!o.v) return `<div class="empty" style="padding:28px"><div class="spin"></div></div>`;
+  if (o.err) return `${msg("err", esc(o.err))}<button class="btn btn-g btn-s" type="button" data-klasor-yenile>Tekrar dene</button>`;
+  if (!o.v) return `<div class="empty" role="status"><div class="spin"></div><span class="sr">Yükleniyor…</span></div>`;
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
-  if (!ls.length) return `<div class="card pad"><div class="empty" style="padding:18px 8px">${ic("file", 28)}<p style="margin-top:10px">Klasör henüz boş.</p><p style="color:var(--mute);font-size:14px">Bir aracı çalıştırdıktan sonra sonucun altındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p></div></div>`;
-  return `<div id="klm"></div><div class="card pad">${ls.map(klasorRow).join("")}</div>`;
+  if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş.</b><p>Bir aracı çalıştırdıktan sonra sonucun altındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p></div>`;
+  return `<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>`;
+}
+// Klasör metni md* yardımcılarının ürettiği sade Markdown'dır: başlık, madde, kalın ve https bağlantısı okunur biçimde gösterilir.
+// Önce her satır kaçırılır; yalnız bu dört kalıp etikete çevrilir. Kopyalanan metin ham Markdown olarak kalır.
+const mdAc = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const mdSatir = s => esc(s)
+  .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, (a, t, u) => { const x = safeUrl(mdAc(u)); return x ? `<a href="${esc(x)}" target="_blank" rel="noopener">${t}</a>` : a; });
+function mdHtml(src) {
+  const out = []; let ul = null, p = null;
+  const kapat = () => {
+    if (ul) { out.push(`<ul>${ul.join("")}</ul>`); ul = null; }
+    if (p) { out.push(`<p>${p.join("<br>")}</p>`); p = null; }
+  };
+  for (const ham of String(src ?? "").replace(/\r\n?/g, "\n").split("\n")) {
+    const l = ham.trimEnd(), h = /^(#{1,3})\s+(.+)$/.exec(l), li = /^\s*[-*]\s+(.+)$/.exec(l);
+    if (!l.trim()) kapat();
+    else if (h) { kapat(); const n = h[1].length + 2; out.push(`<h${n}>${mdSatir(h[2])}</h${n}>`); }
+    else if (li) { if (p) kapat(); (ul || (ul = [])).push(`<li>${mdSatir(li[1])}</li>`); }
+    else { if (ul) kapat(); (p || (p = [])).push(mdSatir(l.trim())); }
+  }
+  kapat();
+  return out.join("");
 }
 // data-* öznitelikleri metin döner; RPC kimlikleri sayı. Karşılaştırma String ile, gönderim sayı ile.
 const ekNum = v => (/^\d+$/.test(String(v)) ? Number(v) : v);
@@ -1346,17 +1571,17 @@ function klasorRow(x) {
   let icerik = "";
   if (acik) {
     const t = o.ic[x.id];
-    icerik = o.icErr ? `<div style="margin-top:10px">${msg("err", esc(o.icErr))}</div>`
-      : t === undefined ? `<div class="empty" style="padding:14px"><div class="spin"></div></div>`
-      : `<div class="box" id="kic-${id}" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin-top:10px;max-height:520px;overflow:auto">${esc(t)}</div>
-        <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-g btn-s" type="button" data-copy-el="kic-${id}">Metni kopyala</button></div>`;
+    icerik = `<div class="rw-x">${o.icErr ? msg("err", esc(o.icErr))
+      : t === undefined ? `<p class="hint kl-y" role="status"><span class="spin s"></span>Yükleniyor…</p>`
+      : `<div class="kl-ic" id="kic-${id}">${mdHtml(t)}</div><pre hidden id="kic-${id}-md">${esc(t)}</pre>
+        <button class="btn btn-g btn-s" type="button" data-copy-el="kic-${id}-md">${ic("copy", 14)}Metni kopyala</button>`}</div>`;
   }
   const sil = o.sil !== "" && String(o.sil) === String(x.id)
-    ? `<span style="font-size:14px;font-weight:600">Silinsin mi?</span><button class="btn btn-d btn-s" type="button" data-klasor-sil="${id}">Evet, sil</button><button class="btn btn-g btn-s" type="button" data-klasor-vazgec>Vazgeç</button>`
-    : x.silinebilir ? `<button class="btn btn-g btn-s" type="button" data-klasor-sor="${id}">Sil</button>` : "";
-  return `<div class="box" style="margin-bottom:10px"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.baslik)}</b>
-    <div style="color:var(--mute);font-size:13px;margin-top:2px">${esc(MOD[x.modul]?.ad || x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</div></div>
-    <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}" aria-expanded="${acik}">${acik ? "Kapat" : "Aç"}</button>${sil}</div>${icerik}</div>`;
+    ? `<span class="kl-q">Silinsin mi?</span><button class="btn btn-d btn-s" type="button" data-klasor-sil="${id}">Evet, sil</button><button class="btn btn-g btn-s" type="button" data-klasor-vazgec>Vazgeç</button>`
+    : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}" aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" title="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+  return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
+    <span class="rw-b"><span class="rw-t" title="${esc(x.baslik)}">${esc(x.baslik)}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
+    <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
 async function klasorYukle() {
   const o = KLASOR;
@@ -1451,14 +1676,14 @@ function ekipBolum() {
   if (o.v === null && !o.err && !o.yuk) ekipYukle();
   let body, pill = "";
   const not = o.not ? msg(o.not[0], esc(o.not[1])) : "";
-  if (o.err) body = `${msg("err", esc(o.err))}<button class="btn btn-g btn-s" type="button" data-ekip-yenile style="margin-top:12px">Tekrar dene</button>`;
-  else if (!o.v) body = `<div class="empty" style="padding:18px"><div class="spin"></div></div>`;
+  if (o.err) body = `${msg("err", esc(o.err))}<button class="btn btn-g btn-s" type="button" data-ekip-yenile>Tekrar dene</button>`;
+  else if (!o.v) body = `<div class="empty s"><div class="spin"></div></div>`;
   else if (o.v.uye) {
     const u = o.v.uye;
-    body = `<p><b>${esc(ekipAd(u))}</b> ekibindesiniz${u.sirket || u.ad ? ` <span style="color:var(--mute)">(${esc(u.email)})</span>` : ""}. Araçlardaki kullanımınız ekip planından düşer; ekip klasörünü birlikte kullanırsınız.</p>
-      ${u.etkin ? "" : `<div style="margin-top:10px">${msg("warn", "Ekip sahibinin planı şu an etkin değil; bu sürede kendi planınız geçerli.")}</div>`}
-      <div class="row" style="justify-content:flex-start;margin-top:12px">${o.ayril
-        ? `<span style="font-size:14px;font-weight:600">Ekipten ayrılınsın mı?</span><button class="btn btn-d btn-s" type="button" data-ekip-ayril>Evet, ayrıl</button><button class="btn btn-g btn-s" type="button" data-ekip-vazgec>Vazgeç</button>`
+    body = `<p class="hs-p"><b>${esc(ekipAd(u))}</b> ekibindesiniz${u.sirket || u.ad ? ` <span class="mute">(${esc(u.email)})</span>` : ""}. Araçlardaki kullanımınız ekip planından düşer; ekip klasörünü birlikte kullanırsınız.</p>
+      ${u.etkin ? "" : msg("warn", "Ekip sahibinin planı şu an etkin değil; bu sürede kendi planınız geçerli.")}
+      <div class="hs-ac">${o.ayril
+        ? `<span class="rw-q">Ekipten ayrılınsın mı?</span><button class="btn btn-d btn-s" type="button" data-ekip-ayril>Evet, ayrıl</button><button class="btn btn-g btn-s" type="button" data-ekip-vazgec>Vazgeç</button>`
         : `<a class="btn btn-g btn-s" href="#/klasor">Ekip klasörü</a><button class="btn btn-g btn-s" type="button" data-ekip-ayril-sor>Ekipten ayrıl</button>`}</div>`;
     pill = `<span class="pill acc">Ekip üyesi</span>`;
   } else if (Number(o.v.koltuk) > 1) {
@@ -1467,26 +1692,25 @@ function ekipBolum() {
     const satir = x => {
       const akt = x.durum === "aktif";
       const sag = EKIP.sor !== "" && String(EKIP.sor) === String(x.id)
-        ? `<span style="font-size:14px;font-weight:600">${akt ? "Ekipten çıkarılsın mı?" : "Davet iptal edilsin mi?"}</span><button class="btn btn-d btn-s" type="button" data-ekip-cikar="${esc(x.id)}">${akt ? "Evet, çıkar" : "Evet, iptal et"}</button><button class="btn btn-g btn-s" type="button" data-ekip-vazgec>Vazgeç</button>`
+        ? `<span class="rw-q">${akt ? "Ekipten çıkarılsın mı?" : "Davet iptal edilsin mi?"}</span><button class="btn btn-d btn-s" type="button" data-ekip-cikar="${esc(x.id)}">${akt ? "Evet, çıkar" : "Evet, iptal et"}</button><button class="btn btn-g btn-s" type="button" data-ekip-vazgec>Vazgeç</button>`
         : `<button class="btn btn-g btn-s" type="button" data-ekip-sor="${esc(x.id)}">${akt ? "Çıkar" : "Daveti iptal et"}</button>`;
-      return `<div class="box" style="margin-bottom:8px"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.ad || x.email)}</b>
-        <div style="color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere">${x.ad ? esc(x.email) + " · " : ""}${akt ? "Katıldı: " + esc(fmtD(x.kabul || x.olusturma)) : "Davet: " + esc(fmtD(x.olusturma)) + " · 14 gün geçerli"}</div></div>
-        <span class="pill ${akt ? "ok" : "warn"}">${akt ? "Aktif" : "Bekliyor"}</span></div>
-        <div class="row" style="justify-content:flex-start;margin-top:10px">${sag}</div></div>`;
+      return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(x.ad || x.email)}</span>
+        <span class="rw-m">${x.ad ? esc(x.email) + " · " : ""}${akt ? "Katıldı: " + esc(fmtD(x.kabul || x.olusturma)) : "Davet: " + esc(fmtD(x.olusturma)) + " · 14 gün geçerli"}</span></div>
+        <div class="rw-a"><span class="pill ${akt ? "ok" : "warn"}">${akt ? "Aktif" : "Bekliyor"}</span>${sag}</div></div>`;
     };
     const form = o.v.davet_edebilir && dolu < k
-      ? `<form id="ekip-f" data-sk-noform style="margin-top:14px"><div class="f"><label for="ekip-em">Ekip arkadaşınızın e-postası</label><input class="in" id="ekip-em" type="email" maxlength="254" autocomplete="off" required></div>
+      ? `<form id="ekip-f" class="hs-f" data-sk-noform><div class="f"><label for="ekip-em">Ekip arkadaşınızın e-postası</label><input class="in" id="ekip-em" type="email" maxlength="254" autocomplete="off" required></div>
           <button class="btn btn-p btn-s" type="submit">Davet gönder</button></form>`
-      : !o.v.aktif ? `<div style="margin-top:12px">${msg("warn", "Planınızın süresi dolduğu için ekip şu an pasif. Planı yenilediğinizde ekip arkadaşlarınız yeniden kullanabilir.")}</div>`
-      : dolu >= k ? `<p style="color:var(--mute);font-size:14px;margin-top:12px">${o.v.kisi_basi ? "Tüm kullanıcılarınız dolu. Yeni kullanıcı için ek Profesyonel kullanıcı ekleyin ya da Ekip planına geçin (5 kullanıcı dahil)." : "Ekip dolu. Yeni biri için bir kullanıcıyı çıkarın ya da bekleyen bir daveti iptal edin."}</p>${o.v.kisi_basi ? `<a class="btn btn-g btn-s" href="#/fiyatlar" style="margin-top:10px">Planları gör</a>` : ""}` : "";
-    body = `<p style="color:var(--mute);font-size:14px;margin-bottom:12px">${esc(o.v.plan_ad || "Planınız")} ile toplam ${k} kullanıcı (siz + ${k - 1} davet). Ekip arkadaşlarınızın kullanımı planınızın aylık hakkından düşer.</p>
-      <div class="box" style="margin-bottom:8px"><div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><b>Siz</b><div style="color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere">${esc(S.ben?.email || "")}</div></div><span class="pill acc">Ekip sahibi</span></div></div>
-      ${ls.map(satir).join("")}${form}`;
+      : !o.v.aktif ? `<div class="hs-f">${msg("warn", "Planınızın süresi dolduğu için ekip şu an pasif. Planı yenilediğinizde ekip arkadaşlarınız yeniden kullanabilir.")}</div>`
+      : dolu >= k ? `<p class="hs-yok hs-f">${o.v.kisi_basi ? "Tüm kullanıcılarınız dolu. Yeni kullanıcı için ek Profesyonel kullanıcı ekleyin ya da Ekip planına geçin (5 kullanıcı dahil)." : "Ekip dolu. Yeni biri için bir kullanıcıyı çıkarın ya da bekleyen bir daveti iptal edin."}</p>${o.v.kisi_basi ? `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>` : ""}` : "";
+    body = `<p class="hint">${esc(o.v.plan_ad || "Planınız")} ile toplam ${k} kullanıcı (siz + ${k - 1} davet). Ekip arkadaşlarınızın kullanımı planınızın aylık hakkından düşer.</p>
+      <div class="rows"><div class="rw s hs-r"><div class="rw-b"><span class="rw-t">Siz</span><span class="rw-m">${esc(S.ben?.email || "")}</span></div><div class="rw-a"><span class="pill acc">Ekip sahibi</span></div></div>
+      ${ls.map(satir).join("")}</div>${form}`;
   } else {
-    body = `<p style="color:var(--mute);font-size:14px">${o.v.plan === "ozel" ? "Özel planınızda ekip kullanıcıları için bizimle iletişime geçin." : o.v.plan === "profesyonel" ? "Profesyonel planda fiyat kullanıcı başınadır. Ekip arkadaşı eklemek için ek Profesyonel kullanıcı ekleyin ya da Ekip planına geçin (5 kullanıcı dahil). Ekip arkadaşlarınız aynı plan hakkını ve ortak klasörü kullanır." : "Başlangıç ve Profesyonel planlarda fiyat kullanıcı başınadır. Ekip planında 5 kullanıcı dahildir. Ekip arkadaşlarınız aynı plan hakkını ve ortak klasörü kullanır."}</p>
-      ${o.v.plan === "ozel" ? "" : `<a class="btn btn-g btn-s" href="#/fiyatlar" style="margin-top:12px">Planları gör</a>`}`;
+    body = `<p class="hs-yok">${o.v.plan === "ozel" ? "Özel planınızda ekip kullanıcıları için bizimle iletişime geçin." : o.v.plan === "profesyonel" ? "Profesyonel planda fiyat kullanıcı başınadır. Ekip arkadaşı eklemek için ek Profesyonel kullanıcı ekleyin ya da Ekip planına geçin (5 kullanıcı dahil). Ekip arkadaşlarınız aynı plan hakkını ve ortak klasörü kullanır." : "Başlangıç ve Profesyonel planlarda fiyat kullanıcı başınadır. Ekip planında 5 kullanıcı dahildir. Ekip arkadaşlarınız aynı plan hakkını ve ortak klasörü kullanır."}</p>
+      ${o.v.plan === "ozel" ? "" : `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>`}`;
   }
-  return `<section class="card pad" id="ekip-bolum"><div class="row" style="margin-bottom:10px"><h3>Ekip</h3>${pill}</div><div id="ekm">${not}</div>${body}</section>`;
+  return `<div class="hs-b" id="ekip-bolum"><div class="hs-h"><h3>Kullanıcılar</h3>${pill}</div><div id="ekm">${not}</div>${body}</div>`;
 }
 async function ekipYukle() {
   const o = EKIP;
@@ -1576,13 +1800,19 @@ function pageSekans() {
   const b = S.ben;
   let src = "website";
   toolShell("sekans", `<form id="f" data-sk-noform>
-    <div class="f"><label for="cn">Firmanız</label><input class="in" id="cn" required maxlength="150" placeholder="Firmanızın adı"></div>
-    <div class="f"><label>Kaynak</label><div class="tabs" role="tablist" style="margin:0"><button type="button" role="tab" aria-selected="true" data-src="website">Web sitesi</button><button type="button" role="tab" aria-selected="false" data-src="pdf">Metin / doküman</button></div></div>
-    <div class="f" data-pane="website"><label for="dm">Firmanızın web sitesi</label><input class="in" id="dm" inputmode="url" placeholder="firmaniz.com"></div>
-    <div class="f" data-pane="pdf" hidden><label for="tx">Doküman metni</label><textarea class="in" id="tx" maxlength="6000" placeholder="Sunum, teklif ya da PDF metnini buraya yapıştırın"></textarea><span class="hint"><span id="txn">0</span> / 6000 karakter</span></div>
-    <div class="f"><label for="nt">Notlar <span class="hint">(isteğe bağlı)</span></label><textarea class="in" id="nt" maxlength="3000" placeholder="Ne satıyorsunuz, kime ulaşmak istiyorsunuz, ton tercihi…"></textarea><span class="hint"><a href="#/hesap">Firma profilinizdeki</a> bilgiler otomatik eklenir.</span></div>
-    <div class="f"><label for="wn">İmzada görünecek ad</label><input class="in" id="wn" maxlength="100" value="${esc(b.ad || "")}" required></div>
-    <div class="f"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="mail" checked> Sonucu e-postama da gönder</label></div>
+    <fieldset class="fgrp"><legend>Firmanız</legend>
+      <div class="f"><label for="cn">Firma adı</label><input class="in" id="cn" required maxlength="150" autocomplete="organization" placeholder="Firmanızın adı"></div>
+      <div class="f"><label for="wn">İmzada görünecek ad</label><input class="in" id="wn" maxlength="100" autocomplete="name" value="${esc(b.ad || "")}" required></div>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Kaynak</legend>
+      <div class="f"><div class="seg" role="tablist" aria-label="Kaynak türü"><button type="button" role="tab" aria-selected="true" aria-controls="pn-website" id="src-website" data-src="website">Web sitesi</button><button type="button" role="tab" aria-selected="false" aria-controls="pn-pdf" id="src-pdf" data-src="pdf">Metin / doküman</button></div></div>
+      <div class="f" data-pane="website" id="pn-website" role="tabpanel" aria-labelledby="src-website"><label for="dm">Firmanızın web sitesi</label><input class="in" id="dm" inputmode="url" placeholder="firmaniz.com"></div>
+      <div class="f" data-pane="pdf" id="pn-pdf" role="tabpanel" aria-labelledby="src-pdf" hidden><label for="tx">Doküman metni</label><textarea class="in" id="tx" maxlength="6000" aria-describedby="txn-h" placeholder="Sunum, teklif ya da PDF metnini buraya yapıştırın"></textarea><span class="hint cnt" id="txn-h"><span id="txn">0</span> / 6000 karakter</span></div>
+      <div class="f"><label for="nt">Notlar <span class="hint">(isteğe bağlı)</span></label><textarea class="in" id="nt" maxlength="3000" placeholder="Ne satıyorsunuz, kime ulaşmak istiyorsunuz, ton tercihi…"></textarea><span class="hint"><a href="#/hesap">Firma profilinizdeki</a> bilgiler otomatik eklenir.</span></div>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Teslim</legend>
+      <label class="chk"><input type="checkbox" id="mail" checked><span>Sonucu e-postama da gönder</span></label>
+    </fieldset>
     <div id="m"></div>
     <button class="btn btn-p btn-w" type="submit">Sekansı yaz</button>
   </form>`);
@@ -1732,17 +1962,18 @@ function skExportHtml(r) {
   if (!steps.length) return "";
   const mails = steps.map((s, i) => [s, i]).filter(([s]) => s.kanal === "email");
   const ctx = skCtx(r, rep);
-  return `<div class="sec sk-exp"><h4>Dışa aktar</h4><div class="row" style="justify-content:flex-start;gap:8px">
-      <button class="btn btn-g btn-s" data-exp="apollo">Apollo CSV</button><button class="btn btn-g btn-s" data-exp="lemlist">Lemlist CSV</button><button class="btn btn-g btn-s" data-exp="csv">CSV</button>${mails.length ? `<button class="btn btn-g btn-s" data-exp="eml:${mails[0][1]}">E-posta taslağı (.eml)</button>` : ""}<button class="btn btn-g btn-s" data-exp="kopya">Tümünü kopyala</button></div>
+  const dl = ic("down", 16);
+  return `<div class="sec sk-exp"><h4>Dışa aktar</h4><div class="act sk-act">
+      <button class="btn btn-g btn-s" data-exp="kopya">${ic("copy", 16)}Tümünü kopyala</button><div class="act-r"><button class="btn btn-g btn-s" data-exp="apollo">${dl}Apollo CSV</button><button class="btn btn-g btn-s" data-exp="lemlist">${dl}Lemlist CSV</button><button class="btn btn-g btn-s" data-exp="csv">${dl}CSV</button>${mails.length ? `<button class="btn btn-g btn-s" data-exp="eml:${mails[0][1]}">${dl}E-posta taslağı (.eml)</button>` : ""}</div></div>
     <details class="sk-how"><summary>Nasıl içe aktarılır?</summary>
       <p>Apollo ve Lemlist sekans adımlarını CSV'den almaz; bu dosyalar <b>kişi içe aktarma şablonudur</b>. Örnek satırı kendi alıcılarınızla çoğaltın (e-posta zorunlu). Her adımın metni <code>step1_subject</code>, <code>step1_body</code>… sütunlarındadır.</p>
       <p><b>Apollo:</b> kişiler için bu sütun adlarıyla çok satırlı özel alanlar oluşturun, CSV'yi kişi olarak içe aktarırken sütunları bu alanlara eşleyin, sekans adımlarında alanı <code>{ }</code> değişken menüsünden ekleyin.</p>
       <p><b>Lemlist:</b> kampanyaya CSV ile lead ekleyin; email, firstName, lastName, companyName varsayılan alanlara, diğer sütunlar aynı adla özel değişkene dönüşür. Adımlarda <code>{{step1_subject}}</code> gibi kullanın (büyük/küçük harf duyarlı).</p>
       <p>Metinlerdeki ad, firma gibi yer tutucular aracın sözdizimine çevrildi (Apollo <code>{{first_name}}</code>, Lemlist <code>{{firstName}}</code>). Bir değişkenin içindeki değişkeni her araç işlemeyebilir; emin değilseniz metni adım düzenleyicisine doğrudan yapıştırın. <b>.eml</b> dosyası Outlook'ta gönderilmemiş taslak olarak açılır; diğer programlarda metni kopyalayın.</p>
     </details></div>
-    <div class="sec"><h4>Sekans adımları (${steps.length})</h4>${steps.map((s, i) => `<div class="box sk-st"><div class="row"><b>${esc(skHead(s))}</b><span class="row" style="gap:6px;justify-content:flex-end"><button class="btn btn-g btn-s" data-exp="kopya:${i}" aria-label="${i + 1}. adımı kopyala">Kopyala</button>${s.kanal === "email" ? `<button class="btn btn-g btn-s" data-exp="eml:${i}" aria-label="${i + 1}. adımı .eml taslağı olarak indir">.eml</button>` : ""}</span></div>
+    <div class="sec"><h4>Sekans adımları (${steps.length})</h4><ol class="sk-ol">${steps.map((s, i) => `<li class="box sk-st"><div class="sk-h"><span class="sk-no" aria-hidden="true">${i + 1}</span><b>${esc(skHead(s))}</b><span class="pill">${esc(SK_KANAL[s.kanal] || "Adım")}</span><span class="sk-b">${s.kanal === "email" ? `<button class="iconbtn" data-exp="eml:${i}" aria-label="${i + 1}. adımı .eml taslağı olarak indir" title=".eml indir">${ic("down", 16)}</button>` : ""}<button class="iconbtn" data-exp="kopya:${i}" aria-label="${i + 1}. adımı kopyala" title="Kopyala">${ic("copy", 16)}</button></span></div>
       ${s.konu ? `<p class="sk-k"><span>Konu:</span> ${esc(skPh(s.konu, "insan", ctx))}</p>` : ""}${s.amac ? `<p class="sk-a">${esc(s.amac)}</p>` : ""}
-      ${s.metin ? `<details><summary>Metni göster</summary><div class="pre sk-m">${esc(skPh(s.metin, "insan", ctx))}</div></details>` : ""}</div>`).join("")}</div>`;
+      ${s.metin ? `<details><summary>Metni göster</summary><div class="pre sk-m">${esc(skPh(s.metin, "insan", ctx))}</div></details>` : ""}</li>`).join("")}</ol></div>`;
 }
 async function skExport(act) {
   const r = JOBS.sekans?.res, rep = skData(r), steps = rep ? skSteps(rep) : [];
@@ -1760,10 +1991,10 @@ async function skExport(act) {
 // ---------- SEO ----------
 function pageSeo() {
   toolShell("seo", `<form id="f" data-sk-noform>
-    <div class="f"><label for="u">Sayfa adresi</label><input class="in" id="u" inputmode="url" placeholder="ornek.com/hizmetler" required></div>
+    <div class="f"><label for="u">Sayfa adresi</label><input class="in" id="u" inputmode="url" autocomplete="url" placeholder="ornek.com/hizmetler" required></div>
     <div id="m"></div>
     <button class="btn btn-p btn-w" type="submit">SEO analizini başlat</button>
-    <p class="hint" style="margin-top:10px;font-size:12.5px;color:var(--mute)">Genellikle 30–90 saniye sürer.</p>
+    <p class="hint">Genellikle 30–90 saniye sürer.</p>
   </form>`);
   const f = document.getElementById("f");
   f.onsubmit = e => {
@@ -1801,46 +2032,56 @@ function seoResult(r0) {
   const sss = (Array.isArray(c.faq) ? c.faq : []).filter(q => q && q.question);
   const puan = Object.keys(lbl).filter(k => br[k] != null).map(k => [lbl[k], br[k]]);
   const meta = [["SEO başlığı", g.seo_title], ["Meta açıklama", g.meta_description], ["URL", g.slug ? "/" + String(g.slug).replace(/^\//, "") : ""]].filter(x => x[1] != null && String(x[1]).trim());
+  const kopya = id => `<button class="btn btn-g btn-s" data-copy-el="${id}">${ic("copy", 16)}Kopyala</button>`;
   return `${resHead("SEO raporu" + (r.url ? " — " + (() => { try { return new URL(r.url).hostname; } catch { return ""; } })() : ""), pill)}
   <div class="res-b">
+    ${r.html_report ? `<div class="act seo-act"><button class="btn btn-g btn-s" id="seo-show" aria-expanded="false" aria-controls="seo-frame">Raporu göster</button><div class="act-r"><button class="btn btn-g btn-s" id="seo-dl">${ic("down", 16)}HTML indir</button></div></div><div id="seo-frame"></div>` : ""}
     ${puan.length ? `<div class="sec"><h4>Puan dağılımı</h4>${kv(puan)}</div>` : ""}
-    <div class="sec"><h4>Sayfa</h4><div class="box"><b>${esc(pi.title || "Başlık yok")}</b><p style="color:var(--mute);margin-top:4px">${esc(pi.meta_description || "Meta açıklama yok")}</p>${pi.h1 ? `<p style="margin-top:6px;font-size:13.5px">H1: ${esc(pi.h1)}</p>` : ""}</div></div>
-    ${issues.length ? `<div class="sec"><h4>Düzeltilmesi gerekenler (${issues.length})</h4><ul style="margin:0;padding-left:20px;display:grid;gap:6px">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>` : ""}
-    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x" style="box-shadow:none"><table class="tbl"><thead><tr>${kol.map(([, a]) => `<th>${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k]) => `<td>${esc(t[k] == null ? "" : asText(t[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
+    <div class="sec"><h4>Sayfa</h4><div class="box seo-pg"><b>${esc(pi.title || "Başlık yok")}</b><p class="hint">${esc(pi.meta_description || "Meta açıklama yok")}</p>${pi.h1 ? `<p><span class="hint">H1:</span> ${esc(pi.h1)}</p>` : ""}</div></div>
+    ${issues.length ? `<div class="sec"><h4>Düzeltilmesi gerekenler (${issues.length})</h4><ul class="seo-ul">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>` : ""}
+    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x seo-tb"><table class="tbl"><thead><tr>${kol.map(([, a]) => `<th scope="col">${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k]) => `<td>${esc(t[k] == null ? "" : asText(t[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
     ${meta.length || c.intro || bolum.length ? `<div class="sec"><h4>Hazır içerik önerisi</h4>
-      ${meta.length ? `<div class="box"><button class="btn btn-g btn-s copy" data-copy-el="seo-meta">Kopyala</button><div id="seo-meta" class="pre">${meta.map(([a, v]) => `<b>${a}:</b> ${esc(asText(v))}`).join("\n")}</div></div>` : ""}
-      ${c.intro || bolum.length ? `<details class="box"><summary style="cursor:pointer;font-weight:600">Makale taslağını göster</summary><div id="seo-art" class="md" style="margin-top:12px">${c.intro ? `<p>${esc(c.intro)}</p>` : ""}${bolum.map(s => `${s.h2 ? `<h3>${esc(s.h2)}</h3>` : ""}${s.content ? `<p class="pre">${esc(s.content)}</p>` : ""}`).join("")}${sss.length ? `<h3>Sık sorulan sorular</h3>${sss.map(q => `<p><b>${esc(q.question)}</b>${q.answer ? `<br>${esc(q.answer)}` : ""}</p>`).join("")}` : ""}${c.conclusion ? `<p>${esc(c.conclusion)}</p>` : ""}</div><button class="btn btn-g btn-s" data-copy-el="seo-art" style="margin-top:8px">Taslağı kopyala</button></details>` : ""}
+      ${meta.length ? `<div class="card seo-c"><div class="seo-ch"><h5>Meta etiketleri</h5>${kopya("seo-meta")}</div><div id="seo-meta" class="pre seo-cb">${meta.map(([a, v]) => `<b>${a}:</b> ${esc(asText(v))}`).join("\n")}</div></div>` : ""}
+      ${c.intro || bolum.length ? `<div class="card seo-c"><div class="seo-ch"><h5>Makale taslağı</h5>${kopya("seo-art")}</div><div id="seo-art" class="md seo-cb">${c.intro ? `<p>${esc(c.intro)}</p>` : ""}${bolum.map(s => `${s.h2 ? `<h3>${esc(s.h2)}</h3>` : ""}${s.content ? `<p class="pre">${esc(s.content)}</p>` : ""}`).join("")}${sss.length ? `<h3>Sık sorulan sorular</h3>${sss.map(q => `<p><b>${esc(q.question)}</b>${q.answer ? `<br>${esc(q.answer)}` : ""}</p>`).join("")}` : ""}${c.conclusion ? `<p>${esc(c.conclusion)}</p>` : ""}</div></div>` : ""}
     </div>` : ""}
-    ${r.html_report ? `<div class="sec"><h4>Tam rapor</h4><div class="row" style="justify-content:flex-start"><button class="btn btn-g btn-s" id="seo-show">Raporu göster</button><button class="btn btn-g btn-s" id="seo-dl">HTML indir</button></div><div id="seo-frame"></div></div>` : ""}
   </div>`;
 }
+// Tam rapor düğmesinin aria-expanded değeri: asıl tıklama işleyicisi #seo-frame'i doldurduktan sonra eşitlenir.
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#seo-show");
+  if (b) setTimeout(() => b.setAttribute("aria-expanded", String(!!document.getElementById("seo-frame")?.firstChild)), 0);
+});
 
 // ---------- Briefing ----------
 function pageBriefing() {
   firmaIste("briefing");
   const fe = FIRMA.v !== undefined && !FIRMA.err ? firmaEksik(FIRMA.v) : [];
   const fnot = FIRMA.v === undefined || FIRMA.err ? "" : FIRMA.v && fe.length < FIRMA_ALAN.length
-    ? msg("info", `${ic("user", 16)}<span>Briefing <b>${esc(FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre hazırlanır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap">Profili düzenle →</a></span>`)
+    ? msg("info", `${ic("user", 16)}<span>Briefing <b>${esc(FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre hazırlanır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap">Profili düzenle</a></span>`)
     : msg("info", `${ic("user", 16)}<span>Briefing'in sizin ürünlerinize göre öneri vermesi için önce <a href="#/hesap">firma profilinizi doldurun</a>.</span>`);
   if (BRF_SEKME === "toplu") return pageToplu(fnot);
-  toolShell("briefing", `${brfSekme()}${fnot}<form id="f" data-sk-noform>
-    <div class="f"><label for="fa">Firma adı</label><input class="in" id="fa" required maxlength="150"></div>
-    <div class="f"><label for="fw">Firma web sitesi</label><input class="in" id="fw" inputmode="url" placeholder="firma.com" required></div>
-    <div class="f"><label for="fl">Firma LinkedIn <span class="hint">(isteğe bağlı)</span></label><input class="in" id="fl" inputmode="url" placeholder="linkedin.com/company/…"></div>
-    <div class="grid2">
-      <div class="f"><label for="ka">Görüşülecek kişi</label><input class="in" id="ka" required maxlength="120"></div>
-      <div class="f"><label for="ke">Kişinin e-postası</label><input class="in" id="ke" type="email" placeholder="isteğe bağlı"></div>
-    </div>
-    <div class="f"><label for="kl">Kişinin LinkedIn profili <span class="hint">(isteğe bağlı)</span></label><input class="in" id="kl" inputmode="url" placeholder="linkedin.com/in/…"></div>
-    <div class="grid2">
-      <div class="f"><label for="td">Toplantı tarihi</label><input class="in" id="td" type="date" value="${today()}" required></div>
-      <div class="f"><label for="ts">Saat</label><input class="in" id="ts" type="time" value="10:00"></div>
-    </div>
-    <div class="f"><label for="tk">Toplantı konusu</label><input class="in" id="tk" maxlength="300" placeholder="Ör. CRM entegrasyonu demo görüşmesi"></div>
+  toolShell("briefing", `${fnot}<form id="f" data-sk-noform>
+    <fieldset class="fgrp"><legend>Firma</legend>
+      <div class="f"><label for="fa">Firma adı</label><input class="in" id="fa" required maxlength="150" autocomplete="off"></div>
+      <div class="f"><label for="fw">Web sitesi</label><input class="in" id="fw" inputmode="url" placeholder="firma.com" required autocomplete="off"></div>
+      <div class="f"><label for="fl">LinkedIn sayfası <span class="hint">(isteğe bağlı)</span></label><input class="in" id="fl" inputmode="url" placeholder="linkedin.com/company/…" autocomplete="off"></div>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Kişi</legend>
+      <div class="f"><label for="ka">Görüşülecek kişi</label><input class="in" id="ka" required maxlength="120" autocomplete="off"></div>
+      <div class="f"><label for="ke">E-posta <span class="hint">(isteğe bağlı)</span></label><input class="in" id="ke" type="email" autocomplete="off"></div>
+      <div class="f"><label for="kl">LinkedIn profili <span class="hint">(isteğe bağlı)</span></label><input class="in" id="kl" inputmode="url" placeholder="linkedin.com/in/…" autocomplete="off"></div>
+    </fieldset>
+    <fieldset class="fgrp"><legend>Toplantı</legend>
+      <div class="grid2">
+        <div class="f"><label for="td">Tarih</label><input class="in" id="td" type="date" value="${today()}" required></div>
+        <div class="f"><label for="ts">Saat <span class="hint">(isteğe bağlı)</span></label><input class="in" id="ts" type="time" value="10:00"></div>
+      </div>
+      <div class="f"><label for="tk">Konu <span class="hint">(isteğe bağlı)</span></label><input class="in" id="tk" maxlength="300" placeholder="Ör. CRM entegrasyonu demo görüşmesi"></div>
+    </fieldset>
     <div id="m"></div>
     <button class="btn btn-p btn-w" type="submit">Briefing hazırla</button>
-    <p class="hint" style="margin-top:10px;font-size:12.5px;color:var(--mute)">${estDk("briefing")} dakika sürer; sonuç e-postanıza da gelir.</p>
-  </form>`);
+    <p class="hint">${estDk("briefing")} dakika sürer; sonuç e-postanıza da gelir.</p>
+  </form>`, undefined, brfSekme());
   bindBrfSekme();
   const f = document.getElementById("f");
   if (tbAktif()) f.querySelectorAll("[type=submit]").forEach(b => { b.disabled = true; b.textContent = "Toplu briefing sürüyor…"; });
@@ -1872,7 +2113,7 @@ let TBRUN = null;    // bu sekmede süren çalıştırma
 let TB_ONAY = null;  // "Devam et" sonrası onay bekleyen kredi bilgisi
 let TB_NOT = null;   // [tür, metin]
 
-const brfSekme = () => `<div class="tabs" role="tablist" aria-label="Briefing türü" style="margin:0 0 16px"><button type="button" role="tab" aria-selected="${BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" aria-selected="${BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
+const brfSekme = () => `<div class="seg" role="tablist" aria-label="Briefing türü"><button type="button" role="tab" aria-selected="${BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" aria-selected="${BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
 function bindBrfSekme() {
   document.querySelectorAll("[data-brf]").forEach(b => (b.onclick = () => {
     if (BRF_SEKME === b.dataset.brf) return;
@@ -1960,12 +2201,12 @@ function tbKalan() { const d = durum("briefing"); return d.ok ? (d.lim < 0 ? Inf
 async function tbBenYenile() { try { const b = await rpc("app_ben"); if (b) S.ben = b; return true; } catch { return false; } }
 function tbBilgi(n, kalan, aday, fazla) {
   if (!n) {
-    const d = durum("briefing");
-    return msg("warn", `${ic("alert", 16)}<span>${esc(d.ok ? "Bu ay briefing krediniz kalmadı." : NEDEN[d.neden] ? NEDEN[d.neden]("briefing") : "Briefing kredisi alınamadı.")} Hiçbir firma çalıştırılmaz. <a href="#/fiyatlar">Planları inceleyin →</a></span>`);
+    const d = durum("briefing"), cta = planCta();
+    return msg("warn", `${ic("alert", 16)}<span>${esc(d.ok ? "Bu ay briefing hakkınız kalmadı." : NEDEN[d.neden] ? NEDEN[d.neden]("briefing") : "Briefing hakkı bilgisi alınamadı.")} Hiçbir firma çalıştırılmaz.${cta ? ` ${cta}` : ""}</span>`);
   }
-  const k = kalan === Infinity ? " · planınız sınırsız" : ` · kalan ${kalan} → ${kalan - n}`;
-  const ek = [aday > n ? `${aday - n} firma için kredi yetmedi; bunlar çalıştırılmaz.` : "", fazla ? `${fazla} firma bir seferdeki ${TB_MAX} firma sınırının dışında kaldı.` : ""].filter(Boolean);
-  return msg(aday > n ? "warn" : "info", `<span><b data-tb-ozet>${n} firma · ${n} briefing kredisi kullanılacak${k}</b>${ek.map(x => `<br>${esc(x)}`).join("")}<br><span style="font-size:13px">Firmalar sırayla hazırlanır; başarısız olan briefing hakkınızdan düşmez. Her briefing e-postanıza da gelir.</span></span>`);
+  const k = kalan === Infinity ? " · planınız sınırsız" : ` · kalan hak ${kalan}, sonra ${kalan - n}`;
+  const ek = [aday > n ? `${aday - n} firma için hak yetmedi; bunlar çalıştırılmaz.` : "", fazla ? `${fazla} firma bir seferdeki ${TB_MAX} firma sınırının dışında kaldı.` : ""].filter(Boolean);
+  return msg(aday > n ? "warn" : "info", `${ic(aday > n ? "alert" : "info", 16)}<span><b data-tb-ozet>${n} firma · ${n} briefing hakkı kullanılacak${k}</b>${ek.map(x => `<br>${esc(x)}`).join("")}<br>Firmalar sırayla hazırlanır; başarısız olan briefing hakkınızdan düşmez. Her briefing e-postanıza da gelir.</span>`);
 }
 
 // --- Kuyruk (yerel depo) ---
@@ -2136,7 +2377,7 @@ async function tbKaydetKalan(btn) {
 
 // --- İndirme ---
 const tbDosyaAd = (t, uz) => { const d = new Date(Number(t.at) || Date.now()); return `toplu-briefing-${new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}.${uz}`; };
-const TB_DURUM = { bekle: "Sırada", calis: "Hazırlanıyor", ok: "Hazır", hata: "Hata", kredi: "Kredi yetmedi" };
+const TB_DURUM = { bekle: "Sırada", calis: "Hazırlanıyor", ok: "Hazır", hata: "Tamamlanamadı", kredi: "Hak yetmedi" };
 function tbMd(t) {
   const ok = t.rows.filter(r => r.st === "ok"), diger = t.rows.filter(r => r.st !== "ok");
   return mdJoin(`# ${mdLine(t.grup)}`, `${ok.length} briefing hazır${diger.length ? `, ${diger.length} firma hazırlanmadı` : ""}.`,
@@ -2169,13 +2410,13 @@ const TB_ORNEK = "Firma adı,Web sitesi,Görüşülecek kişi,E-posta,Toplantı 
 // --- Çizim ---
 function tbForm() {
   return `<form id="tbf" data-sk-noform>
-    <p style="font-size:14px;color:var(--mute);margin-bottom:14px">Bir CSV dosyası yükleyin ya da Excel / Google Sheets'ten kopyalayıp yapıştırın. Her satır bir firma; bir seferde en fazla ${TB_MAX} firma çalışır.</p>
+    <p class="hint tb-gir">Bir CSV dosyası yükleyin ya da Excel / Google Sheets'ten kopyalayıp yapıştırın. Her satır bir firma; bir seferde en fazla ${TB_MAX} firma çalışır.</p>
     <div class="f"><label for="tbd">CSV dosyası</label><input class="in" id="tbd" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"></div>
-    <div class="f"><label for="tbt">ya da yapıştırın</label><textarea class="in" id="tbt" rows="7" maxlength="100000" spellcheck="false" placeholder="Firma adı,Web sitesi&#10;Örnek Yazılım A.Ş.,ornekyazilim.com"></textarea>
-      <span class="hint">Firma adı ve web sitesi zorunlu; kişi, e-posta, toplantı tarihi, saat ve konu isteğe bağlı. Başlık satırı yoksa sıra: firma, web sitesi, kişi, e-posta.</span></div>
+    <div class="f"><label for="tbt">Ya da yapıştırın</label><textarea class="in" id="tbt" rows="7" maxlength="100000" spellcheck="false" aria-describedby="tbt-n" placeholder="Firma adı,Web sitesi&#10;Örnek Yazılım A.Ş.,ornekyazilim.com"></textarea>
+      <span class="hint" id="tbt-n">Firma adı ve web sitesi zorunlu; kişi, e-posta, toplantı tarihi, saat ve konu isteğe bağlı. Başlık satırı yoksa sıra: firma, web sitesi, kişi, e-posta.</span></div>
     <div id="tbm"></div>
-    <div class="row" style="justify-content:flex-start"><button class="btn btn-p" type="submit">Önizle</button><button class="btn btn-g btn-s" type="button" data-tb="ornek">Örnek CSV indir</button></div>
-  </form><div id="tb-onay" style="margin-top:14px"></div>`;
+    <div class="act tb-act"><button class="btn btn-p" type="submit">Önizle</button><div class="act-r"><button class="btn btn-g btn-s" type="button" data-tb="ornek">${ic("down", 16)}Örnek CSV indir</button></div></div>
+  </form><div id="tb-onay"></div>`;
 }
 function tbOnayHtml() {
   const not = TB_NOT ? msg(TB_NOT[0], esc(TB_NOT[1])) : "";
@@ -2184,60 +2425,63 @@ function tbOnayHtml() {
   if (!aday) return not + msg("err", `${ic("alert", 16)}<span>Çalıştırılabilecek geçerli satır bulunamadı. Her satırda firma adı ve web sitesi olmalı.</span>`);
   const tek = JOBS.briefing?.state === "run";
   return `${not}${tbBilgi(TBP.n, TBP.kalan, aday, Math.max(0, TBP.rows.length - TB_MAX))}
-    <div class="row" style="justify-content:flex-start;margin-top:12px">${TBP.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TBP.n} briefingi başlat</button>` : ""}<button class="btn btn-g btn-s" type="button" data-tb="iptal">Vazgeç</button></div>
-    ${tek ? `<p class="hint" style="margin-top:8px;font-size:12.5px;color:var(--mute)">Tek firma briefingi bitince başlatabilirsiniz.</p>` : ""}`;
+    <div class="act tb-act">${TBP.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TBP.n} briefingi başlat</button>` : ""}<button class="btn btn-g" type="button" data-tb="iptal">Vazgeç</button></div>
+    ${tek ? `<p class="hint">Tek firma briefingi bitince başlatabilirsiniz.</p>` : ""}`;
+}
+// Sağdaki özet satırı: sayılar yalnız okunur, durum anahtarları değişmez
+function tbOzet(t) {
+  const say = [["hazır", tbSay(t, "ok")], ["tamamlanamadı", tbSay(t, "hata")], ["sırada", tbSay(t, "bekle") + tbSay(t, "calis")], ["hak yetmedi", tbSay(t, "kredi")]];
+  return [`${t.rows.length} firma`, ...say.filter(x => x[1]).map(([a, v]) => `${v} ${a}`)].join(" · ");
 }
 function tbKontrol() {
   const t = TB, not = TB_NOT ? msg(TB_NOT[0], esc(TB_NOT[1])) : "";
-  const ok = tbSay(t, "ok"), hata = tbSay(t, "hata"), kredi = tbSay(t, "kredi"), bekle = tbSay(t, "bekle");
-  const ozet = `<div class="kv" style="margin-bottom:14px">${[["Hazır", ok], ["Hata", hata], ["Sırada", bekle + tbSay(t, "calis")], ["Kredi yetmedi", kredi]].filter(x => x[1]).map(([a, v]) => `<div><span>${a}</span><b>${v}</b></div>`).join("")}</div>`;
   let alt;
-  if (TBRUN) alt = `<button class="btn btn-d btn-w" type="button" data-tb="dur"${TBRUN.dur ? " disabled" : ""}>${TBRUN.dur ? "Durduruluyor… (süren firma bitiyor)" : "Durdur"}</button>
-    <p class="hint" style="margin-top:10px;font-size:12.5px;color:var(--mute)">Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz. Durdurunca o an hazırlanan firma tamamlanır.</p>`;
-  else if (tbBaska()) alt = msg("info", "Bu liste başka bir sekmede çalışıyor. İlerleme burada da güncellenir.");
+  if (TBRUN) alt = `<button class="btn btn-d btn-w" type="button" data-tb="dur"${TBRUN.dur ? " disabled" : ""}>${TBRUN.dur ? "Durduruluyor… (süren firma bitiyor)" : `${ic("pause", 16)}Durdur`}</button>
+    <p class="hint">Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz. Durdurunca o an hazırlanan firma tamamlanır.</p>`;
+  else if (tbBaska()) alt = msg("info", `${ic("info", 16)}<span>Bu liste başka bir sekmede çalışıyor. İlerleme burada da güncellenir.</span>`);
   else {
     const aday = tbAdaylar().length, tek = JOBS.briefing?.state === "run";
     const devam = !aday ? "" : TB_ONAY
-      ? `${tbBilgi(TB_ONAY.n, TB_ONAY.kalan, aday, 0)}<div class="row" style="justify-content:flex-start;margin-top:12px">${TB_ONAY.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TB_ONAY.n} briefingle devam et</button>` : ""}<button class="btn btn-g btn-s" type="button" data-tb="vazgec">Vazgeç</button></div>`
-      : `<p style="font-size:14px;margin-bottom:10px">${aday} firma çalıştırılmadı.</p><button class="btn btn-p btn-w" type="button" data-tb="devam"${tek ? " disabled" : ""}>Devam et</button>`;
-    alt = `${devam}${tek ? `<p class="hint" style="margin-top:8px;font-size:12.5px;color:var(--mute)">Tek firma briefingi sürüyor; bitince devam edebilirsiniz.</p>` : ""}
-      <div class="row" style="justify-content:flex-start;margin-top:14px"><button class="btn btn-g btn-s" type="button" data-tb="yeni">Yeni toplu liste</button></div>`;
+      ? `${tbBilgi(TB_ONAY.n, TB_ONAY.kalan, aday, 0)}<div class="act tb-act">${TB_ONAY.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TB_ONAY.n} briefingle devam et</button>` : ""}<button class="btn btn-g" type="button" data-tb="vazgec">Vazgeç</button></div>`
+      : `<p class="tb-say">${aday} firma çalıştırılmadı.</p><button class="btn btn-p btn-w" type="button" data-tb="devam"${tek ? " disabled" : ""}>${ic("play", 16)}Devam et</button>`;
+    alt = `${devam}${tek ? `<p class="hint">Tek firma briefingi sürüyor; bitince devam edebilirsiniz.</p>` : ""}
+      <div class="act tb-act tb-yeni"><button class="btn btn-g btn-s" type="button" data-tb="yeni">${ic("plus", 16)}Yeni toplu liste</button></div>`;
   }
-  return `<div class="sec" style="margin-bottom:0"><h4>${esc(t.grup)}</h4>${ozet}${not}${alt}</div>`;
+  return `<div class="sec tb-k"><h4>Toplu liste</h4><p class="tb-grup">${esc(t.grup)}</p>${not}${alt}</div>`;
 }
 function tbSatir(r, i, pill) {
   const alt = [tbHost(r.web), r.kisi].filter(Boolean).map(esc).join(" · ");
-  return `<li class="tb-li"><span class="tb-n">${i + 1}</span><div class="tb-t"><b>${esc(r.firma)}</b><span>${alt}</span>${r.err ? `<span class="tb-e">${esc(r.err)}</span>` : ""}${r.kerr ? `<span class="tb-e">Klasör: ${esc(r.kerr)}</span>` : ""}</div><div class="tb-s">${pill}</div></li>`;
+  return `<li class="rw s tb-li"><span class="tb-n" aria-hidden="true">${i + 1}</span><div class="rw-b tb-t"><span class="rw-t">${esc(r.firma)}</span>${alt ? `<span class="rw-m">${alt}</span>` : ""}${r.err ? `<span class="tb-e">${esc(r.err)}</span>` : ""}${r.kerr ? `<span class="tb-e">Klasör: ${esc(r.kerr)}</span>` : ""}</div><div class="rw-a tb-s">${pill}</div></li>`;
 }
 function tbPill(r) {
   if (r.st === "ok") {
     const u = safeUrl(r.son?.presentationViewUrl || r.son?.presentationUrl);
-    return `${u ? `<a class="btn btn-g btn-s" href="${esc(u)}" target="_blank" rel="noopener">Aç</a>` : ""}<span class="pill ok">Hazır</span>`;
+    return `<span class="pill ok">${ic("check", 12)}Hazır</span>${u ? `<a class="btn btn-g btn-s" href="${esc(u)}" target="_blank" rel="noopener">Belgeyi aç${ic("ext", 16)}<span class="sr"> (${esc(r.firma)}, yeni sekmede açılır)</span></a>` : ""}`;
   }
   if (r.st === "calis") return `<span class="pill acc"><span class="spin s" aria-hidden="true"></span>Hazırlanıyor</span>`;
-  if (r.st === "hata") return `<span class="pill bad">Hata</span>`;
-  if (r.st === "kredi") return `<span class="pill warn">Kredi yetmedi</span>`;
+  if (r.st === "hata") return `<span class="pill bad">Tamamlanamadı</span>`;
+  if (r.st === "kredi") return `<span class="pill warn">Hak yetmedi</span>`;
   return `<span class="pill">Sırada</span>`;
 }
 function tbSag() {
   if (TB) {
     const t = TB, ok = tbSay(t, "ok"), dl = !TBRUN && ok;
     const kaydedilmedi = t.rows.filter(r => r.st === "ok" && !r.kid).length;
-    return `<div class="res-h"><div style="min-width:0;flex:1"><h3>${esc(t.grup)}</h3><p style="color:var(--mute);font-size:13.5px;margin-top:2px" data-tb-eta>${esc(tbEta())}</p></div></div>
-      <div class="res-b"><div class="meter tb-m" style="margin-bottom:18px" aria-hidden="true"><i data-tb-bar style="width:${tbYuzde().toFixed(1)}%"></i></div>
-      <ol class="tb-list">${t.rows.map((r, i) => tbSatir(r, i, tbPill(r))).join("")}</ol>
-      ${ok ? `<div class="sec" style="margin-top:20px"><h4>Çıktılar</h4><p style="color:var(--mute);font-size:13.5px;margin-bottom:10px">Hazır briefingler "${esc(t.grup)}" başlığıyla ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedilir.${kaydedilmedi ? ` ${kaydedilmedi} tanesi kaydedilemedi.` : ""}</p>
-        <div class="row" style="justify-content:flex-start"><button class="btn btn-p btn-s" type="button" data-tb="html"${dl ? "" : " disabled"}>Tümünü indir (.html)</button><button class="btn btn-g btn-s" type="button" data-tb="md"${dl ? "" : " disabled"}>Markdown (.md)</button><a class="btn btn-g btn-s" href="#/klasor">${esc(klasorAd())}</a>${kaydedilmedi && !TBRUN && !tbBaska() ? `<button class="btn btn-g btn-s" type="button" data-tb="kaydet">Kaydedilemeyenleri kaydet</button>` : ""}</div></div>` : ""}</div>`;
+    return `<div class="res-h"><div class="tb-h"><h3>${esc(t.grup)}</h3><p data-tb-eta>${esc(tbEta())}</p></div></div>
+      <div class="res-b"><p class="tb-oz" data-tb-ozet>${esc(tbOzet(t))}</p><div class="meter tb-m" aria-hidden="true"><i data-tb-bar style="width:${tbYuzde().toFixed(1)}%"></i></div>
+      <ol class="rows tb-list">${t.rows.map((r, i) => tbSatir(r, i, tbPill(r))).join("")}</ol>
+      ${ok ? `<div class="sec tb-cik"><h4>Çıktılar</h4><p class="hint">Hazır briefingler "${esc(t.grup)}" başlığıyla ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedilir.${kaydedilmedi ? ` ${kaydedilmedi} tanesi kaydedilemedi.` : ""}</p>
+        <div class="act tb-act"><button class="btn btn-p btn-s" type="button" data-tb="html"${dl ? "" : " disabled"}>${ic("down", 16)}Tümünü indir (.html)</button><button class="btn btn-g btn-s" type="button" data-tb="md"${dl ? "" : " disabled"}>${ic("down", 16)}Markdown (.md)</button><a class="btn btn-g btn-s" href="#/klasor">${ic("folder", 16)}${esc(klasorAd())}</a>${kaydedilmedi && !TBRUN && !tbBaska() ? `<button class="btn btn-g btn-s" type="button" data-tb="kaydet">Kaydedilemeyenleri kaydet</button>` : ""}</div></div>` : ""}</div>`;
   }
   if (TBP) {
     const aday = Math.min(TBP.rows.length, TB_MAX);
-    const pill = i => (i >= TB_MAX ? `<span class="pill">${TB_MAX} sınırı dışında</span>` : i < TBP.n ? `<span class="pill ok">Çalıştırılacak</span>` : `<span class="pill warn">Kredi yetmedi</span>`);
-    return `<div class="res-h"><div style="min-width:0;flex:1"><h3>Önizleme</h3><p style="color:var(--mute);font-size:13.5px;margin-top:2px">${TBP.ad ? esc(TBP.ad) + " · " : ""}${TBP.rows.length} geçerli · ${TBP.ele.length} elendi${aday ? ` · ${TBP.n} çalıştırılacak` : ""}</p></div></div>
-      <div class="res-b">${TBP.rows.length ? `<ol class="tb-list">${TBP.rows.map((r, i) => tbSatir(r, i, pill(i))).join("")}</ol>` : ""}
-      ${TBP.ele.length ? `<div class="sec" style="margin-top:20px"><h4>Elenen satırlar (${TBP.ele.length})</h4><ul class="tb-ele">${TBP.ele.slice(0, 50).map(e => `<li><span>Satır ${e.satir}</span> <b>${esc(String(e.ad).slice(0, 80))}</b> — ${esc(e.neden)}</li>`).join("")}${TBP.ele.length > 50 ? `<li>… ve ${TBP.ele.length - 50} satır daha</li>` : ""}</ul></div>` : ""}
-      ${TBP.fazla ? `<p style="color:var(--mute);font-size:13.5px">Dosyadaki ilk ${TB_SATIR} satır okundu; ${TBP.fazla} satır atlandı.</p>` : ""}</div>`;
+    const pill = i => (i >= TB_MAX ? `<span class="pill">${TB_MAX} sınırı dışında</span>` : i < TBP.n ? `<span class="pill ok">Çalıştırılacak</span>` : `<span class="pill warn">Hak yetmedi</span>`);
+    return `<div class="res-h"><div class="tb-h"><h3>Önizleme</h3><p>${TBP.ad ? esc(TBP.ad) + " · " : ""}${TBP.rows.length} geçerli · ${TBP.ele.length} elendi${aday ? ` · ${TBP.n} çalıştırılacak` : ""}</p></div></div>
+      <div class="res-b">${TBP.rows.length ? `<ol class="rows tb-list">${TBP.rows.map((r, i) => tbSatir(r, i, pill(i))).join("")}</ol>` : ""}
+      ${TBP.ele.length ? `<div class="sec tb-cik"><h4>Elenen satırlar (${TBP.ele.length})</h4><ul class="tb-ele">${TBP.ele.slice(0, 50).map(e => `<li><span>Satır ${e.satir}</span> <b>${esc(String(e.ad).slice(0, 80))}</b> — ${esc(e.neden)}</li>`).join("")}${TBP.ele.length > 50 ? `<li>… ve ${TBP.ele.length - 50} satır daha</li>` : ""}</ul></div>` : ""}
+      ${TBP.fazla ? `<p class="hint tb-cik">Dosyadaki ilk ${TB_SATIR} satır okundu; ${TBP.fazla} satır atlandı.</p>` : ""}</div>`;
   }
-  return `<div class="empty"><div class="big" aria-hidden="true">${ico(P.clip, 26)}</div><h3>Toplu briefing</h3><p style="max-width:440px">CSV'yi yükleyip önizleyin. Kaç kredi kullanılacağını gördükten sonra başlatırsınız; firmalar sırayla hazırlanır ve klasörünüze kaydedilir.</p></div>`;
+  return `<div class="empty"><div class="big" aria-hidden="true">${ic("clip", 20)}</div><h3>Toplu briefing</h3><p>CSV'yi yükleyip önizleyin. Kaç hak kullanılacağını gördükten sonra başlatırsınız; firmalar sırayla hazırlanır ve klasörünüze kaydedilir.</p></div>`;
 }
 function tbYuzde() {
   const t = TB;
@@ -2304,7 +2548,7 @@ function tbFormBagla() {
 }
 function pageToplu(fnot) {
   tbYukle();
-  toolShell("briefing", `${brfSekme()}${fnot}<div id="tb-sol"></div>`);
+  toolShell("briefing", `${fnot}<div id="tb-sol"></div>`, undefined, brfSekme());
   bindBrfSekme();
   tbCiz();
 }
@@ -2344,16 +2588,16 @@ function tbSifirla(sil) {
 
 // ---------- Fireflies ----------
 let FF = { list: null, err: "", sel: "" };
-function ffConnect(inline) {
-  return `<div class="${inline ? "" : "card pad"}">
-    ${inline ? "" : `<h3 style="margin-bottom:6px">Fireflies hesabınızı bağlayın</h3>`}
-    <ol style="margin:8px 0 16px;padding-left:20px;color:var(--mute);display:grid;gap:4px;font-size:14px">
-      <li><a href="https://app.fireflies.ai/settings" target="_blank" rel="noopener">Fireflies → Settings</a> sayfasını açın.</li>
+function ffConnect(inline, mesajYok) {
+  const adim = `<ol class="ff-adim">
+      <li><a href="https://app.fireflies.ai/settings" target="_blank" rel="noopener">Fireflies Settings${ic("ext", 12)}<span class="sr"> (yeni sekmede açılır)</span></a> sayfasını açın.</li>
       <li><b>Developer settings</b> bölümündeki <b>API key</b>'i kopyalayın.</li>
       <li>Aşağıya yapıştırıp kaydedin. Anahtar yalnızca sizin hesabınızın toplantılarını okumak için kullanılır.</li>
-    </ol>
-    <form id="ffk" data-sk-noform><div class="f"><label for="fk">Fireflies API anahtarı</label><input class="in" id="fk" type="password" autocomplete="off" spellcheck="false" required minlength="10" maxlength="300"></div>
-    <div id="fkm"></div><button class="btn btn-p" type="submit">Bağla</button></form></div>`;
+    </ol>`;
+  const form = `<form id="ffk" data-sk-noform><div class="f"><label for="fk">Fireflies API anahtarı</label><input class="in" id="fk" type="password" autocomplete="off" spellcheck="false" required minlength="10" maxlength="300"></div>
+    ${mesajYok ? "" : `<div id="fkm"></div>`}<button class="btn btn-p${inline ? " btn-s" : ""}" type="submit">Bağla</button></form>`;
+  if (inline) return `<div class="ff-in">${adim}${form}</div>`;
+  return `<div class="card pad ff-bag"><div class="ff-tile" aria-hidden="true">${ic("mic", 20)}</div><h3>Fireflies hesabınızı bağlayın</h3>${adim}${form}</div>`;
 }
 function bindFfKey(after) {
   const f = document.getElementById("ffk");
@@ -2380,17 +2624,18 @@ async function loadFF(force) {
 function pageFireflies() {
   const b = S.ben;
   if (!b.fireflies) {
-    shell(`${ph(`Toplantı Analizi`, esc(MOD.fireflies.d))}${gate("fireflies")}<div style="max-width:620px">${ffConnect()}</div>`);
+    shell(`${ph(`Toplantı Analizi`, esc(MOD.fireflies.d))}${gate("fireflies")}${ffConnect()}`);
     return bindFfKey(render);
   }
   const fmtDur = d => (d ? `${Math.round(Number(d))} dk` : "");
-  const items = FF.list === null ? `<div class="empty" style="padding:24px"><div class="spin"></div></div>`
-    : FF.err ? msg("err", esc(FF.err) + ` <a href="#/hesap">Anahtarı kontrol edin →</a>`)
-    : !FF.list.length ? `<p style="color:var(--mute)">Fireflies hesabınızda henüz kayıtlı toplantı yok.</p>`
-    : `<div class="list" role="group" aria-label="Toplantılar">${FF.list.map(t => `<button type="button" class="li" data-ff="${esc(t.id)}" aria-pressed="${FF.sel === t.id}"><span class="ff-ic" aria-hidden="true">${ic("mic", 16)}</span><span class="t"><b>${esc(t.title || "Adsız toplantı")}</b><span>${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}</span></span></button>`).join("")}</div>`;
+  const items = FF.list === null ? `<div class="empty s" role="status"><div class="spin" aria-hidden="true"></div><span class="sr">Görüşmeler yükleniyor</span></div>`
+    : FF.err ? msg("err", `${ic("alert", 16)}<span>${esc(trKaynak(FF.err, "Fireflies'a ulaşılamadı. Lütfen tekrar deneyin."))} <a href="#/hesap">Anahtarı kontrol edin</a></span>`)
+    : !FF.list.length ? `<p class="hint">Fireflies hesabınızda henüz kayıtlı toplantı yok.</p>`
+    : `<div class="rows ff-list" role="group" aria-labelledby="ff-lbl">${FF.list.map(t => `<button type="button" class="rw s" data-ff="${esc(t.id)}" aria-pressed="${FF.sel === t.id}"><span class="rw-b"><span class="rw-t">${esc(t.title || "Adsız toplantı")}</span><span class="rw-m">${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}</span></span><span class="ff-sec" aria-hidden="true">${ic("check", 16)}</span></button>`).join("")}</div>`;
   toolShell("fireflies", `<form id="f" data-sk-noform>
-    <div class="row" style="margin-bottom:12px"><h3>Son toplantılarınız</h3><button type="button" class="iconbtn" id="ffr" title="Yenile" aria-label="Listeyi yenile">↻</button></div>
-    <div style="max-height:420px;overflow:auto;margin-bottom:14px">${items}</div>
+    <div class="row ff-top"><span class="pill ok">${ic("check", 12)}Bağlı</span><button type="button" class="iconbtn" id="ffr" title="Görüşmeleri yenile" aria-label="Görüşmeleri yenile">${ic("refresh", 16)}</button></div>
+    <p class="ff-lbl" id="ff-lbl">Son toplantılarınız</p>
+    ${items}
     <div id="m"></div>
     <button class="btn btn-p btn-w" type="submit"${FF.sel ? "" : " disabled"}>Seçili toplantıyı analiz et</button>
   </form>`, "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası.");
@@ -2413,22 +2658,23 @@ function pageFireflies() {
 function ffResult(j) {
   const a = (j.res && j.res.analiz) || {}, meta = (j.res && j.res.meta) || {};
   const skor = Number(a.skor);
-  const list = (arr, ic) => (Array.isArray(arr) && arr.length ? `<ul style="margin:0;padding-left:0;list-style:none;display:grid;gap:6px">${arr.map(x => `<li style="display:flex;gap:8px"><span class="li-ic" aria-hidden="true">${ic}</span><span>${esc(asText(x))}</span></li>`).join("")}</ul>` : `<p style="color:var(--mute)">—</p>`);
+  const list = (arr, ik, ton) => (Array.isArray(arr) && arr.length ? `<ul class="ff-ul">${arr.map(x => `<li><span class="ff-i ${ton}" aria-hidden="true">${ic(ik, 16)}</span><span>${esc(asText(x))}</span></li>`).join("")}</ul>` : `<p class="hint">Belirtilmedi.</p>`);
   const oran = Array.isArray(meta.oranlar) ? meta.oranlar : [];
   const bant = a.bant || {};
   const itr = Array.isArray(a.itirazlar) ? a.itirazlar : [];
   const adim = Array.isArray(a.sonraki_adimlar) ? a.sonraki_adimlar : [];
+  const pay = o => Math.max(0, Math.min(100, Number(o.pay) || 0));
   return `${resHead("Toplantı analizi", Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
   <div class="res-b">
     <div class="sec">${kv([["Toplantı", meta.title || j.title], ["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]])}</div>
-    ${a.ozet ? `<div class="sec"><h4>Özet</h4><p>${esc(a.ozet)}</p>${a.skor_gerekce ? `<p style="color:var(--mute);margin-top:6px;font-size:14px">${esc(a.skor_gerekce)}</p>` : ""}</div>` : ""}
-    ${oran.length ? `<div class="sec"><h4>Konuşma oranı</h4><div style="display:grid;gap:8px">${oran.map(o => `<div class="row" style="flex-wrap:nowrap"><span style="width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.ad)}</span><div class="meter" style="max-width:none"><i style="width:${Math.max(0, Math.min(100, Number(o.pay) || 0))}%"></i></div><b style="width:44px;text-align:right">%${Math.round(Number(o.pay) || 0)}</b></div>`).join("")}</div></div>` : ""}
-    <div class="sec grid2" style="gap:14px"><div><h4>Güçlü yönler</h4>${list(a.guclu, `<b style="color:#16a34a">${ic("check", 16)}</b>`)}</div><div><h4>Gelişim alanları</h4>${list(a.gelisim, `<b style="color:var(--acc)">${ic("up", 16)}</b>`)}</div></div>
-    ${itr.length ? `<div class="sec"><h4>İtirazlar</h4>${itr.map(i => `<div class="box"><h5>“${esc(i.itiraz)}”</h5>${i.nasil_yanitlandi ? `<p style="font-size:14px;color:var(--mute)">Verilen yanıt: ${esc(i.nasil_yanitlandi)}</p>` : ""}${i.oneri ? `<p style="font-size:14px;margin-top:4px"><b>Öneri:</b> ${esc(i.oneri)}</p>` : ""}</div>`).join("")}</div>` : ""}
+    ${a.ozet ? `<div class="sec"><h4>Özet</h4><div class="md"><p>${esc(a.ozet)}</p>${a.skor_gerekce ? `<p class="hint">${esc(a.skor_gerekce)}</p>` : ""}</div></div>` : ""}
+    ${oran.length ? `<div class="sec"><h4>Konuşma oranı</h4><div class="ff-or">${oran.map(o => `<div class="ff-or-r"><span class="ff-or-a">${esc(o.ad)}</span><div class="meter" role="img" aria-label="${esc(o.ad)}: yüzde ${Math.round(pay(o))}"><i style="width:${pay(o)}%"></i></div><b>%${Math.round(Number(o.pay) || 0)}</b></div>`).join("")}</div></div>` : ""}
+    <div class="sec grid2 ff-g2"><div><h4>Güçlü yönler</h4>${list(a.guclu, "check", "ok")}</div><div><h4>Gelişim alanları</h4>${list(a.gelisim, "up", "acc")}</div></div>
+    ${itr.length ? `<div class="sec"><h4>İtirazlar</h4>${itr.map(i => `<div class="box"><h5>“${esc(i.itiraz)}”</h5>${i.nasil_yanitlandi ? `<p class="hint">Verilen yanıt: ${esc(i.nasil_yanitlandi)}</p>` : ""}${i.oneri ? `<p class="ff-on"><b>Öneri:</b> ${esc(i.oneri)}</p>` : ""}</div>`).join("")}</div>` : ""}
     ${Object.keys(bant).length ? `<div class="sec"><h4>BANT</h4>${kv([["Bütçe", bant.butce], ["Yetki", bant.yetki], ["İhtiyaç", bant.ihtiyac], ["Zamanlama", bant.zamanlama]])}</div>` : ""}
-    ${adim.length ? `<div class="sec"><h4>Sonraki adımlar</h4><div class="card scroll-x" style="box-shadow:none"><table class="tbl"><thead><tr><th>Adım</th><th>Sorumlu</th><th>Tarih</th></tr></thead><tbody>${adim.map(s => `<tr><td>${esc(asText(s.adim || s))}</td><td>${esc(s.sorumlu || "")}</td><td>${esc(s.tarih || "")}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
-    ${Array.isArray(a.riskler) && a.riskler.length ? `<div class="sec"><h4>Riskler</h4>${list(a.riskler, `<b style="color:#d97706">${ic("alert", 16)}</b>`)}</div>` : ""}
-    ${a.takip_epostasi ? `<div class="sec"><h4>Takip e-postası taslağı</h4><div class="box"><button class="btn btn-g btn-s copy" data-copy-el="ff-mail">Kopyala</button><div id="ff-mail" class="pre" style="padding-right:80px">${esc(a.takip_epostasi)}</div></div></div>` : ""}
+    ${adim.length ? `<div class="sec"><h4>Sonraki adımlar</h4><ul class="ff-ul ff-adm">${adim.map(x => { const m = [x.sorumlu, x.tarih].filter(Boolean).map(esc).join(" · "); return `<li><span class="ff-i acc" aria-hidden="true">${ic("arrow", 16)}</span><span>${esc(asText(x.adim || x))}${m ? `<span class="hint">${m}</span>` : ""}</span></li>`; }).join("")}</ul></div>` : ""}
+    ${Array.isArray(a.riskler) && a.riskler.length ? `<div class="sec"><h4>Riskler</h4>${list(a.riskler, "alert", "warn")}</div>` : ""}
+    ${a.takip_epostasi ? `<div class="sec"><div class="row ff-mh"><h4>Takip e-postası taslağı</h4><button class="btn btn-g btn-s" type="button" data-copy-el="ff-mail">${ic("copy", 16)}Kopyala</button></div><div id="ff-mail" class="box pre">${esc(a.takip_epostasi)}</div></div>` : ""}
   </div>`;
 }
 
@@ -2436,10 +2682,13 @@ function ffResult(j) {
 async function pageFiyatlar() {
   const planlar = S.planlar || PLAN_FALLBACK;
   const b = S.ben, y = S.yillik;
+  // Liste satırı: dahil olan "check", olmayan "x" ikonu (DESIGN §5.11)
+  const li = t => `<li>${ic("check", 16)}<span>${esc(t)}</span></li>`;
+  const yok = t => `<li class="no">${ic("x", 16)}<span><span class="sr">Dahil değil: </span>${esc(t)}</span></li>`;
   const satir = (q, k) => {
     const v = Number((q || {})[k] || 0);
-    if (k === "takip") return v < 0 ? `<li>Sınırsız firma için haftalık rakip takibi</li>` : v ? `<li>${fmtN(v)} firma için haftalık rakip takibi</li>` : `<li class="no">${esc(MOD[k].ad)}</li>`;
-    return v < 0 ? `<li>Sınırsız ${esc(kucuk(MOD[k].ad))}</li>` : v ? `<li>Ayda ${fmtN(v)} ${esc(kucuk(MOD[k].ad))}</li>` : `<li class="no">${esc(MOD[k].ad)}</li>`;
+    if (k === "takip") return v < 0 ? li("Sınırsız firma için haftalık rakip takibi") : v ? li(`${fmtN(v)} firma için haftalık rakip takibi`) : yok(MOD[k].ad);
+    return v < 0 ? li(`Sınırsız ${kucuk(MOD[k].ad)}`) : v ? li(`Ayda ${fmtN(v)} ${kucuk(MOD[k].ad)}`) : yok(MOD[k].ad);
   };
   const card = p => {
     const meta = PLAN_META[p.kod] || {}, cur = b.plan === p.kod && b.aktif;
@@ -2447,23 +2696,24 @@ async function pageFiyatlar() {
       : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? `<span class="btn btn-g btn-w" aria-disabled="true">Mevcut planınız</span>` : `<a class="btn btn-g btn-w" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>Plan değişikliği iste</a>`)
       : odemeAcik() && ODEME_PLAN.has(p.kod) ? `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w" data-odeme="${esc(p.kod)}"${ODM.sec === p.kod ? ' aria-pressed="true"' : ""}>${cur ? "Aboneliği başlat" : "Bu planı seç"}</button>`
       : `<a class="btn ${meta.hot ? "btn-p" : p.kod === "ozel" ? "btn-g" : "btn-g"} btn-w" href="${esc(p.kod === "ozel" ? ozLink([p.ad + " paketi"]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : "Bu planı seç"}</a>`;
-    if (p.kod === "ozel") return `<div class="card plan dark"><h3>${esc(p.ad)}</h3><p>${esc(meta.d)}</p><div class="price"><b>Teklif ile</b></div>
-      <ul><li>Bütün araçlar, sınırsız kullanım</li><li>CRM entegrasyonu (HubSpot, Pipedrive, Salesforce…)</li><li>Şirketinize özel kişisel AI asistan</li><li>Kendi süreçlerinize göre iş akışları</li><li>Sunumlarda kendi logonuz</li><li>Özel hesap yöneticisi</li></ul>${cta}</div>`;
+    const ust = `<div class="plan-h"><h3>${esc(p.ad)}</h3>${cur ? `<span class="pill ok">Mevcut plan</span>` : meta.hot ? `<span class="pill acc">En çok tercih edilen</span>` : ""}</div>`;
+    if (p.kod === "ozel") return `<div class="card plan${cur ? " cur" : ""}">${ust}<p>${esc(meta.d)}</p><div class="price"><b>Teklif ile</b></div>
+      <ul>${["Bütün araçlar, sınırsız kullanım", "CRM entegrasyonu (HubSpot, Pipedrive, Salesforce…)", "Şirketinize özel kişisel AI asistan", "Kendi süreçlerinize göre iş akışları", "Sunumlarda kendi logonuz", "Özel hesap yöneticisi"].map(li).join("")}</ul>${cta}</div>`;
     const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
-    return `<div class="card plan${meta.hot ? " hot" : ""}">${meta.hot ? `<span class="pill acc tag">En çok tercih edilen</span>` : ""}<h3>${esc(p.ad)}</h3><p>${esc(meta.d || "")}</p>
-      <div class="price"><b>₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}${y ? " · yıllık" : ""}</span></div>
-      <span style="font-size:12.5px;color:var(--mute);margin-top:-8px">${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span>
-      <ul>${MODS.map(x => satir(p.kota, x.k)).join("")}${(meta.ek || []).map(t => `<li>${esc(t)}</li>`).join("")}</ul>${cta}</div>`;
+    return `<div class="card plan${meta.hot ? " hot" : ""}${cur ? " cur" : ""}">${ust}<p>${esc(meta.d || "")}</p>
+      <div class="plan-f"><div class="price"><b>₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}${y ? " · yıllık" : ""}</span></div>
+      <span class="plan-kdv">${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span></div>
+      <ul>${MODS.map(x => satir(p.kota, x.k)).join("")}${(meta.ek || []).map(li).join("")}</ul>${cta}</div>`;
   };
   shell(`${ph("Planlar ve fiyatlar", "Ekibinizin büyüklüğüne göre seçin; istediğiniz zaman yükseltin.", `<div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div>`)}
   ${b.plan === "deneme" && b.aktif ? msg("info", `${ic("gift", 16)}<span>Ücretsiz denemedesiniz: ${daysLeft(b.bitis)} gün kaldı. Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir.</span>`) : ""}
   ${!b.aktif ? msg("warn", esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz.") : ""}
-  ${odemeAcik() && abonelikVar() ? msg("info", `Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.`) : ""}
+  ${odemeAcik() && abonelikVar() ? msg("info", `<span>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.</span>`) : ""}
   <div class="plans">${planlar.filter(p => p.kod !== "deneme").map(card).join("")}</div>
-  ${odemeAcik() && S.odeme?.test && S.ben?.admin && !abonelikVar() ? `<section class="card pad" style="margin-top:18px;max-width:760px;border-style:dashed"><div class="row" style="justify-content:space-between;align-items:center;gap:12px"><div><h3>1 TL test aboneliği</h3><p style="color:var(--mute);font-size:13.5px">Yalnız yönetici testi: ayda ₺1 çekilir, otomatik yenilemeyi denemek içindir.</p></div><button type="button" class="btn btn-g" data-odeme="test"${ODM.sec === "test" ? ' aria-pressed="true"' : ""}>Test aboneliği başlat</button></div></section>` : ""}
+  ${odemeAcik() && S.odeme?.test && S.ben?.admin && !abonelikVar() ? `<section class="card pad odm-test"><div class="row"><div><h3>1 TL test aboneliği</h3><p class="hint">Yalnız yönetici testi: ayda ₺1 çekilir, otomatik yenilemeyi denemek içindir.</p></div><button type="button" class="btn btn-g" data-odeme="test"${ODM.sec === "test" ? ' aria-pressed="true"' : ""}>Test aboneliği başlat</button></div></section>` : ""}
   ${odemeForm(planlar)}
   <div class="faq">
-    <h2 style="margin-bottom:4px">Sık sorulanlar</h2>
+    <h2>Sık sorulanlar</h2>
     <details><summary>Plan seçince ne oluyor?</summary><p>${odemeAcik() ? "“Bu planı seç” ile fatura bilgilerinizi girip iyzico'nun güvenli ödeme sayfasında kartınızla abone olursunuz. Ödeme onaylanınca plan hesabınıza hemen tanımlanır ve yeni kotalar panelde görünür. Faturanız e-postanıza gönderilir." : "“Bu planı seç” ile iletişim formundan talebinizi iletin; ödeme ve fatura bilgisini sizinle netleştirip planınızı hesabınıza tanımlıyoruz. Plan tanımlandığı anda yeni kotalar panelde görünür."}</p></details>
     <details><summary>Kullanım hakları nasıl sayılıyor?</summary><p>Her başarılı analiz, sekans, SEO raporu, briefing ya da toplantı analizi o ayın hakkından bir düşer. Haklar her ayın başında (Türkiye saatiyle) yenilenir; kullanılmayan haklar devretmez. Rakip takipte ise aylık hak yerine aynı anda takip edebileceğiniz firma sayısı sınırlıdır; her firma haftada bir otomatik taranır.</p></details>
     <details><summary>Yıllık ödemede ne kazanırım?</summary><p>Yıllık faturalamada aylık fiyata göre %14 indirim uygulanır; yıllık tutar tek seferde ödenir. Fiyatlara %20 KDV dahildir.</p></details>
@@ -2508,9 +2758,9 @@ function fyFarkHtml(fk) {
   if (!fk || typeof fk !== "object") return "";
   const ek = Array.isArray(fk.eklenen) ? fk.eklenen : [], ck = Array.isArray(fk.cikan) ? fk.cikan : [];
   const n1 = Number(fk.toplam_eklenen ?? ek.length), n2 = Number(fk.toplam_cikan ?? ck.length);
-  return `<details class="fy-fark"><summary>Son değişiklik <span class="fy-ek">+${fmtN(n1)}</span> <span class="fy-ck">−${fmtN(n2)}</span>${fk.tarih ? ` <span class="tk-mute">· ${fmtDT(fk.tarih)}</span>` : ""}</summary>
+  return `<details class="fy-fark"><summary>${ic("chev", 16)}<span>Son değişiklik</span><span class="pill fy-ek">+${fmtN(n1)}</span><span class="pill fy-ck">−${fmtN(n2)}</span>${fk.tarih ? `<span class="hint">${fmtDT(fk.tarih)}</span>` : ""}</summary>
     <ul>${ek.map(x => `<li class="fy-ek"><span aria-hidden="true">+</span> ${esc(x)}</li>`).join("")}${ck.map(x => `<li class="fy-ck"><span aria-hidden="true">−</span> <s>${esc(x)}</s></li>`).join("")}</ul>
-    ${n1 > ek.length || n2 > ck.length ? `<p class="tk-mute" style="font-size:12.5px;margin:6px 0 0">İlk ${FY_FARK_N} eklenen ve ${FY_FARK_N} kaldırılan satır gösteriliyor; fiyat içeren satırlar önce.</p>` : ""}</details>`;
+    ${n1 > ek.length || n2 > ck.length ? `<p class="hint">İlk ${FY_FARK_N} eklenen ve ${FY_FARK_N} kaldırılan satır gösteriliyor; fiyat içeren satırlar önce.</p>` : ""}</details>`;
 }
 const FY_FARK_N = 20;
 function fyDurum(f) {
@@ -2528,28 +2778,30 @@ function fyBolum(t) {
   const satir = (r, i) => {
     const ad = fyRakip(r), key = `${t.id}|${i}`, f = FY.list.find(x => x.takip_id === t.id && x.rakip === ad);
     const m = FY.m[key] ? msg(FY.m[key].kind, FY.m[key].html) : "";
-    const ust = `<b>${esc(String(r.firma || "").trim() || ad || "Rakip")}</b>`;
+    const gad = String(r.firma || "").trim() || ad || "Rakip";
+    const ust = `<b class="fy-ad">${esc(gad)}</b>`;
     if (FY.edit === key) {
       return `<form class="fy-row fy-form" data-fy-form="${i}" novalidate><label for="fyu-${esc(key)}">${ust} <span class="hint">fiyat sayfası adresi</span></label>
         <div class="fy-in"><input class="in" id="fyu-${esc(key)}" name="u" inputmode="url" maxlength="500" placeholder="rakip.com/fiyatlar" value="${esc(FY.v ?? (f ? f.url : ""))}" required>
         <button class="btn btn-p btn-s" type="submit">Kaydet</button><button class="btn btn-g btn-s" type="button" data-fy-vaz>Vazgeç</button></div>${m}</form>`;
     }
     if (!f) {
-      return `<div class="fy-row" data-fy-rk="${i}"><div class="row fy-bas">${ust}${kapali ? "" : `<button type="button" class="linkbtn" data-fy-duz>+ Fiyat sayfası ekle</button>`}</div>${m}</div>`;
+      return `<div class="fy-row" data-fy-rk="${i}"><div class="fy-ust"><div class="fy-b">${ust}<span class="hint">Fiyat sayfası eklenmedi</span></div>${kapali ? "" : `<div class="fy-act"><button type="button" class="btn btn-g btn-s" data-fy-duz>${ic("plus", 16)}Fiyat sayfası ekle</button></div>`}</div>${m}</div>`;
     }
     const u = safeUrl(f.url), goster = u ? (new URL(u).hostname.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "")).slice(0, 70) : "";
     const sil = FY.sil === key;
     return `<div class="fy-row" data-fy-rk="${i}">
-      <div class="row fy-bas"><span class="row" style="gap:8px;justify-content:flex-start">${ust}${fyDurum(f)}</span>
-        ${sil ? `<span class="row" style="gap:8px"><span style="font-size:13.5px">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-s" data-fy-silok style="background:var(--bad);color:#fff">Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button></span>`
-        : `<span class="row" style="gap:10px">${kapali ? "" : `<button type="button" class="linkbtn" data-fy-duz>Düzenle</button>`}<button type="button" class="linkbtn" data-fy-sil style="color:var(--bad)">Kaldır</button></span>`}</div>
-      ${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(goster)}</a>` : ""}
-      <div class="tk-meta"><span>Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b></span><span>Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></span></div>
-      ${f.son_hata ? `<p class="tk-mute" style="font-size:13px;margin:4px 0 0">${esc(fyHata(f.son_hata))}${f.aktif === false ? " Kontrol durduruldu; adresi düzenleyip kaydederek yeniden başlatabilirsiniz." : ""}</p>` : !f.son_kontrol ? `<p class="tk-mute" style="font-size:13px;margin:4px 0 0">İlk kontrol bir saat içinde yapılır ve sayfanın ilk görüntüsü kaydedilir; değişiklik olursa e-postanıza bildirim gelir.</p>` : ""}
+      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow" title="${esc(u)}">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+        <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
+        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" title="Düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" title="Kaldır">${ic("trash", 16)}</button>`}</div></div>
+      <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
+      ${f.son_hata ? `<p class="fy-not">${esc(fyHata(f.son_hata))}${f.aktif === false ? " Kontrol durduruldu; adresi düzenleyip kaydederek yeniden başlatabilirsiniz." : ""}</p>` : !f.son_kontrol ? `<p class="fy-not">İlk kontrol bir saat içinde yapılır ve sayfanın ilk görüntüsü kaydedilir; değişiklik olursa e-postanıza bildirim gelir.</p>` : ""}
       ${fyFarkHtml(f.son_fark)}${m}</div>`;
   };
-  return `<details class="tk-son tk-fy"${FY.edit.startsWith(t.id + "|") || FY.sil.startsWith(t.id + "|") || Object.keys(FY.m).some(k => k.startsWith(t.id + "|")) ? " open" : ""}><summary>Fiyat alarmı <span class="tk-mute" style="font-weight:400;font-size:13px">· ${rk.filter(r => FY.list.some(x => x.takip_id === t.id && x.rakip === fyRakip(r))).length} / ${rk.length} rakip</span></summary>
-    <div class="tk-body"><p class="tk-mute" style="font-size:13px;margin:0 0 10px">Rakibin fiyat sayfası her gün kontrol edilir; fiyat ya da paket satırları değişince hemen e-posta alırsınız. Kullanım hakkınızdan düşmez.</p>${rk.map(satir).join("")}</div></details>`;
+  const acik = FY.edit.startsWith(t.id + "|") || FY.sil.startsWith(t.id + "|") || Object.keys(FY.m).some(k => k.startsWith(t.id + "|"));
+  const n = rk.filter(r => FY.list.some(x => x.takip_id === t.id && x.rakip === fyRakip(r))).length;
+  return `<details class="card fy-kart" data-tk-id="${esc(t.id)}"${acik ? " open" : ""}><summary class="fy-bas"><span class="fy-h"><h3>Fiyat alarmı · ${esc(t.firma)}</h3><span class="fy-say">${n} / ${rk.length} rakip</span></span>${ic("chev", 16)}</summary>
+    <div class="fy-body"><p class="hint fy-gir">Rakibin fiyat sayfası her gün kontrol edilir; fiyat ya da paket satırları değişince hemen e-posta alırsınız. Kullanım hakkınızdan düşmez.</p>${rk.map(satir).join("")}</div></details>`;
 }
 async function fyKaydet(form, t, i) {
   const key = `${t.id}|${i}`, ad = fyRakip((t.rakipler || [])[i]), u = normUrl(form.u.value);
@@ -2593,71 +2845,74 @@ function tkKaynakUrl(r, cfg) {
   return safeUrl(c.site) || safeUrl(c.feed);
 }
 function tkListe(l) {
-  return `<ul class="tk-items">${l.slice(0, 8).map(x => { const u = safeUrl(x.link); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title || u)}</a>` : esc(x.title || "")}${x.tarih ? ` <span class="tk-mute">· ${fmtD(x.tarih)}</span>` : ""}</li>`; }).join("")}</ul>`;
+  return `<ul class="tk-items">${l.slice(0, 8).map(x => { const u = safeUrl(x.link); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title || u)}</a>` : esc(x.title || "")}${x.tarih ? ` <span class="hint">· ${fmtD(x.tarih)}</span>` : ""}</li>`; }).join("")}</ul>`;
 }
 // r.toplam kaynakta taranan kayıt sayısıdır; "yeni içerik" yalnız dönem içindeki items'tan sayılır
 function tkSonuc(s, cfg) {
-  if (!s) return `<p class="tk-mute">Henüz tarama yapılmadı. İlk tarama planlanan saatte otomatik çalışır.</p>`;
-  if (s.hata) return msg("err", `Son tarama tamamlanamadı: ${esc(s.hata)}`);
+  if (!s) return `<p class="hint">Henüz tarama yapılmadı. İlk tarama planlanan saatte otomatik çalışır.</p>`;
+  if (s.hata) return msg("err", `${ic("alert", 16)}<span>Son tarama tamamlanamadı: ${esc(trKaynak(s.hata, "Tarama sırasında hata oluştu."))}</span>`);
   const rk = Array.isArray(s.rakipler) ? s.rakipler : [], gun = Number(s.gun) || 7;
-  return `${s.yorum_html ? `<div class="tk-yorum">${tkHtml(s.yorum_html)}</div>` : ""}
-  ${rk.map(r => {
+  return `${s.yorum_html ? `<div class="tk-yorum md">${tkHtml(s.yorum_html)}</div>` : ""}
+  ${rk.length ? `<div class="rows tk-rks">${rk.map(r => {
     const it = Array.isArray(r.items) ? r.items : [], on = Array.isArray(r.onceki) ? r.onceki : [];
     const ku = tkKaynakUrl(r, cfg), n = Number(r.toplam) || 0;
     const bos = `Son ${gun} günde yeni paylaşım yok.`;
     const govde = r.ok === false ? ""
       : it.length ? tkListe(it)
-      : on.length ? `<p class="tk-mute" style="font-size:13px">${bos} Kaynaktaki son içerikler:</p>${tkListe(on)}`
-      : n ? `<p class="tk-mute" style="font-size:13px">${bos} Kaynakta ${esc(String(n))} içerik tarandı; son içerikler bir sonraki taramadan itibaren burada listelenecek.</p>`
-      : `<p class="tk-mute" style="font-size:13px">${bos}</p>`;
-    return `<div class="tk-rk"><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><b>${esc(r.firma || "Rakip")}</b>
-      ${r.ok === false ? `<span class="pill bad">Okunamadı</span>` : `<span class="pill${it.length ? " ok" : ""}">${it.length ? `${esc(String(it.length))} yeni içerik` : "Yeni içerik yok"}</span>`}${r.kaynak ? `<span class="tk-mute" style="font-size:12.5px">${esc(r.kaynak)}</span>` : ""}${ku ? `<a class="btn btn-g btn-s" style="margin-left:auto" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}</a>` : ""}</div>
-      ${r.error ? `<p class="tk-mute" style="font-size:13px">${esc(r.error)}</p>` : ""}
-      ${govde}</div>`;
-  }).join("")}
-  ${s.tarih ? `<p class="tk-mute" style="font-size:12.5px">Tarama: ${fmtDT(s.tarih)}${s.mail === "E-posta gönderildi." ? " · Özet e-postanıza gönderildi" : ""}</p>` : ""}`;
+      : on.length ? `<p class="hint">${bos} Kaynaktaki son içerikler:</p>${tkListe(on)}`
+      : n ? `<p class="hint">${bos} Kaynakta ${esc(String(n))} içerik tarandı; son içerikler bir sonraki taramadan itibaren burada listelenecek.</p>`
+      : `<p class="hint">${bos}</p>`;
+    const pill = r.ok === false ? `<span class="pill bad">Okunamadı</span>` : `<span class="pill${it.length ? " ok" : ""}">${it.length ? `${esc(String(it.length))} yeni içerik` : "Yeni içerik yok"}</span>`;
+    return `<div class="rw s tk-rk"><div class="rw-b"><span class="rw-t">${esc(r.firma || "Rakip")}</span>${r.kaynak ? `<span class="rw-m">${esc(r.kaynak)}</span>` : ""}</div>
+      <div class="rw-a">${pill}${ku ? `<a class="btn btn-g btn-s" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}${ic("ext", 12)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+      ${r.error || govde ? `<div class="rw-x">${r.error ? `<p class="hint">${esc(trKaynak(r.error))}</p>` : ""}${govde}</div>` : ""}</div>`;
+  }).join("")}</div>` : ""}
+  ${s.tarih ? `<p class="hint tk-tar">Tarama: ${fmtDT(s.tarih)}${s.mail === "E-posta gönderildi." ? " · Özet e-postanıza gönderildi" : ""}</p>` : ""}`;
 }
 function tkKart(t) {
   const rk = Array.isArray(t.rakipler) ? t.rakipler : [];
   const sil = TK.sil === t.id, rn = TK.run[t.id];
-  return `<article class="card pad tk-card" data-tk-id="${esc(t.id)}">
-    <div class="row"><div><h3>${esc(t.firma)}</h3><div class="tk-chips">${rk.map(r => `<span class="pill">${esc(r.firma || (safeUrl(r.site) ? new URL(r.site).hostname : "Rakip"))}</span>`).join("")}</div></div>
-      ${t.calisiyor ? `<span class="pill acc"><span class="spin s"></span>Taranıyor</span>` : t.aktif === false ? `<span class="pill warn">Duraklatıldı</span>` : `<span class="pill ok">Haftalık</span>`}</div>
-    <div class="tk-meta"><span>Son tarama: <b>${fmtDT(t.son_calisma)}</b></span><span>Sonraki tarama: <b>${fmtDT(t.sonraki)}</b></span></div>
-    ${rn ? msg(rn.kind, rn.html) : ""}
-    <div class="row tk-acts">
-      ${sil ? `<span style="font-size:14px">Bu firmanın takibi silinsin mi?</span><span class="row" style="gap:8px"><button type="button" class="btn btn-s" data-tk-silok style="background:var(--bad);color:#fff">Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button></span>`
-      : `<span class="row" style="gap:8px;justify-content:flex-start"><button type="button" class="btn btn-p btn-s" data-tk-run${durum("takip").neden === "sure" || durum("takip").neden === "plan" || t.calisiyor ? " disabled" : ""}>Şimdi tara</button><button type="button" class="btn btn-g btn-s" data-tk-edit>Düzenle</button></span><button type="button" class="linkbtn" data-tk-sil style="color:var(--bad)">Sil</button>`}
-    </div>
-    <details class="tk-son"><summary>Son tarama sonucu${t.son_sonuc && (t.son_sonuc.tarih || t.son_calisma) ? `<span class="tk-mute" style="float:right;font-weight:400;font-size:12.5px">${fmtDT(t.son_sonuc.tarih || t.son_calisma)}</span>` : ""}</summary><div class="tk-body">${tkSonuc(t.son_sonuc, t.rakipler)}</div></details>
-    ${fyBolum(t)}
-  </article>`;
+  const adlar = rk.map(r => esc(r.firma || (safeUrl(r.site) ? new URL(r.site).hostname : "Rakip")));
+  const d = durum("takip"), ss = t.son_sonuc;
+  const pill = t.calisiyor ? `<span class="pill acc"><span class="spin s" aria-hidden="true"></span>Taranıyor</span>`
+    : t.aktif === false ? `<span class="pill warn">Duraklatıldı</span>`
+    : ss && ss.hata ? `<span class="pill bad">Tamamlanamadı</span>`
+    : `<span class="pill${t.son_calisma ? " ok" : ""}">Haftalık</span>`;
+  return `<div class="rw tk-rw" data-tk-id="${esc(t.id)}">
+    <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
+    <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m">${t.son_calisma ? `Son tarama ${fmtDT(t.son_calisma)}` : "Henüz taranmadı"}${t.sonraki ? ` · Sonraki tarama ${fmtDT(t.sonraki)}` : ""}</span></div>
+    <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
+      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle" title="Düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil" title="Sil">${ic("trash", 16)}</button>`}</div>
+    <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}<details class="tk-son"><summary>${ic("chev", 16)}<span>Son taramayı göster</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details></div>
+  </div>`;
 }
 function tkForm(t) {
-  return `<form id="tkf" class="card pad">
-    <h3 style="margin-bottom:12px">${t ? "Takibi düzenle" : "Yeni firma takibi"}</h3>
+  return `<form id="tkf" class="card pad tk-form">
+    <h3>${t ? "Takibi düzenle" : "Yeni firma takibi"}</h3>
     <div class="f"><label for="tkfirma">Firma adı <span class="hint">(kendi firmanız ya da müşteriniz)</span></label><input class="in" id="tkfirma" required maxlength="150" value="${esc(t ? t.firma : S.ben.sirket || "")}"></div>
-    <div class="f"><label>Rakipler <span class="hint">(1–6; her rakip için site, RSS ya da LinkedIn adreslerinden en az biri)</span></label><div id="tkrows" style="display:grid;gap:10px"></div>
-      <button type="button" class="linkbtn" id="tkadd" style="justify-self:start">+ Rakip ekle</button></div>
+    <fieldset class="fgrp tk-rg"><legend>Rakipler</legend><p class="hint">1–6 rakip; her rakip için site, RSS ya da LinkedIn adreslerinden en az birini girin.</p>
+      <div id="tkrows" class="tk-rows"></div>
+      <button type="button" class="btn btn-g btn-s" id="tkadd">${ic("plus", 16)}Rakip ekle</button></fieldset>
     <div id="tkm"></div>
-    <div class="row" style="justify-content:flex-start;gap:8px"><button class="btn btn-p" type="submit">${t ? "Kaydet" : "Takibe al"}</button><button class="btn btn-g" type="button" id="tkvaz">Vazgeç</button></div>
+    <div class="act tk-fa"><button class="btn btn-p" type="submit">${t ? "Kaydet" : "Takibe al"}</button><button class="btn btn-g" type="button" id="tkvaz">Vazgeç</button></div>
   </form>`;
 }
 function pageTakip() {
   const d = durum("takip"), lim = d.lim, kul = d.kul;
   const dolu = lim > 0 && kul >= lim, kapali = d.neden === "sure" || d.neden === "plan";
-  const sayac = lim < 0 ? `${kul} firma takipte · <span class="pill ok">Sınırsız</span>` : lim ? `${kul} / ${lim} firma takipte` : "";
-  const ekleBtn = `<button type="button" class="btn btn-p" data-tk-new${kapali || dolu || TK.edit ? " disabled" : ""}>+ Yeni firma ekle</button>`;
-  const liste = TK.list === null ? `<div class="empty" style="padding:24px"><div class="spin"></div></div>`
-    : TK.err ? msg("err", esc(TK.err) + ` <button type="button" class="linkbtn" data-tk-yenile>Tekrar dene</button>`)
-    : !TK.list.length && !TK.edit ? `<div class="card pad empty"><div class="big" aria-hidden="true">${ic("radar", 26)}</div><h3>Henüz takip edilen firma yok</h3><p class="tk-mute" style="max-width:460px;margin:6px auto 0">Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p></div>`
-    : `<div class="tk-list">${TK.list.filter(t => !TK.edit || TK.edit.id !== t.id).map(tkKart).join("")}</div>`;
-  shell(`${ph(`Rakip Takip`, esc(MOD.takip.d), kapali ? "" : ekleBtn)}${kapali ? gate("takip") : ""}
-    ${sayac ? `<div class="quota" style="margin-bottom:16px"><span>${sayac}</span>${lim > 0 ? `<div class="meter${dolu ? " full" : ""}" aria-hidden="true"><i style="width:${Math.min(100, (kul / lim) * 100)}%"></i></div>` : ""}</div>` : ""}
-    ${dolu && !kapali ? msg("warn", `${ic("info", 16)}<span>${esc(NEDEN.kota("takip"))} Yeni firma eklemek için bir takibi silin ya da <a href="#/fiyatlar">planınızı yükseltin →</a></span>`) : ""}
+  const sayac = lim < 0 ? `${kul} firma takipte` : lim ? `${kul} / ${lim} firma takipte` : "";
+  const ekleBtn = `<button type="button" class="btn btn-p btn-s" data-tk-new${kapali || dolu || TK.edit ? " disabled" : ""}>${ic("plus", 16)}Firma ekle</button>`;
+  const sag = sayac || !kapali ? `<div class="tk-sag">${sayac ? `<span class="tk-say">${sayac}</span>` : ""}${kapali ? "" : ekleBtn}</div>` : "";
+  const gor = (TK.list || []).filter(t => !TK.edit || TK.edit.id !== t.id);
+  const fys = gor.map(fyBolum).filter(Boolean).join("");
+  const liste = TK.list === null ? `<div class="empty s" role="status"><div class="spin" aria-hidden="true"></div><span class="sr">Takipler yükleniyor</span></div>`
+    : TK.err ? msg("err", `${ic("alert", 16)}<span>${esc(TK.err)} <button type="button" class="linkbtn" data-tk-yenile>Tekrar dene</button></span>`)
+    : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p></div>`
+    : `${gor.length ? `<div class="rows tk-list">${gor.map(tkKart).join("")}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
+  shell(`${ph(`Rakip Takip`, esc(MOD.takip.d), sag)}${gate("takip")}
     ${TK.edit ? tkForm(TK.edit.id ? TK.edit : null) : ""}
     ${liste}
-    <p class="tk-mute" style="font-size:13px;margin-top:16px">Her firma haftada bir otomatik taranır. İsterseniz “Şimdi tara” ile elle de başlatabilirsiniz (firma başına 20 saatte bir).</p>
+    <p class="hint tk-not">Her firma haftada bir otomatik taranır. İsterseniz “Şimdi tara” ile elle de başlatabilirsiniz (firma başına 20 saatte bir).</p>
     ${gecmisKutu("takip")}`);
   gecmisYukle("takip");
   const main = document.querySelector(".main");
@@ -2716,7 +2971,7 @@ function pageTakip() {
     const add = (r = {}) => {
       if (box.children.length >= 6) return;
       const i = box.children.length + 1;
-      box.insertAdjacentHTML("beforeend", `<div class="tk-row" data-tk-row><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" data-k="firma" maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı" value="${esc(r.firma || "")}"><button type="button" class="iconbtn" data-tk-rm aria-label="Rakip ${i}'i kaldır">✕</button></div>
+      box.insertAdjacentHTML("beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1"><input class="in" data-k="firma" maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı" value="${esc(r.firma || "")}"><button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" title="Kaldır">${ic("x", 16)}</button></div>
         <div class="tk-row3"><input class="in" data-k="site" inputmode="url" maxlength="300" placeholder="Site / blog (rakip.com)" aria-label="Rakip ${i} sitesi" value="${esc(r.site || "")}"><input class="in" data-k="feed" inputmode="url" maxlength="500" placeholder="RSS adresi (isteğe bağlı)" aria-label="Rakip ${i} RSS" value="${esc(r.feed || "")}"><input class="in" data-k="linkedin" inputmode="url" maxlength="300" placeholder="LinkedIn şirket sayfası" aria-label="Rakip ${i} LinkedIn" value="${esc(r.linkedin || "")}"></div></div>`);
       addB.hidden = box.children.length >= 6;
     };
@@ -2769,23 +3024,24 @@ function pageTakip() {
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
-  if (FIRMA.v === undefined) return `<section class="card pad" id="firma"><h3>Firma profili</h3><div class="empty" style="padding:18px"><div class="spin"></div></div></section>`;
-  if (FIRMA.err) return `<section class="card pad" id="firma"><h3 style="margin-bottom:10px">Firma profili</h3>${msg("err", `Firma profili yüklenemedi: ${esc(FIRMA.err)}`)}<button class="btn btn-g btn-s" type="button" data-firma-yenile style="margin-top:12px">Tekrar dene</button></section>`;
-  const f = FIRMA.v || {}, eksik = firmaEksik(f);
+  const bas = sag => `<div class="sect-h"><h2 tabindex="-1">Firma profili</h2>${sag}</div>
+    <p class="hint sect-d">Briefing ve sekanslar "biz kimiz, ne satıyoruz" bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
+  if (FIRMA.v === undefined) return `<div id="firma">${bas("")}<div class="empty s"><div class="spin"></div></div></div>`;
+  if (FIRMA.err) return `<div id="firma">${bas("")}${msg("err", `Firma profili yüklenemedi: ${esc(FIRMA.err)}`)}<button class="btn btn-g btn-s" type="button" data-firma-yenile>Tekrar dene</button></div>`;
+  const f = FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
   const ta = (id, lab, n, ph, hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><textarea class="in" id="${id}" maxlength="${n}" rows="3" placeholder="${ph}">${esc(f[id] || "")}</textarea></div>`;
   const inp = (id, lab, n, ph, ex = "", hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input class="in" id="${id}" maxlength="${n}" placeholder="${ph}" value="${esc(f[id] || (id === "firma_adi" ? b.sirket || "" : ""))}"${ex}></div>`;
-  return `<section class="card pad" id="firma"><div class="row" style="margin-bottom:6px"><h3>Firma profili</h3><span class="pill ${eksik.length ? "warn" : "ok"}">${eksik.length ? `${FIRMA_ALAN.length - eksik.length} / ${FIRMA_ALAN.length} dolu` : "Tamam ✓"}</span></div>
-    <p style="color:var(--mute);font-size:14px;margin-bottom:14px">Briefing ve sekanslar "biz kimiz, ne satıyoruz" bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>
+  return `<div id="firma">${bas(`<span class="pill ${eksik.length ? "warn" : "ok"}">${eksik.length ? `${dolu} / ${FIRMA_ALAN.length} dolu` : "Tamam"}</span>${eksik.length ? `<span class="meter" aria-hidden="true"><i style="width:${(dolu / FIRMA_ALAN.length) * 100}%"></i></span>` : ""}`)}
     <div id="fpm"></div>
-    <form id="fpf" data-sk-noform>
+    <form id="fpf" class="hs-fm" data-sk-noform>
       <div class="grid2">${inp("firma_adi", "Firma adı", 160, "Ör. Örnek Yazılım A.Ş.", " required")}${inp("web", "Web sitesi", 300, "ornek.com", ' inputmode="url"')}</div>
       ${inp("sektor", "Sektör", 160, "Ör. B2B SaaS, lojistik, üretim")}
       ${ta("urunler", "Ürün / hizmetler", 800, "Her satıra bir ürün ya da hizmet", "(satır başına bir tane, en fazla 6)")}
       ${ta("hedef", "Hedef müşteri", 600, "Hangi sektör, büyüklük ve roldeki kişilere satıyorsunuz?")}
       ${ta("deger", "Değer önerisi", 800, "Müşteriniz sizi neden seçiyor? Rakiplerden farkınız ne?")}
       <div class="grid2">${inp("rakipler", "Başlıca rakipler", 400, "rakip1.com, rakip2.com", "", "(virgülle)")}${inp("referanslar", "Referans müşteriler", 600, "Firma A, Firma B", "", "(virgülle)")}</div>
-      <button class="btn btn-p" type="submit">Firma profilini kaydet</button>
-    </form>${logoBolum(b, f)}</section>`;
+      <button class="btn btn-p btn-s" type="submit">Firma profilini kaydet</button>
+    </form>${logoBolum(b, f)}</div>`;
 }
 // Sunum logosu: Profesyonel/Ekip/Özel (ve admin) kendi logosunu yükler; diğerlerinde sunumlarda Sales Corner logosu çıkar
 const logoPro = b => !!(b && (b.admin || (["profesyonel", "ekip", "ozel"].includes(b.plan) && b.aktif)));
@@ -2793,21 +3049,21 @@ const LOGO_AK = /^[0-9a-f-]{36}$/;
 let LOGO_YENI = null; // { veri, oran } — seçilip henüz kaydedilmemiş logo
 function logoBolum(b, f) {
   const ak = LOGO_AK.test(String(f.logo_anahtar || "")) ? f.logo_anahtar : "";
-  const kutu = src => `<div style="display:flex;align-items:center;justify-content:center;min-height:76px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#fff">${src}</div>`;
-  const bas = `<div class="row" style="margin-bottom:6px"><h3>Sunum logosu</h3><span class="pill acc">Pro</span></div>`;
-  if (!logoPro(b)) return `<div id="flogo" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">${bas}
-    <p style="color:var(--mute);font-size:14px;margin-bottom:12px">Sunum ve raporlarınızda Sales Corner logosu yer alır. Profesyonel ve üstü planlarda kendi firma logonuzu koyabilirsiniz.</p>
-    <a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>`;
+  const kutu = src => `<div class="logo-k">${src}</div>`;
+  const bas = `<div class="hs-h"><h3>Sunum logosu</h3><span class="pill acc">Pro</span></div>`;
+  if (!logoPro(b)) return `<div class="hs-b" id="flogo">${bas}
+    <p class="hint">Sunum ve raporlarınızda Sales Corner logosu yer alır. Profesyonel ve üstü planlarda kendi firma logonuzu koyabilirsiniz.</p>
+    <div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div></div>`;
   const yeni = LOGO_YENI;
-  const gor = yeni ? `<img src="${yeni.veri}" alt="Yeni logo önizleme" style="max-height:56px;max-width:240px;display:block">`
-    : ak ? `<img src="/api/app/logo/${ak}.png" alt="Firma logosu" style="max-height:56px;max-width:240px;display:block">`
-    : `<span style="color:var(--mute);font-size:13px">Henüz logo yok. Sunumlarda Sales Corner logosu kullanılır.</span>`;
-  return `<div id="flogo" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">${bas}
-    <p style="color:var(--mute);font-size:14px;margin-bottom:12px">Logonuz briefing, rakip analizi, sekans ve SEO çıktılarında Sales Corner logosunun yerine çıkar. PNG, JPG ya da WEBP; şeffaf arka planlı PNG en iyi sonucu verir.</p>
+  const gor = yeni ? `<img class="logo-i" src="${yeni.veri}" alt="Yeni logo önizleme">`
+    : ak ? `<img class="logo-i" src="/api/app/logo/${ak}.png" alt="Firma logosu">`
+    : `<span class="hint">Henüz logo yok. Sunumlarda Sales Corner logosu kullanılır.</span>`;
+  return `<div class="hs-b" id="flogo">${bas}
+    <p class="hint">Logonuz briefing, rakip analizi, sekans ve SEO çıktılarında Sales Corner logosunun yerine çıkar. PNG, JPG ya da WEBP; şeffaf arka planlı PNG en iyi sonucu verir.</p>
     <div id="flm"></div>
     ${kutu(gor)}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <label class="btn btn-g btn-s" style="cursor:pointer">${ak || yeni ? "Başka logo seç" : "Logo seç"}<input type="file" id="flin" accept="image/png,image/jpeg,image/webp" hidden></label>
+    <div class="hs-ac">
+      <label class="btn btn-g btn-s">${ak || yeni ? "Başka logo seç" : "Logo seç"}<input type="file" id="flin" accept="image/png,image/jpeg,image/webp" hidden></label>
       ${yeni ? `<button class="btn btn-p btn-s" type="button" data-logo-kaydet>Logoyu kaydet</button><button class="btn btn-g btn-s" type="button" data-logo-vazgec>Vazgeç</button>` : ""}
       ${ak && !yeni ? `<button class="btn btn-g btn-s" type="button" data-logo-kaldir>Logoyu kaldır</button>` : ""}
     </div></div>`;
@@ -2897,9 +3153,9 @@ function bindFirma() {
 let BILD = { v: undefined, yuk: false };
 function bildBolum(b) {
   if (b.plan !== "deneme" || !b.aktif || BILD.v === null) return "";
-  return `<section class="card pad" id="bild-sec"><h3 style="margin-bottom:10px">E-posta bildirimleri</h3>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="bild-dh" ${BILD.v !== false ? "checked" : ""} ${BILD.v === undefined ? "disabled" : ""}> Deneme hatırlatma e-postaları</label>
-      <p style="color:var(--mute);font-size:14px;margin-top:6px">Denemenizin 1., 7., 12. ve 14. gününde ilk adımlar, henüz denemediğiniz araçlar ve planlar hakkında kısa birer e-posta gönderilir.</p></section>`;
+  return `<div class="hs-b" id="bild-sec"><div class="hs-h"><h3>E-posta bildirimleri</h3></div>
+      <label class="chk hs-chk"><input type="checkbox" id="bild-dh" ${BILD.v !== false ? "checked" : ""} ${BILD.v === undefined ? "disabled" : ""}><span><b>Deneme hatırlatma e-postaları</b>
+      <span class="hint">Denemenizin 1., 7., 12. ve 14. gününde ilk adımlar, henüz denemediğiniz araçlar ve planlar hakkında kısa birer e-posta gönderilir.</span></span></label></div>`;
 }
 function bindBild() {
   const cb = document.getElementById("bild-dh");
@@ -2930,28 +3186,40 @@ function bindBild() {
 function pageHesap() {
   const b = S.ben;
   shell(`${ph("Hesabım", "Profil, plan ve bağlantı ayarlarınız.")}
-  <div style="display:grid;gap:16px;max-width:760px">
-    <section class="card pad"><h3 style="margin-bottom:14px">Profil</h3><div id="pm"></div>
-      <form id="pf" data-sk-noform><div class="grid2">
+  <div class="hs">
+    <section class="sect" data-sect="profil" aria-labelledby="hs-profil"><div class="sect-h"><h2 id="hs-profil" tabindex="-1">Profil</h2></div>
+      <p class="hint sect-d">Adınız, şirketiniz ve giriş şifreniz.</p>
+      <div id="pm"></div>
+      <form id="pf" class="hs-fm" data-sk-noform><div class="grid2">
         <div class="f"><label for="ad">Ad soyad</label><input class="in" id="ad" maxlength="120" value="${esc(b.ad || "")}"></div>
         <div class="f"><label for="sr">Şirket</label><input class="in" id="sr" maxlength="160" value="${esc(b.sirket || "")}"></div></div>
         <div class="f"><label for="em">E-posta</label><input class="in" id="em" value="${esc(b.email)}" disabled></div>
-        <button class="btn btn-p" type="submit">Kaydet</button></form></section>
-    ${firmaBolum(b)}
-    <section class="card pad"><div class="row" style="margin-bottom:14px"><h3>Plan ve kullanım</h3><span class="pill ${b.aktif ? "acc" : "warn"}">${esc(b.plan_ad || b.plan)} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Araç</th><th>Bu ay (${esc(b.ay || "")})</th><th>Aylık hak</th></tr></thead><tbody>
-      ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(m.ad)}</td><td>${d.kul}${m.k === "takip" ? " firma" : ""}</td><td>${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : "Plana dahil değil"}</td></tr>`; }).join("")}
-      </tbody></table></div><a class="btn btn-g btn-s" href="#/fiyatlar" style="margin-top:14px">Planları gör</a></section>
-    ${abonelikBolum()}
-    ${ekipBolum()}
-    <section class="card pad"><div class="row" style="margin-bottom:6px"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
-      ${b.fireflies ? `<p style="color:var(--mute);margin-bottom:14px">Toplantı analizi için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="row" style="justify-content:flex-start"><button class="btn btn-d btn-s" id="ffdel">Bağlantıyı kaldır</button></div><details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Anahtarı değiştir</summary><div style="margin-top:12px">${ffConnect(true)}</div></details>` : ffConnect(true)}
+        <button class="btn btn-p btn-s" type="submit">Kaydet</button></form>
+      <div class="hs-b"><div class="hs-h"><h3>Şifre değiştir</h3></div><div id="sm"></div>
+        <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-p btn-s" type="submit">Şifreyi güncelle</button></form></div>
     </section>
-    ${payBolum()}
-    ${bildBolum(b)}
-    <section class="card pad"><h3 style="margin-bottom:14px">Şifre değiştir</h3><div id="sm"></div>
-      <form id="sf" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></section>
-    <section class="card pad row"><div><h3>Oturumu kapat</h3><p style="color:var(--mute);font-size:14px">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g" data-logout>Çıkış yap</button></section>
+    <section class="sect" data-sect="firma" aria-label="Firma profili">${firmaBolum(b)}</section>
+    <section class="sect" data-sect="ekip" aria-labelledby="hs-ekip"><div class="sect-h"><h2 id="hs-ekip" tabindex="-1">Ekip</h2></div>
+      <p class="hint sect-d">Ekip arkadaşlarınız ve paylaştığınız çıktı bağlantıları.</p>
+      ${ekipBolum()}
+      ${payBolum()}
+    </section>
+    <section class="sect" data-sect="plan" aria-labelledby="hs-plan"><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "acc" : "warn"}">${esc(b.plan_ad || b.plan)} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
+      <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
+      <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col">Aylık hak</th></tr></thead><tbody>
+      ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(m.ad)}</td><td class="num">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td>${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>
+      ${abonelikBolum()}
+    </section>
+    <section class="sect" data-sect="baglanti" aria-labelledby="hs-bag"><div class="sect-h"><h2 id="hs-bag" tabindex="-1">Bağlantılar ve bildirimler</h2></div>
+      <p class="hint sect-d">Toplantı analizi için Fireflies bağlantınız ve e-posta tercihleriniz.</p>
+      <div class="hs-b"><div class="hs-h"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
+      ${b.fireflies ? `<p class="hint">Toplantı analizi için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>Anahtarı değiştir</summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
+      </div>
+      ${bildBolum(b)}
+    </section>
+    <section class="sect hs-out" aria-labelledby="hs-out"><div><h2 id="hs-out">Oturum</h2><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g btn-s" type="button" data-logout>Çıkış yap</button></section>
   </div>`);
   const pf = document.getElementById("pf");
   pf.onsubmit = async e => {
@@ -3015,75 +3283,93 @@ async function pageAdmin() {
   const kisa = { rakip: "R", sekans: "S", seo: "SEO", briefing: "B", fireflies: "F", takip: "T" };
   const planAd = r => (planlar.find(p => p.kod === r.plan) || {}).ad || r.plan;
   const aktif = r => r.plan && new Date(r.bitis) > now;
-  const tabs = `<div class="tabs adm-tabs" role="tablist"><button type="button" role="tab" aria-selected="${ADM.tab === "kul"}" data-atab="kul">Kullanıcılar${rows ? ` (${fmtN(rows.length)})` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "ilt"}" data-atab="ilt">İletişim formları${yeniSay ? ` <span class="pill bad">${fmtN(yeniSay)} yeni</span>` : ""}</button><button type="button" role="tab" aria-selected="${ADM.tab === "mail"}" data-atab="mail">E-posta kayıtları</button><button type="button" role="tab" aria-selected="${ADM.tab === "ip"}" data-atab="ip">IP ve etkinlik</button></div>`;
+  const fmtDk = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" }) : "—");
+  const tab = (k, ad, ek = "") => `<button type="button" role="tab" id="atab-${k}" aria-controls="adm-pan" aria-selected="${ADM.tab === k}" data-atab="${k}">${ad}${ek}</button>`;
+  const arac = ADM.tab === "kul" ? `<input class="in" id="aq" aria-label="Kullanıcılarda ara" placeholder="Ara: e-posta, ad, şirket, durum" value="${esc(ADM.q)}"><button class="btn btn-g btn-s" id="acsv" type="button" ${rows && rows.length ? "" : "disabled"}>${ic("down", 16)}CSV indir</button>`
+    : ADM.tab === "ilt" ? `<label class="adm-chk"><input type="checkbox" id="iy" ${ADM.yeni ? "checked" : ""}> Yalnız okunmamış</label><input class="in" id="iq" aria-label="İletişim formlarında ara" placeholder="Ara: ad, e-posta, konu, mesaj" value="${esc(ADM.iq)}">` : "";
+  const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", rows ? `<span class="adm-say">${fmtN(rows.length)}</span>` : "")}${tab("ilt", "İletişim formları", yeniSay ? `<span class="pill bad">${fmtN(yeniSay)} yeni</span>` : "")}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}</div>
+  <div class="adm-bar">${arac}<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button></div></div>`;
+  const spin = `<div class="empty"><div class="spin"></div></div>`;
   let body;
   if (ADM.tab === "ip") {
     const ol = ADM.olay, OLAY = { oturum: "Giriş / oturum", arac: "Araç kullanımı", profil: "Profil güncelleme", yonetim_kapat: "Hesap kapatıldı", yonetim_ac: "Hesap açıldı", yonetim_ip_ban: "IP yasaklandı", yonetim_ip_ac: "IP yasağı kaldırıldı" };
     const olAd = o => OLAY[o] || o;
-    body = `<section class="card pad" style="margin-bottom:16px"><h3 style="margin-bottom:12px">IP yasakla</h3><div id="ibm"></div>
-    <form id="ibf" data-sk-noform><div class="adm-grid adm-ban">
-      <div class="f" style="margin:0"><label for="ibi">IP adresi ya da aralık</label><input class="in" id="ibi" required maxlength="64" placeholder="Ör. 203.0.113.7 ya da 203.0.113.0/24" autocomplete="off"></div>
-      <div class="f" style="margin:0"><label for="ibn">Neden (isteğe bağlı)</label><input class="in" id="ibn" maxlength="200" autocomplete="off"></div>
-      <button class="btn btn-p" type="submit">Yasakla</button></div>
-      <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Yasaklı ağdan gelen kullanıcılar uygulamayı kullanamaz; yöneticiler etkilenmez. En geniş aralık IPv4'te /16, IPv6'da /32.</p></form>
-    ${ADM.olayErr ? "" : !ol ? "" : (ol.ban || []).length ? `<h4 style="margin:18px 0 8px">Yasaklı IP'ler (${fmtN(ol.ban.length)})</h4><div class="scroll-x"><table class="tbl"><thead><tr><th>IP / aralık</th><th>Neden</th><th>Ekleyen</th><th>Tarih</th><th></th></tr></thead><tbody>${ol.ban.map(b => `<tr><td><code>${esc(b.ip)}</code></td><td>${esc(b.neden || "—")}</td><td style="font-size:13px">${esc(b.ekleyen || "—")}</td><td style="font-size:13px">${fmtDT(b.olusturma)}</td><td><button class="btn btn-g btn-s" data-ipac="${esc(b.ip)}">Yasağı kaldır</button></td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--mute);margin:14px 0 0">Yasaklı IP yok.</p>`}</section>
-  <section class="card" style="margin-bottom:16px"><div class="res-h adm-bar"><h3>IP adresleri (son 30 gün)</h3><form class="adm-f" id="oqf" data-sk-noform><input class="in" id="oq" placeholder="Ara: e-posta, IP, ayrıntı" value="${esc(ADM.oq)}"><button class="btn btn-g btn-s" type="submit">Ara</button></form></div>
-    ${ADM.olayErr ? `<div class="res-b">${msg("err", esc(ADM.olayErr))}</div>` : !ol ? `<div class="empty"><div class="spin"></div></div>` : (ol.ipler || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>IP</th><th>Hesap</th><th>Kayıt</th><th>Son görülme</th><th>Kullanıcılar</th><th></th></tr></thead><tbody>${ol.ipler.map(x => `<tr><td><code>${esc(x.ip)}</code>${x.yasakli ? ` <span class="pill bad">Yasaklı</span>` : ""}</td><td>${x.hesap > 1 ? `<span class="pill warn">${fmtN(x.hesap)} hesap</span>` : fmtN(x.hesap)}</td><td style="font-size:13px">${fmtN(x.olay)}</td><td style="font-size:13px">${fmtDT(x.son)}</td><td style="font-size:13px">${(x.emailler || []).map(esc).join("<br>")}${x.hesap > (x.emailler || []).length ? `<br><span class="adm-sub">+${fmtN(x.hesap - x.emailler.length)} daha</span>` : ""}</td><td>${x.yasakli ? "" : `<button class="btn btn-g btn-s" data-ipban="${esc(x.ip)}">Yasakla</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="res-b"><p style="color:var(--mute);margin:0">${ADM.oq ? "Sonuç yok." : "Henüz IP kaydı yok. Kullanıcılar uygulamayı kullandıkça burada görünür."}</p></div>`}</section>
-  <section class="card"><div class="res-h adm-bar"><h3>Kim ne yaptı</h3></div>
-    ${ADM.olayErr ? "" : !ol ? `<div class="empty"><div class="spin"></div></div>` : (ol.olay || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>${ol.olay.map(o => `<tr><td style="font-size:13px;white-space:nowrap">${fmtDT(o.zaman)}</td><td style="font-size:13px">${esc(o.email || "—")}</td><td><span class="pill ${/^yonetim/.test(o.olay) ? "acc" : ""}">${esc(olAd(o.olay))}</span></td><td style="font-size:13px">${esc(o.detay || "—")}</td><td style="font-size:13px"><code>${esc(o.ip || "—")}</code>${o.ua ? `<br><span class="adm-sub adm-ua" title="${esc(o.ua)}">${esc(String(o.ua).slice(0, 60))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="hint adm-not">Son 300 kayıt. Kayıtlar 12 ay saklanır, sonra otomatik silinir.</p>` : `<div class="res-b"><p style="color:var(--mute);margin:0">${ADM.oq ? "Sonuç yok." : "Henüz kayıt yok."}</p></div>`}</section>`;
+    body = `<section class="card pad adm-kart"><h3 class="adm-h3">IP yasakla</h3><div id="ibm"></div>
+    <form id="ibf" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="ibi">IP adresi ya da aralık</label><input class="in" id="ibi" required maxlength="64" placeholder="Ör. 203.0.113.7 ya da 203.0.113.0/24" autocomplete="off"></div>
+      <div class="f adm-fe"><label for="ibn">Neden (isteğe bağlı)</label><input class="in" id="ibn" maxlength="200" autocomplete="off"></div>
+      <button class="btn btn-p btn-s" type="submit">Yasakla</button></div>
+      <p class="hint adm-hint">Yasaklı ağdan gelen kullanıcılar uygulamayı kullanamaz; yöneticiler etkilenmez. En geniş aralık IPv4'te /16, IPv6'da /32.</p></form>
+    ${ADM.olayErr ? "" : !ol ? "" : (ol.ban || []).length ? `<h4 class="adm-h4">Yasaklı IP'ler (${fmtN(ol.ban.length)})</h4><div class="scroll-x adm-sx"><table class="tbl"><thead><tr><th>IP / aralık</th><th>Neden</th><th>Ekleyen</th><th>Tarih</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>${ol.ban.map(b => `<tr><td><code>${esc(b.ip)}</code></td><td>${esc(b.neden || "—")}</td><td class="adm-m">${esc(b.ekleyen || "—")}</td><td class="adm-m adm-nw">${fmtDT(b.olusturma)}</td><td class="adm-ta"><button class="btn btn-g btn-s" type="button" data-ipac="${esc(b.ip)}">Yasağı kaldır</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok adm-yok-t">Yasaklı IP yok.</p>`}</section>
+  <section class="card adm-kart"><div class="res-h"><h3>IP adresleri (son 30 gün)</h3><form class="adm-f adm-ara" id="oqf" data-sk-noform><input class="in" id="oq" aria-label="IP kayıtlarında ara" placeholder="Ara: e-posta, IP, ayrıntı" value="${esc(ADM.oq)}"><button class="btn btn-g btn-s" type="submit">Ara</button></form></div>
+    ${ADM.olayErr ? `<div class="res-b">${msg("err", esc(ADM.olayErr))}</div>` : !ol ? spin : (ol.ipler || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>IP</th><th>Hesap</th><th class="num">Kayıt</th><th>Son görülme</th><th>Kullanıcılar</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>${ol.ipler.map(x => `<tr><td class="adm-nw"><code>${esc(x.ip)}</code>${x.yasakli ? ` <span class="pill bad">Yasaklı</span>` : ""}</td><td>${x.hesap > 1 ? `<span class="pill warn">${fmtN(x.hesap)} hesap</span>` : fmtN(x.hesap)}</td><td class="adm-m num">${fmtN(x.olay)}</td><td class="adm-m adm-nw">${fmtDT(x.son)}</td><td class="adm-m">${(x.emailler || []).map(esc).join("<br>")}${x.hesap > (x.emailler || []).length ? `<br><span class="adm-sub">+${fmtN(x.hesap - x.emailler.length)} daha</span>` : ""}</td><td class="adm-ta">${x.yasakli ? "" : `<button class="btn btn-g btn-s" type="button" data-ipban="${esc(x.ip)}">Yasakla</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz IP kaydı yok. Kullanıcılar uygulamayı kullandıkça burada görünür."}</p></div>`}</section>
+  <section class="card"><div class="res-h"><h3>Kim ne yaptı</h3></div>
+    ${ADM.olayErr ? "" : !ol ? spin : (ol.olay || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>${ol.olay.map(o => `<tr><td class="adm-m adm-nw">${fmtDT(o.zaman)}</td><td class="adm-m">${esc(o.email || "—")}</td><td><span class="pill ${/^yonetim/.test(o.olay) ? "acc" : ""}">${esc(olAd(o.olay))}</span></td><td class="adm-m">${esc(o.detay || "—")}</td><td class="adm-m"><code>${esc(o.ip || "—")}</code>${o.ua ? `<br><span class="adm-sub adm-ua" title="${esc(o.ua)}">${esc(String(o.ua).slice(0, 60))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="hint adm-not">Son 300 kayıt. Kayıtlar 12 ay saklanır, sonra otomatik silinir.</p>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz kayıt yok."}</p></div>`}</section>`;
   } else if (ADM.tab === "mail") {
     const ml = ADM.mail, TUR = { d1: "1. gün · hoş geldiniz", d7: "7. gün · yarı yol", d12: "12. gün · 2 gün kaldı", d14: "14. gün · son gün" };
     const turAd = t => TUR[t] || t;
-    body = `<section class="card"><div class="res-h adm-bar"><h3>Deneme hatırlatma e-postaları</h3></div>
-    ${ADM.mailErr ? `<div class="res-b">${msg("err", esc(ADM.mailErr))}</div>` : !ml ? `<div class="empty"><div class="spin"></div></div>` : `<div class="res-b">
-      <p style="color:var(--mute);margin:0 0 12px;font-size:14px">Her gün 07:05 UTC'de (10:05 TSİ) deneme planındaki kullanıcılara 1., 7., 12. ve 14. günde birer e-posta gider; aynı e-posta ikinci kez gönderilmez. Hatırlatmalardan çıkan: <b>${fmtN(ml.cikan || 0)}</b></p>
-      <h4 style="margin:0 0 8px">Bugünkü adaylar (${fmtN((ml.aday || []).length)})</h4>
-      ${(ml.aday || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Deneme günü</th></tr></thead><tbody>${ml.aday.map(a => `<tr><td>${esc(a.email)}</td><td>${esc(turAd(a.tur))}</td><td>${esc(a.gun)}</td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--mute);margin:0 0 4px">Bugün gönderilecek hatırlatma yok.</p>`}
-      <h4 style="margin:18px 0 8px">Son gönderimler</h4>
-      ${(ml.log || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Zaman</th></tr></thead><tbody>${ml.log.map(l => `<tr><td>${esc(l.email || "Silinmiş hesap")}${l.plan ? `<br><span class="adm-sub">${esc(l.plan)}</span>` : ""}</td><td>${esc(turAd(l.tur))}</td><td><span class="pill ${l.durum === "gonderildi" ? "ok" : "warn"}">${l.durum === "gonderildi" ? "Gönderildi" : "Bekliyor"}</span></td><td style="font-size:13px">${fmtDT(l.gonderim)}</td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--mute);margin:0">Henüz gönderilmiş hatırlatma yok.</p>`}
+    body = `<section class="card"><div class="res-h"><h3>Deneme hatırlatma e-postaları</h3></div>
+    ${ADM.mailErr ? `<div class="res-b">${msg("err", esc(ADM.mailErr))}</div>` : !ml ? spin : `<div class="res-b">
+      <p class="adm-p">Her gün 07:05 UTC'de (10:05 TSİ) deneme planındaki kullanıcılara 1., 7., 12. ve 14. günde birer e-posta gider; aynı e-posta ikinci kez gönderilmez. Hatırlatmalardan çıkan: <b>${fmtN(ml.cikan || 0)}</b></p>
+      <h4 class="adm-h4 adm-h4-i">Bugünkü adaylar (${fmtN((ml.aday || []).length)})</h4>
+      ${(ml.aday || []).length ? `<div class="scroll-x adm-sx"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Deneme günü</th></tr></thead><tbody>${ml.aday.map(a => `<tr><td>${esc(a.email)}</td><td>${esc(turAd(a.tur))}</td><td>${esc(a.gun)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Bugün gönderilecek hatırlatma yok.</p>`}
+      <h4 class="adm-h4">Son gönderimler</h4>
+      ${(ml.log || []).length ? `<div class="scroll-x adm-sx"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Zaman</th></tr></thead><tbody>${ml.log.map(l => `<tr><td>${esc(l.email || "Silinmiş hesap")}${l.plan ? `<br><span class="adm-sub">${esc(l.plan)}</span>` : ""}</td><td>${esc(turAd(l.tur))}</td><td><span class="pill ${l.durum === "gonderildi" ? "ok" : "warn"}">${l.durum === "gonderildi" ? "Gönderildi" : "Bekliyor"}</span></td><td class="adm-m adm-nw">${fmtDT(l.gonderim)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Henüz gönderilmiş hatırlatma yok.</p>`}
     </div>`}</section>`;
   } else if (ADM.tab === "ilt") {
     const q = admLow(ADM.iq);
     const vis = (ilt || []).filter(m => (!ADM.yeni || !m.okundu) && (!q || admLow([m.ad, m.email, m.konu, m.telefon, m.mesaj, m.sayfa].join(" ")).includes(q)));
-    body = `<section class="card"><div class="res-h adm-bar"><h3>İletişim formları</h3><div class="adm-f"><label class="adm-chk"><input type="checkbox" id="iy" ${ADM.yeni ? "checked" : ""}> Yalnız okunmamış</label><input class="in" id="iq" placeholder="Ara: ad, e-posta, konu, mesaj" value="${esc(ADM.iq)}"></div></div>
-    ${ADM.iltErr ? `<div class="res-b">${msg("err", esc(ADM.iltErr))}</div>` : !ilt ? `<div class="empty"><div class="spin"></div></div>` : !ilt.length ? `<div class="res-b"><p style="color:var(--mute);margin:0">Henüz form gönderen yok. salescorner.co/iletisim ve /en/contact formundan gelen yeni mesajlar burada görünür.</p></div>` : `<div class="adm-ilt">${vis.map(m => {
+    body = `<section class="card">
+    ${ADM.iltErr ? `<div class="res-b">${msg("err", esc(ADM.iltErr))}</div>` : !ilt ? spin : !ilt.length ? `<div class="res-b"><p class="adm-yok">Henüz form gönderen yok. salescorner.co/iletisim ve /en/contact formundan gelen yeni mesajlar burada görünür.</p></div>` : `<div class="adm-ilt">${vis.map(m => {
       const tel = String(m.telefon || "").replace(/[^\d+]/g, "");
       const uzun = String(m.mesaj || "").length > 260;
       return `<article class="adm-msg${m.okundu ? "" : " yeni"}"><div class="adm-mh"><div><b>${esc(m.ad || "İsimsiz")}</b>${m.okundu ? "" : ` <span class="pill bad">Yeni</span>`}<div class="adm-sub">${fmtDT(m.olusturma)} · ${esc(m.sayfa || "—")}${m.dil === "en" ? " · EN" : ""}</div></div>
-        <button class="btn btn-g btn-s" data-okundu="${esc(m.id)}" data-v="${m.okundu ? "0" : "1"}">${m.okundu ? "Okunmadı yap" : "Okundu ✓"}</button></div>
+        <button class="btn btn-g btn-s" type="button" data-okundu="${esc(m.id)}" data-v="${m.okundu ? "0" : "1"}">${m.okundu ? "Okunmadı yap" : `${ic("check", 16)}Okundu`}</button></div>
         <div class="adm-mc">${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ""}${tel ? `<a href="tel:${esc(tel)}">${esc(m.telefon)}</a>` : m.telefon ? `<span>${esc(m.telefon)}</span>` : ""}${m.konu ? `<span class="pill acc">${esc(m.konu)}</span>` : ""}</div>
         ${m.mesaj ? (uzun ? `<details class="adm-mt"><summary>${esc(String(m.mesaj).slice(0, 220))}… <u>devamı</u></summary><p>${esc(m.mesaj)}</p></details>` : `<p class="adm-mt">${esc(m.mesaj)}</p>`) : ""}</article>`;
-    }).join("") || `<p style="color:var(--mute);padding:16px 20px;margin:0">Sonuç yok.</p>`}</div>`}
+    }).join("") || `<p class="adm-yok adm-yok-p">Sonuç yok.</p>`}</div>`}
     <p class="hint adm-not">Bu liste yönetim paneli kurulduktan sonra gelen mesajları gösterir; önceki form gönderimleri ayrı form kayıt sisteminde duruyor.</p></section>`;
   } else {
     const q = admLow(ADM.q);
     const vis = (rows || []).filter(r => !q || admLow([r.email, r.ad, r.sirket, r.plan, admDurum(r, now)[0]].join(" ")).includes(q));
-    body = `<section class="card pad" style="margin-bottom:16px"><h3 style="margin-bottom:12px">Plan ata</h3><div id="am"></div>
-    <form id="af" data-sk-noform><div class="adm-grid">
-      <div class="f" style="margin:0"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" required></div>
-      <div class="f" style="margin:0"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(p.ad)}</option>`).join("")}</select></div>
-      <div class="f" style="margin:0"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
-      <button class="btn btn-p" type="submit">Ata</button></div>
-      <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
-  <section class="card pad" style="margin-bottom:16px"><h3 style="margin-bottom:12px">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
-    <form id="amf" data-sk-noform><div class="adm-grid adm-mail">
-      <div class="f" style="margin:0"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" required></div>
-      <button class="btn btn-g" type="button" data-amail="dogrula">Doğrulama e-postası</button>
-      <button class="btn btn-g" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
-      <p class="hint" style="font-size:12.5px;color:var(--mute);margin-top:8px">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
-  <section class="card"><div class="res-h adm-bar"><h3>Kullanıcılar</h3><div class="adm-f"><input class="in" id="aq" placeholder="Ara: e-posta, ad, şirket, durum" value="${esc(ADM.q)}"><button class="btn btn-g btn-s" id="acsv" type="button" ${rows && rows.length ? "" : "disabled"}>CSV indir</button></div></div>
-  ${ADM.err ? `<div class="res-b">${msg("err", esc(ADM.err))}</div>` : !rows ? `<div class="empty"><div class="spin"></div></div>` : `<div class="scroll-x"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>Durum</th><th>Kayıt</th><th>Bitiş</th><th>Bu ay</th><th>Takip</th><th>Son giriş</th><th></th></tr></thead><tbody>
-  ${vis.map(r => { const [dt, dc] = admDurum(r, now); return `<tr><td><b>${esc(r.email)}</b>${r.admin ? ` <span class="pill acc">Admin</span>` : ""}<br><span class="adm-sub">${esc([r.ad, r.sirket].filter(Boolean).join(" · ") || "Ad / şirket girilmemiş")}</span></td>
-    <td><span class="pill ${dc}">${esc(dt)}</span>${r.plan ? `<br><span class="adm-sub">${esc(planAd(r))}</span>` : ""}</td>
-    <td style="font-size:13px">${fmtD(r.kayit)}</td>
-    <td style="font-size:13px">${!r.plan ? "—" : aktif(r) ? `${fmtD(r.bitis)}<br><span class="adm-sub">${daysLeft(r.bitis)} gün kaldı</span>` : fmtD(r.bitis)}</td>
-    <td style="font-size:13px">${Object.entries(r.kullanim || {}).map(([k, v]) => `${kisa[k] || esc(k)} ${esc(v)}`).join(" · ") || "—"}</td>
-    <td style="font-size:13px">${esc(r.takip_adet ?? 0)}</td>
-    <td style="font-size:13px">${fmtDT(r.son_giris)}${r.son_ip ? `<br><span class="adm-sub"><code>${esc(r.son_ip)}</code></span>` : ""}</td>
-    <td>${ADM.kapat === r.email ? `<div class="adm-act adm-kapat"><input class="in" data-kneden maxlength="200" placeholder="Neden (isteğe bağlı)" aria-label="Kapatma nedeni"><button class="btn btn-p btn-s" data-konay="${esc(r.email)}">Kapatmayı onayla</button><button class="btn btn-g btn-s" data-kvaz>Vazgeç</button></div>` : `<div class="adm-act"><button class="btn btn-g btn-s" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">Düzenle</button>${r.onayli ? "" : `<button class="btn btn-g btn-s" data-rmail="dogrula" data-em="${esc(r.email)}">Doğrulama e-postası</button>`}<button class="btn btn-g btn-s" data-rmail="sifre" data-em="${esc(r.email)}">Şifre yenileme e-postası</button>${r.admin ? "" : r.kapali ? `<button class="btn btn-g btn-s" data-kac="${esc(r.email)}" title="${esc(r.kapali_neden || "")}">Hesabı aç</button>` : `<button class="btn btn-g btn-s adm-tehlike" data-kapat="${esc(r.email)}">Hesabı kapat</button>`}</div>`}</td></tr>`; }).join("") || `<tr><td colspan="8" style="color:var(--mute)">Sonuç yok.</td></tr>`}
-  </tbody></table></div>`}</section>`;
+    const satir = r => {
+      const [dt, dc] = admDurum(r, now);
+      const adSir = [r.ad, r.sirket].filter(Boolean).join(" · ");
+      const ku = Object.entries(r.kullanim || {});
+      const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
+      const kuUzun = ku.map(([k, v]) => `${mad(k) || k} ${v}`).join(" · ");
+      const kuKisa = ku.map(([k, v]) => `${kisa[k] || k} ${v}`).join(" · ");
+      const kapatAcik = ADM.kapat === r.email;
+      const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}" title="İşlemler">${ic("dots", 18)}</summary><div class="menu-p"><div class="menu-u"><b>${esc(r.email)}</b><span>Kayıt ${fmtD(r.kayit)}${r.son_ip ? ` · IP ${esc(r.son_ip)}` : ""}</span></div><div class="menu-sep"></div>
+        <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}" title="${esc(r.kapali_neden || "")}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
+      return `<tr${kapatAcik ? ' class="adm-on"' : ""}><td class="adm-cu" title="${esc(adSir ? `${adSir} · ${r.email}` : r.email)}"><div class="adm-u"><span class="adm-n">${esc(adSir || r.email)}</span><span class="adm-e">${esc(adSir ? r.email : "Ad / şirket girilmemiş")}</span>${r.admin ? `<span class="pill acc">Admin</span>` : ""}</div></td>
+    <td data-l="Durum"><span class="pill ${dc}">${esc(dt)}</span></td>
+    <td data-l="Plan">${r.plan ? `<span class="pill" title="${esc(planAd(r))}">${esc(planAd(r))}</span>` : "—"}</td>
+    <td class="adm-ck" data-l="Kayıt"${r.kayit ? ` title="${fmtD(r.kayit)}"` : ""}>${fmtDk(r.kayit)}</td>
+    <td data-l="Bitiş">${!r.plan ? "—" : aktif(r) ? `<span title="${fmtD(r.bitis)}">${daysLeft(r.bitis)} gün kaldı</span>` : fmtD(r.bitis)}</td>
+    <td class="num" data-l="Bu ay"${kuUzun ? ` title="${esc(kuUzun)}"` : ""}>${ku.length ? `${fmtN(top)}<span class="adm-kd"> · ${esc(kuKisa)}</span>` : "—"}</td>
+    <td class="num" data-l="Takip">${esc(r.takip_adet ?? 0)}</td>
+    <td data-l="Son giriş"${r.son_ip ? ` title="IP: ${esc(r.son_ip)}"` : ""}>${fmtDT(r.son_giris)}</td>
+    <td class="adm-cm">${menu}</td></tr>${kapatAcik ? `<tr class="adm-kr"><td colspan="9"><div class="adm-act adm-kapat"><span class="adm-kt"><b>${esc(r.email)}</b> hesabı kapatılsın mı?</span><input class="in" data-kneden maxlength="200" placeholder="Neden (isteğe bağlı)" aria-label="Kapatma nedeni"><button class="btn btn-d btn-s" type="button" data-konay="${esc(r.email)}">Kapatmayı onayla</button><button class="btn btn-g btn-s" type="button" data-kvaz>Vazgeç</button></div></td></tr>` : ""}`;
+    };
+    body = `<section class="card adm-kul">${ADM.err ? `<div class="res-b">${msg("err", esc(ADM.err))}</div>` : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">Takip</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
+  ${vis.map(satir).join("") || `<tr><td colspan="9" class="adm-yok">Sonuç yok.</td></tr>`}
+  </tbody></table></div>`}</section>
+  <div class="adm-forms"><section class="card pad"><h3 class="adm-h3">Plan ata</h3><div id="am"></div>
+    <form id="af" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" required></div>
+      <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(p.ad)}</option>`).join("")}</select></div>
+      <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
+      <button class="btn btn-p btn-s" type="submit">Ata</button></div>
+      <p class="hint adm-hint">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
+  <section class="card pad"><h3 class="adm-h3">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
+    <form id="amf" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" required></div>
+      <button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
+      <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
+      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section></div>`;
   }
-  shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.", `<button class="btn btn-g btn-s" id="ayen" type="button">Yenile</button>`)}
+  shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.")}
   <div class="stats adm-stats">
     <div class="card stat"><span>Toplam kullanıcı</span><b>${rows ? fmtN(rows.length) : "…"}</b></div>
     <div class="card stat"><span>Denemede</span><b>${rows ? say(r => aktif(r) && r.plan === "deneme") : "…"}</b></div>
@@ -3092,7 +3378,7 @@ async function pageAdmin() {
     <div class="card stat"><span>Son 7 gün kayıt</span><b>${rows ? say(r => r.kayit && now - new Date(r.kayit) < 7 * 864e5) : "…"}</b></div>
     <div class="card stat"><span>Okunmamış mesaj</span><b>${ilt ? fmtN(yeniSay) : ADM.iltErr ? "—" : "…"}</b></div>
   </div>
-  ${tabs}${body}`);
+  ${tabs}<div role="tabpanel" id="adm-pan" aria-labelledby="atab-${ADM.tab}">${body}</div>`);
   document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => { ADM.tab = b.dataset.atab; pageAdmin(); }));
   document.getElementById("ayen").onclick = async e => { busy(e.currentTarget, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; ADM.olay = null; ADM.olayErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null, ADM.tab === "ip" ? loadOlay() : null]); if (route === "admin") pageAdmin(); };
   const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { set(el.value); const pos = el.selectionStart; pageAdmin(); const n = document.getElementById(id); n.focus(); n.setSelectionRange(pos, pos); }; };
@@ -3230,19 +3516,18 @@ const PAGES = { giris: pageGiris, kayit: pageKayit, sifre: pageSifre, "yeni-sifr
 // ---------- Genel olaylar ----------
 document.addEventListener("focusin", e => { if (e.target.matches?.("[data-pay-in]")) e.target.select(); });
 document.addEventListener("click", e => {
+  const mo = e.target.closest(".menu-p a, .menu-p button");
+  document.querySelectorAll("details.menu[open]").forEach(dm => { if (mo || !dm.contains(e.target)) dm.open = false; });
   if (e.target.closest("a[data-teklif]")) try { sessionStorage.setItem("sc_app_ret", location.pathname + location.hash); } catch {}
 });
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-go],[data-eye],[data-side],[data-menu],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],.nav a,#seo-show,#seo-dl");
+  const t = e.target.closest("[data-go],[data-eye],[data-side],[data-menu],[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],.nav a,#seo-show,#seo-dl");
   if (!t) return;
   if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); }
   else if (t.dataset.eye) { const i = document.getElementById(t.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; t.textContent = show ? "Gizle" : "Göster"; t.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster"); }
-  else if (t.hasAttribute("data-side")) {
-    const sh = document.getElementById("shell");
-    if (!sh) return;
-    sh.classList.remove("open");
-  }
-  else if (t.hasAttribute("data-menu")) document.getElementById("shell")?.classList.toggle("open");
+  else if (t.hasAttribute("data-side")) cekmece(false);
+  else if (t.hasAttribute("data-menu")) cekmece(!document.getElementById("shell")?.classList.contains("open"));
+  else if (t.hasAttribute("data-atla")) { cekmece(false); document.querySelector("main.main")?.focus(); }
   else if (t.hasAttribute("data-logout")) { tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; LOGO_YENI = null; BILD = { v: undefined, yuk: false }; ADM = admBos(); FF = { list: null, err: "", sel: "" }; TK = { list: null, err: "", edit: null, sil: "", run: {} }; PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); go("giris"); }
   else if (t.hasAttribute("data-firma-yenile")) { FIRMA = { v: undefined, yuk: false, err: "" }; render(); }
   else if (t.dataset.paylas) paylas(t.dataset.paylas, t);
@@ -3257,7 +3542,7 @@ document.addEventListener("click", async e => {
   else if (t.dataset.gecmisAc) gecmisAc(t.dataset.gecmisMod, t.dataset.gecmisAc, { btn: t });
   else if (t.dataset.gecmisYenile) { const k = t.dataset.gecmisYenile; delete GECMIS[k]; if (k === "*") panelGecmis(); else { const el = document.querySelector("#gecmis [data-gm-list]"); if (el) el.innerHTML = gmListeHtml(k); gecmisYukle(k); } }
   else if (t.hasAttribute("data-gecmis-kapat")) { GM_TK = null; render(); }
-  else if (t.matches(".nav a")) document.getElementById("shell")?.classList.remove("open");
+  else if (t.matches(".nav a")) cekmece(false);
   else if (t.id === "seo-show" || t.id === "seo-dl") {
     const html = JOBS.seo?.res?.sonuc?.html_report;
     if (!html) return;
@@ -3277,7 +3562,14 @@ document.addEventListener("click", async e => {
     }
   }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("shell")?.classList.remove("open"); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const dm = document.querySelector("details.menu[open]");
+  if (dm) { dm.open = false; dm.querySelector("summary")?.focus(); return; }
+  cekmece(false);
+});
+// Çekmece açıkken ekran 860 px üstüne genişlerse kapat (inert takılı kalmasın)
+matchMedia("(min-width:861px)").addEventListener("change", e => { if (e.matches) cekmece(false); });
 
 // ---------- Başlangıç ----------
 sb.auth.onAuthStateChange((ev, session) => {
