@@ -324,3 +324,88 @@ test('donusOku: işaret 6 saat geçerli; eski, ileri tarihli, sürümü farklı 
   assert.equal(oku1('[]'), null);
   assert.equal(oku1(null), null);
 });
+
+/* ---------- 06.12 "Gönderi görseli › Kendi medyan": formdan geçmiş medyayı seç ya da cihazdan yükle ---------- */
+test('ekEtiket: geçmiş listesindeki tür etiketi (TR/EN)', () => {
+  assert.equal(typeof SAF.ekEtiket, 'function');
+  assert.equal(SAF.ekEtiket(null), '');
+  assert.equal(SAF.ekEtiket({ tur: 'video', sure: 42 }), 'Video · 0:42');
+  assert.equal(SAF.ekEtiket({ tur: 'video' }, true), 'Video', 'süre bilinmiyorsa yalnız tür');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }), 'Karusel · 5 sayfa');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 5 }, true), 'Carousel · 5 pages');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 1 }), 'Görsel', 'tek kare görsel sayılır');
+  assert.equal(SAF.ekEtiket({ tur: 'karusel', sayfa: 1 }, true), 'Image');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 3 }), 'PDF · 3 sayfa');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 1 }, true), 'PDF · 1 page');
+  assert.equal(SAF.ekEtiket({ tur: 'belge', sayfa: 0 }), 'PDF');
+  assert.equal(SAF.ekEtiket({ tur: 'baska' }), '');
+});
+
+test('tarihMetin: yerel takvim gününe göre bugün / dün / gün ay', () => {
+  assert.equal(typeof SAF.tarihMetin, 'function');
+  const simdi = new Date(2026, 11, 6, 15, 30).getTime();
+  assert.equal(SAF.tarihMetin(new Date(2026, 11, 6, 9, 5).getTime(), simdi), 'Bugün 09:05');
+  assert.equal(SAF.tarihMetin(new Date(2026, 11, 6, 0, 0).getTime(), simdi, true), 'Today 00:00');
+  assert.equal(SAF.tarihMetin(new Date(2026, 11, 5, 23, 59).getTime(), simdi), 'Dün');
+  assert.equal(SAF.tarihMetin(new Date(2026, 11, 5, 1, 0).getTime(), simdi, true), 'Yesterday');
+  assert.equal(SAF.tarihMetin(new Date(2026, 11, 3, 12, 0).getTime(), simdi), '3 Ara');
+  assert.equal(SAF.tarihMetin(new Date(2026, 7, 30, 12, 0).getTime(), simdi, true), 'Aug 30');
+  assert.equal(SAF.tarihMetin(0, simdi), '');
+  assert.equal(SAF.tarihMetin('x', simdi), '');
+});
+
+test('Kendi medyan: TR ve EN formda aynı öğeler, üç seçenek, satır içi stil yok', () => {
+  const idler = ['g-yok', 'g-stok', 'g-medya', 'li-mk', 'li-mk-secili', 'li-mk-sec', 'li-mk-bas', 'li-mk-liste', 'li-mk-bos', 'li-mk-birak', 'li-mk-tur', 'li-mk-dosya', 'li-mk-not'];
+  for (const sayfa of [TR, EN]) {
+    for (const id of idler) assert.equal(sayfa.split('id="' + id + '"').length - 1, 1, id);
+    assert.equal(sayfa.split('name="gorsel"').length - 1, 3, 'Görselsiz / Stok görsel / Kendi medyan');
+    for (const a of ['data-mk-olustur="karusel"', 'data-mk-olustur="video"']) assert.equal(sayfa.split(a).length - 1, 1, a);
+    const fs = sayfa.slice(sayfa.indexOf('id="gorsel-secim"'), sayfa.indexOf('</fieldset>', sayfa.indexOf('id="gorsel-secim"')));
+    assert.ok(fs.includes('id="li-mk"'), 'panel fieldset içinde');
+    assert.match(fs, /class="cip-sira st-bolum st-bolum-3"/);
+    assert.match(fs, /id="g-medya" value="medya" aria-controls="li-mk"/);
+    assert.match(fs, /<div class="li-mk" id="li-mk" role="group" aria-label="[^"]+" hidden>/, 'panel başta gizli');
+    assert.match(fs, /<input type="file" id="li-mk-dosya" accept="image\/jpeg,image\/png,application\/pdf,video\/mp4,video\/quicktime,video\/webm" multiple hidden>/);
+    assert.match(fs, /id="li-mk-not" role="status" aria-live="polite"/);
+    assert.equal(/\sstyle=|\son[a-z]+=|<script|<style/i.test(fs), false, 'CSP: satır içi stil/olay/betik yok');
+  }
+  assert.ok(TR.includes('>Kendi medyan</span>') && TR.includes('sunucumuza ve LinkedIn’e gönderilmez'));
+  assert.ok(EN.includes('>Your media</span>') && EN.includes('not sent to our server or to LinkedIn'));
+});
+
+test('Kendi medyan bloğu sunucuya yazmaz; üretime küçük başvuru olarak girer', () => {
+  const bas = LI.indexOf('/* ---- Kendi medyan');
+  const son = LI.indexOf('\nfunction kur(){');
+  assert.ok(bas > 0 && son > bas, 'blok bulunamadı');
+  const blok = LI.slice(bas, son).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const yasak of ['fetch(', 'XMLHttpRequest', 'medyaKaydet', 'sendBeacon', 'S.api(', 'innerHTML']) {
+    assert.equal(blok.includes(yasak), false, yasak);
+  }
+  // seçim yalnız id + kaynak olarak localStorage'da durur
+  assert.match(blok, /var MK_ID='smc-gorsel-linkedin-ek',MK_KAYNAK='smc-gorsel-linkedin-kaynak';/);
+  // liste, Medya ekle penceresiyle aynı kayıtlardan gelir (uydurma kayıt yok)
+  assert.match(blok, /function mkListeYaz\(\)\{[\s\S]*?ekListe\(\)\.then/);
+  // worker'a giden q'ya alan eklenmez; başvuru yalnız yerel istek notunda (gIs) taşınır
+  assert.match(LI, /govde:function\(q\)\{gIs=\{q:q,gorselli:!!\(secim&&secim\.tercih\(\)==='stok'\),medya:mkBasvuru\(\)\}\}/);
+  assert.match(LI, /if\(!\(o&&o\.geri\)&&gIs&&gIs\.q===q&&gIs\.medya\)\{for\(var n=0;n<st\.ds\.length;n\+\+\)st\.ek\[n\]=SAF\.ekBasvuru\(gIs\.medya\);mkNot\(T\('Seçili medya üç taslağa da eklendi\.','The selected media was added to all three drafts\.'\),'ok'\)\}/);
+  assert.match(LI, /if\(!tek&&st\.ek\.some\(Boolean\)\)ekKaliciHepsi\(\);/, 'üretimde gelen kimliklerle başvuru kalıcı yazılır');
+  assert.match(LI, /ekKur\(\);mkKur\(\);/);
+  // yükleme Medya ekle penceresinin denetimlerini (ekYukle) paylaşır
+  assert.match(blok, /ekYukle\(dosyalar,kutu,\{not:mkNot,bitti:function\(r\)\{/);
+  assert.match(LI, /function ekYukle\(dosyalar,kutu,ops\)\{\n  var nt=ops&&ops\.not\|\|ekDlgNot;/);
+  // silinen dosya seçimden de düşer
+  assert.match(LI, /if\(mk\.id===id\)mkSecimBirak\(\);mkListeYaz\(\);/);
+});
+
+test('mkBasvuru: yalnız Kendi medyan seçiliyken ve seçim varsa başvuru verir', () => {
+  const c = { SAF, mk: { kaynak: 'medya', b: { id: 'ek-m4x9k2-aaaa01', tur: 'video', ad: 'a.mp4', boyut: 10, sure: 5, gizli: 'x' } } };
+  vm.createContext(c);
+  vm.runInContext(lfonk('mkBasvuru'), c);
+  const b = duz(c.mkBasvuru());
+  assert.equal(b.id, 'ek-m4x9k2-aaaa01');
+  assert.equal('gizli' in b, false, 'bilinmeyen alan taşınmaz');
+  c.mk.kaynak = 'stok';
+  assert.equal(c.mkBasvuru(), null);
+  c.mk.kaynak = 'medya'; c.mk.b = null;
+  assert.equal(c.mkBasvuru(), null);
+});
