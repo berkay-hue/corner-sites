@@ -27,42 +27,61 @@
   .lg-urun{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 
-/* ---- Hamburger düğmesi ---- */
-.pn-menu{display:inline-grid;place-items:center;flex:none;width:var(--dokunma);height:var(--dokunma);margin:0;padding:0;border:0;border-radius:var(--r-m);background:transparent;color:var(--ink);cursor:pointer}
-.pn-menu:hover{background:var(--yuzey-hover)}
-.pn-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.st-ust>.pn-menu{margin-left:calc(var(--s2) * -1)}
+/* ---- Ray düğmesi: ≥1024 rayı daraltır/genişletir, 769–1023 çekmeceyi açar (≤768'de alt çubuktaki "Daha fazla" açar) ---- */
+.pn-menu{display:inline-grid;place-items:center;flex:none;width:var(--kb-kontrol,var(--dokunma));height:var(--kb-kontrol,var(--dokunma));margin:0;padding:0;border:0;border-radius:var(--r-s);background:transparent;color:var(--ink2);cursor:pointer}
+.pn-menu:hover{background:var(--yuzey-hover);color:var(--ink)}
+.pn-menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.st-ust>.pn-menu{margin-left:var(--s2)}
 html:not(.js) .pn-menu{display:none}
 
-/* ---- ≥1024: ray daralt (tercih smc-ray=dar, theme.js ilk boyamadan önce html.ray-dar koyar) ---- */
+/* ---- İkon ray (72px): marka hücresinde yalnız işaret. Rayın kendi kuralları studyo.css kabuk bloğunda;
+        logo kuralları bu dosyada olduğu için (koyu tema eşleri daha özgül) daraltma da burada. ---- */
 @media (min-width:1024px){
-  html.ray-dar .st-kabuk{grid-template-columns:var(--rail-dar) minmax(0,1fr)}
-  html.ray-dar .st-rail{padding:var(--s3) var(--s2);align-items:center}
-  html.ray-dar .st-grup{align-items:center;width:100%}
-  html.ray-dar .st-grup-ad,html.ray-dar .st-teklif-kart,html.ray-dar .st-rozet{display:none}
-  html.ray-dar .st-grup+.st-grup{margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
-  html.ray-dar .st-link{justify-content:center;width:48px;height:48px;padding:0}
-  html.ray-dar .st-link .st-link-ad{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  /* dar rayda yazı gizli; simge görünmezse ray boş kalır (studyo.css masaüstünde .ikon'u gizler) */
-  html.ray-dar .st-link .ikon{display:block}
-}
-
-/* ---- ≤1023: çekmece (geniş ray, perdeli; üst çubuk açık kalır) ---- */
-.pn-perde{position:fixed;left:0;right:0;bottom:0;top:var(--st-ust);z-index:calc(var(--z-yapiskan) + 1);background:color-mix(in srgb,#0b1020 45%,transparent)}
-.pn-perde[hidden]{display:none}
-html.pn-kilit,html.pn-kilit body{overflow:hidden}
-@media (max-width:1023px){
-  html.pn-cekmece .st-rail{display:flex;position:fixed;top:var(--st-ust);left:0;bottom:0;z-index:calc(var(--z-yapiskan) + 2);width:min(85vw,280px);height:auto;padding:var(--g2) var(--s3) calc(var(--g2) + env(safe-area-inset-bottom));align-items:stretch;overscroll-behavior:contain;box-shadow:var(--yuk-2)}
-  html.pn-cekmece .st-grup{align-items:stretch;width:auto}
-  html.pn-cekmece .st-grup-ad,html.pn-cekmece .st-teklif-kart{display:block}
-  html.pn-cekmece .st-rozet{display:inline-block}
-  html.pn-cekmece .st-grup+.st-grup{margin-top:var(--g2);padding-top:0;border-top:0}
-  html.pn-cekmece .st-link{justify-content:flex-start;width:100%;height:auto;padding:0 var(--s3)}
-  html.pn-cekmece .st-link .st-link-ad{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal}
+  html.ray-dar .st-ust-marka .lg>img:not(.lg-isaret){display:none!important}
+  html.ray-dar .st-ust-marka .lg>.lg-isaret{display:block}
+  html.ray-dar .st-ust-marka .lg-urun{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media (min-width:769px) and (max-width:1023px){
+  .st-ust-marka .lg>img:not(.lg-isaret){display:none!important}
+  .st-ust-marka .lg>.lg-isaret{display:block}
+  .st-ust-marka .lg-urun{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+
+/* ---- ≤1023: ray bir iletişim kutusu olarak açılır (panel.js: role=dialog, dışarısı inert, Esc / perde / kapat düğmesi).
+        769–1023 soldan çekmece, ≤768 alttan sayfa. Perde üst çubuğu da örter. ---- */
+.pn-perde{position:fixed;top:0;right:0;bottom:0;left:0;z-index:calc(var(--z-yapiskan) + 1);background:var(--ortu,rgba(8,18,27,.6));animation:pn-belir var(--sure-hizli,150ms) linear both}
+.pn-perde[hidden]{display:none}
+html.pn-kilit,html.pn-kilit body{overflow:hidden}
+@keyframes pn-belir{from{opacity:0}}
+@keyframes pn-soldan{from{opacity:0;transform:translateX(-24px)}}
+@keyframes pn-alttan{from{opacity:0;transform:translateY(32px)}}
+.st-rail-ad{color:var(--ink);font:700 1rem/1.2 var(--baslik);letter-spacing:-.005em}
+.st-rail-kapat{display:inline-grid;place-items:center;flex:none;width:var(--dokunma);height:var(--dokunma);margin:0;padding:0;border:0;border-radius:var(--r-s);background:transparent;color:var(--ink2);cursor:pointer}
+.st-rail-kapat:hover{background:var(--yuzey-hover);color:var(--ink)}
+@media (max-width:1023px){
+  html.pn-cekmece .st-rail{display:flex;position:fixed;z-index:calc(var(--z-yapiskan) + 2);height:auto;align-items:stretch;overscroll-behavior:contain;box-shadow:var(--yuk-3)}
+  html.pn-cekmece .st-rail-bas{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex:none;min-height:var(--st-ust);border-bottom:1px solid var(--line);background:var(--surface)}
+  html.pn-cekmece .st-teklif-kart{display:block;position:static;margin-top:var(--g3);box-shadow:none}
+  html.pn-cekmece .st-rail>:nth-last-child(2){margin-bottom:0}
+}
+@media (min-width:769px) and (max-width:1023px){
+  html.pn-cekmece .st-rail{top:0;left:0;bottom:0;width:min(86vw,304px);padding:0 var(--s3) var(--g2);animation:pn-soldan var(--sure-orta) var(--egri) both}
+  html.pn-cekmece .st-rail-bas{margin:0 calc(var(--s3) * -1) var(--s3);padding:0 var(--s2) 0 var(--kb-ic,22px)}
   /* ray sabitlenince içerik 72 px'lik sütuna kaymasın */
   html.pn-cekmece .st-icerik{grid-column:2}
+}
+@media (max-width:768px){
+  html.pn-cekmece .st-rail{top:auto;right:0;bottom:0;left:0;width:auto;max-height:min(86vh,720px);max-height:min(86dvh,720px);padding:0 var(--g2) calc(var(--g2) + env(safe-area-inset-bottom));border-right:0;border-radius:var(--r-l) var(--r-l) 0 0;animation:pn-alttan var(--sure-orta) var(--egri) both}
+  html.pn-cekmece .st-rail-bas{margin:0 calc(var(--g2) * -1) var(--s3);padding:0 var(--s2) 0 var(--g2);border-radius:var(--r-l) var(--r-l) 0 0}
+  /* alt sayfada gruplar iki sütunlu döşeme: 12 hedef tek ekrana sığar, her biri ≥48px */
+  html.pn-cekmece .st-grup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+  html.pn-cekmece .st-grup+.st-grup{margin-top:var(--s4)}
+  html.pn-cekmece .st-grup-ad{grid-column:1/-1;padding:0 2px}
+  html.pn-cekmece .st-link{min-height:48px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);line-height:1.25}
+  html.pn-cekmece .st-link[aria-current="page"]{border-color:var(--accent);background:var(--accent-soft)}
+  html.pn-cekmece .st-link[aria-current="page"]::before{content:none}
+  html.pn-cekmece .st-link .ikon{width:20px;height:20px}
+  html.pn-cekmece .st-teklif-kart .st-plan-teklif{display:flex;justify-content:center;width:100%;margin-left:0}
 }
 @media (min-width:1024px){.pn-perde{display:none}}
 

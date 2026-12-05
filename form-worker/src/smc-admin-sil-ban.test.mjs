@@ -286,14 +286,77 @@ test("SMTP: AUTH reddinde hataya şifrenin kendisi değil uzunluğu + SHA-256 iz
   assert.ok(!metin.includes("abcdefghijklmnop") && !metin.includes(Buffer.from("\0gonderen@ornek.test\0abcdefghijklmnop").toString("base64")));
 });
 
-test("yan menü: Yönet/Manage grubu olan her app sayfasında Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
+test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const sayfalar = ["index", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
     "en/index", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
   for (const s of sayfalar) {
     const html = readFileSync(new URL(s + ".html", site), "utf8");
-    const grup = html.match(/<p class="st-grup-ad">(Yönet|Manage)<\/p>[\s\S]*?<\/div>/);
-    assert.ok(grup, s + ": Yönet grubu yok");
+    const grup = html.match(/<p class="st-grup-ad"[^>]*>(Otomasyon|Automate)<\/p>[\s\S]*?<\/div>/);
+    assert.ok(grup, s + ": Otomasyon grubu yok");
     assert.match(grup[0], s.startsWith("en/") ? /href="\/en\/chatbot"/ : /href="\/chatbot"/, s + ": Chatbot bağlantısı yok");
   }
+});
+
+// 05.12 panel yenilemesi: yan menü 25 sayfada elle yazılı aynı blok. Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
+// etkin sayfa işareti) burada kırmızıya döner. Teklif bağlantısı grupların içinde değil, ayrı karttadır (.st-teklif-kart).
+test("yan menü: 25 sayfada aynı beş grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
+  const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+  const TR = ["index", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
+  const EN = ["en/index", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  assert.equal(TR.length + EN.length, 25);
+  const ANAHTAR = ["olustur", "otomasyon", "analiz", "marka", "hesap"];
+  const BEKLENEN = {
+    tr: {
+      ad: ["Oluştur", "Otomasyon", "Analiz", "Marka", "Hesap"],
+      href: [["/", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi"], ["/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
+      menu: "Ana menü",
+      teklif: "https://socialmediacorner.co/iletisim#form",
+    },
+    en: {
+      ad: ["Create", "Automate", "Insights", "Brand", "Account"],
+      href: [["/en/", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis"], ["/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
+      menu: "Main menu",
+      teklif: "https://socialmediacorner.co/en/contact#form",
+    },
+  };
+  const GRUP = /<div class="st-grup" data-grup="([a-z]+)" role="group" aria-labelledby="([^"]+)"><p class="st-grup-ad" id="([^"]+)">([^<]*)<\/p>([^\n]*)/g;
+  const kendiYolu = (s) => (s === "index" ? "/" : s === "en/index" ? "/en/" : "/" + s);
+  for (const s of [...TR, ...EN]) {
+    const b = BEKLENEN[s.startsWith("en/") ? "en" : "tr"];
+    const html = readFileSync(new URL(s + ".html", site), "utf8");
+    assert.equal(html.split('<nav class="st-rail"').length - 1, 1, s + ": tek yan menü olmalı");
+    const bas = html.indexOf('<nav class="st-rail"'), son = html.indexOf("</nav>", bas);
+    assert.ok(son > bas, s + ": yan menü kapanmıyor");
+    const ray = html.slice(bas, son);
+    assert.ok(ray.startsWith('<nav class="st-rail" id="st-rail" aria-label="' + b.menu + '">'), s + ": menü etiketi sayfa dilinde değil");
+
+    const gruplar = [...ray.matchAll(GRUP)];
+    assert.deepEqual(gruplar.map((m) => m[1]), ANAHTAR, s + ": grup anahtarları ya da sırası");
+    assert.deepEqual(gruplar.map((m) => m[4]), b.ad, s + ": grup adları sayfa dilinde ve sırada değil");
+    const beklenenHref = b.href.map((g) => g.slice());
+    if (s === "hesap/admin") beklenenHref[4].push("/hesap/admin");
+    let etkin = [];
+    gruplar.forEach((m, i) => {
+      assert.equal(m[2], m[3], s + ": " + m[1] + " grubunun aria-labelledby değeri başlığın id'si değil");
+      assert.equal(m[3], "ray-g-" + m[1], s + ": " + m[1] + " grup başlığı id'si");
+      const baglar = m[5].match(/<a [^>]*>/g) || [];
+      assert.ok(baglar.every((a) => a.startsWith('<a class="st-link" href="')), s + ": " + m[1] + " grubunda st-link olmayan bağlantı");
+      assert.deepEqual(baglar.map((a) => a.match(/href="([^"]*)"/)[1]), beklenenHref[i], s + ": " + m[1] + " grubunun bağlantıları ya da sırası");
+      etkin = etkin.concat(baglar.filter((a) => a.includes('aria-current="page"')).map((a) => a.match(/href="([^"]*)"/)[1]));
+    });
+    // Grupların dışında st-link yok; etkin işaret de yalnız gruplardaki tek bağlantıda.
+    assert.equal(ray.split('class="st-link"').length - 1, beklenenHref.flat().length, s + ": yan menüde beklenmeyen st-link");
+    assert.equal(ray.split('aria-current="page"').length - 1, 1, s + ": yan menüde tek etkin sayfa olmalı");
+    assert.deepEqual(etkin, [kendiYolu(s)], s + ": etkin bağlantı sayfanın kendi yolu değil");
+
+    const kartlar = ray.match(/<div class="st-teklif-kart">[^\n]*/g) || [];
+    assert.equal(kartlar.length, 1, s + ": tek teklif kartı olmalı");
+    assert.deepEqual((kartlar[0].match(/<a [^>]*>/g) || []), ['<a href="' + b.teklif + '" data-teklif="footer">'], s + ": teklif kartı bağlantısı");
+  }
+  // Kendi kendini sınama: bağlantı sırası kayarsa karşılaştırma gerçekten kırılır.
+  const ornek = readFileSync(new URL("video.html", site), "utf8");
+  const bozuk = ornek.replace('<a class="st-link" href="/blog-otomatik"', '<a class="st-link" href="/chatbot-x"');
+  assert.notEqual(bozuk, ornek);
+  assert.notDeepEqual([...bozuk.matchAll(GRUP)][1][5].match(/href="([^"]*)"/g), [...ornek.matchAll(GRUP)][1][5].match(/href="([^"]*)"/g));
 });

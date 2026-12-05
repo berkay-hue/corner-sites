@@ -3,7 +3,7 @@
    Yalnız tokens.css/studyo.css değişkenleri; ham renk yok. Koyu tema tokenlarla gelir. Dokunma hedefi ≥ --dokunma. */
 
 /* ---------- Üst bölüm: ne işe yarar ---------- */
-.kq-bas{display:grid;gap:var(--g2);max-width:1240px;margin-bottom:var(--g3)}
+.kq-bas{display:grid;gap:var(--g2);max-width:var(--st-icerik-max);margin-bottom:var(--g3)}
 .kq-bas-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
 .kq-bas h1{font:800 1.625rem/1.2 var(--baslik);letter-spacing:-.015em}
 .kq-bas .pl-et{margin-left:0;vertical-align:baseline}
@@ -19,7 +19,7 @@
 .kq-bag-sira a{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--dokunma);font:600 .9375rem/1.2 var(--govde);color:var(--accent-strong)}
 .kq-bag-sira a .ikon{width:18px;height:18px}
 .kq-bas a:focus-visible,.kq-panel a:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-@media (min-width:768px){
+@media (min-width:769px){
   .kq-akis{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
@@ -44,8 +44,8 @@
 }
 
 /* ---------- Örnek kip bandı ---------- */
-.kq-bant{max-width:1240px;margin-bottom:var(--g2);border-radius:var(--r-m)}
-.kq-durumlar{max-width:1240px;margin-bottom:var(--g3)}
+.kq-bant{max-width:var(--st-icerik-max);margin-bottom:var(--g2);border-radius:var(--r-m)}
+.kq-durumlar{max-width:var(--st-icerik-max);margin-bottom:var(--g3)}
 
 /* ---------- Yerleşim ---------- */
 .kq-kok{display:grid;gap:var(--yigin);min-width:0}
@@ -107,7 +107,7 @@
 .kq-bitti{border-top:1px solid var(--line);padding-top:var(--s3)}
 .kq-bitti summary{display:flex;align-items:center;min-height:var(--dokunma);cursor:pointer;font:var(--f-etiket);color:var(--ink2)}
 .kq-bitti[open] summary{margin-bottom:var(--s2)}
-@media (min-width:768px){
+@media (min-width:769px){
   .kq-satir{grid-template-columns:4.5rem 6.5rem minmax(0,1fr) auto;grid-template-areas:"saat kanal ozet son"}
   .kq-satir .kq-ozet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kq-satir-son{justify-content:flex-end}
@@ -129,7 +129,7 @@
 .kq-cip-ust{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:baseline}
 .kq-bos-gun{font:var(--f-ipucu);color:var(--ink3)}
 .kq-gune-ekle{justify-self:start}
-@media (min-width:768px){
+@media (min-width:769px){
   .kq-hafta-ad{flex:1 1 auto;order:0;text-align:center}
   .kq-hafta{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -152,7 +152,7 @@
 .kq-sayac{font:var(--f-sayac);color:var(--ink2);font-variant-numeric:tabular-nums}
 .kq-asim{color:var(--danger);font-weight:var(--fw-etiket)}
 .kq-form-hata:empty{display:none}
-@media (min-width:768px){
+@media (min-width:769px){
   .kq-alanlar{grid-template-columns:repeat(2,minmax(0,14rem))}
 }
 
@@ -197,7 +197,7 @@
 .kq-gecmis{display:grid;gap:var(--s2);margin:0;padding:0;list-style:none}
 .kq-gecmis li{display:grid;gap:0 var(--s3);padding-left:var(--s3);border-left:2px solid var(--line);font:var(--f-ipucu);overflow-wrap:anywhere}
 .kq-gecmis-zaman{color:var(--ink3);font-variant-numeric:tabular-nums}
-@media (min-width:768px){
+@media (min-width:769px){
   .kq-gecmis li{grid-template-columns:8.5rem minmax(0,1fr)}
 }
 @media (min-width:1080px){
@@ -242,3 +242,30 @@
 .kq-tt-ozet-liste{margin:0;padding-inline-start:var(--s4);font:var(--f-ipucu);color:var(--ink2)}
 .kq-tt-oynat{display:block;width:100%;height:100%;min-height:0;object-fit:contain;background:#000;border-radius:var(--r-rozet)}
 .kq-tt-ozet{display:flex;flex-wrap:wrap;gap:var(--s2);font:var(--f-ipucu);color:var(--ink2)}
+
+/* ==== SEKMELER (05.12) — başlık öbür sekmelerle aynı ölçü; "nasıl çalışır" tek şerit; sağ kenar tek ==== */
+.kq-bas h1{text-wrap:balance}
+.kq-cumle-ana{max-width:64ch;text-wrap:pretty}
+.kq-bas{gap:var(--s3)}
+.kq-kok{max-width:var(--st-icerik-max)}
+/* üç ayrı kart yerine tek yüzeyde üç hücre: liste daha yukarıda başlar */
+.kq-akis{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:var(--s1);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.kq-akis li{align-items:flex-start;min-height:0;padding:var(--s3) var(--g2);border:0;border-radius:0;background:none}
+.kq-akis li+li{border-left:1px solid var(--line)}
+.kq-akis .ikon{margin-top:1px}
+/* ≥1280: "hesapları bağla" başlığın sağında durur, başlık bir satır kısalır */
+@media (min-width:1280px){
+  .kq-bas{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ust bag" "cumle bag" "akis akis";column-gap:var(--g3)}
+  .kq-bas-ust{grid-area:ust}
+  .kq-cumle-ana{grid-area:cumle}
+  .kq-akis{grid-area:akis}
+  .kq-bag-sira{grid-area:bag;align-self:start;justify-content:flex-end}
+}
+/* ≤768: üç adım yan yana, yalnız başlıklar görünür (açıklamalar ekran okuyucuda kalır) */
+@media (max-width:768px){
+  .kq-bas{margin-bottom:var(--g2)}
+  .kq-akis li{position:relative;flex-direction:column;gap:var(--s1);padding:var(--s2) var(--s3)}
+  .kq-akis .ikon{width:18px;height:18px;margin-top:0}
+  .kq-akis-yazi b{font-size:.8125rem;overflow-wrap:anywhere}
+  .kq-akis-yazi span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}

@@ -9,22 +9,15 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 .hs-govde>main{flex:1 0 auto}
 /* panel kabuğu (yayın kuyruğu düzeni): ray + içerik; eski sekmeler ve tam genişlik alt bilgi kalktı */
 .hs-govde>.st-kabuk{flex:1 0 auto;width:100%}
-.st-icerik>.ana{padding:0;margin:0 auto}
+/* kabuk hizası: içerik, üst çubuktaki ray düğmesi/yol ile aynı sol kenardan başlar (stüdyo sayfalarıyla tek model);
+   ortalanan yalnız dar kapı/boş durum sütunu (.kol-dar). Sütun genişliği sayfaya aittir (--st-icerik-orta / -dar). */
+.st-icerik>.ana{max-width:var(--st-icerik-max);padding:0;margin:0}
+.st-icerik>.ana>#not,.st-icerik>.ana .kol{margin-left:0;margin-right:0}
 .hs-alt{display:grid;gap:var(--s2)}
 [tabindex="-1"]:focus{outline:0}
 [tabindex="-1"]:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .bant strong{flex:none;letter-spacing:var(--ls-ust)}
 .bant a{display:inline-flex;align-items:center;min-height:var(--dokunma)}
-.hs-govde .st-ust:not(:has(.pn-menu)){padding-left:var(--g2)}
-
-/* ---- hesap sekmeleri (üst çubuğun altında) ---- */
-.sekmeler{background:var(--surface);border-bottom:1px solid var(--line)}
-.sekme-ic{display:flex;flex-wrap:wrap;gap:0 var(--s1);max-width:var(--icerik-en);margin:0 auto;padding:0 calc(var(--kenar) - var(--s3))}
-.sekme{display:inline-flex;align-items:center;flex:none;min-height:var(--dokunma);padding:0 var(--s3);border-radius:var(--r-s) var(--r-s) 0 0;box-shadow:inset 0 -2px 0 transparent;color:var(--ink2);font:600 .875rem/1 var(--govde);text-decoration:none}
-.sekme:hover{background:var(--yuzey-hover);color:var(--ink)}
-.sekme[aria-current="page"]{color:var(--accent-strong);box-shadow:inset 0 -2px 0 var(--accent)}
-.sekme:focus-visible{outline-offset:calc(var(--odak-kalin) * -1)}
-.sekme-dis{margin-left:auto}
 
 /* ---- sayfa gövdesi ---- */
 .ana{width:100%;max-width:var(--icerik-en);margin:0 auto;padding:var(--g4) var(--kenar) var(--bolum)}
@@ -293,7 +286,7 @@ select.kutu{cursor:pointer}
 .pl-tablo thead .pl-sutun-one{color:var(--accent-strong)}
 
 /* ---- kırılımlar ---- */
-@media (min-width:768px){
+@media (min-width:769px){
   .baglar{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kurulum-alt .btn-ana{flex:0 0 auto;order:3;margin-left:auto}
   .kurulum-alt .btn-metin{flex:0 0 auto}
@@ -302,12 +295,11 @@ select.kutu{cursor:pointer}
   .alt-site>span{margin-left:auto}
 }
 @media (min-width:960px){.pl-kartlar{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:767px){
+@media (max-width:768px){
   dialog.dlg-k{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
   .dlg-k .dlg{min-height:100dvh;max-height:100dvh;border-radius:0;justify-content:flex-start}
   .ekran-bas h1,.hata h1{font-size:1.375rem}
   .pl-bas h1{font-size:1.625rem}
-  .sekme-dis{margin-left:0}
 }
 @media (max-width:520px){
   .form,.hata,.bag-kart,.kayit,.suzgec,.ayar .sheet,.bos,.pl-kart{padding:var(--g2)}
@@ -317,10 +309,76 @@ select.kutu{cursor:pointer}
 @media (forced-colors:active){
   .adimlar li::before{background:CanvasText}
   .adimlar li[aria-current="step"]::before{background:Highlight}
-  .sekme[aria-current="page"],.st-ust-link[aria-current="page"]{text-decoration:underline}
+  .st-ust-link[aria-current="page"]{text-decoration:underline}
   .secim input:checked+label{border-width:3px}
   .rozet::before{forced-color-adjust:none;background:CanvasText}
   .metin.kisa{-webkit-mask-image:none;mask-image:none}
   .pl-kart-one{border-color:Highlight}
   .bag-simge{border:1px solid CanvasText}
+}
+
+/* ==== SEKMELER (05.12) — hesap sayfaları: tek başlık ölçüsü, geniş ekranı kullanan düzenler, mobil süzgeç.
+   Kırılımlar kabukla aynı (≤768 mobil, ≥769 masaüstü). cms.css / chatbot.css sonradan yüklendiği için oradaki
+   sınıflara .st-icerik önekiyle dokunulur. ==== */
+
+/* 1) sayfa başlığı — .st-bas (studyo.css) ve .kq-bas (studyo-kuyruk.css) ile aynı ölçü.
+      .giris-p başka yerlerde de kullanılıyor (chatbot.js, .cms-git) → yalnız başlığın doğrudan çocuğu */
+.ekran-bas>.giris-p{max-width:64ch;font:400 .9375rem/1.5 var(--govde);text-wrap:pretty}
+.ekran-bas>.saklama{max-width:64ch;margin-top:0}
+/* saklama notu masaüstünde tek satır: düğme cümlenin içinde kalır, satırı 44 px'e şişirmez (cümle içi hedef) */
+@media (min-width:769px){
+  .ekran-bas>.saklama{max-width:none}
+}
+@media (min-width:769px) and (hover:hover) and (pointer:fine){
+  .ekran-bas>.saklama .btn-metin{min-height:0}
+}
+@media (max-width:768px){
+  .ekran-bas{margin-bottom:var(--g2)}
+}
+
+/* 2) içerik sütunu: 784 → 1120 (1440'ta sağ yarı boş kalmaz). Kurulum sihirbazı okunur genişlikte kalır. */
+.st-icerik .kol{max-width:var(--st-icerik-orta)}
+[data-sayfa="kurulum"] .st-icerik .kol{max-width:var(--orta-en)}
+
+/* 3) geçmiş: geniş ekranda iki sütun kart; mobilde tür süzgeci sarmaz, tek satırda yatay kayar */
+@media (min-width:769px){
+  .st-icerik .suzgec .alan-k .kutu{min-height:52px} /* arama kutusu tür seçiciyle aynı boy: iki etiket aynı hizada (.alan-k input kuralını geçer) */
+}
+@media (min-width:1200px){
+  .st-icerik .kayitlar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st-icerik .kayit{align-content:start}
+}
+@media (max-width:768px){
+  .suzgec .secim-grup{min-width:0}
+  .suzgec .segment{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .suzgec .segment::-webkit-scrollbar{display:none}
+  .suzgec .secim{flex:none}
+}
+/* ≤600: tür seçici kaydırılmaz; seçenekler üç eşit sütuna dizilir, hepsi görünür */
+@media (max-width:600px){
+  .suzgec .segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  .suzgec .secim{display:flex}
+  .suzgec .secim label{flex:1;justify-content:center;padding:0 6px}
+}
+
+/* 4) bağlantılar: kartlar sığdığı kadar yan yana; "Otomatik blog" yönlendirmesi tek satır (metin solda, düğme sağda) */
+@media (min-width:769px){
+  .st-icerik .baglar{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .st-icerik .cms-git{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--g3);align-items:center}
+  .st-icerik .cms-git>h2,.st-icerik .cms-git>.giris-p{grid-column:1}
+  .st-icerik .cms-git>.eylemler{grid-column:2;grid-row:1/span 2}
+}
+
+/* 5) ayarlar: ≥1080 Hesap | Verilerin yan yana, "Hesabı sil" tam satır */
+@media (min-width:1080px){
+  .st-icerik .kol.ayar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .st-icerik .kol.ayar>.ekran-bas,.st-icerik .kol.ayar>.sheet-hata{grid-column:1/-1}
+  .st-icerik .kol.ayar>.sheet{align-content:start}
+}
+
+/* 6) otomatik blog: geniş ekranda siteler ve yazı listeleri iki sütun; formlar okunur genişlikte */
+.st-icerik .cms-form,.st-icerik .cms-plan-kilit{max-width:var(--orta-en)}
+@media (min-width:1200px){
+  .st-icerik .cms-siteler{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));align-items:start}
+  .st-icerik .cms-yazi-liste{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

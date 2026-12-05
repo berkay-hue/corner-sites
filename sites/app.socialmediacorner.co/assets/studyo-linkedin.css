@@ -1,0 +1,104 @@
+/* studyo-linkedin.css — LinkedIn gönderisi sayfası: medya eki (karusel / video) katmanı.
+   Yalnız index.html ve en/index.html yükler; studyo.css'in üstüne biner, ona dokunmaz.
+   Renk, aralık ve yazı ölçüleri tokens.css'ten gelir; CSP gereği satır içi stil yoktur. */
+
+/* --- kart içi ek önizlemesi --- */
+.li-ek{margin:var(--s2) 0 0;background:var(--yuzey-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.li-ek video{display:block;width:100%;max-height:520px;background:var(--yuzey-2)}
+.li-ek-kar{position:relative}
+.li-ek-kar:focus-visible{outline:none;box-shadow:inset var(--odak-halka)}
+.li-ek-kar img{display:block;width:100%;height:auto;max-height:560px;object-fit:contain}
+.li-ek-ok{position:absolute;top:50%;display:grid;place-items:center;width:var(--kb-kontrol);height:var(--kb-kontrol);margin-top:calc(var(--kb-kontrol) / -2);padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1)}
+.li-ek-ok[data-ek-yon="-1"]{left:var(--s2)}
+.li-ek-ok[data-ek-yon="1"]{right:var(--s2)}
+.li-ek-ok:hover{background:var(--yuzey-hover)}
+.li-ek-ok:focus-visible{outline:none;box-shadow:var(--odak-halka)}
+.li-ek-ok[disabled]{opacity:.35;cursor:default}
+.li-ek-ok .ikon{width:18px;height:18px}
+.li-ek-sayac{position:absolute;top:var(--s2);right:var(--s2);padding:2px var(--s2);border-radius:var(--r-hap);background:var(--surface);color:var(--ink2);font:var(--f-sayac);box-shadow:var(--yuk-1)}
+.li-ek-cubuk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px var(--s3);padding:var(--s2) var(--g2);border-top:1px solid var(--line);background:var(--surface);font:var(--f-ipucu);color:var(--ink3)}
+.li-ek-cubuk b{flex:1 1 12ch;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+.li-ek-cubuk span{flex:0 1 auto}
+.li-ek-belge{display:flex;align-items:center;gap:var(--s3);padding:var(--g2)}
+.li-ek-belge-simge{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:var(--r-s);background:var(--accent-soft);color:var(--accent-strong)}
+.li-ek-belge-simge .ikon{width:24px;height:24px}
+.li-ek-belge-yazi{display:flex;flex-direction:column;gap:2px;min-width:0}
+.li-ek-belge-yazi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 .875rem/1.3 var(--govde);color:var(--ink)}
+.li-ek-belge-yazi span{font:var(--f-ipucu);color:var(--ink3)}
+.li-ek-yok .li-ek-belge-simge{background:var(--warn-soft);color:var(--warn)}
+
+/* --- kartın altı: ek bilgisi + eylemler --- */
+.li-ek-alt{display:flex;flex-direction:column;gap:var(--s2);max-width:555px;margin:var(--s3) auto 0}
+.li-ek-alt:focus-visible{outline:none;box-shadow:var(--odak-halka);border-radius:var(--r-s)}
+.li-ek-alt .not,.li-ek-alt .ipucu{margin:0}
+.li-ek-alt .not{padding:var(--s2) var(--s3);font-size:.875rem}
+.li-ek-bilgi{margin:0;font:var(--f-ipucu);color:var(--ink2);overflow-wrap:anywhere}
+.li-ek-arac{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.li-ek-kaldir:hover{color:var(--danger);background:var(--danger-soft)}
+.li-ek-arac .btn[aria-busy="true"]{cursor:progress;opacity:.7}
+
+/* Bir gönderide tek tür medya: ek varken stok görsel bu taslakta gösterilmez (silinmez). */
+.li-sahne.li-ek-var #li-gorsel-alan,.li-sahne.li-ek-var #li-gorsel-alt{display:none}
+
+/* --- medya yuvası: ekle / burada oluştur --- */
+.li-medya{display:flex;flex-direction:column;gap:var(--s2);max-width:555px;margin:var(--g2) auto 0}
+.li-medya[hidden]{display:none}
+.li-medya-ad{margin:0;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
+.li-medya-dugme{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.li-medya .ipucu{margin:0}
+
+/* Sekmede ek işareti */
+#sekmeler [role="tab"].li-ek-isaret::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:currentColor;vertical-align:middle}
+
+/* --- ek seçici (dialog) --- */
+.li-ek-bolum{display:flex;flex-direction:column;gap:var(--s2)}
+.li-ek-bolum h3{margin:0;font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
+.li-ek-bolum .ipucu{margin:0}
+.li-ek-liste{display:flex;flex-direction:column;gap:var(--s2);margin:0;padding:0;list-style:none}
+.li-ek-liste[hidden]{display:none}
+.li-ek-satir{display:flex;align-items:center;gap:var(--s2)}
+.li-ek-sec{display:flex;align-items:center;gap:var(--s3);flex:1;min-width:0;min-height:60px;padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);text-align:left}
+.li-ek-sec:hover{border-color:var(--edge);background:var(--yuzey-hover)}
+.li-ek-sec:focus-visible,.li-ek-kutu:focus-visible{outline:none;box-shadow:var(--odak-halka)}
+.li-ek-kucuk{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--r-s);background:var(--yuzey-2);color:var(--ink3);overflow:hidden}
+.li-ek-kucuk img{display:block;width:100%;height:100%;object-fit:cover}
+.li-ek-sec-yazi{display:flex;flex-direction:column;gap:2px;min-width:0}
+.li-ek-sec-yazi b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 .875rem/1.3 var(--govde)}
+.li-ek-sec-yazi span{font:var(--f-ipucu);color:var(--ink3)}
+.li-ek-sil{flex:none;width:var(--kb-kontrol);min-width:var(--kb-kontrol);padding:0}
+.li-ek-sil:hover,.li-ek-sil[data-onay="1"]{color:var(--danger);background:var(--danger-soft)}
+.li-ek-kutular{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
+.li-ek-kutu{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1);min-height:var(--dokunma);padding:var(--s3);border:1px dashed var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);text-align:left}
+.li-ek-kutu:hover{border-color:var(--accent);background:var(--yuzey-hover)}
+.li-ek-kutu .ikon{color:var(--accent-strong)}
+.li-ek-kutu b{font:600 .9375rem/1.3 var(--govde)}
+.li-ek-kutu span{font:var(--f-ipucu);color:var(--ink3)}
+.li-ek-kutu[aria-busy="true"]{cursor:progress;opacity:.7}
+.li-ek-dlg .not{margin:0}
+
+@media (max-width:520px){
+  /* Ek seçici dar ekranda tam sayfa (kabuktaki #teklif / .ses-dlg ile aynı davranış) */
+  dialog.li-ek-dlg{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0}
+  dialog.li-ek-dlg .dlg{height:100%;max-height:100%;border-radius:0}
+  .li-medya,.li-ek-alt{padding:0 var(--s1)}
+  .li-medya-dugme{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .li-medya-dugme #li-ek-ekle{grid-column:1 / -1}
+  .li-medya-dugme .btn{padding:0 var(--s2)}
+  .li-ek-arac .btn{flex:1 1 auto}
+  /* Araç çubuğu: Kopyala + Düzenle üst satırı paylaşır, incelt grubu (Kısalt/Uzat/Ton) tek satır */
+  #li-arac #li-kopya,#li-arac #li-duzenle{flex:1 1 calc(50% - var(--s2))}
+  #li-arac .btn.st-rf{flex:1 1 0;padding:0 var(--s2)}
+  #li-arac .st-ton{flex:1 1 0}
+  #li-arac .st-ton>summary{width:100%}
+}
+@media (max-width:360px){
+  .li-ek-kutular{grid-template-columns:1fr}
+}
+@media (forced-colors:active){
+  .li-ek-ok,.li-ek-sayac,.li-ek-kutu,.li-ek-sec{border:1px solid CanvasText}
+  .li-ek-ok:focus-visible,.li-ek-alt:focus-visible,.li-ek-sec:focus-visible,.li-ek-kutu:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+  .li-ek-kar:focus-visible{outline:2px solid Highlight;outline-offset:-2px}
+}
+@media print{
+  .li-medya,.li-ek-arac,.li-ek-ok,.li-ek-sayac{display:none!important}
+}
