@@ -955,26 +955,60 @@ export const STOCK_VIDEO_URL = "https://api.pexels.com/videos/search";
 const STOCK_TYPES = ["photo", "video"];
 const STOCK_RATIO = { landscape: 16 / 9, portrait: 9 / 16, square: 1 };
 const stockVidSrc = u => typeof u === "string" && /^https:\/\/videos\.pexels\.com\/[^\s"'<>\\]+$/.test(u) ? u : null;
+const stockVidOk = v => !!v && typeof v === "object" && Number.isFinite(v.id) && Array.isArray(v.video_files);
+const stockVidFiles = v => v.video_files.filter(f => f && typeof f === "object" && stockVidSrc(f.link)
+  && (!f.file_type || f.file_type === "video/mp4") && Number(f.width) > 0 && Number(f.height) > 0);
+const stockShort = f => Math.min(Number(f.width), Number(f.height));
+function stockVidOut(v, f) {
+  const str = (x, m) => typeof x === "string" ? x.slice(0, m) : "";
+  const user = v.user && typeof v.user === "object" ? v.user : {};
+  return {
+    id: v.id, width: Number(v.width) || 0, height: Number(v.height) || 0, duration: Number(v.duration) || 0, poster: stockSrc(v.image), url: stockLink(v.url),
+    user: str(user.name, 120), user_url: stockLink(user.url),
+    src: f.link, file: { width: Number(f.width), height: Number(f.height), quality: str(f.quality, 10), fps: Number(f.fps) || 0 },
+  };
+}
 export function stockVideo(v, orientation) {
-  if (!v || typeof v !== "object" || !Number.isFinite(v.id) || !Array.isArray(v.video_files)) return null;
+  if (!stockVidOk(v)) return null;
   const W = Number(v.width) || 0, H = Number(v.height) || 0;
   const want = STOCK_RATIO[orientation] || (W && H ? W / H : 9 / 16);
-  const files = v.video_files.filter(f => f && typeof f === "object" && stockVidSrc(f.link)
-    && (!f.file_type || f.file_type === "video/mp4") && Number(f.width) > 0 && Number(f.height) > 0);
-  const short = f => Math.min(Number(f.width), Number(f.height));
+  const files = stockVidFiles(v), short = stockShort;
   const off = f => Math.abs(Math.log(Number(f.width) / Number(f.height) / want));
   const hd = files.filter(f => short(f) === 720 || short(f) === 1080);
   // 720/1080 yoksa kısa kenarı ≤ 1080 olan en büyük dosya (4K indirmesi tarayıcıyı yorar), o da yoksa video düşer
   const pool = hd.length ? hd : files.filter(f => short(f) <= 1080).sort((a, b) => short(b) - short(a)).slice(0, 1);
   const f = pool.sort((a, b) => off(a) - off(b) || short(b) - short(a))[0];
-  if (!f) return null;
-  const str = (x, m) => typeof x === "string" ? x.slice(0, m) : "";
-  const user = v.user && typeof v.user === "object" ? v.user : {};
-  return {
-    id: v.id, width: W, height: H, duration: Number(v.duration) || 0, poster: stockSrc(v.image), url: stockLink(v.url),
-    user: str(user.name, 120), user_url: stockLink(user.url),
-    src: f.link, file: { width: Number(f.width), height: Number(f.height), quality: str(f.quality, 10), fps: Number(f.fps) || 0 },
-  };
+  return f ? stockVidOut(v, f) : null;
+}
+// 05.12 ?aspect=9:16|4:5|1:1|16:9 (yalnız type=video) → uyum modu. Pexels'te 4:5 kovası ve süre/boyut süzgeci yok; bu yüzden
+// TEK istekte STOCK_VIDEO_FETCH video çekilir, her biri sahne oranına sapmasıyla (dev = |ln((G/Y)/hedef)|) katmanlanır:
+// ≤0,23 → 0 (kırpma belirsiz), ≤0,36 → 1 (kabul edilir), ≤0,58 → 2 (son çare), ötesi düşer (yatay klip dikey sahnede gibi).
+// vis = exp(−dev): kırpmadan sonra karenin görünen payı. Sıra (katman, sahneye yetecek kadar uzun mu) ile kararlı; ilk 15 döner.
+// Dosya: orana en yakın dosyalar içinde kısa kenarı 1080 → 720 → 480+ (1080 üstü asla), sonra ≤30 fps, sonra büyük olan.
+// aspect yoksa yanıt ve üst akış isteği eskisiyle birebir aynıdır; sayaçlar/iade her iki modda da arama başına tektir.
+export const STOCK_ASPECT = { "9:16": 9 / 16, "4:5": 4 / 5, "1:1": 1, "16:9": 16 / 9 };
+const STOCK_ASPECT_ORIENT = { "9:16": "portrait", "4:5": "portrait", "1:1": "square", "16:9": "landscape" };
+export const STOCK_VIDEO_FETCH = 40, STOCK_FIT = [0.23, 0.36, 0.58], STOCK_SECS_PAD = 0.7;
+export function stockFit(w, h, aspect) {
+  const want = Object.hasOwn(STOCK_ASPECT, aspect) ? STOCK_ASPECT[aspect] : 0;
+  w = Number(w); h = Number(h);
+  if (!want || !(w > 0) || !(h > 0)) return null;
+  const dev = Math.abs(Math.log(w / h / want));
+  return { tier: dev <= STOCK_FIT[0] ? 0 : dev <= STOCK_FIT[1] ? 1 : dev <= STOCK_FIT[2] ? 2 : 3, vis: Math.round(Math.exp(-dev) * 100) / 100 };
+}
+export function stockVideoFit(v, aspect) {
+  if (!stockVidOk(v) || !Object.hasOwn(STOCK_ASPECT, aspect)) return null;
+  const want = STOCK_ASPECT[aspect];
+  let best = Infinity, f = null, fk = 0;
+  const files = stockVidFiles(v).filter(x => stockShort(x) >= 480 && stockShort(x) <= 1080);
+  const dev = files.map(x => { const d = Math.abs(Math.log(Number(x.width) / Number(x.height) / want)); if (d < best) best = d; return d; });
+  files.forEach((x, i) => {
+    if (dev[i] > best + 0.02) return;
+    const s = stockShort(x), k = (s > 900 ? 0 : s >= 700 ? 1 : 2) * 1e5 + (Number(x.fps) > 31 ? 1e4 : 0) + (1080 - s);
+    if (!f || k < fk) { f = x; fk = k; }
+  });
+  const fit = f && stockFit(f.width, f.height, aspect);
+  return fit && fit.tier < 3 ? { ...stockVidOut(v, f), fit } : null;
 }
 async function stockRoute(c) {
   const { env, db, origin, ip, query, io } = c;
@@ -989,6 +1023,12 @@ async function stockRoute(c) {
   if (!page) return fail("bad_input", 400, origin, { field: "page" });
   const lg = query.get("lang");
   if (lg && !Object.hasOwn(STOCK_LOCALE, lg)) return fail("bad_input", 400, origin, { field: "lang" });
+  // uyum modu yalnız videoda; fotoğraf aramasında aspect/secs hiç okunmaz (yanıt eskisiyle aynı). secs yalnız aspect ile anlamlıdır.
+  const asp = type === "video" ? query.get("aspect") || "" : "";
+  if (asp && !Object.hasOwn(STOCK_ASPECT, asp)) return fail("bad_input", 400, origin, { field: "aspect" });
+  const sc = asp ? query.get("secs") || "" : "";
+  const secs = !sc ? 0 : /^\d{1,2}(\.\d{1,2})?$/.test(sc) && +sc >= 0.5 && +sc <= 60 ? +sc : -1;
+  if (secs < 0) return fail("bad_input", 400, origin, { field: "secs" });
   if (!env.PEXELS_API_KEY) return fail("not_ready", 503, origin);
   // Oturum şart (Bearer); A9b: pro|enterprise sınırsız (0018). 0018 yok → 403 plan; demo/basic yalnız deneme hakkı kullanılmamışken.
   const a = await account(c);
@@ -1037,9 +1077,12 @@ async function stockRoute(c) {
   const tv = trial && { limit: trial.limit, used: Math.max(0, Math.min(trial.limit, r.n.trial - 1)) };
   const u = new URL(type === "video" ? STOCK_VIDEO_URL : STOCK_URL);
   u.searchParams.set("query", q);
-  u.searchParams.set("per_page", String(STOCK_PER_PAGE));
+  // uyum modunda daha geniş havuz (yine TEK istek); GEN_STOCK_VIDEO_FETCH ile 15..80 arasında ayarlanır
+  const fetchN = asp ? Math.min(80, Math.max(STOCK_PER_PAGE, int(env.GEN_STOCK_VIDEO_FETCH, STOCK_VIDEO_FETCH))) : STOCK_PER_PAGE;
+  const orient = asp ? STOCK_ASPECT_ORIENT[asp] : o;
+  u.searchParams.set("per_page", String(fetchN));
   u.searchParams.set("page", String(page));
-  if (o) u.searchParams.set("orientation", o);
+  if (orient) u.searchParams.set("orientation", orient);
   if (lg) u.searchParams.set("locale", STOCK_LOCALE[lg]);
   // üst akış başarısız: tüm sayaçlar iade (iade yazılamazsa yanıt değişmez), sonra hata
   const iade = async (code, status, extra) => {
@@ -1062,9 +1105,14 @@ async function stockRoute(c) {
   }
   if (type === "video") {
     if (!data || !Array.isArray(data.videos)) return iade("upstream", 502);
-    const videos = data.videos.slice(0, STOCK_PER_PAGE).map(v => stockVideo(v, o)).filter(Boolean);
+    let videos;
+    if (asp) {
+      // sıra anahtarı: katman × 2 + (sahneye yetmiyorsa 1); sort kararlı → eşitlerde Pexels'in alaka sırası korunur
+      const need = secs ? secs + STOCK_SECS_PAD : 0, rank = x => x.fit.tier * 2 + (need && !(x.duration >= need) ? 1 : 0);
+      videos = data.videos.slice(0, fetchN).map(v => stockVideoFit(v, asp)).filter(Boolean).sort((a, b) => rank(a) - rank(b)).slice(0, STOCK_PER_PAGE);
+    } else videos = data.videos.slice(0, STOCK_PER_PAGE).map(v => stockVideo(v, o)).filter(Boolean);
     const total = Number.isFinite(data.total_results) ? data.total_results : videos.length;
-    return json({ ok: true, type, videos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(trial && { stock_trial: tv }) }, 200, origin);
+    return json({ ok: true, type, videos, page, per_page: STOCK_PER_PAGE, total_results: total, next: Boolean(data.next_page) && page < 100, ...(asp && { aspect: asp }), ...(trial && { stock_trial: tv }) }, 200, origin);
   }
   if (!data || !Array.isArray(data.photos)) return iade("upstream", 502);
   const photos = data.photos.slice(0, STOCK_PER_PAGE).map(stockPhoto).filter(Boolean);

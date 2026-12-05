@@ -496,7 +496,7 @@ function oturumKur(u){
   var m=$('#hesap-menu'),hr=m&&$('hr',m);
   if(KULLANICI.admin===true&&m&&!$('#hesap-admin')){var y=el('a',null,t('Yönetim'),{href:'/hesap/admin',id:'hesap-admin'});if(SAYFA==='admin')y.setAttribute('aria-current','page');m.insertBefore(y,hr||null)}
   /* ray: Hesap grubuna Yönetim (admin.html kendi bağlantısını taşır) */
-  var gs=$$('.st-rail .st-grup'),g=gs[gs.length-1];
+  var gs=$$('.st-rail .st-grup'),g=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
   if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin'});var sp=el('span','st-link-ad',t('Yönetim'));ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';ra.appendChild(sp);g.appendChild(ra)}
   planRozet();
   planKutu();
@@ -512,9 +512,12 @@ function planKutu(){
     else{var z=Date.parse(u.trial_ends_at||''),n=isNaN(z)?0:Math.max(1,Math.ceil((z-Date.now())/864e5));
       dur=!n?(en?'Trial':'Deneme sürümü'):en?n+(n===1?' trial day left':' trial days left'):n+' gün deneme kaldı'}
   }else dur=en?'Active plan':'Aktif plan';
+  var tk=$('a[data-teklif]',k),tkHref=tk&&tk.getAttribute('href');
   while(k.firstChild)k.removeChild(k.firstChild);
   k.appendChild(b);k.appendChild(el('p',null,dur));k.classList.add('st-plan');
   if(p!=='enterprise')k.appendChild(el('a','st-plan-btn',en?'Upgrade plan':'Planı yükselt',{href:en?'/en/pricing':'/fiyatlar'}));
+  /* ≤768px'te üst çubuktaki "Teklif al" gizli; menü sayfasında plan kartının altında kalır (ust-hesap.js ile aynı) */
+  if(tkHref)k.appendChild(el('a','st-plan-teklif',en?'Get a quote':'Teklif al',{href:tkHref,'data-teklif':'footer'}));
 }
 /* A15 plan rozeti: /auth/me user.plan (yalnız smc, sunucuda plan alanı varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
    Hesap menüsünde e-postanın altında, Ayarlar'da Ad/E-posta dökümünde ayrı satır. Deneme bittiyse üst çubuktaki Teklif al adresi. */
@@ -543,10 +546,12 @@ function planRozet(){
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
    çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
    ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
-  sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}})}
+  sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
+  /* LinkedIn medya ekleri (studyo-linkedin.js / studyo-kurgu.js): dosyalar IndexedDB 'smc-ek' içinde durur */
+  try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-ek')}catch(e){}}
 /* sahip etiketi: localStorage 'smc-yerel-sahip' = kullanıcı id (metin). /auth/me 200'de ve giriş/kayıt/şifre yanıtında bakılır:
    başka hesabın etiketi varsa önce yerel kayıtlar silinir; etiket yoksa misafir işi korunur. Sonra bu hesabın id'si yazılır. */
 var SAHIP='smc-yerel-sahip',SAHIP_ID=null;

@@ -23,28 +23,36 @@
    Yapışkan brif sütunu: (min-width:1080px) and (min-height:900px). */
 
 :root{
-  /* Yüzey: sayfa zemini, kâğıt, gömük zemin */
-  --bg:#f6fbff;--surface:#ffffff;--sunken:#eaf2f9;
+  /* v2 "komuta merkezi" (b1, 05.12): ADLAR aynı, DEĞERLER yeni. Nötr gri krom + beyaz çalışma yüzeyi;
+     mor yalnız seçim, odak ve "Üret"; birincil düğmeler mürekkep (--eylem). */
+  /* Yüzey: tuval (krom), çalışma yüzeyi, gömük zemin */
+  --bg:#f4f4f6;--surface:#ffffff;--sunken:#ebebef;
   /* Metin: gövde/başlık, ikincil, ipucu-KVKK-yer tutucu; mürekkep düğmenin üstüne gelince */
-  --ink:#0e1c29;--ink2:#3b4a5a;--ink3:#566573;
-  --ink-hover:#223649;
+  --ink:#111114;--ink2:#3f3f46;--ink3:#62626c;
+  --ink-hover:#27272a;
   /* Kenar: line dekoratif (eşiksiz), edge anlam taşır (≥3:1) */
-  --line:#d8dfe5;--edge:#74828f;
+  --line:#e4e4e8;--edge:#85858f;
   /* Vurgu: dolgu, küçük metin/bağlantı ve hover (strong), bilgi notu zemini (soft), düğme metni */
-  --accent:#774be5;--accent-strong:#5a2fd0;--accent-soft:#efe9fd;--on-accent:#ffffff;
+  --accent:#5b3df5;--accent-strong:#4527d6;--accent-soft:#eeebff;--on-accent:#ffffff;
   /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin */
-  --ok:#0b6b4a;--ok-soft:#e3f5ee;--warn:#7a4d00;--warn-soft:#fff3d6;--danger:#b42318;--danger-soft:#fdecea;
-  /* Ters blok: tek anlamı "ekip / hizmet"; içinde --edge yerine --ters-edge */
-  --ters-bg:#0e1c29;--ters-ink:#f6fbff;--ters-ink2:#c5d0db;--ters-accent:#c9b8fb;--ters-edge:#8794a1;
-  /* Odak halkası ve dialog örtüsü; halka 3px, dolgudan 2px açık (§2.1 focus/accent 1,43) */
-  --focus:#5a2fd0;--ortu:rgba(8,18,27,.6);
-  --odak-kalin:3px;--odak-aralik:2px;
+  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#7a4a00;--warn-soft:#fff2d1;--danger:#b3261e;--danger-soft:#fdeceb;
+  /* Ters blok: balon, toast, "ekip / hizmet"; içinde --edge yerine --ters-edge */
+  --ters-bg:#18181b;--ters-ink:#f4f4f5;--ters-ink2:#c8c8d0;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+  /* Odak halkası ve dialog örtüsü; halka 2px, dolgudan 2px açık */
+  --focus:#4527d6;--ortu:rgba(12,12,14,.5);
+  --odak-kalin:2px;--odak-aralik:2px;
   /* Takma adlar: vurgu-hover ve bilgi notu zemini (temayla birlikte değişir) */
   --accent-hover:var(--accent-strong);--info-soft:var(--accent-soft);
+  /* Eylem: birincil (mürekkep) düğme dolgusu, yazısı, hover */
+  --eylem:#18181b;--eylem-ink:#ffffff;--eylem-hover:#2e2e33;
+  /* Tuval (noktalı çalışma zemini) ve segment seçili yüzeyi */
+  --tuval-bg:var(--bg);--tuval-nokta:#d4d4da;--segment-secili:#ffffff;
+  /* Sahne: medya önizleme ve kimlik sayfası tanıtımı; iki temada da koyu */
+  --sahne-bg:#101014;--sahne-yuzey:#1a1a20;--sahne-ink:#f4f4f7;--sahne-ink2:#b4b4c0;--sahne-cizgi:#2c2c33;--sahne-edge:#7a7a86;--sahne-accent:#b9adff;
 
-  /* Gölge: yalnız kâğıt ve dialog; düğmede yalnız --press. Ton ajansın rgba(16,49,77) */
-  --golge-kagit:0 1px 0 rgba(16,49,77,.06),0 12px 30px -16px rgba(16,49,77,.24);
-  --golge-ust:0 24px 60px -20px rgba(16,49,77,.35);
+  /* Gölge: kâğıtta gölge yok (çizgi taşır); üst katman --yuk-3. Düğmede yalnız --press. */
+  --golge-kagit:none;
+  --golge-ust:var(--yuk-3);
   --press:inset 0 -3px 0 rgba(8,18,27,.28);
 
   /* Font yığınları: başlık Manrope, gövde sistem, sayaç eş aralıklı */
@@ -52,7 +60,8 @@
   --govde:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --sayi:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 
-  /* Tip ölçeği (§2.3): fs boyut, lh satır, fw ağırlık, ls harf aralığı; taban 16px, girdi ≥1rem */
+  /* Tip ölçeği (§2.3): fs boyut, lh satır, fw ağırlık, ls harf aralığı; taban 16px, girdi ≥1rem.
+     Panel (üst çubuklu sayfalar ve kimlik) bu ölçeği studyo.css başında sıkıştırır. */
   --fs-h1:clamp(1.5rem,1.05rem + 2vw,2.5rem);--lh-h1:1.12;--fw-h1:800;--ls-h1:-.02em;
   --fs-h2:clamp(1.25rem,1.05rem + .9vw,1.625rem);--lh-h2:1.2;--fw-h2:800;--ls-h2:-.01em;
   --fs-h3:1.125rem;--lh-h3:1.3;--fw-h3:700;--ls-h3:-.01em;
@@ -85,8 +94,8 @@
   --f-sayac:var(--fw-sayac) var(--fs-sayac)/var(--lh-sayac) var(--sayi);
   --f-ust:var(--fw-ust) var(--fs-ust)/var(--lh-ust) var(--sayi);
 
-  /* Köşe: sol üst keskin köşe imzası (--r-kose) yalnız kâğıt, birincil düğme, metin alanı, seçili çip */
-  --r-kose:0;--r-rozet:6px;--r-girdi:10px;--r-dugme:12px;--r-kagit:16px;--r-hap:999px;
+  /* Köşe: rozet 5 · girdi/düğme 8 · kâğıt 12 · hap 999 */
+  --r-kose:0;--r-rozet:5px;--r-girdi:8px;--r-dugme:8px;--r-kagit:12px;--r-hap:999px;
 
   /* Boşluk ölçeği: 4px taban */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:32px;--s8:40px;--s9:56px;
@@ -99,9 +108,11 @@
 
   /* Dokunma hedefi: her etkileşimli öğe en az 44×44; ana düğme 52 */
   --dokunma:44px;--dokunma-ana:52px;
+  /* Denetim boyları (ince işaretçi): standart 32 · küçük 28 · büyük 40; liste satırı 44 */
+  --kontrol:32px;--kontrol-k:28px;--kontrol-b:40px;--satir:44px;
 
-  /* Hareket: süre + eğri; kartlar arası kademe (toplam ≤480ms) */
-  --sure-hizli:150ms;--sure-orta:340ms;--egri:cubic-bezier(.2,.7,.2,1);--kademe:70ms;
+  /* Hareket: süre + eğri; kartlar arası kademe */
+  --sure-hizli:120ms;--sure-orta:200ms;--sure-yavas:260ms;--egri:cubic-bezier(.2,.7,.2,1);--egri-cikis:cubic-bezier(.4,0,1,1);--kademe:30ms;
 
   /* Z katmanları: modal <dialog> üst katmanda açılır, sayı gerekmez */
   --z-taban:0;--z-yapiskan:10;--z-atla:20;--z-bildirim:30;
@@ -112,31 +123,33 @@
 /* Koyu tema: sistem tercihi (açık seçilmediyse) */
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#08121b;--surface:#0e1c29;--sunken:#15273a;
-    --ink:#f6fbff;--ink2:#c5d0db;--ink3:#9aa8b6;
-    --ink-hover:#dbe6f0;
-    --line:#20303f;--edge:#667a8e;
-    --accent:#a88cf4;--accent-strong:#bfa9f8;--accent-soft:#211d47;--on-accent:#0e1c29;
-    --ok:#5fd3a6;--ok-soft:#0f2a22;--warn:#f2bd5b;--warn-soft:#2a2110;--danger:#ff9086;--danger-soft:#2c1513;
-    --ters-bg:#323d68;--ters-ink:#f6fbff;--ters-ink2:#c5d0db;--ters-accent:#c9b8fb;--ters-edge:#8f9bc4;
-    --focus:#bfa9f8;--ortu:rgba(8,18,27,.6);
-    --golge-kagit:0 1px 0 rgba(0,0,0,.4),0 14px 34px -18px rgba(0,0,0,.8);
-    --golge-ust:0 24px 60px -20px rgba(0,0,0,.9);
+    --bg:#0c0c0e;--surface:#141417;--sunken:#1b1b1f;
+    --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
+    --ink-hover:#ffffff;
+    --line:#27272c;--edge:#72727c;
+    --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
+    --ok:#5fd4a0;--ok-soft:#0f2a20;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
+    --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+    --focus:#b9adff;--ortu:rgba(0,0,0,.6);
+    --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
+    --tuval-nokta:#26262d;--segment-secili:#34343d;
+    --sahne-bg:#060607;--sahne-yuzey:#121215;
     color-scheme:dark;
   }
 }
 /* Koyu tema: elle seçim (data-theme="dark") */
 :root[data-theme="dark"]{
-  --bg:#08121b;--surface:#0e1c29;--sunken:#15273a;
-  --ink:#f6fbff;--ink2:#c5d0db;--ink3:#9aa8b6;
-  --ink-hover:#dbe6f0;
-  --line:#20303f;--edge:#667a8e;
-  --accent:#a88cf4;--accent-strong:#bfa9f8;--accent-soft:#211d47;--on-accent:#0e1c29;
-  --ok:#5fd3a6;--ok-soft:#0f2a22;--warn:#f2bd5b;--warn-soft:#2a2110;--danger:#ff9086;--danger-soft:#2c1513;
-  --ters-bg:#323d68;--ters-ink:#f6fbff;--ters-ink2:#c5d0db;--ters-accent:#c9b8fb;--ters-edge:#8f9bc4;
-  --focus:#bfa9f8;--ortu:rgba(8,18,27,.6);
-  --golge-kagit:0 1px 0 rgba(0,0,0,.4),0 14px 34px -18px rgba(0,0,0,.8);
-  --golge-ust:0 24px 60px -20px rgba(0,0,0,.9);
+  --bg:#0c0c0e;--surface:#141417;--sunken:#1b1b1f;
+  --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
+  --ink-hover:#ffffff;
+  --line:#27272c;--edge:#72727c;
+  --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
+  --ok:#5fd4a0;--ok-soft:#0f2a20;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
+  --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+  --focus:#b9adff;--ortu:rgba(0,0,0,.6);
+  --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
+  --tuval-nokta:#26262d;--segment-secili:#34343d;
+  --sahne-bg:#060607;--sahne-yuzey:#121215;
   color-scheme:dark;
 }
 
@@ -154,7 +167,7 @@
 /* Hareket azaltma: süreler sıfıra yakın (.01ms, transitionend yine tetiklenir). Döngülü
    animasyon (iskelet) süreyle değil animation:none ile kapatılır; yoksa hızla titrer. */
 @media (prefers-reduced-motion:reduce){
-  :root{--sure-hizli:.01ms;--sure-orta:.01ms;--kademe:0ms}
+  :root{--sure-hizli:.01ms;--sure-orta:.01ms;--sure-yavas:.01ms;--kademe:0ms}
 }
 
 /* Yüksek karşıtlık (forced-colors): renk tokenları sistem renklerine, gölgeler kalkar.
@@ -173,41 +186,51 @@
   .ters{--focus:Highlight}
 }
 
-/* ---- A8 Stüdyo eki (S2, 23.11): yalnız yeni tokenlar; yukarıdakiler değişmedi ----
-   8px ızgara takma adları, yükselti (3 kademe), odak halkası, kabuk ölçüleri, yüzey ara tonları. */
+/* ---- Stüdyo eki: 8px ızgara takma adları, yükselti (3 kademe), odak halkası, kabuk ölçüleri, yüzey ara tonları ---- */
 :root{
   --g1:8px;--g2:16px;--g3:24px;--g4:32px;--g5:40px;--g6:48px;--g8:64px;
-  --r-s:8px;--r-m:12px;--r-l:16px;--r-xl:20px;
-  --yuk-1:0 1px 2px rgba(16,49,77,.06),0 1px 1px rgba(16,49,77,.04);
-  --yuk-2:0 1px 2px rgba(16,49,77,.05),0 6px 16px -6px rgba(16,49,77,.16);
-  --yuk-3:0 2px 6px rgba(16,49,77,.06),0 24px 48px -16px rgba(16,49,77,.30);
-  --odak-halka:0 0 0 2px var(--bg),0 0 0 4px var(--focus);
-  --st-ust:56px;--rail-en:232px;--rail-dar:72px;--alt-bar:64px;--yaz-en:440px;
-  --yuzey-2:#f0f5fa;--yuzey-hover:#e9f0f7;--cizgi-guclu:#c3ccd5;
-  --iskelet:#e3ebf2;--iskelet-parlak:#f2f6fa;
+  --r-s:6px;--r-m:8px;--r-l:12px;--r-xl:16px;
+  --yuk-1:0 1px 2px rgba(17,17,20,.06);
+  --yuk-2:0 4px 12px -2px rgba(17,17,20,.10),0 1px 2px rgba(17,17,20,.05);
+  --yuk-3:0 16px 40px -12px rgba(17,17,20,.22),0 0 0 1px rgba(17,17,20,.05);
+  --odak-halka:0 0 0 2px var(--surface),0 0 0 4px var(--focus);
+  --st-ust:48px;--rail-en:224px;--rail-dar:56px;--alt-bar:56px;--yaz-en:360px;
+  --yuzey-2:#f7f7f8;--yuzey-hover:#e9e9ec;--cizgi-guclu:#cfcfd6;
+  --iskelet:var(--sunken);--iskelet-parlak:var(--bg);
   --li-mavi:#0a66c2;
 }
+@media (max-width:1279px){:root{--yaz-en:320px}}
+@media (min-width:1680px){:root{--yaz-en:400px}}
+@media (pointer:coarse){:root{--kontrol:44px;--kontrol-k:44px;--kontrol-b:48px}}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --yuk-1:0 1px 2px rgba(0,0,0,.4);
-    --yuk-2:0 1px 2px rgba(0,0,0,.4),0 8px 20px -8px rgba(0,0,0,.7);
-    --yuk-3:0 2px 6px rgba(0,0,0,.5),0 28px 56px -16px rgba(0,0,0,.85);
-    --yuzey-2:#122333;--yuzey-hover:#172b3f;--cizgi-guclu:#2d4154;
-    --iskelet:#172a3c;--iskelet-parlak:#1f3549;
-    --li-mavi:#71b7fb;
+    --yuk-1:0 1px 2px rgba(0,0,0,.5);
+    --yuk-2:0 6px 16px -4px rgba(0,0,0,.6);
+    --yuk-3:0 20px 48px -12px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06);
+    --yuzey-2:#18181c;--yuzey-hover:#232328;--cizgi-guclu:#36363d;
+    --iskelet:var(--sunken);--iskelet-parlak:#232328;
+    --li-mavi:#70b5f9;
   }
 }
 :root[data-theme="dark"]{
-  --yuk-1:0 1px 2px rgba(0,0,0,.4);
-  --yuk-2:0 1px 2px rgba(0,0,0,.4),0 8px 20px -8px rgba(0,0,0,.7);
-  --yuk-3:0 2px 6px rgba(0,0,0,.5),0 28px 56px -16px rgba(0,0,0,.85);
-  --yuzey-2:#122333;--yuzey-hover:#172b3f;--cizgi-guclu:#2d4154;
-  --iskelet:#172a3c;--iskelet-parlak:#1f3549;
-  --li-mavi:#71b7fb;
+  --yuk-1:0 1px 2px rgba(0,0,0,.5);
+  --yuk-2:0 6px 16px -4px rgba(0,0,0,.6);
+  --yuk-3:0 20px 48px -12px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06);
+  --yuzey-2:#18181c;--yuzey-hover:#232328;--cizgi-guclu:#36363d;
+  --iskelet:var(--sunken);--iskelet-parlak:#232328;
+  --li-mavi:#70b5f9;
 }
 @media (forced-colors:active){
   :root:is(*,[data-theme]){
     --yuk-1:none;--yuk-2:none;--yuk-3:none;--odak-halka:0 0 0 3px Highlight;
     --yuzey-2:Canvas;--yuzey-hover:Canvas;--cizgi-guclu:CanvasText;--iskelet:GrayText;--iskelet-parlak:GrayText;--li-mavi:LinkText;
+  }
+}
+/* v2 tokenlarının yüksek karşıtlık karşılığı */
+@media (forced-colors:active){
+  :root:is(*,[data-theme]){
+    --eylem:ButtonText;--eylem-ink:ButtonFace;--eylem-hover:ButtonText;
+    --tuval-nokta:Canvas;--segment-secili:Canvas;
+    --sahne-bg:Canvas;--sahne-yuzey:Canvas;--sahne-ink:CanvasText;--sahne-ink2:CanvasText;--sahne-cizgi:CanvasText;--sahne-edge:CanvasText;--sahne-accent:LinkText;
   }
 }

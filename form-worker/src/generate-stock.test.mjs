@@ -683,3 +683,173 @@ test("E5 (27.11) saatlik tavan: kullanıcı GEN_STOCK_USER_PER_HOUR → 429 scop
   const l = await d.call("?q=b");
   assert.deepEqual([l.status, l.body.scope, l.body.per], [429, "user", undefined]);
 });
+
+// ── 05.12 ?aspect=&secs= uyum modu: sahne oranına uymayan klip düşer, uyanlar öne gelir; aspect yoksa her şey eskisi gibi ──
+const { stockFit, stockVideoFit, STOCK_FIT, STOCK_VIDEO_FETCH } = await import("./generate.js");
+// gerçekçi kip: Pexels bir videonun bütün dosyalarını aynı oranda verir (kısa kenarlar 360..2160)
+const rvideo = (id, w, h, extra = {}, shorts = [360, 540, 720, 1080, 2160]) => {
+  const k = Math.min(w, h);
+  return video(id, { width: w, height: h, video_files: shorts.map(s => vfile(id, Math.round(w * s / k), Math.round(h * s / k))), ...extra });
+};
+const vreply = videos => () => ({ status: 200, body: { page: 1, per_page: 40, total_results: videos.length, videos, next_page: "https://api.pexels.com/videos/search/?page=2" } });
+
+test("05.12 stockFit: sapma katmanları 0,23 / 0,36 / 0,58; vis = kırpmadan sonra görünen pay; bilinmeyen oran/ölçü → null", () => {
+  assert.deepEqual([STOCK_FIT, STOCK_VIDEO_FETCH], [[0.23, 0.36, 0.58], 40]);
+  const f = (w, h, a) => { const x = stockFit(w, h, a); return x && [x.tier, x.vis]; };
+  assert.deepEqual(f(1080, 1920, "9:16"), [0, 1]);
+  assert.deepEqual(f(1080, 1620, "9:16"), [0, 0.84]);   // 2:3
+  assert.deepEqual(f(1080, 1440, "9:16"), [1, 0.75]);   // 3:4
+  assert.deepEqual(f(1080, 1080, "9:16"), [2, 0.56]);   // kare: son çare
+  assert.deepEqual(f(1920, 1080, "9:16"), [3, 0.32]);   // yatay klip dikey sahnede: düşer
+  assert.deepEqual(f(1080, 1350, "4:5"), [0, 1]);
+  assert.deepEqual(f(1080, 1440, "4:5"), [0, 0.94]);    // 3:4
+  assert.deepEqual(f(1080, 1080, "4:5"), [0, 0.8]);
+  assert.deepEqual(f(1080, 1920, "4:5"), [1, 0.7]);     // 9:16 klip 4:5 sahnede: kabul, ama 4:5'e yakın olan önde
+  assert.deepEqual(f(1920, 1080, "4:5"), [3, 0.45]);
+  assert.deepEqual(f(1920, 1080, "16:9"), [0, 1]);
+  assert.deepEqual(f(1440, 1080, "16:9"), [1, 0.75]);   // 4:3
+  assert.deepEqual(f(2520, 1080, "16:9"), [1, 0.76]);   // 21:9
+  assert.deepEqual(f(1080, 1080, "16:9"), [2, 0.56]);
+  assert.deepEqual(f(1080, 1920, "16:9"), [3, 0.32]);
+  assert.deepEqual(f(1080, 1080, "1:1"), [0, 1]);
+  assert.deepEqual(f(1080, 1350, "1:1"), [0, 0.8]);
+  assert.deepEqual(f(1440, 1080, "1:1"), [1, 0.75]);
+  assert.deepEqual(f(1920, 1080, "1:1"), [2, 0.56]);
+  for (const [w, h, a] of [[0, 1080, "9:16"], [1080, 0, "9:16"], ["x", 5, "9:16"], [1080, 1920, "3:2"], [1080, 1920, "__proto__"], [1080, 1920, undefined]]) assert.equal(stockFit(w, h, a), null, String(a));
+});
+
+test("05.12 stockVideoFit dosya seçimi: orana en yakınlar içinde 1080 → 720 → 480+; 1080 üstü asla; ≤30 fps önce; uygun dosya yoksa video düşer", () => {
+  const src = (v, a) => { const x = stockVideoFit(v, a); return x && [x.file.width, x.file.height, x.fit.tier]; };
+  assert.deepEqual(src(rvideo(1, 1080, 1920), "9:16"), [1080, 1920, 0]);
+  assert.deepEqual(src(rvideo(1, 2160, 3840), "9:16"), [1080, 1920, 0]);                          // 4K kaynak: yine 1080
+  assert.deepEqual(src(rvideo(1, 1080, 1920, {}, [360, 540, 720, 2160]), "9:16"), [720, 1280, 0]);
+  assert.deepEqual(src(rvideo(1, 1080, 1920, {}, [360, 540, 2160]), "9:16"), [540, 960, 0]);
+  assert.equal(stockVideoFit(rvideo(1, 1080, 1920, {}, [360, 2160]), "9:16"), null);              // yalnız çok küçük + 4K
+  assert.equal(stockVideoFit(rvideo(1, 1080, 1920, {}, [1440, 2160]), "9:16"), null);
+  assert.deepEqual(src(rvideo(1, 1012, 1800, {}, [720, 1012]), "9:16"), [1012, 1800, 0]);        // ara boy: 900 üstü 1080 sınıfında
+  assert.deepEqual(src(rvideo(1, 1080, 1920, {}, [720, 810]), "9:16"), [810, 1440, 0]);
+  // fps: aynı boyda 30 fps önce; boy sınıfı fps'ten önce gelir
+  const f60 = vfile(1, 1080, 1920, { fps: 60, link: "https://videos.pexels.com/video-files/1/60.mp4" }), f30 = vfile(1, 1080, 1920, { fps: 30, link: "https://videos.pexels.com/video-files/1/30.mp4" });
+  assert.equal(stockVideoFit(video(1, { video_files: [f60, f30] }), "9:16").src, "https://videos.pexels.com/video-files/1/30.mp4");
+  assert.equal(stockVideoFit(video(1, { video_files: [f60, vfile(1, 720, 1280, { fps: 30 })] }), "9:16").src, "https://videos.pexels.com/video-files/1/60.mp4");
+  // karışık oranlı dosyalar (eski fixture): hedef orana uyan dosya seçilir, fit o dosyadan
+  assert.deepEqual(src(video(1), "9:16"), [1080, 1920, 0]);
+  assert.deepEqual(src(video(1), "16:9"), [1920, 1080, 0]);
+  assert.deepEqual(src(rvideo(1, 1080, 1440), "4:5"), [1080, 1440, 0]);
+  assert.equal(stockVideoFit(rvideo(1, 1920, 1080), "9:16"), null);                               // katman 3: düşer
+  // mp4 olmayan / yabancı alan adı / ölçüsüz dosya sayılmaz
+  const kotu = [vfile(1, 1080, 1920, { file_type: "video/webm" }), vfile(1, 1080, 1920, { link: "https://evil.example/a.mp4" }), vfile(1, 0, 1920)];
+  assert.equal(stockVideoFit(video(1, { video_files: kotu }), "9:16"), null);
+  assert.deepEqual(src(video(1, { video_files: [...kotu, vfile(1, 720, 1280)] }), "9:16"), [720, 1280, 0]);
+  for (const v of [null, {}, { id: "1", video_files: [] }, { id: 1 }]) assert.equal(stockVideoFit(v, "9:16"), null);
+  assert.equal(stockVideoFit(rvideo(1, 1080, 1920), "3:2"), null);
+  // yanıt alanları: eski alanlar + fit
+  assert.deepEqual(Object.keys(stockVideoFit(rvideo(1, 1080, 1920), "9:16")).sort(), ["duration", "file", "fit", "height", "id", "poster", "src", "url", "user", "user_url", "width"]);
+});
+
+test("05.12 aspect: üst akışa TEK istek, per_page 40 ve orana göre yön (4:5 → portrait, 1:1 → square, 16:9 → landscape); aspect orientation'ı ezer; yanıt per_page 15 + aspect + fit", async () => {
+  for (const [a, yon] of [["9:16", "portrait"], ["4:5", "portrait"], ["1:1", "square"], ["16:9", "landscape"]]) {
+    const s = setup({ fetch: videoFetch(vreply([rvideo(1, 1080, 1920), rvideo(2, 1920, 1080), rvideo(3, 1080, 1080)])) });
+    const r = await s.call(`?type=video&q=ofis&orientation=landscape&page=3&lang=en&aspect=${encodeURIComponent(a)}&secs=4.5`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(s.calls.length, 1, a);
+    assert.deepEqual(Object.fromEntries(s.calls[0].url.searchParams), { query: "ofis", per_page: "40", page: "3", orientation: yon, locale: "en-US" }, a);
+    assert.deepEqual(Object.keys(r.body).sort(), ["aspect", "next", "ok", "page", "per_page", "total_results", "type", "videos"]);
+    assert.deepEqual([r.body.aspect, r.body.per_page, r.body.page, r.body.next, r.body.total_results], [a, 15, 3, true, 3]);
+    assert.ok(r.body.videos.length >= 1 && r.body.videos.every(v => v.fit && v.fit.tier >= 0 && v.fit.tier <= 2 && v.fit.vis > 0.55 && v.fit.vis <= 1), a);
+    assert.deepEqual([s.usage("su"), s.usage("st"), s.usage("sa")], [[1], [1], [1]], a);
+  }
+  // GEN_STOCK_VIDEO_FETCH 15..80 arasına sıkışır; aspect yoksa hiç okunmaz
+  for (const [env, bek] of [["25", "25"], ["500", "80"], ["5", "15"], ["x", "40"]]) {
+    const s = setup({ env: { GEN_STOCK_VIDEO_FETCH: env }, fetch: videoFetch() });
+    await s.call("?type=video&q=ofis&aspect=9:16");
+    await s.call("?type=video&q=ofis");
+    assert.deepEqual(s.calls.map(c => c.url.searchParams.get("per_page")), [bek, "15"], env);
+  }
+});
+
+test("05.12 aspect doğrulaması: geçersiz aspect/secs → 400 field; Pexels çağrılmaz, sayaç yazılmaz; orientation yine doğrulanır", async () => {
+  const s = setup({ fetch: videoFetch() });
+  for (const a of ["3:2", "9x16", "portrait", "9:16 ", "__proto__", "16:9,1:1"]) {
+    const r = await s.call(`?type=video&q=ofis&aspect=${encodeURIComponent(a)}`);
+    assert.deepEqual([r.status, r.body.error, r.body.field, r.body.charged], [400, "bad_input", "aspect", false], a);
+  }
+  for (const x of ["abc", "0", "0.2", "61", "-3", "1e1", "4,5", "4.555", "100"]) {
+    const r = await s.call(`?type=video&q=ofis&aspect=9:16&secs=${encodeURIComponent(x)}`);
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", "secs"], x);
+  }
+  const o = await s.call("?type=video&q=ofis&aspect=9:16&orientation=diagonal");
+  assert.deepEqual([o.status, o.body.field], [400, "orientation"]);
+  assert.deepEqual([s.calls.length, s.usage("su"), s.usage("st"), s.usage("sa")], [0, [], [], []]);
+  // sınır değerler ve boş secs geçerli
+  for (const x of ["0.5", "60", "3.5", "15", "7.25", ""]) assert.equal((await s.call(`?type=video&q=ofis&aspect=9:16&secs=${x}`)).status, 200, x);
+  // anahtar yokken de doğrulama önce (400), geçerli istek 503
+  const y = setup({ env: { PEXELS_API_KEY: "" }, fetch: videoFetch() });
+  assert.deepEqual([(await y.call("?type=video&q=ofis&aspect=2:1")).status, (await y.call("?type=video&q=ofis&aspect=4:5")).status, y.calls.length], [400, 503, 0]);
+});
+
+test("05.12 aspect: uymayan klip düşer, katmana göre kararlı sıra, en çok 15; geniş havuz sayesinde uygunlar sayfanın sonundan da gelir", async () => {
+  const sira = async (a, videos, ek = "") => {
+    const s = setup({ fetch: videoFetch(vreply(videos)) });
+    const r = await s.call(`?type=video&q=ofis&aspect=${encodeURIComponent(a)}${ek}`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return r.body.videos.map(v => [v.id, v.fit.tier, v.fit.vis]);
+  };
+  const karisik = [rvideo(1, 1920, 1080), rvideo(2, 1080, 1920), rvideo(3, 1080, 1080), rvideo(4, 1080, 1440), rvideo(5, 1080, 1620), rvideo(6, 1080, 1920), rvideo(7, 1080, 1350)];
+  assert.deepEqual(await sira("9:16", karisik), [[2, 0, 1], [5, 0, 0.84], [6, 0, 1], [4, 1, 0.75], [7, 1, 0.7], [3, 2, 0.56]]);
+  assert.deepEqual(await sira("4:5", karisik), [[3, 0, 0.8], [4, 0, 0.94], [5, 0, 0.83], [7, 0, 1], [2, 1, 0.7], [6, 1, 0.7]]);
+  assert.deepEqual(await sira("16:9", [rvideo(1, 1080, 1920), rvideo(2, 1080, 1080), rvideo(3, 1440, 1080), rvideo(4, 1920, 1080), rvideo(5, 2520, 1080)]), [[4, 0, 1], [3, 1, 0.75], [5, 1, 0.76], [2, 2, 0.56]]);
+  assert.deepEqual(await sira("1:1", [rvideo(1, 1920, 1080), rvideo(2, 1440, 1080), rvideo(3, 1080, 1350), rvideo(4, 1080, 1080), rvideo(5, 1080, 1920)]), [[3, 0, 0.8], [4, 0, 1], [2, 1, 0.75], [1, 2, 0.56], [5, 2, 0.56]]);
+  // 40 öğelik havuz: ilk 28'i yatay, son 12'si dikey → dikey sahneye 12 uygun klip (eski kipte ilk 15'in hepsi yataydı)
+  const havuz = Array.from({ length: 40 }, (_, i) => i < 28 ? rvideo(i + 1, 1920, 1080) : rvideo(i + 1, 1080, 1920));
+  assert.deepEqual((await sira("9:16", havuz)).map(x => x[0]), Array.from({ length: 12 }, (_, i) => 29 + i));
+  // 40 uygun klip → ilk 15, Pexels sırası korunur; 40'tan fazlası hiç işlenmez
+  const cok = Array.from({ length: 50 }, (_, i) => rvideo(i + 1, 1080, 1920));
+  assert.deepEqual((await sira("9:16", cok)).map(x => x[0]), Array.from({ length: 15 }, (_, i) => i + 1));
+  const sonda = Array.from({ length: 45 }, (_, i) => i < 40 ? rvideo(i + 1, 1920, 1080) : rvideo(i + 1, 1080, 1920));
+  assert.deepEqual(await sira("9:16", sonda), []);
+  // bozuk öğeler sessizce düşer
+  assert.deepEqual((await sira("9:16", [null, { id: 9 }, rvideo(3, 1080, 1920), "x"])).map(x => x[0]), [3]);
+});
+
+test("05.12 secs: aynı katmanda sahneye yeten (süre ≥ secs + 0,7) klip önce; katman sırası bozulmaz; secs yoksa süreye bakılmaz", async () => {
+  const videos = [rvideo(1, 1080, 1920, { duration: 5 }), rvideo(2, 1080, 1920, { duration: 7 }), rvideo(3, 1080, 1440, { duration: 20 }), rvideo(4, 1080, 1920, { duration: 6 }), rvideo(5, 1080, 1920, { duration: 30 }), rvideo(6, 1080, 1920, { duration: 0 })];
+  const ids = async ek => { const s = setup({ fetch: videoFetch(vreply(videos)) }); return (await s.call("?type=video&q=ofis&aspect=9:16" + ek)).body.videos.map(v => v.id); };
+  assert.deepEqual(await ids(""), [1, 2, 4, 5, 6, 3]);
+  assert.deepEqual(await ids("&secs=6"), [2, 5, 1, 4, 6, 3]);   // 6,7 sn gerekir: 7 ve 30 yeter; 5, 6 ve süresi bilinmeyen arkada; 3:4 klip yine en sonda
+  assert.deepEqual(await ids("&secs=4"), [1, 2, 4, 5, 6, 3]);   // 4,7 sn: süresi bilinen hepsi yeter, bilinmeyen kendi sırasında sonda
+  assert.deepEqual(await ids("&secs=40"), [1, 2, 4, 5, 6, 3]);  // hiçbiri yetmiyor → sıra değişmez, sonuç boşalmaz
+});
+
+test("05.12 aspect yoksa yanıt ve üst akış isteği eskisiyle birebir (secs yok sayılır); fotoğraf araması aspect/secs'i hiç okumaz", async () => {
+  const s = setup({ fetch: videoFetch() });
+  const a = await s.call("?type=video&q=ofis&orientation=portrait&page=2&lang=tr");
+  const b = await s.call("?type=video&q=ofis&orientation=portrait&page=2&lang=tr&secs=abc&aspect=");
+  assert.equal(b.status, 200);
+  assert.deepEqual(b.body, a.body);
+  assert.deepEqual(Object.keys(b.body).sort(), ["next", "ok", "page", "per_page", "total_results", "type", "videos"]);
+  assert.ok(b.body.videos.every(v => !("fit" in v)));
+  assert.deepEqual(Object.fromEntries(s.calls[1].url.searchParams), { query: "ofis", per_page: "15", page: "2", orientation: "portrait", locale: "tr-TR" });
+  const p = setup();
+  const f1 = await p.call("?q=ofis&orientation=square");
+  const f2 = await p.call("?q=ofis&orientation=square&aspect=bozuk&secs=abc");
+  assert.deepEqual([f2.status, f2.body], [200, f1.body]);
+  assert.deepEqual(Object.fromEntries(p.calls[1].url.searchParams), Object.fromEntries(p.calls[0].url.searchParams));
+  assert.equal("aspect" in f2.body, false);
+});
+
+test("05.12 aspect kipinde muhasebe aynı: deneme hakkı tek aramada düşer (ikincisi Pexels'e gitmez); 429/5xx'te sayaçlar iade", async () => {
+  const s = setup({ fetch: videoFetch(vreply([rvideo(1, 1080, 1920)])) });
+  const r = await s.call("?type=video&q=ofis&aspect=9:16&secs=4", { auth: BEARER("demo") });
+  assert.deepEqual([r.status, r.body.stock_trial, r.body.aspect, r.body.videos.length], [200, { limit: 1, used: 0 }, "9:16", 1]);
+  assert.deepEqual([s.usage("su"), s.usage("pt"), s.calls.length], [[1], [1], 1]);
+  const r2 = await s.call("?type=video&q=ofis&aspect=16:9", { auth: BEARER("demo") });
+  assert.deepEqual([r2.status, r2.body.error, r2.body.trial_used, s.calls.length, s.usage("pt")], [403, "plan", true, 1, [1]]);
+  const replies = [{ status: 429, body: "x" }, { status: 500, body: "x" }, new Error("ag"), { status: 200, body: { videos: "yok" } }];
+  const e = setup({ fetch: videoFetch(n => replies[n - 1] || vreply([rvideo(1, 1080, 1920)])()) });
+  assert.deepEqual((await e.call("?type=video&q=ofis&aspect=4:5")).body, { ok: false, error: "limit", charged: false, scope: "global" });
+  for (let i = 0; i < 3; i++) assert.deepEqual((await e.call("?type=video&q=ofis&aspect=4:5")).body, { ok: false, error: "upstream", charged: false });
+  assert.deepEqual([e.usage("su"), e.usage("st"), e.usage("sa")], [[0], [0], [0]]);
+  assert.equal((await e.call("?type=video&q=ofis&aspect=4:5")).status, 200);
+  assert.deepEqual([e.usage("su"), e.usage("st"), e.usage("sa"), e.calls.length], [[1], [1], [1], 5]);
+});

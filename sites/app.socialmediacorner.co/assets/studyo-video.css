@@ -1,0 +1,241 @@
+/* studyo-video.css — Kısa video sayfası (v2)
+   Üretimden önce: solda düz, yapışkan denetçi (form) + sağda noktalı tuval.
+   Üretimden sonra (body[data-kip=kompakt]): 44px özet şeridi + iki temada da koyu sahne + altında düzenleme kartları.
+   Yalnız body[data-studyo="video"] kapsamı. Çekirdek (studyo.css) kurallarını ezmek için seçiciler #icerik ile başlar. */
+
+/* ---------- 0 · sayfa iskeleti ---------- */
+body[data-studyo="video"] #icerik{max-width:none;padding-top:0;padding-inline:0}
+/* h1 + tanıtım DOM'da kalır (ekran okuyucu + kilitli ifade), göze görünmez */
+body[data-studyo="video"] #icerik .st-bas{position:absolute;width:1px;height:1px;max-width:none;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+body[data-studyo="video"] #icerik .st-izgara,
+body[data-studyo="video"] #icerik .st-izgara:has(#studyo-medya){display:flex;flex-direction:column;align-items:stretch;gap:0;max-width:none;margin:0}
+body[data-studyo="video"] #icerik .st-alt-bilgi{max-width:none;margin:0;padding:16px var(--st-kenar) 0;border-top:1px solid var(--line)}
+body[data-studyo="video"] #icerik>noscript>p{margin:16px var(--st-kenar)}
+
+/* ---------- 1 · denetçi: form denetimleri (tam kip + çekmece ortak) ---------- */
+body[data-studyo="video"] #icerik #form{--vd-ic:16px;gap:14px;padding:var(--vd-ic) var(--vd-ic) 0}
+body[data-studyo="video"] #icerik #form .st-cek-bas{top:calc(-1 * var(--vd-ic));margin:calc(-1 * var(--vd-ic)) calc(-1 * var(--vd-ic)) 0;padding:8px var(--vd-ic)}
+body[data-studyo="video"] #icerik #form .st-alan{display:flex;flex-direction:column;gap:6px}
+body[data-studyo="video"] #icerik #form textarea.st-konu{min-height:76px;resize:vertical}
+body[data-studyo="video"] #icerik #form .st-alt .ipucu{margin:0}
+/* bölüm etiketleri: küçük, büyük harf, sakin */
+body[data-studyo="video"] #icerik #form>.cipler>legend,
+body[data-studyo="video"] #icerik #form .st-acilir-ic .cipler>legend{margin-bottom:6px;font:600 .6875rem/1.4 var(--govde);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+
+/* Oran + Sahne görselleri: bölmeli çubuk yerine seçim kartları */
+body[data-studyo="video"] #icerik #form #oran-secim .st-bolum,
+body[data-studyo="video"] #icerik #form #gorsel-secim .st-bolum{gap:6px;padding:0;border-radius:0;background:transparent}
+body[data-studyo="video"] #icerik #form #oran-secim .st-bolum{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-studyo="video"] #icerik #form #oran-secim .cip label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{min-height:50px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:600 .8125rem/1.25 var(--govde);transition:border-color .12s,background-color .12s}
+body[data-studyo="video"] #icerik #form #oran-secim .cip label{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-content:center;align-items:center;justify-items:start;padding:7px 10px;text-align:left}
+body[data-studyo="video"] #icerik #form #oran-secim .cip label small{grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* oran simgesi: seçilen biçimin küçük çerçevesi */
+body[data-studyo="video"] #icerik #form #oran-secim .cip label::before{content:"";grid-column:1;grid-row:1/3;justify-self:center;width:11px;height:20px;border:1.5px solid currentColor;border-radius:3px;color:var(--ink3)}
+body[data-studyo="video"] #icerik #form #oran-secim label[for="o-11"]::before{width:16px;height:16px}
+body[data-studyo="video"] #icerik #form #oran-secim label[for="o-45"]::before{width:15px;height:19px}
+body[data-studyo="video"] #icerik #form #oran-secim label[for="o-169"]::before{width:22px;height:12px}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip label{padding:7px 6px;gap:2px}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:hover+label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:not([aria-disabled="true"]):hover+label{border-color:var(--edge);background:var(--yuzey-2)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label small{color:var(--ink2)}
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input[aria-disabled="true"]+label{border-style:dashed;border-color:var(--line);background:transparent;color:var(--ink2);box-shadow:none}
+body[data-studyo="video"] #icerik #form #oran-secim .cip input:focus-visible+label,
+body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:focus-visible+label{border-color:var(--focus);box-shadow:var(--odak-halka)}
+body[data-studyo="video"] #icerik #form .st-gorsel-not{margin:6px 0 0}
+
+/* açılır satırlar: kenardan kenara çizgili denetçi satırı */
+body[data-studyo="video"] #icerik #form>details.st-acilir{margin:0 calc(-1 * var(--vd-ic));padding:0 var(--vd-ic);border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+body[data-studyo="video"] #icerik #form>details.st-acilir+details.st-acilir{margin-top:-14px}
+body[data-studyo="video"] #icerik #form>details.st-acilir>summary{min-height:42px}
+body[data-studyo="video"] #icerik #form>details.st-acilir[open]{padding-bottom:14px}
+body[data-studyo="video"] #icerik #form>details.st-acilir .st-acilir-ic{padding-top:4px;gap:12px}
+body[data-studyo="video"] #icerik #form .st-ornek-acik{margin:0;font-size:.75rem;line-height:1.45;color:var(--ink3)}
+/* marka sesi */
+body[data-studyo="video"] #icerik #form .ses-satir{gap:6px;margin:-14px calc(-1 * var(--vd-ic)) 0;padding:12px var(--vd-ic) 0;border-top:1px solid var(--line)}
+body[data-studyo="video"] #icerik #form .ses-secim{flex-wrap:wrap;gap:6px 10px}
+body[data-studyo="video"] #icerik #form .ses-secim label{font:600 .8125rem/1.4 var(--govde);color:var(--ink)}
+body[data-studyo="video"] #icerik #form .ses-secim .ses-sec{flex:1 1 160px;min-width:0}
+body[data-studyo="video"] #icerik #form .ses-durum{font-size:.75rem;color:var(--ink3)}
+/* gönder: denetçinin altına yapışık */
+body[data-studyo="video"] #icerik #form .st-gonder{position:sticky;bottom:0;z-index:2;gap:8px;margin:auto calc(-1 * var(--vd-ic)) 0;padding:12px var(--vd-ic) calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+body[data-studyo="video"] #icerik #form .st-gonder .st-uret{width:100%}
+body[data-studyo="video"] #icerik #form .st-gonder #form-not:empty{display:none}
+body[data-studyo="video"] #icerik #form .st-kvkk{margin:0;font-size:.6875rem;line-height:1.4;color:var(--ink3)}
+
+/* ---------- 2 · tam kip (üretimden önce) ---------- */
+body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:none;padding-inline:max(var(--vd-ic),calc((100% - 640px) / 2))}
+body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form>details.st-acilir,
+body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .ses-satir,
+body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .st-gonder{margin-inline:0;padding-inline:0}
+/* tuval */
+body[data-studyo="video"] #icerik .st-onizle{display:flex;flex-direction:column;min-width:0;padding:16px;background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}
+body[data-studyo="video"] #icerik .st-onizle>*{min-width:0}
+
+@media (min-width:1024px){
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara,
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik .st-izgara:has(#studyo-medya){display:grid;grid-template-columns:var(--yaz-en) minmax(0,1fr);align-items:stretch;min-height:calc(100vh - var(--st-ust));min-height:calc(100dvh - var(--st-ust))}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;border-bottom:0;border-right:1px solid var(--line);padding-inline:var(--vd-ic)}
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form>details.st-acilir,
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .ses-satir,
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .st-gonder{margin-inline:calc(-1 * var(--vd-ic));padding-inline:var(--vd-ic)}
+  body[data-studyo="video"] #icerik .st-onizle{padding:24px}
+}
+
+/* ---------- 3 · boş durum: örnek sahne + başlık + örnek istemler ---------- */
+body[data-studyo="video"] #icerik #d-bos{width:100%;max-width:860px;min-height:0;margin:auto;padding:8px 0;border:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;text-align:left}
+body[data-studyo="video"] #icerik #d-bos>.st-simge{display:none}
+body[data-studyo="video"] #icerik #d-bos>h2{order:1;margin:0;font:600 1.375rem/1.2 var(--baslik);letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
+body[data-studyo="video"] #icerik #d-bos>p{order:2;max-width:46ch;margin:0;font-size:.875rem;line-height:1.5;color:var(--ink2)}
+body[data-studyo="video"] #icerik #d-bos>.st-ornekler{order:3;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:none;margin:10px 0 0}
+body[data-studyo="video"] #icerik #d-bos .st-ornekler-ad{margin:0 0 2px;font:600 .6875rem/1.4 var(--govde);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);text-align:left}
+body[data-studyo="video"] #icerik #d-bos .st-ornek{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:500 .8125rem/1.35 var(--govde);text-align:left;white-space:normal;cursor:pointer;transition:border-color .12s,background-color .12s,transform .12s}
+body[data-studyo="video"] #icerik #d-bos .st-ornek>.ikon{flex:none;width:16px;height:16px;color:var(--accent)}
+body[data-studyo="video"] #icerik #d-bos .st-ornek>span{flex:1 1 auto;min-width:0}
+body[data-studyo="video"] #icerik #d-bos .st-ornek::after{content:"";flex:none;width:7px;height:7px;margin-right:2px;border-top:1.5px solid var(--ink3);border-right:1.5px solid var(--ink3);transform:rotate(45deg);transition:transform .12s}
+body[data-studyo="video"] #icerik #d-bos .st-ornek:hover{border-color:var(--edge);background:var(--yuzey-2)}
+body[data-studyo="video"] #icerik #d-bos .st-ornek:hover::after{transform:translateX(2px) rotate(45deg)}
+body[data-studyo="video"] #icerik #d-bos .st-ornek:focus-visible{outline:none;border-color:var(--focus);box-shadow:var(--odak-halka)}
+/* örnek önizleme: iki temada da koyu sahne kartı */
+body[data-studyo="video"] #icerik #d-bos .kr-ornek{order:4;align-self:center;width:auto;max-width:none;margin:14px 0 0;padding:14px 14px 8px;gap:8px;border-radius:20px;background:var(--sahne-bg);box-shadow:var(--yuk-2);color-scheme:dark;--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:#9c9ca6;--sunken:#22222a;--yuzey-hover:#2a2a33;--focus:var(--sahne-accent);--odak-halka:0 0 0 2px var(--sahne-bg),0 0 0 4px var(--sahne-accent)}
+body[data-studyo="video"] #icerik #d-bos .kr-ornek-cerceve{width:clamp(168px,calc((100vh - var(--st-ust) - 210px) * .5625),264px);border-radius:12px;box-shadow:0 0 0 1px var(--sahne-cizgi)}
+body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt{max-width:264px;font-size:.6875rem;color:#9c9ca6}
+body[data-studyo="video"] #icerik #d-bos .kr-ornek-alt>span{min-width:0}
+@container kr (min-width:600px){
+  body[data-studyo="video"] #icerik #d-bos{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:none;column-gap:clamp(24px,5cqw,56px);row-gap:10px;align-items:start;align-content:normal}
+  body[data-studyo="video"] #icerik #d-bos>h2{grid-area:2/2/3/3;font-size:1.625rem}
+  body[data-studyo="video"] #icerik #d-bos>p{grid-area:3/2/4/3}
+  body[data-studyo="video"] #icerik #d-bos>.st-ornekler{grid-area:4/2/5/3;max-width:440px;margin-top:14px}
+  body[data-studyo="video"] #icerik #d-bos .kr-ornek{grid-area:1/1/-1/2;align-self:center;margin:0}
+}
+
+/* ---------- 4 · yükleniyor: koyu sahnede iskelet kareler ---------- */
+body[data-studyo="video"] #icerik #d-yuk{width:100%;max-width:680px;min-height:0;margin:auto;padding:20px;gap:14px;border:0;border-radius:20px;background:var(--sahne-bg);box-shadow:var(--yuk-2);color:var(--sahne-ink);color-scheme:dark;--surface:var(--sahne-yuzey);--sunken:#22222a;--yuzey-hover:#2a2a33;--ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:#9c9ca6;--line:var(--sahne-cizgi);--edge:var(--sahne-edge);--accent:var(--sahne-accent);--focus:var(--sahne-accent);--odak-halka:0 0 0 2px var(--sahne-bg),0 0 0 4px var(--sahne-accent)}
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust p{margin:0;color:var(--sahne-ink);font:600 .9375rem/1.35 var(--govde)}
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-sure{margin:0;font-size:.75rem;color:#9c9ca6}
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-sure:empty{display:none}
+body[data-studyo="video"] #icerik #d-yuk .isk-izgara{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body[data-studyo="video"] #icerik #d-yuk .isk-kutu{height:auto;aspect-ratio:9/16;border-radius:10px}
+body[data-studyo="video"]:has(#o-11:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:1}
+body[data-studyo="video"]:has(#o-45:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:4/5}
+body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .isk-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-studyo="video"]:has(#o-169:checked) #icerik #d-yuk .isk-kutu{aspect-ratio:16/9}
+body[data-studyo="video"] #icerik #d-yuk #yuk-vazgec{align-self:flex-start}
+
+/* ---------- 5 · hata + duvar: tuvalde ortalı kart ---------- */
+body[data-studyo="video"] #icerik #d-hata{width:100%;max-width:460px;min-height:0;margin:auto;padding:28px;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--yuk-1);text-align:left}
+body[data-studyo="video"] #icerik #d-hata>h2{margin:0;font:600 1.125rem/1.3 var(--baslik)}
+body[data-studyo="video"] #icerik #d-hata>p{margin:0;max-width:none}
+body[data-studyo="video"] #icerik #d-hata .st-hata-alt{width:100%;margin-top:6px}
+body[data-studyo="video"] #icerik #d-duvar{width:100%;max-width:920px;min-height:0;margin:auto;padding:24px;border-radius:16px;box-shadow:var(--yuk-1)}
+body[data-studyo="video"] #icerik #d-duvar>h2{margin:0;font:600 1.25rem/1.3 var(--baslik);letter-spacing:-.01em}
+body[data-studyo="video"] #icerik #d-duvar .st-duvar-ic{width:100%;gap:12px}
+body[data-studyo="video"] #icerik #d-duvar .cikis{border-radius:12px;box-shadow:none}
+@container kr (max-width:719px){
+  body[data-studyo="video"] #icerik #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- 6 · kompakt kip: özet şeridi ---------- */
+body[data-studyo="video"][data-kip="kompakt"] #icerik .st-brif{display:block;position:sticky;top:var(--st-ust);z-index:var(--z-yapiskan);margin:0;padding:0 var(--st-kenar);border-bottom:1px solid var(--line);background:var(--surface)}
+body[data-studyo="video"] #icerik .st-brif-ic{flex-wrap:nowrap;gap:12px;max-width:none;min-height:44px;margin:0;padding:6px 0;border:0;border-radius:0;background:transparent}
+body[data-studyo="video"] #icerik .st-brif-bilgi{flex:1 1 auto;flex-direction:row;align-items:center;gap:12px;min-width:0}
+body[data-studyo="video"] #icerik .st-brif-konu{flex:0 1 auto;min-width:0;max-width:46ch;font:600 .8125rem/1.3 var(--govde)}
+body[data-studyo="video"] #icerik .st-brif-cip{flex:1 1 0;flex-wrap:nowrap;gap:4px;min-width:0;overflow:hidden}
+body[data-studyo="video"] #icerik .st-brif-c{flex:none;padding:2px 7px;border-radius:6px;background:var(--sunken);color:var(--ink2);font:500 .6875rem/1.45 var(--govde);white-space:nowrap}
+body[data-studyo="video"] #icerik .st-brif-degisti{flex:none;font-size:.75rem}
+body[data-studyo="video"] #icerik .st-brif-d{min-height:var(--kontrol);padding:0 12px}
+body[data-studyo="video"] #icerik .st-brif-bedel{background:color-mix(in srgb,currentColor 16%,transparent)}
+@media (max-width:768px){
+  body[data-studyo="video"] #icerik .st-brif-cip{display:none}
+  body[data-studyo="video"] #icerik .st-brif-ic{gap:8px}
+  body[data-studyo="video"] #icerik .st-brif-d{padding:0 10px}
+}
+@media (max-width:480px){
+  body[data-studyo="video"] #icerik .st-brif-ic{flex-wrap:wrap}
+  body[data-studyo="video"] #icerik .st-brif-bilgi{flex-basis:100%}
+  body[data-studyo="video"] #icerik .st-brif-eylem{flex:1 1 auto}
+  body[data-studyo="video"] #icerik .st-brif-eylem .st-brif-d{flex:1 1 0}
+}
+
+/* ---------- 7 · sonuç: koyu sahne + düzenleme kartları ---------- */
+body[data-studyo="video"] #icerik .st-onizle:has(>#d-sonuc:not([hidden])){padding:0;background:var(--bg)}
+body[data-studyo="video"] #icerik #d-sonuc{display:flex;flex-direction:column;gap:0;width:100%}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:0;padding:6px var(--st-kenar);background:var(--sahne-bg);color:var(--sahne-ink)}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust h2{margin:0;font:600 .8125rem/1.3 var(--govde);letter-spacing:0;color:var(--sahne-ink2)}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust .btn{background:transparent;border-color:var(--sahne-cizgi);color:var(--sahne-ink)}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust .btn:hover{background:#2a2a33}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust .btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--sahne-bg),0 0 0 4px var(--sahne-accent)}
+body[data-studyo="video"] #icerik #studyo-medya{display:flex;flex-direction:column;gap:0;margin:0;padding:0;border:0;background:transparent}
+body[data-studyo="video"] #icerik #studyo-medya .kr{margin:0}
+body[data-studyo="video"] #icerik #studyo-medya .kr-izgara{display:block}
+/* sahne: iki temada da koyu; belirteçler yerinde yeniden eşlenir */
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{color-scheme:dark;
+  --bg:var(--sahne-bg);--surface:var(--sahne-yuzey);--sunken:#22222a;--yuzey-2:#1f1f26;--yuzey-hover:#2a2a33;
+  --ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:#9c9ca6;--line:var(--sahne-cizgi);--edge:var(--sahne-edge);
+  --accent:var(--sahne-accent);--accent-strong:#cfc6ff;--accent-soft:#221d44;--on-accent:#0c0c0e;--focus:var(--sahne-accent);
+  --eylem:#f4f4f5;--eylem-hover:#ffffff;--eylem-ink:#0c0c0e;--ters-bg:#000;--segment-secili:#2c2c36;--danger:#ff8f85;
+  --odak-halka:0 0 0 2px var(--sahne-bg),0 0 0 4px var(--sahne-accent);
+  display:flex;flex-direction:column;gap:16px;margin:0;padding:8px max(var(--st-kenar),calc((100% - 1120px) / 2)) 28px;border:0;border-radius:0;background:var(--sahne-bg);color:var(--sahne-ink);box-shadow:none}
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>*{min-width:0}
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{border-radius:14px;box-shadow:0 0 0 1px var(--sahne-cizgi),0 24px 60px -24px rgba(0,0,0,.8)}
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-aktar{padding:14px;border:1px solid var(--sahne-cizgi);border-radius:12px;background:var(--sahne-yuzey);box-shadow:none}
+body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-baslik{color:var(--sahne-ink2)}
+@container kr (min-width:900px){
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k{display:grid;grid-template-columns:minmax(0,auto) minmax(320px,420px);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:clamp(28px,4cqw,56px);row-gap:14px;justify-content:center;align-items:start;padding-top:12px}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>*{grid-column:2}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-oyn-sar{grid-column:1;grid-row:1/span 4;align-self:start}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-sahne-ust{grid-row:1;padding-top:6px}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-eylem{grid-row:2}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-serit{grid-row:3}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k>.kr-aktar{grid-row:4}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k .kr-cerceve{--kr-pay:300px}
+}
+/* düzenleme paneli: açık tuvalde kartlar */
+body[data-studyo="video"] #icerik .st-onizle .kr-panel{display:flex;flex-direction:column;gap:10px;margin:0;padding:20px max(var(--st-kenar),calc((100% - 1120px) / 2)) 8px}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup{margin:0;padding:2px 16px;border:1px solid var(--line);border-radius:var(--r-kagit);background:var(--surface)}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup[open]{padding-bottom:16px}
+body[data-studyo="video"] #icerik .st-onizle .kr-panel>details.kr-grup>summary{min-height:44px;font:600 .875rem/1.3 var(--govde)}
+body[data-studyo="video"] #icerik #studyo-medya>.st-motor-yer,
+body[data-studyo="video"] #icerik #studyo-medya>#sb-yer{margin:16px max(var(--st-kenar),calc((100% - 1120px) / 2)) 0}
+body[data-studyo="video"] #icerik #d-sonuc>.not{margin:8px max(var(--st-kenar),calc((100% - 1120px) / 2)) 0}
+body[data-studyo="video"] #icerik #d-sonuc>.not:empty{display:none}
+/* yüzen araç çubuğu */
+@media (min-width:769px){
+  body[data-studyo="video"] #icerik #studyo-medya>.st-arac{position:sticky;bottom:calc(16px + var(--cerez-h,0px));z-index:5;display:flex;flex-wrap:nowrap;gap:6px;width:fit-content;max-width:calc(100% - 2 * var(--st-kenar));margin:16px auto 20px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--yuk-2)}
+  body[data-studyo="video"] #icerik #studyo-medya>.st-arac .btn{flex:none}
+}
+
+/* ---------- 8 · hareket + zorlanmış renkler ---------- */
+@media (prefers-reduced-motion:reduce){
+  body[data-studyo="video"] #icerik #d-bos .st-ornek,
+  body[data-studyo="video"] #icerik #d-bos .st-ornek::after,
+  body[data-studyo="video"] #icerik #form .cip label{transition:none}
+  body[data-studyo="video"] #icerik #d-bos .st-ornek:hover::after{transform:rotate(45deg)}
+}
+@media (forced-colors:active){
+  body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label,
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText;box-shadow:none}
+  body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label small,
+  body[data-studyo="video"] #icerik #form #gorsel-secim .cip input:checked+label small,
+  body[data-studyo="video"] #icerik #form #oran-secim .cip input:checked+label::before{color:HighlightText;background:transparent}
+  body[data-studyo="video"] #icerik .st-onizle{background:Canvas}
+}
+/* b2: yükleme başlığı, sınır kartı iki sütun, programatik başlık odağı */
+body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust{min-height:28px}
+body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust h2:focus,body[data-studyo="video"] #icerik #d-sonuc .st-sonuc-ust h2:focus-visible{outline:none;box-shadow:none}
+@container kr (min-width:720px){
+  body[data-studyo="video"] #icerik #d-duvar .st-duvar-ic{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+}
+/* b3: dikey olmayan oranlarda oynatıcı sütunu açık genişlik alır (auto sütunda %100 çöküyordu) */
+@container kr (min-width:900px){
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="1:1"]){grid-template-columns:minmax(0,max(388px,calc(100dvh - 300px))) minmax(320px,420px)}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="4:5"]){grid-template-columns:minmax(0,max(388px,calc((100dvh - 300px) * .8))) minmax(320px,420px)}
+  body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k:has(.kr-cerceve[data-aspect="16:9"]){grid-template-columns:minmax(0,max(388px,calc((100dvh - 300px) * 16 / 9))) minmax(300px,360px)}
+}
+@media print{
+  body[data-studyo="video"] #icerik .st-onizle{background:none;padding:0}
+}
