@@ -73,10 +73,10 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "ap17", "studyo-kabuk.js": "ap17", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
+    "studyo.css": "b1", "studyo-kabuk.js": "ap17", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
     "studyo-blog.js": "ap9", "studyo-linkedin.js": "ap10", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "ap21", "ust-hesap.js": "ap11", "studyo-hesap.css": "ap10",
-    "panel.css": "ak3", "studyo-kuyruk.css": "ak7", "studyo-linkedin.css": "ap1", "theme.js": "ak1", "smc-admin.css": "a20",
+    "smc-hesap.js": "ap21", "ust-hesap.js": "ap11", "studyo-hesap.css": "b1",
+    "panel.css": "b1", "studyo-kuyruk.css": "b1", "studyo-linkedin.css": "b2", "theme.js": "b1", "smc-admin.css": "a22",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -107,7 +107,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const PANEL = oku("assets/panel.js"), TEMA = oku("assets/theme.js");
   assert.deepEqual(PANEL.match(/\/assets\/panel\.css[^'"]*/g), ["/assets/panel.css", "/assets/panel.css?v=" + beklenen["panel.css"]]);
   assert.ok(PANEL.includes(`link[rel="stylesheet"][href^="/assets/panel.css"]`));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=ak3"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=b1"]);
   assert.ok(TEMA.includes(`document.querySelector('script[src^="/assets/panel.js"]')`));
 });
 

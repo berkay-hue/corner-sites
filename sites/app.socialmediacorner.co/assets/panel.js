@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=ak3';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=b1';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -231,11 +231,30 @@
   };
   function ckAl(){try{return localStorage.getItem(CK)}catch(e){return null}}
   function ckYaz(v){try{localStorage.setItem(CK,v)}catch(e){/* depolama kapalı */}}
+  /* Ray altındaki hak ölçeri: üst çubuktaki #hak-yazi ("3 / 10 …") metnini izler; sayı yoksa gizli kalır.
+     Yalnız okur — hak-cip.js / ust-hesap.js sözleşmesine dokunmaz. */
+  function kota(){
+    var k=d.getElementById('ray-kota'),ky=d.getElementById('ray-kota-yazi'),h=d.getElementById('hak'),hy=d.getElementById('hak-yazi');
+    if(!k||!ky||!h||!hy)return;
+    function yaz(){
+      var t=(hy.textContent||'').replace(/\s+/g,' ').trim(),m=t.match(/(\d+)\s*\/\s*(\d+)/);
+      if(h.getAttribute('data-hak')==='?'||!m||!(+m[2]>0)){k.hidden=true;return}
+      var o=Math.max(0,Math.min(1,(+m[1])/(+m[2])));
+      if(ky.textContent!==t)ky.textContent=t;
+      k.style.setProperty('--kota-oran',String(o));
+      if(o===0)k.setAttribute('data-az','0');else if(o<=.25)k.setAttribute('data-az','1');else k.removeAttribute('data-az');
+      k.hidden=false;
+    }
+    yaz();
+    if(window.MutationObserver)new MutationObserver(yaz).observe(h,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-hak']});
+  }
+
   function cerez(){
     /* body yoksa (ör. giris-kapisi.js <head>'de yönlendirdi, eski belge yarım kaldı) bant kurulmaz */
     if(!d.body||d.querySelector('.ckb'))return;
     var bar=null,bosluk=null,simdi=null,donus=null,ro=null;
-    function boy(){if(bar&&bosluk&&!bar.hidden)bosluk.style.height=Math.ceil(bar.getBoundingClientRect().height+16)+'px'}
+    /* şerit çalışma alanının altına oturur: boşluk = şerit boyu; --cerez-h alta yapışan öğeler (üret çubuğu, bildirim) için */
+    function boy(){if(!bar||!bosluk||bar.hidden)return;var v=Math.ceil(bar.getBoundingClientRect().height);bosluk.style.height=v+'px';r.style.setProperty('--cerez-h',v+'px')}
     function kur2(){
       bar=el('section','ckb');bar.hidden=true;
       bar.setAttribute('aria-label',CT.label);
@@ -269,7 +288,7 @@
     function gizle(odakGeri){
       if(!bar||bar.hidden)return;
       var icerde=bar.contains(d.activeElement);
-      bar.hidden=true;bosluk.hidden=true;r.classList.remove('ckb-acik');
+      bar.hidden=true;bosluk.hidden=true;r.classList.remove('ckb-acik');r.style.removeProperty('--cerez-h');
       if(odakGeri&&icerde&&donus&&d.contains(donus))donus.focus();
       donus=null;
     }
@@ -304,7 +323,7 @@
     var b=dugme();if(!b)return;
     var hedef=d.getElementById(b.getAttribute('aria-controls')||'');
     if(!hedef)return;
-    if(hedef.classList.contains('st-rail'))railKur(b,hedef);
+    if(hedef.classList.contains('st-rail')){railKur(b,hedef);kota()}
     else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();

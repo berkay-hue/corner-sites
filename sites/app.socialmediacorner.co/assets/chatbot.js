@@ -721,7 +721,7 @@ window.smcBotBasla=function(api){
     R.mod=h('div',{class:'cb-mod-kap'});
     R.sekmeler=h('div',{class:'cb-sekmeler',role:'tablist','aria-label':T('Chatbot bölümleri','Chatbot sections')});
     R.panel=h('div',{class:'cb-panel',role:'tabpanel',tabindex:'-1'});
-    ana.appendChild(R.ust);ana.appendChild(R.kota);ana.appendChild(R.mod);ana.appendChild(R.sekmeler);ana.appendChild(R.panel);
+    ana.appendChild(R.ust);ana.appendChild(h('div',{class:'cb-serit'},R.mod,R.kota));ana.appendChild(R.sekmeler);ana.appendChild(R.panel);
 
     /* alt kayıt çubuğu (≤768 ve <1100 test düğmesi) */
     var d1=h('p',{class:'cb-durum',role:'status'});R.durumlar.push(d1);
@@ -764,18 +764,20 @@ window.smcBotBasla=function(api){
       if(kirli())kaydet(true).then(function(ok){if(ok)git()});else git();
     },{ik:'arti','aria-describedby':dolu?limId:null});
     if(dolu)yeniB.setAttribute('aria-disabled','true');
+    var akt=anahtar(T('Bot açık','Bot on'),!!b.aktif,function(v){S.tas.aktif=v;degisti()});
+    var k2=dugme('btn-ana cb-kaydet-ust',T('Kaydet','Save'),function(){kaydet(true)});R.kaydetler.push(k2);
+    var limNot=dolu&&S.kota&&S.kota.bot?h('span',{class:'ipucu cb-limit',id:limId,text:f(T('Planında en çok {n} bot','Bot limit on your plan: {n}'),{n:S.kota.bot.limit})}):null;
     var satir1=h('div',{class:'cb-ust-1'},
       h('div',{class:'alan-k cb-bot-alan'},h('label',{class:'etiket','for':selId,text:T('Bot','Bot')}),sel),
-      h('div',{class:'cb-yeni'},yeniB,dolu&&S.kota&&S.kota.bot?h('span',{class:'ipucu',id:limId,text:f(T('Planında en çok {n} bot','Your plan allows {n} bots'),{n:S.kota.bot.limit})}):null));
+      h('div',{class:'cb-yeni'},yeniB),
+      h('div',{class:'cb-ust-eylem'},akt,k2));
     R.ust.appendChild(satir1);
     if(sinirDisi(b.id))R.ust.appendChild(h('p',{class:'cb-uyari-satir'},h('span',{class:'rozet rozet-uyari',text:T('Plan sınırı dışında','Outside plan limit')}),
       h('span',{text:T('Bu bot planının bot sınırını aştığı için çalışmıyor.','This bot is off because it is over your plan\'s bot limit.')}),
       h('a',{href:PLANLAR,text:T('Planlar','Plans')})));
     R.rozetler=h('div',{class:'cb-rozetler'});
-    var akt=anahtar(T('Bot açık','Bot on'),!!b.aktif,function(v){S.tas.aktif=v;degisti()});
-    var k2=dugme('btn-ana cb-kaydet-ust',T('Kaydet','Save'),function(){kaydet(true)});R.kaydetler.push(k2);
     var d2=h('p',{class:'cb-durum cb-durum-ust',role:'status'});R.durumlar.push(d2);
-    R.ust.appendChild(h('div',{class:'cb-ust-2'},R.rozetler,akt,h('div',{class:'cb-ust-kaydet'},d2,k2)));
+    R.ust.appendChild(h('div',{class:'cb-ust-2'},R.rozetler,limNot,h('div',{class:'cb-ust-kaydet'},d2)));
     ustGuncelle();
     durumYaz();
   }
@@ -814,8 +816,8 @@ window.smcBotBasla=function(api){
     alt.textContent=parca.join(' · ');
     R.kota.appendChild(ic);if(parca.length)R.kota.appendChild(alt);
     var wp=webPay(k);
-    if(wp)R.kota.appendChild(h('p',{class:'ipucu cb-kota-alt',text:f(T('Web sohbeti: aylık AI cevap kotanın en fazla %{y}\'i ({n} cevap); herkese açık pencere kotanın tamamını tek başına bitiremez.',
-      'Web chat: up to {y}% of your monthly AI replies ({n} replies), so the public widget can\'t use up your whole quota on its own.'),{y:Math.round(WEB_PAY*100),n:sayi(wp)})}));
+    if(wp)R.kota.appendChild(h('details',{class:'cb-kota-ayr'},h('summary',{text:f(T('Web sohbeti payı: {n} cevap','Web chat share: {n} replies'),{n:sayi(wp)})}),h('p',{class:'ipucu',text:f(T('Web sohbeti: aylık AI cevap kotanın en fazla %{y}\'i ({n} cevap); herkese açık pencere kotanın tamamını tek başına bitiremez.',
+      'Web chat: up to {y}% of your monthly AI replies ({n} replies), so the public widget can\'t use up your whole quota on its own.'),{y:Math.round(WEB_PAY*100),n:sayi(wp)})})));
     var uy=null;
     if(k.deneme_bitti)uy=[T('Deneme süren bitti; bot şu an kapalı.','Your trial has ended; the bot is off for now.'),'hata'];
     else if(k.uyari==='dolu')uy=[T('AI cevap hakkın doldu; bot şimdilik hazır cevaplarla ve geri dönüş mesajıyla cevap veriyor.','Your AI replies are used up; the bot answers with quick replies and the fallback message for now.'),'uyari'];
@@ -1273,7 +1275,7 @@ window.smcBotBasla=function(api){
     if(dur==='bagli_degil'){R.igKap.appendChild(h('div',{class:'cb-not'},h('p',{text:T('Önce Instagram hesabını bağla.','Connect your Instagram account first.')}),
       h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Instagram\'ı bağla','Connect Instagram')})));return}
     if(dur==='izin_yok'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('uyari'),h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
-      S.igAcik?dmIzniDugme():null,h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Bağlantılar','Connections')})));return}
+      S.igAcik?dmIzniDugme():null,h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Bağlı hesaplar','Connected accounts')})));return}
     if(dur==='baska_botta'){var bb=ig.baska_bot||{};R.igKap.appendChild(h('div',{class:'cb-not'},
       h('p',{text:f(T('{h} şu an “{a}” botunda.','{h} is currently on the “{a}” bot.'),{h:hes||'Instagram',a:bb.ad||'?'})}),
       bb.id?dugme('btn-cizgi btn-kucuk',T('O bota git','Go to that bot'),function(){botYukle(bb.id)}):null));return}

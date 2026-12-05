@@ -181,3 +181,60 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
 .yasal-logo.yl-koyu{display:none}
 :root[data-theme="dark"] .yasal-logo.yl-acik{display:none}
 :root[data-theme="dark"] .yasal-logo.yl-koyu{display:block}
+/* ==== v2 (b1): 48 px çubuk logosu, 280 px çekmece, alt sayfa, tam genişlik çerez şeridi — dosya sonu, son söz ==== */
+.st-ust .lg>img{height:24px}
+.st-ust .lg>.lg-isaret{width:24px;height:24px}
+.st-ust .st-logo{gap:8px}
+.st-ust .lg-urun{padding-left:8px;font:600 .8125rem/1 var(--baslik);letter-spacing:-.005em;color:var(--ink2)}
+.pn-menu{border-radius:var(--r-m)}
+.pn-menu svg{width:18px;height:18px}
+.pn-menu:hover{background:var(--yuzey-hover);color:var(--ink)}
+.st-rail-ad{font:600 .875rem/1.2 var(--baslik)}
+.st-rail-kapat{width:var(--kb-kontrol,var(--dokunma));height:var(--kb-kontrol,var(--dokunma));border-radius:var(--r-m)}
+
+@media (max-width:1023px){
+  html.pn-cekmece .st-rail{background:var(--bg)}
+  html.pn-cekmece .st-rail-bas{background:var(--bg)}
+  html.pn-cekmece .st-kota{display:flex}
+  html.pn-cekmece .st-kota[hidden]{display:none}
+  html.pn-cekmece .st-teklif-kart{margin-top:var(--s2)}
+  html.pn-cekmece .st-kota:not([hidden])+.st-teklif-kart{margin-top:var(--s3)}
+}
+@media (min-width:769px) and (max-width:1023px){
+  html.pn-cekmece .st-rail{width:280px;padding:0 var(--s2) var(--s3)}
+  html.pn-cekmece .st-rail-bas{margin:0 calc(var(--s2) * -1) var(--s2);padding:0 var(--s2) 0 var(--kb-ic,20px)}
+}
+@media (max-width:768px){
+  html.pn-cekmece .st-rail{max-height:85vh;max-height:85dvh;padding:0 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:var(--r-xl) var(--r-xl) 0 0}
+  html.pn-cekmece .st-rail-bas{position:sticky;margin:0 -12px var(--s2);padding:0 var(--s2) 0 var(--g2);min-height:52px;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  html.pn-cekmece .st-rail-bas::before{content:"";position:absolute;top:6px;left:50%;width:32px;height:4px;margin-left:-16px;border-radius:var(--r-hap);background:var(--cizgi-guclu)}
+  html.pn-cekmece .st-grup{gap:2px 4px}
+  html.pn-cekmece .st-grup+.st-grup{margin-top:var(--s3)}
+  html.pn-cekmece .st-grup-ad{grid-column:1/-1;min-height:24px;padding:0 10px}
+  html.pn-cekmece .st-link{min-height:44px;padding:6px 10px;border:0;border-radius:var(--r-m);background:transparent;font-size:.875rem;line-height:1.25}
+  html.pn-cekmece .st-link[aria-current="page"]{border:0;background:var(--surface);box-shadow:0 0 0 1px var(--line),var(--yuk-1)}
+  html.pn-cekmece .st-link[aria-current="page"]::before{content:""}
+  html.pn-cekmece .st-link .ikon{width:18px;height:18px}
+  html.pn-cekmece .st-grup[data-grup="marka"]{margin-top:var(--s3);padding-top:var(--s3)}
+  html.pn-cekmece .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
+  html.pn-cekmece .st-kota{margin:var(--s4) 0 0;padding:0 10px}
+}
+
+/* Çerez şeridi: yüzen kart yerine çalışma alanının altına oturan ince şerit */
+.ckb{left:0;right:0;bottom:0;max-width:none;margin:0;gap:6px 16px;min-height:44px;padding:6px var(--st-kenar,16px);border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:none;font:400 .8125rem/1.45 var(--govde)}
+.ckb-ic{flex:1 1 280px}
+.ckb-simdi{margin-top:0}
+.ckb a{font-weight:600}
+.ckb-btn{min-height:var(--kontrol-k,28px);padding:0 10px;border-color:var(--cizgi-guclu,var(--edge));font:600 .8125rem/1.2 var(--govde)}
+.ckb-btn.ckb-birincil{border-color:var(--eylem,var(--accent-strong));background:var(--eylem,var(--accent-strong));color:var(--eylem-ink,var(--on-accent))}
+.ckb-btn.ckb-birincil:hover{border-color:var(--eylem-hover,var(--accent));background:var(--eylem-hover,var(--accent))}
+@media (min-width:769px){html:has(.st-kabuk) .ckb{left:var(--kb-ray,0px)}}
+@media (max-width:768px){
+  .ckb{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .ckb.ckb-sekme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding-bottom:6px}
+}
+@media (max-width:479px){
+  .ckb{left:0;right:0;bottom:0;gap:8px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));font-size:.8125rem;line-height:1.45}
+  .ckb.ckb-sekme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding-bottom:8px}
+}
+@media (min-width:900px){.au-govde .ckb{left:clamp(420px,40vw,560px)}}
