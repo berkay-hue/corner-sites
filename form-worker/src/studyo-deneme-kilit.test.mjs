@@ -74,9 +74,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "b1", "studyo-kabuk.js": "ap17", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
-    "studyo-blog.js": "ap9", "studyo-linkedin.js": "ap10", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "ap9", "studyo-linkedin.js": "m1", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "ap21", "ust-hesap.js": "ap11", "studyo-hesap.css": "b1",
-    "panel.css": "b1", "studyo-kuyruk.css": "b1", "studyo-linkedin.css": "b2", "theme.js": "b1", "smc-admin.css": "a22",
+    "panel.css": "b1", "studyo-kuyruk.css": "b1", "studyo-linkedin.css": "m1", "theme.js": "b1", "smc-admin.css": "a22",
   };
   const sayi = {};
   for (const p of htmller()) {
