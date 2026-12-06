@@ -12,13 +12,17 @@
 <link rel="apple-touch-icon" href="/_a/fr/images/CVipIegf1b4aKtLR23J6oqBRk.png">
 <link rel="modulepreload" href="/_a/vendor/supabase-js-2.49.4.js">
 <!-- Panel dosya sürümleri (?v) yalnız bu dosyada tutulur: app.css, boot.js, app.js. Dosya değişince yalnız kendi numarasını 1 artır; başka yerde ?v yok (logo ?v app.js LOGO sabitinde, görsel değişirse). -->
-<link rel="stylesheet" href="/app/app.css?v=37">
+<link rel="preload" href="/app/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/fonts/inter-tight-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/app/fonts/inter-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app/app.css?v=38">
+<!-- boot.js <head> içinde: elle tema (sc_tema) ilk boyamadan önce uygulanır; yükleme yedeği de buradadır. -->
+<script src="/app/boot.js?v=5"></script>
 </head>
 <body>
 <div id="app"><div class="boot" role="status" aria-label="Yükleniyor"><div class="spin"></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="ns">Sales Corner paneli için JavaScript gerekli.</p></noscript>
-<script src="/app/boot.js?v=4"></script>
-<script type="module" src="/app/app.js?v=50"></script>
+<script type="module" src="/app/app.js?v=51"></script>
 </body>
 </html>

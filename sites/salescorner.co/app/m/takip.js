@@ -1,0 +1,324 @@
+// Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
+// C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
+export default function kur(C) {
+const { MOD, NEDEN, S, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, gecmisKaydet, gecmisKutu, gecmisYukle, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak } = C;
+// ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
+let TK = { list: null, err: "", edit: null, sil: "", run: {} };
+async function loadTK() {
+  TK.err = "";
+  const fy = loadFY();
+  try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r : []; }
+  catch (e) { TK.err = trErr(e); TK.list = []; }
+  await fy;
+}
+// ---------- Rakip fiyat alarmı (rakip başına isteğe bağlı fiyat sayfası; kota harcamaz) ----------
+// Sunucu işlevi henüz yoksa (göç uygulanmadıysa) bölüm gizlenir; panelin geri kalanı etkilenmez (rpc() yerine doğrudan sb.rpc).
+let FY = { list: null, lim: 0, off: false, edit: "", sil: "", m: {} };
+async function loadFY() {
+  try {
+    const { data, error } = await sb.rpc("app_fiyat_liste");
+    if (error) { FY.off = /PGRST202|could not find the function|does not exist/i.test(`${error.code} ${error.message}`); FY.list = FY.list || []; return; }
+    FY.off = false; FY.list = Array.isArray(data?.fiyatlar) ? data.fiyatlar : []; FY.lim = Number(data?.limit || 0);
+  } catch { FY.list = FY.list || []; }
+}
+// SQL'deki eşleşmeyle aynı: firma adı, yoksa site; kırpılmış, en çok 150 karakter
+const fyRakip = r => String((String(r?.firma || "").trim() || r?.site || "")).trim().slice(0, 150);
+const FY_HATA = {
+  bos: "Sayfa metni okunamadı. Yalnız JavaScript ile çizilen ya da bot korumalı sayfalar okunamaz.",
+  zaman: "Sayfa zamanında yanıt vermedi.", baglanti: "Sayfaya ulaşılamadı.", okuma: "Sayfa okunurken bağlantı kesildi.",
+  url: "Adres güvenli bulunmadı.", yonlendirme: "Sayfa çok fazla ya da geçersiz yönlendirme yapıyor.", tur: "Adres bir web sayfası değil.",
+};
+const fyHata = h => FY_HATA[h] || (/^http_\d{3}$/.test(h || "") ? `Sayfa hata döndürdü (${h.slice(5)}).` : "Sayfa kontrol edilemedi.");
+function fyFarkHtml(fk) {
+  if (!fk || typeof fk !== "object") return "";
+  const ek = Array.isArray(fk.eklenen) ? fk.eklenen : [], ck = Array.isArray(fk.cikan) ? fk.cikan : [];
+  const n1 = Number(fk.toplam_eklenen ?? ek.length), n2 = Number(fk.toplam_cikan ?? ck.length);
+  return `<details class="fy-fark"><summary>${ic("chev", 16)}<span>Son değişiklik</span><span class="pill fy-ek">+${fmtN(n1)}</span><span class="pill fy-ck">−${fmtN(n2)}</span>${fk.tarih ? `<span class="hint">${fmtDT(fk.tarih)}</span>` : ""}</summary>
+    <ul>${ek.map(x => `<li class="fy-ek"><span aria-hidden="true">+</span> ${esc(x)}</li>`).join("")}${ck.map(x => `<li class="fy-ck"><span aria-hidden="true">−</span> <s>${esc(x)}</s></li>`).join("")}</ul>
+    ${n1 > ek.length || n2 > ck.length ? `<p class="hint">İlk ${FY_FARK_N} eklenen ve ${FY_FARK_N} kaldırılan satır gösteriliyor; fiyat içeren satırlar önce.</p>` : ""}</details>`;
+}
+const FY_FARK_N = 20;
+function fyDurum(f) {
+  if (f.aktif === false) return `<span class="pill warn">Durduruldu</span>`;
+  if (f.son_hata) return `<span class="pill bad">Okunamadı</span>`;
+  if (!f.son_kontrol) return `<span class="pill">İlk kontrol bekliyor</span>`;
+  if (f.son_degisim) return `<span class="pill acc">Değişti · ${esc(fmtDT(f.son_degisim))}</span>`;
+  return `<span class="pill ok">Değişiklik yok</span>`;
+}
+function fyBolum(t) {
+  if (FY.off || FY.list === null) return "";
+  const rk = Array.isArray(t.rakipler) ? t.rakipler : [];
+  if (!rk.length) return "";
+  const kapali = ["sure", "plan"].includes(durum("takip").neden);
+  const satir = (r, i) => {
+    const ad = fyRakip(r), key = `${t.id}|${i}`, f = FY.list.find(x => x.takip_id === t.id && x.rakip === ad);
+    const m = FY.m[key] ? msg(FY.m[key].kind, FY.m[key].html) : "";
+    const gad = String(r.firma || "").trim() || ad || "Rakip";
+    const ust = `<b class="fy-ad">${esc(gad)}</b>`;
+    if (FY.edit === key) {
+      return `<form class="fy-row fy-form" data-fy-form="${i}" novalidate><label for="fyu-${esc(key)}">${ust} <span class="hint">fiyat sayfası adresi</span></label>
+        <div class="fy-in"><input class="in" id="fyu-${esc(key)}" name="u" inputmode="url" maxlength="500" placeholder="rakip.com/fiyatlar" value="${esc(FY.v ?? (f ? f.url : ""))}" required>
+        <button class="btn btn-p btn-s" type="submit">Kaydet</button><button class="btn btn-g btn-s" type="button" data-fy-vaz>Vazgeç</button></div>${m}</form>`;
+    }
+    if (!f) {
+      return `<div class="fy-row" data-fy-rk="${i}"><div class="fy-ust"><div class="fy-b">${ust}<span class="hint">Fiyat sayfası eklenmedi</span></div>${kapali ? "" : `<div class="fy-act"><button type="button" class="btn btn-g btn-s" data-fy-duz>${ic("plus", 16)}Fiyat sayfası ekle</button></div>`}</div>${m}</div>`;
+    }
+    const u = safeUrl(f.url), goster = u ? (new URL(u).hostname.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "")).slice(0, 70) : "";
+    const sil = FY.sil === key;
+    return `<div class="fy-row" data-fy-rk="${i}">
+      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow" title="${esc(u)}">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+        <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
+        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" title="Düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" title="Kaldır">${ic("trash", 16)}</button>`}</div></div>
+      <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
+      ${f.son_hata ? `<p class="fy-not">${esc(fyHata(f.son_hata))}${f.aktif === false ? " Kontrol durduruldu; adresi düzenleyip kaydederek yeniden başlatabilirsiniz." : ""}</p>` : !f.son_kontrol ? `<p class="fy-not">İlk kontrol bir saat içinde yapılır ve sayfanın ilk görüntüsü kaydedilir; değişiklik olursa e-postanıza bildirim gelir.</p>` : ""}
+      ${fyFarkHtml(f.son_fark)}${m}</div>`;
+  };
+  const acik = FY.edit.startsWith(t.id + "|") || FY.sil.startsWith(t.id + "|") || Object.keys(FY.m).some(k => k.startsWith(t.id + "|"));
+  const n = rk.filter(r => FY.list.some(x => x.takip_id === t.id && x.rakip === fyRakip(r))).length;
+  return `<details class="card fy-kart" data-tk-id="${esc(t.id)}"${acik ? " open" : ""}><summary class="fy-bas"><span class="fy-h"><h3>Fiyat alarmı · ${esc(t.firma)}</h3><span class="fy-say">${n} / ${rk.length} rakip</span></span>${ic("chev", 16)}</summary>
+    <div class="fy-body"><p class="hint fy-gir">Rakibin fiyat sayfası her gün kontrol edilir; fiyat ya da paket satırları değişince hemen e-posta alırsınız. Kullanım hakkınızdan düşmez.</p>${rk.map(satir).join("")}</div></details>`;
+}
+async function fyKaydet(form, t, i) {
+  const key = `${t.id}|${i}`, ad = fyRakip((t.rakipler || [])[i]), u = normUrl(form.u.value);
+  const btn = form.querySelector("[type=submit]");
+  FY.v = form.u.value;
+  if (!u) { FY.m[key] = { kind: "err", html: "Geçerli bir adres girin (ör. rakip.com/fiyatlar)." }; return render(); }
+  busy(btn, true, "Kaydediliyor…");
+  try {
+    const { data: r, error } = await sb.rpc("app_fiyat_ekle", { p_takip_id: t.id, p_rakip: ad, p_url: u });
+    if (error) throw error;
+    if (r && r.ok === false) {
+      const m = { sure: NEDEN.sure(), plan: NEDEN.plan("takip"), url: "Bu adres kabul edilmedi. Herkese açık bir web sayfası adresi girin (ör. https://rakip.com/fiyatlar).", yok: "Bu takip bulunamadı; sayfayı yenileyin.", rakip: "Bu rakip izleme listesinde bulunamadı; sayfayı yenileyin.", kota: `Planınızla en fazla ${r.limit ?? FY.lim} fiyat sayfası izlenebilir.` };
+      FY.m[key] = { kind: "err", html: esc(m[r.neden] || "Kaydedilemedi.") + (r.neden === "kota" || r.neden === "plan" ? ` <a href="#/fiyatlar">Planlar →</a>` : "") };
+    } else { FY.edit = ""; FY.v = undefined; delete FY.m[key]; await loadFY(); toast("Fiyat alarmı kaydedildi ✓"); }
+  } catch (err) { FY.m[key] = { kind: "err", html: esc(trErr(err)) }; }
+  if (C.route === "takip") render();
+}
+// Yapay zekâ yorumu: yalnız basit biçim etiketleri kalır, bağlantılar güvenli
+function tkHtml(h) {
+  const ok = new Set(["P", "UL", "OL", "LI", "B", "STRONG", "I", "EM", "BR", "H3", "H4", "A"]);
+  let doc;
+  try { doc = new DOMParser().parseFromString(`<div>${String(h || "")}</div>`, "text/html"); } catch { return esc(h); }
+  const walk = n => [...n.childNodes].map(c => {
+    if (c.nodeType === 3) return esc(c.textContent);
+    if (c.nodeType !== 1 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(c.tagName)) return "";
+    const inner = walk(c);
+    if (!ok.has(c.tagName)) return inner;
+    const t = c.tagName.toLowerCase();
+    if (t === "br") return "<br>";
+    if (t === "a") { const u = safeUrl(c.getAttribute("href")); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>` : inner; }
+    return `<${t}>${inner}</${t}>`;
+  }).join("");
+  return walk(doc.body.firstChild || doc.body);
+}
+// Kaynağın insan için açılacak adresi: kayıtlı url yoksa (eski sonuç) takipteki rakip ayarından bulunur
+function tkKaynakUrl(r, cfg) {
+  const u = safeUrl(r.url);
+  if (u) return u;
+  const c = (Array.isArray(cfg) ? cfg : []).find(x => x && x.firma === r.firma) || {};
+  if (r.kaynak === "LinkedIn") { const l = safeUrl(c.linkedin); return l ? l.replace(/\/?$/, "/") + "posts/" : ""; }
+  return safeUrl(c.site) || safeUrl(c.feed);
+}
+function tkListe(l) {
+  return `<ul class="tk-items">${l.slice(0, 8).map(x => { const u = safeUrl(x.link); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title || u)}</a>` : esc(x.title || "")}${x.tarih ? ` <span class="hint">· ${fmtD(x.tarih)}</span>` : ""}</li>`; }).join("")}</ul>`;
+}
+// r.toplam kaynakta taranan kayıt sayısıdır; "yeni içerik" yalnız dönem içindeki items'tan sayılır
+function tkSonuc(s, cfg) {
+  if (!s) return `<p class="hint">Henüz tarama yapılmadı. İlk tarama planlanan saatte otomatik çalışır.</p>`;
+  if (s.hata) return msg("err", `${ic("alert", 16)}<span>Son tarama tamamlanamadı: ${esc(trKaynak(s.hata, "Tarama sırasında hata oluştu."))}</span>`, "status");
+  const rk = Array.isArray(s.rakipler) ? s.rakipler : [], gun = Number(s.gun) || 7;
+  return `${s.yorum_html ? `<div class="tk-yorum md">${tkHtml(s.yorum_html)}</div>` : ""}
+  ${rk.length ? `<div class="rows tk-rks">${rk.map(r => {
+    const it = Array.isArray(r.items) ? r.items : [], on = Array.isArray(r.onceki) ? r.onceki : [];
+    const ku = tkKaynakUrl(r, cfg), n = Number(r.toplam) || 0;
+    const bos = `Son ${gun} günde yeni paylaşım yok.`;
+    const govde = r.ok === false ? ""
+      : it.length ? tkListe(it)
+      : on.length ? `<p class="hint">${bos} Kaynaktaki son içerikler:</p>${tkListe(on)}`
+      : n ? `<p class="hint">${bos} Kaynakta ${esc(String(n))} içerik tarandı; son içerikler bir sonraki taramadan itibaren burada listelenecek.</p>`
+      : `<p class="hint">${bos}</p>`;
+    const pill = r.ok === false ? `<span class="pill bad">Okunamadı</span>` : `<span class="pill${it.length ? " ok" : ""}">${it.length ? `${esc(String(it.length))} yeni içerik` : "Yeni içerik yok"}</span>`;
+    return `<div class="rw s tk-rk"><div class="rw-b"><span class="rw-t">${esc(r.firma || "Rakip")}</span>${r.kaynak ? `<span class="rw-m">${esc(r.kaynak)}</span>` : ""}</div>
+      <div class="rw-a">${pill}${ku ? `<a class="btn btn-g btn-s" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}${ic("ext", 12)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+      ${r.error || govde ? `<div class="rw-x">${r.error ? `<p class="hint">${esc(trKaynak(r.error))}</p>` : ""}${govde}</div>` : ""}</div>`;
+  }).join("")}</div>` : ""}
+  ${s.tarih ? `<p class="hint tk-tar">Tarama: ${fmtDT(s.tarih)}${s.mail === "E-posta gönderildi." ? " · Özet e-postanıza gönderildi" : ""}</p>` : ""}`;
+}
+// Başarısız taramaların özeti: son taraması tamamlanamayan firma ve okunamayan rakip kaynağı sayısı (takip verisinden)
+// Özet uyarısının saydığı sorunlu taramalar (firma taraması hatalı ya da rakip kaynağı okunamadı) kartta açık gelir; özet "altında açık" der.
+function tkSorunlu(t) {
+  const ss = t && t.son_sonuc;
+  if (!ss || t.calisiyor) return false;
+  return !!ss.hata || (Array.isArray(ss.rakipler) && ss.rakipler.some(r => r && r.ok === false));
+}
+function tkOzet(ls) {
+  let nf = 0, nr = 0;
+  for (const t of ls) {
+    const ss = t && t.son_sonuc;
+    if (!ss || t.calisiyor) continue;
+    if (ss.hata) nf++;
+    else if (Array.isArray(ss.rakipler)) nr += ss.rakipler.filter(r => r && r.ok === false).length;
+  }
+  if (!nf && !nr) return "";
+  const p = [nf ? `${nf} firmanın taraması tamamlanamadı` : "", nr ? `${nr} rakip kaynağı okunamadı` : ""].filter(Boolean).join(", ");
+  return `<div class="msg warn tk-ozet" role="status">${ic("alert", 16)}<span>Son taramada ${p}. Ayrıntılar ilgili firmanın altında açık.</span></div>`;
+}
+function tkKart(t) {
+  const rk = Array.isArray(t.rakipler) ? t.rakipler : [];
+  const sil = TK.sil === t.id, rn = TK.run[t.id];
+  const adlar = rk.map(r => esc(r.firma || (safeUrl(r.site) ? new URL(r.site).hostname : "Rakip")));
+  const d = durum("takip"), ss = t.son_sonuc;
+  const pill = t.calisiyor ? `<span class="pill acc"><span class="spin s" aria-hidden="true"></span>Taranıyor</span>`
+    : t.aktif === false ? `<span class="pill warn">Duraklatıldı</span>`
+    : ss && ss.hata ? `<span class="pill bad">Tamamlanamadı</span>`
+    : tkSorunlu(t) ? `<span class="pill warn">Kısmen okundu</span>`
+    : t.son_calisma ? `<span class="pill ok">Tarandı</span>`
+    : `<span class="pill">İlk tarama bekliyor</span>`; // sıklık (haftalık) rozet değil, meta satırında: yuva yalnız son taramanın durumunu taşır
+  return `<div class="rw tk-rw" data-tk-id="${esc(t.id)}">
+    <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
+    <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m">Haftalık · ${t.son_calisma ? `Son tarama ${fmtDT(t.son_calisma)}` : "Henüz taranmadı"}${t.sonraki ? ` · Sonraki tarama ${fmtDT(t.sonraki)}` : ""}</span></div>
+    <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
+      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle" title="Düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil" title="Sil">${ic("trash", 16)}</button>`}</div>
+    <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
+  </div>`;
+}
+function tkForm(t) {
+  return `<form id="tkf" class="card pad tk-form">
+    <h3>${t ? "Takibi düzenle" : "Yeni firma takibi"}</h3>
+    <div class="f"><label for="tkfirma">Firma adı <span class="hint">(kendi firmanız ya da müşteriniz)</span></label><input class="in" id="tkfirma" required maxlength="150" value="${esc(t ? t.firma : S.ben.sirket || "")}"></div>
+    <fieldset class="fgrp tk-rg"><legend>Rakipler</legend><p class="hint">1–6 rakip; her rakip için site, RSS ya da LinkedIn adreslerinden en az birini girin.</p>
+      <div id="tkrows" class="tk-rows"></div>
+      <button type="button" class="btn btn-g btn-s" id="tkadd">${ic("plus", 16)}Rakip ekle</button></fieldset>
+    <div id="tkm"></div>
+    <div class="act tk-fa"><button class="btn btn-p" type="submit">${t ? "Kaydet" : "Takibe al"}</button><button class="btn btn-g" type="button" id="tkvaz">Vazgeç</button></div>
+  </form>`;
+}
+function pageTakip() {
+  const d = durum("takip"), lim = d.lim, kul = d.kul;
+  const dolu = lim > 0 && kul >= lim, kapali = d.neden === "sure" || d.neden === "plan";
+  const sayac = lim < 0 ? `${kul} firma takipte` : lim ? `${kul} / ${lim} firma takipte` : "";
+  const ekleBtn = `<button type="button" class="btn btn-p btn-s" data-tk-new${kapali || dolu || TK.edit ? " disabled" : ""}>${ic("plus", 16)}Firma ekle</button>`;
+  const bosCta = Array.isArray(TK.list) && !TK.list.length && !TK.edit && !TK.err && !dolu; // boş durumda tek CTA kartın içinde
+  // Boş durumda sayaç başlıkta bağlamsız "0 / 1" olarak durmaz; hak, boş kartın içinde cümleyle söylenir
+  const sag = (sayac && !bosCta) || (!kapali && !bosCta) ? `<div class="tk-sag">${sayac && !bosCta ? `<span class="tk-say">${sayac}</span>` : ""}${kapali || bosCta ? "" : ekleBtn}</div>` : "";
+  const hak = lim > 0 ? `<p class="hint tk-hak">Planınızla ${lim} firmayı takip edebilirsiniz.</p>` : "";
+  const gor = (TK.list || []).filter(t => !TK.edit || TK.edit.id !== t.id);
+  const fys = gor.map(fyBolum).filter(Boolean).join("");
+  const liste = TK.list === null ? sk(2, { sr: "Takipler yükleniyor…", cls: "isk-tk" })
+    : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c" })
+    : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p>${kapali || dolu ? "" : `<button type="button" class="btn btn-p btn-s bos-a" data-tk-new>${ic("plus", 16)}Firma ekle</button>`}${kapali ? "" : hak}</div>`
+    : `${tkOzet(gor)}${gor.length ? `<div class="rows tk-list">${gor.map(tkKart).join("")}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
+  shell(`${ph(mad("takip"), esc(MOD.takip.d), sag)}${gate("takip")}
+    ${TK.edit ? tkForm(TK.edit.id ? TK.edit : null) : ""}
+    ${liste}
+    ${Array.isArray(TK.list) && !TK.list.length && !TK.edit ? "" : `<p class="hint tk-not">Her firma haftada bir otomatik taranır. İsterseniz “Şimdi tara” ile elle de başlatabilirsiniz (firma başına 20 saatte bir).</p>`}
+    ${gecmisKutu("takip")}`);
+  gecmisYukle("takip");
+  const main = document.querySelector(".main");
+  main.onclick = async e => {
+    const el = e.target.closest("[data-tk-new],[data-tk-edit],[data-tk-sil],[data-tk-silno],[data-tk-silok],[data-tk-run],[data-tk-yenile],[data-fy-duz],[data-fy-vaz],[data-fy-sil],[data-fy-silno],[data-fy-silok]");
+    if (!el || el.disabled) return;
+    const id = el.closest("[data-tk-id]")?.dataset.tkId;
+    const t = id && (TK.list || []).find(x => x.id === id);
+    const fyI = el.closest("[data-fy-rk],[data-fy-form]"), fyKey = fyI && id ? `${id}|${fyI.dataset.fyRk ?? fyI.dataset.fyForm}` : "";
+    if (fyKey) {
+      if (el.hasAttribute("data-fy-duz")) { FY.edit = fyKey; FY.sil = ""; FY.v = undefined; delete FY.m[fyKey]; render(); document.getElementById(`fyu-${fyKey}`)?.focus(); }
+      else if (el.hasAttribute("data-fy-vaz")) { FY.edit = ""; FY.v = undefined; delete FY.m[fyKey]; render(); }
+      else if (el.hasAttribute("data-fy-sil")) { FY.sil = fyKey; delete FY.m[fyKey]; render(); }
+      else if (el.hasAttribute("data-fy-silno")) { FY.sil = ""; render(); }
+      else if (el.hasAttribute("data-fy-silok") && t) {
+        const f = (FY.list || []).find(x => x.takip_id === t.id && x.rakip === fyRakip((t.rakipler || [])[+fyKey.split("|")[1]]));
+        busy(el, true, "Kaldırılıyor…");
+        try { if (f) { const { error } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw error; } FY.sil = ""; await loadFY(); toast("Fiyat alarmı kaldırıldı"); }
+        catch (err) { FY.sil = ""; FY.m[fyKey] = { kind: "err", html: esc(trErr(err)) }; }
+        if (C.route === "takip") render();
+      }
+      return;
+    }
+    if (el.hasAttribute("data-tk-new")) { TK.edit = { id: null }; TK.sil = ""; render(); document.getElementById("tkfirma")?.focus(); }
+    else if (el.hasAttribute("data-tk-yenile")) { TK.list = null; render(); await loadTK(); if (C.route === "takip") render(); }
+    else if (el.hasAttribute("data-tk-edit") && t) { TK.edit = t; TK.sil = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    else if (el.hasAttribute("data-tk-sil")) { TK.sil = id; render(); }
+    else if (el.hasAttribute("data-tk-silno")) { TK.sil = ""; render(); }
+    else if (el.hasAttribute("data-tk-silok")) {
+      busy(el, true, "Siliniyor…");
+      try { await rpc("app_takip_sil", { p_id: id }); TK.sil = ""; await Promise.all([loadTK(), loadBen()]); toast("Takip silindi"); }
+      catch (err) { TK.run[id] = { kind: "err", html: esc(trErr(err)) }; TK.sil = ""; }
+      if (C.route === "takip") render();
+    } else if (el.hasAttribute("data-tk-run")) {
+      busy(el, true, "Taranıyor…"); delete TK.run[id];
+      const r = await api("/api/app/takip/calistir", { id });
+      if (r.success) {
+        TK.run[id] = { kind: "ok", html: r.takip && r.takip.mail !== "E-posta gönderildi." ? `Tarama tamamlandı. Sonuç aşağıda${r.takip.count ? "." : "; son 7 günde yeni içerik olmadığı için e-posta gönderilmedi."}` : "Tarama tamamlandı. Sonuç aşağıda; özet e-postanıza da gönderildi." }; await loadTK();
+        const tt = (TK.list || []).find(x => x.id === id);
+        if (tt && tt.son_sonuc && !tt.son_sonuc.hata) gecmisKaydet("takip", { title: tt.firma }, tt.son_sonuc);
+      }
+      else TK.run[id] = { kind: r.neden === "erken" ? "warn" : "err", html: esc(r.message || "Tarama başlatılamadı.") + (r.ne_zaman ? ` Bir sonraki elle tarama: <b>${fmtDT(r.ne_zaman)}</b>.` : "") };
+      if (C.route === "takip") { render(); document.querySelector(`[data-tk-id="${CSS.escape(id)}"] details`)?.setAttribute("open", ""); }
+    }
+  };
+  main.onsubmit = e => {
+    const fm = e.target.closest?.("[data-fy-form]");
+    if (!fm) return;
+    e.preventDefault();
+    const t = (TK.list || []).find(x => x.id === fm.closest("[data-tk-id]")?.dataset.tkId);
+    if (t) fyKaydet(fm, t, +fm.dataset.fyForm);
+  };
+  const f = document.getElementById("tkf");
+  if (f) {
+    const box = document.getElementById("tkrows"), addB = document.getElementById("tkadd");
+    const add = (r = {}) => {
+      if (box.children.length >= 6) return;
+      const i = box.children.length + 1;
+      box.insertAdjacentHTML("beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1"><input class="in" data-k="firma" maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı" value="${esc(r.firma || "")}"><button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" title="Kaldır">${ic("x", 16)}</button></div>
+        <div class="tk-row3"><input class="in" data-k="site" inputmode="url" maxlength="300" placeholder="Site / blog (rakip.com)" aria-label="Rakip ${i} sitesi" value="${esc(r.site || "")}"><input class="in" data-k="feed" inputmode="url" maxlength="500" placeholder="RSS adresi (isteğe bağlı)" aria-label="Rakip ${i} RSS" value="${esc(r.feed || "")}"><input class="in" data-k="linkedin" inputmode="url" maxlength="300" placeholder="LinkedIn şirket sayfası" aria-label="Rakip ${i} LinkedIn" value="${esc(r.linkedin || "")}"></div></div>`);
+      addB.hidden = box.children.length >= 6;
+    };
+    const ilk = TK.edit && Array.isArray(TK.edit.rakipler) && TK.edit.rakipler.length ? TK.edit.rakipler : [{}];
+    ilk.forEach(add);
+    addB.onclick = () => { add(); box.lastElementChild.querySelector("input").focus(); };
+    box.onclick = e => { const x = e.target.closest("[data-tk-rm]"); if (x && box.children.length > 1) { x.closest("[data-tk-row]").remove(); addB.hidden = false; } };
+    document.getElementById("tkvaz").onclick = () => { TK.edit = null; render(); };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const firma = f.tkfirma.value.trim();
+      if (!firma) return setMsg("tkm", "err", "Firma adını girin.");
+      const rakipler = [];
+      for (const row of box.querySelectorAll("[data-tk-row]")) {
+        const v = k => row.querySelector(`[data-k="${k}"]`).value.trim();
+        const r = { firma: v("firma") }, bos = !v("site") && !v("feed") && !v("linkedin");
+        if (bos && !r.firma) continue;
+        if (bos) return setMsg("tkm", "err", `“${esc(r.firma)}” için site, RSS ya da LinkedIn adreslerinden en az birini girin.`);
+        for (const k of ["site", "feed", "linkedin"]) {
+          if (!v(k)) continue;
+          const u = normUrl(v(k));
+          if (!u) return setMsg("tkm", "err", `“${esc(v(k))}” geçerli bir adres değil.`);
+          if (k === "linkedin" && !/linkedin\.com\//i.test(u)) return setMsg("tkm", "err", "LinkedIn alanına linkedin.com/company/… biçiminde bir adres girin.");
+          r[k] = u;
+        }
+        if (!r.firma) r.firma = new URL(r.site || r.feed || r.linkedin).hostname.replace(/^www\./, "");
+        rakipler.push(r);
+      }
+      if (!rakipler.length) return setMsg("tkm", "err", "En az bir rakip ekleyin.");
+      const btn = f.querySelector("[type=submit]");
+      busy(btn, true, "Kaydediliyor…"); setMsg("tkm");
+      try {
+        const r = await rpc("app_takip_kaydet", { p_id: TK.edit?.id || null, p_firma: firma, p_rakipler: rakipler });
+        if (r && r.ok === false) {
+          const m = { sure: NEDEN.sure(), plan: NEDEN.plan("takip"), kota: `Planınız en fazla ${r.limit ?? lim} firmayı takip etmeye izin veriyor.`, firma: "Firma adını kontrol edin.", rakip: "Rakip bilgilerini kontrol edin (1–6 rakip, her biri için en az bir adres).", yok: "Bu takip bulunamadı; sayfayı yenileyin." };
+          busy(btn, false);
+          return setMsg("tkm", "err", esc(m[r.neden] || "Kaydedilemedi.") + (r.neden === "kota" || r.neden === "plan" ? ` <a href="#/fiyatlar">Planlar →</a>` : ""));
+        }
+        const yeni = !TK.edit?.id;
+        TK.edit = null;
+        await Promise.all([loadTK(), loadBen()]);
+        toast(yeni ? "Firma takibe alındı ✓" : "Takip güncellendi ✓");
+        if (C.route === "takip") render();
+      } catch (err) { busy(btn, false); setMsg("tkm", "err", esc(trErr(err))); }
+    };
+  }
+  if (TK.list === null && !TK.err) loadTK().then(() => { if (C.route === "takip") render(); });
+}
+
+return { pageTakip, tkSonuc, sifirla() { TK = { list: null, err: "", edit: null, sil: "", run: {} }; } };
+}

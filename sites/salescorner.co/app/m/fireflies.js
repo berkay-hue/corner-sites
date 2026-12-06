@@ -1,0 +1,49 @@
+// Sales Corner paneli · "fireflies" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
+// C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
+export default function kur(C) {
+const { JOBS, MOD, S, api, bindFfKey, durum, esc, ffConnect, fmtDT, formAlt, gate, hataKutu, ic, mad, ph, render, setMsg, shell, sk, startSync, toolShell, trKaynak } = C;
+async function loadFF(force) {
+  if (C.FF.list && !force) return;
+  C.FF.err = ""; C.FF.list = null;
+  const r = await api("/api/app/fireflies/liste");
+  if (r.success) C.FF.list = Array.isArray(r.toplantilar) ? r.toplantilar : [];
+  else { C.FF.err = r.message; C.FF.list = []; }
+}
+function pageFireflies() {
+  const b = S.ben;
+  if (!b.fireflies) {
+    shell(`${ph(mad("fireflies"), esc(MOD.fireflies.d))}${gate("fireflies")}${ffConnect()}`);
+    return bindFfKey(render);
+  }
+  const fmtDur = d => (d ? `${Math.round(Number(d))} dk` : "");
+  const items = C.FF.list === null ? sk(4, { s: true, sr: "Görüşmeler yükleniyor…", cls: "isk-ff" })
+    : C.FF.err ? hataKutu({ baslik: "Görüşmeler yüklenemedi", metin: trKaynak(C.FF.err, "Fireflies'a ulaşılamadı. Lütfen tekrar deneyin."), yenile: "data-ff-yenile", ek: `<a class="linkbtn" href="#/hesap">Anahtarı kontrol edin</a>`, cls: "hk-ff" })
+    : !C.FF.list.length ? `<p class="hint">Fireflies hesabınızda henüz kayıtlı toplantı yok.</p>`
+    : `<div class="rows ff-list" role="group" aria-labelledby="ff-lbl">${C.FF.list.map(t => `<button type="button" class="rw s" data-ff="${esc(t.id)}" aria-pressed="${C.FF.sel === t.id}"><span class="rw-b"><span class="rw-t">${esc(t.title || "Adsız toplantı")}</span><span class="rw-m">${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}</span></span><span class="ff-sec" aria-hidden="true">${ic("check", 16)}</span></button>`).join("")}</div>`;
+  toolShell("fireflies", `<form id="f" data-sk-noform>
+    <div class="row ff-top"><span class="pill ok">${ic("check", 12)}Bağlı</span><button type="button" class="iconbtn" id="ffr" title="Görüşmeleri yenile" aria-label="Görüşmeleri yenile">${ic("refresh", 16)}</button></div>
+    <p class="ff-lbl" id="ff-lbl">Son toplantılarınız</p>
+    ${items}
+    <div id="m"></div>
+    ${formAlt("fireflies", `<button class="btn btn-p btn-w" type="submit"${C.FF.sel ? "" : " disabled"}>Seçili toplantıyı analiz et</button>`)}
+  </form>`, "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası.");
+  const f = document.getElementById("f");
+  document.getElementById("ffr").onclick = async () => { C.FF.list = null; render(); await loadFF(true); if (C.route === "fireflies") render(); };
+  const ffy = document.querySelector("[data-ff-yenile]");
+  if (ffy) ffy.onclick = () => document.getElementById("ffr").click();
+  f.querySelectorAll("[data-ff]").forEach(x => (x.onclick = () => {
+    C.FF.sel = x.dataset.ff;
+    f.querySelectorAll("[data-ff]").forEach(y => y.setAttribute("aria-pressed", String(y === x)));
+    const sb2 = f.querySelector("[type=submit]");
+    if (durum("fireflies").ok && JOBS.fireflies?.state !== "run") sb2.disabled = false;
+  }));
+  f.onsubmit = e => {
+    e.preventDefault();
+    const t = (C.FF.list || []).find(x => x.id === C.FF.sel);
+    if (!t) return setMsg("m", "err", "Önce bir toplantı seçin.");
+    startSync("fireflies", "/api/app/fireflies/analiz", { id: t.id }, t.title || "Toplantı");
+  };
+  if (C.FF.list === null) loadFF().then(() => { if (C.route === "fireflies") render(); });
+}
+return { pageFireflies };
+}
