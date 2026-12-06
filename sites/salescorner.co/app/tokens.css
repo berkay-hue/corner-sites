@@ -14,8 +14,12 @@
 :root{
   color-scheme:light; /* koyu bloklar color-scheme:dark verir; index.html color-scheme meta'sı CSS'ten önceki kanvası taşır */
   --focus-w:2px; /* odak halkası kalınlığı; prefers-contrast:more'da 3px */
-  --r-s:6px;--r:10px;--r-l:12px;
-  --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-ctl:40px;--h-ctl-s:32px;--h-row:44px;--pad-dokun:12px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
+  --r-s:6px;--r:8px;--r-l:12px; /* köşe kümesi yalnız 4/6/8/12/full (kit); T15 P2: --r 10→8, --ck-r-xs 2→4, --r-ic 5→4 */
+  --ck-icerik:1200px; /* T15 P3: içerik alanı sınırı (STANDART §2), .wrap ve .wrap.wide aynı */
+  --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
+  /* Denetim boyu (T15 P2, tek ölçek): girdi/seçim/düğme varsayılan 36, küçük 32, büyük 40 yalnız tam genişlik birincil eylemde (.btn-p.btn-w).
+     Yoğun kipte varsayılan 32; dokunmatikte hepsi 44 (aşağıda). Aynı satırdaki düğme ve alan aynı tokenı kullanır (±1 px, STANDART §1.3). */
+  --ctl-h:36px;--ctl-h-s:32px;--ctl-h-l:40px;
   /* Tip ölçeği (kit §1.3): 12/16, 13/20, 14/20, 16/24, 20/28, 24/32 (sayfa h1, tek), 32/40 (yalnız tek ana KPI, .ck-kpi--ana). Tek aile Inter; başlık ve KPI 600. */
   --ff:"Inter","Inter Yedek",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --ff-h:var(--ff);
@@ -33,11 +37,11 @@
   --ck-z-ust:2;--ck-z-yapiskan:10;--ck-z-bar:30;--ck-z-scrim:39;--ck-z-side:40;--ck-z-acilir:50;--ck-z-toast:70;--ck-z-skip:90;
   /* Boşluk ölçeği (kit --ck-s* adları, px; değer = ad). app.css padding/margin/gap yalnız bunları kullanır. */
   --ck-s2:2px;--ck-s4:4px;--ck-s8:8px;--ck-s12:12px;--ck-s16:16px;--ck-s20:20px;--ck-s24:24px;--ck-s32:32px;--ck-s40:40px;--ck-s48:48px;--ck-s64:64px;
-  /* Izgara dışı boşluklar: kit ölçeğinde olmayan eski bileşen ölçüleri. Görünüm birebir kalsın diye P3'te değer olarak korundu; yeni kodda kullanmayın, sonraki turda en yakın --ck-s* adımına çekilecek. */
-  --ck-s3:3px;--ck-s5:5px;--ck-s6:6px;--ck-s7:7px;--ck-s9:9px;--ck-s10:10px;--ck-s14:14px;--ck-s18:18px;--ck-s22:22px;--ck-s28:28px;--ck-s34:34px;--ck-s44:44px;--ck-s56:56px;--ck-s72:72px;--ck-s76:76px;--ck-s96:96px;
+  /* Büyük adımlar (4 px ızgarasında). T15 P2: ızgara dışı 3/5/6/7/9/10/14/18/22/34 kaldırıldı; app.css en yakın adıma çekildi (6→8, 10→8 aralık / 12 iç boşluk, 14/18→16, 22→24, 34→32, 3/5→4). */
+  --ck-s28:28px;--ck-s44:44px;--ck-s56:56px;--ck-s72:72px;--ck-s76:76px;--ck-s96:96px;
   --ck-s-7vh:7vh;--ck-s-8vh:8vh; /* ekran yüksekliğine bağlı üst boşluk (clamp içinde: giriş, hata sayfası) */
   /* Köşe yarıçapı (kit --ck-r-* adları). --r-s/--r/--r-l Sales bileşen köşeleri; --r-ic = 1 px kenarlı kutunun iç köşesi. */
-  --ck-r-xs:2px;--ck-r-sm:4px;--ck-r-md:8px;--ck-r-full:9999px;--r-ic:calc(var(--r-s) - 1px);
+  --ck-r-xs:4px;--ck-r-sm:4px;--ck-r-md:8px;--ck-r-full:9999px;--r-ic:var(--ck-r-sm);
   /* Yazı ağırlığı (kit §1.3): yalnız yüklenen üç dosya. 400 gövde, 500 etiket/düğme, 600 vurgu/başlık/KPI (700 yok). */
   --fw-400:400;--fw-500:500;--fw-600:600;
   --seo-zemin:#ffffff; /* SEO raporu çerçevesi her temada beyaz (rapor kendi açık stilini taşır) */
@@ -45,17 +49,17 @@
 /* Sayfa yan boşluğu (--px) ekran genişliğine göre: ≤1279 px 24, ≤860 px 16 (önceden app.css içindeydi; token tek kaynak). */
 @media (max-width:1279px){:root{--px:24px}}
 @media (max-width:860px){:root{--px:16px}}
-/* Yoğunluk (T14 P3; kit STANDART §1.4): Rahat varsayılan, değerler önceki sabitlerle birebir (görünüm değişmez).
+/* Yoğunluk (T14 P3; kit STANDART §1.4): Rahat varsayılan (T15 P2: tüm adımlar 4 px ızgarasında).
    Yoğun kip html[data-yogunluk=sik] (boot.js, localStorage sc_yogunluk; kit adı data-density de konur): boşluk, kart iç boşluğu ve satırlar sıkışır;
-   yazı boyu ve denetim (düğme/alan) boyu değişmez. Satır 32 px yalnız ince işaretçide; dokunmatikte satır ≥ 44 (WCAG 2.5.5, kit "dokunmatik + sık 44").
+   yazı boyu değişmez; denetim (düğme/alan) boyu --ctl-h 36→32 (T15 P2; büyük CTA --ctl-h-l 40 ve dokunmatik 44 kalır). Satır 32 px yalnız ince işaretçide; dokunmatikte satır ≥ 44 (WCAG 2.5.5, kit "dokunmatik + sık 44").
    app.css bu ölçüleri yalnız --yg-… tokenlarıyla kullanır: .wrap üst/alt, .ph altı, ızgara aralıkları, kart/istatistik iç boşluğu, tablo ve .rw satırları. */
 :root{
   --yg-wrap-ust:var(--ck-s24);--yg-wrap-alt:var(--ck-s48); /* .wrap üst / alt boşluk */
   --yg-ph-alt:var(--ck-s16);                               /* sayfa başlığı altı */
   --yg-ara:var(--ck-s16);--yg-ara-l:var(--ck-s24);        /* kart ızgarası, yan sütun, .stack / panel ızgarası, istatistik şeridi altı, .stack.l */
   --yg-kart:var(--ck-s16);                                 /* kart ve satır yatay iç boşluğu (.mod, .stat, .rw, .pc-*) */
-  --yg-stat-y:var(--ck-s14);                               /* istatistik hücresi dikey iç boşluğu */
-  --yg-satir:var(--h-row);--yg-th:36px;--yg-td-y:var(--ck-s6); /* tablo: satır, başlık satırı, hücre dikey boşluğu */
+  --yg-stat-y:var(--ck-s16);                               /* istatistik hücresi dikey iç boşluğu */
+  --yg-satir:var(--h-row);--yg-th:36px;--yg-td-y:var(--ck-s8); /* tablo: satır, başlık satırı, hücre dikey boşluğu */
   --yg-rw:52px;--yg-rw-dokun:56px;--yg-rw-y:var(--ck-s8);  /* liste satırı (.rw): ince işaretçi / dokunmatik, dikey boşluk */
 }
 @media (max-width:860px){:root{--yg-wrap-ust:var(--ck-s20)}}
@@ -64,16 +68,21 @@
   --yg-ara:var(--ck-s12);--yg-ara-l:var(--ck-s16);--yg-kart:var(--ck-s12);--yg-stat-y:var(--ck-s8);
   --yg-satir:32px;--yg-th:32px;--yg-td-y:var(--ck-s4);
   --yg-rw:40px;--yg-rw-dokun:var(--h-row);--yg-rw-y:var(--ck-s4);
+  --ctl-h:32px;
 }
 @media (pointer:coarse){:root[data-yogunluk=sik]{--yg-satir:var(--h-row)}}
+/* Dokunmatik: denetim boyu her kipte 44 (WCAG 2.5.5 hedefi; kit --ck-hit-dokunmatik). */
+@media (pointer:coarse){:root:root{--ctl-h:44px;--ctl-h-s:44px;--ctl-h-l:44px}}
 /* Az hareket: kit gibi süre tokenları 1 ms'ye iner (app.css'teki genel kural ayrıca animasyonu kapatır). */
 @media (prefers-reduced-motion:reduce){:root{--ck-t-1:1ms;--ck-t-2:1ms;--ck-t-3:1ms;--ck-t-4:1ms}}
 /* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).
    .odm (iyzico ödeme kutusu) her temada açık kalır: aynı tokenlar orada da tanımlanır, koyu bloklar yalnız <html>'i ezer.
-   Eşik: metin ≥ 4.5 (+0.3 pay), arayüz çizgisi/işaret ≥ 3 (+0.3), hover/seçili yüzey farkı |ΔL| ≥ 3 (OKLCH). Açıkta seçili durumu --acc-mark çizgisi taşır (--sel = beyaz). */
+   Eşik: metin ≥ 4.5 (+0.3 pay), arayüz çizgisi/işaret ≥ 3 (+0.3), hover/seçili yüzey farkı |ΔL| ≥ 3 (OKLCH). Açıkta seçili durumu nötr --sel-mark (= --fg) çizgisi taşır (--sel = beyaz).
+   Vurgu (--acc*) yalnız TEMA-PLAN §1.9 dört rolde: tek birincil düğme dolgusu, seçili menü işareti, ana metrik/ilerleme, logo. Sekme/segment/adım/liste seçimi, bağlantı hover'ı, dönen gösterge nötrdür.
+   --surface-ic: kart İÇİ ikincil yüzey (tablo başlığı, kutu, not, kbd). Açıkta --surface-2; koyuda kartın (--surface) bir adım ÜSTÜ (yükseldikçe açılır). */
 :root,.odm{
   --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
-  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
+  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
   --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
   /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
   --theme-color:var(--chrome);
@@ -93,15 +102,17 @@
 /* Yüksek karşıtlık tercihi (prefers-contrast: more): ikincil metin ve çizgiler güçlenir, odak halkası 3 px. :root ×4 (0,4,0) koyu blokları (en çok 0,3,0) yener; .odm adası da kapsanır. */
 @media (prefers-contrast:more){:root:root:root:root,.odm{--mute:var(--fg-2);--soft:var(--fg-2);--line:var(--line-strong);--line-ctrl:var(--line-strong);--focus-w:3px}}
 /* Koyu tema (DESIGN §3.2): gölge yerine kenar çizgisi (--ust-kenar); yüzeyler açıklık merdiveniyle ayrılır.
-   OKLCH L: bg 16.7 < surface-2 18.1 < surface 19.9 < chrome 22 < pop 25.4 < surface-3 = hover 26.4 < sel 29.6 < seg-thumb 30.8 < hover-raised 31.6.
+   OKLCH L: bg 16.7 < surface-2 18.1 < surface 19.9 < chrome 22 < surface-ic 23.4 < pop 25.4 < surface-3 = hover 26.4 < sel 29.6 < seg-thumb 30.8 < hover-raised 31.6.
    Yalnız ekran (@media screen): baskı her temada açık çıkar. Elle Koyu → html[data-theme=koyu]; Sistem → boot.js OS koyuysa html[data-sistem=koyu]
    koyar (ilk boyamadan önce, OS değişince anında); elle Açık iki bloğu da dışlar. İkinci blok JS'siz yedektir (boot.js çalışmazsa OS'u izler):
-   gövdesi birincisiyle BİREBİR AYNI olmalı (TEMA-PLAN test 1 doğrular). Kural: --line-strong'u --sel/--seg-thumb/--hover-raised/--tonal-hover üstünde kenar olarak çizme (< 3.3). */
+   gövdesi birincisiyle BİREBİR AYNI olmalı (TEMA-PLAN test 1 doğrular). Kural: --line-strong'u --sel/--seg-thumb/--hover-raised/--tonal-hover üstünde kenar olarak çizme (< 3.3).
+   --surface-2 koyuda gömük kalır (kabuk/sayfa altı; TEMA-PLAN test 4 sırası); kart içi ikincil yüzeyler --surface-ic ile kartın üstüne çıkar.
+   Açılır katman gölgesi koyuda hafif (--sh-pop .24, 16 px): ayrımı --ust-kenar kenarı ve --pop yüzey adımı taşır. */
 :root[data-theme=acik]{color-scheme:light}
 @media screen{:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
-  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--surface-ic:#191e26;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
   --theme-color:var(--chrome);
   --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
@@ -112,12 +123,12 @@
   --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
-  --sh:none;--sh-2:none;--sh-pop:0 12px 32px rgba(0,0,0,.5);
+  --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
 @media screen and (prefers-color-scheme:dark){:root:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
-  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--surface-ic:#191e26;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
   --theme-color:var(--chrome);
   --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
@@ -128,6 +139,6 @@
   --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
-  --sh:none;--sh-2:none;--sh-pop:0 12px 32px rgba(0,0,0,.5);
+  --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
 }

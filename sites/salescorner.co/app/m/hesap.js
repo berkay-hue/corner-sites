@@ -218,8 +218,8 @@ function pageHesap() {
         <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></div>
       ${window.__scTema ? `<div class="card hs-k hs-b hs-gor" data-sect="gorunum"><div class="sect-h hs-h"><h3 id="hs-tema" tabindex="-1">Görünüm</h3></div>
         <p class="hint">Panelin renk teması bu cihazda saklanır. Sistem, cihazınızın açık/koyu ayarını izler.</p>${temaSeg("hs-tema")}
-        ${yogunlukSeg ? `<h4 class="hs-yg" id="hs-yg">Yoğunluk</h4><p class="hint">Yoğun görünüm tablo, liste ve kartlarda boşlukları daraltır; yazı ve düğme boyu değişmez.</p>${yogunlukSeg("hs-yg")}` : ""}</div>` : ""}
-      <div class="card hs-out" data-sect="oturum"><div><h3 id="hs-out" tabindex="-1">Oturum</h3><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g btn-s" type="button" data-logout>Çıkış yap</button></div>
+        ${yogunlukSeg ? `<h4 class="hs-yg" id="hs-yg">Yoğunluk</h4><p class="hint">Yoğun görünüm tablo, liste ve kartlarda boşlukları ve düğme boyunu daraltır; yazı boyu değişmez.</p>${yogunlukSeg("hs-yg")}` : ""}</div>` : ""}
+      <div class="card hs-out" data-sect="oturum"><div><h3 id="hs-out" tabindex="-1">Oturum</h3><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g" type="button" data-logout>Çıkış yap</button></div>
     </section>
     <section class="sect card hs-k" data-sect="firma" ${sek("firma")}>${firmaBolum(b)}</section>
     <section class="sect card hs-k" data-sect="ekip" ${sek("ekip")}><div class="sect-h"><h2 id="hs-ekip" tabindex="-1">Ekip</h2></div>
@@ -227,7 +227,7 @@ function pageHesap() {
       ${ekipBolum()}
       ${payBolum()}
     </section>
-    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${esc(planAdi(b.plan, b.plan_ad))} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
+    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${[esc(planAdi(b.plan, b.plan_ad)), b.aktif ? (b.bitis ? "Geçerlilik: " + fmtD(b.bitis) : "") : "süre doldu"].filter(Boolean).join(" · ")}</span></div>
       <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
       <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col" class="num">Aylık hak</th><th scope="col" class="num">Kalan</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(mad(m.k))}</td><td class="num" data-l="Bu ay">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td class="num" data-l="Aylık hak">${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td><td class="num" data-l="Kalan">${kalan(m, d)}</td></tr>`; }).join("")}
@@ -290,7 +290,7 @@ function hesapPlanBolum(b) {
   const deneme = b.plan === "deneme" && b.aktif;
   const ozet = S.abonelik ? abonelikBolum() : `<section class="card pad abn" id="abonelik-bolum">
     <div class="abn-r"><div class="abn-t"><h3>Abonelik</h3><span class="pill${b.aktif ? "" : " warn"}">${deneme ? "Ücretsiz deneme" : "Abonelik yok"}</span></div></div>
-    <p>${esc(planAdi(b.plan, b.plan_ad))} · ${!b.aktif ? "süre doldu" : deneme ? `${daysLeft(b.bitis)} gün kaldı` : `Geçerlilik: ${esc(fmtD(b.bitis))}`}</p>
+    <p>${[esc(planAdi(b.plan, b.plan_ad)), !b.aktif ? "süre doldu" : !b.bitis ? "" : deneme ? `${daysLeft(b.bitis)} gün kaldı` : `Geçerlilik: ${esc(fmtD(b.bitis))}`].filter(Boolean).join(" · ")}</p>
     <p class="hint">${!b.aktif ? esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz." : deneme ? "Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir." : "Kartla otomatik yenilenen bir aboneliğiniz yok. Planınızı aşağıdan seçip abone olabilirsiniz."}</p>
   </section>`;
   const it = p => {
