@@ -226,7 +226,7 @@ function pageHesap() {
       ${ekipBolum()}
       ${payBolum()}
     </section>
-    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "acc" : "warn"}">${esc(planAdi(b.plan, b.plan_ad))} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
+    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${esc(planAdi(b.plan, b.plan_ad))} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
       <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
       <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col" class="num">Aylık hak</th><th scope="col" class="num">Kalan</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(mad(m.k))}</td><td class="num" data-l="Bu ay">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td class="num" data-l="Aylık hak">${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td><td class="num" data-l="Kalan">${kalan(m, d)}</td></tr>`; }).join("")}
