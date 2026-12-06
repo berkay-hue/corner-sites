@@ -45,6 +45,27 @@
 /* Sayfa yan boşluğu (--px) ekran genişliğine göre: ≤1279 px 24, ≤860 px 16 (önceden app.css içindeydi; token tek kaynak). */
 @media (max-width:1279px){:root{--px:24px}}
 @media (max-width:860px){:root{--px:16px}}
+/* Yoğunluk (T14 P3; kit STANDART §1.4): Rahat varsayılan, değerler önceki sabitlerle birebir (görünüm değişmez).
+   Yoğun kip html[data-yogunluk=sik] (boot.js, localStorage sc_yogunluk; kit adı data-density de konur): boşluk, kart iç boşluğu ve satırlar sıkışır;
+   yazı boyu ve denetim (düğme/alan) boyu değişmez. Satır 32 px yalnız ince işaretçide; dokunmatikte satır ≥ 44 (WCAG 2.5.5, kit "dokunmatik + sık 44").
+   app.css bu ölçüleri yalnız --yg-… tokenlarıyla kullanır: .wrap üst/alt, .ph altı, ızgara aralıkları, kart/istatistik iç boşluğu, tablo ve .rw satırları. */
+:root{
+  --yg-wrap-ust:var(--ck-s24);--yg-wrap-alt:var(--ck-s48); /* .wrap üst / alt boşluk */
+  --yg-ph-alt:var(--ck-s16);                               /* sayfa başlığı altı */
+  --yg-ara:var(--ck-s16);--yg-ara-l:var(--ck-s24);        /* kart ızgarası, yan sütun, .stack / panel ızgarası, istatistik şeridi altı, .stack.l */
+  --yg-kart:var(--ck-s16);                                 /* kart ve satır yatay iç boşluğu (.mod, .stat, .rw, .pc-*) */
+  --yg-stat-y:var(--ck-s14);                               /* istatistik hücresi dikey iç boşluğu */
+  --yg-satir:var(--h-row);--yg-th:36px;--yg-td-y:var(--ck-s6); /* tablo: satır, başlık satırı, hücre dikey boşluğu */
+  --yg-rw:52px;--yg-rw-dokun:56px;--yg-rw-y:var(--ck-s8);  /* liste satırı (.rw): ince işaretçi / dokunmatik, dikey boşluk */
+}
+@media (max-width:860px){:root{--yg-wrap-ust:var(--ck-s20)}}
+:root[data-yogunluk=sik]{
+  --yg-wrap-ust:var(--ck-s16);--yg-wrap-alt:var(--ck-s32);--yg-ph-alt:var(--ck-s12);
+  --yg-ara:var(--ck-s12);--yg-ara-l:var(--ck-s16);--yg-kart:var(--ck-s12);--yg-stat-y:var(--ck-s8);
+  --yg-satir:32px;--yg-th:32px;--yg-td-y:var(--ck-s4);
+  --yg-rw:40px;--yg-rw-dokun:var(--h-row);--yg-rw-y:var(--ck-s4);
+}
+@media (pointer:coarse){:root[data-yogunluk=sik]{--yg-satir:var(--h-row)}}
 /* Az hareket: kit gibi süre tokenları 1 ms'ye iner (app.css'teki genel kural ayrıca animasyonu kapatır). */
 @media (prefers-reduced-motion:reduce){:root{--ck-t-1:1ms;--ck-t-2:1ms;--ck-t-3:1ms;--ck-t-4:1ms}}
 /* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).

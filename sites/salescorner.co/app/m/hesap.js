@@ -1,14 +1,14 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, alanHatalari, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam } = C;
+const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, alanHatalari, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
   const bas = sag => `<div class="sect-h"><h2 tabindex="-1">Firma profili</h2>${sag}</div>
     <p class="hint sect-d">Briefing ve sekanslar "biz kimiz, ne satıyoruz" bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
   if (C.FIRMA.v === undefined) return `<div id="firma">${bas("")}${sk(3, { s: true, sr: "Firma profili yükleniyor…" })}</div>`;
-  if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile" })}</div>`;
+  if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile", kod: C.FIRMA.kod })}</div>`;
   const f = C.FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
   const ta = (id, lab, n, ph, hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><textarea class="in" id="${id}" maxlength="${n}" rows="3" placeholder="${ph}">${esc(f[id] || "")}</textarea></div>`;
   const inp = (id, lab, n, ph, ek = "", hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input class="in" id="${id}" maxlength="${n}" placeholder="${ph}" value="${esc(f[id] || (id === "firma_adi" ? b.sirket || "" : ""))}"${ek}></div>`;
@@ -217,7 +217,8 @@ function pageHesap() {
       <div class="card hs-k hs-b" data-sect="sifre"><div class="sect-h hs-h"><h3 id="hs-sifre" tabindex="-1">Şifre değiştir</h3></div><div id="sm"></div>
         <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></div>
       ${window.__scTema ? `<div class="card hs-k hs-b hs-gor" data-sect="gorunum"><div class="sect-h hs-h"><h3 id="hs-tema" tabindex="-1">Görünüm</h3></div>
-        <p class="hint">Panelin renk teması bu cihazda saklanır. Sistem, cihazınızın açık/koyu ayarını izler.</p>${temaSeg("hs-tema")}</div>` : ""}
+        <p class="hint">Panelin renk teması bu cihazda saklanır. Sistem, cihazınızın açık/koyu ayarını izler.</p>${temaSeg("hs-tema")}
+        ${yogunlukSeg ? `<h4 class="hs-yg" id="hs-yg">Yoğunluk</h4><p class="hint">Yoğun görünüm tablo, liste ve kartlarda boşlukları daraltır; yazı ve düğme boyu değişmez.</p>${yogunlukSeg("hs-yg")}` : ""}</div>` : ""}
       <div class="card hs-out" data-sect="oturum"><div><h3 id="hs-out" tabindex="-1">Oturum</h3><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g btn-s" type="button" data-logout>Çıkış yap</button></div>
     </section>
     <section class="sect card hs-k" data-sect="firma" ${sek("firma")}>${firmaBolum(b)}</section>
@@ -234,9 +235,9 @@ function pageHesap() {
       ${hesapPlanBolum(b)}
     </section>
     <section class="sect card hs-k" data-sect="baglanti" ${sek("baglanti")}><div class="sect-h"><h2 id="hs-bag" tabindex="-1">Bağlantılar ve bildirimler</h2></div>
-      <p class="hint sect-d">Görüşme analizi için Fireflies bağlantınız ve e-posta tercihleriniz.</p>
+      <p class="hint sect-d">${esc(mad("fireflies"))} için Fireflies bağlantınız ve e-posta tercihleriniz.</p>
       <div class="hs-b"><div class="hs-h"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
-      ${b.fireflies ? `<p class="hint">Görüşme analizi için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>Anahtarı değiştir</summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
+      ${b.fireflies ? `<p class="hint">${esc(mad("fireflies"))} için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>Anahtarı değiştir</summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
       </div>
       ${bildBolum(b)}
     </section>

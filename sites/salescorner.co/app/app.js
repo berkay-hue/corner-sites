@@ -68,6 +68,8 @@ const P = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  ygRahat: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18"/>',
+  ygSik: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M3 12h18M3 16h18"/>',
   panelKapa: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
   panelAc: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
 };
@@ -76,13 +78,14 @@ const ic = (k, z) => ico(P[k], z);
 // ---------- Modüller ----------
 // ad: sunucu ve plan satırlarında kullanılan ad (değişmez). menu: yalnız arayüzde görünen ad (silinirse ad'a düşer).
 // kisa: menü ipucu ve "Yeni çalışma" menüsündeki tek satırlık açıklama. grup: sol menüdeki grup.
+// Araç modülleri: k rota, ik ikon anahtarı (çizim ic(m.ik) ile; ikonun HTML kopyası tutulmaz, tek kaynak P)
 const MODS = [
-  { k: "rakip", ad: "Rakip Analizi", ic: ic("target"), grup: "pazar", ik: "target", kisa: "Rakiplerinizi karşılaştırın, sunumunu alın", d: "Rakip sitelerinizi tarar, güçlü/zayıf yönleri karşılaştırır ve hazır bir sunum çıkarır." },
-  { k: "seo", ad: "SEO Analizi", ic: ic("trend"), grup: "pazar", ik: "trend", kisa: "Puan, eksikler ve içerik önerisi", d: "SEO puanı, eksikler, anahtar kelime hacimleri ve hazır içerik önerisi." },
-  { k: "takip", ad: "Rakip Radarı", ic: ic("radar"), grup: "pazar", ik: "radar", kisa: "Haftalık rakip takibi: blog, RSS, LinkedIn", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
-  { k: "sekans", ad: "Mesaj Sekansı", ic: ic("pen"), grup: "gorusme", ik: "pen", kisa: "Cold call senaryosu ve LinkedIn mesajları", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
-  { k: "briefing", ad: "Toplantı Hazırlığı", ic: ic("clip"), grup: "gorusme", ik: "clip", kisa: "Görüşme öncesi briefing ve fırsat puanı", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
-  { k: "fireflies", ad: "Görüşme Analizi", ic: ic("mic"), grup: "gorusme", ik: "mic", kisa: "Fireflies kayıtlarına satış koçu gözüyle puan", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
+  { k: "rakip", ad: "Rakip Analizi", grup: "pazar", ik: "target", kisa: "Rakiplerinizi karşılaştırın, sunumunu alın", d: "Rakip sitelerinizi tarar, güçlü/zayıf yönleri karşılaştırır ve hazır bir sunum çıkarır." },
+  { k: "seo", ad: "SEO Analizi", grup: "pazar", ik: "trend", kisa: "Puan, eksikler ve içerik önerisi", d: "SEO puanı, eksikler, anahtar kelime hacimleri ve hazır içerik önerisi." },
+  { k: "takip", ad: "Rakip Radarı", grup: "pazar", ik: "radar", kisa: "Haftalık rakip takibi: blog, RSS, LinkedIn", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
+  { k: "sekans", ad: "Mesaj Sekansı", grup: "gorusme", ik: "pen", kisa: "Cold call senaryosu ve LinkedIn mesajları", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
+  { k: "briefing", ad: "Toplantı Hazırlığı", grup: "gorusme", ik: "clip", kisa: "Görüşme öncesi briefing ve fırsat puanı", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
+  { k: "fireflies", ad: "Görüşme Analizi", grup: "gorusme", ik: "mic", kisa: "Fireflies kayıtlarına satış koçu gözüyle puan", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
 ];
 const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 // Modül dışı sayfa/plan adları da tek kaynaktan: menü, başlık, plan kartı ve SSS aynı adı kullanır.
@@ -92,10 +95,15 @@ const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klas
   planSec: "Plan seç", planDegis: "Planı değiştir", planBuSec: "Bu planı seç", planIste: "Plan değişikliği iste" };
 // T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
 const mad = k => MOD[k]?.ad || AD_EK[k] || "";
+// T14 P2: "Panele git" yerine kök sayfanın menüdeki adı (ek uyumu gerektirmeyen kalıp)
+const panelGit = () => `${esc(mad("panel"))} sayfasına git`;
 // Plan adı sunucudan gelir; "ozel" planı panelde menüdeki adla gösterilir (sunucu adı değişmez).
 const planAdi = (kod, ad) => (kod === "ozel" ? mad("ozel") : ad || kod || ""); // arayüzde görünen araç adı
 // İki grup, üçer araç: pazarı ve rakipleri izleyen araçlar / satış görüşmesinin öncesi ve sonrası.
 const GRUP = { pazar: "Pazar ve rakipler", gorusme: "Satış görüşmeleri" };
+// T14 P2: menü bilgi mimarisi — araç grupları, ardından hizmet, hesap ve (yalnız yöneticide) yönetici grubu; her grup başlıklı.
+const NAV_H = { ...GRUP, hizmet: "Hizmetler", hesap: "Hesap", yonetici: "Yönetici" };
+const navGrupH = g => `<div class="nav-h">${esc(NAV_H[g])}</div>`;
 const STEPS = {
   rakip: ["Siteler taranıyor", "Rakipler analiz ediliyor", "Karşılaştırma yapılıyor", "Sunum hazırlanıyor"],
   sekans: ["Kaynak inceleniyor", "Alıcı profili çıkarılıyor", "Cold call senaryosu yazılıyor", "LinkedIn mesajları yazılıyor", "Sunum hazırlanıyor"],
@@ -278,8 +286,9 @@ const skMetin = (sr, n = 4) => `<div class="isk isk-p" role="status" aria-busy="
 // Kullanıcının başlattığı işlemde role=alert; liste yüklemelerinde role=status (sessiz duyuru).
 const DESTEK = "/iletisim#form";
 // ek: güvenli (uygulamanın ürettiği) ek eylem HTML'i, ör. planCta().
-function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "" } = {}) {
-  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}<div class="hk-a">${yenile ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
+// T14 P1: kod verilirse (hataMetni(e).kod: HTTP durumu ya da veritabanı kodu) kutuda "Kod:" satırı; bildirim (#toast-hata) ile aynı biçim
+function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "", kod = "" } = {}) {
+  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
 }
 // Meşgul düğme: özgün etiket kalır (ilk ikonun yerine dönen gösterge), aria-busy + aria-disabled; odak düğmede kalır.
 // İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki
@@ -351,7 +360,8 @@ function hataMetni(e, yedek) {
   if (st === 403 || c === "42501") return r("Bu işlem için yetkiniz yok. Erişim gerekiyorsa hesap yöneticinize yazın.", false);
   if (st === 404 || c === "P0002") return r("Kayıt bulunamadı. Silinmiş ya da taşınmış olabilir; liste yenilendi.", false);
   if (st === 409 || c === "23505") return r("Bu kayıt başka bir yerde değişti. Sayfayı yenileyip tekrar deneyin.");
-  if (st === 400 || st === 422 || c === "22023" || c === "23514") return r(yedek || "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzeltip tekrar deneyin.", false);
+  // 422/doğrulama: tekrar denemekle düzelmez; "Biraz sonra tekrar deneyin" diyen yedek metin burada kullanılmaz (T14 P1)
+  if (st === 400 || st === 422 || c === "22023" || c === "23514") return r(yedek && !/sonra tekrar/i.test(yedek) ? yedek : yedek ? "Sunucu bu isteği geçersiz buldu. Sayfayı yenileyip bilgileri kontrol edin; sürerse destekle iletişime geçin." : "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzeltip tekrar deneyin.", false);
   if (st === 429 || c === "54000") return r("Çok sık denendi. Bir dakika bekleyip tekrar deneyin.");
   if (c === "PGRST202") return r("Bu özellik şu an hazırlanıyor. Biraz sonra tekrar deneyin.");
   if (st >= 500) return r("Sunucu şu an yanıt vermiyor. Biraz sonra tekrar deneyin; sürerse destekle iletişime geçin.");
@@ -395,7 +405,7 @@ async function loadFirma() {
   const o = FIRMA;
   o.yuk = true; o.err = "";
   try { const r = await rpc("app_firma_al"); o.v = r && typeof r === "object" && !Array.isArray(r) ? r : null; }
-  catch (e) { o.err = trErr(e); o.v = null; }
+  catch (e) { o.err = trErr(e); o.kod = hataMetni(e).kod || ""; o.v = null; }
   o.yuk = false;
   return o === FIRMA;
 }
@@ -529,7 +539,7 @@ function gecmisListe(k) {
   c = GECMIS[k] = { list: null, err: false };
   c.p = gmRpc("app_gecmis_liste", { p_modul: k === "*" ? null : k })
     .then(r => { c.list = (Array.isArray(r) ? r : []).filter(x => x && x.id != null && GM_MODS.has(x.modul) && (k === "*" || x.modul === k)); return c; })
-    .catch(err => { console.warn("Geçmiş alınamadı", err); c.err = true; return c; });
+    .catch(err => { console.warn("Geçmiş alınamadı", err); const h = hataMetni(err, "Bağlantınızı kontrol edip yeniden deneyin."); c.err = true; c.t = h.t; c.kod = h.kod; return c; });
   return c.p;
 }
 function gecmisKutu(k) {
@@ -542,7 +552,7 @@ function gecmisKutu(k) {
 }
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
-  if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: "Bağlantınızı kontrol edip yeniden deneyin.", yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
+  if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
   if (!c.list.length) return `<p class="hint pc-n">Henüz çalışma yok; bu aracı çalıştırdığınızda sonuçlar burada listelenir.</p>`;
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
@@ -605,7 +615,7 @@ function panelGecmisHtml(c) {
       const u = safeUrl(h.url);
       return u ? `<a class="rw" href="${esc(u)}" target="_blank" rel="noopener">${pgSatir(h.k, h.title, h.at)}<span class="rw-a" aria-hidden="true">${ic("ext", 16)}</span></a>` : `<div class="rw">${pgSatir(h.k, h.title, h.at)}</div>`;
     }).join("")}</div><p class="hint pc-n"><span>Hesap geçmişi şu an yüklenemedi; bu cihazdaki son çalışmalar gösteriliyor. ${tekrar}</span></p>`
-      : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: "Bağlantınızı kontrol edip yeniden deneyin.", yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
+      : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
   }
   return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, x.baslik || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
     : `<div class="pc-bos"><p class="hint">Henüz çalışma yok; yukarıdaki bir aracı çalıştırdığınızda sonuç burada görünür.</p></div>`;
@@ -736,13 +746,22 @@ function render() {
   route = n;
   { const ta = barAd(n); document.title = (ta ? ta + " · " : "") + "Sales Corner"; } // ilk yükleme/hata sayfası dahil her çizimde: menü = h1 = konum = sekme adı
   if (!AUTH_ROUTES.has(n) && !S.ben) return errorPage();
-  if (n === "admin" && !S.ben.admin) return go("panel");
-  PAGES[n]();
+  // T14 P1: yetkisiz rota sessizce Genel bakış'a atılmaz; tasarlanmış "yetki yok" ekranı (URL aynı kalır, geri tuşu çalışır)
+  if (n === "admin" && !S.ben.admin) izinYok(n);
+  else PAGES[n]();
   sayacBoya($app);
   sekmeKlavye($app);
   // İlk tam çizim ölçüsü (harness console.json → sure.panelHazir); yalnız bir kez işaretlenir
   if (!performance.getEntriesByName("panel-hazir").length) performance.mark("panel-hazir");
   if (changed) { window.scrollTo(0, 0); const gw = $app.querySelector(".main>.wrap"); if (gw) gw.classList.add("gir"); }
+}
+// Yetki yok: ikon + başlık + ne olduğu + dönüş eylemi. Rol bilgisi sunucudan (S.ben.admin); burada yalnız gösterim, yetki sunucuda denetlenir.
+function izinYok(n) {
+  shell(`<section class="card izin-yok" aria-labelledby="iy-t"><div class="big" aria-hidden="true">${ic("lock", 20)}</div>
+    <h2 id="iy-t">Bu sayfayı görme yetkiniz yok</h2>
+    <p>${esc(mad(n) || "Bu sayfa")} yalnız Sales Corner yöneticilerine açık. Hesabınızın verileri ve araçlarınız etkilenmedi; Genel bakış'tan devam edebilirsiniz.</p>
+    <div class="iy-a"><a class="btn btn-p" href="#/panel">Genel bakış'a dön</a></div></section>`);
+  srDuyur("Bu sayfayı görme yetkiniz yok.");
 }
 const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: "Ekip daveti", klasor: mad("klasor") };
 // Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
@@ -773,6 +792,27 @@ function temaEsitle() {
   document.querySelectorAll("[data-tema]").forEach(b => { const s = b.dataset.tema === t; b.setAttribute("aria-checked", String(s)); b.tabIndex = s ? 0 : -1; });
 }
 document.addEventListener("ck-tema", temaEsitle);
+// ---------- Yoğunluk: Rahat / Yoğun (T14 P3, kit STANDART §1.4) ----------
+// Seçim boot.js'te (localStorage sc_yogunluk, ilk boyamadan önce html[data-yogunluk=sik]); ölçüler tokens.css --yg-* (tek kaynak).
+// Tema seçiciyle aynı kalıp: role=radiogroup + roving tabindex, oklar genel radiogroup tuşlarıyla; yeniden çizim yok, seçim anında uygulanır;
+// window "sc-yogunluk" olayı (boot.js; başka sekme dahil) tüm grupları eşitler. Düğme özniteliği data-yg: html[data-yogunluk] closest() ile eşleşmesin.
+const YOGUNLUK = [["rahat", "Rahat", "ygRahat"], ["sik", "Yoğun", "ygSik"]];
+const ygSik = () => !!window.__scYogunluk?.sikMi?.();
+const ygKaydet = sik => { window.__scYogunluk?.kaydet?.(sik); yogunlukEsitle(); };
+function yogunlukSeg(etiket) {
+  if (!window.__scYogunluk) return "";
+  const v = ygSik() ? "sik" : "rahat";
+  return `<div class="seg ck-seg ck-seg--tam tema-seg yg-seg" role="radiogroup" aria-labelledby="${etiket}">${YOGUNLUK.map(([k, ad, i]) => `<button type="button" role="radio" data-yg="${k}" aria-checked="${k === v}" tabindex="${k === v ? 0 : -1}"><span aria-hidden="true">${ic(i, 16)}</span><span>${ad}</span></button>`).join("")}</div>`;
+}
+function yogunlukEsitle() {
+  const v = ygSik() ? "sik" : "rahat";
+  document.querySelectorAll("button[data-yg]").forEach(b => { const s = b.dataset.yg === v; b.setAttribute("aria-checked", String(s)); b.tabIndex = s ? 0 : -1; });
+}
+window.addEventListener("sc-yogunluk", yogunlukEsitle);
+// Hesap menüsündeki Tema + Yoğunluk bölümü (kabuk ve hata kabuğu aynı parçayı kullanır)
+const menuGorunum = () => (window.__scTema ? `<div class="menu-tema"><div class="menu-h" id="ben-tema">Tema</div>${temaSeg("ben-tema")}</div>` : "")
+  + (window.__scYogunluk ? `<div class="menu-tema"><div class="menu-h" id="ben-yg">Yoğunluk</div>${yogunlukSeg("ben-yg")}</div>` : "")
+  + (window.__scTema || window.__scYogunluk ? `<div class="menu-sep"></div>` : "");
 // ---------- Birincil eylem işareti (kit E1/K5) ----------
 // Rota başına en çok bir birincil eylem: ana içerikte görünen ilk .btn-p, yoksa görünen ilk form gönder düğmesi.
 // İşaret data-ck-birincil + ck-btn--birincil; içerik değiştikçe (kabuk, iş durumu, modül çizimi) bir karede bir kez yeniden hesaplanır.
@@ -786,7 +826,8 @@ function birincilIsaretle() {
   const b = [...kok.querySelectorAll(".btn-p")].find(gor) || [...kok.querySelectorAll("form [type=submit]")].find(gor);
   if (b) { b.setAttribute("data-ck-birincil", ""); b.classList.add("ck-btn--birincil"); }
 }
-new MutationObserver(() => { if (!birincilKare) birincilKare = requestAnimationFrame(birincilIsaretle); }).observe($app, { childList: true, subtree: true });
+// T14 P2: gizli/arka plandaki sekmede rAF çalışmaz, işaret hiç konmazdı — o durumda gözlemci toplu çağrısında doğrudan işaretle
+new MutationObserver(() => { if (document.hidden) birincilIsaretle(); else if (!birincilKare) birincilKare = requestAnimationFrame(birincilIsaretle); }).observe($app, { childList: true, subtree: true });
 // ---------- Sol menü daraltma (ikon modu) ----------
 // Durum boot.js'te (localStorage sc_menu = dar → html[data-menu=dar], ilk boyamadan önce). Yalnız ≥1280'de etkili;
 // 861–1279 ray ve ≤860 çekmecede düğme gizli, öznitelik yok sayılır (CSS). Geçişte yeniden çizim yok: öznitelik + düğme eşitlenir.
@@ -824,6 +865,7 @@ function palOgeler() {
   o.push(r("hesap", mad("hesap"), "user"), r("fiyatlar", mad("fiyatlar"), "card"), r("ozel", mad("ozel"), "zap"));
   if (b.admin) o.push(r("admin", mad("admin"), "shield"));
   if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
+  if (window.__scYogunluk) o.push({ t: "eylem", k: "yogunluk", ad: ygSik() ? "Rahat görünüm" : "Yoğun görünüm", i: ygSik() ? "ygRahat" : "ygSik", git: () => ygKaydet(!ygSik()) });
   if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });
   o.push({ t: "eylem", k: "cikis", ad: "Çıkış yap", i: "out", git: () => document.querySelector("#shell [data-logout]")?.click() });
   return o;
@@ -908,7 +950,7 @@ function authLayout(inner) {
     <a class="brand" href="${SITE}/">${logo()}</a>
     <div class="art-b">
       <p class="art-t">Satışın ağır işini yapay zekâya bırakın.</p>
-      <p class="lead">Rakip analizi, mesaj sekansı, SEO analizi, toplantı hazırlığı, görüşme analizi ve haftalık rakip radarı tek panelde.</p>
+      <p class="lead">${["rakip", "sekans", "seo", "briefing", "fireflies"].map(k => esc(mad(k))).join(", ")} ve haftalık ${esc(mad("takip"))} tek panelde.</p>
       <ul class="auth-mods" aria-label="Paneldeki araçlar">${MODS.map(m => `<li class="card mod mini"><span class="mi" aria-hidden="true">${ic(m.ik, 20)}</span><b>${esc(mad(m.k))}</b><p><span>${esc(m.kisa)}</span></p></li>`).join("")}</ul>
       ${artOnizleme()}
     </div>
@@ -1122,7 +1164,7 @@ function shell(content) {
     return null;
   };
   const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}" title="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ipucu || ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
-  const grup = g => `<div class="nav-h">${GRUP[g]}</div>${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
+  const grup = g => `${navGrupH(g)}${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
   // Üst bar: kırıntı, sayfa adı; sağda sayfa eylemi, çalışan işler, plan çipi (ray modu), yeni çalışma, kullanıcı menüsü
   const m = MOD[route];
   // Kırıntı: kök menüdeki adla ("Genel bakış", #/panel); Genel bakışta kırıntı yok. Menü düz olduğu için (gruplar sayfa değil)
@@ -1131,7 +1173,7 @@ function shell(content) {
   const isler = MODS.filter(x => JOBS[x.k]?.state === "run");
   const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" title="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(JOBS[x.k].title)}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
   // T13 P2: plan bilgisi ekranda tek yerde (kit STANDART #2). Genel bakışta plan kartı, Hesabım ve Planlar'da plan bölümü var; çip yalnız öteki sayfalarda.
-  const planChip = (b.plan === "deneme" || !b.aktif) && !b.ekip_uye && !["panel", "hesap", "fiyatlar"].includes(route) ? `<a class="chip plan-chip${!b.aktif ? " bad" : acil ? " warn" : ""}" href="#/fiyatlar">${!b.aktif ? "Süre doldu" : `Deneme · ${kalan} gün`}</a>` : "";
+  const planChip = (b.plan === "deneme" || !b.aktif) && !b.ekip_uye && !["panel", "hesap", "fiyatlar"].includes(route) ? `<a class="chip plan-chip${!b.aktif ? " bad" : acil ? " warn" : ""}" href="#/fiyatlar">${!b.aktif ? "Süre doldu" : `<span class="pc-u">Deneme ·</span>${kalan} gün`}</a>` : "";
   // "Yeni çalışma": araç ekranında sonuç hazırken tek düğme (formu temizler; sonuç kartında tekrar yok); klasörde araç seçici.
   // Genel bakışta yok (araç kartları aynı ekranda); hesap/plan/yönetim sayfalarında yok.
   const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Yeni çalışma: ${esc(mad(route))}" title="Formu temizleyip yeni ${esc(mad(route))} başlatın">${ic("plus", 16)}<span>Yeni<span class="yb-u"> çalışma</span></span></button>` : "";
@@ -1143,8 +1185,7 @@ function shell(content) {
   const benMenu = `<details class="menu ben" ${ac("ben")}><summary class="avbtn" aria-label="Hesap menüsü" title="${esc(name)}"><span class="av" aria-hidden="true">${esc(initials(name))}</span></summary><div class="menu-p">
       <div class="menu-u" title="${esc(b.email)}"><b>${esc(name)}</b>${b.ad ? `<span>${esc(b.email)}</span>` : ""}<span>${planAd} · <i class="menu-nw">${planDurum}</i></span></div>
       <div class="menu-sep"></div>
-      ${window.__scTema ? `<div class="menu-tema"><div class="menu-h" id="ben-tema">Tema</div>${temaSeg("ben-tema")}</div>
-      <div class="menu-sep"></div>` : ""}
+      ${menuGorunum()}
       <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">${esc(mad("hesap"))}</span></a>
       <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
     </div></details>`;
@@ -1157,11 +1198,12 @@ function shell(content) {
       ${nav("klasor", klasorAd(), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
-      <div class="nav-h">Hesap</div>
+      ${navGrupH("hizmet")}
+      ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
+      ${navGrupH("hesap")}
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
-      ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
-      ${b.admin ? nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`) : ""}
+      ${b.admin ? `${navGrupH("yonetici")}${nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`)}` : ""}
     </nav>
     ${darBtn()}
   </aside>
@@ -1199,7 +1241,7 @@ const hataRef = () => {
 function errorPage() {
   const cekAcik = !!$app.querySelector(`.shell.open[data-rota="${route}"]`);
   const nav = (n, ad, ikon) => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} title="${esc(ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span></a>`;
-  const grup = g => `<div class="nav-h">${GRUP[g]}</div>${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik)).join("")}`;
+  const grup = g => `${navGrupH(g)}${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik)).join("")}`;
   const ref = hataRef();
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
@@ -1210,10 +1252,11 @@ function errorPage() {
       ${nav("klasor", mad("klasor"), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
-      <div class="nav-h">Hesap</div>
+      ${navGrupH("hizmet")}
+      ${nav("ozel", mad("ozel"), "zap")}
+      ${navGrupH("hesap")}
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
-      ${nav("ozel", mad("ozel"), "zap")}
     </nav>
     ${darBtn()}
   </aside>
@@ -1222,7 +1265,7 @@ function errorPage() {
     <header class="top ck-ust"${cekAcik ? " inert" : ""}>
       <div class="bar-l"><button class="iconbtn" type="button" data-menu data-ck-perf="menu" aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${barAd(route) ? izHtml() : ""}</div></div>
       <div class="bar-r"><details class="menu ben" data-m="ben"><summary class="avbtn" aria-label="Hesap menüsü" title="Hesap menüsü"><span class="av" aria-hidden="true">${ic("user", 16)}</span></summary><div class="menu-p">
-        ${window.__scTema ? `<div class="menu-tema"><div class="menu-h" id="ben-tema">Tema</div>${temaSeg("ben-tema")}</div><div class="menu-sep"></div>` : ""}
+        ${menuGorunum()}
         <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
       </div></details></div>
     </header>
@@ -1284,7 +1327,10 @@ function pagePanel() {
   // T12 ölçüt 2: Son çalışmalar yan sütunda (1280×800 ilk ekranda ilk veri satırı görünür; yan sütunun altı boş kalmaz)
   const son = `<section class="card pc pg-son" aria-labelledby="pg-son"><div class="pc-h"><h3 id="pg-son">Son çalışmalar</h3></div><div id="son-gecmis">${panelGecmisHtml(GECMIS["*"])}</div></section>`;
   // Plan ve geçerlilik hemen alttaki istatistik kartlarında ve menüdeki plan kutusunda; başlık altında tekrar edilmez
-  shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "")}
+  // T14 P2: Genel bakışın tek birincil eylemi — planın açık olduğu ilk aracı başlatır (süre doldu: durum şeridindeki "Plan seç" birincildir)
+  const ilkArac = b.aktif ? MODS.find(m => m.k !== "takip" && durum(m.k).ok) : null;
+  const anaEylem = ilkArac ? `<a class="btn btn-p ph-a" href="#/${ilkArac.k}">${ic(ilkArac.ik, 16)}<span>${esc(mad(ilkArac.k))} başlat</span></a>` : "";
+  shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "", anaEylem)}
   <div class="stats pst">
     <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${esc(planAdi(b.plan, b.plan_ad))}</b><small class="stat-n">${planAlt}${gecer}</small></div>
     <div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n" title="Rakip Radarı haftalık takipteki firma sayısıyla sayılır">Rakip Radarı hariç</small>` : ""}</div>
@@ -1522,12 +1568,47 @@ function sayEk(n) {
   if (o) return ["", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı"][o];
   return n % 1000000 === 0 ? "u" : n % 1000 === 0 ? "i" : "ü";
 }
+// T14 P1: kilitli ya da hakkı dolan araç için bir üst plan, plan verisinden (sabit ad/fiyat yok): plan → aracı içeren ilk ücretli plan;
+// kota → mevcut sınırdan yüksek (ya da sınırsız) kotalı ilk ücretli plan. Ekip üyesinde ve özel planda yok (planCta ile aynı kural).
+function ustPlan(k, d = durum(k)) {
+  const b = S.ben;
+  if (!b || b.ekip_uye || b.plan === "ozel" || (d.neden !== "plan" && d.neden !== "kota")) return null;
+  const q = p => Number((p.kota || {})[k] || 0);
+  return (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && p.kod !== b.plan && Number(p.aylik_tl) > 0 && (d.neden === "plan" ? q(p) !== 0 : q(p) < 0 || q(p) > d.lim)) || null;
+}
+// Plan adı + Planlar sayfasındaki biçimde KDV dahil aylık fiyat + tek dokunuşla yükseltme (Planlar'da o planın fatura formu açık gelir).
+// Plan listesi henüz yüklenmediyse bir kez yüklenir ve sayfa yeniden çizilir (gösterilen fiyat Planlar sayfasındakiyle aynı kaynaktan).
+function ustPlanHtml(k, d, kucukDugme) {
+  const p = ustPlan(k, d);
+  if (!p) return "";
+  if (!S.planlar) loadPlanlar().then(() => { if (route === k && S.session) render(); });
+  const ad = planAdi(p.kod, p.ad), n = Number((p.kota || {})[k] || 0);
+  const ne = d.neden === "plan" ? `${ad} ve üstü planlarda açılır.` : n < 0 ? `${ad} planında sınırsız.` : k === "takip" ? `${ad} planında ${fmtN(n)} firma takip edilir.` : `${ad} planında ayda ${fmtN(n)} hak.`;
+  return `<div class="up-plan"><p class="up-t">${esc(ne)}</p><p class="up-f"><b class="num">₺${fmtN(Number(p.aylik_tl) || 0)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"} · KDV dahil</span></p></div>`
+    + `<a class="btn btn-p ${kucukDugme ? "btn-s" : "btn-w"}" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`
+    + `<a class="up-hep" href="#/fiyatlar">Bütün planları karşılaştır</a>`;
+}
+// Ödeme açıksa ve etkin abonelik yoksa Planlar sayfası o planın fatura formuyla açılır (Planlar'daki "Bu planı seç" ile aynı yol, ödeme başlatılmaz);
+// değilse yalnız Planlar sayfası açılır. Modül, plan ve ödeme durumu önceden yüklenir ki form ilk çizimde hazır olsun.
+async function yukselt(kod, btn) {
+  busy(btn, true, "Planlar açılıyor…");
+  try { await Promise.all([odemeYukle(), loadPlanlar(), modYukle("fiyatlar")]); } catch {}
+  busy(btn, false);
+  const form = odemeAcik() && ODEME_PLAN.has(kod) && !abonelikVar();
+  if (form) { ODM.sec = kod; ODM.hata = ""; }
+  addEventListener("hashchange", () => setTimeout(() => {
+    const kutu = form && document.getElementById("odeme-kutu");
+    if (kutu) { kutu.scrollIntoView({ block: "start" }); document.getElementById("o-ad")?.focus({ preventScroll: true }); }
+  }, 0), { once: true });
+  go("fiyatlar");
+}
 // Araç kullanılamıyorsa formun üstündeki kısa not. Süre bitişini üst şerit zaten anlattığı için burada tekrarlanmaz.
 function gate(k) {
   const d = durum(k);
   if (d.ok || d.neden === "sure" || !NEDEN[d.neden]) return "";
-  const cta = planCta("btn btn-g btn-s");
-  return `<div class="notice inl${d.neden === "kota" ? " warn" : ""}" role="status">${ic(d.neden === "plan" ? "lock" : "alert", 20)}<p>${esc(NEDEN[d.neden](k))}</p>${cta}</div>`;
+  const up = ustPlanHtml(k, d, true);
+  const cta = up ? `<div class="up-yan">${up}</div>` : planCta("btn btn-g btn-s");
+  return `<div class="notice inl${d.neden === "kota" ? " warn" : ""}${up ? " up" : ""}" role="status">${ic(d.neden === "plan" ? "lock" : "alert", 20)}<p>${esc(NEDEN[d.neden](k))}</p>${cta}</div>`;
 }
 function quota(k) {
   const d = durum(k);
@@ -1546,7 +1627,8 @@ function formAlt(k, dugme) {
     const t = NEDEN[d.neden] ? NEDEN[d.neden](k) : "";
     // Süre bitişi uyarı değil bilgi: saat simgesi, nötr renk (renk tonu kota/plan engelinde kalır)
     const ik = d.neden === "plan" ? "lock" : d.neden === "sure" ? "clock" : "alert";
-    return `<div class="form-alt kapali"${t ? ' role="status"' : ""}>${t ? `<p class="fa-neden${d.neden === "sure" ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${d.neden === "sure" && !S.ben?.aktif ? "" : planCta("btn btn-p btn-w")}</div>`;
+    const up = ustPlanHtml(k, d);
+    return `<div class="form-alt kapali"${t ? ' role="status"' : ""}>${t ? `<p class="fa-neden${d.neden === "sure" ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (d.neden === "sure" && !S.ben?.aktif ? "" : planCta("btn btn-p btn-w"))}</div>`;
   }
   const kalan = d.lim < 0 ? "Sınırsız" : d.lim > 0 ? `Bu ay ${Math.max(0, d.lim - d.kul)} hakkınız kaldı` : "";
   return `<div class="form-alt">${dugme}${kalan ? `<p class="kalan num">${kalan}</p>` : ""}</div>`;
@@ -1564,13 +1646,14 @@ function toolShell(k, form, intro, right = "") {
   if (f && !durum(k).ok) {
     if (fa) {
       f.addEventListener("submit", e => { e.preventDefault(); e.stopImmediatePropagation(); });
-      // Kullanılamayan araçta alanlar doldurulamaz: neden ve plan bağlantısı formun başına gelir, alanlar kilitlenir
+      // Kullanılamayan araçta alanlar doldurulamaz: neden, açıldığı plan + fiyat + yükseltme formun başına gelir.
+      // T14 P1: içerik inert (okunur ama tıklanmaz, odaklanmaz, doldurulmaz); devre dışı alan + soluk renk yerine tam okunur görünüm.
       f.classList.add("kilitli");
       const ka = f.querySelector(":scope>.form-alt.kapali");
       if (ka) f.prepend(ka);
       f.querySelectorAll("[placeholder]").forEach(i => i.removeAttribute("placeholder"));
       f.querySelectorAll("#add, #tkadd").forEach(x => (x.hidden = true));
-      f.querySelectorAll("fieldset, :scope>.f, :scope>.grid2, :scope>.row").forEach(x => { if (x.matches("fieldset")) x.disabled = true; else x.querySelectorAll("input,select,textarea,button").forEach(i => (i.disabled = true)); });
+      f.querySelectorAll(":scope>:not(.form-alt)").forEach(x => { x.inert = true; x.classList.add("kilit-ic"); });
     } else f.querySelectorAll("[type=submit]").forEach(b => (b.disabled = true));
   }
   // Ekranda hazır bir sonuç varken (geçmişten açılan dahil) sonucun kendi eylemi birincil kalır; formdaki yeniden çalıştır ikincile döner
@@ -1703,8 +1786,10 @@ function pageRakip() {
   const add = (v = "") => {
     if (box.children.length >= 5) return;
     const i = box.children.length + 1;
-    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url" placeholder="rakip${i}.com" aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
-    document.getElementById("add").hidden = box.children.length >= 5;
+    // Kilitli (plan dışı) formda örnek metin dolu değer gibi okunmasın
+    const ph = f.classList.contains("kilitli") ? "" : ` placeholder="rakip${i}.com"`;
+    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url"${ph} aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
+    document.getElementById("add").hidden = box.children.length >= 5 || f.classList.contains("kilitli");
   };
   const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);
   if (pr.length) pr.forEach(u => add(u)); else { add(); add(); }
@@ -1956,10 +2041,10 @@ function pageDavet() {
   let body;
   if (r && r.ok) {
     body = `${msg("ok", `${ic("check", 16)}<span><b>${esc(ekipAd(r.sahip))}</b> ekibine katıldınız. Araçlardaki kullanımınız ekip planından düşer; ekip klasörünü birlikte kullanırsınız.</span>`)}
-      <div class="dv-a"><a class="btn btn-p btn-w" href="#/panel">Panele git</a><a class="btn btn-g btn-w" href="#/klasor">Klasörü aç</a></div>`;
+      <div class="dv-a"><a class="btn btn-p btn-w" href="#/panel">${panelGit()}</a><a class="btn btn-g btn-w" href="#/klasor">Klasörü aç</a></div>`;
   } else if (!j) {
     body = `${msg("info", "Bekleyen bir ekip davetiniz yok. Davet bağlantısını e-postanızdan yeniden açabilirsiniz.")}
-      <div class="dv-a"><a class="btn btn-g btn-w" href="#/panel">Panele git</a></div>`;
+      <div class="dv-a"><a class="btn btn-g btn-w" href="#/panel">${panelGit()}</a></div>`;
   } else {
     body = `<p class="dv-p">Sales Corner'da bir ekibe davet edildiniz. Daveti <b>${esc(b.email)}</b> hesabıyla kabul ediyorsunuz.</p>
       <ul class="dv-l">
@@ -2013,7 +2098,7 @@ function klasorIc() {
   if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c" });
   if (!o.v) return sk(4, { sr: "Klasör yükleniyor…", cls: "isk-c" });
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
-  if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p><a class="btn btn-p bos-a" href="#/panel">Panele git</a></div>`;
+  if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p><a class="btn btn-p bos-a" href="#/panel">${panelGit()}</a></div>`;
   return `<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>`;
 }
 // Klasör metni md* yardımcılarının ürettiği sade Markdown'dır: başlık, madde, kalın ve https bağlantısı okunur biçimde gösterilir.
@@ -2677,6 +2762,7 @@ const cekirdek = () => CEK || (CEK = {
   store,
   teklifLink,
   temaSeg,
+  yogunlukSeg,
   toast,
   today,
   toolShell,
@@ -2752,14 +2838,17 @@ document.addEventListener("click", e => {
   const mo = e.target.closest(".menu-p a, .menu-p button:not([role=radio])");
   const tb = e.target.closest("button[data-tema]");
   if (tb && window.__scTema) { ckTema.kaydet(tb.dataset.tema); temaEsitle(); }
+  const yb = e.target.closest("button[data-yg]");
+  if (yb && window.__scYogunluk) ygKaydet(yb.dataset.yg === "sik");
   document.querySelectorAll("details.menu[open]").forEach(dm => { if (mo || !dm.contains(e.target)) dm.open = false; });
   if (e.target.closest("a[data-teklif]")) try { sessionStorage.setItem("sc_app_ret", location.pathname + location.hash); } catch {}
 });
 document.addEventListener("click", async e => {
-  // [data-menu]:not(html): daraltılmış menüde <html data-menu="dar"> da eşleşirdi; o zaman sayfadaki her boş tıklama çekmeceyi açıp üst bar ile içeriği inert yapıyordu.
-  const t = e.target.closest("[data-pal],[data-go],[data-eye],[data-side],[data-dar],[data-menu]:not(html),[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
+  // [data-menu]:not(html): daraltılmış menüde <html data-menu="dar"> da eşleşirdi; o zaman sayfadaki her boş tıklama çekmeceyi açıp üst bar ile içeriği inert yapıyordu (T14).
+  const t = e.target.closest("[data-yukselt],[data-pal],[data-go],[data-eye],[data-side],[data-dar],[data-menu]:not(html),[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
   if (!t) return;
-  if (t.hasAttribute("data-pal")) palAc();
+  if (t.dataset.yukselt) { e.preventDefault(); yukselt(t.dataset.yukselt, t); }
+  else if (t.hasAttribute("data-pal")) palAc();
   else if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); }
   else if (t.dataset.eye) { const i = document.getElementById(t.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; t.textContent = show ? "Gizle" : "Göster"; t.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster"); }
   else if (t.hasAttribute("data-side")) cekmece(false);

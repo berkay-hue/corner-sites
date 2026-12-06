@@ -63,3 +63,15 @@ function kaydet(dar){uygula(!!dar);try{if(dar)localStorage.setItem(K,'dar');else
 uygula(oku());
 window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());try{window.dispatchEvent(new CustomEvent('sc-menu',{detail:darMi()}));}catch(x){}}});
 window.__scMenu={darMi:darMi,kaydet:kaydet,anahtar:K};window.ckMenu=window.__scMenu;})();
+/* Yoğunluk (T14 P3): Rahat (varsayılan, görünüm değişmez) / Yoğun. localStorage 'sc_yogunluk' = sik ise ilk boyamadan önce
+   html[data-yogunluk=sik] (uygulama) ve html[data-density=sik] (kit STANDART §1.4 adı) konur; Rahat seçilince anahtar silinir.
+   Değerler tokens.css --yg-* (tek kaynak). Olay: window 'sc-yogunluk' (detail = yoğun mu; kaydet ve başka sekme). API: window.__scYogunluk = window.ckYogunluk. */
+(function(){var K='sc_yogunluk',d=document.documentElement;
+function sikMi(){return d.getAttribute('data-yogunluk')==='sik';}
+function uygula(sik){if(sik){d.setAttribute('data-yogunluk','sik');d.setAttribute('data-density','sik');}else{d.removeAttribute('data-yogunluk');d.removeAttribute('data-density');}return sik;}
+function oku(){try{return localStorage.getItem(K)==='sik';}catch(e){return false;}}
+function yay(){try{window.dispatchEvent(new CustomEvent('sc-yogunluk',{detail:sikMi()}));}catch(x){}}
+function kaydet(sik){sik=!!sik;uygula(sik);try{if(sik)localStorage.setItem(K,'sik');else localStorage.removeItem(K);}catch(e){}yay();return sik;}
+uygula(oku());
+window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());yay();}});
+window.__scYogunluk={sikMi:sikMi,kaydet:kaydet,anahtar:K};window.ckYogunluk=window.__scYogunluk;})();
