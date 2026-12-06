@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/assets/tokens.css?v=b1">
 <link rel="stylesheet" href="/assets/studyo.css?v=b1">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=b1">
-<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=b1">
+<link rel="stylesheet" href="/assets/studyo-kuyruk.css?v=b2">
 <link rel="stylesheet" href="/assets/panel.css?v=b1">
 </head>
 <body>
@@ -55,13 +55,7 @@
     <p class="bant kq-bant" id="kq-ornek" hidden><strong>ÖRNEK</strong><span>Bu bir örnek: işler sahte, hiçbir istek gönderilmez, hiçbir şey yayınlanmaz.</span></p>
     <div class="kq-bas">
       <div class="kq-bas-ust"><h1>Yayın kuyruğu</h1><span class="pl-et pl-et-pro">Pro</span></div>
-      <p class="kq-cumle-ana">Onayladığın taslaklar, seçtiğin gün ve saatte bağlı sosyal hesaplarında otomatik paylaşılır.</p>
-      <p class="kq-bag-sira"><span class="sr">Paylaşım için hesabını bağlaman gerekir.</span><a class="btn btn-cizgi btn-kucuk" href="/hesap/baglantilar"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Hesapları bağla</a></p>
-      <ol class="kq-akis" aria-label="Nasıl çalışır">
-        <li><span class="kq-akis-yazi"><b>Taslak</b><span>Stüdyo’da taslağını üret.</span></span></li>
-        <li><span class="kq-akis-yazi"><b>Onayla ve planla</b><span>Gün ve saati seç, onayla.</span></span></li>
-        <li><span class="kq-akis-yazi"><b>Otomatik paylaşım</b><span>Saati gelince paylaşılır; sonucu burada görürsün.</span></span></li>
-      </ol>
+      <p class="kq-cumle-ana">Bir taslak seç, gün ve saatini belirle, onayla: o saatte bağlı hesabında kendiliğinden paylaşılır.</p>
     </div>
     <p class="sr" id="kq-canli" role="status" aria-live="polite"></p>
 
@@ -74,37 +68,11 @@
     </section>
 
     <section class="sheet kq-panel kq-yakinda" id="kq-yakinda" aria-labelledby="kq-yakinda-b" hidden>
-      <div class="kq-yk-bas">
-        <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Yakında — Pro</h2><span class="pl-et pl-et-yakinda">Henüz açık değil</span></div>
-        <p>Otomatik paylaşım şu an kapalı. LinkedIn ve Instagram yayın izinleri onaylanınca bu sayfada açılacak; tarih henüz belli değil.</p>
-      </div>
-      <p class="bildirim bildirim-bilgi" id="kq-taslak-not" hidden>Planlamak istediğin taslak: <span id="kq-taslak-no"></span>. Yayın açıldığında bu taslak, seçtiğin gün ve saatle kuyruğa alınacak. Şimdilik İçerik geçmişi’nden kopyalayıp elle paylaşabilirsin.</p>
-      <div class="kq-yk-izgara">
-        <div class="kq-yk-hucre">
-          <h3 class="kq-madde-b">Açılınca ne yapacak</h3>
-          <ul class="kq-madde">
-            <li><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Onayladığın taslağı seçtiğin gün ve saatte bağlı LinkedIn ya da Instagram hesabına paylaşır.</span></li>
-            <li><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Haftalık takvimde neyin ne zaman çıkacağını gösterir; saatler İstanbul saatidir.</span></li>
-            <li><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span>Her gönderinin sonucunu (yayınlandı, başarısız, yeniden dene) burada izlersin. Onaysız hiçbir şey yayınlanmaz.</span></li>
-          </ul>
-        </div>
-        <div class="kq-yk-hucre">
-          <h3 class="kq-madde-b">Hangi planda</h3>
-          <p>Pro ve Enterprise planlarında var; Basic’te yok.</p>
-          <div class="alt-sira"><a class="btn btn-cizgi" href="/fiyatlar">Planları karşılaştır</a><a class="btn btn-metin" href="https://socialmediacorner.co/fiyatlar">Enterprise için teklif al</a></div>
-        </div>
-        <div class="kq-yk-hucre">
-          <h3 class="kq-madde-b">Şimdi ne yapabilirsin</h3>
-          <ul class="kq-madde">
-            <li><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><a href="/">Stüdyo’da taslak üret</a>: LinkedIn, Instagram, blog, video ve görsel taslakları hazır.</span></li>
-            <li><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg><span><a href="/hesap/gecmis">İçerik geçmişi’nden kopyala ya da indir</a>: kaydedilen taslaklarını kopyalayıp elle paylaşabilir, hepsini JSON olarak indirebilirsin.</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="kq-kilit">
-        <button type="button" class="btn btn-ana" aria-disabled="true" aria-describedby="kq-kilit-not"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Kuyruğa al</span></button>
-        <p class="kq-kilit-not" id="kq-kilit-not">Bu düğme kapalı: yayın izinleri onaylanana kadar kuyruğa iş eklenemez.</p>
-      </div>
+      <div class="kq-panel-ust"><h2 id="kq-yakinda-b" tabindex="-1">Otomatik paylaşım yakında açılıyor</h2><span class="pl-et pl-et-yakinda">Henüz açık değil</span></div>
+      <p class="kq-yk-yazi">LinkedIn ve Instagram yayın izinleri onaylanınca bu sayfadan taslaklarını gün ve saat seçerek planlayabileceksin. O zamana kadar taslaklarını Stüdyo’da üret, İçerik geçmişi’nden kopyalayıp elle paylaş.</p>
+      <p class="bildirim bildirim-bilgi" id="kq-taslak-not" hidden>Planlamak istediğin taslak: <span id="kq-taslak-no"></span>. Yayın açıldığında bu taslağı gün ve saat seçerek kuyruğa alabileceksin; şimdilik İçerik geçmişi’nden kopyalayıp elle paylaşabilirsin.</p>
+      <div class="alt-sira"><a class="btn btn-ana" href="/">Stüdyo’da taslak üret</a><a class="btn btn-cizgi" href="/hesap/gecmis">İçerik geçmişi</a></div>
+      <p class="kq-kilit-not">Pro ve Enterprise planlarında var. <a href="/fiyatlar">Planları karşılaştır</a></p>
     </section>
 
     <div id="kq-acik">
@@ -119,6 +87,6 @@
 <nav class="st-sekme" aria-label="Kısayollar"><a href="/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>LinkedIn</span></a><a href="/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Video</span></a><a href="/gorsel"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Görsel</span></a><a href="/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog</span></a><button type="button" class="st-sekme-fazla etkin" id="st-fazla" aria-controls="st-rail" aria-expanded="false" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Menü</span></button></nav>
 <script src="/assets/studyo-kabuk.js?v=c1" defer></script>
 <script src="/assets/ust-hesap.js?v=ap11" defer></script>
-<script src="/assets/studyo-kuyruk.js?v=b1" defer></script>
+<script src="/assets/studyo-kuyruk.js?v=b2" defer></script>
 </body>
 </html>

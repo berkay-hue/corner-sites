@@ -518,6 +518,15 @@
           only_self: gizli, comment_disabled: false, duet_disabled: false, stitch_disabled: true, max_duration_sec: 600
         });
       }
+      if (path.split('?')[0] === '/app/drafts') {
+        if (method !== 'GET') return hata(404, 'not_found');
+        if (s.d === 'gecmis-bos') return cevap(200, { ok: true, drafts: [], next: null });
+        var qs = {};
+        (path.split('?')[1] || '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) qs[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+        var tum = ORNEK_TASLAKLAR.filter(function (x) { return !qs.platform || x.platform === qs.platform; });
+        if (qs.q) tum = tum.filter(function (x) { return (x.topic + ' ' + x.body).toLocaleLowerCase('tr').indexOf(qs.q.toLocaleLowerCase('tr')) >= 0; });
+        return cevap(200, { ok: true, drafts: kopya(tum), next: null });
+      }
       var m = path.match(/^\/publish\/jobs(?:\/(\d{1,12}))?(?:\/(submit|approve|cancel|retry|done))?$/);
       if (!m) return hata(404, 'not_found');
       b = b || {};
@@ -584,6 +593,8 @@
     ['bos', L('Boş kuyruk', 'Empty queue'), {}],
     ['kuyruga-al', L('Kuyruğa al', 'Add to queue'), { yeni: '' }],
     ['planla', L('Taslaktan planla', 'Schedule a draft'), { planla: '' }],
+    ['gecmis', L('Geçmişten seç', 'Pick from history'), { gecmis: '' }],
+    ['gecmis-bos', L('Geçmiş boş', 'History empty'), { gecmis: '' }],
     ['ayrinti-li', L('Ayrıntı: LinkedIn', 'Detail: LinkedIn'), { is: '1042' }],
     ['ayrinti-ig', L('Ayrıntı: Instagram', 'Detail: Instagram'), { is: '1044' }],
     ['ayrinti-tt', L('Ayrıntı: TikTok', 'Detail: TikTok'), { is: '1049' }],
@@ -651,13 +662,14 @@
       if (p.d && DURUM_HARITA[p.d] && p.d !== sahte.d()) sahte.kur(p.d);
       else if (sahte.d() === null) sahte.kur(DURUM_HARITA[p.d] ? p.d : 'liste');
       var g = DURUM_HARITA[p.d];
-      if (g && !('is' in p || 'yeni' in p || 'duzenle' in p || 'takvim' in p || 'planla' in p)) Object.keys(g).forEach(function (k) { p[k] = g[k]; });
+      if (g && !('is' in p || 'yeni' in p || 'duzenle' in p || 'takvim' in p || 'planla' in p || 'gecmis' in p)) Object.keys(g).forEach(function (k) { p[k] = g[k]; });
       durumNavYaz();
     }
     var my = ++tur;
-    var gorunum = 'yeni' in p || p.duzenle || p.is || 'takvim' in p;
+    var gorunum = 'yeni' in p || p.duzenle || p.is || 'takvim' in p || 'gecmis' in p;
     if (ORNEK && 'planla' in p) return taslakYukle(ORNEK_TASLAK.id, my);
     if (taslakBekliyor && !gorunum) return taslakYukle(taslakBekliyor, my);
+    if ('gecmis' in p) return gecmisSec(my);
     if ('yeni' in p) return formGoster(null, p.gun || '', my);
     if (p.duzenle) return isYukle(p.duzenle, my, true);
     if (p.is) return isYukle(p.is, my, false);
@@ -709,7 +721,10 @@
     }
     return h('div', { class: 'kq-ust' }, [
       h('nav', { class: 'kq-sekmeler', 'aria-label': L('Görünüm', 'View') }, [sekme('liste', 'liste', L('Liste', 'List')), sekme('takvim', 'takvim', L('Takvim', 'Calendar'))]),
-      h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
+      h('div', { class: 'kq-ust-eylem' }, [
+        h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
+        h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
+      ])
     ]);
   }
 
@@ -762,9 +777,10 @@
   function bosGoster() {
     var b = h('h2', { tabindex: '-1', text: L('Kuyruk boş', 'The queue is empty') });
     kok.appendChild(h('section', { class: 'sheet kq-bos' }, [b,
-      h('p', { text: L('Henüz planlanmış gönderi yok. Bir gönderi ekle, gün ve saatini seç, onayla; zamanı gelince yayınlanır.', 'No posts are scheduled yet. Add a post, pick a day and time and approve it; it is published when the time comes.') }),
+      h('p', { text: L('Henüz planlanmış gönderi yok. Stüdyo\'da ürettiğin bir taslağı geçmişten seç ya da metni kendin yaz; gün ve saatini seç, onayla. Zamanı gelince yayınlanır.', 'No posts are scheduled yet. Pick a draft you made in Studio from history or write the text yourself; pick a day and time and approve it. It is published when the time comes.') }),
       h('div', { class: 'kq-dugmeler' }, [
-        h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') }),
+        h('a', { class: 'btn btn-ana', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
+        h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Kendim yazacağım', 'I will write it') }),
         h('a', { class: 'btn btn-cizgi', href: YOL.masa, text: L('Stüdyo\'da taslak üret', 'Write a draft in Studio') })
       ])
     ]));
@@ -915,17 +931,24 @@
     // TikTok taslağı geldi ama TikTok bu hesapta kapalıysa metin aynı sınırlı (2200) Instagram'a düşer
     if (!duzenle && platform === 'tiktok' && !ttAcik()) platform = 'instagram';
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: duzenle ? L('Gönderiyi düzenle', 'Edit post') : L('Kuyruğa gönderi ekle', 'Add a post to the queue') });
-    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk(duzenle ? 'is=' + job.id : 'liste'), text: duzenle ? L('← Gönderiye dön', '← Back to the post') : L('← Kuyruğa dön', '← Back to the queue') })));
+    var secimden = !duzenle && on && on.secim;
+    kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk(duzenle ? 'is=' + job.id : secimden ? 'gecmis' : 'liste'), text: duzenle ? L('← Gönderiye dön', '← Back to the post') : secimden ? L('← Başka taslak seç', '← Pick another draft') : L('← Kuyruğa dön', '← Back to the queue') })));
     kok.appendChild(b);
+    if (!duzenle && !on) {
+      kok.appendChild(h('p', { class: 'kq-gs-ipucu' }, [L('Stüdyo\'da ürettiğin bir taslak mı var? ', 'Made a draft in Studio? '),
+        h('a', { href: lnk('gecmis'), text: L('İçerik geçmişinden seç', 'Pick it from Content history') })]));
+    }
     if (duzenle && job.state === 'planlandi') {
       kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('Bu gönderi planlandı. Kaydedersen onay düşer ve gönderi yeniden onayını bekler; onaylamadan yayınlanmaz.', 'This post is scheduled. If you save, the approval is removed and the post waits for your approval again; it is not published without it.') }));
     }
     if (on && on.yok) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-uyari', text: L('#' + on.id + ' taslağı bulunamadı (taslaklar 3 gün saklanır) ya da LinkedIn, Instagram veya video taslağı değil. Metni aşağıya kendin yazabilirsin.', 'Draft #' + on.id + ' was not found (drafts are kept for 3 days) or is not a LinkedIn, Instagram or video draft. You can write the text below yourself.') }));
-    } else if (on && on.kaynak === 'video') {
+    } else if (on && on.kaynak === 'video' && !on.media_url) {
       kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('İçerik geçmişi\'ndeki #' + on.id + ' video/karusel taslağının açıklamasıyla dolduruldu. Instagram gönderisi tek görselle ya da tek videoyla (Reels) yayınlanır: görsel ya da video bağlantısını ekle, gün ve saat seç, onaya gönder.', 'Filled with the caption of video/carousel draft #' + on.id + ' in Content history. The Instagram post goes out with a single image or a single video (Reels): add the image or video link, pick a day and time, and send it for approval.') }));
     } else if (on) {
-      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in Content history. Review the text, pick a day and time, and send it for approval.') }));
+      kok.appendChild(h('p', { class: 'bildirim bildirim-bilgi', text: on.media_url
+        ? L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından metin ve ' + (on.media_type === 'video' ? 'video' : 'görsel') + ' dolduruldu. Gözden geçir, gün ve saat seç, onaya gönder.', 'The text and ' + (on.media_type === 'video' ? 'video' : 'image') + ' were filled from draft #' + on.id + ' in Content history. Review them, pick a day and time, and send it for approval.')
+        : L('İçerik geçmişi\'ndeki #' + on.id + ' taslağından dolduruldu. Metni gözden geçir, gün ve saat seç, onaya gönder.', 'Filled from draft #' + on.id + ' in Content history. Review the text, pick a day and time, and send it for approval.') }));
     }
     var form = h('form', { class: 'sheet kq-form', novalidate: true, 'data-sk-noform': true });
     var formHata = h('div', { class: 'kq-form-hata', tabindex: '-1' });
@@ -960,7 +983,7 @@
     metin.addEventListener('input', function () { metin.removeAttribute('aria-invalid'); metinHata.textContent = ''; sayacYaz(); });
 
     // Görsel ya da video bağlantısı + medya türü (Görsel / Video (Reels))
-    var gorsel = h('input', { class: 'kutu', type: 'url', id: 'kq-gorsel', name: 'gorsel', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', maxlength: String(MAX_MEDIA), placeholder: 'https://', 'aria-describedby': 'kq-gorsel-i kq-gorsel-h', value: job && job.media_url ? job.media_url : '' });
+    var gorsel = h('input', { class: 'kutu', type: 'url', id: 'kq-gorsel', name: 'gorsel', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', maxlength: String(MAX_MEDIA), placeholder: 'https://', 'aria-describedby': 'kq-gorsel-i kq-gorsel-h', value: job && job.media_url ? job.media_url : !job && on && on.media_url ? on.media_url : '' });
     var gorselIpucu = h('p', { class: 'ipucu', id: 'kq-gorsel-i' });
     var gorselHata = h('p', { class: 'alan-hata', id: 'kq-gorsel-h', role: 'alert' });
     var gorselEtiket = h('label', { class: 'etiket', for: 'kq-gorsel' });
@@ -1803,17 +1826,157 @@
     body: L('Satış ekibimizin bu çeyrekte öğrendiği 3 şey\n\n1. İlk görüşmede fiyat konuşmak güven veriyor.\n2. Kısa demo, uzun demodan daha çok soru getiriyor.\n3. Teklifi aynı gün göndermek kapanışı hızlandırıyor.\n\nSizde hangisi işe yaradı?',
       '3 things our sales team learned this quarter\n\n1. Talking about price in the first call builds trust.\n2. A short demo brings more questions than a long one.\n3. Sending the proposal the same day speeds up closing.\n\nWhich one worked for you?')
   };
+  // Geçmişten seç örnek listesi (yalnız ÖRNEK kipinde)
+  var ORNEK_TASLAKLAR = [
+    { id: 2117, platform: 'linkedin', created_at: '2026-11-22 10:14:00', topic: L('Satış ekibinin bu çeyrekte öğrendikleri', 'What our sales team learned this quarter'), body: ORNEK_TASLAK.body, meta: null },
+    { id: 2116, platform: 'instagram', created_at: '2026-11-22 09:40:00', topic: L('Ofiste bir gün', 'A day at the office'),
+      body: L('Ofiste bir gün: sabah planlama, öğlen müşteri görüşmesi, akşam ekip yemeği.\n\nSizin gününüz nasıl geçiyor? 👇', 'A day at the office: planning in the morning, a client call at noon, team dinner in the evening.\n\nHow does your day go? 👇'),
+      meta: { media: { photos: [{ src: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg' }] } } },
+    { id: 2115, platform: 'video', created_at: '2026-11-21 16:05:00', topic: L('30 saniyede teklif hazırlama', 'A proposal in 30 seconds'),
+      body: L('Sahne 1: Boş bir teklif şablonu\nSahne 2: Üç alan doldurulur\nSahne 3: Teklif gönderilir\n\nTeklif hazırlamak 30 saniye sürebilir. Nasıl mı? Videoda. #satış', 'Scene 1: An empty proposal template\nScene 2: Three fields are filled\nScene 3: The proposal is sent\n\nA proposal can take 30 seconds. How? Watch the video. #sales'),
+      meta: { kind: 'video', media: { videos: [{ src: 'https://videos.pexels.com/video-files/3209828/3209828-uhd_2560_1440_25fps.mp4' }] } } },
+    { id: 2114, platform: 'video', created_at: '2026-11-21 11:30:00', topic: L('Müşteri kazanmanın 5 adımı', '5 steps to win a customer'),
+      body: L('Kart 1: Dinle\nKart 2: Sor\nKart 3: Göster\n\nMüşteri kazanmanın 5 adımı. Kaydet, sonra dön. #b2b', 'Card 1: Listen\nCard 2: Ask\nCard 3: Show\n\n5 steps to win a customer. Save it for later. #b2b'),
+      meta: { kind: 'carousel', media: { photos: [{ src: 'https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg' }] } } },
+    { id: 2113, platform: 'blog', created_at: '2026-11-20 14:00:00', topic: L('Blog yazısı', 'Blog post'), body: L('Blog taslağı', 'Blog draft'), meta: null },
+    { id: 2112, platform: 'linkedin', created_at: '2026-11-20 08:55:00', topic: L('Yeni ekip arkadaşımız', 'Our new teammate'),
+      body: L('Ekibimize yeni katılan Deniz\'e hoş geldin diyoruz! Satış operasyonlarını o yönetecek.', 'Welcome to Deniz, who joins our team to run sales operations!'), meta: null }
+  ];
+  // Taslaktaki ilk görsel/video adresi (yalnız https)
+  function medyaAl(x, tur) {
+    var m = x && x.meta && x.meta.media;
+    var a = m && (tur === 'video' ? m.videos : m.photos);
+    if (!Array.isArray(a)) return '';
+    for (var i = 0; i < a.length; i++) {
+      var u = a[i] && typeof a[i].src === 'string' ? a[i].src : '';
+      if (/^https:\/\//.test(u)) return u;
+    }
+    return '';
+  }
   // Video/karusel taslağı: gövde "sahne satırları\n\naçıklama" (generate.js draftBody; sahne satırı tek satır), açıklama Instagram'a.
   function taslakOn(id, x) {
     var body = x ? String(x.body || '') : '';
+    var on;
     if (x && x.platform === 'video') {
       var i = body.indexOf('\n\n');
       body = i < 0 ? '' : body.slice(i + 2);
+      if (!body.trim()) return { id: id, yok: true };
       // video taslağı Reels (video) olarak, karusel taslağı görsel olarak kuyruğa gelir
       var mt = x.meta && x.meta.kind === 'carousel' ? 'image' : 'video';
-      return body.trim() ? { id: id, platform: 'instagram', body: body, kaynak: 'video', media_type: mt } : { id: id, yok: true };
+      on = { id: id, platform: 'instagram', body: body, kaynak: 'video', media_type: mt };
+      var u = medyaAl(x, mt);
+      if (!u && mt === 'video') { u = medyaAl(x, 'image'); if (u) on.media_type = 'image'; }
+      if (u) on.media_url = u;
+      return on;
     }
-    return x && LIMITS[x.platform] && body.trim() ? { id: id, platform: x.platform, body: body } : { id: id, yok: true };
+    if (!(x && LIMITS[x.platform] && body.trim())) return { id: id, yok: true };
+    on = { id: id, platform: x.platform, body: body };
+    var g = medyaAl(x, 'image'); // LinkedIn video kabul etmez; iki kanalda da ilk görsel gelir
+    if (g) { on.media_url = g; on.media_type = 'image'; }
+    return on;
+  }
+
+  /* ---- Geçmişten seç (#gecmis) ---- */
+  function gecmisSec(my) {
+    yukleniyor();
+    api('GET', '/publish/jobs').then(function (res) {
+      if (my !== tur) return;
+      if (!res.data || !res.data.ok) return sayfaHata(res, my);
+      destekYaz(res.data);
+      bosalt(kok);
+      var filtre = '', ara = '', zaman = 0, istekNo = 0, ilk = true;
+      var b = h('h2', { class: 'kq-h2', tabindex: '-1', text: L('Geçmişten seç', 'Pick from history') });
+      var sonuc = h('div', { class: 'kq-gs-sonuc' });
+      var FILTRE = [['', L('Tümü', 'All')], ['linkedin', 'LinkedIn'], ['instagram', 'Instagram'], ['video', L('Video ve karusel', 'Video & carousel')]];
+      var dugmeler = FILTRE.map(function (f) {
+        return h('button', { type: 'button', 'aria-pressed': f[0] === filtre ? 'true' : 'false', text: f[1], onclick: function () {
+          filtre = f[0];
+          dugmeler.forEach(function (d, k) { d.setAttribute('aria-pressed', FILTRE[k][0] === filtre ? 'true' : 'false'); });
+          yukle(null);
+        } });
+      });
+      var kutu = h('input', { type: 'search', class: 'kutu kq-gs-ara', placeholder: L('Konu ya da metinde ara', 'Search topic or text'), 'aria-label': L('Taslaklarda ara', 'Search drafts'), maxlength: '80', oninput: function () {
+        clearTimeout(zaman);
+        zaman = setTimeout(function () { ara = kutu.value.trim(); yukle(null); }, 300);
+      } });
+      add(kok, [
+        h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), text: L('← Kuyruğa dön', '← Back to the queue') })),
+        h('section', { class: 'kq-gs' }, [
+          b,
+          h('p', { class: 'kq-gs-not', text: L('Stüdyo\'da ürettiğin son 3 günün taslakları. Birini seç; metni ve görseli forma dolar, sen sadece gün ve saati seçersin.', 'Drafts you made in Studio in the last 3 days. Pick one; its text and image fill the form, you only pick the day and time.') }),
+          h('div', { class: 'kq-gs-arac' }, [h('div', { class: 'kq-gs-filtre', role: 'group', 'aria-label': L('Kanal', 'Channel') }, dugmeler), kutu]),
+          sonuc
+        ])
+      ]);
+      bitti(b);
+      var liste = null;
+      function satir(x) {
+        var on = taslakOn(Number(x.id), x);
+        if (on.yok) return null;
+        var kanal = x.platform === 'video'
+          ? h('span', { class: 'kq-kanal kq-kanal-instagram', text: x.meta && x.meta.kind === 'carousel' ? L('Karusel', 'Carousel') : 'Reels' })
+          : h('span', { class: 'kq-kanal kq-kanal-' + on.platform, text: KANAL[on.platform] });
+        var baslik = String(x.topic || '').trim() || ilkSatir(on.body);
+        return h('li', null, h('button', { type: 'button', class: 'kq-gs-satir', onclick: function () {
+          var m2 = ++tur;
+          on.secim = true;
+          formGoster(null, '', m2, on);
+        } }, [
+          kanal,
+          h('span', { class: 'kq-gs-metin' }, [h('b', { text: baslik }), h('span', { text: ilkSatir(on.body) })]),
+          h('span', { class: 'kq-gs-tarih' }, [
+            on.media_url ? h('span', { class: 'kq-gs-gorsel', text: on.media_type === 'video' ? L('Videolu', 'Video') : L('Görselli', 'Image') }) : null,
+            kisaTarih(msAl(x.created_at))
+          ])
+        ]));
+      }
+      function yukle(once) {
+        var no = ++istekNo;
+        var q = [];
+        if (filtre) q.push('platform=' + filtre);
+        if (ara) q.push('q=' + encodeURIComponent(ara));
+        if (once) q.push('before=' + encodeURIComponent(once));
+        if (!once) { bosalt(sonuc); sonuc.appendChild(h('p', { class: 'kq-gs-yuk', role: 'status', text: L('Taslaklar yükleniyor…', 'Loading drafts…') })); }
+        api('GET', '/app/drafts' + (q.length ? '?' + q.join('&') : '')).then(function (r) {
+          if (my !== tur || no !== istekNo) return;
+          var eski = sonuc.querySelector('.kq-gs-daha');
+          if (eski) eski.remove();
+          if (!r.data || !r.data.ok || !Array.isArray(r.data.drafts)) {
+            if (!once) bosalt(sonuc);
+            sonuc.appendChild(h('div', { class: 'bildirim bildirim-hata', role: 'alert' }, [
+              h('p', { text: L('Taslaklar alınamadı. Bağlantını kontrol edip tekrar dene.', 'Could not load drafts. Check your connection and try again.') }),
+              h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Yeniden dene', 'Try again'), onclick: function () { this.parentNode.remove(); yukle(once); } })
+            ]));
+            return;
+          }
+          if (!once) { bosalt(sonuc); liste = h('ul', { class: 'kq-liste kq-gs-liste' }); sonuc.appendChild(h('div', { class: 'kq-tablo' }, liste)); }
+          var n = 0;
+          r.data.drafts.forEach(function (x) { var li = satir(x); if (li) { liste.appendChild(li); n++; } });
+          var toplam = liste.children.length;
+          if (!toplam && !r.data.next) {
+            bosalt(sonuc);
+            sonuc.appendChild(h('div', { class: 'kq-gs-bos' }, [
+              h('p', { class: 'kq-kalin', text: filtre || ara ? L('Bu aramaya uyan taslak yok.', 'No drafts match this search.') : L('Son 3 günde taslak yok.', 'No drafts in the last 3 days.') }),
+              h('p', { text: filtre || ara ? L('Filtreyi “Tümü” yap ya da aramayı temizle.', 'Set the filter to “All” or clear the search.') : L('Stüdyo\'da bir gönderi üret; burada hazır olur. Metni kendin de yazabilirsin.', 'Write a post in Studio and it shows up here. You can also write the text yourself.') }),
+              h('div', { class: 'kq-dugmeler' }, [
+                h('a', { class: 'btn btn-ana', href: YOL.masa, text: L('Stüdyo\'ya git', 'Go to Studio') }),
+                h('a', { class: 'btn btn-cizgi', href: lnk('yeni'), text: L('Kendim yazacağım', 'I will write it') })
+              ])
+            ]));
+            if (!ilk) duyur(L('Uyan taslak yok', 'No matching drafts'));
+            ilk = false;
+            return;
+          }
+          if (r.data.next) {
+            var nx = r.data.next;
+            sonuc.appendChild(h('button', { type: 'button', class: 'btn btn-cizgi kq-gs-daha', text: L('Daha eski taslaklar', 'Older drafts'), onclick: function () { this.disabled = true; yukle(nx); } }));
+          }
+          if (!ilk || once) duyur(once ? L(n + ' taslak daha eklendi', n + ' more drafts added') : L(toplam + ' taslak', toplam + ' drafts'));
+          ilk = false;
+        });
+      }
+      yukle(null);
+    });
   }
   function taslakYukle(id, my) {
     aktifTaslak = id;
