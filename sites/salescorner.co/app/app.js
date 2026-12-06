@@ -547,7 +547,7 @@ function gmListeHtml(k, c) {
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
-    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(x.baslik || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill acc">Açık</span>` : ""}</button>`;
+    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(x.baslik || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
   }).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`;
 }
 async function gecmisYukle(k) {
@@ -751,28 +751,28 @@ const barAd = r => (MOD[r] ? mad(r) : TITLES[r] || "");
 const EN = { panel: "wide", klasor: "wide", rakip: "wide", sekans: "wide", seo: "wide", briefing: "wide", fireflies: "wide", admin: "wide", hesap: "split" };
 
 // ---------- Giriş ekranları ----------
-// Koyu temada açık renkli logo. <source media> elle temaya göre (boot.js __scTema.logoMedia): Koyu "all", Açık "not all",
-// Sistem "(prefers-color-scheme: dark)". Tema değişince boot.js [data-logo-koyu] kaynaklarını yerinde günceller.
+// Koyu temada açık renkli logo. <source media> elle temaya göre (boot.js ckTema.logoMedia): Koyu "screen", Açık "not all",
+// Sistem "screen and (prefers-color-scheme: dark)"; baskı her temada açık logo. Tema değişince boot.js [data-logo-koyu] kaynaklarını yerinde günceller.
 // .brand>picture{display:contents} yerleşimi değiştirmez; .brand>picture>source{display:none}.
-const logo = () => `<picture><source data-logo-koyu srcset="/img/sales-corner-logo-dark.png?v=1" media="${esc(window.__scTema?.logoMedia?.() || "(prefers-color-scheme: dark)")}"><img class="lg" src="/img/sales-corner-logo.png?v=1" width="495" height="178" alt="Sales Corner"></picture>`;
+const logo = () => `<picture><source data-logo-koyu srcset="/img/sales-corner-logo-dark.png?v=1" media="${esc(window.__scTema?.logoMedia?.() || "screen and (prefers-color-scheme: dark)")}"><img class="lg" src="/img/sales-corner-logo.png?v=1" width="495" height="178" alt="Sales Corner"></picture>`;
 // ---------- Elle tema: Açık / Koyu / Sistem ----------
 // Seçim boot.js'te (localStorage sc_tema, ilk boyamadan önce). Burada yalnız düğme grubu: role=radiogroup, oklarla gezinme,
-// yeniden çizim yok; seçim anında uygulanır, "sc-tema" olayıyla tüm gruplar eşitlenir.
+// yeniden çizim yok; seçim anında uygulanır, document "ck-tema" olayıyla (kit 1.3; boot.js yayar) tüm gruplar eşitlenir.
 const TEMALAR = [["acik", "Açık", "sun"], ["koyu", "Koyu", "moon"], ["sistem", "Sistem", "monitor"]];
 const temaAl = () => window.__scTema?.al?.() || "sistem";
-// Kit adı: seçimi yazan çağrı ckTema.kaydet (boot.js __scTema.kaydet; davranış aynı)
-const ckTema = { kaydet: t => window.__scTema?.kaydet?.(t) };
+// Kit adı: seçimi yazan çağrı ckTema.kaydet (boot.js window.ckTema = window.__scTema; davranış aynı)
+const ckTema = { kaydet: t => (window.ckTema || window.__scTema)?.kaydet?.(t) };
 function temaSeg(etiket) {
   if (!window.__scTema) return "";
   const t = temaAl(), T = Object.fromEntries(TEMALAR.map(([k, ad, i]) => [k, ` aria-checked="${k === t}" tabindex="${k === t ? 0 : -1}"><span aria-hidden="true">${ic(i, 16)}</span><span>${ad}</span>`]));
   // Kit işareti: data-ck-tema kapsayıcı, seçenekler sabit data-deger (acik/koyu/sistem); tıklama yine data-tema ile
-  return `<div class="seg tema-seg" data-ck-tema role="radiogroup" aria-labelledby="${etiket}"><button type="button" role="radio" data-tema="acik" data-deger="acik"${T.acik}</button><button type="button" role="radio" data-tema="koyu" data-deger="koyu"${T.koyu}</button><button type="button" role="radio" data-tema="sistem" data-deger="sistem"${T.sistem}</button></div>`;
+  return `<div class="seg ck-seg ck-seg--tam tema-seg" data-ck-tema role="radiogroup" aria-labelledby="${etiket}"><button type="button" role="radio" data-tema="acik" data-deger="acik"${T.acik}</button><button type="button" role="radio" data-tema="koyu" data-deger="koyu"${T.koyu}</button><button type="button" role="radio" data-tema="sistem" data-deger="sistem"${T.sistem}</button></div>`;
 }
 function temaEsitle() {
   const t = temaAl();
   document.querySelectorAll("[data-tema]").forEach(b => { const s = b.dataset.tema === t; b.setAttribute("aria-checked", String(s)); b.tabIndex = s ? 0 : -1; });
 }
-window.addEventListener("sc-tema", temaEsitle);
+document.addEventListener("ck-tema", temaEsitle);
 // ---------- Birincil eylem işareti (kit E1/K5) ----------
 // Rota başına en çok bir birincil eylem: ana içerikte görünen ilk .btn-p, yoksa görünen ilk form gönder düğmesi.
 // İşaret data-ck-birincil + ck-btn--birincil; içerik değiştikçe (kabuk, iş durumu, modül çizimi) bir karede bir kez yeniden hesaplanır.
@@ -1431,7 +1431,7 @@ function bindOdeme() {
 function abonelikBolum() {
   if (!odemeAcik() || !S.abonelik) return "";
   const a = S.abonelik, pl = (S.planlar || PLAN_FALLBACK).find(x => x.kod === a.plan);
-  const DUR = { aktif: ["Etkin", "ok"], bekliyor: ["Onay bekliyor", "acc"], odenmedi: ["Ödeme alınamadı", "bad"], iptal: ["İptal edildi", "warn"] };
+  const DUR = { aktif: ["Etkin", "ok"], bekliyor: ["Onay bekliyor", "info"], odenmedi: ["Ödeme alınamadı", "bad"], iptal: ["İptal edildi", "warn"] };
   const [dt, dc] = DUR[a.durum] || [a.durum, ""];
   const iptalEdilebilir = a.durum === "aktif" || a.durum === "odenmedi";
   // Tek satır özet + satır içi iptal onayı (DESIGN §5.11)
@@ -1878,7 +1878,7 @@ function payBolum() {
   else if (!PAY.list) body = sk(2, { s: true, sr: "Paylaşılan çıktılar yükleniyor…" });
   else if (!PAY.list.length) body = `<p class="hs-yok">Henüz paylaştığınız bir çıktı yok. Araç sonuçlarındaki "Paylaşım linki oluştur" düğmesiyle bağlantı açabilirsiniz.</p>`;
   else body = `<div class="rows">${PAY.list.map(payRow).join("")}</div>`;
-  return `<div class="hs-b" id="pay-bolum"><div class="hs-h"><h3>Paylaşılan çıktılar</h3>${PAY.list && PAY.list.length ? `<span class="pill ${acik ? "acc" : ""}">${acik} açık</span>` : ""}</div>
+  return `<div class="hs-b" id="pay-bolum"><div class="hs-h"><h3>Paylaşılan çıktılar</h3>${PAY.list && PAY.list.length ? `<span class="pill ${acik ? "info" : ""}">${acik} açık</span>` : ""}</div>
     <p class="hint">Kapattığınız bağlantı hemen geçersiz olur; açan kişi "Bu bağlantı artık geçerli değil" mesajını görür.</p>
     <div id="paym"></div>${body}</div>`;
 }
@@ -2186,7 +2186,7 @@ function ekipBolum() {
     pill = `<span class="pill">Ekip üyesi</span>`;
   } else if (Number(o.v.koltuk) > 1) {
     const ls = Array.isArray(o.v.uyeler) ? o.v.uyeler : [], dolu = 1 + ls.length, k = Number(o.v.koltuk);
-    pill = `<span class="pill ${dolu < k ? "acc" : "warn"}">${dolu}/${k} kullanıcı</span>`;
+    pill = `<span class="pill ${dolu < k ? "" : "warn"}">${dolu}/${k} kullanıcı</span>`;
     const satir = x => {
       const akt = x.durum === "aktif";
       const sag = EKIP.sor !== "" && String(EKIP.sor) === String(x.id)
@@ -2756,7 +2756,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("a[data-teklif]")) try { sessionStorage.setItem("sc_app_ret", location.pathname + location.hash); } catch {}
 });
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-pal],[data-go],[data-eye],[data-side],[data-dar],[data-menu],[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
+  // [data-menu]:not(html): daraltılmış menüde <html data-menu="dar"> da eşleşirdi; o zaman sayfadaki her boş tıklama çekmeceyi açıp üst bar ile içeriği inert yapıyordu.
+  const t = e.target.closest("[data-pal],[data-go],[data-eye],[data-side],[data-dar],[data-menu]:not(html),[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
   if (!t) return;
   if (t.hasAttribute("data-pal")) palAc();
   else if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); }
