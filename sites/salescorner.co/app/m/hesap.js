@@ -1,7 +1,7 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { FIRMA_ALAN, MODS, NEDEN, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam } = C;
+const { FIRMA_ALAN, MODS, NEDEN, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
@@ -11,7 +11,7 @@ function firmaBolum(b) {
   if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile" })}</div>`;
   const f = C.FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
   const ta = (id, lab, n, ph, hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><textarea class="in" id="${id}" maxlength="${n}" rows="3" placeholder="${ph}">${esc(f[id] || "")}</textarea></div>`;
-  const inp = (id, lab, n, ph, ex = "", hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input class="in" id="${id}" maxlength="${n}" placeholder="${ph}" value="${esc(f[id] || (id === "firma_adi" ? b.sirket || "" : ""))}"${ex}></div>`;
+  const inp = (id, lab, n, ph, ek = "", hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input class="in" id="${id}" maxlength="${n}" placeholder="${ph}" value="${esc(f[id] || (id === "firma_adi" ? b.sirket || "" : ""))}"${ek}></div>`;
   return `<div id="firma">${bas(`<span class="pill ${eksik.length ? "warn" : "ok"}">${eksik.length ? `${dolu} / ${FIRMA_ALAN.length} dolu` : "Tamam"}</span>${eksik.length ? `<span class="meter" aria-hidden="true"><i data-pct="${(dolu / FIRMA_ALAN.length) * 100}"></i></span>` : ""}`)}
     <div id="fpm"></div>
     <form id="fpf" class="hs-fm" data-sk-noform>
@@ -31,10 +31,10 @@ let LOGO_YENI = null; // { veri, oran } — seçilip henüz kaydedilmemiş logo
 function logoBolum(b, f) {
   const ak = LOGO_AK.test(String(f.logo_anahtar || "")) ? f.logo_anahtar : "";
   const kutu = src => `<div class="logo-k">${src}</div>`;
-  const bas = `<div class="hs-h"><h3>Sunum logosu</h3><span class="pill acc">Pro</span></div>`;
+  const bas = `<div class="hs-h"><h3>Sunum logosu</h3><span class="pill">Pro</span></div>`;
   if (!logoPro(b)) return `<div class="hs-b" id="flogo">${bas}
     <p class="hint">Sunum ve raporlarınızda Sales Corner logosu yer alır. Profesyonel ve üstü planlarda kendi firma logonuzu koyabilirsiniz.</p>
-    <div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div></div>`;
+    <div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(planEylem(b))}</a></div></div>`;
   const yeni = LOGO_YENI;
   const gor = yeni ? `<img class="logo-i" src="${yeni.veri}" alt="Yeni logo önizleme">`
     : ak ? `<img class="logo-i" src="/api/app/logo/${ak}.png" alt="Firma logosu">`
@@ -52,15 +52,15 @@ function logoBolum(b, f) {
 // Seçilen görseli tarayıcıda en fazla 600×300 PNG'ye küçültür (sunucu sınırı 400 bin karakter)
 function logoHazirla(file) {
   return new Promise((ok, no) => {
-    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return no(new Error("PNG, JPG ya da WEBP bir görsel seçin."));
-    if (file.size > 8 * 1024 * 1024) return no(new Error("Görsel en fazla 8 MB olabilir."));
+    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) return no({ metin: "PNG, JPG ya da WEBP bir görsel seçin." });
+    if (file.size > 8 * 1024 * 1024) return no({ metin: "Görsel en fazla 8 MB olabilir." });
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
       const w0 = img.naturalWidth, h0 = img.naturalHeight;
-      if (!w0 || !h0) return no(new Error("Görsel okunamadı."));
+      if (!w0 || !h0) return no({ metin: "Görsel okunamadı." });
       const oran = w0 / h0;
-      if (oran < 0.2 || oran > 10) return no(new Error("Logo çok ince ya da çok uzun. Daha dengeli oranlı bir logo deneyin."));
+      if (oran < 0.2 || oran > 10) return no({ metin: "Logo çok ince ya da çok uzun. Daha dengeli oranlı bir logo deneyin." });
       let k = Math.min(1, 600 / w0, 300 / h0), veri = "";
       for (let i = 0; i < 6; i++) {
         const c = document.createElement("canvas");
@@ -70,9 +70,9 @@ function logoHazirla(file) {
         if (veri.length <= 390000) return ok({ veri, oran: c.width / c.height });
         k *= 0.75;
       }
-      no(new Error("Logo çok büyük. Daha sade ya da küçük bir görsel deneyin."));
+      no({ metin: "Logo çok büyük. Daha sade ya da küçük bir görsel deneyin." });
     };
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("Görsel okunamadı.")); };
+    img.onerror = () => { URL.revokeObjectURL(url); no({ metin: "Görsel okunamadı." }); };
     img.src = url;
   });
 }
@@ -87,7 +87,7 @@ function bindLogo() {
     const file = inp.files && inp.files[0];
     if (!file) return;
     try { LOGO_YENI = await logoHazirla(file); logoCiz(); }
-    catch (err) { setMsg("flm", "err", esc(err.message || "Görsel okunamadı.")); }
+    catch (sorun) { setMsg("flm", "err", esc((sorun && sorun.metin) || "Görsel okunamadı.")); } /* yalnız kendi metnimiz; beklenmeyen hata genel cümleye düşer */
   };
   const kaydet = async (p_logo, p_oran, btn, yazi, tamam) => {
     busy(btn, true, yazi); setMsg("flm");
@@ -125,7 +125,9 @@ function bindFirma() {
       const r = await rpc("app_firma_kaydet", { p: { firma_adi: v("firma_adi"), web: web ? normUrl(web) : "", sektor: v("sektor"), urunler: urunler.join("\n"), hedef: v("hedef"), deger: v("deger"), rakipler: v("rakipler"), referanslar: v("referanslar") } });
       if (o !== C.FIRMA) return;
       C.FIRMA = { v: r && typeof r === "object" ? r : null, yuk: false, err: "" };
-      if (S.ben && !S.ben.sirket && C.FIRMA.v?.firma_adi) S.ben.sirket = C.FIRMA.v.firma_adi;
+      // Şirket adı tek alanda (Firma profili · Firma adı): hesap kaydındaki şirket adını da aynı değere getirir (ekip adı buradan okunur)
+      const fa = String(C.FIRMA.v?.firma_adi || "").trim();
+      if (S.ben && fa && fa !== S.ben.sirket) { try { S.ben = await rpc("app_profil", { p_ad: S.ben.ad || "", p_sirket: fa }) || S.ben; } catch { S.ben.sirket = fa; } }
       toast("Firma profili kaydedildi ✓"); render();
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false); setMsg("fpm", "err", esc(trErr(err))); }
   };
@@ -164,99 +166,77 @@ function bindBild() {
     cb.disabled = false;
   };
 }
-// Hesabım bölüm gezgini: düğmeler (hash rotasıyla çakışmasın diye #bağlantı değil); URL'ye ve depoya yazılmaz.
-// Sıra sayfadaki kart sırasıyla aynı (tek sütun); Görünüm yalnız tema seçici yüklüyse listelenir.
-const hsBol = () => [["profil", "Profil"], ["sifre", "Şifre"], ...(window.__scTema ? [["gorunum", "Görünüm"]] : []), ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"], ["oturum", "Oturum"]];
+// T12 · Hesabım sekmeli (ölçüt 2): beş sekme, aynı anda tek panel; 1440'ta ~4000 px'lik tek sayfa yerine kısa paneller.
+// Sekme yalnız bellekte (C.HS_SEKME); bağlamlı bağlantılar data-hs ile ilgili sekmeyi açar. Ok/Home/End tuşları genel sekme işleyicisinde.
+// Görünüm ve Oturum kartları Profil sekmesinde.
+const hsBol = () => [["profil", "Profil"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
 let HS_BOL = hsBol();
-let HS_IO = [];
-// Yatay kaydırılan bir şeritte (sekme/bölüm) etkin öğeyi görünür tutar; yalnız şerit kayar, sayfa kaymaz.
+let HS_AKTIF = "profil";
+function hsSec(k, odak) {
+  const nav = document.querySelector(".hs-nav");
+  if (!nav || !HS_BOL.some(([x]) => x === k)) return;
+  HS_AKTIF = k; C.HS_SEKME = k;
+  nav.querySelectorAll("[role=tab]").forEach(t => {
+    const on = t.dataset.hsGit === k;
+    t.setAttribute("aria-selected", on ? "true" : "false");
+    t.tabIndex = on ? 0 : -1;
+    if (on) seritGoster(nav, t);
+  });
+  document.querySelectorAll(".hs [role=tabpanel]").forEach(p => { p.hidden = p.dataset.sect !== k; });
+  if (odak) nav.querySelector(`[data-hs-git="${k}"]`)?.focus();
+}
 function hsGezgin() {
-  HS_IO.forEach(o => o.disconnect()); HS_IO = [];
   const nav = document.querySelector(".hs-nav");
   if (!nav) return;
-  const sec = k => document.querySelector(`.hs [data-sect="${k}"]`);
-  const isaretle = k => nav.querySelectorAll("[data-hs-git]").forEach(x => {
-    const on = x.dataset.hsGit === k;
-    if (on === (x.getAttribute("aria-current") === "location")) return;
-    if (on) x.setAttribute("aria-current", "location"); else x.removeAttribute("aria-current");
-    if (on) seritGoster(nav, x);
-  });
-  const ust = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar")) || 56) + 120;
-  const hesapla = () => {
-    if (C.route !== "hesap" || !document.body.contains(nav)) { HS_IO.forEach(o => o.disconnect()); HS_IO = []; return; }
-    let akt = HS_BOL[0][0];
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-      // Sayfa sonunda: ekranda başlığı görünen en alttaki bölüm etkin sayılır
-      for (const [k] of HS_BOL) { const s = sec(k); if (s && s.getBoundingClientRect().top < window.innerHeight - 80) akt = k; }
-    } else for (const [k] of HS_BOL) { const s = sec(k); if (s && s.getBoundingClientRect().top <= ust()) akt = k; }
-    isaretle(akt);
-  };
-  nav.addEventListener("click", e => {
-    const bt = e.target.closest("[data-hs-git]");
-    const s = bt && sec(bt.dataset.hsGit);
-    if (!s) return;
-    s.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    const h = s.querySelector("h2, h3");
-    if (h) h.focus({ preventScroll: true });
-    isaretle(bt.dataset.hsGit);
-  });
-  if ("IntersectionObserver" in window) {
-    // Üstten "ust" kadar aşağıdaki 1 px'lik çizgiyi geçen bölüm etkin olur; sayfa sonu ayrı izlenir
-    const u = Math.round(ust()), alt = Math.max(0, window.innerHeight - u - 1);
-    const cizgi = new IntersectionObserver(hesapla, { rootMargin: `-${u}px 0px -${alt}px 0px` });
-    HS_BOL.forEach(([k]) => { const s = sec(k); if (s) cizgi.observe(s); });
-    const son = new IntersectionObserver(hesapla, { threshold: [0, 1] });
-    const out = document.querySelector(".hs .hs-out");
-    if (out) son.observe(out);
-    HS_IO = [cizgi, son];
-  }
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => seritGoster(nav, nav.querySelector("[aria-current]"))); ro.observe(nav); HS_IO.push(ro); }
-  hesapla();
+  nav.addEventListener("click", e => { const bt = e.target.closest("[data-hs-git]"); if (bt) hsSec(bt.dataset.hsGit); });
+  hsSec(HS_AKTIF);
 }
 function pageHesap() {
   const b = S.ben;
   HS_BOL = hsBol();
+  // Aynı sayfada yeniden çizimde (kaydet, ödeme bilgisi yüklendi) seçili sekme korunur; başka sayfadan gelişte Profil ya da bağlantının sekmesi
+  if (!document.querySelector(".hs-nav")) HS_AKTIF = HS_BOL.some(([x]) => x === C.HS_SEKME) ? C.HS_SEKME : "profil";
+  const sek = k => `id="hsp-${k}" role="tabpanel" aria-labelledby="hst-${k}" tabindex="-1"${HS_AKTIF === k ? "" : " hidden"}`;
   const kalan = (m, d) => d.lim < 0 ? "Sınırsız" : !d.lim ? `<span class="mute">—</span>` : !b.aktif ? `<span class="mute">Süre doldu</span>`
     : `<span class="hs-kl"><span class="hs-kn">${Math.max(0, d.lim - d.kul)}${m.k === "takip" ? " firma" : ""}</span><span class="meter${d.kul >= d.lim ? " full" : d.kul / d.lim >= 0.8 ? " near" : ""}" aria-hidden="true"><i data-pct="${Math.min(100, (d.kul / d.lim) * 100)}"></i></span></span>`;
   shell(`${ph("Hesabım", "Profil, plan ve bağlantı ayarlarınız.")}
   <div class="hs">
-    <nav class="hs-nav" aria-label="Hesap bölümleri"><ul>${HS_BOL.map(([k, t]) => `<li><button type="button" data-hs-git="${k}">${t}</button></li>`).join("")}</ul></nav>
+    <nav class="hs-nav" aria-label="Hesap bölümleri"><ul role="tablist">${HS_BOL.map(([k, t]) => `<li role="presentation"><button type="button" role="tab" id="hst-${k}" aria-controls="hsp-${k}" aria-selected="${HS_AKTIF === k}" tabindex="${HS_AKTIF === k ? 0 : -1}" data-hs-git="${k}">${t}</button></li>`).join("")}</ul></nav>
     <div class="hs-c">
-    <section class="sect hs-pro" data-sect="profil" aria-labelledby="hs-profil">
+    <section class="sect hs-pro" data-sect="profil" ${sek("profil")}>
       <div class="card hs-k"><div class="sect-h"><h2 id="hs-profil" tabindex="-1">Profil</h2></div>
-      <p class="hint sect-d">Adınız, şirketiniz ve giriş şifreniz.</p>
+      <p class="hint sect-d">Adınız ve giriş e-postanız. Şifrenizi aşağıdan, firma adını Firma profili bölümünden değiştirirsiniz.</p>
       <div id="pm"></div>
       <form id="pf" class="hs-fm" data-sk-noform><div class="grid2">
         <div class="f"><label for="ad">Ad soyad</label><input class="in" id="ad" maxlength="120" value="${esc(b.ad || "")}"></div>
-        <div class="f"><label for="sr">Şirket</label><input class="in" id="sr" maxlength="160" value="${esc(b.sirket || "")}"></div></div>
-        <div class="f"><label for="em">E-posta</label><input class="in" id="em" value="${esc(b.email)}" disabled></div>
+        <div class="f"><label for="em">E-posta</label><input class="in" id="em" value="${esc(b.email)}" disabled></div></div>
         <button class="btn btn-g" type="submit">Kaydet</button></form></div>
       <div class="card hs-k hs-b" data-sect="sifre"><div class="sect-h hs-h"><h3 id="hs-sifre" tabindex="-1">Şifre değiştir</h3></div><div id="sm"></div>
         <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></div>
       ${window.__scTema ? `<div class="card hs-k hs-b hs-gor" data-sect="gorunum"><div class="sect-h hs-h"><h3 id="hs-tema" tabindex="-1">Görünüm</h3></div>
         <p class="hint">Panelin renk teması bu cihazda saklanır. Sistem, cihazınızın açık/koyu ayarını izler.</p>${temaSeg("hs-tema")}</div>` : ""}
+      <div class="card hs-out" data-sect="oturum"><div><h3 id="hs-out" tabindex="-1">Oturum</h3><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g btn-s" type="button" data-logout>Çıkış yap</button></div>
     </section>
-    <section class="sect card hs-k" data-sect="firma" aria-label="Firma profili">${firmaBolum(b)}</section>
-    <section class="sect card hs-k" data-sect="ekip" aria-labelledby="hs-ekip"><div class="sect-h"><h2 id="hs-ekip" tabindex="-1">Ekip</h2></div>
+    <section class="sect card hs-k" data-sect="firma" ${sek("firma")}>${firmaBolum(b)}</section>
+    <section class="sect card hs-k" data-sect="ekip" ${sek("ekip")}><div class="sect-h"><h2 id="hs-ekip" tabindex="-1">Ekip</h2></div>
       <p class="hint sect-d">Ekip arkadaşlarınız ve paylaştığınız çıktı bağlantıları.</p>
       ${ekipBolum()}
       ${payBolum()}
     </section>
-    <section class="sect card hs-k" data-sect="plan" aria-labelledby="hs-plan"><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "acc" : "warn"}">${esc(planAdi(b.plan, b.plan_ad))} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
+    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "acc" : "warn"}">${esc(planAdi(b.plan, b.plan_ad))} · ${b.aktif ? "Geçerlilik: " + fmtD(b.bitis) : "süre doldu"}</span></div>
       <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
       <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col" class="num">Aylık hak</th><th scope="col" class="num">Kalan</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(mad(m.k))}</td><td class="num" data-l="Bu ay">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td class="num" data-l="Aylık hak">${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td><td class="num" data-l="Kalan">${kalan(m, d)}</td></tr>`; }).join("")}
       </tbody></table></div>
       ${hesapPlanBolum(b)}
     </section>
-    <section class="sect card hs-k" data-sect="baglanti" aria-labelledby="hs-bag"><div class="sect-h"><h2 id="hs-bag" tabindex="-1">Bağlantılar ve bildirimler</h2></div>
+    <section class="sect card hs-k" data-sect="baglanti" ${sek("baglanti")}><div class="sect-h"><h2 id="hs-bag" tabindex="-1">Bağlantılar ve bildirimler</h2></div>
       <p class="hint sect-d">Görüşme analizi için Fireflies bağlantınız ve e-posta tercihleriniz.</p>
       <div class="hs-b"><div class="hs-h"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
       ${b.fireflies ? `<p class="hint">Görüşme analizi için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>Anahtarı değiştir</summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
       </div>
       ${bildBolum(b)}
     </section>
-    <section class="sect card hs-out" data-sect="oturum" aria-labelledby="hs-out"><div><h2 id="hs-out" tabindex="-1">Oturum</h2><p class="hint">Bu cihazdaki oturumunuz kapanır.</p></div><button class="btn btn-g btn-s" type="button" data-logout>Çıkış yap</button></section>
     </div>
   </div>`);
   hsGezgin();
@@ -265,7 +245,7 @@ function pageHesap() {
     e.preventDefault();
     const btn = pf.querySelector("[type=submit]");
     busy(btn, true, "Kaydediliyor…");
-    try { S.ben = await rpc("app_profil", { p_ad: pf.ad.value, p_sirket: pf.sr.value }); toast("Profil kaydedildi ✓"); render(); }
+    try { S.ben = await rpc("app_profil", { p_ad: pf.ad.value, p_sirket: S.ben?.sirket || "" /* şirket adı tek yerde: Firma profili */ }); toast("Profil kaydedildi ✓"); render(); }
     catch (err) { busy(btn, false); setMsg("pm", "err", esc(trErr(err))); }
   };
   bindFirma();
@@ -299,7 +279,8 @@ function hesapPlanBolum(b) {
   // Hesabım · Plan (P11 paket 5). Ödeme kapalıysa yalnız eski yol: "Planları gör" (fiyatlar → iletişim formu).
   // Ödeme açıksa: abonelik özeti (app_abonelik_ben) ya da deneme/abonelik yok özeti + plan seçimi. Etkin abonelikte farklı plan
   // ödeme başlatmaz (sunucu app_odeme_kontrol "aktif" ile reddeder); iletişim formuna seçili planla yönlendirir.
-  const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">Planları gör</a></div>`;
+  // Alt bağlantı: plan listesi bu bölümde gösteriliyorsa hedef sayfanın adı (karşılaştırma), değilse tek plan eylemi adı
+  const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(odemeAcik() && !b.ekip_uye ? mad("fiyatlar") : planEylem(b))}</a></div>`;
   if (!odemeAcik() || b.ekip_uye) return ac; // ekip üyesi planı ekip sahibinden alır (üst uyarıdaki "Plan seç" ile aynı kural)
   const planlar = S.planlar || PLAN_FALLBACK, y = S.yillik, abn = abonelikVar();
   const deneme = b.plan === "deneme" && b.aktif;
@@ -312,8 +293,8 @@ function hesapPlanBolum(b) {
     const meta = PLAN_META[p.kod] || {}, mevcut = abn ? S.abonelik.plan === p.kod : b.plan === p.kod && b.aktif;
     const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
     const bt = abn ? (mevcut ? ""
-      : `<button type="button" class="btn btn-g btn-s" data-hp-degis="${esc(p.kod)}" aria-pressed="${C.HP.degis === p.kod}">Bu plana geç</button>`)
-      : `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-s" data-odeme="${esc(p.kod)}" aria-pressed="${C.ODM.sec === p.kod}">${mevcut ? "Aboneliği başlat" : "Bu plana geç"}</button>`;
+      : `<button type="button" class="btn btn-g btn-s" data-hp-degis="${esc(p.kod)}" aria-pressed="${C.HP.degis === p.kod}">${esc(mad("planIste"))}</button>`)
+      : `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-s" data-odeme="${esc(p.kod)}" aria-pressed="${C.ODM.sec === p.kod}">${mevcut ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`;
     return `<li class="hp-it${mevcut ? " cur" : ""}"><div class="hp-ad"><div class="hp-ad-h"><b>${esc(planAdi(p.kod, p.ad))}</b>${mevcut ? `<span class="pill ok">Mevcut plan</span>` : ""}</div><span>${esc(meta.d || "")}</span></div>
       <div class="hp-fy"><b class="num">₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}</span><span>${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span></div>${bt}</li>`;
   };
@@ -322,7 +303,7 @@ function hesapPlanBolum(b) {
     <div class="hs-ac"><a class="btn btn-p btn-s" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${hedef.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>Bize yazın</a><button type="button" class="btn btn-g btn-s" data-hp-vazgec>Vazgeç</button></div></div>` : "";
   return `${ozet}
     <div class="hp" id="hp-sec">
-      <div class="hp-h"><h3 id="hp-t">${abn || (b.aktif && b.plan !== "deneme") ? "Plan değiştir" : "Plan seçin"}</h3><div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div></div>
+      <div class="hp-h"><h3 id="hp-t">${esc(mad(abn || (b.aktif && b.plan !== "deneme") ? "planDegis" : "planSec"))}</h3><div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div></div>
       <p class="hint">${abn ? "Etkin aboneliğiniz var. Farklı bir plan seçtiğinizde talebinizi iletişim formundan bize iletirsiniz." : "Planı ve ödeme dönemini seçin; fatura bilgilerinizi girip iyzico'nun güvenli ödeme sayfasında kartınızla abone olursunuz."}</p>
       <ul class="hp-l" aria-labelledby="hp-t">${planlar.filter(p => ODEME_PLAN.has(p.kod)).map(it).join("")}</ul>
       ${degis}

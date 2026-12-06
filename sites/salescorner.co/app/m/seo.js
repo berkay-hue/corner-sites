@@ -1,7 +1,7 @@
 // Sales Corner paneli · "seo" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, asText, esc, formAlt, ic, kv, normUrl, resHead, seoKw, seoTemiz, setMsg, startSync, toolShell } = C;
+const { JOBS, asText, esc, formAlt, ic, kv, normUrl, resHead, seoAdres, seoKw, seoTemiz, setMsg, startSync, toolShell } = C;
 function pageSeo() {
   // Ekrandaki sonuç (geçmişten açılan dahil) hangi adres içinse form o adresle dolu gelir; yeniden çalıştırmak kullanıcının elindedir.
   // Adres sonuç gövdesinde (res.sonuc.url) durur; eski kayıtlarda res.url de olabilir.
@@ -32,7 +32,7 @@ const SEO_KAT_MAX = 20;
 function seoDagilim(puan) {
   return `<ul class="seo-dg">${puan.map(([a, v]) => {
     const n = Number(v), ok = Number.isFinite(n) && n >= 0 && n <= SEO_KAT_MAX;
-    return `<li><span>${esc(a)}</span><b>${esc(ok ? `${n}/${SEO_KAT_MAX}` : asText(v))}</b>${ok ? `<div class="meter${n / SEO_KAT_MAX < .45 ? " full" : n / SEO_KAT_MAX < .7 ? " near" : ""}" aria-hidden="true"><i data-pct="${Math.round(n / SEO_KAT_MAX * 100)}"></i></div>` : ""}</li>`;
+    return `<li><span>${esc(a)}</span><b>${esc(ok ? `${n}/${SEO_KAT_MAX}` : asText(v))}</b>${ok ? `<div class="meter${n / SEO_KAT_MAX < .45 ? " full" : n / SEO_KAT_MAX < .7 ? " near" : " ok"}" aria-hidden="true"><i data-pct="${Math.round(n / SEO_KAT_MAX * 100)}"></i></div>` : ""}</li>`;
   }).join("")}</ul>`;
 }
 function seoResult(r0) {
@@ -50,7 +50,7 @@ function seoResult(r0) {
   const puan = Object.keys(lbl).filter(k => br[k] != null).map(k => [lbl[k], br[k]]);
   const meta = [["SEO başlığı", g.seo_title], ["Meta açıklama", g.meta_description], ["URL", g.slug ? "/" + String(g.slug).replace(/^\//, "") : ""]].filter(x => x[1] != null && String(x[1]).trim());
   const kopya = id => `<button class="btn btn-g btn-s" data-copy-el="${id}">${ic("copy", 16)}Kopyala</button>`;
-  return `${resHead("SEO raporu" + (r.url ? " — " + (() => { try { return new URL(r.url).hostname; } catch { return ""; } })() : ""), pill)}
+  return `${resHead("SEO raporu" + (seoAdres(r.url) ? " — " + seoAdres(r.url) : ""), pill)}
   <div class="res-b">
     <div class="seo-top">${Number.isFinite(tot) ? seoHalka(tot) : ""}${kv([["Düzeltilmesi gereken", issues.length ? issues.length : ""], ["Anahtar kelime", table.length ? table.length : ""]], "ozet")}</div>
     <div class="act res-act seo-act">${r.html_report ? `<button class="btn btn-g btn-s" id="seo-show" aria-expanded="false" aria-controls="seo-frame">Raporu göster</button><button class="btn btn-g btn-s" id="seo-dl">${ic("down", 16)}HTML indir</button>` : ""}</div>${r.html_report ? `<div id="seo-frame"></div>` : ""}

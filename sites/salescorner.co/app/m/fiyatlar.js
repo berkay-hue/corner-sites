@@ -18,10 +18,10 @@ async function pageFiyatlar() {
     const meta = PLAN_META[p.kod] || {}, cur = b.plan === p.kod && b.aktif;
     const simdiki = `<p class="plan-cur">${ic("check", 16)}Bu planı kullanıyorsunuz</p>`;
     const cta = cur && !(odemeAcik() && !abonelikVar()) ? simdiki
-      : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? simdiki : `<a class="btn btn-g btn-w" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>Plan değişikliği iste</a>`)
-      : odemeAcik() && ODEME_PLAN.has(p.kod) ? `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w" data-odeme="${esc(p.kod)}"${C.ODM.sec === p.kod ? ' aria-pressed="true"' : ""}>${cur ? "Aboneliği başlat" : "Bu planı seç"}</button>`
-      : `<a class="btn ${meta.hot ? "btn-p" : p.kod === "ozel" ? "btn-g" : "btn-g"} btn-w" href="${esc(p.kod === "ozel" ? ozLink([planAdi(p.kod, p.ad)]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : "Bu planı seç"}</a>`;
-    const ust = `<div class="plan-h"><h3>${esc(planAdi(p.kod, p.ad))}</h3>${cur ? `<span class="pill ok">Mevcut plan</span>` : meta.hot ? `<span class="pill acc">En çok tercih edilen</span>` : ""}</div>`;
+      : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? simdiki : `<a class="btn btn-g btn-w" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${esc(mad("planIste"))}</a>`)
+      : odemeAcik() && ODEME_PLAN.has(p.kod) ? `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w" data-odeme="${esc(p.kod)}"${C.ODM.sec === p.kod ? ' aria-pressed="true"' : ""}>${cur ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`
+      : `<a class="btn ${meta.hot ? "btn-p" : p.kod === "ozel" ? "btn-g" : "btn-g"} btn-w" href="${esc(p.kod === "ozel" ? ozLink([planAdi(p.kod, p.ad)]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : esc(mad("planBuSec"))}</a>`;
+    const ust = `<div class="plan-h"><h3>${esc(planAdi(p.kod, p.ad))}</h3>${cur ? `<span class="pill acc">Mevcut plan</span>` : meta.hot ? `<span class="pill">En çok tercih edilen</span>` : ""}</div>`;
     if (p.kod === "ozel") return `<div class="card plan${cur ? " cur" : ""}">${ust}<p>${esc(meta.d)}</p><div class="price"><b>Teklif ile</b></div>
       <ul>${["Bütün araçlar, sınırsız kullanım", "CRM entegrasyonu (HubSpot, Pipedrive, Salesforce…)", "Şirketinize özel kişisel AI asistan", "Kendi süreçlerinize göre iş akışları", "Sunumlarda kendi logonuz", "Özel hesap yöneticisi"].map(li).join("")}</ul>${cta}</div>`;
     const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
@@ -33,7 +33,7 @@ async function pageFiyatlar() {
   shell(`${ph("Planlar ve fiyatlar", "Ekibinizin büyüklüğüne göre seçin; istediğiniz zaman yükseltin.", `<div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}">Aylık</button><button type="button" data-bill="1" aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div>`)}
   ${b.plan === "deneme" && b.aktif ? msg("info", `${ic("gift", 16)}<span>Ücretsiz denemedesiniz: ${daysLeft(b.bitis)} gün kaldı. Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir.</span>`) : ""}
   ${!b.aktif ? msg("warn", esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz.") : ""}
-  ${odemeAcik() && abonelikVar() ? msg("info", `<span>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap">Hesabım</a> sayfasından yönetebilirsiniz.</span>`) : ""}
+  ${odemeAcik() && abonelikVar() ? msg("info", `<span>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bize yazın; aboneliğinizi <a href="#/hesap" data-hs="plan">Hesabım</a> sayfasından yönetebilirsiniz.</span>`) : ""}
   <div class="plans">${planlar.filter(p => p.kod !== "deneme").map(card).join("")}</div>
   ${odemeAcik() && S.odeme?.test && S.ben?.admin && !abonelikVar() ? `<section class="card pad odm-test"><div class="row"><div><h3>1 TL test aboneliği</h3><p class="hint">Yalnız yönetici testi: ayda ₺1 çekilir, otomatik yenilemeyi denemek içindir.</p></div><button type="button" class="btn btn-g" data-odeme="test"${C.ODM.sec === "test" ? ' aria-pressed="true"' : ""}>Test aboneliği başlat</button></div></section>` : ""}
   ${odemeForm(planlar)}

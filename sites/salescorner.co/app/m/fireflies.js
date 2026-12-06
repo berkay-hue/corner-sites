@@ -21,7 +21,7 @@ function pageFireflies() {
     : !C.FF.list.length ? `<p class="hint">Fireflies hesabınızda henüz kayıtlı toplantı yok.</p>`
     : `<div class="rows ff-list" role="group" aria-labelledby="ff-lbl">${C.FF.list.map(t => `<button type="button" class="rw s" data-ff="${esc(t.id)}" aria-pressed="${C.FF.sel === t.id}"><span class="rw-b"><span class="rw-t">${esc(t.title || "Adsız toplantı")}</span><span class="rw-m">${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}</span></span><span class="ff-sec" aria-hidden="true">${ic("check", 16)}</span></button>`).join("")}</div>`;
   toolShell("fireflies", `<form id="f" data-sk-noform>
-    <div class="row ff-top"><span class="pill ok">${ic("check", 12)}Bağlı</span><button type="button" class="iconbtn" id="ffr" title="Görüşmeleri yenile" aria-label="Görüşmeleri yenile">${ic("refresh", 16)}</button></div>
+    <div class="row ff-top"><span class="pill ok">${ic("check", 16)}Bağlı</span><button type="button" class="iconbtn" id="ffr" title="Görüşmeleri yenile" aria-label="Görüşmeleri yenile">${ic("refresh", 16)}</button></div>
     <p class="ff-lbl" id="ff-lbl">Son toplantılarınız</p>
     ${items}
     <div id="m"></div>

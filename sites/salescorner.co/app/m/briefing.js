@@ -7,8 +7,8 @@ function pageBriefing() {
   firmaIste("briefing");
   const fe = C.FIRMA.v !== undefined && !C.FIRMA.err ? firmaEksik(C.FIRMA.v) : [];
   const fnot = C.FIRMA.v === undefined || C.FIRMA.err ? "" : C.FIRMA.v && fe.length < FIRMA_ALAN.length
-    ? msg("info", `${ic("user", 16)}<span>Briefing <b>${esc(C.FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre hazırlanır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap">Profili düzenle</a></span>`)
-    : msg("info", `${ic("user", 16)}<span>Briefing'in sizin ürünlerinize göre öneri vermesi için önce <a href="#/hesap">firma profilinizi doldurun</a>.</span>`);
+    ? msg("info", `${ic("user", 16)}<span>Briefing <b>${esc(C.FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre hazırlanır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap" data-hs="firma">Profili düzenle</a></span>`)
+    : msg("info", `${ic("user", 16)}<span>Briefing'in sizin ürünlerinize göre öneri vermesi için önce <a href="#/hesap" data-hs="firma">firma profilinizi doldurun</a>.</span>`);
   if (C.BRF_SEKME === "toplu") return pageToplu(fnot);
   toolShell("briefing", `${fnot}<form id="f" data-sk-noform>
     <fieldset class="fgrp"><legend>Firma</legend>
@@ -122,7 +122,7 @@ function tbTarih(s) {
   return m ? tbGun(+m[3], +m[2], +m[1]) : today();
 }
 const tbSaat = s => { const m = String(s || "").trim().match(/^(\d{1,2})[:.](\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "10:00"; };
-const tbHost = u => { try { return new URL(u).hostname.replace(/^www\./i, "").toLowerCase(); } catch { return ""; } };
+const tbHost = u => { try { return new URL(u).hostname.replace(/^www\./i, ""); /* URL ayrıştırıcı host adını zaten küçük harfe çevirir */ } catch { return ""; } };
 function tbAyikla(txt, ad) {
   const r = tbCsv(txt);
   const o = { rows: [], ele: [], fazla: 0, ad: String(ad || "").slice(0, 120) };
@@ -408,9 +408,9 @@ function tbSatir(r, i, pill) {
 function tbPill(r) {
   if (r.st === "ok") {
     const u = safeUrl(r.son?.presentationViewUrl || r.son?.presentationUrl);
-    return `<span class="pill ok">${ic("check", 12)}Hazır</span>${u ? `<a class="btn btn-g btn-s" href="${esc(u)}" target="_blank" rel="noopener">Belgeyi aç${ic("ext", 16)}<span class="sr"> (${esc(r.firma)}, yeni sekmede açılır)</span></a>` : ""}`;
+    return `<span class="pill ok">${ic("check", 16)}Hazır</span>${u ? `<a class="btn btn-g btn-s" href="${esc(u)}" target="_blank" rel="noopener">Belgeyi aç${ic("ext", 16)}<span class="sr"> (${esc(r.firma)}, yeni sekmede açılır)</span></a>` : ""}`;
   }
-  if (r.st === "calis") return `<span class="pill acc"><span class="spin s" aria-hidden="true"></span>Hazırlanıyor</span>`;
+  if (r.st === "calis") return `<span class="pill info"><span class="spin s" aria-hidden="true"></span>Hazırlanıyor</span>`;
   if (r.st === "hata") return `<span class="pill bad">Tamamlanamadı</span>`;
   if (r.st === "kredi") return `<span class="pill warn">Hak yetmedi</span>`;
   return `<span class="pill">Sırada</span>`;

@@ -1,7 +1,7 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, gecmisKaydet, gecmisKutu, gecmisYukle, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak } = C;
+const { MOD, NEDEN, S, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, gecmisKaydet, gecmisKutu, gecmisYukle, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti } = C;
 // ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
 let TK = { list: null, err: "", edit: null, sil: "", run: {} };
 async function loadTK() {
@@ -17,7 +17,7 @@ let FY = { list: null, lim: 0, off: false, edit: "", sil: "", m: {} };
 async function loadFY() {
   try {
     const { data, error } = await sb.rpc("app_fiyat_liste");
-    if (error) { FY.off = /PGRST202|could not find the function|does not exist/i.test(`${error.code} ${error.message}`); FY.list = FY.list || []; return; }
+    if (error) { FY.off = /PGRST202|could not find the function|does not exist/i.test(hataKodIleti(error)); FY.list = FY.list || []; return; }
     FY.off = false; FY.list = Array.isArray(data?.fiyatlar) ? data.fiyatlar : []; FY.lim = Number(data?.limit || 0);
   } catch { FY.list = FY.list || []; }
 }
@@ -42,7 +42,7 @@ function fyDurum(f) {
   if (f.aktif === false) return `<span class="pill warn">Durduruldu</span>`;
   if (f.son_hata) return `<span class="pill bad">Okunamadı</span>`;
   if (!f.son_kontrol) return `<span class="pill">İlk kontrol bekliyor</span>`;
-  if (f.son_degisim) return `<span class="pill acc">Değişti · ${esc(fmtDT(f.son_degisim))}</span>`;
+  if (f.son_degisim) return `<span class="pill info">Değişti · ${esc(fmtDT(f.son_degisim))}</span>`;
   return `<span class="pill ok">Değişiklik yok</span>`;
 }
 function fyBolum(t) {
@@ -104,7 +104,7 @@ function tkHtml(h) {
     if (c.nodeType !== 1 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(c.tagName)) return "";
     const inner = walk(c);
     if (!ok.has(c.tagName)) return inner;
-    const t = c.tagName.toLowerCase();
+    const t = c.localName; /* HTML öğesinde zaten küçük harf */
     if (t === "br") return "<br>";
     if (t === "a") { const u = safeUrl(c.getAttribute("href")); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${inner}</a>` : inner; }
     return `<${t}>${inner}</${t}>`;
@@ -139,7 +139,7 @@ function tkSonuc(s, cfg) {
       : `<p class="hint">${bos}</p>`;
     const pill = r.ok === false ? `<span class="pill bad">Okunamadı</span>` : `<span class="pill${it.length ? " ok" : ""}">${it.length ? `${esc(String(it.length))} yeni içerik` : "Yeni içerik yok"}</span>`;
     return `<div class="rw s tk-rk"><div class="rw-b"><span class="rw-t">${esc(r.firma || "Rakip")}</span>${r.kaynak ? `<span class="rw-m">${esc(r.kaynak)}</span>` : ""}</div>
-      <div class="rw-a">${pill}${ku ? `<a class="btn btn-g btn-s" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}${ic("ext", 12)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+      <div class="rw-a">${pill}${ku ? `<a class="btn btn-g btn-s" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}${ic("ext", 16)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
       ${r.error || govde ? `<div class="rw-x">${r.error ? `<p class="hint">${esc(trKaynak(r.error))}</p>` : ""}${govde}</div>` : ""}</div>`;
   }).join("")}</div>` : ""}
   ${s.tarih ? `<p class="hint tk-tar">Tarama: ${fmtDT(s.tarih)}${s.mail === "E-posta gönderildi." ? " · Özet e-postanıza gönderildi" : ""}</p>` : ""}`;
@@ -168,7 +168,7 @@ function tkKart(t) {
   const sil = TK.sil === t.id, rn = TK.run[t.id];
   const adlar = rk.map(r => esc(r.firma || (safeUrl(r.site) ? new URL(r.site).hostname : "Rakip")));
   const d = durum("takip"), ss = t.son_sonuc;
-  const pill = t.calisiyor ? `<span class="pill acc"><span class="spin s" aria-hidden="true"></span>Taranıyor</span>`
+  const pill = t.calisiyor ? `<span class="pill info"><span class="spin s" aria-hidden="true"></span>Taranıyor</span>`
     : t.aktif === false ? `<span class="pill warn">Duraklatıldı</span>`
     : ss && ss.hata ? `<span class="pill bad">Tamamlanamadı</span>`
     : tkSorunlu(t) ? `<span class="pill warn">Kısmen okundu</span>`
