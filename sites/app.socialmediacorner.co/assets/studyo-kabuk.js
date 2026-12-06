@@ -415,6 +415,7 @@ function kayitNot(r,tek){var n=$('#kayit-not');if(!n)return;n.textContent='';n.h
 
 function hataIsle(h){
   var k=h.kod||'genel';if(k==='vazgec')return;var s=typeof h.left==='number';if(s)hakAl(h);
+  if(cfg&&typeof cfg.hataIsle==='function'&&cfg.hataIsle(h))return;
   /* A15: oturum yok/süresi dolmuş → giriş duvarı; deneme bitti → teklif + planlar */
   if(k==='login_required'){oturumSina();D.giris=true;D.left=0;D.hakBilinmez=false;duvarGoster('giris',true);return}
   if(k==='trial_ended'){D.dBitti=true;if(typeof h.trial_ends_at==='string')D.dSon=h.trial_ends_at;if(typeof h.plan==='string')D.plan=h.plan;D.left=0;D.hakBilinmez=false;duvarGoster('deneme',true);return}
@@ -896,7 +897,7 @@ function gorselSecim(fs,ayar){
 window.Studyo={
   kaydet:function(c){cfg=c;if(c.hedefMax==null)c.hedefMax=0},
   uret:uret,
-  refine:function(q){return post('/gen/refine',q,30000).then(function(r){hakAl(r);hakYaz();kayitNot(r,true);var a=r&&r.drafts&&r.drafts[0];return {text:a&&typeof a.text==='string'?a.text:null}})},
+  refine:function(q){return post('/gen/refine',q,30000).then(function(r){hakAl(r);hakYaz();kayitNot(r,true);var a=r&&r.drafts&&r.drafts[0];return {text:a&&typeof a.text==='string'?a.text:null,say:a&&typeof a.say==='string'?a.say:null,flags:a&&Array.isArray(a.flags)?a.flags.slice(0,5):[]}})},
   hak:function(){return {left:D.left,cap:D.cap,reset:D.reset,scope:D.hakScope,bilinmez:D.hakBilinmez,plan:D.plan||null,ay:D.ay||null,ses:D.ses||null}},
   stok:stokAra,
   /* 25.11: deneme görselini harca; ok → {stock_trial:{limit,used}} ya da {unlimited:true} */

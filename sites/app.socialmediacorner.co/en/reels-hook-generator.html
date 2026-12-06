@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>Reels Hook Drafts · Social Media Corner</title>
+<title>Write a Reels hook · Social Media Corner</title>
 <meta name="description" content="Write your topic in one sentence and get three Reels hooks, a question, a claim and a curiosity gap, each with on-screen text and a spoken line.">
 <link rel="canonical" href="https://app.socialmediacorner.co/en/reels-hook-generator">
 <link rel="alternate" hreflang="tr" href="https://app.socialmediacorner.co/reels-kanca-uretici">
@@ -16,268 +16,249 @@
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <script src="/assets/theme.js?v=b1"></script>
+<script src="/assets/giris-kapisi.js"></script>
 <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/tokens.css?v=b1">
-<link rel="stylesheet" href="/assets/bilesenler.css">
-<link rel="stylesheet" href="/assets/smc-app.css">
+<link rel="stylesheet" href="/assets/studyo.css?v=b1">
+<link rel="stylesheet" href="/assets/studyo-auth.css?v=b2">
 <link rel="stylesheet" href="/assets/panel.css?v=b1">
-<script src="/assets/smc-en.js?v=ak3" defer></script>
-<script src="/assets/smc-ses.js?v=ap10" defer></script>
-<script src="/assets/smc-app.js" defer></script>
+<link rel="stylesheet" href="/assets/studyo-araclar.css?v=c3">
 </head>
 <body data-arac="reels">
 <a class="atla" href="#icerik">Skip to content</a>
-
-<p class="bant" id="ornek-bant" hidden><strong>SAMPLE</strong><span>This is a prototype — the data is sample.</span><a href="#durumlar">States</a></p>
-
-<header class="ust">
-  <div class="ust-ic">
-    <button type="button" class="pn-menu" id="pn-menu" aria-controls="araclar" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <a class="logo" href="/en/" aria-label="Social Media Corner Studio, home">
-      <span class="lg"><img class="lg-acik" src="/assets/logo.svg" alt="" width="109" height="36"><img class="lg-koyu" src="/assets/logo-dark.svg" alt="" width="109" height="36"><img class="lg-isaret" src="/assets/mark.svg" alt="" width="32" height="32"></span>
-      <span class="lg-urun">Studio</span>
-    </a>
-    <div class="ust-sag">
-      <p class="hak"><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span id="hak-ust">Today 3 / 3 credits</span></p>
-      <button type="button" class="duz" data-teklif="top">Get a quote</button>
-      <a href="/reels-kanca-uretici" hreflang="tr" lang="tr" class="duz dil" aria-label="Türkçe" data-sabit>TR</a>
-      <button type="button" class="duz tema" id="tema" aria-label="Switch to dark theme" title="Switch to dark theme"><span class="tema-ikon" aria-hidden="true"></span><span class="tema-yazi" aria-hidden="true">Dark theme</span></button>
-    </div>
+<header class="st-ust" data-hesap="misafir">
+  <div class="st-ust-marka"><a class="st-logo" href="/en/" aria-label="Social Media Corner Studio, home"><span class="lg"><img class="lg-acik" src="/assets/logo.svg" alt="" width="109" height="36"><img class="lg-koyu" src="/assets/logo-dark.svg" alt="" width="109" height="36"><img class="lg-isaret" src="/assets/mark.svg" alt="" width="32" height="32"></span><span class="lg-urun">Studio</span></a></div>
+  <div class="st-ust-orta">
+    <button type="button" class="pn-menu" id="pn-menu" aria-controls="st-rail" aria-expanded="true" aria-label="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <p class="st-ust-yol"><span class="st-yol-grup">Create</span><span class="st-yol-ayrac" aria-hidden="true">/</span><span class="st-yol-sayfa">Reels hook</span></p>
   </div>
-  <nav class="araclar" id="araclar" aria-label="Tools"><a href="/en/">LinkedIn post</a><a href="/en/instagram-caption-generator">Instagram caption</a><a href="/en/reels-hook-generator" aria-current="page">Reels hook</a><a href="/en/publish-queue">Publishing queue</a><button type="button" class="ses-nav" id="ses-nav" aria-haspopup="dialog">Brand voice</button><a href="/en/hesap/login">Account</a></nav>
+  <div class="st-ust-sag">
+    <a class="st-teklif-ust" href="https://socialmediacorner.co/en/contact#form" data-teklif="top">Get a quote</a>
+    <div class="st-hak-k" id="hak-k"><button type="button" class="st-hak" id="hak" data-hak="?" aria-expanded="false" aria-describedby="hak-balon"><span id="hak-yazi">Credits</span></button><span class="st-balon" id="hak-balon" role="tooltip">Each generation uses 1 credit.</span></div>
+    <a class="st-ikon-d st-dil" href="/reels-kanca-uretici" hreflang="tr" lang="tr" data-sabit aria-label="Türkçe">TR</a>
+    <button type="button" class="st-ikon-d st-tema" id="tema" aria-label="Switch to dark theme" title="Switch to dark theme"><svg class="ikon ikon-gunes" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ikon ikon-ay" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <div class="st-misafir"><a class="btn btn-cizgi btn-ust" href="/en/hesap/login">Log in</a><a class="btn btn-ana btn-ust" href="/en/hesap/register">Sign up</a></div>
+    <div class="st-hesap-k"><button type="button" class="st-hesap-d" id="hesap-dugme" aria-expanded="false" aria-controls="hesap-menu" aria-label="Account and menu"><span class="st-av"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="st-hesap-ad">Account</span></button><div class="st-menu" id="hesap-menu" hidden><p class="st-menu-kim" id="hesap-kim" data-m="uye" hidden></p><a data-m="misafir" href="/en/hesap/login">Log in</a><a data-m="misafir" href="/en/hesap/register">Sign up</a><a data-m="uye" href="/en/hesap/settings">Account settings</a><a href="/en/pricing">Plans</a><hr data-m="uye"><button type="button" data-m="uye" data-cikis>Log out</button></div></div>
+  </div>
 </header>
-
-<main id="icerik" class="masa" tabindex="-1">
-  <div class="brif-kol">
-    <h1>Your topic. Three drafts from us.</h1>
-    <p class="giris" id="giris">A question, a claim and a curiosity hook for your Reels video.</p>
-    <noscript><p class="not not-uyari js-yok">This tool runs on JavaScript. <a href="https://socialmediacorner.co/en/">Go to Social Media Corner</a></p></noscript>
-
-    <form id="form" class="sheet brif" method="post" data-sk-noform novalidate aria-label="Draft brief">
-      <div class="alan">
-        <label class="alan-etiket" for="konu">What do you want to post about?</label>
-        <textarea id="konu" name="topic" rows="2" maxlength="300" required aria-required="true" aria-describedby="konu-ipucu konu-hata" placeholder="E.g. We reached our first 100 customers"></textarea>
-        <div class="alan-alt">
-          <p class="ipucu" id="konu-ipucu">One sentence is enough.<span class="sr"> 300 characters at most.</span></p>
-          <span class="sayac" id="konu-sayac" aria-hidden="true">0 / 300</span>
+<div class="st-kabuk">
+  <nav class="st-rail" id="st-rail" aria-label="Main menu">
+    <div class="st-rail-bas"><b class="st-rail-ad">Menu</b><button type="button" class="st-rail-kapat" data-ray-kapat aria-label="Close menu"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="st-grup" data-grup="olustur" role="group" aria-labelledby="ray-g-olustur"><p class="st-grup-ad" id="ray-g-olustur">Create</p><a class="st-link" href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span class="st-link-ad">LinkedIn post</span></a><a class="st-link" href="/en/instagram-caption-generator"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5v.01"/></svg><span class="st-link-ad">Instagram caption</span></a><a class="st-link" href="/en/reels-hook-generator" aria-current="page"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="m10.5 9 4 3-4 3z"/></svg><span class="st-link-ad">Reels hook</span></a><a class="st-link" href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span class="st-link-ad">Short video</span></a><a class="st-link" href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span class="st-link-ad">Images &amp; carousels</span></a><a class="st-link" href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span class="st-link-ad">Blog post</span></a></div>
+    <div class="st-grup" data-grup="otomasyon" role="group" aria-labelledby="ray-g-otomasyon"><p class="st-grup-ad" id="ray-g-otomasyon">Automate</p><a class="st-link" href="/en/blog-autopilot"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v6h6"/><circle cx="17" cy="17" r="4"/><path d="M17 15v2l1.5 1"/></svg><span class="st-link-ad">Blog autopilot</span></a><a class="st-link" href="/en/publish-queue"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="st-link-ad">Publishing queue</span></a><a class="st-link" href="/en/chatbot"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="st-link-ad">Chatbot</span></a></div>
+    <div class="st-grup" data-grup="analiz" role="group" aria-labelledby="ray-g-analiz"><p class="st-grup-ad" id="ray-g-analiz">Insights</p><a class="st-link" href="/en/seo-analysis"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="st-link-ad">SEO analysis</span></a></div>
+    <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Brand</p><a class="st-link" href="/en/hesap/setup"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad">Brand voice</span></a><a class="st-link" href="/en/hesap/connections"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad">Connected accounts</span></a></div>
+    <div class="st-grup" data-grup="hesap" role="group" aria-labelledby="ray-g-hesap"><p class="st-grup-ad" id="ray-g-hesap">Account</p><a class="st-link" href="/en/hesap/history"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="st-link-ad">Content history</span></a><a class="st-link" href="/en/hesap/settings"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="st-link-ad">Settings</span></a></div>
+    <div class="st-kota" id="ray-kota" aria-hidden="true" hidden><p class="st-kota-yazi" id="ray-kota-yazi"></p><span class="st-kota-cubuk"><span></span></span></div>
+    <div class="st-teklif-kart"><b>Want to work with the team?</b><p>Get a quote for strategy, visual production and account management.</p><a href="https://socialmediacorner.co/en/contact#form" data-teklif="footer">Get a quote<svg class="ikon ikon-k" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </nav>
+  <main class="st-icerik" id="icerik" tabindex="-1">
+    <section class="uy-kart" id="uy-kart" aria-labelledby="uy-bas" hidden>
+      <div class="uy-metin">
+        <p class="uy-etiket"><span data-uyelik="bekle">14-day free trial</span><span data-uyelik="acik" hidden>14-day free trial</span><span data-uyelik="kapali" hidden>Free trial coming soon</span></p>
+        <h2 id="uy-bas">Try it free for 14 days</h2>
+        <ul class="uy-liste">
+          <li><span class="uy-tik" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>4 LinkedIn and blog drafts</span></li>
+          <li><span class="uy-tik" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>1 video and image draft</span></li>
+          <li><span class="uy-tik" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>1 brand voice; your 3-day draft history in your account</span></li>
+        </ul>
+      </div>
+      <div class="uy-eylem">
+        <a class="btn btn-ana" href="/en/hesap/register" data-uyelik="bekle acik">Start your free trial</a>
+        <p class="uy-yakin" data-uyelik="kapali" hidden>The free trial opens very soon.</p>
+        <a class="bag uy-plan" href="/en/pricing">Compare plans</a>
+      </div>
+    </section>
+    <noscript><p class="not not-uyari">This tool needs JavaScript.</p></noscript>
+    <div class="st-izgara">
+      <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
+        <div class="st-sayfa-bas"><div><h1>Reels hook</h1><p>Three hooks from one topic: question, claim, curiosity.</p></div></div>
+        <div class="st-alan">
+          <label class="st-etiket" for="konu">What do you want to post about? <span class="zor">(required)</span></label>
+          <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="350" rows="4" required placeholder="E.g. We reached our first 100 customers" aria-describedby="konu-sayac konu-hata"></textarea>
+          <div class="st-alt"><p class="ipucu">One sentence is enough. A concrete event or number makes the draft stronger.</p><span class="sayac" id="konu-sayac">0 / 300</span></div>
+          <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
+          <p class="not" id="aktarim-not" hidden></p>
         </div>
-        <p class="sr" id="konu-sayac-duyuru" role="status"></p>
-        <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
-      </div>
-
-      <div class="kunye" id="kunye">
-        <button type="button" class="kunye-ozet" id="kunye-dugme" aria-expanded="false" aria-controls="kunye-panel"><b>Video, industry, tone</b><span id="kunye-ozet">Instagram Reels · General · Friendly</span><u>Change</u></button>
-        <div class="kunye-panel" id="kunye-panel">
-          <fieldset class="secim-grup platform">
-            <legend>Platform</legend>
-            <div class="segment">
-              <span class="secim"><input type="radio" name="platform" id="p-reels" value="reels" checked><label for="p-reels">Instagram Reels</label></span>
-            </div>
-          </fieldset>
-          <fieldset class="cipler">
-            <legend>Industry</legend>
-            <div class="cip-sira">
-              <span class="cip"><input type="radio" name="sector" id="s-genel" value="Genel" checked><label for="s-genel">General</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-eticaret" value="E-ticaret"><label for="s-eticaret">E-commerce</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-yazilim" value="Yazılım"><label for="s-yazilim">Software</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-danisman" value="Danışmanlık"><label for="s-danisman">Consulting</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-egitim" value="Eğitim"><label for="s-egitim">Education</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-saglik" value="Sağlık"><label for="s-saglik">Healthcare</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-emlak" value="Gayrimenkul"><label for="s-emlak">Real estate</label></span>
-              <span class="cip"><input type="radio" name="sector" id="s-uretim" value="Üretim"><label for="s-uretim">Manufacturing</label></span>
-            </div>
-          </fieldset>
-          <fieldset class="cipler">
-            <legend>Tone</legend>
-            <div class="cip-sira">
-              <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Friendly</label></span>
-              <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Professional</label></span>
-              <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Educational</label></span>
-              <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Bold</label></span>
-            </div>
-          </fieldset>
-          <fieldset class="cipler">
-            <legend>Video type (optional)</legend>
-            <div class="cip-sira">
-              <span class="cip"><input type="radio" name="video" id="v-yok" value="" checked><label for="v-yok">None</label></span>
-              <span class="cip"><input type="radio" name="video" id="v-talk" value="talk"><label for="v-talk">Talking</label></span>
-              <span class="cip"><input type="radio" name="video" id="v-product" value="product"><label for="v-product">Product</label></span>
-              <span class="cip"><input type="radio" name="video" id="v-before" value="before_after"><label for="v-before">Before/after</label></span>
-              <span class="cip"><input type="radio" name="video" id="v-howto" value="howto"><label for="v-howto">How-to</label></span>
-            </div>
-          </fieldset>
-        </div>
-      </div>
-
-      <div class="ses-satir" id="ses-satir">
-        <p class="ses-durum"><span id="ses-etiket">Brand voice:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-cizgi btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Add</button></p>
-        <p class="not" id="ses-not" role="status" hidden></p>
-      </div>
-
-      <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-
-      <div class="gonder">
-        <button type="submit" class="btn btn-ana" id="uret" aria-label="Write three drafts, 1 credit" aria-describedby="hak-alt"><span class="uret-yazi">Write three drafts</span><span class="ayirici" aria-hidden="true">│</span><span class="bedel">1 credit</span></button>
-        <p class="gonder-not"><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span id="hak-alt">Uses 1 credit · 3 of 3 left today</span></p>
-        <p class="ipucu" id="uret-not" hidden>Your current three drafts will be replaced by new ones.</p>
-        <p class="not not-uyari" id="form-not" role="alert" hidden></p>
-      </div>
-      <div class="turnstile" id="turnstile"></div>
-      <div class="ornekler" id="ornekler" role="group" aria-label="Sample topics">
-        <span id="ornek-etiket" aria-hidden="true">Examples:</span>
-        <button type="button" class="ornek" data-ornek="İlk 100 müşteriye ulaştık">First 100 customers</button>
-        <button type="button" class="ornek" data-ornek="Yeni ofisimize taşındık">New office</button>
-        <button type="button" class="ornek" data-ornek="Bir teslimat hatasından çıkardığımız ders">Lesson from a mistake</button>
-      </div>
-      <p class="kvkk">Your topic text is sent to an AI provider (USA) to produce the drafts; the drafts and their topic are saved to your account’s history for 3 days. Don’t enter personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
-    </form>
-  </div>
-
-  <section id="sonuc" aria-labelledby="sonuc-baslik">
-    <div class="sonuc-bas">
-      <h2 id="sonuc-baslik" tabindex="-1">Your drafts will appear here</h2>
-      <p class="durum" id="durum" role="status" aria-live="polite">Write your topic; get drafts from three different angles.</p>
-    </div>
-
-    <div id="p-bos">
-      <ol class="acilar">
-        <li class="aci"><span class="no" aria-hidden="true">01</span><h3>Question</h3><p>Stops the scroll with a question.</p></li>
-        <li class="aci"><span class="no" aria-hidden="true">02</span><h3>Claim</h3><p>Opens with a bold claim.</p></li>
-        <li class="aci"><span class="no" aria-hidden="true">03</span><h3>Curiosity</h3><p>Leaves a curiosity gap.</p></li>
-      </ol>
-      <p class="bos-not">Copy the one you like and finish it in your own voice.</p>
-      <div class="kat-ornek">
-        <p>Each draft shows a 9:16 preview:</p>
-        <div class="fold" aria-hidden="true" hidden><span id="kat-devam"></span></div>
-        <p id="kat-bos">On Reels, viewers stay or scroll within the first 3 seconds. The on-screen text sits over the video; you say the spoken line in your own voice at the same time.</p>
-      </div>
-    </div>
-
-    <div id="p-yukleniyor" class="yigin" hidden>
-      <!-- tur-1: Vazgeç iskeletlerin üstünde; 360×640 ve tablette kaydırmadan görünür -->
-      <div class="alt-sira"><button type="button" class="btn btn-cizgi btn-kucuk" id="vazgec">Cancel</button></div>
-      <div class="sheet iskelet" aria-hidden="true"><span class="no">01</span><h3>Question</h3><div class="satirlar"><div class="satir"></div><div class="satir"></div><div class="satir"></div><div class="satir"></div></div></div>
-      <div class="sheet iskelet" aria-hidden="true"><span class="no">02</span><h3>Claim</h3><div class="satirlar"><div class="satir"></div><div class="satir"></div><div class="satir"></div><div class="satir"></div></div></div>
-      <div class="sheet iskelet" aria-hidden="true"><span class="no">03</span><h3>Curiosity</h3><div class="satirlar"><div class="satir"></div><div class="satir"></div><div class="satir"></div><div class="satir"></div></div></div>
-    </div>
-
-    <!-- tur-1: role=alert kalktı; tek duyuru #durum'dan (ya da odaklanan başlıktan), kod satırı canlı bölge dışında. D2: Tekrar dene mürekkep düğme -->
-    <div id="hata-yuva">
-      <div id="p-hata" hidden>
-        <div class="sheet hata">
-          <h3 id="hata-baslik" tabindex="-1">It didn’t work this time; try again.</h3>
-          <p id="hata-metin"></p>
-          <p class="hak-cumle" id="hata-hak">No credit used.</p>
-          <div class="alt-sira">
-            <button type="button" class="btn btn-ink" id="hata-tekrar">Try again</button>
+        <fieldset class="cipler ar-video">
+          <legend class="st-etiket">Video type <span class="zor">(optional)</span></legend>
+          <div class="cip-sira">
+            <span class="cip"><input type="radio" name="video" id="v-yok" value="" checked><label for="v-yok">None</label></span>
+            <span class="cip"><input type="radio" name="video" id="v-talk" value="talk"><label for="v-talk">Talking</label></span>
+            <span class="cip"><input type="radio" name="video" id="v-product" value="product"><label for="v-product">Product</label></span>
+            <span class="cip"><input type="radio" name="video" id="v-before" value="before_after"><label for="v-before">Before/after</label></span>
+            <span class="cip"><input type="radio" name="video" id="v-howto" value="howto"><label for="v-howto">How-to</label></span>
           </div>
-          <p class="sessiz"><a href="#teklif-yedek" data-teklif="error">If you’d rather not wait, you can get a quote from the team.</a></p>
-          <p class="kod" id="hata-kod">Code: llm_fail · Request no: 7f3a91c2</p>
-        </div>
-      </div>
-    </div>
-
-    <div id="p-sonuc" class="yigin" hidden>
-      <p class="not" id="uyari" hidden></p>
-      <p class="ipucu" id="kat-ipucu">Ekran metni ilk 3 saniyede okunur: hedef 60, en çok 80 karakter. Konuşma satırı hedefi 140, en çok 200 karakter. Süre rozeti konuşma satırını saniyede ~2,5 kelimeyle hesaplar.</p>
-      <div class="yigin" id="kartlar" aria-live="off" aria-busy="false"></div>
-      <div class="alt-sira">
-        <button type="button" class="btn btn-cizgi" id="yeniden" aria-label="Regenerate, 1 credit" aria-describedby="yeniden-not"><span>Regenerate</span><span class="ayirici" aria-hidden="true">│</span><span class="bedel">1 credit</span></button>
-        <p class="ipucu" id="yeniden-not">Your current three drafts will be replaced by new ones. <span id="yeniden-hak">2 of 3 left today.</span></p>
-      </div>
-    </div>
-
-    <div id="p-duvar" hidden>
-      <div class="sheet duvar">
-        <h3 id="duvar-baslik" tabindex="-1">You’ve used today’s 3 credits; they renew at midnight.</h3>
-        <p id="duvar-metin">You don’t need to do anything; 3 credits open again tomorrow. If you’d rather not wait, there are two more options, both optional.</p>
-        <dl class="dokum" id="duvar-dokum">
-          <div><dt>Used</dt><dd>3 / 3 credits</dd></div>
-          <div><dt>Renews</dt><dd>midnight (Istanbul time)</dd></div>
-          <div><dt>Asked of you</dt><dd>nothing</dd></div>
-        </dl>
-        <p class="ipucu" id="duvar-taslak" hidden>The drafts you made today are above. Copying needs no credit.</p>
-      </div>
-    </div>
-
-    <div id="cikislar" class="cikislar" hidden>
-      <section class="cikis sheet" id="bekleme" aria-labelledby="c-bekle">
-        <h4 class="cikis-baslik" id="c-bekle" tabindex="-1">Waitlist for the account version</h4>
-        <p id="b-vaat">Be the first to hear when the account version opens: brand voice, calendar, team approval.</p>
-        <p class="ipucu" id="b-durust">No date yet. This list is used only for that announcement.</p>
-        <form id="b-form" method="post" data-sk-noform novalidate>
-          <div class="alan-k">
-            <label for="b-eposta">E-mail <span class="zor">(required)</span></label>
-            <input type="email" id="b-eposta" name="email" autocomplete="email" inputmode="email" required pattern=".+@[^@]+\.[^@.]{2,}" aria-describedby="b-eposta-hata">
-            <p class="alan-hata" id="b-eposta-hata" role="alert" hidden></p>
-          </div>
-          <details>
-            <summary>Add name and role (optional)</summary>
-            <div class="alan-k">
-              <label for="b-ad">Name</label>
-              <input type="text" id="b-ad" name="name" autocomplete="name">
-            </div>
-            <fieldset class="cipler cipler-ara">
-              <legend>Role</legend>
+        </fieldset>
+        <details class="st-acilir">
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sector and tone<span class="st-ozet" data-ozet="sector,tone"></span></summary>
+          <div class="st-acilir-ic">
+            <fieldset class="cipler">
+              <legend class="st-etiket">Sector</legend>
               <div class="cip-sira">
-                <span class="cip"><input type="radio" name="role" id="r-isletme" value="isletme"><label for="r-isletme">Business</label></span>
-                <span class="cip"><input type="radio" name="role" id="r-ajans" value="ajans"><label for="r-ajans">Agency</label></span>
-                <span class="cip"><input type="radio" name="role" id="r-serbest" value="serbest"><label for="r-serbest">Freelancer</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-genel" value="Genel" checked><label for="s-genel">General</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-eticaret" value="E-ticaret"><label for="s-eticaret">E-commerce</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-yazilim" value="Yazılım"><label for="s-yazilim">Software</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-danisman" value="Danışmanlık"><label for="s-danisman">Consulting</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-egitim" value="Eğitim"><label for="s-egitim">Education</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-saglik" value="Sağlık"><label for="s-saglik">Healthcare</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-emlak" value="Gayrimenkul"><label for="s-emlak">Real estate</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-uretim" value="Üretim"><label for="s-uretim">Manufacturing</label></span>
               </div>
             </fieldset>
-          </details>
-          <div>
-            <label class="onay" for="b-riza">
-              <input type="checkbox" id="b-riza" name="consent" aria-describedby="b-riza-hata">
-              <span><b>Explicit consent.</b> <span id="b-riza-yazi">I agree to my e-mail address being processed for the account-version announcement.</span> <span class="zor">(required)</span></span>
-            </label>
-            <p class="kvkk"><a href="/en/privacy">KVKK privacy notice</a></p>
-            <p class="alan-hata" id="b-riza-hata" role="alert" hidden></p>
+            <fieldset class="cipler">
+              <legend class="st-etiket">Tone</legend>
+              <div class="cip-sira">
+                <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Friendly</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Professional</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Educational</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Bold</label></span>
+              </div>
+            </fieldset>
           </div>
-          <label class="onay" for="b-ileti">
-            <input type="checkbox" id="b-ileti" name="marketing">
-            <span><b>Marketing permission (optional).</b> I’d also like content and campaign e-mails from Social Media Corner.</span>
-          </label>
-          <button type="submit" class="btn btn-ana" id="b-gonder" aria-disabled="true" aria-describedby="b-ipucu">Add me to the list</button>
-          <p class="ipucu" id="b-ipucu">The button unlocks once you tick the explicit consent box.</p>
-        </form>
-        <p class="not not-ok" id="b-tamam" role="status" tabindex="-1" hidden></p>
-      </section>
-      <section class="cikis sheet" aria-labelledby="c-biz">
-        <h4 class="cikis-baslik" id="c-biz" tabindex="-1">Get a quote from the team</h4>
-        <p>Strategy, visuals and account management sit with the Social Media Corner team. Leave your e-mail and we’ll prepare a quote for your brand.</p>
-        <p><button type="button" class="btn btn-cizgi" data-teklif="limit">Get a quote</button></p>
-      </section>
+        </details>
+        <div class="ses-satir" id="ses-satir"><p class="ses-durum"><span id="ses-etiket">Brand voice:</span> <span class="ses-ad" id="ses-ad">none</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-cizgi btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Add</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
+        <div class="sr" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="st-gonder">
+          <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Write Reels hooks</span><span class="st-bedel">1 credit</span></button>
+          <div id="turnstile"></div>
+          <p class="not" id="form-not" role="alert"></p>
+          <p class="st-kvkk">Your topic text is sent to an AI provider (USA) to write the draft; the draft and its topic are saved to your account’s history for 3 days. Don’t include personal data. <a href="/en/privacy">KVKK privacy notice</a></p>
+        </div>
+      </form>
+      <div class="st-onizle" role="region" aria-label="Preview">
+        <div class="st-yuzey st-durum-k" id="d-bos">
+          <div class="ar-hayalet ar-h-r" aria-hidden="true">
+            <div class="ar-h-sekme"><span>Question</span><span>Claim</span><span>Curiosity</span></div>
+            <div class="ar-h-reels"><span class="ar-h-ilerleme"></span><span class="ar-h-sure"></span><span class="ar-h-bant"></span><span class="ar-h-bant k"></span><span class="ar-h-yan"><i></i><i></i><i></i></span><span class="ar-h-alt"><span class="ar-h-av"></span><span class="ar-h-ad"><span class="ar-h-c o"></span><span class="ar-h-c u"></span></span></span></div>
+          </div>
+          <h2>Your first Reels hook will appear here</h2>
+          <p>Write your topic or start with an example; the hook comes in a 9:16 Reels frame with on-screen text and a spoken line.</p>
+          <div class="st-ornekler">
+            <p class="st-ornekler-ad">Try an example</p>
+            <button type="button" class="st-ornek" data-konu="We reached our first 100 customers"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>We reached our first 100 customers</span></button>
+            <button type="button" class="st-ornek" data-konu="We moved to our new office"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>We moved to our new office</span></button>
+            <button type="button" class="st-ornek" data-konu="A lesson we learned from a delivery mistake"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>A lesson we learned from a delivery mistake</span></button>
+          </div>
+        </div>
+        <div class="st-yuzey st-yuk" id="d-yuk" hidden>
+          <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Reading your topic…</p></div>
+          <div class="st-ilerleme" aria-hidden="true"><span></span></div>
+          <p class="st-yuk-sure" id="yuk-sure"></p>
+          <div class="isk isk-kart"><div class="isk-satir"><span class="isk-yuv"></span><div class="isk"><span class="isk-sat o"></span><span class="isk-sat k"></span></div></div><span class="isk-sat"></span><span class="isk-sat"></span><span class="isk-sat"></span><span class="isk-sat o"></span><span class="isk-sat k"></span></div>
+          <button type="button" class="btn btn-hafif btn-kucuk" id="yuk-vazgec">Cancel</button>
+        </div>
+        <div class="st-sonuc" id="d-sonuc" hidden>
+          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Your Reels hook</h2><button type="button" class="btn btn-hafif btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>New draft</span></button></div>
+          <div class="st-sekmeler" id="sekmeler" role="tablist" aria-label="Draft options" hidden></div>
+          <div class="ar-sahne" id="ar-panel" role="tabpanel" tabindex="-1" data-sabit>
+            <div class="ar-reels-sahne">
+              <figure class="ar-reels" aria-label="Reels preview (9:16)">
+                <span class="ar-r-ilerleme" aria-hidden="true"></span>
+                <div class="ar-r-ust"><span>Reels</span><span class="ar-sure" id="ar-sure"></span></div>
+                <p class="ar-kanca" id="ar-kanca"></p>
+                <div class="ar-r-yan" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 7 5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.4 3.3 4 6.4-2 4.2-9 8.6-9 8.6z"/></svg><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z"/></svg><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></div>
+                <div class="ar-r-alt">
+                  <div class="ar-r-kim"><span class="ar-av" aria-hidden="true"></span><span class="ar-ad"></span></div>
+                  <p class="ar-r-soz-ad"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Spoken line</p>
+                  <p class="ar-soz-metin" id="ar-soz-metin"></p>
+                </div>
+              </figure>
+              <div class="ar-duzen-k" id="ar-duzen-k" hidden>
+                <label for="ar-duzen-kanca">On-screen text</label>
+                <textarea id="ar-duzen-kanca" rows="3"></textarea>
+                <label for="ar-duzen-soz">Spoken line</label>
+                <textarea id="ar-duzen-soz" rows="5"></textarea>
+                <p class="ipucu">The on-screen text is read in the first 3 seconds: aim for 60, at most 80 characters. Aim for 140 characters in the spoken line, at most 200. The length badge counts the spoken line at about 2.5 words per second.</p>
+              </div>
+            </div>
+            <p class="ar-olcu" id="ar-olcu"></p>
+            <p class="not not-uyari" id="ar-bayrak" role="status" hidden></p>
+          </div>
+          <div class="st-arac" id="ar-arac" role="group" aria-label="Draft tools">
+            <button type="button" class="btn btn-ana" id="ar-kopya"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button>
+            <button type="button" class="btn btn-cizgi" id="ar-duzenle" aria-pressed="false"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Edit</span></button>
+            <span class="st-arac-ayr" aria-hidden="true"></span>
+            <button type="button" class="btn st-rf" data-op="shorten"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h6M14 12h6M7 9l3 3-3 3M17 9l-3 3 3 3"/></svg><span>Shorten</span></button>
+            <details class="st-ton" id="ar-tm"><summary class="btn st-rf"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Tone</span><svg class="ikon st-rf-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="st-ton-menu"><button type="button" data-op="tone" data-ton="samimi">Friendly</button><button type="button" data-op="tone" data-ton="profesyonel">Professional</button><button type="button" data-op="tone" data-ton="ogretici">Educational</button><button type="button" data-op="tone" data-ton="cesur">Bold</button></div></details>
+            <button type="button" class="btn btn-hafif" id="ar-geri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+          </div>
+          <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
+          <p class="not not-ok" id="kayit-not" role="status" hidden></p>
+        </div>
+        <div class="st-yuzey st-durum-k" id="d-hata" hidden>
+          <span class="st-simge st-simge-hata"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg></span>
+          <h2 id="hata-baslik" tabindex="-1"></h2>
+          <p id="hata-metin"></p>
+          <p class="ipucu" id="hata-hak"></p>
+          <div class="st-hata-alt"><button type="button" class="btn btn-ana" id="hata-tekrar">Try again</button><p class="st-kod" id="hata-kod"></p></div>
+          <p class="sessiz"><a href="https://socialmediacorner.co/en/contact#form" data-teklif="error">If you’d rather not wait, you can get a quote from the team.</a></p>
+        </div>
+        <div class="st-yuzey st-durum-k" id="d-duvar" hidden>
+          <span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <h2 id="duvar-baslik" tabindex="-1"></h2>
+          <p id="duvar-metin"></p>
+          <dl class="st-dokum" id="duvar-dokum" hidden></dl>
+          <p class="ipucu" id="duvar-taslak" hidden>The drafts you made today are still here. Copying does not use credits.</p>
+          <div class="st-duvar-ic">
+        <section class="cikis sheet" id="bekleme" aria-labelledby="c-bekle">
+          <h3 class="cikis-baslik" id="c-bekle" tabindex="-1">Waitlist for the account version</h3>
+          <p id="b-vaat">Be the first to hear when the account version opens: brand voice, calendar, team approval.</p>
+          <p class="ipucu" id="b-durust">No date yet. This list is used only for that announcement.</p>
+          <form id="b-form" method="post" data-sk-noform novalidate>
+            <div class="alan-k">
+              <label for="b-eposta">E-mail <span class="zor">(required)</span></label>
+              <input type="email" id="b-eposta" name="email" autocomplete="email" inputmode="email" required pattern=".+@[^@]+\.[^@.]{2,}" aria-describedby="b-eposta-hata">
+              <p class="alan-hata" id="b-eposta-hata" role="alert" hidden></p>
+            </div>
+            <details>
+              <summary>Add name and role (optional)</summary>
+              <div class="alan-k">
+                <label for="b-ad">Name</label>
+                <input type="text" id="b-ad" name="name" autocomplete="name">
+              </div>
+              <fieldset class="cipler cipler-ara">
+                <legend>Role</legend>
+                <div class="cip-sira">
+                  <span class="cip"><input type="radio" name="role" id="r-isletme" value="isletme"><label for="r-isletme">Business</label></span>
+                  <span class="cip"><input type="radio" name="role" id="r-ajans" value="ajans"><label for="r-ajans">Agency</label></span>
+                  <span class="cip"><input type="radio" name="role" id="r-serbest" value="serbest"><label for="r-serbest">Freelancer</label></span>
+                </div>
+              </fieldset>
+            </details>
+            <div>
+              <label class="onay" for="b-riza">
+                <input type="checkbox" id="b-riza" name="consent" aria-describedby="b-riza-hata">
+                <span><b>Explicit consent.</b> <span id="b-riza-yazi">I agree to my e-mail address being processed for the account-version announcement.</span> <span class="zor">(required)</span></span>
+              </label>
+              <p class="kvkk"><a href="/en/privacy">KVKK privacy notice</a></p>
+              <p class="alan-hata" id="b-riza-hata" role="alert" hidden></p>
+            </div>
+            <label class="onay" for="b-ileti">
+              <input type="checkbox" id="b-ileti" name="marketing">
+              <span><b>Marketing permission (optional).</b> I’d also like content and campaign e-mails from Social Media Corner.</span>
+            </label>
+            <button type="submit" class="btn btn-ana" id="b-gonder" aria-disabled="true" aria-describedby="b-ipucu">Add me to the list</button>
+            <p class="ipucu" id="b-ipucu">The button unlocks once you tick the explicit consent box.</p>
+          </form>
+          <p class="not not-ok" id="b-tamam" role="status" tabindex="-1" hidden></p>
+        </section>
+        <section class="cikis sheet" aria-labelledby="c-biz">
+          <h3 class="cikis-baslik" id="c-biz" tabindex="-1">Get a quote from the team</h3>
+          <p>Strategy, visuals and account management sit with the Social Media Corner team. Leave your e-mail and we’ll prepare a quote for your brand.</p>
+          <p><button type="button" class="btn btn-cizgi" data-teklif="limit">Get a quote</button></p>
+        </section>
+          </div>
+        </div>
+      </div>
     </div>
-  </section>
-</main>
-
-<aside class="kopru ters" id="kopru" aria-labelledby="kopru-b">
-  <div class="kopru-ic">
-    <div>
-      <p class="ust-etiket">DONE FOR YOU</p>
-      <h2 id="kopru-b">A draft is a start. The rest is teamwork.</h2>
-      <p>This tool writes the first draft. Strategy, visuals and account management stay with the Social Media Corner team.</p>
-    </div>
-    <button type="button" class="btn btn-ters" data-teklif="footer">Get a quote</button>
-  </div>
-</aside>
-
-<section id="teklif-yedek" class="teklif-yedek" aria-labelledby="ty-baslik">
-  <h2 id="ty-baslik" tabindex="-1">Get a quote</h2>
-  <p>The team replies by e-mail; the quote is prepared around your needs. Your topic text is not attached to this form.</p>
-  <p><a href="https://socialmediacorner.co/en/contact#form">Open the quote form on socialmediacorner.co</a></p>
-</section>
-
-<footer class="alt">
-  <nav class="cg" aria-label="Corner Group companies"><p class="cg-bas">Corner Group companies</p><ul class="cg-liste"><li><a class="cg-cg" href="https://cornergroup.co/" target="_blank" rel="noopener"><b>Corner Group</b><span>B2B growth ecosystem</span></a></li><li><a class="cg-saas" href="https://saascorner.co/" target="_blank" rel="noopener"><b>SAAS Corner</b><span>B2B lead generation</span></a></li><li><a class="cg-sales" href="https://salescorner.co/" target="_blank" rel="noopener"><b>Sales Corner</b><span>Sales operations and outbound</span></a></li><li><a class="cg-crm" href="https://crmcorner.co/" target="_blank" rel="noopener"><b>CRM Corner</b><span>CRM and process automation</span></a></li><li><a class="cg-brand" href="https://brandcorner.co/" target="_blank" rel="noopener"><b>Brand Corner</b><span>Influencer marketing platform</span></a></li></ul></nav>
-  <span>© 2026 Social Media Corner — a Corner Group company</span>
-  <a href="/en/privacy">KVKK privacy notice</a>
-  <a href="/en/privacy#cerez">Cookie Policy</a>
-  <a href="/en/terms">Terms of Service</a>
-  <a href="https://socialmediacorner.co/en/">socialmediacorner.co</a>
-  <div class="yasal-bant"><nav class="yasal-bag" aria-label="Legal"><a href="https://socialmediacorner.co/en/refund-policy">Delivery &amp; Refund Policy</a><a href="https://socialmediacorner.co/en/distance-sales-agreement">Distance Sales Agreement</a><a href="https://socialmediacorner.co/en/preliminary-information-form">Preliminary Information Form</a><a href="https://socialmediacorner.co/en/privacy-policy">Privacy Policy</a><a href="https://socialmediacorner.co/en/contact">Contact</a><a href="https://socialmediacorner.co/en/about">About</a></nav><p class="yasal-sirket">Social Media Corner is a brand of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ. Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye · MERSIS No: 0735223096400001 · Maslak Tax Office · Tax ID: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="Pay with iyzico, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div>
-</footer>
+    <footer class="st-alt-bilgi"><nav class="cg" aria-label="Corner Group companies"><p class="cg-bas">Corner Group companies</p><ul class="cg-liste"><li><a class="cg-cg" href="https://cornergroup.co/" target="_blank" rel="noopener"><b>Corner Group</b><span>B2B growth ecosystem</span></a></li><li><a class="cg-saas" href="https://saascorner.co/" target="_blank" rel="noopener"><b>SAAS Corner</b><span>B2B lead generation</span></a></li><li><a class="cg-sales" href="https://salescorner.co/" target="_blank" rel="noopener"><b>Sales Corner</b><span>Sales operations and outbound</span></a></li><li><a class="cg-crm" href="https://crmcorner.co/" target="_blank" rel="noopener"><b>CRM Corner</b><span>CRM and process automation</span></a></li><li><a class="cg-brand" href="https://brandcorner.co/" target="_blank" rel="noopener"><b>Brand Corner</b><span>Influencer marketing platform</span></a></li></ul></nav><span>© 2026 Social Media Corner — a Corner Group company</span><a href="/en/pricing">Plans</a><a href="/en/privacy">KVKK privacy notice</a><a href="/en/privacy#cerez">Cookie Policy</a><a href="/en/terms">Terms of Service</a><a href="https://socialmediacorner.co/en/">socialmediacorner.co</a><div class="yasal-bant"><nav class="yasal-bag" aria-label="Legal"><a href="https://socialmediacorner.co/en/refund-policy">Delivery &amp; Refund Policy</a><a href="https://socialmediacorner.co/en/distance-sales-agreement">Distance Sales Agreement</a><a href="https://socialmediacorner.co/en/preliminary-information-form">Preliminary Information Form</a><a href="https://socialmediacorner.co/en/privacy-policy">Privacy Policy</a><a href="https://socialmediacorner.co/en/contact">Contact</a><a href="https://socialmediacorner.co/en/about">About</a></nav><p class="yasal-sirket">Social Media Corner is a brand of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ. Ayazağa Mah. Kemerburgaz Cad. Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye · MERSIS No: 0735223096400001 · Maslak Tax Office · Tax ID: 7352230964</p><img class="yasal-logo yl-acik" src="/assets/odeme/logo_band_colored.svg" width="429" height="32" alt="Pay with iyzico, Mastercard, Visa, American Express, Troy" loading="lazy"><img class="yasal-logo yl-koyu" src="/assets/odeme/logo_band_white.svg" width="429" height="32" alt="" loading="lazy"></div></footer>
+  </main>
+</div>
+<nav class="st-sekme" aria-label="Shortcuts"><a href="/en/"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg><span>LinkedIn</span></a><a href="/en/video"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Video</span></a><a href="/en/visual"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Images</span></a><a href="/en/blog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Blog</span></a><button type="button" class="st-sekme-fazla etkin" id="st-fazla" aria-controls="st-rail" aria-expanded="false" aria-haspopup="dialog"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Menu</span></button></nav>
+<p class="sr" id="durum" role="status"></p>
+<div class="st-toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="teklif" aria-labelledby="teklif-baslik">
   <div class="sheet dlg">
@@ -416,5 +397,12 @@
     </div>
   </div>
 </dialog>
+
+<script src="/assets/smc-en.js?v=ak3" defer></script>
+<script src="/assets/smc-ses-hazir.js?v=ap9" defer></script>
+<script src="/assets/smc-ses.js?v=ap10" defer></script>
+<script src="/assets/studyo-kabuk.js?v=c1" defer></script>
+<script src="/assets/ust-hesap.js?v=ap11" defer></script>
+<script src="/assets/studyo-araclar.js?v=c3" defer></script>
 </body>
 </html>
