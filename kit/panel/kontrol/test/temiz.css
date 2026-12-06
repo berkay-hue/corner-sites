@@ -1,0 +1,5 @@
+/* lint yanlış-pozitif test paketi (CSS) — 0 bulgu vermeli. */
+.a { color: var(--ck-fg); background: transparent; border-color: currentColor; }
+.b { font: var(--ck-fw-govde) var(--ck-fs-14)/var(--ck-lh-14) var(--ck-font); z-index: var(--ck-z-acilir); }
+.c::before { content: "red white"; }
+.d { grid-template-areas: "white red"; }

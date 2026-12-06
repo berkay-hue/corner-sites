@@ -1,0 +1,19 @@
+/* Örnek sayfaya özel küçük düzen kuralları. Yalnız token kullanır; renk sabiti yok. */
+@layer uygulama {
+  .ornek-ayarlar { display: flex; flex-wrap: wrap; gap: var(--ck-s16) var(--ck-s24); }
+  /* Ritim yalnız gap ile (Tur 1 #34). Bölüm ve bölüm başlığı kitten gelir: .ck-bolum / .ck-bolum-baslik (Tur 2 #20). */
+  .ornek-satir {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--ck-s12);
+  }
+  .ornek-sonuc { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ck-s4); }
+  .ornek-sonuc li {
+    padding: var(--ck-s8) var(--ck-s12); border-radius: var(--ck-r-sm);
+    background: var(--ck-surface-2); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14);
+  }
+  .ornek-kisayol {
+    display: grid; grid-template-columns: max-content 1fr; gap: var(--ck-s8) var(--ck-s16);
+    margin: 0; align-items: center;
+  }
+  .ornek-kisayol dd { margin: 0; color: var(--ck-fg-2); }
+}

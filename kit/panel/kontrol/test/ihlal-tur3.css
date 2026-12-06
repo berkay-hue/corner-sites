@@ -1,0 +1,9 @@
+/* lint yanlış-negatif test paketi (CSS) — Tur 3 kuralları. */
+.a { z-index: calc(9999); }
+.b { z-index: var(--z-ust); }
+.c { background-image: url("data:image/svg+xml,%3Csvg fill='%23ff0000'%3E%3C/svg%3E"); }
+html[data-theme="koyu"] { --ck-bg: black; --ck-fg: white; }
+/* yanlış pozitif olmamalı: */
+.d { z-index: var(--ck-z-bar); }
+.e { z-index: auto; }
+.f { mask-image: url("data:image/svg+xml,%3Csvg%3E%3C/svg%3E"); }
