@@ -73,9 +73,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "b1", "studyo-kabuk.js": "ap17", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
+    "studyo.css": "b1", "studyo-kabuk.js": "c1", "studyo-araclar.js": "c3", "studyo-araclar.css": "c3", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
     "studyo-blog.js": "ap9", "studyo-linkedin.js": "ap10", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "ap21", "ust-hesap.js": "ap11", "studyo-hesap.css": "b1",
+    "smc-hesap.js": "c1", "ust-hesap.js": "ap11", "studyo-hesap.css": "b1",
     "panel.css": "b1", "studyo-kuyruk.css": "b1", "studyo-linkedin.css": "b2", "theme.js": "b1", "smc-admin.css": "a22",
   };
   const sayi = {};
@@ -90,12 +90,15 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     }
   }
   assert.ok(sayi["studyo.css"] >= 31, `studyo.css ${sayi["studyo.css"]} sayfada`);
-  assert.equal(sayi["studyo-kabuk.js"], 14);
+  assert.equal(sayi["studyo-kabuk.js"], 18);
   assert.equal(sayi["studyo-kurgu.js"], 4);
   assert.equal(sayi["studyo-motor.js"], 6);
   assert.equal(sayi["studyo-medya.js"], 4);
   assert.equal(sayi["smc-ses.js"], 12);
-  assert.equal(sayi["smc-ses-hazir.js"], 8);
+  assert.equal(sayi["smc-ses-hazir.js"], 12);
+  /* 4 araç sayfası (Instagram açıklaması + Reels kancası, TR + en) Stüdyo v2 kabuğuna geçti */
+  assert.equal(sayi["studyo-araclar.js"], 4);
+  assert.equal(sayi["studyo-araclar.css"], 4);
   /* theme.js her sayfada, sürümlü; panel.css her sayfada statik bağlı */
   const hepsi = htmller().length;
   assert.equal(sayi["theme.js"], hepsi);

@@ -1,0 +1,300 @@
+/* Stüdyo · Instagram açıklaması + Reels kancası (TR + en): üç taslak sekmesi, IG akış kartı (125 karakterde kat, /2200 sayaç)
+   ya da Reels 9:16 çerçevesi (ekran metni, konuşma satırı, süre rozeti). Satır içi düzenleme, kopyala, düzenleme (kısalt/uzat/ton;
+   Reels'te uzat yok), geri al. Sözleşme: /gen/instagram (kind caption|reels) + /gen/refine; sayfa kipi body[data-arac=ig|reels].
+   Marka sesi (smc-ses.js) bu tarayıcıdaki profilden voice olarak gider; style/goal/length gönderilmez.
+   CSP: satır içi stil/olay yok; kullanıcı metni yalnız textContent/value ile yazılır. */
+(function(){'use strict';
+var S=window.Studyo;if(!S)return;
+var d=document,T=S.T,$=S.$,$$=S.$$,el=S.el,EN=S.dil()==='en';
+var REELS=!!(d.body&&d.body.getAttribute('data-arac')==='reels');
+var KAT=125,IG_MAX=2200,ETIKET_MAX=5,HOOK_HEDEF=60,HOOK_MAX=80,SAY_HEDEF=140,SAY_MAX=200,HIZ=2.5;
+var ETIKET_RE=/#[\p{L}\p{N}_]+/gu;
+var ACI=REELS?{soru:T('Soru','Question'),iddia:T('İddia','Claim'),merak:T('Merak','Curiosity')}
+  :{hikaye:T('Hikâye','Story'),liste:T('Liste','List'),gorus:T('Görüş','Opinion')};
+var FORMAT={post:T('Tekli gönderi','Single post'),carousel:T('Karusel','Carousel'),reels:T('Reels açıklaması','Reels caption')};
+var CTA=['save','comment','profile','dm','link'],VIDEO=['talk','product','before_after','howto'];
+var st={ds:[],i:0,acik:false,duzen:false,onceki:null,mesgul:false,q:null,ton:null,tids:[],oncekiId:null,format:'post'};
+
+function uz(s){return Array.from(String(s||'')).length}
+function sayi(n){try{return n.toLocaleString(EN?'en-US':'tr-TR')}catch(e){return String(n)}}
+function profil(){try{return window.SMCSes&&SMCSes.oku&&SMCSes.oku()||null}catch(e){return null}}
+function basHarf(ad){var p=(ad||'').trim().split(/\s+/).filter(Boolean);if(!p.length)return '';return (p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toLocaleUpperCase(EN?'en':'tr')}
+function adAl(){var p=profil();return p&&p.name?String(p.name):''}
+function kartBas(){
+  var ad=adAl();
+  $$('#ar-panel .ar-ad').forEach(function(e){e.textContent=ad||T('Senin hesabın','Your account')});
+  $$('#ar-panel .ar-av').forEach(function(e){e.textContent=basHarf(ad)});
+  if(st.ds.length&&!REELS&&!st.duzen)govdeYaz();
+}
+/* marka sesi: profil doluysa voice; worker alanları kendi sınırlarıyla doğrular */
+/* sunucunun saydığı ses boyu: ad + kitle + yasak kelimeler + örnek */
+function sesBoy(v){if(!v||typeof v!=='object')return 0;var n=0;['name','audience','sample'].forEach(function(k){if(typeof v[k]==='string')n+=v[k].length});if(Array.isArray(v.banned))v.banned.forEach(function(x){if(typeof x==='string')n+=x.length});return n}
+function sesEkle(q){var v=null;try{v=window.SMCSes&&SMCSes.voice&&SMCSes.voice()}catch(e){v=null}if(v&&typeof v==='object')q.voice=v}
+function aktif(){return st.ds[st.i]||null}
+function metin(){var x=aktif();return x?x.text:''}
+function soz(){var x=aktif();return x&&typeof x.say==='string'?x.say:''}
+function tamMetin(){return REELS?metin().trim()+'\n\n'+soz().trim():metin()}
+function radyo(ad){var i=$('#form input[name="'+ad+'"]:checked');return i?i.value:''}
+/* yalnız varsayılan seçim duruyorsa (kullanıcı değiştirmediyse) geri yüklenen değeri işaretle */
+function radyoVer(ad,v){if(typeof v!=='string')return;var su=$('#form input[name="'+ad+'"]:checked');if(su&&!su.defaultChecked)return;
+  $$('#form input[name="'+ad+'"]').forEach(function(i){if(i.value===v&&!i.checked){i.checked=true;i.dispatchEvent(new Event('change',{bubbles:true}))}})}
+
+/* ---- IG akış kartı ---- */
+/* Instagram akışı açıklamayı ~125 karakterde ya da 2. satırda keser; kelime sınırında kes. {k: görünen, i: kesim yeri} */
+function katla(t){
+  var c=Array.from(t),n=0,sat=0,k='',lim=false,j=0;
+  for(;j<c.length;j++){
+    if(c[j]==='\n'){sat++;if(sat>=2)break}
+    if(n+c[j].length>KAT){lim=true;break}
+    n+=c[j].length;k+=c[j];
+  }
+  if(j>=c.length)return null;
+  if(lim){var b=k.lastIndexOf(' ');if(b>k.length*0.6)k=k.slice(0,b)}
+  var i=k.length;k=k.replace(/[\s.,;:!?…-]+$/,'');
+  if(!k.trim()||!t.slice(i).trim())return null;
+  return {k:k,i:i};
+}
+function etiketli(p,s){
+  var son=0;s.replace(ETIKET_RE,function(m,at){
+    if(at>son)p.appendChild(d.createTextNode(s.slice(son,at)));
+    p.appendChild(el('span','ar-etiket',m));son=at+m.length;return m});
+  if(son<s.length)p.appendChild(d.createTextNode(s.slice(son)));
+}
+function govdeYaz(){
+  var g=$('#ar-govde');if(!g)return;var t=metin(),kk=katla(t),k=st.acik?null:kk,ad=adAl()||T('hesabin','your_account');
+  g.textContent='';g.appendChild(el('b',null,ad));g.appendChild(d.createTextNode(' '));
+  if(!t){return}
+  if(k){
+    etiketli(g,k.k);g.appendChild(d.createTextNode(' '));
+    var b=el('button','ar-devam',T('… devamı','… more'));b.type='button';b.setAttribute('aria-label',T('Açıklamanın devamını gör','See the rest of the caption'));
+    b.addEventListener('click',function(){st.acik=true;govdeYaz();g.focus()});
+    g.appendChild(b);return;
+  }
+  if(!kk){etiketli(g,t);return}
+  /* açık: akışta görünen kısım + kat çizgisi + devamı */
+  etiketli(g,t.slice(0,kk.i));
+  var kat=el('span','ar-kat');kat.setAttribute('aria-hidden','true');g.appendChild(kat);
+  etiketli(g,t.slice(kk.i).replace(/^[ \t]*\n?/,''));
+}
+function medyaYaz(){
+  var m=$('#ar-medya'),a=$('#ar-medya-ad');if(!m)return;
+  var f=FORMAT[st.format]?st.format:'post';m.setAttribute('data-format',f);if(a)a.textContent=FORMAT[f];
+}
+
+/* ---- Reels çerçevesi ---- */
+function sureSn(s){var w=String(s||'').trim().split(/\s+/).filter(Boolean).length;return w?Math.max(1,Math.round(w/HIZ)):0}
+function reelsYaz(){
+  var k=$('#ar-kanca'),z=$('#ar-soz-metin'),r=$('#ar-sure');if(!k)return;
+  var t=metin().trim(),s=soz().trim(),n=sureSn(s);
+  k.textContent='';if(t){k.appendChild(el('span','sr',T('Ekran metni: ','On-screen text: ')));k.appendChild(el('span','ar-kanca-m',t))}
+  if(z)z.textContent=s;
+  if(r){r.textContent='';if(n){r.appendChild(el('span','sr',T('Tahmini süre: ','Estimated length: ')));r.appendChild(d.createTextNode(T('~'+n+' sn','~'+n+' s')))}}
+}
+
+/* ---- ölçü + işaret ---- */
+function olcuYaz(){
+  var o=$('#ar-olcu');if(!o)return;o.textContent='';var sol=el('span'),sag=el('span');
+  if(REELS){
+    var h=uz(metin().trim()),s=uz(soz().trim());
+    sol.textContent=T('Ekran metni ','On-screen text ')+h+' / '+HOOK_HEDEF+' · '+T('Konuşma satırı ','Spoken line ')+s+' / '+SAY_HEDEF;
+    if(h>HOOK_MAX||s>SAY_MAX){sag.className='uyari';sag.textContent=T('Sınırı aşıyor; kısalt.','Over the limit; shorten it.')}
+    else if(h>HOOK_HEDEF||s>SAY_HEDEF){sag.className='uyari';sag.textContent=T('Hedeften uzun; Kısalt ile sıkılaştır.','Longer than the target; tighten it with Shorten.')}
+  }else{
+    var t=metin(),n=uz(t),e=(t.match(ETIKET_RE)||[]).length,k=katla(t);
+    sol.textContent=T(sayi(n)+' / 2.200 karakter',sayi(n)+' / 2,200 characters')+' · '+T(e+' etiket',e+(e===1?' hashtag':' hashtags'));
+    if(n>IG_MAX){sag.className='uyari';sag.textContent=T('Instagram en çok 2.200 karakter kabul eder; kısalt.','Instagram accepts up to 2,200 characters; shorten it.')}
+    else if(e>ETIKET_MAX){sag.className='uyari';sag.textContent=T('Etiket 5’i geçiyor; fazlası açıklamayı spam gibi gösterir.','More than 5 hashtags; extras make the caption look spammy.')}
+    else sag.textContent=k?T('Akışta ilk '+uz(k.k)+' karakter görünür','First '+uz(k.k)+' characters show in the feed'):T('Akışta tamamı görünür','Fully visible in the feed');
+  }
+  o.appendChild(sol);if(sag.textContent)o.appendChild(sag);
+}
+function bayrakYaz(){
+  var b=$('#ar-bayrak');if(!b)return;var x=aktif(),f=x&&Array.isArray(x.flags)?x.flags:[];
+  var var_=f.some(function(a){return a!=='long_hook'});
+  b.textContent=var_?T('Bu taslakta kaçınman gereken bir ifade olabilir; paylaşmadan önce kontrol et.','This draft may contain a phrase you should avoid; check it before posting.'):'';
+  b.hidden=!var_;
+}
+function ciz(){if(REELS)reelsYaz();else govdeYaz();olcuYaz();bayrakYaz()}
+
+/* ---- sekmeler ---- */
+function sekmeYaz(){
+  var s=$('#sekmeler');s.textContent='';
+  st.ds.forEach(function(x,n){
+    var b=el('button',null,ACI[x.angle]||T('Seçenek ','Option ')+(n+1));b.type='button';b.id='sekme-'+n;
+    b.setAttribute('role','tab');b.setAttribute('aria-selected',n===st.i?'true':'false');b.setAttribute('aria-controls','ar-panel');b.tabIndex=n===st.i?0:-1;
+    /* yeniden çizimde tıklanan düğme gider; odak yeni sekmeye taşınır (klavye okları çalışmaya devam eder) */
+    b.addEventListener('click',function(){sec(n,true)});
+    s.appendChild(b);
+  });
+  s.hidden=st.ds.length<2;
+  $('#ar-panel').setAttribute('aria-labelledby','sekme-'+st.i);
+}
+function sec(n,odak){
+  if(st.duzen)duzenBitir();
+  st.i=n;st.acik=false;st.onceki=null;geriYaz();sekmeYaz();ciz();not('');S.planlaYaz(st.tids[n]);
+  if(odak){var b=$('#sekme-'+n);if(b)b.focus()}
+}
+function not(m,tur){var e=$('#cubuk-not');if(!e)return;e.textContent=m||'';e.className='st-cubuk-not not'+(m&&tur?' not-'+tur:'')}
+function geriYaz(){var g=$('#ar-geri');if(g)g.hidden=st.onceki===null}
+function tonYaz(){var cur=st.ton||(st.q&&st.q.tone)||'samimi';$$('#ar-tm [data-ton]').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-ton')===cur?'true':'false')})}
+
+/* ---- düzenleme: IG kartın içinde textarea; Reels çerçevenin yanında iki kutu (çerçeve canlı güncellenir) ---- */
+function duzenBasla(){
+  var b=$('#ar-duzenle');st.duzen=true;b.setAttribute('aria-pressed','true');b.lastChild.textContent=T('Bitti','Done');
+  if(REELS){var k=$('#ar-duzen-k'),h=$('#ar-duzen-kanca'),z=$('#ar-duzen-soz');h.value=metin();z.value=soz();k.hidden=false;h.focus();return}
+  var ta=$('#ar-duzen'),g=$('#ar-govde');ta.value=metin();ta.hidden=false;g.hidden=true;ta.focus();
+}
+function duzenBitir(){
+  var b=$('#ar-duzenle'),x=aktif();
+  if(REELS){var k=$('#ar-duzen-k');if(x){x.text=$('#ar-duzen-kanca').value;x.say=$('#ar-duzen-soz').value}k.hidden=true}
+  else{var ta=$('#ar-duzen'),g=$('#ar-govde');if(x)x.text=ta.value;ta.hidden=true;g.hidden=false}
+  st.duzen=false;b.setAttribute('aria-pressed','false');b.lastChild.textContent=T('Düzenle','Edit');
+  st.acik=true;ciz();
+}
+
+/* ---- refine: üretim hakkı düşmez; gün içinde sınırlı düzenleme ---- */
+var RMESAJ={
+  shorten:[T('Kısaltılıyor…','Shortening…'),T('Kısaltıldı.','Shortened.')],
+  lengthen:[T('Uzatılıyor…','Lengthening…'),T('Uzatıldı.','Lengthened.')],
+  tone:[T('Ton değiştiriliyor…','Changing the tone…'),T('Ton değişti.','Tone changed.')]
+};
+function refineHata(h){
+  var k=h&&h.kod,f=h&&h.field||'';
+  if(k==='login_required')return S.DUVAR.giris.b;
+  if(k==='trial_ended')return S.DUVAR.deneme.h+'.';
+  if(k==='limit')return h.scope==='ip'||h.scope==='global'?S.DUVAR[h.scope].b:S.SINIR;
+  if(k==='bad_input'&&/^voice/.test(f)){try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}return T('Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','Your brand voice wasn’t accepted. Edit the profile and try again.')}
+  if(k==='bad_input'&&f==='text')return REELS?T('Ekran metni düzenlenemedi; 1–80 karakter olmalı.','The on-screen text couldn’t be edited; it must be 1–80 characters.'):T('Metin düzenlenemedi; 1–2.200 karakter olmalı.','The text couldn’t be edited; it must be 1–2,200 characters.');
+  if(k==='bad_input'&&f==='say')return T('Konuşma satırı düzenlenemedi; 1–200 karakter olmalı.','The spoken line couldn’t be edited; it must be 1–200 characters.');
+  if(k==='bad_input'&&f==='anon')return T('Düzenleme için önce bugün bir taslak üret.','Write a draft today before editing.');
+  if(k==='llm_busy')return T('Yoğunluk var, 1 dakika sonra dene.','It’s busy right now; try again in a minute.');
+  if(k==='ag')return T('Bağlantı yok. İnternete bağlanınca tekrar dene.','No connection. Try again once you’re online.');
+  if(k==='zaman')return T('Yanıt gelmedi. Biraz sonra tekrar dene.','No response came back. Try again a bit later.');
+  if(k==='not_ready')return T('Araç henüz açılmadı.','The tool isn’t open yet.');
+  return T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.');
+}
+function arMesgul(m){st.mesgul=m;$$('#ar-arac [data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')});var a=$('#ar-arac');if(a)a.setAttribute('aria-busy',m?'true':'false')}
+function refine(op,ton,btn){
+  if(st.mesgul||!aktif())return;
+  if(st.duzen)duzenBitir();
+  if(REELS&&op==='lengthen')return;
+  var t=metin().trim(),s=soz().trim();
+  if(!t){not(REELS?T('Ekran metni boş.','The on-screen text is empty.'):T('Düzenlenecek metin yok.','There’s no text to edit.'),'hata');return}
+  if(!REELS&&uz(t)>IG_MAX){not(T('Metin 2.200 karakteri aşıyor; önce elle kısalt.','The text is over 2,200 characters; shorten it by hand first.'),'hata');return}
+  if(REELS&&uz(t)>HOOK_MAX){not(T('Ekran metni 80 karakteri aşıyor; önce elle kısalt.','The on-screen text is over 80 characters; shorten it by hand first.'),'hata');return}
+  if(REELS&&!s){not(T('Konuşma satırı boş.','The spoken line is empty.'),'hata');return}
+  if(REELS&&uz(s)>SAY_MAX){not(T('Konuşma satırı 200 karakteri aşıyor; önce elle kısalt.','The spoken line is over 200 characters; shorten it by hand first.'),'hata');return}
+  var q={anon:S.D.anon||'',op:op,kind:REELS?'reels':'caption',text:t,lang:S.dil()};
+  if(REELS)q.say=s;else if(FORMAT[st.format])q.format=st.format;
+  var a=aktif().angle;if(ACI[a])q.angle=a;if(op==='tone')q.tone=ton;
+  if(!q.anon){try{q.anon=localStorage.getItem('smc-anon')||''}catch(e){}}
+  sesEkle(q);
+  /* sunucu refine toplamı 3.400 karakter (metin + konuşma + marka sesi); aşarsa istek atmadan söyle, hak düşmez */
+  if(uz(t)+uz(q.say||'')+sesBoy(q.voice)>3400){not(T('Marka sesiyle birlikte metin çok uzun; biraz kısaltıp tekrar dene.','Together with your brand voice the text is too long; shorten it a little and try again.'),'hata');return}
+  arMesgul(true);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
+  var tm=$('#ar-tm');if(tm)tm.open=false;
+  S.refine(q).then(function(r){
+    arMesgul(false);
+    if(!r||!r.text||(REELS&&!r.say)){not(refineHata({kod:'llm_fail'}),'hata');return}
+    var x=aktif();st.onceki={i:st.i,text:x.text,say:x.say,flags:x.flags};
+    x.text=r.text;if(REELS)x.say=r.say;x.flags=Array.isArray(r.flags)?r.flags:[];if(op==='tone')st.ton=ton;
+    st.acik=true;ciz();geriYaz();tonYaz();
+    not(RMESAJ[op][1]+' '+T('İstersen geri alabilirsin.','You can undo it if you like.'),'ok');S.durum(RMESAJ[op][1]);
+    if(btn&&btn.focus)btn.focus();
+  },function(h){arMesgul(false);var m=refineHata(h||{});not(m,'hata');S.durum(m)});
+}
+
+/* ---- geçmişten açılan taslak (platform instagram; ayrım meta.kind) ---- */
+function taslakCevir(x){
+  if(!x||x.platform!=='instagram'||typeof x.body!=='string')return null;
+  var m=x.meta;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}if(!m||typeof m!=='object')m={};
+  var ang=typeof m.angle==='string'&&ACI[m.angle]?m.angle:'';
+  if(REELS){
+    if(m.kind!=='reels')return null;
+    var i=x.body.indexOf('\n\n');
+    return {angle:ang,text:i>=0?x.body.slice(0,i):x.body,say:i>=0?x.body.slice(i+2):'',flags:Array.isArray(m.flags)?m.flags:[]};
+  }
+  if(m.kind&&m.kind!=='caption')return null;
+  return {angle:ang,text:x.body,format:FORMAT[m.format]?m.format:'',flags:Array.isArray(m.flags)?m.flags:[]};
+}
+
+function kur(){
+  kartBas();
+  var s=$('#sekmeler');
+  s.addEventListener('keydown',function(e){var n=st.ds.length;if(!n)return;var i=st.i;
+    if(e.key==='ArrowRight')i=(i+1)%n;else if(e.key==='ArrowLeft')i=(i-1+n)%n;else if(e.key==='Home')i=0;else if(e.key==='End')i=n-1;else return;
+    e.preventDefault();sec(i,true)});
+  $('#ar-kopya').addEventListener('click',function(){
+    if(st.duzen)duzenBitir();var t=tamMetin(),b=this;
+    S.kopyala(t,function(){S.olay('copy_ok');b.lastChild.textContent=T('Kopyalandı','Copied');
+      not(REELS?T('Kopyalandı. Ekran metnini videoya ekle, konuşma satırını kendi sesinle söyle.','Copied. Add the on-screen text to your video and say the spoken line in your own voice.')
+        :T('Kopyalandı. Instagram açıklamasına yapıştır, kendi sesinle bitir.','Copied. Paste it into your Instagram caption and finish it in your own voice.'),'ok');
+      setTimeout(function(){b.lastChild.textContent=T('Kopyala','Copy')},2400)},
+      function(){S.olay('copy_fb');duzenBasla();var ta=REELS?$('#ar-duzen-kanca'):$('#ar-duzen');ta.select();
+        not(REELS?T('Otomatik kopyalanamadı. Metinler düzenleme kutularında; Ctrl+C / ⌘C ile kopyala.','Couldn’t copy automatically. The texts are in the edit boxes; copy them with Ctrl+C / ⌘C.')
+          :T('Otomatik kopyalanamadı. Metin seçili; Ctrl+C / ⌘C ile kopyala.','Couldn’t copy automatically. The text is selected; copy it with Ctrl+C / ⌘C.'),'uyari')});
+  });
+  $('#ar-duzenle').addEventListener('click',function(){if(st.duzen)duzenBitir();else duzenBasla()});
+  var kutular=REELS?['#ar-duzen-kanca','#ar-duzen-soz']:['#ar-duzen'];
+  kutular.forEach(function(sel){var ta=$(sel);if(!ta)return;
+    ta.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();duzenBitir();$('#ar-duzenle').focus()}});
+    ta.addEventListener('input',function(){var x=aktif();if(!x)return;
+      if(sel==='#ar-duzen-soz')x.say=this.value;else x.text=this.value;
+      if(REELS)reelsYaz();olcuYaz()});
+  });
+  $$('#ar-arac [data-op]').forEach(function(b){if(b.hasAttribute('data-ton'))return;b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine(b.getAttribute('data-op'),null,b)})});
+  $$('#ar-tm [data-ton]').forEach(function(b){b.addEventListener('click',function(){if(b.getAttribute('aria-disabled')==='true')return;refine('tone',b.getAttribute('data-ton'),$('#ar-tm summary'))})});
+  var tm=$('#ar-tm');
+  tm.addEventListener('keydown',function(e){if(e.key==='Escape'&&tm.open){e.preventDefault();tm.open=false;$('summary',tm).focus()}});
+  d.addEventListener('click',function(e){if(tm.open&&!tm.contains(e.target))tm.open=false});
+  $('#ar-geri').addEventListener('click',function(){if(!st.onceki)return;var o=st.onceki,x=st.ds[o.i];
+    if(x){x.text=o.text;x.say=o.say;x.flags=o.flags}var i=o.i;if(st.oncekiId)st.tids[i]=st.oncekiId;st.oncekiId=null;st.onceki=null;
+    sec(i,false);not(T('Geri alındı.','Undone.'),'ok');$('#ar-kopya').focus()});
+  /* marka sesi kaydedilince karttaki ad güncellenir */
+  d.addEventListener('change',function(e){if(e.target&&e.target.closest&&e.target.closest('#ses-form'))setTimeout(kartBas,0)});
+  var dlg=$('#ses');if(dlg)dlg.addEventListener('close',kartBas);
+}
+
+S.kaydet({
+  kind:REELS?'reels':'ig',yol:'/gen/instagram',ms:46000,sure:20,hedefMax:0,aktarim:[],
+  sureMetin:['genelde 15–25 sn','usually 15–25 s'],
+  hazirMetin:REELS?['3 kanca hazır.','3 hooks ready.']:['3 taslak hazır.','3 drafts ready.'],
+  yuk:REELS
+    ?[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[9,'Soru, iddia ve merak kancaları yazılıyor…','Writing question, claim and curiosity hooks…'],[18,'Ekran metni ve konuşma satırı sıkılaştırılıyor…','Tightening the on-screen text and spoken line…'],[32,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']]
+    :[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[9,'Hikâye, liste ve görüş açıklamaları yazılıyor…','Writing story, list and opinion captions…'],[18,'Etiketler ve uzunluk kontrol ediliyor…','Checking hashtags and length…'],[32,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],
+  goster:function(r,q,o){
+    q=q||{};st.q=q;st.ton=q.tone||null;
+    st.ds=(r&&Array.isArray(r.drafts)?r.drafts:[]).slice(0,3).map(function(x){x=x||{};return {angle:typeof x.angle==='string'?x.angle:'',text:typeof x.text==='string'?x.text:'',say:typeof x.say==='string'?x.say:'',flags:Array.isArray(x.flags)?x.flags.slice(0,5):[]}});
+    if(!REELS){var f=q.format||(r&&r.drafts&&r.drafts[0]&&r.drafts[0].format)||radyo('format')||'post';st.format=FORMAT[f]?f:'post'}
+    st.i=0;st.acik=false;st.onceki=null;st.tids=[];st.oncekiId=null;if(st.duzen)duzenBitir();
+    medyaYaz();kartBas();sekmeYaz();ciz();geriYaz();tonYaz();not('');
+  },
+  /* sunucu sözleşmesi: caption → format (+cta), reels → video; style/goal/length bu uçta yok */
+  govde:function(q){
+    delete q.style;delete q.goal;delete q.length;
+    if(REELS){q.kind='reels';delete q.format;delete q.cta;var v=radyo('video');if(VIDEO.indexOf(v)>=0)q.video=v;else delete q.video}
+    else{q.kind='caption';delete q.video;var f=radyo('format');q.format=FORMAT[f]?f:'post';var c=radyo('cta');if(CTA.indexOf(c)>=0)q.cta=c;else delete q.cta}
+    sesEkle(q);
+  },
+  /* marka sesi reddi (400 voice.*): hata kartı yerine ses satırında; hak düşmez */
+  hataIsle:function(h){
+    if(h&&h.kod==='bad_input'&&/^voice/.test(h.field||'')){
+      S.goster(S.D.kartVar?'sonuc':'bos',false);S.durum('');
+      try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}
+      return true;
+    }
+    return false;
+  },
+  taslakCevir:taslakCevir,
+  /* araç seçimleri (IG biçim + CTA, Reels video türü) son kayda medya olarak girer (kabuk q'dan yalnız konu/sektör/ton saklar);
+     geri yüklemede kullanıcı dokunmadıysa radyolar da üretimdeki seçime döner */
+  sonAl:function(){var q=st.q||{};return REELS?{ar:{video:VIDEO.indexOf(q.video)>=0?q.video:''}}:{ar:{format:st.format,cta:CTA.indexOf(q.cta)>=0?q.cta:''}}},
+  sonVer:function(m){var a=m&&m.ar;if(!a||typeof a!=='object')return;
+    if(REELS)radyoVer('video',a.video);
+    else{if(FORMAT[a.format]){st.format=a.format;medyaYaz();radyoVer('format',a.format)}radyoVer('cta',a.cta)}},
+  temizle:function(){if(st.duzen)duzenBitir();st.ds=[];st.i=0;st.onceki=null;st.tids=[];st.oncekiId=null;geriYaz();not('')},
+  /* Planla: üretimde 3 kimlik sekmelerle aynı sırada; düzenleme seçili sekmeye yeni kimlik yazar, geri al eskisine döner */
+  taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}return st.tids[st.i]},
+  basla:kur
+});
+})();

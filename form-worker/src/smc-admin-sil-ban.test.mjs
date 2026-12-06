@@ -288,8 +288,8 @@ test("SMTP: AUTH reddinde hataya şifrenin kendisi değil uzunluğu + SHA-256 iz
 
 test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const sayfalar = ["index", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
-    "en/index", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  const sayfalar = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
+    "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
   for (const s of sayfalar) {
     const html = readFileSync(new URL(s + ".html", site), "utf8");
     const grup = html.match(/<p class="st-grup-ad"[^>]*>(Otomasyon|Automate)<\/p>[\s\S]*?<\/div>/);
@@ -298,24 +298,24 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
   }
 });
 
-// 05.12 panel yenilemesi: yan menü 25 sayfada elle yazılı aynı blok. Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
+// 05.12 panel yenilemesi: yan menü 29 sayfada elle yazılı aynı blok (06.12: Instagram açıklaması + Reels kancası Oluştur grubuna girdi, 4 sayfa eklendi). Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
 // etkin sayfa işareti) burada kırmızıya döner. Teklif bağlantısı grupların içinde değil, ayrı karttadır (.st-teklif-kart).
-test("yan menü: 25 sayfada aynı beş grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
+test("yan menü: 29 sayfada aynı beş grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const TR = ["index", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
-  const EN = ["en/index", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
-  assert.equal(TR.length + EN.length, 25);
+  const TR = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
+  const EN = ["en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  assert.equal(TR.length + EN.length, 29);
   const ANAHTAR = ["olustur", "otomasyon", "analiz", "marka", "hesap"];
   const BEKLENEN = {
     tr: {
       ad: ["Oluştur", "Otomasyon", "Analiz", "Marka", "Hesap"],
-      href: [["/", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi"], ["/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
+      href: [["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi"], ["/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
       menu: "Ana menü",
       teklif: "https://socialmediacorner.co/iletisim#form",
     },
     en: {
       ad: ["Create", "Automate", "Insights", "Brand", "Account"],
-      href: [["/en/", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis"], ["/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
+      href: [["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis"], ["/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
       menu: "Main menu",
       teklif: "https://socialmediacorner.co/en/contact#form",
     },

@@ -869,9 +869,9 @@ var liste=[],q='',plat='hepsi',dahaVar=false,silHedef=null,araZ=null;
    studyo-medya-<id> yedeğinden gelir (W canlı değilken uç 404 döner, kabuk yerel yazar). Yalnız Pexels adresleri resim olur;
    anahtarı çözülemeyen foto/video kullanıcının yüklediği dosyadır (blob saklanmaz) ve yer tutucuyla gösterilir. */
 var KIMLIK=/^[1-9]\d{0,14}$/,HEX6=/^#[0-9a-fA-F]{6}$/,PALET=['marka','lavanta','gece','krem','neon','mercan'],ORAN={'1:1':'kare','4:5':'dikey','9:16':'uzun','16:9':'yatay'};
-var STUDYO={gorsel:['/gorsel','/en/visual'],video:['/video','/en/video'],blog:['/blog','/en/blog']},SERIT_EN=6;
+var STUDYO={gorsel:['/gorsel','/en/visual'],video:['/video','/en/video'],blog:['/blog','/en/blog'],ig:['/instagram-aciklama-uretici','/en/instagram-caption-generator'],reels:['/reels-kanca-uretici','/en/reels-hook-generator']},SERIT_EN=6;
 function studyoHref(x){
-  var k=x.p==='blog'?'blog':x.p==='video'?(x.tur==='carousel'?'gorsel':'video'):'';
+  var k=x.p==='blog'?'blog':x.p==='video'?(x.tur==='carousel'?'gorsel':'video'):x.p==='instagram'?(x.tur==='reels'?'reels':!x.tur||x.tur==='caption'?'ig':''):'';
   if(!k||!KIMLIK.test(String(x.id)))return '';
   return STUDYO[k][dil==='en'?1:0]+'?taslak='+x.id+(ORNEK&&MOCKHOST?'#ornek':'');
 }
