@@ -1,24 +1,75 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, gecmisKaydet, gecmisKutu, gecmisYukle, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti } = C;
+const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti } = C;
 // ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
 let TK = { list: null, err: "", edit: null, sil: "", run: {} };
+// Geri alınabilir silmede sunucuya henüz gitmemiş kayıtlar: liste bu arada yeniden yüklenirse satır geri gelmesin
+const BEKLEYEN = { tk: new Set(), fy: new Set() };
 async function loadTK() {
   TK.err = "";
   const fy = loadFY();
-  try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r : []; }
+  try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r.filter(x => !BEKLEYEN.tk.has(x.id)) : []; }
   catch (e) { TK.err = trErr(e); TK.list = []; }
   await fy;
 }
 // ---------- Rakip fiyat alarmı (rakip başına isteğe bağlı fiyat sayfası; kota harcamaz) ----------
 // Sunucu işlevi henüz yoksa (göç uygulanmadıysa) bölüm gizlenir; panelin geri kalanı etkilenmez (rpc() yerine doğrudan sb.rpc).
 let FY = { list: null, lim: 0, off: false, edit: "", sil: "", m: {} };
+// Silme onaysızdır ve geri alınabilir: satır hemen kalkar, "Geri al" bildirimi ~6 sn açık kalır; süre bitince (ya da sayfadan
+// çıkarken) aynı RPC gönderilir. Sunucu reddederse satır geri gelir ve kalıcı hata bildirimi çıkar.
+const takipte = () => C.route === "takip";
+function fySil(t, fyKey, el) {
+  const sira = fyKey.split("|")[1], rk = (t.rakipler || [])[+sira], ls = FY.list || [];
+  const i = ls.findIndex(x => x.takip_id === t.id && x.rakip === fyRakip(rk));
+  if (i < 0) return;
+  const f = ls[i], o = FY, klavye = !!(el && el.matches(":focus-visible"));
+  const satir = sel => document.querySelector(`.fy-kart[data-tk-id="${CSS.escape(String(t.id))}"] [data-fy-rk="${sira}"] ${sel}`);
+  const geriKoy = () => { if (FY !== o || !FY.list) return false; BEKLEYEN.fy.delete(f.id); if (!FY.list.includes(f)) FY.list.splice(Math.min(i, FY.list.length), 0, f); if (takipte()) render(); return true; };
+  BEKLEYEN.fy.add(f.id); ls.splice(i, 1); FY.sil = ""; delete FY.m[fyKey]; render();
+  if (klavye) (satir("[data-fy-duz]") || document.querySelector(`.fy-kart[data-tk-id="${CSS.escape(String(t.id))}"] summary`))?.focus();
+  geriAlBildir("Fiyat alarmı kaldırıldı", {
+    geriAl: () => { if (geriKoy()) satir("[data-fy-sil]")?.focus(); },
+    bitir: async acil => {
+      if (acil) return acilRpc("app_fiyat_sil", { p_id: f.id });
+      try { const { error } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw error; BEKLEYEN.fy.delete(f.id); }
+      catch (err) {
+        if (String(err && err.code) === "P0002") return void BEKLEYEN.fy.delete(f.id);
+        geriKoy();
+        hataBildir(err, { baslik: "Fiyat alarmı kaldırılamadı.", yedek: "Fiyat alarmı kaldırılamadı. Biraz sonra tekrar deneyin.", tekrar: () => { const b = satir("[data-fy-sil]"); if (b) fySil(t, fyKey, b); } });
+      }
+    },
+  });
+}
+function tkSil(t, el) {
+  const ls = TK.list || [], i = ls.indexOf(t);
+  if (i < 0) return;
+  const o = TK, klavye = !!(el && el.matches(":focus-visible"));
+  const geriKoy = () => { if (TK !== o || !TK.list) return false; BEKLEYEN.tk.delete(t.id); if (!TK.list.includes(t)) TK.list.splice(Math.min(i, TK.list.length), 0, t); if (takipte()) render(); return true; };
+  BEKLEYEN.tk.add(t.id); ls.splice(i, 1); TK.sil = ""; delete TK.run[t.id]; if (TK.edit && TK.edit.id === t.id) TK.edit = null; render();
+  if (klavye) (document.querySelectorAll("[data-tk-sil]")[i] || document.querySelector("[data-tk-sil], [data-tk-new], main.main"))?.focus();
+  const ad = String(t.firma || "").trim(), kisa = ad.length > 40 ? ad.slice(0, 39) + "…" : ad;
+  geriAlBildir(kisa ? `"${kisa}" takibi silindi` : "Takip silindi", {
+    geriAl: () => { if (geriKoy()) document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`)?.focus(); },
+    bitir: async acil => {
+      if (acil) return acilRpc("app_takip_sil", { p_id: t.id });
+      try {
+        await rpc("app_takip_sil", { p_id: t.id }); BEKLEYEN.tk.delete(t.id);
+        await loadBen(); // kalan takip hakkı sayacı
+        if (takipte() && !TK.edit && !document.activeElement?.closest?.("form")) render();
+      } catch (err) {
+        if (String(err && err.code) === "P0002") return void BEKLEYEN.tk.delete(t.id);
+        geriKoy();
+        hataBildir(err, { baslik: "Takip silinemedi.", yedek: "Takip silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => { const b = document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`); if (b) tkSil(t, b); } });
+      }
+    },
+  });
+}
 async function loadFY() {
   try {
     const { data, error } = await sb.rpc("app_fiyat_liste");
     if (error) { FY.off = /PGRST202|could not find the function|does not exist/i.test(hataKodIleti(error)); FY.list = FY.list || []; return; }
-    FY.off = false; FY.list = Array.isArray(data?.fiyatlar) ? data.fiyatlar : []; FY.lim = Number(data?.limit || 0);
+    FY.off = false; FY.list = Array.isArray(data?.fiyatlar) ? data.fiyatlar.filter(x => !BEKLEYEN.fy.has(x.id)) : []; FY.lim = Number(data?.limit || 0);
   } catch { FY.list = FY.list || []; }
 }
 // SQL'deki eşleşmeyle aynı: firma adı, yoksa site; kırpılmış, en çok 150 karakter
@@ -88,7 +139,7 @@ async function fyKaydet(form, t, i) {
     const { data: r, error } = await sb.rpc("app_fiyat_ekle", { p_takip_id: t.id, p_rakip: ad, p_url: u });
     if (error) throw error;
     if (r && r.ok === false) {
-      const m = { sure: NEDEN.sure(), plan: NEDEN.plan("takip"), url: "Bu adres kabul edilmedi. Herkese açık bir web sayfası adresi girin (ör. https://rakip.com/fiyatlar).", yok: "Bu takip bulunamadı; sayfayı yenileyin.", rakip: "Bu rakip izleme listesinde bulunamadı; sayfayı yenileyin.", kota: `Planınızla en fazla ${r.limit ?? FY.lim} fiyat sayfası izlenebilir.` };
+      const m = { sure: NEDEN.sure(), plan: NEDEN.plan("takip"), url: "Bu adres kabul edilmedi. Herkese açık bir web sayfası adresi girin (ör. rakip.com/fiyatlar).", yok: "Bu takip bulunamadı; sayfayı yenileyin.", rakip: "Bu rakip izleme listesinde bulunamadı; sayfayı yenileyin.", kota: `Planınızla en fazla ${r.limit ?? FY.lim} fiyat sayfası izlenebilir.` };
       FY.m[key] = { kind: "err", html: esc(m[r.neden] || "Kaydedilemedi.") + (r.neden === "kota" || r.neden === "plan" ? ` <a href="#/fiyatlar">Planlar →</a>` : "") };
     } else { FY.edit = ""; FY.v = undefined; delete FY.m[key]; await loadFY(); toast("Fiyat alarmı kaydedildi ✓"); }
   } catch (err) { FY.m[key] = { kind: "err", html: esc(trErr(err)) }; }
@@ -224,13 +275,13 @@ function pageTakip() {
     if (fyKey) {
       if (el.hasAttribute("data-fy-duz")) { FY.edit = fyKey; FY.sil = ""; FY.v = undefined; delete FY.m[fyKey]; render(); document.getElementById(`fyu-${fyKey}`)?.focus(); }
       else if (el.hasAttribute("data-fy-vaz")) { FY.edit = ""; FY.v = undefined; delete FY.m[fyKey]; render(); }
-      else if (el.hasAttribute("data-fy-sil")) { FY.sil = fyKey; delete FY.m[fyKey]; render(); }
+      else if (el.hasAttribute("data-fy-sil") && t) fySil(t, fyKey, el);
       else if (el.hasAttribute("data-fy-silno")) { FY.sil = ""; render(); }
       else if (el.hasAttribute("data-fy-silok") && t) {
         const f = (FY.list || []).find(x => x.takip_id === t.id && x.rakip === fyRakip((t.rakipler || [])[+fyKey.split("|")[1]]));
         busy(el, true, "Kaldırılıyor…");
         try { if (f) { const { error } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw error; } FY.sil = ""; await loadFY(); toast("Fiyat alarmı kaldırıldı"); }
-        catch (err) { FY.sil = ""; FY.m[fyKey] = { kind: "err", html: esc(trErr(err)) }; }
+        catch (err) { FY.sil = ""; hataBildir(err, { baslik: "Fiyat alarmı kaldırılamadı.", yedek: "Fiyat alarmı kaldırılamadı. Biraz sonra tekrar deneyin." }); }
         if (C.route === "takip") render();
       }
       return;
@@ -238,12 +289,12 @@ function pageTakip() {
     if (el.hasAttribute("data-tk-new")) { TK.edit = { id: null }; TK.sil = ""; render(); document.getElementById("tkfirma")?.focus(); }
     else if (el.hasAttribute("data-tk-yenile")) { TK.list = null; render(); await loadTK(); if (C.route === "takip") render(); }
     else if (el.hasAttribute("data-tk-edit") && t) { TK.edit = t; TK.sil = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-    else if (el.hasAttribute("data-tk-sil")) { TK.sil = id; render(); }
+    else if (el.hasAttribute("data-tk-sil") && t) tkSil(t, el);
     else if (el.hasAttribute("data-tk-silno")) { TK.sil = ""; render(); }
     else if (el.hasAttribute("data-tk-silok")) {
       busy(el, true, "Siliniyor…");
       try { await rpc("app_takip_sil", { p_id: id }); TK.sil = ""; await Promise.all([loadTK(), loadBen()]); toast("Takip silindi"); }
-      catch (err) { TK.run[id] = { kind: "err", html: esc(trErr(err)) }; TK.sil = ""; }
+      catch (err) { TK.sil = ""; hataBildir(err, { baslik: "Takip silinemedi.", yedek: "Takip silinemedi. Biraz sonra tekrar deneyin." }); }
       if (C.route === "takip") render();
     } else if (el.hasAttribute("data-tk-run")) {
       busy(el, true, "Taranıyor…"); delete TK.run[id];
@@ -270,7 +321,7 @@ function pageTakip() {
     const add = (r = {}) => {
       if (box.children.length >= 6) return;
       const i = box.children.length + 1;
-      box.insertAdjacentHTML("beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1"><input class="in" data-k="firma" maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı" value="${esc(r.firma || "")}"><button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" title="Kaldır">${ic("x", 16)}</button></div>
+      htmlEkle(box, "beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1"><input class="in" data-k="firma" maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı" value="${esc(r.firma || "")}"><button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" title="Kaldır">${ic("x", 16)}</button></div>
         <div class="tk-row3"><input class="in" data-k="site" inputmode="url" maxlength="300" placeholder="Site / blog (rakip.com)" aria-label="Rakip ${i} sitesi" value="${esc(r.site || "")}"><input class="in" data-k="feed" inputmode="url" maxlength="500" placeholder="RSS adresi (isteğe bağlı)" aria-label="Rakip ${i} RSS" value="${esc(r.feed || "")}"><input class="in" data-k="linkedin" inputmode="url" maxlength="300" placeholder="LinkedIn şirket sayfası" aria-label="Rakip ${i} LinkedIn" value="${esc(r.linkedin || "")}"></div></div>`);
       addB.hidden = box.children.length >= 6;
     };
