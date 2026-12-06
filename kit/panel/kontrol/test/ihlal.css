@@ -1,0 +1,10 @@
+/* lint yanlış-negatif test paketi (CSS) — her bildirim BİLEREK ihlal. */
+.a { color: red; background: white; }
+.b { color: #fff; border-color: rgb(0 0 0 / .2); }
+.c { font-family: 'Comic Sans MS'; font-weight: 300; }
+.d { z-index: 5; }
+.e { width: 10px !important; }
+.f { background: url(https://cdn.example.com/x.png); }
+@import url("https://fonts.example.com/a.css");
+.ck-btn--birincil:focus-visible { outline-offset: 0; }
+.g { color: red; } /* lint-izin: deneme amaçlı izin */

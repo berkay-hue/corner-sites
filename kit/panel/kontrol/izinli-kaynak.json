@@ -1,0 +1,4 @@
+{
+  "aciklama": "lint.mjs 'dis-adres' kuralı için kodda geçmesine izin verilen dış alan adları (alt alan adları dahil). CDN/font alanları burada açılmaz (§0). Uygulama kendi dosyasını --izinli ile verir.",
+  "alanlar": []
+}
