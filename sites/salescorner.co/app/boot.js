@@ -17,6 +17,7 @@ function logoMedia(t){return t==='koyu'?'all':t==='acik'?'not all':'(prefers-col
 var cur='sistem';
 function uygula(t){t=gecerli(t);cur=t;
 if(t==='sistem')d.removeAttribute('data-theme');else d.setAttribute('data-theme',t);
+d.setAttribute('data-sistem',mq&&mq.matches?'koyu':'acik'); /* tokens.css tek koyu blok: Sistem'de OS koyusunu bu öznitelik taşır */
 var m=document.querySelectorAll('meta[name="theme-color"]'),i,md;
 for(i=0;i<m.length;i++){md=m[i].getAttribute('media')||'';m[i].setAttribute('content',t==='acik'?'#f7f8fa':t==='koyu'?'#14181f':/dark/.test(md)?'#14181f':'#f7f8fa');}
 var s=document.querySelectorAll('source[data-logo-koyu]');for(i=0;i<s.length;i++)s[i].setAttribute('media',logoMedia(t));
@@ -24,8 +25,8 @@ return t;}
 function kaydet(t){t=uygula(t);try{localStorage.setItem(K,t);}catch(e){}
 try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:t}));}catch(e){}return t;}
 uygula(oku());
-/* Sistem seçiliyken işletim sistemi teması anında izlenir (CSS ve <source media> zaten medya sorgulu; meta/logo/arayüz yeniden eşitlenir). */
-function osDegisti(){if(cur!=='sistem')return;uygula('sistem');try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:'sistem'}));}catch(e){}}
+/* Sistem seçiliyken işletim sistemi teması anında izlenir (html[data-sistem] her değişimde güncellenir; meta/logo/arayüz yeniden eşitlenir). */
+function osDegisti(){d.setAttribute('data-sistem',mq&&mq.matches?'koyu':'acik');if(cur!=='sistem')return;uygula('sistem');try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:'sistem'}));}catch(e){}}
 if(mq){if(mq.addEventListener)mq.addEventListener('change',osDegisti);else if(mq.addListener)mq.addListener(osDegisti);}
 /* Başka sekmede değişirse bu sekme de uyar. */
 window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:cur}));}catch(x){}}});
