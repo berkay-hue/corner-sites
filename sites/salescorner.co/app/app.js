@@ -2,9 +2,9 @@
 // Oturum Supabase'de; kota/plan kontrolü sunucuda (Supabase RPC + worker /api/app/*). Bu dosya yalnızca arayüzdür.
 import { createClient } from "/_a/vendor/supabase-js-2.49.4.js";
 
-const SB_URL = "https://jqllcrmwjxnuzxbzfydu.supabase.co";
+// Dış adresler tek yerde (kit lint dis-adres). Hiçbiri kaynak yüklemez: Supabase oturum/RPC ucu supabase-js içinden, SITE ve FF_AYAR yalnız <a href> bağlantısıdır.
+const SB_URL = "https://jqllcrmwjxnuzxbzfydu.supabase.co", SITE = "https://salescorner.co", FF_AYAR = "https://app.fireflies.ai/settings"; // lint-izin: panelin kendi Supabase arka ucu, şirketin kendi tanıtım/yasal sitesi (panel app.salescorner.co alt alanında çalışır), Fireflies API anahtarı ayar sayfası (yeni sekme bağlantısı)
 const SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxbGxjcm13anhudXp4YnpmeWR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NzE2NzcsImV4cCI6MjExMTA0NzY3N30.kn2IDDNLcI3bjSOXlNWvx9ISHcvN9xkIezFh70xiqiw";
-const SITE = "https://salescorner.co";
 const initialHash = location.hash;
 const sb = createClient(SB_URL, SB_ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
@@ -54,6 +54,7 @@ const P = {
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
   arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   circle: '<circle cx="12" cy="12" r="8"/>',
@@ -78,10 +79,10 @@ const ic = (k, z) => ico(P[k], z);
 const MODS = [
   { k: "rakip", ad: "Rakip Analizi", ic: ic("target"), grup: "pazar", ik: "target", kisa: "Rakiplerinizi karşılaştırın, sunumunu alın", d: "Rakip sitelerinizi tarar, güçlü/zayıf yönleri karşılaştırır ve hazır bir sunum çıkarır." },
   { k: "seo", ad: "SEO Analizi", ic: ic("trend"), grup: "pazar", ik: "trend", kisa: "Puan, eksikler ve içerik önerisi", d: "SEO puanı, eksikler, anahtar kelime hacimleri ve hazır içerik önerisi." },
-  { k: "takip", ad: "Rakip Takip", menu: "Rakip Radarı", ic: ic("radar"), grup: "pazar", ik: "radar", kisa: "Haftalık rakip takibi: blog, RSS, LinkedIn", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
-  { k: "sekans", ad: "Sekans Yazarı", menu: "Mesaj Sekansı", ic: ic("pen"), grup: "gorusme", ik: "pen", kisa: "Cold call senaryosu ve LinkedIn mesajları", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
-  { k: "briefing", ad: "Toplantı Briefingi", menu: "Toplantı Hazırlığı", ic: ic("clip"), grup: "gorusme", ik: "clip", kisa: "Görüşme öncesi briefing ve fırsat puanı", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
-  { k: "fireflies", ad: "Toplantı Analizi", menu: "Görüşme Analizi", ic: ic("mic"), grup: "gorusme", ik: "mic", kisa: "Fireflies kayıtlarına satış koçu gözüyle puan", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
+  { k: "takip", ad: "Rakip Radarı", ic: ic("radar"), grup: "pazar", ik: "radar", kisa: "Haftalık rakip takibi: blog, RSS, LinkedIn", d: "Rakiplerinizin blog, RSS ve LinkedIn paylaşımlarını firma firma haftalık izler; özet ve aksiyon önerisi e-postanıza gelir." },
+  { k: "sekans", ad: "Mesaj Sekansı", ic: ic("pen"), grup: "gorusme", ik: "pen", kisa: "Cold call senaryosu ve LinkedIn mesajları", d: "Firmanız için cold call senaryosu ve LinkedIn mesaj sekansı yazar." },
+  { k: "briefing", ad: "Toplantı Hazırlığı", ic: ic("clip"), grup: "gorusme", ik: "clip", kisa: "Görüşme öncesi briefing ve fırsat puanı", d: "Görüşme öncesi firma ve kişi araştırması, fırsat puanı ve briefing sunumu." },
+  { k: "fireflies", ad: "Görüşme Analizi", ic: ic("mic"), grup: "gorusme", ik: "mic", kisa: "Fireflies kayıtlarına satış koçu gözüyle puan", d: "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası." },
 ];
 const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 // Modül dışı sayfa/plan adları da tek kaynaktan: menü, başlık, plan kartı ve SSS aynı adı kullanır.
@@ -89,7 +90,8 @@ const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 // abonelik yoksa "Bu planı seç", abonelik varsa "Plan değişikliği iste" (aktif abonelikte yeni ödeme alınmaz, talep ekibe gider).
 const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klasör", fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim",
   planSec: "Plan seç", planDegis: "Planı değiştir", planBuSec: "Bu planı seç", planIste: "Plan değişikliği iste" };
-const mad = k => MOD[k]?.menu || MOD[k]?.ad || AD_EK[k] || "";
+// T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
+const mad = k => MOD[k]?.ad || AD_EK[k] || "";
 // Plan adı sunucudan gelir; "ozel" planı panelde menüdeki adla gösterilir (sunucu adı değişmez).
 const planAdi = (kod, ad) => (kod === "ozel" ? mad("ozel") : ad || kod || ""); // arayüzde görünen araç adı
 // İki grup, üçer araç: pazarı ve rakipleri izleyen araçlar / satış görüşmesinin öncesi ve sonrası.
@@ -139,14 +141,118 @@ const store = {
   set(k, v) { try { localStorage.setItem("sc_app_" + k, JSON.stringify(v)); } catch {} },
 };
 let toastT;
+// Bildirim / alan iletisi içeriği tek yerden yazılır (ikon HTML'i + esc() ile kaçışlı metin)
+// Tek HTML yazım noktası (kit lint html-enjeksiyon; gerekçe ve denetim: Tur 13 P3 lint-istisna). Gelen şablonlar esc()/safeUrl()/ic() ile kurulur;
+// ham kullanıcı ya da sunucu metni buraya kaçışsız gelmez. yer: yok → içerik, "dis" → öğenin kendisi (outerHTML), "beforeend"/"afterend" → yanına ekle.
+const htmlYaz = (el, html, yer) => !el ? undefined : yer === "dis" ? void (el.outerHTML = html) : yer ? el.insertAdjacentHTML(yer, html) : void (el.innerHTML = html);
+const htmlEkle = (el, yer, html) => htmlYaz(el, html, yer);
+// Alan düzeyi doğrulama: hatalı alan aria-invalid alır, iletisi alanın altında durur (aria-describedby);
+// kullanıcı alanı değiştirince ileti kalkar. alanHatalari() ilk hatalı alana odaklanır.
+const alanHataId = el => `${el.id || el.name || "alan"}-hata`;
+function alanTemizle(el) {
+  const id = alanHataId(el);
+  document.getElementById(id)?.remove();
+  el.removeAttribute("aria-invalid"); delete el.dataset.alanHata;
+  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id);
+  if (db.length) el.setAttribute("aria-describedby", db.join(" ")); else el.removeAttribute("aria-describedby");
+}
+function alanHata(el, metin) {
+  if (!el) return;
+  const id = alanHataId(el);
+  let p = document.getElementById(id);
+  if (!p) { p = document.createElement("p"); p.className = "hint f-hata"; p.id = id; (el.type === "checkbox" ? el.closest("label") || el : el).after(p); }
+  htmlYaz(p, `${ic("alert", 16)}<span>${esc(metin)}</span>`);
+  el.setAttribute("aria-invalid", "true");
+  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id);
+  el.setAttribute("aria-describedby", [...db, id].join(" "));
+  if (!el.dataset.alanHata) { el.dataset.alanHata = "1"; el.addEventListener(el.type === "checkbox" ? "change" : "input", () => alanTemizle(el), { once: true }); }
+}
+// hatalar: [[alan, metin], …]; önce formdaki eski alan iletileri temizlenir. Hata varsa true döner.
+function alanHatalari(form, hatalar) {
+  form?.querySelectorAll("[data-alan-hata]").forEach(alanTemizle);
+  const h = hatalar.filter(x => x && x[0]);
+  h.forEach(([el, m]) => alanHata(el, m));
+  const ilk = h[0]?.[0];
+  if (ilk) { ilk.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); ilk.focus({ preventScroll: true }); }
+  return h.length > 0;
+}
+// Kısa başarı / bilgi bildirimi (#toast, role=status): 2,6 sn sonra kapanır.
+// Hata bildirimi ayrıdır ve kendiliğinden kapanmaz: toast(x, "err") → hataBildir(x).
 function toast(t, tur) {
+  if (tur === "err") return void hataBildir(String(t ?? ""));
   const el = document.getElementById("toast");
   let s = String(t ?? "");
   // Sondaki " ✓" artık ikonla gösterilir; eski çağrılar değişmeden çalışır
   if (!tur && /\s*✓\s*$/.test(s)) { tur = "ok"; s = s.replace(/\s*✓\s*$/, ""); }
   el.className = "toast on" + (tur ? " " + tur : "");
-  el.innerHTML = (tur === "ok" ? ic("check", 16) : tur === "err" ? ic("alert", 16) : "") + `<span>${esc(s)}</span>`;
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), tur === "err" ? 4000 : 2600);
+  htmlYaz(el, (tur === "ok" ? ic("check", 16) : "") + `<span>${esc(s)}</span>`);
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600);
+}
+// Kalıcı hata bildirimi (#toast-hata, role=alert): ne oldu + ne yapmalı, kısa kod ("Kod: 503"),
+// verilirse "Tekrar dene"; "Kapat" ya da Esc ile kapanır, odak bildirimi açan öğeye döner.
+let HATA = null;
+function hataBildir(e, o = {}) {
+  const h = typeof e === "string" ? { t: e, kod: "", tekrar: true } : hataMetni(e, o.yedek);
+  if (o.metin) h.t = o.metin; // bağlama özel metin; kod yine gösterilir
+  const el = document.getElementById("toast-hata");
+  if (!el) return h;
+  const ae = document.activeElement;
+  HATA = { tekrar: typeof o.tekrar === "function" && h.tekrar ? o.tekrar : null, odak: ae && ae !== document.body && !el.contains(ae) ? ae : (HATA && HATA.odak) || null };
+  el.className = "toast err on";
+  // o.baslik: hangi işlemin başarısız olduğu ("Kayıt silinemedi.") nedenin önüne yazılır; neden zaten aynıysa tekrarlanmaz
+  const bas = o.baslik && !String(h.t).startsWith(o.baslik) ? `<b>${esc(o.baslik)}</b> ` : "";
+  htmlYaz(el, `${ic("alert", 16)}<span class="toast-m">${bas}${esc(h.t)}${h.kod ? `<small class="toast-k">Kod: ${esc(h.kod)}</small>` : ""}</span>`
+    + (HATA.tekrar ? `<button type="button" class="toast-b" data-hata-tekrar>${ic("refresh", 16)}Tekrar dene</button>` : "")
+    + `<button type="button" class="toast-x" data-hata-kapat aria-label="Bildirimi kapat" title="Kapat">${ic("x", 16)}</button>`);
+  return h;
+}
+function hataKapat(odakla) {
+  const el = document.getElementById("toast-hata"), h = HATA;
+  if (!el || !el.classList.contains("on")) return;
+  const icerde = el.contains(document.activeElement);
+  el.className = "toast err"; el.replaceChildren(); HATA = null;
+  if ((odakla || icerde) && h && h.odak && h.odak.isConnected) h.odak.focus();
+}
+// Geri alınabilir işlem bildirimi (#toast-eylem): "… silindi" + [Geri al]. Süre (~6 sn) bitince, başka bir geri alınabilir
+// işlem başlayınca ya da sayfadan çıkarken (pagehide) işlem sunucuya gönderilir. Fare üstündeyken / odak içindeyken süre durur (WCAG 2.2.1).
+let GERI = null;
+function geriAlBildir(metin, { geriAl, bitir, sure = 6000 }) {
+  geriAlBitir();
+  const el = document.getElementById("toast-eylem");
+  const g = GERI = { geriAl, bitir, kalan: sure, bas: 0, t: 0 };
+  el.className = "toast on";
+  htmlYaz(el, `${ic("check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`);
+  geriSay(g);
+}
+function geriSay(g) { if (!g || GERI !== g || g.t) return; g.bas = Date.now(); g.t = setTimeout(() => geriAlBitir(), Math.max(0, g.kalan)); }
+function geriDur(g) { if (!g || GERI !== g || !g.t) return; clearTimeout(g.t); g.t = 0; g.kalan -= Date.now() - g.bas; }
+function geriKapat() { const el = document.getElementById("toast-eylem"); if (el) { el.className = "toast"; el.replaceChildren(); } }
+function geriAlBitir(acil) { const g = GERI; if (!g) return; GERI = null; clearTimeout(g.t); geriKapat(); g.bitir(!!acil); }
+function geriAlIptal() { const g = GERI; if (!g) return; GERI = null; clearTimeout(g.t); geriKapat(); g.geriAl(); }
+// Sayfadan çıkarken bekleyen işlem hemen gönderilir (sb.rpc oturum kilidini beklediği için burada keepalive fetch kullanılır; aynı RPC ucu)
+function acilRpc(fn, args) {
+  const tok = S.session && S.session.access_token;
+  if (!tok) return;
+  try { fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: "POST", keepalive: true, headers: { "content-type": "application/json", apikey: SB_ANON, authorization: "Bearer " + tok }, body: JSON.stringify(args || {}) }).catch(() => {}); } catch {}
+}
+addEventListener("pagehide", () => geriAlBitir(true));
+addEventListener("beforeunload", () => geriAlBitir(true));
+{
+  const kap = document.getElementById("toasts");
+  if (kap) {
+    kap.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.hasAttribute("data-hata-kapat")) hataKapat(true);
+      else if (b.hasAttribute("data-hata-tekrar")) { const f = HATA && HATA.tekrar; hataKapat(true); if (f) f(); }
+      else if (b.hasAttribute("data-geri-al")) geriAlIptal();
+    });
+    const ey = document.getElementById("toast-eylem");
+    ey.addEventListener("mouseenter", () => geriDur(GERI));
+    ey.addEventListener("mouseleave", () => { if (!ey.contains(document.activeElement)) geriSay(GERI); });
+    ey.addEventListener("focusin", () => geriDur(GERI));
+    ey.addEventListener("focusout", e => { if (!ey.contains(e.relatedTarget) && !ey.matches(":hover")) geriSay(GERI); });
+  }
 }
 // Sayaç dolulukları: şablon yalnız data-pct yazar; genişlik CSS'te .meter>i{width:var(--pct)} ile verilir (satır içi style= yok).
 // render() sonunda ve DOM'a eklenen her parçada (iş sonucu, toplu briefing, firma kartı) boyanır.
@@ -159,7 +265,7 @@ function sayacBoya(kok) {
 new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(sayacBoya); }).observe(document.body, { childList: true, subtree: true });
 // rol verilmezse hata role=alert (kullanıcının başlattığı işlem); kendiliğinden yüklenen içerikte "status" verilir
 const msg = (kind, html, rol) => `<div class="msg ${kind}" role="${rol || (kind === "err" ? "alert" : "status")}">${html}</div>`;
-function setMsg(id, kind, html) { const el = document.getElementById(id); if (el) el.innerHTML = html ? msg(kind, html) : ""; }
+function setMsg(id, kind, html) { const el = document.getElementById(id); if (el) htmlYaz(el, html ? msg(kind, html) : ""); }
 // Yükleniyor iskeleti: listenin satır ölçüsünde n satır (.isk-row = .rw ölçüsü; yükseklik değişmez, CLS yok).
 // o.s: ikonsuz kısa satır (.rw.s), o.sr: ekran okuyucu metni, o.cls: ek sınıf (bağlama göre çerçeve).
 function sk(n = 3, o = {}) {
@@ -168,50 +274,90 @@ function sk(n = 3, o = {}) {
 }
 // Metin iskeleti (açılan çıktı gövdesi): paragraf çubukları
 const skMetin = (sr, n = 4) => `<div class="isk isk-p" role="status" aria-busy="true"><span class="sr">${esc(sr || "Yükleniyor…")}</span><span class="isk-b" aria-hidden="true">${'<i class="isk-l"></i>'.repeat(n)}</span></div>`;
-// Tek hata deseni: başlık + açıklama (trErr'den geçmiş ya da sabit metin) + "Yeniden dene" (+ gerekirse Destek).
+// Tek hata deseni: başlık + açıklama (hataMetni'nden geçmiş ya da sabit metin) + "Tekrar dene" (+ gerekirse Destek).
 // Kullanıcının başlattığı işlemde role=alert; liste yüklemelerinde role=status (sessiz duyuru).
 const DESTEK = "/iletisim#form";
 // ek: güvenli (uygulamanın ürettiği) ek eylem HTML'i, ör. planCta().
 function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "" } = {}) {
-  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}<div class="hk-a">${yenile ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Yeniden dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
+  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}<div class="hk-a">${yenile ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
 }
+// Meşgul düğme: özgün etiket kalır (ilk ikonun yerine dönen gösterge), aria-busy + aria-disabled; odak düğmede kalır.
+// İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki
+// yakalama dinleyicisiyle engellenir (disabled kullanılmaz: odak kaybolmasın).
 function busy(btn, on, label) {
   if (!btn) return;
-  if (on) { btn.dataset.l = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin s"></span>${esc(label || "Lütfen bekleyin…")}`; }
-  else { btn.disabled = false; if (btn.dataset.l) btn.innerHTML = btn.dataset.l; }
+  if (on) {
+    if (btn.getAttribute("aria-busy") === "true") return;
+    btn.dataset.l = btn.innerHTML;
+    const ico = btn.querySelector("svg.ico");
+    const sp = document.createElement("span"); sp.className = "spin s"; sp.setAttribute("aria-hidden", "true");
+    if (ico) ico.replaceWith(sp); else btn.prepend(sp);
+    btn.setAttribute("aria-busy", "true"); btn.setAttribute("aria-disabled", "true");
+    srDuyur(label && /[^.…\s]/.test(label) ? label : "Lütfen bekleyin…");
+  } else {
+    btn.removeAttribute("aria-busy"); btn.removeAttribute("aria-disabled"); btn.disabled = false;
+    if (btn.dataset.l) { htmlYaz(btn, btn.dataset.l); delete btn.dataset.l; }
+  }
 }
-// Sunucudan gelen Türkçe iletiler aynen gösterilir; teknik (ham) iletiler genel cümleye düşer
+function srDuyur(t) { const el = document.getElementById("sr-durum"); if (!el) return; el.textContent = ""; setTimeout(() => { el.textContent = t; }, 30); }
+{
+  const mesgul = e => { const b = e.target.closest && e.target.closest('[aria-busy="true"]:is(button,a,.btn)'); return b || null; };
+  document.addEventListener("click", e => { if (mesgul(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && mesgul(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener("submit", e => { if (e.target.querySelector && e.target.querySelector('[type=submit][aria-busy="true"], button:not([type])[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
+// ---------- Tek hata eşleyicisi ----------
+// Her hata buradan geçer: kod/durum → { t: ne oldu + ne yapmalı (Türkçe), kod: kısa kod ("503"), tekrar: tekrar denemek anlamlı mı }.
+// Ham ileti (İngilizce, teknik) ekrana hiç çıkmaz; yalnız console.warn'a yazılır. trErr/ekErr/payErr bunun ince sarmalayıcısıdır.
 const HAM = /[{}<>]|https?:\/\/|\b(PGRST\w*|SQLSTATE|\w*Error|undefined|null|NaN|JSON|fetch|stack|exception|permission denied|violates|constraint|relation|duplicate key|unexpected|is not a function|cannot read|status \d{3})\b/i;
-// Ham hata iletisi tek yerden okunur: yalnız düzenli ifadeyle sınıflandırmak için; ekrana trErr/trKaynak genel metni gider
+// Ham hata iletisi tek yerden okunur: yalnız düzenli ifadeyle sınıflandırmak için; ekrana hataMetni'nin Türkçe metni gider
 function hataIzi(e, ...alan) { if (!e || typeof e !== "object") return String(e || ""); for (const a of alan) if (e[a]) return String(e[a]); return ""; } // lint-izin: ham ileti yalnız sınıflandırılır, ekrana basılmaz
 const hataIleti = e => hataIzi(e, "message"), hataKodIleti = e => `${(e && e.code) || ""} ${hataIleti(e)}`;
-function trErr(e) {
-  const m = hataIzi(e, "message", "error_description", "msg");
-  const map = [
-    [/hesap_kapali|user is banned|user_banned/i, "Hesabınız kapatıldı. Bilgi için bizimle iletişime geçin."],
-    [/ip_engelli/i, "Bu ağdan erişim engellendi."],
-    [/invalid login credentials/i, "E-posta ya da şifre hatalı."],
-    [/email not confirmed/i, "E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın."],
-    [/already registered|already been registered|already exists/i, "Bu e-posta ile zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
-    [/signups? not allowed|signup.*disabled/i, "Yeni kayıtlar şu an kapalı. Lütfen bizimle iletişime geçin."],
-    [/weak.?password|pwned|known to be weak|easy to guess/i, "Bu şifre çok zayıf. Harf, rakam ve sembol içeren daha güçlü bir şifre seçin."],
-    [/password should|password.*(short|at least|characters)/i, "Şifre en az 8 karakter olmalı."],
-    [/same.?password|different from the old/i, "Yeni şifre eskisinden farklı olmalı."],
-    [/rate limit|too many|for security purposes|over_email_send/i, "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin."],
-    [/invalid.*email|unable to validate email|email address.*invalid/i, "Geçerli bir e-posta adresi girin."],
-    [/expired|invalid.*(link|token|flow)|otp/i, "Bağlantının süresi dolmuş ya da geçersiz. Lütfen yeniden isteyin."],
-    [/failed to fetch|networkerror|load failed/i, "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin."],
-    [/jwt|not authenticated|oturum yok|auth session missing/i, "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın."],
-    [/geçersiz anahtar/i, "Anahtar 10–300 karakter olmalı."],
-    [/kullanıcı bulunamadı/i, "Bu e-posta ile kayıtlı kullanıcı yok. Önce kişinin kayıt olması gerekir."],
-    [/yetki yok/i, "Bu işlem için yetkiniz yok."],
-    [/pro_gerekli/i, "Kendi logonuzu eklemek Profesyonel ve üstü planlarda var."],
-    [/gecersiz_logo/i, "Logo okunamadı ya da çok büyük. Daha küçük bir PNG/JPG deneyin."],
-    [/gecersiz_oran/i, "Logo çok ince ya da çok uzun. Daha dengeli oranlı bir logo deneyin."],
-  ];
-  for (const [rx, t] of map) if (rx.test(m)) return t;
-  return m && !HAM.test(m) ? m : "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.";
+const TR_HARITA = [
+  [/hesap_kapali|user is banned|user_banned/i, "Hesabınız kapatıldı. Bilgi için bizimle iletişime geçin."],
+  [/ip_engelli/i, "Bu ağdan erişim engellendi."],
+  [/invalid login credentials/i, "E-posta ya da şifre hatalı."],
+  [/email not confirmed/i, "E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzdaki bağlantıya tıklayın."],
+  [/already registered|already been registered|already exists/i, "Bu e-posta ile zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
+  [/signups? not allowed|signup.*disabled/i, "Yeni kayıtlar şu an kapalı. Lütfen bizimle iletişime geçin."],
+  [/weak.?password|pwned|known to be weak|easy to guess/i, "Bu şifre çok zayıf. Harf, rakam ve sembol içeren daha güçlü bir şifre seçin."],
+  [/password should|password.*(short|at least|characters)/i, "Şifre en az 8 karakter olmalı."],
+  [/same.?password|different from the old/i, "Yeni şifre eskisinden farklı olmalı."],
+  [/rate limit|too many|for security purposes|over_email_send/i, "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin."],
+  [/invalid.*email|unable to validate email|email address.*invalid/i, "Geçerli bir e-posta adresi girin."],
+  [/expired|invalid.*(link|token|flow)|otp/i, "Bağlantının süresi dolmuş ya da geçersiz. Lütfen yeniden isteyin."],
+  [/failed to fetch|networkerror|load failed|network request failed/i, "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."],
+  [/jwt|not authenticated|oturum yok|auth session missing/i, "Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın."],
+  [/geçersiz anahtar/i, "Anahtar 10–300 karakter olmalı."],
+  [/kullanıcı bulunamadı/i, "Bu e-posta ile kayıtlı kullanıcı yok. Önce kişinin kayıt olması gerekir."],
+  [/yetki yok/i, "Bu işlem için yetkiniz yok. Erişim gerekiyorsa hesap yöneticinize yazın."],
+  [/pro_gerekli/i, "Kendi logonuzu eklemek Profesyonel ve üstü planlarda var."],
+  [/gecersiz_logo/i, "Logo okunamadı ya da çok büyük. Daha küçük bir PNG/JPG deneyin."],
+  [/gecersiz_oran/i, "Logo çok ince ya da çok uzun. Daha dengeli oranlı bir logo deneyin."],
+];
+const BAGLANTI_YOK = "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+function hataMetni(e, yedek) {
+  const m = hataIzi(e, "message", "error_description", "msg", "error");
+  const c = String((e && e.code) || ""), st = Number(e && e.status) || 0, ad = String((e && e.name) || "");
+  if (e) console.warn("[salescorner] hata", c || st || ad || "-", m);
+  const kod = st >= 400 ? String(st) : /^(PGRST\d+|[0-9A-Z]{5})$/.test(c) ? c : "";
+  const r = (t, tekrar = true) => ({ t, kod, tekrar });
+  for (const [rx, t] of TR_HARITA) if (rx.test(m)) return r(t, !/^(Hesabınız|Bu ağdan|E-posta ya da|Bu işlem için)/.test(t));
+  if (navigator.onLine === false || (ad === "TypeError" && !st)) return r(BAGLANTI_YOK);
+  if (ad === "AbortError" || /timed? ?out/i.test(m)) return r("İstek zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.");
+  if (st === 401 || c === "28000" || c === "PGRST301") return r("Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın.", false);
+  // Sunucunun Türkçe iş kuralı iletisi (ham değilse) en özel açıklamadır
+  if (m && !HAM.test(m) && /[çğıöşüÇĞİÖŞÜ]/.test(m)) return r(m);
+  if (st === 403 || c === "42501") return r("Bu işlem için yetkiniz yok. Erişim gerekiyorsa hesap yöneticinize yazın.", false);
+  if (st === 404 || c === "P0002") return r("Kayıt bulunamadı. Silinmiş ya da taşınmış olabilir; liste yenilendi.", false);
+  if (st === 409 || c === "23505") return r("Bu kayıt başka bir yerde değişti. Sayfayı yenileyip tekrar deneyin.");
+  if (st === 400 || st === 422 || c === "22023" || c === "23514") return r(yedek || "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzeltip tekrar deneyin.", false);
+  if (st === 429 || c === "54000") return r("Çok sık denendi. Bir dakika bekleyip tekrar deneyin.");
+  if (c === "PGRST202") return r("Bu özellik şu an hazırlanıyor. Biraz sonra tekrar deneyin.");
+  if (st >= 500) return r("Sunucu şu an yanıt vermiyor. Biraz sonra tekrar deneyin; sürerse destekle iletişime geçin.");
+  return r(yedek || "Bir şeyler ters gitti. Tekrar deneyin; sürerse destekle iletişime geçin.");
 }
+const trErr = (e, yedek) => hataMetni(e, yedek).t;
 // Takip kaynaklarının (site, LinkedIn) hata metinleri: teknik ayrıntı, kod ya da İngilizce ileti kullanıcıya gösterilmez
 function trKaynak(e, yedek = "Siteye ulaşılamadı.") {
   const m = hataIzi(e, "message", "error").trim();
@@ -256,7 +402,7 @@ async function loadFirma() {
 // Kullanıcı bir alana yazdıysa geç gelen profil yüzünden sayfayı yeniden çizip yazdığını silmeyelim
 let yaziSay = 0;
 $app.addEventListener("input", () => { yaziSay++; });
-// Sayfa ilk açıldığında profil yoksa bir kez çeker, gelince o sayfadaysak yeniden çizer (hata olursa "Yeniden dene" ile yeniden ister)
+// Sayfa ilk açıldığında profil yoksa bir kez çeker, gelince o sayfadaysak yeniden çizer (hata olursa "Tekrar dene" ile yeniden ister)
 function firmaIste(sayfa) {
   if (FIRMA.v !== undefined || FIRMA.yuk) return;
   const y = yaziSay;
@@ -264,7 +410,7 @@ function firmaIste(sayfa) {
     if (!ok || route !== sayfa) return;
     if (yaziSay === y) return render();
     const el = document.getElementById("firma");
-    if (sayfa === "hesap" && el && S.ben) { el.outerHTML = firmaBolum(S.ben); bindFirma(); }
+    if (sayfa === "hesap" && el && S.ben) { htmlYaz(el, firmaBolum(S.ben), "dis"); bindFirma(); }
   });
 }
 async function loadBen() {
@@ -303,8 +449,9 @@ async function api(path, body) {
     });
     j = await readJSON(r);
   } catch { return { success: false, message: "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin." }; }
-  if (!j) return { success: false, message: r.status >= 500 ? "Sunucu şu an yanıt veremedi, lütfen tekrar deneyin." : `Beklenmeyen yanıt (${r.status}).` };
-  if (j.success !== true) { j.success = false; j.message = j.message || j.error || "İşlem tamamlanamadı."; }
+  if (!j) return { success: false, status: r.status, message: r.status >= 500 ? "Sunucu şu an yanıt veremedi, lütfen tekrar deneyin." : "Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin." };
+  // Sunucu iletisi tek eşleyiciden geçer: Türkçe iş kuralı iletisi aynen kalır, teknik/İngilizce ileti Türkçe açıklamaya döner
+  if (j.success !== true) { j.success = false; j.status = r.status; j.message = hataMetni({ message: j.message || j.error || "", status: r.status >= 400 ? r.status : 0 }, "İşlem tamamlanamadı. Tekrar deneyin.").t; if (j.error) j.error = j.message; }
   if (r.status === 401) j.message = "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.";
   return j;
 }
@@ -396,7 +543,7 @@ function gecmisKutu(k) {
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
   if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: "Bağlantınızı kontrol edip yeniden deneyin.", yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
-  if (!c.list.length) return `<p class="hint pc-n">Henüz çalışma yok. Bu aracı çalıştırdığınızda sonuçlar burada listelenir.</p>`;
+  if (!c.list.length) return `<p class="hint pc-n">Henüz çalışma yok; bu aracı çalıştırdığınızda sonuçlar burada listelenir.</p>`;
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
@@ -409,7 +556,7 @@ async function gecmisYukle(k) {
   const c = await gecmisListe(k);
   if (route !== k || GECMIS[k] !== c || document.getElementById("gecmis") !== box) return;
   const el = box.querySelector("[data-gm-list]");
-  if (el) el.innerHTML = gmListeHtml(k, c);
+  if (el) htmlYaz(el, gmListeHtml(k, c));
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
   if (!c.err && c.list.length && !GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && BRF_SEKME === "toplu")) {
     GM_OTO[k] = true;
@@ -429,7 +576,7 @@ async function gecmisAc(k, id, o = {}) {
   if (GM_ACILIYOR[k] !== tok || GM_UID !== uid || route !== from) return;
   delete GM_ACILIYOR[k];
   if (!v || typeof v !== "object" || v.modul !== k || v.veri == null) {
-    if (!o.oto) toast(v === undefined ? "Kayıt şu an açılamadı. Lütfen tekrar deneyin." : "Bu kayıt artık yok; son 3 günün dışında kalmış olabilir.");
+    if (!o.oto) toast(v === undefined ? "Kayıt şu an açılamadı. Lütfen tekrar deneyin." : "Bu kayıt artık yok; son 3 günün dışında kalmış olabilir.", "err");
     if (v !== undefined) { delete GECMIS[k]; delete GECMIS["*"]; if (route === k) gecmisYukle(k); else if (route === "panel") panelGecmis(); }
     return;
   }
@@ -453,7 +600,7 @@ const pgSinir = () => 3;
 function panelGecmisHtml(c) {
   if (!c || (!c.list && !c.err)) return sk(pgSinir(), { sr: "Son çalışmalar yükleniyor…" });
   if (c.err) {
-    const hist = store.get("hist", []), tekrar = `<button type="button" class="linkbtn" data-gecmis-yenile="*">Yeniden dene</button>`;
+    const hist = store.get("hist", []), tekrar = `<button type="button" class="linkbtn" data-gecmis-yenile="*">Tekrar dene</button>`;
     return hist.length ? `<div class="rows">${hist.slice(0, pgSinir()).map(h => {
       const u = safeUrl(h.url);
       return u ? `<a class="rw" href="${esc(u)}" target="_blank" rel="noopener">${pgSatir(h.k, h.title, h.at)}<span class="rw-a" aria-hidden="true">${ic("ext", 16)}</span></a>` : `<div class="rw">${pgSatir(h.k, h.title, h.at)}</div>`;
@@ -461,14 +608,14 @@ function panelGecmisHtml(c) {
       : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: "Bağlantınızı kontrol edip yeniden deneyin.", yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
   }
   return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, x.baslik || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
-    : `<div class="pc-bos"><p class="hint">Henüz çalışma yok. Yukarıdaki araç kartlarından birini çalıştırdığınızda sonuçları burada görünür.</p></div>`;
+    : `<div class="pc-bos"><p class="hint">Henüz çalışma yok; yukarıdaki bir aracı çalıştırdığınızda sonuç burada görünür.</p></div>`;
 }
 async function panelGecmis() {
   const box = document.getElementById("son-gecmis");
   if (!box) return;
   const c = await gecmisListe("*");
   if (route !== "panel" || GECMIS["*"] !== c || document.getElementById("son-gecmis") !== box) return;
-  box.innerHTML = panelGecmisHtml(c);
+  htmlYaz(box, panelGecmisHtml(c));
 }
 const polling = {};
 async function poll(k) {
@@ -613,16 +760,33 @@ const logo = () => `<picture><source data-logo-koyu srcset="/img/sales-corner-lo
 // yeniden çizim yok; seçim anında uygulanır, "sc-tema" olayıyla tüm gruplar eşitlenir.
 const TEMALAR = [["acik", "Açık", "sun"], ["koyu", "Koyu", "moon"], ["sistem", "Sistem", "monitor"]];
 const temaAl = () => window.__scTema?.al?.() || "sistem";
+// Kit adı: seçimi yazan çağrı ckTema.kaydet (boot.js __scTema.kaydet; davranış aynı)
+const ckTema = { kaydet: t => window.__scTema?.kaydet?.(t) };
 function temaSeg(etiket) {
   if (!window.__scTema) return "";
-  const t = temaAl();
-  return `<div class="seg tema-seg" role="radiogroup" aria-labelledby="${etiket}">${TEMALAR.map(([k, ad, i]) => `<button type="button" role="radio" data-tema="${k}" aria-checked="${k === t}" tabindex="${k === t ? 0 : -1}"><span aria-hidden="true">${ic(i, 16)}</span><span>${ad}</span></button>`).join("")}</div>`;
+  const t = temaAl(), T = Object.fromEntries(TEMALAR.map(([k, ad, i]) => [k, ` aria-checked="${k === t}" tabindex="${k === t ? 0 : -1}"><span aria-hidden="true">${ic(i, 16)}</span><span>${ad}</span>`]));
+  // Kit işareti: data-ck-tema kapsayıcı, seçenekler sabit data-deger (acik/koyu/sistem); tıklama yine data-tema ile
+  return `<div class="seg tema-seg" data-ck-tema role="radiogroup" aria-labelledby="${etiket}"><button type="button" role="radio" data-tema="acik" data-deger="acik"${T.acik}</button><button type="button" role="radio" data-tema="koyu" data-deger="koyu"${T.koyu}</button><button type="button" role="radio" data-tema="sistem" data-deger="sistem"${T.sistem}</button></div>`;
 }
 function temaEsitle() {
   const t = temaAl();
   document.querySelectorAll("[data-tema]").forEach(b => { const s = b.dataset.tema === t; b.setAttribute("aria-checked", String(s)); b.tabIndex = s ? 0 : -1; });
 }
 window.addEventListener("sc-tema", temaEsitle);
+// ---------- Birincil eylem işareti (kit E1/K5) ----------
+// Rota başına en çok bir birincil eylem: ana içerikte görünen ilk .btn-p, yoksa görünen ilk form gönder düğmesi.
+// İşaret data-ck-birincil + ck-btn--birincil; içerik değiştikçe (kabuk, iş durumu, modül çizimi) bir karede bir kez yeniden hesaplanır.
+// Gözlemci yalnız düğüm ekleme/çıkarmayı izler; işaretin kendisi öznitelik değişikliği olduğundan döngü yapmaz.
+let birincilKare = 0;
+function birincilIsaretle() {
+  birincilKare = 0;
+  const kok = $app.querySelector("main"), gor = e => e.getClientRects().length > 0;
+  $app.querySelectorAll("[data-ck-birincil]").forEach(e => { e.removeAttribute("data-ck-birincil"); e.classList.remove("ck-btn--birincil"); });
+  if (!kok) return;
+  const b = [...kok.querySelectorAll(".btn-p")].find(gor) || [...kok.querySelectorAll("form [type=submit]")].find(gor);
+  if (b) { b.setAttribute("data-ck-birincil", ""); b.classList.add("ck-btn--birincil"); }
+}
+new MutationObserver(() => { if (!birincilKare) birincilKare = requestAnimationFrame(birincilIsaretle); }).observe($app, { childList: true, subtree: true });
 // ---------- Sol menü daraltma (ikon modu) ----------
 // Durum boot.js'te (localStorage sc_menu = dar → html[data-menu=dar], ilk boyamadan önce). Yalnız ≥1280'de etkili;
 // 861–1279 ray ve ≤860 çekmecede düğme gizli, öznitelik yok sayılır (CSS). Geçişte yeniden çizim yok: öznitelik + düğme eşitlenir.
@@ -639,12 +803,97 @@ function darBtn() {
 }
 function darEsitle() {
   const dar = menuDar(), [ad, ipucu] = darMetin(dar);
-  document.querySelectorAll("button[data-dar]").forEach(b => { b.setAttribute("aria-label", ad); b.title = ipucu; b.innerHTML = darIc(dar); });
+  document.querySelectorAll("button[data-dar]").forEach(b => { b.setAttribute("aria-label", ad); b.title = ipucu; htmlYaz(b, darIc(dar)); });
 }
 function menuDarAyarla(dar) {
   if (!window.__scMenu) return;
   window.__scMenu.kaydet(dar);
   darEsitle();
+}
+// ---------- Komut paleti (⌘K / Ctrl+K, "/") ----------
+// Yerel <dialog> + showModal: odak tuzağı, arka plan inert ve Esc tarayıcıdan. Combobox (giriş) + listbox (sonuçlar);
+// seçili satır aria-activedescendant ile, odak hep girişte. Kapanınca odak açan öğeye döner. Adlar mad() sözlüğünden.
+const PAL_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+const PAL_KISA = PAL_MAC ? "⌘K" : "Ctrl K";
+let PAL = { liste: [], sec: 0, geri: null };
+const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+function palOgeler() {
+  const b = S.ben || {}, r = (k, ad, i, d) => ({ t: "rota", k, ad, i, d, git: () => go(k) });
+  const o = [r("panel", mad("panel"), "home"), r("klasor", klasorAd(), "folder")];
+  for (const m of MODS) o.push(r(m.k, mad(m.k), m.ik, m.kisa || ""));
+  o.push(r("hesap", mad("hesap"), "user"), r("fiyatlar", mad("fiyatlar"), "card"), r("ozel", mad("ozel"), "zap"));
+  if (b.admin) o.push(r("admin", mad("admin"), "shield"));
+  if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
+  if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });
+  o.push({ t: "eylem", k: "cikis", ad: "Çıkış yap", i: "out", git: () => document.querySelector("#shell [data-logout]")?.click() });
+  return o;
+}
+function palKutu() {
+  let d = document.getElementById("pal");
+  if (d) return d;
+  htmlEkle(document.body, "beforeend", `<dialog class="pal" id="pal" aria-modal="true" aria-labelledby="pal-t">
+    <h2 class="sr" id="pal-t">Ara ve git</h2>
+    <div class="pal-g"><span class="pal-i" aria-hidden="true">${ic("search", 20)}</span><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-ls" aria-autocomplete="list" aria-label="Sayfa ya da eylem ara" placeholder="Sayfa ya da eylem ara" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd class="ck-kbd">Esc</kbd></div>
+    <ul class="pal-ls" id="pal-ls" role="listbox" aria-label="Sonuçlar"></ul>
+    <p class="pal-bos" id="pal-bos" hidden>Sonuç yok</p>
+  </dialog>`);
+  d = document.getElementById("pal");
+  const q = d.querySelector("#pal-q"), ls = d.querySelector("#pal-ls");
+  q.addEventListener("input", () => { PAL.sec = 0; palCiz(); });
+  q.addEventListener("keydown", e => {
+    const n = PAL.liste.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { PAL.sec = (PAL.sec + (e.key === "ArrowDown" ? 1 : -1) + n) % n; palSecGoster(); } }
+    else if ((e.key === "Home" || e.key === "End") && e.ctrlKey) { e.preventDefault(); if (n) { PAL.sec = e.key === "Home" ? 0 : n - 1; palSecGoster(); } }
+    else if (e.key === "Enter") { e.preventDefault(); palCalistir(PAL.sec); }
+    else if (e.key === "Tab") e.preventDefault(); // tek odak durağı: giriş
+  });
+  ls.addEventListener("mousemove", e => { const li = e.target.closest("[data-i]"); if (li && +li.dataset.i !== PAL.sec) { PAL.sec = +li.dataset.i; palSecGoster(); } });
+  ls.addEventListener("mousedown", e => e.preventDefault()); // odak girişte kalsın
+  ls.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) palCalistir(+li.dataset.i); });
+  d.addEventListener("click", e => { if (e.target === d) palKapat(); }); // perde tıklaması
+  // Kapanış olayı sonra gelir: rota değiştiyse render odağı başlığa taşımıştır, ona dokunma.
+  d.addEventListener("close", () => { const g = PAL.geri; PAL.geri = null; if (g?.isConnected) g.focus(); else if (!document.activeElement || document.activeElement === document.body) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true }); });
+  return d;
+}
+function palCiz() {
+  const d = document.getElementById("pal"), q = palNorm(d.querySelector("#pal-q").value).trim();
+  const tum = palOgeler(), sorgu = q.split(/\s+/).filter(Boolean);
+  PAL.liste = sorgu.length ? tum.filter(o => { const h = palNorm(o.ad + " " + (o.d || "")); return sorgu.every(w => h.includes(w)); }) : tum;
+  if (PAL.sec >= PAL.liste.length) PAL.sec = 0;
+  let onceki = "";
+  htmlYaz(d.querySelector("#pal-ls"), PAL.liste.map((o, i) => {
+    const bas = o.t !== onceki ? `<li class="pal-h" role="presentation">${o.t === "rota" ? "Sayfalar" : "Eylemler"}</li>` : "";
+    onceki = o.t;
+    return `${bas}<li class="pal-o" role="option" id="pal-o-${i}" data-i="${i}" aria-selected="${i === PAL.sec}"><span class="pal-oi" aria-hidden="true">${ic(o.i, 16)}</span><span class="pal-ot">${esc(o.ad)}</span>${o.d ? `<span class="pal-od">${esc(o.d)}</span>` : ""}${o.t === "rota" && o.k === route ? `<span class="pal-or">Buradasınız</span>` : ""}</li>`;
+  }).join(""));
+  d.querySelector("#pal-bos").hidden = PAL.liste.length > 0;
+  palSecGoster();
+}
+function palSecGoster() {
+  const d = document.getElementById("pal"), q = d.querySelector("#pal-q");
+  d.querySelectorAll(".pal-o").forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === PAL.sec)));
+  const s = PAL.liste.length ? d.querySelector(`#pal-o-${PAL.sec}`) : null;
+  if (s) { q.setAttribute("aria-activedescendant", s.id); s.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant");
+}
+function palAc() {
+  if (!S.ben || !document.getElementById("shell")) return;
+  const d = palKutu();
+  if (d.open) return;
+  cekmece(false);
+  document.querySelectorAll("details.menu[open]").forEach(m => { m.open = false; });
+  PAL.geri = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.querySelector("[data-pal]");
+  d.querySelector("#pal-q").value = ""; PAL.sec = 0;
+  palCiz();
+  d.showModal();
+  d.querySelector("#pal-q").focus();
+}
+function palKapat() { const d = document.getElementById("pal"); if (d?.open) d.close(); }
+function palCalistir(i) {
+  const o = PAL.liste[i];
+  if (!o) return;
+  if (o.k === "cikis" || o.t === "rota") PAL.geri = null; // sayfa değişir: odak yeni sayfanın başlığına (render) gider
+  palKapat();
+  o.git();
 }
 window.addEventListener("sc-menu", darEsitle);
 // Giriş sol sütunu: panelin süs amaçlı küçük önizlemesi (yalnız CSS/HTML). Ad ve sayı yok: menü adları mad()'den,
@@ -654,7 +903,7 @@ const artOnizleme = () => `<div class="art-onz" aria-hidden="true">
   <div class="onz-m"><div class="onz-t"><b>${esc(mad("rakip"))}</b><i></i></div><div class="onz-k"><i></i><i></i><i></i></div><div class="onz-r"><i></i><i></i><i></i><i></i></div></div>
 </div>`;
 function authLayout(inner) {
-  $app.innerHTML = `<div class="auth">
+  htmlYaz($app, `<div class="auth">
   <aside class="auth-art">
     <a class="brand" href="${SITE}/">${logo()}</a>
     <div class="art-b">
@@ -672,7 +921,7 @@ function authLayout(inner) {
     ${inner}
     <p class="auth-legal"><a href="${SITE}/kvkk">KVKK</a> · <a href="${SITE}/gizlilik-politikasi">Gizlilik</a> · <a href="${SITE}/cerez-politikasi">Çerez Politikası</a></p>
   </div></main>
-</div>`;
+</div>`);
 }
 const tabs = on => `<nav class="tabs" aria-label="Giriş ya da kayıt"><button type="button"${on === "giris" ? ' aria-current="page"' : ""} data-go="giris">Giriş yap</button><button type="button"${on === "kayit" ? ' aria-current="page"' : ""} data-go="kayit">Ücretsiz dene</button></nav>`;
 const pwField = (id, label, ac, extra = "", ipucu = "") => `<div class="f"><label for="${id}">${label}</label><div class="pw"><input class="in" id="${id}" type="password" autocomplete="${ac}" required ${extra}${ipucu ? ` aria-describedby="${id}-h"` : ""}><button type="button" data-eye="${id}" aria-label="Şifreyi göster">Göster</button></div>${ipucu ? `<p class="hint" id="${id}-h">${ipucu}</p>` : ""}</div>`;
@@ -844,7 +1093,7 @@ function cekmece(ac) {
   else if (acikti) btn?.focus();
 }
 // Plan adı ve durum satırı (menü, plan kutusu ve Genel bakış selamlaması aynı metni kullanır)
-const izHtml = () => (route === "panel" ? "" : `<nav class="crumb" aria-label="Konum"><ol><li><a href="#/panel"><span class="cr-g" aria-hidden="true">‹ </span>${esc(mad("panel"))}</a><span class="cr-s" aria-hidden="true">/</span></li><li class="sr"><span aria-current="page">${esc(barAd(route))}</span></li></ol></nav>`);
+const izHtml = () => (route === "panel" ? "" : `<nav class="crumb ck-iz" aria-label="Konum"><ol><li><a href="#/panel"><span class="cr-g" aria-hidden="true">‹ </span>${esc(mad("panel"))}</a><span class="cr-s" aria-hidden="true">/</span></li><li><span aria-current="page">${esc(barAd(route))}</span></li></ol></nav>`);
 const planEylem = b => mad(b.plan === "deneme" || !b.aktif ? "planSec" : "planDegis");
 function planBilgi(b) {
   const kalan = daysLeft(b.bitis);
@@ -872,7 +1121,7 @@ function shell(content) {
     if (d.ok && yakin(d)) return ["uyari az", "Hakkın çoğu kullanıldı", "Az"];
     return null;
   };
-  const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}" title="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ipucu || ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
+  const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}" title="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ipucu || ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
   const grup = g => `<div class="nav-h">${GRUP[g]}</div>${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
   // Üst bar: kırıntı, sayfa adı; sağda sayfa eylemi, çalışan işler, plan çipi (ray modu), yeni çalışma, kullanıcı menüsü
   const m = MOD[route];
@@ -881,7 +1130,8 @@ function shell(content) {
   const iz = izHtml();
   const isler = MODS.filter(x => JOBS[x.k]?.state === "run");
   const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" title="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(JOBS[x.k].title)}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
-  const planChip = (b.plan === "deneme" || !b.aktif) && !b.ekip_uye ? `<a class="chip plan-chip${!b.aktif ? " bad" : acil ? " warn" : ""}" href="#/fiyatlar">${!b.aktif ? "Süre doldu" : `Deneme · ${kalan} gün`}</a>` : "";
+  // T13 P2: plan bilgisi ekranda tek yerde (kit STANDART #2). Genel bakışta plan kartı, Hesabım ve Planlar'da plan bölümü var; çip yalnız öteki sayfalarda.
+  const planChip = (b.plan === "deneme" || !b.aktif) && !b.ekip_uye && !["panel", "hesap", "fiyatlar"].includes(route) ? `<a class="chip plan-chip${!b.aktif ? " bad" : acil ? " warn" : ""}" href="#/fiyatlar">${!b.aktif ? "Süre doldu" : `Deneme · ${kalan} gün`}</a>` : "";
   // "Yeni çalışma": araç ekranında sonuç hazırken tek düğme (formu temizler; sonuç kartında tekrar yok); klasörde araç seçici.
   // Genel bakışta yok (araç kartları aynı ekranda); hesap/plan/yönetim sayfalarında yok.
   const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Yeni çalışma: ${esc(mad(route))}" title="Formu temizleyip yeni ${esc(mad(route))} başlatın">${ic("plus", 16)}<span>Yeni<span class="yb-u"> çalışma</span></span></button>` : "";
@@ -898,10 +1148,10 @@ function shell(content) {
       <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">${esc(mad("hesap"))}</span></a>
       <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
     </div></details>`;
-  $app.innerHTML = `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
+  htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
-  <aside class="side" id="side" aria-label="Menü" tabindex="-1">
-    <div class="side-head"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ic("x", 20)}</button></div>
+  <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
+    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
       ${nav("panel", mad("panel"), "home")}
       ${nav("klasor", klasorAd(), "folder")}
@@ -913,32 +1163,30 @@ function shell(content) {
       ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
       ${b.admin ? nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`) : ""}
     </nav>
-    <div class="side-foot">
-      <div class="plan-box"><b>${planAd}</b><span>${planDurum}</span>
-        ${b.plan !== "ozel" && !b.ekip_uye ? `<a class="btn btn-t btn-s btn-w" href="#/fiyatlar">${planEylem(b)}</a>` : ""}</div>
-    </div>
     ${darBtn()}
   </aside>
   <div class="frame">
     <div class="scrim" data-menu></div>
-    <header class="top"${cekAcik ? " inert" : ""}>
-      <div class="bar-l"><button class="iconbtn" type="button" data-menu aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${iz}<h1 id="bar-t" tabindex="-1">${esc(barAd(route))}</h1></div></div>
-      <div class="bar-r">${h?.bar || ""}${islerMenu}${planChip}${yeniBtn}${yeniMenu}${benMenu}</div>
+    <header class="top ck-ust"${cekAcik ? " inert" : ""}>
+      <div class="bar-l"><button class="iconbtn" type="button" data-menu data-ck-perf="menu" aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${iz}</div></div>
+      <div class="bar-r"><button class="pal-btn" type="button" data-pal data-ck-modal-ac aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K /" aria-label="Ara ve git">${ic("search", 16)}<span class="pal-bt">Ara</span><kbd class="ck-kbd" aria-hidden="true">${PAL_KISA}</kbd></button>${h?.bar || ""}${islerMenu}${planChip}${yeniBtn}${yeniMenu}${benMenu}</div>
     </header>
-    <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}>${durumSeridi()}<div class="wrap${EN[route] ? " " + EN[route] : ""}">${content}</div></main>
+    <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}>${durumSeridi()}<div class="wrap${EN[route] ? " " + EN[route] : ""}">${h?.h1 ? "" : `<div class="ph"><div class="ph-b">${baslikH1()}</div></div>`}${content}</div></main>
   </div>
-</div>`;
+</div>`);
   // Odak: rota değişince sayfa başlığına; aynı rotanın yeniden çiziminde yerinde kalır (ilk açılışta taşınmaz: ilk Tab "İçeriğe geç")
   const ilk = !sonRota, degisti = sonRota !== route;
   sonRota = route;
   if (odakNav) $app.querySelector(`.nav a[href="${odakNav}"]`)?.focus({ preventScroll: true });
   else if ((degisti && !ilk) || odakBar) document.getElementById("bar-t")?.focus({ preventScroll: true });
 }
-// Sayfa girişi. Başlık (tek h1) üst bardadır; t yalnız Genel bakışta içerikte kalır. bar: üst bardaki eylem yuvası.
+// Sayfa girişi. T13 P2: tek h1 içerikte (kit STANDART #3: başlık barda değil), adı mad() ile = menü = kırıntı = sekme başlığı.
+// t yalnız Genel bakışta h1'in altında selam satırıdır; p alt satır; right sağ eylem yuvası; bar: üst bardaki eylem yuvası.
+const baslikH1 = (ad = barAd(route)) => `<h1 id="bar-t" tabindex="-1">${esc(ad)}</h1>`;
 const ph = (t, p, right = "", bar = "") => {
-  PH = { bar };
-  const sol = `${route === "panel" && t ? `<p class="ph-t">${t}</p>` : ""}${p ? `<p>${p}</p>` : ""}`;
-  return sol || right ? `<div class="ph">${sol ? `<div>${sol}</div>` : ""}${right}</div>` : "";
+  PH = { bar, h1: true };
+  const alt = `${route === "panel" && t ? `<p class="ph-t">${t}</p>` : ""}${p ? `<p>${p}</p>` : ""}`;
+  return `<div class="ph"><div class="ph-b">${baslikH1()}${alt}</div>${right}</div>`;
 };
 // Hesap bilgisi yüklenemediğinde: kabuk (logo, menü, üst bar) yerinde kalır, içerikte sabit ve dostça metin.
 // Ham hata ekrana yazılmaz; destek için yalnız zaman damgalı kısa bir başvuru kodu gösterilir (SC-YYAAGG-SSDD).
@@ -950,13 +1198,13 @@ const hataRef = () => {
 };
 function errorPage() {
   const cekAcik = !!$app.querySelector(`.shell.open[data-rota="${route}"]`);
-  const nav = (n, ad, ikon) => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} title="${esc(ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb">${esc(ad)}</span></a>`;
+  const nav = (n, ad, ikon) => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} title="${esc(ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span></a>`;
   const grup = g => `<div class="nav-h">${GRUP[g]}</div>${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik)).join("")}`;
   const ref = hataRef();
-  $app.innerHTML = `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
+  htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
-  <aside class="side" id="side" aria-label="Menü" tabindex="-1">
-    <div class="side-head"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ic("x", 20)}</button></div>
+  <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
+    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" title="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
       ${nav("panel", mad("panel"), "home")}
       ${nav("klasor", mad("klasor"), "folder")}
@@ -971,14 +1219,14 @@ function errorPage() {
   </aside>
   <div class="frame">
     <div class="scrim" data-menu></div>
-    <header class="top"${cekAcik ? " inert" : ""}>
-      <div class="bar-l"><button class="iconbtn" type="button" data-menu aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${barAd(route) ? izHtml() : ""}<h1 id="bar-t" tabindex="-1">${esc(barAd(route) || mad("panel"))}</h1></div></div>
+    <header class="top ck-ust"${cekAcik ? " inert" : ""}>
+      <div class="bar-l"><button class="iconbtn" type="button" data-menu data-ck-perf="menu" aria-label="Menüyü aç" title="Menü" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${barAd(route) ? izHtml() : ""}</div></div>
       <div class="bar-r"><details class="menu ben" data-m="ben"><summary class="avbtn" aria-label="Hesap menüsü" title="Hesap menüsü"><span class="av" aria-hidden="true">${ic("user", 16)}</span></summary><div class="menu-p">
         ${window.__scTema ? `<div class="menu-tema"><div class="menu-h" id="ben-tema">Tema</div>${temaSeg("ben-tema")}</div><div class="menu-sep"></div>` : ""}
         <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
       </div></details></div>
     </header>
-    <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}><div class="wrap"><div class="card empty err-p" role="alert">
+    <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}><div class="wrap"><div class="ph"><div class="ph-b">${baslikH1(barAd(route) || mad("panel"))}</div></div><div class="card empty err-p" role="alert">
       <span class="big" aria-hidden="true">${ic("alert", 20)}</span>
       <h2>Hesap bilgileriniz yüklenemedi</h2>
       <p>Bağlantınızı kontrol edip tekrar deneyin. Sorun sürerse destek ekibimize yazın.</p>
@@ -987,7 +1235,7 @@ function errorPage() {
       <p class="err-a"><a class="linkbtn" href="${DESTEK}">Destek</a></p>
     </div></div></main>
   </div>
-</div>`;
+</div>`);
   document.getElementById("re").onclick = async e => { busy(e.currentTarget, true); await loadBen(); if (S.ben) HATA_REF = ""; render(); };
 }
 
@@ -1039,7 +1287,7 @@ function pagePanel() {
   shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "")}
   <div class="stats pst">
     <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${esc(planAdi(b.plan, b.plan_ad))}</b><small class="stat-n">${planAlt}${gecer}</small></div>
-    <div class="card stat"><span>Bu ay kullanılan hak</span><b class="num">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n" title="Rakip Radarı haftalık takipteki firma sayısıyla sayılır">Rakip Radarı hariç</small>` : ""}</div>
+    <div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n" title="Rakip Radarı haftalık takipteki firma sayısıyla sayılır">Rakip Radarı hariç</small>` : ""}</div>
     <div class="card stat"><span class="stat-h"><span>Fireflies</span>${b.fireflies ? "" : `<a class="linkbtn" href="#/fireflies">Bağla</a>`}</span>${b.fireflies ? `<b><span class="pill ok">${ic("check", 16)}Bağlı</span></b>` : `<b class="stat-b">Bağlı değil</b>`}<small class="stat-n">${b.fireflies ? `Kayıtlar ${esc(mad("fireflies"))} için hazır` : `${esc(mad("fireflies"))} için gerekli`}</small></div>
   </div>
   <div class="pgrid">
@@ -1144,15 +1392,17 @@ function odemeForm(planlar) {
     </aside>
   </section>`;
 }
+// Bütün hatalı alanları birlikte döndürür ([[alan, ileti], …]); kurallar değişmedi
 function odemeDogrula(f) {
-  const tel = f.tel.value.replace(/[^\d+]/g, ""), kim = f.kimlik.value.replace(/\D/g, "");
-  if (f.ad.value.trim().length < 2 || f.soyad.value.trim().length < 2) return "Ad ve soyad gerekli.";
-  if (!/^(\+?90|0)?5\d{9}$/.test(tel)) return "Cep telefonu 05xx xxx xx xx biçiminde olmalı.";
-  if (!/^\d{10,11}$/.test(kim)) return "T.C. kimlik no (11 hane) ya da vergi no (10 hane) gerekli.";
-  if (f.adres.value.trim().length < 10) return "Fatura adresini eksiksiz yazın.";
-  if (f.sehir.value.trim().length < 2) return "Şehir gerekli.";
-  if (!f.onay.checked) return "Devam etmek için koşulları onaylayın.";
-  return "";
+  const tel = f.tel.value.replace(/[^\d+]/g, ""), kim = f.kimlik.value.replace(/\D/g, ""), h = [];
+  if (f.ad.value.trim().length < 2) h.push([f.ad, "Ad gerekli."]);
+  if (f.soyad.value.trim().length < 2) h.push([f.soyad, "Soyad gerekli."]);
+  if (!/^(\+?90|0)?5\d{9}$/.test(tel)) h.push([f.tel, "Cep telefonu 05xx xxx xx xx biçiminde olmalı."]);
+  if (!/^\d{10,11}$/.test(kim)) h.push([f.kimlik, "T.C. kimlik no (11 hane) ya da vergi no (10 hane) gerekli."]);
+  if (f.adres.value.trim().length < 10) h.push([f.adres, "Fatura adresini eksiksiz yazın."]);
+  if (f.sehir.value.trim().length < 2) h.push([f.sehir, "Şehir gerekli."]);
+  if (!f.onay.checked) h.push([f.onay, "Devam etmek için koşulları onaylayın."]);
+  return h;
 }
 function bindOdeme() {
   document.querySelectorAll("[data-odeme]").forEach(x => (x.onclick = () => {
@@ -1167,7 +1417,8 @@ function bindOdeme() {
   f.onsubmit = async e => {
     e.preventDefault();
     const h = odemeDogrula(f);
-    if (h) { ODM.hata = h; return setMsg("odm-m", "err", esc(h)); }
+    if (h.length) { ODM.hata = h.length > 1 ? `Formda düzeltilmesi gereken ${h.length} alan var.` : h[0][1]; setMsg("odm-m", "err", esc(ODM.hata)); alanHatalari(f, h); return; }
+    ODM.hata = ""; setMsg("odm-m");
     const btn = f.querySelector("[type=submit]");
     busy(btn, true, "Ödeme sayfası hazırlanıyor…");
     const { data } = await sb.auth.getSession();
@@ -1201,7 +1452,7 @@ function odemeSonucYakala() {
   history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
   if (o !== "tamam" && o !== "hata") return;
   ODM.sonuc = o;
-  toast(o === "tamam" ? "Ödemeniz alındı ✓" : "Ödeme tamamlanamadı");
+  toast(o === "tamam" ? "Ödemeniz alındı ✓" : "Ödeme tamamlanamadı. Kartınızdan çekim yapılmadıysa planlar sayfasından tekrar deneyebilirsiniz.", o === "tamam" ? "" : "err");
 }
 function teklifLink(msj, konu) {
   return `/iletisim?${konu ? `konu=${encodeURIComponent(konu)}&` : ""}mesaj=${encodeURIComponent(msj)}#form`;
@@ -1354,24 +1605,24 @@ function renderJob(k) {
     const [bas, alt] = d0.neden === "sure" ? [NEDEN.sure(), "Geçmiş çalışmalarınız korunur; plan seçtiğinizde kaldığınız yerden devam edersiniz."]
       : d0.neden === "kota" ? [NEDEN.kota(k), "Geçmiş çalışmalarınızı Son çalışmalar listesinden açabilirsiniz."]
       : [acilisPlan(k) ? `${mad(k)}, ${acilisPlan(k)}` : NEDEN.plan(k), "Plan seçtiğinizde form açılır; sonuç burada görünür."];
-    out.innerHTML = `<div class="empty kilit-e"><div class="big" aria-hidden="true">${ic(d0.neden === "sure" ? "clock" : "lock", 20)}</div><h3>${esc(bas)}</h3><p>${esc(alt)}</p></div>`;
+    htmlYaz(out, `<div class="empty kilit-e"><div class="big" aria-hidden="true">${ic(d0.neden === "sure" ? "clock" : "lock", 20)}</div><h3>${esc(bas)}</h3><p>${esc(alt)}</p></div>`);
     return;
   }
   if (!j) {
     const [, t, p] = EMPTY[k];
-    out.innerHTML = `<div class="empty"><div class="big" aria-hidden="true">${ic(MOD[k].ik, 20)}</div><h3>${t}</h3><p>${p}</p>
+    htmlYaz(out, `<div class="empty"><div class="big" aria-hidden="true">${ic(MOD[k].ik, 20)}</div><h3>${t}</h3><p>${p}</p>
       <ol class="steps how" aria-label="Nasıl hazırlanır">${STEPS[k].map(s => `<li>${esc(s)}</li>`).join("")}</ol>
-      <p class="hint">Genellikle ${estDk(k)} dk sürer.</p></div>`;
+      <p class="hint">Genellikle ${estDk(k)} dk sürer.</p></div>`);
     return;
   }
   if (j.state === "run") {
     const { el, pct, idx } = isAdim(k, j);
-    out.innerHTML = `<div class="prog"><div class="spin" aria-hidden="true"></div><div><h3>${esc(mad(k))} hazırlanıyor</h3><p class="prog-t">${esc(j.title)}</p></div>
+    htmlYaz(out, `<div class="prog"><div class="spin" aria-hidden="true"></div><div><h3>${esc(mad(k))} hazırlanıyor</h3><p class="prog-t">${esc(j.title)}</p></div>
       <div class="meter" aria-hidden="true"><i data-bar data-pct="${Math.max(3, pct).toFixed(1)}"></i></div>
       <ol class="steps">${STEPS[k].map((s, i) => `<li${i < idx ? ' class="done"' : i === idx ? ' class="on"' : ""}>${esc(s)}</li>`).join("")}</ol>
       ${j.step ? `<p class="hint">${esc(j.step)}</p>` : ""}
       <p class="hint" aria-live="off">Geçen süre <span data-el>${mmss(el)}</span> · genellikle ${estDk(k)} dk</p>
-      ${j.sync ? "" : `<p class="hint">Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz.</p>`}</div>`;
+      ${j.sync ? "" : `<p class="hint">Bu sekme açık kaldığı sürece devam eder; başka sayfalara geçebilirsiniz.</p>`}</div>`);
     sayacBoya(out);
     return;
   }
@@ -1385,20 +1636,24 @@ function renderJob(k) {
       if (et && /okunamad/i.test(cm[0] || "")) metin = [`${et} okunamadı.`, ...cm.slice(1)].join(" ");
     }
     const duz = u ? `<button type="button" class="btn btn-g btn-s" data-adres-duzelt>${ic("pen", 16)}Adresi düzelt</button>` : "";
-    out.innerHTML = `<div class="res-b">${hataKutu({ baslik: `${mad(k)} tamamlanamadı`, metin, yenile: u ? "" : `data-reset="${esc(k)}"`, ek: duz + cta, destek: !cta, alert: true, cls: "hk-k" })}</div>`;
+    htmlYaz(out, `<div class="res-b">${hataKutu({ baslik: `${mad(k)} tamamlanamadı`, metin, yenile: u ? "" : `data-reset="${esc(k)}"`, ek: duz + cta, destek: !cta, alert: true, cls: "hk-k" })}</div>`);
     if (u) {
       const ilk = !document.getElementById("adres-hata");
       u.setAttribute("aria-invalid", "true");
-      if (ilk) u.insertAdjacentHTML("afterend", `<p class="hint f-hata" id="adres-hata">${ic("alert", 16)}<span>Bu adres okunamadı. Adresi kontrol edip yeniden gönderin.</span></p>`);
+      if (ilk) htmlEkle(u, "afterend", `<p class="hint f-hata" id="adres-hata">${ic("alert", 16)}<span>Bu adres okunamadı. Adresi kontrol edip yeniden gönderin.</span></p>`);
       u.setAttribute("aria-describedby", "adres-hata");
-      out.querySelector("[data-adres-duzelt]").onclick = () => { u.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); u.focus({ preventScroll: true }); u.select?.(); };
+      const git = () => { u.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); u.focus({ preventScroll: true }); u.select?.(); };
+      out.querySelector("[data-adres-duzelt]").onclick = git;
       if (ilk) u.addEventListener("input", () => { u.removeAttribute("aria-invalid"); u.removeAttribute("aria-describedby"); document.getElementById("adres-hata")?.remove(); }, { once: true });
+      // Doğrulama hatası yeni geldiyse odak ilk hatalı alana gider (kullanıcı başka bir alana yazmıyorsa; yeniden çizimde tekrar odaklanmaz)
+      const ae = document.activeElement;
+      if (!j.odaklandi && (!ae || ae === document.body || out.contains(ae) || ae.matches?.("[type=submit], .form-alt *"))) { j.odaklandi = true; git(); }
     }
     return;
   }
-  out.innerHTML = RESULT[k](j) + "";
+  htmlYaz(out, RESULT[k](j) + "");
   sayacBoya(out);
-  if (j.gecmis) (out.querySelector(".res-h .row") || out.querySelector(".res-h"))?.insertAdjacentHTML("beforeend", `<span class="pill" title="Geçmişten açıldı">${ic("clock", 16)}Geçmiş · ${esc(fmtDT(j.t0))}</span>`);
+  if (j.gecmis) htmlEkle(out.querySelector(".res-h .row") || out.querySelector(".res-h"), "beforeend", `<span class="pill" title="Geçmişten açıldı">${ic("clock", 16)}Geçmiş · ${esc(fmtDT(j.t0))}</span>`);
   // Eylem sırası: birincil eylemler; hemen altında klasör/paylaşım kutusu.
   // Kutu eylem satırının altına alındı: üstte ikinci bir "Klasöre kaydet/Paylaş" düğmesi gerekmez (tek kaydet, tek paylaş).
   const ks = klasorSec(k), ps = paySec(k), rb = out.querySelector(".res-b"), ra = rb?.querySelector(":scope>.res-act");
@@ -1407,11 +1662,11 @@ function renderJob(k) {
   if ((ks || ps) && rb) {
     const kutu = `<div class="res-s">${ks}${ps}</div>`;
     // SEO raporunda önce bulgular okunur; kaydet/paylaş kutusu raporun en sonuna gelir.
-    if (k === "seo") { rb.insertAdjacentHTML("beforeend", kutu); return; }
+    if (k === "seo") { htmlEkle(rb, "beforeend", kutu); return; }
     // Eylemi açıklayan ipucu satırı ve SEO rapor alanı eylemlerle birlikte kalsın; kutu onların altına gelir.
     let cap = ra;
     while (cap?.nextElementSibling?.matches("p.hint,#seo-frame")) cap = cap.nextElementSibling;
-    if (cap) cap.insertAdjacentHTML("afterend", kutu); else rb.insertAdjacentHTML("beforeend", kutu);
+    if (cap) htmlEkle(cap, "afterend", kutu); else htmlEkle(rb, "beforeend", kutu);
   }
 }
 const linkBtn = (u, t, cls = "btn-g") => (safeUrl(u) ? `<a class="btn ${cls} btn-s" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "");
@@ -1448,7 +1703,7 @@ function pageRakip() {
   const add = (v = "") => {
     if (box.children.length >= 5) return;
     const i = box.children.length + 1;
-    box.insertAdjacentHTML("beforeend", `<div class="row"><input class="in" data-url inputmode="url" placeholder="rakip${i}.com" aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
+    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url" placeholder="rakip${i}.com" aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
     document.getElementById("add").hidden = box.children.length >= 5;
   };
   const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);
@@ -1477,25 +1732,25 @@ const RESULT = {
     const r = j.res || {};
     const ac = linkBtn(r.slides_view_url, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.slides_url, `Google Slides'ta düzenle${ic("ext", 16)}`);
     const pdf = linkBtn(r.slides_pdf_url, `${ic("down", 16)}PDF indir`);
-    return `${resHead("Rakip analizi", r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
+    return `${resHead(mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
     <div class="res-b">${kv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]], "ozet")}
     <div class="act res-act">${ac}${pdf}</div>
     <p class="hint">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;
   },
   sekans: j => {
-    const r = j.res || {}, pub = safeUrl(r.publicUrl), rep = skData(r), n = rep ? skSteps(rep).length : 0;
+    const r = j.res || {}, rep = skData(r), n = rep ? skSteps(rep).length : 0;
     const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
-    const kp = pub ? `<button class="btn btn-g btn-s" data-copy="${esc(pub)}">${ic("copy", 16)}Paylaşım linkini kopyala</button>` : "";
-    return `${resHead("Satış sekansı")}
+    // T13 P2: paylaşım tek düğmeyle (aşağıdaki Paylaşım linki bölümü); sonuç satırında ikinci kopyalama düğmesi yok
+    return `${resHead(mad("sekans"))}
     <div class="res-b">${kv([["Firma", r.company || j.title], ["Adım", n || ""]], "ozet")}
-    <div class="act res-act">${ac}${kp}</div>
+    <div class="act res-act">${ac}</div>
     <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
   },
   seo: j => seoResult(j.res.sonuc || {}),
   briefing: j => {
     const r = j.res.sonuc || {};
     const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
-    return `${resHead("Toplantı hazırlığı", r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
+    return `${resHead(mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
     <div class="res-b">${kv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor]], "ozet")}
     <div class="act res-act">${ac}</div>
     <div class="sec">${kv([["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Slayt", r.slideCount]], "sat")}</div>
@@ -1519,7 +1774,7 @@ const mdSkor = (v, ek = "") => (v !== "" && v != null && Number.isFinite(Number(
 const PAY_MD = {
   rakip: j => {
     const r = j.res || {};
-    return { b: `Rakip analizi — ${j.title || r.rakip_adi || ""}`, m: mdJoin(
+    return { b: `${mad("rakip")} — ${j.title || r.rakip_adi || ""}`, m: mdJoin(
       mdKv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Slayt", r.slideCount]]),
       mdSec("Sunum", [mdLink(r.slides_view_url, "Sunumu aç"), mdLink(r.slides_pdf_url, "PDF indir")].filter(Boolean).map(x => "- " + x).join("\n"))) };
   },
@@ -1529,7 +1784,7 @@ const PAY_MD = {
     // Gönderen yer tutucusu ([Adınız]) olduğu gibi kalır: paylaşılan sayfada hazırlayanın adı yer almaz
     const ctx = rep ? { firma: skCtx(r, rep).firma, yazar: "" } : {};
     const link = String(r.presentationViewUrl || r.presentationUrl || "");
-    return { b: `Satış sekansı${r.company ? " — " + r.company : ""}`, m: mdJoin(
+    return { b: `${mad("sekans")}${r.company ? " — " + r.company : ""}`, m: mdJoin(
       mdKv([["Firma", r.company], ["Adım", steps.length || ""]]),
       ...steps.map((s, i) => `### ${i + 1}. ${mdLine(skHead(s))} (${SK_KANAL[s.kanal] || "Adım"})\n\n${mdJoin(s.konu ? `**Konu:** ${mdLine(skPh(s.konu, "insan", ctx))}` : "", s.amac ? `**Amaç:** ${mdLine(s.amac)}` : "", skPh(s.metin, "insan", ctx))}`),
       !steps.length && !/\/api\/rapor/.test(link) ? mdLink(link, "Sekans dokümanını aç") : "") };
@@ -1538,7 +1793,7 @@ const PAY_MD = {
     const r = seoTemiz((j.res && j.res.sonuc) || {}) || {}, sc = r.seo_score || {}, pi = r.page_info || {}, g = r.generated_content || {}, c = g.content || {};
     const kw = seoKw(r.keywords);
     const host = seoAdres(r.url);
-    return { b: `SEO raporu${host ? " — " + host : ""}`, m: mdJoin(
+    return { b: `${mad("seo")}${host ? " — " + host : ""}`, m: mdJoin(
       mdKv([["Adres", r.url], ["SEO puanı", mdSkor(sc.total, sc.level ? " · " + sc.level : "")]]),
       mdSec("Sayfa", mdKv([["Başlık", pi.title || "Başlık yok"], ["Meta açıklama", pi.meta_description || "Meta açıklama yok"], ["H1", pi.h1]])),
       mdSec("Düzeltilmesi gerekenler", mdList(r.issues)),
@@ -1549,13 +1804,13 @@ const PAY_MD = {
   },
   briefing: j => {
     const r = (j.res && j.res.sonuc) || {};
-    return { b: `Toplantı hazırlığı — ${r.firma_adi || r.company || j.title || ""}`, m: mdJoin(
+    return { b: `${mad("briefing")} — ${r.firma_adi || r.company || j.title || ""}`, m: mdJoin(
       mdKv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor], ["Fırsat", r.deal_pct_label]]),
       mdSec("Hazırlık sunumu", mdLink(r.presentationViewUrl, "Sunumu aç")), r.message) };
   },
   fireflies: j => {
     const a = (j.res && j.res.analiz) || {}, meta = (j.res && j.res.meta) || {}, bant = a.bant || {};
-    return { b: `Görüşme analizi — ${meta.title || j.title || ""}`, m: mdJoin(
+    return { b: `${mad("fireflies")} — ${meta.title || j.title || ""}`, m: mdJoin(
       mdKv([["Toplantı", meta.title || j.title], ["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama], ["Puan", mdSkor(a.skor)]]),
       mdSec("Özet", mdJoin(a.ozet, a.skor_gerekce)),
       mdSec("Konuşma oranı", (Array.isArray(meta.oranlar) ? meta.oranlar : []).map(o => `- ${mdLine(o && o.ad)}: %${Math.round(Number(o && o.pay) || 0)}`).join("\n")),
@@ -1574,7 +1829,7 @@ function paySec(k) {
     const u = PAY_URL(j.pay);
     return `<div class="sec" id="pay-sec"><h4>Paylaşım linki</h4>
       <input class="in pay-in" readonly value="${esc(u)}" aria-label="Paylaşım linki" data-pay-in>
-      <div class="row bas"><button class="btn btn-p btn-s" type="button" data-copy="${esc(u)}">Kopyala</button>${linkBtn(u, "Aç")}</div>
+      <div class="row bas"><button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Kopyala</button>${linkBtn(u, "Aç")}</div>
       <p class="form-not">Bağlantıyı bilen herkes bu çıktıyı görebilir. Paylaşımı Hesabım › Paylaşılan çıktılar bölümünden kapatabilirsiniz.</p></div>`;
   }
   return `<div class="sec" id="pay-sec"><h4>Paylaşım linki</h4>
@@ -1582,13 +1837,11 @@ function paySec(k) {
     <div id="pay-m"></div><button class="btn btn-g btn-s" type="button" data-paylas="${esc(k)}">Paylaşım linki oluştur</button></div>`;
 }
 function payErr(e) {
-  const c = String((e && e.code) || ""), m = hataIleti(e);
+  const c = String((e && e.code) || "");
   if (c === "54000") return "Bugünkü paylaşım sınırına ulaştınız (günde 30 link). Yarın tekrar deneyin.";
   if (c === "22023") return "Çıktı boş ya da paylaşım için çok uzun.";
   if (c === "P0002") return "Bu paylaşım bulunamadı; liste yenilendi.";
-  if (c === "28000" || /jwt|not authenticated|auth session missing/i.test(m)) return "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.";
-  if (/failed to fetch|networkerror|load failed/i.test(m)) return "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.";
-  return "Paylaşım şu an yapılamadı. Biraz sonra tekrar deneyin.";
+  return hataMetni(e, "Paylaşım şu an yapılamadı. Biraz sonra tekrar deneyin.").t;
 }
 async function paylas(k, btn) {
   const j = JOBS[k];
@@ -1602,8 +1855,8 @@ async function paylas(k, btn) {
   setMsg("pay-m", "", "");
   busy(btn, true, "Link oluşturuluyor…");
   try {
-    // MOD[k].ad: sunucuya giden başlık yedeği, gösterim değil
-    const id = await rpc("app_cikti_paylas", { p_modul: k, p_baslik: mdLine(o.b).slice(0, 200) || MOD[k].ad, p_icerik: m });
+    // mad(k): sunucuya giden başlık yedeği (o.b boşsa), gösterim değil
+    const id = await rpc("app_cikti_paylas", { p_modul: k, p_baslik: mdLine(o.b).slice(0, 200) || mad(k), p_icerik: m });
     if (!/^[A-Za-z0-9_-]{22}$/.test(String(id))) throw new Error("gecersiz_yanit");
     if (JOBS[k] !== j || S.session?.user?.id !== uid) return;
     j.pay = id; j.payU = uid; saveJobs();
@@ -1642,7 +1895,7 @@ async function payYukle() {
   o.yuk = false;
   if (o === PAY) payCiz();
 }
-function payCiz() { const el = document.getElementById("pay-bolum"); if (el) el.outerHTML = payBolum(); }
+function payCiz() { const el = document.getElementById("pay-bolum"); if (el) htmlYaz(el, payBolum(), "dis"); }
 async function payKapat(id, btn) {
   const o = PAY;
   setMsg("paym", "", "");
@@ -1660,7 +1913,7 @@ async function payKapat(id, btn) {
     toast("Paylaşım kapatıldı");
   } catch (e) {
     if (o !== PAY) return;
-    if (String(e && e.code) === "P0002") { toast(payErr(e)); PAY = { list: null, err: "", yuk: false }; payCiz(); return; }
+    if (String(e && e.code) === "P0002") { hataBildir(e, { metin: payErr(e) }); PAY = { list: null, err: "", yuk: false }; payCiz(); return; }
     busy(btn, false);
     setMsg("paym", "err", esc(payErr(e)));
   }
@@ -1679,14 +1932,11 @@ const klasorEkip = () => Number(S.ben?.koltuk) > 1 || !!S.ben?.ekip_uye;
 const klasorAd = () => mad("klasor");
 const klasorA = () => "Klasöre";
 function ekErr(e, gen) {
-  const c = String((e && e.code) || ""), m = hataIleti(e);
+  const c = String((e && e.code) || "");
   if (c === "54000") return "Bugünkü kayıt sınırına ulaştınız (günde 30; paylaşım linkleriyle ortak). Yarın tekrar deneyin.";
   if (c === "22023") return "Çıktı boş ya da kaydetmek için çok uzun.";
   if (c === "P0002") return "Bu kayıt bulunamadı; liste yenilendi.";
-  if (c === "PGRST202" || /could not find the function/i.test(m)) return "Bu özellik şu an hazırlanıyor. Biraz sonra tekrar deneyin.";
-  if (c === "28000" || /jwt|not authenticated|auth session missing/i.test(m)) return "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.";
-  if (/failed to fetch|networkerror|load failed/i.test(m)) return "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin.";
-  return gen || "İşlem şu an yapılamadı. Biraz sonra tekrar deneyin.";
+  return hataMetni(e, gen || "İşlem şu an yapılamadı. Biraz sonra tekrar deneyin.").t;
 }
 
 // --- Davet kabul ekranı (#/davet) ---
@@ -1721,8 +1971,8 @@ function pageDavet() {
       <p class="dv-o"><button class="linkbtn" type="button" data-logout>Başka hesapla giriş yap</button></p>`;
   }
   // Sade kabuk: sol menü, üst bar ve durum şeridi çizilmez (ortalı tek kart)
-  $app.innerHTML = `<main class="auth-main solo"><div class="auth-card dv"><a class="brand" href="${SITE}/">${logo()}</a>
-    <h1>Ekip daveti</h1><p class="sub">Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.</p>${body}</div></main>`;
+  htmlYaz($app, `<main class="auth-main solo"><div class="auth-card dv"><a class="brand" href="${SITE}/">${logo()}</a>
+    <h1>Ekip daveti</h1><p class="sub">Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.</p>${body}</div></main>`);
 }
 async function davetKabul(btn) {
   const j = davetBekleyen();
@@ -1816,7 +2066,7 @@ async function klasorYukle() {
   o.yuk = false;
   if (o === KLASOR) klasorCiz();
 }
-function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && route === "klasor") el.innerHTML = klasorIc(); }
+function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && route === "klasor") htmlYaz(el, klasorIc()); }
 async function klasorAc(id) {
   id = String(id);
   const o = KLASOR;
@@ -1831,30 +2081,52 @@ async function klasorAc(id) {
     o.ic[id] = String((r && r.icerik) || "");
   } catch (e) {
     if (o !== KLASOR) return;
-    if (String(e && e.code) === "P0002") { toast(ekErr(e)); KLASOR = klasorBos(); return klasorCiz(); }
+    if (String(e && e.code) === "P0002") { hataBildir(e, { metin: ekErr(e) }); KLASOR = klasorBos(); return klasorCiz(); }
     if (o.acik === id) o.icErr = ekErr(e, "Çıktı açılamadı. Biraz sonra tekrar deneyin.");
   }
   klasorCiz();
 }
-async function klasorSil(id, btn) {
+// Silme geri alınabilir: satır hemen listeden kalkar, "Geri al" bildirimi ~6 sn açık kalır; süre bitince (ya da sayfadan
+// çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
+function klasorSil(id, btn) {
   id = String(id);
-  const o = KLASOR;
-  busy(btn, true, "Siliniyor…");
-  try {
-    await erpc("app_klasor_sil", { p_id: ekNum(id) });
-    if (o !== KLASOR) return;
-    if (o.v && Array.isArray(o.v.liste)) o.v.liste = o.v.liste.filter(x => String(x.id) !== id);
-    delete o.ic[id]; o.sil = ""; if (o.acik === id) o.acik = "";
+  const o = KLASOR, ls = o.v && Array.isArray(o.v.liste) ? o.v.liste : null;
+  const i = ls ? ls.findIndex(x => String(x.id) === id) : -1;
+  if (i < 0) return;
+  const x = ls[i], acikti = o.acik === id, klavye = !!(btn && btn.matches(":focus-visible"));
+  ls.splice(i, 1); o.sil = ""; if (acikti) o.acik = "";
+  klasorCiz();
+  if (klavye) {
+    // Odak kaybolmasın: aynı sıradaki (yoksa bir önceki) satırın düğmesine, liste boşaldıysa içerik başlığına
+    const rs = document.querySelectorAll("#klasor-ic .kl-r");
+    const r = rs[Math.min(i, rs.length - 1)];
+    (r?.querySelector("button") || document.querySelector("main.main"))?.focus?.();
+  }
+  const baslik = String(x.baslik || "Kayıt"), kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
+  const geriKoy = () => {
+    if (o !== KLASOR || !o.v || !Array.isArray(o.v.liste)) return false;
+    if (!o.v.liste.some(y => String(y.id) === id)) o.v.liste.splice(Math.min(i, o.v.liste.length), 0, x);
+    if (acikti) o.acik = id;
+    klasorCiz();
+    return true;
+  };
+  const temizle = () => {
+    delete o.ic[id];
     for (const k of Object.keys(JOBS)) if (JOBS[k] && String(JOBS[k].klasor) === id) { delete JOBS[k].klasor; delete JOBS[k].klasorU; }
     saveJobs();
-    klasorCiz();
-    toast("Silindi");
-  } catch (e) {
-    if (o !== KLASOR) return;
-    if (String(e && e.code) === "P0002") { toast(ekErr(e)); KLASOR = klasorBos(); return klasorCiz(); }
-    busy(btn, false);
-    setMsg("klm", "err", esc(ekErr(e, "Silinemedi. Biraz sonra tekrar deneyin.")));
-  }
+  };
+  geriAlBildir(`"${kisa}" silindi`, {
+    geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
+    bitir: async acil => {
+      if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); return; }
+      try { await erpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); }
+      catch (e) {
+        if (String(e && e.code) === "P0002") { temizle(); return; } // zaten silinmiş: istenen sonuç
+        geriKoy();
+        hataBildir(e, { baslik: "Kayıt silinemedi.", yedek: "Kayıt silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => klasorSil(id) });
+      }
+    },
+  });
 }
 // Araç sonucunun altındaki "Ekip klasörüne kaydet" bölümü
 function klasorSec(k) {
@@ -1880,8 +2152,8 @@ async function klasorKaydet(k, btn) {
   setMsg("klasor-m", "", "");
   busy(btn, true, "Kaydediliyor…");
   try {
-    // MOD[k].ad: sunucuya giden başlık yedeği, gösterim değil
-    const r = await erpc("app_klasor_kaydet", { p_modul: k, p_baslik: mdLine(o.b).slice(0, 200) || MOD[k].ad, p_icerik: m });
+    // mad(k): sunucuya giden başlık yedeği (o.b boşsa), gösterim değil
+    const r = await erpc("app_klasor_kaydet", { p_modul: k, p_baslik: mdLine(o.b).slice(0, 200) || mad(k), p_icerik: m });
     if (!r || !r.ok || !r.id) throw new Error("gecersiz_yanit");
     if (JOBS[k] !== j || S.session?.user?.id !== uid) return;
     j.klasor = r.id; j.klasorU = uid; saveJobs();
@@ -1950,7 +2222,7 @@ function ekipCiz() {
   const el = document.getElementById("ekip-bolum");
   if (!el) return;
   const inp = document.getElementById("ekip-em"), yazi = inp ? inp.value : "", odak = document.activeElement === inp;
-  el.outerHTML = ekipBolum();
+  htmlYaz(el, ekipBolum(), "dis");
   const yeni = document.getElementById("ekip-em");
   if (yeni && yazi) { yeni.value = yazi; if (odak) yeni.focus(); }
 }
@@ -2008,7 +2280,7 @@ document.addEventListener("click", e => {
   const d = t.dataset;
   if (d.klasor) klasorKaydet(d.klasor, t);
   else if (d.klasorAc) klasorAc(d.klasorAc);
-  else if (d.klasorSor) { KLASOR.sil = d.klasorSor; klasorCiz(); }
+  else if (d.klasorSor) klasorSil(d.klasorSor, t);
   else if (d.klasorSil) klasorSil(d.klasorSil, t);
   else if (t.hasAttribute("data-klasor-vazgec")) { KLASOR.sil = ""; klasorCiz(); }
   else if (t.hasAttribute("data-klasor-yenile")) { KLASOR = klasorBos(); klasorCiz(); }
@@ -2206,7 +2478,7 @@ function skExportHtml(r) {
 }
 async function skExport(act) {
   const r = JOBS.sekans?.res, rep = skData(r), steps = rep ? skSteps(rep) : [];
-  if (!steps.length) return toast("Sekans adımları okunamadı.");
+  if (!steps.length) return toast("Sekans adımları okunamadı. Çıktıyı yeniden oluşturup tekrar deneyin.", "err");
   const [k, n] = act.split(":"), slug = skSlug(r.company || rep.t);
   if (k === "apollo" || k === "lemlist") { dlFile(`sekans-${slug}-${k}.csv`, skLeadCsv(k, r, rep, steps), "text/csv;charset=utf-8"); toast(`${k === "apollo" ? "Apollo" : "Lemlist"} CSV indirildi`); }
   else if (k === "csv") { dlFile(`sekans-${slug}.csv`, skStepCsv(r, rep, steps), "text/csv;charset=utf-8"); toast("CSV indirildi"); }
@@ -2245,7 +2517,7 @@ let BRF_SEKME = store.get("brf_sekme", "tek") === "toplu" ? "toplu" : "tek";
 let FF = { list: null, err: "", sel: "" };
 function ffConnect(inline, mesajYok) {
   const adim = `<ol class="ff-adim">
-      <li><a href="https://app.fireflies.ai/settings" target="_blank" rel="noopener">Fireflies Settings${ic("ext", 16)}<span class="sr"> (yeni sekmede açılır)</span></a> sayfasını açın.</li>
+      <li><a href="${FF_AYAR}" target="_blank" rel="noopener">Fireflies Settings${ic("ext", 16)}<span class="sr"> (yeni sekmede açılır)</span></a> sayfasını açın.</li>
       <li><b>Developer settings</b> bölümündeki <b>API key</b>'i kopyalayın.</li>
       <li>Aşağıya yapıştırıp kaydedin. Anahtar yalnızca sizin hesabınızın toplantılarını okumak için kullanılır.</li>
     </ol>`;
@@ -2280,7 +2552,7 @@ function ffResult(j) {
   const itr = Array.isArray(a.itirazlar) ? a.itirazlar : [];
   const adim = Array.isArray(a.sonraki_adimlar) ? a.sonraki_adimlar : [];
   const pay = o => Math.max(0, Math.min(100, Number(o.pay) || 0));
-  return `${resHead("Görüşme analizi", Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
+  return `${resHead(mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
   <div class="res-b">
     ${kv([["Toplantı", meta.title || j.title], ["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]], "ozet")}
     <div class="act res-act"></div>
@@ -2411,6 +2683,13 @@ const cekirdek = () => CEK || (CEK = {
   trErr,
   trKaynak,
   hataKodIleti,
+  htmlEkle,
+  htmlYaz,
+  hataBildir,
+  hataMetni,
+  geriAlBildir,
+  acilRpc,
+  alanHatalari,
   wait,
   yillikToplam,
   get ADM_RO() { return ADM_RO; }, set ADM_RO(v) { ADM_RO = v; },
@@ -2472,20 +2751,21 @@ document.addEventListener("focusin", e => { if (e.target.matches?.("[data-pay-in
 document.addEventListener("click", e => {
   const mo = e.target.closest(".menu-p a, .menu-p button:not([role=radio])");
   const tb = e.target.closest("button[data-tema]");
-  if (tb && window.__scTema) { window.__scTema.kaydet(tb.dataset.tema); temaEsitle(); }
+  if (tb && window.__scTema) { ckTema.kaydet(tb.dataset.tema); temaEsitle(); }
   document.querySelectorAll("details.menu[open]").forEach(dm => { if (mo || !dm.contains(e.target)) dm.open = false; });
   if (e.target.closest("a[data-teklif]")) try { sessionStorage.setItem("sc_app_ret", location.pathname + location.hash); } catch {}
 });
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-go],[data-eye],[data-side],[data-dar],[data-menu],[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
+  const t = e.target.closest("[data-pal],[data-go],[data-eye],[data-side],[data-dar],[data-menu],[data-atla],[data-logout],[data-firma-yenile],[data-copy],[data-copy-el],[data-reset],[data-exp],[data-paylas],[data-pay-kapat],[data-pay-yenile],[data-gecmis-ac],[data-gecmis-yenile],[data-gecmis-kapat],[data-git],.nav a,#seo-show,#seo-dl");
   if (!t) return;
-  if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); }
+  if (t.hasAttribute("data-pal")) palAc();
+  else if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); }
   else if (t.dataset.eye) { const i = document.getElementById(t.dataset.eye); const show = i.type === "password"; i.type = show ? "text" : "password"; t.textContent = show ? "Gizle" : "Göster"; t.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster"); }
   else if (t.hasAttribute("data-side")) cekmece(false);
   else if (t.hasAttribute("data-dar")) menuDarAyarla(!menuDar());
   else if (t.hasAttribute("data-menu")) { CEK_KLAVYE = e.detail === 0; cekmece(!document.getElementById("shell")?.classList.contains("open")); }
   else if (t.hasAttribute("data-atla")) { cekmece(false); document.querySelector("main.main")?.focus(); }
-  else if (t.hasAttribute("data-logout")) { tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; FF = { list: null, err: "", sel: "" }; modSifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); go("giris"); }
+  else if (t.hasAttribute("data-logout")) { geriAlBitir(true); hataKapat(); tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; FF = { list: null, err: "", sel: "" }; modSifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); go("giris"); }
   else if (t.hasAttribute("data-firma-yenile")) { FIRMA = { v: undefined, yuk: false, err: "" }; render(); }
   else if (t.dataset.paylas) paylas(t.dataset.paylas, t);
   else if (t.dataset.payKapat) payKapat(t.dataset.payKapat, t);
@@ -2497,7 +2777,7 @@ document.addEventListener("click", async e => {
   else if (t.dataset.exp) skExport(t.dataset.exp);
   else if (t.dataset.reset) { const k = t.dataset.reset; delete JOBS[k]; GM_OTO[k] = true; saveJobs(); render(); }
   else if (t.dataset.gecmisAc) gecmisAc(t.dataset.gecmisMod, t.dataset.gecmisAc, { btn: t });
-  else if (t.dataset.gecmisYenile) { const k = t.dataset.gecmisYenile; delete GECMIS[k]; if (k === "*") panelGecmis(); else { const el = document.querySelector("#gecmis [data-gm-list]"); if (el) el.innerHTML = gmListeHtml(k); gecmisYukle(k); } }
+  else if (t.dataset.gecmisYenile) { const k = t.dataset.gecmisYenile; delete GECMIS[k]; if (k === "*") panelGecmis(); else { const el = document.querySelector("#gecmis [data-gm-list]"); if (el) htmlYaz(el, gmListeHtml(k)); gecmisYukle(k); } }
   else if (t.hasAttribute("data-gecmis-kapat")) { GM_TK = null; render(); }
   else if (t.dataset.git) {
     // Sonucun üstündeki "Klasöre kaydet / Paylaş": alttaki kutuya götürür, kutudaki ilk düğmeye odaklanır
@@ -2514,10 +2794,10 @@ document.addEventListener("click", async e => {
       a.download = "seo-raporu.html"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } else {
       const box = document.getElementById("seo-frame");
-      if (box.firstChild) { box.innerHTML = ""; t.textContent = "Raporu göster"; return; }
+      if (box.firstChild) { box.replaceChildren(); t.textContent = "Raporu göster"; return; }
       const fr = document.createElement("iframe");
       fr.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
-      fr.setAttribute("title", "SEO raporu");
+      fr.setAttribute("title", mad("seo"));
       fr.srcdoc = html;
       box.appendChild(fr); t.textContent = "Raporu gizle";
     }
@@ -2535,6 +2815,19 @@ function sekmeKlavye(kok) {
 const SEKME_TUS = ["ArrowLeft", "ArrowRight", "Home", "End"];
 const RADYO_TUS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
 document.addEventListener("keydown", e => {
+  // Komut paleti: Ctrl/⌘+K her yerde (metin alanında da); "/" yalnız yazı alanı odakta değilken.
+  if (!e.isComposing && !e.repeat && ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey || e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+    const el = e.target, yazi = el?.isContentEditable || el?.closest?.("input,textarea,select,[contenteditable]");
+    if (e.key === "/" && yazi) return;
+    if (S.ben && document.getElementById("shell")) {
+      const d = document.getElementById("pal");
+      if (d?.open) { if (e.key !== "/") { e.preventDefault(); palKapat(); } return; }
+      if (document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      palAc();
+      return;
+    }
+  }
   if (RADYO_TUS.includes(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const r = e.target.closest?.('[role="radio"]'), g = r?.closest('[role="radiogroup"]');
     if (g) {
@@ -2574,8 +2867,18 @@ document.addEventListener("keydown", e => {
     return;
   }
   if (e.key !== "Escape") return;
+  // Kit Esc sırası (tek basış, tek iş): görünen ipucu → iletişim kutusu → açılır menü → çekmece → kalıcı bildirim
+  const ip = [...document.querySelectorAll(".nav a, .side-dar")].find(x => (x.matches(":hover") || x.matches(":focus-visible")) && !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
+  if (ip) {
+    ip.setAttribute("data-gizle", "");
+    const geri = () => { ip.removeAttribute("data-gizle"); ip.removeEventListener("mouseleave", geri); ip.removeEventListener("blur", geri); };
+    ip.addEventListener("mouseleave", geri); ip.addEventListener("blur", geri);
+    return;
+  }
+  if (document.querySelector("dialog[open]")) return; // iletişim kutusu Esc'yi kendisi kapatır
   const dm = document.querySelector("details.menu[open]");
   if (dm) { dm.open = false; dm.querySelector("summary")?.focus(); return; }
+  if (document.querySelector("#toast-hata.on") && !document.querySelector("dialog[open], .shell.open")) { hataKapat(); return; }
   cekmece(false);
 });
 // Çekmece açıkken ekran 860 px üstüne genişlerse kapat (inert takılı kalmasın)

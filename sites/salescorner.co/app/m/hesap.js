@@ -1,7 +1,7 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { FIRMA_ALAN, MODS, NEDEN, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam } = C;
+const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, alanHatalari, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
@@ -78,7 +78,7 @@ function logoHazirla(file) {
 }
 function logoCiz() {
   const el = document.getElementById("flogo");
-  if (el && S.ben) { el.outerHTML = logoBolum(S.ben, C.FIRMA.v || {}); bindLogo(); }
+  if (el && S.ben) { htmlYaz(el, logoBolum(S.ben, C.FIRMA.v || {}), "dis"); bindLogo(); }
 }
 function bindLogo() {
   const el = document.getElementById("flogo"), inp = document.getElementById("flin");
@@ -114,10 +114,13 @@ function bindFirma() {
     e.preventDefault();
     const v = k => ff[k].value.trim();
     const web = v("web");
-    if (web && !normUrl(web)) return setMsg("fpm", "err", "Web sitesini geçerli bir adres olarak girin (ör. ornek.com).");
     const urunler = ff.urunler.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    if (urunler.length > 6) return setMsg("fpm", "err", "En fazla 6 ürün ya da hizmet yazın (satır başına bir tane).");
-    if (urunler.some(x => x.length > 120)) return setMsg("fpm", "err", "Her ürün satırı en fazla 120 karakter olabilir.");
+    // Doğrulama hatası alanın altında görünür, ilk hatalı alana odak gider
+    if (alanHatalari(ff, [
+      web && !normUrl(web) ? [ff.web, "Web sitesini geçerli bir adres olarak girin (ör. ornek.com)."] : null,
+      urunler.length > 6 ? [ff.urunler, "En fazla 6 ürün ya da hizmet yazın (satır başına bir tane)."]
+        : urunler.some(x => x.length > 120) ? [ff.urunler, "Her ürün satırı en fazla 120 karakter olabilir."] : null,
+    ])) return setMsg("fpm");
     const btn = ff.querySelector("[type=submit]");
     busy(btn, true, "Kaydediliyor…"); setMsg("fpm");
     const o = C.FIRMA;
@@ -162,7 +165,7 @@ function bindBild() {
       if (error || !data) throw error || new Error("yok");
       BILD.v = data.deneme_hatirlat !== false;
       toast(BILD.v ? "Deneme hatırlatmaları açıldı ✓" : "Deneme hatırlatmaları kapatıldı");
-    } catch { cb.checked = !v; toast("Tercih kaydedilemedi; biraz sonra tekrar deneyin."); }
+    } catch { cb.checked = !v; toast("Tercih kaydedilemedi; biraz sonra tekrar deneyin.", "err"); }
     cb.disabled = false;
   };
 }

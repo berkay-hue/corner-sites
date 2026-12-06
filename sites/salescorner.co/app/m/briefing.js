@@ -1,7 +1,7 @@
 // Sales Corner paneli · "briefing" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { EPOSTA_RX, EST, FIRMA_ALAN, JOBS, NEDEN, PAY_MD, S, addHist, api, applyKota, busy, durum, ekErr, erpc, esc, estDk, firmaEksik, firmaIste, formAlt, gecmisKaydet, ic, klasorAd, klasorBos, klasorEkip, mdJoin, mdLine, mdT, msg, normUrl, planCta, quota, render, rpc, safeUrl, sayacBoya, setMsg, startSync, store, toast, today, toolShell, wait } = C;
+const { EPOSTA_RX, EST, FIRMA_ALAN, JOBS, NEDEN, PAY_MD, S, addHist, api, applyKota, busy, durum, ekErr, erpc, esc, estDk, firmaEksik, firmaIste, formAlt, gecmisKaydet, htmlYaz, ic, klasorAd, klasorBos, klasorEkip, mdJoin, mdLine, mdT, msg, normUrl, planCta, quota, render, rpc, safeUrl, sayacBoya, setMsg, startSync, store, toast, today, toolShell, wait } = C;
 // ---------- Briefing ----------
 function pageBriefing() {
   firmaIste("briefing");
@@ -460,15 +460,15 @@ function tbCiz() {
   const sol = document.getElementById("tb-sol"), out = document.getElementById("out");
   if (!sol || !out) return;
   const mod = TB ? "kuyruk" : "form";
-  if (sol.dataset.mod !== mod) { sol.dataset.mod = mod; sol.innerHTML = TB ? tbKontrol() : tbForm(); if (!TB) tbFormBagla(); }
-  else if (TB) sol.innerHTML = tbKontrol();
+  if (sol.dataset.mod !== mod) { sol.dataset.mod = mod; htmlYaz(sol, TB ? tbKontrol() : tbForm()); if (!TB) tbFormBagla(); }
+  else if (TB) htmlYaz(sol, tbKontrol());
   const onay = document.getElementById("tb-onay");
-  if (onay) onay.innerHTML = tbOnayHtml();
+  if (onay) htmlYaz(onay, tbOnayHtml());
   out.classList.toggle("dolu", !!TB);
-  out.innerHTML = tbSag();
+  htmlYaz(out, tbSag());
   sayacBoya(out);
   const q = sol.closest(".card")?.querySelector(".quota"), qh = quota("briefing");
-  if (q && qh && q.outerHTML !== qh) q.outerHTML = qh;
+  if (q && qh && q.outerHTML !== qh) htmlYaz(q, qh, "dis");
 }
 async function tbOnizle(metin, ad, btn) {
   const m = String(metin || "");
@@ -517,7 +517,7 @@ setInterval(() => {
     if (JSON.stringify(TB) !== eski) return tbCiz();
   }
   const b = document.querySelector("[data-tb-bar]"); if (b) { b.dataset.pct = tbYuzde().toFixed(1); sayacBoya(b); }
-  const e = document.querySelector("[data-tb-eta]"); if (e) e.textContent = tbEta();
+  const eta = document.querySelector("[data-tb-eta]"); if (eta) eta.textContent = tbEta();
 }, 1000);
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-tb]");
