@@ -16,13 +16,14 @@
   --focus-w:2px; /* odak halkası kalınlığı; prefers-contrast:more'da 3px */
   --r-s:6px;--r:8px;--r-l:12px; /* köşe kümesi yalnız 4/6/8/12/full (kit); T15 P2: --r 10→8, --ck-r-xs 2→4, --r-ic 5→4 */
   --ck-icerik:1200px; /* T15 P3: içerik alanı sınırı (STANDART §2), .wrap ve .wrap.wide aynı */
-  --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
+  --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px;--hedef:24px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
   /* Denetim boyu (T15 P2, tek ölçek): girdi/seçim/düğme varsayılan 36, küçük 32, büyük 40 yalnız tam genişlik birincil eylemde (.btn-p.btn-w).
      Yoğun kipte varsayılan 32; dokunmatikte hepsi 44 (aşağıda). Aynı satırdaki düğme ve alan aynı tokenı kullanır (±1 px, STANDART §1.3). */
   --ctl-h:36px;--ctl-h-s:32px;--ctl-h-l:40px;
   /* Tip ölçeği (kit §1.3): 12/16, 13/20, 14/20, 16/24, 20/28, 24/32 (sayfa h1, tek), 32/40 (yalnız tek ana KPI, .ck-kpi--ana). Tek aile Inter; başlık ve KPI 600. */
   --ff:"Inter","Inter Yedek",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --ff-h:var(--ff);
+  --ff-acilis:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter Yedek",sans-serif; /* yalnız açılış ekranı (boot.css): web fontunu beklemeden boyanır */
   --fs-page:24px;--lh-page:32px;--fs-h2:20px;--lh-h2:28px;--fs-h3:16px;--lh-h3:24px;
   --fs-body:14px;--lh-body:20px;--fs-meta:13px;--lh-meta:20px;--fs-micro:12px;--lh-micro:16px;
   --fs-stat:var(--fs-h2);--lh-stat:var(--lh-h2);--fs-kpi:32px;--lh-kpi:40px;
@@ -72,7 +73,7 @@
 }
 @media (pointer:coarse){:root[data-yogunluk=sik]{--yg-satir:var(--h-row)}}
 /* Dokunmatik: denetim boyu her kipte 44 (WCAG 2.5.5 hedefi; kit --ck-hit-dokunmatik). */
-@media (pointer:coarse){:root:root{--ctl-h:44px;--ctl-h-s:44px;--ctl-h-l:44px}}
+@media (pointer:coarse){:root:root{--ctl-h:44px;--ctl-h-s:44px;--ctl-h-l:44px;--hedef:44px}} /* --hedef: en küçük dokunma kutusu (2.5.8 ince 24 / dokunmatik 44) */
 /* Az hareket: kit gibi süre tokenları 1 ms'ye iner (app.css'teki genel kural ayrıca animasyonu kapatır). */
 @media (prefers-reduced-motion:reduce){:root{--ck-t-1:1ms;--ck-t-2:1ms;--ck-t-3:1ms;--ck-t-4:1ms}}
 /* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).

@@ -95,6 +95,8 @@ const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klas
   planSec: "Plan seç", planDegis: "Planı değiştir", planBuSec: "Bu planı seç", planIste: "Plan değişikliği iste" };
 // T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
 const mad = k => MOD[k]?.ad || AD_EK[k] || "";
+// T16 P3: sunucudaki eski kayıt başlıkları ("Rakip takip özeti …") araç adıyla gösterilir (K6 tek ad); kayıt değişmez
+const kAd = (m, b) => { b = String(b || ""); return m === "takip" ? b.replace(/^Rakip tak(?:ip|ibi)(?=[\s:—-]|$)/i, mad("takip")) : b; };
 // T14 P2: "Panele git" yerine kök sayfanın menüdeki adı (ek uyumu gerektirmeyen kalıp)
 const panelGit = () => `${esc(mad("panel"))} sayfasına git`;
 // Plan adı sunucudan gelir; "ozel" planı panelde menüdeki adla gösterilir (sunucu adı değişmez).
@@ -102,7 +104,8 @@ const planAdi = (kod, ad) => (kod === "ozel" ? mad("ozel") : ad || kod || ""); /
 // İki grup, üçer araç: pazarı ve rakipleri izleyen araçlar / satış görüşmesinin öncesi ve sonrası.
 const GRUP = { pazar: "Pazar ve rakipler", gorusme: "Satış görüşmeleri" };
 // T14 P2: menü bilgi mimarisi — araç grupları, ardından hizmet, hesap ve (yalnız yöneticide) yönetici grubu; her grup başlıklı.
-const NAV_H = { ...GRUP, hizmet: "Hizmetler", hesap: "Hesap", yonetici: "Yönetici" };
+// T16 P3: tek öğeli gruplar (Hizmetler · Yönetici) kalktı; Özel Çözümler ve Yönetim hesap grubunda
+const NAV_H = { ...GRUP, hesap: "Hesap ve hizmetler" };
 const navGrupH = g => `<div class="nav-h">${esc(NAV_H[g])}</div>`;
 const STEPS = {
   rakip: ["Siteler taranıyor", "Rakipler analiz ediliyor", "Karşılaştırma yapılıyor", "Sunum hazırlanıyor"],
@@ -132,7 +135,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const safeUrl = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 const fmtN = n => new Intl.NumberFormat("tr-TR").format(n);
 const fmtD = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "—");
-const fmtDT = d => (d ? new Date(d).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+const fmtDT = d => (d ? new Date(d).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/ (\d{1,2}:\d{2})$/, "\u00a0$1") : "—"); // T16 P2: saat tarihten ayrı satıra düşmez
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -150,9 +153,30 @@ const store = {
 };
 let toastT;
 // Bildirim / alan iletisi içeriği tek yerden yazılır (ikon HTML'i + esc() ile kaçışlı metin)
-// Tek HTML yazım noktası (kit lint html-enjeksiyon; gerekçe ve denetim: Tur 13 P3 lint-istisna). Gelen şablonlar esc()/safeUrl()/ic() ile kurulur;
-// ham kullanıcı ya da sunucu metni buraya kaçışsız gelmez. yer: yok → içerik, "dis" → öğenin kendisi (outerHTML), "beforeend"/"afterend" → yanına ekle.
-const htmlYaz = (el, html, yer) => !el ? undefined : yer === "dis" ? void (el.outerHTML = html) : yer ? el.insertAdjacentHTML(yer, html) : void (el.innerHTML = html);
+// Tek HTML yazım noktası (T16 P1: innerHTML/outerHTML/insertAdjacentHTML yok). Şablonlar esc()/safeUrl()/ic() ile kurulur; dize canlı belgeye
+// dize olarak girmez: etkisiz (inert) bir belgede <template> içinde ayrıştırılır (bağlamdan bağımsız: tr/td/option dahil), htmlTemizle()
+// betik/gömülü çerçeve/olay özniteliği/javascript: adresini atar, kalan düğümler DOM yöntemleriyle yerleşir.
+// yer: yok → içerik (replaceChildren), "dis" → öğenin kendisi (replaceWith), "beforebegin"/"afterbegin"/"beforeend"/"afterend" → before/prepend/append/after.
+const HTML_AYR = new DOMParser();
+const HTML_AT = "script,object,embed,base,meta,iframe,frame,frameset,noscript";
+const HTML_URL = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "background"]);
+function htmlTemizle(kok) {
+  kok.querySelectorAll(HTML_AT).forEach(n => n.remove());
+  kok.querySelectorAll("*").forEach(n => {
+    for (const a of [...n.attributes]) {
+      const ad = a.name; // HTML ayrıştırıcısı öznitelik adlarını zaten küçük harfe çevirir (SVG dahil, on* hep küçük)
+      if (ad.startsWith("on") || ad === "srcdoc" || (HTML_URL.has(ad) && /^(?:javascript|vbscript|data:text\/html)/i.test(a.value.replace(/[\u0000-\u0020]/g, "")))) n.removeAttribute(a.name);
+    }
+    if (n.localName === "a" && n.target && !/\bnoopener\b/.test(n.rel)) n.rel = (n.rel + " noopener").trim();
+  });
+  return kok;
+}
+const htmlParca = html => {
+  const t = HTML_AYR.parseFromString(`<template>${html == null ? "" : html}</template>`, "text/html").querySelector("template");
+  return t ? htmlTemizle(t.content) : document.createDocumentFragment();
+};
+const HTML_YER = { beforebegin: "before", afterbegin: "prepend", beforeend: "append", afterend: "after", dis: "replaceWith" };
+const htmlYaz = (el, html, yer) => { if (el) el[HTML_YER[yer] || "replaceChildren"](htmlParca(html)); };
 const htmlEkle = (el, yer, html) => htmlYaz(el, html, yer);
 // Alan düzeyi doğrulama: hatalı alan aria-invalid alır, iletisi alanın altında durur (aria-describedby);
 // kullanıcı alanı değiştirince ileti kalkar. alanHatalari() ilk hatalı alana odaklanır.
@@ -566,7 +590,7 @@ function gecmisListe(k) {
 }
 function gecmisKutu(k) {
   const v = k === "takip" && GM_TK ? `<div class="gm-v">
-    <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(GM_TK.baslik || "Rakip takibi")}</span><span class="rw-m">${esc(fmtDT(GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
+    <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", GM_TK.baslik) || mad("takip"))}</span><span class="rw-m">${esc(fmtDT(GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
     ${tkSonuc(GM_TK.veri)}</div>` : "";
   return `<section class="card pc gm" id="gecmis" data-gm="${esc(k)}" aria-labelledby="gm-t">
     <div class="pc-h"><h3 id="gm-t">Son çalışmalar</h3><button type="button" class="iconbtn" data-gecmis-yenile="${esc(k)}" aria-label="Son çalışmaları yenile" title="Yenile">${ic("refresh", 16)}</button></div>
@@ -575,11 +599,15 @@ function gecmisKutu(k) {
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
   if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
-  if (!c.list.length) return `<p class="hint pc-n">Henüz çalışma yok; bu aracı çalıştırdığınızda sonuçlar burada listelenir.</p>`;
+  // T16 P3 · boş durum = metin + 1 eylem: araç açıksa forma götürür; kilitliyse tek yükseltme yolu (ekip üyesinde Genel bakış)
+  if (!c.list.length) {
+    const d = durum(k), ey = d.ok ? `<button type="button" class="linkbtn" data-git="f">İlk çalışmayı başlat</button>` : planCta("linkbtn") || `<a class="linkbtn" href="#/panel">Genel bakışa dön</a>`;
+    return `<p class="hint pc-n"><span>${d.ok ? "Henüz çalışma yok; bu aracı çalıştırdığınızda sonuçlar burada listelenir." : "Henüz çalışma yok."}</span>${ey}</p>`;
+  }
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
-    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(x.baslik || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
+    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik) || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
   }).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`;
 }
 async function gecmisYukle(k) {
@@ -639,8 +667,14 @@ function panelGecmisHtml(c) {
     }).join("")}</div><p class="hint pc-n"><span>Hesap geçmişi şu an yüklenemedi; bu cihazdaki son çalışmalar gösteriliyor. ${tekrar}</span></p>`
       : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
   }
-  return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, x.baslik || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
-    : `<div class="pc-bos"><p class="hint">Henüz çalışma yok; yukarıdaki bir aracı çalıştırdığınızda sonuç burada görünür.</p></div>`;
+  return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, kAd(x.modul, x.baslik) || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
+    : pgBos();
+}
+// T16 P3 · Genel bakışta boş Son çalışmalar = metin + 1 eylem: planın açık olduğu ilk araç; süre dolduysa plan bağlantısı
+function pgBos() {
+  const ilk = S.ben?.aktif ? MODS.find(m => m.k !== "takip" && durum(m.k).ok) : null;
+  const ey = ilk ? `<a class="linkbtn" href="#/${ilk.k}">${esc(mad(ilk.k))} başlat</a>` : planCta("linkbtn");
+  return `<div class="pc-bos"><p class="hint">${ilk ? "Henüz çalışma yok; bir aracı çalıştırdığınızda sonuç burada görünür." : "Henüz çalışma yok."}</p>${ey}</div>`;
 }
 async function panelGecmis() {
   const box = document.getElementById("son-gecmis");
@@ -1159,7 +1193,7 @@ function cekmece(ac) {
 }
 // Plan adı ve durum satırı (menü, plan kutusu ve Genel bakış selamlaması aynı metni kullanır)
 // T15 P1: Genel bakışta da konum izi var (kök, tek öğe: aria-current) — üst bar sol yarısı her rotada aynı kalıp.
-const izHtml = () => (route === "panel" ? `<nav class="crumb ck-iz" aria-label="Konum"><ol><li><span aria-current="page">${esc(mad("panel"))}</span></li></ol></nav>` : `<nav class="crumb ck-iz" aria-label="Konum"><ol><li><a href="#/panel"><span class="cr-g" aria-hidden="true">‹ </span>${esc(mad("panel"))}</a><span class="cr-s" aria-hidden="true">/</span></li><li><span aria-current="page">${esc(barAd(route))}</span></li></ol></nav>`);
+const izHtml = () => (route === "panel" ? `<nav class="crumb ck-iz" aria-label="Konum"><ol><li><span aria-current="page">${esc(mad("panel"))}</span></li></ol></nav>` : `<nav class="crumb ck-iz" aria-label="Konum"><ol><li><a href="#/panel"><span class="cr-g" aria-hidden="true">‹&nbsp;</span>${esc(mad("panel"))}</a><span class="cr-s" aria-hidden="true">/</span></li><li><span aria-current="page">${esc(barAd(route))}</span></li></ol></nav>`);
 const planEylem = b => mad(b.plan === "deneme" || !b.aktif ? "planSec" : "planDegis");
 function planBilgi(b) {
   const kalan = daysLeft(b.bitis);
@@ -1176,10 +1210,12 @@ function shell(content) {
   const odakNav = cekAcik ? document.activeElement?.closest?.(".nav a")?.getAttribute("href") || "" : "";
   const odakBar = document.activeElement?.id === "bar-t";
   const yakin = d => d.lim > 0 && d.kul / d.lim >= .8;
-  // Menü rozeti: öğe başına en çok bir (çalışıyor > plan dışı > hak doldu > hak azaldı). Süre dolduğunda rozet yok; onu durum şeridi anlatır.
+  // Menü rozeti: öğe başına en çok bir (çalışıyor > kilitli > hak doldu > hak azaldı). T16 P3: süre dolunca da her araç kilit simgesi
+  // taşır (Genel bakış kartlarıyla aynı sinyal); nedeni ve "Plan seç"i durum şeridi bir kez anlatır.
   const rozet = k => {
     const d = durum(k);
     if (JOBS[k]?.state === "run") return ["run", "Hazırlanıyor", ""];
+    if (d.neden === "sure") return ["kilit", "Plan gerekli", ic("lock", 16)];
     if (d.neden === "plan") return ["kilit", "Planınıza dahil değil", ic("lock", 16)];
     if (d.neden === "kota") return ["uyari dolu", "Hak doldu", "Dolu"];
     if (d.ok && yakin(d)) return ["uyari az", "Hakkın çoğu kullanıldı", "Az"];
@@ -1199,17 +1235,18 @@ function shell(content) {
   // hesap menüsünde ve Hesabım/Planlar'da; son 3 gün ve süre bitişi içerikteki durum şeridinde (dördüncü bar öğesi ve tekrar yok).
   // "Yeni çalışma": araç ekranında sonuç hazırken tek düğme (formu temizler; sonuç kartında tekrar yok); klasörde araç seçici.
   // T15 P1: öteki her rotada (Genel bakış, Takip, Hesabım, Planlar, Yönetim dahil) aynı yerde araç seçici — üst bar sağı rotaya göre değişmez.
-  const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Yeni çalışma: ${esc(mad(route))}" title="Formu temizleyip yeni ${esc(mad(route))} başlatın">${ic("plus", 16)}<span>Yeni<span class="yb-u"> çalışma</span></span></button>` : "";
+  const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Yeni çalışma: ${esc(mad(route))}" data-ipucu="Formu temizleyip yeni ${esc(mad(route))} başlatın" aria-describedby="yb-ip">${ic("plus", 16)}<span>Yeni<span class="yb-u"> çalışma</span></span><span id="yb-ip" hidden>Formu temizleyip yeni ${esc(mad(route))} başlatın</span></button>` : "";
   // T15 P1: aynı girdilerle yeniden çalıştırma (bu oturumda formdan gönderilmiş, tamamlanmış iş); formu doldurur, göndermez
-  const tekrarBtn = yeniBtn && FORM_SON[route] ? `<button class="btn btn-t btn-s yeni-b" type="button" data-tekrar="${route}" aria-label="Tekrar çalıştır: ${esc(mad(route))}" title="Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz">${ic("refresh", 16)}<span>Tekrar<span class="yb-u"> çalıştır</span></span></button>` : "";
+  const tekrarBtn = yeniBtn && FORM_SON[route] ? `<button class="btn btn-t btn-s yeni-b" type="button" data-tekrar="${route}" aria-label="Tekrar çalıştır: ${esc(mad(route))}" data-ipucu="Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz" aria-describedby="tb-ip">${ic("refresh", 16)}<span>Tekrar<span class="yb-u"> çalıştır</span></span><span id="tb-ip" hidden>Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz</span></button>` : "";
   const yeniVar = !yeniBtn;
   const yeniMenu = !yeniVar ? "" : `<details class="menu yeni" ${ac("yeni")}><summary class="btn btn-t btn-s" aria-label="Yeni çalışma" title="Yeni çalışma">${ic("plus", 16)}<span>Yeni çalışma</span></summary><div class="menu-p">${MODS.map(x => {
-    const q = durum(x.k), kilit = q.neden === "plan";
-    return `<a class="mi2" href="#/${kilit ? "fiyatlar" : x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b><span>${esc(x.kisa)}</span></span><span class="mq"${kilit ? ' title="Planınıza dahil değil"' : ""}>${kilit ? ic("lock", 16) + '<span class="sr">Planınıza dahil değil</span>' : q.lim < 0 ? "Sınırsız" : q.lim > 0 ? `${q.kul}/${q.lim}` : ""}</span></a>`;
+    // T16 P3: süre dolunca da kilit simgesi (menü rozeti ve Genel bakış kartıyla aynı); plan seçebilen hesapta Planlar'a gider
+    const q = durum(x.k), sure = q.neden === "sure", kilit = q.neden === "plan" || sure, kt = sure ? "Plan gerekli" : "Planınıza dahil değil";
+    return `<a class="mi2" href="#/${kilit && !(sure && b.ekip_uye) ? "fiyatlar" : x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b><span>${esc(x.kisa)}</span></span><span class="mq"${kilit ? ` title="${kt}"` : ""}>${kilit ? ic("lock", 16) + `<span class="sr">${kt}</span>` : q.lim < 0 ? "Sınırsız" : q.lim > 0 ? `${q.kul}/${q.lim}` : ""}</span></a>`;
   }).join("")}</div></details>`;
   // T15 P3: plan adı ve durumu ayrı satırda, ayraçsız — dar menüde "Profesyonel ·" gibi sarkan ayraç kalmaz; boş parça basılmaz
   const benMenu = `<details class="menu ben" ${ac("ben")}><summary class="avbtn" aria-label="Hesap menüsü" title="${esc(name)}"><span class="av" aria-hidden="true">${esc(initials(name))}</span></summary><div class="menu-p">
-      <div class="menu-u"><b>${esc(name)}</b>${b.ad ? `<span>${esc(b.email)}</span>` : ""}${planAd ? `<span>${planAd}</span>` : ""}${planDurum ? `<span>${planDurum}</span>` : ""}</div>
+      <div class="menu-u"><span class="av" aria-hidden="true">${esc(initials(name))}</span><span class="mu-t"><b>${esc(name)}</b>${b.ad ? `<span>${esc(b.email)}</span>` : ""}${planAd ? `<span>${planAd}</span>` : ""}${planDurum ? `<span>${planDurum}</span>` : ""}</span></div>
       <div class="menu-sep"></div>
       ${menuGorunum()}
       <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">${esc(mad("hesap"))}</span></a>
@@ -1224,12 +1261,11 @@ function shell(content) {
       ${nav("klasor", klasorAd(), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
-      ${navGrupH("hizmet")}
-      ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
       ${navGrupH("hesap")}
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
-      ${b.admin ? `${navGrupH("yonetici")}${nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`)}` : ""}
+      ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
+      ${b.admin ? nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`) : ""}
     </nav>
     ${darBtn()}
   </aside>
@@ -1278,11 +1314,10 @@ function errorPage() {
       ${nav("klasor", mad("klasor"), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
-      ${navGrupH("hizmet")}
-      ${nav("ozel", mad("ozel"), "zap")}
       ${navGrupH("hesap")}
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
+      ${nav("ozel", mad("ozel"), "zap")}
     </nav>
     ${darBtn()}
   </aside>
@@ -1324,23 +1359,27 @@ function pagePanel() {
   const run = MODS.filter(m => JOBS[m.k]?.state === "run");
   // Süre doldu / son 3 gün uyarısı durum şeridinde (durumSeridi). T12: sakin deneme bandı kalktı; kalan gün Plan kartında,
   // Rakip Analizi'nin açıldığı plan kilitli araç kartında yazar (aynı bilgi ikinci kez, ikinci "Plan seç" ile tekrarlanmaz)
-  const pc = planCta("linkbtn");
-  const planAlt = b.ekip_uye ? `${esc(ekipAd(b.ekip_uye))} ekibi · ` : pc ? "" : "Size özel tanımlı · ";
-  const gecer = b.aktif ? `${b.plan === "deneme" ? "Deneme bitişi" : "Geçerlilik"} <span class="num">${fmtD(b.bitis)}</span> · ${kalan} gün kaldı` : "Süre doldu · Verileriniz ve geçmişiniz korunur";
+  // T16 P3: süre dolunca neden + "Plan seç" yalnız durum şeridinde; Plan kartı olgu (bitiş tarihi) gösterir, ikinci bağlantı yok
+  const pcHam = planCta("linkbtn"), pc = b.aktif ? pcHam : "";
+  const planAlt = b.ekip_uye ? `${esc(ekipAd(b.ekip_uye))} ekibi · ` : pcHam ? "" : "Size özel tanımlı · ";
+  const gecer = `${b.plan === "deneme" ? "Deneme bitişi" : b.aktif ? "Geçerlilik" : "Bitiş"} <span class="num">${fmtD(b.bitis)}</span>${b.aktif ? `<span class="ayr"> · </span><span class="nw">${kalan} gün kaldı</span>` : ""}`;
   const card = m => {
     const d = durum(m.k), lim = d.lim, pct = lim > 0 ? Math.min(100, (d.kul / lim) * 100) : 0;
-    const tk = m.k === "takip", kilit = d.neden === "plan";
+    // T16 P3: süresi dolan hesapta her araç aynı biçimde kilitli: pasif kart, kilit simgesi, sayaç yok; kart tek tıkla Planlar'a gider
+    // (ekip üyesi plan seçemez: kart araca gider, kilitli form orada görünür)
+    const tk = m.k === "takip", sure = d.neden === "sure", kilit = d.neden === "plan" || (sure && !b.ekip_uye);
     // Kotası 0 olan modül de "0 / 0" yerine plan dışı olarak etiketlenir (bağlantı ve durum mantığı aynı)
-    const planDisi = kilit || lim === 0;
+    const planDisi = d.neden === "plan" || lim === 0;
     const st = JOBS[m.k]?.state === "run" ? `<span class="pill info mod-k" title="Hazırlanıyor"><span class="spin s"></span><span>Hazırlanıyor</span></span>`
+      : sure ? `<span class="pill mod-k" title="Plan gerekli">${ICON_LOCK}<span>Plan gerekli</span></span>`
       : planDisi ? `<span class="pill mod-k" title="Planınıza dahil değil">${ICON_LOCK}<span>Planınıza dahil değil</span></span>`
       : lim < 0 ? `<span class="pill ok">Sınırsız</span>`
-      : `<span class="mod-n num" title="${tk ? "Takipteki firma · haftalık" : "Bu ay kullanılan"}">${d.kul} / ${lim}${tk ? " firma" : ""}</span>`;
+      : `<span class="mod-n num">${d.kul} / ${lim}${tk ? " firma" : " bu ay"}${tk ? `<span class="sr">, haftalık takipte</span>` : ""}</span>`;
     const off = !d.ok && !(tk && d.neden === "kota");
-    return `<a class="card mod${off ? " off" : ""}" href="#/${kilit ? "fiyatlar" : m.k}">
+    return `<a class="card mod${off ? " off" : ""}" href="#/${kilit ? "fiyatlar" : m.k}" aria-describedby="md-${m.k}">
       <span class="mi" aria-hidden="true">${ic(m.ik, 20)}</span><h4>${esc(mad(m.k))}</h4>${st}
-      <p><span title="${esc(m.d)}">${esc(m.kisa)}</span>${kilit ? `<b>${esc(acilisPlan(m.k) || planEylem(b))}</b>` : ""}</p>
-      ${lim > 0 ? `<span class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i data-pct="${pct}"></i></span>` : ""}</a>`;
+      <p><span>${esc(m.kisa)}</span>${kilit ? `<b>${esc(sure ? planEylem(b) : acilisPlan(m.k) || planEylem(b))}</b>` : ""}</p><span id="md-${m.k}" hidden>${esc(m.d)}</span>
+      ${lim > 0 && !sure ? `<span class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i data-pct="${pct}"></i></span>` : ""}</a>`;
   };
   const devam = run.length ? `<section class="card pc" aria-labelledby="pg-devam"><div class="pc-h"><h3 id="pg-devam">Devam eden</h3><span class="mute num">${run.length}</span></div>
       <div class="rows">${run.map(m => `<div class="rw s"><span class="pc-run"><span class="spin s"></span><span>${esc(mad(m.k))}</span></span><a class="linkbtn" href="#/${m.k}">İzle</a></div>`).join("")}</div>
@@ -1359,7 +1398,7 @@ function pagePanel() {
   shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "", anaEylem)}
   <div class="stats pst">
     <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${esc(planAdi(b.plan, b.plan_ad))}</b><small class="stat-n">${planAlt}${gecer}</small></div>
-    <div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n" title="Rakip Radarı haftalık takipteki firma sayısıyla sayılır">Rakip Radarı hariç</small>` : ""}</div>
+    <div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n">Rakip Radarı hariç<span class="sr">: haftalık takipteki firma sayısıyla sayılır</span></small>` : ""}</div>
     <div class="card stat"><span class="stat-h"><span>Fireflies</span>${b.fireflies ? "" : `<a class="linkbtn" href="#/fireflies">Bağla</a>`}</span>${b.fireflies ? `<b><span class="pill ok">${ic("check", 16)}Bağlı</span></b>` : `<b class="stat-b">Bağlı değil</b>`}<small class="stat-n">${b.fireflies ? `Kayıtlar ${esc(mad("fireflies"))} için hazır` : `${esc(mad("fireflies"))} için gerekli`}</small></div>
   </div>
   <div class="pgrid">
@@ -1598,8 +1637,10 @@ function sayEk(n) {
 // kota → mevcut sınırdan yüksek (ya da sınırsız) kotalı ilk ücretli plan. Ekip üyesinde ve özel planda yok (planCta ile aynı kural).
 function ustPlan(k, d = durum(k)) {
   const b = S.ben;
-  if (!b || b.ekip_uye || b.plan === "ozel" || (d.neden !== "plan" && d.neden !== "kota")) return null;
+  if (!b || b.ekip_uye || b.plan === "ozel" || (d.neden !== "plan" && d.neden !== "kota" && d.neden !== "sure")) return null;
   const q = p => Number((p.kota || {})[k] || 0);
+  // T16 P3 · sure: aracı içeren ilk ücretli plan (mevcut ücretli plan da yenilenebilir); yalnız gösterim, plan kuralı değişmez
+  if (d.neden === "sure") return (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && Number(p.aylik_tl) > 0 && q(p) !== 0) || null;
   return (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && p.kod !== b.plan && Number(p.aylik_tl) > 0 && (d.neden === "plan" ? q(p) !== 0 : q(p) < 0 || q(p) > d.lim)) || null;
 }
 // Plan adı + Planlar sayfasındaki biçimde KDV dahil aylık fiyat + tek dokunuşla yükseltme (Planlar'da o planın fatura formu açık gelir).
@@ -1654,7 +1695,9 @@ function formAlt(k, dugme) {
     // T15 P1 · kilit mesajı ekranda bir kez: süre bitişini (neden + "Plan seç") üst şerit anlatır, burada yalnız kısa bağlam kalır;
     // plan dışı araçta neden ile açıldığı plan tek cümle olur ("Rakip Analizi, Başlangıç ve üstü planlarda açılır."), fiyat + yükseltme altında.
     const sure = d.neden === "sure" && !S.ben?.aktif, p = d.neden === "plan" ? ustPlan(k, d) : null;
-    const t = sure ? "Form kilitli; geçmiş çalışmalarınızı Son çalışmalar listesinden açabilirsiniz."
+    // T16 P3: süre dolunca form içinde neden yeniden yazılmaz (şeritte); yerinde maliyet satırı + tek tık yükseltme (ustPlanHtml) durur.
+    // Ekip üyesi plan seçemediği için ona yalnız kimin açabileceği söylenir.
+    const t = sure ? (S.ben?.ekip_uye ? "Ekip yöneticiniz planı yenilediğinde form yeniden açılır." : "")
       : p ? `${mad(k)}, ${planAdi(p.kod, p.ad)} ve üstü planlarda açılır.` : NEDEN[d.neden] ? NEDEN[d.neden](k) : "";
     const ik = d.neden === "kota" ? "alert" : "lock";
     const up = ustPlanHtml(k, d, false, !!p);
@@ -1685,6 +1728,8 @@ function toolShell(k, form, intro, right = "") {
       f.querySelectorAll("[placeholder]").forEach(i => i.removeAttribute("placeholder"));
       f.querySelectorAll("#add, #tkadd").forEach(x => (x.hidden = true));
       f.querySelectorAll(":scope>:not(.form-alt)").forEach(x => { x.inert = true; x.classList.add("kilit-ic"); });
+      // T16 P3: onay kutuları da pasif görünür (inert tek başına görünümü değiştirmez)
+      f.querySelectorAll(".kilit-ic input[type=checkbox]").forEach(c => (c.disabled = true));
     } else f.querySelectorAll("[type=submit]").forEach(b => (b.disabled = true));
   }
   // Ekranda hazır bir sonuç varken (geçmişten açılan dahil) sonucun kendi eylemi birincil kalır; formdaki yeniden çalıştır ikincile döner
@@ -1717,10 +1762,11 @@ function renderJob(k) {
   out.classList.toggle("dolu", !!j || kilit); // boş durumdaki asgari yükseklik yalnız boşken geçerli
   // T15 P1: kilitli araçta sağ panel kilidi üçüncü kez yazmaz; aracın ne üreteceğini gösteren normal boş durum (önizleme) kalır.
   if (!j) {
+    // T16 P3: kilitliyken "burada görünecek / … dk sürer" çağrısı yok; yalnız aracın ne ürettiği (önizleme) kalır
     const [, t, p] = EMPTY[k];
-    htmlYaz(out, `<div class="empty"><div class="big" aria-hidden="true">${ic(MOD[k].ik, 20)}</div><h3>${t}</h3><p>${p}</p>
+    htmlYaz(out, `<div class="empty"><div class="big" aria-hidden="true">${ic(MOD[k].ik, 20)}</div><h3>${kilit ? `${esc(mad(k))} neler hazırlar` : t}</h3><p>${p}</p>
       <ol class="steps how" aria-label="Nasıl hazırlanır">${STEPS[k].map(s => `<li>${esc(s)}</li>`).join("")}</ol>
-      <p class="hint">Genellikle ${estDk(k)} dk sürer.</p></div>`);
+      ${kilit ? "" : `<p class="hint">Genellikle ${estDk(k)} dk sürer.</p>`}</div>`);
     return;
   }
   if (j.state === "run") {
@@ -1994,7 +2040,7 @@ function payBolum() {
 }
 function payRow(x) {
   const acik = !x.paylasim_iptal, u = PAY_URL(x.paylas_id);
-  return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(x.baslik)}</span><span class="rw-m">${esc(mad(x.modul) || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
+  return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(mad(x.modul) || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
     <div class="rw-a"><span class="pill ${acik ? "ok" : ""}">${acik ? "Açık" : "Kapalı"}</span>${acik ? `<button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Linki kopyala</button>${linkBtn(u, "Aç")}<button class="btn btn-d btn-s" type="button" data-pay-kapat="${esc(x.id)}">Paylaşımı kapat</button>` : ""}</div></div>`;
 }
 async function payYukle() {
@@ -2119,7 +2165,7 @@ function pageKlasor() {
   const ekipPlan = (S.planlar || PLAN_FALLBACK).find(p => Number(p.koltuk) > 1 && p.aylik_tl);
   const ekipUst = !ekip && ekipPlan && (b.plan === "deneme" || b.plan === "baslangic" || !b.aktif);
   const ekipBtn = ekip ? "" : ekipUst
-    ? `<a class="btn btn-g btn-s" href="#/fiyatlar" data-yukselt="${esc(ekipPlan.kod)}" title="${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}">${ic("user", 16)}<span>${esc(planAdi(ekipPlan.kod, ekipPlan.ad))} planını seç</span></a>`
+    ? `<a class="btn btn-g btn-s" href="#/fiyatlar" data-yukselt="${esc(ekipPlan.kod)}" data-ipucu="${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}" aria-describedby="ekip-ip">${ic("user", 16)}<span>${esc(planAdi(ekipPlan.kod, ekipPlan.ad))} planını seç</span><span id="ekip-ip" hidden>${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}</span></a>`
     : `<a class="btn btn-g btn-s" href="#/hesap" data-hs="ekip">Ekibi yönet</a>`;
   shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
     `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Yenile" title="Yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
@@ -2164,7 +2210,7 @@ function mdHtml(src) {
 const ekNum = v => (/^\d+$/.test(String(v)) ? Number(v) : v);
 function klasorRow(x, i) {
   const o = KLASOR, acik = o.acik !== "" && String(o.acik) === String(x.id), id = esc(x.id);
-  const kimAd = o.v && o.v.ekip ? (x.ben ? "Siz" : x.kaydeden || "") : "", kim = kimAd ? ` · ${esc(kimAd)}` : ""; // T15 P3: kaydeden adı yoksa sarkan ayraç basılmaz
+  const kimAd = o.v && o.v.ekip ? (x.ben ? "Siz" : x.kaydeden || "") : "", kim = kimAd ? `<span class="ayr"> · </span><span class="nw">${esc(kimAd)}</span>` : ""; // T15 P3: kaydeden adı yoksa sarkan ayraç basılmaz
   let icerik = "";
   if (acik) {
     const t = o.ic[x.id];
@@ -2177,7 +2223,7 @@ function klasorRow(x, i) {
     ? `<span class="kl-q">Silinsin mi?</span><button class="btn btn-d btn-s" type="button" data-klasor-sil="${id}">Evet, sil</button><button class="btn btn-g btn-s" type="button" data-klasor-vazgec>Vazgeç</button>`
     : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" title="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
-    <span class="rw-b"><span class="rw-t">${esc(x.baslik)}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
+    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
 async function klasorYukle() {
@@ -2189,13 +2235,31 @@ async function klasorYukle() {
   if (o === KLASOR) klasorCiz();
 }
 function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && route === "klasor") htmlYaz(el, klasorIc()); }
+// T16 P2: Aç/Kapat yalnız ilgili satırları günceller; tetikleyici düğme yerinde kalır (odak düğmede, aria-expanded aynı düğümde değişir).
+// Satır ya da düğme bulunamazsa (silme onayı açık, liste değişmiş) tüm liste yeniden çizilir.
+function klasorSatirYenile(ids) {
+  const kap = document.getElementById("klasor-ic"), ls = KLASOR.v && Array.isArray(KLASOR.v.liste) ? KLASOR.v.liste : null;
+  if (!kap || route !== "klasor" || !ls) return klasorCiz();
+  for (const id of ids) {
+    if (id === "") continue;
+    const i = ls.findIndex(x => String(x.id) === id), btn = [...kap.querySelectorAll("[data-klasor-ac]")].find(b => b.dataset.klasorAc === id);
+    const satir = btn && btn.closest(".kl-r"), yeni = i >= 0 ? htmlParca(klasorRow(ls[i], i)).firstElementChild : null, yb = yeni && yeni.querySelector("[data-klasor-ac]");
+    if (!satir || !yb) return klasorCiz();
+    for (const a of ["aria-expanded", "aria-controls"]) { if (yb.hasAttribute(a)) btn.setAttribute(a, yb.getAttribute(a)); else btn.removeAttribute(a); }
+    btn.textContent = yb.textContent;
+    satir.querySelector(":scope > .rw-x")?.remove();
+    const x = yeni.querySelector(":scope > .rw-x");
+    if (x) satir.append(x);
+  }
+}
 async function klasorAc(id) {
   id = String(id);
-  const o = KLASOR;
+  const o = KLASOR, eski = o.acik, silVardi = o.sil !== "";
   o.sil = "";
-  if (o.acik === id) { o.acik = ""; return klasorCiz(); }
+  const ciz = ids => (silVardi ? klasorCiz() : klasorSatirYenile(ids));
+  if (o.acik === id) { o.acik = ""; return ciz([id]); }
   o.acik = id; o.icErr = "";
-  klasorCiz();
+  ciz([String(eski), id]);
   if (o.ic[id] !== undefined) return;
   try {
     const r = await erpc("app_klasor_getir", { p_id: ekNum(id) });
@@ -2206,7 +2270,7 @@ async function klasorAc(id) {
     if (String(e && e.code) === "P0002") { hataBildir(e, { metin: ekErr(e) }); KLASOR = klasorBos(); return klasorCiz(); }
     if (o.acik === id) o.icErr = ekErr(e, "Çıktı açılamadı. Biraz sonra tekrar deneyin.");
   }
-  klasorCiz();
+  klasorSatirYenile([id]);
 }
 // Silme geri alınabilir: satır hemen listeden kalkar, "Geri al" bildirimi ~6 sn açık kalır; süre bitince (ya da sayfadan
 // çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
@@ -2224,7 +2288,7 @@ function klasorSil(id, btn) {
     const r = rs[Math.min(i, rs.length - 1)];
     (r?.querySelector("button") || document.querySelector("main.main"))?.focus?.();
   }
-  const baslik = String(x.baslik || "Kayıt"), kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
+  const baslik = kAd(x.modul, x.baslik) || "Kayıt", kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
   const geriKoy = () => {
     if (o !== KLASOR || !o.v || !Array.isArray(o.v.liste)) return false;
     if (!o.v.liste.some(y => String(y.id) === id)) o.v.liste.splice(Math.min(i, o.v.liste.length), 0, x);
@@ -2910,7 +2974,8 @@ document.addEventListener("click", async e => {
   else if (t.dataset.git) {
     // Sonucun üstündeki "Klasöre kaydet / Paylaş": alttaki kutuya götürür, kutudaki ilk düğmeye odaklanır
     const s = document.getElementById(t.dataset.git);
-    if (s) { s.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); s.querySelector("button, a")?.focus({ preventScroll: true }); }
+    // T16 P3: hedef formsa (boş Son çalışmalar → "İlk çalışmayı başlat") ilk doldurulacak alana odaklanır
+    if (s) { s.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); s.querySelector(s.tagName === "FORM" ? "input:not([type=hidden]):not([type=checkbox]), textarea, select" : "button, a")?.focus({ preventScroll: true }); }
   }
   else if (t.matches(".nav a")) cekmece(false);
   else if (t.id === "seo-show" || t.id === "seo-dl") {
@@ -2923,6 +2988,7 @@ document.addEventListener("click", async e => {
     } else {
       const box = document.getElementById("seo-frame");
       if (box.firstChild) { box.replaceChildren(); t.textContent = "Raporu göster"; return; }
+      // T16: allow-same-origin + importNode yolu Berkay onayı bekliyor (DURUM.md); onaya kadar eski srcdoc yolu
       const fr = document.createElement("iframe");
       fr.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
       fr.setAttribute("title", mad("seo"));
@@ -2996,7 +3062,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key !== "Escape") return;
   // Kit Esc sırası (tek basış, tek iş): görünen ipucu → iletişim kutusu → açılır menü → çekmece → kalıcı bildirim
-  const ip = [...document.querySelectorAll(".nav a, .side-dar")].find(x => (x.matches(":hover") || x.matches(":focus-visible")) && !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
+  const ip = [...document.querySelectorAll(".nav a, .side-dar, [data-ipucu]")].find(x => (x.matches(":hover") || x.matches(":focus-visible")) && !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
   if (ip) {
     ip.setAttribute("data-gizle", "");
     const geri = () => { ip.removeAttribute("data-gizle"); ip.removeEventListener("mouseleave", geri); ip.removeEventListener("blur", geri); };
@@ -3006,6 +3072,9 @@ document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]")) return; // iletişim kutusu Esc'yi kendisi kapatır
   const dm = document.querySelector("details.menu[open]");
   if (dm) { dm.open = false; dm.querySelector("summary")?.focus(); return; }
+  // T16 P2: açık klasör çıktısı (aç/kapat açılımı) Esc ile kapanır; odak tetikleyici düğmede kalır
+  const klr = KLASOR.acik && document.activeElement && document.activeElement.closest(".kl-r"), klb = klr && klr.querySelector("[data-klasor-ac]");
+  if (klb && klb.dataset.klasorAc === String(KLASOR.acik)) { e.preventDefault(); klasorAc(KLASOR.acik); klb.isConnected ? klb.focus() : document.querySelector(`[data-klasor-ac="${CSS.escape(String(KLASOR.acik || klb.dataset.klasorAc))}"]`)?.focus(); return; }
   if (document.querySelector("#toast-hata.on") && !document.querySelector("dialog[open], .shell.open")) { hataKapat(); return; }
   cekmece(false);
 });
