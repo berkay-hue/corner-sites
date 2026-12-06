@@ -13,20 +13,23 @@
 <link href="/_a/fr/images/yaO2oRoUboEyRi1HXwHDHwBe1Q.webp" rel="icon">
 <link rel="apple-touch-icon" href="/_a/fr/images/CVipIegf1b4aKtLR23J6oqBRk.png">
 <link rel="modulepreload" href="/_a/vendor/supabase-js-2.49.4.js">
-<!-- Panel dosya sürümleri (?v) yalnız bu dosyada tutulur: tokens.css, app.css, boot.js, app.js. Dosya değişince yalnız kendi numarasını 1 artır; başka yerde ?v yok (logo ?v app.js LOGO sabitinde, görsel değişirse). -->
+<!-- Panel dosya sürümleri (?v) yalnız bu dosyada tutulur: tokens.css, boot.css, app.css, boot.js, app.js. Dosya değişince yalnız kendi numarasını 1 artır; başka yerde ?v yok (logo ?v app.js LOGO sabitinde, görsel değişirse). -->
 <link rel="preload" href="/app/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- boot.js <head> içinde, stil dosyalarından önce: elle tema (sc_tema) ilk boyamadan önce uygulanır; yükleme yedeği de buradadır. -->
-<script src="/app/boot.js?v=10"></script>
-<link rel="stylesheet" href="/app/tokens.css?v=5">
-<link rel="stylesheet" href="/app/app.css?v=43">
+<script src="/app/boot.js?v=11"></script>
+<link rel="stylesheet" href="/app/tokens.css?v=6">
+<!-- Render'ı yalnız tokens.css + boot.css (açılış ekranı) bekletir; app.css <body>'de #app'ten hemen sonra (T16 P1 LCP). -->
+<link rel="stylesheet" href="/app/boot.css?v=1">
 </head>
 <body>
-<!-- Açılış ekranı içerikli: marka adı CSS gelir gelmez boyanır (ilk anlamlı boyama / LCP app.js ve oturum verisini beklemez, T14 P3). -->
+<!-- Açılış ekranı içerikli: marka adı boot.css gelir gelmez boyanır (LCP app.css, app.js ve oturum verisini beklemez, T14 P3 / T16 P1). -->
 <div id="app"><main class="boot"><div class="boot-d" role="status"><p class="boot-m">Sales Corner</p><p class="boot-s"><span class="spin s" aria-hidden="true"></span>Panel açılıyor</p></div></main></div>
+<!-- app.css gövdede: Chrome bu bağlantıdan önceki içeriği (açılış ekranı) boyar, sonrasını ve modül betiğini dosya inene kadar bekletir (stilsiz içerik görünmez). -->
+<link rel="stylesheet" href="/app/app.css?v=44">
 <div class="toasts" id="toasts"><div class="toast err" id="toast-hata" role="alert"></div><div class="toast" id="toast-eylem" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
 <div class="sr" id="sr-durum" role="status" aria-live="polite"></div>
 <noscript><p class="ns">Sales Corner paneli için JavaScript gerekli.</p></noscript>
-<script type="module" src="/app/app.js?v=56"></script>
+<script type="module" src="/app/app.js?v=57"></script>
 </body>
 </html>

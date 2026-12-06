@@ -18,7 +18,7 @@ const admLow = s => String(s ?? "").toLocaleLowerCase("tr-TR");
 function admCsv(rows, planlar) {
   const now = Date.now();
   const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const head = ["E-posta", "Ad", "Şirket", "Durum", "Plan", "Bitiş", "Kayıt", "Son giriş", "Takip", "Bu ay kullanım", "Admin"];
+  const head = ["E-posta", "Ad", "Şirket", "Durum", "Plan", "Bitiş", "Kayıt", "Son giriş", mad("takip"), "Bu ay kullanım", "Admin"];
   const lines = rows.map(r => [r.email, r.ad, r.sirket, admDurum(r, now)[0], r.plan ? ((planlar.find(p => p.kod === r.plan) || {}).ad || r.plan) : "", r.bitis ? new Date(r.bitis).toISOString().slice(0, 10) : "", r.kayit ? new Date(r.kayit).toISOString().slice(0, 10) : "", r.son_giris ? new Date(r.son_giris).toISOString().slice(0, 16).replace("T", " ") : "", r.takip_adet ?? 0, Object.entries(r.kullanim || {}).map(([k, v]) => `${k}:${v}`).join(" "), r.admin ? "evet" : ""].map(cell).join(";"));
   const blob = new Blob(["﻿" + [head.map(cell).join(";"), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `salescorner-kullanicilar-${today()}.csv`;
@@ -91,16 +91,16 @@ async function pageAdmin() {
       const ku = Object.entries(r.kullanim || {});
       const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
       const kuUzun = ku.map(([k, v]) => `${mad(k) || k}\u00a0${v}`).join(", "); // T15 P3: dar ekranda satır "· Mesaj…" diye ayraçla başlamaz; ad ile sayı ayrılmaz
-      const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}" title="İşlemler">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${esc(r.email)}</span>` : `<b>${esc(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}</div><div class="menu-sep"></div>
-        <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}" title="${esc(r.kapali_neden || "")}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
+      const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}" title="İşlemler">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${esc(r.email)}</span>` : `<b>${esc(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span><span>${esc([r.son_giris ? `Son giriş ${fmtDT(r.son_giris)}` : "", `${mad("takip")}: ${r.takip_adet ?? 0}`].filter(Boolean).join(" · "))}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}${r.kapali && r.kapali_neden ? `<span>Kapatma nedeni: ${esc(r.kapali_neden)}</span>` : ""}</div><div class="menu-sep"></div>
+        <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
       return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n">${esc(adSir || r.email)}</span><span class="adm-e">${esc(adSir ? r.email : "Ad / şirket girilmemiş")}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}</div></td>
     <td data-l="Durum"><span class="pill ${dc}">${esc(dt)}</span></td>
     <td data-l="Plan">${r.plan ? `<span class="chip" title="${esc(planAd(r))}">${esc(planAd(r))}</span>` : "—"}</td>
-    <td class="adm-ck" data-l="Kayıt"${r.kayit ? ` title="${fmtD(r.kayit)}"` : ""}>${fmtDk(r.kayit)}</td>
-    <td data-l="Bitiş">${!r.plan ? "—" : aktif(r) ? `<span title="${fmtD(r.bitis)}">${daysLeft(r.bitis)} gün kaldı</span>` : `<span title="${fmtD(r.bitis)}">${fmtDk(r.bitis)}</span>`}</td>
-    <td class="num${ku.length ? " adm-ky" : ""}" data-l="Bu ay"${kuUzun ? ` title="${esc(kuUzun)}"` : ""}>${ku.length ? `${fmtN(top)}<span class="adm-kd">${esc(kuUzun)}</span>` : "—"}</td>
-    <td class="num" data-l="Takip">${esc(r.takip_adet ?? 0)}</td>
-    <td data-l="Son giriş"${r.son_ip ? ` title="IP: ${esc(r.son_ip)}"` : ""}>${fmtDT(r.son_giris)}</td>
+    <td class="adm-ck" data-l="Kayıt">${fmtDk(r.kayit)}</td>
+    <td data-l="Bitiş">${!r.plan ? "—" : aktif(r) ? `<span>${daysLeft(r.bitis)} gün kaldı</span>` : `<span>${fmtDk(r.bitis)}</span>`}</td>
+    <td class="num adm-cn adm-ky" data-l="Bu ay">${ku.length ? `${fmtN(top)}<span class="adm-kd">${esc(kuUzun)}</span>` : "—"}</td>
+    <td class="num adm-ct" data-l="${esc(mad("takip"))}">${esc(r.takip_adet ?? 0)}</td>
+    <td class="adm-cs" data-l="Son giriş">${fmtDT(r.son_giris)}</td>
     <td class="adm-cm">${menu}</td></tr>`;
     };
     // T14 P2: birincil iş (Plan ata) ilk ekranda. T15 P3: formlar başlıktaki "Plan ata" düğmesiyle açılan panelde (varsayılan kapalı),
@@ -118,7 +118,7 @@ async function pageAdmin() {
       <button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
       <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
       <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section></div>
-  <section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err, ADM.errKod) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">Takip</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
+  <section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err, ADM.errKod) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">${esc(mad("takip"))}</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
   ${vis.map(satir).join("") || `<tr><td colspan="9" class="adm-yok">${q ? bosAra(ADM.q, "aq") : "Henüz kayıtlı kullanıcı yok."}</td></tr>`}
   </tbody></table></div>`}</section>`;
   }

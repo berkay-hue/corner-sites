@@ -118,7 +118,7 @@ function fyBolum(t) {
     const u = safeUrl(f.url), goster = u ? (new URL(u).hostname.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "")).slice(0, 70) : "";
     const sil = FY.sil === key;
     return `<div class="fy-row" data-fy-rk="${i}">
-      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow" title="${esc(u)}">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
         <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
         : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" title="Düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" title="Kaldır">${ic("trash", 16)}</button>`}</div></div>
       <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
@@ -389,9 +389,18 @@ function pageTakip() {
         if (C.route === "takip") render();
       } catch (err) {
         busy(btn, false);
-        // 422/400: sunucu yanıtında alan adı yok; ileti formun altında kodla kalır, odak iletiye gelir (toast'a gitmez)
         const hm = hataMetni(err), dog = /^(400|422|22023|23514)$/.test(String(hm.kod));
         setMsg("tkm", "err", esc(dog ? "Sunucu bilgileri kabul etmedi. Firma adını ve rakip adreslerini kontrol edip yeniden kaydedin." : hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
+        if (dog) {
+          // T16 P3: 422/400 yanıtında alan adı yok; istemci hatayı alana eşler (hataKodIleti ile sınıflanan iletide geçen alan, yoksa firma adı):
+          // alan aria-invalid + aria-describedby alır, odak ilk hatalı alana gider. Gönderilen veri ve kurallar aynı.
+          const ham = hataKodIleti(err); // yalnız sınıflandırma (hataIzi), ekrana basılmaz
+          const dolu = k => [...box.querySelectorAll(`[data-k="${k}"]`)].find(x => x.value.trim());
+          const el = /linkedin/i.test(ham) ? dolu("linkedin") : /rss|feed/i.test(ham) ? dolu("feed") : /site|url|adres/i.test(ham) ? dolu("site") : null;
+          const rk = !el && /rakip/i.test(ham) ? box.querySelector('[data-k="firma"]') : null;
+          return void alanHatalari(f, [el ? [el, "Bu adresi kontrol edin."] : rk ? [rk, "Rakip bilgilerini kontrol edin (1–6 rakip, her biri için en az bir adres)."] : [f.tkfirma, "Firma adını ve rakip adreslerini kontrol edin."]]);
+        }
+        // Alan dışı hata (ağ, 5xx): ileti formun altında kodla kalır, odak iletiye gelir (toast'a gitmez)
         const mk = document.querySelector("#tkm .msg"); if (mk) { mk.tabIndex = -1; mk.focus(); }
       }
     };
