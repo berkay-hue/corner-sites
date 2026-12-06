@@ -12,7 +12,8 @@
 /* Yedek yüz: Inter gelene kadar yerel Arial, Inter ölçülerine ayarlı (swap anında satır/genişlik kayması ≈ 0, CLS) */
 @font-face{font-family:"Inter Yedek";src:local("Arial"),local("ArialMT"),local("Helvetica"),local("Liberation Sans");size-adjust:107.4%;ascent-override:90.2%;descent-override:22.48%;line-gap-override:0%}
 :root{
-  color-scheme:light dark;
+  color-scheme:light; /* koyu bloklar color-scheme:dark verir; index.html color-scheme meta'sı CSS'ten önceki kanvası taşır */
+  --focus-w:2px; /* odak halkası kalınlığı; prefers-contrast:more'da 3px */
   --r-s:6px;--r:10px;--r-l:12px;
   --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-ctl:40px;--h-ctl-s:32px;--h-row:44px;--pad-dokun:12px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
   /* Tip ölçeği (kit §1.3): 12/16, 13/20, 14/20, 16/24, 20/28, 24/32 (sayfa h1, tek), 32/40 (yalnız tek ana KPI, .ck-kpi--ana). Tek aile Inter; başlık ve KPI 600. */
@@ -44,51 +45,89 @@
 /* Sayfa yan boşluğu (--px) ekran genişliğine göre: ≤1279 px 24, ≤860 px 16 (önceden app.css içindeydi; token tek kaynak). */
 @media (max-width:1279px){:root{--px:24px}}
 @media (max-width:860px){:root{--px:16px}}
+/* Yoğunluk (T14 P3; kit STANDART §1.4): Rahat varsayılan, değerler önceki sabitlerle birebir (görünüm değişmez).
+   Yoğun kip html[data-yogunluk=sik] (boot.js, localStorage sc_yogunluk; kit adı data-density de konur): boşluk, kart iç boşluğu ve satırlar sıkışır;
+   yazı boyu ve denetim (düğme/alan) boyu değişmez. Satır 32 px yalnız ince işaretçide; dokunmatikte satır ≥ 44 (WCAG 2.5.5, kit "dokunmatik + sık 44").
+   app.css bu ölçüleri yalnız --yg-… tokenlarıyla kullanır: .wrap üst/alt, .ph altı, ızgara aralıkları, kart/istatistik iç boşluğu, tablo ve .rw satırları. */
+:root{
+  --yg-wrap-ust:var(--ck-s24);--yg-wrap-alt:var(--ck-s48); /* .wrap üst / alt boşluk */
+  --yg-ph-alt:var(--ck-s16);                               /* sayfa başlığı altı */
+  --yg-ara:var(--ck-s16);--yg-ara-l:var(--ck-s24);        /* kart ızgarası, yan sütun, .stack / panel ızgarası, istatistik şeridi altı, .stack.l */
+  --yg-kart:var(--ck-s16);                                 /* kart ve satır yatay iç boşluğu (.mod, .stat, .rw, .pc-*) */
+  --yg-stat-y:var(--ck-s14);                               /* istatistik hücresi dikey iç boşluğu */
+  --yg-satir:var(--h-row);--yg-th:36px;--yg-td-y:var(--ck-s6); /* tablo: satır, başlık satırı, hücre dikey boşluğu */
+  --yg-rw:52px;--yg-rw-dokun:56px;--yg-rw-y:var(--ck-s8);  /* liste satırı (.rw): ince işaretçi / dokunmatik, dikey boşluk */
+}
+@media (max-width:860px){:root{--yg-wrap-ust:var(--ck-s20)}}
+:root[data-yogunluk=sik]{
+  --yg-wrap-ust:var(--ck-s16);--yg-wrap-alt:var(--ck-s32);--yg-ph-alt:var(--ck-s12);
+  --yg-ara:var(--ck-s12);--yg-ara-l:var(--ck-s16);--yg-kart:var(--ck-s12);--yg-stat-y:var(--ck-s8);
+  --yg-satir:32px;--yg-th:32px;--yg-td-y:var(--ck-s4);
+  --yg-rw:40px;--yg-rw-dokun:var(--h-row);--yg-rw-y:var(--ck-s4);
+}
+@media (pointer:coarse){:root[data-yogunluk=sik]{--yg-satir:var(--h-row)}}
 /* Az hareket: kit gibi süre tokenları 1 ms'ye iner (app.css'teki genel kural ayrıca animasyonu kapatır). */
 @media (prefers-reduced-motion:reduce){:root{--ck-t-1:1ms;--ck-t-2:1ms;--ck-t-3:1ms;--ck-t-4:1ms}}
-/* Renk tokenları (açık). .odm (iyzico ödeme kutusu) her temada açık yüzey kalır: aynı tokenlar orada da tanımlanır, koyu blok yalnız <html>'i ezer. */
+/* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).
+   .odm (iyzico ödeme kutusu) her temada açık kalır: aynı tokenlar orada da tanımlanır, koyu bloklar yalnız <html>'i ezer.
+   Eşik: metin ≥ 4.5 (+0.3 pay), arayüz çizgisi/işaret ≥ 3 (+0.3), hover/seçili yüzey farkı |ΔL| ≥ 3 (OKLCH). Açıkta seçili durumu --acc-mark çizgisi taşır (--sel = beyaz). */
 :root,.odm{
-  --surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
-  /* Tarayıcı çubuğu rengi: index.html <meta name="theme-color"> ve boot.js aynı değeri yazar (meta CSS okumaz, ilk boyamadan önce gerekir) */
-  --theme-color:#f7f8fa;
-  --fg:#0f172a;--fg-2:#334155;--mute:#586474;--soft:#8a94a6;
-  --line:#d8dde5;--line-strong:#7b8597;
-  /* Vurgu (K11) #ffb71b: --acc dolgu, --acc-ink dolgu üstü metin, --acc-text açık zeminde bağlantı/metin, --acc-mark ince grafik (ölçer, sekme çizgisi, kenar), --focus odak halkası */
-  --acc:#ffb71b;--acc-hover:#f5a800;--acc-ink:#1f1600;--acc-text:#9a5f00;--acc-mark:#be7b00;
-  --acc-soft:#fff4d6;--acc-soft-hover:#ffe9b0;--acc-on-soft:#6b4400;--acc-soft-line:#a87500;
-  /* Odak halkası nötr mavi (markadan bağımsız, seçili amber çerçeveden ayırt edilir; kit --ck-focus). Bağlantı mürekkep + çizgi (amber değil). */
-  --focus:#1d4ed8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);
-  --info:#1d4ed8;--info-soft:#eff5ff;--info-on-soft:#1e40af;
-  --bg:#ffffff;--tonal:var(--surface-3);--tonal-hover:#e3e7ee;--tonal-press:#d6dce6;--acc-press:#e69d00;
-  --ok:#15803d;--ok-soft:#ecfdf3;--ok-on-soft:#166534;
-  --warn:#c2410c;--warn-soft:#fff7ed;--warn-on-soft:#9a3412;
-  --bad:#dc2626;--bad-soft:#fef2f2;--bad-soft-hover:#fde5e5;--bad-on-soft:#b91c1c;--bad-fill:#dc2626;
+  --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
+  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
+  --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
+  --theme-color:var(--chrome);
+  --fg:#0f172a;--fg-2:#334155;--mute:#586474;--soft:#8a94a6;--line:#d8dde5;--line-strong:#76808f;
+  /* Vurgu (K11) #ffb71b: --acc dolgu, --acc-ink dolgu üstü metin, --acc-text metin/bağlantı (sabit #8a5700), --acc-mark ince grafik (seçili çizgi, ölçer), --focus odak halkası */
+  --acc:#ffb71b;--acc-hover:#f5a800;--acc-ink:#1f1600;--acc-text:#8a5700;--acc-mark:#a86f00;--acc-soft:#fff4d6;--acc-soft-hover:#ffe9b0;--acc-on-soft:#6b4400;
+  --focus:#1d4ed8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#eff5ff;--info-on-soft:#1e40af;
+  --tonal:var(--surface-3);--tonal-hover:#e3e7ee;--tonal-press:#d6dce6;--acc-press:#e69d00;
+  --ok:#15803d;--ok-soft:#ecfdf3;--ok-on-soft:#166534;--warn:#c2410c;--warn-soft:#ffede5;--warn-on-soft:#9a3412;
+  --bad:#dc2626;--bad-soft:#fef2f2;--bad-soft-hover:#fde5e5;--bad-on-soft:#b91c1c;
   --toast-bg:#0f172a;--toast-fg:#f8fafc;--toast-hover:#26324a;--ok-ico:#4ade80;--err-ico:#fca5a5;
   --scrim:rgba(15,23,42,.4);--nav-hint:rgba(15,23,42,.2);--nav-hint-0:rgba(15,23,42,0);
   --logo-zemin:#fff;
-  --sh:0 1px 2px rgba(15,23,42,.05);--sh-2:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);--sh-pop:0 8px 24px rgba(15,23,42,.12),0 0 0 1px var(--line);--sh-l:var(--sh-pop);
-  --ring:0 0 0 3px rgba(29,78,216,.22);
+  --sh:0 1px 2px rgba(15,23,42,.05);--sh-2:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);--sh-pop:0 8px 24px rgba(15,23,42,.12);
 }
 .odm{color-scheme:light;color:var(--fg)}
-/* Koyu tema: DESIGN §3.2. Gölge yerine kenar çizgisi (--sh-pop içindeki 1px). Koyu tokenlar TEK blokta:
-   elle Koyu → html[data-theme=koyu]; Sistem → boot.js işletim sistemi koyuysa html[data-sistem=koyu] koyar (ilk boyamadan önce, OS değişince anında); elle Açık bu bloğu dışlar. */
+/* Yüksek karşıtlık tercihi (prefers-contrast: more): ikincil metin ve çizgiler güçlenir, odak halkası 3 px. :root ×4 (0,4,0) koyu blokları (en çok 0,3,0) yener; .odm adası da kapsanır. */
+@media (prefers-contrast:more){:root:root:root:root,.odm{--mute:var(--fg-2);--soft:var(--fg-2);--line:var(--line-strong);--line-ctrl:var(--line-strong);--focus-w:3px}}
+/* Koyu tema (DESIGN §3.2): gölge yerine kenar çizgisi (--ust-kenar); yüzeyler açıklık merdiveniyle ayrılır.
+   OKLCH L: bg 16.7 < surface-2 18.1 < surface 19.9 < chrome 22 < pop 25.4 < surface-3 = hover 26.4 < sel 29.6 < seg-thumb 30.8 < hover-raised 31.6.
+   Yalnız ekran (@media screen): baskı her temada açık çıkar. Elle Koyu → html[data-theme=koyu]; Sistem → boot.js OS koyuysa html[data-sistem=koyu]
+   koyar (ilk boyamadan önce, OS değişince anında); elle Açık iki bloğu da dışlar. İkinci blok JS'siz yedektir (boot.js çalışmazsa OS'u izler):
+   gövdesi birincisiyle BİREBİR AYNI olmalı (TEMA-PLAN test 1 doğrular). Kural: --line-strong'u --sel/--seg-thumb/--hover-raised/--tonal-hover üstünde kenar olarak çizme (< 3.3). */
 :root[data-theme=acik]{color-scheme:light}
-:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
+@media screen{:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
   color-scheme:dark;
-  --bg:#0c0f13;--surface:#12161c;--surface-2:#161b22;--surface-3:#1f2530;--chrome:var(--surface-2);--pop:#1d232c;--theme-color:#14181f;
-  --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;
-  --line:#2e3644;--line-strong:#646f82;
-  --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;
-  --acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;--acc-soft-line:#8f6a2a;
-  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info:#60a5fa;--info-soft:#0f1e33;--info-on-soft:#93c5fd;--tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
-  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;
-  --warn:#ff8a5c;--warn-soft:#2a1712;--warn-on-soft:#ffb59c;
-  --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;--bad-fill:#dc2626;
-  --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;
-  --sh:0 1px 2px rgba(0,0,0,.35);--sh-2:inset 0 1px 0 rgba(255,255,255,.04),0 4px 12px rgba(0,0,0,.45);--sh-pop:inset 0 1px 0 rgba(255,255,255,.05),0 12px 32px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);--sh-l:var(--sh-pop);
-  --ring:0 0 0 3px rgba(138,180,248,.3);
-  --ok-ico:#15803d;--err-ico:#b91c1c;
-  --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);
-  --logo-zemin:#f4f6f9;
-}
+  --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
+  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  --theme-color:var(--chrome);
+  --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
+  --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
+  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
+  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#ff8a5c;--warn-soft:#2a1712;--warn-on-soft:#ffb59c;
+  --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
+  --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
+  --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
+  --sh:none;--sh-2:none;--sh-pop:0 12px 32px rgba(0,0,0,.5);
+}}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme=acik]){
+  color-scheme:dark;
+  --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
+  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  --theme-color:var(--chrome);
+  --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
+  --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
+  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
+  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#ff8a5c;--warn-soft:#2a1712;--warn-on-soft:#ffb59c;
+  --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
+  --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
+  --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
+  --sh:none;--sh-2:none;--sh-pop:0 12px 32px rgba(0,0,0,.5);
+}}
 }

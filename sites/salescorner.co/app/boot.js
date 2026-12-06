@@ -10,31 +10,49 @@ b.setAttribute('aria-label','Panel yüklenemedi');while(b.firstChild)b.removeChi
 window.__appBootFail=fail;setTimeout(fail,12000);
 /* Satır içi onerror yerine: betik dosyası yüklenemezse (hata olayı kabarcıklanmaz, yakalama evresinde dinlenir) */
 window.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/\/app\/app\.js|supabase-js/.test(t.src||''))fail();},true);})();
-/* Elle tema (Açık / Koyu / Sistem): <head> içinde, ilk boyamadan önce çalışır; yanlış temalı kare olmaz.
-   localStorage 'sc_tema' = acik | koyu | sistem (yok/bozuk = sistem). html[data-theme] yalnız acik/koyu'da konur.
-   theme-color meta'ları ve koyu logo <source media>'sı seçime eşitlenir. app.js window.__scTema'yı kullanır. */
-(function(){var K='sc_tema',d=document.documentElement,mq=null;try{mq=window.matchMedia('(prefers-color-scheme: dark)');}catch(e){}
-function gecerli(t){return t==='acik'||t==='koyu'?t:'sistem';}
-function oku(){try{return gecerli(localStorage.getItem(K));}catch(e){return 'sistem';}}
-function koyuMu(t){return t==='koyu'||(t==='sistem'&&!!(mq&&mq.matches));}
-function logoMedia(t){return t==='koyu'?'all':t==='acik'?'not all':'(prefers-color-scheme: dark)';}
-var cur='sistem';
-function uygula(t){t=gecerli(t);cur=t;
+/* Tema (Açık / Koyu / Sistem) — kit tema-boot 1.3 anlamıyla. <head> içinde, stil dosyalarından ÖNCE, eşzamanlı çalışır; yanlış temalı kare olmaz.
+   localStorage 'sc_tema' = acik | koyu; Sistem seçilince anahtar silinir (yok/bozuk = sistem).
+   <html>: data-theme yalnız acik/koyu'da; data-sistem (OS aynası, koyu|acik) her zaman; data-tema-secim = acik|koyu|sistem.
+   Renk tek kaynak tokens.css --theme-color (= --chrome): CSS yüklenince hesaplanan değer okunur; yüklenmeden önce index.html
+   meta içerikleri kullanılır (ikisi aynı olmalı, test 3). color-scheme meta'sı seçime eşitlenir (CSS'ten önceki kanvas).
+   Olaylar: window 'sc-tema' (detail = seçim; geriye uyum) + document 'ck-tema' (detail = {secim, koyu}; kit).
+   API: window.__scTema = window.ckTema { al, kaydet, uygula, koyuMu, logoMedia, anahtar }. */
+(function(){var K='sc_tema',d=document.documentElement,mq=null,cur='sistem',metalar=null;
+try{mq=window.matchMedia('(prefers-color-scheme: dark)');}catch(e){}
+function normal(v){v=String(v==null?'':v).trim().toLowerCase(); /* lint-izin: ASCII depolama değeri (acik/koyu/light/dark) */
+return v==='acik'||v==='light'?'acik':v==='koyu'||v==='dark'?'koyu':'sistem';}
+function oku(){try{return normal(localStorage.getItem(K));}catch(e){return 'sistem';}}
+function osKoyu(){return !!(mq&&mq.matches);}
+function koyuMu(t){return t==='koyu'||(t==='sistem'&&osKoyu());}
+function logoMedia(t){return t==='koyu'?'screen':t==='acik'?'not all':'screen and (prefers-color-scheme: dark)';}
+function metaTopla(){if(metalar)return metalar;metalar=[];var l=document.querySelectorAll('meta[name="theme-color"]'),i;
+for(i=0;i<l.length;i++)metalar.push({el:l[i],icerik:l[i].getAttribute('content')||'',medya:l[i].getAttribute('media')||''});return metalar;}
+function metaRengi(koyu){var ml=metaTopla(),i;for(i=0;i<ml.length;i++)if((ml[i].medya.indexOf('dark')!==-1)===koyu)return ml[i].icerik;return '';}
+function tokenRengi(){try{return (getComputedStyle(d).getPropertyValue('--theme-color')||'').trim();}catch(e){return '';}}
+function metaUygula(){var ml=metaTopla(),k=koyuMu(cur),renk=cur==='sistem'?'':(tokenRengi()||metaRengi(k)),i,o;
+for(i=0;i<ml.length;i++){o=ml[i];if(!renk){o.el.setAttribute('content',o.icerik);if(o.medya)o.el.setAttribute('media',o.medya);}else{o.el.setAttribute('content',renk);o.el.removeAttribute('media');}}
+var c=document.querySelector('meta[name="color-scheme"]');if(c)c.setAttribute('content',cur==='sistem'?'light dark':k?'dark':'light');}
+function uygula(t){t=normal(t);cur=t;d.setAttribute('data-sistem',osKoyu()?'koyu':'acik');
 if(t==='sistem')d.removeAttribute('data-theme');else d.setAttribute('data-theme',t);
-d.setAttribute('data-sistem',mq&&mq.matches?'koyu':'acik'); /* tokens.css tek koyu blok: Sistem'de OS koyusunu bu öznitelik taşır */
-var m=document.querySelectorAll('meta[name="theme-color"]'),i,md;
-for(i=0;i<m.length;i++){md=m[i].getAttribute('media')||'';m[i].setAttribute('content',t==='acik'?'#f7f8fa':t==='koyu'?'#14181f':/dark/.test(md)?'#14181f':'#f7f8fa');}
-var s=document.querySelectorAll('source[data-logo-koyu]');for(i=0;i<s.length;i++)s[i].setAttribute('media',logoMedia(t));
+d.setAttribute('data-tema-secim',t);metaUygula();
+var s=document.querySelectorAll('source[data-logo-koyu]'),i;for(i=0;i<s.length;i++)s[i].setAttribute('media',logoMedia(t));
 return t;}
-function kaydet(t){t=uygula(t);try{localStorage.setItem(K,t);}catch(e){}
-try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:t}));}catch(e){}return t;}
+function yay(){try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:cur}));}catch(e){}
+try{document.dispatchEvent(new CustomEvent('ck-tema',{detail:{secim:cur,koyu:koyuMu(cur)}}));}catch(e){}}
+/* Geçiş bastırma: tema değişirken html[data-tema-gecis] konur (app.css transition:none), stil hemen hesaplatılır, iki kare sonra kalkar; renkler kademeli kaymaz. */
+function sessiz(f){d.setAttribute('data-tema-gecis','');f();try{void getComputedStyle(d).color;}catch(e){}
+var r=window.requestAnimationFrame?function(c){window.requestAnimationFrame(c);}:function(c){setTimeout(c,16);};
+r(function(){r(function(){d.removeAttribute('data-tema-gecis');});});}
+function kaydet(t){t=normal(t);sessiz(function(){uygula(t);});try{if(t==='sistem')localStorage.removeItem(K);else localStorage.setItem(K,t);}catch(e){}yay();return t;}
 uygula(oku());
-/* Sistem seçiliyken işletim sistemi teması anında izlenir (html[data-sistem] her değişimde güncellenir; meta/logo/arayüz yeniden eşitlenir). */
-function osDegisti(){d.setAttribute('data-sistem',mq&&mq.matches?'koyu':'acik');if(cur!=='sistem')return;uygula('sistem');try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:'sistem'}));}catch(e){}}
+/* Sistem seçiliyken OS teması anında izlenir; data-sistem her değişimde güncellenir. */
+function osDegisti(){d.setAttribute('data-sistem',osKoyu()?'koyu':'acik');if(cur!=='sistem')return;sessiz(function(){uygula('sistem');});yay();}
 if(mq){if(mq.addEventListener)mq.addEventListener('change',osDegisti);else if(mq.addListener)mq.addListener(osDegisti);}
-/* Başka sekmede değişirse bu sekme de uyar. */
-window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());try{window.dispatchEvent(new CustomEvent('sc-tema',{detail:cur}));}catch(x){}}});
-window.__scTema={al:function(){return cur;},kaydet:kaydet,uygula:uygula,koyuMu:function(){return koyuMu(cur);},logoMedia:function(){return logoMedia(cur);}};})();
+/* Başka sekmede değişirse (ya da localStorage.clear(): e.key===null) bu sekme de uyar. */
+window.addEventListener('storage',function(e){if(e.key!==K&&e.key!==null)return;var t=oku();if(t===cur)return;sessiz(function(){uygula(t);});yay();});
+/* CSS yüklenince meta'ları hesaplanan --theme-color'a çek (DOMContentLoaded CSS'i beklemeyebilir; load bekler). */
+document.addEventListener('DOMContentLoaded',metaUygula);window.addEventListener('load',metaUygula);
+window.__scTema=window.ckTema={al:function(){return cur;},kaydet:kaydet,uygula:uygula,koyuMu:function(t){return koyuMu(t?normal(t):cur);},logoMedia:function(){return logoMedia(cur);},anahtar:K};})();
 /* Sol menü daraltma (P11 · paket 3): localStorage 'sc_menu' = dar ise html[data-menu=dar] ilk boyamadan önce konur; menü kayarak açılmaz.
    Yalnız geniş masaüstünde (CSS ≥1280) etkilidir; ray (861–1279) ve mobil çekmecede öznitelik yok sayılır. app.js window.__scMenu'yü kullanır. */
 (function(){var K='sc_menu',d=document.documentElement;
@@ -44,4 +62,16 @@ function oku(){try{return localStorage.getItem(K)==='dar';}catch(e){return false
 function kaydet(dar){uygula(!!dar);try{if(dar)localStorage.setItem(K,'dar');else localStorage.removeItem(K);}catch(e){}return !!dar;}
 uygula(oku());
 window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());try{window.dispatchEvent(new CustomEvent('sc-menu',{detail:darMi()}));}catch(x){}}});
-window.__scMenu={darMi:darMi,kaydet:kaydet};})();
+window.__scMenu={darMi:darMi,kaydet:kaydet,anahtar:K};window.ckMenu=window.__scMenu;})();
+/* Yoğunluk (T14 P3): Rahat (varsayılan, görünüm değişmez) / Yoğun. localStorage 'sc_yogunluk' = sik ise ilk boyamadan önce
+   html[data-yogunluk=sik] (uygulama) ve html[data-density=sik] (kit STANDART §1.4 adı) konur; Rahat seçilince anahtar silinir.
+   Değerler tokens.css --yg-* (tek kaynak). Olay: window 'sc-yogunluk' (detail = yoğun mu; kaydet ve başka sekme). API: window.__scYogunluk = window.ckYogunluk. */
+(function(){var K='sc_yogunluk',d=document.documentElement;
+function sikMi(){return d.getAttribute('data-yogunluk')==='sik';}
+function uygula(sik){if(sik){d.setAttribute('data-yogunluk','sik');d.setAttribute('data-density','sik');}else{d.removeAttribute('data-yogunluk');d.removeAttribute('data-density');}return sik;}
+function oku(){try{return localStorage.getItem(K)==='sik';}catch(e){return false;}}
+function yay(){try{window.dispatchEvent(new CustomEvent('sc-yogunluk',{detail:sikMi()}));}catch(x){}}
+function kaydet(sik){sik=!!sik;uygula(sik);try{if(sik)localStorage.setItem(K,'sik');else localStorage.removeItem(K);}catch(e){}yay();return sik;}
+uygula(oku());
+window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());yay();}});
+window.__scYogunluk={sikMi:sikMi,kaydet:kaydet,anahtar:K};window.ckYogunluk=window.__scYogunluk;})();

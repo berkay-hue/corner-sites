@@ -2,7 +2,7 @@
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
 let ARA_T = 0; // yönetim aramasının bekleme zamanlayıcısı
-const { $app, PLAN_FALLBACK, S, busy, daysLeft, esc, fmtD, fmtDT, fmtN, hataKutu, ic, loadPlanlar, mad, ph, planAdi, redirectTo, rpc, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, toast, today, trErr, hataBildir, alanHatalari } = C;
+const { $app, PLAN_FALLBACK, S, busy, daysLeft, esc, fmtD, fmtDT, fmtN, hataKutu, ic, loadPlanlar, mad, ph, planAdi, redirectTo, rpc, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, toast, today, trErr, hataBildir, alanHatalari, htmlEkle } = C;
 // ---------- Yönetim (yalnızca admin) ----------
 const admBos = () => ({ rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false, olay: null, olayErr: "", olayYuk: false, oq: "", kapat: "" });
 let ADM = admBos();
@@ -12,7 +12,7 @@ const admDurum = (r, now) => {
   if (!r.onayli) return ["E-posta onaysız", "warn"];
   if (!r.plan) return ["Hesap açılmadı", ""];
   if (new Date(r.bitis) <= now) return ["Süresi doldu", "bad"];
-  return r.plan === "deneme" ? ["Denemede", "acc"] : ["Ücretli", "ok"];
+  return r.plan === "deneme" ? ["Denemede", "info"] : ["Ücretli", "ok"];
 };
 const admLow = s => String(s ?? "").toLocaleLowerCase("tr-TR");
 function admCsv(rows, planlar) {
@@ -39,7 +39,8 @@ async function pageAdmin() {
   const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", rows ? `<span class="adm-say">${fmtN(rows.length)}</span>` : "")}${tab("ilt", "İletişim formları", yeniSay ? `<span class="pill info">${fmtN(yeniSay)} yeni</span>` : "")}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}</div>
   <div class="adm-bar">${arac}<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button></div></div>`;
   const spin = sk(5, { s: true, sr: "Liste yükleniyor…", cls: "isk-card" });
-  const admHata = (baslik, metin) => `<div class="res-b">${hataKutu({ baslik, metin, yenile: "data-adm-yenile" })}</div>`;
+  // T14 P1: kutuda "Kod:" satırı (HTTP durumu ya da veritabanı kodu; bildirimle aynı biçim)
+  const admHata = (baslik, metin, kod) => `<div class="res-b">${hataKutu({ baslik, metin, yenile: "data-adm-yenile", kod })}</div>`;
   // Boş-filtre: arama sonucu boşsa neyin arandığı ve tek dokunuşla aramayı temizleme (liste boş-ilkten ayrı metin)
   const bosAra = (q, id) => `<span class="adm-bos">"${esc(q)}" ile eşleşen kayıt yok.<button type="button" class="btn btn-g btn-s" data-ara-temizle="${id}">Aramayı temizle</button></span>`;
   let body;
@@ -54,14 +55,14 @@ async function pageAdmin() {
       <p class="hint adm-hint">Yasaklı ağdan gelen kullanıcılar uygulamayı kullanamaz; yöneticiler etkilenmez. En geniş aralık IPv4'te /16, IPv6'da /32.</p></form>
     ${ADM.olayErr ? "" : !ol ? "" : (ol.ban || []).length ? `<h4 class="adm-h4">Yasaklı IP'ler (${fmtN(ol.ban.length)})</h4><div class="scroll-x adm-sx"><table class="tbl"><thead><tr><th>IP / aralık</th><th>Neden</th><th>Ekleyen</th><th>Tarih</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>${ol.ban.map(b => `<tr><td><code>${esc(b.ip)}</code></td><td>${esc(b.neden || "—")}</td><td class="adm-m">${esc(b.ekleyen || "—")}</td><td class="adm-m adm-nw">${fmtDT(b.olusturma)}</td><td class="adm-ta"><button class="btn btn-g btn-s" type="button" data-ipac="${esc(b.ip)}">Yasağı kaldır</button></td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok adm-yok-t">Yasaklı IP yok.</p>`}</section>
   <section class="card adm-kart"><div class="res-h"><h3>IP adresleri (son 30 gün)</h3><form class="adm-f adm-ara" id="oqf" data-sk-noform><input class="in" id="oq" aria-label="IP kayıtlarında ara" placeholder="Ara: e-posta, IP, ayrıntı" value="${esc(ADM.oq)}"><button class="btn btn-g btn-s" type="submit">Ara</button></form></div>
-    ${ADM.olayErr ? admHata("IP kayıtları yüklenemedi", ADM.olayErr) : !ol ? spin : (ol.ipler || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>IP</th><th>Hesap</th><th class="num">Kayıt</th><th>Son görülme</th><th>Kullanıcılar</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>${ol.ipler.map(x => `<tr><td class="adm-nw"><code>${esc(x.ip)}</code>${x.yasakli ? ` <span class="pill bad">Yasaklı</span>` : ""}</td><td>${x.hesap > 1 ? `<span class="pill warn">${fmtN(x.hesap)} hesap</span>` : fmtN(x.hesap)}</td><td class="adm-m num">${fmtN(x.olay)}</td><td class="adm-m adm-nw">${fmtDT(x.son)}</td><td class="adm-m">${(x.emailler || []).map(esc).join("<br>")}${x.hesap > (x.emailler || []).length ? `<br><span class="adm-sub">+${fmtN(x.hesap - x.emailler.length)} daha</span>` : ""}</td><td class="adm-ta">${x.yasakli ? "" : `<button class="btn btn-g btn-s" type="button" data-ipban="${esc(x.ip)}">Yasakla</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz IP kaydı yok. Kullanıcılar uygulamayı kullandıkça burada görünür."}</p></div>`}</section>
+    ${ADM.olayErr ? admHata("IP kayıtları yüklenemedi", ADM.olayErr, ADM.olayKod) : !ol ? spin : (ol.ipler || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>IP</th><th>Hesap</th><th class="num">Kayıt</th><th>Son görülme</th><th>Kullanıcılar</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>${ol.ipler.map(x => `<tr><td class="adm-nw"><code>${esc(x.ip)}</code>${x.yasakli ? ` <span class="pill bad">Yasaklı</span>` : ""}</td><td>${x.hesap > 1 ? `<span class="pill warn">${fmtN(x.hesap)} hesap</span>` : fmtN(x.hesap)}</td><td class="adm-m num">${fmtN(x.olay)}</td><td class="adm-m adm-nw">${fmtDT(x.son)}</td><td class="adm-m">${(x.emailler || []).map(esc).join("<br>")}${x.hesap > (x.emailler || []).length ? `<br><span class="adm-sub">+${fmtN(x.hesap - x.emailler.length)} daha</span>` : ""}</td><td class="adm-ta">${x.yasakli ? "" : `<button class="btn btn-g btn-s" type="button" data-ipban="${esc(x.ip)}">Yasakla</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz IP kaydı yok. Kullanıcılar uygulamayı kullandıkça burada görünür."}</p></div>`}</section>
   <section class="card"><div class="res-h"><h3>Kim ne yaptı</h3></div>
-    ${ADM.olayErr ? "" : !ol ? spin : (ol.olay || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>${ol.olay.map(o => `<tr><td class="adm-m adm-nw">${fmtDT(o.zaman)}</td><td class="adm-m">${esc(o.email || "—")}</td><td><span class="pill ${/^yonetim/.test(o.olay) ? "acc" : ""}">${esc(olAd(o.olay))}</span></td><td class="adm-m">${esc(o.detay || "—")}</td><td class="adm-m"><code>${esc(o.ip || "—")}</code>${o.ua ? `<br><span class="adm-sub adm-ua" title="${esc(o.ua)}">${esc(String(o.ua).slice(0, 60))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="hint adm-not">Son 300 kayıt. Kayıtlar 12 ay saklanır, sonra otomatik silinir.</p>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz kayıt yok."}</p></div>`}</section>`;
+    ${ADM.olayErr ? "" : !ol ? spin : (ol.olay || []).length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>${ol.olay.map(o => `<tr><td class="adm-m adm-nw">${fmtDT(o.zaman)}</td><td class="adm-m">${esc(o.email || "—")}</td><td><span class="pill ${/^yonetim/.test(o.olay) ? "info" : ""}">${esc(olAd(o.olay))}</span></td><td class="adm-m">${esc(o.detay || "—")}</td><td class="adm-m"><code>${esc(o.ip || "—")}</code>${o.ua ? `<br><span class="adm-sub adm-ua" title="${esc(o.ua)}">${esc(String(o.ua).slice(0, 60))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div><p class="hint adm-not">Son 300 kayıt. Kayıtlar 12 ay saklanır, sonra otomatik silinir.</p>` : `<div class="res-b"><p class="adm-yok">${ADM.oq ? "Sonuç yok." : "Henüz kayıt yok."}</p></div>`}</section>`;
   } else if (ADM.tab === "mail") {
     const ml = ADM.mail, TUR = { d1: "1. gün · hoş geldiniz", d7: "7. gün · yarı yol", d12: "12. gün · 2 gün kaldı", d14: "14. gün · son gün" };
     const turAd = t => TUR[t] || t;
     body = `<section class="card"><div class="res-h"><h3>Deneme hatırlatma e-postaları</h3></div>
-    ${ADM.mailErr ? admHata("E-posta kayıtları yüklenemedi", ADM.mailErr) : !ml ? spin : `<div class="res-b">
+    ${ADM.mailErr ? admHata("E-posta kayıtları yüklenemedi", ADM.mailErr, ADM.mailKod) : !ml ? spin : `<div class="res-b">
       <p class="adm-p">Her gün 07:05 UTC'de (10:05 TSİ) deneme planındaki kullanıcılara 1., 7., 12. ve 14. günde birer e-posta gider; aynı e-posta ikinci kez gönderilmez. Hatırlatmalardan çıkan: <b>${fmtN(ml.cikan || 0)}</b></p>
       <h4 class="adm-h4 adm-h4-i">Bugünkü adaylar (${fmtN((ml.aday || []).length)})</h4>
       ${(ml.aday || []).length ? `<div class="scroll-x adm-sx"><table class="tbl"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Deneme günü</th></tr></thead><tbody>${ml.aday.map(a => `<tr><td>${esc(a.email)}</td><td>${esc(turAd(a.tur))}</td><td>${esc(a.gun)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Bugün gönderilecek hatırlatma yok.</p>`}
@@ -72,7 +73,7 @@ async function pageAdmin() {
     const q = admLow(ADM.iq);
     const vis = (ilt || []).filter(m => (!ADM.yeni || !m.okundu) && (!q || admLow([m.ad, m.email, m.konu, m.telefon, m.mesaj, m.sayfa].join(" ")).includes(q)));
     body = `<section class="card">
-    ${ADM.iltErr ? admHata("Mesajlar yüklenemedi", ADM.iltErr) : !ilt ? spin : !ilt.length ? `<div class="res-b"><p class="adm-yok">Henüz form gönderen yok. salescorner.co/iletisim ve /en/contact formundan gelen yeni mesajlar burada görünür.</p></div>` : `<div class="adm-ilt">${vis.map(m => {
+    ${ADM.iltErr ? admHata("Mesajlar yüklenemedi", ADM.iltErr, ADM.iltKod) : !ilt ? spin : !ilt.length ? `<div class="res-b"><p class="adm-yok">Henüz form gönderen yok. salescorner.co/iletisim ve /en/contact formundan gelen yeni mesajlar burada görünür.</p></div>` : `<div class="adm-ilt">${vis.map(m => {
       const tel = String(m.telefon || "").replace(/[^\d+]/g, "");
       const uzun = String(m.mesaj || "").length > 260;
       return `<article class="adm-msg${m.okundu ? "" : " yeni"}"><div class="adm-mh"><div><b>${esc(m.ad || "İsimsiz")}</b>${m.okundu ? "" : ` <span class="pill info">Yeni</span>`}<div class="adm-sub">${fmtDT(m.olusturma)} · ${esc(m.sayfa || "—")}${m.dil === "en" ? " · EN" : ""}</div></div>
@@ -90,10 +91,9 @@ async function pageAdmin() {
       const ku = Object.entries(r.kullanim || {});
       const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
       const kuUzun = ku.map(([k, v]) => `${mad(k) || k} ${v}`).join(" · ");
-      const kapatAcik = ADM.kapat === r.email;
       const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}" title="İşlemler">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u"><b>${esc(r.email)}</b><span>Kayıt ${fmtD(r.kayit)}${r.son_ip ? ` · IP ${esc(r.son_ip)}` : ""}</span></div><div class="menu-sep"></div>
         <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}" title="${esc(r.kapali_neden || "")}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
-      return `<tr${kapatAcik ? ' class="adm-on"' : ""}><td class="adm-cu" title="${esc(adSir ? `${adSir} · ${r.email}` : r.email)}"><div class="adm-u"><span class="adm-n">${esc(adSir || r.email)}</span><span class="adm-e">${esc(adSir ? r.email : "Ad / şirket girilmemiş")}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}</div></td>
+      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu" title="${esc(adSir ? `${adSir} · ${r.email}` : r.email)}"><div class="adm-u"><span class="adm-n">${esc(adSir || r.email)}</span><span class="adm-e">${esc(adSir ? r.email : "Ad / şirket girilmemiş")}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}</div></td>
     <td data-l="Durum"><span class="pill ${dc}">${esc(dt)}</span></td>
     <td data-l="Plan">${r.plan ? `<span class="chip" title="${esc(planAd(r))}">${esc(planAd(r))}</span>` : "—"}</td>
     <td class="adm-ck" data-l="Kayıt"${r.kayit ? ` title="${fmtD(r.kayit)}"` : ""}>${fmtDk(r.kayit)}</td>
@@ -101,12 +101,10 @@ async function pageAdmin() {
     <td class="num" data-l="Bu ay"${kuUzun ? ` title="${esc(kuUzun)}"` : ""}>${ku.length ? `${fmtN(top)}<span class="adm-kd"> · ${esc(kuUzun)}</span>` : "—"}</td>
     <td class="num" data-l="Takip">${esc(r.takip_adet ?? 0)}</td>
     <td data-l="Son giriş"${r.son_ip ? ` title="IP: ${esc(r.son_ip)}"` : ""}>${fmtDT(r.son_giris)}</td>
-    <td class="adm-cm">${menu}</td></tr>${kapatAcik ? `<tr class="adm-kr"><td colspan="9"><div class="adm-act adm-kapat"><span class="adm-kt"><b>${esc(r.email)}</b> hesabı kapatılsın mı?</span><input class="in" data-kneden maxlength="200" placeholder="Neden (isteğe bağlı)" aria-label="Kapatma nedeni"><button class="btn btn-d btn-s" type="button" data-konay="${esc(r.email)}">Kapatmayı onayla</button><button class="btn btn-g btn-s" type="button" data-kvaz>Vazgeç</button></div></td></tr>` : ""}`;
+    <td class="adm-cm">${menu}</td></tr>`;
     };
-    body = `<section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">Takip</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
-  ${vis.map(satir).join("") || `<tr><td colspan="9" class="adm-yok">${q ? bosAra(ADM.q, "aq") : "Henüz kayıtlı kullanıcı yok."}</td></tr>`}
-  </tbody></table></div>`}</section>
-  <div class="adm-forms"><section class="card pad"><h3 class="adm-h3">Plan ata</h3><div id="am"></div>
+    // T14 P2: birincil iş (Plan ata) ilk ekranda — formlar tablonun üstünde, tablo hemen altında
+    body = `<div class="adm-forms"><section class="card pad"><h3 class="adm-h3">Plan ata</h3><div id="am"></div>
     <form id="af" data-sk-noform><div class="adm-f">
       <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" required></div>
       <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
@@ -118,7 +116,10 @@ async function pageAdmin() {
       <div class="f adm-fe"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" required></div>
       <button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
       <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
-      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section></div>`;
+      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section></div>
+  <section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err, ADM.errKod) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">Takip</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
+  ${vis.map(satir).join("") || `<tr><td colspan="9" class="adm-yok">${q ? bosAra(ADM.q, "aq") : "Henüz kayıtlı kullanıcı yok."}</td></tr>`}
+  </tbody></table></div>`}</section>`;
   }
   const kpiYok = ADM.err ? "—" : "…"; // liste yüklenemediyse sayaçlar "yükleniyor" gibi görünmesin
   shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.")}
@@ -214,16 +215,15 @@ async function pageAdmin() {
       busy(btn, true, "…");
       try {
         const r = await rpc("app_admin_hesap_kapat", { p_email: email, p_kapat: kapat, p_neden: neden || null });
-        if (r && r.ok === false) { busy(btn, false); toast(KAP_HATA[r.neden] || "İşlem yapılamadı. Biraz sonra tekrar deneyin.", "err"); return; }
+        if (r && r.ok === false) { busy(btn, false); toast(KAP_HATA[r.neden] || "İşlem yapılamadı. Biraz sonra tekrar deneyin.", "err"); return false; }
         ADM.kapat = ""; ADM.olay = null;
         toast(kapat ? `${email} hesabı kapatıldı ✓` : `${email} hesabı yeniden açıldı ✓`);
         ADM.rows = null; await loadAdm();
-      } catch (err) { busy(btn, false); hataBildir(err, { tekrar: () => kapatYap(email, kapat, neden, btn.isConnected ? btn : null) }); return; }
+      } catch (err) { busy(btn, false); hataBildir(err, { tekrar: () => kapatYap(email, kapat, neden, btn?.isConnected ? btn : null) }); return false; }
       if (C.route === "admin") pageAdmin();
+      return true;
     };
-    document.querySelectorAll("[data-kapat]").forEach(b => (b.onclick = () => { ADM.kapat = b.dataset.kapat; pageAdmin(); const n = document.querySelector("[data-kneden]"); if (n) n.focus(); }));
-    document.querySelectorAll("[data-kvaz]").forEach(b => (b.onclick = () => { ADM.kapat = ""; pageAdmin(); }));
-    document.querySelectorAll("[data-konay]").forEach(b => (b.onclick = () => { const n = b.parentElement.querySelector("[data-kneden]"); kapatYap(b.dataset.konay, true, n ? n.value.trim() : "", b); }));
+    document.querySelectorAll("[data-kapat]").forEach(b => (b.onclick = () => kapatDiyalog(b.dataset.kapat, b, kapatYap)));
     document.querySelectorAll("[data-kac]").forEach(b => (b.onclick = () => kapatYap(b.dataset.kac, false, null, b)));
   }
   const mailYukle = ADM.tab === "mail" && !ADM.mail && !ADM.mailErr && !ADM.mailYuk;
@@ -232,6 +232,45 @@ async function pageAdmin() {
     await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
     if (C.route === "admin") pageAdmin();
   }
+}
+// Hesap kapatma onayı: yerel <dialog> + showModal (odak kutunun içinde kalır, arka plan inert, Esc tarayıcıdan).
+// İlk odak Vazgeç'te (birincil değil, güvenli seçenek); kapanınca odak satırın İşlemler düğmesine döner.
+function kapatDiyalog(email, tetik, kapatYap) {
+  document.getElementById("kd")?.remove();
+  const det = tetik.closest("details.menu");
+  const geriSec = det ? `summary[aria-label="İşlemler: ${CSS.escape(email)}"]` : null;
+  if (det) det.open = false;
+  ADM.kapat = email;
+  tetik.closest("tr")?.classList.add("adm-on");
+  htmlEkle(document.body, "beforeend", `<dialog class="kd" id="kd" aria-modal="true" aria-labelledby="kd-t" aria-describedby="kd-d">
+    <h2 class="kd-t" id="kd-t">Hesap kapatılsın mı?</h2>
+    <div class="kd-d" id="kd-d"><p class="kd-e"><b>${esc(email)}</b></p>
+      <ul class="kd-l"><li>Kullanıcı oturum açamaz ve araçları kullanamaz; denediğinde “Hesabınız kapatıldı” iletisini görür.</li><li>Hesabı istediğiniz zaman bu satırın menüsündeki <b>Hesabı aç</b> ile yeniden açabilirsiniz.</li><li>Yazdığınız neden yalnız yöneticilere görünür.</li></ul></div>
+    <div class="f"><label for="kd-n">Neden <span class="kd-op">(isteğe bağlı)</span></label><input class="in" id="kd-n" maxlength="200" autocomplete="off"></div>
+    <div class="kd-a"><button class="btn btn-g" type="button" data-kd-vaz>Vazgeç</button><button class="btn btn-d" type="button" data-kd-ok>Hesabı kapat</button></div>
+  </dialog>`);
+  const d = document.getElementById("kd"), ok = d.querySelector("[data-kd-ok]");
+  let calisiyor = false;
+  const kapan = () => { if (d.open) d.close(); };
+  d.querySelector("[data-kd-vaz]").onclick = kapan;
+  d.addEventListener("cancel", e => { if (calisiyor) e.preventDefault(); }); // istek sürerken Esc kutuyu kapatmasın
+  d.addEventListener("click", e => { if (e.target === d && !calisiyor) kapan(); }); // perde tıklaması
+  d.querySelector("#kd-n").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } });
+  d.addEventListener("close", () => {
+    d.remove();
+    if (ADM.kapat === email) { ADM.kapat = ""; document.querySelector("tr.adm-on")?.classList.remove("adm-on"); }
+    const g = geriSec && document.querySelector(geriSec);
+    (g || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: !g });
+  });
+  ok.onclick = async () => {
+    if (calisiyor) return;
+    calisiyor = true;
+    const tamam = await kapatYap(email, true, d.querySelector("#kd-n").value.trim(), ok);
+    calisiyor = false;
+    if (tamam) kapan(); else if (ok.isConnected) ok.focus();
+  };
+  d.showModal();
+  d.querySelector("[data-kd-vaz]").focus();
 }
 // Yönetici, bir kullanıcıya doğrulama ya da şifre yenileme e-postasını elle yeniden gönderir (Supabase Auth'un kendi e-postaları, aynı şablonlar).
 async function admMailGonder(tur, email) {
@@ -246,28 +285,30 @@ async function admMailGonder(tur, email) {
     return { ok: true, t: `${tur === "dogrula" ? "Doğrulama" : "Şifre yenileme"} e-postası ${kim.email} adresine gönderildi ✓` };
   } catch (e) { return { ok: false, t: trErr(e) }; }
 }
+// T14 P1: hata kutusundaki "Kod:" satırı için (hataMetni: HTTP durumu ya da veritabanı kodu)
+const hkod = e => (C.hataMetni(e) || {}).kod || "";
 async function loadMail() {
   ADM.mailYuk = true;
   try {
     const { data, error } = await sb.rpc("app_admin_mail_log");
     if (error) throw error;
     ADM.mail = data || { log: [], aday: [], cikan: 0 }; ADM.mailErr = "";
-  } catch (e) { ADM.mailErr = trErr(e); }
+  } catch (e) { ADM.mailErr = trErr(e); ADM.mailKod = hkod(e); }
   ADM.mailYuk = false;
 }
 async function loadOlay() {
   ADM.olayYuk = true;
   try { ADM.olay = (await rpc("app_admin_olaylar", { p_q: ADM.oq || null })) || { olay: [], ban: [], ipler: [] }; ADM.olayErr = ""; }
-  catch (e) { ADM.olayErr = trErr(e); }
+  catch (e) { ADM.olayErr = trErr(e); ADM.olayKod = hkod(e); }
   ADM.olayYuk = false;
 }
 async function loadAdm() {
   try { ADM.rows = (await rpc("app_admin_liste")) || []; ADM.err = ""; }
-  catch (e) { ADM.err = trErr(e); }
+  catch (e) { ADM.err = trErr(e); ADM.errKod = hkod(e); }
 }
 async function loadIlt() {
   try { ADM.ilt = (await rpc("app_admin_iletisim")) || []; ADM.iltErr = ""; }
-  catch (e) { ADM.iltErr = trErr(e); }
+  catch (e) { ADM.iltErr = trErr(e); ADM.iltKod = hkod(e); }
 }
 
 return { pageAdmin, sifirla() { ADM = admBos(); } };
