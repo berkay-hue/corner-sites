@@ -2,6 +2,22 @@
 
 Biçim: anlamsal sürüm (ENTEGRASYON.md §4). En yeni üstte.
 
+## 1.3.0 — 07.12.2026
+
+Denetim aracı düzeltmesi (yalnız `kontrol/sayfa-denetim.mjs`; token, sınıf ve öznitelik değişmez, geriye uyumlu).
+Gerçek bir tek sayfa uygulamada (açılış ekranı + `#/` yönlendirme) ölçümler uygulama çizilmeden alınıyordu.
+
+- `--hazir <seçici>` (+ `--hazir-ms`, varsayılan 10000): her sayfa açılışı ve yenilemeden sonra seçici görünür
+  olana dek beklenir; süre dolarsa sayfa geneline **hata** yazılır ("ölçüm uygulama çizilmeden yapıldı").
+  Verilmezse davranış eskisiyle aynı.
+- `#/` adresleri: aynı belge içi gezinmede `loadEventFired` gelmediği için araç takılıyor ya da önceki sayfayı
+  ölçüyordu; artık `Page.navigate` yükleyici döndürmezse sayfa yeniden yüklenir.
+- `--tema-sayfa <url>`: tema 3 adım testi, tema seçicisi yalnız bir alt sayfadaysa (ör. `#/hesap`) orada yapılır.
+- Tema testi: `[data-ck-tema]` içinde `data-deger` seçeneği eksikse araç TypeError ile çökmek yerine hata yazar.
+- Klavye testi: tetikleyici Enter/Esc sonrası yeniden çizilip DOM'dan düşerse araç çökmek yerine o satıra hata
+  yazar ("odak korunamaz").
+- `--ad-tablosu`: yan menüdeki `.ck-ust__marka` logo bağlantısı menü öğesi sayılmaz (metinsiz logo yanlış uyarı veriyordu).
+
 ## 1.2.0 — 06.12.2026
 
 Tur 2 denetimi: 28 bulgu, ayrıntı ve gerekçeler DEGISIKLIK.md'de. Sınıf, olay ve token adları korunur (geriye

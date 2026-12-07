@@ -177,3 +177,28 @@ Yok. Kısmen uygulanan dört bulgunun (#9, #10, #21, #22) yapılmayan bölümler
 - `uyum-smc.js` ve SMC `theme.js` sadeleştirmesi SMC entegrasyonunda.
 - JSON → Dart/TS token üreticisi yazılmadı.
 - Tur 1'den kalanlar sürüyor: LCP payı ince, `bilesenler.js` kullanılmayan JS payı, Sales `--uygulama` lint borcu.
+
+## Tur 3 — 07.12.2026 (kit 1.2.0 → 1.3.0, yalnız denetim aracı)
+
+Girdi: Sales Corner paneline (app.salescorner.co/app) uygulanan `sayfa-denetim.mjs` koşularında aracın kendi
+kusurları. Uygulama tarafı bulgusu değil; token, sınıf ve öznitelikler değişmedi.
+
+| # | Belirti | Kök neden | Karar |
+|---|---|---|---|
+| 1 | 860 px / açık temada "kabuk yok", "ilk ekranda tablo yok" | Sabit bekleme açılış ekranını ölçüyordu | Uygulandı: `--hazir <seçici>` (+ `--hazir-ms`); süre dolarsa sayfa geneli hata |
+| 2 | `#/hesap` gibi adreslerde takılma / önceki sayfayı ölçme | Aynı belge içi gezinmede `loadEventFired` yok | Uygulandı: yükleyici yoksa `Page.reload` |
+| 3 | Tema 3 adım "seçici yok" uyarısı | Seçici yalnız Hesap alt sayfasında | Uygulandı: `--tema-sayfa <url>` |
+| 4 | Tema testinde TypeError | Eksik `data-deger` seçeneğine tıklama | Uygulandı: hata satırı |
+| 5 | Klavye testinde TypeError (`acikDurum`) | Tetikleyici yeniden çizilince işaret DOM'dan düşüyor | Uygulandı: "yeniden çizildi" hatası |
+| 6 | Ad tablosunda `""` uyarısı | Yan menüdeki metinsiz logo bağlantısı | Uygulandı: `.ck-ust__marka` hariç |
+
+### Kontroller
+
+| Kontrol | Sonuç |
+|---|---|
+| `node --check kontrol/sayfa-denetim.mjs` | 0 hata |
+| Kit örneği, eski araç (1.2.0) | 0 hata, 0 uyarı |
+| Kit örneği, yeni araç (1.3.0) | 0 hata, 0 uyarı (geriye uyumlu: bayraksız davranış aynı) |
+| Panel, `--uygulama --ad-tablosu --hazir '.ck-ust' --tema-sayfa '…#/hesap'` (5 genişlik × 2 tema) | 0 hata, 1 uyarı (#6, düzeltildi) |
+| Panel, aynı + #6 düzeltmesi (1280 / açık) | 0 hata, 0 uyarı; ad tablosu 12/12 tamam; tema 3 adım 4/4 geçti |
+
