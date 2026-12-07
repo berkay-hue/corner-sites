@@ -309,3 +309,66 @@ Yerel ölçüm Faz 3'teki gibi temiz URL sunucusuyla yapıldı (`/video` → `vi
 ### Sıradaki
 
 Faz 4.
+
+## Marka rengi amber (08.12)
+
+Stüdyo paneli (app.socialmediacorner.co) marka rengi mor #5b3df5 ailesinden amber **#ffb71b**'ye geçti. socialmediacorner.co ve diğer siteler kapsam dışı.
+
+### Önce / sonra (assets/tokens.css; açık · koyu)
+
+| Token | Önce | Sonra | Kullanım |
+|---|---|---|---|
+| --accent | #5b3df5 · #9d8cff | #ffb71b · #ffb71b | yalnız dolgu (beyazda 1.74:1, metin olarak kullanılmaz) |
+| --on-accent | #ffffff · #0c0c0e | #1f1600 · #1f1600 | amber dolgu üstü metin |
+| --accent-strong | #4527d6 · #b9adff | #8a5a00 · #ffc547 | accent'in metin olarak kullanıldığı yerler |
+| --accent-soft | #eeebff · #1f1b3d | #fff4d6 · #2e2410 | yumuşak zemin, info-soft |
+| --accent-hover | var(--accent-strong) | #f5a800 · #ffc547 | dolgu üstüne gelme |
+| --accent-isaret (yeni) | — | #a86f00 · #ffb71b | seçili kenar, sekme çizgisi, adım noktası |
+| --warn | #7a4a00 · #f2c26b | #b93d0b · #ff8a4c | uyarı amberden ayrışsın diye turuncu-kırmızı |
+| --warn-soft | #fff2d1 · #2e2208 | #ffede5 · #2f1608 | uyarı zemini |
+| --focus | --ck-focus (nötr mavi) | değişmedi | odak halkası |
+
+Zorla renk (forced-colors): accent Highlight, accent-isaret Highlight, on-accent HighlightText.
+Kit: marka-smc.css (1.3.0→1.3.1), alias-smc.css (1.3.1→1.3.2; `--accent-isaret` eklendi, eşitlenen değerlerden FARK işareti kaldırıldı), kit-tokens.smc.json yeniden üretildi.
+18 assets/*.css: metin kullanımı → accent-strong, kenar/işaret → accent-isaret, dolgu hover → accent-hover; her `background:var(--accent)` kuralında `color:var(--on-accent)`.
+?v: değişen css/js f5 (panel.js → panel.css, theme.js → panel.js zinciri dahil, 48 HTML); studyo-blog.css f3, f3a dokunulmadı.
+
+### Kontrast
+
+| Çift | Oran |
+|---|---|
+| #1f1600 / amber #ffb71b · hover #f5a800 · koyu hover #ffc547 | 10.27 · 8.94 · 11.36 |
+| accent-strong #8a5a00 / beyaz · / accent-soft | 5.93 · 5.41 |
+| accent-isaret #a86f00 / beyaz (grafik, ≥3:1) | 4.25 |
+| warn #b93d0b / beyaz · / warn-soft | 5.62 · 4.95 |
+| koyu accent-strong #ffc547 / #0c0c0e · / #2e2410 | 12.40 · 9.69 |
+| koyu warn #ff8a4c / #0c0c0e · / #2f1608 | 8.37 · 7.26 |
+
+kontrast.mjs (marka-smc): 300 çiftte 0 AA ihlali. Bilgi: dolgu üstünde odak rengi 5/6 durumda <3:1 (ör. açık btn-bg 2.64, koyu marka 1.21) → halka ofsetli (≥2px, yüzey rengi ara halka) çizildiği için sorun değil.
+
+### Kapılar
+
+| Kapı | Sonuç |
+|---|---|
+| lint TR (71 dosya, izinli) | 6 hata (Turnstile/dinamik script, taban 6) |
+| lint EN | 0 |
+| kontrast marka-smc | 0 AA ihlali / 300 |
+| alias-fark (studyo, bilesenler, panel) | 0 kapı hatası |
+| form-worker test | 934/935 (taban; tek düşen bilinen kararsız cms "önden hazırlama") |
+| sayfa-denetim açık+koyu, 390+1280 — video / genel-bakis / hesap/ayarlar | 78 / 80 / 80 hata; main ile aynı ayarda birebir aynı küme (fark yalnız port) → yeni hata 0. Hepsi oturumsuz duvar + kabuk kaynaklı (CORS /auth/me, süre, platform, yazı) |
+| Görsel (açık+koyu) | amber üstü #1f1600 okunur; odak halkası nötr mavi; warn turuncu-kırmızı, amberden ayrışıyor |
+
+### Değişmeyen görseller
+
+- Logolar zaten amber #F5B21B: logo.svg, logo-dark.svg, mark.svg, favicon.svg.
+- Raster: assets/apple-touch-icon.png, assets/favicon-32.png, favicon.ico (dokunulmadı).
+- theme-color nötr, değişmedi.
+
+### ONAY LİSTESİ (Berkay)
+
+1. Chatbot widget varsayılan rengi `#4f46e5` (chatbot.js ×9, w/sohbet.js:156, tokens.css `--renk-cb-varsayilan`) — müşteri widget'ının varsayılanı; amber mi olsun?
+2. Video paletleri: studyo-motor.js:105–106 'marka' ("Marka moru" #140f2c/#f7f4ff/#8a63f2) ve 'lavanta' #774be5; studyo-kurgu.js:1070, 1081 yedek #8a63f2 — kullanıcı içeriği rengi; amber 'marka' paleti eklensin mi?
+3. `--renk-gc-*` (tokens.css) mor tonları — içerik rengi, dokunulmadı.
+4. Uyarı rengi değişti (kahverengi-amber → turuncu-kırmızı #b93d0b) — marka amberiyle karışmasın diye; onay.
+5. Yeni `--accent-isaret` tokenı (kit alias'a da eklendi) — kit standardına alınsın mı?
+6. `--renk-cg-saas:#5b5bd6` SaaS Corner rengi, bilerek bırakıldı.

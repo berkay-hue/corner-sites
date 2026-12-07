@@ -45,11 +45,12 @@
 
     /* ---- Vurgu (marka-smc) ---- */
     --accent: var(--ck-brand);
-    --accent-strong: var(--ck-brand-hover);  /* FARK: marka üstüne gelme tonu marka-smc değeri */
-    --accent-hover: var(--ck-brand-hover);   /* FARK: --accent-strong ile aynı kaynak */
-    --accent-soft: var(--ck-brand-soft);     /* FARK: marka yumuşak zemini marka-smc değeri */
-    --info-soft: var(--ck-brand-soft);       /* FARK: --accent-soft ile aynı kaynak */
-    --on-accent: var(--ck-brand-ink);        /* FARK: koyuda marka üstü mürekkep marka-smc değeri (açıkta aynı) */
+    --accent-strong: var(--ck-brand-text);   /* FARK: metin/işaret rolü (amber beyazda 1,74:1; brand-text ≥4,5:1) */
+    --accent-hover: var(--ck-brand-hover);   /* dolgu üstüne gelme tonu (amber) */
+    --accent-isaret: var(--ck-brand-mark);   /* seçili kenar, sekme çizgisi, adım noktası (beyazda ≥3:1) */
+    --accent-soft: var(--ck-brand-soft);     /* marka yumuşak zemini marka-smc değeri */
+    --info-soft: var(--ck-brand-soft);       /* --accent-soft ile aynı kaynak */
+    --on-accent: var(--ck-brand-ink);        /* koyuda marka üstü mürekkep marka-smc değeri (açıkta aynı) */
     --eylem: var(--ck-btn-bg);
     --eylem-ink: var(--ck-btn-fg);           /* FARK: koyuda birincil düğme mürekkebi kit değeri */
     --eylem-hover: var(--ck-btn-bg-hover);   /* FARK: açıkta düğme üstüne gelme kit değeri */
@@ -57,8 +58,8 @@
     /* ---- Durum ---- */
     --ok: var(--ck-ok);                    /* FARK: kit başarı rengi (metin ≥ 4.5:1 her iki temada) */
     --ok-soft: var(--ck-ok-soft);          /* FARK: kit başarı zemini */
-    --warn: var(--ck-warn);                /* FARK: kit uyarı rengi (amber → turuncu; metin ≥ 4.5:1) */
-    --warn-soft: var(--ck-warn-soft);      /* FARK: kit uyarı zemini */
+    --warn: var(--ck-warn);                /* kit uyarı rengi (amber → turuncu; metin ≥ 4.5:1) */
+    --warn-soft: var(--ck-warn-soft);      /* kit uyarı zemini */
     --danger: var(--ck-bad);               /* FARK: kit hata rengi */
     --danger-soft: var(--ck-bad-soft);     /* FARK: kit hata zemini */
 
@@ -128,7 +129,7 @@
     --ters-bg: #18181b;
     --ters-ink: #f4f4f5;
     --ters-ink2: #c8c8d0;
-    --ters-accent: #b9adff;
+    --ters-accent: #ffb71b;
     --ters-edge: #8a8a94;
     /* Tuval, segment, sahne (önizleme her temada koyu) */
     --tuval-nokta: #d4d4da;
@@ -139,7 +140,7 @@
     --sahne-ink2: #b4b4c0;
     --sahne-cizgi: #2c2c33;
     --sahne-edge: #7a7a86;
-    --sahne-accent: #b9adff;
+    --sahne-accent: #ffb71b;
     --li-mavi: #0a66c2;                    /* LinkedIn önizleme mavisi */
     --golge-kagit: none;
     --press: inset 0 -3px 0 rgba(8,18,27,.28);
@@ -289,7 +290,7 @@
   --renk-stok-uyari:#f2bd5b;--renk-stok-uyari-yazi:#1a1304;
   /* Koyu sahne yerel eşlemeleri (video + görsel önizleme, iki temada da koyu) */
   --renk-sahne-cukur:#22222a;--renk-sahne-yuzey-2:#1f1f26;--renk-sahne-hover:#2a2a33;--renk-sahne-ink3:#9c9ca6;--renk-sahne-on-accent:#0c0c0e;
-  --renk-sahne-accent-guclu:#cfc6ff;--renk-sahne-accent-zemin:#221d44;--renk-sahne-accent-16:rgba(185,173,255,.16);
+  --renk-sahne-accent-guclu:#ffd27a;--renk-sahne-accent-zemin:#2e2410;--renk-sahne-accent-16:rgba(255,183,27,.16);
   --renk-sahne-eylem:#f4f4f5;--renk-sahne-segment:#2c2c36;--renk-sahne-segment-gorsel:#2e2e38;--renk-sahne-tehlike:#ff8f85;
   /* Corner Group şirket renkleri (alt bilgi) */
   --renk-cg-cg:#0b1020;--renk-cg-cg-koyu:#9aa4bf;--renk-cg-saas:#5b5bd6;--renk-cg-sales:#ea580c;--renk-cg-crm:#0891b2;--renk-cg-brand:#16a34a;
