@@ -35,6 +35,8 @@ function goster(r){
 p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false')});
 d.addEventListener('click',function(e){if(!k.contains(e.target)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
 d.addEventListener('keydown',function(e){if(e.key==='Escape'){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
+/* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
+k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}},0)});
 /* 08.12: Genel bakış kota kartı aynı yanıtı kullanır (tek kaynak, ikinci istek yok). */
 function yay(r){window.smcKota=r||null;try{d.dispatchEvent(new CustomEvent('smc-kota',{detail:r||null}))}catch(e){}}
 if(ORNEK){var o={month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}}};goster(o);yay(o);return}

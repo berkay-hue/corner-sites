@@ -82,6 +82,8 @@ body[data-studyo="video"] #icerik .st-onizle>*{min-width:0}
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form>details.st-acilir,
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .ses-satir,
   body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form .st-gonder{margin-inline:calc((0 - var(--k-1)) * var(--vd-ic));padding-inline:var(--vd-ic)}
+  /* kaydırıcı #form: alttaki yapışkan gönder çubuğu kadar iç boşluk; odakta kaydırılan alan çubuğun altında kalmaz */
+  body[data-studyo="video"]:not([data-kip="kompakt"]) #icerik #form{scroll-padding-bottom:calc(var(--gonder-h,136px) + var(--s2))}
   body[data-studyo="video"] #icerik .st-onizle{padding:var(--s6)}
 }
 

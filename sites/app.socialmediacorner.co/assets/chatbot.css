@@ -183,7 +183,7 @@
 /* ---------- Sekmeler ---------- */
 .cb-sekmeler{display:flex;gap:var(--s4);max-width:100%;margin-top:var(--s1);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .cb-sekmeler::-webkit-scrollbar{display:none}
-.cb-sekme{position:relative;display:inline-flex;align-items:center;gap:var(--s1b);flex:none;min-height:36px;padding:0 var(--s0);border:0;border-radius:var(--r-s) var(--r-s) 0 0;background:transparent;color:var(--ink3);font:var(--cb-fe);cursor:pointer;white-space:nowrap}
+.cb-sekme{position:relative;display:inline-flex;align-items:center;gap:var(--s1b);flex:none;justify-content:center;min-width:24px;min-height:36px;padding:0 var(--s0);border:0;border-radius:var(--r-s) var(--r-s) 0 0;background:transparent;color:var(--ink3);font:var(--cb-fe);cursor:pointer;white-space:nowrap}
 .cb-sekme:hover{color:var(--ink)}
 .cb-sekme[aria-selected=true]{color:var(--ink)}
 .cb-sekme[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent-isaret)}

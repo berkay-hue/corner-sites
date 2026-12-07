@@ -187,7 +187,7 @@ Faz 3.
 
 ## Faz 3 — kabuk ve bilgi mimarisi (2026-12-08)
 
-29 ray sayfasında (TR+EN) kabuk işaretleri `.ck-ust` / `.ck-yan`, `ol/li` kırıntı (kök "Stüdyo" / "Studio", son öğe `aria-current`) ve tek ad: menü etiketi = h1 = kırıntı son öğe = `document.title` başı. Analiz sayfası menüde Marka sesi altına alındı. Plan ve kota bilgisi tek yerde (üst bardaki hak çipi); `lim===0` iken "0 / 0" yerine "Planınıza dahil değil". Kullanıcı menüsü disclosure (role=menu değil): avatar harfi, ad, e-posta, `.ck-seg` tema anahtarı (Açık / Koyu / Sistem), hesap bağlantıları ve yasal satır. Kesim noktaları ≤860 çekmece, 861–1279 ikon rayı (tam ad aria-label'da), ≥1280 tam menü. Sürüm dizesi `?v=f3`.
+29 ray sayfasında (TR+EN) kabuk işaretleri `.ck-ust` / `.ck-yan`, `ol/li` kırıntı (kök "Stüdyo" / "Studio", son öğe `aria-current`) ve tek ad: menü etiketi = h1 = kırıntı son öğe = `document.title` başı. Analiz sayfası menüde Marka sesi altına alındı. Plan adı tek yerde (hesap menüsü), aylık hak/kota tek yerde (üst bardaki hak çipi); `lim===0` iken "0 / 0" yerine "Planınıza dahil değil". Kullanıcı menüsü disclosure (role=menu değil): avatar harfi, ad, e-posta, `.ck-seg` tema anahtarı (Açık / Koyu / Sistem), hesap bağlantıları ve yasal satır. Kesim noktaları ≤860 çekmece, 861–1279 ikon rayı (tam ad aria-label'da), ≥1280 tam menü. Sürüm dizesi `?v=f3`.
 
 Ray sayfalarından alt bilgi (footer) kaldırıldı (Sales deseni). Yalnız ona ait CSS/JS de çıktı: `.st-alt-bilgi`, `.hs-alt`, `.alt-hesap`, `.alt-sil` kuralları, baskı kurallarındaki parçalar. Yasal bağlantılar kullanıcı menüsünün altında tek satırda: "Koşullar · Gizlilik · Çerez bildirimi". Herkese açık sayfalar (fiyatlar/pricing, koşullar/terms, kvkk/privacy, giriş/kayıt sayfaları, 404) alt bilgiyi koruyor; iyzico ve Meta incelemesi bu sayfalara bakıyor.
 
@@ -303,7 +303,7 @@ Yerel ölçüm Faz 3'teki gibi temiz URL sunucusuyla yapıldı (`/video` → `vi
 - `#ornek` kipi yalnız `/hesap/` bağlantılarına taşınıyor. Hızlı oluştur, kart başlığı ve menü bağlantıları sahte veri kipinden çıkıyor (canlıda etkisi yok).
 - Kota kartı hak çipine bağlı. Sayfada `#hak-k` olmazsa kart iskelette kalır; iki sayfada da var.
 - Genel bakış `studyo-kabuk.js` yüklemiyor (gecmis gibi). `DONUS_RE` bu sayfayı dışarıda bırakıyor; giris-kapisi.js'de yol kuralı yok.
-- Ayarlar'da plan bilgisi hâlâ iki kez görünüyor; "Plan bilgisi alınıyor…" takılabilir (Faz 0'dan beri).
+- ~~Ayarlar'da plan bilgisi iki kez; "Plan bilgisi alınıyor…" askısı~~ — "Faz 3 açık sorunlar" bölümünde kapandı.
 - Yeni sayfalar `lim===0` ve gerçek misafir yönlendirmesiyle canlıda denenmedi (yalnız sahte veri ve kod yolu).
 
 ### Sıradaki
@@ -372,3 +372,88 @@ kontrast.mjs (marka-smc): 300 çiftte 0 AA ihlali. Bilgi: dolgu üstünde odak r
 4. Uyarı rengi değişti (kahverengi-amber → turuncu-kırmızı #b93d0b) — marka amberiyle karışmasın diye; onay.
 5. Yeni `--accent-isaret` tokenı (kit alias'a da eklendi) — kit standardına alınsın mı?
 6. `--renk-cg-saas:#5b5bd6` SaaS Corner rengi, bilerek bırakıldı.
+
+## Faz 3 açık sorunlar (2026-12-08)
+
+Faz 3'ün açık risklerinden altısı kapatıldı. Her biri önce yerelde ölçüldü, sonra düzeltildi, sonra yeniden ölçüldü. Sürüm dizesi `?v=f3a` (46 sayfa, `theme.js` içindeki `panel.js` ve `panel.js` içindeki `panel.css`; `hak-cip.js` `bt1` → `f3a`).
+
+### Önce / sonra
+
+| Sorun | Önce | Sonra | Dosyalar |
+|---|---|---|---|
+| 1. Ayarlar'da plan iki kez | TR 2, EN 2 | TR 1, EN 1 (yalnız hesap menüsündeki `.st-menu-kim`) | `smc-hesap.js` |
+| 2. Odaklanan öğe örtülü (çerez bandı, `#hak-balon`, gönder çubuğu) — video / ayarlar / chatbot / en/video | 16 / 11 / 12 / 16 | 0 / 0 / 0 / 0 | `studyo.css`, `studyo-video.css`, `hak-cip.js`, `studyo-kabuk.js` |
+| 3. 700 px'ten kısa ekranda ray ipucu kırpılması (1280×600, 1024×600, 1024×520) | 14/14 kırpık | 0/14 | `panel.js`, `studyo.css` |
+| 4. "Plan bilgisi alınıyor…" asılı kalması | Hata, askı, çevrimdışı ve misafirde ~12 sn kalıyor, sonra yanıltıcı "Görsel arama şu an kullanılamıyor" yazıyordu; tekrar düğmesi yok | Hata: 1,5 sn içinde "Plan bilgisi alınamadı. [Tekrar dene]"; askı: 10 sn zaman aşımında aynı mesaj; çevrimdışı: "Bağlantı yok; …"; bağlantı gelince kendiliğinden yeniden sorar; misafir: kilit metni hemen; başarılı yol değişmedi | `studyo-kabuk.js`, `studyo-kurgu.js`, `studyo.css` |
+| 5. chatbot "AI" sekmesi 320 px açık tema | 17×44 px (hedef < 24: 2) | ≥ 24 px genişlik (hedef < 24: 0) | `chatbot.css` |
+| 6. Platform fontu (system-ui) — video / ayarlar / chatbot / en/video | platform fontu 12 / 12 / 12 / 0; system-ui öğe 30 / 34 / 34 / 30 | 0 / 0 / 0 / 0; 0 / 0 / 0 / 0 | `tokens.css` (`--govde:var(--ck-font)`, yeni token yok) |
+
+Ara ölçümde bulunan ve aynı PR'da düzeltilen yan hata: `gonderGozle()` `--gonder-h` değerini `#form` üstüne yazıyordu; formdaki `name="style"` alanı `form.style`'ı gölgelediği için video sayfasında yeni bir `TypeError` çıkıyordu. Değer artık kök öğeye yazılıyor (konsol 31 → 30, taban ile aynı).
+
+### Kapı
+
+| Ölçüm | Faz 3 | Faz 3 açık sorunlar |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile) | 6 hata (aynı Turnstile), 6 izin |
+| lint `--uygulama` EN | 0 | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| sayfa-denetim HATA video / ayarlar / chatbot / en/video (bu dalın tabanı) | 202 / 99 / 124 / 195 | 174 / 76 / 90 / 176 |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs oynak, tek başına da düşüyor) |
+
+Testlerde yalnız sürüm beklentileri güncellendi: `chatbot-on.test.mjs` ve `smc-admin-sil-ban.test.mjs` düzenli ifadeleri `f\d+[a-z]?` kabul ediyor, `studyo-deneme-kilit.test.mjs` beklenen sürüm `f3a`.
+
+### Onay listesi
+
+- Kalkan görünür öğe: Ayarlar'daki "Plan" satırı (plan adı + "Teklif al"). Plan adı artık yalnız hesap menüsünde; aylık hak (kota) yalnız üst bardaki hak çipinde.
+- Yeni metin TR: "Plan bilgisi alınamadı.", "Bağlantı yok; plan bilgisi alınamadı.", "Tekrar dene" düğmesi.
+- Yeni metin EN: "We couldn’t check your plan.", "You’re offline; we couldn’t check your plan.", "Try again".
+- Davranış: oturumsuz (misafir) kullanıcı plan sorgusunu beklemeden kilit metnini ("Planları gör") hemen görüyor.
+- Davranış: hak balonu odak dışarı çıkınca kapanıyor; ≤520 px'te balon üst barın altına açılıyor.
+- Görünüm: gövde metni sistem fontu yerine Manrope (başlıkla aynı marka fontu); bütün panel sayfalarında yazı biraz genişler.
+- Turnstile `dinamik-betik` kararı (Faz 2'den açık).
+
+### Doğrulayıcı düzeltmeleri (2026-12-08)
+
+Doğrulayıcının beş bulgusu önce yerelde (CDP, sahte `quota` yanıtı, `:8798`) yeniden üretildi. Dördü gerçekti ve düzeltildi, biri rapor ifadesi hatasıydı. Sürüm dizesi `?v=f3b` (48 dosya; `studyo-deneme-kilit.test.mjs` beklentisi `f3b`).
+
+| Bulgu | Yeniden üretim (önce) | Sonra | Dosyalar |
+|---|---|---|---|
+| K1. "Tekrar dene" sonrası ekran okuyucuya geri bildirim yok (not canlı bölge değil) | Tıklayınca `#durum` boş, not metni aynı | Tıklayınca `#durum`: "Plan bilgisi alınıyor…"; hata: "Plan bilgisi alınamadı." (çevrimdışı varyantı); başarı: yeni not metni (LinkedIn'de yeniden adlandırılmış hâli). Not canlı yapılmadı, radyo değişiminde çift okuma yok | `studyo-kabuk.js` |
+| K2. Düğme `aria-describedby` hedefi `#gorsel-not` içinde | Radyoların açıklaması "Plan bilgisi alınamadı. Tekrar dene" | Düğme notun hemen altındaki ayrı `.st-gorsel-eylem` satırında (28 px); açıklama yalnız "Plan bilgisi alınamadı."; başarıda satır gizli. video, blog, en/video, index | `studyo-kabuk.js`, `studyo-kurgu.js`, `studyo.css`, `studyo-linkedin.css` |
+| K3. Hak balonunun metnine tıklayınca balon kapanıyor | `#hak-balon` tıklaması → `acik:false` | `acik:true`; Tab ile dışarı çıkınca ve dışarı tıklayınca yine kapanıyor (1366 ve 375 px) | `hak-cip.js`, `studyo-kabuk.js` |
+| K4. Plan iki yerde | Arayüzde tekrar yok: hesap menüsü plan adını ("Demo · 10 gün kaldı"), hak balonu aylık hakkı gösteriyor; Ayarlar'da yalnız Ad, E-posta | Kod değişmedi; çelişki raporun ifadesindeydi. Faz 3 ve Onay listesi satırları "plan adı hesap menüsünde, aylık hak hak çipinde" diye düzeltildi | rapor |
+| K5. API yok / araç açık değil (`not_ready`) iken not 12 sn "Plan bilgisi alınıyor…" | "Çok yakında" duvarının yanında not askıda | 2,5 sn içinde `data-durum="yok"` ve mevcut metin "Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır."; tekrar düğmesi yok. video, blog, index; API yok ve `not_ready` | `studyo-kabuk.js`, `studyo-kurgu.js` |
+
+#### Kapı
+
+| Ölçüm | Faz 3 açık sorunlar | Doğrulayıcı düzeltmeleri |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile), 6 izin | 6 hata (aynı Turnstile), 0 uyarı, 6 izin (70 dosya) |
+| lint `--uygulama` EN | 0 | 0 (22 dosya) |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| sayfa-denetim HATA video / ayarlar / chatbot / en/video | 174 / 76 / 90 / 176 | 174 / 76 / 90 / 176 (uyarı 20 / 0 / 0 / 20) |
+| form-worker testleri | 934/935 | 933/935: `cms.test.mjs` "önden hazırlama" (bilinen oynak) ve `seo.test.mjs` "10 ms CPU" (paralel yükte süre); `seo.test.mjs` tek başına 16/16 |
+
+`#hak-balon` 120 ms geçiş hatası önceki koşularda da var (Faz 6).
+
+Bu dal amber marka rengi (#773) ve Genel bakış (#771) ile birleştirildi. `hak-cip.js` hem K3 odak kuralını hem Genel bakış kota paylaşımını (`window.smcKota`) taşıyor. Bütün `f*` sürüm dizeleri ve `hak-cip.js` (`bt2`) `?v=f6` oldu; `studyo-deneme-kilit.test.mjs` beklentisi `f6`.
+
+#### Onay listesi (doğrulayıcı düzeltmeleri)
+
+- Görünüm: "Tekrar dene" / "Try again" düğmesi artık not metninin içinde değil, notun altında kendi satırında.
+- Ekran okuyucu duyuruları (mevcut metinler): "Plan bilgisi alınıyor…" / "Checking your plan…"; "Plan bilgisi alınamadı." / "We couldn’t check your plan."; "Bağlantı yok; plan bilgisi alınamadı." / "You’re offline; we couldn’t check your plan."; başarıda yeni not metni.
+- Davranış: araç açık değilken veya API yokken not hemen "Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır." / "Image search isn’t available right now; the draft is made without images." gösteriyor ("Plan bilgisi alınıyor…" askısı yok).
+- Davranış: hak balonunun metnine tıklamak balonu kapatmıyor.
+- Rapor ifadesi: plan adı hesap menüsünde, aylık hak hak çipinde (arayüz değişmedi).
+
+### Açık riskler
+
+- Denetimin aile kümesi kitte sabit (`inter`, `ui-monospace`); Manrope de "yazı ailesi kit dışı" sayılıyor (video 60 öğe). Bu bir marka/denetim ayarı; `kit/panel/kontrol/` bu PR'da değişmedi.
+- `span.kr-rozet` 700 ağırlık (Faz 7 tipografi).
+- Manrope gövdede daha geniş; satır uzunluğu uyarıları 1–3 ch arttı (ör. 91 → 93 ch), taşma yok.
+- Hata ve askı yolları sahte sunucuyla ölçüldü; canlı `quota` ucu ile denenmedi.
+- Ertelenenler: 120 ms geçiş (Faz 6), 11 px rozetler (Faz 7), kırıntı kökü, INP.
+
+### Sıradaki
+
+Genel bakış sayfası (ayrı PR), sonra Faz 4.

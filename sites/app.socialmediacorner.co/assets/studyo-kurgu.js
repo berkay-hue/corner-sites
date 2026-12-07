@@ -2561,7 +2561,14 @@ function gIsaretli(){return gVid&&gVid.checked?gVid:gStok&&gStok.checked?gStok:g
 function gRadyo(k){return k==='video'&&gVid?gVid:k==='stok'?gStok:gYok}
 /* kayıttan geri yükleme (sonVer): erişim açık değilse yalnız tercih saklanır, açılınca gYaz uygular */
 function gSec(k){if(!GS)return;if(gDurum()==='acik'||k==='yok'){gRadyo(k).checked=true;gSecili=k}gNotYaz()}
-function gDurum(){return stokVar()?'acik':stokKilit()?'kilit':gHak?'yok':'bekle'}
+/* Faz 3 açık sorun: kabuğun 'hata' (kota sorgusu başarısız) ve misafir 'kilit' durumları da okunur; sorgu yoldayken 'bekle' */
+function gDurum(){
+  if(stokVar())return 'acik';if(stokKilit())return 'kilit';
+  var x=typeof S.stokDurum==='function'?S.stokDurum():'';
+  /* doğrulayıcı K5: kabuk API yok/not_ready'de hakkı bilinmiş sayar ('yok'); olay kurgudan önce yayılmış olabilir */
+  if(x==='kilit'||x==='hata'||x==='yok')return x;if(x==='bekle'&&S.D&&S.D.hakSoruluyor)return 'bekle';
+  return gHak?'yok':'bekle';
+}
 /* 25.11: deneme hakkı harcanıyor (POST /gen/stock/use yolda): seçim kısa süre kilitli; eski kabukta OTO bayrağı */
 var G_MESGUL=S.GORSEL_MESGUL||T('Görsel ekleniyor… Bitince Görselli/Görselsiz seçimini değiştirebilirsin.','Adding the image… You can switch between with and without images when it’s done.');
 function gMesgul(){return typeof S.stokHarciyor==='function'?S.stokHarciyor():!!(OTO&&OTO.harciyor)}
@@ -2570,10 +2577,13 @@ function gNeden(){
   var dr=gDurum();
   if(dr==='kilit')return denemeDurum()==='bitti'?DENEME_BITTI+'.':T('Görselli seçenek Pro ve Enterprise planlarıyla açılır.','The image option comes with the Pro and Enterprise plans.');
   if(dr==='yok')return T('Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır.','Image search isn’t available right now; the draft is made without images.');
+  if(dr==='hata'&&typeof S.hakHataMetni==='function')return S.hakHataMetni();
   return T('Plan bilgisi alınıyor…','Checking your plan…');
 }
 function gNotYaz(){
   if(!gNot)return;var dr=gDurum();gNot.textContent='';
+  /* doğrulayıcı K2: Tekrar dene notun içinde değil, ardındaki eylem satırında (kabuk hakTekrarKoy) */
+  if(typeof S.hakTekrarKoy==='function')S.hakTekrarKoy(gNot,dr==='hata'&&!gMesgul()?gYaz:null);
   if(gMesgul()){gNot.textContent=G_MESGUL;return}
   if(dr==='acik'){
     if(gVid&&gVid.checked){
