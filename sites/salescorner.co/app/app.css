@@ -115,6 +115,7 @@ textarea.in{min-height:96px;padding-block:var(--ck-s8);resize:vertical}
 .f label.chk,label.chk{display:flex;gap:var(--ck-s8);align-items:flex-start;padding-block:var(--ck-s2);min-height:var(--hedef);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-400);color:var(--fg-2);cursor:pointer}
 .chk input{width:16px;height:16px;margin:1px 0 0;flex:none}
 .row{display:flex;gap:var(--ck-s8);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.row:has(>.in)>.iconbtn{width:var(--ctl-h);height:var(--ctl-h)} /* T25: girdinin yanındaki simge düğmesi girdiyle aynı boyda (--ctl-h) */
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--ck-s12)}
 
 /* ---------- Mesaj, hap, çip, ölçer ---------- */
@@ -134,7 +135,7 @@ textarea.in{min-height:96px;padding-block:var(--ck-s8);resize:vertical}
 .pill.warn{background:var(--warn-soft);color:var(--warn-on-soft)}
 .pill.off{background:var(--surface-3);color:var(--mute)}
 .pill.mute{background:var(--surface-3);color:var(--fg-2)}
-.chip{display:inline-flex;align-items:center;gap:var(--ck-s8);height:24px;padding:0 var(--ck-s8);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--fg-2);white-space:nowrap;flex:none}
+.chip{display:inline-flex;align-items:center;gap:var(--ck-s8);height:20px;padding:0 var(--ck-s8);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--fg-2);white-space:nowrap;flex:none}
 .chip .ico{color:var(--mute)}
 .chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn-on-soft)}
 .chip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad-on-soft)}
@@ -167,7 +168,7 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 .tabs button,.seg>button,.bill button{display:inline-flex;align-items:center;justify-content:center;gap:var(--ck-s8);min-height:var(--ctl-h-s);padding:0 var(--ck-s12);border:1px solid transparent;border-radius:var(--r-s);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
 .tabs button:hover,.seg>button:hover,.bill button:hover{color:var(--fg)}
 .tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{background:var(--seg-thumb);border-color:var(--line-ctrl);color:var(--fg);font-weight:var(--fw-600);box-shadow:var(--seg-ic),inset 0 -2px 0 var(--sel-mark)}
-.bill em{font-style:normal;font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--ok-on-soft);background:var(--ok-soft);border-radius:var(--ck-r-full);padding:0 var(--ck-s8);margin-left:var(--ck-s2)}
+.bill em{display:inline-flex;align-items:center;min-height:20px;vertical-align:middle;font-style:normal;font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--ok-on-soft);background:var(--ok-soft);border-radius:var(--ck-r-full);padding:0 var(--ck-s8);margin-left:var(--ck-s2)}
 
 /* ---------- Giriş / kayıt ---------- */
 .auth{display:grid;grid-template-columns:minmax(360px,min(42%,560px)) minmax(0,1fr);min-height:100dvh}
@@ -1336,7 +1337,7 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tabs button[aria-selected=true]{color:var(--fg);box-shadow:inset 0 -2px var(--sel-mark)}
 .adm-tabs button:focus-visible{outline-offset:-2px}
 .adm-say{min-width:20px;padding:0 var(--ck-s8);border-radius:var(--ck-r-full);background:var(--surface-3);color:var(--fg-2);font-size:var(--fs-micro);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:center;font-variant-numeric:tabular-nums}
-.adm-tabs .pill{min-height:18px;padding:0 var(--ck-s8)}
+.adm-tabs .pill{padding:0 var(--ck-s8)} /* T25: rozet kalıbı 20 px (.pill ile aynı) */
 /* T19 P1: 390'da dört yönetim sekmesi 2×2 ızgarada hepsi görünür (yarım 'E-posta kayıtları', görünmeyen 'IP ve etkinlik' yok); kaydırma/solma gerekmez */
 @media (max-width:560px){.adm-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;mask-image:none;animation:none;background:none}.adm-tabs button{justify-content:center;flex-wrap:wrap;row-gap:var(--ck-s2);min-width:0;padding:var(--ck-s4) var(--ck-s8);white-space:normal;text-align:center}}
 .adm-bar{display:flex;align-items:center;justify-content:flex-end;gap:var(--ck-s8);flex:1 1 auto;min-width:0;padding:var(--ck-s8) 0}
@@ -1355,6 +1356,7 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tbl td.adm-cm{overflow:visible;text-align:right;padding:0 var(--ck-s8)}
 .adm-cd{width:148px}.adm-cp{width:144px}.adm-ck{width:116px}.adm-cb{width:116px}.adm-cn{width:64px}.adm-ct{width:104px}.adm-cs{width:120px}.adm-cm{width:48px}
 .adm-tbl td>.pill,.adm-tbl td>.chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-body);vertical-align:middle}
+.adm-tbl td>.chip{line-height:calc(var(--lh-body) - var(--ck-s2))} /* T25: 1 px kenarlı plan rozeti de 20 px kutu (.pill ile aynı kalıp) */
 .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
 .adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* T20 doğrulama: sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */
 .adm-tbl td.adm-cu{white-space:normal} /* T20 P3: ad ve e-posta kırpılmaz, sarar (860'ta "Deniz Aksoy · Kuzeyçam E…" yerine tam ad) */
