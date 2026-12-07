@@ -70,7 +70,7 @@
 .au-ts:has(>.au-ts-kutu:empty):has(>.alan-hata:empty){display:none}
 .au-ts-kutu{display:block;width:100%;min-height:0;border-radius:var(--r-m,8px)}
 .au-ts-kutu:empty{display:none}
-.au-ts-kutu:focus-visible{outline:var(--odak-kalin) solid var(--focus,var(--accent));outline-offset:var(--odak-aralik)}
+.au-ts-kutu:focus-visible{outline:var(--odak-kalin) solid var(--focus,var(--accent-isaret));outline-offset:var(--odak-aralik)}
 .au-ts>.alan-hata{margin-top:var(--s1,4px)}
 .au-ts>.alan-hata:empty{display:none}
 .au-govde .au-kart .btn-tam{min-height:44px;font-size:var(--fs-14)}

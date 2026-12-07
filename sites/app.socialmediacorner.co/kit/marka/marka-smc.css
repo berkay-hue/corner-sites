@@ -1,24 +1,35 @@
 /*
- * Corner Panel Kiti — Social Media Corner markası (mor #5b3df5; birincil düğme mürekkep --eylem). (sürüm 1.3.0)
+ * Corner Panel Kiti — Social Media Corner markası (amber #ffb71b; dolgu üstünde koyu metin; birincil düğme mürekkep --eylem). (sürüm 1.3.0)
+ * Renk ailesi Sales markasıyla aynıdır (marka-sales.css; 08.12 mor #5b3df5 → amber). Kontrast gerekçeleri oradan taşındı.
  * Marka katmanı: --ck-brand* / --ck-btn* / --ck-link ezilir. --ck-focus marka EZMEZ (Tur 1 #36: odak
  *   halkası seçili işaretten ayırt edilsin diye nötr mavi kalır; tokens.css). Durum token'ı (--ck-warn* vb.)
- *   yalnız marka rengiyle çakışıyorsa ve gerekçesi yorumda yazılıysa ezilir (Sales: amber ↔ warn, Tur 1 #33).
+ *   yalnız marka rengiyle çakışıyorsa ve gerekçesi yorumda yazılıysa ezilir (amber ↔ warn, Tur 1 #33).
  * Kural: :root'ta ezilen HER token iki koyu blokta da yazılır (aksi halde marka katmanı
  * kit'in koyu değerini ezer). İki koyu blok BİREBİR aynı olmalı. lint.mjs ikisini de denetler.
  */
 @layer marka {
   :root {
-    --ck-brand: #5b3df5;
-    --ck-brand-hover: #4a2be0;
-    --ck-brand-ink: #ffffff;
-    --ck-brand-text: #5b3df5;
-    --ck-brand-mark: #5b3df5;
-    --ck-brand-edge: #5b3df5;
-    --ck-brand-soft: #efebff;
-    --ck-brand-soft-hover: #e4ddff;
-    --ck-brand-on-soft: #3b23b8;
-    --ck-link: #4a2be0;
-    --ck-btn-bg: #18181b;         /* SMC --eylem: birincil düğme vurgudan ayrı */
+    --ck-brand: #ffb71b;          /* amber: beyaz üstünde 1.74:1 → yalnız dolgu, metin değil */
+    --ck-brand-hover: #f5a800;
+    --ck-brand-ink: #1f1600;      /* amber üstü metin ≈ 10:1 */
+    --ck-brand-text: #8a5a00;     /* yüzey üstü amber metin ≈ 5.9:1 (tek amber metin token'ı) */
+    --ck-brand-mark: #a86f00;     /* seçili çizgi / grafik kenarı ≥ 3:1 */
+    --ck-brand-edge: #a86f00;     /* ikincil/anahat kullanım */
+    --ck-brand-soft: #fff4d6;
+    --ck-brand-soft-hover: #ffe9b0;
+    --ck-brand-on-soft: #6b4400;
+    /* Açık temada bağlantı mürekkep rengi + amber alt çizgi (Sales Tur 2 #18): amber metin (#8a5a00) gövde
+       metni içinde kahverengi okunur. brand-text yalnız rozet/sayaç içindir. */
+    --ck-link: var(--ck-fg);
+    --ck-link-cizgi: var(--ck-brand-mark);
+    --ck-onay-renk: var(--ck-fg);   /* amber onay kutusu beyaz tik ile 1.7:1 → mürekkep */
+    /* warn amber'den kırmızıya yakın turuncuya (ton ≈ 17°) kaydırıldı: marka ↔ uyarı ayırt edilsin.
+       #c2410c --ck-sel üstünde 4.33:1 → #b93d0b (sel 4.70, surface-3 4.84). */
+    --ck-warn: #b93d0b;
+    --ck-warn-soft: #ffede5;        /* uyarı dolgusu kırmızı-turuncu aileye; amber marka dolgusundan ayrışır */
+    --ck-warn-soft-hover: #ffe3d6;
+    --ck-warn-on-soft: #9a3412;
+    --ck-btn-bg: #18181b;         /* SMC --eylem: birincil düğme vurgudan ayrı (amber'e geçişte de korunur) */
     --ck-btn-bg-hover: #27272a;
     --ck-btn-fg: #ffffff;
     --ck-btn-edge: #18181b;
@@ -31,16 +42,22 @@
   }
 
   html[data-theme="koyu"], html[data-theme="dark"] {
-    --ck-brand: #9d8cff;
-    --ck-brand-hover: #b3a6ff;
-    --ck-brand-ink: #120a33;
-    --ck-brand-text: #b3a6ff;
-    --ck-brand-mark: #9d8cff;
-    --ck-brand-edge: #9d8cff;
-    --ck-brand-soft: #221a45;
-    --ck-brand-soft-hover: #2c2259;
-    --ck-brand-on-soft: #cfc6ff;
-    --ck-link: #b3a6ff;
+    --ck-brand: #ffb71b;
+    --ck-brand-hover: #ffc547;
+    --ck-brand-ink: #1f1600;
+    --ck-brand-text: #ffb71b;
+    --ck-brand-mark: #ffb71b;
+    --ck-brand-edge: #ffb71b;
+    --ck-brand-soft: #2e2410;
+    --ck-brand-soft-hover: #3a2d12;
+    --ck-brand-on-soft: #ffd27a;
+    --ck-link: #ffc547;
+    --ck-link-cizgi: var(--ck-brand-mark);
+    --ck-onay-renk: var(--ck-brand-text);
+    --ck-warn: #ff8a4c;
+    --ck-warn-soft: #2f1608;
+    --ck-warn-soft-hover: #3d1d0b;
+    --ck-warn-on-soft: #ffb48a;
     --ck-btn-bg: #f4f4f5;
     --ck-btn-bg-hover: #ffffff;
     --ck-btn-fg: #18181b;
@@ -49,16 +66,22 @@
 
   @media (prefers-color-scheme: dark) {
     html:not([data-theme="acik"]):not([data-theme="light"]) {
-      --ck-brand: #9d8cff;
-      --ck-brand-hover: #b3a6ff;
-      --ck-brand-ink: #120a33;
-      --ck-brand-text: #b3a6ff;
-      --ck-brand-mark: #9d8cff;
-      --ck-brand-edge: #9d8cff;
-      --ck-brand-soft: #221a45;
-      --ck-brand-soft-hover: #2c2259;
-      --ck-brand-on-soft: #cfc6ff;
-      --ck-link: #b3a6ff;
+      --ck-brand: #ffb71b;
+      --ck-brand-hover: #ffc547;
+      --ck-brand-ink: #1f1600;
+      --ck-brand-text: #ffb71b;
+      --ck-brand-mark: #ffb71b;
+      --ck-brand-edge: #ffb71b;
+      --ck-brand-soft: #2e2410;
+      --ck-brand-soft-hover: #3a2d12;
+      --ck-brand-on-soft: #ffd27a;
+      --ck-link: #ffc547;
+      --ck-link-cizgi: var(--ck-brand-mark);
+      --ck-onay-renk: var(--ck-brand-text);
+      --ck-warn: #ff8a4c;
+      --ck-warn-soft: #2f1608;
+      --ck-warn-soft-hover: #3d1d0b;
+      --ck-warn-on-soft: #ffb48a;
       --ck-btn-bg: #f4f4f5;
       --ck-btn-bg-hover: #ffffff;
       --ck-btn-fg: #18181b;

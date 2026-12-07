@@ -135,8 +135,8 @@ body[data-studyo=gorsel] main#icerik .st-brif-c{padding:1px var(--s1b);border-ra
 body[data-studyo=gorsel] main#icerik .st-brif-degisti{flex:1 1 100%;font-size:var(--fs-12)}
 body[data-studyo=gorsel] main#icerik .st-brif-eylem{gap:var(--s1b)}
 body[data-studyo=gorsel] main#icerik .st-brif-d{min-height:var(--kontrol)}
-body[data-studyo=gorsel] main#icerik #brif-yeniden{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-body[data-studyo=gorsel] main#icerik #brif-yeniden:hover{border-color:var(--accent-strong);background:var(--accent-strong)}
+body[data-studyo=gorsel] main#icerik #brif-yeniden{border-color:var(--accent-isaret);background:var(--accent);color:var(--on-accent)}
+body[data-studyo=gorsel] main#icerik #brif-yeniden:hover{border-color:var(--accent-isaret);background:var(--accent-hover)}
 body[data-studyo=gorsel] main#icerik .st-brif-bedel{margin-left:var(--s2);padding:var(--s0) var(--s-px5);border:1px solid currentColor;border-radius:var(--r-rozet);background:transparent;font:var(--w-600) var(--fs-11)/1 var(--govde);opacity:.8}
 @media (min-width:769px){
   body[data-studyo=gorsel] main#icerik .st-brif-ic{flex-wrap:nowrap}
