@@ -348,9 +348,8 @@ details.menu[data-r] .menu-p{animation:none}
 .menu-tema .tema-seg{width:100%}
 .menu-tema .tema-seg>button{gap:var(--ck-s4);padding:0 var(--ck-s4);font-size:var(--fs-meta);line-height:var(--lh-meta)}
 .hs-gor .tema-seg{width:min(100%,360px);margin-top:var(--ck-s12)}
-/* Yoğunluk seçici (T14 P3): tema seçiciyle aynı segment, iki seçenek */
+/* Yoğunluk seçici (T14 P3): tema seçiciyle aynı segment, iki seçenek. T24: Görünüm kartında tema seçiciyle aynı genişlik (hesap menüsündeki gibi), öğeler eşit sütun */
 .yg-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
-.hs-gor .yg-seg{width:min(100%,240px)}
 .hs-gor .hs-yg{margin-top:var(--ck-s24)}
 .menu-u b,.menu-u span{overflow-wrap:anywhere}
 .menu-u span{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
@@ -534,7 +533,12 @@ details.menu[data-r] .menu-p{animation:none}
 /* 4 hücreli özet (görüşme analizi, toplantı hazırlığı): eşit sütunlar, 3+1 kırılmaz; dar sonuç kartında 2×2 */
 .out{container-type:inline-size}
 .kv.ozet:has(>div:nth-child(4)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.kv.ozet b.uz{font-size:var(--fs-h3);line-height:var(--lh-h3)}
+/* T24: uzun metin küçültmesi yalnız dar 4 sütunlu özette; 2–3 hücreli özette (rakip, sekans) bütün değerler aynı istatistik boyutunda */
+.kv.ozet:has(>div:nth-child(4)) b.uz{font-size:var(--fs-h3);line-height:var(--lh-h3)}
+/* T24: 3 hücreli özet (rakip) geniş kartta içerik genişliğinden başlar: analiz adı istatistik boyutunda tek satıra sığar, artan yer eşit paylaşılır */
+@container (min-width:561px){
+  .kv.ozet:has(>div:nth-child(3)):not(:has(>div:nth-child(4)))>div{flex:1 1 auto}
+}
 @container (max-width:560px){
   .kv.ozet:has(>div:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
   /* T18 P2: 2–3 hücreli özette dar kartta her hücre tam satır: 390'da "Bozkır Hidrolik" istatistik boyutunda iki satıra bölünmez */
@@ -609,6 +613,8 @@ details.menu[data-r] .menu-p{animation:none}
 .hp-fy{display:grid;gap:0;justify-items:end;text-align:right}
 .hp-fy b{font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-600)}
 .hp-it>.btn{flex:none}
+/* T24: plan satırları liste öğesi okuma ölçüsüne (.main li → --olcu) takılmaz; üstteki kullanım tablosuyla aynı sağ kenarda biter */
+.hp-l>.hp-it{max-width:none}
 .hp-dg{margin-top:var(--ck-s12)}
 .hp-dg>.hs-ac{margin-top:var(--ck-s8)}
 .hs .odm{grid-template-columns:minmax(0,1fr)}
@@ -689,7 +695,8 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .hs-tbl td:first-child,.hs-tbl td.num,.hs-tbl th.num{white-space:nowrap}
 .hs-tbl td.num .hs-kl{align-items:flex-end}
 @media (min-width:1200px){
-  .hs{grid-template-columns:minmax(184px,max-content) minmax(0,760px);gap:var(--ck-s24);align-items:start} /* T16 P2: bölüm adları tek satır */
+  .hs{grid-template-columns:minmax(184px,max-content) minmax(0,1fr);gap:var(--ck-s24);align-items:start} /* T16 P2: bölüm adları tek satır. T24: içerik sütunu sayfa kenarına (üst çubuk/öteki sayfalarla aynı sağ sınır) uzar */
+  .hs-c{max-width:none}
   .hs-nav{position:sticky;top:calc(var(--bar) + var(--ck-s24));overflow:visible;background:none}
   .hs-nav ul{flex-direction:column;gap:var(--ck-s2);padding:0;width:auto}
   .hs-nav button{width:100%;min-height:36px;padding:var(--ck-s8) var(--ck-s12);white-space:nowrap}
@@ -698,11 +705,6 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
   .hs-pro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .hs-pro>.card{height:100%}
   .hs-pro>.hs-gor,.hs-pro>.hs-out{grid-column:1/-1;height:auto}
-}
-/* ≥1400: tek sütun, kart sırası bölüm gezginiyle aynı; sütun 880 px'e genişler (1440'ta boş şerit kalmaz) */
-@media (min-width:1400px){
-  .hs{grid-template-columns:minmax(184px,max-content) minmax(0,880px)}
-  .hs-c{max-width:880px}
 }
 /* <1200: bölüm gezgini üst çubuğun altında yapışık kalır (uzun sayfada bölümler arası geçiş) */
 @media (max-width:1199px){
