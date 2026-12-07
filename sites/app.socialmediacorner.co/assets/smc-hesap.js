@@ -254,7 +254,7 @@ function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
 function ekran(ad,odak){
   $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});
   var ic=$('#icerik');if(ic)ic.removeAttribute('aria-busy');
-  if(odak){var s=$('[data-ekran="'+ad+'"]'),h=s&&$('h1',s);if(h)h.focus({focusVisible:false})}
+  if(odak){var s=$('[data-ekran="'+ad+'"]'),h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
 }
 function hataGoster(kod,odak){$('#hata-kod').textContent=t('Kod: {k}',{k:kod||'network'});ekran('hata',odak)}
 function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)))}
@@ -497,7 +497,7 @@ function oturumKur(u){
   if(KULLANICI.admin===true&&m&&!$('#hesap-admin')){var y=el('a',null,t('Yönetim'),{href:'/hesap/admin',id:'hesap-admin'});if(SAYFA==='admin')y.setAttribute('aria-current','page');m.insertBefore(y,hr||null)}
   /* ray: Hesap grubuna Yönetim (admin.html kendi bağlantısını taşır) */
   var gs=$$('.st-rail .st-grup'),g=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
-  if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin'});var sp=el('span','st-link-ad',t('Yönetim'));ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';ra.appendChild(sp);g.appendChild(ra)}
+  if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin'});var sp=el('span','st-link-ad',t('Yönetim'));var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);ra.appendChild(sp);g.appendChild(ra)}
   planRozet();
   planKutu();
   dogrulaDurum();
@@ -1047,7 +1047,7 @@ function epostaKur(){
   ac.addEventListener('click',function(){var y=$('#e-yeni'),s=$('#e-sifre');y.value='';s.value='';hataYaz(y,'');hataYaz(s,'');dlgAc($('#dlg-eposta'),ac);y.focus()});
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f),y=$('#e-yeni'),s=$('#e-sifre');if(bosMu(b))return;
-    var yeni=y.value.trim().toLowerCase(),simdi=String((KULLANICI&&KULLANICI.email)||'').toLowerCase();
+    var yeni=y.value.trim().toLocaleLowerCase('en-US'),simdi=String((KULLANICI&&KULLANICI.email)||'').toLocaleLowerCase('en-US');
     if(epostaBak(y)&&yeni===simdi)hataYaz(y,'Yeni adres şu anki adresinle aynı.');
     hataYaz(s,s.value?'':'Şifreni yaz.');
     if(!ilkHata(f))return;

@@ -1,0 +1,314 @@
+/*
+ * Corner Panel Kiti — Social Media Corner (Stüdyo) takma ad köprüsü (sürüm 1.3.0)
+ * Eski assets/tokens.css adlarını (--ink, --accent, --g2, --yuk-2 …) kit token'larına bağlar. Böylece
+ * studyo.css / bilesenler.css / panel.css'teki kurallar yeniden yazılmadan kit renklerini, temalarını
+ * ve dokunmatik ölçülerini alır.
+ *
+ * Geçiş sırası (ENTEGRASYON.md §3):
+ *   1) /kit/tokens.css + /kit/marka/marka-smc.css + bu dosya + /kit/bilesenler.css uygulama CSS'inden ÖNCE yüklenir.
+ *   2) node kit/panel/kontrol/alias-fark.mjs --tokens <assets/tokens.css> --kurallar studyo.css,bilesenler.css,panel.css
+ *      --marka kit/panel/marka/marka-smc.css --alias kit/panel/alias/alias-smc.css → 0 kapı hatası olmalı.
+ *      Not: Stüdyo elle koyu teması data-theme="dark" kullanır; aracın elle-koyu deseni "koyu" bekler, ölçümde
+ *      tokens.css'in dark→koyu, light→acik çevrilmiş geçici kopyası verilir.
+ *   3) assets/tokens.css'teki :root / koyu :root TOKEN bloklarını sil (@font-face satırları, medya sorgusu
+ *      ezmeleri ve forced-colors blokları kalır: katmansız oldukları için bu katmanı ezerler).
+ *      Katmansız token tanımları bu katmanı ezdiği için 3. adım yapılmadan hiçbir şey değişmez:
+ *      geçiş güvenli ve geri alınabilir.
+ *
+ * Kit token'larına bağlananlarda koyu tema YAZILMAZ: var() olduğu için tema değişince kendiliğinden izler.
+ * Kitte karşılığı olmayan uygulamaya özel değerler en alttaki "uygulama-özel" bloklarında, iki koyu blok
+ * birebir aynı (elle koyu + sistem koyu). Tipografi ölçeği (Manrope 800 başlıklar) Stüdyo'nun kendi
+ * kimliğidir; kit ölçeğine taşınmaz, birebir kalır.
+ *
+ * "FARK" = eski çözülmüş değerden bilerek ayrılan satır; gerekçe yorumda. Eski ↔ yeni değerlerin güncel
+ * tablosu elle tutulmaz: node kit/panel/kontrol/alias-fark.mjs üretir.
+ * Kontrast oranları kontrol/kontrast.mjs ile ölçülür (WCAG 2.2 SC 1.4.3 metin ≥ 4.5:1, SC 1.4.11 ≥ 3:1).
+ */
+@layer alias {
+  :root {
+    /* ---- Yüzey + metin ---- */
+    --bg: var(--ck-bg);                    /* FARK: kit taban zemini (açıkta ≈ aynı ton, koyuda kit nötr paleti) */
+    --surface: var(--ck-surface);          /* FARK: koyu kart yüzeyi kit paleti (açıkta aynı) */
+    --sunken: var(--ck-surface-3);         /* FARK: gömük yüzey = kit surface-3 */
+    --yuzey-2: var(--ck-surface-2);        /* FARK: ara yüzey = kit surface-2 */
+    --yuzey-hover: var(--ck-hover);        /* FARK: satır/öğe üstüne gelme = kit hover */
+    --ink: var(--ck-fg);                   /* FARK: ana metin kit paleti (≈ aynı ton) */
+    --ink2: var(--ck-fg-2);                /* FARK: ikincil metin kit paleti */
+    --ink3: var(--ck-mute);                /* FARK: sönük metin; surface-2 ve hover üstünde de ≥ 4.5:1 */
+    --ink-hover: var(--ck-btn-bg-hover);
+    --line: var(--ck-line);                /* FARK: kit ayırıcı çizgisi (süs) */
+    --cizgi-guclu: var(--ck-line-ctrl);    /* FARK: kontrol kenarı kit line-ctrl */
+    --edge: var(--ck-line-strong);         /* FARK: güçlü kenar ≥ 3:1 (SC 1.4.11) kit değeri */
+    --iskelet: var(--ck-skeleton);         /* FARK: iskelet zemini kit değeri */
+    --iskelet-parlak: var(--ck-skeleton-hi); /* FARK: iskelet parıltısı kit değeri */
+    --tuval-bg: var(--ck-bg);              /* FARK: tuval zemini = taban zemini (eskiden de --bg idi) */
+
+    /* ---- Vurgu (marka-smc) ---- */
+    --accent: var(--ck-brand);
+    --accent-strong: var(--ck-brand-hover);  /* FARK: marka üstüne gelme tonu marka-smc değeri */
+    --accent-hover: var(--ck-brand-hover);   /* FARK: --accent-strong ile aynı kaynak */
+    --accent-soft: var(--ck-brand-soft);     /* FARK: marka yumuşak zemini marka-smc değeri */
+    --info-soft: var(--ck-brand-soft);       /* FARK: --accent-soft ile aynı kaynak */
+    --on-accent: var(--ck-brand-ink);        /* FARK: koyuda marka üstü mürekkep marka-smc değeri (açıkta aynı) */
+    --eylem: var(--ck-btn-bg);
+    --eylem-ink: var(--ck-btn-fg);           /* FARK: koyuda birincil düğme mürekkebi kit değeri */
+    --eylem-hover: var(--ck-btn-bg-hover);   /* FARK: açıkta düğme üstüne gelme kit değeri */
+
+    /* ---- Durum ---- */
+    --ok: var(--ck-ok);                    /* FARK: kit başarı rengi (metin ≥ 4.5:1 her iki temada) */
+    --ok-soft: var(--ck-ok-soft);          /* FARK: kit başarı zemini */
+    --warn: var(--ck-warn);                /* FARK: kit uyarı rengi (amber → turuncu; metin ≥ 4.5:1) */
+    --warn-soft: var(--ck-warn-soft);      /* FARK: kit uyarı zemini */
+    --danger: var(--ck-bad);               /* FARK: kit hata rengi */
+    --danger-soft: var(--ck-bad-soft);     /* FARK: kit hata zemini */
+
+    /* ---- Odak + örtü ---- */
+    --focus: var(--ck-focus);              /* FARK: odak halkası tüm Corner panellerinde tek nötr mavi (markadan ayrı) */
+    --odak-kalin: var(--ck-focus-w);       /* FARK: yeni token; önceden 2px sabitti, artık kit odak kalınlığı (2px) */
+    --odak-aralik: var(--ck-focus-off);    /* FARK: yeni token; önceden 2px sabitti, artık kit odak aralığı (2px) */
+    --odak-halka: 0 0 0 var(--ck-focus-off) var(--surface), 0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--focus); /* FARK: renk kit odağını izler, ölçü aynı (2 + 2) */
+    --ortu: var(--ck-scrim);               /* FARK: kit örtü (açıkta ≈ aynı) */
+
+    /* ---- Yükselti ---- */
+    --yuk-1: var(--ck-sh-1);               /* FARK: kit gölge basamağı */
+    --yuk-2: var(--ck-sh-2);               /* FARK: kit gölge basamağı */
+    --yuk-3: var(--ck-sh-3);               /* FARK: kit gölge basamağı */
+    --golge-ust: var(--ck-sh-3);           /* FARK: üst katman gölgesi = --yuk-3 (eskiden de öyleydi) */
+
+    /* ---- Ölçü ---- */
+    --s1: var(--ck-s4);
+    --s2: var(--ck-s8);
+    --s3: var(--ck-s12);
+    --s4: var(--ck-s16);
+    --s5: var(--ck-s20);
+    --s6: var(--ck-s24);
+    --s7: var(--ck-s32);
+    --s8: var(--ck-s40);
+    --g1: var(--ck-s8);
+    --g2: var(--ck-s16);
+    --g3: var(--ck-s24);
+    --g4: var(--ck-s32);
+    --g5: var(--ck-s40);
+    --g6: var(--ck-s48);
+    --g8: var(--ck-s64);
+    --r-s: var(--ck-r);
+    --r-m: var(--ck-r-md);
+    --r-l: var(--ck-r-lg);
+    --r-girdi: var(--ck-r-md);
+    --r-dugme: var(--ck-r-md);
+    --r-kagit: var(--ck-r-lg);
+    --r-hap: var(--ck-r-full);             /* FARK: 999px → 9999px (görsel olarak aynı tam yuvarlak) */
+    --st-ust: var(--ck-bar);
+    --rail-dar: var(--ck-rail);
+    --alt-bar: var(--ck-alt-bar);
+    --icerik-en: var(--ck-icerik);
+    --dokunma: var(--ck-hit-dokunmatik);
+    --kontrol: var(--ck-h-sm);
+    --kontrol-b: var(--ck-h-md);
+
+    /* ---- Tipografi (aileler) ---- */
+    --govde: var(--ck-font);               /* FARK: gövde de Manrope (marka-smc; "Manrope Yedek" assets/tokens.css @layer marka ezmesinde) */
+    --baslik: var(--ck-font-baslik);       /* FARK: aynı Manrope yığını, kit üzerinden */
+    --sayi: var(--ck-font-mono);           /* FARK: kit eş aralıklı yığını (≈ aynı) */
+
+    /* ---- Hareket + katman ---- */
+    --sure-hizli: var(--ck-t-2);           /* FARK: 120 → 110 ms */
+    --sure-orta: var(--ck-t-3);            /* FARK: 200 → 150 ms */
+    --sure-yavas: var(--ck-t-4);           /* FARK: 260 → 240 ms */
+    --egri: var(--ck-ease);                /* FARK: kit standart eğrisi */
+    --egri-cikis: var(--ck-ease-cik);      /* FARK: kit çıkış eğrisi */
+    --z-yapiskan: var(--ck-z-yapiskan);
+    --z-atla: var(--ck-z-skip);            /* FARK: 20 → 90 (atla bağlantısı her katmanın üstünde) */
+    --z-bildirim: var(--ck-z-toast);       /* FARK: 30 → 70 (bildirim kit sırasında) */
+  }
+
+  /* ---- uygulama-özel: kitte karşılığı yok, değerler assets/tokens.css'ten birebir ---- */
+  :root {
+    /* Ters blok (koyu şerit) */
+    --ters-bg: #18181b;
+    --ters-ink: #f4f4f5;
+    --ters-ink2: #c8c8d0;
+    --ters-accent: #b9adff;
+    --ters-edge: #8a8a94;
+    /* Tuval, segment, sahne (önizleme her temada koyu) */
+    --tuval-nokta: #d4d4da;
+    --segment-secili: #ffffff;
+    --sahne-bg: #101014;
+    --sahne-yuzey: #1a1a20;
+    --sahne-ink: #f4f4f7;
+    --sahne-ink2: #b4b4c0;
+    --sahne-cizgi: #2c2c33;
+    --sahne-edge: #7a7a86;
+    --sahne-accent: #b9adff;
+    --li-mavi: #0a66c2;                    /* LinkedIn önizleme mavisi */
+    --golge-kagit: none;
+    --press: inset 0 -3px 0 rgba(8,18,27,.28);
+    /* Tipografi ölçeği (Stüdyo kimliği) */
+    --fs-h1: clamp(1.5rem,1.05rem + 2vw,2.5rem); --lh-h1: 1.12; --fw-h1: 800; --ls-h1: -.02em;
+    --fs-h2: clamp(1.25rem,1.05rem + .9vw,1.625rem); --lh-h2: 1.2; --fw-h2: 800; --ls-h2: -.01em;
+    --fs-h3: 1.125rem; --lh-h3: 1.3; --fw-h3: 700; --ls-h3: -.01em;
+    --fs-numara: clamp(1.75rem,1.5rem + 1vw,2.25rem); --lh-numara: 1; --fw-numara: 800; --ls-numara: -.03em;
+    --fs-logo: .9375rem; --lh-logo: 1; --fw-logo: 800; --ls-logo: -.01em;
+    --fs-alt: 1.0625rem; --lh-alt: 1.5; --fw-alt: 400;
+    --fs-govde: 1rem; --lh-govde: 1.6; --fw-govde: 400;
+    --fs-taslak: 1rem; --lh-taslak: 1.65; --fw-taslak: 400;
+    --fs-dugme: 1rem; --lh-dugme: 1.2; --fw-dugme: 600;
+    --fs-etiket: .9375rem; --lh-etiket: 1.35; --fw-etiket: 600;
+    --fs-cip: .9375rem; --lh-cip: 1.4; --fw-cip: 500;
+    --fs-ipucu: .875rem; --lh-ipucu: 1.45; --fw-ipucu: 400;
+    --fs-kvkk: .8125rem; --lh-kvkk: 1.5; --fw-kvkk: 400;
+    --fs-sayac: .8125rem; --lh-sayac: 1.4; --fw-sayac: 500;
+    --fs-ust: .75rem; --lh-ust: 1.3; --fw-ust: 600; --ls-ust: .08em;
+    --f-h1: var(--fw-h1) var(--fs-h1)/var(--lh-h1) var(--baslik); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-h2: var(--fw-h2) var(--fs-h2)/var(--lh-h2) var(--baslik); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-h3: var(--fw-h3) var(--fs-h3)/var(--lh-h3) var(--baslik); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-numara: var(--fw-numara) var(--fs-numara)/var(--lh-numara) var(--baslik); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-logo: var(--fw-logo) var(--fs-logo)/var(--lh-logo) var(--baslik); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-alt: var(--fw-alt) var(--fs-alt)/var(--lh-alt) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-govde: var(--fw-govde) var(--fs-govde)/var(--lh-govde) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-taslak: var(--fw-taslak) var(--fs-taslak)/var(--lh-taslak) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-dugme: var(--fw-dugme) var(--fs-dugme)/var(--lh-dugme) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-etiket: var(--fw-etiket) var(--fs-etiket)/var(--lh-etiket) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-cip: var(--fw-cip) var(--fs-cip)/var(--lh-cip) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-ipucu: var(--fw-ipucu) var(--fs-ipucu)/var(--lh-ipucu) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-kvkk: var(--fw-kvkk) var(--fs-kvkk)/var(--lh-kvkk) var(--govde); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-sayac: var(--fw-sayac) var(--fs-sayac)/var(--lh-sayac) var(--sayi); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    --f-ust: var(--fw-ust) var(--fs-ust)/var(--lh-ust) var(--sayi); /* FARK: aile kit yığınını izler (--govde/--baslik/--sayi) */
+    /* Ölçüler (kit basamağı yok) */
+    --s9: 56px;
+    --r-kose: 0;
+    --r-rozet: 5px;
+    --r-xl: 16px;
+    --kenar: var(--s4);
+    --bolum: var(--s7);
+    --kagit-ic: var(--s4);
+    --alan: var(--s4);
+    --yigin: var(--s4);
+    --etiket-ara: 6px;
+    --ust-boy: 56px;
+    --orta-en: 784px;
+    --brif-en: 420px;
+    --sutun-ara: var(--s9);
+    --dialog-en: 560px;
+    --dokunma-ana: 52px;
+    --kontrol-k: 28px;
+    --satir: 44px;
+    --rail-en: 224px;
+    --yaz-en: 360px;
+    --kademe: 30ms;
+    --z-taban: 0;
+  }
+  /* Koyu: elle Koyu (data-theme=dark|koyu), sistem modu (data-sistem=koyu) ve işletim sistemi koyu (@media). */
+  html[data-theme="koyu"], html[data-theme="dark"],
+  html[data-sistem="koyu"]:not([data-theme="acik"]):not([data-theme="light"]) {
+    --ters-bg: #2a2a30;
+    --ters-ink2: #c4c4cc;
+    --tuval-nokta: #26262d;
+    --segment-secili: #34343d;
+    --sahne-bg: #060607;
+    --sahne-yuzey: #121215;
+    --li-mavi: #70b5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="acik"]):not([data-theme="light"]) {
+      --ters-bg: #2a2a30;
+      --ters-ink2: #c4c4cc;
+      --tuval-nokta: #26262d;
+      --segment-secili: #34343d;
+      --sahne-bg: #060607;
+      --sahne-yuzey: #121215;
+      --li-mavi: #70b5f9;
+    }
+  }
+}
+
+/* ---- Faz 1 uygulama-özel ölçek ve kabuk adları (katmansız) ----
+   assets/tokens.css içindeki Faz 1 bloklarının birebir kopyası; ENTEGRASYON §3 adım 3 ile
+   token blokları silindiğinde bu adlar buradan gelir. Değerler aynı: görünüm değişmez. */
+/* ---- Stüdyo kabuk değişkenleri (studyo.css'ten taşındı, Faz 1) ----
+   Üst çubuklu sayfalar ve kimlik sayfaları sıkı tip ölçeğini kullanır; --kb-* / --st-* kabuk ölçüleri. */
+:root:has(.st-ust,.au){
+  --fs-h1:1.25rem;--lh-h1:1.3;--fw-h1:600;--ls-h1:-.01em;
+  --fs-h2:1rem;--lh-h2:1.35;--fw-h2:600;--ls-h2:-.005em;
+  --fs-h3:.875rem;--lh-h3:1.4;--fw-h3:600;--ls-h3:0;
+  --fs-govde:.875rem;--lh-govde:1.5;
+  --fs-dugme:.8125rem;--fs-etiket:.8125rem;--fs-cip:.8125rem;
+  --fs-ipucu:.75rem;--fs-kvkk:.75rem;--fs-sayac:.75rem;--fs-ust:.6875rem;
+  --kagit-ic:16px;--alan:12px;--yigin:16px;--etiket-ara:6px;
+}
+:root{--kb-ray:var(--rail-en);--kb-satir:32px;--kb-kontrol:32px;--kb-ic:20px;--st-kenar:24px;--st-icerik-max:1280px;--st-icerik-orta:1120px;--st-icerik-dar:880px}
+@media (max-width:1023px){:root{--kb-ray:var(--rail-dar)}}
+@media (min-width:1024px) and (max-height:800px) and (pointer:fine){:root{--kb-satir:28px}}
+@media (pointer:coarse){:root{--kb-satir:44px;--kb-kontrol:44px}}
+@media (max-width:768px){:root{--st-kenar:16px;--kb-satir:44px;--kb-kontrol:44px}}
+@media (max-width:768px){:root{--kontrol:44px;--kontrol-k:44px;--kontrol-b:48px}}
+:root:has(.st-ust,.au){--dialog-en:480px}
+
+:root{--ck-z-geri:-1;--ck-z-ic:1;--ck-z-ust:2;--ck-z-yuzen:5;--ck-z-yapiskan-alt:9;--ck-z-perde:11;--ck-z-cekmece:12;--ck-z-atla:20;--ck-z-bildirim:30;--ck-z-side-ust:41}
+
+/* Faz 1 ölçek ek adımları: uygulama CSS'indeki ham değerlerin birebir karşılığı (görünüm değişmez). */
+:root{
+  /* Boşluk ara adımları (2/6/10/14/18/28 px) */
+  --s0:2px;--s1b:6px;--s2b:10px;--s3b:14px;--s4b:18px;--s6b:28px;--s10:64px;--s11:72px;
+  /* Yazı boyu adımları (px karşılığı adında) */
+  --fs-9:.5625rem;--fs-11:.6875rem;--fs-12:.75rem;--fs-13:.8125rem;--fs-14:.875rem;--fs-15:.9375rem;--fs-16:1rem;--fs-17:1.0625rem;
+  --fs-18:1.125rem;--fs-20:1.25rem;--fs-21:1.3125rem;--fs-22:1.375rem;--fs-24:1.5rem;--fs-26:1.625rem;--fs-28:1.75rem;--fs-40:2.5rem;--fs-44:2.75rem;
+  /* Satır yüksekliği adımları */
+  --lh-1-1:1.1;--lh-1-15:1.15;--lh-1-2:1.2;--lh-1-25:1.25;--lh-1-3:1.3;--lh-1-35:1.35;--lh-1-4:1.4;--lh-1-45:1.45;--lh-1-5:1.5;--lh-1-55:1.55;--lh-1-6:1.6;--lh-1-65:1.65;--lh-1-7:1.7;
+  /* Harf aralığı adımları */
+  --ls-n03:-.03em;--ls-n025:-.025em;--ls-n02:-.02em;--ls-n01:-.01em;--ls-n005:-.005em;--ls-p01:.01em;--ls-p02:.02em;--ls-p04:.04em;--ls-p06:.06em;--ls-p08:.08em;
+  /* Yazı ağırlığı (kit --ck-fw-normal/orta/kalin ile aynı; 700/800 uygulamaya özgü) */
+  --w-400:400;--w-500:500;--w-600:600;--w-700:700;--w-800:800;
+  /* Köşe ara adımları */
+  --r-2:2px;--r-3:3px;--r-4:4px;--r-10:10px;--r-14:14px;
+  /* Süre adımları (yükleniyor dönmesi gibi sürekli hareketler dahil) */
+  --sure-150:150ms;--sure-240:240ms;--sure-250:250ms;--sure-300:300ms;--sure-360:360ms;--sure-800:800ms;--sure-900:900ms;
+  --sure-1000:1s;--sure-1100:1.1s;--sure-1600:1.6s;--sure-1800:1.8s;--sure-2000:2s;
+  /* Faz 1 dönüştürücü ekleri: CSS'teki ham değerlerin birebir karşılığı */
+  /* Boşluk/ölçü (birebir ham değerler) */
+  --s-px5:5px;--s-px3:3px;--s-rem1-25:1.25rem;--s-px7:7px;--s-px36:36px;--s-em1-5:1.5em;--s-em1-25:1.25em;--s-px48:48px;--s-px44:44px;--s-px640:640px;--s-px9:9px;--s-px11:11px;--s-em0-12:.12em;--s-em0-38:.38em;--s-px84:84px;--s-px68:68px;--s-vh8:8vh;--s-px13:13px;--s-rem35:35rem;--s-px1120:1120px;--s-em1-4:1.4em;--s-em0-2:.2em;--s-em1-2:1.2em;
+  /* Yazı boyu (rem, em, vw, px birebir) */
+  --fs-52:3.25rem;--fs-16-8:1.05rem;--fs-vw2:2vw;--fs-vw0-9:.9vw;--fs-em0-875:.875em;--fs-em0-9375:.9375em;--fs-32:2rem;--fs-10:.625rem;--fs-19-2:1.2rem;--fs-vw1-4:1.4vw;--fs-34:2.125rem;--fs-em0-9:.9em;--fs-px12:12px;--fs-em0-75:.75em;
+  /* Satır yüksekliği */
+  --lh-px20:20px;--lh-1-12:1.12;--lh-px18:18px;--lh-1-75:1.75;--lh-1-18:1.18;
+  /* Harf aralığı */
+  --ls-p05:.05em;--ls-n015:-.015em;
+  /* Köşe */
+  --r-12:12px;--r-8:8px;--r-6:6px;--r-5:5px;--r-20:20px;--r-16:16px;--r-999:999px;
+  /* Süre */
+  --sure-120:.12s;--sure-0-01:.01ms;
+  /* Birimsiz çarpanlar (calc içi) */
+  --k-2-4:2.4;--k-2:2;--k-1:1;--k-4-7:4.7;--k-4:4;--k-6:6;
+  /* Renk sabitleri (uygulama CSS'indeki ham renklerin birebir karşılığı; iki temada da aynı değer) */
+  --renk-beyaz:#fff;--renk-siyah:#000;--renk-neredeyse-siyah:#111;
+  --renk-beyaz-18:rgba(255,255,255,.18);--renk-beyaz-20:rgba(255,255,255,.2);--renk-beyaz-28:rgba(255,255,255,.28);--renk-beyaz-40:rgba(255,255,255,.4);--renk-beyaz-55:rgba(255,255,255,.55);--renk-beyaz-60:rgba(255,255,255,.6);--renk-beyaz-90:rgba(255,255,255,.9);
+  --renk-siyah-10:rgba(0,0,0,.1);--renk-siyah-12:rgba(0,0,0,.12);--renk-siyah-28:rgba(0,0,0,.28);--renk-siyah-30:rgba(0,0,0,.3);--renk-siyah-32:rgba(0,0,0,.32);--renk-siyah-55:rgba(0,0,0,.55);--renk-siyah-60:rgba(0,0,0,.6);--renk-siyah-80:rgba(0,0,0,.8);
+  --renk-perde-45:rgba(10,10,14,.45);--renk-perde-58:rgba(10,10,14,.58);--renk-perde-60:rgba(10,10,14,.6);--renk-perde-66:rgba(10,10,14,.66);--renk-perde-70:rgba(10,10,14,.7);--renk-perde-72:rgba(10,10,14,.72);--renk-perde-74:rgba(10,10,14,.74);
+  --renk-panel-ortu:rgba(8,18,27,.6);--renk-proto-secenek:#0e1c29;
+  --renk-hayalet-ust:rgba(26,26,32,.2);--renk-hayalet-alt:rgba(16,16,20,.38);
+  --renk-stok-uyari:#f2bd5b;--renk-stok-uyari-yazi:#1a1304;
+  /* Koyu sahne yerel eşlemeleri (video + görsel önizleme, iki temada da koyu) */
+  --renk-sahne-cukur:#22222a;--renk-sahne-yuzey-2:#1f1f26;--renk-sahne-hover:#2a2a33;--renk-sahne-ink3:#9c9ca6;--renk-sahne-on-accent:#0c0c0e;
+  --renk-sahne-accent-guclu:#cfc6ff;--renk-sahne-accent-zemin:#221d44;--renk-sahne-accent-16:rgba(185,173,255,.16);
+  --renk-sahne-eylem:#f4f4f5;--renk-sahne-segment:#2c2c36;--renk-sahne-segment-gorsel:#2e2e38;--renk-sahne-tehlike:#ff8f85;
+  /* Corner Group şirket renkleri (alt bilgi) */
+  --renk-cg-cg:#0b1020;--renk-cg-cg-koyu:#9aa4bf;--renk-cg-saas:#5b5bd6;--renk-cg-sales:#ea580c;--renk-cg-crm:#0891b2;--renk-cg-brand:#16a34a;
+  /* Şablon paletleri (studyo-motor.js ile aynı, temadan bağımsız) */
+  --renk-gc-varsayilan-bg:#140f2c;--renk-gc-varsayilan-fg:#f7f4ff;--renk-gc-varsayilan-vurgu:#8a63f2;
+  --renk-gc-lavanta-bg:#f3effe;--renk-gc-lavanta-fg:#1b1236;--renk-gc-lavanta-vurgu:#774be5;
+  --renk-gc-gece-bg:#0b1622;--renk-gc-gece-fg:#f2f7fb;--renk-gc-gece-vurgu:#5fd3a6;
+  --renk-gc-krem-bg:#f3ede3;--renk-gc-krem-fg:#1f1b16;--renk-gc-krem-vurgu:#c8502a;
+  --renk-gc-neon-bg:#0e0e10;--renk-gc-neon-vurgu:#d4ff3a;
+  --renk-gc-mercan-bg:#fff3ee;--renk-gc-mercan-fg:#2b1611;--renk-gc-mercan-vurgu:#ff5a36;
+  /* Sohbet botu varsayılan marka rengi (JS kullanıcı rengini satır içinde yazar) */
+  --renk-cb-varsayilan:#4f46e5;
+  /* Karışımlar: currentColor kullanım yerinde çözülür; diğerleri yalnız :root'ta (alt öğede yeniden tanımlanmayan) belirteçleri karıştırır */
+  --renk-akim-16:color-mix(in srgb,currentColor 16%,transparent);--renk-akim-18:color-mix(in srgb,currentColor 18%,transparent);--renk-akim-20:color-mix(in srgb,currentColor 20%,transparent);
+  --renk-plan-one:color-mix(in srgb,var(--accent-soft) 55%,var(--surface)); /* FARK: --accent-soft/--surface kit değerinden türer (işaretli FARK) */
+ 
+  --renk-ters-ink-28:color-mix(in srgb,var(--ters-ink) 28%,transparent);
+  --renk-sahne-vurgu-16:color-mix(in srgb,var(--sahne-accent) 16%,transparent);--renk-sahne-vurgu-20:color-mix(in srgb,var(--sahne-accent) 20%,transparent);--renk-sahne-ink-12:color-mix(in srgb,var(--sahne-ink) 12%,transparent);
+  --renk-uy-kenar:color-mix(in srgb,var(--accent) 24%,var(--line)); /* FARK: --line kit değerinden türer (işaretli FARK) */
+ 
+  --renk-vurgu-18:color-mix(in srgb,var(--accent) 18%,transparent);
+}

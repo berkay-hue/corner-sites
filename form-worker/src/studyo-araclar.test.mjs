@@ -24,7 +24,7 @@ test("4 sayfa: body[data-arac], kabuk + araç dosyaları yüklü; eski smc-app v
     assert.match(h, new RegExp(`<body data-arac="${arac}">`), f);
     for (const d of ["/assets/studyo.css?v=", "/assets/studyo-kabuk.js?v=", "/assets/studyo-araclar.js?v=", "/assets/studyo-araclar.css?v=", "/assets/smc-ses.js?v=", "/assets/smc-ses-hazir.js?v="])
       assert.equal(say(h, d), 1, `${f}: ${d}`);
-    for (const d of ["smc-app.js", "smc-app.css", "bilesenler.css", "studyo-linkedin"]) assert.equal(say(h, d), 0, `${f}: ${d} yüklenmemeli`);
+    for (const d of ["smc-app.js", "smc-app.css", "/assets/bilesenler.css", "studyo-linkedin"]) assert.equal(say(h, d), 0, `${f}: ${d} yüklenmemeli`);
     // kabuk araç betiğinden önce yüklenir (araç S.kaydet ile kabuğa bağlanır)
     assert.ok(h.indexOf("/assets/studyo-kabuk.js") < h.indexOf("/assets/studyo-araclar.js"), f + ": sıra");
   }
@@ -94,9 +94,9 @@ test("dil: TR sayfalar lang=tr, EN sayfalar lang=en + smc-en.js; canonical/hrefl
     assert.equal(say(ht, "/assets/smc-en.js"), 0, tr);
     assert.equal(say(he, "/assets/smc-en.js"), 1, en);
     for (const [h, kendi] of [[ht, tr], [he, en]]) {
-      assert.ok(h.includes(`<link rel="canonical" href="https://app.socialmediacorner.co/${kendi}">`), kendi + ": canonical");
-      assert.ok(h.includes(`<link rel="alternate" hreflang="tr" href="https://app.socialmediacorner.co/${tr}">`), kendi);
-      assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="https://app.socialmediacorner.co/${en}">`), kendi);
+      assert.ok(h.includes(`<link rel="canonical" href="/${kendi}">`), kendi + ": canonical");
+      assert.ok(h.includes(`<link rel="alternate" hreflang="tr" href="/${tr}">`), kendi);
+      assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="/${en}">`), kendi);
     }
     assert.ok(ht.includes(`<a class="st-ikon-d st-dil" href="/${en}" hreflang="en"`), tr + ": EN bağlantısı");
     assert.ok(he.includes(`<a class="st-ikon-d st-dil" href="/${tr}" hreflang="tr"`), en + ": TR bağlantısı");

@@ -197,8 +197,8 @@
     }, function () { return { status: 0, data: { ok: false, error: 'network' } }; });
   }
   function hataKodu(res) {
-    var e = res && res.data && res.data.error;
-    if (e) return String(e);
+    var kod = res && res.data && res.data.error;
+    if (kod) return String(kod);
     if (res && res.status === 401) return 'auth';
     if (res && res.status === 503) return 'not_ready';
     return 'server';

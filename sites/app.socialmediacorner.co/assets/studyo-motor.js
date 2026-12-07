@@ -58,7 +58,7 @@
   function parseColor(c, fb) {
     if (c && typeof c === 'object' && 'r' in c) return c;
     if (typeof c !== 'string') return fb;
-    const s = c.trim().toLowerCase();
+    const s = c.trim().toLocaleLowerCase('en-US');
     let m = /^#?([0-9a-f]{3,8})$/.exec(s);
     if (m) {
       let h = m[1];
@@ -121,7 +121,7 @@
     try { if (typeof Intl !== 'undefined' && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), function (x) { return x.segment; }); } catch (e) { /* yok */ }
     return Array.from(s);
   }
-  function upperOf(s, lang) { try { return s.toLocaleUpperCase(lang === 'en' ? 'en-US' : 'tr-TR'); } catch (e) { return s.toUpperCase(); } }
+  function upperOf(s, lang) { try { return s.toLocaleUpperCase(lang === 'en' ? 'en-US' : 'tr-TR'); } catch (e) { return s.toLocaleUpperCase('en-US'); } }
 
   // "*vurgu*" işaretli metni kelime belirteçlerine böler: {t, hl, br (önce satır sonu), nb (önce boşluk yok)}
   function tokenize(text, upper, lang, autoHl) {

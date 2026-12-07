@@ -79,3 +79,76 @@ En düşük ölçüt 3. Bu puanda 7 ölçüt var. Hedef en düşük ölçütün 
 ### Sıradaki
 
 Faz 1'den Faz 9'a kadar sırayla ilerlenir; her fazın sonuçları bu dosyaya eklenir. Plan: `panel-devir/PANEL-FAZLAR.md`.
+
+## Faz 1: kit ve token temeli (07.12.2026)
+
+Dal `smc-panel-faz1`. Değişen: 46 sayfaya kit başlığı (`?v=f1`), token kodmodu, `alias-smc.css`, `kit-izinli.json`, `ck.onayla` ve `ck.hataMetni`, `:root` → `html[lang]`.
+
+### Puan
+
+| Alan | Ortalama | Faz 0 |
+|---|---|---|
+| **Genel** | **5,3** (79/15) | 4,5 |
+| UX (#1–5) | 4,6 | 4,2 |
+| **Görsel/tasarım (#6–10)** | **5,4** | 4,2 |
+| Teknik (#11–15) | 5,8 | 5,0 |
+
+Yargıç toplamları: 5,4 / 4,9 / 5,1.
+
+| # | Ölçüt | Y1 | Y2 | Y3 | Medyan | Ana eksik |
+|---|---|---|---|---|---|---|
+| 1 | Bilgi mimarisi, menü adları | 3 | 3 | 3 | 3 | Ad tablosu (`--ad-tablosu`) kanıtı yok; "Teklif al" iki kez; "Hak: belli değil" |
+| 2 | Ekran verimliliği | 3 | 5 | 3 | 3 | `[data-ck-birincil]` yok; 390'da çerez bandı birincil düğmeyi örtüyor |
+| 3 | Üst bar, sol menü uyumu | 7 | 5 | 7 | 7 | `.ck-ust` yok; daralt düğmesi Enter ile çalışmıyor; alt çubuk öğesi 55 px |
+| 4 | Boş, yükleniyor, hata | 5 | 5 | 5 | 5 | 7 durumlu matris ve 422 testi yok; "Plan bilgisi alınıyor…" ekranda kalıyor |
+| 5 | Görev kolaylığı | 5 | 5 | 5 | 5 | Kuyruk görevi 4 ekran; Geri al toast'u yok; kısayol yok |
+| 6 | Görsel hiyerarşi | 5 | 5 | 5 | 5 | Birincil işaret yok; aynı ekranda birden çok dolgulu düğme |
+| 7 | Tipografi | 7 | 5 | 7 | 7 | 11 px etiketler; kit dışı yazı ailesi; 80ch üstü satırlar |
+| 8 | Renk ve tema | 5 | 5 | 5 | 5 | Çizilen metin kontrastı 2,35 / 2,97 / 1,53; tema seçici yok |
+| 9 | Tutarlılık | 7 | 5 | 7 | 7 | Ad sözlüğü yok; token dışı geçişler |
+| 10 | Güncel, premium his | 5 | 3 | 3 | 3 | Birincil işaret, tema seçici, Geri al ve kısayol yok |
+| 11 | Mobil 390 | 5 | 5 | 5 | 5 | E1 tavanı; küçük dokunma hedefleri; örtülü odak |
+| 12 | Kontrast, odak, klavye | 5 | 5 | 5 | 5 | Örtülü odak; kuyrukta halka 3:1 altı; metin kontrastı |
+| 13 | Taşma | 7 | 7 | 7 | 7 | Kuyrukta 320'de metin taşması; yapışkan alt çubuk içeriği kesiyor |
+| 14 | Bakım | 7 | 7 | 5 | 7 | Lint 7 hata; Turnstile CSP istisnası yok; tema seçici yok |
+| 15 | Performans | 5 | 3 | 5 | 5 | LCP 2 s üstü (çerez bandı); video INP 100 ms üstü |
+
+En düşük ölçüt 3 (#1, #2, #10). Faz 0'a göre #4, #6, #9, #14 iki basamak yükseldi.
+
+### Engelleyiciler
+
+- **E1 var.** `[data-ck-birincil]` yok (Faz 3–4'te gelir).
+- **E2 yok.** K7 ölçüldü; üç görev klavyeyle bitiyor, odak örtülmüyor.
+- **§0 bozuk.** Kalan bulgular: Turnstile dinamik betik ve dış istek (`smc-app.js:674`, `smc-hesap.js:358`, `studyo-kabuk.js:138`), TR ve EN'de tema seçici yok, `gen/quota` CSP ihlali (`studyo-kabuk.js:115`).
+
+### K7 görev denemesi
+
+| Görev | Fare | Klavye | Faz 0 fare |
+|---|---|---|---|
+| LinkedIn gönderisi | 3 tık, 715 ms | bitti, 2175 ms | 3 tık, 671 ms |
+| Video taslağı | 3 tık, sonuç 1242 ms (kopya dahil 1692 ms) | bitti, 6371 ms | 3 tık, 1213 ms |
+| Yayın kuyruğu | 5 / 7 tık, 1626 / 2653 ms | bitti, 4033 / 5085 ms | 5 / 7 tık, 1644 / 2668 ms |
+
+### Ölçümler
+
+| Ölçüm | Değer |
+|---|---|
+| lint `--uygulama` | TR 1845 → 7 hata (6 Turnstile, 1 tema seçici); EN 126 → 1 (tema seçici) |
+| kontrast.mjs (marka-smc) | 0/300 ihlal |
+| kontrast-tercih, font-ozellik, lint-test | 0 |
+| alias-fark | 0 (koyu adları Faz 2'de kite uyar; ölçüm koyu kopya ile) |
+| sayfa-denetim HATA | video 654 → 305, kuyruk 675 → 303, hesap 629 → 175 |
+| Belge taşması | 0; JS hatası 0 |
+| INP medyan | video 104 ms, yayın 40 ms, hesap 24 ms |
+| LCP medyan | video 4844, yayın 4284, hesap 3728 ms (Faz 9) |
+| Kullanılmayan JS | studyo-kabuk.js %53,8 |
+| form-worker testleri | 934/935 (cms.test.mjs:936 zamana bağlı, Faz 0'da da oynak) |
+
+### Onay listesi
+
+- Turnstile için `dinamik-betik` kuralı KAPALI kalıyor; CSP istisnası mı, kural istisnası mı: Berkay seçer.
+- `kvkk.html` ve `en/privacy.html` içinde `smc-tema` anahtar adı yazıyor; Faz 2'de `ck_tema` olunca metin değişmeli (kullanıcıya görünen metin).
+
+### Sıradaki
+
+Faz 2: tema (`tema-boot.js`, `ck_tema`, Açık/Koyu/Sistem seçici, `theme-color`).

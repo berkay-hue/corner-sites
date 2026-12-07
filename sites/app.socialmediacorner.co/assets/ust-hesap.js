@@ -105,7 +105,7 @@ function durum(s,u){
   /* ray: Hesap grubuna Yönetim — stüdyo sayfalarında da (smc-hesap.js hesap sayfalarında aynısını ekler; çift eklenmez) */
   var gs=$$('.st-rail .st-grup'),rg=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
   if(u.admin===true&&rg&&!$('.st-link[href="/hesap/admin"]',rg)){var ra=d.createElement('a'),sp=d.createElement('span');ra.className='st-link';ra.href='/hesap/admin';
-    ra.innerHTML='<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>';sp.className='st-link-ad';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
+    var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);sp.className='st-link-ad';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
   planKutu(u);
   dogrulaUyari(u);
 }

@@ -116,7 +116,7 @@ function guvenliUrl(u){u=str(u);if(!/^https?:\/\//i.test(u))return '';try{var x=
 function disBag(u,txt){var a=el('a','bag',txt||u,{href:u,rel:'noopener noreferrer',target:'_blank'});return a}
 function gunDizi(v){
   if(typeof v==='string'){var s=v.trim();if(s.charAt(0)==='['){try{v=JSON.parse(s)}catch(e){v=[]}}else v=s?s.split(/[\s,]+/):[]}
-  return dz(v).map(Number).filter(function(n){return n>=1&&n<=7&&Math.floor(n)===n}).filter(function(n,i,a){return a.indexOf(n)===i}).sort();
+  return dz(v).map(Number).filter(function(n){return n>=1&&n<=7&&Math.floor(n)===n}).filter(function(n,i,a){return a.indexOf(n)===i}).sort(function(a,b){return a-b});
 }
 function konuDizi(v){
   if(typeof v==='string'){var s=v.trim();if(s.charAt(0)==='['){try{v=JSON.parse(s)}catch(e){v=s.split('\n')}}else v=s.split('\n')}

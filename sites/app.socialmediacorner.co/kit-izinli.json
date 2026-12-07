@@ -1,0 +1,8 @@
+{
+  "aciklama": "SMC Stüdyo: lint.mjs --uygulama --izinli için dış alan adları (alt alan adları dahil). Gerçek uçlar: kendi alan adlarımız, Corner şirket siteleri, Pexels medya, LinkedIn/TikTok bağlantıları. Yer tutucular: kullanıcıya örnek olarak gösterilen girdi ipuçları (istek yapılmaz).",
+  "alanlar": [
+    "socialmediacorner.co", "cornergroup.co", "saascorner.co", "salescorner.co", "crmcorner.co", "brandcorner.co",
+    "pexels.com", "linkedin.com", "tiktok.com",
+    "ornek.com", "example.com", "pages.dev", "myideasoft.com", "webflow.io", "wordpress.com"
+  ]
+}

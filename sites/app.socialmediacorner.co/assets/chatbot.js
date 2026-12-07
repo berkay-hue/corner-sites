@@ -123,7 +123,7 @@ window.smcBotBasla=function(api){
     var s=d.querySelectorAll('[data-ekran]');
     for(var i=0;i<s.length;i++)s[i].hidden=s[i].getAttribute('data-ekran')!==ad;
     var ic=d.getElementById('icerik');if(ic)ic.removeAttribute('aria-busy');
-    var x=d.querySelector('[data-ekran="'+ad+'"] h1');if(x&&ad!=='ana')x.focus();
+    var x=d.querySelector('[data-ekran="'+ad+'"] h2[tabindex="-1"]');if(x&&ad!=='ana')x.focus();
   }
   function dogrulaEkrani(){bosalt(kok);kok.appendChild(h('div',{class:'bildirim bildirim-uyari',role:'alert'},h('p',{text:DOGRULA}),
     h('a',{class:'btn btn-cizgi btn-kucuk',href:HESAP,text:T('Hesap sayfasına git','Go to your Account page')})))}
@@ -152,7 +152,7 @@ window.smcBotBasla=function(api){
   function hataBildir(j){if(j&&j._s===403&&j.error==='email_unverified'){api.genelHata(j);return}var m=hataMetni(j);if(m&&j._s!==401){bildir(m,'hata');return}api.genelHata(j)}
 
   function onayla(baslik,metin,evet,fn,tetik){
-    if(!onayDlg){if(window.confirm(baslik+'\n'+metin))fn();return}
+    if(!onayDlg){var ck=window.ck;if(ck&&ck.onayla)ck.onayla({baslik:baslik,metin:metin,tamam:evet}).then(function(ok){if(ok)fn()});return}
     d.getElementById('dlg-cb-onay-b').textContent=baslik;
     d.getElementById('dlg-cb-onay-a').textContent=metin;
     d.getElementById('cb-onay-evet').textContent=evet;
@@ -390,7 +390,7 @@ window.smcBotBasla=function(api){
   }
   /* Çip alanı. o:{etiket, yer, ipucu, max, maxUz, al(), yaz(l), alan, alanAdi} */
   function normAlan(v){
-    v=String(v||'').trim().toLowerCase().replace(/^https?:\/\//,'');
+    v=String(v||'').trim().toLocaleLowerCase('en-US').replace(/^https?:\/\//,'');
     v=v.replace(/[/?#].*$/,'').replace(/:\d+$/,'').replace(/\.$/,'');
     var yildiz=v.indexOf('*.')===0;if(yildiz)v=v.slice(2);
     try{if(v&&v!=='localhost'&&!/^[a-z0-9.-]+$/.test(v))v=new URL('https://'+v).hostname}catch(e){}
@@ -422,11 +422,11 @@ window.smcBotBasla=function(api){
       hataEl.textContent='';inp.removeAttribute('aria-invalid');
       if(!v)return;
       var l=o.al().slice();
-      var hata='';
-      if(l.length>=o.max)hata=f(T('En çok {n} tane ekleyebilirsin.','You can add up to {n}.'),{n:o.max});
-      else if(o.alanAdi&&!ALAN_RE.test(v))hata=T('Geçerli bir alan adı yaz, ör. ornek.com','Enter a valid domain, e.g. example.com');
-      else if(l.map(function(x){return x.toLowerCase()}).indexOf(v.toLowerCase())>=0)hata=T('Bu zaten ekli.','Already added.');
-      if(hata){hataEl.textContent=hata;inp.setAttribute('aria-invalid','true');return}
+      var uyari='';
+      if(l.length>=o.max)uyari=f(T('En çok {n} tane ekleyebilirsin.','You can add up to {n}.'),{n:o.max});
+      else if(o.alanAdi&&!ALAN_RE.test(v))uyari=T('Geçerli bir alan adı yaz, ör. ornek.com','Enter a valid domain, e.g. example.com');
+      else if(l.map(function(x){return x.toLocaleLowerCase(LOC)}).indexOf(v.toLocaleLowerCase(LOC))>=0)uyari=T('Bu zaten ekli.','Already added.');
+      if(uyari){hataEl.textContent=uyari;inp.setAttribute('aria-invalid','true');return}
       l.push(v);o.yaz(l);inp.value='';ciz();inp.focus();
     }
     inp.addEventListener('keydown',function(e){
@@ -1127,7 +1127,7 @@ window.smcBotBasla=function(api){
     var rid=yid('renk');
     var renk=h('input',{type:'color',id:rid,class:'cb-renk',value:RENK_RE.test(w.gorunum.renk||'')?w.gorunum.renk:'#4f46e5'});
     var renkHata=h('p',{class:'alan-hata',id:rid+'-hata'});
-    renk.addEventListener('input',function(){S.tas.web.gorunum.renk=renk.value.toLowerCase();renkKod.textContent=renk.value.toLowerCase();onIzleKanal();degisti()});
+    renk.addEventListener('input',function(){S.tas.web.gorunum.renk=renk.value.toLocaleLowerCase('en-US');renkKod.textContent=renk.value.toLocaleLowerCase('en-US');onIzleKanal();degisti()});
     var renkKod=h('span',{class:'kod',text:renk.value});
     kaydetAlan('web.gorunum.renk',renk,renkHata);
     gor.appendChild(h('div',{class:'alan-k'},h('label',{class:'etiket','for':rid,text:T('Renk','Colour')}),h('div',{class:'cb-renk-sira'},renk,renkKod),renkHata));
@@ -1536,7 +1536,7 @@ window.smcBotBasla=function(api){
       var blob=new Blob(['﻿'+satir.join('\r\n')],{type:'text/csv;charset=utf-8'});
       var url=URL.createObjectURL(blob);
       var gun=new Date().toISOString().slice(0,10);
-      var ad=(S.tas.ad||'bot').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bot';
+      var ad=(S.tas.ad||'bot').toLocaleLowerCase('en-US').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bot';
       var a=h('a',{href:url,download:'leadler-'+ad+'-'+gun+'.csv',class:'sr'});
       d.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove()},1000);
     }
