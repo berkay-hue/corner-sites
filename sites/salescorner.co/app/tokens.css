@@ -16,6 +16,7 @@
   --focus-w:2px; /* odak halkası kalınlığı; prefers-contrast:more'da 3px */
   --r-s:6px;--r:8px;--r-l:12px; /* köşe kümesi yalnız 4/6/8/12/full (kit); T15 P2: --r 10→8, --ck-r-xs 2→4, --r-ic 5→4 */
   --ck-icerik:1200px; /* T15 P3: içerik alanı sınırı (STANDART §2), .wrap ve .wrap.wide aynı */
+  --icerik-yari:calc(var(--ck-icerik) / 2); /* T18 P2: üst barın ortalanmış sütun kenarı (kırıntı = h1 sol x) */
   --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px;--hedef:24px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
   --hedef-pay:calc((var(--lh-meta) - var(--hedef)) / 2); /* T17 P2: 20 px satırdaki bağlantı --hedef kutusuna büyürken satır akışı değişmesin (eksi kenar payı) */
   /* Denetim boyu (T15 P2, tek ölçek): girdi/seçim/düğme varsayılan 36, küçük 32, büyük 40 yalnız tam genişlik birincil eylemde (.btn-p.btn-w).
@@ -101,8 +102,6 @@
   --sh:0 1px 2px rgba(15,23,42,.05);--sh-2:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);--sh-pop:0 8px 24px rgba(15,23,42,.12);
 }
 .odm{color-scheme:light;color:var(--fg)}
-/* Yüksek karşıtlık tercihi (prefers-contrast: more): ikincil metin ve çizgiler güçlenir, odak halkası 3 px. :root ×4 (0,4,0) koyu blokları (en çok 0,3,0) yener; .odm adası da kapsanır. */
-@media (prefers-contrast:more){:root:root:root:root,.odm{--mute:var(--fg-2);--soft:var(--fg-2);--line:var(--line-strong);--line-ctrl:var(--line-strong);--focus-w:3px}}
 /* Koyu tema (DESIGN §3.2): gölge yerine kenar çizgisi (--ust-kenar); yüzeyler açıklık merdiveniyle ayrılır.
    OKLCH L: bg 16.7 < surface-2 18.1 < surface 19.9 < chrome 22 < surface-ic 23.4 < pop 25.4 < surface-3 = hover 26.4 < sel 29.6 < seg-thumb 30.8 < hover-raised 31.6.
    Yalnız ekran (@media screen): baskı her temada açık çıkar. Elle Koyu → html[data-theme=koyu]; Sistem → boot.js OS koyuysa html[data-sistem=koyu]
@@ -121,7 +120,7 @@
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
   --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
-  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#ff8a5c;--warn-soft:#2a1712;--warn-on-soft:#ffb59c;
+  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fb8a3c;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
@@ -137,10 +136,13 @@
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
   --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
-  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#ff8a5c;--warn-soft:#2a1712;--warn-on-soft:#ffb59c;
+  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fb8a3c;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
   --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
+/* Yüksek karşıtlık tercihi (prefers-contrast: more): ikincil metin ve çizgiler güçlenir, odak halkası 3 px. Koyu bloklardan SONRA durur ve
+   her tema bloğunun seçicisini aynı özgüllükle tekrarlar (eşit özgüllükte sonraki kazanır): :root (açık), elle koyu, boot.js sistem koyu, JS'siz yedek; .odm adası da kapsanır. */
+@media (prefers-contrast:more){:root,:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]),:root:not([data-theme=acik]),.odm{--mute:var(--fg-2);--soft:var(--fg-2);--line:var(--line-strong);--line-ctrl:var(--line-strong);--focus-w:3px}}
 }
