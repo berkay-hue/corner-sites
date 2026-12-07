@@ -637,6 +637,8 @@ details.menu[data-r] .menu-p{animation:none}
 .fgrp>legend{padding:0;margin-bottom:var(--ck-s12);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-600);color:var(--fg)}
 /* Form grupları çizgisiz, yalnız boşlukla ayrılır (ilk grup dahil hepsi aynı görünür) */
 .fgrp+.fgrp{padding-top:var(--ck-s4)}
+/* Boş ileti alanı (#m) formun son öğesiyken (kilitli formda form-alt üste taşınır) üstündeki öğenin alt boşluğu kartın dibinde yer kaplamasın; ileti gelince :empty düşer, düzen eski haline döner. #m display:none olmaz, ileti duyurusu etkilenmez. */
+form>:has(+#m:empty:last-child){margin-bottom:0}
 .rows{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:clip}
 .rw{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:var(--ck-s12);min-height:var(--yg-rw);padding:var(--yg-rw-y) var(--yg-kart);border-top:1px solid var(--line)}
 .rw:first-child{border-top:0}
