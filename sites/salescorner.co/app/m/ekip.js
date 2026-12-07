@@ -182,11 +182,11 @@ function klasorSil(id, btn) {
   const x = ls[i], acikti = o.acik === id, klavye = !!(btn && btn.matches(":focus-visible"));
   ls.splice(i, 1); if (acikti) o.acik = "";
   klasorCiz();
-  if (klavye) {
-    // Odak kaybolmasın: aynı sıradaki (yoksa bir önceki) satırın düğmesine, liste boşaldıysa içerik başlığına
+  if (klavye || !document.activeElement || document.activeElement === document.body) {
+    // Odak kaybolmasın (T28 P3: fareyle silmede de): aynı sıradaki (yoksa bir önceki) satırın düğmesine, liste boşaldıysa liste kabına → sayfa başlığına
     const rs = document.querySelectorAll("#klasor-ic .kl-r");
     const r = rs[Math.min(i, rs.length - 1)];
-    (r?.querySelector("button") || document.querySelector("main.main"))?.focus?.();
+    C.odakVer([r?.querySelector("button"), "#klasor-ic"].filter(Boolean));
   }
   const baslik = kAd(x.modul, x.baslik) || "Kayıt", kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
   const geriKoy = () => {
@@ -202,6 +202,7 @@ function klasorSil(id, btn) {
     saveJobs();
   };
   geriAlBildir(`“${kisa}” silindi`, {
+    kap: "#klasor-ic",
     geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
     bitir: async acil => {
       if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); return; }
@@ -209,7 +210,8 @@ function klasorSil(id, btn) {
       catch (e) {
         if (String(e && e.code) === "P0002") { temizle(); return; } // zaten silinmiş: istenen sonuç
         geriKoy();
-        hataBildir(e, { baslik: "Kayıt silinemedi.", yedek: "Kayıt silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => klasorSil(id) });
+        // T28 P3: satır geri geldi → odak (kaybolmuşsa) o satırın sil düğmesine; yoksa bildirimin eylem düğmesine
+        hataBildir(e, { baslik: "Kayıt silinemedi.", yedek: "Kayıt silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => klasorSil(id), ayniIstek: true, kap: "#klasor-ic", odak: `#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]` });
       }
     },
   });

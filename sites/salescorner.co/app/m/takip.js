@@ -27,16 +27,17 @@ function fySil(t, fyKey, el) {
   const satir = sel => document.querySelector(`.fy-kart[data-tk-id="${CSS.escape(String(t.id))}"] [data-fy-rk="${sira}"] ${sel}`);
   const geriKoy = () => { if (FY !== o || !FY.list) return false; BEKLEYEN.fy.delete(f.id); if (!FY.list.includes(f)) FY.list.splice(Math.min(i, FY.list.length), 0, f); if (takipte()) render(); return true; };
   BEKLEYEN.fy.add(f.id); ls.splice(i, 1); FY.sil = ""; delete FY.m[fyKey]; render();
-  if (klavye) (satir("[data-fy-duz]") || document.querySelector(`.fy-kart[data-tk-id="${CSS.escape(String(t.id))}"] summary`))?.focus();
+  // T28 P3: fareyle silmede de odak BODY'de kalmasın
+  if (klavye || !document.activeElement || document.activeElement === document.body) C.odakVer([satir("[data-fy-duz]"), document.querySelector(`.fy-kart[data-tk-id="${CSS.escape(String(t.id))}"] summary`)].filter(Boolean));
   geriAlBildir("Fiyat alarmı kaldırıldı", {
     geriAl: () => { if (geriKoy()) satir("[data-fy-sil]")?.focus(); },
     bitir: async acil => {
       if (acil) return acilRpc("app_fiyat_sil", { p_id: f.id });
-      try { const { error } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw error; BEKLEYEN.fy.delete(f.id); }
+      try { const { error, status } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw Object.assign(error, { status }); BEKLEYEN.fy.delete(f.id); }
       catch (err) {
         if (String(err && err.code) === "P0002") return void BEKLEYEN.fy.delete(f.id);
         geriKoy();
-        hataBildir(err, { baslik: "Fiyat alarmı kaldırılamadı.", yedek: "Fiyat alarmı kaldırılamadı. Biraz sonra tekrar deneyin.", tekrar: () => { const b = satir("[data-fy-sil]"); if (b) fySil(t, fyKey, b); } });
+        hataBildir(err, { baslik: "Fiyat alarmı kaldırılamadı.", yedek: "Fiyat alarmı kaldırılamadı. Biraz sonra tekrar deneyin.", tekrar: () => { const b = satir("[data-fy-sil]"); if (b) fySil(t, fyKey, b); }, ayniIstek: true, odak: satir("[data-fy-sil]") });
       }
     },
   });
@@ -47,7 +48,8 @@ function tkSil(t, el) {
   const o = TK, klavye = !!(el && el.matches(":focus-visible"));
   const geriKoy = () => { if (TK !== o || !TK.list) return false; BEKLEYEN.tk.delete(t.id); if (!TK.list.includes(t)) TK.list.splice(Math.min(i, TK.list.length), 0, t); if (takipte()) render(); return true; };
   BEKLEYEN.tk.add(t.id); ls.splice(i, 1); TK.sil = ""; delete TK.run[t.id]; if (TK.edit && TK.edit.id === t.id) TK.edit = null; render();
-  if (klavye) (document.querySelectorAll("[data-tk-sil]")[i] || document.querySelector("[data-tk-sil], [data-tk-new], main.main"))?.focus();
+  // T28 P3: fareyle silmede de odak BODY'de kalmasın (sıradaki satır → yeni takip → sayfa başlığı)
+  if (klavye || !document.activeElement || document.activeElement === document.body) C.odakVer([document.querySelectorAll("[data-tk-sil]")[i] || document.querySelector("[data-tk-sil]"), document.querySelector("[data-tk-new]")].filter(Boolean));
   const ad = String(t.firma || "").trim(), kisa = ad.length > 40 ? ad.slice(0, 39) + "…" : ad;
   geriAlBildir(kisa ? `“${kisa}” takibi silindi` : "Takip silindi", {
     geriAl: () => { if (geriKoy()) document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`)?.focus(); },
@@ -60,7 +62,7 @@ function tkSil(t, el) {
       } catch (err) {
         if (String(err && err.code) === "P0002") return void BEKLEYEN.tk.delete(t.id);
         geriKoy();
-        hataBildir(err, { baslik: "Takip silinemedi.", yedek: "Takip silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => { const b = document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`); if (b) tkSil(t, b); } });
+        hataBildir(err, { baslik: "Takip silinemedi.", yedek: "Takip silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => { const b = document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`); if (b) tkSil(t, b); }, ayniIstek: true, odak: `[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]` });
       }
     },
   });
@@ -140,8 +142,8 @@ async function fyKaydet(form, t, i) {
   FY.alan = null;
   busy(btn, true, "Kaydediliyor…");
   try {
-    const { data: r, error } = await sb.rpc("app_fiyat_ekle", { p_takip_id: t.id, p_rakip: ad, p_url: u });
-    if (error) throw error;
+    const { data: r, error, status } = await sb.rpc("app_fiyat_ekle", { p_takip_id: t.id, p_rakip: ad, p_url: u });
+    if (error) throw Object.assign(error, { status });
     if (r && r.ok === false) {
       const m = { sure: NEDEN.sure(), plan: NEDEN.plan("takip"), url: "Bu adres kabul edilmedi. Herkese açık bir web sayfası adresi girin (ör. rakip.com/fiyatlar).", yok: "Bu takip bulunamadı; sayfayı yenileyin.", rakip: "Bu rakip izleme listesinde bulunamadı; sayfayı yenileyin.", kota: `Planınızla en fazla ${r.limit ?? FY.lim} fiyat sayfası izlenebilir.` };
       if (r.neden === "url") alanaYaz(m.url);
@@ -239,7 +241,7 @@ function tkKart(t) {
     <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
     <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m" title="${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m" title="${esc(tkZaman)}">${esc(tkZaman)}</span></div>
     <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
-      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
+      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run data-ck-perf="form"${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
     <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
   </div>`;
 }
@@ -293,7 +295,7 @@ function pageTakip() {
       else if (el.hasAttribute("data-fy-silok") && t) {
         const f = (FY.list || []).find(x => x.takip_id === t.id && x.rakip === fyRakip((t.rakipler || [])[+fyKey.split("|")[1]]));
         busy(el, true, "Kaldırılıyor…");
-        try { if (f) { const { error } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw error; } FY.sil = ""; await loadFY(); toast("Fiyat alarmı kaldırıldı"); }
+        try { if (f) { const { error, status } = await sb.rpc("app_fiyat_sil", { p_id: f.id }); if (error) throw Object.assign(error, { status }); } FY.sil = ""; await loadFY(); toast("Fiyat alarmı kaldırıldı"); }
         catch (err) { FY.sil = ""; hataBildir(err, { baslik: "Fiyat alarmı kaldırılamadı.", yedek: "Fiyat alarmı kaldırılamadı. Biraz sonra tekrar deneyin." }); }
         if (C.route === "takip") render();
       }
