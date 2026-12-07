@@ -212,7 +212,7 @@ function pageHesap() {
       <div id="pm"></div>
       <form id="pf" class="hs-fm" data-sk-noform><div class="grid2">
         <div class="f"><label for="ad">Ad soyad</label><input class="in" id="ad" maxlength="120" value="${esc(b.ad || "")}"></div>
-        <div class="f"><label for="em">E-posta</label><output class="in in-ro" id="em">${esc(b.email).replace("@", "@<wbr>")}</output></div></div>
+        <div class="f"><label for="em">E-posta</label><output class="in in-ro" id="em">${esc(b.email)}</output></div></div>
         <button class="btn btn-g" type="submit">Kaydet</button></form></div>
       <div class="card hs-k hs-b" data-sect="sifre"><div class="sect-h hs-h"><h3 id="hs-sifre" tabindex="-1">Şifre değiştir</h3></div><div id="sm"></div>
         <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></div>

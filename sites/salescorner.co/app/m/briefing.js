@@ -62,15 +62,30 @@ let TBRUN = null;    // bu sekmede süren çalıştırma
 let TB_ONAY = null;  // "Devam et" sonrası onay bekleyen kredi bilgisi
 let TB_NOT = null;   // [tür, metin]
 
-const brfSekme = () => `<div class="seg" role="tablist" aria-label="Briefing türü"><button type="button" role="tab" id="brf-tek" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" id="brf-toplu" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
+const brfSekme = () => `<div class="seg" role="tablist" aria-label="Briefing türü" data-brf-tl><button type="button" role="tab" id="brf-tek" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" id="brf-toplu" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
+// T17 P2: sekme dizisi yerinde güncellenir — çizim yeni tablist üretse de önceki düğüm geri konur, seçim/tabindex
+// aynı düğümde değişir; ok tuşu veya tıkla geçişte odak seçili sekmede kalır (gezici tabindex, APG sekme deseni)
+let BRF_TL = null, BRF_ODAK = 0;
 function bindBrfSekme() {
+  const yeni = document.querySelector('[role="tablist"][data-brf-tl]');
+  if (yeni && BRF_TL && BRF_TL !== yeni && !BRF_TL.isConnected) yeni.replaceWith(BRF_TL);
+  const tl = BRF_TL && BRF_TL.isConnected ? BRF_TL : yeni;
+  BRF_TL = tl;
   // Sekmenin denetlediği alan: formun bulunduğu sol kart
   const pan = document.querySelector(".tool-l>.card");
   if (pan) { pan.id = "brf-pan"; pan.setAttribute("role", "tabpanel"); pan.setAttribute("aria-labelledby", "brf-" + C.BRF_SEKME); }
-  document.querySelectorAll("[data-brf]").forEach(b => (b.onclick = () => {
-    if (C.BRF_SEKME === b.dataset.brf) return;
-    C.BRF_SEKME = b.dataset.brf; store.set("brf_sekme", C.BRF_SEKME); render();
-  }));
+  if (!tl) return;
+  tl.querySelectorAll("[data-brf]").forEach(b => {
+    const on = b.dataset.brf === C.BRF_SEKME;
+    b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+    b.onclick = () => {
+      if (C.BRF_SEKME === b.dataset.brf) return;
+      BRF_ODAK = document.activeElement && tl.contains(document.activeElement) ? Date.now() : 0;
+      C.BRF_SEKME = b.dataset.brf; store.set("brf_sekme", C.BRF_SEKME); render();
+    };
+  });
+  const ae = document.activeElement;
+  if (BRF_ODAK && Date.now() - BRF_ODAK < 3000 && (!ae || ae === document.body || tl.contains(ae))) tl.querySelector('[aria-selected="true"]')?.focus();
 }
 const tbBaska = () => !TBRUN && !!TB && TB.durum === "calis" && Date.now() - Number(TB.hb) < TB_TAZE;
 const tbAktif = () => !!TBRUN || tbBaska();

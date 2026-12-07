@@ -134,7 +134,7 @@ const PLAN_META = {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeUrl = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 const fmtN = n => new Intl.NumberFormat("tr-TR").format(n);
-const fmtD = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "—");
+const fmtD = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }).replace(/ (\d{4})$/, "\u00a0$1") : "—"); // T17 P2: yıl satıra yalnız düşmez
 const fmtDT = d => (d ? new Date(d).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/ (\d{1,2}:\d{2})$/, "\u00a0$1") : "—"); // T16 P2: saat tarihten ayrı satıra düşmez
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5));
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -599,9 +599,10 @@ function gecmisKutu(k) {
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
   if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
-  // T16 P3 · boş durum = metin + 1 eylem: araç açıksa forma götürür; kilitliyse tek yükseltme yolu (ekip üyesinde Genel bakış)
+  // T16 P3 · boş durum = metin + 1 eylem: araç açıksa forma götürür. T17 P2: kilitliyse yükseltme yolu formda/durum şeridinde
+  // zaten var — burada ikinci "Plan seç" yok (ekranda tek yükseltme çağrısı); ekip üyesinde Genel bakış'a dönüş kalır
   if (!c.list.length) {
-    const d = durum(k), ey = d.ok ? `<button type="button" class="linkbtn" data-git="f">İlk çalışmayı başlat</button>` : planCta("linkbtn") || `<a class="linkbtn" href="#/panel">Genel bakışa dön</a>`;
+    const d = durum(k), ey = d.ok ? `<button type="button" class="linkbtn" data-git="f">İlk çalışmayı başlat</button>` : planCta("linkbtn") ? "" : `<a class="linkbtn" href="#/panel">Genel bakışa dön</a>`;
     return `<p class="hint pc-n"><span>${d.ok ? "Henüz çalışma yok; bu aracı çalıştırdığınızda sonuçlar burada listelenir." : "Henüz çalışma yok."}</span>${ey}</p>`;
   }
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
@@ -809,6 +810,11 @@ function render() {
   sekmeKlavye($app);
   // İlk tam çizim ölçüsü (harness console.json → sure.panelHazir); yalnız bir kez işaretlenir
   if (!performance.getEntriesByName("panel-hazir").length) performance.mark("panel-hazir");
+  // Ara düğmesi her sayfanın üst çubuğunda: palet modülü boşta önceden kurulur, ilk Enter/tık eşzamanlı açar (taşımadan önceki davranış).
+  if (S.ben && !M.palet && !M_SOZ.palet) {
+    const isit = () => { if (S.ben && !M.palet && document.getElementById("shell")) modYukle("palet").catch(() => {}); };
+    if (window.requestIdleCallback) requestIdleCallback(isit, { timeout: 2000 }); else setTimeout(isit, 300);
+  }
   if (changed) { window.scrollTo(0, 0); const gw = $app.querySelector(".main>.wrap"); if (gw) gw.classList.add("gir"); }
 }
 // Yetki yok: ikon + başlık + ne olduğu + dönüş eylemi. Rol bilgisi sunucudan (S.ben.admin); burada yalnız gösterim, yetki sunucuda denetlenir.
@@ -913,87 +919,14 @@ function menuDarAyarla(dar) {
 // seçili satır aria-activedescendant ile, odak hep girişte. Kapanınca odak açan öğeye döner. Adlar mad() sözlüğünden.
 const PAL_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const PAL_KISA = PAL_MAC ? "⌘K" : "Ctrl K";
-let PAL = { liste: [], sec: 0, geri: null };
-const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
-function palOgeler() {
-  const b = S.ben || {}, r = (k, ad, i, d) => ({ t: "rota", k, ad, i, d, git: () => go(k) });
-  const o = [r("panel", mad("panel"), "home"), r("klasor", klasorAd(), "folder")];
-  for (const m of MODS) o.push(r(m.k, mad(m.k), m.ik, m.kisa || ""));
-  o.push(r("hesap", mad("hesap"), "user"), r("fiyatlar", mad("fiyatlar"), "card"), r("ozel", mad("ozel"), "zap"));
-  if (b.admin) o.push(r("admin", mad("admin"), "shield"));
-  if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
-  if (window.__scYogunluk) o.push({ t: "eylem", k: "yogunluk", ad: ygSik() ? "Rahat görünüm" : "Yoğun görünüm", i: ygSik() ? "ygRahat" : "ygSik", git: () => ygKaydet(!ygSik()) });
-  if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });
-  o.push({ t: "eylem", k: "cikis", ad: "Çıkış yap", i: "out", git: () => document.querySelector("#shell [data-logout]")?.click() });
-  return o;
-}
-function palKutu() {
-  let d = document.getElementById("pal");
-  if (d) return d;
-  htmlEkle(document.body, "beforeend", `<dialog class="pal" id="pal" aria-modal="true" aria-labelledby="pal-t">
-    <h2 class="sr" id="pal-t">Ara ve git</h2>
-    <div class="pal-g"><span class="pal-i" aria-hidden="true">${ic("search", 20)}</span><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-ls" aria-autocomplete="list" aria-label="Sayfa ya da eylem ara" placeholder="Sayfa ya da eylem ara" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd class="ck-kbd">Esc</kbd></div>
-    <ul class="pal-ls" id="pal-ls" role="listbox" aria-label="Sonuçlar"></ul>
-    <p class="pal-bos" id="pal-bos" hidden>Sonuç yok</p>
-  </dialog>`);
-  d = document.getElementById("pal");
-  const q = d.querySelector("#pal-q"), ls = d.querySelector("#pal-ls");
-  q.addEventListener("input", () => { PAL.sec = 0; palCiz(); });
-  q.addEventListener("keydown", e => {
-    const n = PAL.liste.length;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { PAL.sec = (PAL.sec + (e.key === "ArrowDown" ? 1 : -1) + n) % n; palSecGoster(); } }
-    else if ((e.key === "Home" || e.key === "End") && e.ctrlKey) { e.preventDefault(); if (n) { PAL.sec = e.key === "Home" ? 0 : n - 1; palSecGoster(); } }
-    else if (e.key === "Enter") { e.preventDefault(); palCalistir(PAL.sec); }
-    else if (e.key === "Tab") e.preventDefault(); // tek odak durağı: giriş
-  });
-  ls.addEventListener("mousemove", e => { const li = e.target.closest("[data-i]"); if (li && +li.dataset.i !== PAL.sec) { PAL.sec = +li.dataset.i; palSecGoster(); } });
-  ls.addEventListener("mousedown", e => e.preventDefault()); // odak girişte kalsın
-  ls.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) palCalistir(+li.dataset.i); });
-  d.addEventListener("click", e => { if (e.target === d) palKapat(); }); // perde tıklaması
-  // Kapanış olayı sonra gelir: rota değiştiyse render odağı başlığa taşımıştır, ona dokunma.
-  d.addEventListener("close", () => { const g = PAL.geri; PAL.geri = null; if (g?.isConnected) g.focus(); else if (!document.activeElement || document.activeElement === document.body) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true }); });
-  return d;
-}
-function palCiz() {
-  const d = document.getElementById("pal"), q = palNorm(d.querySelector("#pal-q").value).trim();
-  const tum = palOgeler(), sorgu = q.split(/\s+/).filter(Boolean);
-  PAL.liste = sorgu.length ? tum.filter(o => { const h = palNorm(o.ad + " " + (o.d || "")); return sorgu.every(w => h.includes(w)); }) : tum;
-  if (PAL.sec >= PAL.liste.length) PAL.sec = 0;
-  let onceki = "";
-  htmlYaz(d.querySelector("#pal-ls"), PAL.liste.map((o, i) => {
-    const bas = o.t !== onceki ? `<li class="pal-h" role="presentation">${o.t === "rota" ? "Sayfalar" : "Eylemler"}</li>` : "";
-    onceki = o.t;
-    return `${bas}<li class="pal-o" role="option" id="pal-o-${i}" data-i="${i}" aria-selected="${i === PAL.sec}"><span class="pal-oi" aria-hidden="true">${ic(o.i, 16)}</span><span class="pal-ot">${esc(o.ad)}</span>${o.d ? `<span class="pal-od">${esc(o.d)}</span>` : ""}${o.t === "rota" && o.k === route ? `<span class="pal-or">Buradasınız</span>` : ""}</li>`;
-  }).join(""));
-  d.querySelector("#pal-bos").hidden = PAL.liste.length > 0;
-  palSecGoster();
-}
-function palSecGoster() {
-  const d = document.getElementById("pal"), q = d.querySelector("#pal-q");
-  d.querySelectorAll(".pal-o").forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === PAL.sec)));
-  const s = PAL.liste.length ? d.querySelector(`#pal-o-${PAL.sec}`) : null;
-  if (s) { q.setAttribute("aria-activedescendant", s.id); s.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant");
-}
+// ---------- Komut paleti → m/palet.js (ilk açılışta yüklenir) ----------
+// İlk açılışta modül yüklenir; düğmeye gelince/odaklanınca modIsit önceden indirir. Kurulumdan sonra eşzamanlı açılır.
 function palAc() {
+  if (M.palet) return M.palet.palAc();
   if (!S.ben || !document.getElementById("shell")) return;
-  const d = palKutu();
-  if (d.open) return;
-  cekmece(false);
-  document.querySelectorAll("details.menu[open]").forEach(m => { m.open = false; });
-  PAL.geri = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.querySelector("[data-pal]");
-  d.querySelector("#pal-q").value = ""; PAL.sec = 0;
-  palCiz();
-  d.showModal();
-  d.querySelector("#pal-q").focus();
+  modYukle("palet").then(m => { if (!document.querySelector("dialog[open]")) m.palAc(); }, () => toast("Arama şu an açılamadı. Bağlantınızı kontrol edip tekrar deneyin.", "err"));
 }
-function palKapat() { const d = document.getElementById("pal"); if (d?.open) d.close(); }
-function palCalistir(i) {
-  const o = PAL.liste[i];
-  if (!o) return;
-  if (o.k === "cikis" || o.t === "rota") PAL.geri = null; // sayfa değişir: odak yeni sayfanın başlığına (render) gider
-  palKapat();
-  o.git();
-}
+function palKapat(...a) { return M.palet?.palKapat(...a); }
 window.addEventListener("sc-menu", darEsitle);
 // Giriş sol sütunu: panelin süs amaçlı küçük önizlemesi (yalnız CSS/HTML). Ad ve sayı yok: menü adları mad()'den,
 // içerik iskelet çubukları; ekran okuyucudan gizli, tıklanmaz.
@@ -1186,9 +1119,21 @@ function cekmece(ac) {
   const acikti = sh.classList.contains("open"), btn = sh.querySelector(".bar-l [data-menu]");
   sh.classList.toggle("open", ac);
   btn?.setAttribute("aria-expanded", String(ac));
-  for (const el of sh.querySelectorAll(".top, .main")) el.toggleAttribute("inert", ac);
   // Klavyeyle açıldıysa odak ilk menü öğesine; fare/dokunmayla açıldıysa çekmecenin kendisine (görünür halka yok)
-  if (ac) (CEK_KLAVYE ? sh.querySelector(".nav a") : sh.querySelector("#side"))?.focus({ preventScroll: true });
+  const arka = () => { for (const el of sh.querySelectorAll(".top, .main")) el.toggleAttribute("inert", ac); };
+  const icOdak = k => (k ? sh.querySelector(".nav a") : sh.querySelector("#side"))?.focus({ preventScroll: true });
+  if (ac && !acikti) {
+    // T17 P1 (INP): açılışta yalnız sınıf + aria aynı karede; inert (içerik alt ağacında stil yeniden hesabı) ve odak
+    // ilk boyamadan sonraki göreve kalır. Bu arada kapandıysa ya da kabuk yeniden çizildiyse hiçbir şey yapılmaz.
+    const k = CEK_KLAVYE;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!sh.isConnected || !sh.classList.contains("open")) return;
+      icOdak(k); arka();
+    }));
+    return;
+  }
+  arka();
+  if (ac) icOdak(CEK_KLAVYE);
   else if (acikti) btn?.focus();
 }
 // Plan adı ve durum satırı (menü, plan kutusu ve Genel bakış selamlaması aynı metni kullanır)
@@ -1360,9 +1305,13 @@ function pagePanel() {
   // Süre doldu / son 3 gün uyarısı durum şeridinde (durumSeridi). T12: sakin deneme bandı kalktı; kalan gün Plan kartında,
   // Rakip Analizi'nin açıldığı plan kilitli araç kartında yazar (aynı bilgi ikinci kez, ikinci "Plan seç" ile tekrarlanmaz)
   // T16 P3: süre dolunca neden + "Plan seç" yalnız durum şeridinde; Plan kartı olgu (bitiş tarihi) gösterir, ikinci bağlantı yok
-  const pcHam = planCta("linkbtn"), pc = b.aktif ? pcHam : "";
+  // T17 P2: süre dolunca kart başlığında durum rozeti ("Süre doldu": menü altı ve Hesap ile aynı ad), alt satır "Bitiş" —
+  // deneme dalı artık süresi dolan hesabı ezmez; tarih tek parça (yıl alt satıra yalnız düşmez)
+  const pcHam = planCta("linkbtn"), pc = b.aktif ? pcHam : `<span class="pill bad">Süre doldu</span>`;
+  // Plan adındaki süre eki ("Deneme (14 gün)") ikincil tonda ve bölünmez: 390'da ad tek satırda kalır
+  const pAd = esc(planAdi(b.plan, b.plan_ad)).replace(/^(.+?) (\([^()<>]*\))$/, '$1 <span class="stat-y nw">$2</span>');
   const planAlt = b.ekip_uye ? `${esc(ekipAd(b.ekip_uye))} ekibi · ` : pcHam ? "" : "Size özel tanımlı · ";
-  const gecer = `${b.plan === "deneme" ? "Deneme bitişi" : b.aktif ? "Geçerlilik" : "Bitiş"} <span class="num">${fmtD(b.bitis)}</span>${b.aktif ? `<span class="ayr"> · </span><span class="nw">${kalan} gün kaldı</span>` : ""}`;
+  const gecer = `${!b.aktif ? "Bitiş" : b.plan === "deneme" ? "Deneme bitişi" : "Geçerlilik"} <span class="num nw">${fmtD(b.bitis)}</span>${b.aktif ? `<span class="ayr"> · </span><span class="nw">${kalan} gün kaldı</span>` : ""}`;
   const card = m => {
     const d = durum(m.k), lim = d.lim, pct = lim > 0 ? Math.min(100, (d.kul / lim) * 100) : 0;
     // T16 P3: süresi dolan hesapta her araç aynı biçimde kilitli: pasif kart, kilit simgesi, sayaç yok; kart tek tıkla Planlar'a gider
@@ -1397,7 +1346,7 @@ function pagePanel() {
   const anaEylem = ilkArac ? `<a class="btn btn-p ph-a" href="#/${ilkArac.k}">${ic(ilkArac.ik, 16)}<span>${esc(mad(ilkArac.k))} başlat</span></a>` : "";
   shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "", anaEylem)}
   <div class="stats pst">
-    <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${esc(planAdi(b.plan, b.plan_ad))}</b><small class="stat-n">${planAlt}${gecer}</small></div>
+    <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${pAd}</b><small class="stat-n">${planAlt}${gecer}</small></div>
     <div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n">Rakip Radarı hariç<span class="sr">: haftalık takipteki firma sayısıyla sayılır</span></small>` : ""}</div>
     <div class="card stat"><span class="stat-h"><span>Fireflies</span>${b.fireflies ? "" : `<a class="linkbtn" href="#/fireflies">Bağla</a>`}</span>${b.fireflies ? `<b><span class="pill ok">${ic("check", 16)}Bağlı</span></b>` : `<b class="stat-b">Bağlı değil</b>`}<small class="stat-n">${b.fireflies ? `Kayıtlar ${esc(mad("fireflies"))} için hazır` : `${esc(mad("fireflies"))} için gerekli`}</small></div>
   </div>
@@ -1411,30 +1360,8 @@ function pagePanel() {
   panelGecmis();
 }
 
-// ---------- Size özel ----------
-const OZ_PAKET = [
-  { k: "hiz", ad: "Satış Hızlandırma", ic: ic("zap", 20), d: "Görüşme anında ekibinizin yanında duran araçlar.", li: ["Canlı satış destek Chrome eklentisi", "Görüşmede itiraz cevapları ve konuşma ipuçları", "Toplantı öncesi otomatik briefing", "Görüşme notlarının CRM'e aktarımı"] },
-  { k: "veri", ad: "Lead ve Veri", ic: ic("search", 20), hot: true, d: "Hedef pazarınızı tarar, temiz ve kullanılabilir veri çıkarır.", li: ["HTML sorgusu ile web'den düzenli veri", "Keyword scanner ile fırsat ve sinyal takibi", "Rakip fiyat ve içerik izleme", "Google Sheets veya CRM'e otomatik aktarım"] },
-  { k: "ai", ad: "Entegrasyon ve Kişisel AI", ic: ic("cpu", 20), d: "Satış sürecinizin tamamına bağlanan, size özel yapay zekâ.", li: ["HubSpot, Pipedrive, Salesforce entegrasyonu", "Şirket verinizle çalışan kişisel AI asistan", "Teklif ve e-posta taslağı üretici", "Slack / Teams bildirim botları"] },
-];
-const OZ_KAT = [
-  { k: "html", ad: "HTML sorgusu", ic: ic("code"), d: "Herhangi bir web sayfasından firma, ürün, fiyat ve iletişim bilgisini düzenli tabloya çevirir." },
-  { k: "ext", ad: "Canlı satış destek eklentisi", ic: ic("head"), d: "Görüşme sırasında tarayıcıda itiraz cevapları, fiyat bilgisi ve sıradaki adım önerisi gösterir." },
-  { k: "kw", ad: "Keyword scanner", ic: ic("scan"), d: "Siteleri, haberleri ve ilanları anahtar kelimelerinize göre tarar; fırsat çıkınca haber verir." },
-  { k: "crm", ad: "CRM entegrasyonu", ic: ic("link"), d: "Panel çıktılarını HubSpot, Pipedrive veya Salesforce kayıtlarına otomatik yazar." },
-  { k: "rakip", ad: "Rakip izleme", ic: ic("radar"), d: "Rakiplerin fiyat, kampanya ve sayfa değişikliklerini takip eder, haftalık özet gönderir." },
-  { k: "sekans", ad: "E-posta ve sekans otomasyonu", ic: ic("mail"), d: "Segmentinize göre kişiselleştirilmiş takip e-postalarını hazırlar ve sıraya koyar." },
-  { k: "rapor", ad: "Otomatik satış raporu", ic: ic("chart"), d: "Pipeline ve aktivite verinizi haftalık rapora çevirip yöneticinize iletir." },
-  { k: "bot", ad: "Bildirim botu", ic: ic("bell"), d: "Sıcak lead, yeni form ya da fırsat değişikliğinde Slack, Teams veya WhatsApp'a bildirim düşer." },
-  { k: "teklif", ad: "Teklif üretici", ic: ic("file"), d: "Görüşme notlarından markanıza uygun teklif dokümanı taslağı çıkarır." },
-];
-const OZ_ADIM = [
-  ["Keşif", "30 dakikalık görüşmede sürecinizi ve hedefinizi dinliyoruz."],
-  ["Prototip", "İlk çalışan sürümü kısa sürede sizinle birlikte deniyoruz."],
-  ["Kurulum", "Ekibinizin araçlarına bağlıyor, kullanımı anlatıyoruz."],
-  ["Destek", "Ölçüyor, iyileştiriyor ve yeni ihtiyaçlara göre büyütüyoruz."],
-];
-const OZ_SEL = new Set();
+// ---------- Size özel → m/ozel.js (rotaya ilk girişte yüklenir) ----------
+function pageOzel() { return modSayfa("ozel", "pageOzel"); }
 // Teklif formu aynı origin'de (/iletisim) ve aynı sekmede açılır: Supabase oturumu localStorage'da olduğundan
 // iletişim sayfası girişli kullanıcıyı tanır ve "Panele dön" gösterir. Dönüş adresi sessionStorage'a yazılır.
 // ---------- iyzico abonelik (sunucu bayrağı kapalıysa eski teklif akışı aynen kalır) ----------
@@ -1571,49 +1498,6 @@ function teklifLink(msj, konu) {
 function ozLink(adlar) {
   const msj = "Panelden size özel çözüm talebi:\n" + adlar.map(a => "- " + a).join("\n") + "\n\nKısaca ihtiyacımız: ";
   return teklifLink(msj, "AI otomasyonu");
-}
-function ozSecilen() {
-  return [...OZ_PAKET.filter(p => OZ_SEL.has("p:" + p.k)).map(p => p.ad + " paketi"), ...OZ_KAT.filter(x => OZ_SEL.has("k:" + x.k)).map(x => x.ad)];
-}
-function ozBar() {
-  const s = ozSecilen(), bar = document.getElementById("oz-bar");
-  if (!bar) return;
-  // Seçim çubuğu yalnız seçim varken görünür; düğmenin seçili görünümü .oz-sel + aria-pressed ile verilir
-  bar.hidden = !s.length;
-  bar.querySelector("b").textContent = s.length;
-  document.getElementById("oz-cta").href = ozLink(s.length ? s : ["Size özel çözüm"]);
-  document.querySelectorAll(".oz-pick").forEach(x => {
-    const on = OZ_SEL.has(x.dataset.oz);
-    x.setAttribute("aria-pressed", on);
-    if (x.matches(".oz-sel") !== on) x.classList.toggle("oz-sel", on);
-  });
-}
-function pageOzel() {
-  // Seçim düğmesi: artı/onay ikonu ve metni .oz-sel sınıfına göre CSS değiştirir; ekran okuyucu için ad başa eklenir
-  const sec = (k, ad, kisa) => `<button type="button" class="oz-pick" data-oz="${k}" aria-pressed="false"><span class="sr">${esc(ad)}: </span><span class="oz-off" aria-hidden="true">${ic("plus", 16)}</span><span class="oz-on" aria-hidden="true">${ic("check", 16)}</span><span class="oz-off">${kisa ? "Ekle" : "Listeye ekle"}</span><span class="oz-on">Listede</span></button>`;
-  const paket = p => `<div class="card pad oz-pk">${p.hot ? `<span class="pill oz-tag">En çok istenen</span>` : ""}
-    <div class="oz-ph"><h3>${esc(p.ad)}</h3><span class="oz-fy">Teklif ile</span></div>
-    <p class="hint">${esc(p.d)}</p>
-    <ul class="oz-li">${p.li.map(t => `<li>${ic("check", 16)}<span>${esc(t)}</span></li>`).join("")}</ul>
-    <div class="oz-pf">${sec("p:" + p.k, p.ad + " paketi")}<a class="linkbtn" href="${esc(ozLink([p.ad + " paketi"]))}" data-teklif>Bu paket için teklif al${ic("arrow", 16)}</a></div></div>`;
-  const item = x => `<li class="card oz-it"><span class="rw-i" aria-hidden="true">${x.ic}</span><b class="oz-ad">${esc(x.ad)}</b>${sec("k:" + x.k, x.ad, true)}<p class="oz-d">${esc(x.d)}</p></li>`;
-  shell(`${ph("Size özel çözümler")}
-  <section class="oz-hero" aria-labelledby="oz-t">
-    <h2 id="oz-t">İhtiyacınız olan satış aracını sizin için geliştirelim.</h2>
-    <p>HTML sorgusundan canlı satış destek eklentisine, keyword scanner'dan CRM entegrasyonuna kadar; ekibinizin her gün tekrarladığı işi otomasyona çeviriyoruz.</p>
-    <div class="oz-act"><a class="btn btn-p" href="${esc(ozLink(["Size özel çözüm"]))}" data-teklif>Ücretsiz keşif görüşmesi</a><button type="button" class="btn btn-g" data-oz-to="oz-paket">Paketleri gör</button></div>
-  </section>
-  <div class="oz-h" id="oz-paket"><h3>Hazır size özel paketler</h3><p>En sık istenen çözümleri paketledik; kapsamı şirketinize göre uyarlıyoruz.</p></div>
-  <div class="plans oz-plans">${OZ_PAKET.map(paket).join("")}</div>
-  <div class="oz-h"><h3>Geliştirebileceklerimiz</h3><p>İhtiyacınız olanları listeye ekleyin, teklifinizi buna göre hazırlayalım.</p></div>
-  <ul class="oz-kat">${OZ_KAT.map(item).join("")}</ul>
-  <div class="oz-h"><h3>Nasıl çalışıyoruz?</h3><p>Fikirden çalışan araca dört adım.</p></div>
-  <ol class="oz-steps">${OZ_ADIM.map((a, i) => `<li><span class="oz-n" aria-hidden="true">${i + 1}</span><b>${a[0]}</b><p>${a[1]}</p></li>`).join("")}</ol>
-  <div class="banner oz-more">${ic("chat", 16)}<p><b>Listede olmayan bir fikriniz mi var?</b> Satış ekibinizin elle yaptığı, tekrar eden her iş otomasyon adayıdır. Anlatın, uygulanabilir mi birlikte bakalım.</p></div>
-  <div class="oz-bar" id="oz-bar" aria-live="polite" hidden><span class="oz-bt"><b>0</b> çözüm seçildi</span><a class="btn btn-p btn-s" id="oz-cta" href="${esc(ozLink(["Size özel çözüm"]))}" data-teklif>Teklif iste</a></div>`);
-  document.querySelectorAll("[data-oz]").forEach(x => (x.onclick = () => { const k = x.dataset.oz; OZ_SEL.has(k) ? OZ_SEL.delete(k) : OZ_SEL.add(k); ozBar(); }));
-  document.querySelectorAll("[data-oz-to]").forEach(x => (x.onclick = () => document.getElementById(x.dataset.ozTo)?.scrollIntoView({ behavior: "smooth", block: "start" })));
-  ozBar();
 }
 
 // ---------- Araç sayfaları (ortak) ----------
@@ -1834,74 +1718,12 @@ function urlRows(f) {
   return [...f.querySelectorAll("[data-url]")];
 }
 
-// ---------- Rakip analizi ----------
-function pageRakip() {
-  const b = S.ben, fp = FIRMA.v || {};
-  firmaIste("rakip");
-  toolShell("rakip", `<form id="f" data-sk-noform>
-    <fieldset class="fgrp"><legend>Firmanız</legend>
-      <div class="f"><label for="cn">Firma adınız</label><input class="in" id="cn" required maxlength="150" autocomplete="organization" value="${esc(fp.firma_adi || b.sirket || "")}"></div>
-      <div class="f"><label for="cw">Web siteniz</label><input class="in" id="cw" inputmode="url" placeholder="ornek.com" required value="${esc(fp.web || "")}"></div>
-    </fieldset>
-    <fieldset class="fgrp"><legend>Rakip siteleri <span class="hint">(1–5)</span></legend>
-      <div id="urls" class="urls"></div>
-      <button type="button" class="btn btn-g btn-s" id="add">${ic("plus", 16)}Rakip ekle</button>
-    </fieldset>
-    <fieldset class="fgrp"><legend>Teslim</legend>
-      <label class="chk"><input type="checkbox" id="mail" checked><span>Sunum linkini e-postama da gönder</span></label>
-    </fieldset>
-    <div id="m"></div>
-    ${formAlt("rakip", `<button class="btn btn-p btn-w" type="submit">Analizi başlat</button>`)}
-  </form>`);
-  const f = document.getElementById("f"), box = document.getElementById("urls");
-  const add = (v = "") => {
-    if (box.children.length >= 5) return;
-    const i = box.children.length + 1;
-    // Kilitli (plan dışı) formda örnek metin dolu değer gibi okunmasın
-    const ph = f.classList.contains("kilitli") ? "" : ` placeholder="rakip${i}.com"`;
-    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url"${ph} aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
-    document.getElementById("add").hidden = box.children.length >= 5 || f.classList.contains("kilitli");
-  };
-  const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);
-  if (pr.length) pr.forEach(u => add(u)); else { add(); add(); }
-  document.getElementById("add").onclick = () => { add(); box.lastElementChild.querySelector("input").focus(); };
-  box.onclick = e => { if (e.target.closest("[data-rm]") && box.children.length > 1) { e.target.closest(".row").remove(); document.getElementById("add").hidden = false; } };
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const site = normUrl(f.cw.value);
-    if (!site) return setMsg("m", "err", "Web sitenizi geçerli bir adres olarak girin (ör. ornek.com).");
-    const raw = urlRows(f).map(i => i.value.trim()).filter(Boolean);
-    const urls = raw.map(normUrl);
-    if (!urls.length) return setMsg("m", "err", "En az bir rakip sitesi girin.");
-    if (urls.some(u => !u)) return setMsg("m", "err", "Rakip adreslerinden biri geçersiz görünüyor.");
-    const btn = f.querySelector("[type=submit]");
-    busy(btn, true, "Başlatılıyor…"); setMsg("m");
-    const name = f.cn.value.trim();
-    const res = await startAsync("rakip", { company_name: name, company_website: site, manual_competitor_urls: [...new Set(urls)], eposta: f.mail.checked }, `${name} · ${urls.length} rakip`);
-    if (!res.success) { busy(btn, false); return setMsg("m", "err", esc(res.message) + (res.neden ? ` <a href="#/fiyatlar">Planlar →</a>` : "")); }
-    render();
-  };
-}
+// ---------- Rakip analizi → m/rakip.js (rotaya ilk girişte yüklenir) ----------
+function pageRakip() { return modSayfa("rakip", "pageRakip"); }
 // Sonuç düzeni: özet şeridi → eylem satırı (.res-act; "Yeni çalışma" düğmesini renderJob ekler) → klasör/paylaşım kutusu → içerik
 const RESULT = {
-  rakip: j => {
-    const r = j.res || {};
-    const ac = linkBtn(r.slides_view_url, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.slides_url, `Google Slides'ta düzenle${ic("ext", 16)}`);
-    const pdf = linkBtn(r.slides_pdf_url, `${ic("down", 16)}PDF indir`);
-    return `${resHead(mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
-    <div class="res-b">${kv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]], "ozet")}
-    <div class="act res-act">${ac}${pdf}</div>
-    <p class="hint">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;
-  },
-  sekans: j => {
-    const r = j.res || {}, rep = skData(r), n = rep ? skSteps(rep).length : 0;
-    const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
-    // T13 P2: paylaşım tek düğmeyle (aşağıdaki Paylaşım linki bölümü); sonuç satırında ikinci kopyalama düğmesi yok
-    return `${resHead(mad("sekans"))}
-    <div class="res-b">${kv([["Firma", r.company || j.title], ["Adım", n || ""]], "ozet")}
-    <div class="act res-act">${ac}</div>
-    <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
-  },
+  rakip: j => M.rakip?.rakipSonuc(j),
+  sekans: j => M.sekans?.sekansSonuc(j),
   seo: j => seoResult(j.res.sonuc || {}),
   briefing: j => {
     const r = j.res.sonuc || {};
@@ -1928,23 +1750,8 @@ const mdSec = (h, body) => (mdT(body) ? `## ${h}\n\n${mdT(body)}` : "");
 const mdJoin = (...p) => p.map(mdT).filter(Boolean).join("\n\n");
 const mdSkor = (v, ek = "") => (v !== "" && v != null && Number.isFinite(Number(v)) ? `${Number(v)}/100${ek}` : "");
 const PAY_MD = {
-  rakip: j => {
-    const r = j.res || {};
-    return { b: `${mad("rakip")} — ${j.title || r.rakip_adi || ""}`, m: mdJoin(
-      mdKv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Slayt", r.slideCount]]),
-      mdSec("Sunum", [mdLink(r.slides_view_url, "Sunumu aç"), mdLink(r.slides_pdf_url, "PDF indir")].filter(Boolean).map(x => "- " + x).join("\n"))) };
-  },
-  sekans: j => {
-    const r = j.res || {}, rep = skData(r);
-    const steps = rep ? skSteps(rep) : [];
-    // Gönderen yer tutucusu ([Adınız]) olduğu gibi kalır: paylaşılan sayfada hazırlayanın adı yer almaz
-    const ctx = rep ? { firma: skCtx(r, rep).firma, yazar: "" } : {};
-    const link = String(r.presentationViewUrl || r.presentationUrl || "");
-    return { b: `${mad("sekans")}${r.company ? " — " + r.company : ""}`, m: mdJoin(
-      mdKv([["Firma", r.company], ["Adım", steps.length || ""]]),
-      ...steps.map((s, i) => `### ${i + 1}. ${mdLine(skHead(s))} (${SK_KANAL[s.kanal] || "Adım"})\n\n${mdJoin(s.konu ? `**Konu:** ${mdLine(skPh(s.konu, "insan", ctx))}` : "", s.amac ? `**Amaç:** ${mdLine(s.amac)}` : "", skPh(s.metin, "insan", ctx))}`),
-      !steps.length && !/\/api\/rapor/.test(link) ? mdLink(link, "Sekans dokümanını aç") : "") };
-  },
+  rakip: j => M.rakip?.rakipPay(j),
+  sekans: j => M.sekans?.sekansPay(j),
   seo: j => {
     const r = seoTemiz((j.res && j.res.sonuc) || {}) || {}, sc = r.seo_score || {}, pi = r.page_info || {}, g = r.generated_content || {}, c = g.content || {};
     const kw = seoKw(r.keywords);
@@ -2480,200 +2287,9 @@ document.addEventListener("click", e => {
   else if (t.hasAttribute("data-davet-red")) { store.set("davet", null); go("panel"); }
 });
 
-// ---------- Sekans ----------
-function pageSekans() {
-  const b = S.ben, fp = FIRMA.v || {};
-  firmaIste("sekans");
-  let src = "website";
-  toolShell("sekans", `<form id="f" data-sk-noform>
-    <fieldset class="fgrp"><legend>Firmanız</legend>
-      <div class="f"><label for="cn">Firma adı</label><input class="in" id="cn" required maxlength="150" autocomplete="organization" placeholder="Firmanızın adı" value="${esc(fp.firma_adi || b.sirket || "")}"></div>
-      <div class="f"><label for="wn">İmzada görünecek ad</label><input class="in" id="wn" maxlength="100" autocomplete="name" value="${esc(b.ad || "")}" required></div>
-    </fieldset>
-    <fieldset class="fgrp"><legend>Kaynak</legend>
-      <div class="f"><div class="seg" role="tablist" aria-label="Kaynak türü"><button type="button" role="tab" aria-selected="true" aria-controls="pn-website" id="src-website" data-src="website">Web sitesi</button><button type="button" role="tab" aria-selected="false" aria-controls="pn-pdf" id="src-pdf" data-src="pdf">Metin / doküman</button></div></div>
-      <div class="f" data-pane="website" id="pn-website" role="tabpanel" aria-labelledby="src-website"><label for="dm">Firmanızın web sitesi</label><input class="in" id="dm" inputmode="url" placeholder="firmaniz.com" value="${esc(fp.web || "")}"></div>
-      <div class="f" data-pane="pdf" id="pn-pdf" role="tabpanel" aria-labelledby="src-pdf" hidden><label for="tx">Doküman metni</label><textarea class="in" id="tx" maxlength="6000" aria-describedby="txn-h" placeholder="Sunum, teklif ya da PDF metnini buraya yapıştırın"></textarea><span class="hint cnt" id="txn-h"><span id="txn">0</span> / 6000 karakter</span></div>
-      <div class="f"><label for="nt">Notlar <span class="hint">(isteğe bağlı)</span></label><textarea class="in" id="nt" maxlength="3000" placeholder="Ne satıyorsunuz, kime ulaşmak istiyorsunuz, ton tercihi…"></textarea><span class="hint"><a href="#/hesap" data-hs="firma">Firma profilinizdeki</a> bilgiler otomatik eklenir.</span></div>
-    </fieldset>
-    <fieldset class="fgrp"><legend>Teslim</legend>
-      <label class="chk"><input type="checkbox" id="mail" checked><span>Sonucu e-postama da gönder</span></label>
-    </fieldset>
-    <div id="m"></div>
-    ${formAlt("sekans", `<button class="btn btn-p btn-w" type="submit">Sekansı yaz</button>`)}
-  </form>`);
-  const f = document.getElementById("f");
-  f.querySelectorAll("[data-src]").forEach(t => (t.onclick = () => {
-    src = t.dataset.src;
-    f.querySelectorAll("[data-src]").forEach(x => x.setAttribute("aria-selected", String(x === t)));
-    f.querySelectorAll("[data-pane]").forEach(p => (p.hidden = p.dataset.pane !== src));
-    sekmeKlavye(f);
-  }));
-  f.tx.oninput = () => (document.getElementById("txn").textContent = f.tx.value.length);
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const body = { company_name: f.cn.value.trim(), source_type: src, source_notes: f.nt.value.trim(), writer_name: f.wn.value.trim(), eposta: f.mail.checked };
-    if (src === "website") { body.domain = normUrl(f.dm.value); if (!body.domain) return setMsg("m", "err", "Firmanızın web sitesini girin (ör. firmaniz.com)."); }
-    else { body.pdf_text = f.tx.value.trim(); if (body.pdf_text.length < 80) return setMsg("m", "err", "Doküman metni çok kısa; en az birkaç paragraf yapıştırın."); }
-    const btn = f.querySelector("[type=submit]");
-    busy(btn, true, "Başlatılıyor…"); setMsg("m");
-    const res = await startAsync("sekans", body, body.company_name);
-    if (!res.success) { busy(btn, false); return setMsg("m", "err", esc(res.message) + (res.neden ? ` <a href="#/fiyatlar">Planlar →</a>` : "")); }
-    render();
-  };
-}
-
-// ---------- Sekans dışa aktarma (tamamı tarayıcıda; sunucuya istek yok, hak düşmez) ----------
-// Sekans verisi rapor bağlantısının # kısmında taşınır: base64url(JSON {t, s, d, sl:[{b başlık, m maddeler, n metin}]})
-function skData(r) {
-  const u = String((r && (r.presentationUrl || r.presentationViewUrl || r.publicUrl)) || ""), i = u.indexOf("#");
-  if (i < 0 || !/\/api\/rapor/.test(u.slice(0, i))) return null;
-  try {
-    const bin = atob(u.slice(i + 1).replace(/-/g, "+").replace(/_/g, "/"));
-    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-    return o && Array.isArray(o.sl) ? o : null;
-  } catch { return null; }
-}
-const SK_KANAL = { email: "E-posta", linkedin: "LinkedIn", call: "Telefon", diger: "Adım" };
-const skTrim = s => String(s ?? "").replace(/\r\n?/g, "\n").trim();
-const skUnq = s => skTrim(s).replace(/^["“”'‘’«]+|["“”'‘’»]+$/g, "").trim();
-function skSteps(rep) {
-  const out = [];
-  for (const x of (rep && rep.sl) || []) {
-    const b = skTrim(x && x.b), m = Array.isArray(x && x.m) ? x.m.map(skTrim).filter(Boolean) : [];
-    let metin = skTrim(x && x.n);
-    const gm = b.match(/g[üu]n\s*(\d{1,2})/i);
-    const kanal = /linked\s*in/i.test(b) ? "linkedin" : /cold\s*call|arama|telefon|çağrı/i.test(b) ? "call" : /e-?\s?posta|e-?mail|\bmail\b/i.test(b) ? "email" : "diger";
-    if (!gm && (kanal === "diger" || !metin)) continue; // analiz/değer önerisi slaytları adım değildir
-    let konu = "", amac = "";
-    const rest = [];
-    for (const it of m) {
-      const k = it.match(/^(?:konu(?:\s*satırı)?|subject)\s*[:：–-]\s*(.+)$/is), a = it.match(/^(?:amaç|amac|hedef)\s*[:：–-]\s*(.+)$/is);
-      if (k && !konu) konu = skUnq(k[1]); else if (a && !amac) amac = skTrim(a[1]); else rest.push(it);
-    }
-    const ilk = metin.match(/^(?:konu(?:\s*satırı)?|subject)\s*[:：]\s*(.+)\n+/i);
-    if (ilk) { if (!konu) konu = skUnq(ilk[1]); metin = metin.slice(ilk[0].length).trim(); }
-    if (kanal === "email" && !konu && rest.length) konu = skUnq(rest.shift());
-    out.push({ gun: gm ? Number(gm[1]) : null, kanal, baslik: b, konu, amac, metin: metin || rest.join("\n") });
-  }
-  return out;
-}
-// Kişiselleştirme yer tutucuları: [Ad], {{ad}}, {Firma Adı}, {{first_name}}… → hedef aracın sözdizimi
-const skFold = s => String(s).toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c").replace(/â/g, "a").replace(/[^a-z0-9]/g, "");
-const SK_ALIAS = {};
-for (const [t, ks] of Object.entries({
-  first: "ad adi isim ismi firstname name kisiadi kisininadi aliciadi alici ilgilikisi yetkili yetkiliadi contactfirstname",
-  full: "adsoyad adisoyadi adsoyadi isimsoyisim isimsoyad fullname kisiadisoyadi aliciadisoyadi",
-  last: "soyad soyadi soyisim lastname contactlastname",
-  company: "firma firmaadi firmaismi firmaniz sirket sirketadi sirketismi company companyname organization organizationname kurum kurumadi accountname",
-  title: "unvan unvani pozisyon pozisyonu title jobtitle gorev gorevi rol",
-  sender: "gonderen gonderenadi adiniz adinizsoyadiniz sizinadiniz imza sendername senderfirstname isminiz",
-})) for (const k of ks.split(" ")) SK_ALIAS[k] = t;
-const SK_TOK = {
-  apollo: { first: "{{first_name}}", last: "{{last_name}}", company: "{{company}}", title: "{{title}}" },
-  lemlist: { first: "{{firstName}}", last: "{{lastName}}", company: "{{companyName}}", title: "{{jobTitle}}" },
-  csv: { first: "{{first_name}}", last: "{{last_name}}", company: "{{company}}", title: "{{title}}" },
-  insan: { first: "[Ad]", last: "[Soyad]", company: "[Firma]", title: "[Unvan]" },
-};
-function skPh(text, arac, ctx = {}) {
-  const T = SK_TOK[arac];
-  return String(text ?? "").replace(/\{\{\s*([^{}\n]{1,40}?)\s*\}\}|\{\s*([^{}\n]{1,40}?)\s*\}|\[\s*([^\[\]\n]{1,40}?)\s*\]/g, (all, a, b, c) => {
-    const t = SK_ALIAS[skFold(a || b || c)];
-    if (!t) return all;
-    if (t === "full") return `${T.first} ${T.last}`;
-    if (t === "sender") return ctx.yazar || all;
-    if (t === "company" && arac === "insan" && ctx.firma) return ctx.firma;
-    return T[t];
-  });
-}
-function skCtx(r, rep) {
-  const yazar = (String(rep.s || "").match(/^Hazırlayan:\s*(.+)$/) || [])[1] || "";
-  return { firma: String(r.company || "").trim(), yazar: yazar.trim() };
-}
-const skSlug = s => skFold(String(s || "").replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "")).slice(0, 40) || "sekans";
-// CSV: RFC 4180 kaçışlama, UTF-8 BOM (Excel'de Türkçe karakterler bozulmasın), formül enjeksiyonuna karşı koruma
-const csvCell = v => {
-  let s = String(v ?? "").replace(/\r\n?/g, "\n");
-  // "-2+3+cmd|…" gibi DDE yükleri de yakalanır; yalnız düz sayı ("-1", "-1,5") ve "- madde" dokunulmaz
-  if (/^[=+@\t\r]/.test(s) || (/^-/.test(s) && !/^-\s/.test(s) && !/^-?\d+(?:[.,]\d+)?$/.test(s))) s = "'" + s;
-  return /[",\n]|^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-const toCsv = rows => "\uFEFF" + rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
-function skLeadCsv(arac, r, rep, steps) {
-  const ctx = skCtx(r, rep);
-  const bas = arac === "apollo" ? ["First Name", "Last Name", "Email", "Title", "Company"] : ["email", "firstName", "lastName", "companyName", "jobTitle"];
-  const ornek = arac === "apollo" ? ["", "", "", "", ctx.firma] : ["", "", "", ctx.firma, ""];
-  steps.forEach((s, i) => { bas.push(`step${i + 1}_subject`, `step${i + 1}_body`); ornek.push(skPh(s.konu, arac, ctx), skPh(s.metin, arac, ctx)); });
-  return toCsv([bas, ornek]);
-}
-function skStepCsv(r, rep, steps) {
-  const ctx = skCtx(r, rep);
-  return toCsv([["Adım", "Gün", "Kanal", "Başlık", "Konu", "Amaç", "Metin"], ...steps.map((s, i) => [i + 1, s.gun ?? "", SK_KANAL[s.kanal], s.baslik, skPh(s.konu, "csv", ctx), s.amac, skPh(s.metin, "csv", ctx)])]);
-}
-// .eml: gönderilmemiş taslak (X-Unsent: 1), konu RFC 2047 encoded-word, gövde UTF-8 base64
-const b64Bytes = u8 => { let bin = ""; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(bin); };
-function rfc2047(s) {
-  s = String(s || "").replace(/[\r\n]+/g, " ").trim();
-  if (/^[\x20-\x7e]*$/.test(s) && s.length <= 66 && !/=\?/.test(s)) return s;
-  const enc = new TextEncoder(), parts = [];
-  let cur = [];
-  for (const ch of s) {
-    const b = enc.encode(ch);
-    if (cur.length + b.length > 39) { parts.push(cur); cur = []; }
-    cur.push(...b);
-  }
-  if (cur.length) parts.push(cur);
-  return parts.map(p => `=?UTF-8?B?${b64Bytes(Uint8Array.from(p))}?=`).join("\r\n ");
-}
-function skEml(r, rep, s) {
-  const ctx = skCtx(r, rep);
-  const konu = skPh(s.konu || s.baslik, "insan", ctx);
-  const govde = skPh(s.metin, "insan", ctx).replace(/\r\n?/g, "\n").replace(/\n/g, "\r\n");
-  const b64 = b64Bytes(new TextEncoder().encode(govde)).replace(/.{1,76}/g, "$&\r\n");
-  return ["X-Unsent: 1", `Subject: ${rfc2047(konu)}`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64].join("\r\n");
-}
-const skHead = s => s.gun && !/g[üu]n\s*\d/i.test(s.baslik) ? `Gün ${s.gun} · ${s.baslik}` : s.baslik;
-function skText(r, rep, list) {
-  const ctx = skCtx(r, rep);
-  return list.map(s => [skHead(s), s.konu ? `Konu: ${skPh(s.konu, "insan", ctx)}` : "", "", skPh(s.metin, "insan", ctx)].filter((x, i) => i !== 1 || x).join("\n")).join("\n\n———\n\n");
-}
-function dlFile(name, data, type) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([data], { type }));
-  a.download = name; a.hidden = true;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
-function skExportHtml(r) {
-  const rep = skData(r), steps = rep ? skSteps(rep) : [];
-  if (!steps.length) return "";
-  const mails = steps.map((s, i) => [s, i]).filter(([s]) => s.kanal === "email");
-  const ctx = skCtx(r, rep);
-  const dl = ic("down", 16);
-  return `<div class="sec sk-exp"><h4>Dışa aktar</h4><div class="act sk-act">
-      <button class="btn btn-g btn-s" data-exp="kopya">${ic("copy", 16)}Tümünü kopyala</button><div class="act-r"><button class="btn btn-g btn-s" data-exp="apollo">${dl}Apollo CSV</button><button class="btn btn-g btn-s" data-exp="lemlist">${dl}Lemlist CSV</button><button class="btn btn-g btn-s" data-exp="csv">${dl}CSV</button>${mails.length ? `<button class="btn btn-g btn-s" data-exp="eml:${mails[0][1]}">${dl}E-posta taslağı (.eml)</button>` : ""}</div></div>
-    <details class="sk-how"><summary>Nasıl içe aktarılır?</summary>
-      <p>Apollo ve Lemlist sekans adımlarını CSV'den almaz; bu dosyalar <b>kişi içe aktarma şablonudur</b>. Örnek satırı kendi alıcılarınızla çoğaltın (e-posta zorunlu). Her adımın metni <code>step1_subject</code>, <code>step1_body</code>… sütunlarındadır.</p>
-      <p><b>Apollo:</b> kişiler için bu sütun adlarıyla çok satırlı özel alanlar oluşturun, CSV'yi kişi olarak içe aktarırken sütunları bu alanlara eşleyin, sekans adımlarında alanı <code>{ }</code> değişken menüsünden ekleyin.</p>
-      <p><b>Lemlist:</b> kampanyaya CSV ile lead ekleyin; email, firstName, lastName, companyName varsayılan alanlara, diğer sütunlar aynı adla özel değişkene dönüşür. Adımlarda <code>{{step1_subject}}</code> gibi kullanın (büyük/küçük harf duyarlı).</p>
-      <p>Metinlerdeki ad, firma gibi yer tutucular aracın sözdizimine çevrildi (Apollo <code>{{first_name}}</code>, Lemlist <code>{{firstName}}</code>). Bir değişkenin içindeki değişkeni her araç işlemeyebilir; emin değilseniz metni adım düzenleyicisine doğrudan yapıştırın. <b>.eml</b> dosyası Outlook'ta gönderilmemiş taslak olarak açılır; diğer programlarda metni kopyalayın.</p>
-    </details></div>
-    <div class="sec"><h4>Sekans adımları (${steps.length})</h4><ol class="sk-ol">${steps.map((s, i) => `<li class="box sk-st"><div class="sk-h"><span class="sk-no" aria-hidden="true">${i + 1}</span><b>${esc(skHead(s))}</b><span class="pill">${esc(SK_KANAL[s.kanal] || "Adım")}</span><span class="sk-b">${s.kanal === "email" ? `<button class="iconbtn" data-exp="eml:${i}" aria-label="${i + 1}. adımı .eml taslağı olarak indir" title=".eml indir">${ic("down", 16)}</button>` : ""}<button class="iconbtn" data-exp="kopya:${i}" aria-label="${i + 1}. adımı kopyala" title="Kopyala">${ic("copy", 16)}</button></span></div>
-      ${s.konu ? `<p class="sk-k"><span>Konu:</span> ${esc(skPh(s.konu, "insan", ctx))}</p>` : ""}${s.amac ? `<p class="sk-a">${esc(s.amac)}</p>` : ""}
-      ${s.metin ? `<details><summary>Metni göster</summary><div class="pre sk-m">${esc(skPh(s.metin, "insan", ctx))}</div></details>` : ""}</li>`).join("")}</ol></div>`;
-}
-async function skExport(act) {
-  const r = JOBS.sekans?.res, rep = skData(r), steps = rep ? skSteps(rep) : [];
-  if (!steps.length) return toast("Sekans adımları okunamadı. Çıktıyı yeniden oluşturup tekrar deneyin.", "err");
-  const [k, n] = act.split(":"), slug = skSlug(r.company || rep.t);
-  if (k === "apollo" || k === "lemlist") { dlFile(`sekans-${slug}-${k}.csv`, skLeadCsv(k, r, rep, steps), "text/csv;charset=utf-8"); toast(`${k === "apollo" ? "Apollo" : "Lemlist"} CSV indirildi`); }
-  else if (k === "csv") { dlFile(`sekans-${slug}.csv`, skStepCsv(r, rep, steps), "text/csv;charset=utf-8"); toast("CSV indirildi"); }
-  else if (k === "eml") { const s = steps[Number(n)]; if (!s) return; dlFile(`sekans-${slug}-adim${Number(n) + 1}.eml`, skEml(r, rep, s), "message/rfc822"); toast("E-posta taslağı indirildi"); }
-  else if (k === "kopya") {
-    const list = n === undefined ? steps : [steps[Number(n)]].filter(Boolean);
-    try { await navigator.clipboard.writeText(skText(r, rep, list)); toast("Kopyalandı ✓"); } catch { toast("Kopyalanamadı; metni seçip kopyalayın."); }
-  }
-}
+// ---------- Sekans → m/sekans.js (rotaya ilk girişte yüklenir) ----------
+function pageSekans() { return modSayfa("sekans", "pageSekans"); }
+function skExport(...a) { return M.sekans?.skExport(...a); }
 
 // ---------- SEO ----------
 // [m/seo.js] pageSeo, seoResult — rotaya girince yüklenir; burada yalnız vekiller
@@ -2879,6 +2495,9 @@ const cekirdek = () => CEK || (CEK = {
   alanHatalari,
   wait,
   yillikToplam,
+  linkBtn, mdKv, mdLink, startAsync,
+  mdSec, mmss, urlRows,
+  DAR_GENIS, TEMALAR, cekmece, ckTema, darMetin, go, menuDar, menuDarAyarla, temaEsitle, ygKaydet, ygSik,
   get ADM_RO() { return ADM_RO; }, set ADM_RO(v) { ADM_RO = v; },
   get BRF_SEKME() { return BRF_SEKME; }, set BRF_SEKME(v) { BRF_SEKME = v; },
   get FF() { return FF; }, set FF(v) { FF = v; },
@@ -2901,11 +2520,11 @@ function modYukle(ad) {
     .then(m => (M[ad] = m.default(cekirdek())))
     .catch(err => { delete M_SOZ[ad]; M_HATA[ad] = (M_HATA[ad] || 0) + 1; throw err; }));
 }
-// Bağlantı üzerine gelince ya da klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
-const ROTA_MOD = { seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim" };
+// Bağlantı (ya da Ara düğmesi) üzerine gelince veya klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
+const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim" };
 const ISINAN = new Set();
 function modIsit(e) {
-  const a = e.target.closest?.('a[href^="#/"]'), ad = a && ROTA_MOD[a.getAttribute("href").slice(2)];
+  const a = e.target.closest?.('a[href^="#/"]'), ad = a ? ROTA_MOD[a.getAttribute("href").slice(2)] : e.target.closest?.("[data-pal]") && "palet";
   if (!ad || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
   ISINAN.add(ad);
   const q = modQ(ad);
