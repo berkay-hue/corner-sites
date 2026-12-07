@@ -16,8 +16,8 @@ async function loadTK() {
 // ---------- Rakip fiyat alarmı (rakip başına isteğe bağlı fiyat sayfası; kota harcamaz) ----------
 // Sunucu işlevi henüz yoksa (göç uygulanmadıysa) bölüm gizlenir; panelin geri kalanı etkilenmez (rpc() yerine doğrudan sb.rpc).
 let FY = { list: null, lim: 0, off: false, edit: "", sil: "", m: {}, alan: null }; // alan: { key, t } adres alanının altındaki doğrulama iletisi (T14 P1)
-// Silme onaysızdır ve geri alınabilir: satır hemen kalkar, "Geri al" bildirimi ~6 sn açık kalır; süre bitince (ya da sayfadan
-// çıkarken) aynı RPC gönderilir. Sunucu reddederse satır geri gelir ve kalıcı hata bildirimi çıkar.
+// Silme onaysızdır ve geri alınabilir: satır hemen kalkar, "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
+// değişene dek açık kalır; o an (ya da sayfadan çıkarken) aynı RPC gönderilir. Sunucu reddederse satır geri gelir ve kalıcı hata bildirimi çıkar.
 const takipte = () => C.route === "takip";
 function fySil(t, fyKey, el) {
   const sira = fyKey.split("|")[1], rk = (t.rakipler || [])[+sira], ls = FY.list || [];

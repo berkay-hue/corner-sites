@@ -798,6 +798,8 @@ button.rw:disabled:hover{background:none}
 .pst .stat b{font-size:var(--fs-stat);line-height:var(--lh-stat);letter-spacing:var(--tr-baslik);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* T13 P2: tek ana KPI kit ölçeğinde 32/40 (.ck-kpi--ana); öteki kartlar 20/28 kalır */
 .stat.ck-kpi--ana>b.ck-kpi__deger,.pst .stat.ck-kpi--ana>b.ck-kpi__deger{font-size:var(--fs-kpi);line-height:var(--lh-kpi)}
+/* T23: ana KPI varken plan adı ikincil değer (16/500); 21 / 41 ile yarışmaz */
+.pst:not(.pst-2)>.stat:first-child>b{font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-500);letter-spacing:0}
 .pst .stat b>.pill{vertical-align:middle}
 .stat b>.pill,.stat b>.stat-y,.stat b>small{font-family:var(--ff);letter-spacing:0}
 .pst .stat>.meter{display:block;flex:none;max-width:none;margin-top:var(--ck-s8)}
@@ -839,7 +841,6 @@ button.rw:disabled:hover{background:none}
 .kl-a{display:flex;align-items:center;gap:var(--ck-s8);margin-left:auto}
 .kl-r .rw-a{gap:var(--ck-s8)}
 .kl-r .rw-t{white-space:normal;overflow-wrap:break-word} /* T15 P3: kırpılmaz, sarar */
-.kl-q{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--fg-2);white-space:nowrap}
 .kl-ic{max-width:80ch;margin-bottom:var(--ck-s12);font-size:var(--fs-body);line-height:var(--lh-body);color:var(--fg);overflow-wrap:break-word}
 .kl-ic h3,.kl-ic h4,.kl-ic h5{margin:var(--ck-s16) 0 var(--ck-s8);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-600);color:var(--fg)}
 .kl-ic h3{font-size:var(--fs-h3);line-height:var(--lh-h3)}
@@ -1072,7 +1073,6 @@ button.rw:disabled:hover{background:none}
   .mod-k>:last-child{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .oz-kat{grid-template-columns:minmax(0,1fr)}
   .kl-r .rw-m{white-space:normal}
-  .kl-r .rw-a:has(>.kl-q){grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}
   .rw-x{padding-left:0}
   /* Gönder alanı: opak zeminde yapışkan; alana odaklanınca alan düğmenin altında kalmasın */
   .form-alt,.form-alt.kapali{position:sticky;bottom:0;z-index:var(--ck-z-yapiskan);margin:0 calc(0px - var(--ck-s20));padding:var(--ck-s12) var(--ck-s20) calc(var(--ck-s12) + env(safe-area-inset-bottom,0px));background:var(--surface);border:0;border-top:1px solid var(--line);border-radius:0}

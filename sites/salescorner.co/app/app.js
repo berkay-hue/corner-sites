@@ -99,7 +99,7 @@ const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 // Modül dışı sayfa/plan adları da tek kaynaktan: menü, başlık, plan kartı ve SSS aynı adı kullanır.
 // Plan eylemi tek adla: birincil "Plan seç" (deneme/süre doldu), ikincil "Planı değiştir" (ücretli plan); plan kartında
 // abonelik yoksa "Bu planı seç", abonelik varsa "Plan değişikliği iste" (aktif abonelikte yeni ödeme alınmaz, talep ekibe gider).
-const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klasör", fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim",
+const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klasör", fiyatlar: "Planlar ve fiyatlar", hesap: "Hesabım", admin: "Yönetim", davet: "Ekip daveti",
   planSec: "Plan seç", planDegis: "Planı değiştir", planBuSec: "Bu planı seç", planIste: "Plan değişikliği iste",
   denemeBitti: "Deneme bitti" };
 // T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
@@ -256,22 +256,20 @@ function hataKapat(odakla) {
   el.className = "toast err"; el.replaceChildren(); HATA = null;
   if ((odakla || icerde) && h && h.odak && h.odak.isConnected) h.odak.focus();
 }
-// Geri alınabilir işlem bildirimi (#toast-eylem): "… silindi" + [Geri al]. Süre (~6 sn) bitince, başka bir geri alınabilir
-// işlem başlayınca ya da sayfadan çıkarken (pagehide) işlem sunucuya gönderilir. Fare üstündeyken / odak içindeyken süre durur (WCAG 2.2.1).
+// Geri alınabilir işlem bildirimi (#toast-eylem): "… silindi" + [Geri al] + [Kapat]. Kendiliğinden kapanmaz (★#5, WCAG 2.2.1):
+// kullanıcı kapatınca, başka bir geri alınabilir işlem başlayınca, rota değişince ya da sayfadan çıkarken (pagehide) işlem sunucuya gönderilir.
 let GERI = null;
-function geriAlBildir(metin, { geriAl, bitir, sure = 6000 }) {
+function geriAlBildir(metin, { geriAl, bitir }) {
   geriAlBitir();
   const el = document.getElementById("toast-eylem");
-  const g = GERI = { geriAl, bitir, kalan: sure, bas: 0, t: 0 };
+  GERI = { geriAl, bitir };
   el.className = "toast on";
-  htmlYaz(el, `${ic("check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`);
-  geriSay(g);
+  htmlYaz(el, `${ic("check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`
+    + `<button type="button" class="toast-x" data-geri-kapat aria-label="Bildirimi kapat">${ic("x", 16)}</button>`);
 }
-function geriSay(g) { if (!g || GERI !== g || g.t) return; g.bas = Date.now(); g.t = setTimeout(() => geriAlBitir(), Math.max(0, g.kalan)); }
-function geriDur(g) { if (!g || GERI !== g || !g.t) return; clearTimeout(g.t); g.t = 0; g.kalan -= Date.now() - g.bas; }
 function geriKapat() { const el = document.getElementById("toast-eylem"); if (el) { el.className = "toast"; el.replaceChildren(); } }
-function geriAlBitir(acil) { const g = GERI; if (!g) return; GERI = null; clearTimeout(g.t); geriKapat(); g.bitir(!!acil); }
-function geriAlIptal() { const g = GERI; if (!g) return; GERI = null; clearTimeout(g.t); geriKapat(); g.geriAl(); }
+function geriAlBitir(acil) { const g = GERI; if (!g) return; GERI = null; geriKapat(); g.bitir(!!acil); }
+function geriAlIptal() { const g = GERI; if (!g) return; GERI = null; geriKapat(); g.geriAl(); }
 // Sayfadan çıkarken bekleyen işlem hemen gönderilir (sb.rpc oturum kilidini beklediği için burada keepalive fetch kullanılır; aynı RPC ucu)
 function acilRpc(fn, args) {
   const tok = S.session && S.session.access_token;
@@ -289,12 +287,8 @@ addEventListener("beforeunload", () => geriAlBitir(true));
       if (b.hasAttribute("data-hata-kapat")) hataKapat(true);
       else if (b.hasAttribute("data-hata-tekrar")) { const f = HATA && HATA.tekrar; hataKapat(true); if (f) f(); }
       else if (b.hasAttribute("data-geri-al")) geriAlIptal();
+      else if (b.hasAttribute("data-geri-kapat")) { const icte = document.getElementById("toast-eylem").contains(document.activeElement); geriAlBitir(); if (icte) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus?.(); }
     });
-    const ey = document.getElementById("toast-eylem");
-    ey.addEventListener("mouseenter", () => geriDur(GERI));
-    ey.addEventListener("mouseleave", () => { if (!ey.contains(document.activeElement)) geriSay(GERI); });
-    ey.addEventListener("focusin", () => geriDur(GERI));
-    ey.addEventListener("focusout", e => { if (!ey.contains(e.relatedTarget) && !ey.matches(":hover")) geriSay(GERI); });
   }
 }
 // Sayaç dolulukları: şablon yalnız data-pct yazar; genişlik CSS'te .meter>i{width:var(--pct)} ile verilir (satır içi style= yok).
@@ -815,6 +809,7 @@ function render() {
   else if (AUTH_ROUTES.has(n) || !PAGES[n]) n = "panel";
   if (location.hash !== "#/" + n) history.replaceState(null, "", location.pathname + location.search + "#/" + n);
   const changed = route !== n;
+  if (changed) geriAlBitir(); // ★#5: rota değişince bekleyen geri alınabilir işlem gönderilir, bildirim kapanır
   route = n;
   { const ta = barAd(n); document.title = (ta ? ta + " · " : "") + "Sales Corner"; } // ilk yükleme/hata sayfası dahil her çizimde: menü = h1 = konum = sekme adı
   if (!AUTH_ROUTES.has(n) && !S.ben) return errorPage();
@@ -841,7 +836,7 @@ function izinYok(n) {
     <div class="iy-a"><a class="btn ${S.ben?.aktif || S.ben?.ekip_uye ? "btn-p" : "btn-g"}" href="#/panel">Genel bakış'a dön</a></div></section>`);
   srDuyur("Bu sayfayı görme yetkiniz yok.");
 }
-const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: "Ekip daveti", klasor: mad("klasor") };
+const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: mad("davet"), klasor: mad("klasor") };
 // Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
 const barAd = r => (MOD[r] ? mad(r) : TITLES[r] || "");
 // Rota → içerik genişliği (.wrap sınıfı)
@@ -1807,7 +1802,7 @@ function pageKlasor() { return modSayfa("ekip", "pageKlasor"); }
 function klasorAc(...a) { return M.ekip?.klasorAc(...a); }
 function ekipBolum(...a) { return M.ekip?.ekipBolum(...a); }
 let DAVET = { sonuc: null };
-const klasorBos = () => ({ v: null, err: "", yuk: false, acik: "", ic: {}, icErr: "", sil: "" });
+const klasorBos = () => ({ v: null, err: "", yuk: false, acik: "", ic: {}, icErr: "" });
 let KLASOR = klasorBos();
 // Araç sonucunun altındaki "Ekip klasörüne kaydet" bölümü
 function klasorSec(k) {
@@ -1825,7 +1820,7 @@ const ekipBos = () => ({ v: null, err: "", yuk: false, sor: "", ayril: false, no
 let EKIP = ekipBos();
 const EPOSTA_RX = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 // Ekip/klasör düğmeleri ve davet formu: dinleyici çekirdekte; işlem m/ekip.js'te (yüklü değilse önce yüklenir).
-const EKIP_SEC = "[data-klasor],[data-klasor-ac],[data-klasor-sor],[data-klasor-sil],[data-klasor-vazgec],[data-klasor-yenile],[data-ekip-sor],[data-ekip-cikar],[data-ekip-vazgec],[data-ekip-ayril-sor],[data-ekip-ayril],[data-ekip-yenile],[data-davet-kabul],[data-davet-red]";
+const EKIP_SEC = "[data-klasor],[data-klasor-ac],[data-klasor-sor],[data-klasor-yenile],[data-ekip-sor],[data-ekip-cikar],[data-ekip-vazgec],[data-ekip-ayril-sor],[data-ekip-ayril],[data-ekip-yenile],[data-davet-kabul],[data-davet-red]";
 document.addEventListener("submit", e => {
   if (e.target && e.target.id === "ekip-f") { e.preventDefault(); modEylem("ekip", "ekipDavet", e.target); }
 });
