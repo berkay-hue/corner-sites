@@ -906,6 +906,40 @@ function birincilIsaretle() {
 }
 // T14 P2: gizli/arka plandaki sekmede rAF çalışmaz, işaret hiç konmazdı — o durumda gözlemci toplu çağrısında doğrudan işaretle
 new MutationObserver(() => { if (document.hidden) birincilIsaretle(); else if (!birincilKare) birincilKare = requestAnimationFrame(birincilIsaretle); }).observe($app, { childList: true, subtree: true });
+// Yenileme sonrası odak: "Tekrar dene"/"Yenile" (#re, #ayen, data-…-yenile, toast data-hata-tekrar) yeniden çizimi tetikleyince
+// odak BODY'ye düşmesin. Tıklanan düğmenin anahtarı (id ya da data-… özniteliği) saklanır; $app değişip odak kaybolunca aynı anahtarlı
+// düğmeye, yoksa sayfa başlığına (#bar-t) ya da main'e preventScroll ile döner. Ara çizimde (yükleniyor) başlığa düşüp düğme sonra
+// geri gelirse odak, kullanıcı başka yere gitmediyse düğmeye taşınır. Toast düğmesi $app dışında olduğu için body gözlenir. Programla verilen odak fareyle tıklayanda halka göstermez (:focus-visible).
+const YENILE_AD = /^data-[a-z-]*yenile$/;
+const odakAnahtar = (b, herData) => {
+  if (b.id) return "#" + CSS.escape(b.id);
+  const a = [...b.attributes].find(x => herData ? x.name.startsWith("data-") : YENILE_AD.test(x.name));
+  return a ? `[${a.name}${a.value ? `="${CSS.escape(a.value)}"` : ""}]` : "";
+};
+let yenileOdak = null;
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button");
+  if (!b) { yenileOdak = null; return; } // boş alana/bağlantıya tık: kullanıcı odağı bıraktı, sonraki çizimde odak çekilmesin
+  if (b.hasAttribute("data-hata-tekrar")) { const o = HATA && HATA.odak; yenileOdak = { k: o && o.isConnected ? odakAnahtar(o, true) : "", c: o ? o.className : "", t: Date.now() }; }
+  else if (b.matches("#re,#ayen") || [...b.attributes].some(x => YENILE_AD.test(x.name))) yenileOdak = { k: odakAnahtar(b), c: b.className, t: Date.now() };
+  else yenileOdak = null;
+}, true);
+new MutationObserver(() => {
+  const p = yenileOdak;
+  if (!p) return;
+  if (Date.now() - p.t > 15000) { yenileOdak = null; return; }
+  const ae = document.activeElement, bos = !ae || ae === document.body;
+  const bizde = !bos && (ae === p.odak || (p.yedek && ae.matches("#bar-t,main.main")));
+  if (!bos && !bizde) { if (p.odak) yenileOdak = null; return; } // kullanıcı ya da uygulama odağı başka yere taşıdı
+  if (bizde && p.tam) return;
+  // Önce aynı türden düğme (başlıktaki simge değil kutudaki "Tekrar dene"); ara çizimde yakını/başlık seçildiyse o gelince oraya geçilir
+  const adaylar = p.k ? [...$app.querySelectorAll(p.k)] : [], tam = adaylar.find(x => !x.disabled && x.className === p.c);
+  const hedef = tam || (bizde && !p.yedek ? null : adaylar.find(x => !x.disabled));
+  if (hedef) { p.odak = hedef; p.yedek = false; p.tam = !!tam; hedef.focus({ preventScroll: true }); return; }
+  if (!bos || adaylar.length) return; // başlıkta bekliyor ya da düğme hâlâ meşgul
+  const el = document.getElementById("bar-t") || $app.querySelector("main.main");
+  if (el) { p.odak = el; p.yedek = true; el.focus({ preventScroll: true }); }
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
 // ---------- Sol menü daraltma (ikon modu) ----------
 // Durum boot.js'te (localStorage sc_menu = dar → html[data-menu=dar], ilk boyamadan önce). Yalnız ≥1280'de etkili;
 // 861–1279 ray ve ≤860 çekmecede düğme gizli, öznitelik yok sayılır (CSS). Geçişte yeniden çizim yok: öznitelik + düğme eşitlenir.
