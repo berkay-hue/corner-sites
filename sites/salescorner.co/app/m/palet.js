@@ -46,7 +46,18 @@ function palKutu() {
 function palCiz() {
   const d = document.getElementById("pal"), q = palNorm(d.querySelector("#pal-q").value).trim();
   const tum = palOgeler(), sorgu = q.split(/\s+/).filter(Boolean);
-  PAL.liste = sorgu.length ? tum.filter(o => { const h = palNorm(o.ad + " " + (o.d || "")); return sorgu.every(w => h.includes(w)); }) : tum;
+  // T19 P2: süzme + sıralama. Puan: ad sorguyla başlıyor 0, her sorgu sözcüğü adın bir sözcüğünün başı 1, ad içeriyor 2, yalnız açıklama 3.
+  // Grup başlıkları bölünmesin diye önce en iyi puanlı grup (eşitlikte Sayfalar), grup içinde puan, eşitlikte özgün sıra.
+  const puan = o => {
+    const n = palNorm(o.ad), sz = n.split(/[^a-z0-9]+/).filter(Boolean);
+    return n.startsWith(q) ? 0 : sorgu.every(w => sz.some(x => x.startsWith(w))) ? 1 : sorgu.every(w => n.includes(w)) ? 2 : 3;
+  };
+  if (sorgu.length) {
+    const bul = tum.map((o, i) => ({ o, i, p: puan(o) })).filter(({ o }) => { const h = palNorm(o.ad + " " + (o.d || "")); return sorgu.every(w => h.includes(w)); });
+    const enIyi = {}; bul.forEach(x => { enIyi[x.o.t] = Math.min(enIyi[x.o.t] ?? 9, x.p); });
+    const gs = t => (enIyi[t] ?? 9) * 2 + (t === "rota" ? 0 : 1);
+    PAL.liste = bul.sort((a, b) => gs(a.o.t) - gs(b.o.t) || a.p - b.p || a.i - b.i).map(x => x.o);
+  } else PAL.liste = tum;
   if (PAL.sec >= PAL.liste.length) PAL.sec = 0;
   let onceki = "";
   htmlYaz(d.querySelector("#pal-ls"), PAL.liste.map((o, i) => {
