@@ -3,9 +3,10 @@
    Aile --ff-acilis: sistem fontu, web fontunu beklemez (metin ilk düzende görünür, sonradan font değişimi yok).
    .spin burada: app.css'teki azaltılmış hareket kuralı sonra yüklendiği için yine kazanır. */
 .boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--chrome);color:var(--fg);font:var(--fw-400) var(--fs-body)/var(--lh-body) var(--ff-acilis);-webkit-font-smoothing:antialiased}
-/* İçerikli açılış: marka adı (32/40, 600) + durum satırı. app.js ve oturum verisi gelmeden boyanan en büyük metin; LCP öğesi bu olur. */
+/* İçerikli açılış: marka adı (32/40, 600) + durum satırı. app.js ve oturum verisi gelmeden boyanan en büyük metin; LCP öğesi bu olur.
+   T28 P7: marka adı açılışın tek h1'i; margin:0 + font-family:inherit — app.css'teki h1 kuralı (Inter, sayfa boyu) yüklendiğinde de aynı kalır. */
 .boot-d{display:grid;justify-items:center;gap:var(--ck-s12);padding:var(--ck-s24);text-align:center}
-.boot-m{font-size:var(--fs-kpi);line-height:var(--lh-kpi);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg)}
+.boot-m{margin:0;font-family:inherit;font-size:var(--fs-kpi);line-height:var(--lh-kpi);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg)}
 .boot-s{display:inline-flex;align-items:center;gap:var(--ck-s8);font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 .boot-f{text-align:center;padding:var(--ck-s24);max-width:340px}
 .boot-t{font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-600);margin-bottom:var(--ck-s4)}

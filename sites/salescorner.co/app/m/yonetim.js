@@ -25,7 +25,24 @@ function admCsv(rows, planlar) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `salescorner-kullanicilar-${today()}.csv`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-async function pageAdmin() {
+// T28 P1: sekme dokunuşu yalnız seçili durumu ve paneli eşzamanlı günceller; içerik bir kare boyandıktan sonra çizilir (INP).
+// Art arda dokunuşta yalnız son sekme çizilir; sekme düğümleri yeniden çizimde korunduğu için odak yerinde kalır.
+let SEKME_T = 0, CIZILI = { tab: "", imza: null };
+const SEKME_DOM = new Map(); // sekme → { imza, pan, bar, phA }: hazır düğümler
+function sekmeSec(b) {
+  const k = b.dataset.atab;
+  if (!k || k === ADM.tab) return;
+  ADM.tab = k;
+  const tl = b.closest('[role="tablist"]');
+  if (tl) tl.querySelectorAll("[data-atab]").forEach(x => { const on = x === b; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
+  const pan = document.getElementById("adm-pan");
+  if (pan) { pan.setAttribute("aria-labelledby", b.id); pan.setAttribute("aria-busy", "true"); }
+  seritGoster(tl, b);
+  const tk = ++SEKME_T;
+  requestAnimationFrame(() => setTimeout(() => { if (tk === SEKME_T && C.route === "admin") pageAdmin(true); }, 0));
+}
+async function pageAdmin(kismi = false) {
+  SEKME_T++;
   const planlar = S.planlar || PLAN_FALLBACK;
   const rows = ADM.rows, ilt = ADM.ilt;
   const now = Date.now();
@@ -43,8 +60,9 @@ async function pageAdmin() {
     : ADM.tab === "ilt" ? `<label class="adm-chk"><input type="checkbox" id="iy" ${ADM.yeni ? "checked" : ""}> Yalnız okunmamış</label><input class="in" id="iq" aria-label="İletişim formlarında ara" placeholder="Ara: ad, e-posta, konu" value="${esc(ADM.iq)}">` : "";
   // T20 P1: etkin sekmenin listesi yüklenemediyse tek yeniden yükleme eylemi hata kutusundaki "Tekrar dene"; araç çubuğunda ikinci bir Yenile çizilmez
   const sekmeHata = { kul: ADM.err, ilt: ADM.iltErr, mail: ADM.mailErr, ip: ADM.olayErr }[ADM.tab];
+  const barIc = `${arac}${sekmeHata ? "" : `<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button>`}`;
   const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", rows ? `<span class="adm-say">${fmtN(rows.length)}</span>` : "")}${tab("ilt", "İletişim formları", yeniSay ? `<span class="pill info">${fmtN(yeniSay)} yeni</span>` : "")}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}</div>
-  <div class="adm-bar">${arac}${sekmeHata ? "" : `<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button>`}</div></div>`;
+  <div class="adm-bar">${barIc}</div></div>`;
   const spin = sk(5, { s: true, sr: "Liste yükleniyor…", cls: "isk-card" });
   // T14 P1: kutuda "Kod:" satırı (HTTP durumu ya da veritabanı kodu; bildirimle aynı biçim)
   const admHata = (baslik, metin, kod) => `<div class="res-b">${hataKutu({ baslik, metin, yenile: "data-adm-yenile", kod })}</div>`;
@@ -120,7 +138,7 @@ async function pageAdmin() {
       <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" autocomplete="email" required></div>
       <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
       <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
-      <button class="btn btn-p btn-s" type="submit">Ata</button></div>
+      <button class="btn btn-p btn-s" type="submit" data-ck-perf="form">Ata</button></div>
       <p class="hint adm-hint">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
   <section class="card pad"><h3 class="adm-h3">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
     <form id="amf" data-sk-noform><div class="adm-f">
@@ -136,6 +154,26 @@ async function pageAdmin() {
   // Panel kapalıyken başlıktaki düğme sayfanın tek birincil eylemi; açıkken nötr olur, birincil formdaki "Ata"ya geçer
   // T19 P2: liste yüklenemediyse (ADM.err) "Plan ata" çizilmez; ekrandaki tek eylem hata kutusundaki "Tekrar dene"
   const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn ${ADM.form ? "btn-g" : "btn-p"} btn-s" type="button" id="aform" aria-expanded="${ADM.form}" aria-controls="adm-islem">${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
+  // T28 P1: sekme değişiminde kabuk, istatistikler ve sekme şeridi yerinde kalır; yalnız araç çubuğu, başlık eylemi ve panel değişir.
+  // Aynı veri ve süzgeçle daha önce çizilmiş sekmenin düğümleri (bağlı olayları ile) yeniden kullanılır.
+  const imza = [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
+  const ayniImza = a => a && a.length === imza.length && a.every((x, i) => x === imza[i]);
+  const pan0 = kismi && C.route === "admin" ? document.getElementById("adm-pan") : null, bar0 = pan0 && $app.querySelector(".adm-bar"), ph0 = pan0 && $app.querySelector(".ph");
+  if (pan0 && bar0 && ph0 && CIZILI.tab && CIZILI.tab !== ADM.tab) {
+    const phA0 = ph0.querySelector(":scope > .ph-a");
+    SEKME_DOM.set(CIZILI.tab, { imza: CIZILI.imza, pan: [...pan0.childNodes], bar: [...bar0.childNodes], phA: phA0 });
+    const hazir = SEKME_DOM.get(ADM.tab);
+    if (hazir && ayniImza(hazir.imza)) {
+      bar0.replaceChildren(...hazir.bar); pan0.replaceChildren(...hazir.pan);
+      phA0?.remove(); if (hazir.phA) ph0.append(hazir.phA);
+    } else {
+      htmlEkle(bar0, "icerik", barIc); htmlEkle(pan0, "icerik", body);
+      phA0?.remove(); if (formBtn) htmlEkle(ph0, "beforeend", formBtn);
+    }
+    SEKME_DOM.delete(ADM.tab);
+    pan0.setAttribute("aria-labelledby", `atab-${ADM.tab}`); pan0.removeAttribute("aria-busy");
+  } else {
+  SEKME_DOM.clear();
   const eskiTl = document.querySelector(".adm-tabs"); // T15 P3: sekme şeridi yeniden çizimde aynı düğümler kalır
   const eskiOdak = eskiTl && eskiTl.contains(document.activeElement) ? document.activeElement.id : "";
   shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.", formBtn)}
@@ -156,7 +194,9 @@ async function pageAdmin() {
       if (eskiOdak && (!document.activeElement || document.activeElement === document.body)) document.getElementById(eskiOdak)?.focus({ preventScroll: true });
     }
   }
-  document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => { ADM.tab = b.dataset.atab; pageAdmin(); }));
+  }
+  CIZILI = { tab: ADM.tab, imza };
+  document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => sekmeSec(b)));
   sekmeKlavye($app);
   { const ts = document.querySelector(".adm-tabs"); if (C.ADM_RO) C.ADM_RO.disconnect(); C.ADM_RO = null;
     if (ts && window.ResizeObserver) { C.ADM_RO = new ResizeObserver(() => seritGoster(ts, ts.querySelector('[aria-selected="true"]'))); C.ADM_RO.observe(ts); }
@@ -353,5 +393,5 @@ async function loadIlt() {
   catch (e) { ADM.iltErr = trErr(e); ADM.iltKod = hkod(e); }
 }
 
-return { pageAdmin, sifirla() { ADM = admBos(); } };
+return { pageAdmin, sifirla() { ADM = admBos(); SEKME_DOM.clear(); CIZILI = { tab: "", imza: null }; } };
 }

@@ -14,7 +14,7 @@
 :root{
   color-scheme:light; /* koyu bloklar color-scheme:dark verir; index.html color-scheme meta'sı CSS'ten önceki kanvası taşır */
   --focus-w:2px; /* odak halkası kalınlığı; prefers-contrast:more'da 3px */
-  --r-s:6px;--r:8px;--r-l:12px; /* köşe kümesi yalnız 4/6/8/12/full (kit); T15 P2: --r 10→8, --ck-r-xs 2→4, --r-ic 5→4 */
+  --r-s:var(--ck-r-ms);--r:var(--ck-r-md);--r-l:var(--ck-r-lg); /* köşe kümesi yalnız 4/6/8/12/full (kit); T15 P2: --r 10→8, --ck-r-xs 2→4, --r-ic 5→4. T28 B: eski Sales adları yalnız takma ad (değer --ck-r-*); app.css tek aile --ck-r-* kullanır */
   --ck-icerik:1200px; /* T15 P3: içerik alanı sınırı (STANDART §2), .wrap ve .wrap.wide aynı */
   --icerik-yari:calc(var(--ck-icerik) / 2); /* T18 P2: üst barın ortalanmış sütun kenarı (kırıntı = h1 sol x) */
   --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px;--hedef:24px; /* (--h-row − 20 px satır) / 2: ≤600 dokunmatikte summary/onay etiketi 44 px hedef */
@@ -42,9 +42,10 @@
   --ck-s2:2px;--ck-s4:4px;--ck-s8:8px;--ck-s12:12px;--ck-s16:16px;--ck-s20:20px;--ck-s24:24px;--ck-s32:32px;--ck-s40:40px;--ck-s48:48px;--ck-s64:64px;
   /* Büyük adımlar (4 px ızgarasında). T15 P2: ızgara dışı 3/5/6/7/9/10/14/18/22/34 kaldırıldı; app.css en yakın adıma çekildi (6→8, 10→8 aralık / 12 iç boşluk, 14/18→16, 22→24, 34→32, 3/5→4). */
   --ck-s28:28px;--ck-s44:44px;--ck-s56:56px;--ck-s72:72px;--ck-s76:76px;--ck-s96:96px;
+  --ck-s1:1px;--ck-s36:36px;--nb-pay:5px;--nav-grup-ust:var(--ck-s12);--nav-grup-alt:var(--ck-s4); /* T28 B: dar menü ham değerleri tokena (görünüm aynı): 1 = ayraç çizgisi/ikon kutusu ince kaydırma, 36 = kısa ekranda menü satırı, --nb-pay = kilit noktasının ikon kutusu köşesinden payı; --nav-grup-ust/alt = geniş menüde (≥1280) grup başlığı üst/alt boşluğu, her yükseklikte sabit */
   --ck-s-7vh:7vh;--ck-s-8vh:8vh; /* ekran yüksekliğine bağlı üst boşluk (clamp içinde: giriş, hata sayfası) */
-  /* Köşe yarıçapı (kit --ck-r-* adları). --r-s/--r/--r-l Sales bileşen köşeleri; --r-ic = 1 px kenarlı kutunun iç köşesi. */
-  --ck-r-xs:4px;--ck-r-sm:4px;--ck-r-md:8px;--ck-r-full:9999px;--r-ic:var(--ck-r-sm);
+  /* Köşe yarıçapı (kit --ck-r-* adları; tek aile). --ck-r-ms 6 Sales denetim/küçük kart köşesi (kitte sm 4 ile md 8 arası), --ck-r-lg 12 büyük kart/iletişim kutusu. Eski --r-s/--r/--r-l/--r-ic yalnız takma ad. */
+  --ck-r-xs:4px;--ck-r-sm:4px;--ck-r-ms:6px;--ck-r-md:8px;--ck-r-lg:12px;--ck-r-full:9999px;--r-ic:var(--ck-r-sm);
   /* Yazı ağırlığı (kit §1.3): yalnız yüklenen üç dosya. 400 gövde, 500 etiket/düğme, 600 vurgu/başlık/KPI (700 yok). */
   --fw-400:400;--fw-500:500;--fw-600:600;
   --seo-zemin:#ffffff; /* SEO raporu çerçevesi her temada beyaz (rapor kendi açık stilini taşır) */
@@ -119,9 +120,9 @@
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
-  --focus:#a0c2f9;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
-  --ok:#74e69e;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
+  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
@@ -135,9 +136,9 @@
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
-  --focus:#a0c2f9;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
-  --ok:#74e69e;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
+  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
