@@ -131,29 +131,16 @@ async function pageAdmin(kismi = false) {
     <td class="adm-cs" data-l="Son giriş" title="${esc(fmtDT(r.son_giris))}">${fmtDT(r.son_giris)}</td>
     <td class="adm-cm">${menu}</td></tr>`;
     };
-    // T14 P2: birincil iş (Plan ata) ilk ekranda. T15 P3: formlar başlıktaki "Plan ata" düğmesiyle açılan panelde (varsayılan kapalı),
-    // tablo ilk ekranda ≥10 satır gösterir; satır menüsündeki "Planı düzenle" paneli açıp formu doldurur. Durum ADM.form'da (bellekte).
-    body = `<div class="adm-forms" id="adm-islem"${ADM.form && !ADM.err ? "" : " hidden"}><section class="card pad"><h3 class="adm-h3">Plan ata</h3><div id="am"></div>
-    <form id="af" data-sk-noform><div class="adm-f">
-      <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" autocomplete="email" required></div>
-      <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
-      <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
-      <button class="btn btn-p btn-s" type="submit" data-ck-perf="form">Ata</button></div>
-      <p class="hint adm-hint">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form></section>
-  <section class="card pad"><h3 class="adm-h3">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
-    <form id="amf" data-sk-noform><div class="adm-f">
-      <div class="f adm-fe"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" autocomplete="email" required></div>
-      <button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
-      <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
-      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section></div>
-  <section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err, ADM.errKod) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">${esc(mad("takip"))}</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
+    // T14 P2: birincil iş (Plan ata) ilk ekranda. T29 B13: formlar başlıktaki "Plan ata" düğmesiyle açılan iletişim kutusunda (islemDiyalog);
+    // tablo ilk ekranda ≥10 satır gösterir; satır menüsündeki "Planı düzenle" kutuyu açıp formu doldurur. Durum ADM.form'da (bellekte).
+    body = `<section class="card adm-kul">${ADM.err ? admHata("Kullanıcılar yüklenemedi", ADM.err, ADM.errKod) : !rows ? spin : `<div class="adm-tw"><table class="tbl adm-tbl"><thead><tr><th class="adm-cu" scope="col">Kullanıcı</th><th class="adm-cd" scope="col">Durum</th><th class="adm-cp" scope="col">Plan</th><th class="adm-ck" scope="col">Kayıt</th><th class="adm-cb" scope="col">Bitiş</th><th class="adm-cn num" scope="col">Bu ay</th><th class="adm-ct num" scope="col">${esc(mad("takip"))}</th><th class="adm-cs" scope="col">Son giriş</th><th class="adm-cm" scope="col"><span class="sr">İşlemler</span></th></tr></thead><tbody>
   ${vis.map(satir).join("") || `<tr><td colspan="9" class="adm-yok">${q ? bosAra(ADM.q, "aq") : "Henüz kayıtlı kullanıcı yok."}</td></tr>`}
   </tbody></table></div>`}</section>`;
   }
   const kpiYok = ADM.err ? "—" : "…"; // liste yüklenemediyse sayaçlar "yükleniyor" gibi görünmesin
   // Panel kapalıyken başlıktaki düğme sayfanın tek birincil eylemi; açıkken nötr olur, birincil formdaki "Ata"ya geçer
   // T19 P2: liste yüklenemediyse (ADM.err) "Plan ata" çizilmez; ekrandaki tek eylem hata kutusundaki "Tekrar dene"
-  const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn ${ADM.form ? "btn-g" : "btn-p"} btn-s" type="button" id="aform" aria-expanded="${ADM.form}" aria-controls="adm-islem">${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
+  const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn ${ADM.form ? "btn-g" : "btn-p"} btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
   // T28 P1: sekme değişiminde kabuk, istatistikler ve sekme şeridi yerinde kalır; yalnız araç çubuğu, başlık eylemi ve panel değişir.
   // Aynı veri ve süzgeçle daha önce çizilmiş sekmenin düğümleri (bağlı olayları ile) yeniden kullanılır.
   const imza = [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
@@ -201,13 +188,23 @@ async function pageAdmin(kismi = false) {
   { const ts = document.querySelector(".adm-tabs"); if (C.ADM_RO) C.ADM_RO.disconnect(); C.ADM_RO = null;
     if (ts && window.ResizeObserver) { C.ADM_RO = new ResizeObserver(() => seritGoster(ts, ts.querySelector('[aria-selected="true"]'))); C.ADM_RO.observe(ts); }
     else if (ts) seritGoster(ts, ts.querySelector('[aria-selected="true"]')); }
+  { // T29 B14: kısalan ad/e-posta (…) klavyeyle ve dokunarak tam okunur: ad ya da e-postası gerçekten kesilen kullanıcı hücresi
+    // (.adm-u, satır başına tek durak) odaklanabilir (tabindex=0); odakta (Tab ya da dokunma) iki satır da kaydırılıp tam metin
+    // yerinde görünür (app.css). Tek hedef: ad ile e-postanın dokunma alanları üst üste binmez. Genişlik değişince yeniden ölçülür.
+    const tw = document.querySelector(".adm-kul .adm-tw"); if (C.ADM_KRO) C.ADM_KRO.disconnect(); C.ADM_KRO = null;
+    const kesik = () => tw.querySelectorAll(".adm-u").forEach(u => {
+      if (u === document.activeElement) return;
+      if ([...u.querySelectorAll(".adm-n, .adm-e")].some(el => el.scrollWidth > el.clientWidth + 1)) u.tabIndex = 0; else u.removeAttribute("tabindex");
+    });
+    if (tw && window.ResizeObserver) { C.ADM_KRO = new ResizeObserver(kesik); C.ADM_KRO.observe(tw); } else if (tw) kesik(); }
   const admYenile = async btn => { busy(btn, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; ADM.olay = null; ADM.olayErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null, ADM.tab === "ip" ? loadOlay() : null]); if (C.route === "admin") pageAdmin(); };
   const ayen = document.getElementById("ayen");
   if (ayen) ayen.onclick = e => admYenile(e.currentTarget);
   document.querySelectorAll("[data-adm-yenile]").forEach(b => { b.onclick = () => admYenile(b); });
   document.querySelectorAll("[data-ara-temizle]").forEach(b => { b.onclick = () => { const id = b.dataset.araTemizle; if (id === "iq") ADM.iq = ""; else ADM.q = ""; pageAdmin(); document.getElementById(id)?.focus(); }; });
-  // Arama her tuşta bütün listeyi yeniden çizmesin: yazma 150 ms durunca bir kez süzülür; imleç yeri korunur
-  const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { clearTimeout(ARA_T); ARA_T = setTimeout(() => { const g = document.getElementById(id); if (!g) return; set(g.value); const pos = g.selectionStart; pageAdmin(); const n = document.getElementById(id); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 150); }; };
+  // Arama her tuşta bütün listeyi yeniden çizmesin: yazma 120 ms durunca bir kez süzülür; imleç yeri korunur.
+  // Tur 29 (INP): tuş işleyicisi yalnız aria-busy yazar (ilk tuşta anında geri bildirim); süzme ve çizim zamanlayıcıda.
+  const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { document.getElementById("adm-pan")?.setAttribute("aria-busy", "true"); clearTimeout(ARA_T); ARA_T = setTimeout(() => { const g = document.getElementById(id); if (!g) return; set(g.value); const pos = g.selectionStart; pageAdmin(); const n = document.getElementById(id); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 120); }; };
   if (ADM.tab === "ip") {
     const BAN_HATA = { ip_gecersiz: "Geçerli bir IP adresi ya da aralık girin (ör. 203.0.113.7 veya 203.0.113.0/24).", aralik_genis: "Aralık çok geniş. IPv4'te en geniş /16, IPv6'da /32 yasaklanabilir.", sunucu_ip: "Bu adres sunucu altyapısına ait, yasaklanamaz.", kendi_ip: "Kendi IP adresinizi yasaklayamazsınız." };
     const banYap = async (ip, ban, neden, btn) => {
@@ -246,51 +243,19 @@ async function pageAdmin(kismi = false) {
       if (C.route === "admin") pageAdmin();
     }));
   } else if (ADM.tab !== "mail") {
-    const af = document.getElementById("af");
-    af.onsubmit = async e => {
-      e.preventDefault();
-      const btn = af.querySelector("[type=submit]");
-      busy(btn, true, "Atanıyor…");
-      const gun = af.ag.value.trim() === "" ? null : Number(af.ag.value);
-      if (gun !== null && !(Number.isInteger(gun) && gun >= 0 && gun <= 3650)) { busy(btn, false); setMsg("am", "err", "Gün 0 ile 3650 arasında tam sayı olmalı."); return; }
-      try {
-        await rpc("app_admin_ata", { p_email: af.ae.value.trim(), p_plan: af.ap.value, p_gun: gun });
-        toast("Plan atandı ✓");
-        ADM.rows = null; await loadAdm();
-        if (C.route === "admin") pageAdmin();
-      } catch (err) { busy(btn, false); setMsg("am", "err", esc(trErr(err))); }
-    };
     keepFocus("aq", v => (ADM.q = v));
     const csv = document.getElementById("acsv"); if (csv) csv.onclick = () => { const q = admLow(ADM.q); admCsv((ADM.rows || []).filter(r => !q || admLow([r.email, r.ad, r.sirket, r.plan, admDurum(r, Date.now())[0]].join(" ")).includes(q)), planlar); };
-    const amf = document.getElementById("amf");
-    amf.querySelectorAll("[data-amail]").forEach(b => (b.onclick = async () => {
-      const em = amf.ame.value.trim();
-      if (!amf.ame.checkValidity() || !em) { setMsg("amm"); alanHatalari(amf, [[amf.ame, "Geçerli bir e-posta adresi girin."]]); return; }
-      busy(b, true, "Gönderiliyor…"); setMsg("amm");
-      const r = await admMailGonder(b.dataset.amail, em);
-      busy(b, false); setMsg("amm", r.ok ? "ok" : "err", esc(r.t));
-    }));
     document.querySelectorAll("[data-rmail]").forEach(b => (b.onclick = async () => {
       busy(b, true, "Gönderiliyor…");
       const r = await admMailGonder(b.dataset.rmail, b.dataset.em);
       busy(b, false); toast(r.t, r.ok ? "" : "err");
     }));
+    // T29 B13: "Plan ata" iletişim kutusu açar (yerel <dialog>, islemDiyalog); kapanınca odak düğmeye döner
     const aform = document.getElementById("aform");
-    // T15 P3: yerinde aç/kapa — yeniden çizim düğmeyi değiştirmez (odak ve aria-expanded korunur)
-    const formAc = ac => {
-      ADM.form = ac;
-      const p = document.getElementById("adm-islem"); if (p) p.hidden = !ac;
-      if (aform) { aform.setAttribute("aria-expanded", String(ac)); aform.classList.toggle("btn-p", !ac); aform.classList.toggle("btn-g", ac); }
-    };
-    if (aform) aform.onclick = () => { formAc(!ADM.form); if (ADM.form) document.getElementById("ae")?.focus(); };
-    // Esc paneli kapatır, odak "Plan ata"ya döner (açılır panel sözleşmesi)
-    const islem = document.getElementById("adm-islem");
-    if (aform && islem) islem.onkeydown = aform.onkeydown = e => { if (e.key === "Escape" && ADM.form) { e.preventDefault(); e.stopPropagation(); formAc(false); aform.focus(); } };
+    if (aform) aform.onclick = () => islemDiyalog(planlar);
     document.querySelectorAll("[data-edit]").forEach(x => (x.onclick = () => {
-      if (!ADM.form) formAc(true);
-      const f = document.getElementById("af"); if (!f) return;
-      f.ae.value = x.dataset.edit; f.ap.value = x.dataset.plan; f.ag.focus({ preventScroll: true });
-      f.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      const det = x.closest("details.menu"); if (det) det.open = false;
+      islemDiyalog(planlar, `summary[aria-label="İşlemler: ${CSS.escape(x.dataset.edit)}"]`, { e: x.dataset.edit, p: x.dataset.plan });
     }));
     const KAP_HATA = { kullanici_yok: "Kullanıcı bulunamadı.", admin_kapatilamaz: "Yönetici hesabı kapatılamaz." };
     const kapatYap = async (email, kapat, neden, btn) => {
@@ -314,6 +279,82 @@ async function pageAdmin(kismi = false) {
     await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
     if (C.route === "admin") pageAdmin();
   }
+}
+// T29 B13: "Plan ata" ve "Kullanıcıya e-posta gönder" formları yerel <dialog> + showModal (kapatDiyalog kalıbı): odak kutuda kalır,
+// arka plan inert, Esc tarayıcıdan. Kutu sayfanın dışında (body'de) durur: liste geç gelip sayfa yeniden çizilse de kutu ve odağı yerinde kalır.
+// İlk odak Vazgeç'te. Kapanınca (Esc, Vazgeç, perde, başarılı atama) odak tetikleyiciye döner: başlıktaki "Plan ata" (#aform; düğüm kabukta sabit)
+// ya da "Planı düzenle" ile açıldıysa satırın İşlemler düğmesi. Başarılı atamadan sonra liste yeniden çizileceği için odak her zaman #aform'a gider.
+function formDurum(ac) {
+  ADM.form = ac;
+  const b = document.getElementById("aform"); if (!b) return;
+  b.setAttribute("aria-expanded", String(ac));
+  if (ac) b.setAttribute("aria-controls", "adm-islem"); else b.removeAttribute("aria-controls");
+  b.classList.toggle("btn-p", !ac); b.classList.toggle("btn-g", ac);
+}
+function islemDiyalog(planlar, geriSec = null, dolu = null) {
+  document.getElementById("adm-islem")?.remove();
+  htmlEkle(document.body, "beforeend", `<dialog class="kd adm-dlg" id="adm-islem" aria-modal="true" aria-labelledby="adm-islem-t">
+    <h2 class="kd-t" id="adm-islem-t">Plan ata</h2><div id="am"></div>
+    <form id="af" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" autocomplete="email" required></div>
+      <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
+      <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div>
+      <button class="btn btn-p btn-s" type="submit" data-ck-perf="form">Ata</button></div>
+      <p class="hint adm-hint">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form>
+    <section class="adm-ds" aria-labelledby="adm-mail-t"><h3 class="adm-h3" id="adm-mail-t">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
+    <form id="amf" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" autocomplete="email" required></div>
+      <button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
+      <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div>
+      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
+    <div class="kd-a"><button class="btn btn-g" type="button" data-adm-vaz>Vazgeç</button></div>
+  </dialog>`);
+  const d = document.getElementById("adm-islem"), af = d.querySelector("#af"), amf = d.querySelector("#amf");
+  let calisiyor = false, geri = geriSec, bitti = false;
+  const odakVer = () => {
+    const g = (geri && document.querySelector(geri)) || document.getElementById("aform");
+    (g || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true });
+  };
+  // Kapanış eşzamanlı: aria-expanded ve odak Esc/Vazgeç anında güncellenir ("close" olayı tarayıcıda gecikebilir).
+  const bitir = () => { if (bitti) return false; bitti = true; removeEventListener("hashchange", kapan); formDurum(false); return true; };
+  const kapan = () => { bitir(); if (d.open) d.close(); odakVer(); };
+  d.querySelector("[data-adm-vaz]").onclick = kapan;
+  d.addEventListener("cancel", e => { e.preventDefault(); if (!calisiyor) kapan(); }); // atama sürerken Esc kutuyu kapatmasın
+  d.addEventListener("click", e => { if (e.target === d && !calisiyor) kapan(); }); // perde tıklaması
+  addEventListener("hashchange", kapan);
+  d.addEventListener("close", () => { // dışarıdan d.close() ya da iptal edilemeyen Esc
+    const ilk = bitir();
+    d.remove();
+    if (ilk || !document.activeElement || document.activeElement === document.body) odakVer();
+  });
+  if (dolu) { af.ae.value = dolu.e; af.ap.value = dolu.p; }
+  af.onsubmit = async e => {
+    e.preventDefault();
+    if (calisiyor) return;
+    const btn = af.querySelector("[type=submit]");
+    busy(btn, true, "Atanıyor…");
+    const gun = af.ag.value.trim() === "" ? null : Number(af.ag.value);
+    if (gun !== null && !(Number.isInteger(gun) && gun >= 0 && gun <= 3650)) { busy(btn, false); setMsg("am", "err", "Gün 0 ile 3650 arasında tam sayı olmalı."); return; }
+    calisiyor = true;
+    try {
+      await rpc("app_admin_ata", { p_email: af.ae.value.trim(), p_plan: af.ap.value, p_gun: gun });
+      calisiyor = false;
+      toast("Plan atandı ✓");
+      geri = null; kapan();
+      ADM.rows = null; await loadAdm();
+      if (C.route === "admin") pageAdmin();
+    } catch (err) { calisiyor = false; busy(btn, false); setMsg("am", "err", esc(trErr(err))); }
+  };
+  amf.querySelectorAll("[data-amail]").forEach(b => (b.onclick = async () => {
+    const em = amf.ame.value.trim();
+    if (!amf.ame.checkValidity() || !em) { setMsg("amm"); alanHatalari(amf, [[amf.ame, "Geçerli bir e-posta adresi girin."]]); return; }
+    busy(b, true, "Gönderiliyor…"); setMsg("amm");
+    const r = await admMailGonder(b.dataset.amail, em);
+    busy(b, false); setMsg("amm", r.ok ? "ok" : "err", esc(r.t));
+  }));
+  formDurum(true);
+  d.showModal();
+  d.querySelector("[data-adm-vaz]").focus();
 }
 // Hesap kapatma onayı: yerel <dialog> + showModal (odak kutunun içinde kalır, arka plan inert, Esc tarayıcıdan).
 // İlk odak Vazgeç'te (birincil değil, güvenli seçenek); kapanınca odak satırın İşlemler düğmesine döner.

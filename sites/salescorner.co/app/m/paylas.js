@@ -1,7 +1,7 @@
-// Sales Corner paneli · "paylas" modülü (paylaşım bağlantısı oluşturma/kapatma, paylaşılan çıktılar listesi). app.js araç sonucu ya da Hesabım ilk açılırken (boşta önceden de) import() ile yükler ve kur(C) çağırır.
+// Sales Corner paneli · "paylas" modülü (paylaşım bağlantısı oluşturma/kapatma, paylaşılan çıktılar listesi). app.js araç sonucu ya da Hesabım ilk açılırken import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast } = C;
+const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlEkle, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast } = C;
 function paySec(k) {
   const j = JOBS[k];
   if (!j || j.state !== "done" || !PAY_MD[k]) return "";
@@ -14,7 +14,40 @@ function paySec(k) {
   }
   return `<div class="sec" id="pay-sec"><h4>Paylaşım linki</h4>
     <p class="form-lead">Bu çıktının herkese açık, salt okunur bir sayfasını oluşturur. E-posta adresleri maskelenir; kullanım hakkınızdan düşmez.</p>
-    <div id="pay-m"></div><button class="btn btn-g btn-s" type="button" data-paylas="${esc(k)}">Paylaşım linki oluştur</button></div>`;
+    <button class="btn btn-g btn-s" type="button" data-paylas="${esc(k)}" data-ck-modal-ac aria-haspopup="dialog" aria-expanded="false">Paylaşım linki oluştur</button></div>`;
+}
+// T29 B13: herkese açık bağlantı oluşturma onayı yerel <dialog> + showModal (yonetim islemDiyalog kalıbı): odak kutuda kalır,
+// arka plan inert, Esc/Vazgeç/perde kapatır; kapanış eşzamanlı (aria-expanded + odak anında). İlk odak Vazgeç'te.
+// Vazgeçince odak sayfadaki "Paylaşım linki oluştur" düğmesine, link oluşunca sonuçtaki "Kopyala" düğmesine gider. Kutu body'de durur.
+const PAY_AC = k => `#pay-sec [data-paylas="${CSS.escape(k)}"]`;
+function payDiyalog(k) {
+  document.getElementById("pay-dlg")?.remove();
+  htmlEkle(document.body, "beforeend", `<dialog class="kd pay-dlg" id="pay-dlg" aria-modal="true" aria-labelledby="pay-dlg-t" aria-describedby="pay-dlg-d">
+    <h2 class="kd-t" id="pay-dlg-t">Paylaşım linki</h2>
+    <p class="kd-d" id="pay-dlg-d">Bu çıktının herkese açık, salt okunur bir sayfasını oluşturur. E-posta adresleri maskelenir; kullanım hakkınızdan düşmez.</p>
+    <div id="pay-m"></div>
+    <div class="kd-a"><button class="btn btn-g" type="button" data-pay-vaz>Vazgeç</button><button class="btn btn-p" type="button" data-paylas="${esc(k)}" data-pay-onay>Paylaşım linki oluştur</button></div>
+  </dialog>`);
+  const d = document.getElementById("pay-dlg");
+  let bitti = false;
+  const tetik = () => document.querySelector(PAY_AC(k));
+  const durum = ac => { const b = tetik(); if (b) b.setAttribute("aria-expanded", String(ac)); };
+  const odakVer = () => {
+    const g = (d.dataset.tamam && document.querySelector("#pay-sec [data-copy]")) || tetik();
+    (g || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true });
+  };
+  const bitir = () => { if (bitti) return false; bitti = true; removeEventListener("hashchange", kapan); durum(false); return true; };
+  const kapan = () => { bitir(); if (d.open) d.close(); odakVer(); };
+  const mesgul = () => d.querySelector("[data-pay-onay]")?.getAttribute("aria-busy") === "true";
+  d.querySelector("[data-pay-vaz]").onclick = kapan;
+  d.addEventListener("cancel", e => { e.preventDefault(); if (!mesgul()) kapan(); }); // link oluşturulurken Esc kutuyu kapatmasın
+  d.addEventListener("click", e => { if (e.target === d && !mesgul()) kapan(); }); // perde tıklaması
+  addEventListener("hashchange", kapan);
+  d.addEventListener("close", () => { const ilk = bitir(); d.remove(); if (ilk || !document.activeElement || document.activeElement === document.body) odakVer(); });
+  d.kapan = kapan;
+  durum(true);
+  d.showModal();
+  d.querySelector("[data-pay-vaz]").focus();
 }
 function payErr(e) {
   const c = String((e && e.code) || "");
@@ -26,6 +59,7 @@ function payErr(e) {
 async function paylas(k, btn) {
   const j = JOBS[k];
   if (!j || j.state !== "done" || !PAY_MD[k]) return;
+  if (!btn?.hasAttribute("data-pay-onay")) return payDiyalog(k); // sayfadaki düğme onay kutusunu açar; oluşturma kutudaki düğmeyle
   let o = null;
   try { o = PAY_MD[k](j); } catch {}
   const m = o ? mdT(o.m) : "";
@@ -42,6 +76,8 @@ async function paylas(k, btn) {
     j.pay = id; j.payU = uid; saveJobs();
     C.PAY = { list: null, err: "", yuk: false };
     if (C.route === k) renderJob(k);
+    const d = document.getElementById("pay-dlg");
+    if (d) { busy(btn, false); d.dataset.tamam = "1"; d.kapan(); }
     toast("Paylaşım linki hazır ✓");
   } catch (e) {
     busy(btn, false);

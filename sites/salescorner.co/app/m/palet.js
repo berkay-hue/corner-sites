@@ -1,7 +1,7 @@
 // Sales Corner paneli · "palet" modülü (⌘K / Ctrl+K komut paleti). app.js palet ilk açılırken (menüdeki Ara düğmesine gelince önceden indirir) import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { DAR_GENIS, MODS, S, TEMALAR, cekmece, ckTema, darMetin, esc, go, htmlEkle, htmlYaz, ic, klasorAd, mad, menuDar, menuDarAyarla, temaEsitle, ygKaydet, ygSik } = C;
+const { DAR_GENIS, MODS, S, TEMALAR, cekmece, ckTema, darMetin, esc, go, htmlYaz, ic, klasorAd, mad, menuDar, menuDarAyarla, palKabuk, temaEsitle, ygKaydet, ygSik } = C;
 let PAL = { liste: [], sec: 0, geri: null };
 const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
 function palOgeler() {
@@ -16,16 +16,11 @@ function palOgeler() {
   o.push({ t: "eylem", k: "cikis", ad: "Çıkış yap", i: "out", git: () => document.querySelector("#shell [data-logout]")?.click() });
   return o;
 }
+let BAGLI = null;
 function palKutu() {
-  let d = document.getElementById("pal");
-  if (d) return d;
-  htmlEkle(document.body, "beforeend", `<dialog class="pal" id="pal" aria-modal="true" aria-labelledby="pal-t">
-    <h2 class="sr" id="pal-t">Ara ve git</h2>
-    <div class="pal-g"><span class="pal-i" aria-hidden="true">${ic("search", 20)}</span><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-ls" aria-autocomplete="list" aria-label="Sayfa ya da eylem ara" placeholder="Sayfa ya da eylem ara" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd class="ck-kbd">Esc</kbd></div>
-    <ul class="pal-ls" id="pal-ls" role="listbox" aria-label="Sonuçlar"></ul>
-    <p class="pal-bos" id="pal-bos" hidden>Sonuç yok</p>
-  </dialog>`);
-  d = document.getElementById("pal");
+  const d = palKabuk(); // kabuk çekirdekte (app.js); dinleyiciler bir kez bağlanır
+  if (BAGLI === d) return d;
+  BAGLI = d;
   const q = d.querySelector("#pal-q"), ls = d.querySelector("#pal-ls");
   q.addEventListener("input", () => { PAL.sec = 0; palCiz(); });
   q.addEventListener("keydown", e => {
@@ -80,10 +75,14 @@ function palSecGoster() {
   const s = PAL.liste.length ? d.querySelector(`#pal-o-${PAL.sec}`) : null;
   if (s) { q.setAttribute("aria-activedescendant", s.id); s.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant");
 }
-function palAc() {
+function palAc(geri) {
   if (!S.ben || !document.getElementById("shell")) return;
   const d = palKutu();
-  if (d.open) return;
+  if (d.open) { // çekirdek kabuğu açtı, modül şimdi geldi: yazılanı koru, listeyi çiz
+    if (geri && !PAL.geri) PAL.geri = geri;
+    PAL.sec = 0; palCiz();
+    return;
+  }
   cekmece(false);
   document.querySelectorAll("details.menu[open]").forEach(m => { m.open = false; });
   PAL.geri = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.querySelector("[data-pal]");

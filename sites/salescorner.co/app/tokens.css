@@ -87,7 +87,7 @@
 :root,.odm{
   --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
   --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
-  --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--surface-3);
   /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
   --theme-color:var(--chrome);
   --fg:#0f172a;--fg-2:#334155;--mute:#586474;--soft:#8a94a6;--line:#d8dde5;--line-strong:#76808f;
@@ -116,7 +116,7 @@
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
   --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
-  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
@@ -132,7 +132,7 @@
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
   --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
-  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
+  --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
