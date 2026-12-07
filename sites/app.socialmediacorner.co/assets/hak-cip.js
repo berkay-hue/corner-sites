@@ -1,5 +1,6 @@
 /* Hesap sayfalarında üst çubuktaki hak hapı (stüdyo ile aynı görünüm).
-   Girişliyse /gen/quota'dan bu ayın LinkedIn+Blog hakkını gösterir; balon tıklayınca açılır. */
+   Girişliyse /gen/quota'dan bu ayın LinkedIn+Blog hakkını gösterir; balon tıklayınca açılır.
+   Yanıtı window.smcKota + 'smc-kota' olayıyla yayar (Genel bakış kota kartı). */
 (function(){'use strict';
 var d=document,k=d.getElementById('hak-k'),p=d.getElementById('hak'),y=d.getElementById('hak-yazi'),bl=d.getElementById('hak-balon');
 if(!k||!p||!y)return;
@@ -34,9 +35,11 @@ function goster(r){
 p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false')});
 d.addEventListener('click',function(e){if(!k.contains(e.target)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
 d.addEventListener('keydown',function(e){if(e.key==='Escape'){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
-if(ORNEK){goster({month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}}});return}
+/* 08.12: Genel bakış kota kartı aynı yanıtı kullanır (tek kaynak, ikinci istek yok). */
+function yay(r){window.smcKota=r||null;try{d.dispatchEvent(new CustomEvent('smc-kota',{detail:r||null}))}catch(e){}}
+if(ORNEK){var o={month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}}};goster(o);yay(o);return}
 var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
 var ctl=typeof AbortController==='function'?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort()},10000);
 fetch(API+'/gen/quota',{method:'POST',headers:h,body:JSON.stringify({anon:anon()}),signal:ctl?ctl.signal:undefined})
-  .then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok!==false)goster(r);else belirsiz()},belirsiz);
+  .then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok!==false){goster(r);yay(r)}else{belirsiz();yay(null)}},function(){belirsiz();yay(null)});
 })();

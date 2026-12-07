@@ -244,3 +244,68 @@ INP bu ölçümde gürültülü: makine yükü 20–27 arasıydı ve form-worker
 ### Sıradaki
 
 Genel bakış sayfası (ayrı PR), sonra Faz 4.
+
+## Genel bakış sayfası (2026-12-08)
+
+Yeni sayfa `/genel-bakis` ve `/en/overview` (Faz 3 kabuğu, alt bilgi yok). Menüde ilk öğe. 31 ray sayfasında kırıntı kökü ("Stüdyo" / "Studio") artık bu sayfaya bağlanıyor. Böylece index kırıntı kökünün kendine bağlanma sorunu kapandı. Giriş, kayıt doğrulama ve şifre yenileme sonrası varsayılan hedef Genel bakış (`hedefYol`). `?r=` önceliği korunuyor ve `R_RE` listesine `genel-bakis|overview` eklendi. Kurulum sonrası yönlendirme değişmedi.
+
+Dört kart var (kit `ck-kart` + `ck-izgara--2`):
+- **Son taslaklar:** son 5 taslak. Boşsa "İlk içeriğini oluştur" görünüyor.
+- **Plan ve haklar:** hak çipinin yanıtını `window.smcKota` / `smc-kota` olayıyla paylaşıyor; tek kaynak, ikinci istek yok. `limit===0` iken "Planınıza dahil değil" görünüyor.
+- **Bağlı hesaplar:** eksik ya da yenilenmesi gereken hesapta "Bağla" bağlantısı var.
+- **Hızlı oluştur:** 6 araç kısayolu.
+
+Yükleme sırasında iskelet satırlar ve `aria-busy` var. Hata durumunda mevcut hata ekranı Kod ve "Yeniden dene" ile çıkıyor. Misafir giriş sayfasına `?r=` ile gidiyor. `#ornek` sahte veriyle çalışıyor. Yeni uç ya da form-worker kaynak değişikliği yok. Sürüm dizeleri: `studyo.css` ve `smc-hesap.js` `?v=f4`, `hak-cip.js` `?v=bt2`.
+
+### Kapı
+
+| Ölçüm | Faz 3 | Genel bakış |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile), 1 uyarı | 6 hata (aynı Turnstile), 0 uyarı |
+| lint `--uygulama` EN | 0 | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| alias-fark | 0 | 0 |
+| Ad tablosu TR (genel-bakis, video) / EN (overview) | 14/14 | 15/15 / 15/15 |
+| sayfa-denetim HATA video | 212 | 206 |
+| sayfa-denetim HATA genel-bakis / en/overview | — | 87 / 83 |
+| Tema 3 adım, metin aralığı taşması | geçti / 0 | geçti / 0 |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs:936 oynak) |
+
+Genel bakış hatalarının hepsi kabuk genelinden geliyor ve video ile ayarlar sayfalarında da var:
+- kit dışı yazı ailesi ve `system-ui` platform fontu (Faz 7)
+- `--ck-fs` dışı yazı boyu
+- hak balonunun örttüğü odak
+- `pn-menu`'nün Enter ile açılmaması
+- kaba işaretçide 44 px altı hedefler
+- 55 px alt çubuk
+- token dışı süre
+- yavaş 4G'de LCP (4,3 s)
+
+Yeni `gb-*` bileşenlerinden gelen tek hata, sahte taslak başlıklarındaki platform fontu (aynı kök neden).
+
+Yerel ölçüm Faz 3'teki gibi temiz URL sunucusuyla yapıldı (`/video` → `video.html`); düz `http.server` menü hedeflerinde 404 verir. INP gürültülü: genel-bakis 64 ms, en/overview 120 ms (bir koşu 1752 ms), video 616 ms. Ölçülen etkileşim hak çipiydi ve kod yolu değişmedi. Faz 9'da boş makinede yeniden ölçülecek.
+
+### Onay listesi
+
+- Yeni sayfa adı "Genel bakış" / "Overview". Adres `/genel-bakis`, `/en/overview`.
+- Giriş sonrası ilk sayfa artık Genel bakış (önce LinkedIn gönderisi aracıydı). `?r=` ile gelen hedef korunuyor; kurulum sonrası yönlendirme aynı.
+- Görünen yeni metinler (TR / EN):
+  - Kart başlıkları ve bağlantıları: "Son taslaklar" / "Tümünü gör", "Plan ve haklar" / "Planları gör", "Bağlı hesaplar" / "Yönet", "Hızlı oluştur".
+  - Sayfa alt başlığı: "Son taslakların, planındaki hakların ve bağlı hesapların tek yerde."
+  - Boş durum: "Henüz taslak yok." + "İlk içeriğini oluştur".
+  - Kartlardaki durum metinleri: "Başlıksız taslak", "Bağlantı durumu alınamadı.", "Hak bilgisi şu an alınamadı.", "Deneme bitti", "Bu ay" / "Deneme hakkı", "{k}/{l} kaldı", "{platform} bağla" (ekran okuyucu adı).
+  - EN karşılıkları sözlükte (11 giriş).
+- Hızlı oluştur etiketleri, menü adlarıyla aynı olmak üzere: LinkedIn gönderisi, Instagram açıklaması, Reels kancası, Kısa video, Görsel ve karusel, Blog yazısı.
+- Kota kartı yalnız hak çipinin gösterdiği iki kalemi (LinkedIn+Blog, Video+Görsel) gösteriyor. Ses hakkı burada yok.
+
+### Açık riskler
+
+- `#ornek` kipi yalnız `/hesap/` bağlantılarına taşınıyor. Hızlı oluştur, kart başlığı ve menü bağlantıları sahte veri kipinden çıkıyor (canlıda etkisi yok).
+- Kota kartı hak çipine bağlı. Sayfada `#hak-k` olmazsa kart iskelette kalır; iki sayfada da var.
+- Genel bakış `studyo-kabuk.js` yüklemiyor (gecmis gibi). `DONUS_RE` bu sayfayı dışarıda bırakıyor; giris-kapisi.js'de yol kuralı yok.
+- Ayarlar'da plan bilgisi hâlâ iki kez görünüyor; "Plan bilgisi alınıyor…" takılabilir (Faz 0'dan beri).
+- Yeni sayfalar `lim===0` ve gerçek misafir yönlendirmesiyle canlıda denenmedi (yalnız sahte veri ve kod yolu).
+
+### Sıradaki
+
+Faz 4.

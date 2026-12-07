@@ -1385,3 +1385,29 @@ dialog.ses-dlg{width:min(560px,calc(100% - var(--g3)))}
 
 /* örnek mod bandı (#ornek; body > p.bant, 28 px) kabuğun üstünde sayfa akışında durur: yapışkan rayın alt kartı kaydırma başında ekranın altında kalmasın */
 @media (min-width:861px){body:has(>.bant:not([hidden])) .st-rail{padding-bottom:calc(var(--s2) + var(--s6b))}}
+
+/* -- Genel bakış (08.12): kit kartları + ızgara; yalnız var olan token'lar -- */
+html.pn-cekmece .st-grup[data-grup="genel"]{grid-template-columns:minmax(0,1fr)}
+.gb-izgara{margin-top:var(--s4)}
+.gb-kart{display:flex;flex-direction:column}
+.gb-kart .ck-kart__bas a{display:inline-flex;align-items:center;min-height:var(--dokunma);color:var(--accent-strong);font:var(--w-500) var(--fs-13)/1 var(--govde);white-space:nowrap}
+.gb-kart .ck-kart__bas a:hover{text-decoration:underline}
+.gb-liste{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.gb-satir{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s3);min-height:var(--dokunma);padding:var(--s1) 0;border-top:1px solid var(--line)}
+.gb-satir:first-child{border-top:0}
+.gb-konu{flex:1 1 16ch;min-width:0;display:inline-flex;align-items:center;min-height:var(--dokunma);color:var(--ink);font:var(--w-500) var(--fs-14)/var(--lh-1-35) var(--govde);overflow-wrap:anywhere}
+.gb-konu:hover{color:var(--accent-strong);text-decoration:underline}
+.gb-alt{display:inline-flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.gb-bag-ad{display:inline-flex;align-items:center;gap:var(--s2);min-width:0;font:var(--w-500) var(--fs-14)/var(--lh-1-35) var(--govde)}
+.gb-bag-ad :is(svg,img){width:20px;height:20px;flex:none}
+.gb-kota{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2) 0;border-top:1px solid var(--line)}
+.gb-kota:first-child{border-top:0}
+.gb-kota-ad{font:var(--w-500) var(--fs-14)/var(--lh-1-35) var(--govde)}
+.gb-kota .ck-ilerleme{grid-column:1/-1}
+.gb-hizli{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:var(--s2);margin:0;padding:0;list-style:none}
+.gb-hizli__a{display:flex;align-items:center;gap:var(--s2);min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:var(--w-500) var(--fs-14)/var(--lh-1-35) var(--govde);transition:background-color var(--sure-hizli) var(--egri),border-color var(--sure-hizli) var(--egri)}
+.gb-hizli__a:hover{border-color:var(--accent);background:var(--yuzey-hover)}
+.gb-simge{display:inline-flex;color:var(--ink3)}
+.gb-simge .ikon{width:18px;height:18px}
+.gb-bos{justify-items:start}
+@media (prefers-reduced-motion:reduce){.gb-hizli__a{transition:none}}
