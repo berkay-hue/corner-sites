@@ -1350,13 +1350,14 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-cd{width:148px}.adm-cp{width:144px}.adm-ck{width:116px}.adm-cb{width:116px}.adm-cn{width:64px}.adm-ct{width:104px}.adm-cs{width:120px}.adm-cm{width:48px}
 .adm-tbl td>.pill,.adm-tbl td>.chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-body);vertical-align:middle}
 .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
-.adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0 var(--ck-s8);min-width:0}
-.adm-n{grid-column:1/-1;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
-.adm-e{grid-column:1;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
+.adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* T20 doğrulama: sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */
+.adm-tbl td.adm-cu{white-space:normal} /* T20 P3: ad ve e-posta kırpılmaz, sarar (860'ta "Deniz Aksoy · Kuzeyçam E…" yerine tam ad) */
+.adm-n{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
+.adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)} /* @ sonrası <wbr> (yonetim.js); alan adı da sığmazsa harf arasından */
 @media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}}
 /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
 @media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* T15 P3: yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
-.adm-u>.pill{grid-column:2;grid-row:2;justify-self:start} /* T15 P3: rozet e-posta satırında, ad tam genişlik */
+.adm-u>.pill{grid-column:2;grid-row:1;align-self:start;justify-self:start;margin-inline-start:var(--ck-s8)} /* T20 P3: rozet ad satırında (ad iki satıra inse de ilk satırda); e-posta alt satırda tam genişlik */
 .adm-kd{display:none}
 .adm-on td{background:var(--surface-ic)}
 /* Hesap kapatma onayı: yerel <dialog> (.pal ile aynı yüzey ve perde) */
@@ -1464,8 +1465,6 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
   .adm-tbl td.adm-cu{grid-column:1/-1}
   .adm-tbl td.adm-cm{position:absolute;top:8px;right:8px;padding:0}
   .adm-u{row-gap:var(--ck-s2)}
-  .adm-n{white-space:normal;overflow-wrap:anywhere}
-  .adm-e{white-space:normal;overflow-wrap:anywhere}
   .adm-kd{display:block;color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)} /* T15 P3: döküm ayrı satırda, ayraçsız */
   .adm-tbl td.adm-ky{grid-column:1/-1;order:1} /* T16 P3: "Bu ay" her kartta sonda tam genişlik (kullanımı olmayan kartta da): alan sırası tüm kartlarda aynı */
   .adm-on{background:var(--surface-ic)}

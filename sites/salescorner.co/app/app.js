@@ -1507,14 +1507,15 @@ function formAlt(k, dugme) {
     // T15 P1 · kilit mesajı ekranda bir kez: süre bitişini (neden + "Plan seç") üst şerit anlatır, burada yalnız kısa bağlam kalır;
     // plan dışı araçta neden ile açıldığı plan tek cümle olur ("Rakip Analizi, Başlangıç ve üstü planlarda açılır."), fiyat + yükseltme altında.
     const sure = d.neden === "sure" && !S.ben?.aktif, p = d.neden === "plan" ? ustPlan(k, d) : null;
-    // T16 P3: süre dolunca form içinde neden yeniden yazılmaz (şeritte). T19 P2: yerinde yalnız formun ne zaman açılacağı yazar.
-    // Ekip üyesi plan seçemediği için ona yalnız kimin açabileceği söylenir.
-    const t = sure ? (S.ben?.ekip_uye ? "Ekip yöneticiniz planı yenilediğinde form yeniden açılır." : "Plan seçtiğinizde form yeniden açılır.")
+    // T16 P3: süre dolunca form içinde neden yeniden yazılmaz (şeritte). T20 P2: "Plan seçtiğinizde form yeniden açılır." da kalktı;
+    // şerit ("… plan seçin" + "Plan seç") tek kilit mesajı. Ekip üyesi plan seçemediği için ona yalnız kimin açabileceği söylenir.
+    const t = sure ? (S.ben?.ekip_uye ? "Ekip yöneticiniz planı yenilediğinde form yeniden açılır." : "")
       : p ? `${mad(k)}, ${planAdi(p.kod, p.ad)} ve üstü planlarda açılır.` : NEDEN[d.neden] ? NEDEN[d.neden](k) : "";
     const ik = d.neden === "kota" ? "alert" : "lock";
     // T19 P2: süre dolunca form içinde ikinci yükseltme çağrısı (fiyat kutusu + "… planını seç") yok; tek "Plan seç" durum şeridinde
     const up = sure ? "" : ustPlanHtml(k, d, false, !!p);
-    return `<div class="form-alt kapali"${t ? ' role="status"' : ""}>${t ? `<p class="fa-neden${sure ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (sure ? "" : planCta("btn btn-p btn-w"))}</div>`;
+    // Boş kalan kilit kutusu çizilmez (hidden), ama toolShell'in kilit işareti olarak formda durur
+    return `<div class="form-alt kapali"${t ? ' role="status"' : sure ? " hidden" : ""}>${t ? `<p class="fa-neden${sure ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (sure ? "" : planCta("btn btn-p btn-w"))}</div>`;
   }
   const kalan = d.lim < 0 ? "Sınırsız" : d.lim > 0 ? `Bu ay ${Math.max(0, d.lim - d.kul)} hakkınız kaldı` : "";
   return `<div class="form-alt">${dugme}${kalan ? `<p class="kalan num">${kalan}</p>` : ""}</div>`;

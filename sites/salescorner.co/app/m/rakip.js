@@ -1,7 +1,7 @@
 // Sales Corner paneli · "rakip" modülü (rakip analizi formu, sonuç kartı ve paylaşım metni). app.js #/rakip rotasına girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { S, busy, esc, firmaIste, formAlt, htmlEkle, ic, kv, linkBtn, mad, mdJoin, mdKv, mdLink, mdSec, mmss, normUrl, render, resHead, setMsg, startAsync, toolShell, urlRows } = C;
+const { S, busy, durum, esc, firmaIste, formAlt, htmlEkle, ic, kv, linkBtn, mad, mdJoin, mdKv, mdLink, mdSec, mmss, normUrl, render, resHead, setMsg, startAsync, toolShell, urlRows } = C;
 // ---------- Rakip analizi ----------
 function pageRakip() {
   const b = S.ben, fp = C.FIRMA.v || {};
@@ -31,7 +31,10 @@ function pageRakip() {
     document.getElementById("add").hidden = box.children.length >= 5 || f.classList.contains("kilitli");
   };
   const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);
-  if (pr.length) pr.forEach(u => add(u)); else { add(); add(); }
+  // T20 P2: süresi dolmuş hesapta (formAlt'taki "sure" kilidi) boş rakip kutusu çizilmez; kayıtlı rakipler soluk dolu alan olarak kalır, hiç yoksa bölüm gizlenir.
+  // Etkin denemedeki (plan kilitli) form bilerek aynı kalır.
+  const bitti = f.classList.contains("kilitli") && durum("rakip").neden === "sure" && !S.ben?.aktif;
+  if (pr.length) pr.forEach(u => add(u)); else if (!bitti) { add(); add(); } else box.closest("fieldset").hidden = true;
   document.getElementById("add").onclick = () => { add(); box.lastElementChild.querySelector("input").focus(); };
   box.onclick = e => { if (e.target.closest("[data-rm]") && box.children.length > 1) { e.target.closest(".row").remove(); document.getElementById("add").hidden = false; } };
   f.onsubmit = async e => {
