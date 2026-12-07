@@ -298,30 +298,32 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
   }
 });
 
-// 05.12 panel yenilemesi: yan menü 29 sayfada elle yazılı aynı blok (06.12: Instagram açıklaması + Reels kancası Oluştur grubuna girdi, 4 sayfa eklendi; 08.12 Faz 3: tek öğeli Analiz grubu Marka'ya katıldı, nav ck-yan sınıfı aldı). Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
+// 05.12 panel yenilemesi: yan menü 31 sayfada elle yazılı aynı blok (06.12: Instagram açıklaması + Reels kancası Oluştur grubuna girdi, 4 sayfa eklendi; 08.12 Faz 3: tek öğeli Analiz grubu Marka'ya katıldı, nav ck-yan sınıfı aldı; 08.12 Genel bakış: başlıksız tek öğeli "genel" grubu menü başına geldi, 2 sayfa eklendi). Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
 // etkin sayfa işareti) burada kırmızıya döner. Teklif bağlantısı grupların içinde değil, ayrı karttadır (.st-teklif-kart).
-test("yan menü: 29 sayfada aynı dört grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
+test("yan menü: 31 sayfada Genel bakış başta, aynı dört grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const TR = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
-  const EN = ["en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
-  assert.equal(TR.length + EN.length, 29);
+  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
+  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  assert.equal(TR.length + EN.length, 31);
   const ANAHTAR = ["olustur", "otomasyon", "marka", "hesap"];
   const BEKLENEN = {
     tr: {
       ad: ["Oluştur", "Otomasyon", "Marka", "Hesap"],
       href: [["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi", "/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
+      genel: "/genel-bakis",
       menu: "Ana menü",
       teklif: "https://socialmediacorner.co/iletisim#form",
     },
     en: {
       ad: ["Create", "Automate", "Brand", "Account"],
       href: [["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis", "/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
+      genel: "/en/overview",
       menu: "Main menu",
       teklif: "https://socialmediacorner.co/en/contact#form",
     },
   };
   const GRUP = /<div class="st-grup" data-grup="([a-z]+)" role="group" aria-labelledby="([^"]+)"><p class="st-grup-ad" id="([^"]+)">([^<]*)<\/p>([^\n]*)/g;
-  const kendiYolu = (s) => (s === "index" ? "/" : s === "en/index" ? "/en/" : "/" + s);
+  const kendiYolu = (s) => (s === "index" ? "/" : s === "en/index" ? "/en/" : s === "en/overview" ? "/en/overview" : "/" + s);
   for (const s of [...TR, ...EN]) {
     const b = BEKLENEN[s.startsWith("en/") ? "en" : "tr"];
     const html = readFileSync(new URL(s + ".html", site), "utf8");
@@ -331,12 +333,18 @@ test("yan menü: 29 sayfada aynı dört grup, aynı sırada aynı bağlantılar,
     const ray = html.slice(bas, son);
     assert.ok(ray.startsWith('<nav class="st-rail ck-yan" id="st-rail" aria-label="' + b.menu + '">'), s + ": menü etiketi sayfa dilinde değil");
 
+    // Genel bakış: başlıksız tek bağlantılı grup, menü başlığının hemen ardından (ilk öğe).
+    const GENEL = /^\s*<div class="st-grup" data-grup="genel"><a class="st-link" href="([^"]+)"( aria-current="page")?[^>]*>/;
+    const ilk = ray.slice(ray.indexOf("</div>", ray.indexOf('<div class="st-rail-bas">')) + 6);
+    const g = ilk.match(GENEL);
+    assert.ok(g, s + ": Genel bakış grubu menü başlığının hemen ardından gelmiyor");
+    assert.equal(g[1], b.genel, s + ": Genel bakış bağlantısı");
     const gruplar = [...ray.matchAll(GRUP)];
     assert.deepEqual(gruplar.map((m) => m[1]), ANAHTAR, s + ": grup anahtarları ya da sırası");
     assert.deepEqual(gruplar.map((m) => m[4]), b.ad, s + ": grup adları sayfa dilinde ve sırada değil");
     const beklenenHref = b.href.map((g) => g.slice());
     if (s === "hesap/admin") beklenenHref[3].push("/hesap/admin");
-    let etkin = [];
+    let etkin = g[2] ? [g[1]] : [];
     gruplar.forEach((m, i) => {
       assert.equal(m[2], m[3], s + ": " + m[1] + " grubunun aria-labelledby değeri başlığın id'si değil");
       assert.equal(m[3], "ray-g-" + m[1], s + ": " + m[1] + " grup başlığı id'si");
@@ -346,7 +354,7 @@ test("yan menü: 29 sayfada aynı dört grup, aynı sırada aynı bağlantılar,
       etkin = etkin.concat(baglar.filter((a) => a.includes('aria-current="page"')).map((a) => a.match(/href="([^"]*)"/)[1]));
     });
     // Grupların dışında st-link yok; etkin işaret de yalnız gruplardaki tek bağlantıda.
-    assert.equal(ray.split('class="st-link"').length - 1, beklenenHref.flat().length, s + ": yan menüde beklenmeyen st-link");
+    assert.equal(ray.split('class="st-link"').length - 1, beklenenHref.flat().length + 1, s + ": yan menüde beklenmeyen st-link");
     assert.equal(ray.split('aria-current="page"').length - 1, 1, s + ": yan menüde tek etkin sayfa olmalı");
     assert.deepEqual(etkin, [kendiYolu(s)], s + ": etkin bağlantı sayfanın kendi yolu değil");
 
