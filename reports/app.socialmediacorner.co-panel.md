@@ -152,3 +152,35 @@ En düşük ölçüt 3 (#1, #2, #10). Faz 0'a göre #4, #6, #9, #14 iki basamak 
 ### Sıradaki
 
 Faz 2: tema (`tema-boot.js`, `ck_tema`, Açık/Koyu/Sistem seçici, `theme-color`).
+
+## Faz 2 — tema (2026-12-07)
+
+Kit `tema-boot.js` 1.3.0 bütün 46 sayfada ilk betik. Tema anahtarı `ck_tema` (eski `smc-tema` bir kez taşınır), `data-theme` açık/koyu, `theme-color` `--ck-ust-bg` (= `--surface`) değerinden okunur. `theme.js` inceldi; tema ve menü çağrıları `window.ckTema` / `window.ckMenu` üzerinden. Hesap menüsü olan 31 sayfada Açık / Koyu / Sistem radyo grubu (EN Light / Dark / System). Sistem koyusu `@media (prefers-color-scheme:dark)` ile `:root:not([data-theme="light"])`; `prefers-contrast:more` bloğu eklendi; koyu `--ok-soft` #163a24. Sürüm dizesi `?v=f2`.
+
+Berkay'ın 07.12 kararıyla ara fazlarda yargıç puanı alınmıyor; tam puanlama Faz 10 canlıya çıkınca bir kez yapılacak. Bu fazın kanıtı kapılar.
+
+### Kapı
+
+| Ölçüm | Faz 1 | Faz 2 |
+|---|---|---|
+| lint `--uygulama` TR | 7 hata (6 Turnstile, 1 tema seçici) | 6 (yalnız Turnstile, 6 izinli) |
+| lint `--uygulama` EN | 1 (tema seçici) | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| alias-fark | 0 | 0 (344 aynı, 64 işaretli fark, 0 eksik) |
+| sayfa-denetim HATA video / kuyruk / hesap | 305 / 303 / 175 | 307 / 300 / 175 |
+| Tema üç adım (seç, yenile, ilk kare) | — | 3 sayfada geçti |
+| Belge taşması, JS hatası | 0, 0 | 0, 0 (24 ekran görüntüsü) |
+| INP medyan video / kuyruk / hesap | 104 / 40 / 24 ms | 176 / 48 / 24 ms |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs:936 oynak) |
+
+Video INP yükselişi filtre/seçim etkileşimlerinden; Faz 9'da yeniden ölçülecek. Tema düğmesindeki 120 ms geçiş süresi token dışı (Faz 6 hareket token'ları).
+
+### Onay listesi
+
+- Hesap menüsündeki yeni "Tema / Açık / Koyu / Sistem" ve "Theme / Light / Dark / System" etiketleri (kullanıcıya görünen metin).
+- `kvkk.html` ve `en/privacy.html` artık `ck_tema` anahtar adını yazıyor (eski `smc-tema`).
+- Turnstile `dinamik-betik` kuralı: CSP istisnası mı, kural istisnası mı — Berkay seçer.
+
+### Sıradaki
+
+Faz 3.

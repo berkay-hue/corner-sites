@@ -537,17 +537,10 @@ function duvarGoster(scope,odak){
 
 /* ---- tema ---- */
 var temaBtn=$('#tema');
-function etkinTema(){
-  var a=root.getAttribute('data-theme');if(a==='dark'||a==='light')return a;
-  return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
-}
+function etkinTema(){return (window.ckTema&&ckTema.koyuMu(document.documentElement.getAttribute('data-tema-secim'))?'dark':'light')}
 function temaYaz(){var k=etkinTema()==='dark',m=k?'Açık temaya geç':'Koyu temaya geç';temaBtn.removeAttribute('aria-pressed');temaBtn.setAttribute('data-tema-etkin',k?'dark':'light');temaBtn.setAttribute('aria-label',m);temaBtn.setAttribute('title',m)}
-temaBtn.addEventListener('click',function(){
-  var t=etkinTema()==='dark'?'light':'dark';root.setAttribute('data-theme',t);
-  try{localStorage.setItem('smc-tema',t)}catch(e){}
-  temaYaz();
-});
-if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',temaYaz)}
+temaBtn.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkinTema()==='dark'?'acik':'koyu')});
+document.addEventListener('ck-tema',temaYaz); /* kayıt kit tema-boot'ta (ck_tema) */
 
 /* ---- e-posta doğrulama (ortak) ---- */
 function epostaBak(inp,hataEl){
@@ -685,7 +678,7 @@ function hashOku(){
   var h=location.hash.replace(/^#/,'');if(!h)return;
   h.split('&').forEach(function(kv){
     var a=kv.split('='),v;try{v=decodeURIComponent(a[1]||'')}catch(e){v=''}
-    if(a[0]==='tema'){v=v==='koyu'?'dark':v==='acik'?'light':v;if(v==='dark'||v==='light'){root.setAttribute('data-theme',v);temaYaz()}}
+    if(a[0]==='tema'){v=v==='koyu'?'dark':v==='acik'?'light':v;if((v==='dark'||v==='light')&&window.ckTema){ckTema.uygula(v==='dark'?'koyu':'acik');temaYaz()}}
     if((a[0]==='d'||a[0]==='durum')&&mockFn){var s=$('#mock-durum');if(s){s.value=v;if(s.value===v&&root.getAttribute('data-state')!==v)mockFn(v)}}
     if(a[0]==='teklif')teklifAc('top',null);
   });

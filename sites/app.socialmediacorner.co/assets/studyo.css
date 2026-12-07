@@ -33,7 +33,7 @@ a:hover{color:var(--ink)}
    --kb-ic      ray ikonunun ve logonun sol hizası (ray iç boşluğu 8 + satır iç boşluğu 12)
    --st-kenar   içeriğin ve üst çubuğun yan boşluğu (24 / 16)
    --st-icerik-max · -orta · -dar   içerik en üst sınırları; sayfalar sabit sayı yerine bunları kullanır */
-@media (min-width:1024px){html.ray-dar{--kb-ray:var(--rail-dar)}}
+@media (min-width:1024px){html[data-menu="dar"]{--kb-ray:var(--rail-dar)}}
 
 /* ---- üst çubuk (48px) ----
    .st-ust > .st-ust-marka (ray genişliğinde gri marka hücresi) + .st-ust-orta (ray düğmesi + konum) + .st-ust-sag (teklif · hak · dil · tema · hesap).
@@ -96,9 +96,11 @@ a:hover{color:var(--ink)}
   .st-hesap-d{justify-content:center;width:var(--kb-kontrol);padding:0}
 }
 .st-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:var(--ck-z-bildirim);min-width:224px;padding:var(--s1);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-2)}
-.st-menu a,.st-menu button{display:flex;align-items:center;gap:var(--s2b);width:100%;min-height:var(--kontrol);padding:0 var(--s2b);border:0;border-radius:var(--r-s);background:transparent;color:var(--ink);font:var(--w-500) var(--fs-13)/var(--lh-1-2) var(--govde);text-align:left;text-decoration:none}
-.st-menu a:hover,.st-menu button:hover{background:var(--yuzey-hover);color:var(--ink)}
+.st-menu a,.st-menu button:not([role="radio"]){display:flex;align-items:center;gap:var(--s2b);width:100%;min-height:var(--kontrol);padding:0 var(--s2b);border:0;border-radius:var(--r-s);background:transparent;color:var(--ink);font:var(--w-500) var(--fs-13)/var(--lh-1-2) var(--govde);text-align:left;text-decoration:none}
+.st-menu a:hover,.st-menu button:not([role="radio"]):hover{background:var(--yuzey-hover);color:var(--ink)}
 .st-menu a[aria-current="page"]{font-weight:var(--w-600)}
+.st-menu-tema{display:grid;gap:var(--s1);padding:var(--s1) var(--s2b) var(--s2)}
+.st-menu-etiket{color:var(--ink3);font:var(--w-500) var(--fs-12)/var(--lh-1-2) var(--govde)}
 .st-menu hr{margin:var(--s1) 0;border:0;border-top:1px solid var(--line)}
 .st-menu-kim{margin:0 0 var(--s1);padding:var(--s2) var(--s2b);border-bottom:1px solid var(--line);color:var(--ink3);font:var(--w-400) var(--fs-12)/var(--lh-1-45) var(--govde);overflow-wrap:anywhere}
 .st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
@@ -154,20 +156,20 @@ a:hover{color:var(--ink)}
   .st-teklif-kart{display:none}
 }
 
-/* ikon ray (56px): ≥1024'te html.ray-dar ile, 769–1023'te kendiliğinden. İki blok bilerek aynıdır (ortak koşul CSS'te yazılamıyor). */
+/* ikon ray (56px): ≥1024'te html[data-menu="dar"] ile, 769–1023'te kendiliğinden. İki blok bilerek aynıdır (ortak koşul CSS'te yazılamıyor). */
 @media (min-width:1024px){
-  html.ray-dar .st-ust-marka{justify-content:center;padding:0}
-  html.ray-dar .st-rail{align-items:center;padding-left:0;padding-right:0}
-  html.ray-dar .st-grup{align-items:center;width:100%}
-  html.ray-dar .st-grup-ad,html.ray-dar .st-teklif-kart,html.ray-dar .st-rozet,html.ray-dar .st-kota{display:none}
-  html.ray-dar .st-grup+.st-grup{margin-top:var(--s2)}
-  html.ray-dar .st-grup+.st-grup::before{content:"";width:20px;height:1px;margin-bottom:var(--s2);background:var(--line)}
-  html.ray-dar .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
-  html.ray-dar .st-grup[data-grup="marka"]{margin-top:auto;padding-top:0;border-top:0}
-  html.ray-dar .st-link{justify-content:center;width:40px;min-height:40px;padding:0}
-  html.ray-dar .st-link .ikon{width:18px;height:18px}
-  html.ray-dar .st-link[aria-current="page"]::before{left:-8px;border-radius:0 var(--r-2) var(--r-2) 0}
-  html.ray-dar .st-link-ad{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  html[data-menu="dar"] .st-ust-marka{justify-content:center;padding:0}
+  html[data-menu="dar"] .st-rail{align-items:center;padding-left:0;padding-right:0}
+  html[data-menu="dar"] .st-grup{align-items:center;width:100%}
+  html[data-menu="dar"] .st-grup-ad,html[data-menu="dar"] .st-teklif-kart,html[data-menu="dar"] .st-rozet,html[data-menu="dar"] .st-kota{display:none}
+  html[data-menu="dar"] .st-grup+.st-grup{margin-top:var(--s2)}
+  html[data-menu="dar"] .st-grup+.st-grup::before{content:"";width:20px;height:1px;margin-bottom:var(--s2);background:var(--line)}
+  html[data-menu="dar"] .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
+  html[data-menu="dar"] .st-grup[data-grup="marka"]{margin-top:auto;padding-top:0;border-top:0}
+  html[data-menu="dar"] .st-link{justify-content:center;width:40px;min-height:40px;padding:0}
+  html[data-menu="dar"] .st-link .ikon{width:18px;height:18px}
+  html[data-menu="dar"] .st-link[aria-current="page"]::before{left:-8px;border-radius:0 var(--r-2) var(--r-2) 0}
+  html[data-menu="dar"] .st-link-ad{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 }
 @media (min-width:769px) and (max-width:1023px){
   html:not(.pn-cekmece) .st-rail{align-items:center;padding-left:0;padding-right:0}

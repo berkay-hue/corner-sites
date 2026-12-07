@@ -14,9 +14,7 @@
   /* ---- Tema düğmesi (smc-app.js ile aynı davranış; bu sayfa smc-app.js yüklemez) ---- */
   var temaBtn = $('#tema');
   function etkinTema() {
-    var a = root.getAttribute('data-theme');
-    if (a === 'dark' || a === 'light') return a;
-    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return window.ckTema && ckTema.koyuMu(root.getAttribute('data-tema-secim')) ? 'dark' : 'light';
   }
   /* Hedef eylem etiketi (aria-pressed yok); ikon .tema[data-tema-etkin] ile çizilir. */
   function temaYaz() {
@@ -28,16 +26,11 @@
     temaBtn.setAttribute('title', m);
   }
   if (temaBtn) {
+    /* kayıt kit tema-boot'ta (ck_tema); ck-tema olayı ikonu eşitler */
     temaBtn.addEventListener('click', function () {
-      var t = etkinTema() === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', t);
-      try { localStorage.setItem('smc-tema', t); } catch (e) { /* depolama kapalı */ }
-      temaYaz();
+      if (window.ckTema) ckTema.kaydet(etkinTema() === 'dark' ? 'acik' : 'koyu');
     });
-    if (window.matchMedia) {
-      var mq = matchMedia('(prefers-color-scheme: dark)');
-      if (mq.addEventListener) mq.addEventListener('change', temaYaz);
-    }
+    document.addEventListener('ck-tema', temaYaz);
     temaYaz();
   }
 
