@@ -65,6 +65,27 @@ function seoResult(r0) {
   </div>`;
 }
 // T17 P2: anahtar kelime tablosu ≤560'ta karta döner (.ck-tablo--kart): ilk sütun kart başlığı, öteki hücreler etiket + değer
+// Tam rapor: göster/gizle ve indir (Tur 29: çekirdeğin genel tıklama işleyicisinden bu modüle taşındı; srcdoc yolu aynen).
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("#seo-show,#seo-dl");
+  if (!t) return;
+  const html = JOBS.seo?.res?.sonuc?.html_report;
+  if (!html) return;
+  if (t.id === "seo-dl") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    a.download = "seo-raporu.html"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } else {
+    const box = document.getElementById("seo-frame");
+    if (box.firstChild) { box.replaceChildren(); t.textContent = "Raporu göster"; return; }
+    // T16: allow-same-origin + importNode yolu Berkay onayı bekliyor (DURUM.md); onaya kadar eski srcdoc yolu
+    const fr = document.createElement("iframe");
+    fr.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
+    fr.setAttribute("title", mad("seo"));
+    fr.srcdoc = html;
+    box.appendChild(fr); t.textContent = "Raporu gizle";
+  }
+});
 // Tam rapor düğmesinin aria-expanded değeri: asıl tıklama işleyicisi #seo-frame'i doldurduktan sonra eşitlenir.
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#seo-show");

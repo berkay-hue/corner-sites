@@ -6,6 +6,7 @@
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
 var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Yönetim":"Admin","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+"Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance",
 "Demo · {n} gün kaldı":"Demo · {n} days left","Demo · 1 gün kaldı":"Demo · 1 day left","Deneme bitti — plan için iletişime geç":"Trial ended — contact us for a plan","Teklif al":"Get a quote",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -178,9 +179,9 @@ var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
 var T0=Date.now();
-var YOL={giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot']};
+var YOL={genel:['/genel-bakis','/en/overview'],giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot']};
 var ACIK_SAYFA=/\/(giris|kayit|sifre-unuttum|sifre-yenile|eposta-dogrula|login|register|forgot-password|reset-password|verify-email)$/;
-var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|genel-bakis|overview|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var meta=d.querySelector('meta[name="api-base"]');
 var API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCKHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
@@ -223,7 +224,8 @@ function notAl(){try{var v=sessionStorage.getItem('smc-hesap-not');if(!v)return;
 function donusR(){var r='';try{r=new URLSearchParams(location.search).get('r')||''}catch(e){}return (R_RE.test(r)&&!ACIK_SAYFA.test(r)&&r!==location.pathname.replace(/\.html$/,''))?r:''}
 function rEk(p){var r=donusR();return r?p+'?r='+encodeURIComponent(r):p}
 function girisYolu(){return yol('giris')+'?r='+encodeURIComponent(location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'))}
-function hedefYol(){return donusR()||yol('gecmis')}
+/* 08.12: girişten sonra Genel bakış; ?r= önceliklidir */
+function hedefYol(){return donusR()||yol('genel')}
 function oturumBitti(){tokenSil();yerelTemizle();notBirak('Oturumun sona erdi. Yeniden giriş yap.','uyari');location.replace(girisYolu())}
 
 /* ---- istek ---- */
@@ -445,7 +447,7 @@ function yeniKur(){
     if(ORNEK){zaman(function(){bitir();notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');gitYol(yol('giris'))},600);return}
     istek('/auth/reset','POST',{token:bilet,password:a.value}).then(function(j){
       bitir();
-      if(j._s===200&&j.token){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Şifren yenilendi.','ok');location.assign(yol('gecmis'));return}
+      if(j._s===200&&j.token){tokenYaz(j.token,false);sahipBak(j.user);notBirak('Şifren yenilendi.','ok');location.assign(yol('genel'));return}
       if(j._s===200){notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');location.assign(yol('giris'));return}
       if(j.error==='reset_invalid'){gecersiz();$('#yenile-hata a').focus();return}
       if(j._s===400&&j.error==='password'){hataYaz(a,'Şifre en az 8 karakter olmalı.');a.focus();return}
@@ -781,7 +783,7 @@ function baglarGetir(){
     var tt=satir.tiktok,ttVar=!!(tt&&(tt.status==='connected'||tt.status==='error'||(tt.status==='available'&&tt.izin&&tt.izin.yayin&&tt.izin.yayin.acik)));
     bagP=['linkedin','instagram'].concat(ttVar?['tiktok']:[]);
     bagP.forEach(function(p){bag[p]=bagDurum(p,satir[p],!!j.disabled)});
-    bagCiz();return j;
+    if($('#baglar'))bagCiz();return j;
   });
 }
 /* OAuth dönüşü (?oauth=&result= + #ticket=): korumaliBasla /auth/me'yi beklemeden okur ve adresi temizler (DONUS bellekte) */
@@ -806,8 +808,9 @@ function cmsBiletAl(){
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
   return b;
 }
+function ornekBag(){bagP=['linkedin','instagram','tiktok'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}}}}
 function baglarYukle(){
-  if(ORNEK){bagP=['linkedin','instagram','tiktok'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}}};bagCiz();ekran('ana');cmsBasla();return}
+  if(ORNEK){ornekBag();bagCiz();ekran('ana');cmsBasla();return}
   var don=donusOku();
   var once=Promise.resolve(null);
   if(don&&don.r==='pending'&&don.bilet)once=istek('/app/connect/finish','POST',{ticket:don.bilet});
@@ -972,8 +975,9 @@ function gecmisKur(){
     taslakGetir(true).then(function(j){bitir();if(j._s!==200){genelHata(j);return}gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});
   });
 }
+function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.p,tur:x.tur||'',tarih:x.tarih,ton:x.ton,konu:x.konu,metin:x.metin,medya:medyaDuz(x.medya)||medyaDuz(medyaYerel(x.id))}})}
 function gecmisYukle(){
-  if(ORNEK){liste=TASLAK.map(function(x){return {id:String(x.id),p:x.p,tur:x.tur||'',tarih:x.tarih,ton:x.ton,konu:x.konu,metin:x.metin,medya:medyaDuz(x.medya)||medyaDuz(medyaYerel(x.id))}});ekran('ana');gecmisCiz();return}
+  if(ORNEK){liste=ornekListe();ekran('ana');gecmisCiz();return}
   taslakGetir(false).then(function(j){
     if(j._s===200){ekran('ana');gecmisCiz();return}
     if(bolumYok(j)){ekran('yakinda');return}
@@ -1062,10 +1066,50 @@ function epostaKur(){
 /* Yeniden dene: TEKRAR doluysa (adresten belleğe alınmış bilet/jeton olan akışlar) sayfa yenilenmeden yinelenir, yoksa yenilenir */
 var TEKRAR=null;
 function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
+/* ---- Genel bakış (08.12): yalnız var olan uçlar — /app/drafts (son 5), /app/connections, hak hapının /gen/quota yanıtı (hak-cip.js 'smc-kota' olayı; tek kaynak) ---- */
+function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
+function genelYukle(){
+  if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');genelCiz(true);return}
+  Promise.all([taslakGetir(false),baglarGetir()]).then(function(r){var j=r[0],b=r[1];
+    if(j._s!==200){if(bolumYok(j)){ekran('yakinda');return}if(j._s===401){oturumBitti();return}hataGoster(j.error||String(j._s));return}
+    if(b._s===401){oturumBitti();return}
+    ekran('ana');genelCiz(b._s===200);
+  });
+}
+function genelCiz(bagOk){
+  var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);
+  if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a','btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
+  else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
+    if(ORNEK&&x.konu)a.setAttribute('lang','tr');
+    li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
+  var bk=kartBitir($('#gb-bag'));
+  if(!bagOk){bk.appendChild(el('p','ince',t('Bağlantı durumu alınamadı.')))}
+  else{var bu=el('ul','gb-liste');bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
+    var sol=el('span','gb-bag-ad');sol.appendChild(ikonYap(PIKON[p]));sol.appendChild(el('span',null,BAGAD[p]));li.appendChild(sol);
+    var sag=el('span','gb-alt');sag.appendChild(el('span',r[0],t(r[1])));
+    if(b.s==='yok'||b.s==='yenile')sag.appendChild(el('a','bag',t('Bağla'),{href:yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
+    li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu)}
+  if(window.smcKota!==undefined)kotaCiz(window.smcKota);else d.addEventListener('smc-kota',function(e){kotaCiz(e.detail)},{once:true});
+}
+function kotaCiz(r){
+  var k=kartBitir($('#gb-kota'));
+  if(!r){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
+  if(r.trial_ended===true){k.appendChild(el('p',null,t('Deneme bitti')));return}
+  var m=r.month||{},ul=el('ul','gb-liste');
+  [['linkedin_blog','LinkedIn+Blog'],['video_gorsel','Video+Görsel']].forEach(function(c,i){var ay=m[c[0]];if(!ay||ay.limit==null)return;
+    var li=el('li','gb-kota'),id='gb-kota-'+i,ust=el('span','gb-alt');ust.appendChild(el('span','gb-kota-ad',t(c[1]),{id:id}));
+    if(+ay.limit===0){ust.appendChild(el('span','ince',t('Planınıza dahil değil')));li.appendChild(ust);ul.appendChild(li);return}
+    var lim=ay.limit|0,kalan=Math.max(0,lim-(ay.used|0));
+    ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kalan,l:lim})));li.appendChild(ust);
+    var pr=el('progress','ck-ilerleme',null,{max:String(lim),'aria-labelledby':id});pr.value=kalan;li.appendChild(pr);ul.appendChild(li)});
+  if(!ul.firstChild){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
+  k.appendChild(el('p','ince',t(r.plan==='demo'?'Deneme hakkı':'Bu ay')));k.appendChild(ul);
+}
 function yukle(){
   if(SAYFA==='kurulum')kurulumYukle();
   else if(SAYFA==='baglantilar'){if(/[?&]cms(_bilet)?=/.test(location.search)){location.replace(yol('blog-otomatik')+location.search);return}baglarYukle()}
   else if(SAYFA==='gecmis')gecmisYukle();
+  else if(SAYFA==='genel')genelYukle();
   else if(SAYFA==='blog-otomatik'){ekran('ana');cmsBasla()}
   else if(SAYFA==='chatbot'){ekran('ana');if(typeof window.smcBotBasla==='function')window.smcBotBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,kullanici:KULLANICI})}
   else if(SAYFA==='admin'){if(ORNEK||!KULLANICI||KULLANICI.admin!==true||typeof window.smcAdminBasla!=='function'){ekran('yok',true);return}

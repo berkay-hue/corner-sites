@@ -24,7 +24,7 @@
 
 :root{
   /* v2 "komuta merkezi" (b1, 05.12): ADLAR aynı, DEĞERLER yeni. Nötr gri krom + beyaz çalışma yüzeyi;
-     mor yalnız seçim, odak ve "Üret"; birincil düğmeler mürekkep (--eylem). */
+     amber (#ffb71b, 08.12) yalnız seçim ve "Üret" dolgusu; amber üstü metin koyu (--on-accent); birincil düğmeler mürekkep (--eylem). */
   /* Yüzey: tuval (krom), çalışma yüzeyi, gömük zemin */
   --bg:#f4f4f6;--surface:#ffffff;--sunken:#ebebef;
   /* Metin: gövde/başlık, ikincil, ipucu-KVKK-yer tutucu; mürekkep düğmenin üstüne gelince */
@@ -32,23 +32,25 @@
   --ink-hover:#27272a;
   /* Kenar: line dekoratif (eşiksiz), edge anlam taşır (≥3:1) */
   --line:#e4e4e8;--edge:#85858f;
-  /* Vurgu: dolgu, küçük metin/bağlantı ve hover (strong), bilgi notu zemini (soft), düğme metni */
-  --accent:#5b3df5;--accent-strong:#4527d6;--accent-soft:#eeebff;--on-accent:#ffffff;
+  /* Vurgu: dolgu (amber, beyazda 1,74:1 → yalnız dolgu), metin/işaret (strong, beyazda ≥4,5:1), bilgi notu zemini (soft), düğme metni */
+  --accent:#ffb71b;--accent-strong:#8a5a00;--accent-soft:#fff4d6;--on-accent:#1f1600;
   /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin */
-  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#7a4a00;--warn-soft:#fff2d1;--danger:#b3261e;--danger-soft:#fdeceb;
+  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#b93d0b;--warn-soft:#ffede5;--danger:#b3261e;--danger-soft:#fdeceb;
   /* Ters blok: balon, toast, "ekip / hizmet"; içinde --edge yerine --ters-edge */
-  --ters-bg:#18181b;--ters-ink:#f4f4f5;--ters-ink2:#c8c8d0;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+  --ters-bg:#18181b;--ters-ink:#f4f4f5;--ters-ink2:#c8c8d0;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   /* Odak halkası ve dialog örtüsü; halka 2px, dolgudan 2px açık */
   --focus:var(--ck-focus);--ortu:rgba(12,12,14,.5);
   --odak-kalin:var(--ck-focus-w);--odak-aralik:var(--ck-focus-off);
-  /* Takma adlar: vurgu-hover ve bilgi notu zemini (temayla birlikte değişir) */
-  --accent-hover:var(--accent-strong);--info-soft:var(--accent-soft);
+  /* Vurgu dolgusu üstüne gelme tonu; bilgi notu zemini takma adı (temayla birlikte değişir) */
+  --accent-hover:#f5a800;--info-soft:var(--accent-soft);
+  /* Vurgu işareti: seçili kenar, sekme çizgisi, adım noktası (beyazda 4,25:1; koyuda amber) */
+  --accent-isaret:#a86f00;
   /* Eylem: birincil (mürekkep) düğme dolgusu, yazısı, hover */
   --eylem:#18181b;--eylem-ink:#ffffff;--eylem-hover:#2e2e33;
   /* Tuval (noktalı çalışma zemini) ve segment seçili yüzeyi */
   --tuval-bg:var(--bg);--tuval-nokta:#d4d4da;--segment-secili:#ffffff;
   /* Sahne: medya önizleme ve kimlik sayfası tanıtımı; iki temada da koyu */
-  --sahne-bg:#101014;--sahne-yuzey:#1a1a20;--sahne-ink:#f4f4f7;--sahne-ink2:#b4b4c0;--sahne-cizgi:#2c2c33;--sahne-edge:#7a7a86;--sahne-accent:#b9adff;
+  --sahne-bg:#101014;--sahne-yuzey:#1a1a20;--sahne-ink:#f4f4f7;--sahne-ink2:#b4b4c0;--sahne-cizgi:#2c2c33;--sahne-edge:#7a7a86;--sahne-accent:#ffb71b;
 
   /* Gölge: kâğıtta gölge yok (çizgi taşır); üst katman --yuk-3. Düğmede yalnız --press. */
   --golge-kagit:none;
@@ -129,9 +131,9 @@
     --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
     --ink-hover:#ffffff;
     --line:#27272c;--edge:#72727c;
-    --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
-    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
-    --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+    --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
+    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff8a4c;--warn-soft:#2f1608;--danger:#ff8f85;--danger-soft:#3a1512;
+    --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
     --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
     --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
     --tuval-nokta:#26262d;--segment-secili:#34343d;
@@ -146,9 +148,9 @@
   --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
   --ink-hover:#ffffff;
   --line:#27272c;--edge:#72727c;
-  --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
-  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
-  --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
+  --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
+  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff8a4c;--warn-soft:#2f1608;--danger:#ff8f85;--danger-soft:#3a1512;
+  --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
   --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
   --tuval-nokta:#26262d;--segment-secili:#34343d;
@@ -162,7 +164,7 @@
   :root:root:root{--ink3:var(--ink2);--line:var(--edge);--cizgi-guclu:var(--edge)}
 }
 
-/* Ters blok bağlamı: odak halkası açık mor (§2.1) */
+/* Ters blok bağlamı: odak halkası açık mavi (§2.1) */
 .ters{--ck-focus:#8ab4f8;--focus:var(--ck-focus)}
 
 /* Büyüyen boşluk ve üst çubuk: 768 ve 1080 */
@@ -186,7 +188,7 @@
     --bg:Canvas;--surface:Canvas;--sunken:Canvas;
     --ink:CanvasText;--ink2:CanvasText;--ink3:CanvasText;--ink-hover:CanvasText;
     --line:CanvasText;--edge:CanvasText;
-    --accent:Highlight;--accent-strong:LinkText;--accent-soft:Canvas;--on-accent:HighlightText;
+    --accent:Highlight;--accent-strong:LinkText;--accent-soft:Canvas;--on-accent:HighlightText;--accent-isaret:Highlight;
     --ok:CanvasText;--ok-soft:Canvas;--warn:CanvasText;--warn-soft:Canvas;--danger:CanvasText;--danger-soft:Canvas;
     --ters-bg:Canvas;--ters-ink:CanvasText;--ters-ink2:CanvasText;--ters-accent:LinkText;--ters-edge:CanvasText;
     --focus:Highlight;
@@ -308,7 +310,7 @@
   --renk-stok-uyari:#f2bd5b;--renk-stok-uyari-yazi:#1a1304;
   /* Koyu sahne yerel eşlemeleri (video + görsel önizleme, iki temada da koyu) */
   --renk-sahne-cukur:#22222a;--renk-sahne-yuzey-2:#1f1f26;--renk-sahne-hover:#2a2a33;--renk-sahne-ink3:#9c9ca6;--renk-sahne-on-accent:#0c0c0e;
-  --renk-sahne-accent-guclu:#cfc6ff;--renk-sahne-accent-zemin:#221d44;--renk-sahne-accent-16:rgba(185,173,255,.16);
+  --renk-sahne-accent-guclu:#ffd27a;--renk-sahne-accent-zemin:#2e2410;--renk-sahne-accent-16:rgba(255,183,27,.16);
   --renk-sahne-eylem:#f4f4f5;--renk-sahne-segment:#2c2c36;--renk-sahne-segment-gorsel:#2e2e38;--renk-sahne-tehlike:#ff8f85;
   /* Corner Group şirket renkleri (alt bilgi) */
   --renk-cg-cg:#0b1020;--renk-cg-cg-koyu:#9aa4bf;--renk-cg-saas:#5b5bd6;--renk-cg-sales:#ea580c;--renk-cg-crm:#0891b2;--renk-cg-brand:#16a34a;

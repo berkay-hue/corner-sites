@@ -12,7 +12,7 @@
 .cms-ozet{display:flex;flex-wrap:wrap;gap:var(--s3) var(--g3);align-items:center;padding:var(--g2);border-radius:var(--r-m);background:var(--yuzey-2)}
 .cms-ozet-k{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
 .cms-sayi{font-variant-numeric:tabular-nums}
-.cms-kota{width:140px;max-width:100%;height:8px;accent-color:var(--accent)}
+.cms-kota{width:140px;max-width:100%;height:8px;accent-color:var(--accent-strong)}
 .cms-tam{flex:1 1 100%}
 
 /* platform kartları */
@@ -23,7 +23,7 @@
 .cms-pl-sec{cursor:pointer}
 .cms-pl-sec:hover{border-color:var(--ink3)}
 .cms-pl-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.cms-pl-sec[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.cms-pl-sec[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
 .cms-pl-kapali,.cms-pl-gri{box-shadow:none;background:var(--yuzey-2)}
 .cms-pl-gri{color:var(--ink2)}
 .cms-pl-gri .cms-pl-ad{color:var(--ink2)}

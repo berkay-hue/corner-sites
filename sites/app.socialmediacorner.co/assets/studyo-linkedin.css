@@ -69,7 +69,7 @@
 .li-ek-sil:hover,.li-ek-sil[data-onay="1"]{color:var(--danger);background:var(--danger-soft)}
 .li-ek-kutular{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
 .li-ek-kutu{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1);min-height:var(--dokunma);padding:var(--s3);border:1px dashed var(--edge);border-radius:var(--r-m);background:var(--surface);color:var(--ink);text-align:left}
-.li-ek-kutu:hover{border-color:var(--accent);background:var(--yuzey-hover)}
+.li-ek-kutu:hover{border-color:var(--accent-isaret);background:var(--yuzey-hover)}
 .li-ek-kutu .ikon{color:var(--accent-strong)}
 .li-ek-kutu b{font:var(--w-600) var(--fs-15)/var(--lh-1-3) var(--govde)}
 .li-ek-kutu span{font:var(--f-ipucu);color:var(--ink3)}

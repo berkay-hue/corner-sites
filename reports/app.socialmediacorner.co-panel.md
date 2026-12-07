@@ -245,6 +245,134 @@ INP bu ölçümde gürültülü: makine yükü 20–27 arasıydı ve form-worker
 
 Genel bakış sayfası (ayrı PR), sonra Faz 4.
 
+## Genel bakış sayfası (2026-12-08)
+
+Yeni sayfa `/genel-bakis` ve `/en/overview` (Faz 3 kabuğu, alt bilgi yok). Menüde ilk öğe. 31 ray sayfasında kırıntı kökü ("Stüdyo" / "Studio") artık bu sayfaya bağlanıyor. Böylece index kırıntı kökünün kendine bağlanma sorunu kapandı. Giriş, kayıt doğrulama ve şifre yenileme sonrası varsayılan hedef Genel bakış (`hedefYol`). `?r=` önceliği korunuyor ve `R_RE` listesine `genel-bakis|overview` eklendi. Kurulum sonrası yönlendirme değişmedi.
+
+Dört kart var (kit `ck-kart` + `ck-izgara--2`):
+- **Son taslaklar:** son 5 taslak. Boşsa "İlk içeriğini oluştur" görünüyor.
+- **Plan ve haklar:** hak çipinin yanıtını `window.smcKota` / `smc-kota` olayıyla paylaşıyor; tek kaynak, ikinci istek yok. `limit===0` iken "Planınıza dahil değil" görünüyor.
+- **Bağlı hesaplar:** eksik ya da yenilenmesi gereken hesapta "Bağla" bağlantısı var.
+- **Hızlı oluştur:** 6 araç kısayolu.
+
+Yükleme sırasında iskelet satırlar ve `aria-busy` var. Hata durumunda mevcut hata ekranı Kod ve "Yeniden dene" ile çıkıyor. Misafir giriş sayfasına `?r=` ile gidiyor. `#ornek` sahte veriyle çalışıyor. Yeni uç ya da form-worker kaynak değişikliği yok. Sürüm dizeleri: `studyo.css` ve `smc-hesap.js` `?v=f4`, `hak-cip.js` `?v=bt2`.
+
+### Kapı
+
+| Ölçüm | Faz 3 | Genel bakış |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile), 1 uyarı | 6 hata (aynı Turnstile), 0 uyarı |
+| lint `--uygulama` EN | 0 | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| alias-fark | 0 | 0 |
+| Ad tablosu TR (genel-bakis, video) / EN (overview) | 14/14 | 15/15 / 15/15 |
+| sayfa-denetim HATA video | 212 | 206 |
+| sayfa-denetim HATA genel-bakis / en/overview | — | 87 / 83 |
+| Tema 3 adım, metin aralığı taşması | geçti / 0 | geçti / 0 |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs:936 oynak) |
+
+Genel bakış hatalarının hepsi kabuk genelinden geliyor ve video ile ayarlar sayfalarında da var:
+- kit dışı yazı ailesi ve `system-ui` platform fontu (Faz 7)
+- `--ck-fs` dışı yazı boyu
+- hak balonunun örttüğü odak
+- `pn-menu`'nün Enter ile açılmaması
+- kaba işaretçide 44 px altı hedefler
+- 55 px alt çubuk
+- token dışı süre
+- yavaş 4G'de LCP (4,3 s)
+
+Yeni `gb-*` bileşenlerinden gelen tek hata, sahte taslak başlıklarındaki platform fontu (aynı kök neden).
+
+Yerel ölçüm Faz 3'teki gibi temiz URL sunucusuyla yapıldı (`/video` → `video.html`); düz `http.server` menü hedeflerinde 404 verir. INP gürültülü: genel-bakis 64 ms, en/overview 120 ms (bir koşu 1752 ms), video 616 ms. Ölçülen etkileşim hak çipiydi ve kod yolu değişmedi. Faz 9'da boş makinede yeniden ölçülecek.
+
+### Onay listesi
+
+- Yeni sayfa adı "Genel bakış" / "Overview". Adres `/genel-bakis`, `/en/overview`.
+- Giriş sonrası ilk sayfa artık Genel bakış (önce LinkedIn gönderisi aracıydı). `?r=` ile gelen hedef korunuyor; kurulum sonrası yönlendirme aynı.
+- Görünen yeni metinler (TR / EN):
+  - Kart başlıkları ve bağlantıları: "Son taslaklar" / "Tümünü gör", "Plan ve haklar" / "Planları gör", "Bağlı hesaplar" / "Yönet", "Hızlı oluştur".
+  - Sayfa alt başlığı: "Son taslakların, planındaki hakların ve bağlı hesapların tek yerde."
+  - Boş durum: "Henüz taslak yok." + "İlk içeriğini oluştur".
+  - Kartlardaki durum metinleri: "Başlıksız taslak", "Bağlantı durumu alınamadı.", "Hak bilgisi şu an alınamadı.", "Deneme bitti", "Bu ay" / "Deneme hakkı", "{k}/{l} kaldı", "{platform} bağla" (ekran okuyucu adı).
+  - EN karşılıkları sözlükte (11 giriş).
+- Hızlı oluştur etiketleri, menü adlarıyla aynı olmak üzere: LinkedIn gönderisi, Instagram açıklaması, Reels kancası, Kısa video, Görsel ve karusel, Blog yazısı.
+- Kota kartı yalnız hak çipinin gösterdiği iki kalemi (LinkedIn+Blog, Video+Görsel) gösteriyor. Ses hakkı burada yok.
+
+### Açık riskler
+
+- `#ornek` kipi yalnız `/hesap/` bağlantılarına taşınıyor. Hızlı oluştur, kart başlığı ve menü bağlantıları sahte veri kipinden çıkıyor (canlıda etkisi yok).
+- Kota kartı hak çipine bağlı. Sayfada `#hak-k` olmazsa kart iskelette kalır; iki sayfada da var.
+- Genel bakış `studyo-kabuk.js` yüklemiyor (gecmis gibi). `DONUS_RE` bu sayfayı dışarıda bırakıyor; giris-kapisi.js'de yol kuralı yok.
+- ~~Ayarlar'da plan bilgisi iki kez; "Plan bilgisi alınıyor…" askısı~~ — "Faz 3 açık sorunlar" bölümünde kapandı.
+- Yeni sayfalar `lim===0` ve gerçek misafir yönlendirmesiyle canlıda denenmedi (yalnız sahte veri ve kod yolu).
+
+### Sıradaki
+
+Faz 4.
+
+## Marka rengi amber (08.12)
+
+Stüdyo paneli (app.socialmediacorner.co) marka rengi mor #5b3df5 ailesinden amber **#ffb71b**'ye geçti. socialmediacorner.co ve diğer siteler kapsam dışı.
+
+### Önce / sonra (assets/tokens.css; açık · koyu)
+
+| Token | Önce | Sonra | Kullanım |
+|---|---|---|---|
+| --accent | #5b3df5 · #9d8cff | #ffb71b · #ffb71b | yalnız dolgu (beyazda 1.74:1, metin olarak kullanılmaz) |
+| --on-accent | #ffffff · #0c0c0e | #1f1600 · #1f1600 | amber dolgu üstü metin |
+| --accent-strong | #4527d6 · #b9adff | #8a5a00 · #ffc547 | accent'in metin olarak kullanıldığı yerler |
+| --accent-soft | #eeebff · #1f1b3d | #fff4d6 · #2e2410 | yumuşak zemin, info-soft |
+| --accent-hover | var(--accent-strong) | #f5a800 · #ffc547 | dolgu üstüne gelme |
+| --accent-isaret (yeni) | — | #a86f00 · #ffb71b | seçili kenar, sekme çizgisi, adım noktası |
+| --warn | #7a4a00 · #f2c26b | #b93d0b · #ff8a4c | uyarı amberden ayrışsın diye turuncu-kırmızı |
+| --warn-soft | #fff2d1 · #2e2208 | #ffede5 · #2f1608 | uyarı zemini |
+| --focus | --ck-focus (nötr mavi) | değişmedi | odak halkası |
+
+Zorla renk (forced-colors): accent Highlight, accent-isaret Highlight, on-accent HighlightText.
+Kit: marka-smc.css (1.3.0→1.3.1), alias-smc.css (1.3.1→1.3.2; `--accent-isaret` eklendi, eşitlenen değerlerden FARK işareti kaldırıldı), kit-tokens.smc.json yeniden üretildi.
+18 assets/*.css: metin kullanımı → accent-strong, kenar/işaret → accent-isaret, dolgu hover → accent-hover; her `background:var(--accent)` kuralında `color:var(--on-accent)`.
+?v: değişen css/js f5 (panel.js → panel.css, theme.js → panel.js zinciri dahil, 48 HTML); studyo-blog.css f3, f3a dokunulmadı.
+
+### Kontrast
+
+| Çift | Oran |
+|---|---|
+| #1f1600 / amber #ffb71b · hover #f5a800 · koyu hover #ffc547 | 10.27 · 8.94 · 11.36 |
+| accent-strong #8a5a00 / beyaz · / accent-soft | 5.93 · 5.41 |
+| accent-isaret #a86f00 / beyaz (grafik, ≥3:1) | 4.25 |
+| warn #b93d0b / beyaz · / warn-soft | 5.62 · 4.95 |
+| koyu accent-strong #ffc547 / #0c0c0e · / #2e2410 | 12.40 · 9.69 |
+| koyu warn #ff8a4c / #0c0c0e · / #2f1608 | 8.37 · 7.26 |
+
+kontrast.mjs (marka-smc): 300 çiftte 0 AA ihlali. Bilgi: dolgu üstünde odak rengi 5/6 durumda <3:1 (ör. açık btn-bg 2.64, koyu marka 1.21) → halka ofsetli (≥2px, yüzey rengi ara halka) çizildiği için sorun değil.
+
+### Kapılar
+
+| Kapı | Sonuç |
+|---|---|
+| lint TR (71 dosya, izinli) | 6 hata (Turnstile/dinamik script, taban 6) |
+| lint EN | 0 |
+| kontrast marka-smc | 0 AA ihlali / 300 |
+| alias-fark (studyo, bilesenler, panel) | 0 kapı hatası |
+| form-worker test | 934/935 (taban; tek düşen bilinen kararsız cms "önden hazırlama") |
+| sayfa-denetim açık+koyu, 390+1280 — video / genel-bakis / hesap/ayarlar | 78 / 80 / 80 hata; main ile aynı ayarda birebir aynı küme (fark yalnız port) → yeni hata 0. Hepsi oturumsuz duvar + kabuk kaynaklı (CORS /auth/me, süre, platform, yazı) |
+| Görsel (açık+koyu) | amber üstü #1f1600 okunur; odak halkası nötr mavi; warn turuncu-kırmızı, amberden ayrışıyor |
+
+### Değişmeyen görseller
+
+- Logolar zaten amber #F5B21B: logo.svg, logo-dark.svg, mark.svg, favicon.svg.
+- Raster: assets/apple-touch-icon.png, assets/favicon-32.png, favicon.ico (dokunulmadı).
+- theme-color nötr, değişmedi.
+
+### ONAY LİSTESİ (Berkay)
+
+1. Chatbot widget varsayılan rengi `#4f46e5` (chatbot.js ×9, w/sohbet.js:156, tokens.css `--renk-cb-varsayilan`) — müşteri widget'ının varsayılanı; amber mi olsun?
+2. Video paletleri: studyo-motor.js:105–106 'marka' ("Marka moru" #140f2c/#f7f4ff/#8a63f2) ve 'lavanta' #774be5; studyo-kurgu.js:1070, 1081 yedek #8a63f2 — kullanıcı içeriği rengi; amber 'marka' paleti eklensin mi?
+3. `--renk-gc-*` (tokens.css) mor tonları — içerik rengi, dokunulmadı.
+4. Uyarı rengi değişti (kahverengi-amber → turuncu-kırmızı #b93d0b) — marka amberiyle karışmasın diye; onay.
+5. Yeni `--accent-isaret` tokenı (kit alias'a da eklendi) — kit standardına alınsın mı?
+6. `--renk-cg-saas:#5b5bd6` SaaS Corner rengi, bilerek bırakıldı.
+
 ## Faz 3 açık sorunlar (2026-12-08)
 
 Faz 3'ün açık risklerinden altısı kapatıldı. Her biri önce yerelde ölçüldü, sonra düzeltildi, sonra yeniden ölçüldü. Sürüm dizesi `?v=f3a` (46 sayfa, `theme.js` içindeki `panel.js` ve `panel.js` içindeki `panel.css`; `hak-cip.js` `bt1` → `f3a`).
@@ -307,6 +435,8 @@ Doğrulayıcının beş bulgusu önce yerelde (CDP, sahte `quota` yanıtı, `:87
 | form-worker testleri | 934/935 | 933/935: `cms.test.mjs` "önden hazırlama" (bilinen oynak) ve `seo.test.mjs` "10 ms CPU" (paralel yükte süre); `seo.test.mjs` tek başına 16/16 |
 
 `#hak-balon` 120 ms geçiş hatası önceki koşularda da var (Faz 6).
+
+Bu dal amber marka rengi (#773) ve Genel bakış (#771) ile birleştirildi. `hak-cip.js` hem K3 odak kuralını hem Genel bakış kota paylaşımını (`window.smcKota`) taşıyor. Bütün `f*` sürüm dizeleri ve `hak-cip.js` (`bt2`) `?v=f6` oldu; `studyo-deneme-kilit.test.mjs` beklentisi `f6`.
 
 #### Onay listesi (doğrulayıcı düzeltmeleri)
 

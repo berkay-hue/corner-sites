@@ -71,7 +71,7 @@ function pageKlasor() {
     ? `<a class="btn btn-g btn-s" href="#/fiyatlar" data-yukselt="${esc(ekipPlan.kod)}" data-ipucu="${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}" aria-describedby="ekip-ip">${ic("user", 16)}<span>${esc(planAdi(ekipPlan.kod, ekipPlan.ad))} planını seç</span><span id="ekip-ip" hidden>${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}</span></a>`
     : `<a class="btn btn-g btn-s" href="#/hesap" data-hs="ekip">Ekibi yönet</a>`;
   shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
-    `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Klasörü yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
+    `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Klasörü yenile" data-ipucu="Klasörü yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
 }
 // T15 P1: boş klasörde birincil eylem doğrudan açık ilk araca gider (Genel bakış üzerinden ikinci tıklama yok); açık araç yoksa Genel bakış.
 function klasorBosEylem() {
@@ -182,12 +182,9 @@ function klasorSil(id, btn) {
   const x = ls[i], acikti = o.acik === id, klavye = !!(btn && btn.matches(":focus-visible"));
   ls.splice(i, 1); if (acikti) o.acik = "";
   klasorCiz();
-  if (klavye || !document.activeElement || document.activeElement === document.body) {
-    // Odak kaybolmasın (T28 P3: fareyle silmede de): aynı sıradaki (yoksa bir önceki) satırın düğmesine, liste boşaldıysa liste kabına → sayfa başlığına
-    const rs = document.querySelectorAll("#klasor-ic .kl-r");
-    const r = rs[Math.min(i, rs.length - 1)];
-    C.odakVer([r?.querySelector("button"), "#klasor-ic"].filter(Boolean));
-  }
+  // T29 B12: odak zinciri — silince bildirimin "Geri al" düğmesine; geri alınca satırın sil düğmesine; bildirim kapanınca liste başlığına
+  // (h1#bar-t, tabindex=-1). Silinen düğme kalktığı için odak hiçbir adımda BODY'de kalmaz.
+  const odakla = klavye || !document.activeElement || document.activeElement === document.body;
   const baslik = kAd(x.modul, x.baslik) || "Kayıt", kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
   const geriKoy = () => {
     if (o !== C.KLASOR || !o.v || !Array.isArray(o.v.liste)) return false;
@@ -202,7 +199,7 @@ function klasorSil(id, btn) {
     saveJobs();
   };
   geriAlBildir(`“${kisa}” silindi`, {
-    kap: "#klasor-ic",
+    kap: "#bar-t", odakla,
     geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
     bitir: async acil => {
       if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); return; }
