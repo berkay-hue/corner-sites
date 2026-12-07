@@ -776,6 +776,8 @@ button.rw:disabled:hover{background:none}
 
 /* ---------- Son çalışmalar (araç ekranı sol sütunu) ---------- */
 .gm-l{max-height:calc(var(--h-row)*5 + 4px);overflow-y:auto}
+/* Tur 22: yenilemede liste yüksekliği iskelet süresince korunur (JS yalnız --gm-min yazar, sonuçla kalkar): sayfa kısalıp kaydırma kıstırılmaz */
+[data-gm-list]{min-height:var(--gm-min,auto)}
 .gm-l .rw[aria-current]{background:var(--sel);box-shadow:inset 2px 0 var(--sel-mark)}
 .gm-l .rw[aria-current] .rw-t{font-weight:var(--fw-600)}
 .gm-v{display:grid;gap:var(--ck-s12);padding:var(--ck-s16);border-top:1px solid var(--line)}
