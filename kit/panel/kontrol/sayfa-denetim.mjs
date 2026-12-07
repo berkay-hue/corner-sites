@@ -10,7 +10,7 @@
  *        [--genislik 320,390,860,1280,1920] [--tema acik,koyu] [--cikti <klasör>] [--ekran] [--hareket] [--kati] [--profil <klasör>]
  *        [--kok <klasör>] [--csp "<ilke>"|yok] [--performans [--tekrar 5] [--etkilesim menu=<seçici> …]]
  *        [--ag-kes] [--sahte-yanit 422,500] [--ad-tablosu] [--tema-testi-yok]
- *        [--uygulama] [--metin-araligi] [--yakinlastirma [200]]
+ *        [--uygulama] [--metin-araligi] [--yakinlastirma [200]] [--hazir <seçici> [--hazir-ms 10000]] [--tema-sayfa <url>]
  *   Yerel dosya yerleşik statik sunucuyla (127.0.0.1, rastgele port) ve kitin CSP başlığıyla açılır; file:// fontları
  *   CORS ile engellediği için ölçüm gerçek yüklemeyle yapılır. 8790 gibi başka bir sunucuya dokunulmaz.
  *   CHROME=/yol/chrome node … da olur.
@@ -55,9 +55,16 @@
  *               stack / "at f (" HATA. İstek yoksa uyarı (yol sınanmadı).
  *   --sahte-yanit: (Tur 2 #3) her XHR/fetch Fetch.fulfillRequest ile verilen kod + gövdede KIRMIZI-GOVDE-123; işaret DOM'da
  *               görünürse HATA (sunucu gövdesi ham basılıyor). Yakalanan istek yoksa uyarı.
- *   --ad-tablosu: (Tur 2 #10; YARGIC K6 konsol betiğinin yerine) her .ck-yan bağlantısı için menü etiketi = h1 = kırıntı
+ *   --ad-tablosu: (Tur 2 #10; YARGIC K6 konsol betiğinin yerine) her .ck-yan bağlantısı (.ck-ust__marka logosu hariç) için menü etiketi = h1 = kırıntı
  *               son öğesi = document.title başı (tr-TR küçük harf). Gezinme olmazsa uyarı.
  *   --uygulama: (Tur 3 #3) [data-ck-birincil] hiç yoksa HER genişlikte HATA ("E1 ölçülemedi"); --kati da aynı.
+ *   --hazir <seçici>: (1.3) her yüklemeden sonra (koşu, hazırlık, yenileme, yakınlaştırma, performans) seçici görünür
+ *               olana dek beklenir (--hazir-ms, varsayılan 10000). Önyükleme ekranı (splash) gösteren uygulamada ölçüm
+ *               uygulama çizilmeden yapılmasın diye. Süre dolarsa sayfa geneli HATA (ölçüm uygulamayı görmedi).
+ *   #/ adresler: (1.3) Page.navigate aynı belge içi gezinme döndürürse (loaderId yok: yalnız # değişti) sayfa yenilenir;
+ *               --sayfa 'http://…/app/#/rota' ile karma (hash) yönlendirmeli uygulama da denetlenir.
+ *   --tema-sayfa <url>: (1.3) tema üç adım bu adreste yapılır (tema seçici ayrı bir rotadaysa, ör. …#/hesap).
+ *               Seçici hiç görünmezse uyarı; tıklanacak seçenek yoksa HATA (önceden TypeError ile çöküyordu).
  *   birincil sayısı: (Tur 3 #6) görünür alanda (ilk ekran, kapalı diyalog hariç) .ck-btn--birincil > 1 = HATA, her genişlikte.
  *   dar ekran : (Tur 3 #13) ≤ 560 px (bilesenler.css kırılımı): display:table olan görünür table HATA (data-ck-tablo-izin
  *               uyarı); alt çubuk (sabit, ekran altında, ≥ %90 geniş, ≥ 2 hedef) öğesi < 56 px HATA (--ck-alt-bar, Material
@@ -175,6 +182,10 @@ const AD_TABLOSU = Boolean(al('ad-tablosu', false));
 const TEMA_TEST = !al('tema-testi-yok', false);
 // Tur 3 #3: --uygulama (gerçek ürün sayfası) ya da --kati altında [data-ck-birincil] işareti yoksa E1 ölçülemedi = HATA
 const UYGULAMA = Boolean(al('uygulama', false));
+// 1.3: --hazir (uygulama çizildi işareti), --hazir-ms, --tema-sayfa (tema seçicinin bulunduğu adres)
+const HAZIR = (() => { const v = al('hazir', null); return v && v !== true ? String(v) : null; })();
+const HAZIR_MS = Math.max(500, Number(al('hazir-ms', 10000)) || 10000);
+const TEMA_SAYFA = (() => { const v = al('tema-sayfa', null); return v && v !== true ? String(v) : null; })();
 // Tur 3 #14: --metin-araligi (WCAG 1.4.12 biçimi enjekte edilir, kırpılan metin eşiği 0) ve --yakinlastirma 200
 // (WCAG 1.4.4 / 1.4.10: 1280 px pencerede %200 = 640 CSS px genişlik, deviceScaleFactor 2)
 const METIN_ARALIGI = Boolean(al('metin-araligi', false));
@@ -582,6 +593,8 @@ const SAYFA_YARDIMCI = String.raw`
       const el = document.querySelector('[data-ck-denetim="' + id + '"]');
       const dlg = document.querySelector('dialog[open]');
       const odak = document.activeElement;
+      // Tetikleyici yeniden çizilip DOM'dan düştüyse çökme yerine "kayıp" döner (odak tetikleyiciye dönemez).
+      if (!el) return { kayip: true, acik: Boolean(dlg), odakTetikte: false, odakIcerde: Boolean(dlg && dlg.contains(odak)), odak: tanim(odak) };
       return {
         acik: el.getAttribute('aria-expanded') === 'true' || Boolean(dlg),
         odakTetikte: odak === el,
@@ -768,6 +781,29 @@ async function degerlendir(ifade) {
   if (r.exceptionDetails) throw new Error('Sayfa betiği hatası: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
   return r.result.value;
 }
+// 1.3: sayfa aç + yüklenmeyi bekle. Page.navigate loaderId döndürmezse gezinme aynı belge içindedir (yalnız # değişti;
+// loadEventFired hiç gelmez): o zaman sayfa yenilenir. Ardından --hazir seçicisi görünene dek beklenir.
+const hazirUyari = [];
+async function hazirBekle(baglam) {
+  if (!HAZIR) return true;
+  const ifade = `(() => { const l = [...document.querySelectorAll(${JSON.stringify(HAZIR)})]; return l.some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); })()`;
+  const son = Date.now() + HAZIR_MS;
+  while (Date.now() < son) { if (await degerlendir(ifade).catch(() => false)) return true; await bekle(100); }
+  hazirUyari.push(`hazır işareti "${HAZIR}" ${HAZIR_MS} ms içinde görünmedi (${baglam}): ölçüm uygulama çizilmeden yapıldı`);
+  return false;
+}
+async function sayfaAc(url, baglam, ms = 15000) {
+  const yuk = olayBekle('Page.loadEventFired', ms);
+  const r = await cdp('Page.navigate', { url }, oturum);
+  if (r && r.errorText) { yuk.catch(() => {}); throw new Error(`sayfa açılamadı (${url}): ${r.errorText}`); }
+  if (r && !r.loaderId) {
+    yuk.catch(() => {});
+    const y2 = olayBekle('Page.loadEventFired', ms);
+    await cdp('Page.reload', { ignoreCache: false }, oturum);
+    await y2;
+  } else await yuk;
+  await hazirBekle(baglam);
+}
 async function tus(key) {
   const k = { Tab: [9, 'Tab', ''], Enter: [13, 'Enter', '\r'], Escape: [27, 'Escape', ''], ArrowRight: [39, 'ArrowRight', ''], ArrowLeft: [37, 'ArrowLeft', ''] }[key];
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code: k[1], windowsVirtualKeyCode: k[0], nativeVirtualKeyCode: k[0], ...(k[2] ? { text: k[2] } : {}) }, oturum);
@@ -823,9 +859,7 @@ async function kosu(genislik, tema, yalnizSure = false) {
     { name: 'prefers-reduced-motion', value: HAREKET || yalnizSure ? 'no-preference' : 'reduce' }
   ] }, oturum);
   const konsolBas = rapor.konsol.length;
-  const yuk = olayBekle('Page.loadEventFired');
-  await cdp('Page.navigate', { url: URL_ }, oturum);
-  await yuk;
+  await sayfaAc(URL_, `${genislik} px / ${tema}`);
   await bekle(700); // geç yüklenen font/görsel kaymaları da sayılsın
   await degerlendir(SAYFA_YARDIMCI);
   if (yalnizSure) {
@@ -895,12 +929,12 @@ async function kosu(genislik, tema, yalnizSure = false) {
   const tetikler = await degerlendir('__ck.tetikleyiciler()');
   k.klavye = [];
   for (const t of tetikler) {
-    await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]').focus(), true)`);
+    await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]')?.focus(), true)`);
     await tus('Enter');
     await bekle(60);
     const acik = await degerlendir(`__ck.acikDurum('${t.id}')`);
     // #9 odak tuzağı: modal diyalog ya da çekmece açıkken 20 Tab odağı içeride tutar (body: tarayıcı kromu durağı)
-    const cekmeceMi = await degerlendir(`document.querySelector('[data-ck-denetim="${t.id}"]').hasAttribute('data-ck-cekmece')`);
+    const cekmeceMi = await degerlendir(`Boolean(document.querySelector('[data-ck-denetim="${t.id}"]')?.hasAttribute('data-ck-cekmece'))`);
     const modalMi = await degerlendir(`Boolean(document.querySelector('dialog[open]'))`);
     // Tur 3 #13: dar ekranda açık diyalog tam genişlik (alt sayfa) olmalı; ±1 px
     if (modalMi && genislik <= 560) {
@@ -926,13 +960,14 @@ async function kosu(genislik, tema, yalnizSure = false) {
         const s = await degerlendir(`(() => { const g = document.querySelector('dialog[open]'); const k = g && g.querySelector('.ck-ipucu-kap'); const t = k && k.querySelector('.ck-ipucu'); return { modalAcik: Boolean(g), gizli: Boolean(k && k.hasAttribute('data-gizle')), gorunur: Boolean(t && (() => { const c = getComputedStyle(t); return c.display !== 'none' && c.visibility !== 'hidden' && parseFloat(c.opacity) > 0; })()) }; })()`);
         if (!s.modalAcik) ipucuSorun = 'modal içi ipucunda ilk Esc modalı da kapattı';
         else if (!s.gizli || s.gorunur) ipucuSorun = 'modal içi ipucu ilk Esc ile gizlenmedi';
-        if (!s.modalAcik) await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]').focus(), true)`);
+        if (!s.modalAcik) await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]')?.focus(), true)`);
       }
     }
     await tus('Escape');
     await bekle(60);
     const kapali = await degerlendir(`__ck.acikDurum('${t.id}')`);
     const sorun = [];
+    if (acik.kayip || kapali.kayip) sorun.push('tetikleyici Enter/Esc sonrası yeniden çizildi (DOM\'dan düştü); odak korunamaz');
     if (!acik.acik) sorun.push('Enter ile açılmadı');
     if (kapali.acik) sorun.push('Esc ile kapanmadı');
     if (!kapali.odakTetikte) sorun.push('odak tetikleyiciye dönmedi (' + kapali.odak + ')');
@@ -940,7 +975,7 @@ async function kosu(genislik, tema, yalnizSure = false) {
     if (ipucuSorun) sorun.push(ipucuSorun);
     // #9 çekmece: scrim tıklaması kapatır
     if (cekmeceMi && !kapali.acik) {
-      await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]').focus(), true)`);
+      await degerlendir(`(document.querySelector('[data-ck-denetim="${t.id}"]')?.focus(), true)`);
       await tus('Enter');
       await bekle(60);
       const n = await degerlendir('__ck.scrimNokta()');
@@ -1120,9 +1155,7 @@ async function perfEtkilesim(olc = true) {
 }
 
 async function perfYukle() {
-  const yuk = olayBekle('Page.loadEventFired', 60000);
-  await cdp('Page.navigate', { url: URL_ }, oturum);
-  await yuk;
+  await sayfaAc(URL_, 'performans', 60000);
   await bekle(1500); // geç gelen font/görsel LCP adayı olabilir; ilk girdiden önce okunur
 }
 
@@ -1237,14 +1270,12 @@ async function performans() {
 
 /* ---------------- Tur 2: tema, kesik ağ, sahte yanıt, ad tablosu ---------------- */
 // Ortak hazırlık: masaüstü 1280, açık sistem teması, hareket azaltılmış, temiz depolama, yardımcılar enjekte.
-async function hazirla(genislik = 1280, sistem = 'light') {
+async function hazirla(genislik = 1280, sistem = 'light', url = URL_) {
   const dokunmatik = genislik < 600;
   await cdp('Emulation.setDeviceMetricsOverride', { width: genislik, height: YUKSEKLIK(genislik), deviceScaleFactor: 1, mobile: dokunmatik }, oturum);
   await cdp('Emulation.setTouchEmulationEnabled', dokunmatik ? { enabled: true, maxTouchPoints: 5 } : { enabled: false }, oturum);
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: sistem }, { name: 'prefers-reduced-motion', value: 'reduce' }] }, oturum);
-  const yuk = olayBekle('Page.loadEventFired');
-  await cdp('Page.navigate', { url: URL_ }, oturum);
-  await yuk;
+  await sayfaAc(url, `hazırlık ${genislik} px`);
   await bekle(400);
   await degerlendir('localStorage.clear(); sessionStorage.clear(); true');
   await degerlendir(SAYFA_YARDIMCI);
@@ -1253,6 +1284,7 @@ async function yenidenYukle() {
   const yuk = olayBekle('Page.loadEventFired');
   await cdp('Page.reload', { ignoreCache: false }, oturum);
   await yuk;
+  await hazirBekle('yenileme');
   await bekle(400);
   await degerlendir(SAYFA_YARDIMCI);
 }
@@ -1262,10 +1294,16 @@ const KOYU_ESIK = 0.2, ACIK_ESIK = 0.5; // body zemini göreli parlaklığı (WC
 // uygulanır (tema-boot.js), (3) Sistem seçilince işletim sistemi tercihini izler.
 async function temaTest() {
   const t = { adimlar: [], hata: [], uyari: [] };
-  await hazirla(1280, 'light');
+  const temaUrl = TEMA_SAYFA || URL_;
+  await hazirla(1280, 'light', temaUrl);
   const var_ = await degerlendir(`Boolean(document.querySelector('[data-ck-tema] [data-deger="koyu"]'))`);
-  if (!var_) { t.uyari.push('tema seçici ([data-ck-tema] içinde data-deger="koyu|sistem") yok: Açık/Koyu/Sistem denetlenemedi'); return t; }
-  const sec = (d) => degerlendir(`(() => { const l = [...document.querySelectorAll('[data-ck-tema] [data-deger="${d}"]')]; const e = l.find((x) => x.getClientRects().length) || l[0]; e.click(); return true; })()`);
+  if (!var_) { t.uyari.push(`tema seçici ([data-ck-tema] içinde data-deger="koyu|sistem") yok${TEMA_SAYFA ? ` (${TEMA_SAYFA})` : ' (tema seçici başka rotadaysa --tema-sayfa verin)'}: Açık/Koyu/Sistem denetlenemedi`); return t; }
+  // 1.3: seçenek yoksa çökme yerine HATA (önceden e.click() TypeError fırlatıp tüm denetimi düşürüyordu)
+  const sec = async (d) => {
+    const ok = await degerlendir(`(() => { const l = [...document.querySelectorAll('[data-ck-tema] [data-deger="${d}"]')]; const e = l.find((x) => x.getClientRects().length) || l[0]; if (!e) return false; e.click(); return true; })()`);
+    if (!ok) t.hata.push(`tema: [data-ck-tema] içinde data-deger="${d}" seçeneği yok`);
+    return ok;
+  };
   const durum = async () => ({ tema: await degerlendir(`document.documentElement.getAttribute('data-theme') || ''`), lum: await degerlendir('__ck.parlaklik()') });
   // 1
   await sec('koyu'); await bekle(150);
@@ -1497,9 +1535,8 @@ async function yakinlastirmaKosu() {
   await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: oran, mobile: false }, oturum);
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }, oturum);
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] }, oturum);
-  const yuk = olayBekle('Page.loadEventFired');
-  await cdp('Page.navigate', { url: URL_ }, oturum);
-  await yuk; await bekle(400);
+  await sayfaAc(URL_, `yakınlaştırma %${YAKINLASTIRMA}`);
+  await bekle(400);
   await degerlendir('localStorage.clear(); sessionStorage.clear(); true');
   await degerlendir(SAYFA_YARDIMCI);
   const t = await degerlendir('__ck.tasma()');
@@ -1519,7 +1556,7 @@ async function adTablosu() {
   const a = { satir: [], hata: [], uyari: [] };
   await hazirla(1280, 'light');
   const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr');
-  const baglantilar = await degerlendir(`[...document.querySelectorAll('.ck-yan a[href]')].filter((e) => e.getClientRects().length).map((e) => { const m = e.querySelector('.ck-yan__metin'); let t = m ? m.textContent : ''; if (!t) { const k = e.cloneNode(true); k.querySelectorAll('.ck-yan__sayac, svg, [aria-hidden="true"]').forEach((x) => x.remove()); t = k.textContent; } return t.replace(/\\s+/g, ' ').trim(); })`);
+  const baglantilar = await degerlendir(`[...document.querySelectorAll('.ck-yan a[href]')].filter((e) => e.getClientRects().length && !e.closest('.ck-ust__marka')).map((e) => { const m = e.querySelector('.ck-yan__metin'); let t = m ? m.textContent : ''; if (!t) { const k = e.cloneNode(true); k.querySelectorAll('.ck-yan__sayac, svg, [aria-hidden="true"]').forEach((x) => x.remove()); t = k.textContent; } return t.replace(/\\s+/g, ' ').trim(); })`);
   if (!baglantilar.length) { a.uyari.push('ad tablosu: görünür .ck-yan a[href] yok'); return a; }
   const oku = `(() => { const h = [...document.querySelectorAll('h1')].find((e) => e.getClientRects().length); const iz = [...document.querySelectorAll('.ck-iz li')].filter((e) => e.getClientRects().length).pop(); return { url: location.pathname + location.search, h1: h ? h.textContent.replace(/\\s+/g, ' ').trim() : '', iz: iz ? iz.textContent.replace(/\\s+/g, ' ').trim() : '', baslik: document.title }; })()`;
   for (let i = 0; i < baglantilar.length && i < 30; i++) {
@@ -1527,7 +1564,7 @@ async function adTablosu() {
     const once = await degerlendir(oku);
     await degerlendir('window.__ckAyni = 1; true');
     const tamYukleme = olayBekle('Page.loadEventFired', 8000).then(() => true, () => false);
-    await degerlendir(`(() => { const l = [...document.querySelectorAll('.ck-yan a[href]')].filter((e) => e.getClientRects().length); l[${i}].click(); return true; })()`);
+    await degerlendir(`(() => { const l = [...document.querySelectorAll('.ck-yan a[href]')].filter((e) => e.getClientRects().length && !e.closest('.ck-ust__marka')); l[${i}].click(); return true; })()`);
     await bekle(600);
     if (!(await degerlendir('typeof window.__ckAyni !== "undefined"'))) { await tamYukleme; await bekle(300); }
     const sonra = await degerlendir(oku);
@@ -1602,6 +1639,7 @@ try {
   const genelUyari = [];
   if (rapor.platformFont) genel.push(...rapor.platformFont.hata.map((h) => 'platform fontu: ' + h));
   for (const x of [rapor.temaTest, rapor.agKes, ...(rapor.sahte || []), rapor.adTablosu, rapor.geriBildirim, rapor.metinAraligi, rapor.yakinlastirma, rapor.csp].filter(Boolean)) { genel.push(...(x.hata || [])); genelUyari.push(...(x.uyari || [])); }
+  if (hazirUyari.length) { rapor.hazir = [...new Set(hazirUyari)]; genel.push(...rapor.hazir); }
   rapor.genel = genel; rapor.genelUyari = genelUyari;
   topHata += genel.length; topUyari += genelUyari.length;
   const satirlar = [];
