@@ -778,13 +778,12 @@ button.rw:disabled:hover{background:none}
 .oz-tt b{font-size:var(--fs-body);line-height:var(--lh-body)}
 .oz-tt span{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 .pside>:last-child:nth-child(odd){grid-column:1/-1}
-/* T15 P1: Genel bakış ≥1280 iki sütun aynı tabanda biter — yanda Son çalışmalar kalan yüksekliği doldurur, solda banner tabana oturur */
+/* T15 P1 → T17 P2: Genel bakış ≥1280 iki sütun içerik boyunda; Son çalışmalar kartı satırları kadar uzar (sütuna uzatılınca
+   altında ~235 px boş kart yüzeyi kalıyordu), banner araç kartlarının hemen altında */
 @media (min-width:1280px){
-  .pgrid:not(.tek){align-items:stretch}
   .pgrid:not(.tek)>.pside{display:flex;flex-direction:column}
-  .pgrid:not(.tek)>.pside>.pg-son{flex:1 1 auto}
   .pgrid:not(.tek)>.pmain{display:flex;flex-direction:column;gap:var(--ck-s16)}
-  .pgrid:not(.tek)>.pmain>.oz-teaser{margin-top:auto}
+  .pgrid:not(.tek)>.pmain>.oz-teaser{margin-top:0}
 }
 .pc{min-width:0;overflow:hidden}
 .pc-h{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s8);min-height:44px;padding:0 var(--yg-kart)}
@@ -1396,7 +1395,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
   .adm-tabs{border-bottom:1px solid var(--line)}
   .adm-bar{justify-content:flex-start;padding:0}
   .adm-bar .in{flex:1 1 200px}
-  .adm-cd{width:136px}.adm-cp{width:128px} /* T16 P3: 561–1023 arası tablo kalır; sütunlar daralır */
+  .adm-cd{width:136px}.adm-cp{width:144px} /* T16 P3: 561–1023 arası tablo kalır; sütunlar daralır. T17 P2: plan sütunu en uzun plan adını ("Deneme (14 gün)") kesmeden alır, fark esnek Kullanıcı sütunundan */
 }
 @media (max-width:860px){
   .adm-mh{flex-wrap:wrap}
@@ -1683,6 +1682,44 @@ html{scroll-padding-top:calc(var(--bar) + var(--ck-s8))}
 /* Satır içi metin düğmeleri ince işaretçide de en az 24 px (2.5.8) */
 .oz-pf .linkbtn{min-height:var(--hedef)}
 /* Salt okunur e-posta: devre dışı input yerine <output> (etiketlenebilir); uzun adres kırpılmaz, satıra sarar */
-.in.in-ro{display:flex;align-items:center;height:auto;padding-block:var(--ck-s8);border-color:var(--line);background:var(--disabled-bg);color:var(--fg-2);overflow-wrap:anywhere;cursor:default}
+.in.in-ro{display:flex;align-items:center;height:auto;padding-block:var(--ck-s8);border-color:var(--line);background:var(--disabled-bg);color:var(--fg-2);overflow-wrap:break-word;cursor:default}
 /* Bildirim metni: son satıra tek kelime düşmez */
 .toast-m{text-wrap:pretty}
+/* T17 P2: boş durum ve plan bağlantıları en küçük hedef kutusunda (ince 24 / dokunmatik 44 px, --hedef); eksi kenar boşluğu satır akışını korur */
+.pc-bos>.linkbtn,.pc-n>.linkbtn,.up-hep{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay)}
+/* T17 P2: üç sütunlu dar kartta (kart ≲300 px: 1920'de 1200 px içerik sınırı, 1024–1279) araç adı tek satır kalır —
+   kullanım sayacı başlık satırından sayaç çubuğunun hemen üstüne iner (kilit/çalışıyor rozetleri başlık satırında kalır) */
+.pgrid .cards{container-type:inline-size}
+@media (min-width:1024px){
+  @container (min-width:752px) and (max-width:959px){
+    .mod:has(>.mod-n)>h4,.mod:has(>.pill.ok)>h4{grid-column:2/-1}
+    .mod>.mod-n,.mod>.pill.ok{grid-column:1/-1;grid-row:3;align-self:end;justify-self:start}
+    .mod:has(>.mod-n){grid-template-rows:minmax(32px,auto) auto 1fr auto}
+    .mod:has(>.mod-n)>.meter{grid-row:4;margin-top:0}
+  }
+}
+/* T17 P2: Yönetim araç çubuğundaki arama kutusu ince imleçte komşu sekme/düğme metniyle aynı boyda (14 px); dokunmatikte 16 px kalır (iOS yakınlaştırması) */
+/* T17 P2: alçak pencerede (≤840 px yükseklik, ör. 1280×800) kullanıcı satırı 4 px kısalır: ilk ekranda ≥10 satır */
+@media (min-width:561px) and (max-height:840px){.adm-tbl td.adm-cu{padding-top:var(--ck-s2);padding-bottom:var(--ck-s2)}}
+/* T17 P2: ≤560 SEO anahtar kelime tablosu kart kipinde (STANDART §4.1): satır = kart, ilk hücre kart başlığı,
+   öteki hücreler etiket | değer; dört sütun 390'da sıkışıp kelime kelime kırılmaz. Sıralanan sütun yok: başlık satırı görsel olarak gizli */
+@media (max-width:560px){
+  .seo-tb:has(>.ck-tablo--kart){overflow:visible;background:none;border:0;box-shadow:none}
+  .ck-tablo--kart,.ck-tablo--kart tbody{display:block}
+  .ck-tablo--kart thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ck-tablo--kart tbody tr{display:grid;gap:var(--ck-s4);padding:var(--ck-s12);margin-bottom:var(--ck-s8);background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+  .ck-tablo--kart tbody tr:last-child{margin-bottom:0}
+  .ck-tablo--kart td{display:grid;grid-template-columns:minmax(88px,38%) minmax(0,1fr);gap:var(--ck-s8);height:auto;padding:var(--ck-s2) 0;border:0;overflow-wrap:anywhere}
+  .ck-tablo--kart td::before{content:attr(data-etiket);color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)}
+  .ck-tablo--kart td.ck-tablo__ana{display:block;font-weight:var(--fw-600);padding-bottom:var(--ck-s4)}
+  .ck-tablo--kart td.ck-tablo__ana::before{content:none}
+  .ck-tablo--kart tbody tr:hover td{background:none}
+}
+/* T17 P2: tek alanlı SEO formunda yapışkan gönder alanı yok — form kısa, sonuçtan sonra gelir; yapışkan kayma tam sayfada düğme ile ipucu arasında ~90 px boşluk bırakıyordu */
+@media (max-width:860px){
+  #f:has(#u)>.form-alt{position:static;margin:var(--ck-s4) 0 0;padding:0;background:none;border-top:0}
+}
+/* T17 P2: <1200'de bölüm şeridi kartlarla aynı sağ kenarda biter (860'ta şerit 848, kartlar 776 px'te bitiyordu); şeridin eksi yan payı (4 px) iki yana eklenir */
+@media (max-width:1199px){
+  .hs-nav{max-width:calc(760px + var(--ck-s4) + var(--ck-s4))}
+}

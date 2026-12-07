@@ -57,13 +57,14 @@ function seoResult(r0) {
     ${puan.length ? `<div class="sec"><h4>Puan dağılımı</h4>${seoDagilim(puan)}</div>` : ""}
     <div class="sec"><h4>Sayfa</h4><div class="box seo-pg"><b>${esc(pi.title || "Başlık yok")}</b><p class="hint">${esc(pi.meta_description || "Meta açıklama yok")}</p>${pi.h1 ? `<p><span class="hint">H1:</span> ${esc(pi.h1)}</p>` : ""}</div></div>
     ${issues.length ? `<div class="sec"><h4>Düzeltilmesi gerekenler (${issues.length})</h4><ul class="seo-ul">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>` : ""}
-    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x seo-tb"><table class="tbl"><thead><tr>${kol.map(([, a]) => `<th scope="col">${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k]) => `${(() => { const v = t[k] == null ? "" : String(asText(t[k])).trim(); return v ? `<td>${esc(v)}</td>` : `<td class="bos"><span aria-hidden="true">—</span><span class="sr">Veri yok</span></td>`; })()}`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
+    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x seo-tb"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr>${kol.map(([, a]) => `<th scope="col">${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k, a], i) => `${(() => { const v = t[k] == null ? "" : String(asText(t[k])).trim(), ek = ` data-etiket="${esc(a)}"${i ? "" : ' class="ck-tablo__ana"'}`; return v ? `<td${ek}>${esc(v)}</td>` : `<td${ek.replace(' class="ck-tablo__ana"', "")} class="bos${i ? "" : " ck-tablo__ana"}"><span aria-hidden="true">—</span><span class="sr">Veri yok</span></td>`; })()}`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
     ${meta.length || c.intro || bolum.length ? `<div class="sec"><h4>Hazır içerik önerisi</h4>
       ${meta.length ? `<div class="card seo-c"><div class="seo-ch"><h5>Meta etiketleri</h5>${kopya("seo-meta")}</div><div id="seo-meta" class="pre seo-cb">${meta.map(([a, v]) => `<b>${a}:</b> ${esc(asText(v))}`).join("\n")}</div></div>` : ""}
       ${c.intro || bolum.length ? `<div class="card seo-c"><div class="seo-ch"><h5>Makale taslağı</h5>${kopya("seo-art")}</div><div id="seo-art" class="md seo-cb">${c.intro ? `<p>${esc(c.intro)}</p>` : ""}${bolum.map(s => `${s.h2 ? `<h3>${esc(s.h2)}</h3>` : ""}${s.content ? `<p class="pre">${esc(s.content)}</p>` : ""}`).join("")}${sss.length ? `<h3>Sık sorulan sorular</h3>${sss.map(q => `<p><b>${esc(q.question)}</b>${q.answer ? `<br>${esc(q.answer)}` : ""}</p>`).join("")}` : ""}${c.conclusion ? `<p>${esc(c.conclusion)}</p>` : ""}</div></div>` : ""}
     </div>` : ""}
   </div>`;
 }
+// T17 P2: anahtar kelime tablosu ≤560'ta karta döner (.ck-tablo--kart): ilk sütun kart başlığı, öteki hücreler etiket + değer
 // Tam rapor düğmesinin aria-expanded değeri: asıl tıklama işleyicisi #seo-frame'i doldurduktan sonra eşitlenir.
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#seo-show");

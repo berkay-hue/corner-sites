@@ -1,0 +1,88 @@
+// Sales Corner paneli · "palet" modülü (⌘K / Ctrl+K komut paleti). app.js palet ilk açılırken (menüdeki Ara düğmesine gelince önceden indirir) import() ile yükler ve kur(C) çağırır.
+// C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
+export default function kur(C) {
+const { DAR_GENIS, MODS, S, TEMALAR, cekmece, ckTema, darMetin, esc, go, htmlEkle, htmlYaz, ic, klasorAd, mad, menuDar, menuDarAyarla, temaEsitle, ygKaydet, ygSik } = C;
+let PAL = { liste: [], sec: 0, geri: null };
+const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+function palOgeler() {
+  const b = S.ben || {}, r = (k, ad, i, d) => ({ t: "rota", k, ad, i, d, git: () => go(k) });
+  const o = [r("panel", mad("panel"), "home"), r("klasor", klasorAd(), "folder")];
+  for (const m of MODS) o.push(r(m.k, mad(m.k), m.ik, m.kisa || ""));
+  o.push(r("hesap", mad("hesap"), "user"), r("fiyatlar", mad("fiyatlar"), "card"), r("ozel", mad("ozel"), "zap"));
+  if (b.admin) o.push(r("admin", mad("admin"), "shield"));
+  if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
+  if (window.__scYogunluk) o.push({ t: "eylem", k: "yogunluk", ad: ygSik() ? "Rahat görünüm" : "Yoğun görünüm", i: ygSik() ? "ygRahat" : "ygSik", git: () => ygKaydet(!ygSik()) });
+  if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });
+  o.push({ t: "eylem", k: "cikis", ad: "Çıkış yap", i: "out", git: () => document.querySelector("#shell [data-logout]")?.click() });
+  return o;
+}
+function palKutu() {
+  let d = document.getElementById("pal");
+  if (d) return d;
+  htmlEkle(document.body, "beforeend", `<dialog class="pal" id="pal" aria-modal="true" aria-labelledby="pal-t">
+    <h2 class="sr" id="pal-t">Ara ve git</h2>
+    <div class="pal-g"><span class="pal-i" aria-hidden="true">${ic("search", 20)}</span><input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-ls" aria-autocomplete="list" aria-label="Sayfa ya da eylem ara" placeholder="Sayfa ya da eylem ara" autocomplete="off" spellcheck="false" enterkeyhint="go"><kbd class="ck-kbd">Esc</kbd></div>
+    <ul class="pal-ls" id="pal-ls" role="listbox" aria-label="Sonuçlar"></ul>
+    <p class="pal-bos" id="pal-bos" hidden>Sonuç yok</p>
+  </dialog>`);
+  d = document.getElementById("pal");
+  const q = d.querySelector("#pal-q"), ls = d.querySelector("#pal-ls");
+  q.addEventListener("input", () => { PAL.sec = 0; palCiz(); });
+  q.addEventListener("keydown", e => {
+    const n = PAL.liste.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (n) { PAL.sec = (PAL.sec + (e.key === "ArrowDown" ? 1 : -1) + n) % n; palSecGoster(); } }
+    else if ((e.key === "Home" || e.key === "End") && e.ctrlKey) { e.preventDefault(); if (n) { PAL.sec = e.key === "Home" ? 0 : n - 1; palSecGoster(); } }
+    else if (e.key === "Enter") { e.preventDefault(); palCalistir(PAL.sec); }
+    else if (e.key === "Tab") e.preventDefault(); // tek odak durağı: giriş
+  });
+  ls.addEventListener("mousemove", e => { const li = e.target.closest("[data-i]"); if (li && +li.dataset.i !== PAL.sec) { PAL.sec = +li.dataset.i; palSecGoster(); } });
+  ls.addEventListener("mousedown", e => e.preventDefault()); // odak girişte kalsın
+  ls.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) palCalistir(+li.dataset.i); });
+  d.addEventListener("click", e => { if (e.target === d) palKapat(); }); // perde tıklaması
+  // Kapanış olayı sonra gelir: rota değiştiyse render odağı başlığa taşımıştır, ona dokunma.
+  d.addEventListener("close", () => { const g = PAL.geri; PAL.geri = null; if (g?.isConnected) g.focus(); else if (!document.activeElement || document.activeElement === document.body) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true }); });
+  return d;
+}
+function palCiz() {
+  const d = document.getElementById("pal"), q = palNorm(d.querySelector("#pal-q").value).trim();
+  const tum = palOgeler(), sorgu = q.split(/\s+/).filter(Boolean);
+  PAL.liste = sorgu.length ? tum.filter(o => { const h = palNorm(o.ad + " " + (o.d || "")); return sorgu.every(w => h.includes(w)); }) : tum;
+  if (PAL.sec >= PAL.liste.length) PAL.sec = 0;
+  let onceki = "";
+  htmlYaz(d.querySelector("#pal-ls"), PAL.liste.map((o, i) => {
+    const bas = o.t !== onceki ? `<li class="pal-h" role="presentation">${o.t === "rota" ? "Sayfalar" : "Eylemler"}</li>` : "";
+    onceki = o.t;
+    return `${bas}<li class="pal-o" role="option" id="pal-o-${i}" data-i="${i}" aria-selected="${i === PAL.sec}"><span class="pal-oi" aria-hidden="true">${ic(o.i, 16)}</span><span class="pal-ot">${esc(o.ad)}</span>${o.d ? `<span class="pal-od">${esc(o.d)}</span>` : ""}${o.t === "rota" && o.k === C.route ? `<span class="pal-or">Buradasınız</span>` : ""}</li>`;
+  }).join(""));
+  d.querySelector("#pal-bos").hidden = PAL.liste.length > 0;
+  palSecGoster();
+}
+function palSecGoster() {
+  const d = document.getElementById("pal"), q = d.querySelector("#pal-q");
+  d.querySelectorAll(".pal-o").forEach(li => li.setAttribute("aria-selected", String(+li.dataset.i === PAL.sec)));
+  const s = PAL.liste.length ? d.querySelector(`#pal-o-${PAL.sec}`) : null;
+  if (s) { q.setAttribute("aria-activedescendant", s.id); s.scrollIntoView({ block: "nearest" }); } else q.removeAttribute("aria-activedescendant");
+}
+function palAc() {
+  if (!S.ben || !document.getElementById("shell")) return;
+  const d = palKutu();
+  if (d.open) return;
+  cekmece(false);
+  document.querySelectorAll("details.menu[open]").forEach(m => { m.open = false; });
+  PAL.geri = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.querySelector("[data-pal]");
+  d.querySelector("#pal-q").value = ""; PAL.sec = 0;
+  palCiz();
+  d.showModal();
+  d.querySelector("#pal-q").focus();
+}
+function palKapat() { const d = document.getElementById("pal"); if (d?.open) d.close(); }
+function palCalistir(i) {
+  const o = PAL.liste[i];
+  if (!o) return;
+  if (o.k === "cikis" || o.t === "rota") PAL.geri = null; // sayfa değişir: odak yeni sayfanın başlığına (render) gider
+  palKapat();
+  o.git();
+}
+
+return { palKapat, palAc };
+}
