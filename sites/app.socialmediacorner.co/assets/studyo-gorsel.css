@@ -11,7 +11,6 @@
 body[data-studyo=gorsel] main#icerik{max-width:none;padding-top:0;padding-inline:0}
 body[data-studyo=gorsel] main#icerik .st-bas{max-width:none;margin:0;padding:var(--s4) var(--st-kenar) var(--s3)}
 body[data-studyo=gorsel] main#icerik noscript .not{display:block;margin:var(--s3) var(--st-kenar)}
-body[data-studyo=gorsel] main#icerik .st-alt-bilgi{max-width:none;margin:0;padding:var(--s4) var(--st-kenar) var(--s5);border-top:1px solid var(--line);background:var(--bg)}
 @media (min-width:769px){
   body[data-studyo=gorsel] main#icerik{padding-bottom:0}
 }

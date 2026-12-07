@@ -141,7 +141,7 @@
 #uy-kart .uy-tik .ikon{width:12px;height:12px}
 #uy-kart .uy-eylem{display:flex;flex-wrap:wrap;align-items:center;justify-items:initial;gap:var(--s1b) var(--s3);min-width:0}
 #uy-kart .uy-yakin{max-width:none;text-align:left}
-#uy-kart .uy-plan{white-space:nowrap}
+#uy-kart .uy-plan{display:inline-flex;align-items:center;min-height:var(--ck-hit,24px);white-space:nowrap}
 
 /* --- tuval --- */
 #icerik .st-onizle{display:flex;flex-direction:column;padding:var(--lk-tuval);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1.5px) 0 0/16px 16px}
@@ -188,8 +188,6 @@
 #li-medya .ipucu{grid-column:1 / -1}
 #li-arac{align-self:center;width:auto;max-width:100%;padding:var(--s1b);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-2)}
 
-/* alt bilgi tuval sütununda */
-#icerik>.st-alt-bilgi{max-width:none;margin:0;padding:var(--g2) var(--lk-tuval) var(--g3)}
 
 @media (min-width:769px){
   #uy-kart .uy-eylem .btn{min-height:var(--kontrol-k);padding:0 var(--s3);font-size:var(--fs-13)}
@@ -201,13 +199,10 @@
   #icerik>.st-izgara{display:contents}
   #icerik #uy-kart{grid-row:1}
   #icerik .st-onizle{grid-column:2;grid-row:2}
-  #icerik>.st-alt-bilgi{grid-row:3}
   #form.st-yaz{grid-column:1;grid-row:1 / -1;align-self:start;position:sticky;top:var(--st-ust);height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));padding:0 var(--lk-k);border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   body:has(>.bant:not([hidden])) #form.st-yaz{height:calc(100vh - var(--st-ust) - 28px - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - 28px - var(--cerez-h,0px))}
   #form .st-sayfa-bas{position:sticky;top:0;z-index:var(--ck-z-ust);margin:0 calc((0 - var(--k-1)) * var(--lk-k));padding:var(--s3) var(--lk-k) var(--s-px11);border-bottom:1px solid var(--line);background:var(--surface)}
   #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc((0 - var(--k-1)) * var(--lk-k)) 0;padding:var(--s3) var(--lk-k);border-top:1px solid var(--line);background:var(--surface)}
-  /* alt bilgi dar tuval sütununda: şirket kartları tek satıra sığsın (çekirdek 176px tabanı 5. kartı alta atıyor) */
-  #icerik>.st-alt-bilgi .cg-liste{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
 }
 /* dar ekranda çekirdek sonuç/hata/duvar başlığına kaydırır (block:start); yapışkan üst çubuğun altında kalmasın */
 #sonuc-baslik,#hata-baslik,#duvar-baslik{scroll-margin-top:calc(var(--st-ust,48px) + var(--g2,16px))}

@@ -16,6 +16,8 @@ function goster(r){
   var m=r&&r.month||{},ay=m.linkedin_blog,vg=m.video_gorsel;
   if(r&&r.trial_ended===true){yaz(T('Deneme bitti','Trial ended'),T('14 günlük ücretsiz denemen sona erdi; taslakların hesabında duruyor. Plan için bizimle iletişime geç.','Your 14-day free trial has ended; your drafts stay in your account. Contact us for a plan.'),'0');return}
   if(!ay||ay.limit==null){belirsiz();return}
+  /* Faz 3: limit 0 = plana dahil değil */
+  if(+ay.limit===0){yaz(T('Planınıza dahil değil','Not included in your plan'),T(AD.linkedin_blog+' planınıza dahil değil.','Your plan doesn’t include '+AD.linkedin_blog+'.'),'0',AD.linkedin_blog);return}
   if(r.plan==='demo'){
     var dk=Math.max(0,(ay.limit|0)-(ay.used|0)),son='';
     if(typeof r.trial_ends_at==='string'){try{var dt=new Date(r.trial_ends_at);if(!isNaN(dt))son=dt.toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){}}

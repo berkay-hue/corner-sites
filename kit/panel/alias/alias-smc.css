@@ -193,7 +193,7 @@
     --dokunma-ana: 52px;
     --kontrol-k: 28px;
     --satir: 44px;
-    --rail-en: 224px;
+    --rail-en: 256px;
     --yaz-en: 360px;
     --kademe: 30ms;
     --z-taban: 0;
@@ -237,11 +237,11 @@
   --kagit-ic:16px;--alan:12px;--yigin:16px;--etiket-ara:6px;
 }
 :root{--kb-ray:var(--rail-en);--kb-satir:32px;--kb-kontrol:32px;--kb-ic:20px;--st-kenar:24px;--st-icerik-max:1280px;--st-icerik-orta:1120px;--st-icerik-dar:880px}
-@media (max-width:1023px){:root{--kb-ray:var(--rail-dar)}}
-@media (min-width:1024px) and (max-height:800px) and (pointer:fine){:root{--kb-satir:28px}}
+@media (max-width:1279px){:root{--kb-ray:var(--rail-dar)}}
+@media (min-width:1280px) and (max-height:800px) and (pointer:fine){:root{--kb-satir:28px}}
 @media (pointer:coarse){:root{--kb-satir:44px;--kb-kontrol:44px}}
-@media (max-width:768px){:root{--st-kenar:16px;--kb-satir:44px;--kb-kontrol:44px}}
-@media (max-width:768px){:root{--kontrol:44px;--kontrol-k:44px;--kontrol-b:48px}}
+@media (max-width:860px){:root{--st-kenar:16px;--kb-satir:44px;--kb-kontrol:44px}}
+@media (max-width:860px){:root{--kontrol:44px;--kontrol-k:44px;--kontrol-b:48px}}
 :root:has(.st-ust,.au){--dialog-en:480px}
 
 :root{--ck-z-geri:-1;--ck-z-ic:1;--ck-z-ust:2;--ck-z-yuzen:5;--ck-z-yapiskan-alt:9;--ck-z-perde:11;--ck-z-cekmece:12;--ck-z-atla:20;--ck-z-bildirim:30;--ck-z-side-ust:41}
