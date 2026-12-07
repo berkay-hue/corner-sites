@@ -1361,6 +1361,8 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* T20 doğrulama: sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */
 .adm-tbl td.adm-cu{white-space:normal} /* T20 P3: ad ve e-posta kırpılmaz, sarar (860'ta "Deniz Aksoy · Kuzeyçam E…" yerine tam ad) */
 .adm-n{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
+.adm-s{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)} /* T26: ad ve şirket ikisi de varsa şirket kendi satırında (Berkay onayı, seçenek a); kırpma yok */
+.adm-s+.adm-e{grid-row:3}
 .adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)} /* @ sonrası <wbr> (yonetim.js); alan adı da sığmazsa harf arasından */
 @media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}}
 /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */

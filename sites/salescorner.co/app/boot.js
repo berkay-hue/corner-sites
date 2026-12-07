@@ -3,7 +3,7 @@
 (function(){var done=false;function fail(){if(done)return;var a=document.getElementById('app'),b=a&&a.querySelector('.boot');if(!b)return;done=true;
 /* HTML dizesi yerine öğeler (kit lint html-enjeksiyon): metinler textContent ile yazılır. */
 function el(t,c,yazi){var n=document.createElement(t);n.className=c;if(yazi)n.textContent=yazi;return n;}
-var f=el('div','boot-f'),btn=el('button','btn btn-p','Yeniden dene');f.setAttribute('role','alert');btn.type='button';
+var f=el('div','boot-f'),btn=el('button','btn btn-p','Tekrar dene');f.setAttribute('role','alert');btn.type='button';
 f.appendChild(el('p','boot-t','Bir şeyler ters gitti'));f.appendChild(el('p','boot-p','Panel yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.'));f.appendChild(btn);
 btn.addEventListener('click',function(){location.reload()});
 b.setAttribute('aria-label','Panel yüklenemedi');while(b.firstChild)b.removeChild(b.firstChild);b.appendChild(f);}

@@ -95,12 +95,13 @@ async function pageAdmin() {
     const satir = r => {
       const [dt, dc] = admDurum(r, now);
       const adSir = [r.ad, r.sirket].filter(Boolean).join(" · ");
+      const ust = r.ad || r.sirket || "", sirSatir = r.ad && r.sirket ? r.sirket : "";
       const ku = Object.entries(r.kullanim || {});
       const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
       const kuUzun = ku.map(([k, v]) => `${mad(k) || k}\u00a0${v}`).join(", "); // T15 P3: dar ekranda satır "· Mesaj…" diye ayraçla başlamaz; ad ile sayı ayrılmaz
       const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${esc(r.email)}</span>` : `<b>${esc(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span><span>${esc([r.son_giris ? `Son giriş ${fmtDT(r.son_giris)}` : "", `${mad("takip")}: ${r.takip_adet ?? 0}`].filter(Boolean).join(" · "))}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}${r.kapali && r.kapali_neden ? `<span>Kapatma nedeni: ${esc(r.kapali_neden)}</span>` : ""}</div><div class="menu-sep"></div>
         <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
-      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n">${adSir ? esc(adSir) : epKir(r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}<span class="adm-e">${adSir ? epKir(r.email) : "Ad / şirket girilmemiş"}</span></div></td>
+      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n">${ust ? esc(ust) : epKir(r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}${sirSatir ? `<span class="adm-s">${esc(sirSatir)}</span>` : ""}<span class="adm-e">${ust ? epKir(r.email) : "Ad / şirket girilmemiş"}</span></div></td>
     <td data-l="Durum"><span class="pill ${dc}">${esc(dt)}</span></td>
     <td data-l="Plan">${r.plan ? `<span class="chip">${esc(planAd(r))}</span>` : "—"}</td>
     <td class="adm-ck" data-l="Kayıt">${fmtDk(r.kayit)}</td>
