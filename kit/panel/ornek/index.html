@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)">
+<title>Fırsatlar · Corner Panel Kiti örneği</title>
+<script src="../js/tema-boot.js" data-anahtar="ck_ornek_tema" data-menu-anahtar="ck_ornek_menu"></script>
+<link rel="icon" href="data:,"><!-- örnekte ikon yok: tarayıcının /favicon.ico 404 isteğini önler; uygulamada kendi ikonunuzu verin -->
+<link rel="preload" href="../fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../marka/marka-sales.css" data-marka="sales">
+<link rel="stylesheet" href="../marka/marka-smc.css" data-marka="smc" disabled>
+<link rel="stylesheet" href="../marka/marka-brandcorner.css" data-marka="brand" disabled>
+<link rel="stylesheet" href="../bilesenler.css">
+<link rel="stylesheet" href="ornek.css">
+<script src="../js/bilesenler.js" defer></script>
+<script src="ornek.js" defer></script>
+</head>
+<body>
+<svg class="ck-gizli" aria-hidden="true" focusable="false">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-kapat" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ara" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-zil" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-ozet" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-firsat" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></symbol>
+  <symbol id="i-kisi" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-teklif" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+  <symbol id="i-rapor" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="i-ayar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-daralt" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 4v16M16 10l-2 2 2 2"/></symbol>
+  <symbol id="i-asagi" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-arti" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-indir" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-cop" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-kalem" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></symbol>
+  <symbol id="i-kilit" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-uyari" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-bos" viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></symbol>
+  <symbol id="i-yasak" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></symbol>
+  <symbol id="i-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></symbol>
+  <symbol id="i-sirala" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></symbol>
+  <symbol id="i-daha" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+</svg>
+
+<a class="ck-atla" href="#ana">Ana içeriğe geç</a>
+
+<div class="ck-kabuk">
+  <header class="ck-ust">
+    <div class="ck-ust__marka">
+      <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon ck-ust__menu" data-ck-cekmece aria-label="Menüyü aç"><svg class="ck-ikon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="ck-ust__logo" href="#ana"><span class="ck-logo-isaret" aria-hidden="true">S</span><span class="ck-ust__logo-metin">Sales Corner</span></a>
+    </div>
+    <div class="ck-ust__orta">
+      <button type="button" class="ck-ara" id="ara-ac" data-ck-modal-ac="ara-modal" aria-keyshortcuts="/" aria-label="Ara (kısayol /)">
+        <svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-ara"/></svg>
+        <span class="ck-ara__metin">Fırsat, kişi veya şirket ara</span>
+        <kbd class="ck-kbd">/</kbd>
+      </button>
+    </div>
+    <div class="ck-ust__sag">
+      <span class="ck-ipucu-kap">
+        <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Bildirimler, 3 okunmamış"><svg class="ck-ikon" aria-hidden="true"><use href="#i-zil"/></svg></button>
+        <span class="ck-ipucu ck-ipucu--alt ck-ipucu--son">Bildirimler (3 okunmamış)</span>
+      </span>
+      <div class="ck-acilir">
+        <button type="button" class="ck-kullanici" data-ck-acilir data-ck-perf="menu" aria-label="Hesap menüsü: Ayşe Işık">
+          <span class="ck-avatar" aria-hidden="true">AI</span>
+          <span class="ck-kullanici__ad" aria-hidden="true">Ayşe Işık</span>
+          <svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-asagi"/></svg>
+        </button>
+        <div class="ck-acilir__panel" id="hesap-paneli">
+          <div class="ck-acilir__bas">
+            <strong>Ayşe Işık</strong>
+            <span class="ck-meta">ayse@isikgida.com.tr · Yönetici</span>
+          </div>
+          <hr class="ck-acilir__ayrac">
+          <div class="ck-acilir__bolum">
+            <span class="ck-meta" id="tema-etiket">Tema</span>
+            <div class="ck-seg ck-seg--tam" role="radiogroup" aria-labelledby="tema-etiket" data-ck-tema>
+              <button type="button" role="radio" aria-checked="false" data-deger="acik">Açık</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="koyu">Koyu</button>
+              <button type="button" role="radio" aria-checked="true" data-deger="sistem">Sistem</button>
+            </div>
+          </div>
+          <hr class="ck-acilir__ayrac">
+          <ul class="ck-acilir__liste">
+            <li><a class="ck-acilir__oge" href="#profil"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kisi"/></svg>Profil</a></li>
+            <li><a class="ck-acilir__oge" href="#ayarlar"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-ayar"/></svg>Hesap ayarları</a></li>
+            <li><button type="button" class="ck-acilir__oge" data-ck-modal-ac="kisayol-modal"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-bilgi"/></svg>Klavye kısayolları</button></li>
+          </ul>
+          <hr class="ck-acilir__ayrac">
+          <ul class="ck-acilir__liste">
+            <li><button type="button" class="ck-acilir__oge ck-acilir__oge--tehlike" id="cikis">Çıkış yap</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="ck-yan" aria-label="Ana menü">
+    <div class="ck-yan__kapat">
+      <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-ck-cekmece aria-label="Menüyü kapat"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kapat"/></svg></button>
+    </div>
+    <div class="ck-yan__grup">
+      <h2 class="ck-yan__baslik" id="m-genel">Genel</h2>
+      <ul class="ck-yan__liste" aria-labelledby="m-genel">
+        <li><a class="ck-yan__oge" href="#ozet" data-ipucu="Özet"><svg class="ck-ikon" aria-hidden="true"><use href="#i-ozet"/></svg><span class="ck-yan__metin">Özet</span></a></li>
+        <li><a class="ck-yan__oge" href="#ana" aria-current="page" data-ipucu="Fırsatlar"><svg class="ck-ikon" aria-hidden="true"><use href="#i-firsat"/></svg><span class="ck-yan__metin">Fırsatlar</span><span class="ck-rozet ck-yan__sayac">24</span></a></li>
+        <li><a class="ck-yan__oge" href="#kisiler" data-ipucu="Kişiler"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kisi"/></svg><span class="ck-yan__metin">Kişiler</span></a></li>
+      </ul>
+    </div>
+    <div class="ck-yan__grup">
+      <h2 class="ck-yan__baslik" id="m-satis">Satış</h2>
+      <ul class="ck-yan__liste" aria-labelledby="m-satis">
+        <li><a class="ck-yan__oge" href="#teklifler" data-ipucu="Teklifler"><svg class="ck-ikon" aria-hidden="true"><use href="#i-teklif"/></svg><span class="ck-yan__metin">Teklifler</span></a></li>
+        <li><a class="ck-yan__oge" href="#raporlar" data-ipucu="Raporlar"><svg class="ck-ikon" aria-hidden="true"><use href="#i-rapor"/></svg><span class="ck-yan__metin">Raporlar</span></a></li>
+      </ul>
+    </div>
+    <div class="ck-yan__grup ck-yan__alt">
+      <ul class="ck-yan__liste">
+        <li><a class="ck-yan__oge" href="#ayarlar" data-ipucu="Ayarlar"><svg class="ck-ikon" aria-hidden="true"><use href="#i-ayar"/></svg><span class="ck-yan__metin">Ayarlar</span></a></li>
+        <li><button type="button" class="ck-yan__oge ck-yan__daralt" data-ck-daralt data-ipucu="Menüyü daralt"><svg class="ck-ikon" aria-hidden="true"><use href="#i-daralt"/></svg><span class="ck-yan__metin">Menüyü daralt</span></button></li>
+      </ul>
+    </div>
+  </nav>
+  <div class="ck-scrim" aria-hidden="true"></div>
+
+  <main class="ck-ana" id="ana" tabindex="-1">
+    <div class="ck-ana__ic">
+
+      <div class="ck-sayfa-bas">
+        <div class="ck-sayfa-bas__metin">
+          <nav class="ck-iz" aria-label="Konum">
+            <ol>
+              <li><a href="#ozet">Satış</a></li>
+              <li><span aria-current="page">Fırsatlar</span></li>
+            </ol>
+          </nav>
+          <h1 class="ck-sayfa-bas__baslik">Fırsatlar</h1>
+          <p class="ck-sayfa-bas__alt">Bu çeyrekte 24 açık fırsat var; 3'ü bu hafta kapanış bekliyor.</p>
+        </div>
+        <div class="ck-sayfa-bas__eylem">
+          <button type="button" class="ck-btn ck-btn--ikincil ck-btn--b" id="disa-aktar"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-indir"/></svg>Dışa aktar</button>
+          <button type="button" class="ck-btn ck-btn--birincil ck-btn--b" data-ck-modal-ac="yeni-modal" data-ck-birincil><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-arti"/></svg>Yeni fırsat</button>
+        </div>
+      </div>
+
+      <section aria-labelledby="kpi-b">
+        <h2 class="ck-gizli" id="kpi-b">Özet göstergeler</h2>
+        <dl class="ck-kpi-grup">
+          <div class="ck-kpi ck-kpi--ana">
+            <dt class="ck-kpi__etiket">Açık fırsat tutarı</dt>
+            <dd class="ck-kpi__deger">₺1.284.500</dd>
+            <dd class="ck-kpi__degisim"><span class="ck-kpi__yon ck-kpi__yon--artis">↑ %12,4</span> geçen çeyreğe göre</dd>
+          </div>
+          <div class="ck-kpi">
+            <dt class="ck-kpi__etiket">Kazanma oranı</dt>
+            <dd class="ck-kpi__deger">%31</dd>
+            <dd class="ck-kpi__degisim"><span class="ck-kpi__yon ck-kpi__yon--azalis">↓ 2 puan</span> geçen çeyreğe göre</dd>
+          </div>
+          <div class="ck-kpi">
+            <dt class="ck-kpi__etiket">Ortalama kapanış</dt>
+            <dd class="ck-kpi__deger">18 gün</dd>
+            <dd class="ck-kpi__degisim">Hedef 21 gün</dd>
+          </div>
+          <div class="ck-kpi">
+            <dt class="ck-kpi__etiket">Bu hafta kapanacak</dt>
+            <dd class="ck-kpi__deger">3</dd>
+            <dd class="ck-kpi__degisim"><span class="ck-rozet ck-rozet--uyari">1 gecikmede</span></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="liste-b" class="ck-bolum">
+        <div class="ornek-satir">
+          <h2 class="ck-bolum-baslik" id="liste-b">Açık fırsatlar</h2>
+          <div class="ck-seg" role="radiogroup" aria-label="Aşama filtresi" id="asama-filtre">
+            <button type="button" role="radio" aria-checked="true" data-deger="hepsi">Tümü</button>
+            <button type="button" role="radio" aria-checked="false" data-deger="Teklif" data-ck-perf="filtre">Teklif</button>
+            <button type="button" role="radio" aria-checked="false" data-deger="Görüşme">Görüşme</button>
+            <button type="button" role="radio" aria-checked="false" data-deger="Kazanıldı">Kazanıldı</button>
+          </div>
+        </div>
+        <div class="ck-tablo-kap">
+          <table class="ck-tablo ck-tablo--kart" id="firsat-tablo">
+            <caption class="ck-gizli">Açık fırsatlar; sütun başlıklarıyla sıralanabilir</caption>
+            <thead>
+              <tr data-etiket="Sırala:">
+                <th scope="col" aria-sort="none"><button type="button">Fırsat <svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-sirala"/></svg></button></th>
+                <th scope="col">Aşama</th>
+                <th scope="col" class="ck-sayi" aria-sort="none"><button type="button">Tutar <svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-sirala"/></svg></button></th>
+                <th scope="col">Sahip</th>
+                <th scope="col">Son işlem</th>
+                <th scope="col" class="ck-tablo__eylem"><span class="ck-gizli">İşlemler</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-asama="Teklif">
+                <td class="ck-tablo__ana" data-etiket="Fırsat">Işık Gıda yıllık lisans<span class="ck-tablo__ikincil">Işık Gıda A.Ş. · İzmir</span></td>
+                <td data-etiket="Aşama"><span class="ck-rozet"><span class="ck-rozet__nokta ck-rozet__nokta--ileri" aria-hidden="true"></span>Teklif</span></td>
+                <td class="ck-sayi" data-etiket="Tutar" data-deger="240000">₺240.000</td>
+                <td data-etiket="Sahip">Ayşe Işık</td>
+                <td data-etiket="Son işlem"><span class="ck-meta">2 gün önce</span></td>
+                <td class="ck-tablo__eylem" data-etiket="İşlemler">
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Düzenle: Işık Gıda yıllık lisans"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kalem"/></svg></button>
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-sil aria-label="Sil: Işık Gıda yıllık lisans"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-cop"/></svg></button>
+                </td>
+              </tr>
+              <tr data-asama="Görüşme">
+                <td class="ck-tablo__ana" data-etiket="Fırsat">Güneş Ağı saha ekibi<span class="ck-tablo__ikincil">Güneş Ağı Ltd. · Ankara</span></td>
+                <td data-etiket="Aşama"><span class="ck-rozet"><span class="ck-rozet__nokta ck-rozet__nokta--erken" aria-hidden="true"></span>Görüşme</span></td>
+                <td class="ck-sayi" data-etiket="Tutar" data-deger="96500">₺96.500</td>
+                <td data-etiket="Sahip">Şükrü Öğüt</td>
+                <td data-etiket="Son işlem"><span class="ck-meta">bugün 10:42</span></td>
+                <td class="ck-tablo__eylem" data-etiket="İşlemler">
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Düzenle: Güneş Ağı saha ekibi"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kalem"/></svg></button>
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-sil aria-label="Sil: Güneş Ağı saha ekibi"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-cop"/></svg></button>
+                </td>
+              </tr>
+              <tr data-asama="Kazanıldı">
+                <td class="ck-tablo__ana" data-etiket="Fırsat">İstanbul Çağrı Merkezi genişletme paketi ve ek kullanıcılar<span class="ck-tablo__ikincil">Çağrı Hizmetleri San. ve Tic. A.Ş. · İstanbul</span></td>
+                <td data-etiket="Aşama"><span class="ck-rozet ck-rozet--ok">Kazanıldı</span></td>
+                <td class="ck-sayi" data-etiket="Tutar" data-deger="1284500">₺1.284.500</td>
+                <td data-etiket="Sahip">İpek Ağaoğlu</td>
+                <td data-etiket="Son işlem"><span class="ck-meta">3 Ara 2026</span></td>
+                <td class="ck-tablo__eylem" data-etiket="İşlemler">
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Düzenle: İstanbul Çağrı Merkezi genişletme paketi"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kalem"/></svg></button>
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-sil aria-label="Sil: İstanbul Çağrı Merkezi genişletme paketi"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-cop"/></svg></button>
+                </td>
+              </tr>
+              <tr data-asama="Teklif">
+                <td class="ck-tablo__ana" data-etiket="Fırsat">Çınar Lojistik pilot<span class="ck-tablo__ikincil">Çınar Lojistik · Bursa</span></td>
+                <td data-etiket="Aşama"><span class="ck-rozet"><span class="ck-rozet__nokta ck-rozet__nokta--ileri" aria-hidden="true"></span>Teklif</span></td>
+                <td class="ck-sayi" data-etiket="Tutar" data-deger="18000">₺18.000</td>
+                <td data-etiket="Sahip">Ayşe Işık</td>
+                <td data-etiket="Son işlem"><span class="ck-meta">1 hafta önce</span></td>
+                <td class="ck-tablo__eylem" data-etiket="İşlemler">
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Düzenle: Çınar Lojistik pilot"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kalem"/></svg></button>
+                  <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-sil aria-label="Sil: Çınar Lojistik pilot"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-cop"/></svg></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="ck-gizli ck-tablo-durum" role="status"></p>
+          <div class="ck-durum" id="filtre-bos" hidden>
+            <span class="ck-durum__ikon" aria-hidden="true"><svg class="ck-ikon"><use href="#i-bos"/></svg></span>
+            <p class="ck-durum__baslik">Bu filtreye uyan fırsat yok</p>
+            <p class="ck-durum__metin">Filtreyi kaldırın ya da yeni bir fırsat ekleyin.</p>
+            <div class="ck-durum__eylem"><button type="button" class="ck-btn ck-btn--ikincil" id="filtre-temizle">Filtreyi kaldır</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ck-kart" aria-labelledby="kit-ayar-b">
+        <div class="ck-kart__bas"><h2 class="ck-kart__baslik" id="kit-ayar-b">Kit önizleme ayarları</h2></div>
+        <div class="ck-kart__govde ornek-ayarlar">
+          <div class="ck-alan">
+            <span class="ck-etiket" id="marka-e">Marka</span>
+            <div class="ck-seg" role="radiogroup" aria-labelledby="marka-e" id="marka-sec">
+              <button type="button" role="radio" aria-checked="true" data-deger="sales">Sales</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="smc">SMC</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="brand">Brand</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="notr">Nötr</button>
+            </div>
+          </div>
+          <div class="ck-alan">
+            <span class="ck-etiket" id="tema-e2">Tema</span>
+            <div class="ck-seg" role="radiogroup" aria-labelledby="tema-e2" data-ck-tema>
+              <button type="button" role="radio" aria-checked="false" data-deger="acik">Açık</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="koyu">Koyu</button>
+              <button type="button" role="radio" aria-checked="true" data-deger="sistem">Sistem</button>
+            </div>
+          </div>
+          <div class="ck-alan">
+            <span class="ck-etiket" id="yog-e">Yoğunluk</span>
+            <div class="ck-seg" role="radiogroup" aria-labelledby="yog-e" id="yogunluk-sec">
+              <button type="button" role="radio" aria-checked="true" data-deger="rahat">Rahat</button>
+              <button type="button" role="radio" aria-checked="false" data-deger="sik">Sık</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ck-kart" aria-labelledby="detay-b">
+        <div class="ck-kart__bas">
+          <h2 class="ck-kart__baslik" id="detay-b">Işık Gıda yıllık lisans</h2>
+          <span class="ck-rozet ck-rozet--marka"><span class="ck-rozet__nokta" aria-hidden="true"></span>Öncelikli</span>
+        </div>
+        <div class="ck-sekmeler">
+          <div class="ck-sekmeler__liste" role="tablist" aria-label="Fırsat ayrıntıları">
+            <button type="button" class="ck-sekme" role="tab" id="t-genel" aria-controls="p-genel" aria-selected="true">Genel</button>
+            <button type="button" class="ck-sekme" role="tab" id="t-aktivite" aria-controls="p-aktivite" aria-selected="false" data-ck-perf="sekme">Aktivite <span class="ck-rozet">12</span></button>
+            <button type="button" class="ck-sekme" role="tab" id="t-not" aria-controls="p-not" aria-selected="false">Notlar</button>
+            <button type="button" class="ck-sekme" role="tab" id="t-dosya" aria-controls="p-dosya" aria-selected="false">Dosyalar</button>
+            <button type="button" class="ck-sekme" role="tab" id="t-teklif" aria-controls="p-teklif" aria-selected="false">Teklifler</button>
+            <button type="button" class="ck-sekme" role="tab" id="t-sozlesme" aria-controls="p-sozlesme" aria-selected="false">Sözleşmeler</button>
+            <button type="button" class="ck-sekme" role="tab" id="t-gecmis" aria-controls="p-gecmis" aria-selected="false">Değişiklik geçmişi</button>
+          </div>
+        </div>
+        <div class="ck-kart__govde">
+          <div class="ck-sekme-panel" role="tabpanel" id="p-genel" aria-labelledby="t-genel">
+            <p class="ck-satir-metin">Karar verici: Satın alma müdürü. Bütçe onaylandı, teknik değerlendirme 12 Aralık'ta.</p>
+          </div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-aktivite" aria-labelledby="t-aktivite" hidden><p class="ck-satir-metin">Son 30 günde 12 aktivite: 5 e-posta, 4 arama, 3 toplantı.</p></div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-not" aria-labelledby="t-not" hidden><p class="ck-satir-metin">Henüz not yok.</p></div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-dosya" aria-labelledby="t-dosya" hidden><p class="ck-satir-metin">2 dosya: teklif.pdf, sunum.pdf</p></div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-teklif" aria-labelledby="t-teklif" hidden><p class="ck-satir-metin">1 teklif gönderildi.</p></div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-sozlesme" aria-labelledby="t-sozlesme" hidden><p class="ck-satir-metin">Sözleşme taslağı hazırlanmadı.</p></div>
+          <div class="ck-sekme-panel" role="tabpanel" id="p-gecmis" aria-labelledby="t-gecmis" hidden><p class="ck-satir-metin">Tutar 3 Aralık'ta ₺220.000'den ₺240.000'ye güncellendi.</p></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="durum-b" class="ck-bolum">
+        <h2 class="ck-bolum-baslik" id="durum-b">Durumlar</h2>
+        <div class="ck-izgara">
+          <article class="ck-kart" aria-labelledby="d1">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d1">Boş</h3></div>
+            <div class="ck-durum">
+              <span class="ck-durum__ikon" aria-hidden="true"><svg class="ck-ikon"><use href="#i-bos"/></svg></span>
+              <p class="ck-durum__baslik">Henüz teklif yok</p>
+              <p class="ck-durum__metin">Bir fırsattan teklif oluşturduğunuzda burada listelenir.</p>
+              <div class="ck-durum__eylem"><button type="button" class="ck-btn ck-btn--ikincil">Teklif oluştur</button></div>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="d2">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d2">Yükleniyor</h3></div>
+            <div class="ck-kart__govde" aria-busy="true" aria-describedby="d2-durum">
+              <p class="ck-gizli" id="d2-durum" role="status">Fırsatlar yükleniyor</p>
+              <span class="ck-iskelet ck-iskelet--baslik ck-iskelet--w60"></span>
+              <span class="ck-iskelet ck-iskelet--metin"></span>
+              <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span>
+              <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="d3">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d3">Hata</h3></div>
+            <div class="ck-durum ck-durum--hata" id="hata-durum">
+              <span class="ck-durum__ikon" aria-hidden="true"><svg class="ck-ikon"><use href="#i-uyari"/></svg></span>
+              <p class="ck-durum__baslik">Fırsatlar yüklenemedi</p>
+              <p class="ck-durum__metin">Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</p>
+              <div class="ck-durum__eylem"><button type="button" class="ck-btn ck-btn--ikincil" id="tekrar-dene">Tekrar dene</button></div>
+              <p class="ck-durum__kod">Hata kodu: AG-503</p>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="d4">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d4">Kısmi veri</h3></div>
+            <div class="ck-kart__govde">
+              <div class="ck-uyari ck-uyari--uyari" role="status">
+                <svg class="ck-ikon" aria-hidden="true"><use href="#i-uyari"/></svg>
+                <div class="ck-uyari__govde">
+                  <p class="ck-uyari__baslik">LinkedIn verisi 2 gündür güncellenmedi</p>
+                  <p class="ck-uyari__metin">Diğer kaynaklar güncel; LinkedIn sütunları 4 Aralık itibarıyla.</p>
+                  <div class="ck-uyari__eylem"><button type="button" class="ck-btn ck-btn--ikincil">Bağlantıyı yenile</button></div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="d5">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d5">İzin yok</h3></div>
+            <div class="ck-durum ck-durum--izin">
+              <span class="ck-durum__ikon" aria-hidden="true"><svg class="ck-ikon"><use href="#i-yasak"/></svg></span>
+              <p class="ck-durum__baslik">Bu raporu görme yetkiniz yok</p>
+              <p class="ck-durum__metin">Erişim gerekiyorsa hesap yöneticiniz Mehmet Çelik'e yazın.</p>
+              <div class="ck-durum__eylem"><button type="button" class="ck-btn ck-btn--ikincil">Erişim iste</button></div>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="d6">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="d6">Kilitli (plan)</h3></div>
+            <div class="ck-kilitli">
+              <div class="ck-kart__govde" inert>
+                <span class="ck-iskelet ck-iskelet--kpi ck-iskelet--w40"></span>
+                <span class="ck-iskelet ck-iskelet--metin"></span>
+                <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w80"></span>
+                <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w60"></span>
+                <span class="ck-iskelet ck-iskelet--metin ck-iskelet--w40"></span>
+              </div>
+              <div class="ck-kilit-kart ck-durum ck-durum--kilit">
+                <span class="ck-durum__ikon" aria-hidden="true"><svg class="ck-ikon"><use href="#i-kilit"/></svg></span>
+                <p class="ck-durum__baslik">Tahmin raporu Pro planda</p>
+                <p class="ck-durum__metin">Kapanış tahmini ve çeyrek hedefi için planınızı yükseltin.</p>
+                <div class="ck-durum__eylem"><a class="ck-btn ck-btn--ikincil" href="#planlar">Planları gör</a></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="bil-b" class="ck-bolum">
+        <h2 class="ck-bolum-baslik" id="bil-b">Bileşenler</h2>
+        <div class="ck-izgara">
+          <article class="ck-kart" aria-labelledby="b1">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="b1">Düğmeler</h3></div>
+            <div class="ck-kart__govde">
+              <div class="ck-btn-grup">
+                <button type="button" class="ck-btn ck-btn--birincil">Kaydet</button>
+                <button type="button" class="ck-btn ck-btn--ikincil">Vazgeç</button>
+                <button type="button" class="ck-btn ck-btn--hayalet">Taslak</button>
+                <button type="button" class="ck-btn ck-btn--tehlike" id="arsivle">Tümünü arşivle</button>
+              </div>
+              <p class="ck-meta">Birincil (dolgu) düğme görünür alanda en fazla bir tane; diğer eylemler ikincil ya da hayalet.</p>
+              <div class="ck-btn-grup">
+                <button type="button" class="ck-btn ck-btn--ikincil ck-btn--b" id="yukle-dugme">Kaydet ve gönder</button>
+                <button type="button" class="ck-btn ck-btn--ikincil ck-btn--b" disabled>Pasif</button>
+                <button type="button" class="ck-btn ck-btn--tehlike-metin ck-btn--b">Hesabı kapat</button>
+              </div>
+              <div class="ck-btn-grup">
+                <span class="ck-ipucu-kap">
+                  <button type="button" class="ck-btn ck-btn--ikincil ck-btn--ikon" aria-label="Düzenle"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-kalem"/></svg></button>
+                  <span class="ck-ipucu">Düzenle</span>
+                </span>
+                <span class="ck-ipucu-kap">
+                  <button type="button" class="ck-btn ck-btn--ikincil ck-btn--ikon" aria-label="Diğer işlemler"><svg class="ck-ikon ck-ikon--k" aria-hidden="true"><use href="#i-daha"/></svg></button>
+                  <span class="ck-ipucu">Diğer işlemler</span>
+                </span>
+                <span class="ck-meta">İkon düğmelerinde ipucu: üzerine gelin ya da Tab ile odaklanın; Esc gizler.</span>
+              </div>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="b2">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="b2">Rozetler ve uyarılar</h3></div>
+            <div class="ck-kart__govde">
+              <div class="ck-btn-grup">
+                <span class="ck-rozet">Taslak</span>
+                <span class="ck-rozet ck-rozet--ok">Kazanıldı</span>
+                <span class="ck-rozet ck-rozet--uyari">Gecikmede</span>
+                <span class="ck-rozet ck-rozet--hata">Kaybedildi</span>
+                <span class="ck-rozet"><span class="ck-rozet__nokta ck-rozet__nokta--erken" aria-hidden="true"></span>Görüşme</span>
+                <span class="ck-rozet"><span class="ck-rozet__nokta ck-rozet__nokta--ileri" aria-hidden="true"></span>Teklif</span>
+                <span class="ck-rozet ck-rozet--marka">Yeni</span>
+              </div>
+              <div class="ck-uyari ck-uyari--ok">
+                <svg class="ck-ikon" aria-hidden="true"><use href="#i-bilgi"/></svg>
+                <div class="ck-uyari__govde"><p class="ck-uyari__baslik">Senkron tamamlandı</p><p class="ck-uyari__metin">142 kişi güncellendi.</p></div>
+              </div>
+              <div class="ck-uyari ck-uyari--hata">
+                <svg class="ck-ikon" aria-hidden="true"><use href="#i-uyari"/></svg>
+                <div class="ck-uyari__govde"><p class="ck-uyari__baslik">Ödeme alınamadı</p><p class="ck-uyari__metin">Kartın süresi dolmuş. Fatura bilgilerini güncelleyin.</p></div>
+              </div>
+              <progress class="ck-ilerleme" max="100" value="64" aria-label="Çeyrek hedefi: yüzde 64">%64</progress>
+            </div>
+          </article>
+          <article class="ck-kart" aria-labelledby="b3">
+            <div class="ck-kart__bas"><h3 class="ck-kart__baslik" id="b3">Geri bildirim</h3></div>
+            <div class="ck-kart__govde">
+              <p class="ck-satir-metin">Geri alınabilen işlemde onay sorusu yerine "Geri al" bildirimi; geri alınamayan toplu işlemde onay penceresi.</p>
+              <div class="ck-btn-grup">
+                <button type="button" class="ck-btn ck-btn--ikincil" id="toast-dugme">Bildirim göster</button>
+                <button type="button" class="ck-btn ck-btn--ikincil" id="toast-hata">Hata bildirimi</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="ck-alt" aria-label="Hızlı menü">
+    <a class="ck-alt__oge" href="#ozet"><svg class="ck-ikon" aria-hidden="true"><use href="#i-ozet"/></svg><span>Özet</span></a>
+    <a class="ck-alt__oge" href="#ana" aria-current="page"><svg class="ck-ikon" aria-hidden="true"><use href="#i-firsat"/></svg><span>Fırsatlar</span></a>
+    <a class="ck-alt__oge" href="#kisiler"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kisi"/></svg><span>Kişiler</span></a>
+    <a class="ck-alt__oge" href="#teklifler"><svg class="ck-ikon" aria-hidden="true"><use href="#i-teklif"/></svg><span>Teklifler</span></a>
+    <button type="button" class="ck-alt__oge" data-ck-cekmece><svg class="ck-ikon" aria-hidden="true"><use href="#i-menu"/></svg><span>Menü</span></button>
+  </nav>
+</div>
+
+<dialog class="ck-modal" id="yeni-modal" aria-labelledby="yeni-b">
+  <form class="ck-modal__ic" id="yeni-form" method="dialog" novalidate data-ck-dogrula>
+    <div class="ck-modal__bas">
+      <h2 class="ck-modal__baslik" id="yeni-b">Yeni fırsat</h2>
+      <div class="ck-btn-grup">
+        <span class="ck-ipucu-kap">
+          <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" aria-label="Zorunlu alanlar hakkında"><svg class="ck-ikon" aria-hidden="true"><use href="#i-bilgi"/></svg></button>
+          <span class="ck-ipucu">Ad ve tutar zorunlu; diğerleri isteğe bağlı.</span>
+        </span>
+        <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-ck-modal-kapat aria-label="Kapat"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kapat"/></svg></button>
+      </div>
+    </div>
+    <div class="ck-modal__govde">
+      <div class="ck-alan">
+        <label class="ck-etiket" for="f-ad">Fırsat adı</label>
+        <input class="ck-girdi" id="f-ad" name="ad" required minlength="3" autocomplete="off" placeholder="Örn. Işık Gıda yıllık lisans">
+      </div>
+      <div class="ck-form__satir">
+        <div class="ck-alan">
+          <label class="ck-etiket" for="f-tutar">Tutar (₺)</label>
+          <input class="ck-girdi" id="f-tutar" name="tutar" type="number" inputmode="decimal" min="0" required>
+        </div>
+        <div class="ck-alan">
+          <label class="ck-etiket" for="f-asama">Aşama</label>
+          <span class="ck-secim">
+            <select class="ck-girdi" id="f-asama" name="asama">
+              <option>Görüşme</option>
+              <option>Teklif</option>
+              <option>Kazanıldı</option>
+            </select>
+          </span>
+        </div>
+      </div>
+      <div class="ck-alan">
+        <label class="ck-etiket" for="f-eposta">Karar verici e-postası <span class="ck-etiket__ek">(isteğe bağlı)</span></label>
+        <input class="ck-girdi" id="f-eposta" name="eposta" type="email" autocomplete="email" aria-describedby="f-eposta-y">
+        <p class="ck-yardim" id="f-eposta-y">Teklif bu adrese gönderilir.</p>
+      </div>
+      <div class="ck-alan">
+        <label class="ck-etiket" for="f-not">Not</label>
+        <textarea class="ck-girdi" id="f-not" name="not" maxlength="500"></textarea>
+      </div>
+      <label class="ck-onay"><input type="checkbox" name="hatirlat" checked> Kapanış tarihinde bana hatırlat</label>
+    </div>
+    <div class="ck-modal__ayak">
+      <button type="button" class="ck-btn ck-btn--ikincil ck-btn--b" data-ck-modal-kapat>Vazgeç</button>
+      <button type="submit" class="ck-btn ck-btn--birincil ck-btn--b" value="kaydet">Fırsatı kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ck-modal" id="ara-modal" aria-labelledby="ara-b">
+  <form class="ck-modal__ic" method="dialog" role="search">
+    <div class="ck-modal__bas">
+      <h2 class="ck-modal__baslik" id="ara-b">Ara</h2>
+      <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-ck-modal-kapat aria-label="Kapat"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kapat"/></svg></button>
+    </div>
+    <div class="ck-modal__govde">
+      <div class="ck-alan">
+        <label class="ck-etiket" for="ara-girdi">Fırsat, kişi veya şirket</label>
+        <input class="ck-girdi" id="ara-girdi" type="search" autocomplete="off" aria-describedby="ara-sonuc" autofocus>
+        <p class="ck-yardim" id="ara-sonuc" role="status">Türkçe karakter fark etmez: "isik" yazınca "Işık" bulunur.</p>
+      </div>
+      <ul class="ornek-sonuc" id="ara-liste"></ul>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ck-modal" id="kisayol-modal" aria-labelledby="kisayol-b">
+  <div class="ck-modal__ic">
+    <div class="ck-modal__bas">
+      <h2 class="ck-modal__baslik" id="kisayol-b">Klavye kısayolları</h2>
+      <button type="button" class="ck-btn ck-btn--hayalet ck-btn--ikon" data-ck-modal-kapat aria-label="Kapat"><svg class="ck-ikon" aria-hidden="true"><use href="#i-kapat"/></svg></button>
+    </div>
+    <div class="ck-modal__govde">
+      <dl class="ornek-kisayol">
+        <dt><kbd class="ck-kbd">/</kbd></dt><dd>Aramayı aç</dd>
+        <dt><kbd class="ck-kbd">Esc</kbd></dt><dd>Pencere, menü veya ipucunu kapat</dd>
+        <dt><kbd class="ck-kbd">←</kbd> <kbd class="ck-kbd">→</kbd></dt><dd>Sekme ve seçenek grupları arasında geç</dd>
+        <dt><kbd class="ck-kbd">Home</kbd> <kbd class="ck-kbd">End</kbd></dt><dd>İlk / son seçenek</dd>
+      </dl>
+    </div>
+  </div>
+</dialog>
+
+<div class="ck-toast-bolge" role="region" aria-label="Bildirimler"></div>
+</body>
+</html>

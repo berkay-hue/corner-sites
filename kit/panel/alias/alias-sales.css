@@ -1,0 +1,168 @@
+/*
+ * Corner Panel Kiti — Sales Corner takma ad köprüsü (sürüm 1.3.0)
+ * Eski app.css adlarını (--fg, --acc, --h-ctl …) kit token'larına bağlar. Böylece app.css'teki binlerce
+ * kural yeniden yazılmadan kit renklerini, temalarını ve dokunmatik ölçülerini alır.
+ *
+ * Geçiş sırası (ENTEGRASYON.md §3):
+ *   1) tokens.css + marka/marka-sales.css + bu dosya app.css'ten ÖNCE yüklenir.
+ *   (Numaralar ENTEGRASYON §3 adımlarına denk: 1) = adım 2, 2) = adım 4'ün ölçümü, 3) = adım 4'ün silme kısmı.)
+ *   2) node kit/panel/kontrol/alias-fark.mjs → 0 kapı hatası olmalı (işaretsiz fark yok, eksik alias yok).
+ *      Varsayılan: --tokens sites/salescorner.co/app/tokens.css --kurallar sites/salescorner.co/app/app.css (Tur 3 #29).
+ *   3) app/tokens.css'teki :root / :root,.odm / :root[data-theme=koyu],:root[data-sistem=koyu]… TOKEN bloklarını
+ *      sil (app.css kuralları kalır; @font-face satırları kit fonts.css'e devredilir).
+ *      Katmansız app.css token tanımları bu katmanı ezdiği için 3. adım yapılmadan hiçbir şey değişmez:
+ *      geçiş güvenli ve geri alınabilir.
+ *   4) .odm (iyzico kutusu) her temada açık kalmalı: ".odm{…}" bloğu sabit açık değerlerle kalır
+ *      (":root,.odm" seçicisinden ".odm" ayrı bloğa alınır; ENTEGRASYON §3).
+ *   Medya sorgusu içindeki ezmeler (ör. @media … { :root { --px: 24px } }) app.css'te KALIR: katmansız
+ *   oldukları için bu katmanı ezerler, duyarlı davranış değişmez.
+ *
+ * Kit token'larına bağlananlarda koyu tema YAZILMAZ: var() olduğu için tema değişince kendiliğinden izler.
+ * Kitte karşılığı olmayan uygulamaya özel değerler en alttaki "uygulama-özel" bloklarında, iki koyu blok
+ * birebir aynı (elle koyu + sistem koyu).
+ *
+ * "FARK" = eski çözülmüş değerden bilerek ayrılan satır; gerekçe yorumda. Eski ↔ yeni değerlerin güncel
+ * tablosu elle tutulmaz (app.css değiştikçe kayar): node kit/panel/kontrol/alias-fark.mjs üretir.
+ * Kontrast oranları kontrol/kontrast.mjs ile ölçülmüştür (WCAG 2.2 SC 1.4.3 metin ≥ 4.5:1, SC 1.4.11 ≥ 3:1).
+ */
+@layer alias {
+  :root {
+    /* ---- Yüzey + metin ---- */
+    --surface: var(--ck-surface);      /* FARK: koyu taban kit nötr paletine geçer (tüm markalarda tek koyu yüzey) */
+    --surface-2: var(--ck-surface-2);  /* FARK: kit yüzey basamağı (açıkta 1 birim, koyuda kit paleti) */
+    --surface-3: var(--ck-surface-3);  /* FARK: kit yüzey basamağı */
+    --chrome: var(--ck-surface-2);     /* FARK: çerçeve zemini = kit surface-2 */
+    --pop: var(--ck-raised);           /* FARK: koyu açılır yüzey kit "raised" değeri */
+    --fg: var(--ck-fg);                /* FARK: koyu metin kit paleti (≈ aynı ton) */
+    --fg-2: var(--ck-fg-2);            /* FARK: koyu ikincil metin kit paleti (≈ aynı ton) */
+    --mute: var(--ck-mute);            /* FARK: --ck-sel ve surface-2 üstünde de ≥ 4.5:1 kalan sönük metin */
+    --soft: var(--ck-faint);           /* FARK: koyu değer kit paleti (yalnız süs; metin için kullanılmaz) */
+    --line: var(--ck-line);            /* FARK: kit ayırıcı çizgisi (süs; kontrol kenarı --ck-line-ctrl ≥ 3:1) */
+    --line-strong: var(--ck-line-strong); /* FARK: eski açık #7b8597 surface-2 üstünde 3.50:1 sınırda; kit ≥ 3:1 her yüzeyde */
+
+    /* ---- Vurgu ---- */
+    --acc: var(--ck-brand);
+    --acc-hover: var(--ck-brand-hover);
+    --acc-ink: var(--ck-brand-ink);
+    --acc-text: var(--ck-brand-text);  /* FARK: tek amber metin token'ı, tüm yüzeylerde ≥ 4.5:1 */
+    --acc-mark: var(--ck-brand-mark);  /* FARK: seçili çizgi / grafik kenarı, yüzeylerde ≥ 3:1 */
+    --acc-soft: var(--ck-brand-soft);
+    --acc-soft-hover: var(--ck-brand-soft-hover);
+    --acc-on-soft: var(--ck-brand-on-soft);
+    --focus: var(--ck-focus);          /* odak her markada nötr mavi (Sales P12'den beri aynı değer) */
+    --ring: 0 0 0 var(--ck-focus-w) var(--ck-focus); /* FARK: yarı saydam amber halka → 3:1 geçen düz halka */
+
+    /* ---- Durum ---- */
+    --ok: var(--ck-ok);                /* FARK: eski #15803d ok-soft üstünde 4.76:1; kit 5.55:1 (surface-2'de de ≥ 4.5) */
+    --ok-soft: var(--ck-ok-soft);      /* FARK: koyu değer kit paleti */
+    --ok-on-soft: var(--ck-ok-on-soft);
+    --warn: var(--ck-warn);            /* FARK: Sales marka uyarısı #b93d0b, warn-soft üstünde 5.08:1 */
+    --warn-soft: var(--ck-warn-soft);  /* FARK: kit uyarı zemini */
+    --warn-on-soft: var(--ck-warn-on-soft); /* FARK: koyu değer kit paleti */
+    --bad: var(--ck-bad);              /* FARK: eski #dc2626 bad-soft üstünde 4.41:1 (< 4.5); kit 5.24:1 */
+    --bad-soft: var(--ck-bad-soft);    /* FARK: koyu değer kit paleti */
+    --bad-on-soft: var(--ck-bad-on-soft); /* FARK: kit değeri, bad-soft üstünde ≥ 4.5:1 */
+    --bad-fill: var(--ck-danger-bg);   /* FARK: kit tehlike dolgusu (koyuda açık dolgu + koyu metin --ck-danger-fg); app kurallarında kullanılmıyor */
+    --bad-soft-hover: var(--ck-bad-soft-hover);
+    --toast-bg: var(--ck-toast-bg);    /* FARK: koyu değer kit paleti (ters zemin) */
+    --toast-fg: var(--ck-toast-fg);    /* FARK: koyu değer kit paleti */
+    --ok-ico: var(--ck-toast-ok);      /* FARK: koyu toast'ta kit yeşili, toast zemininde ≥ 3:1 (SC 1.4.11) */
+    --err-ico: var(--ck-toast-bad);    /* FARK: koyu toast'ta kit kırmızısı, toast zemininde ≥ 3:1 */
+    --scrim: var(--ck-scrim);          /* FARK: açık temada örtü .40 → .45 (kit tek örtü değeri) */
+    --sh: 0 0 #0000;                   /* FARK: kart gölgesi kalkar, kenar çizgisi yeter (kit kartları gölgesiz; STANDART §1.5) */
+    --sh-2: var(--ck-sh-2);            /* FARK: kit gölge ölçeğinin 2. basamağı (iki katman → tek katman) */
+    --sh-pop: var(--ck-sh-2), 0 0 0 1px var(--ck-line); /* FARK: kit gölge ölçeği (sh-2) + kit çizgisi */
+    --sh-l: var(--sh-pop);             /* FARK: --sh-pop ile aynı */
+    --nav-hint: color-mix(in srgb, var(--ck-fg) 20%, transparent); /* FARK: metin renginden türetilir; koyuda %18 → %20 */
+    --nav-hint-0: color-mix(in srgb, var(--ck-fg) 0%, transparent);
+    --bg: var(--ck-bg);                /* FARK: sayfa zemini kit rampası (beyaz → yüzeyden bir adım koyu; Tur 3 #21/#22) */
+    --link: var(--ck-link);            /* FARK: Sales markası: açıkta mürekkep, koyuda amber bağlantı (marka-sales) */
+    --link-line: var(--ck-link-cizgi); /* FARK: alt çizgi marka işareti rengi (Tur 2 #18) */
+    --meter: var(--ck-fg-2);           /* FARK: --fg-2 ile aynı kit tonu */
+    --info: var(--ck-info);
+    --info-soft: var(--ck-info-soft);
+    --info-on-soft: var(--ck-info-on-soft);
+    --tonal: var(--ck-surface-3);      /* FARK: tonlu düğme zemini = kit surface-3 (--surface-3 ile aynı kayma) */
+
+    /* ---- Ölçü ---- */
+    --r-s: var(--ck-r);                /* 6 */
+    --r: var(--ck-r-md);               /* FARK: 10 → 8 (kit köşe ölçeği 4/6/8/12) */
+    --r-l: var(--ck-r-lg);             /* 12 */
+    --h-ctl: var(--ck-h-md);           /* 40; dokunmatikte 44 */
+    --h-ctl-s: var(--ck-h-sm);         /* 32; dokunmatikte 44 */
+    --h-row: var(--ck-row);            /* FARK: 44 sabit → 40 rahat / 32 sık / 48 dokunmatik */
+    --bar: var(--ck-bar);              /* FARK: 52 → 48 */
+    --side: var(--ck-side);            /* FARK: 232 → 256 */
+    --side-rail: var(--ck-rail);       /* FARK: 60 → 56 */
+    --side-dar: var(--ck-s64);         /* 64 (dar menü genişliği) */
+    --px: var(--ck-s32);               /* 32; 24/16 ezmeleri app.css medya sorgularında kalır */
+
+    /* ---- Tipografi ---- */
+    --ff: var(--ck-font);              /* FARK: ölçü eşlenmiş "Inter Fallback" eklendi (font yüklenirken kayma azalır) */
+    --ff-h: var(--ck-font-baslik);     /* FARK: Inter Tight 700 → Inter (kit 3 ağırlık / 6 dosya; Tur 3 #26) */
+    --fs-page: var(--ck-fs-24);
+    --lh-page: var(--ck-lh-24);
+    --fs-h2: var(--ck-fs-20);
+    --lh-h2: var(--ck-lh-20);
+    --fs-h3: var(--ck-fs-16);
+    --lh-h3: var(--ck-lh-16);
+    --fs-body: var(--ck-fs-14);
+    --lh-body: var(--ck-lh-14);
+    --fs-meta: var(--ck-fs-13);
+    --lh-meta: var(--ck-lh-13);        /* 20 */
+    --fs-micro: var(--ck-fs-12);
+    --lh-micro: var(--ck-lh-12);
+    --fs-stat: var(--fs-h2);
+    --lh-stat: var(--lh-h2);
+    --fw-400: var(--ck-fw-normal);
+    --fw-500: var(--ck-fw-orta);
+    --fw-600: var(--ck-fw-kalin);
+    --fw-700: var(--ck-fw-baslik);     /* FARK: 700 → 600; kitte 700 dosyası yok, sahte kalın yasak (Tur 3 #26) */
+    --tr-baslik: var(--ck-tr-baslik);  /* FARK: -0.012 → -0.019em (Inter 24 px dinamik metrik; Inter Tight kalktı, Tur 3 #26) */
+    --tr-bolum: var(--ck-tr-bolum);    /* -0.017em */
+
+    /* ---- Hareket + katman ---- */
+    --ease: var(--ck-ease);            /* FARK: kit standart eğrisi (Carbon "productive standard") */
+    --t-1: var(--ck-t-1);              /* 70 ms; Sales ve kit aynı ölçek (Tur 3 #30) */
+    --t-2: var(--ck-t-2);              /* 110 */
+    --t-3: var(--ck-t-3);              /* 150 */
+    --t-4: var(--ck-t-4);              /* 240 */
+    --z-bar: var(--ck-z-bar);
+    --z-scrim: var(--ck-z-scrim);
+    --z-side: var(--ck-z-side);
+    --z-pop: var(--ck-z-acilir);
+    --z-toast: var(--ck-z-toast);      /* FARK: 60 → 70 (kit katman ölçeği) */
+    --z-yapiskan: var(--ck-z-yapiskan); /* FARK: 5 → 10 (kit ölçeği; --z-ust 2'nin üstünde kalır) */
+    --z-skip: var(--ck-z-skip);        /* FARK: 70 → 90; "içeriğe atla" toast ve ipucunun da üstünde (Tur 3 #34) */
+  }
+
+  /* ---- uygulama-özel: kitte karşılığı yok, değerler app/tokens.css'ten birebir ---- */
+  :root {
+    --logo-zemin: #fff;                /* müşteri logosu önizleme zemini: koyu mürekkepli logolar her temada görünür */
+    --acc-soft-line: #a87500;          /* .btn-t (tonlu düğme) kenarı */
+    --acc-press: #e69d00;              /* birincil düğme basılı (kitte basılı token'ı yok) */
+    --tonal-hover: #e3e7ee;            /* tonlu düğme üstüne gelme */
+    --tonal-press: #d6dce6;            /* tonlu düğme basılı */
+    --seo-zemin: #fff;                 /* SEO rapor çerçevesi her temada beyaz (rapor kendi açık stilini taşır) */
+    --olcu: 80ch;                      /* okuma satırı ölçüsü (WCAG 1.4.8 ≤ 80 karakter) */
+    --z-ust: 2;                        /* yerel üst katman (yapışkan başlıkların altında) */
+  }
+  /* Koyu: elle Koyu (data-theme=koyu), Sales Sistem modu (boot.js data-sistem=koyu) ve işletim sistemi koyu (@media). */
+  html[data-theme="koyu"], html[data-theme="dark"],
+  html[data-sistem="koyu"]:not([data-theme="acik"]):not([data-theme="light"]) {
+    --logo-zemin: #f4f6f9;
+    --acc-soft-line: #8f6a2a;
+    --acc-press: #ffd27a;
+    --tonal-hover: #29303c;
+    --tonal-press: #333b49;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="acik"]):not([data-theme="light"]) {
+      --logo-zemin: #f4f6f9;
+      --acc-soft-line: #8f6a2a;
+      --acc-press: #ffd27a;
+      --tonal-hover: #29303c;
+      --tonal-press: #333b49;
+    }
+  }
+}
