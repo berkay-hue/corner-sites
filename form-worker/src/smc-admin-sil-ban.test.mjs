@@ -257,7 +257,7 @@ test("IP yasağı: kayıt formu yoksa giriş denemesinden (auth_attempts) IP; IP
 test("arayüz: admin.html a18/a20 + IP yasakları bölümü; smc-admin.js yeni uçları çağırır, veri textContent ile", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const html = readFileSync(new URL("hesap/admin.html", site), "utf8"), js = readFileSync(new URL("assets/smc-admin.js", site), "utf8");
-  assert.match(html, /smc-admin\.css\?v=a\d+"/);
+  assert.match(html, /smc-admin\.css\?v=(?:a|f)\d+"/);
   assert.match(html, /smc-admin\.js\?v=a\d+"/);
   assert.match(html, /<h2>IP yasakları<\/h2><div id="ad-ipban"><\/div>/);
   for (const p of ["/verify-resend", "/ipban'", "/ipban-sil", "/delete'"]) assert.ok(js.includes(p), p);

@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=b1';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f1';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -253,8 +253,8 @@
     /* body yoksa (ör. giris-kapisi.js <head>'de yönlendirdi, eski belge yarım kaldı) bant kurulmaz */
     if(!d.body||d.querySelector('.ckb'))return;
     var bar=null,bosluk=null,simdi=null,donus=null,ro=null;
-    /* şerit çalışma alanının altına oturur: boşluk = şerit boyu; --cerez-h alta yapışan öğeler (üret çubuğu, bildirim) için */
-    function boy(){if(!bar||!bosluk||bar.hidden)return;var v=Math.ceil(bar.getBoundingClientRect().height);bosluk.style.height=v+'px';r.style.setProperty('--cerez-h',v+'px')}
+    /* şerit çalışma alanının altına oturur: boşluk = şerit boyu (CSS: .ckb-bosluk height:var(--ckb-h), boşluğun kendi özelliği; --cerez-h'yi studyo-kurgu.js şerit + 24 diye ezebilir); --cerez-h alta yapışan öğeler (üret çubuğu, bildirim) için */
+    function boy(){if(!bar||!bosluk||bar.hidden)return;var v=Math.ceil(bar.getBoundingClientRect().height);bosluk.style.setProperty('--ckb-h',v+'px');r.style.setProperty('--cerez-h',v+'px')}
     function kur2(){
       bar=el('section','ckb');bar.hidden=true;
       bar.setAttribute('aria-label',CT.label);

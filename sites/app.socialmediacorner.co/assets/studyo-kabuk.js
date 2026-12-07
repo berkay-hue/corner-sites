@@ -7,7 +7,7 @@ var d=document,root=d.documentElement,EN=root.lang==='en';
 function T(tr,en){return EN?en:tr}
 function $(s,k){return (k||d).querySelector(s)}
 function $$(s,k){return Array.prototype.slice.call((k||d).querySelectorAll(s))}
-function el(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function el(t,c,icerik){var e=d.createElement(t);if(c)e.className=c;if(icerik!=null)e.textContent=icerik;return e}
 function metaAl(n){var m=$('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():''}
 var API=metaAl('api-base').replace(/\/+$/,''),TS=metaAl('turnstile-sitekey'),T0=Date.now();
 var JETON_YOL=/^\/gen\/(linkedin|instagram|refine|blog|video|quota|stock\/use)$/,GOVDE_MAX=12288,STIL_MAX=3000,KONU_MAX=300;
@@ -49,10 +49,10 @@ var DUVAR={
     m:T('Bu sınır kötüye kullanıma karşı; aylık hakkın yerinde duruyor. Gece yarısı yeniden üretebilirsin.','This limit guards against abuse; your monthly allowance is untouched. You can generate again after midnight.'),
     d:[[T('Sınır','Limit'),T('hesap başına günlük','per account, per day')],[T('Yenilenme','Renews'),YEN],[T('Senden istenen','Asked of you'),T('hiçbir şey','nothing')]]},
   yakinda:{h:T('Çok yakında','Coming soon'),b:T('Çok yakında.','Coming soon.'),m:T('Araç henüz açılmadı. Açılınca haber verelim mi?','The tool isn’t open yet. Shall we let you know when it opens?'),d:[]},
-  /* A15: üretim yalnız girişli (401 login_required / quota login_required); KAYIT ve GIRIS duvarHazirla'da ?r= dönüş yoluyla bağlantı olur */
+  /* A15: üretim yalnız girişli (401 login_required / quota login_required); YENI_HESAP ve OTURUM_AC duvarHazirla'da ?r= dönüş yoluyla bağlantı olur */
   giris:{h:T('Üretmek için giriş yap','Sign in to generate'),b:T('Üretmek için ücretsiz kayıt ol ya da giriş yap.','Sign up for free or sign in to generate.'),
     m:T('Kayıtla 14 gün ücretsiz deneme başlar: 4 LinkedIn ve blog taslağı, 1 video ve görsel taslağı, 1 marka sesi. Girişten sonra bu sayfaya dönersin.','Signing up starts a 14-day free trial: 4 LinkedIn and blog drafts, 1 video and image draft, 1 brand voice. You’ll come back to this page after signing in.'),
-    d:[[T('Yeni misin?','New here?'),'KAYIT'],[T('Hesabın var mı?','Have an account?'),'GIRIS']]},
+    d:[[T('Yeni misin?','New here?'),'YENI_HESAP'],[T('Hesabın var mı?','Have an account?'),'OTURUM_AC']]},
   /* A15: deneme süresi bitti (403 trial_ended ya da quota trial_ended) */
   deneme:{h:T('Deneme bitti — plan için iletişime geç','Your trial has ended — contact us for a plan'),b:T('14 günlük ücretsiz denemen sona erdi.','Your 14-day free trial has ended.'),
     m:T('Taslakların hesabında duruyor. Üretmeye devam etmek için ekipten teklif al ya da planları karşılaştır.','Your drafts stay in your account. To keep generating, get a quote from the team or compare the plans.'),
@@ -336,9 +336,9 @@ function istekKur(){
   var q={anon:anonAl(),rid:D.rid||(D.rid=uuid()),t:Date.now()-T0,ts:'',hp:hp?hp.value:'',lang:dilAl(),topic:konuDeger(),sector:secili('sector')||'Genel',tone:secili('tone')||'samimi',ret:retAl()};
   if(hedef&&cfg.hedefMax){var g=hedef.value.replace(/\s+/g,' ').trim();if(g)q.goal=g}
   var ln=secili('length');if(ln)q.length=ln;
-  if(stil&&stil.value.trim())q.style=stil.value.trim();
+  if(stil&&stil.value.trim())q['style']=stil.value.trim();
   /* PLAN 1 · seçili marka sesi (smc-ses.js): örnek + kaçınılacak kelimeler style'a eklenir; #stil metni önce gelir, toplam ≤ STIL_MAX */
-  if(window.SMCSes&&SMCSes.stilAl){var sv=SMCSes.stilAl(STIL_MAX-(q.style?q.style.length+2:0));if(sv&&sv.style)q.style=(q.style?q.style+'\n\n':'')+sv.style}
+  if(window.SMCSes&&SMCSes.stilAl){var sv=SMCSes.stilAl(STIL_MAX-(q['style']?q['style'].length+2:0));if(sv&&sv['style'])q['style']=(q['style']?q['style']+'\n\n':'')+sv['style']}
   if(cfg.govde)cfg.govde(q);
   return q;
 }
@@ -358,13 +358,13 @@ var yukT=null,yukBas=0;
 function sureYaz(s){var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x}
 function yukBasla(){
   yukBas=Date.now();var me=$('#yuk-metin'),se=$('#yuk-sure'),bar=$('#d-yuk .st-ilerleme span'),liste=cfg.yuk||[],son=-1,beklenen=cfg.sure||20;
-  if(bar)bar.style.width='2%';
+  if(bar)bar.style.setProperty('--ilerleme','2%');
   function adim(){
     var s=Math.floor((Date.now()-yukBas)/1000),i=-1;
     liste.forEach(function(x,n){if(s>=x[0])i=n});
     if(i!==son&&i>=0&&me){son=i;me.textContent=T(liste[i][1],liste[i][2])}
     if(se)se.textContent=T('Geçen süre ','Elapsed ')+sureYaz(s)+(cfg.sureMetin?' · '+T(cfg.sureMetin[0],cfg.sureMetin[1]):'');
-    if(bar)bar.style.width=Math.min(94,Math.round(100*(1-Math.exp(-s/(beklenen*0.75)))))+'%';
+    if(bar)bar.style.setProperty('--ilerleme',Math.min(94,Math.round(100*(1-Math.exp(-s/(beklenen*0.75)))))+'%');
   }
   adim();clearInterval(yukT);yukT=setInterval(adim,1000);
 }
@@ -463,9 +463,9 @@ function duvarHazirla(sc){
   $('#duvar-baslik').textContent=v.h;$('#duvar-metin').textContent=(v.b+' '+v.m).replace(/\b3\b/g,String(D.cap||3));
   var dl=$('#duvar-dokum');dl.textContent='';dl.hidden=!v.d.length;
   var bt=tarihMetin(D.dSon);
-  v.d.forEach(function(x){var w=el('div'),dt=el('dt',null,x[0]),lk=/^(KAYIT|GIRIS)$/.test(x[1]),
+  v.d.forEach(function(x){var w=el('div'),dt=el('dt',null,x[0]),lk=/^(YENI_HESAP|OTURUM_AC)$/.test(x[1]),
       dd=el('dd',null,lk?'':x[1]==='BITIS'?(sc==='deneme'?(bt?T(bt+' tarihinde bitti','ended on '+bt):T('14 gün · bitti','14 days · ended')):(bt||T('14 gün sonunda','after 14 days'))):x[1]===YEN?yenMetin():x[0]===T('Kullandığın','Used')?D.cap+' / '+D.cap+T(' hak',' credits'):/^\/(fiyatlar|en\/pricing)$/.test(x[1])?'':x[1]);
-    if(lk){var g=el('a',null,x[1]==='KAYIT'?T('Ücretsiz kayıt ol','Sign up free'):T('Giriş yap','Sign in'));g.href=hesapYol(x[1]==='KAYIT');dd.appendChild(g)}
+    if(lk){var g=el('a',null,x[1]==='YENI_HESAP'?T('Ücretsiz kayıt ol','Sign up free'):T('Giriş yap','Sign in'));g.href=hesapYol(x[1]==='YENI_HESAP');dd.appendChild(g)}
     else if(!dd.textContent){var a=el('a',null,T('Planları karşılaştır','Compare plans'));a.href=x[1];dd.appendChild(a)}w.appendChild(dt);w.appendChild(dd);dl.appendChild(w)});
   var tsk=$('#duvar-taslak');if(tsk)tsk.hidden=!D.kartVar;
   var ik=$('#d-duvar .st-simge');if(ik)ik.classList.toggle('st-simge-uyari',sc!=='yakinda');
@@ -603,7 +603,7 @@ function formKur(){
    sayfa açılınca (3 günden yeniyse, aynı dil) geri gelir; ?taslak=<id> (EN ?draft=<id>) Geçmiş'teki taslağı açar (giriş gerekir).
    Görsel kurgusu (cfg.sonAl → media) POST /app/drafts/:id/media'ya gider; uç yoksa/hata verirse studyo-medya-<id>'de kalır (sessiz).
    Üretim ya da sayfanın bildirdiği iş sürerken (mesgulAyar) sayfadan çıkışta onay sorulur. Anahtarları çıkışta D (oturum) temizler. */
-var SON_GUN=3*864e5,aktarildi=false,mesgulNeden={},cikisOnay=0,medyaT={},medyaB={},medyaS={};
+var SON_GUN=3*864e5,aktarildi=false,mesgulNeden={},cikisOnay=0,cikisSoruluyor=false,medyaT={},medyaB={},medyaS={};
 function uretBitti(){if(cfg&&typeof cfg.uretBitti==='function')try{cfg.uretBitti()}catch(e){}}
 function sonAnah(){return 'studyo-son-'+(cfg&&cfg.kind||'')}
 function jsonOku(k){var v=depo(k);if(!v)return null;try{var j=JSON.parse(v);return j&&typeof j==='object'?j:null}catch(e){return null}}
@@ -690,7 +690,10 @@ function cikisKur(){
     var u;try{u=new URL(a.href,location.href)}catch(x){return}
     if(u.protocol!=='http:'&&u.protocol!=='https:')return;
     if(u.origin===location.origin&&u.pathname===location.pathname&&u.search===location.search)return;
-    if(window.confirm(CIKIS))cikisOnay=Date.now()+3000;else e.preventDefault()},true);
+    /* tarayıcının yerel onay penceresi yerine ck.onayla (CSP + kit): tıklama durdurulur, onaylanırsa bağlantıya gidilir; ck yoksa beforeunload uyarısı devralır */
+    var ck=window.ck;if(!ck||!ck.onayla)return;
+    e.preventDefault();if(cikisSoruluyor)return;cikisSoruluyor=true;var hedef=u.href;
+    ck.onayla({metin:CIKIS}).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;location.href=hedef}},function(){cikisSoruluyor=false})},true);
   window.addEventListener('pagehide',medyaHepsi);
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')medyaHepsi()});
 }

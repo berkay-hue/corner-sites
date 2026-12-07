@@ -141,10 +141,10 @@ function konuHata(m){
 }
 var sdE=0;
 function konuGuncelle(){
-  var n=konu.value.length,e=n>=300?2:n>=280?1:0;
+  var n=konu.value.length,esik=n>=300?2:n>=280?1:0;
   $('#konu-sayac').textContent=n+' / 300';
   /* tur-5 (F2): 280'de kalan, 300'de sınır; eşik geçilince birer kez duyurulur */
-  if(e!==sdE)$('#konu-sayac-duyuru').textContent=e>sdE?(e>1?'Sınıra ulaştın.':(300-n)+' karakter kaldı.'):'';sdE=e;
+  if(esik!==sdE)$('#konu-sayac-duyuru').textContent=esik>sdE?(esik>1?'Sınıra ulaştın.':(300-n)+' karakter kaldı.'):'';sdE=esik;
   $('#ornekler').hidden=konu.value.length>0;
   if(!konu.value)konu.removeAttribute('lang');
 }
@@ -696,7 +696,7 @@ if(ORNEK){
   /* ÖRNEK modu: bant görünür, sahte veri + durum seçici ornek.js'te */
   window.SMC={$:$,d:d,D:D,RM:RM,TONLAR:TONLAR,kopru:kopru,durdur:durdur,konuHata:konuHata,alanHata:alanHata,hedef:hedef,hedefHataEl:hedefHataEl,formNot:formNot,dlg:dlg,teklifKapat:teklifKapat,tForm:tForm,bForm:bForm,bTamam:bTamam,bRiza:bRiza,bRizaHata:bRizaHata,bEposta:bEposta,rizaYaz:rizaYaz,uretMesgul:uretMesgul,sonucGoster:sonucGoster,goster:goster,durum:durum,esle:esle,odakla:odakla,konu:konu,konuGuncelle:konuGuncelle,plSec:plSec,duvarGoster:duvarGoster,yukle:yukle,teklifAc:teklifAc,epostaBak:epostaBak,teklifBitti:teklifBitti,rizaHata:rizaHata,bekleBitti:bekleBitti,hataGoster:hataGoster,hashOku:hashOku,mockKur:function(f){mockFn=f},provKur:function(p){prov=p},ARAC:ARAC};
   var bant=$('#ornek-bant');if(bant)bant.hidden=false;
-  var os=d.createElement('script');os.src='/assets/ornek.js';d.body.appendChild(os);
+  var os=d.createElement('script');os.src='/assets/ornek.js';d.body.appendChild(os); /* lint-izin: yerel betik, yalnız ?ornek modunda sahte veri yükler */
 }else{
   /* GERÇEK mod: api-base doluysa worker'a bağlan. Açılışta Çok yakında (ya da araç önceden açık görüldüyse boş form, hak belli değil);
      /gen/quota başarılıysa araç açık, hak sayısı sunucudan; 503 not_ready ya da ağ/CORS hatasında Çok yakında + bekleme listesi kalır */

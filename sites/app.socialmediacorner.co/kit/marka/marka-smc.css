@@ -1,0 +1,68 @@
+/*
+ * Corner Panel Kiti — Social Media Corner markası (mor #5b3df5; birincil düğme mürekkep --eylem). (sürüm 1.3.0)
+ * Marka katmanı: --ck-brand* / --ck-btn* / --ck-link ezilir. --ck-focus marka EZMEZ (Tur 1 #36: odak
+ *   halkası seçili işaretten ayırt edilsin diye nötr mavi kalır; tokens.css). Durum token'ı (--ck-warn* vb.)
+ *   yalnız marka rengiyle çakışıyorsa ve gerekçesi yorumda yazılıysa ezilir (Sales: amber ↔ warn, Tur 1 #33).
+ * Kural: :root'ta ezilen HER token iki koyu blokta da yazılır (aksi halde marka katmanı
+ * kit'in koyu değerini ezer). İki koyu blok BİREBİR aynı olmalı. lint.mjs ikisini de denetler.
+ */
+@layer marka {
+  :root {
+    --ck-brand: #5b3df5;
+    --ck-brand-hover: #4a2be0;
+    --ck-brand-ink: #ffffff;
+    --ck-brand-text: #5b3df5;
+    --ck-brand-mark: #5b3df5;
+    --ck-brand-edge: #5b3df5;
+    --ck-brand-soft: #efebff;
+    --ck-brand-soft-hover: #e4ddff;
+    --ck-brand-on-soft: #3b23b8;
+    --ck-link: #4a2be0;
+    --ck-btn-bg: #18181b;         /* SMC --eylem: birincil düğme vurgudan ayrı */
+    --ck-btn-bg-hover: #27272a;
+    --ck-btn-fg: #ffffff;
+    --ck-btn-edge: #18181b;
+    /* SMC yazı yüzü Manrope (Tur 2 #25). @font-face + preload SMC'nin kendi dosyalarında KALIR
+       (assets/fonts, CSP font-src 'self'); kit fonts.css SMC'de yüklenmez. Font token'ı tema bağımsızdır →
+       koyu bloklara yazılmaz (lint marka-koyu yalnız renk token'larını ister). Inter'e özgü cv11/ss01 kapatılır. */
+    --ck-font: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --ck-font-baslik: var(--ck-font);
+    --ck-ff: normal;
+  }
+
+  html[data-theme="koyu"], html[data-theme="dark"] {
+    --ck-brand: #9d8cff;
+    --ck-brand-hover: #b3a6ff;
+    --ck-brand-ink: #120a33;
+    --ck-brand-text: #b3a6ff;
+    --ck-brand-mark: #9d8cff;
+    --ck-brand-edge: #9d8cff;
+    --ck-brand-soft: #221a45;
+    --ck-brand-soft-hover: #2c2259;
+    --ck-brand-on-soft: #cfc6ff;
+    --ck-link: #b3a6ff;
+    --ck-btn-bg: #f4f4f5;
+    --ck-btn-bg-hover: #ffffff;
+    --ck-btn-fg: #18181b;
+    --ck-btn-edge: #f4f4f5;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="acik"]):not([data-theme="light"]) {
+      --ck-brand: #9d8cff;
+      --ck-brand-hover: #b3a6ff;
+      --ck-brand-ink: #120a33;
+      --ck-brand-text: #b3a6ff;
+      --ck-brand-mark: #9d8cff;
+      --ck-brand-edge: #9d8cff;
+      --ck-brand-soft: #221a45;
+      --ck-brand-soft-hover: #2c2259;
+      --ck-brand-on-soft: #cfc6ff;
+      --ck-link: #b3a6ff;
+      --ck-btn-bg: #f4f4f5;
+      --ck-btn-bg-hover: #ffffff;
+      --ck-btn-fg: #18181b;
+      --ck-btn-edge: #f4f4f5;
+    }
+  }
+}

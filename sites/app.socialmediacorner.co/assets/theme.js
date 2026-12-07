@@ -4,4 +4,4 @@ try{if(localStorage.getItem('smc-ray')==='dar')r.classList.add('ray-dar')}catch(
 /* ?tema=koyu|acik (ya da #tema=…) ilk boyamadan önce uygulanır; dark/light da geçer */
 var m=/[?&#]tema=(koyu|acik|dark|light)(?![\w-])/.exec(location.search+location.hash);if(m)r.setAttribute('data-theme',m[1]==='koyu'||m[1]==='dark'?'dark':'light');
 /* A11-2: ortak panel davranışı (logo, hamburger, Corner Group bandı) — tek kez */
-if(!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=b1';s.defer=true;(document.head||r).appendChild(s)}})();
+if(!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f1';s.defer=true;(document.head||r).appendChild(s)}})(); /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */

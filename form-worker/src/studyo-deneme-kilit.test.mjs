@@ -73,10 +73,10 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "b1", "studyo-kabuk.js": "c1", "studyo-araclar.js": "c3", "studyo-araclar.css": "c3", "studyo-kurgu.js": "ap17", "studyo-medya.js": "ap9", "studyo-motor.js": "ap12",
-    "studyo-blog.js": "ap9", "studyo-linkedin.js": "m1", "smc-ses.js": "ap10", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "c1", "ust-hesap.js": "ap11", "studyo-hesap.css": "b1",
-    "panel.css": "b1", "studyo-kuyruk.css": "b2", "studyo-linkedin.css": "m1", "theme.js": "b1", "smc-admin.css": "a22",
+    "studyo.css": "f1", "studyo-kabuk.js": "f1", "studyo-araclar.js": "c3", "studyo-araclar.css": "f1", "studyo-kurgu.js": "f1", "studyo-medya.js": "ap9", "studyo-motor.js": "f1",
+    "studyo-blog.js": "f1", "studyo-linkedin.js": "f1", "smc-ses.js": "f1", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f1", "ust-hesap.js": "f1", "studyo-hesap.css": "f1",
+    "panel.css": "f1", "studyo-kuyruk.css": "f1", "studyo-linkedin.css": "f1", "theme.js": "f1", "smc-admin.css": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -110,7 +110,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const PANEL = oku("assets/panel.js"), TEMA = oku("assets/theme.js");
   assert.deepEqual(PANEL.match(/\/assets\/panel\.css[^'"]*/g), ["/assets/panel.css", "/assets/panel.css?v=" + beklenen["panel.css"]]);
   assert.ok(PANEL.includes(`link[rel="stylesheet"][href^="/assets/panel.css"]`));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=b1"]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=" + beklenen["theme.js"]]);
   assert.ok(TEMA.includes(`document.querySelector('script[src^="/assets/panel.js"]')`));
 });
 
