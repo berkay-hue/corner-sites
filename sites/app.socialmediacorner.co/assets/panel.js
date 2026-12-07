@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f1';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f2';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -103,7 +103,8 @@
     for(var i=0;i<l.length;i++){if(l[i].getClientRects().length)o.push(l[i])}
     return o;
   }
-  function kaydet(v){try{if(v)localStorage.setItem('smc-ray','dar');else localStorage.removeItem('smc-ray')}catch(e){}}
+  function darMi(){return r.getAttribute('data-menu')==='dar'}
+  function kaydet(v){if(window.ckMenu)ckMenu.kaydet(v);else if(v)r.setAttribute('data-menu','dar');else r.removeAttribute('data-menu')} /* kayıt kit tema-boot'ta (smc-ray) */
 
   /* Ray üç biçimde yaşar: ≥1024 sütun (b daraltır/genişletir, tercih smc-ray), 769–1023 ikon ray + soldan çekmece,
      ≤768 gizli + alttan sayfa (alt çubuktaki #st-fazla açar). Çekmece/sayfa açıkken ray bir iletişim kutusudur:
@@ -117,7 +118,7 @@
     function cekmece(){return r.classList.contains('pn-cekmece')}
     function gorunur(e){return !!(e&&e.getClientRects().length)}
     function basliklar(){
-      var dar=masa.matches?r.classList.contains('ray-dar'):(genisEkran.matches&&!cekmece());
+      var dar=masa.matches?darMi():(genisEkran.matches&&!cekmece());
       var l=rail.querySelectorAll('.st-link');
       for(var i=0;i<l.length;i++){
         var ad=l[i].querySelector('.st-link-ad');if(!ad)continue;
@@ -126,7 +127,7 @@
       }
     }
     function durum(){
-      var acik=masa.matches?!r.classList.contains('ray-dar'):cekmece();
+      var acik=masa.matches?!darMi():cekmece();
       var ad=masa.matches?(acik?T.daralt:T.genislet):(acik?T.kapat:T.ac);
       b.setAttribute('aria-expanded',acik?'true':'false');b.setAttribute('aria-label',ad);b.title=ad;
       if(fazla)fazla.setAttribute('aria-expanded',!masa.matches&&cekmece()?'true':'false');
@@ -162,7 +163,7 @@
       if(odak&&gorunur(h))h.focus();
     }
     b.addEventListener('click',function(){
-      if(masa.matches){var dar=r.classList.toggle('ray-dar');kaydet(dar);durum();return}
+      if(masa.matches){var dar=!darMi();kaydet(dar);durum();return}
       if(cekmece())kapat(true);else ac(b);
     });
     if(fazla)fazla.addEventListener('click',function(){if(cekmece())kapat(true);else ac(fazla)});

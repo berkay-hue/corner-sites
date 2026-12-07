@@ -62,7 +62,7 @@ function istek(yol,yontem){
 /* ---- menü ---- */
 function menuKur(){
   var b=$('#hesap-dugme'),m=$('#hesap-menu');if(!b||!m)return;
-  function ogeler(){return $$('a,button',m).filter(function(x){return x.getClientRects().length>0})}
+  function ogeler(){return $$('a,button',m).filter(function(x){return x.getClientRects().length>0&&!(x.getAttribute('role')==='radio'&&x.getAttribute('tabindex')==='-1')})}
   function ac(v,odak){
     m.hidden=!v;b.setAttribute('aria-expanded',v?'true':'false');
     if(v&&odak!==false){var o=ogeler();if(o.length)o[odak==='son'?o.length-1:0].focus()}
@@ -75,6 +75,7 @@ function menuKur(){
   d.addEventListener('click',function(e){if(!m.hidden&&!m.contains(e.target)&&!b.contains(e.target))ac(false,false)});
   d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){e.preventDefault();ac(false,false);b.focus()}});
   m.addEventListener('keydown',function(e){
+    if(e.defaultPrevented)return; /* tema seçici (radiogroup) okları kendisi işler */
     var o=ogeler(),i=o.indexOf(d.activeElement);if(!o.length)return;
     if(e.key==='ArrowDown'){e.preventDefault();o[(i+1)%o.length].focus()}
     else if(e.key==='ArrowUp'){e.preventDefault();o[(i-1+o.length)%o.length].focus()}
@@ -83,7 +84,7 @@ function menuKur(){
   });
   /* odak menü ve düğme dışına çıkınca (Tab/Shift+Tab) kapanır */
   m.addEventListener('focusout',function(e){var h=e.relatedTarget;if(h&&!m.contains(h)&&h!==b)ac(false,false)});
-  m.addEventListener('click',function(e){if(e.target.closest('a,button'))setTimeout(function(){ac(false,false)},0)});
+  m.addEventListener('click',function(e){if(e.target.closest('a,button')&&!e.target.closest('[role="radiogroup"]'))setTimeout(function(){ac(false,false)},0)});
 }
 
 /* ---- Stüdyo/Planlar: misafir ↔ üye ---- */

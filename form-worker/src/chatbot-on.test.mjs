@@ -53,7 +53,7 @@ for (const [p, dil, es] of [['chatbot.html', 'tr', '/en/chatbot'], ['en/chatbot.
     assert.match(s, new RegExp('<html[^>]*lang="' + dil + '"'));
     assert.match(s, /data-sayfa="chatbot"/);
     assert.match(s, /\/assets\/chatbot\.js\?v=(?:cb|f)\d+"/);
-    assert.match(s, /\/assets\/chatbot\.css\?v=(?:cb|f)1/);
+    assert.match(s, /\/assets\/chatbot\.css\?v=(?:cb1|f\d+)/);
     assert.match(s, /hreflang="tr" href="(?:https:\/\/app\.socialmediacorner\.co)?\/chatbot"/);
     assert.match(s, /hreflang="en" href="(?:https:\/\/app\.socialmediacorner\.co)?\/en\/chatbot"/);
     assert.ok(s.includes('href="' + es + '"'), 'dil değiştirici');

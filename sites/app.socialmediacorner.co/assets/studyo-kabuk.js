@@ -151,13 +151,13 @@ function kopyala(t,ok,fail){
 }
 
 /* ---- tema: ikon düğmesi; aria-label/title hedef eylemi söyler (aria-pressed yok), ikon data-tema-etkin'den ---- */
-var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-function etkinTema(){var a=root.getAttribute('data-theme');if(a==='dark'||a==='light')return a;return mq&&mq.matches?'dark':'light'}
+function etkinTema(){return (window.ckTema&&ckTema.koyuMu(document.documentElement.getAttribute('data-tema-secim'))?'dark':'light')}
 function temaYaz(){var b=$('#tema');if(!b)return;var k=etkinTema()==='dark',m=k?T('Açık temaya geç','Switch to light theme'):T('Koyu temaya geç','Switch to dark theme');
   b.removeAttribute('aria-pressed');b.setAttribute('data-tema-etkin',k?'dark':'light');b.setAttribute('aria-label',m);b.setAttribute('title',m)}
 function temaKur(){var b=$('#tema');if(!b)return;temaYaz();
-  b.addEventListener('click',function(){var t=etkinTema()==='dark'?'light':'dark';root.setAttribute('data-theme',t);depo('smc-tema',t);temaYaz()});
-  if(mq){var f=function(){temaYaz()};if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f)}}
+  /* kayıt kit tema-boot'ta (ck_tema); seçim değişince ck-tema olayı ikonu ve etiketi eşitler */
+  b.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkinTema()==='dark'?'acik':'koyu')});
+  document.addEventListener('ck-tema',temaYaz)}
 
 /* ---- hesap menüsü: aç/kapa, klavye ve misafir/üye görünümü assets/ust-hesap.js'te (A9a).
    Burada yalnız menüdeki "Marka sesi" kalır: smc-ses yalnız #ses-ac/#ses-nav bağlar; [data-ses] #ses-ac'e yönlendirilir ---- */
@@ -576,7 +576,7 @@ function aktarimAl(){
 /* ---- hash: #tema=…, #teklif ---- */
 function hashOku(){var h=location.hash.replace(/^#/,'');if(!h)return;
   h.split('&').forEach(function(kv){var a=kv.split('='),v;try{v=decodeURIComponent(a[1]||'')}catch(e){v=''}
-    if(a[0]==='tema'){v=v==='koyu'?'dark':v==='acik'?'light':v;if(v==='dark'||v==='light'){root.setAttribute('data-theme',v);temaYaz()}}
+    if(a[0]==='tema'){v=v==='koyu'?'dark':v==='acik'?'light':v;if((v==='dark'||v==='light')&&window.ckTema){ckTema.uygula(v==='dark'?'koyu':'acik');temaYaz()}}
     if(a[0]==='teklif')teklifAc('top',null);
   })}
 

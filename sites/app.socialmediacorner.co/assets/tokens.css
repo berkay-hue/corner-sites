@@ -123,14 +123,14 @@
 }
 
 /* Koyu tema: sistem tercihi (açık seçilmediyse) */
-@media (prefers-color-scheme:dark){
+@media screen and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#0c0c0e;--surface:#141417;--sunken:#1b1b1f;
     --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
     --ink-hover:#ffffff;
     --line:#27272c;--edge:#72727c;
     --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
-    --ok:#5fd4a0;--ok-soft:#0f2a20;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
+    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
     --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
     --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
     --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
@@ -139,20 +139,27 @@
     color-scheme:dark;
   }
 }
-/* Koyu tema: elle seçim (data-theme="dark") */
+/* Koyu tema: elle seçim (data-theme="dark"); ekranda — baskı her zaman açık */
+@media screen{
 :root[data-theme="dark"]{
   --bg:#0c0c0e;--surface:#141417;--sunken:#1b1b1f;
   --ink:#f4f4f5;--ink2:#c4c4cc;--ink3:#9c9ca6;
   --ink-hover:#ffffff;
   --line:#27272c;--edge:#72727c;
   --accent:#9d8cff;--accent-strong:#b9adff;--accent-soft:#1f1b3d;--on-accent:#0c0c0e;
-  --ok:#5fd4a0;--ok-soft:#0f2a20;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
+  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#f2c26b;--warn-soft:#2e2208;--danger:#ff8f85;--danger-soft:#3a1512;
   --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#b9adff;--ters-edge:#8a8a94;
   --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
   --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
   --tuval-nokta:#26262d;--segment-secili:#34343d;
   --sahne-bg:#060607;--sahne-yuzey:#121215;
   color-scheme:dark;
+}
+}
+
+/* Kontrast isteği: ipucu metni ikincile, çizgiler kenar tonuna; odak kalınlığı kit bloğundan (3px) */
+@media (prefers-contrast:more){
+  :root:root:root{--ink3:var(--ink2);--line:var(--edge);--cizgi-guclu:var(--edge)}
 }
 
 /* Ters blok bağlamı: odak halkası açık mor (§2.1) */
@@ -204,7 +211,7 @@
 @media (max-width:1279px){:root{--yaz-en:320px}}
 @media (min-width:1680px){:root{--yaz-en:400px}}
 @media (pointer:coarse){:root{--kontrol:44px;--kontrol-k:44px;--kontrol-b:48px}}
-@media (prefers-color-scheme:dark){
+@media screen and (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --yuk-1:0 1px 2px rgba(0,0,0,.5);
     --yuk-2:0 6px 16px -4px rgba(0,0,0,.6);
@@ -214,6 +221,7 @@
     --li-mavi:#70b5f9;
   }
 }
+@media screen{
 :root[data-theme="dark"]{
   --yuk-1:0 1px 2px rgba(0,0,0,.5);
   --yuk-2:0 6px 16px -4px rgba(0,0,0,.6);
@@ -221,6 +229,7 @@
   --yuzey-2:#18181c;--yuzey-hover:#232328;--cizgi-guclu:#36363d;
   --iskelet:var(--sunken);--iskelet-parlak:#232328;
   --li-mavi:#70b5f9;
+}
 }
 @media (forced-colors:active){
   :root:is(*,[data-theme]){

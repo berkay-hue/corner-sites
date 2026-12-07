@@ -280,10 +280,10 @@ function btn(cls,tr,p,f){var b=el('button','btn '+cls,t(tr,p),{type:'button'});i
 /* ---- tema, dil, ÖRNEK bağlantıları ---- */
 function temaKur(){
   var b=$('#tema');if(!b)return;
-  function etkin(){var a=root.getAttribute('data-theme');if(a==='dark'||a==='light')return a;return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+  function etkin(){return (window.ckTema&&ckTema.koyuMu(document.documentElement.getAttribute('data-tema-secim'))?'dark':'light')}
   function yaz(){var k=etkin()==='dark',m=k?(dil==='en'?'Switch to light theme':'Açık temaya geç'):(dil==='en'?'Switch to dark theme':'Koyu temaya geç');b.removeAttribute('aria-pressed');b.setAttribute('data-tema-etkin',k?'dark':'light');b.setAttribute('aria-label',m);b.setAttribute('title',m)}
-  b.addEventListener('click',function(){var v=etkin()==='dark'?'light':'dark';root.setAttribute('data-theme',v);try{localStorage.setItem('smc-tema',v)}catch(e){}yaz()});
-  if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',yaz)}
+  b.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkin()==='dark'?'acik':'koyu')});
+  document.addEventListener('ck-tema',yaz); /* kayıt kit tema-boot'ta (ck_tema) */
   yaz();
 }
 function dilKur(){$$('a[hreflang]').forEach(function(a){a.addEventListener('click',function(){try{localStorage.setItem('smc-dil',a.getAttribute('hreflang'))}catch(e){}})})}
@@ -588,7 +588,7 @@ function cikisKur(){$$('#cikis,#cikis-2').forEach(function(b){b.addEventListener
 function indir(veri,ad){try{var u=URL.createObjectURL(new Blob([JSON.stringify(veri,null,2)],{type:'application/json'})),a=el('a',null,null,{href:u,download:ad});d.body.appendChild(a);a.click();a.remove();zaman(function(){URL.revokeObjectURL(u)},1000);return true}catch(e){return false}}
 /* indirilen dosyaya bu tarayıcıdaki panel kayıtları da eklenir (this_browser). Yalnız izin listesi; oturum jetonu, notlar ve
    biletler asla. Her okuma try/catch, JSON değilse ham metin, değer başına ~20 KB'ta kesilir. */
-var IZINLI_TAM=['smc-ses-v1','smc-ses-secim','smc-kurgu-video','smc-kurgu-gorsel','smc-gorsel-video','smc-gorsel-gorsel','smc-gorsel-linkedin','smc-gorsel-blog','smc-anon','smc-tema','smc-dil','smc-ray','smc-cerez'],
+var IZINLI_TAM=['smc-ses-v1','smc-ses-secim','smc-kurgu-video','smc-kurgu-gorsel','smc-gorsel-video','smc-gorsel-gorsel','smc-gorsel-linkedin','smc-gorsel-blog','smc-anon','ck_tema','smc-tema','smc-dil','smc-ray','smc-cerez'],
     IZINLI_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-'],IZIN_MAX=20000;
 function buTarayici(){
   var o={note:dil==='en'?'Panel records kept in this device’s browser; not on our servers.':'Bu cihazın tarayıcısında tutulan panel kayıtları; sunucumuzda değil.',local:{},session:{}};
