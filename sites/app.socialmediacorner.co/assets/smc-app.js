@@ -538,8 +538,8 @@ function duvarGoster(scope,odak){
 /* ---- tema ---- */
 var temaBtn=$('#tema');
 function etkinTema(){return (window.ckTema&&ckTema.koyuMu(document.documentElement.getAttribute('data-tema-secim'))?'dark':'light')}
-function temaYaz(){var k=etkinTema()==='dark',m=k?'Açık temaya geç':'Koyu temaya geç';temaBtn.removeAttribute('aria-pressed');temaBtn.setAttribute('data-tema-etkin',k?'dark':'light');temaBtn.setAttribute('aria-label',m);temaBtn.setAttribute('title',m)}
-temaBtn.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkinTema()==='dark'?'acik':'koyu')});
+function temaYaz(){if(!temaBtn)return;var k=etkinTema()==='dark',m=k?'Açık temaya geç':'Koyu temaya geç';temaBtn.removeAttribute('aria-pressed');temaBtn.setAttribute('data-tema-etkin',k?'dark':'light');temaBtn.setAttribute('aria-label',m);temaBtn.setAttribute('title',m)}
+if(temaBtn)temaBtn.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkinTema()==='dark'?'acik':'koyu')});
 document.addEventListener('ck-tema',temaYaz); /* kayıt kit tema-boot'ta (ck_tema) */
 
 /* ---- e-posta doğrulama (ortak) ---- */

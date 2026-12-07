@@ -39,7 +39,6 @@
 /* --- tuval --- */
 #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{position:static;top:auto;min-width:0;padding:var(--s4);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}
 .bl-sayfa .st-onizle>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
-.bl-sayfa>.st-alt-bilgi{max-width:none;margin:0;padding:var(--s4) var(--st-kenar) var(--s6);border-top:1px solid var(--line)}
 
 @media (min-width:1024px){
   .st-icerik.bl-sayfa{padding:0}
@@ -49,7 +48,6 @@
   .bl-sayfa form.st-yaz{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
   .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4)}
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s6)}
-  .bl-sayfa>.st-alt-bilgi{padding:var(--s4) var(--s6) var(--s6)}
 }
 
 /* --- boş durum: kâğıt --- */

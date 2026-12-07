@@ -107,10 +107,10 @@ test("yan menü: araç sayfasında yol başlığı aracın adı, etkin öğe ken
   const ad = { "instagram-aciklama-uretici": "Instagram açıklaması", "reels-kanca-uretici": "Reels kancası", "en/instagram-caption-generator": "Instagram caption", "en/reels-hook-generator": "Reels hook" };
   for (const [s, a] of Object.entries(ad)) {
     const h = oku(s + ".html");
-    assert.ok(h.includes(`<span class="st-yol-sayfa">${a}</span>`), s + ": yol başlığı");
-    assert.ok(h.includes(`<a class="st-link" href="/${s}" aria-current="page">`), s + ": etkin öğe");
-    assert.equal(say(h, 'aria-current="page"'), 1, s + ": tek aria-current (alt sekmede LinkedIn işaretli kalmamalı)");
-    assert.ok(h.includes(`<span class="st-link-ad">${a}</span>`), s);
+    assert.ok(h.includes(`<li><span aria-current="page">${a}</span></li></ol></nav>`), s + ": konum izinin son öğesi");
+    assert.ok(h.includes(`<a class="st-link" href="/${s}" aria-current="page" data-ipucu="${a}" aria-label="${a}">`), s + ": etkin öğe");
+    assert.equal(say(h, 'aria-current="page"'), 2, s + ": yan menü + konum izi; alt sekmede LinkedIn işaretli kalmamalı");
+    assert.ok(h.includes(`<span class="st-link-ad ck-yan__metin">${a}</span>`), s);
   }
 });
 

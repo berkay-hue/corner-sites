@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Yönetim":"Admin","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Yönetim":"Admin","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
 "Demo · {n} gün kaldı":"Demo · {n} days left","Demo · 1 gün kaldı":"Demo · 1 day left","Deneme bitti — plan için iletişime geç":"Trial ended — contact us for a plan","Teklif al":"Get a quote",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -491,33 +491,20 @@ function oturumKur(u){
   /* üst çubuk avatarı: adın/e-postanın ilk harfi (stüdyo ile aynı) */
   var av=$('#hesap-dugme .st-av'),ad=String(KULLANICI.name||KULLANICI.email||'').trim(),ilk=ad?Array.from(ad)[0].toLocaleUpperCase(dil==='en'?'en':'tr'):'';
   if(av&&ilk){av.textContent=ilk;av.classList.add('st-av-harf')}
+  /* hesap menüsü başı (Faz 3): avatar harfi + ad; e-posta .alt-kim .kullanici'de. Düğme adı "Hesap menüsü: Ad" */
+  var isim=String(KULLANICI.name||'').trim(),mav=$('#hesap-menu .st-menu-av'),mad=$('#hesap-menu .st-menu-ad'),hb=$('#hesap-dugme');
+  if(mav&&ilk)mav.textContent=ilk;
+  if(mad)mad.textContent=KULLANICI.email?isim:'';
+  if(hb)hb.setAttribute('aria-label',isim?t('Hesap menüsü: ')+isim:t('Hesap menüsü'));
   var a=$('#a-ad'),e=$('#a-eposta');if(a)a.textContent=KULLANICI.name||'';if(e)e.textContent=KULLANICI.email||'';
   /* A13: yalnız /auth/me admin:true ise menüye Yönetim bağlantısı (sayfa TR; EN menüde "Admin") */
   var m=$('#hesap-menu'),hr=m&&$('hr',m);
   if(KULLANICI.admin===true&&m&&!$('#hesap-admin')){var y=el('a',null,t('Yönetim'),{href:'/hesap/admin',id:'hesap-admin'});if(SAYFA==='admin')y.setAttribute('aria-current','page');m.insertBefore(y,hr||null)}
   /* ray: Hesap grubuna Yönetim (admin.html kendi bağlantısını taşır) */
   var gs=$$('.st-rail .st-grup'),g=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
-  if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin'});var sp=el('span','st-link-ad',t('Yönetim'));var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);ra.appendChild(sp);g.appendChild(ra)}
+  if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin','data-ipucu':t('Yönetim'),'aria-label':t('Yönetim')});var sp=el('span','st-link-ad ck-yan__metin',t('Yönetim'));var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);ra.appendChild(sp);g.appendChild(ra)}
   planRozet();
-  planKutu();
   dogrulaDurum();
-}
-/* ray altı plan kutusu (ust-hesap.js ile aynı): teklif kartı yerine plan adı + durum + Planı yükselt; Enterprise'da düğme yok */
-function planKutu(){
-  var k=$('.st-rail .st-teklif-kart'),u=KULLANICI,p=u&&u.plan,en=dil==='en';
-  if(!k||!p||typeof p!=='string')return;
-  var b=el('b',null,(PLAN_AD[p]||p)+' plan'),dur;
-  if(p==='demo'){
-    if(u.trial_ended===true)dur=en?'Trial ended':'Deneme süresi bitti';
-    else{var z=Date.parse(u.trial_ends_at||''),n=isNaN(z)?0:Math.max(1,Math.ceil((z-Date.now())/864e5));
-      dur=!n?(en?'Trial':'Deneme sürümü'):en?n+(n===1?' trial day left':' trial days left'):n+' gün deneme kaldı'}
-  }else dur=en?'Active plan':'Aktif plan';
-  var tk=$('a[data-teklif]',k),tkHref=tk&&tk.getAttribute('href');
-  while(k.firstChild)k.removeChild(k.firstChild);
-  k.appendChild(b);k.appendChild(el('p',null,dur));k.classList.add('st-plan');
-  if(p!=='enterprise')k.appendChild(el('a','st-plan-btn',en?'Upgrade plan':'Planı yükselt',{href:en?'/en/pricing':'/fiyatlar'}));
-  /* ≤768px'te üst çubuktaki "Teklif al" gizli; menü sayfasında plan kartının altında kalır (ust-hesap.js ile aynı) */
-  if(tkHref)k.appendChild(el('a','st-plan-teklif',en?'Get a quote':'Teklif al',{href:tkHref,'data-teklif':'footer'}));
 }
 /* A15 plan rozeti: /auth/me user.plan (yalnız smc, sunucuda plan alanı varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
    Hesap menüsünde e-postanın altında, Ayarlar'da Ad/E-posta dökümünde ayrı satır. Deneme bittiyse üst çubuktaki Teklif al adresi. */

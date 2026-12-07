@@ -298,24 +298,24 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
   }
 });
 
-// 05.12 panel yenilemesi: yan menü 29 sayfada elle yazılı aynı blok (06.12: Instagram açıklaması + Reels kancası Oluştur grubuna girdi, 4 sayfa eklendi). Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
+// 05.12 panel yenilemesi: yan menü 29 sayfada elle yazılı aynı blok (06.12: Instagram açıklaması + Reels kancası Oluştur grubuna girdi, 4 sayfa eklendi; 08.12 Faz 3: tek öğeli Analiz grubu Marka'ya katıldı, nav ck-yan sınıfı aldı). Biri kayarsa (grup sırası, etiket dili, bağlantı sırası,
 // etkin sayfa işareti) burada kırmızıya döner. Teklif bağlantısı grupların içinde değil, ayrı karttadır (.st-teklif-kart).
-test("yan menü: 29 sayfada aynı beş grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
+test("yan menü: 29 sayfada aynı dört grup, aynı sırada aynı bağlantılar, tek etkin sayfa, tek teklif kartı", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const TR = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
   const EN = ["en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
   assert.equal(TR.length + EN.length, 29);
-  const ANAHTAR = ["olustur", "otomasyon", "analiz", "marka", "hesap"];
+  const ANAHTAR = ["olustur", "otomasyon", "marka", "hesap"];
   const BEKLENEN = {
     tr: {
-      ad: ["Oluştur", "Otomasyon", "Analiz", "Marka", "Hesap"],
-      href: [["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi"], ["/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
+      ad: ["Oluştur", "Otomasyon", "Marka", "Hesap"],
+      href: [["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/seo-analizi", "/hesap/kurulum", "/hesap/baglantilar"], ["/hesap/gecmis", "/hesap/ayarlar"]],
       menu: "Ana menü",
       teklif: "https://socialmediacorner.co/iletisim#form",
     },
     en: {
-      ad: ["Create", "Automate", "Insights", "Brand", "Account"],
-      href: [["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis"], ["/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
+      ad: ["Create", "Automate", "Brand", "Account"],
+      href: [["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/seo-analysis", "/en/hesap/setup", "/en/hesap/connections"], ["/en/hesap/history", "/en/hesap/settings"]],
       menu: "Main menu",
       teklif: "https://socialmediacorner.co/en/contact#form",
     },
@@ -325,17 +325,17 @@ test("yan menü: 29 sayfada aynı beş grup, aynı sırada aynı bağlantılar, 
   for (const s of [...TR, ...EN]) {
     const b = BEKLENEN[s.startsWith("en/") ? "en" : "tr"];
     const html = readFileSync(new URL(s + ".html", site), "utf8");
-    assert.equal(html.split('<nav class="st-rail"').length - 1, 1, s + ": tek yan menü olmalı");
-    const bas = html.indexOf('<nav class="st-rail"'), son = html.indexOf("</nav>", bas);
+    assert.equal(html.split('<nav class="st-rail ck-yan"').length - 1, 1, s + ": tek yan menü olmalı");
+    const bas = html.indexOf('<nav class="st-rail ck-yan"'), son = html.indexOf("</nav>", bas);
     assert.ok(son > bas, s + ": yan menü kapanmıyor");
     const ray = html.slice(bas, son);
-    assert.ok(ray.startsWith('<nav class="st-rail" id="st-rail" aria-label="' + b.menu + '">'), s + ": menü etiketi sayfa dilinde değil");
+    assert.ok(ray.startsWith('<nav class="st-rail ck-yan" id="st-rail" aria-label="' + b.menu + '">'), s + ": menü etiketi sayfa dilinde değil");
 
     const gruplar = [...ray.matchAll(GRUP)];
     assert.deepEqual(gruplar.map((m) => m[1]), ANAHTAR, s + ": grup anahtarları ya da sırası");
     assert.deepEqual(gruplar.map((m) => m[4]), b.ad, s + ": grup adları sayfa dilinde ve sırada değil");
     const beklenenHref = b.href.map((g) => g.slice());
-    if (s === "hesap/admin") beklenenHref[4].push("/hesap/admin");
+    if (s === "hesap/admin") beklenenHref[3].push("/hesap/admin");
     let etkin = [];
     gruplar.forEach((m, i) => {
       assert.equal(m[2], m[3], s + ": " + m[1] + " grubunun aria-labelledby değeri başlığın id'si değil");

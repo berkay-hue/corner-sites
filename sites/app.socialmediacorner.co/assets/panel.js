@@ -1,7 +1,7 @@
 /* A11-2 panel ortak davranış (theme.js head'den enjekte eder; her sayfada bir kez çalışır, tekrar çalışması zararsızdır).
    - panel.css yoksa ekler (video sayfaları), favicon = /assets/favicon.svg
    - eski logo kaldıysa yeni logoya çevirir; Corner Group bandı yoksa footer'a ekler; hamburger yoksa ekler
-   - hamburger: ≥1024 ray daralt/genişlet (smc-ray), ≤1023 perdeli çekmece; araç sayfalarında <768 nav.araclar aç/kapa */
+   - hamburger: ≥1280 ray daralt/genişlet (smc-ray), ≤1279 perdeli çekmece; araç sayfalarında <768 nav.araclar aç/kapa */
 (function(){
   'use strict';
   if(window.__smcPanel)return;
@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f2';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f3';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -62,7 +62,7 @@
 
   function bant(){
     if(d.querySelector('.cg'))return;
-    var hedef=d.querySelector('.st-alt-bilgi')||d.querySelector('footer.alt .alt-ic')||d.querySelector('footer.alt');
+    var hedef=d.querySelector('footer.alt .alt-ic')||d.querySelector('footer.alt');
     if(!hedef)return;
     var nav=el('nav','cg');nav.setAttribute('aria-label',T.cg);
     nav.appendChild(el('p','cg-bas',T.cg));
@@ -106,32 +106,22 @@
   function darMi(){return r.getAttribute('data-menu')==='dar'}
   function kaydet(v){if(window.ckMenu)ckMenu.kaydet(v);else if(v)r.setAttribute('data-menu','dar');else r.removeAttribute('data-menu')} /* kayıt kit tema-boot'ta (smc-ray) */
 
-  /* Ray üç biçimde yaşar: ≥1024 sütun (b daraltır/genişletir, tercih smc-ray), 769–1023 ikon ray + soldan çekmece,
-     ≤768 gizli + alttan sayfa (alt çubuktaki #st-fazla açar). Çekmece/sayfa açıkken ray bir iletişim kutusudur:
+  /* Ray üç biçimde yaşar: ≥1280 sütun (b daraltır/genişletir, tercih smc-ray), 861–1279 ikon ray (ipucu CSS'te,
+     data-ipucu + aria-label) + soldan çekmece, ≤860 gizli + alttan sayfa (alt çubuktaki #st-fazla açar). Eşikler CSS ile aynı. Çekmece/sayfa açıkken ray bir iletişim kutusudur:
      role=dialog + aria-modal, ray dışı inert, odak içeri girer ve Tab içeride döner; Esc, perde, [data-ray-kapat]
-     veya bir bağlantı kapatır, odak açan düğmeye döner. Konum CSS'te (panel.css); burada stil yazılmaz. */
+     veya bir bağlantı kapatır, odak açan düğmeye döner; ilk odak ilk menü bağlantısında. Ekran sınıfı değişince çekmece kapanır. Konum CSS'te (panel.css); burada stil yazılmaz. */
   function railKur(b,rail){
-    var masa=matchMedia('(min-width:1024px)'),genisEkran=matchMedia('(min-width:769px)');
+    var masa=matchMedia('(min-width:1280px)'),genisEkran=matchMedia('(min-width:861px)');
     var fazla=d.getElementById('st-fazla'),acan=null,etkisiz=[],rol=rail.getAttribute('role');
     var perde=el('div','pn-perde');perde.hidden=true;perde.setAttribute('aria-hidden','true');
     d.body.appendChild(perde);
     function cekmece(){return r.classList.contains('pn-cekmece')}
     function gorunur(e){return !!(e&&e.getClientRects().length)}
-    function basliklar(){
-      var dar=masa.matches?darMi():(genisEkran.matches&&!cekmece());
-      var l=rail.querySelectorAll('.st-link');
-      for(var i=0;i<l.length;i++){
-        var ad=l[i].querySelector('.st-link-ad');if(!ad)continue;
-        if(dar&&!l[i].hasAttribute('title')){l[i].setAttribute('title',ad.textContent.trim());l[i].setAttribute('data-pn-baslik','')}
-        else if(!dar&&l[i].hasAttribute('data-pn-baslik')){l[i].removeAttribute('title');l[i].removeAttribute('data-pn-baslik')}
-      }
-    }
     function durum(){
       var acik=masa.matches?!darMi():cekmece();
       var ad=masa.matches?(acik?T.daralt:T.genislet):(acik?T.kapat:T.ac);
       b.setAttribute('aria-expanded',acik?'true':'false');b.setAttribute('aria-label',ad);b.title=ad;
       if(fazla)fazla.setAttribute('aria-expanded',!masa.matches&&cekmece()?'true':'false');
-      basliklar();
     }
     function disariKapat(){
       for(var n=rail;n&&n.parentNode&&n!==d.body;n=n.parentNode){
@@ -151,7 +141,9 @@
       rail.setAttribute('role','dialog');rail.setAttribute('aria-modal','true');
       disariKapat();durum();
       rail.scrollTop=0;
-      var o=odaklanabilir(rail);if(o.length)o[0].focus();
+      var o=odaklanabilir(rail),ilkLink=null;
+      for(var i=0;i<o.length;i++){if(o[i].classList.contains('st-link')){ilkLink=o[i];break}}
+      if(ilkLink)ilkLink.focus();else if(o.length)o[0].focus();
     }
     function kapat(odak){
       if(!cekmece())return;
@@ -183,9 +175,9 @@
       else if(!e.shiftKey&&a===son){e.preventDefault();ilk.focus()}
       else if(e.shiftKey&&a===ilk){e.preventDefault();son.focus()}
     });
-    function degisti(){if(masa.matches)kapat(false);durum()}
-    if(masa.addEventListener){masa.addEventListener('change',degisti);genisEkran.addEventListener('change',durum)}
-    else if(masa.addListener){masa.addListener(degisti);genisEkran.addListener(durum)}
+    function degisti(){kapat(false);durum()}
+    if(masa.addEventListener){masa.addEventListener('change',degisti);genisEkran.addEventListener('change',degisti)}
+    else if(masa.addListener){masa.addListener(degisti);genisEkran.addListener(degisti)}
     /* change olayı geç gelebilir; geniş ekranda açık kalan çekmece + kaydırma kilidi resize'da da kapanır */
     window.addEventListener('resize',function(){if(masa.matches&&cekmece())degisti()});
     durum();
@@ -232,24 +224,6 @@
   };
   function ckAl(){try{return localStorage.getItem(CK)}catch(e){return null}}
   function ckYaz(v){try{localStorage.setItem(CK,v)}catch(e){/* depolama kapalı */}}
-  /* Ray altındaki hak ölçeri: üst çubuktaki #hak-yazi ("3 / 10 …") metnini izler; sayı yoksa gizli kalır.
-     Yalnız okur — hak-cip.js / ust-hesap.js sözleşmesine dokunmaz. */
-  function kota(){
-    var k=d.getElementById('ray-kota'),ky=d.getElementById('ray-kota-yazi'),h=d.getElementById('hak'),hy=d.getElementById('hak-yazi');
-    if(!k||!ky||!h||!hy)return;
-    function yaz(){
-      var t=(hy.textContent||'').replace(/\s+/g,' ').trim(),m=t.match(/(\d+)\s*\/\s*(\d+)/);
-      if(h.getAttribute('data-hak')==='?'||!m||!(+m[2]>0)){k.hidden=true;return}
-      var o=Math.max(0,Math.min(1,(+m[1])/(+m[2])));
-      if(ky.textContent!==t)ky.textContent=t;
-      k.style.setProperty('--kota-oran',String(o));
-      if(o===0)k.setAttribute('data-az','0');else if(o<=.25)k.setAttribute('data-az','1');else k.removeAttribute('data-az');
-      k.hidden=false;
-    }
-    yaz();
-    if(window.MutationObserver)new MutationObserver(yaz).observe(h,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-hak']});
-  }
-
   function cerez(){
     /* body yoksa (ör. giris-kapisi.js <head>'de yönlendirdi, eski belge yarım kaldı) bant kurulmaz */
     if(!d.body||d.querySelector('.ckb'))return;
@@ -299,7 +273,7 @@
       b.addEventListener('click',function(){goster(true,b)});
     }
     /* alt bilgi: KVKK bağlantısının hemen ardına */
-    var ft=d.querySelector('.st-alt-bilgi')||d.querySelector('footer.alt');
+    var ft=d.querySelector('footer.alt');
     if(ft&&!ft.querySelector('.ckb-ac')){
       var kap=ft.querySelector('.alt-site')||ft;
       var o=el('button','ckb-ac',CT.open);o.type='button';
@@ -324,7 +298,7 @@
     var b=dugme();if(!b)return;
     var hedef=d.getElementById(b.getAttribute('aria-controls')||'');
     if(!hedef)return;
-    if(hedef.classList.contains('st-rail')){railKur(b,hedef);kota()}
+    if(hedef.classList.contains('st-rail')){railKur(b,hedef)}
     else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();

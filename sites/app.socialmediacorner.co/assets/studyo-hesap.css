@@ -13,7 +13,6 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
    ortalanan yalnız dar kapı/boş durum sütunu (.kol-dar). Sütun genişliği sayfaya aittir (--st-icerik-orta / -dar). */
 .st-icerik>.ana{max-width:var(--st-icerik-max);padding:0;margin:0}
 .st-icerik>.ana>#not,.st-icerik>.ana .kol{margin-left:0;margin-right:0}
-.hs-alt{display:grid;gap:var(--s2)}
 [tabindex="-1"]:focus{outline:0}
 [tabindex="-1"]:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .bant strong{flex:none;letter-spacing:var(--ls-ust)}
@@ -239,14 +238,11 @@ select.kutu{cursor:pointer}
 /* ---- alt bilgi ---- */
 .alt{margin-top:var(--g4);border-top:1px solid var(--line)}
 .alt-ic{display:grid;gap:var(--s2);max-width:var(--icerik-en);margin:0 auto;padding:var(--g2) var(--kenar);font:var(--f-kvkk);color:var(--ink3)}
-.alt-ic .btn-metin,.hs-alt .btn-metin{min-height:var(--dokunma);padding:0;font:inherit;color:var(--accent-strong);text-decoration:underline}
-.alt-ic .bag,.hs-alt .bag{color:inherit;margin:0;padding:0}
-.alt-hesap{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--g2);padding-bottom:var(--s2);border-bottom:1px solid var(--line)}
-.alt .alt-kim,.hs-alt .alt-kim{flex:1 1 100%;min-width:0}
-.alt .alt-kim .kullanici,.hs-alt .alt-kim .kullanici{color:var(--ink);font-weight:var(--fw-etiket)}
-.alt-eylem,.alt-site{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--g2)}
-.alt-sil{color:var(--ink2)}
-.alt-sil:hover{color:var(--danger)}
+.alt-ic .btn-metin{min-height:var(--dokunma);padding:0;font:inherit;color:var(--accent-strong);text-decoration:underline}
+.alt-ic .bag{color:inherit;margin:0;padding:0}
+.alt .alt-kim{flex:1 1 100%;min-width:0}
+.alt .alt-kim .kullanici{color:var(--ink);font-weight:var(--fw-etiket)}
+.alt-site{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--g2)}
 
 /* ---- Planlar sayfası ---- */
 .pl-bas{display:grid;gap:var(--s2);max-width:720px;margin:0 auto var(--g4);text-align:center;justify-items:center}
@@ -292,7 +288,7 @@ select.kutu{cursor:pointer}
   .kurulum-alt .btn-ana{flex:0 0 auto;order:3;margin-left:auto}
   .kurulum-alt .btn-metin{flex:0 0 auto}
   .suzgec{grid-template-columns:minmax(0,1fr) auto;align-items:end}
-  .alt .alt-kim,.hs-alt .alt-kim{flex:1 1 auto}
+  .alt .alt-kim{flex:1 1 auto}
   .alt-site>span{margin-left:auto}
 }
 @media (min-width:960px){.pl-kartlar{grid-template-columns:repeat(3,minmax(0,1fr))}}

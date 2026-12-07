@@ -184,3 +184,63 @@ Video INP yükselişi filtre/seçim etkileşimlerinden; Faz 9'da yeniden ölçü
 ### Sıradaki
 
 Faz 3.
+
+## Faz 3 — kabuk ve bilgi mimarisi (2026-12-08)
+
+29 ray sayfasında (TR+EN) kabuk işaretleri `.ck-ust` / `.ck-yan`, `ol/li` kırıntı (kök "Stüdyo" / "Studio", son öğe `aria-current`) ve tek ad: menü etiketi = h1 = kırıntı son öğe = `document.title` başı. Analiz sayfası menüde Marka sesi altına alındı. Plan ve kota bilgisi tek yerde (üst bardaki hak çipi); `lim===0` iken "0 / 0" yerine "Planınıza dahil değil". Kullanıcı menüsü disclosure (role=menu değil): avatar harfi, ad, e-posta, `.ck-seg` tema anahtarı (Açık / Koyu / Sistem), hesap bağlantıları ve yasal satır. Kesim noktaları ≤860 çekmece, 861–1279 ikon rayı (tam ad aria-label'da), ≥1280 tam menü. Sürüm dizesi `?v=f3`.
+
+Ray sayfalarından alt bilgi (footer) kaldırıldı (Sales deseni). Yalnız ona ait CSS/JS de çıktı: `.st-alt-bilgi`, `.hs-alt`, `.alt-hesap`, `.alt-sil` kuralları, baskı kurallarındaki parçalar. Yasal bağlantılar kullanıcı menüsünün altında tek satırda: "Koşullar · Gizlilik · Çerez bildirimi". Herkese açık sayfalar (fiyatlar/pricing, koşullar/terms, kvkk/privacy, giriş/kayıt sayfaları, 404) alt bilgiyi koruyor; iyzico ve Meta incelemesi bu sayfalara bakıyor.
+
+Genel bakış sayfası bu fazda yok; ayrı PR olarak sıradaki iş.
+
+### Kapı
+
+| Ölçüm | Faz 2 | Faz 3 |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile), 0 uyarı | 6 hata (aynı Turnstile), 1 uyarı (`izin-cok`: kit/ klasörü taramaya girdi, important izni 3) |
+| lint `--uygulama` EN | 0 | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| kontrast-tercih, font-ozellik, lint-test | 0 / 0 / 9 geçti | 0 / 0 / 9 geçti |
+| alias-fark | 0 | 0 (344 aynı, 64 işaretli fark, 0 eksik) |
+| Ad tablosu (`--ad-tablosu`) | — | TR 14/14 (video, ayarlar, index, chatbot), EN 14/14 tamam |
+| sayfa-denetim HATA video / hesap/ayarlar | 307 / 175 | 212 / 91 |
+| sayfa-denetim HATA index / en/video / chatbot | — | 176 / 207 / 102 |
+| hedef < 24 px (video / ayarlar / index) | 60 / 0 / — | 0 / 0 / 0 |
+| odaklanan öğe örtülü (video / ayarlar) | 40 / 74 | 16 / 11 |
+| Diff taraması: confirm/alert/prompt, `style="`, satır içi betik | 0 / 0 / 0 | 0 / 0 / 0 |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs:936 oynak) |
+
+Hata düşüşünün çoğu alt bilginin kalkmasından: küçük bağlantı hedefleri, çerez bandının örttüğü odak ve 1,53/1,55 kontrastlı alt bilgi metni gitti. Index'te kalan "Planları karşılaştır" hedefi (17 px) bu fazda 24 px'e çıkarıldı.
+
+INP bu ölçümde gürültülü: makine yükü 20–27 arasıydı ve form-worker testleri aynı anda koştu (medyan video 824, ayarlar 360, index 456 ms; Faz 2.de video 176, ayarlar 24 ms). Kod yolu değişmedi (ölçülen etkileşim hak çipi + Esc); Faz 9'da boş makinede yeniden ölçülecek. LCP öğesi artık alt bilgi değil çerez bandı metni.
+
+### Onay listesi
+
+- Görünen yeni metinler: "Planınıza dahil değil" / "Not included in your plan"; "Hesap menüsü" / "Account menu" (düğme adı, üyede "Hesap menüsü: Ad"); kırıntı kökü "Stüdyo" / "Studio".
+- Kırıntı ≤480 px'te gizli (yer darlığı).
+- Analiz menüde ayrı öğe değil, Marka sesi altında.
+- Tema seçici (Açık / Koyu / Sistem) üst bardan kullanıcı menüsüne taşındı.
+- Kullanıcı menüsünde e-posta adresi gösteriliyor.
+- 29 ray sayfasında alt bilgi yok. Bununla birlikte ray sayfalarından şunlar da kalktı: iyzico yasal bandı (şirket bilgisi, ödeme logoları, Teslimat/İade, Mesafeli Satış bağlantıları), Corner Group listesi, alt bilgideki ikinci "Verilerimi indir" / "Hesabı sil" bağlantıları (Ayarlar'da duruyor). Herkese açık sayfalarda hepsi yerinde.
+- Menüde yeni satır: "Koşullar · Gizlilik · Çerez bildirimi" / "Terms · Privacy · Cookie notice".
+- `#ornek` (yalnız sahte veri sunucusunda) ray bağlantılarına taşınıyor; canlıda etkisi yok.
+- Genel bakış sayfası Faz 3'te yok; ayrı PR.
+- Turnstile `dinamik-betik` kararı (Faz 2'den açık).
+
+### Açık riskler
+
+- Ayarlar'da `planRozet` hâlâ ayrı bir Plan satırı ekliyor (plan bilgisi orada iki kez).
+- index kırıntı kökü kendine bağlanıyor (Genel bakış gelince düzelecek).
+- 700 px'ten kısa ekranda araç ipuçları kırpılıyor.
+- `lim===0` yolu canlı veriyle denenmedi (yalnız sahte veri).
+- "Plan bilgisi alınıyor…" ekranda kalabiliyor (Faz 0'dan beri).
+- Token dışı 120 ms geçiş (`--sure-hizli`), Faz 6 hareket token'ları.
+- Çerez bandı ve `span#hak-balon` hâlâ bazı odakları örtüyor (video 16, ayarlar 11).
+- 11 px rozetler (Faz 7 tipografi).
+- chatbot "AI" sekmesi 320 px açık temada bir ölçümde 17 px genişlikte (koyuda yok; zamanlama olabilir), Faz 4 bileşen geçişinde bakılacak.
+- index ve chatbot `--performans` olmadan ölçüldü (chatbot `--performans` ile takıldı).
+- form-worker oynak testler: cms.test.mjs:936; yük altında classify:144 ve publish:681.
+
+### Sıradaki
+
+Genel bakış sayfası (ayrı PR), sonra Faz 4.
