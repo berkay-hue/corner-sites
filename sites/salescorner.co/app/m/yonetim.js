@@ -16,7 +16,6 @@ const admDurum = (r, now) => {
 };
 const admLow = s => String(s ?? "").toLocaleLowerCase("tr-TR");
 // T20 P3: e-posta dar sütunda @ sonrasından satıra iner (kaçışlı metne yalnız <wbr> eklenir; alan adı da sığmazsa CSS harf arasından böler)
-const epKir = e => esc(e).replace("@", "@<wbr>");
 function admCsv(rows, planlar) {
   const now = Date.now();
   const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -96,19 +95,22 @@ async function pageAdmin() {
       const [dt, dc] = admDurum(r, now);
       const adSir = [r.ad, r.sirket].filter(Boolean).join(" · ");
       const ust = r.ad || r.sirket || "", sirSatir = r.ad && r.sirket ? r.sirket : "";
+      // Tur 27: hücre iki satır — ad; "şirket · e-posta" tek satır, sığmayan kısım … ile kesilir, tam metin title'da (satır ≤56 px, yoğunda ≤48 px)
+      const alt = ust ? [sirSatir, r.email].filter(Boolean).join(" · ") : "Ad / şirket girilmemiş";
       const ku = Object.entries(r.kullanim || {});
       const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
       const kuUzun = ku.map(([k, v]) => `${mad(k) || k}\u00a0${v}`).join(", "); // T15 P3: dar ekranda satır "· Mesaj…" diye ayraçla başlamaz; ad ile sayı ayrılmaz
       const menu = `<details class="menu rmenu"><summary aria-label="İşlemler: ${esc(r.email)}">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${esc(r.email)}</span>` : `<b>${esc(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span><span>${esc([r.son_giris ? `Son giriş ${fmtDT(r.son_giris)}` : "", `${mad("takip")}: ${r.takip_adet ?? 0}`].filter(Boolean).join(" · "))}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}${r.kapali && r.kapali_neden ? `<span>Kapatma nedeni: ${esc(r.kapali_neden)}</span>` : ""}</div><div class="menu-sep"></div>
         <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
-      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n">${ust ? esc(ust) : epKir(r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}${sirSatir ? `<span class="adm-s">${esc(sirSatir)}</span>` : ""}<span class="adm-e">${ust ? epKir(r.email) : "Ad / şirket girilmemiş"}</span></div></td>
-    <td data-l="Durum"><span class="pill ${dc}">${esc(dt)}</span></td>
-    <td data-l="Plan">${r.plan ? `<span class="chip">${esc(planAd(r))}</span>` : "—"}</td>
-    <td class="adm-ck" data-l="Kayıt">${fmtDk(r.kayit)}</td>
-    <td data-l="Bitiş">${!r.plan ? "—" : aktif(r) ? `<span>${daysLeft(r.bitis)} gün kaldı</span>` : `<span>${fmtDk(r.bitis)}</span>`}</td>
+      // Tur 27: tek satırda … ile kesilebilen hücrelerin tam metni title'da
+      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n" title="${esc(ust || r.email)}">${esc(ust || r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}<span class="adm-e" title="${esc(alt)}">${esc(alt)}</span></div></td>
+    <td data-l="Durum"><span class="pill ${dc}" title="${esc(dt)}">${esc(dt)}</span></td>
+    <td data-l="Plan">${r.plan ? `<span class="chip" title="${esc(planAd(r))}">${esc(planAd(r))}</span>` : "—"}</td>
+    <td class="adm-ck" data-l="Kayıt" title="${esc(fmtDk(r.kayit))}">${fmtDk(r.kayit)}</td>
+    <td data-l="Bitiş">${!r.plan ? "—" : aktif(r) ? `<span title="${esc(daysLeft(r.bitis))} gün kaldı">${daysLeft(r.bitis)} gün kaldı</span>` : `<span title="${esc(fmtDk(r.bitis))}">${fmtDk(r.bitis)}</span>`}</td>
     <td class="num adm-cn adm-ky" data-l="Bu ay">${ku.length ? `${fmtN(top)}<span class="adm-kd">${esc(kuUzun)}</span>` : "—"}</td>
     <td class="num adm-ct" data-l="${esc(mad("takip"))}">${esc(r.takip_adet ?? 0)}</td>
-    <td class="adm-cs" data-l="Son giriş">${fmtDT(r.son_giris)}</td>
+    <td class="adm-cs" data-l="Son giriş" title="${esc(fmtDT(r.son_giris))}">${fmtDT(r.son_giris)}</td>
     <td class="adm-cm">${menu}</td></tr>`;
     };
     // T14 P2: birincil iş (Plan ata) ilk ekranda. T15 P3: formlar başlıktaki "Plan ata" düğmesiyle açılan panelde (varsayılan kapalı),

@@ -103,7 +103,8 @@
 }
 .odm{color-scheme:light;color:var(--fg)}
 /* Koyu tema (DESIGN §3.2): gölge yerine kenar çizgisi (--ust-kenar); yüzeyler açıklık merdiveniyle ayrılır.
-   OKLCH L: bg 16.7 < surface-2 18.1 < surface 19.9 < chrome 22 < surface-ic 23.4 < pop 25.4 < surface-3 = hover 26.4 < sel 29.6 < seg-thumb 30.8 < hover-raised 31.6.
+   OKLCH L: bg 20.4 < surface-2 22.5 < surface 24.6 < chrome 26.6 < surface-ic 27.5 < pop 28.8 < surface-3 = hover 30.7 < sel 33.9 < seg-thumb 35 < hover-raised 35.9.
+   T27 B yükselti (HSL L): kanvas --bg 9.6 · yüzey --surface 13.5 · yükseltilmiş --pop 17.6 (kart kenarı --line); metin tonları yüzey açıldıkça oranı korumak için açıldı.
    Yalnız ekran (@media screen): baskı her temada açık çıkar. Elle Koyu → html[data-theme=koyu]; Sistem → boot.js OS koyuysa html[data-sistem=koyu]
    koyar (ilk boyamadan önce, OS değişince anında); elle Açık iki bloğu da dışlar. İkinci blok JS'siz yedektir (boot.js çalışmazsa OS'u izler):
    gövdesi birincisiyle BİREBİR AYNI olmalı (TEMA-PLAN test 1 doğrular). Kural: --line-strong'u --sel/--seg-thumb/--hover-raised/--tonal-hover üstünde kenar olarak çizme (< 3.3).
@@ -112,32 +113,32 @@
 :root[data-theme=acik]{color-scheme:light}
 @media screen{:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
   color-scheme:dark;
-  --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
-  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--surface-ic:#191e26;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
+  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
   --theme-color:var(--chrome);
-  --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
+  --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
-  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
-  --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
-  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fb8a3c;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
-  --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
+  --focus:#a0c2f9;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
+  --ok:#74e69e;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
+  --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
   --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
 @media screen and (prefers-color-scheme:dark){:root:not([data-theme=acik]){
   color-scheme:dark;
-  --bg:#0c0f13;--surface:#12161c;--surface-2:#0f1217;--surface-3:#1f2530;--chrome:#161b22;--pop:#1d232c;
-  --hover:var(--surface-3);--hover-raised:#2b323e;--sel:#272d38;--surface-ic:#191e26;--seg-thumb:#29303c;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
+  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);
   --theme-color:var(--chrome);
-  --fg:#e8ebf1;--fg-2:#c5cbd6;--mute:#9aa4b5;--soft:#6b7586;--line:#2e3644;--line-strong:#6d788b;
+  --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
-  --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
-  --tonal:var(--surface-3);--tonal-hover:#29303c;--tonal-press:#333b49;--acc-press:#ffd27a;
-  --ok:#4ade80;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fb8a3c;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
-  --bad:#f87171;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
+  --focus:#a0c2f9;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
+  --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
+  --ok:#74e69e;--ok-soft:#11281b;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
+  --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
   --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);

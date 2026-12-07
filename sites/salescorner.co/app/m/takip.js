@@ -1,7 +1,7 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari } = C;
+const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, alanKutuHata } = C;
 // ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
 let TK = { list: null, err: "", kod: "", edit: null, sil: "", run: {} };
 // Geri alınabilir silmede sunucuya henüz gitmemiş kayıtlar: liste bu arada yeniden yüklenirse satır geri gelmesin
@@ -198,7 +198,7 @@ function tkSonuc(s, cfg) {
       : n ? `<p class="hint">${bos} Kaynakta ${esc(String(n))} içerik tarandı; son içerikler bir sonraki taramadan itibaren burada listelenecek.</p>`
       : `<p class="hint">${bos}</p>`;
     const pill = r.ok === false ? `<span class="pill bad">Okunamadı</span>` : `<span class="pill${it.length ? " ok" : ""}">${it.length ? `${esc(String(it.length))} yeni içerik` : "Yeni içerik yok"}</span>`;
-    return `<div class="rw s tk-rk"><div class="rw-b"><span class="rw-t">${esc(r.firma || "Rakip")}</span>${r.kaynak ? `<span class="rw-m">${esc(r.kaynak)}</span>` : ""}</div>
+    return `<div class="rw s tk-rk"><div class="rw-b"><span class="rw-t">${esc(r.firma || "Rakip")}</span>${r.kaynak ? `<span class="rw-m" title="${esc(r.kaynak)}">${esc(r.kaynak)}</span>` : ""}</div>
       <div class="rw-a">${pill}${ku ? `<a class="btn btn-g btn-s" href="${esc(ku)}" target="_blank" rel="noopener">${it.length || on.length ? "Kaynağı aç" : "İçeriklere git"}${ic("ext", 16)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
       ${r.error || govde ? `<div class="rw-x">${r.error ? `<p class="hint">${esc(trKaynak(r.error))}</p>` : ""}${govde}</div>` : ""}</div>`;
   }).join("")}</div>` : ""}
@@ -227,6 +227,7 @@ function tkKart(t) {
   const rk = Array.isArray(t.rakipler) ? t.rakipler : [];
   const sil = TK.sil === t.id, rn = TK.run[t.id];
   const adlar = rk.map(r => esc(r.firma || (safeUrl(r.site) ? new URL(r.site).hostname : "Rakip")));
+  const tkZaman = `Haftalık · ${t.son_calisma ? `Son tarama ${fmtDT(t.son_calisma)}` : "Henüz taranmadı"}${t.sonraki ? ` · Sonraki tarama ${fmtDT(t.sonraki)}` : ""}`; // Tur 27: kesilen satırın tam metni title'da
   const d = durum("takip"), ss = t.son_sonuc;
   const pill = t.calisiyor ? `<span class="pill info"><span class="spin s" aria-hidden="true"></span>Taranıyor</span>`
     : t.aktif === false ? `<span class="pill warn">Duraklatıldı</span>`
@@ -236,7 +237,7 @@ function tkKart(t) {
     : `<span class="pill">İlk tarama bekliyor</span>`; // sıklık (haftalık) rozet değil, meta satırında: yuva yalnız son taramanın durumunu taşır
   return `<div class="rw tk-rw" data-tk-id="${esc(t.id)}">
     <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
-    <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m">Haftalık · ${t.son_calisma ? `Son tarama ${fmtDT(t.son_calisma)}` : "Henüz taranmadı"}${t.sonraki ? ` · Sonraki tarama ${fmtDT(t.sonraki)}` : ""}</span></div>
+    <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m" title="${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m" title="${esc(tkZaman)}">${esc(tkZaman)}</span></div>
     <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
       : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
     <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
@@ -402,8 +403,10 @@ function pageTakip() {
           const rk = !el && /rakip/i.test(ham) ? box.querySelector('[data-k="firma"]') : null;
           // T19 P2: ileti tek yerde. Alan bulunduysa yalnız alanın altında; bulunamadıysa yalnız form altındaki kutuda (tahminle firma adı işaretlenmez)
           if (el || rk) { setMsg("tkm", "", ""); return void alanHatalari(f, [el ? [el, "Bu adresi kontrol edin."] : [rk, "Rakip bilgilerini kontrol edin (1–6 rakip, her biri için en az bir adres)."]]); }
-          alanHatalari(f, []);
           setMsg("tkm", "err", esc("Sunucu bilgileri kabul etmedi. Firma adını ve rakip adreslerini kontrol edip yeniden kaydedin.") + kodH);
+          // Tur 27: alana eşlenemeyen 422 — Firma adı ve ilk zorunlu rakip alanı (adres) aria-invalid alır, ikisi de bu kutuya bağlanır
+          // (aria-describedby); odak Firma adına gider, formda ilk düzenlemede işaretler kalkar. İleti metni ve yeri aynı.
+          if (alanKutuHata(f, [f.tkfirma, box.querySelector('[data-k="site"]')], document.getElementById("tkm"))) return;
         } else setMsg("tkm", "err", esc(hm.t) + kodH);
         // Alan dışı hata (ağ, 5xx): ileti formun altında kodla kalır, odak iletiye gelir (toast'a gitmez)
         const mk = document.querySelector("#tkm .msg"); if (mk) { mk.tabIndex = -1; mk.focus(); }

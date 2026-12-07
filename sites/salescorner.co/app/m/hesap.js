@@ -1,7 +1,7 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, seritGoster, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg } = C;
+const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
@@ -132,7 +132,11 @@ function bindFirma() {
       const fa = String(C.FIRMA.v?.firma_adi || "").trim();
       if (S.ben && fa && fa !== S.ben.sirket) { try { S.ben = await rpc("app_profil", { p_ad: S.ben.ad || "", p_sirket: fa }) || S.ben; } catch { S.ben.sirket = fa; } }
       toast("Firma profili kaydedildi ✓"); render();
-    } catch (err) { if (o !== C.FIRMA) return; busy(btn, false); setMsg("fpm", "err", esc(trErr(err))); }
+    } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
+      // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
+      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t));
+      if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(ff, [ff.firma_adi, web ? ff.web : null], document.getElementById("fpm"));
+    }
   };
 }
 // Deneme hatırlatma e-postaları tercihi (yalnız deneme planında görünür; okunamazsa bölüm gizlenir)
@@ -176,6 +180,8 @@ function bindBild() {
 const hsBol = () => [["profil", "Profil"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
 let HS_BOL = hsBol();
 let HS_AKTIF = "profil";
+// T27 B: yatay şeritte (≤1199) etkin sekme görünür alana alınır; scroll-padding-inline (kenar solma genişliği) sayıldığı için sekme solan kenarda kalmaz. Dikey listede (taşma yok) dokunulmaz.
+const hsGoster = (nav, t) => { if (t && nav.scrollWidth > nav.clientWidth + 1) t.scrollIntoView({ inline: "nearest", block: "nearest" }); };
 function hsSec(k, odak) {
   const nav = document.querySelector(".hs-nav");
   if (!nav || !HS_BOL.some(([x]) => x === k)) return;
@@ -184,7 +190,7 @@ function hsSec(k, odak) {
     const on = t.dataset.hsGit === k;
     t.setAttribute("aria-selected", on ? "true" : "false");
     t.tabIndex = on ? 0 : -1;
-    if (on) seritGoster(nav, t);
+    if (on) hsGoster(nav, t);
   });
   document.querySelectorAll(".hs [role=tabpanel]").forEach(p => { p.hidden = p.dataset.sect !== k; });
   if (odak) nav.querySelector(`[data-hs-git="${k}"]`)?.focus();
@@ -197,7 +203,7 @@ function hsGezgin() {
   if (!nav) return;
   nav.addEventListener("click", e => { const bt = e.target.closest("[data-hs-git]"); if (bt) hsSec(bt.dataset.hsGit); });
   hsSec(HS_AKTIF);
-  if (window.ResizeObserver) { HS_RO = new ResizeObserver(() => seritGoster(nav, nav.querySelector('[aria-selected="true"]'))); HS_RO.observe(nav); }
+  if (window.ResizeObserver) { HS_RO = new ResizeObserver(() => hsGoster(nav, nav.querySelector('[aria-selected="true"]'))); HS_RO.observe(nav); }
 }
 function pageHesap() {
   const b = S.ben;
