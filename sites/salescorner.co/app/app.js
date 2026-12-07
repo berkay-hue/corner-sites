@@ -628,7 +628,8 @@ async function gecmisYukle(k) {
   const c = await gecmisListe(k);
   if (route !== k || GECMIS[k] !== c || document.getElementById("gecmis") !== box) return;
   const el = box.querySelector("[data-gm-list]");
-  if (el) htmlYaz(el, gmListeHtml(k, c));
+  // Tur 22: yenilemede iskelet kısa olduğundan sayfa kısalıp kaydırma kıstırılıyordu; liste yüksekliği yenileme süresince korunur (tık işleyicisi), sonuçla kalkar
+  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); }
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
   if (!c.err && c.list.length && !GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && BRF_SEKME === "toplu")) {
     GM_OTO[k] = true;
@@ -662,7 +663,10 @@ async function gecmisAc(k, id, o = {}) {
     saveJobs();
   }
   if (from !== k) return go(k);
+  // Tur 22: yenilemeden gelen kendiliğinden açılışta tam yeniden çizim (başlık odağı ara düzeni zorlayıp kaydırmayı kıstırıyordu) konumu kaydırmasın
+  const y0 = window.scrollY;
   render();
+  if (o.oto && window.scrollY !== y0) window.scrollTo(0, y0);
   if (!o.oto) document.getElementById(k === "takip" ? "gecmis" : "out")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 // Panel "Son çalışmalar" kartının içi: hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
@@ -933,7 +937,10 @@ new MutationObserver(() => {
   if (!bos && !bizde) { if (p.odak) yenileOdak = null; return; } // kullanıcı ya da uygulama odağı başka yere taşıdı
   if (bizde && p.tam) return;
   // Önce aynı türden düğme (başlıktaki simge değil kutudaki "Tekrar dene"); ara çizimde yakını/başlık seçildiyse o gelince oraya geçilir
-  const adaylar = p.k ? [...$app.querySelectorAll(p.k)] : [], tam = adaylar.find(x => !x.disabled && x.className === p.c);
+  // Tur 22: aynı anahtarlı ama başka türden düğme (kutudaki "Tekrar dene" btn ↔ başlıktaki iconbtn) aday değil; ilk sınıf tür sayılır
+  // (sonradan eklenen ck-btn--birincil gibi sınıflar sona gelir). Kutu kalktıysa (veri geldi) odak başlığa gider.
+  const tur = c => String(c || "").split(" ")[0];
+  const adaylar = p.k ? [...$app.querySelectorAll(p.k)].filter(x => tur(x.className) === tur(p.c)) : [], tam = adaylar.find(x => !x.disabled && x.className === p.c);
   const hedef = tam || (bizde && !p.yedek ? null : adaylar.find(x => !x.disabled));
   if (hedef) { p.odak = hedef; p.yedek = false; p.tam = !!tam; hedef.focus({ preventScroll: true }); return; }
   if (!bos || adaylar.length) return; // başlıkta bekliyor ya da düğme hâlâ meşgul
@@ -2137,7 +2144,7 @@ document.addEventListener("click", async e => {
   else if (t.dataset.reset) { const k = t.dataset.reset; delete JOBS[k]; GM_OTO[k] = true; saveJobs(); render(); }
   else if (t.dataset.tekrar) { const k = t.dataset.tekrar, v = FORM_SON[k]; delete JOBS[k]; GM_OTO[k] = true; saveJobs(); render(); if (v) formDoldur(k, v); }
   else if (t.dataset.gecmisAc) gecmisAc(t.dataset.gecmisMod, t.dataset.gecmisAc, { btn: t });
-  else if (t.dataset.gecmisYenile) { const k = t.dataset.gecmisYenile; delete GECMIS[k]; if (k === "*") panelGecmis(); else { const el = document.querySelector("#gecmis [data-gm-list]"); if (el) htmlYaz(el, gmListeHtml(k)); gecmisYukle(k); } }
+  else if (t.dataset.gecmisYenile) { const k = t.dataset.gecmisYenile; delete GECMIS[k]; if (k === "*") panelGecmis(); else { const el = document.querySelector("#gecmis [data-gm-list]"); if (el) { el.style.setProperty("--gm-min", el.offsetHeight + "px"); htmlYaz(el, gmListeHtml(k)); } gecmisYukle(k); } }
   else if (t.hasAttribute("data-gecmis-kapat")) { GM_TK = null; render(); }
   else if (t.dataset.git) {
     // Sonucun üstündeki "Klasöre kaydet / Paylaş": alttaki kutuya götürür, kutudaki ilk düğmeye odaklanır
