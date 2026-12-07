@@ -33,7 +33,7 @@ function pageDavet() {
   }
   // Sade kabuk: sol menü, üst bar ve durum şeridi çizilmez (ortalı tek kart)
   htmlYaz($app, `<main class="auth-main solo"><div class="auth-card dv"><a class="brand" href="${SITE}/">${logo()}</a>
-    <h1>Ekip daveti</h1><p class="sub">Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.</p>${body}</div></main>`);
+    <h1>${esc(mad("davet"))}</h1><p class="sub">Ekip arkadaşlarınızla aynı planı ve klasörü kullanın.</p>${body}</div></main>`);
 }
 async function davetKabul(btn) {
   const j = davetBekleyen();
@@ -122,9 +122,7 @@ function klasorRow(x, i) {
       : `<div class="kl-ic" id="kic-${id}">${mdHtml(t)}</div><pre hidden id="kic-${id}-md">${esc(t)}</pre>
         <button class="btn btn-g btn-s" type="button" data-copy-el="kic-${id}-md">${ic("copy", 16)}Metni kopyala</button>`}</div>`;
   }
-  const sil = o.sil !== "" && String(o.sil) === String(x.id)
-    ? `<span class="kl-q">Silinsin mi?</span><button class="btn btn-d btn-s" type="button" data-klasor-sil="${id}">Evet, sil</button><button class="btn btn-g btn-s" type="button" data-klasor-vazgec>Vazgeç</button>`
-    : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+  const sil = `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
     <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
@@ -157,9 +155,8 @@ function klasorSatirYenile(ids) {
 }
 async function klasorAc(id) {
   id = String(id);
-  const o = C.KLASOR, eski = o.acik, silVardi = o.sil !== "";
-  o.sil = "";
-  const ciz = ids => (silVardi ? klasorCiz() : klasorSatirYenile(ids));
+  const o = C.KLASOR, eski = o.acik;
+  const ciz = ids => klasorSatirYenile(ids);
   if (o.acik === id) { o.acik = ""; return ciz([id]); }
   o.acik = id; o.icErr = "";
   ciz([String(eski), id]);
@@ -175,15 +172,15 @@ async function klasorAc(id) {
   }
   klasorSatirYenile([id]);
 }
-// Silme geri alınabilir: satır hemen listeden kalkar, "Geri al" bildirimi ~6 sn açık kalır; süre bitince (ya da sayfadan
-// çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
+// Silme geri alınabilir: satır hemen listeden kalkar, "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
+// değişene dek açık kalır; o an (ya da sayfadan çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
 function klasorSil(id, btn) {
   id = String(id);
   const o = C.KLASOR, ls = o.v && Array.isArray(o.v.liste) ? o.v.liste : null;
   const i = ls ? ls.findIndex(x => String(x.id) === id) : -1;
   if (i < 0) return;
   const x = ls[i], acikti = o.acik === id, klavye = !!(btn && btn.matches(":focus-visible"));
-  ls.splice(i, 1); o.sil = ""; if (acikti) o.acik = "";
+  ls.splice(i, 1); if (acikti) o.acik = "";
   klasorCiz();
   if (klavye) {
     // Odak kaybolmasın: aynı sıradaki (yoksa bir önceki) satırın düğmesine, liste boşaldıysa içerik başlığına
@@ -350,8 +347,6 @@ function ekipTik(t) {
   if (d.klasor) klasorKaydet(d.klasor, t);
   else if (d.klasorAc) klasorAc(d.klasorAc);
   else if (d.klasorSor) klasorSil(d.klasorSor, t);
-  else if (d.klasorSil) klasorSil(d.klasorSil, t);
-  else if (t.hasAttribute("data-klasor-vazgec")) { C.KLASOR.sil = ""; klasorCiz(); }
   else if (t.hasAttribute("data-klasor-yenile")) { C.KLASOR = klasorBos(); klasorCiz(); }
   else if (d.ekipSor) { C.EKIP.sor = d.ekipSor; C.EKIP.not = null; ekipCiz(); }
   else if (d.ekipCikar) ekipCikar(d.ekipCikar, t);
