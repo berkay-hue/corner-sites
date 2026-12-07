@@ -507,7 +507,8 @@ function oturumKur(u){
   dogrulaDurum();
 }
 /* A15 plan rozeti: /auth/me user.plan (yalnız smc, sunucuda plan alanı varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
-   Hesap menüsünde e-postanın altında, Ayarlar'da Ad/E-posta dökümünde ayrı satır. Deneme bittiyse üst çubuktaki Teklif al adresi. */
+   Plan tek yerde (Faz 3): hesap menüsünde e-postanın altında; Ayarlar'daki Ad/E-posta dökümü planı tekrar etmez.
+   Deneme bittiyse menüde üst çubuktaki Teklif al adresi. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 function teklifAdres(){var a=$('.st-teklif-ust');return (a&&a.getAttribute('href'))||(dil==='en'?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form')}
 function planDurum(u){
@@ -524,10 +525,6 @@ function planRozet(){
   var kim=$('#hesap-menu .st-menu-kim');
   if(kim){var w=el('span','smc-plan');w.appendChild(d.createElement('br'));w.appendChild(el('span',s.c,s.m));kim.appendChild(w);
     if(s.bitti)kim.parentNode.insertBefore(teklif('smc-plan'),kim.nextSibling)}
-  var e=$('#a-eposta'),sat=e&&e.parentNode;
-  if(sat&&sat.parentNode){var r=el('div','smc-plan'),dd=el('dd');r.appendChild(el('dt',null,'Plan'));dd.appendChild(el('span',s.c,s.m));
-    if(s.bitti){dd.appendChild(d.createTextNode(' '));dd.appendChild(teklif('bag'))}
-    r.appendChild(dd);sat.parentNode.insertBefore(r,sat.nextSibling)}
 }
 /* D: çıkışta, hesap silmede ve oturum bitince bu cihazdaki kullanıcıya ait kayıtlar silinir (son sonuç, süren blog, yerel medya
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,

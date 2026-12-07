@@ -73,10 +73,10 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f3", "studyo-kabuk.js": "f3", "studyo-araclar.js": "c3", "studyo-araclar.css": "f3", "studyo-kurgu.js": "f3", "studyo-medya.js": "ap9", "studyo-motor.js": "f3",
-    "studyo-blog.js": "f3", "studyo-linkedin.js": "f3", "smc-ses.js": "f3", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f3", "ust-hesap.js": "f3", "studyo-hesap.css": "f3",
-    "panel.css": "f3", "studyo-kuyruk.css": "f3", "studyo-linkedin.css": "f3", "theme.js": "f3", "smc-admin.css": "f3",
+    "studyo.css": "f3a", "studyo-kabuk.js": "f3a", "studyo-araclar.js": "c3", "studyo-araclar.css": "f3a", "studyo-kurgu.js": "f3a", "studyo-medya.js": "ap9", "studyo-motor.js": "f3a",
+    "studyo-blog.js": "f3a", "studyo-linkedin.js": "f3a", "smc-ses.js": "f3a", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f3a", "ust-hesap.js": "f3a", "studyo-hesap.css": "f3a",
+    "panel.css": "f3a", "studyo-kuyruk.css": "f3a", "studyo-linkedin.css": "f3a", "theme.js": "f3a", "smc-admin.css": "f3a",
   };
   const sayi = {};
   for (const p of htmller()) {

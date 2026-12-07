@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f3';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f3a';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -110,6 +110,17 @@
      data-ipucu + aria-label) + soldan çekmece, ≤860 gizli + alttan sayfa (alt çubuktaki #st-fazla açar). Eşikler CSS ile aynı. Çekmece/sayfa açıkken ray bir iletişim kutusudur:
      role=dialog + aria-modal, ray dışı inert, odak içeri girer ve Tab içeride döner; Esc, perde, [data-ray-kapat]
      veya bir bağlantı kapatır, odak açan düğmeye döner; ilk odak ilk menü bağlantısında. Ekran sınıfı değişince çekmece kapanır. Konum CSS'te (panel.css); burada stil yazılmaz. */
+  /* İkon ray ipucu kısa ekranda (<700, ray kaydırılır) position:fixed olur (CSS): konumu bağlantının sağ kenarı + dikey ortası,
+     dikeyde görünüm alanına kenetli (üst/alt 24 px). Uzun ekranda değişkenler kullanılmaz. */
+  function ipucuKur(rail){
+    var son=null;
+    function yaz(a){if(!a)return;var k=a.getBoundingClientRect(),y=Math.max(24,Math.min(innerHeight-24,k.top+k.height/2));
+      a.style.setProperty('--ipucu-x',Math.round(k.right)+'px');a.style.setProperty('--ipucu-y',Math.round(y)+'px');son=a}
+    function bul(e){var t=e.target;return t&&t.closest?t.closest('.st-link[data-ipucu]'):null}
+    rail.addEventListener('mouseover',function(e){yaz(bul(e))});
+    rail.addEventListener('focusin',function(e){yaz(bul(e))});
+    rail.addEventListener('scroll',function(){if(son)yaz(son)},{passive:true});
+  }
   function railKur(b,rail){
     var masa=matchMedia('(min-width:1280px)'),genisEkran=matchMedia('(min-width:861px)');
     var fazla=d.getElementById('st-fazla'),acan=null,etkisiz=[],rol=rail.getAttribute('role');
@@ -298,7 +309,7 @@
     var b=dugme();if(!b)return;
     var hedef=d.getElementById(b.getAttribute('aria-controls')||'');
     if(!hedef)return;
-    if(hedef.classList.contains('st-rail')){railKur(b,hedef)}
+    if(hedef.classList.contains('st-rail')){railKur(b,hedef);ipucuKur(hedef)}
     else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();

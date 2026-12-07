@@ -9,7 +9,7 @@
 
 /* ---- taban ---- */
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--s2))} /* çerez bandı açıkken odakta kaydırılan öğe bandın altında kalmaz (≤860 alt çubuklu kural aşağıda) */
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--f-govde);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0}
 ol,ul{padding:0}
@@ -217,6 +217,9 @@ a:hover{color:var(--ink)}
 /* ikon rayda ipucu ray dışına taşabilsin diye overflow açılır; kısa ekranda (<700) kaydırma korunur, ad aria-label'da kalır */
 @media (min-width:1280px) and (min-height:700px){html[data-menu="dar"] .st-rail{z-index:var(--ck-z-yapiskan);overflow:visible}}
 @media (min-width:861px) and (max-width:1279px) and (min-height:700px){html:not(.pn-cekmece) .st-rail{z-index:var(--ck-z-yapiskan);overflow:visible}}
+/* kısa ekranda (<700) ray kaydırılır ve ipucu rayın overflow'una kırpılırdı: ipucu görünüm alanına sabitlenir; konum (--ipucu-x/--ipucu-y, dikeyde ekrana kenetli) panel.js'te hesaplanır */
+@media (min-width:1280px) and (max-height:699px){html[data-menu="dar"] .st-link[data-ipucu]:hover::after,html[data-menu="dar"] .st-link[data-ipucu]:focus-visible::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,56px)}}
+@media (min-width:861px) and (max-width:1279px) and (max-height:699px){html:not(.pn-cekmece) .st-link[data-ipucu]:hover::after,html:not(.pn-cekmece) .st-link[data-ipucu]:focus-visible::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,56px)}}
 
 /* ---- alt sekme çubuğu (≤860): 4 kısayol + "Menü" (rayı alt sayfa olarak açar) ---- */
 .st-sekme{display:none}
@@ -247,7 +250,9 @@ a:hover{color:var(--ink)}
   .st-ust[data-hesap="misafir"] .st-hesap-k{display:block}
 }
 @media (max-width:520px){
-  .st-balon{position:fixed;left:var(--g2);right:var(--g2);top:calc(var(--st-ust) + var(--s2));width:auto;max-width:none}
+  /* balon üst çubuğa bağlanır (yapışkan .st-ust kapsayıcı): örnek bandı ya da çerez bandı çubuğu kaydırsa da başlığın altında kalır, odaklı denetimi örtmez (WCAG 2.4.11) */
+  .st-hak-k{position:static}
+  .st-balon{position:absolute;left:var(--g2);right:var(--g2);top:calc(100% + var(--s2));width:auto;max-width:none}
   .hak-tur{display:none}
 }
 /* ≤480: sayfa adına yer aç — denetimler 44 px dokunma alanını korur, aralarındaki boşluk kalkar */
@@ -896,7 +901,8 @@ dialog.kr-stok-dlg{width:min(760px,calc(100% - var(--g3)))}
 .st-ust-link[aria-current="page"]{color:var(--accent-strong);box-shadow:inset 0 -2px 0 var(--accent)}
 @media (max-width:860px){.st-ust-link{display:none}}
 /* A11-4 (24.11): formdaki "Sahne görselleri" seçimi (Görselsiz / Görselli · Pexels). Süre çipleriyle aynı dil; erişim yoksa
-   "Görselli" gizlenmez: kesik kenar + kilit ikonu + altta nedeni ve plan bağlantısı. data-durum: bekle | acik | kilit | yok */
+   "Görselli" gizlenmez: kesik kenar + kilit ikonu + altta nedeni ve plan bağlantısı. data-durum: bekle | acik | kilit | yok | hata
+   (hata: kota sorgusu başarısız; notta kısa neden + Tekrar dene düğmesi) */
 .st-gorsel .st-bolum{grid-template-columns:repeat(2,minmax(0,1fr))}
 .st-gorsel .st-bolum-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .st-gorsel .st-bolum .cip{min-width:0}
@@ -918,6 +924,7 @@ dialog.kr-stok-dlg{width:min(760px,calc(100% - var(--g3)))}
 .st-gorsel[aria-busy="true"] .cip input:checked+label,.st-gorsel[aria-busy="true"] .cip input:checked:hover+label{border-style:solid;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--w-600)}
 @media (forced-colors:active){.st-gorsel[aria-busy="true"] .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}}
 .st-gorsel-not{margin:var(--s2) 0 0;color:var(--ink2)}
+.st-gorsel-not .st-gorsel-tekrar{margin-inline-start:var(--s1);vertical-align:middle}
 .st-gorsel-not a{color:var(--accent-strong);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 .st-gorsel-not a:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--r-4)}
 @media (forced-colors:active){.st-gorsel .cip input[aria-disabled="true"]+label{color:GrayText;border-color:GrayText}}

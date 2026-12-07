@@ -244,3 +244,54 @@ INP bu ölçümde gürültülü: makine yükü 20–27 arasıydı ve form-worker
 ### Sıradaki
 
 Genel bakış sayfası (ayrı PR), sonra Faz 4.
+
+## Faz 3 açık sorunlar (2026-12-08)
+
+Faz 3'ün açık risklerinden altısı kapatıldı. Her biri önce yerelde ölçüldü, sonra düzeltildi, sonra yeniden ölçüldü. Sürüm dizesi `?v=f3a` (46 sayfa, `theme.js` içindeki `panel.js` ve `panel.js` içindeki `panel.css`; `hak-cip.js` `bt1` → `f3a`).
+
+### Önce / sonra
+
+| Sorun | Önce | Sonra | Dosyalar |
+|---|---|---|---|
+| 1. Ayarlar'da plan iki kez | TR 2, EN 2 | TR 1, EN 1 (yalnız hesap menüsündeki `.st-menu-kim`) | `smc-hesap.js` |
+| 2. Odaklanan öğe örtülü (çerez bandı, `#hak-balon`, gönder çubuğu) — video / ayarlar / chatbot / en/video | 16 / 11 / 12 / 16 | 0 / 0 / 0 / 0 | `studyo.css`, `studyo-video.css`, `hak-cip.js`, `studyo-kabuk.js` |
+| 3. 700 px'ten kısa ekranda ray ipucu kırpılması (1280×600, 1024×600, 1024×520) | 14/14 kırpık | 0/14 | `panel.js`, `studyo.css` |
+| 4. "Plan bilgisi alınıyor…" asılı kalması | Hata, askı, çevrimdışı ve misafirde ~12 sn kalıyor, sonra yanıltıcı "Görsel arama şu an kullanılamıyor" yazıyordu; tekrar düğmesi yok | Hata: 1,5 sn içinde "Plan bilgisi alınamadı. [Tekrar dene]"; askı: 10 sn zaman aşımında aynı mesaj; çevrimdışı: "Bağlantı yok; …"; bağlantı gelince kendiliğinden yeniden sorar; misafir: kilit metni hemen; başarılı yol değişmedi | `studyo-kabuk.js`, `studyo-kurgu.js`, `studyo.css` |
+| 5. chatbot "AI" sekmesi 320 px açık tema | 17×44 px (hedef < 24: 2) | ≥ 24 px genişlik (hedef < 24: 0) | `chatbot.css` |
+| 6. Platform fontu (system-ui) — video / ayarlar / chatbot / en/video | platform fontu 12 / 12 / 12 / 0; system-ui öğe 30 / 34 / 34 / 30 | 0 / 0 / 0 / 0; 0 / 0 / 0 / 0 | `tokens.css` (`--govde:var(--ck-font)`, yeni token yok) |
+
+Ara ölçümde bulunan ve aynı PR'da düzeltilen yan hata: `gonderGozle()` `--gonder-h` değerini `#form` üstüne yazıyordu; formdaki `name="style"` alanı `form.style`'ı gölgelediği için video sayfasında yeni bir `TypeError` çıkıyordu. Değer artık kök öğeye yazılıyor (konsol 31 → 30, taban ile aynı).
+
+### Kapı
+
+| Ölçüm | Faz 3 | Faz 3 açık sorunlar |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile) | 6 hata (aynı Turnstile), 6 izin |
+| lint `--uygulama` EN | 0 | 0 |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| sayfa-denetim HATA video / ayarlar / chatbot / en/video (bu dalın tabanı) | 202 / 99 / 124 / 195 | 174 / 76 / 90 / 176 |
+| form-worker testleri | 934/935 | 934/935 (cms.test.mjs oynak, tek başına da düşüyor) |
+
+Testlerde yalnız sürüm beklentileri güncellendi: `chatbot-on.test.mjs` ve `smc-admin-sil-ban.test.mjs` düzenli ifadeleri `f\d+[a-z]?` kabul ediyor, `studyo-deneme-kilit.test.mjs` beklenen sürüm `f3a`.
+
+### Onay listesi
+
+- Kalkan görünür öğe: Ayarlar'daki "Plan" satırı (plan adı + "Teklif al"). Plan artık yalnız hesap menüsünde ve üst bardaki hak çipinde.
+- Yeni metin TR: "Plan bilgisi alınamadı.", "Bağlantı yok; plan bilgisi alınamadı.", "Tekrar dene" düğmesi.
+- Yeni metin EN: "We couldn’t check your plan.", "You’re offline; we couldn’t check your plan.", "Try again".
+- Davranış: oturumsuz (misafir) kullanıcı plan sorgusunu beklemeden kilit metnini ("Planları gör") hemen görüyor.
+- Davranış: hak balonu odak dışarı çıkınca kapanıyor; ≤520 px'te balon üst barın altına açılıyor.
+- Görünüm: gövde metni sistem fontu yerine Manrope (başlıkla aynı marka fontu); bütün panel sayfalarında yazı biraz genişler.
+- Turnstile `dinamik-betik` kararı (Faz 2'den açık).
+
+### Açık riskler
+
+- Denetimin aile kümesi kitte sabit (`inter`, `ui-monospace`); Manrope de "yazı ailesi kit dışı" sayılıyor (video 60 öğe). Bu bir marka/denetim ayarı; `kit/panel/kontrol/` bu PR'da değişmedi.
+- `span.kr-rozet` 700 ağırlık (Faz 7 tipografi).
+- Manrope gövdede daha geniş; satır uzunluğu uyarıları 1–3 ch arttı (ör. 91 → 93 ch), taşma yok.
+- Hata ve askı yolları sahte sunucuyla ölçüldü; canlı `quota` ucu ile denenmedi.
+- Ertelenenler: 120 ms geçiş (Faz 6), 11 px rozetler (Faz 7), kırıntı kökü, INP.
+
+### Sıradaki
+
+Genel bakış sayfası (ayrı PR), sonra Faz 4.

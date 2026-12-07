@@ -34,6 +34,7 @@ function goster(r){
 p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false')});
 d.addEventListener('click',function(e){if(!k.contains(e.target)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
 d.addEventListener('keydown',function(e){if(e.key==='Escape'){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
+k.addEventListener('focusout',function(e){if(!k.contains(e.relatedTarget)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
 if(ORNEK){goster({month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}}});return}
 var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
 var ctl=typeof AbortController==='function'?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort()},10000);
