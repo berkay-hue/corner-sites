@@ -106,7 +106,7 @@ textarea.in{min-height:96px;padding-block:var(--ck-s8);resize:vertical}
 .in[aria-invalid=true]:focus,.in:user-invalid:focus{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 .hint.f-hata{display:flex;align-items:flex-start;gap:var(--ck-s8);margin:var(--ck-s8) 0 0;color:var(--bad-on-soft)}
 .f-hata>.ico{flex:none;margin-top:var(--ck-s4)}
-.in:disabled{background:var(--disabled-bg);border-color:var(--line);color:var(--disabled-fg);cursor:not-allowed}
+.in:disabled{background:var(--disabled-alan);border-color:var(--line);border-style:dashed;color:var(--disabled-fg);cursor:not-allowed}
 .pw{position:relative}
 .pw .in{padding-right:var(--ck-s76)}
 .pw button{position:absolute;right:1px;top:1px;bottom:1px;border:0;background:none;color:var(--fg-2);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);padding:0 var(--ck-s12);border-radius:0 var(--ck-r-sm) var(--ck-r-sm) 0}
@@ -393,14 +393,30 @@ details.menu[data-r] .menu-p{animation:none}
 .mod p>b{flex:none;align-self:flex-start;font-weight:var(--fw-500);color:var(--fg-2);white-space:nowrap}
 .mod .meter{grid-column:1/-1;grid-row:3;align-self:end;flex:none;max-width:none;margin-top:var(--ck-s4)}
 .mod.off{background:var(--surface-2)}
-/* T27 B: birincil araç (Genel bakış "… başlat" eyleminin açtığı kart): nötr 2 px üst çizgi (--sel-mark, açıkta seçili satır işaretiyle aynı) kartın kenarını örter; amber dolgu yok (§1.9) */
-.mod.mod--ana::before{content:"";position:absolute;inset:-1px;border-top:var(--ck-s2) solid var(--sel-mark);border-radius:inherit;pointer-events:none}
+/* T29 B2: T27'nin birincil araç üst çizgisi (.mod--ana::before, 2 px --sel-mark) kalktı — altı araç kartı tek anatomi; birincil eylem başlıktaki "… başlat" düğmesinde */
 .mod.off .mi{color:var(--mute)}
 /* T18 P2: süre dolunca kartta yalnız kilit simgesi; ortak not bölüm başlığında bir kez (.pg-k), eylem durum şeridinde */
 .mod-l{display:grid;place-items:center;width:24px;height:24px;color:var(--mute)}
 .pg-k{display:inline-flex;align-items:center;gap:var(--ck-s4);margin-left:var(--ck-s12);vertical-align:middle;font-family:var(--ff);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);letter-spacing:0;color:var(--mute)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);box-shadow:var(--sh);overflow:hidden;margin-bottom:var(--yg-ara-l)}
-.stats>.stat{padding:var(--yg-stat-y) var(--yg-kart);border:0;border-radius:0;background:none;box-shadow:1px 0 var(--line),0 1px var(--line)}
+.stats>.stat{padding:var(--yg-stat-y) var(--yg-kart);border:0;border-radius:0;background:none;box-shadow:var(--st-r,1px) 0 var(--line),0 var(--st-b,1px) var(--line)}
+/* T29 B3: iç çizgi hücre gölgesiyle; son sütundaki hücre sağ, son satırdaki hücre alt çizgi çizmez — yarım pikselde duran şeritte
+   (1440 dar menü, 1920) son hücrenin gölgesi dış çerçevenin hemen yanına düşüp çift/kırpık çizgi veriyordu. Sütun sayıları aşağıdaki kırılımlarla aynı. */
+.pst>.stat,.adm-stats>.stat{--st-b:0px}
+.pst>.stat:last-child,.adm-stats>.stat:last-child{--st-r:0px}
+@media (max-width:599.98px){
+  .pst:not(.pst-2)>.stat:nth-child(2){--st-r:0px}
+  .pst:not(.pst-2)>.stat:not(:last-child){--st-b:1px}
+}
+@media (max-width:1279px){
+  .adm-stats>.stat:nth-child(3n){--st-r:0px}
+  .adm-stats>.stat:nth-child(-n+3){--st-b:1px}
+}
+@media (max-width:560px){
+  .adm-stats>.stat:nth-child(3n):not(:last-child){--st-r:1px}
+  .adm-stats>.stat:nth-child(2n){--st-r:0px}
+  .adm-stats>.stat:nth-child(-n+4){--st-b:1px}
+}
 .stat{padding:var(--yg-stat-y) var(--yg-kart)}
 .stat span{font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--mute);font-weight:var(--fw-500)}
 .stat b{display:block;font-family:var(--ff-h);font-size:var(--fs-stat);line-height:var(--lh-stat);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);margin-top:var(--ck-s2)}
@@ -424,7 +440,7 @@ details.menu[data-r] .menu-p{animation:none}
 #f.kilitli{cursor:not-allowed}
 #f.kilitli>.form-alt.kapali{cursor:auto}
 #f.kilitli>.kilit-ic{user-select:none;-webkit-user-select:none}
-#f.kilitli>.kilit-ic :is(.in,input,select,textarea){background:var(--disabled-bg);border-color:var(--line);color:var(--disabled-fg);box-shadow:none}
+#f.kilitli>.kilit-ic :is(.in,input,select,textarea){background:var(--disabled-alan);border-color:var(--line);border-style:dashed;color:var(--disabled-fg);box-shadow:none}
 #f.kilitli>.kilit-ic :is(.in,input,textarea)::placeholder{color:var(--disabled-fg)}
 #f.kilitli>.kilit-ic input:is([type=checkbox],[type=radio]){accent-color:var(--disabled-fg)}
 #f.kilitli>.kilit-ic :is(button,.btn){pointer-events:none;background:var(--disabled-bg);border-color:var(--line);color:var(--disabled-fg);box-shadow:none}
@@ -1094,8 +1110,10 @@ button.rw:disabled:hover{background:none}
   .pst{grid-template-columns:repeat(3,minmax(0,1fr))} /* T18 P2: 860'ta Fireflies kutusu tek başına tam satır kaplamıyor */
   .pst>.stat:last-child:nth-child(odd){grid-column:auto}
 }
+@media (max-width:767.98px){
+  .pgrid .cards{grid-template-columns:minmax(0,1fr)} /* T29 B4: tek sütun yalnız <768; 768–1023 iki sütun (aşağıdaki #pg-araclar kap sorgusu) */
+}
 @media (max-width:860px){
-  .pgrid .cards{grid-template-columns:minmax(0,1fr)}
   .mod{grid-template-rows:minmax(32px,auto) auto}
   .mod p>span{display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible} /* T16 P2: 390'da açıklama tam görünür (title yok, dokunmatikte okunur) */
   .mod .meter{position:absolute;grid-area:auto;left:16px;right:16px;bottom:6px;margin:0}
@@ -1396,6 +1414,9 @@ li.fy-ck s{text-decoration-thickness:1px}
 /* Tur 27: kullanıcı hücresi iki satır — ad / "şirket · e-posta"; ikisi de tek satır, sığmayan kısım … ile kesilir, tam metin title'da (m/yonetim.js) */
 .adm-n{grid-column:1;grid-row:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
 .adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
+.adm-u[tabindex]{border-radius:var(--ck-r-sm)} /* T29 B14: kesilen ad/e-posta hücresi tek odak durağı (iki satır ≈ 40 px hedef) */
+.adm-u[tabindex]:focus :is(.adm-n,.adm-e){white-space:normal;overflow-wrap:anywhere;text-overflow:clip} /* T29 B14: odakta (Tab/dokunma) ad ve e-posta tam görünür */
+@media (pointer:coarse){.adm-u[tabindex]{padding-block:var(--ck-s4);margin-block:calc(0px - var(--ck-s4))}} /* kaba işaretçide hedef ≥44 px; negatif kenar boşluğuyla satır yüksekliği değişmez */
 @media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}}
 /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
 @media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* T15 P3: yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
@@ -1424,8 +1445,6 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tehlike:hover{background:var(--bad-soft)}
 td.adm-yok{color:var(--mute);text-align:center;height:72px}
 /* Formlar */
-.adm-forms[hidden]{display:none}
-.adm-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--ck-s16);margin-bottom:var(--ck-s16);align-items:start} /* T14 P2: formlar tablonun üstünde */
 .adm-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--ck-s8) var(--ck-s12)}
 .adm-f .f{flex:1 1 140px;min-width:0;margin:0}
 .adm-f .adm-fe{flex:2 1 220px}
@@ -1766,6 +1785,12 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
 [data-ipucu]:focus-visible::after{display:block}
 @media (hover:hover){[data-ipucu]:hover::after{display:block}}
 [data-ipucu][data-gizle]::after{display:none} /* gösteren :hover/:focus-visible kurallarıyla eşit özgüllük (0,2,1), sonra gelir */
+/* T29 B1: yalnız simgeye inen tetikleyiciler (≤1023 "Yeni çalışma", "Menüyü aç", yenile simgeleri) aria-label metnini ipucu olarak da gösterir.
+   Sol bardaki ipucu sola yaslanır (sağa yaslı kutu görünümün solundan taşmasın); metni görünen "Yeni çalışma" ≥1024'te ve menü açıkken ipucu göstermez. */
+.bar-l [data-ipucu]::after{right:auto;left:0}
+details.yeni[open]>summary[data-ipucu]::after{display:none}
+.bar-l [data-menu][aria-expanded="true"]::after{display:none} /* çekmece açıkken "Menüyü aç" ipucu yok: Esc ilk basışta çekmeceyi kapatır */
+@media (min-width:1024px){details.yeni>summary[data-ipucu]::after{display:none}}
 /* Takip URL'si: title kaldırıldı; tam adres fareyle üzerine gelince / klavye odağında satıra sarılarak açılır, dokunmatikte hep tam görünür */
 .fy-url:is(:hover,:focus-visible){white-space:normal;overflow-wrap:anywhere}
 @media (pointer:coarse){.fy-url{white-space:normal;overflow-wrap:anywhere}}
@@ -1779,16 +1804,13 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
 .toast-m{text-wrap:pretty}
 /* T17 P2: boş durum ve plan bağlantıları en küçük hedef kutusunda (ince 24 / dokunmatik 44 px, --hedef); eksi kenar boşluğu satır akışını korur */
 .pc-bos>.linkbtn,.pc-n>.linkbtn,.up-hep{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay)}
-/* T17 P2: üç sütunlu dar kartta (kart ≲300 px: 1920'de 1200 px içerik sınırı, 1024–1279) araç adı tek satır kalır —
-   kullanım sayacı başlık satırından sayaç çubuğunun hemen üstüne iner (kilit/çalışıyor rozetleri başlık satırında kalır) */
-.pgrid .cards{container-type:inline-size}
-@media (min-width:1024px){
-  @container (min-width:752px) and (max-width:959px){
-    .mod:has(>.mod-n)>h4,.mod:has(>.pill.ok)>h4{grid-column:2/-1}
-    .mod>.mod-n,.mod>.pill.ok{grid-column:1/-1;grid-row:3;align-self:end;justify-self:start}
-    .mod:has(>.mod-n){grid-template-rows:minmax(32px,auto) auto 1fr auto}
-    .mod:has(>.mod-n)>.meter{grid-row:4;margin-top:0}
-  }
+/* T29 B5: tek kart anatomisi — kullanım sayacı (ve "Sınırsız") her genişlikte başlık satırının sağında. T17'nin 752–959 kap
+   kırılımı (sayaç açıklamanın altına iniyordu) kalktı; onun yerine kart ≥288 px kalsın diye (320'deki kart genişliği, ad tek satır)
+   kap 752–895 iken araçlar iki sütun: 1440 dar menü / 1920'de 3×261 yerine 2×~400, altı kart üç dolu satır.
+   T29 B4: 768–860'ta da (kap 736–828) iki sütun; 390/320 tek sütun kalır. */
+#pg-araclar{container-type:inline-size}
+@container (min-width:736px) and (max-width:895.98px){
+  .pgrid .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* T17 P2: Yönetim araç çubuğundaki arama kutusu ince imleçte komşu sekme/düğme metniyle aynı boyda (14 px); dokunmatikte 16 px kalır (iOS yakınlaştırması) */
 /* T17 P2: alçak pencerede (≤840 px yükseklik, ör. 1280×800) kullanıcı satırı 4 px kısalır: ilk ekranda ≥10 satır */
@@ -1816,3 +1838,24 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
 @media (max-width:1199px){
   .hs-c{max-width:none}
 }
+/* T29 B8: 320'de (iki sütun KPI, kart iç genişliği 110,5 px) "Bu ay kullanılan hak" 113 px ile iki satıra kırılıyordu; <360'ta KPI kartlarının
+   yan iç boşluğu sık yoğunluk değeri (12 px) — iç genişlik 118,5 px, etiket tek satır. 360 ve üstü değişmez. */
+@media (max-width:359.98px){
+  .pst>.stat{padding-inline:var(--ck-s12)}
+}
+/* T29 B9: dar ekranda bildirim (tam genişlik, altta sabit) açıkken sayfa alt dolgusu bildirim yüksekliği + alt payı kadar: listenin son satırı
+   (ör. Klasör'de sil düğmesi) bildirimin altında kalmaz. --toast-h app.js'te ResizeObserver ile yazılır; bildirim yokken 0 → eski dolgu. */
+@media (max-width:767.98px){
+  .main>.wrap{padding-bottom:max(var(--yg-wrap-alt),calc(var(--toast-h,0px) + var(--ck-s24) + var(--ck-s8) + env(safe-area-inset-bottom,0px)))}
+}
+/* T29 B10: 390'da Yönetim sekme şeridi ekran kenarına taşar (Hesap .hs-nav gibi kaydırılan şerit ekran kenarında biter): T28 kenar maskesinin
+   32 px rampası artık sekme yazısının üstüne düşer ("E-posta kayıtları" sağda solarak kaybolur), 4 px aralıkta değil. Sol iç pay ilk sekmeyi
+   eski yerinde tutar; kaydırma payı = solma genişliği. */
+@media (max-width:767.98px){
+  .adm-nav>.adm-tabs{margin-inline:calc(0px - var(--px));padding-inline:var(--px);scroll-padding-inline:var(--ck-s48)}
+}
+/* T29 B13: "Plan ata" iletişim kutusu (.kd yüzeyi; iki form alt alta, aralarında ince çizgi). ≤560 alttan açılan sayfa .kd'den gelir; düğmeler 48 px */
+.adm-dlg{width:min(600px,calc(100vw - var(--ck-s32)))}
+.adm-ds{margin-top:var(--ck-s20);padding-top:var(--ck-s20);border-top:1px solid var(--line)}
+.adm-dlg .kd-a{margin-top:var(--ck-s20)}
+@media (max-width:560px){ .adm-dlg{width:100%} .kd .adm-f .btn{min-height:48px} }
