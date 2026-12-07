@@ -2565,7 +2565,8 @@ function gSec(k){if(!GS)return;if(gDurum()==='acik'||k==='yok'){gRadyo(k).checke
 function gDurum(){
   if(stokVar())return 'acik';if(stokKilit())return 'kilit';
   var x=typeof S.stokDurum==='function'?S.stokDurum():'';
-  if(x==='kilit'||x==='hata')return x;if(x==='bekle'&&S.D&&S.D.hakSoruluyor)return 'bekle';
+  /* doğrulayıcı K5: kabuk API yok/not_ready'de hakkı bilinmiş sayar ('yok'); olay kurgudan önce yayılmış olabilir */
+  if(x==='kilit'||x==='hata'||x==='yok')return x;if(x==='bekle'&&S.D&&S.D.hakSoruluyor)return 'bekle';
   return gHak?'yok':'bekle';
 }
 /* 25.11: deneme hakkı harcanıyor (POST /gen/stock/use yolda): seçim kısa süre kilitli; eski kabukta OTO bayrağı */
@@ -2581,6 +2582,8 @@ function gNeden(){
 }
 function gNotYaz(){
   if(!gNot)return;var dr=gDurum();gNot.textContent='';
+  /* doğrulayıcı K2: Tekrar dene notun içinde değil, ardındaki eylem satırında (kabuk hakTekrarKoy) */
+  if(typeof S.hakTekrarKoy==='function')S.hakTekrarKoy(gNot,dr==='hata'&&!gMesgul()?gYaz:null);
   if(gMesgul()){gNot.textContent=G_MESGUL;return}
   if(dr==='acik'){
     if(gVid&&gVid.checked){
@@ -2614,7 +2617,6 @@ function gNotYaz(){
     var a=el('a','st-gorsel-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';gNot.appendChild(a);
     return;
   }
-  if(dr==='hata'&&typeof S.hakTekrarDugme==='function'){gNot.appendChild(d.createTextNode(gNeden()+' '));gNot.appendChild(S.hakTekrarDugme(gYaz));return}
   gNot.textContent=gNeden();
 }
 function gYaz(){

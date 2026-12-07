@@ -924,7 +924,8 @@ dialog.kr-stok-dlg{width:min(760px,calc(100% - var(--g3)))}
 .st-gorsel[aria-busy="true"] .cip input:checked+label,.st-gorsel[aria-busy="true"] .cip input:checked:hover+label{border-style:solid;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--w-600)}
 @media (forced-colors:active){.st-gorsel[aria-busy="true"] .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}}
 .st-gorsel-not{margin:var(--s2) 0 0;color:var(--ink2)}
-.st-gorsel-not .st-gorsel-tekrar{margin-inline-start:var(--s1);vertical-align:middle}
+.st-gorsel-eylem{margin:var(--s1) 0 0}
+.st-gorsel-eylem[hidden]{display:none}
 .st-gorsel-not a{color:var(--accent-strong);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 .st-gorsel-not a:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--r-4)}
 @media (forced-colors:active){.st-gorsel .cip input[aria-disabled="true"]+label{color:GrayText;border-color:GrayText}}

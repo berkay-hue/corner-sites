@@ -187,7 +187,7 @@ Faz 3.
 
 ## Faz 3 — kabuk ve bilgi mimarisi (2026-12-08)
 
-29 ray sayfasında (TR+EN) kabuk işaretleri `.ck-ust` / `.ck-yan`, `ol/li` kırıntı (kök "Stüdyo" / "Studio", son öğe `aria-current`) ve tek ad: menü etiketi = h1 = kırıntı son öğe = `document.title` başı. Analiz sayfası menüde Marka sesi altına alındı. Plan ve kota bilgisi tek yerde (üst bardaki hak çipi); `lim===0` iken "0 / 0" yerine "Planınıza dahil değil". Kullanıcı menüsü disclosure (role=menu değil): avatar harfi, ad, e-posta, `.ck-seg` tema anahtarı (Açık / Koyu / Sistem), hesap bağlantıları ve yasal satır. Kesim noktaları ≤860 çekmece, 861–1279 ikon rayı (tam ad aria-label'da), ≥1280 tam menü. Sürüm dizesi `?v=f3`.
+29 ray sayfasında (TR+EN) kabuk işaretleri `.ck-ust` / `.ck-yan`, `ol/li` kırıntı (kök "Stüdyo" / "Studio", son öğe `aria-current`) ve tek ad: menü etiketi = h1 = kırıntı son öğe = `document.title` başı. Analiz sayfası menüde Marka sesi altına alındı. Plan adı tek yerde (hesap menüsü), aylık hak/kota tek yerde (üst bardaki hak çipi); `lim===0` iken "0 / 0" yerine "Planınıza dahil değil". Kullanıcı menüsü disclosure (role=menu değil): avatar harfi, ad, e-posta, `.ck-seg` tema anahtarı (Açık / Koyu / Sistem), hesap bağlantıları ve yasal satır. Kesim noktaları ≤860 çekmece, 861–1279 ikon rayı (tam ad aria-label'da), ≥1280 tam menü. Sürüm dizesi `?v=f3`.
 
 Ray sayfalarından alt bilgi (footer) kaldırıldı (Sales deseni). Yalnız ona ait CSS/JS de çıktı: `.st-alt-bilgi`, `.hs-alt`, `.alt-hesap`, `.alt-sil` kuralları, baskı kurallarındaki parçalar. Yasal bağlantılar kullanıcı menüsünün altında tek satırda: "Koşullar · Gizlilik · Çerez bildirimi". Herkese açık sayfalar (fiyatlar/pricing, koşullar/terms, kvkk/privacy, giriş/kayıt sayfaları, 404) alt bilgiyi koruyor; iyzico ve Meta incelemesi bu sayfalara bakıyor.
 
@@ -276,13 +276,45 @@ Testlerde yalnız sürüm beklentileri güncellendi: `chatbot-on.test.mjs` ve `s
 
 ### Onay listesi
 
-- Kalkan görünür öğe: Ayarlar'daki "Plan" satırı (plan adı + "Teklif al"). Plan artık yalnız hesap menüsünde ve üst bardaki hak çipinde.
+- Kalkan görünür öğe: Ayarlar'daki "Plan" satırı (plan adı + "Teklif al"). Plan adı artık yalnız hesap menüsünde; aylık hak (kota) yalnız üst bardaki hak çipinde.
 - Yeni metin TR: "Plan bilgisi alınamadı.", "Bağlantı yok; plan bilgisi alınamadı.", "Tekrar dene" düğmesi.
 - Yeni metin EN: "We couldn’t check your plan.", "You’re offline; we couldn’t check your plan.", "Try again".
 - Davranış: oturumsuz (misafir) kullanıcı plan sorgusunu beklemeden kilit metnini ("Planları gör") hemen görüyor.
 - Davranış: hak balonu odak dışarı çıkınca kapanıyor; ≤520 px'te balon üst barın altına açılıyor.
 - Görünüm: gövde metni sistem fontu yerine Manrope (başlıkla aynı marka fontu); bütün panel sayfalarında yazı biraz genişler.
 - Turnstile `dinamik-betik` kararı (Faz 2'den açık).
+
+### Doğrulayıcı düzeltmeleri (2026-12-08)
+
+Doğrulayıcının beş bulgusu önce yerelde (CDP, sahte `quota` yanıtı, `:8798`) yeniden üretildi. Dördü gerçekti ve düzeltildi, biri rapor ifadesi hatasıydı. Sürüm dizesi `?v=f3b` (48 dosya; `studyo-deneme-kilit.test.mjs` beklentisi `f3b`).
+
+| Bulgu | Yeniden üretim (önce) | Sonra | Dosyalar |
+|---|---|---|---|
+| K1. "Tekrar dene" sonrası ekran okuyucuya geri bildirim yok (not canlı bölge değil) | Tıklayınca `#durum` boş, not metni aynı | Tıklayınca `#durum`: "Plan bilgisi alınıyor…"; hata: "Plan bilgisi alınamadı." (çevrimdışı varyantı); başarı: yeni not metni (LinkedIn'de yeniden adlandırılmış hâli). Not canlı yapılmadı, radyo değişiminde çift okuma yok | `studyo-kabuk.js` |
+| K2. Düğme `aria-describedby` hedefi `#gorsel-not` içinde | Radyoların açıklaması "Plan bilgisi alınamadı. Tekrar dene" | Düğme notun hemen altındaki ayrı `.st-gorsel-eylem` satırında (28 px); açıklama yalnız "Plan bilgisi alınamadı."; başarıda satır gizli. video, blog, en/video, index | `studyo-kabuk.js`, `studyo-kurgu.js`, `studyo.css`, `studyo-linkedin.css` |
+| K3. Hak balonunun metnine tıklayınca balon kapanıyor | `#hak-balon` tıklaması → `acik:false` | `acik:true`; Tab ile dışarı çıkınca ve dışarı tıklayınca yine kapanıyor (1366 ve 375 px) | `hak-cip.js`, `studyo-kabuk.js` |
+| K4. Plan iki yerde | Arayüzde tekrar yok: hesap menüsü plan adını ("Demo · 10 gün kaldı"), hak balonu aylık hakkı gösteriyor; Ayarlar'da yalnız Ad, E-posta | Kod değişmedi; çelişki raporun ifadesindeydi. Faz 3 ve Onay listesi satırları "plan adı hesap menüsünde, aylık hak hak çipinde" diye düzeltildi | rapor |
+| K5. API yok / araç açık değil (`not_ready`) iken not 12 sn "Plan bilgisi alınıyor…" | "Çok yakında" duvarının yanında not askıda | 2,5 sn içinde `data-durum="yok"` ve mevcut metin "Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır."; tekrar düğmesi yok. video, blog, index; API yok ve `not_ready` | `studyo-kabuk.js`, `studyo-kurgu.js` |
+
+#### Kapı
+
+| Ölçüm | Faz 3 açık sorunlar | Doğrulayıcı düzeltmeleri |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile), 6 izin | 6 hata (aynı Turnstile), 0 uyarı, 6 izin (70 dosya) |
+| lint `--uygulama` EN | 0 | 0 (22 dosya) |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| sayfa-denetim HATA video / ayarlar / chatbot / en/video | 174 / 76 / 90 / 176 | 174 / 76 / 90 / 176 (uyarı 20 / 0 / 0 / 20) |
+| form-worker testleri | 934/935 | 933/935: `cms.test.mjs` "önden hazırlama" (bilinen oynak) ve `seo.test.mjs` "10 ms CPU" (paralel yükte süre); `seo.test.mjs` tek başına 16/16 |
+
+`#hak-balon` 120 ms geçiş hatası önceki koşularda da var (Faz 6).
+
+#### Onay listesi (doğrulayıcı düzeltmeleri)
+
+- Görünüm: "Tekrar dene" / "Try again" düğmesi artık not metninin içinde değil, notun altında kendi satırında.
+- Ekran okuyucu duyuruları (mevcut metinler): "Plan bilgisi alınıyor…" / "Checking your plan…"; "Plan bilgisi alınamadı." / "We couldn’t check your plan."; "Bağlantı yok; plan bilgisi alınamadı." / "You’re offline; we couldn’t check your plan."; başarıda yeni not metni.
+- Davranış: araç açık değilken veya API yokken not hemen "Görsel arama şu an kullanılamıyor; taslak görselsiz hazırlanır." / "Image search isn’t available right now; the draft is made without images." gösteriyor ("Plan bilgisi alınıyor…" askısı yok).
+- Davranış: hak balonunun metnine tıklamak balonu kapatmıyor.
+- Rapor ifadesi: plan adı hesap menüsünde, aylık hak hak çipinde (arayüz değişmedi).
 
 ### Açık riskler
 

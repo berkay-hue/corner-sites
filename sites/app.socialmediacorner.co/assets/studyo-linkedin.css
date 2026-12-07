@@ -238,7 +238,7 @@
 }
 
 /* --- formdaki "Gönderi görseli › Kendi medyan" (06.12): bu tarayıcıdaki medyadan seç ya da cihazdan yükle --- */
-#gorsel-secim[data-kaynak="medya"] .st-gorsel-not{display:none}
+#gorsel-secim[data-kaynak="medya"] .st-gorsel-not,#gorsel-secim[data-kaynak="medya"] .st-gorsel-eylem{display:none}
 .li-mk{display:flex;flex-direction:column;gap:var(--s2);margin-top:var(--s2);min-width:0}
 .li-mk[hidden],.li-mk-sec[hidden],.li-mk-secili[hidden],.li-mk-liste[hidden],.li-mk-bos[hidden]{display:none}
 .li-mk-sec{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
