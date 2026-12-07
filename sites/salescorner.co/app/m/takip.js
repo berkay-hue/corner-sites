@@ -390,7 +390,7 @@ function pageTakip() {
       } catch (err) {
         busy(btn, false);
         const hm = hataMetni(err), dog = /^(400|422|22023|23514)$/.test(String(hm.kod));
-        setMsg("tkm", "err", esc(dog ? "Sunucu bilgileri kabul etmedi. Firma adını ve rakip adreslerini kontrol edip yeniden kaydedin." : hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
+        setMsg("tkm", "err", esc(dog ? "Sunucu bilgileri kabul etmedi. İşaretli alanı düzeltip yeniden kaydedin." : hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
         if (dog) {
           // T16 P3: 422/400 yanıtında alan adı yok; istemci hatayı alana eşler (hataKodIleti ile sınıflanan iletide geçen alan, yoksa firma adı):
           // alan aria-invalid + aria-describedby alır, odak ilk hatalı alana gider. Gönderilen veri ve kurallar aynı.

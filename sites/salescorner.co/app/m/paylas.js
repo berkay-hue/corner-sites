@@ -1,0 +1,101 @@
+// Sales Corner paneli · "paylas" modülü (paylaşım bağlantısı oluşturma/kapatma, paylaşılan çıktılar listesi). app.js araç sonucu ya da Hesabım ilk açılırken (boşta önceden de) import() ile yükler ve kur(C) çağırır.
+// C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
+export default function kur(C) {
+const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast } = C;
+function paySec(k) {
+  const j = JOBS[k];
+  if (!j || j.state !== "done" || !PAY_MD[k]) return "";
+  if (j.pay && j.payU === S.session?.user?.id) {
+    const u = PAY_URL(j.pay);
+    return `<div class="sec" id="pay-sec"><h4>Paylaşım linki</h4>
+      <input class="in pay-in" readonly value="${esc(u)}" aria-label="Paylaşım linki" data-pay-in>
+      <div class="row bas"><button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Kopyala</button>${linkBtn(u, "Aç")}</div>
+      <p class="form-not">Bağlantıyı bilen herkes bu çıktıyı görebilir. Paylaşımı Hesabım › Paylaşılan çıktılar bölümünden kapatabilirsiniz.</p></div>`;
+  }
+  return `<div class="sec" id="pay-sec"><h4>Paylaşım linki</h4>
+    <p class="form-lead">Bu çıktının herkese açık, salt okunur bir sayfasını oluşturur. E-posta adresleri maskelenir; kullanım hakkınızdan düşmez.</p>
+    <div id="pay-m"></div><button class="btn btn-g btn-s" type="button" data-paylas="${esc(k)}">Paylaşım linki oluştur</button></div>`;
+}
+function payErr(e) {
+  const c = String((e && e.code) || "");
+  if (c === "54000") return "Bugünkü paylaşım sınırına ulaştınız (günde 30 link). Yarın tekrar deneyin.";
+  if (c === "22023") return "Çıktı boş ya da paylaşım için çok uzun.";
+  if (c === "P0002") return "Bu paylaşım bulunamadı; liste yenilendi.";
+  return hataMetni(e, "Paylaşım şu an yapılamadı. Biraz sonra tekrar deneyin.").t;
+}
+async function paylas(k, btn) {
+  const j = JOBS[k];
+  if (!j || j.state !== "done" || !PAY_MD[k]) return;
+  let o = null;
+  try { o = PAY_MD[k](j); } catch {}
+  const m = o ? mdT(o.m) : "";
+  if (!m) return setMsg("pay-m", "err", "Bu çıktıda paylaşılacak içerik bulunamadı.");
+  if (new TextEncoder().encode(m).length > 204800) return setMsg("pay-m", "err", "Çıktı paylaşım için çok uzun (en fazla 200 KB).");
+  const uid = S.session?.user?.id;
+  setMsg("pay-m", "", "");
+  busy(btn, true, "Link oluşturuluyor…");
+  try {
+    // mad(k): sunucuya giden başlık yedeği (o.b boşsa), gösterim değil
+    const id = await rpc("app_cikti_paylas", { p_modul: k, p_baslik: mdLine(o.b).slice(0, 200) || mad(k), p_icerik: m });
+    if (!/^[A-Za-z0-9_-]{22}$/.test(String(id))) throw new Error("gecersiz_yanit");
+    if (JOBS[k] !== j || S.session?.user?.id !== uid) return;
+    j.pay = id; j.payU = uid; saveJobs();
+    C.PAY = { list: null, err: "", yuk: false };
+    if (C.route === k) renderJob(k);
+    toast("Paylaşım linki hazır ✓");
+  } catch (e) {
+    busy(btn, false);
+    if (JOBS[k] === j && C.route === k) setMsg("pay-m", "err", esc(payErr(e)));
+  }
+}
+function payBolum() {
+  if (C.PAY.list === null && !C.PAY.err && !C.PAY.yuk) payYukle();
+  const acik = C.PAY.list ? C.PAY.list.filter(x => !x.paylasim_iptal).length : 0;
+  let body;
+  if (C.PAY.err) body = hataKutu({ baslik: "Paylaşılan çıktılar yüklenemedi", metin: C.PAY.err.replace(/^Paylaşılan çıktılar yüklenemedi\.\s*/, "") || "Bağlantınızı kontrol edip yeniden deneyin.", yenile: "data-pay-yenile" });
+  else if (!C.PAY.list) body = sk(2, { s: true, sr: "Paylaşılan çıktılar yükleniyor…" });
+  else if (!C.PAY.list.length) body = `<p class="hs-yok">Henüz paylaştığınız bir çıktı yok. Araç sonuçlarındaki "Paylaşım linki oluştur" düğmesiyle bağlantı açabilirsiniz.</p>`;
+  else body = `<div class="rows">${C.PAY.list.map(payRow).join("")}</div>`;
+  return `<div class="hs-b" id="pay-bolum"><div class="hs-h"><h3>Paylaşılan çıktılar</h3>${C.PAY.list && C.PAY.list.length ? `<span class="pill ${acik ? "info" : ""}">${acik} açık</span>` : ""}</div>
+    <p class="hint">Kapattığınız bağlantı hemen geçersiz olur; açan kişi "Bu bağlantı artık geçerli değil" mesajını görür.</p>
+    <div id="paym"></div>${body}</div>`;
+}
+function payRow(x) {
+  const acik = !x.paylasim_iptal, u = PAY_URL(x.paylas_id);
+  return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(mad(x.modul) || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
+    <div class="rw-a"><span class="pill ${acik ? "ok" : ""}">${acik ? "Açık" : "Kapalı"}</span>${acik ? `<button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Linki kopyala</button>${linkBtn(u, "Aç")}<button class="btn btn-d btn-s" type="button" data-pay-kapat="${esc(x.id)}">Paylaşımı kapat</button>` : ""}</div></div>`;
+}
+async function payYukle() {
+  const o = C.PAY;
+  o.yuk = true; o.err = "";
+  try { const r = await rpc("app_cikti_listem"); o.list = Array.isArray(r) ? r : []; }
+  catch (e) { o.list = null; const t = payErr(e); o.err = /^Paylaşım şu an/.test(t) || /^Bu paylaşım/.test(t) ? "Paylaşılan çıktılar yüklenemedi. Biraz sonra tekrar deneyin." : t; }
+  o.yuk = false;
+  if (o === C.PAY) payCiz();
+}
+function payCiz() { const el = document.getElementById("pay-bolum"); if (el) htmlYaz(el, payBolum(), "dis"); }
+async function payKapat(id, btn) {
+  const o = C.PAY;
+  setMsg("paym", "", "");
+  busy(btn, true, "Kapatılıyor…");
+  try {
+    await rpc("app_cikti_iptal", { p_id: id });
+    if (o !== C.PAY) return;
+    const x = (o.list || []).find(r => r.id === id);
+    if (x) {
+      x.paylasim_iptal = true;
+      for (const k of Object.keys(JOBS)) if (JOBS[k] && JOBS[k].pay === x.paylas_id) { delete JOBS[k].pay; delete JOBS[k].payU; }
+      saveJobs();
+    }
+    payCiz();
+    toast("Paylaşım kapatıldı");
+  } catch (e) {
+    if (o !== C.PAY) return;
+    if (String(e && e.code) === "P0002") { hataBildir(e, { metin: payErr(e) }); C.PAY = { list: null, err: "", yuk: false }; payCiz(); return; }
+    busy(btn, false);
+    setMsg("paym", "err", esc(payErr(e)));
+  }
+}
+
+return { payBolum, payCiz, paySec, paylas, payKapat };
+}
