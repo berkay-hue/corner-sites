@@ -71,7 +71,7 @@ function pageKlasor() {
     ? `<a class="btn btn-g btn-s" href="#/fiyatlar" data-yukselt="${esc(ekipPlan.kod)}" data-ipucu="${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}" aria-describedby="ekip-ip">${ic("user", 16)}<span>${esc(planAdi(ekipPlan.kod, ekipPlan.ad))} planını seç</span><span id="ekip-ip" hidden>${esc(`${planAdi(ekipPlan.kod, ekipPlan.ad)} planında ${fmtN(ekipPlan.koltuk)} kullanıcı dahil`)}</span></a>`
     : `<a class="btn btn-g btn-s" href="#/hesap" data-hs="ekip">Ekibi yönet</a>`;
   shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
-    `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Yenile" title="Yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
+    `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Klasörü yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
 }
 // T15 P1: boş klasörde birincil eylem doğrudan açık ilk araca gider (Genel bakış üzerinden ikinci tıklama yok); açık araç yoksa Genel bakış.
 function klasorBosEylem() {
@@ -124,7 +124,7 @@ function klasorRow(x, i) {
   }
   const sil = o.sil !== "" && String(o.sil) === String(x.id)
     ? `<span class="kl-q">Silinsin mi?</span><button class="btn btn-d btn-s" type="button" data-klasor-sil="${id}">Evet, sil</button><button class="btn btn-g btn-s" type="button" data-klasor-vazgec>Vazgeç</button>`
-    : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" title="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+    : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
     <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
@@ -204,7 +204,7 @@ function klasorSil(id, btn) {
     for (const k of Object.keys(JOBS)) if (JOBS[k] && String(JOBS[k].klasor) === id) { delete JOBS[k].klasor; delete JOBS[k].klasorU; }
     saveJobs();
   };
-  geriAlBildir(`"${kisa}" silindi`, {
+  geriAlBildir(`“${kisa}” silindi`, {
     geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
     bitir: async acil => {
       if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); return; }

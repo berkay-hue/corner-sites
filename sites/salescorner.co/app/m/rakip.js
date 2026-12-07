@@ -27,7 +27,7 @@ function pageRakip() {
     const i = box.children.length + 1;
     // Kilitli (plan dışı) formda örnek metin dolu değer gibi okunmasın
     const ph = f.classList.contains("kilitli") ? "" : ` placeholder="rakip${i}.com"`;
-    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url"${ph} aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır" title="Kaldır">${ic("x", 16)}</button></div>`);
+    htmlEkle(box, "beforeend", `<div class="row"><input class="in" data-url inputmode="url"${ph} aria-label="Rakip ${i}" value="${esc(v)}"><button type="button" class="iconbtn" data-rm aria-label="Adresi kaldır">${ic("x", 16)}</button></div>`);
     document.getElementById("add").hidden = box.children.length >= 5 || f.classList.contains("kilitli");
   };
   const pr = String(fp.rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5);

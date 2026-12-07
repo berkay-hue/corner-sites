@@ -49,13 +49,13 @@ function tkSil(t, el) {
   BEKLEYEN.tk.add(t.id); ls.splice(i, 1); TK.sil = ""; delete TK.run[t.id]; if (TK.edit && TK.edit.id === t.id) TK.edit = null; render();
   if (klavye) (document.querySelectorAll("[data-tk-sil]")[i] || document.querySelector("[data-tk-sil], [data-tk-new], main.main"))?.focus();
   const ad = String(t.firma || "").trim(), kisa = ad.length > 40 ? ad.slice(0, 39) + "…" : ad;
-  geriAlBildir(kisa ? `"${kisa}" takibi silindi` : "Takip silindi", {
+  geriAlBildir(kisa ? `“${kisa}” takibi silindi` : "Takip silindi", {
     geriAl: () => { if (geriKoy()) document.querySelector(`[data-tk-id="${CSS.escape(String(t.id))}"] [data-tk-sil]`)?.focus(); },
     bitir: async acil => {
       if (acil) return acilRpc("app_takip_sil", { p_id: t.id });
       try {
-        await rpc("app_takip_sil", { p_id: t.id }); BEKLEYEN.tk.delete(t.id);
-        await loadBen(); // kalan takip hakkı sayacı
+        await rpc("app_takip_sil", { p_id: t.id });
+        await loadBen(); BEKLEYEN.tk.delete(t.id); // kalan takip hakkı sayacı; bekleyen ancak sunucu sayısı gelince düşer (sayaç iki kez azalmaz)
         if (takipte() && !TK.edit && !document.activeElement?.closest?.("form")) render();
       } catch (err) {
         if (String(err && err.code) === "P0002") return void BEKLEYEN.tk.delete(t.id);
@@ -120,7 +120,7 @@ function fyBolum(t) {
     return `<div class="fy-row" data-fy-rk="${i}">
       <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
         <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
-        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" title="Düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" title="Kaldır">${ic("trash", 16)}</button>`}</div></div>
+        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır">${ic("trash", 16)}</button>`}</div></div>
       <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
       ${f.son_hata ? `<p class="fy-not">${esc(fyHata(f.son_hata))}${f.aktif === false ? " Kontrol durduruldu; adresi düzenleyip kaydederek yeniden başlatabilirsiniz." : ""}</p>` : !f.son_kontrol ? `<p class="fy-not">İlk kontrol bir saat içinde yapılır ve sayfanın ilk görüntüsü kaydedilir; değişiklik olursa e-postanıza bildirim gelir.</p>` : ""}
       ${fyFarkHtml(f.son_fark)}${m}</div>`;
@@ -238,7 +238,7 @@ function tkKart(t) {
     <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
     <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m">Haftalık · ${t.son_calisma ? `Son tarama ${fmtDT(t.son_calisma)}` : "Henüz taranmadı"}${t.sonraki ? ` · Sonraki tarama ${fmtDT(t.sonraki)}` : ""}</span></div>
     <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
-      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle" title="Düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil" title="Sil">${ic("trash", 16)}</button>`}</div>
+      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
     <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
   </div>`;
 }
@@ -256,7 +256,9 @@ function tkForm(t) {
 function pageTakip() {
   const d = durum("takip"), lim = d.lim, kul = d.kul;
   const dolu = lim > 0 && kul >= lim, kapali = d.neden === "sure" || d.neden === "plan";
-  const sayac = lim < 0 ? `${kul} firma takipte` : lim ? `${kul} / ${lim} firma takipte` : "";
+  // T19 P2: geri alınabilir silme bekliyorken sayaç listeyle aynı sayıyı yazar (sunucu sayısı − bekleyen); "dolu" kararı sunucu sayısıyla kalır
+  const kulG = Math.max(0, kul - BEKLEYEN.tk.size);
+  const sayac = lim < 0 ? `${kulG} firma takipte` : lim ? `${kulG} / ${lim} firma takipte` : "";
   const ekleBtn = `<button type="button" class="btn btn-p btn-s" data-tk-new${kapali || dolu || TK.edit ? " disabled" : ""}>${ic("plus", 16)}Firma ekle</button>`;
   const bosCta = Array.isArray(TK.list) && !TK.list.length && !TK.edit && !TK.err && !dolu; // boş durumda tek CTA kartın içinde
   // Boş durumda sayaç başlıkta bağlamsız "0 / 1" olarak durmaz; hak, boş kartın içinde cümleyle söylenir
@@ -333,7 +335,7 @@ function pageTakip() {
       if (box.children.length >= 6) return;
       const i = box.children.length + 1, j = ++sira;
       const alan = (k, ek) => `<span class="tk-in"><input class="in" id="tk-${k}-${j}" data-k="${k}" ${ek} value="${esc(r[k] || "")}"></span>`;
-      htmlEkle(box, "beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1">${alan("firma", `maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı"`)}<button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" title="Kaldır">${ic("x", 16)}</button></div>
+      htmlEkle(box, "beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1">${alan("firma", `maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı"`)}<button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır">${ic("x", 16)}</button></div>
         <div class="tk-row3">${alan("site", `inputmode="url" maxlength="300" placeholder="Site / blog (rakip.com)" aria-label="Rakip ${i} sitesi"`)}${alan("feed", `inputmode="url" maxlength="500" placeholder="RSS adresi (isteğe bağlı)" aria-label="Rakip ${i} RSS"`)}${alan("linkedin", `inputmode="url" maxlength="300" placeholder="LinkedIn şirket sayfası" aria-label="Rakip ${i} LinkedIn"`)}</div></div>`);
       addB.hidden = box.children.length >= 6;
     };
@@ -390,7 +392,7 @@ function pageTakip() {
       } catch (err) {
         busy(btn, false);
         const hm = hataMetni(err), dog = /^(400|422|22023|23514)$/.test(String(hm.kod));
-        setMsg("tkm", "err", esc(dog ? "Sunucu bilgileri kabul etmedi. İşaretli alanı düzeltip yeniden kaydedin." : hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
+        const kodH = hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "";
         if (dog) {
           // T16 P3: 422/400 yanıtında alan adı yok; istemci hatayı alana eşler (hataKodIleti ile sınıflanan iletide geçen alan, yoksa firma adı):
           // alan aria-invalid + aria-describedby alır, odak ilk hatalı alana gider. Gönderilen veri ve kurallar aynı.
@@ -398,8 +400,11 @@ function pageTakip() {
           const dolu = k => [...box.querySelectorAll(`[data-k="${k}"]`)].find(x => x.value.trim());
           const el = /linkedin/i.test(ham) ? dolu("linkedin") : /rss|feed/i.test(ham) ? dolu("feed") : /site|url|adres/i.test(ham) ? dolu("site") : null;
           const rk = !el && /rakip/i.test(ham) ? box.querySelector('[data-k="firma"]') : null;
-          return void alanHatalari(f, [el ? [el, "Bu adresi kontrol edin."] : rk ? [rk, "Rakip bilgilerini kontrol edin (1–6 rakip, her biri için en az bir adres)."] : [f.tkfirma, "Firma adını ve rakip adreslerini kontrol edin."]]);
-        }
+          // T19 P2: ileti tek yerde. Alan bulunduysa yalnız alanın altında; bulunamadıysa yalnız form altındaki kutuda (tahminle firma adı işaretlenmez)
+          if (el || rk) { setMsg("tkm", "", ""); return void alanHatalari(f, [el ? [el, "Bu adresi kontrol edin."] : [rk, "Rakip bilgilerini kontrol edin (1–6 rakip, her biri için en az bir adres)."]]); }
+          alanHatalari(f, []);
+          setMsg("tkm", "err", esc("Sunucu bilgileri kabul etmedi. Firma adını ve rakip adreslerini kontrol edip yeniden kaydedin.") + kodH);
+        } else setMsg("tkm", "err", esc(hm.t) + kodH);
         // Alan dışı hata (ağ, 5xx): ileti formun altında kodla kalır, odak iletiye gelir (toast'a gitmez)
         const mk = document.querySelector("#tkm .msg"); if (mk) { mk.tabIndex = -1; mk.focus(); }
       }
