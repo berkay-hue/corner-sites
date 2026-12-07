@@ -26,7 +26,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0;background:var(--surface);color:var(--fg)}
-body{min-height:100vh;min-height:100dvh;font:var(--fw-400) var(--fs-body)/var(--lh-body) var(--ff);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh;font:var(--fw-400) var(--fs-body)/var(--lh-body) var(--ff);-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline;text-decoration-color:currentColor}
 /* Metin içi bağlantı: mürekkep + ince alt çizgi (amber yalnız birincil eylem ve etkin durumda) */
@@ -42,7 +42,8 @@ h2{margin:var(--h2-m,0);font-size:var(--h2-fs,var(--fs-h2));line-height:var(--h2
 .md,.faq,.sect,.sect-h,.hs-out{--h2-fs:var(--fs-h3);--h2-lh:var(--lh-h3);--h2-ls:0}
 /* Genel bakış karşılaması başlık değil (sayfa başlığı üst bardaki h1): bir alt kademe, gövde ailesi dışında */
 .ph-t{font-family:var(--ff);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400);color:var(--mute)}
-.num{font-variant-numeric:tabular-nums}
+/* T27 B: eşit genişlik rakam yalnız sayı taşıyan öğelerde (gövde düz yazısı orantılı rakam) — KPI, fiyat, sayaç, kota, sayısal/tarih hücreleri */
+.num,.mq,.ck-kpi__deger,.stat b,.price b,.quota-t,.oz-n,.tb-say,td.adm-m,td.adm-ck,td.adm-cs{font-variant-numeric:tabular-nums}
 /* Okuma ölçüsü: gövde paragrafı ve ipucu en çok 80ch */
 .main p,.main li,.main .hint{max-width:var(--olcu)}
 h3{font-size:var(--fs-h3);line-height:var(--lh-h3)}
@@ -76,9 +77,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fg)} /* §1.9: onay ku
 .btn-d{background:var(--bad-soft);color:var(--bad-on-soft)}
 .btn-d:hover{background:var(--bad-soft-hover)}
 /* Birincil işaret (app.js birincilIsaretle → data-ck-birincil + kit adı ck-btn--birincil): ekrandaki tek ana eylem 600 ağırlık alır.
-   Amber dolgu yalnız .btn-p'de (§1.9); işaretli ikincil düğme (ör. Klasör ilk "Aç") nötr güçlü kenarla öne çıkar, amber almaz. */
+   Amber dolgu yalnız .btn-p'de (§1.9); işaretli ikincil düğme (ör. Klasör ilk "Aç") yalnız 600 ağırlık alır (T27 B: ayrı güçlü kenar kaldırıldı); Planlar'da etkin abonelikte önerilen üst plan .btn-p. */
 .btn.ck-btn--birincil{font-weight:var(--fw-600)}
-.btn-g.ck-btn--birincil{border-color:var(--line-strong)}
 .btn-s{min-height:var(--ctl-h-s);padding:0 var(--ck-s12);font-size:var(--fs-meta);line-height:var(--lh-meta);gap:var(--ck-s8)}
 .btn-w{width:100%;min-height:var(--ctl-h-l)} /* büyük (40) yalnız tam genişlik CTA: giriş/kayıt gönder, plan seç */
 .btn{flex-shrink:0;max-width:100%;padding-block:var(--ck-s4);white-space:normal;text-align:center;text-wrap:balance} /* T18 P2 stres: uzun etiket kutudan taşmaz, gerekirse 2 satıra iner; esnek satırda daralmaz (eski nowrap ile aynı genişlik) */
@@ -153,13 +153,15 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 .tabs::-webkit-scrollbar,.seg::-webkit-scrollbar,.bill::-webkit-scrollbar{display:none}
 /* Taşan segmentte kaydırma gölgesi: uçlarda içerik varsa ince gölge görünür (.scroll-x kalıbı). */
 /* Tek kaydırma ipucu kuralı: --hz bileşenin zemin rengidir (segmentlerde surface-3, ötekilerde surface). */
-.tabs,.seg,.bill,.scroll-x,.hs-nav,.adm-tabs{--hz:var(--surface);background:linear-gradient(90deg,var(--hz) 40%,var(--nav-hint-0)) left/24px 100% no-repeat local,linear-gradient(270deg,var(--hz) 40%,var(--nav-hint-0)) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,var(--nav-hint),var(--nav-hint-0)) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,var(--nav-hint),var(--nav-hint-0)) right/12px 100% no-repeat scroll,var(--hz)}
+/* T27 B: zemin düz --hz (metnin arkasında degrade yok → kontrast ölçülebilir). Kenar ipucu aşağıda kenar maskesiyle; kaydırma zaman çizelgesi olmayan tarayıcıda eski local/scroll degrade yedeği kalır. */
+.tabs,.seg,.bill,.scroll-x,.hs-nav,.adm-tabs{--hz:var(--surface);background:var(--hz)}
+@supports not (animation-timeline:scroll()){.tabs,.seg,.bill,.scroll-x,.hs-nav,.adm-tabs{background:linear-gradient(90deg,var(--hz) 40%,var(--nav-hint-0)) left/24px 100% no-repeat local,linear-gradient(270deg,var(--hz) 40%,var(--nav-hint-0)) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,var(--nav-hint),var(--nav-hint-0)) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,var(--nav-hint),var(--nav-hint-0)) right/12px 100% no-repeat scroll,var(--hz)}}
 .tabs,.seg,.bill{--hz:var(--surface-3)}
 /* T15 P3: taşan sekme şeridi kaydırılacak kenarda solar (taşma yoksa maske tam). Maske kutu dışını keser: .hs-nav yalnız yatay olduğu ≤1199 px'te. scroll-padding = solma genişliği */
 @property --kenar-sol{syntax:"<length>";inherits:false;initial-value:0px}
 @property --kenar-sag{syntax:"<length>";inherits:false;initial-value:0px}
 @supports (animation-timeline:scroll()){
-  .tabs,.adm-tabs,.hs-nav{mask-image:linear-gradient(90deg,transparent,currentColor var(--kenar-sol),currentColor calc(100% - var(--kenar-sag)),transparent);scroll-padding-inline:var(--ck-s40);animation:kenar-solma var(--ck-t-1) linear both;animation-timeline:scroll(self inline)}
+  .tabs,.seg,.bill,.scroll-x,.adm-tabs,.hs-nav{mask-image:linear-gradient(90deg,transparent,currentColor var(--kenar-sol),currentColor calc(100% - var(--kenar-sag)),transparent);scroll-padding-inline:var(--ck-s40);animation:kenar-solma var(--ck-t-1) linear both;animation-timeline:scroll(self inline)}
   @media (min-width:1200px){.hs-nav{mask-image:none;animation:none}}
   .hs-nav li:last-child,.adm-tabs button:last-child{scroll-snap-align:end} /* yakalama son sekmeyi geri çekmesin */
   @keyframes kenar-solma{from{--kenar-sol:0px;--kenar-sag:40px}10%{--kenar-sol:40px}90%{--kenar-sag:40px}to{--kenar-sol:40px;--kenar-sag:0px}}
@@ -387,6 +389,8 @@ details.menu[data-r] .menu-p{animation:none}
 .mod p>b{flex:none;align-self:flex-start;font-weight:var(--fw-500);color:var(--fg-2);white-space:nowrap}
 .mod .meter{grid-column:1/-1;grid-row:3;align-self:end;flex:none;max-width:none;margin-top:var(--ck-s4)}
 .mod.off{background:var(--surface-2)}
+/* T27 B: birincil araç (Genel bakış "… başlat" eyleminin açtığı kart): nötr 2 px üst çizgi (--sel-mark, açıkta seçili satır işaretiyle aynı) kartın kenarını örter; amber dolgu yok (§1.9) */
+.mod.mod--ana::before{content:"";position:absolute;inset:-1px;border-top:var(--ck-s2) solid var(--sel-mark);border-radius:inherit;pointer-events:none}
 .mod.off .mi{color:var(--mute)}
 /* T18 P2: süre dolunca kartta yalnız kilit simgesi; ortak not bölüm başlığında bir kez (.pg-k), eylem durum şeridinde */
 .mod-l{display:grid;place-items:center;width:24px;height:24px;color:var(--mute)}
@@ -686,6 +690,7 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .hs-nav::-webkit-scrollbar{display:none}
 .hs-nav ul{display:flex;gap:var(--ck-s4);margin:0;padding:0;list-style:none;width:max-content}
 .hs-nav li{scroll-snap-align:start}
+.hs-nav li>button{scroll-snap-align:end} /* T27 B: sekmenin sağ kenarı da yakalama noktası — scrollIntoView(nearest) sağa hizalarken yakalama sekmeyi solan kenara geri çekmez */
 .hs-nav button{display:flex;align-items:center;min-height:36px;padding:0 var(--ck-s12);border:1px solid transparent;border-radius:var(--r-s);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
 .hs-nav button:hover{background:var(--hover);color:var(--fg)}
 .hs-nav button[aria-current],.hs-nav button[aria-selected="true"]{background:var(--sel);border-color:var(--line);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--sel-mark)}
@@ -819,10 +824,24 @@ button.rw:disabled:hover{background:none}
 .pside>:last-child:nth-child(odd){grid-column:1/-1}
 /* T15 P1 → T17 P2: Genel bakış ≥1280 iki sütun içerik boyunda; Son çalışmalar kartı satırları kadar uzar (sütuna uzatılınca
    altında ~235 px boş kart yüzeyi kalıyordu), banner araç kartlarının hemen altında */
+/* T27 B: banner .pgrid'in üçüncü çocuğu (DOM ve sekme sırası: araçlar → yan sütun → banner). Dar ekranda tek sütunun sonunda;
+   ≥1280 sağ sütunda Son çalışmalar'ın altında. İki sütun aynı çizgide biter: sol uzunsa Son çalışmalar kartı, sağ uzunsa araç satırları uzar. */
+.pgrid>.oz-teaser{margin:0}
 @media (min-width:1280px){
-  .pgrid:not(.tek)>.pside{display:flex;flex-direction:column}
-  .pgrid:not(.tek)>.pmain{display:flex;flex-direction:column;gap:var(--ck-s16)}
-  .pgrid:not(.tek)>.pmain>.oz-teaser{margin-top:0}
+  .pgrid:not(.tek){grid-template-rows:minmax(0,1fr) auto}
+  .pgrid:not(.tek)>.pmain{grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column}
+  .pgrid:not(.tek)>.pmain>#pg-araclar{flex:1;display:flex;flex-direction:column}
+  .pgrid:not(.tek)>.pmain .cards{flex:1}
+  .pgrid:not(.tek)>.pside{grid-column:2;grid-row:1;align-self:stretch;display:flex;flex-direction:column}
+  .pgrid:not(.tek)>.pside>.pg-son:last-child{flex:1}
+  .pgrid:not(.tek)>.oz-teaser{grid-column:2;grid-row:2;flex-wrap:wrap}
+  .pgrid:not(.tek)>.oz-teaser>.btn{flex:1 1 100%}
+}
+/* Geniş ekranda Yapılacak kartı da varsa (ilk kullanım) sağ sütun zaten araçlar kadar uzun: banner iki sütunun altına tam genişlik iner, kartlar şişmez */
+@media (min-width:1600px){
+  .pgrid:not(.tek):has(>.pside>.stack)>.pmain{grid-row:1}
+  .pgrid:not(.tek):has(>.pside>.stack)>.oz-teaser{grid-column:1/-1;flex-wrap:nowrap}
+  .pgrid:not(.tek):has(>.pside>.stack)>.oz-teaser>.btn{flex:none}
 }
 .pc{min-width:0;overflow:hidden}
 .pc-h{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s8);min-height:44px;padding:0 var(--yg-kart)}
@@ -968,32 +987,33 @@ button.rw:disabled:hover{background:none}
   .nav a:hover::after{display:block}
 }
 /* P11 · Sol menü daraltma (≥1280): html[data-menu=dar] → 64 px ikon şeridi. Öğeler sola yaslı kalır, geçişte kaymaz;
-   tam modda içerik 232 px genişlikte kalıp kırpılır (açılırken soldan açığa çıkar). */
+   tam modda içerik 232 px genişlikte kalıp kırpılır (açılırken soldan açığa çıkar).
+   T27 B: ölçüler --ck-s* ölçeğinden; ham kalanlar: 36 px kısa ekran yüksekliği (--ctl-h/--yg-th yoğunluk ve dokunmaya göre değişir, sabit 36 token yok), 1 px çizgi, +1 px ikon ortalama, 5 px rozet konumu. */
 @media (min-width:1280px){
   .shell{transition:grid-template-columns var(--ck-t-2) var(--ck-ease)}
   .side{overflow:hidden}
   .side-head,.nav{min-width:var(--side)}
-  .side-dar{display:flex;align-items:center;gap:var(--ck-s8);flex:none;min-width:calc(var(--side) - 16px);height:36px;margin:0 var(--ck-s8) var(--ck-s8);padding:0 var(--ck-s8) 0 var(--ck-s8);border:1px solid transparent;border-radius:var(--r-s);background:none;color:var(--mute);font:inherit;font-weight:var(--fw-500);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
+  .side-dar{display:flex;align-items:center;gap:var(--ck-s8);flex:none;min-width:calc(var(--side) - var(--ck-s16));height:36px;margin:0 var(--ck-s8) var(--ck-s8);padding:0 var(--ck-s8) 0 var(--ck-s8);border:1px solid transparent;border-radius:var(--r-s);background:none;color:var(--mute);font:inherit;font-weight:var(--fw-500);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
   .side-dar:hover{background:var(--hover);color:var(--fg)}
   .side-dar .ni{color:inherit}
   .side-dar .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .dar-k{display:inline-grid;place-items:center;flex:none;min-width:20px;height:20px;padding:0 var(--ck-s4);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-ic);background:var(--surface);color:var(--mute);font:var(--fw-500) var(--fs-micro)/1 var(--ff)}
+  .dar-k{display:inline-grid;place-items:center;flex:none;min-width:var(--ck-s20);height:var(--ck-s20);padding:0 var(--ck-s4);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--r-ic);background:var(--surface);color:var(--mute);font:var(--fw-500) var(--fs-micro)/1 var(--ff)}
   :root[data-menu=dar] .shell{grid-template-columns:var(--side-dar) minmax(0,1fr)}
   :root[data-menu=dar] .side:is(:hover,:focus-within){z-index:var(--ck-z-side)}
   :root[data-menu=dar] .side-head,:root[data-menu=dar] .nav{min-width:0}
   :root[data-menu=dar] .side-head{justify-content:flex-start;padding:0 0 0 var(--ck-s12)}
-  :root[data-menu=dar] .side .brand{position:relative;display:block;flex:none;width:40px;height:40px;border-radius:var(--r-s)}
-  :root[data-menu=dar] .side .brand .lg{position:absolute;top:8px;right:8px;height:48px;width:auto;clip-path:inset(0 0 24px calc(100% - 24px))}
+  :root[data-menu=dar] .side .brand{position:relative;display:block;flex:none;width:var(--ck-s40);height:var(--ck-s40);border-radius:var(--r-s)}
+  :root[data-menu=dar] .side .brand .lg{position:absolute;top:var(--ck-s8);right:var(--ck-s8);height:var(--ck-s48);width:auto;clip-path:inset(0 0 var(--ck-s24) calc(100% - var(--ck-s24)))}
   :root[data-menu=dar] .nav{align-items:flex-start;padding:var(--ck-s8) 0 var(--ck-s12) var(--ck-s12);scrollbar-width:thin}
-  :root[data-menu=dar] .nav a{width:40px;height:40px;margin:0;padding:0 0 0 calc(var(--ck-s8) + 1px);justify-content:flex-start} /* T16 P3: ikon 40 px kutuda ortada = marka işareti merkezi */
+  :root[data-menu=dar] .nav a{width:var(--ck-s40);height:var(--ck-s40);margin:0;padding:0 0 0 calc(var(--ck-s8) + 1px);justify-content:flex-start} /* T16 P3: ikon 40 px kutuda ortada = marka işareti merkezi */
   :root[data-menu=dar] .nav .lb{display:none}
-  :root[data-menu=dar] .nav-h{width:24px;height:1px;margin:var(--ck-s8) 0 var(--ck-s8) var(--ck-s8);padding:0;background:var(--line);color:transparent;line-height:0;overflow:hidden}
-  :root[data-menu=dar] .nav a .lock.nb{position:absolute;top:5px;right:5px;width:8px;height:8px;min-height:0;margin:0;padding:0;border-radius:50%;background:var(--mute);box-shadow:0 0 0 2px var(--chrome);color:transparent;overflow:hidden}
+  :root[data-menu=dar] .nav-h{width:var(--ck-s24);height:1px;margin:var(--ck-s8) 0 var(--ck-s8) var(--ck-s8);padding:0;background:var(--line);color:transparent;line-height:0;overflow:hidden}
+  :root[data-menu=dar] .nav a .lock.nb{position:absolute;top:5px;right:5px;width:var(--ck-s8);height:var(--ck-s8);min-height:0;margin:0;padding:0;border-radius:50%;background:var(--mute);box-shadow:0 0 0 var(--ck-s2) var(--chrome);color:transparent;overflow:hidden}
   :root[data-menu=dar] .nav a .lock.nb>*{display:none}
   :root[data-menu=dar] .nav a .nb.run{background:var(--acc-mark)}
   :root[data-menu=dar] .nav a .nb.dolu{background:var(--warn)}
   :root[data-menu=dar] .nav a .nb.az{background:var(--warn)}
-  :root[data-menu=dar] .side-dar{width:40px;min-width:0;height:40px;margin:0 0 var(--ck-s8) var(--ck-s12);padding:0 0 0 calc(var(--ck-s8) + 1px)}
+  :root[data-menu=dar] .side-dar{width:var(--ck-s40);min-width:0;height:var(--ck-s40);margin:0 0 var(--ck-s8) var(--ck-s12);padding:0 0 0 calc(var(--ck-s8) + 1px)}
   :root[data-menu=dar] .side-dar .lb,:root[data-menu=dar] .dar-k{display:none}
   :root[data-menu=dar] .nav a::after{content:attr(aria-label)}
   :root[data-menu=dar] .side-dar::after{content:attr(title)}
@@ -1006,7 +1026,7 @@ button.rw:disabled:hover{background:none}
   :root[data-menu=dar] .nav{padding:var(--ck-s4) 0 var(--ck-s8) var(--ck-s12)}
   :root[data-menu=dar] .nav a{height:36px}
   :root[data-menu=dar] .nav-h{margin:var(--ck-s4) 0 var(--ck-s4) var(--ck-s8)}
-  .side-dar{height:32px;margin-bottom:var(--ck-s8)}
+  .side-dar{height:var(--ck-s32);margin-bottom:var(--ck-s8)}
   :root[data-menu=dar] .side-dar{height:36px}
 }
 /* Orta boy ekran (1440×900): daraltma satırı eklenince yönetici menüsü taşmasın; başlık boşluğu biraz azalır */
@@ -1339,7 +1359,10 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-say{min-width:20px;padding:0 var(--ck-s8);border-radius:var(--ck-r-full);background:var(--surface-3);color:var(--fg-2);font-size:var(--fs-micro);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:center;font-variant-numeric:tabular-nums}
 .adm-tabs .pill{padding:0 var(--ck-s8)} /* T25: rozet kalıbı 20 px (.pill ile aynı) */
 /* T19 P1: 390'da dört yönetim sekmesi 2×2 ızgarada hepsi görünür (yarım 'E-posta kayıtları', görünmeyen 'IP ve etkinlik' yok); kaydırma/solma gerekmez */
-@media (max-width:560px){.adm-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;mask-image:none;animation:none;background:none}.adm-tabs button{justify-content:center;flex-wrap:wrap;row-gap:var(--ck-s2);min-width:0;padding:var(--ck-s4) var(--ck-s8);white-space:normal;text-align:center}}
+/* Tur 27: ≤560'ta da tek satır yatay kaydırmalı şerit (seg kalıbı: kenar solması + kaydırma gölgesi); "2 yeni" rozeti sekme satırında kalır (button nowrap) */
+@media (max-width:560px){.adm-tabs button{padding:0 var(--ck-s8)}}
+/* Tur 27: ≥1024'te sekmeler daralmaz (son sekme kesilmez); araç çubuğu en dar hâliyle sığmazsa sekmelerin altına iner (taban 0 + min-content). Sekme iç boşluğu 8 px, sekme arası 0, sekme–çubuk arası 8 px: 1280'de arama yer tutucusu kesilmeden tek satıra sığar; girdi 200 px'ten daralmaz (yer tutucu kesilmesin, sığmazsa çubuk alta iner) */
+@media (min-width:1024px){.adm-nav{flex-wrap:wrap}.adm-nav>.adm-tabs{flex:none;max-width:100%}.adm-tabs button{padding:0 var(--ck-s8)}.adm-nav>.adm-bar{flex:1 1 0;min-width:min-content}.adm-nav{column-gap:var(--ck-s8)}.adm-nav>.adm-tabs{gap:0}.adm-nav .adm-bar .in{min-width:200px}}
 .adm-bar{display:flex;align-items:center;justify-content:flex-end;gap:var(--ck-s8);flex:1 1 auto;min-width:0;padding:var(--ck-s8) 0}
 .adm-bar .in{flex:0 1 260px;min-width:140px;width:auto}
 .adm-bar .btn{flex:none}
@@ -1359,11 +1382,9 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tbl td>.chip{line-height:calc(var(--lh-body) - var(--ck-s2))} /* T25: 1 px kenarlı plan rozeti de 20 px kutu (.pill ile aynı kalıp) */
 .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
 .adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* T20 doğrulama: sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */
-.adm-tbl td.adm-cu{white-space:normal} /* T20 P3: ad ve e-posta kırpılmaz, sarar (860'ta "Deniz Aksoy · Kuzeyçam E…" yerine tam ad) */
-.adm-n{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
-.adm-s{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)} /* T26: ad ve şirket ikisi de varsa şirket kendi satırında (Berkay onayı, seçenek a); kırpma yok */
-.adm-s+.adm-e{grid-row:3}
-.adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)} /* @ sonrası <wbr> (yonetim.js); alan adı da sığmazsa harf arasından */
+/* Tur 27: kullanıcı hücresi iki satır — ad / "şirket · e-posta"; ikisi de tek satır, sığmayan kısım … ile kesilir, tam metin title'da (m/yonetim.js) */
+.adm-n{grid-column:1;grid-row:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
+.adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 @media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}}
 /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
 @media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* T15 P3: yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
@@ -1508,9 +1529,11 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 #urls>.row:only-child [data-rm]{visibility:hidden}
 /* Sekans */
 .sk-exp{margin-top:var(--ck-s20)}
+/* Tur 27: "Tümünü kopyala" + dışa aktarma düğmeleri tek, sola hizalı grup (act-r margin-left:auto ayrımı kalkar) */
 .sk-act{margin-bottom:0}
+.sk-act>.act-r{display:contents}
 .sk-how{margin-top:var(--ck-s12);font-size:var(--fs-meta);line-height:var(--lh-body);color:var(--fg-2)}
-.sk-how summary,.sk-st summary{cursor:pointer;width:fit-content;font-size:var(--fs-meta);line-height:var(--lh-body);font-weight:var(--fw-600);color:var(--fg-2);border-radius:var(--r-s)}
+.sk-how summary,.sk-st summary{cursor:pointer;width:fit-content;min-block-size:var(--ck-s24);padding-block:var(--ck-s2);font-size:var(--fs-meta);line-height:var(--lh-body);font-weight:var(--fw-600);color:var(--fg-2);border-radius:var(--r-s)}
 .sk-how summary:hover,.sk-st summary:hover{text-decoration:underline;text-underline-offset:2px}
 .sk-how p{margin:var(--ck-s8) 0 0;max-width:80ch}
 .sk-how code{font-size:var(--fs-micro);background:var(--surface-3);border-radius:var(--ck-r-sm);padding:1px var(--ck-s4);overflow-wrap:anywhere}
@@ -1627,7 +1650,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 .seo-cb{padding:var(--ck-s12) var(--ck-s16);max-width:80ch;overflow-wrap:anywhere}
 /* Azaltılmış hareket: tüm animasyon ve geçişler kapalı; yalnız ilerleme göstergesi (.spin) döner. Dosyanın sonunda kalmalı. */
 /* Az hareket: tüm animasyon/geçiş kapanır (tek genel kural; bileşen başına ayrı kapatma yok). Yükleme halkası durursa iş sürüyor mu anlaşılmaz: dönme yerine yavaş nabız (yer değiştirmez). */
-@media (prefers-reduced-motion:reduce){*:not(.spin),*::before,*::after{animation:none!important;transition:none!important} /* lint-izin: az hareket tercihi her bileşen animasyonunu yenmeli */
+@media (prefers-reduced-motion:reduce){*:not(.spin,.tabs,.seg,.bill,.scroll-x,.adm-tabs,.hs-nav),*::before,*::after{animation:none!important;transition:none!important} /* lint-izin: az hareket tercihi her bileşen animasyonunu yenmeli; T27 B: kaydırmaya bağlı kenar maskesi (zamanlı hareket değil) hariç */
   .spin{animation:nbp var(--ck-dongu-don-yavas) ease-in-out infinite}}
 /* Yönetim 390: sekmeler tek satırda yatay kayar (kenar gölgesi sığmayan sekmeyi gösterir), arama kutusu tam satır */
 @media (max-width:560px){

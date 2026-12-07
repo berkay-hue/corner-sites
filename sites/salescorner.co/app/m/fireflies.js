@@ -16,10 +16,11 @@ function pageFireflies() {
     return bindFfKey(render);
   }
   const fmtDur = d => (d ? `${Math.round(Number(d))} dk` : "");
+  const ffMeta = t => `${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}`; // Tur 27: kesilen meta satırının tam metni title'da
   const items = C.FF.list === null ? sk(4, { s: true, sr: "Görüşmeler yükleniyor…", cls: "isk-ff" })
     : C.FF.err ? hataKutu({ baslik: "Görüşmeler yüklenemedi", metin: trKaynak(C.FF.err, "Fireflies'a ulaşılamadı. Lütfen tekrar deneyin."), yenile: "data-ff-yenile", ek: `<a class="linkbtn" href="#/hesap">Anahtarı kontrol edin</a>`, cls: "hk-ff" })
     : !C.FF.list.length ? `<p class="hint">Fireflies hesabınızda henüz kayıtlı toplantı yok.</p>`
-    : `<div class="rows ff-list" role="group" aria-labelledby="ff-lbl">${C.FF.list.map(t => `<button type="button" class="rw s" data-ff="${esc(t.id)}" aria-pressed="${C.FF.sel === t.id}"><span class="rw-b"><span class="rw-t">${esc(t.title || "Adsız toplantı")}</span><span class="rw-m">${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}</span></span><span class="ff-sec" aria-hidden="true">${ic("check", 16)}</span></button>`).join("")}</div>`;
+    : `<div class="rows ff-list" role="group" aria-labelledby="ff-lbl">${C.FF.list.map(t => `<button type="button" class="rw s" data-ff="${esc(t.id)}" aria-pressed="${C.FF.sel === t.id}"><span class="rw-b"><span class="rw-t">${esc(t.title || "Adsız toplantı")}</span><span class="rw-m" title="${esc(ffMeta(t))}">${esc(ffMeta(t))}</span></span><span class="ff-sec" aria-hidden="true">${ic("check", 16)}</span></button>`).join("")}</div>`;
   toolShell("fireflies", `<form id="f" data-sk-noform>
     <div class="row ff-top"><span class="pill ok">${ic("check", 16)}Bağlı</span><button type="button" class="iconbtn" id="ffr" aria-label="Görüşmeleri yenile">${ic("refresh", 16)}</button></div>
     <p class="ff-lbl" id="ff-lbl">Son toplantılarınız</p>

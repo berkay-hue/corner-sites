@@ -418,7 +418,7 @@ function tbKontrol() {
 }
 function tbSatir(r, i, pill) {
   const alt = [tbHost(r.web), r.kisi].filter(Boolean).map(esc).join(" · ");
-  return `<li class="rw s tb-li"><span class="tb-n" aria-hidden="true">${i + 1}</span><div class="rw-b tb-t"><span class="rw-t">${esc(r.firma)}</span>${alt ? `<span class="rw-m">${alt}</span>` : ""}${r.err ? `<span class="tb-e">${esc(r.err)}</span>` : ""}${r.kerr ? `<span class="tb-e">Klasör: ${esc(r.kerr)}</span>` : ""}</div><div class="rw-a tb-s">${pill}</div></li>`;
+  return `<li class="rw s tb-li"><span class="tb-n" aria-hidden="true">${i + 1}</span><div class="rw-b tb-t"><span class="rw-t">${esc(r.firma)}</span>${alt ? `<span class="rw-m" title="${alt}">${alt}</span>` : ""}${r.err ? `<span class="tb-e">${esc(r.err)}</span>` : ""}${r.kerr ? `<span class="tb-e">Klasör: ${esc(r.kerr)}</span>` : ""}</div><div class="rw-a tb-s">${pill}</div></li>`;
 }
 function tbPill(r) {
   if (r.st === "ok") {

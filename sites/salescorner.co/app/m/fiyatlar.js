@@ -14,14 +14,14 @@ async function pageFiyatlar() {
     if (k === "takip") return v < 0 ? li(`Sınırsız firma için haftalık ${kucuk(mad(k))}`) : v ? li(`${fmtN(v)} firma için haftalık ${kucuk(mad(k))}`) : yok(mad(k));
     return v < 0 ? li(`Sınırsız ${kucuk(mad(k))}`) : v ? li(`Ayda ${fmtN(v)} ${kucuk(mad(k))}`) : yok(mad(k));
   };
-  // T15 P1: dolgulu düğme yalnız öne çıkan planda; o plan zaten kullanılıyorsa birincil eylem bir üst planın düğmesidir
+  // T15 P1: dolgulu düğme yalnız öne çıkan planda; o plan zaten kullanılıyorsa birincil eylem bir üst planın düğmesidir (T27 B: etkin abonelikte de o düğme dolgulu .btn-p)
   const gorunen = planlar.filter(p => p.kod !== "deneme"), curI = gorunen.findIndex(p => b.plan === p.kod && b.aktif);
   const sonraki = curI >= 0 ? gorunen[curI + 1]?.kod : null;
   const card = p => {
     const meta = PLAN_META[p.kod] || {}, cur = b.plan === p.kod && b.aktif, bir = p.kod === sonraki ? " data-birincil" : "";
     const simdiki = `<p class="plan-cur">${ic("check", 16)}Bu planı kullanıyorsunuz</p>`;
     const cta = cur && !(odemeAcik() && !abonelikVar()) ? simdiki
-      : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? simdiki : `<a class="btn btn-g btn-w"${bir} href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${esc(mad("planIste"))}</a>`)
+      : odemeAcik() && ODEME_PLAN.has(p.kod) && abonelikVar() ? (cur ? simdiki : `<a class="btn ${bir ? "btn-p" : "btn-g"} btn-w"${bir} href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${esc(mad("planIste"))}</a>`)
       : odemeAcik() && ODEME_PLAN.has(p.kod) ? `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w"${bir} data-odeme="${esc(p.kod)}"${C.ODM.sec === p.kod ? ' aria-pressed="true"' : ""}>${cur ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`
       : `<a class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-w"${bir} href="${esc(p.kod === "ozel" ? ozLink([planAdi(p.kod, p.ad)]) : teklifLink(`Panelden plan talebi: ${p.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>${p.kod === "ozel" ? "Teklif alın" : esc(mad("planBuSec"))}</a>`;
     const ust = `<div class="plan-h"><h3>${esc(planAdi(p.kod, p.ad))}</h3>${cur ? `<span class="pill ok">Mevcut plan</span>` : meta.hot ? `<span class="pill">En çok tercih edilen</span>` : ""}</div>`;

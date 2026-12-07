@@ -1,7 +1,7 @@
 // Sales Corner paneli · "ekip" modülü (ekip daveti, klasör sayfası, klasöre kaydet, Hesabım › Ekip). app.js #/klasor, #/davet ya da Hesabım ilk açılırken (panel boştayken de önceden kurar) import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt } = C;
+const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
 const DAVET_NEDEN = {
   gecersiz: ["err", "Bu davet geçersiz ya da süresi dolmuş. Ekip sahibinden yeni bir davet isteyin.", true],
   kendi: ["err", "Bu davet sizin ekibinize ait; kendi davetinizi kabul edemezsiniz.", true],
@@ -81,7 +81,7 @@ function klasorBosEylem() {
 function klasorIc() {
   const o = C.KLASOR;
   if (o.v === null && !o.err && !o.yuk) klasorYukle();
-  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c" });
+  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c", kod: o.kod }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
   if (!o.v) return sk(4, { sr: "Klasör yükleniyor…", cls: "isk-c" });
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
   if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
@@ -124,14 +124,14 @@ function klasorRow(x, i) {
   }
   const sil = `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
-    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
+    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
 async function klasorYukle() {
   const o = C.KLASOR;
-  o.yuk = true; o.err = "";
+  o.yuk = true; o.err = ""; o.kod = "";
   try { const r = await erpc("app_klasor_liste"); o.v = r && typeof r === "object" ? r : { liste: [] }; }
-  catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); }
+  catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); o.kod = (C.hataMetni(e) || {}).kod || ""; }
   o.yuk = false;
   if (o === C.KLASOR) klasorCiz();
 }
@@ -329,14 +329,16 @@ const epostaAnahtar = s => String(s || "").trim().toLowerCase(); // lint-izin: e
 async function ekipDavet(f) {
   const inp = f.querySelector("#ekip-em"), btn = f.querySelector("[type=submit]");
   const email = epostaAnahtar(inp.value);
-  if (!EPOSTA_RX.test(email) || email.length > 254) return setMsg("ekm", "err", "Geçerli bir e-posta adresi girin.");
-  if (email === epostaAnahtar(S.ben?.email)) return setMsg("ekm", "err", "Kendinizi davet edemezsiniz.");
+  // Tur 27: e-posta alanı hatası kutudaki iletiye bağlanır (aria-invalid + aria-describedby → #ekm), odak alana döner
+  const alanaBagla = () => alanKutuHata(f, [inp], document.getElementById("ekm"));
+  if (!EPOSTA_RX.test(email) || email.length > 254) { setMsg("ekm", "err", "Geçerli bir e-posta adresi girin."); return void alanaBagla(); }
+  if (email === epostaAnahtar(S.ben?.email)) { setMsg("ekm", "err", "Kendinizi davet edemezsiniz."); return void alanaBagla(); }
   setMsg("ekm", "", "");
   busy(btn, true, "Davet gönderiliyor…");
   const o = C.EKIP;
   const r = await api("/api/app/ekip-davet", { email });
   if (o !== C.EKIP) return;
-  if (!r.success) { busy(btn, false); return setMsg("ekm", "err", esc(r.message || "Davet gönderilemedi.")); }
+  if (!r.success) { busy(btn, false); setMsg("ekm", "err", esc(r.message || "Davet gönderilemedi.")); if (r.status === 400 || r.status === 422) alanaBagla(); return; }
   C.EKIP = ekipBos();
   C.EKIP.not = r.mail === "gonderildi" ? ["ok", `Davet ${email} adresine gönderildi. Bağlantı 14 gün geçerli.`]
     : ["warn", "Davet oluşturuldu ancak e-posta şu an gönderilemedi. Daveti iptal edip biraz sonra yeniden gönderin."];

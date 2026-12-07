@@ -195,8 +195,9 @@ const alanHataId = el => `${el.id || el.name || "alan"}-hata`;
 function alanTemizle(el) {
   const id = alanHataId(el);
   document.getElementById(id)?.remove();
-  el.removeAttribute("aria-invalid"); delete el.dataset.alanHata;
-  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id);
+  const kutu = el.dataset.alanKutu; // Tur 27: alanKutuHata() bağı (ileti form kutusunda; kutu silinmez, yalnız bağ kalkar)
+  el.removeAttribute("aria-invalid"); delete el.dataset.alanHata; delete el.dataset.alanKutu;
+  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id && x !== kutu);
   if (db.length) el.setAttribute("aria-describedby", db.join(" ")); else el.removeAttribute("aria-describedby");
 }
 function alanHata(el, metin) {
@@ -218,6 +219,25 @@ function alanHatalari(form, hatalar) {
   const ilk = h[0]?.[0];
   if (ilk) { ilk.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); ilk.focus({ preventScroll: true }); }
   return h.length > 0;
+}
+// Tur 27: sunucu doğrulama hatası (422/400) alana eşlenemediğinde ileti tek yerde, formun kutusunda kalır; olası alanlar
+// aria-invalid alır ve aria-describedby ile o kutuya bağlanır, odak ilk alana gider. Formda bir sonraki düzenlemede işaretler kalkar.
+const KUTU_DINLE = new WeakMap(); // form → önceki işaretin dinleyicileri (yeni işaretlemede eskisi kaldırılır)
+function alanKutuHata(form, alanlar, kutu) {
+  if (form) KUTU_DINLE.get(form)?.abort();
+  form?.querySelectorAll("[data-alan-hata]").forEach(alanTemizle);
+  const h = alanlar.filter(Boolean);
+  if (!form || !kutu?.id || !h.length) return false;
+  h.forEach(el => {
+    el.setAttribute("aria-invalid", "true"); el.dataset.alanHata = "1"; el.dataset.alanKutu = kutu.id;
+    const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== kutu.id);
+    el.setAttribute("aria-describedby", [...db, kutu.id].join(" "));
+  });
+  const ac = new AbortController(); KUTU_DINLE.set(form, ac);
+  const temizle = () => { ac.abort(); h.forEach(el => { if (el.dataset.alanKutu) alanTemizle(el); }); };
+  form.addEventListener("input", temizle, { signal: ac.signal }); form.addEventListener("change", temizle, { signal: ac.signal });
+  h[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); h[0].focus({ preventScroll: true });
+  return true;
 }
 // Kısa başarı / bilgi bildirimi (#toast, role=status): 2,6 sn sonra kapanır.
 // Hata bildirimi ayrıdır ve kendiliğinden kapanmaz: toast(x, "err") → hataBildir(x).
@@ -380,8 +400,10 @@ function hataMetni(e, yedek) {
   if (e) console.warn("[salescorner] hata", c || st || ad || "-", m);
   const kod = st >= 400 ? String(st) : /^(PGRST\d+|[0-9A-Z]{5})$/.test(c) ? c : "";
   const r = (t, tekrar = true) => ({ t, kod, tekrar });
-  for (const [rx, t] of TR_HARITA) if (rx.test(m)) return r(t, !/^(Hesabınız|Bu ağdan|E-posta ya da|Bu işlem için)/.test(t));
-  if (navigator.onLine === false || (ad === "TypeError" && !st)) return r(BAGLANTI_YOK);
+  // Tur 27: ağ hatasında HTTP durumu yok; destek için "Kod: 500" ile aynı kalıpta "Kod: AĞ" satırı
+  const ag = () => ({ t: BAGLANTI_YOK, kod: kod || "AĞ", tekrar: true });
+  for (const [rx, t] of TR_HARITA) if (rx.test(m)) return t === BAGLANTI_YOK ? ag() : r(t, !/^(Hesabınız|Bu ağdan|E-posta ya da|Bu işlem için)/.test(t));
+  if (navigator.onLine === false || (ad === "TypeError" && !st)) return ag();
   if (ad === "AbortError" || /timed? ?out/i.test(m)) return r("İstek zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.");
   if (st === 401 || c === "28000" || c === "PGRST301") return r("Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın.", false);
   // Sunucunun Türkçe iş kuralı iletisi (ham değilse) en özel açıklamadır
@@ -595,7 +617,7 @@ function gecmisListe(k) {
 }
 function gecmisKutu(k) {
   const v = k === "takip" && GM_TK ? `<div class="gm-v">
-    <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", GM_TK.baslik) || mad("takip"))}</span><span class="rw-m">${esc(fmtDT(GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
+    <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", GM_TK.baslik) || mad("takip"))}</span><span class="rw-m" title="${esc(fmtDT(GM_TK.olusturma))}">${esc(fmtDT(GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
     ${tkSonuc(GM_TK.veri)}</div>` : "";
   return `<section class="card pc gm" id="gecmis" data-gm="${esc(k)}" aria-labelledby="gm-t">
     <div class="pc-h"><h3 id="gm-t">Son çalışmalar</h3><button type="button" class="iconbtn" data-gecmis-yenile="${esc(k)}" aria-label="Son çalışmaları yenile">${ic("refresh", 16)}</button></div>
@@ -613,7 +635,7 @@ function gmListeHtml(k, c) {
   const acik = k === "takip" ? GM_TK && GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
-    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik) || "Çalışma")}</span><span class="rw-m">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
+    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik) || "Çalışma")}</span><span class="rw-m" title="${esc(fmtDT(x.olusturma))}">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
   }).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`;
 }
 async function gecmisYukle(k) {
@@ -664,7 +686,7 @@ async function gecmisAc(k, id, o = {}) {
   if (!o.oto) document.getElementById(k === "takip" ? "gecmis" : "out")?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 // Panel "Son çalışmalar" kartının içi: hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
-const pgSatir = (k, baslik, at) => `<span class="rw-i" aria-hidden="true">${ic(MOD[k]?.ik || "file", 16)}</span><span class="rw-b"><span class="rw-t">${esc(baslik)}</span><span class="rw-m">${MOD[k] ? `${esc(mad(k))} · ` : ""}${esc(fmtDT(at))}</span></span>`;
+const pgSatir = (k, baslik, at) => `<span class="rw-i" aria-hidden="true">${ic(MOD[k]?.ik || "file", 16)}</span><span class="rw-b"><span class="rw-t">${esc(baslik)}</span><span class="rw-m" title="${esc((MOD[k] ? mad(k) + " · " : "") + fmtDT(at))}">${MOD[k] ? `${esc(mad(k))} · ` : ""}${esc(fmtDT(at))}</span></span>`;
 // Liste ana sütunda, araç kartlarının altında; en çok 3 satır (1440×900'de sayfa kaydırmasın)
 const pgSinir = () => 3;
 function panelGecmisHtml(c) {
@@ -1248,6 +1270,13 @@ function shell(content) {
       <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">${esc(mad("hesap"))}</span></a>
       <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
     </div></details>`;
+  // Tur 27: üst bar tetikleyicileri ("Ara ve git", "Menüyü aç") yeniden çizimde aynı öğe kalır — içerikleri sabit, öznitelikler
+  // yeni şablondan eşitlenir; palet/çekmece kapanınca odak tetikleyiciye döner, klavye odağı yeniden çizimde düşmez.
+  // Yönetim "Plan ata" (#aform) da aynı: liste geç gelip sayfa yeniden çizildiğinde düğme ve odağı yerinde kalır.
+  const SABIT = ["#shell .pal-btn[data-pal]", "#shell .bar-l [data-menu]", "#shell #aform"];
+  const sabitEski = SABIT.map(q => $app.querySelector(q)), sabitOdak = sabitEski.find(el => el && document.activeElement === el);
+  // Kapı T27: odak yeniden çizilen içerikteyse (ör. açık Plan ata formunun alanı) aynı id'li yeni öğeye geri verilir; body'ye düşmez.
+  const odakId = !sabitOdak && $app.contains(document.activeElement) ? document.activeElement.id : "";
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
   <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
@@ -1274,11 +1303,19 @@ function shell(content) {
     <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? " inert" : ""}>${durumSeridi()}<div class="wrap${EN[route] ? " " + EN[route] : ""}">${h?.h1 ? "" : `<div class="ph"><div class="ph-b">${baslikH1()}</div></div>`}${content}</div></main>
   </div>
 </div>`);
+  SABIT.forEach((q, i) => {
+    const eski = sabitEski[i], yeni = eski && $app.querySelector(q);
+    if (!yeni) return;
+    for (const a of yeni.attributes) if (eski.getAttribute(a.name) !== a.value) eski.setAttribute(a.name, a.value);
+    yeni.replaceWith(eski);
+  });
   // Odak: rota değişince sayfa başlığına; aynı rotanın yeniden çiziminde yerinde kalır (ilk açılışta taşınmaz: ilk Tab "İçeriğe geç")
   const ilk = !sonRota, degisti = sonRota !== route;
   sonRota = route;
   if (odakNav) $app.querySelector(`.nav a[href="${odakNav}"]`)?.focus({ preventScroll: true });
   else if ((degisti && !ilk) || odakBar) document.getElementById("bar-t")?.focus({ preventScroll: true });
+  else if (sabitOdak?.isConnected) sabitOdak.focus({ preventScroll: true });
+  else if (odakId && (!document.activeElement || document.activeElement === document.body)) document.getElementById(odakId)?.focus({ preventScroll: true });
 }
 // Sayfa girişi. T13 P2: tek h1 içerikte (kit STANDART #3: başlık barda değil), adı mad() ile = menü = kırıntı = sekme başlığı.
 // t yalnız Genel bakışta h1'in altında selam satırıdır; p alt satır; right sağ eylem yuvası; bar: üst bardaki eylem yuvası.
@@ -1379,7 +1416,8 @@ function pagePanel() {
       : lim < 0 ? `<span class="pill ok">Sınırsız</span>`
       : `<span class="mod-n num">${d.kul} / ${lim}${tk ? " firma" : " bu ay"}${tk ? `<span class="sr">, haftalık takipte</span>` : ""}</span>`;
     const off = !d.ok && !(tk && d.neden === "kota");
-    return `<a class="card mod${off ? " off" : ""}" href="#/${kilit ? "fiyatlar" : m.k}" aria-describedby="md-${m.k}">
+    // T27 B: Genel bakışın birincil eylemi ("… başlat") hangi aracı açıyorsa o kart nötr üst çizgiyle öne çıkar (aynı veri, yeni metin yok)
+    return `<a class="card mod${off ? " off" : ""}${m === ilkArac ? " mod--ana" : ""}" href="#/${kilit ? "fiyatlar" : m.k}" aria-describedby="md-${m.k}">
       <span class="mi" aria-hidden="true">${ic(m.ik, 20)}</span><h4>${esc(mad(m.k))}</h4>${st}
       <p><span>${esc(m.kisa)}</span>${kilit && !sure ? `<b>${esc(acilisPlan(m.k) || planEylem(b))}</b>` : ""}</p><span id="md-${m.k}" hidden>${esc(m.d)}</span>
       ${lim > 0 && !sure ? `<span class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i data-pct="${pct}"></i></span>` : ""}</a>`;
@@ -1409,9 +1447,9 @@ function pagePanel() {
   <div class="pgrid">
     <div class="pmain">
       <section id="pg-araclar" aria-labelledby="pg-arac"><h3 class="pg-h" id="pg-arac">Araçlar${tumuKilit ? `<span class="pg-k">${ICON_LOCK}<span>Plan gerekli</span></span>` : ""}</h3><div class="cards">${MODS.map(card).join("")}</div></section>
-      <a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">Paketleri gör</span></a>
     </div>
     <div class="pside">${devam}${yapilacak}${son}</div>
+    <a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">Paketleri gör</span></a>
   </div>`);
   panelGecmis();
 }
@@ -2033,6 +2071,7 @@ const cekirdek = () => CEK || (CEK = {
   geriAlBildir,
   acilRpc,
   alanHatalari,
+  alanKutuHata,
   wait,
   yillikToplam,
   linkBtn, mdKv, mdLink, startAsync,

@@ -40,7 +40,13 @@ function palKutu() {
   ls.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) palCalistir(+li.dataset.i); });
   d.addEventListener("click", e => { if (e.target === d) palKapat(); }); // perde tıklaması
   // Kapanış olayı sonra gelir: rota değiştiyse render odağı başlığa taşımıştır, ona dokunma.
-  d.addEventListener("close", () => { const g = PAL.geri; PAL.geri = null; if (g?.isConnected) g.focus(); else if (!document.activeElement || document.activeElement === document.body) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true }); });
+  // Tur 27: tetikleyici kabukla yeniden çizildiyse güncel "Ara ve git" (data-pal) öğesine dönülür.
+  d.addEventListener("close", () => {
+    const g = PAL.geri; PAL.geri = null;
+    const hedef = g?.isConnected ? g : g?.matches?.("[data-pal]") ? document.querySelector("#shell [data-pal]") : null;
+    if (hedef) hedef.focus({ preventScroll: true });
+    else if (!document.activeElement || document.activeElement === document.body) (document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: true });
+  });
   return d;
 }
 function palCiz() {
