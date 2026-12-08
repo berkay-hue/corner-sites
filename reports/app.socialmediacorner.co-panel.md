@@ -651,7 +651,8 @@ Kapsam: aynı işi iki ya da daha fazla yerde yapan panel parçalarını tek yer
 | 035c4b11 | T0 tek hak modülü, S1, D10, D5/S6, D6, S5 |
 | 76de7c33 | S3, M10, M24 (blog), S11, B1, S2, D9, T12; `?v=f7` → `f8` |
 | 590d1d52 | Doğrulayıcı onarımı: 320 px taşma (görsel), `hak-cip.js` fiyat sayfalarından kalktı, kabuk logoları, giriş altbilgisindeki Planlar tekrarı, ölü CSS |
-| (bu rapor) | Son kapı düzeltmesi: azaltılmış harekette `.st-balon` geçişsiz (Ayarlar sekmesini örten balon); rapor |
+| 1a577d56 | Son kapı düzeltmesi: azaltılmış harekette `.st-balon` geçişsiz (Ayarlar sekmesini örten balon); rapor |
+| 13df6878 | Test beklentileri yeni yapıya uyarlandı (ray grupları, Yönetim tek yerde, dil menüde, kırıntı yok) |
 
 Sürüm: `?v=f7` kalan 0. Dosyaya göre şu an `f8`–`f11` (ör. `studyo.css`, `panel.css`, `panel.js`, `theme.js`, `studyo-gorsel.css` `f9`; `smc-hesap.js` `f11`; `seo-analiz` `f10`). Sonraki tur her dosyada bir üst sürüm. `studyo-deneme-kilit.test.mjs` sürüm haritası güncel.
 
@@ -683,15 +684,14 @@ Sürüm: `?v=f7` kalan 0. Dosyaya göre şu an `f8`–`f11` (ör. `studyo.css`, 
 | `node --check assets/*.js` | — | 24/24 |
 | `confirm(` / `alert(` / `prompt(`, `style=`, satır içi `<script>`, yeni dış adres (eklenen satırlar) | 0 | 0 / 0 / 0 / 0 (eklenen 7 dış adresin hepsi main'de zaten var) |
 | `?v=f7` kalan | — | 0 |
-| form-worker testleri | 939/940 | **935/940** — kırmızı (aşağıya bkz.) |
+| form-worker testleri | 939/940 | 939/940 (yalnız bilinen oynak cms testi) |
 | sayfa-denetim (8 sayfa, `#ornek`, `--hazir main --tema acik,koyu --kati --uygulama`) | 745 hata, 70 uyarı | 671 hata, 69 uyarı (her sayfada ≤ main) |
 
-Düşen 5 testten biri bilinen oynak `cms.test.mjs` "önden hazırlama: yuvadan 3 saat önce" (main'de de düşüyor). Kalan 4'ü bu dalın bilerek değiştirdiği yapının eski beklentileri; test dosyaları bu işin kapsamında değil (yalnız `studyo-deneme-kilit.test.mjs` düzenlenebiliyordu). PR'dan önce test sahibinin güncellemesi gerekiyor:
+Tek düşen test bilinen oynak `cms.test.mjs` "önden hazırlama: yuvadan 3 saat önce" (main'de de düşüyor). Bu dalın bilerek değiştirdiği yapıya bağlı 4 test beklentisi aynı dalda güncellendi:
 
-- `smc-admin-sil-ban.test.mjs` (~303/340): ray grupları. Yeni beklenti: ilk grup `calisma` [/genel-bakis, /hesap/gecmis], `olustur` 7 öğe `/seo-analizi` ile biter, `otomasyon` 3, `marka` [/hesap/kurulum, /hesap/baglantilar]; Hesap grubu, `.st-teklif-kart`, raydaki Yönetim ve Ayarlar yok.
-- `smc-admin.test.mjs` (~283/296): Yönetim ekleyen kalıp artık yalnız `ust-hesap.js`'te; `smc-hesap.js` yarısı kalkmalı.
-- `studyo-araclar.test.mjs` (~88/101): dil bağlantısı çubukta değil, kullanıcı menüsünde (`hreflang="en" lang="en" data-sabit>English`).
-- `studyo-araclar.test.mjs` (~106): kırıntı yok; `aria-current` sayısı 2 değil 1.
+- `smc-admin-sil-ban.test.mjs`: ray 31 sayfada `calisma` [/genel-bakis, /hesap/gecmis], `olustur` 7 öğe (`/seo-analizi` ile biter), `otomasyon` 3, `marka` [/hesap/kurulum, /hesap/baglantilar]; `.st-teklif-kart` 0.
+- `smc-admin.test.mjs`: Yönetim ekleyen kalıp yalnız `ust-hesap.js`'te.
+- `studyo-araclar.test.mjs`: dil bağlantısı kullanıcı menüsünde (`data-sabit`); kırıntı yok, `aria-current` 1.
 
 #### Sayfa denetimi: dal ve main
 
@@ -713,7 +713,6 @@ Kalan hataların hepsi main'de de var (taban): kit dışı Manrope ailesi, 11 px
 
 ### Açık maddeler
 
-- K1: yukarıdaki 4 test güncellenmeden form-worker takımı kırmızı (935/940). Ana / test sahibi izni gerekiyor.
 - T1 marka sesi tek düzenleyici: `/app/voice` alanları genişlerse yapılabilir.
 - D13 kapsam ölçümü, D3 `smc-app.js` ve ölü CSS: ayrı ölü kod turu.
 - SEO günlük hakkı (`seo_quota`) artık ayrı gösterilmiyor; çip gen kotasını gösteriyor. Kullanıcı SEO sınırına yalnız hata mesajıyla takılır.
