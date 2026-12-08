@@ -1,7 +1,7 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata } = C;
+const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata, ic } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
@@ -249,7 +249,7 @@ function pageHesap() {
     <section class="sect card hs-k" data-sect="baglanti" ${sek("baglanti")}><div class="sect-h"><h2 id="hs-bag" tabindex="-1">Bağlantılar ve bildirimler</h2></div>
       <p class="hint sect-d">${esc(mad("fireflies"))} için Fireflies bağlantınız ve e-posta tercihleriniz.</p>
       <div class="hs-b"><div class="hs-h"><h3>Fireflies bağlantısı</h3><span class="pill ${b.fireflies ? "ok" : ""}">${b.fireflies ? "Bağlı" : "Bağlı değil"}</span></div>
-      ${b.fireflies ? `<p class="hint">${esc(mad("fireflies"))} için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>Anahtarı değiştir</summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
+      ${b.fireflies ? `<p class="hint">${esc(mad("fireflies"))} için Fireflies hesabınız bağlı. Anahtarı değiştirmek için yenisini kaydedin.</p><div id="fkm"></div><div class="hs-ac"><button class="btn btn-d btn-s" type="button" id="ffdel">Bağlantıyı kaldır</button></div><details class="hs-dt"><summary>${ic("chev", 16)}<span>Anahtarı değiştir</span></summary>${ffConnect(true, true)}</details>` : ffConnect(true)}
       </div>
       ${bildBolum(b)}
     </section>
@@ -305,6 +305,7 @@ function hesapPlanBolum(b) {
   const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(odemeAcik() && !b.ekip_uye ? mad("fiyatlar") : planEylem(b))}</a></div>`;
   if (!odemeAcik() || b.ekip_uye) return ac; // ekip üyesi planı ekip sahibinden alır (üst uyarıdaki "Plan seç" ile aynı kural)
   const planlar = S.planlar || PLAN_FALLBACK, y = S.yillik, abn = abonelikVar();
+  const odmAcik = !abn && odemeAcik() && !!C.ODM.sec && (C.ODM.sec === "test" || planlar.some(x => x.kod === C.ODM.sec)); // Tur 31 B9: form açıkken tek birincil "Ödemeye geç"
   const deneme = b.plan === "deneme" && b.aktif;
   const ozet = S.abonelik ? abonelikBolum() : `<section class="card pad abn" id="abonelik-bolum">
     <div class="abn-r"><div class="abn-t"><h3>Abonelik</h3><span class="pill${b.aktif ? "" : " warn"}">${deneme ? "Ücretsiz deneme" : "Abonelik yok"}</span></div></div>
@@ -316,7 +317,7 @@ function hesapPlanBolum(b) {
     const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
     const bt = abn ? (mevcut ? ""
       : `<button type="button" class="btn btn-g btn-s" data-hp-degis="${esc(p.kod)}" aria-pressed="${C.HP.degis === p.kod}">${esc(mad("planIste"))}</button>`)
-      : `<button type="button" class="btn ${meta.hot ? "btn-p" : "btn-g"} btn-s" data-odeme="${esc(p.kod)}" aria-pressed="${C.ODM.sec === p.kod}">${mevcut ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`;
+      : `<button type="button" class="btn ${meta.hot && !odmAcik ? "btn-p" : "btn-g"} btn-s" data-odeme="${esc(p.kod)}" aria-pressed="${C.ODM.sec === p.kod}">${mevcut ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`;
     return `<li class="hp-it${mevcut ? " cur" : ""}"><div class="hp-ad"><div class="hp-ad-h"><b>${esc(planAdi(p.kod, p.ad))}</b>${mevcut ? `<span class="pill ok">Mevcut plan</span>` : ""}</div><span>${esc(meta.d || "")}</span></div>
       <div class="hp-fy"><b class="num">₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}</span><span>${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span></div>${bt}</li>`;
   };

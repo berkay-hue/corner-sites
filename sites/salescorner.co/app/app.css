@@ -74,6 +74,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fg)} /* §1.9: onay ku
 .btn-t:active{background:var(--tonal-press)}
 .btn-g{background:var(--surface);border-color:var(--line);color:var(--fg)}
 .btn-g:hover{background:var(--hover)}
+.btn-g:active{background:var(--tonal-hover)} /* Tur 31 B7: basılı kademe (hover'dan bir ton koyu) */
 .btn-d{background:var(--bad-soft);color:var(--bad-on-soft)}
 .btn-d:hover{background:var(--bad-soft-hover)}
 /* Birincil işaret (app.js birincilIsaretle → data-ck-birincil + kit adı ck-btn--birincil): ekrandaki tek ana eylem 600 ağırlık alır.
@@ -104,6 +105,7 @@ textarea.in{min-height:96px;padding-block:var(--ck-s8);resize:vertical}
 .in:focus-visible{outline-color:var(--focus);outline-offset:var(--ck-s2);box-shadow:none} /* T18 P2: halka kenarın 2 px dışında, köşe yarıçapını izler (iç ofset yarıçapı küçültüp kırmızı kenarı örtüyordu) */
 .in[aria-invalid=true],.in:user-invalid{border-color:var(--bad);background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)} /* T19 P1: hata alanın İÇİNDE (2 px kırmızı kenar + açık kırmızı zemin), odak DIŞINDA (kenardan 2 px açıkta mavi halka): ikisi birlikte görünür, iç içe geçmez */
 .in[aria-invalid=true]:focus,.in:user-invalid:focus{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.in[aria-invalid=true]:focus-visible,.in:user-invalid:focus-visible{outline-color:var(--bad);outline-offset:0} /* Tur 31 B5: hata + odak = tek halka hata renginde (2 px iç kenar + bitişik 2 px dış halka; mavi halka ile çift halka yok) */
 .hint.f-hata{display:flex;align-items:flex-start;gap:var(--ck-s8);margin:var(--ck-s8) 0 0;color:var(--bad-on-soft)}
 .f-hata>.ico{flex:none;margin-top:var(--ck-s4)}
 .in:disabled{background:var(--disabled-alan);border-color:var(--line);border-style:dashed;color:var(--disabled-fg);cursor:not-allowed}
@@ -138,6 +140,7 @@ select.in:hover:not(:disabled){--sec-ok:var(--fg)}
 .pill.ok{background:var(--ok-soft);color:var(--ok-on-soft)}
 .pill.bad{background:var(--bad-soft);color:var(--bad-on-soft)}
 .pill.warn{background:var(--warn-soft);color:var(--warn-on-soft)}
+#firma:has(#fpf [aria-invalid=true])>.sect-h>.pill.ok{background:var(--warn-soft);color:var(--warn-on-soft)} /* Tur 31 B11: formda alan hatası varken (istemci ya da 422) "Tamam" rozeti yeşil kalmaz, uyarı kalıbına geçer; hata temizlenince yeşile döner */
 .pill.off{background:var(--surface-3);color:var(--mute)}
 .pill.mute{background:var(--surface-3);color:var(--fg-2)}
 .chip{display:inline-flex;align-items:center;gap:var(--ck-s8);height:20px;padding:0 var(--ck-s8);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--fg-2);white-space:nowrap;flex:none}
@@ -177,7 +180,7 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 .tabs button:focus-visible,.seg>button:focus-visible,.bill button:focus-visible{outline-offset:-2px}
 .tabs button,.seg>button,.bill button{display:inline-flex;align-items:center;justify-content:center;gap:var(--ck-s8);min-height:var(--ctl-h-s);padding:0 var(--ck-s12);border:1px solid transparent;border-radius:var(--ck-r-ms);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
 .tabs button:hover,.seg>button:hover,.bill button:hover{color:var(--fg)}
-.tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{background:var(--seg-thumb);border-color:var(--line-ctrl);color:var(--fg);font-weight:var(--fw-600);box-shadow:var(--seg-ic),inset 0 -2px 0 var(--sel-mark)}
+.tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{background:var(--seg-thumb);border-color:var(--line-ctrl);color:var(--fg);font-weight:var(--fw-600);box-shadow:var(--seg-ic)} /* Tur 31 B4: seçili öğe yalnız yükseltilmiş yüzey + çerçeve (alt çizgi kaldırıldı) */
 .bill em{display:inline-flex;align-items:center;min-height:20px;vertical-align:middle;font-style:normal;font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--ok-on-soft);background:var(--ok-soft);border-radius:var(--ck-r-full);padding:0 var(--ck-s8);margin-left:var(--ck-s2)}
 
 /* ---------- Giriş / kayıt ---------- */
@@ -272,7 +275,7 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 .nav a{position:relative;display:flex;align-items:center;gap:var(--ck-s8);height:36px;flex:none;margin:0 var(--ck-s8);padding:0 var(--ck-s8);border:1px solid transparent;border-radius:var(--ck-r-ms);color:var(--fg-2);font-weight:var(--fw-500);text-decoration:none;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
 .nav a:hover{background:var(--hover);color:var(--fg);text-decoration:none}
 .nav a:active{background:var(--tonal-hover)}
-.nav a[aria-current=page]{background:var(--sel);border-color:var(--line);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--acc-mark)}
+.nav a[aria-current=page]{background:var(--sel-row);border-color:transparent;color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--acc-mark)} /* Tur 31 B7: tek seçili kalıp — --sel-row zemin (açıkta hover'dan koyu) + 2 px sol işaret; menüde işaret --acc-mark (§1.9) */
 #side:focus{outline:none}
 .ni{display:grid;place-items:center;width:18px;height:18px;flex:none;color:var(--mute)}
 .nav a[aria-current=page] .ni{color:var(--acc-mark)}
@@ -335,7 +338,9 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 
 /* ---------- Açılır menü (details.menu) ---------- */
 details.menu{position:relative;flex:none}
-details.menu>summary{list-style:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none} /* Tur 31 B6: yerel disclosure üçgeni hiçbir yerde yok; açılır alanlar chevron ikonu (.tk-son/.sk-how/.hs-dt) ya da .faq ::after kalıbını kullanır */
+details.menu>summary{cursor:pointer;user-select:none;-webkit-user-select:none}
 details.menu>summary::-webkit-details-marker{display:none}
 details.menu[open]>summary.btn-g{background:var(--hover)}
 details.menu[open]>summary.btn-t{background:var(--tonal-hover)}
@@ -385,6 +390,7 @@ details.menu[data-r] .menu-p{animation:none}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--yg-ara)}
 .mod{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;grid-template-rows:minmax(32px,auto) auto 1fr;align-items:center;gap:var(--ck-s8) var(--ck-s12);padding:var(--yg-kart);color:inherit;transition:border-color var(--ck-t-1) var(--ck-ease),background-color var(--ck-t-1) var(--ck-ease)}
 .mod:hover{text-decoration:none;border-color:var(--line-strong);box-shadow:var(--sh-2)}
+a.mod:active{background:var(--hover);box-shadow:none} /* Tur 31 B7: basılı kart gölgesiz + bir ton koyu */
 /* Tıklanır kartlar (.mod, .oz-teaser): hover --line-strong, odak halkası 2px --focus + 2px boşluk */
 .mod:focus-visible,.oz-teaser:focus-visible{outline:var(--focus-w,2px) solid var(--focus);outline-offset:2px;border-color:var(--line-strong);text-decoration:none}
 .mod .mi{width:32px;height:32px;border-radius:var(--ck-r-ms);display:grid;place-items:center;flex:none;background:var(--surface-3);color:var(--fg-2)}
@@ -477,6 +483,14 @@ details.menu[data-r] .menu-p{animation:none}
 .tool>.out>.empty>.big svg{width:20px;height:20px}
 .tool>.out>.empty>h3{margin-bottom:var(--ck-s4)}
 .tool>.out>.empty>.steps.how{width:100%;max-width:360px}
+/* Tur 31 B14: kilitli araçta (out.dolu + yalnız önizleme .empty) yan kart kilit CTA'sıyla yarışmaz: gömük ikincil yüzey, sola dayalı sıkı düzen, küçük ikon ve gövde boyu başlık */
+.tool>.out.dolu:has(>.empty:only-child){background:var(--surface-2);box-shadow:none}
+.tool>.out.dolu>.empty{place-items:start;align-content:start;text-align:left;padding:var(--ck-s20) var(--ck-s24)}
+.tool>.out.dolu>.empty>.big{width:32px;height:32px;margin:0 0 var(--ck-s8);background:var(--surface-3);color:var(--mute)}
+.tool>.out.dolu>.empty>.big svg{width:16px;height:16px}
+.tool>.out.dolu>.empty>h3{margin-bottom:0;font-size:var(--fs-body);line-height:var(--lh-body)}
+.tool>.out.dolu>.empty>p{font-size:var(--fs-meta);line-height:var(--lh-body)}
+.tool>.out.dolu>.empty>.steps.how{max-width:none;margin-top:var(--ck-s12)}
 /* T12: kilitli araç sonucu: kısa, nötr ikonlu; adım listesi ve ikinci CTA yok (tek eylem formdaki Plan seç) */
 /* T12 ölçüt 2: sonuç/kilit varken geçmiş sağ sütunda sonucun altına; uzun sonuçta sonuç tam genişlik (boş sütun kalmaz) */
 @media (min-width:1024px){
@@ -584,6 +598,7 @@ details.menu[data-r] .menu-p{animation:none}
 .tbl th,.tbl td{height:var(--yg-satir);padding:var(--yg-td-y) var(--ck-s12);border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .tbl th{height:var(--yg-th);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--mute);background:var(--surface-ic);white-space:nowrap}
 .tbl tbody tr:hover td{background:var(--hover)}
+.tbl tbody tr:active td{background:var(--tonal-hover)} /* Tur 31 B7: basılı satır hover'dan farklı */
 .tbl tr:last-child td{border-bottom:0}
 /* Yatay kaydırılan tablo: kaydırılacak içerik varken kenarda gölge belirir (.hs-nav / .adm-tabs ile aynı kalıp) */
 .scroll-x{position:relative;overflow-x:auto}
@@ -682,6 +697,7 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .rw{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:var(--ck-s12);min-height:var(--yg-rw);padding:var(--yg-rw-y) var(--yg-kart);border-top:1px solid var(--line)}
 .rw:first-child{border-top:0}
 .rw:hover{background:var(--hover)}
+:is(a,button).rw:active{background:var(--tonal-hover)} /* Tur 31 B7: basılı satır hover'dan farklı */
 .rw.s{min-height:var(--h-row);grid-template-columns:minmax(0,1fr) auto}
 .rw-i{inline-size:28px;block-size:28px;display:grid;place-items:center;border-radius:var(--ck-r-ms);background:var(--surface-3);color:var(--fg-2)}
 .rw-t{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg);overflow-wrap:break-word} /* T18 P2: kırpma yok, dar ekranda satır kırar (1.4.12) */
@@ -722,7 +738,8 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .hs-nav li>button{scroll-snap-align:end} /* T27 B: sekmenin sağ kenarı da yakalama noktası — scrollIntoView(nearest) sağa hizalarken yakalama sekmeyi solan kenara geri çekmez */
 .hs-nav button{display:flex;align-items:center;min-height:36px;padding:0 var(--ck-s12);border:1px solid transparent;border-radius:var(--ck-r-ms);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:left;white-space:nowrap;cursor:pointer;transition:background-color var(--ck-t-1) var(--ck-ease),color var(--ck-t-1) var(--ck-ease)}
 .hs-nav button:hover{background:var(--hover);color:var(--fg)}
-.hs-nav button[aria-current],.hs-nav button[aria-selected="true"]{background:var(--sel);border-color:var(--line);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--sel-mark)}
+.hs-nav button:active{background:var(--tonal-hover)}
+.hs-nav button[aria-current],.hs-nav button[aria-selected="true"]{background:var(--sel-row);border-color:transparent;color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--sel-mark)} /* Tur 31 B7: tek seçili kalıp */
 .hs-kl{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ck-s4);min-width:0}
 .hs-kn{white-space:nowrap;font-variant-numeric:tabular-nums}
 .hs-kl .meter{flex:none;width:56px;max-width:100%}
@@ -762,7 +779,7 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .hs-tbl th:last-child{border-top-right-radius:calc(var(--ck-r-md) - 1px)}
 .hs-dt{margin-top:var(--ck-s12)}
 .hs-dt>summary{display:inline-flex;align-items:center;gap:var(--ck-s8);min-height:32px;font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);color:var(--fg-2);cursor:pointer;border-radius:var(--ck-r-ms)}
-.hs-dt>summary:hover{text-decoration:underline}
+.hs-dt>summary:hover>span{text-decoration:underline}
 .hs-dt[open]>summary{margin-bottom:var(--ck-s8)}
 .hs-chk{margin-top:var(--ck-s4)}
 .hs-r .rw-q{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--fg-2);overflow-wrap:anywhere}
@@ -792,6 +809,7 @@ label.btn{cursor:pointer}
   .hs-tbl td[data-l]::before{content:attr(data-l);display:block;margin-bottom:var(--ck-s2);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--mute)}
 }
 .plan.cur{border-color:var(--fg-2);box-shadow:inset 0 0 0 1px var(--fg-2)}
+.plan:has([data-odeme][aria-pressed=true]){border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)} /* Tur 31 B9: ödeme formu açıkken seçili kart (Hesap .hp-it ile aynı kalıp) */
 .plan .plan-cur{display:flex;align-items:center;justify-content:center;gap:var(--ck-s8);min-height:var(--ctl-h-l);margin:0;font-weight:var(--fw-500);color:var(--fg-2)}
 .plan .plan-cur>.ico{color:var(--ok)}
 .mute{color:var(--mute)}
@@ -1012,7 +1030,7 @@ button.rw:disabled:hover{background:none}
   .nav a .nb.az{background:var(--warn)}
   .pside{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
 }
-/* P11 · Ray ve daraltılmış menü ipucu: bağlantının aria-label'ı (düğmede title) imleç ve klavye odağında sağda belirir.
+/* P11 · Ray ve daraltılmış menü ipucu: bağlantının aria-label'ı / data-ipucu (düğmede data-ipucu) imleç ve klavye odağında sağda belirir.
    position:fixed + konumsuz: menünün overflow kırpmasından çıkar, statik konumu öğenin içerik başlangıcıdır (sola yaslı, dikey ortalı). */
 /* T16 P3: 40 px kutuda 20 px ikon ortada (1 + 9 + 20 + 9 + 1); marka işaretinin merkeziyle aynı x */
 @media (min-width:861px) and (max-width:1279px){
@@ -1059,7 +1077,6 @@ button.rw:disabled:hover{background:none}
   :root[data-menu=dar] .side-dar{width:var(--ck-s40);min-width:0;height:var(--ck-s40);margin:0 0 var(--ck-s8) var(--ck-s12);padding:0 0 0 calc(var(--ck-s8) + var(--ck-s1))}
   :root[data-menu=dar] .side-dar .lb,:root[data-menu=dar] .dar-k{display:none}
   :root[data-menu=dar] .nav a::after{content:attr(aria-label)}
-  :root[data-menu=dar] .side-dar::after{content:attr(title)}
   :root[data-menu=dar] .nav a:focus-visible::after,:root[data-menu=dar] .side-dar:focus-visible::after{display:block}
 }
 @media (min-width:1280px) and (hover:hover){
@@ -1308,8 +1325,8 @@ button.rw:disabled:hover{background:none}
 .tk-son>summary:hover>span{text-decoration:underline}
 .tk-son>summary>.ac-k,.tk-son[open]>summary>.ac-g{display:none}
 .tk-son[open]>summary>.ac-k{display:inline}
-.tk-son>summary>svg,.fy-fark>summary>svg,.fy-bas>svg{flex:none;transition:transform var(--ck-t-2) var(--ck-ease)}
-.tk-son[open]>summary>svg,.fy-fark[open]>summary>svg,.fy-kart[open]>.fy-bas>svg{transform:rotate(180deg)}
+.tk-son>summary>svg,.fy-fark>summary>svg,.fy-bas>svg,:is(.hs-dt,.sk-how,.sk-st details)>summary>svg{flex:none;transition:transform var(--ck-t-2) var(--ck-ease)}
+.tk-son[open]>summary>svg,.fy-fark[open]>summary>svg,.fy-kart[open]>.fy-bas>svg,:is(.hs-dt,.sk-how,.sk-st details)[open]>summary>svg{transform:rotate(180deg)}
 .tk-body{display:grid;gap:var(--ck-s12);margin-top:var(--ck-s8);font-size:var(--fs-body);line-height:var(--lh-body);min-width:0;overflow-wrap:anywhere}
 .tk-body>p{margin:0}
 .tk-yorum{background:var(--surface-ic);border:1px solid var(--line);color:var(--fg);border-radius:var(--ck-r-ms);padding:var(--ck-s12) var(--ck-s16)}
@@ -1396,7 +1413,7 @@ li.fy-ck s{text-decoration-thickness:1px}
   .tk-rks .rw.s{grid-template-columns:minmax(0,1fr)}
   .tk-rks .rw-a{justify-content:flex-start}
 }
-@media (prefers-reduced-motion:reduce){.tk-son>summary>svg,.fy-fark>summary>svg,.fy-bas>svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.tk-son>summary>svg,.fy-fark>summary>svg,.fy-bas>svg,:is(.hs-dt,.sk-how,.sk-st details)>summary>svg{transition:none}}
 /* Yönetim paneli (P4, DESIGN §5.13): sekme şeridi + araç çubuğu, yoğun kullanıcı tablosu, ≤1023 kart listesi */
 .shell[data-rota=admin] .ph{margin-bottom:var(--ck-s12)}
 .adm-stats{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:var(--ck-s12)}
@@ -1409,7 +1426,8 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--ck-s48)} /* T15 P3: = solma genişliği (Tur 30 B11: 40→48, kenar-solma ve seritGoster eşiğiyle aynı) */
 .adm-tabs button{scroll-snap-align:start}
 .adm-tabs button{display:inline-flex;align-items:center;gap:var(--ck-s8);flex:none;min-height:44px;padding:0 var(--ck-s12);border:0;border-radius:var(--ck-r-ms) var(--ck-r-ms) 0 0;background:none;color:var(--mute);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);white-space:nowrap;cursor:pointer;transition:color var(--ck-t-1) var(--ck-ease),box-shadow var(--ck-t-1) var(--ck-ease)}
-.adm-tabs button:hover{color:var(--fg)}
+.adm-tabs button:hover{color:var(--fg);background:var(--hover)}
+.adm-tabs button:active{background:var(--tonal-hover)} /* Tur 31 B7 */
 .adm-tabs button[aria-selected=true]{color:var(--fg);box-shadow:inset 0 -2px var(--sel-mark)}
 .adm-tabs button:focus-visible{outline-offset:-2px}
 .adm-say{min-width:20px;padding:0 var(--ck-s8);border-radius:var(--ck-r-full);background:var(--surface-3);color:var(--fg-2);font-size:var(--fs-micro);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:center;font-variant-numeric:tabular-nums}
@@ -1596,9 +1614,11 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 /* Tur 27: "Tümünü kopyala" + dışa aktarma düğmeleri tek, sola hizalı grup (act-r margin-left:auto ayrımı kalkar) */
 .sk-act{margin-bottom:0}
 .sk-act>.act-r{display:contents}
+@media (min-width:561px){.sk-act{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));align-items:stretch}} /* Tur 31 B12: dışa aktar düğmeleri sarkan satır yerine eşit ızgara (1440: 3+2, eşit genişlik); 390 esnek sarma aynı */
 .sk-how{margin-top:var(--ck-s12);font-size:var(--fs-meta);line-height:var(--lh-body);color:var(--fg-2)}
 .sk-how summary,.sk-st summary{cursor:pointer;width:fit-content;min-block-size:var(--ck-s24);padding-block:var(--ck-s2);font-size:var(--fs-meta);line-height:var(--lh-body);font-weight:var(--fw-600);color:var(--fg-2);border-radius:var(--ck-r-ms)}
-.sk-how summary:hover,.sk-st summary:hover{text-decoration:underline;text-underline-offset:2px}
+.sk-how summary,.sk-st summary{display:flex;align-items:center;gap:var(--ck-s8)} /* Tur 31 B6: yerel üçgen yerine ikon setinin chevron'u (takip 'Son taramayı göster' kalıbı) */
+.sk-how summary:hover>span,.sk-st summary:hover>span{text-decoration:underline;text-underline-offset:2px}
 .sk-how p{margin:var(--ck-s8) 0 0;max-width:80ch}
 .sk-how code{font-size:var(--fs-micro);background:var(--surface-3);border-radius:var(--ck-r-sm);padding:1px var(--ck-s4);overflow-wrap:anywhere}
 .sk-ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--ck-s12)}
@@ -1610,7 +1630,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 .sk-st p,.sk-st details{margin:var(--ck-s8) 0 0;padding-left:var(--ck-s32);font-size:var(--fs-meta);line-height:var(--lh-body);overflow-wrap:anywhere}
 .sk-st .sk-k span,.sk-st .sk-a{color:var(--mute)}
 .sk-m{margin-top:var(--ck-s8);max-width:72ch;border-top:1px solid var(--line);padding-top:var(--ck-s8);color:var(--fg)}
-@media (max-width:560px){.sk-h{flex-wrap:wrap;row-gap:var(--ck-s4)}.sk-st p,.sk-st details{padding-left:0}}
+@media (max-width:560px){.sk-h{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:var(--ck-s8);row-gap:var(--ck-s4)}.sk-h>b{grid-column:2/-1}.sk-h>.pill{grid-column:2;justify-self:start}.sk-h>.sk-b{grid-column:3;margin-left:0}.sk-st p,.sk-st details{padding-left:0}} /* Tur 31 B10: 390'da başlık tam satır, kanal çipi ve indir/kopyala simgeleri altında tek satır (eskiden çip ve simgeler ayrı satırlara düşebiliyordu) */
 /* Toplu briefing */
 #f>.btn-w+.hint{margin-top:var(--ck-s8)}
 .tb-gir{margin-bottom:var(--ck-s16)}
@@ -1654,6 +1674,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 .ff-list>.rw{width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:0;border-top:1px solid var(--line);border-radius:0;cursor:pointer}
 .ff-list>.rw:first-child{border-top:0}
 .ff-list>.rw:hover{background:var(--hover)}
+.ff-list>.rw:active{background:var(--tonal-hover)}
 .ff-list>.rw[aria-pressed=true]{background:var(--sel-row);box-shadow:inset 2px 0 var(--sel-mark)}
 .ff-list>.rw[aria-pressed=true]:hover{background:var(--hover)}
 .ff-list>.rw[aria-pressed=true] .rw-t{color:var(--fg)}
@@ -1865,7 +1886,9 @@ details.menu[open]>summary[data-ipucu]::after{display:none} /* Tur 30 B15: açı
   .ck-tablo--kart td::before{content:attr(data-etiket);color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)}
   .ck-tablo--kart td.ck-tablo__ana{display:block;font-weight:var(--fw-600);padding-bottom:var(--ck-s4)}
   .ck-tablo--kart td.ck-tablo__ana::before{content:none}
+  .ck-tablo--kart td.num{text-align:left} /* Tur 31 B3: kart kipinde değer etiketin yanında sola dayalı */
   .ck-tablo--kart tbody tr:hover td{background:none}
+  .ck-tablo--kart td>.pill{justify-self:start} /* Tur 31 kapı: rozet değer sütununu boydan boya doldurmaz */
 }
 /* T17 P2: tek alanlı SEO formunda yapışkan gönder alanı yok — form kısa, sonuçtan sonra gelir; yapışkan kayma tam sayfada düğme ile ipucu arasında ~90 px boşluk bırakıyordu */
 @media (max-width:860px){
@@ -1905,3 +1928,34 @@ details.menu[open]>summary[data-ipucu]::after{display:none} /* Tur 30 B15: açı
   .adm-dlg #af .adm-f .f:has(>select){flex:1 1 calc(14ch + 44px);min-width:0}
   .adm-dlg #af .adm-f .adm-fg{flex:1 1 calc(11ch + 44px)}
 }
+/* Tur 31 A — yönetim kart */
+/* ≤560: Yönetim'in IP ve e-posta tabloları (Yasaklı IP'ler, IP adresleri, Kim ne yaptı, Bugünkü adaylar, Son gönderimler) STANDART §4.1 kart
+   satırına döner: ilk hücre (.ck-tablo__ana) kart başlığı, öteki hücreler etiket | değer (data-etiket = sütun başlığı), eylem hücresi
+   (.ck-tablo__eylem) kartın altında 44 px düğmeyle. Başlık satırı görsel olarak gizli; tablo anlamı ve ad-tablosu korunur. Kaydırma kutusu kalkar. */
+@media (max-width:560px){
+  .adm-kt{overflow:visible;background:none;mask-image:none;animation:none}
+  .adm-kt:not(.adm-sx){padding:0 var(--ck-s16) var(--ck-s16)}
+  .adm-sx.adm-kt{margin-inline:0;border-top:0}
+  .adm-kt .tbl td,.adm-kt .tbl td:first-child,.adm-kt .tbl td:last-child{padding-left:0;padding-right:0;white-space:normal;text-align:left}
+  .adm-kt .ck-tablo--kart td.ck-tablo__eylem{display:block;padding-top:var(--ck-s8)}
+  .adm-kt .ck-tablo--kart td.ck-tablo__eylem::before{content:none}
+  .adm-kt .ck-tablo--kart td.ck-tablo__eylem:empty{display:none}
+  .adm-kt .ck-tablo__eylem .btn{width:100%;min-height:44px}
+  .adm-kt .adm-ua{max-width:none}
+}
+/* A6: yönetim arama kutusu (#aq/#iq) sekme düğmeleriyle aynı boy (44) ve aynı yatay iç boşluk (12; ≤560 ve ≥1024'te 8); yazı 16 px kalır.
+   ≥1280'de araç çubuğunun dikey boşluğu kalkar: sekme satırı 52 yerine 44 (1024–1279'da çubuk alt satıra inebildiği için 8 px kalır) */
+.adm-bar .in{min-height:44px;padding-inline:var(--ck-s12)}
+@media (max-width:560px),(min-width:1024px){.adm-bar .in{padding-inline:var(--ck-s8)}}
+@media (min-width:1280px){.adm-nav>.adm-bar{padding-block:0}}
+/* A5a: title= → data-ipucu (yan menü, daralt düğmesi). Genel [data-ipucu]::after (mutlak, altta, kaydırmalı) yan menünün sabit ipucunu
+   (1040: fixed + margin-left) ezmesin; ipucu yalnız menü ikon şeridiyken (861–1279 ve ≥1280 dar) görünür, etiketli menüde metin zaten görünür */
+@media (min-width:861px){.nav a[data-ipucu]::after,.side-dar[data-ipucu]::after{position:fixed;top:auto;right:auto;width:auto;max-width:none;white-space:nowrap}}
+@media (min-width:861px) and (max-width:1279px){.nav a[data-ipucu]::after{content:attr(data-ipucu)}}
+@media (min-width:1280px){
+  :root[data-menu=dar] .nav a[data-ipucu]::after,:root[data-menu=dar] .side-dar[data-ipucu]::after{content:attr(data-ipucu)}
+  :root:not([data-menu=dar]) :is(.nav a,.side-dar)[data-ipucu]::after{display:none}
+}
+@media (max-width:860px){.nav a[data-ipucu]::after{display:none}}
+/* A5a: son çalışmalar satırının üst bilgisi title ipucu yerine tam metin olarak satıra iner (kesilmez) */
+.pg-m{white-space:normal;overflow-wrap:anywhere}
