@@ -277,8 +277,8 @@ function hataBildir(e, o = {}) {
   const kayip = odakKayip(o.kap), icteydi = el.contains(document.activeElement);
   let ae = document.activeElement;
   if (o.odak && kayip) ae = odakVer([o.odak], false) || ae;
-  // T28 P4: o.ayniIstek — "Tekrar dene" aynı isteği yineler ve yan etkisizdir (ör. silme); doğrulama reddinde (400/422) de düğme gösterilir
-  const tekrarOk = h.tekrar || (o.ayniIstek && /^(400|422)$/.test(String(h.kod)));
+  // Tur 30 B2: "Tekrar dene" yalnız tekrar denemekle düzelebilecek hatalarda (5xx, ağ, 429); 400/422 ve 401'de gösterilmez
+  const tekrarOk = h.tekrar;
   HATA = { tekrar: typeof o.tekrar === "function" && tekrarOk ? o.tekrar : null, odak: ae && ae !== document.body && !el.contains(ae) && !ae.matches("#bar-t, main.main") ? ae : (HATA && HATA.odak) || null, kap: o.kap || (HATA && HATA.kap) || null };
   el.className = "toast err on";
   // o.baslik: hangi işlemin başarısız olduğu ("Kayıt silinemedi.") nedenin önüne yazılır; neden zaten aynıysa tekrarlanmaz
@@ -301,13 +301,14 @@ function hataKapat(odakla) {
 // Geri alınabilir işlem bildirimi (#toast-eylem): "… silindi" + [Geri al] + [Kapat]. Kendiliğinden kapanmaz (★#5, WCAG 2.2.1):
 // kullanıcı kapatınca, başka bir geri alınabilir işlem başlayınca, rota değişince ya da sayfadan çıkarken (pagehide) işlem sunucuya gönderilir.
 let GERI = null;
-function geriAlBildir(metin, { geriAl, bitir, kap, odakla }) {
+function geriAlBildir(metin, { geriAl, bitir, kap, odakla, bekle }) {
   geriAlBitir();
   const el = document.getElementById("toast-eylem"), ae = document.activeElement;
   // odak: bildirim açılırken odağın olduğu öğe (silinen satırın yerine geçen düğme); kap: liste kabı (yedek)
   GERI = { geriAl, bitir, kap: kap || null, odak: ae && ae !== document.body && !ae.closest("#toasts") ? ae : null };
   el.className = "toast on";
-  htmlYaz(el, `${ic("check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`
+  // Tur 30 B5: bekle — işlem henüz sunucuya gitmedi; başarı simgesi (check) yerine bekleme simgesi
+  htmlYaz(el, `${ic(bekle ? "clock" : "check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`
     + `<button type="button" class="toast-x" data-geri-kapat aria-label="Bildirimi kapat">${ic("x", 16)}</button>`);
   // T29 B12: odakla — tetikleyici satırla birlikte kalktıysa odak "Geri al"a (asla BODY); kapanınca kap'a (ör. sayfa başlığı #bar-t)
   if (odakla) el.querySelector("[data-geri-al]")?.focus();
@@ -354,8 +355,9 @@ const msg = (kind, html, rol) => `<div class="msg ${kind}" role="${rol || (kind 
 function setMsg(id, kind, html) { const el = document.getElementById(id); if (el) htmlYaz(el, html ? msg(kind, html) : ""); }
 // Yükleniyor iskeleti: listenin satır ölçüsünde n satır (.isk-row = .rw ölçüsü; yükseklik değişmez, CLS yok).
 // o.s: ikonsuz kısa satır (.rw.s), o.sr: ekran okuyucu metni, o.cls: ek sınıf (bağlama göre çerçeve).
+// Tur 30 B6: o.a — satır eylem yer tutucuları (küçük düğme + simge düğmesi; ör. Klasör "Aç" + çöp), gerçek satır anatomisi
 function sk(n = 3, o = {}) {
-  const sat = `<div class="isk-row${o.s ? " s" : ""}">${o.s ? "" : '<i class="isk-i"></i>'}<span class="isk-b"><i class="isk-l"></i><i class="isk-l k"></i></span></div>`;
+  const sat = `<div class="isk-row${o.s ? " s" : ""}${o.a ? " a" : ""}">${o.s ? "" : '<i class="isk-i"></i>'}<span class="isk-b"><i class="isk-l"></i><i class="isk-l k"></i></span>${o.a ? '<span class="isk-a"><i class="isk-ab"></i><i class="isk-ai"></i></span>' : ""}</div>`;
   return `<div class="isk${o.cls ? " " + o.cls : ""}" role="status" aria-busy="true"><span class="sr">${esc(o.sr || "Yükleniyor…")}</span><div class="isk-rows" aria-hidden="true">${sat.repeat(Math.max(1, n))}</div></div>`;
 }
 // Metin iskeleti (açılan çıktı gövdesi): paragraf çubukları
@@ -365,14 +367,16 @@ const skMetin = (sr, n = 4) => `<div class="isk isk-p" role="status" aria-busy="
 const DESTEK = "/iletisim#form";
 // ek: güvenli (uygulamanın ürettiği) ek eylem HTML'i, ör. planCta().
 // T14 P1: kod verilirse (hataMetni(e).kod: HTTP durumu ya da veritabanı kodu) kutuda "Kod:" satırı; bildirim (#toast-hata) ile aynı biçim
-function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "", kod = "" } = {}) {
-  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
+// Tur 30 B1/B2: tekrar=false (hataMetni(e).tekrar: 401, 400/422, 403) iken "Tekrar dene" düğmesi çizilmez
+function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "", kod = "", tekrar = true } = {}) {
+  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile && tekrar !== false ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
 }
 // Meşgul düğme: özgün etiket kalır (ilk ikonun yerine dönen gösterge), aria-busy + aria-disabled; odak düğmede kalır.
 // İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki
 // yakalama dinleyicisiyle engellenir (disabled kullanılmaz: odak kaybolmasın).
 // T28 P5: özgün etiket HTML metni olarak değil, düğüm kopyası olarak saklanır (WeakMap; geri yüklemede ayrıştırma yok, ikon aynen döner)
 const BUSY_ETIKET = new WeakMap();
+const BUSY_SR = new WeakMap(); // düğme → #sr-durum'a yazdığı ilerleme metni
 function busy(btn, on, label) {
   if (!btn) return;
   if (on) {
@@ -382,14 +386,20 @@ function busy(btn, on, label) {
     const sp = document.createElement("span"); sp.className = "spin s"; sp.setAttribute("aria-hidden", "true");
     if (ico) ico.replaceWith(sp); else btn.prepend(sp);
     btn.setAttribute("aria-busy", "true"); btn.setAttribute("aria-disabled", "true");
-    srDuyur(label && /[^.…\s]/.test(label) ? label : "Lütfen bekleyin…");
+    const srt = label && /[^.…\s]/.test(label) ? label : "Lütfen bekleyin…"; BUSY_SR.set(btn, srt); srDuyur(srt);
   } else {
     btn.removeAttribute("aria-busy"); btn.removeAttribute("aria-disabled"); btn.disabled = false;
+    // Tur 30 B4: bekleyen "…ılıyor" duyurusu iptal; okunmuş olan da bölgeden kalkar (hata/başarı iletisinden sonra eski durum kalmaz)
+    if (SR_ZAMAN) { clearTimeout(SR_ZAMAN); SR_ZAMAN = 0; }
+    const srb = document.getElementById("sr-durum"), srt = BUSY_SR.get(btn); BUSY_SR.delete(btn);
+    if (srb && srt && srb.textContent === srt) srb.textContent = "";
     const l = BUSY_ETIKET.get(btn);
     if (l) { btn.replaceChildren(...l); BUSY_ETIKET.delete(btn); }
   }
 }
-function srDuyur(t) { const el = document.getElementById("sr-durum"); if (!el) return; el.textContent = ""; setTimeout(() => { el.textContent = t; }, 30); }
+// Tur 30 B4: bekleyen duyuru zamanlayıcısı tutulur; busy(false) iptal eder (hata iletisinden sonra "Atanıyor…" okunmaz)
+let SR_ZAMAN = 0;
+function srDuyur(t) { const el = document.getElementById("sr-durum"); if (!el) return; clearTimeout(SR_ZAMAN); el.textContent = ""; SR_ZAMAN = setTimeout(() => { SR_ZAMAN = 0; el.textContent = t; }, 30); }
 {
   const mesgul = e => { const b = e.target.closest && e.target.closest('[aria-busy="true"]:is(button,a,.btn)'); return b || null; };
   document.addEventListener("click", e => { if (mesgul(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
@@ -403,6 +413,8 @@ const HAM = /[{}<>]|https?:\/\/|\b(PGRST\w*|SQLSTATE|\w*Error|undefined|null|NaN
 // Ham hata iletisi tek yerden okunur: yalnız düzenli ifadeyle sınıflandırmak için; ekrana hataMetni'nin Türkçe metni gider
 function hataIzi(e, ...alan) { if (!e || typeof e !== "object") return String(e || ""); for (const a of alan) if (e[a]) return String(e[a]); return ""; } // lint-izin: ham ileti yalnız sınıflandırılır, ekrana basılmaz
 const hataIleti = e => hataIzi(e, "message"), hataKodIleti = e => `${(e && e.code) || ""} ${hataIleti(e)}`;
+// Tur 30 B3: hız sınırı (429 / 54000 / "rate limit") için tek metin; sözlükteki mevcut ileti
+const HIZ_SINIRI = "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.";
 const TR_HARITA = [
   [/hesap_kapali|user is banned|user_banned/i, "Hesabınız kapatıldı. Bilgi için bizimle iletişime geçin."],
   [/ip_engelli/i, "Bu ağdan erişim engellendi."],
@@ -413,11 +425,12 @@ const TR_HARITA = [
   [/weak.?password|pwned|known to be weak|easy to guess/i, "Bu şifre çok zayıf. Harf, rakam ve sembol içeren daha güçlü bir şifre seçin."],
   [/password should|password.*(short|at least|characters)/i, "Şifre en az 8 karakter olmalı."],
   [/same.?password|different from the old/i, "Yeni şifre eskisinden farklı olmalı."],
-  [/rate limit|too many|for security purposes|over_email_send/i, "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin."],
+  [/rate limit|too many|for security purposes|over_email_send/i, HIZ_SINIRI],
   [/invalid.*email|unable to validate email|email address.*invalid/i, "Geçerli bir e-posta adresi girin."],
+  // Tur 30 B1: "JWT expired" önce oturum eşleşmesine düşer (daha özel kalıp önce); bağlantı/OTP süresi aşağıda
+  [/jwt|not authenticated|oturum yok|auth session missing/i, "Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın."],
   [/expired|invalid.*(link|token|flow)|otp/i, "Bağlantının süresi dolmuş ya da geçersiz. Lütfen yeniden isteyin."],
   [/failed to fetch|networkerror|load failed|network request failed/i, "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."],
-  [/jwt|not authenticated|oturum yok|auth session missing/i, "Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın."],
   [/geçersiz anahtar/i, "Anahtar 10–300 karakter olmalı."],
   [/kullanıcı bulunamadı/i, "Bu e-posta ile kayıtlı kullanıcı yok. Önce kişinin kayıt olması gerekir."],
   [/yetki yok/i, "Bu işlem için yetkiniz yok. Erişim gerekiyorsa hesap yöneticinize yazın."],
@@ -439,7 +452,7 @@ function hataMetni(e, yedek) {
   const r = (t, tekrar = true) => ({ t, kod, tekrar });
   // Tur 27: ağ hatasında HTTP durumu yok; destek için "Kod: 500" ile aynı kalıpta "Kod: AĞ" satırı
   const ag = () => ({ t: BAGLANTI_YOK, kod: kod || "AĞ", tekrar: true });
-  for (const [rx, t] of TR_HARITA) if (rx.test(m)) return t === BAGLANTI_YOK ? ag() : r(t, !/^(Hesabınız|Bu ağdan|E-posta ya da|Bu işlem için)/.test(t));
+  for (const [rx, t] of TR_HARITA) if (rx.test(m)) return t === BAGLANTI_YOK ? ag() : r(t, !/^(Hesabınız|Bu ağdan|E-posta ya da|Bu işlem için|Oturumunuzun)/.test(t));
   if (navigator.onLine === false || (ad === "TypeError" && !st)) return ag();
   if (ad === "AbortError" || /timed? ?out/i.test(m)) return r("İstek zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.");
   if (st === 401 || c === "28000" || c === "PGRST301") return r("Oturumunuzun süresi doldu. Devam etmek için yeniden giriş yapın.", false);
@@ -449,8 +462,8 @@ function hataMetni(e, yedek) {
   if (st === 404 || c === "P0002") return r("Kayıt bulunamadı. Silinmiş ya da taşınmış olabilir; liste yenilendi.", false);
   if (st === 409 || c === "23505") return r("Bu kayıt başka bir yerde değişti. Sayfayı yenileyip tekrar deneyin.");
   // 422/doğrulama: tekrar denemekle düzelmez; "Biraz sonra tekrar deneyin" diyen yedek metin burada kullanılmaz (T14 P1)
-  if (st === 400 || st === 422 || c === "22023" || c === "23514") return r(yedek && !/sonra tekrar/i.test(yedek) ? yedek : yedek ? "Sunucu bu isteği geçersiz buldu. Sayfayı yenileyip bilgileri kontrol edin; sürerse destekle iletişime geçin." : "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzeltip tekrar deneyin.", false);
-  if (st === 429 || c === "54000") return r("Çok sık denendi. Bir dakika bekleyip tekrar deneyin.");
+  if (st === 400 || st === 422 || c === "22023" || c === "23514") return r(yedek && !/sonra tekrar|bağlantı/i.test(yedek) ? yedek : yedek ? "Sunucu bu isteği geçersiz buldu. Sayfayı yenileyip bilgileri kontrol edin; sürerse destekle iletişime geçin." : "Bazı alanlar eksik ya da hatalı. İşaretli alanları düzeltip tekrar deneyin.", false);
+  if (st === 429 || c === "54000") return r(HIZ_SINIRI);
   if (c === "PGRST202") return r("Bu özellik şu an hazırlanıyor. Biraz sonra tekrar deneyin.");
   if (st >= 500) return r("Sunucu şu an yanıt vermiyor. Biraz sonra tekrar deneyin; sürerse destekle iletişime geçin.");
   return r(yedek || "Bir şeyler ters gitti. Tekrar deneyin; sürerse destekle iletişime geçin.");
@@ -493,7 +506,7 @@ async function loadFirma() {
   const o = FIRMA;
   o.yuk = true; o.err = "";
   try { const r = await rpc("app_firma_al"); o.v = r && typeof r === "object" && !Array.isArray(r) ? r : null; }
-  catch (e) { o.err = trErr(e); o.kod = hataMetni(e).kod || ""; o.v = null; }
+  catch (e) { const hm = hataMetni(e, "Bağlantınızı kontrol edip yeniden deneyin."); /* Tur 30 B21: okuma bağlamı — 422 form doğrulama metni yerine mevcut "Sunucu bu isteği geçersiz buldu…" */ o.err = hm.t; o.kod = hm.kod || ""; o.tekrar = hm.tekrar; o.v = null; }
   o.yuk = false;
   return o === FIRMA;
 }
@@ -638,7 +651,7 @@ function gecmisListe(k) {
   c = GECMIS[k] = { list: null, err: false };
   c.p = gmRpc("app_gecmis_liste", { p_modul: k === "*" ? null : k })
     .then(r => { c.list = (Array.isArray(r) ? r : []).filter(x => x && x.id != null && GM_MODS.has(x.modul) && (k === "*" || x.modul === k)); return c; })
-    .catch(err => { console.warn("Geçmiş alınamadı", err); const h = hataMetni(err, "Bağlantınızı kontrol edip yeniden deneyin."); c.err = true; c.t = h.t; c.kod = h.kod; return c; });
+    .catch(err => { console.warn("Geçmiş alınamadı", err); const h = hataMetni(err, "Bağlantınızı kontrol edip yeniden deneyin."); c.err = true; c.t = h.t; c.kod = h.kod; c.tekrar = h.tekrar; return c; });
   return c.p;
 }
 // Panel "Son çalışmalar" kartının içi: hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
@@ -653,7 +666,7 @@ function panelGecmisHtml(c) {
       const u = safeUrl(h.url);
       return u ? `<a class="rw" href="${esc(u)}" target="_blank" rel="noopener">${pgSatir(h.k, h.title, h.at)}<span class="rw-a" aria-hidden="true">${ic("ext", 16)}</span></a>` : `<div class="rw">${pgSatir(h.k, h.title, h.at)}</div>`;
     }).join("")}</div><p class="hint pc-n"><span>Hesap geçmişi şu an yüklenemedi; bu cihazdaki son çalışmalar gösteriliyor. ${tekrar}</span></p>`
-      : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
+      : hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, tekrar: c.tekrar, yenile: `data-gecmis-yenile="*"`, cls: "pc-hk" });
   }
   return c.list.length ? `<div class="rows">${c.list.slice(0, pgSinir()).map(x => `<button type="button" class="rw" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}">${pgSatir(x.modul, kAd(x.modul, x.baslik) || "Çalışma", x.olusturma)}</button>`).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`
     : pgBos();
@@ -1150,7 +1163,7 @@ function cekmece(ac, escIle) {
   // T28 P2 (Esc INP): Esc'de sınıf + aria + üst barın inert'i aynı karede (menü düğmesi üst barda; odak ona döner);
   // içerik alt ağacının inert'i (geniş stil yeniden hesabı) ilk boyamadan sonraki göreve kalır. Bu arada yeniden açıldıysa dokunulmaz.
   sh.querySelector(".top")?.removeAttribute("inert");
-  if (acikti) btn?.focus();
+  if (acikti) btn?.focus({ preventScroll: true }); // T30: düğme yapışkan üst barda; kaydırma hesabı (zorunlu yerleşim) yok
   const ana = sh.querySelector(".main");
   if (!ana?.hasAttribute("inert")) return;
   // T29 B11 (kök neden): ertelenmiş kaldırma her kapanışa uygulanıyordu. Scrim/✕/menü bağlantısı/İçeriğe geç/palet ile kapanıp hemen
@@ -1199,7 +1212,7 @@ function shell(content) {
   // tüm sayfalar kökün bir altındadır. Son öğe = h1 = menü adı = sekme başlığı; h1 hemen yanında göründüğü için yalnız ekran okuyucuya okunur.
   const iz = izHtml();
   const isler = MODS.filter(x => JOBS[x.k]?.state === "run");
-  const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" title="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(JOBS[x.k].title)}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
+  const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" data-ipucu="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(JOBS[x.k].title)}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
   // T13 P2: plan bilgisi ekranda tek yerde (kit STANDART #2). Genel bakışta plan kartı, Hesabım ve Planlar'da plan bölümü var; çip yalnız öteki sayfalarda.
   // T15 P1: üst bar sağı her rotada aynı kalıp (Ara · Yeni çalışma · hesap). Deneme/süre çipi kalktı: kalan gün Genel bakış plan kartında,
   // hesap menüsünde ve Hesabım/Planlar'da; son 3 gün ve süre bitişi içerikteki durum şeridinde (dördüncü bar öğesi ve tekrar yok).
@@ -1233,7 +1246,7 @@ function shell(content) {
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
   <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
-    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat">${ic("x", 20)}</button></div>
+    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" data-ipucu="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
       ${nav("panel", mad("panel"), "home")}
       ${nav("klasor", klasorAd(), "folder")}
@@ -1301,7 +1314,7 @@ function errorPage() {
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla>İçeriğe geç</button>
   <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
-    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat">${ic("x", 20)}</button></div>
+    <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" data-ipucu="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
       ${nav("panel", mad("panel"), "home")}
       ${nav("klasor", mad("klasor"), "folder")}
@@ -1674,6 +1687,8 @@ const cekirdek = () => CEK || (CEK = {
   hataKodIleti,
   htmlEkle,
   htmlYaz,
+  srDuyur,
+  cizimOdakSec,
   hataBildir,
   hataMetni,
   geriAlBildir,
@@ -1725,9 +1740,14 @@ function modYukle(ad) {
 // Bağlantı (ya da Ara düğmesi) üzerine gelince veya klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
 const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim", klasor: "ekip", davet: "ekip" };
 const ISINAN = new Set();
+let ISIT_BEK = "";
 function modIsit(e) {
   const a = e.target.closest?.('a[href^="#/"]'), ad = a ? ROTA_MOD[a.getAttribute("href").slice(2)] : e.target.closest?.("[data-pal]") && "palet";
-  onIndir(ad);
+  // T30 (uzun görev): ön indirme etkileşim görevinde değil boşta başlar; aynı modül için tek bekleyen istek
+  if (!ad || ad === ISIT_BEK || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
+  ISIT_BEK = ad;
+  const f = () => { ISIT_BEK = ""; onIndir(ad); };
+  if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 300 }); else setTimeout(f, 50);
 }
 function onIndir(ad) {
   if (!ad || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
@@ -1735,8 +1755,12 @@ function onIndir(ad) {
   for (const x of hep) {
     if (M[x] || M_SOZ[x] || ISINAN.has(x)) continue;
     ISINAN.add(x);
-    const q = modQ(x);
-    import(`./m/${x}.js${q ? "?" + q : ""}`).catch(() => ISINAN.delete(x));
+    // T30: modulepreload dosyayı indirip derler ama çalıştırmaz (kurulum ve üst düzey kod rotaya girince import() ile); aynı adres → modül haritasından gelir
+    const q = modQ(x), l = document.createElement("link");
+    // Kapı T30: adres app.js'e göre çözülür (import() ile aynı); belgeye göre çözülseydi app.salescorner.co kökünde /m/… → 404
+    l.rel = "modulepreload"; l.href = new URL(`./m/${x}.js${q ? "?" + q : ""}`, import.meta.url).href;
+    l.onerror = () => { ISINAN.delete(x); l.remove(); };
+    document.head.append(l);
   }
 }
 document.addEventListener("pointerover", modIsit, { passive: true });
@@ -1872,7 +1896,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key !== "Escape") return;
   // Kit Esc sırası (tek basış, tek iş): görünen ipucu → iletişim kutusu → açılır menü → çekmece → kalıcı bildirim
-  const ip = [...document.querySelectorAll(".nav a, .side-dar, [data-ipucu]")].find(x => (x.matches(":hover") || x.matches(":focus-visible")) && !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
+  const ip = [...document.querySelectorAll(":is(.nav a, .side-dar, [data-ipucu]):is(:hover, :focus-visible)")].find(x => !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
   if (ip) {
     ip.setAttribute("data-gizle", "");
     const geri = () => { ip.removeAttribute("data-gizle"); ip.removeEventListener("mouseleave", geri); ip.removeEventListener("blur", geri); };

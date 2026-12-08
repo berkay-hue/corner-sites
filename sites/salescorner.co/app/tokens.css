@@ -29,6 +29,7 @@
   --fs-page:24px;--lh-page:32px;--fs-h2:20px;--lh-h2:28px;--fs-h3:16px;--lh-h3:24px;
   --fs-body:14px;--lh-body:20px;--fs-meta:13px;--lh-meta:20px;--fs-micro:12px;--lh-micro:16px;
   --fs-stat:var(--fs-h2);--lh-stat:var(--lh-h2);--fs-kpi:32px;--lh-kpi:40px;
+  --fs-dlg-alt:var(--fs-body);--lh-dlg-alt:var(--lh-body); /* Tur 30 B20: diyalog alt başlığı — başlık (.kd-t, --fs-h3) > alt başlık (14/600 --fg) > açıklama (.kd-d, 14/400 --fg-2) */
   --tr-baslik:-0.019em;--tr-bolum:-0.017em;--olcu:80ch;
   --tr-sayi:-0.01em; /* fiyat/tutar rakamı (.price b, .odm-tt b) */
   --fs-alan:16px;--lh-alan:24px; /* form alanı yazısı: iOS odakta yakınlaştırmasın diye ≥ 16 px */
@@ -86,7 +87,7 @@
    --surface-ic: kart İÇİ ikincil yüzey (tablo başlığı, kutu, not, kbd). Açıkta --surface-2; koyuda kartın (--surface) bir adım ÜSTÜ (yükseldikçe açılır). */
 :root,.odm{
   --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
-  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
+  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--sel-row:var(--surface-3);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
   --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--surface-3);
   /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
   --theme-color:var(--chrome);
@@ -97,7 +98,7 @@
   --tonal:var(--surface-3);--tonal-hover:#e3e7ee;--tonal-press:#d6dce6;--acc-press:#e69d00;
   --ok:#15803d;--ok-soft:#ecfdf3;--ok-on-soft:#166534;--warn:#c2410c;--warn-soft:#ffede5;--warn-on-soft:#9a3412;
   --bad:#dc2626;--bad-soft:#fef2f2;--bad-soft-hover:#fde5e5;--bad-on-soft:#b91c1c;
-  --toast-bg:#0f172a;--toast-fg:#f8fafc;--toast-hover:#26324a;--ok-ico:#4ade80;--err-ico:#fca5a5;
+  --toast-bg:#0f172a;--toast-fg:#f8fafc;--toast-hover:#26324a;--ok-ico:#4ade80;--err-ico:#fca5a5;--toast-line:transparent;--toast-focus:var(--toast-fg);
   --scrim:rgba(15,23,42,.4);--nav-hint:rgba(15,23,42,.2);--nav-hint-0:rgba(15,23,42,0);
   --logo-zemin:#fff;
   --sh:0 1px 2px rgba(15,23,42,.05);--sh-2:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);--sh-pop:0 8px 24px rgba(15,23,42,.12);
@@ -115,7 +116,7 @@
 @media screen{:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
-  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
@@ -124,14 +125,14 @@
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
   --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
-  --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
+  --toast-bg:var(--pop);--toast-fg:var(--fg);--toast-hover:var(--hover-raised);--ok-ico:var(--ok);--err-ico:var(--bad);--toast-line:var(--line);--toast-focus:var(--focus); /* Tur 30 B16: koyuda yükseltilmiş yüzey (ters açık kutu değil) */
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
   --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
 @media screen and (prefers-color-scheme:dark){:root:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
-  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
@@ -140,7 +141,7 @@
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
   --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
-  --toast-bg:#e8ebf1;--toast-fg:#0f1217;--toast-hover:#cfd5df;--ok-ico:#15803d;--err-ico:#b91c1c;
+  --toast-bg:var(--pop);--toast-fg:var(--fg);--toast-hover:var(--hover-raised);--ok-ico:var(--ok);--err-ico:var(--bad);--toast-line:var(--line);--toast-focus:var(--focus); /* Tur 30 B16: koyuda yükseltilmiş yüzey (ters açık kutu değil) */
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
   --sh:none;--sh-2:none;--sh-pop:0 4px 16px rgba(0,0,0,.24);
 }}
