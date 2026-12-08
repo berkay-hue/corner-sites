@@ -522,8 +522,8 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .onay>span{font:var(--w-400) var(--fs-15)/var(--lh-1-45) var(--govde)}
 
 /* ---- dialoglar (teklif, marka sesi) ---- */
-dialog{width:min(var(--dialog-en),calc(100% - var(--g3)));max-height:calc(100vh - var(--g3));max-height:calc(100dvh - var(--g3));padding:0;border:0;border-radius:var(--r-xl);background:transparent;color:var(--ink);overflow:visible}
-dialog::backdrop{background:var(--ortu)}
+dialog:where(:not(.ck-modal)){width:min(var(--dialog-en),calc(100% - var(--g3)));max-height:calc(100vh - var(--g3));max-height:calc(100dvh - var(--g3));padding:0;border:0;border-radius:var(--r-xl);background:transparent;color:var(--ink);overflow:visible}
+dialog:where(:not(.ck-modal))::backdrop{background:var(--ortu)}
 .dlg{display:flex;flex-direction:column;gap:var(--g2);max-height:inherit;padding:var(--g3);overflow-y:auto;border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--yuk-3)}
 .dlg form{display:flex;flex-direction:column;gap:var(--g2)}
 .dlg-bas{display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
@@ -1359,8 +1359,8 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
   .st-sekmeler [role="tab"]{flex:none;padding:0 var(--s3);min-height:var(--dokunma)}
   .st-toast{left:50%;right:auto;bottom:calc(var(--alt-bar) + var(--g2) + var(--cerez-h,0px) + env(safe-area-inset-bottom));transform:translate(-50%,8px)}
   .st-toast.acik{transform:translate(-50%,0)}
-  dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis)){width:100%;max-width:100%;max-height:85dvh;margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
-  dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis))>.dlg{padding:var(--s4);border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis,.ck-modal)){width:100%;max-width:100%;max-height:85dvh;margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog:where(:not(.kr-buyut-dlg,.kr-stok-dlg,.kr-degis,.ck-modal))>.dlg{padding:var(--s4);border-radius:var(--r-xl) var(--r-xl) 0 0}
 }
 @media (forced-colors:active){
   .not,.st-toast{border:1px solid CanvasText}
@@ -1394,3 +1394,104 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 .gb-simge .ikon{width:var(--s4b);height:var(--s4b)}
 .gb-bos{justify-items:start}
 @media (prefers-reduced-motion:reduce){.gb-hizli__a{transition:none}}
+
+/* ===== Faz 7 (Şerit A): dar ekran 320/390, taşma, metin aralığı, dokunma hedefi =====
+   Sözleşme sınıfları (aynısı smc-app.css): .ck-sar sar · .ck-kes tek satır kes (+title, ckKesik) · .ck-hedef / .ck-hedef-ici hedef boyu ·
+   .ck-kaydir-maske yatay kayan şeridin kenar solması · .st-alt-sayfa ≤560 alt levha · .ck-tablo--kart ≤560 kart satırı.
+   Masaüstü (≥1024, ince işaretçi) değişmez: --hedef 24, kurallar medya sorgusu ya da pointer:coarse içinde. */
+@property --kenar-sol{syntax:"<length>";inherits:false;initial-value:0px}
+@property --kenar-sag{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes ck-kenar{0%{--kenar-sol:0px;--kenar-sag:var(--kenar-solma)}10%,90%{--kenar-sol:var(--kenar-solma);--kenar-sag:var(--kenar-solma)}100%{--kenar-sol:var(--kenar-solma);--kenar-sag:0px}}
+.ck-sar{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-wrap:pretty}
+.ck-kes{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck-hedef{display:inline-flex;align-items:center;justify-content:center;min-width:var(--hedef);min-height:var(--hedef)}
+.ck-hedef-ici{display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay)}
+.ck-kaydir-maske{scroll-padding-inline:var(--s3)}
+.ck-kaydir-maske>:last-child{scroll-snap-align:end}
+@supports (animation-timeline:scroll()){
+  .ck-kaydir-maske{-webkit-mask-image:linear-gradient(to right,transparent,var(--renk-siyah) var(--kenar-sol),var(--renk-siyah) calc(100% - var(--kenar-sag)),transparent);mask-image:linear-gradient(to right,transparent,var(--renk-siyah) var(--kenar-sol),var(--renk-siyah) calc(100% - var(--kenar-sag)),transparent);animation:ck-kenar linear both;animation-timeline:scroll(self inline)}
+}
+@supports not (animation-timeline:scroll()){
+  .ck-kaydir-maske{background:linear-gradient(to right,var(--ck-kaydir-zemin,var(--surface)) 30%,transparent) left center/var(--s6) 100% no-repeat local,linear-gradient(to left,var(--ck-kaydir-zemin,var(--surface)) 30%,transparent) right center/var(--s6) 100% no-repeat local,linear-gradient(to right,var(--line),transparent) left center/var(--s3) 100% no-repeat scroll,linear-gradient(to left,var(--line),transparent) right center/var(--s3) 100% no-repeat scroll}
+}
+@media (max-width:560px){
+  dialog.st-alt-sayfa,.st-alt-sayfa{width:100%;max-width:none;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  .st-alt-sayfa:not(:has(>.dlg)),.st-alt-sayfa>.dlg{padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px))}
+  .st-alt-sayfa>.dlg{height:auto;max-height:inherit;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  .st-alt-sayfa :is(.dlg-alt,.ck-modal__alt){flex-direction:column;align-items:stretch}
+  .st-alt-sayfa :is(.dlg-alt,.ck-modal__alt)>:is(.btn,button,a){width:100%;min-height:var(--dokunma-satir)}
+  .ck-tablo--kart tbody th[scope="row"]{display:block;font-weight:var(--w-600);white-space:normal;overflow-wrap:anywhere}
+  .ck-tablo--kart td{min-width:0;max-width:none;white-space:normal}
+  .ck-tablo--kart tr{min-height:var(--dokunma-satir)}
+  /* Faz 7 kapı: kart kipinde sütun başlıkları erişilebilirlik ağacında kalır (kit display:none yerine görsel gizleme); ::before etiketi yalnız görsel */
+  .ck-tablo--kart thead th:not([aria-sort]){display:block;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  .ck-tablo--kart thead tr:not(:has(th[aria-sort])){margin:0}
+  .ck-tablo--kart td:not(.ck-tablo__ana,.ck-tablo__eylem)::before{content:attr(data-etiket);content:attr(data-etiket) / ""}
+}
+@media (max-width:560px) and (prefers-reduced-motion:no-preference){.st-alt-sayfa[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}
+@keyframes st-alttan{from{opacity:0;transform:translateY(var(--s7))}}
+
+/* A2: atlama bağlantısı, logo, hak hapı, düğmeler, yasal ve metin bağlantıları en az --hedef; bal küpü alanları ölçüye girmez */
+.atla{display:inline-flex;align-items:center;min-width:var(--hedef);min-height:var(--hedef)}
+.st-logo{min-width:var(--hedef)}
+.st-hak{height:auto;min-height:var(--s6b)}
+.sr :is(input,select,textarea,button,a),.b-sr :is(input,select,textarea,button,a){position:absolute;width:1px;height:1px;min-width:0;min-height:0;margin:0;padding:0;border:0;overflow:hidden}
+.st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){justify-content:center;min-width:var(--hedef)}
+@media (pointer:coarse){
+  .st-hak{min-height:var(--hedef)}
+  :where(.btn,.btn-ink,.btn-cizgi,.btn-hafif,.btn-metin,.btn-kucuk){min-width:var(--hedef);min-height:var(--hedef)}
+  a.bag{flex-shrink:0;min-width:var(--hedef)}
+  .st-menu a,.st-menu button:not([role="radio"]),.st-link,.st-ton-menu button{min-height:var(--dokunma-satir)}
+  .st-sekmeler [role="tab"]{min-height:var(--dokunma)}
+}
+
+/* A3: hak hapı metni kırpılmaz — taşarsa iki satıra iner (metin aralığı +%12/+%35 dahil); hap genişliği sınırlı */
+#hak-yazi{overflow:visible;padding-block:var(--s0);text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:var(--lh-1-2);text-wrap:balance}
+@media (min-width:561px){.st-hak{max-width:min(var(--s-px260),100%)}}
+@media (max-width:560px){.st-hak{max-width:46vw}}
+@media (max-width:520px){.hak-tur{display:inline;position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}}
+
+/* A4: ses, teklif ve stok diyaloğu ≤560 alt levha (≤520 tam ekran kuralını ve ses-dlg genişliğini ezer); büyütme tam ekran kalır */
+@media (max-width:560px){
+  dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg{width:100%;max-width:none;height:auto;max-height:calc(100dvh - var(--s5));margin:auto 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog.kr-stok-dlg{height:calc(100dvh - var(--s5))}
+  dialog.ses-dlg>.dlg,dialog#teklif>.dlg,dialog.kr-stok-dlg>.dlg{height:auto;max-height:inherit;padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom,0px));border-radius:var(--r-xl) var(--r-xl) 0 0}
+  dialog.kr-stok-dlg>.dlg{height:100%}
+  :is(dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg) .dlg-alt{flex-direction:column;align-items:stretch}
+  :is(dialog.ses-dlg,dialog#teklif,dialog.kr-stok-dlg) .dlg-alt>:is(.btn,button,a){width:100%;min-height:var(--dokunma-satir)}
+}
+@media (max-width:560px) and (prefers-reduced-motion:no-preference){dialog:is(.ses-dlg,#teklif,.kr-stok-dlg)[open]{animation:st-alttan var(--sure-orta,.2s) var(--egri,ease-out)}}
+
+/* A5: hesap menüsü ≤560 kenarlardan 12 px, başlığın altına sabit (JS --st-ust-alt'ı başlığın alt kenarından yazar); ton menüsü yerinde kalır, ekran dışına taşmaz */
+@media (max-width:560px){
+  .st-ton-menu{max-width:calc(100vw - var(--s3) * 2)}
+  .st-menu{position:fixed;top:calc(var(--st-ust-alt,var(--st-ust)) + var(--s1b));right:var(--s3);bottom:auto;left:var(--s3);min-width:0;max-width:none;max-height:calc(100dvh - var(--st-ust-alt,var(--st-ust)) - var(--s6));overflow-y:auto;overscroll-behavior:contain}
+  .st-menu a,.st-menu button:not([role="radio"]),.st-ton-menu button{min-height:var(--dokunma-satir)}
+  .st-menu-ad,.st-menu-kim{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+}
+
+/* A6: sekme şeridi ≤860 kenar solması + seçili sekme görünür (studyo-kabuk.js ortalar); alt sekme etiketi kesilmez */
+@media (max-width:860px){
+  .st-sekmeler{scroll-padding-inline:var(--s3)}
+  .st-sekmeler>:last-child{scroll-snap-align:end}
+  .st-sekme span{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
+}
+@supports (animation-timeline:scroll()){
+  @media (max-width:860px){.st-sekmeler{-webkit-mask-image:linear-gradient(to right,transparent,var(--renk-siyah) var(--kenar-sol),var(--renk-siyah) calc(100% - var(--kenar-sag)),transparent);mask-image:linear-gradient(to right,transparent,var(--renk-siyah) var(--kenar-sol),var(--renk-siyah) calc(100% - var(--kenar-sag)),transparent);animation:ck-kenar linear both;animation-timeline:scroll(self inline)}}
+}
+
+/* A9: ≤860 boşluksuz uzun metin (e-posta, birleşik sözcük, emoji dizisi) yerleşimi genişletmez: metin taşıyıcılarında satır kırma her noktada serbest (özgüllük 0; şerit dosyası kuralı önce gelir) */
+@media (max-width:860px){
+  :where(h1,h2,h3,h4,p,li,dt,dd,td,th,label,legend,summary,figcaption,blockquote,.cip,.st-ozet,.st-hesap-ad){overflow-wrap:anywhere}
+}
+
+/* A7: ≤860 yapışkan gönder çubuğu alt sekme çubuğunun (sabit, z 10) altında kalmasın: yapışınca (studyo-kabuk.js data-ck-sabit) alt boşluk = alt çubuk + safe-area */
+@media (max-width:860px){
+  .st-gonder[data-ck-sabit]{--ck-alt-ortu:var(--alt-bar);padding-bottom:calc(var(--s3) + var(--ck-alt-ortu,0px) + env(safe-area-inset-bottom,0px))!important} /* lint-izin: şerit C dosyalarındaki yüksek özgüllüklü kısa yazım padding'i sabit çubuk alt boşluğunu ezmesin */
+  body[data-cekmece=acik] .st-gonder[data-ck-sabit]{--ck-alt-ortu:0px}
+}
+
+/* A8: ≤860 ad/başlık alanları üç noktayla kesilmez, sarar; görsel üstü etiket (.kr-stok-ad) ve sayaç (.kr-meta) kesik kalır, title ckKesik'ten */
+@media (max-width:860px){
+  .st-menu-ad,.st-link-ad,.st-acilir>summary .st-ozet,.kr-sec-ad,.kr-no,.kr-degis-kmet,.kr-degis-q,.kr-yukle-dosya,body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-konu,body:is([data-studyo=video],[data-studyo=gorsel]) .kr-medya-bilgi .kr-gorsel-kunye{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-wrap:pretty}
+}

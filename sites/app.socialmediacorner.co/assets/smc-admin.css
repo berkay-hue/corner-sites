@@ -38,6 +38,9 @@
 .ad-kaydir:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .ad-tablo{width:100%;border-collapse:separate;border-spacing:0;font:var(--w-400) var(--fs-12)/var(--lh-1-4) var(--govde);color:var(--ink)}
 .ad-tablo th{height:var(--yg-th)}
+/* Faz 7 B5: tabloda kit ck-tablo sınıfı da var (dar ekran kart kipi); masaüstü görünümü aynı kalsın diye kitin başlık iç çizgisi ve hücre rengi nötrlenir */
+.ad-tablo th{box-shadow:none}
+.ad-tablo td{color:inherit}
 .ad-tablo td{height:var(--yg-td)}
 .ad-tablo th,.ad-tablo td{padding:var(--s1b) var(--s3);border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 .ad-tablo th:first-child,.ad-tablo td:first-child{padding-left:var(--s4)}
@@ -94,6 +97,34 @@
   .ad-bolum .ad-kaydir,.ad-bolum-tam .ad-kaydir{max-height:none}
   .ad-tablo .btn-kucuk{min-height:var(--s7)}
   .ad-hucre{min-width:var(--s-px220)}
+}
+/* Faz 7 B5: ≤560 px kart kipi — kit ck-tablo--kart (td::before data-etiket) + bu tablonun sıkı hücre kurallarının geri alınması; yatay kaydırma ve kırpma yok */
+@media (max-width:560px){
+  .ad-kaydir:has(>.ck-tablo--kart),.ad-bolum .ad-kaydir:has(>.ck-tablo--kart){max-height:none;overflow:visible;border:0;border-radius:0;background:none}
+  .ad-bolum .ad-kaydir:has(>.ck-tablo--kart){padding:var(--s3)}
+  .ad-tablo.ck-tablo--kart td,.ad-tablo.ck-tablo--kart td:first-child,.ad-tablo.ck-tablo--kart td:last-child{height:auto;padding:var(--s0) 0;border:0;white-space:normal;text-align:start;vertical-align:baseline;overflow-wrap:anywhere}
+  .ad-tablo.ck-tablo--kart td.ck-tablo__ana{padding-bottom:var(--s1)}
+  .ad-tablo.ck-tablo--kart td.ck-tablo__eylem{padding-top:var(--s2)}
+  .ad-tablo.ck-tablo--kart tbody tr:last-child{margin-bottom:0}
+  .ad-tablo.ck-tablo--kart tbody tr:hover>td{background:none}
+  .ad-tablo.ck-tablo--kart td.ad-uzun,.ad-tablo.ck-tablo--kart td.ad-eposta{min-width:0;max-width:none}
+  .ad-tablo.ck-tablo--kart .ad-hucre{min-width:0}
+}
+/* Faz 7 B5: kaba işaretçide tablo içi küçük düğmeler 44 px hedef (ince işaretçide --hedef 24 → görünüm aynı) */
+@media (pointer:coarse){
+  .ad-tablo .btn-kucuk{min-height:var(--hedef,var(--dokunma));min-width:var(--hedef,var(--dokunma))}
+  .ad-sekmeler .segment .secim label{min-height:var(--hedef,var(--dokunma))}
+}
+/* Faz 7 B5: sekme şeridi taşınca kenarda solma (kaydırılabilir olduğu görünür); kaydırma zaman çizelgesi yoksa ya da şerit taşmıyorsa maske yok */
+@property --ad-sol{syntax:'<length>';inherits:false;initial-value:0px}
+@property --ad-sag{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes ad-sekme-solma{
+  0%{--ad-sol:0px;--ad-sag:var(--kenar-solma,var(--s-px48))}
+  12%,88%{--ad-sol:var(--kenar-solma,var(--s-px48));--ad-sag:var(--kenar-solma,var(--s-px48))}
+  100%{--ad-sol:var(--kenar-solma,var(--s-px48));--ad-sag:0px}
+}
+@supports (animation-timeline:scroll()){
+  .ad-sekmeler .segment{-webkit-mask-image:linear-gradient(to right,transparent 0,var(--renk-siyah) var(--ad-sol),var(--renk-siyah) calc(100% - var(--ad-sag)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,var(--renk-siyah) var(--ad-sol),var(--renk-siyah) calc(100% - var(--ad-sag)),transparent 100%);animation:ad-sekme-solma linear both;animation-timeline:scroll(self inline)}
 }
 @media (forced-colors:active){
   .ad-sekmeler .segment .secim input:checked+label{outline:2px solid Highlight;outline-offset:-2px}

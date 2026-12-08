@@ -50,6 +50,8 @@
 .cms-siteler[hidden]{display:none}
 .cms-pl-et{color:var(--ink2)}
 .cms-url{overflow-wrap:anywhere}
+/* Faz 7 C4: uzun site/hesap/platform adı ve adres taşmaz, sarar */
+.cms-site .bag-ad,.cms-site .bag-ad-k,.cms-pl-ad,.cms-pl-et,.cms-hesap p{min-width:0;overflow-wrap:anywhere}
 .cms-duzen{display:grid;gap:var(--g2);padding-top:var(--g2);border-top:1px solid var(--line)}
 .cms-kaldir{color:var(--danger)}
 

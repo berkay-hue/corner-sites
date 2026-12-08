@@ -686,6 +686,7 @@
   }
   function bitti(baslik) {
     kok.removeAttribute('aria-busy');
+    if (window.ckKesik) window.ckKesik(kok); // Faz 7 C1: masaüstünde kırpılan özet tam metni title ile verir
     if (!odakGeri(baslik) && !ilkGorunum && baslik) odakla(baslik);
     ilkGorunum = false;
   }
@@ -793,7 +794,7 @@
     return h('li', null, h('a', { class: 'kq-satir', href: lnk('is=' + j.id) }, [
       h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
       h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
-      h('span', { class: 'kq-ozet', text: ilkSatir(j.body) || L('(boş metin)', '(empty text)') }),
+      h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: ilkSatir(j.body) || L('(boş metin)', '(empty text)') }),
       h('span', { class: 'kq-satir-son' }, [ornekRozet(), videoRozet(j), rozet(j.state)])
     ]));
   }
@@ -903,7 +904,7 @@
         gunun.forEach(function (j) {
           ul.appendChild(h('li', null, h('a', { class: 'kq-cip', href: lnk('is=' + j.id) }, [
             h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), videoRozet(j)]),
-            h('span', { class: 'kq-ozet', text: ilkSatir(j.body) }),
+            h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: ilkSatir(j.body) }),
             rozet(j.state)
           ])));
         });
@@ -1993,7 +1994,7 @@
           formGoster(null, '', m2, on);
         } }, [
           kanal,
-          h('span', { class: 'kq-gs-metin' }, [h('b', { text: baslik }), h('span', { text: ilkSatir(on.body) })]),
+          h('span', { class: 'kq-gs-metin' }, [h('b', { 'data-ck-kes': '', text: baslik }), h('span', { 'data-ck-kes': '', text: ilkSatir(on.body) })]),
           h('span', { class: 'kq-gs-tarih' }, [
             on.media_url ? h('span', { class: 'kq-gs-gorsel', text: on.media_type === 'video' ? L('Videolu', 'Video') : L('Görselli', 'Image') }) : null,
             kisaTarih(msAl(x.created_at))
@@ -2022,6 +2023,7 @@
           if (!once) { bosalt(sonuc); liste = h('ul', { class: 'kq-liste kq-gs-liste' }); sonuc.appendChild(h('div', { class: 'kq-tablo' }, liste)); }
           var n = 0;
           r.data.drafts.forEach(function (x) { var li = satir(x); if (li) { liste.appendChild(li); n++; } });
+          if (window.ckKesik) window.ckKesik(liste);
           var toplam = liste.children.length;
           if (!toplam && !r.data.next) {
             bosalt(sonuc);

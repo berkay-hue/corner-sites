@@ -206,3 +206,17 @@
 .uy-tik .ikon{width:var(--s-px11);height:var(--s-px11)}
 .uy-eylem{min-width:var(--s-px180)}
 @media (max-width:899px){.uy-eylem{min-width:0}}
+
+/* ==== Faz 7 B1: kimlik sayfalarında dokunmatik hedef ≥ 44 px (yalnız boyut ve yerleşim; sınıf, metin, sıra, işleyici aynı).
+   "Şifremi unuttum" dokunmatikte etiket satırından kutunun altına iner: 44 px yükseklik etiket satırında kutunun üstüne binerdi.
+   Satır içi metindeki bağlantılar (.kvkk metinli satır) WCAG 2.5.8 "Inline" istisnası, satır içi kalır.
+   Tuzak alan (.sr içindeki gizli kutu) 1 px'e iner: zaten görünmez, ölçüm onu dokunma hedefi saymasın. ==== */
+@media (pointer:coarse){
+  .au-govde .au-logo{justify-content:center;min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+  .au-govde .au-dene a{min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+  .au-govde .au-form .sira>.goster{top:0;right:0;height:100%;min-height:var(--hedef,var(--dokunma))}
+  .au-govde .au-form .alan-bag{position:static;display:flex;justify-content:flex-end}
+  .au-govde .au-form .alan-bag .bag,.au-govde .au-kart>.alt-gecis .bag,.au-govde .au-form #k-ai-bag>.bag{display:inline-flex;align-items:center;min-height:var(--hedef,var(--dokunma));margin:0;padding:0;vertical-align:middle}
+  .au-govde .yasal-bag a{justify-content:center;min-width:var(--hedef,var(--dokunma))}
+  .au-govde .au-form .sr>input{width:1px;height:1px;min-height:0;padding:0}
+}

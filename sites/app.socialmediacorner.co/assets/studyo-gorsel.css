@@ -210,6 +210,11 @@ body[data-studyo=gorsel][data-kip=kompakt] #form .st-gonder{position:sticky;bott
   body[data-studyo=gorsel] #form .st-cek-kapat{min-height:var(--dokunma)}
 }
 
+/* Faz 7 C3: dokunmada örnek/zaman çizelgesi simge düğmesi ≥ hedef */
+@media (pointer:coarse){
+  body[data-studyo=gorsel] main#icerik .kr-ikon-d.btn-kucuk{width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+}
+
 @media (prefers-reduced-motion:reduce){
   body[data-studyo=gorsel] #d-bos .st-ornek,
   body[data-studyo=gorsel] #d-bos .st-ornek::after{transition:none}

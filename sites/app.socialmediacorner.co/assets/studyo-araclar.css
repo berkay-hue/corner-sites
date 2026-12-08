@@ -269,3 +269,9 @@
   .ar-reels{width:240px}
   .ar-soz-metin{display:block;-webkit-line-clamp:none}
 }
+
+/* Faz 7 C4: dar ekranda başlık/ad kırpılmaz, sarar (masaüstü aynı) */
+@media (max-width:768px){
+  #ses-satir .ses-ad,.ar-ad{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+  #ses-satir .ses-durum{flex-wrap:wrap}
+}

@@ -63,7 +63,7 @@
 .kq-sayac{margin:0;color:var(--ink3);font:var(--f-sayac);font-variant-numeric:tabular-nums}
 .kq-asim{color:var(--danger);font-weight:var(--fw-etiket)}
 .kq-saat{color:var(--ink);font:var(--f-sayac);font-variant-numeric:tabular-nums;white-space:nowrap}
-.kq-kanal{display:inline-flex;align-items:center;gap:var(--s1b);min-width:0;color:var(--ink2);font:var(--w-600) var(--fs-12)/var(--lh-1-3) var(--govde);white-space:nowrap}
+.kq-kanal{display:inline-flex;align-items:center;gap:var(--s1b);min-width:0;color:var(--ink2);font:var(--w-600) var(--fs-12)/var(--lh-1-3) var(--govde);white-space:normal;overflow-wrap:anywhere}
 .kq-kanal::before{content:"";flex:none;width:var(--s2);height:var(--s2);border-radius:var(--r-2);background:var(--ink3)}
 .kq-kanal-instagram::before{border-radius:50%}
 .kq-kanal-tiktok::before{transform:rotate(45deg)}
@@ -343,6 +343,23 @@
 }
 /* ≤374: sekmeler + iki düğme sığmıyor; Takvim sekmesi düğmelerin altında kalmasın (WCAG 2.4.11) — iki satıra in */
 @media (max-width:374px){.kq-ust{flex-wrap:wrap;row-gap:0}}
+/* Faz 7 C1: dar ekranda kırpma yok — özet/başlık satıra sarar (WCAG 1.4.10/1.4.12); masaüstünde kalan üç nokta ckKesik ile title alır */
+@media (max-width:768px){
+  .kq-satir .kq-ozet,.kq-gs-metin b,.kq-gs-metin span{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+  .kq-cip .kq-ozet{display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:anywhere}
+  .kq-satir-son{flex-wrap:wrap}
+  .kq-satir,.kq-liste-tarihli .kq-satir,.kq-gs-satir{min-height:var(--dokunma-satir,var(--s9))}
+  /* kanal adı daralmaz (sütun içeriği kadar); rozetler kalan alanda sağa yaslı sarar */
+  .kq-satir,.kq-liste-tarihli .kq-satir{grid-template-columns:auto auto minmax(0,1fr)}
+  .kq-satir .kq-satir-son{justify-self:end}
+}
+/* Faz 7 C1: kaba işaretçide sekme ve örnek durum bağlantıları 44 px hedef (ince işaretçide --hedef 24, görünüm aynı) */
+@media (pointer:coarse){
+  .kq-sekme,.kq-durum-liste a{justify-content:center;min-width:var(--hedef,var(--dokunma))}
+  .kq-sekme{flex-shrink:0}
+  .kq-durum-liste a{min-height:var(--hedef,var(--dokunma))}
+}
+@media (pointer:coarse) and (max-width:768px){.kq-sekme{padding-inline:var(--s2)}.kq-sekmeler{gap:var(--s2)}}
 
 /* ---------- 14 · Hareket azaltma ---------- */
 @media (prefers-reduced-motion:reduce){

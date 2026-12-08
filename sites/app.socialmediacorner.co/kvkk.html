@@ -14,7 +14,7 @@
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <script src="/kit/js/tema-boot.js?v=1.3.0" data-anahtar="ck_tema" data-eski="smc-tema" data-dil="en" data-menu-anahtar="smc-ray"></script>
-<script src="/assets/theme.js?v=f11"></script>
+<script src="/assets/theme.js?v=f12"></script>
 <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="ck-surum" content="1.3.0">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -24,10 +24,10 @@
 <link rel="stylesheet" href="/kit/alias/alias-smc.css?v=1.3.2">
 <link rel="stylesheet" href="/kit/bilesenler.css?v=1.3.0">
 <script src="/kit/js/bilesenler.js?v=1.3.0" defer></script>
-<link rel="stylesheet" href="/assets/tokens.css?v=f9">
+<link rel="stylesheet" href="/assets/tokens.css?v=f10">
 <link rel="stylesheet" href="/assets/bilesenler.css">
-<link rel="stylesheet" href="/assets/smc-app.css?v=f1">
-<link rel="stylesheet" href="/assets/panel.css?v=f11">
+<link rel="stylesheet" href="/assets/smc-app.css?v=f2">
+<link rel="stylesheet" href="/assets/panel.css?v=f12">
 </head>
 <body>
 <a class="atla" href="#icerik">İçeriğe geç</a>
@@ -209,46 +209,46 @@
   <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Çerez bildirimini aç</button></p>
 
   <h3 id="tarayici">Zorunlu: panelin çalışması için</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Ad</th><th scope="col">Depo</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
     <tbody>
-      <tr><td><code>smc-cerez</code></td><td>localStorage</td><td>Çerez bildirimini kapattığın bilgisi; bildirim her sayfada yeniden çıkmasın diye.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-oturum</code></td><td>localStorage / sessionStorage</td><td>Oturum anahtarın. İsteklerle birlikte sunucumuza gider. “Beni hatırla”yı seçtiysen localStorage’da, seçmediysen sessionStorage’da tutulur.</td><td>Çıkış yapana kadar ya da sekme kapanana kadar</td></tr>
-      <tr><td><code>smc-anon</code></td><td>localStorage</td><td>Rastgele tarayıcı kimliği. Kullanım sınırı için isteklerle birlikte gönderilir; adını ya da e-postanı içermez.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-son</code></td><td>localStorage</td><td>Son taslak üretilen gün. Bundan yalnız kaba bir geri dönüş aralığı (ör. “bugün”, “2–7 gün önce”) hesaplanıp isteklerle gönderilir; tarihin kendisi gönderilmez.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-acik</code></td><td>localStorage</td><td>Taslak üretiminin açık olduğu bilgisi.</td><td>Servis kapalı yanıtı gelene kadar</td></tr>
-      <tr><td><code>smc-yerel-sahip</code></td><td>localStorage</td><td>Bu tarayıcıdaki kayıtların hangi hesaba ait olduğu; başka hesapla girince öncekinin yerel verisi silinsin diye.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-yerel-yenile</code></td><td>sessionStorage</td><td>Hesap değişince sayfanın art arda yenilenmesini önleyen kısa kilit.</td><td>30 saniye ya da sekme kapanana kadar</td></tr>
-      <tr><td><code>smc-dogrula-bilet</code></td><td>sessionStorage</td><td>E-posta doğrulama adımının bileti.</td><td>Sekme kapanana kadar</td></tr>
-      <tr><td><code>smc-uyelik</code></td><td>sessionStorage</td><td>Üyeliğin şu an açık olup olmadığı; üyelik kartını doğru göstermek için.</td><td>En çok 10 dakika ya da sekme kapanana kadar</td></tr>
-      <tr><td><code>smc-hesap-not</code></td><td>sessionStorage</td><td>Hesap ekranlarında bir kez gösterilecek kısa bildirim, örneğin “Çıkış yaptın.”</td><td>Sekme kapanana kadar</td></tr>
-      <tr><td><code>studyo-bekleyen-blog</code></td><td>localStorage</td><td>Sürmekte olan blog yazısı işi; sayfa yenilense de sonucu alabilmen için.</td><td>İş bitene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-cerez</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Çerez bildirimini kapattığın bilgisi; bildirim her sayfada yeniden çıkmasın diye.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-oturum</code></td><td data-etiket="Depo">localStorage / sessionStorage</td><td data-etiket="Amaç">Oturum anahtarın. İsteklerle birlikte sunucumuza gider. “Beni hatırla”yı seçtiysen localStorage’da, seçmediysen sessionStorage’da tutulur.</td><td data-etiket="Süre">Çıkış yapana kadar ya da sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-anon</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Rastgele tarayıcı kimliği. Kullanım sınırı için isteklerle birlikte gönderilir; adını ya da e-postanı içermez.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-son</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Son taslak üretilen gün. Bundan yalnız kaba bir geri dönüş aralığı (ör. “bugün”, “2–7 gün önce”) hesaplanıp isteklerle gönderilir; tarihin kendisi gönderilmez.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-acik</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Taslak üretiminin açık olduğu bilgisi.</td><td data-etiket="Süre">Servis kapalı yanıtı gelene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-yerel-sahip</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Bu tarayıcıdaki kayıtların hangi hesaba ait olduğu; başka hesapla girince öncekinin yerel verisi silinsin diye.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-yerel-yenile</code></td><td data-etiket="Depo">sessionStorage</td><td data-etiket="Amaç">Hesap değişince sayfanın art arda yenilenmesini önleyen kısa kilit.</td><td data-etiket="Süre">30 saniye ya da sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-dogrula-bilet</code></td><td data-etiket="Depo">sessionStorage</td><td data-etiket="Amaç">E-posta doğrulama adımının bileti.</td><td data-etiket="Süre">Sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-uyelik</code></td><td data-etiket="Depo">sessionStorage</td><td data-etiket="Amaç">Üyeliğin şu an açık olup olmadığı; üyelik kartını doğru göstermek için.</td><td data-etiket="Süre">En çok 10 dakika ya da sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-hesap-not</code></td><td data-etiket="Depo">sessionStorage</td><td data-etiket="Amaç">Hesap ekranlarında bir kez gösterilecek kısa bildirim, örneğin “Çıkış yaptın.”</td><td data-etiket="Süre">Sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>studyo-bekleyen-blog</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Sürmekte olan blog yazısı işi; sayfa yenilense de sonucu alabilmen için.</td><td data-etiket="Süre">İş bitene kadar</td></tr>
     </tbody>
   </table>
   <h3>İşlevsel: senin seçtiğin ayarlar ve kaldığın yer</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Ad</th><th scope="col">Depo</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
     <tbody>
-      <tr><td><code>ck_tema</code>, <code>smc-dil</code></td><td>localStorage</td><td>Tema ve dil tercihin.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-ray</code></td><td>localStorage</td><td>Masaüstünde sol menüyü daralttıysan bu tercih.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-ses-v1</code></td><td>localStorage</td><td>Marka sesi penceresinde girdiğin profil. Taslak isteğiyle birlikte sunucumuza gönderilir; giriş yaptıysan kaydettiğinde bir kısmı hesabındaki marka sesine de yazılır (yukarıya bak).</td><td>“Profili sil”e basana kadar</td></tr>
-      <tr><td><code>smc-ses-secim</code></td><td>localStorage</td><td>Seslendirme için seçtiğin ses.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td>localStorage</td><td>Video ve Görsel stüdyosunda seçtiğin şablon, en-boy oranı, renkler, marka adı ve kullanıcı adı.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td>localStorage</td><td>Stüdyolarda stok görsel kullanıp kullanmama tercihin.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-onz-sessiz</code></td><td>localStorage</td><td>Video önizlemesinin sessiz açılma tercihi.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-kelime-hizi</code></td><td>localStorage</td><td>Seslendirmenin dile göre ölçülen konuşma hızı; altyazı zamanlaması için.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-alakasiz-not</code></td><td>localStorage</td><td>“Alakasız mı?” ipucunu kapattığın bilgisi.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>studyo-son-*</code></td><td>localStorage</td><td>Her stüdyoda son ürettiğin sonuç; sayfaya dönünce kaybolmasın diye.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>studyo-medya-*</code></td><td>localStorage</td><td>Bir taslağa seçtiğin görsel ve video düzeni.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td>localStorage</td><td>Chatbot sayfasında seçtiğin bot ve açık sekme.</td><td>Silinene kadar</td></tr>
-      <tr><td><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td>sessionStorage</td><td>Bir araçtan ötekine geçerken ya da sayfa yenilenince konunun ve kancanın kaybolmaması için.</td><td>Sekme kapanana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>ck_tema</code>, <code>smc-dil</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Tema ve dil tercihin.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-ray</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Masaüstünde sol menüyü daralttıysan bu tercih.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-ses-v1</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Marka sesi penceresinde girdiğin profil. Taslak isteğiyle birlikte sunucumuza gönderilir; giriş yaptıysan kaydettiğinde bir kısmı hesabındaki marka sesine de yazılır (yukarıya bak).</td><td data-etiket="Süre">“Profili sil”e basana kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-ses-secim</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Seslendirme için seçtiğin ses.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Video ve Görsel stüdyosunda seçtiğin şablon, en-boy oranı, renkler, marka adı ve kullanıcı adı.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Stüdyolarda stok görsel kullanıp kullanmama tercihin.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-onz-sessiz</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Video önizlemesinin sessiz açılma tercihi.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-kelime-hizi</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Seslendirmenin dile göre ölçülen konuşma hızı; altyazı zamanlaması için.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-alakasiz-not</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">“Alakasız mı?” ipucunu kapattığın bilgisi.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>studyo-son-*</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Her stüdyoda son ürettiğin sonuç; sayfaya dönünce kaybolmasın diye.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>studyo-medya-*</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Bir taslağa seçtiğin görsel ve video düzeni.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td data-etiket="Depo">localStorage</td><td data-etiket="Amaç">Chatbot sayfasında seçtiğin bot ve açık sekme.</td><td data-etiket="Süre">Silinene kadar</td></tr>
+      <tr><td data-etiket="Ad" class="ck-tablo__ana"><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td data-etiket="Depo">sessionStorage</td><td data-etiket="Amaç">Bir araçtan ötekine geçerken ya da sayfa yenilenince konunun ve kancanın kaybolmaması için.</td><td data-etiket="Süre">Sekme kapanana kadar</td></tr>
     </tbody>
   </table>
   <h3 id="ucuncu">Üçüncü taraflar</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Hizmet</th><th scope="col">Nerede</th><th scope="col">Amaç</th><th scope="col">Süre</th></tr></thead>
     <tbody>
-      <tr><td>Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td>Kayıt formu; taslak üreten araç ve stüdyo sayfaları (yalnız gerekirse görünür)</td><td>Bot doğrulaması, zorunlu. Doğrulama anahtarı ve IP adresin bu kontrol için Cloudflare’e iletilir; Cloudflare yalnız bu doğrulama için zorunlu çerez koyabilir.</td><td>Cloudflare’in belirlediği kısa süre</td></tr>
+      <tr><td data-etiket="Hizmet" class="ck-tablo__ana">Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td data-etiket="Nerede">Kayıt formu; taslak üreten araç ve stüdyo sayfaları (yalnız gerekirse görünür)</td><td data-etiket="Amaç">Bot doğrulaması, zorunlu. Doğrulama anahtarı ve IP adresin bu kontrol için Cloudflare’e iletilir; Cloudflare yalnız bu doğrulama için zorunlu çerez koyabilir.</td><td data-etiket="Süre">Cloudflare’in belirlediği kısa süre</td></tr>
     </tbody>
   </table>
   <p>Cloudflare Turnstile’ın koyabileceği çerezlerin adını ve süresini Cloudflare belirler; ayrıntılar Cloudflare’in kendi gizlilik ve çerez açıklamalarındadır. Ziyaret sayısını ölçmek için ileride Cloudflare Web Analytics kullanırsak bu araç çerez koymaz ve seni tanımlamaz. Stüdyolardaki stok görseller ve videolar Pexels’in sunucularından (<code>images.pexels.com</code>, <code>videos.pexels.com</code>) yüklenir; bu sırada IP adresin Pexels’e ulaşır.</p>

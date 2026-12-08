@@ -153,7 +153,7 @@ body[data-sayfa="baglantilar"] .st-icerik .bag-ad-k{flex:0 1 auto;gap:var(--s1b)
 body[data-sayfa="baglantilar"] .st-icerik .bag-ad{font:var(--w-600) var(--fs-14)/var(--lh-1-4) var(--govde);letter-spacing:0}
 body[data-sayfa="baglantilar"] .st-icerik .bag-ad:focus{outline:none}
 body[data-sayfa="baglantilar"] .st-icerik .bag-ad:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--r-s)}
-body[data-sayfa="baglantilar"] .st-icerik .bag-ad-k .pl-et{padding:0 var(--s1b);border-radius:var(--r-rozet);background:var(--sunken);color:var(--ink2);font:var(--w-600) var(--fs-11)/var(--lh-1-6) var(--govde)}
+body[data-sayfa="baglantilar"] .st-icerik .bag-ad-k .pl-et{max-width:100%;overflow-wrap:anywhere;padding:0 var(--s1b);border-radius:var(--r-rozet);background:var(--sunken);color:var(--ink2);font:var(--w-600) var(--fs-11)/var(--lh-1-6) var(--govde)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-neden{color:var(--ink2);font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kart>.ince{color:var(--ink3);font:var(--w-400) var(--fs-12)/var(--lh-1-5) var(--govde)}
 body[data-sayfa="baglantilar"] .st-icerik .bag-kim-sira{font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde)}
@@ -266,6 +266,39 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
 @media (max-width:520px){
   body[data-sayfa="kurulum"] .st-icerik .adimlar li:not([aria-current="step"])>span:not(.adim-no){display:none}
   body[data-sayfa="kurulum"] .st-icerik .ozet .dokum{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Faz 7 B4: metin aralığı (WCAG 1.4.12) — dar ekran ya da dokunmatikte metin kırpılmaz, sarar.
+   Masaüstü ince imleçte (≥1024) önizleme kısaltması + "Tamamını göster" aynı kalır. kisaOlc() taşma yoksa düğmeyi gizler.
+   İkinci seçici Sık yoğunluk kuralını (:root[data-yogunluk]) aynı özgüllükte, sonra gelerek ezer. */
+@media (max-width:1023px),(pointer:coarse){
+  body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa,
+  :root[data-yogunluk] body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa{display:block;-webkit-line-clamp:none;max-height:none;overflow:visible;overflow-wrap:anywhere}
+  /* yer tutucu kareler (metin / yüklenen görsel / video): yazı sığana kadar uzar; görselli kareler sabit kalır */
+  body[data-sayfa="gecmis"] .st-icerik .kayit .gc-kare.gc-yer,
+  :root[data-yogunluk] body[data-sayfa="gecmis"] .st-icerik .kayit .gc-kare.gc-yer{width:auto;min-width:var(--s9);max-width:var(--s-px96);height:auto;min-height:var(--s9);aspect-ratio:auto;overflow:visible}
+  body[data-sayfa="gecmis"] .st-icerik .kayit .gc-yazi{display:block;-webkit-line-clamp:none;overflow:visible;overflow-wrap:anywhere}
+  /* kurulum adım çubuğu: üç nokta yerine satır kırılır */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar{flex-wrap:wrap;row-gap:var(--s1);padding:var(--s1) 0;overflow:visible}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li>span:not(.adim-no){overflow:visible;text-overflow:clip}
+  /* bağlantı kartı: hesap adı, neden ve izin satırı boşluksuz uzun dizgide (e-posta, kullanıcı adı) kart dışına taşmaz */
+  body[data-sayfa="baglantilar"] .st-icerik .bag-kart>p{overflow-wrap:anywhere}
+}
+/* Faz 7 B3: dokunmatik hedef ≥ 44 px (yalnız boyut; sınıf, metin, sıra, tıklama ve kapalı durumu aynı) */
+@media (pointer:coarse){
+  body[data-sayfa="gecmis"] .st-icerik .kayit .eylemler .btn{min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+  body[data-sayfa="gecmis"] .st-icerik .kayit-ac,
+  body[data-sayfa="gecmis"] .st-icerik .suzgec .secim label{min-height:var(--hedef,var(--dokunma))}
+  body[data-sayfa="baglantilar"] .st-icerik .bag-kart .btn{min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+  body[data-sayfa="baglantilar"] .st-icerik .acilir summary{min-height:var(--hedef,var(--dokunma))}
+  body[data-sayfa="kurulum"] .st-icerik .sira>.btn,
+  body[data-sayfa="kurulum"] .st-icerik #f-kurulum .kutu:not(textarea),
+  body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label,
+  body[data-sayfa="kurulum"] .st-icerik .kelime,
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn,
+  body[data-sayfa="kurulum"] .st-icerik .kurulum-alt .btn-metin{min-height:var(--hedef,var(--dokunma))}
+  body[data-sayfa="kurulum"] .st-icerik .kelime button{width:var(--hedef,var(--dokunma));height:var(--hedef,var(--dokunma))}
 }
 
 @media (forced-colors:active){
