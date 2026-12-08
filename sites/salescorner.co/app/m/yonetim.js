@@ -2,7 +2,7 @@
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
 let ARA_T = 0; // yönetim aramasının bekleme zamanlayıcısı
-const { $app, PLAN_FALLBACK, S, busy, daysLeft, esc, fmtD, fmtDT, fmtN, hataKutu, ic, loadPlanlar, mad, ph, planAdi, planAdiDurum, redirectTo, rpc, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, toast, today, trErr, hataBildir, alanHatalari, htmlEkle, srDuyur = () => {}, cizimOdakSec = () => "", alanKutuHata, hataMetni, hataOdak = () => null } = C; // Kapı T30: dağıtım anında açık sekmede (eski çekirdek, yeni modül) yeni bağlar yoksa sessiz yedek
+const { $app, PLAN_FALLBACK, S, busy, daysLeft, esc, fmtD, fmtDT, fmtN, hataKutu, ic, loadPlanlar, mad, ph, planAdi, planAdiDurum, redirectTo, rpc, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, toast, today, trErr, hataBildir, alanHatalari, htmlEkle, srDuyur = () => {}, cizimOdakSec = () => "", alanKutuHata, hataMetni, hataOdak = () => null, erkenAl = () => null } = C; // Kapı T30: dağıtım anında açık sekmede (eski çekirdek, yeni modül) yeni bağlar yoksa sessiz yedek
 // ---------- Yönetim (yalnızca admin) ----------
 const admBos = () => ({ rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false, olay: null, olayErr: "", olayYuk: false, oq: "", kapat: "", form: false });
 let ADM = admBos();
@@ -381,7 +381,7 @@ async function pageAdmin(kip = false) {
   const mailYukle = ADM.tab === "mail" && !ADM.mail && !ADM.mailErr && !ADM.mailYuk;
   const olayYukle = ADM.tab === "ip" && !ADM.olay && !ADM.olayErr && !ADM.olayYuk;
   if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle || olayYukle) {
-    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : loadPlanlar(), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
+    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : (erkenAl("app_planlar") || loadPlanlar()), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
     if (C.route === "admin") pageAdmin("yerinde");
   }
 }
@@ -547,11 +547,11 @@ async function loadOlay() {
   ADM.olayYuk = false;
 }
 async function loadAdm() {
-  try { ADM.rows = (await rpc("app_admin_liste")) || []; ADM.err = ""; }
+  try { ADM.rows = (await (erkenAl("app_admin_liste") || rpc("app_admin_liste"))) || []; /* Tur 33 A: açılışta app_ben ile paralel başlamış söz */ ADM.err = ""; }
   catch (e) { const h = okumaHata(e); ADM.err = h.t; ADM.errKod = h.kod; ADM.errTekrar = h.tekrar; }
 }
 async function loadIlt() {
-  try { ADM.ilt = (await rpc("app_admin_iletisim")) || []; ADM.iltErr = ""; }
+  try { ADM.ilt = (await (erkenAl("app_admin_iletisim") || rpc("app_admin_iletisim"))) || []; ADM.iltErr = ""; }
   catch (e) { const h = okumaHata(e); ADM.iltErr = h.t; ADM.iltKod = h.kod; ADM.iltTekrar = h.tekrar; }
 }
 

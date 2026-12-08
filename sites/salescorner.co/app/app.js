@@ -115,8 +115,8 @@ const planAdiDurum = (kod, ad, aktif) => (kod === "deneme" && !aktif ? mad("dene
 // İki grup, üçer araç: pazarı ve rakipleri izleyen araçlar / satış görüşmesinin öncesi ve sonrası.
 const GRUP = { pazar: "Pazar ve rakipler", gorusme: "Satış görüşmeleri" };
 // T14 P2: menü bilgi mimarisi — araç grupları, ardından hizmet, hesap ve (yalnız yöneticide) yönetici grubu; her grup başlıklı.
-// T16 P3: tek öğeli gruplar (Hizmetler · Yönetici) kalktı; Özel Çözümler ve Yönetim hesap grubunda
-const NAV_H = { ...GRUP, hesap: "Hesap ve hizmetler" };
+// T16 P3: Hizmetler grubu kalktı; Özel Çözümler hesap grubunda. T33 U1/U2: ilk grup başlıklı, Yönetim yalnız yöneticide ayrı "Yönetici" grubunda
+const NAV_H = { calisma: "Çalışma alanı", ...GRUP, hesap: "Hesap ve hizmetler", yonetici: "Yönetici" };
 const navGrupH = g => `<div class="nav-h">${esc(NAV_H[g])}</div>`;
 const STEPS = {
   rakip: ["Siteler taranıyor", "Rakipler analiz ediliyor", "Karşılaştırma yapılıyor", "Sunum hazırlanıyor"],
@@ -547,7 +547,7 @@ function firmaIste(sayfa) {
   });
 }
 async function loadBen() {
-  try { S.ben = await rpc("app_ben"); S.benErr = ""; S.setupErr = false; }
+  try { S.ben = await rpc("app_ben"); S.benErr = ""; S.setupErr = false; admIz(S.ben?.admin ? S.session?.user?.id : null); }
   catch (e) {
     S.ben = null; S.benErr = trErr(e);
     // sunucu oturumu reddetti (iptal/silinmiş oturum): hata ekranında bırakma, yerel oturumu kapat → giriş
@@ -1247,7 +1247,7 @@ function shell(content) {
   // hesap menüsünde ve Hesabım/Planlar'da; son 3 gün ve süre bitişi içerikteki durum şeridinde (dördüncü bar öğesi ve tekrar yok).
   // "Yeni çalışma": araç ekranında sonuç hazırken tek düğme (formu temizler; sonuç kartında tekrar yok); klasörde araç seçici.
   // T15 P1: öteki her rotada (Genel bakış, Takip, Hesabım, Planlar, Yönetim dahil) aynı yerde araç seçici — üst bar sağı rotaya göre değişmez.
-  const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Yeni çalışma: ${esc(mad(route))}" data-ipucu="Formu temizleyip yeni ${esc(mad(route))} başlatın" aria-describedby="yb-ip">${ic("plus", 16)}<span>Yeni<span class="yb-u"> çalışma</span></span><span id="yb-ip" hidden>Formu temizleyip yeni ${esc(mad(route))} başlatın</span></button>` : "";
+  const yeniBtn = m && JOBS[route]?.state === "done" ? `<button class="btn btn-t btn-s yeni-b" type="button" data-reset="${route}" aria-label="Formu temizle: ${esc(mad(route))}" data-ipucu="Formu temizleyip yeni ${esc(mad(route))} başlatın" aria-describedby="yb-ip">${ic("plus", 16)}<span>Formu<span class="yb-u"> temizle</span></span><span id="yb-ip" hidden>Formu temizleyip yeni ${esc(mad(route))} başlatın</span></button>` : "";
   // T15 P1: aynı girdilerle yeniden çalıştırma (bu oturumda formdan gönderilmiş, tamamlanmış iş); formu doldurur, göndermez
   const tekrarBtn = yeniBtn && FORM_SON[route] ? `<button class="btn btn-t btn-s yeni-b" type="button" data-tekrar="${route}" aria-label="Tekrar çalıştır: ${esc(mad(route))}" data-ipucu="Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz" aria-describedby="tb-ip">${ic("refresh", 16)}<span>Tekrar<span class="yb-u"> çalıştır</span></span><span id="tb-ip" hidden>Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz</span></button>` : "";
   const yeniVar = !yeniBtn;
@@ -1277,7 +1277,7 @@ function shell(content) {
   <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
     <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" data-ipucu="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
-      ${nav("panel", mad("panel"), "home")}
+      ${navGrupH("calisma")}${nav("panel", mad("panel"), "home")}
       ${nav("klasor", klasorAd(), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
@@ -1285,7 +1285,7 @@ function shell(content) {
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
       ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
-      ${b.admin ? nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`) : ""}
+      ${b.admin ? navGrupH("yonetici") + nav("admin", mad("admin"), "shield", null, `${mad("admin")}: kullanıcılar, planlar ve kullanım`) : ""}
     </nav>
     ${darBtn()}
   </aside>
@@ -1345,7 +1345,7 @@ function errorPage() {
   <aside class="side ck-yan" id="side" aria-label="Menü" tabindex="-1">
     <div class="side-head ck-ust__marka"><a class="brand" href="#/panel">${logo()}</a><button class="iconbtn side-tog" type="button" data-side aria-label="Menüyü kapat" data-ipucu="Menüyü kapat">${ic("x", 20)}</button></div>
     <nav class="nav" aria-label="Sayfalar">
-      ${nav("panel", mad("panel"), "home")}
+      ${navGrupH("calisma")}${nav("panel", mad("panel"), "home")}
       ${nav("klasor", mad("klasor"), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
@@ -1370,7 +1370,7 @@ function errorPage() {
       <h2>Hesap bilgileriniz yüklenemedi</h2>
       <p>Bağlantınızı kontrol edip tekrar deneyin. Sorun sürerse destek ekibimize yazın.</p>
       <button class="btn btn-p" id="re" type="button">${ic("refresh", 16)}Tekrar dene</button>
-      <p class="err-ref">Hata kodu: <b class="num">${esc(ref)}</b></p>
+      <p class="err-ref">Kod: <b class="num">${esc(ref)}</b></p>
       <p class="err-a"><a class="linkbtn" href="${DESTEK}">Destek</a></p>
     </div></div></main>
   </div>
@@ -1451,7 +1451,7 @@ function pagePanel() {
       <section id="pg-araclar" aria-labelledby="pg-arac"><h3 class="pg-h" id="pg-arac">Araçlar${tumuKilit ? `<span class="pg-k">${ICON_LOCK}<span>Plan gerekli</span></span>` : ""}</h3><div class="cards">${MODS.map(card).join("")}</div></section>
     </div>
     <div class="pside">${devam}${yapilacak}${son}</div>
-    <a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">Paketleri gör</span></a>
+    <a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">${esc(mad("ozel"))}'i gör</span></a>
   </div>`);
   panelGecmis();
 }
@@ -1636,6 +1636,17 @@ function pageAdmin() { return modSayfa("yonetim", "pageAdmin"); }
 const MOD_V = new URL(import.meta.url).searchParams.get("v") || "";
 const M = {}, M_SOZ = {}, M_HATA = {};
 let CEK = null;
+// Tur 33 A (Yönetim Slow 4G): #/admin açılışında yönetim listeleri app_ben ile paralel istenir (iki ardışık gidiş-dönüş yerine bir); modül hazır sözü erkenAl ile alır.
+// Yalnız bu cihazda son açılışta yönetici görülen kullanıcıda (sc_adm = kimlik): yönetici olmayanın adına yönetim RPC'si gitmez. Yetki yine sunucuda.
+const ERKEN = new Map(), ADM_IZ = "sc_adm";
+const erkenAl = fn => { const p = ERKEN.get(fn); ERKEN.delete(fn); return p; };
+const admIz = uid => { try { if (uid) localStorage.setItem(ADM_IZ, uid); else localStorage.removeItem(ADM_IZ); } catch {} };
+function erkenYonetim() {
+  let iz = null; try { iz = localStorage.getItem(ADM_IZ); } catch {}
+  if (ERKEN.size || M.yonetim || !iz || iz !== S.session?.user?.id) return;
+  for (const fn of ["app_admin_liste", "app_admin_iletisim"]) { const p = rpc(fn); p.catch(() => {}); ERKEN.set(fn, p); }
+  ERKEN.set("app_planlar", loadPlanlar());
+}
 // Modüllere verilen çekirdek bağları; değişen (let) durum okuma/yazma ile paylaşılır. İlk modül yüklenirken bir kez kurulur.
 const cekirdek = () => CEK || (CEK = {
   $app,
@@ -1663,6 +1674,7 @@ const cekirdek = () => CEK || (CEK = {
   durum,
   ekErr,
   ekipBolum,
+  erkenAl,
   erpc,
   esc,
   estDk,
@@ -1954,14 +1966,17 @@ matchMedia("(min-width:861px)").addEventListener("change", e => { if (e.matches)
 sb.auth.onAuthStateChange((ev, session) => {
   S.session = session;
   if (ev === "PASSWORD_RECOVERY") { S.recovery = true; setTimeout(() => go("yeni-sifre"), 0); }
-  if (ev === "SIGNED_OUT") { tbSifirla(false); S.ben = null; S.odeme = null; S.abonelik = null; ODM = { sec: "", hata: "", iptal: false, sonuc: "", v: {} }; HP = { degis: "" }; FIRMA = { v: undefined, yuk: false, err: "" }; M.hesap?.sifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); if (route &&!AUTH_ROUTES.has(route)) setTimeout(render, 0); }
+  if (ev === "SIGNED_OUT") { tbSifirla(false); ERKEN.clear(); admIz(null); S.ben = null; S.odeme = null; S.abonelik = null; ODM = { sec: "", hata: "", iptal: false, sonuc: "", v: {} }; HP = { degis: "" }; FIRMA = { v: undefined, yuk: false, err: "" }; M.hesap?.sifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); if (route &&!AUTH_ROUTES.has(route)) setTimeout(render, 0); }
 });
 {
   // Tur 29 (LCP): açılış rotası bir sayfa modülüyse dosyası oturum/profil isteğiyle paralel iner (kurulum yine rotada; oturum yoksa kullanılmaz)
   onIndir(ROTA_MOD[(location.hash.match(/^#\/([\w-]+)/) || [])[1]]);
   const { data } = await sb.auth.getSession();
   S.session = data.session;
+  const ADM_RE = /^#\/admin(?:$|[/?])/;
+  if (S.session && ADM_RE.test(location.hash)) erkenYonetim();
   if (S.session) await loadBen();
+  if (!S.ben?.admin || !ADM_RE.test(location.hash)) ERKEN.clear(); // yönetici değil ya da app_ben beklenirken rotadan çıkıldı: bayat söz kalmasın
   if (/access_token|error_description|[?#&]type=/.test(initialHash))
     history.replaceState(null, "", location.pathname + location.search + "#/" + (S.recovery && S.session ? "yeni-sifre" : S.session ? sonraki() : "giris"));
   window.addEventListener("hashchange", render);

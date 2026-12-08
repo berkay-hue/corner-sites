@@ -58,7 +58,7 @@ function rakipSonuc(j) {
   const r = j.res || {};
   const ac = linkBtn(r.slides_view_url, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.slides_url, `Google Slides'ta düzenle${ic("ext", 16)}`);
   const pdf = linkBtn(r.slides_pdf_url, `${ic("down", 16)}PDF indir`);
-  return `${resHead(mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
+  return `${resHead(j.title || r.rakip_adi || mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
     <div class="res-b">${kv([["Analiz", j.title], ["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]], "ozet")}
     <div class="act res-act">${ac}${pdf}</div>
     <p class="hint">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;

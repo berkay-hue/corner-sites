@@ -351,7 +351,7 @@ const RESULT = {
   briefing: j => {
     const r = j.res.sonuc || {};
     const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
-    return `${resHead(mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
+    return `${resHead(r.firma_adi || r.company || j.title || mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
     <div class="res-b">${kv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor]], "ozet")}
     <div class="act res-act">${ac}</div>
     <div class="sec">${kv([["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Slayt", r.slideCount]], "sat")}</div>
@@ -464,7 +464,7 @@ function ffResult(j) {
   const itr = Array.isArray(a.itirazlar) ? a.itirazlar : [];
   const adim = Array.isArray(a.sonraki_adimlar) ? a.sonraki_adimlar : [];
   const pay = o => Math.max(0, Math.min(100, Number(o.pay) || 0));
-  return `${resHead(mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
+  return `${resHead(meta.title || j.title || mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
   <div class="res-b">
     ${kv([["Toplantı", meta.title || j.title], ["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]], "ozet")}
     <div class="act res-act"></div>

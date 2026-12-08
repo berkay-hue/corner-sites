@@ -6,7 +6,7 @@ const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK
 function firmaBolum(b) {
   firmaIste("hesap");
   const bas = sag => `<div class="sect-h"><h2 tabindex="-1">Firma profili</h2>${sag}</div>
-    <p class="hint sect-d">Briefing ve sekanslar "biz kimiz, ne satıyoruz" bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
+    <p class="hint sect-d">Briefing ve sekanslar “biz kimiz, ne satıyoruz” bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
   if (C.FIRMA.v === undefined) return `<div id="firma">${bas("")}${sk(3, { s: true, sr: "Firma profili yükleniyor…" })}</div>`;
   if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile", kod: C.FIRMA.kod, tekrar: C.FIRMA.tekrar })}</div>`;
   const f = C.FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
@@ -177,7 +177,7 @@ function bindBild() {
 // Sekme yalnız bellekte (C.HS_SEKME); bağlamlı bağlantılar data-hs ile ilgili sekmeyi açar. Ok/Home/End tuşları genel sekme işleyicisinde.
 // Görünüm ve Oturum kartları Profil sekmesinde.
 // T19 P1: Profil formunda Ad soyad ve E-posta alt alta (yarım kart genişliğinde .grid2 e-postayı kelime ortasından iki satıra bölüyor, iki alanın boyu ayrışıyordu).
-const hsBol = () => [["profil", "Profil"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
+const hsBol = () => [["profil", "Profil ve tercihler"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
 let HS_BOL = hsBol();
 let HS_AKTIF = "profil";
 // T27 B: yatay şeritte (≤1199) etkin sekme görünür alana alınır; scroll-padding-inline (kenar solma genişliği) sayıldığı için sekme solan kenarda kalmaz. Dikey listede (taşma yok) dokunulmaz.
@@ -219,7 +219,7 @@ function pageHesap() {
     <nav class="hs-nav" aria-label="Hesap bölümleri"><ul role="tablist">${HS_BOL.map(([k, t]) => `<li role="presentation"><button type="button" role="tab" id="hst-${k}" aria-controls="hsp-${k}" aria-selected="${HS_AKTIF === k}" tabindex="${HS_AKTIF === k ? 0 : -1}" data-hs-git="${k}"${HS_AKTIF === k ? "" : ' data-ck-perf="sekme"'}>${t}</button></li>`).join("")}</ul></nav>
     <div class="hs-c">
     <section class="sect hs-pro" data-sect="profil" ${sek("profil")}>
-      <div class="card hs-k"><div class="sect-h"><h2 id="hs-profil" tabindex="-1">Profil</h2></div>
+      <div class="card hs-k"><div class="sect-h"><h2 id="hs-profil" tabindex="-1">Profil ve tercihler</h2></div>
       <p class="hint sect-d">Adınız ve giriş e-postanız. Şifrenizi aşağıdan, firma adını Firma profili bölümünden değiştirirsiniz.</p>
       <div id="pm"></div>
       <form id="pf" class="hs-fm" data-sk-noform data-ck-perf="form">

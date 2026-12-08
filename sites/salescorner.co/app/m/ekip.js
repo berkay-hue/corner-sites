@@ -102,7 +102,7 @@ function klasorIc() {
   if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile data-birincil", cls: "hk-c", kod: o.kod, tekrar: o.tekrar }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
   if (!o.v) return sk(6, { sr: "Klasör yükleniyor…", cls: "isk-c kl-sk", a: true }); // Tur 30 B6: 6 satır, Aç + çöp yer tutucusu
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
-  if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
+  if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>“${esc(klasorA())} kaydet”</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
   return `<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>`;
 }
 // Klasör metni md* yardımcılarının ürettiği sade Markdown'dır: başlık, madde, kalın ve https bağlantısı okunur biçimde gösterilir.
