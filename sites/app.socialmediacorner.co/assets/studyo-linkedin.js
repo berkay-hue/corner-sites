@@ -198,7 +198,12 @@ function refineHata(h){
   if(k==='not_ready')return T('Araç henüz açılmadı.','The tool isn’t open yet.');
   return T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.');
 }
-function arMesgul(m){st.mesgul=m;$$('[data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')});var a=$('#li-arac');if(a)a.setAttribute('aria-busy',m?'true':'false')}
+/* Faz 5 C-2: devre dışı düğmenin görünür nedeni + aria-describedby (öteki kimlikler korunur) */
+function dby(b,id,on){if(!b)return;var v=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});if(on)v.push(id);if(v.length)b.setAttribute('aria-describedby',v.join(' '));else b.removeAttribute('aria-describedby')}
+function nedenP(id,sonra,metin,on){var e=document.getElementById(id);if(!e&&on&&sonra&&sonra.parentNode){e=document.createElement('p');e.id=id;e.className='ipucu st-neden';sonra.parentNode.insertBefore(e,sonra.nextSibling)}if(e){if(on)e.textContent=metin;e.hidden=!on}return e}
+var MESGUL_NEDEN=T('Önceki istek sürüyor.','The previous request is still running.');
+function arMesgul(m,btn){st.mesgul=m;var a=$('#li-arac'),nid='li-mesgul-neden';nedenP(nid,a,MESGUL_NEDEN,m);$$('[data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,nid,m);b.removeAttribute('aria-busy')});
+  if(a)a.setAttribute('aria-busy',m?'true':'false');var sm=a&&a.querySelector('summary');if(sm){dby(sm,nid,m);if(!m)sm.removeAttribute('aria-busy')}if(m&&btn)btn.setAttribute('aria-busy','true')}
 function refine(op,ton,btn){
   if(st.mesgul||!st.ds[st.i])return;
   if(st.duzen)duzenBitir();
@@ -208,7 +213,7 @@ function refine(op,ton,btn){
   var q={anon:S.D.anon||'',op:op,text:t,lang:S.dil()};
   var a=st.ds[st.i].angle;if(ACI[a])q.angle=a;if(op==='tone')q.tone=ton;
   if(!q.anon){try{q.anon=localStorage.getItem('smc-anon')||''}catch(e){}}
-  arMesgul(true);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
+  arMesgul(true,btn);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
   var tm=$('#li-tm');if(tm)tm.open=false;
   S.refine(q).then(function(r){
     arMesgul(false);
@@ -532,8 +537,11 @@ function ekCiz(e,k,alan,alt){
   alan.appendChild(ekCubuk(e));ekAltYaz(e,alt,false,k);
 }
 function ekOk(yon){var b=el('button','li-ek-ok');b.type='button';b.setAttribute('data-ek-yon',String(yon));b.setAttribute('aria-label',yon<0?T('Önceki görsel','Previous image'):T('Sonraki görsel','Next image'));b.appendChild(eIkon(yon<0?'sol':'sag'));return b}
+var ekSayNo=0;
 function ekKarusel(e,k){
   var n=k.kareler.length,kap=el('div','li-ek-kar'),im=d.createElement('img'),say=el('span','li-ek-sayac'),geri=null,ileri=null;
+  /* Faz 5 C-2: uçtaki ok düğmesi kapalıyken nedeni görünür sayaç ("1 / n") söyler */
+  say.id='li-ek-say-'+(++ekSayNo);
   if(ek.karId!==e.id){ek.karId=e.id;ek.kar=0}
   if(ek.kar>=n)ek.kar=0;
   var urls=k.kareler.map(function(b){return ekUrl(b)});
@@ -542,7 +550,7 @@ function ekKarusel(e,k){
   im.decoding='async';say.setAttribute('aria-live','polite');
   function git(x){
     ek.kar=Math.max(0,Math.min(n-1,x));im.src=urls[ek.kar];im.alt=T('Görsel '+(ek.kar+1)+' / '+n,'Image '+(ek.kar+1)+' of '+n);say.textContent=(ek.kar+1)+' / '+n;
-    if(geri){var a=d.activeElement;geri.disabled=ek.kar===0;ileri.disabled=ek.kar===n-1;if((a===geri&&geri.disabled)||(a===ileri&&ileri.disabled))kap.focus()}
+    if(geri){var a=d.activeElement;geri.disabled=ek.kar===0;ileri.disabled=ek.kar===n-1;dby(geri,say.id,geri.disabled);dby(ileri,say.id,ileri.disabled);if((a===geri&&geri.disabled)||(a===ileri&&ileri.disabled))kap.focus()}
   }
   kap.appendChild(im);
   if(n>1){
@@ -569,7 +577,7 @@ function ekAltYaz(e,alt,yok,k){
     alt.appendChild(el('p','li-ek-bilgi',T('Dosya bu tarayıcıda saklanır; LinkedIn’e kendiliğinden gitmez. Metni kopyala, dosyayı indir ve LinkedIn’de gönderine ekle.','The file stays in this browser; it is not sent to LinkedIn. Copy the text, download the file and add it to your post on LinkedIn.')));
   }
   var a=el('div','li-ek-arac');
-  if(!yok)a.appendChild(eBtn('indir',e.tur==='video'?T('Videoyu indir','Download video'):e.tur==='karusel'&&e.sayfa>1?T('PDF olarak indir','Download as PDF'):e.tur==='karusel'?T('Görseli indir','Download image'):T('PDF’i indir','Download PDF'),'btn-ana'));
+  if(!yok)a.appendChild(eBtn('indir',e.tur==='video'?T('Videoyu indir','Download video'):e.tur==='karusel'&&e.sayfa>1?T('PDF olarak indir','Download as PDF'):e.tur==='karusel'?T('Görseli indir','Download image'):T('PDF’i indir','Download PDF')));
   a.appendChild(eBtn('degis',yok?T('Yeniden ekle','Attach again'):T('Değiştir','Replace')));
   a.appendChild(eBtn('kaldir',T('Kaldır','Remove'),'btn-hafif li-ek-kaldir'));
   alt.appendChild(a);
@@ -630,7 +638,10 @@ function ekDlgAc(){
   if(st.duzen)duzenBitir();
   if(!st.ds.length){not(T('Önce bir gönderi taslağı oluştur; medyayı taslağa eklersin.','Create a post draft first; media is attached to a draft.'),'uyari');return}
   ekDlgNot('');listeYaz();
-  var v=!!SAF.kanca(metin());$$('[data-ek-olustur]',dl).forEach(function(b){b.disabled=!v});
+  /* Faz 5 C-2: metin yokken "Bu metinden oluştur" düğmeleri kapalı; nedeni düğmelerin altında görünür + aria-describedby */
+  var v=!!SAF.kanca(metin()),ob=$$('[data-ek-olustur]',dl),oNid='li-ek-olustur-neden';
+  nedenP(oNid,ob.length?ob[0].parentNode:null,T('Önce taslağa metin yaz; karusel ve video bu metinden oluşturulur.','Write the draft text first; the carousel and video are made from it.'),!v);
+  ob.forEach(function(b){b.disabled=!v;dby(b,oNid,!v)});
   if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
   var h=$('#li-ek-bas');if(h)h.focus();
 }
@@ -888,7 +899,10 @@ function mkKaynak(v){
 /* kabuğun ilk plan bilgisi radyoyu Görselsiz/Stok'a çekebilir: seçim medyadaysa geri koy */
 function mkKoru(){
   var r=mkRadyo();if(!r)return;
-  if(S.stokHarciyor&&S.stokHarciyor())r.setAttribute('aria-disabled','true');else r.removeAttribute('aria-disabled');
+  var hm=!!(S.stokHarciyor&&S.stokHarciyor()),gn=$('#gorsel-secim .st-gorsel-not')||$('#gorsel-not');
+  if(hm)r.setAttribute('aria-disabled','true');else r.removeAttribute('aria-disabled');
+  /* Faz 5 C-2: harcama sürerken nedeni görsel notu söyler (kabuk MESGUL metni) */
+  if(gn&&gn.id)dby(r,gn.id,hm);
   if(mk.kaynak==='medya'){if(!r.checked){r.checked=true;mkGoster()}}else mk.kaynak=mkSecili();
 }
 function mkBasvuru(){return mk.kaynak==='medya'&&mk.b?SAF.ekBasvuru(mk.b):null}

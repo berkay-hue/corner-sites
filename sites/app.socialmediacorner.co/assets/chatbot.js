@@ -75,6 +75,16 @@ window.smcBotBasla=function(api){
   function ekle(e,c){if(c==null||c===false)return;if(Array.isArray(c)){c.forEach(function(x){ekle(e,x)});return}
     e.appendChild(typeof c==='object'?c:d.createTextNode(String(c)))}
   function bosalt(e){while(e&&e.firstChild)e.removeChild(e.firstChild);return e}
+  /* Faz 5 C-5/C-6: kullanıcı tetiklemediği yeniden çizimde (20 sn yoklama) kap yüksekliği --gm-min ile tutulur, kaydırma yeri korunur */
+  function koruCiz(kap,fn){
+    if(!kap)return fn();
+    var y=window.scrollY,hh=kap.offsetHeight;
+    kap.setAttribute('data-gm-list','');
+    if(hh)kap.style.setProperty('--gm-min',hh+'px');
+    var r=fn();
+    requestAnimationFrame(function(){kap.style.removeProperty('--gm-min');if(window.scrollY!==y)window.scrollTo(0,y)});
+    return r;
+  }
   var SVGNS='http://www.w3.org/2000/svg';
   function sv(tag,at){var e=d.createElementNS(SVGNS,tag);for(var k in at)e.setAttribute(k,String(at[k]));return e}
   var IK={sohbet:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',arti:'M12 5v14M5 12h14',
@@ -85,6 +95,10 @@ window.smcBotBasla=function(api){
   function ikon(ad){var s=sv('svg',{viewBox:'0 0 24 24','class':'cb-ikon','aria-hidden':'true',focusable:'false'});s.appendChild(sv('path',{d:IK[ad]}));return s}
   function sr(t){return h('span',{class:'sr',text:t})}
   var uid=0;function yid(p){return 'cb-'+(p||'x')+'-'+(++uid)}
+  /* Faz 5 C-2: devre dışı düğmeye görünür neden + aria-describedby */
+  function dby(b,id,on){if(!b)return;var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});
+    if(on)l.push(id);if(l.length)b.setAttribute('aria-describedby',l.join(' '));else b.removeAttribute('aria-describedby')}
+  function doluMetin(n){return f(T('Listede en çok {n} öğe olabilir; yenisini eklemek için birini silin.','The list holds up to {n} items; delete one to add another.'),{n:n})}
   function dugme(cls,metin,fn,o){
     var b=h('button',Object.assign({type:'button',class:'btn '+cls},o||{}));
     if(o&&o.ik)b.removeAttribute('ik');
@@ -285,7 +299,7 @@ window.smcBotBasla=function(api){
       var alt=h('div',{class:'cb-sih-alt'});
       if(w.adim>1)alt.appendChild(dugme('btn-cizgi',T('Geri','Back'),function(){w.adim--;ciz(true)}));
       else if(vazgecilir)alt.appendChild(dugme('btn-metin',T('Vazgeç','Cancel'),function(){botYukle(S.bot?S.bot.id:S.botlar[0].id)}));
-      var ana=dugme('btn-ana',w.adim<3?T('İleri','Next'):T('Botu oluştur','Create bot'),function(b){ileri(b)});
+      var ana=dugme('btn-ana',w.adim<3?T('İleri','Next'):T('Botu oluştur','Create bot'),function(b){ileri(b)},{'data-birincil':''});
       alt.appendChild(ana);
       kutu.appendChild(alt);
       if(odak)bas.focus();
@@ -405,6 +419,7 @@ window.smcBotBasla=function(api){
     var ekleB=dugme('btn-cizgi btn-kucuk',T('Ekle','Add'),function(){ekleIt()});
     var sy=h('span',{class:'sayac'});
     var hataEl=h('p',{class:'alan-hata',id:hid});
+    var nid=id+'-dolu',dN=h('p',{class:'ipucu cb-neden',id:nid,hidden:true,text:doluMetin(o.max)});
     function ciz(){
       bosalt(liste);var l=o.al();
       l.forEach(function(v,i){
@@ -417,6 +432,7 @@ window.smcBotBasla=function(api){
       liste.hidden=!l.length;
       sy.textContent=l.length+' / '+o.max;sy.classList.toggle('sayac-uyari',l.length>=o.max);
       var dolu=l.length>=o.max;inp.disabled=dolu;ekleB.setAttribute('aria-disabled',dolu?'true':'false');
+      dN.hidden=!dolu;dby(ekleB,nid,dolu);dby(inp,nid,dolu);
     }
     function ekleIt(){
       var v=o.alanAdi?normAlan(inp.value):inp.value.trim().replace(/\s+/g,' ');
@@ -438,7 +454,7 @@ window.smcBotBasla=function(api){
     ciz();
     var kokE=h('div',{class:'alan-k cb-cip-alan'},h('label',{class:'etiket','for':id,text:o.etiket}),liste,
       h('div',{class:'cb-cip-sira'},inp,ekleB),
-      h('div',{class:'alan-alt'},o.ipucu?h('span',{class:'ipucu',id:iid,text:o.ipucu}):h('span'),sy),hataEl);
+      h('div',{class:'alan-alt'},o.ipucu?h('span',{class:'ipucu',id:iid,text:o.ipucu}):h('span'),sy),dN,hataEl);
     if(o.alan)kaydetAlan(o.alan,inp,hataEl);
     return {kok:kokE,inp:inp,ciz:ciz};
   }
@@ -494,10 +510,12 @@ window.smcBotBasla=function(api){
         var ilk=(S.tas.niyetler||[])[0];
         y.push({etiket:'',hedef:ilk?'n:'+ilk.k:'insan'});o.yaz(y);ciz(y.length-1);
       },{ik:'arti'});
-      if(l.length>=o.max){ekleB.setAttribute('aria-disabled','true')}
+      var bDolu=l.length>=o.max,bNid=yid('bdolu');
+      if(bDolu){ekleB.setAttribute('aria-disabled','true');dby(ekleB,bNid,true)}
       var hataG=h('p',{class:'alan-hata',id:yid('bg')});
       kaydetAlan(o.yol,ekleB,hataG);
       kap.appendChild(h('div',{class:'cb-buton-alt'},ekleB,h('span',{class:'sayac',text:l.length+' / '+o.max})));
+      if(bDolu)kap.appendChild(h('p',{class:'ipucu cb-neden',id:bNid,text:doluMetin(o.max)}));
       kap.appendChild(hataG);
       if(o.onIzle!==false)kap.appendChild(oniz);
       pilCiz(deg);
@@ -699,7 +717,8 @@ window.smcBotBasla=function(api){
       el.appendChild(d.createTextNode(x.m));
       if(x.goster)el.appendChild(dugme('btn-metin btn-kucuk cb-goster',T('Göster','Show'),function(){kaydet(true)}));
     });
-    (R.kaydetler||[]).forEach(function(b){b.setAttribute('aria-disabled',(KZ.ucuyor||!kirli())&&KZ.son!=='eksik'?'true':'false')});
+    (R.kaydetler||[]).forEach(function(b){b.setAttribute('aria-disabled',(KZ.ucuyor||!kirli())&&KZ.son!=='eksik'?'true':'false');
+      if(KZ.ucuyor)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')});
   }
   window.addEventListener('beforeunload',function(e){if(S.bot&&(KZ.ucuyor||kirli())){e.preventDefault();e.returnValue=''}});
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden'&&S.bot&&kirli()&&!KZ.durdu)kaydet(false)});
@@ -725,8 +744,8 @@ window.smcBotBasla=function(api){
     ana.appendChild(R.ust);ana.appendChild(h('div',{class:'cb-serit'},R.mod,R.kota));ana.appendChild(R.sekmeler);ana.appendChild(R.panel);
 
     /* alt kayıt çubuğu (≤768 ve <1100 test düğmesi) */
-    var d1=h('p',{class:'cb-durum',role:'status'});R.durumlar.push(d1);
-    var k1=dugme('btn-ana btn-kucuk',T('Kaydet','Save'),function(){kaydet(true)});R.kaydetler.push(k1);
+    var d1=h('p',{class:'cb-durum',role:'status',id:yid('durum')});R.durumlar.push(d1);
+    var k1=dugme('btn-ana btn-kucuk',T('Kaydet','Save'),function(){kaydet(true)},{'aria-describedby':d1.id,'data-birincil':''});R.kaydetler.push(k1);
     R.testAc=dugme('btn-cizgi btn-kucuk cb-test-ac',T('Test et','Test'),function(b){testCekmeceAc(b)},{ik:'sohbet','aria-haspopup':'dialog'});
     R.altCubuk=h('div',{class:'cb-alt-cubuk'},d1,h('div',{class:'cb-alt-d'},R.testAc,k1));
     ana.appendChild(R.altCubuk);
@@ -766,8 +785,10 @@ window.smcBotBasla=function(api){
     },{ik:'arti','aria-describedby':dolu?limId:null});
     if(dolu)yeniB.setAttribute('aria-disabled','true');
     var akt=anahtar(T('Bot açık','Bot on'),!!b.aktif,function(v){S.tas.aktif=v;degisti()});
-    var k2=dugme('btn-ana cb-kaydet-ust',T('Kaydet','Save'),function(){kaydet(true)});R.kaydetler.push(k2);
-    var limNot=dolu&&S.kota&&S.kota.bot?h('span',{class:'ipucu cb-limit',id:limId,text:f(T('Planında en çok {n} bot','Bot limit on your plan: {n}'),{n:S.kota.bot.limit})}):null;
+    var d2Id=yid('durum');
+    var k2=dugme('btn-ana cb-kaydet-ust',T('Kaydet','Save'),function(){kaydet(true)},{'aria-describedby':d2Id,'data-birincil':''});R.kaydetler.push(k2);
+    var limNot=!dolu?null:limitDolu()?h('span',{class:'ipucu cb-limit',id:limId,text:f(T('Planında en çok {n} bot','Bot limit on your plan: {n}'),{n:S.kota.bot.limit})}):
+      h('span',{class:'ipucu cb-limit',id:limId,text:T('Deneme süren bitti; bot şu an kapalı.','Your trial has ended; the bot is off for now.')});
     var satir1=h('div',{class:'cb-ust-1'},
       h('div',{class:'alan-k cb-bot-alan'},h('label',{class:'etiket','for':selId,text:T('Bot','Bot')}),sel),
       h('div',{class:'cb-yeni'},yeniB),
@@ -777,7 +798,7 @@ window.smcBotBasla=function(api){
       h('span',{text:T('Bu bot planının bot sınırını aştığı için çalışmıyor.','This bot is off because it is over your plan\'s bot limit.')}),
       h('a',{href:PLANLAR,text:T('Planlar','Plans')})));
     R.rozetler=h('div',{class:'cb-rozetler'});
-    var d2=h('p',{class:'cb-durum cb-durum-ust',role:'status'});R.durumlar.push(d2);
+    var d2=h('p',{class:'cb-durum cb-durum-ust',role:'status',id:d2Id});R.durumlar.push(d2);
     R.ust.appendChild(h('div',{class:'cb-ust-2'},R.rozetler,limNot,h('div',{class:'cb-ust-kaydet'},d2)));
     ustGuncelle();
     durumYaz();
@@ -941,7 +962,8 @@ window.smcBotBasla=function(api){
     var hataN=h('p',{class:'alan-hata'});
     R.yeniNiyet=dugme('btn-cizgi cb-yeni-niyet',T('Yeni cevap ekle','Add a reply'),function(){niyetEkle()},{ik:'arti'});
     kaydetAlan('niyetler',R.yeniNiyet,hataN);
-    nk.appendChild(R.yeniNiyet);nk.appendChild(hataN);
+    R.niyetDolu=h('p',{class:'ipucu cb-neden',id:yid('ndolu'),hidden:true,text:doluMetin(SN.NIYET)});
+    nk.appendChild(R.yeniNiyet);nk.appendChild(R.niyetDolu);nk.appendChild(hataN);
     p.appendChild(nk);
     niyetListeCiz();
   }
@@ -983,7 +1005,8 @@ window.smcBotBasla=function(api){
     l.forEach(function(n,i){R.niyetListe.appendChild(niyetKart(i))});
     var say=d.getElementById('cb-niyet-say');if(say)say.textContent=l.length+' / '+SN.NIYET;
     if(!l.length)R.niyetListe.appendChild(h('li',{class:'bos cb-bos-k'},h('p',{text:T('Henüz hazır cevap yok. İlk cevabını ekle; örneğin "Kargo ne zaman gelir?"','No quick replies yet. Add your first one, e.g. "When will my order arrive?"')})));
-    if(R.yeniNiyet)R.yeniNiyet.setAttribute('aria-disabled',l.length>=SN.NIYET?'true':'false');
+    if(R.yeniNiyet){var nDolu=l.length>=SN.NIYET;R.yeniNiyet.setAttribute('aria-disabled',nDolu?'true':'false');
+      if(R.niyetDolu){R.niyetDolu.hidden=!nDolu;dby(R.yeniNiyet,R.niyetDolu.id,nDolu)}}
   }
   function niyetKartYenile(i){
     if(!R.niyetListe)return;var eski=R.niyetListe.children[i];if(!eski)return;
@@ -1006,15 +1029,17 @@ window.smcBotBasla=function(api){
     surukleKur(tut,li,i);
     var adSp=h('span',{class:'cb-niyet-ad',text:n.ad||T('Adsız cevap','Untitled reply')});
     var ozSp=h('span',{class:'cb-niyet-oz',text:niyetOzet(n)});
-    var ac=h('button',{type:'button',class:'cb-niyet-ac',id:bid,'aria-expanded':acik?'true':'false','aria-controls':gid},
+    var ac=h('button',{type:'button',class:'cb-niyet-ac',id:bid,'aria-expanded':acik?'true':'false','aria-controls':acik?gid:null},
       h('span',{class:'cb-niyet-baslik'},adSp,ozSp),ikon(acik?'yukari':'asagi'));
     ac.addEventListener('click',function(){S.acik[n.k]=!S.acik[n.k];niyetKartYenile(i);var x=R.niyetListe.children[i];if(x)x.querySelector('.cb-niyet-ac').focus()});
     var akt=anahtar(f(T('Açık: {a}','On: {a}'),{a:n.ad||T('Adsız cevap','Untitled reply')}),n.aktif!==false,function(v){S.tas.niyetler[i].aktif=v;li.classList.toggle('cb-niyet-kapali',!v);degisti()},{kucuk:true,gizliEtiket:true});
     var yuk=ikonDugme('yukari',T('Yukarı taşı','Move up'),function(){niyetTasi(i,i-1,'.cb-yukari')},'cb-yukari');
     var asg=ikonDugme('asagi',T('Aşağı taşı','Move down'),function(){niyetTasi(i,i+1,'.cb-asagi')},'cb-asagi');
-    if(i===0)yuk.setAttribute('aria-disabled','true');
-    if(i===S.tas.niyetler.length-1)asg.setAttribute('aria-disabled','true');
-    li.appendChild(h('div',{class:'cb-niyet-ust'},tut,ac,h('div',{class:'cb-niyet-d'},akt,yuk,asg)));
+    /* Faz 5 C-2: uçtaki taşı düğmesi kapalıyken nedeni okunur (sr) ve fareyle görünür (title) */
+    var nY=null,nA=null;
+    if(i===0){nY=h('span',{class:'sr',id:yid('ny'),text:T('Zaten en üstte.','Already at the top.')});yuk.setAttribute('aria-disabled','true');dby(yuk,nY.id,true);yuk.title=nY.textContent}
+    if(i===S.tas.niyetler.length-1){nA=h('span',{class:'sr',id:yid('na'),text:T('Zaten en altta.','Already at the bottom.')});asg.setAttribute('aria-disabled','true');dby(asg,nA.id,true);asg.title=nA.textContent}
+    li.appendChild(h('div',{class:'cb-niyet-ust'},tut,ac,h('div',{class:'cb-niyet-d'},akt,yuk,asg,nY,nA)));
     var kHata=h('p',{class:'alan-hata'});
     kaydetAlan(y,ac,kHata);kaydetAlan(y+'.k',ac,kHata);
     li.appendChild(kHata);
@@ -1339,7 +1364,7 @@ window.smcBotBasla=function(api){
     if(S.gelen.secili){konusmaDetayCiz();return}
     var filtreler=[{d:'',ad:T('Tümü','All')},{d:'web',ad:'Web'},{d:'ig',ad:'Instagram'},{d:'devir',ad:T('Devredilen','Handed off')},{d:'okunmamis',ad:T('Okunmamış','Unread')}];
     R.gelenIc.appendChild(segment('cb-filtre',T('Filtre','Filter'),filtreler,S.gelen.filtre,function(v){S.gelen.filtre=v;konusmaListeYukle(false)},{gizli:true}));
-    R.konListe=h('ul',{class:'cb-kon-liste','aria-label':T('Konuşmalar','Conversations'),'aria-busy':'true'});
+    R.konListe=h('ul',{class:'cb-kon-liste','aria-label':T('Konuşmalar','Conversations'),'aria-busy':'true','data-gm-list':''});
     R.gelenIc.appendChild(R.konListe);
     R.konDaha=h('div',{class:'cb-daha'});
     R.gelenIc.appendChild(R.konDaha);
@@ -1359,7 +1384,7 @@ window.smcBotBasla=function(api){
       if(!j.ok){if(!sessiz)hataBildir(j);return}
       S.gelen.liste=devam?S.gelen.liste.concat(j.konusmalar||[]):(j.konusmalar||[]);
       S.gelen.devam=!!j.devam;
-      konusmaListeCiz();
+      if(sessiz)koruCiz(R.konListe,konusmaListeCiz);else konusmaListeCiz();
     });
   }
   function kisiAd(k){return k.ad||(k.kanal==='ig'?T('Instagram kullanıcısı','Instagram user'):T('Ziyaretçi','Visitor'))}
@@ -1386,7 +1411,7 @@ window.smcBotBasla=function(api){
     var geri=dugme('btn-metin cb-geri',T('Konuşmalar','Conversations'),function(){S.gelen.secili=null;S.gelen.detay=null;gelenIcCiz();
       var x=R.konListe&&R.konListe.querySelector('button');if(x)x.focus()},{ik:'geri'});
     R.gelenIc.appendChild(geri);
-    R.detay=h('div',{class:'cb-detay sheet','aria-busy':'true'},h('p',{class:'cb-yukleniyor',text:T('Yükleniyor…','Loading…')}));
+    R.detay=h('div',{class:'cb-detay sheet','aria-busy':'true','data-gm-list':''},h('p',{class:'cb-yukleniyor',text:T('Yükleniyor…','Loading…')}));
     R.gelenIc.appendChild(R.detay);
     if(S.gelen.detay)detayCiz(S.gelen.detay);
     konusmaAc(S.gelen.secili,false);
@@ -1401,7 +1426,7 @@ window.smcBotBasla=function(api){
       S.gelen.detay=j;
       var l=S.gelen.liste.filter(function(x){return x.id===kid})[0];
       if(l&&l.okunmadi&&S.tas.ozet){S.tas.ozet.okunmamis=Math.max(0,(S.tas.ozet.okunmamis||0)-l.okunmadi);l.okunmadi=0;sekmeRozetYenile()}
-      if(!once||!esit(once.mesajlar,j.mesajlar)||!esit(once.konusma,j.konusma))detayCiz(j);
+      if(!once||!esit(once.mesajlar,j.mesajlar)||!esit(once.konusma,j.konusma)){if(sessiz)koruCiz(R.detay,function(){detayCiz(j)});else detayCiz(j)}
     });
   }
   function sekmeRozetYenile(){var a=d.activeElement;sekmeBaslikCiz();if(a&&a.id&&!a.isConnected){var x=d.getElementById(a.id);if(x)x.focus()}}
@@ -1410,7 +1435,7 @@ window.smcBotBasla=function(api){
     var bas=h('div',{class:'cb-detay-bas'},
       h('div',null,h('h3',{text:kisiAd(k)}),h('p',{class:'ipucu',text:(k.kanal==='ig'?'Instagram':'Web')+' · '+zaman(k.created_at,true)+' · '+f(T('{n} mesaj','{n} messages'),{n:k.mesaj_sayisi||(j.mesajlar||[]).length})})));
     var dev=k.devir;
-    var devB=dugme(dev?'btn-cizgi btn-kucuk':'btn-ana btn-kucuk',dev?T('Botu geri aç','Turn the bot back on'):T('Ben devralıyorum','I\'ll take over'),function(b){
+    var devB=dugme('btn-cizgi btn-kucuk',dev?T('Botu geri aç','Turn the bot back on'):T('Ben devralıyorum','I\'ll take over'),function(b){
       var g=api.mesgul(b,T('Kaydediliyor…','Saving…'));
       istek('/gen/bot/'+S.bot.id+'/konusma/'+k.id+'/devir','POST',{devir:!dev}).then(function(r){g();
         if(!r.ok){hataBildir(r);return}
@@ -1499,8 +1524,8 @@ window.smcBotBasla=function(api){
       var sel=h('select',{class:'kutu cb-lead-sel',id:sid,'aria-label':f(T('Durum: {a}','Status: {a}'),{a:x.ad||x.eposta||x.telefon||'lead'})},
         h('option',{value:'yeni',text:T('Yeni','New')}),h('option',{value:'islendi',text:T('İşlendi','Done')}));
       sel.value=x.durum==='islendi'?'islendi':'yeni';
-      sel.addEventListener('change',function(){var v=sel.value,eski=x.durum;sel.disabled=true;
-        istek('/gen/bot/'+S.bot.id+'/lead/'+x.id,'POST',{durum:v}).then(function(r){sel.disabled=false;
+      sel.addEventListener('change',function(){var v=sel.value,eski=x.durum;sel.disabled=true;sel.setAttribute('aria-busy','true');
+        istek('/gen/bot/'+S.bot.id+'/lead/'+x.id,'POST',{durum:v}).then(function(r){sel.disabled=false;sel.removeAttribute('aria-busy');
           if(!r.ok){sel.value=eski;hataBildir(r);return}
           x.durum=v;if(S.tas.ozet){S.tas.ozet.yeni_lead=Math.max(0,(S.tas.ozet.yeni_lead||0)+(v==='yeni'?1:-1))}
           canliDuyur(T('Durum güncellendi','Status updated'))})});
@@ -1704,14 +1729,17 @@ window.smcBotBasla=function(api){
     }
     if(bot&&m.butonlar&&m.butonlar.length){
       var r=h('div',{class:'cb-tel-butonlar'});
+      /* Faz 5 C-2: eski mesajın düğmeleri kapalı; nedeni okunur (sr) ve fareyle görünür (title) */
+      var eskiN=son?null:h('span',{class:'sr',id:yid('tbn'),text:T('Yalnız son mesajın düğmeleri çalışır.','Only the latest message’s buttons work.')});
       m.butonlar.forEach(function(b){
         var url=b.hedef&&b.hedef.indexOf('url:')===0;
         if(url){r.appendChild(h('a',{class:'cb-tel-b',href:b.hedef.slice(4),target:'_blank',rel:'noopener noreferrer',text:b.etiket||b.hedef.slice(4)}));return}
         var x=h('button',{type:'button',class:'cb-tel-b',text:b.etiket||'…'});
-        if(!son)x.setAttribute('aria-disabled','true');
+        if(!son){x.setAttribute('aria-disabled','true');dby(x,eskiN.id,true);x.title=eskiN.textContent}
         x.addEventListener('click',function(){if(S.testMesgul||x.getAttribute('aria-disabled')==='true')return;testGonder({buton:b.hedef},b.etiket||b.hedef)});
         r.appendChild(x);
       });
+      if(eskiN)r.appendChild(eskiN);
       kap.appendChild(r);
     }
     return kap;

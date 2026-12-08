@@ -192,4 +192,91 @@ if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href
 /* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay */
 if(!ust&&$('#hesap-menu')){if(window.smcUye)menuUye(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)menuUye(e.detail)})}
 menuKur();studyoBasla();
+
+/* ---- Faz 5 A-1: sayfada tek birincil eylem (main#icerik). Sıra: görünür .st-uret → [data-birincil] → .btn-ana → formun
+   gönder düğmesi; iletişim kutusu, [hidden]/[aria-hidden]/[inert] atası ya da kutusu olmayan aday ve .btn-ink (Meta bağlantı
+   düğmeleri) seçilmez. İşaret yalnız öznitelik + sınıf (data-ck-birincil, ck-btn--birincil); davranış değişmez, görünüm
+   panel.css'te sabit tutulur. DOM ya da hidden/aria-hidden değişince boşta yeniden hesaplanır. ---- */
+/* data-birincil-yedek: sayfada başka aday yokken (ör. otomatik blog) koyu .btn-ink eylem; Meta bağla düğmelerinde bu işaret yok */
+var BIR_SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type="submit"]','[data-birincil-yedek]'];
+function birincilAday(x){
+  if((x.classList.contains('btn-ink')&&!x.hasAttribute('data-birincil-yedek'))||x.closest('dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert]'))return false;
+  /* kilitli/plan engelli düğme birincil olmaz; meşgul (aria-busy) düğme geçici kilitlidir, işaretini korur */
+  if((x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true')return false;
+  if(x.closest('.cms-kilitli,fieldset[disabled]'))return false;
+  return x.getClientRects().length>0;
+}
+function birincilIsaretle(){
+  var ic=$('main#icerik');if(!ic)return null;
+  var bul=null;
+  for(var i=0;i<BIR_SIRA.length&&!bul;i++)bul=$$(BIR_SIRA[i],ic).filter(birincilAday)[0]||null;
+  $$('[data-ck-birincil]',ic).forEach(function(x){if(x!==bul){x.removeAttribute('data-ck-birincil');x.classList.remove('ck-btn--birincil')}});
+  if(bul&&!bul.hasAttribute('data-ck-birincil')){bul.setAttribute('data-ck-birincil','');bul.classList.add('ck-btn--birincil')}
+  return bul;
+}
+var birPlan=false;
+function birincilPlanla(){
+  if(birPlan)return;birPlan=true;
+  var f=function(){birPlan=false;birincilIsaretle()};
+  if(d.hidden){f();return}
+  if(window.requestIdleCallback)window.requestIdleCallback(f,{timeout:150});else setTimeout(f,0);
+}
+(function(){var ic=$('main#icerik');if(!ic)return;birincilIsaretle();
+  if(window.MutationObserver)new MutationObserver(birincilPlanla).observe(ic,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','disabled','aria-disabled','aria-busy']});
+  window.addEventListener('resize',birincilPlanla);
+})();
+window.smcBirincil=birincilIsaretle;
+
+/* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; palet.js boşta yüklenir, önce basılırsa yüklenince açılır.
+   Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz (TR klavyede Shift+7 olduğundan Shift serbest). ---- */
+var MAC=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
+var palYuk=false;
+function paletYukle(){
+  if(palYuk||window.smcPalet)return;palYuk=true;
+  /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok) */
+  import('/assets/palet.js?v=f10').catch(function(){palYuk=false;window.smcPaletBekle=null});
+}
+function paletAc(o){
+  if(window.smcPalet){window.smcPalet.ac(o);return}
+  window.smcPaletBekle=o||true;paletYukle();
+}
+d.addEventListener('keydown',function(e){
+  if(e.defaultPrevented||e.isComposing||e.keyCode===229)return;
+  var k=e.key,cmd=(e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&(k==='k'||k==='K'),sl=k==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey;
+  if(!cmd&&!sl)return;
+  var P=window.smcPalet;
+  if(P&&P.acikMi()){if(cmd){e.preventDefault();P.kapat()}return}
+  if(e.repeat)return;
+  if(sl){var t=e.target;if(t&&t.nodeType===1&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))return}
+  if(d.querySelector('dialog[open]'))return;
+  e.preventDefault();
+  var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
+});
+if(window.requestIdleCallback)window.requestIdleCallback(paletYukle,{timeout:2000});else setTimeout(paletYukle,1200);
+
+/* menü: Komut paleti (temanın önünde) + A-3 Yoğunluk seçici (temanın hemen ardında; davranış theme.js ckYogunluk'ta) */
+(function(){
+  var m=$('#hesap-menu');if(!m)return;
+  var tm=$('.st-menu-tema',m),son=tm||$('hr',m);
+  if(!$('[data-palet]',m)){
+    var pb=d.createElement('button'),sp=d.createElement('span'),kb=d.createElement('kbd');
+    pb.type='button';pb.className='st-menu-palet';pb.setAttribute('data-palet','');pb.setAttribute('aria-keyshortcuts',MAC?'Meta+K':'Control+K');
+    sp.textContent=T('Komut paleti','Command palette');kb.className='ck-kbd';kb.setAttribute('aria-hidden','true');kb.textContent=MAC?'⌘K':'Ctrl K';
+    pb.appendChild(sp);pb.appendChild(kb);
+    pb.addEventListener('click',function(){paletAc($('#hesap-dugme'))});
+    m.insertBefore(pb,son||null);
+  }
+  var Y=window.ckYogunluk;
+  if(tm&&Y&&typeof Y.sikMi==='function'&&!$('[data-yogunluk-seg]',m)){
+    var k=d.createElement('div'),et=d.createElement('span'),g=d.createElement('div'),sik=!!Y.sikMi();
+    k.className='st-menu-tema st-menu-yogunluk';
+    et.className='st-menu-etiket';et.setAttribute('aria-hidden','true');et.textContent=T('Yoğunluk','Density');
+    g.className='ck-seg ck-seg--tam';g.setAttribute('role','radiogroup');g.setAttribute('aria-label',T('Yoğunluk','Density'));g.setAttribute('data-yogunluk-seg','');
+    [['rahat',T('Rahat','Comfortable'),!sik],['sik',T('Sık','Compact'),sik]].forEach(function(r){
+      var b=d.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',r[2]?'true':'false');b.setAttribute('data-deger',r[0]);b.textContent=r[1];g.appendChild(b)});
+    k.appendChild(et);k.appendChild(g);
+    m.insertBefore(k,tm.nextSibling);
+    if(window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(k);
+  }
+})();
 })();

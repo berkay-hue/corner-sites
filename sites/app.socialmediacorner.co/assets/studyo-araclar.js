@@ -173,7 +173,12 @@ function refineHata(h){
   if(k==='not_ready')return T('Araç henüz açılmadı.','The tool isn’t open yet.');
   return T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.');
 }
-function arMesgul(m){st.mesgul=m;$$('#ar-arac [data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')});var a=$('#ar-arac');if(a)a.setAttribute('aria-busy',m?'true':'false')}
+/* Faz 5 C-2: devre dışı düğmenin görünür nedeni + aria-describedby (öteki kimlikler korunur) */
+function dby(b,id,on){if(!b)return;var v=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});if(on)v.push(id);if(v.length)b.setAttribute('aria-describedby',v.join(' '));else b.removeAttribute('aria-describedby')}
+function nedenP(id,sonra,metin,on){var e=document.getElementById(id);if(!e&&on&&sonra&&sonra.parentNode){e=document.createElement('p');e.id=id;e.className='ipucu st-neden';sonra.parentNode.insertBefore(e,sonra.nextSibling)}if(e){if(on)e.textContent=metin;e.hidden=!on}return e}
+var MESGUL_NEDEN=T('Önceki istek sürüyor.','The previous request is still running.');
+function arMesgul(m,btn){st.mesgul=m;var a=$('#ar-arac'),nid='ar-mesgul-neden';nedenP(nid,a,MESGUL_NEDEN,m);$$('#ar-arac [data-op]').forEach(function(b){if(m)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');dby(b,nid,m);b.removeAttribute('aria-busy')});
+  if(a)a.setAttribute('aria-busy',m?'true':'false');var sm=a&&a.querySelector('summary');if(sm){dby(sm,nid,m);if(!m)sm.removeAttribute('aria-busy')}if(m&&btn)btn.setAttribute('aria-busy','true')}
 function refine(op,ton,btn){
   if(st.mesgul||!aktif())return;
   if(st.duzen)duzenBitir();
@@ -191,7 +196,7 @@ function refine(op,ton,btn){
   sesEkle(q);
   /* sunucu refine toplamı 3.400 karakter (metin + konuşma + marka sesi); aşarsa istek atmadan söyle, hak düşmez */
   if(uz(t)+uz(q.say||'')+sesBoy(q.voice)>3400){not(T('Marka sesiyle birlikte metin çok uzun; biraz kısaltıp tekrar dene.','Together with your brand voice the text is too long; shorten it a little and try again.'),'hata');return}
-  arMesgul(true);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
+  arMesgul(true,btn);not(RMESAJ[op][0]);S.durum(RMESAJ[op][0]);
   var tm=$('#ar-tm');if(tm)tm.open=false;
   S.refine(q).then(function(r){
     arMesgul(false);

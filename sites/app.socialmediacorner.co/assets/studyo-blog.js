@@ -446,6 +446,9 @@ function vidKutu(){
   k.appendChild(el('p','bl-mp4-bilgi',T('Bu sekmede kal; video gerçek zamanlı kaydediliyor.','Stay on this tab; the video is recorded in real time.')));
   ar.parentNode.insertBefore(k,ar.nextSibling);return k;
 }
+/* Faz 5 C-2: meşgul düğmeyi görünür ilerleme kutusuna bağla */
+function dby(b,id,on){if(!b)return;var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});
+  if(on)l.push(id);if(l.length)b.setAttribute('aria-describedby',l.join(' '));else b.removeAttribute('aria-describedby')}
 function mp4Yap(b){
   if(!st.md||vid.ac||b.getAttribute('aria-disabled')==='true')return;
   if(!window.SmcMotor||typeof SmcMotor.exportVideo!=='function'){not(T('Video aracı yüklenemedi; sayfayı yenileyip tekrar dene.','The video tool didn’t load; refresh the page and try again.'),'hata');return}
@@ -454,8 +457,8 @@ function mp4Yap(b){
   var ac=window.AbortController?new AbortController():{signal:null,abort:function(){}};vid.ac=ac;
   var k=vidKutu(),pr=k&&$('#bl-mp4-pr'),yz=k&&$('.bl-mp4-yuzde',k);
   function yuzde(x){var v=Math.max(0,Math.min(100,Math.round(x*100)));if(pr)pr.value=v;if(yz)yz.textContent=v+'%'}
-  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');if(k)k.hidden=true}
-  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');yuzde(0);if(k)k.hidden=false;
+  function bit(){vid.ac=null;S.mesgulAyar('mp4',false);b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy');dby(b,'bl-mp4',false);if(k)k.hidden=true}
+  S.mesgulAyar('mp4',true);b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true');if(k)dby(b,'bl-mp4',true);yuzde(0);if(k)k.hidden=false;
   not(T('Video hazırlanıyor…','Preparing the video…'));
   blogProje().then(function(p){
     if(ac.signal&&ac.signal.aborted)throw {name:'AbortError'};

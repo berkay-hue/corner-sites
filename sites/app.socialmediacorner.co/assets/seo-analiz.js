@@ -113,8 +113,10 @@ function hataGoster(bilgi){
     if(k==='llm_fail'&&typeof e.charged==='boolean')m+=' '+hakNotu(e)}
   $('#sa-hata-b').textContent=b;$('#sa-hata-m').textContent=m;
   var a=$('#sa-hata-a');a.textContent='';
-  if(tekrar){var t=el('button','btn btn-ana',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
-  aks.forEach(function(x){var l=el('a','btn '+(x[3]?'btn-ana':'btn-cizgi'),x[1]);l.href=x[2];a.appendChild(l)});
+  /* Faz 5 C-3: görünümde tek btn-ana. "Tekrar dene" formdaki Analiz et ile aynı işi yapar (çizgi); bağlantılardan yalnız ilk birincil olan dolu */
+  if(tekrar){var t=el('button','btn btn-cizgi',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
+  var birincil=false;
+  aks.forEach(function(x){var ana=x[3]&&!birincil,l=el('a','btn '+(ana?'btn-ana':'btn-cizgi'),x[1]);if(ana){birincil=true;l.setAttribute('data-birincil','')}l.href=x[2];a.appendChild(l)});
   if(k==='bad_url'){var dz=el('button','btn btn-cizgi',T('Adresi düzelt','Edit the address'));dz.type='button';dz.addEventListener('click',function(){inp.focus();inp.select()});a.appendChild(dz)}
   goster('hata');var h=$('#sa-hata-b');try{h.focus({preventScroll:true})}catch(x){}
   hata.scrollIntoView&&hata.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}

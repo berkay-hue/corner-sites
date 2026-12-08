@@ -477,3 +477,5 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
   .cb-ust::before{background:Canvas}
   .cb-kok :focus-visible,.cb-cekmece :focus-visible,.cb-anahtar-g:focus-visible+.cb-anahtar-iz,.cb-radyo-kart input:focus-visible+label,.cb-kok .segment .secim input:focus-visible+label{outline:2px solid Highlight;outline-offset:2px}
 }
+/* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
+[data-gm-list]{min-height:var(--gm-min,auto)}
