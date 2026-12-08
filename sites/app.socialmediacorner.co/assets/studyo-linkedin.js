@@ -105,6 +105,7 @@ var SAF=(function(){
 })();
 if(typeof window!=='undefined')window.SmcLiSaf=SAF;
 var S=window.Studyo;if(!S)return;
+(function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var d=document,T=S.T,$=S.$,$$=S.$$,el=S.el,EN=S.dil()==='en';
 var KAT=210,LI_MAX=3000;
 var ACI={hikaye:T('Hikâye','Story'),liste:T('Liste','List'),gorus:T('Görüş','Opinion')};

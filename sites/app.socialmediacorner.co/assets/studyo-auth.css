@@ -26,9 +26,6 @@
 .au-liste li{display:grid;align-content:start;gap:var(--s2);padding:var(--s3);border:1px solid var(--sahne-cizgi);border-radius:var(--r-l);background:var(--sahne-yuzey);color:var(--sahne-ink);font:var(--t-13);font-weight:var(--ck-fw-orta)}
 .au-tik{display:grid;place-items:center;flex:none;width:var(--s5);height:var(--s5);border-radius:var(--r-6);background:var(--au-tik);color:var(--sahne-accent)}
 .au-tik .ikon{width:var(--ikon-s);height:var(--ikon-s);stroke-width:2.5}
-.au-dene{color:var(--sahne-ink2);font:var(--t-13)}
-.au-dene a{display:inline-block;padding:var(--s3) 0;margin:calc(0px - var(--s3)) 0;color:var(--sahne-ink);font-weight:var(--ck-fw-kalin);text-decoration:underline;text-underline-offset:3px}
-.au-dene a:hover{color:var(--sahne-accent)}
 
 /* ---- sağ sütun ---- */
 .au-sag{display:flex;flex-direction:column;min-width:0;min-height:100vh;min-height:100dvh;background:var(--bg)}
@@ -83,16 +80,6 @@
 .au-govde .au-kart .au-uye-cta>.btn{width:auto;min-height:var(--s-px36);padding:0 var(--s3b);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .au-uye-cta>.ipucu{grid-column:1/-1;margin:0;color:var(--ink3);font:var(--t-12)}
 
-/* kayıt: deneme özeti kartı */
-.au-uye{display:grid;gap:var(--s2);align-content:start;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.au-uye-bas{color:var(--ink);font:var(--t-13);font-weight:var(--ck-fw-kalin)}
-.au-uye-liste{display:grid;gap:var(--s1b);margin:0;padding:0;list-style:none}
-.au-uye-liste li{display:grid;grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2);align-items:start;color:var(--ink2);font:var(--t-13)}
-.au-uye .au-tik{width:var(--ikon-m);height:var(--ikon-m);margin-top:1px;border-radius:var(--r-5);background:var(--accent-soft);color:var(--accent-strong)}
-.au-uye .au-tik .ikon{width:var(--ikon-s);height:var(--ikon-s);stroke-width:2.5}
-.au-uye-not{margin:0;font:var(--t-12-o)}
-.au-uye-not .bag{min-height:var(--s6)}
-
 /* kapalı / hata / doğrulama durumları: ortalanmış simge + başlık */
 .au-durum{justify-items:center;gap:var(--s4);text-align:center}
 .au-durum>.ekran-bas{justify-items:center}
@@ -113,12 +100,6 @@
   body:has(>.bant:not([hidden])) .au-sol{padding-bottom:var(--s-px68)}
   body:has(>.bant:not([hidden])) .au-ana{min-height:calc(100dvh - var(--au-ust) - var(--s6b))}
 }
-@media (min-width:1240px){
-  .au-ana>section:has(.au-uye){max-width:calc(var(--au-kart-en) + var(--au-yan-en) + var(--s7))}
-  .au-kart:has(>.au-uye){grid-template-columns:minmax(0,var(--au-kart-en)) minmax(0,var(--au-yan-en));column-gap:var(--s7)}
-  .au-kart:has(>.au-uye)>*{grid-column:1}
-  .au-kart:has(>.au-uye)>.au-uye{grid-column:2;grid-row:1/span 3;align-self:start;margin-top:var(--s1)}
-}
 @media (min-width:900px) and (max-width:1099px){
   .au-sol{padding:var(--s7)}
   .au-slogan{font-size:var(--ck-fs-24);line-height:var(--ck-lh-24)}
@@ -138,8 +119,10 @@
   .au-sag{min-height:0}
   .au-ust{position:absolute;top:0;right:var(--s2);gap:var(--s0);min-height:var(--s9);padding:0;--ck-focus:var(--sahne-odak);--focus:var(--ck-focus)}
   .au-ust .st-ust-link,.au-ust .st-ikon-d{color:var(--sahne-ink)}
-  .au-ust .st-ust-link:hover,.au-ust .st-ikon-d:hover{background:var(--renk-sahne-ink-12);color:var(--sahne-ink)}
-  .au-ana{justify-content:flex-start;padding:var(--s7) var(--s4) var(--s8)}
+  .au-ust .st-ust-link:hover{background:var(--renk-sahne-ink-12);color:var(--sahne-ink)}
+  /* Faz 9 CLS: ekran bölümü JS ile açılana dek ana alan kısa kalıyor, alt bilgi görünür alanda doğup aşağı itiliyordu (0,21);
+     ana alan en az bir ekran boyu → alt bilgi katlamanın altında başlar, açılışta görünür kayma olmaz. */
+  .au-ana{justify-content:flex-start;min-height:calc(100vh - var(--s9));min-height:calc(100dvh - var(--s9));padding:var(--s7) var(--s4) var(--s8)}
   .au-alt .alt-ic{padding-left:var(--s4);padding-right:var(--s4)}
 }
 @media (max-width:768px){
@@ -147,7 +130,7 @@
   .au-govde .au-form .sira>.goster{min-height:var(--s-px36)}
   .au-govde .au-form .onay{min-height:var(--dokunma);padding:var(--s2) 0;align-items:center}
   .au-govde .au-form .alan-bag{top:calc(0px - var(--s2b))}
-  .au-govde .au-form .alan-bag .bag,.au-kart>.alt-gecis .bag,.au-uye-not .bag{min-height:var(--dokunma)}
+  .au-govde .au-form .alan-bag .bag,.au-kart>.alt-gecis .bag{min-height:var(--dokunma)}
   .au-govde .au-kart .au-uye-cta>.btn{min-height:var(--dokunma)}
   .au-govde .au-form .alt-sira>.btn{min-height:var(--dokunma)}
 }
@@ -157,7 +140,7 @@
 
 @media (forced-colors:active){
   .au-sol{border-right:1px solid CanvasText}
-  .au-tik,.au-liste li,.au-etiket,.au-uye{border:1px solid CanvasText}
+  .au-tik,.au-liste li,.au-etiket{border:1px solid CanvasText}
   .au-etiket::before{background:CanvasText}
 }
 @media (forced-colors:active) and (max-width:899px){
@@ -167,24 +150,9 @@
 /* Stüdyo ana sayfa kartı (studyo.css + panel.css arasında yüklenir; .au-govde değişkenlerine bağlı değil) */
 .uy-kart{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--g2) var(--g4);align-items:center;max-width:var(--s-px1240);margin:0 0 var(--g3);padding:var(--g3) var(--g4);border:1px solid var(--renk-uy-kenar);border-radius:var(--r-xl);background:var(--accent-soft);color:var(--ink)}
 .uy-kart[hidden],.uy-kart [hidden]{display:none}
-.uy-metin{display:grid;gap:var(--s2);min-width:0}
-.uy-etiket{color:var(--accent-strong);font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-ust);text-transform:uppercase}
 .uy-kart h2{color:var(--ink);font:var(--t-20-k);letter-spacing:var(--ls-n01)}
-.uy-liste{display:flex;flex-wrap:wrap;gap:var(--s2) var(--g3);margin:var(--s1) 0 0;padding:0;list-style:none}
-.uy-liste li{display:flex;align-items:center;gap:var(--s2);color:var(--ink);font:var(--t-14-o)}
-.uy-tik{display:grid;place-items:center;flex:none;width:var(--ikon-m);height:var(--ikon-m);border-radius:50%;background:var(--surface);color:var(--accent-strong)}
-.uy-tik .ikon{width:var(--ikon-s);height:var(--ikon-s);stroke-width:2.5}
-.uy-eylem{display:grid;justify-items:center;gap:var(--s2);min-width:var(--s-px200)}
-.uy-eylem .btn{white-space:nowrap}
-.uy-yakin{max-width:28ch;color:var(--ink2);font:var(--f-ipucu);text-align:center}
-.uy-plan{font:var(--f-ipucu);font-weight:var(--ck-fw-kalin)}
 @media (max-width:899px){
   .uy-kart{grid-template-columns:minmax(0,1fr);padding:var(--g3)}
-  .uy-liste{display:grid}
-  .uy-eylem{justify-items:stretch;min-width:0}
-  .uy-eylem .btn{white-space:normal}
-  .uy-yakin{max-width:none;text-align:left}
-  .uy-plan{justify-self:start}
 }
 @media (max-width:520px){
   .uy-kart{gap:var(--g2);margin-bottom:var(--g2);padding:var(--g2)}
@@ -192,20 +160,11 @@
 }
 @media (forced-colors:active){
   .uy-kart{border-color:CanvasText}
-  .uy-tik{border:1px solid CanvasText}
 }
 
 /* Stüdyo ana sayfa üyelik kartı: yeni kart dili (12 px köşe, 1 px çizgi, beyaz yüzey) */
 .uy-kart{max-width:none;gap:var(--s3) var(--g3);margin:0 0 var(--g2);padding:var(--s4) var(--g2);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.uy-metin{gap:var(--s1b)}
-.uy-etiket{font:var(--t-12);font-weight:var(--ck-fw-kalin);letter-spacing:var(--ls-p06)}
 .uy-kart h2{font:var(--t-16-k);letter-spacing:var(--ls-n01)}
-.uy-liste{gap:var(--s1b) var(--g2);margin-top:var(--s0)}
-.uy-liste li{gap:var(--s1b);color:var(--ink2);font:var(--t-13)}
-.uy-tik{width:var(--ikon-m);height:var(--ikon-m);border-radius:var(--r-5);background:var(--accent-soft)}
-.uy-tik .ikon{width:var(--ikon-s);height:var(--ikon-s)}
-.uy-eylem{min-width:var(--s-px180)}
-@media (max-width:899px){.uy-eylem{min-width:0}}
 
 /* ==== Faz 7 B1: kimlik sayfalarında dokunmatik hedef ≥ 44 px (yalnız boyut ve yerleşim; sınıf, metin, sıra, işleyici aynı).
    "Şifremi unuttum" dokunmatikte etiket satırından kutunun altına iner: 44 px yükseklik etiket satırında kutunun üstüne binerdi.
@@ -213,7 +172,6 @@
    Tuzak alan (.sr içindeki gizli kutu) 1 px'e iner: zaten görünmez, ölçüm onu dokunma hedefi saymasın. ==== */
 @media (pointer:coarse){
   .au-govde .au-logo{justify-content:center;min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
-  .au-govde .au-dene a{min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
   .au-govde .au-form .sira>.goster{top:0;right:0;height:100%;min-height:var(--hedef,var(--dokunma))}
   .au-govde .au-form .alan-bag{position:static;display:flex;justify-content:flex-end}
   .au-govde .au-form .alan-bag .bag,.au-govde .au-kart>.alt-gecis .bag,.au-govde .au-form #k-ai-bag>.bag{display:inline-flex;align-items:center;min-height:var(--hedef,var(--dokunma));margin:0;padding:0;vertical-align:middle}

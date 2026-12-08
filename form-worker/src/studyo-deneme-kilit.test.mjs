@@ -73,13 +73,14 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f13", "studyo-kabuk.js": "f12", "hak-cip.js": "f11", "studyo-araclar.js": "f10", "studyo-araclar.css": "f10", "studyo-kurgu.js": "f10", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f9", "studyo-linkedin.js": "f11", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f14", "ust-hesap.js": "f13", "studyo-hesap.css": "f11",
-    "panel.css": "f13", "studyo-kuyruk.css": "f12", "studyo-linkedin.css": "f10", "theme.js": "f13", "smc-admin.css": "f12",
-    "tokens.css": "f11", "studyo-auth.css": "f12", "smc-hesap.css": "f12", "chatbot.js": "f12", "chatbot.css": "f12", "cms.js": "f12", "seo-analiz.js": "f14",
-    "studyo-kuyruk.js": "f13", "studyo-video.css": "f11", "studyo-gorsel.css": "f12", "smc-admin.js": "a26", "smc-app.css": "f3",
-    "cms.css": "f12", "fiyat-plan.css": "f11", "seo-analiz.css": "f12", "studyo-blog.css": "f11",
+    "studyo.css": "f14", "studyo-kabuk.js": "f13", "hak-cip.js": "f12", "studyo-araclar.js": "f11", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f11", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo-blog.js": "f10", "studyo-linkedin.js": "f12", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f15", "ust-hesap.js": "f13", "studyo-hesap.css": "f12",
+    "panel.css": "f14", "studyo-kuyruk.css": "f13", "studyo-linkedin.css": "f11", "theme.js": "f14", "smc-admin.css": "f12",
+    "tokens.css": "f12", "studyo-auth.css": "f13", "smc-hesap.css": "f12", "chatbot.js": "f13", "chatbot.css": "f12", "cms.js": "f12", "seo-analiz.js": "f15",
+    "studyo-kuyruk.js": "f14", "studyo-video.css": "f12", "studyo-gorsel.css": "f12", "smc-admin.js": "a27", "smc-app.css": "f4",
+    "cms.css": "f12", "fiyat-plan.css": "f11", "seo-analiz.css": "f12", "studyo-blog.css": "f12",
+    "panel.js": "f14", "boot.css": "f1", "studyo-kurgu.css": "f1", "studyo-kurgu-ses.js": "f1", "studyo-kurgu-ek.js": "f1", "studyo-kuyruk-ornek.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -113,11 +114,19 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["smc-admin.css"], 1);
   assert.equal(sayi["tokens.css"], hepsi);
   assert.equal(sayi["smc-app.css"], 5);
+  /* Faz 9: boot.css her sayfada; panel.js her sayfada gövdenin ilk çocuğu, async (1/sayfa, oluşturmayı bloklamaz); Kurgu ve kuyruk örnek modülleri */
+  assert.equal(sayi["boot.css"], hepsi);
+  assert.equal(sayi["panel.js"], hepsi);
+  for (const p of htmller()) assert.match(readFileSync(p, "utf8"), /<body[^>]*>\n<script src="\/assets\/panel\.js\?v=[A-Za-z0-9]+" async><\/script>/, `${p.slice(APP.length)}: panel.js gövdenin ilk çocuğu ve async değil`);
+  assert.equal(sayi["studyo-kurgu.css"], 4);
+  assert.equal(sayi["studyo-kurgu-ses.js"], 4);
+  assert.equal(sayi["studyo-kurgu-ek.js"], 4);
+  assert.equal(sayi["studyo-kuyruk-ornek.js"], 2);
   /* JS içine gömülü sürümler HTML'dekiyle aynı: panel.js → panel.css, theme.js → panel.js (tek enjeksiyon, sürümlü) */
   const PANEL = oku("assets/panel.js"), TEMA = oku("assets/theme.js");
   assert.deepEqual(PANEL.match(/\/assets\/panel\.css[^'"]*/g), ["/assets/panel.css", "/assets/panel.css?v=" + beklenen["panel.css"]]);
   assert.ok(PANEL.includes(`link[rel="stylesheet"][href^="/assets/panel.css"]`));
-  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=" + beklenen["theme.js"]]);
+  assert.deepEqual(TEMA.match(/\/assets\/panel\.js[^'"]*/g), ["/assets/panel.js", "/assets/panel.js?v=" + beklenen["panel.js"]]);
   assert.ok(TEMA.includes(`document.querySelector('script[src^="/assets/panel.js"]')`));
 });
 

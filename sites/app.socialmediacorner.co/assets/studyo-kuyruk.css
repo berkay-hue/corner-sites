@@ -33,11 +33,6 @@
 .kq-panel{min-width:0}
 .kq-panel h2{margin:0;font:var(--t-16-k);color:var(--ink)}
 .kq-panel p{margin:0}
-.kq-kapi-ikon{box-sizing:border-box;width:var(--s8);height:var(--s8);padding:var(--s2b);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--yuzey-2);color:var(--ink3)}
-/* kapı: ortalanmış dar boş durum kartı */
-.kq-kapi{display:grid;justify-items:center;gap:var(--s3);max-width:35rem;margin-left:max(0px,calc((min(100%,var(--st-icerik-orta)) - var(--s-rem35)) / var(--k-2)));padding:var(--s7) var(--s5);text-align:center}
-.kq-kapi>p{max-width:46ch;color:var(--ink2);font:var(--t-13)}
-.kq-kapi .alt-sira{justify-content:center}
 /* yakında: tek kart — başlık, bir paragraf, iki düğme */
 .kq-yakinda{display:grid;justify-items:start;gap:var(--s3);padding:var(--s5)}
 .kq-panel-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
@@ -324,7 +319,7 @@
   .kq-gun>.kq-gune-ekle{grid-column:2;grid-row:1}
   .kq-cipler{grid-template-columns:minmax(0,1fr)}
   .kq-cip{min-height:var(--dokunma)}
-  .kq-bos,.kq-durum-kutu,.kq-kapi{padding:var(--s6) var(--s4)}
+  .kq-bos,.kq-durum-kutu{padding:var(--s6) var(--s4)}
   .kq-yakinda{padding:var(--s4)}
   .kq-gs-satir{min-height:var(--dokunma)}
   .kq-gs-filtre button{min-height:var(--dokunma)}

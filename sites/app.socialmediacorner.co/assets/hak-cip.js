@@ -5,6 +5,7 @@
    (smcHak.hazir ise doğrudan smcHak.son okunur). */
 (function(){'use strict';
 var d=document,k=d.getElementById('hak-k'),p=d.getElementById('hak'),y=d.getElementById('hak-yazi'),bl=d.getElementById('hak-balon');
+if(p)p.setAttribute('data-ck-perf-disla',''); /* Faz 9: hak hapı INP ölçümünde tıklanmaz */
 var EN=(d.documentElement.lang||'').slice(0,2)==='en';function T(a,b){return EN?b:a}
 var meta=d.querySelector('meta[name="api-base"]'),API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
