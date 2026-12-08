@@ -58,7 +58,7 @@ function alanHata(m){if(!uHata)return;uHata.textContent=m||'';uHata.hidden=!m;in
 
 /* ---- ilerleme ---- */
 var ADIM_SN=[0,3,8,16],t0=0,tik=null;
-function goster(k){yuk.hidden=k!=='yuk';hata.hidden=k!=='hata';sonuc.hidden=k!=='sonuc'}
+function goster(k){yuk.hidden=k!=='yuk';hata.hidden=k!=='hata';sonuc.hidden=k!=='sonuc';btn.classList.toggle('sa-uret-ikincil',k==='sonuc')}
 function ilerle(){
   var sn=(Date.now()-t0)/1000,lis=yuk.querySelectorAll('.sa-adimlar li'),aktif=0;
   for(var i=0;i<ADIM_SN.length;i++)if(sn>=ADIM_SN[i])aktif=i;

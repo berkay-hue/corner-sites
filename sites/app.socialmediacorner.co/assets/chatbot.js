@@ -53,6 +53,8 @@ window.smcBotBasla=function(api){
     {d:'gelen',ad:T('Gelen','Inbox')},{d:'istatistik',ad:T('İstatistik','Stats')}];
   var PLANLAR=EN?'/en/pricing':'/fiyatlar';
   var BAGLANTILAR=EN?'/en/hesap/connections':'/hesap/baglantilar';
+  /* Bağlı hesaplar sayfasına giden tek düğme yapıcısı (B1) */
+  function bagDugme(metin){return h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:metin})}
   var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
   var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
   /* web pencereciği aylık AI payı; sunucu form-worker/src/chatbot.js BOT_WEB.PAY / botWebPay ile aynı (kota.web gelirse o kullanılır) */
@@ -252,16 +254,15 @@ window.smcBotBasla=function(api){
         a.inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ileri()}});
       }else if(w.adim===2){
         bas.textContent=w.mod==='ai'?T('AI neye dayanarak cevap versin?','What should the AI answer from?'):T('Hazır cevaplarla nasıl başlayalım?','How should we start your quick replies?');
-        if(w.mod!=='ai'||true){
-          var sg=h('fieldset',{class:'secim-grup'},h('legend',{text:w.mod==='ai'?T('Yedek hazır cevaplar','Backup quick replies'):T('Başlangıç','Starting point')}));
-          var ss=h('div',{class:'cb-kartlar'});
-          [{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
-           {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}].forEach(function(o){
-            ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d}));
-          });
-          sg.appendChild(ss);kutu.appendChild(sg);
-          if(w.mod==='ai')kutu.appendChild(h('p',{class:'ipucu',text:T('AI modunda bu cevaplar, AI kotası dolarsa yedek olarak kullanılır.','In AI mode these replies are used as a backup when your AI quota runs out.')}));
-        }
+        /* başlangıç şablonu her iki modda sorulur (AI modunda yedek hazır cevaplar olarak) */
+        var sg=h('fieldset',{class:'secim-grup'},h('legend',{text:w.mod==='ai'?T('Yedek hazır cevaplar','Backup quick replies'):T('Başlangıç','Starting point')}));
+        var ss=h('div',{class:'cb-kartlar'});
+        [{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
+         {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}].forEach(function(o){
+          ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d}));
+        });
+        sg.appendChild(ss);kutu.appendChild(sg);
+        if(w.mod==='ai')kutu.appendChild(h('p',{class:'ipucu',text:T('AI modunda bu cevaplar, AI kotası dolarsa yedek olarak kullanılır.','In AI mode these replies are used as a backup when your AI quota runs out.')}));
         if(w.mod!=='hazir'){
           var b=alanKutu({etiket:T('Bilgi tabanı','Knowledge base'),tur:'textarea',deger:w.bilgi,max:SN.BILGI,binlik:true,
             yer:T('Ürünlerin, fiyatların, kargo ve iade koşulların, çalışma saatlerin…','Your products, prices, shipping and returns, opening hours…'),
@@ -822,8 +823,7 @@ window.smcBotBasla=function(api){
     if(k.deneme_bitti)uy=[T('Deneme süren bitti; bot şu an kapalı.','Your trial has ended; the bot is off for now.'),'hata'];
     else if(k.uyari==='dolu')uy=[T('AI cevap hakkın doldu; bot şimdilik hazır cevaplarla ve geri dönüş mesajıyla cevap veriyor.','Your AI replies are used up; the bot answers with quick replies and the fallback message for now.'),'uyari'];
     else if(k.uyari==='az')uy=[T('AI cevap hakkın azalıyor.','You are running low on AI replies.'),'bilgi'];
-    if(uy)R.kota.appendChild(h('div',{class:'bildirim bildirim-'+uy[1]+' cb-kota-uyari'},h('p',{text:uy[0]}),
-      uy[1]!=='bilgi'||true?h('a',{class:'btn btn-cizgi btn-kucuk',href:PLANLAR,text:T('Planlar','Plans')}):null));
+    if(uy)R.kota.appendChild(h('div',{class:'bildirim bildirim-'+uy[1]+' cb-kota-uyari'},h('p',{text:uy[0]})));
   }
   function modCiz(){
     bosalt(R.mod);
@@ -1273,9 +1273,9 @@ window.smcBotBasla=function(api){
     if(!S.igAcik&&dur!=='aktif'&&dur!=='hazir')dur=dur==='bagli_degil'||dur==='izin_yok'||dur==='baska_botta'?dur:'yakinda';
     if(dur==='yakinda'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('uyari'),h('p',{text:T('Instagram DM yakında: Meta onayı bekleniyor.','Instagram DMs are coming soon: waiting for Meta approval.')})));return}
     if(dur==='bagli_degil'){R.igKap.appendChild(h('div',{class:'cb-not'},h('p',{text:T('Önce Instagram hesabını bağla.','Connect your Instagram account first.')}),
-      h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Instagram\'ı bağla','Connect Instagram')})));return}
+      bagDugme(T('Instagram\'ı bağla','Connect Instagram'))));return}
     if(dur==='izin_yok'){R.igKap.appendChild(h('div',{class:'cb-not'},ikon('uyari'),h('p',{text:T('Mesaj izni yok; Instagram\'ı yeniden bağla.','No messaging permission; reconnect Instagram.')}),
-      S.igAcik?dmIzniDugme():null,h('a',{class:'btn btn-cizgi btn-kucuk',href:BAGLANTILAR,text:T('Bağlı hesaplar','Connected accounts')})));return}
+      S.igAcik?dmIzniDugme():null,bagDugme(T('Bağlı hesaplar','Connected accounts'))));return}
     if(dur==='baska_botta'){var bb=ig.baska_bot||{};R.igKap.appendChild(h('div',{class:'cb-not'},
       h('p',{text:f(T('{h} şu an “{a}” botunda.','{h} is currently on the “{a}” bot.'),{h:hes||'Instagram',a:bb.ad||'?'})}),
       bb.id?dugme('btn-cizgi btn-kucuk',T('O bota git','Go to that bot'),function(){botYukle(bb.id)}):null));return}

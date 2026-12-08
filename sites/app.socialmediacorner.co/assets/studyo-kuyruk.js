@@ -104,6 +104,8 @@
   var YOL = EN
     ? { giris: '/en/hesap/login', baglanti: '/en/hesap/connections', masa: '/en/', gecmis: '/en/hesap/history' }
     : { giris: '/hesap/giris', baglanti: '/hesap/baglantilar', masa: '/', gecmis: '/hesap/gecmis' };
+  /* Bağlı hesaplar sayfasına giden tek bağlantı yapıcısı (B1) */
+  function bagLink(tr, en) { return h('a', { href: YOL.baglanti, text: L(tr, en) }); }
 
   function uzunluk(s) { return Array.from(String(s == null ? '' : s)).length; }
   function rozet(state) { return h('span', { class: 'rozet ' + (DURUM_ROZET[state] || ''), text: DURUM_AD[state] || state }); }
@@ -728,15 +730,16 @@
   }
 
   /* ---- Üst çubuk: görünüm sekmeleri ---- */
-  function ustCubuk(aktif) {
+  /* bos: kuyruk boşken "Geçmişten seç" yalnız boş durum kartında durur; tek birincil düğme kalır */
+  function ustCubuk(aktif, bos) {
     function sekme(ad, q, metin) {
       return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, text: metin });
     }
     return h('div', { class: 'kq-ust' }, [
       h('nav', { class: 'kq-sekmeler', 'aria-label': L('Görünüm', 'View') }, [sekme('liste', 'liste', L('Liste', 'List')), sekme('takvim', 'takvim', L('Takvim', 'Calendar'))]),
       h('div', { class: 'kq-ust-eylem' }, [
-        h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
-        h('a', { class: 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
+        bos ? null : h('a', { class: 'btn btn-cizgi', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
+        h('a', { class: bos ? 'btn btn-cizgi' : 'btn btn-ana', href: lnk('yeni'), text: L('Gönderi ekle', 'Add a post') })
       ])
     ]);
   }
@@ -801,7 +804,7 @@
   }
   function listeGoster(jobs) {
     bosalt(kok);
-    kok.appendChild(ustCubuk('liste'));
+    kok.appendChild(ustCubuk('liste', !jobs.length));
     if (!jobs.length) return bitti(bosGoster());
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Planlanan gönderiler', 'Scheduled posts') });
     kok.appendChild(b);
@@ -1158,7 +1161,7 @@
             : kod === 'platform' ? hataMetni('platform')
             : L('TikTok hesap bilgisi şu an alınamadı. Taslağı kaydedebilirsin; onaydan önce yeniden dene.', 'The TikTok account details could not be loaded right now. You can save the draft; try again before approving.');
           var yeniden = !bag && kod !== 'platform' ? h('button', { type: 'button', class: 'btn btn-metin', text: L('Yeniden dene', 'Try again'), onclick: function () { ttYuklendi = false; ttYukle(); } }) : null;
-          add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [tx, ' ', bag ? h('a', { href: YOL.baglanti, text: L('Bağlı hesaplar', 'Connected accounts') }) : yeniden]));
+          add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [tx, ' ', bag ? bagLink('Bağlı hesaplar', 'Connected accounts') : yeniden]));
           return;
         }
         var cr = d.creator;
@@ -1356,7 +1359,7 @@
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
         var izinsiz = son && son.status === 403 && kod === 'forbidden';
         add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [formHataMetni(son, kod) + kodEk(kod), bagla ? ' ' : null,
-          bagla ? h('a', { href: YOL.baglanti, text: kod === 'not_connected' ? L('Hesap bağla', 'Connect account') : L('Bağlı hesaplar', 'Connected accounts') }) : null,
+          bagla ? (kod === 'not_connected' ? bagLink('Hesap bağla', 'Connect account') : bagLink('Bağlı hesaplar', 'Connected accounts')) : null,
           bagla || izinsiz ? null : ' ', bagla || izinsiz ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
         odakla(formHata);
       });
@@ -1536,7 +1539,7 @@
           return ttKilitle(bag ? hataMetni(kod === 'reconnect_required' ? kod : 'not_connected')
             : kod === 'tt_cannot_post_now' ? hataMetni(kod)
             : L('TikTok hesap bilgisi alınamadı; hesap okunmadan onaylanamaz.', 'The TikTok account details could not be loaded; the post cannot be approved until they are.'),
-            bag ? h('a', { href: YOL.baglanti, text: L('Bağlı hesaplar', 'Connected accounts') })
+            bag ? bagLink('Bağlı hesaplar', 'Connected accounts')
               : h('button', { type: 'button', class: 'btn btn-metin', text: L('Yeniden dene', 'Try again'), onclick: ttOku }));
         }
         var cr = d.creator, o = ttAyar(j);
@@ -1632,7 +1635,7 @@
         var kod = hataKodu(res);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
         var p = h('p', { class: 'bildirim bildirim-hata', tabindex: '-1' }, [hataMetni(kod)]);
-        if (kod === 'not_connected') add(p, [' ', h('a', { href: YOL.baglanti, text: L('Hesap bağla', 'Connect account') })]);
+        if (kod === 'not_connected') add(p, [' ', bagLink('Hesap bağla', 'Connect account')]);
         if (kod === 'state') add(p, [' ', h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk', text: L('Yenile', 'Refresh'), onclick: function () { yenile(j.id); } })]);
         if (kod === 'media_url') add(p, [' ', h('a', { href: lnk('duzenle=' + j.id), text: L('Düzenle', 'Edit') })]);
         if (kod === 'run_at' && secili !== 'yeni') {
@@ -1731,7 +1734,7 @@
     } else if (j.state === 'basarisiz') {
       var bagla = yenidenBaglaGerek(j.last_error);
       var adimlar = h('ol', { class: 'kq-adimlar' });
-      if (bagla) adimlar.appendChild(h('li', null, [L('Hesabını yeniden bağla: ', 'Reconnect your account: '), h('a', { href: YOL.baglanti, text: L('Bağlı hesaplar', 'Connected accounts') })]));
+      if (bagla) adimlar.appendChild(h('li', null, [L('Hesabını yeniden bağla: ', 'Reconnect your account: '), bagLink('Bağlı hesaplar', 'Connected accounts')]));
       adimlar.appendChild(h('li', { text: L('Ne zaman yayınlanacağını seç.', 'Choose when it should be published.') }));
       adimlar.appendChild(h('li', { text: L('Yeniden onayla.', 'Approve again.') }));
       add(eylem, [

@@ -14,6 +14,9 @@
 .sa-girdi-k>.ikon{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:calc(0px - var(--s2));color:var(--ink3);pointer-events:none}
 .st-icerik .sa-form #sa-url{grid-column:auto;grid-row:auto;display:block;width:100%;min-height:var(--kontrol-b);padding-left:var(--s-px36);background:var(--surface)}
 .st-icerik .sa-form #sa-uret{grid-column:auto;grid-row:auto;width:auto;min-height:var(--kontrol-b);white-space:nowrap}
+/* Sonuç gelince tek birincil 'Blog yazısına dönüştür'; analiz düğmesi ikincil görünür */
+.st-icerik .sa-form #sa-uret.sa-uret-ikincil{background:var(--surface);border:1px solid var(--edge);color:var(--ink)}
+.st-icerik .sa-form #sa-uret.sa-uret-ikincil:hover{background:var(--yuzey-hover)}
 .sa-alt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s0) var(--s4)}
 .st-icerik .sa-form .ipucu,.st-icerik .sa-form .st-kvkk{margin:0;font:var(--w-400) var(--fs-12)/var(--lh-1-5) var(--govde);color:var(--ink3)}
 

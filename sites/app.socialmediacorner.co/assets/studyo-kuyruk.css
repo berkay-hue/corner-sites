@@ -26,29 +26,24 @@
 .kq-bas{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s0);margin:0 0 var(--s4)}
 .kq-bas-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
 .kq-bas h1{margin:0;font:var(--f-h1);letter-spacing:var(--ls-h1);color:var(--ink)}
-.kq-bas .pl-et{margin:0}
 .kq-cumle-ana{max-width:96ch;margin:0;color:var(--ink3);font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde)}
 
 /* ---------- 4 · Kapı (giriş) ve "yakında" panelleri ---------- */
 .kq-panel{min-width:0}
 .kq-panel h2{margin:0;font:var(--f-h2);color:var(--ink)}
 .kq-panel p{margin:0}
-.kq-kilit-not{color:var(--ink3);font:var(--f-ipucu)}
 .kq-kapi-ikon{box-sizing:border-box;width:40px;height:40px;padding:var(--s2b);border:1px solid var(--line);border-radius:50%;background:var(--yuzey-2);color:var(--ink3)}
 /* kapı: ortalanmış dar boş durum kartı */
 .kq-kapi{display:grid;justify-items:center;gap:var(--s3);max-width:35rem;margin-left:max(0px,calc((min(100%,var(--st-icerik-orta)) - var(--s-rem35)) / var(--k-2)));padding:var(--s7) var(--s5);text-align:center}
 .kq-kapi>p{max-width:46ch;color:var(--ink2);font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde)}
-.kq-kapi>.kq-kilit-not{color:var(--ink3);font:var(--f-ipucu)}
 .kq-kapi .alt-sira{justify-content:center}
-/* yakında: tek kart — başlık, bir paragraf, iki düğme, plan notu */
+/* yakında: tek kart — başlık, bir paragraf, iki düğme */
 .kq-yakinda{display:grid;justify-items:start;gap:var(--s3);padding:var(--s5)}
 .kq-panel-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .kq-panel-ust .pl-et{margin:0}
 .kq-yk-yazi{max-width:80ch;color:var(--ink2);font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde)}
 .kq-yakinda>.bildirim{display:block;justify-self:stretch;margin:0}
 .kq-yakinda .alt-sira{margin:0}
-.kq-yakinda .kq-kilit-not a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-.kq-yakinda .kq-kilit-not a:hover{color:var(--accent-strong)}
 
 /* ---------- 5 · Ortak parçalar ---------- */
 .kq-h2{margin:0;font:var(--f-h2);color:var(--ink);overflow-wrap:anywhere}
