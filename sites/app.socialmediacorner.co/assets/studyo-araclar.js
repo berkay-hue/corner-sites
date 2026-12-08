@@ -162,7 +162,7 @@ function refineHata(h){
   var k=h&&h.kod,f=h&&h.field||'';
   if(k==='login_required')return S.DUVAR.giris.b;
   if(k==='trial_ended')return S.DUVAR.deneme.h+'.';
-  if(k==='limit')return h.scope==='ip'||h.scope==='global'?S.DUVAR[h.scope].b:S.SINIR;
+  if(k==='limit')return h.scope==='global'?S.DUVAR.global.b:S.SINIR;
   if(k==='bad_input'&&/^voice/.test(f)){try{if(window.SMCSes&&SMCSes.sunucuHata)SMCSes.sunucuHata()}catch(e){}return T('Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','Your brand voice wasn’t accepted. Edit the profile and try again.')}
   if(k==='bad_input'&&f==='text')return REELS?T('Ekran metni düzenlenemedi; 1–80 karakter olmalı.','The on-screen text couldn’t be edited; it must be 1–80 characters.'):T('Metin düzenlenemedi; 1–2.200 karakter olmalı.','The text couldn’t be edited; it must be 1–2,200 characters.');
   if(k==='bad_input'&&f==='say')return T('Konuşma satırı düzenlenemedi; 1–200 karakter olmalı.','The spoken line couldn’t be edited; it must be 1–200 characters.');

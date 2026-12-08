@@ -12,7 +12,6 @@
 .cms-ozet{display:flex;flex-wrap:wrap;gap:var(--s3) var(--g3);align-items:center;padding:var(--g2);border-radius:var(--r-m);background:var(--yuzey-2)}
 .cms-ozet-k{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
 .cms-sayi{font-variant-numeric:tabular-nums}
-.cms-kota{width:140px;max-width:100%;height:8px;accent-color:var(--accent-strong)}
 .cms-tam{flex:1 1 100%}
 
 /* platform kartları */

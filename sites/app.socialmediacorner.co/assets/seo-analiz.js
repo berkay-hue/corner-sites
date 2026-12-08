@@ -1,4 +1,4 @@
-/* SEO analizi (/seo-analizi, /en/seo-analysis) — POST /gen/seo (Bearer), günlük hak {check:true} ile.
+/* SEO analizi (/seo-analizi, /en/seo-analysis) — POST /gen/seo (Bearer). Hak bilgisi üst çubuktaki hak hapında (ayrı satır yok).
    CSP: satır içi stil yok; genişlik/halka --ilerleme / --halka-bosluk özel özellikleriyle (style.setProperty). */
 (function(){'use strict';
 var d=document,EN=d.documentElement.lang==='en',S=window.Studyo||{};
@@ -12,7 +12,7 @@ var GIRIS=EN?'/en/hesap/login?r=%2Fen%2Fseo-analysis':'/hesap/giris?r=%2Fseo-ana
 var PLAN=EN?'/en/pricing':'/fiyatlar',BLOG=EN?'/en/blog':'/blog',HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
 var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
 var TAHMIN=60,SURE=145000; // sunucu: ≤12 sn indirme + ≤120 sn model (seo.js LLM_RUN)
-var f=$('#sa-form'),inp=$('#sa-url'),btn=$('#sa-uret'),hak=$('#sa-hak'),uHata=$('#sa-url-hata');
+var f=$('#sa-form'),inp=$('#sa-url'),btn=$('#sa-uret'),uHata=$('#sa-url-hata');
 var yuk=$('#sa-yuk'),hata=$('#sa-hata'),sonuc=$('#sa-sonuc');
 if(!f||!inp||!btn)return;
 var mesgul=false,ac=null,zm=null,son=null;
@@ -44,21 +44,6 @@ function istek(govde,ms,dis){
       function(){throw {kod:r.status===401?'login_required':'genel',durum:r.status}})},
     function(e){clearTimeout(tm);throw {kod:e&&e.name==='AbortError'?(zm==='vazgec'?'vazgec':'zaman'):'ag'}});
 }
-
-/* ---- günlük hak ---- */
-function hakYaz(q){
-  if(!hak)return;hak.textContent='';
-  if(!q||typeof q.limit!=='number'){return}
-  var kalan=Math.max(0,q.limit-(Number(q.used)||0));
-  hak.textContent=kalan>0?T('Bugün '+q.limit+' analizden '+kalan+' hakkın kaldı.','You have '+kalan+' of '+q.limit+' analyses left today.')
-    :T('Bugünkü '+q.limit+' analiz hakkının hepsini kullandın; yarın yenilenir.','You’ve used all '+q.limit+' analyses for today; they renew tomorrow.');
-  hak.classList.toggle('sa-hak-bitti',kalan<=0)}
-function hakAl(){
-  if(!jeton()){if(hak){hak.textContent='';var a=el('a',null,T('Analiz için giriş yap.','Sign in to run an analysis.'));a.href=GIRIS;hak.appendChild(a)}return}
-  istek({check:true,lang:EN?'en':'tr'},15000).then(function(r){hakYaz(r.seo_quota)},function(e){
-    if(e&&e.kod==='login_required'&&hak){hak.textContent='';var a=el('a',null,T('Oturumun kapanmış; yeniden giriş yap.','Your session has ended; sign in again.'));a.href=GIRIS;hak.appendChild(a)}
-    else if(e&&e.kod==='trial_ended'&&hak){hak.textContent=T('Deneme süren bitti.','Your trial has ended.')}
-    else if(e&&e.kod==='email_unverified'&&hak){hak.textContent=DOGRULA+' ';var h=el('a',null,T('Hesap sayfası','Account page'));h.href=HESAP;hak.appendChild(h)}})}
 
 /* ---- adres ---- */
 function adresDuzelt(v){
@@ -126,7 +111,6 @@ function hataGoster(bilgi){
   else if(k==='too_large'||k==='bad_input'){b=T('İstek geçersiz','Invalid request');m=T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
   else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra tekrar dene.','The analysis couldn’t finish. Please try again shortly.');
     if(k==='llm_fail'&&typeof e.charged==='boolean')m+=' '+hakNotu(e)}
-  if(e.seo_quota)hakYaz(e.seo_quota);
   $('#sa-hata-b').textContent=b;$('#sa-hata-m').textContent=m;
   var a=$('#sa-hata-a');a.textContent='';
   if(tekrar){var t=el('button','btn btn-ana',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
@@ -246,7 +230,6 @@ function sonucGoster(r){
   var l=el('a',null,u);l.href=/^https?:\/\//.test(u)?u:'#';l.target='_blank';l.rel='noopener noreferrer nofollow';a.appendChild(l);
   goster('sonuc');
   halka(r.seo_score||{});cubuklar(r);sayfaKutu(r);sorunlar(r);anahtar(r);oneri(r);
-  hakYaz(r.seo_quota);
   var h=$('#sa-sonuc-b');try{h.focus({preventScroll:true})}catch(x){}
   sonuc.scrollIntoView&&sonuc.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'});
   canli(T('Analiz tamamlandı. SEO puanı '+((r.seo_score||{}).total||0)+'.','Analysis complete. SEO score '+((r.seo_score||{}).total||0)+'.'))}
@@ -267,5 +250,4 @@ $('#sa-yeni').addEventListener('click',function(){goster('');inp.focus();inp.sel
 Array.prototype.forEach.call(d.querySelectorAll('.sa-ornek[data-url]'),function(b){b.addEventListener('click',function(){inp.value=b.getAttribute('data-url');alanHata('');inp.focus()})});
 $('#sa-kopya-hepsi').addEventListener('click',function(){if(son&&son.generated_content)kopyala(taslakMd(son.generated_content),T('Makale taslağı Markdown olarak kopyalandı.','Article draft copied as Markdown.'))});
 try{var q=new URLSearchParams(location.search).get('url');if(q&&!inp.value)inp.value=q.slice(0,2048)}catch(e){}
-hakAl();
 })();

@@ -1084,7 +1084,7 @@ function epostaKur(){
 /* Yeniden dene: TEKRAR doluysa (adresten belleğe alınmış bilet/jeton olan akışlar) sayfa yenilenmeden yinelenir, yoksa yenilenir */
 var TEKRAR=null;
 function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
-/* ---- Genel bakış (08.12): yalnız var olan uçlar — /app/drafts (son 5), /app/connections, hak hapının /gen/quota yanıtı (hak-cip.js 'smc-kota' olayı; tek kaynak) ---- */
+/* ---- Genel bakış (08.12): yalnız var olan uçlar — /app/drafts (son 5), /app/connections. Hak bilgisi üst çubuktaki hak hapında (hak-cip.js) ---- */
 function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
 function genelYukle(){
   if(ORNEK){liste=ornekListe();ornekBag();ekran('ana');genelCiz(true);return}
@@ -1107,11 +1107,12 @@ function genelCiz(bagOk){
     var sag=el('span','gb-alt');sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok'||b.s==='yenile')sag.appendChild(el('a','bag',t('Bağla'),{href:yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
     li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu)}
-  if(window.smcKota!==undefined)kotaCiz(window.smcKota);else d.addEventListener('smc-kota',function(e){kotaCiz(e.detail)},{once:true});
 }
-/* kap/on: Genel bakış kartı (#gb-kota) ya da Ayarlar > Plan ve kullanım (#ay-kota, T9; ses hakkı satırı da orada) */
-function kotaCiz(r,kap,on){
-  var k=kartBitir(kap||$('#gb-kota'));on=on||'gb-kota-';
+/* Ayarlar > Plan ve kullanım (#ay-kota, T9): hak hapının /gen/quota yanıtı (hak-cip.js; tek kaynak, ikinci istek yok).
+   Yanıt hazırsa smcHak.son okunur, değilse smcHakCb kuyruğuna eklenir. */
+function kotaAl(cb){var h=window.smcHak;if(h&&h.hazir)cb(h.son);else (window.smcHakCb=window.smcHakCb||[]).push(cb)}
+function kotaCiz(r,k){
+  var on='ay-kota-';kartBitir(k);
   if(!r){k.appendChild(el('p','ince',t('Hak bilgisi şu an alınamadı.')));return}
   if(r.trial_ended===true){k.appendChild(el('p',null,t('Deneme bitti')));return}
   var m=r.month||{},ul=el('ul','gb-liste');
@@ -1122,7 +1123,7 @@ function kotaCiz(r,kap,on){
     ust.appendChild(el('span','ck-ilerleme-metin',t('{k}/{l} kaldı',{k:kalan,l:lim})));li.appendChild(ust);
     var pr=el('progress','ck-ilerleme',null,{max:String(lim),'aria-labelledby':id});pr.value=kalan;li.appendChild(pr);ul.appendChild(li)});
   /* seslendirme hakkı ({limit, used, ek, kalan}; yalnız /gen/tts olan sitede gelir): aylık kalan + varsa ek bakiye */
-  var sh=kap&&r.seslendirme;
+  var sh=r.seslendirme;
   if(sh&&typeof sh==='object'&&sh.limit!=null){var li2=el('li','gb-kota'),id2=on+'ses',u2=el('span','gb-alt'),lm=sh.limit|0,ek=Math.max(0,sh.ek|0);
     u2.appendChild(el('span','gb-kota-ad',t('Seslendirme hakkı'),{id:id2}));
     if(lm<=0&&!ek){u2.appendChild(el('span','ince',t('Planınıza dahil değil')));li2.appendChild(u2)}
@@ -1146,8 +1147,7 @@ function ayarSekmeKur(){
     var ara=location.search.replace(/^\?/,'').split('&').filter(function(v){return v&&!/^sekme=/.test(v)});if(k!=='profil')ara.push('sekme='+k);
     try{history.replaceState(history.state,'',location.pathname+(ara.length?'?'+ara.join('&'):'')+location.hash)}catch(err){}});
   var ak=$('#ay-kota');if(!ak)return;
-  var ciz=function(r){kotaCiz(r,ak,'ay-kota-')};
-  if(window.smcKota!==undefined)ciz(window.smcKota);else d.addEventListener('smc-kota',function(e){ciz(e.detail)},{once:true});
+  kotaAl(function(r){kotaCiz(r,ak)});
 }
 function yukle(){
   if(SAYFA==='kurulum')kurulumYukle();

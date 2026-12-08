@@ -192,13 +192,11 @@
 .bo-sayfa .cms .ince{font-size:var(--fs-12);line-height:var(--lh-1-45);color:var(--ink3)}
 
 /* --- özet: iki hücreli ölçü şeridi --- */
-.bo-sayfa .cms-ozet{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:0;align-items:stretch;padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
+.bo-sayfa .cms-ozet{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;padding:0;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}
 .bo-sayfa .cms-ozet-k{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s0) var(--s3b);padding:var(--s3) var(--s4)}
-.bo-sayfa .cms-ozet-k+.cms-ozet-k{border-left:1px solid var(--line)}
 .bo-sayfa .cms-ozet-k>.ince{grid-column:1/-1;font:var(--w-600) var(--fs-11)/var(--lh-1-3) var(--govde);letter-spacing:var(--ls-p04);text-transform:uppercase;color:var(--ink3)}
 .bo-sayfa .cms-ozet-k>.cms-sayi{grid-column:1;grid-row:2;font:var(--w-600) var(--fs-20)/var(--lh-1-3) var(--govde);font-variant-numeric:tabular-nums;color:var(--ink)}
-.bo-sayfa .cms-ozet-k>.cms-kota{grid-column:2;grid-row:2;width:100%;max-width:320px;height:6px}
-.bo-sayfa .cms-ozet-k>.cms-tam{grid-column:1/-1}
+.bo-sayfa .cms-ozet>.cms-tam{margin:0;padding:0 var(--s4) var(--s3)}
 
 /* --- bağlı site: tek kart, bilgi solda / yayın tercihi sağda / eylem şeridi altta --- */
 .bo-sayfa .cms-siteler{display:grid;gap:var(--s3)}
@@ -282,8 +280,6 @@
 /* --- dar ekran --- */
 @media (max-width:768px){
   .bo-sayfa .ekran-bas{margin-bottom:var(--s3);padding-bottom:var(--s3)}
-  .bo-sayfa .cms-ozet{grid-template-columns:minmax(0,1fr)}
-  .bo-sayfa .cms-ozet-k+.cms-ozet-k{border-left:0;border-top:1px solid var(--line)}
   .bo-sayfa .cms-h3{margin-top:var(--s6)}
   .bo-sayfa .cms-site>.eylemler .btn,.bo-sayfa .cms-yazi>.eylemler .btn{min-height:44px;flex:1 1 auto;justify-content:center}
   .bo-sayfa .cms-site>.eylemler .cms-kaldir{margin-left:0}

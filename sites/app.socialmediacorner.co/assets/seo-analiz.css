@@ -16,10 +16,6 @@
 .st-icerik .sa-form #sa-uret{grid-column:auto;grid-row:auto;width:auto;min-height:var(--kontrol-b);white-space:nowrap}
 .sa-alt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s0) var(--s4)}
 .st-icerik .sa-form .ipucu,.st-icerik .sa-form .st-kvkk{margin:0;font:var(--w-400) var(--fs-12)/var(--lh-1-5) var(--govde);color:var(--ink3)}
-.st-icerik .sa-form .sa-hak{color:var(--ink2);font-weight:var(--w-500)}
-.st-icerik .sa-form .sa-hak:empty{display:none}
-.st-icerik .sa-form .sa-hak-bitti{color:var(--warn)}
-.sa-hak a{color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 
 /* ---------- kutu (kart içinde kart yok) ---------- */
 .st-icerik .sa-kutu{display:grid;gap:var(--s3);align-content:start;min-width:0;padding:var(--s4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);box-shadow:none}
