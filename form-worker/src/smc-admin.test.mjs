@@ -293,7 +293,9 @@ test("hesap/admin.html ve smc-admin.js: noindex, kabuk, Bulunamadı ekranı; ver
   assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
   const kabuk = readFileSync(new URL("assets/smc-hesap.js", site), "utf8"), ust = readFileSync(new URL("assets/ust-hesap.js", site), "utf8");
   assert.match(kabuk, /SAYFA==='admin'\)\{if\(ORNEK\|\|!KULLANICI\|\|KULLANICI\.admin!==true/);
-  for (const s of [kabuk, ust]) assert.match(s, /\.admin===true&&m&&!\$\('#hesap-admin'\)/);
+  // 08.12 fazlalık temizliği: Yönetim bağlantısını yalnız kullanıcı menüsü (ust-hesap.js) ekler; kabukta ikinci kopya yok.
+  assert.match(ust, /\.admin===true&&m&&!\$\('#hesap-admin'\)/);
+  assert.doesNotMatch(kabuk, /\.admin===true&&m&&!\$\('#hesap-admin'\)/);
 });
 
 test("27.11 seslendirme: enterprise limits.seslendirme 0..100 tam sayı (isteğe bağlı); dışı 400 bad_limits; limits JSON'una yazılır", async () => {
