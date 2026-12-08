@@ -128,6 +128,8 @@ var DOKUM=[['title_quality',T('Başlık etiketi','Title tag')],['meta_desc_quali
   ['content_depth',T('İçerik derinliği','Content depth')],['keyword_density',T('Anahtar kelime yoğunluğu','Keyword density')],['bonus_points',T('Teknik etiketler','Technical tags')]];
 var RENK={green:'yesil',blue:'mavi',amber:'sari',red:'kirmizi'};
 var REKABET={low:T('Düşük','Low'),medium:T('Orta','Medium'),high:T('Yüksek','High')};
+/* rekabet ortak rozet tonuyla; yüksek rekabet hata değil (kırmızı yalnız gerçek hata) */
+var REKABET_TON={low:'ok',medium:'notr',high:'uyari'};
 var NIYET={informational:T('Bilgi','Informational'),commercial:T('Ticari araştırma','Commercial'),transactional:T('Satın alma','Transactional'),navigational:T('Yön bulma','Navigational')};
 function cp(s){return Array.from(String(s||'')).length}
 function bos(x){return el('em','sa-yok',x||T('Yok','Missing'))}
@@ -177,18 +179,18 @@ function sorunlar(r){
   var ul=$('#sa-sorunlar'),seen={},n=0;ul.textContent='';
   (r.issues||[]).forEach(function(s){var k=String(s||'').toLocaleLowerCase(EN?'en-US':'tr-TR').replace(/[^\p{L}\p{N}]+/gu,' ').trim();if(!k||seen[k])return;seen[k]=1;n++;ul.appendChild(el('li',null,s))});
   if(!n){var li=el('li','sa-sorun-yok',T('Belirgin bir sorun bulunmadı.','No obvious issues found.'));ul.appendChild(li)}
-  var ad=$('#sa-sorun-adet');if(ad){ad.textContent=n?String(n):'';ad.hidden=!n}}
+  var ad=$('#sa-sorun-adet');if(ad){ad.className='rozet rozet-uyari rozet-sayi';ad.textContent=n?String(n):'';ad.hidden=!n}}
 function anahtar(r){
   var k=r.keywords||{},g=$('#sa-kw-gruplar');g.textContent='';
   [['primary',T('Ana','Primary')],['secondary',T('İkincil','Secondary')],['long_tail',T('Uzun kuyruk','Long tail')]].forEach(function(x){
     var a=Array.isArray(k[x[0]])?k[x[0]]:[];if(!a.length)return;
     var grp=el('div','sa-kw-grup');grp.appendChild(el('p','sa-kw-ad',x[1]));
-    var ul=el('ul','sa-cipler');ul.setAttribute('aria-label',x[1]);a.forEach(function(w){ul.appendChild(el('li','sa-cip'+(x[0]==='primary'?' sa-cip-ana':''),w))});
+    var ul=el('ul','sa-cipler');ul.setAttribute('aria-label',x[1]);a.forEach(function(w){ul.appendChild(el('li','rozet '+(x[0]==='primary'?'rozet-bilgi':'rozet-notr')+' sa-cip',w))});
     grp.appendChild(ul);g.appendChild(grp)});
   var tb=$('#sa-kw-tablo'),rows=Array.isArray(k.table)?k.table:[];tb.textContent='';$('#sa-tablo-k').hidden=!rows.length;
   rows.forEach(function(x){var tr=el('tr'),th=el('th',null,x.keyword);th.scope='row';tr.appendChild(th);
     tr.appendChild(el('td',null,x.volume||'–'));
-    var c=el('td');if(x.competition){var sp=el('span','sa-rekabet',REKABET[x.competition]);sp.setAttribute('data-r',x.competition);c.appendChild(sp)}else c.textContent='–';tr.appendChild(c);
+    var c=el('td');if(x.competition){var sp=el('span','rozet rozet-'+(REKABET_TON[x.competition]||'notr')+' sa-rekabet',REKABET[x.competition]||String(x.competition));c.appendChild(sp)}else c.textContent='–';tr.appendChild(c);
     tr.appendChild(el('td',null,NIYET[x.intent]||'–'));tb.appendChild(tr)});
   /* Faz 7 C4: dar ekranda (≤560, seo-analiz.css) kart tablo; hücre etiketleri thead'den. Kit ck-tablo sınıfı eklenmez: masaüstü tablo görünümü aynı kalır */
   var tablo=tb.closest('table');if(!tablo||!rows.length)return;

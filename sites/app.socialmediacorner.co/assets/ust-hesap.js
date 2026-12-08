@@ -469,39 +469,7 @@ if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href
 if(!ust&&$('#hesap-menu')){if(window.smcUye)menuUye(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)menuUye(e.detail)})}
 menuKur();studyoBasla();
 
-/* ---- Faz 5 A-1: sayfada tek birincil eylem (main#icerik). Sıra: görünür .st-uret → [data-birincil] → .btn-ana → formun
-   gönder düğmesi; iletişim kutusu, [hidden]/[aria-hidden]/[inert] atası ya da kutusu olmayan aday ve .btn-ink (Meta bağlantı
-   düğmeleri) seçilmez. İşaret yalnız öznitelik + sınıf (data-ck-birincil, ck-btn--birincil); davranış değişmez, görünüm
-   panel.css'te sabit tutulur. DOM ya da hidden/aria-hidden değişince boşta yeniden hesaplanır. ---- */
-/* data-birincil-yedek: sayfada başka aday yokken (ör. otomatik blog) koyu .btn-ink eylem; Meta bağla düğmelerinde bu işaret yok */
-var BIR_SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type="submit"]','[data-birincil-yedek]'];
-function birincilAday(x){
-  if((x.classList.contains('btn-ink')&&!x.hasAttribute('data-birincil-yedek'))||x.closest('dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert]'))return false;
-  /* kilitli/plan engelli düğme birincil olmaz; meşgul (aria-busy) düğme geçici kilitlidir, işaretini korur */
-  if((x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true')return false;
-  if(x.closest('.cms-kilitli,fieldset[disabled]'))return false;
-  return x.getClientRects().length>0;
-}
-function birincilIsaretle(){
-  var ic=$('main#icerik');if(!ic)return null;
-  var bul=null;
-  for(var i=0;i<BIR_SIRA.length&&!bul;i++)bul=$$(BIR_SIRA[i],ic).filter(birincilAday)[0]||null;
-  $$('[data-ck-birincil]',ic).forEach(function(x){if(x!==bul){x.removeAttribute('data-ck-birincil');x.classList.remove('ck-btn--birincil')}});
-  if(bul&&!bul.hasAttribute('data-ck-birincil')){bul.setAttribute('data-ck-birincil','');bul.classList.add('ck-btn--birincil')}
-  return bul;
-}
-var birPlan=false;
-function birincilPlanla(){
-  if(birPlan)return;birPlan=true;
-  var f=function(){birPlan=false;birincilIsaretle()};
-  if(d.hidden){f();return}
-  if(window.requestIdleCallback)window.requestIdleCallback(f,{timeout:150});else setTimeout(f,0);
-}
-(function(){var ic=$('main#icerik');if(!ic)return;birincilIsaretle();
-  if(window.MutationObserver)new MutationObserver(birincilPlanla).observe(ic,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','disabled','aria-disabled','aria-busy']});
-  window.addEventListener('resize',birincilPlanla);
-})();
-window.smcBirincil=birincilIsaretle;
+/* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */
 
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; palet.js boşta yüklenir, önce basılırsa yüklenince açılır.
    Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz (TR klavyede Shift+7 olduğundan Shift serbest). ---- */

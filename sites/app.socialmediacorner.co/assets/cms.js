@@ -39,8 +39,8 @@ function siklikOk(n){return n===1||n===2||n===3||n===7}
 var UZUNLUK=[['short','Kısa','Short'],['medium','Orta','Medium'],['long','Uzun','Long']];
 var TON=[['samimi','Samimi','Friendly'],['profesyonel','Profesyonel','Professional'],['ogretici','Öğretici','Educational'],['cesur','Cesur','Bold']];
 var DIL=[['tr','Türkçe','Turkish'],['en','İngilizce','English']];
-var SITE_DURUM={aktif:['Etkin','Active','rozet-ok'],duraklatildi:['Duraklatıldı','Paused','rozet-uyari'],hata:['Sorun var','Needs attention','rozet-hata'],kaldirildi:['Kaldırıldı','Removed','rozet-gri']};
-var YAZI_DURUM={uretiliyor:['Yazılıyor','Being written','rozet-bilgi'],hazir:['Hazır, gönderilecek','Ready to send','rozet-bilgi'],gonderiliyor:['Gönderiliyor','Sending','rozet-bilgi'],gonderildi:['Sitene gönderildi','Sent to your site','rozet-ok'],yayinlandi:['Yayınlandı','Published','rozet-ok'],basarisiz:['Gönderilemedi','Failed','rozet-hata'],kota:['Kota doldu','Quota reached','rozet-uyari'],iptal:['İptal edildi','Cancelled','rozet-gri']};
+var SITE_DURUM={aktif:['Etkin','Active','rozet-ok'],duraklatildi:['Duraklatıldı','Paused','rozet-uyari'],hata:['Sorun var','Needs attention','rozet-hata'],kaldirildi:['Kaldırıldı','Removed','rozet-sessiz']};
+var YAZI_DURUM={uretiliyor:['Yazılıyor','Being written','rozet-bilgi'],hazir:['Hazır, gönderilecek','Ready to send','rozet-bilgi'],gonderiliyor:['Gönderiliyor','Sending','rozet-bilgi'],gonderildi:['Sitene gönderildi','Sent to your site','rozet-ok'],yayinlandi:['Yayınlandı','Published','rozet-ok'],basarisiz:['Gönderilemedi','Failed','rozet-hata'],kota:['Kota doldu','Quota reached','rozet-uyari'],iptal:['İptal edildi','Cancelled','rozet-sessiz']};
 var SURUYOR={uretiliyor:1,hazir:1,gonderiliyor:1};
 var HATA={
   auth:['Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene.','The key or user details were not accepted. Copy them again and retry.'],
@@ -435,7 +435,7 @@ function platformCiz0(){
   });
   veri.unsupported.forEach(function(p){
     var g=el('div','sheet cms-pl cms-pl-gri');
-    ekle(g,ekle(el('div','cms-pl-bas'),el('strong','cms-pl-ad',str(p.name)),el('span','rozet rozet-gri',L('Desteklenmiyor','Not supported'))),el('p','ince',yerel(p,'reason')));
+    ekle(g,ekle(el('div','cms-pl-bas'),el('strong','cms-pl-ad',str(p.name)),el('span','rozet rozet-sessiz',L('Desteklenmiyor','Not supported'))),el('p','ince',yerel(p,'reason')));
     k.appendChild(g);
   });
   if(!veri.providers.length&&!veri.unsupported.length)k.appendChild(el('p','ince',L('Şu an bağlanabilecek platform yok.','No platforms are available right now.')));
@@ -796,7 +796,7 @@ function siraCiz0(){
   k.appendChild(el('p','ipucu',L('Saatler İstanbul saatidir. Her yazı yayın saatinden bir gün önce hazırlanır; hazır olunca e-posta gelir. Aşağıdan önizleyip düzenleyebilir, erteleyebilir ya da atlayabilirsin.','Times are Istanbul time. Each post is prepared a day before it goes out and you get an email when it is ready. Below you can preview, edit, reschedule or skip it.')));
 }
 function siteKart(s){
-  var kart=el('article','sheet bag-kart cms-site',null,{'data-site':String(s.id)}),dur=SITE_DURUM[s.state]||[str(s.state),str(s.state),'rozet-gri'];
+  var kart=el('article','sheet bag-kart cms-site',null,{'data-site':String(s.id)}),dur=SITE_DURUM[s.state]||[str(s.state),str(s.state),'rozet-notr'];
   var adk=el('div','bag-ad-k');
   ekle(adk,el('h4','bag-ad',str(s.label||sitePlat(s)),{tabindex:'-1'}),el('span','ince cms-pl-et',sitePlat(s)));
   kart.appendChild(ekle(el('div','bag-bas'),adk,el('span','rozet '+dur[2],L(dur[0],dur[1]))));
@@ -966,18 +966,19 @@ function yazilarCiz(){return koru(K.yazilar,yazilarCiz0)}
 function yazilarCiz0(){
   var k=K.yazilar;k.textContent='';
   if(!veri.posts.length){k.appendChild(el('p','ince',L('Henüz yazı yok. Site bağladığında yazılar burada görünür.','No posts yet. Once you connect a site, posts appear here.')));return}
-  var ul=el('ul','cms-yazi-liste');
+  /* Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem, metin sütunu ≤80ch */
+  var ul=el('div','cms-yazi-liste rows',null,{role:'list'});
   veri.posts.forEach(function(p){
-    var li=el('li','sheet cms-yazi'),dur=YAZI_DURUM[p.state]||[str(p.state),str(p.state),'rozet-gri'];
+    var li=el('div','sheet cms-yazi rw',null,{role:'listitem'}),dur=YAZI_DURUM[p.state]||[str(p.state),str(p.state),'rozet-notr'];
     var et=L(dur[0],dur[1]);if(p.state==='gonderildi'&&p.mode==='draft')et+=L(' (taslak)',' (draft)');
     var s=siteBul(p.cms_site_id);
-    ekle(li,ekle(el('div','cms-yazi-bas'),el('strong','cms-yazi-ad',str(p.title)||L('(başlıksız)','(untitled)')),el('span','rozet '+dur[2],et)));
+    ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',str(p.title)||L('(başlıksız)','(untitled)')),el('span','rozet '+dur[2],et)));
     var meta=[s?str(s.label||sitePlat(s)):'',ist(p.created_at)].filter(Boolean).join(' · ');
-    if(meta)li.appendChild(el('p','ince',meta));
+    if(meta)li.appendChild(el('p','ince rw-m',meta));
     if(p.state==='kota'){var kp=el('p','ince cms-yazi-acik',hataMetni('quota')+' ');kp.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));li.appendChild(kp)}
     else if(p.state==='basarisiz'&&p.last_error)li.appendChild(el('p','alan-hata cms-yazi-acik',hataMetni(p.last_error)));
     if(p.content_deleted)li.appendChild(el('p','ince cms-yazi-acik',L('İçerik 3 gün sonra silindi.','Content deleted after 3 days.')));
-    var ey=el('div','eylemler'),u=guvenliUrl(p.remote_url);
+    var ey=el('div','eylemler rw-a'),u=guvenliUrl(p.remote_url);
     if(u)ey.appendChild(disBag(u,L('Sitede aç','Open on site')));
     if((p.state==='gonderildi'||p.state==='yayinlandi')&&str(p.title).trim()){var kq='?konu='+encodeURIComponent(uyarlaKonu(p));
       ey.appendChild(el('a','bag',L('LinkedIn\'e uyarla','Adapt for LinkedIn'),{href:(EN?'/en/':'/')+kq}));
@@ -1027,21 +1028,21 @@ function yakinCiz0(){
   var k=K.yakin;if(!k)return;k.textContent='';
   var liste=yakinListe();
   if(!liste.length){k.appendChild(el('p','ince',L('Şu an hazırlanan yazı yok. Her yazı yayın saatinden bir gün önce burada belirir.','No drafts in preparation right now. Each post appears here a day before it goes out.')));return}
-  var ul=el('ul','cms-yazi-liste');
+  var ul=el('div','cms-yazi-liste rows',null,{role:'list'});
   liste.forEach(function(p){ul.appendChild(yakinOge(p))});
   k.appendChild(ul);
 }
 function yakinOge(p){
-  var li=el('li','sheet cms-yazi cms-yakin-o',null,{'data-yazi':String(p.id)}),hazir=p.state==='hazir',s=siteBul(p.cms_site_id);
+  var li=el('div','sheet cms-yazi cms-yakin-o rw',null,{role:'listitem','data-yazi':String(p.id)}),hazir=p.state==='hazir',s=siteBul(p.cms_site_id);
   var zm=yakinZaman(p.publish_at),kip=p.mode==='publish'?L('doğrudan','directly'):L('taslak olarak','as a draft');
-  ekle(li,ekle(el('div','cms-yazi-bas'),el('strong','cms-yazi-ad',hazir?(str(p.title)||L('(başlıksız)','(untitled)')):L('Hazırlanıyor…','Being written…')),el('span','rozet '+(hazir?'rozet-ok':'rozet-bilgi'),hazir?L('Hazır','Ready'):L('Yazılıyor','Being written'))));
+  ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',hazir?(str(p.title)||L('(başlıksız)','(untitled)')):L('Hazırlanıyor…','Being written…')),el('span','rozet '+(hazir?'rozet-ok':'rozet-bilgi'),hazir?L('Hazır','Ready'):L('Yazılıyor','Being written'))));
   var dur=s&&s.state!=='aktif',gec=hazir&&!p.send_now&&zamanCoz(p.publish_at)&&zamanCoz(p.publish_at).getTime()<=Date.now();
   li.appendChild(el('p','cms-yakin-zaman',hazir&&p.send_now?L('Sırada: birkaç dakika içinde '+kip+' yayınlanacak','Queued: goes out '+kip+' within a few minutes')
     :dur&&gec?L('Yayın saati geçti. Site duraklatıldığı için bekliyor; devam ettirince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because the site is paused; when you resume, it moves to the next free day.')
     :L(zm+' '+kip+' yayınlanacak','Goes out '+zm+' '+kip)));
   if(s)li.appendChild(el('p','ince',str(s.label||sitePlat(s))));
   var sn=el('div','bildirim',null,{role:'status','aria-live':'polite'});
-  var ey=el('div','eylemler'),panel=el('div','cms-duzen cms-yakin-panel',null,{hidden:''});
+  var ey=el('div','eylemler rw-a'),panel=el('div','cms-duzen cms-yakin-panel',null,{hidden:''});
   function dugme(tr,en,f,cls){var b=el('button','btn '+(cls||'btn-cizgi')+' btn-kucuk',L(tr,en),{type:'button','aria-expanded':'false'});b.addEventListener('click',function(){if(!api.bosMu(b))f(b)});ey.appendChild(b);return b}
   function panelAc(b,dol){
     var acik=b.getAttribute('aria-expanded')==='true';
