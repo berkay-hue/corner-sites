@@ -142,7 +142,8 @@ window.smcAdminBasla=function(api){
   /* ---- kullanıcılar ---- */
   /* 01.12 e-posta hücresi: rozetler (Yönetici / Doğrulanmadı / Kapalı) + son doğrulama ve şifre yenileme e-postasının sonucu;
      altta doğrulamayı yeniden gönder, şifre yenileme e-postası, hesabı kapat/aç, IP yasakla ve Sil */
-  function postaSatir(ad,m){return 'Son '+ad+' e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok?'':' · Kod: mail_failed')}
+  /* doğrulayıcı K13: yönetim ekranı içeridir; sunucunun e-posta hata ayrıntısı (SMTP/Gmail nedeni) teşhis için düz metin olarak, 200 karakterde kesilerek gösterilir */
+  function postaSatir(ad,m){return 'Son '+ad+' e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok?'':' · Kod: mail_failed'+(m.error?' · Ayrıntı: '+String(m.error).slice(0,200):''))}
   function postaDurum(u){
     var m=u.last_mail;
     if(!m)return u.email_verified===false?'Doğrulama e-postası kaydı yok':'';
@@ -195,7 +196,7 @@ window.smcAdminBasla=function(api){
       if(j._s===502&&j.error==='mail_failed'){if(u){u.last_reset_mail={ok:false,at:simdi(),error:j.detail||''};yenidenCiz()}
         bildir('E-posta gönderilemedi. (Kod: mail_failed)','uyari');return}
       if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Gönderilemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Gönderilemedi (Kod: '+kod(j)+').'),'uyari');return}
       genelHata(j);
     });
   }
@@ -205,7 +206,7 @@ window.smcAdminBasla=function(api){
       bitir();
       if(j._s===200){if(u){if(kapat)u.disabled_at=j.disabled_at||simdi();else delete u.disabled_at;yenidenCiz()}
         bildir(kapat?'Hesap kapatıldı: {e}. Açık oturumları sonlandırıldı, giriş yapamaz; veriler duruyor. IP de engellensin istersen "IP yasakla"ya bas.':'Hesap açıldı: {e}. Kullanıcı yeniden giriş yapabilir.','ok',{e:u?u.email:'#'+id});return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('İşlem yapılamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('İşlem yapılamadı (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('Hesap kapatma sütunu henüz yok (veritabanı göçü 0025).','uyari');return}
       genelHata(j);
     });
@@ -215,7 +216,7 @@ window.smcAdminBasla=function(api){
     istek('/app/admin/'+encodeURIComponent(id)+'/ipban','POST',{}).then(function(j){
       bitir();
       if(j._s===200){delete yuklendi.ozet;bildir('IP yasaklandı: {ip} ({e}). Bu adresten giriş, kayıt ve üretim artık engelli; Özet sekmesindeki IP yasakları listesinden kaldırılabilir.','ok',{ip:j.ban&&j.ban.ip||'',e:u?u.email:'#'+id});return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Yasaklanamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Yasaklanamadı (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('IP yasak tablosu henüz yok (veritabanı göçü 0024).','uyari');return}
       genelHata(j);
     });
@@ -227,7 +228,7 @@ window.smcAdminBasla=function(api){
       if(j._s===200||(j._s===404&&j.error==='not_found')){
         delete kullanicilar[id];var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
         bildir(j._s===200?'Hesap silindi: {e}':'Hesap bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari',{e:u?u.email:'#'+id});return}
-      if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (Kod: not_ready).','uyari');return}
       genelHata(j);
     });
@@ -291,7 +292,7 @@ window.smcAdminBasla=function(api){
         bildir('Plan güncellendi: {e} → {p}.','ok',{e:u?u.email:'#'+id,p:PLAN_AD[j.plan]||j.plan});
         return;
       }
-      if(j._s===400||(j._s===404&&j.error==='not_found')){ph.textContent=HATA[j.error]||('Kaydedilemedi (Kod: '+(j.error||j._s)+').');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){ph.textContent=HATA[j.error]||('Kaydedilemedi (Kod: '+kod(j)+').');return}
       if(j._s===503&&j.error==='not_ready'){ph.textContent='Plan sütunları henüz yok (veritabanı göçü uygulanmalı).';return}
       genelHata(j);
     });
@@ -334,7 +335,7 @@ window.smcAdminBasla=function(api){
         bildir('Ek hak eklendi: {e} (+{n}, toplam ek {t})','ok',{e:u?u.email:'#'+id,n:String(n),t:String(s.extra||0)});
         return;
       }
-      if(j._s===400||(j._s===404&&j.error==='not_found')){sh.textContent=HATA[j.error]||('Eklenemedi (Kod: '+(j.error||j._s)+').');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){sh.textContent=HATA[j.error]||('Eklenemedi (Kod: '+kod(j)+').');return}
       if(j._s===503&&j.error==='not_ready'){sh.textContent='Seslendirme sayacı tablosu (gen_usage) henüz yok.';return}
       genelHata(j);
     });

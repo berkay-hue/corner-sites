@@ -142,7 +142,9 @@ function planBas(u){
 function cikisKur(){
   $$('[data-cikis]').forEach(function(b){b.addEventListener('click',function(){
     if(b.getAttribute('aria-busy')==='true')return;
-    b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');b.textContent=T('Çıkış yapılıyor…','Logging out…');
+    b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');
+    /* Faz 4 (doğrulayıcı K2): etiket değişmez; durum görünmez canlı bölgeden duyurulur */
+    var ses=d.createElement('span');ses.className='sr';ses.setAttribute('role','status');d.body.appendChild(ses);setTimeout(function(){ses.textContent=T('Çıkış yapılıyor…','Logging out…')},30);
     /* not TR yazılır; giriş sayfasında smc-hesap.js dile göre çevirir */
     var git=function(){tokenSil();yerelTemizle();try{sessionStorage.setItem('smc-hesap-not',JSON.stringify(['Çıkış yaptın.','ok',null]))}catch(e){}location.assign(GIRIS+(ORNEK?'#ornek':''))};
     if(ORNEK||!API){git();return}

@@ -234,14 +234,19 @@ function iskeletGecikmeli(g){
   var z=setTimeout(function(){
     var i=el('div','cms-iskelet',null,{'aria-hidden':'true'});
     ekle(i,el('span','isk cms-isk-ozet'),el('span','isk isk-bas'),el('span','isk isk-sat o'),el('span','isk isk-sat k'),el('span','isk cms-isk-kart'));
-    g.textContent='';ekle(g,i,el('p','ck-gizli',L('Yükleniyor…','Loading…'),{role:'status'}));
+    g.textContent='';g.appendChild(i);ses.textContent=L('Yükleniyor…','Loading…');
   },300);
-  return function(){clearTimeout(z);g.removeAttribute('aria-busy');var i=$('.cms-iskelet',g);if(i){g.textContent=''}};
+  /* doğrulayıcı K11: durum duyurusu aria-busy bölgesinin DIŞINDA (kardeş düğüm); busy bölge içindeki canlı metin bazı okuyucularda susturulur */
+  var ses=$('#cms-durum');
+  if(!ses){ses=el('p','sr',null,{id:'cms-durum',role:'status'});g.parentNode.insertBefore(ses,g.nextSibling)}
+  return function(){clearTimeout(z);g.removeAttribute('aria-busy');ses.textContent='';var i=$('.cms-iskelet',g);if(i){g.textContent=''}};
 }
-function yukle(sessiz){
+function yukle(sessiz,odak){
   var g=$('#cms-govde');if(!g)return;
   var bitti=function(){};
   if(!sessiz){g.textContent='';bitti=iskeletGecikmeli(g)}
+  /* doğrulayıcı K11: "Yeniden dene" kendi kabını sildiği için odak body'ye düşmesin; odak gövde kabına alınır */
+  if(odak){g.setAttribute('tabindex','-1');try{g.focus({preventScroll:true})}catch(e){g.focus()}}
   var a=anlik();
   return cagir('/app/cms','GET').then(function(j){
     bitti();
@@ -258,7 +263,7 @@ function yukle(sessiz){
     var h=el('div','bildirim bildirim-hata',null,{role:'alert'});
     ekle(h,el('p',null,hm));
     var t=el('button','btn btn-cizgi btn-kucuk',L('Yeniden dene','Try again'),{type:'button'});
-    t.addEventListener('click',function(){yukle(false)});h.appendChild(t);g.appendChild(h);
+    t.addEventListener('click',function(){yukle(false,true)});h.appendChild(t);g.appendChild(h);
   });
 }
 function yoklaKur(){
