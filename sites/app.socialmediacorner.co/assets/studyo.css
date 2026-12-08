@@ -581,6 +581,7 @@ dialog::backdrop{background:var(--ortu)}
   *,*::before,*::after{animation-duration:var(--sure-0-01)!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important} /* lint-izin: azaltılmış hareket tercihi tüm animasyonları ezmeli */
   .isk{animation:none;background:var(--iskelet)}
   .st-cark{animation:none;border-top-color:var(--accent-soft);border-color:var(--accent-isaret)}
+  .st-balon{transition:none}
 }
 @media (forced-colors:active){
   .cip input:checked+label,.st-link[aria-current="page"],.st-sekmeler [role="tab"][aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}

@@ -610,3 +610,166 @@ Görünüm ve davranış:
 - Görsel notu en fazla 64 karakter genişliğinde.
 - Taslak silme artık sormadan siliyor ve geri al sunuyor.
 - Yönetimde ikinci basışla onay, 5 sn sonra kendiliğinden geri dönmüyor.
+
+## Fazlalık temizliği (f8) (2026-12-08)
+
+Kapsam: aynı işi iki ya da daha fazla yerde yapan panel parçalarını tek yere indirmek. Yalnız istemci (`sites/app.socialmediacorner.co`); sunucu kodu, `kit/panel/bilesenler.css`, `w/sohbet.js`, `tools/`, `blog-worker/`, `.github/` değişmedi. Dal `smc-panel-fazlalik` (taban `origin/main` 65cf7b45), 8 commit, 74 dosya, +1052 / −3056 satır. Meta App Review sürdüğü için IG/TikTok Yayınla ve hesap bağla düğmeleri, `IG_ONIZLEME` önizleme davranışı ve kuyruktaki `gecmisSec` taslak seçici olduğu gibi kaldı. Turnstile, Manrope, yasal / iletişim / fiyat metinleri değişmedi.
+
+### Sistem → tek yer
+
+| Sistem | Önce | Şimdi (tek yer) |
+|---|---|---|
+| Plan / kota | Çubuk hapı + genel bakış `#gb-kota` + SEO `#sa-hak` + cms özet kotası + hesap sayfalarında ayrı plan rozeti (`smc-hesap.js` PLAN_AD/planRozet) + `smc-kota` olayı | Tek `#hak` çipi, tek modül `hak-cip.js` (`window.smcHak`); ayrıntı Ayarlar > Plan ve kullanım (`#ay-kota`, aynı veriden). Plan rozeti yalnız `ust-hesap.js` `planBas` |
+| Ses hakkı | Ayrı gösterim yok | Çip balonunda satır + Ayarlar > Plan ve kullanım (yalnız `/gen/quota` seslendirme alanı gelirse) |
+| Tema | Üst çubukta `button#tema` (12 sayfa) + menü segmenti + `smc-hesap.js` temaKur | Kullanıcı menüsünde `.ck-seg[data-ck-tema]`, Ayarlar > Görünüm; menüsüz açık sayfalarda altbilgide tek segment |
+| Dil | Çubukta `a.st-dil` / `a.duz.dil` | Kabukta kullanıcı menüsü; açık sayfalarda (giriş, fiyat, yasal, 404) altbilgi |
+| Bağlı hesaplar | `studyo-kuyruk.js` 5, `chatbot.js` 2 elle kurulmuş bağlantı + menü + Bağlantılar'da Otomatik blog kartı | `/hesap/baglantilar`; bağlantılar tek yardımcıdan (`bagLink`, `bagDugme`), görünen metin aynı (B1) |
+| Marka sesi | `dialog#ses` kopyaları + Tarayıcı profili + Ayarlar'da "Marka sesini düzenle" | Yalnız Ayarlar'daki tekrar bağlantısı kalktı (M17). Tek düzenleyici (T1) yapılmadı, aşağıya bkz. |
+| Yayın kuyruğu | `smc-yayin.js` (ölü) + `studyo-kuyruk.js`; h1 "Pro" rozeti + kilit notu + misafir paneli | Yalnız `studyo-kuyruk.js`; `#kq-yakinda` duruyor; 401 giriş sayfasına `?r=` ile gider |
+| Geçmiş | Ray "Hesap" grubu; `hesap/gecmis`'te ve Ayarlar'da JSON indir | Ray "Çalışma alanı" grubu; dışa aktarma yalnız Ayarlar > Veriler |
+| Yönetim | Rayda statik + `smc-hesap.js` ve `ust-hesap.js` ikisi de ekliyor | Yalnız kullanıcı menüsü, yalnız `ust-hesap.js` ekler (admin:true); `admin.html` statik bağlantısı menüde, ikinci kez eklenmez |
+| Teklif al | Çubuk + ray kartı + plan rozeti altı + `#d-hata` cümlesi + gizli calendly | Kullanıcı menüsü (`data-teklif=top`, Planlar'ın ardı); `dialog#teklif` ve sınır duvarı duruyor |
+| Yasal | 404'te EN yasal kopyalar | 404'te tek "English" bağlantısı; menüdeki yasal satır ve yasal bant aynı |
+| Yeni oluşturma | Ray + genel bakış "Hızlı oluştur" + mobil sekme çubuğunda 4 araç | Ray "Oluştur" grubu (7 öğe, SEO analizi dahil); mobilde tek "Menü" çekmecesi |
+| Durum (kapalı ekran) | Sayfaya göre farklı `h2#h-kapali` metinleri | Tek cümle: "Şu an ulaşılamıyor. Biraz sonra yeniden dene." (M24) |
+| Ayarlar | Tek uzun sayfa, ikinci çıkış düğmesi, rayda ayrı bağlantı | 4 kit sekmesi (Profil, Plan ve kullanım, Görünüm, Veriler; `?sekme=`), menüde "Ayarlar" |
+| Oturum kapısı | Bazı kabuk sayfalarında yok | `giris-kapisi.js` bütün kabuk sayfalarında (T12; kimlik sayfaları ve admin hariç, `#ornek` istisnası duruyor) |
+| Logo | `/` ya da `/en/` | Kabuk, yasal ve 404'te `/genel-bakis` / `/en/overview` (giriş sayfalarındaki `au-logo` değişmedi) |
+| Ray grupları | genel / olustur / otomasyon / marka / Hesap | calisma 2, olustur 7, otomasyon 3, marka 2 |
+| Kırıntı | Her ray sayfasında `nav.ck-iz` | Yok (başlık yeterli) |
+| Misafir öğeleri | Kapılı sayfalarda `#uy-kart`, `.st-misafir`, menü misafir bağlantıları | Yok (kapı zaten girişe yönlendiriyor) |
+
+### Commitler
+
+| Commit | Maddeler |
+|---|---|
+| 4ee5c499 | D1, D2, D4 ölü dosyalar Çöp'e (`smc-yayin.js`, `smc-yayin.css`, `ornek.js`); D12 eski yorumlar |
+| 89b34552 | S18 (altbilgi), T11 (yasal + 404 logo), eksik-05 (yasal sayfa dil bağlantısı) |
+| 21097223 | S15/M21, M19, M20, S16, T3, T4 (giriş ve fiyat sayfaları) |
+| 340d6072 | Kabuk: S5 (ray), S7, S8, S9, S10, T4, T5, T6, T7, T8, T13 |
+| effd8743 | Hesap: S4, T6, S12/M18, S13, S17, T9, T10, M17, M24, S14, S3/M12 |
+| 035c4b11 | T0 tek hak modülü, S1, D10, D5/S6, D6, S5 |
+| 76de7c33 | S3, M10, M24 (blog), S11, B1, S2, D9, T12; `?v=f7` → `f8` |
+| 590d1d52 | Doğrulayıcı onarımı: 320 px taşma (görsel), `hak-cip.js` fiyat sayfalarından kalktı, kabuk logoları, giriş altbilgisindeki Planlar tekrarı, ölü CSS |
+| (bu rapor) | Son kapı düzeltmesi: azaltılmış harekette `.st-balon` geçişsiz (Ayarlar sekmesini örten balon); rapor |
+
+Sürüm: `?v=f7` kalan 0. Dosyaya göre şu an `f8`–`f11` (ör. `studyo.css`, `panel.css`, `panel.js`, `theme.js`, `studyo-gorsel.css` `f9`; `smc-hesap.js` `f11`; `seo-analiz` `f10`). Sonraki tur her dosyada bir üst sürüm. `studyo-deneme-kilit.test.mjs` sürüm haritası güncel.
+
+### Atlananlar ve nedenleri
+
+| Madde | Neden |
+|---|---|
+| T1 marka sesi tek düzenleyici | Sunucu bağımlı: `/app/voice` isim, kitle, hitap ve emoji alanlarını yazmıyor. `dialog#ses` kopyaları ve "Tarayıcı profili" yolu silinirse bu alanlar kaybolur. Sunucu ucu genişlemeden yapılamaz. |
+| D13 | Önce kullanılmayan kodun kapsam (coverage) ölçümü gerekiyor; ölçülmeden silinmedi. |
+| D3 `smc-app.js` silme | `form-worker/src/yerel-temizlik.test.mjs` dosyayı okuyor. Ölü dosya (calendly, hakYaz, DUVAR.anon hâlâ içinde); ayrı ölü dosya turunda. |
+| S18 404 `data-dil="en"` → `"tr"` | `tema-boot` için `data-dil` sayfa dili değil, saklanan tema değerinin biçimi; 48 sayfanın hepsi `en`. Değiştirmek tema tercihini bozar. |
+| B2 YEREL listesi tek kaynak | `yerel-temizlik.test.mjs` listeyi iki dosyada ayrı şart koşuyor; kimlik sayfaları `ust-hesap.js` yüklemiyor; dönüş kuralları farklı. |
+| T2 ses hakkı yalnız balonda | Balona ve Ayarlar > Plan ve kullanım'a eklendi; ORNEK verisinde seslendirme alanı yok, yerelde görünmüyor. |
+| M11 | Faz 4'te zaten tek çağrıya inmişti. |
+| `admin.html` statik Yönetim bağlantısı | Bilerek kaldı: JS gelmezse de menüde ve `aria-current=page` ile görünsün. |
+| `smc-hesap.js` Bağlantılar kartlarındaki "Pro" rozeti | Plan maddelerinde yoktu. |
+| `smc-en.js` "Formu gönderirsin…" sözlük girdisi | Ölü ama zararsız; sözlüğe dokunulmadı. |
+| Ölü CSS (`.st-dil`, `.st-teklif-ust`, `.gb-hizli`, `.st-tema`, `uy-kart`) | Sayfada kullanılmıyor; sürüm artışı gerektirmesin diye ayrı temizlik turuna bırakıldı (`.st-teklif-kart` ve `.ck-iz` onarımda silindi). |
+| Diğer "Planları gör" / "Hesap sayfasına git" kopyaları (cms, SEO, chatbot) | Kota/plan bağlamındaki yükseltme bağlantıları; kapsam dışı. |
+
+### Kapılar
+
+| Kapı | Taban (main) | Dal |
+|---|---|---|
+| lint `--uygulama` TR | 6 hata (Turnstile) | 6 hata (aynı Turnstile), 0 uyarı, 6 izin (68 dosya) |
+| lint `--uygulama` EN | 0 | 0 hata, 0 uyarı (23 dosya) |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| alias-fark | 16 | 16 |
+| `node --check assets/*.js` | — | 24/24 |
+| `confirm(` / `alert(` / `prompt(`, `style=`, satır içi `<script>`, yeni dış adres (eklenen satırlar) | 0 | 0 / 0 / 0 / 0 (eklenen 7 dış adresin hepsi main'de zaten var) |
+| `?v=f7` kalan | — | 0 |
+| form-worker testleri | 939/940 | **935/940** — kırmızı (aşağıya bkz.) |
+| sayfa-denetim (8 sayfa, `#ornek`, `--hazir main --tema acik,koyu --kati --uygulama`) | 745 hata, 70 uyarı | 671 hata, 69 uyarı (her sayfada ≤ main) |
+
+Düşen 5 testten biri bilinen oynak `cms.test.mjs` "önden hazırlama: yuvadan 3 saat önce" (main'de de düşüyor). Kalan 4'ü bu dalın bilerek değiştirdiği yapının eski beklentileri; test dosyaları bu işin kapsamında değil (yalnız `studyo-deneme-kilit.test.mjs` düzenlenebiliyordu). PR'dan önce test sahibinin güncellemesi gerekiyor:
+
+- `smc-admin-sil-ban.test.mjs` (~303/340): ray grupları. Yeni beklenti: ilk grup `calisma` [/genel-bakis, /hesap/gecmis], `olustur` 7 öğe `/seo-analizi` ile biter, `otomasyon` 3, `marka` [/hesap/kurulum, /hesap/baglantilar]; Hesap grubu, `.st-teklif-kart`, raydaki Yönetim ve Ayarlar yok.
+- `smc-admin.test.mjs` (~283/296): Yönetim ekleyen kalıp artık yalnız `ust-hesap.js`'te; `smc-hesap.js` yarısı kalkmalı.
+- `studyo-araclar.test.mjs` (~88/101): dil bağlantısı çubukta değil, kullanıcı menüsünde (`hreflang="en" lang="en" data-sabit>English`).
+- `studyo-araclar.test.mjs` (~106): kırıntı yok; `aria-current` sayısı 2 değil 1.
+
+#### Sayfa denetimi: dal ve main
+
+| Sayfa | main (hata / uyarı) | dal (hata / uyarı) |
+|---|---|---|
+| genel-bakis | 60 / 0 | 56 / 0 |
+| video | 114 / 20 | 110 / 20 |
+| yayin-kuyrugu | 153 / 0 | 128 / 0 |
+| fiyatlar | 97 / 10 | 97 / 10 |
+| hesap/ayarlar | 65 / 0 | 56 / 0 (düzeltmeden sonra; ilk koşu 61) |
+| hesap/giris | 107 / 19 | 85 / 18 |
+| en/overview | 58 / 0 | 54 / 0 (temiz profil; ilk koşu 55) |
+| 404 | 91 / 21 | 85 / 21 |
+
+Kalan hataların hepsi main'de de var (taban): kit dışı Manrope ailesi, 11 px grup/“Menü” yazısı, `[data-ck-birincil]` işareti yok, 120 ms süre token'ı, çerez bandının odak örtmesi, uzun satır (`ch`). Dalda yeni çıkan iki bulgu:
+
+- hesap/ayarlar 320/390 px: odaklanan "Profil" sekmesini `#hak-balon` örtüyordu. Neden: azaltılmış harekette süre 0 olsa da `visibility` 120 ms gecikmeyle kapanıyordu; yeni Ayarlar sekmeleri tam balonun altında. Düzeltme: `studyo.css` azaltılmış hareket bloğuna `.st-balon{transition:none}` (bu rapor commit'inde). Yeniden koşuda örtülü odak 0.
+- en/overview 320 px: "açık ve koyu temada body zemini aynı". Aynı profille art arda koşudan kalan durum; temiz profille yeniden koşuda yok (54 hata, main 58).
+
+### Açık maddeler
+
+- K1: yukarıdaki 4 test güncellenmeden form-worker takımı kırmızı (935/940). Ana / test sahibi izni gerekiyor.
+- T1 marka sesi tek düzenleyici: `/app/voice` alanları genişlerse yapılabilir.
+- D13 kapsam ölçümü, D3 `smc-app.js` ve ölü CSS: ayrı ölü kod turu.
+- SEO günlük hakkı (`seo_quota`) artık ayrı gösterilmiyor; çip gen kotasını gösteriyor. Kullanıcı SEO sınırına yalnız hata mesajıyla takılır.
+- Oturumsuz ziyaretçi `hesap/*` kabuk sayfalarından (T12) giriş yerine kayıt sayfasına `?r=` ile gidiyor (plan böyle kabul ediyor, döngü yok).
+- Boş kuyrukta ana düğme boş ekrandaki "Geçmişten seç"; üst çubuktaki "Gönderi ekle" ikincil (yorum kararı; `gecmisSec` akışı aynı).
+- Logo artık oturum gerektiren `/genel-bakis`'e gidiyor; oturumu olmayanı kapı yönlendiriyor.
+
+### ONAY LİSTESİ (Berkay)
+
+Yeni / değişen metinler (TR / EN):
+
+- 10 giriş sayfası sol panel (M19): "Taslağı onayla, planla — yayın kuyruğu yakında" → "Taslağı onayla, planla" / "Approve a draft and plan it — publishing queue coming soon" → "Approve a draft and plan it".
+- giris, sifre-unuttum, sifre-yenile, eposta-dogrula ve EN eşleri (M20): "Pexels’ten ücretsiz görsellerle zenginleştir (Pro)" → "… (denemede 1 görsel; Pro’da sınırsız)" / "Enrich them with free images from Pexels (Pro)" → "… (1 trial image; unlimited on Pro)" (kayıt sayfasıyla aynı).
+- Giriş, fiyat ve yasal sayfalar altbilgisi: "English" / "Türkçe" bağlantısı (üst çubuktaki "EN" / "TR" yerine); tema radyo grubu "Açık / Koyu / Sistem" / "Light / Dark / System" (üst çubuktaki tema düğmesi yerine).
+- 404 altbilgi (yalnız TR sayfa): "KVKK privacy notice" ve "Terms of Service" yerine tek "English" (/en/overview).
+- Ray grup başlığı: yeni "Çalışma alanı" / "Workspace" (Genel bakış + İçerik geçmişi).
+- Kullanıcı menüsü: "Hesap ayarları" → "Ayarlar" / "Account settings" → "Settings"; menüde "Teklif al" / "Get a quote" (çubuktan taşındı), "English" / "Türkçe" (çubuktan taşındı), yalnız admin için "Yönetim" / "Admin" (raydan taşındı).
+- fiyatlar / en/pricing menüsü: Hesap, Bağlı hesaplar, İçerik geçmişi, Stüdyo kalktı; Ayarlar, Teklif al ve yasal satır (Koşullar, Gizlilik, Teslimat ve İade, Mesafeli Satış / Terms, Privacy, Delivery & Refunds, Distance Sales; video sayfasındakiyle birebir) eklendi.
+- E-posta doğrulama notu: "Hesap sayfasına git" → "Ayarlar sayfasına git" / "Go to your Account page" → "Go to Settings".
+- Ayarlar sekmeleri (T9): "Profil · Plan ve kullanım · Görünüm · Veriler" / "Profile · Plan and usage · Appearance · Data" (liste aria-label "Ayarlar" / "Settings"); Plan sekmesi: "Plan ve haklar" (h2), "Yükleniyor…" (gizli), "Planları gör" / "Plan and allowance", "Loading…", "See plans"; Görünüm sekmesi: "Tema" (h2) "Açık · Koyu · Sistem" / "Theme" "Light · Dark · System".
+- Ayarlar ses hakkı satırı (yalnız sunucu verirse): "Seslendirme hakkı · {k}/{l} kaldı · +{e} ek hak · Planınıza dahil değil" / "Voiceover credits · {k}/{l} left · +{e} extra · Not included in your plan".
+- Hesap sayfalarında menü plan metni (S4): "Pro" → "Pro plan", "Demo · N gün kaldı" → "Demo plan · N gün deneme kaldı", "Deneme bitti — plan için iletişime geç" → "Deneme süresi bitti" / "Pro" → "… plan", "Demo · N days left" → "N trial days left", "Trial ended — contact us for a plan" → "Trial ended".
+- Kapalı ekran `h2#h-kapali` (M24; chatbot, genel bakış, ayarlar, geçmiş, kurulum, bağlantılar, otomatik blog, TR'de ayrıca admin): "Şu an ulaşılamıyor. Biraz sonra yeniden dene." / "Unavailable right now. Please try again shortly." (otomatik blogda önce "Hesaplar henüz açılmadı" / "Accounts are not open yet").
+- Bağlantılar açıklaması (M12): "Otomatik paylaşım Pro planda;" çıkarıldı → "…otomatik paylaşılır. Bağlantıyı istediğin an kaldırırsın." / "Auto-sharing is on the Pro plan;" çıkarıldı → "…shared automatically. You can remove a connection at any time."
+- Genel bakış girişi: "Son taslakların, planındaki hakların ve bağlı hesapların tek yerde." → "Son taslakların ve bağlı hesapların tek yerde." / "Your latest drafts, plan allowance and connected accounts in one place." → "Your latest drafts and connected accounts in one place."
+- Hak çipi balonu (yeni satırlar): "LinkedIn+Blog: K/N kaldı" / "Video+Görsel: K/N kaldı" / "Bu ay: K/N seslendirme hakkı" — "LinkedIn+Blog: K/N left" / "Video+Visual: K/N left" / "This month: K/N voice-over credits". Bilinmeyen durumda (plan anon değilse) aylık metin: "Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir." ve sözlükteki EN karşılığı.
+- Otomatik blog giriş paragrafı (M10): "Pro ve Enterprise planlarda;" parçası kalktı → "… ya da yayınlanır. Anahtarın şifreli saklanır." / "… or published. Your key is stored encrypted."
+
+Kaldırılan metinler (TR / EN):
+
+- Giriş sayfaları alt geçiş: "Planları gör" / "See plans"; giriş sayfaları altbilgisinde ikinci "Planlar" / "Plans" (üst çubuktaki kalıyor).
+- Kayıt sayfası: "14 günlük ücretsiz denemede neler var" ve üç maddesi ("4 LinkedIn ve blog taslağı", "1 video ve görsel taslağı", "1 marka sesi; taslakların 3 gün hesabındaki geçmişte saklanır") + "Planları karşılaştır" / "What the 14-day free trial includes", üç madde, "Compare plans".
+- Ray teklif kartı: "Ekiple çalışmak ister misin?… Teklif al" / "Working with a team?… Get a quote".
+- Kırıntı (ör. "Stüdyo / Kısa video" / "Studio / Short video").
+- Genel bakış "Hızlı oluştur" / "Quick create" bölümü; "Plan ve haklar" + "Planları gör" (#gb-kota) / "Plan and allowance" + "See plans".
+- Kapılı sayfalarda misafir "Giriş yap" / "Kayıt ol" (çubuk ve menü) / "Log in" / "Sign up"; `#uy-kart` "14 gün ücretsiz dene" / "14-day free trial" kartı; kuyruk `#kq-misafir` paneli; yerel örnek durum "Giriş gerekli (401)" / "Sign-in needed (401)".
+- Mobil sekme çubuğu: LinkedIn, Video, Görsel, Blog / LinkedIn, Video, Images, Blog (yalnız "Menü" / "Menu" kaldı).
+- Ray: "Hesap" / "Account" grup başlığı, "Ayarlar" / "Settings" bağlantısı, "Yönetim" / "Admin" (menüye taşındı).
+- Ayarlar: "Marka sesini düzenle" / "Edit brand voice"; ikinci "Çıkış yap" / "Log out".
+- Geçmiş: "JSON olarak indir" / "Download as JSON" (Ayarlar > Veriler'de duruyor).
+- Bağlantılar: "Otomatik blog / Pro ve Enterprise planlarda: web siteni bağla; seçtiğin sıklıkta blog yazısı hazırlanıp sitene gönderilsin. / Otomatik bloga git" / "Blog autopilot / On the Pro and Enterprise plans: connect your website and blog posts are prepared and sent to it at the frequency you choose. / Go to blog autopilot".
+- Hesap sayfaları plan rozeti altındaki ek "Teklif al" / "Get a quote" (menüdeki kalıyor).
+- SEO analizi `#sa-hak`: "Bugün N analizden K hakkın kaldı." / "Bugünkü N analiz hakkının hepsini kullandın; yarın yenilenir." / "Analiz için giriş yap." / "Oturumun kapanmış; yeniden giriş yap." / "Deneme süren bitti." / "Hesap sayfası" — "You have K of N analyses left today." / "You’ve used all N analyses for today; they renew tomorrow." / "Sign in to run an analysis." / "Your session has ended; sign in again." / "Your trial has ended." / "Account page".
+- Otomatik blog özeti: "Bu ay kullanılan blog hakkı" + "X / Y" çubuğu / "Planında blog yazısı yok. Planları gör" — "Blog credits used this month" + "X / Y" / "Your plan has no blog posts. See plans".
+- 12 stüdyo sayfası: `#d-hata` "Beklemek istemezsen ekipten teklif alabilirsin." / "If you’d rather not wait, you can get a quote from the team."; teklif diyaloğu "Formu gönderirsin; konu metnin forma eklenmez." / "You send the form; your topic text is not attached."; gizli calendly "Yazmak yerine konuşmak istersen: görüşme saati seç (yeni sekme)" / "Prefer to talk instead of writing? pick a time (new tab)".
+- Sınır duvarı: anonim / IP duvar metinleri (anon/ip kapsamı gelirse "user" duvarı çıkar).
+- Yayın kuyruğu: h1 yanındaki "Pro" / "Pro" rozeti; "Pro ve Enterprise planlarında var. Planları karşılaştır" / "Available on Pro and Enterprise plans. Compare plans".
+- Chatbot kota kartı: "Planlar" / "Plans" düğmesi (uyarı metni kalıyor).
+
+Görünüm ve davranış:
+
+- Logo (kabuk 17 TR + 16 EN sayfa, yasal sayfalar, 404) ve 404 "Stüdyo’ya dön" / "Back to the Studio": metin aynı, hedef `/genel-bakis` / `/en/overview` (önce `/`, `/en/`).
+- "SEO analizi" / "SEO analysis" Marka grubundan Oluştur grubuna taşındı.
+- Yayın kuyruğu boşken: üst çubuktaki "Geçmişten seç" / "Pick from history" çizilmiyor (boş ekrandaki aynı düğme ve `gecmisSec` kalıyor); "Gönderi ekle" / "Add post" ikincil görünümde.
+- SEO analizi sonuç gelince "SEO analizini başlat" / "Start SEO analysis" ikincil görünüme geçiyor; "Blog yazısına dönüştür" tek ana düğme.
+- Ayarlar sekmeli: `?sekme=profil|plan|gorunum|veriler`, `#sil` Veriler'i açar.
+- Kuyruk 401'de giriş sayfasına `?r=` ile yönlenir; kabuk sayfalarında oturumsuz ziyaretçi kayda yönlenir (T12).
+- Görsel sayfası (≤400 px): arkadaki iki örnek kart biraz daha az eğik, 320 px'te yatay kaydırma yok.
+- Hak balonu (azaltılmış hareket tercihi açıkken): odak ya da fare ayrılınca hemen kapanıyor (önce 120 ms gecikmeyle). Metin aynı.
