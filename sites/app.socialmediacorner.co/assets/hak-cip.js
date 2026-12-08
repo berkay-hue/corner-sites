@@ -45,8 +45,14 @@ function formAltEl(){
 /* aylık hak ayın ilk günü 00:00 İstanbul (UTC+3 sabit) yenilenir: sonraki ayın 1'i */
 function ayYenile(){var n=new Date(Date.now()+3*36e5);return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1,0,0)-3*36e5+36e5).toISOString()}
 function planBag(e){var a=d.createElement('a');a.href=EN?'/en/pricing':'/fiyatlar';a.textContent=T('Planları gör','See plans');e.appendChild(d.createTextNode(' '));e.appendChild(a)}
+/* Faz 6: satır yeniden yazılırken odak içindeki "Planları gör" bağlantısındaysa yeni bağlantıya döner; satır gizlendiyse
+   ya da bağlantı kalktıysa formun gönder düğmesine (odak body'ye düşmez) */
 function formAlt(st){
   var e=formAltEl();if(!e)return;
+  var a=d.activeElement,ic=!!(a&&a!==e&&e.contains(a));formAltCiz(e,st);if(!ic)return;
+  a=d.activeElement;if(a&&a!==d.body&&a.isConnected&&a.getClientRects().length)return;
+  var x=(!e.hidden&&e.querySelector('a'))||d.getElementById('uret')||d.querySelector('#sa-form button[type="submit"]');if(x)x.focus()}
+function formAltCiz(e,st){
   var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null,v,m='',bag=false,n;
   if(st.giris||sc==='giris'){e.hidden=true;e.textContent='';return}
   if(sc&&(v=DV[sc])){m=v.b||v.h||'';bag=/^(plan|demo|deneme)$/.test(sc);if(sc==='plan'&&st.plan!=='demo'){var t0=tarihMetin(ayYenile());if(t0)m+=' '+T(t0+' tarihinde yenilenir.','Renews on '+t0+'.')}}
@@ -104,12 +110,27 @@ function durumAl(r){
     giris:r.login_required===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
   var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
   return st}
+function acikMi(){return k.classList.contains('acik')}
 function kapat(){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}
+/* Faz 6: açık balon window.ckOdak Esc zincirine bir kez kaydolur (zincir kapatır, odak hapa döner; fare/odak da balonu yeniden göstermesin diye
+   balon-kapali eklenir); ckOdak yoksa aşağıdaki Esc dinleyicisi */
+var kayitli=false;
+function kaydol(){var O=window.ckOdak;if(kayitli||!O||!O.aciklik)return;kayitli=true;O.aciklik(p,bl||k,{kapat:function(){kapat();k.classList.add('balon-kapali')},acikMi:acikMi})}
 if(k&&p){
   /* açılınca son durum yeniden çizilir (yenilenme süresi güncel kalsın) */
-  p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false');if(a&&SON)yaz(SON)});
-  d.addEventListener('click',function(e){if(!k.contains(e.target))kapat()});
-  d.addEventListener('keydown',function(e){if(e.key==='Escape')kapat()});
+  p.addEventListener('click',function(){var a=!acikMi();k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false');if(a){kaydol();if(SON)yaz(SON)}});
+  d.addEventListener('click',function(e){if(acikMi()&&!k.contains(e.target))kapat()});
+  d.addEventListener('keydown',function(e){
+    if(e.key!=='Escape'||e.defaultPrevented)return;
+    /* Faz 6 (WCAG 1.4.13): fare üstünde ya da klavye odağında görünen balon Esc ile gizlenir; odak ve fare yerinde kalır.
+       Fare çıkınca, odak gidince ya da hapa tıklanınca gizleme kalkar */
+    if(!acikMi()){var g=false;try{g=k.matches(':hover')||p.matches(':focus-visible')}catch(x){}
+      if(g&&!k.classList.contains('balon-kapali')){e.preventDefault();k.classList.add('balon-kapali')}return}
+    var a=d.activeElement,ic=!a||a===d.body||!a.isConnected||k.contains(a);
+    e.preventDefault();kapat();k.classList.add('balon-kapali');if(ic)p.focus();
+  });
+  function balonAc(){k.classList.remove('balon-kapali')}
+  k.addEventListener('mouseleave',balonAc);p.addEventListener('blur',balonAc);p.addEventListener('click',balonAc);
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }

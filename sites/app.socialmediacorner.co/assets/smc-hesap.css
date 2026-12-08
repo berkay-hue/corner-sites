@@ -229,7 +229,7 @@ body[data-sayfa="kurulum"] .st-icerik .kelimeler .ipucu{color:var(--ink3);font:v
 body[data-sayfa="kurulum"] .st-icerik .kelime{display:inline-flex;align-items:center;max-width:100%;min-height:var(--kontrol-k);padding-left:var(--s2b);border:1px solid var(--line);border-radius:var(--r-hap);background:var(--yuzey-2);color:var(--ink);font:var(--w-500) var(--fs-13)/var(--lh-1-2) var(--govde)}
 body[data-sayfa="kurulum"] .st-icerik .kelime button{width:var(--s-px26);height:var(--s-px26);border-radius:50%;color:var(--ink3);font:var(--w-600) var(--fs-16)/1 var(--govde);cursor:pointer}
 body[data-sayfa="kurulum"] .st-icerik .kelime button:hover{background:var(--yuzey-hover);color:var(--ink)}
-body[data-sayfa="kurulum"] .st-icerik .kelime button:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
+body[data-sayfa="kurulum"] .st-icerik .kelime button:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 /* özet: §5 kart */
 body[data-sayfa="kurulum"] .st-icerik .ozet{padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-m);background:var(--yuzey-2)}
 body[data-sayfa="kurulum"] .st-icerik .ozet h3{margin-bottom:var(--s1b);color:var(--ink3);font:var(--w-600) var(--fs-11)/var(--lh-1-4) var(--govde);letter-spacing:var(--ls-p04);text-transform:uppercase}

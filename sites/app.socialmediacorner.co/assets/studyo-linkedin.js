@@ -145,7 +145,8 @@ function olcuYaz(){
   o.appendChild(d.createTextNode(T(n+' karakter',n+' characters')+' · '+(k===null?T('katlanmadan tamamı görünür','fully visible without “see more”'):T('ilk '+Array.from(k).length+' karakter katlanmadan görünür','first '+Array.from(k).length+' characters show before “see more”'))));
   if(n>LI_MAX){var u=el('span','uyari',' · '+T('LinkedIn sınırı 3000 karakter; kısalt.','LinkedIn’s limit is 3,000 characters; shorten it.'));o.appendChild(u)}
 }
-function sekmeYaz(){
+function sekmeYaz(){return koru($('#sekmeler'),sekmeYaz0)}
+function sekmeYaz0(){
   var s=$('#sekmeler');s.textContent='';
   st.ds.forEach(function(x,n){
     var b=el('button',null,ACI[x.angle]||T('Seçenek ','Option ')+(n+1));b.type='button';b.id='sekme-'+n;
@@ -158,6 +159,24 @@ function sekmeYaz(){
   s.hidden=st.ds.length<2;
   $('#li-panel').setAttribute('aria-labelledby','sekme-'+st.i);
 }
+/* Faz 6: yeniden çizimde odak body'ye düşmez. ckOdak.koru varsa o; yoksa yerel: anahtar id > data-odak-anahtar >
+   data-ek-sil / data-mk-id > ilk sınıf + sıra; bulunamazsa kabın ilk odaklanabiliri, o da yoksa kabın dışı (dokunulmaz). */
+var ODAKLANIR='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function cssK(x){return window.CSS&&CSS.escape?CSS.escape(x):(""+x).replace(/[^\w-]/g,'\\$&')}
+function gorunurMu(x){return !!(x&&x.isConnected&&!x.closest('[hidden],[inert]')&&x.getClientRects().length)}
+function koru(kap,ciz){
+  var O=window.ckOdak;if(O&&O.koru)return O.koru(kap,ciz);
+  var a=d.activeElement;if(!kap||!a||a===d.body||!kap.contains(a))return ciz();
+  var id=a.id,dt=null,at=['data-odak-anahtar','data-ek-sil','data-mk-id'];
+  for(var q=0;q<at.length;q++)if(a.hasAttribute(at[q])){dt='['+at[q]+'="'+cssK(a.getAttribute(at[q]))+'"]';break}
+  var cl=a.classList[0],sec=a.localName+(cl?'.'+cssK(cl):''),i=Array.prototype.indexOf.call(kap.querySelectorAll(sec),a);
+  var r=ciz(),b=d.activeElement;if(b&&b!==d.body&&b.isConnected)return r;
+  var x=id&&d.getElementById(id);
+  if(!gorunurMu(x)&&dt)x=kap.querySelector(dt);
+  if(!gorunurMu(x)){var l=kap.querySelectorAll(sec);x=l[Math.min(Math.max(i,0),l.length-1)]}
+  if(!gorunurMu(x))x=Array.prototype.filter.call(kap.querySelectorAll(ODAKLANIR),gorunurMu)[0];
+  if(x)x.focus();else if(O&&O.odakKayip)O.odakKayip(kap);
+  return r}
 function sec(n,odak){
   if(st.duzen)duzenBitir();
   st.i=n;st.acik=false;st.onceki=null;geriYaz();sekmeYaz();govdeYaz();olcuYaz();not('');S.planlaYaz(st.tids[n]);ekYaz();
@@ -650,7 +669,7 @@ function listeYaz(){
   var ul=$('#li-ek-liste'),bos=$('#li-ek-st-bos');if(!ul)return;var no=++ek.lno;
   ekListe().then(function(a){
     if(no!==ek.lno)return;
-    ekDlgUrlBirak();ul.textContent='';a.forEach(function(k){ul.appendChild(satir(k))});ul.hidden=!a.length;if(bos)bos.hidden=!!a.length;
+    koru(ul,function(){ekDlgUrlBirak();ul.textContent='';a.forEach(function(k){ul.appendChild(satir(k))});ul.hidden=!a.length;if(bos)bos.hidden=!!a.length});
   });
 }
 function satir(k){
@@ -662,7 +681,7 @@ function satir(k){
   y.appendChild(el('b',null,ad));
   y.appendChild(el('span',null,ekOzet(e)+' · '+(k.kaynak==='studyo'?T('Stüdyo’da hazırlandı','Made in Studio'):T('Cihazdan yüklendi','Uploaded'))+(st.ek[st.i]&&st.ek[st.i].id===k.id?T(' · bu taslakta ekli',' · attached to this draft'):'')));
   b.appendChild(kc);b.appendChild(y);
-  sil.type='button';sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('aria-label',T('Sil: ','Delete: ')+ad);sil.title=T('Sil','Delete');sil.appendChild(eIkon('kaldir'));
+  sil.type='button';sil.setAttribute('data-ek-sil',k.id);sil.setAttribute('aria-label',T('Sil: ','Delete: ')+ad);sil.setAttribute('data-ipucu',T('Sil','Delete'));sil.appendChild(eIkon('kaldir'));
   li.appendChild(b);li.appendChild(sil);return li;
 }
 function ekSecTik(b){
@@ -921,7 +940,7 @@ function mkKucuk(k,e,dizi){
 function mkOge(k){
   var e=ekBasvuruYap(k)||{id:k.id,tur:k.tur,ad:'',sayfa:0,boyut:0,sure:0},ad=e.ad||ekTurAd(e),et=SAF.ekEtiket(e,EN),tr=SAF.tarihMetin(k.ts,Date.now(),EN),
     li=el('li','li-mk-hucre'),b=el('button','li-mk-oge'),y=el('span','li-mk-oge-yazi');
-  b.type='button';b.setAttribute('data-mk-id',k.id);b.setAttribute('aria-pressed',String(k.id===mk.id));b.title=ad;
+  b.type='button';b.setAttribute('data-mk-id',k.id);b.setAttribute('aria-pressed',String(k.id===mk.id));b.setAttribute('data-ipucu',ad);
   b.setAttribute('aria-label',ad+', '+et+(tr?', '+tr:'')+', '+(k.kaynak==='studyo'?T('Stüdyo’da hazırlandı','made in Studio'):T('cihazdan yüklendi','uploaded')));
   b.appendChild(mkKucuk(k,e,mk.url));
   y.appendChild(el('b',null,et));if(tr)y.appendChild(el('span',null,tr));b.appendChild(y);

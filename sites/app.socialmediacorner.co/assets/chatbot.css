@@ -342,6 +342,8 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-kaynak-devir,.cb-kaynak-lead{background:var(--info-soft);color:var(--ink)}
 .cb-eslesme{font-variant-numeric:tabular-nums}
 .cb-mesaj-hata{color:var(--danger);font-weight:var(--w-600)}
+button.cb-mesaj-hata{display:inline-grid;place-items:center;min-width:24px;min-height:24px;padding:0;border:0;border-radius:var(--r-s);background:transparent;font:inherit;cursor:help}
+button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-sistem{justify-self:center;padding:var(--s0) var(--s2);border-radius:var(--r-rozet);background:var(--yuzey-2);color:var(--ink3);font:var(--cb-fi);text-align:center}
 .cb-lead-kutu{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m)}
 .cb-lead-kutu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s4);margin:0}

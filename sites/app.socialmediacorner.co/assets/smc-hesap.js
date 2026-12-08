@@ -258,7 +258,9 @@ function ekran(ad,odak){
   if(odak){var s=$('[data-ekran="'+ad+'"]'),h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
 }
 function hataGoster(kod,odak){$('#hata-kod').textContent=t('Kod: {k}',{k:kod||'network'});ekran('hata',odak)}
-function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)))}
+/* Faz 6: hata bildirimi gelirken odak body'ye düşmüşse (gönderen düğme yeniden çizimle gittiyse) bildirim kutusu odak alır */
+function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)));
+  var a=d.activeElement;if(tr&&tur==='hata'&&(!a||a===d.body||!a.isConnected)){if(!n.hasAttribute('tabindex'))n.setAttribute('tabindex','-1');n.focus({focusVisible:false})}}
 /* Faz 4: Kod yalnız güvenli kısa ad (ham metin/JSON ekrana çıkmaz); yoksa HTTP durumu */
 function kodTemiz(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1,40}$/i.test(k))?k:String((j&&j._s)||'network')}
 /* "Tekrar dene" yalnız AZ ÖNCE biten eylemin düğmesini yeniden çalıştırır: mesgul()'ün bitir() çağrısı düğmeyi
@@ -268,8 +270,8 @@ function kodTemiz(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1
 var sonDugme=null,sonForm=null;
 function tekrarDugme(){
   var n=$('#not p'),b=sonDugme;sonDugme=null;if(!n||!b||!b.isConnected||bosMu(b))return;
-  var x=el('button','btn btn-cizgi btn-kucuk',t('Tekrar dene'),{type:'button'});
-  x.addEventListener('click',function(){bildir('');if(b.type==='submit'&&b.form){if(b.form.requestSubmit)b.form.requestSubmit(b);else b.click()}else b.click()});
+  var x=el('button','btn btn-cizgi btn-kucuk',t('Tekrar dene'),{type:'button','data-odak-yenile':''});
+  x.addEventListener('click',function(){if(b.isConnected)b.focus();bildir('');if(b.type==='submit'&&b.form){if(b.form.requestSubmit)b.form.requestSubmit(b);else b.click()}else b.click()});
   n.appendChild(d.createTextNode(' '));n.appendChild(x);
 }
 function genelHata(j){
@@ -303,6 +305,16 @@ function bosMu(b){return b.getAttribute('aria-busy')==='true'||b.getAttribute('a
 function hataYaz(inp,tr){var h=$('#'+inp.id+'-hata');if(!h)return;if(tr){inp.setAttribute('aria-invalid','true');h.textContent=t(tr)}else{inp.removeAttribute('aria-invalid');h.textContent=''}}
 function epostaBak(i){var v=i.value.trim();hataYaz(i,!v?'E-postanı yaz.':(EPOSTA.test(v)&&v.length<=254)?'':'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');return !i.hasAttribute('aria-invalid')}
 function ilkHata(f){var x=$('[aria-invalid="true"]',f);if(x)x.focus();return !x}
+/* Faz 6 odak yardımcıları: window.ckOdak (ust-hesap.js) varsa onu, yoksa yerel yedeği kullanır (çağrı anında bakılır) */
+function odakGitti(){var a=d.activeElement;return !a||a===d.body||!a.isConnected}
+function baslikOdak(){var h=$('[data-ekran]:not([hidden]) h1')||$('main h1')||$('h1');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}}
+function odakVer(adaylar){var O=window.ckOdak;if(O&&O.odakVer)return O.odakVer(adaylar);
+  for(var i=0;i<adaylar.length;i++){var x=adaylar[i];if(typeof x==='string')x=$(x);if(x&&x.isConnected&&x.getClientRects().length&&!x.closest('[hidden]')){x.focus();return x}}baslikOdak();return null}
+function odakAnahtar(a){var v=a.id;if(v)return '#'+CSS.escape(v);v=a.getAttribute('data-sil');if(v!=null)return '[data-sil="'+CSS.escape(v)+'"]';v=a.getAttribute('aria-controls');return v?'[aria-controls="'+CSS.escape(v)+'"]':null}
+/* yeniden çizim: odak kok içindeyse aynı anahtarlı yeni öğeye döner; bulunamazsa odakVer yedeği (body'ye düşmez) */
+function koru(kok,ciz,yedek){var O=window.ckOdak,a=d.activeElement,ic=!!(kok&&a&&a!==kok&&kok.contains(a));
+  if(O&&O.koru&&kok)O.koru(kok,ciz);else{var k=ic&&odakAnahtar(a);ciz();if(ic&&odakGitti()&&k){var y=kok.querySelector(k);if(y&&y.getClientRects().length)y.focus()}}
+  if(ic&&odakGitti())odakVer(yedek||[])}
 function btn(cls,tr,p,f){var b=el('button','btn '+cls,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){if(!bosMu(b))f(b)});return b}
 
 /* ---- dil, ÖRNEK bağlantıları (tema seçimi kit .ck-seg[data-ck-tema] ile, bilesenler.js) ---- */
@@ -322,7 +334,14 @@ function formOrtak(){
 var donus=new WeakMap();
 function dlgAc(x,tetik){if(!x||x.open)return;donus.set(x,tetik);x.showModal();var c=$('[data-kapat]',x);if(c)c.focus()}
 function dlgKur(){$$('dialog').forEach(function(x){
-  x.addEventListener('close',function(){var tt=donus.get(x);if(tt&&d.body.contains(tt)&&!tt.closest('[hidden]'))tt.focus()});
+  /* Faz 6: kapanış (Esc, Vazgeç, arka plan, başarı) odağı tetiğe verir. Tetik yeniden çizimle gittiyse aynı id'li öğe,
+     o da yoksa ckOdak.odakVer / görünür ekranın h1'i. close olayı geç (kuyrukta) gelir: kod odağı zaten taşıdıysa
+     (ör. bağlantı kaldırınca kart başlığı) dokunulmaz; yalnız odak body'de, kopuk ya da kapanan diyaloğun içindeyse. */
+  x.addEventListener('close',function(){var tt=donus.get(x);donus.delete(x);if(tt&&d.body.contains(tt)&&!tt.closest('[hidden]')){tt.focus();return}
+    var a=d.activeElement;if(a&&a!==d.body&&a.isConnected&&!x.contains(a))return;
+    var y=tt&&tt.id&&d.getElementById(tt.id);if(y&&!y.closest('[hidden]')){y.focus();return}
+    var O=window.ckOdak;if(O&&O.odakVer){O.odakVer([tt,'h1']);return}
+    var h=$('[data-ekran]:not([hidden]) h1')||$('main h1')||$('h1');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}});
   x.addEventListener('click',function(e){if(e.target===x)x.close()});
   $$('[data-kapat]',x).forEach(function(b){b.addEventListener('click',function(){x.close()})});
 })}
@@ -906,8 +925,10 @@ function gecmisCiz(){
     a.appendChild(el('h2','kayit-ad',konu,{id:'kt-'+tid,tabindex:'-1'}));
     var m=el('p','metin kisa',x.metin,{id:'km-'+tid});a.appendChild(m);
     if(ORNEK){a.querySelector('.kayit-ad').setAttribute('lang','tr');m.setAttribute('lang','tr')}
-    var tb=btn('btn-metin kayit-ac','Tamamını göster');tb.setAttribute('aria-expanded','false');tb.setAttribute('aria-controls','km-'+tid);
-    tb.addEventListener('click',function(){var ac=tb.getAttribute('aria-expanded')!=='true';tb.setAttribute('aria-expanded',ac?'true':'false');m.classList.toggle('kisa',!ac);tb.textContent=t(ac?'Kısalt':'Tamamını göster')});a.appendChild(tb);
+    var tb=btn('btn-metin kayit-ac','Tamamını göster');tb.setAttribute('aria-expanded','false');tb.setAttribute('aria-controls','km-'+tid);tb.id='ka-'+tid;
+    /* Faz 6: açıkken ckOdak.aciklik'e kaydolur (Esc kapatır, odak tetikte kalır) */
+    var tbSet=function(ac){tb.setAttribute('aria-expanded',ac?'true':'false');m.classList.toggle('kisa',!ac);tb.textContent=t(ac?'Kısalt':'Tamamını göster')};
+    tb.addEventListener('click',function(){var ac=tb.getAttribute('aria-expanded')!=='true';tbSet(ac);var O=window.ckOdak;if(ac&&O&&O.aciklik)O.aciklik(tb,m,{kapat:function(){if(tb.getAttribute('aria-expanded')==='true')tbSet(false)}})});a.appendChild(tb);
     if(x.medya)a.appendChild(seritCiz(x.medya));
     var ey=el('div','eylemler'),durumP=el('p','kart-durum ince',null,{role:'status'});
     var kb=btn('btn-ink btn-kucuk','Kopyala',null,function(){kopyala(x,durumP)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
@@ -936,14 +957,18 @@ function geriAlKur(odakla){
   var ps=$$('#not p'),n=ps[ps.length-1];if(!n)return;
   var g=el('button','btn btn-cizgi btn-kucuk',t('Geri al'),{type:'button'}),k=el('button','btn btn-metin btn-kucuk',t('Kapat'),{type:'button','aria-label':t('Bildirimi kapat ve silmeyi onayla')});
   g.addEventListener('click',function(){var p=bekleyen;if(!p)return;bekleyen=null;liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();bildir('Taslak geri alındı.','ok');
-    var sb=$('#kayitlar [data-sil="'+String(p.x.id).replace(/["\\]/g,'')+'"]');(sb||$('#h-gecmis')).focus()});
-  k.addEventListener('click',function(){silGonder(false);bildir('');$('#h-gecmis').focus()});
+    odakVer([$(silSec(p.x.id)),'#h-gecmis'])});
+  k.addEventListener('click',function(){silGonder(false);bildir('');odakVer(['#h-gecmis'])});
   n.appendChild(d.createTextNode(' '));n.appendChild(g);n.appendChild(k);if(odakla)g.focus();
 }
+/* Faz 6: silinince odak sonraki taslağın Sil düğmesine, yoksa öncekine, yoksa #h-gecmis'e (body'ye asla).
+   "Geri al" bildirimde kalır ve canlı bölge duyurur. */
+function silSec(id){return '#kayitlar [data-sil="'+CSS.escape(String(id))+'"]'}
 function silAc(x){
   silGonder(false);
-  var i=liste.indexOf(x);if(i<0)return;liste.splice(i,1);bekleyen={x:x,i:i};gecmisCiz();
-  bildir('Taslak silindi.','ok');geriAlKur(true);
+  var i=liste.indexOf(x);if(i<0)return;var f0=suzulmus(),j=f0.indexOf(x);liste.splice(i,1);bekleyen={x:x,i:i};gecmisCiz();
+  bildir('Taslak silindi.','ok');geriAlKur(false);
+  var f=suzulmus(),h=j>=0?(f[j]||f[j-1]):null;odakVer([h&&$(silSec(h.id)),'#h-gecmis']);
 }
 function silGonder(kalici){
   var p=bekleyen;if(!p)return;bekleyen=null;if(ORNEK)return;
@@ -952,7 +977,7 @@ function silGonder(kalici){
     try{fetch(API+u,{method:'POST',headers:h,body:'{}',credentials:'omit',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}return}
   istek(u,'POST',{}).then(function(j){
     if(j._s===200||j._s===404)return;
-    liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();
+    liste.splice(Math.min(p.i,liste.length),0,p.x);koru($('#kayitlar'),gecmisCiz);
     /* geç gelen hata, sonraki silmenin "Geri al"ını silmesin: o silme hâlâ bekliyorsa Geri al/Kapat ikinci satırda yeniden kurulur,
        odak bildirimin içindeydiyse yeni Geri al'a döner (BODY'ye düşmez) */
     var nt=$('#not'),odak=!!(nt&&d.activeElement&&nt.contains(d.activeElement));
@@ -1024,7 +1049,8 @@ function ayarKur(){
 
 /* ---- ayarlar: e-posta doğrulama durumu ve adres değişikliği (yalnız smc /auth/me email_verified + pending_email) ----
    email_verified yoksa (eski sunucu, doğrulama alanı yok) rozet ve kutu çıkmaz. Yeni adres doğrulanana dek users.email değişmez. */
-function dogrulaDurum(){
+function dogrulaDurum(){var k=$('#a-dogrula');if(k)koru(k,dogrulaCiz,['#eposta-degis-ac','#h-ayarlar']);else dogrulaCiz()}
+function dogrulaCiz(){
   var u=KULLANICI||{},k=$('#a-dogrula'),e=$('#a-eposta');
   $$('.smc-dogru').forEach(function(x){x.remove()});
   if(e&&typeof u.email_verified==='boolean'){e.appendChild(d.createTextNode(' '));e.appendChild(el('span','smc-dogru rozet'+(u.email_verified?' rozet-ok':' rozet-uyari'),t(u.email_verified?'Doğrulandı':'Doğrulanmadı')))}
@@ -1083,7 +1109,7 @@ function epostaKur(){
 /* ---- başlangıç ---- */
 /* Yeniden dene: TEKRAR doluysa (adresten belleğe alınmış bilet/jeton olan akışlar) sayfa yenilenmeden yinelenir, yoksa yenilenir */
 var TEKRAR=null;
-function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
+function hataTekrarKur(){var b=$('#hata-tekrar');if(b)b.setAttribute('data-odak-yenile','');if(b)b.addEventListener('click',function(){if(bosMu(b))return;var bitir=mesgul(b,'Deneniyor…');if(TEKRAR){var f=TEKRAR;TEKRAR=null;f(bitir);return}location.reload()})}
 /* ---- Genel bakış (08.12): yalnız var olan uçlar — /app/drafts (son 5), /app/connections. Hak bilgisi üst çubuktaki hak hapında (hak-cip.js) ---- */
 function kartBitir(k){k.textContent='';k.removeAttribute('aria-busy');return k}
 function genelYukle(){
@@ -1151,6 +1177,7 @@ function ayarSekmeKur(){
   var ak=$('#ay-kota');if(!ak)return;
   kotaAl(function(r){kotaCiz(r,ak)});
 }
+/* Faz 6: açılışta ekran değişimi odak taşımaz (ilk Tab "İçeriğe geç"e gider; sayfa yüklenirken başlığa zorla odak yok) */
 function yukle(){
   if(SAYFA==='kurulum')kurulumYukle();
   else if(SAYFA==='baglantilar'){if(/[?&]cms(_bilet)?=/.test(location.search)){location.replace(yol('blog-otomatik')+location.search);return}baglarYukle()}
@@ -1158,7 +1185,7 @@ function yukle(){
   else if(SAYFA==='genel')genelYukle();
   else if(SAYFA==='blog-otomatik'){ekran('ana');cmsBasla()}
   else if(SAYFA==='chatbot'){ekran('ana');if(typeof window.smcBotBasla==='function')window.smcBotBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,kullanici:KULLANICI})}
-  else if(SAYFA==='admin'){if(ORNEK||!KULLANICI||KULLANICI.admin!==true||typeof window.smcAdminBasla!=='function'){ekran('yok',true);return}
+  else if(SAYFA==='admin'){if(ORNEK||!KULLANICI||KULLANICI.admin!==true||typeof window.smcAdminBasla!=='function'){ekran('yok');return}
     window.smcAdminBasla({istek:istek,ekran:ekran,bildir:bildir,genelHata:genelHata,hataGoster:hataGoster,mesgul:mesgul,bosMu:bosMu})}
   else ekran('ana');
 }

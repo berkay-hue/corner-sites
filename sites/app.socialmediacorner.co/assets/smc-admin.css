@@ -13,7 +13,8 @@
 .ad-sekmeler .segment .secim label{min-height:var(--s8);padding:0 var(--s3);border:0;border-radius:0;background:transparent;color:var(--ink3);font:var(--w-500) var(--fs-13)/var(--lh-1-2) var(--govde);white-space:nowrap;box-shadow:none}
 .ad-sekmeler .segment .secim input:hover+label{background:transparent;color:var(--ink)}
 .ad-sekmeler .segment .secim input:checked+label{background:transparent;border:0;color:var(--ink);font-weight:var(--w-600);box-shadow:inset 0 -2px 0 var(--accent-isaret)}
-.ad-sekmeler .segment .secim input:focus-visible+label{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin));box-shadow:inset 0 0 0 2px var(--focus)}
+/* Faz 6: .segment overflow-x:auto dış halkayı kırpar, bu yüzden halka içe; çift halka (box-shadow) kaldırıldı, seçili sekmenin alt çizgisi odakta da görünür */
+.ad-sekmeler .segment .secim input:focus-visible+label{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 
 /* ---- sayaç şeridi: tek kart, dikey çizgilerle bölünmüş hücreler ---- */
 .ad-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--s-px132),1fr));gap:0;margin:0 0 var(--s4);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);overflow:hidden}

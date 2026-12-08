@@ -11,7 +11,7 @@
 .au{position:relative;flex:1 0 auto;display:grid;grid-template-columns:clamp(var(--s-px420),40vw,var(--s-px560)) minmax(0,1fr);min-height:100vh;min-height:100dvh}
 
 /* ---- sahne sütunu ---- */
-.au-sol{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:var(--s6);height:100vh;height:100dvh;overflow-y:auto;padding:var(--s8);border-right:1px solid var(--sahne-cizgi);background-color:var(--sahne-bg);background-image:radial-gradient(70% 45% at 100% 0%,var(--renk-sahne-vurgu-20),transparent 72%),radial-gradient(var(--sahne-cizgi) 1px,transparent 1px);background-size:auto,16px 16px;color:var(--sahne-ink);--focus:var(--sahne-accent)}
+.au-sol{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:var(--s6);height:100vh;height:100dvh;overflow-y:auto;padding:var(--s8);border-right:1px solid var(--sahne-cizgi);background-color:var(--sahne-bg);background-image:radial-gradient(70% 45% at 100% 0%,var(--renk-sahne-vurgu-20),transparent 72%),radial-gradient(var(--sahne-cizgi) 1px,transparent 1px);background-size:auto,16px 16px;color:var(--sahne-ink);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus)}
 .au-logo,.au-logo:hover{color:var(--sahne-ink)}
 .au-logo{display:inline-flex;align-items:center;gap:var(--s2b);align-self:flex-start;min-height:var(--s7);text-decoration:none}
 .au-govde .au-logo .lg-urun{border-left-color:var(--sahne-cizgi);color:var(--sahne-ink2)}
@@ -136,7 +136,7 @@
   .au-tanit{display:none}
   .au-logo{align-self:center}
   .au-sag{min-height:0}
-  .au-ust{position:absolute;top:0;right:var(--s2);gap:var(--s0);min-height:var(--s9);padding:0;--focus:var(--sahne-accent)}
+  .au-ust{position:absolute;top:0;right:var(--s2);gap:var(--s0);min-height:var(--s9);padding:0;--ck-focus:var(--sahne-odak);--focus:var(--ck-focus)}
   .au-ust .st-ust-link,.au-ust .st-ikon-d{color:var(--sahne-ink)}
   .au-ust .st-ust-link:hover,.au-ust .st-ikon-d:hover{background:var(--renk-sahne-ink-12);color:var(--sahne-ink)}
   .au-ana{justify-content:flex-start;padding:var(--s7) var(--s4) var(--s8)}
