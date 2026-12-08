@@ -473,14 +473,30 @@ menuKur();studyoBasla();
 
 /* Faz 5 A-1 tek birincil eylem işareti Faz 8'de panel.js'e taşındı (theme.js her sayfada yükler: giriş, 404, admin dahil); window.smcBirincil orada */
 
-/* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; palet.js boşta yüklenir, önce basılırsa yüklenince açılır.
-   Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz (TR klavyede Shift+7 olduğundan Shift serbest). ---- */
+/* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz
+   (TR klavyede Shift+7 olduğundan Shift serbest).
+   Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f12') ile yüklenir; önce basılırsa yüklenince açılır.
+   Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene". ---- */
 var MAC=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 var palYuk=false;
+function paletHata(){
+  var H=window.ckHata,m=T('Komut paleti yüklenemedi.','Command palette couldn’t load.'),ck=window.ck;
+  m=H&&H.metin?H.metin('module_load',m):m+T(' (Kod: module_load)',' (Code: module_load)');
+  if(ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'hata',eylem:T('Tekrar dene','Try again'),eylemFn:function(){paletAc(null)}});
+}
 function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
-  /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok) */
-  import('/assets/palet.js?v=f11').catch(function(){palYuk=false;window.smcPaletBekle=null});
+  /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
+  var Y=window.ckModulAl,p;
+  try{p=Y?Y('palet.js','f12'):import('/assets/palet.js?v=f12')}catch(e){p=Promise.reject(e)}
+  p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
+}
+/* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
+function paletOnceAl(){
+  var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f12';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f1';
+  Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){
   if(window.smcPalet){window.smcPalet.ac(o);return}
@@ -498,7 +514,20 @@ d.addEventListener('keydown',function(e){
   e.preventDefault();
   var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
 });
-if(window.requestIdleCallback)window.requestIdleCallback(paletYukle,{timeout:2000});else setTimeout(paletYukle,1200);
+if(window.requestIdleCallback)window.requestIdleCallback(paletOnceAl,{timeout:4000});else setTimeout(paletOnceAl,2000);
+
+/* Faz 11: genel ipucu kenarda taşmasın — öğe görünümün sol/sağ kenarına 120 px'ten yakınsa data-ipucu-yon=bas/son
+   (panel.css ipucunu ortalamaz, kenara hizalar); değilse öznitelik kalkar. Ray ipuçları (.st-link, .ck-yan__oge) ve geniş/yazı ipuçları hariç. */
+var IPUCU_GENEL=':is(button,a,[role="button"],[tabindex])[data-ipucu]:not(.st-link,.ck-yan__oge,[data-genis],[data-yazi])';
+function ipucuYon(e){
+  var t=e.target;if(!t||t.nodeType!==1||!t.closest)return;
+  t=t.closest(IPUCU_GENEL);if(!t)return;
+  var b=t.getBoundingClientRect(),w=d.documentElement.clientWidth||window.innerWidth,sol=b.left,sag=w-b.right,y='';
+  if(sol<120||sag<120)y=sol<=sag?'bas':'son';
+  if(y){if(t.getAttribute('data-ipucu-yon')!==y)t.setAttribute('data-ipucu-yon',y)}else if(t.hasAttribute('data-ipucu-yon'))t.removeAttribute('data-ipucu-yon');
+}
+d.addEventListener('focusin',ipucuYon,true);
+d.addEventListener('pointerover',ipucuYon,{capture:true,passive:true});
 
 /* menü: Komut paleti (temanın önünde) + A-3 Yoğunluk seçici (temanın hemen ardında; davranış theme.js ckYogunluk'ta) */
 (function(){
@@ -528,8 +557,8 @@ if(window.requestIdleCallback)window.requestIdleCallback(paletYukle,{timeout:200
 })();
 
 /* ---- Faz 10: ortak hata satırı (window.ckHata) ve sekme çizimi erteleme (window.ckSekme) ----
-   ckHata.kod(x): Response / {status} / hata.status / hata.kod / sayı → HTTP kodu; ağ hatası (TypeError vb.) → 0. DOM'a dokunmaz.
-   ckHata.metin(kod,temel,dil): kod>0 → "temel (Kod: 500)" / EN "temel (Code: 500)"; kod 0 → yalnız temel. dil verilmezse <html lang>.
+   ckHata.kod(x): Response / {status} / hata.status / hata.kod / sayı → HTTP kodu; doğrudan kod adı dizesi (/^[a-z_]{3,24}$/, ör. 'module_load') → aynen; ağ hatası (TypeError vb.) → 0. DOM'a dokunmaz.
+   ckHata.metin(kod,temel,dil): kod>0 ya da kod adı → "temel (Kod: 500)" / "(Kod: module_load)" / EN "temel (Code: 500)"; kod 0 → yalnız temel. dil verilmezse <html lang>.
    ckHata.satir(kap,{mesaj,kod,tekrar,dil}): kap içinde tek <p class="ck-hata ck-hata-satir" role="alert"> (varsa yeniden kullanılır);
      tekrar bir işlevse ve kod TEKRARSIZ'da değilse "Tekrar dene" düğmesi eklenir: tıklayınca kap aria-busy=true, satır kalkar, tekrar() çağrılır;
      odak düğmedeyse kaba taşınır (BODY'ye düşmez); tekrar() Promise döndürürse aria-busy o bitince, döndürmezse hemen false olur.
@@ -545,7 +574,8 @@ var TEKRARSIZ=[400,401,403,404,422];
 function kod(x){
   if(x==null)return 0;
   if(typeof x==='number')return isFinite(x)&&x>0?Math.floor(x):0;
-  if(typeof x==='string')return /^\d{3}$/.test(x)?+x:0;
+  /* Faz 11: doğrudan verilen kod adı (ör. 'module_load') aynen döner; nesne alanlarındaki adlar değişmez (sayı aranır) */
+  if(typeof x==='string')return /^\d{3}$/.test(x)?+x:/^[a-z_]{3,24}$/.test(x)?x:0;
   if(typeof x!=='object')return 0;
   if(typeof TypeError!=='undefined'&&x instanceof TypeError)return 0;
   if(x.name==='AbortError'||x.name==='TimeoutError')return 0;
@@ -553,7 +583,7 @@ function kod(x){
   for(var i=0;i<a.length;i++){var n=typeof a[i]==='string'&&/^\d{3}$/.test(a[i])?+a[i]:a[i];if(typeof n==='number'&&isFinite(n)&&n>0)return Math.floor(n)}
   return 0;
 }
-function metin(k,temel,dil){k=kod(k);temel=String(temel==null?'':temel);return k>0?temel+(en(dil)?' (Code: ':' (Kod: ')+k+')':temel}
+function metin(k,temel,dil){k=kod(k);temel=String(temel==null?'':temel);return (typeof k==='string'||k>0)?temel+(en(dil)?' (Code: ':' (Kod: ')+k+')':temel}
 function bul(kap){if(!kap||!kap.children)return null;for(var i=0;i<kap.children.length;i++){if(kap.children[i].classList.contains('ck-hata-satir'))return kap.children[i]}return null}
 function temizle(kap){var p=bul(kap);if(p&&p.parentNode)p.parentNode.removeChild(p)}
 function satir(kap,o){

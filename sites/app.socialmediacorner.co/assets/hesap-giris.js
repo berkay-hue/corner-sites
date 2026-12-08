@@ -1,0 +1,180 @@
+/* Social Media Corner · hesap: kayıt (+Turnstile), şifre sıfırlama, yeni şifre, e-posta doğrulama (Faz 11, tembel modül)
+   smc-hesap.js yalnız kayit, sifre-unuttum, sifre-yenile ve eposta-dogrula sayfasında import eder (window.ckModulAl ya da yerel import). Yüklenince DOM'a dokunmaz;
+   kur(C) bölümü bağlar. C: smc-hesap.js yardımcıları; değişken durum C.kullanici() / C.taslak() ile okunur, C.tekrar(f) "Yeniden dene"yi kurar.
+   Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
+(function(){
+'use strict';
+var M=window.ckModul=window.ckModul||{};if(M['hesap-giris'])return;
+M['hesap-giris']={kur:function(C){
+var d=document,$=C.$,el=C.el,t=C.t,dil=C.dil,ORNEK=C.ORNEK,T0=C.T0,perf=C.perf,hataYaz=C.hataYaz,epostaBak=C.epostaBak,ilkHata=C.ilkHata,bildir=C.bildir,bosMu=C.bosMu,mesgul=C.mesgul,zaman=C.zaman,notBirak=C.notBirak,gitYol=C.gitYol,rEk=C.rEk,yol=C.yol,istek=C.istek,tokenYaz=C.tokenYaz,sahipBak=C.sahipBak,bolumYok=C.bolumYok,uyelikKapali=C.uyelikKapali,genelHata=C.genelHata,adresTemizle=C.adresTemizle,ekran=C.ekran,hataGoster=C.hataGoster;
+if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 100 characters.",
+"Adını yaz.":"Enter your name.",
+"Bağlantı yeniden gönderildi.":"Link sent again.",
+"Bu e-postayla bir hesap var. Giriş yap ya da şifreni sıfırla.":"An account with this email already exists. Log in or reset your password.",
+"Hesap açılıyor…":"Creating account…",
+"Kayıt tamamlanamadı. Sayfayı yenileyip yeniden dene.":"Registration couldn’t be completed. Refresh the page and try again.",
+"Şifre en az 8 karakter olmalı.":"The password must be at least 8 characters.",
+"Şifre en fazla 200 karakter olabilir.":"Password can be at most 200 characters.",
+"Şifreler aynı değil.":"The passwords don’t match.",
+"Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.":"We can’t send email right now. Try again in a little while.",
+"Devam etmek için KVKK onay kutusunu işaretle.":"Tick the KVKK consent box to continue.",
+"Devam etmek için yapay zekâ onay kutusunu işaretle.":"Tick the AI consent box to continue.",
+"Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.":"The security check couldn’t load. Refresh the page and try again.",
+"Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.":"The security check isn’t finished yet. Wait a few seconds and try again.",
+"Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.":"The security check couldn’t be completed. Wait a moment and try again.",
+"Güvenlik doğrulaması başarısız oldu. Doğrulamayı yeniden tamamlayıp tekrar dene.":"The security check failed. Complete it again and retry.",
+"Bu e-posta zaten kayıtlı.":"This email is already registered.",
+"Çok fazla deneme yapıldı. Biraz sonra yeniden dene.":"Too many attempts. Try again in a little while.",
+"{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.":"{e} is verified. You can now create content in the Studio.",
+"Bu adres kullanılamıyor":"This address can’t be used",
+"Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.":"This email address is used by another account. Try a different address from your Account page."});
+
+/* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ---- */
+var TS=(function(){var m=d.querySelector('meta[name="turnstile-sitekey"]');return ((m&&m.getAttribute('content'))||'').trim()})();
+var tsId=null,tsTok='',tsHal='';
+function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(h)h.textContent=tr?t(tr):''}
+function tsSifirla(){tsTok='';if(tsId!==null&&window.turnstile){try{window.turnstile.reset(tsId)}catch(e){}}}
+function tsYuklenemedi(){tsHal='yok';tsTok='';tsHataYaz('Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.')}
+function tsYukle(){
+  var k=$('#k-turnstile');if(!k||!TS||ORNEK||tsHal)return;
+  tsHal='yukleniyor';
+  window.smcKayitTs=function(){
+    try{
+      tsId=window.turnstile.render(k,{sitekey:TS,appearance:'always',size:'flexible',language:dil,action:'register',
+        callback:function(v){tsTok=typeof v==='string'?v:'';tsHataYaz('')},
+        'expired-callback':function(){tsSifirla()},
+        'error-callback':function(){tsTok='';tsHataYaz('Güvenlik doğrulaması tamamlanamadı. Biraz bekleyip yeniden dene.');return true}});
+      tsHal='hazir';
+    }catch(e){tsYuklenemedi()}
+  };
+  var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=smcKayitTs';s.async=true;s.defer=true;
+  s.onerror=tsYuklenemedi;d.head.appendChild(s);
+}
+/* odak: widget çizildiyse kutuya, çizilmediyse (kutu boş ve gizli) hata metnine */
+function tsOdak(tr){tsHataYaz(tr);var k=$('#k-turnstile'),h=$('#k-turnstile-hata'),o=(k&&k.firstChild)?k:h;if(!o)return;if(o===h)h.setAttribute('tabindex','-1');o.focus()}
+
+/* ---- kayıt ---- */
+function kayitKur(){
+  var f=$('#f-kayit');if(!f)return;perf($('[type=submit]',f),'form');
+  var kv=$('#k-kvkk'),ai=$('#k-ai');
+  [kv,ai].forEach(function(c){c.addEventListener('change',function(){if(c.checked)hataYaz(c,'')})});
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
+    var ad=$('#k-ad'),ep=$('#k-eposta'),s=$('#k-sifre');
+    var adv=ad.value.trim();hataYaz(ad,!adv?'Adını yaz.':adv.length>100?'Ad en fazla 100 karakter olabilir.':'');epostaBak(ep);
+    hataYaz(s,s.value.length<8?'Şifre en az 8 karakter olmalı.':s.value.length>200?'Şifre en fazla 200 karakter olabilir.':'');
+    hataYaz(kv,kv.checked?'':'Devam etmek için KVKK onay kutusunu işaretle.');
+    hataYaz(ai,ai.checked?'':'Devam etmek için yapay zekâ onay kutusunu işaretle.');
+    if(!ilkHata(f))return;bildir('');
+    if(TS&&!ORNEK){
+      if(tsHal==='yok'){tsOdak('Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.');return}
+      if(!tsTok){tsOdak('Güvenlik doğrulaması bitmedi. Birkaç saniye bekleyip yeniden dene.');return}
+    }
+    var bitir=mesgul(b,'Hesap açılıyor…');
+    if(ORNEK){zaman(function(){bitir();notBirak('Hesabın açıldı. Şimdi marka sesini tanıt.','ok');gitYol(rEk(yol('kurulum')))},700);return}
+    var ts=tsTok;tsTok='';
+    istek('/auth/register','POST',{name:adv,email:ep.value.trim(),password:s.value,consent:true,ai_consent:true,ts:ts,hp:$('#k-hp').value,t:Date.now()-T0,lang:dil}).then(function(j){
+      bitir();
+      if(j._s===200&&j.token){C.kayitOturum(j);return}
+      tsSifirla();
+      if(j._s===409){
+        hataYaz(ep,'Bu e-postayla bir hesap var. Giriş yap ya da şifreni sıfırla.');
+        bildir('Bu e-posta zaten kayıtlı.','uyari');var n=$('#not p');if(n){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Giriş yap'),{href:rEk(yol('giris'))}))}
+        ep.focus();return;
+      }
+      if(j._s===400){
+        if(j.error==='name'){hataYaz(ad,'Adını yaz.');ad.focus();return}
+        if(j.error==='email'){hataYaz(ep,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');ep.focus();return}
+        if(j.error==='password'){hataYaz(s,'Şifre en az 8 karakter olmalı.');s.focus();return}
+        if(j.error==='consent'){kv.checked=false;hataYaz(kv,'Devam etmek için KVKK onay kutusunu işaretle.');kv.focus();return}
+        if(j.error==='ai_consent'){ai.checked=false;hataYaz(ai,'Devam etmek için yapay zekâ onay kutusunu işaretle.');ai.focus();return}
+        bildir('Kayıt tamamlanamadı. Sayfayı yenileyip yeniden dene.','hata');return;
+      }
+      if(j._s===429){bildir('Çok fazla deneme yapıldı. Biraz sonra yeniden dene.','hata');return}
+      if(j._s===403&&j.error==='bot'){bildir('Güvenlik doğrulaması başarısız oldu. Doğrulamayı yeniden tamamlayıp tekrar dene.','hata');tsOdak('');return}
+      if(bolumYok(j)){uyelikKapali();return}
+      genelHata(j);
+    });
+  });
+}
+
+/* ---- şifre sıfırlama ---- */
+function sifreKur(){
+  var f=$('#f-sifre');if(!f)return;perf($('[type=submit]',f),'form');
+  var i=$('#s-eposta');
+  function gonder(){return ORNEK?new Promise(function(ok){zaman(function(){ok({_s:200})},600)}):istek('/auth/forgot','POST',{email:i.value.trim(),lang:dil})}
+  function sonuc(j){
+    if(j._s===200)return true;
+    if(j._s===503&&j.error==='mail'){bildir('Şu an e-posta gönderemiyoruz. Biraz sonra yeniden dene.','hata');return false}
+    if(j._s===400){hataYaz(i,'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');f.hidden=false;$('#sifre-tamam').hidden=true;i.focus();return false}
+    genelHata(j);return false;
+  }
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
+    if(!epostaBak(i)){i.focus();return}
+    bildir('');var bitir=mesgul(b,'Gönderiliyor…');
+    gonder().then(function(j){bitir();if(!sonuc(j))return;
+      f.hidden=true;$('#sifre-adres').textContent=i.value.trim();$('#sifre-tamam').hidden=false;$('#h-sifre-tamam').focus()});
+  });
+  $('#sifre-tekrar').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Gönderiliyor…');
+    gonder().then(function(j){bitir();if(sonuc(j))bildir('Bağlantı yeniden gönderildi.','ok')})});
+}
+
+/* ---- yeni şifre (#t=<bilet>) ---- */
+function yeniKur(){
+  var f=$('#f-sifre-yeni');if(!f)return;perf($('[type=submit]',f),'form');
+  var bilet='',m=/(?:^|&)t=([A-Za-z0-9_-]{20,128})(?:&|$)/.exec(location.hash.slice(1));
+  if(m){bilet=m[1];adresTemizle()}
+  function gecersiz(){f.hidden=true;var h=$('#yenile-hata');h.hidden=false}
+  if(!bilet&&!ORNEK)gecersiz();
+  f.addEventListener('submit',function(e){
+    e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
+    var a=$('#y-sifre'),c=$('#y-sifre2');
+    hataYaz(a,a.value.length<8?'Şifre en az 8 karakter olmalı.':a.value.length>200?'Şifre en fazla 200 karakter olabilir.':'');
+    hataYaz(c,c.value&&c.value===a.value?'':'Şifreler aynı değil.');
+    if(!ilkHata(f))return;bildir('');
+    var bitir=mesgul(b,'Kaydediliyor…');
+    if(ORNEK){zaman(function(){bitir();notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');gitYol(yol('giris'))},600);return}
+    istek('/auth/reset','POST',{token:bilet,password:a.value}).then(function(j){
+      bitir();
+      if(j._s===200&&j.token){C.yenileOturum(j);return}
+      if(j._s===200){notBirak('Şifren yenilendi. Yeni şifrenle giriş yap.','ok');location.assign(yol('giris'));return}
+      if(j.error==='reset_invalid'){gecersiz();$('#yenile-hata a').focus();return}
+      if(j._s===400&&j.error==='password'){hataYaz(a,'Şifre en az 8 karakter olmalı.');a.focus();return}
+      genelHata(j);
+    });
+  });
+}
+
+/* ---- e-posta doğrulama (/hesap/eposta-dogrula · /en/hesap/verify-email) ----
+   Bağlantı #t=<43 karakter>. Oturum gerekmez. Jeton belleğe alınır, adres istekten ÖNCE temizlenir (geçmişte/adres çubuğunda kalmaz).
+   Ağ hatası ya da sınırda "Yeniden dene" sayfayı yenilemez, bellekteki jetonla isteği yineler (jeton ancak doğrulanınca harcanır).
+   Elle yenileme için jeton sessionStorage'da (DBILET) da durur; kesin sonuçta (doğrulandı, geçersiz, adres dolu) silinir. */
+var DBILET='smc-dogrula-bilet';
+function dogrulaBasla(){
+  var m=/(?:^|&)t=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash.slice(1)),bilet=m?m[1]:'';
+  if(m)adresTemizle();
+  if(ORNEK){ekran('tamam',true);return}
+  try{if(bilet)sessionStorage.setItem(DBILET,bilet);else{var k=sessionStorage.getItem(DBILET)||'';if(/^[A-Za-z0-9_-]{43}$/.test(k))bilet=k}}catch(e){}
+  function bitti(){try{sessionStorage.removeItem(DBILET)}catch(e){}}
+  if(!bilet){ekran('gecersiz',true);return}
+  function dene(son){
+    ekran('ana');
+    istek('/auth/verify','POST',{token:bilet}).then(function(j){
+      if(son)son();
+      if(j._s===200&&j.user){bitti();var a=$('#dogrula-adres');if(a&&j.user.email)a.textContent=t('{e} adresi doğrulandı. Artık Stüdyo’da içerik üretebilirsin.',{e:j.user.email});ekran('tamam',true);return}
+      if(j._s===400&&j.error==='verify_invalid'){bitti();ekran('gecersiz',true);return}
+      if(j._s===409&&j.error==='email_taken'){bitti();$('#h-dogrula-gecersiz').textContent=t('Bu adres kullanılamıyor');$('#dogrula-neden').textContent=t('Bu e-posta adresi başka bir hesapta kullanılıyor. Hesap sayfasından başka bir adres dene.');ekran('gecersiz',true);return}
+      if((j._s===403&&j.error==='origin')||bolumYok(j)){ekran('kapali',true);return}
+      C.tekrar(dene);
+      if(j._s===429){hataGoster('rate',true);return}
+      hataGoster(j.error||String(j._s),true);
+    });
+  }
+  dene();
+}
+
+kayitKur();sifreKur();yeniKur();
+return {tsYukle:tsYukle,dogrulaBasla:dogrulaBasla};
+}};
+})();

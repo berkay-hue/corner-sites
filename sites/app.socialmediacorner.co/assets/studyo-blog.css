@@ -45,10 +45,17 @@
   .st-icerik.bl-sayfa{padding:0}
   /* h1 görünür (24/32); tanıtım p ekran okuyucuda kalır */
   .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-  .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px))}
-  .bl-sayfa form.st-yaz{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
-  .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4)}
-  #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s6)}
+}
+/* Faz 11 C5: iki sütun içerik genişliğine bağlı (900'de içerik ≥720 ise 2 sütun; 1440 aynı).
+   Kap <main>: blogda kompakt/fixed çekmece yok (gorsel/video kuralı burada geçerli değil). */
+@media (min-width:769px){
+  .st-icerik.bl-sayfa{container:bl/inline-size}
+  @container bl (min-width:720px){
+    .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px))}
+    .bl-sayfa form.st-yaz{position:sticky;top:var(--st-ust);align-self:start;height:calc(100vh - var(--st-ust) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
+    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4)}
+    #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s6)}
+  }
 }
 
 /* --- boş durum: kâğıt --- */
@@ -300,3 +307,6 @@
 @media (forced-colors:active){
   .bo-sayfa .cms-ozet,.bo-sayfa .cms-yazi-liste,.bo-sayfa .cms-sira-o{border-color:CanvasText}
 }
+
+/* Faz 11 C6: <360 özet kartı iç boşluğu */
+@media (width<360px){.cms-ozet-k{padding:var(--s3)}}

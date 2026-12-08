@@ -73,6 +73,8 @@
 textarea.kutu{min-height:calc(var(--s9) + var(--s5));max-height:calc(9em + var(--s6));field-sizing:content;resize:vertical;line-height:var(--lh-govde)}
 select.kutu{cursor:pointer}
 .kutu[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+/* Faz 11 (A6): devre dışı alan soluk değil; ayrı yüzey + kesikli kenar + --ink2 metin (forced-colors: --disabled-alan=Canvas) */
+.kutu:disabled,.kutu[aria-disabled="true"],select:disabled,textarea:disabled{background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:not-allowed}
 .alan-alt{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);min-height:var(--s5)}
 .alan-alt .ipucu{min-width:0}
 .ipucu{font:var(--f-ipucu);color:var(--ink3)}

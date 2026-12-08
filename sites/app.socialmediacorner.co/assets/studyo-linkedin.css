@@ -13,7 +13,7 @@
 .li-ek-ok[data-ek-yon="1"]{right:var(--s2)}
 .li-ek-ok:hover{background:var(--yuzey-hover)}
 .li-ek-ok:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.li-ek-ok[disabled]{opacity:.35;cursor:default}
+.li-ek-ok[disabled]{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed}
 .li-ek-ok .ikon{width:var(--ikon-m);height:var(--ikon-m)}
 .li-ek-sayac{position:absolute;top:var(--s2);right:var(--s2);padding:var(--s0) var(--s2);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--f-sayac);box-shadow:var(--yuk-1)}
 .li-ek-cubuk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s0) var(--s3);padding:var(--s2) var(--g2);border-top:1px solid var(--line);background:var(--surface);font:var(--t-12);color:var(--ink3)}
@@ -281,3 +281,6 @@
   .li-ek-cubuk b,.li-ek-belge-yazi b,.li-ek-sec-yazi b,#ses-satir .ses-ad,.li-mk-oge-yazi b,.li-mk-oge-yazi span,.li-mk-secili-yazi b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
   #ses-satir .ses-durum{flex-wrap:wrap}
 }
+
+/* Faz 11 C6: <360 kart iç boşluğu */
+@media (width<360px){.lk-h-kart{padding:var(--s3) var(--s3) var(--s2)}}

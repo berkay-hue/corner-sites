@@ -310,7 +310,7 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .st-uret:hover{background:var(--accent-hover)}
 .st-uret:active{transform:translateY(1px)}
 .st-uret:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.st-uret[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.st-uret[aria-disabled="true"]{cursor:not-allowed}
 .st-uret .ikon{width:var(--ikon-s);height:var(--ikon-s)}
 .st-uret .st-bedel{padding:var(--s0) var(--s2);border-radius:var(--r-hap);background:var(--renk-beyaz-18);font:var(--t-12-o)}
 .st-uret[aria-busy="true"] .ikon{animation:st-don var(--sure-1000) linear infinite}
@@ -388,7 +388,7 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .btn-kucuk{min-height:var(--s-px36);padding:0 var(--s3);font-size:var(--fs-14)}
 .btn-tehlike{background:var(--danger);color:var(--surface)}
 .btn-tehlike:hover{filter:brightness(.92)}
-.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.btn[aria-disabled="true"]{cursor:not-allowed}
 .btn[aria-busy="true"]{cursor:progress}
 
 /* ---- LinkedIn gönderi kartı ---- */
@@ -772,13 +772,16 @@ body:is([data-studyo=video],[data-studyo=gorsel]) .st-brif-ic{margin-inline:0}
 .btn-tehlike{background:var(--danger);border-color:var(--danger);color:var(--on-accent)}
 .btn-tehlike:hover{filter:brightness(.92);color:var(--on-accent)}
 .btn-tam{width:100%}
-.btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+/* Faz 11 (A7): devre dışı = soluk değil, ayrı yüzey + kesikli kenar (metin --ink2, AA); meşgul (aria-busy) düğme dolgusunu korur */
+.btn:disabled,.btn[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);box-shadow:none;filter:none;cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
 
 /* -- Üret: panelin tek mor dolgulu düğmesi -- */
 .st-uret{min-height:var(--kontrol-b);padding:0 var(--s4);gap:var(--s2);border-radius:var(--r-dugme);font:var(--t-14-k);box-shadow:none}
 .st-uret .ikon{width:var(--ikon-s);height:var(--ikon-s)}
 .st-uret .st-bedel{display:inline-flex;align-items:center;min-height:var(--s5);padding:0 var(--s1b);border:1px solid currentColor;border-radius:var(--ck-r-full);background:transparent;font:var(--t-12-o);opacity:.8}
-.st-uret:disabled,.st-uret[aria-disabled="true"]{opacity:.5}
+.st-uret:disabled,.st-uret[aria-disabled="true"]:not([aria-busy="true"]){background:var(--disabled-alan,var(--sunken));border:1px dashed var(--line);color:var(--ink2);box-shadow:none;transform:none;cursor:not-allowed}
+.st-uret[aria-busy="true"]{cursor:progress}
 
 /* -- girdi -- */
 .st-girdi,.alan-k input:not([type="radio"]):not([type="checkbox"]),.alan-k select,.alan-k textarea,.st-yaz select{min-height:var(--kontrol);padding:0 var(--s2b);border-radius:var(--r-girdi);font:var(--t-14)}
@@ -1008,6 +1011,10 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 /* A6: sekme şeridi ≤860 kenar solması + seçili sekme görünür (studyo-kabuk.js ortalar); alt sekme etiketi kesilmez */
 @media (max-width:860px){
   .st-sekmeler{scroll-padding-inline:var(--s3)}
+}
+/* Faz 11 (A7): <768'de seçili sekme kenara yapışmaz (kenar solmasının dışında kalır) */
+@media (max-width:767px){.st-sekmeler{scroll-padding-inline:var(--s4)}}
+@media (max-width:860px){
   .st-sekmeler>:last-child{scroll-snap-align:end}
   .st-sekme span{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;text-align:center;text-wrap:balance}
 }

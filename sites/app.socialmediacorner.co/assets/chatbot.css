@@ -82,7 +82,7 @@
 .cb-radyo-kart span{color:var(--ink3);font:var(--cb-fi)}
 .cb-radyo-kart input:checked+label{border-color:var(--accent-isaret);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-isaret)}
 .cb-radyo-kart input:focus-visible+label{box-shadow:var(--odak-halka)}
-.cb-radyo-kart input:disabled+label{opacity:.5;cursor:not-allowed}
+.cb-radyo-kart input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed}
 
 .cb-not{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:var(--s2) var(--s3);border-radius:var(--ck-r-md);background:var(--yuzey-2);color:var(--ink2);font:var(--cb-fk)}
 .cb-not p{margin:0;flex:1 1 200px}
@@ -96,7 +96,7 @@
 .cb-anahtar-g:checked+.cb-anahtar-iz{background:var(--accent)}
 .cb-anahtar-g:checked+.cb-anahtar-iz::after{transform:translateX(14px)}
 .cb-anahtar-g:focus-visible+.cb-anahtar-iz{box-shadow:var(--odak-halka)}
-.cb-anahtar-g:disabled+.cb-anahtar-iz{opacity:.45}
+.cb-anahtar-g:disabled+.cb-anahtar-iz{background:var(--disabled-alan,var(--yuzey-2));outline:1px dashed var(--ink2);outline-offset:-1px}
 .cb-anahtar:has(.cb-anahtar-g:disabled){cursor:not-allowed}
 .cb-anahtar-ad{color:var(--ink);font:var(--cb-fe)}
 .cb-anahtar-k .cb-anahtar-iz{width:28px;height:16px}
@@ -497,3 +497,8 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 @media (max-width:700px){.cb-tablo.ck-tablo--kart td{min-width:0;white-space:normal}}
 /* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
+/* Faz 11 C6: <768 sekme şeridi kaydırma payı */
+@media (max-width:767px){.cb-sekmeler{scroll-padding-inline:var(--s4)}}
+
+/* Faz 11 C6: <360 kart iç boşluğu */
+@media (width<360px){.cb-kok .cb-sihirbaz,.cb-kok .cb-detay,.cb-niyet-govde,.cb-bos-k{padding:var(--s3)}}

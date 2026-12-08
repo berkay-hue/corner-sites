@@ -193,7 +193,7 @@
 .kq-kok .segment .secim label{min-height:var(--kontrol);padding:0 var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .kq-tur-grup legend{color:var(--ink2);font:var(--t-12)}
 .kq-tur-grup .secim input:disabled{cursor:not-allowed}
-.kq-tur-grup .secim input:disabled+label{color:var(--ink3);text-decoration:line-through;cursor:not-allowed}
+.kq-tur-grup .secim input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
 .kq-tur-grup .ipucu[hidden]{display:none}
 @media (min-width:1024px){
   .kq-form{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:var(--s4) var(--s6);padding:var(--s5)}
@@ -287,7 +287,7 @@
 .kq-tt-alt{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-left:calc(var(--s4b) + var(--s2))}
 .kq-tt-alt[hidden]{display:none}
 .kq-tt-panel .kq-onay-kutu:disabled{cursor:not-allowed}
-.kq-tt-panel .kq-onay-kutu:disabled+.kq-cumle{color:var(--ink3);cursor:not-allowed}
+.kq-tt-panel .kq-onay-kutu:disabled+.kq-cumle{color:var(--ink2);cursor:not-allowed}
 .kq-tt-riza{font:var(--t-12);color:var(--ink2)}
 .kq-tt-riza a{color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 .kq-tt-riza:empty{display:none}
@@ -357,3 +357,8 @@
 
 /* Faz 5 C: GM listesi asgari yükseklik (yükleme sırasında kayma olmasın) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
+/* Faz 11 C2: <768 sekme/filtre şeridi kaydırınca odaklı öğe kenara yapışmasın */
+@media (max-width:767px){.kq-durum-liste,.kq-gs-filtre{scroll-padding-inline:var(--s4)}}
+
+/* Faz 11 C6: <360 kart iç boşluğu */
+@media (width<360px){.kq-yakinda,.kq-form{padding:var(--s3)}.kq-bos,.kq-durum-kutu{padding:var(--s5) var(--s3)}}

@@ -16,14 +16,18 @@
 /* Faz 6: .segment overflow-x:auto dış halkayı kırpar, bu yüzden halka içe; çift halka (box-shadow) kaldırıldı, seçili sekmenin alt çizgisi odakta da görünür */
 .ad-sekmeler .segment .secim input:focus-visible+label{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 
-/* ---- sayaç şeridi: tek kart, dikey çizgilerle bölünmüş hücreler ---- */
+/* ---- sayaç şeridi: tek kart, dikey çizgilerle bölünmüş hücreler ----
+   Faz 11: ayırıcı çizgi hücrenin sol/üst kenarında (-1px); ilk sütun ve ilk satırınki kartın overflow:hidden'ı ile kırpılır,
+   böylece sağ ve alt kenarda kart çerçevesiyle çift çizgi olmaz (2 sütunlu mobil düzen dahil). */
 .ad-ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--s-px132),1fr));gap:0;margin:0 0 var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
 .ad-ozet:empty{display:none}
-.ad-ozet .ad-kutu{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:var(--s0);min-width:0;padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.ad-ozet .ad-kutu{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:var(--s0);min-width:0;padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent;box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
 .ad-kutu dt{color:var(--ink3);font:var(--t-12-o)}
 .ad-kutu dd{margin:0;color:var(--ink);font:var(--t-20-k);letter-spacing:var(--ls-n01);font-variant-numeric:tabular-nums}
 
 /* ---- panel kartı: başlık çubuğu + gövdeye yapışık tablo ---- */
+/* Faz 11: ızgara sütunu görünüm alanına değil kapsayıcıya bağlı (yan menü açık/kapalı fark etmez): ≥720 px 2 sütun */
+[data-sekme]:has(>.ad-izgara){container-type:inline-size}
 .ad-izgara{display:grid;gap:var(--s4);align-items:start}
 .ad-bolum{min-width:0;margin:0;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
 .ad-bolum+.ad-bolum,.ad-daha+.ad-bolum{margin-top:var(--s4)}
@@ -69,7 +73,19 @@
 .ad-daha{display:flex;justify-content:center;margin-top:var(--s3)}
 .ad-daha:has(>[hidden]){display:none}
 
-/* ---- plan / seslendirme formu: tablonun üstünde kompakt kontrol paneli ---- */
+/* ---- Faz 11: plan / ek hak diyaloğu (<dialog class="ck-modal ck-diyalog adm-dlg">, form .ck-modal__ic) ----
+   alanlar ızgara; dar ekranda tek sütun; ≤560 px kit alt sayfa (bottom sheet) + tam genişlik düğmeler */
+.adm-dlg .ck-modal__govde{display:grid;gap:var(--s3);align-content:start}
+.adm-dlg .ck-modal__govde>.ince{margin:0;color:var(--ink2);font:var(--t-13)}
+.adm-dlg .ck-modal__govde>.ince:empty{display:none}
+.adm-dlg .kullanici{color:var(--ink);font-weight:var(--ck-fw-kalin);overflow-wrap:anywhere}
+.adm-dlg .ad-plan-alanlar{grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--s-px160)),1fr));max-width:none}
+.adm-dlg .alan-k{display:grid;gap:var(--s1);min-width:0}
+.adm-dlg .kutu{inline-size:100%;min-width:0}
+.adm-dlg .ck-modal__baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--ck-r)}
+@media (max-width:560px){.adm-dlg .ck-modal__ayak :where(.btn,.ck-btn){inline-size:100%;min-height:var(--hedef,var(--dokunma))}}
+
+/* ---- plan / seslendirme formu (eski işaretleme): tablonun üstünde kompakt kontrol paneli ---- */
 .ad-plan{display:grid;gap:var(--s3);max-width:var(--st-icerik-dar);margin:0 0 var(--s4);padding:var(--s4);border:1px solid var(--line);border-left:2px solid var(--accent-isaret);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:none}
 .ad-plan h2{margin:0;font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink)}
 .ad-plan h2:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--ck-r)}
@@ -84,14 +100,17 @@
 .ad-plan .alt-sira{gap:var(--s2)}
 
 /* ---- kırılımlar ---- */
-@media (min-width:1100px){
+@container (min-width:720px){
   .ad-izgara{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ad-izgara>.ad-bolum-tam{grid-column:1/-1}
 }
+/* Faz 11: <360 px sayaç hücreleri daralır (320 px'te taşma yok) */
+@media (width<360px){.ad-ozet .ad-kutu{padding-inline:var(--s2)}}
 @media (max-width:768px){
   .ad-ozet{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ad-kutu dd{font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
   .ad-kaydir{max-height:none}
+  .ad-sekmeler .segment{scroll-padding-inline:var(--s4)}
   .ad-bolum .ad-kaydir,.ad-bolum-tam .ad-kaydir{max-height:none}
   .ad-tablo .btn-kucuk{min-height:var(--s7)}
   .ad-hucre{min-width:var(--s-px220)}

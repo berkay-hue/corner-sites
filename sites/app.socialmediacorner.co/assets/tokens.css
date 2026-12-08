@@ -220,6 +220,8 @@
   --yuzey-2:#f7f7f8;--yuzey-hover:#e9e9ec;--cizgi-guclu:#cfcfd6;
   --iskelet:var(--sunken);--iskelet-parlak:var(--bg);
   --li-mavi:#0a66c2;
+  /* Faz 11: devre dışı / plan kilitli alan zemini (opaklık yok, metin kontrastı korunur); bildirim yüksekliği panel.js yazar */
+  --disabled-alan:var(--sunken);--toast-h:0px;
 }
 @media (max-width:1279px){:root{--yaz-en:320px}}
 @media (min-width:1680px){:root{--yaz-en:400px}}
@@ -232,6 +234,7 @@
     --yuzey-2:#18181c;--yuzey-hover:#232328;--cizgi-guclu:#36363d;
     --iskelet:var(--sunken);--iskelet-parlak:#232328;
     --li-mavi:#70b5f9;
+    --disabled-alan:var(--bg);
   }
 }
 @media screen{
@@ -242,12 +245,14 @@
   --yuzey-2:#18181c;--yuzey-hover:#232328;--cizgi-guclu:#36363d;
   --iskelet:var(--sunken);--iskelet-parlak:#232328;
   --li-mavi:#70b5f9;
+  --disabled-alan:var(--bg);
 }
 }
 @media (forced-colors:active){
   :root:is(*,[data-theme]){
     --yuk-1:none;--yuk-2:none;--yuk-3:none;--odak-halka:0 0 0 3px Highlight;
     --yuzey-2:Canvas;--yuzey-hover:Canvas;--cizgi-guclu:CanvasText;--iskelet:GrayText;--iskelet-parlak:GrayText;--li-mavi:LinkText;
+    --disabled-alan:Canvas;
   }
 }
 /* v2 tokenlarının yüksek karşıtlık karşılığı */

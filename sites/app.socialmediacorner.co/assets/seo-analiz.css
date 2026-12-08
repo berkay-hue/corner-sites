@@ -212,9 +212,14 @@
 .sa-oneri>.alt-sira{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:var(--s4) 0 0}
 
 /* ---------- kırılımlar ---------- */
-@media (min-width:1024px){
-  .sa-on{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
-  .sa-iki{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Faz 11 C5: iki sütun görünüm değil içerik genişliğine bağlı (900'de içerik ≥720 ise 2 sütun; 1440 aynı).
+   Kap .sa-sonuc/.sa-bos: içinde fixed öğe yok; ≤768 mobil kuralları değişmesin diye 769+ ile sarılı. */
+@media (min-width:769px){
+  .st-icerik .sa-sonuc,.st-icerik .sa-bos{container:sa/inline-size}
+  @container sa (min-width:720px){
+    .sa-on{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+    .sa-iki{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
 }
 @media (max-width:768px){
   .st-icerik .sa{gap:var(--s4)}
@@ -267,3 +272,6 @@
   .sa-cubuk-iz,.sa-on-iz{border:1px solid CanvasText}
   .sa-cubuk-iz span{background:Highlight}
 }
+
+/* Faz 11 C6: <360 kart/puan iç boşluğu */
+@media (width<360px){.st-icerik .sa-kutu,.st-icerik .sa-puan-k,.st-icerik .sa-on-puan{padding:var(--s3)}}

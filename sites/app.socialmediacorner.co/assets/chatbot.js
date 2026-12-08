@@ -201,8 +201,8 @@ window.smcBotBasla=function(api){
   // 403 email_unverified (oluşturma, kaydetme, anahtar, kanal/ig): ortak uyarı + Hesap sayfası bağlantısı (smc-hesap.js dogrulaUyar)
   function hataBildir(j){if(j&&j._s===403&&j.error==='email_unverified'){api.genelHata(j);return}var m=hataMetni(j);if(m&&j._s!==401){bildir(m,'hata');return}api.genelHata(j)}
 
-  function onayla(baslik,metin,evet,fn,tetik){
-    if(!onayDlg){var ck=window.ck;if(ck&&ck.onayla)ck.onayla({baslik:baslik,metin:metin,tamam:evet}).then(function(ok){if(ok)fn()});return}
+  function onayla(baslik,metin,evet,fn,tetik){var O=window.ckOdak,ck=window.ck;/* Faz 11 C3: kit onay diyaloğu (odak tetiğe döner); yoksa #dlg-cb-onay yedeği */
+    if(O&&O.onayDialog&&ck&&ck.onayla){O.onayDialog({baslik:baslik,metin:metin,tamam:evet,iptal:T('Vazgeç','Cancel'),tehlike:true,donus:tetik||[]}).then(function(ok){if(ok)fn()});return}if(!onayDlg)return;
     d.getElementById('dlg-cb-onay-b').textContent=baslik;
     d.getElementById('dlg-cb-onay-a').textContent=metin;
     d.getElementById('cb-onay-evet').textContent=evet;

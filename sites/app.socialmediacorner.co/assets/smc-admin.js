@@ -310,8 +310,33 @@ window.smcAdminBasla=function(api){
   }
   function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koru(k,function(){return koruCiz(k,function(){return tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.')})})}
 
+  /* ---- Faz 11: plan / ek hak diyaloğu ----
+     Yeni işaretleme: form #dlg-plan / #dlg-ses (<dialog class="ck-modal ck-diyalog adm-dlg">) içinde; açma/kapama window.ckDiyalog ile
+     (çağrı anında aranır; panel.js async). Yoksa yerel yedek: showModal, cancel→kapat, [data-ck-modal-kapat], basması zeminde başlayan
+     zemin tıklaması; kapanınca odak tetikleyene ya da aynı kullanıcının yeni düğmesine. Eski işaretleme (diyalog yok): gizli form + Vazgeç + Esc. */
+  function dgYerelBagla(dlg){
+    if(dlg.__admDg)return;dlg.__admDg=1;var bas=null;
+    dlg.addEventListener('pointerdown',function(e){bas=e.target});
+    dlg.addEventListener('click',function(e){
+      var zemin=e.target===dlg&&bas===dlg;bas=null;if(!dlg.__admYerel)return;
+      var k=e.target.closest&&e.target.closest('[data-ck-modal-kapat]');
+      if((k&&dlg.contains(k))||zemin)dlg.close('iptal');
+    });
+    dlg.addEventListener('close',function(){var s=dlg.__admYerel;if(!s)return;dlg.__admYerel=null;
+      var O=window.ckOdak;if(O&&typeof O.geriVer==='function')O.geriVer(s.tetik,s.adaylar);
+      else odakVer([s.tetik&&s.tetik.isConnected?s.tetik:null].concat(s.adaylar));
+      if(s.kapaninca)s.kapaninca(dlg.returnValue)});
+  }
+  function dgAc(dlg,o){
+    var D=window.ckDiyalog;if(D&&typeof D.ac==='function')return D.ac(dlg,o);
+    dgYerelBagla(dlg);dlg.__admYerel=o;if(!dlg.open)dlg.showModal();return dlg;
+  }
+  function dgKapat(dlg,v){var D=window.ckDiyalog;if(D&&typeof D.kapat==='function'&&dlg.__ckDg){D.kapat(dlg,v);return}if(dlg.open)dlg.close(v||'')}
+  function dgBul(form,id){var x=$(id)||(form&&form.closest('dialog'));return x&&typeof x.showModal==='function'?x:null}
+
   /* ---- plan formu ---- */
-  var f=$('#f-plan'),sec=$('#plan-sec'),lb=$('#plan-lb'),vg=$('#plan-vg'),ph=$('#plan-hata');
+  var f=$('#f-plan'),sec=$('#plan-sec'),lb=$('#plan-lb'),vg=$('#plan-vg'),ph=$('#plan-hata'),dPlan=dgBul(f,'#dlg-plan');
+  function planAcik(){return dPlan?dPlan.open:!f.hidden}
   function entGoster(){var e=sec.value==='enterprise';$$('[data-ent]',f).forEach(function(x){x.hidden=!e})}
   var planDon=null;
   function planAc(id,tetik){
@@ -319,13 +344,18 @@ window.smcAdminBasla=function(api){
     $('#plan-kim').textContent=u.email;
     sec.value=PLAN_AD[u.plan]?u.plan:'basic';
     var l=u.limits||{};lb.value=u.plan==='enterprise'&&l.linkedin_blog?l.linkedin_blog:'';vg.value=u.plan==='enterprise'&&l.video_gorsel?l.video_gorsel:'';
-    ph.textContent='';entGoster();f.hidden=false;$('#plan-baslik').focus();
+    ph.textContent='';entGoster();
+    if(dPlan){dgAc(dPlan,{tetik:planDon,adaylar:['[data-plan-ac="'+id+'"]'],kapaninca:function(){if(secili===id){secili=null;planDon=null}ph.textContent=''}});return}
+    f.hidden=false;$('#plan-baslik').focus();
   }
   /* odak: tetikleyen düğmeye; tablo yeniden çizildiyse aynı kullanıcının yeni "Planı değiştir" düğmesine, yoksa h1'e */
-  function planKapat(odak){var id=secili;f.hidden=true;secili=null;ph.textContent='';if(odak)odakVer([planDon&&d.contains(planDon)?planDon:null,id!=null?'[data-plan-ac="'+id+'"]':null]);planDon=null}
+  function planKapat(odak){if(dPlan){dgKapat(dPlan,odak?'tamam':'iptal');return}
+    var id=secili;f.hidden=true;secili=null;ph.textContent='';if(odak)odakVer([planDon&&d.contains(planDon)?planDon:null,id!=null?'[data-plan-ac="'+id+'"]':null]);planDon=null}
   sec.addEventListener('change',entGoster);
-  $('#plan-vazgec').addEventListener('click',function(){planKapat(true)});
-  f.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();planKapat(true)}});
+  if(!dPlan){
+    $('#plan-vazgec').addEventListener('click',function(){planKapat(true)});
+    f.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();planKapat(true)}});
+  }
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var b=$('button[type="submit"]',f);if(bosMu(b)||secili==null)return;
@@ -354,20 +384,22 @@ window.smcAdminBasla=function(api){
   });
 
   /* ---- 27.11 ek seslendirme hakkı formu: POST /app/admin/:id/ses-ek {n} (1..60) ---- */
-  var fs=$('#f-ses'),sn=$('#ses-n'),sh=$('#ses-hata'),sesId=null,sesDon=null;
+  var fs=$('#f-ses'),sn=$('#ses-n'),sh=$('#ses-hata'),sesId=null,sesDon=null,dSes=dgBul(fs,'#dlg-ses');
   (function(b){if(b&&b.classList.contains('btn-ana')){b.classList.remove('btn-ana');b.classList.add('btn-cizgi')}})($('button[type="submit"]',fs));
   (function(b){if(b)b.setAttribute('data-birincil','')})($('button[type="submit"]',f));
   function sesN(){var n=Number(sn.value);return sn.value!==''&&Number.isInteger(n)&&n>=1&&n<=60?n:null}
   function sesNot(){var n=sesN();$('#ses-not').textContent=n?'Bu kullanıcıya '+n+' ek seslendirme hakkı eklenecek (ücretli ek paket: 6 hak = 299 TL / 7 $).':HATA.bad_n}
   function sesAc(id,tetik){
     var u=kullanicilar[id];if(!u)return;
-    if(!f.hidden)planKapat(false);
+    if(planAcik())planKapat(false);
     sesId=id;sesDon=tetik||null;
     $('#ses-kim').textContent=u.email;sn.value='6';sh.textContent='';sesNot();
+    if(dSes){dgAc(dSes,{tetik:sesDon,adaylar:['[data-ses-ac="'+id+'"]'],kapaninca:function(){if(sesId===id){sesId=null;sesDon=null}sh.textContent=''}});return}
     fs.hidden=false;$('#ses-baslik').focus();
   }
   /* odak: kapanınca tetikleyen düğmeye; tablo yeniden çizildiyse aynı kullanıcının yeni düğmesine */
   function sesKapat(odak){
+    if(dSes){if(dSes.open)dgKapat(dSes,odak?'tamam':'iptal');return}
     if(fs.hidden)return;
     var id=sesId;fs.hidden=true;sesId=null;sh.textContent='';
     if(odak)odakVer([sesDon&&d.contains(sesDon)?sesDon:null,'[data-ses-ac="'+id+'"]']);
@@ -375,8 +407,10 @@ window.smcAdminBasla=function(api){
   }
   sn.addEventListener('input',sesNot);
   $$('[data-ses-n]',fs).forEach(function(b){b.addEventListener('click',function(){sn.value=b.getAttribute('data-ses-n');sh.textContent='';sesNot();sn.focus()})});
-  $('#ses-vazgec').addEventListener('click',function(){sesKapat(true)});
-  fs.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();sesKapat(true)}});
+  if(!dSes){
+    $('#ses-vazgec').addEventListener('click',function(){sesKapat(true)});
+    fs.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();sesKapat(true)}});
+  }
   fs.addEventListener('submit',function(e){
     e.preventDefault();
     var b=$('button[type="submit"]',fs);if(bosMu(b)||sesId==null)return;
@@ -471,11 +505,15 @@ window.smcAdminBasla=function(api){
     govde[ad]=tablo($(sec),kol,liste,bos);
   }
   function dahaAyarla(ad,next){sonraki[ad]=next||null;var b=$('[data-daha="'+ad+'"]');if(b)b.hidden=!next}
+  /* Faz 11: sekme paneli veri/hata gelene kadar aria-busy=true; aynı bölüm için uçuşta ikinci ilk-yükleme isteği gönderilmez */
+  var ucusta={};
+  function mesgulPanel(ad,m){var pn=$('[data-sekme="'+ad+'"]');if(!pn)return;if(m)pn.setAttribute('aria-busy','true');else pn.removeAttribute('aria-busy')}
   function bolumYukle(ad,ekle,dugme){
     var B=BOLUM[ad];if(!B)return;
+    if(!ekle){if(ucusta[ad])return;ucusta[ad]=1;mesgulPanel(ad,true)}
     var bitir=dugme?mesgul(dugme,'Yükleniyor…'):null;
     istek(B.yol+(ekle&&sonraki[ad]?'?before='+encodeURIComponent(sonraki[ad]):'')).then(function(j){
-      if(bitir)bitir();
+      if(bitir)bitir();if(!ekle){ucusta[ad]=0;mesgulPanel(ad,false)}
       if(j._s!==200){if(j._s===503&&j.error==='not_ready'){bildir('Bu bölümün tabloları henüz yok (Kod: not_ready).','uyari');return}cevapHata(j);return}
       yuklendi[ad]=true;B.al(j,ekle);dahaAyarla(ad,j.next);sekmeTaze(ad);
     });
@@ -491,6 +529,7 @@ window.smcAdminBasla=function(api){
     bildir('');
     if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
     else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
+    else if(!ucusta[a])mesgulPanel(a,false);
   }
   function sekmeAc(ad){
     var g=++sekmeNesil,pn=$('[data-sekme="'+ad+'"]'),K=window.ckSekme;
@@ -503,13 +542,25 @@ window.smcAdminBasla=function(api){
   function sekmeTaze(ad){var K=window.ckSekme,pn=$('[data-sekme="'+ad+'"]');if(K&&K.gecersiz&&pn)K.gecersiz(pn)}
   /* uzun açılış işini böler: tarayıcı arada boyama/girdi işler (scheduler.yield, yoksa setTimeout 0) */
   function sira(f){var S=window.scheduler;if(S&&typeof S.yield==='function')S.yield().then(f,f);else setTimeout(f,0)}
-  $$('input[name="sekme"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)sekmeAc(r.value)})});
+  /* Faz 11: radio anında değişir; hedef panel (henüz yüklenmediyse) hemen aria-busy olur, öteki panellerin bekleyen işareti kalkar;
+     gösterme + yükleme ckErtele(120) ile — art arda ok tuşlarında yalnız son seçim istek atar (ckErtele çağrı anında aranır). */
+  var sekmeErt=null;
+  function sekmeIste(ad){
+    $$('[data-sekme]').forEach(function(x){var a=x.getAttribute('data-sekme');if(a!==ad&&!ucusta[a])x.removeAttribute('aria-busy')});
+    if(!(ad==='ozet'?yuklendi.ozet:yuklendi[ad]))mesgulPanel(ad,true);
+    if(!sekmeErt){var E=window.ckErtele||function(fn,ms){var t,g=function(){var a=arguments;clearTimeout(t);t=setTimeout(function(){fn.apply(null,a)},ms||120)};g.iptal=function(){clearTimeout(t)};return g};
+      sekmeErt=E(sekmeAc,120)}
+    sekmeErt(ad);
+  }
+  $$('input[name="sekme"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)sekmeIste(r.value)})});
   /* Faz 9 B-3: admin liste filtresi (sekme seçimi) kit INP ölçüm hedefi: ilk seçili olmayan seçeneğin etiketi */
   (function(){var fr=$('input[name="sekme"]:not(:checked)');if(!fr)return;var lb=$('label[for="'+fr.id+'"]');(lb||fr).setAttribute('data-ck-perf','filtre')})();
 
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
+    if(ucusta.ozet)return;ucusta.ozet=1;mesgulPanel('ozet',true);
     istek('/app/admin').then(function(j){
+      ucusta.ozet=0;mesgulPanel('ozet',false);
       if(j._s!==200){if(ilk)cevapHata(j,true);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
       yuklendi.ozet=true;ozetCiz(j);sekmeTaze('ozet');
       /* Faz 10 (C): özet ile kullanıcı tablosu ayrı görevlerde çizilir; ekran tablo hazır olunca açılır (yarış yok) */

@@ -812,7 +812,8 @@ function siteKart(s){
   if(kl){
     /* kilit: etkin site → yakında duraklar; plan nedeniyle duraklatılmış → yükselt + devam ettir; öteki (elle duraklatılmış/hata) → kısa not, hata metni korunur */
     var pm=s.state==='aktif'?PLAN_KILIT_AKTIF:(s.last_error==='plan_required'?PLAN_KILIT_SITE:PLAN_KILIT_NOT);
-    var pk=el('div','bildirim bildirim-uyari'),pq=el('p',null,L(pm[0],pm[1])+' ');pq.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));pk.appendChild(pq);kart.appendChild(pk);
+    /* Faz 11 C3: kilitte sayfanın tek yükseltme çağrısı üstteki kilitKutu; kartta ikinci "Planları gör" bağlantısı yok */
+    var pk=el('div','bildirim bildirim-uyari');pk.appendChild(el('p',null,L(pm[0],pm[1])));kart.appendChild(pk);
     if(s.state==='hata'&&s.last_error&&s.last_error!=='plan_required'){var kh=el('div','bildirim bildirim-hata');kh.appendChild(el('p',null,hataMetni(s.last_error)));kart.appendChild(kh)}
   }else if(s.last_error==='plan_required'){
     if(s.state!=='aktif'){var pa=el('div','bildirim bildirim-uyari');pa.appendChild(el('p',null,L(PLAN_ACILDI_SITE[0],PLAN_ACILDI_SITE[1])));kart.appendChild(pa)}
@@ -1063,9 +1064,9 @@ function yakinOge(p){
     dugme('Önizle','Preview',function(b){panelAc(b,function(pn){yakinOnizle(p,pn,sn)})});
     dugme('Düzenle','Edit',function(b){panelAc(b,function(pn){yakinDuzenle(p,pn,sn)})});
     dugme('Ertele','Reschedule',function(b){panelAc(b,function(pn){yakinErtele(p,pn,sn)})});
-    if(!p.send_now)dugme('Şimdi paylaş','Publish now',function(b){panelAc(b,function(pn){yakinSimdi(p,pn,sn,s)})});
+    if(!p.send_now)dugme('Şimdi paylaş','Publish now',function(b){yakinOnay(b,yakinSimdiOnay(p,s),function(){yakinSimdiGit(p,b,sn)},function(){panelAc(b,function(pn){yakinSimdi(p,pn,sn,s)})})});
   }
-  if(!kilitli())dugme('Atla','Skip',function(b){panelAc(b,function(pn){yakinAtla(p,pn,sn)})});
+  if(!kilitli())dugme('Atla','Skip',function(b){yakinOnay(b,yakinAtlaOnay(p),function(){yakinAtlaGit(p,b,sn)},function(){panelAc(b,function(pn){yakinAtla(p,pn,sn)})})});
   ekle(li,ey,panel,sn);
   return li;
 }
@@ -1150,18 +1151,32 @@ function yakinErtele(p,pn,sn){
   });
   pn.appendChild(ekle(el('div','eylemler'),kb));
 }
+/* Faz 11 C3: "Şimdi paylaş" / "Atla" onayı kit diyaloğunda (ckOdak.onayDialog, odak düğmeye döner); kit yoksa eski satır içi panel */
+function yakinOnay(b,o,git,yedek){
+  var O=window.ckOdak;if(!(O&&O.onayDialog&&window.ck&&window.ck.onayla)){yedek();return}
+  b.removeAttribute('aria-expanded');b.setAttribute('aria-haspopup','dialog');
+  O.onayDialog({baslik:o.baslik,metin:o.metin+(o.ek?' '+o.ek:''),tamam:o.tamam,iptal:L('Vazgeç','Cancel'),tehlike:!!o.tehlike,donus:b}).then(function(ok){if(ok&&b.isConnected)git()});
+}
+function yakinSimdiOnay(p,s){
+  var m=L('Bu yazı planlanan saati beklemeden şimdi '+(p.mode==='publish'?'sitende yayınlanacak':'sitene taslak olarak gönderilecek')+'.','This post will '+(p.mode==='publish'?'be published on your site':'be sent to your site as a draft')+' now instead of waiting for its scheduled time.');
+  return {baslik:L('Şimdi paylaşılsın mı?','Post it now?'),metin:m,ek:s&&s.state!=='aktif'?L('Site duraklatılmış olsa da yalnız bu yazı gönderilir; otomatik plan duraklatılmış kalır.','Even though the site is paused, only this post is sent; the automatic schedule stays paused.'):'',tamam:L('Evet, şimdi paylaş','Yes, publish now')};
+}
+function yakinSimdiGit(p,b,sn){yakinCagir(p,'now',{},b,sn,L('Gönderiliyor…','Sending…'),L('Yazı gönderim sırasına alındı; birkaç dakika içinde sitende olur.','The post is queued; it will be on your site within a few minutes.'))}
+function yakinAtlaOnay(p){
+  return {baslik:L('Yazı atlansın mı?','Skip this post?'),metin:p.state==='uretiliyor'?L('Bu yazı atlanacak ve yazı hakkın geri verilecek. Emin misin?','This post will be skipped and the post credit returned to you. Are you sure?'):L('Bu yazı atlanacak ve gönderilmeyecek. Hak geri verilmez. Emin misin?','This post will be skipped and won’t be sent. The credit isn’t returned. Are you sure?'),tamam:L('Evet, atla','Yes, skip'),tehlike:true};
+}
+function yakinAtlaGit(p,b,sn){yakinCagir(p,'skip',{},b,sn,L('Atlanıyor…','Skipping…'),L('Yazı atlandı.','Post skipped.'))}
 function yakinSimdi(p,pn,sn,s){
-  var dur=s&&s.state!=='aktif';
-  pn.appendChild(el('p',null,L('Bu yazı planlanan saati beklemeden şimdi '+(p.mode==='publish'?'sitende yayınlanacak':'sitene taslak olarak gönderilecek')+'.','This post will '+(p.mode==='publish'?'be published on your site':'be sent to your site as a draft')+' now instead of waiting for its scheduled time.')));
-  if(dur)pn.appendChild(el('p','ince',L('Site duraklatılmış olsa da yalnız bu yazı gönderilir; otomatik plan duraklatılmış kalır.','Even though the site is paused, only this post is sent; the automatic schedule stays paused.')));
-  var eb=el('button','btn btn-ana btn-kucuk',L('Evet, şimdi paylaş','Yes, publish now'),{type:'button','data-birincil':''});
-  eb.addEventListener('click',function(){yakinCagir(p,'now',{},eb,sn,L('Gönderiliyor…','Sending…'),L('Yazı gönderim sırasına alındı; birkaç dakika içinde sitende olur.','The post is queued; it will be on your site within a few minutes.'))});
+  var o=yakinSimdiOnay(p,s);pn.appendChild(el('p',null,o.metin));
+  if(o.ek)pn.appendChild(el('p','ince',o.ek));
+  var eb=el('button','btn btn-ana btn-kucuk',o.tamam,{type:'button','data-birincil':''});
+  eb.addEventListener('click',function(){yakinSimdiGit(p,eb,sn)});
   pn.appendChild(ekle(el('div','eylemler'),eb));
 }
 function yakinAtla(p,pn,sn){
-  pn.appendChild(el('p',null,p.state==='uretiliyor'?L('Bu yazı atlanacak ve yazı hakkın geri verilecek. Emin misin?','This post will be skipped and the post credit returned to you. Are you sure?'):L('Bu yazı atlanacak ve gönderilmeyecek. Hak geri verilmez. Emin misin?','This post will be skipped and won’t be sent. The credit isn’t returned. Are you sure?')));
-  var eb=el('button','btn btn-tehlike btn-kucuk',L('Evet, atla','Yes, skip'),{type:'button'});
-  eb.addEventListener('click',function(){yakinCagir(p,'skip',{},eb,sn,L('Atlanıyor…','Skipping…'),L('Yazı atlandı.','Post skipped.'))});
+  var o=yakinAtlaOnay(p);pn.appendChild(el('p',null,o.metin));
+  var eb=el('button','btn btn-tehlike btn-kucuk',o.tamam,{type:'button'});
+  eb.addEventListener('click',function(){yakinAtlaGit(p,eb,sn)});
   pn.appendChild(ekle(el('div','eylemler'),eb));
 }
 
