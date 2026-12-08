@@ -1,7 +1,7 @@
 // Sales Corner paneli · "ekip" modülü (ekip daveti, klasör sayfası, klasöre kaydet, Hesabım › Ekip). app.js #/klasor, #/davet ya da Hesabım ilk açılırken (panel boştayken de önceden kurar) import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
+const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, odakVer, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
 const DAVET_NEDEN = {
   gecersiz: ["err", "Bu davet geçersiz ya da süresi dolmuş. Ekip sahibinden yeni bir davet isteyin.", true],
   kendi: ["err", "Bu davet sizin ekibinize ait; kendi davetinizi kabul edemezsiniz.", true],
@@ -81,8 +81,8 @@ function klasorBosEylem() {
 function klasorIc() {
   const o = C.KLASOR;
   if (o.v === null && !o.err && !o.yuk) klasorYukle();
-  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c", kod: o.kod }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
-  if (!o.v) return sk(4, { sr: "Klasör yükleniyor…", cls: "isk-c" });
+  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c", kod: o.kod, tekrar: o.tekrar }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
+  if (!o.v) return sk(6, { sr: "Klasör yükleniyor…", cls: "isk-c kl-sk", a: true }); // Tur 30 B6: 6 satır, Aç + çöp yer tutucusu
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
   if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
   return `<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>`;
@@ -122,8 +122,10 @@ function klasorRow(x, i) {
       : `<div class="kl-ic" id="kic-${id}">${mdHtml(t)}</div><pre hidden id="kic-${id}-md">${esc(t)}</pre>
         <button class="btn btn-g btn-s" type="button" data-copy-el="kic-${id}-md">${ic("copy", 16)}Metni kopyala</button>`}</div>`;
   }
-  const sil = `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
-  return `<div class="rw kl-r"><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
+  // Tur 30 B5: geri alma süresinde satır yerinde kalır (bekleyen, etkileşimsiz); silme sunucuda kesinleşince kalkar
+  const bek = !!(o.bek && o.bek.has(String(x.id)));
+  const sil = bek ? `<span class="kl-bek-m"><span class="spin s" aria-hidden="true"></span>Siliniyor…</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+  return `<div class="rw kl-r${bek ? " kl-bek" : ""}"${bek ? ' inert aria-busy="true"' : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
     <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
@@ -131,7 +133,7 @@ async function klasorYukle() {
   const o = C.KLASOR;
   o.yuk = true; o.err = ""; o.kod = "";
   try { const r = await erpc("app_klasor_liste"); o.v = r && typeof r === "object" ? r : { liste: [] }; }
-  catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); o.kod = (C.hataMetni(e) || {}).kod || ""; }
+  catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); const hm = C.hataMetni(e) || {}; o.kod = hm.kod || ""; o.tekrar = hm.tekrar !== false; }
   o.yuk = false;
   if (o === C.KLASOR) klasorCiz();
 }
@@ -172,7 +174,7 @@ async function klasorAc(id) {
   }
   klasorSatirYenile([id]);
 }
-// Silme geri alınabilir: satır hemen listeden kalkar, "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
+// Silme geri alınabilir (Tur 30 B5): satır geri alma süresince yerinde "Siliniyor…" (bekleyen, inert) kalır; sunucu onaylayınca kalkar. "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
 // değişene dek açık kalır; o an (ya da sayfadan çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
 function klasorSil(id, btn) {
   id = String(id);
@@ -180,7 +182,7 @@ function klasorSil(id, btn) {
   const i = ls ? ls.findIndex(x => String(x.id) === id) : -1;
   if (i < 0) return;
   const x = ls[i], acikti = o.acik === id, klavye = !!(btn && btn.matches(":focus-visible"));
-  ls.splice(i, 1); if (acikti) o.acik = "";
+  (o.bek || (o.bek = new Set())).add(id); if (acikti) o.acik = "";
   klasorCiz();
   // T29 B12: odak zinciri — silince bildirimin "Geri al" düğmesine; geri alınca satırın sil düğmesine; bildirim kapanınca liste başlığına
   // (h1#bar-t, tabindex=-1). Silinen düğme kalktığı için odak hiçbir adımda BODY'de kalmaz.
@@ -188,10 +190,20 @@ function klasorSil(id, btn) {
   const baslik = kAd(x.modul, x.baslik) || "Kayıt", kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
   const geriKoy = () => {
     if (o !== C.KLASOR || !o.v || !Array.isArray(o.v.liste)) return false;
+    o.bek && o.bek.delete(id);
     if (!o.v.liste.some(y => String(y.id) === id)) o.v.liste.splice(Math.min(i, o.v.liste.length), 0, x);
     if (acikti) o.acik = id;
     klasorCiz();
     return true;
+  };
+  // Sunucu silmeyi onayladı (ya da kayıt zaten yoktu): satır listeden şimdi kalkar
+  const kesinles = () => {
+    if (o !== C.KLASOR) return;
+    o.bek && o.bek.delete(id);
+    if (o.v && Array.isArray(o.v.liste)) { const j = o.v.liste.findIndex(y => String(y.id) === id); if (j >= 0) o.v.liste.splice(j, 1); }
+    klasorCiz();
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || !ae.isConnected) odakVer(["#klasor-ic [data-klasor-ac]", "#klasor-ic", "#bar-t"]);
   };
   const temizle = () => {
     delete o.ic[id];
@@ -199,13 +211,13 @@ function klasorSil(id, btn) {
     saveJobs();
   };
   geriAlBildir(`“${kisa}” silindi`, {
-    kap: "#bar-t", odakla,
+    kap: "#bar-t", odakla, bekle: true,
     geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
     bitir: async acil => {
-      if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); return; }
-      try { await erpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); }
+      if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); kesinles(); return; }
+      try { await erpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); kesinles(); }
       catch (e) {
-        if (String(e && e.code) === "P0002") { temizle(); return; } // zaten silinmiş: istenen sonuç
+        if (String(e && e.code) === "P0002") { temizle(); kesinles(); return; } // zaten silinmiş: istenen sonuç
         geriKoy();
         // T28 P3: satır geri geldi → odak (kaybolmuşsa) o satırın sil düğmesine; yoksa bildirimin eylem düğmesine
         hataBildir(e, { baslik: "Kayıt silinemedi.", yedek: "Kayıt silinemedi. Biraz sonra tekrar deneyin.", tekrar: () => klasorSil(id), ayniIstek: true, kap: "#klasor-ic", odak: `#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]` });

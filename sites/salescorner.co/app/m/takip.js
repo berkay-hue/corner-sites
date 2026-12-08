@@ -10,7 +10,7 @@ async function loadTK() {
   TK.err = "";
   const fy = loadFY();
   try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r.filter(x => !BEKLEYEN.tk.has(x.id)) : []; }
-  catch (e) { const h = hataMetni(e); TK.err = h.t; TK.kod = h.kod; TK.list = []; } // T14 P1: kutuda destek için Kod satırı
+  catch (e) { const h = hataMetni(e); TK.err = h.t; TK.kod = h.kod; TK.tekrar = h.tekrar; TK.list = []; } // T14 P1: kutuda destek için Kod satırı
   await fy;
 }
 // ---------- Rakip fiyat alarmı (rakip başına isteğe bağlı fiyat sayfası; kota harcamaz) ----------
@@ -122,7 +122,7 @@ function fyBolum(t) {
     return `<div class="fy-row" data-fy-rk="${i}">
       <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
         <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
-        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır">${ic("trash", 16)}</button>`}</div></div>
+        : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" data-ipucu="${esc(gad)} fiyat sayfasını düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" data-ipucu="${esc(gad)} fiyat alarmını kaldır">${ic("trash", 16)}</button>`}</div></div>
       <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
       ${f.son_hata ? `<p class="fy-not">${esc(fyHata(f.son_hata))}${f.aktif === false ? " Kontrol durduruldu; adresi düzenleyip kaydederek yeniden başlatabilirsiniz." : ""}</p>` : !f.son_kontrol ? `<p class="fy-not">İlk kontrol bir saat içinde yapılır ve sayfanın ilk görüntüsü kaydedilir; değişiklik olursa e-postanıza bildirim gelir.</p>` : ""}
       ${fyFarkHtml(f.son_fark)}${m}</div>`;
@@ -241,7 +241,7 @@ function tkKart(t) {
     <span class="rw-i" aria-hidden="true">${ic("radar", 16)}</span>
     <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m" title="${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m" title="${esc(tkZaman)}">${esc(tkZaman)}</span></div>
     <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
-      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run data-ck-perf="form"${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
+      : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run data-ck-perf="form"${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle" data-ipucu="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil" data-ipucu="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
     <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
   </div>`;
 }
@@ -271,7 +271,7 @@ function pageTakip() {
   const gor = (TK.list || []).filter(t => !TK.edit || TK.edit.id !== t.id);
   const fys = gor.map(fyBolum).filter(Boolean).join("");
   const liste = TK.list === null ? sk(2, { sr: "Takipler yükleniyor…", cls: "isk-tk" })
-    : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c", kod: TK.kod })
+    : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c", kod: TK.kod, tekrar: TK.tekrar })
     : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p>${kapali || dolu ? "" : `<button type="button" class="btn btn-p btn-s bos-a" data-tk-new>${ic("plus", 16)}Firma ekle</button>`}${kapali ? "" : hak}</div>`
     : `${tkOzet(gor)}${gor.length ? `<div class="rows tk-list">${gor.map(tkKart).join("")}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
   shell(`${ph(mad("takip"), esc(MOD.takip.d), sag)}${gate("takip")}
@@ -338,7 +338,7 @@ function pageTakip() {
       if (box.children.length >= 6) return;
       const i = box.children.length + 1, j = ++sira;
       const alan = (k, ek) => `<span class="tk-in"><input class="in" id="tk-${k}-${j}" data-k="${k}" ${ek} value="${esc(r[k] || "")}"></span>`;
-      htmlEkle(box, "beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1">${alan("firma", `maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı"`)}<button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır">${ic("x", 16)}</button></div>
+      htmlEkle(box, "beforeend", `<div class="tk-row" data-tk-row><div class="tk-r1">${alan("firma", `maxlength="80" placeholder="Rakip ${i} adı" aria-label="Rakip ${i} adı"`)}<button type="button" class="iconbtn" data-tk-rm aria-label="${i}. rakibi kaldır" data-ipucu="${i}. rakibi kaldır">${ic("x", 16)}</button></div>
         <div class="tk-row3">${alan("site", `inputmode="url" maxlength="300" placeholder="Site / blog (rakip.com)" aria-label="Rakip ${i} sitesi"`)}${alan("feed", `inputmode="url" maxlength="500" placeholder="RSS adresi (isteğe bağlı)" aria-label="Rakip ${i} RSS"`)}${alan("linkedin", `inputmode="url" maxlength="300" placeholder="LinkedIn şirket sayfası" aria-label="Rakip ${i} LinkedIn"`)}</div></div>`);
       addB.hidden = box.children.length >= 6;
     };

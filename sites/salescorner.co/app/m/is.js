@@ -35,7 +35,7 @@ function gmKilitNeden(k, d) {
 }
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
-  if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
+  if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, tekrar: c.tekrar, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
   // T16 P3 · boş durum = metin + 1 eylem: araç açıksa forma götürür. T17 P2: kilitliyse yükseltme yolu formda/durum şeridinde
   // zaten var — burada ikinci "Plan seç" yok (ekranda tek yükseltme çağrısı); ekip üyesinde Genel bakış'a dönüş kalır
   if (!c.list.length) {
@@ -239,7 +239,7 @@ function faGozle(f) {
   FA_IO?.disconnect(); FA_IO = null;
   const ilk = f?.querySelector(":scope>.form-alt:not(.kapali)") && f.firstElementChild;
   if (!ilk || !window.IntersectionObserver) return;
-  FA_IO = new IntersectionObserver(([e]) => f.classList.toggle("fa-bekle", !e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: "0px 0px -96px 0px" });
+  FA_IO = new IntersectionObserver(([e]) => f.classList.toggle("fa-bekle", !e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: "0px 0px -50% 0px" }); // Tur 30 B14: eşik ekranın üst yarısı (önce alttan 96 px): sonucun altındaki form ekranın alt yarısındayken çubuk yapışıp 2. rakip alanını ve "Rakip ekle"yi örtmez; boş araç sayfasında form üst yarıda başladığı için çubuk ilk ekranda yine görünür
   FA_IO.observe(ilk);
 }
 const EMPTY = {

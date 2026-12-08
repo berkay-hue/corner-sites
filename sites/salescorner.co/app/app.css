@@ -43,7 +43,7 @@ h2{margin:var(--h2-m,0);font-size:var(--h2-fs,var(--fs-h2));line-height:var(--h2
 /* Genel bakış karşılaması başlık değil (sayfa başlığı üst bardaki h1): bir alt kademe, gövde ailesi dışında */
 .ph-t{font-family:var(--ff);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400);color:var(--mute)}
 /* T27 B: eşit genişlik rakam yalnız sayı taşıyan öğelerde (gövde düz yazısı orantılı rakam) — KPI, fiyat, sayaç, kota, sayısal/tarih hücreleri */
-.num,.mq,.ck-kpi__deger,.stat b,.price b,.quota-t,.oz-n,.tb-say,td.adm-m,td.adm-ck,td.adm-cs{font-variant-numeric:tabular-nums}
+.num,.mq,.ck-kpi__deger,.stat b,.price b,.quota-t,.oz-n,.tb-say,td.adm-m,td.adm-ck,td.adm-cs,.seo-tb td:not(.ck-tablo__ana),.seo-dg>li>b,.seo-halka b{font-variant-numeric:tabular-nums}
 /* Okuma ölçüsü: gövde paragrafı ve ipucu en çok 80ch */
 .main p,.main li,.main .hint{max-width:var(--olcu)}
 h3{font-size:var(--fs-h3);line-height:var(--lh-h3)}
@@ -107,6 +107,11 @@ textarea.in{min-height:96px;padding-block:var(--ck-s8);resize:vertical}
 .hint.f-hata{display:flex;align-items:flex-start;gap:var(--ck-s8);margin:var(--ck-s8) 0 0;color:var(--bad-on-soft)}
 .f-hata>.ico{flex:none;margin-top:var(--ck-s4)}
 .in:disabled{background:var(--disabled-alan);border-color:var(--line);border-style:dashed;color:var(--disabled-fg);cursor:not-allowed}
+/* Tur 30 B17: kit seçim oku — tarayıcı oku yerine token renkli CSS üçgeni (iki degrade, veri URI'si yok). Kısa yazım background kurallarından (hata, devre dışı, kilit) sonra gelir ve özgüllüğü yüksektir: ok her durumda kalır, rengi duruma uyar */
+select.in{appearance:none;-webkit-appearance:none;padding-inline-end:calc(var(--ck-s12) + var(--ck-s20));--sec-ok:var(--fg-2)}
+select.in:is(*,:disabled,[aria-invalid=true],:user-invalid),#f.kilitli>.kilit-ic select.in{background-image:linear-gradient(45deg,transparent 50%,var(--sec-ok) 50%),linear-gradient(135deg,var(--sec-ok) 50%,transparent 50%);background-position:calc(100% - var(--ck-s16) - 5px) 50%,calc(100% - var(--ck-s16)) 50%;background-size:5px 5px;background-repeat:no-repeat}
+select.in:disabled,#f.kilitli>.kilit-ic select.in{--sec-ok:var(--disabled-fg)}
+select.in:hover:not(:disabled){--sec-ok:var(--fg)}
 .pw{position:relative}
 .pw .in{padding-right:var(--ck-s76)}
 .pw button{position:absolute;right:1px;top:1px;bottom:1px;border:0;background:none;color:var(--fg-2);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);padding:0 var(--ck-s12);border-radius:0 var(--ck-r-sm) var(--ck-r-sm) 0}
@@ -666,6 +671,7 @@ details.menu[data-r] .menu-p{animation:none}
 /* T18 P2: klasör/paylaşım sonuç kartının içinde düz bölüm (çerçeve + zemin yerine üst ayraç; kart içinde kart yok) */
 .res-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--ck-s12) var(--ck-s24);padding:var(--ck-s16) 0 0;margin:0 0 var(--ck-s24);border-top:1px solid var(--line)}
 .res-s>.sec{margin:0}
+.res-s:last-child{margin-bottom:0} /* Tur 30 B14: kartın son bölümü (Klasör / Paylaşım linki) altında res-b dolgusuna ek 24 px boşluk kalmaz (44 → 20 px) */
 .fgrp{border:0;padding:0;margin:0 0 var(--ck-s20);min-width:0}
 .fgrp>legend{padding:0;margin-bottom:var(--ck-s12);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-600);color:var(--fg)}
 /* Form grupları çizgisiz, yalnız boşlukla ayrılır (ilk grup dahil hepsi aynı görünür) */
@@ -691,6 +697,7 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .rmenu>summary{list-style:none;inline-size:var(--ck-s32);block-size:var(--ck-s32);display:grid;place-items:center;border-radius:var(--ck-r-ms);color:var(--mute);cursor:pointer}
 .rmenu>summary::-webkit-details-marker{display:none}
 .rmenu>summary:hover,.rmenu[open]>summary{background:var(--hover);color:var(--fg)}
+.rmenu>summary[data-ipucu]::after{top:50%;right:calc(100% + var(--ck-s8));transform:translateY(-50%)} /* Tur 30 B15: tablo satırında ipucu düğmenin solunda (satır altına taşıp kaydırma kutusunu büyütmez) */
 .rmenu>.menu-p{right:0;left:auto;min-width:200px;white-space:normal} /* T18 P2 stres: tablo hücresinin nowrap'ı menü başlığına (uzun ad/e-posta) geçmez */
 .sect{scroll-margin-top:calc(var(--bar) + var(--ck-s24));min-width:0}
 .sect-h{display:flex;align-items:center;gap:var(--ck-s8) var(--ck-s12);flex-wrap:wrap;margin:0 0 var(--ck-s4)}
@@ -808,7 +815,7 @@ button.rw:disabled:hover{background:none}
 .gm-l{max-height:calc(var(--h-row)*5 + 4px);overflow-y:auto}
 /* Tur 22: yenilemede liste yüksekliği iskelet süresince korunur (JS yalnız --gm-min yazar, sonuçla kalkar): sayfa kısalıp kaydırma kıstırılmaz */
 [data-gm-list]{min-height:var(--gm-min,auto)}
-.gm-l .rw[aria-current]{background:var(--sel);box-shadow:inset 2px 0 var(--sel-mark)}
+.gm-l .rw[aria-current]{background:var(--sel-row);box-shadow:inset 2px 0 var(--sel-mark)} /* Tur 30 B19: tek seçili satır kalıbı (klasör/yönetim/palet/ff-list): --sel-row zemin + 2 px --sel-mark sol çizgi */
 .gm-l .rw[aria-current] .rw-t{font-weight:var(--fw-600)}
 .gm-v{display:grid;gap:var(--ck-s12);padding:var(--ck-s16);border-top:1px solid var(--line)}
 .gm-vh{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s8);min-width:0}
@@ -878,6 +885,10 @@ button.rw:disabled:hover{background:none}
 .pc-b .btn{justify-self:start;margin-top:var(--ck-s4)}
 .pc-n{display:flex;align-items:center;gap:var(--ck-s8);padding:var(--ck-s12) var(--yg-kart) var(--ck-s12);border-top:1px solid var(--line)}
 .main .pc .pc-n{max-width:none} /* T16 P3: alt not ayracı kart kenarından kenarına (önce .main .hint ölçüsüyle 656 px'te kesiliyordu) */
+/* Tur 30 B9: ayraç kenardan kenara kalır, metin satırı en çok --olcu (80ch; 72–80ch okunur ölçü); sağ iç boşluk geniş kartta artar */
+.main .pc p.hint.pc-n{padding-inline-end:max(var(--yg-kart), calc(100% - var(--olcu)))}
+.main .pc p.hint.pc-n:has(>.linkbtn){padding-inline-end:var(--yg-kart)}
+.main .pc p.hint.pc-n>span{max-inline-size:76ch}
 .pc-n:only-child{border-top:0;padding-top:var(--ck-s2);padding-bottom:var(--ck-s16)}
 .pc-n:has(>.linkbtn){flex-wrap:wrap;justify-content:space-between}
 .empty.s{padding:var(--ck-s12) var(--ck-s16) var(--ck-s24)}
@@ -885,6 +896,13 @@ button.rw:disabled:hover{background:none}
 /* ---------- Klasör ---------- */
 .kl-a{display:flex;align-items:center;gap:var(--ck-s8);margin-left:auto}
 .kl-r .rw-a{gap:var(--ck-s8)}
+/* Tur 30 B13: eylem sütunu sabit — Aç/Kapat aynı genişlikte, çöp düğmesi olmayan satırda da yer ayrılır; sütun 1440'ta satırdan satıra kaymaz */
+.kl-r [data-klasor-ac]{min-inline-size:calc(6ch + 2 * var(--ck-s12))}
+.kl-r>.rw-a{min-inline-size:calc(6ch + 2 * var(--ck-s12) + var(--ck-s8) + 32px);justify-content:flex-start}
+/* Tur 30 B5: geri alma süresince bekleyen (henüz sunucuda silinmemiş) satır; etkileşimsiz (inert), "Siliniyor…" */
+.kl-bek .rw-t{color:var(--mute)}
+.kl-bek .rw-i{color:var(--mute)}
+.kl-bek-m{display:inline-flex;align-items:center;gap:var(--ck-s8);min-height:var(--ctl-h-s);font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute);white-space:nowrap}
 .kl-r .rw-t{white-space:normal;overflow-wrap:break-word} /* T15 P3: kırpılmaz, sarar */
 .kl-ic{max-width:80ch;margin-bottom:var(--ck-s12);font-size:var(--fs-body);line-height:var(--lh-body);color:var(--fg);overflow-wrap:break-word}
 .kl-ic h3,.kl-ic h4,.kl-ic h5{margin:var(--ck-s16) 0 var(--ck-s8);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-600);color:var(--fg)}
@@ -949,7 +967,7 @@ button.rw:disabled:hover{background:none}
 /* ---------- Bildirim ---------- */
 /* Bildirimler tek yığında: hata (role=alert, kendiliğinden kapanmaz, Kapat + Tekrar dene), geri al (eylemli), kısa başarı (role=status) */
 .toasts{position:fixed;right:24px;bottom:calc(var(--ck-s24) + env(safe-area-inset-bottom,0px));z-index:var(--ck-z-toast);display:flex;flex-direction:column;align-items:flex-end;gap:var(--ck-s8);width:max-content;max-width:min(440px,calc(100vw - 48px));pointer-events:none}
-.toast{display:flex;align-items:center;gap:var(--ck-s8);width:max-content;max-width:100%;padding:var(--ck-s12) var(--ck-s16);border-radius:var(--ck-r-md);background:var(--toast-bg);color:var(--toast-fg);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);box-shadow:var(--sh-pop);pointer-events:none}
+.toast{display:flex;align-items:center;gap:var(--ck-s8);width:max-content;max-width:100%;padding:var(--ck-s12) var(--ck-s16);border:1px solid var(--toast-line);border-radius:var(--ck-r-md);background:var(--toast-bg);color:var(--toast-fg);font-size:var(--fs-meta);line-height:var(--lh-meta);font-weight:var(--fw-500);box-shadow:var(--sh-pop);pointer-events:none}
 .toast:not(.on){display:none}
 .toast.on{animation:toast-gir var(--ck-t-4) var(--ck-ease)}
 @keyframes toast-gir{from{opacity:0;transform:translateY(8px)}}
@@ -962,7 +980,9 @@ button.rw:disabled:hover{background:none}
 .toast-b{padding:0 var(--ck-s12);border:1px solid currentColor;background:none;white-space:nowrap}
 .toast-x{width:var(--ck-s32);padding:0;border:0;background:none}
 .toast-b:hover,.toast-x:hover{background:var(--toast-hover)}
-.toast :focus-visible{outline-color:currentColor}
+.toast :focus-visible{outline-color:var(--toast-focus)} /* Tur 30 B16: açıkta koyu bildirimde açık halka; koyuda temanın odak rengi (--focus) */
+/* Tur 30 B10: dar ekranda metin ve eylemler sarar (uzun başlıkta "Geri al" / "Tekrar dene" sıkışmaz) */
+@media (max-width:560px){.toast{flex-wrap:wrap}.toast-m{flex:1 1 calc(100% - var(--ck-s32) - var(--ck-s8))}}
 
 /* ---------- Duyarlı: 1280 / 1024 / 860 / 560 ---------- */
 @media (min-width:861px){
@@ -1231,6 +1251,13 @@ button.rw:disabled:hover{background:none}
 .pg-son .isk-b{gap:0;grid-template-rows:var(--lh-body) var(--lh-micro);align-items:center}
 .pg-son .isk::after{content:"";display:block;block-size:calc(var(--lh-meta) + 2 * var(--ck-s12) + 1px);border-top:1px solid var(--line)}
 .isk-tk,.isk-ff,.isk-c{margin-bottom:var(--ck-s16)}
+/* Tur 30 B6: eylemli iskelet satırı (Klasör): "Aç" düğmesi + çöp simgesi yer tutucusu; ölçüler .kl-r eylem sütunuyla aynı (CLS 0) */
+.isk-row.a{grid-template-columns:28px minmax(0,1fr) auto;min-height:var(--yg-rw);padding:var(--yg-rw-y) var(--yg-kart)}
+.isk-row.a .isk-b{min-block-size:calc(var(--lh-body) + var(--lh-micro));align-content:center}
+@media (max-width:560px){.isk-row.a .isk-b{min-block-size:calc(2 * var(--lh-body) + 2 * var(--lh-meta))}} /* dar ekranda başlık ve üst bilgi satırı sarar (gerçek satır 2+2 satır) */
+.isk-a{display:flex;align-items:center;gap:var(--ck-s8);font-size:var(--fs-meta);min-inline-size:calc(6ch + 2 * var(--ck-s12) + var(--ck-s8) + 32px)}
+.isk-ab{display:block;inline-size:calc(6ch + 2 * var(--ck-s12));block-size:var(--ctl-h-s);border-radius:var(--ck-r-ms);background:var(--surface-3)}
+.isk-ai{display:block;inline-size:32px;block-size:32px;border-radius:var(--ck-r-ms);background:var(--surface-3)}
 .isk-p{padding:var(--ck-s12) 0}
 .isk-p .isk-b{gap:var(--ck-s8)}
 .isk-p .isk-l{width:100%}
@@ -1379,7 +1406,7 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-tabs{display:flex;gap:var(--ck-s4);min-width:0;overflow-x:auto;scrollbar-width:none}
 .adm-nav>.adm-tabs{--hz:var(--bg)} /* yönetim sekmeleri sayfa zemininde: koyuda 1.06'lık başıboş dikdörtgen kalkar */
 .adm-tabs::-webkit-scrollbar{display:none}
-.adm-tabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--ck-s40)} /* T15 P3: = solma genişliği */
+.adm-tabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--ck-s48)} /* T15 P3: = solma genişliği (Tur 30 B11: 40→48, kenar-solma ve seritGoster eşiğiyle aynı) */
 .adm-tabs button{scroll-snap-align:start}
 .adm-tabs button{display:inline-flex;align-items:center;gap:var(--ck-s8);flex:none;min-height:44px;padding:0 var(--ck-s12);border:0;border-radius:var(--ck-r-ms) var(--ck-r-ms) 0 0;background:none;color:var(--mute);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);white-space:nowrap;cursor:pointer;transition:color var(--ck-t-1) var(--ck-ease),box-shadow var(--ck-t-1) var(--ck-ease)}
 .adm-tabs button:hover{color:var(--fg)}
@@ -1416,18 +1443,24 @@ li.fy-ck s{text-decoration-thickness:1px}
 .adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 .adm-u[tabindex]{border-radius:var(--ck-r-sm)} /* T29 B14: kesilen ad/e-posta hücresi tek odak durağı (iki satır ≈ 40 px hedef) */
 .adm-u[tabindex]:focus :is(.adm-n,.adm-e){white-space:normal;overflow-wrap:anywhere;text-overflow:clip} /* T29 B14: odakta (Tab/dokunma) ad ve e-posta tam görünür */
-@media (pointer:coarse){.adm-u[tabindex]{padding-block:var(--ck-s4);margin-block:calc(0px - var(--ck-s4))}} /* kaba işaretçide hedef ≥44 px; negatif kenar boşluğuyla satır yüksekliği değişmez */
+@media (pointer:coarse){.adm-u[tabindex]{padding-block:var(--ck-s4);margin-block:calc(0px - var(--ck-s4))}}
+/* Tur 30 B12: kesilen plan rozeti (tabindex yalnız kesikken) odakta tam adı sarar; yükseklik içerikle büyür, köşe yumuşar */
+/* Odak durağı hedefi ≥24 px: kutu 24 px, üst/alt 2 px saydam kenar (görünen rozet yine 20 px; çizgi içten gölge), negatif kenar boşluğuyla satır yüksekliği değişmez */
+.adm-tbl td>.chip[tabindex]{cursor:default;height:24px;margin-block:calc(0px - var(--ck-s2));border-width:var(--ck-s2) 1px;border-color:transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line);line-height:var(--lh-body)}
+.adm-tbl td>.chip[tabindex]:focus{height:auto;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;border-radius:var(--ck-r-ms)}
 @media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}}
 /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
 @media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* T15 P3: yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
 .adm-u>.pill{grid-column:2;grid-row:1;align-self:start;justify-self:start;margin-inline-start:var(--ck-s8)} /* T20 P3: rozet ad satırında (ad iki satıra inse de ilk satırda); e-posta alt satırda tam genişlik */
 .adm-kd{display:none}
-.adm-on td{background:var(--surface-ic)}
+.adm-tbl tbody tr.adm-on td{background:var(--sel-row)} /* Tur 30 B19: tek seçili satır kalıbı; üzerine gelince de seçili zemin kalır */
+.adm-tbl tbody tr.adm-on td:first-child{box-shadow:inset 2px 0 var(--sel-mark)}
 /* Hesap kapatma onayı: yerel <dialog> (.pal ile aynı yüzey ve perde) */
 .kd{width:min(480px,calc(100vw - var(--ck-s32)));max-height:calc(100dvh - var(--ck-s32));margin:auto;padding:var(--ck-s24);border:1px solid var(--ust-kenar);border-radius:var(--ck-r-lg);background:var(--pop);color:var(--fg);box-shadow:var(--sh-pop);overflow-y:auto;overscroll-behavior:contain}
 .kd::backdrop{background:var(--scrim)}
 .kd-t{margin:0 0 var(--ck-s8);font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-600)}
 .kd-d{margin-bottom:var(--ck-s16);color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body)}
+.kd :is(h3,h4):not(.kd-t){font-size:var(--fs-dlg-alt);line-height:var(--lh-dlg-alt);font-weight:var(--fw-600);color:var(--fg)} /* Tur 30 B20: tek diyalog alt başlık basamağı (Plan ata "Kullanıcıya e-posta gönder" başlıkla aynı 16 px idi) */
 .kd-e{margin:0 0 var(--ck-s8);color:var(--fg);overflow-wrap:anywhere}
 .kd-l{margin:0;padding-left:var(--ck-s20);display:grid;gap:var(--ck-s8)}
 .kd-op{font-weight:var(--fw-400);color:var(--mute)}
@@ -1528,8 +1561,9 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
   .adm-u{row-gap:var(--ck-s2)}
   .adm-kd{display:block;color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)} /* T15 P3: döküm ayrı satırda, ayraçsız */
   .adm-tbl td.adm-ky{grid-column:1/-1;order:1} /* T16 P3: "Bu ay" her kartta sonda tam genişlik (kullanımı olmayan kartta da): alan sırası tüm kartlarda aynı */
-  .adm-on{background:var(--surface-ic)}
-  .adm-on td{background:none}
+  .adm-tbl tbody tr.adm-on{background:var(--sel-row);box-shadow:inset 2px 0 var(--sel-mark)}
+  .adm-tbl tbody tr.adm-on td{background:none}
+  .adm-tbl tbody tr.adm-on td:first-child{box-shadow:none}
   .adm-tbl tbody tr.adm-on{border-bottom:0}
   .adm-tbl td.adm-yok{grid-column:1/-1;text-align:center;padding:var(--ck-s16) 0}
 }
@@ -1620,7 +1654,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 .ff-list>.rw{width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:0;border-top:1px solid var(--line);border-radius:0;cursor:pointer}
 .ff-list>.rw:first-child{border-top:0}
 .ff-list>.rw:hover{background:var(--hover)}
-.ff-list>.rw[aria-pressed=true]{background:var(--sel);box-shadow:inset 2px 0 var(--sel-mark)}
+.ff-list>.rw[aria-pressed=true]{background:var(--sel-row);box-shadow:inset 2px 0 var(--sel-mark)}
 .ff-list>.rw[aria-pressed=true]:hover{background:var(--hover)}
 .ff-list>.rw[aria-pressed=true] .rw-t{color:var(--fg)}
 .ff-sec{display:grid;place-items:center;width:20px;color:var(--fg);visibility:hidden}
@@ -1735,12 +1769,13 @@ html{scroll-padding-top:calc(var(--bar) + var(--ck-s8))}
 .pal-g{display:flex;align-items:center;gap:var(--ck-s8);padding:0 var(--ck-s12) 0 var(--ck-s16);border-bottom:1px solid var(--line);flex:none}
 .pal-i{display:grid;color:var(--mute)}
 .pal-g input{flex:1;min-width:0;height:var(--ck-s56);padding:0 var(--ck-s8);border:0;background:none;color:var(--fg);font:var(--fw-400) var(--fs-alan)/var(--lh-body) var(--ff)}
-.pal-g input:focus-visible{outline-offset:calc(0px - var(--ck-s4));border-radius:calc(var(--ck-r-ms) + var(--ck-s4))} /* T18 P2: iç halkanın köşesi öteki alanlarla aynı (--r-s) */
+.pal-g input:focus-visible{outline-color:transparent} /* Tur 30 B18: tek kenar — iç halka + alt çizgi çift kenar yapıyordu; odak göstergesi grubun alt çizgisi (forced-colors'ta saydam halka sistem rengine döner) */
+.pal-g:has(input:focus-visible){border-bottom-color:var(--focus);box-shadow:0 1px 0 var(--focus)}
 .pal-g input::placeholder{color:var(--mute)}
 .pal-ls{list-style:none;margin:0;padding:var(--ck-s8);overflow-y:auto;overscroll-behavior:contain}
 .pal-h{padding:var(--ck-s8) var(--ck-s12) var(--ck-s4);color:var(--mute);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-600)}
 .pal-o{display:flex;align-items:center;gap:var(--ck-s8);min-height:var(--ck-s44);padding:0 var(--ck-s12);border-radius:var(--ck-r-ms);cursor:pointer;color:var(--fg-2)}
-.pal-o[aria-selected=true]{background:var(--hover-raised);color:var(--fg);box-shadow:inset 2px 0 0 var(--focus)}
+.pal-o[aria-selected=true]{background:var(--sel-row);color:var(--fg);box-shadow:inset 2px 0 var(--sel-mark)} /* Tur 30 B19: tek seçili satır kalıbı (önce mavi --focus çizgi, odak halkasıyla karışıyordu) */
 .pal-oi{display:grid;color:var(--mute);flex:none}
 .pal-o[aria-selected=true] .pal-oi{color:var(--fg)}
 .pal-ot{flex:none;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500)}
@@ -1762,10 +1797,12 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
 .nav a[data-gizle]::after,:root[data-menu=dar] :is(.nav a,.side-dar)[data-gizle]::after{display:none}
 /* Zorlanmış renkler (Windows Yüksek Karşıtlık): box-shadow silinir; seçili durum, yüzen yüzey sınırı ve ölçer sistem renkleriyle yeniden çizilir. */
 @media (forced-colors:active){
+  select.in:is(*,:disabled,[aria-invalid=true],:user-invalid){appearance:auto;-webkit-appearance:auto;background-image:none} /* Tur 30 B17: zorunlu renklerde sistem oku */
   :root :focus-visible{outline-color:Highlight}
   .nav a[aria-current=page],.hs-nav button[aria-current],.hs-nav button[aria-selected="true"],.tabs button:is([aria-selected=true],[aria-current],[aria-pressed=true]),.seg>button:is([aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true]),.bill button[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
   .adm-tabs button[aria-selected=true]{border-bottom:2px solid Highlight;color:Highlight}
-  .gm-l .rw[aria-current],.ff-list>.rw[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
+  .gm-l .rw[aria-current],.ff-list>.rw[aria-pressed=true],.pal-o[aria-selected=true],.adm-tbl tbody tr.adm-on{outline:2px solid Highlight;outline-offset:-2px} /* Tur 30 B19: aynı seçili satır kalıbı */
+  .pal-g:has(input:focus-visible){border-bottom:2px solid Highlight}
   .menu-p,.nav a::after,.side-dar::after,.toast,.pal,.oz-bar{border:1px solid CanvasText}
   .shell.open .side{border-right:1px solid CanvasText}
   .meter{border:1px solid CanvasText}
@@ -1789,6 +1826,7 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
    Sol bardaki ipucu sola yaslanır (sağa yaslı kutu görünümün solundan taşmasın); metni görünen "Yeni çalışma" ≥1024'te ve menü açıkken ipucu göstermez. */
 .bar-l [data-ipucu]::after{right:auto;left:0}
 details.yeni[open]>summary[data-ipucu]::after{display:none}
+details.menu[open]>summary[data-ipucu]::after{display:none} /* Tur 30 B15: açık menüde ipucu menünün üstüne binmez (Hazırlanan işler, Yönetim satır menüsü) */
 .bar-l [data-menu][aria-expanded="true"]::after{display:none} /* çekmece açıkken "Menüyü aç" ipucu yok: Esc ilk basışta çekmeceyi kapatır */
 @media (min-width:1024px){details.yeni>summary[data-ipucu]::after{display:none}}
 /* Takip URL'si: title kaldırıldı; tam adres fareyle üzerine gelince / klavye odağında satıra sarılarak açılır, dokunmatikte hep tam görünür */
@@ -1858,4 +1896,12 @@ details.yeni[open]>summary[data-ipucu]::after{display:none}
 .adm-dlg{width:min(600px,calc(100vw - var(--ck-s32)))}
 .adm-ds{margin-top:var(--ck-s20);padding-top:var(--ck-s20);border-top:1px solid var(--line)}
 .adm-dlg .kd-a{margin-top:var(--ck-s20)}
-@media (max-width:560px){ .adm-dlg{width:100%} .kd .adm-f .btn{min-height:48px} }
+/* Tur 30 B8: "Ata" alt çubukta birincil (Vazgeç solunda ikincil); ≤560 alttan açılan sayfada alanlar 48 px, Plan ve Gün aynı satırda */
+.msg-g{min-width:0}
+.msg-g>.hk-a{margin-top:var(--ck-s8)}
+@media (max-width:560px){
+  .adm-dlg{width:100%}
+  .kd .adm-f .btn,.adm-dlg .adm-f .in{min-height:48px}
+  .adm-dlg #af .adm-f .f:has(>select){flex:1 1 calc(14ch + 44px);min-width:0}
+  .adm-dlg #af .adm-f .adm-fg{flex:1 1 calc(11ch + 44px)}
+}

@@ -1,14 +1,14 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata } = C;
+const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
   const bas = sag => `<div class="sect-h"><h2 tabindex="-1">Firma profili</h2>${sag}</div>
     <p class="hint sect-d">Briefing ve sekanslar "biz kimiz, ne satıyoruz" bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
   if (C.FIRMA.v === undefined) return `<div id="firma">${bas("")}${sk(3, { s: true, sr: "Firma profili yükleniyor…" })}</div>`;
-  if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile", kod: C.FIRMA.kod })}</div>`;
+  if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile", kod: C.FIRMA.kod, tekrar: C.FIRMA.tekrar })}</div>`;
   const f = C.FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
   const ta = (id, lab, n, ph, hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><textarea class="in" id="${id}" maxlength="${n}" rows="3" placeholder="${ph}">${esc(f[id] || "")}</textarea></div>`;
   const inp = (id, lab, n, ph, ek = "", hint = "") => `<div class="f"><label for="${id}">${lab}${hint ? ` <span class="hint">${hint}</span>` : ""}</label><input class="in" id="${id}" maxlength="${n}" placeholder="${ph}" value="${esc(f[id] || (id === "firma_adi" ? b.sirket || "" : ""))}"${ek}></div>`;
@@ -134,7 +134,7 @@ function bindFirma() {
       toast("Firma profili kaydedildi ✓"); render();
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
       // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
-      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t));
+      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "")); // Tur 30 B21: "Kod:" satırı
       if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(ff, [ff.firma_adi, web ? ff.web : null], document.getElementById("fpm"));
     }
   };
@@ -181,7 +181,8 @@ const hsBol = () => [["profil", "Profil"], ["firma", "Firma profili"], ["ekip", 
 let HS_BOL = hsBol();
 let HS_AKTIF = "profil";
 // T27 B: yatay şeritte (≤1199) etkin sekme görünür alana alınır; scroll-padding-inline (kenar solma genişliği) sayıldığı için sekme solan kenarda kalmaz. Dikey listede (taşma yok) dokunulmaz.
-const hsGoster = (nav, t) => { if (t && nav.scrollWidth > nav.clientWidth + 1) t.scrollIntoView({ inline: "nearest", block: "nearest" }); };
+// Tur 30 B11: Yönetim sekmeleriyle tek kalıp (app.js seritGoster): seçili sekme solan kenar bölgesinde (48 px) kalırsa şeridin ortasına alınır; sayfa dikeyde kaymaz.
+const hsGoster = (nav, t) => seritGoster(nav, t);
 function hsSec(k, odak) {
   const nav = document.querySelector(".hs-nav");
   if (!nav || !HS_BOL.some(([x]) => x === k)) return;
@@ -261,7 +262,13 @@ function pageHesap() {
     const btn = pf.querySelector("[type=submit]");
     busy(btn, true, "Kaydediliyor…");
     try { S.ben = await rpc("app_profil", { p_ad: pf.ad.value, p_sirket: S.ben?.sirket || "" /* şirket adı tek yerde: Firma profili */ }); toast("Profil kaydedildi ✓"); render(); }
-    catch (err) { busy(btn, false); setMsg("pm", "err", esc(trErr(err))); }
+    catch (err) {
+      busy(btn, false);
+      // Tur 30 B21: Firma/Plan ata kalıbı — "Kod:" satırı (HTTP durumu); 400/422'de Ad alanı kutuya bağlanır, odak alanda
+      const hm = hataMetni(err);
+      setMsg("pm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
+      if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(pf, [pf.ad], document.getElementById("pm"));
+    }
   };
   bindFirma();
   bindBild();
