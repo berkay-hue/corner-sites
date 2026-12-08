@@ -2006,3 +2006,27 @@ html:has(.toasts>.on){scroll-padding-bottom:calc(var(--toast-h,0px) + var(--ck-s
 @media (pointer:coarse) and (max-width:560px){
   .adm-kdd>summary{min-width:44px;min-height:44px;margin-block:calc(0px - var(--ck-s12))} /* dokunma alanı 44 px, kart satırı 20 px kalır */
 }
+
+/* Tur 33 B — 1920 yerleşimi (U10) + menü grup başlıkları (U1/U2). İçerik ≤1200 (--ck-icerik) aynı; #/admin aynı. */
+/* U1: ilk grup başlığı ("Çalışma alanı") ray/dar menüde ayraç çizgisi olur; en üstte ayraç anlamsız → gizli (sonraki gruplar ayraçlı kalır) */
+@media (min-width:861px) and (max-width:1279px){.nav>.nav-h:first-child{display:none}}
+@media (min-width:1280px){:root[data-menu=dar] .nav>.nav-h:first-child{display:none}}
+/* Genel bakış ≥1440: "Hazır araçların ötesine geçin" bandı iki sütunun altında tam genişlik tek satır (sağ sütunda dar kutu yerine);
+   araçlar sütunu yan sütun boyunda. Klasör ≥1440: satır başlığı solda, modül · tarih · kim sağda aynı satırda (geniş satırda boş orta alan kalmaz). */
+@media (min-width:1440px){
+  .pgrid:not(.tek)>.pmain{grid-row:1}
+  .pgrid:not(.tek)>.oz-teaser{grid-column:1/-1;flex-wrap:nowrap}
+  .pgrid:not(.tek)>.oz-teaser>.btn{flex:none}
+  .kl-r>.rw-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);column-gap:var(--ck-s24);align-items:center}
+  .kl-r>.rw-b>.rw-m{text-align:right;white-space:nowrap}
+}
+/* Hesabım ≥1280: Görünüm kartı tam genişlikte; Tema solda, Yoğunluk sağda iki eşit sütun (seçiciler aynı satırda hizalı) */
+@media (min-width:1280px){
+  .hs-gor:has(>.hs-yg){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--ck-s24);align-content:start}
+  .hs-gor:has(>.hs-yg)>.sect-h{grid-column:1/-1}
+  .hs-gor:has(>.hs-yg)>.hint:nth-of-type(1){grid-column:1;grid-row:2/span 2}
+  .hs-gor:has(>.hs-yg)>.tema-seg:not(.yg-seg){grid-column:1;grid-row:4}
+  .hs-gor:has(>.hs-yg)>.hs-yg{grid-column:2;grid-row:2;margin-top:0}
+  .hs-gor:has(>.hs-yg)>.hint:nth-of-type(2){grid-column:2;grid-row:3}
+  .hs-gor:has(>.hs-yg)>.yg-seg{grid-column:2;grid-row:4}
+}
