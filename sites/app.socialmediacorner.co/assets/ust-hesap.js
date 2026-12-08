@@ -5,7 +5,8 @@
    kapalı) → misafir, token korunur · ağ hatası → üye görünümü kalır (doğrulanamadı; Çıkış yine çalışır).
    Çıkış mevcut akışın aynısı: POST /auth/logout → token iki depodan silinir → "Çıkış yaptın." notu → giriş sayfası.
    Hesap sayfaları (body[data-sayfa]): istek atılmaz; menü smc-hesap.js'in [data-oturum] açmasıyla görünür, Çıkış #cikis ile
-   smc-hesap.js cikisKur'da kalır. Burada yalnız menü klavye/fare davranışı kurulur.
+   smc-hesap.js cikisKur'da kalır. Burada menü klavye/fare davranışı kurulur; Yönetim bağlantısı ve plan satırı (menuUye)
+   smc-hesap.js'in verdiği kullanıcıyla (window.smcUye + 'smc-uye' olayı) yine burada yazılır.
    Menü bir açılır kutudur (disclosure; role=menu yok): button[aria-expanded][aria-controls], Enter/Boşluk/↓ açar, ↑/↓/Home/End
    gezer, Esc kapatır ve odak düğmeye döner, dış tıklama ve Tab ile çıkış kapatır. Baş: avatar + ad + e-posta (+ plan).
    Yerel inceleme: localhost/127.0.0.1/*.pages.dev üzerinde #oturum → örnek üye görünümü, hiçbir istek gönderilmez.
@@ -104,13 +105,17 @@ function durum(s,u){
   if(mav&&ilk)mav.textContent=ilk;
   if(mad)mad.textContent=u.email?isim:'';
   if(kim){kim.textContent=String(u.email||u.name||'');kim.hidden=!kim.textContent}
-  /* A13 + T6: /auth/me admin:true → menüde Teklif al'ın ardına Yönetim (sayfa yalnız TR). Rayda Yönetim yok; tek yer menü.
-     smc-hesap.js hesap sayfalarında aynısını ekler; #hesap-admin varsa (admin.html statik) çift eklenmez. */
+  menuUye(u);
+  dogrulaUyari(u);
+}
+/* A13 + T6 + S4: /auth/me admin:true → menüde Teklif al'ın ardına Yönetim (sayfa yalnız TR), sonra plan satırı. Rayda
+   Yönetim yok; tek yer menü ve tek kod burası (stüdyo/Planlar: durum; hesap sayfaları: smc-uye olayı). Çift eklenmez. */
+function menuUye(u){
   var m=$('#hesap-menu');
   if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-teklif="top"]',m)||$('a[href$="/fiyatlar"],a[href$="/pricing"]',m),y=d.createElement('a');
-    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('.st-menu-tema,hr',m))}
+    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('.st-menu-tema,hr',m));
+    if(/\/hesap\/admin(\.html)?$/.test(location.pathname))y.setAttribute('aria-current','page')}
   planBas(u);
-  dogrulaUyari(u);
 }
 /* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Ayarlar'da.
    Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
@@ -121,8 +126,8 @@ function dogrulaUyari(u){
   a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
   ic.insertBefore(n,ic.firstChild);
 }
-/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). smc-hesap.js planRozet
-   hesap sayfalarında aynı yere yazar; .smc-plan her çağrıda yenilenir. */
+/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap sayfalarında da
+   bu yazar (S4: smc-hesap.js'teki ikinci biçim kalktı); .smc-plan her çağrıda yenilenir. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 function planBas(u){
   var kim=$('#hesap-menu .st-menu-kim'),p=u&&u.plan;
@@ -184,5 +189,7 @@ function studyoBasla(){
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */
 if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h.indexOf('#')<0)a.setAttribute('href',h+location.hash)});
+/* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay */
+if(!ust&&$('#hesap-menu')){if(window.smcUye)menuUye(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)menuUye(e.detail)})}
 menuKur();studyoBasla();
 })();

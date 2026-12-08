@@ -26,11 +26,11 @@
 <script src="/kit/js/bilesenler.js?v=1.3.0" defer></script>
 <link rel="stylesheet" href="/assets/tokens.css?v=f7">
 <link rel="stylesheet" href="/assets/studyo.css?v=f8">
-<link rel="stylesheet" href="/assets/studyo-hesap.css?v=f7">
+<link rel="stylesheet" href="/assets/studyo-hesap.css?v=f8">
 <link rel="stylesheet" href="/assets/panel.css?v=f7">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f7">
-<script src="/assets/smc-hesap.js?v=f9" defer></script>
-<script src="/assets/ust-hesap.js?v=f8" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f8">
+<script src="/assets/smc-hesap.js?v=f10" defer></script>
+<script src="/assets/ust-hesap.js?v=f9" defer></script>
 <script src="/assets/hak-cip.js?v=f7" defer></script>
 </head>
 <body class="hs-govde" data-sayfa="ayarlar" data-korumali>
@@ -66,43 +66,59 @@
         <h1 id="h-ayarlar" tabindex="-1">Ayarlar</h1>
         <p class="giris-p">Hesap bilgilerin, oturumların ve verilerin.</p>
       </div>
-      <section class="sheet" aria-labelledby="h-ay-hesap">
-        <h2 id="h-ay-hesap">Hesap</h2>
-        <dl class="dokum">
-          <div><dt>Ad</dt><dd id="a-ad"></dd></div>
-          <div><dt>E-posta</dt><dd id="a-eposta"></dd></div>
-        </dl>
-        <div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>
-        <div class="alt-sira">
-          <button type="button" class="btn btn-cizgi" id="eposta-degis-ac">E-postayı değiştir</button>
-          <a class="btn btn-cizgi" href="/hesap/kurulum">Marka sesini düzenle</a>
-        </div>
-      </section>
-      <section class="sheet" aria-labelledby="h-ay-oturum">
-        <h2 id="h-ay-oturum">Oturum</h2>
-        <p>Yalnız bu cihazdan ya da giriş yaptığın tüm cihazlardan çıkabilirsin.</p>
-        <div class="alt-sira">
-          <button type="button" class="btn btn-cizgi" id="cikis-2">Çıkış yap</button>
-          <button type="button" class="btn btn-cizgi" id="cikis-tum">Tüm cihazlardan çıkış yap</button>
-        </div>
-      </section>
-      <section class="sheet" aria-labelledby="h-ay-veri">
-        <h2 id="h-ay-veri">Verilerin</h2>
-        <p>Profilin, marka sesin ve taslakların tek bir JSON dosyası olarak iner.</p>
-        <button type="button" class="btn btn-cizgi" data-indir>Verilerimi indir</button>
-      </section>
-      <section class="sheet sheet-hata" aria-labelledby="sil">
-        <h2 id="sil" tabindex="-1">Hesabı sil</h2>
-        <p>Hesabını silersen profilin, marka sesin, taslak geçmişin ve bağların kalıcı olarak gider. Bu geri alınamaz.</p>
-        <button type="button" class="btn btn-tehlike" id="hesap-sil-ac">Hesabı sil</button>
-      </section>
+      <div class="ck-sekmeler ay-sekmeler"><div class="ck-sekmeler__liste" role="tablist" aria-label="Ayarlar"><button type="button" class="ck-sekme" role="tab" id="s-profil" aria-controls="p-profil" aria-selected="true">Profil</button><button type="button" class="ck-sekme" role="tab" id="s-plan" aria-controls="p-plan" aria-selected="false">Plan ve kullanım</button><button type="button" class="ck-sekme" role="tab" id="s-gorunum" aria-controls="p-gorunum" aria-selected="false">Görünüm</button><button type="button" class="ck-sekme" role="tab" id="s-veri" aria-controls="p-veri" aria-selected="false">Veriler</button></div></div>
+      <div class="ck-sekme-panel" role="tabpanel" id="p-profil" aria-labelledby="s-profil">
+        <section class="sheet" aria-labelledby="h-ay-hesap">
+          <h2 id="h-ay-hesap">Hesap</h2>
+          <dl class="dokum">
+            <div><dt>Ad</dt><dd id="a-ad"></dd></div>
+            <div><dt>E-posta</dt><dd id="a-eposta"></dd></div>
+          </dl>
+          <div class="bildirim bildirim-uyari" id="a-dogrula" role="status" hidden></div>
+          <div class="alt-sira">
+            <button type="button" class="btn btn-cizgi" id="eposta-degis-ac">E-postayı değiştir</button>
+          </div>
+        </section>
+        <section class="sheet" aria-labelledby="h-ay-oturum">
+          <h2 id="h-ay-oturum">Oturum</h2>
+          <p>Yalnız bu cihazdan ya da giriş yaptığın tüm cihazlardan çıkabilirsin.</p>
+          <div class="alt-sira">
+            <button type="button" class="btn btn-cizgi" id="cikis-tum">Tüm cihazlardan çıkış yap</button>
+          </div>
+        </section>
+      </div>
+      <div class="ck-sekme-panel" role="tabpanel" id="p-plan" aria-labelledby="s-plan" hidden>
+        <section class="sheet" aria-labelledby="h-ay-plan">
+          <h2 id="h-ay-plan">Plan ve haklar</h2>
+          <div class="ay-kota" id="ay-kota" aria-busy="true"><span class="ck-gizli">Yükleniyor…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
+          <div class="alt-sira"><a class="btn btn-cizgi" href="/fiyatlar">Planları gör</a></div>
+        </section>
+      </div>
+      <div class="ck-sekme-panel" role="tabpanel" id="p-gorunum" aria-labelledby="s-gorunum" hidden>
+        <section class="sheet" aria-labelledby="h-ay-tema">
+          <h2 id="h-ay-tema">Tema</h2>
+          <div class="ck-seg" role="radiogroup" aria-labelledby="h-ay-tema" data-ck-tema><button type="button" role="radio" aria-checked="false" data-deger="acik">Açık</button><button type="button" role="radio" aria-checked="false" data-deger="koyu">Koyu</button><button type="button" role="radio" aria-checked="true" data-deger="sistem">Sistem</button></div>
+        </section>
+      </div>
+      <div class="ck-sekme-panel" role="tabpanel" id="p-veri" aria-labelledby="s-veri" hidden>
+        <section class="sheet" aria-labelledby="h-ay-veri">
+          <h2 id="h-ay-veri">Verilerin</h2>
+          <p>Profilin, marka sesin ve taslakların tek bir JSON dosyası olarak iner.</p>
+          <button type="button" class="btn btn-cizgi" data-indir>Verilerimi indir</button>
+        </section>
+        <section class="sheet sheet-hata" aria-labelledby="sil">
+          <h2 id="sil" tabindex="-1">Hesabı sil</h2>
+          <p>Hesabını silersen profilin, marka sesin, taslak geçmişin ve bağların kalıcı olarak gider. Bu geri alınamaz.</p>
+          <button type="button" class="btn btn-tehlike" id="hesap-sil-ac">Hesabı sil</button>
+        </section>
+      </div>
     </div>
   </section>
 
   <section data-ekran="kapali" aria-labelledby="h-kapali" hidden>
     <div class="sheet hata acilis">
       <p class="ust-etiket">Hesap</p>
-      <h2 id="h-kapali" tabindex="-1">Hesaplar henüz açılmadı</h2>
+      <h2 id="h-kapali" tabindex="-1">Şu an ulaşılamıyor. Biraz sonra yeniden dene.</h2>
       <p>Giriş, kayıt ve bağlantılar şu an kapalı. Açıldığında bu sayfa çalışacak; bu arada Stüdyo’yu kullanabilirsin.</p>
       <div class="alt-sira">
         <a class="btn btn-ana" href="/">Stüdyo’yu aç</a>
