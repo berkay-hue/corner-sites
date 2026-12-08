@@ -1,4 +1,6 @@
-/* A11-2 panel ortak davranış (theme.js head'den enjekte eder; her sayfada bir kez çalışır, tekrar çalışması zararsızdır).
+/* A11-2 panel ortak davranış (Faz 9: <body>'nin ilk çocuğu, ayrıştırıcıyı bekleten <script src>; theme.js yalnız DOMContentLoaded yedeği.
+   Her sayfada bir kez çalışır, tekrar çalışması zararsızdır). Çerez bandı body açılır açılmaz kurulur (ilk karede, stili boot.css'te);
+   logo, bant, hamburger ve alt bilgi düğmesi DOMContentLoaded'da. window.ckYukle: tembel modül yükleyici; html.pn-hazir + performance.mark('panel-hazir').
    - panel.css yoksa ekler (video sayfaları), favicon = /assets/favicon.svg
    - eski logo kaldıysa yeni logoya çevirir; Corner Group bandı yoksa footer'a ekler; hamburger yoksa ekler
    - hamburger: ≥1280 ray daralt/genişlet (smc-ray), ≤1279 perdeli çekmece; araç sayfalarında <768 nav.araclar aç/kapa */
@@ -28,7 +30,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f13';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f14';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -83,14 +85,14 @@
   }
 
   function dugmeYap(hedefId){
-    var b=el('button','pn-menu');b.type='button';b.id='pn-menu';
+    var b=el('button','pn-menu');b.type='button';b.id='pn-menu';b.setAttribute('data-ck-perf','menu');
     b.setAttribute('aria-controls',hedefId);b.setAttribute('aria-expanded','false');b.setAttribute('aria-label',T.menu);
     var s=d.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
     var p=d.createElementNS(SVGNS,'path');p.setAttribute('d','M4 7h16M4 12h16M4 17h16');s.appendChild(p);b.appendChild(s);
     return b;
   }
   function dugme(){
-    var b=d.getElementById('pn-menu');if(b)return b;
+    var b=d.getElementById('pn-menu');if(b){if(!b.hasAttribute('data-ck-perf'))b.setAttribute('data-ck-perf','menu');return b}
     var rail=d.querySelector('nav.st-rail'),ust=d.querySelector('.st-ust');
     if(rail&&ust){if(!rail.id)rail.id='st-rail';b=dugmeYap(rail.id);var orta=ust.querySelector('.st-ust-orta')||ust;orta.insertBefore(b,orta.firstChild);return b}
     var ar=d.querySelector('nav.araclar'),ustIc=d.querySelector('.ust .ust-ic');
@@ -123,7 +125,9 @@
   }
   function railKur(b,rail){
     var masa=matchMedia('(min-width:1280px)'),genisEkran=matchMedia('(min-width:861px)');
-    var fazla=d.getElementById('st-fazla'),acan=null,etkisiz=[],rol=rail.getAttribute('role');
+    var fazla=d.getElementById('st-fazla'),acan=null,etkisiz=[],rol=rail.getAttribute('role'),bekle=0;
+    /* Faz 9: INP menü adımı ≤860'ta alt çubuktaki Menü (#st-fazla), geniş ekranda #pn-menu; ölçüm görünür olan ilkini seçer */
+    if(fazla&&!fazla.hasAttribute('data-ck-perf'))fazla.setAttribute('data-ck-perf','menu');
     var perde=el('div','pn-perde');perde.hidden=true;perde.setAttribute('aria-hidden','true');
     d.body.appendChild(perde);
     function cekmece(){return r.classList.contains('pn-cekmece')}
@@ -147,18 +151,32 @@
       }
     }
     function disariAc(){for(var i=0;i<etkisiz.length;i++)etkisiz[i].removeAttribute('inert');etkisiz=[]}
+    /* Faz 9 INP: tıklama işleyicisi yalnız bir kare ister; o karede yalnız görünür değişiklik (sınıf + perde) yazılır.
+       Rol/aria-modal/inert/aria-expanded, kaydırma sıfırlama ve odak boyamadan sonra (rAF → setTimeout) tek seferde uygulanır.
+       Bekleyen açılış varken ikinci tıklama yok sayılır; kapat/değişti ikisini de iptal eder. */
+    var sonra=0;
+    function iptal(){if(bekle){cancelAnimationFrame(bekle);bekle=0}if(sonra){clearTimeout(sonra);sonra=0}}
     function ac(kaynak){
-      if(masa.matches||cekmece())return;
+      if(masa.matches||cekmece()||bekle||sonra)return;
       acan=kaynak||b;
-      r.classList.add('pn-cekmece','pn-kilit');perde.hidden=false;
-      rail.setAttribute('role','dialog');rail.setAttribute('aria-modal','true');
-      disariKapat();durum();
-      rail.scrollTop=0;
-      var o=odaklanabilir(rail),ilkLink=null;
-      for(var i=0;i<o.length;i++){if(o[i].classList.contains('st-link')){ilkLink=o[i];break}}
-      if(ilkLink)ilkLink.focus();else if(o.length)o[0].focus();
+      bekle=requestAnimationFrame(function(){
+        bekle=0;
+        if(masa.matches||cekmece())return;
+        r.classList.add('pn-cekmece','pn-kilit');perde.hidden=false;
+        sonra=setTimeout(function(){
+          sonra=0;
+          if(!cekmece())return;
+          rail.setAttribute('role','dialog');rail.setAttribute('aria-modal','true');
+          disariKapat();durum();
+          rail.scrollTop=0;
+          var o=odaklanabilir(rail),ilkLink=null;
+          for(var i=0;i<o.length;i++){if(o[i].classList.contains('st-link')){ilkLink=o[i];break}}
+          if(ilkLink)ilkLink.focus();else if(o.length)o[0].focus();
+        },0);
+      });
     }
     function kapat(odak){
+      iptal();
       if(!cekmece())return;
       r.classList.remove('pn-cekmece','pn-kilit');perde.hidden=true;
       if(rol)rail.setAttribute('role',rol);else rail.removeAttribute('role');
@@ -237,69 +255,102 @@
   };
   function ckAl(){try{return localStorage.getItem(CK)}catch(e){return null}}
   function ckYaz(v){try{localStorage.setItem(CK,v)}catch(e){/* depolama kapalı */}}
+  /* Faz 9: bant iki adımda kurulur. cerez() body açılır açılmaz (panel.js body'nin ilk çocuğu) çalışır: onay yoksa bandı hemen
+     gösterir (stili head'deki boot.css'te; boot.css bağlı değilse — eski HTML — eklenir ve yüklenince gösterilir). cerezDcl()
+     DOMContentLoaded'da boşluğu ve bandı body'nin sonuna taşır (sekme sırası ve DOM sırası eskisi gibi), .st-sekme varsa
+     ckb-sekme ekler, alt bilgi düğmesini kurar. Bant düğmeleri INP ölçümünden dışlanır (data-ck-perf-disla). */
+  var bar=null,bosluk=null,simdi=null,donus=null,ckBasla=false,ckBaska=false,sonH=-1;
+  /* şerit çalışma alanının altına oturur: boşluk = şerit boyu (CSS: .ckb-bosluk height:var(--ckb-h), boşluğun kendi özelliği; --cerez-h'yi studyo-kurgu.js şerit + 24 diye ezebilir); --cerez-h alta yapışan öğeler (üret çubuğu, bildirim) için.
+     Çekmece açıkken bant display:none; boy() atlanır (kök değişkeni yazılmaz, INP), kapanınca ResizeObserver yeniden ölçer;
+     boy değişmediyse yazılmaz (sonH; çekmece kapanışında kök stil yeniden hesabı olmaz; gizle() ve boşluk kurulumu sıfırlar) */
+  function boy(){if(!bar||bar.hidden||r.classList.contains('pn-cekmece'))return;var v=Math.ceil(bar.getBoundingClientRect().height);if(v===sonH)return;sonH=v;if(bosluk)bosluk.style.setProperty('--ckb-h',v+'px');r.style.setProperty('--cerez-h',v+'px')}
+  function sekmeSinif(){if(bar&&d.querySelector('.st-sekme'))bar.classList.add('ckb-sekme')}
+  function barYap(){
+    bar=el('section','ckb');bar.hidden=true;
+    bar.setAttribute('aria-label',CT.label);
+    sekmeSinif();
+    var p=el('p','ckb-metin'),a=el('a',null,CT.link);a.href=CT.href;
+    p.appendChild(d.createTextNode(CT.pre));p.appendChild(a);p.appendChild(d.createTextNode(CT.post));
+    simdi=el('p','ckb-simdi');simdi.hidden=true;
+    var btns=el('div','ckb-dugmeler');
+    function mk(txt,cls,val){
+      var b=el('button','ckb-btn '+cls,txt);b.type='button';b.setAttribute('data-ck-perf-disla','');
+      b.addEventListener('click',function(){ckYaz(val);gizle(true)});
+      return b;
+    }
+    btns.appendChild(mk(CT.yes,'ckb-birincil','ess'));
+    var ic=el('div','ckb-ic');ic.appendChild(p);ic.appendChild(simdi);
+    bar.appendChild(ic);bar.appendChild(btns);
+    bar.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&!e.defaultPrevented&&ckAl()){e.preventDefault();gizle(true)}
+    });
+    d.body.appendChild(bar);
+    if(window.ResizeObserver)new ResizeObserver(boy).observe(bar);else window.addEventListener('resize',boy);
+    /* Faz 6: Chrome metin alanında yalnız imleci gösterir; alanın altı şeridin altında kalmasın (WCAG 2.4.11). Yalnız :focus-visible
+       (klavye + metin alanı), şerit açıkken ve alan şeride değiyorsa; scroll-padding-bottom'a göre en yakın konuma kaydırılır */
+    d.addEventListener('focusin',function(e){
+      var t=e.target;if(!t||t.nodeType!==1||bar.hidden||bar.contains(t))return;
+      requestAnimationFrame(function(){
+        try{if(d.activeElement!==t||!t.matches(':focus-visible'))return}catch(x){return}
+        var a=t.getBoundingClientRect(),b=bar.getBoundingClientRect();
+        if(a.bottom>b.top&&a.top<b.top&&a.height<b.top)t.scrollIntoView({block:'nearest',inline:'nearest'});
+      });
+    });
+  }
+  function goster(odak,kaynak){
+    if(!bar){if(!d.body)return;barYap()}
+    simdi.hidden=true;
+    bar.hidden=false;if(bosluk)bosluk.hidden=false;r.classList.add('ckb-acik');boy();
+    donus=kaynak||null;
+    if(odak){var f=bar.querySelector('.ckb-birincil');if(f)f.focus()}
+  }
+  function gizle(odakGeri){
+    if(!bar||bar.hidden)return;
+    var icerde=bar.contains(d.activeElement);
+    bar.hidden=true;if(bosluk)bosluk.hidden=true;r.classList.remove('ckb-acik');r.style.removeProperty('--cerez-h');sonH=-1;
+    if(odakGeri&&icerde&&donus&&d.contains(donus))donus.focus();
+    donus=null;
+  }
+  function dugmeBagla(b){
+    if(b.getAttribute('data-ckb-bagli'))return;
+    b.setAttribute('data-ckb-bagli','1');b.hidden=false;
+    b.addEventListener('click',function(){goster(true,b)});
+  }
+  /* bant stili boot.css'te (head, kritik). Bağlantı yoksa (eski HTML) eklenir; yüklenmeden bant gösterilmez (stilsiz bant görünmesin) */
+  function stilHazir(f){
+    var l=d.querySelector('link[rel="stylesheet"][href^="/assets/boot.css"]');
+    if(l&&l.sheet){f();return}
+    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f1';(d.head||r).appendChild(l)}
+    var bir=false,g=function(){if(!bir){bir=true;f()}};
+    l.addEventListener('load',g);l.addEventListener('error',g);
+  }
   function cerez(){
     /* body yoksa (ör. giris-kapisi.js <head>'de yönlendirdi, eski belge yarım kaldı) bant kurulmaz */
-    if(!d.body||d.querySelector('.ckb'))return;
-    var bar=null,bosluk=null,simdi=null,donus=null,ro=null;
-    /* şerit çalışma alanının altına oturur: boşluk = şerit boyu (CSS: .ckb-bosluk height:var(--ckb-h), boşluğun kendi özelliği; --cerez-h'yi studyo-kurgu.js şerit + 24 diye ezebilir); --cerez-h alta yapışan öğeler (üret çubuğu, bildirim) için */
-    function boy(){if(!bar||!bosluk||bar.hidden)return;var v=Math.ceil(bar.getBoundingClientRect().height);bosluk.style.setProperty('--ckb-h',v+'px');r.style.setProperty('--cerez-h',v+'px')}
-    function kur2(){
-      bar=el('section','ckb');bar.hidden=true;
-      bar.setAttribute('aria-label',CT.label);
-      if(d.querySelector('.st-sekme'))bar.classList.add('ckb-sekme');
-      var p=el('p','ckb-metin'),a=el('a',null,CT.link);a.href=CT.href;
-      p.appendChild(d.createTextNode(CT.pre));p.appendChild(a);p.appendChild(d.createTextNode(CT.post));
-      simdi=el('p','ckb-simdi');simdi.hidden=true;
-      var btns=el('div','ckb-dugmeler');
-      function mk(txt,cls,val){
-        var b=el('button','ckb-btn '+cls,txt);b.type='button';
-        b.addEventListener('click',function(){ckYaz(val);gizle(true)});
-        return b;
+    if(ckBasla||!d.body)return;
+    ckBasla=true;
+    if(d.querySelector('.ckb')){ckBaska=true;return}
+    var v=ckAl();
+    if(v!=='all'&&v!=='ess')stilHazir(function(){goster(false)});
+  }
+  function cerezDcl(){
+    cerez();
+    if(!d.body||ckBaska)return;
+    if(!bosluk){
+      bosluk=el('div','ckb-bosluk');bosluk.setAttribute('aria-hidden','true');bosluk.hidden=!bar||bar.hidden;
+      d.body.appendChild(bosluk);
+      if(bar){
+        sekmeSinif();
+        var odak=bar.contains(d.activeElement)?d.activeElement:null;
+        if(bar.nextSibling||bar.previousSibling!==bosluk)d.body.appendChild(bar);
+        if(odak&&d.activeElement!==odak)odak.focus();
+        sonH=-1;boy();
       }
-      btns.appendChild(mk(CT.yes,'ckb-birincil','ess'));
-      var ic=el('div','ckb-ic');ic.appendChild(p);ic.appendChild(simdi);
-      bar.appendChild(ic);bar.appendChild(btns);
-      bar.addEventListener('keydown',function(e){
-        if(e.key==='Escape'&&!e.defaultPrevented&&ckAl()){e.preventDefault();gizle(true)}
-      });
-      bosluk=el('div','ckb-bosluk');bosluk.setAttribute('aria-hidden','true');bosluk.hidden=true;
-      d.body.appendChild(bosluk);d.body.appendChild(bar);
-      if(window.ResizeObserver){ro=new ResizeObserver(boy);ro.observe(bar)}else window.addEventListener('resize',boy);
-      /* Faz 6: Chrome metin alanında yalnız imleci gösterir; alanın altı şeridin altında kalmasın (WCAG 2.4.11). Yalnız :focus-visible
-         (klavye + metin alanı), şerit açıkken ve alan şeride değiyorsa; scroll-padding-bottom'a göre en yakın konuma kaydırılır */
-      d.addEventListener('focusin',function(e){
-        var t=e.target;if(!t||t.nodeType!==1||bar.hidden||bar.contains(t))return;
-        requestAnimationFrame(function(){
-          try{if(d.activeElement!==t||!t.matches(':focus-visible'))return}catch(x){return}
-          var a=t.getBoundingClientRect(),b=bar.getBoundingClientRect();
-          if(a.bottom>b.top&&a.top<b.top&&a.height<b.top)t.scrollIntoView({block:'nearest',inline:'nearest'});
-        });
-      });
-    }
-    function goster(odak,kaynak){
-      if(!bar){if(!d.body)return;kur2()}
-      simdi.hidden=true;
-      bar.hidden=false;bosluk.hidden=false;r.classList.add('ckb-acik');boy();
-      donus=kaynak||null;
-      if(odak){var f=bar.querySelector('.ckb-birincil');if(f)f.focus()}
-    }
-    function gizle(odakGeri){
-      if(!bar||bar.hidden)return;
-      var icerde=bar.contains(d.activeElement);
-      bar.hidden=true;bosluk.hidden=true;r.classList.remove('ckb-acik');r.style.removeProperty('--cerez-h');
-      if(odakGeri&&icerde&&donus&&d.contains(donus))donus.focus();
-      donus=null;
-    }
-    function dugmeBagla(b){
-      if(b.getAttribute('data-ckb-bagli'))return;
-      b.setAttribute('data-ckb-bagli','1');b.hidden=false;
-      b.addEventListener('click',function(){goster(true,b)});
     }
     /* alt bilgi: KVKK bağlantısının hemen ardına */
     var ft=d.querySelector('footer.alt');
     if(ft&&!ft.querySelector('.ckb-ac')){
       var kap=ft.querySelector('.alt-site')||ft;
-      var o=el('button','ckb-ac',CT.open);o.type='button';
+      var o=el('button','ckb-ac',CT.open);o.type='button';o.setAttribute('data-ck-perf-disla','');
       var kv=null,l=kap.children;
       for(var i=0;i<l.length;i++){var h=l[i].getAttribute&&l[i].getAttribute('href');if(h==='/kvkk#cerez'||h==='/en/privacy#cerez'){kv=l[i];break}if(!kv&&(h==='/kvkk'||h==='/en/privacy'))kv=l[i]}
       if(kv&&kv.classList.contains('bag'))o.classList.add('bag');
@@ -307,23 +358,51 @@
     }
     var dl=d.querySelectorAll('.ckb-ac,[data-ckb-ac]');
     for(var j=0;j<dl.length;j++)dugmeBagla(dl[j]);
-    var v=ckAl();
-    if(v!=='all'&&v!=='ess'){
-      /* video sayfalarında panel.css sonradan eklenir: stilsiz bant görünmesin */
-      if(cssEklendi&&!cssLink.sheet){var g=function(){goster(false)};cssLink.addEventListener('load',g);cssLink.addEventListener('error',g)}
-      else goster(false);
-    }
   }
 
+  /* ---- Faz 9 tembel modül yükleyici. ckYukle(ad) → Promise (ad başına tek, önbellekli). MOD_BAG[ad] bağımlılıkları önce yüklenir.
+     Aynı köken dinamik import('/assets/…') (CSP script-src 'self'; createElement('script') yok): modül kipinde çalışır, betik
+     dışa açtığını window.* ile açar. Ret olursa önbellekten silinir (sonraki çağrı yeniden dener). MOD_V[ad] = ?v sürümü;
+     ckYukle.on(ad) aynı köken <link rel=prefetch as=script> ekler. Panel hazır olunca MOD_V boşta önceden alınır. ---- */
+  var YUK={},ON={};
+  function modUrl(ad){var v=ckYukle.MOD_V[ad];return '/assets/'+ad+(v?'?v='+v:'')}
+  function ckYukle(ad){
+    if(YUK[ad])return YUK[ad];
+    var bag=ckYukle.MOD_BAG[ad]||[];
+    YUK[ad]=Promise.all(bag.map(ckYukle)).then(function(){
+      /* sayfa betiği zaten statik bağladıysa yeniden yükleme: ayrıştırma bitince hazır say */
+      if(d.querySelector('script[src^="/assets/'+ad+'"]'))return new Promise(function(coz){if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',function(){coz()});else coz()});
+      return import(modUrl(ad)).then(function(){},function(){throw new Error('ckYukle: '+ad)});
+    });
+    YUK[ad].catch(function(){delete YUK[ad]});
+    return YUK[ad];
+  }
+  ckYukle.MOD_V={};ckYukle.MOD_BAG={};
+  ckYukle.on=function(ad){
+    if(ON[ad]||YUK[ad]||!d.head)return;ON[ad]=1;
+    var l=el('link');l.rel='prefetch';l.setAttribute('as','script');l.href=modUrl(ad);d.head.appendChild(l);
+  };
+  if(!window.ckYukle)window.ckYukle=ckYukle;
+
+  function hazir(){
+    r.classList.add('pn-hazir');
+    try{if(window.performance&&performance.mark&&!performance.getEntriesByName('panel-hazir').length)performance.mark('panel-hazir')}catch(e){/* eski tarayıcı */}
+    var once=function(){var y=window.ckYukle||ckYukle;for(var ad in y.MOD_V)if(Object.prototype.hasOwnProperty.call(y.MOD_V,ad))y.on(ad)};
+    if(window.requestIdleCallback)requestIdleCallback(once,{timeout:4000});else setTimeout(once,1500);
+  }
   function kur(){
     if(cssEklendi&&cssLink.parentNode===d.head&&d.head.lastElementChild!==cssLink)d.head.appendChild(cssLink);
-    favicon();logo();bant();cerez();
-    var b=dugme();if(!b)return;
-    var hedef=d.getElementById(b.getAttribute('aria-controls')||'');
-    if(!hedef)return;
-    if(hedef.classList.contains('st-rail')){railKur(b,hedef);ipucuKur(hedef)}
-    else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
+    favicon();logo();bant();cerezDcl();
+    var b=dugme();
+    var hedef=b&&d.getElementById(b.getAttribute('aria-controls')||'');
+    if(hedef){
+      if(hedef.classList.contains('st-rail')){railKur(b,hedef);ipucuKur(hedef)}
+      else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
+    }
+    hazir();
   }
+  /* bant ilk karede: body açıldıysa hemen (DOMContentLoaded'ı bekleme) */
+  if(d.body)cerez();
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();
 })();
 /* ---- Faz 5 A-1 → Faz 8 tek kaynak: sayfada tek birincil eylem (main#icerik). panel.js theme.js ile HER sayfada yüklenir

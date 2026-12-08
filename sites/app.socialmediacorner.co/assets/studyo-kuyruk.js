@@ -42,6 +42,8 @@
       else if (k === 'value') el.value = v;
       else el.setAttribute(k, v === true ? '' : String(v));
     });
+    // Faz 9 C-5: yayın/gönder/onay/sil (birincil, tehlike, submit) düğmeleri etkileşim ölçümünden hariç
+    if (tag === 'button' && (el.getAttribute('type') === 'submit' || /(^| )(btn-ana|btn-tehlike|kq-tehlike-cizgi)( |$)/.test(el.className))) el.setAttribute('data-ck-perf-disla', '');
     return add(el, kids);
   }
   function bosalt(el) { while (el.firstChild) el.removeChild(el.firstChild); }
@@ -345,258 +347,11 @@
   }
   function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope)$/.test(String(kod || '')); }
 
-  /* ---- Örnek kip: sahte sunucu (ağ yok) ---- */
-  var sahte = (function () {
-    var s = { d: null, mod: '', isler: [], olaylar: {}, sira: 1050 };
-    var EDITABLE = { taslak: 1, onay_bekliyor: 1, planlandi: 1 };
-    function kopya(o) { return JSON.parse(JSON.stringify(o)); }
-    function is(id, platform, state, gun, saat, tr, en, ek) {
-      var j = {
-        id: id, rid: 'ornek-' + id, platform: platform, state: state, body: EN ? en : tr, media_url: null, media_type: 'image',
-        run_at: gun ? isoAl(yerelMs(gun, saat)) : null, approved_at: null, attempts: 0, next_try_at: null, last_error: null,
-        remote_id: null, created_at: isoAl(yerelMs('2026-11-20', '14:05') + (id - 1030) * 600000), updated_at: null
-      };
-      Object.keys(ek || {}).forEach(function (k) { j[k] = ek[k]; });
-      j.media_type = j.media_url ? (ek && ek.media_type) || turTahmin(j.media_url) : 'image';
-      // TikTok yalnız video; paylaşım ayarları (platform_opts) yalnız TikTok işinde gelir (worker view gibi)
-      if (platform === 'tiktok') { j.media_type = 'video'; j.platform_opts = ttTemiz((ek && ek.platform_opts) || {}).o; }
-      j.updated_at = j.updated_at || j.created_at;
-      if (state === 'planlandi' || state === 'yayinlaniyor' || state === 'yayinlandi' || state === 'basarisiz' || state === 'kontrol') {
-        j.approved_at = j.approved_at || isoAl(msAl(j.created_at) + 3600000);
-      }
-      return j;
-    }
-    function gecmis(j) {
-      var o = [], c = msAl(j.created_at);
-      function e(ms, from, to, note, by) { o.push({ at: isoAl(ms), from_state: from, to_state: to, note: note, by: by || 'user' }); }
-      e(c, null, 'taslak', 'created');
-      if (j.state === 'taslak') return o.reverse();
-      e(c + 1800000, 'taslak', 'onay_bekliyor', 'submitted');
-      if (j.state === 'onay_bekliyor') return o.reverse();
-      e(c + 3600000, 'onay_bekliyor', 'planlandi', 'approved');
-      if (j.state === 'iptal') { e(c + 90000000, 'planlandi', 'iptal', 'cancelled'); return o.reverse(); }
-      var r = msAl(j.run_at);
-      if (j.state === 'planlandi') return o.reverse();
-      e(r, 'planlandi', 'yayinlaniyor', 'claimed', 'system');
-      if (j.state === 'yayinlandi') e(r + 40000, 'yayinlaniyor', 'yayinlandi', null, 'system');
-      if (j.state === 'basarisiz') e(r + 40000, 'yayinlaniyor', 'basarisiz', j.last_error, 'system');
-      if (j.state === 'kontrol') e(r + 900000, 'yayinlaniyor', 'kontrol', 'lease_expired', 'system');
-      return o.reverse();
-    }
-    function kur(d) {
-      s.d = d; s.mod = ''; s.isler = []; s.olaylar = {}; s.sira = 1050;
-      if (/^kapali/.test(d) || d === 'giris' || d === 'hata') { s.mod = d.replace(/-.*$/, ''); return; }
-      if (d === 'bos') return;
-      s.isler = [
-        is(1047, 'linkedin', 'iptal', '2026-11-28', '11:00',
-          'Webinar duyurusu: Satış ekipleri için LinkedIn\n\nTarih değişti; yeni tarihi yakında paylaşacağız.',
-          'Webinar announcement: LinkedIn for sales teams\n\nThe date has changed; we will share the new date soon.'),
-        is(1046, 'instagram', 'planlandi', '2026-11-27', '19:30',
-          'Cuma kahve molası\n\nEkipten bu haftanın en iyi fikri: toplantı notlarını toplantı bitmeden paylaşmak.\n\n#ekip #cuma',
-          'Friday coffee break\n\nBest idea from the team this week: share meeting notes before the meeting ends.\n\n#team #friday',
-          { media_url: 'https://cdn.example.com/ornek/kahve-molasi.jpg' }),
-        is(1048, 'instagram', 'onay_bekliyor', '2026-11-29', '18:30',
-          'Ofisten 30 saniye\n\nYeni ofiste bir günümüz nasıl geçiyor? Kısa bir tur.\n\n#ekip #reels',
-          '30 seconds from the office\n\nWhat does a day at the new office look like? A short tour.\n\n#team #reels',
-          { media_url: 'https://cdn.example.com/ornek/ofis-turu.mp4' }),
-        is(1045, 'linkedin', 'planlandi', '2026-11-26', '10:00',
-          'Müşteri hikâyesi: Kuzey Lojistik\n\nKuzey Lojistik, sipariş takibini tek ekranda toplayarak destek çağrılarını üçte bir azalttı.',
-          'Customer story: Kuzey Logistics\n\nKuzey Logistics cut support calls by a third by bringing order tracking onto one screen.'),
-        is(1044, 'instagram', 'taslak', '2026-11-24', '12:15',
-          'Sektör raporu: 5 bulgu\n\nBu yılın raporundan öne çıkan beş bulguyu kaydırarak gör. Tam rapor için bağlantı profilde.\n\n#pazarlama #rapor',
-          'Industry report: 5 findings\n\nSwipe to see the five standout findings from this year\'s report. Full report via the link in bio.\n\n#marketing #report'),
-        is(1043, 'linkedin', 'onay_bekliyor', '2026-11-23', '18:00',
-          'Destek ekibimizle tanışın\n\nBu hafta destek ekibimizin üç üyesi en sık gelen soruları ve nasıl çözdüklerini anlatıyor. İlk konu: fatura adresini değiştirmek.',
-          'Meet our support team\n\nThis week three members of our support team share the most common questions and how they solve them. First topic: changing your billing address.'),
-        is(1042, 'linkedin', 'planlandi', '2026-11-23', '09:30',
-          'Teklif süresini yarıya indiren 3 adım\n\nGeçen çeyrekte teklif hazırlama süremiz 6 günden 3 güne indi. Ne değişti?\n\n1. Şablonları tek yerde topladık.\n2. Fiyat onayını tek kişiye bağladık.\n3. Her teklife 30 dakikalık bir kontrol koyduk.\n\nSizde en çok zamanı hangi adım alıyor?',
-          '3 steps that halved our proposal time\n\nLast quarter our proposal prep time dropped from 6 days to 3. What changed?\n\n1. We kept all templates in one place.\n2. One person owns price approval.\n3. Every proposal gets a 30-minute check.\n\nWhich step takes you the longest?'),
-        is(1041, 'linkedin', 'yayinlaniyor', '2026-11-23', '09:00',
-          'Haftanın sorusu: Toplantısız bir gün işe yarar mı?',
-          'Question of the week: would a day with no meetings work?', { attempts: 1 }),
-        is(1040, 'linkedin', 'kontrol', '2026-11-22', '09:00',
-          'Kasım bülteni çıktı\n\nBu ay: yeni entegrasyonlar, iki müşteri hikâyesi ve ekip haberleri.',
-          'The November newsletter is out\n\nThis month: new integrations, two customer stories and team news.',
-          { attempts: 1, last_error: 'lease_expired' }),
-        is(1039, 'linkedin', 'basarisiz', '2026-11-22', '11:00',
-          'Yeni ofisimizden ilk kare\n\nKadıköy\'deki yeni ofisimize taşındık. Kapımız açık, kahve bizden.',
-          'First shot from our new office\n\nWe moved to our new office in Kadıköy. Our door is open and the coffee is on us.',
-          { attempts: 1, last_error: 'reconnect' }),
-        is(1049, 'tiktok', 'planlandi', '2026-11-30', '20:00',
-          'Bir teklif 3 dakikada nasıl hazırlanır?\n\nEkibimizin şablon düzeni, adım adım.\n\n#satış #b2b',
-          'How to prepare a proposal in 3 minutes\n\nOur team\'s template routine, step by step.\n\n#sales #b2b',
-          { media_url: 'https://cdn.example.com/ornek/teklif-3-dakika.mp4',
-            platform_opts: { privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: false, disable_duet: true, disable_stitch: true, duration_sec: 42 } }),
-        is(1038, 'tiktok', 'onay_bekliyor', '2026-12-01', '19:00',
-          'Ofiste pazartesi sabahı\n\nKahve, plan, ilk toplantı: 20 saniyede.\n\n#ekip #pazartesi',
-          'Monday morning at the office\n\nCoffee, plan, first meeting: in 20 seconds.\n\n#team #monday',
-          { media_url: 'https://cdn.example.com/ornek/pazartesi.mp4' }),
-        is(1036, 'linkedin', 'yayinlandi', '2026-11-21', '10:00',
-          'Ekibimiz büyüyor\n\nSatış ekibimize iki yeni arkadaş katıldı. Hoş geldiniz Deniz ve Mert!',
-          'Our team is growing\n\nTwo new colleagues joined our sales team. Welcome, Deniz and Mert!',
-          { attempts: 1, remote_id: 'urn:li:share:ornek-1036' })
-      ];
-      s.isler.forEach(function (j) { s.olaylar[j.id] = gecmis(j); });
-    }
-    function cevap(status, data) {
-      return new Promise(function (ok) { setTimeout(function () { ok({ status: status, data: data }); }, 180); });
-    }
-    function hata(status, code) { return cevap(status, { ok: false, error: code }); }
-    function bul(id) { for (var i = 0; i < s.isler.length; i++) if (s.isler[i].id === id) return s.isler[i]; return null; }
-    function olay(j, from, to, note, by) {
-      (s.olaylar[j.id] = s.olaylar[j.id] || []).unshift({ at: isoAl(simdi()), from_state: from, to_state: to, note: note, by: by || 'user' });
-      j.state = to; j.updated_at = isoAl(simdi());
-    }
-    function zamanCoz(v) {
-      if (v == null || v === '') return { ms: null };
-      var m = typeof v === 'string' && v.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d{1,3})?(Z|[+-]\d{2}:\d{2})?$/);
-      if (!m) return { hata: 'run_at' };
-      var t = Date.parse(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + (m[6] || '00') + (m[7] || '+03:00'));
-      return isFinite(t) ? { ms: Math.floor(t / 1000) * 1000 } : { hata: 'run_at' };
-    }
-    function medyaCoz(v) {
-      if (v == null || v === '') return { url: null };
-      if (typeof v !== 'string' || v.length > MAX_MEDIA) return { hata: 1 };
-      try { var u = new URL(v); return u.protocol === 'https:' ? { url: v } : { hata: 1 }; } catch (e) { return { hata: 1 }; }
-    }
-    // media_type: verilirse 'image'|'video' olmalı; verilmezse bağlantıdan çıkar; bağlantı yoksa hep 'image'.
-    // Worker gibi: Instagram dışında açık 'video' medyasız da olsa 400.
-    function turCoz(v, url, platform) {
-      var t;
-      if (platform === 'tiktok') {
-        // Worker gibi: TikTok yalnız video; açık image ya da görsel uzantılı bağlantı 400, medyasız taslak da video
-        if (v != null && v !== '' && v !== 'image' && v !== 'video') return { hata: 1 };
-        if (v === 'image' || uzantiTur(url) === 'image') return { hata: 1 };
-        return { tur: 'video' };
-      }
-      if (v === 'video' && platform !== 'instagram') return { hata: 1 };
-      if (v == null || v === '') t = turTahmin(url);
-      else if (v === 'image' || v === 'video') t = url ? v : 'image';
-      else return { hata: 1 };
-      if (t === 'video' && platform === 'linkedin') return { hata: 1 };
-      return { tur: t };
-    }
-    // Worker cleanOpts gibi: privacy_level varsayılansız; disable_* varsayılan true; markalı içerik + Sadece ben 400
-    function ttTemiz(v) {
-      if (v == null) return { o: null };
-      if (typeof v !== 'object' || Array.isArray(v)) return { hata: 'platform_opts' };
-      var pl = v.privacy_level == null || v.privacy_level === '' ? null : v.privacy_level;
-      if (pl !== null && !TT_GIZLILIK[pl]) return { hata: 'platform_opts' };
-      var bozuk = false;
-      function b(k, d) { if (v[k] == null) return d; if (typeof v[k] !== 'boolean') { bozuk = true; return d; } return v[k]; }
-      var o = {
-        privacy_level: pl, disable_comment: b('disable_comment', true), disable_duet: b('disable_duet', true), disable_stitch: b('disable_stitch', true),
-        brand_organic_toggle: b('brand_organic_toggle', false), brand_content_toggle: b('brand_content_toggle', false), is_aigc: b('is_aigc', false)
-      };
-      if (bozuk) return { hata: 'platform_opts' };
-      if (o.brand_content_toggle && pl === 'SELF_ONLY') return { hata: 'tt_branded_private' };
-      if (v.duration_sec != null && v.duration_sec !== '') {
-        var d = Number(v.duration_sec);
-        if (!isFinite(d) || d <= 0 || d > 36000) return { hata: 'platform_opts' };
-        o.duration_sec = Math.round(d * 10) / 10;
-      }
-      return { o: o };
-    }
-    function metinHata(v, platform) {
-      if (typeof v !== 'string' || !v.trim()) return 'body';
-      if (uzunluk(v) > LIMITS[platform]) return 'too_long';
-      return '';
-    }
-    function onay(j, b, retry) {
-      if (retry ? !(j.state === 'basarisiz' || j.state === 'kontrol') : j.state !== 'onay_bekliyor') return hata(409, 'state');
-      if ((j.platform === 'instagram' || j.platform === 'tiktok') && !j.media_url) return hata(400, 'media_url');
-      if (j.platform === 'tiktok' && !(j.platform_opts && TT_GIZLILIK[j.platform_opts.privacy_level])) return hata(400, 'tt_opts');
-      var z = zamanCoz(b && b.run_at);
-      if (z.hata) return hata(400, 'run_at');
-      var at = z.ms != null ? z.ms : msAl(j.run_at), now = simdi();
-      if (retry && z.ms == null) at = isFinite(msAl(j.run_at)) && msAl(j.run_at) > now ? msAl(j.run_at) : now;
-      if (!isFinite(at)) return hata(400, 'run_at');
-      if (!(at >= now - PAY_MS && at <= now + MAX_GUN * GUN_MS)) return hata(400, 'run_at');
-      j.run_at = isoAl(at); j.approved_at = isoAl(now); j.attempts = 0; j.last_error = null; j.next_try_at = null;
-      olay(j, j.state, 'planlandi', retry ? 'retry' : 'approved');
-      return cevap(200, { ok: true, job: kopya(j) });
-    }
-    function istek(method, path, b) {
-      if (s.mod === 'kapali') return hata(503, 'not_ready');
-      if (s.mod === 'giris') return hata(401, 'auth');
-      if (s.mod === 'hata') return hata(500, 'server');
-      if (path.split('?')[0] === '/publish/tiktok/creator') {
-        if (method !== 'GET') return hata(404, 'not_found');
-        // Örnek hesap: TikTok onayı beklenirken (d=tiktok-gizli) yalnız "Sadece ben" açıktır
-        var gizli = s.d === 'tiktok-gizli';
-        return cevap(200, {
-          ok: true, creator: { nickname: L('Örnek Marka', 'Sample Brand'), username: 'ornekmarka', avatar: null },
-          privacy_options: gizli ? ['SELF_ONLY'] : ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'],
-          only_self: gizli, comment_disabled: false, duet_disabled: false, stitch_disabled: true, max_duration_sec: 600
-        });
-      }
-      if (path.split('?')[0] === '/app/drafts') {
-        if (method !== 'GET') return hata(404, 'not_found');
-        if (s.d === 'gecmis-bos') return cevap(200, { ok: true, drafts: [], next: null });
-        var qs = {};
-        (path.split('?')[1] || '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) qs[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
-        var tum = ORNEK_TASLAKLAR.filter(function (x) { return !qs.platform || x.platform === qs.platform; });
-        if (qs.q) tum = tum.filter(function (x) { return (x.topic + ' ' + x.body).toLocaleLowerCase('tr').indexOf(qs.q.toLocaleLowerCase('tr')) >= 0; });
-        return cevap(200, { ok: true, drafts: kopya(tum), next: null });
-      }
-      var m = path.match(/^\/publish\/jobs(?:\/(\d{1,12}))?(?:\/(submit|approve|cancel|retry|done))?$/);
-      if (!m) return hata(404, 'not_found');
-      b = b || {};
-      if (!m[1]) {
-        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'], platforms: ['linkedin', 'instagram', 'tiktok'] });
-        if (method !== 'POST') return hata(404, 'not_found');
-        if (typeof b.rid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(b.rid)) return hata(400, 'rid');
-        if (!LIMITS[b.platform]) return hata(400, 'platform');
-        var mh = metinHata(b.body, b.platform); if (mh) return hata(400, mh);
-        var md = medyaCoz(b.media_url); if (md.hata) return hata(400, 'media_url');
-        var mt = turCoz(b.media_type, md.url, b.platform); if (mt.hata) return hata(400, 'media_type');
-        var zc = zamanCoz(b.run_at); if (zc.hata) return hata(400, 'run_at');
-        var op = b.platform === 'tiktok' ? ttTemiz(b.platform_opts) : { o: null }; if (op.hata) return hata(400, op.hata);
-        for (var i = 0; i < s.isler.length; i++) if (s.isler[i].rid === b.rid) return cevap(200, { ok: true, job: kopya(s.isler[i]), dup: true });
-        var acik = s.isler.filter(function (x) { return !BITTI[x.state]; }).length;
-        if (acik >= 100) return hata(409, 'limit');
-        var yeni = {
-          id: ++s.sira, rid: b.rid, platform: b.platform, state: 'taslak', body: b.body, media_url: md.url, media_type: mt.tur,
-          run_at: zc.ms == null ? null : isoAl(zc.ms), approved_at: null, attempts: 0, next_try_at: null, last_error: null,
-          remote_id: null, created_at: isoAl(simdi()), updated_at: isoAl(simdi())
-        };
-        if (b.platform === 'tiktok') yeni.platform_opts = op.o;
-        s.isler.push(yeni);
-        s.olaylar[yeni.id] = [{ at: isoAl(simdi()), from_state: null, to_state: 'taslak', note: 'created', by: 'user' }];
-        return cevap(200, { ok: true, job: kopya(yeni) });
-      }
-      var j = bul(Number(m[1]));
-      if (!j) return hata(404, 'not_found');
-      var act = m[2];
-      if (!act) {
-        if (method === 'GET') return cevap(200, { ok: true, job: kopya(j), events: kopya((s.olaylar[j.id] || []).slice(0, 50)) });
-        if (method !== 'PUT') return hata(404, 'not_found');
-        if (!EDITABLE[j.state]) return hata(409, 'state');
-        if (j.uploaded) return hata(409, 'tt_uploading');
-        var text = 'body' in b ? b.body : j.body;
-        var th = metinHata(text, j.platform); if (th) return hata(400, th);
-        var media = 'media_url' in b ? medyaCoz(b.media_url) : { url: j.media_url }; if (media.hata) return hata(400, 'media_url');
-        // tür verilmezse: bağlantı değiştiyse yeniden çıkarılır, değişmediyse eskisi kalır
-        var tv = 'media_type' in b ? b.media_type : media.url === j.media_url ? j.media_type : null;
-        var mtp = turCoz(tv, media.url, j.platform); if (mtp.hata) return hata(400, 'media_type');
-        var run = 'run_at' in b ? zamanCoz(b.run_at) : { ms: msAl(j.run_at) }; if (run.hata) return hata(400, 'run_at');
-        var opp = j.platform === 'tiktok' && 'platform_opts' in b ? ttTemiz(b.platform_opts) : null; if (opp && opp.hata) return hata(400, opp.hata);
-        if (opp) j.platform_opts = opp.o;
-        j.body = text; j.media_url = media.url; j.media_type = mtp.tur; j.run_at = run.ms == null || !isFinite(run.ms) ? null : isoAl(run.ms);
-        j.approved_at = null;
-        olay(j, j.state, j.state === 'planlandi' ? 'onay_bekliyor' : j.state, 'edited');
-        return cevap(200, { ok: true, job: kopya(j) });
-      }
-      if (method !== 'POST') return hata(404, 'not_found');
-      if (act === 'submit') { if (j.state !== 'taslak') return hata(409, 'state'); olay(j, 'taslak', 'onay_bekliyor', 'submitted'); }
-      else if (act === 'approve') return onay(j, b, false);
-      else if (act === 'retry') return onay(j, b, true);
-      else if (act === 'cancel') { if (!EDITABLE[j.state]) return hata(409, 'state'); if (j.uploaded) return hata(409, 'tt_uploading'); olay(j, j.state, 'iptal', 'cancelled'); }
-      else if (act === 'done') { if (j.state !== 'kontrol') return hata(409, 'state'); olay(j, 'kontrol', 'yayinlandi', 'user_done'); }
-      return cevap(200, { ok: true, job: kopya(j) });
-    }
-    return { kur: kur, istek: istek, d: function () { return s.d; } };
-  })();
+  /* ---- Örnek kip: sahte sunucu (ağ yok) — studyo-kuyruk-ornek.js (Faz 9); dosya yoksa örnek istekleri ağ hatası döner ---- */
+  var sahte = window.Studyo && typeof window.Studyo.kuyrukSahte === 'function' ? window.Studyo.kuyrukSahte({
+    EN: EN, L: L, LIMITS: LIMITS, MAX_MEDIA: MAX_MEDIA, MAX_GUN: MAX_GUN, PAY_MS: PAY_MS, GUN_MS: GUN_MS, turTahmin: turTahmin, uzantiTur: uzantiTur, TT_GIZLILIK: TT_GIZLILIK, BITTI: BITTI, uzunluk: uzunluk, yerelMs: yerelMs, isoAl: isoAl, msAl: msAl, simdi: simdi,
+    get ORNEK_TASLAKLAR() { return ORNEK_TASLAKLAR; }
+  }) : { kur: function () {}, d: function () { return null; }, istek: function () { return Promise.resolve({ status: 0, data: { ok: false, error: 'network' } }); } };
 
   /* ---- Örnek kip: durum gezintisi ---- */
   var DURUMLAR = [
@@ -629,7 +384,7 @@
     if (durumNav || !bant) return;
     var liste = h('ul', { class: 'kq-durum-liste' });
     DURUMLAR.forEach(function (d) {
-      liste.appendChild(h('li', null, h('a', { href: '#ornek&d=' + d[0], 'data-d': d[0], text: d[1] })));
+      liste.appendChild(h('li', null, h('a', { href: '#ornek&d=' + d[0], 'data-d': d[0], 'data-ck-perf': d[0] === 'takvim' ? 'filtre' : null, text: d[1] })));
     });
     /* Faz 6: yatay kaydırıcıda odaklanan bağlantı kenarda yarım kalmasın; halka kırpılmaz (WCAG 2.4.7/2.4.11) */
     liste.addEventListener('focusin', function (e) {
@@ -675,7 +430,16 @@
     if (hedef && !hedef.hidden) { hedef.focus(); return true; }
     return false;
   }
+  // Faz 9 C-2: HTML'deki boot iletisi ([data-boot], liste kabında) ilk çizimde bir kez kaldırılır
+  var bootVar = true;
+  function bootKaldir() {
+    if (!bootVar) return;
+    bootVar = false;
+    var bt = document.querySelector('#kq-kok [data-boot], #kq-acik [data-boot]');
+    if (bt) bt.remove();
+  }
   function yukleniyor() {
+    bootKaldir();
     odakYakala();
     var odakKokte = kok.contains(document.activeElement) && document.activeElement !== kok;
     bosalt(kok);
@@ -721,6 +485,7 @@
 
   // Sabit paneller HTML'de: 503 not_ready → "Yakında — Pro", 401 → giriş sayfası. Diğer hatalar kuyruk alanında.
   function panelBitti(ad, baslikSec) {
+    bootKaldir();
     bosalt(kok);
     kok.removeAttribute('aria-busy');
     goster(ad);
@@ -766,7 +531,7 @@
   /* bos: kuyruk boşken "Geçmişten seç" yalnız boş durum kartında durur; tek birincil düğme kalır */
   function ustCubuk(aktif, bos) {
     function sekme(ad, q, metin) {
-      return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, text: metin });
+      return h('a', { class: 'kq-sekme', href: lnk(q), 'aria-current': aktif === ad ? 'page' : null, 'data-ck-perf': ad === 'liste' ? 'sekme' : null, text: metin });
     }
     return h('div', { class: 'kq-ust' }, [
       h('nav', { class: 'kq-sekmeler', 'aria-label': L('Görünüm', 'View') }, [sekme('liste', 'liste', L('Liste', 'List')), sekme('takvim', 'takvim', L('Takvim', 'Calendar'))]),
@@ -807,12 +572,16 @@
     if (tut) { kok.setAttribute('data-gm-list', ''); kok.style.setProperty('--gm-min', tut + 'px'); }
     yukleniyor();
     api('GET', '/publish/jobs').then(function (res) {
-      if (tut) requestAnimationFrame(function () { kok.style.removeProperty('--gm-min'); });
-      if (my !== tur) return;
-      if (!res.data || !res.data.ok) return sayfaHata(res, my);
-      var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
-      destekYaz(res.data);
-      if (takvim) takvimGoster(jobs, hafta); else listeGoster(jobs);
+      // Faz 9 C-6: sekme/filtre sonrası yeniden çizim tıklamanın boyamasından sonraki kareye (rAF → görev); ilk görünüm hemen
+      function ciz() {
+        if (tut) requestAnimationFrame(function () { kok.style.removeProperty('--gm-min'); });
+        if (my !== tur) return;
+        if (!res.data || !res.data.ok) return sayfaHata(res, my);
+        var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
+        destekYaz(res.data);
+        if (takvim) takvimGoster(jobs, hafta); else listeGoster(jobs);
+      }
+      if (ilkGorunum) ciz(); else requestAnimationFrame(function () { setTimeout(ciz, 0); });
     });
   }
   function dikkatNotu(jobs) {
@@ -828,9 +597,9 @@
       ul
     ]);
   }
-  function bosGoster() {
+  function bosGoster(kap) {
     var b = h('h2', { tabindex: '-1', text: L('Kuyruk boş', 'The queue is empty') });
-    kok.appendChild(h('section', { class: 'sheet kq-bos' }, [b,
+    (kap || kok).appendChild(h('section', { class: 'sheet kq-bos' }, [b,
       h('p', { text: L('Henüz planlanmış gönderi yok. Stüdyo\'da ürettiğin bir taslağı geçmişten seç ya da metni kendin yaz; gün ve saatini seç, onayla. Zamanı gelince yayınlanır.', 'No posts are scheduled yet. Pick a draft you made in Studio from history or write the text yourself; pick a day and time and approve it. It is published when the time comes.') }),
       h('div', { class: 'kq-dugmeler' }, [
         h('a', { class: 'btn btn-ana', href: lnk('gecmis'), text: L('Geçmişten seç', 'Pick from history') }),
@@ -841,15 +610,15 @@
     return b;
   }
   function listeGoster(jobs) {
-    bosalt(kok);
-    kok.appendChild(ustCubuk('liste', !jobs.length));
-    if (!jobs.length) return bitti(bosGoster());
+    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
+    fr.appendChild(ustCubuk('liste', !jobs.length));
+    if (!jobs.length) { var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr); return bitti(bb); }
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Planlanan gönderiler', 'Scheduled posts') });
-    kok.appendChild(b);
-    var dn = dikkatNotu(jobs); if (dn) kok.appendChild(dn);
+    fr.appendChild(b);
+    var dn = dikkatNotu(jobs); if (dn) fr.appendChild(dn);
     var acik = jobs.filter(function (j) { return !BITTI[j.state]; }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state]; }).sort(function (a, c) { return siraFn(c, a); });
-    if (!acik.length) kok.appendChild(h('p', { class: 'bildirim', text: L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
+    if (!acik.length) fr.appendChild(h('p', { class: 'bildirim', text: L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
     var gruplar = [], son = null;
     acik.forEach(function (j) {
       var ms = isMs(j), k = isFinite(ms) ? ist(ms).gun : '-';
@@ -857,7 +626,7 @@
       son.isler.push(j);
     });
     var tablo = h('div', { class: 'kq-tablo' });
-    if (gruplar.length) kok.appendChild(tablo);
+    if (gruplar.length) fr.appendChild(tablo);
     gruplar.forEach(function (g) {
       var et = g.k === '-' ? '' : gunEtiket(g.k);
       var bas = g.k === '-' ? L('Tarihi yok', 'No date') : (et ? et + ' · ' : '') + gunAd(ist(g.ms));
@@ -868,15 +637,17 @@
     if (biten.length) {
       var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
-      kok.appendChild(h('details', { class: 'kq-bitti' }, [
+      fr.appendChild(h('details', { class: 'kq-bitti' }, [
         h('summary', { text: L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')' }), ul2
       ]));
     }
+    bosalt(kok);
+    kok.appendChild(fr);
     bitti(b);
   }
   function takvimGoster(jobs, hafta) {
-    bosalt(kok);
-    kok.appendChild(ustCubuk('takvim'));
+    var fr = document.createDocumentFragment(); // Faz 9 C-6: tek DOM yazımı
+    fr.appendChild(ustCubuk('takvim'));
     var bugun = ist(simdi());
     var bas = gunBasi(bugun.gun) - ((bugun.hg + 6) % 7) * GUN_MS + hafta * 7 * GUN_MS;
     var t0 = ist(bas), t6 = ist(bas + 6 * GUN_MS);
@@ -884,8 +655,8 @@
       ? t0.g + ' ' + AY_EN[t0.a] + ' – ' + t6.g + ' ' + AY_EN[t6.a] + ' ' + t6.y
       : t0.g + ' ' + (t0.a === t6.a ? '' : AY_TR[t0.a] + ' ') + '– ' + t6.g + ' ' + AY_TR[t6.a] + ' ' + t6.y;
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Haftalık takvim', 'Weekly calendar') });
-    kok.appendChild(b);
-    kok.appendChild(h('div', { class: 'kq-hafta-bar' }, [
+    fr.appendChild(b);
+    fr.appendChild(h('div', { class: 'kq-hafta-bar' }, [
       h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), 'data-odak-anahtar': 'hafta-onceki', text: L('Önceki hafta', 'Previous week') }),
       h('p', { class: 'kq-hafta-ad', role: 'status', text: aralik }),
       h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta + 1)), 'data-odak-anahtar': 'hafta-sonraki', text: L('Sonraki hafta', 'Next week') }),
@@ -918,12 +689,14 @@
       }
       ol.appendChild(li);
     }
-    kok.appendChild(ol);
+    fr.appendChild(ol);
     var tarihsiz = jobs.filter(function (j) { return !BITTI[j.state] && !isFinite(isMs(j)); }).length;
-    if (tarihsiz) kok.appendChild(h('p', { class: 'ipucu' }, [
+    if (tarihsiz) fr.appendChild(h('p', { class: 'ipucu' }, [
       L(tarihsiz + ' gönderinin tarihi yok; ', tarihsiz + ' post(s) have no date; '),
       h('a', { href: lnk('liste'), text: L('listede gör', 'see them in the list') }), '.'
     ]));
+    bosalt(kok);
+    kok.appendChild(fr);
     bitti(b);
   }
 
@@ -1887,7 +1660,7 @@
       h('div', { class: 'kq-sol' }, [onizleme(j)]),
       h('div', { class: 'kq-sag' }, [eylem, bilgi, gecmisKap])
     ]));
-    if (not) { kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent); }
+    if (not) { bootKaldir(); kok.removeAttribute('aria-busy'); ilkGorunum = false; odakla(not); duyur(not.textContent); }
     else bitti(b);
   }
 

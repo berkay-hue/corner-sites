@@ -163,7 +163,7 @@
   .bl-sayfa .bl-makale .bl-baslik,.bl-sayfa .bl-makale h2,.bl-sayfa .bl-makale h3,.bl-sayfa .bl-makale p,.bl-sayfa .bl-makale li{overflow-wrap:anywhere}
 }
 @media (prefers-reduced-motion:no-preference){
-  .bl-sayfa .bl-bos .st-ornek{transition:background-color var(--sure-120) ease}
+  .bl-sayfa .bl-bos .st-ornek{transition:background-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
   .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac{border-color:CanvasText}
@@ -295,7 +295,7 @@
   .bo-sayfa [data-ekran]>.sheet.hata{margin-top:var(--s2);padding:var(--s6) var(--s4)}
 }
 @media (prefers-reduced-motion:no-preference){
-  .bo-sayfa .cms-yazi-liste>.cms-yazi,.bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-120) ease,border-color var(--sure-120) ease}
+  .bo-sayfa .cms-yazi-liste>.cms-yazi,.bo-sayfa button.cms-pl-sec{transition:background-color var(--sure-hizli) ease,border-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
   .bo-sayfa .cms-ozet,.bo-sayfa .cms-yazi-liste,.bo-sayfa .cms-sira-o{border-color:CanvasText}

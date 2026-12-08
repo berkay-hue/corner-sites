@@ -5,6 +5,7 @@
    CSP: satır içi stil/olay yok; kullanıcı metni yalnız textContent/value ile yazılır. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
+(function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var d=document,T=S.T,$=S.$,$$=S.$$,el=S.el,EN=S.dil()==='en';
 var REELS=!!(d.body&&d.body.getAttribute('data-arac')==='reels');
 var KAT=125,IG_MAX=2200,ETIKET_MAX=5,HOOK_HEDEF=60,HOOK_MAX=80,SAY_HEDEF=140,SAY_MAX=200,HIZ=2.5;

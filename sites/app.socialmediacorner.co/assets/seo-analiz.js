@@ -255,6 +255,7 @@ function gonder(){
   istek({url:a.u,lang:EN?'en':'tr'},SURE,ac).then(function(r){yukBitir();mesgulAyar(false);sonucGoster(r)},
     function(sonuc){yukBitir();mesgulAyar(false);hataGoster(sonuc)})}
 f.addEventListener('submit',function(e){e.preventDefault();gonder()});
+if(btn&&!btn.hasAttribute('data-ck-perf'))btn.setAttribute('data-ck-perf','form');
 inp.addEventListener('input',function(){if(uHata&&!uHata.hidden)alanHata('')});
 $('#sa-yeni').addEventListener('click',function(){goster('');inp.focus();inp.select()});
 Array.prototype.forEach.call(d.querySelectorAll('.sa-ornek[data-url]'),function(b){b.addEventListener('click',function(){inp.value=b.getAttribute('data-url');alanHata('');inp.focus()})});

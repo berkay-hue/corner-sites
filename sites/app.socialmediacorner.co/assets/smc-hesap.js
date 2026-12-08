@@ -252,8 +252,11 @@ function yokla(){
 function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
 
 /* ---- ekran ve bildirim ---- */
+/* Faz 9: [data-boot] (boot-m) genel/gecmis ilk çizimde tek yazımla kalkar; perf: kit ölçüm etiketi */
+function bootBitir(){if(SAYFA!=='genel'&&SAYFA!=='gecmis')return;var b=$('[data-boot]');if(b)b.remove()}
+function perf(el,v){if(el)el.setAttribute(v?'data-ck-perf':'data-ck-perf-disla',v||'')}
 function ekran(ad,odak){
-  $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});
+  $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});bootBitir();
   var ic=$('#icerik');if(ic)ic.removeAttribute('aria-busy');
   var s=$('[data-ekran="'+ad+'"]');if(s)durumH1(s);
   if(odak){var h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
@@ -358,7 +361,7 @@ function dlgKur(){$$('dialog').forEach(function(x){
 /* ---- giriş ---- */
 function girisHata(acik){$('#giris-hata').hidden=!acik;$('#g-sifre').setAttribute('aria-describedby',acik?'giris-hata g-sifre-hata':'g-sifre-hata')}
 function girisKur(){
-  var f=$('#f-giris');if(!f)return;
+  var f=$('#f-giris');if(!f)return;perf($('[type=submit]',f),'form');
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f);if(bosMu(b))return;
     var ep=$('#g-eposta'),s=$('#g-sifre');epostaBak(ep);hataYaz(s,s.value?'':'Şifreni yaz.');
@@ -411,7 +414,7 @@ function tsOdak(tr){tsHataYaz(tr);var k=$('#k-turnstile'),h=$('#k-turnstile-hata
 
 /* ---- kayıt ---- */
 function kayitKur(){
-  var f=$('#f-kayit');if(!f)return;
+  var f=$('#f-kayit');if(!f)return;perf($('[type=submit]',f),'form');
   var kv=$('#k-kvkk'),ai=$('#k-ai');
   [kv,ai].forEach(function(c){c.addEventListener('change',function(){if(c.checked)hataYaz(c,'')})});
   f.addEventListener('submit',function(e){
@@ -456,7 +459,7 @@ function kayitKur(){
 
 /* ---- şifre sıfırlama ---- */
 function sifreKur(){
-  var f=$('#f-sifre');if(!f)return;
+  var f=$('#f-sifre');if(!f)return;perf($('[type=submit]',f),'form');
   var i=$('#s-eposta');
   function gonder(){return ORNEK?new Promise(function(ok){zaman(function(){ok({_s:200})},600)}):istek('/auth/forgot','POST',{email:i.value.trim(),lang:dil})}
   function sonuc(j){
@@ -478,7 +481,7 @@ function sifreKur(){
 
 /* ---- yeni şifre (#t=<bilet>) ---- */
 function yeniKur(){
-  var f=$('#f-sifre-yeni');if(!f)return;
+  var f=$('#f-sifre-yeni');if(!f)return;perf($('[type=submit]',f),'form');
   var bilet='',m=/(?:^|&)t=([A-Za-z0-9_-]{20,128})(?:&|$)/.exec(location.hash.slice(1));
   if(m){bilet=m[1];adresTemizle()}
   function gecersiz(){f.hidden=true;var h=$('#yenile-hata');h.hidden=false}
@@ -575,14 +578,14 @@ function yerelDinle(){try{window.addEventListener('storage',function(e){
   if(!SAHIP_ID&&!KULLANICI&&!tokenAl())return;
   try{var ss=depo('s'),z=+(ss&&ss.getItem('smc-yerel-yenile'))||0,n=Date.now();if(n>=z&&n-z<30000)return;if(ss)ss.setItem('smc-yerel-yenile',String(n))}catch(x){}
   location.reload()})}catch(e){}}
-function cikisKur(){$$('#cikis').forEach(function(b){b.addEventListener('click',function(){
+function cikisKur(){$$('#cikis').forEach(function(b){perf(b);b.addEventListener('click',function(){
   if(bosMu(b))return;
   if(ORNEK){yerelTemizle();notBirak('Çıkış yaptın.','ok');gitYol(yol('giris'));return}
   var bitir=mesgul(b,'Çıkış yapılıyor…');
   istek('/auth/logout','POST',{}).then(function(){bitir();tokenSil();yerelTemizle();notBirak('Çıkış yaptın.','ok');location.assign(yol('giris'))});
 })});
   /* Bütün oturumlar sunucuda silinir (POST /auth/logout-all); 401 = oturum zaten yok, yine yerelden çıkılır */
-  var tum=$('#cikis-tum');if(tum)tum.addEventListener('click',function(){
+  var tum=$('#cikis-tum');perf(tum);if(tum)tum.addEventListener('click',function(){
     if(bosMu(tum))return;
     if(ORNEK){yerelTemizle();notBirak('Tüm cihazlardan çıkış yaptın.','ok');gitYol(yol('giris'));return}
     var bitir=mesgul(tum,'Tüm cihazlardan çıkılıyor…');
@@ -667,7 +670,7 @@ function sesDoldur(v){
   return !!(v.sector||tn.length||or.length||kelimeler.length);
 }
 function kurulumKur(){
-  var f=$('#f-kurulum');if(!f)return;
+  var f=$('#f-kurulum');if(!f)return;perf($('[type=submit]',f),'form');
   TONLAR=$$('#tonlar input');
   TONLAR.forEach(function(x){x.addEventListener('change',function(){var h=$('#ton-hata');
     if(secilenTon().length>3){x.checked=false;h.textContent=t('En fazla 3 ton seçebilirsin.')}else h.textContent='';tonSay();ozetCiz()})});
@@ -1044,7 +1047,7 @@ function gecmisYukle(){
 
 /* ---- ayarlar: hesabı sil ---- */
 function ayarKur(){
-  var f=$('#f-hesap');if(!f)return;
+  var f=$('#f-hesap');if(!f)return;perf($('#hesap-sil-ac'));perf($('[type=submit]',f));
   $('#hesap-sil-ac').addEventListener('click',function(){dlgAc($('#dlg-hesap'),this)});
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('[type=submit]',f),s=$('#hs-sifre');if(bosMu(b))return;

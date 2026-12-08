@@ -132,16 +132,7 @@
 /* --- deneme şeridi: büyük kart yerine ince bant --- */
 #icerik #uy-kart{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b) var(--g2);max-width:none;margin:0;padding:var(--s2) var(--lk-tuval);border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--yuzey-2);box-shadow:none}
 #icerik #uy-kart[hidden]{display:none}
-#uy-kart .uy-metin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s0) var(--g2);flex:1 1 280px;min-width:0}
-#uy-kart .uy-etiket{color:var(--ink);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);letter-spacing:0;text-transform:none}
 #uy-kart h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#uy-kart .uy-liste{display:flex;flex-wrap:wrap;gap:var(--s0) var(--s3);margin:0}
-#uy-kart .uy-liste li{gap:var(--s1);color:var(--ink2);font:var(--t-12)}
-#uy-kart .uy-tik{width:var(--ikon-m);height:var(--ikon-m);background:transparent;color:var(--ink3)}
-#uy-kart .uy-tik .ikon{width:var(--ikon-s);height:var(--ikon-s)}
-#uy-kart .uy-eylem{display:flex;flex-wrap:wrap;align-items:center;justify-items:initial;gap:var(--s1b) var(--s3);min-width:0}
-#uy-kart .uy-yakin{max-width:none;text-align:left}
-#uy-kart .uy-plan{display:inline-flex;align-items:center;min-height:var(--ck-hit,24px);white-space:nowrap}
 
 /* --- tuval --- */
 #icerik .st-onizle{display:flex;flex-direction:column;padding:var(--lk-tuval);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1.5px) 0 0/16px 16px}
@@ -190,7 +181,6 @@
 
 
 @media (min-width:769px){
-  #uy-kart .uy-eylem .btn{min-height:var(--kontrol-k);padding:0 var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
   #li-arac{position:sticky;bottom:calc(var(--g2) + var(--cerez-h,0px));z-index:var(--ck-z-ust)}
 }
 @media (min-width:1024px){
@@ -212,14 +202,11 @@
   #d-sonuc .st-sonuc-ust{flex-direction:row;flex-wrap:nowrap;align-items:center}
   #d-sonuc .st-sonuc-ust h2{min-width:0}
   #d-sonuc .st-sonuc-ust .btn{flex:none}
-  #uy-kart .uy-plan{display:inline-flex;align-items:center;min-height:44px}
   .lk-hayalet{display:none}
   #d-bos{padding-top:var(--s3)}
   #li-arac{align-self:stretch}
 }
 @media (max-width:599px){
-  #uy-kart .uy-liste{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  #uy-kart .uy-eylem{flex:1 1 100%}
 }
 @media (max-width:520px){
   #li-medya{grid-template-columns:minmax(0,1fr)}

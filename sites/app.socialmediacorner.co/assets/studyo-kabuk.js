@@ -205,6 +205,8 @@ function sekmeOrtala(){
     if(Math.abs(hedef-l.scrollLeft)<1)return;
     if(l.scrollTo)l.scrollTo({left:hedef,behavior:azHareket()?'auto':'smooth'});else l.scrollLeft=hedef;
   }
+  /* Faz 9: INP ölçümü için ilk sekme listesinin ilk sekmesi data-ck-perf="sekme" (sayfada başka işaret yoksa) */
+  if(!$('[data-ck-perf="sekme"]')){var ilkL=$('[role="tablist"]'),ilkS=ilkL&&$('[role="tab"]',ilkL);if(ilkS)ilkS.setAttribute('data-ck-perf','sekme')}
   $$('.st-sekmeler,[role="tablist"]').forEach(function(l){
     if(l.hasAttribute('data-ck-ortala'))return;l.setAttribute('data-ck-ortala','');
     var bekle=0;function planla(){if(bekle)return;bekle=1;requestAnimationFrame(function(){bekle=0;ortala(l)})}
@@ -706,8 +708,11 @@ function medyaHepsi(){Object.keys(medyaT).forEach(function(id){medyaGonder(id,tr
 function mesgulAyar(ad,v){if(v)mesgulNeden[ad]=1;else delete mesgulNeden[ad]}
 function sayfaMesgul(){return !!D.mesgul||Object.keys(mesgulNeden).length>0}
 var CIKIS=T('Taslak hâlâ hazırlanıyor. Sayfadan çıkarsan bu sekmede yarıda kalabilir. Yine de çıkılsın mı?','Your draft is still being prepared. If you leave, it may stop halfway in this tab. Leave anyway?');
+/* Faz 9: örnek veri kipinde (API yok ya da yerel/önizleme + #ornek) çıkış uyarısı ve çıkışta medya kaydı kurulmaz: kaydedilecek
+   sunucu taslağı yok, beforeunload dinleyicisi ölçüm turlarında (yeniden yükleme) gereksiz iş ve bfcache engeli olur */
+var ORNEK_KIP=!API||((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname))&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
 function cikisKur(){
-  window.addEventListener('beforeunload',function(e){if(sayfaMesgul()&&Date.now()>=cikisOnay){e.preventDefault();e.returnValue='';return ''}});
+  if(!ORNEK_KIP)window.addEventListener('beforeunload',function(e){if(sayfaMesgul()&&Date.now()>=cikisOnay){e.preventDefault();e.returnValue='';return ''}});
   d.addEventListener('click',function(e){
     if(!sayfaMesgul()||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a||a.hasAttribute('download'))return;
@@ -720,6 +725,7 @@ function cikisKur(){
     var ck=window.ck;if(!ck||!ck.onayla)return;
     e.preventDefault();if(cikisSoruluyor)return;cikisSoruluyor=true;var hedef=u.href;
     var O=window.ckOdak;(O&&O.onayDialog?O.onayDialog({metin:CIKIS,donus:[a,'#hesap-dugme']}):ck.onayla({metin:CIKIS})).then(function(ok){cikisSoruluyor=false;if(ok){cikisOnay=Date.now()+3000;location.href=hedef}},function(){cikisSoruluyor=false})},true);
+  if(ORNEK_KIP)return;
   window.addEventListener('pagehide',medyaHepsi);
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')medyaHepsi()});
 }

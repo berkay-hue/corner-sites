@@ -30,7 +30,6 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 .ince{font:var(--f-ipucu);color:var(--ink2)}
 .kvkk{font:var(--f-kvkk);color:var(--ink2)}
 .kullanici{overflow-wrap:anywhere}
-.kesme{white-space:nowrap}
 
 /* ---- yüzey (eski "kâğıt") ---- */
 .sheet{position:relative;min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-kagit)}
@@ -121,11 +120,6 @@ select.kutu{cursor:pointer}
 
 /* ---- giriş / kayıt / şifre: ortada tek kart ---- */
 .auth{display:block}
-.kol-dar{width:100%;max-width:var(--s-px460);margin:0 auto}
-.kol-dar>.ekran-bas{margin-bottom:var(--g2);text-align:center;justify-items:center}
-.kol-dar>.bildirim{margin-bottom:var(--g2)}
-.hs-marka{display:inline-flex;align-items:center;gap:var(--s2b);margin-bottom:var(--s2);color:var(--ink);font:var(--t-16-k)}
-.hs-marka .st-isaret{flex:none}
 .alt-gecis{margin-top:var(--g2);text-align:center;color:var(--ink2)}
 
 /* ---- kurulum (marka sesi) ---- */

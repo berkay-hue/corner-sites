@@ -35,7 +35,6 @@ html[data-theme="dark"] .lg>.lg-koyu{display:block}
 .au-logo .lg-urun{border-left-color:var(--renk-ters-ink-28);color:var(--ters-ink2)}
 .st-logo,.au-logo,.ust .logo{gap:var(--s2b)}
 /* video sayfaları: eski işaret panel.js yeni logoyu koyana kadar görünmez */
-.st-logo>.st-isaret,.st-logo>.st-logo-yazi{display:none}
 @media (max-width:400px){
   /* koyu tema kuralları (html[data-theme] …, 0,3,1) daha özgül; html[lang] (0,3,2) onları geçer, burada her temada yalnız işaret */
   html[lang] .lg>img:not(.lg-isaret){display:none}
@@ -80,13 +79,13 @@ html.pn-kilit,html.pn-kilit body{overflow:hidden}
   html.pn-cekmece .st-rail>:nth-last-child(2){margin-bottom:0}
 }
 @media (min-width:861px) and (max-width:1279px){
-  html.pn-cekmece .st-rail{top:0;left:0;bottom:0;width:min(86vw,304px);padding:0 var(--s3) var(--g2);animation:pn-soldan var(--sure-orta) var(--egri) both}
+  html.pn-cekmece .st-rail{top:0;left:0;bottom:0;width:min(86vw,304px);padding:0 var(--s3) var(--g2);animation:pn-soldan var(--sure-hizli) var(--egri) both}
   html.pn-cekmece .st-rail-bas{margin:0 calc(var(--s3) * (0 - var(--k-1))) var(--s3);padding:0 var(--s2) 0 var(--kb-ic,22px)}
   /* ray sabitlenince içerik 72 px'lik sütuna kaymasın */
   html.pn-cekmece .st-icerik{grid-column:2}
 }
 @media (max-width:860px){
-  html.pn-cekmece .st-rail{top:auto;right:0;bottom:0;left:0;width:auto;max-height:min(86vh,720px);max-height:min(86dvh,720px);padding:0 var(--g2) calc(var(--g2) + env(safe-area-inset-bottom));border-right:0;border-radius:var(--r-l) var(--r-l) 0 0;animation:pn-alttan var(--sure-orta) var(--egri) both}
+  html.pn-cekmece .st-rail{top:auto;right:0;bottom:0;left:0;width:auto;max-height:min(86vh,720px);max-height:min(86dvh,720px);padding:0 var(--g2) calc(var(--g2) + env(safe-area-inset-bottom));border-right:0;border-radius:var(--r-l) var(--r-l) 0 0;animation:pn-alttan var(--sure-hizli) var(--egri) both}
   html.pn-cekmece .st-rail-bas{margin:0 calc(var(--g2) * (0 - var(--k-1))) var(--s3);padding:0 var(--s2) 0 var(--g2);border-radius:var(--r-l) var(--r-l) 0 0}
   /* alt sayfada gruplar iki sütunlu döşeme: 12 hedef tek ekrana sığar, her biri ≥48px */
   html.pn-cekmece .st-grup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
@@ -133,54 +132,6 @@ footer.alt>.cg{margin-bottom:var(--s2)}
 }
 @media print{
   .pn-menu,.pn-perde,.cg,.js .ust-ic>.pn-menu{display:none}
-}
-
-/* A11-2 çerez — çerez/KVKK bandı (panel.js cerez()); sitedeki .ckb ile aynı davranış. Yalnız token, satır içi stil yok. */
-.ckb{position:fixed;left:var(--s4);right:var(--s4);bottom:var(--s4);z-index:var(--ck-z-yapiskan);box-sizing:border-box;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);padding:var(--s4) var(--s4) var(--s4) calc(var(--s4) + var(--s0));border:1px solid var(--edge);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-3);color:var(--ink2);font:var(--t-14)}
-.ckb[hidden],.ckb-bosluk[hidden],.ckb-ac[hidden]{display:none}
-.ckb-ic{flex:1 1 320px;min-width:0}
-.ckb-metin,.ckb-simdi{margin:0}
-.ckb-metin{max-inline-size:72ch}
-.ckb-simdi{margin-top:var(--s1);font-weight:var(--w-600);color:var(--ink)}
-.ckb a{color:var(--accent-strong);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
-.ckb-dugmeler{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.ckb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--dokunma);margin:0;padding:0 var(--s4);border:1px solid var(--edge);border-radius:var(--r-dugme);background:transparent;color:var(--ink);font:var(--t-14-o);cursor:pointer;white-space:nowrap}
-.ckb-btn:hover{background:var(--yuzey-hover)}
-/* Faz 8: çerez düğmeleri eşit ağırlık (tercih bandında dolu birincil yok) */
-.ckb-btn.ckb-birincil{border-color:var(--edge);background:transparent;color:var(--ink)}
-.ckb-btn.ckb-birincil:hover{background:var(--yuzey-hover);border-color:var(--edge)}
-.ckb a:focus-visible,.ckb-btn:focus-visible,.ckb-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-/* boşluk = şerit boyu; panel.js boy() --ckb-h'yi boşluğun kendisine yazar (--cerez-h görsel/video'da şerit + 24 olabilir) */
-.ckb-bosluk{display:block;width:100%;height:var(--ckb-h,0px)}
-/* WCAG 2.4.11: bant açıkken odaklanan öğe bandın altında kalmasın; :where = özgüllük 0, studyo.css'in alt çubuklu değeri baskın kalır */
-:where(html.ckb-acik){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--s2))}
-/* hamburger çekmecesi açıkken bant gizlenir (perde/ray ile çakışmaz, odak tuzağına girmez) */
-html.pn-cekmece .ckb{display:none}
-/* alt bilgideki "Çerez tercihleri" düğmesi: yanındaki bağlantılar gibi görünür */
-.ckb-ac{appearance:none;display:inline-flex;align-items:center;min-height:var(--hedef);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-.ckb-ac:hover{color:var(--accent-strong)}
-footer.alt .ckb-ac,.alt-site .ckb-ac{min-height:var(--dokunma)}
-footer.alt>.ckb-ac{color:var(--accent-strong)}
-@media (max-width:860px){
-  /* Stüdyo alt sekme çubuğunun üstünde dur */
-  .ckb.ckb-sekme{bottom:calc(var(--alt-bar) + var(--s2) + env(safe-area-inset-bottom))}
-}
-@media (max-width:479px){
-  .ckb{left:var(--s2);right:var(--s2);bottom:calc(var(--s2) + env(safe-area-inset-bottom));gap:var(--s3);padding:var(--s3) var(--s3) var(--s3) var(--s4);font-size:var(--fs-13);line-height:var(--ck-lh-13)}
-  .ckb-ic{flex-basis:100%}
-  .ckb-dugmeler{width:100%}
-  .ckb-btn{flex:1 1 0;padding:0 var(--s2)}
-}
-@media (min-width:900px){
-  /* giriş/kayıt: sol tanıtım paneli yapışkan ve tam yükseklik; bant yalnız sağ sütunda dursun, sol alttaki bağlantıyı örtmesin */
-  .au-govde .ckb{left:calc(45% + var(--s4))}
-}
-@media (forced-colors:active){
-  .ckb{border-color:CanvasText}
-  .ckb-btn{border-color:ButtonText}
-}
-@media print{
-  .ckb,.ckb-bosluk,.ckb-ac{display:none}
 }
 
 /* A11-2 doğrulama — dar ekranda blog "Uzunluk" seçenekleri (studyo.css'teki nowrap) taşmasın; yalnız .st-bolum, yalnız ≤479px */
@@ -232,32 +183,13 @@ html[data-theme="dark"] .yasal-logo.yl-koyu{display:block}
   html.pn-cekmece .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
 }
 
-/* Çerez şeridi: yüzen kart yerine çalışma alanının altına oturan ince şerit */
-.ckb{left:0;right:0;bottom:0;max-width:none;margin:0;gap:var(--s1b) var(--s4);min-height:44px;padding:var(--s1b) var(--st-kenar,16px);border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);box-shadow:none;font:var(--t-13)}
-.ckb-ic{flex:1 1 280px}
-.ckb-simdi{margin-top:0}
-.ckb a{font-weight:var(--w-600)}
-.ckb-btn{min-height:var(--kontrol-k,28px);padding:0 var(--s2b);border-color:var(--cizgi-guclu,var(--edge));font:var(--t-14-o)}
-.ckb-btn.ckb-birincil{border-color:var(--cizgi-guclu,var(--edge));background:transparent;color:var(--ink)}
-.ckb-btn.ckb-birincil:hover{border-color:var(--cizgi-guclu,var(--edge));background:var(--yuzey-hover)}
-@media (min-width:861px){html:has(.st-kabuk) .ckb{left:var(--kb-ray,0px)}}
-@media (max-width:860px){
-  .ckb{padding-bottom:calc(var(--s1b) + env(safe-area-inset-bottom))}
-  .ckb.ckb-sekme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding-bottom:var(--s1b)}
-}
-@media (max-width:479px){
-  .ckb{left:0;right:0;bottom:0;gap:var(--s2);padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom));font-size:var(--fs-13);line-height:var(--ck-lh-13)}
-  .ckb.ckb-sekme{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding-bottom:var(--s2)}
-}
-@media (min-width:900px){.au-govde .ckb{left:clamp(420px,40vw,560px)}}
-
 /* Faz 8 §1.6: sayfada TEK dolu düğme = birincil eylem (data-ck-birincil, yalnız panel.js işaretler): --accent dolgu, --on-accent yazı.
    Öteki .btn-ana / .btn-ink (Meta bağla/yayınla dahil, yalnız görsel ağırlık; metin/sıra/davranış aynı) / .btn-cizgi hayalet:
    saydam zemin, 1px --line, --ink yazı; .btn-hafif/.btn-ikincil çerçevesiz. Bağlantı biçimli işaretli öğe (a.bag vb.) kitin dolgusunu almaz. */
 .btn-ana:not([data-ck-birincil]),.btn-ink:not([data-ck-birincil]),.btn-cizgi{background:transparent;border-color:var(--line);color:var(--ink)}
 .btn-ana:not([data-ck-birincil]):hover,.btn-ink:not([data-ck-birincil]):hover,.btn-cizgi:hover{background:var(--yuzey-hover);border-color:var(--line);color:var(--ink)}
 .btn-hafif,.btn-ikincil{background:transparent;border-color:transparent;color:var(--ink)}
-.btn-hafif:hover,.btn-ikincil:hover{background:var(--yuzey-hover);color:var(--ink)}
+.btn-hafif:hover{background:var(--yuzey-hover);color:var(--ink)}
 :is(.btn,.ck-btn,button,input)[data-ck-birincil]:not(.btn-tehlike){--_fg:var(--on-accent);background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 :is(.btn,.ck-btn,button,input)[data-ck-birincil]:not(.btn-tehlike):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}
 [data-ck-birincil].ck-btn--birincil:not(.btn,.ck-btn,button,input){--_fg:inherit;background:transparent;border-color:transparent}
@@ -291,7 +223,7 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 .pal-ipucu{flex:none;margin:0;padding:var(--s2) var(--s4);border-top:1px solid var(--line);color:var(--ink3);font:var(--t-12)}
 @media (pointer:coarse){.pal-ipucu{display:none}}
 @media (max-width:560px){
-  dialog.pal{width:100%;max-width:100%;max-height:min(86vh,640px);max-height:min(86dvh,640px);margin:auto 0 0;padding-bottom:env(safe-area-inset-bottom);border-width:1px 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:pn-alttan var(--sure-orta) var(--egri) both}
+  dialog.pal{width:100%;max-width:100%;max-height:min(86vh,640px);max-height:min(86dvh,640px);margin:auto 0 0;padding-bottom:env(safe-area-inset-bottom);border-width:1px 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0;animation:pn-alttan var(--sure-hizli) var(--egri) both}
   .pal-ipucu{display:none}
 }
 @media (prefers-reduced-motion:reduce){dialog.pal{animation:none}}
@@ -315,12 +247,8 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
   :focus-visible{outline-color:Highlight}
 }
 
-/* Faz 7 (Şerit A): ≤560 çerez bandı düğmeleri ve metin bağlantısı alt çubuk boyunda dokunma alanı (satır akışı korunur);
+/* Faz 7 (Şerit A): çerez bandı ≤560 kuralları boot.css'e taşındı (Faz 9);
    palet satırı dokunmada ve dar ekranda --dokunma-satir */
-@media (max-width:560px){
-  .ckb-btn{min-height:var(--alt-bar)}
-  .ckb-metin a{display:inline-flex;align-items:center;min-height:var(--alt-bar);margin-block:var(--alt-bar-pay)}
-}
 @media (pointer:coarse),(max-width:560px){.pal-o{min-height:var(--dokunma-satir,48px)}}
 
 /* Faz 8 (Şerit A): okuma ölçüsü — ana içerikte paragraf ve yardım metni ≤80ch (sınıf kuralları her zaman önce gelir) */

@@ -7,6 +7,7 @@
    (studyo-bekleyen-blog) Geçmiş yoklanır, taslak düştüyse açılır. MP4: SmcMotor ile tarayıcıda, sayfadan çıkmadan. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
+(function(u){if(u&&!u.hasAttribute('data-ck-perf'))u.setAttribute('data-ck-perf','form')})(document.getElementById('uret'));
 var T=S.T,$=S.$,el=S.el,d=document,EN=S.dil()==='en';
 var st={b:null,md:'',html:'',baslik:'',meta:'',B:[],id:null};
 /* görseller: is = iş sayacı (yeni üretim eskisini iptal eder), fotolar = tek aramanın listesi,

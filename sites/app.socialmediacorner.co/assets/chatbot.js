@@ -752,7 +752,7 @@ window.smcBotBasla=function(api){
     (R.kaydetler||[]).forEach(function(b){b.setAttribute('aria-disabled',KZ.ucuyor&&KZ.son!=='eksik'?'true':'false');
       if(KZ.ucuyor)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy')});
   }
-  window.addEventListener('beforeunload',function(e){if(S.bot&&(KZ.ucuyor||kirli())){e.preventDefault();e.returnValue=''}});
+  window.addEventListener('beforeunload',function(e){if(api.ORNEK)return;if(S.bot&&(KZ.ucuyor||kirli())){e.preventDefault();e.returnValue=''}});
   d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden'&&S.bot&&kirli()&&!KZ.durdu)kaydet(false)});
 
   /* =====================================================================

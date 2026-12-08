@@ -3,7 +3,9 @@
 /* ?tema=koyu|acik (ya da #tema=…) kaydetmeden uygulanır; dark/light da geçer */
 var m=/[?&#]tema=(koyu|acik|dark|light)(?![\w-])/.exec(location.search+location.hash);if(m&&window.ckTema)ckTema.uygula(m[1]==='koyu'||m[1]==='dark'?'koyu':'acik');
 /* A11-2: ortak panel davranışı (logo, hamburger, Corner Group bandı) — tek kez */
-if(!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f13';s.defer=true;(document.head||r).appendChild(s)}})(); /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
+/* Faz 9: panel.js artık <body>'nin ilk çocuğu (ayrıştırıcıyı bekleten, bant ilk karede); burada yalnız DOMContentLoaded yedeği: sayfa yüklemediyse ekle */
+var ek=function(){if(!window.__smcPanel&&!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f14';(document.head||r).appendChild(s)}}; /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ek);else ek();})();
 /* B-1 yoğunluk: html[data-yogunluk="sik"] (smc_yogunluk); ?yogunluk=sik|rahat (ya da #yogunluk=…) kaydetmeden uygulanır; sekmeler arası eşitlenir */
 (function(){var K='smc_yogunluk',d=document.documentElement;
 function sikMi(){return d.getAttribute('data-yogunluk')==='sik';}
@@ -19,3 +21,8 @@ document.addEventListener('ck-secim',function(e){var t=e.target,g=t&&t.closest&&
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-yogunluk-seg] [role="radio"][data-deger]');if(b)kaydet(b.getAttribute('data-deger')==='sik');});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',esitle);else esitle();
 window.__scYogunluk={sikMi:sikMi,kaydet:kaydet,anahtar:K};window.ckYogunluk=window.__scYogunluk;})();
+/* Faz 9 CLS: örnek mod bandı (body > p.bant) smc-hesap.js ornekKur ile aynı koşulda ayrıştırma biter bitmez açılır; defer betikler beklenince ilk boyamadan sonra açılıp kabuğu aşağı itiyordu. Canlıda (api-base dolu, yerel değil) etkisiz */
+(function(){var d=document,m=d.querySelector('meta[name="api-base"]'),api=((m&&m.getAttribute('content'))||'').trim().replace(/\/+$/,''),h=location.hostname;
+if(api&&!((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(h)||/\.pages\.dev$/.test(h))&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1))))return;
+function ac(){var b=d.querySelector('body>p.bant:not([id])');if(b)b.hidden=false}
+if(d.readyState==='loading')d.addEventListener('readystatechange',function f(){d.removeEventListener('readystatechange',f);ac()});else ac();})();

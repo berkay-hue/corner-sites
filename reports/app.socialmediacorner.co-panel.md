@@ -922,3 +922,41 @@ node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham 
 (boş — yeni görünür metin yok)
 
 Canlı ?v (Faz 8 sonrası): panel.css/studyo.css/theme.js/ust-hesap/kuyruk.js f13 · seo-analiz.js/smc-hesap.js f14 · chatbot/cms/seo-analiz.css/smc-hesap.css/auth/gorsel/kabuk.js/kuyruk.css f12 · tokens/fiyat-plan.css/blog.css/hesap.css/linkedin.js/video.css/hak-cip f11 · araclar.css+js/kurgu.js/linkedin.css f10 · smc-app.css f3.
+
+## Faz 9 — Performans (2026-12-08)
+
+### Yapılanlar
+- Çerez bandı ilk karede: bant kuralları panel.css'ten yeni `boot.css` (f1) dosyasına taşındı; panel.js statik ve erken yükleniyor (preload). Bant artık FCP'den 0,5–1,5 sn sonra değil, ilk boyamada çiziliyor.
+- Kurgu CSS bloğu (~48,6 K) studyo.css'ten `studyo-kurgu.css` (f1) dosyasına alındı; yalnız video/gorsel/en-video/en-visual yüklüyor. studyo.css 137 → 91 KB.
+- Kesin ölü CSS silindi (~190 kural; studyo, smc-app, auth, hesap, linkedin, araclar, kuyruk, panel). Silinen seçiciler TR+EN HTML/JS'de arandı, kullanılan yok.
+- JS ≤2000 satır: studyo-kurgu.js 2884 → 1977 (+ `studyo-kurgu-ses.js`, `studyo-kurgu-ek.js`), studyo-kuyruk.js 2081 → 1854 (+ `studyo-kuyruk-ornek.js`).
+- JS ile çizilen bölgelere mevcut "Yükleniyor…" yer tutucuları; `--ff-acilis` yedek yazı tipi; `data-ck-perf` işaretleri; `performance.mark('panel-hazir')` + `pn-hazir` sınıfı.
+- chatbot.js / studyo-kabuk.js beforeunload örnek modunda atlanıyor; örnek mod bandı HTML okunur okunmaz açılıyor (admin CLS 0.1149 → 0).
+
+### Ölçüm (390 px, Slow 4G, CPU 4×, 5 tekrar; main → dal, sıkıştırmasız yerel sunucu)
+| Sayfa | LCP medyan | INP medyan | INP maks | CLS |
+|---|---|---|---|---|
+| video | 5456 → 3684 | 72 → 56 | 96 → 112 | 0 |
+| index | 5380 → 3648 | 72 → 32 | 80 → 40 | 0 |
+| seo-analizi | 3948 → 3388 | 40 → 40 | 48 → 40 | 0 |
+| gorsel | 5448 → 3880 | 56 → 40 | 112 → 72 | 0 |
+| en/video | 5484 → 3828 | 88 → 56 | 200 → 112 | 0 |
+| yayin-kuyrugu | 4944 → 3860 | 80 → 56 | 112 → 64 | 0 |
+| hesap/admin | 5008 → 4448 | 72 → 40 | 88 → 64 | 0 |
+| instagram | 5016 → 3716 | 72 → 72 | 104 → 120 | 0 |
+
+gzip'li sunucuda dal LCP ~2,7–3,2 sn (canlı Cloudflare sıkıştırır). Uzun görev sayıları düştü (en/video 5 → 0, yayin-kuyrugu 5 → 0).
+
+### Kapılar
+node --check temiz · en büyük JS 1977 satır · style=/satır içi script/dış URL/confirm/ham hex 0 · lint TR 32/1, EN 34/1 (main ile aynı) · lint-test 9/0 · kontrast 0/300 · font 0 · alias-fark 121 → 117 · form-worker 940/940 · sayfa-denetim 15 sayfa taşma/<44 px/ölçek dışı/CLS 0, h1 = 1 · 268 ekran görüntüsünde kırık yok · Meta/TikTok düğmeleri (Yayınla, bağla, gecmisSec, IG_ONIZLEME) 104 karşılaştırmada aynı.
+
+### Açık maddeler
+- LCP ≤2000 tutmadı: LCP öğesi çerez bandı metni; ilk boyamayı render'ı bloklayan CSS zinciri belirliyor. Kalan yollar (satır içi kritik CSS → CSP gevşetme; kit/bilesenler.css'i taşıma → kit salt okunur) kurala takılıyor. Berkay kararı.
+- alias-fark kalan 117 hata salt okunur `kit/panel/alias/alias-smc.css` gerektiriyor.
+- hesap/giris CLS 0.2131 tabanda da var (Faz 10'da açılış ekranıyla birlikte bakılacak).
+- `.kr-ikon-d.btn-kucuk` ikon 14 → 16 px (kural sırası; düğme boyu aynı).
+
+### ONAY LİSTESİ (Berkay)
+(boş — yeni görünür metin yok)
+
+Canlı ?v (Faz 9 sonrası): seo-analiz.js/smc-hesap.js f15 · panel.css/panel.js/studyo.css/theme.js/kuyruk.js f14 · chatbot.js/auth.css/kabuk.js/kuyruk.css/ust-hesap f13 · chatbot.css/cms/seo-analiz.css/smc-admin.css/smc-hesap.css/blog.css/gorsel.css/hesap.css/linkedin.js/video.css/tokens/hak-cip f12 · fiyat-plan.css/palet/araclar.css+js/kurgu.js/linkedin.css f11 · blog.js f10 · smc-app.css f4 · smc-admin.js a27 · yeni boot.css/studyo-kurgu.css/kurgu-ses/kurgu-ek/kuyruk-ornek f1.

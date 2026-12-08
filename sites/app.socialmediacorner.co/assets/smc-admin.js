@@ -57,13 +57,16 @@ function tablo(kap,kol,satirlar,bosMetin){
   satirEkle(tb,kol,satirlar);
   return tb;
 }
+/* Faz 9 B-4: 50+ satırda satırlar DocumentFragment'te kurulur, tbody'ye tek seferde eklenir (tek yerleşim) */
 function satirEkle(tb,kol,satirlar){
+  var hedef=satirlar.length>50?document.createDocumentFragment():tb;
   satirlar.forEach(function(r){
     var tr=el('tr');
     /* Faz 7 B5: dar ekranda kart kipi (kit ck-tablo--kart): her hücre başlığını data-etiket ile taşır; ilk sütun kart başlığı, İşlem sütunu eylem satırı */
     kol.forEach(function(k,i){var td=el('td',k.s||null),v=k.v(r);td.setAttribute('data-etiket',k.b);if(i===0&&k.s!=='ad-sayi')td.classList.add('ck-tablo__ana');if(k.b==='İşlem')td.classList.add('ck-tablo__eylem');if(v&&v.nodeType)td.appendChild(v);else td.textContent=v==null?'—':String(v);tr.appendChild(td)});
-    tb.appendChild(tr);
+    hedef.appendChild(tr);
   });
+  if(hedef!==tb)tb.appendChild(hedef);
 }
 
 window.smcAdminBasla=function(api){
@@ -173,6 +176,7 @@ window.smcAdminBasla=function(api){
      Faz 6: o {baslik,metin,tamam,tehlike} verilirse ve kit dialogu varsa onay dialogla sorulur (Vazgeç/Esc/zemin: işlem yok, odak düğmeye); iki tık yedek kalır */
   function ikiTik(metin,etiket,isle,o){
     var b=el('button','btn btn-cizgi btn-kucuk',metin);b.type='button';b.setAttribute('aria-label',etiket);b.setAttribute('data-odak-anahtar',etiket);
+    if(o&&(o.tehlike||o.tamam==='Kaldır'))b.setAttribute('data-ck-perf-disla','');
     function geri(){b.removeAttribute('data-onay');b.textContent=metin;b.setAttribute('aria-label',etiket)}
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
     b.addEventListener('click',function(){
@@ -407,7 +411,7 @@ window.smcAdminBasla=function(api){
      ("Form kaydı silinsin mi?"); yoksa iki tık: ilki "Emin misin?"e döner, ikincisi siler; odak düğmeden çıkarsa eski haline döner
      (süre sınırı yok, Faz 4). Silinen satır tablodan çıkar, odak sonraki satırın Sil düğmesine. */
   function formSilDugme(r){
-    var b=el('button','btn btn-cizgi btn-kucuk','Sil');b.type='button';
+    var b=el('button','btn btn-cizgi btn-kucuk','Sil');b.type='button';b.setAttribute('data-ck-perf-disla','');
     var etiket='Form kaydını sil: '+zaman(r.created_at)+' '+r.site;b.setAttribute('aria-label',etiket);
     function geri(){b.removeAttribute('data-onay');b.textContent='Sil';b.setAttribute('aria-label',etiket)}
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
@@ -479,13 +483,20 @@ window.smcAdminBasla=function(api){
   $$('[data-daha]').forEach(function(b){b.addEventListener('click',function(){if(!bosMu(b))bolumYukle(b.getAttribute('data-daha'),true,b)})});
 
   /* ---- sekmeler ---- */
+  /* Faz 9 B-4: art arda sekme/filtre değişimleri tek rAF'te çizilir (son seçilen kazanır); yükleme isteği aynı karede başlar */
+  var sekmeKare=0,sekmeSon='';
   function sekmeAc(ad){
-    $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==ad});
-    bildir('');
-    if(ad==='ozet'&&!yuklendi.ozet)ozetYukle(false);
-    else if(ad!=='ozet'&&!yuklendi[ad])bolumYukle(ad,false,null);
+    sekmeSon=ad;if(sekmeKare)return;
+    sekmeKare=requestAnimationFrame(function(){sekmeKare=0;var a=sekmeSon;
+      $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==a});
+      bildir('');
+      if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
+      else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
+    });
   }
   $$('input[name="sekme"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)sekmeAc(r.value)})});
+  /* Faz 9 B-3: admin liste filtresi (sekme seçimi) kit INP ölçüm hedefi: ilk seçili olmayan seçeneğin etiketi */
+  (function(){var fr=$('input[name="sekme"]:not(:checked)');if(!fr)return;var lb=$('label[for="'+fr.id+'"]');(lb||fr).setAttribute('data-ck-perf','filtre')})();
 
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
