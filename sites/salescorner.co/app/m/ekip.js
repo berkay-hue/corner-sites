@@ -2,6 +2,10 @@
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
 const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, odakVer, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
+// Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
+// ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
+// odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 const DAVET_NEDEN = {
   gecersiz: ["err", "Bu davet geçersiz ya da süresi dolmuş. Ekip sahibinden yeni bir davet isteyin.", true],
   kendi: ["err", "Bu davet sizin ekibinize ait; kendi davetinizi kabul edemezsiniz.", true],
@@ -151,9 +155,8 @@ async function klasorYukle() {
   o.yuk = false;
   if (o !== C.KLASOR) return;
   klasorCiz();
-  // Tur 31 B15: hata çizimi "Tekrar dene"yi yeniden kurar; odak kaybolduysa (BODY / kopmuş düğüm) yeni "Tekrar dene"ye, yoksa hata başlığına
-  const ae = document.activeElement;
-  if (o.err && (!ae || ae === document.body || !ae.isConnected)) odakVer(["#klasor-ic .hk [data-klasor-yenile]", "#klasor-ic .hk-t"]);
+  // Tur 31 B15 + Tur 32 B9: odak kaybolduysa yeni "Tekrar dene"ye; rota değişimiyle gelindiyse (odak #bar-t) hata başlığına
+  if (o.err) hataOdak("#klasor-ic .hk-t", "#klasor-ic .hk [data-klasor-yenile]");
 }
 function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && C.route === "klasor") { htmlYaz(el, klasorIc()); klasorBirincil(); } }
 // T16 P2: Aç/Kapat yalnız ilgili satırları günceller; tetikleyici düğme yerinde kalır (odak düğmede, aria-expanded aynı düğümde değişir).
@@ -317,7 +320,7 @@ async function ekipYukle() {
   try { const r = await erpc("app_ekip_liste"); o.v = r && typeof r === "object" ? r : null; if (!o.v) throw new Error("gecersiz_yanit"); }
   catch (e) { o.v = null; o.err = ekErr(e, "Ekip bilgisi yüklenemedi. Biraz sonra tekrar deneyin."); }
   o.yuk = false;
-  if (o === C.EKIP) ekipCiz();
+  if (o === C.EKIP) { ekipCiz(); if (o.err) hataOdak("#ekip-bolum .hk-t", "#ekip-bolum .hk [data-ekip-yenile]"); }
 }
 function ekipCiz() {
   const el = document.getElementById("ekip-bolum");

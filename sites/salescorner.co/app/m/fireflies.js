@@ -1,7 +1,11 @@
 // Sales Corner paneli · "fireflies" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, MOD, S, api, bindFfKey, durum, esc, ffConnect, fmtDT, formAlt, gate, hataKutu, ic, mad, ph, render, setMsg, shell, sk, startSync, toolShell, trKaynak } = C;
+const { JOBS, MOD, S, api, bindFfKey, durum, esc, ffConnect, fmtDT, formAlt, gate, hataKutu, ic, mad, ph, render, setMsg, shell, sk, startSync, toolShell, trKaynak, odakVer } = C;
+// Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
+// ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
+// odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 async function loadFF(force) {
   if (C.FF.list && !force) return;
   C.FF.err = ""; C.FF.errKod = ""; C.FF.list = null;
@@ -15,6 +19,7 @@ function pageFireflies() {
     shell(`${ph(mad("fireflies"), esc(MOD.fireflies.d))}${gate("fireflies")}${ffConnect()}`);
     return bindFfKey(render);
   }
+  const hkT = document.activeElement?.matches?.(".hk-t"); // Tur 32 B9: yeniden çizim hata başlığındaki odağı koparırsa yeni başlığa döner
   const fmtDur = d => (d ? `${Math.round(Number(d))} dk` : "");
   const ffMeta = t => `${fmtDT(t.date)}${t.duration ? " · " + fmtDur(t.duration) : ""}${t.participants?.length ? ` · ${t.participants.length} katılımcı` : ""}`; // Tur 27: kesilen meta satırının tam metni title'da
   const items = C.FF.list === null ? sk(4, { s: true, sr: "Görüşmeler yükleniyor…", cls: "isk-ff" })
@@ -28,8 +33,9 @@ function pageFireflies() {
     <div id="m"></div>
     ${formAlt("fireflies", `<button class="btn btn-p btn-w" type="submit"${C.FF.sel ? "" : " disabled"}>Seçili toplantıyı analiz et</button>`)}
   </form>`, "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası.");
+  if (hkT && C.FF.err) hataOdak("#app .hk-t");
   const f = document.getElementById("f");
-  document.getElementById("ffr").onclick = async () => { C.FF.list = null; render(); await loadFF(true); if (C.route === "fireflies") render(); };
+  document.getElementById("ffr").onclick = async () => { C.FF.list = null; render(); await loadFF(true); if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t", "#app .hk [data-ff-yenile]"); } };
   const ffy = document.querySelector("[data-ff-yenile]");
   if (ffy) ffy.onclick = () => document.getElementById("ffr").click();
   f.querySelectorAll("[data-ff]").forEach(x => (x.onclick = () => {
@@ -44,7 +50,7 @@ function pageFireflies() {
     if (!t) return setMsg("m", "err", "Önce bir toplantı seçin.");
     startSync("fireflies", "/api/app/fireflies/analiz", { id: t.id }, t.title || "Toplantı");
   };
-  if (C.FF.list === null) loadFF().then(() => { if (C.route === "fireflies") render(); });
+  if (C.FF.list === null) loadFF().then(() => { if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t", "#app .hk [data-ff-yenile]"); } });
 }
 return { pageFireflies };
 }

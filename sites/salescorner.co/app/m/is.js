@@ -4,7 +4,7 @@
 // C: çekirdeğin paylaşılan bağları. Değişen çekirdek durumu (route, GECMIS, GM_*, BRF_SEKME, FF) C.<ad> ile okunur/yazılır.
 // Kurulunca dışa açılanlar C'ye de yazılır: bu modüle bağlı modüller (MOD_BAG) aynı adları C'den alır.
 export default function kur(C) {
-const { $app, S, ic, MOD, mad, kAd, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisKaydet, gecmisListe, panelGecmis, poll, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR } = C;
+const { $app, S, ic, MOD, mad, kAd, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisKaydet, gecmisListe, panelGecmis, poll, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR, odakVer } = C;
 function formDoldur(k, v, n = 0) {
   const f = document.getElementById("f");
   if (C.route !== k) return;
@@ -17,6 +17,10 @@ function formDoldur(k, v, n = 0) {
   }
   f.querySelector("[type=submit]")?.focus();
 }
+// Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
+// ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
+// odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 function gecmisKutu(k) {
   const v = k === "takip" && C.GM_TK ? `<div class="gm-v">
     <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", C.GM_TK.baslik) || mad("takip"))}</span><span class="rw-m" title="${esc(fmtDT(C.GM_TK.olusturma))}">${esc(fmtDT(C.GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
@@ -55,7 +59,7 @@ async function gecmisYukle(k) {
   if (C.route !== k || C.GECMIS[k] !== c || document.getElementById("gecmis") !== box) return;
   const el = box.querySelector("[data-gm-list]");
   // Tur 22: yenilemede iskelet kısa olduğundan sayfa kısalıp kaydırma kıstırılıyordu; liste yüksekliği yenileme süresince korunur (tık işleyicisi), sonuçla kalkar
-  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); }
+  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t", "#gecmis [data-gm-list] .hk [data-gecmis-yenile]"); }
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
   if (!c.err && c.list.length && !C.GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && C.BRF_SEKME === "toplu")) {
     C.GM_OTO[k] = true;

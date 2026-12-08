@@ -1,7 +1,11 @@
 // Sales Corner paneli · "paylas" modülü (paylaşım bağlantısı oluşturma/kapatma, paylaşılan çıktılar listesi). app.js araç sonucu ya da Hesabım ilk açılırken import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlEkle, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast } = C;
+const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlEkle, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast, odakVer } = C;
+// Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
+// ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
+// odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 function paySec(k) {
   const j = JOBS[k];
   if (!j || j.state !== "done" || !PAY_MD[k]) return "";
@@ -107,7 +111,7 @@ async function payYukle() {
   try { const r = await rpc("app_cikti_listem"); o.list = Array.isArray(r) ? r : []; }
   catch (e) { o.list = null; const t = payErr(e); o.err = /^Paylaşım şu an/.test(t) || /^Bu paylaşım/.test(t) ? "Paylaşılan çıktılar yüklenemedi. Biraz sonra tekrar deneyin." : t; }
   o.yuk = false;
-  if (o === C.PAY) payCiz();
+  if (o === C.PAY) { payCiz(); if (o.err) hataOdak("#pay-bolum .hk-t", "#pay-bolum .hk [data-pay-yenile]"); }
 }
 function payCiz() { const el = document.getElementById("pay-bolum"); if (el) htmlYaz(el, payBolum(), "dis"); }
 async function payKapat(id, btn) {

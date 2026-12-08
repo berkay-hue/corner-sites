@@ -1,7 +1,11 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, alanKutuHata } = C;
+const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, alanKutuHata, odakVer } = C;
+// Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
+// ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
+// odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 // ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
 let TK = { list: null, err: "", kod: "", edit: null, sil: "", run: {} };
 // Geri alınabilir silmede sunucuya henüz gitmemiş kayıtlar: liste bu arada yeniden yüklenirse satır geri gelmesin
@@ -305,7 +309,7 @@ function pageTakip() {
       return;
     }
     if (el.hasAttribute("data-tk-new")) { TK.edit = { id: null }; TK.sil = ""; render(); document.getElementById("tkfirma")?.focus(); }
-    else if (el.hasAttribute("data-tk-yenile")) { TK.list = null; render(); await loadTK(); if (C.route === "takip") render(); }
+    else if (el.hasAttribute("data-tk-yenile")) { TK.list = null; render(); await loadTK(); if (C.route === "takip") { render(); if (TK.err) hataOdak("#app .hk-t", "#app .hk [data-tk-yenile]"); } }
     else if (el.hasAttribute("data-tk-edit") && t) { TK.edit = t; TK.sil = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else if (el.hasAttribute("data-tk-sil") && t) tkSil(t, el);
     else if (el.hasAttribute("data-tk-silno")) { TK.sil = ""; render(); }
@@ -424,7 +428,7 @@ function pageTakip() {
     if (FY.alan.odak) { FY.alan.odak = false; fa.focus(); }
     fa.addEventListener("input", () => { FY.alan = null; fa.removeAttribute("aria-invalid"); fa.removeAttribute("aria-describedby"); document.getElementById(`${fa.id}-hata`)?.remove(); }, { once: true });
   }
-  if (TK.list === null && !TK.err) loadTK().then(() => { if (C.route === "takip") render(); });
+  if (TK.list === null && !TK.err) loadTK().then(() => { if (C.route === "takip") { render(); if (TK.err) hataOdak("#app .hk-t", "#app .hk [data-tk-yenile]"); } });
 }
 
 return { pageTakip, tkSonuc, sifirla() { TK = { list: null, err: "", kod: "", edit: null, sil: "", run: {} }; } };
