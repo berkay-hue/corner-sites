@@ -75,7 +75,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f7", "studyo-kabuk.js": "f7", "studyo-araclar.js": "c3", "studyo-araclar.css": "f7", "studyo-kurgu.js": "f7", "studyo-medya.js": "ap9", "studyo-motor.js": "f7",
     "studyo-blog.js": "f7", "studyo-linkedin.js": "f7", "smc-ses.js": "f7", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f7", "ust-hesap.js": "f7", "studyo-hesap.css": "f7",
+    "smc-hesap.js": "f8", "ust-hesap.js": "f7", "studyo-hesap.css": "f7",
     "panel.css": "f7", "studyo-kuyruk.css": "f7", "studyo-linkedin.css": "f7", "theme.js": "f7", "smc-admin.css": "f7",
   };
   const sayi = {};

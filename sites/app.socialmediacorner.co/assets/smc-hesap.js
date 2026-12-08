@@ -306,15 +306,7 @@ function epostaBak(i){var v=i.value.trim();hataYaz(i,!v?'E-postanı yaz.':(EPOST
 function ilkHata(f){var x=$('[aria-invalid="true"]',f);if(x)x.focus();return !x}
 function btn(cls,tr,p,f){var b=el('button','btn '+cls,t(tr,p),{type:'button'});if(f)b.addEventListener('click',function(){if(!bosMu(b))f(b)});return b}
 
-/* ---- tema, dil, ÖRNEK bağlantıları ---- */
-function temaKur(){
-  var b=$('#tema');if(!b)return;
-  function etkin(){return (window.ckTema&&ckTema.koyuMu(document.documentElement.getAttribute('data-tema-secim'))?'dark':'light')}
-  function yaz(){var k=etkin()==='dark',m=k?(dil==='en'?'Switch to light theme':'Açık temaya geç'):(dil==='en'?'Switch to dark theme':'Koyu temaya geç');b.removeAttribute('aria-pressed');b.setAttribute('data-tema-etkin',k?'dark':'light');b.setAttribute('aria-label',m);b.setAttribute('title',m)}
-  b.addEventListener('click',function(){if(window.ckTema)ckTema.kaydet(etkin()==='dark'?'acik':'koyu')});
-  document.addEventListener('ck-tema',yaz); /* kayıt kit tema-boot'ta (ck_tema) */
-  yaz();
-}
+/* ---- dil, ÖRNEK bağlantıları (tema seçimi kit .ck-seg[data-ck-tema] ile, bilesenler.js) ---- */
 function dilKur(){$$('a[hreflang]').forEach(function(a){a.addEventListener('click',function(){try{localStorage.setItem('smc-dil',a.getAttribute('hreflang'))}catch(e){}})})}
 function ornekKur(){
   var b=$('.bant');if(b)b.hidden=false;
@@ -1197,7 +1189,7 @@ function acikBasla(){
     if(SAYFA==='kayit')tsYukle();
   })})();
 }
-temaKur();dilKur();dlgKur();formOrtak();hataTekrarKur();
+dilKur();dlgKur();formOrtak();hataTekrarKur();
 if(ORNEK)ornekKur();
 girisKur();kayitKur();sifreKur();yeniKur();cikisKur();indirKur();kurulumKur();baglarKur();gecmisKur();ayarKur();epostaKur();
 notAl();
