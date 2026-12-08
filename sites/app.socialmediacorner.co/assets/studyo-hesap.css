@@ -364,6 +364,8 @@ body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabind
 
 /* 6) otomatik blog: geniş ekranda siteler ve yazı listeleri iki sütun; formlar okunur genişlikte */
 .st-icerik .cms-form,.st-icerik .cms-plan-kilit{max-width:var(--orta-en)}
+/* Faz 11 B5: plan kilidi .ck-kilitli ile aynı dil — soluk değil; ayrı yüzey + kesikli ince kenar (forced-colors: --disabled-alan=Canvas) */
+.st-icerik .cms-plan-kilit{border:1px dashed var(--line);background:var(--disabled-alan,var(--sunken))}
 @media (min-width:1200px){
   .st-icerik .cms-siteler{grid-template-columns:repeat(auto-fit,minmax(var(--s-px420),1fr));align-items:start}
   .st-icerik .cms-yazi-liste{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -379,8 +381,14 @@ body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabind
   .bag{min-width:var(--hedef,var(--dokunma))}
   .alt-ic .bag{justify-content:center;min-height:var(--hedef,var(--dokunma))}
 }
-/* ==== Faz 7 B4: metin aralığı (WCAG 1.4.12) — sayaç satırı dar ekranda alta sarar, ipucu kırpılmaz ==== */
-@media (max-width:1023px),(pointer:coarse){
+/* ==== Faz 7 B4 → Faz 11 B5: metin aralığı (WCAG 1.4.12) — sayaç satırı içerik dar (<720) ya da dokunmatikte alta sarar, ipucu kırpılmaz.
+   Ölçü pencere değil içerik genişliği (container hs; smc-hesap.css ile aynı ad); .alan-alt yalnız Kurulum, Blog otomatik ve Chatbot formlarında. ==== */
+body:is([data-sayfa="kurulum"],[data-sayfa="blog-otomatik"],[data-sayfa="chatbot"]) .st-icerik{container:hs/inline-size}
+@media (pointer:coarse){
+  .alan-alt{flex-wrap:wrap;row-gap:var(--s0)}
+  .alan-alt>.sayac{margin-left:auto}
+}
+@container hs (max-width:719.98px){
   .alan-alt{flex-wrap:wrap;row-gap:var(--s0)}
   .alan-alt>.sayac{margin-left:auto}
 }

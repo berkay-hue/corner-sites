@@ -205,6 +205,8 @@ var RMESAJ={
   lengthen:[T('Uzatılıyor…','Lengthening…'),T('Uzatıldı.','Lengthened.')],
   tone:[T('Ton değiştiriliyor…','Changing the tone…'),T('Ton değişti.','Tone changed.')]
 };
+/* Faz 11 C4: sunucu hatası (5xx ya da tanınmayan yanıt) metne "(Kod: 503)" ekler; ağ hatası (status yok) kodsuz */
+function kodla(m,h){var H=window.ckHata,k=h&&h.status|0;if(!m||!(k>=500||(k>0&&(!h.kod||h.kod==='genel'))))return m;return H&&H.metin?H.metin(k,m):m+T(' (Kod: ',' (Code: ')+k+')'}
 function refineHata(h){
   var k=h&&h.kod;
   if(k==='login_required')return S.DUVAR.giris.b;
@@ -242,7 +244,7 @@ function refine(op,ton,btn){
     st.acik=true;govdeYaz();olcuYaz();geriYaz();tonYaz();
     not(RMESAJ[op][1]+' '+T('İstersen geri alabilirsin.','You can undo it if you like.'),'ok');S.durum(RMESAJ[op][1]);
     if(btn&&btn.focus)btn.focus();
-  },function(h){arMesgul(false);var m=refineHata(h||{});not(m,'hata');S.durum(m)});
+  },function(h){arMesgul(false);var m=kodla(refineHata(h||{}),h);not(m,'hata');S.durum(m)});
 }
 function tonYaz(){var cur=st.ton||(st.q&&st.q.tone)||'samimi';$$('#li-tm [data-ton]').forEach(function(b){b.setAttribute('aria-current',b.getAttribute('data-ton')===cur?'true':'false')})}
 
@@ -321,7 +323,7 @@ function gBasla(konu){
   S.stokOtomatik(konu,{yon:'landscape',ac:ac}).then(function(r){
     if(no!==g.no)return;g.ac=null;
     var a=r&&r.photos||[];
-    if(!a.length){g.dr='hata';g.hata=r&&r.hata||'';g.kod=r&&r.kod||'genel';g.kapsam=r&&r.scope||'';gYaz();S.durum(T('Görsel eklenemedi.','No image was added.'));return}
+    if(!a.length){g.dr='hata';g.hata=r&&r.hata?kodla(r.hata,r):'';g.kod=r&&r.kod||'genel';g.kapsam=r&&r.scope||'';gYaz();S.durum(T('Görsel eklenemedi.','No image was added.'));return}
     g.ds=g.tek?a.slice(0,1):a;g.i=0;gHarca(no);
   });
 }
@@ -689,10 +691,15 @@ function ekSecTik(b){
   var id=b.getAttribute('data-ek-id');if(!SAF.ekIdGecerli(id))return;
   ekGetir(id).then(function(k){if(k)ekBagla(k);else{ekDlgNot(T('Dosya bu tarayıcıda bulunamadı.','The file wasn’t found in this browser.'),'hata');listeYaz()}});
 }
-/* silme iki adımlı: ilk tıklama onay ister, ikincisi dosyayı tarayıcıdan kaldırır ve ekli olduğu taslaklardan çıkarır */
-function ekSilTik(b){
-  var id=b.getAttribute('data-ek-sil'),dl=$('#li-ek-dlg');if(!SAF.ekIdGecerli(id))return;
-  if(b.getAttribute('data-onay')!=='1'){
+/* silme onaylı: kit onay diyaloğu (ckOdak.onayDialog, Faz 11 C3; odak düğmeye döner); kit yoksa eski iki tık (ilk tık onay ister, ikincisi siler).
+   Silinen dosya tarayıcıdan kalkar ve ekli olduğu taslaklardan çıkarılır */
+function ekSilTik(b,onayli){
+  var id=b.getAttribute('data-ek-sil'),dl=$('#li-ek-dlg'),O=window.ckOdak;if(!SAF.ekIdGecerli(id))return;
+  if(!onayli&&O&&O.onayDialog&&window.ck&&window.ck.onayla){
+    O.onayDialog({baslik:T('Dosya silinsin mi?','Delete the file?'),metin:T('Dosya bu tarayıcıdan kalkar.','The file is removed from this browser.'),tamam:T('Sil','Delete'),iptal:T('Vazgeç','Cancel'),tehlike:true,donus:b})
+      .then(function(ok){if(ok&&b.isConnected)ekSilTik(b,true)});return;
+  }
+  if(!onayli&&b.getAttribute('data-onay')!=='1'){
     $$('[data-ek-sil][data-onay]',dl).forEach(function(x){x.removeAttribute('data-onay')});
     b.setAttribute('data-onay','1');
     ekDlgNot(T('Silmek için aynı düğmeye bir kez daha bas. Dosya bu tarayıcıdan kalkar.','Press the same button once more to delete. The file is removed from this browser.'),'uyari');return;

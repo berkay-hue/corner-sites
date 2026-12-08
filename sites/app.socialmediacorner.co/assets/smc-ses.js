@@ -196,7 +196,7 @@ function hesabaYaz(p){
   var or=[];if(p.sample)or.push(p.sample.slice(0,VMAX.sample));v.samples.forEach(function(x){if(or.indexOf(x)<0)or.push(x)});g.samples=or.slice(0,VMAX.samples);
   var ys=[];p.banned.concat(v.banned).forEach(function(x){x=String(x).replace(/[|\n\r\u0085\u2028\u2029]/g,' ').trim().toLocaleLowerCase('tr');if(x&&x.length<=VMAX.word&&ys.indexOf(x)<0)ys.push(x)});g.banned=ys.slice(0,VMAX.banned);
   return sesIstek('PUT',g).then(function(r){
-    if(r.s!==200)return false;
+    if(r.s!==200){hesap.sonKod=r.s;return false}hesap.sonKod=null;
     hesap.voice=sesTemiz(r.j&&typeof r.j==='object'&&r.j.voice?r.j.voice:g);return true;
   });
 }
@@ -371,7 +371,11 @@ function secimKur(){
       var dl=$('#ses');if(dl&&(dl.open||dl.hasAttribute('open')))return;/* doğrulama hatası: dialog açık kalır, kayıt yok */
       var p=oku();if(!p||!(dolu(p)||p.sector))return;
       secimYaz({tur:'yerel',id:null});secDoldur();secUygula();
-      hesabaYaz(p).then(function(ok){if(ok)secDoldur()}).catch(function(){});
+      var deneyecek=hesap.durum==='acik';hesap.sonKod=null;
+      /* Faz 11 C4: hesaba yazılamazsa sessiz kalmaz; yerel kayıt durur, sunucu/ağ hatası ckHata ile "(Kod: 503)" */
+      hesabaYaz(p).then(function(ok){if(ok){secDoldur();return}if(!deneyecek||hesap.sonKod==null||!API.notYaz)return;
+        var m=T('Hesabına kaydedilemedi; bu tarayıcıda kaydedildi.','Couldn’t save to your account; saved in this browser.'),H=window.ckHata,k=hesap.sonKod;
+        API.notYaz(H&&H.metin?H.metin(k,m,EN?'en':'tr'):(k>0?m+T(' (Kod: ',' (Code: ')+k+')':m),'uyari')}).catch(function(){});
     },0);
   });
   var evet=$('#ses-sil-evet');if(evet)evet.addEventListener('click',function(){setTimeout(function(){secDoldur();secUygula()},0)});

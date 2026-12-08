@@ -905,7 +905,7 @@ function gorselSecim(fs,ayar){
     if(x==='hata')return hakHataMetni();
     return T('Plan bilgisi alınıyor…','Checking your plan…');
   }
-  function bag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;return a}
+  function bag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;a.setAttribute('data-ck-yukselt','');return a} /* Faz 11: sayfadaki tek yükseltme çağrısı; ckKilit ikinci .ck-yukselt eklemez */
   function notYaz(){if(not)koruK(not.parentNode,notYaz0)}
   function notYaz0(){var x=stokDurum(),kl=stokDenemeKalan();not.textContent='';hakTekrarKoy(not,x==='hata'&&!harcaP?guncelle:null);
     if(harcaP){not.textContent=MESGUL;return}

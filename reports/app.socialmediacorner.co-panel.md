@@ -1002,3 +1002,62 @@ node --check temiz · form-worker 940/940 · lint 32/1 (main ile aynı) · style
 6. smc-hesap.js EN: "Something went wrong. Try again in a little while." · "We couldn’t process the request. Check what you entered and try again." · "The draft couldn’t be deleted and is back in the list."
 7. studyo-linkedin.js: "Dosya hazırlanamadı. Tekrar dene; olmazsa medyayı kaldırıp yeniden ekle." / "The file couldn’t be prepared. Try again; if it still fails, remove the media and attach it again."
 8. studyo-linkedin.js: "Dosya eklenemedi. Tekrar dene." / "The file couldn’t be added. Try again."
+
+## Faz 11 — Kod bölme, gerçek diyaloglar, yönetim filtre gecikmesi, küçük engeller (2026-12-09)
+
+Kaynak: Sales tur 29 (#772).
+
+### Yapılanlar
+- **Kod bölme:** 6 yeni tembel modül eklendi: `hesap-ayar.js`, `hesap-giris.js`, `hesap-kurulum.js`, `kurgu-degis.js`, `kurgu-ses-ui.js`, `palet-veri.js`. Her biri gerektiğinde tek istekle yüklenir. Yükleme başarısız olursa "Bu bölüm yüklenemedi. (Kod: module_load)" ve "Tekrar dene" çıkar; tekrar denemesi önbelleği atlar (`&r=n`).
+- **Ortak yardımcılar (`panel.js`):** `ckDiyalog`, `ckKilit`, `ckErtele`, `ckModulHata`, `--toast-h` ölçümü.
+- **Gerçek diyaloglar (`<dialog>`):** Yönetim "Plan ata" ve "Ek hak", cms "Şimdi paylaş" ve "Yazı atla" onayları, LinkedIn dosya silme. Hepsinde odak tuzağı, inert arka plan, Esc, Vazgeç ve odak dönüşü var. 390 px'te alt sayfa, 1280 px'te ortada açılır.
+- **Yönetim filtre/sekme gecikmesi:** 10 hızlı tıklamada çizim sayısı 3'ten 1'e indi, `aria-busy` işaretleniyor, fazladan istek kalktı. Sekme geçişinde INP yaklaşık 184 ms'den 48 ms'ye düştü.
+- **Küçük engeller:**
+  - `--disabled-alan` (açık #ebebef, koyu #0c0c0e, kesikli kenar)
+  - toast ile çerez bandı artık çakışmıyor (48 px → 0 px)
+  - 768–1023 px arasında container query ile 2 sütun
+  - tooltip taşması 0
+
+### Ölçüm (390 px, 5 tekrar medyanı, iki sıra)
+- LCP farkı (dal − main):
+  - genel: −56 / +108
+  - video: −24 / −16
+  - kuyruk: −20 / −12
+  - ayarlar: +52 / +52
+- Hepsi +150 ms kuralının içinde.
+- CLS 0 / 0.
+- Kullanılmayan JS (main → dal):
+
+  | Sayfa | Main | Dal |
+  |---|---|---|
+  | genel-bakis | %48,6 (255 KB) | %47,1 (225 KB) |
+  | video | %59,3 (559 KB) | %56,4 (505 KB) |
+  | ayarlar | %48,7 (255 KB) | %46,6 (233 KB) |
+  | kuyruk | %59,8 (394 KB) | %60,2 (382 KB) |
+
+  Kuyrukta oran 0,4 puan arttı, ama kullanılmayan miktar 5 KB azaldı.
+- ≤%35 hedefine ulaşılamıyor: kit salt okunur ve Meta incelemesi nedeniyle kilitli kod var.
+
+### Kapılar
+- lint 32/1/13 (main ile aynı)
+- testler 940/940
+- sayfa denetimi 11 sayfada main ile aynı
+- `confirm(` / `style=` / ham hex / yeni dış adres yok
+- CSP ve kit değişmedi
+
+### Kapsam dışı / açık
+- 7 smc-tema yazıcısı ckTema'ya taşınmadı.
+- video@320'de `st-yuzey` taşması (main'de de var).
+- Denetçinin cms "birincil" sonucu headless sekme gizlenmesinden kaynaklanıyor; düzeltme kitte, `bringToFront` ile yapılmalı.
+- Komut paleti hatası her basışta ayrı toast açıyor; birleştirilebilir.
+- Meta App Review akışları (IG/TikTok yayınla/bağlan, IG_ONIZLEME, gecmisSec, TikTok) değişmedi.
+
+### ONAY LİSTESİ (TR / EN)
+1. "Bu bölüm yüklenemedi." / "This section couldn't load." (+ " (Kod: module_load)") — panel.js, smc-hesap.js, palet.js
+2. "Bu özellik planına dahil değil." / "This feature isn't included in your plan." — panel.js (ckKilit). "Planını yükselt" hedefi (Planlar sayfası mı, iletişim formu mu) Berkay'ın kararı.
+3. "Komut paleti yüklenemedi." / "Command palette couldn't load." — ust-hesap.js
+4. "Hesabına kaydedilemedi; bu tarayıcıda kaydedildi." / "Couldn't save to your account; saved in this browser." — smc-ses.js
+5. "Dosya silinsin mi?" / "Delete the file?" — studyo-linkedin.js
+6. "Şimdi paylaşılsın mı?" / "Post it now?" + "Evet, şimdi paylaş" / "Yes, publish now" — cms.js
+7. "Yazı atlansın mı?" / "Skip this post?" + "Evet, atla" / "Yes, skip" — cms.js
+8. "Vazgeç" / "Cancel" (diyalog iptal) — cms.js

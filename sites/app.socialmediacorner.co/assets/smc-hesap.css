@@ -222,7 +222,7 @@ body[data-sayfa="kurulum"] .st-icerik .secim-sira{gap:var(--s1b)}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim label{min-height:var(--kontrol);padding:0 var(--s3);border:1px solid var(--edge);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);font:var(--t-13);font-weight:var(--ck-fw-orta)}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:hover+label{background:var(--yuzey-hover)}
 body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:checked+label{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--accent-strong);font-weight:var(--ck-fw-kalin)}
-body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:disabled+label{opacity:.5;cursor:not-allowed}
+body[data-sayfa="kurulum"] .st-icerik .secim-sira .secim input:disabled+label{background:var(--disabled-alan,var(--sunken));border-style:dashed;color:var(--ink2);cursor:not-allowed}
 body[data-sayfa="kurulum"] .st-icerik .ornek-alan+.ornek-alan{padding-top:0;border-top:0}
 body[data-sayfa="kurulum"] .st-icerik #f-kurulum>.form>.bildirim{margin-top:calc(0px - var(--s1))}
 body[data-sayfa="kurulum"] .st-icerik .sira{max-width:var(--s-px420)}
@@ -271,10 +271,22 @@ body[data-sayfa="kurulum"] .st-icerik #kelime-ekle:hover{background:var(--yuzey-
   body[data-sayfa="kurulum"] .st-icerik .ozet .dokum{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Faz 7 B4: metin aralığı (WCAG 1.4.12) — dar ekran ya da dokunmatikte metin kırpılmaz, sarar.
-   Masaüstü ince imleçte (≥1024) önizleme kısaltması + "Tamamını göster" aynı kalır. kisaOlc() taşma yoksa düğmeyi gizler.
-   İkinci seçici Sık yoğunluk kuralını (:root[data-yogunluk]) aynı özgüllükte, sonra gelerek ezer. */
-@media (max-width:1023px),(pointer:coarse){
+/* Faz 7 B4 → Faz 11 B4: metin aralığı (WCAG 1.4.12) — içerik alanı dar (<720) ya da dokunmatikte metin kırpılmaz, sarar.
+   İçerik ≥720 ve ince imleçte önizleme kısaltması + "Tamamını göster" aynı kalır (ölçü pencere değil içerik genişliği: container hs).
+   kisaOlc() taşma yoksa düğmeyi gizler. İkinci seçici Sık yoğunluk kuralını (:root[data-yogunluk]) aynı özgüllükte, sonra gelerek ezer.
+   .st-icerik ızgara öğesi (minmax(0,1fr), inline-size:100%), içinde position:fixed öğe yok → kapsama güvenli. */
+body:is([data-sayfa="gecmis"],[data-sayfa="kurulum"],[data-sayfa="baglantilar"]) .st-icerik{container:hs/inline-size}
+@media (pointer:coarse){
+  body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa,
+  :root[data-yogunluk] body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa{display:block;-webkit-line-clamp:none;max-height:none;overflow:visible;overflow-wrap:anywhere}
+  /* kurulum adım çubuğu: üç nokta yerine satır kırılır */
+  body[data-sayfa="kurulum"] .st-icerik .adimlar{flex-wrap:wrap;row-gap:var(--s1);padding:var(--s1) 0;overflow:visible}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  body[data-sayfa="kurulum"] .st-icerik .adimlar li>span:not(.adim-no){overflow:visible;text-overflow:clip}
+  /* bağlantı kartı: hesap adı, neden ve izin satırı boşluksuz uzun dizgide (e-posta, kullanıcı adı) kart dışına taşmaz */
+  body[data-sayfa="baglantilar"] .st-icerik .bag-kart>p{overflow-wrap:anywhere}
+}
+@container hs (max-width:719.98px){
   body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa,
   :root[data-yogunluk] body[data-sayfa="gecmis"] .st-icerik .kayit .metin.kisa{display:block;-webkit-line-clamp:none;max-height:none;overflow:visible;overflow-wrap:anywhere}
   /* kurulum adım çubuğu: üç nokta yerine satır kırılır */

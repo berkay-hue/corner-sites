@@ -1,10 +1,10 @@
-/* Stüdyo · Kurgu — F2 AI seslendirme bölümü (Faz 9'da studyo-kurgu.js'ten ayrıldı; sesOlustur kurgu'da kalır).
+/* Stüdyo · Kurgu — F2 AI seslendirme bölümü (Faz 9'da studyo-kurgu.js'ten ayrıldı). Faz 11: seslendirme üretimi + "Dinle" tembel kurgu-ses-ui.js modülünde (ctx.sesUI).
    studyo-kurgu.js'ten önce defer yüklenir; kurgu S.kurguSes(ctx) ile çağırır, ctx kapanış durumunu getter/setter ile verir. */
 (function(){'use strict';
 var S=window.Studyo;if(!S)return;
 S.kurguSes=function(ctx){
 var EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,bul=ctx.bul,d=ctx.d,dby=ctx.dby,dk=ctx.dk,dugme=ctx.dugme,el=ctx.el,girisYol=ctx.girisYol,grup=ctx.grup,guncelle=ctx.guncelle,hesapYolu=ctx.hesapYolu,ikon=ctx.ikon,
-ipucuVer=ctx.ipucuVer,oynatYaz=ctx.oynatYaz,pasif=ctx.pasif,pasifMi=ctx.pasifMi,sesOlustur=ctx.sesOlustur,tekil=ctx.tekil;
+ipucuVer=ctx.ipucuVer,pasif=ctx.pasif,pasifMi=ctx.pasifMi,sesOlustur=ctx.sesOlustur,tekil=ctx.tekil;
 var API_T=(function(){var m=d.querySelector('meta[name="api-base"]');return m?String(m.getAttribute('content')||'').replace(/\/+$/,''):''})();
 var TTS_MAX=1500,TTS_ID=/^[a-z]{2}-[A-Z]{2}-[A-Za-z]{2,30}$/,RID_RE=/^[A-Za-z0-9_-]{8,160}\.[A-Za-z0-9_-]{22}$/,RID_OM=24*3600*1000-5*60*1000;
 /* E3: liste sunucudan gelir (dile göre yuvalar); uç yoksa arayüz dilinin iki varsayılan yuvası. Eski kimlikler yeni yuvaya döner. */
@@ -235,51 +235,6 @@ function sesHata(e,i){
   if(k==='ag'||k==='zaman')return T('Seslendirme sunucusuna ulaşılamadı. Bağlantını kontrol edip tekrar dene.','Couldn’t reach the voiceover service. Check your connection and try again.');
   return T('Ses oluşturulamadı. Tekrar dene.','Couldn’t create the audio. Try again.');
 }
-/* tek istek: mp3 → AudioBuffer; dış iptal + 30 sn zaman aşımı */
-function ttsIste(govde,tk,dis){
-  var ac=new AbortController(),zm=false,tm=setTimeout(function(){zm=true;ac.abort()},30000),bag=function(){ac.abort()};
-  if(dis){if(dis.aborted)ac.abort();else dis.addEventListener('abort',bag)}
-  var bit=function(){clearTimeout(tm);if(dis)dis.removeEventListener('abort',bag)};
-  return fetch(API_T+'/gen/tts',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(govde),credentials:'omit',cache:'no-store',signal:ac.signal}).then(function(r){
-    var ct=String(r.headers.get('content-type')||'');
-    if(r.ok&&!/json/i.test(ct)){
-      var rid=String(r.headers.get('x-ses-rid')||''),kh=r.headers.get('x-ses-kalan'),kl=kh!=null&&/^\d+$/.test(kh)?+kh:null;
-      return r.arrayBuffer().then(function(ab){return {ab:ab,rid:RID_RE.test(rid)?rid:'',kalan:kl}});
-    }
-    return r.json().then(function(j){j=j||{};throw {kod:String(j.error||j.hata||'genel'),scope:j.scope,max:j.max,neden:j.neden,kalan:j.kalan,ek_paket:j.ek_paket,plan:j.plan,field:j.field}},function(e){if(e&&e.kod)throw e;throw {kod:'genel'}});
-  },function(){throw {kod:dis&&dis.aborted?'iptal':zm?'zaman':'ag'}}).then(function(x){bit();if(!x||!x.ab||!x.ab.byteLength)throw {kod:'tts_hata'};return sesCoz(x.ab).then(function(b){return {b:b,rid:x.rid,kalan:x.kalan}})},function(e){bit();if(dis&&dis.aborted)throw {kod:'iptal'};throw e});
-}
-function sesCoz(ab){
-  var c=ctx.M.audioContext&&ctx.M.audioContext();
-  if(!c){var O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O)return Promise.reject({kod:'coz'});try{c=new O(1,1,44100)}catch(e){return Promise.reject({kod:'coz'})}}
-  return new Promise(function(res,rej){
-    var ok=function(b){if(b&&b.duration>0)res(b);else rej({kod:'coz'})},no=function(){rej({kod:'coz'})},p;
-    try{p=c.decodeAudioData(ab,ok,no)}catch(e){no();return}
-    if(p&&typeof p.then==='function')p.then(ok,no);
-  });
-}
-function sesSikistir(b,r){
-  try{
-    var sr=b.sampleRate,L=b.length,C=b.numberOfChannels,N=2*Math.round(sr*0.015),H=N/2,D=Math.round(sr*0.008),M2=Math.floor(L/r);
-    if(!(r>1)||L<N*4||!(M2>0))return b;
-    var x0=b.getChannelData(0),w=new Float32Array(N),ws=new Float32Array(M2+N),gi=[],ci=[],i,j,c,k,p,once=0,pos;
-    for(i=0;i<N;i++)w[i]=0.5-0.5*Math.cos(2*Math.PI*i/N); // periyodik Hann: %50 örtüşmede toplam 1
-    for(c=0;c<C;c++){gi.push(b.getChannelData(c));ci.push(new Float32Array(M2+N))}
-    for(k=0;k*H<M2;k++){
-      var ideal=Math.min(L-N,Math.round(k*H*r));pos=ideal;
-      /* önceki çerçevenin doğal devamına (once+H) en çok benzeyen yer, ±8 ms içinde (normalleştirilmiş ilinti, seyrek örnek) */
-      if(k>0){var hd=once+H,en=-Infinity,a0=Math.max(0,ideal-D),a1=Math.min(L-N,ideal+D);
-        for(p=a0;p<=a1;p+=2){var sm=0,e=1e-9;for(j=0;j<H;j+=4){var v=x0[p+j];sm+=x0[hd+j]*v;e+=v*v}sm/=Math.sqrt(e);if(sm>en){en=sm;pos=p}}}
-      var o=k*H;
-      for(c=0;c<C;c++){var xi=gi[c],yo=ci[c];for(j=0;j<N;j++)yo[o+j]+=w[j]*xi[pos+j]}
-      for(j=0;j<N;j++)ws[o+j]+=w[j];
-      once=pos;
-    }
-    var nb;try{nb=new AudioBuffer({length:M2,numberOfChannels:C,sampleRate:sr})}catch(e){var cx=ctx.M.audioContext&&ctx.M.audioContext();if(!cx)return b;nb=cx.createBuffer(C,M2,sr)}
-    for(c=0;c<C;c++){var y=ci[c];for(i=0;i<M2;i++)if(ws[i]>1e-3)y[i]/=ws[i];nb.getChannelData(c).set(y.subarray(0,M2))}
-    return nb.duration>0?nb:b;
-  }catch(e){return b}
-}
 /* ölçülen kelime/sn dile göre cihazda yürüyen ortalama (son ~20 ölçüm; değerler 1,6..3,4). Sunucuya hız ipucu gitmediği
    için yalnız saklanır. Kelime sayımı gen-prompt kelimeSay ile aynı. */
 var KH_ANAHTAR='smc-kelime-hizi';
@@ -308,37 +263,13 @@ function sesTasma(){
   if(top<=ctx.st.hedef+1)return '';
   return T('Seslendirme videodan uzun ('+dk(top)+' / '+dk(ctx.st.hedef)+'). Metni kısaltıp sesi yeniden oluşturabilirsin.','The voiceover is longer than the video ('+dk(top)+' / '+dk(ctx.st.hedef)+'). Shorten the text and create the audio again.');
 }
-/* "Dinle": seçili sesten kısa örnek (bellekte saklanır; ikinci basış durdurur) */
-function sesDinle(){
-  if(!ctx.st||SES.durum!=='acik')return;
-  if(SES.dinleKaynak||SES.dinle){sesDur2();return}
-  var c=sesCtx();if(!c){sesNot(sesHata({kod:'coz'}),'hata');return}
-  var id=ctx.st.ses.id,v=sesBul(id),k='ornek|'+id;
-  var cal=function(b){
-    if(ctx.st&&ctx.st.oynat&&ctx.st.oynat.playing){ctx.st.oynat.pause();oynatYaz()}
-    var src=c.createBufferSource();src.buffer=b;src.connect(c.destination);
-    src.onended=function(){if(SES.dinleKaynak===src){SES.dinleKaynak=null;dinleYaz(false)}};
-    SES.dinleKaynak=src;dinleYaz(true);try{src.start()}catch(e){SES.dinleKaynak=null;dinleYaz(false)}
-  };
-  if(SES.tampon[k]){cal(SES.tampon[k]);return}
-  var tk=S.oturumJeton&&S.oturumJeton();
-  if(!tk){sesNot(sesHata({kod:'login_required'}),'uyari',true);return}
-  var ac=new AbortController();SES.dinle=ac;dinleYaz(true);
-  /* B·4: örnek ücretsiz — metin gönderilmez, sunucu sabit örnek cümleyi okur */
-  ttsIste({ornek:true,ses:id},tk,ac.signal).then(function(o){
-    var b=o.b;
-    if(SES.dinle!==ac)return;SES.dinle=null;SES.tampon[k]=b;if(ctx.st&&ctx.st.ses.id===id)cal(b);else dinleYaz(false);
-  },function(e){
-    if(SES.dinle!==ac)return;SES.dinle=null;dinleYaz(false);if(e&&e.kod==='iptal')return;
-    if(e&&e.kod==='tts_kapali'){SES.durum='kapali';ctx.st.ses.acik=false;guncelle()}
-    sesNot(sesHata(e),sesBag(e)?'uyari':'hata',sesBag(e));
-  });
-}
 function sesDur2(){
   if(SES.dinleKaynak){var s=SES.dinleKaynak;SES.dinleKaynak=null;try{s.stop()}catch(e){}}
   if(SES.dinle){var a=SES.dinle;SES.dinle=null;try{a.abort()}catch(e){}}
   dinleYaz(false);
 }
+/* "Dinle": çalıyorsa durdur; değilse ses bağlamı jest içinde açılır, örnek tembel modülde çalınır. */
+function sesDinle(){if(!ctx.st||SES.durum!=='acik')return;if(SES.dinleKaynak||SES.dinle){sesDur2();return}sesCtx();ctx.sesUI('sesDinle')}
 function dinleYaz(x){
   var q=ctx.R.sesHizli;if(q){q.textContent='';q.appendChild(ikon(x?'dur':'oynat',x?'':'ikon-dolu'));q.appendChild(el('span',null,x?T('Durdur','Stop'):T('Dinle','Listen')));q.setAttribute('aria-pressed',x?'true':'false')}
   var b=ctx.R.sesDinle;if(!b)return;b.textContent='';b.appendChild(ikon(x?'dur':'oynat',x?'':'ikon-dolu'));b.appendChild(el('span',null,x?T('Durdur','Stop'):T('Dinle (ücretsiz)','Listen (free)')));
@@ -355,7 +286,7 @@ function sesKartKur(){
 }
 return {get RID_OM(){return RID_OM},set RID_OM(v){RID_OM=v},get RID_RE(){return RID_RE},set RID_RE(v){RID_RE=v},get SES(){return SES},set SES(v){SES=v},get SES_ALIAS(){return SES_ALIAS},set SES_ALIAS(v){SES_ALIAS=v},
 get TTS_ID(){return TTS_ID},set TTS_ID(v){TTS_ID=v},ridGecerli:ridGecerli,sesBag:sesBag,sesBuda:sesBuda,sesBul:sesBul,sesCtx:sesCtx,sesDili:sesDili,sesDur:sesDur,sesDur2:sesDur2,sesEksik:sesEksik,sesHakBilgi:sesHakBilgi,
-sesHakYaz:sesHakYaz,sesHata:sesHata,sesHizKaydet:sesHizKaydet,sesIlerle:sesIlerle,sesKalanYaz:sesKalanYaz,sesKartKur:sesKartKur,sesMetni:sesMetni,sesNot:sesNot,sesOto:sesOto,sesSikistir:sesSikistir,sesTampon:sesTampon,
-sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,ttsIste:ttsIste};
+sesHakYaz:sesHakYaz,sesHata:sesHata,sesHizKaydet:sesHizKaydet,sesIlerle:sesIlerle,sesKalanYaz:sesKalanYaz,sesKartKur:sesKartKur,sesMetni:sesMetni,sesNot:sesNot,sesOto:sesOto,sesTampon:sesTampon,
+sesTasma:sesTasma,sesVarsayilan:sesVarsayilan,sesYaz:sesYaz,seslerAl:seslerAl,dinleYaz:dinleYaz,API_T:API_T};
 };
 })();

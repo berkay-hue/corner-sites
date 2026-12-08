@@ -222,6 +222,8 @@ function gNot(m,tur,tekrar){
     b.addEventListener('click',function(){n.focus();tekrar()});n.appendChild(b)}
 }
 /* günlük kişi limiti (429 scope:user) yarın yenilenir: Tekrar dene yok; genel yoğunlukta (global) var. Eski kabuk scope dönmezse metinden ayırt edilir */
+/* Faz 11 C4: sunucu hatası (5xx ya da tanınmayan yanıt) metne "(Kod: 503)" ekler; ağ hatası (status yok) kodsuz */
+function kodla(m,h){var H=window.ckHata,k=h&&h.status|0;if(!m||!(k>=500||(k>0&&(!h.kod||h.kod==='genel'))))return m;return H&&H.metin?H.metin(k,m):m+T(' (Kod: ',' (Code: ')+k+')'}
 function tekrarOlur(r){var k=r&&r.kod||'';if(/^(plan|login_required|bad_input|bos|not_ready)$/.test(k))return false;
   return !(k==='limit'&&(r.scope==='user'||(r.scope!=='global'&&r.hata===S.stokHataMetni({kod:'limit',scope:'user'}))))}
 function gorselBasla(no){
@@ -232,7 +234,7 @@ function gorselBasla(no){
   S.stokOtomatik(g.konu,{yon:'landscape',ac:g.ac}).then(function(r){
     if(no!==g.is)return;g.ac=null;
     /* başarısız arama geri gelişte kendiliğinden yinelenmez (Tekrar dene kullanıcıda) */
-    if(!r||!r.photos||!r.photos.length){S.mesgulAyar('gorsel',false);g.ist=false;kaydet();var k=r&&r.kod;gNot(T('Görsel eklenmedi: ','No images added: ')+(r&&r.hata||S.stokHataMetni({kod:k})),'uyari',tekrarOlur(r)?function(){gorselBasla(no)}:null);return}
+    if(!r||!r.photos||!r.photos.length){S.mesgulAyar('gorsel',false);g.ist=false;kaydet();var k=r&&r.kod;gNot(T('Görsel eklenmedi: ','No images added: ')+kodla(r&&r.hata||S.stokHataMetni({kod:k}),r),'uyari',tekrarOlur(r)?function(){gorselBasla(no)}:null);return}
     /* arama yanıtı deneme sayacını tazeler; harcamadan ÖNCE oku (harcanınca durum kilit olur) */
     g.tek=S.stokDurum()==='deneme';g.fotolar=r.photos;g.yuklu=false;kaydet();gHarca(no);
   });
@@ -288,7 +290,7 @@ function gorselSur(){
       S.mesgulAyar('gorsel',false);if(no!==g.is)return;yerlestir();
     },function(e){
       S.mesgulAyar('gorsel',false);if(no!==g.is)return;g.ist=false;kaydet();
-      gNot(T('Görsel eklenmedi: ','No images added: ')+S.stokHataMetni(e&&e.kod?e:{kod:'plan',trial_used:true}),'uyari');
+      gNot(T('Görsel eklenmedi: ','No images added: ')+kodla(S.stokHataMetni(e&&e.kod?e:{kod:'plan',trial_used:true}),e),'uyari');
     });
   });
 }

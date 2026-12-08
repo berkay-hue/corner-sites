@@ -45,7 +45,7 @@
 .cms-ayar .secim-grup[hidden]{display:none}
 /* sıklık: Günde 1 plan kilidi */
 .cms-siklik .secim input:disabled{cursor:not-allowed}
-.cms-siklik .secim input:disabled+label{color:var(--ink3);cursor:not-allowed;text-decoration:line-through}
+.cms-siklik .secim input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
 .cms-kilit{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
 
 /* bağlı siteler */
@@ -103,3 +103,6 @@
 .cms-isk-kart{height:240px;border-radius:var(--ck-r-lg)}
 /* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
+
+/* Faz 11 C6: <360 özet/kart iç boşluğu */
+@media (width<360px){.cms-ozet,.cms-pl,.cms-yazi,.cms-sira-k,.cms-form,.cms-git,.cms-plan-kilit{padding:var(--s3)}}
