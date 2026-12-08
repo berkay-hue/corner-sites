@@ -883,3 +883,42 @@ node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham 
 (boş — yeni görünür metin yok)
 
 Canlı ?v (Faz 7 sonrası): studyo.css/panel.css/theme.js/ust-hesap/kabuk/kuyruk.js f12 · hak-cip/linkedin.js/palet/cms.js/chatbot/auth/gorsel/kuyruk.css/smc-hesap.css/smc-admin.css/cms.css/seo-analiz.css f11 · smc-hesap.js/seo-analiz.js f13 · tokens/video.css/studyo-hesap.css/fiyat-plan.css/studyo-blog.css f10 · araclar.css/linkedin.css f9 · smc-admin.js a25 · smc-app.css f2.
+
+## Faz 8 — Görsel hiyerarşi ve tutarlılık (2026-12-08)
+
+### Yapılanlar
+- Tek yazı ölçeği (`--ck-fs-*`) ve 4 px ızgarasında satır yüksekliği; ölçek dışı boylar kaldırıldı.
+- Her sayfada tek h1 (admin `h2#h-yok` → h1) ve tek birincil düğme; panel.js birincil seçimi `.btn-ink`'i saymaz, "Planları gör" / "Stüdyo’da aç" `data-birincil`.
+- Ortak 20 px rozet kalıbı (`rozet rozet-ok|notr|bilgi|sayi`); chatbot kaynak rozetleri ve okunmamış sayacı bu kalıba geçti, listeler `div.rows role=list`.
+- Uyarı/hata tonları amberden ayrıştı: warn açık #a3250a / koyu #ff6f57, danger açık #b0163c / koyu #ff8aa3 (amber farkı 30,5° / 32,5°).
+- Kolon alt hizası eşitlendi; daralan menüde marka/ikon kayması yok (`--ikon-s`).
+- Onar: kuyruk satır ızgarası (çift kenarlık), chatbot eşit kolonlu segment, video `#oran-secim small` sarılır, smc-hesap gc-yer/gc-yazi her genişlikte büyür.
+
+### Ölçüm (30 sayfa, 5 genişlik × 2 tema, main → dal)
+| Ölçüt | main | dal |
+|---|---|---|
+| Ölçek dışı yazı boyu | 161 | 0 |
+| 4 px dışı satır yüksekliği | 162 | 0 |
+| h1 ≠ 1 | 24 | 0 |
+| Birincil ≠ 1 | 69 | 0 |
+| Rozet boyu sapması | 54 | 0 |
+| Kolon alt farkı | 15 | 0 |
+| warn–amber < 30° | 162 | 0 |
+| Marka x kayması | 21 | 0 |
+| Taşma, dokunma hedefi, konsol | 0 | 0 |
+
+sayfa-denetim: her sayfada dal main'den iyi (ör. yayin-kuyrugu 54 → 33).
+
+### Kapılar
+node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham hex 0 · lint TR 32/1 (main ile aynı) · EN 0/0 · kontrast 0/300 · form-worker 940/940 (seo.test CPU süre testi bir kez takıldı, tek başına 16/16; dosya değişmedi; ?v sabit testi güncellendi) · Meta App Review akışları (IG/TikTok yayınla, bağla, IG_ONIZLEME, gecmisSec) davranış aynı.
+
+### Açık maddeler
+- gecmis km-* önizlemesi bilinçli kesik ("Tamamını göster" var); km-8 yüksekliği 156 → 176 (`--olcu` 70ch).
+- chatbot Kaydet değişiklik yokken etkin; basınca istek atmaz, yalnız "kaydedildi" yazar.
+- 80ch uyarıları ch birimi ölçüm yanılgısı; 404 `p.yasal-sirket` 178 karakter (eski).
+- 120 ms süre tokenı → Faz 9. Bilinen sapmalar: giriş btn-cizgi uygulanmadı; geçmişte "Yeni içerik" bağlantısı yok; fiyatlar ilk tablo satırı ilk ekranın altında.
+
+### ONAY LİSTESİ (Berkay)
+(boş — yeni görünür metin yok)
+
+Canlı ?v (Faz 8 sonrası): panel.css/studyo.css/theme.js/ust-hesap/kuyruk.js f13 · seo-analiz.js/smc-hesap.js f14 · chatbot/cms/seo-analiz.css/smc-hesap.css/auth/gorsel/kabuk.js/kuyruk.css f12 · tokens/fiyat-plan.css/blog.css/hesap.css/linkedin.js/video.css/hak-cip f11 · araclar.css+js/kurgu.js/linkedin.css f10 · smc-app.css f3.
