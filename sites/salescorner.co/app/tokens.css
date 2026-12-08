@@ -83,12 +83,13 @@
 /* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).
    .odm (iyzico ödeme kutusu) her temada açık kalır: aynı tokenlar orada da tanımlanır, koyu bloklar yalnız <html>'i ezer.
    Eşik: metin ≥ 4.5 (+0.3 pay), arayüz çizgisi/işaret ≥ 3 (+0.3), hover/seçili yüzey farkı |ΔL| ≥ 3 (OKLCH). Açıkta seçili durumu nötr --sel-mark (= --fg) çizgisi taşır (--sel = beyaz).
+   Tur 32 B2: menü hover'ı hafif --hover-nav (kabuktan ΔL≈2.1); seçili --sel-row hover'dan ≥3 (açık 3.1, koyu 5.2) ayrışır + 2 px sol işaret.
    Tur 31 B7: tek seçili zemin --sel-row (menü, Hesap sekmeleri, klasör/yönetim/palet/ff-list satırları). Açıkta = --tonal-hover: hover'dan koyu (seçili > hover), üstünde mute 4.85 / acc-mark 3.43 / sel-mark 14.4; R1 gereği üstüne --line-strong kenar çizilmez.
    Vurgu (--acc*) yalnız TEMA-PLAN §1.9 dört rolde: tek birincil düğme dolgusu, seçili menü işareti, ana metrik/ilerleme, logo. Sekme/segment/adım/liste seçimi, bağlantı hover'ı, dönen gösterge nötrdür.
    --surface-ic: kart İÇİ ikincil yüzey (tablo başlığı, kutu, not, kbd). Açıkta --surface-2; koyuda kartın (--surface) bir adım ÜSTÜ (yükseldikçe açılır). */
 :root,.odm{
   --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
-  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--sel-row:var(--tonal-hover);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
+  --hover:#eaedf2;--hover-raised:var(--surface-3);--hover-nav:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--sel-row:var(--tonal-hover);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
   --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--surface-3);
   /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
   --theme-color:var(--chrome);
@@ -117,7 +118,7 @@
 @media screen{:root[data-theme=koyu],:root[data-sistem=koyu]:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
-  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#363d4a;--hover-nav:var(--pop);--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;
@@ -133,7 +134,7 @@
 @media screen and (prefers-color-scheme:dark){:root:not([data-theme=acik]){
   color-scheme:dark;
   --bg:#13171e;--surface:#1c2129;--surface-2:#171c23;--surface-3:#29303a;--chrome:#20262e;--pop:#252b35;
-  --hover:var(--surface-3);--hover-raised:#363d4a;--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
+  --hover:var(--surface-3);--hover-raised:#363d4a;--hover-nav:var(--pop);--sel:#313844;--sel-row:var(--sel);--surface-ic:#222831;--seg-thumb:#333b47;--seg-ic:inset 0 0 0 1px rgba(255,255,255,.06);--line-ctrl:var(--line);
   --ust-kenar:rgba(255,255,255,.08);--ada-kenar:var(--line-strong);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--bg);
   --theme-color:var(--chrome);
   --fg:#fdfdfe;--fg-2:#d5dae3;--mute:#aab4c3;--soft:#768293;--line:#363f4c;--line-strong:#7d899b;

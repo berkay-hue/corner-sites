@@ -272,6 +272,21 @@ function odakVer(adaylar, yedek = true) {
 }
 // Odak kaybolmuş sayılır: BODY, kopmuş düğüm, bildirim bölgesi ya da bir önceki adımda yedek olarak verilen kap/başlık
 const odakKayip = (kap, ae = document.activeElement) => !ae || ae === document.body || !ae.isConnected || !!ae.closest("#toasts") || ae.matches("#bar-t, main.main") || !!(kap && ae.matches(kap));
+// Tur 32 A2 · hata/boş/yetki yok/plan kilidi görünümü → başlığına odak (C.hataOdak; modüller de kullanır). Yalnız kullanıcı bir şey yaptıktan
+// (tık/tuş) ya da rota değiştikten sonra; ilk açılışta odak taşınmaz (ilk Tab "İçeriğe geç"). Odak kullanıcıdaysa ya da "Tekrar dene"
+// yeniden çizimi sürüyorsa (yenileOdak düğmeye döndürür) dokunulmaz. kap: kap öğesi/seçicisi; sec: kap içindeki başlık.
+// o.ikincil: sayfanın bir parçası (ör. Genel bakış › Son çalışmalar) — rota başlığındaki (h1#bar-t) odak alınmaz, yalnız kaybolmuşsa taşınır.
+let ODAK_IZIN = false;
+for (const t of ["pointerdown", "keydown"]) document.addEventListener(t, () => (ODAK_IZIN = true), { capture: true, passive: true });
+addEventListener("hashchange", () => (ODAK_IZIN = true));
+function hataOdak(kap, sec = ".hk-t, h2", o = {}) {
+  if (!ODAK_IZIN || (yenileOdak && Date.now() - yenileOdak.t < 15000)) return null;
+  const ae = document.activeElement;
+  if (!odakKayip(null, ae) || (o.ikincil && ae && ae.matches("#bar-t, main.main"))) return null;
+  const k = typeof kap === "string" ? document.querySelector(kap) : kap;
+  const h = k && k.isConnected ? (k.matches(sec) ? k : k.querySelector(sec)) : null;
+  return h ? odakVer([h], false) : null;
+}
 function hataBildir(e, o = {}) {
   const h = typeof e === "string" ? { t: e, kod: "", tekrar: true } : hataMetni(e, o.yedek);
   if (o.metin) h.t = o.metin; // bağlama özel metin; kod yine gösterilir
@@ -290,9 +305,10 @@ function hataBildir(e, o = {}) {
   const bas = o.baslik && !String(h.t).startsWith(o.baslik) ? `<b>${esc(o.baslik)}</b> ` : "";
   htmlYaz(el, `${ic("alert", 16)}<span class="toast-m">${bas}${esc(h.t)}${h.kod ? `<small class="toast-k">Kod: ${esc(h.kod)}</small>` : ""}</span>`
     + (HATA.tekrar ? `<button type="button" class="toast-b" data-hata-tekrar>${ic("refresh", 16)}Tekrar dene</button>` : "")
+    + (String(h.kod) === "401" ? '<button type="button" class="toast-b" data-logout>Giriş yap</button>' : "") // Tur 32 A1: oturum düştüyse giriş yolu
     + `<button type="button" class="toast-x" data-hata-kapat aria-label="Bildirimi kapat">${ic("x", 16)}</button>`);
   // Odak hâlâ kayıpsa (geri gelen satır yok ya da odak eski bildirimin içindeydi) bildirimin eylem düğmesine
-  if (kayip && (o.odak || icteydi)) { const b = el.querySelector("[data-hata-tekrar], [data-hata-kapat]"); if (b && odakKayip(o.kap)) b.focus(); }
+  if (kayip && (o.odak || icteydi)) { const b = el.querySelector("[data-hata-tekrar], [data-logout], [data-hata-kapat]"); if (b && odakKayip(o.kap)) b.focus(); }
   return h;
 }
 function hataKapat(odakla) {
@@ -374,7 +390,7 @@ const DESTEK = "/iletisim#form";
 // T14 P1: kod verilirse (hataMetni(e).kod: HTTP durumu ya da veritabanı kodu) kutuda "Kod:" satırı; bildirim (#toast-hata) ile aynı biçim
 // Tur 30 B1/B2: tekrar=false (hataMetni(e).tekrar: 401, 400/422, 403) iken "Tekrar dene" düğmesi çizilmez
 function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "", kod = "", tekrar = true } = {}) {
-  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile && tekrar !== false ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
+  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile && tekrar !== false ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${String(kod) === "401" ? '<button type="button" class="btn btn-g btn-s" data-logout>Giriş yap</button>' : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
 }
 // Meşgul düğme: özgün etiket kalır (ilk ikonun yerine dönen gösterge), aria-busy + aria-disabled; odak düğmede kalır.
 // İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki
@@ -526,7 +542,7 @@ function firmaIste(sayfa) {
     if (!ok || route !== sayfa) return;
     const el = document.getElementById("firma");
     // Hesabım'da profil yalnız #firma bölümünü etkiler: sekme/radyo grupları ve odak yerinde kalsın diye sayfanın tamamını yeniden çizme
-    if (sayfa === "hesap" && el && S.ben) { htmlYaz(el, firmaBolum(S.ben), "dis"); bindFirma(); return; }
+    if (sayfa === "hesap" && el && S.ben) { htmlYaz(el, firmaBolum(S.ben), "dis"); bindFirma(); if (FIRMA.err) hataOdak(el, ".hk-t", { ikincil: true }); return; } /* Tur 32 kapı: firma hatası → başlığına (yalnız odak kaybolmuşsa) */
     if (yaziSay === y) render();
   });
 }
@@ -688,6 +704,7 @@ async function panelGecmis() {
   const c = await gecmisListe("*");
   if (route !== "panel" || GECMIS["*"] !== c || document.getElementById("son-gecmis") !== box) return;
   htmlYaz(box, panelGecmisHtml(c));
+  if (c.err) hataOdak(box, ".hk-t", { ikincil: true }); // Tur 32 A2
 }
 const polling = {};
 async function poll(k) {
@@ -776,6 +793,8 @@ function render() {
   // T14 P1: yetkisiz rota sessizce Genel bakış'a atılmaz; tasarlanmış "yetki yok" ekranı (URL aynı kalır, geri tuşu çalışır)
   if (n === "admin" && !S.ben.admin) izinYok(n);
   else PAGES[n]();
+  // Tur 32 A2: plan kilitli araç formu — kilit nedeni satırına (süre dolduysa nedeni durum şeridi söyler); yalnız rota değişince
+  if (changed && $app.querySelector("#f.kilitli")) hataOdak("#f.kilitli>.form-alt.kapali:not([hidden])", ".fa-neden") || hataOdak("main .notice", "p");
   sayacBoya($app);
   sekmeKlavye($app);
   // İlk tam çizim ölçüsü (harness console.json → sure.panelHazir); yalnız bir kez işaretlenir
@@ -791,6 +810,7 @@ function izinYok(n) {
     <p>${esc(mad(n) || "Bu sayfa")} yalnız Sales Corner yöneticilerine açık. Hesabınızın verileri ve araçlarınız etkilenmedi; Genel bakış'tan devam edebilirsiniz.</p>
     <div class="iy-a"><a class="btn ${S.ben?.aktif || S.ben?.ekip_uye ? "btn-p" : "btn-g"}" href="#/panel">Genel bakış'a dön</a></div></section>`);
   srDuyur("Bu sayfayı görme yetkiniz yok.");
+  hataOdak(".izin-yok", "#iy-t"); // Tur 32 A2: rota başlığından (ya da BODY'den) yetki yok başlığına
 }
 const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: mad("davet"), klasor: mad("klasor") };
 // Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
@@ -1423,7 +1443,7 @@ function pagePanel() {
   shell(`${ph(`Merhaba${ad ? ", " + esc(ad) : ""}`, "", anaEylem)}
   <div class="stats pst${b.aktif ? "" : " pst-2"}">
     <div class="card stat"><span class="stat-h"><span>Plan</span>${pc}</span><b>${pAd}</b><small class="stat-n">${planAlt}${gecer}</small></div>
-    ${b.aktif ? `<div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n">Rakip Radarı hariç<span class="sr">: haftalık takipteki firma sayısıyla sayılır</span></small>` : ""}</div>` : ""}
+    ${b.aktif ? `<div class="card stat ck-kpi ck-kpi--ana"><span>Bu ay kullanılan hak</span><b class="num ck-kpi__deger">${hak}</b>${hakMeter}${MODS.some(m => m.k === "takip") ? `<small class="stat-n">${esc(mad("takip"))} hariç<span class="sr">: haftalık takipteki firma sayısıyla sayılır</span></small>` : ""}</div>` : ""}
     <div class="card stat"><span class="stat-h"><span>Fireflies</span>${b.fireflies ? "" : `<a class="linkbtn" href="#/fireflies">Bağla</a>`}</span>${b.fireflies ? `<b><span class="pill ok">${ic("check", 16)}Bağlı</span></b>` : `<b><span class="pill">Bağlı değil</span></b>`}<small class="stat-n">${b.fireflies ? `Kayıtlar ${esc(mad("fireflies"))} için hazır` : `${esc(mad("fireflies"))} için gerekli`}</small></div>
   </div>
   <div class="pgrid">
@@ -1639,6 +1659,7 @@ const cekirdek = () => CEK || (CEK = {
   busy,
   daysLeft,
   odakVer,
+  hataOdak,
   durum,
   ekErr,
   ekipBolum,
