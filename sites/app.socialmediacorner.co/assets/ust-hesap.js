@@ -1,14 +1,16 @@
-/* A9a üst çubuk hesap alanı: Giriş yap / Kayıt ol düğmeleri + hesap menüsü (Stüdyo, Planlar ve hesap sayfaları).
+/* A9a üst çubuk hesap alanı: hesap menüsü (Ayarlar, Planlar, Teklif al, tema, dil, Çıkış, yasal). Giriş yap / Kayıt ol
+   yalnız Planlar sayfasında (kapılı sayfalar misafiri giris-kapisi.js ile girişe gönderir).
    Stüdyo/Planlar (.st-ust[data-hesap]): token yoksa istek atılmaz → misafir görünümü. Token varsa /auth/me ile doğrulanır
    (smc-hesap.js yokla() ile aynı eşleme): 200 → üye · 401 → token silinir, misafir · 403 origin/404/503 not_ready (hesaplar
    kapalı) → misafir, token korunur · ağ hatası → üye görünümü kalır (doğrulanamadı; Çıkış yine çalışır).
    Çıkış mevcut akışın aynısı: POST /auth/logout → token iki depodan silinir → "Çıkış yaptın." notu → giriş sayfası.
    Hesap sayfaları (body[data-sayfa]): istek atılmaz; menü smc-hesap.js'in [data-oturum] açmasıyla görünür, Çıkış #cikis ile
-   smc-hesap.js cikisKur'da kalır. Burada yalnız menü klavye/fare davranışı kurulur.
+   smc-hesap.js cikisKur'da kalır. Burada menü klavye/fare davranışı kurulur; Yönetim bağlantısı ve plan satırı (menuUye)
+   smc-hesap.js'in verdiği kullanıcıyla (window.smcUye + 'smc-uye' olayı) yine burada yazılır.
    Menü bir açılır kutudur (disclosure; role=menu yok): button[aria-expanded][aria-controls], Enter/Boşluk/↓ açar, ↑/↓/Home/End
    gezer, Esc kapatır ve odak düğmeye döner, dış tıklama ve Tab ile çıkış kapatır. Baş: avatar + ad + e-posta (+ plan).
    Yerel inceleme: localhost/127.0.0.1/*.pages.dev üzerinde #oturum → örnek üye görünümü, hiçbir istek gönderilmez.
-   A11-2 "14 gün ücretsiz dene" kartı (#uy-kart, Stüdyo ana sayfa): üyeye gizlenir. Misafirde /auth/me (tokensiz) ile üyelik
+   A11-2 "14 gün ücretsiz dene" kartı (#uy-kart): kapılı sayfalardan kalktı; kart yoksa hiçbir şey yapılmaz. Varsa üyeye gizlenir. Misafirde /auth/me (tokensiz) ile üyelik
    durumu okunur: 401 → açık · 403 origin/404/503 not_ready → yakında · diğerleri → nötr (CTA kalır). Sonuç 10 dk sessionStorage'da. */
 (function(){'use strict';
 var d=document,root=d.documentElement,EN=root.getAttribute('lang')==='en';
@@ -103,28 +105,29 @@ function durum(s,u){
   if(mav&&ilk)mav.textContent=ilk;
   if(mad)mad.textContent=u.email?isim:'';
   if(kim){kim.textContent=String(u.email||u.name||'');kim.hidden=!kim.textContent}
-  /* A13: /auth/me admin:true → Geçmiş'in ardına Yönetim (sayfa yalnız TR) */
-  var m=$('#hesap-menu');
-  if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-m="uye"][href$="/gecmis"],a[data-m="uye"][href$="/history"]',m),y=d.createElement('a');
-    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('hr',m))}
-  /* ray: Hesap grubuna Yönetim — stüdyo sayfalarında da (smc-hesap.js hesap sayfalarında aynısını ekler; çift eklenmez) */
-  var gs=$$('.st-rail .st-grup'),rg=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
-  if(u.admin===true&&rg&&!$('.st-link[href="/hesap/admin"]',rg)){var ra=d.createElement('a'),sp=d.createElement('span');ra.className='st-link';ra.href='/hesap/admin';ra.setAttribute('data-ipucu',T('Yönetim','Admin'));ra.setAttribute('aria-label',T('Yönetim','Admin'));
-    var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);sp.className='st-link-ad ck-yan__metin';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
-  planBas(u);
+  menuUye(u);
   dogrulaUyari(u);
 }
-/* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Hesap > Ayarlar'da.
+/* A13 + T6 + S4: /auth/me admin:true → menüde Teklif al'ın ardına Yönetim (sayfa yalnız TR), sonra plan satırı. Rayda
+   Yönetim yok; tek yer menü ve tek kod burası (stüdyo/Planlar: durum; hesap sayfaları: smc-uye olayı). Çift eklenmez. */
+function menuUye(u){
+  var m=$('#hesap-menu');
+  if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-teklif="top"]',m)||$('a[href$="/fiyatlar"],a[href$="/pricing"]',m),y=d.createElement('a');
+    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('.st-menu-tema,hr',m));
+    if(/\/hesap\/admin(\.html)?$/.test(location.pathname))y.setAttribute('aria-current','page')}
+  planBas(u);
+}
+/* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Ayarlar'da.
    Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
 function dogrulaUyari(u){
   var ic=$('main#icerik');if(!ic||$('.st-dogrula',ic)||u.email_verified!==false)return;
   var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
   n.appendChild(d.createTextNode(T('E-posta adresin henüz doğrulanmadı; içerik üretmeden önce e-postandaki bağlantıya tıkla. ','Your email isn’t verified yet; click the link in your email before creating content. ')));
-  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Hesap sayfasına git','Go to your Account page');n.appendChild(a);
+  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
   ic.insertBefore(n,ic.firstChild);
 }
-/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). smc-hesap.js planRozet
-   hesap sayfalarında aynı yere yazar; .smc-plan her çağrıda yenilenir. */
+/* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). Hesap sayfalarında da
+   bu yazar (S4: smc-hesap.js'teki ikinci biçim kalktı); .smc-plan her çağrıda yenilenir. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
 function planBas(u){
   var kim=$('#hesap-menu .st-menu-kim'),p=u&&u.plan;
@@ -186,5 +189,7 @@ function studyoBasla(){
 /* Yalnız yerel/pages.dev örnek modu: yan menü bağlantıları #ornek'i taşır, yoksa giris-kapisi.js kayda yollar
    (smc-hesap.js ornekKur ile aynı kural; canlı alan adında çalışmaz). */
 if(MOCKHOST&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)))$$('.ck-yan a[href^="/"]').forEach(function(a){var h=a.getAttribute('href');if(h.indexOf('#')<0)a.setAttribute('href',h+location.hash)});
+/* hesap sayfaları (ust yok): kullanıcıyı smc-hesap.js verir; o önce çalıştıysa smcUye hazırdır, sonra gelirse olay */
+if(!ust&&$('#hesap-menu')){if(window.smcUye)menuUye(window.smcUye);d.addEventListener('smc-uye',function(e){if(e.detail)menuUye(e.detail)})}
 menuKur();studyoBasla();
 })();

@@ -1,4 +1,4 @@
-/* A4-2c · Marka sesi (G9): yalnız IG ve Reels sayfalarında, smc-app.js'ten önce defer ile yüklenir.
+/* A4-2c · Marka sesi (G9): stüdyo, IG ve Reels sayfalarında smc-ses-hazir.js'ten sonra, studyo-kabuk.js'ten önce defer ile yüklenir.
    Profil bu tarayıcıda durur: localStorage['smc-ses-v1'] (her okuma/yazma try/catch). Yazılamazsa bellekte kalır,
    sekme kapanınca silinir. Girişliyse ve GET /app/voice 200 verdiyse dialog kaydında hesabaYaz() sektörü, sıfatlardan
    türeyen tonları, örnek metni ve yasak kelimeleri PUT /app/voice ile hesabın marka sesine birleştirir; marka adı,
@@ -281,7 +281,7 @@ function kur(){
     try{history.replaceState(null,'',y)}catch(e){}
     if(!dlg.open)sesAc(navB||ac);
   }
-  /* sayfa yüklemesi bitince açılır: smc-app.js ve ÖRNEK (ornek.js) ilk durumunu kurmuş olur, odak dialogda kalır */
+  /* sayfa yüklemesi bitince açılır: studyo-kabuk.js ilk durumunu kurmuş olur, odak dialogda kalır */
   if(d.readyState==='complete')hashSes();else window.addEventListener('load',hashSes);
   window.addEventListener('hashchange',hashSes);
   $('#ses-kapat').addEventListener('click',sesKapat);
@@ -315,7 +315,7 @@ function kur(){
   $('#ses-sil-evet').addEventListener('click',function(){
     sil();satirYaz();notYaz(satirNot,'Marka sesi silindi.','ok');sesKapat();
   });
-  /* ÖRNEK ve smc-app.js için arayüz kancaları */
+  /* dışa açık arayüz kancaları (window.SMCSes) */
   API.ac=sesAc;API.kapat=sesKapat;API.satirYaz=satirYaz;API.forma=forma;API.formdan=formdan;API.hataGoster=hataGoster;API.notYaz=function(m,t){notYaz(satirNot,m,t)};
   API.depoKapat=function(){zorla=true;depoYok=true};API.depoAc=function(){zorla=false;depoYok=false;bellek=null};
   API.sunucuHata=function(){notYaz(satirNot,'Marka sesi kabul edilmedi. Profili düzenleyip tekrar dene.','hata');ac.focus()};
@@ -380,6 +380,6 @@ function secimKur(){
   window.addEventListener('pageshow',function(e){if(e&&e.persisted){if(API.satirYaz)API.satirYaz();var once=secSon;secDoldur();if(secAnahtar(etkin())!==once)secUygula()}});
   return true;
 }
-/* defer betikleri DOMContentLoaded'dan önce çalışır: smc-app.js'in change dinleyicisi kurulduktan sonra sektör uygulanır */
+/* defer betikleri DOMContentLoaded'dan önce çalışır: studyo-kabuk.js'in change dinleyicisi kurulduktan sonra sektör uygulanır */
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();
 })();

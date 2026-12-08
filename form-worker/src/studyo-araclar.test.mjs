@@ -98,18 +98,20 @@ test("dil: TR sayfalar lang=tr, EN sayfalar lang=en + smc-en.js; canonical/hrefl
       assert.ok(h.includes(`<link rel="alternate" hreflang="tr" href="/${tr}">`), kendi);
       assert.ok(h.includes(`<link rel="alternate" hreflang="en" href="/${en}">`), kendi);
     }
-    assert.ok(ht.includes(`<a class="st-ikon-d st-dil" href="/${en}" hreflang="en"`), tr + ": EN bağlantısı");
-    assert.ok(he.includes(`<a class="st-ikon-d st-dil" href="/${tr}" hreflang="tr"`), en + ": TR bağlantısı");
+    // 08.12: dil bağlantısı üst çubuktan kullanıcı menüsüne geçti (English / Türkçe).
+    assert.ok(ht.includes(`<a href="/${en}" hreflang="en" lang="en" data-sabit>English</a>`), tr + ": EN bağlantısı");
+    assert.ok(he.includes(`<a href="/${tr}" hreflang="tr" lang="tr" data-sabit>Türkçe</a>`), en + ": TR bağlantısı");
+    assert.equal(say(ht, 'class="st-ikon-d st-dil"'), 0, tr + ": üst çubukta ikinci dil bağlantısı yok");
   }
 });
 
-test("yan menü: araç sayfasında yol başlığı aracın adı, etkin öğe kendi bağlantısı; LinkedIn etkin değil", () => {
+test("yan menü: araç sayfasında etkin öğe kendi bağlantısı, konum izi yok (S8); LinkedIn etkin değil", () => {
   const ad = { "instagram-aciklama-uretici": "Instagram açıklaması", "reels-kanca-uretici": "Reels kancası", "en/instagram-caption-generator": "Instagram caption", "en/reels-hook-generator": "Reels hook" };
   for (const [s, a] of Object.entries(ad)) {
     const h = oku(s + ".html");
-    assert.ok(h.includes(`<li><span aria-current="page">${a}</span></li></ol></nav>`), s + ": konum izinin son öğesi");
+    assert.equal(say(h, "</ol></nav>"), 0, s + ": konum izi kalktı (başlık aracın adını zaten söylüyor)");
     assert.ok(h.includes(`<a class="st-link" href="/${s}" aria-current="page" data-ipucu="${a}" aria-label="${a}">`), s + ": etkin öğe");
-    assert.equal(say(h, 'aria-current="page"'), 2, s + ": yan menü + konum izi; alt sekmede LinkedIn işaretli kalmamalı");
+    assert.equal(say(h, 'aria-current="page"'), 1, s + ": yalnız yan menü; alt sekmede LinkedIn işaretli kalmamalı");
     assert.ok(h.includes(`<span class="st-link-ad ck-yan__metin">${a}</span>`), s);
   }
 });

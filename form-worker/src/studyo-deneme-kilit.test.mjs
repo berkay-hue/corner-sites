@@ -73,10 +73,10 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f7", "studyo-kabuk.js": "f7", "studyo-araclar.js": "c3", "studyo-araclar.css": "f7", "studyo-kurgu.js": "f7", "studyo-medya.js": "ap9", "studyo-motor.js": "f7",
-    "studyo-blog.js": "f7", "studyo-linkedin.js": "f7", "smc-ses.js": "f7", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f7", "ust-hesap.js": "f7", "studyo-hesap.css": "f7",
-    "panel.css": "f7", "studyo-kuyruk.css": "f7", "studyo-linkedin.css": "f7", "theme.js": "f7", "smc-admin.css": "f7",
+    "studyo.css": "f9", "studyo-kabuk.js": "f9", "hak-cip.js": "f9", "studyo-araclar.js": "f9", "studyo-araclar.css": "f8", "studyo-kurgu.js": "f8", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo-blog.js": "f8", "studyo-linkedin.js": "f9", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f11", "ust-hesap.js": "f9", "studyo-hesap.css": "f8",
+    "panel.css": "f9", "studyo-kuyruk.css": "f8", "studyo-linkedin.css": "f8", "theme.js": "f9", "smc-admin.css": "f8",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -91,6 +91,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   }
   assert.ok(sayi["studyo.css"] >= 31, `studyo.css ${sayi["studyo.css"]} sayfada`);
   assert.equal(sayi["studyo-kabuk.js"], 18);
+  /* hak hapı: 16 stüdyo sayfası (kabukla) + 15 hesap/panel sayfası (tek başına); fiyat sayfalarında #hak yok, betik de yok */
+  assert.equal(sayi["hak-cip.js"], 31);
   assert.equal(sayi["studyo-kurgu.js"], 4);
   assert.equal(sayi["studyo-motor.js"], 6);
   assert.equal(sayi["studyo-medya.js"], 4);

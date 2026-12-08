@@ -1,47 +1,100 @@
-/* Hesap sayfalarında üst çubuktaki hak hapı (stüdyo ile aynı görünüm).
-   Girişliyse /gen/quota'dan bu ayın LinkedIn+Blog hakkını gösterir; balon tıklayınca açılır.
-   Yanıtı window.smcKota + 'smc-kota' olayıyla yayar (Genel bakış kota kartı). */
+/* Üst çubuktaki hak hapı + balon: tek modül (stüdyo ve hesap sayfaları aynı metni yazar).
+   window.smcHak.yaz(st) hapı çizer. Stüdyo sayfalarında studyo-kabuk.js durumu (sayfa türü, duvar, günlük kalan) verir ve
+   /gen/quota'yı kendisi bir kez sorar; kabuksuz sayfalarda bu modül /gen/quota'yı bir kez sorar ve kendisi çizer.
+   Yanıtı isteyen sayfa betikleri (ör. Ayarlar → Plan) window.smcHakCb kuyruğuna fonksiyon ekler; yanıt gelince çağrılır
+   (smcHak.hazir ise doğrudan smcHak.son okunur). */
 (function(){'use strict';
 var d=document,k=d.getElementById('hak-k'),p=d.getElementById('hak'),y=d.getElementById('hak-yazi'),bl=d.getElementById('hak-balon');
-if(!k||!p||!y)return;
 var EN=(d.documentElement.lang||'').slice(0,2)==='en';function T(a,b){return EN?b:a}
 var meta=d.querySelector('meta[name="api-base"]'),API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCK=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
 var ORNEK=!API||(MOCK&&/(^|&)ornek(=|&|$)/.test(location.hash.slice(1)));
-var AD={linkedin_blog:T('LinkedIn+Blog','LinkedIn+Blog'),video_gorsel:T('Video+Görsel','Video+Visual')};
-function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum');if(v&&/^[A-Za-z0-9_-]{43}$/.test(v)){r=v;return true}}catch(e){}return false});return r}
-function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
-function yaz(ust,alt,veri,tur){y.textContent=ust;if(tur){var s=d.createElement('span');s.className='hak-tur';s.textContent=' · '+tur;y.appendChild(s)}p.setAttribute('data-hak',veri);if(bl)bl.textContent=alt}
-function belirsiz(){yaz(T('Hak: belli değil','Credits: unknown'),T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.'),'?')}
-function goster(r){
-  var m=r&&r.month||{},ay=m.linkedin_blog,vg=m.video_gorsel;
-  if(r&&r.trial_ended===true){yaz(T('Deneme bitti','Trial ended'),T('14 günlük ücretsiz denemen sona erdi; taslakların hesabında duruyor. Plan için bizimle iletişime geç.','Your 14-day free trial has ended; your drafts stay in your account. Contact us for a plan.'),'0');return}
-  if(!ay||ay.limit==null){belirsiz();return}
-  /* Faz 3: limit 0 = plana dahil değil */
-  if(+ay.limit===0){yaz(T('Planınıza dahil değil','Not included in your plan'),T(AD.linkedin_blog+' planınıza dahil değil.','Your plan doesn’t include '+AD.linkedin_blog+'.'),'0',AD.linkedin_blog);return}
-  if(r.plan==='demo'){
-    var dk=Math.max(0,(ay.limit|0)-(ay.used|0)),son='';
-    if(typeof r.trial_ends_at==='string'){try{var dt=new Date(r.trial_ends_at);if(!isNaN(dt))son=dt.toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){}}
-    var da=T('14 gün ücretsiz deneme: '+AD.linkedin_blog+' '+dk+'/'+ay.limit+' kaldı.','14-day free trial: '+AD.linkedin_blog+' '+dk+'/'+ay.limit+' left.');
-    if(vg&&vg.limit!=null)da+=' '+AD.video_gorsel+': '+Math.max(0,(vg.limit|0)-(vg.used|0))+'/'+vg.limit+'.';
-    da+=' '+T('Deneme hakkı yenilenmez.','Trial credits don’t renew.');if(son)da+=' '+T('Deneme bitişi: '+son+'.','Trial ends: '+son+'.');
-    yaz(T('Deneme: '+dk+'/'+ay.limit+' kaldı','Trial: '+dk+'/'+ay.limit+' left'),da,dk<=0?'0':dk===1?'1':'2',AD.linkedin_blog);return;
+var KABUK=!!d.querySelector('script[src*="studyo-kabuk.js"]');
+var AD={linkedin_blog:'LinkedIn+Blog',video_gorsel:T('Video+Görsel','Video+Visual')};
+/* kabuksuz sayfada duvar metinleri yok: giriş/deneme balonu studyo-kabuk.js DUVAR.giris/deneme (b+m) ile aynı */
+var YEDEK={
+  giris:{b:T('Üretmek için ücretsiz kayıt ol ya da giriş yap.','Sign up for free or sign in to generate.'),
+    m:T('Kayıtla 14 gün ücretsiz deneme başlar: 4 LinkedIn ve blog taslağı, 1 video ve görsel taslağı, 1 marka sesi. Girişten sonra bu sayfaya dönersin.','Signing up starts a 14-day free trial: 4 LinkedIn and blog drafts, 1 video and image draft, 1 brand voice. You’ll come back to this page after signing in.')},
+  deneme:{b:T('14 günlük ücretsiz denemen sona erdi.','Your 14-day free trial has ended.'),
+    m:T('Taslakların hesabında duruyor. Üretmeye devam etmek için ekipten teklif al ya da planları karşılaştır.','Your drafts stay in your account. To keep generating, get a quote from the team or compare the plans.')}
+};
+var SON=null;
+function yenMetin(reset){var g=T('gece yarısı (İstanbul saati)','midnight (Istanbul time)');if(!reset)return g;var dk=Math.max(1,Math.round((Date.parse(reset)-Date.now())/6e4));if(!isFinite(dk))return g;
+  return g+T(', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra',', in about '+Math.floor(dk/60)+' h '+(dk%60)+' min')}
+function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
+function ayAl(ay,tur){var a=tur&&ay&&ay[tur];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;return {kalan:Math.max(0,a.limit-a.used),limit:a.limit,ad:AD[tur]}}
+/* balon satırları: iki tür + seslendirme (studyo-kurgu.js sesHakYaz ile aynı metin) */
+function satirlar(st){var s=[];
+  ['linkedin_blog','video_gorsel'].forEach(function(t){var a=ayAl(st.ay,t);if(!a)return;
+    s.push(a.limit===0?T(a.ad+': planınıza dahil değil',a.ad+': not in your plan'):T(a.ad+': '+a.kalan+'/'+a.limit+' kaldı',a.ad+': '+a.kalan+'/'+a.limit+' left'))});
+  var v=st.ses;if(v&&typeof v.limit==='number'){var ana=Math.max(0,v.limit-(v.used||0)),ek=v.ek||0;
+    s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
+      T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
+  return s}
+/* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
+function yaz(st){
+  st=st||{};SON=st;if(!p||!y)return;
+  var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',sat=false;
+  if(sc==='yakinda'){ust=T('Çok yakında','Coming soon');alt=T('Araç henüz açılmadı.','The tool isn’t open yet.');veri='?'}
+  else if(st.giris||sc==='giris'){var g=DV.giris||YEDEK.giris;ust=T('Giriş yap · 14 gün ücretsiz dene','Sign in · 14-day free trial');alt=g.b+' '+g.m;veri='0'}
+  else if(st.dBitti||sc==='deneme'){var dn=DV.deneme||YEDEK.deneme;ust=T('Deneme bitti','Trial ended');alt=dn.b+' '+dn.m;veri='0'}
+  else if(sc==='demo'&&DV.demo){ust=T('Deneme hakkı doldu','Trial allowance used');alt=DV.demo.b+' '+DV.demo.m;veri='0';sat=true}
+  else if(sc==='kapasite'&&DV.kapasite){ust=T('Kapasite doldu','Capacity is full');alt=DV.kapasite.m;veri='0'}
+  else if((sc==='global'||sc==='user')&&DV[sc]){ust=T('Bugünlük kapalı','Closed for today');alt=DV[sc].b+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';veri='0';sat=true}
+  else if(sc==='plan'&&DV.plan){ust=T('Bu ay doldu','Used up this month');alt=DV.plan.b+' '+DV.plan.m;veri='0';sat=true}
+  else if(st.bel||L==null){ust=T('Hak: belli değil','Credits: unknown');veri='?';sat=true;
+    /* üretim yalnız girişli (GEN_LOGIN_REQUIRED): hak aylık (deneme: yenilenmez); "günde N hak" yalnız plan=anon yanıtında */
+    alt=st.plan==='demo'?T('Her üretim 1 hak kullanır; deneme hakkı yenilenmez.','Each generation uses 1 credit; trial credits don’t renew.'):st.plan!=='anon'?T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; credits renew on the 1st of the month.'):T('Her üretim 1 hak kullanır. Günde '+cap+' hak; yenilenme: ','Each generation uses 1 credit. '+cap+' credits a day; renews: ')+yenMetin(st.reset)+'.'}
+  else if((ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null)){
+    /* girişli → aylık hak ("Bu ay 7/8 kaldı · LinkedIn+Blog"); demo (14 günlük deneme) ayda yenilenmez; günlük sınır daha darsa balonda söylenir */
+    tur=ay.ad;sat=true;
+    /* limit 0 = araç plana dahil değil ("0/0 kaldı" yerine) */
+    if(ay.limit===0){ust=T('Planınıza dahil değil','Not included in your plan');alt=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.')}
+    else if(st.plan==='demo'){var bt=tarihMetin(st.dSon);ust=T('Deneme: '+ay.kalan+'/'+ay.limit+' kaldı','Trial: '+ay.kalan+'/'+ay.limit+' left');
+      alt=T('14 günlük ücretsiz denemede '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Deneme hakkı yenilenmez','Your 14-day free trial includes '+ay.limit+' '+ay.ad+'; '+ay.kalan+' left. The trial allowance doesn’t renew')+(bt?T('; deneme '+bt+' tarihinde biter.','; the trial ends on '+bt+'.'):'.')}
+    else{ust=T('Bu ay '+ay.kalan+'/'+ay.limit+' kaldı',ay.kalan+'/'+ay.limit+' left this month');
+      alt=T('Planındaki aylık '+ay.ad+' hakkı '+ay.limit+'; '+ay.kalan+' kaldı. Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Your plan’s monthly '+ay.ad+' allowance is '+ay.limit+'; '+ay.kalan+' left. Each generation uses 1 credit; it renews on the 1st of the month.')}
+    if(L<ay.kalan)alt+=' '+T('Bugün en çok '+L+' üretim daha yapabilirsin; yenilenme: ','You can make at most '+L+' more today; renews: ')+yenMetin(st.reset)+'.';
+    veri=ay.limit===0||L<=0?'0':L===1?'1':'2';
   }
-  var kalan=Math.max(0,(ay.limit|0)-(ay.used|0)),alt=T('Planındaki aylık '+AD.linkedin_blog+' hakkı '+ay.limit+'; '+kalan+' kaldı.','Your plan’s monthly '+AD.linkedin_blog+' allowance is '+ay.limit+'; '+kalan+' left.');
-  if(vg&&vg.limit!=null)alt+=' '+T(AD.video_gorsel+': '+Math.max(0,(vg.limit|0)-(vg.used|0))+'/'+vg.limit+'.',AD.video_gorsel+': '+Math.max(0,(vg.limit|0)-(vg.used|0))+'/'+vg.limit+'.');
-  alt+=' '+T('Her üretim 1 hak kullanır; hak ayın ilk günü yenilenir.','Each generation uses 1 credit; it renews on the 1st of the month.');
-  yaz(T('Bu ay '+kalan+'/'+ay.limit+' kaldı',kalan+'/'+ay.limit+' left this month'),alt,kalan<=0?'0':kalan===1?'1':'2',AD.linkedin_blog);
+  else{
+    ust=L===1?T('1 hak kaldı','1 credit left'):T(L+' hak kaldı',L+' credits left');
+    alt=(L<=0?T('Bugünkü '+cap+' hakkını kullandın.','You’ve used today’s '+cap+' credits.'):T('Her üretim 1 hak kullanır; bugün '+cap+' hakkından '+L+' kaldı.','Each generation uses 1 credit; '+L+' of today’s '+cap+' left.'))+' '+T('Yenilenme: ','Renews: ')+yenMetin(st.reset)+'.';
+    veri=L<=0?'0':L===1?'1':'2';
+  }
+  y.textContent=ust;if(tur){var s=d.createElement('span');s.className='hak-tur';s.textContent=' · '+tur;y.appendChild(s)}p.setAttribute('data-hak',veri);
+  if(bl){bl.textContent=alt;if(sat&&st.plan&&st.plan!=='anon')satirlar(st).forEach(function(x){bl.appendChild(d.createElement('br'));bl.appendChild(d.createTextNode(x))})}
+  var bd=d.querySelector('.st-bedel');if(bd)bd.textContent=T('1 hak','1 credit');
 }
-p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false')});
-d.addEventListener('click',function(e){if(!k.contains(e.target)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
-d.addEventListener('keydown',function(e){if(e.key==='Escape'){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}});
-/* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
-k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a)){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}},0)});
-/* 08.12: Genel bakış kota kartı aynı yanıtı kullanır (tek kaynak, ikinci istek yok). */
-function yay(r){window.smcKota=r||null;try{d.dispatchEvent(new CustomEvent('smc-kota',{detail:r||null}))}catch(e){}}
-if(ORNEK){var o={month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}}};goster(o);yay(o);return}
+/* /gen/quota yanıtı → durum (studyo-kabuk.js hakAl ile aynı daraltma: girişliyken kalan = aylık LinkedIn+Blog ∧ günlük) */
+function durumAl(r){
+  if(!r)return {bel:true};
+  var st={left:typeof r.left==='number'?Math.max(0,r.left):null,cap:typeof r.cap==='number'&&r.cap>0?r.cap:3,reset:typeof r.reset_at==='string'?r.reset_at:'',
+    plan:typeof r.plan==='string'?r.plan:null,ay:r.month&&typeof r.month==='object'?r.month:null,
+    ses:r.seslendirme&&typeof r.seslendirme==='object'&&typeof r.seslendirme.kalan==='number'?r.seslendirme:null,
+    giris:r.login_required===true,dBitti:r.trial_ended===true,dSon:typeof r.trial_ends_at==='string'?r.trial_ends_at:'',tur:'linkedin_blog'};
+  var a=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null;if(a&&(st.left==null||a.kalan<=st.left))st.left=a.kalan;
+  return st}
+function kapat(){k.classList.remove('acik');p.setAttribute('aria-expanded','false')}
+if(k&&p){
+  /* açılınca son durum yeniden çizilir (yenilenme süresi güncel kalsın) */
+  p.addEventListener('click',function(){var a=!k.classList.contains('acik');k.classList.toggle('acik',a);p.setAttribute('aria-expanded',a?'true':'false');if(a&&SON)yaz(SON)});
+  d.addEventListener('click',function(e){if(!k.contains(e.target))kapat()});
+  d.addEventListener('keydown',function(e){if(e.key==='Escape')kapat()});
+  /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
+  k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
+}
+var H=window.smcHak={yaz:yaz,son:null,hazir:false};
+/* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
+if(KABUK)return;
+function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
+  if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}})}
+if(!p&&!(window.smcHakCb&&window.smcHakCb.length))return;
+if(ORNEK){bitir({plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}});return}
+function tok(){var r=null;[function(){return sessionStorage},function(){return localStorage}].some(function(f){try{var v=f().getItem('smc-oturum'),t=v;if(v&&v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(e){t=null}}if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t)){r=t;return true}}catch(e){}return false});return r}
+function anon(){try{return localStorage.getItem('smc-anon')||''}catch(e){return ''}}
 var t=tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;
 var ctl=typeof AbortController==='function'?new AbortController():null;if(ctl)setTimeout(function(){ctl.abort()},10000);
 fetch(API+'/gen/quota',{method:'POST',headers:h,body:JSON.stringify({anon:anon()}),signal:ctl?ctl.signal:undefined})
-  .then(function(r){return r.ok?r.json():null}).then(function(r){if(r&&r.ok!==false){goster(r);yay(r)}else{belirsiz();yay(null)}},function(){belirsiz();yay(null)});
+  .then(function(r){return r.ok?r.json():null}).then(function(r){bitir(r&&r.ok!==false?r:null)},function(){bitir(null)});
 })();

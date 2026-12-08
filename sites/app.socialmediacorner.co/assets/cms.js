@@ -371,15 +371,8 @@ function ozetCiz(){
   var lim=veri.limits,used=lim.used||kullanilan();
   var s1=el('div','cms-ozet-k');
   ekle(s1,el('span','ince',L('Bağlı site','Connected sites')),el('strong','cms-sayi',used+' / '+lim.sites));
-  var q=veri.quota,s2=el('div','cms-ozet-k');
-  s2.appendChild(el('span','ince',L('Bu ay kullanılan blog hakkı','Blog credits used this month'),{id:'cms-kota-e'}));
-  if(q.lb_limit>0){
-    var pr=el('progress','cms-kota',null,{max:String(q.lb_limit),value:String(Math.min(q.lb_used,q.lb_limit)),'aria-labelledby':'cms-kota-e'});
-    ekle(s2,pr,el('strong','cms-sayi',q.lb_used+' / '+q.lb_limit));
-  }else{
-    var p=el('span',null,L('Planında blog yazısı yok. ','Your plan has no blog posts. '));p.appendChild(el('a','bag',L('Planları gör','See plans'),{href:PLANLAR}));s2.appendChild(p);
-  }
-  ekle(o,s1,s2);
+  /* aylık blog hakkı üst çubuktaki hak hapında (hak-cip.js); burada yalnız site sayısı */
+  ekle(o,s1);
   /* sınır doluysa açıklama K.dolu kutusunda (Site bağla başlığı altında) */
   if(lim.sites>0&&used<lim.sites){
     var u=el('p','ince cms-tam');

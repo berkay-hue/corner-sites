@@ -36,7 +36,7 @@ a:hover{color:var(--ink)}
 @media (min-width:1280px){html[data-menu="dar"]{--kb-ray:var(--rail-dar)}}
 
 /* ---- üst çubuk (48px) ----
-   .st-ust.ck-ust > .st-ust-marka.ck-ust__marka (ray genişliğinde gri marka hücresi) + .st-ust-orta (ray düğmesi + nav.ck-iz konum) + .st-ust-sag (teklif · hak · dil · hesap).
+   .st-ust.ck-ust > .st-ust-marka.ck-ust__marka (ray genişliğinde gri marka hücresi) + .st-ust-orta (ray düğmesi) + .st-ust-sag (hak · hesap menüsü; Teklif al ve dil menüde, kırıntı yok).
    Kit kabuk sınıfları (ck-ust/ck-yan/ck-kullanici) işaret içindir; geometri burada kalır, kitin grid-area/yükseklik/çekmece kuralları aşağıda nötrlenir.
    Fiyat sayfaları: .st-ust > a.st-logo + .st-ust-sag (marka hücresi yok, logo sol kenarda). */
 .st-ust{position:sticky;top:0;z-index:var(--ck-z-yapiskan);display:flex;align-items:center;gap:0;grid-area:auto;height:var(--st-ust);padding:0 var(--st-kenar) 0 0;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -51,22 +51,6 @@ a:hover{color:var(--ink)}
 /* marka hücresi: rayın üst ucu. Zemini ray ile aynı gri; alt çizgiyi kendi sütununda örter, sağ çizgisi rayın çizgisiyle tek hat olur (gri "L") */
 .st-ust-marka{display:flex;align-items:center;align-self:stretch;flex:none;gap:0;width:var(--kb-ray);margin-bottom:-1px;padding:0 var(--s2) 0 var(--kb-ic);border-right:1px solid var(--line);background:var(--bg)}
 .st-ust-orta{display:flex;align-items:center;gap:var(--s2);flex:1 1 0;min-width:0;padding-left:var(--s2)}
-/* konum: nav.ck-iz > ol > li (kök Stüdyo → sayfa). Son öğe span[aria-current=page] = h1 = menü adı. ≤1023 kısa biçim: yalnız "‹ üst" */
-.st-ust-orta .ck-iz{min-width:0}
-.st-ust-orta .ck-iz ol{display:flex;align-items:center;gap:var(--s2);min-width:0;margin:0;padding:0;list-style:none;white-space:nowrap}
-.st-ust-orta .ck-iz li{display:flex;align-items:center;gap:var(--s2);min-width:0;color:var(--ink3);font:var(--w-500) var(--fs-13)/var(--lh-1-2) var(--govde)}
-.st-ust-orta .ck-iz li+li::before{content:"/";color:var(--cizgi-guclu)}
-.st-ust-orta .ck-iz a{display:inline-flex;align-items:center;min-height:var(--kb-kontrol);border-radius:var(--r-s);color:var(--ink3);text-decoration:none}
-.st-ust-orta .ck-iz a:hover{color:var(--ink);text-decoration:underline}
-.st-ust-orta .ck-iz [aria-current="page"]{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font:var(--w-600) var(--fs-14)/var(--lh-1-3) var(--baslik);letter-spacing:var(--ls-n005)}
-.st-ust-orta .ck-iz li:has([aria-current="page"]){flex:0 1 auto;overflow:hidden}
-@media (max-width:1023px){
-  .st-ust-orta .ck-iz li{display:none}
-  .st-ust-orta .ck-iz li:nth-last-child(2){display:flex}
-  .st-ust-orta .ck-iz li:nth-last-child(2) a::before{content:"‹";margin-right:var(--s1);font-size:var(--fs-15)}
-}
-/* ≤480: kısa iz yalnız "‹ Stüdyo" olur ve yandaki marka bağlantısıyla (/) aynı yere gider; dar çubukta harf aralığı büyüyünce kırpılıyordu (WCAG 1.4.12). Konum zaten h1 ile okunur. */
-@media (max-width:480px){.st-ust-orta .ck-iz{display:none}}
 .st-ust-sag{display:flex;align-items:center;gap:var(--s2);min-width:0;margin-left:auto;padding-left:var(--g2)}
 /* ≥861: konum satırı (Stüdyo / Sayfa) daralmaz; dar masaüstünde yer açmak için hak hapının tür eki gizlenir (hap kalır) */
 @media (min-width:861px){.st-ust-orta{flex:1 0 auto}}
@@ -135,7 +119,6 @@ a:hover{color:var(--ink)}
 @media (pointer:coarse){.st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){min-height:var(--dokunma,44px)}}
 /* misafir / üye görünürlüğü (ust-hesap.js data-hesap yazar; korumalı sayfalarda data-hesap yok, [data-oturum] ile açılır) */
 .st-ust[data-hesap="misafir"] [data-m="uye"],.st-ust[data-hesap="uye"] [data-m="misafir"],.st-ust[data-hesap="uye"] .st-misafir{display:none}
-.st-ust[data-hesap="misafir"] .st-hesap-k{display:none}
 
 /* ---- kabuk + ray ----
    Ray iki bölge: üstte araçlar (Oluştur · Otomasyon), dipte çalışma alanı (Marka · Hesap) + teklif kartı (yalnız ≤860 alt sayfada; ≥861'de tek eylem üst çubukta).
@@ -160,25 +143,10 @@ a:hover{color:var(--ink)}
 .st-link[aria-current="page"]::before{content:"";position:absolute;left:3px;top:50%;width:2px;height:14px;margin-top:calc(0px - var(--s-px7));border-radius:var(--r-2);background:var(--accent-isaret)}
 .st-link:focus-visible{box-shadow:var(--odak-halka)}
 .st-rozet{margin-left:auto;padding:0 var(--s1b);border-radius:var(--r-rozet);background:var(--sunken);color:var(--ink2);font:var(--w-600) var(--fs-11)/var(--lh-px18) var(--govde)}
-/* teklif kartı: rayın dibinde; yalnız ≤860 alt sayfada görünür (≥861'de "Teklif al" üst çubukta tek eylem) */
-.st-teklif-kart{margin:var(--s2) 0 0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface)}
-.st-teklif-kart b{display:block;margin-bottom:var(--s0);color:var(--ink);font:var(--w-600) var(--fs-13)/var(--lh-1-3) var(--govde)}
-.st-teklif-kart p{color:var(--ink3);font:var(--w-400) var(--fs-12)/var(--lh-1-45) var(--govde)}
-.st-teklif-kart a{display:inline-flex;align-items:center;gap:var(--s1);min-height:var(--kontrol-k);color:var(--accent-strong);font:var(--w-600) var(--fs-12)/1 var(--govde);text-decoration:none}
-.st-teklif-kart a:hover{color:var(--ink);text-decoration:underline}
-.st-teklif-kart a.st-plan-btn{display:flex;justify-content:center;width:100%;margin-top:var(--s2);border-radius:var(--r-m);background:var(--eylem);color:var(--eylem-ink)}
-.st-teklif-kart a.st-plan-btn:hover{background:var(--eylem-hover);color:var(--eylem-ink);text-decoration:none}
-@media (min-width:861px){.st-teklif-kart{display:none}}
-/* üye kartındaki "Teklif al": üst çubuktaki bağlantı gizlendiğinde (≤860 alt sayfa) görünür */
-.st-teklif-kart .st-plan-teklif{display:none}
 @media (max-height:800px){
   .st-grup+.st-grup{margin-top:var(--s2)}
   .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:var(--s2)}
   .st-grup[data-grup="marka"]{padding-top:var(--s2)}
-  .st-teklif-kart:not(.st-plan) p{display:none}
-}
-@media (max-height:640px),(pointer:coarse) and (max-height:900px){
-  .st-teklif-kart{display:none}
 }
 
 /* ikon ray (56px): ≥1280'de html[data-menu="dar"] ile, 861–1279'da kendiliğinden. İki blok bilerek aynıdır (ortak koşul CSS'te yazılamıyor).
@@ -187,7 +155,7 @@ a:hover{color:var(--ink)}
   html[data-menu="dar"] .st-ust-marka{justify-content:center;padding:0}
   html[data-menu="dar"] .st-rail{align-items:center;padding-left:0;padding-right:0}
   html[data-menu="dar"] .st-grup{align-items:center;width:100%}
-  html[data-menu="dar"] .st-grup-ad,html[data-menu="dar"] .st-teklif-kart,html[data-menu="dar"] .st-rozet{display:none}
+  html[data-menu="dar"] .st-grup-ad,html[data-menu="dar"] .st-rozet{display:none}
   html[data-menu="dar"] .st-grup+.st-grup{margin-top:var(--s2)}
   html[data-menu="dar"] .st-grup+.st-grup::before{content:"";width:20px;height:1px;margin-bottom:var(--s2);background:var(--line)}
   html[data-menu="dar"] .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
@@ -201,7 +169,7 @@ a:hover{color:var(--ink)}
 @media (min-width:861px) and (max-width:1279px){
   html:not(.pn-cekmece) .st-rail{align-items:center;padding-left:0;padding-right:0}
   html:not(.pn-cekmece) .st-grup{align-items:center;width:100%}
-  html:not(.pn-cekmece) .st-grup-ad,html:not(.pn-cekmece) .st-teklif-kart,html:not(.pn-cekmece) .st-rozet{display:none}
+  html:not(.pn-cekmece) .st-grup-ad,html:not(.pn-cekmece) .st-rozet{display:none}
   html:not(.pn-cekmece) .st-grup+.st-grup{margin-top:var(--s2)}
   html:not(.pn-cekmece) .st-grup+.st-grup::before{content:"";width:20px;height:1px;margin-bottom:var(--s2);background:var(--line)}
   html:not(.pn-cekmece) .st-grup:has(+.st-grup[data-grup="marka"]){padding-bottom:0}
@@ -231,12 +199,10 @@ a:hover{color:var(--ink)}
   .st-ust-marka{width:auto;margin-bottom:0;padding:0 0 0 var(--st-kenar);border-right:0;background:transparent}
   .st-ust-orta{padding-left:var(--s2b)}
   .st-ust-orta .pn-menu{display:none}
-  .st-ust-orta .ck-iz li:nth-last-child(2) a{font-size:var(--fs-14)}
   .st-ust-sag{gap:var(--s1);padding-left:var(--s2)}
   .st-hak{max-width:40vw}
   .st-misafir .btn-cizgi{display:none}
-  .st-teklif-kart .st-plan-teklif{display:inline-flex;margin-left:var(--s4)}
-  .st-sekme{position:fixed;left:0;right:0;bottom:0;z-index:var(--ck-z-yapiskan);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding:0 var(--s1) env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
+  .st-sekme{position:fixed;left:0;right:0;bottom:0;z-index:var(--ck-z-yapiskan);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:calc(var(--alt-bar) + env(safe-area-inset-bottom));padding:0 var(--s1) env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--line)}
   .st-sekme a,.st-sekme-fazla{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-px3);min-width:0;padding:0;border:0;border-radius:var(--r-m);background:transparent;color:var(--ink3);font:var(--w-600) var(--fs-11)/var(--lh-1-1) var(--govde);text-decoration:none}
   .st-sekme .ikon{width:20px;height:20px}
   .st-sekme span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -247,7 +213,6 @@ a:hover{color:var(--ink)}
 }
 @media (max-width:640px){
   .st-misafir{display:none}
-  .st-ust[data-hesap="misafir"] .st-hesap-k{display:block}
 }
 @media (max-width:520px){
   /* balon üst çubuğa bağlanır (yapışkan .st-ust kapsayıcı): örnek bandı ya da çerez bandı çubuğu kaydırsa da başlığın altında kalır, odaklı denetimi örtmez (WCAG 2.4.11) */
@@ -616,6 +581,7 @@ dialog::backdrop{background:var(--ortu)}
   *,*::before,*::after{animation-duration:var(--sure-0-01)!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important} /* lint-izin: azaltılmış hareket tercihi tüm animasyonları ezmeli */
   .isk{animation:none;background:var(--iskelet)}
   .st-cark{animation:none;border-top-color:var(--accent-soft);border-color:var(--accent-isaret)}
+  .st-balon{transition:none}
 }
 @media (forced-colors:active){
   .cip input:checked+label,.st-link[aria-current="page"],.st-sekmeler [role="tab"][aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}
@@ -1397,7 +1363,6 @@ dialog.ses-dlg{width:min(560px,calc(100% - var(--g3)))}
 @media (min-width:861px){body:has(>.bant:not([hidden])) .st-rail{padding-bottom:calc(var(--s2) + var(--s6b))}}
 
 /* -- Genel bakış (08.12): kit kartları + ızgara; yalnız var olan token'lar -- */
-html.pn-cekmece .st-grup[data-grup="genel"]{grid-template-columns:minmax(0,1fr)}
 .gb-izgara{margin-top:var(--s4)}
 .gb-kart{display:flex;flex-direction:column}
 .gb-kart .ck-kart__bas a{display:inline-flex;align-items:center;min-height:var(--dokunma);color:var(--accent-strong);font:var(--w-500) var(--fs-13)/1 var(--govde);white-space:nowrap}

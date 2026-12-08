@@ -321,7 +321,7 @@ select.kutu{cursor:pointer}
    sınıflara .st-icerik önekiyle dokunulur. ==== */
 
 /* 1) sayfa başlığı — .st-bas (studyo.css) ve .kq-bas (studyo-kuyruk.css) ile aynı ölçü.
-      .giris-p başka yerlerde de kullanılıyor (chatbot.js, .cms-git) → yalnız başlığın doğrudan çocuğu */
+      .giris-p başka yerlerde de kullanılıyor (chatbot.js) → yalnız başlığın doğrudan çocuğu */
 .ekran-bas>.giris-p{max-width:72ch;color:var(--ink3);font:var(--w-400) var(--fs-13)/var(--lh-1-5) var(--govde);text-wrap:pretty}
 .ekran-bas>.saklama{max-width:64ch;margin-top:0}
 /* saklama notu masaüstünde tek satır: düğme cümlenin içinde kalır, satırı 44 px'e şişirmez (cümle içi hedef) */
@@ -360,12 +360,9 @@ select.kutu{cursor:pointer}
   .suzgec .secim label{flex:1;justify-content:center;padding:0 var(--s1b)}
 }
 
-/* 4) bağlantılar: kartlar sığdığı kadar yan yana; "Otomatik blog" yönlendirmesi tek satır (metin solda, düğme sağda) */
+/* 4) bağlantılar: kartlar sığdığı kadar yan yana */
 @media (min-width:769px){
   .st-icerik .baglar{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-  .st-icerik .cms-git{grid-template-columns:minmax(0,1fr) auto;column-gap:var(--g3);align-items:center}
-  .st-icerik .cms-git>h2,.st-icerik .cms-git>.giris-p{grid-column:1}
-  .st-icerik .cms-git>.eylemler{grid-column:2;grid-row:1/span 2}
 }
 
 /* 5) ayarlar: ≥1080 Hesap | Verilerin yan yana, "Hesabı sil" tam satır */
