@@ -47,6 +47,8 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 .btn-tehlike{color:var(--on-accent)}
 .btn[aria-busy="true"]::before{content:"";flex:none;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hs-don var(--sure-1000) linear infinite}
 @keyframes hs-don{to{transform:rotate(1turn)}}
+/* Faz 4: meşgul düğme etiketini korur ve soluklaşmaz (aria-disabled .5 opaklığı yalnız gerçekten kapalı düğmeye) */
+.btn[aria-busy="true"],.btn[aria-busy="true"][aria-disabled="true"]{opacity:1;cursor:progress}
 .bag{display:inline-flex;align-items:center;min-height:var(--dokunma);color:var(--accent-strong);text-decoration:underline;text-underline-offset:.18em}
 .bag:hover{color:var(--ink)}
 p .bag,.alt-gecis .bag{display:inline;min-height:0;padding:var(--s3) 0;margin:calc(0px - var(--s3)) 0}

@@ -744,6 +744,8 @@ function basla(){
    Tercih worker'a gitmez (istekKur yalnız adlı alanları okur). Görselsiz'de hiç çağrı yok: stokOtomatik/stokHarca'yı sayfa yalnız 'stok' tercihinde çağırır. */
 var PX='https://www.pexels.com',hakGeldi=false,harcaP=null,harcaId='',harcaHata='',harcanan={};
 var DENEME_BITTI=T('Deneme görseli kullanıldı — Pro’da sınırsız','Trial image used — unlimited on Pro');
+/* Faz 4: kilitli seçenekte tek yükseltme çağrısı, plan adı ve fiyatıyla (/fiyatlar ve /en/pricing ile aynı; studyo-fiyat-uyum.test.mjs denetler) */
+var PRO_CAGRI=T('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included'),PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro';
 function stokDenemeVar(){var t=D.stokDeneme;return D.stock===true&&!!t&&t.limit>0&&t.used<t.limit}
 function stokDenemeBitti(){var t=D.stokDeneme;return !!(t&&t.limit>0&&t.used>=t.limit)}
 function stokDenemeKalan(){var t=D.stokDeneme;return t?Math.max(0,t.limit-t.used):0}
@@ -890,7 +892,7 @@ function gorselSecim(fs,ayar){
     if(x==='hata')return hakHataMetni();
     return T('Plan bilgisi alınıyor…','Checking your plan…');
   }
-  function bag(){var a=el('a','st-gorsel-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';return a}
+  function bag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;return a}
   function notYaz(){
     if(!not)return;var x=stokDurum(),kl=stokDenemeKalan();not.textContent='';hakTekrarKoy(not,x==='hata'&&!harcaP?guncelle:null);
     if(harcaP){not.textContent=MESGUL;return}

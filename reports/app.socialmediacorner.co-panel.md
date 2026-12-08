@@ -457,3 +457,108 @@ Bu dal amber marka rengi (#773) ve Genel bakış (#771) ile birleştirildi. `hak
 ### Sıradaki
 
 Genel bakış sayfası (ayrı PR), sonra Faz 4.
+
+## Faz 4 — Durumlar (2026-12-08)
+
+Kapsam: Stüdyo listeleri (video, kuyruk, LinkedIn, blog, görsel/medya, araçlar), `cms.js` (otomatik blog), hesap/ayarlar ve hesap sayfaları (`smc-hesap.js`), yönetim (`smc-admin.js`). Yalnız istemci; sunucu kodu değişmedi. Yedi durum: boş-ilk, boş-filtre, yükleniyor, hata, kısmi, izin yok, kilitli.
+
+### Önce / sonra
+
+| Ölçüm (statik, `assets/*.js`) | Önce | Sonra |
+|---|---|---|
+| `confirm(` / `alert(` / `prompt(` | 0 | 0 |
+| Ekrana çıkan ham hata (`m.error`, `j.detail`, çıplak `(not_ready)`) | 8 | 0 (sayaçta kalan 1, `studyo-kabuk.js` içindeki bir yorum) |
+| Meşgulken etiketi değişen düğme yardımcısı | 1 | 0 |
+| Onay / geri al zamanlayıcısı (`setTimeout` ile geri dönüş) | 2 | 0 |
+| Kilit bloklarında fiyatsız yükseltme bağlantısı ("Planları gör" / "Pro’ya yükselt") | 13 | 6 (cms kota ve plan bildirimleri; kilit bloğu değil, açık madde) |
+| Plan adı ve fiyat taşıyan tek yükseltme çağrısı | 0 | 7 |
+| 422'yi ayrıca ele alan modül | 0 | 2 (`smc-hesap.js`, `studyo-kuyruk.js`; `studyo-kabuk.js` zaten ele alıyordu) |
+| Genel hatada "Kod:" ve "Tekrar dene" | 0 | 6 |
+| cms yükleniyor iskeleti (300 ms gecikmeli, son boyutta) | 0 | 2 |
+| Zamanlayıcısız geri al | 0 | 2 |
+| İzin yok durumu (403 `forbidden`) | 0 | 2 |
+
+| sayfa-denetim HATA (`#ornek`, `--ag-kes --sahte-yanit 422,500`) | Önce | Sonra |
+|---|---|---|
+| video | 156 | 117 (kilitli görsel seçeneklerinin kontrast hataları 40 → 0) |
+| hesap/ayarlar | 68 | 68 |
+| genel-bakis | 64 | 64 |
+| yayin-kuyrugu | 149 | 139 (aynı kodla iki koşu 154 ve 139; liste çizim zamanlaması oynak) |
+| en/video | 159 | 119 |
+
+### Matris özeti (rota × durum)
+
+| Rota | Değişen durumlar |
+|---|---|
+| video / görsel (`studyo-kabuk`, `studyo-kurgu`) | Kilitli: fiyatsız "Planları gör" yerine tek çağrı "Pro’ya geç · 3.299 TL/ay, KDV dahil" (`/fiyatlar#pl-pro`). Kilitli seçenek etiketi artık soluk değil (0,55 opaklık metni 4,5:1 altına düşürüyordu). Hata durumu (Kod, Tekrar dene, alan eşlemesi) zaten uygundu. |
+| yayın kuyruğu (`studyo-kuyruk`) | Sayfa hatası ve form hatası "(Kod: …)" taşıyor. Alan dışı hatada form kutusuna "Tekrar dene" eklenir ve odak oraya gider. 422 ve 403 `forbidden` için ayrı metinler var. |
+| otomatik blog (`cms`) | Yükleniyor: 300 ms altında hiçbir şey çizilmez, sonra son boyutta iskelet ve görünmez "Yükleniyor…". Hata: "(Kod: …)" ve "Yeniden dene". İzin yok: 403 `forbidden` ayrı kutu, yeniden dene düğmesi yok. Kilitli: içerik çizilmez, tek fiyatlı çağrı. |
+| hesap sayfaları (`smc-hesap`) | Meşgul düğme etiketini korur, `aria-busy` ve `aria-disabled` alır, çift tık engellenir; durum görünmez canlı bölgeden duyurulur. Genel hata: ağ, 403 `forbidden`, 429, 422 ve varsayılan durumlar ayrı; her biri "Kod:" taşır, ağ, 422 ve varsayılan durumlarda "Tekrar dene" de var. Alan hataları önceden olduğu gibi alanın altında (`aria-invalid`, `aria-describedby`) ve odak ilk geçersiz alana gider. |
+| hesap/geçmiş (`smc-hesap`) | Taslak silme diyaloğu kaldırıldı. Yerine zamanlayıcısız "Taslak silindi." bildirimi geldi; bildirimde "Geri al" ve "Kapat" var. Silme Kapat'a basınca, yenileyince, "Daha fazla"ya basınca, başka bir silmede ve sayfa kapanınca (`pagehide`, keepalive) gönderilir. |
+| yönetim (`smc-admin`) | Ham hata metni ve ayrıntı ekrana çıkmaz; yalnız temiz kısa kod gösterilir. 5 sn'lik "Emin misin?" geri dönüş zamanlayıcıları kaldırıldı. `not_ready` ve `mail_failed` artık "Kod:" ile gösteriliyor. |
+| LinkedIn, blog, medya, araçlar | Değişmedi (durumlar uygundu ya da kapsam dışı; ayrıntı `faz4-matris.md`). |
+
+Fiyat kuralı: `form-worker/src/studyo-fiyat-uyum.test.mjs` (yeni). Bu test `PRO_CAGRI` metnindeki tutarın `/fiyatlar` ve `/en/pricing` Pro aylık tutarıyla (3.299 TL / $79) ve "KDV dahil / VAT included" ifadesiyle aynı olduğunu denetler. Fiyat değişirse test kırılır.
+
+Sürüm: bütün `?v=f6` dizeleri `?v=f7` oldu (`theme.js` satır 6, `panel.js` satır 31 dahil). `smc-admin.js` `a21` → `a22` oldu: testler `a\d+` biçimini bekliyor. `ap9` değişmedi. `studyo-deneme-kilit.test.mjs` artık `f7` bekliyor.
+
+### Kapılar
+
+| Kapı | Önce | Sonra |
+|---|---|---|
+| `node --check` (değişen js) | — | hepsi geçti |
+| `confirm(` / `alert(` / `prompt(`, `style=`, satır içi `<script>`, yeni dış adres | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| lint `--uygulama` TR | 6 hata (Turnstile), 6 izin | 6 hata (aynı Turnstile), 0 uyarı, 6 izin (71 dosya) |
+| lint `--uygulama` EN | 0 | 0 (23 dosya) |
+| kontrast.mjs (marka-smc) | 0/300 | 0/300 |
+| alias-fark | 16 | 16 |
+| form-worker testleri | 934/935 | 939/940 (+5 yeni fiyat testi; düşen tek test, bilinen oynak `cms` "önden hazırlama") |
+
+### Açık maddeler
+
+- `smc-yayin.js` hiçbir sayfada yüklenmiyor; `/yayin-kuyrugu` `studyo-kuyruk.js` kullanıyor. Ölü kod, değiştirilmedi. Silinip silinmeyeceğine karar verilmeli.
+- cms'teki 5 kota ve plan bildirimi (blog yazısı hakkı yok, kota doldu, plan düştü) "Planları gör" bağlantısını fiyatsız tutuyor. Bunlar kilit bloğu değil; fiyat eklemek ayrı bir karar.
+- Araçlar (SEO analizi) kilidi "Planları gör" ile kaldı.
+- Kilitli görsel seçeneği, `aria-disabled` bir radyo olarak klavye odağı alabiliyor; ekran okuyucu "Pro’da var" diye duyuyor. Kilit bloklarının içeriği hiç çizilmediği için bloklarda tek odaklanabilir öğe fiyatlı çağrı.
+- sayfa-denetim `#ornek` modunda hata yollarını tetikleyemiyor: sahte 422/500 yalnız 1 isteği yakaladı, hata 0. Hata, izin yok ve 422 yolları statik ölçüm ve birim testle doğrulandı; canlı uçlarla denenmedi.
+- LinkedIn, blog ve medya modüllerinde 403 `forbidden` hâlâ genel hata metniyle gösteriliyor (sunucu bu uçlarda `forbidden` döndürmüyor).
+
+### ONAY LİSTESİ (Berkay)
+
+Yeni / değişen metinler (TR / EN):
+
+- Kilitli blok çağrısı (video, görsel, otomatik blog): "Pro’ya geç · 3.299 TL/ay, KDV dahil" / "Upgrade to Pro · $79/mo, VAT included".
+- Otomatik blog, izin yok: "Bu bölümü görme yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: forbidden)" / "You don’t have access to this section. Ask the account owner or your admin. (Code: forbidden)".
+- Otomatik blog, yükleme hatası: mevcut metnin sonuna "(Kod: …)" / "(Code: …)".
+- Otomatik blog, yükleniyor (görünmez, ekran okuyucu): "Yükleniyor…" / "Loading…". Metin aynı; artık 300 ms sonra iskeletle birlikte geliyor.
+- Yayın kuyruğu: "İstek işlenemedi. Girdiklerini kontrol edip yeniden dene." / "The request couldn’t be processed. Check what you entered and try again."
+- Yayın kuyruğu: "Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış." / "You don’t have permission for this. Ask the account owner or your admin."
+- Yayın kuyruğu: hata metinlerinin sonuna "(Kod: …)" / "(Code: …)".
+- Yayın kuyruğu: yeni düğme "Tekrar dene" / "Try again".
+- Hesap sayfaları:
+  - "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: network)" / "We couldn’t reach the server. Check your connection and try again. (Code: network)".
+  - "Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: 429)" / "Too many attempts. Wait a little and try again. (Code: 429)".
+  - "İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: …)" / "We couldn’t process the request. Check what you entered and try again. (Code: …)".
+  - "Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: forbidden)" / "You don’t have permission for this. Ask the account owner or your admin. (Code: forbidden)".
+  - Düğme "Tekrar dene" / "Try again".
+- Hesap/geçmiş, geri al:
+  - Düğmeler: "Geri al" / "Undo" ve "Kapat" / "Dismiss". Kapat'ın ekran okuyucu adı: "Bildirimi kapat ve silmeyi onayla" / "Dismiss and confirm the deletion".
+  - Bildirimler: "Taslak silindi." / "Draft deleted." (mevcut metin), "Taslak geri alındı." / "Draft restored.", "Taslak silinemedi, listeye geri eklendi. (Kod: …)" / "The draft couldn’t be deleted and is back in the list. (Code: …)".
+- Yönetim (yalnız TR):
+  - "E-posta gönderilemedi. (Kod: mail_failed)" (önceden ham ayrıntı vardı).
+  - E-posta satırının sonuna " · Kod: mail_failed".
+  - "(not_ready)." yerine "(Kod: not_ready)." (4 yerde).
+
+Kaldırılan metinler:
+
+- Hesap/geçmiş diyaloğu: "Bu taslak silinsin mi?" / "Delete this draft?", "Silinen taslak geri gelmez." / "A deleted draft can’t be restored.", "Taslağı sil" / "Delete draft", "Vazgeç".
+- Kilit bloklarında "Planları gör" / "See plans" (video, görsel, otomatik blog) ve otomatik blog kilidinde "Pro’ya yükselt" / "Upgrade to Pro" düğmesi.
+- Yönetim: "E-posta gönderilemedi: {ayrıntı}" (ham ayrıntı).
+
+Görünüm ve davranış:
+
+- Meşgul düğmeler artık etiketini değiştirmiyor; imleç bekleme imlecine dönüyor.
+- Kilitli görsel seçeneğinin etiketi artık soluk görünmüyor (kilit simgesi ve alttaki not kaldı).
+- Görsel notu en fazla 64 karakter genişliğinde.
+- Taslak silme artık sormadan siliyor ve geri al sunuyor.
+- Yönetimde ikinci basışla onay, 5 sn sonra kendiliğinden geri dönmüyor.

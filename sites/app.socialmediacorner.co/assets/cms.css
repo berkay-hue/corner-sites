@@ -98,3 +98,8 @@
   .rozet-hata::before,.rozet-gri::before{forced-color-adjust:none;background:CanvasText}
   .cms-siklik .secim input:disabled+label{color:GrayText;border-color:GrayText}
 }
+/* Faz 4: gecikmeli iskelet (300 ms sonra), özet şeridi + kart boyutunda; hareket azaltmada .isk animasyonsuz (studyo.css) */
+.cms-iskelet{display:grid;gap:var(--g2)}
+.cms-iskelet .isk{display:block}
+.cms-isk-ozet{height:76px;border-radius:var(--r-l)}
+.cms-isk-kart{height:240px;border-radius:var(--r-l)}

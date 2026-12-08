@@ -923,7 +923,7 @@ dialog.kr-stok-dlg{width:min(760px,calc(100% - var(--g3)))}
 .st-gorsel[aria-busy="true"] .cip input+label{cursor:progress}
 .st-gorsel[aria-busy="true"] .cip input:checked+label,.st-gorsel[aria-busy="true"] .cip input:checked:hover+label{border-style:solid;background:var(--accent);border-color:var(--accent-isaret);color:var(--on-accent);font-weight:var(--w-600)}
 @media (forced-colors:active){.st-gorsel[aria-busy="true"] .cip input:checked+label{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}}
-.st-gorsel-not{margin:var(--s2) 0 0;color:var(--ink2)}
+.st-gorsel-not{margin:var(--s2) 0 0;color:var(--ink2);max-width:64ch}
 .st-gorsel-eylem{margin:var(--s1) 0 0}
 .st-gorsel-eylem[hidden]{display:none}
 .st-gorsel-not a{color:var(--accent-strong);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
@@ -1288,6 +1288,8 @@ textarea.st-konu{min-height:120px;padding:var(--s2b);font-size:var(--fs-14)}
 .cip input:focus-visible+label{box-shadow:var(--odak-halka)}
 .cip input[aria-disabled="true"]+label{opacity:.55}
 .st-gorsel .cip input[aria-disabled="true"]+label,.st-gorsel .cip input[aria-disabled="true"]:hover+label{border-style:solid;background:transparent;color:var(--ink2)}
+/* Faz 4: kilitli (plan) seçenek etiketi okunur kalır: .55 opaklık ink2 metni 4.5:1 altına düşürüyordu; kilit, simge ve alttaki notla belli */
+.st-gorsel .cip input[aria-disabled="true"]+label{opacity:1}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)){gap:var(--s1b);padding:0;border-radius:0;background:transparent}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5))>.cip{flex:0 0 auto}
 :is(.cip-sira,.ses-cipler):has(.cip:nth-of-type(5)) .cip label{padding:0 var(--s3);border-color:var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink)}
