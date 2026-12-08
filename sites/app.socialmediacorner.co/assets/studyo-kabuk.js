@@ -15,7 +15,7 @@ var D={anon:null,left:null,cap:3,reset:'',hakScope:'anon',hakBilinmez:true,acik:
   view:'',hata:'',scope:'',mesgul:false,istek:0,yakinda:false,ac:null,vazgec:false,son:null,sonGovde:null};
 var cfg=null;
 
-/* ---- metinler (smc-app.js ile aynı; EN karşılıkları smc-en.js sözlüğünden) ---- */
+/* ---- metinler (EN karşılıkları smc-en.js sözlüğünden) ---- */
 var HATA={
   bad_input:{b:T('Gönderdiğin bilgi kabul edilmedi.','What you sent wasn’t accepted.'),m:T('Konuyu kontrol edip tekrar dene.','Check the topic and try again.'),e:'duzenle'},
   origin:{b:T('Bir sorun oldu.','Something went wrong.'),m:T('Sayfayı yenileyip tekrar dene.','Refresh the page and try again.'),e:'yenile'},

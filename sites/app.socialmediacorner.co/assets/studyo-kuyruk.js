@@ -1,5 +1,5 @@
 /* studyo-kuyruk.js — Yayın kuyruğu, Stüdyo kabuğu içinde (A9c).
-   smc-yayin.js'in (A7-3) liste/takvim, ayrıntı, kuyruğa al, onayla, iptal, yeniden dene ve "elle yayınlandı" akışı
+   Eski yayın sayfasının (A7-3) liste/takvim, ayrıntı, kuyruğa al, onayla, iptal, yeniden dene ve "elle yayınlandı" akışı
    aynı /publish/* çağrılarıyla taşındı; tema studyo-kabuk.js'te, üst çubuk ust-hesap.js'te.
    Sayfa durumları tek tek gösterilir: #kq-misafir (oturum yok), #kq-yakinda (503 not_ready, yayın kapalı), #kq-acik (kuyruk).
    ?taslak=<id> (EN ?draft=<id>): Geçmiş'teki LinkedIn/Instagram taslağı kuyruk formuna doldurulur; video/karusel
