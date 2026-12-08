@@ -58,10 +58,12 @@ window.smcAdminBasla=function(api){
   var istek=api.istek,ekran=api.ekran,bildir=api.bildir,genelHata=api.genelHata,hataGoster=api.hataGoster,mesgul=api.mesgul,bosMu=api.bosMu;
   var yuklendi={},sonraki={},govde={},kullanicilar={},secili=null;
 
+  /* Faz 4: ekrana yalnız güvenli kısa kod çıkar (ham hata metni/ayrıntı gösterilmez) */
+  function kod(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1,40}$/i.test(k))?k:String((j&&j._s)||'network')}
   function cevapHata(j){
     if(j._s===404){ekran('yok',true);return}
     if(j._s===503&&j.error==='not_ready'){ekran('yakinda',true);return}
-    if(j._s===0||j._s>=500){hataGoster(j.error||String(j._s),true);return}
+    if(j._s===0||j._s>=500){hataGoster(kod(j),true);return}
     genelHata(j);
   }
 
@@ -124,14 +126,14 @@ window.smcAdminBasla=function(api){
     ],liste,'IP yasağı yok.');
   }
 
-  /* İki tıkla çalışan düğme (formSilDugme ile aynı davranış): ilk tık "Emin misin?", 5 sn içinde ikinci tık isle(b,bitir) */
+  /* İki tıkla çalışan düğme (formSilDugme ile aynı davranış): ilk tık "Emin misin?", ikinci tık isle(b,bitir). Faz 4: süre sınırı yok (WCAG 2.2.1); odak düğmeden çıkınca eski haline döner */
   function ikiTik(metin,etiket,isle){
-    var b=el('button','btn btn-cizgi btn-kucuk',metin),bekle=null;b.type='button';b.setAttribute('aria-label',etiket);
-    function geri(){clearTimeout(bekle);bekle=null;b.removeAttribute('data-onay');b.textContent=metin;b.setAttribute('aria-label',etiket)}
+    var b=el('button','btn btn-cizgi btn-kucuk',metin);b.type='button';b.setAttribute('aria-label',etiket);
+    function geri(){b.removeAttribute('data-onay');b.textContent=metin;b.setAttribute('aria-label',etiket)}
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
     b.addEventListener('click',function(){
       if(bosMu(b))return;
-      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? '+etiket+' için yeniden bas.');bekle=setTimeout(geri,5000);return}
+      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? '+etiket+' için yeniden bas.');return}
       geri();isle(b,mesgul(b,'İşleniyor…'));
     });
     return b;
@@ -140,7 +142,8 @@ window.smcAdminBasla=function(api){
   /* ---- kullanıcılar ---- */
   /* 01.12 e-posta hücresi: rozetler (Yönetici / Doğrulanmadı / Kapalı) + son doğrulama ve şifre yenileme e-postasının sonucu;
      altta doğrulamayı yeniden gönder, şifre yenileme e-postası, hesabı kapat/aç, IP yasakla ve Sil */
-  function postaSatir(ad,m){return 'Son '+ad+' e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok||!m.error?'':' · '+m.error)}
+  /* doğrulayıcı K13: yönetim ekranı içeridir; sunucunun e-posta hata ayrıntısı (SMTP/Gmail nedeni) teşhis için düz metin olarak, 200 karakterde kesilerek gösterilir */
+  function postaSatir(ad,m){return 'Son '+ad+' e-postası: '+(m.ok?'gönderildi':'GÖNDERİLEMEDİ')+' · '+zaman(m.at)+(m.ok?'':' · Kod: mail_failed'+(m.error?' · Ayrıntı: '+String(m.error).slice(0,200):''))}
   function postaDurum(u){
     var m=u.last_mail;
     if(!m)return u.email_verified===false?'Doğrulama e-postası kaydı yok':'';
@@ -177,7 +180,7 @@ window.smcAdminBasla=function(api){
       if(j._s===200){if(u){u.last_mail={ok:true,at:simdi()};yenidenCiz()}
         bildir(j.pending_email?'Doğrulama e-postası bekleyen yeni adrese gönderildi ({e}).':'Doğrulama e-postası gönderildi: {e}. Gelmediyse spam klasörüne baktırın.','ok',{e:u?u.email:'#'+id});return}
       if(j._s===502&&j.error==='mail_failed'){if(u){u.last_mail={ok:false,at:simdi(),error:j.detail||''};yenidenCiz()}
-        bildir('E-posta gönderilemedi: {d}','uyari',{d:j.detail||'bilinmeyen hata'});return}
+        bildir('E-posta gönderilemedi. (Kod: mail_failed)','uyari');return}
       if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('E-posta doğrulama sütunları henüz yok (veritabanı göçü 0023).','uyari');return}
       if(j._s===404&&j.error==='not_found'){bildir(HATA.not_found,'uyari');return}
@@ -191,9 +194,9 @@ window.smcAdminBasla=function(api){
       if(j._s===200){if(u){u.last_reset_mail={ok:true,at:simdi()};yenidenCiz()}
         bildir('Şifre yenileme e-postası gönderildi: {e}. Bağlantı 1 saat geçerli; gelmediyse spam klasörüne baktırın.','ok',{e:u?u.email:'#'+id});return}
       if(j._s===502&&j.error==='mail_failed'){if(u){u.last_reset_mail={ok:false,at:simdi(),error:j.detail||''};yenidenCiz()}
-        bildir('E-posta gönderilemedi: {d}','uyari',{d:j.detail||'bilinmeyen hata'});return}
+        bildir('E-posta gönderilemedi. (Kod: mail_failed)','uyari');return}
       if(j._s===503&&j.error==='mail'){bildir(HATA.mail,'uyari');return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Gönderilemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Gönderilemedi (Kod: '+kod(j)+').'),'uyari');return}
       genelHata(j);
     });
   }
@@ -203,7 +206,7 @@ window.smcAdminBasla=function(api){
       bitir();
       if(j._s===200){if(u){if(kapat)u.disabled_at=j.disabled_at||simdi();else delete u.disabled_at;yenidenCiz()}
         bildir(kapat?'Hesap kapatıldı: {e}. Açık oturumları sonlandırıldı, giriş yapamaz; veriler duruyor. IP de engellensin istersen "IP yasakla"ya bas.':'Hesap açıldı: {e}. Kullanıcı yeniden giriş yapabilir.','ok',{e:u?u.email:'#'+id});return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('İşlem yapılamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('İşlem yapılamadı (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('Hesap kapatma sütunu henüz yok (veritabanı göçü 0025).','uyari');return}
       genelHata(j);
     });
@@ -213,7 +216,7 @@ window.smcAdminBasla=function(api){
     istek('/app/admin/'+encodeURIComponent(id)+'/ipban','POST',{}).then(function(j){
       bitir();
       if(j._s===200){delete yuklendi.ozet;bildir('IP yasaklandı: {ip} ({e}). Bu adresten giriş, kayıt ve üretim artık engelli; Özet sekmesindeki IP yasakları listesinden kaldırılabilir.','ok',{ip:j.ban&&j.ban.ip||'',e:u?u.email:'#'+id});return}
-      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Yasaklanamadı (Kod: '+(j.error||j._s)+').'),'uyari');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){bildir(HATA[j.error]||('Yasaklanamadı (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('IP yasak tablosu henüz yok (veritabanı göçü 0024).','uyari');return}
       genelHata(j);
     });
@@ -225,8 +228,8 @@ window.smcAdminBasla=function(api){
       if(j._s===200||(j._s===404&&j.error==='not_found')){
         delete kullanicilar[id];var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
         bildir(j._s===200?'Hesap silindi: {e}':'Hesap bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari',{e:u?u.email:'#'+id});return}
-      if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+(j.error||j._s)+').'),'uyari');return}
-      if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (not_ready).','uyari');return}
+      if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+kod(j)+').'),'uyari');return}
+      if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (Kod: not_ready).','uyari');return}
       genelHata(j);
     });
   }
@@ -289,7 +292,7 @@ window.smcAdminBasla=function(api){
         bildir('Plan güncellendi: {e} → {p}.','ok',{e:u?u.email:'#'+id,p:PLAN_AD[j.plan]||j.plan});
         return;
       }
-      if(j._s===400||(j._s===404&&j.error==='not_found')){ph.textContent=HATA[j.error]||('Kaydedilemedi (Kod: '+(j.error||j._s)+').');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){ph.textContent=HATA[j.error]||('Kaydedilemedi (Kod: '+kod(j)+').');return}
       if(j._s===503&&j.error==='not_ready'){ph.textContent='Plan sütunları henüz yok (veritabanı göçü uygulanmalı).';return}
       genelHata(j);
     });
@@ -332,7 +335,7 @@ window.smcAdminBasla=function(api){
         bildir('Ek hak eklendi: {e} (+{n}, toplam ek {t})','ok',{e:u?u.email:'#'+id,n:String(n),t:String(s.extra||0)});
         return;
       }
-      if(j._s===400||(j._s===404&&j.error==='not_found')){sh.textContent=HATA[j.error]||('Eklenemedi (Kod: '+(j.error||j._s)+').');return}
+      if(j._s===400||(j._s===404&&j.error==='not_found')){sh.textContent=HATA[j.error]||('Eklenemedi (Kod: '+kod(j)+').');return}
       if(j._s===503&&j.error==='not_ready'){sh.textContent='Seslendirme sayacı tablosu (gen_usage) henüz yok.';return}
       genelHata(j);
     });
@@ -348,22 +351,22 @@ window.smcAdminBasla=function(api){
     {b:'İşlem',v:function(r){return formSilDugme(r)}}
   ];
   /* Tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. İki tık: ilki "Emin misin?"e döner,
-     ikincisi siler; 5 sn içinde ikinci tık gelmezse ya da odak düğmeden çıkarsa eski haline döner. Silinen satır tablodan çıkar. */
+     ikincisi siler; odak düğmeden çıkarsa eski haline döner (süre sınırı yok, Faz 4). Silinen satır tablodan çıkar. */
   function formSilDugme(r){
-    var b=el('button','btn btn-cizgi btn-kucuk','Sil'),bekle=null;b.type='button';
+    var b=el('button','btn btn-cizgi btn-kucuk','Sil');b.type='button';
     var etiket='Form kaydını sil: '+zaman(r.created_at)+' '+r.site;b.setAttribute('aria-label',etiket);
-    function geri(){clearTimeout(bekle);bekle=null;b.removeAttribute('data-onay');b.textContent='Sil';b.setAttribute('aria-label',etiket)}
+    function geri(){b.removeAttribute('data-onay');b.textContent='Sil';b.setAttribute('aria-label',etiket)}
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
     b.addEventListener('click',function(){
       if(bosMu(b))return;
-      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? Silmek için yeniden bas.');bekle=setTimeout(geri,5000);return}
+      if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? Silmek için yeniden bas.');return}
       geri();var bitir=mesgul(b,'Siliniyor…');
       istek('/app/admin/'+encodeURIComponent(r.id)+'/submission-delete','POST',{}).then(function(j){
         bitir();
         if(j._s===200||(j._s===404&&j.error==='not_found')){
           var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
           bildir(j._s===200?'Form kaydı silindi.':'Kayıt bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari');return}
-        if(j._s===503&&j.error==='not_ready'){bildir('Form kaydı şu an silinemedi (not_ready).','uyari');return}
+        if(j._s===503&&j.error==='not_ready'){bildir('Form kaydı şu an silinemedi (Kod: not_ready).','uyari');return}
         genelHata(j);
       });
     });
@@ -411,7 +414,7 @@ window.smcAdminBasla=function(api){
     var bitir=dugme?mesgul(dugme,'Yükleniyor…'):null;
     istek(B.yol+(ekle&&sonraki[ad]?'?before='+encodeURIComponent(sonraki[ad]):'')).then(function(j){
       if(bitir)bitir();
-      if(j._s!==200){if(j._s===503&&j.error==='not_ready'){bildir('Bu bölümün tabloları henüz yok (not_ready).','uyari');return}cevapHata(j);return}
+      if(j._s!==200){if(j._s===503&&j.error==='not_ready'){bildir('Bu bölümün tabloları henüz yok (Kod: not_ready).','uyari');return}cevapHata(j);return}
       yuklendi[ad]=true;B.al(j,ekle);dahaAyarla(ad,j.next);
     });
   }
@@ -429,7 +432,7 @@ window.smcAdminBasla=function(api){
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
     istek('/app/admin').then(function(j){
-      if(j._s!==200){if(ilk)cevapHata(j);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (not_ready).','uyari');else cevapHata(j);return}
+      if(j._s!==200){if(ilk)cevapHata(j);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
       yuklendi.ozet=true;ozetCiz(j);
       if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true}
       if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value)}

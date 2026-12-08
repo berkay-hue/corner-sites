@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Yönetim":"Admin","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Yönetim":"Admin","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
 "Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance",
 "Demo · {n} gün kaldı":"Demo · {n} days left","Demo · 1 gün kaldı":"Demo · 1 day left","Deneme bitti — plan için iletişime geç":"Trial ended — contact us for a plan","Teklif al":"Get a quote",
 "Bağla":"Connect",
@@ -260,19 +260,46 @@ function ekran(ad,odak){
 }
 function hataGoster(kod,odak){$('#hata-kod').textContent=t('Kod: {k}',{k:kod||'network'});ekran('hata',odak)}
 function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)))}
+/* Faz 4: Kod yalnız güvenli kısa ad (ham metin/JSON ekrana çıkmaz); yoksa HTTP durumu */
+function kodTemiz(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1,40}$/i.test(k))?k:String((j&&j._s)||'network')}
+/* "Tekrar dene" yalnız AZ ÖNCE biten eylemin düğmesini yeniden çalıştırır: mesgul()'ün bitir() çağrısı düğmeyi
+   yalnız aynı görev için (setTimeout 0'a dek) işaretler, sonra işaret düşer. Böylece mesgul kullanmayan akışların
+   (bağla, taslak silme, süzgeç) hatası eski/ilgisiz bir düğmeyi çalıştıramaz. Diyalog içindeki onay düğmeleri
+   (bağlantı kaldır, hesap sil) asla işaretlenmez: yıkıcı işlem onay diyaloğu açılmadan yinelenmez. */
+var sonDugme=null,sonForm=null;
+function tekrarDugme(){
+  var n=$('#not p'),b=sonDugme;sonDugme=null;if(!n||!b||!b.isConnected||bosMu(b))return;
+  var x=el('button','btn btn-cizgi btn-kucuk',t('Tekrar dene'),{type:'button'});
+  x.addEventListener('click',function(){bildir('');if(b.type==='submit'&&b.form){if(b.form.requestSubmit)b.form.requestSubmit(b);else b.click()}else b.click()});
+  n.appendChild(d.createTextNode(' '));n.appendChild(x);
+}
 function genelHata(j){
-  if(j._s===0){bildir('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.','hata');return}
+  if(j._s===0){bildir('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})','hata',{k:'network'});tekrarDugme();return}
   if(j._s===403&&j.error==='origin'){ekran('kapali',true);return}
   if(j._s===403&&j.error==='email_unverified'){dogrulaUyar();return}
+  if(j._s===403&&j.error==='forbidden'){izinYok();return}
   if(j._s===401&&KORUMALI&&j.error!=='invalid'){oturumBitti();return}
-  if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene.','hata');return}
+  if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})','hata',{k:'429'});return}
   if(bolumYok(j)){bildir('Bu bölüm yakında.','uyari');return}
-  bildir('Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})','hata',{k:j.error||j._s});
+  if(j._s===422){bildir('İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})','hata',{k:kodTemiz(j)});alan422(j);return}
+  bildir('Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})','hata',{k:kodTemiz(j)});tekrarDugme();
 }
+/* 422: aynı girdiyi yeniden göndermek işe yaramaz, "Tekrar dene" yok. Kod (j.field ya da j.error) az önce biten formun
+   bir alanına eşlenirse alan aria-invalid + alt hata metni alır ve odak oraya gider; eşlenmezse yalnız sayfa bildirimi. */
+var ALAN422={email:'input[type=email]',password:'input[type=password]',missing:'input[type=password]',name:'input[autocomplete=name]'};
+function alan422(j){
+  /* sonForm diyalog içindeki düğmeyi de tutar (422'de alan işaretlenir, yeniden gönderilmez); kapanmış diyalogdaki alana odak verilmez */
+  var b=sonForm;sonForm=null;sonDugme=null;var f=b&&b.form;if(!f)return;
+  var k=[j.field,j.error].filter(function(x){return typeof x==='string'&&ALAN422[x]})[0],a=k&&$(ALAN422[k],f);
+  var dl=a&&a.closest('dialog');if(!a||!a.id||(dl&&!dl.open))return;hataYaz(a,'Bu alanı kontrol et.');if(a.getAttribute('aria-invalid')!=='true')a.setAttribute('aria-invalid','true');a.focus();
+}
+/* izin yok: bu hesapla yapılamayan işlem (403 forbidden) */
+function izinYok(){bildir('Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})','uyari',{k:'forbidden'})}
 /* ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
 function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Hesap sayfasına git'),{href:yol('ayarlar')}))}}
-function metinDugum(b){var c=b.childNodes;for(var i=0;i<c.length;i++)if(c[i].nodeType===3&&c[i].data.trim())return c[i];var x=d.createTextNode('');b.appendChild(x);return x}
-function mesgul(b,tr){var n=metinDugum(b),eski=n.data;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');n.data=t(tr);return function(){n.data=eski;b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled')}}
+/* Faz 4: meşgul düğme etiketini KORUR (metin değişmez, genişlik oynamaz); durum ekran okuyucuya ayrı, görünmez canlı bölgeden duyurulur */
+function mesgulDuyur(tr){var s=$('#mesgul-duyuru');if(!s){s=el('span','sr','',{id:'mesgul-duyuru',role:'status'});d.body.appendChild(s)}var m=tr?t(tr):'';zaman(function(){s.textContent=m},30)}
+function mesgul(b,tr){sonDugme=null;sonForm=null;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');mesgulDuyur(tr);return function(){b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');mesgulDuyur('');sonForm=b;if(!b.closest('dialog'))sonDugme=b;zaman(function(){if(sonDugme===b)sonDugme=null;if(sonForm===b)sonForm=null},0)}}
 function bosMu(b){return b.getAttribute('aria-busy')==='true'||b.getAttribute('aria-disabled')==='true'}
 function hataYaz(inp,tr){var h=$('#'+inp.id+'-hata');if(!h)return;if(tr){inp.setAttribute('aria-invalid','true');h.textContent=t(tr)}else{inp.removeAttribute('aria-invalid');h.textContent=''}}
 function epostaBak(i){var v=i.value.trim();hataYaz(i,!v?'E-postanı yaz.':(EPOSTA.test(v)&&v.length<=254)?'':'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');return !i.hasAttribute('aria-invalid')}
@@ -659,8 +686,7 @@ function kurulumKur(){
   f.addEventListener('submit',function(e){
     e.preventDefault();var b=$('#k-devam');if(bosMu(b))return;
     if(adim<3){adim++;kurulumCiz();var h=$('#h-panel-'+adim);if(h)h.focus();return}
-    var y=$('#k-devam-yazi'),eski=y.textContent;b.setAttribute('aria-busy','true');y.textContent=t('Kaydediliyor…');
-    function bitir(){b.removeAttribute('aria-busy');y.textContent=eski}
+    var bitir=mesgul(b,'Kaydediliyor…');
     function tamam(){bitir();var tr='Marka sesin kaydedildi. İstediğin zaman Marka sesi sekmesinden değiştirebilirsin.';
       if(ilkKurulum){notBirak(tr,'ok');gitYol(donusR()||yol('baglantilar'));return}bildir(tr,'ok');$('#h-kurulum').focus()}
     if(ORNEK){zaman(tamam,600);return}
@@ -734,7 +760,7 @@ function bagCiz(){
       ey.appendChild(btn('btn-ink btn-kucuk','Yeniden yetkilendir',null,function(b){baglan(p,b)}));var kb2=kaldirB();kb2.setAttribute('aria-label',t('{p} bağlantısını kaldır',{p:ad}));ey.appendChild(kb2)}
     if(s==='yok'||s==='bekliyor'){
       var bb=btn('btn-ink btn-kucuk','Bağla',null,function(b){baglan(p,b)});bb.setAttribute('aria-label',t('{p} hesabını bağla',{p:ad}));
-      if(s==='bekliyor'){bb.textContent=t('Yönlendiriliyor…');bb.setAttribute('aria-busy','true');bb.setAttribute('aria-disabled','true')}ey.appendChild(bb)}
+      if(s==='bekliyor'){bb.setAttribute('aria-busy','true');bb.setAttribute('aria-disabled','true')}ey.appendChild(bb)}
     if(s==='izin'||s==='hazir'||s==='kapali'){
       var acik=s==='izin'?'Instagram bağlantısı Meta’nın uygulama incelemesini bekliyor. İnceleme bitince bu düğme açılır.':s==='kapali'?'Yeni bağlantılar şu an kapalı. Açıldığında bu düğme çalışır.':'{p} bağlantısı henüz hazır değil. Hazır olunca bu düğme açılır.';
       var ib=btn('btn-ink btn-kucuk','Yakında');ib.setAttribute('aria-disabled','true');ib.setAttribute('aria-label',t('{p} hesabını bağla',{p:ad})+' — '+t('Yakında'));ib.setAttribute('aria-describedby','izin-'+p);ey.appendChild(ib);
@@ -750,13 +776,13 @@ function bagCiz(){
 }
 function odakKart(p){var h=$('#bk-'+p);if(h)h.focus()}
 function baglan(p,_b,izin){
-  var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');
+  var once=bag[p];bag[p]={s:'bekliyor'};bagCiz();var b=$('#bk-'+p).closest('article').querySelector('[aria-busy]');if(b)b.focus();bildir('');mesgulDuyur('Yönlendiriliyor…');
   if(ORNEK){zaman(function(){var iz=null;if(izin&&izin.length&&once&&once.izin){iz={};Object.keys(once.izin).forEach(function(x){iz[x]=izin.indexOf(x)>=0?{acik:true,verildi:true}:once.izin[x]})}
     bag[p]={s:'bagli',kul:p==='linkedin'?t('Örnek Ajans'):'@ornekajans',tarih:new Date().toISOString(),izin:iz};bagCiz();bildir('ÖRNEK: {p} bağlandı.','ok',{p:BAGAD[p]});odakKart(p)},900);return}
   istek('/app/connect','POST',{platform:p,izin:izin||[]}).then(function(j){
     if(j._s===200&&typeof j.url==='string'){var ok=false;try{ok=new URL(j.url).protocol==='https:'}catch(e){}
       if(ok){location.assign(j.url);return}}
-    bag[p]=once;
+    bag[p]=once;mesgulDuyur('');
     if(j.error==='disabled'){bag[p]={s:'kapali'}}
     else if(j.error==='not_configured'||j.error==='no_api'||j.error==='review'){bag[p]=bagDurum(p,{status:j.error})}
     bagCiz();odakKart(p);
@@ -851,7 +877,7 @@ var TASLAK=[
  {id:2,p:'linkedin',tarih:'2026-11-10',ton:'Net ve kısa',konu:'Uzaktan çalışmada toplantıları azalttık',metin:'Haftalık toplantı saatimizi 9’dan 4’e indirdik.\n\nTek kural koyduk: gündem yoksa toplantı yok. Kararlar yazılı, durum güncellemeleri belge üzerinden.\n\nKazandığımız beş saat ürüne gitti.'},
  {id:1,p:'linkedin',tarih:'2026-11-04',ton:'Veri odaklı',konu:'KOBİ’lerde dijital pazarlama: görüşme notları',metin:'Görüştüğümüz 40 KOBİ’den 31’i sosyal medyayı satış kanalı olarak görüyor, ama yalnız 9’u düzenli ölçüm yapıyor.\n\nEn sık duyduğumuz engel zaman. İkinci sırada ne paylaşacağını bilmemek geliyor.\n\nGörüşme notlarının tamamını önümüzdeki hafta paylaşacağız.'}
 ];
-var liste=[],q='',plat='hepsi',dahaVar=false,silHedef=null,araZ=null;
+var liste=[],q='',plat='hepsi',dahaVar=false,bekleyen=null,araZ=null;
 /* D (madde 2): küçük resim şeridi ve "Stüdyo'da aç". medya önce sunucudaki meta.media'dan, yoksa bu cihazdaki
    studyo-medya-<id> yedeğinden gelir (W canlı değilken uç 404 döner, kabuk yerel yazar). Yalnız Pexels adresleri resim olur;
    anahtarı çözülemeyen foto/video kullanıcının yüklediği dosyadır (blob saklanmaz) ve yer tutucuyla gösterilir. */
@@ -924,7 +950,7 @@ function gecmisCiz(){
     // Planla: yalnız LinkedIn/Instagram taslağı; kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur
     if(PAD[x.p]&&/^[1-9]\d{0,14}$/.test(String(x.id))){ey.appendChild(el('a','btn btn-cizgi btn-kucuk',t('Planla'),{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('Planla: {k}',{k:konu})}))}
     ey.appendChild(durumP);
-    var sb=btn('btn-cizgi btn-kucuk','Sil',null,function(b){silAc(x,b)});sb.setAttribute('aria-label',t('Sil: {k}',{k:konu}));ey.appendChild(sb);
+    var sb=btn('btn-cizgi btn-kucuk','Sil',null,function(b){silAc(x,b)});sb.setAttribute('aria-label',t('Sil: {k}',{k:konu}));sb.setAttribute('data-sil',String(x.id));ey.appendChild(sb);
     a.appendChild(ey);kap.appendChild(a);
   });
   $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
@@ -938,7 +964,37 @@ function kopyala(x,p){
   var ok=function(){p.textContent=t('Kopyalandı.')},no=function(){p.textContent=t('Kopyalanamadı. Metni seçip elle kopyala.')};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(x.metin).then(ok,no);else no()}catch(e){no()}
 }
-function silAc(x,tetik){silHedef=x;$('#dlg-sil-konu').textContent='“'+(x.konu||t('Başlıksız taslak'))+'”';dlgAc($('#dlg-sil'),tetik)}
+/* Faz 4: taslak silme = iyimser kaldırma + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1; onay diyaloğu yok).
+   Sunucuya silme isteği yalnız şu anlarda gider: bildirim kapatılınca, yeni bir silmede, liste yenilenince (süzgeç/arama/daha fazla), sayfadan çıkarken (pagehide, keepalive). */
+function geriAlKur(odakla){
+  var ps=$$('#not p'),n=ps[ps.length-1];if(!n)return;
+  var g=el('button','btn btn-cizgi btn-kucuk',t('Geri al'),{type:'button'}),k=el('button','btn btn-metin btn-kucuk',t('Kapat'),{type:'button','aria-label':t('Bildirimi kapat ve silmeyi onayla')});
+  g.addEventListener('click',function(){var p=bekleyen;if(!p)return;bekleyen=null;liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();bildir('Taslak geri alındı.','ok');
+    var sb=$('#kayitlar [data-sil="'+String(p.x.id).replace(/["\\]/g,'')+'"]');(sb||$('#h-gecmis')).focus()});
+  k.addEventListener('click',function(){silGonder(false);bildir('');$('#h-gecmis').focus()});
+  n.appendChild(d.createTextNode(' '));n.appendChild(g);n.appendChild(k);if(odakla)g.focus();
+}
+function silAc(x){
+  silGonder(false);
+  var i=liste.indexOf(x);if(i<0)return;liste.splice(i,1);bekleyen={x:x,i:i};gecmisCiz();
+  bildir('Taslak silindi.','ok');geriAlKur(true);
+}
+function silGonder(kalici){
+  var p=bekleyen;if(!p)return;bekleyen=null;if(ORNEK)return;
+  var u='/app/drafts/'+encodeURIComponent(p.x.id)+'/delete';
+  if(kalici){var tok=tokenAl(),h={'Accept':'application/json','Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+    try{fetch(API+u,{method:'POST',headers:h,body:'{}',credentials:'omit',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}return}
+  istek(u,'POST',{}).then(function(j){
+    if(j._s===200||j._s===404)return;
+    liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();
+    /* geç gelen hata, sonraki silmenin "Geri al"ını silmesin: o silme hâlâ bekliyorsa Geri al/Kapat ikinci satırda yeniden kurulur,
+       odak bildirimin içindeydiyse yeni Geri al'a döner (BODY'ye düşmez) */
+    var nt=$('#not'),odak=!!(nt&&d.activeElement&&nt.contains(d.activeElement));
+    if(j._s===0||j._s===401||j._s===403)genelHata(j);
+    else bildir('Taslak silinemedi, listeye geri eklendi. (Kod: {k})','hata',{k:kodTemiz(j)});
+    nt=$('#not');if(bekleyen&&nt){nt.appendChild(el('p',null,t('Taslak silindi.')));geriAlKur(odak)}
+  });
+}
 function taslakGetir(ekle){
   var s=new URLSearchParams();if(q)s.set('q',q);
   /* gorsel = video satırı + kind=carousel; video seçilince kind=video. W'den önce sunucu kind'ı yok sayar, platUyar istemcide süzer */
@@ -955,13 +1011,9 @@ function gecmisKur(){
   if(!$('#kayitlar'))return;
   window.addEventListener('resize',kisaOlc);
   if(d.fonts&&d.fonts.ready)d.fonts.ready.then(kisaOlc);
-  $('#sil-evet').addEventListener('click',function(){var b=this,x=silHedef;if(!x||bosMu(b))return;
-    function bitti(){$('#dlg-sil').close();liste=liste.filter(function(y){return y!==x});gecmisCiz();bildir('Taslak silindi.','ok');$('#h-gecmis').focus()}
-    if(ORNEK){bitti();return}
-    var bitir=mesgul(b,'Siliniyor…');
-    istek('/app/drafts/'+encodeURIComponent(x.id)+'/delete','POST',{}).then(function(j){bitir();if(j._s===200){bitti();return}$('#dlg-sil').close();genelHata(j)});
-  });
+  window.addEventListener('pagehide',function(){silGonder(true)});
   function yenile(){
+    silGonder(false);
     if(ORNEK){gecmisCiz();return}
     clearTimeout(araZ);araZ=zaman(function(){taslakGetir(false).then(function(j){if(j._s===200)gecmisCiz();else genelHata(j)})},ORNEK?0:300);
   }
@@ -969,7 +1021,7 @@ function gecmisKur(){
   $('#f-suzgec').addEventListener('submit',function(e){e.preventDefault()});
   $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){plat=r.value;yenile()})});
   $('#temizle').addEventListener('click',function(){q='';plat='hepsi';$('#ara').value='';$('#p-hepsi').checked=true;yenile();$('#ara').focus()});
-  $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;var bitir=mesgul(b,'Yükleniyor…');
+  $('#daha-btn').addEventListener('click',function(){var b=this;if(bosMu(b))return;silGonder(false);var bitir=mesgul(b,'Yükleniyor…');
     function son(tr){b.hidden=true;var n=$('#daha-not');n.textContent=t(tr);n.focus()}
     if(ORNEK){zaman(function(){bitir();son('ÖRNEK: Başka taslak yok.')},500);return}
     taslakGetir(true).then(function(j){bitir();if(j._s!==200){genelHata(j);return}gecmisCiz();if(!dahaVar)son('Başka taslak yok.')});

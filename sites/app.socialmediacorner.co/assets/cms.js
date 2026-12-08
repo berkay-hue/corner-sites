@@ -23,6 +23,8 @@ function dz(x){return Array.isArray(x)?x:[]}
 function str(x){return x==null?'':String(x)}
 function yerel(o,k){return o?str(EN?(o[k+'_en']||o[k+'_tr']):(o[k+'_tr']||o[k+'_en'])):''}
 var PLANLAR=EN?'/en/pricing':'/fiyatlar';
+/* Faz 4: kilitli blokta tek yükseltme çağrısı, plan adı ve fiyatıyla. Fiyat /fiyatlar ve /en/pricing ile aynı olmalı (studyo-fiyat-uyum.test.mjs denetler) */
+var PRO_CAGRI=L('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included');
 var ILETISIM=EN?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form';
 /* Hesap sayfası (e-posta doğrulamasını yeniden gönderme burada; seo-analiz/chatbot HESAP ile aynı) */
 var HESAP=EN?'/en/hesap/settings':'/hesap/ayarlar';
@@ -226,21 +228,42 @@ function donusNotu(){
   q.delete('cms');var s=q.toString();
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
 }
-function yukle(sessiz){
+/* Faz 4: 300 ms'den kısa yüklemede hiçbir şey çizilmez; uzarsa son boyutta iskelet (özet şeridi + kart), durum ekran okuyucuya duyurulur */
+function iskeletGecikmeli(g){
+  g.setAttribute('aria-busy','true');
+  var z=setTimeout(function(){
+    var i=el('div','cms-iskelet',null,{'aria-hidden':'true'});
+    ekle(i,el('span','isk cms-isk-ozet'),el('span','isk isk-bas'),el('span','isk isk-sat o'),el('span','isk isk-sat k'),el('span','isk cms-isk-kart'));
+    g.textContent='';g.appendChild(i);ses.textContent=L('Yükleniyor…','Loading…');
+  },300);
+  /* doğrulayıcı K11: durum duyurusu aria-busy bölgesinin DIŞINDA (kardeş düğüm); busy bölge içindeki canlı metin bazı okuyucularda susturulur */
+  var ses=$('#cms-durum');
+  if(!ses){ses=el('p','sr',null,{id:'cms-durum',role:'status'});g.parentNode.insertBefore(ses,g.nextSibling)}
+  return function(){clearTimeout(z);g.removeAttribute('aria-busy');ses.textContent='';var i=$('.cms-iskelet',g);if(i){g.textContent=''}};
+}
+function yukle(sessiz,odak){
   var g=$('#cms-govde');if(!g)return;
-  if(!sessiz){g.textContent='';g.appendChild(el('p','ince',L('Yükleniyor…','Loading…'),{role:'status'}))}
+  var bitti=function(){};
+  if(!sessiz){g.textContent='';bitti=iskeletGecikmeli(g)}
+  /* doğrulayıcı K11: "Yeniden dene" kendi kabını sildiği için odak body'ye düşmesin; odak gövde kabına alınır */
+  if(odak){g.setAttribute('tabindex','-1');try{g.focus({preventScroll:true})}catch(e){g.focus()}}
   var a=anlik();
   return cagir('/app/cms','GET').then(function(j){
+    bitti();
     if(j._s===200&&sessiz&&veri&&!guncelMi(a)){yoklaKur();return}
     if(j._s===200){sonGet=a.no;hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);if(sessiz)yenile();else ciz();yoklaKur();return}
     if(sessiz)return;
     g.textContent='';
     if(bolumYok(j)){var b=el('div','bildirim cms-yakinda');ekle(b,el('p',null,L('Web sitene otomatik blog yazısı gönderme yakında açılıyor.','Automatic blog posts to your website open soon.')));g.appendChild(b);return}
     if(j._s===401||(j._s===403&&j.error==='origin')){api.genelHata(j);return}
+    /* Faz 4: izin yok (403 forbidden) ayrı durum, tekrar düğmesi yok; diğer hatalarda metin + kod + tekrar */
+    if(j._s===403&&j.error==='forbidden'){var iz=el('div','bildirim bildirim-uyari',null,{role:'status'});iz.appendChild(el('p',null,L('Bu bölümü görme yetkin yok. Hesap sahibine ya da yöneticine danış.','You don’t have access to this section. Ask the account owner or your admin.')+' ('+L('Kod','Code')+': forbidden)'));g.appendChild(iz);return}
+    var hk=String(j.error||(j._s===0?'network':'server'));if(!/^[a-z0-9_]{1,40}$/i.test(hk))hk=String(j._s||'network');
+    var hm=hataMetni(hk);if(hm.indexOf('('+L('Kod','Code')+':')<0)hm+=' ('+L('Kod','Code')+': '+hk+')';
     var h=el('div','bildirim bildirim-hata',null,{role:'alert'});
-    ekle(h,el('p',null,hataMetni(j.error||(j._s===0?'network':'server'))));
+    ekle(h,el('p',null,hm));
     var t=el('button','btn btn-cizgi btn-kucuk',L('Yeniden dene','Try again'),{type:'button'});
-    t.addEventListener('click',function(){yukle(false)});h.appendChild(t);g.appendChild(h);
+    t.addEventListener('click',function(){yukle(false,true)});h.appendChild(t);g.appendChild(h);
   });
 }
 function yoklaKur(){
@@ -333,7 +356,7 @@ function kilitKutu(){
   var k=el('section','sheet cms-plan-kilit',null,{'aria-labelledby':'cms-kilit-b'});
   ekle(k,el('h3','cms-h3',L('Otomatik blog Pro ve Enterprise planlarda','Blog autopilot is on the Pro and Enterprise plans'),{id:'cms-kilit-b'}),
     el('p','ince',L('Web sitene bağlan, blog yazıları planladığın gün ve saatte otomatik hazırlanıp gönderilsin. Pro planda 1 site bağlar, haftada 3 yazıya kadar seçersin; ek site için bizimle iletişime geç.','Connect your website and have blog posts written and sent on the days and times you pick. The Pro plan covers 1 site and up to 3 posts a week; need more sites? Contact us.')),
-    ekle(el('div','eylemler'),el('a','btn btn-ink',L('Pro’ya yükselt','Upgrade to Pro'),{href:PLANLAR+'#pl-pro'}),el('a','bag',L('Planları gör','See plans'),{href:PLANLAR})));
+    ekle(el('div','eylemler'),el('a','btn btn-ink',PRO_CAGRI,{href:PLANLAR+'#pl-pro'})));
   return k;
 }
 function icinde(k){var a=d.activeElement;return !!(a&&k&&k.contains(a)&&a!==d.body)}

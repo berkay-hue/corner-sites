@@ -141,6 +141,8 @@ function tsSifirla(){tsTok='';if(tsId!=null&&window.turnstile)try{turnstile.rese
 
 /* ---- canlı bölgeler ---- */
 function durum(m){var e=$('#durum');if(e){e.textContent='';if(m)setTimeout(function(){e.textContent=m},30)}}
+/* Faz 4 (doğrulayıcı K2): meşgul düğmenin etiketi DEĞİŞMEZ; durum formun içindeki görünmez canlı bölgeden duyurulur (modal diyalog içinde de okunur) */
+function mesgulSes(kap,m){var s=kap.querySelector('.mesgul-ses');if(!s){s=d.createElement('p');s.className='sr mesgul-ses';s.setAttribute('role','status');kap.appendChild(s)}s.textContent='';if(m)setTimeout(function(){s.textContent=m},30)}
 var toastT=null;
 function toast(m){var e=$('#toast');if(!e)return;clearTimeout(toastT);e.textContent=m||'';e.classList.toggle('acik',!!m);if(m)toastT=setTimeout(function(){e.classList.remove('acik');e.textContent=''},3600)}
 function kopyala(t,ok,fail){
@@ -458,7 +460,8 @@ function hataGoster(kod,odak,hakBilgi){
 }
 function tekrarKur(){var b=$('#hata-tekrar');if(!b)return;b.addEventListener('click',function(){
   var e=b.getAttribute('data-e');
-  if(e==='duzenle'){goster(D.kartVar?'sonuc':'bos',false);formAc(konu,b);konu.select();return}
+  /* doğrulayıcı K6: 422 refused/bad_input → konu alanı aria-invalid + aria-describedby'deki #konu-hata metni; yazınca temizlenir (:611) */
+  if(e==='duzenle'){var hh=HATA[D.hata]||HATA.genel;goster(D.kartVar?'sonuc':'bos',false);alanHata(konu,konuHataEl,hh.b+(hh.m?' '+hh.m:''));formAc(konu,b);konu.select();return}
   if(e==='yenile'){oturumDepo('smc-konu',konu.value);location.reload();return}
   if(D.left!==null&&D.left<=0&&!D.hakBilinmez){hakYok();return}
   if(e==='istemci')D.deneme++;else{D.deneme=0;D.rid=null;if(D.sonGovde)D.sonGovde.rid=D.rid=uuid()}
@@ -519,10 +522,10 @@ function teklifKur(){
   tForm.addEventListener('submit',function(e){
     e.preventDefault();if(pasif(tBtn))return;$('#t-hata').textContent='';
     if(!epostaBak($('#t-eposta'),$('#t-eposta-hata'))){$('#t-eposta').focus();return}
-    tBtn.textContent=T('Gönderiliyor…','Sending…');tBtn.setAttribute('aria-disabled','true');
-    gonder('teklif',alanlar(tForm)).then(function(){tBtn.textContent=T('Teklif iste','Request a quote');tBtn.removeAttribute('aria-disabled');
+    tBtn.setAttribute('aria-busy','true');tBtn.setAttribute('aria-disabled','true');mesgulSes(tForm,T('Gönderiliyor…','Sending…'));
+    gonder('teklif',alanlar(tForm)).then(function(){tBtn.removeAttribute('aria-busy');tBtn.removeAttribute('aria-disabled');mesgulSes(tForm,'');
       tForm.hidden=true;tTamam.hidden=false;$('#teklif-kapat').hidden=false;tTamam.textContent=T('Talebin ulaştı. Ekip e-postayla döner; teklif ihtiyaca göre hazırlanır.','We’ve received your request. The team will reply by e-mail; the quote is prepared to fit your needs.');tTamam.focus()},
-      function(h){tBtn.textContent=T('Teklif iste','Request a quote');tBtn.removeAttribute('aria-disabled');$('#t-hata').textContent=gonderHata(h)});
+      function(h){tBtn.removeAttribute('aria-busy');tBtn.removeAttribute('aria-disabled');mesgulSes(tForm,'');$('#t-hata').textContent=gonderHata(h)});
   });
   d.addEventListener('click',function(e){
     if(e.target.closest&&e.target.closest('[data-src="calendly"]')){olay('quote_click','calendly');return}
@@ -538,10 +541,10 @@ function bekleKur(){
     e.preventDefault();if(bBtn.getAttribute('data-gidiyor'))return;
     if(!bRiza.checked){alanHata(bRiza,bRizaHata,T('Listeye eklemek için açık rıza kutusunu işaretlemen gerekiyor.','To join the list you need to tick the explicit consent box.'));bRiza.focus();return}
     if(!epostaBak(bEposta,$('#b-eposta-hata'))){bEposta.focus();return}
-    var eski=bBtn.textContent;bBtn.textContent=T('Ekleniyor…','Adding…');bBtn.setAttribute('aria-disabled','true');bBtn.setAttribute('data-gidiyor','1');
-    gonder('bekleme',alanlar(bForm)).then(function(){bBtn.textContent=eski;bBtn.removeAttribute('data-gidiyor');rizaYaz();bForm.hidden=true;bTamam.hidden=false;
+    bBtn.setAttribute('aria-busy','true');bBtn.setAttribute('aria-disabled','true');bBtn.setAttribute('data-gidiyor','1');mesgulSes(bForm,T('Ekleniyor…','Adding…'));
+    gonder('bekleme',alanlar(bForm)).then(function(){bBtn.removeAttribute('aria-busy');bBtn.removeAttribute('data-gidiyor');mesgulSes(bForm,'');rizaYaz();bForm.hidden=true;bTamam.hidden=false;
       bTamam.textContent=T('Listeye eklendin. ','You’re on the list. ')+(D.yakinda?T('Araç açılınca haber veririz.','We’ll let you know when the tool opens.'):T('Hesaplı sürüm açılınca haber veririz.','We’ll let you know when the account version opens.'));bTamam.focus()},
-      function(h){bBtn.textContent=eski;bBtn.removeAttribute('data-gidiyor');rizaYaz();alanHata(bEposta,$('#b-eposta-hata'),gonderHata(h))});
+      function(h){bBtn.removeAttribute('aria-busy');bBtn.removeAttribute('data-gidiyor');mesgulSes(bForm,'');rizaYaz();alanHata(bEposta,$('#b-eposta-hata'),gonderHata(h))});
   });
 }
 
@@ -744,6 +747,8 @@ function basla(){
    Tercih worker'a gitmez (istekKur yalnız adlı alanları okur). Görselsiz'de hiç çağrı yok: stokOtomatik/stokHarca'yı sayfa yalnız 'stok' tercihinde çağırır. */
 var PX='https://www.pexels.com',hakGeldi=false,harcaP=null,harcaId='',harcaHata='',harcanan={};
 var DENEME_BITTI=T('Deneme görseli kullanıldı — Pro’da sınırsız','Trial image used — unlimited on Pro');
+/* Faz 4: kilitli seçenekte tek yükseltme çağrısı, plan adı ve fiyatıyla (/fiyatlar ve /en/pricing ile aynı; studyo-fiyat-uyum.test.mjs denetler) */
+var PRO_CAGRI=T('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included'),PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro';
 function stokDenemeVar(){var t=D.stokDeneme;return D.stock===true&&!!t&&t.limit>0&&t.used<t.limit}
 function stokDenemeBitti(){var t=D.stokDeneme;return !!(t&&t.limit>0&&t.used>=t.limit)}
 function stokDenemeKalan(){var t=D.stokDeneme;return t?Math.max(0,t.limit-t.used):0}
@@ -890,7 +895,7 @@ function gorselSecim(fs,ayar){
     if(x==='hata')return hakHataMetni();
     return T('Plan bilgisi alınıyor…','Checking your plan…');
   }
-  function bag(){var a=el('a','st-gorsel-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';return a}
+  function bag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;return a}
   function notYaz(){
     if(!not)return;var x=stokDurum(),kl=stokDenemeKalan();not.textContent='';hakTekrarKoy(not,x==='hata'&&!harcaP?guncelle:null);
     if(harcaP){not.textContent=MESGUL;return}
@@ -911,8 +916,11 @@ function gorselSecim(fs,ayar){
   function guncelle(){
     var x=fsDurum(),ilk=son!=='acik'&&x==='acik';
     fs.setAttribute('data-durum',x);
-    if(x==='acik'){stk.removeAttribute('aria-disabled');if(ilk){var k=ank?depo(ank):null;(k==='stok'?stk:yok).checked=true}}
-    else{stk.setAttribute('aria-disabled','true');if(stk.checked&&!(x==='bekle'&&ank&&depo(ank)==='stok'))yok.checked=true}
+    /* doğrulayıcı K10: plan kilidi/kapalı (kilit|yok) kalıcı durumdur → stok radyosu gerçek disabled (ok tuşu ve Tab atlar, 0 odaklanabilir);
+       nedeni yanındaki not metni söyler. 'bekle' (hak verisi gelmedi) ve harcama sürerken geçici olduğundan yalnız aria-disabled kalır, odak yerinde durur */
+    if(x==='acik'){stk.disabled=false;stk.removeAttribute('aria-disabled');if(ilk){var k=ank?depo(ank):null;(k==='stok'?stk:yok).checked=true}}
+    else{stk.setAttribute('aria-disabled','true');if(stk.checked&&!(x==='bekle'&&ank&&depo(ank)==='stok'))yok.checked=true;
+      var kil=x!=='bekle';if(kil&&d.activeElement===stk)yok.focus();stk.disabled=kil}
     /* deneme hakkı harcanırken iki seçenek de kilitli (aria-disabled + aria-busy): Görselsiz'e geçiş, harcanan hakkın görselini düşürmesin */
     if(harcaP){yok.setAttribute('aria-disabled','true');stk.setAttribute('aria-disabled','true');fs.setAttribute('aria-busy','true')}
     else{yok.removeAttribute('aria-disabled');fs.removeAttribute('aria-busy')}

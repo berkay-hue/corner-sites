@@ -250,6 +250,15 @@
     network: L('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', 'Could not connect. Check your connection and try again.')
   };
   function hataMetni(kod) { return HATA[kod] || L('Bir sorun oldu. Biraz sonra yeniden dene.', 'Something went wrong. Try again in a moment.'); }
+  /* Faz 4: ekranda ham yanıt yok; yalnız temiz kod gösterilir (destek için) */
+  function kodEk(kod) { var k = /^[a-z0-9_:]{1,64}$/i.test(String(kod)) ? String(kod) : 'server'; return ' (' + L('Kod', 'Code') + ': ' + k + ')'; }
+  function tekrarDugme(fn) { return h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk kq-tekrar', text: L('Tekrar dene', 'Try again'), onclick: fn }); }
+  /* 422: sunucu isteği işleyemedi (ör. refused); alana eşlenmezse form kutusunda tek yerde */
+  function formHataMetni(res, kod) {
+    if (res && res.status === 422 && !HATA[kod]) return L('İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.', 'The request couldn’t be processed. Check what you entered and try again.');
+    if (res && res.status === 403 && kod === 'forbidden') return L('Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış.', 'You don’t have permission for this. Ask the account owner or your admin.');
+    return hataMetni(kod);
+  }
   function sonHata(kod) {
     if (!kod) return '';
     var k = String(kod);
@@ -705,7 +714,7 @@
     } else {
       b = h('h2', { text: L('Kuyruk yüklenemedi', 'The queue could not be loaded') });
       kutu = h('section', { class: 'sheet kq-durum-kutu' }, [b,
-        h('p', { class: 'bildirim bildirim-hata', text: kod === 'network' ? hataMetni('network') : L('Sunucuda bir sorun oldu. Biraz sonra yeniden dene.', 'There was a problem on the server. Try again in a moment.') }),
+        h('p', { class: 'bildirim bildirim-hata', text: (kod === 'network' ? hataMetni('network') : res && res.status === 403 && kod === 'forbidden' ? formHataMetni(res, kod) : L('Sunucuda bir sorun oldu. Biraz sonra yeniden dene.', 'There was a problem on the server. Try again in a moment.')) + kodEk(kod) }),
         h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-ana', text: L('Yeniden dene', 'Try again'), onclick: function () { (yeniden || rota)(true); } }))
       ]);
     }
@@ -1337,11 +1346,14 @@
         var tt = platform === 'tiktok';
         var alan = { body: metin, too_long: metin, media_url: gorsel, media_type: tt ? gorsel : turRadyo[medyaTur], video_unsupported: turRadyo[medyaTur], run_at: z.gun, tt_opts: ttSec, platform_opts: ttSec, tt_branded_private: ttSec }[kod];
         var hataYer = { body: metinHata, too_long: metinHata, media_url: gorselHata, media_type: tt ? gorselHata : turHata, video_unsupported: turHata, run_at: z.hata, tt_opts: ttHata, platform_opts: ttHata, tt_branded_private: ttHata }[kod];
+        // Faz 4: alana eşlenen hata yalnız alanın altında (aria-invalid + aria-describedby zaten bağlı), girilen değerler korunur
         if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
         var bagla = kod === 'not_connected' || kod === 'reconnect_required';
-        add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [hataMetni(kod), bagla ? ' ' : null,
-          bagla ? h('a', { href: YOL.baglanti, text: kod === 'not_connected' ? L('Hesap bağla', 'Connect account') : L('Bağlı hesaplar', 'Connected accounts') }) : null]));
+        var izinsiz = son && son.status === 403 && kod === 'forbidden';
+        add(formHata, h('p', { class: 'bildirim bildirim-hata' }, [formHataMetni(son, kod) + kodEk(kod), bagla ? ' ' : null,
+          bagla ? h('a', { href: YOL.baglanti, text: kod === 'not_connected' ? L('Hesap bağla', 'Connect account') : L('Bağlı hesaplar', 'Connected accounts') }) : null,
+          bagla || izinsiz ? null : ' ', bagla || izinsiz ? null : tekrarDugme(function () { if (btn.isConnected && !mesgul) btn.click(); })]));
         odakla(formHata);
       });
     });

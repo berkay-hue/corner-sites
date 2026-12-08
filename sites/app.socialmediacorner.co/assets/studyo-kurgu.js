@@ -1411,11 +1411,13 @@ function stokKilit(){var D=S.D||{};return !stokVar()&&(D.stokKilit===true||D.pla
 function denemeDurum(){var t=S.D&&S.D.stokDeneme;if(!t||!(t.limit>0))return '';return t.used>=t.limit?'bitti':stokVar()?'var':''}
 function denemeKalan(){var t=S.D&&S.D.stokDeneme;return t?Math.max(0,t.limit-t.used):0}
 var DENEME_BITTI=T('Deneme görseli kullanıldı — Pro’da sınırsız','Trial image used — unlimited on Pro');
+/* Faz 4: kilitli seçenekte tek yükseltme çağrısı, plan adı ve fiyatıyla (/fiyatlar ve /en/pricing ile aynı; studyo-fiyat-uyum.test.mjs denetler) */
+var PRO_CAGRI=T('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included'),PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro';
 function kilitSatir(i){
   var k=el('div','kr-so-gorsel kr-gorsel-kilit'),id='kr-kilit-'+MOD+'-'+i,bt=denemeDurum()==='bitti';
   var r=el('span','kr-pro-rozet');r.appendChild(ikon('kilit'));r.appendChild(el('span',null,T('Pro’da var','In Pro')));k.appendChild(r);
   var m=el('span','ipucu kr-gorsel-ipucu',bt?DENEME_BITTI+'.':T('Sahnelere Pexels fotoğrafı ekleme Pro ve Enterprise planlarında.','Adding Pexels photos to scenes comes with the Pro and Enterprise plans.'));m.id=id;k.appendChild(m);
-  var a=el('a','kr-kilit-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';a.setAttribute('aria-describedby',id);k.appendChild(a);
+  var a=el('a','kr-kilit-bag',PRO_CAGRI);a.href=PRO_BAG;a.setAttribute('aria-describedby',id);k.appendChild(a);
   return k;
 }
 /* yalnız önizlemede görünen kaynak sayılır: klibi olan sahnenin fotoğrafı (klip öne geçer) atlanır */
@@ -2060,7 +2062,7 @@ function otoNot(tur,m,ek){
   if(m){n.appendChild(el('span',null,m));if(ek)n.appendChild(ek)}
   return n;
 }
-function planBag(){var a=el('a','st-gorsel-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';return a}
+function planBag(){var a=el('a','st-gorsel-bag',PRO_CAGRI);a.href=PRO_BAG;return a}
 function otoTekrar(o){
   var b=dugme('btn-cizgi btn-kucuk','tekrar',T('Tekrar dene','Try again'));
   b.addEventListener('click',function(){
@@ -2607,14 +2609,14 @@ function gNotYaz(){
   }
   if(dr==='kilit'&&denemeDurum()==='bitti'){
     gNot.appendChild(d.createTextNode(DENEME_BITTI+'. '));
-    var ab=el('a','st-gorsel-bag',T('Planları gör','See plans'));ab.href=EN?'/en/pricing':'/fiyatlar';gNot.appendChild(ab);
+    var ab=planBag();gNot.appendChild(ab);
     return;
   }
   if(dr==='kilit'){
     gNot.appendChild(d.createTextNode((VID?T('Görselli: her sahneye Pexels stok fotoğrafı. Bu seçenek Pro ve Enterprise planlarıyla açılır','With images: a Pexels stock photo on each scene. This option comes with the Pro and Enterprise plans')
       :T('Görselli: her karta Pexels stok fotoğrafı. Bu seçenek Pro ve Enterprise planlarıyla açılır','With images: a Pexels stock photo on each card. This option comes with the Pro and Enterprise plans'))+
       (gUye()?T('; hesabında şu an bu planlardan biri tanımlı değil. ','; your account isn’t on one of these plans yet. '):'. ')));
-    var a=el('a','st-gorsel-bag',T('Planları gör','See plans'));a.href=EN?'/en/pricing':'/fiyatlar';gNot.appendChild(a);
+    gNot.appendChild(planBag());
     return;
   }
   gNot.textContent=gNeden();
