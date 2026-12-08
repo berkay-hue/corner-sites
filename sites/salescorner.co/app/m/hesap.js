@@ -44,7 +44,7 @@ function logoBolum(b, f) {
     <div id="flm"></div>
     ${kutu(gor)}
     <div class="hs-ac">
-      <label class="btn btn-g btn-s">${ak || yeni ? "Başka logo seç" : "Logo seç"}<input type="file" id="flin" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <button class="btn btn-g btn-s" type="button" data-logo-sec>${ak || yeni ? "Başka logo seç" : "Logo seç"}</button><input type="file" id="flin" accept="image/png,image/jpeg,image/webp" hidden>
       ${yeni ? `<button class="btn btn-p btn-s" type="button" data-logo-kaydet>Logoyu kaydet</button><button class="btn btn-g btn-s" type="button" data-logo-vazgec>Vazgeç</button>` : ""}
       ${ak && !yeni ? `<button class="btn btn-g btn-s" type="button" data-logo-kaldir>Logoyu kaldır</button>` : ""}
     </div></div>`;
@@ -80,14 +80,18 @@ function logoCiz() {
   const el = document.getElementById("flogo");
   if (el && S.ben) { htmlYaz(el, logoBolum(S.ben, C.FIRMA.v || {}), "dis"); bindLogo(); }
 }
+// Tur 34 A4: yeniden çizim (kaydet, logo seç/kaydet/vazgeç) odağı düşürürse (BODY) eylemin mantıklı devam düğmesine
+const odakSon = (...adaylar) => { const a = document.activeElement; if (!a || a === document.body || !a.isConnected) C.odakVer(adaylar); };
 function bindLogo() {
   const el = document.getElementById("flogo"), inp = document.getElementById("flin");
   if (!el || !inp) return;
+  const sec = el.querySelector("[data-logo-sec]"); // Tur 34 A4: gizli girdiyi saran <label> klavyeyle erişilemiyordu → gerçek düğme
+  if (sec) sec.onclick = () => inp.click();
   inp.onchange = async () => {
     const file = inp.files && inp.files[0];
     if (!file) return;
-    try { LOGO_YENI = await logoHazirla(file); logoCiz(); }
-    catch (sorun) { setMsg("flm", "err", esc((sorun && sorun.metin) || "Görsel okunamadı.")); } /* yalnız kendi metnimiz; beklenmeyen hata genel cümleye düşer */
+    try { LOGO_YENI = await logoHazirla(file); logoCiz(); odakSon("[data-logo-kaydet]", "[data-logo-sec]"); }
+    catch (sorun) { inp.value = ""; setMsg("flm", "err", esc((sorun && sorun.metin) || "Görsel okunamadı.")); odakSon("[data-logo-sec]"); } /* yalnız kendi metnimiz; beklenmeyen hata genel cümleye düşer */
   };
   const kaydet = async (p_logo, p_oran, btn, yazi, tamam) => {
     busy(btn, true, yazi); setMsg("flm");
@@ -96,13 +100,13 @@ function bindLogo() {
       const r = await rpc("app_firma_logo_kaydet", { p_logo, p_oran });
       if (o !== C.FIRMA) return;
       C.FIRMA = { v: r && typeof r === "object" ? r : o.v, yuk: false, err: "" };
-      LOGO_YENI = null; logoCiz(); toast(tamam);
+      LOGO_YENI = null; logoCiz(); toast(tamam); odakSon("[data-logo-sec]");
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false); setMsg("flm", "err", esc(trErr(err))); }
   };
   const k = el.querySelector("[data-logo-kaydet]");
   if (k) k.onclick = () => LOGO_YENI && kaydet(LOGO_YENI.veri, LOGO_YENI.oran, k, "Kaydediliyor…", "Logo kaydedildi ✓");
   const v = el.querySelector("[data-logo-vazgec]");
-  if (v) v.onclick = () => { LOGO_YENI = null; logoCiz(); };
+  if (v) v.onclick = () => { LOGO_YENI = null; logoCiz(); odakSon("[data-logo-sec]"); };
   const d = el.querySelector("[data-logo-kaldir]");
   if (d) d.onclick = () => kaydet(null, null, d, "Kaldırılıyor…", "Logo kaldırıldı");
 }
@@ -131,10 +135,11 @@ function bindFirma() {
       // Şirket adı tek alanda (Firma profili · Firma adı): hesap kaydındaki şirket adını da aynı değere getirir (ekip adı buradan okunur)
       const fa = String(C.FIRMA.v?.firma_adi || "").trim();
       if (S.ben && fa && fa !== S.ben.sirket) { try { S.ben = await rpc("app_profil", { p_ad: S.ben.ad || "", p_sirket: fa }) || S.ben; } catch { S.ben.sirket = fa; } }
-      toast("Firma profili kaydedildi ✓"); render();
+      toast("Firma profili kaydedildi ✓"); render(); odakSon("#fpf [type=submit]");
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
       // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
-      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "")); // Tur 30 B21: "Kod:" satırı
+      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "") + (String(hm.kod) === "401" ? ' <span class="hk-a"><button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button></span>' : "")); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş
+      document.querySelector("#fpm [data-logout]")?.focus();
       if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(ff, [ff.firma_adi, web ? ff.web : null], document.getElementById("fpm"));
     }
   };
@@ -261,12 +266,13 @@ function pageHesap() {
     e.preventDefault();
     const btn = pf.querySelector("[type=submit]");
     busy(btn, true, "Kaydediliyor…");
-    try { S.ben = await rpc("app_profil", { p_ad: pf.ad.value, p_sirket: S.ben?.sirket || "" /* şirket adı tek yerde: Firma profili */ }); toast("Profil kaydedildi ✓"); render(); }
+    try { S.ben = await rpc("app_profil", { p_ad: pf.ad.value, p_sirket: S.ben?.sirket || "" /* şirket adı tek yerde: Firma profili */ }); toast("Profil kaydedildi ✓"); render(); odakSon("#pf [type=submit]"); }
     catch (err) {
       busy(btn, false);
       // Tur 30 B21: Firma/Plan ata kalıbı — "Kod:" satırı (HTTP durumu); 400/422'de Ad alanı kutuya bağlanır, odak alanda
       const hm = hataMetni(err);
-      setMsg("pm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : ""));
+      setMsg("pm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "") + (String(hm.kod) === "401" ? ' <span class="hk-a"><button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button></span>' : "")); // Tur 34 A13: 401 → giriş
+      document.querySelector("#pm [data-logout]")?.focus();
       if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(pf, [pf.ad], document.getElementById("pm"));
     }
   };

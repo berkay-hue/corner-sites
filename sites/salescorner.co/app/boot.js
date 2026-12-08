@@ -75,9 +75,10 @@ function kaydet(sik){sik=!!sik;uygula(sik);try{if(sik)localStorage.setItem(K,'si
 uygula(oku());
 window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());yay();}});
 window.__scYogunluk={sikMi:sikMi,kaydet:kaydet,anahtar:K};window.ckYogunluk=window.__scYogunluk;})();
-/* Tur 33 A (INP): Türkçe 600 glifleri (Ğğ İı Şş) için 1,8 KB alt küme yüzü. Seçili yönetim sekmesi 600 ağırlıkta; ı/İ hem latin hem latin-ext
-   aralığında, sonra tanımlanan latin-ext kazanırdı → 26 KB inter-600-latin-ext liste çizildikten sonra (Slow 4G ~6,7 s) inip swap yerleşimi dokunuşa
-   denk geliyordu. FontFace API ile eklenen yüz CSS yüzlerinden önce denenir; erken yüklenir, aynı Inter 600 glifleri (görsel aynı), aynı köken (CSP 'self').
-   CSS'te değil: tip sabitleri yalnız tokens.css'te (lint tip-sabit). 600-latin-ext yalnız başka genişletilmiş Latin harfi gerekirse iner. */
-(function(){try{if(!window.FontFace||!document.fonts)return;var f=new FontFace('Inter',"url(/app/fonts/inter-600-tr.woff2) format('woff2')",
-{weight:'600',style:'normal',display:'swap',unicodeRange:'U+011E-011F,U+0130-0131,U+015E-015F'});document.fonts.add(f);f.load()['catch'](function(){});}catch(e){}})();
+/* Tur 34 C4: #/admin doğrudan açılınca yönetim modülü, app.js → oturum/veri → import() zincirini beklemeden paralel iner.
+   Adres app.js'in import() adresiyle birebir aynı (m/yonetim.js?v=<app.js ?v> = MOD_V) → modül eşlemesinde tek kayıt, çift indirme yok.
+   modulepreload yalnız indirir ve derler, çalıştırmaz; kurulum yine rotada app.js'te. readyState "interactive" modül betikleri çalışmadan önce gelir. */
+(function(){if(!/^#\/admin(?![\w-])/.test(location.hash))return;
+function ekle(){var s=document.querySelector('script[type="module"][src*="/app/app.js"]');if(!s)return;var v=new URL(s.src).searchParams.get('v'),l=document.createElement('link');
+l.rel='modulepreload';l.setAttribute('fetchpriority','low');l.href=new URL('m/yonetim.js'+(v?'?v='+encodeURIComponent(v):''),s.src).href;document.head.appendChild(l);}
+if(document.readyState==='loading')document.addEventListener('readystatechange',function f(){document.removeEventListener('readystatechange',f);ekle();});else ekle();})();

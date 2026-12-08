@@ -20,7 +20,8 @@ function formDoldur(k, v, n = 0) {
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise) Tekrar dene'ye
+  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 function gecmisKutu(k) {
   const v = k === "takip" && C.GM_TK ? `<div class="gm-v">
     <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", C.GM_TK.baslik) || mad("takip"))}</span><span class="rw-m" title="${esc(fmtDT(C.GM_TK.olusturma))}">${esc(fmtDT(C.GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
@@ -61,10 +62,27 @@ async function gecmisYukle(k) {
   // Tur 22: yenilemede iskelet kısa olduğundan sayfa kısalıp kaydırma kıstırılıyordu; liste yüksekliği yenileme süresince korunur (tık işleyicisi), sonuçla kalkar
   if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t", "#gecmis [data-gm-list] .hk [data-gecmis-yenile]"); }
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
-  if (!c.err && c.list.length && !C.GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && C.BRF_SEKME === "toplu")) {
+  if (!c.err && c.list.length && !C.GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && C.BRF_SEKME === "toplu") && !temizlendi(k, c.list[0])) {
     C.GM_OTO[k] = true;
     gecmisAc(k, c.list[0].id, { oto: true });
   }
+}
+// Tur 34 A1: "Formu temizle" — iş/sonuç kalkar, odak formun ilk alanına, "Geri al"lı bildirim. Temizlenen sonuç yenilemeden sonra
+// kendiliğinden geri açılmaz: yalnız istemcide (localStorage sc_app_gm_temiz) araç başına temizleme anı + kayıt kimliği; daha yeni kayıt yine açılır.
+const temizlendi = (k, x) => { const z = store.get("gm_temiz", {})[k]; return !!z && !!x && z.u === gmUid() && ((z.id != null && String(z.id) === String(x.id)) || (Date.parse(x.olusturma) || 0) <= z.t); };
+function formTemizle(k) {
+  const eski = JOBS[k], tm = store.get("gm_temiz", {}), zEski = tm[k];
+  delete JOBS[k]; C.GM_OTO[k] = true;
+  const bitti = eski && eski.state === "done";
+  if (bitti) { tm[k] = { u: gmUid(), t: Date.now(), id: eski.gecmisId ?? C.GECMIS[k]?.list?.[0]?.id ?? null }; store.set("gm_temiz", tm); }
+  saveJobs(); render();
+  if (!bitti) return; // hata kutusundaki "Tekrar dene" (aynı data-reset) yalnız formu geri getirir
+  odakVer(["#f :is(input,select,textarea):not([type=hidden]):not([disabled])", "#f"]);
+  C.geriAlBildir("Form temizlendi", { kap: `[data-reset="${k}"]`, geriAl: () => {
+    const t = store.get("gm_temiz", {}); if (zEski) t[k] = zEski; else delete t[k]; store.set("gm_temiz", t);
+    if (!JOBS[k]) { JOBS[k] = eski; saveJobs(); }
+    if (C.route === k) { render(); odakVer([`[data-reset="${k}"]`]); }
+  }, bitir: () => {} });
 }
 async function gecmisAc(k, id, o = {}) {
   if (!GM_MODS.has(k) || id == null || id === "") return;
@@ -197,10 +215,11 @@ function formAlt(k, dugme) {
     const t = sure ? (S.ben?.ekip_uye ? "Ekip yöneticiniz planı yenilediğinde form yeniden açılır." : "")
       : p ? `${mad(k)}, ${planAdi(p.kod, p.ad)} ve üstü planlarda açılır.` : NEDEN[d.neden] ? NEDEN[d.neden](k) : "";
     const ik = d.neden === "kota" ? "alert" : "lock";
-    // T19 P2: süre dolunca form içinde ikinci yükseltme çağrısı (fiyat kutusu + "… planını seç") yok; tek "Plan seç" durum şeridinde
-    const up = sure ? "" : ustPlanHtml(k, d, false, !!p);
+    // Tur 34 A14 (Berkay 08.12): süre dolunca da deneme kilidindeki AYNI fiyat + tek tık yükseltme kutusu (ustPlanHtml; plan verisinden,
+    // sabit fiyat yok). Şeritteki "Plan seç" tek birincil kalır: ustPlanHtml sure'de düğmeyi ikincil (btn-g) çizer. Ekip üyesinde ustPlan yok.
+    const up = ustPlanHtml(k, d, false, !!p);
     // Boş kalan kilit kutusu çizilmez (hidden), ama toolShell'in kilit işareti olarak formda durur
-    return `<div class="form-alt kapali"${t ? ' role="status"' : sure ? " hidden" : ""}>${t ? `<p class="fa-neden${sure ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (sure ? "" : planCta("btn btn-p btn-w"))}</div>`;
+    return `<div class="form-alt kapali"${t ? ' role="status"' : sure && !up ? " hidden" : ""}>${t ? `<p class="fa-neden${sure ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (sure ? "" : planCta("btn btn-p btn-w"))}</div>`;
   }
   const kalan = d.lim < 0 ? "Sınırsız" : d.lim > 0 ? `Bu ay ${Math.max(0, d.lim - d.kul)} hakkınız kaldı` : "";
   return `<div class="form-alt">${dugme}${kalan ? `<p class="kalan num">${kalan}</p>` : ""}</div>`;
@@ -231,8 +250,7 @@ function toolShell(k, form, intro, right = "") {
       f.querySelectorAll(".kilit-ic input[type=checkbox]").forEach(c => (c.disabled = true));
     } else f.querySelectorAll("[type=submit]").forEach(b => (b.disabled = true));
   }
-  // Ekranda hazır bir sonuç varken (geçmişten açılan dahil) sonucun kendi eylemi birincil kalır; formdaki yeniden çalıştır ikincile döner
-  if (f && JOBS[k]?.state === "done") f.querySelectorAll("[type=submit].btn-p").forEach(b => b.classList.replace("btn-p", "btn-g"));
+  // Tur 34 A11: sonuç ekranında da formun asıl görev düğmesi (yeni çalışma) tek birincildir; sonucun bağlantıları ("Sunumu aç" vb.) ikincil
   if (f && JOBS[k]?.state === "run") f.querySelectorAll("[type=submit]").forEach(b => { b.disabled = true; b.textContent = "Hazırlanıyor…"; });
   faGozle(f);
 }
@@ -350,9 +368,9 @@ const RESULT = {
   seo: j => seoResult(j.res.sonuc || {}),
   briefing: j => {
     const r = j.res.sonuc || {};
-    const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sunumu aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
+    const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sunumu aç${ic("ext", 16)}`) + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
     return `${resHead(r.firma_adi || r.company || j.title || mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
-    <div class="res-b">${kv([["Firma", r.firma_adi || r.company], ["Kişi", r.kisi_adi || r.person], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor]], "ozet")}
+    <div class="res-b">${kv([["Kişi", r.kisi_adi || r.person], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor]], "ozet")}
     <div class="act res-act">${ac}</div>
     <div class="sec">${kv([["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Slayt", r.slideCount]], "sat")}</div>
     ${r.message ? `<p class="hint">${esc(r.message)}</p>` : ""}</div>`;
@@ -466,7 +484,7 @@ function ffResult(j) {
   const pay = o => Math.max(0, Math.min(100, Number(o.pay) || 0));
   return `${resHead(meta.title || j.title || mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
   <div class="res-b">
-    ${kv([["Toplantı", meta.title || j.title], ["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]], "ozet")}
+    ${kv([["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]], "ozet")}
     <div class="act res-act"></div>
     ${a.ozet ? `<div class="sec"><h4>Özet</h4><div class="md"><p>${esc(a.ozet)}</p>${a.skor_gerekce ? `<p class="hint">${esc(a.skor_gerekce)}</p>` : ""}</div></div>` : ""}
     ${oran.length ? `<div class="sec"><h4>Konuşma oranı</h4><div class="ff-or">${oran.map(o => `<div class="ff-or-r"><span class="ff-or-a">${esc(o.ad)}</span><div class="meter" role="img" aria-label="${esc(o.ad)}: yüzde ${Math.round(pay(o))}"><i data-pct="${pay(o)}"></i></div><b class="num">%${Math.round(Number(o.pay) || 0)}</b></div>`).join("")}</div></div>` : ""}
@@ -479,7 +497,7 @@ function ffResult(j) {
   </div>`;
 }
 // Saniyelik sayaç yukarıdaki setInterval ile modül kurulunca başlar (iş yalnız araç rotasında çizilir).
-const dis = { formDoldur, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
+const dis = { formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
 Object.assign(C, dis);
 return dis;
 }

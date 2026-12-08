@@ -5,7 +5,8 @@ const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRp
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise) Tekrar dene'ye
+  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 const DAVET_NEDEN = {
   gecersiz: ["err", "Bu davet geçersiz ya da süresi dolmuş. Ekip sahibinden yeni bir davet isteyin.", true],
   kendi: ["err", "Bu davet sizin ekibinize ait; kendi davetinizi kabul edemezsiniz.", true],
@@ -76,6 +77,7 @@ function pageKlasor() {
     : `<a class="btn btn-g btn-s" href="#/hesap" data-hs="ekip">Ekibi yönet</a>`;
   shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
     `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Klasörü yenile" data-ipucu="Klasörü yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
+  klSuzBagla();
   klasorBirincil();
 }
 // Tur 31 B1 (E1): kabuğun birincil işareti boşta (requestIdleCallback) konur; yüklü makinede ilk karede işaret yoktu.
@@ -103,7 +105,29 @@ function klasorIc() {
   if (!o.v) return sk(6, { sr: "Klasör yükleniyor…", cls: "isk-c kl-sk", a: true }); // Tur 30 B6: 6 satır, Aç + çöp yer tutucusu
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
   if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>“${esc(klasorA())} kaydet”</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
-  return `<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>`;
+  // Tur 34 A15: iki ve daha çok kayıtta istemci tarafı arama (başlık, araç, kaydeden; sunucuya gitmez). Eşleşme yoksa boş durum + "Filtreyi temizle".
+  const f = ls.length > 1 ? `<div class="lf"><input class="in" type="search" id="klq" aria-label="Klasörde ara" placeholder="Ara: başlık ya da araç" value="${esc(o.q || "")}" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>` : "";
+  return `${f}<div id="klm"></div><div class="rows kl">${ls.map(klasorRow).join("")}</div>${f ? lfBos("data-kl-temizle") : ""}`;
+}
+// Ortak boş filtre durumu (Klasör; Takip aynı kalıbı kendi modülünde kurar): mevcut .empty bileşeni, metni klSuz doldurur
+const lfBos = a => `<div class="empty lf-bos" hidden><span class="big" aria-hidden="true">${ic("search", 20)}</span><b></b><p>Başka bir sözcük deneyin ya da filtreyi temizleyip tüm kayıtları görün.</p><button type="button" class="btn btn-g btn-s" ${a}>Filtreyi temizle</button></div>`;
+const klAra = x => [kAd(x.modul, x.baslik), MOD[x.modul] ? mad(x.modul) : x.modul, x.kaydeden || ""].join(" ").toLocaleLowerCase("tr");
+function klSuz(duyur) {
+  const kap = document.getElementById("klasor-ic"), ham = String(C.KLASOR.q || "").trim(), q = ham.toLocaleLowerCase("tr");
+  if (!kap || !kap.querySelector("#klq")) return;
+  let n = 0;
+  kap.querySelectorAll(".kl-r[data-ara]").forEach(r => { const g = !q || r.dataset.ara.includes(q); r.hidden = !g; if (g) n++; });
+  const bos = kap.querySelector(".lf-bos");
+  if (bos) { bos.hidden = n > 0; bos.querySelector("b").textContent = `“${ham}” ile eşleşen kayıt yok.`; }
+  if (duyur) C.srDuyur(n ? (q ? `${fmtN(n)} kayıt gösteriliyor.` : "Tüm kayıtlar gösteriliyor.") : `“${ham}” ile eşleşen kayıt yok.`);
+}
+function klSuzBagla() {
+  const q = document.getElementById("klq");
+  if (!q) return;
+  q.oninput = () => { C.KLASOR.q = q.value; klSuz(true); };
+  const t = document.querySelector("#klasor-ic [data-kl-temizle]");
+  if (t) t.onclick = () => { C.KLASOR.q = ""; q.value = ""; klSuz(true); q.focus(); };
+  klSuz(false);
 }
 // Klasör metni md* yardımcılarının ürettiği sade Markdown'dır: başlık, madde, kalın ve https bağlantısı okunur biçimde gösterilir.
 // Önce her satır kaçırılır; yalnız bu dört kalıp etikete çevrilir. Kopyalanan metin ham Markdown olarak kalır.
@@ -141,12 +165,14 @@ function klasorRow(x, i) {
         <button class="btn btn-g btn-s" type="button" data-copy-el="kic-${id}-md">${ic("copy", 16)}Metni kopyala</button>`}</div>`;
   }
   // Tur 30 B5: geri alma süresinde satır yerinde kalır (bekleyen, etkileşimsiz); silme sunucuda kesinleşince kalkar
-  const bek = !!(o.bek && o.bek.has(String(x.id)));
-  const sil = bek ? `<span class="kl-bek-m"><span class="spin s" aria-hidden="true"></span>Siliniyor…</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
-  return `<div class="rw kl-r${bek ? " kl-bek" : ""}"${bek ? ' inert aria-busy="true"' : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
+  // Tur 34 A17: "Geri al" bildirimi açıkken istek henüz gitmedi → çarksız "Silinecek"; bildirim kapanıp istek gidince "Siliniyor…" çarkı
+  const bek = !!(o.bek && o.bek.has(String(x.id))), gid = bek && !!(o.gid && o.gid.has(String(x.id)));
+  const sil = bek ? `<span class="kl-bek-m" data-kl-bek="${id}">${klBekIc(gid)}</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+  return `<div class="rw kl-r${bek ? " kl-bek" : ""}" data-ara="${esc(klAra(x))}"${bek ? ` inert${gid ? ' aria-busy="true"' : ""}` : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
     <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)}<span class="ayr"> · </span><span class="nw">${esc(fmtDT(x.olusturma))}</span>${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
+const klBekIc = gid => gid ? `<span class="spin s" aria-hidden="true"></span>Siliniyor…` : "Silinecek";
 async function klasorYukle() {
   const o = C.KLASOR;
   o.yuk = true; o.err = ""; o.kod = "";
@@ -158,7 +184,14 @@ async function klasorYukle() {
   // Tur 31 B15 + Tur 32 B9: odak kaybolduysa yeni "Tekrar dene"ye; rota değişimiyle gelindiyse (odak #bar-t) hata başlığına
   if (o.err) hataOdak("#klasor-ic .hk-t", "#klasor-ic .hk [data-klasor-yenile]");
 }
-function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && C.route === "klasor") { htmlYaz(el, klasorIc()); klasorBirincil(); } }
+function klasorCiz() {
+  const el = document.getElementById("klasor-ic");
+  if (!el || C.route !== "klasor") return;
+  const qOdak = document.activeElement && document.activeElement.id === "klq" ? document.activeElement.selectionStart : -1; // aramadayken liste yenilenirse odak arama kutusunda kalır
+  htmlYaz(el, klasorIc()); klSuzBagla(); klasorBirincil();
+  const q = qOdak >= 0 && document.getElementById("klq");
+  if (q) { q.focus(); q.setSelectionRange(qOdak, qOdak); }
+}
 // T16 P2: Aç/Kapat yalnız ilgili satırları günceller; tetikleyici düğme yerinde kalır (odak düğmede, aria-expanded aynı düğümde değişir).
 // Satır ya da düğme bulunamazsa (silme onayı açık, liste değişmiş) tüm liste yeniden çizilir.
 function klasorSatirYenile(ids) {
@@ -195,7 +228,7 @@ async function klasorAc(id) {
   }
   klasorSatirYenile([id]);
 }
-// Silme geri alınabilir (Tur 30 B5): satır geri alma süresince yerinde "Siliniyor…" (bekleyen, inert) kalır; sunucu onaylayınca kalkar. "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
+// Silme geri alınabilir (Tur 30 B5): satır geri alma süresince yerinde "Silinecek" (bekleyen, inert; Tur 34 A17 çarksız) kalır; sunucu onaylayınca kalkar. "Geri al" bildirimi kullanıcı kapatana, başka işlem başlayana ya da rota
 // değişene dek açık kalır; o an (ya da sayfadan çıkarken) aynı RPC (app_klasor_sil) gönderilir. Sunucu reddederse satır geri gelir ve hata bildirilir.
 function klasorSil(id, btn) {
   id = String(id);
@@ -211,7 +244,7 @@ function klasorSil(id, btn) {
   const baslik = kAd(x.modul, x.baslik) || "Kayıt", kisa = baslik.length > 40 ? baslik.slice(0, 39) + "…" : baslik;
   const geriKoy = () => {
     if (o !== C.KLASOR || !o.v || !Array.isArray(o.v.liste)) return false;
-    o.bek && o.bek.delete(id);
+    o.bek && o.bek.delete(id); o.gid && o.gid.delete(id);
     if (!o.v.liste.some(y => String(y.id) === id)) o.v.liste.splice(Math.min(i, o.v.liste.length), 0, x);
     if (acikti) o.acik = id;
     klasorCiz();
@@ -220,7 +253,7 @@ function klasorSil(id, btn) {
   // Sunucu silmeyi onayladı (ya da kayıt zaten yoktu): satır listeden şimdi kalkar
   const kesinles = () => {
     if (o !== C.KLASOR) return;
-    o.bek && o.bek.delete(id);
+    o.bek && o.bek.delete(id); o.gid && o.gid.delete(id);
     if (o.v && Array.isArray(o.v.liste)) { const j = o.v.liste.findIndex(y => String(y.id) === id); if (j >= 0) o.v.liste.splice(j, 1); }
     klasorCiz();
     const ae = document.activeElement;
@@ -236,6 +269,10 @@ function klasorSil(id, btn) {
     geriAl: () => { if (geriKoy()) document.querySelector(`#klasor-ic [data-klasor-sor="${CSS.escape(id)}"]`)?.focus(); },
     bitir: async acil => {
       if (acil) { acilRpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); kesinles(); return; }
+      // Tur 34 A17: istek şimdi gidiyor (zamanlama aynı) → satır yerinde "Siliniyor…" çarkı; yalnız işaret değişir, liste yeniden çizilmez
+      (o.gid || (o.gid = new Set())).add(id);
+      const m = document.querySelector(`#klasor-ic [data-kl-bek="${CSS.escape(id)}"]`);
+      if (m) { htmlYaz(m, klBekIc(true)); m.closest(".kl-r")?.setAttribute("aria-busy", "true"); }
       try { await erpc("app_klasor_sil", { p_id: ekNum(id) }); temizle(); kesinles(); }
       catch (e) {
         if (String(e && e.code) === "P0002") { temizle(); kesinles(); return; } // zaten silinmiş: istenen sonuç

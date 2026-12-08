@@ -1719,7 +1719,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px}
 .seo-halka .h-bg{stroke:var(--surface-3)}
 .seo-halka .h-fg{stroke:var(--meter)}
 .seo-halka.ok .h-fg{stroke:var(--ok)}
-.seo-halka.warn .h-fg{stroke:var(--warn)}
+.seo-halka.warn .h-fg{stroke:var(--skor-orta)} /* Tur 34 B (A9): orta puan halkası marka amberinden ayrı durum rengi (çivit; iki temada yüzeye ≥3:1) */
 .seo-halka.bad .h-fg{stroke:var(--bad)}
 .seo-halka b{display:block;font-family:var(--ff-h);font-size:var(--fs-page);line-height:var(--lh-page);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik)}
 .seo-halka span{display:block;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--mute)}
@@ -2030,3 +2030,84 @@ html:has(.toasts>.on){scroll-padding-bottom:calc(var(--toast-h,0px) + var(--ck-s
   .hs-gor:has(>.hs-yg)>.hint:nth-of-type(2){grid-column:2;grid-row:3}
   .hs-gor:has(>.hs-yg)>.yg-seg{grid-column:2;grid-row:4}
 }
+/* Tur 34 B — düzen (taşma, mobil, hiyerarşi). Kesik metin yerine sarma; dar ekranda bildirim üstte; dokunma hedefi 44 px. */
+/* B1: ≤860 bildirim üst çubuğun hemen altında (altta Firma profili "Kaydet" ve yapışkan gönder alanının üstüne düşüyordu). Alt dolgu/kaydırma
+   payı bildirime göre büyümez; üst kaydırma payı bildirim açıkken bildirim yüksekliği kadar artar (odak bildirimin altında kalmaz). */
+@media (max-width:860px){
+  .toasts,body:has(#f .form-alt) .toasts{top:calc(var(--bar) + env(safe-area-inset-top,0px) + var(--ck-s8));bottom:auto}
+  .toast.on{animation-name:toast-gir-ust}
+  .main>.wrap{padding-bottom:var(--yg-wrap-alt)}
+  html:has(.toasts>.on){scroll-padding-bottom:0;scroll-padding-top:calc(var(--bar) + var(--toast-h,0px) + var(--ck-s16))}
+  html:has(#f .form-alt):has(.toasts>.on){scroll-padding-bottom:var(--fa-h,120px)}
+}
+@keyframes toast-gir-ust{from{opacity:0;transform:translateY(calc(0px - var(--ck-s8)))}}
+/* B2: ≤1023 üst çubuk düğmeleri (menü, Yeni çalışma, Ara, hesap) ince işaretçide de 44 px dokunma hedefi (önce 32×32) */
+@media (max-width:1023px){
+  .top .iconbtn,.top .avbtn{width:44px;height:44px}
+  .top details.yeni>summary,.top .yeni-b{min-width:44px;min-height:44px}
+  .top .pal-btn{min-height:44px}
+}
+/* B3: ≤767 Hesap ve Yönetim sekme şeritleri satıra sarar — her sekme adı tam okunur (yatay kaydırmada "Plan…", "İletişim formları…" kesiliyordu).
+   Kaydırma ipucu (uç parçası, maske) artık gereksiz. Sarılan Hesap şeridi yapışık kalmaz (2–3 satır ekranın üstünü kaplamasın). */
+@media (max-width:767.98px){
+  .hs-nav{position:static;overflow:visible;mask-image:none;animation:none}
+  .hs-nav>ul,.adm-nav>.adm-tabs{flex-wrap:wrap;width:auto;overflow:visible;mask-image:none;animation:none}
+  :is(.adm-nav>.adm-tabs,.hs-nav>ul)::before,:is(.adm-nav>.adm-tabs,.hs-nav>ul)::after{display:none}
+  .hs-nav button,.adm-nav>.adm-tabs>button{flex:none}
+}
+/* B5/B6: Yönetim tablosunda ad, "şirket · e-posta", plan rozeti, bitiş ve durum hücreleri kesilmez, sarar (metin aralığı artınca da okunur).
+   Kesik olmayınca rozet/kullanıcı hücresi odak durağı (tabindex) JS'te kendiliğinden düşer. */
+.adm-n,.adm-e{white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+.adm-tbl td:not(.adm-cm){white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
+.adm-tbl td>:is(.pill,.chip){white-space:normal;overflow:visible;text-overflow:clip;height:auto;min-height:20px}
+/* B12: 768–1023 "Bu ay" ve "Rakip Radarı" sütunları gizli (≤767 kalıbı; takip adedi satır menüsü başlığında) → kullanıcı sütunu e-postayı tek satırda taşır.
+   768–1279 özet kutuları tek satır (6 sütun) → 860×800'de 10 satır ekranda. */
+@media (min-width:768px) and (max-width:1023px){.adm-cn,.adm-ct{display:none}}
+@media (min-width:768px) and (max-width:1279px){
+  .adm-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .adm-stats>.stat{padding:var(--ck-s8) var(--ck-s12)}
+  .adm-stats>.stat:nth-child(3n){--st-r:1px}
+  .adm-stats>.stat:last-child{--st-r:0px}
+  .adm-stats>.stat:nth-child(-n+3){--st-b:0px}
+  .adm-stats{margin-bottom:var(--ck-s8)}
+  .adm-nav{margin-bottom:var(--ck-s8)}
+  .adm-stats>.stat.ck-kpi--ana>b.ck-kpi__deger{line-height:var(--fs-kpi)} /* rakam 32 px kalır; satır kutusu 40→32 */
+}
+/* B7: ≤860 Klasör satırında "modül · tarih · kim" satırı sarar (metin aralığı artınca 320'de kesiliyordu) */
+@media (max-width:860px){.kl-r .rw-m{overflow:visible;overflow-wrap:anywhere;text-overflow:clip}}
+/* B8: Hesap formlarında ana gönder düğmesi birincil (--acc); formda tek birincil */
+.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]){background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):hover{background:var(--acc-hover)}
+.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):active{background:var(--acc-press)}
+/* B9: Klasör satırında "Aç" sessiz (kenarsız, zeminsiz; üzerine gelince zemin) — çöp simgesiyle birlikte satırı ağırlaştırmaz */
+.kl-r [data-klasor-ac].btn-g{background:transparent;border-color:transparent}
+.kl-r [data-klasor-ac].btn-g:hover{background:var(--hover)}
+.kl-r [data-klasor-ac].btn-g:active{background:var(--tonal-hover)}
+/* B10: Yönetim satırında olağan plan adı düz metin (kenarlı rozet yok); uyarı/bitmiş plan rozeti renkli kalır */
+.adm-tbl td>.chip:not(.warn,.bad){height:auto;padding-inline:0;border-color:transparent;background:none;box-shadow:none;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400);color:var(--fg)}
+/* B11: Genel bakış ≥1440 yan sütun araçlar sütunu boyunda; "Son çalışmalar" kartı kalan yüksekliği doldurur (alt kenarlar hizalı) */
+@media (min-width:1280px){
+  .pgrid:not(.tek)>.pside{align-self:stretch}
+  .pgrid:not(.tek)>.pside>.pg-son{flex:1}
+}
+/* 1280–1439: bant yan sütunda kartın altında; üst satır esner, bant içerik boyu → kart + bant araçlar sütunuyla aynı altta biter */
+@media (min-width:1280px) and (max-width:1439px){.pgrid:not(.tek){grid-template-rows:minmax(0,1fr) auto}}
+/* Tur 34 A — davranış */
+.bar-ad .crumb .cr-g{display:inline} /* A7: son öğe (h1 tekrarı) görsel gizli; kök bağlantı her genişlikte "‹ Genel bakış" */
+/* A20: Plan ata — e-posta tam satır, Plan ve Gün yan yana üstten hizalı; Gün ipucu kutunun altında (yer tutucu yok) */
+.adm-dlg #af .adm-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:start}
+.adm-dlg #af .adm-fe{grid-column:1/-1}
+.adm-dlg .adm-ip{margin:0}
+/* A13: veri yokken (401/hata) ana KPI tiresi öteki kartların tiresiyle aynı boyda */
+.adm-stats .stat.ck-kpi--ana.adm-kpi-yok>b.ck-kpi__deger{font-size:var(--fs-stat);line-height:var(--lh-stat)}
+/* A8: <1024 uzun SEO sonucunda kısa form (tek alan + birincil eylem) önce, sonuç özeti hemen altında; Son çalışmalar en sonda */
+@media (max-width:1023px){
+  .tool.t-ust:has(#out .seo-top)>.tool-l{display:contents}
+  .tool.t-ust:has(#out .seo-top)>.tool-l>.card:first-child{order:-2}
+}
+/* A15: Klasör ve Takip liste araması (≥2 kayıt); eşleşme yoksa ortak .empty boş durumu + "Filtreyi temizle" */
+.lf{margin:0 0 var(--ck-s12)}
+.lf .in{max-width:360px}
+.lf-bos{padding:var(--ck-s32) var(--ck-s16)}
+/* A17: "Geri al" süresince satır "silinecek" görünümü (başlık üstü çizili, çark yok); istek gidince "Siliniyor…" çarkı */
+.kl-bek:not([aria-busy]) .rw-t{text-decoration:line-through}

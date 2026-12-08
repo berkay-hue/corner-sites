@@ -1,11 +1,12 @@
 // Sales Corner paneli · "takip" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, alanKutuHata, odakVer } = C;
+const { MOD, NEDEN, S, htmlEkle, acilRpc, api, busy, durum, esc, fmtD, fmtDT, fmtN, gate, geriAlBildir, gecmisKaydet, gecmisKutu, gecmisYukle, hataBildir, hataKutu, ic, loadBen, mad, msg, normUrl, ph, render, rpc, safeUrl, sb, setMsg, shell, sk, toast, trErr, trKaynak, hataKodIleti, hataMetni, alanHatalari, odakVer } = C;
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement, u = navigator.userActivation; if (u && !u.hasBeenActive) return; if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise)
+  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
 // ---------- Rakip Radarı (k: takip; firma firma haftalık) ----------
 let TK = { list: null, err: "", kod: "", edit: null, sil: "", run: {} };
 // Geri alınabilir silmede sunucuya henüz gitmemiş kayıtlar: liste bu arada yeniden yüklenirse satır geri gelmesin
@@ -263,24 +264,45 @@ function tkForm(t) {
     <div class="act tk-fa"><button class="btn btn-p" type="submit">${t ? "Kaydet" : "Takibe al"}</button><button class="btn btn-g" type="button" id="tkvaz">Vazgeç</button></div>
   </form>`;
 }
+// Tur 34 A15: iki ve daha çok takipte istemci tarafı arama (firma ya da rakip adı; sunucuya gitmez). Kartlar ve fiyat alarmları yerinde gizlenir
+// (yeniden çizim yok, odak kutuda kalır); eşleşme yoksa ortak boş durum (.empty) + "Filtreyi temizle" (Klasör ile aynı kalıp).
+const tkAraKutu = () => `<div class="lf"><input class="in" type="search" id="tkq" aria-label="Takiplerde ara" placeholder="Ara: firma ya da rakip" value="${esc(TK.q || "")}" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>`;
+const tkAraBos = `<div class="empty lf-bos" hidden><span class="big" aria-hidden="true">${ic("search", 20)}</span><b></b><p>Başka bir sözcük deneyin ya da filtreyi temizleyip tüm takipleri görün.</p><button type="button" class="btn btn-g btn-s" data-tk-temizle>Filtreyi temizle</button></div>`;
+function tkSuz(duyur) {
+  const ham = String(TK.q || "").trim(), q = ham.toLocaleLowerCase("tr"), main = document.querySelector(".main");
+  if (!main || !main.querySelector("#tkq")) return;
+  const uy = new Set((TK.list || []).filter(t => !q || [t.firma, ...(Array.isArray(t.rakipler) ? t.rakipler.map(r => r && r.firma) : [])].join(" ").toLocaleLowerCase("tr").includes(q)).map(t => String(t.id)));
+  main.querySelectorAll(".tk-list [data-tk-id], .tk-fys [data-tk-id]").forEach(el => { el.hidden = !uy.has(el.dataset.tkId); });
+  const n = main.querySelectorAll(".tk-list [data-tk-id]:not([hidden])").length, bos = main.querySelector(".lf-bos");
+  if (bos) { bos.hidden = n > 0; bos.querySelector("b").textContent = `“${ham}” ile eşleşen takip yok.`; }
+  if (duyur) C.srDuyur(n ? (q ? `${fmtN(n)} takip gösteriliyor.` : "Tüm takipler gösteriliyor.") : `“${ham}” ile eşleşen takip yok.`);
+}
+function tkAraBagla() {
+  const q = document.getElementById("tkq");
+  if (!q) return;
+  q.oninput = () => { TK.q = q.value; tkSuz(true); };
+  const t = document.querySelector(".main [data-tk-temizle]");
+  if (t) t.onclick = e => { e.stopPropagation(); TK.q = ""; q.value = ""; tkSuz(true); q.focus(); };
+  tkSuz(false);
+}
 function pageTakip() {
   const d = durum("takip"), lim = d.lim, kul = d.kul;
   const dolu = lim > 0 && kul >= lim, kapali = d.neden === "sure" || d.neden === "plan";
   // T19 P2: geri alınabilir silme bekliyorken sayaç listeyle aynı sayıyı yazar (sunucu sayısı − bekleyen); "dolu" kararı sunucu sayısıyla kalır
   const kulG = Math.max(0, kul - BEKLEYEN.tk.size);
   const sayac = lim < 0 ? `${kulG} firma takipte` : lim ? `${kulG} / ${lim} firma takipte` : "";
-  const ekleBtn = `<button type="button" class="btn btn-p btn-s" data-tk-new${kapali || dolu || TK.edit ? " disabled" : ""}>${ic("plus", 16)}Firma ekle</button>`;
+  const ekleBtn = `<button type="button" class="btn btn-p btn-s" data-tk-new${kapali || dolu ? " disabled" : ""}>${ic("plus", 16)}Firma ekle</button>`;
   const bosCta = Array.isArray(TK.list) && !TK.list.length && !TK.edit && !TK.err && !dolu; // boş durumda tek CTA kartın içinde
   // Boş durumda sayaç başlıkta bağlamsız "0 / 1" olarak durmaz; hak, boş kartın içinde cümleyle söylenir
   // T14 P1: liste yüklenemediyse sayaç ve "Firma ekle" başlıkta durmaz (eksik listeye göre sayı/eylem yanıltır); tek eylem kutudaki Tekrar dene
-  const sag = TK.err ? "" : (sayac && !bosCta) || (!kapali && !bosCta) ? `<div class="tk-sag">${sayac && !bosCta ? `<span class="tk-say">${sayac}</span>` : ""}${kapali || bosCta ? "" : ekleBtn}</div>` : "";
+  const sag = TK.err ? "" : (sayac && !bosCta) || (!kapali && !bosCta) ? `<div class="tk-sag">${sayac && !bosCta ? `<span class="tk-say">${sayac}</span>` : ""}${kapali || bosCta || TK.edit ? "" : ekleBtn}</div>` : ""; // Tur 34 A19: form açıkken başlıktaki "Firma ekle" pasif çizilmez, hiç çizilmez (form zaten açık)
   const hak = lim > 0 ? `<p class="hint tk-hak">Planınızla ${lim} firmayı takip edebilirsiniz.</p>` : "";
   const gor = (TK.list || []).filter(t => !TK.edit || TK.edit.id !== t.id);
   const fys = gor.map(fyBolum).filter(Boolean).join("");
   const liste = TK.list === null ? sk(2, { sr: "Takipler yükleniyor…", cls: "isk-tk" })
     : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c", kod: TK.kod, tekrar: TK.tekrar })
     : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p>${kapali || dolu ? "" : `<button type="button" class="btn btn-p btn-s bos-a" data-tk-new>${ic("plus", 16)}Firma ekle</button>`}${kapali ? "" : hak}</div>`
-    : `${tkOzet(gor)}${gor.length ? `<div class="rows tk-list">${(TK_ILK = gor.find(tkSorunlu) || null, gor.map(tkKart).join(""))}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
+    : `${tkOzet(gor)}${gor.length > 1 ? tkAraKutu() : ""}${gor.length ? `<div class="rows tk-list">${(TK_ILK = gor.find(tkSorunlu) || null, gor.map(tkKart).join(""))}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}${gor.length > 1 ? tkAraBos : ""}`;
   shell(`${ph(mad("takip"), esc(MOD.takip.d), sag)}${gate("takip")}
     ${TK.edit ? tkForm(TK.edit.id ? TK.edit : null) : ""}
     ${liste}
@@ -415,7 +437,8 @@ function pageTakip() {
           setMsg("tkm", "err", esc("Sunucu bilgileri kabul etmedi. Firma adını ve rakip adreslerini kontrol edip yeniden kaydedin.") + kodH);
           // Tur 27: alana eşlenemeyen 422 — Firma adı ve ilk zorunlu rakip alanı (adres) aria-invalid alır, ikisi de bu kutuya bağlanır
           // (aria-describedby); odak Firma adına gider, formda ilk düzenlemede işaretler kalkar. İleti metni ve yeri aynı.
-          if (alanKutuHata(f, [f.tkfirma, box.querySelector('[data-k="site"]')], document.getElementById("tkm"))) return;
+          // Tur 34 A19: işaretlenen iki alanın altında da kısa alan iletisi (mevcut metinler); genel kutu kodla kalır, odak Firma adına
+          if (alanHatalari(f, [[f.tkfirma, "Firma adını kontrol edin."], [box.querySelector('[data-k="site"]'), "Bu adresi kontrol edin."]])) return;
         } else setMsg("tkm", "err", esc(hm.t) + kodH);
         // Alan dışı hata (ağ, 5xx): ileti formun altında kodla kalır, odak iletiye gelir (toast'a gitmez)
         const mk = document.querySelector("#tkm .msg"); if (mk) { mk.tabIndex = -1; mk.focus(); }
@@ -428,6 +451,7 @@ function pageTakip() {
     if (FY.alan.odak) { FY.alan.odak = false; fa.focus(); }
     fa.addEventListener("input", () => { FY.alan = null; fa.removeAttribute("aria-invalid"); fa.removeAttribute("aria-describedby"); document.getElementById(`${fa.id}-hata`)?.remove(); }, { once: true });
   }
+  tkAraBagla();
   if (TK.list === null && !TK.err) loadTK().then(() => { if (C.route === "takip") { render(); if (TK.err) hataOdak("#app .hk-t", "#app .hk [data-tk-yenile]"); } });
 }
 

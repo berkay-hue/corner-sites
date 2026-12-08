@@ -111,10 +111,10 @@ async function pageAdmin(kip = false) {
   <div class="adm-bar">${barIc}</div></div>`;
   const spin = sk(5, { s: true, sr: "Liste yükleniyor…", cls: "isk-card" });
   // T14 P1: kutuda "Kod:" satırı (HTTP durumu ya da veritabanı kodu; bildirimle aynı biçim)
-  // Tur 32 A1: hataMetni'nin tekrar bayrağı kutuya geçer (B21 kalıbı): 401'de "Tekrar dene" yerine "Giriş yap", 5xx/ağda "Tekrar dene"
+  // Tur 32 A1: hataMetni'nin tekrar bayrağı kutuya geçer (B21 kalıbı): 401'de "Tekrar dene" yerine "Yeniden giriş yap" (tur 34 A13: birincil), 5xx/ağda "Tekrar dene"
   const admHata = (baslik, metin, kod, tekrar = true) => `<div class="res-b">${hataKutu({ baslik, metin, yenile: "data-adm-yenile", kod, tekrar })}</div>`;
   // Boş-filtre: arama sonucu boşsa neyin arandığı ve tek dokunuşla aramayı temizleme (liste boş-ilkten ayrı metin)
-  const bosAra = (q, id) => `<span class="adm-bos">“${esc(q)}” ile eşleşen kayıt yok.<button type="button" class="btn btn-g btn-s" data-ara-temizle="${id}">Aramayı temizle</button></span>`;
+  const bosAra = (q, id) => `<span class="adm-bos">“${esc(q)}” ile eşleşen kayıt yok.<button type="button" class="btn btn-g btn-s" data-ara-temizle="${id}">Filtreyi temizle</button></span>`;
   let body;
   if (ADM.tab === "ip") {
     const ol = ADM.olay, OLAY = { oturum: "Giriş / oturum", arac: "Araç kullanımı", profil: "Profil güncelleme", yonetim_kapat: "Hesap kapatıldı", yonetim_ac: "Hesap açıldı", yonetim_ip_ban: "IP yasaklandı", yonetim_ip_ac: "IP yasağı kaldırıldı" };
@@ -194,7 +194,7 @@ async function pageAdmin(kip = false) {
   const kpiYok = ADM.err ? "—" : "…"; // liste yüklenemediyse sayaçlar "yükleniyor" gibi görünmesin
   // Panel kapalıyken başlıktaki düğme sayfanın tek birincil eylemi; açıkken nötr olur, birincil formdaki "Ata"ya geçer
   // T19 P2: liste yüklenemediyse (ADM.err) "Plan ata" çizilmez; ekrandaki tek eylem hata kutusundaki "Tekrar dene"
-  const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn ${ADM.form ? "btn-g" : "btn-p"} btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
+  const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn btn-p btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
   // T28 P1: sekme değişiminde kabuk, istatistikler ve sekme şeridi yerinde kalır; yalnız araç çubuğu, başlık eylemi ve panel değişir.
   // Aynı veri ve süzgeçle daha önce çizilmiş sekmenin düğümleri (bağlı olayları ile) yeniden kullanılır.
   const imza = [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
@@ -222,6 +222,7 @@ async function pageAdmin(kip = false) {
   } else if (yerinde && pan0 && bar0 && ph0 && stat0.length === istat.length && CIZILI.tab === ADM.tab) {
     SEKME_DOM.clear();
     istat.forEach((v, i) => { const t = String(v); if (stat0[i].textContent !== t) stat0[i].textContent = t; });
+    stat0[0].parentElement.classList.toggle("adm-kpi-yok", /^[—…]$/.test(istat[0])); // Tur 34 A13: veri yokken ana KPI tiresi öteki tirelerle aynı boyda
     let serit = false;
     [["kul", "Kullanıcılar", ekKul], ["ilt", "İletişim formları", ekIlt]].forEach(([k, ad, ek]) => { const b = document.getElementById(`atab-${k}`); if (b && b.innerHTML !== ad + ek) { htmlEkle(b, "icerik", ad + ek); serit = true; } });
     // T31 A3: etiket değişince şerit ölçümü çizimin ortasında değil, boyamadan sonra (zorunlu yerleşim yok)
@@ -248,7 +249,7 @@ async function pageAdmin(kip = false) {
   const eskiOdak = eskiTl && eskiTl.contains(document.activeElement) ? document.activeElement.id : "";
   shell(`${ph("Yönetim", "Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.", formBtn)}
   <div class="stats adm-stats">
-    <div class="card stat ck-kpi ck-kpi--ana adm-ana"><span>Okunmamış mesaj</span><b class="ck-kpi__deger">${istat[0]}</b></div>
+    <div class="card stat ck-kpi ck-kpi--ana adm-ana${/^[—…]$/.test(istat[0]) ? " adm-kpi-yok" : ""}"><span>Okunmamış mesaj</span><b class="ck-kpi__deger">${istat[0]}</b></div>
     <div class="card stat"><span>Toplam kullanıcı</span><b>${istat[1]}</b></div>
     <div class="card stat"><span>Denemede</span><b>${istat[2]}</b></div>
     <div class="card stat"><span>Ücretli plan</span><b>${istat[3]}</b></div>
@@ -394,7 +395,7 @@ function formDurum(ac) {
   const b = document.getElementById("aform"); if (!b) return;
   b.setAttribute("aria-expanded", String(ac));
   if (ac) b.setAttribute("aria-controls", "adm-islem"); else b.removeAttribute("aria-controls");
-  b.classList.toggle("btn-p", !ac); b.classList.toggle("btn-g", ac);
+  // Tur 34 A20: düğme türü açık/kapalı durumda değişmez (hep birincil)
 }
 function islemDiyalog(planlar, geriSec = null, dolu = null) {
   document.getElementById("adm-islem")?.remove();
@@ -403,14 +404,13 @@ function islemDiyalog(planlar, geriSec = null, dolu = null) {
     <form id="af" data-sk-noform><div class="adm-f">
       <div class="f adm-fe"><label for="ae">Kullanıcı e-postası</label><input class="in" id="ae" type="email" autocomplete="email" required></div>
       <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
-      <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" placeholder="Değişmesin"></div></div>
-      <p class="hint adm-hint">Gün boş bırakılırsa mevcut bitiş tarihi korunur. Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form>
+      <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" inputmode="numeric" aria-describedby="ag-ip"><p class="hint adm-ip" id="ag-ip">Boş bırakılırsa bitiş tarihi değişmez.</p></div></div>
+      <p class="hint adm-hint">Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form>
     <section class="adm-ds" aria-labelledby="adm-mail-t"><h3 class="adm-h3" id="adm-mail-t">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
     <form id="amf" data-sk-noform><div class="adm-f">
-      <div class="f adm-fe"><label for="ame">Kullanıcı e-postası</label><input class="in" id="ame" type="email" autocomplete="email" required></div>
       <div class="adm-fb"><button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
       <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div></div>
-      <p class="hint adm-hint">Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
+      <p class="hint adm-hint">Yukarıdaki e-posta adresine gönderilir. Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
     <div class="kd-a"><button class="btn btn-g" type="button" data-adm-vaz>Vazgeç</button><button class="btn btn-p" type="submit" form="af" data-ck-perf="form">Ata</button></div>
   </dialog>`);
   const d = document.getElementById("adm-islem"), af = d.querySelector("#af"), amf = d.querySelector("#amf");
@@ -453,17 +453,18 @@ function islemDiyalog(planlar, geriSec = null, dolu = null) {
       // Tur 30 B4: 400/422 → e-posta (ve gün) alanı aria-invalid + kutuya bağlı, odak ilk alanda; 5xx/ağ → "Kod:" satırı + Tekrar dene
       const hm = hataMetni(err), dog = /^(400|422|22023|23514)$/.test(String(hm.kod));
       const kodH = hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "";
-      const tekrarH = !dog && hm.tekrar ? `<span class="hk-a"><button type="button" class="btn btn-g btn-s" data-adm-tekrar>${ic("refresh", 16)}Tekrar dene</button></span>` : "";
+      const tekrarH = !dog && hm.tekrar ? `<span class="hk-a"><button type="button" class="btn btn-g btn-s" data-adm-tekrar>${ic("refresh", 16)}Tekrar dene</button></span>`
+        : String(hm.kod) === "401" ? '<span class="hk-a"><button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button></span>' : ""; // Tur 34 A13: oturum düştüyse giriş yolu
       setMsg("am", "err", `<div class="msg-g">${esc(hm.t)}${kodH}${tekrarH}</div>`);
       const kutu = document.getElementById("am");
       if (dog) { alanKutuHata(af, [af.ae, af.ag.value.trim() ? af.ag : null], kutu); return; }
       const tb = kutu.querySelector("[data-adm-tekrar]");
-      if (tb) { tb.onclick = () => { setMsg("am"); btn.focus(); af.requestSubmit(btn); }; tb.focus(); }
+      if (tb) { tb.onclick = () => { setMsg("am"); btn.focus(); af.requestSubmit(btn); }; tb.focus(); } else kutu.querySelector("[data-logout]")?.focus();
     }
   };
   amf.querySelectorAll("[data-amail]").forEach(b => (b.onclick = async () => {
-    const em = amf.ame.value.trim();
-    if (!amf.ame.checkValidity() || !em) { setMsg("amm"); alanHatalari(amf, [[amf.ame, "Geçerli bir e-posta adresi girin."]]); return; }
+    const em = af.ae.value.trim(); // Tur 34 A20: tek e-posta alanı (#ae) iki görevde ortak
+    if (!af.ae.checkValidity() || !em) { setMsg("amm"); alanHatalari(af, [[af.ae, "Geçerli bir e-posta adresi girin."]]); return; }
     busy(b, true, "Gönderiliyor…"); setMsg("amm");
     const r = await admMailGonder(b.dataset.amail, em);
     busy(b, false); setMsg("amm", r.ok ? "ok" : "err", esc(r.t) + (r.ok ? "" : kodSatir(r.k)));
@@ -490,17 +491,19 @@ function kapatDiyalog(email, tetik, kapatYap) {
   </dialog>`);
   const d = document.getElementById("kd"), ok = d.querySelector("[data-kd-ok]");
   let calisiyor = false;
-  const kapan = () => { if (d.open) d.close(); };
+  // Tur 34 A2: odak dönüşü close olayını beklemez (yük altında olay geç gelip odak BODY'de kalıyordu); kapanır kapanmaz tetikleyicinin ⋯ düğmesine,
+  // liste bu arada yeniden çizilirse kısa bir süre sonra aynı seçiciyle yeniden denenir. Satır yoksa üst başlık/ana alan.
+  const geriOdak = () => { const g = geriSec && document.querySelector(geriSec); (g || (tetik.isConnected && tetik.checkVisibility() ? tetik : null) || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: !g }); };
+  const kapan = () => { if (!d.open) return; d.close(); geriOdak(); setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !a.isConnected) geriOdak(); }, 300); };
   d.querySelector("[data-kd-vaz]").onclick = kapan;
-  d.addEventListener("cancel", e => { if (calisiyor) e.preventDefault(); }); // istek sürerken Esc kutuyu kapatmasın
+  d.addEventListener("cancel", e => { e.preventDefault(); if (!calisiyor) kapan(); }); // istek sürerken Esc kutuyu kapatmasın; Esc = Vazgeç (aynı odak dönüşü)
   d.addEventListener("click", e => { if (e.target === d && !calisiyor) kapan(); }); // perde tıklaması
   // Tur 32 A3: Neden alanında Esc de kutuyu kapatır (yalnız tarayıcı "cancel"ine bırakılmaz); odak "close"da satırın ⋯ düğmesine döner
   d.querySelector("#kd-n").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } else if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); if (!calisiyor) kapan(); } });
   d.addEventListener("close", () => {
     d.remove();
     if (ADM.kapat === email) { ADM.kapat = ""; document.querySelector("tr.adm-on")?.classList.remove("adm-on"); }
-    const g = geriSec && document.querySelector(geriSec);
-    (g || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: !g });
+    const a = document.activeElement; if (!a || a === document.body || !a.isConnected) geriOdak(); // perde/tarayıcı kapanışı (cancel'sız) için
   });
   ok.onclick = async () => {
     if (calisiyor) return;
