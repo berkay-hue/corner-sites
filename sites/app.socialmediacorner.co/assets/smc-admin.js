@@ -36,8 +36,19 @@ function kotaU(u,k){var t=kota(u.month&&u.month[k],u.limits&&u.limits[k]);return
 /* 27.11 seslendirme: ses {used_month, extra, limit_month} → "2/6 · +6 ek" */
 function sesMetin(u){var s=u.ses;if(!s)return '—';var t=sayi(s.used_month||0)+'/'+sayi(s.limit_month||0);return Number(s.extra)>0?t+' · +'+sayi(s.extra)+' ek':t}
 
+/* Faz 5 C-5/C-6: kullanıcının başlatmadığı tam yeniden çizimde kap eski yüksekliğini çizim bitene kadar tutar
+   (--gm-min, CSSOM; kural [data-gm-list] smc-admin.css'te) ve sayfa kaydırması yerinde kalır. */
+function koruCiz(kap,fn){
+  var h=kap.offsetHeight,y=window.scrollY;
+  kap.setAttribute('data-gm-list','');
+  if(h)kap.style.setProperty('--gm-min',h+'px');
+  var r=fn();
+  requestAnimationFrame(function(){kap.style.removeProperty('--gm-min');if(window.scrollY!==y)window.scrollTo(0,y)});
+  return r;
+}
 /* tablo: kolonlar [{b:başlık, s:sınıf, v:function(satır)->metin|Node}] */
 function tablo(kap,kol,satirlar,bosMetin){
+  kap.setAttribute('data-gm-list','');
   kap.textContent='';
   if(!satirlar.length){kap.appendChild(el('p','ad-bos',bosMetin||'Kayıt yok.'));return null}
   var sar=el('div','ad-kaydir'),t=el('table','ad-tablo'),th=el('thead'),tr=el('tr'),tb=el('tbody');
@@ -254,7 +265,7 @@ window.smcAdminBasla=function(api){
     if(ekle&&govde.kullanici)satirEkle(govde.kullanici,KOL_KULLANICI,liste);
     else govde.kullanici=tablo($('#ad-kullanicilar'),KOL_KULLANICI,liste,'Henüz hesap yok.');
   }
-  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id});govde.kullanici=tablo($('#ad-kullanicilar'),KOL_KULLANICI,l,'Henüz hesap yok.')}
+  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koruCiz(k,function(){return tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.')})}
 
   /* ---- plan formu ---- */
   var f=$('#f-plan'),sec=$('#plan-sec'),lb=$('#plan-lb'),vg=$('#plan-vg'),ph=$('#plan-hata');
@@ -300,6 +311,8 @@ window.smcAdminBasla=function(api){
 
   /* ---- 27.11 ek seslendirme hakkı formu: POST /app/admin/:id/ses-ek {n} (1..60) ---- */
   var fs=$('#f-ses'),sn=$('#ses-n'),sh=$('#ses-hata'),sesId=null,sesDon=null;
+  (function(b){if(b&&b.classList.contains('btn-ana')){b.classList.remove('btn-ana');b.classList.add('btn-cizgi')}})($('button[type="submit"]',fs));
+  (function(b){if(b)b.setAttribute('data-birincil','')})($('button[type="submit"]',f));
   function sesN(){var n=Number(sn.value);return sn.value!==''&&Number.isInteger(n)&&n>=1&&n<=60?n:null}
   function sesNot(){var n=sesN();$('#ses-not').textContent=n?'Bu kullanıcıya '+n+' ek seslendirme hakkı eklenecek (ücretli ek paket: 6 hak = 299 TL / 7 $).':HATA.bad_n}
   function sesAc(id,tetik){

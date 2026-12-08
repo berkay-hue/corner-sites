@@ -31,9 +31,38 @@ function satirlar(st){var s=[];
     s.push(v.limit===0&&!ek?T('Seslendirme Basic ve Pro planlarda · ses örnekleri ücretsiz','Voiceover comes with Basic and Pro · voice samples are free'):
       T('Bu ay: '+ana+'/'+v.limit+' seslendirme hakkı'+(ek?' · Ek: '+ek:''),'This month: '+ana+'/'+v.limit+' voiceover credits'+(ek?' · Extra: '+ek:'')))}
   return s}
+/* Faz 5 C-1: üretim formunun altında tek satır (#st-form-alt, aria-live): hap ile aynı kalan sayı; bitince yenilenme tarihi + Planları gör;
+   duvar görünümünde DUVAR kısa metni (neden). Misafirde ve hak bilinmezken gizli (0 boşluk). #uret'in aria-describedby bağı studyo-kabuk.js'te (A-4).
+   Yer: stüdyo formunda .st-gonder içinde #uret'in hemen ardı; SEO analizinde #sa-form .sa-alt içi. Bir kez kurulur, sonra yalnız metni değişir. */
+var FA=null;
+function formAltEl(){
+  if(FA&&FA.isConnected)return FA;FA=d.getElementById('st-form-alt');if(FA)return FA;
+  var u=d.getElementById('uret'),g=u&&u.parentNode&&u.parentNode.classList&&u.parentNode.classList.contains('st-gonder')?u.parentNode:null,
+    sa=g?null:d.querySelector('#sa-form .sa-alt');
+  if(!g&&!sa)return null;
+  FA=d.createElement('p');FA.id='st-form-alt';FA.className='st-form-alt ipucu';FA.setAttribute('aria-live','polite');FA.hidden=true;
+  if(g)g.insertBefore(FA,u.nextSibling);else sa.appendChild(FA);return FA}
+/* aylık hak ayın ilk günü 00:00 İstanbul (UTC+3 sabit) yenilenir: sonraki ayın 1'i */
+function ayYenile(){var n=new Date(Date.now()+3*36e5);return new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+1,1,0,0)-3*36e5+36e5).toISOString()}
+function planBag(e){var a=d.createElement('a');a.href=EN?'/en/pricing':'/fiyatlar';a.textContent=T('Planları gör','See plans');e.appendChild(d.createTextNode(' '));e.appendChild(a)}
+function formAlt(st){
+  var e=formAltEl();if(!e)return;
+  var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,ay=st.plan&&st.plan!=='anon'?ayAl(st.ay,st.tur):null,v,m='',bag=false,n;
+  if(st.giris||sc==='giris'){e.hidden=true;e.textContent='';return}
+  if(sc&&(v=DV[sc])){m=v.b||v.h||'';bag=/^(plan|demo|deneme)$/.test(sc);if(sc==='plan'&&st.plan!=='demo'){var t0=tarihMetin(ayYenile());if(t0)m+=' '+T(t0+' tarihinde yenilenir.','Renews on '+t0+'.')}}
+  else if(st.dBitti){v=DV.deneme||YEDEK.deneme;m=v.b;bag=true}
+  else if(st.bel||L==null||!st.plan||st.plan==='anon'){e.hidden=true;e.textContent='';return}
+  else if(ay&&ay.limit===0){m=T(ay.ad+' planınıza dahil değil.','Your plan doesn’t include '+ay.ad+'.');bag=true}
+  else{n=ay?ay.kalan:Math.max(0,L);
+    if(n>0)m=st.plan==='demo'?T('Denemede '+n+' hakkınız kaldı.','You have '+n+' trial credits left.'):T('Bu ay '+n+' hakkınız kaldı.','You have '+n+' credits left this month.');
+    else{m=T('Bu ay hakkınız bitti.','You have no credits left this month.');bag=true;
+      if(st.plan!=='demo'){var t1=tarihMetin(ayYenile());if(t1)m+=' '+T(t1+' tarihinde yenilenir.','Renews on '+t1+'.')}}}
+  if(!m){e.hidden=true;e.textContent='';return}
+  /* aynı metin yeniden yazılmaz (aria-live her yazımda tekrar okumasın) */
+  if(e.hidden||e.textContent!==m+(bag?' '+T('Planları gör','See plans'):'')){e.textContent=m;if(bag)planBag(e)}e.hidden=false}
 /* st: {bel,sc,left,cap,reset,giris,dBitti,dSon,plan,ay,ses,tur,dv} — sc yalnız duvar görünümündeyken dolu */
 function yaz(st){
-  st=st||{};SON=st;if(!p||!y)return;
+  st=st||{};SON=st;formAlt(st);if(!p||!y)return;
   var DV=st.dv||YEDEK,sc=st.sc||'',L=st.left,cap=st.cap||3,ust,alt,veri,ay,tur='',sat=false;
   if(sc==='yakinda'){ust=T('Çok yakında','Coming soon');alt=T('Araç henüz açılmadı.','The tool isn’t open yet.');veri='?'}
   else if(st.giris||sc==='giris'){var g=DV.giris||YEDEK.giris;ust=T('Giriş yap · 14 gün ücretsiz dene','Sign in · 14-day free trial');alt=g.b+' '+g.m;veri='0'}

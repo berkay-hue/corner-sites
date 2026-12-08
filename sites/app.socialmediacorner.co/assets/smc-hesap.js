@@ -1138,6 +1138,8 @@ function kotaCiz(r,k){
 var AY_SEKME={profil:'profil',plan:'plan',gorunum:'gorunum',veriler:'veri'};
 function ayarSekmeKur(){
   var kap=$('.ay-sekmeler');if(!kap)return;
+  /* Faz 5 B-4: Görünüm > Yoğunluk bölümü HTML'de hidden gelir; theme.js yoğunluk betiği (ckYogunluk) yüklüyse açılır, yoksa gizli kalır */
+  var yb=$('[data-yogunluk-bolum]');if(yb)yb.hidden=!window.ckYogunluk;
   var q=/[?&]sekme=([a-z]+)/.exec(location.search),a=q&&AY_SEKME[q[1]];
   if(!a&&location.hash.slice(1).split('&').indexOf('sil')>=0)a='veri';
   if(a){var hedef=$('#s-'+a);if(hedef)$$('[role="tab"]',kap).forEach(function(x){var bu=x===hedef,p=$('#'+x.getAttribute('aria-controls'));

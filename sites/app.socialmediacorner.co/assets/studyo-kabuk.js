@@ -545,10 +545,24 @@ function hashOku(){var h=location.hash.replace(/^#/,'');if(!h)return;
   })}
 
 /* ---- kurulum ---- */
+/* Faz 5 A-4: #uret aria-disabled="true" iken nedenini formun altındaki satır söyler (#st-form-alt, hak-cip.js); kalkınca
+   bağ da kalkar. Hangi yol koyarsa koysun (meşgul, duvar, kapasite) tek gözlemci eşitler; öteki describedby kimlikleri kalır. */
+function uretAciklama(b){
+  var ID='st-form-alt';
+  function esitle(){
+    var l=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==ID});
+    if(b.getAttribute('aria-disabled')==='true')l.push(ID);
+    var v=l.join(' ');if(v===(b.getAttribute('aria-describedby')||''))return;
+    if(v)b.setAttribute('aria-describedby',v);else b.removeAttribute('aria-describedby');
+  }
+  esitle();
+  if(window.MutationObserver)new MutationObserver(esitle).observe(b,{attributes:true,attributeFilter:['aria-disabled']});
+}
 function formKur(){
   form=$('#form');if(!form)return;
   konu=$('#konu');konuSay=$('#konu-sayac');konuHataEl=$('#konu-hata');stil=$('#stil');stilSay=$('#stil-sayac');stilHataEl=$('#stil-hata');
   hedef=$('#hedef');hedefHataEl=$('#hedef-hata');uretB=$('#uret');formNotEl=$('#form-not');
+  if(uretB)uretAciklama(uretB);
   form.addEventListener('submit',function(e){e.preventDefault();if(uretB&&uretB.getAttribute('aria-disabled')==='true'&&!D.mesgul){if(D.view==='duvar'){var h=$('#duvar-baslik');if(h)h.focus()}return}uret()});
   konu.addEventListener('input',function(){sayacYaz(konu,konuSay,KONU_MAX);if(konuHataEl&&!konuHataEl.hidden)alanHata(konu,konuHataEl,'')});
   form.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();uret()}});
@@ -900,6 +914,8 @@ window.Studyo={
   stokKunye:stokKunye,stokKunyeHtml:stokKunyeHtml,stokKunyeMd:stokKunyeMd,
   /* B: son sonuç / medya kaydı / çıkış uyarısı */
   sonKaydet:sonKaydet,sonGuncelle:sonGuncelle,sonSil:sonSil,medyaKaydet:medyaKaydet,medyaYerel:medyaYerel,mesgulAyar:mesgulAyar,taslakAc:taslakAc,al:al,oturumJeton:oturumJeton,tarihMetin:tarihMetin,
+  /* Faz 5 A-1: sayfanın birincil eylemi (ust-hesap.js işaretler; yoksa null) */
+  birincil:function(){return typeof window.smcBirincil==='function'?window.smcBirincil():d.querySelector('main [data-ck-birincil]')},
   DUVAR:DUVAR,SINIR:T('Bugünkü 9 düzenleme hakkın doldu; gece yarısı yenilenir.','You’ve used today’s 9 edits; they renew at midnight.')
 };
 /* defer sırası: smc-ses.js → studyo-kabuk.js → sayfa modülü; kurulum modül kaydından sonra (DOMContentLoaded).

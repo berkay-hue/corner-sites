@@ -768,8 +768,12 @@
 
   /* ---- Liste ve takvim ---- */
   function listeYukle(takvim, hafta, my) {
+    // Faz 5 C-5: liste/takvim yeniden yüklenirken "Yükleniyor…" kabı çökertmesin; eski yükseklik --gm-min ile tutulur
+    var tut = kok.querySelector('.kq-tablo, .kq-hafta') ? kok.offsetHeight : 0;
+    if (tut) { kok.setAttribute('data-gm-list', ''); kok.style.setProperty('--gm-min', tut + 'px'); }
     yukleniyor();
     api('GET', '/publish/jobs').then(function (res) {
+      if (tut) requestAnimationFrame(function () { kok.style.removeProperty('--gm-min'); });
       if (my !== tur) return;
       if (!res.data || !res.data.ok) return sayfaHata(res, my);
       var jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
@@ -823,12 +827,12 @@
     gruplar.forEach(function (g) {
       var et = g.k === '-' ? '' : gunEtiket(g.k);
       var bas = g.k === '-' ? L('Tarihi yok', 'No date') : (et ? et + ' · ' : '') + gunAd(ist(g.ms));
-      var ul = h('ul', { class: 'kq-liste' });
+      var ul = h('ul', { class: 'kq-liste', 'data-gm-list': '' });
       g.isler.forEach(function (j) { ul.appendChild(satir(j)); });
       tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik', text: bas }), ul]));
     });
     if (biten.length) {
-      var ul2 = h('ul', { class: 'kq-liste kq-liste-tarihli' });
+      var ul2 = h('ul', { class: 'kq-liste kq-liste-tarihli', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
       kok.appendChild(h('details', { class: 'kq-bitti' }, [
         h('summary', { text: L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')' }), ul2

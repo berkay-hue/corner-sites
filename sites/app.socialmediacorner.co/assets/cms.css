@@ -102,3 +102,5 @@
 .cms-iskelet .isk{display:block}
 .cms-isk-ozet{height:76px;border-radius:var(--r-l)}
 .cms-isk-kart{height:240px;border-radius:var(--r-l)}
+/* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
+[data-gm-list]{min-height:var(--gm-min,auto)}
