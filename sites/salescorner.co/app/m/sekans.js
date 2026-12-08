@@ -201,7 +201,7 @@ function sekansSonuc(j) {
   const r = j.res || {}, rep = skData(r), n = rep ? skSteps(rep).length : 0;
   const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`, "btn-p") + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
   // T13 P2: paylaşım tek düğmeyle (aşağıdaki Paylaşım linki bölümü); sonuç satırında ikinci kopyalama düğmesi yok
-  return `${resHead(mad("sekans"))}
+  return `${resHead(r.company || mad("sekans"))}
     <div class="res-b">${kv([["Firma", r.company || j.title], ["Adım", n || ""]], "ozet")}
     <div class="act res-act">${ac}</div>
     <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
