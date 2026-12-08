@@ -35,7 +35,9 @@
   /* Vurgu: dolgu (amber, beyazda 1,74:1 → yalnız dolgu), metin/işaret (strong, beyazda ≥4,5:1), bilgi notu zemini (soft), düğme metni */
   --accent:#ffb71b;--accent-strong:#8a5a00;--accent-soft:#fff4d6;--on-accent:#1f1600;
   /* Durum: başarı, uyarı (ÖRNEK bandı), hata; metin + yumuşak zemin */
-  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#b93d0b;--warn-soft:#ffede5;--danger:#b3261e;--danger-soft:#fdeceb;
+  --ok:#0a6b47;--ok-soft:#e4f5ec;--warn:#a3250a;--warn-soft:#fdebe7;--danger:#b0163c;--danger-soft:#fdedf1;
+  /* Yumuşak zemin üstü metin (aynı ton, ≥4,5:1); seçim işareti nötr mürekkep (amber yalnız dolgu) */
+  --ok-on-soft:#0a5136;--warn-on-soft:#761d0a;--danger-on-soft:#810e2b;--info-on-soft:var(--accent-strong);--sel-mark:var(--ink);
   /* Ters blok: balon, toast, "ekip / hizmet"; içinde --edge yerine --ters-edge */
   --ters-bg:#18181b;--ters-ink:#f4f4f5;--ters-ink2:#c8c8d0;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   /* Odak halkası ve dialog örtüsü; halka 2px, dolgudan 2px açık */
@@ -64,23 +66,23 @@
   --govde:var(--ck-font);
   --sayi:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 
-  /* Tip ölçeği (§2.3): fs boyut, lh satır, fw ağırlık, ls harf aralığı; taban 16px, girdi ≥1rem.
-     Panel (üst çubuklu sayfalar ve kimlik) bu ölçeği studyo.css başında sıkıştırır. */
-  --fs-h1:clamp(1.5rem,1.05rem + 2vw,2.5rem);--lh-h1:1.12;--fw-h1:800;--ls-h1:-.02em;
-  --fs-h2:clamp(1.25rem,1.05rem + .9vw,1.625rem);--lh-h2:1.2;--fw-h2:800;--ls-h2:-.01em;
-  --fs-h3:1.125rem;--lh-h3:1.3;--fw-h3:700;--ls-h3:-.01em;
-  --fs-numara:clamp(1.75rem,1.5rem + 1vw,2.25rem);--lh-numara:1;--fw-numara:800;--ls-numara:-.03em;
-  --fs-logo:.9375rem;--lh-logo:1;--fw-logo:800;--ls-logo:-.01em;
-  --fs-alt:1.0625rem;--lh-alt:1.5;--fw-alt:400;
-  --fs-govde:1rem;--lh-govde:1.6;--fw-govde:400;
-  --fs-taslak:1rem;--lh-taslak:1.65;--fw-taslak:400;
-  --fs-dugme:1rem;--lh-dugme:1.2;--fw-dugme:600;
-  --fs-etiket:.9375rem;--lh-etiket:1.35;--fw-etiket:600;
-  --fs-cip:.9375rem;--lh-cip:1.4;--fw-cip:500;
-  --fs-ipucu:.875rem;--lh-ipucu:1.45;--fw-ipucu:400;
-  --fs-kvkk:.8125rem;--lh-kvkk:1.5;--fw-kvkk:400;
-  --fs-sayac:.8125rem;--lh-sayac:1.4;--fw-sayac:500;
-  --fs-ust:.75rem;--lh-ust:1.3;--fw-ust:600;--ls-ust:.08em;
+  /* Tip ölçeği (Faz 8 §1.1): yalnız 12/13/14/16/20/24/32 px (kit --ck-fs-*), satırlar 4px ızgarada (--ck-lh-*), ağırlık 400/500/600.
+     Panel (üst çubuklu sayfalar ve kimlik) bu ölçeği aşağıdaki :has(.st-ust,.au) bloğunda sıkıştırır. */
+  --fs-h1:var(--ck-fs-32);--lh-h1:var(--ck-lh-32);--fw-h1:600;--ls-h1:-.02em;
+  --fs-h2:var(--ck-fs-24);--lh-h2:var(--ck-lh-24);--fw-h2:600;--ls-h2:-.01em;
+  --fs-h3:var(--ck-fs-20);--lh-h3:var(--ck-lh-20);--fw-h3:600;--ls-h3:-.01em;
+  --fs-numara:var(--ck-fs-32);--lh-numara:var(--ck-lh-32);--fw-numara:600;--ls-numara:-.03em;
+  --fs-logo:var(--ck-fs-16);--lh-logo:var(--ck-lh-16);--fw-logo:600;--ls-logo:-.01em;
+  --fs-alt:var(--ck-fs-16);--lh-alt:var(--ck-lh-16);--fw-alt:400;
+  --fs-govde:var(--ck-fs-16);--lh-govde:var(--ck-lh-16);--fw-govde:400;
+  --fs-taslak:var(--ck-fs-16);--lh-taslak:var(--ck-lh-20);--fw-taslak:400;
+  --fs-dugme:var(--ck-fs-16);--lh-dugme:var(--ck-lh-14);--fw-dugme:600;
+  --fs-etiket:var(--ck-fs-14);--lh-etiket:var(--ck-lh-14);--fw-etiket:600;
+  --fs-cip:var(--ck-fs-14);--lh-cip:var(--ck-lh-14);--fw-cip:500;
+  --fs-ipucu:var(--ck-fs-14);--lh-ipucu:var(--ck-lh-14);--fw-ipucu:400;
+  --fs-kvkk:var(--ck-fs-13);--lh-kvkk:var(--ck-lh-13);--fw-kvkk:400;
+  --fs-sayac:var(--ck-fs-13);--lh-sayac:var(--ck-lh-13);--fw-sayac:500;
+  --fs-ust:var(--ck-fs-12);--lh-ust:var(--ck-lh-12);--fw-ust:600;--ls-ust:.08em;
   /* Tip kısaltmaları: font:var(--f-…) ile tek satırda kullanılır */
   --f-h1:var(--fw-h1) var(--fs-h1)/var(--lh-h1) var(--baslik);
   --f-h2:var(--fw-h2) var(--fs-h2)/var(--lh-h2) var(--baslik);
@@ -98,8 +100,8 @@
   --f-sayac:var(--fw-sayac) var(--fs-sayac)/var(--lh-sayac) var(--sayi);
   --f-ust:var(--fw-ust) var(--fs-ust)/var(--lh-ust) var(--sayi);
 
-  /* Köşe: rozet 5 · girdi/düğme 8 · kâğıt 12 · hap 999 */
-  --r-kose:0;--r-rozet:5px;--r-girdi:8px;--r-dugme:8px;--r-kagit:12px;--r-hap:999px;
+  /* Köşe (kit): rozet/hap tam yuvarlak · girdi/düğme md (8) · kâğıt lg (12) */
+  --r-kose:0;--r-rozet:var(--ck-r-full);--r-girdi:var(--ck-r-md);--r-dugme:var(--ck-r-md);--r-kagit:var(--ck-r-lg);--r-hap:var(--ck-r-full);
 
   /* Boşluk ölçeği: 4px taban */
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:32px;--s8:40px;--s9:56px;
@@ -118,10 +120,10 @@
   /* Hareket: süre + eğri; kartlar arası kademe */
   --sure-hizli:120ms;--sure-orta:200ms;--sure-yavas:260ms;--egri:cubic-bezier(.2,.7,.2,1);--egri-cikis:cubic-bezier(.4,0,1,1);--kademe:30ms;
 
-  /* Z katmanları: modal <dialog> üst katmanda açılır, sayı gerekmez */
-  --z-taban:0;--z-yapiskan:10;--z-atla:20;--z-bildirim:30;
-  /* Kit z ölçeği (--ck-z-*) ile hizalı uygulama katmanları; değerler eskisiyle aynı */
-  --ck-z-geri:-1;--ck-z-ic:1;--ck-z-ust:2;--ck-z-yuzen:5;--ck-z-yapiskan-alt:9;--ck-z-perde:11;--ck-z-cekmece:12;--ck-z-atla:20;--ck-z-bildirim:30;--ck-z-side-ust:41;
+  /* Z katmanları (Faz 8 §1.3): kit ölçeğine bağlı; modal <dialog> üst katmanda açılır, sayı gerekmez */
+  --z-taban:0;--z-yapiskan:var(--ck-z-yapiskan);--z-atla:var(--ck-z-skip);--z-bildirim:var(--ck-z-toast);
+  /* Yerel katmanlar (bileşen içi): geri -1, iç 1, üst 2, yüzen 5, yapışkan alt 9; geri kalanı kit adımları */
+  --ck-z-geri:-1;--ck-z-ic:1;--ck-z-ust:2;--ck-z-yuzen:5;--ck-z-yapiskan-alt:9;--ck-z-perde:var(--ck-z-scrim);--ck-z-cekmece:var(--ck-z-side);--ck-z-atla:var(--ck-z-skip);--ck-z-bildirim:var(--ck-z-toast);--ck-z-side-ust:var(--ck-z-side);--ck-z-menu:var(--ck-z-acilir);
 
   color-scheme:light;
 }
@@ -134,7 +136,8 @@
     --ink-hover:#ffffff;
     --line:#27272c;--edge:#72727c;
     --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff8a4c;--warn-soft:#2f1608;--danger:#ff8f85;--danger-soft:#3a1512;
+    --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;
+    --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
     --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
     --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
     --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
@@ -151,7 +154,8 @@
   --ink-hover:#ffffff;
   --line:#27272c;--edge:#72727c;
   --accent:#ffb71b;--accent-strong:#ffc547;--accent-soft:#2e2410;--on-accent:#1f1600;--accent-hover:#ffc547;--accent-isaret:#ffb71b;
-  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff8a4c;--warn-soft:#2f1608;--danger:#ff8f85;--danger-soft:#3a1512;
+  --ok:#5fd4a0;--ok-soft:#163a24;--warn:#ff6f57;--warn-soft:#2f140e;--danger:#ff8aa3;--danger-soft:#30121a;
+    --ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9;
   --ters-bg:#2a2a30;--ters-ink:#f4f4f5;--ters-ink2:#c4c4cc;--ters-accent:#ffb71b;--ters-edge:#8a8a94;
   --focus:var(--ck-focus);--ortu:rgba(0,0,0,.6);
   --eylem:#f4f4f5;--eylem-ink:#0c0c0e;--eylem-hover:#ffffff;
@@ -192,6 +196,7 @@
     --line:CanvasText;--edge:CanvasText;
     --accent:Highlight;--accent-strong:LinkText;--accent-soft:Canvas;--on-accent:HighlightText;--accent-isaret:Highlight;
     --ok:CanvasText;--ok-soft:Canvas;--warn:CanvasText;--warn-soft:Canvas;--danger:CanvasText;--danger-soft:Canvas;
+    --ok-on-soft:CanvasText;--warn-on-soft:CanvasText;--danger-on-soft:CanvasText;--info-on-soft:CanvasText;--sel-mark:CanvasText;
     --ters-bg:Canvas;--ters-ink:CanvasText;--ters-ink2:CanvasText;--ters-accent:LinkText;--ters-edge:CanvasText;
     --ck-focus:Highlight;--focus:Highlight;
     --golge-kagit:none;--golge-ust:none;--press:none;
@@ -253,15 +258,20 @@
 /* ---- Stüdyo kabuk değişkenleri (studyo.css'ten taşındı, Faz 1) ----
    Üst çubuklu sayfalar ve kimlik sayfaları sıkı tip ölçeğini kullanır; --kb-* / --st-* kabuk ölçüleri. */
 :root:has(.st-ust,.au){
-  --fs-h1:1.25rem;--lh-h1:1.3;--fw-h1:600;--ls-h1:-.01em;
-  --fs-h2:1rem;--lh-h2:1.35;--fw-h2:600;--ls-h2:-.005em;
-  --fs-h3:.875rem;--lh-h3:1.4;--fw-h3:600;--ls-h3:0;
-  --fs-govde:.875rem;--lh-govde:1.5;
-  --fs-dugme:.8125rem;--fs-etiket:.8125rem;--fs-cip:.8125rem;
-  --fs-ipucu:.75rem;--fs-kvkk:.75rem;--fs-sayac:.75rem;--fs-ust:.6875rem;
+  --fs-h1:var(--ck-fs-24);--lh-h1:var(--ck-lh-24);--fw-h1:600;--ls-h1:-.01em;
+  --fs-h2:var(--ck-fs-16);--lh-h2:var(--ck-lh-16);--fw-h2:600;--ls-h2:-.005em;
+  --fs-h3:var(--ck-fs-14);--lh-h3:var(--ck-lh-14);--fw-h3:600;--ls-h3:0;
+  --fs-govde:var(--ck-fs-14);--lh-govde:var(--ck-lh-14);
+  --fs-alt:var(--ck-fs-14);--lh-alt:var(--ck-lh-14);
+  --fs-dugme:var(--ck-fs-13);--fs-etiket:var(--ck-fs-13);--fs-cip:var(--ck-fs-13);
+  --lh-dugme:var(--ck-lh-13);--lh-etiket:var(--ck-lh-13);--lh-cip:var(--ck-lh-13);
+  --fs-ipucu:var(--ck-fs-12);--fs-kvkk:var(--ck-fs-12);--fs-sayac:var(--ck-fs-12);--fs-ust:var(--ck-fs-12);
+  --lh-ipucu:var(--ck-lh-12);--lh-kvkk:var(--ck-lh-12);--lh-sayac:var(--ck-lh-12);--lh-ust:var(--ck-lh-12);
   --kagit-ic:16px;--alan:12px;--yigin:16px;--etiket-ara:6px;
 }
-:root{--kb-ray:var(--rail-en);--kb-satir:32px;--kb-kontrol:32px;--kb-ic:20px;--st-kenar:24px;--st-icerik-max:1280px;--st-icerik-orta:1120px;--st-icerik-dar:880px}
+:root{--kb-ray:var(--rail-en);--kb-satir:32px;--kb-kontrol:32px;--kb-ic:20px;--st-kenar:24px;--st-icerik-max:1280px;--st-icerik-orta:1120px;--st-icerik-dar:880px;
+  /* Faz 8: logo sol boşluğu (her menü kipinde aynı), ikon boyları (yalnız 16/20), okuma ölçüsü, denetim boyu */
+  --marka-x:var(--s5);--ikon-s:16px;--ikon-m:20px;--olcu:70ch;--ctl-h:var(--kb-kontrol)}
 @media (max-width:1279px){:root{--kb-ray:var(--rail-dar)}}
 @media (min-width:1280px) and (max-height:800px) and (pointer:fine){:root{--kb-satir:28px}}
 @media (pointer:coarse){:root{--kb-satir:44px;--kb-kontrol:44px}}
@@ -274,14 +284,15 @@
   /* Boşluk ara adımları (2/6/10/14/18/28 px) */
   --s0:2px;--s1b:6px;--s2b:10px;--s3b:14px;--s4b:18px;--s6b:28px;--s10:64px;--s11:72px;
   /* Yazı boyu adımları (px karşılığı adında) */
-  --fs-9:.5625rem;--fs-11:.6875rem;--fs-12:.75rem;--fs-13:.8125rem;--fs-14:.875rem;--fs-15:.9375rem;--fs-16:1rem;--fs-17:1.0625rem;
-  --fs-18:1.125rem;--fs-20:1.25rem;--fs-21:1.3125rem;--fs-22:1.375rem;--fs-24:1.5rem;--fs-26:1.625rem;--fs-28:1.75rem;--fs-40:2.5rem;--fs-44:2.75rem;
+  /* Faz 8 §1.1: eski basamaklar kit ölçeğine kayar (12/13/14/16/20/24/32) */
+  --fs-9:var(--ck-fs-12);--fs-11:var(--ck-fs-12);--fs-12:var(--ck-fs-12);--fs-13:var(--ck-fs-13);--fs-14:var(--ck-fs-14);--fs-15:var(--ck-fs-14);--fs-16:var(--ck-fs-16);--fs-17:var(--ck-fs-16);
+  --fs-18:var(--ck-fs-16);--fs-20:var(--ck-fs-20);--fs-21:var(--ck-fs-20);--fs-22:var(--ck-fs-20);--fs-24:var(--ck-fs-24);--fs-26:var(--ck-fs-24);--fs-28:var(--ck-fs-24);--fs-40:var(--ck-fs-32);--fs-44:var(--ck-fs-32);
   /* Satır yüksekliği adımları */
   --lh-1-1:1.1;--lh-1-15:1.15;--lh-1-2:1.2;--lh-1-25:1.25;--lh-1-3:1.3;--lh-1-35:1.35;--lh-1-4:1.4;--lh-1-45:1.45;--lh-1-5:1.5;--lh-1-55:1.55;--lh-1-6:1.6;--lh-1-65:1.65;--lh-1-7:1.7;
   /* Harf aralığı adımları */
   --ls-n03:-.03em;--ls-n025:-.025em;--ls-n02:-.02em;--ls-n01:-.01em;--ls-n005:-.005em;--ls-p01:.01em;--ls-p02:.02em;--ls-p04:.04em;--ls-p06:.06em;--ls-p08:.08em;
-  /* Yazı ağırlığı (kit --ck-fw-normal/orta/kalin ile aynı; 700/800 uygulamaya özgü) */
-  --w-400:400;--w-500:500;--w-600:600;--w-700:700;--w-800:800;
+  /* Yazı ağırlığı (kit --ck-fw-normal/orta/kalin); Faz 8: 700/800 yok, 600'e iner */
+  --w-400:var(--ck-fw-normal);--w-500:var(--ck-fw-orta);--w-600:var(--ck-fw-kalin);--w-700:var(--ck-fw-kalin);--w-800:var(--ck-fw-kalin);
   /* Köşe ara adımları */
   --r-2:2px;--r-3:3px;--r-4:4px;--r-10:10px;--r-14:14px;
   /* Süre adımları (yükleniyor dönmesi gibi sürekli hareketler dahil) */
@@ -291,9 +302,9 @@
   /* Boşluk/ölçü (birebir ham değerler) */
   --s-px5:5px;--s-px3:3px;--s-rem1-25:1.25rem;--s-px7:7px;--s-px36:36px;--s-em1-5:1.5em;--s-em1-25:1.25em;--s-px48:48px;--s-px44:44px;--s-px640:640px;--s-px9:9px;--s-px11:11px;--s-em0-12:.12em;--s-em0-38:.38em;--s-px84:84px;--s-px68:68px;--s-vh8:8vh;--s-px13:13px;--s-rem35:35rem;--s-px1120:1120px;--s-em1-4:1.4em;--s-em0-2:.2em;--s-em1-2:1.2em;
   /* Yazı boyu (rem, em, vw, px birebir) */
-  --fs-52:3.25rem;--fs-16-8:1.05rem;--fs-vw2:2vw;--fs-vw0-9:.9vw;--fs-em0-875:.875em;--fs-em0-9375:.9375em;--fs-32:2rem;--fs-10:.625rem;--fs-19-2:1.2rem;--fs-vw1-4:1.4vw;--fs-34:2.125rem;--fs-em0-9:.9em;--fs-px12:12px;--fs-em0-75:.75em;
+  --fs-52:var(--ck-fs-32);--fs-16-8:1.05rem;--fs-vw2:2vw;--fs-vw0-9:.9vw;--fs-em0-875:.875em;--fs-em0-9375:.9375em;--fs-32:var(--ck-fs-32);--fs-10:var(--ck-fs-12);--fs-19-2:1.2rem;--fs-vw1-4:1.4vw;--fs-34:var(--ck-fs-32);--fs-em0-9:.9em;--fs-px12:12px;--fs-em0-75:.75em;
   /* Satır yüksekliği */
-  --lh-px20:20px;--lh-1-12:1.12;--lh-px18:18px;--lh-1-75:1.75;--lh-1-18:1.18;
+  --lh-px20:20px;--lh-1-12:1.12;--lh-px18:20px;--lh-1-75:1.75;--lh-1-18:1.18;
   /* Harf aralığı */
   --ls-p05:.05em;--ls-n015:-.015em;
   /* Köşe */
@@ -332,6 +343,33 @@
   --renk-sahne-vurgu-16:color-mix(in srgb,var(--sahne-accent) 16%,transparent);--renk-sahne-vurgu-20:color-mix(in srgb,var(--sahne-accent) 20%,transparent);--renk-sahne-ink-12:color-mix(in srgb,var(--sahne-ink) 12%,transparent);
   --renk-uy-kenar:color-mix(in srgb,var(--accent) 24%,var(--line));
   --renk-vurgu-18:color-mix(in srgb,var(--accent) 18%,transparent);
+}
+
+/* Faz 8 §1.1 bileşik tip tokenları: font:var(--t-NN) — 400; -o 500 (orta); -k 600 (kalın). Satırlar 4px ızgarada. */
+:root{
+  --t-12:var(--ck-fw-normal) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);
+  --t-13:var(--ck-fw-normal) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);
+  --t-14:var(--ck-fw-normal) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);
+  --t-16:var(--ck-fw-normal) var(--ck-fs-16)/var(--ck-lh-16) var(--govde);
+  --t-20:var(--ck-fw-normal) var(--ck-fs-20)/var(--ck-lh-20) var(--govde);
+  --t-24:var(--ck-fw-normal) var(--ck-fs-24)/var(--ck-lh-24) var(--govde);
+  --t-32:var(--ck-fw-normal) var(--ck-fs-32)/var(--ck-lh-32) var(--govde);
+  --t-12-o:var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);
+  --t-13-o:var(--ck-fw-orta) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);
+  --t-14-o:var(--ck-fw-orta) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);
+  --t-16-o:var(--ck-fw-orta) var(--ck-fs-16)/var(--ck-lh-16) var(--govde);
+  --t-20-o:var(--ck-fw-orta) var(--ck-fs-20)/var(--ck-lh-20) var(--govde);
+  --t-24-o:var(--ck-fw-orta) var(--ck-fs-24)/var(--ck-lh-24) var(--govde);
+  --t-32-o:var(--ck-fw-orta) var(--ck-fs-32)/var(--ck-lh-32) var(--govde);
+  --t-12-k:var(--ck-fw-kalin) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);
+  --t-13-k:var(--ck-fw-kalin) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);
+  --t-14-k:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);
+  --t-16-k:var(--ck-fw-kalin) var(--ck-fs-16)/var(--ck-lh-16) var(--govde);
+  --t-20-k:var(--ck-fw-kalin) var(--ck-fs-20)/var(--ck-lh-20) var(--govde);
+  --t-24-k:var(--ck-fw-kalin) var(--ck-fs-24)/var(--ck-lh-24) var(--govde);
+  --t-32-k:var(--ck-fw-kalin) var(--ck-fs-32)/var(--ck-lh-32) var(--govde);
+  /* Gri metin adları (sözleşme: --ink-2/--ink-3 = --ink2/--ink3) */
+  --ink-2:var(--ink2);--ink-3:var(--ink3);
 }
 
 /* Faz 7 dokunma sözleşmesi: --hedef tüm dokunma hedeflerinin tabanı (ince işaretçi 24, kaba 44);

@@ -62,8 +62,8 @@
     kontrol: L('Kontrol et', 'Needs check'), iptal: L('İptal edildi', 'Cancelled')
   };
   var DURUM_ROZET = {
-    taslak: 'rozet-taslak', onay_bekliyor: 'rozet-uyari', planlandi: 'rozet-bilgi', yayinlaniyor: 'rozet-bilgi',
-    yayinlandi: 'rozet-ok', basarisiz: 'rozet-hata', kontrol: 'rozet-uyari', iptal: 'rozet-iptal'
+    taslak: 'rozet-notr', onay_bekliyor: 'rozet-uyari', planlandi: 'rozet-bilgi', yayinlaniyor: 'rozet-bilgi',
+    yayinlandi: 'rozet-ok', basarisiz: 'rozet-hata', kontrol: 'rozet-uyari', iptal: 'rozet-sessiz'
   };
   var KANAL = { linkedin: 'LinkedIn', instagram: 'Instagram', tiktok: 'TikTok' };
   var TUR_AD = { image: L('Görsel', 'Image'), video: L('Video (Reels)', 'Video (Reels)') };
@@ -109,8 +109,8 @@
 
   function uzunluk(s) { return Array.from(String(s == null ? '' : s)).length; }
   function rozet(state) { return h('span', { class: 'rozet ' + (DURUM_ROZET[state] || ''), text: DURUM_AD[state] || state }); }
-  function ornekRozet() { return ORNEK ? h('span', { class: 'kq-ornek-rozet', text: L('örnek', 'sample') }) : null; }
-  function videoRozet(j) { return isTur(j) === 'video' ? h('span', { class: 'kq-video-rozet', text: L('Video', 'Video') }) : null; }
+  function ornekRozet() { return ORNEK ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
+  function videoRozet(j) { return isTur(j) === 'video' ? h('span', { class: 'rozet rozet-notr', text: L('Video', 'Video') }) : null; }
 
   /* ---- Zaman (İstanbul, sabit +03:00) ---- */
   var AY_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -791,11 +791,12 @@
   }
   function satir(j, tarihli) {
     var ms = isMs(j);
-    return h('li', null, h('a', { class: 'kq-satir', href: lnk('is=' + j.id) }, [
+    // Faz 8 C8: satır ailesi (.rows/.rw); li yerine role=listitem kap, bağlantı rolü korunur; metin sütunu ≤80ch
+    return h('div', { class: 'kq-satir-o', role: 'listitem' }, h('a', { class: 'kq-satir rw', href: lnk('is=' + j.id) }, [
       h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
       h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
-      h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: ilkSatir(j.body) || L('(boş metin)', '(empty text)') }),
-      h('span', { class: 'kq-satir-son' }, [ornekRozet(), videoRozet(j), rozet(j.state)])
+      h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: ilkSatir(j.body) || L('(boş metin)', '(empty text)') }),
+      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), videoRozet(j), rozet(j.state)])
     ]));
   }
 
@@ -860,12 +861,12 @@
     gruplar.forEach(function (g) {
       var et = g.k === '-' ? '' : gunEtiket(g.k);
       var bas = g.k === '-' ? L('Tarihi yok', 'No date') : (et ? et + ' · ' : '') + gunAd(ist(g.ms));
-      var ul = h('ul', { class: 'kq-liste', 'data-gm-list': '' });
+      var ul = h('div', { class: 'kq-liste rows', role: 'list', 'data-gm-list': '' });
       g.isler.forEach(function (j) { ul.appendChild(satir(j)); });
       tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik', text: bas }), ul]));
     });
     if (biten.length) {
-      var ul2 = h('ul', { class: 'kq-liste kq-liste-tarihli', 'data-gm-list': '' });
+      var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
       biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
       kok.appendChild(h('details', { class: 'kq-bitti' }, [
         h('summary', { text: L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')' }), ul2
@@ -897,7 +898,7 @@
       var et = gunEtiket(t.gun);
       var li = h('li', { class: 'kq-gun' + (t.gun === bugun.gun ? ' kq-gun-bugun' : '') }, h('h3', { class: 'kq-gun-ad' }, [
         h('span', { text: (EN ? GUNK_EN : GUNK_TR)[t.hg] + ' ' + t.g + ' ' + (EN ? AYK_EN : AYK_TR)[t.a] }),
-        et ? h('span', { class: 'kq-gun-et', text: et }) : null
+        et ? h('span', { class: 'rozet rozet-bilgi', text: et }) : null
       ]));
       if (gunun.length) {
         var ul = h('ul', { class: 'kq-cipler' });

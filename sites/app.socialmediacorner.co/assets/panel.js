@@ -28,7 +28,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f12';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f13';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -325,4 +325,46 @@
     else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
   }
   if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',kur);else kur();
+})();
+/* ---- Faz 5 A-1 → Faz 8 tek kaynak: sayfada tek birincil eylem (main#icerik). panel.js theme.js ile HER sayfada yüklenir
+   (giriş, 404, admin dahil; ust-hesap.js yalnız panel sayfalarında). Sıra: görünür .st-uret → [data-birincil] → .btn-ana →
+   formun gönder düğmesi → [data-birincil-yedek]; iletişim kutusu, [hidden]/[aria-hidden]/[inert] atası, kilitli alan, kutusu
+   olmayan aday ve .btn-ink (Meta bağlantı/yayın düğmeleri; yedek işaretsiz) seçilmez. İşaret yalnız öznitelik + sınıf
+   (data-ck-birincil, ck-btn--birincil); davranış değişmez, görünüm studyo.css/panel.css'te. DOM, hidden/aria-hidden/class/
+   data-birincil değişince ya da pencere boyutu değişince boşta yeniden hesaplanır. ---- */
+(function(){
+  'use strict';
+  if(window.smcBirincil)return;
+  var d=document;
+  var SIRA=['.st-uret','[data-birincil]','.btn-ana','form [type="submit"]','[data-birincil-yedek]'];
+  function hepsi(s,k){return Array.prototype.slice.call((k||d).querySelectorAll(s))}
+  function aday(x){
+    if((x.classList.contains('btn-ink')&&!x.hasAttribute('data-birincil-yedek'))||x.closest('dialog,[role="dialog"],[role="alertdialog"],[hidden],[aria-hidden="true"],[inert]'))return false;
+    /* kilitli/plan engelli düğme birincil olmaz; meşgul (aria-busy) düğme geçici kilitlidir, işaretini korur */
+    if((x.disabled||x.getAttribute('aria-disabled')==='true')&&x.getAttribute('aria-busy')!=='true')return false;
+    if(x.closest('.cms-kilitli,fieldset[disabled]'))return false;
+    return x.getClientRects().length>0;
+  }
+  function isaretle(){
+    var ic=d.querySelector('main#icerik');if(!ic)return null;
+    var bul=null;
+    for(var i=0;i<SIRA.length&&!bul;i++)bul=hepsi(SIRA[i],ic).filter(aday)[0]||null;
+    hepsi('[data-ck-birincil]',ic).forEach(function(x){if(x!==bul){x.removeAttribute('data-ck-birincil');x.classList.remove('ck-btn--birincil')}});
+    if(bul&&!bul.hasAttribute('data-ck-birincil')){bul.setAttribute('data-ck-birincil','');bul.classList.add('ck-btn--birincil')}
+    return bul;
+  }
+  var plan=false;
+  function planla(){
+    if(plan)return;plan=true;
+    var f=function(){plan=false;isaretle()};
+    if(d.hidden){f();return}
+    if(window.requestIdleCallback)window.requestIdleCallback(f,{timeout:150});else setTimeout(f,0);
+  }
+  function basla(){
+    var ic=d.querySelector('main#icerik');if(!ic)return;isaretle();
+    if(window.MutationObserver)new MutationObserver(planla).observe(ic,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden','class','disabled','aria-disabled','aria-busy','inert','data-birincil','data-birincil-yedek']});
+    window.addEventListener('resize',planla);
+  }
+  window.smcBirincil=isaretle;
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',basla);else basla();
 })();

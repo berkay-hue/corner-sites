@@ -196,9 +196,9 @@ window.smcAdminBasla=function(api){
   }
   function epostaHucre(u){
     var w=el('div','ad-hucre'),ust=el('div');ust.appendChild(el('span',null,u.email));
-    if(u.admin)ust.appendChild(el('span','ad-rozet','Yönetici'));
-    if(u.email_verified===false)ust.appendChild(el('span','ad-rozet ad-rozet-uyari','Doğrulanmadı'));
-    if(u.disabled_at)ust.appendChild(el('span','ad-rozet ad-rozet-kapali','Kapalı'));
+    if(u.admin)ust.appendChild(el('span','rozet rozet-bilgi ad-rozet','Yönetici'));
+    if(u.email_verified===false)ust.appendChild(el('span','rozet rozet-uyari ad-rozet','Doğrulanmadı'));
+    if(u.disabled_at)ust.appendChild(el('span','rozet rozet-notr ad-rozet','Kapalı'));
     w.appendChild(ust);
     var dt=postaDurum(u);if(dt)w.appendChild(el('span',u.last_mail&&!u.last_mail.ok?'ad-posta ad-posta-hata':'ad-posta',dt));
     var rm=u.last_reset_mail;if(rm)w.appendChild(el('span',rm.ok?'ad-posta':'ad-posta ad-posta-hata',postaSatir('şifre yenileme',rm)));

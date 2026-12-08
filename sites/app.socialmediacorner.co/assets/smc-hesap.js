@@ -255,7 +255,16 @@ function bolumYok(j){return j._s===404||(j._s===503&&j.error==='not_ready')}
 function ekran(ad,odak){
   $$('[data-ekran]').forEach(function(s){s.hidden=s.getAttribute('data-ekran')!==ad});
   var ic=$('#icerik');if(ic)ic.removeAttribute('aria-busy');
-  if(odak){var s=$('[data-ekran="'+ad+'"]'),h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
+  var s=$('[data-ekran="'+ad+'"]');if(s)durumH1(s);
+  if(odak){var h=s&&($('h1',s)||$('h2[tabindex="-1"]',s));if(h)h.focus({focusVisible:false})}
+}
+/* Faz 8: görünen durum ekranının (yok/kapalı/yakında/hata) başlığı sayfanın tek görünür h1'i olur.
+   Yalnız düzey değişir: metin, id, sınıf, tabindex ve aria-labelledby bağı aynı kalır (CSS h1 ile h2:where(#h-…) eşit). */
+function durumH1(s){
+  if($('h1',s))return;var id=s.getAttribute('aria-labelledby'),h=id&&d.getElementById(id);
+  if(!h||h.tagName!=='H2'||!s.contains(h))return;
+  var y=d.createElement('h1');for(var i=0;i<h.attributes.length;i++)y.setAttribute(h.attributes[i].name,h.attributes[i].value);
+  while(h.firstChild)y.appendChild(h.firstChild);h.parentNode.replaceChild(y,h);
 }
 function hataGoster(kod,odak){$('#hata-kod').textContent=t('Kod: {k}',{k:kod||'network'});ekran('hata',odak)}
 /* Faz 6: hata bildirimi gelirken odak body'ye düşmüşse (gönderen düğme yeniden çizimle gittiyse) bildirim kutusu odak alır */
@@ -615,7 +624,7 @@ var adim=1,kelimeler=[],ilkKurulum=true,TONLAR=[];
 function secilenTon(){return TONLAR.filter(function(x){return x.checked}).map(function(x){return x.value})}
 function tonAd(k){return t(TON[k]||k)}
 function kurulumCiz(){
-  $('#k-adim').textContent=t('Adım {n} / 3',{n:adim});
+  var ka=$('#k-adim');ka.textContent=t('Adım {n} / 3',{n:adim});ka.className='rozet rozet-notr';/* Faz 8: adım sayacı tek rozet kalıbı */
   $$('[data-panel]').forEach(function(p){p.hidden=+p.getAttribute('data-panel')!==adim});
   $$('.adimlar li').forEach(function(li){var n=+li.getAttribute('data-adim');li.classList.toggle('bitti',n<adim);if(n===adim)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});
   $('#k-geri').hidden=adim===1;$('#k-devam-yazi').textContent=t(adim<3?'Devam':'Kurulumu bitir');
@@ -698,7 +707,7 @@ function kurulumYukle(){
 /* ---- bağlantılar ---- */
 /* Kart: platform ikonu, durum çipi (Bağlı / Bağlı değil / Yakında), neden bağlanır, Pro rozeti + Planlar bağlantısı.
    Uçlar aynı: /app/connections, /app/connect (OAuth başlangıcı), /app/connect/finish, /app/disconnect. */
-var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-uyari','Yakında'],hazir:['rozet rozet-uyari','Yakında'],kapali:['rozet rozet-uyari','Yakında'],taken:['rozet rozet-uyari','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor']};
+var ROZET={bagli:['rozet rozet-ok','Bağlı'],yok:['rozet rozet-notr','Bağlı değil'],yenile:['rozet rozet-uyari','Yetki yenilenmeli'],izin:['rozet rozet-uyari','Yakında'],hazir:['rozet rozet-uyari','Yakında'],kapali:['rozet rozet-notr','Yakında'],taken:['rozet rozet-uyari','Bağlanamadı'],bekliyor:['rozet rozet-bilgi','Bağlanıyor']};
 var SVGNS='http://www.w3.org/2000/svg';
 /* sade çizgi ikonlar; marka logosu dosyası yok */
 var PIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17'}]],
@@ -723,10 +732,12 @@ function bagCiz(){
   bagP.forEach(function(p){
     var B=bag[p]||{s:'hazir'},s=B.s,ad=BAGAD[p],k=el('article','sheet bag-kart'+(s==='taken'?' sheet-hata':''),null,{'aria-labelledby':'bk-'+p,'aria-describedby':'bn-'+p});
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
-    var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','pl-et pl-et-pro','Pro'));bas.appendChild(adK);
+    var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     bas.appendChild(el('span',ROZET[s][0],t(ROZET[s][1])));k.appendChild(bas);
     k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
-    var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');pl.appendChild(el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'}));k.appendChild(pl);
+    var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');var plA=el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'});pl.appendChild(plA);k.appendChild(pl);
+    /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır */
+    if(!kap.querySelector('[data-birincil]'))plA.setAttribute('data-birincil','');
     var ey=el('div','eylemler');
     function kaldirB(){return btn('btn-cizgi btn-kucuk','Bağlantıyı kaldır',null,function(b){koparAc(p,b)})}
     if(s==='bagli'||s==='yenile'){if(B.kul){var kim=el('p','bag-kim-sira');kim.appendChild(el('span','bag-kim kullanici',B.kul));k.appendChild(kim)}
@@ -918,7 +929,7 @@ function gecmisCiz(){
   $('#bulunamadi').hidden=bos||f.length>0;
   f.forEach(function(x){
     var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),a=el('article','sheet kayit',null,{'aria-labelledby':'kt-'+tid}),u=el('p','kayit-ust');
-    u.appendChild(el('span','rozet',padAd(x)));var tt=tarih(x.tarih);if(tt)u.appendChild(el('span',null,tt));
+    u.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)u.appendChild(el('span',null,tt));
     var kg=ORNEK?'':kalanGun(x.tarih);if(kg)u.appendChild(el('span',null,kg));
     if(x.ton)u.appendChild(el('span',null,t('Ton: {t}',{t:tonAd(x.ton)})));u.appendChild(el('span',null,t('{n} karakter',{n:sayi(x.metin.length)})));a.appendChild(u);
     var konu=x.konu||t('Başlıksız taslak');
@@ -933,7 +944,9 @@ function gecmisCiz(){
     var ey=el('div','eylemler'),durumP=el('p','kart-durum ince',null,{role:'status'});
     var kb=btn('btn-ink btn-kucuk','Kopyala',null,function(){kopyala(x,durumP)});kb.setAttribute('aria-label',t('Kopyala: {k}',{k:konu}));ey.appendChild(kb);
     // Stüdyo'da aç: karusel /gorsel, video /video, blog /blog; kabuk ?taslak=<id> ile GET /app/drafts/:id okuyup geri yükler (B)
-    var sh=studyoHref(x);if(sh)ey.appendChild(el('a','btn btn-cizgi btn-kucuk',t('Stüdyo’da aç'),{href:sh,'aria-label':t('Stüdyo’da aç: {k}',{k:konu})}));
+    var sh=studyoHref(x);if(sh){var sa=el('a','btn btn-cizgi btn-kucuk',t('Stüdyo’da aç'),{href:sh,'aria-label':t('Stüdyo’da aç: {k}',{k:konu})});
+      /* Faz 8: sayfada başka birincil ipucu yoksa ilk Stüdyo’da aç birincil olur; Kopyala (.btn-ink) yalnız görünüşte hayalet */
+      if(!d.querySelector('main#icerik [data-birincil]'))sa.setAttribute('data-birincil','');ey.appendChild(sa)}
     // Planla: yalnız LinkedIn/Instagram taslağı; kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur
     if(PAD[x.p]&&/^[1-9]\d{0,14}$/.test(String(x.id))){ey.appendChild(el('a','btn btn-cizgi btn-kucuk',t('Planla'),{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('Planla: {k}',{k:konu})}))}
     ey.appendChild(durumP);
@@ -1125,7 +1138,10 @@ function genelCiz(bagOk){
   if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a','btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
   else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
     if(ORNEK&&x.konu)a.setAttribute('lang','tr');
-    li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
+    li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
+  /* Faz 8: birincil hedef kartı (.mod--ana) taslak kartı; taslak varsa Tümünü gör birincil ipucu alır, yoksa İlk içeriğini oluştur (.btn-ana) */
+  var gk=k.closest('.gb-kart');if(gk)gk.classList.add('mod--ana');
+  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){if(son.length)tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
   var bk=kartBitir($('#gb-bag'));
   if(!bagOk){bk.appendChild(el('p','ince',t('Bağlantı durumu alınamadı.')))}
   else{var bu=el('ul','gb-liste');bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');
@@ -1166,6 +1182,8 @@ function ayarSekmeKur(){
   var kap=$('.ay-sekmeler');if(!kap)return;
   /* Faz 5 B-4: Görünüm > Yoğunluk bölümü HTML'de hidden gelir; theme.js yoğunluk betiği (ckYogunluk) yüklüyse açılır, yoksa gizli kalır */
   var yb=$('[data-yogunluk-bolum]');if(yb)yb.hidden=!window.ckYogunluk;
+  /* Faz 8: her sekmenin ana eylemine birincil ipucu (gizli sekmedekiler seçilmez; tek işaret ust-hesap.js'te) */
+  ['#eposta-degis-ac','#p-plan .alt-sira a.btn','#p-veri section:not(.sheet-hata)>[data-indir]'].forEach(function(sel){var x=$(sel);if(x)x.setAttribute('data-birincil','')});
   var q=/[?&]sekme=([a-z]+)/.exec(location.search),a=q&&AY_SEKME[q[1]];
   if(!a&&location.hash.slice(1).split('&').indexOf('sil')>=0)a='veri';
   if(a){var hedef=$('#s-'+a);if(hedef)$$('[role="tab"]',kap).forEach(function(x){var bu=x===hedef,p=$('#'+x.getAttribute('aria-controls'));

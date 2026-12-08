@@ -73,13 +73,13 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f12", "studyo-kabuk.js": "f12", "hak-cip.js": "f11", "studyo-araclar.js": "f10", "studyo-araclar.css": "f9", "studyo-kurgu.js": "f10", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo.css": "f13", "studyo-kabuk.js": "f12", "hak-cip.js": "f11", "studyo-araclar.js": "f10", "studyo-araclar.css": "f10", "studyo-kurgu.js": "f10", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
     "studyo-blog.js": "f9", "studyo-linkedin.js": "f11", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f13", "ust-hesap.js": "f12", "studyo-hesap.css": "f10",
-    "panel.css": "f12", "studyo-kuyruk.css": "f11", "studyo-linkedin.css": "f9", "theme.js": "f12", "smc-admin.css": "f11",
-    "tokens.css": "f10", "studyo-auth.css": "f11", "smc-hesap.css": "f11", "chatbot.js": "f11", "chatbot.css": "f11", "cms.js": "f11", "seo-analiz.js": "f13",
-    "studyo-kuyruk.js": "f12", "studyo-video.css": "f10", "studyo-gorsel.css": "f11", "smc-admin.js": "a25", "smc-app.css": "f2",
-    "cms.css": "f11", "fiyat-plan.css": "f10", "seo-analiz.css": "f11", "studyo-blog.css": "f10",
+    "smc-hesap.js": "f14", "ust-hesap.js": "f13", "studyo-hesap.css": "f11",
+    "panel.css": "f13", "studyo-kuyruk.css": "f12", "studyo-linkedin.css": "f10", "theme.js": "f13", "smc-admin.css": "f12",
+    "tokens.css": "f11", "studyo-auth.css": "f12", "smc-hesap.css": "f12", "chatbot.js": "f12", "chatbot.css": "f12", "cms.js": "f12", "seo-analiz.js": "f14",
+    "studyo-kuyruk.js": "f13", "studyo-video.css": "f11", "studyo-gorsel.css": "f12", "smc-admin.js": "a26", "smc-app.css": "f3",
+    "cms.css": "f12", "fiyat-plan.css": "f11", "seo-analiz.css": "f12", "studyo-blog.css": "f11",
   };
   const sayi = {};
   for (const p of htmller()) {
