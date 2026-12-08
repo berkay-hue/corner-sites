@@ -67,7 +67,6 @@ html.pn-kilit,html.pn-kilit body{overflow:hidden}
 @media (max-width:1279px){
   html.pn-cekmece .st-rail{display:flex;position:fixed;z-index:var(--ck-z-cekmece);height:auto;align-items:stretch;overscroll-behavior:contain;box-shadow:var(--yuk-3)}
   html.pn-cekmece .st-rail-bas{position:sticky;top:0;z-index:var(--ck-z-ic);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex:none;min-height:var(--st-ust);border-bottom:1px solid var(--line);background:var(--surface)}
-  html.pn-cekmece .st-teklif-kart{display:block;position:static;margin-top:var(--g3);box-shadow:none}
   html.pn-cekmece .st-rail>:nth-last-child(2){margin-bottom:0}
 }
 @media (min-width:861px) and (max-width:1279px){
@@ -87,7 +86,6 @@ html.pn-kilit,html.pn-kilit body{overflow:hidden}
   html.pn-cekmece .st-link[aria-current="page"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
   html.pn-cekmece .st-link[aria-current="page"]::before{content:none}
   html.pn-cekmece .st-link .ikon{width:20px;height:20px}
-  html.pn-cekmece .st-teklif-kart .st-plan-teklif{display:flex;justify-content:center;width:100%;margin-left:0}
 }
 @media (min-width:1280px){.pn-perde{display:none}}
 
@@ -200,13 +198,10 @@ html[data-theme="dark"] .yasal-logo.yl-koyu{display:block}
 @media (max-width:1279px){
   html.pn-cekmece .st-rail{background:var(--bg)}
   html.pn-cekmece .st-rail-bas{background:var(--bg)}
-  html.pn-cekmece .st-teklif-kart{margin-top:var(--s2)}
 }
 @media (min-width:861px) and (max-width:1279px){
   html.pn-cekmece .st-rail{width:280px;padding:0 var(--s2) var(--s3)}
   html.pn-cekmece .st-rail-bas{margin:0 calc(var(--s2) * (0 - var(--k-1))) var(--s2);padding:0 var(--s2) 0 var(--kb-ic,20px)}
-  /* tek birincil eylem üst çubukta: 861–1279 çekmecesinde teklif kartı yok */
-  html.pn-cekmece .st-teklif-kart{display:none}
 }
 @media (max-width:860px){
   html.pn-cekmece .st-rail{max-height:85vh;max-height:85dvh;padding:0 var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:var(--r-xl) var(--r-xl) 0 0}
