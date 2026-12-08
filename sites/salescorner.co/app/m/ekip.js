@@ -72,6 +72,20 @@ function pageKlasor() {
     : `<a class="btn btn-g btn-s" href="#/hesap" data-hs="ekip">Ekibi yönet</a>`;
   shell(`${ph(esc(klasorAd()), ekip ? "Ekipteki herkesin kaydettiği çıktılar burada toplanır." : "Kaydettiğiniz çıktılar burada saklanır. Profesyonel planda ekip arkadaşlarınızla paylaşılır.",
     `<div class="kl-a">${ekipBtn}<button class="iconbtn" type="button" data-klasor-yenile aria-label="Klasörü yenile" data-ipucu="Klasörü yenile">${ic("refresh", 16)}</button></div>`)}<div id="klasor-ic">${klasorIc()}</div>`);
+  klasorBirincil();
+}
+// Tur 31 B1 (E1): kabuğun birincil işareti boşta (requestIdleCallback) konur; yüklü makinede ilk karede işaret yoktu.
+// Klasör çizildiği anda aynı kuralla (görünen ilk .btn-p, yoksa [data-birincil]) eşzamanlı işaretlenir; boşta hesap aynı öğeyi bulur.
+// Liste yüklenirken (iskelet) içerikte eylem yoktur: o sırada başlıktaki "Klasörü yenile" önerilen eylemdir (data-birincil),
+// liste ya da boş durum gelince öneri içerikteki ilk eyleme ("Aç" / boş durum düğmesi / "Tekrar dene") geçer.
+function klasorBirincil() {
+  const kok = $app.querySelector("main"), ic = document.getElementById("klasor-ic");
+  const yen = kok && kok.querySelector(".kl-a [data-klasor-yenile]");
+  if (yen && ic) yen.toggleAttribute("data-birincil", !ic.querySelector(".btn-p, [data-birincil]"));
+  if (!kok || kok.querySelector("[data-ck-birincil]")) return;
+  const gor = e => e.getClientRects().length > 0;
+  const b = [...kok.querySelectorAll(".btn-p")].find(gor) || [...kok.querySelectorAll("[data-birincil]")].find(gor);
+  if (b) { b.setAttribute("data-ck-birincil", ""); b.classList.add("ck-btn--birincil"); }
 }
 // T15 P1: boş klasörde birincil eylem doğrudan açık ilk araca gider (Genel bakış üzerinden ikinci tıklama yok); açık araç yoksa Genel bakış.
 function klasorBosEylem() {
@@ -81,7 +95,7 @@ function klasorBosEylem() {
 function klasorIc() {
   const o = C.KLASOR;
   if (o.v === null && !o.err && !o.yuk) klasorYukle();
-  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile", cls: "hk-c", kod: o.kod, tekrar: o.tekrar }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
+  if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile data-birincil", cls: "hk-c", kod: o.kod, tekrar: o.tekrar }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
   if (!o.v) return sk(6, { sr: "Klasör yükleniyor…", cls: "isk-c kl-sk", a: true }); // Tur 30 B6: 6 satır, Aç + çöp yer tutucusu
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
   if (!ls.length) return `<div class="empty"><span class="big" aria-hidden="true">${ic("folder", 20)}</span><b>Klasör henüz boş</b><p>Bir aracı çalıştırdıktan sonra sonuç sayfasındaki <b>"${esc(klasorA())} kaydet"</b> düğmesiyle çıktıyı buraya ekleyebilirsiniz.</p>${klasorBosEylem()}</div>`;
@@ -126,7 +140,7 @@ function klasorRow(x, i) {
   const bek = !!(o.bek && o.bek.has(String(x.id)));
   const sil = bek ? `<span class="kl-bek-m"><span class="spin s" aria-hidden="true"></span>Siliniyor…</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r${bek ? " kl-bek" : ""}"${bek ? ' inert aria-busy="true"' : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
-    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)} · ${esc(fmtDT(x.olusturma))}${kim}</span></span>
+    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)}<span class="ayr"> · </span><span class="nw">${esc(fmtDT(x.olusturma))}</span>${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
 async function klasorYukle() {
@@ -135,9 +149,13 @@ async function klasorYukle() {
   try { const r = await erpc("app_klasor_liste"); o.v = r && typeof r === "object" ? r : { liste: [] }; }
   catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); const hm = C.hataMetni(e) || {}; o.kod = hm.kod || ""; o.tekrar = hm.tekrar !== false; }
   o.yuk = false;
-  if (o === C.KLASOR) klasorCiz();
+  if (o !== C.KLASOR) return;
+  klasorCiz();
+  // Tur 31 B15: hata çizimi "Tekrar dene"yi yeniden kurar; odak kaybolduysa (BODY / kopmuş düğüm) yeni "Tekrar dene"ye, yoksa hata başlığına
+  const ae = document.activeElement;
+  if (o.err && (!ae || ae === document.body || !ae.isConnected)) odakVer(["#klasor-ic .hk [data-klasor-yenile]", "#klasor-ic .hk-t"]);
 }
-function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && C.route === "klasor") htmlYaz(el, klasorIc()); }
+function klasorCiz() { const el = document.getElementById("klasor-ic"); if (el && C.route === "klasor") { htmlYaz(el, klasorIc()); klasorBirincil(); } }
 // T16 P2: Aç/Kapat yalnız ilgili satırları günceller; tetikleyici düğme yerinde kalır (odak düğmede, aria-expanded aynı düğümde değişir).
 // Satır ya da düğme bulunamazsa (silme onayı açık, liste değişmiş) tüm liste yeniden çizilir.
 function klasorSatirYenile(ids) {

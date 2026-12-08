@@ -83,11 +83,12 @@
 /* Renk tokenları — üç katman: ilkel değer (hex yalnız bu dosyada) → anlamsal rol (--surface, --hover, --sel …) → bileşen bağlamı (app.css yalnız var(--…)).
    .odm (iyzico ödeme kutusu) her temada açık kalır: aynı tokenlar orada da tanımlanır, koyu bloklar yalnız <html>'i ezer.
    Eşik: metin ≥ 4.5 (+0.3 pay), arayüz çizgisi/işaret ≥ 3 (+0.3), hover/seçili yüzey farkı |ΔL| ≥ 3 (OKLCH). Açıkta seçili durumu nötr --sel-mark (= --fg) çizgisi taşır (--sel = beyaz).
+   Tur 31 B7: tek seçili zemin --sel-row (menü, Hesap sekmeleri, klasör/yönetim/palet/ff-list satırları). Açıkta = --tonal-hover: hover'dan koyu (seçili > hover), üstünde mute 4.85 / acc-mark 3.43 / sel-mark 14.4; R1 gereği üstüne --line-strong kenar çizilmez.
    Vurgu (--acc*) yalnız TEMA-PLAN §1.9 dört rolde: tek birincil düğme dolgusu, seçili menü işareti, ana metrik/ilerleme, logo. Sekme/segment/adım/liste seçimi, bağlantı hover'ı, dönen gösterge nötrdür.
    --surface-ic: kart İÇİ ikincil yüzey (tablo başlığı, kutu, not, kbd). Açıkta --surface-2; koyuda kartın (--surface) bir adım ÜSTÜ (yükseldikçe açılır). */
 :root,.odm{
   --bg:#ffffff;--surface:#ffffff;--surface-2:#f7f8fa;--surface-3:#eff1f5;--chrome:var(--surface-2);--pop:#ffffff;
-  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--sel-row:var(--surface-3);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
+  --hover:#eaedf2;--hover-raised:var(--surface-3);--sel:var(--surface);--sel-mark:var(--fg);--sel-row:var(--tonal-hover);--surface-ic:var(--surface-2);--seg-thumb:var(--surface);--seg-ic:0 0 #0000;--line-ctrl:var(--line);
   --ust-kenar:var(--line);--ada-kenar:var(--line);--disabled-bg:var(--surface-3);--disabled-fg:var(--mute);--disabled-alan:var(--surface-3);
   /* Tarayıcı çubuğu rengi = kabuk (--chrome). index.html theme-color meta'ları aynı hex'i taşır (CSS'ten önce gerekir; test 3 eşitliği doğrular), boot.js CSS yüklenince hesaplanan değeri yazar. */
   --theme-color:var(--chrome);

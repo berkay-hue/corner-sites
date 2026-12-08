@@ -144,9 +144,13 @@ const PLAN_META = {
 // ---------- Yardımcılar ----------
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeUrl = u => { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
-const fmtN = n => new Intl.NumberFormat("tr-TR").format(n);
-const fmtD = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }).replace(/ (\d{4})$/, "\u00a0$1") : "—"); // T17 P2: yıl satıra yalnız düşmez
-const fmtDT = d => (d ? new Date(d).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(/ (\d{1,2}:\d{2})$/, "\u00a0$1") : "—"); // T16 P2: saat tarihten ayrı satıra düşmez
+// Tur 31 A3 (açılış uzun görevi): toLocale*String(…, seçenekler) her çağrıda yeni bir Intl biçimleyici kurar (liste başına yüzlerce);
+// biçimleyiciler bir kez kurulur, çıktı aynıdır. Geçersiz tarih eskisi gibi "Invalid Date" döner (format() hata atmaz).
+const INTL_N = new Intl.NumberFormat("tr-TR"), INTL_D = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" }), INTL_DT = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const intlTarih = (f, d) => { const t = new Date(d); return isNaN(t) ? String(t) : f.format(t); };
+const fmtN = n => INTL_N.format(n);
+const fmtD = d => (d ? intlTarih(INTL_D, d).replace(/ (\d{4})$/, "\u00a0$1") : "—"); // T17 P2: yıl satıra yalnız düşmez
+const fmtDT = d => (d ? intlTarih(INTL_DT, d).replace(/ (\d{1,2}:\d{2})$/, "\u00a0$1") : "—"); // T16 P2: saat tarihten ayrı satıra düşmez
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - Date.now()) / 864e5));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -271,6 +275,7 @@ const odakKayip = (kap, ae = document.activeElement) => !ae || ae === document.b
 function hataBildir(e, o = {}) {
   const h = typeof e === "string" ? { t: e, kod: "", tekrar: true } : hataMetni(e, o.yedek);
   if (o.metin) h.t = o.metin; // bağlama özel metin; kod yine gösterilir
+  if (o.kod && !h.kod) h.kod = String(o.kod); // Tur 31 A6: sunucunun döndürdüğü neden kodu (istisnasız ret)
   const el = document.getElementById("toast-hata");
   if (!el) return h;
   // o.odak: işlem geri alındığında (silme reddedildi, satır geri geldi) odağın gideceği öğe — yalnız odak kaybolmuşsa taşınır
@@ -655,7 +660,7 @@ function gecmisListe(k) {
   return c.p;
 }
 // Panel "Son çalışmalar" kartının içi: hesaptaki son 3 gün; alınamazsa bu cihazdaki kısa liste gösterilir
-const pgSatir = (k, baslik, at) => `<span class="rw-i" aria-hidden="true">${ic(MOD[k]?.ik || "file", 16)}</span><span class="rw-b"><span class="rw-t">${esc(baslik)}</span><span class="rw-m" title="${esc((MOD[k] ? mad(k) + " · " : "") + fmtDT(at))}">${MOD[k] ? `${esc(mad(k))} · ` : ""}${esc(fmtDT(at))}</span></span>`;
+const pgSatir = (k, baslik, at) => `<span class="rw-i" aria-hidden="true">${ic(MOD[k]?.ik || "file", 16)}</span><span class="rw-b"><span class="rw-t">${esc(baslik)}</span><span class="rw-m pg-m">${MOD[k] ? `${esc(mad(k))} · ` : ""}${esc(fmtDT(at))}</span></span>`;
 // Liste ana sütunda, araç kartlarının altında; en çok 3 satır (1440×900'de sayfa kaydırmasın)
 const pgSinir = () => 3;
 function panelGecmisHtml(c) {
@@ -824,8 +829,12 @@ document.addEventListener("ck-tema", temaEsitle);
 // Tema seçiciyle aynı kalıp: role=radiogroup + roving tabindex, oklar genel radiogroup tuşlarıyla; yeniden çizim yok, seçim anında uygulanır;
 // window "sc-yogunluk" olayı (boot.js; başka sekme dahil) tüm grupları eşitler. Düğme özniteliği data-yg: html[data-yogunluk] closest() ile eşleşmesin.
 const YOGUNLUK = [["rahat", "Rahat", "ygRahat"], ["sik", "Yoğun", "ygSik"]];
-const ygSik = () => !!window.__scYogunluk?.sikMi?.();
-const ygKaydet = sik => { window.__scYogunluk?.kaydet?.(sik); yogunlukEsitle(); };
+// Tur 31 A2 (INP): html[data-yogunluk] değişimi tüm belgenin stilini yeniden hesaplatır (4× CPU'da 160–215 ms).
+// Önce seçim (aria-checked) boyanır, kök öznitelik bir sonraki karede + yield sonrası uygulanır; bekleyen seçim ygSik()'te görünür.
+let YG_BEK = null;
+const ygSik = () => (YG_BEK !== null ? YG_BEK : !!window.__scYogunluk?.sikMi?.());
+const ygUygula = () => { if (YG_BEK === null) return; const s = YG_BEK; YG_BEK = null; window.__scYogunluk?.kaydet?.(s); yogunlukEsitle(); };
+const ygKaydet = sik => { YG_BEK = !!sik; yogunlukEsitle(); requestAnimationFrame(() => setTimeout(ygUygula)); setTimeout(ygUygula, 120); };
 function yogunlukSeg(etiket) {
   if (!window.__scYogunluk) return "";
   const v = ygSik() ? "sik" : "rahat";
@@ -907,11 +916,11 @@ function darBtn() {
   const dar = menuDar(), [ad, ipucu] = darMetin(dar);
   // aria-expanded yok: menü her iki durumda da görünür (yalnız genişlik değişir); durum değişen eylem adında ("daralt"/"genişlet").
   // Enter/Space yerel <button> tıklaması; kit tetik sözleşmesi (Enter = açılır) daraltmaya uygulanmaz.
-  return `<button class="side-dar" type="button" data-dar aria-controls="side" aria-keyshortcuts="[" aria-label="${ad}" title="${ipucu}">${darIc(dar)}</button>`;
+  return `<button class="side-dar" type="button" data-dar aria-controls="side" aria-keyshortcuts="[" aria-label="${ad}" data-ipucu="${ipucu}">${darIc(dar)}</button>`;
 }
 function darEsitle() {
   const dar = menuDar(), [ad, ipucu] = darMetin(dar);
-  document.querySelectorAll("button[data-dar]").forEach(b => { b.setAttribute("aria-label", ad); b.title = ipucu; htmlYaz(b, darIc(dar)); });
+  document.querySelectorAll("button[data-dar]").forEach(b => { b.setAttribute("aria-label", ad); b.setAttribute("data-ipucu", ipucu); htmlYaz(b, darIc(dar)); });
 }
 function menuDarAyarla(dar) {
   if (!window.__scMenu) return;
@@ -1204,7 +1213,7 @@ function shell(content) {
     if (d.ok && yakin(d)) return ["uyari az", "Hakkın çoğu kullanıldı", "Az"];
     return null;
   };
-  const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}" title="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ipucu || ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
+  const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}"${!r && ipucu ? ` data-ipucu="${esc(ipucu)}"` : ""}><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
   const grup = g => `${navGrupH(g)}${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
   // Üst bar: kırıntı; sağda arama, sayfa eylemi, çalışan işler, yeni çalışma, kullanıcı menüsü
   const m = MOD[route];
@@ -1308,7 +1317,7 @@ const hataRef = () => {
 };
 function errorPage() {
   const cekAcik = !!$app.querySelector(`.shell.open[data-rota="${route}"]`);
-  const nav = (n, ad, ikon) => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} title="${esc(ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span></a>`;
+  const nav = (n, ad, ikon) => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(ad)}"><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span></a>`;
   const grup = g => `${navGrupH(g)}${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik)).join("")}`;
   const ref = hataRef();
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
@@ -1767,7 +1776,7 @@ document.addEventListener("pointerover", modIsit, { passive: true });
 document.addEventListener("focusin", modIsit);
 function modSifirla() { for (const m of Object.values(M)) if (m.sifirla) m.sifirla(); }
 // Modül yüklenene kadar kabuk + kısa iskelet; yüklenince sayfa ilk girişteki gibi çizilir. Yüklenemezse kabuk içinde dostça hata.
-function modSayfa(ad, fn) {
+function modSayfa(ad, fn, tekrar = false) {
   if (M[ad]) return M[ad][fn]();
   const n = route;
   shell(`<div class="card pad mod-yuk" role="status" aria-busy="true"><span class="sr">Sayfa yükleniyor…</span><span class="isk-b" aria-hidden="true">${'<i class="isk-l"></i>'.repeat(5)}</span></div>`);
@@ -1779,8 +1788,10 @@ function modSayfa(ad, fn) {
     console.warn("Sayfa modülü yüklenemedi", err);
     if (route !== n || !S.session) return;
     shell(`<div class="card pad">${hataKutu({ baslik: "Bu sayfa şu an açılamadı", metin: "Bağlantınızı kontrol edip tekrar deneyin.", alert: true, ek: `<button type="button" class="btn btn-g btn-s" data-mod-yenile>${ic("refresh", 16)}Tekrar dene</button>` })}</div>`);
-    const b = $app.querySelector("[data-mod-yenile]");
-    if (b) b.onclick = () => { busy(b, true, "Yükleniyor…"); modSayfa(ad, fn); };
+    const b = $app.querySelector("[data-mod-yenile]"), t = $app.querySelector(".hk-t");
+    if (b) b.onclick = () => { busy(b, true, "Yükleniyor…"); modSayfa(ad, fn, true); };
+    // T31 A5b: odak kaybolduysa (BODY / başlık / main) hata kutusuna — tekrar denemede "Tekrar dene"ye, ilk hatada başlığa (.hk-t, tabindex=-1)
+    if (odakKayip()) odakVer(tekrar ? [b, t] : [t, b], true);
   });
 }
 const PAGES = { giris: pageGiris, kayit: pageKayit, sifre: pageSifre, "yeni-sifre": pageYeniSifre, panel: pagePanel, rakip: pageRakip, sekans: pageSekans, seo: pageSeo, briefing: pageBriefing, fireflies: pageFireflies, takip: pageTakip, fiyatlar: pageFiyatlar, hesap: pageHesap, admin: pageAdmin, ozel: pageOzel, davet: pageDavet, klasor: pageKlasor };
@@ -1837,7 +1848,8 @@ function sekmeKlavye(kok) {
   kok.querySelectorAll('[role="tablist"]').forEach(tl => {
     const ts = [...tl.querySelectorAll('[role="tab"]')];
     const sec = ts.find(t => t.getAttribute("aria-selected") === "true") || ts[0];
-    ts.forEach(t => (t.tabIndex = t === sec ? 0 : -1));
+    // Tur 31 A2 (INP): değişmeyen tabindex yeniden yazılmaz — odaktaki sekmeye yazmak, az önce eklenen panelin stilini zorla hesaplatıyordu
+    ts.forEach(t => { const v = t === sec ? 0 : -1; if (t.tabIndex !== v) t.tabIndex = v; });
   });
 }
 const SEKME_TUS = ["ArrowLeft", "ArrowRight", "Home", "End"];

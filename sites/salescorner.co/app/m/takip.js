@@ -117,10 +117,10 @@ function fyBolum(t) {
     if (!f) {
       return `<div class="fy-row" data-fy-rk="${i}"><div class="fy-ust"><div class="fy-b">${ust}<span class="hint">Fiyat sayfası eklenmedi</span></div>${kapali ? "" : `<div class="fy-act"><button type="button" class="btn btn-g btn-s" data-fy-duz>${ic("plus", 16)}Fiyat sayfası ekle</button></div>`}</div>${m}</div>`;
     }
-    const u = safeUrl(f.url), goster = u ? (new URL(u).hostname.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "")).slice(0, 70) : "";
+    const u = safeUrl(f.url), tamAd = u ? new URL(u).hostname.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "") : "", goster = tamAd.slice(0, 70); // Tur 31 B8: 70 karakterde kesilen adresin erişilebilir adı tam adres (aria-label; görünen metin + aynı "(yeni sekmede açılır)" eki)
     const sil = FY.sil === key;
     return `<div class="fy-row" data-fy-rk="${i}">
-      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow">${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
+      <div class="fy-ust"><div class="fy-b">${ust}${u ? `<a class="fy-url" href="${esc(u)}" target="_blank" rel="noopener nofollow"${goster !== tamAd ? ` aria-label="${esc(tamAd)} (yeni sekmede açılır)"` : ""}>${esc(goster)}<span class="sr"> (yeni sekmede açılır)</span></a>` : ""}</div>
         <div class="fy-act">${sil ? `<span class="fy-sor">Fiyat alarmı kaldırılsın mı?</span><button type="button" class="btn btn-d btn-s" data-fy-silok>Kaldır</button><button type="button" class="btn btn-g btn-s" data-fy-silno>Vazgeç</button>`
         : `${fyDurum(f)}${kapali ? "" : `<button type="button" class="iconbtn" data-fy-duz aria-label="${esc(gad)} fiyat sayfasını düzenle" data-ipucu="${esc(gad)} fiyat sayfasını düzenle">${ic("pen", 16)}</button>`}<button type="button" class="iconbtn" data-fy-sil aria-label="${esc(gad)} fiyat alarmını kaldır" data-ipucu="${esc(gad)} fiyat alarmını kaldır">${ic("trash", 16)}</button>`}</div></div>
       <p class="fy-meta">Son kontrol: <b>${esc(fmtDT(f.son_kontrol))}</b> · Son değişim: <b>${esc(fmtDT(f.son_degisim))}</b></p>
@@ -213,6 +213,9 @@ function tkSorunlu(t) {
   if (!ss || t.calisiyor) return false;
   return !!ss.hata || (Array.isArray(ss.rakipler) && ss.rakipler.some(r => r && r.ok === false));
 }
+// Tur 31 B8: dar ekranda (≤560) yalnız ilk sorunlu taramanın ayrıntısı açık gelir; öteki firmaların düğmeleri ilk ekranlara yaklaşır (390'da liste ~2100 px idi). Geniş ekranda tüm sorunlular açık.
+let TK_ILK = null;
+function tkAcik(t) { return tkSorunlu(t) && (t === TK_ILK || !matchMedia("(max-width:560px)").matches); }
 function tkOzet(ls) {
   let nf = 0, nr = 0;
   for (const t of ls) {
@@ -242,7 +245,7 @@ function tkKart(t) {
     <div class="rw-b"><span class="rw-t">${esc(t.firma)}</span><span class="rw-m" title="${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}">${rk.length} rakip${adlar.length ? ": " + adlar.join(", ") : ""}</span><span class="rw-m" title="${esc(tkZaman)}">${esc(tkZaman)}</span></div>
     <div class="rw-a tk-a">${sil ? `<span class="tk-sor">Bu firmanın takibi silinsin mi?</span><button type="button" class="btn btn-d btn-s" data-tk-silok>Evet, sil</button><button type="button" class="btn btn-g btn-s" data-tk-silno>Vazgeç</button>`
       : `${pill}<button type="button" class="btn btn-g btn-s" data-tk-run data-ck-perf="form"${d.neden === "sure" || d.neden === "plan" || t.calisiyor ? " disabled" : ""}>${ic("refresh", 16)}Şimdi tara</button><button type="button" class="iconbtn" data-tk-edit aria-label="${esc(t.firma)} takibini düzenle" data-ipucu="${esc(t.firma)} takibini düzenle">${ic("pen", 16)}</button><button type="button" class="iconbtn tk-sil" data-tk-sil aria-label="${esc(t.firma)} takibini sil" data-ipucu="${esc(t.firma)} takibini sil">${ic("trash", 16)}</button>`}</div>
-    <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkSorunlu(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
+    <div class="rw-x">${rn ? msg(rn.kind, rn.html) : ""}${ss ? `<details class="tk-son"${tkAcik(t) ? " open" : ""}><summary>${ic("chev", 16)}<span class="ac-g">Son taramayı göster</span><span class="ac-k">Son taramayı gizle</span></summary><div class="tk-body">${tkSonuc(ss, t.rakipler)}</div></details>` : ""}</div>
   </div>`;
 }
 function tkForm(t) {
@@ -273,7 +276,7 @@ function pageTakip() {
   const liste = TK.list === null ? sk(2, { sr: "Takipler yükleniyor…", cls: "isk-tk" })
     : TK.err ? hataKutu({ baslik: "Takipler yüklenemedi", metin: TK.err, yenile: "data-tk-yenile", cls: "hk-c", kod: TK.kod, tekrar: TK.tekrar })
     : !TK.list.length && !TK.edit ? `<div class="card pad empty tk-bos"><div class="big" aria-hidden="true">${ic("radar", 20)}</div><h3>Henüz takip edilen firma yok</h3><p>Bir firma ve rakiplerini ekleyin. Her hafta rakiplerin blog, RSS ve LinkedIn paylaşımları taranır; özet ve aksiyon önerisi e-postanıza gelir.</p>${kapali || dolu ? "" : `<button type="button" class="btn btn-p btn-s bos-a" data-tk-new>${ic("plus", 16)}Firma ekle</button>`}${kapali ? "" : hak}</div>`
-    : `${tkOzet(gor)}${gor.length ? `<div class="rows tk-list">${gor.map(tkKart).join("")}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
+    : `${tkOzet(gor)}${gor.length ? `<div class="rows tk-list">${(TK_ILK = gor.find(tkSorunlu) || null, gor.map(tkKart).join(""))}</div>` : ""}${fys ? `<div class="tk-fys">${fys}</div>` : ""}`;
   shell(`${ph(mad("takip"), esc(MOD.takip.d), sag)}${gate("takip")}
     ${TK.edit ? tkForm(TK.edit.id ? TK.edit : null) : ""}
     ${liste}
