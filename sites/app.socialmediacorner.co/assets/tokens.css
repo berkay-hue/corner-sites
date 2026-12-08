@@ -334,5 +334,12 @@
   --renk-vurgu-18:color-mix(in srgb,var(--accent) 18%,transparent);
 }
 
+/* Faz 7 dokunma sözleşmesi: --hedef tüm dokunma hedeflerinin tabanı (ince işaretçi 24, kaba 44);
+   --hedef-pay / --alt-bar-pay satır içi bağlantının satır akışını bozmadan büyümesi için (1lh kullanım yerinde çözülür);
+   --dokunma-satir liste/menü satırı (rahat 48, sıkı 44); --kenar-solma kayan şerit kenar maskesi. */
+:root{--hedef:24px;--hedef-pay:calc((1lh - var(--hedef)) / 2);--alt-bar-pay:calc((1lh - var(--alt-bar)) / 2);--dokunma-satir:48px;--kenar-solma:48px}
+:root[data-yogunluk="sik"]{--dokunma-satir:44px}
+@media (pointer:coarse){:root,:root[data-yogunluk]{--hedef:44px}}
+
 /* Kit font yığını: Manrope + metrik eşlemeli "Manrope Yedek" (yüklenirken kayma olmasın) */
 @layer marka{:root{--ck-font:"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}}

@@ -14,7 +14,7 @@
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <script src="/kit/js/tema-boot.js?v=1.3.0" data-anahtar="ck_tema" data-eski="smc-tema" data-dil="en" data-menu-anahtar="smc-ray"></script>
-<script src="/assets/theme.js?v=f11"></script>
+<script src="/assets/theme.js?v=f12"></script>
 <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="ck-surum" content="1.3.0">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -24,10 +24,10 @@
 <link rel="stylesheet" href="/kit/alias/alias-smc.css?v=1.3.2">
 <link rel="stylesheet" href="/kit/bilesenler.css?v=1.3.0">
 <script src="/kit/js/bilesenler.js?v=1.3.0" defer></script>
-<link rel="stylesheet" href="/assets/tokens.css?v=f9">
+<link rel="stylesheet" href="/assets/tokens.css?v=f10">
 <link rel="stylesheet" href="/assets/bilesenler.css">
-<link rel="stylesheet" href="/assets/smc-app.css?v=f1">
-<link rel="stylesheet" href="/assets/panel.css?v=f11">
+<link rel="stylesheet" href="/assets/smc-app.css?v=f2">
+<link rel="stylesheet" href="/assets/panel.css?v=f12">
 </head>
 <body>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -209,46 +209,46 @@
   <p><button type="button" class="ckb-ac" data-ckb-ac hidden>Open the cookie notice</button></p>
 
   <h3 id="tarayici">Essential: needed for the panel to work</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Name</th><th scope="col">Storage</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
     <tbody>
-      <tr><td><code>smc-cerez</code></td><td>localStorage</td><td>That you closed the cookie notice, so it does not appear on every page.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-oturum</code></td><td>localStorage / sessionStorage</td><td>Your session key, sent to our server with your requests. Kept in localStorage if you chose “Remember me”, otherwise in sessionStorage.</td><td>Until you log out, or until the tab closes</td></tr>
-      <tr><td><code>smc-anon</code></td><td>localStorage</td><td>A random browser ID, sent with your requests for usage limits. It does not contain your name or email.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-son</code></td><td>localStorage</td><td>The last day drafts were generated. Only a rough return bucket (e.g. “today”, “2–7 days ago”) is worked out from it and sent with requests; the date itself is not sent.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-acik</code></td><td>localStorage</td><td>Whether draft generation is open.</td><td>Until the service reports it is closed</td></tr>
-      <tr><td><code>smc-yerel-sahip</code></td><td>localStorage</td><td>Which account the data in this browser belongs to, so the previous account’s local data is cleared when someone else signs in.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-yerel-yenile</code></td><td>sessionStorage</td><td>A short lock that stops the page reloading repeatedly after an account switch.</td><td>30 seconds, or until the tab closes</td></tr>
-      <tr><td><code>smc-dogrula-bilet</code></td><td>sessionStorage</td><td>The ticket for the email verification step.</td><td>Until the tab closes</td></tr>
-      <tr><td><code>smc-uyelik</code></td><td>sessionStorage</td><td>Whether sign-up is currently open, so the sign-up card shows the right state.</td><td>At most 10 minutes, or until the tab closes</td></tr>
-      <tr><td><code>smc-hesap-not</code></td><td>sessionStorage</td><td>A short one-time message for the account screens, such as “You are logged out.”</td><td>Until the tab closes</td></tr>
-      <tr><td><code>studyo-bekleyen-blog</code></td><td>localStorage</td><td>A blog post job in progress, so you still get the result if the page reloads.</td><td>Until the job finishes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-cerez</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">That you closed the cookie notice, so it does not appear on every page.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-oturum</code></td><td data-etiket="Storage">localStorage / sessionStorage</td><td data-etiket="Purpose">Your session key, sent to our server with your requests. Kept in localStorage if you chose “Remember me”, otherwise in sessionStorage.</td><td data-etiket="Lifetime">Until you log out, or until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-anon</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">A random browser ID, sent with your requests for usage limits. It does not contain your name or email.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-son</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The last day drafts were generated. Only a rough return bucket (e.g. “today”, “2–7 days ago”) is worked out from it and sent with requests; the date itself is not sent.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-acik</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Whether draft generation is open.</td><td data-etiket="Lifetime">Until the service reports it is closed</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-yerel-sahip</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Which account the data in this browser belongs to, so the previous account’s local data is cleared when someone else signs in.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-yerel-yenile</code></td><td data-etiket="Storage">sessionStorage</td><td data-etiket="Purpose">A short lock that stops the page reloading repeatedly after an account switch.</td><td data-etiket="Lifetime">30 seconds, or until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-dogrula-bilet</code></td><td data-etiket="Storage">sessionStorage</td><td data-etiket="Purpose">The ticket for the email verification step.</td><td data-etiket="Lifetime">Until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-uyelik</code></td><td data-etiket="Storage">sessionStorage</td><td data-etiket="Purpose">Whether sign-up is currently open, so the sign-up card shows the right state.</td><td data-etiket="Lifetime">At most 10 minutes, or until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-hesap-not</code></td><td data-etiket="Storage">sessionStorage</td><td data-etiket="Purpose">A short one-time message for the account screens, such as “You are logged out.”</td><td data-etiket="Lifetime">Until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>studyo-bekleyen-blog</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">A blog post job in progress, so you still get the result if the page reloads.</td><td data-etiket="Lifetime">Until the job finishes</td></tr>
     </tbody>
   </table>
   <h3>Functional: settings you chose and where you left off</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Name</th><th scope="col">Storage</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
     <tbody>
-      <tr><td><code>ck_tema</code>, <code>smc-dil</code></td><td>localStorage</td><td>Your theme and language.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-ray</code></td><td>localStorage</td><td>Whether you collapsed the side menu on desktop.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-ses-v1</code></td><td>localStorage</td><td>The profile you enter in the Brand voice dialog. Sent to our server with your draft requests; when you’re signed in, saving it also writes part of it to your account’s brand voice (see above).</td><td>Until you press “Delete profile”</td></tr>
-      <tr><td><code>smc-ses-secim</code></td><td>localStorage</td><td>The voice you picked for voice-over.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td>localStorage</td><td>The template, aspect ratio, colours, brand name and handle you picked in the Video and Visual studios.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td>localStorage</td><td>Whether you want stock images in each studio.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-onz-sessiz</code></td><td>localStorage</td><td>Whether the video preview starts muted.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-kelime-hizi</code></td><td>localStorage</td><td>The measured speaking speed of the voice-over per language, for caption timing.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-alakasiz-not</code></td><td>localStorage</td><td>That you dismissed the “Not relevant?” hint.</td><td>Until deleted</td></tr>
-      <tr><td><code>studyo-son-*</code></td><td>localStorage</td><td>The last result you generated in each studio, so it is still there when you come back.</td><td>Until deleted</td></tr>
-      <tr><td><code>studyo-medya-*</code></td><td>localStorage</td><td>The image and video layout you chose for a draft.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td>localStorage</td><td>The bot and tab you last opened on the Chatbot page.</td><td>Until deleted</td></tr>
-      <tr><td><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td>sessionStorage</td><td>Keep your topic and hook when you move between tools or the page reloads.</td><td>Until the tab closes</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>ck_tema</code>, <code>smc-dil</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Your theme and language.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-ray</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Whether you collapsed the side menu on desktop.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-ses-v1</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The profile you enter in the Brand voice dialog. Sent to our server with your draft requests; when you’re signed in, saving it also writes part of it to your account’s brand voice (see above).</td><td data-etiket="Lifetime">Until you press “Delete profile”</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-ses-secim</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The voice you picked for voice-over.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-kurgu-video</code>, <code>smc-kurgu-gorsel</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The template, aspect ratio, colours, brand name and handle you picked in the Video and Visual studios.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-gorsel-video</code>, <code>smc-gorsel-gorsel</code>, <code>smc-gorsel-blog</code>, <code>smc-gorsel-linkedin</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Whether you want stock images in each studio.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-onz-sessiz</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">Whether the video preview starts muted.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-kelime-hizi</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The measured speaking speed of the voice-over per language, for caption timing.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-alakasiz-not</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">That you dismissed the “Not relevant?” hint.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>studyo-son-*</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The last result you generated in each studio, so it is still there when you come back.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>studyo-medya-*</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The image and video layout you chose for a draft.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-cb-bot</code>, <code>smc-cb-sekme</code></td><td data-etiket="Storage">localStorage</td><td data-etiket="Purpose">The bot and tab you last opened on the Chatbot page.</td><td data-etiket="Lifetime">Until deleted</td></tr>
+      <tr><td data-etiket="Name" class="ck-tablo__ana"><code>smc-konu</code>, <code>studyo-konu</code>, <code>studyo-kanca</code></td><td data-etiket="Storage">sessionStorage</td><td data-etiket="Purpose">Keep your topic and hook when you move between tools or the page reloads.</td><td data-etiket="Lifetime">Until the tab closes</td></tr>
     </tbody>
   </table>
   <h3 id="ucuncu">Third parties</h3>
-  <table>
+  <table class="ck-tablo--kart">
     <thead><tr><th scope="col">Service</th><th scope="col">Where</th><th scope="col">Purpose</th><th scope="col">Lifetime</th></tr></thead>
     <tbody>
-      <tr><td>Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td>Sign-up form; draft generators and studio pages (shown only when needed)</td><td>Bot check, essential. The check token and your IP address are sent to Cloudflare for this check; Cloudflare may set a strictly necessary cookie for that check only.</td><td>A short period set by Cloudflare</td></tr>
+      <tr><td data-etiket="Service" class="ck-tablo__ana">Cloudflare Turnstile (<code>challenges.cloudflare.com</code>)</td><td data-etiket="Where">Sign-up form; draft generators and studio pages (shown only when needed)</td><td data-etiket="Purpose">Bot check, essential. The check token and your IP address are sent to Cloudflare for this check; Cloudflare may set a strictly necessary cookie for that check only.</td><td data-etiket="Lifetime">A short period set by Cloudflare</td></tr>
     </tbody>
   </table>
   <p>The names and lifetimes of any cookies Cloudflare Turnstile sets are decided by Cloudflare; see Cloudflare’s own privacy and cookie notices. If we start counting visits with Cloudflare Web Analytics, it sets no cookies and does not identify you. Stock images and videos in the studios load from Pexels’ servers (<code>images.pexels.com</code>, <code>videos.pexels.com</code>), so your IP address reaches Pexels.</p>

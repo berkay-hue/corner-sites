@@ -288,3 +288,9 @@
   .li-mk-oge,.li-mk-birak,.li-ek-sure{border:1px solid CanvasText}
   .li-mk-oge[aria-pressed="true"]{border:3px solid Highlight}
 }
+
+/* Faz 7 C4: dar ekranda başlık/ad kırpılmaz, sarar (masaüstü aynı) */
+@media (max-width:768px){
+  .li-ek-cubuk b,.li-ek-belge-yazi b,.li-ek-sec-yazi b,#ses-satir .ses-ad,.li-mk-oge-yazi b,.li-mk-oge-yazi span,.li-mk-secili-yazi b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+  #ses-satir .ses-durum{flex-wrap:wrap}
+}

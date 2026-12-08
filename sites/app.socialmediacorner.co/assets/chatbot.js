@@ -1428,7 +1428,7 @@ window.smcBotBasla=function(api){
     l.forEach(function(k){
       var b=h('button',{type:'button',class:'cb-kon'+(k.okunmadi?' cb-kon-yeni':'')},
         h('span',{class:'cb-kon-ust'},h('span',{class:'cb-kon-ad',text:kisiAd(k)}),h('span',{class:'cb-kon-zaman',text:zaman(k.updated_at)})),
-        h('span',{class:'cb-kon-son',text:k.son_mesaj||''}),
+        h('span',{class:'cb-kon-son','data-ck-kes':'',text:k.son_mesaj||''}),
         h('span',{class:'cb-kon-rozet'},
           h('span',{class:'rozet',text:k.kanal==='ig'?'Instagram':'Web'}),
           k.devir?h('span',{class:'rozet rozet-uyari',text:T('Devredildi','Handed off')}):null,
@@ -1438,6 +1438,7 @@ window.smcBotBasla=function(api){
       R.konListe.appendChild(h('li',null,b));
     });
     if(S.gelen.devam)R.konDaha.appendChild(dugme('btn-cizgi',T('Daha fazla göster','Show more'),function(){konusmaListeYukle(true)}));
+    if(window.ckKesik)window.ckKesik(R.konListe);
   }
   function konusmaDetayCiz(){
     var geri=dugme('btn-metin cb-geri',T('Konuşmalar','Conversations'),function(){S.gelen.secili=null;S.gelen.detay=null;gelenIcCiz();
@@ -1580,6 +1581,9 @@ window.smcBotBasla=function(api){
     var tab=h('table',{class:'cb-tablo'},h('caption',{class:'sr',text:T("Lead'ler",'Leads')}),
       h('thead',null,h('tr',null,kol.map(function(c,i){return h('th',{scope:'col'},i===7?sr(T('İşlem','Action')):c)}))),tb);
     R.leadKap.appendChild(tab);
+    /* Faz 7 C2: dar ekranda kart tablo; ad hücresi başlık, sil eylem. Yardımcı yoksa data-etiket yerelde (data-et korunur) */
+    if(window.ckKartTablo)window.ckKartTablo(tab,{ana:0,eylem:7});
+    else{tab.classList.add('ck-tablo','ck-tablo--kart');tb.querySelectorAll('tr').forEach(function(tr){Array.prototype.forEach.call(tr.children,function(td,i){if(i<7&&kol[i])td.setAttribute('data-etiket',kol[i])})})}
     if(S.gelen.leadDevam)R.leadDaha.appendChild(dugme('btn-cizgi',T('Daha fazla göster','Show more'),function(){leadYukle(true)}));
   }
   function csvHucre(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}

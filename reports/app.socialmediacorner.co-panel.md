@@ -845,3 +845,41 @@ node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham 
 2. smc-admin onay diyalogları (sayfa TR; EN öneri): "Form kaydı silinsin mi?" (Delete this form entry?) · "Bu işlem geri alınamaz." (This cannot be undone.) · "Şifre yenileme e-postası gönderilsin mi?" (Send a password reset email?) · Gönder · "Hesap açılsın mı?" / Hesabı aç · "Hesap kapatılsın mı?" "…Açık oturumları sonlanır ve giriş yapamaz; veriler durur." / Hesabı kapat · "IP yasaklansın mı?" "…son IP adresinden giriş, kayıt ve üretim engellenir." / IP yasakla · "Hesap silinsin mi?" / Sil · "IP yasağı kaldırılsın mı?" / Kaldır · Vazgeç
 
 Canlı ?v (Faz 6 sonrası): studyo.css/panel.css/theme.js/ust-hesap/kabuk/hak-cip/linkedin/kuyruk.js/palet/panel.js/cms f11 · smc-hesap.js f13 · seo-analiz f12 · chatbot/auth/gorsel/kuyruk.css/kurgu/smc-hesap.css/smc-admin.css f10 · tokens/video.css f9 · smc-admin.js a24 · smc-app.css f1.
+
+## Faz 7 — Mobil 390, taşma, metin aralığı, dokunma hedefleri (2026-12-08)
+
+### Yapılanlar
+- tokens: `--hedef` (fare 24 / dokunmatik 44), `--hedef-pay`, `--dokunma-satir` (48, sık 44); 44 px kuralı yalnız `@media (pointer:coarse)`.
+- Kabuk: skip link, logo, hak hapı (sarılır, kırpılmaz), sekme maskesi, çerez bandı 56 px, alt çubuk öğeleri 55 px.
+- Katmansız `dialog{width:min(...)}` kitin `.ck-modal` alt sayfasını eziyordu; `dialog:not(.ck-modal)` ile düzeltildi; onay diyaloğu ≤560'ta alttan açılır.
+- Kullanıcı menüsü ve açılırlar kenarlardan 12 px; palet ≤560'ta tam genişlik alt sayfa.
+- ≤560 tablolar kart: fiyat `pl-tablo`, seo `sa-tablo`, admin tablosu, kvkk/privacy 3 tablo (`data-etiket` = mevcut başlık metni).
+- Kesilen metne title (`ckKesik`); geçmiş `metin.kisa` clamp kaldırıldı; kuyruk kq-kanal/kq-ozet, chatbot sayaç/cb-kota-ad sarılır.
+- Gönderim çubuğu IntersectionObserver ile sabit; hesap düğmeleri 36 → 44 (dokunmatik).
+
+### Ölçüm (30 sayfa, 5 genişlik × 2 tema, main → dal)
+| Ölçüt | main | dal |
+|---|---|---|
+| Dokunmatik <44 (blok) | 641 | 0 |
+| İnce imleç <24 | 2 | 0 |
+| Metin aralığı kırpılma / örtüşme | 23 / 3 | 0 / 0 |
+| ≤560 tablo kart değil | 15 | 0 |
+| Onay diyaloğu alttan değil | 9 | 0 |
+| Menü/palet kenar | 120 | 0 |
+| Taşma, %200 yakınlaştırma, stres taşması, konsol | 0 | 0 |
+| sayfa-denetim Faz 7 kategorileri (dar ekran/tablo satırı/kaba/metin aralığı/taşma) | 24/8/72/44/10 | 0 |
+
+1280 rahat modda fark: fiyatlar/yasal/giriş %0; çoğu sayfa ≤%0,16 (hak rozeti); chatbot %1,9 (kota özeti 4 px; görsel bozulma yok).
+
+### Kapılar
+node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham hex 0 · lint TR main ile aynı hata (32), +1 izin (`.st-gonder[data-ck-sabit]` !important) · EN 0 · kontrast 0/300 · form-worker 940/940 (?v sabit testi güncellendi) · Meta App Review akışları (IG/TikTok yayınla, bağla, IG_ONIZLEME, gecmisSec) yalnız boyut/yerleşim değişti, davranış aynı.
+
+### Açık maddeler
+- Satır içi bağlantılar <44: 118 (WCAG 2.5.8 satır içi istisnası).
+- Stres testinde 4 title'sız kesik (plan etiketi rozetine uzun metin yazılması; yanlış pozitif).
+- Kit tipografisi (Manrope 800, ölçek dışı boylar), 120 ms süre tokenı, `data-ck-birincil` → Faz 8/9.
+
+### ONAY LİSTESİ (Berkay)
+(boş — yeni görünür metin yok)
+
+Canlı ?v (Faz 7 sonrası): studyo.css/panel.css/theme.js/ust-hesap/kabuk/kuyruk.js f12 · hak-cip/linkedin.js/palet/cms.js/chatbot/auth/gorsel/kuyruk.css/smc-hesap.css/smc-admin.css/cms.css/seo-analiz.css f11 · smc-hesap.js/seo-analiz.js f13 · tokens/video.css/studyo-hesap.css/fiyat-plan.css/studyo-blog.css f10 · araclar.css/linkedin.css f9 · smc-admin.js a25 · smc-app.css f2.

@@ -189,7 +189,11 @@ function anahtar(r){
   rows.forEach(function(x){var tr=el('tr'),th=el('th',null,x.keyword);th.scope='row';tr.appendChild(th);
     tr.appendChild(el('td',null,x.volume||'–'));
     var c=el('td');if(x.competition){var sp=el('span','sa-rekabet',REKABET[x.competition]);sp.setAttribute('data-r',x.competition);c.appendChild(sp)}else c.textContent='–';tr.appendChild(c);
-    tr.appendChild(el('td',null,NIYET[x.intent]||'–'));tb.appendChild(tr)})}
+    tr.appendChild(el('td',null,NIYET[x.intent]||'–'));tb.appendChild(tr)});
+  /* Faz 7 C4: dar ekranda (≤560, seo-analiz.css) kart tablo; hücre etiketleri thead'den. Kit ck-tablo sınıfı eklenmez: masaüstü tablo görünümü aynı kalır */
+  var tablo=tb.closest('table');if(!tablo||!rows.length)return;
+  var bas=Array.prototype.map.call(tablo.querySelectorAll('thead th'),function(h){return h.textContent.trim()});
+  Array.prototype.forEach.call(tb.rows,function(tr){Array.prototype.forEach.call(tr.cells,function(c,i){if(c.tagName==='TD'&&bas[i]&&!c.hasAttribute('data-etiket'))c.setAttribute('data-etiket',bas[i])})})}
 function alanKutu(ad,deger,hedef){
   var w=el('div','sa-alan'),ust=el('div','sa-alan-ust');ust.appendChild(el('span','sa-alan-ad',ad));
   var n=cp(deger),sy=el('span','sa-sayac',T(n+' karakter',n+' chars'));

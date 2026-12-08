@@ -177,6 +177,43 @@ function goster(v,odak){
 }
 function azHareket(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
 
+/* ---- Faz 7: yapışkan gönder çubuğu sabitken data-ck-sabit (CSS ≤860 alt boşluk: alt sekme çubuğu + safe-area, öğeler --alt-bar).
+   Çubuğun alt kenarı yapışma sınırının 1 px altına taşıyorsa (oran<1, kesişiyor) yapışmıştır; doğal yerinde tam görünür. ---- */
+function sabitGozle(){
+  if(!window.IntersectionObserver)return;
+  var gozcu=null,l=$$('.st-gonder');if(!l.length)return;
+  function kur(){
+    if(gozcu)gozcu.disconnect();
+    var alt=0;l.forEach(function(g){var cs=getComputedStyle(g);if(cs.position==='sticky')alt=Math.max(alt,parseFloat(cs.bottom)||0)});
+    gozcu=new IntersectionObserver(function(k){k.forEach(function(x){
+      var g=x.target,b=x.rootBounds,yap=getComputedStyle(g).position==='sticky'&&x.isIntersecting&&x.intersectionRatio<1&&!!b&&x.boundingClientRect.bottom>=b.bottom-1;
+      if(yap!==g.hasAttribute('data-ck-sabit'))g.toggleAttribute('data-ck-sabit',yap);
+    })},{rootMargin:'0px 0px '+(-Math.round(alt+1))+'px 0px',threshold:[0,1]});
+    l.forEach(function(g){gozcu.observe(g)});
+  }
+  kur();
+  var bekle=0;window.addEventListener('resize',function(){clearTimeout(bekle);bekle=setTimeout(kur,150)},{passive:true});
+}
+
+/* ---- Faz 7: ≤860 yatay kaydırılan sekme şeridinde seçili sekme görünür alanın ortasına gelir (azaltılmış harekette anında) ---- */
+function sekmeOrtala(){
+  function ortala(l){
+    if(l.scrollWidth<=l.clientWidth+1||!(window.matchMedia&&window.matchMedia('(max-width:860px)').matches))return;
+    var s=$('[role="tab"][aria-selected="true"]',l);if(!s)return;
+    var lr=l.getBoundingClientRect(),sr=s.getBoundingClientRect(),hedef=l.scrollLeft+(sr.left+sr.width/2)-(lr.left+lr.width/2);
+    hedef=Math.max(0,Math.min(hedef,l.scrollWidth-l.clientWidth));
+    if(Math.abs(hedef-l.scrollLeft)<1)return;
+    if(l.scrollTo)l.scrollTo({left:hedef,behavior:azHareket()?'auto':'smooth'});else l.scrollLeft=hedef;
+  }
+  $$('.st-sekmeler,[role="tablist"]').forEach(function(l){
+    if(l.hasAttribute('data-ck-ortala'))return;l.setAttribute('data-ck-ortala','');
+    var bekle=0;function planla(){if(bekle)return;bekle=1;requestAnimationFrame(function(){bekle=0;ortala(l)})}
+    if(window.MutationObserver)new MutationObserver(planla).observe(l,{attributes:true,attributeFilter:['aria-selected'],childList:true,subtree:true});
+    l.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[role="tab"]'))planla()});
+    planla();
+  });
+}
+
 /* ---- Video ve görsel paneli (body[data-studyo=video|gorsel]): iki durum.
    tam: sonuçtan önce tek sütun (form + boş durum). kompakt: sonuç (ya da üretim) varken üstte yapışkan özet çubuğu (brif),
    form yerinde kalır ama çekmeceye döner (masaüstü sağ panel, telefonda alt sayfa). Form DOM'da taşınmaz (Turnstile iframe'i yenilenmesin);
@@ -696,7 +733,7 @@ function hakHafif(){
   post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);D.hakBilinmez=false;hakYaz()},function(){hakYaz()});
 }
 function basla(){
-  gonderGozle();teklifKur();bekleKur();formKur();tekrarKur();
+  gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();
   if(!form){hakHafif();return}
   aktarimAl();
   if(API&&depo('smc-acik')==='1'){D.acik=true;D.hakBilinmez=true;goster('bos',false)}

@@ -51,6 +51,7 @@ body[data-studyo="video"] #icerik #form .st-gorsel-not{margin:var(--s1b) 0 0}
 body[data-studyo="video"] #icerik #form>details.st-acilir{margin:0 calc((0 - var(--k-1)) * var(--vd-ic));padding:0 var(--vd-ic);border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
 body[data-studyo="video"] #icerik #form>details.st-acilir+details.st-acilir{margin-top:calc(0px - var(--s3b))}
 body[data-studyo="video"] #icerik #form>details.st-acilir>summary{min-height:42px}
+@media (pointer:coarse){body[data-studyo="video"] #icerik #form>details.st-acilir>summary{min-height:var(--hedef,var(--dokunma))}} /* Faz 7 C3: dokunmada 44 */
 body[data-studyo="video"] #icerik #form>details.st-acilir[open]{padding-bottom:var(--s3b)}
 body[data-studyo="video"] #icerik #form>details.st-acilir .st-acilir-ic{padding-top:var(--s1);gap:var(--s3)}
 body[data-studyo="video"] #icerik #form .st-ornek-acik{margin:0;font-size:var(--fs-12);line-height:var(--lh-1-45);color:var(--ink3)}
@@ -211,6 +212,14 @@ body[data-studyo="video"] #icerik #d-sonuc>.not:empty{display:none}
 }
 
 /* ---------- 8 · hareket + zorlanmış renkler ---------- */
+/* Faz 7 C3: dar ekranda oran kartı alt yazısı kırpılmaz, sarar; dokunmada simge düğme ≥ hedef */
+@media (max-width:1023px){
+  body[data-studyo="video"] #icerik #form #oran-secim .cip label{height:auto;min-height:max(50px,var(--hedef,24px))}
+  body[data-studyo="video"] #icerik #form #oran-secim .cip label small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+}
+@media (pointer:coarse){
+  body[data-studyo="video"] #icerik .kr-ikon-d.btn-kucuk{width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+}
 @media (prefers-reduced-motion:reduce){
   body[data-studyo="video"] #icerik #d-bos .st-ornek,
   body[data-studyo="video"] #icerik #d-bos .st-ornek::after,

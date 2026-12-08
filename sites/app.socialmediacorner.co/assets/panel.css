@@ -15,7 +15,7 @@ html{font-size:100%}
   --yg-satir:var(--satir);--yg-th:32px;--yg-td:32px;--yg-rw:auto;--yg-ara:var(--s2);--yg-kart:var(--s3);
 }
 :root[data-yogunluk="sik"]{--yg-satir:32px;--yg-th:32px;--yg-td:32px;--yg-rw:40px;--yg-ara:var(--s1);--yg-kart:var(--s2)}
-@media (pointer:coarse){:root,:root[data-yogunluk="sik"]{--yg-satir:var(--dokunma);--yg-rw:var(--dokunma);--yg-th:var(--dokunma);--yg-td:var(--dokunma)}}
+@media (pointer:coarse){:root,:root[data-yogunluk="sik"]{--yg-satir:var(--dokunma-satir,var(--dokunma));--yg-rw:var(--dokunma-satir,var(--dokunma));--yg-th:var(--dokunma);--yg-td:var(--dokunma)}}
 
 /* ---- Logo: açık/koyu tam logo + ≤400 px'te yalnız işaret ---- */
 .lg{display:inline-flex;align-items:center;flex:none;line-height:0}
@@ -155,7 +155,7 @@ footer.alt>.cg{margin-bottom:var(--s2)}
 /* hamburger çekmecesi açıkken bant gizlenir (perde/ray ile çakışmaz, odak tuzağına girmez) */
 html.pn-cekmece .ckb{display:none}
 /* alt bilgideki "Çerez tercihleri" düğmesi: yanındaki bağlantılar gibi görünür */
-.ckb-ac{appearance:none;display:inline-flex;align-items:center;min-height:24px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ckb-ac{appearance:none;display:inline-flex;align-items:center;min-height:var(--hedef);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ckb-ac:hover{color:var(--accent-strong)}
 footer.alt .ckb-ac,.alt-site .ckb-ac{min-height:var(--dokunma)}
 footer.alt>.ckb-ac{color:var(--accent-strong)}
@@ -190,7 +190,7 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
 /* iyzico başvurusu — alt bilgide yasal bağlantılar, şirket satırı, ödeme logo bandı (açık/koyu) */
 .yasal-bant{flex:1 1 100%;display:grid;gap:var(--s2);margin-top:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line);color:var(--ink3);font-size:var(--fs-13);line-height:var(--lh-1-5)}
 .yasal-bag{display:flex;flex-wrap:wrap;gap:0 var(--s4)}
-.yasal-bag a{display:inline-flex;align-items:center;min-height:var(--dokunma);color:inherit}
+.yasal-bag a{display:inline-flex;align-items:center;justify-content:center;min-width:var(--hedef,24px);min-height:var(--dokunma);color:inherit}
 .yasal-sirket{margin:0}
 .yasal-logo{display:block;width:auto;max-width:100%;height:28px}
 .yasal-logo.yl-koyu{display:none}
@@ -298,3 +298,11 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
   :where(button,a,[role="button"],[tabindex])[data-ipucu]::after{border:1px solid CanvasText}
   :focus-visible{outline-color:Highlight}
 }
+
+/* Faz 7 (Şerit A): ≤560 çerez bandı düğmeleri ve metin bağlantısı alt çubuk boyunda dokunma alanı (satır akışı korunur);
+   palet satırı dokunmada ve dar ekranda --dokunma-satir */
+@media (max-width:560px){
+  .ckb-btn{min-height:var(--alt-bar)}
+  .ckb-metin a{display:inline-flex;align-items:center;min-height:var(--alt-bar);margin-block:var(--alt-bar-pay)}
+}
+@media (pointer:coarse),(max-width:560px){.pal-o{min-height:var(--dokunma-satir,48px)}}

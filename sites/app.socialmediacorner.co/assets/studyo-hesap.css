@@ -381,3 +381,16 @@ select.kutu{cursor:pointer}
 
 /* ==== v2 (b1): dokunmatik ve dar ekranda girdi metni 16 px (iOS yakınlaştırmasın) ==== */
 @media (pointer:coarse),(max-width:768px){.kutu{font-size:var(--fs-16)}}
+
+/* ==== Faz 7 B2/B3: dokunmatik hedef ≥ 44 px (yalnız boyut; sınıf, metin, sıra, işleyici aynı).
+   Satır içi metindeki bağlantı (p .bag) WCAG 2.5.8 "Inline" istisnasıdır, satır içi kalır. ==== */
+@media (pointer:coarse){
+  .btn-metin,.alt-ic .btn-metin{min-width:var(--hedef,var(--dokunma));min-height:var(--hedef,var(--dokunma))}
+  .bag{min-width:var(--hedef,var(--dokunma))}
+  .alt-ic .bag{justify-content:center;min-height:var(--hedef,var(--dokunma))}
+}
+/* ==== Faz 7 B4: metin aralığı (WCAG 1.4.12) — sayaç satırı dar ekranda alta sarar, ipucu kırpılmaz ==== */
+@media (max-width:1023px),(pointer:coarse){
+  .alan-alt{flex-wrap:wrap;row-gap:var(--s0)}
+  .alan-alt>.sayac{margin-left:auto}
+}

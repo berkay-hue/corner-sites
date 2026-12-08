@@ -51,7 +51,7 @@ function tablo(kap,kol,satirlar,bosMetin){
   kap.setAttribute('data-gm-list','');
   kap.textContent='';
   if(!satirlar.length){kap.appendChild(el('p','ad-bos',bosMetin||'Kayıt yok.'));return null}
-  var sar=el('div','ad-kaydir'),t=el('table','ad-tablo'),th=el('thead'),tr=el('tr'),tb=el('tbody');
+  var sar=el('div','ad-kaydir'),t=el('table','ad-tablo ck-tablo ck-tablo--kart'),th=el('thead'),tr=el('tr'),tb=el('tbody');
   kol.forEach(function(k){var h=el('th',null,k.b);h.setAttribute('scope','col');tr.appendChild(h)});
   th.appendChild(tr);t.appendChild(th);t.appendChild(tb);sar.appendChild(t);kap.appendChild(sar);
   satirEkle(tb,kol,satirlar);
@@ -60,7 +60,8 @@ function tablo(kap,kol,satirlar,bosMetin){
 function satirEkle(tb,kol,satirlar){
   satirlar.forEach(function(r){
     var tr=el('tr');
-    kol.forEach(function(k){var td=el('td',k.s||null),v=k.v(r);if(v&&v.nodeType)td.appendChild(v);else td.textContent=v==null?'—':String(v);tr.appendChild(td)});
+    /* Faz 7 B5: dar ekranda kart kipi (kit ck-tablo--kart): her hücre başlığını data-etiket ile taşır; ilk sütun kart başlığı, İşlem sütunu eylem satırı */
+    kol.forEach(function(k,i){var td=el('td',k.s||null),v=k.v(r);td.setAttribute('data-etiket',k.b);if(i===0&&k.s!=='ad-sayi')td.classList.add('ck-tablo__ana');if(k.b==='İşlem')td.classList.add('ck-tablo__eylem');if(v&&v.nodeType)td.appendChild(v);else td.textContent=v==null?'—':String(v);tr.appendChild(td)});
     tb.appendChild(tr);
   });
 }

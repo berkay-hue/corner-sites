@@ -143,6 +143,100 @@ function ipucu(el,metin,o){
 }
 window.ckOdak={odakVer:odakVer,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
 
+/* ---- Faz 7: kesik metin ve kart tablo sözleşmesi (window.ckKesik, window.ckKartTablo) ----
+   ckKesik(kok)  kok içindeki kısaltılan (ellipsis/kırpılan) öğelere tam metni title olarak yazar (data-ck-kes-title ile işaretli,
+                 yazarın kendi title'ı ezilmez; data-ipucu taşıyanlar atlanır). Boyut değişince ResizeObserver yeniden ölçer.
+                 Kesik öğe sayısını döner.
+   ckKartTablo(t,{ana,eylem})  ≤560 kart görünümü: ck-tablo + ck-tablo--kart, td'lere thead th metninden data-etiket (varsa ezmez),
+                 ana/eylem sütun dizinine ck-tablo__ana/__eylem (eylem negatifse sondan). tbody değişince yeniden uygular. */
+var KES_SEC='.ck-kes,[data-ck-kes],.st-hesap-ad,.st-menu-ad,.st-link-ad,.st-sekme span,.st-acilir>summary .st-ozet,.kr-meta,.kr-sec-ad,.kr-yukle-dosya,.kr-no,.kr-stok-ad,.st-brif-konu,.kr-gorsel-kunye,.kr-degis-kmet,.kr-degis-q';
+var kesGozlenen=typeof WeakSet==='function'?new WeakSet():null;
+var kesRO=typeof ResizeObserver==='function'?new ResizeObserver(function(g){g.forEach(function(x){kesOlc(x.target)})}):null;
+function kesOlc(el){
+  var bizim=el.hasAttribute('data-ck-kes-title');
+  if(el.closest('[data-ipucu]')||!el.getClientRects().length||el.clientWidth<4){if(bizim){el.removeAttribute('title');el.removeAttribute('data-ck-kes-title')}return false}
+  var cs=getComputedStyle(el),kirp=cs.textOverflow==='ellipsis'||cs.overflowX!=='visible'||cs.overflowY!=='visible';
+  var kesik=kirp&&(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1);
+  if(kesik){
+    if(el.hasAttribute('title')&&!bizim)return true; /* yazarın title'ı kalır */
+    var m=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(m){if(el.getAttribute('title')!==m)el.setAttribute('title',m);el.setAttribute('data-ck-kes-title','')}
+    return true;
+  }
+  if(bizim){el.removeAttribute('title');el.removeAttribute('data-ck-kes-title')}
+  return false;
+}
+function ckKesik(kok){
+  kok=kok||d;var n=0,l=[];
+  if(kok.nodeType===1&&kok.matches(KES_SEC))l.push(kok);
+  l=l.concat($$(KES_SEC,kok));
+  l.forEach(function(el){
+    if(kesOlc(el))n++;
+    if(kesRO&&kesGozlenen&&!kesGozlenen.has(el)){kesGozlenen.add(el);kesRO.observe(el)}
+  });
+  return n;
+}
+window.ckKesik=ckKesik;
+var kesBekle=0;
+function kesPlanla(){
+  if(kesBekle)return;kesBekle=1;
+  var f=function(){kesBekle=0;ckKesik(d)};
+  if(window.requestIdleCallback)requestIdleCallback(f,{timeout:800});else setTimeout(f,200);
+}
+if(typeof MutationObserver==='function'&&d.body)new MutationObserver(function(k){
+  for(var i=0;i<k.length;i++){var h=k[i].target;if(h&&h.nodeType===1&&h.hasAttribute&&h.hasAttribute('data-ck-kes-title'))continue;kesPlanla();return}
+}).observe(d.body,{childList:true,subtree:true,characterData:true});
+if(window.requestIdleCallback)requestIdleCallback(function(){ckKesik(d)},{timeout:1500});else setTimeout(function(){ckKesik(d)},300);
+
+var kartAyar=typeof WeakMap==='function'?new WeakMap():null;
+function kartUygula(t){
+  var o=(kartAyar&&kartAyar.get(t))||{},bas=[];
+  t.classList.add('ck-tablo');t.classList.add('ck-tablo--kart');
+  var tr=t.tHead&&t.tHead.rows[t.tHead.rows.length-1];
+  if(tr)Array.prototype.forEach.call(tr.cells,function(th){
+    var m=(th.textContent||'').replace(/\s+/g,' ').trim(),c=Math.max(1,th.colSpan||1);
+    for(var i=0;i<c;i++)bas.push(m);
+  });
+  Array.prototype.forEach.call(t.tBodies,function(tb){
+    Array.prototype.forEach.call(tb.rows,function(r){
+      var h=r.cells,n=h.length,ana=o.ana,ey=o.eylem;
+      if(typeof ey==='number'&&ey<0)ey=n+ey;
+      var x=0;
+      for(var i=0;i<n;i++){
+        var td=h[i];
+        if(bas[x]&&!td.hasAttribute('data-etiket'))td.setAttribute('data-etiket',bas[x]);
+        if(i===ana)td.classList.add('ck-tablo__ana');
+        if(i===ey)td.classList.add('ck-tablo__eylem');
+        x+=Math.max(1,td.colSpan||1);
+      }
+    });
+  });
+}
+function ckKartTablo(t,o){
+  if(!t||t.tagName!=='TABLE')return t;
+  var ilk=kartAyar?!kartAyar.has(t):!t.hasAttribute('data-ck-kart');
+  if(kartAyar)kartAyar.set(t,o||kartAyar.get(t)||{});
+  kartUygula(t);
+  if(ilk){
+    t.setAttribute('data-ck-kart','');
+    if(typeof MutationObserver==='function'){
+      var bekle=0;
+      new MutationObserver(function(){if(bekle)return;bekle=1;Promise.resolve().then(function(){bekle=0;kartUygula(t)})}).observe(t,{childList:true,subtree:true});
+    }
+  }
+  return t;
+}
+window.ckKartTablo=ckKartTablo;
+
+/* ---- Faz 7: ≤560 hesap menüsü başlığın alt kenarına sabitlenir; --st-ust-alt açılış ve kaydırmada güncellenir ---- */
+function ustAltYaz(){var u=$('.st-ust');if(u)root.style.setProperty('--st-ust-alt',Math.max(0,Math.round(u.getBoundingClientRect().bottom))+'px')}
+d.addEventListener('click',ustAltYaz,true);
+var ustAltBekle=0;
+window.addEventListener('scroll',function(){
+  if(ustAltBekle)return;var m=$('#hesap-menu');if(!m||m.hidden)return;
+  ustAltBekle=1;requestAnimationFrame(function(){ustAltBekle=0;ustAltYaz()});
+},{passive:true});
+
 /* Esc zinciri koordinatörü */
 var FARE=window.matchMedia?matchMedia('(hover:hover)'):{matches:false};
 function ipucuAcik(x){try{var c=getComputedStyle(x,'::after');return !!c.content&&c.content!=='none'&&c.content!=='normal'&&c.display!=='none'&&c.visibility!=='hidden'&&parseFloat(c.opacity)>0}catch(e){return false}}

@@ -238,6 +238,16 @@
   .st-icerik .sa-hata{grid-template-columns:minmax(0,1fr);gap:var(--s2)}
   .sa-hata>.st-simge{grid-row:auto}
   .sa-hata>h2,.sa-hata>p,.sa-hata>.alt-sira{grid-column:1}
+  /* Faz 7 C4: anahtar kelime tablosu kart kipi — yatay kaydırma yok; satır başlığı kart başlığı, hücre etiketi data-etiket (seo-analiz.js) */
+  .sa-tablo-k{overflow-x:visible}
+  .sa-tablo,.sa-tablo tbody{display:block;min-width:0}
+  .sa-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .sa-tablo tbody tr{display:grid;gap:var(--s1);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
+  .sa-tablo tbody tr:last-child{border-bottom:0}
+  .sa-tablo tbody th,.sa-tablo td{display:block;height:auto;padding:0;border:0;overflow-wrap:anywhere}
+  .sa-tablo td[data-etiket]{display:grid;grid-template-columns:minmax(88px,40%) minmax(0,1fr);gap:var(--s2);align-items:center}
+  .sa-tablo td[data-etiket]::before{content:attr(data-etiket);color:var(--ink3);font:var(--w-400) var(--fs-12)/var(--lh-1-45) var(--govde)}
+  .sa-tablo td .sa-rekabet{justify-self:start}
 }
 @media (prefers-reduced-motion:reduce){
   .sa-halka-dol,.sa-cubuk-iz span,.sa-adim-i,.sa-adimlar li,.sa-taslak>summary::before,.sa-ornek{transition:none}
