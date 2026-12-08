@@ -1,4 +1,5 @@
-/* A9a üst çubuk hesap alanı: Giriş yap / Kayıt ol düğmeleri + hesap menüsü (Stüdyo, Planlar ve hesap sayfaları).
+/* A9a üst çubuk hesap alanı: hesap menüsü (Ayarlar, Planlar, Teklif al, tema, dil, Çıkış, yasal). Giriş yap / Kayıt ol
+   yalnız Planlar sayfasında (kapılı sayfalar misafiri giris-kapisi.js ile girişe gönderir).
    Stüdyo/Planlar (.st-ust[data-hesap]): token yoksa istek atılmaz → misafir görünümü. Token varsa /auth/me ile doğrulanır
    (smc-hesap.js yokla() ile aynı eşleme): 200 → üye · 401 → token silinir, misafir · 403 origin/404/503 not_ready (hesaplar
    kapalı) → misafir, token korunur · ağ hatası → üye görünümü kalır (doğrulanamadı; Çıkış yine çalışır).
@@ -8,7 +9,7 @@
    Menü bir açılır kutudur (disclosure; role=menu yok): button[aria-expanded][aria-controls], Enter/Boşluk/↓ açar, ↑/↓/Home/End
    gezer, Esc kapatır ve odak düğmeye döner, dış tıklama ve Tab ile çıkış kapatır. Baş: avatar + ad + e-posta (+ plan).
    Yerel inceleme: localhost/127.0.0.1/*.pages.dev üzerinde #oturum → örnek üye görünümü, hiçbir istek gönderilmez.
-   A11-2 "14 gün ücretsiz dene" kartı (#uy-kart, Stüdyo ana sayfa): üyeye gizlenir. Misafirde /auth/me (tokensiz) ile üyelik
+   A11-2 "14 gün ücretsiz dene" kartı (#uy-kart): kapılı sayfalardan kalktı; kart yoksa hiçbir şey yapılmaz. Varsa üyeye gizlenir. Misafirde /auth/me (tokensiz) ile üyelik
    durumu okunur: 401 → açık · 403 origin/404/503 not_ready → yakında · diğerleri → nötr (CTA kalır). Sonuç 10 dk sessionStorage'da. */
 (function(){'use strict';
 var d=document,root=d.documentElement,EN=root.getAttribute('lang')==='en';
@@ -103,24 +104,21 @@ function durum(s,u){
   if(mav&&ilk)mav.textContent=ilk;
   if(mad)mad.textContent=u.email?isim:'';
   if(kim){kim.textContent=String(u.email||u.name||'');kim.hidden=!kim.textContent}
-  /* A13: /auth/me admin:true → Geçmiş'in ardına Yönetim (sayfa yalnız TR) */
+  /* A13 + T6: /auth/me admin:true → menüde Teklif al'ın ardına Yönetim (sayfa yalnız TR). Rayda Yönetim yok; tek yer menü.
+     smc-hesap.js hesap sayfalarında aynısını ekler; #hesap-admin varsa (admin.html statik) çift eklenmez. */
   var m=$('#hesap-menu');
-  if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-m="uye"][href$="/gecmis"],a[data-m="uye"][href$="/history"]',m),y=d.createElement('a');
-    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('hr',m))}
-  /* ray: Hesap grubuna Yönetim — stüdyo sayfalarında da (smc-hesap.js hesap sayfalarında aynısını ekler; çift eklenmez) */
-  var gs=$$('.st-rail .st-grup'),rg=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
-  if(u.admin===true&&rg&&!$('.st-link[href="/hesap/admin"]',rg)){var ra=d.createElement('a'),sp=d.createElement('span');ra.className='st-link';ra.href='/hesap/admin';ra.setAttribute('data-ipucu',T('Yönetim','Admin'));ra.setAttribute('aria-label',T('Yönetim','Admin'));
-    var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);sp.className='st-link-ad ck-yan__metin';sp.textContent=T('Yönetim','Admin');ra.appendChild(sp);rg.appendChild(ra)}
+  if(u.admin===true&&m&&!$('#hesap-admin')){var g=$('a[data-teklif="top"]',m)||$('a[href$="/fiyatlar"],a[href$="/pricing"]',m),y=d.createElement('a');
+    y.href='/hesap/admin';y.id='hesap-admin';y.setAttribute('data-m','uye');y.textContent=T('Yönetim','Admin');m.insertBefore(y,g?g.nextSibling:$('.st-menu-tema,hr',m))}
   planBas(u);
   dogrulaUyari(u);
 }
-/* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Hesap > Ayarlar'da.
+/* /auth/me email_verified:false (yalnız smc) → içeriğin başında kalıcı uyarı; yeniden gönderme Ayarlar'da.
    Alan yoksa (eski sunucu, doğrulama alanı yok) uyarı çıkmaz. Ücretli uç bu hesaba 403 email_unverified döner. */
 function dogrulaUyari(u){
   var ic=$('main#icerik');if(!ic||$('.st-dogrula',ic)||u.email_verified!==false)return;
   var n=d.createElement('p'),a=d.createElement('a');n.className='not not-uyari st-dogrula';n.setAttribute('role','status');
   n.appendChild(d.createTextNode(T('E-posta adresin henüz doğrulanmadı; içerik üretmeden önce e-postandaki bağlantıya tıkla. ','Your email isn’t verified yet; click the link in your email before creating content. ')));
-  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Hesap sayfasına git','Go to your Account page');n.appendChild(a);
+  a.href=EN?'/en/hesap/settings':'/hesap/ayarlar';a.textContent=T('Ayarlar sayfasına git','Go to Settings');n.appendChild(a);
   ic.insertBefore(n,ic.firstChild);
 }
 /* plan tek yerde: hesap menüsünün başında e-postanın altında (Faz 3; ray kartı artık plan göstermez). smc-hesap.js planRozet

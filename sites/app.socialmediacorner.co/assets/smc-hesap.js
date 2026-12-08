@@ -518,20 +518,18 @@ function oturumKur(u){
   if(mad)mad.textContent=KULLANICI.email?isim:'';
   if(hb)hb.setAttribute('aria-label',isim?t('Hesap menüsü: ')+isim:t('Hesap menüsü'));
   var a=$('#a-ad'),e=$('#a-eposta');if(a)a.textContent=KULLANICI.name||'';if(e)e.textContent=KULLANICI.email||'';
-  /* A13: yalnız /auth/me admin:true ise menüye Yönetim bağlantısı (sayfa TR; EN menüde "Admin") */
-  var m=$('#hesap-menu'),hr=m&&$('hr',m);
-  if(KULLANICI.admin===true&&m&&!$('#hesap-admin')){var y=el('a',null,t('Yönetim'),{href:'/hesap/admin',id:'hesap-admin'});if(SAYFA==='admin')y.setAttribute('aria-current','page');m.insertBefore(y,hr||null)}
-  /* ray: Hesap grubuna Yönetim (admin.html kendi bağlantısını taşır) */
-  var gs=$$('.st-rail .st-grup'),g=$('.st-rail [data-grup="hesap"]')||gs[gs.length-1];
-  if(KULLANICI.admin===true&&g&&!$('.st-link[href="/hesap/admin"]',g)){var ra=el('a','st-link',null,{href:'/hesap/admin','data-ipucu':t('Yönetim'),'aria-label':t('Yönetim')});var sp=el('span','st-link-ad ck-yan__metin',t('Yönetim'));var NS='http://www.w3.org/2000/svg',sv=d.createElementNS(NS,'svg'),pa=d.createElementNS(NS,'path');sv.setAttribute('class','ikon');sv.setAttribute('viewBox','0 0 24 24');sv.setAttribute('aria-hidden','true');sv.setAttribute('focusable','false');pa.setAttribute('d','M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z');sv.appendChild(pa);ra.appendChild(sv);ra.appendChild(sp);g.appendChild(ra)}
+  /* A13 + T6: yalnız /auth/me admin:true ise menüde Teklif al'ın ardına Yönetim (sayfa TR; EN menüde "Admin"). Rayda Yönetim yok.
+     admin.html bağlantıyı statik taşır (#hesap-admin); ust-hesap.js stüdyo sayfalarında aynısını ekler. */
+  var m=$('#hesap-menu');
+  if(KULLANICI.admin===true&&m&&!$('#hesap-admin')){var y=el('a',null,t('Yönetim'),{href:'/hesap/admin',id:'hesap-admin'}),g=$('a[data-teklif="top"]',m)||$('a[href$="/fiyatlar"],a[href$="/pricing"]',m);if(SAYFA==='admin')y.setAttribute('aria-current','page');m.insertBefore(y,g?g.nextSibling:$('.st-menu-tema,hr',m))}
   planRozet();
   dogrulaDurum();
 }
 /* A15 plan rozeti: /auth/me user.plan (yalnız smc, sunucuda plan alanı varsa); demo'da trial_ends_at (ISO) + trial_ended. Plan yoksa rozet yok.
    Plan tek yerde (Faz 3): hesap menüsünde e-postanın altında; Ayarlar'daki Ad/E-posta dökümü planı tekrar etmez.
-   Deneme bittiyse menüde üst çubuktaki Teklif al adresi. */
+   Deneme bittiyse menüdeki Teklif al adresi. */
 var PLAN_AD={demo:'Demo',basic:'Basic',pro:'Pro',enterprise:'Enterprise'};
-function teklifAdres(){var a=$('.st-teklif-ust');return (a&&a.getAttribute('href'))||(dil==='en'?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form')}
+function teklifAdres(){var a=$('#hesap-menu [data-teklif="top"]');return (a&&a.getAttribute('href'))||(dil==='en'?'https://socialmediacorner.co/en/contact#form':'https://socialmediacorner.co/iletisim#form')}
 function planDurum(u){
   var p=u&&u.plan;if(!p||typeof p!=='string')return null;
   if(p!=='demo')return {m:PLAN_AD[p]||p,c:'rozet'};

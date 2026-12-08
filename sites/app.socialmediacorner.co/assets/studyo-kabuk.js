@@ -514,11 +514,13 @@ function teklifKur(){
     if(dlg.showModal){if(!dlg.open)dlg.showModal()}else dlg.setAttribute('open','');
     $('#teklif-baslik').focus();
   };
-  function kapat(){if(dlg.close)dlg.close();else{dlg.removeAttribute('open');if(acan)acan.focus()}}
+  /* menüdeki Teklif al: menü kapanınca bağlantı görünmez; odak hesap düğmesine döner */
+  function geriOdak(){if(!acan||!acan.focus)return;if(acan.getClientRects&&!acan.getClientRects().length){var hb=$('#hesap-dugme');if(hb){hb.focus();return}}acan.focus()}
+  function kapat(){if(dlg.close)dlg.close();else{dlg.removeAttribute('open');geriOdak()}}
   function bos(){return !$$('input:not([type="hidden"]),textarea,select',tForm).some(function(x){return x.type==='checkbox'?x.checked:x.value.trim()})}
   $('#teklif-kapat').addEventListener('click',kapat);$('#teklif-vazgec').addEventListener('click',kapat);
   dlg.addEventListener('click',function(e){if(e.target===dlg&&tForm.hidden===false&&bos())kapat()});
-  dlg.addEventListener('close',function(){if(acan&&acan.focus)acan.focus()});
+  dlg.addEventListener('close',geriOdak);
   tForm.addEventListener('submit',function(e){
     e.preventDefault();if(pasif(tBtn))return;$('#t-hata').textContent='';
     if(!epostaBak($('#t-eposta'),$('#t-eposta-hata'))){$('#t-eposta').focus();return}

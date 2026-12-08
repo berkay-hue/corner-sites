@@ -1,7 +1,8 @@
 /* studyo-kuyruk.js — Yayın kuyruğu, Stüdyo kabuğu içinde (A9c).
    Eski yayın sayfasının (A7-3) liste/takvim, ayrıntı, kuyruğa al, onayla, iptal, yeniden dene ve "elle yayınlandı" akışı
    aynı /publish/* çağrılarıyla taşındı; tema studyo-kabuk.js'te, üst çubuk ust-hesap.js'te.
-   Sayfa durumları tek tek gösterilir: #kq-misafir (oturum yok), #kq-yakinda (503 not_ready, yayın kapalı), #kq-acik (kuyruk).
+   Sayfa durumları tek tek gösterilir: #kq-yakinda (503 not_ready, yayın kapalı), #kq-acik (kuyruk). Oturum yoksa sayfayı
+   giris-kapisi.js açtırmaz; istek 401 dönerse giriş sayfasına gidilir (#kq-misafir kalktı; varsa yine gösterilir).
    ?taslak=<id> (EN ?draft=<id>): Geçmiş'teki LinkedIn/Instagram taslağı kuyruk formuna doldurulur; video/karusel
    taslağının (worker gövdesi: sahne satırları + "\n\n" + açıklama) yalnız açıklaması Instagram metni olur. publish.js
    draft_id almaz, iş {rid, platform, body, media_url, media_type, run_at} ile açılır; Instagram tek görselle ya da tek
@@ -615,7 +616,6 @@
     ['yayinlandi', L('Yayınlandı', 'Published'), { is: '1036' }],
     ['kapali', L('Yayın kapalı (503)', 'Publishing off (503)'), {}],
     ['kapali-taslak', L('Yayın kapalı + taslak', 'Publishing off + draft'), { planla: '' }],
-    ['giris', L('Giriş gerekli (401)', 'Sign-in needed (401)'), {}],
     ['hata', L('Hata', 'Error'), {}]
   ];
   var DURUM_HARITA = {};
@@ -685,7 +685,7 @@
     return listeYukle('takvim' in p, parseInt(p.hafta, 10) || 0, my);
   }
 
-  // Sabit paneller HTML'de: 503 not_ready → "Yakında — Pro", 401 → giriş/kayıt. Diğer hatalar kuyruk alanında.
+  // Sabit paneller HTML'de: 503 not_ready → "Yakında — Pro", 401 → giriş sayfası. Diğer hatalar kuyruk alanında.
   function panelBitti(ad, baslikSec) {
     bosalt(kok);
     kok.removeAttribute('aria-busy');
@@ -703,7 +703,11 @@
       if (tno && aktifTaslak) tno.textContent = '#' + aktifTaslak;
       return panelBitti('yakinda', '#kq-yakinda-b');
     }
-    if (kod === 'auth') return panelBitti('misafir', '#kq-misafir-b');
+    if (kod === 'auth') {
+      // Kapılı sayfa: #kq-misafir kalktı (S7). Oturum düşmüşse giriş sayfasına, dönüşte buraya (giris-kapisi.js ile aynı ?r=).
+      if (PANEL.misafir) return panelBitti('misafir', '#kq-misafir-b');
+      if (!ORNEK) { location.replace(YOL.giris + '?r=' + encodeURIComponent(location.pathname.replace(/\.html$/, ''))); return; }
+    }
     bosalt(kok);
     var b, kutu;
     if (kod === 'not_found') {
