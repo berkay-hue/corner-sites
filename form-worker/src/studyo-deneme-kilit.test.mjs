@@ -73,14 +73,15 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f14", "studyo-kabuk.js": "f13", "hak-cip.js": "f12", "studyo-araclar.js": "f11", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f11", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f10", "studyo-linkedin.js": "f12", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f15", "ust-hesap.js": "f13", "studyo-hesap.css": "f12",
-    "panel.css": "f14", "studyo-kuyruk.css": "f13", "studyo-linkedin.css": "f11", "theme.js": "f14", "smc-admin.css": "f12",
-    "tokens.css": "f12", "studyo-auth.css": "f13", "smc-hesap.css": "f12", "chatbot.js": "f13", "chatbot.css": "f12", "cms.js": "f12", "seo-analiz.js": "f15",
-    "studyo-kuyruk.js": "f14", "studyo-video.css": "f12", "studyo-gorsel.css": "f12", "smc-admin.js": "a27", "smc-app.css": "f4",
-    "cms.css": "f12", "fiyat-plan.css": "f11", "seo-analiz.css": "f12", "studyo-blog.css": "f12",
-    "panel.js": "f14", "boot.css": "f1", "studyo-kurgu.css": "f1", "studyo-kurgu-ses.js": "f1", "studyo-kurgu-ek.js": "f1", "studyo-kuyruk-ornek.js": "f1",
+    "studyo.css": "f14", "studyo-kabuk.js": "f14", "hak-cip.js": "f12", "studyo-araclar.js": "f12", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f11", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo-blog.js": "f10", "studyo-linkedin.js": "f13", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f16", "ust-hesap.js": "f14", "studyo-hesap.css": "f13",
+    "panel.css": "f15", "studyo-kuyruk.css": "f13", "studyo-linkedin.css": "f11", "theme.js": "f15", "smc-admin.css": "f13",
+    "tokens.css": "f13", "studyo-auth.css": "f14", "smc-hesap.css": "f13", "chatbot.js": "f14", "chatbot.css": "f12", "cms.js": "f13", "seo-analiz.js": "f16",
+    "studyo-kuyruk.js": "f15", "studyo-video.css": "f12", "studyo-gorsel.css": "f12", "smc-admin.js": "a28", "smc-app.css": "f5",
+    "cms.css": "f12", "fiyat-plan.css": "f12", "seo-analiz.css": "f13", "studyo-blog.css": "f12",
+    "panel.js": "f15", "boot.css": "f2", "studyo-kurgu.css": "f1", "studyo-kurgu-ses.js": "f1", "studyo-kurgu-ek.js": "f2", "studyo-kuyruk-ornek.js": "f1",
+    "smc-en.js": "ak4", "bilesenler.css": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {

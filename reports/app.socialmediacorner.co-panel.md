@@ -960,3 +960,45 @@ node --check temiz · en büyük JS 1977 satır · style=/satır içi script/dı
 (boş — yeni görünür metin yok)
 
 Canlı ?v (Faz 9 sonrası): seo-analiz.js/smc-hesap.js f15 · panel.css/panel.js/studyo.css/theme.js/kuyruk.js f14 · chatbot.js/auth.css/kabuk.js/kuyruk.css/ust-hesap f13 · chatbot.css/cms/seo-analiz.css/smc-admin.css/smc-hesap.css/blog.css/gorsel.css/hesap.css/linkedin.js/video.css/tokens/hak-cip f12 · fiyat-plan.css/palet/araclar.css+js/kurgu.js/linkedin.css f11 · blog.js f10 · smc-app.css f4 · smc-admin.js a27 · yeni boot.css/studyo-kurgu.css/kurgu-ses/kurgu-ek/kuyruk-ornek f1.
+
+## Faz 10 — Odak, sekme INP, hata kodu, 320 px, açılış ekranı (2026-12-08)
+
+Sales tur 28 (#767) karşılığı + Berkay'ın istediği açılış ekranı.
+
+### Yapılanlar
+- **Açılış ekranı:** kabuklu 31 sayfada tam ekran "Social Media Corner" + dönen halka + "Panel açılıyor" (EN "Opening panel…"). `boot.css`'te sabit, opak katman; içerik altında gizlenmez, LCP panel.js'e bağlanmaz. `panel.js` hazır olunca `html.pn-hazir` + `aria-busy=false`, 150 ms sonra `hidden`; JS gelmezse CSS `--acilis-guvenlik` 3,5 sn sonra kaldırır. prefers-reduced-motion'da dönmez, forced-colors destekli, tema renkleriyle; style=/satır içi script/ham hex yok. Başlık 32 px (400 px altında 24 px).
+- **Odak:** `ckOdak.geriVer(tetik, adaylar)` — diyalog/balon kapanınca odak BODY'de kalmıyor; Hak balonu Esc ile kapanır.
+- **Sekmeler:** seçim anında yazılır, içerik rAF + setTimeout ile çizilir, son tıklanan kazanır, DOM önbelleği (chatbot, smc-admin). Esc INP düşürüldü.
+- **Hata:** `ckHata` 500 vb. → "(Kod: NNN)" + "Tekrar dene"; 400/401/403/404/422 tekrar düğmesi almaz (Sales tur 30 kararı). "Yeniden dene" metinleri "Tekrar dene"ye birleşti.
+- **320 px taşma 0**, `--ck-r-*` yarıçap jetonlarına kısmi geçiş (--r- 233 → 161), karanlık tema `--focus #8ab4f8`, `--ok-soft #163a24`, kayıt/kurulum/chatbot kontrast.
+
+### Ölçüm (390 px, Slow 4G, 4× CPU; LCP dal / main, ms)
+| Sayfa | Dal | Main |
+|---|---|---|
+| genel-bakis | 4464 | 4480 |
+| video | 3924 | 3972 |
+| hesap/ayarlar | 4520 | 4472 |
+| yayin-kuyrugu | 3820 | 3844 |
+| hesap/admin | 4600 | 4524 |
+| en/overview | 4488 | 4448 |
+| hesap/giris | 3876 | 3848 |
+
+Fark ±80 ms (gürültü): açılış ekranı LCP'yi kötüleştirmedi. INP medyan 24–80 ms, tek ölçüm >200 ms yok.
+
+### Kapılar
+node --check temiz · form-worker 940/940 · lint 32/1 (main ile aynı) · style=/confirm/alert/prompt/satır içi script 0 · kontrast 0 · 320 taşma 0 · CLS 0 · ?v yalnız değişen dosyalarda (pin testi güncel) · Meta/TikTok düğmeleri davranışı aynı.
+
+### Açık maddeler
+- LCP ≤2000: kritik CSS ayrımı CSP/kit kararı bekliyor (Berkay).
+- 1280 sıcak önbellekte stüdyo CLS 0–0,099 (önceden var).
+- alias-fark 103 (kit salt okunur).
+
+### ONAY LİSTESİ (Berkay)
+1. "Panel açılıyor" / "Opening panel…" (açılış ekranı)
+2. "Social Media Corner" (marka, çevrilmez)
+3. "Tekrar dene" / "Try again" (ust-hesap, cms; studyo-kuyruk ve seo-analiz'deki "Yeniden dene" yerine)
+4. "(Kod: NNN)" / "(Code: NNN)"
+5. "Test şu an çalışmadı." / "Test failed."
+6. smc-hesap.js EN: "Something went wrong. Try again in a little while." · "We couldn’t process the request. Check what you entered and try again." · "The draft couldn’t be deleted and is back in the list."
+7. studyo-linkedin.js: "Dosya hazırlanamadı. Tekrar dene; olmazsa medyayı kaldırıp yeniden ekle." / "The file couldn’t be prepared. Try again; if it still fails, remove the media and attach it again."
+8. studyo-linkedin.js: "Dosya eklenemedi. Tekrar dene." / "The file couldn’t be added. Try again."

@@ -100,7 +100,10 @@ function hataMetni(kod){
   kod=str(kod);var h=hataYardim[kod];
   if(h&&typeof h==='object'){var m=str(EN?(h.en||h.tr):(h.tr||h.en));if(m)return m}
   var b=HATA[kod];if(b)return L(b[0],b[1]);
-  return L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.')+(kod?' ('+L('Kod','Code')+': '+kod+')':'');
+  var t=L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.'),H=window.ckHata;
+  /* Faz 10: sayısal HTTP kodunda ortak ckHata.metin (0 → kodsuz); yoksa ya da kod adıysa yerel "(Kod: x)" */
+  if(/^\d+$/.test(kod)){if(H&&H.metin)return H.metin(+kod,t,EN?'en':'tr');return +kod>0?t+' ('+L('Kod','Code')+': '+kod+')':t}
+  return t+(kod?' ('+L('Kod','Code')+': '+kod+')':'');
 }
 function nedenMetni(r){
   r=str(r);if(!r)return L('Yakında açılıyor.','Opening soon.');
@@ -248,7 +251,7 @@ function yukle(sessiz,odak){
   var g=$('#cms-govde');if(!g)return;
   var bitti=function(){};
   if(!sessiz){g.textContent='';bitti=iskeletGecikmeli(g)}
-  /* doğrulayıcı K11: "Yeniden dene" kendi kabını sildiği için odak body'ye düşmesin; odak gövde kabına alınır */
+  /* doğrulayıcı K11: "Tekrar dene" kendi kabını sildiği için odak body'ye düşmesin; odak gövde kabına alınır */
   if(odak){g.setAttribute('tabindex','-1');try{g.focus({preventScroll:true})}catch(e){g.focus()}}
   var a=anlik();
   return cagir('/app/cms','GET').then(function(j){
@@ -265,7 +268,7 @@ function yukle(sessiz,odak){
     var hm=hataMetni(hk);if(hm.indexOf('('+L('Kod','Code')+':')<0)hm+=' ('+L('Kod','Code')+': '+hk+')';
     var h=el('div','bildirim bildirim-hata',null,{role:'alert'});
     ekle(h,el('p',null,hm));
-    var t=el('button','btn btn-cizgi btn-kucuk',L('Yeniden dene','Try again'),{type:'button'});
+    var t=el('button','btn btn-cizgi btn-kucuk',L('Tekrar dene','Try again'),{type:'button'});
     t.addEventListener('click',function(){yukle(false,true)});h.appendChild(t);g.appendChild(h);
   });
 }

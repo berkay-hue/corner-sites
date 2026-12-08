@@ -645,7 +645,7 @@ function ekIndir(b){
   }).then(function(m){b.removeAttribute('aria-busy');not(m,'ok');S.durum(m)},function(h){
     b.removeAttribute('aria-busy');
     if(h&&h.message==='yok'){ekYaz(true);S.durum(T('Dosya bu tarayıcıda bulunamadı.','The file wasn’t found in this browser.'));return}
-    var m=T('Dosya hazırlanamadı. Yeniden dene; olmazsa medyayı kaldırıp tekrar ekle.','The file couldn’t be prepared. Try again; if it still fails, remove the media and attach it again.');not(m,'hata');S.durum(m);
+    var m=T('Dosya hazırlanamadı. Tekrar dene; olmazsa medyayı kaldırıp yeniden ekle.','The file couldn’t be prepared. Try again; if it still fails, remove the media and attach it again.');not(m,'hata');S.durum(m);
   });
 }
 
@@ -755,7 +755,7 @@ function yukHata(h){
   if(k==='buyuk')return T('Dosya çok büyük. Karusel ve PDF için 500 MB, video için 1,5 GB’ı geçmeyen bir dosya seç.','The file is too large. Choose a file up to 500 MB for a carousel or PDF, or up to 1.5 GB for a video.');
   if(k==='pdf')return T('Bu dosya PDF gibi görünmüyor. Başka bir dosya seç.','This file doesn’t look like a PDF. Choose another file.');
   if(k==='gorsel')return T('Görsellerden biri açılamadı. JPG ya da PNG dosyası seç.','One of the images couldn’t be opened. Choose JPG or PNG files.');
-  return T('Dosya eklenemedi. Yeniden dene.','The file couldn’t be added. Try again.');
+  return T('Dosya eklenemedi. Tekrar dene.','The file couldn’t be added. Try again.');
 }
 function ekYukle(dosyalar,kutu,ops){
   var nt=ops&&ops.not||ekDlgNot;

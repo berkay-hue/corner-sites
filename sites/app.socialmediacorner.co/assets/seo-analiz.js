@@ -113,10 +113,15 @@ function hataGoster(bilgi){
   else if(k==='too_large'||k==='bad_input'){b=T('İstek geçersiz','Invalid request');m=T('Adresi kontrol edip tekrar dene.','Check the address and try again.')}
   else{b=T('Bir şeyler ters gitti','Something went wrong');m=T('Analiz tamamlanamadı. Biraz sonra tekrar dene.','The analysis couldn’t finish. Please try again shortly.');
     if(k==='llm_fail'&&typeof e.charged==='boolean')m+=' '+hakNotu(e)}
-  $('#sa-hata-b').textContent=b;$('#sa-hata-m').textContent=m;
-  var a=$('#sa-hata-a');a.textContent='';
+  /* Faz 10 (C): HTTP kodu varsa metin ortak window.ckHata ile "… (Kod: 500)" / "(Code: 500)"; tekrar edilebilir hatada mesaj +
+     "Tekrar dene" ortak ckHata.satir ile (TEKRARSIZ 400/401/403/404/422'de düğme yok). ckHata yoksa yerel düğme. */
+  var H=window.ckHata,dl=EN?'en':'tr',mp=$('#sa-hata-m'),a=$('#sa-hata-a');a.textContent='';
+  $('#sa-hata-b').textContent=b;mp.textContent=H&&H.metin&&e.durum?H.metin(e.durum,m,dl):m;mp.hidden=false;
   /* Faz 5 C-3: görünümde tek btn-ana. "Tekrar dene" formdaki Analiz et ile aynı işi yapar (çizgi); bağlantılardan yalnız ilk birincil olan dolu */
-  if(tekrar){var t=el('button','btn btn-cizgi',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
+  if(tekrar&&H&&H.satir){mp.textContent='';mp.hidden=true;
+    var hs=H.satir(a,{mesaj:m,kod:e.durum||0,tekrar:function(){gonder()},dil:dl}),
+      tb=hs&&hs.querySelector('.ck-hata-tekrar');if(tb)tb.className='btn btn-cizgi ck-hata-tekrar'}
+  else if(tekrar){var t=el('button','btn btn-cizgi',T('Tekrar dene','Try again'));t.type='button';t.addEventListener('click',function(){gonder()});a.appendChild(t)}
   var birincil=false;
   aks.forEach(function(x){var ana=x[3]&&!birincil,l=el('a','btn '+(ana?'btn-ana':'btn-cizgi'),x[1]);if(ana){birincil=true;l.setAttribute('data-birincil','')}l.href=x[2];a.appendChild(l)});
   if(k==='bad_url'){var dz=el('button','btn btn-cizgi',T('Adresi düzelt','Edit the address'));dz.type='button';dz.addEventListener('click',function(){inp.focus();inp.select()});a.appendChild(dz)}

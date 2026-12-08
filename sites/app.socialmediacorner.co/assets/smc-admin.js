@@ -477,23 +477,32 @@ window.smcAdminBasla=function(api){
     istek(B.yol+(ekle&&sonraki[ad]?'?before='+encodeURIComponent(sonraki[ad]):'')).then(function(j){
       if(bitir)bitir();
       if(j._s!==200){if(j._s===503&&j.error==='not_ready'){bildir('Bu bölümün tabloları henüz yok (Kod: not_ready).','uyari');return}cevapHata(j);return}
-      yuklendi[ad]=true;B.al(j,ekle);dahaAyarla(ad,j.next);
+      yuklendi[ad]=true;B.al(j,ekle);dahaAyarla(ad,j.next);sekmeTaze(ad);
     });
   }
   $$('[data-daha]').forEach(function(b){b.addEventListener('click',function(){if(!bosMu(b))bolumYukle(b.getAttribute('data-daha'),true,b)})});
 
   /* ---- sekmeler ---- */
-  /* Faz 9 B-4: art arda sekme/filtre değişimleri tek rAF'te çizilir (son seçilen kazanır); yükleme isteği aynı karede başlar */
-  var sekmeKare=0,sekmeSon='';
-  function sekmeAc(ad){
-    sekmeSon=ad;if(sekmeKare)return;
-    sekmeKare=requestAnimationFrame(function(){sekmeKare=0;var a=sekmeSon;
-      $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==a});
-      bildir('');
-      if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
-      else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
-    });
+  /* Faz 10 (C): seçili radio tarayıcıda anında değişir; bölümü gösterme + yükleme ckSekme.ertele ile tıklamanın boyamasından sonraya
+     ertelenir (INP). Son seçilen kazanır (nesil sayacı). ckSekme yoksa yerel rAF + setTimeout(0) yedeği. Önbellek yok (imza null). */
+  var sekmeNesil=0;
+  function sekmeGoster(a){
+    $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==a});
+    bildir('');
+    if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
+    else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
   }
+  function sekmeAc(ad){
+    var g=++sekmeNesil,pn=$('[data-sekme="'+ad+'"]'),K=window.ckSekme;
+    function ciz(){if(g===sekmeNesil)sekmeGoster(ad)}
+    if(K&&K.ertele&&pn){K.ertele(pn,null,ciz);return}
+    var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
+    rAF(function(){setTimeout(ciz,0)});
+  }
+  /* veri yenilenince bölümün ertelenmiş çizim önbelleği (varsa) atılır */
+  function sekmeTaze(ad){var K=window.ckSekme,pn=$('[data-sekme="'+ad+'"]');if(K&&K.gecersiz&&pn)K.gecersiz(pn)}
+  /* uzun açılış işini böler: tarayıcı arada boyama/girdi işler (scheduler.yield, yoksa setTimeout 0) */
+  function sira(f){var S=window.scheduler;if(S&&typeof S.yield==='function')S.yield().then(f,f);else setTimeout(f,0)}
   $$('input[name="sekme"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)sekmeAc(r.value)})});
   /* Faz 9 B-3: admin liste filtresi (sekme seçimi) kit INP ölçüm hedefi: ilk seçili olmayan seçeneğin etiketi */
   (function(){var fr=$('input[name="sekme"]:not(:checked)');if(!fr)return;var lb=$('label[for="'+fr.id+'"]');(lb||fr).setAttribute('data-ck-perf','filtre')})();
@@ -502,9 +511,12 @@ window.smcAdminBasla=function(api){
   function ozetYukle(ilk){
     istek('/app/admin').then(function(j){
       if(j._s!==200){if(ilk)cevapHata(j,true);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
-      yuklendi.ozet=true;ozetCiz(j);
-      if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true}
-      if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value)}
+      yuklendi.ozet=true;ozetCiz(j);sekmeTaze('ozet');
+      /* Faz 10 (C): özet ile kullanıcı tablosu ayrı görevlerde çizilir; ekran tablo hazır olunca açılır (yarış yok) */
+      sira(function(){
+        if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true;sekmeTaze('kullanici')}
+        if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value)}
+      });
     });
   }
   ozetYukle(true);

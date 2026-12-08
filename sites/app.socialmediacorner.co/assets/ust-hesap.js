@@ -141,7 +141,9 @@ function ipucu(el,metin,o){
   }
   return el;
 }
-window.ckOdak={odakVer:odakVer,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
+/* Faz 10: tetikleyiciye geri dönüş; tetik görünmüyorsa (kopmuş, gizli, inert) sıradaki adaya, yoksa ODAK_YEDEK'e düşer */
+function geriVer(tetik,adaylar){if(tetik&&tetik.isConnected&&gorunurMu(tetik)&&odakla(tetik))return tetik;return odakVer(adaylar)}
+window.ckOdak={odakVer:odakVer,geriVer:geriVer,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
 
 /* ---- Faz 7: kesik metin ve kart tablo sözleşmesi (window.ckKesik, window.ckKartTablo) ----
    ckKesik(kok)  kok içindeki kısaltılan (ellipsis/kırpılan) öğelere tam metni title olarak yazar (data-ck-kes-title ile işaretli,
@@ -523,4 +525,73 @@ if(window.requestIdleCallback)window.requestIdleCallback(paletYukle,{timeout:200
     if(window.ck&&typeof window.ck.baslat==='function')window.ck.baslat(k);
   }
 })();
+})();
+
+/* ---- Faz 10: ortak hata satırı (window.ckHata) ve sekme çizimi erteleme (window.ckSekme) ----
+   ckHata.kod(x): Response / {status} / hata.status / hata.kod / sayı → HTTP kodu; ağ hatası (TypeError vb.) → 0. DOM'a dokunmaz.
+   ckHata.metin(kod,temel,dil): kod>0 → "temel (Kod: 500)" / EN "temel (Code: 500)"; kod 0 → yalnız temel. dil verilmezse <html lang>.
+   ckHata.satir(kap,{mesaj,kod,tekrar,dil}): kap içinde tek <p class="ck-hata ck-hata-satir" role="alert"> (varsa yeniden kullanılır);
+     tekrar bir işlevse ve kod TEKRARSIZ'da değilse "Tekrar dene" düğmesi eklenir: tıklayınca kap aria-busy=true, satır kalkar, tekrar() çağrılır;
+     odak düğmedeyse kaba taşınır (BODY'ye düşmez); tekrar() Promise döndürürse aria-busy o bitince, döndürmezse hemen false olur.
+     Yalnız textContent; döner: satır öğesi. ckHata.temizle(kap) satırı kaldırır.
+   ckSekme.ertele(panel,imza,ciz): sekme gövdesinin çizimini tıklamadan sonraki kareye erteler (INP). panel = öğe ya da id.
+     Aynı panele art arda çağrıda son gelen kazanır. Aynı imza önbellekteyse düğümler replaceChildren ile geri konur (ciz çağrılmaz);
+     yoksa ciz(panel) çalışır (Node döndürürse panelin içeriği o olur) ve sonuç imzayla saklanır. Beklerken panel aria-busy=true.
+   ckSekme.gecersiz(panel,imza?): imzanın (verilmezse panelin tüm) önbelleğini siler. */
+(function(){'use strict';
+var d=document;
+function en(dil){return /^en/i.test(String(dil||d.documentElement.lang||''))}
+var TEKRARSIZ=[400,401,403,404,422];
+function kod(x){
+  if(x==null)return 0;
+  if(typeof x==='number')return isFinite(x)&&x>0?Math.floor(x):0;
+  if(typeof x==='string')return /^\d{3}$/.test(x)?+x:0;
+  if(typeof x!=='object')return 0;
+  if(typeof TypeError!=='undefined'&&x instanceof TypeError)return 0;
+  if(x.name==='AbortError'||x.name==='TimeoutError')return 0;
+  var a=[x.status,x.kod,x.response&&x.response.status];
+  for(var i=0;i<a.length;i++){var n=typeof a[i]==='string'&&/^\d{3}$/.test(a[i])?+a[i]:a[i];if(typeof n==='number'&&isFinite(n)&&n>0)return Math.floor(n)}
+  return 0;
+}
+function metin(k,temel,dil){k=kod(k);temel=String(temel==null?'':temel);return k>0?temel+(en(dil)?' (Code: ':' (Kod: ')+k+')':temel}
+function bul(kap){if(!kap||!kap.children)return null;for(var i=0;i<kap.children.length;i++){if(kap.children[i].classList.contains('ck-hata-satir'))return kap.children[i]}return null}
+function temizle(kap){var p=bul(kap);if(p&&p.parentNode)p.parentNode.removeChild(p)}
+function satir(kap,o){
+  if(!kap)return null;o=o||{};
+  var k=kod(o.kod),p=bul(kap);
+  if(!p){p=d.createElement('p');p.className='ck-hata ck-hata-satir';p.setAttribute('role','alert');kap.appendChild(p)}
+  while(p.firstChild)p.removeChild(p.firstChild);
+  var s=d.createElement('span');s.textContent=metin(k,o.mesaj,o.dil);p.appendChild(s);
+  if(typeof o.tekrar==='function'&&TEKRARSIZ.indexOf(k)<0){
+    var b=d.createElement('button');b.type='button';b.className='ck-btn ck-btn--kucuk ck-hata-tekrar';
+    b.textContent=en(o.dil)?'Try again':'Tekrar dene';
+    b.addEventListener('click',function(){kap.setAttribute('aria-busy','true');var O=window.ckOdak;if(O&&d.activeElement===b)O.odakVer([kap]);if(p.parentNode)p.parentNode.removeChild(p);var bit=function(){kap.setAttribute('aria-busy','false')},r;try{r=o.tekrar()}catch(e){bit();throw e}if(r&&typeof r.then==='function')r.then(bit,bit);else bit()});
+    p.appendChild(b);
+  }
+  return p;
+}
+window.ckHata={kod:kod,metin:metin,satir:satir,temizle:temizle,TEKRARSIZ:TEKRARSIZ.slice()};
+
+var ONBELLEK_EN=8,bekleyen=new Map(),onbellek=new Map();
+function panelBul(a){return typeof a==='string'?d.getElementById(a):a}
+function ertele(anahtar,imza,ciz){
+  var pn=panelBul(anahtar);if(!pn||typeof ciz!=='function')return;
+  var esk=bekleyen.get(pn);if(esk){esk.iptal=true;if(esk.t)clearTimeout(esk.t)}
+  var is={iptal:false,t:0};bekleyen.set(pn,is);pn.setAttribute('aria-busy','true');
+  function calis(){
+    if(is.iptal)return;bekleyen.delete(pn);
+    try{
+      var m=onbellek.get(pn),kayit=imza!=null&&m?m.get(imza):null;
+      if(kayit){pn.replaceChildren.apply(pn,kayit)}
+      else{
+        var r=ciz(pn);if(r&&r.nodeType)pn.replaceChildren(r);
+        if(imza!=null){if(!m){m=new Map();onbellek.set(pn,m)}m.delete(imza);m.set(imza,Array.prototype.slice.call(pn.childNodes));if(m.size>ONBELLEK_EN)m.delete(m.keys().next().value)}
+      }
+    }finally{pn.setAttribute('aria-busy','false')}
+  }
+  var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
+  rAF(function(){if(!is.iptal)is.t=setTimeout(calis,0)});
+}
+function gecersiz(anahtar,imza){var pn=panelBul(anahtar),m=pn&&onbellek.get(pn);if(!m)return;if(imza===undefined)onbellek.delete(pn);else m.delete(imza)}
+window.ckSekme={ertele:ertele,gecersiz:gecersiz};
 })();

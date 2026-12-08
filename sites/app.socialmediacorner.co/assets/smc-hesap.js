@@ -35,6 +35,7 @@ var EN={"Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"
 "Başlıksız taslak":"Untitled draft",
 "Bir kelime en fazla 40 karakter olabilir.":"Each word can be at most 40 characters.",
 "Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})":"Something went wrong. Try again in a little while. (Code: {k})",
+"Bir sorun oldu. Biraz sonra yeniden dene.":"Something went wrong. Try again in a little while.","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.":"We couldn’t process the request. Check what you entered and try again.","Taslak silinemedi, listeye geri eklendi.":"The draft couldn’t be deleted and is back in the list.",
 "Bu bağlantı başka bir oturumda başlatıldı. Buradan yeniden bağlanmayı dene.":"This connection was started in another session. Try connecting again from here.",
 "Bu bölüm yakında.":"This section is coming soon.",
 "Bu e-postayla bir hesap var. Giriş yap ya da şifreni sıfırla.":"An account with this email already exists. Log in or reset your password.",
@@ -280,6 +281,11 @@ function kodTemiz(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1
    (bağla, taslak silme, süzgeç) hatası eski/ilgisiz bir düğmeyi çalıştıramaz. Diyalog içindeki onay düğmeleri
    (bağlantı kaldır, hesap sil) asla işaretlenmez: yıkıcı işlem onay diyaloğu açılmadan yinelenmez. */
 var sonDugme=null,sonForm=null;
+/* Faz 10 (C): sayısal HTTP kodlu hata metni ortak window.ckHata.metin ile kurulur ("… (Kod: 500)" / "(Code: 500)");
+   ckHata yoksa ya da kod bir ad ise (network/forbidden/alan adı) yerel "(Kod: {k})" kalıbı */
+function kodluBildir(temel,k,tur){var H=window.ckHata;k=String(k);
+  if(H&&H.metin&&/^\d+$/.test(k))bildir(H.metin(+k,t(temel),dil),tur||'hata');
+  else bildir(temel+' (Kod: {k})',tur||'hata',{k:k})}
 function tekrarDugme(){
   var n=$('#not p'),b=sonDugme;sonDugme=null;if(!n||!b||!b.isConnected||bosMu(b))return;
   var x=el('button','btn btn-cizgi btn-kucuk',t('Tekrar dene'),{type:'button','data-odak-yenile':''});
@@ -292,10 +298,10 @@ function genelHata(j){
   if(j._s===403&&j.error==='email_unverified'){dogrulaUyar();return}
   if(j._s===403&&j.error==='forbidden'){izinYok();return}
   if(j._s===401&&KORUMALI&&j.error!=='invalid'){oturumBitti();return}
-  if(j._s===429){bildir('Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})','hata',{k:'429'});return}
+  if(j._s===429){kodluBildir('Çok fazla deneme. Biraz bekleyip yeniden dene.',429);return}
   if(bolumYok(j)){bildir('Bu bölüm yakında.','uyari');return}
-  if(j._s===422){bildir('İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})','hata',{k:kodTemiz(j)});alan422(j);return}
-  bildir('Bir sorun oldu. Biraz sonra yeniden dene. (Kod: {k})','hata',{k:kodTemiz(j)});tekrarDugme();
+  if(j._s===422){kodluBildir('İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.',kodTemiz(j));alan422(j);return}
+  kodluBildir('Bir sorun oldu. Biraz sonra yeniden dene.',kodTemiz(j));tekrarDugme();
 }
 /* 422: aynı girdiyi yeniden göndermek işe yaramaz, "Tekrar dene" yok. Kod (j.field ya da j.error) az önce biten formun
    bir alanına eşlenirse alan aria-invalid + alt hata metni alır ve odak oraya gider; eşlenmezse yalnız sayfa bildirimi. */
@@ -349,10 +355,13 @@ function dlgKur(){$$('dialog').forEach(function(x){
   /* Faz 6: kapanış (Esc, Vazgeç, arka plan, başarı) odağı tetiğe verir. Tetik yeniden çizimle gittiyse aynı id'li öğe,
      o da yoksa ckOdak.odakVer / görünür ekranın h1'i. close olayı geç (kuyrukta) gelir: kod odağı zaten taşıdıysa
      (ör. bağlantı kaldırınca kart başlığı) dokunulmaz; yalnız odak body'de, kopuk ya da kapanan diyaloğun içindeyse. */
-  x.addEventListener('close',function(){var tt=donus.get(x);donus.delete(x);if(tt&&d.body.contains(tt)&&!tt.closest('[hidden]')){tt.focus();return}
+  x.addEventListener('close',function(){var tt=donus.get(x),O=window.ckOdak;donus.delete(x);
+    /* Faz 10 (C): dönüş ortak ckOdak.geriVer(tetik, yedekler) ile (yoksa yerel); sıra aynı: tetik, aynı id'li yeni öğe, görünür ekranın h1'i */
+    if(tt&&d.body.contains(tt)&&!tt.closest('[hidden]')){if(O&&O.geriVer)O.geriVer(tt,['[data-ekran]:not([hidden]) h1','h1']);else tt.focus();return}
     var a=d.activeElement;if(a&&a!==d.body&&a.isConnected&&!x.contains(a))return;
-    var y=tt&&tt.id&&d.getElementById(tt.id);if(y&&!y.closest('[hidden]')){y.focus();return}
-    var O=window.ckOdak;if(O&&O.odakVer){O.odakVer([tt,'h1']);return}
+    var y=tt&&tt.id&&d.getElementById(tt.id);
+    if(O&&O.geriVer){O.geriVer(y&&!y.closest('[hidden]')?y:null,['[data-ekran]:not([hidden]) h1','h1']);return}
+    if(y&&!y.closest('[hidden]')){y.focus();return}
     var h=$('[data-ekran]:not([hidden]) h1')||$('main h1')||$('h1');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}});
   x.addEventListener('click',function(e){if(e.target===x)x.close()});
   $$('[data-kapat]',x).forEach(function(b){b.addEventListener('click',function(){x.close()})});
@@ -998,7 +1007,7 @@ function silGonder(kalici){
        odak bildirimin içindeydiyse yeni Geri al'a döner (BODY'ye düşmez) */
     var nt=$('#not'),odak=!!(nt&&d.activeElement&&nt.contains(d.activeElement));
     if(j._s===0||j._s===401||j._s===403)genelHata(j);
-    else bildir('Taslak silinemedi, listeye geri eklendi. (Kod: {k})','hata',{k:kodTemiz(j)});
+    else kodluBildir('Taslak silinemedi, listeye geri eklendi.',kodTemiz(j));
     nt=$('#not');if(bekleyen&&nt){nt.appendChild(el('p',null,t('Taslak silindi.')));geriAlKur(odak)}
   });
 }

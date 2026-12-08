@@ -172,7 +172,9 @@ function refineHata(h){
   if(k==='ag')return T('Bağlantı yok. İnternete bağlanınca tekrar dene.','No connection. Try again once you’re online.');
   if(k==='zaman')return T('Yanıt gelmedi. Biraz sonra tekrar dene.','No response came back. Try again a bit later.');
   if(k==='not_ready')return T('Araç henüz açılmadı.','The tool isn’t open yet.');
-  return T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.');
+  /* Faz 10: genel hatada HTTP kodu ortak yardımcıyla eklenir (ckHata.metin); yoksa yerel metin */
+  var t=T('Bu sefer olmadı, tekrar dene. Hakkın düşmedi.','It didn’t work this time; try again. No credit used.'),H=window.ckHata;
+  return H&&H.metin?H.metin(h,t):t;
 }
 /* Faz 5 C-2: devre dışı düğmenin görünür nedeni + aria-describedby (öteki kimlikler korunur) */
 function dby(b,id,on){if(!b)return;var v=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(x){return x&&x!==id});if(on)v.push(id);if(v.length)b.setAttribute('aria-describedby',v.join(' '));else b.removeAttribute('aria-describedby')}
