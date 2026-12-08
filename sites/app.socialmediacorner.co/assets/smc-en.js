@@ -82,6 +82,8 @@ EN["Instagram açıklaman için hikâye, liste ve görüş."]="A story, a list a
 'Yok':'None','Konuşma':'Talking','Ürün':'Product','Önce-sonra':'Before/after','Nasıl yapılır':'How-to','Video türü (isteğe bağlı)':'Video type (optional)','Video, sektör, ton':'Video, industry, tone',
 'Reels kancası':'Reels hook','Instagram açıklaması':'Instagram caption','LinkedIn gönderisi':'LinkedIn post','Her taslakta 9:16 bir önizleme görürsün:':'Each draft shows a 9:16 preview:','Reels Kanca Taslakları · Social Media Corner':'Reels Hook Drafts · Social Media Corner'};
 for(var k in r)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=r[k]})();
+/* Faz 10 (C): ortak hata/açılış metinleri */
+(function(){var r={'Tekrar dene':'Try again','Kod':'Code','Panel açılıyor':'Opening panel…','Panel açılıyor…':'Opening panel…'};for(var k in r)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=r[k]})();
 function virgul(s){return s.replace(/\./g,',')}
 var ENR=[
  [/^Taslak (\d+): yayın kuyruğunda planla$/,'Draft $1: schedule in the publishing queue'],
@@ -94,7 +96,7 @@ var ENR=[
  [/^Bugün (\d+) \/ (\d+) hak$/,'Today $1 / $2 credits'],[/^(\d+) \/ (\d+) hak$/,'$1 / $2 credits'],
  [/^Bugün (\d+) hakkından (\d+) kaldı\.$/,'$2 of $1 left today.'],
  [/^Kod: (.+) · İstek no: (.+)$/,'Code: $1 · Request no: $2'],
- [/^Kod: ([a-z_]+)$/,'Code: $1'],
+ [/^Kod: ([a-z0-9_]+)$/,'Code: $1'],
  [/^Taslak (\d) eylemleri$/,'Draft $1 actions'],
  [/^~(\d+) sn$/,'~$1 s'],
  [/^Ekran metni ([\d.]+) \/ ([\d.]+) karakter$/,function(m,a,b){return 'On-screen text '+virgul(a)+' / '+virgul(b)+' characters'}],

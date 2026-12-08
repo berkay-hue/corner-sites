@@ -254,7 +254,13 @@
     reconnect_required: L('Bu hesabın paylaşım izni yok. Hesabı yeniden bağla.', 'This account has no posting permission. Reconnect the account.'),
     network: L('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', 'Could not connect. Check your connection and try again.')
   };
-  function hataMetni(kod) { return HATA[kod] || L('Bir sorun oldu. Biraz sonra yeniden dene.', 'Something went wrong. Try again in a moment.'); }
+  /* Faz 10: bilinmeyen kodda 5xx ise HTTP kodu ckHata.metin ile eklenir ("(Kod: 500)"); ckHata yoksa yerel metin aynen kalır. Ham yanıt yok. */
+  /* st: HTTP durum kodu (yalnız sayı; yanıt gövdesi ekrana çıkmaz) — 5xx'te "(Kod: NNN)" eklenir */
+  function hataMetni(kod, st) {
+    var t = HATA[kod] || L('Bir sorun oldu. Biraz sonra yeniden dene.', 'Something went wrong. Try again in a moment.');
+    var H = window.ckHata;
+    return H && H.metin && !HATA[kod] && st >= 500 ? H.metin(st, t) : t;
+  }
   /* Faz 4: ekranda ham yanıt yok; yalnız temiz kod gösterilir (destek için) */
   function kodEk(kod) { var k = /^[a-z0-9_:]{1,64}$/i.test(String(kod)) ? String(kod) : 'server'; return ' (' + L('Kod', 'Code') + ': ' + k + ')'; }
   function tekrarDugme(fn) { return h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk kq-tekrar', text: L('Tekrar dene', 'Try again'), onclick: fn }); }
@@ -519,7 +525,7 @@
       b = h('h2', { text: L('Kuyruk yüklenemedi', 'The queue could not be loaded') });
       kutu = h('section', { class: 'sheet kq-durum-kutu' }, [b,
         h('p', { class: 'bildirim bildirim-hata', text: (kod === 'network' ? hataMetni('network') : res && res.status === 403 && kod === 'forbidden' ? formHataMetni(res, kod) : L('Sunucuda bir sorun oldu. Biraz sonra yeniden dene.', 'There was a problem on the server. Try again in a moment.')) + kodEk(kod) }),
-        h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-ana', text: L('Yeniden dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { (yeniden || rota)(true); } }))
+        h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-ana', text: L('Tekrar dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { (yeniden || rota)(true); } }))
       ]);
     }
     b.setAttribute('tabindex', '-1');
@@ -971,7 +977,7 @@
             : kod === 'reconnect_required' ? L('TikTok hesabının paylaşım izni yok. Bağlı hesaplar\'da TikTok kartındaki "Paylaşım izni ver" ile izin ver; taslağı yine de kaydedebilirsin.', 'Your TikTok account has no posting permission. Use "Allow posting" on the TikTok card in Connected accounts; you can still save the draft.')
             : kod === 'platform' ? hataMetni('platform')
             : L('TikTok hesap bilgisi şu an alınamadı. Taslağı kaydedebilirsin; onaydan önce yeniden dene.', 'The TikTok account details could not be loaded right now. You can save the draft; try again before approving.');
-          var yeniden = !bag && kod !== 'platform' ? h('button', { type: 'button', class: 'btn btn-metin', text: L('Yeniden dene', 'Try again'), onclick: function () { ttYuklendi = false; ttYukle(); } }) : null;
+          var yeniden = !bag && kod !== 'platform' ? h('button', { type: 'button', class: 'btn btn-metin', text: L('Tekrar dene', 'Try again'), onclick: function () { ttYuklendi = false; ttYukle(); } }) : null;
           add(ttKimlik, h('p', { class: 'bildirim bildirim-uyari' }, [tx, ' ', bag ? bagLink('Bağlı hesaplar', 'Connected accounts') : yeniden]));
           return;
         }
@@ -1152,7 +1158,7 @@
         return api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (r2) {
           bekleyenNot = r2.data && r2.data.ok
             ? { tur: 'ok', metin: L('Onaya gönderildi. Şimdi aşağıdan onaylarsan seçtiğin saatte yayınlanır.', 'Sent for approval. Approve it below and it is published at the time you picked.') }
-            : { tur: 'hata', metin: L('Taslak kaydedildi ama onaya gönderilemedi: ', 'The draft was saved but could not be sent for approval: ') + hataMetni(hataKodu(r2)) };
+            : { tur: 'hata', metin: L('Taslak kaydedildi ama onaya gönderilemedi: ', 'The draft was saved but could not be sent for approval: ') + hataMetni(hataKodu(r2), r2 && r2.status) };
           return { git: j.id };
         });
       }).then(function (son) {
@@ -1281,7 +1287,7 @@
         if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }; return yenile(j.id); }
         var kod = hataKodu(res);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
-        hata.textContent = hataMetni(kod);
+        hata.textContent = hataMetni(kod, res && res.status);
       });
     });
     add(kap, [acan, grup]);
@@ -1359,7 +1365,7 @@
             : kod === 'tt_cannot_post_now' ? hataMetni(kod)
             : L('TikTok hesap bilgisi alınamadı; hesap okunmadan onaylanamaz.', 'The TikTok account details could not be loaded; the post cannot be approved until they are.'),
             bag ? bagLink('Bağlı hesaplar', 'Connected accounts')
-              : h('button', { type: 'button', class: 'btn btn-metin', text: L('Yeniden dene', 'Try again'), onclick: ttOku }));
+              : h('button', { type: 'button', class: 'btn btn-metin', text: L('Tekrar dene', 'Try again'), onclick: ttOku }));
         }
         var cr = d.creator, o = ttAyar(j);
         ttHesap = String(cr.username || cr.nickname || '');
@@ -1505,7 +1511,7 @@
           if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('Onaya gönderildi. Aşağıdan onaylayabilirsin.', 'Sent for approval. You can approve it below.') }; return yenile(j.id); }
           var kod = hataKodu(res);
           if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
-          gHata.textContent = hataMetni(kod);
+          gHata.textContent = hataMetni(kod, res && res.status);
         });
       });
       add(eylem, [h('div', { class: 'kq-dugmeler' }, [gonder, duzenleLink()]), gHata,
@@ -1589,7 +1595,7 @@
           if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('Yayınlandı olarak işaretlendi.', 'Marked as published.') }; return yenile(j.id); }
           var kod = hataKodu(res);
           if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
-          dHata.textContent = hataMetni(kod);
+          dHata.textContent = hataMetni(kod, res && res.status);
         });
       });
       add(eylem, [
@@ -1788,9 +1794,13 @@
           if (eski) eski.remove();
           if (!r.data || !r.data.ok || !Array.isArray(r.data.drafts)) {
             if (!once) bosalt(sonuc);
+            var gsMetin = L('Taslaklar alınamadı. Bağlantını kontrol edip tekrar dene.', 'Could not load drafts. Check your connection and try again.');
+            /* Faz 10: ortak hata satırı (liste yeniden yükleme → Tekrar dene); ckHata yoksa yerel kutu */
+            var H = window.ckHata;
+            if (H && H.satir) { H.satir(sonuc, { mesaj: gsMetin, kod: r.status >= 400 ? r.status : 0, tekrar: function () { yukle(once); } }); return; }
             sonuc.appendChild(h('div', { class: 'bildirim bildirim-hata', role: 'alert' }, [
-              h('p', { text: L('Taslaklar alınamadı. Bağlantını kontrol edip tekrar dene.', 'Could not load drafts. Check your connection and try again.') }),
-              h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Yeniden dene', 'Try again'), onclick: function () { this.parentNode.remove(); yukle(once); } })
+              h('p', { text: gsMetin }),
+              h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Tekrar dene', 'Try again'), onclick: function () { this.parentNode.remove(); yukle(once); } })
             ]));
             return;
           }

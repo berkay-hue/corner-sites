@@ -10,7 +10,7 @@
 [data-boot][hidden]{display:none}
 
 /* A11-2 çerez — çerez/KVKK bandı (panel.js cerez()); sitedeki .ckb ile aynı davranış. Yalnız token, satır içi stil yok. */
-.ckb{position:fixed;left:var(--s4);right:var(--s4);bottom:var(--s4);z-index:var(--ck-z-yapiskan);box-sizing:border-box;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);padding:var(--s4) var(--s4) var(--s4) calc(var(--s4) + var(--s0));border:1px solid var(--edge);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--yuk-3);color:var(--ink2);font:var(--t-14)}
+.ckb{position:fixed;left:var(--s4);right:var(--s4);bottom:var(--s4);z-index:var(--ck-z-yapiskan);box-sizing:border-box;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3) var(--s4);padding:var(--s4) var(--s4) var(--s4) calc(var(--s4) + var(--s0));border:1px solid var(--edge);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-3);color:var(--ink2);font:var(--t-14)}
 .ckb[hidden],.ckb-bosluk[hidden],.ckb-ac[hidden]{display:none}
 .ckb-ic{flex:1 1 320px;min-width:0}
 .ckb-metin,.ckb-simdi{margin:0}
@@ -18,7 +18,7 @@
 .ckb-simdi{margin-top:var(--s1);font-weight:var(--w-600);color:var(--ink)}
 .ckb a{color:var(--accent-strong);font-weight:var(--w-600);text-decoration:underline;text-underline-offset:2px}
 .ckb-dugmeler{display:flex;flex-wrap:wrap;gap:var(--s2)}
-.ckb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--dokunma);margin:0;padding:0 var(--s4);border:1px solid var(--edge);border-radius:var(--r-dugme);background:transparent;color:var(--ink);font:var(--t-14-o);cursor:pointer;white-space:nowrap}
+.ckb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--dokunma);margin:0;padding:0 var(--s4);border:1px solid var(--edge);border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:var(--t-14-o);cursor:pointer;white-space:nowrap}
 .ckb-btn:hover{background:var(--yuzey-hover)}
 /* Faz 8: çerez düğmeleri eşit ağırlık (tercih bandında dolu birincil yok) */
 .ckb-btn.ckb-birincil{border-color:var(--edge);background:transparent;color:var(--ink)}
@@ -84,3 +84,23 @@ footer.alt>.ckb-ac{color:var(--accent-strong)}
   .ckb-btn{min-height:var(--alt-bar)}
   .ckb-metin a{display:inline-flex;align-items:center;min-height:var(--alt-bar);margin-block:var(--alt-bar-pay)}
 }
+
+/* Faz 10 açılış ekranı: <body>'nin panel.js'ten sonraki ilk çocuğu (.pn-acilis > .pn-acilis-d > p.pn-acilis-m + p.pn-acilis-s).
+   İlk karede tam ekran, opak, kabuğun yapışkan katmanlarının (üst şerit, alt sekme: --ck-z-yapiskan) üstünde (--ck-z-perde) örter.
+   Arkadaki kabuk/içerik GİZLENMEZ, örtünün altında çizilir: dönen kullanıcıda (çerez bandı yok) LCP içerikte kalır, panel.js'i beklemez
+   (gizlemek LCP'yi panel.js yürütmesine bağlıyordu: Yavaş 4G'de +600 ms). Tıklama örtüde kalır; atlama bağlantısı (--ck-z-skip) üstte.
+   panel.js hazir() html.pn-hazir ekler → solar, 150 ms sonra hidden. panel.js gelmezse --acilis-guvenlik (3,5 sn, ilk çizimden) sonra CSS kendisi kaldırır.
+   Konum fixed: belge akışına girmez, kayma (CLS) yok. Marka amber yalnız dolgu (dönen halkanın üst kenarı), metin nötr. */
+.pn-acilis{position:fixed;inset:0;z-index:var(--ck-z-perde);display:grid;place-items:center;padding:var(--s4);background:var(--bg);color:var(--ink);font-family:var(--ff-acilis);animation:pn-acilis-git 0s var(--acilis-guvenlik,3.5s) forwards}
+.pn-acilis[hidden]{display:none}
+.pn-acilis-d{display:grid;justify-items:center;gap:var(--s2);text-align:center}
+.pn-acilis-m{margin:0;color:var(--ink);font-weight:var(--ck-fw-kalin);font-size:var(--ck-fs-32);line-height:var(--ck-lh-32);text-wrap:balance}
+@media (max-width:400px){.pn-acilis-m{font-size:var(--ck-fs-24);line-height:var(--ck-lh-32)}}
+.pn-acilis-s{display:flex;align-items:center;gap:var(--s2);margin:0;color:var(--ink2);font-size:var(--ck-fs-14);line-height:var(--ck-lh-20)}
+.pn-acilis-don{flex:none;box-sizing:border-box;width:16px;height:16px;border-radius:var(--ck-r-full);border:2px solid var(--line);border-block-start-color:var(--ck-brand);animation:pn-acilis-don var(--ck-dongu-don) linear infinite}
+@keyframes pn-acilis-don{to{transform:rotate(360deg)}}
+@keyframes pn-acilis-git{to{visibility:hidden;opacity:0}}
+html.pn-hazir .pn-acilis{opacity:0;visibility:hidden;pointer-events:none;animation:none;transition:opacity var(--ck-t-3),visibility 0s var(--ck-t-3)}
+@media (prefers-reduced-motion:reduce){.pn-acilis-don{animation:none}html.pn-hazir .pn-acilis{transition:none}}
+@media (forced-colors:active){.pn-acilis-don{border-color:CanvasText;border-block-start-color:Highlight}}
+@media print{.pn-acilis{display:none}}

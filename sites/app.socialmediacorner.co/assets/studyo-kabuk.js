@@ -105,7 +105,7 @@ function post(yol,govde,ms,kalici,dis){
       o={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(govde),credentials:'omit',cache:'no-store'};
   if(ac)o.signal=ac.signal;if(kalici)o.keepalive=true;
   if(JETON_YOL.test(yol)){var tk=oturumJeton();if(tk)o.headers.authorization='Bearer '+tk}
-  return fetch(API+yol,o).then(function(r){clearTimeout(tm);if(r.status===204)return {};return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',scope:j.scope,charged:!!j.charged,left:j.left,cap:j.cap,reset_at:j.reset_at,field:j.field,plan:j.plan,month:j.month,kind:j.kind,trial_ended:j.trial_ended,trial_ends_at:j.trial_ends_at,need:j.need,trial_used:j.trial_used,stock_trial:j.stock_trial}},function(){throw {kod:'genel'}})},
+  return fetch(API+yol,o).then(function(r){clearTimeout(tm);if(r.status===204)return {};return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',status:r.status,scope:j.scope,charged:!!j.charged,left:j.left,cap:j.cap,reset_at:j.reset_at,field:j.field,plan:j.plan,month:j.month,kind:j.kind,trial_ended:j.trial_ended,trial_ends_at:j.trial_ends_at,need:j.need,trial_used:j.trial_used,stock_trial:j.stock_trial}},function(){throw {kod:'genel',status:r.status}})},
     function(e){clearTimeout(tm);throw {kod:D.vazgec?'vazgec':e&&e.name==='AbortError'?'zaman':'ag'}});
 }
 /* GET: yalnız /gen/stock (Pexels araması; hak düşmez). A9b: Pexels Pro/Enterprise'da; girişliyse Bearer jeton gider, anonimde gitmez.
@@ -115,7 +115,7 @@ function al(yol,ms,dis){
   if(!window.fetch||!API)return Promise.reject({kod:'ag'});
   var ac=dis||(window.AbortController?new AbortController():null),tm=ac&&ms?setTimeout(function(){ac.abort()},ms):null,o={method:'GET',credentials:'omit',cache:'no-store'};
   if(ac)o.signal=ac.signal;var tk=oturumJeton();if(tk)o.headers={authorization:'Bearer '+tk};
-  return fetch(API+yol,o).then(function(r){clearTimeout(tm);return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',scope:j.scope,per:j.per,need:j.need,trial_used:j.trial_used,trial_ended:j.trial_ended,stock_trial:j.stock_trial}},function(){throw {kod:'genel'}})},
+  return fetch(API+yol,o).then(function(r){clearTimeout(tm);return r.json().then(function(j){if(r.ok&&j&&j.ok!==false)return j;j=j||{};throw {kod:j.error||'genel',status:r.status,scope:j.scope,per:j.per,need:j.need,trial_used:j.trial_used,trial_ended:j.trial_ended,stock_trial:j.stock_trial}},function(){throw {kod:'genel',status:r.status}})},
     function(e){clearTimeout(tm);throw {kod:e&&e.name==='AbortError'?'zaman':'ag'}});
 }
 function olay(kind,src){if(!D.acik||!API)return;var b={anon:anonAl(),kind:kind};if(src)b.src=src;try{post('/gen/event',b,8000,true).then(null,function(){})}catch(e){}}
@@ -504,7 +504,7 @@ function teklifKur(){
     $('#teklif-baslik').focus();
   };
   /* menüdeki Teklif al: menü kapanınca bağlantı görünmez; odak hesap düğmesine döner */
-  function geriOdak(){if(!acan||!acan.focus)return;if(acan.getClientRects&&!acan.getClientRects().length){var hb=$('#hesap-dugme');if(hb){hb.focus();return}}acan.focus()}
+  function geriOdak(){var O=window.ckOdak;if(O&&O.geriVer){O.geriVer(acan,['#hesap-dugme']);return}if(!acan||!acan.focus)return;if(acan.getClientRects&&!acan.getClientRects().length){var hb=$('#hesap-dugme');if(hb){hb.focus();return}}acan.focus()}
   function kapat(){if(dlg.close)dlg.close();else{dlg.removeAttribute('open');geriOdak()}}
   function bos(){return !$$('input:not([type="hidden"]),textarea,select',tForm).some(function(x){return x.type==='checkbox'?x.checked:x.value.trim()})}
   $('#teklif-kapat').addEventListener('click',kapat);$('#teklif-vazgec').addEventListener('click',kapat);
@@ -562,7 +562,7 @@ function quotaSor(ilk){
   },function(h){
     D.hakSoruluyor=false;
     /* Faz 3 açık sorun: ağ/zaman aşımı/sunucu hatasında "Plan bilgisi alınıyor…" asılı kalmasın; 'hata' durumu + Tekrar dene */
-    if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}hakTekrarDuyur(hakHataMetni())}
+    if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';D.hakKod=h&&h.status||0;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}hakTekrarDuyur(hakHataMetni())}
     if(h&&h.kod==='not_ready'){D.hakTekrar=false;D.acik=false;depo('smc-acik',null);hakKapali();if(D.view==='bos'&&!D.kartVar||D.view==='duvar')duvarGoster('yakinda',false);return}
     hakYaz();
   });
@@ -775,7 +775,8 @@ function stokDurum(){
   return hakGeldi?'yok':'bekle';
 }
 /* kota sorgusu başarısızken kısa neden + Tekrar dene (gorselSecim ve kurgu aynı metni kullanır) */
-function hakHataMetni(){return navigator.onLine===false?T('Bağlantı yok; plan bilgisi alınamadı.','You’re offline; we couldn’t check your plan.'):T('Plan bilgisi alınamadı.','We couldn’t check your plan.')}
+/* Faz 10: sunucu hatasında HTTP kodu ckHata.metin ile eklenir ("(Kod: 500)"); ham yanıt yok */
+function hakHataMetni(){if(navigator.onLine===false)return T('Bağlantı yok; plan bilgisi alınamadı.','You’re offline; we couldn’t check your plan.');var t=T('Plan bilgisi alınamadı.','We couldn’t check your plan.'),H=window.ckHata;return H&&H.metin?H.metin(D.hakKod,t):t}
 /* yaz: sorgu başlayınca not alanını 'bekle'ye çeviren sayfa işlevi; düğme kaybolacağı için odak seçili radyoya geçer; sonuç #durum'da duyurulur */
 function hakTekrarDugme(yaz){var b=el('button','btn btn-cizgi btn-kucuk st-gorsel-tekrar',T('Tekrar dene','Try again'));b.type='button';
   b.addEventListener('click',function(){if(D.hakSoruluyor)return;var fs=b.closest('fieldset')||$('#gorsel-secim'),r=fs&&fs.querySelector('input:checked');D.hakTekrar=true;quotaSor(false);if(typeof yaz==='function')yaz();if(r&&r.focus)r.focus();durum(T('Plan bilgisi alınıyor…','Checking your plan…'))});return b}

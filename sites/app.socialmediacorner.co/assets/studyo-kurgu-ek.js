@@ -54,7 +54,9 @@ function aktarNot(m,tur){ctx.R.aktarNot.textContent=m||'';ctx.R.aktarNot.classNa
 function mesgul(x){ctx.st.mesgul=x;var mn='kr-'+MOD+'-mesgul';nedenP(mn,ctx.R.aktarNot,ctx.MESGUL_NEDEN,x);
   [ctx.R.videoB,ctx.R.pngB,ctx.R.hepsiB].forEach(function(b){if(b){pasif(b,x);dby(b,mn,x)}});if(ctx.R.videoB&&!ctx.M.videoFormat())pasif(ctx.R.videoB,true);if(ctx.R.kr)ctx.R.kr.classList.toggle('kr-mesgul',x);oynatYaz()}
 function ilerleYaz(p){var y=Math.round(Math.max(0,Math.min(1,p||0))*100);ctx.R.yuzde.textContent='%'+y;if(EN)ctx.R.yuzde.textContent=y+'%';ctx.R.cubuk.setAttribute('aria-valuenow',String(y));ctx.R.cubukIc.style.setProperty('--ilerleme',y+'%')}
-function hataMetni(sorun){
+/* Faz 10: metin ckHata.metin'den geçer (hata bir HTTP kodu taşıyorsa "(Kod: N)" eklenir); ckHata yoksa yerel metin */
+function hataMetni(sorun){var t=hataMetniYerel(sorun),H=window.ckHata;return H&&H.metin?H.metin(sorun,t):t}
+function hataMetniYerel(sorun){
   var k=sorun&&sorun.message;
   if(k==='video_unsupported')return T('Bu tarayıcı video kaydını desteklemiyor; kareleri PNG olarak indirebilirsin.','This browser can’t record video; you can still download frames as PNG.');
   if(k==='empty_video')return T('Kayıt boş çıktı. Sekmeyi açık tutup tekrar dene.','The recording came out empty. Keep the tab open and try again.');

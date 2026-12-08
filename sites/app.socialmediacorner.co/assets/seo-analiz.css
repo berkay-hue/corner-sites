@@ -74,6 +74,13 @@
 .sa-hata p{max-width:60ch;font:var(--t-13);color:var(--ink2)}
 .sa-hata .alt-sira{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0 0;padding:0}
 .sa-hata .alt-sira:empty{display:none}
+/* Faz 10 (C): tekrar edilebilir hatada mesaj ortak .ck-hata-satir içinde; görünüm eski #sa-hata-m paragrafıyla aynı (ikon/kırmızı yok,
+   ikon kartın kendi .st-simge'si), düğme alta satır başına */
+.sa-hata .alt-sira:has(>.ck-hata-satir){margin-top:0}
+.sa-hata .ck-hata-satir{flex:1 1 100%;gap:var(--s3) var(--s2);color:var(--ink2);font:var(--t-13)}
+.sa-hata .ck-hata-satir::before{content:none}
+.sa-hata .ck-hata-satir>span{flex:1 1 100%;max-width:60ch}
+.sa-hata .ck-hata-tekrar{margin-inline-start:0}
 
 /* ---------- rapor ---------- */
 .st-icerik .sa-sonuc{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4)}

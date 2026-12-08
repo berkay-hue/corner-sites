@@ -30,7 +30,7 @@
 
   /* panel.css: statik bağlantı yoksa ekle; DOM bitince head'in sonuna taşı ki studyo.css'ten sonra gelsin */
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f14';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f15';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -140,14 +140,26 @@
       b.setAttribute('aria-label',ad);b.setAttribute('data-ipucu',ad);b.removeAttribute('title');
       if(fazla)fazla.setAttribute('aria-expanded',!masa.matches&&cekmece()?'true':'false');
     }
-    function disariKapat(){
+    /* Faz 10 INP: ray dışı kardeş listesi bir kez çıkarılır (her açılışta DOM yürüyüşü yok); sonradan eklenenler için bağlı değilse atlanır */
+    var disarisi=null;
+    function disariListe(){
+      var l=[];
       for(var n=rail;n&&n.parentNode&&n!==d.body;n=n.parentNode){
         var k=n.parentNode.children;
         for(var i=0;i<k.length;i++){
           var x=k[i];
-          if(x===n||x===perde||x.hasAttribute('inert')||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(x.tagName))continue;
-          x.setAttribute('inert','');etkisiz.push(x);
+          if(x===n||x===perde||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(x.tagName))continue;
+          l.push(x);
         }
+      }
+      return l;
+    }
+    function disariKapat(){
+      if(!disarisi)disarisi=disariListe();
+      for(var i=0;i<disarisi.length;i++){
+        var x=disarisi[i];
+        if(!x.isConnected||x.hasAttribute('inert'))continue;
+        x.setAttribute('inert','');etkisiz.push(x);
       }
     }
     function disariAc(){for(var i=0;i<etkisiz.length;i++)etkisiz[i].removeAttribute('inert');etkisiz=[]}
@@ -178,12 +190,15 @@
     function kapat(odak){
       iptal();
       if(!cekmece())return;
+      /* Faz 10: odağın döneceği yer açık (inert kalkmış) olmalı; bu yüzden sınıf/perde/rol/inert eşzamanlı, sonra odak.
+         aria-expanded/etiket (durum) boyamadan sonraya kalır: Esc INP ≤100. Odak hiçbir koşulda BODY'de kalmaz (ckOdak.geriVer). */
       r.classList.remove('pn-cekmece','pn-kilit');perde.hidden=true;
       if(rol)rail.setAttribute('role',rol);else rail.removeAttribute('role');
       rail.removeAttribute('aria-modal');
-      disariAc();durum();
-      var h=gorunur(acan)?acan:(gorunur(b)?b:fazla);acan=null;
-      if(odak&&gorunur(h))h.focus();
+      disariAc();
+      var h=acan;acan=null;
+      if(odak){var O=window.ckOdak;if(O&&O.geriVer)O.geriVer(h,[b,fazla,'main#icerik']);else{if(!gorunur(h))h=gorunur(b)?b:fazla;if(gorunur(h))h.focus()}}
+      setTimeout(durum,0);
     }
     b.addEventListener('click',function(){
       if(masa.matches){var dar=!darMi();kaydet(dar);durum();return}
@@ -320,7 +335,7 @@
   function stilHazir(f){
     var l=d.querySelector('link[rel="stylesheet"][href^="/assets/boot.css"]');
     if(l&&l.sheet){f();return}
-    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f1';(d.head||r).appendChild(l)}
+    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f2';(d.head||r).appendChild(l)}
     var bir=false,g=function(){if(!bir){bir=true;f()}};
     l.addEventListener('load',g);l.addEventListener('error',g);
   }
@@ -386,20 +401,24 @@
 
   function hazir(){
     r.classList.add('pn-hazir');
+    /* Faz 10 açılış ekranı: pn-hazir ile CSS soldurur; geçişten sonra DOM'dan düşer (hidden), ekran okuyucuya "meşgul değil" */
+    var acl=d.querySelector('.pn-acilis');if(acl){acl.setAttribute('aria-busy','false');setTimeout(function(){acl.hidden=true},150)}
     try{if(window.performance&&performance.mark&&!performance.getEntriesByName('panel-hazir').length)performance.mark('panel-hazir')}catch(e){/* eski tarayıcı */}
     var once=function(){var y=window.ckYukle||ckYukle;for(var ad in y.MOD_V)if(Object.prototype.hasOwnProperty.call(y.MOD_V,ad))y.on(ad)};
     if(window.requestIdleCallback)requestIdleCallback(once,{timeout:4000});else setTimeout(once,1500);
   }
+  /* Faz 10: kurulumdaki bir hata açılış ekranını bekletmez (finally → hazir); hata yine konsola düşer */
   function kur(){
-    if(cssEklendi&&cssLink.parentNode===d.head&&d.head.lastElementChild!==cssLink)d.head.appendChild(cssLink);
-    favicon();logo();bant();cerezDcl();
-    var b=dugme();
-    var hedef=b&&d.getElementById(b.getAttribute('aria-controls')||'');
-    if(hedef){
-      if(hedef.classList.contains('st-rail')){railKur(b,hedef);ipucuKur(hedef)}
-      else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
-    }
-    hazir();
+    try{
+      if(cssEklendi&&cssLink.parentNode===d.head&&d.head.lastElementChild!==cssLink)d.head.appendChild(cssLink);
+      favicon();logo();bant();cerezDcl();
+      var b=dugme();
+      var hedef=b&&d.getElementById(b.getAttribute('aria-controls')||'');
+      if(hedef){
+        if(hedef.classList.contains('st-rail')){railKur(b,hedef);ipucuKur(hedef)}
+        else if(hedef.classList.contains('araclar'))araclarKur(b,hedef);
+      }
+    }finally{hazir()}
   }
   /* bant ilk karede: body açıldıysa hemen (DOMContentLoaded'ı bekleme) */
   if(d.body)cerez();

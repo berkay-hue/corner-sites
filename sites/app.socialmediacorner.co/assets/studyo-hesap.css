@@ -132,6 +132,12 @@ select.kutu{cursor:pointer}
 .kurulum-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding-top:var(--g2);border-top:1px solid var(--line)}
 .kurulum-alt .btn-ana{flex:1 1 100%}
 .kurulum-alt .btn-metin{flex:1 1 auto;color:var(--ink2)}
+/* Faz 10: kurulumda yapışkan alt çubuk (smc-hesap.css) odaklanan alanı örtmesin — odakla kaydırmada alan, çubuk yüksekliği + s4 kadar yukarıda durur.
+   Çubuk: tek satır s3 dolgu + düğme (>768) · iki satır s2b dolgu + düğme + s2 + metin düğmesi (≤768). */
+body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabindex]):not(.kurulum-alt *){scroll-margin-block-end:calc(var(--s3) * 2 + var(--kontrol-b) + var(--s4))}
+@media (max-width:768px){
+  body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabindex]):not(.kurulum-alt *){scroll-margin-block-end:calc(var(--s2b) * 2 + var(--kontrol-b) + var(--s2) + var(--dokunma) + var(--s4))}
+}
 .ornek-alan+.ornek-alan{padding-top:var(--g2);border-top:1px solid var(--line)}
 .kelimeler{display:flex;flex-wrap:wrap;gap:var(--s2);list-style:none}
 .kelime{display:inline-flex;align-items:center;max-width:100%;padding-left:var(--s3);border:1px solid var(--line);border-radius:var(--r-hap);background:var(--yuzey-2);font:var(--t-14);font-weight:var(--ck-fw-kalin)}
