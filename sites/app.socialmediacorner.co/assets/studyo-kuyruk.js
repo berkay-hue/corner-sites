@@ -631,6 +631,13 @@
     DURUMLAR.forEach(function (d) {
       liste.appendChild(h('li', null, h('a', { href: '#ornek&d=' + d[0], 'data-d': d[0], text: d[1] })));
     });
+    /* Faz 6: yatay kaydırıcıda odaklanan bağlantı kenarda yarım kalmasın; halka kırpılmaz (WCAG 2.4.7/2.4.11) */
+    liste.addEventListener('focusin', function (e) {
+      var a = e.target; if (!a || a.tagName !== 'A') return;
+      var pay = parseFloat(getComputedStyle(liste).paddingLeft) || 4, lr = liste.getBoundingClientRect(), ar = a.getBoundingClientRect();
+      if (ar.left < lr.left + pay) liste.scrollLeft -= lr.left + pay - ar.left;
+      else if (ar.right > lr.right - pay) liste.scrollLeft += ar.right - (lr.right - pay);
+    });
     durumNav = h('nav', { class: 'kq-durumlar', id: 'kq-durumlar', 'aria-labelledby': 'kq-durumlar-b', tabindex: '-1' }, [
       h('p', { class: 'kq-durumlar-b', id: 'kq-durumlar-b', text: L('Örnek durumlar', 'Sample states') }), liste
     ]);
@@ -649,14 +656,37 @@
   var tur = 0, ilkGorunum = true, bekleyenNot = null;
   var PANEL = { misafir: $('#kq-misafir'), yakinda: $('#kq-yakinda'), acik: $('#kq-acik') };
   function goster(ad) { Object.keys(PANEL).forEach(function (k) { if (PANEL[k]) PANEL[k].hidden = k !== ad; }); }
+  // Odak izi: yeniden çizimden önce odak nerede? Durum gezintisi → orada kalır; kök içi → aynı anahtara döner
+  // (data-odak-anahtar > sekme href), yoksa başlığa. Yükleme sırasında odak body'ye düşmesin diye bildirimde bekler.
+  var odakIz = null;
+  function odakYakala() {
+    var a = document.activeElement;
+    if (!a || a === document.body || a === document.documentElement) return;
+    if (durumNav && durumNav.contains(a)) { odakIz = { nav: true }; return; }
+    if (!kok.contains(a)) { odakIz = null; return; }
+    if (a.getAttribute('data-odak-anahtar')) odakIz = { sec: '[data-odak-anahtar="' + a.getAttribute('data-odak-anahtar') + '"]' };
+    else if (a.classList.contains('kq-sekme') && a.getAttribute('href')) odakIz = { sec: 'a.kq-sekme[href="' + a.getAttribute('href').replace(/"/g, '') + '"]' };
+    else odakIz = { kok: true };
+  }
+  function odakGeri(baslik) {
+    var iz = odakIz; odakIz = null;
+    if (iz && iz.nav) return true;
+    var hedef = iz && iz.sec ? kok.querySelector(iz.sec) : null;
+    if (hedef && !hedef.hidden) { hedef.focus(); return true; }
+    return false;
+  }
   function yukleniyor() {
+    odakYakala();
+    var odakKokte = kok.contains(document.activeElement) && document.activeElement !== kok;
     bosalt(kok);
     kok.setAttribute('aria-busy', 'true');
-    kok.appendChild(h('p', { class: 'bildirim', text: L('Yükleniyor…', 'Loading…') }));
+    var yp = h('p', { class: 'bildirim', tabindex: '-1', text: L('Yükleniyor…', 'Loading…') });
+    kok.appendChild(yp);
+    if (odakKokte || (odakIz && !odakIz.nav && document.activeElement === document.body)) yp.focus();
   }
   function bitti(baslik) {
     kok.removeAttribute('aria-busy');
-    if (!ilkGorunum && baslik) odakla(baslik);
+    if (!odakGeri(baslik) && !ilkGorunum && baslik) odakla(baslik);
     ilkGorunum = false;
   }
   function rota(zorla) {
@@ -676,6 +706,7 @@
       if (g && !('is' in p || 'yeni' in p || 'duzenle' in p || 'takvim' in p || 'planla' in p || 'gecmis' in p)) Object.keys(g).forEach(function (k) { p[k] = g[k]; });
       durumNavYaz();
     }
+    odakYakala();
     var my = ++tur;
     var gorunum = 'yeni' in p || p.duzenle || p.is || 'takvim' in p || 'gecmis' in p;
     if (ORNEK && 'planla' in p) return taslakYukle(ORNEK_TASLAK.id, my);
@@ -693,7 +724,8 @@
     kok.removeAttribute('aria-busy');
     goster(ad);
     var bas = $(baslikSec);
-    if (!ilkGorunum && bas) odakla(bas);
+    var iz = odakIz; odakIz = null;
+    if (!(iz && iz.nav) && !ilkGorunum && bas) odakla(bas);
     ilkGorunum = false;
   }
   function sayfaHata(res, my, yeniden) {
@@ -721,7 +753,7 @@
       b = h('h2', { text: L('Kuyruk yüklenemedi', 'The queue could not be loaded') });
       kutu = h('section', { class: 'sheet kq-durum-kutu' }, [b,
         h('p', { class: 'bildirim bildirim-hata', text: (kod === 'network' ? hataMetni('network') : res && res.status === 403 && kod === 'forbidden' ? formHataMetni(res, kod) : L('Sunucuda bir sorun oldu. Biraz sonra yeniden dene.', 'There was a problem on the server. Try again in a moment.')) + kodEk(kod) }),
-        h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-ana', text: L('Yeniden dene', 'Try again'), onclick: function () { (yeniden || rota)(true); } }))
+        h('div', { class: 'kq-dugmeler' }, h('button', { type: 'button', class: 'btn btn-ana', text: L('Yeniden dene', 'Try again'), 'data-odak-yenile': '', onclick: function () { (yeniden || rota)(true); } }))
       ]);
     }
     b.setAttribute('tabindex', '-1');
@@ -852,9 +884,9 @@
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: L('Haftalık takvim', 'Weekly calendar') });
     kok.appendChild(b);
     kok.appendChild(h('div', { class: 'kq-hafta-bar' }, [
-      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), text: L('Önceki hafta', 'Previous week') }),
+      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta - 1)), 'data-odak-anahtar': 'hafta-onceki', text: L('Önceki hafta', 'Previous week') }),
       h('p', { class: 'kq-hafta-ad', role: 'status', text: aralik }),
-      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta + 1)), text: L('Sonraki hafta', 'Next week') }),
+      h('a', { class: 'btn btn-cizgi btn-kucuk', href: lnk('takvim&hafta=' + (hafta + 1)), 'data-odak-anahtar': 'hafta-sonraki', text: L('Sonraki hafta', 'Next week') }),
       hafta !== 0 ? h('a', { class: 'btn btn-metin btn-kucuk', href: lnk('takvim'), text: L('Bu hafta', 'This week') }) : null
     ]));
     var ol = h('ol', { class: 'kq-hafta' });
@@ -1456,7 +1488,15 @@
     var vazgec = h('button', { type: 'button', class: 'btn btn-cizgi', text: L('Vazgeç', 'Keep it') });
     var evetBtn = h('button', { type: 'button', class: 'btn btn-tehlike', text: evet });
     add(grup, [h('p', { text: soru }), h('div', { class: 'kq-dugmeler' }, [evetBtn, vazgec]), hata]);
-    acan.addEventListener('click', function () { grup.hidden = false; acan.setAttribute('aria-expanded', 'true'); vazgec.focus(); });
+    acan.addEventListener('click', function () {
+      grup.hidden = false; acan.setAttribute('aria-expanded', 'true'); vazgec.focus();
+      // Esc: Vazgeç yolu (kapatır, odak açan düğmeye döner)
+      var O = window.ckOdak;
+      if (O && O.aciklik) O.aciklik(acan, grup, { kapat: function () { if (!grup.hidden) vazgec.click(); } });
+    });
+    grup.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !grup.hidden && !(window.ckOdak && window.ckOdak.aciklik)) { e.preventDefault(); e.stopPropagation(); vazgec.click(); }
+    });
     vazgec.addEventListener('click', function () { grup.hidden = true; acan.setAttribute('aria-expanded', 'false'); hata.textContent = ''; acan.focus(); });
     evetBtn.addEventListener('click', function () {
       if (evetBtn.getAttribute('aria-busy') === 'true') return;
@@ -1756,6 +1796,13 @@
         if (!tekrarKap.firstChild) tekrarKap.appendChild(onayBlok(j, { retry: true, kontrol: true }));
         tekrarKap.hidden = false; tekrarAc.setAttribute('aria-expanded', 'true');
         odakla(tekrarKap.querySelector('input'));
+        var O = window.ckOdak;
+        if (O && O.aciklik) O.aciklik(tekrarAc, tekrarKap, { kapat: tekrarKapat });
+      });
+      // Esc: açılan onay bloğunu kapatır, odak düğmeye döner (yeni metin yok)
+      function tekrarKapat() { if (tekrarKap.hidden) return; tekrarKap.hidden = true; tekrarAc.setAttribute('aria-expanded', 'false'); tekrarAc.focus(); }
+      tekrarKap.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !(window.ckOdak && window.ckOdak.aciklik)) { e.preventDefault(); e.stopPropagation(); tekrarKapat(); }
       });
       var dHata = h('p', { class: 'alan-hata', role: 'alert' });
       var yayinda = h('button', { type: 'button', class: 'btn btn-ana', text: L('Yayında, işaretle', 'It is live, mark it') });

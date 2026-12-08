@@ -150,6 +150,8 @@ footer.alt>.cg{margin-bottom:var(--s2)}
 .ckb a:focus-visible,.ckb-btn:focus-visible,.ckb-ac:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 /* boşluk = şerit boyu; panel.js boy() --ckb-h'yi boşluğun kendisine yazar (--cerez-h görsel/video'da şerit + 24 olabilir) */
 .ckb-bosluk{display:block;width:100%;height:var(--ckb-h,0px)}
+/* WCAG 2.4.11: bant açıkken odaklanan öğe bandın altında kalmasın; :where = özgüllük 0, studyo.css'in alt çubuklu değeri baskın kalır */
+:where(html.ckb-acik){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--s2))}
 /* hamburger çekmecesi açıkken bant gizlenir (perde/ray ile çakışmaz, odak tuzağına girmez) */
 html.pn-cekmece .ckb{display:none}
 /* alt bilgideki "Çerez tercihleri" düğmesi: yanındaki bağlantılar gibi görünür */
@@ -281,3 +283,18 @@ dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 /* menü: Komut paleti satırı (kısayol sağda) + Yoğunluk seçici temanın altında */
 .st-menu .st-menu-palet .ck-kbd{margin-left:auto;color:var(--ink3)}
 .st-menu-yogunluk{padding-top:0}
+
+/* Faz 6: genel ipucu — title yerine data-ipucu (ckOdak.ipucu yazar). Yalnız klavye odağında (:focus-visible) ve gerçek
+   fare üzerindeyken görünür; Esc ile [data-ipucu-kapali] gizler (ust-hesap.js). Menü ray ipuçları (.st-link, .ck-yan__oge)
+   kendi kurallarıyla kalır; ::after'ı başka iş için kullanan öğeler ([data-genis], [data-yazi]) dışarıda. Seçici :where ile
+   düşük özgüllükte: öğenin kendi konumu (absolute/fixed) ezilmez, gizleme kuralı öncelik bayrağı olmadan kazanır. */
+:where(button,a,[role="button"],[tabindex]):where([data-ipucu]:not(.st-link):not(.ck-yan__oge):not([data-genis]):not([data-yazi])){position:relative}
+:where(button,a,[role="button"],[tabindex]):where([data-ipucu]:not(.st-link):not(.ck-yan__oge):not([data-genis]):not([data-yazi])):focus-visible::after{content:attr(data-ipucu);content:attr(data-ipucu)/"";position:absolute;top:calc(100% + var(--s1));left:50%;z-index:var(--ck-z-bildirim);transform:translateX(-50%);max-width:min(40ch,80vw);padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--ters-bg);color:var(--ters-ink);font:var(--w-500) var(--fs-12)/var(--lh-1-3) var(--govde);letter-spacing:0;text-transform:none;text-align:center;white-space:nowrap;pointer-events:none}
+@media (hover:hover) and (pointer:fine){
+  :where(button,a,[role="button"],[tabindex]):where([data-ipucu]:not(.st-link):not(.ck-yan__oge):not([data-genis]):not([data-yazi])):hover::after{content:attr(data-ipucu);content:attr(data-ipucu)/"";position:absolute;top:calc(100% + var(--s1));left:50%;z-index:var(--ck-z-bildirim);transform:translateX(-50%);max-width:min(40ch,80vw);padding:var(--s1) var(--s2);border-radius:var(--r-s);background:var(--ters-bg);color:var(--ters-ink);font:var(--w-500) var(--fs-12)/var(--lh-1-3) var(--govde);letter-spacing:0;text-transform:none;text-align:center;white-space:nowrap;pointer-events:none}
+}
+[data-ipucu][data-ipucu-kapali]::after{content:none;display:none}
+@media (forced-colors:active){
+  :where(button,a,[role="button"],[tabindex])[data-ipucu]::after{border:1px solid CanvasText}
+  :focus-visible{outline-color:Highlight}
+}

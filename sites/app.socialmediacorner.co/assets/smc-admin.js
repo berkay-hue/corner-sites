@@ -69,12 +69,43 @@ window.smcAdminBasla=function(api){
   var istek=api.istek,ekran=api.ekran,bildir=api.bildir,genelHata=api.genelHata,hataGoster=api.hataGoster,mesgul=api.mesgul,bosMu=api.bosMu;
   var yuklendi={},sonraki={},govde={},kullanicilar={},secili=null;
 
+  /* Faz 6 odak: window.ckOdak (ust-hesap.js) çağrı anında aranır, yoksa yerel yedek; odak hiçbir yolda body'ye düşmez */
+  function odakGitti(){var a=d.activeElement;return !a||a===d.body||!a.isConnected||!a.getClientRects().length}
+  function odakla(x){if(!x.matches('a[href],button,input,select,textarea')&&!x.hasAttribute('tabindex'))x.setAttribute('tabindex','-1');x.focus();return d.activeElement===x}
+  function odakVer(l){var O=window.ckOdak;if(O&&O.odakVer)return O.odakVer(l);
+    l=l.concat(['#h-admin']);
+    for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?$(l[i]):l[i];if(x&&x.isConnected&&!x.disabled&&x.getClientRects().length&&odakla(x))return x}
+    return null}
+  /* yeniden çizim: odak kökün içindeyse aynı data-odak-anahtar'lı yeni düğmeye, yoksa kökteki ilk düğmeye, yoksa h1'e */
+  function koru(kok,ciz){var O=window.ckOdak;if(O&&O.koru)return O.koru(kok,ciz);
+    var a=d.activeElement,ic=!!(kok&&a&&a!==d.body&&kok.contains(a)),k=ic?a.getAttribute('data-odak-anahtar'):null;
+    var r=ciz();
+    if(ic&&odakGitti())odakVer([k!=null?$('[data-odak-anahtar="'+CSS.escape(k)+'"]',kok):null,$('button',kok)]);
+    return r}
+  function bolumBaslik(x){var s=x&&x.closest('.ad-bolum');return s?$('h2',s):null}
+  /* satır silinince odak: sonraki satırdaki aynı yazılı düğme, yoksa önceki satırınki, yoksa bölüm başlığı, yoksa h1 */
+  function satirSil(tr,b){
+    if(!tr)return;
+    var ic=tr.contains(d.activeElement)||odakGitti(),kom=tr.nextElementSibling||tr.previousElementSibling,m=b?b.textContent:'',aday=null;
+    if(kom){var l=$$('button',kom);aday=l.filter(function(x){return x.textContent===m})[0]||l[0]||null}
+    var h=bolumBaslik(tr);tr.remove();
+    if(ic)odakVer([aday,h]);
+  }
+  /* onay: kit dialogu (ck.onayla, ckOdak.onayDialog sarmalı) varsa onunla; yoksa çağıran eski iki tık akışına düşer */
+  function onayVar(){var O=window.ckOdak,c=window.ck;return !!(O&&O.onayDialog&&c&&typeof c.onayla==='function')}
+  function onaySor(b,o,devam){
+    window.ckOdak.onayDialog({baslik:o.baslik,metin:o.metin||'',tamam:o.tamam,iptal:'Vazgeç',tehlike:!!o.tehlike,donus:b})
+      .then(function(ok){if(ok&&b.isConnected&&!bosMu(b))devam()});
+  }
+
   /* Faz 4: ekrana yalnız güvenli kısa kod çıkar (ham hata metni/ayrıntı gösterilmez) */
   function kod(j){var k=j&&j.error;return (typeof k==='string'&&/^[a-z0-9_]{1,40}$/i.test(k))?k:String((j&&j._s)||'network')}
-  function cevapHata(j){
-    if(j._s===404){ekran('yok',true);return}
-    if(j._s===503&&j.error==='not_ready'){ekran('yakinda',true);return}
-    if(j._s===0||j._s>=500){hataGoster(kod(j),true);return}
+  /* Faz 6: açılıştaki (ilk) yanıtta odak taşınmaz: sayfa yüklenirken başlığa zorla odak yok, ilk Tab "İçeriğe geç"e gider */
+  function cevapHata(j,ilk){
+    var o=!ilk;
+    if(j._s===404){ekran('yok',o);return}
+    if(j._s===503&&j.error==='not_ready'){ekran('yakinda',o);return}
+    if(j._s===0||j._s>=500){hataGoster(kod(j),o);return}
     genelHata(j);
   }
 
@@ -129,21 +160,23 @@ window.smcAdminBasla=function(api){
       {b:'İşlem',v:function(r){return ikiTik('Kaldır','IP yasağını kaldır: '+r.ip,function(b,bitir){
         istek('/app/admin/'+encodeURIComponent(r.id)+'/ipban-sil','POST',{}).then(function(j){
           bitir();
-          if(j._s===200||(j._s===404&&j.error==='not_found')){var tr=b.closest('tr');if(tr)tr.remove();bildir('IP yasağı kaldırıldı: {ip}','ok',{ip:r.ip});return}
+          if(j._s===200||(j._s===404&&j.error==='not_found')){satirSil(b.closest('tr'),b);bildir('IP yasağı kaldırıldı: {ip}','ok',{ip:r.ip});return}
           if(j._s===503&&j.error==='not_ready'){bildir('IP yasak tablosu henüz yok (veritabanı göçü 0024).','uyari');return}
           genelHata(j);
         });
-      })}}
+      },{baslik:'IP yasağı kaldırılsın mı?',metin:'IP: '+r.ip,tamam:'Kaldır'})}}
     ],liste,'IP yasağı yok.');
   }
 
-  /* İki tıkla çalışan düğme (formSilDugme ile aynı davranış): ilk tık "Emin misin?", ikinci tık isle(b,bitir). Faz 4: süre sınırı yok (WCAG 2.2.1); odak düğmeden çıkınca eski haline döner */
-  function ikiTik(metin,etiket,isle){
-    var b=el('button','btn btn-cizgi btn-kucuk',metin);b.type='button';b.setAttribute('aria-label',etiket);
+  /* İki tıkla çalışan düğme (formSilDugme ile aynı davranış): ilk tık "Emin misin?", ikinci tık isle(b,bitir). Faz 4: süre sınırı yok (WCAG 2.2.1); odak düğmeden çıkınca eski haline döner.
+     Faz 6: o {baslik,metin,tamam,tehlike} verilirse ve kit dialogu varsa onay dialogla sorulur (Vazgeç/Esc/zemin: işlem yok, odak düğmeye); iki tık yedek kalır */
+  function ikiTik(metin,etiket,isle,o){
+    var b=el('button','btn btn-cizgi btn-kucuk',metin);b.type='button';b.setAttribute('aria-label',etiket);b.setAttribute('data-odak-anahtar',etiket);
     function geri(){b.removeAttribute('data-onay');b.textContent=metin;b.setAttribute('aria-label',etiket)}
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
     b.addEventListener('click',function(){
       if(bosMu(b))return;
+      if(o&&onayVar()){onaySor(b,o,function(){isle(b,mesgul(b,'İşleniyor…'))});return}
       if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? '+etiket+' için yeniden bas.');return}
       geri();isle(b,mesgul(b,'İşleniyor…'));
     });
@@ -171,14 +204,19 @@ window.smcAdminBasla=function(api){
     if(u.disabled_at)w.appendChild(el('span','ad-posta ad-posta-hata','Hesap kapalı · '+zaman(u.disabled_at)+' · giriş yapamaz'));
     var is=el('div','ad-islem');
     if(u.email_verified===false){
-      var g=el('button','btn btn-cizgi btn-kucuk','Doğrulamayı yeniden gönder');g.type='button';g.setAttribute('aria-label','Doğrulama e-postasını yeniden gönder: '+u.email);
+      var g=el('button','btn btn-cizgi btn-kucuk','Doğrulamayı yeniden gönder');g.type='button';g.setAttribute('aria-label','Doğrulama e-postasını yeniden gönder: '+u.email);g.setAttribute('data-odak-anahtar','dogrulama:'+u.id);
       g.addEventListener('click',function(){if(!bosMu(g))dogrulamaGonder(u.id,g)});is.appendChild(g);
     }
-    if(!u.disabled_at)is.appendChild(ikiTik('Şifre yenileme e-postası gönder','Şifre yenileme e-postası gönder: '+u.email,function(b,bitir){sifreGonder(u.id,bitir)}));
-    if(u.disabled_at)is.appendChild(ikiTik('Hesabı aç','Hesabı aç: '+u.email,function(b,bitir){hesapDurum(u.id,'enable',bitir)}));
-    else if(!u.admin)is.appendChild(ikiTik('Hesabı kapat','Hesabı kapat: '+u.email,function(b,bitir){hesapDurum(u.id,'disable',bitir)}));
-    is.appendChild(ikiTik('IP yasakla','IP yasakla: '+u.email,function(b,bitir){ipYasakla(u.id,bitir)}));
-    if(!u.admin)is.appendChild(ikiTik('Sil','Hesabı sil: '+u.email,function(b,bitir){hesapSil(u.id,b,bitir)}));
+    if(!u.disabled_at)is.appendChild(ikiTik('Şifre yenileme e-postası gönder','Şifre yenileme e-postası gönder: '+u.email,function(b,bitir){sifreGonder(u.id,bitir)},
+      {baslik:'Şifre yenileme e-postası gönderilsin mi?',metin:u.email,tamam:'Gönder'}));
+    if(u.disabled_at)is.appendChild(ikiTik('Hesabı aç','Hesabı aç: '+u.email,function(b,bitir){hesapDurum(u.id,'enable',bitir)},
+      {baslik:'Hesap açılsın mı?',metin:u.email,tamam:'Hesabı aç'}));
+    else if(!u.admin)is.appendChild(ikiTik('Hesabı kapat','Hesabı kapat: '+u.email,function(b,bitir){hesapDurum(u.id,'disable',bitir)},
+      {baslik:'Hesap kapatılsın mı?',metin:u.email+'. Açık oturumları sonlanır ve giriş yapamaz; veriler durur.',tamam:'Hesabı kapat',tehlike:true}));
+    is.appendChild(ikiTik('IP yasakla','IP yasakla: '+u.email,function(b,bitir){ipYasakla(u.id,bitir)},
+      {baslik:'IP yasaklansın mı?',metin:u.email+'. Bu kullanıcının son IP adresinden giriş, kayıt ve üretim engellenir.',tamam:'IP yasakla',tehlike:true}));
+    if(!u.admin)is.appendChild(ikiTik('Sil','Hesabı sil: '+u.email,function(b,bitir){hesapSil(u.id,b,bitir)},
+      {baslik:'Hesap silinsin mi?',metin:u.email+'. Bu işlem geri alınamaz.',tamam:'Sil',tehlike:true}));
     w.appendChild(is);
     return w;
   }
@@ -237,7 +275,7 @@ window.smcAdminBasla=function(api){
     istek('/app/admin/'+encodeURIComponent(id)+'/delete','POST',{}).then(function(j){
       bitir();
       if(j._s===200||(j._s===404&&j.error==='not_found')){
-        delete kullanicilar[id];var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
+        delete kullanicilar[id];satirSil(b.closest('tr'),b);delete yuklendi.ozet;
         bildir(j._s===200?'Hesap silindi: {e}':'Hesap bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari',{e:u?u.email:'#'+id});return}
       if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (Kod: not_ready).','uyari');return}
@@ -249,7 +287,7 @@ window.smcAdminBasla=function(api){
     {b:'E-posta',s:'ad-eposta',v:epostaHucre},
     {b:'Ad',v:function(u){return u.name||'—'}},
     /* düğmeler ilgili hücrede: geniş tabloda en sağdaki sütun kaydırma alanının dışında kalıp görünmüyordu */
-    {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},
+    {b:'Plan',v:function(u){var b=el('button','btn btn-cizgi btn-kucuk','Planı değiştir');b.type='button';b.setAttribute('aria-label','Planı değiştir: '+u.email);b.setAttribute('data-plan-ac',String(u.id));b.addEventListener('click',function(){planAc(u.id,b)});return hucre(planMetin(u),b)}},
     {b:'LinkedIn ve blog (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'linkedin_blog')}},
     {b:'Video ve görsel (ay)',s:'ad-sayi',v:function(u){return kotaU(u,'video_gorsel')}},
     {b:'Seslendirme',s:'ad-sayi',v:function(u){var e=el('button','btn btn-cizgi btn-kucuk','Ek hak ver');e.type='button';e.setAttribute('aria-label','Ek seslendirme hakkı ver: '+u.email);e.setAttribute('data-ses-ac',String(u.id));e.addEventListener('click',function(){sesAc(u.id,e)});return hucre(sesMetin(u),e)}},
@@ -265,7 +303,7 @@ window.smcAdminBasla=function(api){
     if(ekle&&govde.kullanici)satirEkle(govde.kullanici,KOL_KULLANICI,liste);
     else govde.kullanici=tablo($('#ad-kullanicilar'),KOL_KULLANICI,liste,'Henüz hesap yok.');
   }
-  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koruCiz(k,function(){return tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.')})}
+  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koru(k,function(){return koruCiz(k,function(){return tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.')})})}
 
   /* ---- plan formu ---- */
   var f=$('#f-plan'),sec=$('#plan-sec'),lb=$('#plan-lb'),vg=$('#plan-vg'),ph=$('#plan-hata');
@@ -278,10 +316,11 @@ window.smcAdminBasla=function(api){
     var l=u.limits||{};lb.value=u.plan==='enterprise'&&l.linkedin_blog?l.linkedin_blog:'';vg.value=u.plan==='enterprise'&&l.video_gorsel?l.video_gorsel:'';
     ph.textContent='';entGoster();f.hidden=false;$('#plan-baslik').focus();
   }
-  function planKapat(odak){f.hidden=true;secili=null;ph.textContent='';if(odak&&planDon&&d.contains(planDon))planDon.focus();planDon=null}
+  /* odak: tetikleyen düğmeye; tablo yeniden çizildiyse aynı kullanıcının yeni "Planı değiştir" düğmesine, yoksa h1'e */
+  function planKapat(odak){var id=secili;f.hidden=true;secili=null;ph.textContent='';if(odak)odakVer([planDon&&d.contains(planDon)?planDon:null,id!=null?'[data-plan-ac="'+id+'"]':null]);planDon=null}
   sec.addEventListener('change',entGoster);
   $('#plan-vazgec').addEventListener('click',function(){planKapat(true)});
-  f.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();planKapat(true)}});
+  f.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();planKapat(true)}});
   f.addEventListener('submit',function(e){
     e.preventDefault();
     var b=$('button[type="submit"]',f);if(bosMu(b)||secili==null)return;
@@ -299,7 +338,7 @@ window.smcAdminBasla=function(api){
         var u=kullanicilar[id];if(u){u.plan=j.plan;u.plan_limits=j.plan_limits;u.limits=j.limits;
           /* seslendirme aylık hakkı plana bağlı (demo bittiyse 0) */
           if(u.ses&&j.limits)u.ses.limit_month=j.limits.trial_ended?0:(Number(j.limits.seslendirme)||0)}
-        yenidenCiz();planKapat();delete yuklendi.ozet;
+        yenidenCiz();planKapat(true);delete yuklendi.ozet;
         bildir('Plan güncellendi: {e} → {p}.','ok',{e:u?u.email:'#'+id,p:PLAN_AD[j.plan]||j.plan});
         return;
       }
@@ -326,13 +365,13 @@ window.smcAdminBasla=function(api){
   function sesKapat(odak){
     if(fs.hidden)return;
     var id=sesId;fs.hidden=true;sesId=null;sh.textContent='';
-    if(odak){var b=sesDon&&d.contains(sesDon)?sesDon:$('[data-ses-ac="'+id+'"]');if(b)b.focus()}
+    if(odak)odakVer([sesDon&&d.contains(sesDon)?sesDon:null,'[data-ses-ac="'+id+'"]']);
     sesDon=null;
   }
   sn.addEventListener('input',sesNot);
   $$('[data-ses-n]',fs).forEach(function(b){b.addEventListener('click',function(){sn.value=b.getAttribute('data-ses-n');sh.textContent='';sesNot();sn.focus()})});
   $('#ses-vazgec').addEventListener('click',function(){sesKapat(true)});
-  fs.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();sesKapat(true)}});
+  fs.addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();sesKapat(true)}});
   fs.addEventListener('submit',function(e){
     e.preventDefault();
     var b=$('button[type="submit"]',fs);if(bosMu(b)||sesId==null)return;
@@ -363,8 +402,9 @@ window.smcAdminBasla=function(api){
     {b:'E-posta gitti',v:function(r){return r.emailed?'Evet':'Hayır'}},
     {b:'İşlem',v:function(r){return formSilDugme(r)}}
   ];
-  /* Tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. İki tık: ilki "Emin misin?"e döner,
-     ikincisi siler; odak düğmeden çıkarsa eski haline döner (süre sınırı yok, Faz 4). Silinen satır tablodan çıkar. */
+  /* Tek form kaydını silme (KVKK talebi vb.): POST /app/admin/:id/submission-delete. Faz 6: kit dialogu varsa onay dialogla
+     ("Form kaydı silinsin mi?"); yoksa iki tık: ilki "Emin misin?"e döner, ikincisi siler; odak düğmeden çıkarsa eski haline döner
+     (süre sınırı yok, Faz 4). Silinen satır tablodan çıkar, odak sonraki satırın Sil düğmesine. */
   function formSilDugme(r){
     var b=el('button','btn btn-cizgi btn-kucuk','Sil');b.type='button';
     var etiket='Form kaydını sil: '+zaman(r.created_at)+' '+r.site;b.setAttribute('aria-label',etiket);
@@ -372,17 +412,21 @@ window.smcAdminBasla=function(api){
     b.addEventListener('blur',function(){if(b.hasAttribute('data-onay'))geri()});
     b.addEventListener('click',function(){
       if(bosMu(b))return;
+      if(onayVar()){onaySor(b,{baslik:'Form kaydı silinsin mi?',metin:'Bu işlem geri alınamaz.',tamam:'Sil',tehlike:true},sil);return}
       if(!b.hasAttribute('data-onay')){b.setAttribute('data-onay','');b.textContent='Emin misin?';b.setAttribute('aria-label','Emin misin? Silmek için yeniden bas.');return}
-      geri();var bitir=mesgul(b,'Siliniyor…');
+      geri();sil();
+    });
+    function sil(){
+      var bitir=mesgul(b,'Siliniyor…');
       istek('/app/admin/'+encodeURIComponent(r.id)+'/submission-delete','POST',{}).then(function(j){
         bitir();
         if(j._s===200||(j._s===404&&j.error==='not_found')){
-          var tr=b.closest('tr');if(tr)tr.remove();delete yuklendi.ozet;
+          satirSil(b.closest('tr'),b);delete yuklendi.ozet;
           bildir(j._s===200?'Form kaydı silindi.':'Kayıt bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari');return}
         if(j._s===503&&j.error==='not_ready'){bildir('Form kaydı şu an silinemedi (Kod: not_ready).','uyari');return}
         genelHata(j);
       });
-    });
+    }
     return b;
   }
   var KOL_TASLAK=[
@@ -445,7 +489,7 @@ window.smcAdminBasla=function(api){
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
     istek('/app/admin').then(function(j){
-      if(j._s!==200){if(ilk)cevapHata(j);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
+      if(j._s!==200){if(ilk)cevapHata(j,true);else if(j._s===503&&j.error==='not_ready')bildir('Özet tabloları henüz yok (Kod: not_ready).','uyari');else cevapHata(j);return}
       yuklendi.ozet=true;ozetCiz(j);
       if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true}
       if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value)}

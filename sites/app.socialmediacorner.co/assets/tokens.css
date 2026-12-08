@@ -51,6 +51,8 @@
   --tuval-bg:var(--bg);--tuval-nokta:#d4d4da;--segment-secili:#ffffff;
   /* Sahne: medya önizleme ve kimlik sayfası tanıtımı; iki temada da koyu */
   --sahne-bg:#101014;--sahne-yuzey:#1a1a20;--sahne-ink:#f4f4f7;--sahne-ink2:#b4b4c0;--sahne-cizgi:#2c2c33;--sahne-edge:#7a7a86;--sahne-accent:#ffb71b;
+  /* Sahne odak halkası: koyu sahnede nötr açık mavi (amber dolgudur, halka olmaz); --ters'teki ile aynı ton */
+  --sahne-odak:#8ab4f8;
 
   /* Gölge: kâğıtta gölge yok (çizgi taşır); üst katman --yuk-3. Düğmede yalnız --press. */
   --golge-kagit:none;
@@ -191,10 +193,10 @@
     --accent:Highlight;--accent-strong:LinkText;--accent-soft:Canvas;--on-accent:HighlightText;--accent-isaret:Highlight;
     --ok:CanvasText;--ok-soft:Canvas;--warn:CanvasText;--warn-soft:Canvas;--danger:CanvasText;--danger-soft:Canvas;
     --ters-bg:Canvas;--ters-ink:CanvasText;--ters-ink2:CanvasText;--ters-accent:LinkText;--ters-edge:CanvasText;
-    --focus:Highlight;
+    --ck-focus:Highlight;--focus:Highlight;
     --golge-kagit:none;--golge-ust:none;--press:none;
   }
-  .ters{--focus:Highlight}
+  .ters{--ck-focus:Highlight;--focus:Highlight}
 }
 
 /* ---- Stüdyo eki: 8px ızgara takma adları, yükselti (3 kademe), odak halkası, kabuk ölçüleri, yüzey ara tonları ---- */
@@ -244,7 +246,7 @@
   :root:is(*,[data-theme]){
     --eylem:ButtonText;--eylem-ink:ButtonFace;--eylem-hover:ButtonText;
     --tuval-nokta:Canvas;--segment-secili:Canvas;
-    --sahne-bg:Canvas;--sahne-yuzey:Canvas;--sahne-ink:CanvasText;--sahne-ink2:CanvasText;--sahne-cizgi:CanvasText;--sahne-edge:CanvasText;--sahne-accent:LinkText;
+    --sahne-bg:Canvas;--sahne-yuzey:Canvas;--sahne-ink:CanvasText;--sahne-ink2:CanvasText;--sahne-cizgi:CanvasText;--sahne-edge:CanvasText;--sahne-accent:LinkText;--sahne-odak:Highlight;
   }
 }
 

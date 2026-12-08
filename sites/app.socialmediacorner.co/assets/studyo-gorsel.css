@@ -168,7 +168,7 @@ body[data-studyo=gorsel] .st-onizle .kr-sahne-k{color-scheme:dark;
   --ink:var(--sahne-ink);--ink2:var(--sahne-ink2);--ink3:var(--renk-sahne-ink3);
   --line:var(--sahne-cizgi);--edge:var(--sahne-edge);--cizgi-guclu:var(--sahne-edge);
   --accent:var(--sahne-accent);--accent-strong:var(--sahne-accent);--accent-soft:var(--renk-sahne-accent-16);--on-accent:var(--renk-sahne-on-accent);
-  --eylem:var(--sahne-ink);--eylem-ink:var(--renk-sahne-on-accent);--eylem-hover:var(--renk-beyaz);--segment-secili:var(--renk-sahne-segment-gorsel);--focus:var(--sahne-accent);
+  --eylem:var(--sahne-ink);--eylem-ink:var(--renk-sahne-on-accent);--eylem-hover:var(--renk-beyaz);--segment-secili:var(--renk-sahne-segment-gorsel);--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);
   border-color:var(--sahne-cizgi);border-radius:var(--r-xl);background:var(--sahne-bg);color:var(--sahne-ink)}
 @media (forced-colors:active){
   body[data-studyo=gorsel] .st-onizle .kr-sahne-k{--sunken:Canvas;--yuzey-2:Canvas;--yuzey-hover:Canvas;--ink3:CanvasText;--accent-soft:Canvas;--on-accent:HighlightText;--eylem-ink:Canvas;--eylem-hover:CanvasText;--segment-secili:Canvas}

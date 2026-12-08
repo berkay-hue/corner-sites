@@ -772,3 +772,76 @@ Görünüm ve davranış:
 - Kuyruk 401'de giriş sayfasına `?r=` ile yönlenir; kabuk sayfalarında oturumsuz ziyaretçi kayda yönlenir (T12).
 - Görsel sayfası (≤400 px): arkadaki iki örnek kart biraz daha az eğik, 320 px'te yatay kaydırma yok.
 - Hak balonu (azaltılmış hareket tercihi açıkken): odak ya da fare ayrılınca hemen kapanıyor (önce 120 ms gecikmeyle). Metin aynı.
+
+## Faz 5 — Birincil eylem, yoğunluk, komut paleti (2026-12-08, #778)
+
+### Önce / sonra
+| Ölçüm | main 1f424503 | #778 |
+|---|---|---|
+| Tek birincil eylemli rota (390/860/1280) | 0/33 | 25/33 |
+| Birincil 1280x800 ve 1440x900 ilk ekranda | — | 25/25 |
+| Kuyruk satırı (Sık) | 44 px, 8 satır | 32 px, 10 satır |
+| Geçmiş kartı (Sık) | 139–205 px | 111–159 px |
+| Komut paleti | yok | Ctrl+K / ⌘K / "/", 3 grup 21 öğe, TR+EN |
+| sayfa-denetim video / kuyruk / fiyatlar | 107 / 135 / 97 | 100 / 123 / 87 |
+
+Rahat (varsayılan) modda kutu farkı 0 (genel-bakis, yayin-kuyrugu, gecmis). Dokunmatikte satır 44 px kalır.
+
+### Kapılar
+node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · lint TR 31 (main ile aynı, +2 izinli palet yorumu), EN 0 · kontrast 0/300 · taşma 320/390 0 · konsol yalnız yerel /gen/quota CORS (iki tarafta aynı) · form-worker 940/940 (?v sabit testi güncellendi).
+
+### Açık maddeler
+- Birincilsiz 8 rota: genel-bakis/overview, baglantilar/connections (tek eylem Meta "bağla", App Review sürerken işaretlenmedi), gecmis/history, ayarlar/settings (doğal birincil yok).
+- chatbot 1280x800 ilk ziyarette "Gönder"in alt yarısını kit çerez sekmesi örtüyor (kit salt okunur; onaydan sonra kalkar).
+- admin tablosu örnek satır olmadığı için yoğunlukta ölçülemedi.
+- blog-otomatik "Şimdi paylaş" (yakın yazı satırı) btn-ana → btn-cizgi; onaydaki "Evet, şimdi paylaş" birincil kaldı (WordPress akışı).
+
+### ONAY LİSTESİ (Berkay)
+1. C-2 gerekçeleri: "Önce taslağa metin yaz; karusel ve video bu metinden oluşturulur." · "Yalnız son mesajın düğmeleri çalışır." · "Önce “{alan}” seçimini yap." · "Zaten en üstte/en altta." · "Son öğe silinemez; en az bir tane kalmalı." · "Zaten ilk/son sıradasın." (EN karşılıklarıyla)
+2. "Önceki istek sürüyor." · "Listede en çok {n} öğe olabilir; yenisini eklemek için birini silin."
+3. Yoğunluk / Rahat / Sık (Density / Comfortable / Compact) · "Tamamını göster"
+4. Hak: "Bu ay hakkınız bitti." · "Planları gör"
+5. blog-otomatik: "Şimdi bir yazı yaz" · "Evet, şimdi paylaş" · "Zamanı kaydet" · "Kaydet" · "Kaydediliyor…" · "Planında haftada en çok {n} yazı var." · "Günde 1 yazı yalnız Enterprise planda."
+6. Chatbot: "Planında en çok {n} bot" · "Deneme süren bitti; bot şu an kapalı." · "Botu geri aç"
+7. Komut paleti: "Komut paleti" · "Sayfa ya da eylem ara…" · "↑↓ seç · Enter aç · Esc kapat" · Buradasınız / Sayfalar / Eylemler · "Birincil eyleme git" · Tema · Yoğunluk · Dil · "Eşleşen sonuç yok."
+8. Öneri: genel-bakis'e "Yeni içerik oluştur" birincil eylemi eklensin mi?
+
+Canlı ?v (Faz 5 sonrası): studyo.css/panel.css/theme.js/ust-hesap/kabuk/hak-cip/araclar/linkedin f10 · kurgu/blog/studyo-hesap.css/kuyruk.css/smc-admin.css f9 · smc-hesap.js f12 · palet.js yeni.
+
+## Faz 6 — Erişilebilirlik, odak ve klavye (2026-12-08)
+
+### Yapılanlar
+- 27 sayfada "İçeriğe geç / Skip to content" ilk Tab durağı; Enter içeriğe götürür (404 dahil, admin hariç).
+- Odak halkası tek token: açık #1d4ed8 (6.0–6.7:1), koyu `--sahne-odak` #8ab4f8 (8.5–9.3:1). Video/görsel/giriş sayfalarındaki amber halkalar kaldırıldı.
+- Kenar çubuğu düğmesi (#pn-menu) Enter ile açılır, aria-expanded senkron.
+- Esc zinciri: açık katman kapanır, odak tetikleyiciye döner; yazma alanındayken grup kapanmaz.
+- Sekme listeleri ok tuşlu (chatbot 5, Ayarlar 4, kuyruk Liste/Takvim); seçili durum senkron.
+- smc-admin onay diyaloğu: ilk odak güvenli seçenekte (Vazgeç).
+- Yeniden çizimde odak body'ye düşmez (yenileOdak); textarea'dan odak çalınmaz.
+- Sabit gönder çubuğu / çerez bandı altında kalan odak: scroll-padding (`--gonder-h`, `--cerez-h`); 374 px altında kuyruk üst satırı sarılır.
+
+### Ölçüm (27 sayfa, main → dal)
+| Ölçüt | main | dal |
+|---|---|---|
+| İlk Tab = skip link | 0/27 | 27/27 |
+| 60 Tab: body'de / halkasız adım | var | 0 / 0 |
+| Tamamen gizli odak (index/blog/görsel) | 2/1/2 | 0 |
+| Taşma 320/390, konsol | 0 | 0 |
+| sayfa-denetim hata: genel-bakis/video/kuyruk/ayarlar/giris/overview/404 | 56/100/132/57/85/55/85 | 52/86/126/53/69/51/59 |
+
+Rahat modda piksel farkı yok (16 sayfa, 1280/390; gecmis'te 1 px gürültü).
+
+### Kapılar
+node --check temiz · style=/satır içi script/yeni dış URL/confirm 0 · ham hex 0 · lint TR main ile aynı, EN 0 · kontrast 0/300 · pozitif tabindex 0 · form-worker 940/940 (?v sabit testi güncellendi) · Meta App Review akışları (IG/TikTok yayınla, bağla, IG_ONIZLEME, gecmisSec) değişmedi.
+
+### Açık maddeler
+- `ck-ana` eklenmedi (kit salt okunur; `.ck-ana` grid-area dayatıyor).
+- hesap/giris "Planlar" odak kontrastı 1.92:1 denetçi yanlış ölçümü (main 1.59:1).
+- Admin sayfası yalnız TR; skip link yok (yerelde ölçülemiyor).
+- Hak balonu Esc ile kapanmıyor (Faz 10 Esc maddesiyle birlikte).
+
+### ONAY LİSTESİ (Berkay)
+1. 404: "İçeriğe geç" / "Skip to content"
+2. smc-admin onay diyalogları (sayfa TR; EN öneri): "Form kaydı silinsin mi?" (Delete this form entry?) · "Bu işlem geri alınamaz." (This cannot be undone.) · "Şifre yenileme e-postası gönderilsin mi?" (Send a password reset email?) · Gönder · "Hesap açılsın mı?" / Hesabı aç · "Hesap kapatılsın mı?" "…Açık oturumları sonlanır ve giriş yapamaz; veriler durur." / Hesabı kapat · "IP yasaklansın mı?" "…son IP adresinden giriş, kayıt ve üretim engellenir." / IP yasakla · "Hesap silinsin mi?" / Sil · "IP yasağı kaldırılsın mı?" / Kaldır · Vazgeç
+
+Canlı ?v (Faz 6 sonrası): studyo.css/panel.css/theme.js/ust-hesap/kabuk/hak-cip/linkedin/kuyruk.js/palet/panel.js/cms f11 · smc-hesap.js f13 · seo-analiz f12 · chatbot/auth/gorsel/kuyruk.css/kurgu/smc-hesap.css/smc-admin.css f10 · tokens/video.css f9 · smc-admin.js a24 · smc-app.css f1.

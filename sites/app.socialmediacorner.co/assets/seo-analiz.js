@@ -77,6 +77,8 @@ function yukBasla(){t0=Date.now();goster('yuk');var c=$('#sa-cubuk');if(c)c.styl
   ilerle();clearInterval(tik);tik=setInterval(ilerle,1000);
   var b=$('#sa-yuk-b');if(b)try{b.focus({preventScroll:true})}catch(e){}
   yuk.scrollIntoView&&yuk.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}
+/* Faz 6: sonuç/hata gelince odak görünümün başlığına; ckOdak.odakVer varsa o (yedekli), yoksa yerel */
+function odakBaslik(sec){var O=window.ckOdak;if(O&&O.odakVer){O.odakVer([sec]);return}var h=$(sec);if(!h)return;if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');try{h.focus({preventScroll:true})}catch(x){}}
 function yukBitir(){clearInterval(tik);tik=null}
 function mesgulAyar(m){mesgul=m;btn.setAttribute('aria-busy',m?'true':'false');btn.setAttribute('aria-disabled',m?'true':'false');inp.readOnly=m}
 
@@ -118,7 +120,7 @@ function hataGoster(bilgi){
   var birincil=false;
   aks.forEach(function(x){var ana=x[3]&&!birincil,l=el('a','btn '+(ana?'btn-ana':'btn-cizgi'),x[1]);if(ana){birincil=true;l.setAttribute('data-birincil','')}l.href=x[2];a.appendChild(l)});
   if(k==='bad_url'){var dz=el('button','btn btn-cizgi',T('Adresi düzelt','Edit the address'));dz.type='button';dz.addEventListener('click',function(){inp.focus();inp.select()});a.appendChild(dz)}
-  goster('hata');var h=$('#sa-hata-b');try{h.focus({preventScroll:true})}catch(x){}
+  goster('hata');odakBaslik('#sa-hata-b')
   hata.scrollIntoView&&hata.scrollIntoView({block:'nearest',behavior:azHareket()?'auto':'smooth'})}
 
 /* ---- sonuç ---- */
@@ -232,7 +234,7 @@ function sonucGoster(r){
   var l=el('a',null,u);l.href=/^https?:\/\//.test(u)?u:'#';l.target='_blank';l.rel='noopener noreferrer nofollow';a.appendChild(l);
   goster('sonuc');
   halka(r.seo_score||{});cubuklar(r);sayfaKutu(r);sorunlar(r);anahtar(r);oneri(r);
-  var h=$('#sa-sonuc-b');try{h.focus({preventScroll:true})}catch(x){}
+  odakBaslik('#sa-sonuc-b');
   sonuc.scrollIntoView&&sonuc.scrollIntoView({block:'start',behavior:azHareket()?'auto':'smooth'});
   canli(T('Analiz tamamlandı. SEO puanı '+((r.seo_score||{}).total||0)+'.','Analysis complete. SEO score '+((r.seo_score||{}).total||0)+'.'))}
 

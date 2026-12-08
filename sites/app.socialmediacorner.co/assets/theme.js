@@ -3,7 +3,7 @@
 /* ?tema=koyu|acik (ya da #tema=…) kaydetmeden uygulanır; dark/light da geçer */
 var m=/[?&#]tema=(koyu|acik|dark|light)(?![\w-])/.exec(location.search+location.hash);if(m&&window.ckTema)ckTema.uygula(m[1]==='koyu'||m[1]==='dark'?'koyu':'acik');
 /* A11-2: ortak panel davranışı (logo, hamburger, Corner Group bandı) — tek kez */
-if(!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f10';s.defer=true;(document.head||r).appendChild(s)}})(); /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
+if(!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f11';s.defer=true;(document.head||r).appendChild(s)}})(); /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
 /* B-1 yoğunluk: html[data-yogunluk="sik"] (smc_yogunluk); ?yogunluk=sik|rahat (ya da #yogunluk=…) kaydetmeden uygulanır; sekmeler arası eşitlenir */
 (function(){var K='smc_yogunluk',d=document.documentElement;
 function sikMi(){return d.getAttribute('data-yogunluk')==='sik';}

@@ -74,14 +74,42 @@ window.smcBotBasla=function(api){
   }
   function ekle(e,c){if(c==null||c===false)return;if(Array.isArray(c)){c.forEach(function(x){ekle(e,x)});return}
     e.appendChild(typeof c==='object'?c:d.createTextNode(String(c)))}
-  function bosalt(e){while(e&&e.firstChild)e.removeChild(e.firstChild);return e}
+  /* Faz 6: yeniden çizimde odak body'ye düşmez. bosalt, odak boşaltılan kabın içindeyse anahtarını (id > data-odak-anahtar >
+     [data-k] kapsamında ilk sınıf + sıra) yazar; çizim eşzamanlı bittiği için mikro görevde aynı öğeye, yoksa kabın ilk
+     odaklanabilirine döner. ckOdak.koru varsa odakKoru onu kullanır; ağ yalnız odak hâlâ kayıpsa çalışır. */
+  var ODAKLANIR='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function css(x){return window.CSS&&CSS.escape?CSS.escape(x):(""+x).replace(/["\\\]\[#.:]/g,'\\$&')}
+  function gorunur(x){return !!(x&&x.isConnected&&!x.closest('[hidden],[inert]')&&x.getClientRects().length)}
+  function odakAnahtar(a,kap){
+    var z={id:a.id||null,oa:a.getAttribute('data-odak-anahtar')},cl=a.classList[0];
+    z.sec=a.localName+(cl?'.'+css(cl):'');
+    var p=a.parentElement&&a.parentElement.closest('[data-k]');if(p&&kap.contains(p))z.k=p.getAttribute('data-k');
+    var sc=z.k!=null?p:kap;z.i=Array.prototype.indexOf.call(sc.querySelectorAll(z.sec),a);return z}
+  function odakBul(z,kap){
+    var x=z.id&&d.getElementById(z.id);if(gorunur(x)&&kap.contains(x))return x;
+    if(z.oa){x=kap.querySelector('[data-odak-anahtar="'+css(z.oa)+'"]');if(gorunur(x))return x}
+    var sc=z.k!=null?kap.querySelector('[data-k="'+css(z.k)+'"]'):kap;
+    if(sc){var l=sc.querySelectorAll(z.sec);x=l[Math.min(Math.max(z.i,0),l.length-1)];if(gorunur(x))return x}
+    return Array.prototype.filter.call(kap.querySelectorAll(ODAKLANIR),gorunur)[0]||null}
+  function odakKayip(){var a=d.activeElement;return !a||a===d.body||!a.isConnected}
+  function bosalt(e){
+    var a=d.activeElement,z=null;
+    if(e&&a&&a!==d.body&&e.contains(a)){try{z=odakAnahtar(a,e)}catch(_){z=null}}
+    while(e&&e.firstChild)e.removeChild(e.firstChild);
+    if(z&&!e.__odakSoz){e.__odakSoz=1;Promise.resolve().then(function(){e.__odakSoz=0;if(!odakKayip()||!e.isConnected)return;
+      var x=odakBul(z,e);if(x){x.focus();return}
+      var O=window.ckOdak;if(O&&O.odakKayip){O.odakKayip(e);return}
+      var y=Array.prototype.filter.call(e.querySelectorAll('h1,h2,h3,[role=status],[role=alert],p'),gorunur)[0];
+      if(y){if(!y.hasAttribute('tabindex'))y.setAttribute('tabindex','-1');y.focus()}})}
+    return e}
+  function odakKoru(kap,ciz){var O=window.ckOdak;return O&&O.koru?O.koru(kap,ciz):ciz()}
   /* Faz 5 C-5/C-6: kullanıcı tetiklemediği yeniden çizimde (20 sn yoklama) kap yüksekliği --gm-min ile tutulur, kaydırma yeri korunur */
   function koruCiz(kap,fn){
     if(!kap)return fn();
     var y=window.scrollY,hh=kap.offsetHeight;
     kap.setAttribute('data-gm-list','');
     if(hh)kap.style.setProperty('--gm-min',hh+'px');
-    var r=fn();
+    var r=odakKoru(kap,fn);
     requestAnimationFrame(function(){kap.style.removeProperty('--gm-min');if(window.scrollY!==y)window.scrollTo(0,y)});
     return r;
   }
@@ -108,7 +136,7 @@ window.smcBotBasla=function(api){
     return b;
   }
   function ikonDugme(ad,etiket,fn,cls){
-    var b=h('button',{type:'button',class:'cb-ikon-d'+(cls?' '+cls:''),'aria-label':etiket,title:etiket},ikon(ad));
+    var b=h('button',{type:'button',class:'cb-ikon-d'+(cls?' '+cls:''),'aria-label':etiket,'data-ipucu':etiket},ikon(ad));
     if(fn)b.addEventListener('click',function(e){if(!api.bosMu(b))fn(b,e)});
     return b;
   }
@@ -1037,8 +1065,8 @@ window.smcBotBasla=function(api){
     var asg=ikonDugme('asagi',T('Aşağı taşı','Move down'),function(){niyetTasi(i,i+1,'.cb-asagi')},'cb-asagi');
     /* Faz 5 C-2: uçtaki taşı düğmesi kapalıyken nedeni okunur (sr) ve fareyle görünür (title) */
     var nY=null,nA=null;
-    if(i===0){nY=h('span',{class:'sr',id:yid('ny'),text:T('Zaten en üstte.','Already at the top.')});yuk.setAttribute('aria-disabled','true');dby(yuk,nY.id,true);yuk.title=nY.textContent}
-    if(i===S.tas.niyetler.length-1){nA=h('span',{class:'sr',id:yid('na'),text:T('Zaten en altta.','Already at the bottom.')});asg.setAttribute('aria-disabled','true');dby(asg,nA.id,true);asg.title=nA.textContent}
+    if(i===0){nY=h('span',{class:'sr',id:yid('ny'),text:T('Zaten en üstte.','Already at the top.')});yuk.setAttribute('aria-disabled','true');dby(yuk,nY.id,true);yuk.setAttribute('data-ipucu',nY.textContent)}
+    if(i===S.tas.niyetler.length-1){nA=h('span',{class:'sr',id:yid('na'),text:T('Zaten en altta.','Already at the bottom.')});asg.setAttribute('aria-disabled','true');dby(asg,nA.id,true);asg.setAttribute('data-ipucu',nA.textContent)}
     li.appendChild(h('div',{class:'cb-niyet-ust'},tut,ac,h('div',{class:'cb-niyet-d'},akt,yuk,asg,nY,nA)));
     var kHata=h('p',{class:'alan-hata'});
     kaydetAlan(y,ac,kHata);kaydetAlan(y+'.k',ac,kHata);
@@ -1064,6 +1092,10 @@ window.smcBotBasla=function(api){
       onayla(f(T('“{a}” cevabını sil?','Delete “{a}”?'),{a:n.ad||T('Adsız cevap','Untitled reply')}),T('Bu cevaba giden butonlar da kaldırılır.','Buttons that point to this reply are removed too.'),T('Sil','Delete'),function(){niyetSil(i)},btn);
     },{ik:'cop'})));
     li.appendChild(g);
+    /* Faz 6: açık cevap gövdesinde Esc gövdeyi kapatır, odak açma düğmesine döner (ckOdak.aciklik; yoksa yerel). */
+    var gKapat=function(){if(S.acik[n.k])ac.click()};
+    var O=window.ckOdak;if(O&&O.aciklik)O.aciklik(ac,g,{kapat:gKapat});
+    g.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented||(window.ckOdak&&window.ckOdak.aciklik))return;e.preventDefault();gKapat()});
     return li;
   }
   function niyetSil(i){
@@ -1475,7 +1507,7 @@ window.smcBotBasla=function(api){
     if(m.kaynak&&KAYNAK[m.kaynak])etiketler.appendChild(h('span',{class:'cb-kaynak cb-kaynak-'+m.kaynak,text:KAYNAK[m.kaynak]}));
     if(bot&&m.niyet)etiketler.appendChild(h('span',{class:'cb-eslesme',text:niyetAdi(m.niyet)+(m.puan!=null?' · '+Number(m.puan).toFixed(2):'')}));
     etiketler.appendChild(h('time',{datetime:(utc(m.created_at)||new Date()).toISOString(),text:zaman(m.created_at)}));
-    if(m.hata)etiketler.appendChild(h('span',{class:'cb-mesaj-hata',title:m.hata},ikon('uyari'),sr(f(T('İletilemedi: {h}','Not delivered: {h}'),{h:m.hata}))));
+    if(m.hata)etiketler.appendChild(h('button',{type:'button',class:'cb-mesaj-hata','data-ipucu':m.hata,'aria-label':f(T('İletilemedi: {h}','Not delivered: {h}'),{h:m.hata})},ikon('uyari')));
     var li=h('li',{class:'cb-mesaj '+(bot?'cb-mesaj-bot':'cb-mesaj-kul')},
       sr(bot?T('Bot: ','Bot: '):T('Ziyaretçi: ','Visitor: ')),
       h('p',{class:'cb-balon '+(bot?'cb-balon-bot':'cb-balon-kul'),text:m.metin||''}));
@@ -1735,7 +1767,7 @@ window.smcBotBasla=function(api){
         var url=b.hedef&&b.hedef.indexOf('url:')===0;
         if(url){r.appendChild(h('a',{class:'cb-tel-b',href:b.hedef.slice(4),target:'_blank',rel:'noopener noreferrer',text:b.etiket||b.hedef.slice(4)}));return}
         var x=h('button',{type:'button',class:'cb-tel-b',text:b.etiket||'…'});
-        if(!son){x.setAttribute('aria-disabled','true');dby(x,eskiN.id,true);x.title=eskiN.textContent}
+        if(!son){x.setAttribute('aria-disabled','true');dby(x,eskiN.id,true);x.setAttribute('data-ipucu',eskiN.textContent)}
         x.addEventListener('click',function(){if(S.testMesgul||x.getAttribute('aria-disabled')==='true')return;testGonder({buton:b.hedef},b.etiket||b.hedef)});
         r.appendChild(x);
       });

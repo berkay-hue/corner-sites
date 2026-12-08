@@ -73,10 +73,12 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f10", "studyo-kabuk.js": "f10", "hak-cip.js": "f10", "studyo-araclar.js": "f10", "studyo-araclar.css": "f8", "studyo-kurgu.js": "f9", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f9", "studyo-linkedin.js": "f10", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f12", "ust-hesap.js": "f10", "studyo-hesap.css": "f9",
-    "panel.css": "f10", "studyo-kuyruk.css": "f9", "studyo-linkedin.css": "f8", "theme.js": "f10", "smc-admin.css": "f9",
+    "studyo.css": "f11", "studyo-kabuk.js": "f11", "hak-cip.js": "f11", "studyo-araclar.js": "f10", "studyo-araclar.css": "f8", "studyo-kurgu.js": "f10", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo-blog.js": "f9", "studyo-linkedin.js": "f11", "smc-ses.js": "f8", "smc-ses-hazir.js": "ap9",
+    "smc-hesap.js": "f13", "ust-hesap.js": "f11", "studyo-hesap.css": "f9",
+    "panel.css": "f11", "studyo-kuyruk.css": "f10", "studyo-linkedin.css": "f8", "theme.js": "f11", "smc-admin.css": "f10",
+    "tokens.css": "f9", "studyo-auth.css": "f10", "smc-hesap.css": "f10", "chatbot.js": "f10", "chatbot.css": "f10", "cms.js": "f11", "seo-analiz.js": "f12",
+    "studyo-kuyruk.js": "f11", "studyo-video.css": "f9", "studyo-gorsel.css": "f10", "smc-admin.js": "a24", "smc-app.css": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -108,6 +110,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-linkedin.css"], 2);
   assert.equal(sayi["studyo-kuyruk.css"], 2);
   assert.equal(sayi["smc-admin.css"], 1);
+  assert.equal(sayi["tokens.css"], hepsi);
+  assert.equal(sayi["smc-app.css"], 5);
   /* JS içine gömülü sürümler HTML'dekiyle aynı: panel.js → panel.css, theme.js → panel.js (tek enjeksiyon, sürümlü) */
   const PANEL = oku("assets/panel.js"), TEMA = oku("assets/theme.js");
   assert.deepEqual(PANEL.match(/\/assets\/panel\.css[^'"]*/g), ["/assets/panel.css", "/assets/panel.css?v=" + beklenen["panel.css"]]);

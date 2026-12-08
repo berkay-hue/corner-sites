@@ -1,4 +1,4 @@
-/* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). ust-hesap.js boşta yükler (?v=f10); kısayol dinleyicisi orada hemen kurulur,
+/* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). ust-hesap.js boşta yükler (?v=f11); kısayol dinleyicisi orada hemen kurulur,
    palet yüklenmeden basılırsa window.smcPaletBekle (açan öğe) bırakılır, burada yüklenince açılır.
    Kabuk: yerel <dialog class="pal"> (üst katman, aria-labelledby) · input#pal-q (combobox, aria-activedescendant) ·
    ul#pal-ls (listbox; gruplar role=group + görünür başlık). Sayfalar raydan (aria-current → "Buradasınız"), ray yoksa
@@ -175,8 +175,11 @@ function ciz(){
 function gorunur(x){return !!(x&&x.isConnected&&x.getClientRects().length&&!x.closest('[hidden],[inert]'))}
 function odakGeri(){
   if(odaksiz){odaksiz=false;acan=null;return}
-  var h=gorunur(acan)&&acan!==d.body?acan:$('#hesap-dugme');acan=null;
-  if(gorunur(h))try{h.focus()}catch(e){}
+  var a=acan;acan=null;
+  if(gorunur(a)&&a!==d.body){try{a.focus()}catch(e){}if(d.activeElement===a)return}
+  /* açan yok olduysa (yeniden çizim, gizlenen menü): hesap düğmesi → menü düğmesi → h1/main yedeği; odak body'de kalmaz */
+  var O=window.ckOdak;if(O&&O.odakVer){O.odakVer(['#hesap-dugme','#pn-menu']);return}
+  var h=$('#hesap-dugme');if(gorunur(h))try{h.focus()}catch(e){}
 }
 function ac(o){
   kur();if(dlg.open)return;

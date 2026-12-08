@@ -3,7 +3,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:16px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:var(--s4)}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--w-400) var(--fs-16)/var(--lh-1-6) var(--govde);-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,ol,ul,fieldset,legend{margin:0;padding:0}
 ol,ul{list-style:none}
@@ -186,7 +186,7 @@ html:not(.js) .tema{display:none}
 .cikis p.ipucu,.cikis p.kvkk{color:var(--ink3)}
 .cikis p.alan-hata{color:var(--danger)}
 .cikis .btn{justify-self:auto}
-.onay input[aria-invalid="true"]{outline:none}
+.onay input[aria-invalid="true"]:not(:focus-visible){outline:none}
 .onay>span{font-size:var(--fs-15);line-height:var(--lh-1-45);padding:1px 0}
 
 /* Köprü: ajans kolu */

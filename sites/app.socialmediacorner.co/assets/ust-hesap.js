@@ -24,6 +24,188 @@ var MOCKHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pa
 var ORNEK=MOCKHOST&&/(^|&)oturum(=|&|$)/.test(location.hash.slice(1));
 var GIRIS=EN?'/en/hesap/login':'/hesap/giris';
 
+/* ---- Faz 6: ortak odak yardımcıları (window.ckOdak). Öteki betikler savunmalı çağırır (ust-hesap.js giriş/kayıt/404/yasal
+   sayfalarında yüklenmez): var O=window.ckOdak;O&&O.koru?O.koru(kok,ciz):ciz();
+   odakVer(adaylar,yedek=true)  ilk bağlı + görünür + etkin + inert dışı adaya odak; düğme/bağlantı değilse tabindex=-1 ve
+                                 preventScroll. Yedek sıra: h1[tabindex=-1] → main#icerik h1 → main#icerik. Öğe ya da null döner.
+   odakKayip(kap)               odak body'de, kopmuş/gizli öğede, bildirimde ya da yedek başlık/main'de (ya da kap'ta) mı?
+   onayDialog(o)                ck.onayla sarmalı (baslik, metin, tamam, iptal, tehlike, donus); kapanınca odak kaybolduysa donus'a.
+                                 ck yoksa konsol uyarısı + false (tarayıcı onay kutusuna düşmez).
+   sekmeKlavye(kok,{elle})      role=tablist gezici tabindex + ←/→/Home/End (kitin .ck-sekmeler'i hariç; kit kendisi yapar).
+   aciklik(tetik,panel,{kapat,acikMi})  aria-expanded açılır kutuyu Esc zincirine kaydeder; kaydı silen işlev döner.
+   koru(kok,ciz)                yeniden çizimden önce odak anahtarı alınır, sonra aynı anahtara / kökteki ilk öğeye / yedeğe döner.
+   ipucu(el,metin,{aciklama})   data-ipucu yazar, title kaldırır; adsız simge düğmeye aria-label, aciklama:true ise gizli açıklama.
+   Esc zinciri (tek dinleyici, pencere yakalama aşaması): ipucu → açık <dialog> (yerel) → kayıtlı açıklık (son açılan) →
+   kalıcı bildirim (kit kapatır) → çekmece (panel.js). Öteki Esc dinleyicileri e.defaultPrevented'a bakar. */
+var ODAK_YEDEK=['h1[tabindex="-1"]','main#icerik h1','main#icerik'];
+var DOGAL='a[href],button,input,select,textarea,summary';
+var ODAKLANIR='a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
+function cssKac(s){s=String(s);return window.CSS&&CSS.escape?CSS.escape(s):s.replace(/[\x22\\#.:\[\]()>+~*=^$|,\s]/g,'\\$&')}
+function sec1(s,k){try{return (k||d).querySelector(s)}catch(e){return null}}
+function secHepsi(s,k){try{return $$(s,k)}catch(e){return []}}
+function gorunurMu(x){return !!x&&x.nodeType===1&&x.isConnected&&!x.disabled&&x.getClientRects().length>0&&!(x.closest&&x.closest('[inert]'))}
+function odakla(x){var kap=!x.matches(DOGAL);if(kap&&!x.hasAttribute('tabindex'))x.tabIndex=-1;try{x.focus({preventScroll:kap})}catch(e){x.focus()}return d.activeElement===x}
+function odakVer(adaylar,yedek){
+  var l=[].concat(adaylar||[]);if(yedek!==false)l=l.concat(ODAK_YEDEK);
+  for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?sec1(l[i]):l[i];if(gorunurMu(x)&&odakla(x))return x}
+  return null;
+}
+function yedekteMi(a){return ODAK_YEDEK.some(function(s){try{return a.matches(s)}catch(e){return false}})}
+function odakKayip(kap){
+  var a=d.activeElement;
+  if(!a||a===d.body||a===root||!a.isConnected)return true;
+  if(a.closest&&a.closest('.ck-toast-bolge,.ck-toastlar'))return true;
+  if(yedekteMi(a))return true;
+  if(!gorunurMu(a))return true;
+  if(kap){try{if(typeof kap==='string'?a.matches(kap):a===kap)return true}catch(e){}}
+  return false;
+}
+function onayDialog(o){
+  o=o||{};var ck=window.ck;
+  if(!ck||typeof ck.onayla!=='function'){try{console.warn('ckOdak.onayDialog: ck.onayla yok')}catch(e){}return Promise.resolve(false)}
+  var donus=[].concat(o.donus||[]),a=d.activeElement,s={};
+  if(a&&a!==d.body)donus.push(a);
+  ['baslik','metin','tamam','iptal','tehlike'].forEach(function(k){if(o[k]!=null)s[k]=o[k]});
+  return ck.onayla(s).then(function(ok){
+    /* kit odağı close olayında geri verir; söz o olaydaki dinleyiciler arasında çözüldüğü için denetim bir tur sonra */
+    setTimeout(function(){if(odakKayip())odakVer(donus)},0);
+    return ok;
+  });
+}
+function sekmeKlavye(kok,o){
+  kok=kok||d;o=o||{};if(kok.__ckSekme)return;kok.__ckSekme=1;
+  function bizim(tl){return tl&&!tl.closest('.ck-sekmeler')&&(kok===d||kok.contains(tl))}
+  function liste(tl){return $$('[role="tab"]',tl).filter(function(t){return t.closest('[role="tablist"]')===tl&&!t.disabled&&t.getClientRects().length>0})}
+  function duzen(tl){var l=liste(tl),s=l.filter(function(t){return t.getAttribute('aria-selected')==='true'})[0]||l[0];l.forEach(function(t){t.tabIndex=t===s?0:-1})}
+  $$('[role="tablist"]',kok===d?d.body||d:kok).filter(bizim).forEach(duzen);
+  kok.addEventListener('keydown',function(e){
+    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+    var t=e.target&&e.target.closest&&e.target.closest('[role="tab"]'),tl=t&&t.closest('[role="tablist"]');if(!bizim(tl))return;
+    var l=liste(tl),i=l.indexOf(t),dk=tl.getAttribute('aria-orientation')==='vertical',j=-1;if(i<0)return;
+    if(e.key===(dk?'ArrowDown':'ArrowRight'))j=(i+1)%l.length;else if(e.key===(dk?'ArrowUp':'ArrowLeft'))j=(i-1+l.length)%l.length;
+    else if(e.key==='Home')j=0;else if(e.key==='End')j=l.length-1;
+    if(j<0)return;e.preventDefault();
+    l.forEach(function(x){x.tabIndex=x===l[j]?0:-1});l[j].focus();if(!o.elle)l[j].click();
+  });
+  kok.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[role="tab"]'),tl=t&&t.closest('[role="tablist"]');if(bizim(tl))setTimeout(function(){duzen(tl)},0)});
+}
+var ACIK=[];
+function aciklik(tetik,panel,o){
+  o=o||{};var k={tetik:tetik,id:tetik&&tetik.id,panel:panel,kapat:o.kapat,acikMi:o.acikMi};ACIK.push(k);
+  return function(){var i=ACIK.indexOf(k);if(i>=0)ACIK.splice(i,1)};
+}
+function kTetik(k){if(k.tetik&&k.tetik.isConnected)return k.tetik;var t=k.id&&d.getElementById(k.id);if(t)k.tetik=t;return t||null}
+function kPanel(k){return typeof k.panel==='string'?sec1(k.panel):k.panel}
+function kAcik(k){
+  if(typeof k.acikMi==='function')return !!k.acikMi();
+  var t=kTetik(k);if(t&&t.hasAttribute('aria-expanded'))return t.getAttribute('aria-expanded')==='true';
+  var p=kPanel(k);return !!(p&&p.isConnected&&!p.hidden&&p.getClientRects().length);
+}
+/* odak anahtarı: id > data-odak-anahtar > ilk data-* (kit/ipucu işaretleri hariç) > etiket + ilk sınıf + sıra */
+function anahtar(x,kok){
+  if(!x||x.nodeType!==1)return null;
+  if(x.id)return {s:'#'+cssKac(x.id)};
+  var oa=x.getAttribute('data-odak-anahtar');if(oa!=null)return {s:'[data-odak-anahtar="'+cssKac(oa)+'"]'};
+  var et=x.localName;
+  var a=[].slice.call(x.attributes).filter(function(n){return n.name.indexOf('data-')===0&&!/^data-(ck-|ipucu)/.test(n.name)})[0];
+  var s=a?et+'['+a.name+(a.value?'="'+cssKac(a.value)+'"':'')+']':et+(typeof x.className==='string'&&x.className.trim()?'.'+cssKac(x.className.trim().split(/\s+/)[0]):'');
+  return {s:s,i:secHepsi(s,kok).indexOf(x)};
+}
+function anahtarBul(k,kok){if(!k)return null;var l=secHepsi(k.s,kok);var x=k.i>=0?l[k.i]:null;return gorunurMu(x)?x:(l.filter(gorunurMu)[0]||null)}
+function odakYerinde(){var s=d.activeElement;return !!(s&&s!==d.body&&s!==root&&gorunurMu(s))}
+function koru(kok,ciz){
+  if(typeof kok==='string')kok=sec1(kok);
+  var a=d.activeElement,ic=!!(kok&&a&&a!==d.body&&kok.contains(a)),k=ic?anahtar(a,kok):null;
+  function geri(){
+    if(!ic||odakYerinde())return;
+    var h=anahtarBul(k,kok);
+    if(!h)h=$$(ODAKLANIR,kok).filter(gorunurMu)[0]||null;
+    if(!(h&&odakla(h)))odakVer([]);
+  }
+  var r=ciz();
+  if(r&&typeof r.then==='function')return r.then(function(v){geri();return v},function(e){geri();throw e});
+  geri();return r;
+}
+var ipSay=0;
+function ipucu(el,metin,o){
+  if(!el)return el;o=o||{};
+  if(metin==null||metin===''){el.removeAttribute('data-ipucu');return el}
+  metin=String(metin);el.setAttribute('data-ipucu',metin);el.removeAttribute('title');
+  var al=el.getAttribute('aria-label');
+  if(!al&&!el.getAttribute('aria-labelledby')&&!(el.textContent||'').trim()){el.setAttribute('aria-label',metin);return el}
+  if(o.aciklama&&al!==metin){
+    var id=el.getAttribute('data-ipucu-id'),sp=id&&d.getElementById(id);
+    if(!sp){id='ck-ip-'+(++ipSay).toString(36);sp=d.createElement('span');sp.className='sr';sp.id=id;el.setAttribute('data-ipucu-id',id);if(el.parentNode)el.parentNode.insertBefore(sp,el.nextSibling)}
+    sp.textContent=metin;
+    var db=(el.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(db.indexOf(id)<0){db.push(id);el.setAttribute('aria-describedby',db.join(' '))}
+  }
+  return el;
+}
+window.ckOdak={odakVer:odakVer,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
+
+/* Esc zinciri koordinatörü */
+var FARE=window.matchMedia?matchMedia('(hover:hover)'):{matches:false};
+function ipucuAcik(x){try{var c=getComputedStyle(x,'::after');return !!c.content&&c.content!=='none'&&c.content!=='normal'&&c.display!=='none'&&c.visibility!=='hidden'&&parseFloat(c.opacity)>0}catch(e){return false}}
+window.addEventListener('keydown',function(e){
+  if((e.key!=='Escape'&&e.key!=='Esc')||e.defaultPrevented||e.isComposing)return;
+  var a=d.activeElement;if(a===d.body||a===root)a=null;
+  if(a&&a.closest('.ck-ipucu-kap:not([data-gizle])'))return; /* kitin ipucu kutusu: kit gizler */
+  /* 1) görünür ipucu (odakta ya da fare üstünde): Esc yalnız onu gizler (WCAG 1.4.13) */
+  var ad=[];if(a&&a.matches('[data-ipucu]:not([data-ipucu-kapali])'))ad.push(a);
+  if(FARE.matches)ad=ad.concat(secHepsi('[data-ipucu]:hover:not([data-ipucu-kapali])').reverse());
+  var g=ad.filter(function(x){return !x.classList.contains('ck-yan__oge')&&ipucuAcik(x)})[0];
+  if(g){
+    g.setAttribute('data-ipucu-kapali','');
+    var ac=function(){g.removeAttribute('data-ipucu-kapali');g.removeEventListener('mouseleave',ac);g.removeEventListener('blur',ac)};
+    g.addEventListener('mouseleave',ac);g.addEventListener('blur',ac);
+    e.preventDefault();e.stopPropagation();return;
+  }
+  /* 2) açık <dialog>: Esc onundur (yerel cancel) */
+  if((a&&a.closest('dialog[open]'))||d.querySelector('dialog[open]'))return;
+  /* 3) kayıtlı açıklık: son kaydedilen açık olan kapanır, odak tetiğe (yeniden çizildiyse id ile bulunur) */
+  for(var i=ACIK.length-1;i>=0;i--){
+    var k=ACIK[i];if(!kAcik(k))continue;
+    var t=kTetik(k),p=kPanel(k),icte=!!(a&&((p&&p.contains&&p.contains(a))||a===t));
+    /* odak açıklığın dışındaki bir yazma alanındaysa Esc alanındır: uzaktaki açıklık kapanmaz */
+    if(!icte&&a&&a.matches('textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio])'))break;
+    e.preventDefault();e.stopPropagation();
+    try{if(typeof k.kapat==='function')k.kapat()}catch(x){}
+    if(icte||odakKayip()){if(!(t&&gorunurMu(t)&&odakla(t)))odakVer([])}
+    return;
+  }
+  /* 4) kalıcı bildirim (hata ya da eylemli): kit kapatır; çekmece aynı basışta kapanmasın */
+  if(sec1('.ck-toast-bolge .ck-toast--hata:not([data-cikis]),.ck-toast-bolge .ck-toast:not([data-cikis]) .ck-toast__eylem'))e.preventDefault();
+  /* 5) çekmece: panel.js kendi dinleyicisinde */
+},true);
+
+/* Yenileme sonrası odak: [data-odak-yenile] ya da bildirimdeki eylem ("Tekrar dene") yeniden çizimi tetikleyince odak body'ye
+   düşmesin. Tıklanan düğmenin (bildirimde: bildirimden önce odaktaki öğenin) anahtarı saklanır; 15 sn içinde odak kaybolursa
+   aynı anahtarlı ve aynı türden (ilk sınıf) öğeye, yoksa h1/main yedeğine preventScroll ile döner. */
+var yenileOdak=null,sonOdak=null;
+d.addEventListener('focusin',function(e){var t=e.target;if(t&&t.nodeType===1&&!t.closest('.ck-toast-bolge'))sonOdak=t},true);
+d.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest&&e.target.closest('button,a[href],[role="button"]');
+  if(!b){yenileOdak=null;return}
+  var o=null;
+  if(b.classList.contains('ck-toast__eylem'))o=sonOdak&&sonOdak.isConnected?sonOdak:null;
+  else if(b.hasAttribute('data-odak-yenile'))o=b;
+  else{yenileOdak=null;return}
+  yenileOdak={k:o?anahtar(o,d):null,c:o&&typeof o.className==='string'?o.className:'',t:Date.now()};
+},true);
+if(window.MutationObserver&&d.body)new MutationObserver(function(){
+  var p=yenileOdak;if(!p)return;
+  if(Date.now()-p.t>15000){yenileOdak=null;return}
+  var a=d.activeElement,bos=!odakYerinde(),bizde=!bos&&(a===p.odak||(p.yedek&&yedekteMi(a)));
+  if(!bos&&!bizde){if(p.odak)yenileOdak=null;return}
+  if(bizde&&p.tam)return;
+  var tur=function(c){return String(c||'').trim().split(/\s+/)[0]};
+  var l=p.k?secHepsi(p.k.s).filter(function(x){return gorunurMu(x)&&tur(x.className)===tur(p.c)}):[];
+  var tam=l.filter(function(x){return x.className===p.c})[0],h=tam||(bizde&&!p.yedek?null:l[0]);
+  if(h){if(odakla(h)){p.odak=h;p.yedek=false;p.tam=!!tam}return}
+  if(!bos)return;
+  var y=odakVer([]);if(y){p.odak=y;p.yedek=true}
+}).observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+
 /* ---- oturum deposu (smc-hesap.js ile aynı anahtar ve kural) ---- */
 function depo(k){try{return k==='l'?window.localStorage:window.sessionStorage}catch(e){return null}}
 function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&s.getItem('smc-oturum');if(v&&TOKEN_RE.test(v)){r=v;return true}}catch(e){}return false});return r}
@@ -76,7 +258,7 @@ function menuKur(){
     else if(e.key==='ArrowUp'){e.preventDefault();ac(true,'son')}
   });
   d.addEventListener('click',function(e){if(!m.hidden&&!m.contains(e.target)&&!b.contains(e.target))ac(false,false)});
-  d.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){e.preventDefault();ac(false,false);b.focus()}});
+  aciklik(b,m,{kapat:function(){ac(false,false)},acikMi:function(){return !m.hidden}}); /* Esc: zincir koordinatörü kapatır, odak düğmeye */
   m.addEventListener('keydown',function(e){
     if(e.defaultPrevented)return; /* tema seçici (radiogroup) okları kendisi işler */
     var o=ogeler(),i=o.indexOf(d.activeElement);if(!o.length)return;
@@ -234,7 +416,7 @@ var palYuk=false;
 function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok) */
-  import('/assets/palet.js?v=f10').catch(function(){palYuk=false;window.smcPaletBekle=null});
+  import('/assets/palet.js?v=f11').catch(function(){palYuk=false;window.smcPaletBekle=null});
 }
 function paletAc(o){
   if(window.smcPalet){window.smcPalet.ac(o);return}
