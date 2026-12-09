@@ -24,6 +24,8 @@ vidSureBak:vidSureBak,vidSnParam:vidSnParam,vidGecerli:vidGecerli,vidKirpilir:vi
 kayitZamanla:kayitZamanla,zamanda:zamanda,ozetYaz:ozetYaz,get STOK_ONB(){return STOK_ONB}};
 var KS=S.kurguSes(ctx),KE=S.kurguEk(ctx);
 ctx.KS=KS;ctx.KE=KE;
+/* 09.12: video yayınla/paylaş kartı (studyo-kurgu-yayin.js) aynı ctx'i köprüden okur; davranış değişmez */
+ctx.kok=kok;S.kurguKopru=ctx;
 var ridGecerli=KS.ridGecerli,sesCtx=KS.sesCtx,sesDur=KS.sesDur,sesDur2=KS.sesDur2,sesHakBilgi=KS.sesHakBilgi,sesKartKur=KS.sesKartKur,sesOto=KS.sesOto,sesTampon=KS.sesTampon,
 sesVarsayilan=KS.sesVarsayilan,sesYaz=KS.sesYaz,seslerAl=KS.seslerAl;
 var aktarKur=KE.aktarKur,markaKur=KE.markaKur,ornekKur=KE.ornekKur,sil=KE.sil,sure=KE.sure,tasi=KE.tasi,vidSekmeVar=KE.vidSekmeVar,yerelBirak=KE.yerelBirak;

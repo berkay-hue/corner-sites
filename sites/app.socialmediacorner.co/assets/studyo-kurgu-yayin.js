@@ -1,0 +1,483 @@
+/* Stüdyo · Video "Yayınla / Paylaş" kartı (09.12). Yalnız /video ve /en/video: studyo-kurgu.js'in köprüsünü (S.kurguKopru)
+   okur, taslak varken önizleme + eylem satırının hemen altına kart kurar (taslak yokken .kr yok, kart da yok).
+   Akış: video tarayıcıda üretilir (M.exportVideo, LinkedIn'e ekle ile aynı yol) → POST /publish/media (ham video) →
+   her kanal için iş açılır (POST /publish/jobs) → onaya gönderilir (submit) → seçilen saate onaylanır (approve).
+   Yedek yol: medya yükleme kapalıysa (media_upload:false ya da 503 not_ready) video indirilir, medyasız taslak eklenir
+   (onay yok). TikTok alanları yayın kuyruğundaki kalıpla aynı (gizlilik varsayılansız, etkileşimler kapalı başlar).
+   Satır içi stil ve innerHTML yok; dış adres yalnız TikTok koşul sayfaları. */
+(function(){'use strict';
+var S=window.Studyo,c=S&&S.kurguKopru;if(!c||!c.VID||!c.kok)return;
+var T=c.T,el=c.el,d=c.d,EN=c.EN,kok=c.kok;
+var mt=d.querySelector('meta[name="api-base"]');
+var API=((mt&&mt.getAttribute('content'))||'').trim().replace(/\/+$/,'');
+var PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro',BAGLA=EN?'/en/hesap/connections':'/hesap/baglantilar',KUYRUK=EN?'/en/publish-queue':'/yayin-kuyrugu';
+var MAX=25000000,UZ=2200,GECIKME=2*60000,UZAK=180*86400000,ERKEN=5*60000;
+/* Yüklenen video sunucuda 7 gün saklanır (publish-media.js MEDIA_TTL); onay en geç 6 gün ileriye (MEDIA_PLAN_DAYS) */
+var MEDYA_GUN=6,UZAK_MEDYA=MEDYA_GUN*86400000;
+var PL=[{k:'ig_reels',p:'instagram',f:'reels',ad:T('Instagram Reels','Instagram Reels')},
+  {k:'ig_story',p:'instagram',f:'story',ad:T('Instagram Hikâye','Instagram Story')},
+  {k:'tiktok',p:'tiktok',f:null,ad:'TikTok'}];
+/* TikTok Direct Post incelemesi sürerken yalnız "Sadece ben" (studyo-kuyruk.js TT_DENETIMSIZ ile aynı) */
+var TT_DENETIMSIZ=true;
+var TT_GIZLILIK={PUBLIC_TO_EVERYONE:T('Herkes','Everyone'),MUTUAL_FOLLOW_FRIENDS:T('Arkadaşlar (karşılıklı takip)','Friends (mutual followers)'),
+  FOLLOWER_OF_CREATOR:T('Takipçiler','Followers'),SELF_ONLY:T('Sadece ben','Only me')};
+var TT_MUZIK='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en',TT_BC='https://www.tiktok.com/legal/page/global/bc-policy/en';
+var WEBM=T('Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm','Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari');
+var YEDEK=T('Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
+  'Direct video upload is opening soon. For now the video was downloaded and the draft was added to the queue; put the video at a public link, add it in the queue and approve.');
+
+/* ---- oturum + API (studyo-kuyruk.js ile aynı kalıp) ---- */
+function oturum(){
+  var depolar=[];try{depolar.push(window.sessionStorage)}catch(_o){}try{depolar.push(window.localStorage)}catch(_o){}
+  for(var i=0;i<depolar.length;i++){
+    var v=null;try{v=depolar[i]&&depolar[i].getItem('smc-oturum')}catch(_o){v=null}
+    if(!v)continue;var t=v;
+    if(v.charAt(0)==='{'){try{t=JSON.parse(v).token}catch(_o){t=null}}
+    if(typeof t==='string'&&/^[A-Za-z0-9_-]{43}$/.test(t))return t;
+  }
+  return null;
+}
+function rastgeleRid(){
+  var b=new Uint8Array(16);crypto.getRandomValues(b);var s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function cevapOku(r){
+  return r.text().then(function(tx){var v=null;try{v=tx?JSON.parse(tx):null}catch(_j){v=null}
+    if(!v||typeof v!=='object')v={ok:false,error:r.ok?'json':'server'};return {status:r.status,data:v}});
+}
+function ag(){return {status:0,data:{ok:false,error:'network'}}}
+function api(method,yol,govde){
+  if(!API)return Promise.resolve(ag());
+  var t=oturum();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
+  var opt={method:method,headers:{Authorization:'Bearer '+t},credentials:'omit',cache:'no-store'};
+  if(method!=='GET'){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(govde||{})}
+  return fetch(API+yol,opt).then(cevapOku,ag);
+}
+/* Ham video gövdesi: Content-Type video/mp4|webm; Content-Length tarayıcıdan (Blob) */
+function medyaYukle(blob,ext){
+  if(!API)return Promise.resolve(ag());
+  var t=oturum();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
+  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'video/'+ext},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
+}
+function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
+var HATA={
+  not_found:T('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.','This post was not found. It may have been removed or belong to another account.'),
+  state:T('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.','The status of this post changed in the meantime. Refresh to see the current version.'),
+  limit:T('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.','The queue can hold at most 100 open posts. Publish or cancel some first.'),
+  rid:T('Bu istek daha önce kullanıldı. Formu yeniden açıp tekrar dene.','This request was already used. Reopen the form and try again.'),
+  duplicate:T('Bu metin bu hesapta zaten planlı ya da yayınlanmış.','This text is already scheduled or published on this account.'),
+  not_connected:T('Bu kanal için bağlı hesap yok. Önce hesabını bağla.','No account is connected for this channel. Connect your account first.'),
+  body:T('Gönderi metni boş olamaz.','The post text cannot be empty.'),
+  too_long:T('Metin bu kanal için çok uzun.','The text is too long for this channel.'),
+  media_url:T('Görsel ya da video bağlantısı geçersiz ya da eksik. Instagram için https ile başlayan herkese açık bir bağlantı gerekli.','The image or video link is invalid or missing. Instagram needs a public link that starts with https.'),
+  media_type:T('Bu video türü bu kanalda desteklenmiyor. MP4 ya da WebM gerekli.','This video type is not supported on this channel. MP4 or WebM is required.'),
+  tt_opts:T('TikTok paylaşım ayarları eksik: kimlerin görebileceğini seç, sonra onayla.','TikTok posting settings are missing: choose who can view the post, then approve.'),
+  tt_branded_private:T('Markalı içerik (ücretli ortaklık) "Sadece ben" ile paylaşılamaz; başka bir görünürlük seç.','Branded content (paid partnership) cannot be posted as "Only me"; choose another visibility.'),
+  platform_opts:T('TikTok paylaşım ayarları geçersiz. Ayarları yeniden seç.','The TikTok posting settings are invalid. Choose the settings again.'),
+  ig_opts:T('Instagram biçimi geçersiz. Gönderi, Reels, Hikâye ya da Karusel seç.','The Instagram format is invalid. Choose Post, Reels, Story or Carousel.'),
+  tt_cannot_post_now:T('TikTok bu hesabın şu an paylaşım yapmasına izin vermiyor (günlük sınır). Biraz sonra yeniden dene.','TikTok is not letting this account post right now (daily limit). Try again later.'),
+  run_at:T('Gün ve saat geçmiş ya da 180 günden uzak. Yeni bir gün ve saat seç.','The day and time is in the past or more than 180 days away. Pick a new day and time.'),
+  run_at_media:T('Gün ve saat geçmiş ya da '+MEDYA_GUN+' günden uzak (yüklenen video 7 gün saklanır). Yeni bir gün ve saat seç.','The day and time is in the past or more than '+MEDYA_GUN+' days away (uploaded videos are kept for 7 days). Pick a new day and time.'),
+  platform:T('Bu kanal şu an kullanılamıyor.','This channel is not available right now.'),
+  auth:T('Oturumun kapanmış. Yeniden giriş yap.','Your session has ended. Sign in again.'),
+  not_ready:T('Otomatik yayın henüz açık değil.','Automatic publishing is not open yet.'),
+  plan_required:T('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.','Auto-sharing is on the Pro plan. Upgrade your plan, then try again.'),
+  reconnect_required:T('Bu hesabın paylaşım izni yok. Hesabı yeniden bağla.','This account has no posting permission. Reconnect the account.'),
+  network:T('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.','Could not connect. Check your connection and try again.'),
+  email_unverified:c.DOGRULA,
+  /* POST /publish/media */
+  size:T('Video 25 MB’tan büyük. Daha kısa bir video dene ya da indirip kuyrukta bağlantıyla ekle.','The video is larger than 25 MB. Try a shorter video, or download it and add it by link in the queue.'),
+  length:T('Video boyutu okunamadı. Sayfayı yenileyip yeniden dene.','The video size could not be read. Refresh the page and try again.'),
+  rate:T('Bugünkü 20 video yükleme hakkın doldu. Yarın yeniden dene ya da videoyu indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 video uploads. Try again tomorrow, or download the video and add it by link in the queue.'),
+  empty:T('Video boş üretildi. Yeniden dene.','The video came out empty. Try again.')
+};
+function hataMetni(kod,durum){
+  var t=HATA[kod]||T('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again in a moment.'),H=window.ckHata;
+  if(H&&H.metinKod&&!HATA[kod]&&durum===429)return H.metinKod(429,t);
+  return H&&H.metin&&!HATA[kod]&&durum>=500?H.metin(durum,t):t;
+}
+/* Hataya göre yol bağlantısı (Pro / hesap bağla / hesap / giriş) */
+function yolBag(kod){
+  var h=null,m=null;
+  if(kod==='plan_required'){h=PRO_BAG;m=T('Pro’ya geç','Upgrade to Pro')}
+  else if(kod==='not_connected'||kod==='not_found'||kod==='reconnect_required'){h=BAGLA;m=T('Hesap bağla','Connect account')}
+  else if(kod==='email_unverified'){h=c.hesapYolu();m=T('Hesap sayfası','Account page')}
+  else if(kod==='auth'){h=c.girisYol();m=T('Giriş yap','Sign in')}
+  if(!h)return null;
+  var a=el('a','kr-yy-bag',m);a.href=h;return a;
+}
+function kuyrukBag(m){var a=el('a','kr-yy-bag',m||T('Yayın kuyruğunda gör','See it in the publish queue'));a.href=KUYRUK;return a}
+function uzunluk(s){return Array.from(String(s||'')).length}
+function p2(n){return (n<10?'0':'')+n}
+function yerelDeger(ms){var t=new Date(ms);return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())+'T'+p2(t.getHours())+':'+p2(t.getMinutes())}
+function yerelOku(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v||''));if(!m)return NaN;
+  return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
+}
+function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_t){return new Date(ms).toISOString()}}
+
+/* ---- kanal listesi (sayfa başına bir kez; "Tekrar dene" yeniler) ---- */
+var listeP=null;
+function listeAl(yeni){if(!listeP||yeni)listeP=api('GET','/publish/jobs');return listeP}
+var ttP=null;
+function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(function(y){if(!(y.data&&y.data.ok))ttP=null;return y});return ttP}
+
+var sayac=0,ackEsitle=null;
+function kur(){
+  var st=c.st,R=c.R;
+  if(!st||!c.M||!R||!R.eylem||!R.sahneK||!R.eylem.isConnected)return;
+  if(R.sahneK.querySelector('.kr-yayin'))return;
+  kartKur(R);
+}
+
+function kartKur(R){
+  var n=++sayac,on='kr-yy'+n+'-';
+  var k=el('section','kr-yayin');k.setAttribute('aria-labelledby',on+'h');
+  var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';k.appendChild(h);
+  k.appendChild(el('p','ipucu kr-yy-giris',T('Videoyu üret, yükle ve seçtiğin kanallarda seçtiğin saatte paylaşılmak üzere yayın kuyruğuna al.','Render the video, upload it and queue it to be posted on the channels you pick, at the time you pick.')));
+  var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));k.appendChild(bekleP);
+  var form=el('div','kr-yy-form');form.hidden=true;k.appendChild(form);
+  var hata=el('p','alan-hata kr-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;
+  var cikti=el('div','not kr-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;
+  R.eylem.parentNode.insertBefore(k,R.eylem.nextSibling);
+
+  var ui={kanal:{},ilk:null},liste=null,is=false,ackElle=false,ttMax=0;
+
+  /* kanallar */
+  var kf=el('fieldset','cipler kr-yy-kanal');kf.appendChild(el('legend',null,T('Kanallar','Channels')));
+  var ks=el('div','cip-sira');kf.appendChild(ks);
+  var webmP=el('p','ipucu kr-yy-webm',WEBM);webmP.hidden=true;kf.appendChild(webmP);
+  var bosP=el('p','ipucu',T('Bu hesapta video paylaşılabilecek açık kanal yok.','There is no open channel for video posting on this account.'));bosP.hidden=true;kf.appendChild(bosP);
+  form.appendChild(kf);
+  /* zaman */
+  var zf=el('fieldset','cipler kr-yy-zaman');zf.appendChild(el('legend',null,T('Ne zaman?','When?')));
+  var zs=el('div','cip-sira');zf.appendChild(zs);
+  function radyo(deger,metin,secili){var s=el('span','cip'),i=el('input');i.type='radio';i.name=on+'zaman';i.value=deger;i.id=on+'z-'+deger;i.checked=!!secili;
+    var l=el('label',null,metin);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);zs.appendChild(s);return i}
+  var zHemen=radyo('hemen',T('Hemen','Now'),true),zPlan=radyo('plan',T('Planla','Schedule'),false);
+  var tk=el('div','alan-k kr-yy-tarih');tk.hidden=true;
+  var tl=el('label',null,T('Gün ve saat','Day and time'));var ti=el('input','st-girdi');ti.type='datetime-local';ti.id=on+'tarih';tl.htmlFor=ti.id;
+  var tip=el('p','ipucu');tip.id=on+'tarih-ip';
+  ti.setAttribute('aria-describedby',tip.id);tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);zf.appendChild(tk);
+  var hemenP=el('p','ipucu',T('Hemen: yaklaşık 2 dakika içinde paylaşılır.','Now: posted in about 2 minutes.'));zf.appendChild(hemenP);
+  form.appendChild(zf);
+  /* açıklama */
+  var ak=el('div','alan-k kr-yy-ack');
+  var al=el('label',null,T('Açıklama','Caption'));var ta=el('textarea','st-girdi');ta.id=on+'ack';ta.rows=5;al.htmlFor=ta.id;
+  ta.value=String((c.st&&c.st.aciklama)||'');
+  var asr=el('div','kr-yy-say-sira');var hikP=el('p','ipucu kr-yy-hik',T('Hikâyede açıklama görünmez','The caption is not shown in a Story'));hikP.hidden=true;
+  var say=el('span','sayac');say.id=on+'ack-say';ta.setAttribute('aria-describedby',say.id);
+  asr.appendChild(hikP);asr.appendChild(say);ak.appendChild(al);ak.appendChild(ta);ak.appendChild(asr);form.appendChild(ak);
+  function sayYaz(){var u=uzunluk(ta.value);say.textContent=u+' / '+UZ;say.classList.toggle('sayac-uyari',u>UZ)}
+  ta.addEventListener('input',function(){ackElle=true;sayYaz()});
+  /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
+  ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){ta.value=t.value;sayYaz()}};
+  sayYaz();
+
+  /* TikTok */
+  var tf=el('fieldset','secim-grup kr-yy-tt');tf.hidden=true;tf.appendChild(el('legend',null,T('TikTok ayarları','TikTok settings')));
+  if(TT_DENETIMSIZ)tf.appendChild(el('p','bildirim kr-yy-tt-bilgi',T('TikTok onayı bekleniyor: şimdilik yalnız "Sadece ben" paylaşılabilir; TikTok hesabı gizli olmalı.','Waiting for TikTok approval: for now only "Only me" can be posted, and the TikTok account must be private.')));
+  var ttKim=el('div','kr-yy-tt-kim');tf.appendChild(ttKim);
+  var gk=el('div','alan-k');var gl=el('label',null,T('Bu videoyu kimler görebilir?','Who can view this video?'));
+  var gs=el('select','st-girdi');gs.id=on+'tt-gz';gl.htmlFor=gs.id;
+  var gip=el('p','ipucu',T('TikTok kuralı gereği varsayılan yok; her gönderi için sen seçersin.','TikTok requires you to choose this for every post; there is no default.'));gip.id=on+'tt-gz-ip';gs.setAttribute('aria-describedby',gip.id);
+  gk.appendChild(gl);gk.appendChild(gs);gk.appendChild(gip);tf.appendChild(gk);
+  function gsYaz(liste2){
+    var once=gs.value;while(gs.firstChild)gs.removeChild(gs.firstChild);
+    var o0=el('option',null,T('Seç…','Choose…'));o0.value='';gs.appendChild(o0);
+    liste2.forEach(function(v){if(typeof v!=='string')return;var o=el('option',null,TT_GIZLILIK[v]||v);o.value=v;gs.appendChild(o)});
+    gs.value=liste2.indexOf(once)>=0?once:'';
+  }
+  gsYaz([]);
+  function onay(metin,secili){var l=el('label','onay'),i=el('input');i.type='checkbox';i.checked=!!secili;l.appendChild(i);l.appendChild(el('span',null,metin));return {l:l,k:i}}
+  var ef=el('fieldset','cipler kr-yy-tt-iz');ef.appendChild(el('legend',null,T('Kullanıcılar ne yapabilir?','Allow users to')));
+  var ttYorum=onay(T('Yorumlara izin ver','Allow comments')),ttDuet=onay(T('Duet\'e izin ver','Allow Duet')),ttStitch=onay(T('Stitch\'e izin ver','Allow Stitch'));
+  [ttYorum,ttDuet,ttStitch].forEach(function(x){ef.appendChild(x.l)});
+  var izNot=el('p','ipucu',T('TikTok hesap ayarlarında kapalı olan izinler burada açılamaz.','Interactions turned off in the TikTok account settings cannot be turned on here.'));izNot.hidden=true;ef.appendChild(izNot);
+  tf.appendChild(ef);
+  var mf=el('fieldset','cipler kr-yy-tt-marka');mf.appendChild(el('legend',null,T('İçerik açıklaması','Disclose video content')));
+  var ttMarka=onay(T('Bu video bir markayı, ürünü ya da hizmeti tanıtıyor','This video promotes a brand, product or service'));mf.appendChild(ttMarka.l);
+  var malt=el('div','kr-yy-tt-alt');malt.hidden=true;
+  var ttKendi=onay(T('Kendi markam: video "Tanıtım içeriği" etiketiyle yayınlanır','Your brand: the video is labeled "Promotional content"'));
+  var ttUcretli=onay(T('Markalı içerik: video "Ücretli ortaklık" etiketiyle yayınlanır','Branded content: the video is labeled "Paid partnership"'));
+  malt.appendChild(ttKendi.l);malt.appendChild(ttUcretli.l);mf.appendChild(malt);
+  var markaNot=el('p','ipucu');markaNot.hidden=true;mf.appendChild(markaNot);tf.appendChild(mf);
+  var ttYz=onay(T('Yapay zekâyla üretildi (TikTok "Yapay zekâ ile üretildi" etiketi ekler)','Made with AI (TikTok adds an "AI-generated" label)'),true);tf.appendChild(ttYz.l);
+  var sureNot=el('p','ipucu');sureNot.hidden=true;tf.appendChild(sureNot);
+  var rizaP=el('p','ipucu kr-yy-riza');tf.appendChild(rizaP);
+  tf.appendChild(el('p','ipucu',T('Onaylanınca video seçtiğin saatte TikTok\'a yüklenir; TikTok videoyu işlediği için paylaşım birkaç dakika sürebilir.','Once approved, the video is uploaded to TikTok at the time you picked; posting can take a few minutes while TikTok processes the video.')));
+  form.appendChild(tf);
+  function disBag(href,metin){var a=el('a','kr-yy-bag',metin);a.href=href;a.target='_blank';a.rel='noopener';return a}
+  function rizaYaz(){
+    while(rizaP.firstChild)rizaP.removeChild(rizaP.firstChild);
+    var bc=ttMarka.k.checked&&ttUcretli.k.checked,mz=disBag(TT_MUZIK,T('Müzik Kullanım Onayı','Music Usage Confirmation'));
+    rizaP.appendChild(d.createTextNode(T('Gönderiyi onaylayarak TikTok\'un ','By approving the post, you agree to TikTok\'s ')));
+    if(bc){rizaP.appendChild(disBag(TT_BC,T('Markalı İçerik Politikası','Branded Content Policy')));rizaP.appendChild(d.createTextNode(T(' ve ',' and ')))}
+    rizaP.appendChild(mz);rizaP.appendChild(d.createTextNode(T(' koşullarını kabul edersin.','.')));
+  }
+  function ttKilit(){
+    var marka=ttMarka.k.checked,self=gs.value==='SELF_ONLY';
+    malt.hidden=!marka;
+    if(!marka){ttKendi.k.checked=false;ttUcretli.k.checked=false}
+    var so=gs.querySelector('option[value="SELF_ONLY"]');if(so)so.disabled=marka&&ttUcretli.k.checked;
+    ttUcretli.k.disabled=self;if(self)ttUcretli.k.checked=false;
+    var m='';
+    if(marka&&self)m=T('Markalı içerik "Sadece ben" görünürlüğüyle paylaşılamaz; bunun için başka bir görünürlük seç.','Branded content cannot be posted as "Only me"; choose another visibility for it.');
+    else if(marka&&ttUcretli.k.checked)m=T('Video "Ücretli ortaklık" etiketiyle yayınlanır.','The video is labeled "Paid partnership".');
+    else if(marka&&ttKendi.k.checked)m=T('Video "Tanıtım içeriği" etiketiyle yayınlanır.','The video is labeled "Promotional content".');
+    else if(marka)m=T('Seçeneklerden en az birini işaretle.','Tick at least one of the options.');
+    markaNot.textContent=m;markaNot.hidden=!m;rizaYaz();
+  }
+  [ttMarka.k,ttKendi.k,ttUcretli.k].forEach(function(x){x.addEventListener('change',ttKilit)});gs.addEventListener('change',ttKilit);
+  ttKilit();
+  function ttSureYaz(){
+    var sn=c.st?Number(c.st.toplam)||0:0;
+    if(ttMax>0){sureNot.hidden=false;
+      sureNot.textContent=ttMax%60===0&&ttMax>=60?T('Bu hesap en çok '+(ttMax/60)+' dakikalık video paylaşabilir.','This account can post videos up to '+(ttMax/60)+' minutes long.')
+        :T('Bu hesap en çok '+ttMax+' saniyelik video paylaşabilir.','This account can post videos up to '+ttMax+' seconds long.');
+      if(sn>ttMax)sureNot.textContent+=' '+T('Bu video '+c.sureSoz(sn)+'; kısalt ya da TikTok\'u seçme.','This video is '+c.sureSoz(sn)+'; shorten it or leave TikTok unselected.');
+    }else sureNot.hidden=true;
+  }
+  var ttTur=0;
+  function ttYukle(yeni){
+    var my=++ttTur;while(ttKim.firstChild)ttKim.removeChild(ttKim.firstChild);
+    ttKim.appendChild(el('p','ipucu',T('TikTok hesabı okunuyor…','Reading the TikTok account…')));
+    ttAl(yeni).then(function(y){
+      if(my!==ttTur||!k.isConnected)return;
+      while(ttKim.firstChild)ttKim.removeChild(ttKim.firstChild);
+      var v=y.data;
+      if(!v||!v.ok||!v.creator){
+        var kod=hataKodu(y),bag=kod==='not_found'||kod==='not_connected'||kod==='reconnect_required';
+        var tx=kod==='not_found'||kod==='not_connected'?T('Bağlı TikTok hesabı yok. Önce TikTok hesabını bağla.','No TikTok account is connected. Connect your TikTok account first.')
+          :kod==='reconnect_required'?T('TikTok hesabının paylaşım izni yok. Bağlı hesaplar\'da TikTok kartındaki "Paylaşım izni ver" ile izin ver.','Your TikTok account has no posting permission. Use "Allow posting" on the TikTok card in Connected accounts.')
+          :kod==='platform'||kod==='plan_required'||kod==='auth'||kod==='tt_cannot_post_now'?hataMetni(kod,y.status)
+          :T('TikTok hesap bilgisi şu an alınamadı. Yeniden dene.','The TikTok account details could not be loaded right now. Try again.');
+        var p=el('p','not not-uyari kr-yy-tt-hata');p.appendChild(d.createTextNode(tx+' '));
+        if(bag){var a=el('a','kr-yy-bag',T('Bağlı hesaplar','Connected accounts'));a.href=BAGLA;p.appendChild(a)}
+        else if(yolBag(kod))p.appendChild(yolBag(kod));
+        else if(kod!=='platform'){var b=el('button','btn btn-metin kr-yy-tekrar',T('Tekrar dene','Try again'));b.type='button';b.addEventListener('click',function(){ttYukle(true)});p.appendChild(b)}
+        ttKim.appendChild(p);return;
+      }
+      var cr=v.creator,hp=el('p','kr-yy-tt-hesap');
+      hp.appendChild(d.createTextNode(T('Paylaşılacak TikTok hesabı: ','Posting to TikTok account: ')));
+      hp.appendChild(el('strong',null,String(cr.nickname||cr.username||'')));
+      if(cr.username)hp.appendChild(d.createTextNode(' (@'+cr.username+')'));
+      ttKim.appendChild(hp);
+      gsYaz(Array.isArray(v.privacy_options)?v.privacy_options:[]);
+      gip.textContent=v.only_self?T('TikTok hesabın gizli: video yalnız "Sadece ben" görünürlüğüyle paylaşılabilir.','Your TikTok account is private: the video can only be posted as "Only me".')
+        :T('TikTok kuralı gereği varsayılan yok; her gönderi için sen seçersin.','TikTok requires you to choose this for every post; there is no default.');
+      var kilitli=false;
+      [[ttYorum,v.comment_disabled],[ttDuet,v.duet_disabled],[ttStitch,v.stitch_disabled]].forEach(function(x){x[0].k.disabled=!!x[1];if(x[1]){x[0].k.checked=false;kilitli=true}});
+      izNot.hidden=!kilitli;
+      var mx=Number(v.max_duration_sec);ttMax=mx>0?mx:0;ttSureYaz();ttKilit();
+    });
+  }
+  function ttAyar(){
+    var marka=ttMarka.k.checked;
+    return {privacy_level:gs.value||null,disable_comment:!ttYorum.k.checked,disable_duet:!ttDuet.k.checked,disable_stitch:!ttStitch.k.checked,
+      brand_organic_toggle:marka&&ttKendi.k.checked,brand_content_toggle:marka&&ttUcretli.k.checked,is_aigc:ttYz.k.checked,
+      duration_sec:Math.max(0.1,Math.round((Number(c.st&&c.st.toplam)||0)*10)/10)};
+  }
+
+  form.appendChild(hata);
+  var ey=el('div','kr-yy-eylem');
+  var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
+  ey.appendChild(gb);form.appendChild(ey);
+  k.appendChild(cikti);
+
+  function secili(){return PL.filter(function(p){var i=ui.kanal[p.k];return i&&i.checked&&!i.disabled})}
+  function taslakMi(){return !!liste&&!liste.media_upload}
+  /* planlama sınırı: video yüklenecekse 6 gün (sunucuda 7 gün saklanır), taslak yolunda 180 gün */
+  function uzak(){return taslakMi()?UZAK:UZAK_MEDYA}
+  function sinirYaz(){
+    tip.textContent=taslakMi()?T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 180 gün içinde.','Time is in this device’s time zone. At least 5 minutes from now, at most 180 days ahead.')
+      :T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen video 7 gün saklanır).','Time is in this device’s time zone. At least 5 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days).');
+    if(zPlan.checked){ti.min=yerelDeger(Date.now()+ERKEN);ti.max=yerelDeger(Date.now()+uzak()-60000)}
+  }
+  function etiketYaz(){
+    var sp=gb.querySelector('span'),m=taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
+    if(sp)sp.textContent=m;
+  }
+  function durumYaz(){
+    var s=secili(),yalnizHik=s.length>0&&s.every(function(p){return p.f==='story'}),hik=s.some(function(p){return p.f==='story'});
+    hikP.hidden=!hik;ta.disabled=false;ak.classList.toggle('kr-yy-soluk',yalnizHik);
+    var tt=s.some(function(p){return p.p==='tiktok'});tf.hidden=!tt;if(tt)ttYukle(false);
+    tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
+    sinirYaz();if(zPlan.checked&&!ti.value)ti.value=yerelDeger(Date.now()+60*60000);
+    etiketYaz();
+  }
+  [zHemen,zPlan].forEach(function(x){x.addEventListener('change',durumYaz)});
+  function hataYaz(m,odak){hata.textContent=m||'';hata.hidden=!m;if(m&&odak&&odak.focus)odak.focus()}
+  /* sonuç alanı: [metin, düğüm…] */
+  function ciktiYaz(parcalar,tur){
+    while(cikti.firstChild)cikti.removeChild(cikti.firstChild);
+    cikti.className='not kr-yy-cikti'+(tur?' not-'+tur:'');
+    (parcalar||[]).forEach(function(x){if(x==null)return;cikti.appendChild(typeof x==='string'?d.createTextNode(x):x)});
+  }
+  function igKapat(){
+    PL.forEach(function(p){if(p.p!=='instagram'||!ui.kanal[p.k])return;var i=ui.kanal[p.k];i.checked=false;i.disabled=true;i.parentNode.classList.add('cip-kapali')});
+    webmP.hidden=false;
+  }
+  function kanallarKur(v){
+    var acik=Array.isArray(v.platforms)?v.platforms:[],video=Array.isArray(v.media_types)?v.media_types.indexOf('video')>=0:false;
+    var fmt=null;try{fmt=c.M.videoFormat()}catch(_f){fmt=null}
+    PL.forEach(function(p){
+      if(acik.indexOf(p.p)<0)return;
+      if(p.p==='instagram'&&!video)return;
+      var s=el('span','cip'),i=el('input');i.type='checkbox';i.id=on+'k-'+p.k;i.value=p.k;i.checked=p.k==='ig_reels';
+      var l=el('label',null,p.ad);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);ks.appendChild(s);ui.kanal[p.k]=i;if(!ui.ilk)ui.ilk=i;
+      i.addEventListener('change',function(){hataYaz('');durumYaz()});
+    });
+    if(!ui.ilk){bosP.hidden=false;pasifYap(true);return}
+    if(!fmt||fmt.ext==='webm')igKapat();
+    if(!secili().length){var ilkAcik=PL.filter(function(p){return ui.kanal[p.k]&&!ui.kanal[p.k].disabled})[0];if(ilkAcik)ui.kanal[ilkAcik.k].checked=true}
+    durumYaz();
+  }
+  function pasifYap(x){c.pasif(gb,x)}
+  function listeYaz(yeni){
+    bekleP.hidden=false;form.hidden=true;ciktiYaz(null);
+    listeAl(yeni).then(function(y){
+      if(!k.isConnected)return;
+      bekleP.hidden=true;
+      var v=y.data,kod=hataKodu(y);
+      if(!v||!v.ok){
+        if(kod==='not_ready'){k.hidden=true;return}
+        var p=[hataMetni(kod,y.status),' '],yb=yolBag(kod);
+        if(yb)p.push(yb);
+        else{var b=el('button','btn btn-metin kr-yy-tekrar',T('Tekrar dene','Try again'));b.type='button';b.addEventListener('click',function(){listeYaz(true)});p.push(b)}
+        ciktiYaz(p,kod==='auth'||kod==='plan_required'?'uyari':'hata');return;
+      }
+      liste=v;form.hidden=false;kanallarKur(v);
+      if(v.plan_required){pasifYap(true);ciktiYaz([hataMetni('plan_required'),' ',yolBag('plan_required')],'uyari')}
+    });
+  }
+
+  function isAc(p,govde){
+    return api('POST','/publish/jobs',govde).then(function(y){
+      if(!(y.data&&y.data.ok)&&hataKodu(y)==='rid'){govde.rid=rastgeleRid();return api('POST','/publish/jobs',govde)}
+      return y;
+    });
+  }
+  /* bir kanal: aç → (yükleme yolunda) onaya gönder → onayla. {p, ok, kod, durum, asama} döner */
+  function kanalIs(p,o){
+    var govde={rid:rastgeleRid(),platform:p.p,body:p.f==='story'?'':o.metin,media_type:'video',platform_opts:p.p==='tiktok'?o.tt:{format:p.f}};
+    if(o.url)govde.media_url=o.url;if(o.runAt)govde.run_at=o.runAt;
+    function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';
+      if(kod==='run_at'&&y.data&&y.data.max_days)kod='run_at_media';
+      return {p:p,ok:false,kod:kod,durum:y.status,asama:asama}}
+    return isAc(p,govde).then(function(y){
+      if(!(y.data&&y.data.ok&&y.data.job))return sonuc(y,'ac');
+      var id=y.data.job.id;
+      if(o.taslak)return {p:p,ok:true};
+      return api('POST','/publish/jobs/'+id+'/submit',{}).then(function(y2){
+        if(!(y2.data&&y2.data.ok))return sonuc(y2,'gonder');
+        return api('POST','/publish/jobs/'+id+'/approve',{run_at:o.runAt}).then(function(y3){
+          if(!(y3.data&&y3.data.ok))return sonuc(y3,'onay');
+          return {p:p,ok:true};
+        });
+      });
+    });
+  }
+  function sonucYaz(sonuclar,o){
+    var iyi=sonuclar.filter(function(x){return x.ok}),kotu=sonuclar.filter(function(x){return !x.ok}),parca=[];
+    var adlar=function(l){return l.map(function(x){return x.p.ad}).join(', ')};
+    if(o.taslak){
+      if(iyi.length){parca.push(YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
+      else parca.push(T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
+    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
+    if(kotu.length){
+      var ul=el('ul','kr-yy-liste');
+      kotu.forEach(function(x){
+        /* gonder'de kalan iş taslak, onay'da kalan iş onay bekliyor durumunda */
+        var kal=x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
+        var li=el('li');li.appendChild(d.createTextNode(x.p.ad+': '+hataMetni(x.kod,x.durum)+kal+' '));
+        var yb=yolBag(x.kod);if(yb)li.appendChild(yb);else if(x.asama!=='ac')li.appendChild(kuyrukBag(T('Kuyrukta aç','Open the queue')));
+        ul.appendChild(li);
+      });
+      parca.push(ul);
+    }
+    ciktiYaz(parca,kotu.length?(iyi.length?'uyari':'hata'):'ok');
+    S.durum(cikti.textContent);
+    if(kotu.length)cikti.focus({preventScroll:false});
+  }
+
+  function gonder(){
+    var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
+    if(is||!st0||!R0||!M||!liste)return;
+    hataYaz('');
+    if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}
+    var s=secili(),taslak=taslakMi();
+    if(!s.length){hataYaz(T('En az bir kanal seç.','Choose at least one channel.'),ui.ilk);return}
+    var metin=ta.value,yalnizHik=s.every(function(p){return p.f==='story'});
+    if(!yalnizHik){
+      if(!metin.trim()){hataYaz(T('Açıklama boş olamaz (Reels ve TikTok için gerekli).','The caption cannot be empty (required for Reels and TikTok).'),ta);return}
+      if(uzunluk(metin)>UZ){hataYaz(T('Açıklama en çok '+UZ+' karakter olabilir.','The caption can be at most '+UZ+' characters.'),ta);return}
+    }
+    var ms=Date.now()+GECIKME,planli=zPlan.checked;
+    if(planli){ms=yerelOku(ti.value);
+      /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay: ti.min de saniyesiz yazılır */
+      if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+uzak()-60000)){hataYaz(hataMetni(taslak?'run_at':'run_at_media'),ti);return}}
+    var tt=s.some(function(p){return p.p==='tiktok'});
+    if(tt){
+      if(ttMarka.k.checked&&!ttKendi.k.checked&&!ttUcretli.k.checked){hataYaz(T('İçerik açıklamasında seçeneklerden en az birini işaretle.','In content disclosure, tick at least one of the options.'),ttKendi.k);return}
+      if(ttMarka.k.checked&&ttUcretli.k.checked&&gs.value==='SELF_ONLY'){hataYaz(hataMetni('tt_branded_private'),gs);return}
+      if(!taslak){
+        if(!gs.value){hataYaz(T('TikTok için "Bu videoyu kimler görebilir?" seçimini yap.','For TikTok, choose "Who can view this video?".'),gs);return}
+        if(ttMax>0&&(Number(st0.toplam)||0)>ttMax){hataYaz(T('Video '+Math.round(st0.toplam)+' saniye; bu TikTok hesabı en çok '+ttMax+' saniyelik video paylaşabilir. Daha kısa bir video seç.','The video is '+Math.round(st0.toplam)+' seconds; this TikTok account can post videos up to '+ttMax+' seconds. Choose a shorter video.'),gs);return}
+      }
+    }
+    var sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
+    var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}
+    if(!fmt){hataYaz(KE.hataMetni({message:'video_unsupported'}));return}
+    if(sesli)c.sesCtx();
+    var ac=new AbortController();st0.iptal=ac;if(st0.oynat)st0.oynat.pause();
+    is=true;pasifYap(true);gb.setAttribute('aria-busy','true');ciktiYaz(null);
+    KE.mesgul(true);R0.kayit.hidden=false;KE.ilerleYaz(0);
+    S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
+    var o={metin:metin,tt:tt?ttAyar():null,taslak:taslak,ms:ms,runAt:new Date(ms).toISOString(),url:null};
+    if(taslak&&!planli)o.runAt=null;
+    var uretildi=M.exportVideo(c.proje(),{signal:ac.signal,onProgress:KE.ilerleYaz});
+    function bitir(){
+      if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true;KE.mesgul(false)}
+      is=false;gb.removeAttribute('aria-busy');pasifYap(!!(liste&&liste.plan_required));
+    }
+    uretildi.then(function(r){
+      if(c.st!==st0||!k.isConnected)return null;
+      if(c.st===st0){if(st0.iptal===ac)st0.iptal=null;if(R0.kayit)R0.kayit.hidden=true}
+      var blob=r.blob,ext=r.ext==='webm'?'webm':'mp4';
+      if(ext==='webm'&&s.some(function(p){return p.p==='instagram'})){igKapat();s=s.filter(function(p){return p.p!=='instagram'})}
+      if(!s.length){ciktiYaz([WEBM],'uyari');S.durum(WEBM);return null}
+      var ad='smc-'+c.slug()+'.'+ext;
+      if(o.taslak){c.indir(blob,ad);return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)})}
+      if(!blob||!blob.size){ciktiYaz([hataMetni('empty')],'hata');return null}
+      if(blob.size>MAX){ciktiYaz([hataMetni('size')],'hata');return null}
+      S.durum(T('Video yükleniyor…','Uploading the video…'));
+      return medyaYukle(blob,ext).then(function(y){
+        var kod=hataKodu(y);
+        if(y.status===503||kod==='not_ready'){
+          /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
+          liste.media_upload=false;etiketYaz();sinirYaz();o.taslak=true;if(!planli)o.runAt=null;c.indir(blob,ad);
+          return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)});
+        }
+        if(!(y.data&&y.data.ok&&typeof y.data.url==='string')){
+          var p=[hataMetni(kod,y.status),' '],yb=yolBag(kod);if(yb)p.push(yb);ciktiYaz(p,'hata');S.durum(hataMetni(kod,y.status));return null;
+        }
+        o.url=y.data.url;
+        /* sıra ile: aynı hesaba eşzamanlı istek yerine öngörülebilir sonuç */
+        var l=[],z=Promise.resolve();
+        s.forEach(function(p){z=z.then(function(){return kanalIs(p,o).then(function(x){l.push(x)})})});
+        return z.then(function(){sonucYaz(l,o)});
+      });
+    }).then(bitir,function(_x){
+      var m=_x&&_x.name==='AbortError'?T('Kayıt iptal edildi.','Recording cancelled.'):KE.hataMetni(_x);
+      ciktiYaz([m],_x&&_x.name==='AbortError'?null:'hata');S.durum(m);bitir();
+    });
+  }
+
+  listeYaz(false);
+}
+
+kok.addEventListener('input',function(ev){if(ackEsitle)ackEsitle(ev)});
+kur();
+if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true});
+})();

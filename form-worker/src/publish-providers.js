@@ -346,7 +346,7 @@ async function ttPoll(f, token, publishId, pollWait, first) {
   return { to: "planlandi", after: 60, code: "tt_processing", attempt: false };
 }
 
-export async function tiktok({ job, token, f, saveContainer = async () => {}, pollWait = 3000, onWrite = () => {} }) {
+export async function tiktok({ job, token, f, saveContainer = async () => {}, pollWait = 3000, onWrite = () => {}, media = null }) {
   if (job.media_type !== "video" || !job.media_url) return { to: "basarisiz", code: "tt_no_video" };
   // Yükleme yapıldıysa (publish_id kayıtlı) yalnız yoklanır: yeniden yükleme çift gönderi olurdu
   if (job.container_id) return ttPoll(f, token, job.container_id, pollWait, false);
@@ -365,22 +365,37 @@ export async function tiktok({ job, token, f, saveContainer = async () => {}, po
   const ac = new AbortController();
   let timer = setTimeout(() => ac.abort(), PREP_TIMEOUT);
   try {
-    return await ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, setLimit: ms => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), ms); } });
+    return await ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, media, setLimit: ms => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), ms); } });
   } finally { clearTimeout(timer); }
 }
 
-async function ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, setLimit }) {
-  let media;
-  try { media = await f(job.media_url, { signal: ac.signal }); } catch { return { to: "planlandi", after: null, code: "tt_media_network", attempt: true }; }
-  setLimit(UPLOAD_TIMEOUT);
-  if (!media.ok) {
-    drop(media);
-    return media.status >= 500 ? { to: "planlandi", after: null, code: `tt_media_${media.status}`, attempt: true } : { to: "basarisiz", code: `tt_media_${media.status}` };
+// Kendi medya depomuz (publish-media.js kvMedia): adres /publish/media/<key> ise akış KV'den okunur, kendi alan adımıza
+// fetch atılmaz. null → bizim adresimiz değil (fetch yolu); { missing } → nesne yok/süresi doldu.
+async function kvSource(media, url) {
+  let r;
+  try { r = await media(url); } catch { return { out: { to: "planlandi", after: null, code: "tt_media_kv", attempt: true } }; }
+  if (!r) return null;
+  if (r.missing) return { out: { to: "basarisiz", code: "tt_media_404" } };
+  return { media: { body: r.body }, size: r.size, type: r.type || ttType({ headers: new Headers() }, url) };
+}
+
+async function ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts, c, ac, media: reader, setLimit }) {
+  const kv = reader ? await kvSource(reader, job.media_url) : null;
+  if (kv?.out) return kv.out;
+  let media, size, type;
+  if (kv) ({ media, size, type } = kv);
+  else {
+    try { media = await f(job.media_url, { signal: ac.signal }); } catch { return { to: "planlandi", after: null, code: "tt_media_network", attempt: true }; }
+    if (!media.ok) {
+      drop(media);
+      return media.status >= 500 ? { to: "planlandi", after: null, code: `tt_media_${media.status}`, attempt: true } : { to: "basarisiz", code: `tt_media_${media.status}` };
+    }
+    size = Number(media.headers.get("content-length"));
+    type = ttType(media, job.media_url);
   }
-  const size = Number(media.headers.get("content-length"));
+  setLimit(UPLOAD_TIMEOUT);
   if (!Number.isSafeInteger(size) || size <= 0 || !media.body) { drop(media); return { to: "basarisiz", code: "tt_media_length" }; }
   if (size > TT_MAX_BYTES) { drop(media); return { to: "basarisiz", code: "tt_too_large" }; }
-  const type = ttType(media, job.media_url);
 
   // 3) video/init. DOĞRULANMALI: POST /post/publish/video/init/ → data.{publish_id, upload_url}
   const init = await ttPost(f, "/post/publish/video/init/", token, {

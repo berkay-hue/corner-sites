@@ -10,6 +10,7 @@ import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, ha
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
 import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, tiktokCreator } from "./publish-providers.js";
+import { mediaUpload, kvMedia, selfMediaKey, MEDIA_PLAN_DAYS } from "./publish-media.js";
 
 export const PUBLISH_CRON = "*/5 * * * *"; // wrangler.toml ikinci cron; saatlik iş "17 * * * *" aynen kalır
 // TikTok (0027): yalnız PUBLISH_PLATFORMS'ta "tiktok" varsa ve kullanıcı TT_ONIZLEME listesindeyse (boşsa herkes) açılır.
@@ -241,6 +242,9 @@ export async function publish(req, url, env, origin, f = fetch) {
   const g = gates(env);
   if (!g || !g.sites.includes(site)) return reply({ ok: false, error: "not_ready" }, 503, origin); // 0 D1
   try {
+    // Video yükleme (publish-media.js): gövde ham video, JSON okunmaz (req.text() 25 MB'ı belleğe alırdı). Yol birebir eşlenir:
+    // e-posta kapısı (index.js GATED) da birebir eşler, sondaki eğik çizgi 404. GET/HEAD /publish/media/<key> index.js'te.
+    if (url.pathname === "/publish/media" || url.pathname.startsWith("/publish/media/")) return await mediaPost(req, url, env, origin, site);
     let body = {};
     if (req.method === "POST" || req.method === "PUT") {
       const text = await req.text();
@@ -296,6 +300,18 @@ export async function publish(req, url, env, origin, f = fetch) {
 
 const ok = (c, body) => reply({ ok: true, ...body }, 200, c.origin);
 
+// POST /publish/media: oturum + Pro planı; MEDYA (KV) bağlaması yoksa 503 not_ready (istemci yedek yola geçer)
+async function mediaPost(req, url, env, origin, site) {
+  if (url.pathname !== "/publish/media" || req.method !== "POST") throw new Bad("not_found", 404);
+  if (!env.MEDYA) throw new Bad("not_ready", 503);
+  const token = (req.headers.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+  const user = await sessionUser(env, token, site);
+  if (!user) throw new Bad("auth", 401);
+  needPlan({ env, origin, site, user });
+  const [status, body] = await mediaUpload(env, req, url, user);
+  return reply(body, status, origin);
+}
+
 // Başkasının işi yokmuş gibi: 404
 async function own(c, id) {
   const job = await c.env.DB.prepare("SELECT * FROM publish_jobs WHERE id = ? AND user_id = ?").bind(id, c.user.id).first();
@@ -307,7 +323,8 @@ async function list(c) {
   const { results } = await c.env.DB.prepare("SELECT * FROM publish_jobs WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(c.user.id).all();
   // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
-  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, platforms, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 async function show(c, job) {
@@ -430,6 +447,8 @@ async function approve(c, job, retry) {
   if (!runAt) throw new Bad("run_at");
   const at = fromSql(runAt);
   if (!(at >= now - PAST_GRACE_MS && at <= now + MAX_DAYS * 86400000)) throw new Bad("run_at");
+  // Kendi depomuzdaki video 7 günde silinir (publish-media.js MEDIA_TTL): daha ileri onay, saatinde tt_media_404 / Meta 404 olurdu
+  if (at > now + MEDIA_PLAN_DAYS * 86400000 && selfMediaKey(env, job.media_url)) throw new Bad("run_at", 400, { max_days: MEDIA_PLAN_DAYS });
   const acc = await env.DB.prepare("SELECT external_id FROM social_accounts WHERE id = ? AND user_id = ? AND platform = ? AND status = 'connected'")
     .bind(job.account_id, user.id, job.platform).first();
   if (!acc?.external_id) throw new Bad("not_connected", 409);
@@ -610,7 +629,7 @@ async function renewToken(env, f, platform, userId, tok, token, onD1 = () => {})
 }
 
 // Bir işi dener; sonuç nesnesi döner (publish-providers.js biçimi), istisna atmaz.
-async function runJob(env, job, f, st, pollWait, log) {
+async function runJob(env, job, f, st, pollWait, log, media = null) {
   let wrote = false, refreshed = false, token;
   const onWrite = () => { wrote = true; };
   try {
@@ -640,7 +659,7 @@ async function runJob(env, job, f, st, pollWait, log) {
       await env.DB.prepare("UPDATE publish_jobs SET container_id = ? WHERE id = ? AND state = 'yayinlaniyor' AND lease_until = ?").bind(id, job.id, job.lease_until).run();
       job.container_id = id;
     };
-    const call = () => PROVIDERS[job.platform]({ job, token, f, saveContainer, pollWait, onWrite });
+    const call = () => PROVIDERS[job.platform]({ job, token, f, saveContainer, pollWait, onWrite, media });
     let out = await call();
     if (out.auth) {
       if (!renewable || refreshed) return { to: "basarisiz", code: "reconnect" };
@@ -707,6 +726,8 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
     st.used++;
     return f(url, init.signal ? init : { ...init, signal: AbortSignal.timeout(PREP_TIMEOUT) });
   };
+  // Kendi medya depomuzdaki videolar KV'den okunur (TikTok; kvMedia, alt istek bütçesinden düşmez). Bağlama yoksa null
+  const media = kvMedia(env);
   const done = [];
   let rest = [], why = null;
   for (let i = 0; i < jobs.length; i++) {
@@ -715,7 +736,7 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
       : st.sub - st.used < jobCost(job) || d1 - st.d1 - RELEASE_D1 < JOB_D1 ? "budget" : null;
     if (why) { rest = jobs.slice(i); break; }
     const t1 = clock();
-    const out = await runJob(env, job, cf, st, pollWait, log);
+    const out = await runJob(env, job, cf, st, pollWait, log, media);
     st.d1 += 2;
     const r = await finish(env, job, out);
     log(JSON.stringify({ ev: "publish", job: job.id, platform: job.platform, from: "yayinlaniyor", to: r.to, ms: clock() - t1, code: r.code }));

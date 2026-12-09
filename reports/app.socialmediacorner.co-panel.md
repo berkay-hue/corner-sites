@@ -1668,3 +1668,67 @@ Görsel kontrol (1280 px, örnek veri): Örnek Ajans'ta 3 yeni içerik + "Daha e
 | lint TR / EN | 0 hata (2 eski uyarı) / 0 hata |
 | kontrast | 0 AA ihlali / 300 çift |
 | sayfa-denetim yayin-kuyrugu#ornek (390, 1280) | 25 hata, hepsi kabukta: CSP quota (yerel köken), Manrope (onaylı istisna), 120 ms geçiş. Biçim/Karusel öğelerinde hata yok. |
+
+## Video: Yayınla / Paylaş kartı (09.12)
+
+Yalnız /video ve /en/video. Taslak varken önizleme + eylem satırının hemen altına `section.kr-yayin` kurulur (taslak yokken kart yok). Yeni dosya `assets/studyo-kurgu-yayin.js?v=f1` (studyo-kurgu.js köprüsü `Studyo.kurguKopru` üzerinden). Akış: M.exportVideo → POST /publish/media (ham video, `video/mp4|webm`) → her kanal için POST /publish/jobs → /submit → /approve {run_at}. Medya yükleme kapalıysa (`media_upload:false` ya da 503 `not_ready`) video indirilir, medyasız taslak eklenir (onay yok). WebM çıkarsa Instagram çipleri kapanır.
+
+| TR | EN |
+|---|---|
+| Yayınla / Paylaş | Publish / Share |
+| Videoyu üret, yükle ve seçtiğin kanallarda seçtiğin saatte paylaşılmak üzere yayın kuyruğuna al. | Render the video, upload it and queue it to be posted on the channels you pick, at the time you pick. |
+| Paylaşım kanalları okunuyor… | Reading the publishing channels… |
+| Kanallar | Channels |
+| Instagram Reels / Instagram Hikâye / TikTok | Instagram Reels / Instagram Story / TikTok |
+| Bu hesapta video paylaşılabilecek açık kanal yok. | There is no open channel for video posting on this account. |
+| Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm | Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari |
+| Ne zaman? · Hemen · Planla | When? · Now · Schedule |
+| Gün ve saat | Day and time |
+| Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 6 gün içinde (yüklenen video 7 gün saklanır). | Time is in this device’s time zone. At least 5 minutes from now, at most 6 days ahead (uploaded videos are kept for 7 days). |
+| (medyasız taslak yolu) Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 180 gün içinde. | (draft-only path) Time is in this device’s time zone. At least 5 minutes from now, at most 180 days ahead. |
+| Hemen: yaklaşık 2 dakika içinde paylaşılır. | Now: posted in about 2 minutes. |
+| Açıklama · N / 2200 | Caption · N / 2200 |
+| Hikâyede açıklama görünmez | The caption is not shown in a Story |
+| TikTok ayarları | TikTok settings |
+| TikTok onayı bekleniyor: şimdilik yalnız "Sadece ben" paylaşılabilir; TikTok hesabı gizli olmalı. | Waiting for TikTok approval: for now only "Only me" can be posted, and the TikTok account must be private. |
+| Paylaşılacak TikTok hesabı: X (@y) | Posting to TikTok account: X (@y) |
+| Bu videoyu kimler görebilir? · Seç… | Who can view this video? · Choose… |
+| TikTok kuralı gereği varsayılan yok; her gönderi için sen seçersin. | TikTok requires you to choose this for every post; there is no default. |
+| TikTok hesabın gizli: video yalnız "Sadece ben" görünürlüğüyle paylaşılabilir. | Your TikTok account is private: the video can only be posted as "Only me". |
+| Kullanıcılar ne yapabilir? · Yorumlara / Duet'e / Stitch'e izin ver | Allow users to · Allow comments / Duet / Stitch |
+| TikTok hesap ayarlarında kapalı olan izinler burada açılamaz. | Interactions turned off in the TikTok account settings cannot be turned on here. |
+| İçerik açıklaması · Bu video bir markayı, ürünü ya da hizmeti tanıtıyor | Disclose video content · This video promotes a brand, product or service |
+| Kendi markam: video "Tanıtım içeriği" etiketiyle yayınlanır | Your brand: the video is labeled "Promotional content" |
+| Markalı içerik: video "Ücretli ortaklık" etiketiyle yayınlanır | Branded content: the video is labeled "Paid partnership" |
+| Yapay zekâyla üretildi (TikTok "Yapay zekâ ile üretildi" etiketi ekler) | Made with AI (TikTok adds an "AI-generated" label) |
+| Bu hesap en çok N dakikalık / saniyelik video paylaşabilir. | This account can post videos up to N minutes / seconds long. |
+| Gönderiyi onaylayarak TikTok'un [Markalı İçerik Politikası ve] Müzik Kullanım Onayı koşullarını kabul edersin. | By approving the post, you agree to TikTok's [Branded Content Policy and] Music Usage Confirmation. |
+| Onaylanınca video seçtiğin saatte TikTok'a yüklenir; … birkaç dakika sürebilir. | Once approved, the video is uploaded to TikTok at the time you picked; … a few minutes … |
+| Yayınla / Planla / Kuyruğa taslak ekle | Publish / Schedule / Add draft to queue |
+| En az bir kanal seç. | Choose at least one channel. |
+| Açıklama boş olamaz (Reels ve TikTok için gerekli). | The caption cannot be empty (required for Reels and TikTok). |
+| Açıklama en çok 2200 karakter olabilir. | The caption can be at most 2200 characters. |
+| TikTok için "Bu videoyu kimler görebilir?" seçimini yap. | For TikTok, choose "Who can view this video?". |
+| Video yükleniyor… | Uploading the video… |
+| Planlandı: <tarih saat> (<kanallar>) · Yayın kuyruğunda gör | Scheduled: <date time> (<channels>) · See it in the publish queue |
+| Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla. | Direct video upload is opening soon. For now the video was downloaded and the draft was added to the queue; put the video at a public link, add it in the queue and approve. |
+| Video indirildi; taslak eklenemedi. | The video was downloaded; the draft could not be added. |
+| Taslak kuyrukta kaldı. · Kuyrukta aç | The draft stayed in the queue. · Open the queue |
+| Onay bekliyor olarak kuyrukta kaldı. (onay adımı düşerse) | It stayed in the queue awaiting approval. (if the approve step fails) |
+| Gün ve saat geçmiş ya da 6 günden uzak (yüklenen video 7 gün saklanır). Yeni bir gün ve saat seç. | The day and time is in the past or more than 6 days away (uploaded videos are kept for 7 days). Pick a new day and time. |
+| Video 25 MB’tan büyük. … | The video is larger than 25 MB. … |
+| Video boyutu okunamadı. … | The video size could not be read. … |
+| Bugünkü 20 video yükleme hakkın doldu. … | You have used today’s 20 video uploads. … |
+| Bu video türü bu kanalda desteklenmiyor. MP4 ya da WebM gerekli. | This video type is not supported on this channel. MP4 or WebM is required. |
+| Pro’ya geç · Hesap bağla · Hesap sayfası · Giriş yap · Tekrar dene | Upgrade to Pro · Connect account · Account page · Sign in · Try again |
+
+Hata eşlemesi: `plan_required` → /fiyatlar#pl-pro (EN /en/pricing#pl-pro); `not_connected`/`not_found`/`reconnect_required` → /hesap/baglantilar (EN /en/hesap/connections); `email_unverified` → DOGRULA + hesap sayfası; `auth` → giriş; öteki kodlar yayın kuyruğunun HATA metinleri.
+
+### Kapı (09.12)
+
+| Kapı | Sonuç |
+|---|---|
+| form-worker | 1011/1011 |
+| lint (uygulama) | 25 hata / 2 uyarı / 17 izin (taban ile aynı, yeni bulgu yok) |
+| kontrast | 0 AA ihlali / 1200 çift |
+| headless (127.0.0.1:8813, sahte API) | /video + /en/video: kart eylem satırının altında, 3 çip, açıklama eşitlendi, TikTok bölümü + rıza, Planla, Hikâye notu, boş gönderim hatası; 2100 px'te ızgara satır 3; konsol hatası yok |
