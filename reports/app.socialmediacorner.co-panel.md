@@ -1141,7 +1141,7 @@ Kaynak: Sales Corner radar yapısı. Serper, arama API'si, ücretli servis ve cr
 - Örnek kipteki gönderi metninden uydurma istatistik çıkarıldı.
 - **Berkay onayında.**
   - `0029` göçü uzak ortamda uygulanacak, ardından form-worker elle yayınlanacak.
-  - Fiyat kartına bir radar satırı eklenmesi öneriliyor.
+  - ~~Fiyat kartına bir radar satırı eklenmesi öneriliyor.~~ Kapandı: Berkay, gerek yok (09.12).
 
 ### ONAY LİSTESİ (TR / EN)
 Tam liste PR açıklamasında. Öne çıkanlar:
@@ -1263,3 +1263,160 @@ Yalnız #1 ve #3 hedefte. 13 ölçüt altta; toplam açık 29 basamak.
   - Birincil her birleşimde dolgulu olmalı.
   - Manrope ya kit-izinli'ye yazılmalı ya Inter'e çevrilmeli (marka kararı Berkay'da).
   - Gradyan üstü metin düzeltilmeli.
+
+## Faz 14 — Rakip Radarı v2 (2026-12-09)
+
+Berkay: "salesdaki yapı daha güzel kullanışlı, ona göre güncelle" ve "fiyata gerek yok rakip radarında". Sales Corner'daki "firma → rakipler" yapısı SMC'ye uyarlandı. Metinlerde SMC'nin "sen" hitabı kullanıldı; Sales dosyaları yalnız referans olarak okundu. Fiyat kartına satır ve "Fiyat alarmı" bölümü eklenmedi.
+
+### Ne değişti
+- **Yapı: firma takibi → 1–6 rakip.** Kullanıcı kendi firması ya da müşterisi için bir takip açıyor, altına en çok 6 rakip ekliyor. Plan sınırı artık takip sayısını sayıyor: demo/basic 1 firma, pro 5 firma, enterprise `plan_limits.rakip_radar`.
+- **Sayfa (`/rakip-radari`, `/en/competitor-radar`).**
+  - Başlık, açıklama ve "N / M firma takipte" sayacı.
+  - Sayfa içi "Yeni firma takibi" kartı. Eski `dlg-rr-firma` diyaloğu kaldırıldı.
+  - Kart alanları: firma adı ve "Rakipler" alan grubu. Her rakipte ad, site/blog, RSS, Instagram ve LinkedIn alanları ile × kaldır düğmesi.
+  - Kartın altında "+ Rakip ekle", "Takibe al" ve "Vazgeç".
+  - Esc formu kapatır, odak açan düğmeye döner.
+- **Firma satırı.**
+  - Satırda firma adı, "N rakip: a, b, c" ve "Haftalık · Son tarama … · Sonraki tarama …" bilgisi.
+  - Durum çipi: Tarandı, Taranıyor…, Kısmen okundu, Tamamlanamadı ya da İlk tarama bekliyor. Son 7 günde yeni içerik varsa "Yeni: N" çipi de çıkıyor.
+  - "Şimdi tara" ile istemci rakipleri sırayla mevcut `radar/:id/run` ile tarıyor (CPU sınırı nedeniyle tek istekte değil). Satırda düzenle ve sil ikonları var.
+  - Açılır "Son taramayı göster/gizle" bölümü rakip rakip şunları gösteriyor: blog içerikleri ("Yeni" rozetiyle), elle eklenen IG/LinkedIn gönderileri, "Gönderi ekle", beğen, sil ve "Benzerini oluştur".
+- **Silme.** Sayfa içinde onay soruluyor ("Bu firmanın takibi silinsin mi?" / "Evet, sil"); `confirm()` yok.
+- **Arama, boş durum ve plan.**
+  - 2 ya da daha çok firma varken arama kutusu çıkıyor. Arama sonucu canlı bölgede "N firma gösteriliyor." diye bildiriliyor.
+  - Boş durumda "Henüz takip edilen firma yok" ve "Firma ekle" görünüyor.
+  - Plan sınırına ulaşınca "Firma ekle" yerine yükseltme bilgisi çıkıyor.
+  - Plan düşerse kapsam dışı kalan takip "Plan dışı" diye işaretleniyor ve taranmıyor.
+- **Liste tam genişlik.** Eski `max-inline-size` kaldırıldı. Satır çizgisi tam genişlikte, metin ölçüsü `--olcu` (70ch); sağ boşluk dolgu olarak veriliyor.
+- **Genel bakış `#gb-radar` kartı.** Boş durum metni "Henüz takip edilen firma yok." ve düğme "Firma ekle" oldu. İkisi de smc-hesap.js EN haritasına eklendi.
+- **Sürümler.** `rakip-radar.css` ve `rakip-radar.js` `?v=f1→f2`. `smc-hesap.js` `?v=f19→f20`, değişiklik 27 HTML'de. Pin testleri (`smc-radar-on.test.mjs` HTML kısmı, `studyo-deneme-kilit.test.mjs`) güncellendi.
+- **Worker (API ajanı).**
+  - Yeni uçlar: `GET /app/radar` takip listesi dönüyor (`takipler[].rakipler[]`); `POST /app/radartakip/add`, `/app/radartakip/:id/edit` (rakiplerde ekle/güncelle/sil farkı) ve `/app/radartakip/:id/delete`. Elle gönderi: `/app/radarkayit/add` (`{firma_id, kanal, link, metin, tarih}`), `/:id/delete`, `/:id/like`; tarama `POST /app/radar/:rakipId/run`. İstemcinin çağırdığı ad ve alanlar worker cevaplarıyla birebir karşılaştırıldı, uyumsuzluk yok.
+  - `tara` ve `radarTick` plan sırasını takibe göre hesaplıyor.
+  - Eski uçlar uyum için korundu.
+  - purgeUser artık `radar_takip`'i de siliyor.
+
+### Göç `0030_radar_takip.sql` (uygulanmadı)
+- **Yalnız ekleme yapıyor.**
+  - Yeni tablo `radar_takip` ve `radar_firma.takip_id` sütunu ekleniyor, iki dizin oluşturuluyor.
+  - Her mevcut `radar_firma` satırı aynı id ile tek rakipli bir takibe taşınıyor (firma = rakip adı).
+  - `sqlite_sequence`'e elle yazılmıyor.
+- **Yayın sırası (inceleme sonrası değişti; pencereyi kısa tut).**
+  1. PR merge. Site main'den yayına çıkar; yeni site eski worker'da kalsa da silme yanlış "başarılı" sayılmaz (bulgu 6).
+  2. Hemen `main`'den `wrangler deploy` (form-worker, corner-forms elle yayın notu; önce canlı commit main'in atası mı bak).
+  3. Hemen `npx wrangler d1 migrations apply corner-forms --remote` (form-worker/ klasöründen; 0030).
+  4. Denetim sorguları (ikisi de 0 satır beklenir):
+     - `SELECT id, user_id FROM radar_firma WHERE takip_id IS NULL;` (yetim; ilk GET radar ya da saatlik cron kendiliğinden onarır)
+     - `SELECT t.id, t.user_id FROM radar_takip t WHERE NOT EXISTS (SELECT 1 FROM radar_firma f WHERE f.takip_id = t.id);` (boş takip; elle silinebilir)
+- **Neden önce deploy.** Deploy ile göç arasında yeni kodun radar uçları 503 `not_ready` döner (Rakip Radarı "hazırlanıyor"), radarTick sessiz atlar; veri bozulmaz. Ters sırada eski kod göçlü tabloda çalışır: eklediği rakip `takip_id` NULL kalır (yetim; artık onarılıyor) ve sildiği son rakip boş takip bırakır (plan sayımına girer). Göçün başlığı da buna göre düzeltildi.
+
+### Kapılar
+- **Testler.** `node --test 'form-worker/src/*.test.mjs'` 992/992 geçti (inceleme öncesi 988, önceki faz 981). `radar.test.mjs` + `smc-radar-on.test.mjs` 43/43.
+- **lint (`--uygulama --izinli kit-izinli.json`).**
+  - Değişen dosyalar (inceleme düzeltmelerinden sonra yeniden): TR 17 dosya 0 hata, 0 uyarı, 3 izin; EN 13 dosya 0 hata.
+  - Tüm ağaç (son koşu: TR 90 dosya 9 hata, 1 uyarı, 14 izin; ek 2 hata değişmeyen `w/sohbet.js`, dosya kümesine girdiği için). İlk koşu: TR 83 dosya 7 hata, 1 uyarı, 10 izin. Hatalar 6 Turnstile/dinamik betik (hesap-giris.js:50, smc-app.js:667, studyo-kabuk.js:131) ve studyo-kuyruk.css:18 ham değer; main ile birebir aynı, bu fazdan gelen yok. EN 24 dosya 0 hata.
+  - Düzeltilen: rakip-radar.css'teki ham `transition:transform .15s ease` → `var(--ck-t-3) var(--egri)`.
+- **Görsel denetimler.**
+  - kontrast (marka-smc): 0 AA ihlali (300 çift; son koşu 1200 çift, yine 0).
+  - font-ozellik: 0 eksik.
+  - alias-fark: 121 kapı hatası; main ile aynı, artış yok (inceleme sonrası yeniden: 121; kontrast yeniden 0/300).
+- **sayfa-denetim.** 320, 390 ve 1280 genişlikte; açık ve koyu temada; `--kati --uygulama --metin-araligi --yakinlastirma 200` ve `#ornek` ile koşuldu (CSS düzeltmesinden sonra yeniden).
+
+  | Sayfa | Dal | main |
+  |---|---|---|
+  | rakip-radari | 22 | 22 |
+  | en/competitor-radar | 23 | 23 |
+  | genel-bakis | 23 | 23 |
+
+  - İnceleme düzeltmelerinden sonra aynı komutla yeniden koşuldu: 22 / 23 / 23 (değişmedi; Chrome profili çöpe).
+  - Dalın ilk koşusunda radar sayfalarında 40/41 hata vardı. Esc ile form kapatma ve `li` satır uzunluğu (106ch > 80ch) düzeltilince main düzeyine indi.
+  - Kalan hataların hepsi kabuk genelinde ve main ile aynı: Manrope ailesi kit dışında (320/390'da 79, 1280'de 100 öğe), 120 ms geçiş token dışında (st-link, #hak, #hesap-dugme, #hak-balon; 36 süre ihlali), EN 320 px tema sınaması kararsız.
+  - Her genişlikte CSP ihlali 0, belge taşması 0, %200 yakınlaştırmada taşma 0.
+- **Sahte API ile görsel koşu.** Yerel node sunucusu gerçek worker `platform()` kodunu node:sqlite D1 (schema + göçler, 0030 dahil) ve sahte RSS ile çalıştırdı; aynı köken, CSP `_headers`'tan birebir. Tek headless Chrome.
+  - 20 çekim: TR 1440 ve 390 × açık/koyu × boş/dolu/form/arama (16) + EN 4 (1440 açık dolu, 390 koyu form, 390 açık arama, 1440 koyu boş). Klasör: `$P/f14/api/` (20 PNG + `sonuc.json`).
+  - Tüm çekimlerde taşma 0, tek h1, CSP ihlali 0, kırpılan ya da ekran dışı öğe 0. Tek konsol mesajı sahte sunucunun `/gen/quota` 404'ü (sayfa hatası değil).
+  - Sayaç 0/5, 1/5, 3/5 doğru; arama "1 firma gösteriliyor." / "1 company shown."; form açılınca odak 3. rakip adına (`rr-s3-ad`) gitti.
+  - Bulunan ve düzeltilen: boş durum kartı `ck-kart rr-bos` olunca main'deki `.bos` dolgusu kayboldu, metin kart kenarına yapışıktı. `.rr-bos` grid + `--g2` dolgu + `--s3` boşluk + h2 `--t-20-k` aldı; yeniden çekimde düzgün. (`?v=f2` aynı teslimde main f1'den zaten bir arttı.)
+- **Kurallar.** `style=`, satır içi betik, yeni dış URL, `confirm/alert/prompt`, ham hex ve mor yok. CSP, kit/ ve `_headers` değişmedi. Amber yalnız token üzerinden dolgu olarak kullanılıyor. Chrome profilleri çöpe taşındı.
+
+### ONAY LİSTESİ (yeni görünür metinler, TR | EN)
+| TR | EN |
+|---|---|
+| Kendi firman ya da müşterin için rakipleri ekle. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini elle eklersin. | Add competitors for your own company or a client. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself. |
+| N / M firma takipte | N / M companies tracked |
+| Firma ekle | Add company |
+| Yeni firma takibi | New company tracking |
+| Takibi düzenle | Edit tracking |
+| Firma adı (kendi firman ya da müşterin) | Company name (your own or your client’s) |
+| Rakipler | Competitors |
+| 1–6 rakip; her rakip için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini sonra elle eklersin. | Up to 6 competitors; for each, enter at least one of site, RSS, Instagram or LinkedIn. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself later. |
+| Rakip N / Rakip N adı | Competitor N / Competitor N name |
+| Site / blog (rakip.com) | Site / blog (competitor.com) |
+| RSS adresi (isteğe bağlı) | RSS address (optional) |
+| Instagram profili | Instagram profile |
+| LinkedIn şirket sayfası | LinkedIn company page |
+| Takibe al | Start tracking |
+| Takibe alındı. | Tracking started. |
+| Firma adını gir. | Enter the company name. |
+| En az bir rakip ekle. | Add at least one competitor. |
+| En çok 6 rakip ekleyebilirsin. | You can add up to 6 competitors. |
+| Site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. | Enter at least one of site, RSS, Instagram or LinkedIn. |
+| Geçerli bir adres gir (ör. rakip.com). | Enter a valid address (e.g. competitor.com). |
+| @kullaniciadi ya da instagram.com/… biçiminde gir. | Enter @username or an instagram.com/… address. |
+| linkedin.com/company/… biçiminde bir adres gir. | Enter an address like linkedin.com/company/… |
+| Formda düzeltilmesi gereken N alan var. | There are N fields to fix in the form. |
+| Firma ya da rakip ara | Search companies or competitors |
+| N firma gösteriliyor. | N company/companies shown. |
+| Aramana uyan firma yok. | No company matches your search. |
+| N rakip: a, b | N competitor(s): a, b |
+| Haftalık · Son tarama … · Sonraki tarama … | Weekly · Last scan … · Next scan … |
+| Henüz taranmadı | Not scanned yet |
+| Tarandı / Taranıyor… / Kısmen okundu / Tamamlanamadı / İlk tarama bekliyor | Scanned / Scanning… / Partly read / Couldn't complete / Waiting for first scan |
+| Yeni: N | New: N |
+| Plan dışı | Outside plan |
+| Plan dışı; bu firma taranmaz. / Planının kapsamı dışında; taranmaz. / Taranmaz (plan dışı). | Outside your plan; this company is not scanned. / Outside your plan; not scanned. / Not scanned (outside plan). |
+| Son taramayı göster / Son taramayı gizle | Show latest scan / Hide latest scan |
+| Kaynak: … / Kaynak bulunamadı: … | Source: … / Source not found: … |
+| Elle takip | Manual tracking |
+| Yalnız elle takip; otomatik tarama yok. | Manual tracking only; no automatic scan. |
+| Otomatik kaynak yok; gönderileri elle ekle. | No automatic source; add posts yourself. |
+| Bu rakip için taranacak site ya da RSS yok. | This competitor has no site or RSS to scan. |
+| Henüz içerik yok. | No content yet. |
+| Instagram'a git / LinkedIn'e git | Open Instagram / Open LinkedIn |
+| Tarama bitti: N rakip tarandı, M yeni içerik. | Scan finished: N competitor(s) scanned, M new item(s). |
+| Bu firmanın takibi silinsin mi? | Delete tracking for this company? |
+| Rakipleri ve eklediğin gönderiler de silinir. | Its competitors and the posts you added are deleted too. |
+| Evet, sil | Yes, delete |
+| Henüz takip edilen firma yok | No companies tracked yet |
+| Planındaki firma sınırına ulaştın. | You've reached your plan's company limit. |
+| Planındaki firma sınırı doldu. | Your plan's company limit is reached. |
+| Planınla N firmayı takip edebilirsin. | Your plan lets you track N companies. |
+| Pro ile 5 firmaya kadar. | Up to 5 companies on Pro. |
+| Takip listesi alınamadı. | Couldn't load the tracking list. |
+| Her firma haftada bir otomatik taranır. İstersen “Şimdi tara” ile elle de başlatabilirsin (rakip başına 20 saatte bir). | Each company is scanned automatically once a week. You can also start a scan with “Scan now” (once every 20 hours per competitor). |
+| Genel bakış kartı: Henüz takip edilen firma yok. | No companies tracked yet. |
+| Genel bakış kartı: Firma ekle | Add company |
+| Örnek kip: Mavi Kahve, Yeşil Ofis, "Ofis kiralamada 5 gizli maliyet" | Blue Bean Coffee, Green Office, "5 hidden costs of renting an office" |
+
+| Tarama yarıda kaldı: N rakip tarandı, M rakip taranmadı. ‹hata metni› | Scan stopped early: N competitor(s) scanned, M competitor(s) not scanned. ‹error text› |
+| Kaydedildi; N yeni rakip eklenemedi (en çok 6). Listeyi kontrol et. | Saved; N new competitor(s) couldn't be added (6 at most). Check the list. |
+
+Faz 13'ten kalan metinler değişmedi: "Şimdi tara", "Gönderi ekle", "Gönderiyi aç", "Beğenildi", "Benzerini oluştur", "Sil", "Kaydet", "Vazgeç", "+ Rakip ekle" ve tarama hata metinleri.
+
+### İnceleme bulguları (7) ve kararlar
+1. **`takipYarat` atomik değildi** (takip ekle → rakipleri ekle iki ayrı yazım; arada hata yarım takip bırakıyordu). **Gerçek, düzeltildi:** tek `DB.batch` (tek işlem). Takip geçici `\u0001yeni:<uuid>` adıyla ve plan sınırı koşuluyla ekleniyor, rakipler aynı batch'te ona bağlanıyor, sonda gerçek ad `RETURNING id` ile yazılıyor. Telafi (catch'te silme) kaldırıldı. Test: batch'e bozuk ifade sokulunca 503, takip/rakip/durum 0 satır, geçici ad sızmıyor.
+2. **Deploy penceresinde eski kodun yazdığı `takip_id` NULL rakip** yeni kodda kendi id'siyle "takip" sayılıyordu. **Gerçek, düzeltildi:** yetim satır gösterilmiyor ve hiçbir takibe bağlanmıyor; plan sayımında 1 takip sayılıyor; `onarStm` onu kendi adıyla YENİ bir takibe bağlıyor (açık id yok). Onarım GET radar (liste ve özet), takip ekleme batch'i ve saatlik radarTick'te (`onar=N` günlüğü) çalışıyor.
+3. **Düzenlemede 6 sınırı yarışta yeni rakibi sessizce düşürüyordu.** **Gerçek ama dar (yalnız eşzamanlı ekleme), düzeltildi:** yanıt `eksik: N` taşıyor; istemci "Kaydedildi; N yeni rakip eklenemedi (en çok 6)…" uyarısı gösteriyor. Test: araya rakip sokulunca `eksik: 1`, toplam 6.
+4. **radarTick kapasitesi** (saatte ~3 rakip, haftada ~504 tarama). **Gerçek, kapasite sınırı; kod değişmedi.** Ölçüm olmadan bütçeyi büyütmek CPU sınırını (ücretsiz plan 10 ms) zorlar. Bunun yerine `gecikme` ölçüsü eklendi: seçilen en eski işin beklemesi; günlükte `gecikme_dk=N`. Haftalık rakip sayısı ~500'ü geçer ya da `gecikme_dk` sürekli > 60 olursa tick bütçesi ya da ikinci cron ele alınacak.
+5. **Yetim id çakışması** (yetim rakip id'si gerçek bir takip id'siyle çakışınca yanlış takibe düşüyordu). **Gerçek, 2 ile birlikte düzeltildi:** sahte takip yok; sıra (`sira`) yetimi en sona koyuyor. Test: basic 403 (used 2), pro eklemede onarım, liste sira 3, özet [3,3].
+6. **Yeni site eski worker'da: bilinmeyen uç 404'ü "zaten silinmiş" sayılıyordu** (öğe ekrandan kalkıyor, sunucuda duruyordu). **Gerçek, düzeltildi:** radar 404 gövdeleri `yok: "takip" | "rakip" | "kayit"` taşıyor (düzenlemede yabancı rakip id'si de `rakip`). İstemci yalnız `yok` varsa siliniş sayıyor; yok'suz 404 = "Rakip Radarı hazırlanıyor" ve öğe geri ekleniyor.
+7. **"Şimdi tara" bazı rakipler tarandıktan sonra gelen hatayı yutuyordu.** **Gerçek, düzeltildi:** `ok > 0` iken hata olursa uyarı: "Tarama yarıda kaldı: N rakip tarandı, M rakip taranmadı. ‹hata›".
+
+Sürüm: `rakip-radar.js` bu dalda zaten `?v=f1→f2` (canlıda f1), ek artış gerekmedi. Görsel değişiklik yalnız mevcut bildirim bileşeninde yeni metin; ekran görüntüsü alınmadı, sayfa-denetim yeniden koşuldu.
+
+### Açık konular
+- **Haftalık e-posta özeti:** sonra yapılacak (bu fazın kapsamı dışında).
+- **Fiyat kartına radar satırı:** kapandı. Berkay: gerek yok (09.12). "Fiyat alarmı" bölümü de yok.
+- **Berkay onayında:** merge → hemen form-worker elle yayın → hemen `0030` uzak ortamda (`0029` 09.12'de uygulandı) → denetim sorguları (yukarıdaki yayın sırası).
+- **radarTick kapasitesi:** `gecikme_dk` günlüğü izlenecek (bulgu 4).
+- **Önceki fazlardan devam eden açıklar:** mutlak LCP 2000 ms'nin üstünde (CSP/kit kararı). Manrope, kit-izinli'ye yazılmalı ya da Inter'e çevrilmeli. 120 ms süre token'ı.

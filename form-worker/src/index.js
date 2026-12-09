@@ -82,8 +82,8 @@ const CMS_FREE = new Set(["POST cms/:id/pause", "POST cms/:id/disconnect", "POST
 const cmsGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ cms(posts|oauth)?(\/|$)/.test(k) && !CMS_FREE.has(k); };
 // Faz 13 Rakip Radarı (radar modülü, /app/radar…, /app/radarkayit…): ekleme, düzenleme, tarama, kayıt ekleme ve beğeni kapıda;
 // firma ve kayıt silme serbest (kullanıcı verisini her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
-const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete"]);
-const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
+const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete", "POST radartakip/:id/delete"]);
+const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit|takip)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
   if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p);

@@ -148,7 +148,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   "POST /app/admin/:id/reset-send", "POST /app/admin/:id/disable", "POST /app/admin/:id/enable",
   // Faz 13 Rakip Radarı (radar modülü; GET ?ozet=1 aynı anahtar)
   "GET /app/radar", "POST /app/radar/add", "POST /app/radar/:id/edit", "POST /app/radar/:id/delete", "POST /app/radar/:id/run",
-  "POST /app/radarkayit/add", "POST /app/radarkayit/:id/delete", "POST /app/radarkayit/:id/like"]);
+  "POST /app/radarkayit/add", "POST /app/radarkayit/:id/delete", "POST /app/radarkayit/:id/like",
+  // Faz 14 firma takibi (takip + 1–6 rakip; APP_RE bölüm/:id/eylem kalıbı → ayrı bölüm radartakip)
+  "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -1017,6 +1019,7 @@ async function purgeUser(env, site, user) {
   add(["radar_durum", "radar_firma"], q("DELETE FROM radar_durum WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
   add(["radar_kayit"], q("DELETE FROM radar_kayit WHERE user_id = ?", id));
   add(["radar_firma"], q("DELETE FROM radar_firma WHERE user_id = ?", id));
+  add(["radar_takip"], q("DELETE FROM radar_takip WHERE user_id = ?", id));
   add(["cms_posts"], q("DELETE FROM cms_posts WHERE user_id = ?", id));
   add(["cms_sites"], q("DELETE FROM cms_sites WHERE user_id = ?", id));
   // Yeni üye bildirimi (register: site + '/kayit' + fields içinde ["E-posta", email])
