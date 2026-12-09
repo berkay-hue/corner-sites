@@ -1580,3 +1580,33 @@ Görsel kontrol (tek headless Chrome; 1280 ve 390 px, açık ve koyu; 20 ekran g
 - Düzeltme gerekmedi.
 - **Genel bakış boş durum (inceleme sonrası, 09.12):** taslak 0, bağlantı 0 (API taklit). TR/EN × 1280/390 px: görünür `.btn-ana` yalnız "Yeni içerik oluştur | Create new content"; "İlk içeriğini oluştur | Create your first post" `btn btn-cizgi` (dolgusuz), href `/` ve `/en/`; "Tümünü gör" `data-birincil` yok; sayfa hatası 0.
 - İnceleme sonrası yeniden koşu: form-worker 992/992, lint TR 0 hata (83 dosya, 2 uyarı, 12 izin), lint EN 0 hata (24 dosya), lint-test 9/0, kontrast 0/300, alias-fark 88 (eksik 0, FARK 78), font-ozellik 0 eksik, dist/test-ld/lint-titles rc 0, sayfa-denetim genel-bakis 22 ve en/overview 23 (önceki koşuyla aynı). smc-hesap.js `?v` bu dalda zaten f21; yeniden artırılmadı.
+
+## Radar: yeni yoksa son 3 gönderi (09.12)
+
+İstek: "radarda yeni yoksa en son atılmış son 3 tane post çekilsin."
+
+- Rakibin son 7 günde yeni içeriği varsa yalnız yeniler açık gösterilir. Yoksa en son 3 içerik (blog + elle eklenen Instagram/LinkedIn, tarihe göre) açık gösterilir.
+- Kalan içerikler "Daha eski içerikler (N)" açılır bölümünde durur. Açık/kapalı durumu yeniden çizimde korunur.
+- Takip kartında "Son taramayı göster" artık içerik varsa varsayılan açık. Önceden yalnız yeni içerik ya da hata varsa açıktı; yeni içerik yoksa kart kapalı geliyor ve hiçbir şey görünmüyordu.
+- Sunucu değişmedi: rakip başına 50 içerik zaten saklanıyor ve tarihe göre dönüyor. Worker deploy ve göç yok.
+- `rakip-radar.css` ve `rakip-radar.js` `?v=f2` → `f3` (TR + EN sayfa, iki pin testi).
+
+### Yeni görünür metinler (TR | EN)
+
+| TR | EN |
+|---|---|
+| Son 7 günde yeni içerik yok. En son gönderi: | No new content in the last 7 days. Latest post: |
+| Son 7 günde yeni içerik yok. En son N gönderi: | No new content in the last 7 days. Latest N posts: |
+| Daha eski içerikler (N) | 1 older item / N older items |
+
+### Kapı (09.12)
+
+| Kapı | Sonuç |
+|---|---|
+| form-worker | 992/992 |
+| lint TR / EN | 0 hata / 0 hata |
+| kontrast | 0 AA ihlali / 300 çift |
+| dist / test-ld / lint-titles | rc 0 (test-ld 1 eski uyarı) |
+| sayfa-denetim rakip-radari#ornek (390, 1280; açık+koyu) | 20 hata, hepsi kabukta: Manrope (onaylı istisna) ve 120 ms geçiş (st-link, #hak, #hesap-dugme, #hak-balon). `rr-` sınıflarında hata yok. |
+
+Görsel kontrol (1280 px, örnek veri): Örnek Ajans'ta 3 yeni içerik + "Daha eski içerikler (2)". Kuzey Dijital'de yeni yok, "Son 7 günde yeni içerik yok. En son gönderi:" ve LinkedIn kaydı görünüyor. Yeşil Ofis kartı (önceden kapalı geliyordu) açık geliyor ve Deniz Yazılım'ın son blog yazısını gösteriyor.

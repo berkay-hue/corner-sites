@@ -82,7 +82,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f13",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f2", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f3", "studyo-kuyruk-ornek.js": "f1",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
-    "rakip-radar.js": "f2", "rakip-radar.css": "f2",
+    "rakip-radar.js": "f3", "rakip-radar.css": "f3",
   };
   const sayi = {};
   for (const p of htmller()) {
