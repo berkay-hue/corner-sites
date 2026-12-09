@@ -487,6 +487,25 @@ test("kapı: bot ayarı ve blog otomatiği uçları doğrulanmamış smc oturumu
   for (const [m, p] of SERBEST) assert.ok(!gated(await hit(m, p, { token: tok("G"), body: {} })), `serbest ${m} ${p}`);
 });
 
+// Faz 13 Rakip Radarı: ekleme/düzenleme/tarama/kayıt ekleme/beğeni kapıda; okuma (GET ?ozet=1 dahil) ve iki silme serbest
+const RADAR_KAPI = ["/app/radar/add", "/app/radar/7/edit", "/app/radar/7/run", "/app/radar/7/run/", "/app/radarkayit/add", "/app/radarkayit/7/like"].map(p => ["POST", p]);
+const RADAR_SERBEST = [["GET", "/app/radar"], ["GET", "/app/radar?ozet=1"], ["POST", "/app/radar/7/delete"], ["POST", "/app/radarkayit/7/delete"]];
+test("kapı: rakip radarı yazan uçları doğrulanmamış smc oturumuna 403; okuma ve silme serbest; doğrulanmış ve oturumsuz geçer", async t => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
+  t.mock.method(console, "log", () => {});
+  t.mock.method(console, "error", () => {});
+  const { db, hit } = workerSetup();
+  addUser(db, SMC, "kapi@ornek.test", 0, tok("G"));
+  addUser(db, SMC, "dogru@ornek.test", 1, tok("V"));
+  for (const [m, p] of RADAR_KAPI) {
+    const r = await hit(m, p, { token: tok("G"), body: {} });
+    assert.deepEqual([r.status, r.body], [403, { ok: false, error: "email_unverified" }], `${m} ${p}`);
+    assert.ok(!gated(await hit(m, p, { token: tok("V"), body: {} })), `doğrulanmış ${m} ${p}`);
+    assert.ok(!gated(await hit(m, p, { body: {} })), `oturumsuz ${m} ${p}`);
+  }
+  for (const [m, p] of RADAR_SERBEST) assert.ok(!gated(await hit(m, p, { token: tok("G"), body: m === "POST" ? {} : undefined })), `serbest ${m} ${p}`);
+});
+
 test("kapı: blog otomatiği ve bot ayarı brandcorner.co oturumunu etkilemez; SMTP yoksa kapı açık (kilitlenme yok)", async t => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
   t.mock.method(console, "log", () => {});

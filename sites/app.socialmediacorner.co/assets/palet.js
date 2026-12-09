@@ -1,7 +1,7 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f13')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f14')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
-   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f1')), kabuk açılınca gelir. Veri gelene dek liste
+   verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f2')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
    Kabuk: yerel <dialog class="pal"> (üst katman, aria-labelledby) · input#pal-q (combobox, aria-activedescendant) ·
    ul#pal-ls (listbox; gruplar role=group + görünür başlık). Sayfalar raydan (aria-current → "Buradasınız"), ray yoksa
@@ -25,7 +25,7 @@ var V=null,vSoz=null;
 function veriAl(){
   if(V)return Promise.resolve(V);if(vSoz)return vSoz;
   var Y=window.ckModulAl||function(ad,v){return import('/assets/'+ad+'?v='+v)};
-  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f1')}).then(function(){
+  vSoz=Promise.resolve().then(function(){return Y('palet-veri.js','f2')}).then(function(){
     var M=window.ckModul&&window.ckModul['palet-veri'];if(!M||typeof M.kur!=='function')throw new Error('palet-veri');
     V=M.kur({T:T,EN:EN,ORNEK:ORNEK,az:az,kapat:kapat,metin:metin,$:$,$$:$$});return V});
   vSoz.catch(function(){vSoz=null});

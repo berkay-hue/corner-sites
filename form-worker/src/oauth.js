@@ -1348,7 +1348,8 @@ export const SYNC_D1 = 9; // kira, token, yenileme, son senkron işareti, ölç�
 // ölçümleri (postWrites), synced_at, elle eklenen gönderi ölçümleri, kira bırakma
 const D1_OF = p => p === "linkedin" ? SYNC_D1 + 1 : SYNC_D1;
 export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50 } = {}) {
-  const out = { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0 };
+  // sub/d1 (Faz 13): harcanan alt istek ve D1 sorgusu; index.js saatlik dalı kalanı radarTick'e verir
+  const out = { synced: 0, failed: 0, changed: 0, busy: 0, deferred: 0, sub: 0, d1: 0 };
   const ready = SYNCED.filter(p => oauthReady(env, p));
   if (!ready.length || budget < SYNC_MIN || max < 1 || d1 < 1 + SYNC_D1) return out;
   const { results = [] } = await env.DB.prepare(
@@ -1410,6 +1411,7 @@ export async function syncDue(env, f = fetch, { budget = 40, max = 5, d1 = 50 } 
     }
   }
   if (out.deferred) console.log("sync deferred", out.deferred); // sonraki saatte
+  out.sub = spent; out.d1 = used;
   return out;
 }
 

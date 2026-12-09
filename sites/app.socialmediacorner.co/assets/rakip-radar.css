@@ -1,0 +1,72 @@
+/* Rakip Radarı (Faz 13): /rakip-radari, /en/competitor-radar. Renkler yalnız belirteç (açık/koyu/forced-colors tokens.css'te).
+   Amber dolgu yalnız --accent-soft zemin; amber metin yok. Uzun ad/adres/metin overflow-wrap:anywhere ile kırılır (320 px taşma 0). */
+#rr-kok{display:grid;gap:var(--g2);min-width:0}
+.rr-gizli{display:none}
+
+/* üst şerit: sayaç + ekle */
+.rr-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3);min-width:0;padding:var(--s3) var(--g2);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.rr-ust[hidden],.rr-sinir[hidden]{display:none}
+.rr-sayac{font:var(--t-14);font-weight:var(--ck-fw-kalin);color:var(--ink);font-variant-numeric:tabular-nums}
+.rr-sinir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;color:var(--ink2)}
+.rr-sinir>p{min-width:0;overflow-wrap:anywhere}
+.rr-govde{display:grid;gap:var(--g2);min-width:0}
+
+/* filtre */
+.rr-filtre{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.rr-filtre .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--edge);color:var(--ink)}
+
+/* firma kartı */
+.rr-liste{display:grid;gap:var(--g2);min-width:0}
+.rr-firma{display:grid;gap:var(--s3);min-width:0;padding:var(--g2)}
+.rr-firma__bas{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s3);min-width:0}
+.rr-firma__ad{min-width:0;font:var(--t-16-k);color:var(--ink);overflow-wrap:anywhere}
+.rr-site,.rr-bag,.rr-baslik{min-width:0;color:var(--ink);overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:2px}
+.rr-site{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink2)}
+.rr-kaynak{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0;font:var(--t-13);color:var(--ink2);overflow-wrap:anywhere}
+.rr-kaynak .rozet{height:auto;min-height:20px;white-space:normal;overflow-wrap:anywhere}
+.rr-baglar{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);font:var(--t-13)}
+.rr-bag,.rr-baslik{display:inline-flex;align-items:center;min-height:var(--kontrol-k)}
+.rr-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0}
+.rr-not{overflow-wrap:anywhere}
+
+/* içerik listesi */
+.rr-icerik{display:grid;gap:0;max-inline-size:var(--olcu);margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.rr-satir{display:grid;gap:var(--s2);min-width:0;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.rr-satir--yeni{padding-inline:var(--s3);margin-inline:calc(0px - var(--s3));border-radius:var(--ck-r-md);background:var(--yuzey-2)}
+.rr-satir__bas{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.rr-tarih{font-variant-numeric:tabular-nums}
+.rr-baslik{font:var(--t-14);font-weight:var(--ck-fw-kalin)}
+.rr-metin{min-width:0;font:var(--t-14);color:var(--ink2);overflow-wrap:anywhere;white-space:pre-line}
+.rr-devam>summary{display:inline-flex;align-items:center;min-height:var(--kontrol-k);font:var(--t-13);color:var(--ink);text-decoration:underline;cursor:pointer}
+.rr-devam[open]>summary~.rr-metin{margin-top:var(--s1)}
+.rr-satir:has(.rr-devam[open])>.rr-metin{display:none}
+.rr-ara{margin-top:var(--s2)}
+.rr-bos-filtre{padding:var(--s2) 0}
+.rr-begen[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--edge);color:var(--ink)}
+
+/* Benzerini oluştur menüsü (satır içinde açılır; açılır pencere değil) */
+.rr-benzer{display:grid;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.rr-benzer__dugmeler{display:flex;flex-wrap:wrap;gap:var(--s2)}
+
+/* boş durum */
+.rr-bos{justify-items:start}
+
+/* diyaloglar */
+.rr-form .alan-k{display:grid;gap:var(--s1)}
+.rr-form .ipucu{font:var(--f-ipucu);color:var(--ink2)}
+.rr-form-hata:empty{display:none}
+.rr-kayit-dlg .alan-alt{display:flex;justify-content:flex-end}
+
+@media (pointer:coarse),(max-width:560px){
+  .rr-eylem .btn,.rr-filtre .btn,.rr-benzer .btn,.rr-ust .btn,.rr-bag,.rr-baslik,.rr-devam>summary,.rr-site{min-height:var(--dokunma)}
+  .rr-devam>summary{min-width:var(--dokunma);justify-content:center}
+  .rr-eylem .btn,.rr-filtre .btn,.rr-benzer .btn{min-width:var(--dokunma)}
+}
+@media (max-width:560px){
+  .rr-ust{padding:var(--s3)}
+  .rr-firma{padding:var(--s3)}
+  .rr-ust>.btn{flex:1 1 100%}
+}
+@media (forced-colors:active){
+  .rr-filtre .btn[aria-pressed="true"],.rr-begen[aria-pressed="true"]{border:2px solid CanvasText}
+}

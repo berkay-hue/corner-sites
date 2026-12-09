@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK } from "./plans.js";
+import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK, ENTERPRISE_RAKIP_RADAR } from "./plans.js";
 
 const SRC = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/plans.js", import.meta.url), "utf8");
 const site = () => { const window = {}; vm.runInNewContext(SRC, { window }); return window.SMC_PLANS; };
@@ -55,12 +55,12 @@ test("planOf / planLimits: 0018 yok → null, bilinmeyen → basic, enterprise p
   assert.equal(planOf({ plan: "gold" }), "basic");
   assert.equal(planOf({ plan: "toString" }), "basic");
   assert.equal(planLimits({ id: 1 }), null);
-  assert.deepEqual(planLimits({ plan: "basic" }), { plan: "basic", linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1 });
-  assert.deepEqual(planLimits({ plan: "pro" }), { plan: "pro", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6 });
-  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: '{"linkedin_blog":500,"video_gorsel":120}' }), { plan: "enterprise", linkedin_blog: 500, video_gorsel: 120, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6 });
-  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: '{"linkedin_blog":0,"video_gorsel":"9"}' }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6 });
-  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: "{bozuk" }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6 });
-  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: null }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6 });
+  assert.deepEqual(planLimits({ plan: "basic" }), { plan: "basic", linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1, rakip_radar: 1 });
+  assert.deepEqual(planLimits({ plan: "pro" }), { plan: "pro", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6, rakip_radar: 5 });
+  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: '{"linkedin_blog":500,"video_gorsel":120}' }), { plan: "enterprise", linkedin_blog: 500, video_gorsel: 120, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6, rakip_radar: 5 });
+  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: '{"linkedin_blog":0,"video_gorsel":"9"}' }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6, rakip_radar: 5 });
+  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: "{bozuk" }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6, rakip_radar: 5 });
+  assert.deepEqual(planLimits({ plan: "enterprise", plan_limits: null }), { plan: "enterprise", linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 7, seslendirme: 6, rakip_radar: 5 });
   assert.equal(planLimits({ plan: "enterprise", plan_limits: '{"linkedin_blog":5,"video_gorsel":5,"cms_sites":25}' }).cms_sites, 25);
   assert.deepEqual(MONTH_KIND, { linkedin: "lb", blog: "lb", video: "vg", instagram: "vg" });
   assert.deepEqual(KIND_NAME, { lb: "linkedin_blog", vg: "video_gorsel" });
@@ -122,5 +122,24 @@ test("seslendirme (27.11): demo 0, basic 1, pro 6; enterprise plan_limits (0 ge�
     const m = SRC.match(new RegExp(`\\b${p}:\\{[^}]*seslendirme:(\\d+)`));
     assert.ok(m, `${p} seslendirme satırı bulunamadı`);
     assert.equal(Number(m[1]), PLANS[p].seslendirme);
+  }
+});
+
+test("rakip_radar (Faz 13): demo/basic 1, pro 5, enterprise plan_limits ya da 5; worker ve site aynı", () => {
+  const S = site();
+  assert.deepEqual([PLANS.demo.rakip_radar, PLANS.basic.rakip_radar, PLANS.pro.rakip_radar, PLANS.enterprise.rakip_radar], [1, 1, 5, null]);
+  assert.equal(ENTERPRISE_RAKIP_RADAR, 5);
+  for (const p of ["demo", "basic", "pro"]) assert.equal(S[p].rakip_radar, PLANS[p].rakip_radar, `${p} rakip_radar`);
+  assert.equal(S.enterprise.rakip_radar, ENTERPRISE_RAKIP_RADAR);
+  assert.equal(planLimits({ plan: "demo", created_at: "2026-11-01 00:00:00" }).rakip_radar, 1);
+  const e = v => planLimits({ plan: "enterprise", plan_limits: v }).rakip_radar;
+  assert.equal(e(null), 5);
+  assert.equal(e('{"rakip_radar":12}'), 12);
+  for (const bad of ['{"rakip_radar":0}', '{"rakip_radar":"9"}', '{"rakip_radar":-2}', "{bozuk"]) assert.equal(e(bad), 5, bad);
+  // regex yedeği: alan her nesnenin sonunda
+  for (const p of ["demo", "basic", "pro", "enterprise"]) {
+    const m = SRC.match(new RegExp(`\\b${p}:\\{[^}]*,rakip_radar:(\\d+)\\}`));
+    assert.ok(m, `${p} rakip_radar bulunamadı`);
+    assert.equal(Number(m[1]), p === "enterprise" ? ENTERPRISE_RAKIP_RADAR : PLANS[p].rakip_radar);
   }
 });

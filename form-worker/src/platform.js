@@ -16,6 +16,8 @@ import { TR as TR_FOLD } from "./gen-prompt.js";
 import { PLANS, KIND_NAME, planLimits, SES_EK } from "./plans.js";
 // Döngü: cms.js → generate.js → platform.js. CMS_ROUTES modül tepesinde okunmaz/yayılmaz (TDZ); yalnız istek anında bakılır.
 import { CMS_ROUTES, siteOut } from "./cms.js";
+// Faz 13 Rakip Radarı (radar modülü yalnız plans.js'i import eder; döngü yok)
+import { RADAR_ROUTES } from "./radar.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum } from "./generate.js";
 
@@ -112,7 +114,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
       return ok(c, {});
     }
     // Hesap bölümleri (ACCT) yalnız uç izin listesi olan sitede ve APP'ten önce (smc'nin GET admin'i ACCT'te); brandcorner.co'da ACCT yok sayılır
-    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
+    const handler = m && ((siteConf(site).routes && (ACCT[`${m[1]} ${key}`] || cmsHandler(`${m[1]} ${key}`) || radarHandler(`${m[1]} ${key}`))) || APP[`${m[1]} ${key}`]);
     if (!handler) throw new Bad("not_found", 404);
     return await handler(c, m[3] && Number(m[3]));
   } catch (e) {
@@ -143,7 +145,10 @@ const SMC_APP = "app.socialmediacorner.co";
 // smc'nin sites.js APP_ROUTES listesine ek uçları (e-posta doğrulama, yönetimde form kaydı silme). sites.js'e taşınınca bu küme kalkabilir.
 const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POST /app/admin/:id/submission-delete",
   "POST /app/admin/:id/delete", "POST /app/admin/:id/verify-resend", "POST /app/admin/:id/ipban", "POST /app/admin/:id/ipban-sil",
-  "POST /app/admin/:id/reset-send", "POST /app/admin/:id/disable", "POST /app/admin/:id/enable"]);
+  "POST /app/admin/:id/reset-send", "POST /app/admin/:id/disable", "POST /app/admin/:id/enable",
+  // Faz 13 Rakip Radarı (radar modülü; GET ?ozet=1 aynı anahtar)
+  "GET /app/radar", "POST /app/radar/add", "POST /app/radar/:id/edit", "POST /app/radar/:id/delete", "POST /app/radar/:id/run",
+  "POST /app/radarkayit/add", "POST /app/radarkayit/:id/delete", "POST /app/radarkayit/:id/like"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -740,6 +745,8 @@ const ACCT = {
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
 // CMS_ROUTES döngüsel import yüzünden istek anında okunur.
 const cmsHandler = k => (Object.hasOwn(CMS_ROUTES, k) ? acct(CMS_ROUTES[k]) : null);
+// Faz 13 Rakip Radarı (radar modülü RADAR_ROUTES): yalnız smc (SMC_EXTRA), kendi kapısı (tablo yoksa 503 not_ready)
+const radarHandler = k => (Object.hasOwn(RADAR_ROUTES, k) ? acct(RADAR_ROUTES[k]) : null);
 
 const jsonOr = (s, d) => { try { return JSON.parse(s); } catch { return d; } };
 const voiceOut = r => r && { sector: r.sector, tones: jsonOr(r.tones, []), samples: jsonOr(r.samples, []), banned: jsonOr(r.banned, []), updated_at: r.updated_at };
@@ -1005,6 +1012,11 @@ async function purgeUser(env, site, user) {
   // Aynı ay satırında kullanıcı/ay karakter ("c:u:<id>", kind sc) ve harcanan ek ("e:u:<id>", kind sx) de durur.
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key = ? AND (day = 'ses_ek' OR day GLOB 'ses:*')", "u:" + id));
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'ses:*'", "c:u:" + id, "e:u:" + id));
+  // Faz 13 Rakip Radarı (0029): içerik ve durum firma üzerinden, elle kayıtlar ve firmalar user_id ile
+  add(["radar_blog", "radar_firma"], q("DELETE FROM radar_blog WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
+  add(["radar_durum", "radar_firma"], q("DELETE FROM radar_durum WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
+  add(["radar_kayit"], q("DELETE FROM radar_kayit WHERE user_id = ?", id));
+  add(["radar_firma"], q("DELETE FROM radar_firma WHERE user_id = ?", id));
   add(["cms_posts"], q("DELETE FROM cms_posts WHERE user_id = ?", id));
   add(["cms_sites"], q("DELETE FROM cms_sites WHERE user_id = ?", id));
   // Yeni üye bildirimi (register: site + '/kayit' + fields içinde ["E-posta", email])

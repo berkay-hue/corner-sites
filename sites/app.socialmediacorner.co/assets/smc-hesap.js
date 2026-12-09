@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz rakip eklemedin.":"No competitors yet.","Rakip ekle":"Add competitor","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
 "Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -135,9 +135,9 @@ var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
 var T0=Date.now();
-var YOL={genel:['/genel-bakis','/en/overview'],giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot']};
+var YOL={genel:['/genel-bakis','/en/overview'],giris:['/hesap/giris','/en/hesap/login'],kayit:['/hesap/kayit','/en/hesap/register'],kurulum:['/hesap/kurulum','/en/hesap/setup'],baglantilar:['/hesap/baglantilar','/en/hesap/connections'],gecmis:['/hesap/gecmis','/en/hesap/history'],ayarlar:['/hesap/ayarlar','/en/hesap/settings'],kuyruk:['/yayin-kuyrugu','/en/publish-queue'],'blog-otomatik':['/blog-otomatik','/en/blog-autopilot'],chatbot:['/chatbot','/en/chatbot'],radar:['/rakip-radari','/en/competitor-radar']};
 var ACIK_SAYFA=/\/(giris|kayit|sifre-unuttum|sifre-yenile|eposta-dogrula|login|register|forgot-password|reset-password|verify-email)$/;
-var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|genel-bakis|overview|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+var TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,R_RE=/^\/(en\/?)?(hesap\/[a-z-]+|genel-bakis|overview|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar)?$/,EPOSTA=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var meta=d.querySelector('meta[name="api-base"]');
 var API=((meta&&meta.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var MOCKHOST=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||/\.pages\.dev$/.test(location.hostname);
@@ -495,7 +495,7 @@ function oturumKur(u){
    yedeği, ses seçimi ve yerel marka sesi, kurgu taslakları, görsel ayarları, aktarılan konu/kanca, sahip etiketi). Tema, dil,
    çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. tokenSil'e bağlanmaz: girişte de çağrılır, misafirin işini silerdi.
    ust-hesap.js aynı listeyi kullanır; ikisi birlikte değişir. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -911,6 +911,28 @@ function genelCiz(bagOk){
     var sag=el('span','gb-alt');sag.appendChild(el('span',r[0],t(r[1])));
     if(b.s==='yok'||b.s==='yenile')sag.appendChild(el('a','bag',t('Bağla'),{href:yol('baglantilar')+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('{p} bağla',{p:BAGAD[p]})}));
     li.appendChild(sag);bu.appendChild(li)});bk.appendChild(bu)}
+  /* Faz 13: Rakip Radarı kartı (#gb-radar HTML'de varsa); ayrı, engellemeyen istek — ana çizim ve LCP'den sonra */
+  if($('#gb-radar'))zaman(radarKart,0);
+}
+/* Faz 13: GET /app/radar?ozet=1 → "Son 7 gün" toplamı + en çok 3 firma; 404/503 (bölüm yok) → kart gizli; ÖRNEK ağsız */
+function radarOrnek(){return {_s:200,ok:true,limits:{max:5,used:2,plan:'pro',plan_required:null},ozet:{firma:2,yeni7:3,firmalar:[{id:1,ad:'Örnek Ajans',yeni7:3,son_tarama:Date.now()-2*36e5,son_hata:''},{id:2,ad:'Kuzey Dijital',yeni7:0,son_tarama:Date.now()-5*36e5,son_hata:'bos'}]}}}
+function radarKart(){var k=$('#gb-radar');if(!k)return;
+  var p=ORNEK?Promise.resolve(radarOrnek()):istek('/app/radar?ozet=1','GET');
+  p.then(function(j){k=$('#gb-radar');if(!k)return;var gk=k.closest('.gb-kart')||k;
+    if(bolumYok(j)){kartBitir(k);gk.hidden=true;return}
+    if(j._s===401){oturumBitti();return}
+    kartBitir(k);
+    var o=j._s===200&&j.ozet;if(!o||typeof o!=='object'){k.appendChild(el('p','ince',t('Rakip durumu alınamadı.')));return}
+    var sufx=ORNEK&&MOCKHOST?'#ornek':'';
+    if(!(o.firma>0)){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz rakip eklemedin.')));bs.appendChild(el('a','btn btn-cizgi',t('Rakip ekle'),{href:yol('radar')+sufx}));k.appendChild(bs);return}
+    var n=Math.max(0,o.yeni7|0);
+    k.appendChild(el('p','ince',t('Son 7 gün')+': '+(n===0?t('Yeni içerik yok'):n===1?t('1 yeni içerik'):t('{n} yeni içerik',{n:n}))));
+    var fl=Array.isArray(o.firmalar)?o.firmalar.slice().sort(function(a,b){return (b.yeni7|0)-(a.yeni7|0)}).slice(0,3):[];
+    if(fl.length){var ul=el('ul','gb-liste');fl.forEach(function(f){var li=el('li','gb-satir'),ad=el('a','gb-konu',String(f.ad||'').slice(0,80),{href:yol('radar')+sufx});
+      if(ORNEK)ad.setAttribute('lang','tr');li.appendChild(ad);var alt=el('span','gb-alt'),y=Math.max(0,f.yeni7|0);
+      alt.appendChild(el('span','rozet '+(y?'rozet-bilgi':'rozet-sessiz'),y===1?t('1 yeni içerik'):t('{n} yeni içerik',{n:y})));
+      if(f.son_hata)alt.appendChild(el('span','rozet rozet-hata',t('Tarama hatası')));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
+  },function(){var k2=$('#gb-radar');if(k2){kartBitir(k2);k2.appendChild(el('p','ince',t('Rakip durumu alınamadı.')))}});
 }
 /* Ayarlar > Plan ve kullanım (#ay-kota, T9): hak hapının /gen/quota yanıtı (hak-cip.js; tek kaynak, ikinci istek yok).
    Yanıt hazırsa smcHak.son okunur, değilse smcHakCb kuyruğuna eklenir. */
@@ -965,6 +987,7 @@ function yukle(){
   else if(SAYFA==='genel')genelYukle();
   else if(SAYFA==='blog-otomatik'){ekran('ana');cmsBasla()}
   else if(SAYFA==='chatbot'){ekran('ana');if(typeof window.smcBotBasla==='function')window.smcBotBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,kullanici:KULLANICI})}
+  else if(SAYFA==='rakip-radar'){ekran('ana');if(typeof window.smcRadarBasla==='function')window.smcRadarBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,kullanici:KULLANICI});else hataGoster('modul')}
   else if(SAYFA==='admin'){if(ORNEK||!KULLANICI||KULLANICI.admin!==true||typeof window.smcAdminBasla!=='function'){ekran('yok');return}
     window.smcAdminBasla({istek:istek,ekran:ekran,bildir:bildir,genelHata:genelHata,hataGoster:hataGoster,mesgul:mesgul,bosMu:bosMu,t:t})}
   else ekran('ana');

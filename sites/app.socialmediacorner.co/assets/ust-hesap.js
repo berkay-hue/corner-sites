@@ -328,7 +328,7 @@ function tokenAl(){var r=null;['s','l'].some(function(k){try{var s=depo(k),v=s&&
 function tokenSil(){['s','l'].forEach(function(k){try{var s=depo(k);if(s)s.removeItem('smc-oturum')}catch(e){}})}
 /* D: çıkışta ve oturum bitince kullanıcıya ait yerel kayıtlar da silinir (smc-hesap.js yerelTemizle ile aynı liste; ikisi
    birlikte değişir). Tema, dil, çerez, ray, anonim kimlik ve sohbet kutusu kayıtları kalır. */
-var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus'];
+var YEREL_ON=['studyo-son-','studyo-bekleyen-','studyo-medya-','smc-gorsel-'],YEREL_TAM=['smc-ses-secim','smc-ses-v1','smc-kurgu-video','smc-kurgu-gorsel','smc-konu','studyo-konu','studyo-kanca','smc-yerel-sahip','studyo-li-donus','smc-benzer'];
 function yerelTemizle(){['l','s'].forEach(function(k){try{var s=depo(k);if(!s)return;var sil=[];
   for(var i=0;i<s.length;i++){var a=s.key(i);if(typeof a==='string'&&(YEREL_TAM.indexOf(a)>=0||YEREL_ON.some(function(o){return a.indexOf(o)===0})))sil.push(a)}
   sil.forEach(function(a){try{s.removeItem(a)}catch(e){}})}catch(e){}});
@@ -496,7 +496,7 @@ menuKur();studyoBasla();
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
-   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f13') ile yüklenir; önce basılırsa yüklenince açılır.
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f14') ile yüklenir; önce basılırsa yüklenince açılır.
    Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene". ---- */
 var MAC=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
 var palYuk=false,palToast=null;
@@ -512,13 +512,13 @@ function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
   var Y=window.ckModulAl,p;
-  try{p=Y?Y('palet.js','f13'):import('/assets/palet.js?v=f13')}catch(e){p=Promise.reject(e)}
+  try{p=Y?Y('palet.js','f14'):import('/assets/palet.js?v=f14')}catch(e){p=Promise.reject(e)}
   p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
 }
 /* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
 function paletOnceAl(){
   var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
-  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f13';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f1';
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f14';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f2';
   Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){

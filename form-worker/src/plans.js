@@ -20,12 +20,14 @@
 // Ay dönümünde (Europe/Istanbul, genDay ayı) sıfırlanır; sayaç gen_usage day "ses:YYYY-MM" key "u:<id>" kind 'ss' (generate.js ttsRoute).
 // SES_EK: ek paket (+6 hak, 299 TL / $7, KDV dahil); ödeme akışı yok, hak elle verilir (gen_usage day "ses_ek" kind 'se' bakiye).
 // Sitedeki karşılığı SMC_PLANS.<plan>.seslendirme ve SMC_PLANS.seslendirme_ek (plans.test.mjs).
+// rakip_radar (Faz 13, radar.js): Rakip Radarı'nda izlenebilen rakip firma sayısı; demo/basic 1, pro 5, enterprise
+// users.plan_limits.rakip_radar, yoksa/geçersizse ENTERPRISE_RAKIP_RADAR. Sitedeki karşılığı SMC_PLANS.<plan>.rakip_radar.
 export const TRIAL_DAYS = 14;
 export const PLANS = Object.freeze({
-  demo: Object.freeze({ linkedin_blog: 4, video_gorsel: 1, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 0 }),
-  basic: Object.freeze({ linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1 }),
-  pro: Object.freeze({ linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6 }),
-  enterprise: Object.freeze({ linkedin_blog: null, video_gorsel: null, stock: true, stock_trial: 0, cms_sites: null, cms_per_week: 7, seslendirme: null, ekip_hazirlar: false }),
+  demo: Object.freeze({ linkedin_blog: 4, video_gorsel: 1, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 0, rakip_radar: 1 }),
+  basic: Object.freeze({ linkedin_blog: 8, video_gorsel: 2, stock: false, stock_trial: 1, cms_sites: 0, cms_per_week: 0, seslendirme: 1, rakip_radar: 1 }),
+  pro: Object.freeze({ linkedin_blog: 40, video_gorsel: 12, stock: true, stock_trial: 0, cms_sites: 1, cms_per_week: 3, seslendirme: 6, rakip_radar: 5 }),
+  enterprise: Object.freeze({ linkedin_blog: null, video_gorsel: null, stock: true, stock_trial: 0, cms_sites: null, cms_per_week: 7, seslendirme: null, ekip_hazirlar: false, rakip_radar: null }),
 });
 export const SES_EK = Object.freeze({ adet: 6, tl: 299, usd: 7 });
 
@@ -51,6 +53,7 @@ const nonneg = v => Number.isSafeInteger(v) && v >= 0 && v <= 1000 ? v : null;
 export const ENTERPRISE_CMS_SITES = 1;
 export const CMS_FREQS = Object.freeze([1, 2, 3, 7]);
 export const ENTERPRISE_CMS_PER_WEEK = 7;
+export const ENTERPRISE_RAKIP_RADAR = 5;
 
 // SQLite datetime('now') ("YYYY-MM-DD HH:MM:SS", UTC) ya da ISO → ms; okunamazsa null
 export function parseUtc(s) {
@@ -75,7 +78,7 @@ export function trialMonth(user) {
   return t === null ? null : new Date(t + 3 * 3600e3).toISOString().slice(0, 7);
 }
 
-// {plan, linkedin_blog, video_gorsel, stock, stock_trial, cms_sites, cms_per_week, seslendirme}; plan null ise null. demo'da ayrıca trial_ends_at, trial_ended.
+// {plan, linkedin_blog, video_gorsel, stock, stock_trial, cms_sites, cms_per_week, seslendirme, rakip_radar}; plan null ise null. demo'da ayrıca trial_ends_at, trial_ended.
 export function planLimits(user, now = Date.now()) {
   const plan = planOf(user);
   if (!plan) return null;
@@ -92,5 +95,6 @@ export function planLimits(user, now = Date.now()) {
     cms_sites: pos(j?.cms_sites) ?? ENTERPRISE_CMS_SITES,
     cms_per_week: CMS_FREQS.includes(j?.cms_per_week) ? j.cms_per_week : ENTERPRISE_CMS_PER_WEEK,
     seslendirme: nonneg(j?.seslendirme) ?? PLANS.pro.seslendirme,
+    rakip_radar: pos(j?.rakip_radar) ?? ENTERPRISE_RAKIP_RADAR,
   };
 }
