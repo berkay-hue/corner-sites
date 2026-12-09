@@ -134,9 +134,9 @@ function formHata(mid, form, hm, alanlar, rozet, err) {
   if (tb) tb.onclick = () => { setMsg(mid); btn?.focus({ preventScroll: true }); form.requestSubmit(btn); }; // odak gönderilen formun düğmesinde; yine olmazsa yeni "Tekrar dene"ye
   (m && (m.querySelector("[data-logout]") || tb))?.focus();
   if (dog) { if (isaret.length) alanKutuHata(form, isaret, m); else alanKutuHata(form, [], m); } // ayrıntısızda önceki işaretler de temizlenir
-  // Tur 37 A7: odağı alan ne düğme ne işaretli alan varsa (alan adsız 400/422) odak gönder düğmesinde kalır; formun üstündeki ileti
-  // dar ekranda görünüm dışında kalmasın diye görünüme alınır (html scroll-padding yapışkan çubuğu hesaba katar; anlık, hareket yok)
-  if (m && !eylem && !isaret.length) m.scrollIntoView({ block: "nearest" });
+  // Tur 37 A7: odağı alan ne düğme ne işaretli alan varsa (alan adsız 400/422) ileti görünüme alınır (html scroll-padding yapışkan çubuğu hesaba katar; anlık, hareket yok)
+  // Tur 38 A10: ve odak gönder düğmesinde kalmaz, iletinin kendisine taşınır (tabindex=-1 + A4 görünür odak .odak-prog); duyuru setMsg'de aynen
+  if (m && !eylem && !isaret.length) { m.scrollIntoView({ block: "nearest" }); C.odakVer([m], false); }
 }
 function bindFirma() {
   bindLogo();
@@ -270,7 +270,7 @@ function pageHesap() {
       ${ekipBolum()}
       ${payBolum()}
     </section>
-    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Abonelik ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${[esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)), b.aktif ? (b.bitis ? "Geçerlilik: " + fmtD(b.bitis) : "") : b.plan === "deneme" ? "" : "süre doldu"].filter(Boolean).join(" · ")}</span></div>
+    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Abonelik ve kullanım</h2>${odemeAcik() && !b.ekip_uye ? "" : `<span class="pill ${b.aktif ? "" : "warn"}">${[esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)), b.aktif ? (b.bitis ? "Geçerlilik: " + fmtD(b.bitis) : "") : b.plan === "deneme" ? "" : "süre doldu"].filter(Boolean).join(" · ")}</span>`}</div>
       <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
       <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col" class="num">Aylık hak</th><th scope="col" class="num">Kalan</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(mad(m.k))}</td><td class="num" data-l="Bu ay">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td class="num" data-l="Aylık hak">${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td><td class="num" data-l="Kalan">${kalan(m, d)}</td></tr>`; }).join("")}
@@ -327,6 +327,7 @@ function pageHesap() {
 }
 
 function hesapPlanBolum(b) {
+  // Tur 38 A9: plan bilgisi tek yerde — özet kartı çizildiğinde (ödeme açık, ekip üyesi değil) başlıktaki plan rozeti çizilmez; kart yoksa rozet tek kaynak
   // Hesabım · Plan (P11 paket 5). Ödeme kapalıysa yalnız eski yol: "Planları gör" (fiyatlar → iletişim formu).
   // Ödeme açıksa: abonelik özeti (app_abonelik_ben) ya da deneme/abonelik yok özeti + plan seçimi. Etkin abonelikte farklı plan
   // ödeme başlatmaz (sunucu app_odeme_kontrol "aktif" ile reddeder); iletişim formuna seçili planla yönlendirir.

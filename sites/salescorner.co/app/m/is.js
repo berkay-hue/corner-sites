@@ -40,9 +40,11 @@ function gmKilitNeden(k, d) {
     : "Henüz çalışma yok; plan seçtiğinizde sonuçlar burada listelenir.";
   return "Henüz çalışma yok.";
 }
+// Tur 38 A15: geçmiş listesi hata başlığı araca özgü, tek kalıp "<araç çalışmaları> yüklenemedi" (tanımsız araçta eski genel ad)
+const GM_HATA = { rakip: "Rakip analizleri", seo: "SEO analizleri", sekans: "Mesaj sekansları", briefing: "Toplantı hazırlıkları" };
 function gmListeHtml(k, c) {
   if (!c || (!c.list && !c.err)) return sk(3, { s: true, sr: "Son çalışmalar yükleniyor…" });
-  if (c.err) return hataKutu({ baslik: "Son çalışmalar yüklenemedi", metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, tekrar: c.tekrar, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
+  if (c.err) return hataKutu({ baslik: `${GM_HATA[k] || "Son çalışmalar"} yüklenemedi`, metin: c.t || "Bağlantınızı kontrol edip yeniden deneyin.", kod: c.kod, tekrar: c.tekrar, yenile: `data-gecmis-yenile="${esc(k)}"`, cls: "pc-hk" });
   // T16 P3 · boş durum = metin + 1 eylem: araç açıksa forma götürür. T17 P2: kilitliyse yükseltme yolu formda/durum şeridinde
   // zaten var — burada ikinci "Plan seç" yok (ekranda tek yükseltme çağrısı); ekip üyesinde Genel bakış'a dönüş kalır
   if (!c.list.length) {
@@ -186,9 +188,9 @@ function ustPlanHtml(k, d, kucukDugme, basliksiz) {
   const ad = planAdi(p.kod, p.ad), n = Number((p.kota || {})[k] || 0);
   const ne = d.neden === "plan" ? `${ad} ve üstü planlarda açılır.` : n < 0 ? `${ad} planında sınırsız.` : k === "takip" ? `${ad} planında ${fmtN(n)} firma takip edilir.` : `${ad} planında ayda ${fmtN(n)} hak.`;
   return `<div class="up-plan">${basliksiz ? "" : `<p class="up-t">${esc(ne)}</p>`}<p class="up-f"><b class="num">₺${fmtN(Number(p.aylik_tl) || 0)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"} · KDV dahil</span></p></div>`
-    // Tur 37 A11: süre bittiğinde birincil eylem üst bandın "Plan seç"i; kutudaki eylem metin bağlantısına döner (tek dokunuşla yükseltme kalır)
-    + (d.neden === "sure" ? `<a class="linkbtn up-sec" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`
-      : `<a class="btn btn-p ${kucukDugme ? "btn-s" : "btn-w"}" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`)
+    // Tur 37 A11: süre bittiğinde birincil eylem üst bandın "Plan seç"i. Tur 38 A11: kutuda ayrıca "X planını seç" çizilmez — tek ikincil
+    // bağlantı "Bütün planları karşılaştır" kalır (ekranda bir birincil + bir ikincil yükseltme yolu); süresi dolmamış kilitte düğme aynen
+    + (d.neden === "sure" ? "" : `<a class="btn btn-p ${kucukDugme ? "btn-s" : "btn-w"}" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`)
     + `<a class="up-hep" href="#/fiyatlar">Bütün planları karşılaştır</a>`;
 }
 // Araç kullanılamıyorsa formun üstündeki kısa not. Süre bitişini üst şerit zaten anlattığı için burada tekrarlanmaz.
@@ -272,7 +274,7 @@ function faGozle(f) {
 }
 const EMPTY = {
   rakip: ["", "Rakip analiziniz burada görünecek", "Firmanızı ve 1–5 rakibi girin. Yapay zekâ siteleri tarar; konumlandırma, fiyat, mesaj ve fırsatları karşılaştıran bir Google Slides sunumu hazırlar."],
-  sekans: ["", "Sekansınız burada görünecek", "Firmanızın sitesini ya da elinizdeki dokümanı verin; cold call senaryosu ve çok adımlı LinkedIn mesajları hazırlansın."],
+  sekans: ["", "Sekansınız burada görünecek", `Firmanızın sitesini ya da elinizdeki dokümanı verin; ${mad("sogukArama").toLocaleLowerCase("tr")} ve çok adımlı LinkedIn mesajları hazırlansın.`],
   seo: ["", "SEO raporunuz burada görünecek", "Bir sayfa adresi girin; SEO puanı, eksikler, anahtar kelime hacimleri ve yayına hazır içerik önerisi çıkarılsın."],
   briefing: ["", "Hazırlığınız burada görünecek", "Görüşeceğiniz firma ve kişiyi girin; toplantıdan önce okuyacağınız araştırma ve fırsat puanı hazırlansın."],
   fireflies: ["", "Görüşme analizi burada görünecek", "Bir toplantı seçip analiz edin: puan, itirazlar, BANT ve takip e-postası."],
