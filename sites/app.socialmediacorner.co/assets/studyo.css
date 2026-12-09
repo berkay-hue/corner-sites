@@ -483,6 +483,13 @@ textarea.st-girdi,.alan-k textarea{resize:vertical}
 .not-ok{background:var(--ok-soft);color:var(--ok)}
 .not-uyari{background:var(--warn-soft);color:var(--warn)}
 .not:focus{outline:none}
+/* Faz 13: Rakip Radarı "Benzerini oluştur" notu (#aktarim-not.st-benzer; kabuk benzerNot): 1. satır not + Kapat, 2. satır telif */
+.st-benzer{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);overflow-wrap:anywhere}
+.st-benzer[hidden]{display:none}
+.st-benzer__telif{order:2;flex:1 1 100%;min-width:0;font:var(--t-12);color:var(--ink3)}
+.st-benzer__kapat{order:1;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);margin-inline-start:auto;padding:0 var(--s2);border:1px solid transparent;border-radius:var(--r-dugme);background:transparent;color:var(--ink2);font:var(--t-13-o);white-space:nowrap}
+.st-benzer__kapat:focus-visible{outline:var(--odak-kalin) solid transparent;box-shadow:var(--odak-halka)} /* şeffaf çizgi: zorunlu renk modunda halka görünür kalır (.li-duzen kalıbı) */
+@media (hover:hover) and (pointer:fine){.st-benzer__kapat:hover{background:var(--yuzey-hover);color:var(--ink)}}
 /* 0023 doğrulanmamış e-posta uyarısı (ust-hesap.js dogrulaUyari) */
 .st-dogrula{margin:0 0 var(--g3)}
 
@@ -939,6 +946,9 @@ dialog.ses-dlg{width:min(var(--s-px560),calc(100% - var(--g3)))}
 
 /* -- Genel bakış (08.12): kit kartları + ızgara; yalnız var olan token'lar -- */
 .gb-izgara{margin-top:var(--s4)}
+/* Faz 13: üçüncü kart (Rakip Radarı) son satırda yalnız kalmasın — iki sütunda tam satır */
+.gb-izgara>.gb-radar{grid-column:1/-1}
+.gb-radar .gb-liste{max-inline-size:var(--olcu)}
 .gb-kart{display:flex;flex-direction:column;transition:border-color var(--ck-t-2) var(--egri)}
 /* Faz 12 (A7): kart odakta/işaretçide yalnız kenarı güçlenir (gölge yok); dokunmatikte hover yok */
 .gb-kart:focus-within{border-color:var(--cizgi-guclu)}

@@ -1,0 +1,579 @@
+// node --test src/radar.test.mjs — Faz 13 Rakip Radarı (src/radar.js): SSRF adres süzgeci, RSS/Atom/site haritası/HTML
+// ayrıştırma, tarih okuma, kaynak bulma (sahte ağ: yönlendirme, gövde sınırı, süre), uçlar (sahiplik, plan sınırı, deneme
+// bitişi, 20 saat kuralı, kilit, tablo yok, silme, budama, elle kayıt, beğeni, özet, hesap silme) ve saatlik radarTick.
+// D1 yerine node:sqlite; gerçek ağ yok (genel fetch çağrılırsa test düşer).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { registerHooks } from "node:module";
+import { createHash, pbkdf2Sync } from "node:crypto";
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (spec === "cloudflare:sockets") return { url: "data:text/javascript,export const connect=()=>{throw new Error('sockets')}", shortCircuit: true };
+    if (spec === "cloudflare:email") return { url: "data:text/javascript,export class EmailMessage{}", shortCircuit: true };
+    return next(spec, ctx);
+  },
+});
+const YASAK = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
+globalThis.fetch = YASAK;
+
+const { platform } = await import("./platform.js");
+const R = await import("./radar.js");
+const { rdUrlOk, rdNorm, rdParse, rdDate, rdHtmlList, rdTara, radarTick, RD_MAX, RD_TUT, RD_ALT, RD_ERKEN, RD_GUN, RD_ARALIK, RD_BAYT, RD_TICK_BAYT, RD_TICK_MIN, RD_A_MAX } = R;
+
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const SCHEMA = read("../schema.sql");
+const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
+const RADAR = read("../migrations/0029_radar.sql");
+
+function d1(db) {
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: db.prepare(sql).all(...args).map(r => ({ ...r })) }),
+    first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { const i = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(i.changes), last_row_id: Number(i.lastInsertRowid) } }; },
+    raw: () => ({ sql, args }),
+  });
+  const batch = async list => {
+    db.exec("BEGIN");
+    try {
+      const out = list.map(s => {
+        const { sql, args } = s.raw(), p = db.prepare(sql);
+        if (p.columns().length) return { results: p.all(...args).map(r => ({ ...r })), meta: {} };
+        const i = p.run(...args);
+        return { results: [], meta: { changes: Number(i.changes) } };
+      });
+      db.exec("COMMIT");
+      return out;
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+  };
+  return { prepare: sql => stmt(sql), batch };
+}
+
+const APP = "https://app.socialmediacorner.co", SMC = "app.socialmediacorner.co";
+const hash = t => createHash("sha256").update(t).digest("hex");
+const tok = ch => ch.repeat(43);
+const b64u = b => Buffer.from(b).toString("base64url");
+
+// smc: kullanıcı 1 (A, pro), 2 (M, pro); brandcorner.co: 3 (B)
+function freshDb({ radar = true } = {}) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+  for (const m of BASE) db.exec(m);
+  if (radar) db.exec(RADAR);
+  const u = (site, email) => Number(db.prepare("INSERT INTO users (site, email, name, role, pass) VALUES (?, ?, ?, 'brand', 'x')").run(site, email, email.split("@")[0]).lastInsertRowid);
+  const s = (t, uid) => db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(hash(t), uid);
+  s(tok("A"), u(SMC, "a@ornek.test"));
+  s(tok("M"), u(SMC, "m@ornek.test"));
+  s(tok("B"), u("brandcorner.co", "b@ornek.test"));
+  db.exec("UPDATE users SET plan = 'pro'");
+  return db;
+}
+const ENV = { PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1" };
+function setup(db = freshDb()) {
+  const env = { DB: d1(db), ...ENV };
+  const call = async (method, path, { token = tok("A"), body, origin = APP } = {}) => {
+    const headers = { "cf-connecting-ip": "10.0.0.1", "content-type": "application/json" };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const req = new Request(`https://forms.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await platform(req, new URL(req.url), env, origin, async () => {});
+    return { status: res.status, body: await res.json() };
+  };
+  return { db, env, call };
+}
+const n = (db, sql, ...a) => Number(db.prepare(sql).get(...a).n);
+
+// ---- sahte ağ ----
+// harita: adres → {body, ct, status} | {loc, status} | fonksiyon; yoksa 404 html. log: istenen adresler
+function web(map, log = []) {
+  return async (u, init) => {
+    log.push(u);
+    assert.equal(init?.redirect, "manual");
+    const v = map[u];
+    if (v === undefined) return new Response("<html>yok</html>", { status: 404, headers: { "content-type": "text/html" } });
+    if (typeof v === "function") return v(u, init);
+    if (v.loc) return new Response(null, { status: v.status || 302, headers: { location: v.loc } });
+    return new Response(v.body, { status: v.status || 200, headers: { "content-type": v.ct || "application/rss+xml; charset=utf-8" } });
+  };
+}
+const O = "https://rakip.example.com";
+const gun = i => new Date(Date.now() - i * RD_GUN);
+const ist = t => new Date(t + 3 * 36e5).toISOString().slice(0, 10);
+const rss = (adet, { yol = "/blog/yazi-", bas = 1 } = {}) => `<?xml version="1.0"?><rss version="2.0"><channel><title>Rakip</title>`
+  + Array.from({ length: adet }, (_, k) => `<item><title><![CDATA[Yazı ${k + bas} &amp; not]]></title><link>${O}${yol}${k + bas}</link>`
+    + `<pubDate>${gun(k + bas).toUTCString()}</pubDate></item>`).join("") + `</channel></rss>`;
+const HTML = (head = "", body = "") => `<!doctype html><html><head><title>Rakip</title>${head}</head><body>${body}</body></html>`;
+const urlset = list => `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`
+  + list.map(([loc, lm]) => `<url><loc>${loc}</loc>${lm ? `<lastmod>${lm}</lastmod>` : ""}</url>`).join("") + `</urlset>`;
+const B8 = () => ({ n: RD_ALT, bitis: Date.now() + 10000 });
+
+// ---- adres süzgeci ----
+test("rdUrlOk: yerel/iç/IP/kimlikli/portlu/şemasız adresler red, herkese açık http/https kabul", () => {
+  for (const u of ["http://localhost/", "http://127.0.0.1/", "http://10.0.0.1/", "http://169.254.169.254/latest/meta-data", "http://[::1]/",
+    "http://0x7f000001/", "http://2130706433/", "https://user:pw@rakip.example.com/", "https://rakip.example.com:8080/", "http://a.local/",
+    "http://b.internal/", "http://intranet/", "ftp://rakip.example.com/", "javascript:alert(1)", "http://0177.0.0.1/", "https://app.socialmediacorner.co/x",
+    "http://evil.lan/", "http://x.arpa/", "", null, "https://" + "a".repeat(500) + ".com/"])
+    assert.equal(rdUrlOk(u), false, String(u));
+  for (const u of ["https://rakip.example.com/", "http://rakip.example.com:80/feed", "https://www.örnek.com.tr/blog", "https://xn--rnek-zoa.com/", "https://a-b.co/"])
+    assert.equal(rdUrlOk(u), true, u);
+  assert.equal(rdNorm("rakip.example.com/blog#x"), "https://rakip.example.com/blog");
+  assert.equal(rdNorm("ftp://x.com"), "");
+  assert.equal(rdNorm("a b.com"), "");
+});
+
+// ---- ayrıştırma ----
+test("rdParse: RSS (CDATA, varlık), Atom (rel=alternate), site haritası (başlık yoldan), dizin, tanınmayan → null", () => {
+  const p = rdParse(rss(3));
+  assert.equal(p.kind, "rss");
+  assert.equal(p.items.length, 3);
+  assert.deepEqual(p.items[0], { title: "Yazı 1 & not", link: `${O}/blog/yazi-1`, t: Date.parse(gun(1).toUTCString()) });
+  const a = rdParse(`<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">Atom &lt;b&gt;bir&lt;/b&gt;</title>`
+    + `<link rel="replies" href="${O}/c"/><link rel="alternate" href="${O}/blog/a1"/><updated>2026-12-01T10:00:00Z</updated></entry></feed>`);
+  assert.deepEqual(a, { kind: "atom", items: [{ title: "Atom bir", link: `${O}/blog/a1`, t: Date.parse("2026-12-01T10:00:00Z") }] });
+  const s = rdParse(urlset([[`${O}/blog/ilk-yazi-basligi.html`, "2026-11-02"], [`${O}/`, ""]]));
+  assert.equal(s.kind, "sitemap");
+  assert.deepEqual(s.items[0], { title: "ilk yazi basligi", link: `${O}/blog/ilk-yazi-basligi.html`, t: Date.UTC(2026, 10, 2) });
+  assert.equal(s.items[1].t, 0);
+  const i = rdParse(`<sitemapindex><sitemap><loc>${O}/page-sitemap.xml</loc></sitemap><sitemap><loc><![CDATA[${O}/post-sitemap.xml]]></loc></sitemap></sitemapindex>`);
+  assert.deepEqual(i, { kind: "index", items: [], subs: [`${O}/page-sitemap.xml`, `${O}/post-sitemap.xml`] });
+  assert.equal(rdParse(HTML()), null);
+  assert.equal(rdParse(""), null);
+  // kapanmamış öğe (gövde sınırında kesik) düşürmez
+  assert.equal(rdParse(rss(2).replace("</item></channel></rss>", "")).items.length, 2);
+});
+
+test("rdDate: ISO, datetime özniteliği, Türkçe ve İngilizce ay adları; tarih yoksa 0", () => {
+  assert.equal(rdDate("yayın 2025-03-12 tarihinde"), Date.UTC(2025, 2, 12));
+  assert.equal(rdDate('<time datetime="2024-01-05T09:00">'), Date.UTC(2024, 0, 5));
+  assert.equal(rdDate("12 Mart 2025"), Date.UTC(2025, 2, 12));
+  assert.equal(rdDate("3 Şubat 2026"), Date.UTC(2026, 1, 3));
+  assert.equal(rdDate("1 Ağustos, 2025"), Date.UTC(2025, 7, 1));
+  assert.equal(rdDate("ARALIK"), 0);
+  assert.equal(rdDate("21 Aralık 2025"), Date.UTC(2025, 11, 21));
+  assert.equal(rdDate("March 12, 2025"), Date.UTC(2025, 2, 12));
+  assert.equal(rdDate("Sept 3rd, 2025"), Date.UTC(2025, 8, 3));
+  assert.equal(rdDate("5 Jan 2026"), Date.UTC(2026, 0, 5));
+  assert.equal(rdDate("32 Mart 2025"), 0);
+  assert.equal(rdDate("hiç tarih yok"), 0);
+  assert.equal(rdDate(""), 0);
+  assert.equal(rdDate(null), 0);
+});
+
+test("rdHtmlList: aynı sitedeki yazı yolları, tekrar birleşir (en uzun başlık), dış site/menü/kategori dışı, tarih yakından", () => {
+  const html = HTML("", `<nav><a href="/blog/">Blog</a><a href="/hakkimizda">Biz</a></nav>`
+    + `<article><a href="/blog/ilk-yazi"><img src="x.png"></a><h2><a href="https://www.rakip.example.com/blog/ilk-yazi?utm=1">İlk yazının uzun başlığı</a></h2><time datetime="2026-11-20">20 Kasım</time></article>`
+    + `<article><a href='/en/blog/second-post'>Second post title here</a><span>March 3, 2026</span></article>`
+    + `<article><a href="https://baska.example.com/blog/x">Dış</a><a href="/blog/kisa">Kısa</a></article>`
+    + `<a href="mailto:a@b.c">m</a><a href="javascript:void(0)">j</a>`);
+  const l = rdHtmlList(html, `${O}/blog`);
+  assert.deepEqual(l, [
+    { title: "İlk yazının uzun başlığı", link: `${O}/blog/ilk-yazi`, t: Date.UTC(2026, 10, 20) },
+    { title: "Second post title here", link: `${O}/en/blog/second-post`, t: Date.UTC(2026, 2, 3) },
+    { title: "kisa", link: `${O}/blog/kisa`, t: 0 },
+  ]);
+  assert.deepEqual(rdHtmlList("", O), []);
+  assert.deepEqual(rdHtmlList(html, "bozuk"), []);
+});
+
+test("rdHtmlList: kasıtlı ağır sayfa doğrusal (CPU) — 4000 aynı bağlantı tek öğe, ≤60 bağlantı, en çok RD_A_MAX <a>", () => {
+  const ayni = HTML("", `<time datetime="2026-11-02"></time>` + `<a href="/blog/ayni-yazi-basligi">Aynı yazı başlığı</a>`.repeat(4000)).slice(0, RD_MAX);
+  let l = rdHtmlList(ayni, `${O}/blog`);
+  assert.deepEqual(l, [{ title: "Aynı yazı başlığı", link: `${O}/blog/ayni-yazi-basligi`, t: 0 }]);
+  const cok = HTML("", Array.from({ length: 4000 }, (_, i) => `<a href="/blog/yazi-${i}">Yazı başlığı ${i}</a>`).join(""));
+  l = rdHtmlList(cok, `${O}/blog`);
+  assert.equal(l.length, 60);
+  assert.equal(l[59].link, `${O}/blog/yazi-59`);
+  // ardışık olmayan tekrar: tarih ikinci geçişin penceresinde bulunur; B'nin penceresi sonraki bağlantıda biter
+  l = rdHtmlList(HTML("", `<a href="/blog/a-yazisi">A yazısı başlık</a><a href="/blog/b-yazisi">B yazısı başlık</a><a href="/blog/a-yazisi">A</a><time datetime="2026-10-05"></time>`), `${O}/blog`);
+  assert.deepEqual(l.map(x => [x.link.slice(-8), x.t]), [["a-yazisi", Date.UTC(2026, 9, 5)], ["b-yazisi", 0]]);
+  // ilk RD_A_MAX bağlantı yazı değilse sonrası okunmaz
+  const dolgu = HTML("", `<a href="/x">x</a>`.repeat(RD_A_MAX) + `<a href="/blog/gec-yazi">Geç kalan yazı</a>`);
+  assert.deepEqual(rdHtmlList(dolgu, `${O}/blog`), []);
+  const t0 = performance.now();
+  for (let i = 0; i < 5; i++) { rdHtmlList(ayni, `${O}/blog`); rdHtmlList(cok.slice(0, RD_MAX), `${O}/blog`); }
+  assert.ok((performance.now() - t0) / 5 < 40, "rdHtmlList ağır sayfada yavaş");
+});
+
+// ---- kaynak bulma ----
+test("rdTara: verilen RSS doğrudan; içerik tarihe göre sıralı, İstanbul günü, 50 ile sınırlı", async () => {
+  const log = [];
+  const s = await rdTara({ web: `${O}/`, feed: `${O}/feed` }, { fetch: web({ [`${O}/feed`]: { body: rss(60) } }, log), B: B8() });
+  assert.equal(s.ok, true);
+  assert.equal(s.kaynak, "rss");
+  assert.equal(s.feed_url, `${O}/feed`);
+  assert.equal(s.items.length, RD_TUT);
+  assert.deepEqual(s.items[0], { link: `${O}/blog/yazi-1`, baslik: "Yazı 1 & not", tarih: ist(Date.parse(gun(1).toUTCString())) });
+  assert.deepEqual(log, [`${O}/feed`]);
+});
+
+test("rdTara: sayfadaki alternate bağlantı (yorum akışı sona), yoksa /feed", async () => {
+  const head = `<link rel="alternate" type="application/rss+xml" href="/comments/feed"><link rel="alternate stylesheet" href="/x.css">`
+    + `<link rel="alternate" type="application/atom+xml" href="/akis.atom">`;
+  const log = [];
+  let s = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { body: HTML(head), ct: "text/html" }, [`${O}/akis.atom`]: { body: rss(2) } }, log), B: B8() });
+  assert.deepEqual([s.ok, s.feed_url, log], [true, `${O}/akis.atom`, [`${O}/`, `${O}/akis.atom`]]);
+  const log2 = [];
+  s = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { body: HTML(), ct: "text/html" }, [`${O}/feed`]: { body: rss(2) } }, log2), B: B8() });
+  assert.deepEqual([s.ok, s.kaynak, s.feed_url, log2.length], [true, "rss", `${O}/feed`, 2]);
+});
+
+test("rdTara: site haritası dizini → yazı haritası; tarihsiz harita → robots.txt'teki blog haritası", async () => {
+  const yazilar = [1, 2, 3].map(i => [`${O}/blog/y${i}`, ist(gun(i).getTime())]);
+  let s = await rdTara({ web: `${O}/` }, {
+    fetch: web({
+      [`${O}/`]: { body: HTML(), ct: "text/html" },
+      [`${O}/sitemap.xml`]: { body: `<sitemapindex><sitemap><loc>${O}/page-sitemap.xml</loc></sitemap><sitemap><loc>${O}/post-sitemap.xml</loc></sitemap></sitemapindex>`, ct: "application/xml" },
+      [`${O}/post-sitemap.xml`]: { body: urlset(yazilar), ct: "text/xml" },
+    }),
+    B: B8(),
+  });
+  assert.deepEqual([s.ok, s.kaynak, s.feed_url, s.items.map(i => i.link)], [true, "sitemap", `${O}/post-sitemap.xml`, yazilar.map(y => y[0])]);
+  const log = [];
+  s = await rdTara({ web: `${O}/` }, {
+    fetch: web({
+      [`${O}/`]: { body: HTML(), ct: "text/html" },
+      [`${O}/sitemap.xml`]: { body: urlset([[`${O}/`, ""], [`${O}/hakkimizda`, ""]]), ct: "application/xml" },
+      [`${O}/robots.txt`]: { body: `User-agent: *\nSitemap: ${O}/sitemap.xml\nSitemap: ${O}/blog-sitemap.xml\n`, ct: "text/plain" },
+      [`${O}/blog-sitemap.xml`]: { body: urlset(yazilar), ct: "application/xml" },
+    }, log),
+    B: B8(),
+  });
+  assert.deepEqual([s.ok, s.feed_url, s.items.length], [true, `${O}/blog-sitemap.xml`, 3]);
+  assert.ok(log.length <= RD_ALT, String(log.length));
+});
+
+test("rdTara: hiçbir akış yoksa /blog sayfasındaki yazı listesi; boş site → bos", async () => {
+  const blog = HTML("", `<a href="/blog/bir-yazi-basligi">Birinci yazı başlığı</a> 2 Aralık 2026 <a href="/blog/iki">İkinci yazı başlığı</a> 1 Aralık 2026`);
+  let s = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { body: HTML(), ct: "text/html" }, [`${O}/blog`]: { body: blog, ct: "text/html" } }), B: B8() });
+  assert.deepEqual([s.ok, s.kaynak, s.items.map(i => i.tarih)], [true, "html", ["2026-12-02", "2026-12-01"]]);
+  s = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { body: HTML(), ct: "text/html" } }), B: B8() });
+  assert.deepEqual(s, { ok: false, error: "bos", feed_url: "", kaynak: "", items: [] });
+  s = await rdTara({ web: `${O}/` }, { fetch: async () => { throw new TypeError("ağ"); }, B: B8() });
+  assert.equal(s.error, "baglanti");
+});
+
+test("rdTara: yönlendirme zinciri izlenir; iç adrese yönlendirme ve 4'ten fazla yönlendirme reddedilir", async () => {
+  let s = await rdTara({ web: `${O}/`, feed: `${O}/feed` }, {
+    fetch: web({ [`${O}/feed`]: { loc: "/feed/" }, [`${O}/feed/`]: { loc: "https://cdn.rakip.example.com/rss", status: 301 }, ["https://cdn.rakip.example.com/rss"]: { body: rss(2) } }),
+    B: B8(),
+  });
+  assert.deepEqual([s.ok, s.feed_url], [true, "https://cdn.rakip.example.com/rss"]);
+  const log = [];
+  s = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { loc: "http://127.0.0.1/admin" } }, log), B: B8() });
+  assert.equal(s.error, "yonlendirme");
+  assert.ok(!log.some(u => u.includes("127.0.0.1")), log.join());
+  const log2 = [], m = {};
+  for (let i = 0; i < 6; i++) m[`${O}/r${i}`] = { loc: `${O}/r${i + 1}` };
+  m[`${O}/r6`] = { body: rss(1) };
+  s = await rdTara({ web: `${O}/r0` }, { fetch: web(m, log2), B: B8() });
+  assert.equal(s.error, "yonlendirme");
+  assert.equal(log2.filter(u => /\/r\d$/.test(u)).length, 5);
+  assert.ok(log2.length <= RD_ALT);
+  s = await rdTara({ web: "http://169.254.169.254/" }, { fetch: YASAK, B: B8() });
+  assert.equal(s.error, "url");
+});
+
+test("rdTara: gövde RD_MAX'ta kesilir (sınır ötesindeki öğe görülmez); izin dışı içerik türü atlanır", async () => {
+  const dolgu = rss(40, { yol: "/blog/eski-", bas: 30 }).replace("</channel></rss>", "") + `<!-- ${"x".repeat(RD_MAX)} -->`
+    + `<item><title>En yeni</title><link>${O}/blog/sinir-otesi</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`;
+  const s = await rdTara({ web: `${O}/`, feed: `${O}/feed` }, { fetch: web({ [`${O}/feed`]: { body: dolgu } }), B: B8() });
+  assert.equal(s.ok, true);
+  assert.equal(s.items.length, 40);
+  assert.ok(!s.items.some(i => i.link.includes("sinir-otesi")));
+  const t = await rdTara({ web: `${O}/`, feed: `${O}/feed` }, { fetch: web({ [`${O}/feed`]: { body: rss(2), ct: "image/png" } }), B: B8() });
+  assert.equal(t.error, "tur");
+});
+
+test("rdTara: süre bitince istek kesilir → zaman; alt istek sınırı aşılmaz", async () => {
+  const log = [];
+  const yavas = (u, init) => { log.push(u); return new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(init.signal.reason))); };
+  const t0 = Date.now();
+  const s = await rdTara({ web: `${O}/` }, { fetch: yavas, B: { n: RD_ALT, bitis: Date.now() + 50 } });
+  assert.equal(s.error, "zaman");
+  assert.equal(log.length, 1);
+  assert.ok(Date.now() - t0 < 2000);
+  const B = { n: 2, bitis: Date.now() + 10000 }, log2 = [];
+  const r = await rdTara({ web: `${O}/` }, { fetch: web({ [`${O}/`]: { body: HTML(), ct: "text/html" } }, log2), B });
+  assert.equal(log2.length, 2);
+  assert.equal(r.ok, false);
+});
+
+test("rdTara: bir taramada okunan toplam gövde RD_BAYT ile sınırlı (CPU); bütçe bitince istek atılmaz", async () => {
+  const log = [], dolu = HTML("", "x".repeat(RD_MAX));
+  const m = Object.fromEntries(["/", "/feed", "/rss.xml", "/blog/feed", "/sitemap.xml", "/blog"].map(p => [`${O}${p}`, { body: dolu, ct: "text/html" }]));
+  const B = B8();
+  const s = await rdTara({ web: `${O}/` }, { fetch: web(m, log), B });
+  assert.equal(s.ok, false);
+  assert.equal(log.length, Math.ceil(RD_BAYT / RD_MAX));
+  assert.ok(B.bayt <= 0 && B.n > 0, JSON.stringify(B));
+});
+
+// ---- uçlar ----
+const FIRMA = { ad: "Rakip A.Ş.", site: "rakip.example.com", ig: "@rakip.tr", li: "https://tr.linkedin.com/company/rakip-as" };
+
+test("ekle/liste: alanlar normalleşir, 201; başka kullanıcı ve brandcorner.co göremez (404)", async () => {
+  const { call } = setup();
+  const r = await call("POST", "/app/radar/add", { body: FIRMA });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const f = r.body.firma;
+  assert.deepEqual([f.ad, f.site, f.feed, f.ig, f.li], ["Rakip A.Ş.", "https://rakip.example.com/", "", "https://www.instagram.com/rakip.tr/", "https://www.linkedin.com/company/rakip-as/"]);
+  assert.deepEqual(r.body.limits, { max: 5, used: 1, plan: "pro", plan_required: null });
+  assert.deepEqual(f.durum, { son_tarama: 0, sonraki: 0, son_hata: "", feed_url: "", kaynak: "", tara_ne_zaman: 0 });
+  const g = await call("POST", "/app/radar/add", { body: { ad: "B", site: "https://rakip2.example.com/blog/feed" } });
+  assert.deepEqual([g.body.firma.site, g.body.firma.feed], ["https://rakip2.example.com/", "https://rakip2.example.com/blog/feed"]);
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual([l.status, l.body.firmalar.length, l.body.yeni7, l.body.limits.used], [200, 2, 0, 2]);
+  assert.equal((await call("GET", "/app/radar", { token: tok("M") })).body.firmalar.length, 0);
+  for (const [m, p] of [["POST", `/app/radar/${f.id}/edit`], ["POST", `/app/radar/${f.id}/delete`], ["POST", `/app/radar/${f.id}/run`], ["POST", "/app/radar/99/run"], ["POST", "/app/radar/0/delete"]]) {
+    const x = await call(m, p, { token: tok("M"), body: FIRMA });
+    assert.deepEqual([x.status, x.body.error], [404, "not_found"], p);
+  }
+  const k = await call("POST", "/app/radarkayit/add", { token: tok("M"), body: { firma_id: f.id, kanal: "instagram", link: "https://www.instagram.com/p/ABC123/" } });
+  assert.equal(k.status, 404);
+  const b = await call("GET", "/app/radar", { token: tok("B"), origin: "https://brandcorner.co" });
+  assert.equal(b.status, 404);
+});
+
+test("ekle: alan ve adres hataları (SSRF dahil) 400", async () => {
+  const { call } = setup();
+  const cases = [
+    [{ ...FIRMA, ad: "" }, "alan", "ad"], [{ ...FIRMA, ad: "x".repeat(81) }, "alan", "ad"], [{ ...FIRMA, site: "" }, "alan", "site"],
+    [{ ...FIRMA, site: "http://127.0.0.1/" }, "url", "site"], [{ ...FIRMA, site: "localhost:8080" }, "url", "site"], [{ ...FIRMA, site: "ftp://x.com" }, "url", "site"],
+    [{ ...FIRMA, ig: "https://www.instagram.com/p/ABC/" }, "alan", "ig"], [{ ...FIRMA, ig: "https://evil.com/rakip" }, "alan", "ig"],
+    [{ ...FIRMA, li: "https://www.linkedin.com/feed/" }, "alan", "li"], [{ ...FIRMA, li: "a b" }, "url", "li"],
+  ];
+  for (const [body, error, alan] of cases) {
+    const r = await call("POST", "/app/radar/add", { body });
+    assert.deepEqual([r.status, r.body.error, r.body.alan], [400, error, alan], JSON.stringify(body));
+  }
+  assert.equal((await call("GET", "/app/radar")).body.firmalar.length, 0);
+});
+
+test("plan sınırı: basic/demo 2. firma 403 plan (pro gerekir); pro 6. firma 403 (plan_required null); tanınmayan plan basic", async () => {
+  const { db, call } = setup();
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  assert.equal((await call("POST", "/app/radar/add", { body: FIRMA })).status, 201);
+  let r = await call("POST", "/app/radar/add", { body: FIRMA });
+  assert.deepEqual([r.status, r.body], [403, { ok: false, error: "plan", neden: "plan", limit: 1, used: 1, plan_required: "pro" }]);
+  for (let i = 0; i < 5; i++) assert.equal((await call("POST", "/app/radar/add", { token: tok("M"), body: FIRMA })).status, 201);
+  r = await call("POST", "/app/radar/add", { token: tok("M"), body: FIRMA });
+  assert.deepEqual([r.status, r.body.limit, r.body.used, r.body.plan_required], [403, 5, 5, null]);
+  db.exec("UPDATE users SET plan = 'eski' WHERE id = 1"); // tanınmayan plan → basic
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual(l.body.limits, { max: 1, used: 1, plan: "basic", plan_required: "pro" });
+  // plan düşürüldü: sınır üstündeki firma taranmaz ama silinir
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 2");
+  const ids = db.prepare("SELECT id FROM radar_firma WHERE user_id = 2 ORDER BY id").all().map(x => x.id);
+  r = await call("POST", `/app/radar/${ids[3]}/run`, { token: tok("M") });
+  assert.deepEqual([r.status, r.body.error, r.body.limit], [403, "plan", 1]);
+  assert.equal((await call("POST", `/app/radar/${ids[3]}/delete`, { token: tok("M") })).status, 200);
+});
+
+test("deneme bitmiş demo: yazan uçlar 403 trial_ended; liste ve silme açık", async () => {
+  const { db, call } = setup();
+  const f = (await call("POST", "/app/radar/add", { body: FIRMA })).body.firma;
+  const k = (await call("POST", "/app/radarkayit/add", { body: { firma_id: f.id, kanal: "instagram", link: "https://www.instagram.com/p/ABC123/" } })).body.kayit;
+  db.exec("UPDATE users SET plan = 'demo', created_at = datetime('now', '-30 days') WHERE id = 1");
+  for (const [p, body] of [["/app/radar/add", FIRMA], [`/app/radar/${f.id}/edit`, FIRMA], [`/app/radar/${f.id}/run`, {}],
+    ["/app/radarkayit/add", { firma_id: f.id, kanal: "instagram", link: "https://www.instagram.com/p/XYZ123/" }], [`/app/radarkayit/${k.id}/like`, { begeni: true }]]) {
+    const r = await call("POST", p, { body });
+    assert.deepEqual([r.status, r.body.error, r.body.trial_ended, r.body.plan], [403, "trial_ended", true, "demo"], p);
+  }
+  assert.equal((await call("GET", "/app/radar")).status, 200);
+  assert.equal((await call("POST", `/app/radarkayit/${k.id}/delete`)).status, 200);
+  assert.equal((await call("POST", `/app/radar/${f.id}/delete`)).status, 200);
+});
+
+test("şimdi tara: sonuç yazılır, ilk tur yeni sayılmaz; 20 saat içinde 409 erken; kilitliyse 409 calisiyor; hata 1 gün sonra", async t => {
+  const { db, call } = setup();
+  const f = (await call("POST", "/app/radar/add", { body: { ad: "R", site: `${O}/feed` } })).body.firma;
+  t.mock.method(globalThis, "fetch", web({ [`${O}/feed`]: { body: rss(3) } }));
+  const t0 = Date.now();
+  let r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const d = r.body.firma.durum;
+  assert.deepEqual([d.son_hata, d.feed_url, d.kaynak, r.body.firma.icerik.length], ["", `${O}/feed`, "rss", 3]);
+  assert.ok(d.son_tarama >= t0 && d.sonraki === d.son_tarama + RD_ARALIK && d.tara_ne_zaman === d.son_tarama + RD_ERKEN);
+  assert.deepEqual(r.body.firma.icerik.map(i => i.yeni), [true, true, true]); // tarihli: son 7 gün
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_blog WHERE ilk_tur = 1"), 3);
+  assert.equal(n(db, "SELECT kilit AS n FROM radar_durum WHERE firma_id = ?", f.id), 0);
+  r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.deepEqual([r.status, r.body.error, r.body.neden, r.body.ne_zaman], [409, "erken", "erken", d.son_tarama + RD_ERKEN]);
+  db.prepare("UPDATE radar_durum SET son_tarama = ?, kilit = ? WHERE firma_id = ?").run(Date.now() - RD_ERKEN - 1000, Date.now() + 60000, f.id);
+  r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.deepEqual([r.status, r.body.error], [409, "calisiyor"]);
+  db.prepare("UPDATE radar_durum SET kilit = 0, hata_say = 0 WHERE firma_id = ?").run(f.id);
+  globalThis.fetch.mock.mockImplementation(web({}));
+  r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.equal(r.status, 200);
+  const d2 = r.body.firma.durum;
+  assert.deepEqual([d2.son_hata, d2.feed_url, d2.sonraki - d2.son_tarama, r.body.firma.icerik.length], ["http_404", `${O}/feed`, RD_GUN, 3]);
+});
+
+test("ikinci tur: tarihsiz yeni içerik ilk_gorulme ile yeni; 60 öğe 50'ye budanır; düzenlemede kaynak değişirse içerik silinir", async t => {
+  const { db, call } = setup();
+  const f = (await call("POST", "/app/radar/add", { body: { ad: "R", site: `${O}/sitemap.xml` } })).body.firma;
+  t.mock.method(globalThis, "fetch", web({ [`${O}/sitemap.xml`]: { body: urlset([[`${O}/blog/a`, ""], [`${O}/blog/b`, ""], [`${O}/blog/c`, ""]]), ct: "application/xml" } }));
+  assert.equal((await call("POST", `/app/radar/${f.id}/run`)).status, 200);
+  db.prepare("UPDATE radar_durum SET son_tarama = ? WHERE firma_id = ?").run(Date.now() - RD_ERKEN - 1, f.id);
+  globalThis.fetch.mock.mockImplementation(web({ [`${O}/sitemap.xml`]: { body: urlset([[`${O}/blog/a`, ""], [`${O}/blog/b`, ""], [`${O}/blog/c`, ""], [`${O}/blog/d`, ""]]), ct: "application/xml" } }));
+  let r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.deepEqual(r.body.firma.icerik.filter(i => i.yeni).map(i => i.link), [`${O}/blog/d`]);
+  assert.equal(r.body.firma.yeni7, 1);
+  let l = await call("GET", "/app/radar?ozet=1");
+  assert.deepEqual(l.body.ozet, { firma: 1, yeni7: 1, firmalar: [{ id: f.id, ad: "R", yeni7: 1, son_tarama: r.body.firma.durum.son_tarama, son_hata: "" }] });
+  // RSS'e geç: kaynak değişti → eski içerik silinir, durum sıfırlanır (son_tarama kalır)
+  r = await call("POST", `/app/radar/${f.id}/edit`, { body: { ad: "R2", site: `${O}/feed` } });
+  assert.deepEqual([r.status, r.body.firma.ad, r.body.firma.icerik.length, r.body.firma.durum.kaynak], [200, "R2", 0, ""]);
+  assert.ok(r.body.firma.durum.son_tarama > 0);
+  db.prepare("UPDATE radar_durum SET son_tarama = ? WHERE firma_id = ?").run(Date.now() - RD_ERKEN - 1, f.id);
+  globalThis.fetch.mock.mockImplementation(web({ [`${O}/feed`]: { body: rss(60) } }));
+  r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.equal(r.body.firma.icerik.length, RD_TUT);
+  db.prepare("UPDATE radar_durum SET son_tarama = ? WHERE firma_id = ?").run(Date.now() - RD_ERKEN - 1, f.id);
+  globalThis.fetch.mock.mockImplementation(web({ [`${O}/feed`]: { body: rss(10, { bas: 0 }).replace(/yazi-(\d+)/g, "yeni-$1") } }));
+  r = await call("POST", `/app/radar/${f.id}/run`);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_blog WHERE firma_id = ?", f.id), RD_TUT);
+  assert.equal(r.body.firma.icerik[0].link, `${O}/blog/yeni-0`);
+  // aynı kaynakla düzenleme içeriği korur
+  r = await call("POST", `/app/radar/${f.id}/edit`, { body: { ad: "R3", site: `${O}/feed`, ig: "rakip" } });
+  assert.deepEqual([r.body.firma.icerik.length, r.body.firma.ig], [RD_TUT, "https://www.instagram.com/rakip/"]);
+  l = await call("GET", "/app/radar");
+  assert.equal(l.body.firmalar[0].icerik.length, RD_TUT);
+});
+
+test("elle kayıt: doğrulama, 201, beğeni, 50'ye budama (beğenilen ve yeni kalır), silme; firma silme hepsini siler", async () => {
+  const { db, call } = setup();
+  const f = (await call("POST", "/app/radar/add", { body: FIRMA })).body.firma;
+  const bad = [
+    [{ kanal: "x", link: "https://www.instagram.com/p/ABC123/" }, "kanal"], [{ kanal: "instagram", link: "" }, "link"],
+    [{ kanal: "instagram", link: "https://www.instagram.com/rakip/" }, "link"], [{ kanal: "linkedin", link: "https://www.instagram.com/p/ABC123/" }, "link"],
+    [{ kanal: "instagram", link: "http://www.instagram.com/p/ABC123/" }, "link"], [{ kanal: "instagram", link: "https://www.instagram.com/p/ABC123/", metin: 5 }, "metin"],
+    [{ kanal: "instagram", link: "https://www.instagram.com/p/ABC123/", metin: "x".repeat(2001) }, "metin"],
+    [{ kanal: "instagram", link: "https://www.instagram.com/p/ABC123/", tarih: "2026-02-30" }, "tarih"],
+    [{ kanal: "instagram", link: "https://www.instagram.com/p/ABC123/", tarih: "2099-01-01" }, "tarih"],
+  ];
+  for (const [b, alan] of bad) {
+    const r = await call("POST", "/app/radarkayit/add", { body: { firma_id: f.id, ...b } });
+    assert.deepEqual([r.status, r.body.error, r.body.alan], [400, "alan", alan], JSON.stringify(b));
+  }
+  assert.deepEqual((await call("POST", "/app/radarkayit/add", { body: { firma_id: "abc", kanal: "instagram" } })).body.alan, "firma_id");
+  let r = await call("POST", "/app/radarkayit/add", { body: { firma_id: String(f.id), kanal: "linkedin", link: "https://www.linkedin.com/posts/rakip_baslik-activity-123?utm=x", metin: "  not  ", tarih: "2026-12-01" } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const k = r.body.kayit;
+  assert.deepEqual([k.firma_id, k.kanal, k.link, k.metin, k.tarih, k.begeni], [f.id, "linkedin", "https://www.linkedin.com/posts/rakip_baslik-activity-123", "not", "2026-12-01", false]);
+  r = await call("POST", `/app/radarkayit/${k.id}/like`, { body: { begeni: true } });
+  assert.deepEqual(r.body, { ok: true, id: k.id, begeni: true });
+  assert.equal((await call("POST", `/app/radarkayit/${k.id}/like`, { token: tok("M"), body: { begeni: false } })).status, 404);
+  for (let i = 0; i < 55; i++) {
+    const x = await call("POST", "/app/radarkayit/add", { body: { firma_id: f.id, kanal: "instagram", link: `https://www.instagram.com/p/POST${i}abc/` } });
+    assert.equal(x.status, 201);
+  }
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE firma_id = ?", f.id), RD_TUT);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE id = ?", k.id), 1); // beğenilen en eski kalır
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE link LIKE '%POST54abc%'"), 1);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE link LIKE '%POST0abc%'"), 0);
+  const l = await call("GET", "/app/radar");
+  assert.equal(l.body.firmalar[0].kayitlar.length, RD_TUT);
+  assert.equal(l.body.firmalar[0].yeni7, RD_TUT);
+  assert.equal((await call("POST", `/app/radarkayit/${k.id}/delete`, { token: tok("M") })).status, 404);
+  assert.deepEqual((await call("POST", `/app/radarkayit/${k.id}/delete`)).body, { ok: true, id: k.id });
+  db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, 'https://x.com/blog/a', 1)").run(f.id);
+  r = await call("POST", `/app/radar/${f.id}/delete`);
+  assert.deepEqual([r.status, r.body.id, r.body.limits.used], [200, f.id, 0]);
+  for (const tb of ["radar_firma", "radar_durum", "radar_blog", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb}`), 0, tb);
+});
+
+test("tablo yoksa 503 not_ready; hesap silme radar satırlarını siler (başkasınınkine dokunmaz)", async () => {
+  const s0 = setup(freshDb({ radar: false }));
+  for (const [m, p] of [["GET", "/app/radar"], ["GET", "/app/radar?ozet=1"], ["POST", "/app/radar/add"], ["POST", "/app/radar/1/run"], ["POST", "/app/radarkayit/1/like"]]) {
+    const r = await s0.call(m, p, { body: m === "GET" ? undefined : FIRMA });
+    assert.deepEqual([r.status, r.body.error], [503, "not_ready"], p);
+  }
+  assert.equal((await radarTick(s0.env, YASAK, { sub: 40, d1: 40 })).tarandi, 0);
+  const { db, call } = setup();
+  const f = (await call("POST", "/app/radar/add", { body: FIRMA })).body.firma;
+  await call("POST", "/app/radarkayit/add", { body: { firma_id: f.id, kanal: "instagram", link: "https://www.instagram.com/p/ABC123/" } });
+  db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, 'https://x.com/blog/a', 1)").run(f.id);
+  await call("POST", "/app/radar/add", { token: tok("M"), body: FIRMA });
+  const salt = Buffer.alloc(16, 3), pw = "parola-12345";
+  db.prepare("UPDATE users SET pass = ? WHERE id = 1").run(`pbkdf2$10000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 10000, 32, "sha256"))}`);
+  const r = await call("POST", "/app/account/delete", { body: { password: pw } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE user_id = 1"), 0);
+  for (const tb of ["radar_blog", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb}`), 0, tb);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_durum"), 1);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE user_id = 2"), 1);
+});
+
+// ---- saatlik cron ----
+test("radarTick: bütçe yetmezse taramaz; saatte en çok 3 firma, firma başına ≤8 istek; uygun olmayanlar 1 gün ertelenir", async () => {
+  const db = freshDb(), env = { DB: d1(db) };
+  db.exec("UPDATE users SET plan = 'pro'");
+  const ekle = (uid, web, i) => {
+    const id = Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, created_at) VALUES (?, ?, ?, ?, 1)").run(uid, SMC, `F${i}`, web).lastInsertRowid);
+    db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(id);
+    return id;
+  };
+  const a = [1, 2, 3, 4].map(i => ekle(1, `https://r${i}.example.com/`, i));
+  assert.deepEqual(await radarTick(env, YASAK, { sub: 7, d1: 50 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0 });
+  assert.deepEqual(await radarTick(env, YASAK, { sub: 40, d1: 4 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0 });
+  const log = [], sayac = new Map();
+  const fx = async (u, init) => { const h = new URL(u).host; sayac.set(h, (sayac.get(h) || 0) + 1); return web({ "https://r1.example.com/": { body: rss(2) } }, log)(u, init); };
+  const logs = [];
+  const t0 = Date.now();
+  let o = await radarTick(env, fx, { sub: 40, d1: 30, log: x => logs.push(x) });
+  assert.deepEqual([o.tarandi, o.hata, o.atlandi], [1, 2, 0]);
+  assert.equal(o.sub, log.length);
+  assert.ok(o.sub <= 3 * RD_ALT && o.d1 <= 30, JSON.stringify(o));
+  for (const v of sayac.values()) assert.ok(v <= RD_ALT);
+  assert.equal(logs.length, 1);
+  const d = db.prepare("SELECT firma_id, sonraki, son_tarama, hata_say, son_hata, kilit FROM radar_durum ORDER BY firma_id").all();
+  assert.ok(d[0].sonraki >= t0 + RD_ARALIK && d[0].hata_say === 0 && d[0].kilit === 0);
+  assert.ok(d[1].sonraki >= t0 + RD_GUN && d[1].sonraki < t0 + 2 * RD_GUN && d[1].hata_say === 1 && d[1].son_hata === "http_404");
+  assert.equal(d[3].son_tarama, 0); // 4. firma sırada bekler
+  // 3. hata üst üste → 7 gün
+  db.prepare("UPDATE radar_durum SET sonraki = 0, hata_say = 2 WHERE firma_id = ?").run(a[1]);
+  db.prepare("UPDATE radar_durum SET sonraki = ? WHERE firma_id IN (?, ?, ?)").run(Date.now() + RD_GUN, a[0], a[2], a[3]);
+  o = await radarTick(env, web({}), { sub: 40, d1: 30, log: () => {} });
+  assert.deepEqual([o.tarandi, o.hata], [0, 1]);
+  const h = db.prepare("SELECT hata_say, sonraki, son_tarama FROM radar_durum WHERE firma_id = ?").get(a[1]);
+  assert.deepEqual([h.hata_say, h.sonraki - h.son_tarama], [3, RD_ARALIK]);
+  // plan düştü (basic: 1 firma) + deneme bitmiş demo + kapatılmış hesap → atlanır, 1 gün ertelenir
+  db.exec("UPDATE radar_durum SET sonraki = 0, kilit = 0");
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  const m = ekle(2, "https://m.example.com/", 9);
+  db.exec("UPDATE users SET plan = 'demo', created_at = datetime('now', '-30 days') WHERE id = 2");
+  const t1 = Date.now();
+  o = await radarTick(env, web({}), { sub: 0 + 8, d1: 30, log: () => {} });
+  assert.equal(o.atlandi, 4);
+  for (const id of [a[1], a[2], a[3], m]) assert.ok(db.prepare("SELECT sonraki FROM radar_durum WHERE firma_id = ?").get(id).sonraki >= t1 + RD_GUN);
+  db.exec("UPDATE users SET plan = 'pro', created_at = datetime('now'), disabled_at = datetime('now') WHERE id = 2");
+  db.exec("UPDATE radar_durum SET sonraki = 0");
+  o = await radarTick(env, web({}), { sub: 8, d1: 30, log: () => {} });
+  assert.ok(o.atlandi >= 1);
+  assert.ok(db.prepare("SELECT sonraki FROM radar_durum WHERE firma_id = ?").get(m).sonraki > Date.now());
+  // kilitli firma seçilmez
+  db.exec("UPDATE radar_durum SET sonraki = 0, kilit = " + (Date.now() + 60000));
+  o = await radarTick(env, YASAK, { sub: 40, d1: 30, log: () => {} });
+  assert.deepEqual([o.tarandi, o.hata, o.atlandi, o.d1], [0, 0, 0, 1]);
+});
+
+test("radarTick: saatlik toplam okunan bayt RD_TICK_BAYT ile sınırlı (CPU); kalan < RD_TICK_MIN ise yeni firma başlamaz", async () => {
+  const db = freshDb(), env = { DB: d1(db) };
+  db.exec("UPDATE users SET plan = 'pro'");
+  for (const i of [1, 2, 3]) {
+    const id = Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, created_at) VALUES (1, ?, ?, ?, 1)").run(SMC, `F${i}`, `https://r${i}.example.com/`).lastInsertRowid);
+    db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(id);
+  }
+  const dolu = HTML("", "x".repeat(RD_MAX)), log = [], m = {};
+  for (const i of [1, 2, 3]) for (const p of ["/", "/feed", "/rss.xml", "/blog/feed", "/sitemap.xml", "/blog", "/feed.xml", "/atom.xml", "/index.xml"]) m[`https://r${i}.example.com${p}`] = { body: dolu, ct: "text/html" };
+  const o = await radarTick(env, web(m, log), { sub: 40, d1: 30, log: () => {} });
+  assert.ok(o.bayt <= RD_TICK_BAYT && o.bayt > 0, JSON.stringify(o));
+  assert.ok(RD_TICK_BAYT - RD_BAYT < RD_TICK_MIN); // ilk firma RD_BAYT okur → kalan bütçe yeni firmaya yetmez
+  assert.equal(o.tarandi + o.hata, 1);
+  assert.ok(log.length * RD_MAX >= o.bayt && log.length <= Math.ceil(RD_TICK_BAYT / RD_MAX) + 1, String(log.length));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM radar_durum WHERE son_tarama = 0").get().n, 3 - (o.tarandi + o.hata));
+});

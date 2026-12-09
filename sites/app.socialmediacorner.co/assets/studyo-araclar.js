@@ -265,6 +265,10 @@ function kur(){
 
 S.kaydet({
   kind:REELS?'reels':'ig',yol:'/gen/instagram',ms:46000,sure:20,hedefMax:0,aktarim:[],
+  /* Faz 13: Rakip Radarı "Benzerini oluştur" — yalnız IG açıklama aracında; IG reel bağlantısı → Reels açıklaması
+     (radyoVer: kullanıcı biçimi değiştirdiyse dokunmaz), değilse varsayılan biçim kalır; Reels kanca aracında hiçbir şey yapmaz */
+  benzerUygula:function(k){if(REELS||!k||!k.kaynak)return;var c=k.kaynak;
+    if(c.kanal==='instagram'&&/\/reels?\//i.test(String(c.link||'')))radyoVer('format','reels')},
   sureMetin:['genelde 15–25 sn','usually 15–25 s'],
   hazirMetin:REELS?['3 kanca hazır.','3 hooks ready.']:['3 taslak hazır.','3 drafts ready.'],
   yuk:REELS

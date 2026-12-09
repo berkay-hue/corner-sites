@@ -1115,6 +1115,10 @@ function kur(){
 
 S.kaydet({
   kind:'linkedin',yol:'/gen/linkedin',ms:46000,sure:25,hedefMax:200,aktarim:[],
+  /* Faz 13: Rakip Radarı "Benzerini oluştur" — kabuk konuyu yazdıktan sonra çağırır; #hedef yalnız boşsa özgünlük yönergesi (≤200), sayaç input ile */
+  benzerUygula:function(k,o){var h=$('#hedef'),t=o&&o.T||T;if(!h||h.value.trim())return;
+    h.value=t('Özgün ol: kaynaktaki cümleleri, başlığı ve yapıyı kopyalama; fikri markamızın deneyimiyle anlat.','Be original: don’t copy the source’s sentences, title or structure; tell the idea through our brand’s experience.').slice(0,200);
+    h.dispatchEvent(new Event('input',{bubbles:true}))},
   sureMetin:['genelde 20–30 sn','usually 20–30 s'],
   hazirMetin:['3 taslak hazır.','3 drafts ready.'],
   yuk:[[0,'Konunu okuyoruz…','Reading your topic…'],[4,'Üç farklı açı seçiliyor…','Picking three different angles…'],[10,'Hikâye, liste ve görüş taslakları yazılıyor…','Writing story, list and opinion drafts…'],[22,'Son kontroller yapılıyor…','Running final checks…'],[36,'Biraz uzun sürdü; hâlâ yazıyoruz…','Taking a bit longer; still writing…']],

@@ -1102,3 +1102,55 @@ Kaynak: Sales tur 30 (#777).
 8. "{n} kullanıcı gösteriliyor." / "Showing {n} users."
 9. "{n} mesaj gösteriliyor." / "Showing {n} messages."
 - Not: Düz 401'de artık "Tekrar dene" düğmesi çıkmıyor.
+
+## Faz 13 — Rakip Radarı (2026-12-09)
+
+Kaynak: Sales Corner radar yapısı. Serper, arama API'si, ücretli servis ve cron'da LLM yok.
+
+### Yapılanlar
+- **Yeni sayfa.** `/rakip-radari` ve `/en/competitor-radar`. Menüde Otomasyon › Rakip Radarı (TR 16, EN 15 sayfa).
+- **Plan sınırı sunucuda.** Basic (ve demo) 1 firma, Pro 5 firma. Enterprise için 5, `plan_limits.rakip_radar` ile değişebilir. Sınırda 403 dönüyor.
+- **Blog/RSS otomatik taranıyor.** RSS, site haritası ve blog sayfası haftada bir taranıyor. Saatlik cron, syncDue'dan kalan bütçeyle çalışıyor: saatte en çok 3 firma, en çok 22 alt istek ve en çok 27 D1 sorgusu.
+- **Instagram ve LinkedIn elle ekleniyor.** Gönderi bağlantı + metinle giriliyor. Kazıma yok.
+- **"Benzerini oluştur".** Beğenilen kayıt görsel, blog, LinkedIn veya IG açıklama üreticisini doldurarak açıyor. Normal kota kullanılıyor (`smc-benzer`, 10 dk, beyaz liste, uzunluk kesme).
+- **Genel bakışta radar kartı.** `#gb-radar` kartı son 7 günü gösteriyor.
+- **Hesap silme.** Radar tablolarındaki kullanıcı satırları da siliniyor.
+- **Göç `0029_radar.sql`.** Dört tablo: radar_firma, radar_durum, radar_blog, radar_kayit.
+  - Tablo yoksa uçlar 503 `not_ready` döndürüyor ve radarTick sessiz kalıyor.
+  - Göç uygulanmadı.
+
+### Ölçüm
+- **CPU (paketli worker).** En kötü durum ≈3,5 ms (sınır: ücretsiz planda 10 ms). Sınırlar: tarama başına 600 KB, tur başına 800 KB, 10 sn zaman aşımı.
+- **LCP.** Gerileme ≤150 ms (genel-bakis +96 ms, gorsel +84 ms). INP 32–56 ms.
+
+### Kapılar
+- **Testler.** 981/981 geçti. Radar testleri 23/23, backend e2e 27/27, önyüz e2e 33/33.
+- **Güvenlik.**
+  - SSRF engelleri e2e ile denendi: IP, port, userinfo, yerel TLD, kendi alan adı ve yönlendirmeler.
+  - XSS: yalnız textContent kullanılıyor.
+  - Plan sınırı ve IDOR sunucuda uygulanıyor.
+- **lint.** TR 57 = main, EN 0 = main (`--dil tr` ve `--dil en` ayrı koşuldu).
+- **Görsel kontroller.** Taşma 0. Kontrast, font ve alias main ile aynı.
+- **Yasak kalıp.** `confirm(`, `style=`, ham hex, satır içi betik ve yeni dış adres yok.
+- **Değişmeyenler.** CSP, kit ve _headers.
+- **Meta App Review akışları** (IG/TikTok, IG_ONIZLEME, gecmisSec) değişmedi.
+
+### Kapsam dışı / açık
+- Mutlak LCP 2000 ms'nin üstünde. Bu açık Faz 9'dan beri var (CSP/kit kararı).
+- Worker'ın kendi workers.dev adresi SSRF engel listesinde yok. Riski düşük: istekler yalnız GET ve kimlik bilgisi taşımıyor.
+- Örnek kipteki gönderi metninden uydurma istatistik çıkarıldı.
+- **Berkay onayında.**
+  - `0029` göçü uzak ortamda uygulanacak, ardından form-worker elle yayınlanacak.
+  - Fiyat kartına bir radar satırı eklenmesi öneriliyor.
+
+### ONAY LİSTESİ (TR / EN)
+Tam liste PR açıklamasında. Öne çıkanlar:
+1. "Rakip Radarı" / "Competitor Radar" (menü, başlık, H1)
+2. "Rakiplerinin blog yazılarını haftada bir tarar; Instagram ve LinkedIn gönderilerini elle eklersin." / "Scans your competitors' blogs once a week; you add Instagram and LinkedIn posts yourself."
+3. "Rakip ekle" / "Add competitor"
+4. "Gönderi ekle" / "Add post"
+5. "Planındaki rakip sınırı doldu." / "Your plan's competitor limit is reached."
+6. "Rakip Radarı hazırlanıyor; biraz sonra yeniden dene." / "Competitor Radar is being set up; try again shortly."
+7. "Rakip Radarı · son 7 gün" / "Competitor Radar · last 7 days"
+8. "Radara git" / "Open radar"
+9. Tarama hata metinleri. Örnek: "Site 10 saniyede yanıt vermedi." / "The site didn't respond within 10 seconds."

@@ -1,4 +1,4 @@
-/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f1')).
+/* Faz 11 (Şerit A): komut paletinin VERİ kısmı — palet.js kabuğu açınca tembel yüklenir (ckModulAl('palet-veri.js','f2')).
    Sözleşme: window.ckModul['palet-veri'].kur(C) → {sayfalar,eylemler,puan,norm,sozcuk,GRUP}
    C (palet.js verir): {T,EN,ORNEK,az,kapat,metin,$,$$}. Puanlama ve öğe kuralları Faz 5 ile aynı (palet.js başlığı). */
 (function(){'use strict';
@@ -14,15 +14,17 @@ var YEDEK=EN?[
   ['Workspace','Overview','/en/overview'],['Workspace','Content history','/en/hesap/history'],
   ['Create','LinkedIn post','/en/'],['Create','Instagram caption','/en/instagram-caption-generator'],['Create','Reels hook','/en/reels-hook-generator'],
   ['Create','Short video','/en/video'],['Create','Images & carousels','/en/visual'],['Create','Blog post','/en/blog'],['Create','SEO analysis','/en/seo-analysis'],
-  ['Automate','Blog autopilot','/en/blog-autopilot'],['Automate','Publishing queue','/en/publish-queue'],['Automate','Chatbot','/en/chatbot'],
+  ['Automate','Blog autopilot','/en/blog-autopilot'],['Automate','Publishing queue','/en/publish-queue'],['Automate','Chatbot','/en/chatbot'],['Automate','Competitor Radar','/en/competitor-radar'],
   ['Brand','Brand voice','/en/hesap/setup'],['Brand','Connected accounts','/en/hesap/connections']
 ]:[
   ['Çalışma alanı','Genel bakış','/genel-bakis'],['Çalışma alanı','İçerik geçmişi','/hesap/gecmis'],
   ['Oluştur','LinkedIn gönderisi','/'],['Oluştur','Instagram açıklaması','/instagram-aciklama-uretici'],['Oluştur','Reels kancası','/reels-kanca-uretici'],
   ['Oluştur','Kısa video','/video'],['Oluştur','Görsel ve karusel','/gorsel'],['Oluştur','Blog yazısı','/blog'],['Oluştur','SEO analizi','/seo-analizi'],
-  ['Otomasyon','Otomatik blog','/blog-otomatik'],['Otomasyon','Yayın kuyruğu','/yayin-kuyrugu'],['Otomasyon','Chatbot','/chatbot'],
+  ['Otomasyon','Otomatik blog','/blog-otomatik'],['Otomasyon','Yayın kuyruğu','/yayin-kuyrugu'],['Otomasyon','Chatbot','/chatbot'],['Otomasyon','Rakip Radarı','/rakip-radari'],
   ['Marka','Marka sesi','/hesap/kurulum'],['Marka','Bağlı hesaplar','/hesap/baglantilar']
 ];
+/* Faz 13: sayfa eş anlamlıları (yol → aranır sözcükler; puan 3 = açıklama düzeyi) */
+var ESAN={'/rakip-radari':'rakip radar competitor rss','/en/competitor-radar':'rakip radar competitor rss'};
 function yolAl(href){try{var u=new URL(href,location.href);return u.origin===location.origin?u.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'):''}catch(e){return ''}}
 function buradaMi(yol){return !!yol&&yol===yolAl(location.href)}
 function git(href){return function(){kapat(true);location.assign(href)}}
@@ -31,7 +33,7 @@ function sadeceKapat(){kapat()}
 function sayfalar(){
   var l=[],gor={};
   function ekle(ad,aciklama,href,simdi){var y=yolAl(href);if(!y||gor[y])return;gor[y]=1;
-    var b=simdi||buradaMi(y),o=oge(ad,aciklama,b?'burada':'sayfa',b?sadeceKapat:git(href),y);if(o)l.push(o)}
+    var b=simdi||buradaMi(y),o=oge(ad,aciklama,b?'burada':'sayfa',b?sadeceKapat:git(href),y);if(o){if(ESAN[y])o.es=ESAN[y];l.push(o)}}
   var ray=$$('.st-rail a.st-link[href]');
   ray.forEach(function(a){var g=a.closest('.st-grup'),ga=g&&$('.st-grup-ad',g),s=$('.st-link-ad',a);
     ekle(a.getAttribute('aria-label')||(s&&s.textContent)||a.textContent,ga?ga.textContent:'',a.href,a.getAttribute('aria-current')==='page')});
@@ -82,6 +84,8 @@ function puan(o,q,qs){
   if(n.indexOf(q)>=0)return 2;
   var a=norm(o.aciklama);
   if(a&&(a.indexOf(q)>=0||(qs.length&&qs.every(function(w){return sozcuk(a).some(function(x){return basla(x,w)})}))))return 3;
+  var es=o.es?norm(o.es):'';
+  if(es&&qs.length&&qs.every(function(w){return sozcuk(es).some(function(x){return basla(x,w)})}))return 3;
   return -1;
 }
 return {sayfalar:sayfalar,eylemler:eylemler,puan:puan,norm:norm,sozcuk:sozcuk,GRUP:GRUP};

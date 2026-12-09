@@ -10,14 +10,15 @@
    ekip_hazirlar (26.11): Enterprise'da da içeriği kullanıcı kendisi hazırlar (ekip içerik üretmez) → false.
    seslendirme (27.11): ayda seslendirilebilen video (1 hak = bir videonun tüm sahneleri; "Dinle" örneği ücretsiz); demo 0, basic 1,
    pro 6, enterprise 'teklif' (sözleşmeye göre; worker plan_limits.seslendirme, yoksa 6). seslendirme_ek: ek paket (+6 hak, 299 TL / $7,
-   KDV dahil; ödeme akışı yok → iletişim formu, hak elle verilir). Sayılar worker plans.js PLANS/SES_EK ile aynı (plans.test.mjs). */
+   KDV dahil; ödeme akışı yok → iletişim formu, hak elle verilir). Sayılar worker plans.js PLANS/SES_EK ile aynı (plans.test.mjs).
+   rakip_radar (Faz 13): Rakip Radarı'nda izlenen rakip firma sayısı; demo/basic 1, pro 5, enterprise 5 (sözleşmeyle artar). */
 (function(){'use strict';
 function don(o){Object.keys(o).forEach(function(k){if(o[k]&&typeof o[k]==='object')don(o[k])});return Object.freeze(o)}
 window.SMC_PLANS=don({
-  demo:{linkedin_blog:4,video_gorsel:1,marka_sesi:1,pexels:false,pexels_deneme:1,kuyruk:false,otomatik_paylasim:false,cms_sites:0,cms_per_week:0,seslendirme:0,deneme_gun:14},
-  basic:{linkedin_blog:8,video_gorsel:2,marka_sesi:1,pexels:false,pexels_deneme:1,kuyruk:false,otomatik_paylasim:false,cms_sites:0,cms_per_week:0,seslendirme:1},
-  pro:{linkedin_blog:40,video_gorsel:12,marka_sesi:3,pexels:true,pexels_deneme:0,kuyruk:'yakinda',otomatik_paylasim:'yakinda',cms_sites:1,cms_per_week:3,seslendirme:6},
-  enterprise:{pro_dahil:true,sozlesme:true,ekip_hazirlar:false,cms_sites:1,cms_per_week:7,seslendirme:'teklif'},
+  demo:{linkedin_blog:4,video_gorsel:1,marka_sesi:1,pexels:false,pexels_deneme:1,kuyruk:false,otomatik_paylasim:false,cms_sites:0,cms_per_week:0,seslendirme:0,deneme_gun:14,rakip_radar:1},
+  basic:{linkedin_blog:8,video_gorsel:2,marka_sesi:1,pexels:false,pexels_deneme:1,kuyruk:false,otomatik_paylasim:false,cms_sites:0,cms_per_week:0,seslendirme:1,rakip_radar:1},
+  pro:{linkedin_blog:40,video_gorsel:12,marka_sesi:3,pexels:true,pexels_deneme:0,kuyruk:'yakinda',otomatik_paylasim:'yakinda',cms_sites:1,cms_per_week:3,seslendirme:6,rakip_radar:5},
+  enterprise:{pro_dahil:true,sozlesme:true,ekip_hazirlar:false,cms_sites:1,cms_per_week:7,seslendirme:'teklif',rakip_radar:5},
   seslendirme_ek:{adet:6,tl:299,usd:7}
 });
 })();

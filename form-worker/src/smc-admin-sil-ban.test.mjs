@@ -288,8 +288,8 @@ test("SMTP: AUTH reddinde hataya şifrenin kendisi değil uzunluğu + SHA-256 iz
 
 test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlantısı var (hesap sayfaları dahil)", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const sayfalar = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
-    "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  const sayfalar = ["index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum",
+    "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
   for (const s of sayfalar) {
     const html = readFileSync(new URL(s + ".html", site), "utf8");
     const grup = html.match(/<p class="st-grup-ad"[^>]*>(Otomasyon|Automate)<\/p>[\s\S]*?<\/div>/);
@@ -298,26 +298,26 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
   }
 });
 
-// 05.12 panel yenilemesi: yan menü 31 sayfada elle yazılı aynı blok. 08.12 fazlalık temizliği: "Çalışma alanı" grubu (Genel bakış + İçerik geçmişi) menü başına geldi,
+// 05.12 panel yenilemesi: yan menü 31 sayfada (09.12 Faz 13: Rakip Radarı ile 33) elle yazılı aynı blok. 08.12 fazlalık temizliği: "Çalışma alanı" grubu (Genel bakış + İçerik geçmişi) menü başına geldi,
 // SEO analizi Oluştur'a geçti, Hesap grubu ve teklif kartı kalktı (Ayarlar, Yönetim ve Teklif al kullanıcı menüsünde). Biri kayarsa (grup sırası, etiket dili,
 // bağlantı sırası, etkin sayfa işareti) burada kırmızıya döner.
-test("yan menü: 31 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, en çok bir etkin sayfa, teklif kartı yok", () => {
+test("yan menü: 33 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, en çok bir etkin sayfa, teklif kartı yok", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
-  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
-  assert.equal(TR.length + EN.length, 31);
+  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
+  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
+  assert.equal(TR.length + EN.length, 33);
   // Ayarlar ve Yönetim kullanıcı menüsünde: bu sayfalarda yan menüde etkin öğe olmaz.
   const MENUDE = new Set(["hesap/admin", "hesap/ayarlar", "en/hesap/settings"]);
   const ANAHTAR = ["calisma", "olustur", "otomasyon", "marka"];
   const BEKLENEN = {
     tr: {
       ad: ["Çalışma alanı", "Oluştur", "Otomasyon", "Marka"],
-      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot"], ["/hesap/kurulum", "/hesap/baglantilar"]],
+      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar"]],
       menu: "Ana menü",
     },
     en: {
       ad: ["Workspace", "Create", "Automate", "Brand"],
-      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot"], ["/en/hesap/setup", "/en/hesap/connections"]],
+      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections"]],
       menu: "Main menu",
     },
   };

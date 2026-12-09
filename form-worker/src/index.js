@@ -8,6 +8,7 @@ import { metricsEnabled } from "./metrics.js";
 import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
+import { radarTick } from "./radar.js";
 import { chatbot, botCleanup } from "./chatbot.js";
 import { SITES } from "./sites.js";
 
@@ -79,9 +80,13 @@ const BOT_GATED = new Set(["test", "anahtar", "kanal/ig"]);
 // serbest, kullanıcı otomatik yayını her zaman durdurabilir. Anahtar platform() eşlemesiyle aynı (appKey: sondaki eğik çizgi atılır).
 const CMS_FREE = new Set(["POST cms/:id/pause", "POST cms/:id/disconnect", "POST cmsposts/:id/skip", "POST cmsposts/:id/view"]);
 const cmsGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ cms(posts|oauth)?(\/|$)/.test(k) && !CMS_FREE.has(k); };
+// Faz 13 Rakip Radarı (radar modülü, /app/radar…, /app/radarkayit…): ekleme, düzenleme, tarama, kayıt ekleme ve beğeni kapıda;
+// firma ve kayıt silme serbest (kullanıcı verisini her zaman kaldırabilir). Anahtar appKey ile (platform() eşlemesiyle aynı).
+const RADAR_FREE = new Set(["POST radar/:id/delete", "POST radarkayit/:id/delete"]);
+const radarGated = (m, p) => { const k = m !== "GET" && appKey(m, p); return !!k && /^\S+ radar(kayit)?(\/|$)/.test(k) && !RADAR_FREE.has(k); };
 const gatedPath = (m, p) => {
   if (p === "/gen/bot" || p.startsWith("/gen/bot/")) { const b = botParts(p); return m !== "GET" && (b.length <= 1 || BOT_GATED.has(b.slice(1).join("/"))); }
-  if (p.startsWith("/app/")) return cmsGated(m, p);
+  if (p.startsWith("/app/")) return cmsGated(m, p) || radarGated(m, p);
   return GATED.has(`${m} ${p}`);
 };
 const seoCheck = async req => { try { return (await req.clone().json())?.check === true; } catch { return false; } };
@@ -230,10 +235,16 @@ export default {
     // istek ve 50 D1 sorgusu veriyor; gönderilen her e-postayı bir istek sayıp kalanı senkrona bırakıyoruz. D1'de
     // bekleyen listesi (1), e-posta başına işaret (1), cleanup (5 ifade), YouTube saklama (5 ifade),
     // taslak sayaç temizliği (2 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
+    const d1 = 50 - 1 - results.length - 5 - 5 - 2 - 2 - 4 - 1;
+    // syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır (radar o saat çalışmaz)
+    let s = { sub: 0, d1: 0 };
     if (metricsEnabled(env)) {
-      const d1 = 50 - 1 - results.length - 5 - 5 - 2 - 2 - 4 - 1;
-      try { await syncDue(env, fetch, { budget: 40 - results.length, d1 }); } catch (e) { console.log("sync", e?.message?.slice(0, 80)); }
+      try { s = (await syncDue(env, fetch, { budget: 40 - results.length, d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
     }
+    // Faz 13 Rakip Radarı (radar modülü radarTick): syncDue'dan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
+    // istek, ≤4 D1); 0029 göçü yoksa sessiz. Ücretli servis/LLM yok.
+    try { await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - (s.sub || 0)), d1: Math.max(0, d1 - (s.d1 || 0)) }); }
+    catch (e) { console.log("radar", e?.message?.slice(0, 80)); }
   },
 };
 

@@ -20,11 +20,13 @@ const {
   ytRetention, YT_RETAIN_DAYS,
   NOT_CONFIGURED, NO_DATA, OAUTH, ProviderError, oauthReady, redirectUri, listConnections, authorizeUrl,
   exchangeCode, fetchMetrics, encrypt, decrypt, syncAccount, oauthCallback, finishOAuth, OAuthFail,
-  syncDue, SYNC_MIN, SYNC_D1, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
+  syncDue: syncDueTam, SYNC_MIN, SYNC_D1, pkceChallenge, disconnectOAuth, CHANGE_LIMIT, SYNCED, LISTED, CONNECTABLE, cleanHandle, fetchProfile, refreshToken,
   fetchOlderPosts, OLDER, postAudSkip, fetchPostAudience, MISSING, liPostRef, LI_POSTS, LI_TOTALS: LI_TOTAL_TYPES,
   LI_ORGS, LI_ORG_POSTS, ttSandbox, istemciEnv,
 } = await import("./oauth.js");
 const { LI_KEYS } = await import("./metrics.js");
+// Faz 13: syncDue dönüşüne harcama alanları (sub, d1) eklendi; sayım testleri eski şekli karşılaştırır, harcama ayrı testte
+const syncDue = async (...a) => { const { sub, d1, ...r } = await syncDueTam(...a); return r; };
 
 const SCHEMA = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 const METRICS = readFileSync(new URL("../migrations/0001_metrics.sql", import.meta.url), "utf8");
@@ -1629,6 +1631,21 @@ test("syncDue: vadesi gelen hesap ölçülür, ~1 gün sonraya kurulur; vadesi g
   assert.deepEqual(await syncDue(env, g), ZERO);
   assert.equal(g.calls.length, 0);
   assert.equal(count(db, "metric_snapshots"), 1);
+});
+
+test("syncDue: dönüşte harcanan alt istek (sub) ve D1 sorgusu (d1) verilen bütçeyi aşmaz; erken dönüşte 0", async t => {
+  t.mock.method(console, "log", () => {});
+  const { db, env, join } = await setup({ ...TT_ENV, OAUTH_TOKEN_KEY: KEY });
+  const a = await join("influencer", "a@x.co"), b = await join("influencer", "b@x.co");
+  await seed(db, env, a.id, "tiktok", "tt-1");
+  await seed(db, env, b.id, "tiktok", "tt-2");
+  const f = fakeFetch(ttRoutes());
+  const r = await syncDueTam(env, f, { budget: 7, d1: 30 });
+  assert.equal(r.synced, 1);
+  assert.equal(r.sub, 7);
+  assert.ok(Number.isInteger(r.d1) && r.d1 >= 2 && r.d1 <= 30, String(r.d1));
+  assert.ok(f.calls.length <= r.sub);
+  assert.deepEqual(await syncDueTam(env, f, { budget: SYNC_MIN - 1 }), { ...ZERO, sub: 0, d1: 0 });
 });
 
 test("syncDue: en fazla max hesap, bütçeyi aşan platform sonraki saate kalır", async t => {

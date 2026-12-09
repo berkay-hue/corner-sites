@@ -57,7 +57,7 @@ var DUVAR={
     d:[[T('Deneme','Trial'),T('4 LinkedIn+blog, 1 video+görsel','4 LinkedIn+blog, 1 video+image')],[T('Deneme bitişi','Trial ends'),'BITIS'],[T('Planlar','Plans'),EN?'/en/pricing':'/fiyatlar']]}
 };
 /* A15: giriş/kayıt bağlantısı; ?r= smc-hesap.js R_RE kuralına uyarsa eklenir (giris-kapisi.js ile aynı yol biçimi) */
-var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot)?$/;
+var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar)?$/;
 function hesapYol(kayit){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'),b=EN?(kayit?'/en/hesap/register':'/en/hesap/login'):(kayit?'/hesap/kayit':'/hesap/giris');
   return DONUS_RE.test(y)?b+'?r='+encodeURIComponent(y):b}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
@@ -586,9 +586,35 @@ function urlKonu(){
 function aktarimAl(){
   var anah=cfg&&cfg.aktarim||['studyo-konu','studyo-kanca','smc-konu'],v='',uk=konu?urlKonu():'',n=$('#aktarim-not');
   if(uk){if(!konu.value.trim()){konu.value=uk;sayacYaz(konu,konuSay,KONU_MAX);if(n){n.textContent=blogdanMi()?T('Blog yazından aktarıldı; istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','Carried over from your blog post; edit it if you like. Nothing is used from your allowance until you start writing.'):T('Konu açtığın bağlantıdan geldi; yazdırmadan önce kontrol et, istersen düzenle. Yazdırana kadar hakkından bir şey düşmez.','This topic came from the link you opened; check it before you start writing and edit it if you like. Nothing is used from your allowance until you start writing.');n.hidden=false}aktarildi=true}return}
+  if(konu&&benzerAl())return;
   anah.concat(['smc-konu']).some(function(k){var x=oturumDepo(k);if(x){oturumDepo(k,null);v=x;return true}return false});
   if(v&&konu&&!konu.value.trim()){aktarildi=true;konu.value=v.slice(0,KONU_MAX+50);sayacYaz(konu,konuSay,KONU_MAX);if(n){n.textContent=T('Önceki taslaktan aktarıldı; istersen düzenle.','Carried over from your previous draft; edit it if you like.');n.hidden=false}}
 }
+
+/* Faz 13: Rakip Radarı "Benzerini oluştur" → sessionStorage smc-benzer {tur,kaynak:{firma,kanal,baslik,link,metin},ts}.
+   10 dk geçerli; ts sayı değil/ileri tarihli/tur bilinmiyor → silinir. tur bu sayfanınsa okunur ve silinir; başka
+   üreticinin türüyse dokunulmaz (o sayfaya gidilince işler). ?konu= varsa okunmaz. Konu kullanıcı tıkladığı için
+   doluysa da üzerine yazılır; üretim kendiliğinden başlamaz. Not textContent ile kurulur. */
+var BENZER_TUR={linkedin:'linkedin',blog:'blog',ig:'ig',carousel:'gorsel'},BENZER_TUR_VAR={linkedin:1,blog:1,ig:1,gorsel:1},benzerSonK=null;
+function benzerTemiz(v){return String(v==null?'':v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+/g,' ').replace(/\s+/g,' ').trim()}
+function benzerKonu(k,dil){var en=dil?dil==='en':EN,ks=k&&k.kaynak||{},on=en?'Similar to this but original, not copied, in our brand’s voice. Source: ':'Bu içeriğe benzer ama özgün, kopyalamayan, markamızın sesiyle yaz. Kaynak: ',
+  b=benzerTemiz(ks.baslik).slice(0,220),m=benzerTemiz(ks.metin).slice(0,2000),s;
+  if(on.length+b.length>KONU_MAX)b=b.slice(0,Math.max(0,KONU_MAX-on.length-1)).trim()+'…';
+  s=on+b;if(m){var kal=KONU_MAX-s.length-3;if(kal>=8)s+=' — '+(m.length>kal?m.slice(0,kal-1).trim()+'…':m)}
+  return s.slice(0,KONU_MAX)}
+function benzerNot(k){var n=$('#aktarim-not');if(!n)return;var b=benzerTemiz(k&&k.kaynak&&k.kaynak.baslik).slice(0,220);
+  n.textContent='';n.classList.add('st-benzer');n.appendChild(d.createTextNode(T('Rakip içeriğinden ilham: ','Inspired by competitor content: ')+b+' '));
+  n.appendChild(el('span','st-benzer__telif',T('Kopyalama: rakip metnini ve görsellerini olduğu gibi yayınlama; yalnız fikir al.','Don’t copy: never publish a competitor’s text or images as-is; take only the idea.')));
+  var x=el('button','st-benzer__kapat',T('Kapat','Dismiss'));x.type='button';x.setAttribute('aria-label',T('Notu kapat','Dismiss note'));
+  x.addEventListener('click',function(){n.hidden=true;if(konu)konu.focus()});n.appendChild(d.createTextNode(' '));n.appendChild(x);n.hidden=false}
+function benzerAl(){var ham=oturumDepo('smc-benzer');if(!ham)return false;var k;try{k=JSON.parse(ham)}catch(e){oturumDepo('smc-benzer',null);return false}
+  var tur=BENZER_TUR[cfg&&cfg.kind],simdi=Date.now(),gecerli=!!(k&&typeof k==='object'&&k.kaynak&&typeof k.kaynak==='object'&&typeof k.ts==='number'&&isFinite(k.ts)&&k.ts<=simdi+6e4&&simdi-k.ts<=6e5&&BENZER_TUR_VAR[k.tur]===1);
+  if(!gecerli){oturumDepo('smc-benzer',null);return false}
+  if(!tur||k.tur!==tur)return false;
+  oturumDepo('smc-benzer',null);
+  konu.value=benzerKonu(k);sayacYaz(konu,konuSay,KONU_MAX);aktarildi=true;benzerNot(k);benzerSonK=k;
+  try{if(cfg&&typeof cfg.benzerUygula==='function')cfg.benzerUygula(k,{T:T})}catch(e){}
+  return true}
 
 /* ---- hash: #teklif ---- */
 function hashOku(){var h=location.hash.replace(/^#/,'');if(!h)return;
@@ -973,6 +999,8 @@ window.Studyo={
   sonKaydet:sonKaydet,sonGuncelle:sonGuncelle,sonSil:sonSil,medyaKaydet:medyaKaydet,medyaYerel:medyaYerel,mesgulAyar:mesgulAyar,taslakAc:taslakAc,al:al,oturumJeton:oturumJeton,tarihMetin:tarihMetin,
   /* Faz 5 A-1: sayfanın birincil eylemi (ust-hesap.js işaretler; yoksa null) */
   birincil:function(){return typeof window.smcBirincil==='function'?window.smcBirincil():d.querySelector('main [data-ck-birincil]')},
+  /* Faz 13: Rakip Radarı ön doldurma (son uygulanan smc-benzer kaydı; konu metni üreticisi) */
+  benzerSon:function(){return benzerSonK},benzerKonu:benzerKonu,
   DUVAR:DUVAR,SINIR:T('Bugünkü 9 düzenleme hakkın doldu; gece yarısı yenilenir.','You’ve used today’s 9 edits; they renew at midnight.')
 };
 /* defer sırası: smc-ses.js → studyo-kabuk.js → sayfa modülü; kurulum modül kaydından sonra (DOMContentLoaded).
