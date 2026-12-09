@@ -300,8 +300,9 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
 
 // 05.12 panel yenilemesi: yan menü 31 sayfada (09.12 Faz 13: Rakip Radarı ile 33) elle yazılı aynı blok. 08.12 fazlalık temizliği: "Çalışma alanı" grubu (Genel bakış + İçerik geçmişi) menü başına geldi,
 // SEO analizi Oluştur'a geçti, Hesap grubu ve teklif kartı kalktı (Ayarlar, Yönetim ve Teklif al kullanıcı menüsünde). Biri kayarsa (grup sırası, etiket dili,
-// bağlantı sırası, etkin sayfa işareti) burada kırmızıya döner.
-test("yan menü: 33 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, en çok bir etkin sayfa, teklif kartı yok", () => {
+// bağlantı sırası, etkin sayfa işareti) burada kırmızıya döner. 09.12: IG açıklaması, Reels kancası ve SEO analizi Oluştur'un sonunda katlanır
+// "Diğer araçlar / More tools" (<details class="st-diger">) içinde; yalnız bu üç araç sayfasında açık gelir.
+test("yan menü: 33 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
   const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
   const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
@@ -312,13 +313,15 @@ test("yan menü: 33 sayfada aynı dört grup (Çalışma alanı başta), aynı s
   const BEKLENEN = {
     tr: {
       ad: ["Çalışma alanı", "Oluştur", "Otomasyon", "Marka"],
-      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/video", "/gorsel", "/blog", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar"]],
+      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar"]],
       menu: "Ana menü",
+      diger: "Diğer araçlar",
     },
     en: {
       ad: ["Workspace", "Create", "Automate", "Brand"],
-      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/video", "/en/visual", "/en/blog", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections"]],
+      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections"]],
       menu: "Main menu",
+      diger: "More tools",
     },
   };
   const GRUP = /<div class="st-grup" data-grup="([a-z]+)" role="group" aria-labelledby="([^"]+)"><p class="st-grup-ad" id="([^"]+)">([^<]*)<\/p>([^\n]*)/g;
@@ -352,6 +355,15 @@ test("yan menü: 33 sayfada aynı dört grup (Çalışma alanı başta), aynı s
     const beklenenEtkin = MENUDE.has(s) ? [] : [kendiYolu(s)];
     assert.equal(ray.split('aria-current="page"').length - 1, beklenenEtkin.length, s + ": yan menüdeki etkin sayfa sayısı");
     assert.deepEqual(etkin, beklenenEtkin, s + ": etkin bağlantı sayfanın kendi yolu değil");
+    // Diğer araçlar: Oluştur'un son öğesi, içinde son üç bağlantı; open yalnız araç sayfasında.
+    const ol = gruplar[1][5];
+    const DIGER = /<details class="st-diger"( open)?><summary class="st-link st-diger-ac" data-ipucu="([^"]+)" aria-label="([^"]+)"><svg class="ikon"[^]*?<\/summary><div class="st-diger-ic">((?:<a class="st-link"[^]*?<\/a>){3})<\/div><\/details><\/div>/;
+    const dm = ol.match(DIGER);
+    assert.ok(dm, s + ": Diğer araçlar bloğu yok ya da Oluştur'un sonunda değil");
+    assert.deepEqual([dm[2], dm[3]], [b.diger, b.diger], s + ": Diğer araçlar etiketi sayfa dilinde değil");
+    assert.deepEqual(dm[4].match(/href="([^"]*)"/g).map((h) => h.slice(6, -1)), b.href[1].slice(4), s + ": Diğer araçlar içindeki bağlantılar");
+    assert.equal(Boolean(dm[1]), b.href[1].slice(4).includes(kendiYolu(s)), s + ": Diğer araçlar yalnız kendi araç sayfasında açık gelmeli");
+    assert.equal(ray.split("st-diger\"").length - 1, 1, s + ": tek Diğer araçlar bloğu");
     assert.equal(ray.split("st-teklif-kart").length - 1, 0, s + ": teklif kartı yan menüden kalktı (Teklif al kullanıcı menüsünde)");
   }
   // Kendi kendini sınama: bağlantı sırası kayarsa karşılaştırma gerçekten kırılır.

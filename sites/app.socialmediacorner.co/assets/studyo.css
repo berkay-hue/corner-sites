@@ -185,6 +185,29 @@ a:hover{color:var(--ink)}
 @media (min-width:861px) and (max-width:1279px) and (max-height:699px){html:not(.pn-cekmece) .st-link[data-ipucu]:hover::after,html:not(.pn-cekmece) .st-link[data-ipucu]:focus-visible::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
 /* Faz 6: Esc ile kapatılan ray ipucu (ust-hesap.js [data-ipucu-kapali]) — yukarıdaki göster kurallarıyla aynı özgüllük, sonra gelir */
 html:root .st-link[data-ipucu][data-ipucu-kapali]::after{content:none;display:none}
+/* Oluştur › Diğer araçlar (IG açıklaması, Reels kancası, SEO analizi): katlanır <details>; araç sayfasında HTML'de open gelir */
+.st-diger>summary{list-style:none;cursor:pointer;user-select:none}
+.st-diger>summary::-webkit-details-marker{display:none}
+.st-diger-ok{margin-inline-start:auto;transition:transform var(--sure-hizli) var(--egri)}
+.st-diger[open] .st-diger-ok{transform:rotate(180deg)}
+.st-diger-ic{display:flex;flex-direction:column;gap:var(--s0);margin:var(--s0) 0 0 var(--s4);padding-inline-start:var(--s1);border-inline-start:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.st-diger-ok{transition:none}}
+@media (min-width:1280px){
+  html[data-menu="dar"] .st-diger{width:100%}
+  html[data-menu="dar"] .st-diger>summary{margin-inline:auto}
+  html[data-menu="dar"] .st-diger-ok{display:none}
+  html[data-menu="dar"] .st-diger-ic{align-items:center;margin:var(--s0) 0 0;padding:0;border:0}
+}
+@media (min-width:861px) and (max-width:1279px){
+  html:not(.pn-cekmece) .st-diger{width:100%}
+  html:not(.pn-cekmece) .st-diger>summary{margin-inline:auto}
+  html:not(.pn-cekmece) .st-diger-ok{display:none}
+  html:not(.pn-cekmece) .st-diger-ic{align-items:center;margin:var(--s0) 0 0;padding:0;border:0}
+}
+@media (max-width:860px){
+  html.pn-cekmece .st-diger{grid-column:1/-1}
+  html.pn-cekmece .st-diger-ic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s0) var(--s1);margin:var(--s0) 0 0;padding:0;border:0}
+}
 
 /* ---- alt sekme çubuğu (≤860): 4 kısayol + "Menü" (rayı alt sayfa olarak açar) ---- */
 .st-sekme{display:none}
