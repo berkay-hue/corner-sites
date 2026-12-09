@@ -128,7 +128,7 @@ function ornekVeri(){var n=Date.now(),g=864e5;function gun(k){return new Date(n-
 window.smcRadarBasla=function(a){
   var kok=$('#rr-kok');if(!kok||kok.getAttribute('data-hazir'))return;kok.setAttribute('data-hazir','1');
   var ORNEK=!!a.ORNEK,H=window.ckHata;
-  var durum={limits:null,takipler:[]},bekleyen=null,acik=null,duzenTid=null,kayitRid=null,sonId=100,silSor=null,acikMap={},taraniyor={},sorgu='',formTetik=null,satirSay=0,gonderilen=[];
+  var durum={limits:null,takipler:[]},bekleyen=null,acik=null,duzenTid=null,kayitRid=null,sonId=100,silSor=null,acikMap={},eskiMap={},taraniyor={},sorgu='',formTetik=null,satirSay=0,gonderilen=[];
 
   function odak(l){var O=window.ckOdak;if(O&&O.odakVer)return O.odakVer(l);
     for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?$(l[i]):l[i];if(x&&x.isConnected&&!x.disabled&&!x.closest('[hidden]')){x.focus();return x}}return null}
@@ -277,7 +277,7 @@ window.smcRadarBasla=function(a){
         el('button','btn btn-tehlike btn-kucuk',L('Evet, sil','Yes, delete'),{type:'button','data-rr':'sil-evet','data-id':id}),
         el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button','data-rr':'sil-vazgec','data-id':id}));
       s.appendChild(sq)}
-    var hataVar=t.rakipler.some(function(r){return !!r.durum.son_hata}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar);
+    var hataVar=t.rakipler.some(function(r){return !!r.durum.son_hata}),icVar=t.rakipler.some(function(r){return dz(r.icerik).length>0||dz(r.kayitlar).length>0}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar||icVar);
     var dt=el('details','rr-son'),sm=el('summary');if(ac)dt.open=true;
     ekle(sm,ikon('ok'),el('span','ac-g',L('Son taramayı göster','Show latest scan')),el('span','ac-k',L('Son taramayı gizle','Hide latest scan')));
     dt.appendChild(sm);dt.addEventListener('toggle',function(){acikMap[id]=dt.open});
@@ -308,9 +308,18 @@ window.smcRadarBasla=function(a){
     dz(r.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:sayi(x.created_at,0)>=n-YEDI})});
     l.sort(function(p,q){if(p.yeni!==q.yeni)return p.yeni?-1:1;if(p.tarih!==q.tarih){if(!p.tarih)return 1;if(!q.tarih)return -1;return p.tarih<q.tarih?1:-1}return q.ms-p.ms});
     return l}
-  function icerikCiz(s,r){var l=ogeler(r);
+  /* yeni (son 7 gün) varsa yeniler, yoksa en son 3 gönderi açık; kalanlar "Daha eski" altında (açık/kapalı yeniden çizimde korunur) */
+  function icerikCiz(s,r){var l=ogeler(r),rid=str(r.id);
     if(!l.length){s.appendChild(el('p','ince rr-bos-ic',L('Henüz içerik yok.','No content yet.')));return}
-    var u=el('ul','rr-icerik');l.forEach(function(o){u.appendChild(satirCiz(r,o))});s.appendChild(u)}
+    var yn=l.filter(function(o){return o.yeni}),on=yn.length?yn:l.slice(0,3),kalan=l.slice(on.length),k=on.length;
+    if(!yn.length)s.appendChild(el('p','ince rr-son3',k===1?L('Son 7 günde yeni içerik yok. En son gönderi:','No new content in the last 7 days. Latest post:')
+      :L('Son 7 günde yeni içerik yok. En son '+k+' gönderi:','No new content in the last 7 days. Latest '+k+' posts:')));
+    var u=el('ul','rr-icerik');on.forEach(function(o){u.appendChild(satirCiz(r,o))});s.appendChild(u);
+    if(!kalan.length)return;
+    var dt=el('details','rr-eski'),n=kalan.length,u2=el('ul','rr-icerik');if(eskiMap[rid])dt.open=true;
+    dt.appendChild(el('summary',null,L('Daha eski içerikler ('+n+')',(n===1?'1 older item':n+' older items'))));
+    kalan.forEach(function(o){u2.appendChild(satirCiz(r,o))});dt.appendChild(u2);
+    dt.addEventListener('toggle',function(){eskiMap[rid]=dt.open});s.appendChild(dt)}
   function satirAd(r,o){if(o.tip==='icerik')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
   function satirCiz(r,o){var x=o.x,li=el('li','rr-satir'+(o.yeni?' rr-satir--yeni':''),null,{'data-kanal':o.kanal}),id=str(r.id),kid=str(x.id),ad=satirAd(r,o);
     var bas=el('p','rr-satir__bas');
