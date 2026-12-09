@@ -1061,3 +1061,44 @@ Kaynak: Sales tur 29 (#772).
 6. "Şimdi paylaşılsın mı?" / "Post it now?" + "Evet, şimdi paylaş" / "Yes, publish now" — cms.js
 7. "Yazı atlansın mı?" / "Skip this post?" + "Evet, atla" / "Yes, skip" — cms.js
 8. "Vazgeç" / "Cancel" (diyalog iptal) — cms.js
+
+## Faz 12 — Hata metinleri, yönetimde parçalı çizim, silme durumları, Esc ve palet (2026-12-09)
+
+Kaynak: Sales tur 30 (#777).
+
+### Yapılanlar
+- **Yönetim tablosu parçalı çiziliyor.** Kullanıcı ve mesaj listeleri parça parça ekrana basılıyor. Satır sayısı ekran okuyucuya bildiriliyor ("{n} kullanıcı gösteriliyor.").
+- **Hata metinleri (`ckHata`).** 401, 422 ve 429 için ayrı metin var. 429'da ve düz 401'de "Tekrar dene" düğmesi çıkmıyor. Ağ hatasında "Bağlantını kontrol edip yeniden dene." çıkıyor.
+- **Meşgul durumları.** Silme, iptal ve reddetme düğmeleri işlem sürerken "Siliniyor…", "İptal ediliyor…" (yalnız ekran okuyucu) ve "Reddediliyor…" gösteriyor. Çift tıklama engelli.
+- **Esc kaydırma sıçraması giderildi.** Diyalog veya menü kapanınca sayfa yerinde kalıyor.
+- **Palet önyüklemesi.** 404 gelirse `link` kaldırılıyor, konsolda tekrar eden hata kalmıyor.
+- **`?v` güncellemeleri.** 19 varlık bir sonraki sürüme geçti; pin testi güncellendi.
+
+### Kapılar
+- lint: 32/1/13, main ile aynı.
+- testler: 940/940 geçti. Workflow koşusunda zamanlamaya bağlı 2 test kırıldı; tek başına çalıştırınca geçtiler.
+- LCP: en kötü sonuç +8 ms, +150 ms kuralının içinde.
+- CLS: 0.
+- sayfa denetimi: hesap-giris 17 → 7, öteki sayfalar main ile aynı.
+- yasak kalıp: `confirm(` / `style=` / ham hex / yeni dış adres yok.
+- CSP ve kit değişmedi.
+
+### Kapsam dışı / açık
+- Yönetimde N=500 satır ölçümü yapılmadı.
+- Video sayfasında 10 koşunun 2'sinde INP 192 ve 240 ms çıktı; sonraki 20 koşuda tekrarlanmadı. Şüpheliler `panel.js:496` ve `ust-hesap.js:211/540`.
+- `kullaniciTablo` satırları yerinde güncellerken bekleyen sekme bildirimi kaybolabilir.
+- `seo-analiz.js:33` ve `kurgu-degis.js:141` istekleri iptal edilemiyor.
+- alias-fark sayısı 120'den 121'e çıktı (`--basili-kay` eklendi). Kit salt okunur olduğu için kitte düzeltilemedi.
+- Meta App Review akışları (IG/TikTok yayınla/bağlan, IG_ONIZLEME, gecmisSec, TikTok) değişmedi.
+
+### ONAY LİSTESİ (TR / EN)
+1. "Oturumun sona erdi. Yeniden giriş yap." / "Your session has ended. Log in again."
+2. "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene." / "Too many attempts. Try again in a few minutes."
+3. "Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene." / "The server rejected this request. Check what you entered and try again."
+4. "Siliniyor…" / "Deleting…"
+5. "İptal ediliyor…" / "Cancelling…" (yalnız ekran okuyucu)
+6. "Reddediliyor…" / "Rejecting…"
+7. "Bağlantını kontrol edip yeniden dene." / "Check your connection and try again."
+8. "{n} kullanıcı gösteriliyor." / "Showing {n} users."
+9. "{n} mesaj gösteriliyor." / "Showing {n} messages."
+- Not: Düz 401'de artık "Tekrar dene" düğmesi çıkmıyor.

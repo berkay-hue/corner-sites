@@ -17,7 +17,7 @@
 .pl-sayfa .pl-donem-d:hover{color:var(--ink)}
 .pl-sayfa .pl-donem-d[aria-pressed="true"]{background:var(--segment-secili);color:var(--ink);font-weight:var(--ck-fw-kalin);box-shadow:var(--yuk-1)}
 .pl-sayfa .pl-donem-d:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.pl-sayfa .pl-indirim{margin-inline-start:var(--s1)} /* görünüm: .rozet.rozet-ok (studyo.css) */
+.pl-sayfa .pl-indirim{margin-inline-start:var(--s1);font-variant-numeric:tabular-nums} /* görünüm: .rozet.rozet-ok (studyo.css) */
 .pl-sayfa .pl-kdv{margin:0;color:var(--ink3);font:var(--t-12);text-align:center}
 
 /* ---- plan kartları: ad + fiyat + eylem üstte, özellikler altta ---- */
@@ -33,14 +33,14 @@
 .pl-sayfa .pl-tutar{color:var(--ink3);font:var(--t-13);font-weight:var(--ck-fw-orta)}
 .pl-sayfa .pl-tutar strong{margin-right:var(--s1);color:var(--ink);font:var(--t-20-k);letter-spacing:var(--ls-n02);font-variant-numeric:tabular-nums}
 .pl-sayfa .pl-kart-one .pl-tutar strong{font:var(--t-32-k)}
-.pl-sayfa .pl-fiyat-alt{min-height:1.45em;color:var(--ink3);font:var(--t-12)}
+.pl-sayfa .pl-fiyat-alt{min-height:1.45em;color:var(--ink3);font:var(--t-12);font-variant-numeric:tabular-nums}
 
 .pl-sayfa .pl-eylem{display:grid;gap:var(--s1b);margin-top:var(--s4)}
 .pl-sayfa .pl-kart .btn{width:100%;min-height:var(--kontrol-b)}
 .pl-sayfa .pl-kart .pl-dene{justify-self:center;display:inline-flex;align-items:center;min-height:var(--s6);margin:0;padding:0 var(--s1);color:var(--ink2);font:var(--t-12);text-align:center}
 .pl-sayfa .pl-kart .pl-dene:hover{color:var(--ink)}
 
-.pl-sayfa .pl-liste{gap:var(--s2);flex:1 0 auto;margin:var(--s4) 0 0;padding:var(--s4) 0 0;border-top:1px solid var(--line);font:var(--t-13);color:var(--ink)}
+.pl-sayfa .pl-liste{gap:var(--s2);flex:1 0 auto;margin:var(--s4) 0 0;padding:var(--s4) 0 0;border-top:1px solid var(--line);font:var(--t-13);color:var(--ink);font-variant-numeric:tabular-nums} /* "1 marka sesi"/"3 marka sesi" sayaçları kartlar arasında hizalı */
 .pl-sayfa .pl-liste li{grid-template-columns:var(--s4) minmax(0,1fr);gap:var(--s2)}
 .pl-sayfa .pl-liste .ikon{width:var(--ikon-s);height:var(--ikon-s);margin-top:1px;stroke-width:2}
 .pl-sayfa .pl-yok{color:var(--ink3)}

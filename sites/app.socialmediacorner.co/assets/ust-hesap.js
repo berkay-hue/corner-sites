@@ -26,8 +26,9 @@ var GIRIS=EN?'/en/hesap/login':'/hesap/giris';
 
 /* ---- Faz 6: ortak odak yardımcıları (window.ckOdak). Öteki betikler savunmalı çağırır (ust-hesap.js giriş/kayıt/404/yasal
    sayfalarında yüklenmez): var O=window.ckOdak;O&&O.koru?O.koru(kok,ciz):ciz();
-   odakVer(adaylar,yedek=true)  ilk bağlı + görünür + etkin + inert dışı adaya odak; düğme/bağlantı değilse tabindex=-1 ve
-                                 preventScroll. Yedek sıra: h1[tabindex=-1] → main#icerik h1 → main#icerik. Öğe ya da null döner.
+   odakVer(adaylar,yedek=true)  ilk bağlı + görünür + etkin + inert dışı adaya odak; düğme/bağlantı değilse tabindex=-1.
+                                 Odak hep preventScroll; görüşte değilse scrollIntoView nearest (Faz 12). Yedek sıra: h1[tabindex=-1] → main#icerik h1 → main#icerik. Öğe ya da null döner.
+   sakin(el)                    el'e zıplatmadan odak (preventScroll + gerekirse nearest kaydırma); odak aldıysa true.
    odakKayip(kap)               odak body'de, kopmuş/gizli öğede, bildirimde ya da yedek başlık/main'de (ya da kap'ta) mı?
    onayDialog(o)                ck.onayla sarmalı (baslik, metin, tamam, iptal, tehlike, donus); kapanınca odak kaybolduysa donus'a.
                                  ck yoksa konsol uyarısı + false (tarayıcı onay kutusuna düşmez).
@@ -44,7 +45,26 @@ function cssKac(s){s=String(s);return window.CSS&&CSS.escape?CSS.escape(s):s.rep
 function sec1(s,k){try{return (k||d).querySelector(s)}catch(e){return null}}
 function secHepsi(s,k){try{return $$(s,k)}catch(e){return []}}
 function gorunurMu(x){return !!x&&x.nodeType===1&&x.isConnected&&!x.disabled&&x.getClientRects().length>0&&!(x.closest&&x.closest('[inert]'))}
-function odakla(x){var kap=!x.matches(DOGAL);if(kap&&!x.hasAttribute('tabindex'))x.tabIndex=-1;try{x.focus({preventScroll:kap})}catch(e){x.focus()}return d.activeElement===x}
+/* Faz 12: odak hep preventScroll ile verilir (Esc/geri dönüşte sayfa zıplamaz); öğe görüş alanında (yapışkan üst
+   şerit ve kaydırılan atalar hesaba katılarak) değilse en yakın konuma kaydırılır. ckOdak.sakin dışa açar. */
+function gorusteMi(x){
+  var r=x.getBoundingClientRect(),ust=0,alt=window.innerHeight||root.clientHeight,s=sec1('.st-ust');
+  if(s&&s!==x&&!s.contains(x)){var sr=s.getBoundingClientRect(),cs=getComputedStyle(s);if((cs.position==='sticky'||cs.position==='fixed')&&sr.bottom>0&&sr.top<=0)ust=sr.bottom}
+  if(r.top<ust||r.bottom>alt)return false;
+  for(var a=x.parentElement;a&&a!==d.body&&a!==root;a=a.parentElement){
+    var o=getComputedStyle(a).overflowY;if(o!=='auto'&&o!=='scroll'&&o!=='hidden')continue;
+    var ar=a.getBoundingClientRect();if(r.top<ar.top||r.bottom>ar.bottom)return false;
+  }
+  return true;
+}
+function odakla(x){
+  if(!x.matches(DOGAL)&&!x.hasAttribute('tabindex'))x.tabIndex=-1;
+  try{x.focus({preventScroll:true})}catch(e){x.focus()}
+  if(d.activeElement!==x)return false;
+  try{if(!gorusteMi(x))x.scrollIntoView({block:'nearest'})}catch(e){}
+  return true;
+}
+function sakin(x){return !!x&&x.nodeType===1&&typeof x.focus==='function'&&odakla(x)}
 function odakVer(adaylar,yedek){
   var l=[].concat(adaylar||[]);if(yedek!==false)l=l.concat(ODAK_YEDEK);
   for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?sec1(l[i]):l[i];if(gorunurMu(x)&&odakla(x))return x}
@@ -143,7 +163,7 @@ function ipucu(el,metin,o){
 }
 /* Faz 10: tetikleyiciye geri dönüş; tetik görünmüyorsa (kopmuş, gizli, inert) sıradaki adaya, yoksa ODAK_YEDEK'e düşer */
 function geriVer(tetik,adaylar){if(tetik&&tetik.isConnected&&gorunurMu(tetik)&&odakla(tetik))return tetik;return odakVer(adaylar)}
-window.ckOdak={odakVer:odakVer,geriVer:geriVer,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
+window.ckOdak={odakVer:odakVer,geriVer:geriVer,sakin:sakin,odakKayip:odakKayip,onayDialog:onayDialog,sekmeKlavye:sekmeKlavye,aciklik:aciklik,koru:koru,ipucu:ipucu};
 
 /* ---- Faz 7: kesik metin ve kart tablo sözleşmesi (window.ckKesik, window.ckKartTablo) ----
    ckKesik(kok)  kok içindeki kısaltılan (ellipsis/kırpılan) öğelere tam metni title olarak yazar (data-ck-kes-title ile işaretli,
@@ -346,7 +366,7 @@ function menuKur(){
   function ogeler(){return $$('a,button',m).filter(function(x){return x.getClientRects().length>0&&!(x.getAttribute('role')==='radio'&&x.getAttribute('tabindex')==='-1')})}
   function ac(v,odak){
     m.hidden=!v;b.setAttribute('aria-expanded',v?'true':'false');
-    if(v&&odak!==false){var o=ogeler();if(o.length)o[odak==='son'?o.length-1:0].focus()}
+    if(v&&odak!==false){var o=ogeler();if(o.length)sakin(o[odak==='son'?o.length-1:0])}
   }
   b.addEventListener('click',function(){ac(m.hidden)});
   b.addEventListener('keydown',function(e){
@@ -358,10 +378,10 @@ function menuKur(){
   m.addEventListener('keydown',function(e){
     if(e.defaultPrevented)return; /* tema seçici (radiogroup) okları kendisi işler */
     var o=ogeler(),i=o.indexOf(d.activeElement);if(!o.length)return;
-    if(e.key==='ArrowDown'){e.preventDefault();o[(i+1)%o.length].focus()}
-    else if(e.key==='ArrowUp'){e.preventDefault();o[(i-1+o.length)%o.length].focus()}
-    else if(e.key==='Home'){e.preventDefault();o[0].focus()}
-    else if(e.key==='End'){e.preventDefault();o[o.length-1].focus()}
+    if(e.key==='ArrowDown'){e.preventDefault();sakin(o[(i+1)%o.length])}
+    else if(e.key==='ArrowUp'){e.preventDefault();sakin(o[(i-1+o.length)%o.length])}
+    else if(e.key==='Home'){e.preventDefault();sakin(o[0])}
+    else if(e.key==='End'){e.preventDefault();sakin(o[o.length-1])}
   });
   /* odak menü ve düğme dışına çıkınca (Tab/Shift+Tab) kapanır */
   m.addEventListener('focusout',function(e){var h=e.relatedTarget;if(h&&!m.contains(h)&&h!==b)ac(false,false)});
@@ -476,26 +496,29 @@ menuKur();studyoBasla();
 /* ---- Faz 5 A-2: komut paleti. Kısayol hemen dinlenir; Ctrl/⌘K her yerde; "/" alan dışında ve değiştiricisiz
    (TR klavyede Shift+7 olduğundan Shift serbest).
    Faz 11: palet.js boşta YÜRÜTÜLMEZ (açılmayan sayfada kapsam dışı); boşta yalnız önceden alınır (ckYukle.on → prefetch),
-   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f12') ile yüklenir; önce basılırsa yüklenince açılır.
+   ilk Ctrl/⌘K, "/" ya da menü tıklamasında ckModulAl('palet.js','f13') ile yüklenir; önce basılırsa yüklenince açılır.
    Yüklenemezse bekleyen açılış silinir, hata bildirimi "(Kod: module_load)" + "Tekrar dene". ---- */
 var MAC=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
-var palYuk=false;
+var palYuk=false,palToast=null;
+/* Faz 12: art arda başarısız denemede bildirim yığılmaz; öncekini kapatıp tek bildirim bırakır */
 function paletHata(){
   var H=window.ckHata,m=T('Komut paleti yüklenemedi.','Command palette couldn’t load.'),ck=window.ck;
   m=H&&H.metin?H.metin('module_load',m):m+T(' (Kod: module_load)',' (Code: module_load)');
-  if(ck&&typeof ck.toast==='function')ck.toast({metin:m,tur:'hata',eylem:T('Tekrar dene','Try again'),eylemFn:function(){paletAc(null)}});
+  if(!ck||typeof ck.toast!=='function')return;
+  if(palToast&&typeof palToast.kapat==='function'){try{palToast.kapat()}catch(e){}}
+  palToast=ck.toast({metin:m,tur:'hata',eylem:T('Tekrar dene','Try again'),eylemFn:function(){palToast=null;paletAc(null)}})||null;
 }
 function paletYukle(){
   if(palYuk||window.smcPalet)return;palYuk=true;
   /* modül olarak yüklenir (CSP script-src 'self'; createElement('script') yok); ortak yükleyici yoksa doğrudan import */
   var Y=window.ckModulAl,p;
-  try{p=Y?Y('palet.js','f12'):import('/assets/palet.js?v=f12')}catch(e){p=Promise.reject(e)}
+  try{p=Y?Y('palet.js','f13'):import('/assets/palet.js?v=f13')}catch(e){p=Promise.reject(e)}
   p.catch(function(){palYuk=false;window.smcPaletBekle=null;paletHata()});
 }
 /* boşta yalnız önceden al (yürütme yok): palet + veri modülü HTTP önbelleğine girer, ilk açılış beklemez */
 function paletOnceAl(){
   var Y=window.ckYukle;if(!Y||!Y.on||window.smcPalet)return;
-  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f12';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f1';
+  if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f13';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f1';
   Y.on('palet.js');Y.on('palet-veri.js');
 }
 function paletAc(o){
@@ -514,7 +537,7 @@ d.addEventListener('keydown',function(e){
   e.preventDefault();
   var o=d.activeElement;paletAc(o&&o!==d.body?o:null);
 });
-if(window.requestIdleCallback)window.requestIdleCallback(paletOnceAl,{timeout:4000});else setTimeout(paletOnceAl,2000);
+if(window.requestIdleCallback)window.requestIdleCallback(paletOnceAl,{timeout:1500});else setTimeout(paletOnceAl,300);
 
 /* Faz 11: genel ipucu kenarda taşmasın — öğe görünümün sol/sağ kenarına 120 px'ten yakınsa data-ipucu-yon=bas/son
    (panel.css ipucunu ortalamaz, kenara hizalar); değilse öznitelik kalkar. Ray ipuçları (.st-link, .ck-yan__oge) ve geniş/yazı ipuçları hariç. */
@@ -559,7 +582,9 @@ d.addEventListener('pointerover',ipucuYon,{capture:true,passive:true});
 /* ---- Faz 10: ortak hata satırı (window.ckHata) ve sekme çizimi erteleme (window.ckSekme) ----
    ckHata.kod(x): Response / {status} / hata.status / hata.kod / sayı → HTTP kodu; doğrudan kod adı dizesi (/^[a-z_]{3,24}$/, ör. 'module_load') → aynen; ağ hatası (TypeError vb.) → 0. DOM'a dokunmaz.
    ckHata.metin(kod,temel,dil): kod>0 ya da kod adı → "temel (Kod: 500)" / "(Kod: module_load)" / EN "temel (Code: 500)"; kod 0 → yalnız temel. dil verilmezse <html lang>.
-   ckHata.satir(kap,{mesaj,kod,tekrar,dil}): kap içinde tek <p class="ck-hata ck-hata-satir" role="alert"> (varsa yeniden kullanılır);
+   ckHata.metinKod(kod,temel,dil) (Faz 12): 401/oturum 403 → "Oturumun sona erdi…", 429 → "Çok fazla deneme…", 422 + boş/genel temel →
+     "Sunucu bu isteği geçersiz buldu…"; ötekilerde temel; sonuç metin() gibi "(Kod: N)" ekli. 429 da TEKRARSIZ (düğme yok).
+   ckHata.satir(kap,{mesaj,kod,tekrar,dil}): metni metinKod ile seçer; kap içinde tek <p class="ck-hata ck-hata-satir" role="alert"> (varsa yeniden kullanılır);
      tekrar bir işlevse ve kod TEKRARSIZ'da değilse "Tekrar dene" düğmesi eklenir: tıklayınca kap aria-busy=true, satır kalkar, tekrar() çağrılır;
      odak düğmedeyse kaba taşınır (BODY'ye düşmez); tekrar() Promise döndürürse aria-busy o bitince, döndürmezse hemen false olur.
      Yalnız textContent; döner: satır öğesi. ckHata.temizle(kap) satırı kaldırır.
@@ -570,7 +595,7 @@ d.addEventListener('pointerover',ipucuYon,{capture:true,passive:true});
 (function(){'use strict';
 var d=document;
 function en(dil){return /^en/i.test(String(dil||d.documentElement.lang||''))}
-var TEKRARSIZ=[400,401,403,404,422];
+var TEKRARSIZ=[400,401,403,404,422,429];
 function kod(x){
   if(x==null)return 0;
   if(typeof x==='number')return isFinite(x)&&x>0?Math.floor(x):0;
@@ -584,6 +609,17 @@ function kod(x){
   return 0;
 }
 function metin(k,temel,dil){k=kod(k);temel=String(temel==null?'':temel);return (typeof k==='string'||k>0)?temel+(en(dil)?' (Code: ':' (Kod: ')+k+')':temel}
+/* Faz 12: koda göre insan metni. 401 (ya da error alanı oturum/token/yetkisiz diyen 403) → oturum bitti; 429 → çok deneme;
+   422 mesajsız ya da genel mesajla → sunucu geçersiz buldu. Öteki kodlarda temel aynen; hepsine "(Kod: N)" eklenir. */
+var GENEL=/^(İşlem tamamlanamadı\.?|Bir sorun oldu\.?|The action couldn[’']t be completed\.?|Something went wrong\.?)$/i;
+function hataAlani(x){if(!x||typeof x!=='object')return '';var v=[x.error,x.hata,x.code,x.body&&x.body.error];for(var i=0;i<v.length;i++)if(typeof v[i]==='string'&&v[i])return v[i];return ''}
+function metinKod(x,temel,dil){
+  var k=kod(x),e=en(dil),t=String(temel==null?'':temel).trim();
+  if(k===401||(k===403&&/session|token|unauthor/i.test(hataAlani(x))))t=e?'Your session has ended. Log in again.':'Oturumun sona erdi. Yeniden giriş yap.';
+  else if(k===429)t=e?'Too many attempts. Try again in a few minutes.':'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+  else if(k===422&&(!t||GENEL.test(t)))t=e?'The server rejected this request. Check what you entered and try again.':'Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.';
+  return metin(k,t,dil);
+}
 function bul(kap){if(!kap||!kap.children)return null;for(var i=0;i<kap.children.length;i++){if(kap.children[i].classList.contains('ck-hata-satir'))return kap.children[i]}return null}
 function temizle(kap){var p=bul(kap);if(p&&p.parentNode)p.parentNode.removeChild(p)}
 function satir(kap,o){
@@ -591,7 +627,7 @@ function satir(kap,o){
   var k=kod(o.kod),p=bul(kap);
   if(!p){p=d.createElement('p');p.className='ck-hata ck-hata-satir';p.setAttribute('role','alert');kap.appendChild(p)}
   while(p.firstChild)p.removeChild(p.firstChild);
-  var s=d.createElement('span');s.textContent=metin(k,o.mesaj,o.dil);p.appendChild(s);
+  var s=d.createElement('span');s.textContent=metinKod(o.kod,o.mesaj,o.dil);p.appendChild(s);
   if(typeof o.tekrar==='function'&&TEKRARSIZ.indexOf(k)<0){
     var b=d.createElement('button');b.type='button';b.className='ck-btn ck-btn--kucuk ck-hata-tekrar';
     b.textContent=en(o.dil)?'Try again':'Tekrar dene';
@@ -600,7 +636,7 @@ function satir(kap,o){
   }
   return p;
 }
-window.ckHata={kod:kod,metin:metin,satir:satir,temizle:temizle,TEKRARSIZ:TEKRARSIZ.slice()};
+window.ckHata={kod:kod,metin:metin,metinKod:metinKod,satir:satir,temizle:temizle,TEKRARSIZ:TEKRARSIZ.slice()};
 
 var ONBELLEK_EN=8,bekleyen=new Map(),onbellek=new Map();
 function panelBul(a){return typeof a==='string'?d.getElementById(a):a}
@@ -624,4 +660,29 @@ function ertele(anahtar,imza,ciz){
 }
 function gecersiz(anahtar,imza){var pn=panelBul(anahtar),m=pn&&onbellek.get(pn);if(!m)return;if(imza===undefined)onbellek.delete(pn);else m.delete(imza)}
 window.ckSekme={ertele:ertele,gecersiz:gecersiz};
+})();
+
+/* ---- Faz 12: ortak canlı duyuru (window.ckDuyur) ----
+   ckDuyur(m,{acil}) body sonundaki tek <p class="sr" id="ck-duyuru" role="status" aria-live="polite" aria-atomic="true">'a
+   (acil:true → #ck-duyuru-acil role="alert") yazar: önce boşaltır, 40 ms sonra m; art arda çağrıda önceki bekleyen yazım
+   iptal edilir, yalnız son metin okunur (bölge başına en çok bir zamanlayıcı). m boşsa yalnız boşaltır. ckDuyur.iptal()
+   bekleyenleri iptal edip iki bölgeyi boşaltır. Modal <dialog> içindeki duyurular (palet) kendi bölgesinde kalır:
+   modal açıkken dışarısı inert'tir. Çekmece inert'i [aria-live]'ı atlar. Yalnız textContent; style= yok. */
+(function(){'use strict';
+var d=document,Z={};
+function bolge(acil){
+  var id=acil?'ck-duyuru-acil':'ck-duyuru',p=d.getElementById(id);
+  if(!p){p=d.createElement('p');p.id=id;p.className='sr';
+    if(acil)p.setAttribute('role','alert');else{p.setAttribute('role','status');p.setAttribute('aria-live','polite')}
+    p.setAttribute('aria-atomic','true');(d.body||d.documentElement).appendChild(p)}
+  return p;
+}
+function duyur(m,o){
+  var acil=!!(o&&o.acil),id=acil?'a':'p',p=bolge(acil);m=m==null?'':String(m);
+  if(Z[id]){clearTimeout(Z[id]);Z[id]=0}
+  p.textContent='';if(!m)return;
+  Z[id]=setTimeout(function(){Z[id]=0;p.textContent=m},40);
+}
+duyur.iptal=function(){['p','a'].forEach(function(k){if(Z[k]){clearTimeout(Z[k]);Z[k]=0}});['ck-duyuru','ck-duyuru-acil'].forEach(function(i){var p=d.getElementById(i);if(p)p.textContent=''})};
+window.ckDuyur=duyur;
 })();

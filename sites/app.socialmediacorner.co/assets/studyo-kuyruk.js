@@ -47,13 +47,23 @@
     return add(el, kids);
   }
   function bosalt(el) { while (el.firstChild) el.removeChild(el.firstChild); }
-  var canli = $('#kq-canli');
+  var canli = $('#kq-canli'), duyurZ = 0;
+  // Faz 12: ortak window.ckDuyur (yalnız son metin okunur); yoksa yerel #kq-canli, önceki zamanlayıcı iptal edilir
   function duyur(m) {
+    if (window.ckDuyur) { window.ckDuyur(m); return; }
     if (!canli) return;
+    clearTimeout(duyurZ);
     canli.textContent = '';
-    setTimeout(function () { canli.textContent = m; }, 60);
+    duyurZ = setTimeout(function () { canli.textContent = m; }, 60);
   }
-  function odakla(el) { if (el) { if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1'); el.focus(); } }
+  // Faz 12: odak sayfayı kaydırmaz (ckOdak.sakin; yedek preventScroll)
+  function odakla(el) {
+    if (!el) return;
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    var O = window.ckOdak;
+    if (O && O.sakin) { O.sakin(el); return; }
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  }
 
   /* ---- Sabitler ---- */
   var LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200 }; // publish.js LIMITS ile aynı (kod noktası)
@@ -259,6 +269,7 @@
   function hataMetni(kod, st) {
     var t = HATA[kod] || L('Bir sorun oldu. Biraz sonra yeniden dene.', 'Something went wrong. Try again in a moment.');
     var H = window.ckHata;
+    if (H && H.metinKod && !HATA[kod] && st === 429) return H.metinKod(429, t); // Faz 12: ortak 429 metni (+Kod)
     return H && H.metin && !HATA[kod] && st >= 500 ? H.metin(st, t) : t;
   }
   /* Faz 4: ekranda ham yanıt yok; yalnız temiz kod gösterilir (destek için) */
@@ -1261,7 +1272,7 @@
   }
 
   // İptal / reddet: onay grubu; Vazgeç odağı açan düğmeye geri verir
-  function iptalAkis(j, acKelime, soru, evet) {
+  function iptalAkis(j, acKelime, soru, evet, surer) {
     var kap = h('div', { class: 'kq-iptal' });
     var acan = h('button', { type: 'button', class: 'btn btn-cizgi kq-tehlike-cizgi', 'aria-expanded': 'false', text: acKelime });
     var grup = h('div', { class: 'bildirim bildirim-uyari kq-blok', role: 'group', 'aria-label': acKelime, hidden: true });
@@ -1282,8 +1293,11 @@
     evetBtn.addEventListener('click', function () {
       if (evetBtn.getAttribute('aria-busy') === 'true') return;
       evetBtn.setAttribute('aria-busy', 'true');
+      // Faz 12: istek sürerken durum duyurulur (Reddet yolunda "Reddediliyor…"); meşgul düğmenin etiketi DEĞİŞMEZ (Faz 4 K2,
+      // genişlik oynamaz). Yanıt gelince duyuru boşalır: başarıda bekleyen not, hatada alan-hata (role=alert) konuşur
+      duyur(surer || L('İptal ediliyor…', 'Cancelling…'));
       api('POST', '/publish/jobs/' + j.id + '/cancel', {}).then(function (res) {
-        evetBtn.removeAttribute('aria-busy');
+        evetBtn.removeAttribute('aria-busy'); duyur('');
         if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', metin: L('İptal edildi. Bu gönderi yayınlanmayacak.', 'Cancelled. This post will not be published.') }; return yenile(j.id); }
         var kod = hataKodu(res);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
@@ -1529,7 +1543,7 @@
       } else {
         eylem.appendChild(onayBlok(j, { yan: duzenleLink() }));
       }
-      eylem.appendChild(iptalAkis(j, L('Reddet', 'Reject'), L('Bu gönderi reddedilsin mi? İptal edilir ve yayınlanmaz.', 'Reject this post? It is cancelled and will not be published.'), L('Reddet', 'Reject')));
+      eylem.appendChild(iptalAkis(j, L('Reddet', 'Reject'), L('Bu gönderi reddedilsin mi? İptal edilir ve yayınlanmaz.', 'Reject this post? It is cancelled and will not be published.'), L('Reddet', 'Reject'), L('Reddediliyor…', 'Rejecting…')));
     } else if (j.state === 'planlandi' && tiktok && j.uploaded) {
       add(eylem, [
         h('p', { class: 'bildirim bildirim-ok', text: L('Onaylandı: ', 'Approved: ') + kisaTarih(msAl(j.approved_at)) + '. ' + hataMetni('tt_uploading') }),

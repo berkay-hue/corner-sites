@@ -1,5 +1,5 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f12')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f13')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
    verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f1')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
@@ -136,10 +136,12 @@ function gorunur(x){return !!(x&&x.isConnected&&x.getClientRects().length&&!x.cl
 function odakGeri(){
   if(odaksiz){odaksiz=false;acan=null;return}
   var a=acan;acan=null;
-  if(gorunur(a)&&a!==d.body){try{a.focus()}catch(e){}if(d.activeElement===a)return}
+  /* Faz 12: geri dönüş sayfayı kaydırmaz (preventScroll; ckOdak.sakin görüş dışındaysa yalnız nearest kaydırır) */
+  var O=window.ckOdak;
+  if(gorunur(a)&&a!==d.body){if(O&&O.sakin)O.sakin(a);else try{a.focus({preventScroll:true})}catch(e){}if(d.activeElement===a)return}
   /* açan yok olduysa (yeniden çizim, gizlenen menü): hesap düğmesi → menü düğmesi → h1/main yedeği; odak body'de kalmaz */
-  var O=window.ckOdak;if(O&&O.odakVer){O.odakVer(['#hesap-dugme','#pn-menu']);return}
-  var h=$('#hesap-dugme');if(gorunur(h))try{h.focus()}catch(e){}
+  if(O&&O.odakVer){O.odakVer(['#hesap-dugme','#pn-menu']);return}
+  var h=$('#hesap-dugme');if(gorunur(h))try{h.focus({preventScroll:true})}catch(e){}
 }
 function ac(o){
   kur();if(dlg.open)return;
