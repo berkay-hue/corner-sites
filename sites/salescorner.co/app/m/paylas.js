@@ -5,8 +5,10 @@ const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMe
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise)
-  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+// Tur 35 A4: yükleme hatası tek kurala uyar (C.kutuOdak): odak kaybolmuşsa ya da rota başlığındaysa kutunun eylemine — 401'de
+// "Yeniden giriş yap", yoksa "Tekrar dene", o da yoksa kutu başlığı; ilk açılışta da "Tekrar dene" sonrasında da aynı
+const hataOdak = baslik => { const ae = document.activeElement;
+  if (!ae || ae === document.body || !ae.isConnected || ae.matches("#bar-t, main.main")) C.kutuOdak(baslik); };
 function paySec(k) {
   const j = JOBS[k];
   if (!j || j.state !== "done" || !PAY_MD[k]) return "";
@@ -112,7 +114,7 @@ async function payYukle() {
   try { const r = await rpc("app_cikti_listem"); o.list = Array.isArray(r) ? r : []; }
   catch (e) { o.list = null; const t = payErr(e); o.err = /^Paylaşım şu an/.test(t) || /^Bu paylaşım/.test(t) ? "Paylaşılan çıktılar yüklenemedi. Biraz sonra tekrar deneyin." : t; }
   o.yuk = false;
-  if (o === C.PAY) { payCiz(); if (o.err) hataOdak("#pay-bolum .hk-t", "#pay-bolum .hk [data-pay-yenile]"); }
+  if (o === C.PAY) { payCiz(); if (o.err) hataOdak("#pay-bolum .hk-t"); }
 }
 function payCiz() { const el = document.getElementById("pay-bolum"); if (el) htmlYaz(el, payBolum(), "dis"); }
 async function payKapat(id, btn) {

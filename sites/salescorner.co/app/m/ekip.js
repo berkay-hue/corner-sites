@@ -5,8 +5,10 @@ const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRp
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise) Tekrar dene'ye
-  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+// Tur 35 A4: yükleme hatası tek kurala uyar (C.kutuOdak): odak kaybolmuşsa ya da rota başlığındaysa kutunun eylemine — 401'de
+// "Yeniden giriş yap", yoksa "Tekrar dene", o da yoksa kutu başlığı; ilk açılışta da "Tekrar dene" sonrasında da aynı
+const hataOdak = baslik => { const ae = document.activeElement;
+  if (!ae || ae === document.body || !ae.isConnected || ae.matches("#bar-t, main.main")) C.kutuOdak(baslik); };
 const DAVET_NEDEN = {
   gecersiz: ["err", "Bu davet geçersiz ya da süresi dolmuş. Ekip sahibinden yeni bir davet isteyin.", true],
   kendi: ["err", "Bu davet sizin ekibinize ait; kendi davetinizi kabul edemezsiniz.", true],
@@ -182,7 +184,7 @@ async function klasorYukle() {
   if (o !== C.KLASOR) return;
   klasorCiz();
   // Tur 31 B15 + Tur 32 B9: odak kaybolduysa yeni "Tekrar dene"ye; rota değişimiyle gelindiyse (odak #bar-t) hata başlığına
-  if (o.err) hataOdak("#klasor-ic .hk-t", "#klasor-ic .hk [data-klasor-yenile]");
+  if (o.err) hataOdak("#klasor-ic .hk-t");
 }
 function klasorCiz() {
   const el = document.getElementById("klasor-ic");
@@ -357,7 +359,7 @@ async function ekipYukle() {
   try { const r = await erpc("app_ekip_liste"); o.v = r && typeof r === "object" ? r : null; if (!o.v) throw new Error("gecersiz_yanit"); }
   catch (e) { o.v = null; o.err = ekErr(e, "Ekip bilgisi yüklenemedi. Biraz sonra tekrar deneyin."); }
   o.yuk = false;
-  if (o === C.EKIP) { ekipCiz(); if (o.err) hataOdak("#ekip-bolum .hk-t", "#ekip-bolum .hk [data-ekip-yenile]"); }
+  if (o === C.EKIP) { ekipCiz(); if (o.err) hataOdak("#ekip-bolum .hk-t"); }
 }
 function ekipCiz() {
   const el = document.getElementById("ekip-bolum");

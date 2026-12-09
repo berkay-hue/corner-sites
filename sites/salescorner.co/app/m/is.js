@@ -20,8 +20,10 @@ function formDoldur(k, v, n = 0) {
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise) Tekrar dene'ye
-  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+// Tur 35 A4: yükleme hatası tek kurala uyar (C.kutuOdak): odak kaybolmuşsa ya da rota başlığındaysa kutunun eylemine — 401'de
+// "Yeniden giriş yap", yoksa "Tekrar dene", o da yoksa kutu başlığı; ilk açılışta da "Tekrar dene" sonrasında da aynı
+const hataOdak = baslik => { const ae = document.activeElement;
+  if (!ae || ae === document.body || !ae.isConnected || ae.matches("#bar-t, main.main")) C.kutuOdak(baslik); };
 function gecmisKutu(k) {
   const v = k === "takip" && C.GM_TK ? `<div class="gm-v">
     <div class="gm-vh"><span class="rw-b"><span class="rw-t">${esc(kAd("takip", C.GM_TK.baslik) || mad("takip"))}</span><span class="rw-m" title="${esc(fmtDT(C.GM_TK.olusturma))}">${esc(fmtDT(C.GM_TK.olusturma))}</span></span><button type="button" class="btn btn-g btn-s" data-gecmis-kapat>Kapat</button></div>
@@ -60,7 +62,7 @@ async function gecmisYukle(k) {
   if (C.route !== k || C.GECMIS[k] !== c || document.getElementById("gecmis") !== box) return;
   const el = box.querySelector("[data-gm-list]");
   // Tur 22: yenilemede iskelet kısa olduğundan sayfa kısalıp kaydırma kıstırılıyordu; liste yüksekliği yenileme süresince korunur (tık işleyicisi), sonuçla kalkar
-  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t", "#gecmis [data-gm-list] .hk [data-gecmis-yenile]"); }
+  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t"); }
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
   if (!c.err && c.list.length && !C.GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && C.BRF_SEKME === "toplu") && !temizlendi(k, c.list[0])) {
     C.GM_OTO[k] = true;

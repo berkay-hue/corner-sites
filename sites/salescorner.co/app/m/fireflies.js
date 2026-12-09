@@ -5,8 +5,10 @@ const { JOBS, MOD, S, api, bindFfKey, durum, esc, ffConnect, fmtDT, formAlt, gat
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
-const hataOdak = (baslik, yenile) => { const ae = document.activeElement; // Tur 34 A3: ilk açılıştaki yükleme hatasında da (odak BODY ise) Tekrar dene'ye
-  if (!ae || ae === document.body || !ae.isConnected) odakVer(yenile ? [yenile, baslik] : [baslik], false); else if (ae.matches("#bar-t, main.main")) odakVer([baslik], false); };
+// Tur 35 A4: yükleme hatası tek kurala uyar (C.kutuOdak): odak kaybolmuşsa ya da rota başlığındaysa kutunun eylemine — 401'de
+// "Yeniden giriş yap", yoksa "Tekrar dene", o da yoksa kutu başlığı; ilk açılışta da "Tekrar dene" sonrasında da aynı
+const hataOdak = baslik => { const ae = document.activeElement;
+  if (!ae || ae === document.body || !ae.isConnected || ae.matches("#bar-t, main.main")) C.kutuOdak(baslik); };
 async function loadFF(force) {
   if (C.FF.list && !force) return;
   C.FF.err = ""; C.FF.errKod = ""; C.FF.list = null;
@@ -36,7 +38,7 @@ function pageFireflies() {
   </form>`, "Fireflies kayıtlarınızı satış koçu gözüyle puanlar; itirazlar, BANT ve takip e-postası.");
   if (hkT && C.FF.err) hataOdak("#app .hk-t");
   const f = document.getElementById("f");
-  document.getElementById("ffr").onclick = async () => { C.FF.list = null; render(); await loadFF(true); if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t", "#app .hk [data-ff-yenile]"); } };
+  document.getElementById("ffr").onclick = async () => { C.FF.list = null; render(); await loadFF(true); if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t"); } };
   const ffy = document.querySelector("[data-ff-yenile]");
   if (ffy) ffy.onclick = () => document.getElementById("ffr").click();
   f.querySelectorAll("[data-ff]").forEach(x => (x.onclick = () => {
@@ -51,7 +53,7 @@ function pageFireflies() {
     if (!t) return setMsg("m", "err", "Önce bir toplantı seçin.");
     startSync("fireflies", "/api/app/fireflies/analiz", { id: t.id }, t.title || "Toplantı");
   };
-  if (C.FF.list === null) loadFF().then(() => { if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t", "#app .hk [data-ff-yenile]"); } });
+  if (C.FF.list === null) loadFF().then(() => { if (C.route === "fireflies") { render(); if (C.FF.err) hataOdak("#app .hk-t"); } });
 }
 return { pageFireflies };
 }
