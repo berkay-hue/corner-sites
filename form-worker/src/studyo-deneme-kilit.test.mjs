@@ -73,16 +73,17 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f18", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f13", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
+    "studyo.css": "f18", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f14", "studyo-medya.js": "ap9", "studyo-motor.js": "f8",
     "studyo-blog.js": "f12", "studyo-linkedin.js": "f15", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f21", "ust-hesap.js": "f18", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f17", "studyo-linkedin.css": "f12", "theme.js": "f18", "smc-admin.css": "f14",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f16", "chatbot.css": "f14", "cms.js": "f14", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f17", "studyo-video.css": "f14", "studyo-gorsel.css": "f13", "smc-admin.js": "a30", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f17", "studyo-video.css": "f15", "studyo-gorsel.css": "f13", "smc-admin.js": "a30", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f13",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f2", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f3", "studyo-kuyruk-ornek.js": "f2",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
+    "studyo-kurgu-yayin.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -103,6 +104,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["rakip-radar.js"], 2);
   assert.equal(sayi["rakip-radar.css"], 2);
   assert.equal(sayi["studyo-kurgu.js"], 4);
+  /* Video "Yayınla / Paylaş" kartı yalnız video sayfalarında (TR + en), kurgudan sonra */
+  assert.equal(sayi["studyo-kurgu-yayin.js"], 2);
   assert.equal(sayi["studyo-motor.js"], 6);
   assert.equal(sayi["studyo-medya.js"], 4);
   assert.equal(sayi["smc-ses.js"], 12);

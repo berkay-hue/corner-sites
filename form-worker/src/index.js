@@ -7,6 +7,7 @@ import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
 import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
+import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
 import { radarTick } from "./radar.js";
 import { chatbot, botCleanup } from "./chatbot.js";
@@ -67,7 +68,8 @@ async function counter(env, day, item) {
 
 // Doğrulama kapısındaki uçlar: taslak/video/seslendirme/SEO üretimi, Pexels araması (GET /gen/stock; deneme hakkı aramada düşer)
 // ve deneme görseli (POST /gen/stock/use). generate() yolu birebir eşler (ROUTES[pathname]), sondaki eğik çizgi 404 olur.
-const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/stock/use"].map(p => `POST ${p}`).concat("GET /gen/stock"));
+// Video yükleme (POST /publish/media; publish() da birebir eşler) KV yazması harcar: kapıda.
+const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/stock/use", "/publish/media"].map(p => `POST ${p}`).concat("GET /gen/stock"));
 // Chatbot paneli: bot oluşturma (POST /gen/bot), güncelleme (/gen/bot/:id; chatbot() GET dışı her yöntemi güncellemeye verir),
 // test sohbeti (LLM harcar), web anahtarı yenileme ve Instagram kanalı bağlama. Serbest: bütün GET'ler, sil, konusma/:kid ve
 // lead/:lid alt yolları (kullanıcı botunu her zaman silebilir, devralabilir). chatbot() /gen/bot sonrasını baştaki ve sondaki
@@ -135,6 +137,9 @@ async function route(req, env, ctx) {
     status: origin ? 204 : 403,
     headers: origin ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "86400", vary: "Origin" } : {},
   });
+  // Yayın videosu (publish-media.js): GET/HEAD /publish/media/<key> herkese açık (Meta/TikTok sunucuları çeker; Origin, oturum,
+  // IP yasağı ve e-posta kapısı yok). PUBLISH_ENABLED kapalıyken 503. harden() yalnız eksik CSP/nosniff ekler, content-type kalır.
+  if (isMediaGet(req, url)) return mediaGet(req, url, env);
   if (url.pathname.startsWith("/rakip/")) return rakip(req, url, env, origin);
   // Meta'nın deauthorize ve veri silme geri çağrıları (oauth modülü; imzalı, sunucudan sunucuya)
   if (/^\/oauth\/instagram\/(deauthorize|delete)$/.test(url.pathname)) return metaCallback(req, url, env);
