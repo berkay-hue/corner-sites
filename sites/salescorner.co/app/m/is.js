@@ -62,7 +62,7 @@ async function gecmisYukle(k) {
   if (C.route !== k || C.GECMIS[k] !== c || document.getElementById("gecmis") !== box) return;
   const el = box.querySelector("[data-gm-list]");
   // Tur 22: yenilemede iskelet kısa olduğundan sayfa kısalıp kaydırma kıstırılıyordu; liste yüksekliği yenileme süresince korunur (tık işleyicisi), sonuçla kalkar
-  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t"); }
+  if (el) { htmlYaz(el, gmListeHtml(k, c)); el.style.removeProperty("--gm-min"); el.removeAttribute("aria-busy"); if (c.err) hataOdak("#gecmis [data-gm-list] .hk-t"); }
   // İş yokken son kayıt kendiliğinden açılır (sayfa başına bir kez; "Yeni çalışma" sonrası açılmaz)
   if (!c.err && c.list.length && !C.GM_OTO[k] && !JOBS[k] && k !== "takip" && !(k === "briefing" && C.BRF_SEKME === "toplu") && !temizlendi(k, c.list[0])) {
     C.GM_OTO[k] = true;
@@ -77,6 +77,8 @@ function formTemizle(k) {
   delete JOBS[k]; C.GM_OTO[k] = true;
   const bitti = eski && eski.state === "done";
   if (bitti) { tm[k] = { u: gmUid(), t: Date.now(), id: eski.gecmisId ?? C.GECMIS[k]?.list?.[0]?.id ?? null }; store.set("gm_temiz", tm); }
+  // Tur 36 A3: temizlenen form profilden (firma adı/web) yeniden doldurulmaz; profil önerisi yalnız ilk açılışta (bu oturum boyunca)
+  if (bitti) (C.FORM_BOS ||= {})[k] = true;
   saveJobs(); render();
   if (!bitti) return; // hata kutusundaki "Tekrar dene" (aynı data-reset) yalnız formu geri getirir
   odakVer(["#f :is(input,select,textarea):not([type=hidden]):not([disabled])", "#f"]);
@@ -341,8 +343,9 @@ function renderJob(k) {
   // Eylem sırası: birincil eylemler; hemen altında klasör/paylaşım kutusu.
   // Kutu eylem satırının altına alındı: üstte ikinci bir "Klasöre kaydet/Paylaş" düğmesi gerekmez (tek kaydet, tek paylaş).
   const ks = klasorSec(k), ps = paySec(k), rb = out.querySelector(".res-b"), ra = rb?.querySelector(":scope>.res-act");
-  // "Yeni çalışma" sonuç kartında tekrarlanmaz: üst bardaki tek düğme (shell → yeniBtn) formu temizler
-  if (ra && !ra.children.length) ra.hidden = true;
+  // Tur 36 A8: bağlama özel eylemler sayfa içinde (bar sağı her rotada "Yeni çalışma"): eylem satırının sağında
+  // "Tekrar çalıştır" (bu oturumda formdan gönderildiyse; formu doldurur, göndermez) ve "Formu temizle".
+  if (ra) htmlEkle(ra, "beforeend", resEylem(k));
   if ((ks || ps) && rb) {
     const kutu = `<div class="res-s">${ks}${ps}</div>`;
     // SEO raporunda önce bulgular okunur; kaydet/paylaş kutusu raporun en sonuna gelir.
@@ -353,6 +356,7 @@ function renderJob(k) {
     if (cap) htmlEkle(cap, "afterend", kutu); else htmlEkle(rb, "beforeend", kutu);
   }
 }
+const resEylem = k => `<div class="act-r res-ek">${C.FORM_SON?.[k] ? `<button class="btn btn-g btn-s" type="button" data-tekrar="${esc(k)}" aria-describedby="tb-ip">${ic("refresh", 16)}Tekrar çalıştır<span id="tb-ip" hidden>Formu son girdilerinizle doldurur; göndermeden önce değiştirebilirsiniz</span></button>` : ""}<button class="btn btn-g btn-s" type="button" data-reset="${esc(k)}" aria-describedby="yb-ip">${ic("silgi", 16)}Formu temizle<span id="yb-ip" hidden>Formu temizleyip yeni ${esc(mad(k))} başlatın</span></button></div>`;
 const linkBtn = (u, t, cls = "btn-g") => (safeUrl(u) ? `<a class="btn ${cls} btn-s" href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : "");
 // Özet şeridinde uzun metin değerleri (toplantı adı, unvan) bir kademe küçük yazılır: istatistik puntosunda iki satıra kırılmasın
 const kvUzun = v => typeof v === "string" && !/^[\d\s.,:/%+-]+$/.test(v) && Array.from(v).length > 16;
@@ -363,7 +367,7 @@ const resHead = (t, pill = "") => `<div class="res-h"><div class="row res-t"><h3
 function urlRows(f) {
   return [...f.querySelectorAll("[data-url]")];
 }
-// Sonuç düzeni: özet şeridi → eylem satırı (.res-act; "Yeni çalışma" düğmesini renderJob ekler) → klasör/paylaşım kutusu → içerik
+// Sonuç düzeni: özet şeridi → eylem satırı (.res-act; "Formu temizle"/"Tekrar çalıştır" düğmelerini renderJob ekler) → klasör/paylaşım kutusu → içerik
 const RESULT = {
   rakip: j => M.rakip?.rakipSonuc(j),
   sekans: j => M.sekans?.sekansSonuc(j),

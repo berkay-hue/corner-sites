@@ -1,16 +1,16 @@
 // Sales Corner paneli · "palet" modülü (⌘K / Ctrl+K komut paleti). app.js palet ilk açılırken (menüdeki Ara düğmesine gelince önceden indirir) import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { DAR_GENIS, MODS, S, TEMALAR, cekmece, ckTema, darMetin, esc, go, htmlYaz, ic, klasorAd, mad, menuDar, menuDarAyarla, palKabuk, temaEsitle, ygKaydet, ygSik } = C;
+const { NAV_H, DAR_GENIS, MODS, S, TEMALAR, cekmece, ckTema, darMetin, esc, go, htmlYaz, ic, klasorAd, mad, menuDar, menuDarAyarla, palKabuk, temaEsitle, ygKaydet, ygSik } = C;
 let PAL = { liste: [], sec: 0, geri: null };
 const palNorm = s => String(s || "").toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
 function palOgeler() {
-  const b = S.ben || {}, r = (k, ad, i, d) => ({ t: "rota", k, ad, i, d, git: () => go(k) });
-  const o = [r("panel", mad("panel"), "home"), r("klasor", klasorAd(), "folder")];
-  for (const m of MODS) o.push(r(m.k, mad(m.k), m.ik, m.kisa || ""));
-  // Tur 35 A8: Yönetim ve Özel çözümün açıklaması menü ipucuyla aynı (menüde grup adı yöneticiye "Hesap ve yönetim")
-  o.push(r("hesap", mad("hesap"), "user"), r("fiyatlar", mad("fiyatlar"), "card"), r("ozel", mad("ozel"), "zap", "Size özel otomasyon ve entegrasyon"));
-  if (b.admin) o.push(r("admin", mad("admin"), "shield", "Kullanıcılar, planlar ve kullanım"));
+  // Tur 36 A1: her sayfa menüdeki grubuyla (g → NAV_H): aramasız listede grup başlıkları çekmece/dar menüyle aynı ad ve sırada
+  const b = S.ben || {}, r = (g, k, ad, i, d) => ({ t: "rota", g, k, ad, i, d, git: () => go(k) });
+  const o = [r("calisma", "panel", mad("panel"), "home"), r("calisma", "klasor", klasorAd(), "folder")];
+  for (const g of ["pazar", "gorusme"]) for (const m of MODS) if (m.grup === g) o.push(r(g, m.k, mad(m.k), m.ik, m.kisa || ""));
+  o.push(r("hesap", "hesap", mad("hesap"), "user"), r("hesap", "fiyatlar", mad("fiyatlar"), "card"), r("hesap", "ozel", mad("ozel"), "zap", "Size özel otomasyon ve entegrasyon"));
+  if (b.admin) o.push(r("yonetici", "admin", mad("admin"), "shield", "Kullanıcılar, planlar ve kullanım"));
   if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
   if (window.__scYogunluk) o.push({ t: "eylem", k: "yogunluk", ad: ygSik() ? "Rahat görünüm" : "Yoğun görünüm", i: ygSik() ? "ygRahat" : "ygSik", git: () => ygKaydet(!ygSik()) });
   if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });
@@ -63,8 +63,10 @@ function palCiz() {
   if (PAL.sec >= PAL.liste.length) PAL.sec = 0;
   let onceki = "";
   htmlYaz(d.querySelector("#pal-ls"), PAL.liste.map((o, i) => {
-    const bas = o.t !== onceki ? `<li class="pal-h" role="presentation">${o.t === "rota" ? "Sayfalar" : "Eylemler"}</li>` : "";
-    onceki = o.t;
+    // Aramada sıralama grupları böler: başlık "Sayfalar"/"Eylemler"; aramasız listede menü grup adı (NAV_H)
+    const gk = o.t === "rota" && !sorgu.length ? o.g : o.t;
+    const bas = gk !== onceki ? `<li class="pal-h" role="presentation">${esc(o.t !== "rota" ? "Eylemler" : sorgu.length ? "Sayfalar" : NAV_H[o.g])}</li>` : "";
+    onceki = gk;
     return `${bas}<li class="pal-o" role="option" id="pal-o-${i}" data-i="${i}" aria-selected="${i === PAL.sec}"><span class="pal-oi" aria-hidden="true">${ic(o.i, 16)}</span><span class="pal-ot">${esc(o.ad)}</span>${o.d ? `<span class="pal-od">${esc(o.d)}</span>` : ""}${o.t === "rota" && o.k === C.route ? `<span class="pal-or">Buradasınız</span>` : ""}</li>`;
   }).join(""));
   d.querySelector("#pal-bos").hidden = PAL.liste.length > 0;

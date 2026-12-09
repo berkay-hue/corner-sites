@@ -4,7 +4,7 @@ export default function kur(C) {
 const { JOBS, S, api, busy, esc, firmaIste, formAlt, ic, kv, linkBtn, mad, mdJoin, mdKv, mdLine, mdLink, normUrl, render, resHead, sekmeKlavye, setMsg, startAsync, toast, toolShell } = C;
 // ---------- Sekans ----------
 function pageSekans() {
-  const b = S.ben, fp = C.FIRMA.v || {};
+  const bos = !!C.FORM_BOS?.sekans, b = bos ? {} : S.ben, fp = bos ? {} : C.FIRMA.v || {}; // Tur 36 A3: temizlenen form profilden dolmaz
   firmaIste("sekans");
   let src = "website";
   toolShell("sekans", `<form id="f" data-sk-noform>
