@@ -1749,3 +1749,32 @@ Kullanıcı sonuç altındaki çubuğu gereksiz buldu. Çubuk ve "Yayınla / Pay
 |---|---|
 | Sahne metinlerini kopyala (Sahneler grubunda) | Copy scene texts (in the Scenes group) |
 | Açıklamayı kopyala (Gönderi açıklaması grubunda) | Copy caption (in the Post caption group) |
+
+### Hızlı paylaş: YouTube Shorts + LinkedIn (09.12, 4. tur)
+
+Kart iki kanal satırına ayrıldı: **Otomatik paylaş** (sunucu kuyruğu: Instagram Reels/Hikâye, TikTok) ve **Hızlı paylaş** (API'siz: YouTube Shorts, LinkedIn; otomatik kanalı açık olmayan Instagram/TikTok için de). Hızlı paylaşta video tarayıcıda üretilip bir kez iner, kart içinde kalıcı bir kutu açılır: "Açıklamayı kopyala", "Videoyu yeniden indir" ve kanal başına yükleme sayfası bağlantısı (yeni sekme; tıklamada açıklama da kopyalanır). Kanal listesi alınamasa da (oturum yok, `not_ready`, ağ, Pro gerekli) kart gizlenmez; otomatik kanallar kapalı/gizli, hızlı paylaş çalışır. Yalnız hızlı kanal seçiliyse "Ne zaman?" gizlenir ve düğme "Videoyu indir ve paylaş" olur. Açıklama sayacı seçili kanalların en düşük sınırını gösterir (YouTube 5000, LinkedIn 3000, IG/TikTok 2200). Sunucu (form-worker) değişmedi: YouTube yayın sağlayıcısı yok, LinkedIn videoyu reddeder.
+
+| TR | EN |
+|---|---|
+| Otomatik paylaş | Auto-post |
+| Hızlı paylaş | Quick share |
+| YouTube Shorts · LinkedIn · Instagram · TikTok | YouTube Shorts · LinkedIn · Instagram · TikTok |
+| Videoyu indir ve paylaş | Download and share video |
+| Açıklamayı kopyala · Kopyalandı | Copy caption · Copied |
+| Videoyu yeniden indir | Download the video again |
+| YouTube Studio’yu aç · LinkedIn’de paylaş · Instagram’ı aç · TikTok’u aç | Open YouTube Studio · Share on LinkedIn · Open Instagram · Open TikTok |
+| (yeni sekmede açılır) | (opens in a new tab) |
+| Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin. | Automatic posting is not available right now; you can use quick share. |
+| Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin. | There is no open channel for automatic video posting on this account; you can use quick share. |
+| YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı. | For YouTube Shorts the video must be at most 3 minutes, vertical or square. |
+| Açıklama {kanal} için en çok {n} karakter olabilir. | The caption can be at most {n} characters for {channel}. |
+| Video indirildi. Açıklamayı kopyalayıp paylaşım sayfasında yükle. | The video was downloaded. Copy the caption and upload it on the share page. |
+| Açıklama kopyalandı. · Kopyalanamadı; açıklamayı kutudan seçip kopyala. | Caption copied. · Could not copy; select the caption in the box and copy it. |
+
+Çekişmeli inceleme (2 bulucu + 5 doğrulayıcı) 4 gerçek bulgu verdi, hepsi düzeltildi:
+- Hızlı paylaştan sonra kanal listesi hatasının "Tekrar dene"/"Giriş yap" ve Pro uyarısının "Pro’ya geç" bağlantısı siliniyordu; artık geri yazılıyor.
+- Otomatik kanal yoksa ilk açık hızlı paylaş kanalı seçili gelir. Bu yüzden "Ne zaman?" gizlenir ve düğme "Videoyu indir ve paylaş" olur.
+- Odak, kullanıcı başka bir alanda yazıyorsa kutuya taşınmaz.
+- Mobilde bağlantı düğmeleri tam genişlikte. Kutuya `role=group` eklendi.
+
+Kapılar: testler 1011/0, lint yalnız izinli 2 hata, kontrast 0.
