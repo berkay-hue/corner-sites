@@ -1154,3 +1154,112 @@ Tam liste PR açıklamasında. Öne çıkanlar:
 7. "Rakip Radarı · son 7 gün" / "Competitor Radar · last 7 days"
 8. "Radara git" / "Open radar"
 9. Tarama hata metinleri. Örnek: "Site 10 saniyede yanıt vermedi." / "The site didn't respond within 10 seconds."
+
+## Faz sonu puanı (Faz 0–13, 2026-12-09)
+
+Canlı main d466de66 (Faz 13 #791 sonrası). YARGIC 1.3.0, üç bağımsız yargıç: Y1 UX, Y2 görsel ve tipografi, Y3 genel.
+
+### Puan
+
+| Alan | Ortalama | Faz 0 | Faz 1 |
+|---|---|---|---|
+| **Genel** | **7,1** (106/15) | 4,5 | 5,3 |
+| UX (#1–5) | 7,8 | 4,2 | 4,6 |
+| **Görsel/tasarım (#6–10)** | **7,6** | 4,2 | 5,4 |
+| Teknik (#11–15) | 5,8 | 5,0 | 5,8 |
+
+Yargıç toplamları: 6,7 (101/15) / 7,3 (110/15) / 6,9 (104/15).
+
+Medyan kuralı: her ölçütte üç yargıcın ortanca puanı alınır. Alan ortalamaları bu medyanlardan hesaplanır.
+
+| # | Ölçüt | Y1 | Y2 | Y3 | Medyan | Faz 1 | Ana eksik |
+|---|---|---|---|---|---|---|---|
+| 1 | Bilgi mimarisi, menü adları | 9 | 9 | 8 | 9 | 3 | Hak çipi üç ayrı metinle çıkıyor; ad sözlüğü dosyası yok; "Rakip Radarı" büyük harfle yazılıyor |
+| 2 | Ekran verimliliği | 8 | 8 | 7 | 8 | 3 | Radar listesi kartın yaklaşık %55'inde bitiyor (`rakip-radar.css:33` `--olcu`); 390'da çerez bandı birincili örtüyor; kota iki yerde |
+| 3 | Üst bar, sol menü uyumu | 9 | 9 | 9 | 9 | 7 | ÖRNEK bandının yeri sayfaya göre değişiyor; kuyruk "Örnek durumlar" şeridi kesik; dar menünün yeniden yüklemede korunduğu ölçülmedi |
+| 4 | Boş, yükleniyor, hata | 5 | 8 | 8 | 8 | 5 | 7 durumlu ekran matrisi yok; 422 sonrası değer koruma ve odak ölçülmedi; radar `#ornek` kipinde hiç istek atmıyor |
+| 5 | Görev kolaylığı | 5 | 5 | 5 | 5 | 5 | **E2**: video "Açıklamayı kopyala" kapalı `details.st-acilir` içinde; radar "Benzerini" menüsünde odak ilk seçeneğe geçmiyor |
+| 6 | Görsel hiyerarşi | 8 | 8 | 8 | 8 | 5 | index'te bazı birleşimlerde dolgulu birincil 0; radarda kart içinde kart; amber vurgu izinli rollerin dışında |
+| 7 | Tipografi | 8 | 8 | 7 | 8 | 7 | Manrope kit dışı (her sayfada HATA); latin-ext preload'suz ve tnum'suz; `--sayi` monospace ikinci aile |
+| 8 | Renk ve tema | 8 | 8 | 9 | 8 | 5 | Gradyan üstü metin ve halka uyarısı (index, video); alias-fark 121; koyu yüzey kitten sapıyor; Planlandı rozeti amber |
+| 9 | Tutarlılık | 7 | 8 | 7 | 7 | 7 | "Gönderi ekle" iki ayrı eylemin adı; tarih üç biçimde; JS'te 26 tırnaklı renk; birincil boyu 28/32/40/44 px; izin-cok |
+| 10 | Güncel, premium his | 5 | 8 | 7 | 7 | 3 | Süre token'ı 120 ms (`tokens.css:125`); tarih biçimi karışık; Manrope; hover ve boş durum kanıtsız |
+| 11 | Mobil 390 | 7 | 7 | 7 | 7 | 5 | §0 tavanı; çerez bandı 390'da birincili, 860'ta odağı örtüyor |
+| 12 | Kontrast, odak, klavye | 5 | 5 | 5 | 5 | 5 | **E2**; halkasız duraklar (`#pal-q`, `h2#sonuc-baslik`, `kr-tuval`, `kr-kaydir`, kuyruk tarih/saat); palet Esc sonrası odak açana dönmüyor |
+| 13 | Taşma | 7 | 7 | 7 | 7 | 7 | Ölçüm temiz; yalnız §0 tavanı |
+| 14 | Bakım | 3 | 5 | 3 | 3 | 7 | Uygulama CSS'inde `:root` blokları (panel.css, smc-hesap.css, studyo.css); alias-fark 121; lint'te 3 gerçek hata |
+| 15 | Performans | 7 | 7 | 7 | 7 | 5 | gz LCP 2836–3204 ms, LCP öğesi geç enjekte edilen çerez bandı; §0 tavanı |
+
+En düşük ölçüt: #14 (3). Sonra #5 ve #12 (5). #14 Faz 1'de 7'ydi; bu turda alias-fark 0'dan 121'e çıktı ve `:root` blokları ★ olarak sayıldı.
+
+### Engelleyiciler
+
+- **E2 var** (#5 ve #12 en çok 5): video sonucunda "Açıklamayı kopyala" kapalı `details.st-acilir` içinde. Yalnız klavyeyle 120 Tab'da ulaşılamıyor.
+- **§0 bozuk** (#11–15 en çok 7): `w/sohbet.js:155` stil-yazimi ve `w/sohbet.js:7` dis-adres (workers.dev varsayılanı). Y3 Turnstile hatalarını da (`hesap-giris.js:50`, `smc-app.js:667`, `studyo-kabuk.js:131`) §0'a yazdı. Bu 6 hata kabul edilmiş açık, karar Berkay'da.
+- **E1 yok.** 390'da birincil her sayfada ≥44 px ve ilk ekranda; çerez bandı kapatılınca erişiliyor.
+- Bilinen açık: ham LCP >2000 ms (CSP ve kritik CSS kararı Berkay'da).
+
+### K7 görev denemesi
+
+| Görev | Fare | Klavye | Faz 1 fare |
+|---|---|---|---|
+| LinkedIn taslağı | 3 tık, 623 ms | 34 Tab, 2012 ms | 3 tık, 715 ms |
+| Video taslağı ve kopyala | 4 tık, 1878 ms | kopyala ulaşılamıyor (E2) | 3 tık, 1692 ms |
+| Yayın kuyruğu | 5 / 7 tık, 1919 / 2935 ms | 60 Tab, 4941 ms | 5 / 7 tık, 1626 / 2653 ms |
+| Radar → Benzerini (yeni) | 2 tık, 1676 ms | 63 Tab, 5448 ms | — |
+
+### Ölçümler
+
+| Ölçüm | Değer |
+|---|---|
+| lint `--uygulama` | TR 33 hata, 1 uyarı (24 dil-uyusmaz araç eseri, 6 Turnstile, 3 gerçek); EN 35 hata |
+| kontrast.mjs | 0/300 ihlal, en düşük 4,53; halka en düşük 5,64 |
+| alias-fark | 121 kapı hatası (58 FARK, 33 eksik alias) |
+| Belge taşması | 0 (320/390/860/1280/1920 × iki tema); metin aralığı ve %200 yakınlaştırma 0 |
+| Ad tablosu | TR 15/15, EN 15/15 |
+| LCP medyan (gz / ham) | 2836–3204 / 3800–4644 ms |
+| INP medyan / en kötü | 32–56 / 80 ms; CLS 0 |
+| Kullanılmayan JS / CSS | %46–56 / %67–75 |
+| form-worker testleri | 981/981 |
+
+### Kanıt
+
+Klasör: `/private/tmp/claude-501/-Users-berkayyalcin-serit-smc/bb5daf38-b11d-4cdc-8304-4c4fa1552214/scratchpad/son-puan/`
+
+| Kod | Dosya |
+|---|---|
+| K1 | `sd-<sayfa>/ekran/` (7 sayfa × 10 png), `ray-ekran/` (16 png), `dogrula-320-*` |
+| K2 | `k2-{genel-bakis,rakip-radari,yayin-kuyrugu}-{agkes,sahte}/`, `k5-ozet.md` K2 bölümü. 7 durumlu ekran matrisi ve 422 odak ölçümü: kanıt yok |
+| K3 | `k3-lint-tr.txt`, `k3-lint-en.txt`, `k4-lint-test.txt` |
+| K4 | `k4-kontrast.txt`, `k4-kontrast-kit.txt`, `k4-kontrast-tercih.txt`, `k4-alias-fark.txt` |
+| K5 | `sd-<sayfa>/sayfa-denetim.md` ve `.json`, `k5-ozet.md`, `durum.txt` |
+| K6 | `k6-ad-tablosu.md`, `k6-tr/`, `k6-en/` |
+| K7 | `k7.md`, `k7-sonuc.json`, `k7-prob-sonuc.json`, `k7-ekran/` |
+| K8 | K5'teki tipografi ve kontrast satırları, `k4-font-ozellik.txt` |
+| K9 | `k11-ozet.md` "Font / preload / dış istek" bölümü |
+| K10 | `k10-kod.txt`, `statik.md` |
+| K11 | `k11-ozet.md`, `k11-gz-*/`, `k11-ham-*/` (4 sayfa × 5 koşu) |
+| Ek | `form-worker-test.txt` |
+
+### Sıradaki 3 düzeltme (en çok puan kazandıran)
+
+1. **§0'ı sağlamla**: `w/sohbet.js:155` `<style>` yedeğini kaldır, `:7` workers.dev varsayılanını `data-api` zorunluluğuyla değiştir. Turnstile kararını kayda geçir. Beş ölçütün (#11–15) 7 tavanı kalkar.
+2. **E2'yi kaldır**: video sonuçta "Açıklamayı kopyala"yı `details.st-acilir` dışına taşı. Ayrıca `#pal-q`'ya halka ver, palet kapanınca odağı açana döndür, radar "Benzerini" menüsünde odağı ilk seçeneğe ver. #5 ve #12 5'ten 7–8'e çıkar.
+3. **#14 token kaynağı**: panel.css, smc-hesap.css ve studyo.css'teki `:root` bloklarını alias/tokens dosyasına taşı. alias-fark'taki 33 eksik alias'ı ekle, 58 FARK'ı işaretle. `studyo-kuyruk.css:18` ham değerini token'a bağla. #14 3'ten 5'e, lint 0 olunca 8'e çıkar.
+
+### Hedef için kalan açık (en düşük ölçüt ≥9)
+
+Yalnız #1 ve #3 hedefte. 13 ölçüt altta; toplam açık 29 basamak.
+
+- #14 (+6): `:root` blokları, alias-fark 121, lint 3 gerçek hata.
+- #5 ve #12 (+4 her biri): E2, halkasız duraklar, palet ve menü odağı, 860'ta örtülü odak.
+- #9, #10, #11, #13, #15 (+2 her biri): §0 tavanı. Ek olarak:
+  - "Gönderi ekle" iki eylemin adı ve tarih biçimi tek değil.
+  - Süre token'ı 120 ms.
+  - Çerez bandı statik HTML'e alınmalı. Bu, LCP ≤2,0 s için gerekli; karar Berkay'da.
+- #2, #4, #6, #7, #8 (+1 her biri):
+  - Radar listesi tam genişlik olmalı.
+  - K2 7 durum matrisi ve 422 testi eksik.
+  - Birincil her birleşimde dolgulu olmalı.
+  - Manrope ya kit-izinli'ye yazılmalı ya Inter'e çevrilmeli (marka kararı Berkay'da).
+  - Gradyan üstü metin düzeltilmeli.
