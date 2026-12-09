@@ -4,7 +4,7 @@
 // C: çekirdeğin paylaşılan bağları. Değişen çekirdek durumu (route, GECMIS, GM_*, BRF_SEKME, FF) C.<ad> ile okunur/yazılır.
 // Kurulunca dışa açılanlar C'ye de yazılır: bu modüle bağlı modüller (MOD_BAG) aynı adları C'den alır.
 export default function kur(C) {
-const { $app, S, ic, MOD, mad, kAd, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisKaydet, gecmisListe, panelGecmis, poll, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR, odakVer } = C;
+const { $app, S, ic, MOD, mad, kAd, rwT, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisKaydet, gecmisListe, panelGecmis, poll, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR, odakVer } = C;
 function formDoldur(k, v, n = 0) {
   const f = document.getElementById("f");
   if (C.route !== k) return;
@@ -52,7 +52,7 @@ function gmListeHtml(k, c) {
   const acik = k === "takip" ? C.GM_TK && C.GM_TK.id : JOBS[k]?.gecmis && JOBS[k].gecmisId;
   return `<div class="rows gm-l">${c.list.slice(0, 30).map(x => {
     const on = acik != null && String(acik) === String(x.id);
-    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik) || "Çalışma")}</span><span class="rw-m" title="${esc(fmtDT(x.olusturma))}">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
+    return `<button type="button" class="rw s" data-gecmis-ac="${esc(x.id)}" data-gecmis-mod="${esc(x.modul)}"${on ? ' aria-current="true"' : ""}><span class="rw-b">${rwT(x.modul, x.baslik, "Çalışma")}<span class="rw-m" title="${esc(fmtDT(x.olusturma))}">${esc(fmtDT(x.olusturma))}</span></span>${on ? `<span class="pill">Açık</span>` : ""}</button>`;
   }).join("")}</div><p class="hint pc-n">Son 3 günün çalışmaları listelenir.</p>`;
 }
 async function gecmisYukle(k) {
@@ -132,8 +132,8 @@ async function startAsync(k, body, title) {
   return res;
 }
 async function startSync(k, path, body, title, onDone) {
-  const job = (JOBS[k] = { sync: true, t0: Date.now(), title, state: "run" });
-  render();
+  const job = (JOBS[k] = { sync: true, t0: Date.now(), title, state: "run" }), ae = document.activeElement;
+  render(); isOdak(ae);
   const res = await api(path, body);
   if (JOBS[k] !== job) return;
   if (res.success) {
@@ -186,7 +186,9 @@ function ustPlanHtml(k, d, kucukDugme, basliksiz) {
   const ad = planAdi(p.kod, p.ad), n = Number((p.kota || {})[k] || 0);
   const ne = d.neden === "plan" ? `${ad} ve üstü planlarda açılır.` : n < 0 ? `${ad} planında sınırsız.` : k === "takip" ? `${ad} planında ${fmtN(n)} firma takip edilir.` : `${ad} planında ayda ${fmtN(n)} hak.`;
   return `<div class="up-plan">${basliksiz ? "" : `<p class="up-t">${esc(ne)}</p>`}<p class="up-f"><b class="num">₺${fmtN(Number(p.aylik_tl) || 0)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"} · KDV dahil</span></p></div>`
-    + `<a class="btn ${d.neden === "sure" ? "btn-g" : "btn-p"} ${kucukDugme ? "btn-s" : "btn-w"}" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`
+    // Tur 37 A11: süre bittiğinde birincil eylem üst bandın "Plan seç"i; kutudaki eylem metin bağlantısına döner (tek dokunuşla yükseltme kalır)
+    + (d.neden === "sure" ? `<a class="linkbtn up-sec" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`
+      : `<a class="btn btn-p ${kucukDugme ? "btn-s" : "btn-w"}" href="#/fiyatlar" data-yukselt="${esc(p.kod)}">${esc(ad)} planını seç</a>`)
     + `<a class="up-hep" href="#/fiyatlar">Bütün planları karşılaştır</a>`;
 }
 // Araç kullanılamıyorsa formun üstündeki kısa not. Süre bitişini üst şerit zaten anlattığı için burada tekrarlanmaz.
@@ -220,7 +222,7 @@ function formAlt(k, dugme) {
       : p ? `${mad(k)}, ${planAdi(p.kod, p.ad)} ve üstü planlarda açılır.` : NEDEN[d.neden] ? NEDEN[d.neden](k) : "";
     const ik = d.neden === "kota" ? "alert" : "lock";
     // Tur 34 A14 (Berkay 08.12): süre dolunca da deneme kilidindeki AYNI fiyat + tek tık yükseltme kutusu (ustPlanHtml; plan verisinden,
-    // sabit fiyat yok). Şeritteki "Plan seç" tek birincil kalır: ustPlanHtml sure'de düğmeyi ikincil (btn-g) çizer. Ekip üyesinde ustPlan yok.
+    // sabit fiyat yok). Şeritteki "Plan seç" tek birincil kalır: ustPlanHtml sure'de eylemi metin bağlantısı çizer (Tur 37 A11). Ekip üyesinde ustPlan yok.
     const up = ustPlanHtml(k, d, false, !!p);
     // Boş kalan kilit kutusu çizilmez (hidden), ama toolShell'in kilit işareti olarak formda durur
     return `<div class="form-alt kapali"${t ? ' role="status"' : sure && !up ? " hidden" : ""}>${t ? `<p class="fa-neden${sure ? " sure" : ""}">${ic(ik, 16)}<span>${esc(t)}</span></p>` : ""}${up || (sure ? "" : planCta("btn btn-p btn-w"))}</div>`;
@@ -281,9 +283,17 @@ function isAdim(k, j) {
   const pct = typeof j.prog === "number" && !j.sync ? j.prog : Math.min(95, (el / EST[k]) * 100);
   return { el, pct, idx: Math.min(n - 1, Math.floor((pct / 100) * n)) };
 }
+// Tur 37 A15: iş başlatılınca / süren iş her yoklamada yeniden çizilince odak BODY'ye düşmez — çizimden önce odak #out içindeyse
+// ya da gönderen düğme yeniden çizimle silindiyse, odak süren işin başlığına (yoksa #out) taşınır. Soğuk açılışta (odak zaten BODY) dokunulmaz.
+const isOdak = (ae = document.activeElement) => { const a = document.activeElement; if (ae && ae !== document.body && (!a || a === document.body || !a.isConnected)) odakVer(["#out .prog h3", "#out .hk-t", "#out h2", "#out"]); };
 function renderJob(k) {
   const out = document.getElementById("out");
   if (!out) return;
+  const ae = document.activeElement;
+  renderJob0(k, out);
+  if (ae && out.contains(ae)) isOdak(ae);
+}
+function renderJob0(k, out) {
   if (k === "briefing" && C.BRF_SEKME === "toplu") return tbCiz();
   const j = JOBS[k];
   // T12 ölçüt 2: sonuç/kilit varken "Son çalışmalar" sağ sütunda sonucun altına geçer (sol form, sağ sonuç+geçmiş);
@@ -363,7 +373,8 @@ const kvUzun = v => typeof v === "string" && !/^[\d\s.,:/%+-]+$/.test(v) && Arra
 const kv = (rows, cls = "") => `<div class="kv${cls ? " " + cls : ""}">${rows.filter(r => r[1] !== undefined && r[1] !== null && r[1] !== "").map(([a, v]) => `<div><span>${esc(a)}</span><b${kvUzun(v) ? ' class="uz"' : ""}>${esc(v)}</b></div>`).join("")}</div>`;
 // SEO çalışmasının adı her yerde aynı: protokol, baştaki www. ve sondaki / atılmış tam adres (geçmiş kaydı ve formla aynı)
 const seoAdres = u => String(u || "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
-const resHead = (t, pill = "") => `<div class="res-h"><div class="row res-t"><h3>${esc(t).replace(/\./g, ".<wbr>")}</h3><span class="pill ok">${ic("check", 16)}Hazır</span>${pill}</div></div>`;
+// Tur 37 A2: m verilince başlık kayıt adı kuralından (kAd) — Son çalışmalar/Klasör ile birebir aynı ad
+const resHead = (t, pill = "", m = "") => `<div class="res-h"><div class="row res-t"><h3>${esc(m ? kAd(m, t, 1) || t : t).replace(/\./g, ".<wbr>")}</h3><span class="pill ok">${ic("check", 16)}Hazır</span>${pill}</div></div>`;
 function urlRows(f) {
   return [...f.querySelectorAll("[data-url]")];
 }
@@ -375,7 +386,7 @@ const RESULT = {
   briefing: j => {
     const r = j.res.sonuc || {};
     const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sunumu aç${ic("ext", 16)}`) + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
-    return `${resHead(r.firma_adi || r.company || j.title || mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "")}
+    return `${resHead(j.title || r.firma_adi || r.company || mad("briefing"), r.deal_pct_label ? `<span class="pill">${esc(r.deal_pct_label)}</span>` : "", "briefing")}
     <div class="res-b">${kv([["Kişi", r.kisi_adi || r.person], ["Firma skoru", r.f_skor], ["Kişi skoru", r.k_skor]], "ozet")}
     <div class="act res-act">${ac}</div>
     <div class="sec">${kv([["Toplantı", r.toplanti_tarihi], ["En uygun hizmet", r.en_uygun_hizmet], ["Slayt", r.slideCount]], "sat")}</div>
@@ -488,7 +499,7 @@ function ffResult(j) {
   const itr = Array.isArray(a.itirazlar) ? a.itirazlar : [];
   const adim = Array.isArray(a.sonraki_adimlar) ? a.sonraki_adimlar : [];
   const pay = o => Math.max(0, Math.min(100, Number(o.pay) || 0));
-  return `${resHead(meta.title || j.title || mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "")}
+  return `${resHead(meta.title || j.title || mad("fireflies"), Number.isFinite(skor) ? `<span class="pill ${skor >= 70 ? "ok" : skor >= 45 ? "warn" : "bad"}">${skor}/100</span>` : "", "fireflies")}
   <div class="res-b">
     ${kv([["Tarih", meta.date ? fmtDT(meta.date) : ""], ["Süre", meta.duration ? Math.round(meta.duration) + " dk" : ""], ["Satış aşaması", a.asama]], "ozet")}
     <div class="act res-act"></div>
@@ -503,7 +514,7 @@ function ffResult(j) {
   </div>`;
 }
 // Saniyelik sayaç yukarıdaki setInterval ile modül kurulunca başlar (iş yalnız araç rotasında çizilir).
-const dis = { formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
+const dis = { isOdak, formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
 Object.assign(C, dis);
 return dis;
 }

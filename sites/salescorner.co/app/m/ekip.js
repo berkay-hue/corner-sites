@@ -1,7 +1,7 @@
 // Sales Corner paneli · "ekip" modülü (ekip daveti, klasör sayfası, klasöre kaydet, Hesabım › Ekip). app.js #/klasor, #/davet ya da Hesabım ilk açılırken (panel boştayken de önceden kurar) import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, odakVer, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
+const { $app, EPOSTA_RX, JOBS, MOD, MODS, PAY_MD, PLAN_FALLBACK, S, SITE, acilRpc, api, busy, davetBekleyen, durum, ekErr, ekipAd, ekipBos, erpc, esc, fmtD, fmtDT, fmtN, geriAlBildir, go, hataBildir, hataKutu, htmlParca, htmlYaz, ic, kAd, rwT, klasorA, klasorAd, klasorBos, klasorEkip, loadBen, logo, mad, odakVer, mdLine, mdT, msg, panelGit, ph, planAdi, planEylem, render, renderJob, safeUrl, saveJobs, setMsg, shell, sk, skMetin, store, toast, yukselt, alanKutuHata } = C;
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
@@ -102,7 +102,7 @@ function klasorBosEylem() {
 }
 function klasorIc() {
   const o = C.KLASOR;
-  if (o.v === null && !o.err && !o.yuk) klasorYukle();
+  if (o.v === null && !o.err && !o.yuk) klasorYukle(); else klTazele(o);
   if (o.err) return hataKutu({ baslik: "Klasör yüklenemedi", metin: o.err.replace(/^Klasör yüklenemedi\.\s*/, ""), yenile: "data-klasor-yenile data-birincil", cls: "hk-c", kod: o.kod, tekrar: o.tekrar }); // Tur 27: Kod satırı (ör. 500, AĞ) öteki listelerle aynı
   if (!o.v) return sk(6, { sr: "Klasör yükleniyor…", cls: "isk-c kl-sk", a: true }); // Tur 30 B6: 6 satır, Aç + çöp yer tutucusu
   const ls = Array.isArray(o.v.liste) ? o.v.liste : [];
@@ -113,7 +113,7 @@ function klasorIc() {
 }
 // Ortak boş filtre durumu (Klasör; Takip aynı kalıbı kendi modülünde kurar): mevcut .empty bileşeni, metni klSuz doldurur
 const lfBos = a => `<div class="empty lf-bos" hidden><span class="big" aria-hidden="true">${ic("search", 20)}</span><b></b><p>Başka bir sözcük deneyin ya da filtreyi temizleyip tüm kayıtları görün.</p><button type="button" class="btn btn-g btn-s" ${a}>Filtreyi temizle</button></div>`;
-const klAra = x => [kAd(x.modul, x.baslik), MOD[x.modul] ? mad(x.modul) : x.modul, x.kaydeden || ""].join(" ").toLocaleLowerCase("tr");
+const klAra = x => [kAd(x.modul, x.baslik, 1), MOD[x.modul] ? mad(x.modul) : x.modul, x.kaydeden || ""].join(" ").toLocaleLowerCase("tr");
 function klSuz(duyur) {
   const kap = document.getElementById("klasor-ic"), ham = String(C.KLASOR.q || "").trim(), q = ham.toLocaleLowerCase("tr");
   if (!kap || !kap.querySelector("#klq")) return;
@@ -171,14 +171,26 @@ function klasorRow(x, i) {
   const bek = !!(o.bek && o.bek.has(String(x.id))), gid = bek && !!(o.gid && o.gid.has(String(x.id)));
   const sil = bek ? `<span class="kl-bek-m" data-kl-bek="${id}">${klBekIc(gid)}</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r${bek ? " kl-bek" : ""}" data-ara="${esc(klAra(x))}"${bek ? ` inert${gid ? ' aria-busy="true"' : ""}` : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
-    <span class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)}<span class="ayr"> · </span><span class="nw">${esc(fmtDT(x.olusturma))}</span>${kim}</span></span>
+    <span class="rw-b">${rwT(x.modul, x.baslik)}<span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)}<span class="ayr"> · </span><span class="nw">${esc(fmtDT(x.olusturma))}</span>${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
 }
 const klBekIc = gid => gid ? `<span class="spin s" aria-hidden="true"></span>Siliniyor…` : "Silinecek";
+// Tur 37 PerfJS P5: yeniden açılışta bellekteki liste hemen çizilir (storage yok); 60 sn'den eskiyse arka planda tazelenir. Yalnız başarıda
+// değişir; silme bekliyorken, bir kayıt açıkken, kullanıcı yazdıysa ya da odak listedeyse yeniden çizilmez. Çıkış/yenile C.KLASOR'u değiştirir: geç yanıt atılır.
+function klTazele(o) {
+  if (o.taze || o.yuk || o.err || !o.v || o.bek?.size || o.gid?.size || Date.now() - (o.t || 0) < 60000) return;
+  o.taze = true; const y = C.yaziSay;
+  erpc("app_klasor_liste").then(r => {
+    if (o !== C.KLASOR || !r || typeof r !== "object" || o.bek?.size || o.gid?.size) return;
+    o.v = r; o.t = Date.now();
+    const el = document.getElementById("klasor-ic");
+    if (el && C.yaziSay === y && !o.acik && !el.contains(document.activeElement) && !document.querySelector("dialog[open]")) klasorCiz();
+  }, () => {}).finally(() => { o.taze = false; });
+}
 async function klasorYukle() {
   const o = C.KLASOR;
   o.yuk = true; o.err = ""; o.kod = "";
-  try { const r = await erpc("app_klasor_liste"); o.v = r && typeof r === "object" ? r : { liste: [] }; }
+  try { const r = await erpc("app_klasor_liste"); o.v = r && typeof r === "object" ? r : { liste: [] }; o.t = Date.now(); }
   catch (e) { o.v = null; o.err = ekErr(e, "Klasör yüklenemedi. Biraz sonra tekrar deneyin."); const hm = C.hataMetni(e) || {}; o.kod = hm.kod || ""; o.tekrar = hm.tekrar !== false; }
   o.yuk = false;
   if (o !== C.KLASOR) return;

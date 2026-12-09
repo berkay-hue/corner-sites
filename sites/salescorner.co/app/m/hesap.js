@@ -1,12 +1,12 @@
 // Sales Corner paneli · "hesap" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata, ic } = C;
+const { seritGoster, FIRMA_ALAN, MODS, NEDEN, htmlYaz, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, api, bindFfKey, bindOdeme, busy, daysLeft, durum, ekipBolum, esc, ffConnect, firmaEksik, firmaIste, fmtD, fmtN, hataKutu, loadBen, loadPlanlar, mad, msg, planEylem, normUrl, odemeAcik, odemeForm, odemeYukle, payBolum, ph, planAdi, planAdiDurum, alanHatalari, pwField, render, rpc, sb, setMsg, shell, sk, teklifLink, temaSeg, toast, trErr, yillikToplam, yogunlukSeg, hataMetni, alanKutuHata, hataIzi, ic } = C;
 // ---------- Hesabım ----------
 function firmaBolum(b) {
   firmaIste("hesap");
   const bas = sag => `<div class="sect-h"><h2 tabindex="-1">Firma profili</h2>${sag}</div>
-    <p class="hint sect-d">Briefing ve sekanslar “biz kimiz, ne satıyoruz” bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
+    <p class="hint sect-d">Toplantı hazırlığı ve sekanslar “biz kimiz, ne satıyoruz” bilgisini buradan alır. Bir kez doldurmanız yeterli.</p>`;
   if (C.FIRMA.v === undefined) return `<div id="firma">${bas("")}${sk(3, { s: true, sr: "Firma profili yükleniyor…" })}</div>`;
   if (C.FIRMA.err) return `<div id="firma">${bas("")}${hataKutu({ baslik: "Firma profili yüklenemedi", metin: C.FIRMA.err, yenile: "data-firma-yenile", kod: C.FIRMA.kod, tekrar: C.FIRMA.tekrar })}</div>`;
   const f = C.FIRMA.v || {}, eksik = firmaEksik(f), dolu = FIRMA_ALAN.length - eksik.length;
@@ -40,7 +40,7 @@ function logoBolum(b, f) {
     : ak ? `<img class="logo-i" src="/api/app/logo/${ak}.png" alt="Firma logosu">`
     : `<span class="hint">Henüz logo yok. Sunumlarda Sales Corner logosu kullanılır.</span>`;
   return `<div class="hs-b" id="flogo">${bas}
-    <p class="hint">Logonuz briefing, rakip analizi, sekans ve SEO çıktılarında Sales Corner logosunun yerine çıkar. PNG, JPG ya da WEBP; şeffaf arka planlı PNG en iyi sonucu verir.</p>
+    <p class="hint">Logonuz toplantı hazırlığı, rakip analizi, sekans ve SEO çıktılarında Sales Corner logosunun yerine çıkar. PNG, JPG ya da WEBP; şeffaf arka planlı PNG en iyi sonucu verir.</p>
     <div id="flm"></div>
     ${kutu(gor)}
     <div class="hs-ac">
@@ -115,8 +115,17 @@ function bindLogo() {
 // Odak hata kutularıyla aynı tek kurala uyar (Tur 35 A4): önce "Yeniden giriş yap", sonra "Tekrar dene"; ikisi de yoksa alan işaretleme odağı alana taşır.
 // Tur 36 A5: alanlar [alan, kural] çiftleri; 400/422'de kural alanın altında yazar. rozet (ör. Firma profili "Tamam") hata görünürken gizlenir,
 // formda ilk düzenlemede geri gelir; "tamam" rozeti hatayla çelişmesin.
-function formHata(mid, form, hm, alanlar, rozet) {
-  const kod = String(hm.kod || ""), btn = form.querySelector("[type=submit]");
+// Tur 37 A7: 400/422 alan adı taşıyorsa (ör. column "web", Key (ad)=) yalnız o alan işaretlenir; taşımıyorsa hiçbir alan işaretlenmez,
+// ileti yalnız kutuda kalır ve "İşaretli alanları…" yerine takip formundaki yumuşak kalıp yazar (sunucunun Türkçe iletisi varsa o kalır).
+const ALAN_YOK = "Sunucu bilgileri kabul etmedi. Bilgileri kontrol edip yeniden kaydedin.";
+const alanAyrinti = (err, alanlar) => {
+  const iz = ["message", "details", "hint"].map(a => hataIzi(err, a)).join(" "); // yalnız eşleme; ekrana basılmaz
+  return alanlar.filter(x => x && x[0]?.name && (iz.includes(`"${x[0].name}"`) || iz.includes(`(${x[0].name})`)));
+};
+function formHata(mid, form, hm, alanlar, rozet, err) {
+  const kod = String(hm.kod || ""), btn = form.querySelector("[type=submit]"), dog = /^(400|422|22023|23514)$/.test(kod);
+  const isaret = dog ? alanAyrinti(err, alanlar) : [];
+  if (dog && !isaret.length && /İşaretli alan/.test(hm.t)) hm = { ...hm, t: ALAN_YOK };
   if (rozet && !rozet.hidden) { rozet.hidden = true; const ac = () => { rozet.hidden = false; form.removeEventListener("input", ac); form.removeEventListener("change", ac); }; form.addEventListener("input", ac); form.addEventListener("change", ac); }
   const eylem = kod === "401" ? '<button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button>'
     : hm.tekrar ? `<button type="button" class="btn btn-g btn-s" data-form-tekrar>${ic("refresh", 16)}Tekrar dene</button>` : "";
@@ -124,7 +133,10 @@ function formHata(mid, form, hm, alanlar, rozet) {
   const m = document.getElementById(mid), tb = m && m.querySelector("[data-form-tekrar]");
   if (tb) tb.onclick = () => { setMsg(mid); btn?.focus({ preventScroll: true }); form.requestSubmit(btn); }; // odak gönderilen formun düğmesinde; yine olmazsa yeni "Tekrar dene"ye
   (m && (m.querySelector("[data-logout]") || tb))?.focus();
-  if (/^(400|422|22023|23514)$/.test(kod)) alanKutuHata(form, alanlar, m);
+  if (dog) { if (isaret.length) alanKutuHata(form, isaret, m); else alanKutuHata(form, [], m); } // ayrıntısızda önceki işaretler de temizlenir
+  // Tur 37 A7: odağı alan ne düğme ne işaretli alan varsa (alan adsız 400/422) odak gönder düğmesinde kalır; formun üstündeki ileti
+  // dar ekranda görünüm dışında kalmasın diye görünüme alınır (html scroll-padding yapışkan çubuğu hesaba katar; anlık, hareket yok)
+  if (m && !eylem && !isaret.length) m.scrollIntoView({ block: "nearest" });
 }
 function bindFirma() {
   bindLogo();
@@ -153,8 +165,8 @@ function bindFirma() {
       if (S.ben && fa && fa !== S.ben.sirket) { try { S.ben = await rpc("app_profil", { p_ad: S.ben.ad || "", p_sirket: fa }) || S.ben; } catch { S.ben.sirket = fa; } }
       toast("Firma profili kaydedildi ✓"); render(); odakSon("#fpf [type=submit]");
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
-      // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
-      formHata("fpm", ff, hataMetni(err), [[ff.firma_adi, "Firma adını yazın (en fazla 160 karakter)."], web ? [ff.web, "Web sitesini geçerli bir adres olarak girin (ör. ornek.com)."] : null], document.querySelector("#firma .sect-h .pill.ok")); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
+      // Tur 37 A7: 422/400 alan adı döndürmezse hiçbir alan işaretlenmez, ileti kutuda kalır; döndürürse yalnız o alan (formHata)
+      formHata("fpm", ff, hataMetni(err), [[ff.firma_adi, "Firma adını yazın (en fazla 160 karakter)."], web ? [ff.web, "Web sitesini geçerli bir adres olarak girin (ör. ornek.com)."] : null], document.querySelector("#firma .sect-h .pill.ok"), err); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
 }
@@ -196,7 +208,7 @@ function bindBild() {
 // Sekme yalnız bellekte (C.HS_SEKME); bağlamlı bağlantılar data-hs ile ilgili sekmeyi açar. Ok/Home/End tuşları genel sekme işleyicisinde.
 // Görünüm ve Oturum kartları Profil sekmesinde.
 // T19 P1: Profil formunda Ad soyad ve E-posta alt alta (yarım kart genişliğinde .grid2 e-postayı kelime ortasından iki satıra bölüyor, iki alanın boyu ayrışıyordu).
-const hsBol = () => [["profil", "Profil ve tercihler"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Plan ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
+const hsBol = () => [["profil", "Profil ve tercihler"], ["firma", "Firma profili"], ["ekip", "Ekip"], ["plan", "Abonelik ve kullanım"], ["baglanti", "Bağlantılar ve bildirimler"]];
 let HS_BOL = hsBol();
 let HS_AKTIF = "profil";
 // T27 B: yatay şeritte (≤1199) etkin sekme görünür alana alınır; scroll-padding-inline (kenar solma genişliği) sayıldığı için sekme solan kenarda kalmaz. Dikey listede (taşma yok) dokunulmaz.
@@ -258,7 +270,7 @@ function pageHesap() {
       ${ekipBolum()}
       ${payBolum()}
     </section>
-    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Plan ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${[esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)), b.aktif ? (b.bitis ? "Geçerlilik: " + fmtD(b.bitis) : "") : b.plan === "deneme" ? "" : "süre doldu"].filter(Boolean).join(" · ")}</span></div>
+    <section class="sect card hs-k" data-sect="plan" ${sek("plan")}><div class="sect-h"><h2 id="hs-plan" tabindex="-1">Abonelik ve kullanım</h2><span class="pill ${b.aktif ? "" : "warn"}">${[esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)), b.aktif ? (b.bitis ? "Geçerlilik: " + fmtD(b.bitis) : "") : b.plan === "deneme" ? "" : "süre doldu"].filter(Boolean).join(" · ")}</span></div>
       <p class="hint sect-d">Bu ayki kullanımınız ve planınızın aylık hakları.</p>
       <div class="scroll-x hs-tw"><table class="tbl hs-tbl"><thead><tr><th scope="col">Araç</th><th scope="col" class="num">Bu ay (${esc(b.ay || "")})</th><th scope="col" class="num">Aylık hak</th><th scope="col" class="num">Kalan</th></tr></thead><tbody>
       ${MODS.map(m => { const d = durum(m.k); return `<tr><td>${esc(mad(m.k))}</td><td class="num" data-l="Bu ay">${d.kul}${m.k === "takip" ? " firma" : ""}</td><td class="num" data-l="Aylık hak">${d.lim < 0 ? "Sınırsız" : d.lim ? d.lim + (m.k === "takip" ? " firma (haftalık)" : "") : `<span class="mute">Plana dahil değil</span>`}</td><td class="num" data-l="Kalan">${kalan(m, d)}</td></tr>`; }).join("")}
@@ -284,7 +296,7 @@ function pageHesap() {
     catch (err) {
       busy(btn, false);
       // Tur 30 B21: Firma/Plan ata kalıbı — "Kod:" satırı (HTTP durumu); 400/422'de Ad alanı kutuya bağlanır, odak alanda
-      formHata("pm", pf, hataMetni(err), [[pf.ad, "Ad soyadınızı yazın (en fazla 120 karakter)."]]); // Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
+      formHata("pm", pf, hataMetni(err), [[pf.ad, "Ad soyadınızı yazın (en fazla 120 karakter)."]], undefined, err); // Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
   bindFirma();
@@ -319,36 +331,17 @@ function hesapPlanBolum(b) {
   // Ödeme açıksa: abonelik özeti (app_abonelik_ben) ya da deneme/abonelik yok özeti + plan seçimi. Etkin abonelikte farklı plan
   // ödeme başlatmaz (sunucu app_odeme_kontrol "aktif" ile reddeder); iletişim formuna seçili planla yönlendirir.
   // Alt bağlantı: plan listesi bu bölümde gösteriliyorsa hedef sayfanın adı (karşılaştırma), değilse tek plan eylemi adı
-  const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(odemeAcik() && !b.ekip_uye ? mad("fiyatlar") : planEylem(b))}</a></div>`;
+  const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(b.ekip_uye ? planEylem(b) : "Planları karşılaştır")}</a></div>`;
   if (!odemeAcik() || b.ekip_uye) return ac; // ekip üyesi planı ekip sahibinden alır (üst uyarıdaki "Plan seç" ile aynı kural)
-  const planlar = S.planlar || PLAN_FALLBACK, y = S.yillik, abn = abonelikVar();
-  const odmAcik = !abn && odemeAcik() && !!C.ODM.sec && (C.ODM.sec === "test" || planlar.some(x => x.kod === C.ODM.sec)); // Tur 31 B9: form açıkken tek birincil "Ödemeye geç"
   const deneme = b.plan === "deneme" && b.aktif;
   const ozet = S.abonelik ? abonelikBolum() : `<section class="card pad abn" id="abonelik-bolum">
     <div class="abn-r"><div class="abn-t"><h3>Abonelik</h3><span class="pill${b.aktif ? "" : " warn"}">${deneme ? "Ücretsiz deneme" : "Abonelik yok"}</span></div></div>
     <p>${[esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)), !b.aktif ? (b.plan === "deneme" ? `Bitiş ${esc(fmtD(b.bitis))}` : "süre doldu") : !b.bitis ? "" : deneme ? `${daysLeft(b.bitis)} gün kaldı` : `Geçerlilik: ${esc(fmtD(b.bitis))}`].filter(Boolean).join(" · ")}</p>
-    <p class="hint">${!b.aktif ? esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz." : deneme ? "Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir." : "Kartla otomatik yenilenen bir aboneliğiniz yok. Planınızı aşağıdan seçip abone olabilirsiniz."}</p>
+    <p class="hint">${!b.aktif ? esc(NEDEN.sure()) + " Bir plan seçerek kaldığınız yerden devam edebilirsiniz." : deneme ? "Plan seçtiğinizde kalan kullanım haklarınız yeni planınıza göre güncellenir." : "Kartla otomatik yenilenen bir aboneliğiniz yok. Planınızı Planlar ve fiyatlar sayfasından seçip abone olabilirsiniz."}</p>
   </section>`;
-  const it = p => {
-    const meta = PLAN_META[p.kod] || {}, mevcut = abn ? S.abonelik.plan === p.kod : b.plan === p.kod && b.aktif;
-    const m = Number(p.aylik_tl) || 0, yt = yillikToplam(m), fiyat = y ? Math.round(yt / 12) : m;
-    const bt = abn ? (mevcut ? ""
-      : `<button type="button" class="btn btn-g btn-s" data-hp-degis="${esc(p.kod)}" aria-pressed="${C.HP.degis === p.kod}">${esc(mad("planIste"))}</button>`)
-      : `<button type="button" class="btn ${meta.hot && !odmAcik ? "btn-p" : "btn-g"} btn-s" data-odeme="${esc(p.kod)}" aria-pressed="${C.ODM.sec === p.kod}">${mevcut ? "Aboneliği başlat" : esc(mad("planBuSec"))}</button>`;
-    return `<li class="hp-it${mevcut ? " cur" : ""}"><div class="hp-ad"><div class="hp-ad-h"><b>${esc(planAdi(p.kod, p.ad))}</b>${mevcut ? `<span class="pill ok">Mevcut plan</span>` : ""}</div><span>${esc(meta.d || "")}</span></div>
-      <div class="hp-fy"><b class="num">₺${fmtN(fiyat)}</b><span>${Number(p.koltuk) > 1 ? `/ay · ${fmtN(p.koltuk)} kullanıcı` : "/kullanıcı/ay"}</span><span>${y ? `Yıllık ₺${fmtN(yt)} · ` : ""}KDV dahil</span></div>${bt}</li>`;
-  };
-  const hedef = abn ? planlar.find(p => p.kod === C.HP.degis && ODEME_PLAN.has(p.kod) && p.kod !== S.abonelik.plan) : null;
-  const degis = hedef ? `<div class="hp-dg" id="hp-dg">${msg("info", `<span><b>Plan değişikliği için bize yazın.</b> Etkin aboneliğiniz varken panelden yeni bir ödeme başlatılmaz. Mesajınıza ${esc(planAdi(hedef.kod, hedef.ad))} planını ve ödeme dönemini ekledik.</span>`)}
-    <div class="hs-ac"><a class="btn btn-p btn-s" href="${esc(teklifLink(`Panelden plan değişikliği talebi: ${hedef.ad} (${y ? "yıllık" : "aylık"} faturalama)\n\nNotumuz: `))}" data-teklif>Bize yazın</a><button type="button" class="btn btn-g btn-s" data-hp-vazgec>Vazgeç</button></div></div>` : "";
+  // Tur 37 A4: plan kartları ve fiyat tablosu yalnız Planlar ve fiyatlar sayfasında (ödeme formu, plan değişikliği talebi orada);
+  // Hesabım › Abonelik ve kullanım: mevcut plan/abonelik özeti + kullanım tablosu + "Planları karşılaştır" bağlantısı. Rakamlar değişmez.
   return `${ozet}
-    <div class="hp" id="hp-sec">
-      <div class="hp-h"><h3 id="hp-t">${esc(mad(abn || (b.aktif && b.plan !== "deneme") ? "planDegis" : "planSec"))}</h3><div class="bill" role="group" aria-label="Faturalama"><button type="button" data-bill="0" aria-pressed="${!y}"${y ? ' data-ck-perf="filtre"' : ""}>Aylık</button><button type="button" data-bill="1"${y ? "" : ' data-ck-perf="filtre"'} aria-pressed="${y}">Yıllık<em>%14 indirim</em></button></div></div>
-      <p class="hint">${abn ? "Etkin aboneliğiniz var. Farklı bir plan seçtiğinizde talebinizi iletişim formundan bize iletirsiniz." : "Planı ve ödeme dönemini seçin; fatura bilgilerinizi girip iyzico'nun güvenli ödeme sayfasında kartınızla abone olursunuz."}</p>
-      <ul class="hp-l" aria-labelledby="hp-t">${planlar.filter(p => ODEME_PLAN.has(p.kod)).map(it).join("")}</ul>
-      ${degis}
-      ${abn ? "" : odemeForm(planlar)}
-    </div>
     ${ac}`;
 }
 function bindHesapPlan() {

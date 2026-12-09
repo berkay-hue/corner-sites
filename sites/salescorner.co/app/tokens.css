@@ -1,18 +1,13 @@
 @layer kit, marka, alias, uygulama;
 /* Sales Corner paneli — tek token kaynağı (P12 · paket 4). Renk, tip, z ve ağırlık değerleri yalnız bu dosyada; app.css yalnız var(--…) kullanır.
    Katman (STANDART §2 #14): ilk satır kit katman düzenini bildirir; bu dosyanın tokenları @layer marka içinde, app.css katmansız (kit kuralına göre "uygulama" önceliği; iyzico'nun eklediği katmansız stiller panel kurallarını ezemesin diye app.css sarılmaz).
-   Marka fontu (K11): yalnız Inter 400/500/600 (kit tip ölçeği; T13 P2: ikinci aile Inter Tight 700 kaldırıldı, başlık ve KPI Inter 600). Dosyalar app/fonts/ altında (dış istek yok); latin-tr + latin-ext unicode-range ile bölünür.
-   Tur 36 C1: latin + Türkçe tek dosya: inter-<w>-latin-tr (latin dosyasının GSUB/GPOS düzeni aynen, Ğğ İ Şş ₺ glifleri eklendi; yalnız kullanılan
-   OpenType özellikleri: calt case ccmp locl tnum + kern mark mkmk). Açılışta 6 istek (3×~28 KB latin + 3×~1,9 KB tr) yerine 3×~18 KB; TR satırı
-   ikinci, geç gelen bir dosyayı beklemez. Piksel kıyası (252 dizgi × 3 ağırlık × 4 boy, TR bitişik çiftler dahil) eski latin+tr ile 0 fark.
-   latin-ext yüzleri yine tembel (unicode-range TR kod noktalarını içermez; açılışta hiç inmez).
-   Eski boot.js FontFace 600-tr eklemesi buraya taşındı (tip sabitleri yalnız bu dosyada). */
+   Font (K11): yalnız Inter 400/500/600, app/fonts/ (dış istek yok). inter-<w>-latin-tr = latin + TR + ←↑→↓ (T36 C1, T37 C1; ⌘ sistem fontu); latin-ext tembel. Ayrıntı: git geçmişi. */
 @layer marka{
-@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url('fonts/inter-400-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url('fonts/inter-400-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url('fonts/inter-400-latin-ext.woff2') format('woff2');unicode-range:U+0100-011D,U+0120-012F,U+0132-015D,U+0160-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20B9,U+20BB-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url('fonts/inter-500-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url('fonts/inter-500-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
 @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url('fonts/inter-500-latin-ext.woff2') format('woff2');unicode-range:U+0100-011D,U+0120-012F,U+0132-015D,U+0160-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20B9,U+20BB-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url('fonts/inter-600-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url('fonts/inter-600-latin-tr.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2070,U+2074-207E,U+2080-208E,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD,U+011E-011F,U+0130,U+015E-015F,U+20BA}
 @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url('fonts/inter-600-latin-ext.woff2') format('woff2');unicode-range:U+0100-011D,U+0120-012F,U+0132-015D,U+0160-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20B9,U+20BB-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* Yedek yüz: Inter gelene kadar yerel Arial, Inter ölçülerine ayarlı (swap anında satır/genişlik kayması ≈ 0, CLS) */
 @font-face{font-family:"Inter Yedek";src:local("Arial"),local("ArialMT"),local("Helvetica"),local("Liberation Sans");size-adjust:107.4%;ascent-override:90.2%;descent-override:22.48%;line-gap-override:0%}
@@ -51,7 +46,7 @@
   --ck-s1:1px;--ck-s36:36px;--nb-pay:5px;--nav-grup-ust:var(--ck-s12);--nav-grup-alt:var(--ck-s4); /* T28 B: dar menü ham değerleri tokena (görünüm aynı): 1 = ayraç çizgisi/ikon kutusu ince kaydırma, 36 = kısa ekranda menü satırı, --nb-pay = kilit noktasının ikon kutusu köşesinden payı; --nav-grup-ust/alt = geniş menüde (≥1280) grup başlığı üst/alt boşluğu, her yükseklikte sabit */
   --ck-s-7vh:7vh;--ck-s-8vh:8vh; /* ekran yüksekliğine bağlı üst boşluk (clamp içinde: giriş, hata sayfası) */
   /* Köşe yarıçapı (kit --ck-r-* adları; tek aile). --ck-r-ms 6 Sales denetim/küçük kart köşesi (kitte sm 4 ile md 8 arası), --ck-r-lg 12 büyük kart/iletişim kutusu. Eski --r-s/--r/--r-l/--r-ic yalnız takma ad. */
-  --ck-r-xs:4px;--ck-r-sm:4px;--ck-r-ms:6px;--ck-r-md:8px;--ck-r-lg:12px;--ck-r-full:9999px;--r-ic:var(--ck-r-sm);
+  --ck-r-xs:4px;--ck-r-sm:4px;--ck-r-ms:6px;--ck-r-md:8px;--ck-r-lg:12px;--ck-r-full:9999px;
   /* Yazı ağırlığı (kit §1.3): yalnız yüklenen üç dosya. 400 gövde, 500 etiket/düğme, 600 vurgu/başlık/KPI (700 yok). */
   --fw-400:400;--fw-500:500;--fw-600:600;
   --seo-zemin:#ffffff; /* SEO raporu çerçevesi her temada beyaz (rapor kendi açık stilini taşır) */
@@ -103,7 +98,7 @@
   --acc:#ffb71b;--acc-hover:#f5a800;--acc-ink:#1f1600;--acc-text:#8a5700;--acc-mark:#a86f00;--acc-soft:#fff4d6;--acc-soft-hover:#ffe9b0;--acc-on-soft:#6b4400;
   --focus:#1d4ed8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#eff5ff;--info-on-soft:#1e40af;
   --tonal:var(--surface-3);--tonal-hover:#e3e7ee;--tonal-press:#d6dce6;--acc-press:#e69d00;
-  --ok:#15803d;--ok-soft:#ecfdf3;--ok-on-soft:#166534;--warn:#c2410c;--warn-soft:#ffede5;--warn-on-soft:#9a3412;--skor-orta:#4f46e5;
+  --ok:#15803d;--ok-soft:#ecfdf3;--ok-on-soft:#166534;--warn:#c2410c;--warn-soft:#ffede5;--warn-on-soft:#9a3412;
   --bad:#dc2626;--bad-soft:#fef2f2;--bad-soft-hover:#fde5e5;--bad-on-soft:#b91c1c;
   --toast-bg:#0f172a;--toast-fg:#f8fafc;--toast-hover:#26324a;--ok-ico:#4ade80;--err-ico:#fca5a5;--toast-line:transparent;--toast-focus:var(--toast-fg);
   --scrim:rgba(15,23,42,.4);--nav-hint:rgba(15,23,42,.2);--nav-hint-0:rgba(15,23,42,0);
@@ -130,7 +125,7 @@
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
   --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
-  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;--skor-orta:#a5b4fc;
+  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:var(--pop);--toast-fg:var(--fg);--toast-hover:var(--hover-raised);--ok-ico:var(--ok);--err-ico:var(--bad);--toast-line:var(--line);--toast-focus:var(--focus); /* Tur 30 B16: koyuda yükseltilmiş yüzey (ters açık kutu değil) */
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;
@@ -146,7 +141,7 @@
   --acc:#ffb71b;--acc-hover:#ffc547;--acc-ink:#1f1600;--acc-text:#ffb71b;--acc-mark:#ffb71b;--acc-soft:#2e2410;--acc-soft-hover:#3a2d12;--acc-on-soft:#ffd27a;
   --focus:#8ab4f8;--link:var(--fg);--link-line:var(--line-strong);--meter:var(--fg-2);--info-soft:#0f1e33;--info-on-soft:#93c5fd;
   --tonal:var(--surface-3);--tonal-hover:#333b47;--tonal-press:#3c4453;--acc-press:#ffd27a;
-  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;--skor-orta:#a5b4fc;
+  --ok:#74e69e;--ok-soft:#163a24;--ok-on-soft:#86efac;--warn:#fc9e5e;--warn-soft:#2a1b0d;--warn-on-soft:#fdb07c;
   --bad:#f98686;--bad-soft:#2d1517;--bad-soft-hover:#3a1b1e;--bad-on-soft:#fca5a5;
   --toast-bg:var(--pop);--toast-fg:var(--fg);--toast-hover:var(--hover-raised);--ok-ico:var(--ok);--err-ico:var(--bad);--toast-line:var(--line);--toast-focus:var(--focus); /* Tur 30 B16: koyuda yükseltilmiş yüzey (ters açık kutu değil) */
   --scrim:rgba(0,0,0,.6);--nav-hint:rgba(232,235,241,.18);--nav-hint-0:rgba(232,235,241,0);--logo-zemin:#f4f6f9;

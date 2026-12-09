@@ -16,7 +16,7 @@ const BEKLEYEN = { tk: new Set(), fy: new Set() };
 async function loadTK() {
   TK.err = "";
   const fy = loadFY();
-  try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r.filter(x => !BEKLEYEN.tk.has(x.id)) : []; }
+  try { const r = await rpc("app_takip_liste"); TK.list = Array.isArray(r) ? r.filter(x => !BEKLEYEN.tk.has(x.id)) : []; TK.t = Date.now(); }
   catch (e) { const h = hataMetni(e); TK.err = h.t; TK.kod = h.kod; TK.tekrar = h.tekrar; TK.list = []; } // T14 P1: kutuda destek için Kod satırı
   await fy;
 }
@@ -455,6 +455,20 @@ function pageTakip() {
   }
   tkAraBagla();
   if (TK.list === null && !TK.err) loadTK().then(() => { if (C.route === "takip") { render(); if (TK.err) hataOdak("#app .hk-t"); } });
+  else tkTazele();
+}
+// Tur 37 PerfJS P5: yeniden açılışta bellekteki liste hemen çizilir (storage yok); 60 sn'den eskiyse arka planda tazelenir. Yalnız başarıda
+// değişir; form/silme/tarama sürerken, kullanıcı yazdıysa ya da odak sayfadaysa yeniden çizilmez. Çıkışta sifirla() TK'yı değiştirir: geç yanıt atılır.
+let TK_TAZE = false;
+function tkTazele() {
+  if (TK_TAZE || !Array.isArray(TK.list) || TK.err || Date.now() - (TK.t || 0) < 60000) return;
+  TK_TAZE = true; const t = TK, y = C.yaziSay;
+  rpc("app_takip_liste").then(r => {
+    if (TK !== t || !Array.isArray(r)) return;
+    TK.list = r.filter(x => !BEKLEYEN.tk.has(x.id)); TK.t = Date.now();
+    const ae = document.activeElement, bos = !ae || ae === document.body || ae.matches("main.main, #bar-t");
+    if (takipte() && C.yaziSay === y && bos && !TK.edit && !TK.sil && !Object.keys(TK.run).length && !document.querySelector("dialog[open]")) render();
+  }, () => {}).finally(() => { TK_TAZE = false; });
 }
 
 return { pageTakip, tkSonuc, sifirla() { TK = { list: null, err: "", kod: "", edit: null, sil: "", run: {} }; } };

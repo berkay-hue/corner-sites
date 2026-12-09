@@ -35,7 +35,9 @@ function pageRakip() {
   // T20 P2: süresi dolmuş hesapta (formAlt'taki "sure" kilidi) boş rakip kutusu çizilmez; kayıtlı rakipler soluk dolu alan olarak kalır, hiç yoksa bölüm gizlenir.
   // Etkin denemedeki (plan kilitli) form bilerek aynı kalır.
   const bitti = f.classList.contains("kilitli") && durum("rakip").neden === "sure" && !S.ben?.aktif;
-  if (pr.length) pr.forEach(u => add(u)); else if (!bitti) { add(); add(); } else box.closest("fieldset").hidden = true;
+  // Tur 37 A12: "Formu temizle" sonrası satır sayısı ilk açılıştakiyle aynı (profildeki rakip sayısı kadar BOŞ satır; değer yazılmaz) — DOM ve form boyu ilk açılışla birebir, yerleşim sıçramaz
+  const prSay = bos ? String((C.FIRMA.v || {}).rakipler || "").split(/[,;\n]+/).map(x => x.trim()).filter(x => /\.[a-z]{2,}/i.test(x)).slice(0, 5).length : 0;
+  if (pr.length) pr.forEach(u => add(u)); else if (prSay && !bitti) for (let i = 0; i < Math.max(2, prSay); i++) add(); else if (!bitti) { add(); add(); } else box.closest("fieldset").hidden = true;
   document.getElementById("add").onclick = () => { add(); box.lastElementChild.querySelector("input").focus(); };
   box.onclick = e => { if (e.target.closest("[data-rm]") && box.children.length > 1) { e.target.closest(".row").remove(); document.getElementById("add").hidden = false; } };
   f.onsubmit = async e => {
@@ -51,7 +53,7 @@ function pageRakip() {
     const name = f.cn.value.trim();
     const res = await startAsync("rakip", { company_name: name, company_website: site, manual_competitor_urls: [...new Set(urls)], eposta: f.mail.checked }, `${name} · ${urls.length} rakip`);
     if (!res.success) { busy(btn, false); return setMsg("m", "err", esc(res.message) + (res.neden ? ` <a href="#/fiyatlar">Planlar →</a>` : "")); }
-    render();
+    render(); C.isOdak?.(btn); // Tur 37 A15: gönder düğmesi yeniden çizimle silinince odak süren işin başlığına
   };
 }
 // Sonuç kartı (RESULT.rakip) ve paylaşım/klasör markdown'ı (PAY_MD.rakip)
@@ -60,7 +62,7 @@ function rakipSonuc(j) {
   const r = j.res || {};
   const ac = linkBtn(r.slides_view_url, `Sunumu aç${ic("ext", 16)}`) + linkBtn(r.slides_url, `Google Slides'ta düzenle${ic("ext", 16)}`);
   const pdf = linkBtn(r.slides_pdf_url, `${ic("down", 16)}PDF indir`);
-  return `${resHead(j.title || r.rakip_adi || mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "")}
+  return `${resHead(j.title || r.rakip_adi || mad("rakip"), r.slideCount ? `<span class="pill">${esc(r.slideCount)} slayt</span>` : "", "rakip")}
     <div class="res-b">${kv([["Öne çıkan rakip", r.rakip_adi], ["Süre", r.elapsed_seconds ? mmss(r.elapsed_seconds) : j.gecmis ? "" : mmss((Date.now() - j.t0) / 1000)]], "ozet")}
     <div class="act res-act">${ac}${pdf}</div>
     <p class="hint">Sunum Google Slides'ta oluşturuldu; düzenleyip müşterinizle paylaşabilirsiniz.</p></div>`;
