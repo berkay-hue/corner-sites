@@ -193,6 +193,9 @@
 .kq-kok .segment{padding:var(--s0)}
 .kq-kok .segment .secim label{min-height:var(--kontrol);padding:0 var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .kq-tur-grup legend{color:var(--ink2);font:var(--t-12)}
+/* Instagram biçimi (Gönderi/Reels/Hikâye/Karusel) + karusel bağlantı listesi */
+.kq-bicim-grup legend{color:var(--ink2);font:var(--t-12)}
+.kq-ogeler-kutu{min-height:9rem;resize:vertical;font:var(--t-12);overflow-wrap:anywhere}
 .kq-tur-grup .secim input:disabled{cursor:not-allowed}
 .kq-tur-grup .secim input:disabled+label{background:var(--disabled-alan,var(--yuzey-2));border-style:dashed;color:var(--ink2);cursor:not-allowed;text-decoration:line-through}
 .kq-tur-grup .ipucu[hidden]{display:none}
@@ -202,6 +205,8 @@
   .kq-form>.alan-k:has(#kq-metin){grid-column:1;grid-row:2 / span 2;align-self:stretch}
   .kq-form:has(>.kq-tt-panel:not([hidden]))>.alan-k:has(#kq-metin){grid-row:2 / span 3}
   .kq-form>.alan-k:has(#kq-gorsel),.kq-form>.kq-tt-panel,.kq-form>.kq-zaman-grup{grid-column:2}
+  .kq-form>.kq-bicim-grup,.kq-form>.kq-ogeler-alan{grid-column:2}
+  .kq-form:has(>.kq-bicim-grup:not([hidden]))>.alan-k:has(#kq-metin){grid-row:2 / span 3}
   .kq-form>.alan-k:has(#kq-metin) .kq-metin-kutu{flex:1 1 auto;min-height:13rem;max-height:60vh}
 }
 
@@ -232,6 +237,11 @@
 .kq-gorsel-et{color:var(--ink2);font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde)}
 .kq-gorsel-url{color:var(--ink3);font:var(--t-12);overflow-wrap:anywhere;word-break:break-all}
 .kq-gorsel-yok{border-color:var(--warn)}
+.kq-gorsel-hikaye{justify-self:center;width:min(100%,14rem);aspect-ratio:9 / 16}
+.kq-gorsel-karusel{aspect-ratio:auto;place-content:stretch;text-align:start}
+.kq-karusel-liste{display:grid;gap:var(--s2);margin:0;padding-inline-start:var(--s4)}
+.kq-karusel-liste>li{display:grid;min-width:0}
+.kq-ig-bicim{margin:0}
 /* onay bloğu */
 .kq-onay{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3);padding-top:var(--s3);border-top:1px solid var(--line)}
 .kq-onay-sira{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:var(--s2);min-height:var(--kontrol);padding:var(--s1b) 0}

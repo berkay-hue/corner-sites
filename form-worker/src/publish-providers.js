@@ -16,6 +16,7 @@ export const WRITE_TIMEOUT = 15000, PREP_TIMEOUT = 8000;
 // En kötü durumda iş başına dış istek (yenileme dahil): LinkedIn 1 (yenileme yok), IG yenileme + sınır + konteyner + 2 yoklama
 // + media_publish = 6 (TEKNIK-PLAN §3). Video (Reels) da aynı: ilk yoklamadan önceki bekleme dış istek değildir. publishTick kirayı ve 401 sonrası ikinci denemeyi buna göre sınırlar.
 // TikTok: yenileme + creator_info + medya GET + video/init + PUT + 2 durum yoklaması = 7.
+// IG karusel bundan pahalıdır: + öğe başına 1 (oluşturma ya da yoklama); publish.js jobCost.
 export const COST = { linkedin: 1, instagram: 6, tiktok: 7 };
 
 // LinkedIn "little text" biçiminde ayrılmış karakterler ters bölüyle kaçırılır (#484 kuralı: panel yalnız çözüyordu).
@@ -93,9 +94,24 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const IG_QUOTA = 50; // DOĞRULANMALI: config.quota_total gelmezse varsayılan 24 saatlik sınır
 
 // saveContainer(id): konteyner kimliğini işe yazar (tekrar yalnız media_publish'i aynı creation_id ile çağırır).
+// Biçim job.platform_opts'ta (publish.js cleanIgOpts): null → eski yol (görsel gönderi / video Reels, birebir aynı);
+// {"format":"story"} → Hikâye; {"format":"carousel","items":[…]} → Karusel. Yeni yollarda ERROR/EXPIRED clear:true ile
+// konteyneri atar (yeniden denemede baştan kurulur).
+const IG_ID = /^[0-9A-Za-z_-]{1,64}$/;
+const IG_VIDEO_EXT = /\.(mp4|mov|m4v)$/; // publish.js guessType ile aynı
+const isVideoUrl = u => { try { return IG_VIDEO_EXT.test(new URL(u).pathname.toLowerCase()); } catch { return false; } };
+const igOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; } };
+const igNewId = r => { const id = r.body?.id == null ? "" : String(r.body.id); return IG_ID.test(id) ? id : null; };
+const IG_BAD_RESPONSE = () => ({ to: "planlandi", after: null, code: "ig_bad_response", attempt: true });
+const IG_IN_PROGRESS = () => ({ to: "planlandi", after: 60, code: "ig_in_progress", attempt: false });
+
 export async function instagram({ job, token, f, saveContainer = async () => {}, pollWait = 3000, onWrite = () => {} }) {
   const ig = job.account_external_id;
   if (!job.media_url) return { to: "basarisiz", code: "ig_no_media" };
+  const opts = igOpts(job.platform_opts);
+  const format = opts?.format === "story" || opts?.format === "carousel" ? opts.format : null;
+  if (format === "carousel" && !(Array.isArray(opts.items) && opts.items.length >= 2 && opts.items.length <= 10 && opts.items.every(u => typeof u === "string" && u.startsWith("https://"))))
+    return { to: "basarisiz", code: "ig_items" };
   // 1) 24 saatlik yayın sınırı. DOĞRULANMALI: GET /{ig-user-id}/content_publishing_limit?fields=quota_usage,config
   let r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/content_publishing_limit?${new URLSearchParams({ fields: "quota_usage,config", access_token: token })}`);
   if (r.out) return r.out;
@@ -103,38 +119,44 @@ export async function instagram({ job, token, f, saveContainer = async () => {},
   const used = Number(q?.quota_usage), total = Number(q?.config?.quota_total) || IG_QUOTA;
   if (Number.isFinite(used) && used >= total) return { to: "planlandi", after: 3600, code: "ig_quota", attempt: false };
 
+  if (format === "carousel") return igCarousel({ ig, job, items: opts.items, token, f, saveContainer, pollWait, onWrite });
+
   // 2) Konteyner (yoksa). DOĞRULANMALI: POST /{ig-user-id}/media (image_url, caption) → { id }; video (Reels):
-  // media_type=REELS, video_url, share_to_feed (Reels sekmesiyle birlikte akışta da görünür)
-  const video = job.media_type === "video";
+  // media_type=REELS, video_url, share_to_feed (Reels sekmesiyle birlikte akışta da görünür). Hikâye: media_type=STORIES,
+  // image_url ya da video_url; caption gönderilmez (Hikâye metin desteklemez).
+  const video = job.media_type === "video", story = format === "story";
   let container = job.container_id;
   if (!container) {
-    const fields = video
-      ? { media_type: "REELS", video_url: job.media_url, caption: job.body, share_to_feed: "true", access_token: token }
-      : { image_url: job.media_url, caption: job.body, access_token: token };
+    const fields = story
+      ? { media_type: "STORIES", [video ? "video_url" : "image_url"]: job.media_url, access_token: token }
+      : video
+        ? { media_type: "REELS", video_url: job.media_url, caption: job.body, share_to_feed: "true", access_token: token }
+        : { image_url: job.media_url, caption: job.body, access_token: token };
     r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/media`, form(fields));
     if (r.out) return r.out;
-    container = r.body?.id == null ? "" : String(r.body.id);
-    if (!/^[0-9A-Za-z_-]{1,64}$/.test(container)) return { to: "planlandi", after: null, code: "ig_bad_response", attempt: true };
+    container = igNewId(r);
+    if (!container) return IG_BAD_RESPONSE();
     await saveContainer(container);
   }
+  return igPollPublish({ ig, container, video, clear: story, token, f, pollWait, onWrite });
+}
 
-  // 3) Durum, en çok 2 yoklama. DOĞRULANMALI: GET /{container-id}?fields=status_code (FINISHED, IN_PROGRESS, ERROR,
-  // EXPIRED, PUBLISHED). Video işlenmesi sürer: ilk yoklamadan önce de beklenir; bitmezse 60 sn sonra yeni tur (ig_in_progress).
-  // Videoda status (ayrıntı metni, ör. "Error: ... 2207026") da istenir; metin kaydedilmez, ERROR'da yalnız sayısal kod
-  // ig_container_error:<kod> olarak last_error'a gider. Görsel yolu 0026 öncesiyle aynı (yalnız status_code).
-  let status = null;
+// 3) Durum, en çok 2 yoklama. DOĞRULANMALI: GET /{container-id}?fields=status_code (FINISHED, IN_PROGRESS, ERROR,
+// EXPIRED, PUBLISHED). Video işlenmesi sürer: ilk yoklamadan önce de beklenir; bitmezse 60 sn sonra yeni tur (ig_in_progress).
+// Videoda status (ayrıntı metni, ör. "Error: ... 2207026") da istenir; metin kaydedilmez, ERROR'da yalnız sayısal kod
+// ig_container_error:<kod> olarak last_error'a gider. Görsel yolu 0026 öncesiyle aynı (yalnız status_code).
+// clear: Hikâye/Karusel'de ölü konteyner sonuçla birlikte atılır (eski yolda false: sonuçlar birebir aynı).
+async function igPollPublish({ ig, container, video, clear, token, f, pollWait, onWrite }) {
+  let r, status = null;
   for (let i = 0; i < 2 && status !== "FINISHED"; i++) {
     if ((i || video) && pollWait) await sleep(pollWait);
     r = await prep(f, `${IG_API}/${encodeURIComponent(container)}?${new URLSearchParams({ fields: video ? "status_code,status" : "status_code", access_token: token })}`);
     if (r.out) return r.out;
     status = String(r.body?.status_code ?? "");
     if (status === "PUBLISHED") return { to: "yayinlandi", remote_id: null, code: "already_published" };
-    if (status === "ERROR" || status === "EXPIRED") {
-      const detail = video && status === "ERROR" ? String(r.body?.status ?? "").match(/\b(\d{3,7})\b/)?.[1] : null;
-      return { to: "basarisiz", code: `ig_container_${status.toLowerCase()}${detail ? `:${detail}` : ""}` };
-    }
+    if (status === "ERROR" || status === "EXPIRED") return igDead(r, status, video, clear);
   }
-  if (status !== "FINISHED") return { to: "planlandi", after: 60, code: "ig_in_progress", attempt: false };
+  if (status !== "FINISHED") return IG_IN_PROGRESS();
 
   // 4) Yayın (yazma çağrısı). DOĞRULANMALI: POST /{ig-user-id}/media_publish (creation_id) → { id }
   onWrite();
@@ -148,6 +170,64 @@ export async function instagram({ job, token, f, saveContainer = async () => {},
     return b?.id != null ? { to: "yayinlandi", remote_id: String(b.id).slice(0, 200) } : { to: "yayinlandi", remote_id: null, code: "ig_no_id" };
   }
   return classify(res, "ig", true);
+}
+function igDead(r, status, video, clear) {
+  const detail = video && status === "ERROR" ? String(r.body?.status ?? "").match(/\b(\d{3,7})\b/)?.[1] : null;
+  return { to: "basarisiz", code: `ig_container_${status.toLowerCase()}${detail ? `:${detail}` : ""}`, ...(clear && { clear: true }) };
+}
+
+// Karusel. DOĞRULANMALI: öğe konteyneri POST /{ig-user-id}/media (image_url | media_type=VIDEO + video_url, is_carousel_item=true),
+// ebeveyn POST /{ig-user-id}/media (media_type=CAROUSEL, children=id1,id2…, caption), sonra eski yoklama + media_publish.
+// İlerleme container_id'de: "k:id1,id2…" (oluşturulmuş öğeler, sırayla) ya da düz kimlik (ebeveyn). Tur başına öğe başına en çok
+// 1 istek (oluşturma ya da yoklama): bu turda video öğesi oluşturulduysa işlensin diye 60 sn sonra devam (ig_in_progress);
+// sonraki turda video öğeleri birer kez yoklanır. Çağrı başına en çok bir saveContainer (D1 bütçesi JOB_D1); 401'de ilerleme
+// yazılmaz (ikinci denemede öğeler yeniden oluşturulur, yayınlanmamış konteyner gönderi değildir).
+async function igCarousel({ ig, job, items, token, f, saveContainer, pollWait, onWrite }) {
+  const vid = items.map(isVideoUrl);
+  const saved = job.container_id == null ? "" : String(job.container_id);
+  let kids = [], parent = null;
+  if (saved.startsWith("k:")) {
+    kids = saved.slice(2).split(",");
+    if (kids.length > items.length || !kids.every(k => IG_ID.test(k))) return { to: "planlandi", after: null, code: "ig_bad_container", attempt: true, clear: true };
+  } else if (saved) {
+    if (!IG_ID.test(saved)) return { to: "planlandi", after: null, code: "ig_bad_container", attempt: true, clear: true };
+    parent = saved;
+  }
+  if (!parent) {
+    const prev = kids.length;
+    const flush = async out => {
+      if (!out.auth && kids.length > prev) await saveContainer(`k:${kids.join(",")}`);
+      return out;
+    };
+    let videoNow = false, r;
+    for (let i = kids.length; i < items.length; i++) {
+      const fields = vid[i]
+        ? { media_type: "VIDEO", video_url: items[i], is_carousel_item: "true", access_token: token }
+        : { image_url: items[i], is_carousel_item: "true", access_token: token };
+      r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/media`, form(fields));
+      if (r.out) return flush(r.out);
+      const id = igNewId(r);
+      if (!id) return flush(IG_BAD_RESPONSE());
+      kids.push(id);
+      if (vid[i]) videoNow = true;
+    }
+    if (videoNow) return flush(IG_IN_PROGRESS());
+    // Önceki turlarda oluşturulmuş video öğeleri (bu turda video oluşturulmadı): birer yoklama
+    for (let i = 0; i < kids.length; i++) {
+      if (!vid[i]) continue;
+      r = await prep(f, `${IG_API}/${encodeURIComponent(kids[i])}?${new URLSearchParams({ fields: "status_code,status", access_token: token })}`);
+      if (r.out) return flush(r.out);
+      const status = String(r.body?.status_code ?? "");
+      if (status === "ERROR" || status === "EXPIRED") return igDead(r, status, true, true);
+      if (status !== "FINISHED") return flush(IG_IN_PROGRESS());
+    }
+    r = await prep(f, `${IG_API}/${encodeURIComponent(ig)}/media`, form({ media_type: "CAROUSEL", children: kids.join(","), caption: job.body, access_token: token }));
+    if (r.out) return flush(r.out);
+    parent = igNewId(r);
+    if (!parent) return flush(IG_BAD_RESPONSE());
+    await saveContainer(parent);
+  }
+  return igPollPublish({ ig, container: parent, video: vid.some(Boolean), clear: true, token, f, pollWait, onWrite });
 }
 
 // ---- TikTok: Content Posting API, Direct Post, source=FILE_UPLOAD (alan adı doğrulaması gerekmez) ----
