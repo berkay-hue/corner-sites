@@ -1420,3 +1420,163 @@ Sürüm: `rakip-radar.js` bu dalda zaten `?v=f1→f2` (canlıda f1), ek artış 
 - **Berkay onayında:** merge → hemen form-worker elle yayın → hemen `0030` uzak ortamda (`0029` 09.12'de uygulandı) → denetim sorguları (yukarıdaki yayın sırası).
 - **radarTick kapasitesi:** `gecikme_dk` günlüğü izlenecek (bulgu 4).
 - **Önceki fazlardan devam eden açıklar:** mutlak LCP 2000 ms'nin üstünde (CSP/kit kararı). Manrope, kit-izinli'ye yazılmalı ya da Inter'e çevrilmeli. 120 ms süre token'ı.
+
+## Onay kararları (09.12)
+
+Berkay'ın onay listesi (madde 1–11) bu dalda (`smc-panel-onay-oneriler`) uygulandı. Commit yok. `?v` artışları Kapı aşamasında yapıldı (aşağıda "Kapı (09.12)"). CSP değişmedi.
+
+### Madde madde
+1. **kit-izinli istisnaları.** Karar: uygulandı. `kit-izinli.json` dosyasına Turnstile için `istisnalar` eklendi (`dinamik-betik`, `dis-istek`; hesap-giris.js, smc-app.js, studyo-kabuk.js) ve Manrope eklendi. `alanlar` listesine `challenges.cloudflare.com` yazıldı. Lint 0 hata.
+2. **LCP: çerez bandı statik HTML.** Karar: uygulandı (ayrıntı aşağıda). Mutlak hedef olan ≤2000 ms hâlâ açık.
+3. **Manrope latin-ext ön yükleme.** Karar: uygulandı (25 TR sayfası). Font yerel, yeni dış URL yok.
+4. **"Planını yükselt" bağlantısı.** Karar: doğrulandı, kod değişmedi. Bütün "Planını yükselt | Upgrade your plan" bağlantıları main'de zaten TR'de `/fiyatlar`, EN'de `/en/pricing` sayfasına gidiyordu (panel.js, rakip-radar.js, cms.js, seo-analiz.js). İletişim formuna giden bağlantı yok.
+5. **w/sohbet.js.** Karar: kod değişmedi, yalnız yorum eklendi.
+   - workers.dev varsayılanı kalıyor, çünkü eski gömmeler buna bağlı.
+   - `<style>` yedeği kalıyor, çünkü Safari <16.4'te `adoptedStyleSheets` yok.
+6. **6a–6c.** Karar: uygulandı. 6d zaten doğruydu, değişmedi.
+7. **Site alias kopyası.** Karar: uygulandı. Site içi `sites/app.socialmediacorner.co/kit/alias/alias-smc.css` dosyasına +42 satır eklendi. Görsel fark yok.
+   - **`--sure-hizli` yeni değil.** Token zaten tanımlıydı: `assets/tokens.css` içinde 120 ms, site alias kopyasında `var(--ck-t-2)` (110 ms, `FARK` notuyla). `assets/tokens.css` alias'tan sonra yüklendiği için etkin değer 120 ms. Bu dalda yalnız kalan ham `120ms`/`.12s` yedekleri (seo-analiz.css, studyo-gorsel.css) kaldırılıp token'a bağlandı.
+   - **smc-hesap.css.** Taşınacak `:root` token bloğu yok. Oradaki `:root[data-yogunluk]` önekleri seçici, token tanımı değil; yerinde kaldı.
+8. **Genel bakışa birincil buton.** Karar: uygulandı. Buton metni "Yeni içerik oluştur | Create new content".
+   - **Tek dolgulu birincil (inceleme düzeltmesi).** Taslak yokken Son taslaklar kartındaki "İlk içeriğini oluştur | Create your first post" de amber `.btn-ana` idi; aynı hedefe giden iki dolgulu düğme oluyordu. Başlıkta `.gb-yeni` varsa artık `.btn-cizgi` (ikincil) çiziliyor (smc-hesap.js `genelCiz`). Metin ve hedef aynı. "Tümünü gör" `data-birincil` almıyor.
+9. **Renk kararları.** Karar: doğrulandı, kod değişmedi.
+   - **Uyarı rengi.** Etkin `--warn` açık temada `#a3250a`, koyu temada `#ff6f57`. İkisi de `assets/tokens.css` içinde katmansız tanımlı ve kit alias'ındaki `#b93d0b` değerini eziyor.
+     - Faz 8 bu rengi zaten aynı yönde inceltmişti.
+     - `#a3250a` ile amber arasındaki ton farkı 30,5°, `#b93d0b` için bu fark 23,8°. Yani mevcut renk amberden daha iyi ayrışıyor.
+     - Berkay ısrar ederse değişiklik tek satır.
+   - **Kalan renkler.**
+     - Chatbot `#4f46e5` kalıyor.
+     - lavanta/marka paletleri, `--renk-gc-*` ve `--renk-cg-saas #5b5bd6` kalıyor.
+     - Amber yalnız dolgu olarak kullanılıyor, mor yok.
+   - **`--accent-isaret`: BEKLER.** Tanım kit alias'ında; kit yalnız okunur olduğu için Ana karar verecek.
+10. **Metinler ve açılış ekranı.**
+    - Canlıdaki metinler onaylı sayıldı.
+    - Açılış ekranı planlandığı gibi kalıyor.
+    - **Meta App Review maddeleri: BEKLER.** IG/TikTok akışları, `IG_ONIZLEME` ve `gecmisSec` değişmedi; inceleme sürüyor.
+11. **Rapor.** Bu bölüm.
+
+### LCP: çerez bandı statik (madde 2)
+- **Ne değişti.**
+  - **HTML.** 50 sayfanın (TR+EN) `</body>` öncesine bant statik olarak eklendi. Metin kelimesi kelimesine aynı; işaret `data-ckb-statik`.
+  - **Gizleme.** Bant `hidden` özniteliği olmadan geliyor, CSS ile gizli. Sebep: kitteki `:where([hidden]){display:none !important}` kuralı `[hidden]` bir bandın CSS ile açılmasına izin vermiyor.
+  - **Gösterme.** `theme.js` başta eşzamanlı çalışıyor ve tercih yoksa (`smc-cerez` ≠ ess/all) `html.ckb-ilk` sınıfını koyuyor. `boot.css` bandı yalnız bu sınıf varken gösteriyor.
+  - **Bağlama.** `panel.js` statik bandı bulup bağlıyor (`ckb-hazir`). Bant yoksa eski `barYap` yedek olarak çalışıyor.
+  - Satır içi betik yok, CSP aynı.
+- **Davranış testi.** Hepsi geçti.
+  - Tercih yokken bant görünüyor.
+  - "Anladım" bandı kapatıyor ve `ess` yazıyor. Yeniden yüklemede bant gizli kalıyor.
+  - Yeniden açma butonu çalışıyor, Esc ile kapanıyor.
+  - 50/50 sayfa OK. Tercih varken 0 hata.
+- **Ölçüm yöntemi.**
+  - Tek headless Chrome, kit `sayfa-denetim.mjs`, yerel sunucu.
+  - Koşullar: Slow 4G (562,5 ms gecikme, 180 KB/s), 4× CPU, 390 px genişlik.
+  - Sayfa başına 5 koşu, medyan alındı. LCP öğesi her koşuda `p.ckb-metin`.
+  - "gz" sıkıştırılmış sunucu, "ham" sıkıştırmasız sunucu.
+
+| Sayfa | gz önce | gz sonra | ham önce | ham sonra |
+|---|---|---|---|---|
+| genel-bakis | 3100 | 2580 (−520) | 4576 | 3816 (−760) |
+| index | 2816 | 2564 (−252) | 3860 | 3724 (−136) |
+| hesap/giris | 2844 | 2624 (−220) | 3940 | 3752 (−188) |
+| en/overview | 3068 | 2532 (−536) | 4512 | 4064 (−448) |
+
+- **Kalan neden.** LCP artık FCP'ye eşit (gz genel-bakis: 2552). Bundan sonrasını render engelleyen yükler belirliyor: 3 eşzamanlı betik, 10 CSS dosyası ve font ön yüklemeleri. CSS zinciri ~2,7 sn'de bitiyor. 2000 ms'nin altına inmek için CSS birleştirme ya da kritik CSS gerekiyor; bu kit/CSP kararı.
+- **Bilinen sınırlar.**
+  - panel.js yüklenemezse bant görünür ama butonu çalışmaz.
+  - panel.js yüklenmeden önceki tıklama boşa gider.
+
+### alias-fark (madde 7)
+
+| Ölçü | Önce | Sonra |
+|---|---|---|
+| kapı | 121 | 88 |
+| eksik | 33 | 0 |
+| FARK | 58 | 78 |
+
+### Yeni görünür metinler (TR | EN)
+
+| TR | EN |
+|---|---|
+| Yeni içerik oluştur | Create new content |
+
+Çerez bandı metni değişmedi.
+
+### Ana'ya notlar
+- **Kit kural-istisna mekanizması.** `kit-izinli.json` `istisnalar` alanı (Turnstile) kit tarafında resmîleşmeli.
+- **Alias eşitlemesi.** Site kopyası (`alias-smc.css`) ile kit alias'ı eşitlenmeli. FARK 78 değeri bilinçli site farklarını da içeriyor.
+- **Kit `[hidden]` kuralı.** Kitteki `:where([hidden]){display:none !important}` statik ama koşullu açılan öğeleri engelliyor; kitte not edilmeli.
+- **sayfa-denetim'de sabit Manrope.** sayfa-denetim aracında Manrope sabit yazılı.
+- **`--accent-isaret`: BEKLER** (kit alias).
+- **`?v` artışları: YAPILDI** (Kapı, 09.12). Tablo aşağıda.
+
+### Kapı (09.12)
+
+`?v` artışları (değişen her css/js dosyası için +1; tüm HTML'ler ve gömülü sürümler eşit):
+
+| Dosya | Eski | Yeni | Not |
+|---|---|---|---|
+| boot.css | f2 | f3 | panel.js içinde de |
+| palet.js | f14 | f15 | ust-hesap.js içinde |
+| panel.css | f17 | f18 | panel.js içinde de |
+| panel.js | f17 | f18 | theme.js içinde de |
+| seo-analiz.css | f15 | f16 | |
+| smc-hesap.css | f14 | f15 | |
+| smc-hesap.js | f20 | f21 | |
+| hesap-giris.js | f1 | f2 | smc-hesap.js MV haritası |
+| studyo-gorsel.css | f12 | f13 | |
+| studyo-kabuk.js | f17 | f18 | |
+| studyo-kurgu.js | f12 | f13 | |
+| studyo-kuyruk.css | f15 | f16 | |
+| studyo-video.css | f13 | f14 | |
+| studyo.css | f17 | f18 | |
+| theme.js | f17 | f18 | |
+| ust-hesap.js | f17 | f18 | gömülü palet sürümü değişti |
+| kit/alias/alias-smc.css | 1.3.2 | 1.3.3 | |
+
+Artırılmayanlar:
+- **smc-app.js:** ölü dosya, hiçbir sayfa yüklemiyor.
+- **w/sohbet.js:** yalnız yorum değişti. `?v=1` müşteri snippet'inde (chatbot.js) duruyor; `/w/*` için max-age=300.
+
+Pin testleri güncellendi: `studyo-deneme-kilit.test.mjs` (`beklenen`), `smc-radar-on.test.mjs` (smc-hesap f21, ust-hesap f18, studyo.css f18, panel.css f18, panel.js f18, boot.css f3, theme.js f18).
+
+Kapı sonuçları:
+
+| Kapı | Sonuç |
+|---|---|
+| node --test form-worker | 992/992 geçti, 0 hata |
+| lint TR | 83 dosya, 0 hata, 2 uyarı (izin-cok: dinamik-betik 5, important 3), 12 izin |
+| lint EN | 24 dosya, 0 hata, 0 uyarı |
+| lint-test | 9 örnek, 0 başarısız |
+| node --check (değişen JS) | hepsi geçti |
+| kontrast marka-smc | 300 çiftte 0 AA ihlali |
+| alias-fark | 88 kapı hatası (main 121): eksik alias 33→0, FARK 58→78 |
+| font-ozellik | 0 eksik |
+| tools/dist.mjs | rc 0 |
+| test-ld | rc 0, 1 eski uyarı ("kendi Organization düğümü yok") |
+| lint-titles | rc 0, çıktı boş |
+| Eklenen satır taraması | style= 0, satır içi script 0, confirm/alert/prompt 0; hex yalnız alias-smc.css token tanımlarında; yeni dış URL yok |
+
+sayfa-denetim (`--genislik 320,390,1280 --tema acik,koyu --kati --uygulama --metin-araligi --yakinlastirma 200 --csp _headers --hazir html.pn-hazir`, #ornek). Her sayfada dal = main:
+
+| Sayfa | Dal | main |
+|---|---|---|
+| genel-bakis | 22 | 22 |
+| en/overview | 23 | 23 |
+| rakip-radari | 23 | 23 |
+| en/competitor-radar | 23 | 23 |
+| video | 41 hata / 12 uyarı | 41 / 12 |
+| yayin-kuyrugu | 41 / 0 | 41 / 0 |
+| index | 41 / 6 | 41 / 6 |
+| hesap/giris | 31 / 10 | 31 / 10 |
+
+Tek kategori farkı genel-bakis ve en/overview'da Manrope öğe sayısı (44→45, 65→66): yeni düğme. Hata sayısı değişmedi. Kalan hatalar main ile aynı: kabuk genelinde Manrope, 120 ms geçiş (st-link, #hak, #hesap-dugme, #hak-balon) ve yerel CORS konsol satırları.
+
+Görsel kontrol (tek headless Chrome; 1280 ve 390 px, açık ve koyu; 20 ekran görüntüsü; sayfa ve konsol hatası 0, taşma yok):
+- **genel-bakis "Yeni içerik oluştur":** dolgu amber rgb(255,183,27), yazı rgb(31,22,0). Masaüstünde başlık sağında 157×32, 390 px'te alt başlığın altında 157×44.
+- **Palet:** Cmd+K ile odak input#pal-q'ya geçiyor (:focus-visible). Halka 2px, ofset −2px: açıkta rgb(29,78,216), koyuda rgb(138,180,248). Esc odağı .gb-yeni'ye döndürüyor.
+- **Radar "Benzerini oluştur" menüsü:** Enter ile odak ilk seçenek "Görsel"e geçiyor (halka ofset 2px). Esc menüyü kapatıyor, odak button.btn.btn-cizgi.btn-kucuk'a dönüyor (bunun `data-rr="benzer"` tetikleyicisi olduğu ayrıca doğrulanmadı).
+- **Video "Açıklamayı kopyala":** details dışında, yapışkan araç çubuğunda. Masaüstünde 164×32, mobilde 164×44.
+- **Çerez bandı:** [data-ckb-statik] html.ckb-ilk ile görünüyor. Masaüstünde alt kenarda 53 px, 390 px'te 141 px.
+- Düzeltme gerekmedi.
+- **Genel bakış boş durum (inceleme sonrası, 09.12):** taslak 0, bağlantı 0 (API taklit). TR/EN × 1280/390 px: görünür `.btn-ana` yalnız "Yeni içerik oluştur | Create new content"; "İlk içeriğini oluştur | Create your first post" `btn btn-cizgi` (dolgusuz), href `/` ve `/en/`; "Tümünü gör" `data-birincil` yok; sayfa hatası 0.
+- İnceleme sonrası yeniden koşu: form-worker 992/992, lint TR 0 hata (83 dosya, 2 uyarı, 12 izin), lint EN 0 hata (24 dosya), lint-test 9/0, kontrast 0/300, alias-fark 88 (eksik 0, FARK 78), font-ozellik 0 eksik, dist/test-ld/lint-titles rc 0, sayfa-denetim genel-bakis 22 ve en/overview 23 (önceki koşuyla aynı). smc-hesap.js `?v` bu dalda zaten f21; yeniden artırılmadı.

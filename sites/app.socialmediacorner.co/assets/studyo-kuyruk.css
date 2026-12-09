@@ -15,7 +15,7 @@
 .kq-bant{margin:0 0 var(--s2);border-radius:var(--ck-r-md)}
 .kq-durumlar{display:flex;align-items:center;gap:var(--s3);min-height:var(--s-px36);margin:0 0 var(--s4);padding:0 0 0 var(--s3);border:1px dashed var(--cizgi-guclu);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
 .kq-durumlar-b{flex:none;margin:0;font:var(--f-ust);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3);white-space:nowrap}
-.kq-durum-liste{display:flex;flex:1 1 auto;gap:var(--s0);min-width:0;margin:0 0 0 calc(-1 * (var(--ck-focus-w) + var(--ck-focus-off)));padding:max(var(--s1),calc(var(--ck-focus-w) + var(--ck-focus-off))) max(var(--s2),calc(var(--ck-focus-w) + var(--ck-focus-off))) max(var(--s1),calc(var(--ck-focus-w) + var(--ck-focus-off))) calc(var(--ck-focus-w) + var(--ck-focus-off));list-style:none;overflow-x:auto;scrollbar-width:thin}
+.kq-durum-liste{display:flex;flex:1 1 auto;gap:var(--s0);min-width:0;margin:0 0 0 calc(0px - var(--odak-halka-pay));padding:max(var(--s1),var(--odak-halka-pay)) max(var(--s2),var(--odak-halka-pay)) max(var(--s1),var(--odak-halka-pay)) var(--odak-halka-pay);list-style:none;overflow-x:auto;scrollbar-width:thin}
 /* Faz 6: sol dolgu = odak halkası payı; eksi kenar boşluğu içeriği eski yerinde tutar (Rahat görünüm değişmez) */
 .kq-durum-liste li{flex:none}
 .kq-durum-liste a{display:inline-flex;align-items:center;min-height:var(--kontrol-k);padding:0 var(--s2);border-radius:var(--ck-r-md);color:var(--ink2);font:var(--t-12-o);text-decoration:none;white-space:nowrap;transition:background-color var(--sure-hizli)}

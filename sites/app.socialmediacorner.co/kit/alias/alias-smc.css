@@ -239,6 +239,8 @@
 }
 :root{--kb-ray:var(--rail-en);--kb-satir:32px;--kb-kontrol:32px;--kb-ic:20px;--st-kenar:24px;--st-icerik-max:1280px;--st-icerik-orta:1120px;--st-icerik-dar:880px}
 @media (max-width:1279px){:root{--kb-ray:var(--rail-dar)}}
+/* Dar menü kipinde (≥1280) ray daralır; studyo.css:36'dan taşındı (onay 09.12 #14). */
+@media (min-width:1280px){html[data-menu="dar"]{--kb-ray:var(--rail-dar)}}
 @media (min-width:1280px) and (max-height:800px) and (pointer:fine){:root{--kb-satir:28px}}
 @media (pointer:coarse){:root{--kb-satir:44px;--kb-kontrol:44px}}
 @media (max-width:860px){:root{--st-kenar:16px;--kb-satir:44px;--kb-kontrol:44px}}
@@ -313,3 +315,43 @@
  
   --renk-vurgu-18:color-mix(in srgb,var(--accent) 18%,transparent);
 }
+
+/* ==== Site kök tokenları (onay 09.12 #14 Bakım/token) ====
+   panel.css'teki :root blokları buraya taşındı (değerler aynen); smc-hesap.css'te :root bloğu yoktu, studyo.css'teki tek kök kuralı
+   yukarıda kabuk değişkenlerinin yanında. Katmansız: önceki konumlarıyla aynı kazanır (assets/tokens.css aynı seçicilerle aynı değeri verir). */
+/* Tarayıcı çubuğu (theme-color) = üst çubuk = çalışma yüzeyi; tema-boot getComputedStyle ile okur. */
+:root{--ck-ust-bg:var(--surface)}
+
+/* Faz 5 B-2: boyut tokenları (varsayılan = bugünkü ölçü) + yoğunluk kipi (html[data-yogunluk="sik"], theme.js).
+   tokens.css yerine burada: kit geçişinde (ENTEGRASYON §3 adım 4) eski token blokları silinir, bunlar kalmalı. */
+:root{
+  --avatar-k:28px;--avatar:32px;--cip-y:40px;--cip-y-b:56px;--onizleme-min:520px;--isaret-k:22px;--kutu-k:18px;--kutu:20px;--metin-alani-min:96px;--dokum-sutun:112px;
+  --s-px15:15px;--s-px22:22px;--s-px26:26px;--s-px30:30px;--s-px34:34px;--s-px38:38px;--s-px60:60px;--s-px76:76px;--s-px88:88px;--s-px96:96px;--s-px100:100px;--s-px118:118px;--s-px120:120px;--s-px128:128px;--s-px132:132px;--s-px140:140px;--s-px150:150px;--s-px160:160px;--s-px168:168px;--s-px180:180px;--s-px190:190px;--s-px200:200px;--s-px220:220px;--s-px222:222px;--s-px240:240px;--s-px256:256px;--s-px260:260px;--s-px280:280px;--s-px300:300px;--s-px320:320px;--s-px360:360px;--s-px380:380px;--s-px400:400px;--s-px420:420px;--s-px440:440px;--s-px460:460px;--s-px520:520px;--s-px555:555px;--s-px560:560px;--s-px620:620px;--s-px720:720px;--s-px760:760px;--s-px900:900px;--s-px960:960px;--s-px1240:1240px;--s-px1640:1640px;
+  --yg-satir:var(--satir);--yg-th:32px;--yg-td:32px;--yg-rw:auto;--yg-ara:var(--s2);--yg-kart:var(--s3);
+}
+:root[data-yogunluk="sik"]{--yg-satir:32px;--yg-th:32px;--yg-td:32px;--yg-rw:40px;--yg-ara:var(--s1);--yg-kart:var(--s2)}
+@media (pointer:coarse){:root,:root[data-yogunluk="sik"]{--yg-satir:var(--dokunma-satir,var(--dokunma));--yg-rw:var(--dokunma-satir,var(--dokunma));--yg-th:var(--dokunma);--yg-td:var(--dokunma)}}
+
+/* Eksik alias'lar (alias-fark "EKSİK ALIAS"): assets/tokens.css'teki değer ve seçicilerle birebir; kit geçişinde tokens.css silinince bunlar kalır. */
+:root{
+  --ok-on-soft:#0a5136;--warn-on-soft:#761d0a;--danger-on-soft:#810e2b;
+  --info-on-soft:var(--accent-strong);--sel-mark:var(--ink); /* FARK: --accent-strong / --ink kit değerinden türer (işaretli FARK) */
+  --sahne-odak:#8ab4f8;
+  --marka-x:var(--s5);--ikon-s:16px;--ikon-m:20px;--olcu:70ch;--ctl-h:var(--kb-kontrol);
+  --t-12:var(--ck-fw-normal) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);--t-12-o:var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);--t-12-k:var(--ck-fw-kalin) var(--ck-fs-12)/var(--ck-lh-12) var(--govde); /* FARK: kit --ck-fw/--ck-fs/--ck-lh + --govde'den türer; tokens.css'teki ifadeyle aynı */
+  --t-13:var(--ck-fw-normal) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);--t-13-o:var(--ck-fw-orta) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);--t-13-k:var(--ck-fw-kalin) var(--ck-fs-13)/var(--ck-lh-13) var(--govde); /* FARK: kit --ck-fw/--ck-fs/--ck-lh + --govde'den türer; tokens.css'teki ifadeyle aynı */
+  --t-14:var(--ck-fw-normal) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);--t-14-o:var(--ck-fw-orta) var(--ck-fs-14)/var(--ck-lh-14) var(--govde);--t-14-k:var(--ck-fw-kalin) var(--ck-fs-14)/var(--ck-lh-14) var(--govde); /* FARK: kit --ck-fw/--ck-fs/--ck-lh + --govde'den türer; tokens.css'teki ifadeyle aynı */
+  --t-16:var(--ck-fw-normal) var(--ck-fs-16)/var(--ck-lh-16) var(--govde);--t-16-o:var(--ck-fw-orta) var(--ck-fs-16)/var(--ck-lh-16) var(--govde);--t-16-k:var(--ck-fw-kalin) var(--ck-fs-16)/var(--ck-lh-16) var(--govde); /* FARK: kit --ck-fw/--ck-fs/--ck-lh + --govde'den türer; tokens.css'teki ifadeyle aynı */
+  --t-20:var(--ck-fw-normal) var(--ck-fs-20)/var(--ck-lh-20) var(--govde);--t-20-k:var(--ck-fw-kalin) var(--ck-fs-20)/var(--ck-lh-20) var(--govde);--t-24-k:var(--ck-fw-kalin) var(--ck-fs-24)/var(--ck-lh-24) var(--govde);--t-32-k:var(--ck-fw-kalin) var(--ck-fs-32)/var(--ck-lh-32) var(--govde); /* FARK: kit --ck-fw/--ck-fs/--ck-lh + --govde'den türer; tokens.css'teki ifadeyle aynı */
+  --ink-2:var(--ink2);--ink-3:var(--ink3); /* FARK: --ink2 / --ink3 kit değerinden türer (işaretli FARK) */
+  --hedef:24px;--dokunma-satir:48px;--kenar-solma:48px;--basili-kay:1px;
+}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9}}
+@media screen{:root[data-theme="dark"]{--ok-on-soft:#a3ecc9;--warn-on-soft:#ffb3a3;--danger-on-soft:#ffb8c9}}
+@media (forced-colors:active){:root:is(*,[data-theme]){--ok-on-soft:CanvasText;--warn-on-soft:CanvasText;--danger-on-soft:CanvasText;--info-on-soft:CanvasText;--sel-mark:CanvasText;--sahne-odak:Highlight}}
+:root[data-yogunluk="sik"]{--dokunma-satir:44px}
+@media (pointer:coarse){:root,:root[data-yogunluk]{--hedef:44px}}
+@media (prefers-reduced-motion:reduce){:root{--basili-kay:0px}}
+
+/* Odak halkası payı: halka kalınlığı + boşluğu; kırpılan kaydırma kutularında halkaya yer açmak için (studyo-kuyruk .kq-durum-liste). */
+:root{--odak-halka-pay:calc(var(--ck-focus-w) + var(--ck-focus-off))}

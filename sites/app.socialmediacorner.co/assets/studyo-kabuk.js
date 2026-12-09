@@ -122,13 +122,15 @@ function olay(kind,src){if(!D.acik||!API)return;var b={anon:anonAl(),kind:kind};
 
 /* ---- Turnstile: düğmenin yanında, ilk ihtiyaçta yüklenir; boş sitekey'de ts:'' ---- */
 var tsYuklendi=false,tsId=null,tsTok='',tsBek=[];
+/* Turnstile betik adresi tek yerde; alan adı kit-izinli.json alanlar'da (onay 09.12) */
+var TS_BETIK='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=';
 function tsYukle(){if(!TS||tsYuklendi||!$('#turnstile'))return;tsYuklendi=true;
   window.smcTurnstile=function(){try{tsId=turnstile.render('#turnstile',{sitekey:TS,appearance:'interaction-only',size:'flexible',language:dilAl(),callback:function(t){tsTok=t;tsBek.splice(0).forEach(function(f){f(t)})},'expired-callback':function(){tsTok=''},'error-callback':function(){tsTok='';tsBek.splice(0).forEach(function(f){f('')})},
     /* Video paneli: etkileşimli doğrulama gerekirse kapalı çekmece açılır (widget formun içinde) */
     'before-interactive-callback':function(){if(VK&&kip==='kompakt'&&!cek.acik){cekAc();cek.ts=true;
       var h=$('#cek-baslik'),z=$('#turnstile');if(h)try{h.focus({preventScroll:true})}catch(e){}if(z&&z.scrollIntoView)try{z.scrollIntoView({block:'nearest'})}catch(e){}
       durum(T('Güvenlik doğrulaması gerekiyor','Security check required'))}},'after-interactive-callback':function(){if(cek.ts)cekKapat(true)}})}catch(e){}};
-  var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=smcTurnstile';s.async=true;s.defer=true;d.head.appendChild(s)}
+  var s=d.createElement('script');s.src=TS_BETIK+'smcTurnstile';s.async=true;s.defer=true;d.head.appendChild(s)} /* lint-izin: Turnstile, Cloudflare'in kendi betiği; CSP script-src'de izinli, kural istisnası kit-izinli.json'da (onay 09.12) */
 function tsAl(){if(!TS)return Promise.resolve('');tsYukle();if(tsTok){var t=tsTok;tsTok='';return Promise.resolve(t)}return new Promise(function(ok){var bitti=false;function f(t){if(bitti)return;bitti=true;tsTok='';ok(t||'')}tsBek.push(f);setTimeout(function(){f('')},10000)})}
 function tsSifirla(){tsTok='';if(tsId!=null&&window.turnstile)try{turnstile.reset(tsId)}catch(e){}}
 

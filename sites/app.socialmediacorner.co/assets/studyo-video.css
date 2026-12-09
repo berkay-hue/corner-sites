@@ -214,6 +214,10 @@ body[data-studyo="video"] #icerik #d-sonuc>.not:empty{display:none}
   body[data-studyo="video"] #icerik #studyo-medya>.st-arac{position:sticky;bottom:calc(16px + var(--cerez-h,0px));z-index:var(--ck-z-yuzen);display:flex;flex-wrap:nowrap;gap:var(--s1b);width:fit-content;max-width:calc(100% - 2 * var(--st-kenar));margin:var(--s4) auto var(--s5);padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
   body[data-studyo="video"] #icerik #studyo-medya>.st-arac .btn{flex:none}
 }
+/* onay 09.12 (E2): dar ekranda kopyala araçları panelin altında, panel kenarıyla hizalı akışta durur */
+@media (max-width:768px){
+  body[data-studyo="video"] #icerik #studyo-medya>.st-arac{margin:var(--s2) var(--st-kenar) var(--s4)}
+}
 
 /* ---------- 8 · hareket + zorlanmış renkler ---------- */
 /* Faz 7 C3: dar ekranda oran kartı alt yazısı kırpılmaz, sarar; dokunmada simge düğme ≥ hedef */

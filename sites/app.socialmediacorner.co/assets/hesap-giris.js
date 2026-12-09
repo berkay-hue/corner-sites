@@ -32,6 +32,8 @@ if(dil==='en')C.en({"Ad en fazla 100 karakter olabilir.":"Name can be at most 10
 /* ---- Turnstile (kayıt): açık render; jeton tek kullanımlık, her başarısız denemeden sonra sıfırlanır ---- */
 var TS=(function(){var m=d.querySelector('meta[name="turnstile-sitekey"]');return ((m&&m.getAttribute('content'))||'').trim()})();
 var tsId=null,tsTok='',tsHal='';
+/* Turnstile betik adresi tek yerde; alan adı kit-izinli.json alanlar'da (onay 09.12) */
+var TS_BETIK='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=';
 function tsHataYaz(tr){var h=$('#k-turnstile-hata');if(h)h.textContent=tr?t(tr):''}
 function tsSifirla(){tsTok='';if(tsId!==null&&window.turnstile){try{window.turnstile.reset(tsId)}catch(e){}}}
 function tsYuklenemedi(){tsHal='yok';tsTok='';tsHataYaz('Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyip yeniden dene.')}
@@ -47,7 +49,7 @@ function tsYukle(){
       tsHal='hazir';
     }catch(e){tsYuklenemedi()}
   };
-  var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=smcKayitTs';s.async=true;s.defer=true;
+  var s=d.createElement('script');s.src=TS_BETIK+'smcKayitTs';s.async=true;s.defer=true; /* lint-izin: Turnstile, Cloudflare'in kendi betiği; CSP script-src'de izinli, kural istisnası kit-izinli.json'da (onay 09.12) */
   s.onerror=tsYuklenemedi;d.head.appendChild(s);
 }
 /* odak: widget çizildiyse kutuya, çizilmediyse (kutu boş ve gizli) hata metnine */

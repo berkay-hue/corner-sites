@@ -408,7 +408,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f1','hesap-ayar.js':'f1','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f2','hesap-ayar.js':'f1','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},
@@ -897,13 +897,14 @@ function genelYukle(){
 }
 function genelCiz(bagOk){
   var k=kartBitir($('#gb-taslak')),son=liste.slice(0,5);
-  if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a','btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
+  if(!son.length){var bs=el('div','bos gb-bos');bs.appendChild(el('p',null,t('Henüz taslak yok.')));bs.appendChild(el('a',$('.gb-yeni')?'btn btn-cizgi':'btn btn-ana',t('İlk içeriğini oluştur'),{href:dil==='en'?'/en/':'/'}));k.appendChild(bs)}
   else{var ul=el('ul','gb-liste');son.forEach(function(x){var li=el('li','gb-satir'),a=el('a','gb-konu',x.konu||t('Başlıksız taslak'),{href:studyoHref(x)||yol('gecmis')});
     if(ORNEK&&x.konu)a.setAttribute('lang','tr');
     li.appendChild(a);var alt=el('span','gb-alt');alt.appendChild(el('span','rozet rozet-notr',padAd(x)));var tt=tarih(x.tarih);if(tt)alt.appendChild(el('span','ince',tt));li.appendChild(alt);ul.appendChild(li)});k.appendChild(ul)}
-  /* Faz 8: birincil hedef kartı (.mod--ana) taslak kartı; taslak varsa Tümünü gör birincil ipucu alır, yoksa İlk içeriğini oluştur (.btn-ana) */
+  /* Faz 8: birincil hedef kartı (.mod--ana) taslak kartı; taslak varsa Tümünü gör birincil ipucu alır, yoksa İlk içeriğini oluştur (.btn-ana; başlıkta .gb-yeni varsa .btn-cizgi — ekranda tek dolgulu birincil) */
   var gk=k.closest('.gb-kart');if(gk)gk.classList.add('mod--ana');
-  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){if(son.length)tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
+  /* onay 09.12 (madde 8): başlıkta Yeni içerik oluştur (.gb-yeni) varsa birincil odur; Tümünü gör ikincil bağlantı kalır */
+  var tg=gk&&gk.querySelector('.ck-kart__bas a.bag');if(tg){if(son.length&&!$('.gb-yeni'))tg.setAttribute('data-birincil','');else tg.removeAttribute('data-birincil')}
   var bk=kartBitir($('#gb-bag'));
   if(!bagOk){bk.appendChild(el('p','ince',t('Bağlantı durumu alınamadı.')))}
   else{var bu=el('ul','gb-liste');bagP.forEach(function(p){var b=bag[p]||{s:'hazir'},r=ROZET[b.s]||ROZET.hazir,li=el('li','gb-satir gb-bag');

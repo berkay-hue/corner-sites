@@ -1,10 +1,12 @@
 (function(){var r=document.documentElement;r.classList.add('js');
+/* LCP: çerez bandı body sonunda statik HTML ([data-ckb-statik], CSS ile gizli). Tercih (smc-cerez) yoksa html.ckb-ilk → boot.css bandı ilk karede çizer; panel.js bandı devralır, kapatınca sınıfı kaldırır */
+try{var ck=localStorage.getItem('smc-cerez');if(ck!=='all'&&ck!=='ess')r.classList.add('ckb-ilk')}catch(e){r.classList.add('ckb-ilk')}
 /* tema (ck_tema) ve daraltılmış ray (smc-ray → html[data-menu="dar"]) kaydı kit tema-boot.js'te, ilk boyamadan önce */
 /* ?tema=koyu|acik (ya da #tema=…) kaydetmeden uygulanır; dark/light da geçer */
 var m=/[?&#]tema=(koyu|acik|dark|light)(?![\w-])/.exec(location.search+location.hash);if(m&&window.ckTema)ckTema.uygula(m[1]==='koyu'||m[1]==='dark'?'koyu':'acik');
 /* A11-2: ortak panel davranışı (logo, hamburger, Corner Group bandı) — tek kez */
 /* Faz 9: panel.js artık <body>'nin ilk çocuğu (ayrıştırıcıyı bekleten, bant ilk karede); burada yalnız DOMContentLoaded yedeği: sayfa yüklemediyse ekle */
-var ek=function(){if(!window.__smcPanel&&!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f17';(document.head||r).appendChild(s)}}; /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
+var ek=function(){if(!window.__smcPanel&&!document.querySelector('script[src^="/assets/panel.js"]')){var s=document.createElement('script');s.src='/assets/panel.js?v=f18';(document.head||r).appendChild(s)}}; /* lint-izin: yalnız yerel panel betiği, sayfa kendisi yüklemediyse */
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ek);else ek();})();
 /* B-1 yoğunluk: html[data-yogunluk="sik"] (smc_yogunluk); ?yogunluk=sik|rahat (ya da #yogunluk=…) kaydetmeden uygulanır; sekmeler arası eşitlenir */
 (function(){var K='smc_yogunluk',d=document.documentElement;

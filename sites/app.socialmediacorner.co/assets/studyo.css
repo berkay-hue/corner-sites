@@ -33,7 +33,7 @@ a:hover{color:var(--ink)}
    --kb-ic      ray ikonunun ve logonun sol hizası (ray iç boşluğu 8 + satır iç boşluğu 12)
    --st-kenar   içeriğin ve üst çubuğun yan boşluğu (24 / 16)
    --st-icerik-max · -orta · -dar   içerik en üst sınırları; sayfalar sabit sayı yerine bunları kullanır */
-@media (min-width:1280px){html[data-menu="dar"]{--kb-ray:var(--rail-dar)}}
+/* html[data-menu="dar"] --kb-ray kuralı kit/alias/alias-smc.css'teki kabuk değişkenlerinin yanına taşındı (onay 09.12 #14). */
 
 /* ---- üst çubuk (48px) ----
    .st-ust.ck-ust > .st-ust-marka.ck-ust__marka (ray genişliğinde gri marka hücresi) + .st-ust-orta (ray düğmesi) + .st-ust-sag (hak · hesap menüsü; Teklif al ve dil menüde, kırıntı yok).
