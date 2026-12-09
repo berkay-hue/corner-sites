@@ -74,16 +74,16 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "f18", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f16", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
-    "studyo-blog.js": "f12", "studyo-linkedin.js": "f15", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "f13", "studyo-linkedin.js": "f16", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f21", "ust-hesap.js": "f18", "studyo-hesap.css": "f15",
-    "panel.css": "f18", "studyo-kuyruk.css": "f17", "studyo-linkedin.css": "f12", "theme.js": "f18", "smc-admin.css": "f14",
-    "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f16", "chatbot.css": "f14", "cms.js": "f14", "seo-analiz.js": "f16",
+    "panel.css": "f18", "studyo-kuyruk.css": "f17", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f14",
+    "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f16", "chatbot.css": "f14", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f17", "studyo-video.css": "f20", "studyo-gorsel.css": "f13", "smc-admin.js": "a30", "smc-app.css": "f5",
-    "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f13",
+    "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f2", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f3", "studyo-kuyruk-ornek.js": "f2",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
-    "studyo-kurgu-yayin.js": "f4",
+    "studyo-kurgu-yayin.js": "f4", "studyo-linkedin-yayin.js": "f1", "studyo-blog-yayin.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -106,6 +106,16 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-kurgu.js"], 4);
   /* Video "Yayınla / Paylaş" kartı yalnız video sayfalarında (TR + en), kurgudan sonra */
   assert.equal(sayi["studyo-kurgu-yayin.js"], 2);
+  /* LinkedIn ve Blog "Yayınla / Paylaş" kartları yalnız kendi sayfalarında (TR + en), ana betikten hemen sonra, defer */
+  assert.equal(sayi["studyo-linkedin-yayin.js"], 2);
+  assert.equal(sayi["studyo-blog-yayin.js"], 2);
+  assert.equal(sayi["studyo-blog.css"], 4);
+  for (const [f, ana, kart] of [["index.html", "studyo-linkedin.js", "studyo-linkedin-yayin.js"], ["en/index.html", "studyo-linkedin.js", "studyo-linkedin-yayin.js"],
+    ["blog.html", "studyo-blog.js", "studyo-blog-yayin.js"], ["en/blog.html", "studyo-blog.js", "studyo-blog-yayin.js"]]) {
+    const h = oku(f), a = h.indexOf(`/assets/${ana}?v=`), k = h.indexOf(`/assets/${kart}?v=`);
+    assert.ok(a > 0 && k > a, `${f}: ${kart} ${ana}'den sonra gelmeli`);
+    assert.match(h, new RegExp(`<script src="/assets/${kart.replace(/\./g, "\\.")}\\?v=[A-Za-z0-9]+" defer></script>`), `${f}: ${kart} defer değil`);
+  }
   assert.equal(sayi["studyo-motor.js"], 6);
   assert.equal(sayi["studyo-medya.js"], 4);
   assert.equal(sayi["smc-ses.js"], 12);

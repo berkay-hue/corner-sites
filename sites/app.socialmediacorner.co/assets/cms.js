@@ -1041,7 +1041,9 @@ function yakinOge(p){
   var zm=yakinZaman(p.publish_at),kip=p.mode==='publish'?L('doğrudan','directly'):L('taslak olarak','as a draft');
   ekle(li,ekle(el('div','cms-yazi-bas rw-b'),el('strong','cms-yazi-ad rw-t',hazir?(str(p.title)||L('(başlıksız)','(untitled)')):L('Hazırlanıyor…','Being written…')),el('span','rozet '+(hazir?'rozet-ok':'rozet-bilgi'),hazir?L('Hazır','Ready'):L('Yazılıyor','Being written'))));
   var dur=s&&s.state!=='aktif',gec=hazir&&!p.send_now&&zamanCoz(p.publish_at)&&zamanCoz(p.publish_at).getTime()<=Date.now();
-  li.appendChild(el('p','cms-yakin-zaman',hazir&&p.send_now?L('Sırada: birkaç dakika içinde '+kip+' yayınlanacak','Queued: goes out '+kip+' within a few minutes')
+  /* elle planlanan (stüdyodan saatli gönderim) send_now taşır ama saati ileride: planlı saati göster */
+  var ileri=hazir&&p.send_now&&zamanCoz(p.publish_at)&&zamanCoz(p.publish_at).getTime()>Date.now()+5*60e3;
+  li.appendChild(el('p','cms-yakin-zaman',hazir&&p.send_now&&!ileri?L('Sırada: birkaç dakika içinde '+kip+' yayınlanacak','Queued: goes out '+kip+' within a few minutes')
     :dur&&gec?L('Yayın saati geçti. Site duraklatıldığı için bekliyor; devam ettirince sıradaki boş güne kaydırılır.','Its time has passed. It’s waiting because the site is paused; when you resume, it moves to the next free day.')
     :L(zm+' '+kip+' yayınlanacak','Goes out '+zm+' '+kip)));
   if(s)li.appendChild(el('p','ince',str(s.label||sitePlat(s))));
