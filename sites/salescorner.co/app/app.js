@@ -5,8 +5,9 @@
 //   (modül yokken "" ya da iskelet döndürür). Taşınanlar (T18): ekip, odeme, paylas (+ önceki turlarda fiyatlar, hesap, rakip, sekans,
 //   seo, briefing, fireflies, takip, yonetim, ozel, palet). Sıradaki adaylar, sırayla: 1) renderJob + poll/startSync iş sonucu çizimi
 //   (~140 satır) → m/is.js, yalnız araç rotalarında yüklenir (ekip/paylas renderJob çağırır: MOD_BAG'e is eklenir); 2) errorPage ve yetki yok ekranı (~45) → ilk hatada yüklenir, modül
-//   yükleme hatası ekranı çekirdekte kalır; 3) authLayout/pageGiris/pageKayit/pageYeniSifre (~160) yalnız oturumsuz açılış LCP'si
-//   ölçülerek (giriş ekranı ilk boyamadadır; import() beklemesi LCP'yi geciktirirse taşınmaz). Genel bakış (pagePanel) çekirdekte kalır: LCP yolu.
+//   yükleme hatası ekranı çekirdekte kalır; 3) authLayout/pageGiris/pageKayit/pageSifre/pageYeniSifre → m/giris.js (Tur 35 A13, yapıldı: oturumsuz
+//   açılışta getSession ile paralel iner). Çekirdekte kalanlar ve nedeni: errorPage (ağ yokken çizilen ekran; ağ isteyen modüle taşınırsa tam
+//   gerektiği anda açılmaz), hataMetni (her hata yolunda eşzamanlı), palKabuk (Ara/⌘K'de kutu modülden önce anında açılır, INP). Genel bakış (pagePanel) çekirdekte kalır: LCP yolu.
 //   Her taşımada: node --check, gorev.mjs 20/20, ilgili rota 1440/390 konsol 0, LCP medyanı gerilemez.
 import { createClient } from "/_a/vendor/supabase-js-2.49.4.js";
 
@@ -105,8 +106,18 @@ const AD_EK = { panel: "Genel bakış", ozel: "Özel Çözümler", klasor: "Klas
   denemeBitti: "Deneme bitti" };
 // T13 P2: araç başına tek ad (MODS.ad); menü, h1, kırıntı, sekme başlığı, sonuç başlığı ve paylaşım başlığı yalnız mad(k)'dan okunur.
 const mad = k => MOD[k]?.ad || AD_EK[k] || "";
-// T16 P3: sunucudaki eski kayıt başlıkları ("Rakip takip özeti …") araç adıyla gösterilir (K6 tek ad); kayıt değişmez
-const kAd = (m, b) => { b = String(b || ""); return m === "takip" ? b.replace(/^Rakip tak(?:ip|ibi)(?=[\s:—-]|$)/i, mad("takip")) : b; };
+// T16 P3: sunucudaki eski kayıt başlıkları ("Rakip takip özeti …") araç adıyla gösterilir (K6 tek ad); kayıt değişmez.
+// Tur 35 A9: kayıt adı her yerde (Son çalışmalar, Klasör, Paylaşılanlar) tek kalıp: konu ("Firma · 3 rakip", "Firma"); araç adı satırın alt bilgisinde.
+// Klasör/paylaşım başlığındaki "Araç adı — " öneki ve eski biçimler ("— 3 rakip karşılaştırması", "sekansı (6 adım)", "— Satış Sekansı") sadeleşir.
+const kAd = (m, b) => {
+  b = String(b || "").replace(/\s+/g, " ").trim();
+  if (m === "takip") return b.replace(/^Rakip tak(?:ip|ibi)(?=[\s:—-]|$)/i, mad("takip"));
+  const on = mad(m).toLocaleLowerCase("tr"), r = on && b.toLocaleLowerCase("tr").startsWith(on + " ") ? b.slice(on.length).replace(/^\s*[—–·:-]\s*/, "") : "";
+  if (r) b = r;
+  if (m === "rakip") b = b.replace(/\s*[—–·-]\s*(\d+) rakip(?: karşılaştırması)?$/i, " · $1 rakip");
+  else if (m === "sekans") b = b.replace(/\s*(?:[—–·-]\s*)?(?:satış |mesaj )?sekans(?:ı)?(?: \(\d+ adım\))?$/i, "") || b;
+  return b;
+};
 // T14 P2: "Panele git" yerine kök sayfanın menüdeki adı (ek uyumu gerektirmeyen kalıp)
 const panelGit = () => `${esc(mad("panel"))} sayfasına git`;
 // Plan adı sunucudan gelir; "ozel" planı panelde menüdeki adla gösterilir (sunucu adı değişmez).
@@ -118,7 +129,8 @@ const GRUP = { pazar: "Pazar ve rakipler", gorusme: "Satış görüşmeleri" };
 // T14 P2: menü bilgi mimarisi — araç grupları, ardından hizmet, hesap ve (yalnız yöneticide) yönetici grubu; her grup başlıklı.
 // T16 P3: Hizmetler grubu kalktı; Özel Çözümler hesap grubunda. T33 U1/U2: ilk grup başlıklı, Yönetim yalnız yöneticide ayrı "Yönetici" grubunda
 const NAV_H = { calisma: "Çalışma alanı", ...GRUP, hesap: "Hesap ve hizmetler" }; // Tur 34 A6: tek öğeli "Yönetici" grubu kalktı; Yönetim hesap grubunda (2–8 kuralı)
-const navGrupH = g => `<div class="nav-h">${esc(NAV_H[g])}</div>`;
+// Tur 35 A8: yönetici menüsünde hesap grubu Yönetim'i de taşır → "Hesap ve yönetim" (menü, dar menü ve palet aynı adla)
+const navGrupH = (g, admin) => `<div class="nav-h">${esc(g === "hesap" && admin ? "Hesap ve yönetim" : NAV_H[g])}</div>`;
 const STEPS = {
   rakip: ["Siteler taranıyor", "Rakipler analiz ediliyor", "Karşılaştırma yapılıyor", "Sunum hazırlanıyor"],
   sekans: ["Kaynak inceleniyor", "Alıcı profili çıkarılıyor", "Cold call senaryosu yazılıyor", "LinkedIn mesajları yazılıyor", "Sunum hazırlanıyor"],
@@ -280,13 +292,21 @@ const odakKayip = (kap, ae = document.activeElement) => !ae || ae === document.b
 let ODAK_IZIN = false;
 for (const t of ["pointerdown", "keydown"]) document.addEventListener(t, () => (ODAK_IZIN = true), { capture: true, passive: true });
 addEventListener("hashchange", () => (ODAK_IZIN = true));
+// Tur 35 A4: hata kutusunda (.hk) tek odak kuralı — ilk hatada da "Tekrar dene" sonrasında da aynı: 401'de "Yeniden giriş yap",
+// yoksa "Tekrar dene", o da yoksa kutu başlığı (.hk-t). Modüller C.kutuOdak ile aynı kuralı kullanır.
+const kutuAdaylar = hk => [hk.querySelector(".hk-a [data-logout]"), [...hk.querySelectorAll(".hk-a button:not([data-logout])")].find(b => /Tekrar dene/.test(b.textContent)), hk.querySelector(".hk-t")].filter(Boolean);
+function kutuOdak(x) {
+  const el = typeof x === "string" ? document.querySelector(x) : x, hk = el && el.isConnected ? el.closest(".hk") || el.querySelector(".hk") : null;
+  return hk ? odakVer(kutuAdaylar(hk), false) : null;
+}
+// o.ilk === false: ilk açılışta (kullanıcı henüz bir şey yapmadan) odak taşınmaz — ilk Tab "İçeriğe geç" (Tur 35 A2: yetki yok ekranı)
 function hataOdak(kap, sec = ".hk-t, h2", o = {}) {
-  const ae = document.activeElement; // Tur 34 A3: ilk açılışta da yükleme hatası başlığa (yalnız odak BODY iken; kullanıcı bir şey yaptıysa eski kural)
-  if ((!ODAK_IZIN && ae && ae !== document.body) || (yenileOdak && Date.now() - yenileOdak.t < 15000)) return null;
+  const ae = document.activeElement; // Tur 34 A3: ilk açılışta da yükleme hatası kutuya (yalnız odak BODY iken; kullanıcı bir şey yaptıysa eski kural)
+  if ((!ODAK_IZIN && ((ae && ae !== document.body) || o.ilk === false)) || (yenileOdak && Date.now() - yenileOdak.t < 15000)) return null;
   if (!odakKayip(null, ae) || (o.ikincil && ae && ae.matches("#bar-t, main.main"))) return null;
   const k = typeof kap === "string" ? document.querySelector(kap) : kap;
   const h = k && k.isConnected ? (k.matches(sec) ? k : k.querySelector(sec)) : null;
-  return h ? odakVer([h], false) : null;
+  return h ? (h.closest(".hk") ? kutuOdak(h) : odakVer([h], false)) : null;
 }
 function hataBildir(e, o = {}) {
   const h = typeof e === "string" ? { t: e, kod: "", tekrar: true } : hataMetni(e, o.yedek);
@@ -811,7 +831,7 @@ function izinYok(n) {
     <p>${esc(mad(n) || "Bu sayfa")} yalnız Sales Corner yöneticilerine açık. Hesabınızın verileri ve araçlarınız etkilenmedi; Genel bakış'tan devam edebilirsiniz.</p>
     <div class="iy-a"><a class="btn ${S.ben?.aktif || S.ben?.ekip_uye ? "btn-p" : "btn-g"}" href="#/panel">Genel bakış'a dön</a></div></section>`);
   srDuyur("Bu sayfayı görme yetkiniz yok.");
-  hataOdak(".izin-yok", "#iy-t"); // Tur 32 A2: rota başlığından (ya da BODY'den) yetki yok başlığına
+  hataOdak(".izin-yok", "#iy-t", { ilk: false }); // Tur 32 A2: rota başlığından yetki yok başlığına; Tur 35 A2: doğrudan açılışta odak yerinde (ilk Tab "İçeriğe geç")
 }
 const TITLES = { giris: "Giriş", kayit: "Kayıt ol", sifre: "Şifre sıfırlama", "yeni-sifre": "Yeni şifre", panel: "Genel bakış", ...Object.fromEntries(MODS.map(m => [m.k, mad(m.k)])), fiyatlar: mad("fiyatlar"), hesap: mad("hesap"), admin: mad("admin"), ozel: mad("ozel"), davet: mad("davet"), klasor: mad("klasor") };
 // Üst bardaki sayfa adı (tek h1). Klasör adı ekibe göre değişir.
@@ -922,6 +942,10 @@ new MutationObserver(() => {
   const hedef = tam || (bizde && !p.yedek ? null : adaylar.find(x => !x.disabled));
   if (hedef) { p.odak = hedef; p.yedek = false; p.tam = !!tam; hedef.focus({ preventScroll: true }); return; }
   if (!bos || adaylar.length) return; // başlıkta bekliyor ya da düğme hâlâ meşgul
+  // Tur 35 A4: yeniden denenen istek yine hata verdiyse ve kutuda aynı düğme yoksa (ör. bu kez 401) odak kutunun eylemine (tek kural)
+  const hk = $app.querySelector("main .hk .hk-a [data-logout]")?.closest(".hk") || $app.querySelector("main .hk");
+  const ke = hk && odakVer(kutuAdaylar(hk), false);
+  if (ke) { p.odak = ke; p.yedek = false; p.tam = true; return; }
   const el = document.getElementById("bar-t") || $app.querySelector("main.main");
   if (el) { p.odak = el; p.yedek = true; el.focus({ preventScroll: true }); }
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
@@ -987,170 +1011,15 @@ function palKapat(...a) { if (M.palet) return M.palet.palKapat(...a); const d = 
 window.addEventListener("sc-menu", darEsitle);
 // Giriş sol sütunu: panelin süs amaçlı küçük önizlemesi (yalnız CSS/HTML). Ad ve sayı yok: menü adları mad()'den,
 // içerik iskelet çubukları; ekran okuyucudan gizli, tıklanmaz.
-const artOnizleme = () => `<div class="art-onz" aria-hidden="true">
-  <div class="onz-s"><i class="onz-lg"></i>${MODS.map((m, i) => `<span class="onz-n${i ? "" : " on"}">${ic(m.ik, 16)}<em>${esc(mad(m.k))}</em></span>`).join("")}</div>
-  <div class="onz-m"><div class="onz-t"><b>${esc(mad("rakip"))}</b><i></i></div><div class="onz-k"><i></i><i></i><i></i></div><div class="onz-r"><i></i><i></i><i></i><i></i></div></div>
-</div>`;
-function authLayout(inner) {
-  htmlYaz($app, `<div class="auth">
-  <aside class="auth-art">
-    <a class="brand" href="${SITE}/">${logo()}</a>
-    <div class="art-b">
-      <p class="art-t">Satışın ağır işini yapay zekâya bırakın.</p>
-      <p class="lead">${["rakip", "sekans", "seo", "briefing", "fireflies"].map(k => esc(mad(k))).join(", ")} ve haftalık ${esc(mad("takip"))} tek panelde.</p>
-      <ul class="auth-mods" aria-label="Paneldeki araçlar">${MODS.map(m => `<li class="card mod mini"><span class="mi" aria-hidden="true">${ic(m.ik, 20)}</span><b>${esc(mad(m.k))}</b><p><span>${esc(m.kisa)}</span></p></li>`).join("")}</ul>
-      ${artOnizleme()}
-    </div>
-    <small>© ${new Date().getFullYear()} Sales Corner · <a href="${SITE}/kvkk">KVKK</a> · <a href="${SITE}/gizlilik-politikasi">Gizlilik</a> · <a href="${SITE}/cerez-politikasi">Çerez Politikası</a></small>
-  </aside>
-  <main class="auth-main"><div class="auth-card">
-    <a class="brand" href="${SITE}/">${logo()}</a>
-    <p class="auth-lead">Satışın ağır işini yapay zekâya bırakın.</p>
-    <ul class="auth-pills" aria-label="Paneldeki araçlar">${MODS.map(m => `<li>${ic(m.ik, 16)}<span>${esc(mad(m.k))}</span></li>`).join("")}</ul>
-    ${inner}
-    <p class="auth-legal"><a href="${SITE}/kvkk">KVKK</a> · <a href="${SITE}/gizlilik-politikasi">Gizlilik</a> · <a href="${SITE}/cerez-politikasi">Çerez Politikası</a></p>
-  </div></main>
-</div>`);
-}
-const tabs = on => `<nav class="tabs" aria-label="Giriş ya da kayıt"><button type="button"${on === "giris" ? ' aria-current="page"' : ""} data-go="giris">Giriş yap</button><button type="button"${on === "kayit" ? ' aria-current="page"' : ""} data-go="kayit">Ücretsiz dene</button></nav>`;
+// Tur 35 A13: giriş/kayıt/şifre ekranları (authLayout, pageGiris, pageKayit, pageSifre, pageYeniSifre) m/giris.js'te; oturumlu açılışta inmez.
+// Oturumsuz açılışta dosya oturum isteğiyle paralel iner ve ilk çizimden önce beklenir (Başlangıç); çıkışta signOut ile birlikte beklenir. Hesabım da pwField/redirectTo kullanır: çekirdekte.
 const pwField = (id, label, ac, extra = "", ipucu = "") => `<div class="f"><label for="${id}">${label}</label><div class="pw"><input class="in" id="${id}" type="password" autocomplete="${ac}" required ${extra}${ipucu ? ` aria-describedby="${id}-h"` : ""}><button type="button" data-eye="${id}" aria-label="Şifreyi göster">Göster</button></div>${ipucu ? `<p class="hint" id="${id}-h">${ipucu}</p>` : ""}</div>`;
 const redirectTo = () => location.origin + location.pathname;
-const davetNot = t => (davetBekleyen() ? `<div class="trial-note">${ic("mail", 16)}<span>${t}</span></div>` : "");
-
-function pageGiris() {
-  authLayout(`<h1>Tekrar hoş geldiniz</h1><p class="sub">Hesabınıza giriş yapın.</p>${tabs("giris")}
-  ${davetNot("Ekip davetiniz hazır. Davetin geldiği e-posta adresiyle giriş yapın; hesabınız yoksa “Ücretsiz dene” ile kayıt olun.")}
-  <div id="m">${S.authErr ? msg("err", esc(trErr(S.authErr))) : ""}</div>
-  <form id="f" data-sk-noform>
-    <div class="f"><label for="em">E-posta</label><input class="in" id="em" type="email" autocomplete="email" required></div>
-    <div class="f"><div class="row"><label for="pw">Şifre</label><button type="button" class="linkbtn" data-go="sifre">Şifremi unuttum</button></div>
-      <div class="pw"><input class="in" id="pw" type="password" autocomplete="current-password" required><button type="button" data-eye="pw" aria-label="Şifreyi göster">Göster</button></div></div>
-    <button class="btn btn-p btn-w" type="submit">Giriş yap</button>
-  </form>`);
-  S.authErr = "";
-  const f = document.getElementById("f");
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const btn = f.querySelector("[type=submit]"), email = f.em.value.trim();
-    busy(btn, true, "Giriş yapılıyor…"); setMsg("m");
-    const { data, error } = await sb.auth.signInWithPassword({ email, password: f.pw.value });
-    if (error) {
-      busy(btn, false);
-      const t = trErr(error);
-      setMsg("m", "err", esc(t) + (/doğrulanmadı/.test(t) ? ` <button type="button" class="linkbtn" id="rs">Doğrulama e-postasını tekrar gönder</button>` : ""));
-      const rs = document.getElementById("rs");
-      if (rs) rs.onclick = () => resend(email);
-      return;
-    }
-    S.session = data.session;
-    await loadBen();
-    go(sonraki());
-  };
-}
-async function resend(email) {
-  const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo() } });
-  setMsg("m", error ? "err" : "ok", esc(error ? trErr(error) : "Doğrulama e-postası tekrar gönderildi. Gelen kutunuzu (ve spam klasörünü) kontrol edin."));
-}
-// Rakip Analizi denemede yoksa hangi planda açıldığı plan verisinden (sabit plan adı yok)
-function rakipYokNot() {
-  const ilk = (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && Number((p.kota || {}).rakip));
-  return `${mad("rakip")} deneme planında yok${ilk ? `; ${ilk.ad} ve üstü planlarda açılır` : ""}.`;
-}
 // Kilitli araç için "X ve üstü planlarda açılır": plan listesindeki ilk kotalı (deneme dışı) plan; uydurma yok
 function acilisPlan(k) {
   const ilk = (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && Number((p.kota || {})[k]));
   return ilk ? `${ilk.ad} ve üstü planlarda açılır` : "";
 }
-function denemeOzet() {
-  const deneme = (S.planlar || PLAN_FALLBACK).find(p => p.kod === "deneme") || PLAN_FALLBACK[0];
-  const q = deneme.kota || {};
-  const acik = MODS.filter(m => q[m.k]).map(m => m.k === "takip" ? `${q[m.k]} firma için ${kucuk(mad(m.k))}` : `${q[m.k]} ${kucuk(mad(m.k))}`);
-  return `Denemede: ${acik.join(", ")}.${q.rakip ? "" : " " + rakipYokNot()}`;
-}
-async function pageKayit() {
-  authLayout(`<h1>14 gün ücretsiz deneyin</h1><p class="sub">Kredi kartı gerekmez. Dakikalar içinde ilk analizinizi alın.</p>${tabs("kayit")}
-  ${davetNot("Ekip davetiniz hazır. Davetin geldiği e-posta adresiyle kayıt olun; hesabınız varsa “Giriş yap” sekmesinden girin.")}
-  <div class="trial-note">${ic("gift", 16)}<span id="trial-ozet">${esc(denemeOzet())}</span></div>
-  <div id="m"></div>
-  <form id="f" data-sk-noform>
-    <div class="grid2">
-      <div class="f"><label for="ad">Ad soyad</label><input class="in" id="ad" autocomplete="name" required maxlength="120"></div>
-      <div class="f"><label for="sr">Şirket</label><input class="in" id="sr" autocomplete="organization" maxlength="160"></div>
-    </div>
-    <div class="f"><label for="em">İş e-postası</label><input class="in" id="em" type="email" autocomplete="email" required></div>
-    ${pwField("pw", "Şifre", "new-password", 'minlength="8"', "En az 8 karakter")}
-    <div class="f"><label class="chk"><input type="checkbox" id="ok" required><span><a href="${SITE}/kullanim-kosullari" target="_blank" rel="noopener">Kullanım koşullarını</a> ve <a href="${SITE}/hizmet-sartlari" target="_blank" rel="noopener">Hizmet Şartları</a>'nı kabul ediyorum. <a href="${SITE}/kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a> okudum.</span></label></div>
-    <button class="btn btn-p btn-w" type="submit">Ücretsiz hesap oluştur</button>
-  </form>`);
-  const f = document.getElementById("f");
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const btn = f.querySelector("[type=submit]"), email = f.em.value.trim();
-    if (f.pw.value.length < 8) return setMsg("m", "err", "Şifre en az 8 karakter olmalı.");
-    busy(btn, true, "Hesap oluşturuluyor…"); setMsg("m");
-    const { data, error } = await sb.auth.signUp({ email, password: f.pw.value, options: { emailRedirectTo: redirectTo(), data: { ad: f.ad.value.trim(), sirket: f.sr.value.trim() } } });
-    busy(btn, false);
-    if (error) return setMsg("m", "err", esc(trErr(error)));
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
-      return setMsg("m", "err", "Bu e-posta ile zaten bir hesap var. <button type=\"button\" class=\"linkbtn\" data-go=\"giris\">Giriş yapın</button> ya da şifrenizi sıfırlayın.");
-    if (data.session) {
-      S.session = data.session;
-      await loadBen();
-      if (S.ben && (f.ad.value.trim() || f.sr.value.trim())) { try { S.ben = await rpc("app_profil", { p_ad: f.ad.value.trim(), p_sirket: f.sr.value.trim() }); } catch {} }
-      return go(sonraki());
-    }
-    f.hidden = true;
-    setMsg("m", "ok", `<div><b>Neredeyse hazır!</b><br><b>${esc(email)}</b> adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayınca paneliniz açılır.<br><button type="button" class="linkbtn" id="rs">E-posta gelmedi mi? Tekrar gönder</button></div>`);
-    document.getElementById("rs").onclick = () => resend(email);
-  };
-  if (!S.planlar) loadPlanlar().then(() => { const o = document.getElementById("trial-ozet"); if (o) o.textContent = denemeOzet(); });
-}
-function pageSifre() {
-  authLayout(`<h1>Şifrenizi sıfırlayın</h1><p class="sub">E-posta adresinizi girin, size bir sıfırlama bağlantısı gönderelim.</p>
-  <div id="m"></div>
-  <form id="f" data-sk-noform>
-    <div class="f"><label for="em">E-posta</label><input class="in" id="em" type="email" autocomplete="email" required></div>
-    <button class="btn btn-p btn-w" type="submit">Sıfırlama bağlantısı gönder</button>
-  </form>
-  <p class="auth-back"><button type="button" class="linkbtn" data-go="giris">← Girişe dön</button></p>`);
-  const f = document.getElementById("f");
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const btn = f.querySelector("[type=submit]");
-    busy(btn, true, "Gönderiliyor…");
-    const { error } = await sb.auth.resetPasswordForEmail(f.em.value.trim(), { redirectTo: redirectTo() });
-    busy(btn, false);
-    // Hesap varlığını sızdırmamak için "kullanıcı yok" türü hatalar başarı gibi gösterilir; ağ/5xx/SMTP/rate-limit hataları gösterilir, form açık kalır.
-    if (error && !/not.?found|no user|(does not|doesn't) exist/i.test(hataIleti(error))) return setMsg("m", "err", esc(trErr(error)));
-    f.hidden = true;
-    setMsg("m", "ok", "Bu adresle kayıtlı bir hesap varsa sıfırlama bağlantısı birkaç dakika içinde gelecek. Spam klasörünü de kontrol edin.");
-  };
-}
-function pageYeniSifre() {
-  authLayout(`<h1>Yeni şifre belirleyin</h1><p class="sub">Hesabınız için yeni bir şifre seçin.</p>
-  <div id="m"></div>
-  <form id="f" data-sk-noform>
-    ${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"', "En az 8 karakter")}
-    ${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}
-    <button class="btn btn-p btn-w" type="submit">Şifreyi kaydet</button>
-  </form>`);
-  const f = document.getElementById("f");
-  f.onsubmit = async e => {
-    e.preventDefault();
-    if (f.p1.value.length < 8) return setMsg("m", "err", "Şifre en az 8 karakter olmalı.");
-    if (f.p1.value !== f.p2.value) return setMsg("m", "err", "Şifreler aynı değil.");
-    const btn = f.querySelector("[type=submit]");
-    busy(btn, true, "Kaydediliyor…");
-    const { error } = await sb.auth.updateUser({ password: f.p1.value });
-    busy(btn, false);
-    if (error) return setMsg("m", "err", esc(trErr(error)));
-    S.recovery = false;
-    await loadBen();
-    toast("Şifreniz güncellendi ✓");
-    go(sonraki());
-  };
-}
-
 // ---------- Uygulama kabuğu ----------
 const ICON_LOCK = ic("lock", 16);
 // ph() çağrısının üst bar için bıraktığı eylem; shell() okur ve sıfırlar
@@ -1174,11 +1043,15 @@ function cekmece(ac, escIle) {
   const sh = document.getElementById("shell");
   if (!sh) return;
   const acikti = sh.classList.contains("open"), btn = sh.querySelector(".bar-l [data-menu]");
+  // Tur 35 P1 (Esc INP): kapanışta üst barın inert'i ve odak sınıf değişiminden ÖNCE; focus() geçersiz stil varken tüm kabuğun
+  // zorunlu stil hesabını yapıyordu (iz: 245 ms). Şimdi yalnız üst bar yeniden hesaplanır; görünen sonuç aynı (odak menü düğmesinde).
+  if (!ac) { for (const el of sh.querySelectorAll(".skip, .top")) el.removeAttribute("inert"); if (acikti) btn?.focus({ preventScroll: true }); }
   sh.classList.toggle("open", ac);
   btn?.setAttribute("aria-expanded", String(ac));
-  // Klavyeyle açıldıysa odak ilk menü öğesine; fare/dokunmayla açıldıysa çekmecenin kendisine (görünür halka yok)
+  // Klavyeyle açıldıysa odak bulunulan sayfanın menü öğesine; fare/dokunmayla açıldıysa çekmecenin kendisine (görünür halka yok)
   const arka = () => { for (const el of sh.querySelectorAll(".skip, .top, .main")) el.toggleAttribute("inert", ac); }; // Tur 34 A5: "İçeriğe geç" de
-  const icOdak = k => (k ? sh.querySelector(".nav a") : sh.querySelector("#side"))?.focus({ preventScroll: true });
+  // Tur 35 A1: klavyeyle açılınca odak bulunulan sayfanın bağlantısında (yoksa ilk bağlantı); menü kısa ekranda kayıyorsa bağlantı görünür alana gelir
+  const icOdak = k => { const el = k ? sh.querySelector('.nav a[aria-current="page"]') || sh.querySelector(".nav a") : sh.querySelector("#side"); el?.focus({ preventScroll: true }); if (k && el) el.scrollIntoView({ block: "nearest" }); };
   if (ac && !acikti) {
     // T17 P1 (INP): açılışta yalnız sınıf + aria aynı karede; inert (içerik alt ağacında stil yeniden hesabı) ve odak
     // ilk boyamadan sonraki göreve kalır. Bu arada kapandıysa ya da kabuk yeniden çizildiyse hiçbir şey yapılmaz.
@@ -1192,8 +1065,6 @@ function cekmece(ac, escIle) {
   if (ac) { arka(); icOdak(CEK_KLAVYE); return; }
   // T28 P2 (Esc INP): Esc'de sınıf + aria + üst barın inert'i aynı karede (menü düğmesi üst barda; odak ona döner);
   // içerik alt ağacının inert'i (geniş stil yeniden hesabı) ilk boyamadan sonraki göreve kalır. Bu arada yeniden açıldıysa dokunulmaz.
-  for (const el of sh.querySelectorAll(".skip, .top")) el.removeAttribute("inert");
-  if (acikti) btn?.focus({ preventScroll: true }); // T30: düğme yapışkan üst barda; kaydırma hesabı (zorunlu yerleşim) yok
   const ana = sh.querySelector(".main");
   if (!ana?.hasAttribute("inert")) return;
   // T29 B11 (kök neden): ertelenmiş kaldırma her kapanışa uygulanıyordu. Scrim/✕/menü bağlantısı/İçeriğe geç/palet ile kapanıp hemen
@@ -1201,7 +1072,7 @@ function cekmece(ac, escIle) {
   // Erteleme yalnız Esc'de kalır (odak eşzamanlı olarak üst bardaki menü düğmesinde; aynı karede içerik odağı istenmez); diğer her kapanışta eşzamanlı.
   if (!escIle) { ana.removeAttribute("inert"); return; }
   const kaldir = () => { if (!sh.classList.contains("open")) ana.removeAttribute("inert"); };
-  requestAnimationFrame(() => setTimeout(kaldir));
+  requestAnimationFrame(() => setTimeout(kaldir)); // Tur 35 4c (requestIdleCallback) denendi: A/B'de Esc medyanı 72→88, geri alındı
   setTimeout(kaldir, 100); // kare üretilmeyen anda (kısılmış sekme) rAF gecikse de takılı kalmaz
 }
 // Plan adı ve durum satırı (menü, plan kutusu ve Genel bakış selamlaması aynı metni kullanır)
@@ -1282,7 +1153,7 @@ function shell(content) {
       ${nav("klasor", klasorAd(), "folder")}
       ${grup("pazar")}
       ${grup("gorusme")}
-      ${navGrupH("hesap")}
+      ${navGrupH("hesap", b.admin)}
       ${nav("hesap", mad("hesap"), "user")}
       ${nav("fiyatlar", mad("fiyatlar"), "card")}
       ${nav("ozel", mad("ozel"), "zap", null, `${mad("ozel")}: size özel otomasyon ve entegrasyon`)}
@@ -1672,6 +1543,7 @@ const cekirdek = () => CEK || (CEK = {
   daysLeft,
   odakVer,
   hataOdak,
+  kutuOdak,
   durum,
   ekErr,
   ekipBolum,
@@ -1709,6 +1581,8 @@ const cekirdek = () => CEK || (CEK = {
   planCta,
   pwField,
   redirectTo,
+  sonraki,
+  hataIleti,
   render,
   rpc,
   safeUrl,
@@ -1783,11 +1657,15 @@ function modYukle(ad) {
 // Bağlantı (ya da Ara düğmesi) üzerine gelince veya klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
 const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim", klasor: "ekip", davet: "ekip" };
 const ISINAN = new Set();
-let ISIT_BEK = "";
+let ISIT_BEK = "", SON_UZERI = null, ISIT_BOS = null; // ISIT_BOS: son bakılan, bağlantı/palet/çıkış olmayan hedef (Tur 35 4e)
 function modIsit(e) {
-  const a = e.target.closest?.('a[href^="#/"]'), ad = a ? ROTA_MOD[a.getAttribute("href").slice(2)] : e.target.closest?.("[data-pal]") && "palet";
+  if (e.type === "pointerover") SON_UZERI = e.target; // Tur 35 P2: Esc ipucu denetimi belgeyi taramak yerine bu adaya bakar
+  if (e.target === ISIT_BOS) return; // Tur 35 4e: aynı boş hedefte closest() zincirini yeniden yürütme
+  const a = e.target.closest?.('a[href^="#/"]'), ad = a ? ROTA_MOD[a.getAttribute("href").slice(2)] : (e.target.closest?.("[data-pal]") ? "palet" : e.target.closest?.("[data-logout]") && "giris");
+  if (!ad) { ISIT_BOS = e.target; return; }
+  ISIT_BOS = null;
   // T30 (uzun görev): ön indirme etkileşim görevinde değil boşta başlar; aynı modül için tek bekleyen istek
-  if (!ad || ad === ISIT_BEK || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
+  if (ad === ISIT_BEK || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
   ISIT_BEK = ad;
   const f = () => { ISIT_BEK = ""; onIndir(ad); };
   if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 300 }); else setTimeout(f, 50);
@@ -1828,7 +1706,21 @@ function modSayfa(ad, fn, tekrar = false) {
     if (odakKayip()) odakVer(tekrar ? [b, t] : [t, b], true);
   });
 }
-const PAGES = { giris: pageGiris, kayit: pageKayit, sifre: pageSifre, "yeni-sifre": pageYeniSifre, panel: pagePanel, rakip: pageRakip, sekans: pageSekans, seo: pageSeo, briefing: pageBriefing, fireflies: pageFireflies, takip: pageTakip, fiyatlar: pageFiyatlar, hesap: pageHesap, admin: pageAdmin, ozel: pageOzel, davet: pageDavet, klasor: pageKlasor };
+// Tur 35 A13: oturumsuz ekranlar m/giris.js'te. Modül hazırsa eşzamanlı çizilir; değilse açılış ekranı kalır, yüklenince sayfa çizilir; yüklenemezse dostça hata + "Tekrar dene".
+function authSayfa(fn, tekrar = false) {
+  if (M.giris) return M.giris[fn]();
+  const n = route;
+  if (!$app.querySelector(".boot")) htmlYaz($app, `<main class="boot"><div class="boot-d" role="status"><p class="boot-m">Sales Corner</p><p class="boot-s"><span class="spin s" aria-hidden="true"></span>Yükleniyor…</p></div></main>`);
+  modYukle("giris").then(() => { if (route === n) { route = ""; render(); } }, err => {
+    console.warn("Giriş ekranı yüklenemedi", err);
+    if (route !== n) return;
+    htmlYaz($app, `<main class="boot"><div class="boot-d card pad">${hataKutu({ baslik: "Bu sayfa şu an açılamadı", metin: "Bağlantınızı kontrol edip tekrar deneyin.", alert: true, ek: `<button type="button" class="btn btn-p btn-s" data-mod-yenile>${ic("refresh", 16)}Tekrar dene</button>` })}</div></main>`);
+    const b = $app.querySelector("[data-mod-yenile]"), t = $app.querySelector(".hk-t");
+    if (b) b.onclick = () => { busy(b, true, "Yükleniyor…"); authSayfa(fn, true); };
+    if (odakKayip()) odakVer(tekrar ? [b, t] : [t, b], true);
+  });
+}
+const PAGES = { giris: () => authSayfa("pageGiris"), kayit: () => authSayfa("pageKayit"), sifre: () => authSayfa("pageSifre"), "yeni-sifre": () => authSayfa("pageYeniSifre"), panel: pagePanel, rakip: pageRakip, sekans: pageSekans, seo: pageSeo, briefing: pageBriefing, fireflies: pageFireflies, takip: pageTakip, fiyatlar: pageFiyatlar, hesap: pageHesap, admin: pageAdmin, ozel: pageOzel, davet: pageDavet, klasor: pageKlasor };
 
 // ---------- Genel olaylar ----------
 document.addEventListener("focusin", e => { if (e.target.matches?.("[data-pay-in]")) e.target.select(); });
@@ -1853,7 +1745,7 @@ document.addEventListener("click", async e => {
   else if (t.hasAttribute("data-dar")) menuDarAyarla(!menuDar());
   else if (t.hasAttribute("data-menu")) { CEK_KLAVYE = e.detail === 0; cekmece(!document.getElementById("shell")?.classList.contains("open")); }
   else if (t.hasAttribute("data-atla")) { cekmece(false); document.querySelector("main.main")?.focus(); }
-  else if (t.hasAttribute("data-logout")) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); geriAlBitir(true); hataKapat(); tbSifirla(true); await sb.auth.signOut(); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; FF = { list: null, err: "", sel: "" }; modSifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); const emOdak = () => odakVer(["#em"]); if (location.hash === "#/giris") { go("giris"); emOdak(); } else { addEventListener("hashchange", () => setTimeout(emOdak), { once: true }); go("giris"); } }
+  else if (t.hasAttribute("data-logout")) { document.querySelectorAll("dialog[open]").forEach(d => d.close()); geriAlBitir(true); hataKapat(); tbSifirla(true); await Promise.all([sb.auth.signOut(), modYukle("giris").catch(() => {})]); S.session = null; S.ben = null; FIRMA = { v: undefined, yuk: false, err: "" }; FF = { list: null, err: "", sel: "" }; modSifirla(); PAY = { list: null, err: "", yuk: false }; EKIP = ekipBos(); KLASOR = klasorBos(); DAVET = { sonuc: null }; gecmisSifirla(); const emOdak = () => odakVer(["#em"]); if (location.hash === "#/giris") { go("giris"); emOdak(); } else { addEventListener("hashchange", () => setTimeout(emOdak), { once: true }); go("giris"); } }
   else if (t.hasAttribute("data-firma-yenile")) { FIRMA = { v: undefined, yuk: false, err: "" }; render(); }
   else if (t.dataset.paylas) modEylem("paylas", "paylas", t.dataset.paylas, t);
   else if (t.dataset.payKapat) modEylem("paylas", "payKapat", t.dataset.payKapat, t);
@@ -1888,6 +1780,7 @@ function sekmeKlavye(kok) {
 }
 const SEKME_TUS = ["ArrowLeft", "ArrowRight", "Home", "End"];
 const RADYO_TUS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+const IP_SEC = ".nav a, .side-dar, [data-ipucu]";
 document.addEventListener("keydown", e => {
   // Komut paleti: Ctrl/⌘+K her yerde (metin alanında da); "/" yalnız yazı alanı odakta değilken.
   if (!e.isComposing && !e.repeat && ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey || e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey)) {
@@ -1945,7 +1838,9 @@ document.addEventListener("keydown", e => {
     if (f.length && (e.shiftKey ? i <= 0 : i < 0 || i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } return; }
   if (e.key !== "Escape") return;
   // Kit Esc sırası (tek basış, tek iş): görünen ipucu → iletişim kutusu → açılır menü → çekmece → kalıcı bildirim
-  const ip = [...document.querySelectorAll(":is(.nav a, .side-dar, [data-ipucu]):is(:hover, :focus-visible)")].find(x => !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
+  // Tur 35 P2 (Esc INP): belge çapında :hover/:focus-visible taraması yerine yalnız son işaretçi hedefinin ve odaktaki öğenin ipucu ataları
+  const ipAta = el => { const r = []; for (let x = el?.closest?.(IP_SEC); x; x = x.parentElement?.closest(IP_SEC)) r.unshift(x); return r; };
+  const ip = [...new Set([...ipAta(SON_UZERI), ...ipAta(document.activeElement)])].find(x => x.matches(":hover, :focus-visible") && !x.hasAttribute("data-gizle") && (ps => ps.display !== "none" && ps.content !== "none" && ps.content !== "normal")(getComputedStyle(x, "::after")));
   if (ip) {
     ip.setAttribute("data-gizle", "");
     const geri = () => { ip.removeAttribute("data-gizle"); ip.removeEventListener("mouseleave", geri); ip.removeEventListener("blur", geri); };
@@ -1975,8 +1870,12 @@ sb.auth.onAuthStateChange((ev, session) => {
 {
   // Tur 29 (LCP): açılış rotası bir sayfa modülüyse dosyası oturum/profil isteğiyle paralel iner (kurulum yine rotada; oturum yoksa kullanılmaz)
   onIndir(ROTA_MOD[(location.hash.match(/^#\/([\w-]+)/) || [])[1]]);
+  // Tur 35 A13: saklı oturum yoksa (ya da e-posta bağlantısıyla dönüşse) giriş ekranı modülü oturum isteğiyle paralel iner; oturumsuz ilk çizim onu bekler (LCP: tek gidiş-dönüş, getSession ile çakışır)
+  let sakli = false; try { sakli = Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch {}
+  const girisSoz = !sakli || /access_token|[?#&]type=/.test(initialHash) ? modYukle("giris").catch(() => {}) : null;
   const { data } = await sb.auth.getSession();
   S.session = data.session;
+  if ((!S.session || S.recovery) && girisSoz) await girisSoz;
   const ADM_RE = /^#\/admin(?:$|[/?])/;
   if (S.session && ADM_RE.test(location.hash)) erkenYonetim();
   if (S.session) await loadBen();

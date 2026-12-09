@@ -17,19 +17,24 @@
 <link rel="preload" href="/app/fonts/inter-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-600-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- boot.js <head> içinde, stil dosyalarından önce: elle tema (sc_tema) ilk boyamadan önce uygulanır; yükleme yedeği de buradadır. -->
-<script src="/app/boot.js?v=14"></script>
+<script src="/app/boot.js?v=15"></script>
 <link rel="stylesheet" href="/app/tokens.css?v=15">
 <!-- Render'ı yalnız tokens.css + boot.css (açılış ekranı) bekletir; app.css <body>'de #app'ten hemen sonra (T16 P1 LCP). -->
-<link rel="stylesheet" href="/app/boot.css?v=2">
+<link rel="stylesheet" href="/app/boot.css?v=3">
+<!-- app.js modül betiği <head> sonunda (Tur 35 C1): modül betiği ertelenir — yine ayrıştırma bitince ve gövdedeki app.css indikten sonra çalışır.
+     Burada olması, ayrıştırıcı gövdedeki app.css'te beklerken de betik etiketinin DOM'da olmasını sağlar: boot.js #/admin için m/yonetim.js ön yüklemesini
+     app.css'i beklemeden başlatır. Açılış dosyalarından (boot.js, tokens.css, boot.css) sonra: HTTP/1.1'de 6 bağlantı sırasında onları geciktirmez. -->
+<script type="module" src="/app/app.js?v=74"></script>
 </head>
 <body>
 <!-- Açılış ekranı içerikli: marka adı boot.css gelir gelmez boyanır (LCP app.css, app.js ve oturum verisini beklemez, T14 P3 / T16 P1). -->
-<div id="app"><main class="boot"><div class="boot-d" role="status"><h1 class="boot-m">Sales Corner</h1><p class="boot-s"><span class="spin s" aria-hidden="true"></span>Panel açılıyor</p></div></main></div>
-<!-- app.css gövdede: Chrome bu bağlantıdan önceki içeriği (açılış ekranı) boyar, sonrasını ve modül betiğini dosya inene kadar bekletir (stilsiz içerik görünmez). -->
-<link rel="stylesheet" href="/app/app.css?v=62">
+<!-- Tur 35 C1: #/admin doğrudan açılınca (boot.js html[data-boot=admin]) Yönetim sayfa başlığı açılışta, son yerinde ve web fontuyla boyanır; LCP modül + veriyi beklemez.
+     Metin m/yonetim.js ph(...) ile birebir aynı olmalı (değişirse ikisi birlikte). Öteki rotalarda gizli (boot.css .boot-ph display:none; hidden özniteliği yok: app.css [hidden]{display:none!important} onu ezerdi). -->
+<div id="app"><main class="boot"><div class="boot-ph"><p class="boot-pt">Yönetim</p><p class="boot-pp">Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.</p></div><div class="boot-d" role="status"><h1 class="boot-m">Sales Corner</h1><p class="boot-s"><span class="spin s" aria-hidden="true"></span>Panel açılıyor</p></div></main></div>
+<!-- app.css gövdede: Chrome bu bağlantıdan önceki içeriği (açılış ekranı) boyar, sonrasını ve (ertelenmiş) modül betiğini dosya inene kadar bekletir (stilsiz içerik görünmez). -->
+<link rel="stylesheet" href="/app/app.css?v=63">
 <div class="toasts" id="toasts"><div class="toast err" id="toast-hata" role="alert"></div><div class="toast" id="toast-eylem" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
 <div class="sr" id="sr-durum" role="status" aria-live="polite"></div>
 <noscript><p class="ns">Sales Corner paneli için JavaScript gerekli.</p></noscript>
-<script type="module" src="/app/app.js?v=73"></script>
 </body>
 </html>

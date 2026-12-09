@@ -1,7 +1,7 @@
 // Sales Corner paneli · "seo" modülü. app.js rotaya girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, asText, esc, formAlt, ic, kv, mad, normUrl, resHead, seoAdres, seoKw, seoTemiz, setMsg, startSync, toolShell } = C;
+const { JOBS, asText, esc, fmtN, formAlt, ic, kv, mad, normUrl, resHead, seoAdres, seoKw, seoTemiz, setMsg, startSync, toolShell } = C;
 function pageSeo() {
   // Ekrandaki sonuç (geçmişten açılan dahil) hangi adres içinse form o adresle dolu gelir; yeniden çalıştırmak kullanıcının elindedir.
   // Adres sonuç gövdesinde (res.sonuc.url) durur; eski kayıtlarda res.url de olabilir.
@@ -23,6 +23,8 @@ function pageSeo() {
 }
 const SEO_KOL = [["keyword", "Anahtar kelime"], ["volume", "Hacim"], ["competition", "Rekabet"], ["intent", "Niyet"]];
 const SEO_SAYI = new Set(["volume"]); // Tur 31 B3: sayı sütunu sağa dayalı + tabular-nums (.tbl .num)
+// Tur 35 A7: hacim tr-TR binlik ayırıcıyla (12100 → 12.100); sayı olmayan değer (ör. "1K–10K") olduğu gibi kalır
+const seoSayi = (k, v) => (SEO_SAYI.has(k) && /^\d+$/.test(v) ? fmtN(+v) : v);
 function seoHalka(tot) {
   const t = Math.min(100, Math.max(0, tot)), d = tot >= 70 ? "ok" : tot >= 45 ? "warn" : "bad";
   return `<div class="seo-halka ${d}" role="img" aria-label="SEO puanı ${esc(tot)}/100"><svg viewBox="0 0 36 36" aria-hidden="true" focusable="false"><circle class="h-bg" cx="18" cy="18" r="15.5" fill="none" stroke-width="3"/><circle class="h-fg" cx="18" cy="18" r="15.5" fill="none" stroke-width="3" pathLength="100" stroke-dasharray="${t} 100" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><div><b>${esc(tot)}</b><span>SEO puanı</span></div></div>`;
@@ -56,8 +58,8 @@ function seoResult(r0) {
   <div class="res-b">
     <div class="seo-top">${Number.isFinite(tot) ? seoHalka(tot) : ""}${kv([["Düzeltilmesi gereken", issues.length ? issues.length : ""], ["Anahtar kelime", table.length ? table.length : ""]], "ozet")}</div>
     <div class="act res-act seo-act">${r.html_report ? `<button class="btn btn-g btn-s" id="seo-show" aria-expanded="false" aria-controls="seo-frame">Raporu göster</button><button class="btn btn-g btn-s" id="seo-dl">${ic("down", 16)}HTML indir</button>` : ""}</div>${r.html_report ? `<div id="seo-frame"></div>` : ""}
-    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x seo-tb"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr>${kol.map(([k, a]) => `<th scope="col"${SEO_SAYI.has(k) ? ' class="num"' : ""}>${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k, a], i) => `${(() => { const v = t[k] == null ? "" : String(asText(t[k])).trim(), sn = [i ? "" : "ck-tablo__ana", SEO_SAYI.has(k) ? "num" : ""].filter(Boolean), ek = ` data-etiket="${esc(a)}"`; return v ? `<td${ek}${sn.length ? ` class="${sn.join(" ")}"` : ""}>${esc(v)}</td>` : `<td${ek} class="${["bos", ...sn].join(" ")}"><span aria-hidden="true">—</span><span class="sr">Veri yok</span></td>`; })()}`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
-    ${issues.length ? `<div class="sec"><h4>Düzeltilmesi gerekenler (${issues.length})</h4><ul class="seo-ul">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>` : ""}
+    ${table.length ? `<div class="sec"><h4>Anahtar kelimeler</h4><div class="card scroll-x seo-tb"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr>${kol.map(([k, a]) => `<th scope="col"${SEO_SAYI.has(k) ? ' class="num"' : ""}>${a}</th>`).join("")}</tr></thead><tbody>${table.map(t => `<tr>${kol.map(([k, a], i) => `${(() => { const v = seoSayi(k, t[k] == null ? "" : String(asText(t[k])).trim()), sn = [i ? "" : "ck-tablo__ana", SEO_SAYI.has(k) ? "num" : ""].filter(Boolean), ek = ` data-etiket="${esc(a)}"`; return v ? `<td${ek}${sn.length ? ` class="${sn.join(" ")}"` : ""}>${esc(v)}</td>` : `<td${ek} class="${["bos", ...sn].join(" ")}"><span aria-hidden="true">—</span><span class="sr">Veri yok</span></td>`; })()}`).join("")}</tr>`).join("")}</tbody></table></div></div>` : ""}
+    ${issues.length ? `<div class="sec"><h4>Düzeltilmesi gerekenler</h4><ul class="seo-ul">${issues.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>` : ""}
     ${puan.length ? `<div class="sec"><h4>Puan dağılımı</h4>${seoDagilim(puan)}</div>` : ""}
     <div class="sec"><h4>Sayfa</h4><div class="box seo-pg"><b>${esc(pi.title || "Başlık yok")}</b><p class="hint">${esc(pi.meta_description || "Meta açıklama yok")}</p>${pi.h1 ? `<p><span class="hint">H1:</span> ${esc(pi.h1)}</p>` : ""}</div></div>
     ${meta.length || c.intro || bolum.length ? `<div class="sec"><h4>Hazır içerik önerisi</h4>

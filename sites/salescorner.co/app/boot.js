@@ -75,10 +75,16 @@ function kaydet(sik){sik=!!sik;uygula(sik);try{if(sik)localStorage.setItem(K,'si
 uygula(oku());
 window.addEventListener('storage',function(e){if(e.key===K||e.key===null){uygula(oku());yay();}});
 window.__scYogunluk={sikMi:sikMi,kaydet:kaydet,anahtar:K};window.ckYogunluk=window.__scYogunluk;})();
-/* Tur 34 C4: #/admin doğrudan açılınca yönetim modülü, app.js → oturum/veri → import() zincirini beklemeden paralel iner.
+/* Tur 34 C4 + Tur 35 C1: #/admin doğrudan açılınca
+   (1) html[data-boot=admin]: index.html'deki Yönetim sayfa başlığı (.boot-ph) açılışta son yerinde boyanır (boot.css) — LCP metni modül + veriyi beklemez;
+   (2) yönetim modülü, app.js → oturum/veri → import() zincirini beklemeden paralel iner. app.js modül betiği <head> sonunda; ayrıştırıcı boot.js'ten
+   sonra onu hemen ekler, MutationObserver etiketi görünce ?v okunur (Tur 34'te betik gövdede app.css'ten sonraydı; ayrıştırıcı gövdedeki app.css'te
+   beklediği için ön yükleme ancak app.css inince ~3,7 s'de başlıyordu).
    Adres app.js'in import() adresiyle birebir aynı (m/yonetim.js?v=<app.js ?v> = MOD_V) → modül eşlemesinde tek kayıt, çift indirme yok.
-   modulepreload yalnız indirir ve derler, çalıştırmaz; kurulum yine rotada app.js'te. readyState "interactive" modül betikleri çalışmadan önce gelir. */
-(function(){if(!/^#\/admin(?![\w-])/.test(location.hash))return;
-function ekle(){var s=document.querySelector('script[type="module"][src*="/app/app.js"]');if(!s)return;var v=new URL(s.src).searchParams.get('v'),l=document.createElement('link');
-l.rel='modulepreload';l.setAttribute('fetchpriority','low');l.href=new URL('m/yonetim.js'+(v?'?v='+encodeURIComponent(v):''),s.src).href;document.head.appendChild(l);}
-if(document.readyState==='loading')document.addEventListener('readystatechange',function f(){document.removeEventListener('readystatechange',f);ekle();});else ekle();})();
+   modulepreload yalnız indirir ve derler, çalıştırmaz; kurulum yine rotada app.js'te. */
+(function(){if(!/^#\/admin(?![\w-])/.test(location.hash))return;document.documentElement.setAttribute('data-boot','admin');
+function ekle(){var s=document.querySelector('script[type="module"][src*="/app/app.js"]');if(!s)return false;var v=new URL(s.src).searchParams.get('v'),l=document.createElement('link');
+l.rel='modulepreload';l.setAttribute('fetchpriority','low');l.href=new URL('m/yonetim.js'+(v?'?v='+encodeURIComponent(v):''),s.src).href;document.head.appendChild(l);return true;}
+if(ekle())return;var bitti=false,mo=null;function dene(){if(bitti)return;if(ekle()||document.readyState!=='loading'){bitti=true;if(mo)mo.disconnect();}}
+if(window.MutationObserver){mo=new MutationObserver(dene);mo.observe(document.documentElement,{childList:true,subtree:true});}
+document.addEventListener('readystatechange',dene);})();

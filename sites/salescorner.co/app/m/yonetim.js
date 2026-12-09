@@ -105,7 +105,9 @@ async function pageAdmin(kip = false) {
   // T20 P1: etkin sekmenin listesi yüklenemediyse tek yeniden yükleme eylemi hata kutusundaki "Tekrar dene"; araç çubuğunda ikinci bir Yenile çizilmez
   const sekmeHata = { kul: ADM.err, ilt: ADM.iltErr, mail: ADM.mailErr, ip: ADM.olayErr }[ADM.tab];
   const ayenH = `<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button>`;
-  const barIc = `${arac}${sekmeHata ? "" : ayenH}`;
+  // Tur 35 A11: liste yüklenemediyse Yenile yerine aynı boyda görünmez yer tutucu (iskeletteki düzen korunur, CLS yok); odaklanamaz, erişilebilirlik ağacında yok
+  const ayenYer = `<button class="btn btn-g btn-s" type="button" data-yer-tut aria-hidden="true" tabindex="-1" disabled>${ic("refresh", 16)}Yenile</button>`;
+  const barIc = `${arac}${sekmeHata ? ayenYer : ayenH}`;
   const ekKul = rows ? `<span class="adm-say">${fmtN(rows.length)}</span>` : "", ekIlt = yeniSay ? `<span class="pill info">${fmtN(yeniSay)} yeni</span>` : "";
   const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", ekKul)}${tab("ilt", "İletişim formları", ekIlt)}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}</div>
   <div class="adm-bar">${barIc}</div></div>`;
@@ -194,7 +196,9 @@ async function pageAdmin(kip = false) {
   const kpiYok = ADM.err ? "—" : "…"; // liste yüklenemediyse sayaçlar "yükleniyor" gibi görünmesin
   // Panel kapalıyken başlıktaki düğme sayfanın tek birincil eylemi; açıkken nötr olur, birincil formdaki "Ata"ya geçer
   // T19 P2: liste yüklenemediyse (ADM.err) "Plan ata" çizilmez; ekrandaki tek eylem hata kutusundaki "Tekrar dene"
-  const formBtn = ADM.tab === "kul" && !ADM.err ? `<div class="ph-a"><button class="btn btn-p btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
+  // Tur 35 A11: hata durumunda "Plan ata" görünmez yer tutucu olarak kalır (ekrandaki tek eylem yine "Tekrar dene"; başlık yüksekliği/genişliği değişmez)
+  const formBtn = ADM.tab === "kul" && ADM.err ? `<div class="ph-a" data-yer-tut aria-hidden="true"><button class="btn btn-p btn-s" type="button" tabindex="-1" disabled>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>`
+    : ADM.tab === "kul" ? `<div class="ph-a"><button class="btn btn-p btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
   // T28 P1: sekme değişiminde kabuk, istatistikler ve sekme şeridi yerinde kalır; yalnız araç çubuğu, başlık eylemi ve panel değişir.
   // Aynı veri ve süzgeçle daha önce çizilmiş sekmenin düğümleri (bağlı olayları ile) yeniden kullanılır.
   const imza = [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
@@ -235,10 +239,11 @@ async function pageAdmin(kip = false) {
       if (acsv) acsv.disabled = !kulVis.length;
       if (iq && iq.value !== ADM.iq) iq.value = ADM.iq;
       if (iy) iy.checked = !!ADM.yeni;
-      if (sekmeHata) ayen?.remove(); else if (!ayen) htmlEkle(bar0, "beforeend", ayenH);
+      const yer = bar0.querySelector(":scope > [data-yer-tut]");
+      if (sekmeHata) { ayen?.remove(); if (!yer) htmlEkle(bar0, "beforeend", ayenYer); } else { yer?.remove(); if (!ayen) htmlEkle(bar0, "beforeend", ayenH); }
     }
     const phA0 = ph0.querySelector(":scope > .ph-a");
-    if (!formBtn) phA0?.remove(); else if (!phA0) htmlEkle(ph0, "beforeend", formBtn);
+    if (!formBtn) phA0?.remove(); else if (!phA0 || phA0.hasAttribute("data-yer-tut") !== !!ADM.err) { phA0?.remove(); htmlEkle(ph0, "beforeend", formBtn); }
     const ae = document.activeElement, odak = ae && pan0.contains(ae) ? cizimOdakSec(ae) : "";
     htmlEkle(pan0, "icerik", body);
     if (odak && (!document.activeElement || document.activeElement === document.body)) pan0.querySelector(odak)?.focus({ preventScroll: true });
@@ -271,7 +276,7 @@ async function pageAdmin(kip = false) {
   document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => sekmeSec(b)));
   sekmeKlavye($app);
   { const ts = document.querySelector(".adm-tabs"); if (C.ADM_RO) C.ADM_RO.disconnect(); C.ADM_RO = null;
-    if (ts && window.ResizeObserver) { C.ADM_RO = new ResizeObserver(() => seritGoster(ts, ts.querySelector('[aria-selected="true"]'))); C.ADM_RO.observe(ts); }
+    if (ts && window.ResizeObserver) { let rf = 0; C.ADM_RO = new ResizeObserver(() => { if (rf) return; rf = requestAnimationFrame(() => { rf = 0; seritGoster(ts, ts.querySelector('[aria-selected="true"]')); }); }); /* Tur 35 4b: kare başına tek ölçüm */ C.ADM_RO.observe(ts); }
     else if (ts) seritGoster(ts, ts.querySelector('[aria-selected="true"]')); }
   { // T29 B14: kısalan ad/e-posta (…) klavyeyle ve dokunarak tam okunur: ad ya da e-postası gerçekten kesilen kullanıcı hücresi
     // (.adm-u, satır başına tek durak) odaklanabilir (tabindex=0); odakta (Tab ya da dokunma) iki satır da kaydırılıp tam metin
@@ -306,7 +311,7 @@ async function pageAdmin(kip = false) {
   document.querySelectorAll("[data-ara-temizle]").forEach(b => { b.onclick = () => { const id = b.dataset.araTemizle; if (id === "iq") ADM.iq = ""; else ADM.q = ""; pageAdmin("yerinde"); document.getElementById(id)?.focus(); sayDuyur(); }; });
   // Arama her tuşta bütün listeyi yeniden çizmesin: yazma 120 ms durunca bir kez süzülür; imleç yeri korunur.
   // Tur 29 (INP): tuş işleyicisi yalnız aria-busy yazar (ilk tuşta anında geri bildirim); süzme ve çizim zamanlayıcıda.
-  const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { document.getElementById("adm-pan")?.setAttribute("aria-busy", "true"); clearTimeout(ARA_T); ARA_T = setTimeout(() => { const g = document.getElementById(id); if (!g) return; set(g.value); const pos = g.selectionStart; pageAdmin("yerinde"); const n = document.getElementById(id); if (n && document.activeElement !== n) { n.focus(); n.setSelectionRange(pos, pos); } sayDuyur(); }, 120); }; };
+  const keepFocus = (id, set) => { const el = document.getElementById(id); if (!el) return; el.oninput = () => { const pb = document.getElementById("adm-pan"); if (pb && pb.getAttribute("aria-busy") !== "true") pb.setAttribute("aria-busy", "true"); /* Tur 35 4f: yalnız değişince yaz */ clearTimeout(ARA_T); ARA_T = setTimeout(() => { const g = document.getElementById(id); if (!g) return; set(g.value); const pos = g.selectionStart; pageAdmin("yerinde"); const n = document.getElementById(id); if (n && document.activeElement !== n) { n.focus(); n.setSelectionRange(pos, pos); } sayDuyur(); }, 120); }; };
   let panTik = {};
   if (ADM.tab === "ip") {
     const BAN_HATA = { ip_gecersiz: "Geçerli bir IP adresi ya da aralık girin (ör. 203.0.113.7 veya 203.0.113.0/24).", aralik_genis: "Aralık çok geniş. IPv4'te en geniş /16, IPv6'da /32 yasaklanabilir.", sunucu_ip: "Bu adres sunucu altyapısına ait, yasaklanamaz.", kendi_ip: "Kendi IP adresinizi yasaklayamazsınız." };
@@ -494,8 +499,20 @@ function kapatDiyalog(email, tetik, kapatYap) {
   // Tur 34 A2: odak dönüşü close olayını beklemez (yük altında olay geç gelip odak BODY'de kalıyordu); kapanır kapanmaz tetikleyicinin ⋯ düğmesine,
   // liste bu arada yeniden çizilirse kısa bir süre sonra aynı seçiciyle yeniden denenir. Satır yoksa üst başlık/ana alan.
   const geriOdak = () => { const g = geriSec && document.querySelector(geriSec); (g || (tetik.isConnected && tetik.checkVisibility() ? tetik : null) || document.getElementById("bar-t") || document.querySelector("main.main"))?.focus({ preventScroll: !g }); };
-  const kapan = () => { if (!d.open) return; d.close(); geriOdak(); setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !a.isConnected) geriOdak(); }, 300); };
-  d.querySelector("[data-kd-vaz]").onclick = kapan;
+  // Tur 35 A3: vazgeçilince (Vazgeç, Esc, perde) odak kutuyu açan "Hesabı kapat" öğesine döner: satırın menüsü yeniden açılır.
+  // Belgedeki dış tıklama dinleyicisi menüyü aynı tıklamada kapattığından açma bir sonraki görev turuna bırakılır; o ana kadar odak ⋯ düğmesinde (BODY'ye düşmez).
+  // Satır yeniden çizildiyse aynı e-postanın düğmesi aranır; bulunamazsa ⋯ düğmesinde kalınır. İşlem tamamlanınca öğe değiştiği için yalnız ⋯ düğmesine dönülür.
+  const tetikGeri = () => { geriOdak(); setTimeout(() => {
+    if (document.querySelector("dialog[open]")) return;
+    const g = geriSec && document.querySelector(geriSec), m = (tetik.isConnected ? tetik.closest("details.menu") : null) || g?.closest("details.menu");
+    if (!m) return;
+    const a = document.activeElement; if (a && a !== document.body && a.isConnected && !m.contains(a)) return; // kullanıcı bu arada başka yere geçtiyse dokunma
+    m.open = true;
+    const t = tetik.isConnected && m.contains(tetik) ? tetik : m.querySelector(`[data-kapat="${CSS.escape(email)}"]`);
+    if (t && t.checkVisibility()) t.focus(); else { m.open = false; geriOdak(); }
+  }, 0); };
+  const kapan = (tamam) => { if (!d.open) return; d.close(); if (tamam === true) geriOdak(); else tetikGeri(); setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !a.isConnected) geriOdak(); }, 300); };
+  d.querySelector("[data-kd-vaz]").onclick = () => kapan();
   d.addEventListener("cancel", e => { e.preventDefault(); if (!calisiyor) kapan(); }); // istek sürerken Esc kutuyu kapatmasın; Esc = Vazgeç (aynı odak dönüşü)
   d.addEventListener("click", e => { if (e.target === d && !calisiyor) kapan(); }); // perde tıklaması
   // Tur 32 A3: Neden alanında Esc de kutuyu kapatır (yalnız tarayıcı "cancel"ine bırakılmaz); odak "close"da satırın ⋯ düğmesine döner
@@ -510,7 +527,7 @@ function kapatDiyalog(email, tetik, kapatYap) {
     calisiyor = true;
     const tamam = await kapatYap(email, true, d.querySelector("#kd-n").value.trim(), ok);
     calisiyor = false;
-    if (tamam) kapan(); else if (ok.isConnected) ok.focus();
+    if (tamam) kapan(true); else if (ok.isConnected) ok.focus();
   };
   d.showModal();
   d.querySelector("[data-kd-vaz]").focus();

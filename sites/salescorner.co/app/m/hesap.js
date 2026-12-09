@@ -110,6 +110,19 @@ function bindLogo() {
   const d = el.querySelector("[data-logo-kaldir]");
   if (d) d.onclick = () => kaydet(null, null, d, "Kaldırılıyor…", "Logo kaldırıldı");
 }
+// Tur 35 A5: form kaydı hatası tek kalıp (Plan ata kutusuyla aynı): ileti + "Kod:" satırı; 401 → "Yeniden giriş yap"; tekrar denemekle
+// düzelebilecek hatada (5xx, ağ, 429) "Tekrar dene" formu yeniden gönderir; 400/422'de düğme yok, alanlar kutuya bağlanıp işaretlenir.
+// Odak hata kutularıyla aynı tek kurala uyar (Tur 35 A4): önce "Yeniden giriş yap", sonra "Tekrar dene"; ikisi de yoksa alan işaretleme odağı alana taşır.
+function formHata(mid, form, hm, alanlar) {
+  const kod = String(hm.kod || ""), btn = form.querySelector("[type=submit]");
+  const eylem = kod === "401" ? '<button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button>'
+    : hm.tekrar ? `<button type="button" class="btn btn-g btn-s" data-form-tekrar>${ic("refresh", 16)}Tekrar dene</button>` : "";
+  setMsg(mid, "err", esc(hm.t) + (kod ? ` <small class="hk-kod">Kod: ${esc(kod)}</small>` : "") + (eylem ? ` <span class="hk-a">${eylem}</span>` : ""));
+  const m = document.getElementById(mid), tb = m && m.querySelector("[data-form-tekrar]");
+  if (tb) tb.onclick = () => { setMsg(mid); btn?.focus({ preventScroll: true }); form.requestSubmit(btn); }; // odak gönderilen formun düğmesinde; yine olmazsa yeni "Tekrar dene"ye
+  (m && (m.querySelector("[data-logout]") || tb))?.focus();
+  if (/^(400|422|22023|23514)$/.test(kod)) alanKutuHata(form, alanlar, m);
+}
 function bindFirma() {
   bindLogo();
   const ff = document.getElementById("fpf");
@@ -138,9 +151,7 @@ function bindFirma() {
       toast("Firma profili kaydedildi ✓"); render(); odakSon("#fpf [type=submit]");
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
       // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
-      const hm = hataMetni(err); setMsg("fpm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "") + (String(hm.kod) === "401" ? ' <span class="hk-a"><button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button></span>' : "")); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş
-      document.querySelector("#fpm [data-logout]")?.focus();
-      if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(ff, [ff.firma_adi, web ? ff.web : null], document.getElementById("fpm"));
+      formHata("fpm", ff, hataMetni(err), [ff.firma_adi, web ? ff.web : null]); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
 }
@@ -232,7 +243,7 @@ function pageHesap() {
         <div class="f"><label for="em">E-posta</label><output class="in in-ro" id="em"><span>${esc(b.email).replace(/([@.])/g, "<wbr>$1")}</span></output></div>
         <button class="btn btn-g" type="submit">Kaydet</button></form></div>
       <div class="card hs-k hs-b" data-sect="sifre"><div class="sect-h hs-h"><h3 id="hs-sifre" tabindex="-1">Şifre değiştir</h3></div><div id="sm"></div>
-        <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-g" type="submit">Şifreyi güncelle</button></form></div>
+        <form id="sf" class="hs-fm" data-sk-noform>${pwField("p1", "Yeni şifre", "new-password", 'minlength="8"')}${pwField("p2", "Yeni şifre (tekrar)", "new-password", 'minlength="8"')}<button class="btn btn-t" type="submit">Şifreyi güncelle</button></form></div>
       ${window.__scTema ? `<div class="card hs-k hs-b hs-gor" data-sect="gorunum"><div class="sect-h hs-h"><h3 id="hs-tema" tabindex="-1">Görünüm</h3></div>
         <p class="hint">Panelin renk teması bu cihazda saklanır. Sistem, cihazınızın açık/koyu ayarını izler.</p>${temaSeg("hs-tema")}
         ${yogunlukSeg ? `<h4 class="hs-yg" id="hs-yg">Yoğunluk</h4><p class="hint">Yoğun görünüm tablo, liste ve kartlarda boşlukları ve düğme boyunu daraltır; yazı boyu değişmez.</p>${yogunlukSeg("hs-yg")}` : ""}</div>` : ""}
@@ -270,10 +281,7 @@ function pageHesap() {
     catch (err) {
       busy(btn, false);
       // Tur 30 B21: Firma/Plan ata kalıbı — "Kod:" satırı (HTTP durumu); 400/422'de Ad alanı kutuya bağlanır, odak alanda
-      const hm = hataMetni(err);
-      setMsg("pm", "err", esc(hm.t) + (hm.kod ? ` <small class="hk-kod">Kod: ${esc(hm.kod)}</small>` : "") + (String(hm.kod) === "401" ? ' <span class="hk-a"><button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button></span>' : "")); // Tur 34 A13: 401 → giriş
-      document.querySelector("#pm [data-logout]")?.focus();
-      if (/^(400|422|22023|23514)$/.test(String(hm.kod))) alanKutuHata(pf, [pf.ad], document.getElementById("pm"));
+      formHata("pm", pf, hataMetni(err), [pf.ad]); // Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
   bindFirma();

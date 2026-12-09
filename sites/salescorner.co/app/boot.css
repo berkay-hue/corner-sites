@@ -14,3 +14,20 @@
 .spin{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--fg-2);animation:sp var(--ck-dongu-don) linear infinite;flex:none}
 .spin.s{width:14px;height:14px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* Tur 35 C1: #/admin erken sayfa başlığı (index.html .boot-ph; boot.js html[data-boot=admin]). Yönetim başlığı + alt yazısı açılışta, son kabuktaki
+   .wrap > .ph-b ile aynı x/y ve aynı yazı ölçüleriyle boyanır; app.js kabuğu çizince yerinde kalır (kayma yok). Aile var(--ff) (Inter + ölçü eşli
+   "Inter Yedek"): sistem fontu (--ff-acilis) alt yazıyı 390'da tek satıra indirip alanı küçültür, son başlık yine LCP olurdu.
+   Konum = sol menü (≥1280 --side, dar menü --side-dar; 861–1279 ray --side-rail; ≤860 yok) + .main kenarı 1 px + ortalanmış .wrap boşluğu + --px;
+   üst = --bar + --yg-wrap-ust (yoğunluk dahil). ≥1680 Yönetim içerik genişliği 1440 (app.css .shell[data-rota=admin]). */
+.boot-ph{display:none;position:absolute;top:calc(var(--bar) + var(--yg-wrap-ust));right:var(--px);text-align:left;font-family:var(--ff);
+  --b-s:var(--side);--b-k:1px;--b-ic:var(--ck-icerik);left:calc(var(--b-s) + var(--b-k) + max(0px,(100% - var(--b-s) - var(--b-k) - var(--b-ic) - 2*var(--px)) / 2) + var(--px))}
+:root[data-boot=admin] .boot-ph{display:block}
+:root[data-boot=admin] .boot-ph~.boot-d .boot-m{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* tek h1 yine "Sales Corner" (ekran okuyucuda açılış ekranıyla aynı; statik HTML'de tek h1): görsel başlık .boot-pt bir <p>, son kabuğun h1'i app.js'te çizilir.
+   Marka satırı görsel olarak gizli, durum satırı ("Panel açılıyor") ortada kalır */
+.boot-pt{margin:0;font-family:var(--ff-h);font-size:var(--fs-page);line-height:var(--lh-page);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg);text-wrap:balance}
+.boot-pp{margin:var(--ck-s4) 0 0;max-width:50ch;color:var(--mute);text-wrap:pretty}
+:root[data-menu=dar] .boot-ph{--b-s:var(--side-dar)}
+@media (min-width:1680px){.boot-ph{--b-ic:1440px}}
+@media (min-width:861px) and (max-width:1279px){.boot-ph,:root[data-menu=dar] .boot-ph{--b-s:var(--side-rail)}}
+@media (max-width:860px){.boot-ph,:root[data-menu=dar] .boot-ph{--b-s:0px;--b-k:0px}}
