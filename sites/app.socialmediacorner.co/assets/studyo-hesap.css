@@ -39,9 +39,9 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 .btn{cursor:pointer;text-align:center}
 .btn-kucuk{min-width:var(--kontrol-k);min-height:var(--kontrol-k)}
 .btn-ink{background:var(--eylem);color:var(--eylem-ink)}
-.btn-ink:hover{background:var(--eylem-hover);color:var(--eylem-ink)}
+@media (hover:hover) and (pointer:fine){.btn-ink:hover{background:var(--eylem-hover);color:var(--eylem-ink)}}
 .btn-metin{min-height:var(--kontrol);padding:0 var(--s2);background:transparent;border-color:transparent;color:var(--ink2);text-decoration:none;text-underline-offset:.18em}
-.btn-metin:hover{background:var(--yuzey-hover);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.btn-metin:hover{background:var(--yuzey-hover);color:var(--ink)}}
 .btn-tam{width:100%}
 .btn-tehlike{color:var(--on-accent)}
 .btn[aria-busy="true"]::before{content:"";flex:none;width:var(--s4);height:var(--s4);border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hs-don var(--sure-1000) linear infinite}
@@ -49,7 +49,7 @@ html{scroll-padding-top:calc(var(--st-ust) + var(--s4))}
 /* Faz 4: meşgul düğme etiketini korur ve soluklaşmaz (aria-disabled .5 opaklığı yalnız gerçekten kapalı düğmeye) */
 .btn[aria-busy="true"],.btn[aria-busy="true"][aria-disabled="true"]{opacity:1;cursor:progress}
 .bag{display:inline-flex;align-items:center;min-height:var(--dokunma);color:var(--accent-strong);text-decoration:underline;text-underline-offset:.18em}
-.bag:hover{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.bag:hover{color:var(--ink)}}
 p .bag,.alt-gecis .bag{display:inline;min-height:0;padding:var(--s3) 0;margin:calc(0px - var(--s3)) 0}
 
 /* ---- alanlar ---- */
@@ -57,7 +57,7 @@ p .bag,.alt-gecis .bag{display:inline;min-height:0;padding:var(--s3) 0;margin:ca
 .etiket{font:var(--f-etiket);color:var(--ink)}
 .kutu{display:block;width:100%;min-height:var(--kontrol);padding:0 var(--s2b);border:1px solid var(--edge);border-radius:var(--r-girdi);background:var(--surface);color:var(--ink);font:var(--t-14)}
 .kutu::placeholder{color:var(--ink3);opacity:1}
-.kutu:hover{border-color:var(--ink3)}
+@media (hover:hover) and (pointer:fine){.kutu:hover{border-color:var(--ink3)}}
 .kutu:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-color:var(--focus)}
 .kutu[readonly]{background:var(--yuzey-2)}
 .kutu[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
@@ -90,7 +90,7 @@ select.kutu{cursor:pointer}
 .secim{position:relative;display:inline-flex}
 .secim input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .secim label{display:inline-flex;align-items:center;min-height:var(--dokunma);padding:0 var(--s3b);border:1px solid var(--edge);border-radius:var(--r-hap);background:var(--surface);color:var(--ink);font:var(--t-14);font-weight:var(--ck-fw-kalin);cursor:pointer}
-.secim input:hover+label{background:var(--yuzey-hover)}
+@media (hover:hover) and (pointer:fine){.secim input:hover+label{background:var(--yuzey-hover)}}
 .secim input:checked+label{background:var(--accent-soft);border-color:var(--accent-isaret);color:var(--accent-strong)}
 .secim input:focus-visible+label{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .segment{display:inline-flex;flex-wrap:wrap;gap:var(--s1);padding:var(--s1);border-radius:var(--r-m);background:var(--yuzey-2)}
@@ -143,7 +143,7 @@ body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabind
 .kelime{display:inline-flex;align-items:center;max-width:100%;padding-left:var(--s3);border:1px solid var(--line);border-radius:var(--r-hap);background:var(--yuzey-2);font:var(--t-14);font-weight:var(--ck-fw-kalin)}
 .kelime span{min-width:0;overflow-wrap:anywhere}
 .kelime button{flex:none;width:var(--dokunma);height:var(--dokunma);border:0;border-radius:var(--r-hap);background:transparent;color:var(--ink2);font:var(--t-16-k)}
-.kelime button:hover{background:var(--yuzey-hover);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.kelime button:hover{background:var(--yuzey-hover);color:var(--ink)}}
 .ozet{padding:var(--g2);border-radius:var(--r-m);background:var(--yuzey-2)}
 .ozet h3{margin-bottom:var(--s2);font:var(--t-16-k)}
 
@@ -165,7 +165,7 @@ body[data-sayfa="kurulum"] .st-icerik :is(input,select,textarea,button,a,[tabind
 .bag-kart .eylemler{margin-top:0}
 .acilir{padding-top:var(--s2);border-top:1px solid var(--line)}
 .acilir summary{display:flex;align-items:center;min-height:var(--dokunma);border-radius:var(--r-s);color:var(--accent-strong);font-weight:var(--fw-etiket);cursor:pointer}
-.acilir summary:hover{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.acilir summary:hover{color:var(--ink)}}
 .acilir ol,.acilir ul{display:grid;gap:var(--s1);padding:var(--s1) 0 var(--s2) var(--g2);color:var(--ink2)}
 .acilir ol{list-style:decimal}
 .acilir ul{list-style:disc}

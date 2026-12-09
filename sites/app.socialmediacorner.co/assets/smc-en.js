@@ -84,8 +84,12 @@ EN["Instagram açıklaman için hikâye, liste ve görüş."]="A story, a list a
 for(var k in r)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=r[k]})();
 /* Faz 10 (C): ortak hata/açılış metinleri */
 (function(){var r={'Tekrar dene':'Try again','Kod':'Code','Panel açılıyor':'Opening panel…','Panel açılıyor…':'Opening panel…'};for(var k in r)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=r[k]})();
+/* Faz 12 (A): ckHata kod metinleri, işlem süren durum metinleri, ağ hatası ipucu */
+(function(){var r={'Oturumun sona erdi. Yeniden giriş yap.':'Your session has ended. Log in again.','Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.':'Too many attempts. Try again in a few minutes.','Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.':'The server rejected this request. Check what you entered and try again.','Siliniyor…':'Deleting…','İptal ediliyor…':'Cancelling…','Bağlantını kontrol edip yeniden dene.':'Check your connection and try again.'};for(var k in r)if(!Object.prototype.hasOwnProperty.call(EN,k))EN[k]=r[k]})();
 function virgul(s){return s.replace(/\./g,',')}
 var ENR=[
+ [/^(\d+) kullanıcı gösteriliyor\.$/,function(m,a){return 'Showing '+a+(a==='1'?' user.':' users.')}],
+ [/^(\d+) mesaj gösteriliyor\.$/,function(m,a){return 'Showing '+a+(a==='1'?' message.':' messages.')}],
  [/^Taslak (\d+): yayın kuyruğunda planla$/,'Draft $1: schedule in the publishing queue'],
  [/^([\d.]+) \/ ([\d.]+) karakter · akışta ilk ~(\d+) görünür$/,function(m,a,b,c){return virgul(a)+' / '+virgul(b)+' characters · first ~'+c+' show in the feed'}],
  [/^([\d.]+) \/ ([\d.]+) karakter · Tamamı akışta görünür\.$/,function(m,a,b){return virgul(a)+' / '+virgul(b)+' characters · All of it shows in the feed.'}],

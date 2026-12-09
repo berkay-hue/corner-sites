@@ -47,30 +47,33 @@ function koruCiz(kap,fn){
   return r;
 }
 /* tablo: kolonlar [{b:başlık, s:sınıf, v:function(satır)->metin|Node}] */
-function tablo(kap,kol,satirlar,bosMetin){
+/* ertele: satırları çağıran (Faz 12 parçalı çizim) ekler; tablo yalnız başlığı ve boş tbody'yi kurar */
+function tablo(kap,kol,satirlar,bosMetin,ertele){
   kap.setAttribute('data-gm-list','');
   kap.textContent='';
   if(!satirlar.length){kap.appendChild(el('p','ad-bos',bosMetin||'Kayıt yok.'));return null}
   var sar=el('div','ad-kaydir'),t=el('table','ad-tablo ck-tablo ck-tablo--kart'),th=el('thead'),tr=el('tr'),tb=el('tbody');
   kol.forEach(function(k){var h=el('th',null,k.b);h.setAttribute('scope','col');tr.appendChild(h)});
   th.appendChild(tr);t.appendChild(th);t.appendChild(tb);sar.appendChild(t);kap.appendChild(sar);
-  satirEkle(tb,kol,satirlar);
+  if(!ertele)satirEkle(tb,kol,satirlar);
   return tb;
 }
-/* Faz 9 B-4: 50+ satırda satırlar DocumentFragment'te kurulur, tbody'ye tek seferde eklenir (tek yerleşim) */
+/* Faz 7 B5: dar ekranda kart kipi (kit ck-tablo--kart): her hücre başlığını data-etiket ile taşır; ilk sütun kart başlığı, İşlem sütunu eylem satırı */
+function satirYap(kol,r){
+  var tr=el('tr');
+  kol.forEach(function(k,i){var td=el('td',k.s||null),v=k.v(r);td.setAttribute('data-etiket',k.b);if(i===0&&k.s!=='ad-sayi')td.classList.add('ck-tablo__ana');if(k.b==='İşlem')td.classList.add('ck-tablo__eylem');if(v&&v.nodeType)td.appendChild(v);else td.textContent=v==null?'—':String(v);tr.appendChild(td)});
+  return tr;
+}
+/* Faz 9 B-4: 50+ satırda satırlar DocumentFragment'te kurulur, tbody'ye tek seferde eklenir (özet tabloları; bölüm listeleri parçalı çizilir) */
 function satirEkle(tb,kol,satirlar){
   var hedef=satirlar.length>50?document.createDocumentFragment():tb;
-  satirlar.forEach(function(r){
-    var tr=el('tr');
-    /* Faz 7 B5: dar ekranda kart kipi (kit ck-tablo--kart): her hücre başlığını data-etiket ile taşır; ilk sütun kart başlığı, İşlem sütunu eylem satırı */
-    kol.forEach(function(k,i){var td=el('td',k.s||null),v=k.v(r);td.setAttribute('data-etiket',k.b);if(i===0&&k.s!=='ad-sayi')td.classList.add('ck-tablo__ana');if(k.b==='İşlem')td.classList.add('ck-tablo__eylem');if(v&&v.nodeType)td.appendChild(v);else td.textContent=v==null?'—':String(v);tr.appendChild(td)});
-    hedef.appendChild(tr);
-  });
+  satirlar.forEach(function(r){hedef.appendChild(satirYap(kol,r))});
   if(hedef!==tb)tb.appendChild(hedef);
 }
 
 window.smcAdminBasla=function(api){
   var istek=api.istek,ekran=api.ekran,bildir=api.bildir,genelHata=api.genelHata,hataGoster=api.hataGoster,mesgul=api.mesgul,bosMu=api.bosMu;
+  var ceviri=api.t||function(m,p){return String(m).replace(/\{(\w+)\}/g,function(x,k){return p&&p[k]!=null?p[k]:x})};
   var yuklendi={},sonraki={},govde={},kullanicilar={},secili=null;
 
   /* Faz 6 odak: window.ckOdak (ust-hesap.js) çağrı anında aranır, yoksa yerel yedek; odak hiçbir yolda body'ye düşmez */
@@ -280,7 +283,7 @@ window.smcAdminBasla=function(api){
     istek('/app/admin/'+encodeURIComponent(id)+'/delete','POST',{}).then(function(j){
       bitir();
       if(j._s===200||(j._s===404&&j.error==='not_found')){
-        delete kullanicilar[id];satirSil(b.closest('tr'),b);delete yuklendi.ozet;
+        delete kullanicilar[id];delete onbellek[id];satirSil(b.closest('tr'),b);delete yuklendi.ozet;
         bildir(j._s===200?'Hesap silindi: {e}':'Hesap bulunamadı; zaten silinmiş olabilir.',j._s===200?'ok':'uyari',{e:u?u.email:'#'+id});return}
       if(j._s===400){bildir(HATA[j.error]||('Silinemedi (Kod: '+kod(j)+').'),'uyari');return}
       if(j._s===503&&j.error==='not_ready'){bildir('Hesap şu an silinemedi (Kod: not_ready).','uyari');return}
@@ -303,12 +306,39 @@ window.smcAdminBasla=function(api){
     {b:'Kayıt',v:function(u){return zaman(u.created_at)}},
     {b:'Son oturum',v:function(u){return zaman(u.last_login)}}
   ];
+  /* Faz 12 B2: satır önbelleği {imza,tr}; imza satırda görünen alanlardan. İmza aynıysa eski tr (dinleyicili Plan/Ses hücreleri dahil) yeniden kullanılır.
+     Plan atanınca ve silinince o satırın kaydı atılır; ilk yüklemede (ekle=false) tümü. Silinmiş kullanıcı bekleyen parçada atlanır. */
+  var onbellek={};
+  function imza(u){return JSON.stringify([u.email,u.name,u.admin,u.email_verified,u.disabled_at,u.last_mail,u.last_reset_mail,u.plan,u.limits,u.month,u.ses,u.drafts,u.cms,u.created_at,u.last_login])}
+  function kullaniciSatir(u,y){
+    if(!kullanicilar[u.id])return null;
+    var m=imza(u),o=onbellek[u.id];if(o&&o.imza===m)return o.tr;
+    y.n++;var tr=satirYap(KOL_KULLANICI,u);tr.__uid=u.id;onbellek[u.id]={imza:m,tr:tr};return tr;
+  }
+  /* yeniden çizim tbody'yi yerinde günceller (değişmeyen satırlar aynı düğüm); tbody yoksa ya da liste boşsa tablo baştan kurulur */
+  function kullaniciTablo(l,ekle){
+    var k=$('#ad-kullanicilar'),tb=govde.kullanici;
+    if(ekle&&tb){parcaBasla('kullanici',tb,KOL_KULLANICI,l,true,kullaniciSatir);return tb}
+    parcaSil('kullanici');
+    if(l.length&&tb&&k.contains(tb)){yerinde(tb,l);return tb}
+    tb=tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.',true);
+    if(tb)parcaBasla('kullanici',tb,KOL_KULLANICI,l,false,kullaniciSatir);else parcaBitti('kullanici');
+    return tb;
+  }
+  /* yerinde: satır sırası kurulur; imzası aynı satır yerinde kalır (yerleşim yok), değişen satır yeni tr ile yer değiştirir, artanlar sondan kalkar.
+     Önbellek isabetinde iş yalnız imza karşılaştırması olduğundan eşzamanlıdır; böylece koru() odağı aynı düğümde bulur. */
+  function yerinde(tb,l){
+    var y={n:0},k=0;
+    l.forEach(function(u){var r=kullaniciSatir(u,y);if(!r)return;var c=tb.children[k];if(c!==r)tb.insertBefore(r,c||null);k++});
+    while(tb.children.length>k)tb.lastElementChild.remove();
+    tb.setAttribute('data-yeni-satir',String(y.n));
+  }
   function kullaniciCiz(liste,ekle){
     liste.forEach(function(u){kullanicilar[u.id]=u});
-    if(ekle&&govde.kullanici)satirEkle(govde.kullanici,KOL_KULLANICI,liste);
-    else govde.kullanici=tablo($('#ad-kullanicilar'),KOL_KULLANICI,liste,'Henüz hesap yok.');
+    if(!(ekle&&govde.kullanici)){onbellek={};govde.kullanici=null;ekle=false}
+    govde.kullanici=kullaniciTablo(liste,ekle);
   }
-  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koru(k,function(){return koruCiz(k,function(){return tablo(k,KOL_KULLANICI,l,'Henüz hesap yok.')})})}
+  function yenidenCiz(){var l=Object.keys(kullanicilar).map(function(k){return kullanicilar[k]}).sort(function(a,b){return b.id-a.id}),k=$('#ad-kullanicilar');govde.kullanici=koru(k,function(){return koruCiz(k,function(){return kullaniciTablo(l,false)})})}
 
   /* ---- Faz 11: plan / ek hak diyaloğu ----
      Yeni işaretleme: form #dlg-plan / #dlg-ses (<dialog class="ck-modal ck-diyalog adm-dlg">) içinde; açma/kapama window.ckDiyalog ile
@@ -370,7 +400,7 @@ window.smcAdminBasla=function(api){
     istek('/app/admin/'+encodeURIComponent(id)+'/plan','POST',g).then(function(j){
       bitir();
       if(j._s===200){
-        var u=kullanicilar[id];if(u){u.plan=j.plan;u.plan_limits=j.plan_limits;u.limits=j.limits;
+        var u=kullanicilar[id];delete onbellek[id];if(u){u.plan=j.plan;u.plan_limits=j.plan_limits;u.limits=j.limits;
           /* seslendirme aylık hakkı plana bağlı (demo bittiyse 0) */
           if(u.ses&&j.limits)u.ses.limit_month=j.limits.trial_ended?0:(Number(j.limits.seslendirme)||0)}
         yenidenCiz();planKapat(true);delete yuklendi.ozet;
@@ -501,9 +531,56 @@ window.smcAdminBasla=function(api){
     kuyruk:{yol:'/app/admin/jobs',al:function(j,ekle){ciz('kuyruk','#ad-isler',KOL_IS,j.jobs||[],ekle,'Yayın işi yok.');ciz('olay','#ad-olaylar',KOL_OLAY,j.events||[],ekle,'Olay yok.')}}
   };
   function ciz(ad,sec,kol,liste,ekle,bos){
-    if(ekle&&govde[ad]){satirEkle(govde[ad],kol,liste);return}
-    govde[ad]=tablo($(sec),kol,liste,bos);
+    if(ekle&&govde[ad]){parcaBasla(ad,govde[ad],kol,liste,true);return}
+    parcaSil(ad);govde[ad]=tablo($(sec),kol,liste,bos,true);
+    if(govde[ad])parcaBasla(ad,govde[ad],kol,liste,false);else parcaBitti(ad);
   }
+
+  /* ---- Faz 12 B1: parçalı çizim ----
+     İlk 25 satır eşzamanlı; kalanlar 50'lik parçalar halinde requestIdleCallback(timeout 200), yoksa setTimeout(16) ile
+     DocumentFragment olarak eklenir (parça başına tek yerleşim). cizNesil[ad] her yeni çizimde artar; eski işin parçası kendini bırakır.
+     Sekme değişince (sekmeIste/sekmeAc) öteki bölümlerin bekleyen parçası iptal edilir; iş saklanır ve bölüm yeniden gösterilince
+     kaldığı yerden sürer (tablo yarım kalmaz). "Daha fazla" aynı yoldan: bekleyen eski iş önce bitirilir, yeniler arkasına eklenir. */
+  var ILK=25,PARCA=50,cizNesil={},is={},hedefSekme=null;
+  function panelAd(ad){return ad==='olay'?'kuyruk':ad}
+  function zamanla(f){var R=window.requestIdleCallback;return R?{i:R(f,{timeout:200})}:{t:setTimeout(f,16)}}
+  function parcaIptal(ad){var j=is[ad];if(j&&j.z){if(j.z.i!=null)window.cancelIdleCallback(j.z.i);else clearTimeout(j.z.t);j.z=null}}
+  function parcaSil(ad){parcaIptal(ad);delete is[ad];cizNesil[ad]=(cizNesil[ad]||0)+1}
+  function parcaAdim(j,son){
+    var bit=Math.min(j.l.length,son),fr=d.createDocumentFragment();
+    for(;j.i<bit;j.i++){var r=j.yap?j.yap(j.l[j.i],j.y):satirYap(j.kol,j.l[j.i]);if(r)fr.appendChild(r)}
+    if(fr.firstChild)j.tb.appendChild(fr);
+  }
+  function gecerli(j){return is[j.ad]===j&&j.g===cizNesil[j.ad]}
+  function beklemeli(j){return hedefSekme!==null&&panelAd(j.ad)!==hedefSekme}
+  function parcaSur(j){
+    if(!gecerli(j)||j.z)return;
+    if(j.i>=j.l.length){delete is[j.ad];parcaBitti(j.ad);return}
+    if(beklemeli(j))return;
+    j.z=zamanla(function(){j.z=null;if(!gecerli(j)||beklemeli(j))return;parcaAdim(j,j.i+PARCA);parcaSur(j)});
+  }
+  function parcaBasla(ad,tb,kol,l,ekle,yap){
+    var o=is[ad];
+    if(ekle&&o&&o.tb===tb){parcaIptal(ad);parcaAdim(o,Infinity)}
+    cizNesil[ad]=(cizNesil[ad]||0)+1;
+    var j=is[ad]={ad:ad,g:cizNesil[ad],tb:tb,kol:kol,l:l,i:0,yap:yap||null,y:{n:0},z:null};
+    if(!beklemeli(j))parcaAdim(j,ILK);
+    parcaSur(j);
+  }
+  /* bölüm yeniden görünür olunca: bekleyen işin ilk 25 satırı (çizilmediyse) hemen, kalanı boşta */
+  function parcaDevam(a){Object.keys(is).forEach(function(k){var j=is[k];if(j&&panelAd(k)===a&&!j.z){if(j.i<ILK)parcaAdim(j,ILK);parcaSur(j)}})}
+  function parcaDurdur(a){Object.keys(is).forEach(function(k){if(panelAd(k)!==a)parcaIptal(k)})}
+
+  /* ---- Faz 12 B4: liste çizimi bitince kısa duyuru (yalnız sekme değişimi / filtre / "Daha fazla" sonrası; açılışta yok).
+     Ortak window.ckDuyur (yalnız son metin); yoksa yerel iptal edilebilir bölge. Taslak/kuyruk duyurulmaz. */
+  var DUYURU={kullanici:'{n} kullanıcı gösteriliyor.',form:'{n} mesaj gösteriliyor.'},duyurBekle={},yerelZ=0;
+  function yerelDuyur(m){var r=$('#ad-duyuru');if(!r){r=el('p','sr');r.id='ad-duyuru';r.setAttribute('role','status');r.setAttribute('aria-live','polite');r.setAttribute('aria-atomic','true');d.body.appendChild(r)}
+    clearTimeout(yerelZ);r.textContent='';if(m)yerelZ=setTimeout(function(){r.textContent=m},40)}
+  yerelDuyur.iptal=function(){clearTimeout(yerelZ);var r=$('#ad-duyuru');if(r)r.textContent=''};
+  function duyurucu(){return window.ckDuyur||yerelDuyur}
+  function duyurIptal(){var D=duyurucu();if(D.iptal)D.iptal()}
+  function sayiDuyur(ad){if(!DUYURU[ad])return;var tb=govde[ad],n=tb&&tb.isConnected?tb.children.length:0;duyurucu()(ceviri(DUYURU[ad],{n:n}))}
+  function parcaBitti(ad){if(duyurBekle[ad]){duyurBekle[ad]=0;sayiDuyur(ad)}}
   function dahaAyarla(ad,next){sonraki[ad]=next||null;var b=$('[data-daha="'+ad+'"]');if(b)b.hidden=!next}
   /* Faz 11: sekme paneli veri/hata gelene kadar aria-busy=true; aynı bölüm için uçuşta ikinci ilk-yükleme isteği gönderilmez */
   var ucusta={};
@@ -518,23 +595,28 @@ window.smcAdminBasla=function(api){
       yuklendi[ad]=true;B.al(j,ekle);dahaAyarla(ad,j.next);sekmeTaze(ad);
     });
   }
-  $$('[data-daha]').forEach(function(b){b.addEventListener('click',function(){if(!bosMu(b))bolumYukle(b.getAttribute('data-daha'),true,b)})});
+  $$('[data-daha]').forEach(function(b){b.addEventListener('click',function(){var a=b.getAttribute('data-daha');if(bosMu(b))return;if(DUYURU[a])duyurBekle[a]=1;bolumYukle(a,true,b)})});
 
   /* ---- sekmeler ---- */
   /* Faz 10 (C): seçili radio tarayıcıda anında değişir; bölümü gösterme + yükleme ckSekme.ertele ile tıklamanın boyamasından sonraya
      ertelenir (INP). Son seçilen kazanır (nesil sayacı). ckSekme yoksa yerel rAF + setTimeout(0) yedeği. Önbellek yok (imza null). */
   var sekmeNesil=0;
-  function sekmeGoster(a){
+  function yuklu(ad){return ad==='ozet'?!!yuklendi.ozet:!!yuklendi[ad]}
+  function sekmeGoster(a,ilk){
+    hedefSekme=a;
     $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==a});
     bildir('');
+    if(DUYURU[a]&&!ilk)duyurBekle[a]=1;
     if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
     else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
-    else if(!ucusta[a])mesgulPanel(a,false);
+    else{if(!ucusta[a])mesgulPanel(a,false);if(is[a])parcaDevam(a);else parcaBitti(a)}
   }
-  function sekmeAc(ad){
+  /* Faz 12 B3: bölüm zaten yüklüyse ckSekme.ertele (aria-busy=true + önbellek) atlanır, yerel rAF yolu: panel hiç meşgul görünmez */
+  function sekmeAc(ad,ilk){
     var g=++sekmeNesil,pn=$('[data-sekme="'+ad+'"]'),K=window.ckSekme;
-    function ciz(){if(g===sekmeNesil)sekmeGoster(ad)}
-    if(K&&K.ertele&&pn){K.ertele(pn,null,ciz);return}
+    hedefSekme=ad;parcaDurdur(ad);
+    function ciz(){if(g===sekmeNesil)sekmeGoster(ad,ilk===true)}
+    if(K&&K.ertele&&pn&&!yuklu(ad)){K.ertele(pn,null,ciz);return}
     var rAF=window.requestAnimationFrame||function(f){return setTimeout(f,16)};
     rAF(function(){setTimeout(ciz,0)});
   }
@@ -546,8 +628,9 @@ window.smcAdminBasla=function(api){
      gösterme + yükleme ckErtele(120) ile — art arda ok tuşlarında yalnız son seçim istek atar (ckErtele çağrı anında aranır). */
   var sekmeErt=null;
   function sekmeIste(ad){
+    hedefSekme=ad;parcaDurdur(ad);duyurIptal();
     $$('[data-sekme]').forEach(function(x){var a=x.getAttribute('data-sekme');if(a!==ad&&!ucusta[a])x.removeAttribute('aria-busy')});
-    if(!(ad==='ozet'?yuklendi.ozet:yuklendi[ad]))mesgulPanel(ad,true);
+    if(!yuklu(ad))mesgulPanel(ad,true);
     if(!sekmeErt){var E=window.ckErtele||function(fn,ms){var t,g=function(){var a=arguments;clearTimeout(t);t=setTimeout(function(){fn.apply(null,a)},ms||120)};g.iptal=function(){clearTimeout(t)};return g};
       sekmeErt=E(sekmeAc,120)}
     sekmeErt(ad);
@@ -566,7 +649,7 @@ window.smcAdminBasla=function(api){
       /* Faz 10 (C): özet ile kullanıcı tablosu ayrı görevlerde çizilir; ekran tablo hazır olunca açılır (yarış yok) */
       sira(function(){
         if(ilk||!yuklendi.kullanici){kullanicilar={};kullaniciCiz(j.users||[],false);dahaAyarla('kullanici',j.next);yuklendi.kullanici=true;sekmeTaze('kullanici')}
-        if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value)}
+        if(ilk){ekran('ana');var r=$('input[name="sekme"]:checked');if(r&&r.value!=='ozet')sekmeAc(r.value,true)}
       });
     });
   }

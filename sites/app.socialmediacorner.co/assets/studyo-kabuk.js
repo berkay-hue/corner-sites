@@ -133,7 +133,9 @@ function tsAl(){if(!TS)return Promise.resolve('');tsYukle();if(tsTok){var t=tsTo
 function tsSifirla(){tsTok='';if(tsId!=null&&window.turnstile)try{turnstile.reset(tsId)}catch(e){}}
 
 /* ---- canlı bölgeler ---- */
-function durum(m){var e=$('#durum');if(e){e.textContent='';if(m)setTimeout(function(){e.textContent=m},30)}}
+/* Faz 12: ortak window.ckDuyur (art arda çağrıda yalnız son metin); yoksa #durum, önceki bekleyen yazım iptal edilir */
+var durumZ=0;
+function durum(m){if(window.ckDuyur){window.ckDuyur(m);return}var e=$('#durum');if(!e)return;clearTimeout(durumZ);e.textContent='';if(m)durumZ=setTimeout(function(){e.textContent=m},30)}
 /* Faz 4 (doğrulayıcı K2): meşgul düğmenin etiketi DEĞİŞMEZ; durum formun içindeki görünmez canlı bölgeden duyurulur (modal diyalog içinde de okunur) */
 function mesgulSes(kap,m){var s=kap.querySelector('.mesgul-ses');if(!s){s=d.createElement('p');s.className='sr mesgul-ses';s.setAttribute('role','status');kap.appendChild(s)}s.textContent='';if(m)setTimeout(function(){s.textContent=m},30)}
 var toastT=null;

@@ -25,7 +25,7 @@
   function el(ad,sinif,metin){var e=d.createElement(ad);if(sinif)e.className=sinif;if(metin!=null)e.textContent=metin;return e}
 
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f16';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f17';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -137,7 +137,8 @@
         var k=n.parentNode.children;
         for(var i=0;i<k.length;i++){
           var x=k[i];
-          if(x===n||x===perde||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(x.tagName))continue;
+          /* Faz 12: ortak duyuru bölgeleri (#ck-duyuru*) inert olmaz, duyurular çekmece açıkken de okunur */
+          if(x===n||x===perde||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(x.tagName)||x.matches('#ck-duyuru,#ck-duyuru-acil'))continue;
           l.push(x);
         }
       }
@@ -373,7 +374,9 @@
   ckYukle.MOD_V={};ckYukle.MOD_BAG={};
   ckYukle.on=function(ad){
     if(ON[ad]||YUK[ad]||!d.head)return;ON[ad]=1;
-    var l=el('link');l.rel='prefetch';l.setAttribute('as','script');l.href=modUrl(ad);d.head.appendChild(l);
+    var l=el('link');l.rel='prefetch';l.setAttribute('as','script');l.href=modUrl(ad);
+    l.onerror=function(){l.onerror=null;if(l.parentNode)l.parentNode.removeChild(l)};
+    d.head.appendChild(l);
   };
   if(!window.ckYukle)window.ckYukle=ckYukle;
 
@@ -490,7 +493,7 @@
     var acl=d.querySelector('.pn-acilis');if(acl){acl.setAttribute('aria-busy','false');setTimeout(function(){acl.hidden=true},150)}
     try{if(window.performance&&performance.mark&&!performance.getEntriesByName('panel-hazir').length)performance.mark('panel-hazir')}catch(e){}
     var once=function(){var y=window.ckYukle||ckYukle;for(var ad in y.MOD_V)if(Object.prototype.hasOwnProperty.call(y.MOD_V,ad))y.on(ad)};
-    if(window.requestIdleCallback)requestIdleCallback(once,{timeout:4000});else setTimeout(once,1500);
+    if(window.requestIdleCallback)requestIdleCallback(once,{timeout:1500});else setTimeout(once,300);
   }
 
   function kur(){

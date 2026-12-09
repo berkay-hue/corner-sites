@@ -1077,7 +1077,8 @@ window.smcBotBasla=function(api){
     var k=R.niyetListe.children[j];if(k){var b=k.querySelector(odakSinif||'.cb-tut');if(b&&b.getAttribute('aria-disabled')!=='true')b.focus();else if(k.querySelector('.cb-tut'))k.querySelector('.cb-tut').focus()}
     canliDuyur(f(T('{a}: {n}. sıraya taşındı','{a}: moved to position {n}'),{a:x.ad||T('Adsız cevap','Untitled reply'),n:j+1}));
   }
-  function canliDuyur(m){if(!R.canli){R.canli=h('p',{class:'sr',role:'status','aria-live':'polite'});kok.appendChild(R.canli)}R.canli.textContent='';setTimeout(function(){R.canli.textContent=m},30)}
+  /* Faz 12: ortak window.ckDuyur (yalnız son metin); yoksa yerel bölge, önceki zamanlayıcı iptal edilir */
+  function canliDuyur(m){if(window.ckDuyur){window.ckDuyur(m);return}if(!R.canli){R.canli=h('p',{class:'sr',role:'status','aria-live':'polite'});kok.appendChild(R.canli)}clearTimeout(R.canliZ);R.canli.textContent='';R.canliZ=setTimeout(function(){R.canli.textContent=m},30)}
   function niyetOzet(n){return f(T('{o} örnek · {a} anahtar kelime','{o} samples · {a} keywords'),{o:(n.ornekler||[]).length,a:(n.anahtarlar||[]).length})}
   function niyetKart(i){
     var n=S.tas.niyetler[i],y='niyetler.'+i,acik=!!S.acik[n.k],kid=String(n.k).replace(/[^a-z0-9_-]/gi,'_'),bid='cb-nb-'+kid,gid='cb-ng-'+kid;
@@ -1520,7 +1521,8 @@ window.smcBotBasla=function(api){
       })});
     var silB=dugme('btn-metin btn-kucuk cb-tehlike-metin',T('Sil','Delete'),function(b){
       onayla(T('Konuşmayı sil?','Delete conversation?'),T('Mesajlar kalıcı olarak silinir. Bağlı lead kalır.','Messages are deleted for good. A linked lead is kept.'),T('Sil','Delete'),function(){
-        istek('/gen/bot/'+S.bot.id+'/konusma/'+k.id+'/sil','POST',{}).then(function(r){
+        var geri=api.mesgul(b,T('Siliniyor…','Deleting…'));
+        istek('/gen/bot/'+S.bot.id+'/konusma/'+k.id+'/sil','POST',{}).then(function(r){geri();
           if(!r.ok){hataBildir(r);return}
           S.gelen.liste=S.gelen.liste.filter(function(x){return x.id!==k.id});S.gelen.secili=null;S.gelen.detay=null;gelenIcCiz();
           bildir(T('Konuşma silindi.','Conversation deleted.'),'ok');
@@ -1605,7 +1607,8 @@ window.smcBotBasla=function(api){
           canliDuyur(T('Durum güncellendi','Status updated'))})});
       var sil=ikonDugme('cop',f(T('Lead\'i sil: {a}','Delete lead: {a}'),{a:x.ad||x.eposta||x.telefon||''}),function(b){
         onayla(T('Lead\'i sil?','Delete lead?'),T('Bu kişinin bilgileri kalıcı olarak silinir.','This person\'s details are deleted for good.'),T('Sil','Delete'),function(){
-          istek('/gen/bot/'+S.bot.id+'/lead/'+x.id+'/sil','POST',{}).then(function(r){
+          var geri=api.mesgul(b,T('Siliniyor…','Deleting…'));
+          istek('/gen/bot/'+S.bot.id+'/lead/'+x.id+'/sil','POST',{}).then(function(r){geri();
             if(!r.ok){hataBildir(r);return}
             S.gelen.leadler=S.gelen.leadler.filter(function(y){return y.id!==x.id});S.gelen.leadToplam=Math.max(0,S.gelen.leadToplam-1);
             leadTabloCiz();bildir(T('Lead silindi.','Lead deleted.'),'ok')})},b)},'cb-tehlike-metin');

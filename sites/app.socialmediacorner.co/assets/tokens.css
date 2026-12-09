@@ -390,3 +390,8 @@
 
 /* Kit font yığını: Manrope + metrik eşlemeli "Manrope Yedek" (yüklenirken kayma olmasın) */
 @layer marka{:root{--ck-font:"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}}
+
+/* Faz 12 basılı durum sözleşmesi: :active'te düğme --basili-kay kadar iner (ölçek gereken yerde --basili-olcek);
+   hareket azaltmada ikisi de etkisiz (0 / 1). Renk tokenı değildir. */
+:root{--basili-kay:1px;--basili-olcek:.98}
+@media (prefers-reduced-motion:reduce){:root{--basili-kay:0px;--basili-olcek:1}}

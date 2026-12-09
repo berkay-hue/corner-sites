@@ -122,7 +122,15 @@ var EN={"Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"
 "Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.":"Please verify your email first. You can resend the verification email from your Account page.",
 "Hesap sayfasına git":"Go to your Account page",
 "Doğrulanmadı":"Not verified",
-"Bu bölüm yüklenemedi.":"This section couldn’t load."};
+"Bu bölüm yüklenemedi.":"This section couldn’t load.",
+"Siliniyor…":"Deleting…",
+"{n} kullanıcı gösteriliyor.":"Showing {n} users.",
+"{n} mesaj gösteriliyor.":"Showing {n} messages.",
+"Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.":"Too many attempts. Try again in a few minutes.",
+"Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene. (Kod: {k})":"Too many attempts. Try again in a few minutes. (Code: {k})",
+"Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.":"The server rejected this request. Check what you entered and try again.",
+"Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"The server rejected this request. Check what you entered and try again. (Code: {k})",
+"Bağlantını kontrol edip yeniden dene.":"Check your connection and try again."};
 var dil=root.getAttribute('lang')==='en'?'en':'tr';
 var SAYFA=body.getAttribute('data-sayfa')||'';
 var KORUMALI=body.hasAttribute('data-korumali');
@@ -218,7 +226,10 @@ function durumH1(s){
   var y=d.createElement('h1');for(var i=0;i<h.attributes.length;i++)y.setAttribute(h.attributes[i].name,h.attributes[i].value);
   while(h.firstChild)y.appendChild(h.firstChild);h.parentNode.replaceChild(y,h);
 }
-function hataGoster(kod,odak){$('#hata-kod').textContent=t('Kod: {k}',{k:kod||'network'});ekran('hata',odak)}
+/* Faz 12 B9: ağ hatasında (kod network/0) hata ekranına tek bir "bağlantını kontrol et" satırı; öteki kodlarda satır kalkar */
+function hataGoster(kod,odak){var hk=$('#hata-kod'),ag=!kod||kod==='network'||kod==='0';hk.textContent=t('Kod: {k}',{k:kod||'network'});
+  var x=$('.hata-ag',hk.parentNode);if(ag&&!x)hk.parentNode.insertBefore(el('p','giris-p hata-ag',t('Bağlantını kontrol edip yeniden dene.')),hk);else if(!ag&&x)x.remove();
+  ekran('hata',odak)}
 /* Faz 6: hata bildirimi gelirken odak body'ye düşmüşse (gönderen düğme yeniden çizimle gittiyse) bildirim kutusu odak alır */
 function bildir(tr,tur,p){var n=$('#not');if(!n)return;n.className='bildirim'+(tur?' bildirim-'+tur:'');n.textContent='';if(tr)n.appendChild(el('p',null,t(tr,p)));
   var a=d.activeElement;if(tr&&tur==='hata'&&(!a||a===d.body||!a.isConnected)){if(!n.hasAttribute('tabindex'))n.setAttribute('tabindex','-1');n.focus({focusVisible:false})}}
@@ -232,7 +243,9 @@ var sonDugme=null,sonForm=null;
 /* Faz 10 (C): sayısal HTTP kodlu hata metni ortak window.ckHata.metin ile kurulur ("… (Kod: 500)" / "(Code: 500)");
    ckHata yoksa ya da kod bir ad ise (network/forbidden/alan adı) yerel "(Kod: {k})" kalıbı */
 function kodluBildir(temel,k,tur){var H=window.ckHata;k=String(k);
-  if(H&&H.metin&&/^\d+$/.test(k))bildir(H.metin(+k,t(temel),dil),tur||'hata');
+  /* Faz 12: ckHata.metinKod varsa 401/429/422 için ortak insan metni (+Kod) */
+  if(H&&H.metinKod&&/^\d+$/.test(k))bildir(H.metinKod(+k,t(temel),dil),tur||'hata');
+  else if(H&&H.metin&&/^\d+$/.test(k))bildir(H.metin(+k,t(temel),dil),tur||'hata');
   else bildir(temel+' (Kod: {k})',tur||'hata',{k:k})}
 function tekrarDugme(){
   var n=$('#not p'),b=sonDugme;sonDugme=null;if(!n||!b||!b.isConnected||bosMu(b))return;
@@ -246,29 +259,43 @@ function genelHata(j){
   if(j._s===403&&j.error==='email_unverified'){dogrulaUyar();return}
   if(j._s===403&&j.error==='forbidden'){izinYok();return}
   if(j._s===401&&KORUMALI&&j.error!=='invalid'){oturumBitti();return}
-  if(j._s===429){kodluBildir('Çok fazla deneme. Biraz bekleyip yeniden dene.',429);return}
+  if(j._s===429){kodluBildir('Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.',429);return}
   if(bolumYok(j)){bildir('Bu bölüm yakında.','uyari');return}
-  if(j._s===422){kodluBildir('İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.',kodTemiz(j));alan422(j);return}
-  kodluBildir('Bir sorun oldu. Biraz sonra yeniden dene.',kodTemiz(j));tekrarDugme();
+  /* Faz 12 B5: alan eşlenirse eski metin + alan işareti/odak; eşlenmezse genel "sunucu geçersiz buldu" metni. Bildirim önce yazılır, odak sonra alana */
+  if(j._s===422){var ak=alanBul(j);kodluBildir(ak?'İstek işlenemedi. Girdiklerini kontrol edip yeniden dene.':'Sunucu bu isteği geçersiz buldu. Girdiklerini kontrol edip yeniden dene.',kodTemiz(j));alan422(j,ak);return}
+  /* Faz 12: düz 401 "Oturumun sona erdi" metnine döner; aynı isteği yinelemek işe yaramaz, "Tekrar dene" eklenmez */
+  var kt=kodTemiz(j);kodluBildir('Bir sorun oldu. Biraz sonra yeniden dene.',kt);if(kt!=='401')tekrarDugme();
 }
 /* 422: aynı girdiyi yeniden göndermek işe yaramaz, "Tekrar dene" yok. Kod (j.field ya da j.error) az önce biten formun
    bir alanına eşlenirse alan aria-invalid + alt hata metni alır ve odak oraya gider; eşlenmezse yalnız sayfa bildirimi. */
 var ALAN422={email:'input[type=email]',password:'input[type=password]',missing:'input[type=password]',name:'input[autocomplete=name]'};
-function alan422(j){
-  /* sonForm diyalog içindeki düğmeyi de tutar (422'de alan işaretlenir, yeniden gönderilmez); kapanmış diyalogdaki alana odak verilmez */
-  var b=sonForm;sonForm=null;sonDugme=null;var f=b&&b.form;if(!f)return;
+/* alanBul: 422 kodunun eşlendiği, az önce biten formdaki (açık diyalogdaki) alan; yoksa null. alan422 true/false döner (alan işaretlendi mi) */
+function alanBul(j){
+  var b=sonForm,f=b&&b.form;if(!f)return null;
   var k=[j.field,j.error].filter(function(x){return typeof x==='string'&&ALAN422[x]})[0],a=k&&$(ALAN422[k],f);
-  var dl=a&&a.closest('dialog');if(!a||!a.id||(dl&&!dl.open))return;hataYaz(a,'Bu alanı kontrol et.');if(a.getAttribute('aria-invalid')!=='true')a.setAttribute('aria-invalid','true');a.focus();
+  var dl=a&&a.closest('dialog');return (!a||!a.id||(dl&&!dl.open))?null:a;
+}
+function alan422(j,a){
+  /* sonForm diyalog içindeki düğmeyi de tutar (422'de alan işaretlenir, yeniden gönderilmez); kapanmış diyalogdaki alana odak verilmez */
+  if(a===undefined)a=alanBul(j);sonForm=null;sonDugme=null;if(!a)return false;
+  hataYaz(a,'Bu alanı kontrol et.');if(a.getAttribute('aria-invalid')!=='true')a.setAttribute('aria-invalid','true');a.focus();return true;
 }
 /* izin yok: bu hesapla yapılamayan işlem (403 forbidden) */
 function izinYok(){bildir('Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})','uyari',{k:'forbidden'})}
 /* ücretli uç doğrulanmamış smc hesabına 403 email_unverified döner; uyarıda Hesap sayfası bağlantısı (yeniden gönderme orada) */
 function dogrulaUyar(){bildir('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','uyari');var n=$('#not p');if(n&&SAYFA!=='ayarlar'){n.appendChild(d.createTextNode(' '));n.appendChild(el('a','bag',t('Hesap sayfasına git'),{href:yol('ayarlar')}))}}
 /* Faz 4: meşgul düğme etiketini KORUR (metin değişmez, genişlik oynamaz); durum ekran okuyucuya ayrı, görünmez canlı bölgeden duyurulur */
-function mesgulDuyur(tr){var s=$('#mesgul-duyuru');if(!s){s=el('span','sr','',{id:'mesgul-duyuru',role:'status'});d.body.appendChild(s)}var m=tr?t(tr):'';zaman(function(){s.textContent=m},30)}
+/* Faz 12 B7: ortak window.ckDuyur (yalnız son metin); yoksa yerel bölge, önceki zamanlayıcı iptal edilir (en çok bir bekleyen yazım) */
+var mesgulZ=0;
+function mesgulDuyur(tr){var m=tr?t(tr):'',D=window.ckDuyur;if(D){D(m);return}
+  var s=$('#mesgul-duyuru');if(!s){s=el('span','sr','',{id:'mesgul-duyuru',role:'status'});d.body.appendChild(s)}clearTimeout(mesgulZ);mesgulZ=zaman(function(){mesgulZ=0;s.textContent=m},30)}
 function mesgul(b,tr){sonDugme=null;sonForm=null;b.setAttribute('aria-busy','true');b.setAttribute('aria-disabled','true');mesgulDuyur(tr);return function(){b.removeAttribute('aria-busy');b.removeAttribute('aria-disabled');mesgulDuyur('');sonForm=b;if(!b.closest('dialog'))sonDugme=b;zaman(function(){if(sonDugme===b)sonDugme=null;if(sonForm===b)sonForm=null},0)}}
 function bosMu(b){return b.getAttribute('aria-busy')==='true'||b.getAttribute('aria-disabled')==='true'}
-function hataYaz(inp,tr){var h=$('#'+inp.id+'-hata');if(!h)return;if(tr){inp.setAttribute('aria-invalid','true');h.textContent=t(tr)}else{inp.removeAttribute('aria-invalid');h.textContent=''}}
+/* Faz 12 B6: hata varken <id>-hata alana aria-describedby ile bağlanır (bir kez; data-ck-db işareti). Temizlenince yalnız JS'in eklediği
+   belirteç kalkar; HTML'deki önceden var olan describedby korunur */
+function hataYaz(inp,tr){var h=$('#'+inp.id+'-hata');if(!h)return;var db=(inp.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean),i=db.indexOf(h.id);
+  if(tr){inp.setAttribute('aria-invalid','true');h.textContent=t(tr);if(i<0){db.push(h.id);inp.setAttribute('aria-describedby',db.join(' '));inp.setAttribute('data-ck-db','1')}}
+  else{inp.removeAttribute('aria-invalid');h.textContent='';if(inp.hasAttribute('data-ck-db')){if(i>=0)db.splice(i,1);if(db.length)inp.setAttribute('aria-describedby',db.join(' '));else inp.removeAttribute('aria-describedby');inp.removeAttribute('data-ck-db')}}}
 function epostaBak(i){var v=i.value.trim();hataYaz(i,!v?'E-postanı yaz.':(EPOSTA.test(v)&&v.length<=254)?'':'Geçerli bir e-posta yaz, örneğin ad@sirket.com.');return !i.hasAttribute('aria-invalid')}
 function ilkHata(f){var x=$('[aria-invalid="true"]',f);if(x)x.focus();return !x}
 /* Faz 6 odak yardımcıları: window.ckOdak (ust-hesap.js) varsa onu, yoksa yerel yedeği kullanır (çağrı anında bakılır) */
@@ -776,7 +803,11 @@ function geriAlKur(odakla){
   var g=el('button','btn btn-cizgi btn-kucuk',t('Geri al'),{type:'button'}),k=el('button','btn btn-metin btn-kucuk',t('Kapat'),{type:'button','aria-label':t('Bildirimi kapat ve silmeyi onayla')});
   g.addEventListener('click',function(){var p=bekleyen;if(!p)return;bekleyen=null;liste.splice(Math.min(p.i,liste.length),0,p.x);gecmisCiz();bildir('Taslak geri alındı.','ok');
     odakVer([$(silSec(p.x.id)),'#h-gecmis'])});
-  k.addEventListener('click',function(){silGonder(false);bildir('');odakVer(['#h-gecmis'])});
+  /* Faz 12 B8: Kapat → silme isteği bitene dek "Siliniyor…"; başarıda bildirim boşalır, hatada silGonder'in mevcut "geri eklendi" yolu */
+  k.addEventListener('click',function(){var sil=t('Siliniyor…');bildir('Siliniyor…','bilgi');mesgulDuyur('Siliniyor…');odakVer(['#h-gecmis']);
+    silGonder(false).then(function(ok){var nt=$('#not');if(ok&&nt&&nt.textContent===sil)bildir('');
+      /* bayat "Siliniyor…" duyurusu kalmasın: bölge hâlâ onu taşıyorsa (ya da bekleyen duyuru varsa) boşalt */
+      var r=$('#ck-duyuru')||$('#mesgul-duyuru');if(!r||r.textContent===sil||!r.textContent)mesgulDuyur('')})});
   n.appendChild(d.createTextNode(' '));n.appendChild(g);n.appendChild(k);if(odakla)g.focus();
 }
 /* Faz 6: silinince odak sonraki taslağın Sil düğmesine, yoksa öncekine, yoksa #h-gecmis'e (body'ye asla).
@@ -788,13 +819,14 @@ function silAc(x){
   bildir('Taslak silindi.','ok');geriAlKur(false);
   var f=suzulmus(),h=j>=0?(f[j]||f[j-1]):null;odakVer([h&&$(silSec(h.id)),'#h-gecmis']);
 }
+/* kalici değilse Promise<boolean> döner: true = silindi (ya da bekleyen yoktu), false = hata yolu (taslak listeye geri eklendi) */
 function silGonder(kalici){
-  var p=bekleyen;if(!p)return;bekleyen=null;if(ORNEK)return;
+  var p=bekleyen;if(!p)return Promise.resolve(true);bekleyen=null;if(ORNEK)return Promise.resolve(true);
   var u='/app/drafts/'+encodeURIComponent(p.x.id)+'/delete';
   if(kalici){var tok=tokenAl(),h={'Accept':'application/json','Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
     try{fetch(API+u,{method:'POST',headers:h,body:'{}',credentials:'omit',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}return}
-  istek(u,'POST',{}).then(function(j){
-    if(j._s===200||j._s===404)return;
+  return istek(u,'POST',{}).then(function(j){
+    if(j._s===200||j._s===404)return true;
     liste.splice(Math.min(p.i,liste.length),0,p.x);koru($('#kayitlar'),gecmisCiz);
     /* geç gelen hata, sonraki silmenin "Geri al"ını silmesin: o silme hâlâ bekliyorsa Geri al/Kapat ikinci satırda yeniden kurulur,
        odak bildirimin içindeydiyse yeni Geri al'a döner (BODY'ye düşmez) */
@@ -802,6 +834,7 @@ function silGonder(kalici){
     if(j._s===0||j._s===401||j._s===403)genelHata(j);
     else kodluBildir('Taslak silinemedi, listeye geri eklendi.',kodTemiz(j));
     nt=$('#not');if(bekleyen&&nt){nt.appendChild(el('p',null,t('Taslak silindi.')));geriAlKur(odak)}
+    return false;
   });
 }
 function taslakGetir(ekle){
@@ -933,7 +966,7 @@ function yukle(){
   else if(SAYFA==='blog-otomatik'){ekran('ana');cmsBasla()}
   else if(SAYFA==='chatbot'){ekran('ana');if(typeof window.smcBotBasla==='function')window.smcBotBasla({istek:istek,bildir:bildir,genelHata:genelHata,mesgul:mesgul,bosMu:bosMu,dlgAc:dlgAc,ORNEK:ORNEK,dil:dil,kullanici:KULLANICI})}
   else if(SAYFA==='admin'){if(ORNEK||!KULLANICI||KULLANICI.admin!==true||typeof window.smcAdminBasla!=='function'){ekran('yok');return}
-    window.smcAdminBasla({istek:istek,ekran:ekran,bildir:bildir,genelHata:genelHata,hataGoster:hataGoster,mesgul:mesgul,bosMu:bosMu})}
+    window.smcAdminBasla({istek:istek,ekran:ekran,bildir:bildir,genelHata:genelHata,hataGoster:hataGoster,mesgul:mesgul,bosMu:bosMu,t:t})}
   else ekran('ana');
 }
 function korumaliBasla(){
