@@ -173,12 +173,12 @@
   .bl-sayfa .bl-bos .st-ornek{transition:background-color var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
-  .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac{border-color:CanvasText}
+  .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{background:Canvas}
 }
 @media print{
   #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
-  .bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust{display:none}
+  .bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust,.bl-sayfa .bl-yayin{display:none}
 }
 
 /* ==========================================================================
@@ -310,3 +310,50 @@
 
 /* Faz 11 C6: <360 özet kartı iç boşluğu */
 @media (width<360px){.cms-ozet-k{padding:var(--s3)}}
+
+/* ==========================================================================
+   09.12 Blog "Yayınla / Paylaş" kartı (studyo-blog-yayin.js) — video stüdyosundaki .kr-yayin ile aynı görünüm.
+   Kanallar: Web sitesi (otomatik), LinkedIn + Instagram görseli (hızlı paylaş). .bl-ana içinde .bl-dok'tan sonra durur.
+   ========================================================================== */
+.bl-sayfa .bl-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);scroll-margin:calc(var(--st-ust) + var(--s3)) 0 var(--s9) 0}
+.bl-sayfa .bl-yayin[hidden],.bl-sayfa .bl-yayin [hidden]{display:none}
+.bl-sayfa .bl-yayin p{margin:0}
+.bl-sayfa .bl-yayin .bl-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
+.bl-sayfa .bl-yayin .bl-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.bl-sayfa .bl-yayin .bl-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
+.bl-sayfa .bl-yayin .bl-yy-baslik:focus{outline:none}
+.bl-sayfa .bl-yayin .bl-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
+.bl-sayfa .bl-yayin .bl-yy-form,.bl-sayfa .bl-yayin .bl-yy-web{display:flex;flex-direction:column;gap:var(--s4)}
+.bl-sayfa .bl-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
+.bl-sayfa .bl-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.bl-sayfa .bl-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.bl-sayfa .bl-yayin .cip label{min-width:0;min-height:var(--dokunma);white-space:normal;overflow-wrap:anywhere}
+.bl-sayfa .bl-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b);margin-top:var(--s2)}
+.bl-sayfa .bl-yayin .st-girdi{width:100%;min-height:var(--dokunma)}
+.bl-sayfa .bl-yayin .cipler>.ipucu{margin-top:var(--s2)}
+.bl-sayfa .bl-yayin .bl-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
+.bl-sayfa .bl-yayin .bl-yy-grup~.bl-yy-grup{margin-top:var(--s3)}
+.bl-sayfa .bl-yayin .bl-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.bl-sayfa .bl-yayin .bl-yy-tekrar{min-height:var(--dokunma)}
+.bl-sayfa .bl-yayin .bl-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.bl-sayfa .bl-yayin .bl-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma)}
+.bl-sayfa .bl-yayin a.btn.bl-yy-gonder{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
+@media (hover:hover) and (pointer:fine){.bl-sayfa .bl-yayin .btn.bl-yy-gonder:not(:disabled,[aria-disabled="true"]):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
+.bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+.bl-sayfa .bl-yayin .bl-yy-cikti:empty{display:none}
+.bl-sayfa .bl-yayin .bl-yy-cikti:focus{outline:none}
+.bl-sayfa .bl-yayin .bl-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
+.bl-sayfa .bl-yayin .bl-yy-hizli:focus{outline:none}
+.bl-sayfa .bl-yayin .bl-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
+.bl-sayfa .bl-yayin .bl-yy-hz-baslik{margin:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.bl-sayfa .bl-yayin .bl-yy-hz-adim{color:var(--ink2)}
+.bl-sayfa .bl-yayin .bl-yy-hz-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.bl-sayfa .bl-yayin .bl-yy-hz-bag{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:0;list-style:none}
+.bl-sayfa .bl-yayin .bl-yy-hz-sira .btn,.bl-sayfa .bl-yayin .btn.bl-yy-ac{min-height:var(--dokunma)}
+.bl-sayfa .bl-yayin .btn.bl-yy-ac{display:inline-flex;align-items:center;text-decoration:none}
+@media (max-width:768px){
+  .bl-sayfa .bl-yayin{padding:var(--s3b)}
+  .bl-sayfa .bl-yayin .bl-yy-gonder,.bl-sayfa .bl-yayin .bl-yy-hz-sira .btn,.bl-sayfa .bl-yayin .bl-yy-hz-bag>li{flex:1 1 100%}
+  .bl-sayfa .bl-yayin .bl-yy-hz-bag .btn{width:100%;justify-content:center}
+}

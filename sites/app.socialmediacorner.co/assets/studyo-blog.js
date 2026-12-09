@@ -171,6 +171,7 @@ function makaleCiz(){
     blokDom(k,[b]);
     if(b.t==='h2'){n++;for(var i=0;i<g.yer.length;i++)if(g.yer[i].k===n){var x=yerDom(i);if(x)k.appendChild(x)}}
   });
+  kopruYenile();
 }
 /* Görselsiz: blokHtml(B) ile birebir aynı dizge */
 function htmlTam(){
@@ -190,10 +191,11 @@ function ciz(r,q){
   st.html=htmlTam();
   var kl=kelime(st.md),dk=Math.max(1,Math.round(kl/200)),h2=B.filter(function(b){return b.t==='h2'}).length;
   var bi=$('#bl-bilgi');if(bi){bi.textContent='';[T(kl+' kelime',kl+' words'),T('~'+dk+' dk okuma','~'+dk+' min read'),T(h2+' ara başlık',h2+(h2===1?' section':' sections'))].forEach(function(s){bi.appendChild(el('span',null,s))})}
-  snipYaz();not('');gNot('');
+  snipYaz();not('');gNot('');kopruYenile();
 }
-function mdTam(){
-  var md=st.md,kp=yerF(-1);
+/* Gövde: bölüm görselleriyle, başlık (# ) ve kapak olmadan (Web sitesi gönderimi başlığı ve kapağı ayrı alan olarak yollar) */
+function mdGovde(){
+  var md=st.md;
   if(bolumVar()){
     var L=satirlar(st.md),o=[],n=-1;
     L.forEach(function(s,i){
@@ -202,7 +204,11 @@ function mdTam(){
     });
     md=o.join('\n');
   }
-  return (st.baslik?'# '+st.baslik+'\n\n':'')+(kp?mdGorsel(kp)+'\n\n':'')+md+'\n';
+  return md;
+}
+function mdTam(){
+  var kp=yerF(-1);
+  return (st.baslik?'# '+st.baslik+'\n\n':'')+(kp?mdGorsel(kp)+'\n\n':'')+mdGovde()+'\n';
 }
 
 /* ---- görsel akışı: metin hemen görünür → tek arama → (deneme: harca) → dağıt ---- */
@@ -383,7 +389,7 @@ function temizle(){
   g.is++;if(g.ac)try{g.ac.abort()}catch(e){}
   g.ac=null;g.fotolar=[];g.yer=[];g.sira=0;g.tek=false;g.yuklu=false;g.bozuk={};g.ist=false;g.harcandi=false;g.harciyor=false;
   st.md='';st.html='';st.baslik='';st.meta='';st.B=[];st.id=null;devamGorsel=false;
-  S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');
+  S.mesgulAyar('gorsel',false);vidIptal();gNot('');not('');kopruYenile();
 }
 
 /* ---- B: üretim sürerken sayfadan çıkıldıysa taslak worker'da kaydedilmiş olabilir: Geçmiş yoklanır ---- */
@@ -504,6 +510,18 @@ function kur(){
   setTimeout(bekleyenYokla,0);
 }
 
+/* Yayınla / Paylaş kartı köprüsü (studyo-blog-yayin.js): yalnız okuma, ağ çağrısı yok; yenile kartın kendisi atar */
+function kopruYenile(){if(S.blogKopru&&S.blogKopru.yenile)try{S.blogKopru.yenile()}catch(e){}}
+S.blogKopru={
+  hazir:function(){return !!st.md},
+  baslik:function(){return st.baslik},
+  meta:function(){return st.meta},
+  md:function(){return st.md?mdTam():''},
+  govde:function(){return st.md?mdGovde():''},
+  kapak:function(){var f=yerF(-1),u=f?buyuk(f):'';return f&&PX_IMG.test(u)?{url:u,credit:String(f.photographer||'').trim().slice(0,200)}:null},
+  taslakId:function(){return st.id},
+  yenile:null
+};
 S.kaydet({
   kind:'blog',yol:'/gen/blog',ms:130000,sure:100,hedefMax:300,aktarim:[],
   /* Faz 13: Rakip Radarı "Benzerini oluştur" — #hedef yalnız boşsa özgünlük yönergesi (≤300); uzunluk seçimi değişmez */

@@ -1300,3 +1300,217 @@ test("sağlayıcıdan gelen rate (hedef CMS 429) 400 kalır, 429'a dönmez; Retr
     assert.equal(r.headers.get("retry-after"), null);
   });
 });
+
+// ---- Stüdyodan bloga gönder: POST /app/cms/:id/push (09.12) ----
+const STUDIO_MAX_BLOG = (await import("./gen-prompt.js")).STUDIO_MAX.blogText;
+const PUSH_BODY = (extra = {}) => ({ rid: RID, title: "  Hazır   B2B yazısı ", markdown: "## Giriş\n\nGövde metni.\n", ...extra });
+const PEXELS = "https://images.pexels.com/photos/1/pexels-photo-1.jpeg?auto=compress&w=1260";
+const pushReq = (call, id, body, opts = {}) => call("POST", `/app/cms/${id}/push`, { body, ...opts });
+
+test("push: hazır yazı kuyruğa girer, cmsTick sağlayıcıya başlık/markdown/kapak/mod ile gönderir; hak harcanmaz, sır dönmez", async t => {
+  stubProviders(t);
+  const got = [];
+  stubPush(t, async (post, o) => { got.push({ post, mode: o.mode }); return { ok: true, remote_id: "9", url: "https://blog.example.test/hazir" }; });
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const r = await pushReq(call, s.id, PUSH_BODY({ mode: "publish", cover_url: PEXELS, cover_credit: "Fotoğraf: Ayşe / Pexels" }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  noSecrets(r.body);
+  assert.deepEqual([r.body.ok, r.body.post.state, r.body.post.mode, r.body.post.send_now, r.body.post.slot, r.body.post.title, r.body.post.has_content],
+    [true, "hazir", "publish", 1, null, "Hazır B2B yazısı", true]);
+  const row = db.prepare("SELECT slot, slug, charged, cover_url, cover_credit, markdown FROM cms_posts WHERE id = ?").get(r.body.post.id);
+  assert.deepEqual({ ...row }, { slot: `manual:${RID}`, slug: "hazir-b2b-yazisi", charged: 0, cover_url: PEXELS, cover_credit: "Fotoğraf: Ayşe / Pexels", markdown: "## Giriş\n\nGövde metni." });
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM gen_month").get().n, 0);
+  assert.equal(usage(db, "cs"), 1);
+  const out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.pushed, 1, JSON.stringify(out));
+  assert.equal(got.length, 1);
+  assert.equal(got[0].mode, "publish");
+  assert.equal(got[0].post.title, "Hazır B2B yazısı");
+  assert.equal(got[0].post.markdown, "## Giriş\n\nGövde metni.");
+  assert.deepEqual(got[0].post.cover, { url: PEXELS, alt: "Hazır B2B yazısı", credit: "Fotoğraf: Ayşe / Pexels" });
+  assert.deepEqual({ ...db.prepare("SELECT state, remote_url FROM cms_posts WHERE id = ?").get(r.body.post.id) }, { state: "yayinlandi", remote_url: "https://blog.example.test/hazir" });
+});
+
+test("push: aynı rid aynı satırı döner (tek satır, sınır ikinci kez düşmez); mod verilmezse draft", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  const a = await pushReq(call, s.id, PUSH_BODY());
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal(a.body.post.mode, "draft");
+  const b = await pushReq(call, s.id, PUSH_BODY({ rid: RID.toUpperCase(), title: "Başka başlık", mode: "publish" }));
+  assert.deepEqual([b.status, b.body.post.id, b.body.post.title, b.body.post.mode], [200, a.body.post.id, "Hazır B2B yazısı", "draft"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 1);
+  assert.equal(usage(db, "cs"), 1);
+});
+
+test("push: oturum yok 401; başka kullanıcının sitesi 404; brandcorner.co'da uç yok", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  assert.equal((await pushReq(call, s.id, PUSH_BODY(), { token: null })).status, 401);
+  const other = await pushReq(call, s.id, PUSH_BODY(), { token: tok("M") });
+  assert.deepEqual([other.status, other.body.error], [404, "not_found"]);
+  const bc = await pushReq(call, s.id, PUSH_BODY(), { token: tok("B"), origin: "https://brandcorner.co" });
+  assert.equal(bc.status, 404);
+  assert.equal((await pushReq(call, 99999, PUSH_BODY())).status, 404);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 0);
+});
+
+test("push: Pro altı plan 403 plan_required {plan:pro}", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  for (const plan of ["basic", "demo"]) {
+    db.prepare("UPDATE users SET plan = ?, created_at = datetime('now') WHERE id = 1").run(plan);
+    const r = await pushReq(call, s.id, PUSH_BODY());
+    assert.deepEqual([r.status, r.body.error, r.body.plan], [403, "plan_required", "pro"], plan);
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 0);
+});
+
+test("push: kaldırılmış site 409 site_state; duraklatılmış/hata sitede kabul (send_now)", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  for (const [st, rid] of [["duraklatildi", RID2], ["hata", RID3]]) {
+    db.prepare("UPDATE cms_sites SET state = ? WHERE id = ?").run(st, s.id);
+    const r = await pushReq(call, s.id, PUSH_BODY({ rid }));
+    assert.deepEqual([r.status, r.body.post?.send_now], [200, 1], st);
+  }
+  db.prepare("UPDATE cms_sites SET state = 'kaldirildi' WHERE id = ?").run(s.id);
+  const k = await pushReq(call, s.id, PUSH_BODY());
+  assert.deepEqual([k.status, k.body.error, k.body.state], [409, "site_state", "kaldirildi"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 2);
+});
+
+test("push: hatalı gövde 400 bad_input {field}; hiçbir satır/sayaç yazılmaz", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  const cases = [
+    [{ rid: "x" }, "rid"], [{ rid: undefined }, "rid"],
+    [{ title: "" }, "title"], [{ title: "   " }, "title"], [{ title: "a".repeat(301) }, "title"], [{ title: 5 }, "title"],
+    [{ markdown: "" }, "markdown"], [{ markdown: "  \n " }, "markdown"], [{ markdown: 5 }, "markdown"],
+    [{ mode: "live" }, "mode"], [{ mode: 1 }, "mode"],
+    [{ at: "yarın" }, "at"], [{ at: "2030-01-01" }, "at"], [{ at: new Date(Date.now() - 5 * 60e3).toISOString() }, "at"], [{ at: new Date(Date.now() + 31 * 86400e3).toISOString() }, "at"],
+    [{ cover_url: PEXELS, cover_credit: "c".repeat(201) }, "cover_credit"],
+  ];
+  for (const [extra, field] of cases) {
+    const r = await pushReq(call, s.id, PUSH_BODY(extra));
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", field], JSON.stringify(extra).slice(0, 80));
+  }
+  // gövde platform MAX_BODY (20000 karakter) üstündeyse uca varmadan 413 size; markdown tavanı (blogText*2) bu sınırın arkasında
+  const big = await pushReq(call, s.id, PUSH_BODY({ markdown: "x".repeat(STUDIO_MAX_BLOG * 2 + 1) }));
+  assert.deepEqual([big.status, big.body.error], [413, "size"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 0);
+  assert.equal(usage(db, "cs"), 0);
+});
+
+test("push: Pexels dışı / http / portlu / bozuk kapak sessizce düşer (kredi de); geçerli Pexels kalır", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  const bads = ["http://images.pexels.com/a.jpg", "https://evil.example/a.jpg", "https://images.pexels.com.evil.example/a.jpg", "https://images.pexels.com:8443/a.jpg",
+    "https://u:p@images.pexels.com/a.jpg", "javascript:alert(1)", "bozuk", "https://images.pexels.com/" + "a".repeat(1000), 42];
+  const rids = bads.map((_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  for (const [i, url] of bads.entries()) {
+    const r = await pushReq(call, s.id, PUSH_BODY({ rid: rids[i], cover_url: url, cover_credit: "Kredi" }));
+    assert.equal(r.status, 200, String(url));
+    assert.deepEqual({ ...db.prepare("SELECT cover_url, cover_credit FROM cms_posts WHERE id = ?").get(r.body.post.id) }, { cover_url: null, cover_credit: null }, String(url));
+  }
+  const g = await pushReq(call, s.id, PUSH_BODY({ cover_url: PEXELS }));
+  assert.deepEqual({ ...db.prepare("SELECT cover_url, cover_credit FROM cms_posts WHERE id = ?").get(g.body.post.id) }, { cover_url: PEXELS, cover_credit: null });
+});
+
+test("push: ileri tarihli at erken gönderilmez (send_now 1, publish_at = at); vakti gelince gider", async t => {
+  stubProviders(t);
+  let pushes = 0;
+  stubPush(t, async () => { pushes++; return { ok: true, remote_id: "9", url: "https://blog.example.test/x" }; });
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  const at = new Date(Date.now() + 2 * 86400e3);
+  const r = await pushReq(call, s.id, PUSH_BODY({ at: at.toISOString() }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.post.send_now, r.body.post.publish_at], [1, sqlT(at.getTime())]);
+  let out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.pushed, 0, JSON.stringify(out));
+  assert.equal(pushes, 0);
+  db.prepare("UPDATE cms_posts SET next_try_at = datetime('now', '-1 minutes') WHERE id = ?").run(r.body.post.id);
+  out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.pushed, 1, JSON.stringify(out));
+  assert.equal(db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(r.body.post.id).state, "gonderildi");
+});
+
+test("push: duraklatılmış sitede at'sız yazı tikte gider; at'lı yazı vaktinden önce gitmez, vakti gelince gider (send_now 1), yeniden başlatma onu taşımaz", async t => {
+  stubProviders(t);
+  let pushes = 0;
+  stubPush(t, async () => { pushes++; return { ok: true, remote_id: "9", url: "https://blog.example.test/x" }; });
+  const { db, env, call } = setup();
+  const s = (await connect(call)).body.site;
+  assert.equal((await call("POST", `/app/cms/${s.id}/pause`, { body: {} })).status, 200);
+  const now = await pushReq(call, s.id, PUSH_BODY());
+  const at = new Date(Date.now() + 3600e3).toISOString();
+  const later = await pushReq(call, s.id, PUSH_BODY({ rid: RID2, at }));
+  assert.equal(later.body.post.send_now, 1);
+  let out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.pushed, 1, JSON.stringify(out));
+  assert.equal(pushes, 1);
+  assert.equal(db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(now.body.post.id).state, "gonderildi");
+  assert.equal(db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(later.body.post.id).state, "hazir");
+  // yeniden başlat → duraklat: elle planlanan yazının saati değişmez
+  const before = db.prepare("SELECT next_try_at FROM cms_posts WHERE id = ?").get(later.body.post.id).next_try_at;
+  assert.equal((await call("POST", `/app/cms/${s.id}/resume`, { body: {} })).status, 200);
+  assert.equal(db.prepare("SELECT next_try_at FROM cms_posts WHERE id = ?").get(later.body.post.id).next_try_at, before);
+  assert.equal((await call("POST", `/app/cms/${s.id}/pause`, { body: {} })).status, 200);
+  db.prepare("UPDATE cms_posts SET next_try_at = datetime('now', '-1 minutes') WHERE id = ?").run(later.body.post.id);
+  out = await cmsTick({ ...env, GEN_ENABLED: "0" }, NO_NET, { log: () => {} });
+  assert.equal(out.pushed, 1, JSON.stringify(out));
+  assert.equal(db.prepare("SELECT state FROM cms_posts WHERE id = ?").get(later.body.post.id).state, "gonderildi");
+  assert.equal(db.prepare("SELECT state FROM cms_sites WHERE id = ?").get(s.id).state, "duraklatildi");
+});
+
+test("push: kullanıcı başına günde 10 gönderim → 11. 429 daily_limit {reset_at}; satır yazılmaz", async t => {
+  stubProviders(t);
+  const { db, call } = setup();
+  const s = (await connect(call)).body.site;
+  for (let i = 0; i < 10; i++) {
+    const r = await pushReq(call, s.id, PUSH_BODY({ rid: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` }));
+    assert.equal(r.status, 200, `${i} ${JSON.stringify(r.body)}`);
+  }
+  const x = await pushReq(call, s.id, PUSH_BODY({ rid: "00000000-0000-4000-8000-000000000099" }));
+  assert.deepEqual([x.status, x.body.error], [429, "daily_limit"]);
+  assert.match(x.body.reset_at, /^\d{4}-\d{2}-\d{2}T21:00:00/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 10);
+  // aynı rid sınır doluyken de aynı satırı döner
+  assert.equal((await pushReq(call, s.id, PUSH_BODY({ rid: "00000000-0000-4000-8000-000000000003" }))).status, 200);
+});
+
+test("push: e-posta kapısı (index.js) doğrulanmamış smc oturumuna 403 email_unverified; doğrulanmışa açık", async t => {
+  stubProviders(t);
+  const worker = (await import("./index.js")).default;
+  const db = freshDb(); db.exec(V23);
+  const { env, call } = setup(db, { SMTP_USER: "g@o.test", SMTP_PASS: "x", ALLOWED_HOSTS: "app.socialmediacorner.co" });
+  db.prepare("UPDATE users SET email_verified = 1 WHERE id = 1").run();
+  const s = (await connect(call)).body.site;
+  const hit = async () => {
+    const res = await worker.fetch(new Request(`https://forms.test/app/cms/${s.id}/push`, { method: "POST", headers: { origin: APP, authorization: `Bearer ${tok("A")}`, "content-type": "application/json", "cf-connecting-ip": "10.0.0.9" }, body: JSON.stringify(PUSH_BODY()) }), env, { waitUntil() {} });
+    return { status: res.status, body: await res.json() };
+  };
+  db.prepare("UPDATE users SET email_verified = 0 WHERE id = 1").run();
+  const g = await hit();
+  assert.deepEqual([g.status, g.body], [403, { ok: false, error: "email_unverified" }]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM cms_posts").get().n, 0);
+  db.prepare("UPDATE users SET email_verified = 1 WHERE id = 1").run();
+  const v = await hit();
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+});
+
+test("push: CMS_ENABLED kapalı 503 not_ready; cms tabloları yok 503; APP_ROUTES'ta var", async t => {
+  assert.ok(APP_ROUTES.includes("POST /app/cms/:id/push"));
+  const off = await pushReq(setup(freshDb(), { CMS_ENABLED: "0" }).call, 1, PUSH_BODY());
+  assert.deepEqual([off.status, off.body.error], [503, "not_ready"]);
+  const none = await pushReq(setup(freshDb({ cms: false })).call, 1, PUSH_BODY());
+  assert.deepEqual([none.status, none.body.error], [503, "not_ready"]);
+});

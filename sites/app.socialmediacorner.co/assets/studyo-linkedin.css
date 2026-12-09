@@ -284,3 +284,46 @@
 
 /* Faz 11 C6: <360 kart iç boşluğu */
 @media (width<360px){.lk-h-kart{padding:var(--s3) var(--s3) var(--s2)}}
+
+/* 09.12 "Yayınla / Paylaş" kartı (studyo-linkedin-yayin.js): #li-arac ile #cubuk-not arası; yalnız belirteçler */
+.li-yayin{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s4) 0 0;padding:var(--s4);border:1px solid var(--line);border-top:var(--odak-kalin) solid var(--accent);border-radius:var(--ck-r-lg);background:var(--surface);color:var(--ink);box-shadow:var(--yuk-1);min-width:0;overflow-wrap:anywhere}
+.li-yayin[hidden],.li-yayin [hidden]{display:none}
+.li-yayin p{margin:0}
+.li-yayin .li-yy-ust{display:flex;align-items:center;gap:var(--s2b)}
+.li-yayin .li-yy-rozet{display:inline-flex;flex:none;align-items:center;justify-content:center;width:var(--s7);height:var(--s7);border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.li-yayin .li-yy-baslik{margin:0;color:var(--ink);font:var(--t-16-k)}
+.li-yayin .li-yy-baslik:focus{outline:none}
+.li-yayin .li-yy-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px;border-radius:var(--r-s)}
+.li-yayin fieldset{min-width:0;margin:0;padding:0;border:0}
+.li-yayin fieldset>legend{margin-bottom:var(--s1b);padding:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.li-yayin .cip-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.li-yayin .cip-kapali{opacity:.55}
+.li-yayin .cip-kapali input,.li-yayin .cip-kapali label{cursor:not-allowed}
+.li-yayin .alan-k{display:flex;flex-direction:column;gap:var(--s1b);margin-top:var(--s2)}
+.li-yayin .st-girdi{width:100%;min-height:var(--dokunma)}
+.li-yayin .li-yy-bag{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.li-yayin .li-yy-grup{margin:0 0 var(--s1b);color:var(--ink2);font:var(--w-600) var(--ck-fs-13,var(--ck-fs-14))/var(--ck-lh-14) var(--govde)}
+.li-yayin .li-yy-oto{margin-top:var(--s3)}
+.li-yayin .li-yy-oto-ip,.li-yayin .li-yy-zaman>.ipucu{margin-top:var(--s2)}
+.li-yayin .li-yy-eylem{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.li-yayin .btn.li-yy-kuyruk{display:inline-flex;align-items:center;min-height:var(--dokunma);text-decoration:none}
+.li-yayin .btn.li-yy-gonder{min-width:min(100%,220px);min-height:var(--dokunma);background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:var(--ck-fw-kalin)}
+@media (hover:hover) and (pointer:fine){.li-yayin .btn.li-yy-gonder:not(:disabled):not([aria-disabled="true"]):hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--on-accent)}}
+.li-yayin .btn.li-yy-gonder:is(:disabled,[aria-disabled="true"]){background:var(--disabled-alan,var(--sunken));border-color:var(--line);border-style:dashed;color:var(--ink2);cursor:not-allowed}
+.li-yayin .li-yy-cikti:empty{display:none}
+.li-yayin .li-yy-cikti:focus{outline:none}
+.li-yayin .li-yy-cikti:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
+.li-yayin .li-yy-hizli{display:flex;flex-direction:column;gap:var(--s2b);padding:var(--s3b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
+.li-yayin .li-yy-hizli:focus{outline:none}
+.li-yayin .li-yy-hizli:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:2px}
+.li-yayin .li-yy-hz-baslik{margin:0;color:var(--ink);font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)}
+.li-yayin .li-yy-hz-adim{margin:0;padding-left:var(--s4);color:var(--ink2)}
+.li-yayin .li-yy-hz-sira{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.li-yayin .li-yy-hz-bag{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0;padding:0;list-style:none}
+.li-yayin .li-yy-hz-sira .btn,.li-yayin .btn.li-yy-ac{min-height:var(--dokunma)}
+.li-yayin .btn.li-yy-ac{display:inline-flex;align-items:center;text-decoration:none}
+@media (max-width:768px){
+  .li-yayin{padding:var(--s3b)}
+  .li-yayin .btn.li-yy-gonder,.li-yayin .btn.li-yy-kuyruk,.li-yayin .li-yy-hz-sira .btn,.li-yayin .li-yy-hz-bag>li{flex:1 1 100%}
+  .li-yayin .li-yy-hz-bag .btn,.li-yayin .btn.li-yy-kuyruk{width:100%;justify-content:center}
+}

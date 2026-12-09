@@ -28,7 +28,7 @@ export const APP_ROUTES = Object.freeze([
   "GET /app/cms", "GET /app/cmsposts", "POST /app/cms/probe", "POST /app/cms/connect", "POST /app/cms/:id/settings", "POST /app/cms/:id/run",
   "POST /app/cms/:id/pause", "POST /app/cms/:id/resume", "POST /app/cms/:id/disconnect", "POST /app/cmsposts/:id/retry", "POST /app/cmsoauth/start",
   "POST /app/cmsoauth/finish", "POST /app/cmsposts/:id/view", "POST /app/cmsposts/:id/edit", "POST /app/cmsposts/:id/skip",
-  "POST /app/cmsposts/:id/now", "POST /app/cmsposts/:id/reschedule",
+  "POST /app/cmsposts/:id/now", "POST /app/cmsposts/:id/reschedule", "POST /app/cms/:id/push",
   // W2 seslendirme (src/generate.js ttsRoute): /gen/* yönlendiricisi bu listeye bakmaz; ttsRoute oturumun sitesinde
   // "POST /gen/tts" arar (brandcorner.co'da yok → 401). Ses listesi oturumsuz.
   "POST /gen/tts", "GET /gen/tts/sesler",

@@ -5,7 +5,8 @@
    B (26.11): son sonuç kalır (cfg.sonAl/sonVer): eklenen görsel (ya da kaldırıldı durumu) sayfa değişince geri gelir; yeni arama/harcama yok.
    Medya eki (05.12): sekme başına bir karusel (görseller / PDF) ya da video eklenir; dosya bu tarayıcıda IndexedDB'de
    ('smc-ek') durur, taslakla bağı cfg.sonAl().ek ve studyo-medya-<id>.ek içinde küçük bir başvurudur. Sunucuya ve
-   LinkedIn'e hiçbir şey gönderilmez. "Karusel oluştur / Video oluştur" /gorsel ve /video'ya ilk cümleyle gider;
+   LinkedIn'e bu dosyadan hiçbir şey gönderilmez (09.12: "Yayınla / Paylaş" kartı studyo-linkedin-yayin.js'te; S.liKopru ile
+   metni, taslak kimliğini ve eki okur, ağ çağrısını o dosya yapar). "Karusel oluştur / Video oluştur" /gorsel ve /video'ya ilk cümleyle gider;
    oradan "LinkedIn gönderisine ekle" ile ?ek=<id> olarak geri dönülür (kanca studyo-kurgu.js sonunda). */
 (function(){'use strict';
 /* ---- saf bölüm (DOM'suz; node testi: form-worker/src/studyo-linkedin-ek.test.mjs) ---- */
@@ -141,7 +142,7 @@ function govdeYaz(){
   b.addEventListener('click',function(){st.acik=true;govdeYaz();g.focus()});
   g.appendChild(d.createTextNode(' '));g.appendChild(b);
 }
-function olcuYaz(){
+function olcuYaz(){kopruYenile();
   var o=$('#li-olcu'),t=metin(),n=Array.from(t).length,k=katla(t);o.textContent='';
   o.appendChild(d.createTextNode(T(n+' karakter',n+' characters')+' · '+(k===null?T('katlanmadan tamamı görünür','fully visible without “see more”'):T('ilk '+Array.from(k).length+' karakter katlanmadan görünür','first '+Array.from(k).length+' characters show before “see more”'))));
   if(n>LI_MAX){var u=el('span','uyari',' · '+T('LinkedIn sınırı 3000 karakter; kısalt.','LinkedIn’s limit is 3,000 characters; shorten it.'));o.appendChild(u)}
@@ -271,7 +272,7 @@ function gSifir(){gIptal();g.konu='';g.tek=false;g.ds=[];g.i=0;g.foto=null;g.dr=
 function gAlt(f){return f&&f.alt?String(f.alt).slice(0,200):T('Gönderi görseli (Pexels stok fotoğrafı)','Post image (Pexels stock photo)')}
 function gSrc(f){var s=f&&f.src;return s&&(s.large||s.large2x||s.medium)||S.stokSrc(f)}
 /* alanı yaz; odak: işlem sonrası odaklanacak düğme (data-g) */
-function gYaz(odak){
+function gYaz(odak){kopruYenile();
   var fg=$('#li-gorsel-alan'),alt=$('#li-gorsel-alt');if(!fg||!alt)return;
   var ic=alt.contains(d.activeElement);
   fg.textContent='';alt.textContent='';fg.hidden=true;alt.hidden=true;fg.removeAttribute('aria-busy');
@@ -531,7 +532,7 @@ var KURAL={
 /* önizleme: LinkedIn kartının içinde, metnin altında */
 function ekUrl(b){var u=URL.createObjectURL(b);ek.url.push(u);return u}
 function ekUrlBirak(){ek.url.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});ek.url=[]}
-function ekYaz(odak){
+function ekYaz(odak){kopruYenile();
   var alan=$('#li-ek-alan'),alt=$('#li-ek-alt'),pn=$('#li-panel'),ekle=$('#li-ek-ekle');if(!alan||!alt)return;
   var ekli=st.ek[st.i]||null,no=++ek.no,ic=alt.contains(d.activeElement)||alan.contains(d.activeElement);
   ekUrlBirak();alan.textContent='';alt.textContent='';alan.hidden=!ekli;alt.hidden=!ekli;alan.removeAttribute('aria-busy');
@@ -1113,6 +1114,35 @@ function kur(){
   var dlg=$('#ses');if(dlg)dlg.addEventListener('close',kartBas);
 }
 
+/* Yayınla / Paylaş kartı köprüsü (studyo-linkedin-yayin.js okur). Ağ çağrısı yok: metin, seçili taslak kimliği, medya eki
+   (IndexedDB'den Blob; çok görselli karusel PDF'e çevrilir) ve stok fotoğraf. yenile: kart dosyası bağlar; metin/sekme/ek/görsel
+   değişince kopruYenile ile çağrılır. */
+S.liKopru={
+  metin:function(bitir){if(bitir&&st.duzen)duzenBitir();return metin()},
+  taslakId:function(){return taslakNo(st.tids[st.i])},
+  sira:function(){return st.i},
+  /* sonuç nesli: yeni üretim ve Temizle'de artar (oturumsuz kullanıcıda taslak kimliği yok; kart eski çıktıyı buna göre siler) */
+  nesil:function(){return ek.nesil},
+  ek:function(){return st.ek[st.i]||null},
+  ekGetir:ekGetir,karuselPdf:karuselPdf,indir:ekIndirBlob,
+  /* seçili sekmenin eki indirilecek dosyaya çevrilir: {blob,ad,tur} ya da null (dosya bu tarayıcıda yok) */
+  ekDosya:function(){var e=st.ek[st.i];if(!e)return Promise.resolve(null);
+    return ekGetir(e.id).then(function(k){
+      if(!k)return null;
+      if(e.tur==='karusel'){
+        if(!k.kareler||!k.kareler.length)return null;
+        if(k.kareler.length===1){var bl=k.kareler[0];return {blob:bl,ad:ekDosyaAd(e,ekUzanti(bl.type,'','png')),tur:'gorsel'}}
+        return karuselPdf(k).then(function(p){return {blob:p,ad:ekDosyaAd(e,'pdf'),tur:'karusel'}});
+      }
+      if(!k.dosya)return null;
+      return {blob:k.dosya,ad:ekDosyaAd(e,ekUzanti(e.mime||k.dosya.type,e.ad,e.tur==='video'?'mp4':'pdf')),tur:e.tur==='video'?'video':'belge'};
+    })},
+  foto:function(){return (g.dr==='hazir'&&g.foto)?{src:gSrc(g.foto),alt:gAlt(g.foto)}:null},
+  var:function(){return st.ds.length>0},
+  yenile:null
+};
+function kopruYenile(){if(S.liKopru&&S.liKopru.yenile)try{S.liKopru.yenile()}catch(e){}}
+
 S.kaydet({
   kind:'linkedin',yol:'/gen/linkedin',ms:46000,sure:25,hedefMax:200,aktarim:[],
   /* Faz 13: Rakip Radarı "Benzerini oluştur" — kabuk konuyu yazdıktan sonra çağırır; #hedef yalnız boşsa özgünlük yönergesi (≤200), sayaç input ile */
@@ -1142,7 +1172,7 @@ S.kaydet({
   govde:function(q){gIs={q:q,gorselli:!!(secim&&secim.tercih()==='stok'),medya:mkBasvuru()}},
   sonAl:sonAl,sonVer:sonVer,temizle:function(){gSifir();st.ek=[null,null,null];ek.nesil++;ekYaz()},
   /* Planla: üretimde 3 kimlik sekmelerle aynı sırada; düzenleme (refine) seçili sekmeye yeni kimlik yazar, geri al eskisine döner */
-  taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}if(tek&&st.ek[st.i])ekKalici(st.i);if(!tek&&st.ek.some(Boolean))ekKaliciHepsi();return st.tids[st.i]},
+  taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}if(tek&&st.ek[st.i])ekKalici(st.i);if(!tek&&st.ek.some(Boolean))ekKaliciHepsi();var r=st.tids[st.i];kopruYenile();return r},
   basla:kur
 });
 })();

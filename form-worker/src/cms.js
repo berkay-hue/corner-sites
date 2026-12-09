@@ -579,6 +579,61 @@ async function reschedule(c, id) {
   return ok(c, { post: postOut(row) });
 }
 
+// ---- Stüdyodan bloga gönder (09.12): kullanıcının hazır yazısı (başlık + markdown, isteğe bağlı Pexels kapağı) üretim olmadan
+// 'hazir' satırı olarak kuyruğa girer; gönderimi cmsTick yapar. Elle istek: send_now = 1 (at'lı da), gönderim anı next_try_at;
+// duraklatılmış/hata sitede de o saatte gider, yeniden başlatma (replanLate) onu takvim yuvasına taşımaz.
+// Aynı rid → aynı satır (slot 'manual:<rid>', sınır ikinci kez düşmez). Hak/kota harcamaz (charged 0); kötüye kullanıma karşı
+// kullanıcı başına günde PUSH_PER_DAY gönderim (gen_usage kind 'cs', anahtar keyOf(salt|gün|cs|user_id); göç yok).
+const PUSH_PER_DAY = 10, COVER_URL_MAX = 1000, CREDIT_MAX = 200;
+const pexelsCover = v => {
+  const s = str(v).trim();
+  if (!s || s.length > COVER_URL_MAX) return null;
+  try { const u = new URL(s); return u.protocol === "https:" && u.hostname === "images.pexels.com" && !u.port && !u.username && !u.password ? u.href : null; }
+  catch { return null; }
+};
+async function push(c, id) {
+  needPlan(c);
+  const env = c.env, uid = c.user.id, b = c.body && typeof c.body === "object" ? c.body : {}, rid = str(b.rid);
+  if (!RID.test(rid)) bad("rid");
+  const s = await mySite(c, id);
+  const slot = `manual:${rid.toLowerCase()}`;
+  const byRid = () => env.DB.prepare("SELECT * FROM cms_posts WHERE cms_site_id = ? AND slot = ? AND user_id = ?").bind(s.id, slot, uid).first();
+  const prev = await byRid();
+  if (prev) return ok(c, { post: postOut(prev) });
+  if (!SEND_STATES.includes(s.state)) fail("site_state", 409, { state: s.state });
+  const title = typeof b.title === "string" ? b.title.replace(/\s+/g, " ").trim() : "", md = typeof b.markdown === "string" ? b.markdown.trim() : "";
+  if (!title || title.length > 300) bad("title");
+  if (!md || md.length > STUDIO_MAX.blogText * 2) bad("markdown");
+  const mode = b.mode == null || b.mode === "" ? "draft" : b.mode;
+  if (mode !== "draft" && mode !== "publish") bad("mode");
+  let next = null;
+  if (b.at != null && b.at !== "") {
+    const at = Date.parse(str(b.at)), t = Date.now();
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(str(b.at)) || !Number.isFinite(at) || at < t - 60 * 1000 || at > t + RESCHEDULE_MAX) bad("at");
+    next = sqlTime(Math.max(at, t));
+  }
+  const cover = pexelsCover(b.cover_url);
+  const credit = cover && typeof b.cover_credit === "string" ? b.cover_credit.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (credit.length > CREDIT_MAX) bad("cover_credit");
+  const day = genDay(), key = await keyOf(env, day, "cs", String(uid));
+  const r = await reserve(env.DB, day, [{ name: "cs", kind: "cs", key, inc: 1, max: PUSH_PER_DAY }]);
+  if (!r.ok) {
+    const won = await byRid(); // eşzamanlı aynı rid: öteki istek ekledi
+    if (won) return ok(c, { post: postOut(won) });
+    fail("daily_limit", 429, { reset_at: resetAt() });
+  }
+  const row = await env.DB.prepare(
+    `INSERT INTO cms_posts (cms_site_id, user_id, slot, state, title, slug, markdown, cover_url, cover_credit, mode, charged, send_now, next_try_at)
+     VALUES (?, ?, ?, 'hazir', ?, ?, ?, ?, ?, ?, 0, ?, COALESCE(?, datetime('now'))) ON CONFLICT(cms_site_id, slot) DO NOTHING RETURNING *`,
+  ).bind(s.id, uid, slot, title, slugify(title) || null, md, cover, cover ? credit || null : null, mode, 1, next).first();
+  if (row) return ok(c, { post: postOut(row) });
+  // Eşzamanlı aynı rid: öteki ekledi; bu rezervasyonu geri al
+  await env.DB.prepare("UPDATE gen_usage SET n = MAX(0, n - 1) WHERE day = ? AND key = ?").bind(day, key).run();
+  const again = await byRid();
+  if (!again) fail("not_found", 404);
+  return ok(c, { post: postOut(again) });
+}
+
 // ======================================================================================================================
 // K2 — OAuth bağlantısı (IdeaSoft, WordPress.com). oauth.js'in state deseni: 32 bayt rastgele state, D1'de yalnız sha256'sı,
 // tek kullanımlık (DELETE … RETURNING), 10 dk. platform sütunu "cms/<p>": mevcut OAUTH listesi bu satırlara dokunmaz.
@@ -1156,6 +1211,7 @@ export const CMS_ROUTES = {
   "POST cmsposts/:id/skip": gate(skip),
   "POST cmsposts/:id/now": gate(sendNow),
   "POST cmsposts/:id/reschedule": gate(reschedule),
+  "POST cms/:id/push": gate(push),
   "POST cmsoauth/start": gate(oauthStart),
   "POST cmsoauth/finish": gate(oauthFinish),
 };
