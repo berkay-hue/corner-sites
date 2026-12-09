@@ -1778,3 +1778,9 @@ Kart iki kanal satırına ayrıldı: **Otomatik paylaş** (sunucu kuyruğu: Inst
 - Mobilde bağlantı düğmeleri tam genişlikte. Kutuya `role=group` eklendi.
 
 Kapılar: testler 1011/0, lint yalnız izinli 2 hata, kontrast 0.
+
+### LinkedIn gönderisi + Blog yazısı: Yayınla / Paylaş kartı (09.12, #804)
+
+Video stüdyosundaki kart LinkedIn gönderisi ve Blog yazısı sayfalarına (TR/EN) taşındı. **LinkedIn**: hızlı paylaş — tıklama anında metin kopyalanır ve LinkedIn paylaşım sayfası açılır (otomatik LinkedIn yayını kapalı; `PUBLISH_PLATFORMS` onay işi). **Blog**: LinkedIn hızlı paylaşın yanında **Web sitesi** kanalı — bağlı CMS sitesine (WordPress/Ghost/Webflow…) hemen ya da planlı, taslak ya da yayın olarak gönderir; Pexels kapağı "Fotoğraf: X / Pexels" künyesiyle gider. Worker: `POST /app/cms/:id/push` (rid ile tekrarsız, günde 10, `manual:` yuvası); elle gönderim `send_now=1`, duraklatılmış/hata sitede de saatinde gider ve yeniden başlatma onu takvime taşımaz. Aynı yazı aynı siteye ikinci kez gönderilmez. Blog otomatikte planlı elle gönderim planlı saatiyle görünür. Worker 5c6f9488. Varlıklar: `studyo-linkedin-yayin.js?v=f1`, `studyo-blog-yayin.js?v=f1`, `cms.js?v=f15`.
+
+Öneri (onayda): Reels kancası ve Instagram açıklaması silinmez; OLUŞTUR menüsünden katlanır "Diğer araçlar" grubuna iner, URL/SEO kalır; işlevleri kartlara gömülür ("Açıklama yaz", "Kanca öner"); kullanım verisine göre sonra karar.
