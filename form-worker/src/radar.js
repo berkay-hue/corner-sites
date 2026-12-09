@@ -1,6 +1,8 @@
 // Faz 13 Rakip Radarı (app.socialmediacorner.co): kullanıcının takip ettiği rakip firmaların blog/RSS/site haritası
 // taraması + elle eklenen Instagram/LinkedIn gönderi kayıtları. Uçlar platform() → acct() üzerinden (SMC_EXTRA; başka
-// hostta 404), saatlik radarTick index.js cron'unda syncDue'dan kalan bütçeyle çalışır. Tablolar: migrations/0029_radar.sql.
+// hostta 404), saatlik radarTick index.js cron'unda syncDue'dan kalan bütçeyle çalışır. Tablolar: migrations/0029_radar.sql +
+// 0030_radar_takip.sql (Faz 14: firma takibi = radar_takip, her takipte 1–RD_RAKIP rakip = radar_firma.takip_id; plan sınırı
+// rakip_radar takip sayar).
 // MALİYET: ücretli servis, arama API'si, LLM ya da yeni secret YOK; LinkedIn ve Instagram sunucudan kazınmaz (yalnız
 // kullanıcının yapıştırdığı bağlantı saklanır). Tarama Sales rtRakip akışının (sites/salescorner.co/_worker.js) uyarlaması;
 // ayrıştırıcılar ReDoS'a karşı doğrusal ([^<>] sınırlı, indexOf/lastIndex) yazıldı. SSRF: rdUrlOk her istek ve her
@@ -434,9 +436,17 @@ async function rdYaz(DB, f, s, now, ilk) {
 }
 
 // ---- çıktı ----
-const FD = "f.*, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.sonraki, 0) AS sonraki, COALESCE(d.son_hata, '') AS son_hata, "
+// Faz 14 (0030): radar_firma satırı bir RAKİP; takip_id ile radar_takip'e (firma takibi: kullanıcının kendi firması ya da
+// müşterisi) bağlı. Plan sınırı (rakip_radar) takip sayar; sira = rakibin takibinin kullanıcının takipleri içindeki id sırası.
+// takip_id NULL = yetim rakip (0030 ile yeni kodun deploy'u arasındaki pencerede eski Faz 13 kodunun eklediği satır): hiçbir
+// takibe sayılmaz/gösterilmez (id çakışması yok); sira = takip sayısı + 1 (plan sınırına göre en sonda); liste ve radarTick
+// onarStm ile kendi adıyla tek rakipli yeni takibe bağlar, plan sayımı (sayi) onarılana dek onu da takip sayar.
+const SIRA = "(SELECT COUNT(*) FROM radar_takip x WHERE x.user_id = f.user_id AND x.site = f.site AND x.id <= COALESCE(f.takip_id, 9223372036854775807)) + (f.takip_id IS NULL)";
+const FD = `f.*, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.sonraki, 0) AS sonraki, COALESCE(d.son_hata, '') AS son_hata, `
   + "COALESCE(d.hata_say, 0) AS hata_say, COALESCE(d.feed_url, '') AS feed_url, COALESCE(d.kaynak, '') AS kaynak, COALESCE(d.kilit, 0) AS kilit, "
-  + "(SELECT COUNT(*) FROM radar_firma x WHERE x.user_id = f.user_id AND x.site = f.site AND x.id <= f.id) AS sira";
+  + `${SIRA} AS sira`;
+// Rakip süzgeci: ?1 kullanıcı, ?2 site, ?3 takip id (NULL → tüm takipler)
+const F_SAHIP = "f.user_id = ?1 AND f.site = ?2 AND (?3 IS NULL OR f.takip_id = ?3)";
 const pencere = now => ({ d7: istDay(now - 7 * RD_GUN), t7: now - 7 * RD_GUN });
 const yeniMi = (r, w) => (r.tarih ? r.tarih >= w.d7 : !r.ilk_tur && Number(r.ilk_gorulme) >= w.t7);
 const icerikOut = (r, w) => ({ id: r.id, kanal: "blog", baslik: r.baslik || "", link: r.link, tarih: r.tarih || "", ilk_gorulme: Number(r.ilk_gorulme) || 0, yeni: yeniMi(r, w) });
@@ -445,14 +455,27 @@ function durumOut(r, now) {
   const st = Number(r.son_tarama) || 0, nz = st ? st + RD_ERKEN : 0;
   return { son_tarama: st, sonraki: Number(r.sonraki) || 0, son_hata: r.son_hata || "", feed_url: r.feed_url || "", kaynak: r.kaynak || "", tara_ne_zaman: nz > now ? nz : 0 };
 }
+// Rakip nesnesi (Faz 13 firma nesnesi + takip_id, web; site = web eski istemci için). otomatik: site/RSS var → cron tarar.
 function firmaOut(r, icerik, kayitlar, yeni7, now) {
-  return { id: r.id, ad: r.ad, site: r.web, feed: r.feed || "", ig: r.ig || "", li: r.li || "", created_at: Number(r.created_at) || 0, durum: durumOut(r, now), icerik, kayitlar, yeni7 };
+  return {
+    id: r.id, takip_id: r.takip_id ?? null, ad: r.ad, site: r.web, web: r.web, feed: r.feed || "", ig: r.ig || "", li: r.li || "",
+    otomatik: !!(r.web || r.feed), created_at: Number(r.created_at) || 0, durum: durumOut(r, now), icerik, kayitlar, yeni7,
+  };
 }
+const takipOut = (t, sira, max, rakipler) => ({
+  id: t.id, firma: t.firma, created_at: Number(t.created_at) || 0, sira, kapsam_disi: sira > max, rakipler,
+  yeni7: rakipler.reduce((a, r) => a + r.yeni7, 0),
+});
 function limitsOf(c, used) {
   const P = planLimits(c.user), max = P?.rakip_radar ?? PLANS.basic.rakip_radar;
   return { max, used, plan: P?.plan || "basic", plan_required: max < 5 ? "pro" : null };
 }
-const sayi = async c => Number((await c.env.DB.prepare("SELECT COUNT(*) AS n FROM radar_firma WHERE user_id = ? AND site = ?").bind(c.user.id, c.site).first())?.n) || 0;
+// limit {max, used} (Faz 14 biçimi) + limits (Faz 13 biçimi, plan/plan_required ile)
+const limOut = L => ({ limit: { max: L.max, used: L.used }, limits: L });
+// Takip sayısı (+ henüz onarılmamış yetim rakipler: her biri bir takip olacak)
+const sayi = async c => Number((await c.env.DB.prepare(
+  "SELECT (SELECT COUNT(*) FROM radar_takip WHERE user_id = ?1 AND site = ?2) + (SELECT COUNT(*) FROM radar_firma WHERE takip_id IS NULL AND user_id = ?1 AND site = ?2) AS n",
+).bind(c.user.id, c.site).first())?.n) || 0;
 const planHata = L => fail("plan", 403, { neden: "plan", limit: L.max, used: L.used, plan_required: L.plan_required });
 // Deneme bitmiş demo hesap: yazan uçlar kapalı (gatedPath yalnız e-posta doğrulamasına bakar); okuma/silme açık
 function kapali(c) {
@@ -461,9 +484,16 @@ function kapali(c) {
 }
 const sahip = (c, id) => c.env.DB.prepare(`SELECT ${FD} FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE f.id = ? AND f.user_id = ? AND f.site = ?`)
   .bind(id, c.user.id, c.site).first();
-async function sahipOl(c, id) { const f = Number.isSafeInteger(id) && id > 0 ? await sahip(c, id) : null; if (!f) fail("not_found", 404); return f; }
+// 404 gövdesinde yok: "takip" | "rakip" | "kayit" → istemci yalnız bunu "zaten silinmiş" sayar (bilinmeyen uç 404'ü yok'suz)
+async function sahipOl(c, id) { const f = Number.isSafeInteger(id) && id > 0 ? await sahip(c, id) : null; if (!f) fail("not_found", 404, { yok: "rakip" }); return f; }
+async function takipSahipOl(c, id) {
+  const t = Number.isSafeInteger(id) && id > 0
+    ? await c.env.DB.prepare("SELECT * FROM radar_takip WHERE id = ? AND user_id = ? AND site = ?").bind(id, c.user.id, c.site).first() : null;
+  if (!t) fail("not_found", 404, { yok: "takip" });
+  return t;
+}
 
-// Tek firma tam çıktısı (add/edit/run)
+// Tek rakip tam çıktısı (eski uçlar: add/edit/run)
 async function firmaTek(c, f, now = Date.now()) {
   const DB = c.env.DB, w = pencere(now);
   const [{ results: bl }, { results: ky }, yk] = await Promise.all([
@@ -475,11 +505,52 @@ async function firmaTek(c, f, now = Date.now()) {
   return firmaOut(f, icerik, (ky || []).map(kayitOut), icerik.filter(i => i.yeni).length + (Number(yk?.n) || 0), now);
 }
 
+// Son 7 günün yeni içerik + elle kayıt sayısı, rakip başına (?1 kullanıcı, ?2 site, ?3 takip|NULL, ?4 gün, ?5 ms)
+const yeniQ = (c, tk, w) => c.env.DB.prepare(
+  "SELECT firma_id, SUM(n) AS n FROM (SELECT b.firma_id, COUNT(*) AS n FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id "
+  + `WHERE ${F_SAHIP} AND (b.tarih >= ?4 OR (b.tarih = '' AND b.ilk_tur = 0 AND b.ilk_gorulme >= ?5)) GROUP BY b.firma_id `
+  + "UNION ALL SELECT k.firma_id, COUNT(*) AS n FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id "
+  + `WHERE ${F_SAHIP} AND k.created_at >= ?5 GROUP BY k.firma_id) GROUP BY firma_id`,
+).bind(c.user.id, c.site, tk, w.d7, w.t7).all();
+const takipQ = c => c.env.DB.prepare("SELECT id, firma, created_at FROM radar_takip WHERE user_id = ? AND site = ? ORDER BY id").bind(c.user.id, c.site).all();
+// Rakip satırlarını takiplere dağıtır; takibi olmayan (yetim, takip_id NULL) rakip atlanır (çağıran onarıp yeniden yükler).
+function dagit(tr, fr, tk, fn) {
+  const tm = new Map();
+  (tr || []).forEach((t, i) => tm.set(t.id, { t, sira: i + 1, rakipler: [] }));
+  for (const r of fr || []) tm.get(r.takip_id)?.rakipler.push(fn(r));
+  return [...tm.values()].filter(g => tk == null || g.t.id === tk).sort((a, b) => a.t.id - b.t.id);
+}
+
+// Takipler (tk verilirse yalnız o takip) + rakipleri + son içerik/elle kayıtları → {L, takipler, yetim: takipsiz rakip var}
+async function yukle(c, tk = null, now = Date.now()) {
+  const DB = c.env.DB, w = pencere(now), uid = c.user.id, site = c.site;
+  const [{ results: tr }, { results: fr }, { results: bl }, { results: ky }, { results: yr }] = await Promise.all([
+    takipQ(c),
+    DB.prepare(`SELECT ${FD} FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE ${F_SAHIP} ORDER BY f.id`).bind(uid, site, tk).all(),
+    DB.prepare(
+      "SELECT * FROM (SELECT b.*, ROW_NUMBER() OVER (PARTITION BY b.firma_id ORDER BY b.tarih DESC, b.ilk_gorulme DESC, b.id DESC) AS rn "
+      + `FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id WHERE ${F_SAHIP}) WHERE rn <= ?4 ORDER BY firma_id, rn`,
+    ).bind(uid, site, tk, RD_TUT).all(),
+    DB.prepare(
+      "SELECT * FROM (SELECT k.*, ROW_NUMBER() OVER (PARTITION BY k.firma_id ORDER BY k.tarih DESC, k.id DESC) AS rn "
+      + `FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id WHERE ${F_SAHIP}) WHERE rn <= ?4 ORDER BY firma_id, rn`,
+    ).bind(uid, site, tk, RD_TUT).all(),
+    yeniQ(c, tk, w),
+  ]);
+  const grup = (rows, fn) => { const m = new Map(); for (const r of rows || []) { if (!m.has(r.firma_id)) m.set(r.firma_id, []); m.get(r.firma_id).push(fn(r)); } return m; };
+  const bm = grup(bl, r => icerikOut(r, w)), km = grup(ky, kayitOut), ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
+  const L = limitsOf(c, (tr || []).length), yetim = (fr || []).some(r => r.takip_id == null);
+  const takipler = dagit(tr, fr, tk, r => firmaOut(r, bm.get(r.id) || [], km.get(r.id) || [], ym.get(r.id) || 0, now))
+    .map(g => takipOut(g.t, g.sira, L.max, g.rakipler));
+  return { L, takipler, yetim };
+}
+
 // ---- alan doğrulama ----
 const str = v => (typeof v === "string" ? v : "");
 const alanHata = alan => fail("alan", 400, { alan });
 const urlHata = alan => fail("url", 400, { alan });
 const FEED_YOL = /(\.xml|\.rss|\/feed|\/rss|\/atom)\/?$/i;
+export const RD_RAKIP = 6; // takip başına en çok rakip
 function igNorm(s) {
   s = str(s).trim();
   if (!s) return "";
@@ -502,16 +573,50 @@ function liNorm(s) {
   if (!/^([a-z]{2,3}\.)?linkedin\.com$/i.test(x.hostname) || !m) alanHata("li");
   return `https://www.linkedin.com/${m[1]}/${m[2]}/`;
 }
-function firmaAlan(b) {
-  const ad = str(b.ad).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
-  if (!ad || ad.length > 80) alanHata("ad");
-  const s = str(b.site).trim();
-  if (!s || s.length > 500) alanHata("site");
+const adTemiz = v => str(v).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+const adresAl = (s, alan) => {
+  if (s.length > 500) alanHata(alan);
   const u = rdNorm(s);
-  if (!u || !rdUrlOk(u)) urlHata("site");
-  const x = new URL(u);
-  const feed = FEED_YOL.test(x.pathname) ? u : "";
-  return { ad, web: feed ? x.origin + "/" : u, feed, ig: igNorm(b.ig), li: liNorm(b.li) };
+  if (!u || !rdUrlOk(u)) urlHata(alan);
+  return u;
+};
+// Rakip alanları: ad (≤80), web (eski istemci: site; RSS/Atom/harita yolu verilirse feed olur, web = kök), feed (isteğe bağlı),
+// ig, li; web/feed/ig/li'den en az biri (yoksa alan "kaynak"). i verilirse hata gövdesine rakip: i (rakipler dizisindeki sıra).
+// idli: rakipler[i].id (düzenleme) okunur; pozitif tam sayı ya da rakam dizisi olmalı.
+function rakipAlan(b, i = null, idli = false) {
+  try {
+    if (!b || typeof b !== "object" || Array.isArray(b)) alanHata("rakip");
+    let id = null;
+    if (idli && b.id != null && b.id !== "") {
+      id = typeof b.id === "string" && /^\d{1,15}$/.test(b.id) ? Number(b.id) : b.id;
+      if (!Number.isSafeInteger(id) || id <= 0) alanHata("id");
+    }
+    const ad = adTemiz(b.ad);
+    if (!ad || ad.length > 80) alanHata("ad");
+    const anah = str(b.web).trim() || b.site == null ? "web" : "site", s = str(b[anah]).trim();
+    let web = "", feed = "";
+    if (s) {
+      const u = adresAl(s, anah), x = new URL(u);
+      if (FEED_YOL.test(x.pathname)) { feed = u; web = x.origin + "/"; } else web = u;
+    }
+    const fs = str(b.feed).trim();
+    if (fs) { feed = adresAl(fs, "feed"); if (!web) web = new URL(feed).origin + "/"; }
+    const ig = igNorm(b.ig), li = liNorm(b.li);
+    if (!web && !feed && !ig && !li) alanHata("kaynak");
+    return { id, ad, web, feed, ig, li };
+  } catch (e) {
+    if (e instanceof RadarError && i != null) e.extra = { ...(e.extra || {}), rakip: i };
+    throw e;
+  }
+}
+// Takip gövdesi: firma (≤80) + rakipler (1–RD_RAKIP); düzenlemede aynı rakip id'si iki kez verilemez
+function takipAlan(b, idli = false) {
+  const firma = adTemiz(b.firma);
+  if (!firma || firma.length > 80) alanHata("firma");
+  if (!Array.isArray(b.rakipler) || b.rakipler.length < 1 || b.rakipler.length > RD_RAKIP) fail("alan", 400, { alan: "rakipler", max: RD_RAKIP });
+  const rakipler = b.rakipler.map((r, i) => rakipAlan(r, i, idli)), gor = new Set();
+  rakipler.forEach((r, i) => { if (r.id != null) { if (gor.has(r.id)) fail("alan", 400, { alan: "id", rakip: i }); gor.add(r.id); } });
+  return { firma, rakipler };
 }
 const IG_GONDERI = /^\/(?:[A-Za-z0-9._]{1,30}\/)?(?:p|reel|tv)\/[A-Za-z0-9_-]{3,80}\/?$/;
 const LI_GONDERI = /^\/(?:posts|feed\/update|pulse)\/[^?#\s]{1,400}$/;
@@ -541,92 +646,214 @@ function kayitAlan(b, now) {
 }
 const govde = c => (c.body && typeof c.body === "object" && !Array.isArray(c.body) ? c.body : {});
 
-// ---- uçlar ----
-async function liste(c) {
-  const DB = c.env.DB, uid = c.user.id, site = c.site, now = Date.now(), w = pencere(now);
-  const firmaQ = DB.prepare(`SELECT ${FD} FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE f.user_id = ? AND f.site = ? ORDER BY f.id`).bind(uid, site).all();
-  const yeniQ = DB.prepare(
-    "SELECT firma_id, SUM(n) AS n FROM (SELECT b.firma_id, COUNT(*) AS n FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id "
-    + "WHERE f.user_id = ?1 AND f.site = ?2 AND (b.tarih >= ?3 OR (b.tarih = '' AND b.ilk_tur = 0 AND b.ilk_gorulme >= ?4)) GROUP BY b.firma_id "
-    + "UNION ALL SELECT k.firma_id, COUNT(*) AS n FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id "
-    + "WHERE f.user_id = ?1 AND f.site = ?2 AND k.created_at >= ?4 GROUP BY k.firma_id) GROUP BY firma_id",
-  ).bind(uid, site, w.d7, w.t7).all();
-  if (c.query?.ozet === "1") {
-    const [{ results: fr }, { results: yr }] = await Promise.all([firmaQ, yeniQ]);
-    const ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
-    const firmalar = (fr || []).map(r => ({ id: r.id, ad: r.ad, yeni7: ym.get(r.id) || 0, son_tarama: Number(r.son_tarama) || 0, son_hata: r.son_hata || "" }));
-    return ok(c, { limits: limitsOf(c, firmalar.length), ozet: { firma: firmalar.length, yeni7: firmalar.reduce((a, f) => a + f.yeni7, 0), firmalar } });
+// ---- yazma adımları (batch parçaları) ----
+// Takibe rakip ekleme: takip sahibininse ve takipte RD_RAKIP'ten az rakip varsa (yarışta da aşılmaz) + radar_durum (sonraki = 0:
+// ilk saatlik cron'da taranır; site/RSS'siz rakip cron'da seçilmez). Takip id'yle ({id}) ya da aynı batch'te geçici adla
+// açılmış yeni takip ({gecici}) seçilir. Her rakip 2 adım: [0] INSERT (meta.changes 0 = sınır doldu, eklenmedi), [1] durum.
+function rakipEkleStm(c, { id = null, gecici = null }, rakipler, now) {
+  const DB = c.env.DB, out = [], k = id != null ? "t.id" : "t.firma", v = id != null ? id : gecici;
+  for (const a of rakipler) {
+    out.push(DB.prepare(
+      "INSERT INTO radar_firma (user_id, site, takip_id, ad, web, feed, ig, li, created_at) SELECT t.user_id, t.site, t.id, ?1, ?2, ?3, ?4, ?5, ?6 "
+      + `FROM radar_takip t WHERE ${k} = ?7 AND t.user_id = ?8 AND t.site = ?9 AND (SELECT COUNT(*) FROM radar_firma x WHERE x.takip_id = t.id) < ?10`,
+    ).bind(a.ad, a.web, a.feed, a.ig, a.li, now, v, c.user.id, c.site, RD_RAKIP));
+    out.push(DB.prepare(
+      "INSERT OR IGNORE INTO radar_durum (firma_id) SELECT f.id FROM radar_firma f JOIN radar_takip t ON t.id = f.takip_id "
+      + `WHERE f.id = last_insert_rowid() AND ${k} = ?1 AND t.user_id = ?2 AND t.site = ?3`,
+    ).bind(v, c.user.id, c.site));
   }
-  const [{ results: fr }, { results: bl }, { results: ky }, { results: yr }] = await Promise.all([
-    firmaQ,
-    DB.prepare(
-      "SELECT * FROM (SELECT b.*, ROW_NUMBER() OVER (PARTITION BY b.firma_id ORDER BY b.tarih DESC, b.ilk_gorulme DESC, b.id DESC) AS rn "
-      + "FROM radar_blog b JOIN radar_firma f ON f.id = b.firma_id WHERE f.user_id = ? AND f.site = ?) WHERE rn <= ? ORDER BY firma_id, rn",
-    ).bind(uid, site, RD_TUT).all(),
-    DB.prepare(
-      "SELECT * FROM (SELECT k.*, ROW_NUMBER() OVER (PARTITION BY k.firma_id ORDER BY k.tarih DESC, k.id DESC) AS rn "
-      + "FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id WHERE f.user_id = ? AND f.site = ?) WHERE rn <= ? ORDER BY firma_id, rn",
-    ).bind(uid, site, RD_TUT).all(),
-    yeniQ,
-  ]);
-  const grup = (rows, fn) => { const m = new Map(); for (const r of rows || []) { if (!m.has(r.firma_id)) m.set(r.firma_id, []); m.get(r.firma_id).push(fn(r)); } return m; };
-  const bm = grup(bl, r => icerikOut(r, w)), km = grup(ky, kayitOut), ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
-  const firmalar = (fr || []).map(r => firmaOut(r, bm.get(r.id) || [], km.get(r.id) || [], ym.get(r.id) || 0, now));
-  return ok(c, { limits: limitsOf(c, firmalar.length), firmalar, yeni7: firmalar.reduce((a, f) => a + f.yeni7, 0) });
+  return out;
 }
-
-async function ekle(c) {
-  kapali(c);
-  const DB = c.env.DB, uid = c.user.id, site = c.site, a = firmaAlan(govde(c));
+// Yetim rakip onarımı (takip_id NULL: 0030 ile yeni kodun deploy'u arasında eski kodun eklediği satır): her biri kendi adıyla
+// tek rakipli YENİ takip olur. Açık id verilmez (0030'un id = firma.id takipleriyle çakışmaz); satır, kontrol karakterli geçici
+// adla (adTemiz'den geçen gerçek adla eşleşemez) bulunur, sonra adı rakibin adı olur. uid verilmezse tüm kullanıcılar (cron).
+function onarStm(DB, uid = null, site = null) {
+  const g = "\u0001onar:" + crypto.randomUUID() + ":", tek = uid != null;
+  const kf = tek ? " AND user_id = ?2 AND site = ?3" : "", a = tek ? [g, uid, site] : [g];
+  return [
+    DB.prepare(`INSERT INTO radar_takip (user_id, site, firma, created_at) SELECT user_id, site, ?1 || id, created_at FROM radar_firma WHERE takip_id IS NULL${kf} ORDER BY id`).bind(...a),
+    DB.prepare(`UPDATE radar_firma SET takip_id = (SELECT t.id FROM radar_takip t WHERE t.firma = ?1 || radar_firma.id) WHERE takip_id IS NULL${kf}`).bind(...a),
+    DB.prepare(`UPDATE radar_takip SET firma = COALESCE((SELECT f.ad FROM radar_firma f WHERE f.takip_id = radar_takip.id ORDER BY f.id LIMIT 1), '-') WHERE substr(firma, 1, length(?1)) = ?1${kf}`).bind(...a),
+  ];
+}
+// Kaynak (web/feed) değişti: durum sıfırlanır (son_tarama kalır → 20 saat kuralı işler), eski blog satırları silinir
+const kaynakSifirla = (DB, id) => [
+  DB.prepare("INSERT OR IGNORE INTO radar_durum (firma_id) VALUES (?)").bind(id),
+  DB.prepare("UPDATE radar_durum SET sonraki = 0, son_hata = '', hata_say = 0, feed_url = '', kaynak = '' WHERE firma_id = ?").bind(id),
+  DB.prepare("DELETE FROM radar_blog WHERE firma_id = ?").bind(id),
+];
+// Rakipleri (id listesi, JSON) elle kayıt, içerik ve durumuyla siler; yalnız bu takibin ve kullanıcının satırları
+function rakipSilStm(c, tid, ids) {
+  const DB = c.env.DB, j = JSON.stringify(ids), sec = "(SELECT f.id FROM radar_firma f JOIN json_each(?1) j ON j.value = f.id WHERE f.takip_id = ?2 AND f.user_id = ?3 AND f.site = ?4)";
+  return [
+    DB.prepare(`DELETE FROM radar_kayit WHERE firma_id IN ${sec}`).bind(j, tid, c.user.id, c.site),
+    DB.prepare(`DELETE FROM radar_blog WHERE firma_id IN ${sec}`).bind(j, tid, c.user.id, c.site),
+    DB.prepare(`DELETE FROM radar_durum WHERE firma_id IN ${sec}`).bind(j, tid, c.user.id, c.site),
+    DB.prepare("DELETE FROM radar_firma WHERE id IN (SELECT value FROM json_each(?1)) AND takip_id = ?2 AND user_id = ?3 AND site = ?4").bind(j, tid, c.user.id, c.site),
+  ];
+}
+// Takibi tüm rakipleri, içerikleri, elle kayıtları ve durumlarıyla siler
+function takipSilStm(c, tid) {
+  const DB = c.env.DB, sec = "(SELECT id FROM radar_firma WHERE takip_id = ?1 AND user_id = ?2 AND site = ?3)";
+  return [
+    DB.prepare(`DELETE FROM radar_kayit WHERE firma_id IN ${sec}`).bind(tid, c.user.id, c.site),
+    DB.prepare(`DELETE FROM radar_blog WHERE firma_id IN ${sec}`).bind(tid, c.user.id, c.site),
+    DB.prepare(`DELETE FROM radar_durum WHERE firma_id IN ${sec}`).bind(tid, c.user.id, c.site),
+    DB.prepare("DELETE FROM radar_firma WHERE takip_id = ?1 AND user_id = ?2 AND site = ?3").bind(tid, c.user.id, c.site),
+    DB.prepare("DELETE FROM radar_takip WHERE id = ?1 AND user_id = ?2 AND site = ?3").bind(tid, c.user.id, c.site),
+  ];
+}
+// Yeni takip + rakipleri TEK batch'te (D1 batch = tek işlem: ya hepsi ya hiçbiri; rakipsiz takip kalmaz). Önce kullanıcının
+// yetimleri onarılır (sayım tam olsun); takip, kontrol karakterli geçici adla açılır (rakipler onu bu adla bulur), son adımda
+// gerçek adı yazılıp id döner. Yarış güvenli plan sınırı: sayım koşulu INSERT'in içinde; id dönmezse plan dolu (403).
+async function takipYarat(c, firma, rakipler, now) {
+  const DB = c.env.DB, uid = c.user.id, site = c.site;
   const L = limitsOf(c, await sayi(c));
   if (L.used >= L.max) planHata(L);
-  const now = Date.now();
-  // Yarış güvenli: sayım koşulu INSERT'in içinde; satır dönmezse plan dolu
-  const [ins] = await DB.batch([
+  const gecici = "\u0001yeni:" + crypto.randomUUID();
+  const res = await DB.batch([
+    ...onarStm(DB, uid, site),
     DB.prepare(
-      "INSERT INTO radar_firma (user_id, site, ad, web, feed, ig, li, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 "
-      + "WHERE (SELECT COUNT(*) FROM radar_firma WHERE user_id = ?1 AND site = ?2) < ?9 RETURNING id",
-    ).bind(uid, site, a.ad, a.web, a.feed, a.ig, a.li, now, L.max),
-    DB.prepare("INSERT OR IGNORE INTO radar_durum (firma_id) SELECT id FROM radar_firma WHERE id = last_insert_rowid() AND user_id = ? AND site = ?").bind(uid, site),
+      "INSERT INTO radar_takip (user_id, site, firma, created_at) SELECT ?1, ?2, ?3, ?4 "
+      + "WHERE (SELECT COUNT(*) FROM radar_takip WHERE user_id = ?1 AND site = ?2) < ?5",
+    ).bind(uid, site, gecici, now, L.max),
+    ...rakipEkleStm(c, { gecici }, rakipler, now),
+    DB.prepare("UPDATE radar_takip SET firma = ?1 WHERE firma = ?2 AND user_id = ?3 AND site = ?4 RETURNING id").bind(firma, gecici, uid, site),
   ]);
-  const id = ins?.results?.[0]?.id;
-  if (!id) planHata(limitsOf(c, await sayi(c)));
-  const f = await sahip(c, id);
-  return ok(c, { firma: await firmaTek(c, f, now), limits: limitsOf(c, await sayi(c)) }, 201);
+  const tid = res[res.length - 1]?.results?.[0]?.id;
+  if (!tid) planHata(limitsOf(c, await sayi(c)));
+  return tid;
 }
 
+// ---- uçlar ----
+// GET radar → {limit, limits, takipler:[{id, firma, created_at, sira, kapsam_disi, yeni7, rakipler:[rakip]}], yeni7}
+// GET radar?ozet=1 (genel bakış kartı) → {limit, limits, ozet:{firma: takip sayısı, rakip, yeni7, firmalar:[{id: takip id, ad: firma,
+// rakip, yeni7, son_tarama (en yeni), son_hata (ilk hatalı rakibinki)}]}}
+// Takipsiz (yetim) rakip görülürse kullanıcının yetimleri onarılır, liste yeniden yüklenir (en çok bir kez).
+const onar = c => c.env.DB.batch(onarStm(c.env.DB, c.user.id, c.site));
+async function liste(c) {
+  const now = Date.now();
+  if (c.query?.ozet === "1") {
+    const w = pencere(now);
+    const oku = () => Promise.all([
+      takipQ(c),
+      c.env.DB.prepare(
+        "SELECT f.id, f.ad, f.created_at, f.takip_id, COALESCE(d.son_tarama, 0) AS son_tarama, COALESCE(d.son_hata, '') AS son_hata "
+        + `FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE ${F_SAHIP} ORDER BY f.id`,
+      ).bind(c.user.id, c.site, null).all(),
+      yeniQ(c, null, w),
+    ]);
+    let [{ results: tr }, { results: fr }, { results: yr }] = await oku();
+    if ((fr || []).some(r => r.takip_id == null)) { await onar(c); [{ results: tr }, { results: fr }, { results: yr }] = await oku(); }
+    const ym = new Map((yr || []).map(r => [r.firma_id, Number(r.n) || 0]));
+    const firmalar = dagit(tr, fr, null, r => r).map(g => ({
+      id: g.t.id, ad: g.t.firma, rakip: g.rakipler.length, yeni7: g.rakipler.reduce((a, r) => a + (ym.get(r.id) || 0), 0),
+      son_tarama: g.rakipler.reduce((a, r) => Math.max(a, Number(r.son_tarama) || 0), 0), son_hata: g.rakipler.find(r => r.son_hata)?.son_hata || "",
+    }));
+    return ok(c, {
+      ...limOut(limitsOf(c, (tr || []).length)),
+      ozet: { firma: firmalar.length, rakip: firmalar.reduce((a, f) => a + f.rakip, 0), yeni7: firmalar.reduce((a, f) => a + f.yeni7, 0), firmalar },
+    });
+  }
+  let y = await yukle(c, null, now);
+  if (y.yetim) { await onar(c); y = await yukle(c, null, now); }
+  const { L, takipler } = y;
+  return ok(c, { ...limOut(L), takipler, yeni7: takipler.reduce((a, t) => a + t.yeni7, 0) });
+}
+
+// POST radartakip/add {firma, rakipler:[{ad, web, feed, ig, li}]} → 201 {takip, limit, limits}
+async function takipEkle(c) {
+  kapali(c);
+  const a = takipAlan(govde(c)), now = Date.now();
+  const tid = await takipYarat(c, a.firma, a.rakipler, now);
+  const { L, takipler } = await yukle(c, tid, now);
+  return ok(c, { takip: takipler[0], ...limOut(L) }, 201);
+}
+
+// POST radartakip/:id/edit {firma, rakipler:[{id?, ad, web, feed, ig, li}]}: id'li güncellenir (web/feed değişirse durum ve
+// içerik sıfırlanır), id'siz eklenir, listede olmayan rakip elle kayıt/içerik/durumuyla silinir; tek batch. Başka takibin
+// (ya da başka kullanıcının) rakip id'si → 404. Yarışta 6 sınırına takılıp eklenemeyen yeni rakip sayısı → eksik.
+async function takipDuzenle(c, id) {
+  const t = await takipSahipOl(c, id);
+  kapali(c);
+  const a = takipAlan(govde(c), true), DB = c.env.DB, uid = c.user.id, site = c.site, now = Date.now();
+  const { results: mev } = await DB.prepare("SELECT id, web, feed FROM radar_firma WHERE takip_id = ? AND user_id = ? AND site = ?").bind(t.id, uid, site).all();
+  const mm = new Map((mev || []).map(r => [r.id, r]));
+  if (a.rakipler.some(r => r.id != null && !mm.has(r.id))) fail("not_found", 404, { yok: "rakip" });
+  const kalan = new Set(a.rakipler.map(r => r.id).filter(x => x != null)), sil = [...mm.keys()].filter(x => !kalan.has(x));
+  const stm = [DB.prepare("UPDATE radar_takip SET firma = ? WHERE id = ? AND user_id = ? AND site = ?").bind(a.firma, t.id, uid, site)];
+  if (sil.length) stm.push(...rakipSilStm(c, t.id, sil));
+  for (const r of a.rakipler) {
+    if (r.id == null) continue;
+    const o = mm.get(r.id);
+    stm.push(DB.prepare("UPDATE radar_firma SET ad = ?, web = ?, feed = ?, ig = ?, li = ? WHERE id = ? AND takip_id = ? AND user_id = ? AND site = ?")
+      .bind(r.ad, r.web, r.feed, r.ig, r.li, r.id, t.id, uid, site));
+    if (r.web !== o.web || r.feed !== (o.feed || "")) stm.push(...kaynakSifirla(DB, r.id));
+  }
+  const yeni = a.rakipler.filter(r => r.id == null), e0 = stm.length;
+  stm.push(...rakipEkleStm(c, { id: t.id }, yeni, now));
+  const res = await DB.batch(stm);
+  // Yarış (okuma ile batch arasında başka sekme rakip ekledi): takip 6'yı aşmaz, sığmayan yeni rakip eklenmez → eksik: n
+  const eksik = yeni.length - yeni.reduce((s, _, i) => s + (Number(res[e0 + 2 * i]?.meta?.changes) > 0 ? 1 : 0), 0);
+  const { L, takipler } = await yukle(c, t.id, now);
+  if (!takipler[0]) fail("not_found", 404, { yok: "takip" }); // takip bu arada silindi
+  return ok(c, { takip: takipler[0], ...limOut(L), ...(eksik > 0 ? { eksik } : {}) });
+}
+
+// POST radartakip/:id/delete → takip + tüm rakipleri + içerik/elle kayıt/durum (tek batch); deneme bitse de serbest
+async function takipSil(c, id) {
+  const t = await takipSahipOl(c, id);
+  await c.env.DB.batch(takipSilStm(c, t.id));
+  return ok(c, { id: t.id, ...limOut(limitsOf(c, await sayi(c))) });
+}
+
+// Eski uç (Faz 13 istemcisi): POST radar/add {ad, web|site, feed, ig, li} → tek rakipli takip (firma = ad)
+async function ekle(c) {
+  kapali(c);
+  const a = rakipAlan(govde(c)), now = Date.now();
+  const tid = await takipYarat(c, a.ad, [a], now);
+  const f = await c.env.DB.prepare(`SELECT ${FD} FROM radar_firma f LEFT JOIN radar_durum d ON d.firma_id = f.id WHERE f.takip_id = ? AND f.user_id = ? AND f.site = ? ORDER BY f.id LIMIT 1`)
+    .bind(tid, c.user.id, c.site).first();
+  return ok(c, { firma: await firmaTek(c, f, now), ...limOut(limitsOf(c, await sayi(c))) }, 201);
+}
+
+// Tek rakibi düzenler (takip adı değişmez)
 async function duzenle(c, id) {
   const f = await sahipOl(c, id);
   kapali(c);
-  const DB = c.env.DB, a = firmaAlan(govde(c));
+  const DB = c.env.DB, a = rakipAlan(govde(c));
   const stm = [DB.prepare("UPDATE radar_firma SET ad = ?, web = ?, feed = ?, ig = ?, li = ? WHERE id = ? AND user_id = ? AND site = ?")
     .bind(a.ad, a.web, a.feed, a.ig, a.li, f.id, c.user.id, c.site)];
-  if (a.web !== f.web || a.feed !== (f.feed || "")) {
-    // Kaynak değişti: durum sıfırlanır (son_tarama kalır → 20 saat kuralı işler), eski blog satırları silinir
-    stm.push(DB.prepare("INSERT OR IGNORE INTO radar_durum (firma_id) VALUES (?)").bind(f.id));
-    stm.push(DB.prepare("UPDATE radar_durum SET sonraki = 0, son_hata = '', hata_say = 0, feed_url = '', kaynak = '' WHERE firma_id = ?").bind(f.id));
-    stm.push(DB.prepare("DELETE FROM radar_blog WHERE firma_id = ?").bind(f.id));
-  }
+  if (a.web !== f.web || a.feed !== (f.feed || "")) stm.push(...kaynakSifirla(DB, f.id));
   await DB.batch(stm);
   return ok(c, { firma: await firmaTek(c, await sahip(c, f.id)) });
 }
 
+// Tek rakibi siler; takibin son rakibiyse takip de silinir (aynı batch)
 async function sil(c, id) {
   const f = await sahipOl(c, id), DB = c.env.DB;
-  await DB.batch([
+  const stm = [
     DB.prepare("DELETE FROM radar_kayit WHERE firma_id = ?").bind(f.id),
     DB.prepare("DELETE FROM radar_blog WHERE firma_id = ?").bind(f.id),
     DB.prepare("DELETE FROM radar_durum WHERE firma_id = ?").bind(f.id),
     DB.prepare("DELETE FROM radar_firma WHERE id = ? AND user_id = ? AND site = ?").bind(f.id, c.user.id, c.site),
-  ]);
-  return ok(c, { id: f.id, limits: limitsOf(c, await sayi(c)) });
+  ];
+  if (f.takip_id != null) {
+    stm.push(DB.prepare("DELETE FROM radar_takip WHERE id = ?1 AND user_id = ?2 AND site = ?3 AND NOT EXISTS (SELECT 1 FROM radar_firma WHERE takip_id = ?1)")
+      .bind(f.takip_id, c.user.id, c.site));
+  }
+  await DB.batch(stm);
+  return ok(c, { id: f.id, takip_id: f.takip_id ?? null, ...limOut(limitsOf(c, await sayi(c))) });
 }
 
+// POST radar/:id/run: tek rakibi tarar (firma düzeyinde "Şimdi tara" istemcide rakip rakip bu uçla; CPU 10 ms/istek).
+// Takibi plan sınırı üstündeyse 403 plan; site/RSS'i olmayan rakip 409 kaynak_yok.
 async function tara(c, id) {
   const f = await sahipOl(c, id);
   kapali(c);
   const DB = c.env.DB, L = limitsOf(c, await sayi(c));
-  if (f.sira > L.max) planHata(L); // plan düşürülmüş: sınır üstündeki firmalar taranmaz (silinebilir)
+  if (f.sira > L.max) planHata(L); // plan düşürülmüş: sınır üstündeki takiplerin rakipleri taranmaz (silinebilir)
+  if (!f.web && !f.feed) fail("kaynak_yok", 409, { neden: "kaynak_yok" });
   const now = Date.now(), st = Number(f.son_tarama) || 0;
   if (st && st + RD_ERKEN > now) fail("erken", 409, { neden: "erken", ne_zaman: st + RD_ERKEN });
   const [, kil] = await DB.batch([
@@ -650,7 +877,7 @@ const sahipKayit = async (c, id) => {
   const k = Number.isSafeInteger(id) && id > 0 ? await c.env.DB.prepare(
     "SELECT k.* FROM radar_kayit k JOIN radar_firma f ON f.id = k.firma_id WHERE k.id = ? AND f.user_id = ? AND f.site = ?",
   ).bind(id, c.user.id, c.site).first() : null;
-  if (!k) fail("not_found", 404);
+  if (!k) fail("not_found", 404, { yok: "kayit" });
   return k;
 };
 
@@ -663,7 +890,7 @@ async function kayitEkle(c) {
   const [ins] = await DB.batch([
     DB.prepare("INSERT INTO radar_kayit (firma_id, user_id, kanal, link, metin, tarih, begeni, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?) RETURNING *")
       .bind(f.id, c.user.id, a.kanal, a.link, a.metin, a.tarih, now),
-    // Firma başına 50: fazlası en eski beğenilmemiş kayıtlardan silinir (yeni eklenen hiç silinmez)
+    // Rakip başına 50: fazlası en eski beğenilmemiş kayıtlardan silinir (yeni eklenen hiç silinmez)
     DB.prepare(
       "DELETE FROM radar_kayit WHERE id IN (SELECT id FROM radar_kayit WHERE firma_id = ?1 AND begeni = 0 AND id < (SELECT MAX(id) FROM radar_kayit WHERE firma_id = ?1) "
       + "ORDER BY created_at, id LIMIT max(0, (SELECT COUNT(*) FROM radar_kayit WHERE firma_id = ?1) - ?2))",
@@ -686,8 +913,12 @@ async function kayitBegen(c, id) {
   return ok(c, { id: k.id, begeni });
 }
 
+// Anahtar platform() APP_RE kalıbında (bölüm/:id/eylem): takip uçları ayrı bölüm "radartakip" (radar/takip/:id/… kalıba girmez)
 export const RADAR_ROUTES = {
   "GET radar": gate(liste),
+  "POST radartakip/add": gate(takipEkle),
+  "POST radartakip/:id/edit": gate(takipDuzenle),
+  "POST radartakip/:id/delete": gate(takipSil),
   "POST radar/add": gate(ekle),
   "POST radar/:id/edit": gate(duzenle),
   "POST radar/:id/delete": gate(sil),
@@ -700,20 +931,25 @@ export const RADAR_ROUTES = {
 // ---- saatlik cron ----
 // syncDue'dan kalan bütçeyle (sub = alt istek, d1 = D1 sorgusu) zamanı gelen firmaları tarar: saatte ≤3 firma.
 // Uygun olmayan (deneme bitmiş, kapatılmış hesap, plan sınırı üstündeki firma) 1 gün ertelenir. Tablo yoksa sessiz.
-// → {sub: harcanan alt istek, d1: harcanan D1, tarandi, atlandi, hata}
+// → {sub: harcanan alt istek, d1: harcanan D1, bayt, tarandi, atlandi, hata, gecikme: en eski seçilen işin beklemesi (ms), onar}
 export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, now = () => Date.now(), log = console.log } = {}) {
-  const out = { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0 };
+  const out = { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0, gecikme: 0, onar: 0 };
   if (!env?.DB || sub < RD_ALT || d1 < 5) return out;
   const DB = env.DB;
   try {
     const t = now();
     out.d1++;
     const { results } = await DB.prepare(
-      "SELECT f.id, f.user_id, f.site, f.web, f.feed, d.son_tarama, d.hata_say, d.kaynak, u.plan, u.plan_limits, u.created_at, u.disabled_at, "
-      + "(SELECT COUNT(*) FROM radar_firma x WHERE x.user_id = f.user_id AND x.site = f.site AND x.id <= f.id) AS sira "
+      "SELECT f.id, f.user_id, f.site, f.web, f.feed, f.takip_id, f.created_at AS fc, d.sonraki, d.son_tarama, d.hata_say, d.kaynak, "
+      + `u.plan, u.plan_limits, u.created_at, u.disabled_at, ${SIRA} AS sira `
       + "FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id JOIN users u ON u.id = f.user_id "
-      + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 ORDER BY d.sonraki, d.firma_id LIMIT 6",
+      // site/RSS'siz (yalnız IG/LinkedIn) rakip cron'da seçilmez; sira = takibin sırası (plan sınırı takip sayar, Faz 14)
+      + "WHERE d.sonraki <= ?1 AND d.kilit < ?1 AND (f.web <> '' OR f.feed <> '') ORDER BY d.sonraki, d.firma_id LIMIT 6",
     ).bind(t).all();
+    // gecikme = seçilen en eski işin bekleme süresi (sonraki; ilk taramada created_at); kapasite izlemesi (log)
+    for (const r of results || []) out.gecikme = Math.max(out.gecikme, t - (Number(r.sonraki) || Number(r.fc) || t));
+    // Yetim rakip (eski kodun deploy penceresinde eklediği) → tüm kullanıcılar için onarım; bu turda sira'sı "en son" sayılır
+    if ((results || []).some(r => r.takip_id == null)) { out.d1 += 3; const o = await DB.batch(onarStm(DB)); out.onar = Number(o[1]?.meta?.changes) || 0; }
     const uygun = [], atla = [];
     for (const r of results || []) {
       const P = planLimits({ plan: r.plan, plan_limits: r.plan_limits, created_at: r.created_at }, t);
@@ -741,7 +977,7 @@ export async function radarTick(env, fx = globalThis.fetch, { sub = 0, d1 = 0, n
       await rdYaz(DB, f, s, now(), !f.kaynak);
       if (s.ok) out.tarandi++; else out.hata++;
     }
-    if (out.tarandi || out.hata || out.atlandi) log?.(`radar tarandi=${out.tarandi} hata=${out.hata} atlandi=${out.atlandi} sub=${out.sub}`);
+    if (out.tarandi || out.hata || out.atlandi || out.onar) log?.(`radar tarandi=${out.tarandi} hata=${out.hata} atlandi=${out.atlandi} sub=${out.sub} gecikme_dk=${Math.round(out.gecikme / 6e4)}${out.onar ? ` onar=${out.onar}` : ""}`);
     return out;
   } catch (e) {
     if (NO_TABLE.test(String(e?.message || ""))) return out;

@@ -112,30 +112,30 @@ for (const dil of ['tr', 'en']) {
       'panel.css': v('/assets/panel.css'), 'panel.js': v('/assets/panel.js'), 'tokens.css': v('/assets/tokens.css'), 'boot.css': v('/assets/boot.css'),
       'theme.js': v('/assets/theme.js'), 'hak-cip.js': v('/assets/hak-cip.js'),
     }, {
-      'rakip-radar.css': 'f1', 'rakip-radar.js': 'f1', 'smc-hesap.js': 'f19', 'ust-hesap.js': 'f17', 'studyo.css': 'f17', 'studyo-hesap.css': 'f15',
+      'rakip-radar.css': 'f2', 'rakip-radar.js': 'f2', 'smc-hesap.js': 'f20', 'ust-hesap.js': 'f17', 'studyo.css': 'f17', 'studyo-hesap.css': 'f15',
       'panel.css': 'f17', 'panel.js': 'f17', 'tokens.css': 'f15', 'boot.css': 'f2', 'theme.js': 'f17', 'hak-cip.js': 'f12',
     });
     assert.ok(!/cms\.(css|js)|studyo-blog\.css/.test(H), 'cms/studyo-blog yüklenmemeli');
-    assert.ok(H.indexOf('/assets/rakip-radar.js?v=f1" defer') < H.indexOf('/assets/smc-hesap.js?v=f19" defer'), 'rakip-radar.js smc-hesap.js\'ten önce (defer)');
+    assert.ok(H.indexOf('/assets/rakip-radar.js?v=f2" defer') < H.indexOf('/assets/smc-hesap.js?v=f20" defer'), 'rakip-radar.js smc-hesap.js\'ten önce (defer)');
     // menü: Chatbot'tan sonra aktif radar bağlantısı, başka aria-current yok
     const yol = TR ? '/rakip-radari' : '/en/competitor-radar', ad = TR ? 'Rakip Radarı' : 'Competitor Radar';
     const cb = H.indexOf(`href="${TR ? '/chatbot' : '/en/chatbot'}"`), rd = H.indexOf(`<a class="st-link" href="${yol}" aria-current="page" data-ipucu="${ad}" aria-label="${ad}">`);
     assert.ok(cb > 0 && rd > cb, 'radar bağlantısı Chatbot\'tan sonra');
     assert.equal((H.match(/aria-current="page"/g) || []).length, 1);
     // rakip-radar.js'in beklediği kimlikler
-    for (const id of ['dlg-rr-firma', 'rr-firma-form', 'rr-firma-b', 'rr-ad', 'rr-site', 'rr-ig', 'rr-li', 'rr-ad-hata', 'rr-site-hata', 'rr-ig-hata', 'rr-li-hata', 'rr-firma-durum',
-      'dlg-rr-kayit', 'rr-kayit-form', 'rr-kayit-b', 'rr-k-kanal-ig', 'rr-k-kanal-li', 'rr-k-kanal-ig-hata', 'rr-k-link', 'rr-k-link-hata', 'rr-k-metin', 'rr-k-metin-hata', 'rr-k-sayac', 'rr-k-tarih', 'rr-k-tarih-hata', 'rr-kayit-durum']) {
+    for (const id of ['dlg-rr-kayit', 'rr-kayit-form', 'rr-kayit-b', 'rr-k-kanal-ig', 'rr-k-kanal-li', 'rr-k-kanal-ig-hata', 'rr-k-link', 'rr-k-link-hata', 'rr-k-metin', 'rr-k-metin-hata', 'rr-k-sayac', 'rr-k-tarih', 'rr-k-tarih-hata', 'rr-kayit-durum']) {
       assert.equal((H.match(new RegExp('\\sid="' + id + '"', 'g')) || []).length, 1, 'kimlik tek ve var: ' + id);
       assert.ok(id.startsWith('dlg-') || id.endsWith('-hata') || id.endsWith('-durum') || id.endsWith('-sayac') || id.endsWith('-b') || id.endsWith('-form') ? true : H.includes(`for="${id}"`), 'etiket: ' + id);
     }
-    assert.equal((H.match(/class="rr-form-hata"/g) || []).length, 2);
+    assert.equal((H.match(/class="rr-form-hata"/g) || []).length, 1);
+    assert.ok(!H.includes('dlg-rr-firma'), 'Faz 14: firma diyaloğu kalktı (takip formu sayfa içinde, JS çizer)');
     assert.match(H, /id="rr-k-metin"[^>]*maxlength="2000"/);
-    assert.equal((H.match(/<form data-sk-noform id="rr-(firma|kayit)-form" class="rr-form" novalidate>/g) || []).length, 2);
-    assert.equal((H.match(/<button type="submit" class="btn btn-ana">/g) || []).length, 2);
-    assert.equal((H.match(/<button type="button" class="btn btn-cizgi" data-kapat>/g) || []).length, 2);
+    assert.equal((H.match(/<form data-sk-noform id="rr-kayit-form" class="rr-form" novalidate>/g) || []).length, 1);
+    assert.equal((H.match(/<button type="submit" class="btn btn-ana">/g) || []).length, 1);
+    assert.equal((H.match(/<button type="button" class="btn btn-cizgi" data-kapat>/g) || []).length, 1);
     for (const metin of TR
-      ? ['Rakip Radarı · Social Media Corner', 'Firma adı', 'Site ya da RSS adresi', 'Instagram profili (isteğe bağlı)', 'LinkedIn sayfası (isteğe bağlı)', '<legend>Kanal</legend>', 'Gönderi bağlantısı', 'Gönderi metni', '>Tarih<', '>Kaydet<', '>Vazgeç<']
-      : ['Competitor Radar · Social Media Corner', 'Company name', 'Website or RSS address', 'Instagram profile (optional)', 'LinkedIn page (optional)', '<legend>Channel</legend>', 'Post link', 'Post text', '>Date<', '>Save<', '>Cancel<']) {
+      ? ['Rakip Radarı · Social Media Corner', '<legend>Kanal</legend>', 'Gönderi bağlantısı', 'Gönderi metni', '>Tarih<', '>Kaydet<', '>Vazgeç<']
+      : ['Competitor Radar · Social Media Corner', '<legend>Channel</legend>', 'Post link', 'Post text', '>Date<', '>Save<', '>Cancel<']) {
       assert.ok(H.includes(metin), 'metin: ' + metin);
     }
   });

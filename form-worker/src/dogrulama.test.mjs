@@ -488,8 +488,8 @@ test("kapı: bot ayarı ve blog otomatiği uçları doğrulanmamış smc oturumu
 });
 
 // Faz 13 Rakip Radarı: ekleme/düzenleme/tarama/kayıt ekleme/beğeni kapıda; okuma (GET ?ozet=1 dahil) ve iki silme serbest
-const RADAR_KAPI = ["/app/radar/add", "/app/radar/7/edit", "/app/radar/7/run", "/app/radar/7/run/", "/app/radarkayit/add", "/app/radarkayit/7/like"].map(p => ["POST", p]);
-const RADAR_SERBEST = [["GET", "/app/radar"], ["GET", "/app/radar?ozet=1"], ["POST", "/app/radar/7/delete"], ["POST", "/app/radarkayit/7/delete"]];
+const RADAR_KAPI = ["/app/radar/add", "/app/radar/7/edit", "/app/radar/7/run", "/app/radar/7/run/", "/app/radarkayit/add", "/app/radarkayit/7/like", "/app/radartakip/add", "/app/radartakip/7/edit"].map(p => ["POST", p]);
+const RADAR_SERBEST = [["GET", "/app/radar"], ["GET", "/app/radar?ozet=1"], ["POST", "/app/radar/7/delete"], ["POST", "/app/radarkayit/7/delete"], ["POST", "/app/radartakip/7/delete"]];
 test("kapı: rakip radarı yazan uçları doğrulanmamış smc oturumuna 403; okuma ve silme serbest; doğrulanmış ve oturumsuz geçer", async t => {
   t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
   t.mock.method(console, "log", () => {});

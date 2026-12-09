@@ -27,6 +27,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 const RADAR = read("../migrations/0029_radar.sql");
+const TAKIP = read("../migrations/0030_radar_takip.sql");
 
 function d1(db) {
   const stmt = (sql, args = []) => ({
@@ -62,7 +63,7 @@ function freshDb({ radar = true } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
-  if (radar) db.exec(RADAR);
+  if (radar) { db.exec(RADAR); db.exec(TAKIP); }
   const u = (site, email) => Number(db.prepare("INSERT INTO users (site, email, name, role, pass) VALUES (?, ?, ?, 'brand', 'x')").run(site, email, email.split("@")[0]).lastInsertRowid);
   const s = (t, uid) => db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(hash(t), uid);
   s(tok("A"), u(SMC, "a@ornek.test"));
@@ -324,8 +325,9 @@ test("ekle/liste: alanlar normalleşir, 201; başka kullanıcı ve brandcorner.c
   const g = await call("POST", "/app/radar/add", { body: { ad: "B", site: "https://rakip2.example.com/blog/feed" } });
   assert.deepEqual([g.body.firma.site, g.body.firma.feed], ["https://rakip2.example.com/", "https://rakip2.example.com/blog/feed"]);
   const l = await call("GET", "/app/radar");
-  assert.deepEqual([l.status, l.body.firmalar.length, l.body.yeni7, l.body.limits.used], [200, 2, 0, 2]);
-  assert.equal((await call("GET", "/app/radar", { token: tok("M") })).body.firmalar.length, 0);
+  assert.deepEqual([l.status, l.body.takipler.length, l.body.yeni7, l.body.limits.used], [200, 2, 0, 2]);
+  assert.deepEqual(l.body.takipler.map(t => [t.firma, t.sira, t.kapsam_disi, t.rakipler.map(x => x.id)]), [["Rakip A.Ş.", 1, false, [f.id]], ["B", 2, false, [g.body.firma.id]]]);
+  assert.equal((await call("GET", "/app/radar", { token: tok("M") })).body.takipler.length, 0);
   for (const [m, p] of [["POST", `/app/radar/${f.id}/edit`], ["POST", `/app/radar/${f.id}/delete`], ["POST", `/app/radar/${f.id}/run`], ["POST", "/app/radar/99/run"], ["POST", "/app/radar/0/delete"]]) {
     const x = await call(m, p, { token: tok("M"), body: FIRMA });
     assert.deepEqual([x.status, x.body.error], [404, "not_found"], p);
@@ -339,7 +341,7 @@ test("ekle/liste: alanlar normalleşir, 201; başka kullanıcı ve brandcorner.c
 test("ekle: alan ve adres hataları (SSRF dahil) 400", async () => {
   const { call } = setup();
   const cases = [
-    [{ ...FIRMA, ad: "" }, "alan", "ad"], [{ ...FIRMA, ad: "x".repeat(81) }, "alan", "ad"], [{ ...FIRMA, site: "" }, "alan", "site"],
+    [{ ...FIRMA, ad: "" }, "alan", "ad"], [{ ...FIRMA, ad: "x".repeat(81) }, "alan", "ad"], [{ ad: "X", site: "" }, "alan", "kaynak"], [{ ad: "X" }, "alan", "kaynak"],
     [{ ...FIRMA, site: "http://127.0.0.1/" }, "url", "site"], [{ ...FIRMA, site: "localhost:8080" }, "url", "site"], [{ ...FIRMA, site: "ftp://x.com" }, "url", "site"],
     [{ ...FIRMA, ig: "https://www.instagram.com/p/ABC/" }, "alan", "ig"], [{ ...FIRMA, ig: "https://evil.com/rakip" }, "alan", "ig"],
     [{ ...FIRMA, li: "https://www.linkedin.com/feed/" }, "alan", "li"], [{ ...FIRMA, li: "a b" }, "url", "li"],
@@ -348,7 +350,7 @@ test("ekle: alan ve adres hataları (SSRF dahil) 400", async () => {
     const r = await call("POST", "/app/radar/add", { body });
     assert.deepEqual([r.status, r.body.error, r.body.alan], [400, error, alan], JSON.stringify(body));
   }
-  assert.equal((await call("GET", "/app/radar")).body.firmalar.length, 0);
+  assert.equal((await call("GET", "/app/radar")).body.takipler.length, 0);
 });
 
 test("plan sınırı: basic/demo 2. firma 403 plan (pro gerekir); pro 6. firma 403 (plan_required null); tanınmayan plan basic", async () => {
@@ -423,7 +425,7 @@ test("ikinci tur: tarihsiz yeni içerik ilk_gorulme ile yeni; 60 öğe 50'ye bud
   assert.deepEqual(r.body.firma.icerik.filter(i => i.yeni).map(i => i.link), [`${O}/blog/d`]);
   assert.equal(r.body.firma.yeni7, 1);
   let l = await call("GET", "/app/radar?ozet=1");
-  assert.deepEqual(l.body.ozet, { firma: 1, yeni7: 1, firmalar: [{ id: f.id, ad: "R", yeni7: 1, son_tarama: r.body.firma.durum.son_tarama, son_hata: "" }] });
+  assert.deepEqual(l.body.ozet, { firma: 1, rakip: 1, yeni7: 1, firmalar: [{ id: f.takip_id, ad: "R", rakip: 1, yeni7: 1, son_tarama: r.body.firma.durum.son_tarama, son_hata: "" }] });
   // RSS'e geç: kaynak değişti → eski içerik silinir, durum sıfırlanır (son_tarama kalır)
   r = await call("POST", `/app/radar/${f.id}/edit`, { body: { ad: "R2", site: `${O}/feed` } });
   assert.deepEqual([r.status, r.body.firma.ad, r.body.firma.icerik.length, r.body.firma.durum.kaynak], [200, "R2", 0, ""]);
@@ -441,7 +443,7 @@ test("ikinci tur: tarihsiz yeni içerik ilk_gorulme ile yeni; 60 öğe 50'ye bud
   r = await call("POST", `/app/radar/${f.id}/edit`, { body: { ad: "R3", site: `${O}/feed`, ig: "rakip" } });
   assert.deepEqual([r.body.firma.icerik.length, r.body.firma.ig], [RD_TUT, "https://www.instagram.com/rakip/"]);
   l = await call("GET", "/app/radar");
-  assert.equal(l.body.firmalar[0].icerik.length, RD_TUT);
+  assert.equal(l.body.takipler[0].rakipler[0].icerik.length, RD_TUT);
 });
 
 test("elle kayıt: doğrulama, 201, beğeni, 50'ye budama (beğenilen ve yeni kalır), silme; firma silme hepsini siler", async () => {
@@ -476,14 +478,15 @@ test("elle kayıt: doğrulama, 201, beğeni, 50'ye budama (beğenilen ve yeni ka
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE link LIKE '%POST54abc%'"), 1);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE link LIKE '%POST0abc%'"), 0);
   const l = await call("GET", "/app/radar");
-  assert.equal(l.body.firmalar[0].kayitlar.length, RD_TUT);
-  assert.equal(l.body.firmalar[0].yeni7, RD_TUT);
+  assert.equal(l.body.takipler[0].rakipler[0].kayitlar.length, RD_TUT);
+  assert.equal(l.body.takipler[0].rakipler[0].yeni7, RD_TUT);
+  assert.equal(l.body.takipler[0].yeni7, RD_TUT);
   assert.equal((await call("POST", `/app/radarkayit/${k.id}/delete`, { token: tok("M") })).status, 404);
   assert.deepEqual((await call("POST", `/app/radarkayit/${k.id}/delete`)).body, { ok: true, id: k.id });
   db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, 'https://x.com/blog/a', 1)").run(f.id);
   r = await call("POST", `/app/radar/${f.id}/delete`);
   assert.deepEqual([r.status, r.body.id, r.body.limits.used], [200, f.id, 0]);
-  for (const tb of ["radar_firma", "radar_durum", "radar_blog", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb}`), 0, tb);
+  for (const tb of ["radar_takip", "radar_firma", "radar_durum", "radar_blog", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb}`), 0, tb);
 });
 
 test("tablo yoksa 503 not_ready; hesap silme radar satırlarını siler (başkasınınkine dokunmaz)", async () => {
@@ -506,6 +509,7 @@ test("tablo yoksa 503 not_ready; hesap silme radar satırlarını siler (başkas
   for (const tb of ["radar_blog", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb}`), 0, tb);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_durum"), 1);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE user_id = 2"), 1);
+  assert.deepEqual([n(db, "SELECT COUNT(*) AS n FROM radar_takip WHERE user_id = 1"), n(db, "SELECT COUNT(*) AS n FROM radar_takip WHERE user_id = 2")], [0, 1]);
 });
 
 // ---- saatlik cron ----
@@ -513,13 +517,14 @@ test("radarTick: bütçe yetmezse taramaz; saatte en çok 3 firma, firma başın
   const db = freshDb(), env = { DB: d1(db) };
   db.exec("UPDATE users SET plan = 'pro'");
   const ekle = (uid, web, i) => {
-    const id = Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, created_at) VALUES (?, ?, ?, ?, 1)").run(uid, SMC, `F${i}`, web).lastInsertRowid);
+    const tk = Number(db.prepare("INSERT INTO radar_takip (user_id, site, firma, created_at) VALUES (?, ?, ?, 1)").run(uid, SMC, `T${i}`).lastInsertRowid);
+    const id = Number(db.prepare("INSERT INTO radar_firma (user_id, site, takip_id, ad, web, created_at) VALUES (?, ?, ?, ?, ?, 1)").run(uid, SMC, tk, `F${i}`, web).lastInsertRowid);
     db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(id);
     return id;
   };
   const a = [1, 2, 3, 4].map(i => ekle(1, `https://r${i}.example.com/`, i));
-  assert.deepEqual(await radarTick(env, YASAK, { sub: 7, d1: 50 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0 });
-  assert.deepEqual(await radarTick(env, YASAK, { sub: 40, d1: 4 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0 });
+  assert.deepEqual(await radarTick(env, YASAK, { sub: 7, d1: 50 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0, gecikme: 0, onar: 0 });
+  assert.deepEqual(await radarTick(env, YASAK, { sub: 40, d1: 4 }), { sub: 0, d1: 0, bayt: 0, tarandi: 0, atlandi: 0, hata: 0, gecikme: 0, onar: 0 });
   const log = [], sayac = new Map();
   const fx = async (u, init) => { const h = new URL(u).host; sayac.set(h, (sayac.get(h) || 0) + 1); return web({ "https://r1.example.com/": { body: rss(2) } }, log)(u, init); };
   const logs = [];
@@ -576,4 +581,327 @@ test("radarTick: saatlik toplam okunan bayt RD_TICK_BAYT ile sınırlı (CPU); k
   assert.equal(o.tarandi + o.hata, 1);
   assert.ok(log.length * RD_MAX >= o.bayt && log.length <= Math.ceil(RD_TICK_BAYT / RD_MAX) + 1, String(log.length));
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM radar_durum WHERE son_tarama = 0").get().n, 3 - (o.tarandi + o.hata));
+});
+
+// ---- Faz 14: firma takibi (radar_takip) + 1–6 rakip ----
+const RK = (i, x = {}) => ({ ad: `Rakip ${i}`, web: `https://r${i}.example.com/`, ...x });
+const takipEkle = (call, rakipler, x = {}) => call("POST", "/app/radartakip/add", { body: { firma: "Müşteri A", rakipler }, ...x });
+
+test("takip ekle: 1–6 rakip (0 ve 7 → 400), alan hataları rakip sırasıyla; rakip başına durum; basic'te 6 rakipli 1 takip", async () => {
+  const { db, call } = setup();
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  const bad = [
+    [{ firma: "", rakipler: [RK(1)] }, { error: "alan", alan: "firma" }], [{ firma: "x".repeat(81), rakipler: [RK(1)] }, { error: "alan", alan: "firma" }],
+    [{ firma: "F", rakipler: [] }, { error: "alan", alan: "rakipler", max: 6 }], [{ firma: "F" }, { error: "alan", alan: "rakipler", max: 6 }],
+    [{ firma: "F", rakipler: [1, 2, 3, 4, 5, 6, 7].map(i => RK(i)) }, { error: "alan", alan: "rakipler", max: 6 }],
+    [{ firma: "F", rakipler: [RK(1), { ad: "" , web: "x.com" }] }, { error: "alan", alan: "ad", rakip: 1 }],
+    [{ firma: "F", rakipler: [RK(1), RK(2, { web: "http://10.0.0.1/" })] }, { error: "url", alan: "web", rakip: 1 }],
+    [{ firma: "F", rakipler: [RK(1, { feed: "ftp://x.com/feed" })] }, { error: "url", alan: "feed", rakip: 0 }],
+    [{ firma: "F", rakipler: [{ ad: "Boş" }] }, { error: "alan", alan: "kaynak", rakip: 0 }],
+    [{ firma: "F", rakipler: ["x"] }, { error: "alan", alan: "rakip", rakip: 0 }],
+  ];
+  for (const [body, beklenen] of bad) {
+    const r = await call("POST", "/app/radartakip/add", { body });
+    assert.deepEqual([r.status, r.body], [400, { ok: false, ...beklenen }], JSON.stringify(body));
+  }
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_takip"), 0);
+  const alti = [RK(1), RK(2, { web: "r2.example.com/blog/feed" }), { ad: "  Yalnız\tIG ", ig: "@yalniz" }, RK(4, { feed: "https://r4.example.com/rss.xml" }), RK(5, { li: "linkedin.com/company/r5" }), RK(6)];
+  const r = await takipEkle(call, alti);
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const t = r.body.takip;
+  assert.deepEqual([t.firma, t.sira, t.kapsam_disi, t.yeni7, t.rakipler.length], ["Müşteri A", 1, false, 0, 6]);
+  assert.deepEqual(r.body.limit, { max: 1, used: 1 });
+  assert.deepEqual(r.body.limits, { max: 1, used: 1, plan: "basic", plan_required: "pro" });
+  assert.deepEqual(t.rakipler.map(x => [x.ad, x.web, x.feed, x.ig, x.li, x.otomatik, x.takip_id]), [
+    ["Rakip 1", "https://r1.example.com/", "", "", "", true, t.id],
+    ["Rakip 2", "https://r2.example.com/", "https://r2.example.com/blog/feed", "", "", true, t.id],
+    ["Yalnız IG", "", "", "https://www.instagram.com/yalniz/", "", false, t.id],
+    ["Rakip 4", "https://r4.example.com/", "https://r4.example.com/rss.xml", "", "", true, t.id],
+    ["Rakip 5", "https://r5.example.com/", "", "", "https://www.linkedin.com/company/r5/", true, t.id],
+    ["Rakip 6", "https://r6.example.com/", "", "", "", true, t.id],
+  ]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_durum d JOIN radar_firma f ON f.id = d.firma_id WHERE f.takip_id = ? AND d.sonraki = 0", t.id), 6);
+  // basic: 2. takip 403 (rakip sayısı plana bağlı değil)
+  let x = await takipEkle(call, [RK(7)]);
+  assert.deepEqual([x.status, x.body], [403, { ok: false, error: "plan", neden: "plan", limit: 1, used: 1, plan_required: "pro" }]);
+  x = await call("POST", "/app/radar/add", { body: FIRMA });
+  assert.deepEqual([x.status, x.body.error], [403, "plan"]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma"), 6);
+  // pro: 5 takip, 6. 403 (plan_required null)
+  for (let i = 0; i < 5; i++) assert.equal((await takipEkle(call, [RK(i), RK(i + 10)], { token: tok("M") })).status, 201);
+  x = await takipEkle(call, [RK(1)], { token: tok("M") });
+  assert.deepEqual([x.status, x.body.limit, x.body.used, x.body.plan_required], [403, 5, 5, null]);
+  const l = await call("GET", "/app/radar", { token: tok("M") });
+  assert.deepEqual([l.body.limit, l.body.takipler.map(y => y.sira), l.body.takipler.every(y => y.rakipler.length === 2)], [{ max: 5, used: 5 }, [1, 2, 3, 4, 5], true]);
+  const o = await call("GET", "/app/radar?ozet=1", { token: tok("M") });
+  assert.deepEqual([o.body.ozet.firma, o.body.ozet.rakip, o.body.ozet.firmalar.map(y => y.rakip), o.body.limits.used], [5, 10, [2, 2, 2, 2, 2], 5]);
+  // deneme bitmiş demo: takip ekle/düzenle 403, silme açık
+  db.exec("UPDATE users SET plan = 'demo', created_at = datetime('now', '-30 days') WHERE id = 1");
+  for (const [p, body] of [["/app/radartakip/add", { firma: "F", rakipler: [RK(1)] }], [`/app/radartakip/${t.id}/edit`, { firma: "F", rakipler: [RK(1)] }]]) {
+    const y = await call("POST", p, { body });
+    assert.deepEqual([y.status, y.body.error, y.body.trial_ended], [403, "trial_ended", true], p);
+  }
+  x = await call("POST", `/app/radartakip/${t.id}/delete`);
+  assert.deepEqual([x.status, x.body.id, x.body.limit.used], [200, t.id, 0]);
+});
+
+test("takip düzenle: id'li güncellenir (kaynak değişirse içerik/durum sıfırlanır), id'siz eklenir, eksik silinir; yabancı id 404; sahiplik", async () => {
+  const { db, call } = setup();
+  const t = (await takipEkle(call, [RK(1), RK(2), { ad: "IG", ig: "@ig" }])).body.takip;
+  const [a, b, c] = t.rakipler.map(x => x.id);
+  const t2 = (await takipEkle(call, [RK(9)])).body.takip, yabanci = t2.rakipler[0].id;
+  const mT = (await takipEkle(call, [RK(8)], { token: tok("M") })).body.takip, mR = mT.rakipler[0].id;
+  for (const id of [a, b, c]) db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, ?, 1)").run(id, `https://x.com/blog/${id}`);
+  db.prepare("UPDATE radar_durum SET son_hata = 'http_404', hata_say = 2, kaynak = 'rss', son_tarama = 5 WHERE firma_id IN (?, ?)").run(a, b);
+  const k = (await call("POST", "/app/radarkayit/add", { body: { firma_id: c, kanal: "instagram", link: "https://www.instagram.com/p/ABC123/" } })).body.kayit;
+  const once = db.prepare("SELECT COUNT(*) AS n FROM radar_firma").get().n;
+  // yabancı rakip id (başka takip / başka kullanıcı / yok) → 404, hiçbir şey değişmez
+  for (const id of [yabanci, mR, 999999]) {
+    const r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "Yeni", rakipler: [{ id, ...RK(1) }] } });
+    assert.deepEqual([r.status, r.body.error, r.body.yok], [404, "not_found", "rakip"], String(id));
+  }
+  // başka kullanıcının takibi → 404 (düzenle/sil)
+  for (const p of [`/app/radartakip/${mT.id}/edit`, `/app/radartakip/${mT.id}/delete`, "/app/radartakip/0/delete", "/app/radartakip/abc/delete"]) {
+    const r = await call("POST", p, { body: { firma: "X", rakipler: [RK(1)] } });
+    assert.equal(r.status, 404, p);
+  }
+  let r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "X", rakipler: [{ id: a, ...RK(1) }, { id: String(a), ...RK(2) }] } });
+  assert.deepEqual([r.status, r.body.alan, r.body.rakip], [400, "id", 1]);
+  r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "X", rakipler: [1, 2, 3, 4, 5, 6, 7].map(i => RK(i)) } });
+  assert.deepEqual([r.status, r.body.alan], [400, "rakipler"]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM radar_firma").get().n, once);
+  assert.equal(db.prepare("SELECT firma FROM radar_takip WHERE id = ?").get(t.id).firma, "Müşteri A");
+  // a aynı kaynak (ad değişir, içerik kalır), b kaynak değişir (içerik silinir, durum sıfırlanır, son_tarama kalır), c silinir, d eklenir
+  r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "Müşteri B", rakipler: [{ id: a, ...RK(1, { ad: "Bir", ig: "bir" }) }, { id: b, ...RK(22) }, RK(4)] } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const y = r.body.takip;
+  assert.deepEqual([y.id, y.firma, y.rakipler.map(x => x.ad)], [t.id, "Müşteri B", ["Bir", "Rakip 22", "Rakip 4"]]);
+  const [ya, yb, yd] = y.rakipler;
+  assert.deepEqual([ya.id, ya.icerik.length, ya.ig, ya.durum.son_hata], [a, 1, "https://www.instagram.com/bir/", "http_404"]);
+  assert.deepEqual([yb.id, yb.web, yb.icerik.length, yb.durum.son_hata, yb.durum.kaynak, yb.durum.son_tarama], [b, "https://r22.example.com/", 0, "", "", 5]);
+  assert.ok(yd.id > c && yd.durum.sonraki === 0);
+  assert.equal(n(db, "SELECT hata_say AS n FROM radar_durum WHERE firma_id = ?", b), 0);
+  for (const tb of ["radar_blog", "radar_durum", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb} WHERE firma_id = ?`, c), 0, tb);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_kayit WHERE id = ?", k.id), 0);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE id = ?", c), 0);
+  // öbür takip ve öbür kullanıcı dokunulmadı
+  assert.deepEqual([n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE takip_id = ?", t2.id), n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE user_id = 2")], [1, 1]);
+  // 6'ya kadar ekleme (3 mevcut + 3 yeni)
+  r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "Müşteri B", rakipler: [...y.rakipler.map(x => ({ id: x.id, ad: x.ad, web: x.web })), RK(5), RK(6), RK(7)] } });
+  assert.deepEqual([r.status, r.body.takip.rakipler.length], [200, 6]);
+});
+
+test("takip sil: takip + rakipler + içerik/elle kayıt/durum tek batch; öbür takip ve kullanıcı kalır; eski uç son rakipte takibi siler", async () => {
+  const { db, call } = setup();
+  const t = (await takipEkle(call, [RK(1), RK(2)])).body.takip, t2 = (await takipEkle(call, [RK(3)])).body.takip;
+  await takipEkle(call, [RK(4)], { token: tok("M") });
+  for (const x of t.rakipler) {
+    db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, 'https://x.com/blog/a', 1)").run(x.id);
+    await call("POST", "/app/radarkayit/add", { body: { firma_id: x.id, kanal: "instagram", link: "https://www.instagram.com/p/ABC123/" } });
+  }
+  assert.equal((await call("POST", `/app/radartakip/${t.id}/delete`, { token: tok("M") })).status, 404);
+  const r = await call("POST", `/app/radartakip/${t.id}/delete`);
+  assert.deepEqual([r.status, r.body.id, r.body.limit, r.body.limits.used], [200, t.id, { max: 5, used: 1 }, 1]);
+  for (const tb of ["radar_blog", "radar_durum", "radar_kayit"]) assert.equal(n(db, `SELECT COUNT(*) AS n FROM ${tb} WHERE firma_id IN (?, ?)`, ...t.rakipler.map(x => x.id)), 0, tb);
+  assert.deepEqual([n(db, "SELECT COUNT(*) AS n FROM radar_takip"), n(db, "SELECT COUNT(*) AS n FROM radar_firma"), n(db, "SELECT COUNT(*) AS n FROM radar_durum")], [2, 2, 2]);
+  assert.equal((await call("POST", `/app/radartakip/${t.id}/delete`)).status, 404);
+  // eski uçlar: radar/add tek rakipli takip (firma = ad); radar/:id/delete son rakipte takibi de siler, değilse takip kalır
+  const e = await call("POST", "/app/radar/add", { body: FIRMA });
+  assert.equal(e.status, 201);
+  assert.deepEqual([e.body.firma.takip_id > t2.id, e.body.limits.used, db.prepare("SELECT firma FROM radar_takip WHERE id = ?").get(e.body.firma.takip_id).firma], [true, 2, "Rakip A.Ş."]);
+  let x = await call("POST", `/app/radar/${e.body.firma.id}/delete`);
+  assert.deepEqual([x.status, x.body.takip_id, x.body.limits.used], [200, e.body.firma.takip_id, 1]);
+  const t3 = (await takipEkle(call, [RK(5), RK(6)])).body.takip;
+  x = await call("POST", `/app/radar/${t3.rakipler[0].id}/delete`);
+  assert.deepEqual([x.status, x.body.limits.used], [200, 2]);
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual(l.body.takipler.map(y => [y.id, y.rakipler.length]), [[t2.id, 1], [t3.id, 1]]);
+  // eski uç düzenle: tek rakip, takip adı değişmez
+  x = await call("POST", `/app/radar/${t3.rakipler[1].id}/edit`, { body: { ad: "Yeni ad", web: "r6.example.com" } });
+  assert.deepEqual([x.status, x.body.firma.ad, x.body.firma.takip_id], [200, "Yeni ad", t3.id]);
+  assert.equal(db.prepare("SELECT firma FROM radar_takip WHERE id = ?").get(t3.id).firma, "Müşteri A");
+});
+
+test("tara: plan sırası TAKİP sırası (aynı takibin tüm rakipleri taranır, sonraki takip 403); site/RSS'siz rakip 409 kaynak_yok; kapsam_disi", async t => {
+  const { db, call } = setup();
+  const t1 = (await takipEkle(call, [{ ad: "R", web: `${O}/feed` }, { ad: "R2", feed: `${O}/feed` }, { ad: "IG", ig: "@ig" }])).body.takip;
+  const t2 = (await takipEkle(call, [RK(2)])).body.takip;
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  t.mock.method(globalThis, "fetch", web({ [`${O}/feed`]: { body: rss(2) } }));
+  for (const x of t1.rakipler.slice(0, 2)) {
+    const r = await call("POST", `/app/radar/${x.id}/run`);
+    assert.deepEqual([r.status, r.body.firma.icerik.length, r.body.firma.takip_id], [200, 2, t1.id], JSON.stringify(r.body));
+  }
+  let r = await call("POST", `/app/radar/${t1.rakipler[2].id}/run`);
+  assert.deepEqual([r.status, r.body.error, r.body.neden], [409, "kaynak_yok", "kaynak_yok"]);
+  r = await call("POST", `/app/radar/${t2.rakipler[0].id}/run`);
+  assert.deepEqual([r.status, r.body.error, r.body.limit, r.body.used], [403, "plan", 1, 2]);
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual(l.body.takipler.map(y => [y.id, y.sira, y.kapsam_disi]), [[t1.id, 1, false], [t2.id, 2, true]]);
+  assert.deepEqual([l.body.limit, l.body.takipler[0].yeni7, l.body.yeni7], [{ max: 1, used: 2 }, 4, 4]);
+  // önce eklenen takip silinince sonraki kapsam içine girer
+  assert.equal((await call("POST", `/app/radartakip/${t1.id}/delete`)).status, 200);
+  r = await call("POST", `/app/radar/${t2.rakipler[0].id}/run`);
+  assert.notEqual(r.status, 403);
+});
+
+test("radarTick: takip sırasıyla atlar (6 rakipli 1. takip taranır, 2. takip ertelenir); site/RSS'siz rakip seçilmez; takip_id NULL onarılır", async () => {
+  const { db, env, call } = setup();
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  const t1 = (await takipEkle(call, [RK(1), RK(2), { ad: "IG", ig: "@ig" }])).body.takip;
+  db.exec("UPDATE users SET plan = 'pro' WHERE id = 1");
+  const t2 = (await takipEkle(call, [RK(3)])).body.takip;
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  const yetim = Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, created_at) VALUES (2, ?, 'Yetim', 'https://y.example.com/', 1)").run(SMC).lastInsertRowid);
+  db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(yetim);
+  const log = [];
+  const t0 = Date.now();
+  const o = await radarTick(env, web({}, log), { sub: 40, d1: 30, log: () => {} });
+  assert.deepEqual([o.tarandi + o.hata, o.atlandi], [3, 1], JSON.stringify(o));
+  const d = id => ({ ...db.prepare("SELECT son_tarama, sonraki FROM radar_durum WHERE firma_id = ?").get(id) });
+  for (const x of t1.rakipler.slice(0, 2)) assert.ok(d(x.id).son_tarama >= t0, String(x.id));
+  assert.deepEqual(d(t1.rakipler[2].id), { son_tarama: 0, sonraki: 0 }); // IG-only: cron'a girmez
+  assert.ok(d(t2.rakipler[0].id).son_tarama === 0 && d(t2.rakipler[0].id).sonraki >= t0 + RD_GUN);
+  assert.ok(d(yetim).son_tarama >= t0); // takip_id NULL: sıra = takip sayısı + 1 (M'nin 0 takibi → 1), taranır
+  // cron yetimi kendi adıyla YENİ takibe bağlar (açık id yok: firma id'si takip id'si olmaz)
+  assert.equal(o.onar, 1);
+  const tk = db.prepare("SELECT takip_id FROM radar_firma WHERE id = ?").get(yetim).takip_id;
+  assert.ok(tk > t2.id && tk !== yetim, String(tk));
+  const l = await call("GET", "/app/radar", { token: tok("M") });
+  assert.deepEqual(l.body.takipler.map(y => [y.id, y.firma, y.rakipler.map(z => [z.id, z.takip_id])]), [[tk, "Yetim", [[yetim, tk]]]]);
+});
+
+test("0030 göçü: 0029 verisinde id'ler korunur, takip_id = id, sonraki takip id'si eskilerden büyük; uçlar eski veriyle çalışır", async () => {
+  const db = freshDb({ radar: false });
+  db.exec(RADAR);
+  const ekle = (uid, ad, web) => Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, feed, ig, li, created_at) VALUES (?, ?, ?, ?, '', '', '', 7)").run(uid, SMC, ad, web).lastInsertRowid);
+  const ids = [ekle(1, "Eski 1", "https://e1.example.com/"), ekle(2, "Eski M", "https://em.example.com/"), ekle(1, "Eski 2", "https://e2.example.com/")];
+  db.exec("DELETE FROM radar_firma WHERE id = " + ids[1]); // boşluklu id dizisi
+  ids.splice(1, 1);
+  for (const id of ids) {
+    db.prepare("INSERT INTO radar_durum (firma_id, son_tarama, sonraki) VALUES (?, 5, 9)").run(id);
+    db.prepare("INSERT INTO radar_blog (firma_id, link, ilk_gorulme) VALUES (?, ?, 1)").run(id, `https://x.com/${id}`);
+  }
+  db.exec(TAKIP);
+  assert.deepEqual(db.prepare("SELECT id, user_id, site, firma, created_at FROM radar_takip ORDER BY id").all().map(r => ({ ...r })),
+    [{ id: ids[0], user_id: 1, site: SMC, firma: "Eski 1", created_at: 7 }, { id: ids[1], user_id: 1, site: SMC, firma: "Eski 2", created_at: 7 }]);
+  assert.deepEqual(db.prepare("SELECT id, takip_id FROM radar_firma ORDER BY id").all().map(r => [r.id, r.takip_id]), ids.map(i => [i, i]));
+  assert.deepEqual([n(db, "SELECT COUNT(*) AS n FROM radar_blog"), n(db, "SELECT COUNT(*) AS n FROM radar_durum WHERE son_tarama = 5")], [2, 2]);
+  db.exec(TAKIP.replace(/^ALTER TABLE.*$/m, "")); // tekrar çalışırsa (ALTER hariç) çift satır yok
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_takip"), 2);
+  const { call } = setup(db);
+  const l = await call("GET", "/app/radar");
+  assert.deepEqual([l.body.limit, l.body.takipler.map(t => [t.id, t.firma, t.sira, t.rakipler[0].id, t.rakipler[0].icerik.length])], [{ max: 5, used: 2 }, [[ids[0], "Eski 1", 1, ids[0], 1], [ids[1], "Eski 2", 2, ids[1], 1]]]);
+  const r = await takipEkle(call, [RK(1)]);
+  assert.ok(r.body.takip.id > Math.max(...ids) && r.body.takip.rakipler[0].id > Math.max(...ids), JSON.stringify(r.body.takip));
+});
+
+test("liste yükü: 5 takip × 6 rakip × (RD_TUT+ içerik, elle kayıt) tek istekte sınırlı satır döner", async () => {
+  const { db, call } = setup();
+  for (let i = 0; i < 5; i++) await takipEkle(call, [1, 2, 3, 4, 5, 6].map(j => RK(i * 10 + j)));
+  const ins = db.prepare("INSERT INTO radar_blog (firma_id, link, baslik, tarih, ilk_gorulme) VALUES (?, ?, 'B', '2026-12-01', ?)");
+  const insK = db.prepare("INSERT INTO radar_kayit (firma_id, user_id, kanal, link, tarih, created_at) VALUES (?, 1, 'instagram', ?, '2026-12-01', ?)");
+  const ids = db.prepare("SELECT id FROM radar_firma").all().map(r => r.id);
+  db.exec("BEGIN");
+  for (const id of ids) for (let k = 0; k < RD_TUT + 20; k++) { ins.run(id, `https://x.com/${id}/${k}`, Date.now() - k * 1000); insK.run(id, `https://www.instagram.com/p/K${id}x${k}/`, Date.now() - k); }
+  db.exec("COMMIT");
+  const t0 = performance.now();
+  const r = await call("GET", "/app/radar");
+  const ms = performance.now() - t0;
+  assert.equal(r.status, 200);
+  const rk = r.body.takipler.flatMap(t => t.rakipler);
+  assert.deepEqual([r.body.takipler.length, rk.length, rk.every(x => x.icerik.length === RD_TUT && x.kayitlar.length === RD_TUT)], [5, 30, true]);
+  assert.ok(ms < 1500, `${ms} ms`);
+  if (process.env.RADAR_MS) console.log("liste ms", ms.toFixed(1), "bayt", JSON.stringify(r.body).length);
+});
+
+test("takip ekle tek batch: rakip adımı düşerse takip de geri alınır (rakipsiz takip kalmaz); geçici ad sızmaz", async () => {
+  const { db, env, call } = setup();
+  const asil = env.DB.batch;
+  env.DB.batch = async list => { const x = list.map(st => st.raw()); if (x.some(q => /INSERT INTO radar_firma/.test(q.sql))) list = [...list, { raw: () => ({ sql: "INSERT INTO yok_tablo VALUES (1)", args: [] }) }]; return asil(list); };
+  const r = await takipEkle(call, [RK(1), RK(2)]);
+  assert.equal(r.status, 503); // DB hatası (tablo yok kalıbı) → takip satırı da yok
+  env.DB.batch = asil;
+  assert.deepEqual([n(db, "SELECT COUNT(*) AS n FROM radar_takip"), n(db, "SELECT COUNT(*) AS n FROM radar_firma"), n(db, "SELECT COUNT(*) AS n FROM radar_durum")], [0, 0, 0]);
+  const ok = await takipEkle(call, [RK(1), RK(2)]);
+  assert.equal(ok.status, 201);
+  assert.deepEqual([ok.body.takip.firma, ok.body.takip.rakipler.length], ["Müşteri A", 2]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_takip WHERE firma LIKE '%' || char(1) || '%'"), 0);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_durum"), 2);
+});
+
+test("yetim rakip (eski kod, takip_id NULL): id'si başka takiple çakışsa da karışmaz; plan sayımına girer; liste onarır", async () => {
+  const { db, call } = setup();
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  db.exec("DELETE FROM sqlite_sequence"); // takip ve rakip id'leri aynı sayıdan başlasın
+  const t1 = (await takipEkle(call, [RK(1)])).body.takip; // takip 1, rakip 1
+  // eski kod (Faz 13) deploy penceresinde: takip_id'siz rakip (id 2) — 2 numaralı takip henüz yok
+  const yetim = Number(db.prepare("INSERT INTO radar_firma (user_id, site, ad, web, created_at) VALUES (1, ?, 'Eski Yetim', 'https://y.example.com/', 3)").run(SMC).lastInsertRowid);
+  db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(yetim);
+  // basic (1 takip): yetim de takip sayılır → yeni takip 403 plan (used 2)
+  let r = await takipEkle(call, [RK(3)]);
+  assert.deepEqual([r.status, r.body.error, r.body.used], [403, "plan", 2]);
+  // pro: yeni takip (id 2 = yetimin id'si); batch önce yetimi onarır → yetim kendi YENİ takibinde, yeni takibe karışmaz
+  db.exec("UPDATE users SET plan = 'pro' WHERE id = 1");
+  r = await takipEkle(call, [RK(4)], { body: { firma: "Yeni", rakipler: [RK(4)] } });
+  assert.equal(r.status, 201);
+  const tk = db.prepare("SELECT takip_id FROM radar_firma WHERE id = ?").get(yetim).takip_id;
+  assert.ok(tk && tk !== t1.id && tk !== r.body.takip.id, String(tk));
+  assert.deepEqual([r.body.takip.firma, r.body.takip.rakipler.map(x => x.ad)], ["Yeni", ["Rakip 4"]]);
+  assert.equal(db.prepare("SELECT firma FROM radar_takip WHERE id = ?").get(tk).firma, "Eski Yetim");
+  // liste de onarır: yeniden yetim yapılan satır (id 2 = "Yeni" takibinin id'si) "Yeni"ye karışmaz
+  db.exec("DELETE FROM radar_takip WHERE id = " + tk);
+  db.exec(`UPDATE radar_firma SET takip_id = NULL WHERE id = ${yetim}`);
+  db.exec("UPDATE users SET plan = 'basic' WHERE id = 1");
+  r = await call("GET", "/app/radar");
+  assert.deepEqual(r.body.limit, { max: 1, used: 3 });
+  assert.deepEqual(r.body.takipler.map(t => [t.firma, t.sira, t.rakipler.map(x => x.ad)]),
+    [["Müşteri A", 1, ["Rakip 1"]], ["Yeni", 2, ["Rakip 4"]], ["Eski Yetim", 3, ["Eski Yetim"]]]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE takip_id IS NULL"), 0);
+  // özet (genel bakış) de onarır
+  db.exec(`DELETE FROM radar_takip WHERE id = (SELECT takip_id FROM radar_firma WHERE id = ${yetim})`);
+  db.exec("UPDATE radar_firma SET takip_id = NULL WHERE id = " + yetim);
+  r = await call("GET", "/app/radar?ozet=1");
+  assert.deepEqual([r.body.ozet.firma, r.body.ozet.rakip], [3, 3]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM radar_firma WHERE takip_id IS NULL"), 0);
+});
+
+test("takip düzenle: yarışta 6 sınırına takılan yeni rakip eklenmez → eksik; silinmiş takip/rakip/kayıt 404 yok alanı", async () => {
+  const db = freshDb();
+  // öbür sekme: düzenleme mevcut rakipleri OKUDUKTAN sonra, batch'ten önce takibe 6. rakibi ekler
+  let araya = null;
+  const prx = new Proxy(db, { get: (o, k) => (k !== "prepare" ? (typeof o[k] === "function" ? o[k].bind(o) : o[k]) : sql => {
+    const st = o.prepare(sql);
+    if (araya && /^SELECT id, web, feed FROM radar_firma WHERE takip_id/.test(sql)) {
+      const f = araya; araya = null; const all = st.all.bind(st); st.all = (...x) => { const out = all(...x); f(); return out; };
+    }
+    return st;
+  }) });
+  const { call } = setup(prx);
+  const t = (await takipEkle(call, [1, 2, 3, 4, 5].map(i => RK(i)))).body.takip;
+  const mev = t.rakipler.map(x => ({ id: x.id, ad: x.ad, web: x.web }));
+  araya = () => db.prepare("INSERT INTO radar_firma (user_id, site, takip_id, ad, web, created_at) VALUES (1, ?, ?, 'Araya', 'https://araya.example.com/', 1)").run(SMC, t.id);
+  let r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "Müşteri A", rakipler: [...mev, RK(8)] } });
+  assert.deepEqual([r.status, r.body.eksik, r.body.takip.rakipler.length], [200, 1, 6], JSON.stringify(r.body));
+  assert.ok(!r.body.takip.rakipler.some(x => x.ad === "Rakip 8") && n(db, `SELECT COUNT(*) AS n FROM radar_firma WHERE takip_id = ${t.id}`) === 6);
+  // yarış yoksa eksik alanı yok
+  const r6 = r.body.takip.rakipler.map(x => ({ id: x.id, ad: x.ad, web: x.web }));
+  r = await call("POST", `/app/radartakip/${t.id}/edit`, { body: { firma: "Müşteri A", rakipler: [...r6.slice(0, 5), RK(9)] } });
+  assert.deepEqual([r.status, "eksik" in r.body, r.body.takip.rakipler.length], [200, false, 6]);
+  // 404 yok alanı: yalnız radar uçları yazar (istemci bunu "zaten silinmiş" sayar); bilinmeyen uç 404'ünde yok alanı yok
+  const y = async u => { const x = await call("POST", u); return [x.status, x.body.yok]; };
+  assert.deepEqual([await y("/app/radartakip/999999/delete"), await y("/app/radar/999999/delete"), await y("/app/radarkayit/999999/delete"), await y("/app/radaryok/1/delete")],
+    [[404, "takip"], [404, "rakip"], [404, "kayit"], [404, undefined]]);
+});
+
+test("radarTick: gecikme = seçilen en eski işin beklemesi (ilk taramada created_at)", async () => {
+  const { db, env } = setup();
+  const t0 = 10 * RD_GUN;
+  const tk = Number(db.prepare("INSERT INTO radar_takip (user_id, site, firma, created_at) VALUES (1, ?, 'T', 1)").run(SMC).lastInsertRowid);
+  const id = Number(db.prepare("INSERT INTO radar_firma (user_id, site, takip_id, ad, web, created_at) VALUES (1, ?, ?, 'F', 'https://g.example.com/', ?)").run(SMC, tk, t0 - 5 * 36e5).lastInsertRowid);
+  db.prepare("INSERT INTO radar_durum (firma_id) VALUES (?)").run(id);
+  const logs = [];
+  const o = await radarTick(env, web({}), { sub: 40, d1: 30, now: () => t0, log: x => logs.push(x) });
+  assert.equal(o.gecikme, 5 * 36e5);
+  assert.match(logs.join("\n"), /gecikme_dk=300/);
 });

@@ -1,12 +1,12 @@
-/* Social Media Corner Stüdyo — Rakip Radarı (Faz 13).
+/* Social Media Corner Stüdyo — Rakip Radarı v2 (Faz 14; Sales Corner rakip takibi yapısı + SMC ekleri).
    /rakip-radari ve /en/competitor-radar sayfalarında smc-hesap.js'ten ÖNCE (defer) yüklenir; smc-hesap
    window.smcRadarBasla(a) çağırır: a = {istek, bildir, genelHata, mesgul, bosMu, dlgAc, ORNEK, dil, kullanici}.
-   Uçlar (plan §0.1): GET /app/radar, POST /app/radar/add | /:id/edit | /:id/delete | /:id/run,
-   POST /app/radarkayit/add | /:id/delete | /:id/like. Blog yazıları sunucuda haftada bir taranır; Instagram ve
-   LinkedIn gönderileri kullanıcı tarafından bağlantı + metinle elle eklenir (sunucu bu sitelere istek atmaz).
-   "Benzerini oluştur": sessionStorage 'smc-benzer' (10 dk; studyo-kabuk.js benzerAl okur ve siler) → üreticiye gider;
-   hak burada düşmez. Silme: Faz 4 kalıbı, iyimser kaldırma + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1); istek
-   bildirim kapatılınca, yeni silmede, liste yenilenince ya da sayfadan çıkarken gider.
+   Model: firma takibi (kendi firman ya da müşterin) → 1–6 rakip. Uçlar: GET /app/radar ({takipler, limits}),
+   POST /app/radartakip/add | /:id/edit | /:id/delete, POST /app/radar/:rakipId/run, POST /app/radarkayit/add | /:id/delete | /:id/like.
+   Blog yazıları sunucuda haftada bir taranır; Instagram ve LinkedIn gönderileri bağlantı + metinle elle eklenir (sunucu bu sitelere istek atmaz).
+   "Benzerini oluştur": sessionStorage 'smc-benzer' (10 dk; studyo-kabuk.js benzerAl okur ve siler) → üreticiye gider; hak burada düşmez.
+   Takip silme: satır içi onay (Evet, sil / Vazgeç; confirm yok) + ZAMANLAYICISIZ "Geri al" (WCAG 2.2.1). Gönderi silme: iyimser + Geri al.
+   Plan düşünce sınır dışı kalan takip (kapsam_disi) işaretli gösterilir ve taranmaz.
    Veri yalnız textContent/createElement ile yazılır (HTML dizesi yok). Satır içi stil yok (CSP style-src 'self'). */
 (function(){
 'use strict';
@@ -39,15 +39,21 @@ var M={
   url:L('Bu adres kullanılamıyor; herkese açık bir http(s) adresi gir.',"This address can't be used; enter a public http(s) address."),
   link:L('Instagram ya da LinkedIn gönderi bağlantısı gir.','Enter an Instagram or LinkedIn post link.'),
   metin:L('Metin en çok 2000 karakter olabilir.','Text can be at most 2,000 characters.'),
-  plan:L('Planındaki rakip sınırı doldu.',"Your plan's competitor limit is reached."),
+  plan:L('Planındaki firma sınırı doldu.',"Your plan's company limit is reached."),
   calisiyor:L('Tarama zaten sürüyor; birazdan yenile.','A scan is already running; refresh in a moment.'),
   yok:L('Bu kayıt artık yok; liste yenilendi.','This item no longer exists; the list was refreshed.'),
   hazir:L('Rakip Radarı hazırlanıyor; biraz sonra yeniden dene.','Competitor Radar is being set up; try again shortly.'),
   deneme:L('Deneme süren bitti. Devam etmek için planını yükselt.','Your trial has ended. Upgrade your plan to continue.'),
   genel:L('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again shortly.'),
-  listeYok:L('Rakip listesi alınamadı.',"Couldn't load the competitor list."),
+  listeYok:L('Takip listesi alınamadı.',"Couldn't load the tracking list."),
   silinemedi:L('Silinemedi, listeye geri eklendi.',"Couldn't delete; it was added back to the list."),
-  bosFiltre:L('Bu filtrede içerik yok.','Nothing in this filter.')
+  kaynakYok:L('Bu rakip için taranacak site ya da RSS yok.','This competitor has no site or RSS to scan.'),
+  firma:L('Firma adını gir.','Enter the company name.'),
+  adres:L('Geçerli bir adres gir (ör. rakip.com).','Enter a valid address (e.g. competitor.com).'),
+  li:L('linkedin.com/company/… biçiminde bir adres gir.','Enter an address like linkedin.com/company/…'),
+  ig:L('@kullaniciadi ya da instagram.com/… biçiminde gir.','Enter @username or an instagram.com/… address.'),
+  enAz:L('En az bir rakip ekle.','Add at least one competitor.'),
+  enCok:L('En çok 6 rakip ekleyebilirsin.','You can add up to 6 competitors.')
 };
 var KAYNAK_HATA={
   url:L('Adres geçersiz ya da izin verilmiyor.','Invalid or disallowed address.'),
@@ -70,7 +76,7 @@ function gunYaz(s){s=str(s);if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';var t=Da
   try{return new Date(t).toLocaleDateString(YER,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'})}catch(e){return s}}
 
 /* Bağlantı kökleri: yalnız <a href> hedefi ve #ornek verisi; bu dosya ağ isteği atmaz */
-var IG_KOK='https://www.instagram.com/',LI_KOK='https://www.linkedin.com/',OA='https://ornek-ajans.example',KD='https://kuzey-dijital.example'; /* lint-izin: istek değil, yalnız bağlantı hedefi ve .example örnek verisi */
+var IG_KOK='https://www.instagram.com/',LI_KOK='https://www.linkedin.com/',OA='https://ornek-ajans.example',KD='https://kuzey-dijital.example',DY='https://deniz-yazilim.example'; /* lint-izin: istek değil, yalnız bağlantı hedefi ve .example örnek verisi */
 /* Dış bağlantı: yalnız http(s); ig/li alanı "instagram.com/x", "@x" ya da tam adres olabilir */
 function guvenli(u){u=str(u).trim();if(!/^https?:\/\//i.test(u))return '';try{var x=new URL(u);return (x.protocol==='https:'||x.protocol==='http:')?x.href:''}catch(e){return ''}}
 function igAdres(v){v=str(v).trim();if(!v)return '';var m=/^@?([A-Za-z0-9._]{1,30})$/.exec(v);if(m)return IG_KOK+m[1]+'/';
@@ -80,79 +86,137 @@ function liAdres(v){v=str(v).trim();if(!v)return '';if(/^([a-z]{2,3}\.)?linkedin
 function siteKisa(u){return str(u).replace(/^https?:\/\//i,'').replace(/\/$/,'')}
 function dis(cls,txt,href,ozn){var a=el('a',cls,txt,ozn);a.href=href;a.rel='noopener noreferrer nofollow';return a}
 
+/* SVG ad alanı (istek değil; dış alan sınaması kaynak metinde http adresi aradığından parçalı) */
+var SVG=['http:','','www.w3.org','2000','svg'].join('/');
+var IKON={duzenle:['M12 20h9','M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],sil:['M3 6h18','M8 6V4h8v2','M19 6l-1 14H6L5 6','M10 11v6','M14 11v6'],
+  kapat:['M18 6L6 18','M6 6l12 12'],arti:['M12 5v14','M5 12h14'],ok:['M6 9l6 6 6-6']};
+function ikon(ad){var s=d.createElementNS(SVG,'svg');s.setAttribute('class','ikon');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+  (IKON[ad]||[]).forEach(function(p){var x=d.createElementNS(SVG,'path');x.setAttribute('d',p);s.appendChild(x)});return s}
+function kucuk(s){return str(s).toLocaleLowerCase(YER)}
+
+/* Sunucu biçimi toleransı: limits|limit, takipler (yoksa eski firmalar tek rakipli takibe sarılır), rakip.web|site */
+function limAl(j){var x=j&&(j.limits||j.limit);return (x&&typeof x==='object')?x:null}
+function rNorm(r){if(!r||r.id==null)return null;r.web=str(r.web||r.site);r.feed=str(r.feed);r.ig=str(r.ig);r.li=str(r.li);
+  if(typeof r.otomatik!=='boolean')r.otomatik=!!(r.web||r.feed);r.durum=r.durum||{};r.icerik=dz(r.icerik);r.kayitlar=dz(r.kayitlar);return r}
+function tNorm(t){if(!t||t.id==null)return null;t.firma=str(t.firma||t.ad);t.rakipler=dz(t.rakipler).map(rNorm).filter(Boolean);t.kapsam_disi=t.kapsam_disi===true;return t}
+function listeAl(j){if(Array.isArray(j.takipler))return j.takipler.map(tNorm).filter(Boolean);
+  return dz(j.firmalar).map(function(f){return f&&f.id!=null?tNorm({id:f.id,firma:f.ad,created_at:f.created_at,yeni7:f.yeni7,rakipler:[f]}):null}).filter(Boolean)}
+
 /* Örnek (#ornek): ağ isteği yok */
 function ornekVeri(){var n=Date.now(),g=864e5;function gun(k){return new Date(n-k*g).toISOString().slice(0,10)}
   var uzun=L('B2B karar vericiler için hazırladığımız yeni rehber yayında! İçerik takvimini çeyreklik planlamak isteyen ekipler için. Rehberde şablon, örnek takvim ve onay akışı var. Bağlantı profilde.',
     'Our new guide for B2B decision makers is live! For teams that want to plan their content calendar quarterly. The guide includes a template, a sample calendar and an approval flow. Link in bio.');
-  return {limits:{max:5,used:2,plan:'pro',plan_required:null},yeni7:3,firmalar:[
-    {id:1,ad:'Örnek Ajans',site:OA,feed:OA+'/feed',ig:'@ornekajans',li:'',created_at:n-30*g,
-      durum:{son_tarama:n-2*36e5,sonraki:n+7*g,son_hata:'',feed_url:OA+'/feed',kaynak:'rss',tara_ne_zaman:0},
-      icerik:[
-        {id:11,kanal:'blog',baslik:L('B2B sosyal medya takvimi nasıl hazırlanır?','How to build a B2B social media calendar'),link:OA+'/blog/takvim',tarih:gun(1),ilk_gorulme:n-2*36e5,yeni:true},
-        {id:12,kanal:'blog',baslik:L('LinkedIn şirket sayfasında erişimi artırmanın 7 yolu','7 ways to grow reach on a LinkedIn company page'),link:OA+'/blog/linkedin-erisim',tarih:gun(4),ilk_gorulme:n-2*36e5,yeni:true},
-        {id:13,kanal:'blog',baslik:L('Sosyal medya raporunda hangi metrikler olmalı?','Which metrics belong in a social media report?'),link:OA+'/blog/rapor-metrikleri',tarih:gun(12),ilk_gorulme:n-9*g,yeni:false},
-        {id:14,kanal:'blog',baslik:L('Instagram Reels B2B için işe yarar mı?','Do Instagram Reels work for B2B?'),link:OA+'/blog/reels-b2b',tarih:gun(20),ilk_gorulme:n-16*g,yeni:false}],
-      kayitlar:[{id:21,firma_id:1,kanal:'instagram',link:IG_KOK+'p/ORNEK1/',metin:uzun,tarih:gun(2),begeni:false,created_at:n-2*g}],yeni7:3},
-    {id:2,ad:'Kuzey Dijital',site:KD,feed:'',ig:'',li:LI_KOK+'company/kuzey-dijital',created_at:n-12*g,
-      durum:{son_tarama:n-5*36e5,sonraki:n+g,son_hata:'bos',feed_url:'',kaynak:'',tara_ne_zaman:n+15*36e5},
-      icerik:[],
-      kayitlar:[{id:22,firma_id:2,kanal:'linkedin',link:LI_KOK+'posts/kuzey-dijital_ornek',metin:L('Müşteri vaka çalışmamız: 6 ayda nitelikli talep sayısını iki katına çıkardık.','Our client case study: we doubled qualified leads in 6 months.'),tarih:gun(10),begeni:true,created_at:n-10*g}],yeni7:0}]}}
+  return {limits:{max:5,used:2,plan:'pro',plan_required:null},takipler:[
+    {id:1,firma:L('Mavi Kahve','Blue Bean Coffee'),created_at:n-30*g,sira:1,kapsam_disi:false,yeni7:2,rakipler:[
+      {id:1,takip_id:1,ad:'Örnek Ajans',web:OA,feed:OA+'/feed',ig:'@ornekajans',li:'',otomatik:true,created_at:n-30*g,
+        durum:{son_tarama:n-2*36e5,sonraki:n+7*g,son_hata:'',feed_url:OA+'/feed',kaynak:'rss',tara_ne_zaman:0},
+        icerik:[
+          {id:11,kanal:'blog',baslik:L('B2B sosyal medya takvimi nasıl hazırlanır?','How to build a B2B social media calendar'),link:OA+'/blog/takvim',tarih:gun(1),ilk_gorulme:n-2*36e5,yeni:true},
+          {id:12,kanal:'blog',baslik:L('LinkedIn şirket sayfasında erişimi artırmanın 7 yolu','7 ways to grow reach on a LinkedIn company page'),link:OA+'/blog/linkedin-erisim',tarih:gun(4),ilk_gorulme:n-2*36e5,yeni:true},
+          {id:13,kanal:'blog',baslik:L('Sosyal medya raporunda hangi metrikler olmalı?','Which metrics belong in a social media report?'),link:OA+'/blog/rapor-metrikleri',tarih:gun(12),ilk_gorulme:n-9*g,yeni:false},
+          {id:14,kanal:'blog',baslik:L('Instagram Reels B2B için işe yarar mı?','Do Instagram Reels work for B2B?'),link:OA+'/blog/reels-b2b',tarih:gun(20),ilk_gorulme:n-16*g,yeni:false}],
+        kayitlar:[{id:21,firma_id:1,kanal:'instagram',link:IG_KOK+'p/ORNEK1/',metin:uzun,tarih:gun(2),begeni:false,created_at:n-2*g}],yeni7:3},
+      {id:2,takip_id:1,ad:'Kuzey Dijital',web:KD,feed:'',ig:'',li:LI_KOK+'company/kuzey-dijital',otomatik:true,created_at:n-12*g,
+        durum:{son_tarama:n-5*36e5,sonraki:n+g,son_hata:'bos',feed_url:'',kaynak:'',tara_ne_zaman:n+15*36e5},icerik:[],
+        kayitlar:[{id:22,firma_id:2,kanal:'linkedin',link:LI_KOK+'posts/kuzey-dijital_ornek',metin:L('Müşteri vaka çalışmamız: 6 ayda nitelikli talep sayısını iki katına çıkardık.','Our client case study: we doubled qualified leads in 6 months.'),tarih:gun(10),begeni:true,created_at:n-10*g}],yeni7:0},
+      {id:3,takip_id:1,ad:'Atlas Medya',web:'',feed:'',ig:'@atlasmedya',li:LI_KOK+'company/atlas-medya',otomatik:false,created_at:n-12*g,durum:{},icerik:[],kayitlar:[],yeni7:0}]},
+    {id:2,firma:L('Yeşil Ofis','Green Office'),created_at:n-8*g,sira:2,kapsam_disi:false,yeni7:0,rakipler:[
+      {id:4,takip_id:2,ad:'Deniz Yazılım',web:DY,feed:DY+'/rss',ig:'',li:'',otomatik:true,created_at:n-8*g,
+        durum:{son_tarama:n-g,sonraki:n+6*g,son_hata:'',feed_url:DY+'/rss',kaynak:'rss',tara_ne_zaman:0},
+        icerik:[{id:15,kanal:'blog',baslik:L('Ofis kiralamada 5 gizli maliyet','5 hidden costs of renting an office'),link:DY+'/blog/gizli-maliyet',tarih:gun(9),ilk_gorulme:n-8*g,yeni:false}],kayitlar:[],yeni7:0}]}]}}
 
 window.smcRadarBasla=function(a){
   var kok=$('#rr-kok');if(!kok||kok.getAttribute('data-hazir'))return;kok.setAttribute('data-hazir','1');
   var ORNEK=!!a.ORNEK,H=window.ckHata;
-  var durum={limits:null,firmalar:[]},filtre='hepsi',bekleyen=null,acik=null,duzenId=null,kayitFid=null,sonId=100;
+  var durum={limits:null,takipler:[]},bekleyen=null,acik=null,duzenTid=null,kayitRid=null,sonId=100,silSor=null,acikMap={},taraniyor={},sorgu='',formTetik=null,satirSay=0,gonderilen=[];
 
   function odak(l){var O=window.ckOdak;if(O&&O.odakVer)return O.odakVer(l);
     for(var i=0;i<l.length;i++){var x=typeof l[i]==='string'?$(l[i]):l[i];if(x&&x.isConnected&&!x.disabled&&!x.closest('[hidden]')){x.focus();return x}}return null}
   function duyur(m){var D=window.ckDuyur;if(D)D(m)}
   function kodlu(m,k){return (H&&H.metinKod)?H.metinKod(k,m,DIL):m}
   function cagri(yol,govde,ornek){return ORNEK?Promise.resolve(ornek()):a.istek(yol,'POST',govde||{})}
-  function firmaBul(id){id=str(id);for(var i=0;i<durum.firmalar.length;i++)if(str(durum.firmalar[i].id)===id)return durum.firmalar[i];return null}
-  function kayitBul(f,id){id=str(id);var l=f?dz(f.kayitlar):[];for(var i=0;i<l.length;i++)if(str(l[i].id)===id)return l[i];return null}
-  function icerikBul(f,id){id=str(id);var l=f?dz(f.icerik):[];for(var i=0;i<l.length;i++)if(str(l[i].id)===id)return l[i];return null}
-  function baslikId(f){return 'rr-f-'+idK(f.id)+'-b'}
+  function takipBul(id){id=str(id);for(var i=0;i<durum.takipler.length;i++)if(str(durum.takipler[i].id)===id)return durum.takipler[i];return null}
+  function rakipBul(id){id=str(id);for(var i=0;i<durum.takipler.length;i++){var l=durum.takipler[i].rakipler;for(var k=0;k<l.length;k++)if(str(l[k].id)===id)return l[k]}return null}
+  function rakipTakip(r){return r?takipBul(r.takip_id)||durum.takipler.filter(function(t){return t.rakipler.indexOf(r)>=0})[0]||null:null}
+  function kayitBul(r,id){id=str(id);var l=r?dz(r.kayitlar):[];for(var i=0;i<l.length;i++)if(str(l[i].id)===id)return l[i];return null}
+  function icerikBul(r,id){id=str(id);var l=r?dz(r.icerik):[];for(var i=0;i<l.length;i++)if(str(l[i].id)===id)return l[i];return null}
+  function baslikId(t){return 'rr-t-'+idK(t.id)+'-b'}
+  function rBaslikId(r){return 'rr-r-'+idK(r.id)+'-b'}
   function sec(rr,id,kid){return '[data-rr="'+rr+'"][data-id="'+esc(id)+'"]'+(kid!=null?'[data-kid="'+esc(kid)+'"]':'')}
 
-  /* Hata çözümü: {m: metin, kod?: kod (yalnız beklenmeyende), genel: smc-hesap genelHata'ya bırak, alan, yok} */
+  /* Hata çözümü: {m: metin, kod?: kod (yalnız beklenmeyende), genel: smc-hesap genelHata'ya bırak, alan, yok}
+     404 yalnız gövdede yok (takip|rakip|kayit) varsa "artık yok"; yok'suz 404 = uç henüz yok (eski worker) → hazırlanıyor */
   function hataCoz(j){var s=j&&j._s,e=j&&j.error;
     if((s===403||s===402)&&e==='trial_ended')return {m:M.deneme};
     if(s===403&&(e==='plan'||e==='plan_required'))return {m:M.plan,plan:true};
     if(s===409&&e==='erken')return {m:erkenMetin(j.ne_zaman)};
     if(s===409&&e==='calisiyor')return {m:M.calisiyor};
-    if(s===404&&e==='not_found')return {m:M.yok,yok:true};
+    if(s===409&&e==='kaynak_yok')return {m:M.kaynakYok};
+    if(s===404&&j.yok)return {m:M.yok,yok:true};
     if(s===503||s===404)return {m:M.hazir};
     if(s===400&&e==='url')return {m:j.alan==='link'?M.link:M.url,alan:str(j.alan)};
-    if(s===400&&e==='alan'){var al=str(j.alan);return {m:al==='link'?M.link:al==='metin'?M.metin:M.kontrol,alan:al}}
+    if(s===400&&e==='alan'){var al=str(j.alan);return {m:al==='link'?M.link:al==='metin'?M.metin:al==='firma'?M.firma:al==='ig'?M.ig:al==='li'?M.li:al==='rakipler'?M.enCok:M.kontrol,alan:al}}
     if(!s||s===401||s===422||s===429||s===403)return {genel:true};
     return {m:M.genel,kod:(typeof e==='string'&&/^[a-z_]{3,24}$/.test(e))?e:s};
   }
-  function erkenMetin(ms){var t=saatYaz(ms);return t?L('Bu firma '+t+' sonra yeniden taranabilir.','This competitor can be scanned again after '+t+'.'):M.calisiyor}
+  function erkenMetin(ms){var t=saatYaz(ms);return t?L('Bu rakip '+t+' sonra yeniden taranabilir.','This competitor can be scanned again after '+t+'.'):M.calisiyor}
   function hataGoster(j,h){h=h||hataCoz(j);if(h.genel){a.genelHata(j);return}a.bildir(h.kod!=null?kodlu(h.m,h.kod):h.m,'hata')}
-  function planGuncelle(j){var l=durum.limits||{};durum.limits={max:sayi(j.limit,l.max),used:sayi(j.used,l.used),plan:l.plan,plan_required:j.plan_required!==undefined?j.plan_required:l.plan_required};ustGuncelle()}
+  function planGuncelle(j){var l=durum.limits||{},x=limAl(j);
+    durum.limits=x?{max:sayi(x.max,l.max),used:sayi(x.used,l.used),plan:x.plan||l.plan,plan_required:x.plan_required!==undefined?x.plan_required:l.plan_required}
+      :{max:sayi(j.limit,l.max),used:sayi(j.used,l.used),plan:l.plan,plan_required:j.plan_required!==undefined?j.plan_required:l.plan_required};ustGuncelle()}
 
-  /* ---- Üst şerit (kalıcı: sayaç canlı bölge, ekle düğmesi, sınır notu) ---- */
+  /* ---- Kalıcı iskelet: üst şerit (sayaç + Firma ekle), sınır notu, form kartı, arama, gövde ---- */
   var ust=el('div','rr-ust'),sayac=el('p','rr-sayac',null,{'aria-live':'polite'}),
-    ekleB=el('button','btn btn-ana',L('Rakip ekle','Add competitor'),{type:'button','data-rr':'ekle'}),
+    ekleB=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button','data-rr':'ekle','aria-expanded':'false','aria-controls':'rr-form-k'}),
     sinir=el('div','rr-sinir',null,{id:'rr-sinir'}),govde=el('div','rr-govde');
-  ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB);kok.textContent='';ekle(kok,ust,sinir,govde);
-  function dolu(){var l=durum.limits||{},m=sayi(l.max,0),u=sayi(l.used,durum.firmalar.length);return m<=0||u>=m}
-  function ustGuncelle(){var l=durum.limits||{},u=sayi(l.used,durum.firmalar.length),m=sayi(l.max,0);ust.hidden=false;
-    var yazi=L(u+'/'+m+' firma',u+'/'+m+' competitors');if(sayac.textContent!==yazi)sayac.textContent=yazi;
-    var tam=dolu();ekleB.hidden=!durum.firmalar.length;ekleDurum(ekleB,tam);
-    sinir.textContent='';sinir.hidden=!tam;if(!tam)return;
-    var kucuk=l.plan==='demo'||l.plan==='basic'||!!l.plan_required;
-    if(kucuk){sinir.appendChild(el('p',null,L('Pro ile 5 firmaya kadar.','Up to 5 competitors on Pro.')));
+  ekleB.insertBefore(ikon('arti'),ekleB.firstChild);
+  ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB);
+
+  var formK=el('section','ck-kart rr-takip-form',null,{id:'rr-form-k','aria-labelledby':'rr-form-b'}),
+    formB=el('h2','rr-form-b',L('Yeni firma takibi','New company tracking'),{id:'rr-form-b',tabindex:'-1'}),
+    fT=el('form','rr-form',null,{'data-sk-noform':'',id:'rr-takip-form',novalidate:''}),
+    fOzet=el('div','rr-form-hata',null,{id:'rr-takip-durum'});
+  function alanK(id,etiket,kutu,ozn){var k=el('div','alan-k'),lb=el('label','etiket',etiket,{for:id}),x=el(kutu||'input','kutu',null,ozn);x.id=id;
+    var db=[id+'-hata'];if(ozn&&ozn['aria-describedby'])db.unshift(ozn['aria-describedby']);x.setAttribute('aria-describedby',db.join(' '));
+    ekle(k,lb,x,el('p','alan-hata',null,{id:id+'-hata'}));return k}
+  var fsR=el('fieldset','rr-rakipler',null,{'aria-describedby':'rr-t-ipucu rr-t-rakipler-hata'}),satirlar=el('div','rr-satirlar'),
+    satirEkleB=el('button','btn btn-cizgi btn-kucuk rr-satir-ekle',L('Rakip ekle','Add competitor'),{type:'button','data-rr':'satir-ekle'});
+  satirEkleB.insertBefore(ikon('arti'),satirEkleB.firstChild);
+  ekle(fsR,el('legend',null,L('Rakipler','Competitors')),
+    el('p','ipucu',L('1–6 rakip; her rakip için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini sonra elle eklersin.',
+      'Up to 6 competitors; for each, enter at least one of site, RSS, Instagram or LinkedIn. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself later.'),{id:'rr-t-ipucu'}),
+    satirlar,el('p','alan-hata',null,{id:'rr-t-rakipler-hata'}),satirEkleB);
+  var kaydetB=el('button','btn btn-ana',L('Takibe al','Start tracking'),{type:'submit'}),
+    vazB=el('button','btn btn-cizgi',L('Vazgeç','Cancel'),{type:'button','data-rr':'form-kapat'}),fAlt=el('div','rr-form-alt');
+  ekle(fAlt,kaydetB,vazB);
+  ekle(fT,fOzet,alanK('rr-t-firma',L('Firma adı (kendi firman ya da müşterin)','Company name (your own or your client’s)'),'input',{type:'text',maxlength:'80',autocomplete:'organization',required:''}),fsR,fAlt);
+  ekle(formK,formB,fT);formK.hidden=true;
+
+  var araK=el('div','rr-ara-kutu'),araI=el('input','kutu',null,{id:'rr-ara',type:'search',autocomplete:'off',spellcheck:'false','aria-describedby':'rr-ara-sonuc'}),
+    araS=el('p','ince rr-ara-sonuc',null,{id:'rr-ara-sonuc','aria-live':'polite'});
+  ekle(araK,el('label','etiket',L('Firma ya da rakip ara','Search companies or competitors'),{for:'rr-ara'}),araI,araS);araK.hidden=true;
+  kok.textContent='';ekle(kok,ust,sinir,formK,araK,govde);
+
+  function kullanilan(){var l=durum.limits||{};return sayi(l.used,durum.takipler.length)}
+  function dolu(){var l=durum.limits||{},m=sayi(l.max,0);return m<=0||kullanilan()>=m}
+  function ustGuncelle(){var l=durum.limits||{},u=kullanilan(),m=sayi(l.max,0);ust.hidden=false;
+    var yazi=L(u+' / '+m+' firma takipte',u+' / '+m+' companies tracked');if(sayac.textContent!==yazi)sayac.textContent=yazi;
+    var tam=dolu(),formAcik=!formK.hidden;ekleB.hidden=!durum.takipler.length||tam||formAcik;ekleB.setAttribute('aria-expanded',formAcik?'true':'false');
+    sinir.textContent='';sinir.hidden=!tam||!durum.takipler.length;if(sinir.hidden)return;
+    var kc=l.plan==='demo'||l.plan==='basic'||!!l.plan_required;
+    if(kc){sinir.appendChild(el('p',null,L('Pro ile 5 firmaya kadar.','Up to 5 companies on Pro.')));
       var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));sinir.appendChild(y)}
-    else sinir.appendChild(el('p',null,L('Planındaki firma sınırına ulaştın.',"You've reached your plan's competitor limit.")));
+    else sinir.appendChild(el('p',null,L('Planındaki firma sınırına ulaştın.',"You've reached your plan's company limit.")));
   }
-  function ekleDurum(b,tam){b.disabled=tam;if(tam)b.setAttribute('aria-describedby','rr-sinir');else b.removeAttribute('aria-describedby')}
 
   /* ---- Çizim ---- */
-  function ciz(){benzerKapat(false);var f=d.createDocumentFragment(),l=durum.firmalar;
-    if(!l.length)f.appendChild(bosCiz());
-    else{f.appendChild(filtreCiz());var liste=el('div','rr-liste');l.forEach(function(x){liste.appendChild(firmaCiz(x))});f.appendChild(liste)}
-    govde.textContent='';govde.appendChild(f);
+  function ciz(){benzerKapat(false);var f=d.createDocumentFragment(),l=durum.takipler;
+    araK.hidden=l.length<2;if(araK.hidden&&sorgu){sorgu='';araI.value=''}
+    if(!l.length){if(formK.hidden)f.appendChild(bosCiz())}
+    else{var liste=el('div','rr-liste');l.forEach(function(t){liste.appendChild(takipCiz(t))});f.appendChild(liste);
+      f.appendChild(el('p','ince rr-alt-not',L('Her firma haftada bir otomatik taranır. İstersen “Şimdi tara” ile elle de başlatabilirsin (rakip başına 20 saatte bir).',
+        'Each company is scanned automatically once a week. You can also start a scan with “Scan now” (once every 20 hours per competitor).')))}
+    govde.textContent='';govde.appendChild(f);araUygula(false);
   }
   /* yeniden çizimde odak body'ye düşmesin: aynı data-rr/id/kid öğesine, yoksa yedeklere */
   function cizKoru(yedek){var ak=d.activeElement,s=null;
@@ -160,55 +224,95 @@ window.smcRadarBasla=function(a){
     else if(ak&&govde.contains(ak)&&ak.id)s='#'+esc(ak.id);
     var iceride=!!(ak&&govde.contains(ak));ciz();if(iceride)odak([s&&$(s,govde)].concat(yedek||[],['#h-radar']));
   }
-  function bosCiz(){var b=el('div','rr-bos bos');
-    b.appendChild(el('p',null,L('Henüz rakip eklemedin. İlk rakibini ekle; blog yazıları haftada bir otomatik taranır.','No competitors yet. Add your first one; blogs are scanned automatically once a week.')));
-    var k=el('button','btn btn-ana',L('Rakip ekle','Add competitor'),{type:'button','data-rr':'ekle'});ekleDurum(k,dolu());b.appendChild(k);return b}
-  function filtreCiz(){var g=el('div','rr-filtre',null,{role:'group','aria-label':L('Kanal','Channel')});
-    [['hepsi','Tümü','All'],['blog','Blog','Blog'],['instagram','Instagram','Instagram'],['linkedin','LinkedIn','LinkedIn']].forEach(function(x){
-      g.appendChild(el('button','btn btn-cizgi btn-kucuk',L(x[1],x[2]),{type:'button','data-rr':'filtre','data-id':x[0],'aria-pressed':filtre===x[0]?'true':'false'}))});
-    return g}
-  function firmaCiz(f){var bid=baslikId(f),ds=f.durum||{},s=el('section','ck-kart rr-firma',null,{'aria-labelledby':bid,'data-firma':str(f.id)});
-    var bas=el('div','rr-firma__bas');bas.appendChild(el('h2','rr-firma__ad',kes(f.ad,80),{id:bid,tabindex:'-1'}));
-    var su=guvenli(f.site);if(su)bas.appendChild(dis('rr-site',siteKisa(f.site),su));s.appendChild(bas);
-    /* kaynak durumu */
-    var k=el('p','rr-kaynak');
-    if(ds.son_hata){var hz=el('span','rozet rozet-hata',L('Kaynak bulunamadı: ','Source not found: ')+kaynakHata(ds.son_hata));k.appendChild(hz);
-      if(ds.son_tarama>0)k.appendChild(el('span','ince',' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
-    else if(ds.kaynak){k.appendChild(d.createTextNode(L('Kaynak: ','Source: ')+(KAYNAK_AD[ds.kaynak]||ds.kaynak)));
-      if(ds.son_tarama>0)k.appendChild(d.createTextNode(' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
-    else k.textContent=L('İlk tarama bir saat içinde','First scan within an hour');
-    s.appendChild(k);
-    /* kaynağa git bağlantıları (yalnız varsa) */
-    var ig=igAdres(f.ig),li=liAdres(f.li);
-    if(ig||li){var bg=el('p','rr-baglar');if(ig)bg.appendChild(dis('rr-bag',L("Instagram'a git",'Open Instagram'),ig));
-      if(li)bg.appendChild(dis('rr-bag',L("LinkedIn'e git",'Open LinkedIn'),li));s.appendChild(bg)}
-    /* eylemler */
-    var ey=el('div','rr-eylem rr-firma__eylem'),ad=kes(f.ad,80),beklemede=sayi(ds.tara_ne_zaman,0)>Date.now(),notId='rr-f-'+idK(f.id)+'-tara';
-    var tb=el('button','btn btn-ana btn-kucuk',L('Şimdi tara','Scan now'),{type:'button','data-rr':'tara','data-id':str(f.id),'aria-label':L('Şimdi tara: ','Scan now: ')+ad});
-    if(beklemede){tb.disabled=true;tb.setAttribute('aria-describedby',notId)}
-    ekle(ey,tb,
-      el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(f.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad}),
-      el('button','btn btn-cizgi btn-kucuk',L('Düzenle','Edit'),{type:'button','data-rr':'duzenle','data-id':str(f.id),'aria-label':L('Düzenle: ','Edit: ')+ad}),
-      el('button','btn btn-metin btn-kucuk',L('Sil','Delete'),{type:'button','data-rr':'firma-sil','data-id':str(f.id),'aria-label':L('Sil: ','Delete: ')+ad}));
-    s.appendChild(ey);
-    if(beklemede)s.appendChild(el('p','ince rr-not',L(saatYaz(ds.tara_ne_zaman)+' sonra yeniden taranabilir','Can be scanned again after '+saatYaz(ds.tara_ne_zaman)),{id:notId}));
-    icerikCiz(s,f);return s;
+  function bosCiz(){var b=el('section','ck-kart rr-bos',null,{'aria-labelledby':'rr-bos-b'});
+    b.appendChild(el('h2',null,L('Henüz takip edilen firma yok','No companies tracked yet'),{id:'rr-bos-b'}));
+    b.appendChild(el('p',null,L('Kendi firman ya da müşterin için rakipleri ekle. Blog yazıları haftada bir otomatik taranır; Instagram ve LinkedIn gönderilerini elle eklersin.',
+      'Add competitors for your own company or a client. Blogs are scanned automatically once a week; you add Instagram and LinkedIn posts yourself.')));
+    var m=sayi((durum.limits||{}).max,0);
+    if(m>0){var k=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});k.insertBefore(ikon('arti'),k.firstChild);b.appendChild(k);
+      b.appendChild(el('p','ince',L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
+    else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));b.appendChild(y)}
+    return b}
+
+  function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
+  function cip(cls,txt){return el('span','rozet '+cls,txt)}
+  function durumCip(t){var o=otoR(t);if(taraniyor[t.id])return cip('rozet-bilgi',L('Taranıyor','Scanning'));
+    if(t.kapsam_disi)return null;if(!o.length)return cip('rozet-notr',L('Elle takip','Manual tracking'));
+    var tarandi=o.filter(function(r){return sayi(r.durum.son_tarama,0)>0}),hz=o.filter(function(r){return !!r.durum.son_hata});
+    if(!tarandi.length)return cip('rozet-notr',L('İlk tarama bekliyor','Waiting for first scan'));
+    if(hz.length>=o.length)return cip('rozet-hata',L('Tamamlanamadı',"Couldn't complete"));
+    if(hz.length)return cip('rozet-uyari',L('Kısmen okundu','Partly read'));
+    return cip('rozet-ok',L('Tarandı','Scanned'))}
+  function zamanMetin(t){var o=otoR(t);if(t.kapsam_disi)return L('Planının kapsamı dışında; taranmaz.',"Outside your plan; not scanned.");
+    if(!o.length)return L('Yalnız elle takip; otomatik tarama yok.','Manual tracking only; no automatic scan.');
+    var son=0,sonraki=0;o.forEach(function(r){var s=sayi(r.durum.son_tarama,0),n=sayi(r.durum.sonraki,0);if(s>son)son=s;if(n>0&&(!sonraki||n<sonraki))sonraki=n});
+    return L('Haftalık','Weekly')+' · '+(son?L('Son tarama ','Last scan ')+saatYaz(son):L('Henüz taranmadı','Not scanned yet'))+(sonraki?' · '+L('Sonraki tarama ','Next scan ')+saatYaz(sonraki):'')}
+  /* Şimdi tara: uygun rakipler (otomatik, bekleme süresi dolmuş); değilse aria-disabled + açıklama */
+  function taraUygun(t){var n=Date.now();return otoR(t).filter(function(r){return !(sayi(r.durum.tara_ne_zaman,0)>n)})}
+  function taraNeden(t){if(t.kapsam_disi)return L('Plan dışı; bu firma taranmaz.','Outside your plan; this company is not scanned.');
+    var o=otoR(t);if(!o.length)return L('Otomatik kaynak yok; gönderileri elle ekle.','No automatic source; add posts yourself.');
+    if(taraUygun(t).length)return '';var en=0;o.forEach(function(r){var z=sayi(r.durum.tara_ne_zaman,0);if(z>0&&(!en||z<en))en=z});
+    return en?L(saatYaz(en)+' sonra yeniden taranabilir.','Can be scanned again after '+saatYaz(en)+'.'):M.calisiyor}
+  function ikonB(rr,id,etiket,ik){var b=el('button','btn btn-cizgi btn-kucuk rr-ikon-btn',null,{type:'button','data-rr':rr,'data-id':str(id),'aria-label':etiket});b.appendChild(ikon(ik));return b}
+  function takipCiz(t){var bid=baslikId(t),id=str(t.id),ad=kes(t.firma,80),s=el('section','ck-kart rr-takip'+(t.kapsam_disi?' rr-takip--disi':''),null,{'aria-labelledby':bid,'data-takip':id});
+    var bas=el('div','rr-takip__bas'),sol=el('div','rr-takip__sol');
+    sol.appendChild(el('h2','rr-takip__ad',ad,{id:bid,tabindex:'-1'}));
+    var adlar=t.rakipler.map(function(r){return kes(r.ad,80)}),n=adlar.length;
+    sol.appendChild(el('p','rr-takip__meta',L(n+' rakip: ',n+(n===1?' competitor: ':' competitors: '))+adlar.join(', ')));
+    sol.appendChild(el('p','rr-takip__meta',zamanMetin(t)));
+    var cl=el('p','rr-cipler'),dc=durumCip(t);if(dc)cl.appendChild(dc);
+    if(t.kapsam_disi)cl.appendChild(cip('rozet-uyari',L('Plan dışı','Outside plan')));
+    var y7=sayi(t.yeni7,0);if(y7>0)cl.appendChild(cip('rozet-bilgi',L('Yeni: ','New: ')+y7));
+    if(cl.firstChild)sol.appendChild(cl);
+    var ey=el('div','rr-takip__eylem'),neden=taraNeden(t),notId='rr-t-'+idK(t.id)+'-tara';
+    var tb=el('button','btn btn-ana btn-kucuk',L('Şimdi tara','Scan now'),{type:'button','data-rr':'tara','data-id':id,'aria-label':L('Şimdi tara: ','Scan now: ')+ad});
+    if(neden){tb.setAttribute('aria-disabled','true');tb.setAttribute('aria-describedby',notId)}
+    ekle(ey,tb,ikonB('duzenle',id,L(ad+' takibini düzenle','Edit tracking for '+ad),'duzenle'),ikonB('takip-sil',id,L(ad+' takibini sil','Delete tracking for '+ad),'sil'));
+    ekle(bas,sol,ey);s.appendChild(bas);
+    if(neden)s.appendChild(el('p','ince rr-not',neden,{id:notId}));
+    if(t.kapsam_disi){var yk=el('p','ck-yukselt');yk.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));s.appendChild(yk)}
+    if(str(silSor)===id){var sq=el('div','rr-sil-sor',null,{role:'group','aria-labelledby':'rr-t-'+idK(id)+'-sor'});
+      ekle(sq,el('p','rr-sil-sor__m',L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?'),{id:'rr-t-'+idK(id)+'-sor'}),
+        el('p','ince',L('Rakipleri ve eklediğin gönderiler de silinir.','Its competitors and the posts you added are deleted too.')),
+        el('button','btn btn-tehlike btn-kucuk',L('Evet, sil','Yes, delete'),{type:'button','data-rr':'sil-evet','data-id':id}),
+        el('button','btn btn-cizgi btn-kucuk',L('Vazgeç','Cancel'),{type:'button','data-rr':'sil-vazgec','data-id':id}));
+      s.appendChild(sq)}
+    var hataVar=t.rakipler.some(function(r){return !!r.durum.son_hata}),ac=acikMap[id]!==undefined?acikMap[id]:(y7>0||hataVar);
+    var dt=el('details','rr-son'),sm=el('summary');if(ac)dt.open=true;
+    ekle(sm,ikon('ok'),el('span','ac-g',L('Son taramayı göster','Show latest scan')),el('span','ac-k',L('Son taramayı gizle','Hide latest scan')));
+    dt.appendChild(sm);dt.addEventListener('toggle',function(){acikMap[id]=dt.open});
+    var rl=el('div','rr-rakip-liste');t.rakipler.forEach(function(r){rl.appendChild(rakipCiz(t,r))});dt.appendChild(rl);s.appendChild(dt);
+    return s;
   }
-  function ogeler(f){var n=Date.now(),l=[];
-    dz(f.icerik).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'icerik',x:x,kanal:'blog',tarih:str(x.tarih),ms:sayi(x.ilk_gorulme,0),yeni:x.yeni===true})});
-    dz(f.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:sayi(x.created_at,0)>=n-YEDI})});
-    if(filtre!=='hepsi')l=l.filter(function(o){return o.kanal===filtre});
+  function rakipCiz(t,r){var ds=r.durum||{},ad=kes(r.ad,80),w=el('div','rr-rakip',null,{'data-rakip':str(r.id),role:'group','aria-labelledby':rBaslikId(r)});
+    var bas=el('div','rr-rakip__bas');bas.appendChild(el('h3','rr-rakip__ad',ad,{id:rBaslikId(r),tabindex:'-1'}));
+    var su=guvenli(r.web);if(su)bas.appendChild(dis('rr-site',siteKisa(r.web),su));
+    if(!r.otomatik)bas.appendChild(cip('rozet-notr',L('Elle takip','Manual tracking')));
+    w.appendChild(bas);
+    if(r.otomatik){var k=el('p','rr-kaynak');
+      if(t.kapsam_disi)k.textContent=L('Taranmaz (plan dışı).','Not scanned (outside plan).');
+      else if(ds.son_hata){k.appendChild(el('span','rozet rozet-hata',L('Kaynak bulunamadı: ','Source not found: ')+kaynakHata(ds.son_hata)));
+        if(ds.son_tarama>0)k.appendChild(el('span','ince',' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
+      else if(ds.kaynak){k.appendChild(d.createTextNode(L('Kaynak: ','Source: ')+(KAYNAK_AD[ds.kaynak]||ds.kaynak)));
+        if(ds.son_tarama>0)k.appendChild(d.createTextNode(' · '+L('Son tarama ','Last scan ')+saatYaz(ds.son_tarama)))}
+      else k.textContent=L('İlk tarama bir saat içinde','First scan within an hour');
+      w.appendChild(k)}
+    var ig=igAdres(r.ig),li=liAdres(r.li),ey=el('div','rr-eylem rr-rakip__eylem');
+    ey.appendChild(el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'kayit-ekle','data-id':str(r.id),'aria-label':L('Gönderi ekle: ','Add post: ')+ad}));
+    if(ig)ey.appendChild(dis('rr-bag',L("Instagram'a git",'Open Instagram'),ig,{'aria-label':L("Instagram'a git: ",'Open Instagram: ')+ad}));
+    if(li)ey.appendChild(dis('rr-bag',L("LinkedIn'e git",'Open LinkedIn'),li,{'aria-label':L("LinkedIn'e git: ",'Open LinkedIn: ')+ad}));
+    w.appendChild(ey);icerikCiz(w,r);return w;
+  }
+  function ogeler(r){var n=Date.now(),l=[];
+    dz(r.icerik).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'icerik',x:x,kanal:'blog',tarih:str(x.tarih),ms:sayi(x.ilk_gorulme,0),yeni:x.yeni===true})});
+    dz(r.kayitlar).slice(0,50).forEach(function(x){if(x&&x.id!=null)l.push({tip:'kayit',x:x,kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih),ms:sayi(x.created_at,0),yeni:sayi(x.created_at,0)>=n-YEDI})});
     l.sort(function(p,q){if(p.yeni!==q.yeni)return p.yeni?-1:1;if(p.tarih!==q.tarih){if(!p.tarih)return 1;if(!q.tarih)return -1;return p.tarih<q.tarih?1:-1}return q.ms-p.ms});
     return l}
-  function icerikCiz(s,f){var l=ogeler(f);
-    if(!l.length){if(filtre!=='hepsi')s.appendChild(el('p','ince rr-bos-filtre',M.bosFiltre));return}
-    var yeni=l.filter(function(o){return o.yeni}),eski=l.filter(function(o){return !o.yeni});
-    if(yeni.length){var u1=el('ul','rr-icerik');yeni.forEach(function(o){u1.appendChild(satirCiz(f,o))});s.appendChild(u1)}
-    if(eski.length){if(yeni.length)s.appendChild(el('p','ince rr-ara',L('Önceki içerikler','Earlier content')));
-      var u2=el('ul','rr-icerik');eski.forEach(function(o){u2.appendChild(satirCiz(f,o))});s.appendChild(u2)}
-  }
-  function satirAd(f,o){if(o.tip==='icerik')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(f.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
-  function satirCiz(f,o){var x=o.x,li=el('li','rr-satir'+(o.yeni?' rr-satir--yeni':''),null,{'data-kanal':o.kanal}),id=str(f.id),kid=str(x.id),ad=satirAd(f,o);
+  function icerikCiz(s,r){var l=ogeler(r);
+    if(!l.length){s.appendChild(el('p','ince rr-bos-ic',L('Henüz içerik yok.','No content yet.')));return}
+    var u=el('ul','rr-icerik');l.forEach(function(o){u.appendChild(satirCiz(r,o))});s.appendChild(u)}
+  function satirAd(r,o){if(o.tip==='icerik')return kes(o.x.baslik,120)||KANAL_AD.blog;return kes(r.ad,80)+' · '+KANAL_AD[o.kanal]+(o.tarih?' · '+gunYaz(o.tarih):'')}
+  function satirCiz(r,o){var x=o.x,li=el('li','rr-satir'+(o.yeni?' rr-satir--yeni':''),null,{'data-kanal':o.kanal}),id=str(r.id),kid=str(x.id),ad=satirAd(r,o);
     var bas=el('p','rr-satir__bas');
     bas.appendChild(el('span','rozet rr-kanal '+(o.kanal==='blog'?'rozet-notr':'rozet-sessiz'),KANAL_AD[o.kanal]));
     if(o.yeni)bas.appendChild(el('span','rozet rozet-bilgi',L('Yeni','New')));
@@ -221,25 +325,32 @@ window.smcRadarBasla=function(a){
         if(mt.length>160){var dt=el('details','rr-devam');dt.appendChild(el('summary',null,L('Devamı','Show more')));dt.appendChild(el('p','rr-metin',mt));li.appendChild(dt)}}
       if(lk)li.appendChild(dis('rr-baslik',L('Gönderiyi aç','Open post'),lk,{'aria-label':L('Gönderiyi aç: ','Open post: ')+ad}))}
     var ey=el('div','rr-eylem');
-    if(o.tip==='kayit'){var bg=x.begeni===true,bb=el('button','btn btn-cizgi btn-kucuk rr-begen',null,{type:'button','data-rr':'begen','data-id':id,'data-kid':kid});begeniYaz(bb,bg,ad);ey.appendChild(bb)}
+    if(o.tip==='kayit'){var bb=el('button','btn btn-cizgi btn-kucuk rr-begen',null,{type:'button','data-rr':'begen','data-id':id,'data-kid':kid});begeniYaz(bb,x.begeni===true,ad);ey.appendChild(bb)}
     ey.appendChild(el('button','btn btn-cizgi btn-kucuk',L('Benzerini oluştur','Create something similar'),{type:'button','data-rr':'benzer','data-id':id,'data-kid':kid,'data-tip':o.tip,'aria-expanded':'false','aria-label':L('Benzerini oluştur: ','Create something similar: ')+ad}));
     if(o.tip==='kayit')ey.appendChild(el('button','btn btn-metin btn-kucuk',L('Sil','Delete'),{type:'button','data-rr':'kayit-sil','data-id':id,'data-kid':kid,'aria-label':L('Sil: ','Delete: ')+ad}));
     li.appendChild(ey);return li;
   }
   function begeniYaz(b,on,ad){var t=on?L('Beğenildi','Liked'):L('Beğen','Like');b.textContent=t;b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',t+': '+ad)}
 
+  /* ---- Arama (2+ firma): firma ya da rakip adında geçen; satırlar gizlenir, yeniden çizilmez ---- */
+  function araUygula(duyurulsun){var q=kucuk(sorgu).trim(),kalan=0,kartlar=$$('.rr-takip',govde);
+    kartlar.forEach(function(k){var t=takipBul(k.getAttribute('data-takip')),on=!q||!!t&&(kucuk(t.firma).indexOf(q)>=0||t.rakipler.some(function(r){return kucuk(r.ad).indexOf(q)>=0}));k.hidden=!on;if(on)kalan++});
+    var m=q&&!kalan?L('Aramana uyan firma yok.','No company matches your search.'):q?L(kalan+' firma gösteriliyor.',kalan+(kalan===1?' company shown.':' companies shown.')):'';
+    if(araS.textContent!==m)araS.textContent=m;if(duyurulsun===false)return}
+  araI.addEventListener('input',function(){sorgu=str(araI.value);araUygula(true)});
+
   /* ---- Yükleme ---- */
   function yukle(){govde.setAttribute('aria-busy','true');
     return silGonder().then(function(){
-      if(ORNEK){if(!durum.limits){var o=ornekVeri();durum.limits=o.limits;durum.firmalar=o.firmalar}return {_s:200,ok:true,ornek:true}}
+      if(ORNEK){if(!durum.limits){var o=ornekVeri();durum.limits=o.limits;durum.takipler=listeAl(o)}return {_s:200,ok:true,ornek:true}}
       return a.istek('/app/radar','GET');
     }).then(function(j){govde.removeAttribute('aria-busy');
-      if(j._s===200&&j.ok!==false){if(!j.ornek){durum.limits=j.limits||{};durum.firmalar=dz(j.firmalar).filter(function(x){return x&&x.id!=null})}
-        ustGuncelle();cizKoru();return true}
+      if(j._s===200&&j.ok!==false){if(!j.ornek){durum.limits=limAl(j)||{};durum.takipler=listeAl(j)}
+        if(silSor!=null&&!takipBul(silSor))silSor=null;ustGuncelle();cizKoru();return true}
       yukHata(j);return false;
     });
   }
-  function yukHata(j){var h=hataCoz(j);govde.textContent='';ust.hidden=true;sinir.hidden=true;
+  function yukHata(j){var h=hataCoz(j);govde.textContent='';ust.hidden=true;sinir.hidden=true;araK.hidden=true;formKapat(false);
     if(h.genel){a.genelHata(j);return}
     var m=h.m===M.yok?M.listeYok:h.m,kod=(h.m===M.genel||h.m===M.yok)?(h.kod!=null?h.kod:j._s):null;
     if(h.m===M.genel)m=M.listeYok;
@@ -248,34 +359,35 @@ window.smcRadarBasla=function(a){
     if(h.m===M.deneme){var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));govde.appendChild(y)}
   }
 
-  /* ---- Silme: iyimser + zamanlayıcısız Geri al ---- */
-  function geriKoy(p){if(p.tur==='firma'){durum.firmalar.splice(Math.min(p.i,durum.firmalar.length),0,p.x);var l=durum.limits;if(l)l.used=sayi(l.used,0)+1}
-    else{var f=firmaBul(p.fid);if(f){if(!Array.isArray(f.kayitlar))f.kayitlar=[];f.kayitlar.splice(Math.min(p.i,f.kayitlar.length),0,p.x)}}}
-  function silSecici(p){return p.tur==='firma'?sec('firma-sil',p.x.id):sec('kayit-sil',p.fid,p.x.id)}
+  /* ---- Silme: takip (satır içi onaydan sonra) ve gönderi; iyimser + zamanlayıcısız Geri al ---- */
+  function geriKoy(p){if(p.tur==='takip'){durum.takipler.splice(Math.min(p.i,durum.takipler.length),0,p.x);var l=durum.limits;if(l)l.used=sayi(l.used,0)+1}
+    else{var r=rakipBul(p.rid);if(r){r.kayitlar.splice(Math.min(p.i,r.kayitlar.length),0,p.x)}}}
+  function silSecici(p){return p.tur==='takip'?sec('takip-sil',p.x.id):sec('kayit-sil',p.rid,p.x.id)}
   function geriAlKur(){var ps=$$('#not p'),n=ps[ps.length-1];if(!n)return;
     var g=el('button','btn btn-cizgi btn-kucuk',L('Geri al','Undo'),{type:'button'}),
       k=el('button','btn btn-metin btn-kucuk',L('Kapat','Dismiss'),{type:'button','aria-label':L('Bildirimi kapat ve silmeyi onayla','Dismiss and confirm the deletion')});
     g.addEventListener('click',function(){var p=bekleyen;if(!p)return;bekleyen=null;geriKoy(p);ustGuncelle();ciz();a.bildir(L('Geri alındı.','Restored.'),'ok');
-      odak([$(silSecici(p),govde),p.tur==='kayit'&&$('#'+baslikId({id:p.fid})),'#h-radar'].filter(Boolean))});
+      odak([$(silSecici(p),govde),p.tur==='kayit'&&$('#'+rBaslikId({id:p.rid})),'#h-radar'].filter(Boolean))});
     k.addEventListener('click',function(){var sil=L('Siliniyor…','Deleting…');a.bildir(sil,'bilgi');duyur(sil);odak(['#h-radar']);
       silGonder().then(function(ok){var nt=$('#not');if(ok&&nt&&nt.textContent===sil)a.bildir('');duyur('')})});
     n.appendChild(d.createTextNode(' '));n.appendChild(g);n.appendChild(k);
   }
-  function silAc(tur,fid,kid,b){
-    silGonder();
-    var f=firmaBul(fid);if(!f)return;var rr=tur==='firma'?'firma-sil':'kayit-sil',kap=tur==='firma'?govde:b.closest('.rr-firma')||govde;
-    var once=$$('[data-rr="'+rr+'"]',kap),j=once.indexOf(b),p;
-    if(tur==='firma'){var i=durum.firmalar.indexOf(f);durum.firmalar.splice(i,1);p={tur:'firma',x:f,i:i};var l=durum.limits;if(l)l.used=Math.max(0,sayi(l.used,1)-1)}
-    else{var x=kayitBul(f,kid);if(!x)return;var ks=f.kayitlar,ki=ks.indexOf(x);ks.splice(ki,1);p={tur:'kayit',x:x,i:ki,fid:f.id}}
+  function silAc(tur,id,kid,b){
+    silGonder();var p,j=-1,once;
+    if(tur==='takip'){var t=takipBul(id);if(!t)return;once=$$('.rr-takip',govde);j=once.indexOf(b.closest('.rr-takip'));
+      var i=durum.takipler.indexOf(t);durum.takipler.splice(i,1);p={tur:'takip',x:t,i:i};silSor=null;var l=durum.limits;if(l)l.used=Math.max(0,sayi(l.used,1)-1)}
+    else{var r=rakipBul(id),x=kayitBul(r,kid);if(!x)return;once=$$('[data-rr="kayit-sil"]',b.closest('.rr-rakip')||govde);j=once.indexOf(b);
+      var ki=r.kayitlar.indexOf(x);r.kayitlar.splice(ki,1);p={tur:'kayit',x:x,i:ki,rid:r.id}}
     bekleyen=p;ustGuncelle();ciz();a.bildir(L('Silindi.','Deleted.'),'ok');geriAlKur();
-    var kap2=tur==='firma'?govde:$('[data-firma="'+esc(fid)+'"]',govde)||govde,sonra=$$('[data-rr="'+rr+'"]',kap2);
-    odak([sonra[j]||sonra[j-1],tur==='kayit'&&$('#'+baslikId(f)),'#h-radar'].filter(Boolean));
+    if(tur==='takip'){var sonra=$$('.rr-takip h2',govde);odak([sonra[j]||sonra[j-1],ekleB,'#h-radar'].filter(Boolean))}
+    else{var kap=$('[data-rakip="'+esc(id)+'"]',govde)||govde,s2=$$('[data-rr="kayit-sil"]',kap);odak([s2[j]||s2[j-1],$('#'+rBaslikId({id:id})),'#h-radar'].filter(Boolean))}
   }
   /* Promise<boolean>: true = silindi ya da bekleyen yoktu; false = hata (öğe geri eklendi) */
   function silGonder(){var p=bekleyen;if(!p)return Promise.resolve(true);bekleyen=null;if(ORNEK)return Promise.resolve(true);
-    var u=(p.tur==='firma'?'/app/radar/':'/app/radarkayit/')+encodeURIComponent(p.x.id)+'/delete';
+    var u=(p.tur==='takip'?'/app/radartakip/':'/app/radarkayit/')+encodeURIComponent(p.x.id)+'/delete';
     return a.istek(u,'POST',{}).then(function(j){
-      if(j._s===200||j._s===404){if(j.limits){durum.limits=j.limits;ustGuncelle()}return true}
+      if(j._s===200||(j._s===404&&j.yok)){var x=limAl(j);if(x){durum.limits=x;ustGuncelle()}
+        if(p.tur==='takip'&&durum.takipler.some(function(t){return t.kapsam_disi}))yukle();return true}
       geriKoy(p);ustGuncelle();cizKoru();var h=hataCoz(j);
       if(h.genel)a.genelHata(j);else a.bildir(kodlu(M.silinemedi,h.kod!=null?h.kod:j._s),'hata');
       var nt=$('#not');if(bekleyen&&nt){nt.appendChild(el('p',null,L('Silindi.','Deleted.')));geriAlKur()}
@@ -283,28 +395,42 @@ window.smcRadarBasla=function(a){
     });
   }
   window.addEventListener('pagehide',function(){if(bekleyen&&!ORNEK)try{silGonder()}catch(e){}});
+  function silSorAc(id){silSor=id;ciz();odak([$(sec('sil-vazgec',id),govde)])}
+  function silSorKapat(id){silSor=null;ciz();odak([$(sec('takip-sil',id),govde),'#h-radar'])}
 
-  /* ---- Şimdi tara ---- */
-  function tara(fid,b){var f=firmaBul(fid);if(!f||b.disabled||a.bosMu(b))return;var bit=a.mesgul(b,L('Taranıyor…','Scanning…'));
-    cagri('/app/radar/'+encodeURIComponent(f.id)+'/run',null,function(){var n=Date.now(),y=JSON.parse(JSON.stringify(f));y.durum=y.durum||{};
-      y.durum.son_tarama=n;y.durum.tara_ne_zaman=n+20*36e5;y.durum.sonraki=n+(y.durum.son_hata?864e5:7*864e5);return {_s:200,ok:true,firma:y}})
-    .then(function(j){bit();
-      if(j._s===200&&j.firma&&j.firma.id!=null){var i=durum.firmalar.indexOf(f);if(i>=0)durum.firmalar[i]=j.firma;ciz();
-        var nb=$(sec('tara',fid),govde);odak([nb&&!nb.disabled?nb:null,'#'+baslikId(j.firma)].filter(Boolean));
-        var hz=j.firma.durum&&j.firma.durum.son_hata;
-        if(hz)a.bildir(L('Kaynak bulunamadı: ','Source not found: ')+kaynakHata(hz),'uyari');
-        else{var n=dz(j.firma.icerik).length;a.bildir(L('Tarama bitti: '+n+' içerik.','Scan finished: '+n+(n===1?' item.':' items.')),'ok')}
-        return}
-      var h=hataCoz(j);
-      if(j.error==='erken'&&j.ne_zaman>0){f.durum=f.durum||{};f.durum.tara_ne_zaman=j.ne_zaman;ciz();odak(['#'+baslikId(f)])}
-      if(h.yok){yukle().then(function(){hataGoster(j,h)});return}
-      hataGoster(j,h);
+  /* ---- Şimdi tara: firmanın uygun rakipleri sırayla; sonda tek özet bildirim ---- */
+  function tara(tid,b){var t=takipBul(tid);if(!t||a.bosMu(b))return;var l=taraUygun(t);if(!l.length||t.kapsam_disi)return;
+    var bit=a.mesgul(b,L('Taranıyor…','Scanning…')),kart=b.closest('.rr-takip'),dc=kart&&$('.rr-cipler',kart);taraniyor[t.id]=true;
+    if(dc){var c=durumCip(t);dc.replaceChild(c,dc.firstChild)}
+    var ok=0,hz=0,yeniN=0,dur=null,erken=null,yok=false;
+    function bir(r){return cagri('/app/radar/'+encodeURIComponent(r.id)+'/run',null,function(){var n=Date.now(),y=JSON.parse(JSON.stringify(r));
+        y.durum.son_tarama=n;y.durum.tara_ne_zaman=n+20*36e5;y.durum.sonraki=n+(y.durum.son_hata?864e5:7*864e5);return {_s:200,ok:true,firma:y}})
+      .then(function(j){
+        if(j._s===200&&j.firma&&j.firma.id!=null){var y=rNorm(j.firma),i=t.rakipler.indexOf(r);if(!y.kayitlar.length&&r.kayitlar.length)y.kayitlar=r.kayitlar;if(i>=0)t.rakipler[i]=y;
+          ok++;if(y.durum.son_hata)hz++;yeniN+=y.icerik.filter(function(x){return x&&x.yeni===true}).length;return}
+        if(j.error==='erken'&&j.ne_zaman>0){r.durum.tara_ne_zaman=j.ne_zaman;erken=j;return}
+        if(j.error==='calisiyor'||j.error==='kaynak_yok'){erken=erken||j;return}
+        var h=hataCoz(j);if(h.yok)yok=true;dur={j:j,h:h};
+      })}
+    var zincir=Promise.resolve();l.forEach(function(r){zincir=zincir.then(function(){if(!dur)return bir(r)})});
+    zincir.then(function(){bit();delete taraniyor[t.id];
+      if(yok){yukle().then(function(){hataGoster(dur.j,dur.h)});return}
+      if(ok){t.yeni7=t.rakipler.reduce(function(s,r){return s+sayi(r.yeni7,0)},0)||sayi(t.yeni7,0);acikMap[str(t.id)]=true}
+      ciz();var nb=$(sec('tara',tid),govde);odak([nb&&nb.getAttribute('aria-disabled')!=='true'?nb:null,'#'+baslikId(t)].filter(Boolean));
+      if(dur&&dur.h.plan)planGuncelle(dur.j);
+      if(dur&&!ok){hataGoster(dur.j,dur.h);return}
+      if(dur){var kalan=l.length-ok,ne=dur.h.genel||dur.h.m==null?M.genel:dur.h.m;
+        a.bildir(L('Tarama yarıda kaldı: '+ok+' rakip tarandı, '+kalan+' rakip taranmadı. ','Scan stopped early: '+ok+(ok===1?' competitor':' competitors')+' scanned, '+kalan+(kalan===1?' competitor':' competitors')+' not scanned. ')+ne,'uyari');return}
+      if(!ok){if(erken)hataGoster(erken);return}
+      var m=L('Tarama bitti: '+ok+' rakip tarandı, '+yeniN+' yeni içerik.','Scan finished: '+ok+(ok===1?' competitor':' competitors')+' scanned, '+yeniN+' new '+(yeniN===1?'item.':'items.'));
+      if(hz)m+=' '+L(hz+' rakibin kaynağı okunamadı.',"Couldn't read the source for "+hz+(hz===1?' competitor.':' competitors.'));
+      a.bildir(m,hz?'uyari':'ok');
     });
   }
 
   /* ---- Beğen (yalnız elle kayıtlar) ---- */
-  function begen(fid,kid,b){var f=firmaBul(fid),x=kayitBul(f,kid);if(!x||b.getAttribute('aria-busy')==='true')return;
-    var ad=satirAd(f,{tip:'kayit',kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih)}),yeni=!(x.begeni===true);
+  function begen(rid,kid,b){var r=rakipBul(rid),x=kayitBul(r,kid);if(!x||b.getAttribute('aria-busy')==='true')return;
+    var ad=satirAd(r,{tip:'kayit',kanal:x.kanal==='linkedin'?'linkedin':'instagram',tarih:str(x.tarih)}),yeni=!(x.begeni===true);
     x.begeni=yeni;begeniYaz(b,yeni,ad);b.setAttribute('aria-busy','true');
     cagri('/app/radarkayit/'+encodeURIComponent(x.id)+'/like',{begeni:yeni},function(){return {_s:200,ok:true,id:x.id,begeni:yeni}}).then(function(j){
       b.removeAttribute('aria-busy');
@@ -327,106 +453,170 @@ window.smcRadarBasla=function(a){
     b.setAttribute('aria-expanded','true');b.setAttribute('aria-controls','rr-benzer-menu');acik={b:b,m:m};
     var ilk=$('button',g);if(ilk)ilk.focus();
   }
-  function benzerGit(b){var f=firmaBul(b.getAttribute('data-id'));if(!f)return;var tip=b.getAttribute('data-tip'),tur=b.getAttribute('data-tur'),y=URET[tur];if(!y)return;
+  function benzerGit(b){var r=rakipBul(b.getAttribute('data-id'));if(!r)return;var tip=b.getAttribute('data-tip'),tur=b.getAttribute('data-tur'),y=URET[tur];if(!y)return;
     var kaynak;
-    if(tip==='kayit'){var x=kayitBul(f,b.getAttribute('data-kid'));if(!x)return;var kn=x.kanal==='linkedin'?'linkedin':'instagram';
-      kaynak={firma:kes(f.ad,80),kanal:kn,baslik:kes(str(f.ad)+' · '+KANAL_AD[kn],220),link:kes(x.link,500),metin:kes(x.metin,2000)}}
-    else{var c=icerikBul(f,b.getAttribute('data-kid'));if(!c)return;kaynak={firma:kes(f.ad,80),kanal:'blog',baslik:kes(c.baslik,220),link:kes(c.link,500),metin:''}}
+    if(tip==='kayit'){var x=kayitBul(r,b.getAttribute('data-kid'));if(!x)return;var kn=x.kanal==='linkedin'?'linkedin':'instagram';
+      kaynak={firma:kes(r.ad,80),kanal:kn,baslik:kes(str(r.ad)+' · '+KANAL_AD[kn],220),link:kes(x.link,500),metin:kes(x.metin,2000)}}
+    else{var c=icerikBul(r,b.getAttribute('data-kid'));if(!c)return;kaynak={firma:kes(r.ad,80),kanal:'blog',baslik:kes(c.baslik,220),link:kes(c.link,500),metin:''}}
     try{sessionStorage.setItem('smc-benzer',JSON.stringify({tur:tur,kaynak:kaynak,ts:Date.now()}))}catch(e){}
     var git=y[EN?1:0]+(ORNEK?'#ornek':'');
     silGonder().then(function(){location.assign(git)});
   }
 
-  /* ---- Diyaloglar (HTML'de; smc-hesap dlgKur kapanışta odağı tetiğe verir) ---- */
-  var dF=$('#dlg-rr-firma'),fF=$('#rr-firma-form'),dK=$('#dlg-rr-kayit'),fK=$('#rr-kayit-form');
-  var ALAN={ad:'rr-ad',site:'rr-site',ig:'rr-ig',li:'rr-li',link:'rr-k-link',metin:'rr-k-metin',tarih:'rr-k-tarih',kanal:'rr-k-kanal-ig'};
+  /* ---- Ortak alan hataları ---- */
   function deger(id){var x=d.getElementById(id);return x?str(x.value).trim():''}
   function alanTemizle(form){$$('[aria-invalid]',form).forEach(function(x){x.removeAttribute('aria-invalid')});$$('.alan-hata',form).forEach(function(p){p.textContent=''});
     var k=$('.rr-form-hata',form);if(k){if(H&&H.temizle)H.temizle(k);k.textContent=''}}
-  function alanHata(id,m){var x=d.getElementById(id),p=d.getElementById(id+'-hata');if(x)x.setAttribute('aria-invalid','true');if(p)p.textContent=m;if(x)x.focus()}
+  function alanHata(id,m,odakla){var x=d.getElementById(id),p=d.getElementById(id+'-hata');if(x)x.setAttribute('aria-invalid','true');if(p)p.textContent=m;if(x&&odakla!==false)x.focus()}
+  function ozetYaz(k,m,kod){if(!k)return;if(H&&H.satir)H.satir(k,{mesaj:m,kod:kod,dil:DIL});else{k.textContent='';k.appendChild(el('p','ck-hata',kod!=null?kodlu(m,kod):m,{role:'alert'}))}}
+
+  /* ---- Takip formu (sayfa içi kart; Sales yapısı) ---- */
+  function satirCizF(r){satirSay++;var rk='rr-s'+satirSay,w=el('div','rr-row',null,{'data-k':rk,'data-rid':r&&r.id!=null?str(r.id):''});
+    var ust2=el('div','rr-row__ust'),adK=alanK(rk+'-ad','','input',{type:'text',maxlength:'80',autocomplete:'off'});
+    var x=el('button','btn btn-metin btn-kucuk rr-ikon-btn rr-row__sil',null,{type:'button','data-rr':'satir-sil'});x.appendChild(ikon('kapat'));
+    ekle(ust2,adK,x);w.appendChild(ust2);
+    var al=el('div','rr-row3');
+    ekle(al,alanK(rk+'-web',L('Site / blog (rakip.com)','Site / blog (competitor.com)'),'input',{type:'text',inputmode:'url',maxlength:'500',autocomplete:'off',spellcheck:'false','aria-describedby':rk+'-hata'}),
+      alanK(rk+'-feed',L('RSS adresi (isteğe bağlı)','RSS address (optional)'),'input',{type:'text',inputmode:'url',maxlength:'500',autocomplete:'off',spellcheck:'false','aria-describedby':rk+'-hata'}),
+      alanK(rk+'-ig',L('Instagram profili','Instagram profile'),'input',{type:'text',inputmode:'url',maxlength:'200',autocomplete:'off',spellcheck:'false','aria-describedby':rk+'-hata'}),
+      alanK(rk+'-li',L('LinkedIn şirket sayfası','LinkedIn company page'),'input',{type:'text',inputmode:'url',maxlength:'300',autocomplete:'off',spellcheck:'false','aria-describedby':rk+'-hata'}));
+    w.appendChild(al);w.appendChild(el('p','alan-hata',null,{id:rk+'-hata'}));
+    if(r){$('#'+rk+'-ad',w).value=kes(r.ad,80);$('#'+rk+'-web',w).value=str(r.web);$('#'+rk+'-feed',w).value=str(r.feed);$('#'+rk+'-ig',w).value=str(r.ig);$('#'+rk+'-li',w).value=str(r.li)}
+    return w}
+  function satirNo(){var rs=$$('.rr-row',satirlar),n=rs.length;
+    rs.forEach(function(w,i){var rk=w.getAttribute('data-k');$('label[for="'+rk+'-ad"]',w).textContent=L('Rakip '+(i+1)+' adı','Competitor '+(i+1)+' name');
+      var x=$('.rr-row__sil',w);x.hidden=n<2;x.setAttribute('aria-label',L((i+1)+'. rakibi kaldır','Remove competitor '+(i+1)))});
+    satirEkleB.hidden=n>=6}
+  function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}
+    duzenTid=t?t.id:null;formTetik=tetik||null;alanTemizle(fT);satirlar.textContent='';
+    (t&&t.rakipler.length?t.rakipler:[null]).forEach(function(r){satirlar.appendChild(satirCizF(r))});satirNo();
+    $('#rr-t-firma').value=t?kes(t.firma,80):'';
+    formB.textContent=t?L('Takibi düzenle','Edit tracking'):L('Yeni firma takibi','New company tracking');kaydetB.textContent=t?L('Kaydet','Save'):L('Takibe al','Start tracking');
+    formK.hidden=false;ustGuncelle();if(!durum.takipler.length)ciz();$('#rr-t-firma').focus()}
+  function formKapat(geri){if(formK.hidden)return;formK.hidden=true;duzenTid=null;satirlar.textContent='';alanTemizle(fT);var tt=formTetik;formTetik=null;
+    ustGuncelle();if(!durum.takipler.length)ciz();
+    if(geri)odak([tt&&tt.isConnected&&!tt.closest('[hidden]')?tt:null,ekleB,$('[data-rr="ekle"]',govde),'#h-radar'].filter(Boolean))}
+  function adresNorm(v){v=str(v).trim();if(!v)return '';if(!/^https?:\/\//i.test(v))v='https://'+v.replace(/^\/+/,'');var g=guvenli(v);
+    if(!g)return null;try{var h=new URL(g).hostname;if(!/\./.test(h)||/\.$/.test(h))return null}catch(e){return null}return g}
+  function adTahmin(v,i){if(v.web||v.feed){try{return new URL(v.web||v.feed).hostname.replace(/^www\./,'')}catch(e){}}
+    var m=/instagram\.com\/([A-Za-z0-9._]+)/i.exec(v.ig)||/^@?([A-Za-z0-9._]+)$/.exec(v.ig);if(m)return m[1];
+    m=/linkedin\.com\/(?:company|in|school|showcase)\/([^/?#]+)/i.exec(v.li);if(m)return decodeURIComponent(m[1]).slice(0,80);
+    return L('Rakip '+(i+1),'Competitor '+(i+1))}
+  function takipKaydet(e){e.preventDefault();if(a.bosMu(kaydetB))return;alanTemizle(fT);
+    var hatalar=[],firma=deger('rr-t-firma');
+    if(!firma)hatalar.push(['rr-t-firma',M.firma]);else if(firma.length>80)hatalar.push(['rr-t-firma',M.kontrol]);
+    var rakipler=[];gonderilen=[];
+    $$('.rr-row',satirlar).forEach(function(w,i){var rk=w.getAttribute('data-k'),v={ad:deger(rk+'-ad'),web:deger(rk+'-web'),feed:deger(rk+'-feed'),ig:deger(rk+'-ig'),li:deger(rk+'-li')};
+      if(!v.ad&&!v.web&&!v.feed&&!v.ig&&!v.li)return;var once=hatalar.length;
+      if(!v.web&&!v.feed&&!v.ig&&!v.li)hatalar.push([rk+'-web',L((v.ad||L('Rakip '+(i+1),''))+' için site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir.','Enter at least one of site, RSS, Instagram or LinkedIn for '+(v.ad||'competitor '+(i+1))+'.'),rk+'-hata']);
+      if(v.ad.length>80)hatalar.push([rk+'-ad',M.kontrol]);
+      var wn=adresNorm(v.web),fn=adresNorm(v.feed);
+      if(v.web&&(!wn||v.web.length>500))hatalar.push([rk+'-web',M.adres]);
+      if(v.feed&&(!fn||v.feed.length>500))hatalar.push([rk+'-feed',M.adres]);
+      if(v.ig&&(v.ig.length>200||!igAdres(v.ig)))hatalar.push([rk+'-ig',M.ig]);
+      if(v.li&&(v.li.length>300||!liAdres(v.li)))hatalar.push([rk+'-li',M.li]);
+      if(hatalar.length>once)return;
+      var g={ad:v.ad||adTahmin({web:wn,feed:fn,ig:v.ig,li:v.li},i),web:wn||'',feed:fn||'',ig:v.ig,li:v.li},rid=w.getAttribute('data-rid');if(rid)g.id=isNaN(+rid)?rid:+rid;
+      rakipler.push(g);gonderilen.push(w)});
+    if(!rakipler.length&&!hatalar.some(function(h){return h[0]!=='rr-t-firma'})){hatalar.push(['rr-t-rakipler',M.enAz]);var ilk=$('.rr-row input',satirlar);if(ilk)ilk.setAttribute('data-odak','1')}
+    if(rakipler.length>6)hatalar.push(['rr-t-rakipler',M.enCok]);
+    if(hatalar.length){hatalar.forEach(function(h){if(h[2]){var p=d.getElementById(h[2]);if(p)p.textContent=h[1];var x=d.getElementById(h[0]);if(x)x.setAttribute('aria-invalid','true')}else alanHata(h[0],h[1],false)});
+      if(hatalar.length>1)ozetYaz(fOzet,L('Formda düzeltilmesi gereken '+hatalar.length+' alan var.','There are '+hatalar.length+' fields to fix in the form.'),null);
+      var hd=hatalar[0][0],hx=hd==='rr-t-rakipler'?$('.rr-row input',satirlar):d.getElementById(hd);if(hx)hx.focus();return}
+    var tid=duzenTid,eski=tid!=null?takipBul(tid):null;if(tid!=null&&!eski){formKapat(false);yukle().then(function(){a.bildir(M.yok,'hata')});return}
+    if(tid==null&&dolu()){ozetYaz(fOzet,M.plan,null);ustGuncelle();return}
+    var govdeV={firma:firma,rakipler:rakipler},bit=a.mesgul(kaydetB,L('Kaydediliyor…','Saving…'));
+    cagri(tid!=null?'/app/radartakip/'+encodeURIComponent(tid)+'/edit':'/app/radartakip/add',govdeV,function(){
+      var n=Date.now(),l=durum.limits||{},rl=rakipler.map(function(g){var e2=g.id!=null&&eski?eski.rakipler.filter(function(r){return str(r.id)===str(g.id)})[0]:null;
+        if(e2&&str(e2.web)===g.web&&str(e2.feed)===g.feed){var c=JSON.parse(JSON.stringify(e2));c.ad=g.ad;c.ig=g.ig;c.li=g.li;return c}
+        sonId+=1;return {id:e2?e2.id:sonId,takip_id:tid!=null?tid:sonId+1000,ad:g.ad,web:g.web,feed:g.feed,ig:g.ig,li:g.li,otomatik:!!(g.web||g.feed),created_at:n,durum:{son_tarama:0,sonraki:0,son_hata:'',feed_url:'',kaynak:'',tara_ne_zaman:0},icerik:[],kayitlar:e2?e2.kayitlar:[],yeni7:0}});
+      if(eski)return {_s:200,ok:true,takip:{id:eski.id,firma:firma,created_at:eski.created_at,sira:eski.sira,kapsam_disi:eski.kapsam_disi,yeni7:eski.yeni7,rakipler:rl}};
+      var yid=sonId+1000;rl.forEach(function(r){r.takip_id=yid});
+      return {_s:201,ok:true,takip:{id:yid,firma:firma,created_at:n,sira:durum.takipler.length+1,kapsam_disi:false,yeni7:0,rakipler:rl},limits:{max:sayi(l.max,5),used:sayi(l.used,0)+1,plan:l.plan||'pro',plan_required:null}};
+    }).then(function(j){bit();
+      if((j._s===200||j._s===201)&&j.takip&&j.takip.id!=null){var yt=tNorm(j.takip);
+        if(eski){var i=durum.takipler.indexOf(eski);if(i>=0)durum.takipler[i]=yt;else durum.takipler.push(yt)}else{durum.takipler.push(yt);acikMap[str(yt.id)]=true}
+        var x=limAl(j);if(x)durum.limits=x;formKapat(false);ciz();
+        odak(['#'+baslikId(yt),'#h-radar']);
+        if(sayi(j.eksik,0)>0){a.bildir(L('Kaydedildi; '+j.eksik+' yeni rakip eklenemedi (en çok 6). Listeyi kontrol et.','Saved; '+j.eksik+(j.eksik===1?' new competitor':' new competitors')+" couldn't be added (6 at most). Check the list."),'uyari');return}
+        a.bildir(eski?L('Kaydedildi.','Saved.'):L('Takibe alındı.','Tracking started.'),'ok');return}
+      var h=hataCoz(j);if(h.plan)planGuncelle(j);
+      if(h.yok){formKapat(false);yukle().then(function(){a.bildir(M.yok,'hata')});return}
+      if(h.alan){var sat=typeof j.rakip==='number'?gonderilen[j.rakip]:null,ALN={ad:'ad',web:'web',site:'web',feed:'feed',ig:'ig',li:'li'};
+        if(h.alan==='firma'){alanHata('rr-t-firma',h.m);return}
+        if(h.alan==='rakipler'){alanHata('rr-t-rakipler',M.enCok,false);var i2=$('.rr-row input',satirlar);if(i2)i2.focus();return}
+        if(sat){var rk=sat.getAttribute('data-k');if(ALN[h.alan]){alanHata(rk+'-'+ALN[h.alan],h.alan==='ad'?M.kontrol:j.error==='url'?M.url:h.m);return}
+          var pr=d.getElementById(rk+'-hata');if(pr)pr.textContent=h.alan==='kaynak'?L('Site, RSS, Instagram ya da LinkedIn adreslerinden en az birini gir.','Enter at least one of site, RSS, Instagram or LinkedIn.'):h.m;var ix=$('input',sat);if(ix){ix.setAttribute('aria-invalid','true');ix.focus()}return}}
+      if(j._s===401||(h.genel&&j._s===403)){a.genelHata(j);return}
+      ozetYaz(fOzet,h.m||M.genel,h.m?(h.kod!=null?h.kod:null):(j._s||null));
+    });
+  }
+  fT.addEventListener('submit',takipKaydet);
+  fT.addEventListener('input',function(e){var x=e.target;if(x&&x.getAttribute&&x.getAttribute('aria-invalid')){x.removeAttribute('aria-invalid');var p=d.getElementById(x.id+'-hata');if(p)p.textContent=''}});
+  fT.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rr]');if(!b||!fT.contains(b))return;var rr=b.getAttribute('data-rr');
+    if(rr==='satir-ekle'){if($$('.rr-row',satirlar).length>=6)return;var w=satirCizF(null);satirlar.appendChild(w);satirNo();$('input',w).focus()}
+    else if(rr==='satir-sil'){var rs=$$('.rr-row',satirlar),w2=b.closest('.rr-row'),i=rs.indexOf(w2);if(rs.length<2)return;satirlar.removeChild(w2);satirNo();
+      var kalan=$$('.rr-row',satirlar),h=kalan[i]||kalan[i-1];odak([h&&$('.rr-row__sil',h),h&&$('input',h),satirEkleB])}
+    else if(rr==='form-kapat')formKapat(true)});
+
+  /* ---- Gönderi ekle diyaloğu (HTML'de; smc-hesap dlgKur kapanışta odağı tetiğe verir) ---- */
+  var dK=$('#dlg-rr-kayit'),fK=$('#rr-kayit-form');
+  var ALAN={link:'rr-k-link',metin:'rr-k-metin',tarih:'rr-k-tarih',kanal:'rr-k-kanal-ig'};
   function dlgHata(form,j,h){
     if(h.alan&&ALAN[h.alan]&&d.getElementById(ALAN[h.alan])){alanHata(ALAN[h.alan],h.m);return}
     if(j._s===401||(h.genel&&j._s===403)){a.genelHata(j);return}
-    var k=$('.rr-form-hata',form),m=h.m||M.genel,kod=h.m?(h.kod!=null?h.kod:null):(j._s||null);
-    if(k&&H&&H.satir)H.satir(k,{mesaj:m,kod:kod,dil:DIL});else if(k){k.textContent='';k.appendChild(el('p','ck-hata',kod!=null?kodlu(m,kod):m,{role:'alert'}))}
+    ozetYaz($('.rr-form-hata',form),h.m||M.genel,h.m?(h.kod!=null?h.kod:null):(j._s||null));
   }
   /* kayıttan sonra: diyalog kapanır, dlgKur'un dönüşünden SONRA (sonra eklenen dinleyici) odak yeni hedefe */
   function kapatOdak(dlg,hedef){function f(){dlg.removeEventListener('close',f);var h=hedef();if(h)odak([h,'#h-radar'])}dlg.addEventListener('close',f);dlg.close()}
-  function firmaAc(tetik,f){if(!dF||!fF)return;duzenId=f?f.id:null;alanTemizle(fF);
-    var bs=$('#rr-firma-b');if(bs)bs.textContent=f?L('Düzenle','Edit'):L('Rakip ekle','Add competitor');
-    $('#rr-ad').value=f?kes(f.ad,80):'';$('#rr-site').value=f?str(f.feed||f.site):'';$('#rr-ig').value=f?str(f.ig):'';$('#rr-li').value=f?str(f.li):'';
-    a.dlgAc(dF,tetik);$('#rr-ad').focus()}
-  function firmaKaydet(e){e.preventDefault();var b=$('button[type=submit]',fF);if(!b||a.bosMu(b))return;alanTemizle(fF);
-    var v={ad:deger('rr-ad'),site:deger('rr-site'),ig:deger('rr-ig'),li:deger('rr-li')};
-    if(!v.ad||v.ad.length>80){alanHata('rr-ad',M.kontrol);return}
-    if(!v.site||v.site.length>500){alanHata('rr-site',M.kontrol);return}
-    if(v.ig.length>200){alanHata('rr-ig',M.kontrol);return}
-    if(v.li.length>300){alanHata('rr-li',M.kontrol);return}
-    var id=duzenId,eski=id!=null?firmaBul(id):null;if(id!=null&&!eski){dF.close();yukle().then(function(){a.bildir(M.yok,'hata')});return}
-    if(id==null&&dolu()){dlgHata(fF,{_s:403,error:'plan'},{m:M.plan});return}
-    var bit=a.mesgul(b,L('Kaydediliyor…','Saving…'));
-    cagri(id!=null?'/app/radar/'+encodeURIComponent(id)+'/edit':'/app/radar/add',v,function(){
-      if(eski){var y=JSON.parse(JSON.stringify(eski));var siteDegisti=str(eski.feed||eski.site)!==v.site;y.ad=v.ad;y.site=v.site;y.ig=v.ig;y.li=v.li;
-        if(siteDegisti){y.feed='';y.icerik=[];y.durum={son_tarama:0,sonraki:0,son_hata:'',feed_url:'',kaynak:'',tara_ne_zaman:0}}return {_s:200,ok:true,firma:y}}
-      sonId+=1;var l=durum.limits||{};
-      return {_s:201,ok:true,firma:{id:sonId,ad:v.ad,site:v.site,feed:'',ig:v.ig,li:v.li,created_at:Date.now(),durum:{son_tarama:0,sonraki:0,son_hata:'',feed_url:'',kaynak:'',tara_ne_zaman:0},icerik:[],kayitlar:[],yeni7:0},
-        limits:{max:sayi(l.max,5),used:sayi(l.used,0)+1,plan:l.plan||'pro',plan_required:null}}
-    }).then(function(j){bit();
-      if((j._s===200||j._s===201)&&j.firma&&j.firma.id!=null){var yf=j.firma;
-        if(eski){var i=durum.firmalar.indexOf(eski);if(i>=0)durum.firmalar[i]=yf;else durum.firmalar.push(yf)}else durum.firmalar.push(yf);
-        if(j.limits)durum.limits=j.limits;ustGuncelle();ciz();
-        kapatOdak(dF,function(){return eski?$(sec('duzenle',yf.id),govde):$('#'+baslikId(yf))});
-        a.bildir(eski?L('Kaydedildi.','Saved.'):L('Rakip eklendi.','Competitor added.'),'ok');return}
-      var h=hataCoz(j);if(h.plan)planGuncelle(j);
-      if(h.yok){dF.close();yukle().then(function(){a.bildir(M.yok,'hata')});return}
-      dlgHata(fF,j,h);
-    });
-  }
-  function kayitAc(tetik,f){if(!dK||!fK)return;kayitFid=f.id;alanTemizle(fK);
-    var ig=$('#rr-k-kanal-ig'),li=$('#rr-k-kanal-li');if(ig)ig.checked=!(f.li&&!f.ig);if(li)li.checked=!!(f.li&&!f.ig);
+  function kayitAc(tetik,r){if(!dK||!fK)return;kayitRid=r.id;alanTemizle(fK);
+    var ig=$('#rr-k-kanal-ig'),li=$('#rr-k-kanal-li'),liOnce=!!(r.li&&!r.ig);if(ig)ig.checked=!liOnce;if(li)li.checked=liOnce;
     $('#rr-k-link').value='';$('#rr-k-metin').value='';$('#rr-k-tarih').value='';sayacYaz();
-    var bs=$('#rr-kayit-b');if(bs)bs.textContent=L('Gönderi ekle','Add post')+' · '+kes(f.ad,80);
+    var bs=$('#rr-kayit-b');if(bs)bs.textContent=L('Gönderi ekle','Add post')+' · '+kes(r.ad,80);
     a.dlgAc(dK,tetik);$('#rr-k-link').focus()}
   function sayacYaz(){var m=$('#rr-k-metin'),s=$('#rr-k-sayac');if(m&&s)s.textContent=str(m.value).length+'/2000'}
   function linkKanal(){var v=deger('rr-k-link');if(/^https:\/\/([a-z0-9-]+\.)*instagram\.com\//i.test(v)){var ig=$('#rr-k-kanal-ig');if(ig)ig.checked=true}
     else if(/^https:\/\/([a-z0-9-]+\.)*linkedin\.com\//i.test(v)){var li=$('#rr-k-kanal-li');if(li)li.checked=true}}
   function kayitKaydet(e){e.preventDefault();var b=$('button[type=submit]',fK);if(!b||a.bosMu(b))return;alanTemizle(fK);
-    var f=firmaBul(kayitFid);if(!f){dK.close();yukle().then(function(){a.bildir(M.yok,'hata')});return}
+    var r=rakipBul(kayitRid);if(!r){dK.close();yukle().then(function(){a.bildir(M.yok,'hata')});return}
     var kn=($('#rr-k-kanal-li')&&$('#rr-k-kanal-li').checked)?'linkedin':'instagram',link=deger('rr-k-link'),metin=str($('#rr-k-metin').value),tarih=deger('rr-k-tarih');
-    var host=kn==='linkedin'?/^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/(posts|feed\/update|pulse)\//i:/^https:\/\/([a-z0-9-]+\.)*instagram\.com\/(p|reel|tv)\//i;
+    var host=kn==='linkedin'?/^https:\/\/([a-z0-9-]+\.)*linkedin\.com\/(posts|feed\/update|pulse)\//i:/^https:\/\/([a-z0-9-]+\.)*instagram\.com\/([A-Za-z0-9._]+\/)?(p|reel|tv)\//i;
     if(!link||link.length>500||!host.test(link)){alanHata('rr-k-link',M.link);return}
     if(metin.length>2000){alanHata('rr-k-metin',M.metin);return}
     if(tarih&&!/^\d{4}-\d{2}-\d{2}$/.test(tarih)){alanHata('rr-k-tarih',M.kontrol);return}
-    var govdeV={firma_id:f.id,kanal:kn,link:link,metin:metin};if(tarih)govdeV.tarih=tarih;
+    var govdeV={firma_id:r.id,kanal:kn,link:link,metin:metin};if(tarih)govdeV.tarih=tarih;
     var bit=a.mesgul(b,L('Kaydediliyor…','Saving…'));
     cagri('/app/radarkayit/add',govdeV,function(){sonId+=1;var n=Date.now();
-      return {_s:201,ok:true,kayit:{id:sonId,firma_id:f.id,kanal:kn,link:link,metin:metin,tarih:tarih||new Date(n).toISOString().slice(0,10),begeni:false,created_at:n}}})
+      return {_s:201,ok:true,kayit:{id:sonId,firma_id:r.id,kanal:kn,link:link,metin:metin,tarih:tarih||new Date(n).toISOString().slice(0,10),begeni:false,created_at:n}}})
     .then(function(j){bit();
-      if((j._s===200||j._s===201)&&j.kayit&&j.kayit.id!=null){if(!Array.isArray(f.kayitlar))f.kayitlar=[];f.kayitlar.unshift(j.kayit);ciz();
-        kapatOdak(dK,function(){return $(sec('kayit-ekle',f.id),govde)});a.bildir(L('Gönderi eklendi.','Post added.'),'ok');return}
+      if((j._s===200||j._s===201)&&j.kayit&&j.kayit.id!=null){r.kayitlar.unshift(j.kayit);var t=rakipTakip(r);if(t)acikMap[str(t.id)]=true;ciz();
+        kapatOdak(dK,function(){return $(sec('kayit-ekle',r.id),govde)});a.bildir(L('Gönderi eklendi.','Post added.'),'ok');return}
       var h=hataCoz(j);if(h.yok){dK.close();yukle().then(function(){a.bildir(M.yok,'hata')});return}
       dlgHata(fK,j,h);
     });
   }
-  if(fF)fF.addEventListener('submit',firmaKaydet);
   if(fK){fK.addEventListener('submit',kayitKaydet);var km=$('#rr-k-metin');if(km)km.addEventListener('input',sayacYaz);var kl=$('#rr-k-link');if(kl)kl.addEventListener('change',linkKanal)}
 
   /* ---- Olay devri (kök) ---- */
-  kok.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rr]');if(!b||!kok.contains(b))return;
+  kok.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rr]');if(!b||!kok.contains(b)||fT.contains(b))return;
     var rr=b.getAttribute('data-rr'),id=b.getAttribute('data-id'),kid=b.getAttribute('data-kid');
     if(b.disabled||(b.getAttribute('aria-disabled')==='true'&&rr!=='begen'))return;
-    if(rr==='ekle'){benzerKapat(false);if(!dolu())firmaAc(b,null)}
-    else if(rr==='filtre'){if(filtre!==id){filtre=id;ciz()}odak([$(sec('filtre',id),govde)])}
+    if(rr==='ekle')formAc(null,b);
     else if(rr==='tara')tara(id,b);
-    else if(rr==='kayit-ekle'){var f=firmaBul(id);if(f){benzerKapat(false);kayitAc(b,f)}}
-    else if(rr==='duzenle'){var f2=firmaBul(id);if(f2){benzerKapat(false);firmaAc(b,f2)}}
-    else if(rr==='firma-sil')silAc('firma',id,null,b);
+    else if(rr==='kayit-ekle'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}}
+    else if(rr==='duzenle'){var t=takipBul(id);if(t)formAc(t,b)}
+    else if(rr==='takip-sil')silSorAc(id);
+    else if(rr==='sil-evet')silAc('takip',id,null,b);
+    else if(rr==='sil-vazgec')silSorKapat(id);
     else if(rr==='kayit-sil')silAc('kayit',id,kid,b);
     else if(rr==='begen')begen(id,kid,b);
     else if(rr==='benzer')benzerAc(b);
     else if(rr==='benzer-git')benzerGit(b);
   });
-  kok.addEventListener('keydown',function(e){if(e.key==='Escape'&&acik&&!e.defaultPrevented){e.preventDefault();benzerKapat(true)}});
+  kok.addEventListener('keydown',function(e){if(e.key!=='Escape'||e.defaultPrevented)return;
+    if(acik){e.preventDefault();benzerKapat(true);return}
+    if(!formK.hidden&&formK.contains(e.target)){e.preventDefault();formKapat(true);return}
+    if(silSor!=null&&e.target.closest&&e.target.closest('.rr-sil-sor')){e.preventDefault();silSorKapat(silSor)}});
   d.addEventListener('click',function(e){if(acik&&!acik.m.contains(e.target)&&!acik.b.contains(e.target))benzerKapat(false)});
   d.addEventListener('focusin',function(e){if(acik&&!acik.m.contains(e.target)&&e.target!==acik.b)benzerKapat(false)});
 

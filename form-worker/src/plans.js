@@ -20,7 +20,8 @@
 // Ay dönümünde (Europe/Istanbul, genDay ayı) sıfırlanır; sayaç gen_usage day "ses:YYYY-MM" key "u:<id>" kind 'ss' (generate.js ttsRoute).
 // SES_EK: ek paket (+6 hak, 299 TL / $7, KDV dahil); ödeme akışı yok, hak elle verilir (gen_usage day "ses_ek" kind 'se' bakiye).
 // Sitedeki karşılığı SMC_PLANS.<plan>.seslendirme ve SMC_PLANS.seslendirme_ek (plans.test.mjs).
-// rakip_radar (Faz 13, radar.js): Rakip Radarı'nda izlenebilen rakip firma sayısı; demo/basic 1, pro 5, enterprise
+// rakip_radar (Faz 13, radar.js; Faz 14'ten beri): Rakip Radarı'nda izlenebilen FİRMA TAKİBİ sayısı (kullanıcının kendi firması ya da
+// müşterisi; her takipte 1–6 rakip, radar.js RD_RAKIP; rakip sayısı plana bağlı değil); demo/basic 1, pro 5, enterprise
 // users.plan_limits.rakip_radar, yoksa/geçersizse ENTERPRISE_RAKIP_RADAR. Sitedeki karşılığı SMC_PLANS.<plan>.rakip_radar.
 export const TRIAL_DAYS = 14;
 export const PLANS = Object.freeze({
