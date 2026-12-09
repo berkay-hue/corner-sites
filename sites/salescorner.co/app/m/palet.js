@@ -10,7 +10,7 @@ function palOgeler() {
   const o = [r("calisma", "panel", mad("panel"), "home"), r("calisma", "klasor", klasorAd(), "folder")];
   for (const g of ["pazar", "gorusme"]) for (const m of MODS) if (m.grup === g) o.push(r(g, m.k, mad(m.k), m.ik, m.kisa || ""));
   o.push(r("hesap", "hesap", mad("hesap"), "user"), r("hesap", "fiyatlar", mad("fiyatlar"), "card"), r("hesap", "ozel", mad("ozel"), "zap", "Size özel otomasyon ve entegrasyon"));
-  if (b.admin) o.push(r("yonetici", "admin", mad("admin"), "shield", "Kullanıcılar, planlar ve kullanım"));
+  if (b.admin) o.push(r("hesap", "admin", mad("admin"), "shield", "Kullanıcılar, planlar ve kullanım"));
   if (window.__scTema) for (const [k, ad, i] of TEMALAR) o.push({ t: "eylem", k: "tema-" + k, ad: `Tema: ${ad}`, i, git: () => { ckTema.kaydet(k); temaEsitle(); } });
   if (window.__scYogunluk) o.push({ t: "eylem", k: "yogunluk", ad: ygSik() ? "Rahat görünüm" : "Yoğun görünüm", i: ygSik() ? "ygRahat" : "ygSik", git: () => ygKaydet(!ygSik()) });
   if (window.__scMenu && matchMedia(DAR_GENIS).matches) o.push({ t: "eylem", k: "dar", ad: darMetin(menuDar())[0], i: menuDar() ? "panelAc" : "panelKapa", git: () => menuDarAyarla(!menuDar()) });

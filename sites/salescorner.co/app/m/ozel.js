@@ -4,7 +4,7 @@ export default function kur(C) {
 const { S, esc, ic, ozLink, ph, shell } = C;
 // ---------- Size özel ----------
 const OZ_PAKET = [
-  { k: "hiz", ad: "Satış Hızlandırma", ic: ic("zap", 20), d: "Görüşme anında ekibinizin yanında duran araçlar.", li: ["Canlı satış destek Chrome eklentisi", "Görüşmede itiraz cevapları ve konuşma ipuçları", "Toplantı öncesi otomatik briefing", "Görüşme notlarının CRM'e aktarımı"] },
+  { k: "hiz", ad: "Satış Hızlandırma", ic: ic("zap", 20), d: "Görüşme anında ekibinizin yanında duran araçlar.", li: ["Canlı satış destek Chrome eklentisi", "Görüşmede itiraz cevapları ve konuşma ipuçları", "Toplantı öncesi otomatik hazırlık", "Görüşme notlarının CRM'e aktarımı"] },
   { k: "veri", ad: "Lead ve Veri", ic: ic("search", 20), hot: true, d: "Hedef pazarınızı tarar, temiz ve kullanılabilir veri çıkarır.", li: ["HTML sorgusu ile web'den düzenli veri", "Keyword scanner ile fırsat ve sinyal takibi", "Rakip fiyat ve içerik izleme", "Google Sheets veya CRM'e otomatik aktarım"] },
   { k: "ai", ad: "Entegrasyon ve Kişisel AI", ic: ic("cpu", 20), d: "Satış sürecinizin tamamına bağlanan, size özel yapay zekâ.", li: ["HubSpot, Pipedrive, Salesforce entegrasyonu", "Şirket verinizle çalışan kişisel AI asistan", "Teklif ve e-posta taslağı üretici", "Slack / Teams bildirim botları"] },
 ];

@@ -7,8 +7,8 @@ function pageBriefing() {
   firmaIste("briefing");
   const fe = C.FIRMA.v !== undefined && !C.FIRMA.err ? firmaEksik(C.FIRMA.v) : [];
   const fnot = C.FIRMA.v === undefined || C.FIRMA.err ? "" : C.FIRMA.v && fe.length < FIRMA_ALAN.length
-    ? msg("info", `${ic("user", 16)}<span>Briefing <b>${esc(C.FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre hazırlanır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap" data-hs="firma">Profili düzenle</a></span>`)
-    : msg("info", `${ic("user", 16)}<span>Briefing'in sizin ürünlerinize göre öneri vermesi için önce <a href="#/hesap" data-hs="firma">firma profilinizi doldurun</a>.</span>`);
+    ? msg("info", `${ic("user", 16)}<span>Toplantı hazırlığı <b>${esc(C.FIRMA.v.firma_adi || "firmanız")}</b> adına, profilinizdeki ürünlere göre yapılır.${fe.length ? ` Eksik alanlar: ${fe.map(([, a]) => esc(a)).join(", ")}.` : ""} <a href="#/hesap" data-hs="firma">Profili düzenle</a></span>`)
+    : msg("info", `${ic("user", 16)}<span>Hazırlığın sizin ürünlerinize göre öneri vermesi için önce <a href="#/hesap" data-hs="firma">firma profilinizi doldurun</a>.</span>`);
   if (C.BRF_SEKME === "toplu") return pageToplu(fnot);
   toolShell("briefing", `${fnot}<form id="f" data-sk-noform>
     <fieldset class="fgrp"><legend>Firma</legend>
@@ -29,15 +29,15 @@ function pageBriefing() {
       <div class="f"><label for="tk">Konu <span class="hint">(isteğe bağlı)</span></label><input class="in" id="tk" maxlength="300" placeholder="Ör. CRM entegrasyonu demo görüşmesi"></div>
     </fieldset>
     <div id="m"></div>
-    ${formAlt("briefing", `<button class="btn btn-p btn-w" type="submit">Briefing hazırla</button>`)}
+    ${formAlt("briefing", `<button class="btn btn-p btn-w" type="submit">Hazırlığı oluştur</button>`)}
     <p class="hint">${estDk("briefing")} dakika sürer; sonuç e-postanıza da gelir.</p>
   </form>`, undefined, brfSekme());
   bindBrfSekme();
   const f = document.getElementById("f");
-  if (tbAktif()) f.querySelectorAll("[type=submit]").forEach(b => { b.disabled = true; b.textContent = "Toplu briefing sürüyor…"; });
+  if (tbAktif()) f.querySelectorAll("[type=submit]").forEach(b => { b.disabled = true; b.textContent = "Toplu hazırlık sürüyor…"; });
   f.onsubmit = e => {
     e.preventDefault();
-    if (tbAktif()) return setMsg("m", "warn", "Toplu briefing sürerken tekil briefing başlatılamaz.");
+    if (tbAktif()) return setMsg("m", "warn", "Toplu hazırlık sürerken tek firma hazırlığı başlatılamaz.");
     const fw = normUrl(f.fw.value);
     if (!fw) return setMsg("m", "err", "Firma web sitesini geçerli bir adres olarak girin.");
     const opt = v => (v.trim() ? normUrl(v) : "");
@@ -62,7 +62,7 @@ let TBRUN = null;    // bu sekmede süren çalıştırma
 let TB_ONAY = null;  // "Devam et" sonrası onay bekleyen kredi bilgisi
 let TB_NOT = null;   // [tür, metin]
 
-const brfSekme = () => `<div class="seg" role="tablist" aria-label="Briefing türü" data-brf-tl><button type="button" role="tab" id="brf-tek" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" id="brf-toplu" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
+const brfSekme = () => `<div class="seg" role="tablist" aria-label="Hazırlık türü" data-brf-tl><button type="button" role="tab" id="brf-tek" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "tek"}" data-brf="tek">Tek firma</button><button type="button" role="tab" id="brf-toplu" aria-controls="brf-pan" aria-selected="${C.BRF_SEKME === "toplu"}" data-brf="toplu">Toplu (CSV)</button></div>`;
 // T17 P2: sekme dizisi yerinde güncellenir — çizim yeni tablist üretse de önceki düğüm geri konur, seçim/tabindex
 // aynı düğümde değişir; ok tuşu veya tıkla geçişte odak seçili sekmede kalır (gezici tabindex, APG sekme deseni)
 let BRF_TL = null, BRF_ODAK = 0;
@@ -169,11 +169,11 @@ async function tbBenYenile() { try { const b = await rpc("app_ben"); if (b) S.be
 function tbBilgi(n, kalan, aday, fazla) {
   if (!n) {
     const d = durum("briefing"), cta = planCta();
-    return msg("warn", `${ic("alert", 16)}<span>${esc(d.ok ? "Bu ay briefing hakkınız kalmadı." : NEDEN[d.neden] ? NEDEN[d.neden]("briefing") : "Briefing hakkı bilgisi alınamadı.")} Hiçbir firma çalıştırılmaz.${cta ? ` ${cta}` : ""}</span>`);
+    return msg("warn", `${ic("alert", 16)}<span>${esc(d.ok ? "Bu ay toplantı hazırlığı hakkınız kalmadı." : NEDEN[d.neden] ? NEDEN[d.neden]("briefing") : "Toplantı hazırlığı hakkı bilgisi alınamadı.")} Hiçbir firma çalıştırılmaz.${cta ? ` ${cta}` : ""}</span>`);
   }
   const k = kalan === Infinity ? " · planınız sınırsız" : ` · kalan hak ${kalan}, sonra ${kalan - n}`;
   const ek = [aday > n ? `${aday - n} firma için hak yetmedi; bunlar çalıştırılmaz.` : "", fazla ? `${fazla} firma bir seferdeki ${TB_MAX} firma sınırının dışında kaldı.` : ""].filter(Boolean);
-  return msg(aday > n ? "warn" : "info", `${ic(aday > n ? "alert" : "info", 16)}<span><b data-tb-ozet>${n} firma · ${n} briefing hakkı kullanılacak${k}</b>${ek.map(x => `<br>${esc(x)}`).join("")}<br>Firmalar sırayla hazırlanır; başarısız olan briefing hakkınızdan düşmez. Her briefing e-postanıza da gelir.</span>`);
+  return msg(aday > n ? "warn" : "info", `${ic(aday > n ? "alert" : "info", 16)}<span><b data-tb-ozet>${n} firma · ${n} hazırlık hakkı kullanılacak${k}</b>${ek.map(x => `<br>${esc(x)}`).join("")}<br>Firmalar sırayla hazırlanır; başarısız olan hazırlık hakkınızdan düşmez. Her hazırlık e-postanıza da gelir.</span>`);
 }
 
 // --- Kuyruk (yerel depo) ---
@@ -188,7 +188,7 @@ function tbYukle() {
   if (TBRUN) return;
   const t = tbOku();
   if (t && t.durum === "calis" && !(Date.now() - Number(t.hb) < TB_TAZE)) {
-    for (const r of t.rows) if (r.st === "calis") { r.st = "hata"; r.err = "Sayfa kapandığı için sonucu alınamadı. Briefing tamamlandıysa e-postanıza gelir; kredi yalnız başarılı işte düşer."; }
+    for (const r of t.rows) if (r.st === "calis") { r.st = "hata"; r.err = "Sayfa kapandığı için sonucu alınamadı. Hazırlık tamamlandıysa e-postanıza gelir; kredi yalnız başarılı işte düşer."; }
     t.durum = "durdu";
     store.set("toplu", t);
   }
@@ -201,12 +201,12 @@ const tbAdaylar = () => (TB ? TB.rows.filter(r => r.st === "bekle" || r.st === "
 // --- Çalıştırma ---
 function tbHata(res) {
   if (res && res.neden && NEDEN[res.neden]) return NEDEN[res.neden]("briefing") + " Hakkınızdan düşülmedi.";
-  if (/^Bağlantı kurulamadı/.test(String(res?.message || ""))) return "Bağlantı kurulamadı. Briefing tamamlandıysa e-postanıza gelir; kredi yalnız başarılı işte düşer.";
-  return "Briefing hazırlanamadı. Hakkınızdan düşülmedi.";
+  if (/^Bağlantı kurulamadı/.test(String(res?.message || ""))) return "Bağlantı kurulamadı. Hazırlık tamamlandıysa e-postanıza gelir; kredi yalnız başarılı işte düşer.";
+  return "Hazırlık tamamlanamadı. Hakkınızdan düşülmedi.";
 }
 function tbKrediBitti(t, neden) {
   for (const r of t.rows) if (r.st === "bekle") r.st = "kredi";
-  TB_NOT = ["warn", (neden && NEDEN[neden] ? NEDEN[neden]("briefing") : "Briefing krediniz bitti.") + " Kalan firmalar çalıştırılmadı."];
+  TB_NOT = ["warn", (neden && NEDEN[neden] ? NEDEN[neden]("briefing") : "Toplantı hazırlığı krediniz bitti.") + " Kalan firmalar çalıştırılmadı."];
 }
 async function tbKlasor(t, r) {
   if (!t || t.klasorDur || r.kid || r.st !== "ok") return;
@@ -256,7 +256,7 @@ async function tbCalistir() {
       if (TB !== t) break;
       r.sure = Math.round((Date.now() - r.t0) / 1000);
       if (res === null) {
-        r.st = "hata"; r.err = "Yanıt çok uzun sürdü; sıradaki firmaya geçildi. Briefing tamamlanırsa e-postanıza gelir.";
+        r.st = "hata"; r.err = "Yanıt çok uzun sürdü; sıradaki firmaya geçildi. Hazırlık tamamlanırsa e-postanıza gelir.";
         p.then(async geç => {
           if (!geç || !geç.success || TB !== t || r.st !== "hata") return;
           await tbBasari(t, r, geç); tbSakla(); tbCiz();
@@ -284,7 +284,7 @@ async function tbCalistir() {
   if (TB !== t) return;
   await tbBenYenile();
   const ok = tbSay(t, "ok");
-  toast(run.dur ? `Toplu briefing durduruldu · ${ok} hazır` : `Toplu briefing bitti · ${ok} hazır ✓`);
+  toast(run.dur ? `Toplu hazırlık durduruldu · ${ok} hazır` : `Toplu hazırlık bitti · ${ok} hazır ✓`);
   if (C.route === "briefing" && C.BRF_SEKME === "toplu") render();
 }
 // Önizlemeden ya da "Devam et"ten: krediyi tazeleyip yeniden hesaplar; sayı değiştiyse başlatmaz, yeni bildirimi gösterir
@@ -311,7 +311,7 @@ async function tbBaslat(btn) {
   } else {
     const uid = S.session?.user?.id;
     if (!uid) return;
-    TB = { v: 1, uid, at: Date.now(), hb: Date.now(), grup: `Toplu briefing — ${new Date().toLocaleDateString("tr-TR")}`, durum: "calis",
+    TB = { v: 1, uid, at: Date.now(), hb: Date.now(), grup: `Toplu hazırlık — ${new Date().toLocaleDateString("tr-TR")}`, durum: "calis",
       rows: TBP.rows.slice(0, TB_MAX).map((r, i) => ({ ...r, st: i < n ? "bekle" : "kredi", err: "" })) };
     TBP = null;
   }
@@ -338,16 +338,16 @@ async function tbKaydetKalan(btn) {
   if (TB !== t) return;
   store.set("toplu", t);
   const kalan = t.rows.filter(r => r.st === "ok" && !r.kid).length;
-  TB_NOT = kalan ? ["warn", `${kalan} briefing kaydedilemedi. ${t.klasorDur ? "Bugünkü kayıt sınırına ulaştınız (günde 30; paylaşım linkleriyle ortak). Yarın tekrar deneyin." : "Biraz sonra tekrar deneyin."}`] : ["ok", `Tümü ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedildi.`];
+  TB_NOT = kalan ? ["warn", `${kalan} hazırlık kaydedilemedi. ${t.klasorDur ? "Bugünkü kayıt sınırına ulaştınız (günde 30; paylaşım linkleriyle ortak). Yarın tekrar deneyin." : "Biraz sonra tekrar deneyin."}`] : ["ok", `Tümü ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedildi.`];
   tbCiz();
 }
 
 // --- İndirme ---
-const tbDosyaAd = (t, uz) => { const d = new Date(Number(t.at) || Date.now()); return `toplu-briefing-${new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}.${uz}`; };
+const tbDosyaAd = (t, uz) => { const d = new Date(Number(t.at) || Date.now()); return `toplu-hazirlik-${new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)}.${uz}`; };
 const TB_DURUM = { bekle: "Sırada", calis: "Hazırlanıyor", ok: "Hazır", hata: "Tamamlanamadı", kredi: "Hak yetmedi" };
 function tbMd(t) {
   const ok = t.rows.filter(r => r.st === "ok"), diger = t.rows.filter(r => r.st !== "ok");
-  return mdJoin(`# ${mdLine(t.grup)}`, `${ok.length} briefing hazır${diger.length ? `, ${diger.length} firma hazırlanmadı` : ""}.`,
+  return mdJoin(`# ${mdLine(t.grup)}`, `${ok.length} hazırlık tamamlandı${diger.length ? `, ${diger.length} firma hazırlanmadı` : ""}.`,
     ...ok.map(r => { const o = PAY_MD.briefing({ res: { sonuc: r.son || {} }, title: r.firma }); return `## ${mdLine(r.firma)}\n\n${mdT(o.m).replace(/^## /gm, "### ")}`; }),
     diger.length ? `## Hazırlanmayan firmalar\n\n${diger.map(r => `- **${mdLine(r.firma)}** (${mdLine(r.web)}): ${TB_DURUM[r.st]}${r.err ? " — " + mdLine(r.err) : ""}`).join("\n")}` : "") + "\n";
 }
@@ -357,11 +357,11 @@ function tbHtml(t) {
   const bolum = r => {
     const s = r.son || {}, u = safeUrl(s.presentationViewUrl || s.presentationUrl);
     return `<section><h2>${esc(r.firma)}</h2><table>${sat("Web sitesi", r.web)}${sat("Kişi", s.kisi_adi || s.person || r.kisi)}${sat("Toplantı", s.toplanti_tarihi || r.tarih)}${sat("En uygun hizmet", s.en_uygun_hizmet)}${sat("Firma skoru", s.f_skor)}${sat("Kişi skoru", s.k_skor)}${sat("Fırsat", s.deal_pct_label)}${sat("Slayt", s.slideCount)}</table>
-      ${u ? `<p><a href="${esc(u)}" target="_blank" rel="noopener">Briefing sunumunu aç →</a></p>` : ""}${s.message ? `<p class="m">${esc(s.message)}</p>` : ""}</section>`;
+      ${u ? `<p><a href="${esc(u)}" target="_blank" rel="noopener">Hazırlık sunumunu aç →</a></p>` : ""}${s.message ? `<p class="m">${esc(s.message)}</p>` : ""}</section>`;
   };
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(t.grup)}</title>
 <style>/* ck-istisna: disa-aktarim-acik (dışa aktarılan belge her temada açık; koyu temaya uymaz) */body{font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a;background:#f6f7fb;margin:0;padding:24px 16px;line-height:1.55}main{max-width:820px;margin:0 auto}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 10px}section{background:#fff;border:1px solid #e5e7ef;border-radius:14px;padding:18px 20px;margin-top:14px}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;color:#64748b;font-weight:600;width:38%;padding:5px 8px 5px 0;vertical-align:top}td{padding:5px 0;overflow-wrap:anywhere}a{color:#8a5700}.m{color:#64748b;font-size:13.5px}.ust{color:#64748b;margin:0}ul{padding-left:18px}</style></head>
-<body><main><h1>${esc(t.grup)}</h1><p class="ust">${ok.length} briefing hazır${diger.length ? ` · ${diger.length} firma hazırlanmadı` : ""} · Sales Corner</p>
+<body><main><h1>${esc(t.grup)}</h1><p class="ust">${ok.length} hazırlık tamamlandı${diger.length ? ` · ${diger.length} firma hazırlanmadı` : ""} · Sales Corner</p>
 ${ok.map(bolum).join("")}
 ${diger.length ? `<section><h2>Hazırlanmayan firmalar</h2><ul>${diger.map(r => `<li><b>${esc(r.firma)}</b> (${esc(r.web)}): ${esc(TB_DURUM[r.st])}${r.err ? " — " + esc(r.err) : ""}</li>`).join("")}</ul></section>` : ""}
 </main></body></html>`;
@@ -409,7 +409,7 @@ function tbKontrol() {
   else {
     const aday = tbAdaylar().length, tek = JOBS.briefing?.state === "run";
     const devam = !aday ? "" : TB_ONAY
-      ? `${tbBilgi(TB_ONAY.n, TB_ONAY.kalan, aday, 0)}<div class="act tb-act">${TB_ONAY.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TB_ONAY.n} briefingle devam et</button>` : ""}<button class="btn btn-g" type="button" data-tb="vazgec">Vazgeç</button></div>`
+      ? `${tbBilgi(TB_ONAY.n, TB_ONAY.kalan, aday, 0)}<div class="act tb-act">${TB_ONAY.n ? `<button class="btn btn-p" type="button" data-tb="baslat"${tek ? " disabled" : ""}>${TB_ONAY.n} hazırlıkla devam et</button>` : ""}<button class="btn btn-g" type="button" data-tb="vazgec">Vazgeç</button></div>`
       : `<p class="tb-say">${aday} firma çalıştırılmadı.</p><button class="btn btn-p btn-w" type="button" data-tb="devam"${tek ? " disabled" : ""}>${ic("play", 16)}Devam et</button>`;
     alt = `${devam}${tek ? `<p class="hint">Tek firma hazırlığı sürüyor; bitince devam edebilirsiniz.</p>` : ""}
       <div class="act tb-act tb-yeni"><button class="btn btn-g btn-s" type="button" data-tb="yeni">${ic("plus", 16)}Yeni toplu liste</button></div>`;
@@ -437,7 +437,7 @@ function tbSag() {
     return `<div class="res-h"><div class="tb-h"><h3>${esc(t.grup)}</h3><p data-tb-eta>${esc(tbEta())}</p></div></div>
       <div class="res-b"><p class="tb-oz" data-tb-ozet>${esc(tbOzet(t))}</p><div class="meter tb-m" aria-hidden="true"><i data-tb-bar data-pct="${tbYuzde().toFixed(1)}"></i></div>
       <ol class="rows tb-list">${t.rows.map((r, i) => tbSatir(r, i, tbPill(r))).join("")}</ol>
-      ${ok ? `<div class="sec tb-cik"><h4>Çıktılar</h4><p class="hint">Hazır briefingler "${esc(t.grup)}" başlığıyla ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedilir.${kaydedilmedi ? ` ${kaydedilmedi} tanesi kaydedilemedi.` : ""}</p>
+      ${ok ? `<div class="sec tb-cik"><h4>Çıktılar</h4><p class="hint">Tamamlanan hazırlıklar "${esc(t.grup)}" başlığıyla ${klasorEkip() ? "ekip klasörüne" : "klasörünüze"} kaydedilir.${kaydedilmedi ? ` ${kaydedilmedi} tanesi kaydedilemedi.` : ""}</p>
         <div class="act tb-act"><button class="btn btn-p btn-s" type="button" data-tb="html"${dl ? "" : " disabled"}>${ic("down", 16)}Tümünü indir (.html)</button><button class="btn btn-g btn-s" type="button" data-tb="md"${dl ? "" : " disabled"}>${ic("down", 16)}Markdown (.md)</button><a class="btn btn-g btn-s" href="#/klasor">${ic("folder", 16)}${esc(klasorAd())}</a>${kaydedilmedi && !TBRUN && !tbBaska() ? `<button class="btn btn-g btn-s" type="button" data-tb="kaydet">Kaydedilemeyenleri kaydet</button>` : ""}</div></div>` : ""}</div>`;
   }
   if (TBP) {
@@ -448,7 +448,7 @@ function tbSag() {
       ${TBP.ele.length ? `<div class="sec tb-cik"><h4>Elenen satırlar (${TBP.ele.length})</h4><ul class="tb-ele">${TBP.ele.slice(0, 50).map(e => `<li><span>Satır ${e.satir}</span> <b>${esc(String(e.ad).slice(0, 80))}</b> — ${esc(e.neden)}</li>`).join("")}${TBP.ele.length > 50 ? `<li>… ve ${TBP.ele.length - 50} satır daha</li>` : ""}</ul></div>` : ""}
       ${TBP.fazla ? `<p class="hint tb-cik">Dosyadaki ilk ${TB_SATIR} satır okundu; ${TBP.fazla} satır atlandı.</p>` : ""}</div>`;
   }
-  return `<div class="empty"><div class="big" aria-hidden="true">${ic("clip", 20)}</div><h3>Toplu briefing</h3><p>CSV'yi yükleyip önizleyin. Kaç hak kullanılacağını gördükten sonra başlatırsınız; firmalar sırayla hazırlanır ve klasörünüze kaydedilir.</p></div>`;
+  return `<div class="empty"><div class="big" aria-hidden="true">${ic("clip", 20)}</div><h3>Toplu hazırlık</h3><p>CSV'yi yükleyip önizleyin. Kaç hak kullanılacağını gördükten sonra başlatırsınız; firmalar sırayla hazırlanır ve klasörünüze kaydedilir.</p></div>`;
 }
 function tbYuzde() {
   const t = TB;
@@ -465,7 +465,7 @@ function tbEta() {
   if (!t) return "";
   const ok = tbSay(t, "ok"), top = t.rows.filter(r => r.st !== "kredi").length, bitti = ok + tbSay(t, "hata");
   const c = t.rows.find(r => r.st === "calis");
-  if (!c && !TBRUN && !tbBaska()) return `${ok} / ${top} briefing hazır${t.durum === "bitti" ? "" : " · durduruldu"}`;
+  if (!c && !TBRUN && !tbBaska()) return `${ok} / ${top} hazırlık tamamlandı${t.durum === "bitti" ? "" : " · durduruldu"}`;
   const ort = tbOrt(), gec = c ? (Date.now() - Number(c.t0 || Date.now())) / 1000 : 0;
   const sn = tbSay(t, "bekle") * ort + Math.max(0, ort - gec);
   return `${bitti} / ${top} tamamlandı · tahmini kalan süre ${sn < 60 ? "1 dakikadan az" : `~${Math.ceil(sn / 60)} dk`}`;
@@ -547,7 +547,7 @@ document.addEventListener("click", e => {
   else if (a === "kaydet") tbKaydetKalan(t);
   else if (a === "html" && TB) tbIndir(tbHtml(TB), tbDosyaAd(TB, "html"), "text/html;charset=utf-8");
   else if (a === "md" && TB) tbIndir(tbMd(TB), tbDosyaAd(TB, "md"), "text/markdown;charset=utf-8");
-  else if (a === "ornek") tbIndir("﻿" + TB_ORNEK, "toplu-briefing-ornek.csv", "text/csv;charset=utf-8");
+  else if (a === "ornek") tbIndir("﻿" + TB_ORNEK, "toplu-hazirlik-ornek.csv", "text/csv;charset=utf-8");
 });
 function tbSifirla(sil) {
   if (TBRUN) TBRUN.dur = true;

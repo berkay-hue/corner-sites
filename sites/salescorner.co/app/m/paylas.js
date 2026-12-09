@@ -1,7 +1,7 @@
 // Sales Corner paneli · "paylas" modülü (paylaşım bağlantısı oluşturma/kapatma, paylaşılan çıktılar listesi). app.js araç sonucu ya da Hesabım ilk açılırken import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlEkle, htmlYaz, kAd, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast, odakVer } = C;
+const { JOBS, PAY_MD, PAY_URL, S, busy, esc, fmtDT, hataBildir, hataKutu, hataMetni, htmlEkle, htmlYaz, kAd, rwT, linkBtn, mad, mdLine, mdT, renderJob, rpc, saveJobs, setMsg, sk, toast, odakVer } = C;
 // Tur 32 B9: yükleme hatası görünümü → odak. Yalnız kullanıcı etkileşiminden ya da rota değişiminden sonra (navigator.userActivation;
 // ilk soğuk açılışta odak taşınmaz). Odak rota başlığındaysa (#bar-t, rota değişimi) hata başlığına (odakVer kapsayıcıya tabindex=-1 verir);
 // odak kaybolduysa (BODY / yeniden çizimle kopan "Tekrar dene") yeni "Tekrar dene"ye, yoksa başlığa. Kullanıcının odakladığı başka öğe korunur.
@@ -105,7 +105,7 @@ function payBolum() {
 }
 function payRow(x) {
   const acik = !x.paylasim_iptal, u = PAY_URL(x.paylas_id);
-  return `<div class="rw s hs-r"><div class="rw-b"><span class="rw-t">${esc(kAd(x.modul, x.baslik))}</span><span class="rw-m" title="${esc((mad(x.modul) || x.modul) + " · " + fmtDT(x.olusturma))}">${esc(mad(x.modul) || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
+  return `<div class="rw s hs-r"><div class="rw-b">${rwT(x.modul, x.baslik)}<span class="rw-m" title="${esc((mad(x.modul) || x.modul) + " · " + fmtDT(x.olusturma))}">${esc(mad(x.modul) || x.modul)} · ${esc(fmtDT(x.olusturma))}</span></div>
     <div class="rw-a"><span class="pill ${acik ? "ok" : ""}">${acik ? "Açık" : "Kapalı"}</span>${acik ? `<button class="btn btn-g btn-s" type="button" data-copy="${esc(u)}">Linki kopyala</button>${linkBtn(u, "Aç")}<button class="btn btn-d btn-s" type="button" data-pay-kapat="${esc(x.id)}">Paylaşımı kapat</button>` : ""}</div></div>`;
 }
 async function payYukle() {

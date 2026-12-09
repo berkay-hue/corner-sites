@@ -41,7 +41,7 @@ function pageSekans() {
     busy(btn, true, "Başlatılıyor…"); setMsg("m");
     const res = await startAsync("sekans", body, body.company_name);
     if (!res.success) { busy(btn, false); return setMsg("m", "err", esc(res.message) + (res.neden ? ` <a href="#/fiyatlar">Planlar →</a>` : "")); }
-    render();
+    render(); C.isOdak?.(btn); // Tur 37 A15: gönder düğmesi yeniden çizimle silinince odak süren işin başlığına
   };
 }
 
@@ -201,7 +201,7 @@ function sekansSonuc(j) {
   const r = j.res || {}, rep = skData(r), n = rep ? skSteps(rep).length : 0;
   const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`) + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
   // T13 P2: paylaşım tek düğmeyle (aşağıdaki Paylaşım linki bölümü); sonuç satırında ikinci kopyalama düğmesi yok
-  return `${resHead(r.company || mad("sekans"))}
+  return `${resHead(r.company || j.title || mad("sekans"), "", "sekans")}
     <div class="res-b">${kv([["Firma", r.company ? "" : j.title], ["Adım", n || ""]], "ozet")}
     <div class="act res-act">${ac}</div>
     <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;

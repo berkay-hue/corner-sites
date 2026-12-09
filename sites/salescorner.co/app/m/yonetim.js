@@ -22,6 +22,8 @@ const ARA_LOW = new WeakMap();
 const araLow = (o, alanlar) => { let v = ARA_LOW.get(o); if (v === undefined) { v = admLow(alanlar.join(" ")); ARA_LOW.set(o, v); } return v; };
 const kulAra = (r, now) => araLow(r, [r.email, r.ad, r.sirket, r.plan]) + " " + admLow(admDurum(r, now)[0]);
 // T20 P3: e-posta dar sütunda @ sonrasından satıra iner (kaçışlı metne yalnız <wbr> eklenir; alan adı da sığmazsa CSS harf arasından böler)
+// Tur 37 A14: kırılım yalnız @ ve . önünde (kaçıştan SONRA eklenir; esc çıktısında @ ve . yoktur → güvenli); metin/arama değişmez
+const epW = s => esc(s).replace(/([@.])/g, "<wbr>$1");
 // T28 P1: sekme dokunuşu yalnız seçili durumu ve paneli eşzamanlı günceller; içerik bir kare boyandıktan sonra çizilir (INP).
 // Art arda dokunuşta yalnız son sekme çizilir; sekme düğümleri yeniden çizimde korunduğu için odak yerinde kalır.
 let SEKME_T = 0, CIZILI = { tab: "", imza: null };
@@ -130,9 +132,9 @@ async function pageAdmin(kip = false) {
     ${ADM.mailErr ? admHata("E-posta kayıtları yüklenemedi", ADM.mailErr, ADM.mailKod, ADM.mailTekrar) : !ml ? spin : `<div class="res-b">
       <p class="adm-p">Her gün 07:05 UTC'de (10:05 TSİ) deneme planındaki kullanıcılara 1., 7., 12. ve 14. günde birer e-posta gider; aynı e-posta ikinci kez gönderilmez. Hatırlatmalardan çıkan: <b>${fmtN(ml.cikan || 0)}</b></p>
       <h4 class="adm-h4 adm-h4-i">Bugünkü adaylar (${fmtN((ml.aday || []).length)})</h4>
-      ${(ml.aday || []).length ? `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Deneme günü</th></tr></thead><tbody>${ml.aday.map(a => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${esc(a.email)}</td><td data-etiket="E-posta">${esc(turAd(a.tur))}</td><td data-etiket="Deneme günü">${esc(a.gun)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Bugün gönderilecek hatırlatma yok.</p>`}
+      ${(ml.aday || []).length ? `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Deneme günü</th></tr></thead><tbody>${ml.aday.map(a => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${epW(a.email)}</td><td data-etiket="E-posta">${esc(turAd(a.tur))}</td><td data-etiket="Deneme günü">${esc(a.gun)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Bugün gönderilecek hatırlatma yok.</p>`}
       <h4 class="adm-h4">Son gönderimler</h4>
-      ${(ml.log || []).length ? `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Zaman</th></tr></thead><tbody>${ml.log.map(l => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${esc(l.email || "Silinmiş hesap")}${l.plan ? `<br><span class="adm-sub">${esc(l.plan)}</span>` : ""}</td><td data-etiket="E-posta">${esc(turAd(l.tur))}</td><td data-etiket="Durum"><span class="pill ${l.durum === "gonderildi" ? "ok" : "warn"}">${l.durum === "gonderildi" ? "Gönderildi" : "Bekliyor"}</span></td><td class="adm-m adm-nw" data-etiket="Zaman">${fmtDT(l.gonderim)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Henüz gönderilmiş hatırlatma yok.</p>`}
+      ${(ml.log || []).length ? `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Zaman</th></tr></thead><tbody>${ml.log.map(l => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${l.email ? epW(l.email) : "Silinmiş hesap"}${l.plan ? `<br><span class="adm-sub">${esc(l.plan)}</span>` : ""}</td><td data-etiket="E-posta">${esc(turAd(l.tur))}</td><td data-etiket="Durum"><span class="pill ${l.durum === "gonderildi" ? "ok" : "warn"}">${l.durum === "gonderildi" ? "Gönderildi" : "Bekliyor"}</span></td><td class="adm-m adm-nw" data-etiket="Zaman">${fmtDT(l.gonderim)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Henüz gönderilmiş hatırlatma yok.</p>`}
     </div>`}</section>`;
   } else if (ADM.tab === "ilt") {
     const q = admLow(ADM.iq);
@@ -144,7 +146,7 @@ async function pageAdmin(kip = false) {
       const uzun = String(m.mesaj || "").length > 260;
       return `<article class="adm-msg${m.okundu ? "" : " yeni"}"><div class="adm-mh"><div><b>${esc(m.ad || "İsimsiz")}</b>${m.okundu ? "" : ` <span class="pill info">Yeni</span>`}<div class="adm-sub">${fmtDT(m.olusturma)} · ${esc(m.sayfa || "—")}${m.dil === "en" ? " · EN" : ""}</div></div>
         <button class="btn btn-g btn-s" type="button" data-okundu="${esc(m.id)}" data-v="${m.okundu ? "0" : "1"}">${m.okundu ? "Okunmadı yap" : `${ic("check", 16)}Okundu`}</button></div>
-        <div class="adm-mc">${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ""}${tel ? `<a href="tel:${esc(tel)}">${esc(m.telefon)}</a>` : m.telefon ? `<span>${esc(m.telefon)}</span>` : ""}${m.konu ? `<span class="pill">${esc(m.konu)}</span>` : ""}</div>
+        <div class="adm-mc">${m.email ? `<a href="mailto:${esc(m.email)}">${epW(m.email)}</a>` : ""}${tel ? `<a href="tel:${esc(tel)}">${esc(m.telefon)}</a>` : m.telefon ? `<span>${esc(m.telefon)}</span>` : ""}${m.konu ? `<span class="pill">${esc(m.konu)}</span>` : ""}</div>
         ${m.mesaj ? (uzun ? `<details class="adm-mt"><summary>${esc(String(m.mesaj).slice(0, 220))}… <u>devamı</u></summary><p>${esc(m.mesaj)}</p></details>` : `<p class="adm-mt">${esc(m.mesaj)}</p>`) : ""}</article>`;
     });
     if (!ADM.iltErr && ilt && ilt.length && vis.length > PARCA) parca = { sec: "#adm-pan .adm-ilt", liste: vis.slice(PARCA), uret: mesaj };
@@ -163,10 +165,10 @@ async function pageAdmin(kip = false) {
       const ku = Object.entries(r.kullanim || {});
       const top = ku.reduce((a, [, v]) => a + (Number(v) || 0), 0);
       const kuUzun = ku.map(([k, v]) => `${mad(k) || k}\u00a0${v}`).join(", "); // T15 P3: dar ekranda satır "· Mesaj…" diye ayraçla başlamaz; ad ile sayı ayrılmaz
-      const menu = `<details class="menu rmenu"><summary aria-label="${esc(r.ad || r.email)} için işlemler" data-rm="${esc(r.email)}" data-ipucu="İşlemler">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${esc(r.email)}</span>` : `<b>${esc(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span><span>${esc([r.son_giris ? `Son giriş ${fmtDT(r.son_giris)}` : "", `${mad("takip")}: ${r.takip_adet ?? 0}`].filter(Boolean).join(" · "))}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}${r.kapali && r.kapali_neden ? `<span>Kapatma nedeni: ${esc(r.kapali_neden)}</span>` : ""}</div><div class="menu-sep"></div>
+      const menu = `<details class="menu rmenu"><summary aria-label="${esc(r.ad || r.email)} için işlemler" data-rm="${esc(r.email)}" data-ipucu="İşlemler">${ic("dots", 20)}</summary><div class="menu-p"><div class="menu-u">${adSir ? `<b>${esc(adSir)}</b><span>${epW(r.email)}</span>` : `<b>${epW(r.email)}</b>`}<span>${[r.plan ? `${esc(planAd(r))}${r.bitis ? `, bitiş ${fmtD(r.bitis)}` : ""}` : "", r.kayit ? `Kayıt ${fmtD(r.kayit)}` : "", r.son_ip ? `IP ${esc(r.son_ip)}` : ""].filter(Boolean).join(" · ")}</span><span>${esc([r.son_giris ? `Son giriş ${fmtDT(r.son_giris)}` : "", `${mad("takip")}: ${r.takip_adet ?? 0}`].filter(Boolean).join(" · "))}</span>${kuUzun ? `<span>Bu ay: ${esc(kuUzun)}</span>` : ""}${r.kapali && r.kapali_neden ? `<span>Kapatma nedeni: ${esc(r.kapali_neden)}</span>` : ""}</div><div class="menu-sep"></div>
         <button class="mi2" type="button" data-edit="${esc(r.email)}" data-plan="${esc(r.plan || "deneme")}">${ic("card", 16)}Planı düzenle</button>${r.onayli ? "" : `<button class="mi2" type="button" data-rmail="dogrula" data-em="${esc(r.email)}">${ic("mail", 16)}Doğrulama e-postası</button>`}<button class="mi2" type="button" data-rmail="sifre" data-em="${esc(r.email)}">${ic("lock", 16)}Şifre yenileme e-postası</button>${r.admin ? "" : `<div class="menu-sep"></div>${r.kapali ? `<button class="mi2" type="button" data-kac="${esc(r.email)}">${ic("user", 16)}Hesabı aç</button>` : `<button class="mi2 adm-tehlike" type="button" data-kapat="${esc(r.email)}">${ic("x", 16)}Hesabı kapat</button>`}`}</div></details>`;
       // Tur 27: tek satırda … ile kesilebilen hücrelerin tam metni title'da
-      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n" title="${esc(ust || r.email)}">${esc(ust || r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}<span class="adm-e" title="${esc(alt)}">${esc(alt)}</span></div></td>
+      return `<tr${ADM.kapat === r.email ? ' class="adm-on"' : ""}><td class="adm-cu"><div class="adm-u"><span class="adm-n" title="${esc(ust || r.email)}">${epW(ust || r.email)}</span>${r.admin ? `<span class="pill">Admin</span>` : ""}<span class="adm-e" title="${esc(alt)}">${ust ? (sirSatir ? `${esc(sirSatir)} · ` : "") + epW(r.email) : esc(alt)}</span></div></td>
     <td data-l="Durum"><span class="pill ${dc}" title="${esc(dt)}">${esc(dt)}</span></td>
     <td data-l="Plan">${r.plan ? `<span class="chip" title="${esc(planAd(r))}">${esc(planAd(r))}</span>` : "—"}</td>
     <td class="adm-ck" data-l="Kayıt" title="${esc(fmtDk(r.kayit))}">${fmtDk(r.kayit)}</td>
@@ -332,7 +334,11 @@ async function pageAdmin(kip = false) {
     oqf.onsubmit = async e => { e.preventDefault(); ADM.oq = oqf.oq.value.trim().slice(0, 100); ADM.olay = null; ADM.olayErr = ""; pageAdmin(); };
   } else if (ADM.tab === "ilt") {
     keepFocus("iq", v => (ADM.iq = v));
-    const iy = document.getElementById("iy"); if (iy) iy.onchange = () => { ADM.yeni = iy.checked; pageAdmin("yerinde"); sayDuyur(); };
+    // Tur 37 PerfJS P2: "Yalnız okunmamış" kutusu önce boyanır (sekmeSec kalıbı); liste rAF + yield içinde yerinde çizilir (seçim karesinde ayrıştırma/yerleşim yok)
+    const iy = document.getElementById("iy"); if (iy) iy.onchange = () => {
+      ADM.yeni = iy.checked; document.getElementById("adm-pan")?.setAttribute("aria-busy", "true");
+      const tk = SEKME_T; requestAnimationFrame(() => setTimeout(() => { if (tk === SEKME_T && C.route === "admin") { pageAdmin("yerinde"); sayDuyur(); } }, 0));
+    };
     const okunduYap = async b => {
       const id = Number(b.dataset.okundu), v = b.dataset.v === "1";
       const m = (ADM.ilt || []).find(x => Number(x.id) === id); if (!m) return;
@@ -352,7 +358,7 @@ async function pageAdmin(kip = false) {
     };
     // T29 B13: "Plan ata" iletişim kutusu açar (yerel <dialog>, islemDiyalog); kapanınca odak düğmeye döner
     const aform = document.getElementById("aform");
-    if (aform) { aform.onclick = () => islemle("islemDiyalog", planlar); if (!ISLEM) bosta(() => islem().catch(() => {})); } // Tur 36 PJ P3: diyalog modülü boşta önceden yüklenir
+    if (aform) { aform.onclick = () => islemle("islemDiyalog", planlar); } // Tur 37 PerfJS P3: diyalog modülü niyette yüklenir (aşağıda islemNiyet)
     const editYap = x => {
       const det = x.closest("details.menu"); if (det) det.open = false;
       islemle("islemDiyalog", planlar, `summary[data-rm="${CSS.escape(x.dataset.edit)}"]`, { e: x.dataset.edit, p: x.dataset.plan });
@@ -380,18 +386,36 @@ async function pageAdmin(kip = false) {
   if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle || olayYukle) {
     await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : (erkenAl("app_planlar") || loadPlanlar()), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
     if (C.route === "admin") pageAdmin("yerinde");
-  }
+  } else if (!yerinde && !kismi) arkaTazele();
+}
+// Tur 37 PerfJS P5: rota yeniden açılışı — bellekteki liste (yalnız modül belleği; storage yok) hemen çizilir; 60 sn'den eskiyse iki liste
+// arka planda paralel tazelenir. Yalnız başarıda değiştirilir (hata eski listeyi silmez); kullanıcı yazdıysa, menü/diyalog açıksa ya da odak
+// paneldeyse yeniden çizilmez (yeni veri sonraki çizimde görünür). Çıkışta sifirla() ADM'yi değiştirir: geç gelen yanıt atılır.
+let TAZELENIYOR = false;
+function arkaTazele() {
+  if (TAZELENIYOR || !ADM.rows || !ADM.ilt || Date.now() - (ADM.t || 0) < 60000) return;
+  TAZELENIYOR = true; const a = ADM, y = C.yaziSay;
+  Promise.all([rpc("app_admin_liste"), rpc("app_admin_iletisim")]).then(([r, i]) => {
+    if (ADM !== a) return;
+    ADM.rows = r || []; ADM.ilt = i || []; ADM.t = Date.now();
+    const pan = document.getElementById("adm-pan");
+    if (C.route === "admin" && C.yaziSay === y && pan && !pan.contains(document.activeElement) && !pan.querySelector("details[open]") && !document.querySelector("dialog[open]")) pageAdmin("yerinde");
+  }, () => {}).finally(() => { TAZELENIYOR = false; });
 }
 // T29 B13: "Plan ata" ve "Kullanıcıya e-posta gönder" formları yerel <dialog> + showModal (kapatDiyalog kalıbı): odak kutuda kalır,
 // arka plan inert, Esc tarayıcıdan. Kutu sayfanın dışında (body'de) durur: liste geç gelip sayfa yeniden çizilse de kutu ve odağı yerinde kalır.
 // İlk odak e-posta alanında (Tur 30 B7). Kapanınca (Esc, Vazgeç, perde, başarılı atama) odak tetikleyiciye döner: başlıktaki "Plan ata" (#aform; düğüm kabukta sabit)
 // ya da "Planı düzenle" ile açıldıysa satırın İşlemler düğmesi. Başarılı atamadan sonra liste yeniden çizileceği için odak her zaman #aform'a gider.
 // Tur 36 PJ P3: nadir yollar (Plan ata / e-posta diyaloğu, hesap kapatma onayı, elle e-posta, CSV) m/yonetim-islem.js'te. İlk gerektiğinde ya da
-// kullanıcılar sekmesi çizildikten sonra boşta yüklenir; adres bu dosyanın ?v'siyle (MOD_V) aynı. Yükleme düşerse hata bildirimi çıkar, sonraki dokunuşta yeniden denenir.
+// niyette (T37 P3: üzerine gelme/odak/dokunma) yüklenir; adres bu dosyanın ?v'siyle (MOD_V) aynı. Yükleme düşerse hata bildirimi çıkar, sonraki dokunuşta yeniden denenir.
 let ISLEM = null;
 const islem = () => ISLEM ||= import(new URL("./yonetim-islem.js" + (new URL(import.meta.url).searchParams.get("v") ? "?v=" + encodeURIComponent(new URL(import.meta.url).searchParams.get("v")) : ""), import.meta.url))
   .then(m => m.default(C, { adm: () => ADM, admDurum, admLow, formDurum, hkod, kodSatir, loadAdm, pageAdmin })).catch(e => { ISLEM = null; throw e; });
 const islemle = (ad, ...a) => islem().then(m => m[ad](...a), err => { hataBildir(err); });
+// Tur 37 PerfJS P3: modül açılışta/boşta değil, ilk niyette yüklenir — İşlemler (⋯), Plan ata ya da CSV üzerine gelince, odaklanınca ya da dokununca.
+// Tıklama anında modül çoğunlukla hazırdır; değilse islemle bekler (davranış aynı). Dinleyici modül başına bir kez, yakalama evresinde, pasif.
+const islemNiyet = e => { if (!ISLEM && e.target.closest?.("summary[data-rm], #aform, #acsv")) islem().catch(() => {}); };
+for (const t of ["pointerover", "focusin", "touchstart"]) document.addEventListener(t, islemNiyet, { capture: true, passive: true });
 function formDurum(ac) {
   ADM.form = ac;
   const b = document.getElementById("aform"); if (!b) return;
@@ -421,7 +445,7 @@ async function loadOlay() {
   ADM.olayYuk = false;
 }
 async function loadAdm() {
-  try { ADM.rows = (await (erkenAl("app_admin_liste") || rpc("app_admin_liste"))) || []; /* Tur 33 A: açılışta app_ben ile paralel başlamış söz */ ADM.err = ""; }
+  try { ADM.rows = (await (erkenAl("app_admin_liste") || rpc("app_admin_liste"))) || []; /* Tur 33 A: açılışta app_ben ile paralel başlamış söz */ ADM.err = ""; ADM.t = Date.now(); }
   catch (e) { const h = okumaHata(e); ADM.err = h.t; ADM.errKod = h.kod; ADM.errTekrar = h.tekrar; }
 }
 async function loadIlt() {
