@@ -1,5 +1,6 @@
 /* Stüdyo · Video "Yayınla / Paylaş" kartı (09.12). Yalnız /video ve /en/video: studyo-kurgu.js'in köprüsünü (S.kurguKopru)
-   okur, taslak varken önizleme + eylem satırının hemen altına kart kurar (taslak yokken .kr yok, kart da yok).
+   okur, taslak varken düzenleme panelinin sonuna (Gönderi açıklaması'nın altı, alt araç çubuğunun hemen üstü) kart kurar
+   (taslak yokken .kr yok, kart da yok). Alt çubuktaki "Yayınla / Paylaş" (#sb-yayin) kart kurulunca görünür, karta götürür.
    Akış: video tarayıcıda üretilir (M.exportVideo, LinkedIn'e ekle ile aynı yol) → POST /publish/media (ham video) →
    her kanal için iş açılır (POST /publish/jobs) → onaya gönderilir (submit) → seçilen saate onaylanır (approve).
    Yedek yol: medya yükleme kapalıysa (media_upload:false ya da 503 not_ready) video indirilir, medyasız taslak eklenir
@@ -123,23 +124,36 @@ var ttP=null;
 function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(function(y){if(!(y.data&&y.data.ok))ttP=null;return y});return ttP}
 
 var sayac=0,ackEsitle=null;
+/* 09.12 ("nerede?"): kart koyu önizleme sütunu yerine açık düzenleme panelinin sonunda; .kr yenilenince kart onunla gider,
+   yeni .kr gelince (kok childList) yeniden kurulur. Çubuk düğmesi yalnız kart varken görünür. */
+var acB=d.getElementById('sb-yayin');
+function kartBul(){var p=c.R&&c.R.kr&&c.R.kr.isConnected?c.R.kr.querySelector('.kr-panel'):null;return p?{p:p,k:p.querySelector('.kr-yayin')}:null}
+function dugmeYaz(){if(acB)acB.hidden=!(kartBul()||{}).k}
 function kur(){
-  var st=c.st,R=c.R;
-  if(!st||!c.M||!R||!R.eylem||!R.sahneK||!R.eylem.isConnected)return;
-  if(R.sahneK.querySelector('.kr-yayin'))return;
-  kartKur(R);
+  var st=c.st,b=kartBul();
+  if(st&&c.M&&b&&!b.k)kartKur(b.p);
+  dugmeYaz();
 }
+function karta(){
+  var b=kartBul();if(!b||!b.k)return;
+  var az=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  b.k.scrollIntoView({behavior:az?'auto':'smooth',block:'start'});
+  var h=b.k.querySelector('.kr-yy-baslik');if(h)h.focus({preventScroll:true});
+  b.k.classList.remove('kr-yy-vurgu');void b.k.offsetWidth;b.k.classList.add('kr-yy-vurgu');
+}
+if(acB)acB.addEventListener('click',karta);
 
-function kartKur(R){
+function kartKur(pn){
   var n=++sayac,on='kr-yy'+n+'-';
-  var k=el('section','kr-yayin');k.setAttribute('aria-labelledby',on+'h');
-  var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';k.appendChild(h);
+  var k=el('section','kr-yayin');k.id='kr-yayin';k.setAttribute('aria-labelledby',on+'h');
+  var ust=el('div','kr-yy-ust');var rozet=el('span','kr-yy-rozet');rozet.appendChild(c.ikon('yukle'));ust.appendChild(rozet);
+  var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;ust.appendChild(h);k.appendChild(ust);
   k.appendChild(el('p','ipucu kr-yy-giris',T('Videoyu üret, yükle ve seçtiğin kanallarda seçtiğin saatte paylaşılmak üzere yayın kuyruğuna al.','Render the video, upload it and queue it to be posted on the channels you pick, at the time you pick.')));
   var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));k.appendChild(bekleP);
   var form=el('div','kr-yy-form');form.hidden=true;k.appendChild(form);
   var hata=el('p','alan-hata kr-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;
   var cikti=el('div','not kr-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;
-  R.eylem.parentNode.insertBefore(k,R.eylem.nextSibling);
+  pn.appendChild(k);
 
   var ui={kanal:{},ilk:null},liste=null,is=false,ackElle=false,ttMax=0;
 

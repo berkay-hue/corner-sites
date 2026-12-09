@@ -1732,3 +1732,11 @@ Hata eşlemesi: `plan_required` → /fiyatlar#pl-pro (EN /en/pricing#pl-pro); `n
 | lint (uygulama) | 25 hata / 2 uyarı / 17 izin (taban ile aynı, yeni bulgu yok) |
 | kontrast | 0 AA ihlali / 1200 çift |
 | headless (127.0.0.1:8813, sahte API) | /video + /en/video: kart eylem satırının altında, 3 çip, açıklama eşitlendi, TikTok bölümü + rıza, Planla, Hikâye notu, boş gönderim hatası; 2100 px'te ızgara satır 3; konsol hatası yok |
+
+### Görünürlük + düğme düzeni (09.12, 2. tur)
+
+Kullanıcı kartı bulamadı (oynatıcının altında, koyu sütunun dibindeydi). Kart artık açık düzenleme panelinin sonunda (akordeonların altında, `#kr-yayin`), üst kenarı amber şerit, başında amber rozetli başlık. Alt çubuk oynatıcının üstünde yüzen hap değil, tam genişlik yapışkan araç şeridi: kopyala düğmeleri ikincil (çizgi), sağda ana eylem "Yayınla / Paylaş" (`#sb-yayin`, kart yokken gizli). Düğme karta kaydırır, başlığa odaklanır, kartı 1,4 sn amber halkayla vurgular (azaltılmış harekette yok). Dar ekranda çubuk akışta; ana eylem tam genişlik üstte, kopyala düğmeleri yan yana. Varlıklar: `studyo-kurgu-yayin.js?v=f2`, `studyo-video.css?v=f16`.
+
+| TR | EN |
+|---|---|
+| Yayınla / Paylaş (alt çubuk düğmesi, karta götürür) | Publish / Share (bar button, jumps to the card) |
