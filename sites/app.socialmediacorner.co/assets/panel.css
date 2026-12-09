@@ -4,18 +4,7 @@
 /* Kit 1.3 :where(html) kökü 14 px yapar; Stüdyo ölçüleri rem ile yazıldı, kök tarayıcı varsayılanında (16 px) kalır. */
 html{font-size:100%}
 
-/* Tarayıcı çubuğu (theme-color) = üst çubuk = çalışma yüzeyi; tema-boot getComputedStyle ile okur. */
-:root{--ck-ust-bg:var(--surface)}
-
-/* Faz 5 B-2: boyut tokenları (varsayılan = bugünkü ölçü) + yoğunluk kipi (html[data-yogunluk="sik"], theme.js).
-   tokens.css yerine burada: kit geçişinde (ENTEGRASYON §3 adım 4) eski token blokları silinir, bunlar kalmalı. */
-:root{
-  --avatar-k:28px;--avatar:32px;--cip-y:40px;--cip-y-b:56px;--onizleme-min:520px;--isaret-k:22px;--kutu-k:18px;--kutu:20px;--metin-alani-min:96px;--dokum-sutun:112px;
-  --s-px15:15px;--s-px22:22px;--s-px26:26px;--s-px30:30px;--s-px34:34px;--s-px38:38px;--s-px60:60px;--s-px76:76px;--s-px88:88px;--s-px96:96px;--s-px100:100px;--s-px118:118px;--s-px120:120px;--s-px128:128px;--s-px132:132px;--s-px140:140px;--s-px150:150px;--s-px160:160px;--s-px168:168px;--s-px180:180px;--s-px190:190px;--s-px200:200px;--s-px220:220px;--s-px222:222px;--s-px240:240px;--s-px256:256px;--s-px260:260px;--s-px280:280px;--s-px300:300px;--s-px320:320px;--s-px360:360px;--s-px380:380px;--s-px400:400px;--s-px420:420px;--s-px440:440px;--s-px460:460px;--s-px520:520px;--s-px555:555px;--s-px560:560px;--s-px620:620px;--s-px720:720px;--s-px760:760px;--s-px900:900px;--s-px960:960px;--s-px1240:1240px;--s-px1640:1640px;
-  --yg-satir:var(--satir);--yg-th:32px;--yg-td:32px;--yg-rw:auto;--yg-ara:var(--s2);--yg-kart:var(--s3);
-}
-:root[data-yogunluk="sik"]{--yg-satir:32px;--yg-th:32px;--yg-td:32px;--yg-rw:40px;--yg-ara:var(--s1);--yg-kart:var(--s2)}
-@media (pointer:coarse){:root,:root[data-yogunluk="sik"]{--yg-satir:var(--dokunma-satir,var(--dokunma));--yg-rw:var(--dokunma-satir,var(--dokunma));--yg-th:var(--dokunma);--yg-td:var(--dokunma)}}
+/* Kök token blokları (--ck-ust-bg, boyut tokenları, --yg-* yoğunluk) kit/alias/alias-smc.css sonuna taşındı (onay 09.12 #14). */
 
 /* ---- Logo: açık/koyu tam logo + ≤400 px'te yalnız işaret ---- */
 .lg{display:inline-flex;align-items:center;flex:none;line-height:0}
@@ -209,9 +198,10 @@ dialog.pal[open]{display:flex}
 dialog.pal::backdrop{background:var(--ortu,var(--renk-panel-ortu))}
 .pal-ara{display:flex;flex:none;align-items:center;gap:var(--s2b);padding:0 var(--s4);border-bottom:1px solid var(--line)}
 .pal-ara .ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
-.pal-q{flex:1;min-width:0;height:56px;margin:0;padding:0;border:0;background:transparent;color:var(--ink);font:var(--t-14-o);outline:0;-webkit-appearance:none;appearance:none} /* lint-izin: odak halkası kapsayıcıda (.pal-ara:focus-within inset gölge) */
+.pal-q{flex:1;min-width:0;height:44px;margin:var(--s1b) 0;padding:0 var(--s1);border:0;border-radius:var(--ck-r-md);background:transparent;color:var(--ink);font:var(--t-14-o);-webkit-appearance:none;appearance:none}
 .pal-q::placeholder{color:var(--ink3);opacity:1}
-.pal-ara:focus-within{box-shadow:inset 0 -2px 0 var(--focus)}
+/* onay 09.12 (E2): arama kutusunun kendi halkası — ortak odak deseni; içe çizilir, dialog overflow:hidden kesmez */
+.pal-q:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(-1 * var(--odak-kalin))}
 .pal-ls{flex:1 1 auto;min-height:0;margin:0;padding:var(--s1) var(--s1) var(--s2);overflow:auto;overscroll-behavior:contain;list-style:none}
 .pal-ls[hidden],.pal-bos[hidden],.pal-hata[hidden]{display:none}
 .pal-g{margin:0;padding:0}

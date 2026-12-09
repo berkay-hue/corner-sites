@@ -32,7 +32,7 @@
 .st-icerik .sa-bos h2{font:var(--f-ust);letter-spacing:var(--ls-ust);text-transform:uppercase;color:var(--ink3)}
 .sa-ornekler{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1b)}
 .sa-ornekler-ad{margin-right:var(--s0);font:var(--t-12);color:var(--ink3)}
-.sa-ornek{display:inline-flex;align-items:center;gap:var(--s1b);min-height:var(--kontrol-k);max-width:100%;padding:0 var(--s2b);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);cursor:pointer;overflow-wrap:anywhere;transition:background var(--sure-hizli,120ms) var(--egri),border-color var(--sure-hizli,120ms) var(--egri),color var(--sure-hizli,120ms) var(--egri)}
+.sa-ornek{display:inline-flex;align-items:center;gap:var(--s1b);min-height:var(--kontrol-k);max-width:100%;padding:0 var(--s2b);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--w-500) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);cursor:pointer;overflow-wrap:anywhere;transition:background var(--sure-hizli) var(--egri),border-color var(--sure-hizli) var(--egri),color var(--sure-hizli) var(--egri)}
 .sa-ornek:active{transform:translateY(var(--basili-kay,1px))} /* Faz 12 C5: basılı geri bildirim */
 @media (hover:hover) and (pointer:fine){.sa-ornek:hover{border-color:var(--edge);background:var(--yuzey-hover);color:var(--ink)}}
 .sa-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-color:var(--focus)}

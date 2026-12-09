@@ -25,7 +25,7 @@
   function el(ad,sinif,metin){var e=d.createElement(ad);if(sinif)e.className=sinif;if(metin!=null)e.textContent=metin;return e}
 
   var cssLink=d.querySelector('link[rel="stylesheet"][href^="/assets/panel.css"]'),cssEklendi=false;
-  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f17';d.head.appendChild(cssLink);cssEklendi=true}
+  if(!cssLink&&d.head){cssLink=el('link');cssLink.rel='stylesheet';cssLink.href='/assets/panel.css?v=f18';d.head.appendChild(cssLink);cssEklendi=true}
 
   function favicon(){
     if(d.querySelector('link[rel~="icon"][href="/assets/favicon.svg"]'))return;
@@ -262,26 +262,29 @@
 
   function boy(){if(!bar||bar.hidden||r.classList.contains('pn-cekmece'))return;var v=Math.ceil(bar.getBoundingClientRect().height);if(v===sonH)return;sonH=v;if(bosluk)bosluk.style.setProperty('--ckb-h',v+'px');r.style.setProperty('--cerez-h',v+'px')}
   function sekmeSinif(){if(bar&&d.querySelector('.st-sekme'))bar.classList.add('ckb-sekme')}
+  /* LCP: bant artık sayfada statik HTML (body sonu, [data-ckb-statik], CSS ile gizli); barYap yalnız statik bant yoksa yedek */
   function barYap(){
     bar=el('section','ckb');bar.hidden=true;
     bar.setAttribute('aria-label',CT.label);
     sekmeSinif();
     var p=el('p','ckb-metin'),a=el('a',null,CT.link);a.href=CT.href;
     p.appendChild(d.createTextNode(CT.pre));p.appendChild(a);p.appendChild(d.createTextNode(CT.post));
-    simdi=el('p','ckb-simdi');simdi.hidden=true;
+    var s=el('p','ckb-simdi');s.hidden=true;
     var btns=el('div','ckb-dugmeler');
-    function mk(txt,cls,val){
-      var b=el('button','ckb-btn '+cls,txt);b.type='button';b.setAttribute('data-ck-perf-disla','');
-      b.addEventListener('click',function(){ckYaz(val);gizle(true)});
-      return b;
-    }
-    btns.appendChild(mk(CT.yes,'ckb-birincil','ess'));
-    var ic=el('div','ckb-ic');ic.appendChild(p);ic.appendChild(simdi);
+    var b=el('button','ckb-btn ckb-birincil',CT.yes);b.type='button';b.setAttribute('data-ck-perf-disla','');
+    btns.appendChild(b);
+    var ic=el('div','ckb-ic');ic.appendChild(p);ic.appendChild(s);
     bar.appendChild(ic);bar.appendChild(btns);
+    d.body.appendChild(bar);
+    barBagla();
+  }
+  function barBagla(){
+    simdi=bar.querySelector('.ckb-simdi');
+    var b=bar.querySelector('.ckb-birincil');
+    if(b)b.addEventListener('click',function(){ckYaz('ess');gizle(true)});
     bar.addEventListener('keydown',function(e){
       if(e.key==='Escape'&&!e.defaultPrevented&&ckAl()){e.preventDefault();gizle(true)}
     });
-    d.body.appendChild(bar);
     if(window.ResizeObserver)new ResizeObserver(boy).observe(bar);else window.addEventListener('resize',boy);
 
     d.addEventListener('focusin',function(e){
@@ -295,7 +298,7 @@
   }
   function goster(odak,kaynak){
     if(!bar){if(!d.body)return;barYap()}
-    simdi.hidden=true;
+    if(simdi)simdi.hidden=true;
     bar.hidden=false;if(bosluk)bosluk.hidden=false;r.classList.add('ckb-acik');boy();
     donus=kaynak||null;
     if(odak){var f=bar.querySelector('.ckb-birincil');if(f)f.focus()}
@@ -303,7 +306,7 @@
   function gizle(odakGeri){
     if(!bar||bar.hidden)return;
     var icerde=bar.contains(d.activeElement);
-    bar.hidden=true;if(bosluk)bosluk.hidden=true;r.classList.remove('ckb-acik');r.style.removeProperty('--cerez-h');sonH=-1;
+    bar.hidden=true;if(bosluk)bosluk.hidden=true;r.classList.remove('ckb-acik','ckb-ilk');r.style.removeProperty('--cerez-h');sonH=-1;
     if(odakGeri&&icerde&&donus&&d.contains(donus))donus.focus();
     donus=null;
   }
@@ -316,21 +319,27 @@
   function stilHazir(f){
     var l=d.querySelector('link[rel="stylesheet"][href^="/assets/boot.css"]');
     if(l&&l.sheet){f();return}
-    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f2';(d.head||r).appendChild(l)}
+    if(!l){l=el('link');l.rel='stylesheet';l.href='/assets/boot.css?v=f3';(d.head||r).appendChild(l)}
     var bir=false,g=function(){if(!bir){bir=true;f()}};
     l.addEventListener('load',g);l.addEventListener('error',g);
   }
   function cerez(){
 
     if(ckBasla||!d.body)return;
+    var s=d.querySelector('.ckb');
+    if(s&&!s.hasAttribute('data-ckb-statik')){ckBasla=true;ckBaska=true;return}
+    /* statik bant henüz tam ayrıştırılmadı (async betik erken koştu): DOMContentLoaded'da cerezDcl yeniden çağırır */
+    if(d.readyState==='loading'&&!(s&&s.querySelector('.ckb-btn')))return;
     ckBasla=true;
-    if(d.querySelector('.ckb')){ckBaska=true;return}
-    var v=ckAl();
-    if(v!=='all'&&v!=='ess')stilHazir(function(){goster(false)});
+    var v=ckAl(),yok=v!=='all'&&v!=='ess';
+    /* statik bant hidden özniteliksiz gelir (kit :where([hidden]) !important ilk karede gösterilmesini engeller); boot.css .ckb-hazir olmadan yalnız html.ckb-ilk iken gösterir. Devralınca tercih varsa hidden, sonra .ckb-hazir */
+    if(s){bar=s;if(!yok)s.hidden=true;s.classList.add('ckb-hazir');bosluk=d.querySelector('.ckb-bosluk');sekmeSinif();barBagla()}
+    if(yok)stilHazir(function(){goster(false)});else r.classList.remove('ckb-ilk');
   }
   function cerezDcl(){
     cerez();
     if(!d.body||ckBaska)return;
+    if(bar)sekmeSinif();
     if(!bosluk){
       bosluk=el('div','ckb-bosluk');bosluk.setAttribute('aria-hidden','true');bosluk.hidden=!bar||bar.hidden;
       d.body.appendChild(bosluk);

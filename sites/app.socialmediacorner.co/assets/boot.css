@@ -30,6 +30,9 @@
 :where(html.ckb-acik){scroll-padding-bottom:calc(var(--cerez-h,0px) + var(--s2))}
 /* hamburger çekmecesi açıkken bant gizlenir (perde/ray ile çakışmaz, odak tuzağına girmez) */
 html.pn-cekmece .ckb{display:none}
+/* LCP: statik bant (body sonu, [data-ckb-statik]) hidden özniteliksiz gelir: kit :where([hidden]) !important onu ilk karede çizdirmez. panel.js devralıp .ckb-hazir koyana dek CSS gizler; tercih yoksa theme.js html.ckb-ilk koyar ve bant ilk karede çizilir (yalnız ekran) */
+.ckb[data-ckb-statik]:not(.ckb-hazir){display:none}
+@media screen{html.ckb-ilk:not(.pn-cekmece) .ckb[data-ckb-statik]:not(.ckb-hazir){display:flex}}
 /* alt bilgideki "Çerez tercihleri" düğmesi: yanındaki bağlantılar gibi görünür */
 .ckb-ac{appearance:none;display:inline-flex;align-items:center;min-height:var(--hedef);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ckb-ac:hover{color:var(--accent-strong)}

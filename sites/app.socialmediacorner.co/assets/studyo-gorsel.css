@@ -77,8 +77,8 @@ body[data-studyo=gorsel] main#icerik #d-bos>.st-ornekler{order:3;width:100%;max-
 body[data-studyo=gorsel] main#icerik #d-bos>.kr-ornek{order:4;position:relative;isolation:isolate;align-self:center;width:100%;max-width:220px;margin-top:var(--s3);gap:var(--s2b)}
 body[data-studyo=gorsel] main#icerik #d-bos:has(>.kr-ornek)>.st-simge{display:none}
 body[data-studyo=gorsel] #d-bos .st-ornekler-ad{font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--sayi);letter-spacing:var(--ls-p06);text-transform:uppercase;color:var(--ink3)}
-body[data-studyo=gorsel] #d-bos .st-ornek{min-height:36px;padding:var(--s1b) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);transition:border-color var(--sure-hizli,.12s) var(--egri,ease),background var(--sure-hizli,.12s) var(--egri,ease)}
-body[data-studyo=gorsel] #d-bos .st-ornek::after{content:"";flex:none;width:6px;height:6px;margin-right:var(--s0);border:solid var(--ink3);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);opacity:.45;transition:opacity var(--sure-hizli,.12s) var(--egri,ease),transform var(--sure-hizli,.12s) var(--egri,ease)}
+body[data-studyo=gorsel] #d-bos .st-ornek{min-height:36px;padding:var(--s1b) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);transition:border-color var(--sure-hizli) var(--egri,ease),background var(--sure-hizli) var(--egri,ease)}
+body[data-studyo=gorsel] #d-bos .st-ornek::after{content:"";flex:none;width:6px;height:6px;margin-right:var(--s0);border:solid var(--ink3);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);opacity:.45;transition:opacity var(--sure-hizli) var(--egri,ease),transform var(--sure-hizli) var(--egri,ease)}
 body[data-studyo=gorsel] #d-bos .st-ornek:hover{border-color:var(--cizgi-guclu);background:var(--surface)}
 body[data-studyo=gorsel] #d-bos .st-ornek:hover::after{opacity:1;transform:translateX(2px) rotate(45deg)}
 @media (max-width:768px),(pointer:coarse){

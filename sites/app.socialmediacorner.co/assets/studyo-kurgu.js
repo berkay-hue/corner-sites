@@ -290,7 +290,10 @@ function kur(det){
     pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),genis));
     pn.appendChild(grup('sahne',T('Slaytlar','Slides'),sahnelerKur(),genis));
   }
-  var ac=aciklamaKur(arac);pn.appendChild(grup('aciklama',T('Gönderi açıklaması','Post caption'),ac,false));
+  /* onay 09.12 (E2): videoda kopyala araçları kapalı "Gönderi açıklaması" details'ine girmez; #studyo-medya'nın doğrudan çocuğu kalır
+     (masaüstünde studyo-video.css yüzen çubuğu, dar ekranda panelin altında) — klavye ve fareyle tek adımda ulaşılır */
+  if(VID&&arac){arac.classList.remove('kr-arac');if(arac.parentNode!==kok)kok.appendChild(arac)}
+  var ac=aciklamaKur(VID?null:arac);pn.appendChild(grup('aciklama',T('Gönderi açıklaması','Post caption'),ac,false));
 
   var yer=kok.querySelector('.st-motor-yer');if(yer)yer.hidden=true;
   kok.insertBefore(kr,kok.firstChild);

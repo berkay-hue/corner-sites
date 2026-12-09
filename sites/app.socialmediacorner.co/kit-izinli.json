@@ -1,8 +1,26 @@
 {
-  "aciklama": "SMC Stüdyo: lint.mjs --uygulama --izinli için dış alan adları (alt alan adları dahil). Gerçek uçlar: kendi alan adlarımız, Corner şirket siteleri, Pexels medya, LinkedIn/TikTok bağlantıları. Yer tutucular: kullanıcıya örnek olarak gösterilen girdi ipuçları (istek yapılmaz).",
+  "aciklama": "SMC Stüdyo: lint.mjs --uygulama --izinli için dış alan adları (alt alan adları dahil). Gerçek uçlar: kendi alan adlarımız, Corner şirket siteleri, Pexels medya, LinkedIn/TikTok bağlantıları, Cloudflare Turnstile. Yer tutucular: kullanıcıya örnek olarak gösterilen girdi ipuçları (istek yapılmaz). lint.mjs yalnız 'alanlar'ı okur; 'istisnalar' onaylı kural istisnalarının gerekçe kaydıdır.",
   "alanlar": [
     "socialmediacorner.co", "cornergroup.co", "saascorner.co", "salescorner.co", "crmcorner.co", "brandcorner.co",
     "pexels.com", "linkedin.com", "tiktok.com",
+    "challenges.cloudflare.com",
     "ornek.com", "example.com", "pages.dev", "myideasoft.com", "webflow.io", "wordpress.com"
+  ],
+  "istisnalar": [
+    {
+      "ad": "Turnstile",
+      "kurallar": ["dinamik-betik", "dis-istek"],
+      "dosyalar": ["assets/hesap-giris.js", "assets/smc-app.js", "assets/studyo-kabuk.js"],
+      "gerekce": "Cloudflare Turnstile bot doğrulaması yalnız Cloudflare'in kendi betiğiyle (challenges.cloudflare.com/turnstile/v0/api.js, explicit render) çalışır; kendi sunucumuzda barındırılamaz. _headers CSP'si zaten izinli: script-src ve frame-src https://challenges.cloudflare.com. CSP gevşetilmedi.",
+      "uygulama": "Adres TS_BETIK sabitinde; createElement('script') satırında lint-izin yorumu; alan adı 'alanlar'da.",
+      "onay": "09.12"
+    },
+    {
+      "ad": "Manrope",
+      "kurallar": ["aile (sayfa-denetim: yazı ailesi kit dışı; kit aileleri Inter + ui-monospace)"],
+      "dosyalar": ["assets/tokens.css", "assets/fonts/manrope-latin.woff2", "assets/fonts/manrope-latin-ext.woff2"],
+      "gerekce": "SMC marka yazı tipi Manrope; kendi sunucumuzda (font-src 'self'), dış istek yok. Türkçe ğ/ş/İ latin-ext alt kümesinde olduğundan TR sayfalarında latin-ext de önyüklenir.",
+      "onay": "09.12"
+    }
   ]
 }

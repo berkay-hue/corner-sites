@@ -662,9 +662,11 @@ function olay(kind,src){if(!D.acik||!prov.olay)return;try{prov.olay(kind,src).th
 /* Turnstile: sitekey doluysa explicit render (araç açık görülünce ya da ilk üretimde); boşsa hiç yüklenmez ve ts:'' gider.
    Sunucu GEN_ENABLED=1'de her üretimi doğrular; sitekey boşken açılırsa üretim 'bot' döner, sitekey açılıştan önce girilmeli. */
 var tsId=null,tsTok='',tsBek=[],tsYuklendi=false;
+/* Turnstile betik adresi tek yerde; alan adı kit-izinli.json alanlar'da (onay 09.12) */
+var TS_BETIK='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=';
 function tsYukle(){if(!TS||ORNEK||tsYuklendi||!$('#turnstile'))return;tsYuklendi=true;
   window.smcTurnstile=function(){try{tsId=turnstile.render('#turnstile',{sitekey:TS,appearance:'interaction-only',size:'flexible',language:dilAl(),callback:function(t){tsTok=t;tsBek.splice(0).forEach(function(f){f(t)})},'expired-callback':function(){tsTok=''},'error-callback':function(){tsTok='';tsBek.splice(0).forEach(function(f){f('')})}})}catch(e){}};
-  var s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=smcTurnstile';s.async=true;s.defer=true;d.head.appendChild(s)}
+  var s=d.createElement('script');s.src=TS_BETIK+'smcTurnstile';s.async=true;s.defer=true;d.head.appendChild(s)} /* lint-izin: Turnstile, Cloudflare'in kendi betiği; CSP script-src'de izinli, kural istisnası kit-izinli.json'da (onay 09.12) */
 function tsAl(){if(!TS||ORNEK)return Promise.resolve('');tsYukle();if(tsTok){var t=tsTok;tsTok='';return Promise.resolve(t)}return new Promise(function(ok){var bitti=false;function f(t){if(bitti)return;bitti=true;tsTok='';ok(t||'')}tsBek.push(f);setTimeout(function(){f('')},10000)})}
 function tsSifirla(){tsTok='';if(tsId!=null&&window.turnstile)try{turnstile.reset(tsId)}catch(e){}}
 function yenMetin(){var g='gece yarısı (İstanbul saati)';if(!D.reset)return ORNEK?YEN:g;var dk=Math.max(1,Math.round((Date.parse(D.reset)-Date.now())/6e4));if(!isFinite(dk))return g;return g+', yaklaşık '+Math.floor(dk/60)+' sa '+(dk%60)+' dk sonra'}

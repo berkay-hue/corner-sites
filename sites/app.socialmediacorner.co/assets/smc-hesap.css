@@ -19,6 +19,8 @@ body[data-sayfa="gecmis"] .st-icerik .kol{max-width:var(--st-icerik-orta)}
 
 /* başlığın sağı: saklama notu (dışa aktarma artık yalnız Ayarlar > Veriler; S12) */
 body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.saklama{grid-column:2;grid-row:1/span 2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--s2) var(--s3);max-width:none;margin:0;color:var(--ink3);font:var(--t-12)}
+/* onay 09.12 (madde 8): Genel bakış birincil eylemi — başlık alanının sağında, iki satıra yaslı; dar ekranda başlığın altında */
+body[data-sayfa="genel"] .st-icerik .ekran-bas>.gb-yeni{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end}
 
 /* araç çubuğu: arama + tür şeridi + sonuç sayısı */
 body[data-sayfa="gecmis"] .st-icerik .suzgec{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-height:var(--dokunma);margin:0 0 var(--s3);padding:var(--s-px5) 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none}
@@ -87,6 +89,8 @@ body[data-sayfa="gecmis"] .st-icerik .daha .ince{color:var(--ink3);font-size:var
 
 @media (max-width:768px){
   body[data-sayfa="gecmis"] .st-icerik .ekran-bas{grid-template-columns:minmax(0,1fr)}
+  body[data-sayfa="genel"] .st-icerik .ekran-bas{grid-template-columns:minmax(0,1fr)}
+  body[data-sayfa="genel"] .st-icerik .ekran-bas>.gb-yeni{grid-column:1;grid-row:auto;justify-self:start;margin-top:var(--s2)}
   body[data-sayfa="gecmis"] .st-icerik .ekran-bas>.saklama{grid-column:1;grid-row:auto;justify-content:flex-start;margin-top:var(--s2)}
   body[data-sayfa="gecmis"] .st-icerik .suzgec{padding:var(--s2) 0}
   body[data-sayfa="gecmis"] .st-icerik .suzgec .alan-k{flex:1 1 100%}

@@ -1,5 +1,5 @@
 /* Faz 5 A-2: komut paleti (Ctrl/⌘K, "/"). Faz 11: ust-hesap.js boşta yalnız önceden alır (prefetch), ilk açılışta yükler
-   (ckModulAl('palet.js','f14')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
+   (ckModulAl('palet.js','f15')); kısayol dinleyicisi orada hemen kurulur, palet yüklenmeden basılırsa window.smcPaletBekle
    (açan öğe) bırakılır, burada yüklenince açılır. Faz 11: bu dosya yalnız KABUK (dialog, arama, liste, klavye); sayfa/eylem
    verisi ve puanlama palet-veri.js'te (ckModulAl('palet-veri.js','f2')), kabuk açılınca gelir. Veri gelene dek liste
    aria-busy + "Yükleniyor…"; gelmezse "Bu bölüm yüklenemedi. (Kod: module_load)" + "Tekrar dene" (window.ckModulHata).
@@ -136,6 +136,9 @@ function gorunur(x){return !!(x&&x.isConnected&&x.getClientRects().length&&!x.cl
 function odakGeri(){
   if(odaksiz){odaksiz=false;acan=null;return}
   var a=acan;acan=null;
+  /* onay 09.12 (E2): palet hiçbir öğe odakta değilken (kısayol, odak sayfada) açıldıysa açan sayfanın kendisidir:
+     odak oraya (body) döner, hesap düğmesine atlanmaz. Yerel dialog kapanışı odağı zaten geri verir; içeride kalan olursa bırakılır. */
+  if(a===d.body){var f=d.activeElement;if(f&&f!==d.body&&dlg.contains(f))try{f.blur()}catch(e){}return}
   /* Faz 12: geri dönüş sayfayı kaydırmaz (preventScroll; ckOdak.sakin görüş dışındaysa yalnız nearest kaydırır) */
   var O=window.ckOdak;
   if(gorunur(a)&&a!==d.body){if(O&&O.sakin)O.sakin(a);else try{a.focus({preventScroll:true})}catch(e){}if(d.activeElement===a)return}
@@ -145,7 +148,7 @@ function odakGeri(){
 }
 function ac(o){
   kur();if(dlg.open)return;
-  acan=o&&o.nodeType===1?o:d.activeElement;odaksiz=false;
+  acan=o&&o.nodeType===1?o:(d.activeElement||d.body);odaksiz=false;
   q.value='';TUM=[];
   /* kabuk hemen açılır; veri varsa aynı karede çizilir, yoksa "Yükleniyor…" ve gelince çizilir */
   if(V){TUM=V.sayfalar().concat(V.eylemler());hata=false;hk.hidden=true;ciz()}

@@ -4,7 +4,7 @@ const W=window,D=document,AL='aria-label',AD='aria-describedby',AH='aria-hidden'
 if(W.__smcSohbet)return;W.__smcSohbet=1;
 const S=D.currentScript||D.querySelector('script[data-bot]');if(!S)return;
 const KEY=S.getAttribute('data-bot')||'';if(!/^wk_[A-Za-z0-9_-]{24}$/.test(KEY))return;
-const API=S.getAttribute('data-api')||'https://corner-forms.berkay-999.workers.dev';
+const API=S.getAttribute('data-api')||'https://corner-forms.berkay-999.workers.dev'; /* lint-izin: data-api'siz eski müşteri gömmeleri bu varsayılana bağlı; kaldırmak onları kırar (onay 09.12) */
 if(!/^(https:\/\/[^\s/]|http:\/\/(localhost|127\.0\.0\.1)[:/]?)/.test(API))return;
 const BASE=API.replace(/\/+$/,'')+'/bot/w/'+KEY,LSK='smc-sohbet:'+KEY;
 const RE_OT=/^s_[A-Za-z0-9_-]{22}$/,RE_H=/^(n:[a-z0-9_-]{1,24}|lead|insan|menu)$/;
@@ -152,7 +152,7 @@ if(geri!==false&&!kapali)bas.focus()};
 const kur=()=>{
 const host=el('div',{id:'smc-sohbet'});let root;
 try{root=host.attachShadow({mode:'open'})}catch(e){return}
-try{const ss=new CSSStyleSheet();ss.replaceSync(CSS);root.adoptedStyleSheets=[ss]}catch(e){root.appendChild(el('style',{text:CSS}))}
+try{const ss=new CSSStyleSheet();ss.replaceSync(CSS);root.adoptedStyleSheets=[ss]}catch(e){root.appendChild(el('style',{text:CSS}))} /* <style> yedeği KALIR: adoptedStyleSheets'siz tarayıcıda (Safari <16.4) widget stilsiz kalır (onay 09.12) */
 const g=bot.gorunum||{},renk=/^#[0-9a-f]{6}$/i.test(str(g.renk))?g.renk:'#4f46e5',baslik=str(g.baslik)||str(bot.ad)||'Chat';
 host.style.setProperty('--smc-renk',renk);host.style.setProperty('--smc-yazi',yaziRengi(renk));
 rz=el('span',{class:'rz',text:t.devir});
