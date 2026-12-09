@@ -1,6 +1,5 @@
-/* Açılış ekranı (LCP): head'de tokens.css'ten sonra; yalnız var(--…); --ff-acilis = sistem fontu. Ayrıntı: git geçmişi. */
+/* Açılış ekranı (LCP h1.boot-m / admin p.boot-pp): yalnız var(--…), --ff-acilis sistem fontu; admin başlığı son kabukla aynı yer (kayma yok) */
 .boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--chrome);color:var(--fg);font:var(--fw-400) var(--fs-body)/var(--lh-body) var(--ff-acilis);-webkit-font-smoothing:antialiased}
-/* h1 = LCP; margin:0 + font-family:inherit (app.css h1 gelince değişmez). */
 .boot-d{display:grid;justify-items:center;gap:var(--ck-s12);padding:var(--ck-s24);text-align:center}
 .boot-m{margin:0;font-family:inherit;font-size:var(--fs-kpi);line-height:var(--lh-kpi);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg)}
 .boot-s{display:inline-flex;align-items:center;gap:var(--ck-s8);font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
@@ -10,12 +9,9 @@
 .spin{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--fg-2);animation:sp var(--ck-dongu-don) linear infinite;flex:none}
 .spin.s{width:14px;height:14px}
 @keyframes sp{to{transform:rotate(360deg)}}
-/* #/admin erken başlık (data-boot=admin): son kabuktaki .wrap > .ph-b ile aynı yer/ölçü (kayma yok). */
-.boot-ph{display:none;position:absolute;top:calc(var(--bar) + var(--yg-wrap-ust));right:var(--px);text-align:left;font-family:var(--ff);
-  --b-s:var(--side);--b-k:1px;--b-ic:var(--ck-icerik);left:calc(var(--b-s) + var(--b-k) + max(0px,(100% - var(--b-s) - var(--b-k) - var(--b-ic) - 2*var(--px)) / 2) + var(--px))}
+.boot-ph{display:none;position:absolute;top:calc(var(--bar) + var(--yg-wrap-ust));right:var(--px);text-align:left;font-family:var(--ff);--b-s:var(--side);--b-k:1px;--b-ic:var(--ck-icerik);left:calc(var(--b-s) + var(--b-k) + max(0px,(100% - var(--b-s) - var(--b-k) - var(--b-ic) - 2*var(--px)) / 2) + var(--px))}
 :root[data-boot=admin] .boot-ph{display:block}
 :root[data-boot=admin] .boot-ph~.boot-d .boot-m{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-/* Tek h1 görsel gizli; görsel başlık .boot-pt <p>. */
 .boot-pt{margin:0;font-family:var(--ff-h);font-size:var(--fs-page);line-height:var(--lh-page);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg);text-wrap:balance}
 .boot-pp{margin:var(--ck-s4) 0 0;max-width:50ch;color:var(--mute);text-wrap:pretty}
 :root[data-menu=dar] .boot-ph{--b-s:var(--side-dar)}

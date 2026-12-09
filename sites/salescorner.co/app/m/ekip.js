@@ -169,7 +169,8 @@ function klasorRow(x, i) {
   // Tur 30 B5: geri alma süresinde satır yerinde kalır (bekleyen, etkileşimsiz); silme sunucuda kesinleşince kalkar
   // Tur 34 A17: "Geri al" bildirimi açıkken istek henüz gitmedi → çarksız "Silinecek"; bildirim kapanıp istek gidince "Siliniyor…" çarkı
   const bek = !!(o.bek && o.bek.has(String(x.id))), gid = bek && !!(o.gid && o.gid.has(String(x.id)));
-  const sil = bek ? `<span class="kl-bek-m" data-kl-bek="${id}">${klBekIc(gid)}</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
+  // Tur 38 A13: çöp düğmesi .kl-sil — adı aria-label (title yok); görünür ipucu (data-ipucu) alt satırdaki "Aç"ın üstüne binmez: app.css Tur 38 A bloğu
+  const sil = bek ? `<span class="kl-bek-m" data-kl-bek="${id}">${klBekIc(gid)}</span>` : `<button class="btn btn-g btn-s" type="button" data-klasor-ac="${id}"${i === 0 ? " data-birincil" : ""} aria-expanded="${acik}"${acik && !o.icErr && o.ic[x.id] !== undefined ? ` aria-controls="kic-${id}"` : ""}>${acik ? "Kapat" : "Aç"}</button>${x.silinebilir ? `<button class="iconbtn kl-sil" type="button" data-klasor-sor="${id}" aria-label="Kaydı sil" data-ipucu="Kaydı sil">${ic("trash", 16)}</button>` : ""}`;
   return `<div class="rw kl-r${bek ? " kl-bek" : ""}" data-ara="${esc(klAra(x))}"${bek ? ` inert${gid ? ' aria-busy="true"' : ""}` : ""}><span class="rw-i" aria-hidden="true">${ic(MOD[x.modul]?.ik || "file", 16)}</span>
     <span class="rw-b">${rwT(x.modul, x.baslik)}<span class="rw-m" title="${esc([MOD[x.modul] ? mad(x.modul) : x.modul, fmtDT(x.olusturma), kimAd].filter(Boolean).join(" · "))}">${esc(MOD[x.modul] ? mad(x.modul) : x.modul)}<span class="ayr"> · </span><span class="nw">${esc(fmtDT(x.olusturma))}</span>${kim}</span></span>
     <span class="rw-a">${sil}</span>${icerik}</div>`;
@@ -341,7 +342,7 @@ function ekipBolum() {
     pill = `<span class="pill">Ekip üyesi</span>`;
   } else if (Number(o.v.koltuk) > 1) {
     const ls = Array.isArray(o.v.uyeler) ? o.v.uyeler : [], dolu = 1 + ls.length, k = Number(o.v.koltuk);
-    pill = `<span class="pill ${dolu < k ? "" : "warn"}">${dolu}/${k} kullanıcı</span>`;
+    pill = `<span class="pill ${dolu < k ? "" : "warn"}">${dolu} / ${k} kullanıcı</span>`; // Tur 38 A14: sayım biçimi her yerde "a / b …"
     const satir = x => {
       const akt = x.durum === "aktif";
       const sag = C.EKIP.sor !== "" && String(C.EKIP.sor) === String(x.id)

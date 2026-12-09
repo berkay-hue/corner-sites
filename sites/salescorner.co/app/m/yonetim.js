@@ -97,7 +97,8 @@ async function pageAdmin(kip = false) {
     : ADM.tab === "ilt" ? `<label class="adm-chk"><input type="checkbox" id="iy" ${ADM.yeni ? "checked" : ""}> Yalnız okunmamış</label><input class="in" id="iq" aria-label="İletişim formlarında ara" placeholder="Ara: ad, e-posta, konu" value="${esc(ADM.iq)}">` : "";
   // T20 P1: etkin sekmenin listesi yüklenemediyse tek yeniden yükleme eylemi hata kutusundaki "Tekrar dene"; araç çubuğunda ikinci bir Yenile çizilmez
   const sekmeHata = { kul: ADM.err, ilt: ADM.iltErr, mail: ADM.mailErr, ip: ADM.olayErr }[ADM.tab];
-  const ayenH = `<button class="btn btn-g btn-s" id="ayen" type="button">${ic("refresh", 16)}Yenile</button>`;
+  // Tur 38 A17: Yenile istek atan asıl eylem; sayfa-denetim --performans "form" adımında bunu tıklar (Ata iletişim kutusu kapalıyken görünmez, seçilmez)
+  const ayenH = `<button class="btn btn-g btn-s" id="ayen" type="button" data-ck-perf="form">${ic("refresh", 16)}Yenile</button>`;
   // Tur 35 A11: liste yüklenemediyse Yenile yerine aynı boyda görünmez yer tutucu (iskeletteki düzen korunur, CLS yok); odaklanamaz, erişilebilirlik ağacında yok
   const ayenYer = `<button class="btn btn-g btn-s" type="button" data-yer-tut aria-hidden="true" tabindex="-1" disabled>${ic("refresh", 16)}Yenile</button>`;
   const barIc = `${arac}${sekmeHata ? ayenYer : ayenH}`;

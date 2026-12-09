@@ -1,7 +1,7 @@
 // Sales Corner paneli · "sekans" modülü (sekans formu, sonuç kartı, paylaşım metni ve dışa aktarma). app.js #/sekans rotasına girince import() ile yükler ve kur(C) çağırır.
 // C: çekirdeğin paylaşılan bağları (oturum, rpc, yardımcılar, kabuk). Değişen çekirdek durumu C.<ad> ile okunur/yazılır.
 export default function kur(C) {
-const { JOBS, S, api, busy, esc, firmaIste, formAlt, ic, kv, linkBtn, mad, mdJoin, mdKv, mdLine, mdLink, normUrl, render, resHead, sekmeKlavye, setMsg, startAsync, toast, toolShell } = C;
+const { JOBS, S, api, busy, esc, firmaIste, formAlt, ic, linkBtn, mad, mdJoin, mdKv, mdLine, mdLink, normUrl, render, resHead, sekmeKlavye, setMsg, startAsync, toast, toolShell } = C;
 // ---------- Sekans ----------
 function pageSekans() {
   const bos = !!C.FORM_BOS?.sekans, b = bos ? {} : S.ben, fp = bos ? {} : C.FIRMA.v || {}; // Tur 36 A3: temizlenen form profilden dolmaz
@@ -59,6 +59,8 @@ function skData(r) {
 const SK_KANAL = { email: "E-posta", linkedin: "LinkedIn", call: "Telefon", diger: "Adım" };
 const skTrim = s => String(s ?? "").replace(/\r\n?/g, "\n").trim();
 const skUnq = s => skTrim(s).replace(/^["“”'‘’«]+|["“”'‘’»]+$/g, "").trim();
+// Tur 38 A8: üretilen adım başlığındaki "cold call" görünümde (ve dışa aktarımda) tek Türkçe terimle; kanal tespiti ham başlıktan
+const skTerim = b => b.replace(/cold\s*call/gi, w => (w[0] === "C" ? "Soğuk arama" : "soğuk arama"));
 function skSteps(rep) {
   const out = [];
   for (const x of (rep && rep.sl) || []) {
@@ -76,7 +78,7 @@ function skSteps(rep) {
     const ilk = metin.match(/^(?:konu(?:\s*satırı)?|subject)\s*[:：]\s*(.+)\n+/i);
     if (ilk) { if (!konu) konu = skUnq(ilk[1]); metin = metin.slice(ilk[0].length).trim(); }
     if (kanal === "email" && !konu && rest.length) konu = skUnq(rest.shift());
-    out.push({ gun: gm ? Number(gm[1]) : null, kanal, baslik: b, konu, amac, metin: metin || rest.join("\n") });
+    out.push({ gun: gm ? Number(gm[1]) : null, kanal, baslik: skTerim(b), konu, amac, metin: metin || rest.join("\n") });
   }
   return out;
 }
@@ -201,10 +203,10 @@ function sekansSonuc(j) {
   const r = j.res || {}, rep = skData(r), n = rep ? skSteps(rep).length : 0;
   const ac = linkBtn(r.presentationViewUrl || r.presentationUrl, `Sekansı aç${ic("ext", 16)}`) + linkBtn(r.presentationUrl, `Düzenle${ic("ext", 16)}`);
   // T13 P2: paylaşım tek düğmeyle (aşağıdaki Paylaşım linki bölümü); sonuç satırında ikinci kopyalama düğmesi yok
-  return `${resHead(r.company || j.title || mad("sekans"), "", "sekans")}
-    <div class="res-b">${kv([["Firma", r.company ? "" : j.title], ["Adım", n || ""]], "ozet")}
-    <div class="act res-act">${ac}</div>
-    <p class="hint">Dokümanda cold call senaryosu, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
+  // Tur 38 A2: tek kutuluk özet şeridi (yalnız "Adım") yerine adım sayısı başlık satırında rozet (rakip "N slayt" ile aynı); firma adı zaten başlıkta
+  return `${resHead(r.company || j.title || mad("sekans"), n ? `<span class="pill num">${n} adım</span>` : "", "sekans")}
+    <div class="res-b"><div class="act res-act">${ac}</div>
+    <p class="hint">Dokümanda ${esc(mad("sogukArama").toLocaleLowerCase("tr"))}, itiraz karşılama cümleleri ve LinkedIn mesaj adımları yer alır.</p>${skExportHtml(r)}</div>`;
 }
 function sekansPay(j) {
   const r = j.res || {}, rep = skData(r);

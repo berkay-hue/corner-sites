@@ -1,6 +1,6 @@
-/* Yönetim (#/admin) katmanı — Tur 37 PerfJS P4: app.css 2271 satırdan ayrıldı (adm- ve data-rota=admin kuralları, kaynak sırası korunarak). index.html'de app.css'den hemen sonra normal <link> (FOUC/CLS yok, sıra = eski kaynak sırası). Karma seçicili kurallar (ör. .adm-nav>.adm-tabs,.hs-nav>ul) app.css'te kalır; adm kopyası burada aynı sırada. Hesabım katmanı app.css'te. */
+/* Yönetim (#/admin) katmanı — App.css 2271 satırdan ayrıldı (adm- ve data-rota=admin kuralları, kaynak sırası korunarak). index.html'de app.css'den hemen sonra normal <link> (FOUC/CLS yok, sıra = eski kaynak sırası). Karma seçicili kurallar (ör. .adm-nav>.adm-tabs,.hs-nav>ul) app.css'te kalır; adm kopyası burada aynı sırada. Hesabım katmanı app.css'te. */
 /* Yönetim paneli (P4, DESIGN §5.13): sekme şeridi + araç çubuğu, yoğun kullanıcı tablosu, ≤1023 kart listesi */
-.shell[data-rota=admin] .ph{margin-bottom:var(--ck-s12)} /* Tur 36 B11: ≤560'ta başlık sarılınca "Plan ata" (ya da 500 hatasında görünmez yer tutucusu, Tur 35 A11) açıklamanın altında ~56 px boş bant açıyordu → düğme başlık satırının sağına; satır sabit 44 px (düğme yok/yer tutucu/gerçek düğme aynı yükseklik, sekme değişince de zıplamaz). .ph-b display:contents (anlamsız div), h1+p sırası ve okuma düzeni aynı */
+.shell[data-rota=admin] .ph{margin-bottom:var(--ck-s12)} /* ≤560'ta başlık sarılınca "Plan ata" (ya da 500 hatasında görünmez yer tutucusu) açıklamanın altında ~56 px boş bant açıyordu → düğme başlık satırının sağına; satır sabit 44 px (düğme yok/yer tutucu/gerçek düğme aynı yükseklik, sekme değişince de zıplamaz). .ph-b display:contents (anlamsız div), h1+p sırası ve okuma düzeni aynı */
 @media (max-width:560px){
   .shell[data-rota=admin] .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(44px,auto) auto;align-items:center;column-gap:var(--ck-s12);row-gap:0}
   .shell[data-rota=admin] .ph>.ph-b{display:contents}
@@ -14,16 +14,16 @@
 .adm-tabs{display:flex;gap:var(--ck-s4);min-width:0;overflow-x:auto;scrollbar-width:none}
 .adm-nav>.adm-tabs{--hz:var(--bg)} /* yönetim sekmeleri sayfa zemininde: koyuda 1.06'lık başıboş dikdörtgen kalkar */
 .adm-tabs::-webkit-scrollbar{display:none}
-.adm-tabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--ck-s48)} /* T15 P3: = solma genişliği (Tur 30 B11: 40→48, kenar-solma ve seritGoster eşiğiyle aynı) */
+.adm-tabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--ck-s48)} /* = solma genişliği (40→48, kenar-solma ve seritGoster eşiğiyle aynı) */
 .adm-tabs button{scroll-snap-align:start}
 .adm-tabs button{display:inline-flex;align-items:center;gap:var(--ck-s8);flex:none;min-height:44px;padding:0 var(--ck-s12);border:0;border-radius:var(--ck-r-ms) var(--ck-r-ms) 0 0;background:none;color:var(--mute);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);white-space:nowrap;cursor:pointer;transition:color var(--ck-t-1) var(--ck-ease),background-color var(--ck-t-1) var(--ck-ease),box-shadow var(--ck-t-1) var(--ck-ease)}
-.adm-tabs button:hover{color:var(--fg)} /* Tur 32 B1: sekme dili (.tabs/.seg ile aynı) — hover yalnız metin rengi; zemin seçiliye ayrılır */
+.adm-tabs button:hover{color:var(--fg)} /* Sekme dili (.tabs/.seg ile aynı) — hover yalnız metin rengi; zemin seçiliye ayrılır */
 .adm-tabs button:active{background:var(--hover)}
-.adm-tabs button[aria-selected=true]{background:var(--sel-row);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 0 -2px var(--sel-mark)} /* Tur 32 B1: seçili = --sel-row zemin + 600 + 2 px --sel-mark (≥3:1) alt çizgi; hover < basılı < seçili */
+.adm-tabs button[aria-selected=true]{background:var(--sel-row);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 0 -2px var(--sel-mark)} /* Seçili = --sel-row zemin + 600 + 2 px --sel-mark (≥3:1) alt çizgi; hover < basılı < seçili */
 .adm-tabs button:focus-visible{outline-offset:-2px}
 .adm-say{min-width:20px;padding:0 var(--ck-s8);border-radius:var(--ck-r-full);background:var(--surface-3);color:var(--fg-2);font-size:var(--fs-micro);line-height:var(--lh-body);font-weight:var(--fw-500);text-align:center;font-variant-numeric:tabular-nums}
-.adm-tabs .pill{padding:0 var(--ck-s8)} /* T25: rozet kalıbı 20 px (.pill ile aynı) */ /* T19 P1: 390'da dört yönetim sekmesi 2×2 ızgarada hepsi görünür (yarım 'E-posta kayıtları', görünmeyen 'IP ve etkinlik' yok); kaydırma/solma gerekmez */ /* Tur 27: ≤560'ta da tek satır yatay kaydırmalı şerit (seg kalıbı: kenar solması + kaydırma gölgesi); "2 yeni" rozeti sekme satırında kalır (button nowrap) */
-@media (max-width:560px){.adm-tabs button{padding:0 var(--ck-s8)}} /* Tur 27: ≥1024'te sekmeler daralmaz (son sekme kesilmez); araç çubuğu en dar hâliyle sığmazsa sekmelerin altına iner (taban 0 + min-content). Sekme iç boşluğu 8 px, sekme arası 0, sekme–çubuk arası 8 px: 1280'de arama yer tutucusu kesilmeden tek satıra sığar; girdi 200 px'ten daralmaz (yer tutucu kesilmesin, sığmazsa çubuk alta iner) */
+.adm-tabs .pill{padding:0 var(--ck-s8)} /* Rozet kalıbı 20 px (.pill ile aynı) */ /* ≤767 sekmeler tek satır kaydırılan şerit: uç solması ve ipucu kaydırılacak kenarı gösterir, seçili sekme görünür alana kaydırılır */ /* ≤560'ta da tek satır yatay kaydırmalı şerit (seg kalıbı: kenar solması + kaydırma gölgesi); "2 yeni" rozeti sekme satırında kalır (button nowrap) */
+@media (max-width:560px){.adm-tabs button{padding:0 var(--ck-s8)}} /* ≥1024'te sekmeler daralmaz (son sekme kesilmez); araç çubuğu en dar hâliyle sığmazsa sekmelerin altına iner (taban 0 + min-content). Sekme iç boşluğu 8 px, sekme arası 0, sekme–çubuk arası 8 px: 1280'de arama yer tutucusu kesilmeden tek satıra sığar; girdi 200 px'ten daralmaz (yer tutucu kesilmesin, sığmazsa çubuk alta iner) */
 @media (min-width:1024px){.adm-nav{flex-wrap:wrap}.adm-nav>.adm-tabs{flex:none;max-width:100%}.adm-tabs button{padding:0 var(--ck-s8)}.adm-nav>.adm-bar{flex:1 1 0;min-width:min-content}.adm-nav{column-gap:var(--ck-s8)}.adm-nav>.adm-tabs{gap:0}.adm-nav .adm-bar .in{min-width:200px}}
 .adm-bar{display:flex;align-items:center;justify-content:flex-end;gap:var(--ck-s8);flex:1 1 auto;min-width:0;padding:var(--ck-s8) 0}
 .adm-bar .in{flex:0 1 260px;min-width:140px;width:auto}
@@ -31,43 +31,49 @@
 .adm-chk{display:inline-flex;align-items:center;gap:var(--ck-s8);flex:none;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--fg-2);white-space:nowrap;cursor:pointer}
 .adm-chk input{width:16px;height:16px;margin:0} /* Kullanıcı tablosu */
 .adm-kul{margin-bottom:0}
-.adm-tw{min-width:0;border-radius:inherit} /* Tur 36 B1: sabit sütun + "…" kesme kalktı (metin aralığı denetiminde 860/1280/1920'de 14/29/29 kırpık). Sütunlar içeriğe göre:
+.adm-tw{min-width:0;border-radius:inherit} /* Sabit sütun + "…" kesme kalktı (metin aralığı denetiminde 860/1280/1920'de 14/29/29 kırpık). Sütunlar içeriğe göre:
    Kullanıcı dışındaki sütunlar en dar içerik genişliğinde (width:1% + nowrap; plan adları, rozetler, tarihler sabit kümeler), kalan tüm genişlik
    Kullanıcı sütununa. Ad ve "şirket · e-posta" kesilmez; sığmazsa önce kelime arasından, gerekirse e-postanın içinden sarar. */
 .adm-tbl{--adm-sutun-dar:1%;--adm-sutun-sar:nowrap;table-layout:auto}
 .adm-tbl thead th:first-child{border-top-left-radius:calc(var(--ck-r-md) - 1px)}
 .adm-tbl thead th:last-child{border-top-right-radius:calc(var(--ck-r-md) - 1px)}
-.adm-tbl th{white-space:normal;overflow-wrap:anywhere} /* T18 P2 stres: uzun başlık hücreden taşıp sayfayı kaydırmaz, 2 satıra iner */
+.adm-tbl th{white-space:normal;overflow-wrap:anywhere} /* Uzun başlık hücreden taşıp sayfayı kaydırmaz, 2 satıra iner */
 @media (min-width:561px){.adm-tbl :is(th,td):not(.adm-cu){width:var(--adm-sutun-dar);white-space:var(--adm-sutun-sar)}} /* ≤560 kart görünümü kendi kuralında (sarar, tam genişlik) */
-@media (min-width:561px) and (max-width:767px){.adm-tbl{--adm-sutun-sar:normal}} /* Tur 36 B1: dar tabloda tarih/plan hücresi sarar (metin aralığında yatay taşma yok) */ /* Tur 37 B10: geniş tabloda (1920: tablo 1438) artan genişliğin tamamı Kullanıcı sütununa gidiyordu (627 px'te içerik 378 → Durum'dan önce ~250 px ölü boşluk).
+@media (min-width:561px) and (max-width:767px){.adm-tbl{--adm-sutun-sar:normal}} /* Dar tabloda tarih/plan hücresi sarar (metin aralığında yatay taşma yok) */ /* Geniş tabloda (1920: tablo 1438) artan genişliğin tamamı Kullanıcı sütununa gidiyordu (627 px'te içerik 378 → Durum'dan önce ~250 px ölü boşluk).
    ≥1024 sütunlar 'auto' (dar menü 1280: 596 px'te 378 içerik da aynı sorun): artan pay içerik genişliği oranında bütün sütunlara dağılır. Dar sütunlar nowrap (en az = en çok içerik) olduğundan sığmayan tabloda
    pay yine yalnız Kullanıcı sütununda kalır — kesme yok, sabit px yok; e-posta tek satır kalır (1920: Kullanıcı 627→458, diğerleri +12…28). */
 @media (min-width:1024px){.adm-tbl{--adm-sutun-dar:auto}}
-@media (min-width:1024px) and (max-width:1439px){.adm-tbl :is(th,td):not(.adm-cu,.adm-cm){padding-inline:var(--ck-s8)}} /* Tur 36 B1: 1280'de en uzun e-posta tek satır (kullanıcı sütunu +40 px) */
+@media (min-width:1024px) and (max-width:1439px){.adm-tbl :is(th,td):not(.adm-cu,.adm-cm){padding-inline:var(--ck-s8)}} /* 1280'de en uzun e-posta tek satır (kullanıcı sütunu +40 px) */
 .adm-tbl td.adm-cm{text-align:right;padding:0 var(--ck-s8)}
 .adm-tbl td>.pill,.adm-tbl td>.chip{display:inline-block;line-height:var(--lh-body);vertical-align:middle}
-.adm-tbl td>.chip{line-height:calc(var(--lh-body) - var(--ck-s2))} /* T25: 1 px kenarlı plan rozeti de 20 px kutu (.pill ile aynı kalıp) */
-.adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* T20 doğrulama: sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */ /* Tur 37 B11: e-posta <wbr> (@ ve .) noktalarında kırılır — overflow-wrap:break-word (anywhere kelime ortasından bölüyordu) */ /* Tur 27: kullanıcı hücresi iki satır — ad / "şirket · e-posta" (Tur 36 B1: kesilmez, sığmazsa sarar) */
+.adm-tbl td>.chip{line-height:calc(var(--lh-body) - var(--ck-s2))} /* 1 px kenarlı plan rozeti de 20 px kutu (.pill ile aynı kalıp) */
+.adm-u{display:grid;grid-template-columns:minmax(0,max-content) auto minmax(0,1fr);align-items:center;gap:0;min-width:0} /* Sütun aralığı yok; boşluk yalnız rozette (rozetsiz satırda ad 16 px daralıp 2 satıra inmesin) */ /* E-posta <wbr> (@ ve .) noktalarında kırılır — overflow-wrap:break-word (anywhere kelime ortasından bölüyordu) */ /* Kullanıcı hücresi iki satır — ad / "şirket · e-posta" (kesilmez, sığmazsa sarar) */
 .adm-n{grid-column:1;grid-row:1;min-width:0;overflow-wrap:break-word;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-500);color:var(--fg)}
 .adm-e{grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:break-word;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
-.adm-u[tabindex]{border-radius:var(--ck-r-sm)} /* T29 B14: kesilen ad/e-posta hücresi tek odak durağı (iki satır ≈ 40 px hedef) */
-.adm-u[tabindex]:focus :is(.adm-n,.adm-e){white-space:normal;overflow-wrap:break-word;text-overflow:clip} /* T29 B14: odakta (Tab/dokunma) ad ve e-posta tam görünür */
-@media (pointer:coarse){.adm-u[tabindex]{padding-block:var(--ck-s4);margin-block:calc(0px - var(--ck-s4))}} /* Tur 30 B12: kesilen plan rozeti (tabindex yalnız kesikken) odakta tam adı sarar; yükseklik içerikle büyür, köşe yumuşar */ /* Odak durağı hedefi ≥24 px: kutu 24 px, üst/alt 2 px saydam kenar (görünen rozet yine 20 px; çizgi içten gölge), negatif kenar boşluğuyla satır yüksekliği değişmez */
+.adm-u[tabindex]{border-radius:var(--ck-r-sm)} /* Kesilen ad/e-posta hücresi tek odak durağı (iki satır ≈ 40 px hedef) */
+.adm-u[tabindex]:focus :is(.adm-n,.adm-e){white-space:normal;overflow-wrap:break-word;text-overflow:clip} /* Odakta (Tab/dokunma) ad ve e-posta tam görünür */
+@media (pointer:coarse){.adm-u[tabindex]{padding-block:var(--ck-s4);margin-block:calc(0px - var(--ck-s4))}} /* Kesilen plan rozeti (tabindex yalnız kesikken) odakta tam adı sarar; yükseklik içerikle büyür, köşe yumuşar */ /* Odak durağı hedefi ≥24 px: kutu 24 px, üst/alt 2 px saydam kenar (görünen rozet yine 20 px; çizgi içten gölge), negatif kenar boşluğuyla satır yüksekliği değişmez */
 .adm-tbl td>.chip[tabindex]{cursor:default;height:24px;margin-block:calc(0px - var(--ck-s2));border-width:var(--ck-s2) 1px;border-color:transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line);line-height:var(--lh-body)}
-.adm-tbl td>.chip[tabindex]:focus{height:auto;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;border-radius:var(--ck-r-ms)} /* Tur 32 B4: dokunmatikte odaklanabilir (kesik) rozet ≥44 px hedef — .adm-u[tabindex] kalıbı: saydam üst/alt kenar büyür, negatif kenar boşluğu satır yüksekliğini korur; görünen rozet 20 px kalır */
-@media (pointer:coarse){.adm-tbl td>:is(.chip,.pill)[tabindex]{min-height:44px;margin-block:calc(0px - var(--ck-s12));border-style:solid;border-color:transparent;border-width:var(--ck-s12) 0;background-clip:padding-box}.adm-tbl td>.chip[tabindex]{height:44px;border-width:var(--ck-s12) 1px}.adm-tbl td>.chip[tabindex]:focus{height:auto}} /* Tur 34 B B10 (Tur 35 B12: taşındı — .chip[tabindex] (aynı 0,3,1) ve dokunmatik 44 px kuralından SONRA kalmalı): Yönetim satırında olağan plan adı düz metin (kenarlı rozet yok); uyarı/bitmiş plan rozeti renkli kalır */
-.adm-tbl td>.chip:not(.warn,.bad){height:auto;padding-inline:0;border-color:transparent;background:none;box-shadow:none;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400);color:var(--fg)} /* Tur 35 B4: zorunlu renk / yüksek karşıtlıkta saydam kenar görünür çizgiye döner → metin kenara değmesin: iç pay + kenar.
-   Tur 36 B2: sütun içerik genişliğinde (B1) → "Deneme (14 gün)" iç payla da tek satır; satır yüksekliği öteki satırlarla aynı */
+.adm-tbl td>.chip[tabindex]:focus{height:auto;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;border-radius:var(--ck-r-ms)} /* Dokunmatikte odaklanabilir (kesik) rozet ≥44 px hedef — .adm-u[tabindex] kalıbı: saydam üst/alt kenar büyür, negatif kenar boşluğu satır yüksekliğini korur; görünen rozet 20 px kalır */
+@media (pointer:coarse){.adm-tbl td>:is(.chip,.pill)[tabindex]{min-height:44px;margin-block:calc(0px - var(--ck-s12));border-style:solid;border-color:transparent;border-width:var(--ck-s12) 0;background-clip:padding-box}.adm-tbl td>.chip[tabindex]{height:44px;border-width:var(--ck-s12) 1px}.adm-tbl td>.chip[tabindex]:focus{height:auto}} /* Plan hücresi (sıra: .chip[tabindex] (aynı 0,3,1) ve dokunmatik 44 px kuralından SONRA kalmalı): Yönetim satırında olağan plan adı düz metin (kenarlı rozet yok); uyarı/bitmiş plan rozeti renkli kalır */
+.adm-tbl td>.chip:not(.warn,.bad){height:auto;padding-inline:0;border-color:transparent;background:none;box-shadow:none;font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400);color:var(--fg)} /* Zorunlu renk / yüksek karşıtlıkta saydam kenar görünür çizgiye döner → metin kenara değmesin: iç pay + kenar.
+   Sütun içerik genişliğinde (B1) → "Deneme (14 gün)" iç payla da tek satır; satır yüksekliği öteki satırlarla aynı */
 @media (forced-colors:active),(prefers-contrast:more){.adm-tbl td>.chip:not(.warn,.bad){padding-inline:var(--ck-s8);border-color:var(--line-ctrl);border-radius:var(--ck-r-ms)}}
 @media (forced-colors:active),(prefers-contrast:more){
   .adm-tbl td>.pill{border-radius:var(--ck-r-ms);font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-400)}
 }
-@media (forced-colors:active) and (max-width:400px),(prefers-contrast:more) and (max-width:400px){.adm-tbl td:has(>.chip:not(.warn,.bad)){grid-column:1/-1}} /* Tur 36 B2: 320 kartta yarım sütun (121 px) iç pay + kenarlı rozete (113+18) yetmez → Plan hücresi tam satır, rozet tek satır */
-@media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}} /* Yoğun kip (T14 P3): kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
-@media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* T15 P3: yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
-.adm-u>.pill{grid-column:2;grid-row:1;align-self:start;justify-self:start;margin-inline-start:var(--ck-s8)} /* T20 P3: rozet ad satırında (ad iki satıra inse de ilk satırda); e-posta alt satırda tam genişlik */
+/* Zorunlu renk / yüksek karşıtlık, geniş tablo: kenarlı rozetler (Durum, Plan) +26 px yer ister; bedeli Kullanıcı sütunu ödemesin (1440'ta e-posta
+   ".example"tan ikinci satıra kırılıyordu). Hücre iç payı 1024–1439 ile aynı 8 px, rozet iç payı 4 px (kenar metne değmez); sütunlar içerik genişliğinde kalır */
+@media (forced-colors:active) and (min-width:1024px),(prefers-contrast:more) and (min-width:1024px){
+  .adm-tbl :is(th,td):not(.adm-cu,.adm-cm){padding-inline:var(--ck-s8)}
+  .adm-tbl td>:is(.pill,.chip:not(.warn,.bad)){padding-inline:var(--ck-s4)}
+}
+@media (forced-colors:active) and (max-width:400px),(prefers-contrast:more) and (max-width:400px){.adm-tbl td:has(>.chip:not(.warn,.bad)){grid-column:1/-1}} /* 320 kartta yarım sütun (121 px) iç pay + kenarlı rozete (113+18) yetmez → Plan hücresi tam satır, rozet tek satır */
+@media (min-width:561px){.adm-tbl td.adm-cu{padding-top:var(--ck-s4);padding-bottom:var(--ck-s4)}} /* Yoğun kip: kullanıcı hücresi tek satır (ad · rozet · e-posta, kesilen kısım hücre title'ında); satır --yg-satir'a (ince işaretçide 32) iner */
+@media (min-width:561px){:root[data-yogunluk=sik] .adm-tbl td.adm-cu{padding-top:var(--yg-td-y);padding-bottom:var(--yg-td-y)} :root[data-yogunluk=sik] .adm-n{line-height:calc(var(--lh-micro) + var(--ck-s2))} :root[data-yogunluk=sik] .adm-e{line-height:var(--lh-micro)}} /* Yoğunda da ad+e-posta iki satır tam; satır 49→43 px */
+.adm-u>.pill{grid-column:2;grid-row:1;align-self:start;justify-self:start;margin-inline-start:var(--ck-s8)} /* Rozet ad satırında (ad iki satıra inse de ilk satırda); e-posta alt satırda tam genişlik */
 .adm-kd{display:none}
-.adm-tbl tbody tr.adm-on td{background:var(--sel-row)} /* Tur 30 B19: tek seçili satır kalıbı; üzerine gelince de seçili zemin kalır */
+.adm-tbl tbody tr.adm-on td{background:var(--sel-row)} /* Tek seçili satır kalıbı; üzerine gelince de seçili zemin kalır */
 .adm-tbl tbody tr.adm-on td:first-child{box-shadow:inset 2px 0 var(--sel-mark)}
 .adm-tehlike{color:var(--bad-on-soft)}
 .adm-tehlike:hover{background:var(--bad-soft)}
@@ -75,9 +81,9 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 .adm-f{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--ck-s8) var(--ck-s12)}
 .adm-f .f{flex:1 1 140px;min-width:0;margin:0}
 .adm-f .adm-fe{flex:2 1 220px}
-.adm-f .adm-fg{flex:0 1 calc(11ch + 44px)} /* T14 P2: "Değişmesin" yer tutucusu sayı oklarıyla kesilmesin */
+.adm-f .adm-fg{flex:0 1 calc(11ch + 44px)} /* "Değişmesin" yer tutucusu sayı oklarıyla kesilmesin */
 .adm-f .f:has(>select){flex:1 1 calc(14ch + 44px);min-width:min(100%,calc(14ch + 44px))}
-.adm-f .in{min-height:var(--ctl-h)} /* Yönetim satırları: girdi ve yanındaki düğme aynı boy (--ctl-h; T14 engeli 36/32 karışıklığı) */
+.adm-f .in{min-height:var(--ctl-h)} /* Yönetim satırları: girdi ve yanındaki düğme aynı boy (--ctl-h; 36/32 engel karışıklığı) */
 .adm-bar .btn,.adm-f .btn{min-height:var(--ctl-h)}
 .adm-f>.btn{flex:none}
 .adm-ara{align-items:center;flex-wrap:nowrap}
@@ -101,11 +107,11 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 #adm-pan .card>.scroll-x>.tbl:not(.adm-tbl) :is(th,td):first-child{padding-left:var(--ck-s20)}
 #adm-pan .card>.scroll-x>.tbl:not(.adm-tbl) :is(th,td):last-child{padding-right:var(--ck-s20)}
 .adm-sub{font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--mute)}
-.adm-ua{display:inline-block;max-width:260px;white-space:normal;overflow-wrap:anywhere} /* T15 P3: kırpılmaz, sarar */ /* İletişim formları */
+.adm-ua{display:inline-block;max-width:260px;white-space:normal;overflow-wrap:anywhere} /* Kırpılmaz, sarar */ /* İletişim formları */
 .adm-ilt{display:flex;flex-direction:column}
 .adm-msg{padding:var(--ck-s16) var(--ck-s20)}
 .adm-msg+.adm-msg{border-top:1px solid var(--line)}
-.adm-msg.yeni{box-shadow:inset 3px 0 var(--fg-2)} /* okunmamış işareti nötr (Tur 35 B5: bilgi mavisi kalktı; sekmedeki "2 yeni" rozeti de nötr); amber yalnız §1.9 rolleri */
+.adm-msg.yeni{box-shadow:inset 3px 0 var(--fg-2)} /* okunmamış işareti nötr (bilgi mavisi kalktı; sekmedeki "2 yeni" rozeti de nötr); amber yalnız §1.9 rolleri */
 .adm-mh{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ck-s12)}
 .adm-mh>div{min-width:0;overflow-wrap:anywhere}
 .adm-mh button{flex:none}
@@ -118,8 +124,8 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 .adm-mt p{margin:0}
 .adm-not{margin:0;padding:var(--ck-s12) var(--ck-s20);border-top:1px solid var(--line);font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--mute)} /* Kullanıcı sütununa yer: Kayıt tarihi 1440 altında gizli (satır menüsü başlığında ve title'da duruyor) */
 @media (max-width:1439px){.adm-ck{display:none}}
-@media (max-width:1279px){.adm-cs{display:none}} /* T16 P3: son giriş satır menüsü başlığında */
-@media (max-width:1599px){.adm-ct{display:none}} /* Tur 36 B1: 1024–1599 da "Rakip Radarı" sütunu gizli (≤1023 kalıbı; takip adedi satır menüsü başlığında) → e-posta 1280/1440'ta tek satır, ilk ekranda 10+ satır. Kartta (≤560) görünür */
+@media (max-width:1279px){.adm-cs{display:none}} /* Son giriş satır menüsü başlığında */
+@media (max-width:1599px){.adm-ct{display:none}} /* 1024–1599 da "Rakip Radarı" sütunu gizli (≤1023 kalıbı; takip adedi satır menüsü başlığında) → e-posta 1280/1440'ta tek satır, ilk ekranda 10+ satır. Kartta (≤560) görünür */
 @media (max-width:1279px){
   .adm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -131,10 +137,10 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 }
 @media (max-width:860px){
   .adm-mh{flex-wrap:wrap}
-} /* T16 P3: kart dönüşümü yalnız ≤560 (önce ≤1023); 561–1023'te tablo, gizli sütunlar satır menüsü başlığında */
+} /* Kart dönüşümü yalnız ≤560 (önce ≤1023); 561–1023'te tablo, gizli sütunlar satır menüsü başlığında */
 @media (max-width:767px){
   .adm-cn,.adm-ct{display:none}
-} /* Tur 34 B B12 (Tur 35 B12: taşındı — ≤1279 3 sütun ve ≤767 sütun kurallarından SONRA kalmalı): 768–1023 "Bu ay" ve "Rakip Radarı" sütunları gizli (≤767 kalıbı; takip adedi satır menüsü başlığında) → kullanıcı sütunu e-postayı tek satırda taşır.
+} /* 768–1023 sütunları (sıra: ≤1279 3 sütun ve ≤767 sütun kurallarından SONRA kalmalı): 768–1023 "Bu ay" ve "Rakip Radarı" sütunları gizli (≤767 kalıbı; takip adedi satır menüsü başlığında) → kullanıcı sütunu e-postayı tek satırda taşır.
    768–1279 özet kutuları tek satır (6 sütun) → 860×800'de 10 satır ekranda. */
 @media (min-width:768px) and (max-width:1023px){.adm-cn,.adm-ct{display:none}}
 @media (min-width:768px) and (max-width:1279px){
@@ -153,8 +159,8 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-tbl tbody tr{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--ck-s8) var(--ck-s16);padding:var(--ck-s12) var(--ck-s56) var(--ck-s12) var(--ck-s16);border-bottom:1px solid var(--line)}
   .adm-tbl tbody tr:last-child{border-bottom:0}
   .adm-tbl tbody tr:hover td{background:none}
-  .adm-tbl tbody tr:active{background:var(--tonal-press)} /* Tur 35 B3: hücre zemini kartta kapalı → basılı geri bildirim kartın kendisinde; seçili kart (.adm-on, aşağıda) kendi zeminini korur. Tur 36 B10: basılı --tonal-press (önce --tonal-hover = açıkta --sel-row ile aynı rgb(227,231,238); basılı kart seçili sanılıyordu) */
-  @media (hover:hover){.adm-tbl tbody tr:hover{background:var(--hover)}} /* Tur 36 B10: fareyle kart satırı hover (hover < seçili < basılı); .adm-on aşağıda kendi zeminini korur */
+  .adm-tbl tbody tr:active{background:var(--tonal-press)} /* Hücre zemini kartta kapalı → basılı geri bildirim kartın kendisinde; seçili kart (.adm-on, aşağıda) kendi zeminini korur. Basılı --tonal-press (önce --tonal-hover = açıkta --sel-row ile aynı rgb(227,231,238); basılı kart seçili sanılıyordu) */
+  @media (hover:hover){.adm-tbl tbody tr:hover{background:var(--hover)}} /* Fareyle kart satırı hover (hover < seçili < basılı); .adm-on aşağıda kendi zeminini korur */
   .adm-tbl td{display:block;width:auto;height:auto;padding:0;border:0;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-align:left;font-size:var(--fs-body);line-height:var(--lh-body)}
   .adm-tbl td.num{text-align:left}
   .adm-tbl td[data-l]::before{content:attr(data-l);display:block;margin-bottom:var(--ck-s2);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--mute)}
@@ -162,14 +168,14 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-tbl td.adm-cu{grid-column:1/-1}
   .adm-tbl td.adm-cm{position:absolute;top:8px;right:8px;padding:0}
   .adm-u{row-gap:var(--ck-s2)}
-  .adm-kd{display:block;color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)} /* T15 P3: döküm ayrı satırda, ayraçsız */
-  .adm-tbl td.adm-ky{grid-column:1/-1;order:1} /* T16 P3: "Bu ay" her kartta sonda tam genişlik (kullanımı olmayan kartta da): alan sırası tüm kartlarda aynı */
+  .adm-kd{display:block;color:var(--mute);font-size:var(--fs-meta);line-height:var(--lh-meta)} /* Döküm ayrı satırda, ayraçsız */
+  .adm-tbl td.adm-ky{grid-column:1/-1;order:1} /* "Bu ay" her kartta sonda tam genişlik (kullanımı olmayan kartta da): alan sırası tüm kartlarda aynı */
   .adm-tbl tbody tr.adm-on{background:var(--sel-row);box-shadow:inset 2px 0 var(--sel-mark)}
   .adm-tbl tbody tr.adm-on td{background:none}
   .adm-tbl tbody tr.adm-on td:first-child{box-shadow:none}
   .adm-tbl tbody tr.adm-on{border-bottom:0}
   .adm-tbl td.adm-yok{grid-column:1/-1;text-align:center;padding:var(--ck-s16) 0}
-  /* Tur 32 B4: kart görünümünde rozet (Durum/Plan) kesilmez, sığmazsa satıra sarar — tam metin her zaman görünür (320'de 'E-posta ona…', 'Deneme (14…' yok) */
+  /* Kart görünümünde rozet (Durum/Plan) kesilmez, sığmazsa satıra sarar — tam metin her zaman görünür (320'de 'E-posta ona…', 'Deneme (14…' yok) */
   .adm-tbl td>:is(.pill,.chip),.adm-tbl td>.chip[tabindex]{height:auto;min-height:20px;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
 }
 @media (max-width:560px){
@@ -189,7 +195,7 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-f .adm-fg{flex:1 1 calc(11ch + 44px)}
 }
 @media (pointer:coarse){
-  .adm-bar .in,.adm-f .in,.adm-f .btn{min-height:44px} /* T15 P3: "Ata" girdiyle aynı boy */
+  .adm-bar .in,.adm-f .in,.adm-f .btn{min-height:44px} /* "Ata" girdiyle aynı boy */
 }
 /* Yönetim 390: sekmeler tek satırda yatay kayar (kenar gölgesi sığmayan sekmeyi gösterir), arama kutusu tam satır */
 @media (max-width:560px){
@@ -202,8 +208,8 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 @media (forced-colors:active){
   .adm-tabs button[aria-selected=true]{border-bottom:2px solid Highlight;color:Highlight}
   .adm-tbl tbody tr.adm-on{outline:2px solid Highlight;outline-offset:-2px}
-} /* T17 P2: Yönetim araç çubuğundaki arama kutusu ince imleçte komşu sekme/düğme metniyle aynı boyda (14 px); dokunmatikte 16 px kalır (iOS yakınlaştırması) */ /* T17 P2: alçak pencerede (≤840 px yükseklik, ör. 1280×800) kullanıcı satırı 4 px kısalır: ilk ekranda ≥10 satır */
-@media (min-width:561px) and (max-height:840px){.adm-tbl td.adm-cu{padding-top:var(--ck-s2);padding-bottom:var(--ck-s2)}} /* T29 B10: 390'da Yönetim sekme şeridi ekran kenarına taşar (Hesap .hs-nav gibi kaydırılan şerit ekran kenarında biter): T28 kenar maskesinin
+} /* Yönetim araç çubuğundaki arama kutusu ince imleçte komşu sekme/düğme metniyle aynı boyda (14 px); dokunmatikte 16 px kalır (iOS yakınlaştırması) */ /* Alçak pencerede (≤840 px yükseklik, ör. 1280×800) kullanıcı satırı 4 px kısalır: ilk ekranda ≥10 satır */
+@media (min-width:561px) and (max-height:840px){.adm-tbl td.adm-cu{padding-top:var(--ck-s2);padding-bottom:var(--ck-s2)}} /* 390'da Yönetim sekme şeridi ekran kenarına taşar (Hesap .hs-nav gibi kaydırılan şerit ekran kenarında biter): kenar maskesinin
    32 px rampası artık sekme yazısının üstüne düşer ("E-posta kayıtları" sağda solarak kaybolur), 4 px aralıkta değil. Sol iç pay ilk sekmeyi
    eski yerinde tutar; kaydırma payı = solma genişliği. */
 @media (max-width:767.98px){
@@ -215,29 +221,21 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-nav>.adm-tabs{mask-image:linear-gradient(90deg,transparent var(--kenar-sol-0),currentColor var(--kenar-sol))}
 }
 }
-@media (max-width:400px){
-  .adm-nav>.adm-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ck-s4);width:auto;margin-inline:0;padding-inline:0}
-  .adm-nav>.adm-tabs{overflow:visible;scroll-snap-type:none;mask-image:none;animation:none}
-  .adm-nav>.adm-tabs>button{width:100%;min-width:0;min-height:44px;justify-content:center;padding:var(--ck-s4) var(--ck-s8);white-space:normal;text-align:center;overflow-wrap:anywhere}
-  .adm-nav>.adm-tabs>button:last-child:nth-child(odd){grid-column:1/-1}
-  .adm-nav>.adm-tabs>button{flex-wrap:wrap;column-gap:var(--ck-s4);row-gap:0;border-radius:var(--ck-r-ms)}
-  .adm-nav>.adm-tabs>button{justify-content:flex-start;text-align:left}
-  .adm-nav>.adm-tabs>button[aria-selected=true]{box-shadow:inset 2px 0 var(--sel-mark)}
-}
-@media (max-width:400px) and (forced-colors:active){.adm-nav>.adm-tabs>button[aria-selected=true]{border-bottom:0;border-left:2px solid Highlight}} /* T29 B13: "Plan ata" iletişim kutusu (.kd yüzeyi; iki form alt alta, aralarında ince çizgi). ≤560 alttan açılan sayfa .kd'den gelir; düğmeler 48 px */
+/* ≤400 ızgara kalktı: sekmeler 401–767 ile aynı tek satır şerit (app.css "Sekme şeritleri ≤400") */
+/* "Plan ata" iletişim kutusu (.kd yüzeyi; iki form alt alta, aralarında ince çizgi). ≤560 alttan açılan sayfa .kd'den gelir; düğmeler 48 px */
 .adm-dlg{width:min(600px,calc(100vw - var(--ck-s32)))}
 .adm-ds{margin-top:var(--ck-s20);padding-top:var(--ck-s20);border-top:1px solid var(--line)}
-.adm-dlg .kd-a{margin-top:var(--ck-s20)} /* Tur 35 B7: kutu kayınca "Vazgeç / Ata" alt kenara yapışık çubukta görünür kalır (320×568'de 722–826 px, ekran dışındaydı). Negatif yan/alt pay = .kd dolgusu → çubuk kutu kenarına oturur */
+.adm-dlg .kd-a{margin-top:var(--ck-s20)} /* Kutu kayınca "Vazgeç / Ata" alt kenara yapışık çubukta görünür kalır (320×568'de 722–826 px, ekran dışındaydı). Negatif yan/alt pay = .kd dolgusu → çubuk kutu kenarına oturur */
 .adm-dlg .kd-a{position:sticky;bottom:calc(0px - var(--ck-s24));z-index:var(--ck-z-ust);margin:var(--ck-s20) calc(0px - var(--ck-s24)) calc(0px - var(--ck-s24));padding:var(--ck-s12) var(--ck-s24) var(--ck-s24);border-top:1px solid var(--line);background:var(--pop)}
 @media (max-width:560px){
   .adm-dlg{width:100%}
   .kd .adm-f .btn,.adm-dlg .adm-f .in{min-height:48px}
   .adm-dlg #af .adm-f .f:has(>select){flex:1 1 calc(14ch + 44px);min-width:0}
   .adm-dlg #af .adm-f .adm-fg{flex:1 1 calc(11ch + 44px)}
-  /* Tur 35 B7: alttan açılan sayfada yapışık çubuk .kd dolgusuyla (20 + güvenli alan); iki düğme yan yana (çubuk 104 → 48 px + pay), DOM sırası = görsel sıra */
+  /* Alttan açılan sayfada yapışık çubuk .kd dolgusuyla (20 + güvenli alan); iki düğme yan yana (çubuk 104 → 48 px + pay), DOM sırası = görsel sıra */
   .adm-dlg .kd-a{bottom:calc(0px - var(--ck-s20) - env(safe-area-inset-bottom,0px));flex-direction:row;margin:var(--ck-s20) calc(0px - var(--ck-s20)) calc(0px - var(--ck-s20) - env(safe-area-inset-bottom,0px));padding:var(--ck-s12) var(--ck-s20) calc(var(--ck-s20) + env(safe-area-inset-bottom,0px))}
   .adm-dlg .kd-a>.btn{flex:1 1 0;width:auto;min-width:0}
-} /* Tur 31 A — yönetim kart */ /* ≤560: Yönetim'in IP ve e-posta tabloları (Yasaklı IP'ler, IP adresleri, Kim ne yaptı, Bugünkü adaylar, Son gönderimler) STANDART §4.1 kart
+} /* Yönetim: dar ekran kart tabloları */ /* ≤560: Yönetim'in IP ve e-posta tabloları (Yasaklı IP'ler, IP adresleri, Kim ne yaptı, Bugünkü adaylar, Son gönderimler) STANDART §4.1 kart
    satırına döner: ilk hücre (.ck-tablo__ana) kart başlığı, öteki hücreler etiket | değer (data-etiket = sütun başlığı), eylem hücresi
    (.ck-tablo__eylem) kartın altında 44 px düğmeyle. Başlık satırı görsel olarak gizli; tablo anlamı ve ad-tablosu korunur. Kaydırma kutusu kalkar. */
 @media (max-width:560px){
@@ -252,12 +250,12 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-kt .adm-ua{max-width:none}
 } /* A6: yönetim arama kutusu (#aq/#iq) sekme düğmeleriyle aynı boy (44) ve aynı yatay iç boşluk (12; ≤560 ve ≥1024'te 8); yazı 16 px kalır.
    ≥1280'de araç çubuğunun dikey boşluğu kalkar: sekme satırı 52 yerine 44 (1024–1279'da çubuk alt satıra inebildiği için 8 px kalır) */
-.adm-bar .in{min-height:var(--ctl-h);padding-inline:var(--ck-s12)} /* Tur 32 B7: arama, yanındaki CSV indir/Yenile ile aynı boy (--ctl-h: 36, sık 32, dokunmatik 44); yazı 16 px */
+.adm-bar .in{min-height:var(--ctl-h);padding-inline:var(--ck-s12)} /* Arama, yanındaki CSV indir/Yenile ile aynı boy (--ctl-h: 36, sık 32, dokunmatik 44); yazı 16 px */
 @media (max-width:560px),(min-width:1024px){.adm-bar .in{padding-inline:var(--ck-s8)}}
-@media (min-width:1280px){.adm-nav>.adm-bar{padding-block:0}} /* Tur 37 B13: araç çubuğu düğmeleri (CSV indir, Yenile) 13 px btn-s yazısıyla 16 px aramanın yanında cılız kalıyordu → yazı 14 px (--fs-body).
+@media (min-width:1280px){.adm-nav>.adm-bar{padding-block:0}} /* Araç çubuğu düğmeleri (CSV indir, Yenile) 13 px btn-s yazısıyla 16 px aramanın yanında cılız kalıyordu → yazı 14 px (--fs-body).
    ≥1024'te çubuk sekmelerle (44 px) aynı satırda: arama ve düğmeler de 44 px (önce 36; satırda iki ayrı boy vardı). Arama yazısı 16 px kalır */
 .adm-bar .btn{font-size:var(--fs-body);line-height:var(--lh-body)}
-@media (min-width:1024px){.adm-bar :is(.in,.btn){min-height:var(--ck-s44)}} /* Tur 32 A — yönetim */ /* A7: Plan ata kutusunda iki e-posta düğmesi tek satır düzeninde (girdinin altında, eşit pay; dar ekranda birlikte sarar) */
+@media (min-width:1024px){.adm-bar :is(.in,.btn){min-height:var(--ck-s44)}} /* Yönetim: araç çubuğu ve Plan ata */ /* A7: Plan ata kutusunda iki e-posta düğmesi tek satır düzeninde (girdinin altında, eşit pay; dar ekranda birlikte sarar) */
 .adm-fb{display:flex;flex-wrap:wrap;gap:var(--ck-s8);flex:1 1 100%;min-width:0}
 .adm-fb>.btn{flex:1 1 auto} /* A5: "Bu ay" araç dökümü masaüstünde tabloda yok (satır menüsünde); açılır döküm yalnız kart görünümünde */
 .adm-kdd{display:none}
@@ -282,9 +280,13 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
 }
 @media (pointer:coarse) and (max-width:560px){
   .adm-kdd>summary{min-width:44px;min-height:44px;margin-block:calc(0px - var(--ck-s12))} /* dokunma alanı 44 px, kart satırı 20 px kalır */
-} /* B3 → Tur 35 B6: ≤767 sekme şeritleri yeniden tek satır, yatay kaydırılır (sarma 320'de 3–4 satır yer kaplıyordu); Hesap şeridi yapışık, uç ipucu ve maske T29 B10 kalıbından. */ /* B8, B10 (+Tur 35 B4), B11, B12 → Tur 35 B12: bileşen bölümlerine taşındı (.hs-fm, .adm-tbl .chip, .pgrid ≥1280, Yönetim ≤767 sonrası). */ /* B5/B6 → Tur 35 B1 → Tur 36 B1: Yönetim tablosu sütunları içerik genişliğinde, kesme yok (bileşen bölümü, .adm-tbl). */ /* Tur 35 B1: ≥1680 Yönetim içerik sınırı 1200 → 1440 (veri tablosu geniş ekranı kullanır; kırıntı yine h1 ile aynı x) */
-@media (min-width:1680px){.shell[data-rota=admin]{--ck-icerik:1440px;--icerik-yari:720px}} /* A20: Plan ata — e-posta tam satır, Plan ve Gün yan yana üstten hizalı; Gün ipucu kutunun altında (yer tutucu yok) */
+} /* ≤767 sekme şeritleri yeniden tek satır, yatay kaydırılır (sarma 320'de 3–4 satır yer kaplıyordu); Hesap şeridi yapışık, uç ipucu ve maske Yönetim şeridi kalıbından. */ /* Bileşen bölümlerinde duran kurallar: .hs-fm, .adm-tbl .chip, .pgrid ≥1280, Yönetim ≤767 sonrası */ /* Yönetim tablosu sütunları içerik genişliğinde, kesme yok (bileşen bölümü, .adm-tbl). */ /* ≥1680 Yönetim içerik sınırı 1200 → 1440 (veri tablosu geniş ekranı kullanır; kırıntı yine h1 ile aynı x) */
+@media (min-width:1680px){.shell[data-rota=admin]{--ck-icerik:1440px;--icerik-yari:720px}}
+/* Geniş ekranda tablo sayfası geniş kap: ≥1880'de 1680 (dar menüde 1920'de sağda 212 px ölü bant kalıyordu). Kap kuralı öteki rotalarla aynı
+   (içerik + 2×--px, ortalı; ana alandan dar değilse doldurur); açıklama metni ölçüsü kendi max-width'inde kalır */
+@media (min-width:1880px){.shell[data-rota=admin]{--ck-icerik:1680px;--icerik-yari:840px}}
+/* A20: Plan ata — e-posta tam satır, Plan ve Gün yan yana üstten hizalı; Gün ipucu kutunun altında (yer tutucu yok) */
 .adm-dlg #af .adm-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:start}
 .adm-dlg #af .adm-fe{grid-column:1/-1}
-.adm-dlg .adm-ip{margin:0} /* A13: veri yokken (401/hata) ana KPI tiresi öteki kartların tiresiyle aynı boyda. Tur 35 kapı: satır yüksekliği KPI'nınki kalır → yükleme ("…") ile veri arasında kart boyu aynı (768–1279 CLS 0.08 → 0) */
+.adm-dlg .adm-ip{margin:0} /* A13: veri yokken (401/hata) ana KPI tiresi öteki kartların tiresiyle aynı boyda. Satır yüksekliği KPI'nınki kalır → yükleme ("…") ile veri arasında kart boyu aynı (768–1279 CLS 0.08 → 0) */
 .adm-stats .stat.ck-kpi--ana.adm-kpi-yok>b.ck-kpi__deger{font-size:var(--fs-stat)}

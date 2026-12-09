@@ -1,9 +1,9 @@
-// Sales Corner paneli · "yonetim-islem" alt modülü (Tur 36 PJ P3): yönetimin nadir yolları. Plan ata / e-posta diyaloğu, hesap kapatma onayı,
+// Sales Corner paneli · "yonetim-islem" alt modülü (Tur 36 PJ P3): yönetimin nadir yolları. Plan ata diyaloğu, hesap kapatma onayı,
 // elle e-posta gönderme ve CSV dışa aktarma. m/yonetim.js ilk gerektiğinde (ya da kullanıcılar sekmesi çizildikten sonra boşta) import() ile yükler ve kur(C, Y) çağırır.
 // Y: yönetim modülünün iç bağları. ADM her kullanımda Y.adm() ile okunur (yonetim.js sifirla() nesneyi yenisiyle değiştirir). İşlevler yonetim.js'teki eski hâlleriyle aynı.
 export default function kur(C, Y) {
-const { busy, esc, ic, mad, planAdi, redirectTo, rpc, sb, setMsg, toast, today, trErr, alanHatalari, htmlEkle, alanKutuHata, hataMetni } = C;
-const { admDurum, admLow, formDurum, hkod, kodSatir, loadAdm, pageAdmin } = Y;
+const { busy, esc, ic, mad, planAdi, redirectTo, rpc, sb, setMsg, toast, today, trErr, htmlEkle, alanKutuHata, hataMetni } = C;
+const { admDurum, admLow, formDurum, hkod, loadAdm, pageAdmin } = Y;
 function admCsv(rows, planlar) {
   const now = Date.now();
   const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -22,14 +22,9 @@ function islemDiyalog(planlar, geriSec = null, dolu = null) {
       <div class="f"><label for="ap">Plan</label><select class="in" id="ap">${planlar.map(p => `<option value="${esc(p.kod)}">${esc(planAdi(p.kod, p.ad))}</option>`).join("")}</select></div>
       <div class="f adm-fg"><label for="ag">Gün</label><input class="in" id="ag" type="number" min="0" max="3650" step="1" inputmode="numeric" aria-describedby="ag-ip"><p class="hint adm-ip" id="ag-ip">Boş bırakılırsa bitiş tarihi değişmez.</p></div></div>
       <p class="hint adm-hint">Ör. aylık plan için 30, yıllık için 365. Kullanıcının önce kayıt olmuş olması gerekir.</p></form>
-    <section class="adm-ds" aria-labelledby="adm-mail-t"><h3 class="adm-h3" id="adm-mail-t">Kullanıcıya e-posta gönder</h3><div id="amm"></div>
-    <form id="amf" data-sk-noform><div class="adm-f">
-      <div class="adm-fb"><button class="btn btn-g btn-s" type="button" data-amail="dogrula">Doğrulama e-postası</button>
-      <button class="btn btn-g btn-s" type="button" data-amail="sifre">Şifre yenileme e-postası</button></div></div>
-      <p class="hint adm-hint">Yukarıdaki e-posta adresine gönderilir. Doğrulama e-postası yalnız e-postasını henüz onaylamamış kullanıcıya gider. Şifre yenileme bağlantısıyla kullanıcı yeni şifresini kendisi belirler. Aynı adrese en fazla dakikada bir gönderilebilir.</p></form></section>
     <div class="kd-a"><button class="btn btn-g" type="button" data-adm-vaz>Vazgeç</button><button class="btn btn-p" type="submit" form="af" data-ck-perf="form">Ata</button></div>
   </dialog>`);
-  const d = document.getElementById("adm-islem"), af = d.querySelector("#af"), amf = d.querySelector("#amf");
+  const d = document.getElementById("adm-islem"), af = d.querySelector("#af"); // Tur 38 A7: e-posta gönderimi yalnız satırın ••• menüsünde (data-rmail → admMailGonder, aynı çağrılar); bu kutu yalnız plan atar
   let calisiyor = false, geri = geriSec, bitti = false;
   const odakVer = () => {
     const g = (geri && document.querySelector(geri)) || document.getElementById("aform");
@@ -78,13 +73,6 @@ function islemDiyalog(planlar, geriSec = null, dolu = null) {
       if (tb) { tb.onclick = () => { setMsg("am"); btn.focus(); af.requestSubmit(btn); }; tb.focus(); } else kutu.querySelector("[data-logout]")?.focus();
     }
   };
-  amf.querySelectorAll("[data-amail]").forEach(b => (b.onclick = async () => {
-    const em = af.ae.value.trim(); // Tur 34 A20: tek e-posta alanı (#ae) iki görevde ortak
-    if (!af.ae.checkValidity() || !em) { setMsg("amm"); alanHatalari(af, [[af.ae, "Geçerli bir e-posta adresi girin."]]); return; }
-    busy(b, true, "Gönderiliyor…"); setMsg("amm");
-    const r = await admMailGonder(b.dataset.amail, em);
-    busy(b, false); setMsg("amm", r.ok ? "ok" : "err", esc(r.t) + (r.ok ? "" : kodSatir(r.k)));
-  }));
   formDurum(true);
   d.showModal();
   af.ae.focus(); // Tur 30 B7: ilk odak e-posta alanında
