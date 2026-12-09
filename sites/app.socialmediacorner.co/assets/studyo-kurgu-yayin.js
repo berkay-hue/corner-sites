@@ -1,6 +1,6 @@
 /* Stüdyo · Video "Yayınla / Paylaş" kartı (09.12). Yalnız /video ve /en/video: studyo-kurgu.js'in köprüsünü (S.kurguKopru)
-   okur, taslak varken düzenleme panelinin sonuna (Gönderi açıklaması'nın altı, alt araç çubuğunun hemen üstü) kart kurar
-   (taslak yokken .kr yok, kart da yok). Alt çubuktaki "Yayınla / Paylaş" (#sb-yayin) kart kurulunca görünür, karta götürür.
+   okur, taslak varken düzenleme panelinin sonuna (Gönderi açıklaması'nın altı) kart kurar
+   (taslak yokken .kr yok, kart da yok). 09.12: alt araç çubuğu ve oradaki "Yayınla / Paylaş" düğmesi kaldırıldı.
    Akış: video tarayıcıda üretilir (M.exportVideo, LinkedIn'e ekle ile aynı yol) → POST /publish/media (ham video) →
    her kanal için iş açılır (POST /publish/jobs) → onaya gönderilir (submit) → seçilen saate onaylanır (approve).
    Yedek yol: medya yükleme kapalıysa (media_upload:false ya da 503 not_ready) video indirilir, medyasız taslak eklenir
@@ -125,23 +125,12 @@ function ttAl(yeni){if(!ttP||yeni)ttP=api('GET','/publish/tiktok/creator').then(
 
 var sayac=0,ackEsitle=null;
 /* 09.12 ("nerede?"): kart koyu önizleme sütunu yerine açık düzenleme panelinin sonunda; .kr yenilenince kart onunla gider,
-   yeni .kr gelince (kok childList) yeniden kurulur. Çubuk düğmesi yalnız kart varken görünür. */
-var acB=d.getElementById('sb-yayin');
+   yeni .kr gelince (kok childList) yeniden kurulur. */
 function kartBul(){var p=c.R&&c.R.kr&&c.R.kr.isConnected?c.R.kr.querySelector('.kr-panel'):null;return p?{p:p,k:p.querySelector('.kr-yayin')}:null}
-function dugmeYaz(){if(acB)acB.hidden=!(kartBul()||{}).k}
 function kur(){
   var st=c.st,b=kartBul();
   if(st&&c.M&&b&&!b.k)kartKur(b.p);
-  dugmeYaz();
 }
-function karta(){
-  var b=kartBul();if(!b||!b.k)return;
-  var az=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  b.k.scrollIntoView({behavior:az?'auto':'smooth',block:'start'});
-  var h=b.k.querySelector('.kr-yy-baslik');if(h)h.focus({preventScroll:true});
-  b.k.classList.remove('kr-yy-vurgu');void b.k.offsetWidth;b.k.classList.add('kr-yy-vurgu');
-}
-if(acB)acB.addEventListener('click',karta);
 
 function kartKur(pn){
   var n=++sayac,on='kr-yy'+n+'-';

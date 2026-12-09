@@ -55,7 +55,7 @@ function yedekOran(){
 }
 function kopya(metin,okM){
   if(!metin)return;
-  S.kopyala(metin,function(){not(okM,'ok');S.toast(okM);S.olay('copy_ok')},function(){not(T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.'),'hata');S.olay('copy_fb')});
+  S.kopyala(metin,function(){not(okM,'ok');S.toast(okM);S.olay('copy_ok')},function(){var h=T('Kopyalanamadı; metni seçip elle kopyala.','Couldn’t copy; select the text and copy it by hand.');not(h,'hata');S.toast(h);S.olay('copy_fb')});
 }
 function sahneMetni(t){return t.scenes.map(function(s,i){return (i+1)+'. '+s.text+(s.sub?'\n   '+s.sub:'')}).join('\n')}
 function kur(){

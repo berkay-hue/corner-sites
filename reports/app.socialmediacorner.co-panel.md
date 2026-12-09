@@ -1740,3 +1740,12 @@ Kullanıcı kartı bulamadı (oynatıcının altında, koyu sütunun dibindeydi)
 | TR | EN |
 |---|---|
 | Yayınla / Paylaş (alt çubuk düğmesi, karta götürür) | Publish / Share (bar button, jumps to the card) |
+
+### Alt araç çubuğu kaldırıldı (09.12, 3. tur)
+
+Kullanıcı sonuç altındaki çubuğu gereksiz buldu. Çubuk ve "Yayınla / Paylaş" kısa yolu (`#sb-yayin`) kalktı; işlevler şablona dağıldı: "Sahne metinlerini kopyala" Sahneler grubunda "Sahne ekle"nin yanında, "Açıklamayı kopyala" Gönderi açıklaması grubunda. "Son taslağın · Temizle" ve "Geçmiş'e kaydedildi… Geçmişi aç · Planla" notları koyu başlık şeridinde, "Video taslağın" başlığının yanında küçük metin (boşsa şerit gizli). Görsel stüdyosunda ikinci taslakta araç kaybolma hatası da giderildi (araç eski paneli silmeden önce geri alınır). İnceleme düzeltmeleri: hata yollarında araç geri alınır (önizleme "Tekrar dene" + son taslak), kopyalama hatası toast'ta da görünür, başlıkta sekme sırası görsel sırayla aynı (başlık → not → Yeni taslak), koyu şeritte odak halkası kontrastı, baskıda not rengi, "neden" ipucu kendi satırında. Varlıklar: `studyo-kurgu.js?v=f16`, `studyo-video.css?v=f19`, `studyo-kurgu-yayin.js?v=f3`, `studyo-medya.js?v=ap10`.
+
+| TR | EN |
+|---|---|
+| Sahne metinlerini kopyala (Sahneler grubunda) | Copy scene texts (in the Scenes group) |
+| Açıklamayı kopyala (Gönderi açıklaması grubunda) | Copy caption (in the Post caption group) |
