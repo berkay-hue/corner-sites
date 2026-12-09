@@ -1610,3 +1610,61 @@ Görsel kontrol (tek headless Chrome; 1280 ve 390 px, açık ve koyu; 20 ekran g
 | sayfa-denetim rakip-radari#ornek (390, 1280; açık+koyu) | 20 hata, hepsi kabukta: Manrope (onaylı istisna) ve 120 ms geçiş (st-link, #hak, #hesap-dugme, #hak-balon). `rr-` sınıflarında hata yok. |
 
 Görsel kontrol (1280 px, örnek veri): Örnek Ajans'ta 3 yeni içerik + "Daha eski içerikler (2)". Kuzey Dijital'de yeni yok, "Son 7 günde yeni içerik yok. En son gönderi:" ve LinkedIn kaydı görünüyor. Yeşil Ofis kartı (önceden kapalı geliyordu) açık geliyor ve Deniz Yazılım'ın son blog yazısını gösteriyor.
+
+
+## Instagram biçimleri: Gönderi, Reels, Hikâye, Karusel (09.12)
+
+İstek: "videoyu da aynı şekilde Instagram'da story veya reels olarak paylaşmayı da entegre et. canlıya al."
+
+- Instagram işinde biçim seçimi var: Gönderi (görsel), Reels (video), Hikâye (görsel ya da video, metinsiz) ve Karusel (2–10 görsel/video).
+- Worker: `platform_opts` (`{"ig":{"format":…,"items":[…]}}`) oluşturma, düzenleme ve onayda yeniden denetlenir. Hikâye `media_type=STORIES` ile, Karusel alt kapsayıcılar + `CAROUSEL` ana kapsayıcı ile yayınlanır. Karusel ilerlemesi `container_id` içinde `k:` ön ekiyle saklanır; yarıda kalan iş sonraki turda devam eder.
+- Maliyet: Karusel işi 6 + öğe sayısı istek sayılır (`jobCost`). Ötekiler eskisi gibi.
+- Eski görsel ve Reels işlerinin bodyHash'i değişmez (test var). Göç yok.
+- Yayın sırası: önce worker, sonra panel. Eski worker `platform_opts`'u yok sayar.
+- `studyo-kuyruk.css`/`.js` `?v=f17`, `studyo-kuyruk-ornek.js` `?v=f2` (TR + EN sayfa, pin testi).
+
+### Yeni görünür metinler (TR | EN)
+
+| TR | EN |
+|---|---|
+| Biçim | Format |
+| Gönderi | Post |
+| Reels | Reels |
+| Hikâye | Story |
+| Karusel | Carousel |
+| Karusel · N öğe | Carousel · N item(s) |
+| Akışta tek görsel; metin açıklama olur. | A single image in the feed; the text becomes the caption. |
+| Tek video Reels olarak yayınlanır ve akışta da görünür; metin açıklama olur. | A single video is published as a Reel and also shows in the feed; the text becomes the caption. |
+| 24 saat görünen tek görsel ya da video; metin paylaşılmaz. | A single image or video that stays up for 24 hours; the text is not posted. |
+| 2–10 görsel ya da video, kaydırılan tek gönderide; metin açıklama olur. | 2–10 images or videos in one swipeable post; the text becomes the caption. |
+| Hikâyede metin görünmez; not olarak saklanır. | Story text isn't shown; it's kept as a note. |
+| Gönderi metni (isteğe bağlı) | Post text (optional) |
+| Karusel bağlantıları (gerekli, her satıra bir tane) | Carousel links (required, one per line) |
+| 2 ile 10 arası, herkese açık ve https ile başlayan bağlantı. Sıra karuseldeki sıradır. .mp4/.mov/.m4v ile biten satır video, ötekiler görsel sayılır. Görsel: JPEG, en çok 8 MB; video: MP4 ya da MOV, en çok 60 saniye. | 2 to 10 public links that start with https. The order is the carousel order. A line ending in .mp4/.mov/.m4v counts as a video, anything else as an image. Image: JPEG, at most 8 MB; video: MP4 or MOV, at most 60 seconds. |
+| Görsel bağlantısı (gerekli) | Image link (required) |
+| Video bağlantısı (gerekli) | Video link (required) |
+| Görsel veya video bağlantısı (gerekli) | Image or video link (required) |
+| Hikâye videosu: MP4 ya da MOV, H.264, önerilen oran 9:16, 3 ile 60 saniye arası, en çok 100 MB. | Story video: MP4 or MOV, H.264, 9:16 recommended, 3 to 60 seconds, at most 100 MB. |
+| Hikâye görseli: JPEG, önerilen oran 9:16, en çok 8 MB. | Story image: JPEG, 9:16 recommended, at most 8 MB. |
+| N. bağlantı geçersiz; her satıra https:// ile başlayan bir bağlantı yaz. | Link N is invalid; put one link that starts with https:// on each line. |
+| Karusel için 2 ile 10 arası bağlantı gerekli; şu an N tane var. | A carousel needs 2 to 10 links; there are N now. |
+| Bu bağlantı bir video. Gönderi görselle yayınlanır; görsel bağlantısı gir ya da Reels'i seç. | This link is a video. A post uses an image; enter an image link or choose Reels. |
+| Bu bağlantı bir görsel. Reels videoyla yayınlanır; video bağlantısı gir ya da Gönderi'yi seç. | This link is an image. Reels uses a video; enter a video link or choose Post. |
+| Instagram biçimi geçersiz. Gönderi, Reels, Hikâye ya da Karusel seç. | The Instagram format is invalid. Choose Post, Reels, Story or Carousel. |
+| Karusel için 2–10 bağlantı gerekli; her satıra https ile başlayan bir görsel ya da video bağlantısı yaz. | A carousel needs 2–10 links; put one image or video link that starts with https on each line. |
+| Karusel öğeleri geçersiz; 2–10 arası https bağlantısı olmalı. Düzenleyip yeniden onayla. | The carousel items are invalid; there must be 2–10 https links. Edit them and approve again. |
+| Instagram medya hazırlığı tamamlanamadı; baştan yeniden denenir. | Instagram media preparation could not be completed; it will be retried from the start. |
+| Biçim: X | Format: X |
+| Hikâyede metin paylaşılmaz; yalnız görsel ya da video görünür. | Story text is not posted; only the image or video is shown. |
+| Karusel öğeleri | Carousel items |
+| Hikâye (metinsiz) | Story (no text) |
+| Video (Hikâye ve Karusel işlerinde tür adı) | Video |
+
+### Kapı (09.12)
+
+| Kapı | Sonuç |
+|---|---|
+| form-worker | 1000/1000 |
+| lint TR / EN | 0 hata (2 eski uyarı) / 0 hata |
+| kontrast | 0 AA ihlali / 300 çift |
+| sayfa-denetim yayin-kuyrugu#ornek (390, 1280) | 25 hata, hepsi kabukta: CSP quota (yerel köken), Manrope (onaylı istisna), 120 ms geçiş. Biçim/Karusel öğelerinde hata yok. |

@@ -16,7 +16,7 @@ registerHooks({
   },
 });
 
-const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS } = await import("./publish.js");
+const { publish, publishTick, gates, backoff, parseRunAt, toSql, canMove, PUBLISH_CRON, WRITE_SCOPE, MAX_ATTEMPTS, cleanIgOpts, jobCost } = await import("./publish.js");
 const { fakeProvider, COST, LI, IG_API, liEscape, retryAfter, instagram } = await import("./publish-providers.js");
 const { encrypt, decrypt, writeScope } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
@@ -1349,10 +1349,10 @@ test("TikTok uçları: kapı, yalnız video, ayarsız onay tt_opts, düzenleme y
   const vj = await ttJob(s, v, { approve: false });
   ok(await s.call("POST", `/publish/jobs/${vj}/submit`, { token: v.token }));
   fails(await s.call("POST", `/publish/jobs/${vj}/approve`, { token: v.token, body: { run_at: isoAgo(60) } }), 409, "reconnect_required");
-  // Instagram işinde platform_opts yok sayılır
+  // Instagram işinde biçimsiz (TikTok) platform_opts yok sayılır: biçim null
   await s.connect(u, "instagram", "ig-1");
   const ig = ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "ig1", platform: "instagram", body: "x", media_url: "https://cdn.example.com/a.jpg", platform_opts: { privacy_level: "SELF_ONLY" } } })).body.job;
-  assert.equal("platform_opts" in ig, false);
+  assert.equal(ig.platform_opts, null);
   assert.equal(s.row(ig.id).platform_opts, null);
   // TT_ONIZLEME: listede olmayan kullanıcıya TikTok kapalı (liste, açma, onay), öteki platformlar açık
   const e = { ...s.env, TT_ONIZLEME: "99999" };
@@ -1855,4 +1855,296 @@ test("GET /publish/tiktok/creator: paylaşım ekranı verisi, only_self, hesap/k
   assert.equal(f.calls.length, 0);
   const w = s.user("w@x.co");
   fails(await get({ f, token: w.token, q: "" }), 404, "not_found");
+});
+
+// ---- Instagram biçimleri: Hikâye (STORIES) ve Karusel (platform_opts) ----
+
+const GI = i => `https://cdn.example.com/g${i}.jpg`, GV = i => `https://cdn.example.com/v${i}.mp4`;
+const STORY = JSON.stringify({ format: "story" });
+// IG işi (platform_opts ile); approve false değilse gönderir ve onaylar
+let igSeq = 0;
+async function igJob(s, u, body, { approve = true } = {}) {
+  const r = ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: `igf-${++igSeq}`, platform: "instagram", ...body } }));
+  const id = r.body.job.id;
+  if (approve) {
+    ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+    ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+  }
+  return { id, job: r.body.job };
+}
+// Sahte IG: öğe/Hikâye konteynerleri K1, K2…, ebeveyn P<n>; durum status(id, kaçıncı yoklama) ile
+function igFake({ status = () => "FINISHED", create = () => null } = {}) {
+  let k = 0, p = 0;
+  const seen = {};
+  const f = fakeProvider((url, init) => {
+    if (url.includes("/content_publishing_limit?")) return IG_LIMIT();
+    if (url.endsWith("/media_publish")) return { body: { id: "M1" } };
+    if (url.endsWith("/1789/media")) {
+      if (new URLSearchParams(init.body).get("media_type") === "CAROUSEL") return { body: { id: `P${++p}` } };
+      k++;
+      return create(k) ?? { body: { id: `K${k}` } };
+    }
+    const id = new URL(url).pathname.split("/").pop();
+    seen[id] = (seen[id] ?? 0) + 1;
+    return { body: { status_code: status(id, seen[id]) } };
+  });
+  return f;
+}
+const forms = f => f.calls.filter(c => c.method === "POST" && c.url.endsWith("/1789/media")).map(c => Object.fromEntries(new URLSearchParams(c.body)));
+const due = (s, id) => s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+
+test("IG biçim: post/reels kanonik null (özet eskisiyle aynı); story/carousel özete girer; sınırlar 400", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const mk = (rid, body) => s.call("POST", "/publish/jobs", { token: u.token, body: { rid, platform: "instagram", ...body } });
+  // Gönderi/Reels: platform_opts null, özet 0027 öncesiyle birebir
+  const post = ok(await mk("p1", { body: "Görsel", media_url: GI(0).replace("g0", "a"), platform_opts: { format: "post" } })).body.job;
+  assert.equal(s.row(post.id).body_hash, sha("instagram\nGörsel\nhttps://cdn.example.com/a.jpg"));
+  assert.deepEqual([post.platform_opts, s.row(post.id).platform_opts], [null, null]);
+  const reel = ok(await mk("r1", { body: "Reel", media_url: "https://cdn.example.com/klip.mp4", platform_opts: { format: "reels" } })).body.job;
+  assert.equal(s.row(reel.id).body_hash, sha("instagram\nReel\nhttps://cdn.example.com/klip.mp4\nvideo"));
+  assert.equal(s.row(reel.id).platform_opts, null);
+  const plain = ok(await mk("n1", { body: "Görsel", media_url: "https://cdn.example.com/a.jpg", platform_opts: {} })).body.job;
+  assert.equal(s.row(plain.id).body_hash, s.row(post.id).body_hash);
+  fails(await mk("e1", { body: "x", media_url: GV(1), platform_opts: { format: "post" } }), 400, "media_type");
+  fails(await mk("e2", { body: "x", media_url: GI(1), platform_opts: { format: "reels" } }), 400, "media_type");
+  fails(await mk("e3", { body: "x", media_url: GI(1), platform_opts: { format: "igtv" } }), 400, "platform_opts");
+  fails(await mk("e4", { body: "x", media_url: GI(1), platform_opts: "story" }), 400, "platform_opts");
+  fails(await mk("e5", { body: "x", media_url: GI(1), platform_opts: ["story"] }), 400, "platform_opts");
+  // Hikâye: metin boş olabilir ("" saklanır), biçim özete girer
+  const st = ok(await mk("s1", { media_url: GI(1), platform_opts: { format: "story" } })).body.job;
+  assert.deepEqual([s.row(st.id).body, s.row(st.id).platform_opts, st.platform_opts], ["", STORY, { format: "story" }]);
+  assert.equal(s.row(st.id).body_hash, sha(`instagram\n\n${GI(1)}\nig:${STORY}`));
+  const stv = ok(await mk("s2", { body: "", media_url: GV(1), platform_opts: { format: "story" } })).body.job;
+  assert.equal(stv.media_type, "video");
+  fails(await mk("e6", { body: "", media_url: GI(1) }), 400, "body");
+  fails(await mk("e7", { media_url: GI(1), platform_opts: { format: "post" } }), 400, "body");
+  // Karusel: 2–10 https öğe; media_url = items[0], media_type onun uzantısından
+  const items = [GV(1), GI(2), GI(3)];
+  const car = ok(await mk("c1", { body: "Karusel", media_url: GI(9), platform_opts: { format: "carousel", items } })).body.job;
+  assert.deepEqual([car.media_url, car.media_type, car.platform_opts], [GV(1), "video", { format: "carousel", items }]);
+  const canon = JSON.stringify({ format: "carousel", items });
+  assert.equal(s.row(car.id).body_hash, sha(`instagram\nKarusel\n${GV(1)}\nvideo\nig:${canon}`));
+  for (const [rid, bad] of [["i1", [GI(1)]], ["i2", Array.from({ length: 11 }, (_, i) => GI(i))], ["i3", [GI(1), "http://cdn.example.com/b.jpg"]],
+    ["i4", "x"], ["i5", [GI(1), null]], ["i6", [GI(1), `https://cdn.example.com/${"a".repeat(1000)}.jpg`]], ["i7", [GI(1), 5]], ["i8", undefined]]) {
+    fails(await mk(rid, { body: "x", platform_opts: { format: "carousel", items: bad } }), 400, "ig_items");
+  }
+  ok(await mk("c10", { body: "x", platform_opts: { format: "carousel", items: Array.from({ length: 10 }, (_, i) => GI(i)) } }));
+  // Saf işlev
+  assert.deepEqual(cleanIgOpts(null, GI(1), "image"), { opts: null, media: GI(1), mediaType: "image" });
+  assert.deepEqual(cleanIgOpts({ format: "post" }, GI(1), "image"), { opts: null, media: GI(1), mediaType: "image" });
+  assert.deepEqual(cleanIgOpts({ format: "story" }, GV(1), "video"), { opts: STORY, media: GV(1), mediaType: "video" });
+  assert.deepEqual(cleanIgOpts({ format: "carousel", items: [GI(1), GV(2)] }, null, "image"),
+    { opts: JSON.stringify({ format: "carousel", items: [GI(1), GV(2)] }), media: GI(1), mediaType: "image" });
+});
+
+test("IG biçim düzenleme ve onay: kayıtlı biçim korunur, yenisi temizlenir; Hikâye metinsiz onaylanır; karusel öğeleri yeniden denetlenir", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const put = (id, body) => s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body });
+  const items = [GI(1), GI(2)];
+  const { id } = await igJob(s, u, { body: "K", platform_opts: { format: "carousel", items } }, { approve: false });
+  // Biçim verilmeden düzenleme: biçim kalır, medya items[0]'a sabit
+  const e1 = ok(await put(id, { body: "Yeni", media_url: GI(7) })).body.job;
+  assert.deepEqual([e1.body, e1.media_url, e1.platform_opts], ["Yeni", GI(1), { format: "carousel", items }]);
+  fails(await put(id, { platform_opts: { format: "carousel", items: [GI(1)] } }), 400, "ig_items");
+  // Hikâye'ye geçiş: metin boşaltılabilir; özet değişir
+  const h0 = s.row(id).body_hash;
+  const e2 = ok(await put(id, { body: "", platform_opts: { format: "story" } })).body.job;
+  assert.deepEqual([e2.body, s.row(id).platform_opts], ["", STORY]);
+  assert.notEqual(s.row(id).body_hash, h0);
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+  assert.equal(s.row(id).state, "planlandi");
+  // Biçim kaldırılınca (null) gövdesiz iş onaylanamaz; özet eski biçimsiz özetle aynı
+  const { id: id2 } = await igJob(s, u, { media_url: GI(3), platform_opts: { format: "story" } }, { approve: false });
+  ok(await put(id2, { platform_opts: null, body: "Metin" }));
+  assert.deepEqual([s.row(id2).platform_opts, s.row(id2).body_hash], [null, sha(`instagram\nMetin\n${GI(3)}`)]);
+  ok(await put(id2, { body: "", platform_opts: { format: "story" } }));
+  ok(await put(id2, { platform_opts: null }));
+  ok(await s.call("POST", `/publish/jobs/${id2}/submit`, { token: u.token }));
+  fails(await s.call("POST", `/publish/jobs/${id2}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "body");
+  // Kayıtlı biçim yeni medyayla yeniden doğrulanır: Hikâye video da olur
+  const { id: id3 } = await igJob(s, u, { media_url: GI(4), platform_opts: { format: "story" } }, { approve: false });
+  assert.equal(ok(await put(id3, { media_url: GV(4) })).body.job.media_type, "video");
+  // Bozuk kayıtlı karusel (öğe sayısı) onayda 400 ig_items
+  const { id: id4 } = await igJob(s, u, { body: "K", platform_opts: { format: "carousel", items } }, { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${id4}/submit`, { token: u.token }));
+  s.db.prepare("UPDATE publish_jobs SET platform_opts = ? WHERE id = ?").run(JSON.stringify({ format: "carousel", items: [GI(1)] }), id4);
+  fails(await s.call("POST", `/publish/jobs/${id4}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "ig_items");
+});
+
+test("IG Hikâye: STORIES konteyneri, caption yok; video status alanı; ERROR konteyneri atar (clear)", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const { id } = await igJob(s, u, { media_url: GI(1), platform_opts: { format: "story" } });
+  const f = igFake();
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(forms(f), [{ media_type: "STORIES", image_url: GI(1), access_token: "tok-instagram-" + u.id }]);
+  assert.equal(new URL(f.calls[2].url).searchParams.get("fields"), "status_code");
+  assert.equal(new URLSearchParams(f.calls[3].body).get("creation_id"), "K1");
+  // Video Hikâye ERROR: kod ayrıntısı + clear → container_id NULL (yeniden denemede yeni konteyner)
+  const { id: v } = await igJob(s, u, { body: "not", media_url: GV(1), platform_opts: { format: "story" } });
+  const g = fakeProvider([IG_LIMIT(), { body: { id: "S9" } }, { body: { status_code: "ERROR", status: "Error: 2207026" } }]);
+  assert.deepEqual((await s.tick(g)).done, [{ id: v, to: "basarisiz", code: "ig_container_error:2207026" }]);
+  assert.deepEqual(forms(g)[0], { media_type: "STORIES", video_url: GV(1), access_token: "tok-instagram-" + u.id });
+  assert.equal(new URL(g.calls[2].url).searchParams.get("fields"), "status_code,status");
+  assert.equal(s.row(v).container_id, null);
+  // Sağlayıcı: eski yolda ERROR clear taşımaz
+  const base = { account_external_id: "1789", body: "x", media_url: GI(1), media_type: "image", container_id: "C1" };
+  const old = await instagram({ job: base, token: "t", f: fakeProvider([IG_LIMIT(), { body: { status_code: "EXPIRED" } }]), pollWait: 0 });
+  assert.deepEqual(old, { to: "basarisiz", code: "ig_container_expired" });
+  const neu = await instagram({ job: { ...base, platform_opts: STORY }, token: "t", f: fakeProvider([IG_LIMIT(), { body: { status_code: "EXPIRED" } }]), pollWait: 0 });
+  assert.deepEqual(neu, { to: "basarisiz", code: "ig_container_expired", clear: true });
+});
+
+test("IG karusel: 10 görsel tek turda yayınlanır; istek sayısı ≤ jobCost", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const items = Array.from({ length: 10 }, (_, i) => GI(i));
+  const { id } = await igJob(s, u, { body: "On görsel #karusel", platform_opts: { format: "carousel", items } });
+  assert.equal(jobCost(s.row(id)), 16);
+  const f = igFake();
+  const r = await s.tick(f);
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.ok(f.calls.length <= jobCost(s.row(id)), `${f.calls.length}`);
+  assert.equal(f.calls.length, 14);
+  assert.ok(r.d1 <= 50);
+  const fs = forms(f);
+  assert.deepEqual(fs.slice(0, 10).map(x => [x.image_url, x.is_carousel_item, x.caption]), items.map(x => [x, "true", undefined]));
+  assert.deepEqual([fs[10].media_type, fs[10].children, fs[10].caption], ["CAROUSEL", "K1,K2,K3,K4,K5,K6,K7,K8,K9,K10", "On görsel #karusel"]);
+  assert.equal(new URLSearchParams(f.calls.at(-1).body).get("creation_id"), "P1");
+  assert.deepEqual([s.row(id).state, s.row(id).remote_id, s.row(id).container_id], ["yayinlandi", "M1", "P1"]);
+});
+
+test("IG karusel: 10 video 2+ turda (öğe başına tur başına 1 istek); her tur ≤ jobCost", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const items = Array.from({ length: 10 }, (_, i) => GV(i));
+  const { id } = await igJob(s, u, { body: "Videolar", platform_opts: { format: "carousel", items } });
+  const cost = jobCost(s.row(id));
+  // Tur 1: 10 öğe oluşturulur, işlensin diye 60 sn sonra devam (deneme değil); ilerleme k: ile yazılır
+  const f1 = igFake();
+  const r1 = await s.tick(f1);
+  assert.deepEqual(r1.done, [{ id, to: "planlandi", code: "ig_in_progress" }]);
+  assert.equal(f1.calls.length, 11);
+  assert.deepEqual(forms(f1).map(x => [x.media_type, x.video_url, x.is_carousel_item]), items.map(x => ["VIDEO", x, "true"]));
+  const kids = Array.from({ length: 10 }, (_, i) => `K${i + 1}`).join(",");
+  assert.deepEqual([s.row(id).container_id, s.row(id).attempts], [`k:${kids}`, 0]);
+  near(s.inSec(id), 60);
+  // Tur 2: K3 hâlâ işleniyor → yeniden 60 sn, yeni oluşturma yok, kayıt değişmez
+  due(s, id);
+  const f2 = igFake({ status: x => (x === "K3" ? "IN_PROGRESS" : "FINISHED") });
+  assert.deepEqual((await s.tick(f2)).done, [{ id, to: "planlandi", code: "ig_in_progress" }]);
+  assert.equal(f2.calls.length, 4);
+  assert.equal(forms(f2).length, 0);
+  assert.equal(s.row(id).container_id, `k:${kids}`);
+  // Tur 3: hepsi bitti → ebeveyn (children sırayla), ebeveyn yoklaması video gibi (status alanı), yayın
+  due(s, id);
+  const f3 = igFake({ status: (x, n) => (x === "P1" && n === 1 ? "IN_PROGRESS" : "FINISHED") });
+  assert.deepEqual((await s.tick(f3)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.equal(f3.calls.length, 15);
+  for (const f of [f1, f2, f3]) assert.ok(f.calls.length <= cost, `${f.calls.length} ≤ ${cost}`);
+  assert.equal(forms(f3)[0].children, kids);
+  assert.equal(new URL(f3.calls[12].url).pathname, "/v23.0/P1");
+  assert.equal(new URL(f3.calls[12].url).searchParams.get("fields"), "status_code,status");
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["yayinlandi", "P1"]);
+});
+
+test("IG karusel: hata ilerlemeyi korur; öğe ERROR ve bozuk kayıt konteyneri atar; 401'de ilerleme yazılmaz", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const items = [GI(1), GI(2), GI(3)];
+  const { id } = await igJob(s, u, { body: "Üç", platform_opts: { format: "carousel", items } });
+  // K2 oluşturulurken ağ hatası: K1 kaydedilir, deneme sayılır
+  const f1 = igFake({ create: k => (k === 2 ? { throw: "network" } : null) });
+  assert.deepEqual((await s.tick(f1)).done, [{ id, to: "planlandi", code: "ig_network" }]);
+  assert.deepEqual([s.row(id).container_id, s.row(id).attempts], ["k:K1", 1]);
+  due(s, id);
+  const f2 = igFake();
+  assert.deepEqual((await s.tick(f2)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(forms(f2).map(x => x.image_url ?? x.children), [GI(2), GI(3), "K1,K1,K2"]);
+  // Sağlayıcı birimi
+  const base = { account_external_id: "1789", body: "x", media_url: GV(1), media_type: "video", platform_opts: JSON.stringify({ format: "carousel", items: [GV(1), GI(2)] }) };
+  const run = async (job, responses) => {
+    const saves = [];
+    const f = fakeProvider(responses);
+    const out = await instagram({ job: { ...base, ...job }, token: "t", f, pollWait: 0, saveContainer: async x => { saves.push(x); } });
+    return { out, saves, calls: f.calls.length };
+  };
+  // Video öğe ERROR → basarisiz + clear (kayıt yazılmaz)
+  const e = await run({ container_id: "k:K1,K2" }, [IG_LIMIT(), { body: { status_code: "ERROR", status: "Error 2207001" } }]);
+  assert.deepEqual(e, { out: { to: "basarisiz", code: "ig_container_error:2207001", clear: true }, saves: [], calls: 2 });
+  // Bozuk kayıt → planlandi (deneme) + clear, dış istek yalnız sınır
+  for (const c of ["k:K1,K2,K3", "k:", "k:K1,,K2", "bad id!"]) {
+    assert.deepEqual(await run({ container_id: c }, [IG_LIMIT()]),
+      { out: { to: "planlandi", after: null, code: "ig_bad_container", attempt: true, clear: true }, saves: [], calls: 1 }, c);
+  }
+  // Düz kimlik = ebeveyn: doğrudan yoklama + yayın
+  const p = await run({ container_id: "P7" }, [IG_LIMIT(), { body: { status_code: "FINISHED" } }, { body: { id: "M5" } }]);
+  assert.deepEqual(p, { out: { to: "yayinlandi", remote_id: "M5" }, saves: [], calls: 3 });
+  // 401 öğe oluştururken: auth döner, ilerleme yazılmaz (D1 bütçesi: çağrı başına tek kayıt)
+  const a = await run({ container_id: null }, [IG_LIMIT(), { body: { id: "K1" } }, { status: 401, body: { error: { code: 190 } } }]);
+  assert.equal(a.out.auth, true);
+  assert.deepEqual(a.saves, []);
+  // Ebeveyn kaydı tek: öğeler + ebeveyn aynı çağrıda → yalnız ebeveyn yazılır
+  const g = await run({ container_id: null, platform_opts: JSON.stringify({ format: "carousel", items: [GI(1), GI(2)] }) },
+    [IG_LIMIT(), { body: { id: "K1" } }, { body: { id: "K2" } }, { body: { id: "P1" } }, { body: { status_code: "FINISHED" } }, { body: { id: "M1" } }]);
+  assert.deepEqual([g.out.to, g.saves], ["yayinlandi", ["P1"]]);
+  // Bozuk öğe listesi sağlayıcıda: istek gitmeden basarisiz
+  assert.deepEqual(await run({ platform_opts: JSON.stringify({ format: "carousel", items: [GI(1)] }) }, []), { out: { to: "basarisiz", code: "ig_items" }, saves: [], calls: 0 });
+});
+
+test("IG karusel yeniden deneme: k: ilerlemesi atılır (basarisiz ve kontrol; süresi geçmiş öğe döngüsü yok); ebeveyn kimliği eski kuralda", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const items = [GI(1), GI(2), GI(3)];
+  const { id } = await igJob(s, u, { body: "Üç", platform_opts: { format: "carousel", items } });
+  // Ebeveyn POST 400 (ör. süresi geçmiş öğe): öğeler k: ile kalır, iş basarisiz ig_400
+  const bad = fakeProvider((url, init) => {
+    if (url.includes("/content_publishing_limit?")) return IG_LIMIT();
+    const q = new URLSearchParams(init.body);
+    if (q.get("media_type") === "CAROUSEL") return { status: 400, body: { error: { code: 100 } } };
+    return { body: { id: `K${items.indexOf(q.get("image_url")) + 1}` } };
+  });
+  assert.deepEqual((await s.tick(bad)).done, [{ id, to: "basarisiz", code: "ig_400" }]);
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["basarisiz", "k:K1,K2,K3"]);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).container_id, null);
+  // Yeni tur öğeleri baştan kurar
+  const g = igFake();
+  assert.deepEqual((await s.tick(g)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(forms(g).map(x => x.image_url ?? x.children), [...items, "K1,K2,K3"]);
+  // kontrol'de (ör. kira süresi doldu) k: kaydı da atılır: ebeveyn yok, yayın çağrısı yapılmamıştır
+  s.db.prepare("UPDATE publish_jobs SET state = 'kontrol', last_error = 'lease_expired', container_id = 'k:K1,K2' WHERE id = ?").run(id);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).container_id, null);
+  // Ebeveyn kurulmuş (düz kimlik) basarisiz iş: eski kural (ig_400'de konteyner kalır)
+  s.db.prepare("UPDATE publish_jobs SET state = 'basarisiz', last_error = 'ig_400', container_id = 'P9' WHERE id = ?").run(id);
+  ok(await s.call("POST", `/publish/jobs/${id}/retry`, { token: u.token }));
+  assert.equal(s.row(id).container_id, "P9");
+});
+
+test("jobCost: IG karusel 6 + öğe; öteki her şey COST; bütçeye sığmayan karusel geri bırakılır", async () => {
+  assert.equal(jobCost({ platform: "linkedin" }), 1);
+  assert.equal(jobCost({ platform: "tiktok", platform_opts: "{}" }), 7);
+  assert.equal(jobCost({ platform: "instagram", platform_opts: null }), 6);
+  assert.equal(jobCost({ platform: "instagram", platform_opts: STORY }), 6);
+  assert.equal(jobCost({ platform: "instagram", platform_opts: "{bozuk" }), 6);
+  assert.equal(jobCost({ platform: "instagram", platform_opts: JSON.stringify({ format: "carousel", items: [GI(1), GI(2), GI(3)] }) }), 9);
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "instagram", "1789");
+  const { id } = await igJob(s, u, { body: "On", platform_opts: { format: "carousel", items: Array.from({ length: 10 }, (_, i) => GI(i)) } });
+  const f = igFake();
+  const r = await s.tick(f, { sub: 15 });
+  assert.deepEqual([r.leased, r.done.length, f.calls.length], [1, 0, 0]);
+  assert.deepEqual([s.row(id).state, s.lastEvent(id).note], ["planlandi", "budget"]);
 });
