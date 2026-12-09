@@ -4,7 +4,8 @@ export default function kur(C) {
 const { S, busy, durum, esc, firmaIste, formAlt, htmlEkle, ic, kv, linkBtn, mad, mdJoin, mdKv, mdLink, mdSec, mmss, normUrl, render, resHead, setMsg, startAsync, toolShell, urlRows } = C;
 // ---------- Rakip analizi ----------
 function pageRakip() {
-  const b = S.ben, fp = C.FIRMA.v || {};
+  // Tur 36 A3: "Formu temizle" sonrası profil önerisi yok (C.FORM_BOS, m/is.js formTemizle)
+  const bos = !!C.FORM_BOS?.rakip, b = bos ? {} : S.ben, fp = bos ? {} : C.FIRMA.v || {};
   firmaIste("rakip");
   toolShell("rakip", `<form id="f" data-sk-noform>
     <fieldset class="fgrp"><legend>Firmanız</legend>

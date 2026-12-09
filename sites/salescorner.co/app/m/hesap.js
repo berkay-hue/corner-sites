@@ -113,8 +113,11 @@ function bindLogo() {
 // Tur 35 A5: form kaydı hatası tek kalıp (Plan ata kutusuyla aynı): ileti + "Kod:" satırı; 401 → "Yeniden giriş yap"; tekrar denemekle
 // düzelebilecek hatada (5xx, ağ, 429) "Tekrar dene" formu yeniden gönderir; 400/422'de düğme yok, alanlar kutuya bağlanıp işaretlenir.
 // Odak hata kutularıyla aynı tek kurala uyar (Tur 35 A4): önce "Yeniden giriş yap", sonra "Tekrar dene"; ikisi de yoksa alan işaretleme odağı alana taşır.
-function formHata(mid, form, hm, alanlar) {
+// Tur 36 A5: alanlar [alan, kural] çiftleri; 400/422'de kural alanın altında yazar. rozet (ör. Firma profili "Tamam") hata görünürken gizlenir,
+// formda ilk düzenlemede geri gelir; "tamam" rozeti hatayla çelişmesin.
+function formHata(mid, form, hm, alanlar, rozet) {
   const kod = String(hm.kod || ""), btn = form.querySelector("[type=submit]");
+  if (rozet && !rozet.hidden) { rozet.hidden = true; const ac = () => { rozet.hidden = false; form.removeEventListener("input", ac); form.removeEventListener("change", ac); }; form.addEventListener("input", ac); form.addEventListener("change", ac); }
   const eylem = kod === "401" ? '<button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button>'
     : hm.tekrar ? `<button type="button" class="btn btn-g btn-s" data-form-tekrar>${ic("refresh", 16)}Tekrar dene</button>` : "";
   setMsg(mid, "err", esc(hm.t) + (kod ? ` <small class="hk-kod">Kod: ${esc(kod)}</small>` : "") + (eylem ? ` <span class="hk-a">${eylem}</span>` : ""));
@@ -151,7 +154,7 @@ function bindFirma() {
       toast("Firma profili kaydedildi ✓"); render(); odakSon("#fpf [type=submit]");
     } catch (err) { if (o !== C.FIRMA) return; busy(btn, false);
       // Tur 27: 422/400 alan adı döndürmez; ileti kutuda kalır ("İşaretli alanları…"), Firma adı (ve doluysa Web sitesi) kutuya bağlanıp işaretlenir
-      formHata("fpm", ff, hataMetni(err), [ff.firma_adi, web ? ff.web : null]); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
+      formHata("fpm", ff, hataMetni(err), [[ff.firma_adi, "Firma adını yazın (en fazla 160 karakter)."], web ? [ff.web, "Web sitesini geçerli bir adres olarak girin (ör. ornek.com)."] : null], document.querySelector("#firma .sect-h .pill.ok")); // Tur 30 B21: "Kod:" satırı; Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
 }
@@ -281,7 +284,7 @@ function pageHesap() {
     catch (err) {
       busy(btn, false);
       // Tur 30 B21: Firma/Plan ata kalıbı — "Kod:" satırı (HTTP durumu); 400/422'de Ad alanı kutuya bağlanır, odak alanda
-      formHata("pm", pf, hataMetni(err), [pf.ad]); // Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
+      formHata("pm", pf, hataMetni(err), [[pf.ad, "Ad soyadınızı yazın (en fazla 120 karakter)."]]); // Tur 34 A13: 401 → giriş; Tur 35 A5: 5xx/ağ/429 → Tekrar dene
     }
   };
   bindFirma();
