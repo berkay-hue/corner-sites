@@ -2260,6 +2260,8 @@ function iyzCfg(env) {
   const test = str(p.test_aylik, 80);
   return { k, s, m, d, planlar, test, base: String(k).startsWith("sandbox-") ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
 }
+// ODEME_ENABLED="1" (Pages ortam değişkeni) girilene kadar ödeme yalnız yönetici hesabına açık; canlı anahtarla 1 TL test önce yapılır
+const iyzHerkeseAcik = env => String(env.ODEME_ENABLED || "") === "1";
 const iyzPlanBul = (c, ref) => { if (c.test && ref === c.test) return { plan: "baslangic", donem: "aylik", test: true }; for (const [k, v] of Object.entries(c.planlar)) if (v === ref) { const [plan, donem] = k.split("_"); return { plan, donem }; } return null; };
 const __u8hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 async function iyzHmac(secret, msg) {
@@ -2327,6 +2329,7 @@ async function iyzOdemeSayfa(req, env, url) {
   if (!k.j.ok) return iyzSayfa(url, k.j.neden === "aktif" ? "Aboneliğiniz zaten var" : "Ödeme başlatılamadı",
     k.j.neden === "aktif" ? "<p>Hesabınızda etkin bir abonelik var. Plan değiştirmek için bizimle iletişime geçin.</p>" : `<p>${IYZ_UYARI}</p>`, 409);
   if (testPlan && k.j.admin !== true) return iyzSayfa(url, "Plan bulunamadı", "<p>Seçtiğiniz plan online ödemeye açık değil. Bizimle iletişime geçebilirsiniz.</p>", 400);
+  if (!iyzHerkeseAcik(env) && k.j.admin !== true) return iyzSayfa(url, "Online ödeme kapalı", "<p>Online ödeme şu an açık değil. Plan için bizimle iletişime geçebilirsiniz.</p>", 503);
   const email = str(k.j.email, 200);
   const adres = { contactName: `${fa.ad} ${fa.soyad}`, city: fa.sehir, country: "Turkey", address: fa.adres };
   const r = await iyzFetch(c, "POST", "/v2/subscription/checkoutform/initialize", {
@@ -2486,10 +2489,11 @@ async function appRoute(req, env, url, path, cfctx) {
   }
   try {
     if (sub === "odeme/durum" && req.method === "GET") {
-      // Sandbox anahtarıyla düğme yalnız ?test=1 isteyen (panelde test bayrağı açık) tarayıcıda görünür
+      // Düğme herkese yalnız canlı anahtar + ODEME_ENABLED="1" ile görünür; öncesinde yalnız ?test=1 isteyen (panelde test bayrağı açık) tarayıcıda.
+      // Asıl kapı odeme/sayfa'da: bayrak kapalıyken yönetici olmayan hesap ödeme başlatamaz.
       const c = iyzCfg(env);
       const tst = url.searchParams.get("test") === "1";
-      return J({ success: true, acik: !!c && (!c.base.includes("sandbox") || tst), test: !!c && tst && !!c.test, kdv: 20 });
+      return J({ success: true, acik: !!c && ((!c.base.includes("sandbox") && iyzHerkeseAcik(env)) || tst), test: !!c && tst && !!c.test, kdv: 20 });
     }
     if (sub === "odeme/iptal" && req.method === "POST") return await iyzIptal(req, env);
     if (sub === "takip/calistir" && req.method === "POST") return await takipCalistir(req, env);
