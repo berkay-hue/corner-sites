@@ -23,7 +23,7 @@
       loading: "Yükleniyor…", retry: "Tekrar dene", wait: "Lütfen bekleyin…", logout: "Çıkış yap",
       copy: "© Brand Corner · Tüm hakları saklıdır.", help: "Yardım: info@saascorner.co", navLabel: "Panel menüsü", groupLabel: "Corner Group şirketleri",
       hello: "Merhaba {n}",
-      skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", iz: "Konum", nNew: "{n} bekleyen",
+      skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", expand: "Menüyü genişlet", openMenu: "Menüyü aç", shortcut: " · Kısayol: [", gWork: "Çalışma alanı", gAcct: "Hesap", iz: "Konum", nNew: "{n} bekleyen",
       trialLeft: "Deneme sürenin bitmesine {n} gün kaldı.", trialLast: "Deneme süren bugün bitiyor.", trialPlans: "Planları gör", trialOver: "Deneme süren bitti. Devam etmek için bir plan seç.", planPick: "Plan seç",
       eOffT: "Çevrimdışısın", eOffD: "İnternet bağlantın gelince tekrar dene.", eNetT: "Bağlantı kurulamadı", eLoadT: "Bu bölüm yüklenemedi", cfUndo: "Bu işlem geri alınamaz.",
       socSureD: "Bu hesabın ölçüm geçmişi ve içe aktarılan gönderileri silinir.", pDelD: "Gönderi ve ölçümleri bu cihazdan kaldırılır.",
@@ -40,8 +40,8 @@
       pPrev: "Önceki", pNext: "Sonraki", pPage: "Sayfa {n}", pPager: "Sayfalar",
       mLikes: "Beğeni", mComments: "Yorum", mViews: "İzlenme", mEr: "Etkileşim oranı", pErNote: "Etkileşim oranı = (beğeni + yorum) ÷ erişim; erişim yoksa izlenme kullanılır.",
       pSampleNote: "Henüz gönderi eklemedin. Aşağıdakiler gerçek değil, ekranın nasıl görüneceğini gösteren örnek verilerdir.",
-      pLocal: "Elle girdiğin gönderiler şimdilik yalnız bu cihazda, bu tarayıcıda saklanır.",
-      pSrv: "Gönderilerin hesabında saklanır; her cihazdan görebilirsin.", pSrvNoDel: "Hesaptaki gönderiyi silme henüz yok.",
+      pLocal: "Elle girdiğiniz gönderiler şimdilik yalnız bu cihazda, bu tarayıcıda saklanır.",
+      pSrv: "Gönderileriniz hesabınızda saklanır; her cihazdan görebilirsiniz.", pSrvNoDel: "Hesaptaki gönderiyi silme henüz yok.",
       pMove: "Sunucuya aktar", pMoveHint: "{n} gönderi yalnız bu cihazda duruyor. Bir kez hesabına aktarabilirsin.", pMoved: "{n} gönderi hesabına aktarıldı.",
       pAdd: "Gönderi ekle", pUrl: "Gönderi bağlantısı", pUrlHint: "Instagram, TikTok, YouTube ya da LinkedIn gönderisinin tam adresi (https://…).",
       pDate: "Paylaşım tarihi", pCaption: "Açıklama", pThumb: "Küçük resim adresi (isteğe bağlı)", pThumbHint: "Yalnız https:// ile başlayan bir resim adresi.",
@@ -52,7 +52,7 @@
       pBack: "Gönderilere dön", pOpen: "Gönderiyi aç", pNotFound: "Bu gönderi bulunamadı.", pTimeline: "Zaman çizelgesi", pTlNone: "Zaman çizelgesi için en az iki ölçüm gerekir.",
       pSnap: "Ölçüm ekle", pSnapAt: "Ölçüm tarihi", pSnapOk: "Ölçüm eklendi.", pDel: "Gönderiyi sil", pDelQ: "Bu gönderi bu cihazdan silinsin mi?", pDeleted: "Gönderi silindi.",
       pSampleRO: "Örnek gönderiler düzenlenemez; kendi gönderini ekleyince örnekler kalkar.",
-      pConn: "Otomatik bağlantılar", pConnOff: "Otomatik ölçüm çekme henüz açık değil. O zamana kadar gönderilerini elle ya da CSV ile ekleyebilirsin.",
+      pConn: "Otomatik bağlantılar", pConnOff: "Otomatik ölçüm çekme henüz açık değil. O zamana kadar gönderilerinizi elle ya da CSV ile ekleyebilirsiniz.",
       pConnSync: "Hesap bağlı; gönderilerin her gün otomatik çekilir.", pConnOk: "Bağlı", pConnHow: "Bağladığında gönderilerin buraya kendiliğinden gelir.", pConnGo: "Bağla",
       psPosts: "Gönderi", psReach: "Toplam erişim", psPer: "Gönderi başına {n}", psEr: "Ortalama etkileşim oranı", psEng: "{n} beğeni ve yorum", psTop: "En çok erişen", psFirst: "İlk gönderini ekle",
       pLiNote: "LinkedIn bağlantısı takipçi sayını ve tüm gönderilerinin toplamlarını getirir. Yönettiğin şirket sayfalarının (en çok 2) gönderileri istatistikleriyle her gün kendiliğinden aktarılır. Kişisel gönderilerini LinkedIn'in veri arşivindeki Shares.csv dosyasıyla toplu ekle (LinkedIn > Ayarlar > Veri gizliliği > Verilerinin bir kopyasını al) ya da bağlantısını ölçüm girmeden tek tek ekle; bağlı hesap gösterim, erişim, tepki ve yorumunu her gün birkaç gönderi için çeker.",
@@ -64,18 +64,18 @@
       sCampaigns: "Kampanya", sOpen: "Açık kampanya", sPending: "Bekleyen başvuru", sApproved: "Onaylanan içerik",
       sReview: "Onay bekleyen içerik", sWork: "Aktif iş", sDone: "Tamamlanan", subNear: "En yakını: {n}", subTop: "En çok: {n}", subNext: "Sıradaki: {n}", ocTitle: "Açık kampanyalar", ocAll: "Tümü", ocEmpty: "Açık kampanyan yok.", dLeft: "{n} gün kaldı", dLast: "Bugün son gün", dGone: "Süresi doldu",
       stPend: "Yeni başvurular", stInv: "Davet edilenler", stWork: "Çalışılıyor", stRev: "İçerik onayı",
-      forYou: "Sana uygun influencerlar", forYouGo: "Keşfet", forYouEmpty: "Henüz listelenen influencer yok.",
-      oppsFor: "Sana uygun fırsatlar", oppsAll: "Tümü", oppsEmpty: "Şu an sana uygun yeni fırsat yok.",
+      forYou: "Size uygun influencerlar", forYouGo: "Keşfet", forYouEmpty: "Henüz listelenen influencer yok.",
+      oppsFor: "Size uygun fırsatlar", oppsAll: "Tümü", oppsEmpty: "Şu an size uygun yeni fırsat yok.",
       dailyT: "Bugün kalan başvuru hakkın", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.",
       ntTitle: "E-posta bildirimleri", nApp: "Yeni başvuru", nAppD: "Kampanyana biri başvurduğunda", nSub: "İçerik gönderildi", nSubD: "Onay bekleyen içerik geldiğinde", nWeek: "Haftalık özet", nWeekD: "Pazartesi sabahı tek e-posta",
-      nInv: "Yeni davet", nInvD: "Bir marka seni davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihlerin kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
+      nInv: "Yeni davet", nInvD: "Bir marka sizi davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihlerin kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
       sOpps: "Açık fırsat", sInvites: "Bekleyen davet", sActive: "Süren iş",
       doProfile: "Profilinizi tamamlayın", doNew: "Yeni kampanya oluşturun",
       waiting: "Sizi bekleyenler", waitEmpty: "Şu an sizi bekleyen bir iş yok.", inNew: "{n} yeni başvuru", inSub: "{n} içerik onay bekliyor", inDue: "Son tarih yaklaşıyor: {n}",
       inInvite: "{n} sizi davet etti", inRev: "Revizyon istendi", inAcc: "İçerik bağlantınızı gönderin", inProf: "%{n} tamamlandı", review: "İncele", openIt: "Aç",
       profCard: "Profil", profDone: "Tamamlanma", editProf: "Profili düzenle",
       kvTitle: "Verilerin", kvLead: "Hesabına ait verilerin bir kopyasını JSON dosyası olarak indir (KVKK md. 11).", kvBtn: "Verilerimi indir", kvDone: "Dosya indirildi.", kvSampleNote: "Sunucu dışa aktarımı açılana kadar dosya yalnız bu cihazdaki bilgileri içerir.", kvDelTitle: "Hesap ve veri silme", kvDelLead: "Hesabını ve verilerini sildirmek için bize yaz.", kvDelBtn: "Silme talebi gönder", kvDelSubj: "Brand Corner hesap ve veri silme talebi",
-      nNotif: "Bildirimler", nfLead: "Başvurular, davetler ve içerik onayları burada toplanır.", nfUnread: "{n} okunmamış", nfAllRead: "Hepsi okundu.", nfMarkAll: "Tümünü okundu say", nfNone: "Yeni başvurular, davetler ve içerik onayları burada görünür.", nfNew: "Yeni", nfSampleNote: "Bildirim servisi açılınca gerçek bildirimlerin burada görünür.", nfSApply: "Yaz koleksiyonu kampanyana yeni bir başvuru geldi.", nfSContent: "Bir influencer onayın için içerik gönderdi.", nfSView: "Kampanya özetin 3 influencer tarafından görüntülendi.", nfSInvite: "Bir marka seni kampanyasına davet etti.", nfSAccepted: "Başvurun kabul edildi.", nfSMetrics: "Gönderi ölçümlerini güncelleme zamanı.",
+      nNotif: "Bildirimler", nfLead: "Başvurular, davetler ve içerik onayları burada toplanır.", nfUnread: "{n} okunmamış", nfAllRead: "Hepsi okundu.", nfMarkAll: "Tümünü okundu say", nfNone: "Yeni başvurular, davetler ve içerik onayları burada görünür.", nfNew: "Yeni", nfSampleNote: "Bildirim servisi açılınca gerçek bildirimlerin burada görünür.", nfSApply: "Yaz koleksiyonu kampanyana yeni bir başvuru geldi.", nfSContent: "Bir influencer onayın için içerik gönderdi.", nfSView: "Kampanya özetin 3 influencer tarafından görüntülendi.", nfSInvite: "Bir marka sizi kampanyasına davet etti.", nfSAccepted: "Başvurun kabul edildi.", nfSMetrics: "Gönderi ölçümlerini güncelleme zamanı.",
       nSettings: "Ayarlar", setLead: "Hesabını ve panelin görünümünü yönet.", setAcct: "Hesap", setName: "Ad soyad", setEmail: "E-posta", setEmailHint: "E-postanı değiştirmek için info@saascorner.co adresine yaz.", setPw: "Şifre", setPwHint: "Yeni şifre belirleme bağlantısını e-postana göndeririz.", setPwBtn: "Sıfırlama bağlantısı gönder", setPwSent: "Bağlantı gönderildi. Gelen kutunu kontrol et.", setLook: "Görünüm", setLang: "Dil", setTheme: "Tema", thSys: "Sistem", thLight: "Açık", thDark: "Koyu", setOutLead: "Bu cihazda panelden çıkış yap.",
       ckCompany: "Şirket adı", ckIndustry: "Sektör", ckCity: "Şehir", ckWebsite: "Web sitesi", ckBio: "Hakkında (en az 40 karakter)", ckClients: "Müşteri sayısı",
       ckNiches: "İlgi alanları", ckPlatform: "Takipçi sayısıyla en az bir platform", ckListed: "Markalara görünür profil",
@@ -114,7 +114,7 @@
       fCompanyN: "Şirket adı", fAgencyN: "Ajans adı", fNichesT: "Nişler (en fazla 5)", nichesHint: "Eşleşme puanı nişlere göre hesaplanır.",
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
       fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığın markalar profilinde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
-      ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartın", pvSoon: "Influencerlar şimdilik yalnız görünen adını görüyor; diğer alanlar yakında.", pvLblC: "Markalar seni böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
+      ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartın", pvSoon: "Influencerlar şimdilik yalnız görünen adını görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
       miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
@@ -178,7 +178,7 @@
       paComOff: "Yorumlar kapalı", paSaved: "Kaydetme", paShares: "Paylaşım", paReposts: "Yeniden paylaşım", paProfile: "Profil ziyareti", paFollows: "Takip", paAvgWatch: "Ort. izleme süresi", paSkip: "Geçme oranı (ilk 3 sn)",
       paTLikes: "beğeni", paTComments: "yorum", paTSaved: "kaydetme", paTShares: "paylaşım", paTReach: "erişim", paNonFol: "En az {n} takip etmeyen hesaba ulaştı (bugünkü takipçi sayısına göre).", paErNoReach: "Erişim olmadan etkileşim oranı hesaplanamaz.",
       paIgNoDemo: "Instagram gönderi başına yaş ve cinsiyet vermez; aşağıdakiler hesabın genel kitlesidir.", paIgTop45: "Instagram ülke ve şehirlerde en fazla ilk 45'i verir; veriler 48 saate kadar gecikebilir.", paIgNoAcc: "Hesap geneli kitle verisi henüz yok.",
-      paNoPlat: "{n} gönderi başına kitle verisi vermiyor; yukarıdaki sayılar gönderinin kendi ölçümleri.", paManual: "Elle eklenen gönderilerde gönderi başına kitle verisi yok; yukarıdaki sayılar senin girdiğin ölçümler.", paStory: "Instagram hikâyelerinde gönderi başına kitle verisi yok; yukarıdaki sayılar hikâyenin kendi ölçümleri.",
+      paNoPlat: "{n} gönderi başına kitle verisi vermiyor; yukarıdaki sayılar gönderinin kendi ölçümleri.", paManual: "Elle eklenen gönderilerde gönderi başına kitle verisi yok; yukarıdaki sayılar sizin girdiğiniz ölçümler.", paStory: "Instagram hikâyelerinde gönderi başına kitle verisi yok; yukarıdaki sayılar hikâyenin kendi ölçümleri.",
       apPostH: "Gönderi başına kitle", apColPlat: "Platform", apColDate: "Tarih", apColNums: "Temel sayılar", apColDemo: "Yaş-cinsiyet", apAvgPct: "Ort. izlenme", apSubShare: "Abone payı",
       apVar: "Var", apLow: "Eşik altı", apUnl: "Liste dışı", apWait: "Bekliyor", apIgNo: "Instagram vermez", apNone: "Henüz YouTube veya Instagram gönderisi yok.", apNote: "Yaş ve cinsiyet gönderi başına yalnız YouTube'da gelir (oturum açmış izleyicilerden, gizlilik eşiğinin üstündeyse); Instagram gönderi başına yaş-cinsiyet vermez. Gönderiyi açınca tüm kitle verisi görünür.", apChTraffic: "Kanal geneli trafik kaynakları (son 90 gün)", apChDevice: "Kanal geneli cihazlar (son 90 gün)",
       pcAud: "Kitle verisi var", pcWait: "Bekliyor", pcWaitT: "Gönderi başına kitle verisi bekleniyor", pdMore: "Devamını göster", pdLess: "Daha az göster", pdOpen: "Orijinal gönderiyi aç",
@@ -186,7 +186,7 @@
       audR_few: "YouTube bu kanalın kitle dağılımını hem son 90 gün hem kanalın açıldığı günden bu yana boş döndürdü; izleyici sayısı YouTube'un gizlilik eşiğinin altında kalınca böyle olur. İzlenme arttıkça kendiliğinden gelir.",
       audR_few0: "YouTube Analytics bu kanal için henüz hiç izlenme göstermiyor, bu yüzden kitle dağılımı da boş. Yeni videoların izlenmeleri Analytics'e birkaç gün gecikmeyle düşer; bir sonraki eşitlemede yeniden denenecek.",
       audR_error: "YouTube kitle raporu şu an alınamadı; bir sonraki eşitlemede yeniden denenecek.",
-      audR_api_off: "YouTube kitle raporu şu an alınamıyor: YouTube Analytics API bizim tarafımızda kapalı. Açıldığında bir sonraki eşitlemede burada görünür; senin bir şey yapman gerekmez.",
+      audR_api_off: "YouTube kitle raporu şu an alınamıyor: YouTube Analytics API bizim tarafımızda kapalı. Açıldığında bir sonraki eşitlemede burada görünür; sizin bir şey yapmanız gerekmez.",
       drInvite: "Kampanyaya davet et", drNoOpen: "Davet edilebilecek açık kampanya yok: ya hepsinde zaten var ya da açık kampanyanız yok.",
       inviteInf: "Influencer davet et",
       discEmpty: "Influencer'lar profillerini markalara açtıkça burada listelenecek. Açık kampanyalarınız bu sırada Fırsatlar listesinde görünmeye devam eder.", discNone: "Bu ölçütlere uyan influencer bulunamadı.",
@@ -242,7 +242,7 @@
       loading: "Loading…", retry: "Try again", wait: "Please wait…", logout: "Log out",
       copy: "© Brand Corner · All rights reserved.", help: "Help: info@saascorner.co", navLabel: "Panel menu", groupLabel: "Corner Group companies",
       hello: "Hi, {n}",
-      skip: "Skip to main content", sheetClose: "Close menu", collapse: "Collapse menu", iz: "Location", nNew: "{n} pending",
+      skip: "Skip to main content", sheetClose: "Close menu", collapse: "Collapse menu", expand: "Expand menu", openMenu: "Open menu", shortcut: " · Shortcut: [", gWork: "Workspace", gAcct: "Account", iz: "Location", nNew: "{n} pending",
       trialLeft: "{n} days left in your trial.", trialLast: "Your trial ends today.", trialPlans: "See plans", trialOver: "Your trial has ended. Choose a plan to continue.", planPick: "Choose a plan",
       eOffT: "You're offline", eOffD: "Try again when you're back online.", eNetT: "Couldn't connect", eLoadT: "This section couldn't load", cfUndo: "This can't be undone.",
       socSureD: "This account's metric history and imported posts will be deleted.", pDelD: "The post and its measurements are removed from this device.",
@@ -461,8 +461,8 @@
 
   var L = BC.lang(), U = null, seq = 0, uid = 0, first = true, F = { q: "", niche: "", platform: "", min: "", city: "", sort: "", inviteFor: 0 };
   function $(id) { return document.getElementById(id); }
-  var nav = $("nav"), tabbar = $("tabbar"), view = $("view"), outB = $("out"), outB2 = $("out2");
-  var sheet = $("sheet"), scrim = $("scrim"), meB = $("me"), kTrig = $("kTrig"), kMob = $("kMob"), counts = {}, mob = window.matchMedia("(max-width: 859.98px)");
+  var nav = $("nav"), view = $("view"), outB = $("out"), shell = $("shell"), side = $("side"), daralt = $("daralt");
+  var scrim = $("scrim"), menuBtn = $("menuBtn"), sideTog = $("sideTog"), ben = $("ben"), benBtn = $("benBtn"), kTrig = $("kTrig"), counts = {}, mob = window.matchMedia("(max-width: 859.98px)");
 
   function t(k, v) {
     var s = D[L][k] != null ? D[L][k] : D.en[k] != null ? D.en[k] : k;
@@ -668,6 +668,7 @@
     filter: [["path", { d: "M4 6h16M7 12h10M10 18h4" }]],
     play: [["path", { d: "M8 5.5v13l10.5-6.5z" }]],
     x: [["path", { d: "M6 6l12 12M18 6 6 18" }]],
+    menu: [["path", { d: "M4 7h16M4 12h16M4 17h16" }]],
     alert: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 7.5v5.5M12 16.5h.01" }]],
     roomy: [["rect", { x: 4, y: 4, width: 16, height: 7, rx: 1.5 }], ["rect", { x: 4, y: 13, width: 16, height: 7, rx: 1.5 }]],
     dense: [["rect", { x: 4, y: 4, width: 16, height: 4, rx: 1 }], ["rect", { x: 4, y: 10, width: 16, height: 4, rx: 1 }], ["rect", { x: 4, y: 16, width: 16, height: 4, rx: 1 }]],
@@ -695,23 +696,27 @@
   }
   // alt: ikinci seviye sayfa (ör. kampanya ayrıntısı); ata menü öğesi aria-current="true" alır, "page" yalnız konum izindeki son öğededir
   function paintNav(tab, alt) {
-    var items = navItems(), bar = items.filter(function (i) { return !i[3]; }), up = (items.filter(function (i) { return i[0] === tab; })[0] || [])[3] || tab;
-    tabbar.classList.toggle("n5", bar.length > 4);
-    ["ntf", "ntf2"].forEach(function (id) { if (tab === "notifications") $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); });
-    ["set", "set2"].forEach(function (id) { if (tab === "settings") $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); });
-    if ($("adm2")) { if (tab === "admin") $("adm2").setAttribute("aria-current", "page"); else $("adm2").removeAttribute("aria-current"); }
-    // aria-current yalnız geçerli sayfada; alt sekme çubuğunda üst sekme yalnız görsel olarak (.ust) vurgulanır.
-    // Sayaç rozeti görsel (aria-hidden); ekran okuyucu bağlantı adının sonunda ", 3 bekleyen" duyar. Dar menüde data-ipucu adı gösterir.
-    [[nav, items, true], [tabbar, bar, false]].forEach(function (b) {
-      b[0].textContent = "";
-      b[1].forEach(function (i) {
+    var items = navItems();
+    ["ntf", "set", "adm2"].forEach(function (id) {
+      var b = $(id), sec = { ntf: "notifications", set: "settings", adm2: "admin" }[id];
+      if (b) { if (tab === sec) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    });
+    // Sales kabuğu: iki grup (Çalışma alanı · Hesap). Bildirimler ve Ayarlar avatar menüsünde; menü sade kalır.
+    // aria-current yalnız geçerli sayfada; sayaç rozeti görsel (aria-hidden), ekran okuyucu ", 3 bekleyen" duyar. Dar menüde data-ipucu adı gösterir.
+    nav.textContent = "";
+    [["gWork", items.filter(function (i) { return i[0] !== "profile" && i[0] !== "admin"; })],
+     ["gAcct", items.filter(function (i) { return i[0] === "profile" || i[0] === "admin"; })]].forEach(function (g) {
+      if (!g[1].length) return;
+      nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
+      g[1].forEach(function (i) {
         var c = counts[i[0]], ad = t(i[1]);
-        b[0].appendChild(el("a", { href: "#" + i[0], class: !b[2] && i[0] !== tab && i[0] === up ? "ust" : null, "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": b[2] ? ad : null }, [
-          ic(i[2]), el("span", { text: ad }),
+        nav.appendChild(el("a", { href: "#" + i[0], "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": ad }, [
+          el("span", { class: "ni" }, ic(i[2])), el("span", { class: "lb", text: ad }),
           c ? el("span", { class: "cnt", "aria-hidden": "true", text: c > 99 ? "99+" : String(c) }) : null,
           c ? el("span", { class: "ck-gizli", text: ", " + t("nNew", c) }) : null]));
       });
     });
+    var ba = $("barAd"); if (ba) ba.textContent = tabAd(tab);
   }
   // Menüdeki sayılar: sahip için yeni başvuru + onay bekleyen içerik, influencer için davet + süren işler. Hata yok sayılır.
   // app/stats her görünümde bir kez çekilir; söz görünüme argümanla geçer (genel bakış aynı yanıtı kullanır). Eski görünümün yanıtı rozeti ezmez.
@@ -1980,7 +1985,7 @@
     ])]);
   }
   function kNum(n) { try { return new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 1 }).format(n); } catch (e) { return num(n); } }
-  // Influencer: "Markalar seni böyle görüyor" — keşfet kartının taslaktan canlı hali
+  // Influencer: "Markalar sizi böyle görüyor" — keşfet kartının taslaktan canlı hali
   function ipvBox(d) {
     var nm = U.name || "", pls = (d.platforms || []).filter(function (x) { return x.platform; });
     return el("div", { class: "preview" }, [el("p", { class: "pl", text: t("pvLblC") }), el("div", { class: "pv-card" }, [
@@ -3454,7 +3459,7 @@
   function nfRead() { try { var o = JSON.parse(localStorage.getItem(nfKey()) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function nfSave(o) { try { localStorage.setItem(nfKey(), JSON.stringify(o)); } catch (e) {} }
   function nfPaint() {
-    [$("ntf"), $("ntf2")].forEach(function (b) {
+    [$("ntf")].forEach(function (b) {
       label(b, "bell", t("nNotif"));
       // Rozet görsel; ekran okuyucu "Bildirimler, 3 okunmamış" duyar ("Bildirimler 3" değil)
       if (NF.unread) add(b, [el("span", { class: "cnt", "aria-hidden": "true", text: NF.unread > 99 ? "99+" : String(NF.unread) }), el("span", { class: "vh", text: ", " + t("nfUnread", num(NF.unread)) })]);
@@ -3729,9 +3734,9 @@
   }
   function paintWho() {
     var p = U.profile || {}, r = t("role_" + U.role) + (p.company ? " · " + p.company : ""), ini = initials(U.name);
-    $("who").textContent = $("sheetWho").textContent = U.name;
-    $("role").textContent = $("sheetRole").textContent = r;
-    ["av", "av2", "av3"].forEach(function (id) { $(id).textContent = ini; });
+    $("who").textContent = U.name;
+    $("role").textContent = r;
+    ["av", "av3"].forEach(function (id) { $(id).textContent = ini; });
   }
   // Onay iletişimi: kit (ck.onayla) yüklenemezse tarayıcı onayına düşer; eylem yine sorulur, sessizce kaybolmaz
   function onay(o) {
@@ -3747,102 +3752,106 @@
   }
   // label: simge + ad; dar menüde ad ipucu olarak görünsün diye data-ipucu da yazılır
   function label(n, icon, text) { n.textContent = ""; add(n, [ic(icon), el("span", { text: text })]); n.setAttribute("data-ipucu", text); }
-  // Dar ray ipucu: tek sabit konumlu öğe; ::after ile çizilseydi .side kaydırması (overflow-y) onu kırpardı
-  function rayIpucu() {
-    var side = $("side"), tip = el("div", { class: "ray-ipucu", "aria-hidden": "true", hidden: "" }), html = document.documentElement;
-    document.body.appendChild(tip);
-    function gizle() { tip.hidden = true; }
-    function ipucuAc(e) {
-      var n = e.target.closest && e.target.closest("[data-ipucu]");
-      if (!n || !side.contains(n) || html.getAttribute("data-menu") !== "dar") return gizle();
-      var r = n.getBoundingClientRect();
-      tip.textContent = n.getAttribute("data-ipucu");
-      tip.style.setProperty("--ray-x", Math.round(r.right + 8) + "px");
-      tip.style.setProperty("--ray-y", Math.round(r.top + r.height / 2) + "px");
-      tip.hidden = false;
-    }
-    side.addEventListener("mouseover", ipucuAc);
-    side.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) ipucuAc(e); });
-    side.addEventListener("mouseleave", gizle);
-    side.addEventListener("focusout", gizle);
-    side.addEventListener("scroll", gizle, { passive: true });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") gizle(); });
-  }
+  // Sales kabuğu: kalıcı yan menü + üst çubuk (sayfa adı, arama, avatar menüsü). Ray ipucu CSS ::after ile (kabuk.css).
+  var html = document.documentElement, ray = window.matchMedia("(min-width: 860.02px) and (max-width: 1279.98px)");
+  function menuDar() { return window.ckMenu ? ckMenu.darMi() : html.getAttribute("data-menu") === "dar"; }
   function chrome() {
-    document.documentElement.lang = L;
+    html.lang = L;
     $("atla").textContent = t("skip");
-    $("sheetX").setAttribute("aria-label", t("sheetClose"));
-    $("sheetX").replaceChildren(ic("x"));
-    // Daralt düğmesi: adı sabit ("Menüyü daralt"), durum aria-pressed (kit daraltBagla yönetir); dar menüde ipucu
-    var dr = $("daralt");
-    dr.replaceChildren(ic("side"), el("span", { class: "ck-yan__metin", text: t("collapse") }));
-    dr.setAttribute("aria-label", t("collapse"));
-    dr.setAttribute("data-ipucu", t("collapse"));
-    [outB, outB2].forEach(function (b) { label(b, "logout", t("logout")); });
-    [$("help2"), $("help3")].forEach(function (b) { label(b, "help", t("helpS")); });
+    menuBtn.replaceChildren(ic("menu"));
+    menuBtn.setAttribute("aria-label", t("openMenu"));
+    sideTog.replaceChildren(ic("x"));
+    sideTog.setAttribute("aria-label", t("sheetClose"));
+    label(outB, "logout", t("logout"));
+    label($("help2"), "help", t("helpS"));
     nfPaint();
-    [$("set"), $("set2")].forEach(function (b) { label(b, "gear", t("nSettings")); });
+    label($("set"), "gear", t("nSettings"));
     if ($("adm2")) label($("adm2"), "shield", t("nAdmin"));
     $("copy").textContent = t("copy");
     $("help").textContent = t("help");
     $("group").setAttribute("aria-label", t("groupLabel"));
     nav.setAttribute("aria-label", t("navLabel"));
-    tabbar.setAttribute("aria-label", t("tabsLabel"));
-    meB.setAttribute("aria-label", t("acctMenu"));
-    kTrig.replaceChildren(ic("search"), el("span", { text: t("kTrig") }), el("kbd", { class: "kb ck-kbd", "aria-hidden": "true", text: mac ? "⌘K" : "Ctrl K" }));
+    benBtn.setAttribute("aria-label", t("acctMenu"));
+    kTrig.replaceChildren(ic("search"), el("span", { class: "pal-bt", text: t("kTrig") }), el("kbd", { class: "kb ck-kbd", "aria-hidden": "true", text: mac ? "⌘K" : "Ctrl K" }));
+    kTrig.setAttribute("aria-label", t("kTrig"));
     kTrig.setAttribute("aria-keyshortcuts", mac ? "Meta+K" : "Control+K");
-    kTrig.setAttribute("data-ipucu", t("kTrig"));
-    kMob.replaceChildren(ic("search"));
-    kMob.setAttribute("aria-label", t("kTrig"));
+    darEtiket();
     if (U) paintWho();
   }
-  // Mobil hesap menüsü: ayarlar, yardım, çıkış (dil Ayarlar > Görünüm'de). Esc, arka plan ya da sayfa değişimi kapatır.
-  // Çekmece: perde, odak tuzağı, "Menüyü kapat", Esc; açıkken arkadaki içerik inert. Kapanınca odak açan düğmeye döner.
-  var sheetBy = null;
-  function sheetOpen(on, by) {
-    if (on === !sheet.hidden) return;
-    sheet.hidden = scrim.hidden = !on;
-    meB.setAttribute("aria-expanded", on ? "true" : "false");
-    Array.prototype.forEach.call(document.querySelectorAll(".main-col, #tabbar, #side"), function (n) { n.toggleAttribute("inert", on); });
-    if (on) { sheetBy = by || meB; $("sheetX").focus(); return; }
-    var had = document.activeElement && (sheet.contains(document.activeElement) || document.activeElement === document.body);
-    var to = sheetBy && sheetBy.isConnected && sheetBy.offsetParent !== null ? sheetBy : null;
-    sheetBy = null;
-    if (!had) return;
-    // Masaüstünde .mtop gizli: odak menüdeki etkin bağlantıya (yoksa başlığa, o da yoksa içerik alanına) gider
-    if (!to) to = mob.matches ? meB : ($("nav").querySelector("[aria-current]") || view.querySelector("h1") || $("ana"));
-    if (to.tagName === "H1") to.tabIndex = -1;
-    to.focus();
+  // Daralt düğmesi: ≥1280'de menüyü raya alır/genişletir (kalıcı, ckMenu); 861–1279'da ray varsayılan, düğme menüyü üstte açar/kapatır.
+  // Ad duruma göre değişir ("Menüyü daralt" ↔ "Menüyü genişlet"); aria-expanded menünün açık olup olmadığını söyler.
+  function darEtiket() {
+    var acik = ray.matches ? html.getAttribute("data-ray") === "acik" : !menuDar();
+    var ad = ray.matches ? (acik ? t("sheetClose") : t("expand")) : (acik ? t("collapse") : t("expand"));
+    daralt.replaceChildren(el("span", { class: "ni" }, ic("side")), el("span", { class: "lb", text: ad }), el("kbd", { class: "dar-k ck-kbd", "aria-hidden": "true", text: "[" }));
+    daralt.setAttribute("aria-label", ad);
+    daralt.setAttribute("data-ipucu", ad + t("shortcut"));
+    daralt.setAttribute("aria-expanded", acik ? "true" : "false");
   }
-  meB.addEventListener("click", function () { sheetOpen(true, meB); });
-  scrim.addEventListener("click", function () { sheetOpen(false); });
-  $("sheetX").addEventListener("click", function () { sheetOpen(false); });
+  // Üstte açılan menü (ray açık ya da mobil çekmece): içerik inert, perde görünür, Esc/perde/sayfa değişimi kapatır
+  var frame = shell.querySelector(".frame"), menuBy = null;
+  function ustAcik() { return html.getAttribute("data-ray") === "acik" || shell.classList.contains("open"); }
+  function ustMenu(on, by) {
+    if (on === ustAcik()) return;
+    if (ray.matches) { if (on) html.setAttribute("data-ray", "acik"); else html.removeAttribute("data-ray"); }
+    else { shell.classList.toggle("open", on); menuBtn.setAttribute("aria-expanded", on ? "true" : "false"); }
+    frame.toggleAttribute("inert", on);
+    darEtiket();
+    if (on) { menuBy = by || null; (mob.matches ? sideTog : daralt).focus(); return; }
+    var had = side.contains(document.activeElement) || document.activeElement === document.body;
+    var to = menuBy && menuBy.isConnected && menuBy.offsetParent !== null ? menuBy : (mob.matches ? menuBtn : daralt);
+    menuBy = null;
+    if (had) to.focus();
+  }
+  // Tüm durumlar kapanır: geniş/dar düzen arasında geçişte açık kalmış perde ya da inert bırakılmaz
+  function ustKapat() {
+    html.removeAttribute("data-ray"); shell.classList.remove("open"); frame.removeAttribute("inert");
+    menuBtn.setAttribute("aria-expanded", "false"); menuBy = null; darEtiket();
+  }
+  function darDegis() {
+    if (ray.matches) { ustMenu(!ustAcik(), daralt); return; }
+    if (mob.matches) return;
+    var dar = !menuDar();
+    if (window.ckMenu) ckMenu.kaydet(dar); else if (dar) html.setAttribute("data-menu", "dar"); else html.removeAttribute("data-menu");
+    darEtiket();
+  }
+  daralt.addEventListener("click", darDegis);
+  menuBtn.addEventListener("click", function () { ustMenu(!ustAcik(), menuBtn); });
+  sideTog.addEventListener("click", function () { ustMenu(false); });
+  scrim.addEventListener("click", function () { ustMenu(false); });
+  // Avatar menüsü (details): dış tık, Esc ve sayfa değişimi kapatır; Esc'te odak avatara döner
+  function benKapat(odak) { if (!ben.open) return; ben.open = false; if (odak) benBtn.focus(); }
+  document.addEventListener("click", function (e) { if (ben.open && !ben.contains(e.target)) benKapat(false); });
+  ben.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".menu-p a")) benKapat(false); });
   document.addEventListener("keydown", function (e) {
-    if (sheet.hidden) return;
-    if (e.key === "Escape") { e.preventDefault(); sheetOpen(false); return; }
-    if (e.key !== "Tab") return;
-    var f = Array.prototype.filter.call(sheet.querySelectorAll("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"), function (n) { return !n.hidden && n.offsetParent !== null; });
+    if (e.key === "Escape") {
+      if (document.querySelector("dialog[open]")) return;
+      if (ben.open) { e.preventDefault(); benKapat(true); return; }
+      if (ustAcik()) { e.preventDefault(); ustMenu(false); }
+      return;
+    }
+    // Mobil çekmecede odak tuzağı
+    if (e.key !== "Tab" || !shell.classList.contains("open")) return;
+    var f = Array.prototype.filter.call(side.querySelectorAll("a[href], button:not([disabled])"), function (n) { return n.offsetParent !== null; });
     if (!f.length) return;
     var a = f[0], z = f[f.length - 1], at = document.activeElement;
-    if (e.shiftKey && (at === a || !sheet.contains(at))) { e.preventDefault(); z.focus(); }
-    else if (!e.shiftKey && (at === z || !sheet.contains(at))) { e.preventDefault(); a.focus(); }
+    if (e.shiftKey && (at === a || !side.contains(at))) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && (at === z || !side.contains(at))) { e.preventDefault(); a.focus(); }
   });
-  window.addEventListener("hashchange", function () { if (!sheet.hidden) sheetOpen(false); });
+  window.addEventListener("hashchange", function () { benKapat(false); if (ustAcik()) ustMenu(false); });
   // Atlama bağlantısı: içerik alanına odak (main#ana tabindex=-1); hash değişmez, yönlendirme tetiklenmez
   $("atla").addEventListener("click", function (e) { e.preventDefault(); var a = $("ana"); a.focus(); a.scrollIntoView({ block: "start" }); });
-  // Çekmece yalnız mobil düzende (≤859.98px) var; genişlik büyüyünce kapanır
   // (min-width:860px) kullanılmaz: 859.5px gibi yakınlaştırma genişliklerinde iki sorgu da eşleşmez
-  var onMob = function () { if (!mob.matches && !sheet.hidden) sheetOpen(false); };
-  if (mob.addEventListener) mob.addEventListener("change", onMob); else mob.addListener(onMob);
+  [mob, ray].forEach(function (q) { if (q.addEventListener) q.addEventListener("change", ustKapat); else q.addListener(ustKapat); });
   function toggleLang() { L = L === "tr" ? "en" : "tr"; BC.setLang(L); chrome(); if (U) render(true); }
-  function out() { outB.disabled = outB2.disabled = true; BC.logout(); }
+  function out() { outB.disabled = true; BC.logout(); }
   // Geri/ileri önbelleğinden dönüş (ör. OAuth sayfasından geri): bekleyen düğmeler açılır; /finish yeniden gönderilmez
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     Array.prototype.forEach.call(document.querySelectorAll("#view button[data-t][disabled]"), function (b) { busy(b, false); });
-    outB.disabled = outB2.disabled = false;
+    outB.disabled = false;
   });
-  [outB, outB2].forEach(function (b) { b.addEventListener("click", out); });
+  outB.addEventListener("click", out);
 
   // Komut paleti (⌘K / Ctrl+K ya da "/"): sayfalar, işlemler, kampanyalar ve (sahipte) influencer'lar tek aramada.
   // Arama Türkçe harf katlamalı (ı/i, ş/s…); eşleşen harfler <mark>. ARIA combobox + listbox: ok tuşları, Enter, Esc.
@@ -4012,7 +4021,8 @@
   }
   function ckOpen() {
     if (!U || document.querySelector("dialog[open]")) return;
-    if (!sheet.hidden) sheetOpen(false);
+    if (ustAcik()) ustMenu(false);
+    benKapat(false);
     ckBuild();
     CK.dlg.setAttribute("aria-label", t("kLabel"));
     CK.inp.setAttribute("aria-label", t("kTrig"));
@@ -4030,7 +4040,7 @@
     CK.dlg.showModal();
     CK.inp.focus();
   }
-  [kTrig, kMob].forEach(function (b) { b.addEventListener("click", function () { ckOpen(); }); });
+  kTrig.addEventListener("click", function () { ckOpen(); });
   window.addEventListener("hashchange", function () { if (CK.dlg && CK.dlg.open) CK.dlg.close(); });
   document.addEventListener("keydown", function (e) {
     var k = String(e.key || "").toLocaleLowerCase("en-US"), a = document.activeElement, tag = a ? a.tagName : "";
@@ -4041,7 +4051,9 @@
       return;
     }
     if (!U || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (a && a.isContentEditable) || document.querySelector("dialog[open]") || !sheet.hidden) return;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (a && a.isContentEditable) || document.querySelector("dialog[open]")) return;
+    if (e.key === "[" && !e.shiftKey) { e.preventDefault(); if (mob.matches) ustMenu(!ustAcik(), menuBtn); else darDegis(); return; }
+    if (ustAcik() || ben.open) return;
     if (e.key === "/") { e.preventDefault(); ckOpen(); return; }
     if (gAt && e.timeStamp - gAt < 1200) {
       gAt = 0;
@@ -4055,19 +4067,16 @@
   // Oturum doğrulanırken hesap kutusu, menü ve içerik iskelet olarak görünür (rol henüz bilinmiyor: 4 menü yeri)
   var boot = function (on) {
     document.body.classList.toggle("boot", on);
-    [nav, tabbar].forEach(function (box) {
-      box.textContent = "";
-      if (on) for (var i = 0; i < 4; i++) box.appendChild(el("span", { class: "nsk", "aria-hidden": "true" }, [sk("c"), sk("", box === nav ? [52, 64, 46, 38][i] : null)]));
-    });
+    nav.textContent = "";
+    if (on) for (var i = 0; i < 4; i++) nav.appendChild(el("span", { class: "nsk", "aria-hidden": "true" }, [sk("c"), sk("", [52, 64, 46, 38][i])]));
   };
   boot(true);
   show(skel(location.hash.replace(/^#/, "").replace(/-.*/, "") || "overview"));
   chrome();
-  rayIpucu();
   BC.call("GET", "auth/me").then(function (d) {
     U = d.user;
     boot(false);
-    if (U.admin === true) sheet.insertBefore(el("a", { class: "nb", id: "adm2", href: "#admin" }), $("ntf2"));
+    if (U.admin === true && !$("adm2")) $("ntf").parentNode.insertBefore(el("a", { class: "mi2", id: "adm2", href: "#admin" }), $("ntf"));
     // Dil seçimi yoksa hesabın kayıt dili kullanılır
     var stored = null;
     try { stored = localStorage.getItem("brand-corner-lang"); } catch (e) {}
