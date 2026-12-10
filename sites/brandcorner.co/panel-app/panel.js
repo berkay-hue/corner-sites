@@ -23,8 +23,8 @@
       loading: "Yükleniyor…", retry: "Tekrar dene", wait: "Lütfen bekleyin…", logout: "Çıkış yap",
       copy: "© Brand Corner · Tüm hakları saklıdır.", help: "Yardım: info@saascorner.co", navLabel: "Panel menüsü", groupLabel: "Corner Group şirketleri",
       hello: "Merhaba {n}",
-      skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", expand: "Menüyü genişlet", openMenu: "Menüyü aç", shortcut: " · Kısayol: [", gWork: "Çalışma alanı", gAcct: "Hesap", iz: "Konum", nNew: "{n} bekleyen",
-      trialLeft: "Deneme sürenizin bitmesine {n} gün kaldı.", trialLast: "Deneme süreniz bugün bitiyor.", trialPlans: "Planları gör", trialOver: "Deneme süreniz bitti. Devam etmek için bir plan seçin.", planPick: "Plan seç",
+      skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", expand: "Menüyü genişlet", openMenu: "Menüyü aç", shortcut: " · Kısayol: [", gWork: "Çalışma alanı", gDisc: "Keşif", gAcct: "Hesap", iz: "Konum", nNew: "{n} bekleyen",
+      trialLeft: "Deneme sürenizin bitmesine {n} gün kaldı.", trialLast: "Deneme süreniz bugün bitiyor.", trialPlans: "Planları gör", trialCell: "Deneme", trialOver: "Deneme süreniz bitti. Devam etmek için bir plan seçin.", trialEndShort: "Süre doldu", planPick: "Plan seç",
       eOffT: "Çevrimdışısınız", eOffD: "İnternet bağlantınız gelince tekrar deneyin.", eNetT: "Bağlantı kurulamadı", eLoadT: "Bu bölüm yüklenemedi", cfUndo: "Bu işlem geri alınamaz.",
       socSureD: "Bu hesabın ölçüm geçmişi ve içe aktarılan gönderileri silinir.", pDelD: "Gönderi ve ölçümleri bu cihazdan kaldırılır.",
       lead_brand: "Kampanyalarınızı yönetin, uygun influencer'ları bulun ve başvuruları değerlendirin.",
@@ -66,7 +66,7 @@
       stPend: "Yeni başvurular", stInv: "Davet edilenler", stWork: "Çalışılıyor", stRev: "İçerik onayı",
       forYou: "Size uygun influencerlar", forYouGo: "Keşfet", forYouEmpty: "Henüz listelenen influencer yok.",
       oppsFor: "Size uygun fırsatlar", oppsAll: "Tümü", oppsEmpty: "Şu an size uygun yeni fırsat yok.",
-      dailyT: "Bugün kalan başvuru hakkınız", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.",
+      dailyT: "Bugün kalan başvuru hakkınız", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.", dailyNone: "Sayaç henüz yok",
       ntTitle: "E-posta bildirimleri", nApp: "Yeni başvuru", nAppD: "Kampanyanıza biri başvurduğunda", nSub: "İçerik gönderildi", nSubD: "Onay bekleyen içerik geldiğinde", nWeek: "Haftalık özet", nWeekD: "Pazartesi sabahı tek e-posta",
       nInv: "Yeni davet", nInvD: "Bir marka sizi davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihleriniz kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
       sOpps: "Açık fırsat", sInvites: "Bekleyen davet", sActive: "Süren iş",
@@ -242,8 +242,8 @@
       loading: "Loading…", retry: "Try again", wait: "Please wait…", logout: "Log out",
       copy: "© Brand Corner · All rights reserved.", help: "Help: info@saascorner.co", navLabel: "Panel menu", groupLabel: "Corner Group companies",
       hello: "Hi, {n}",
-      skip: "Skip to main content", sheetClose: "Close menu", collapse: "Collapse menu", expand: "Expand menu", openMenu: "Open menu", shortcut: " · Shortcut: [", gWork: "Workspace", gAcct: "Account", iz: "Location", nNew: "{n} pending",
-      trialLeft: "{n} days left in your trial.", trialLast: "Your trial ends today.", trialPlans: "See plans", trialOver: "Your trial has ended. Choose a plan to continue.", planPick: "Choose a plan",
+      skip: "Skip to main content", sheetClose: "Close menu", collapse: "Collapse menu", expand: "Expand menu", openMenu: "Open menu", shortcut: " · Shortcut: [", gWork: "Workspace", gDisc: "Discover", gAcct: "Account", iz: "Location", nNew: "{n} pending",
+      trialLeft: "{n} days left in your trial.", trialLast: "Your trial ends today.", trialPlans: "See plans", trialCell: "Trial", trialOver: "Your trial has ended. Choose a plan to continue.", trialEndShort: "Trial ended", planPick: "Choose a plan",
       eOffT: "You're offline", eOffD: "Try again when you're back online.", eNetT: "Couldn't connect", eLoadT: "This section couldn't load", cfUndo: "This can't be undone.",
       socSureD: "This account's metric history and imported posts will be deleted.", pDelD: "The post and its measurements are removed from this device.",
       lead_brand: "Manage your campaigns, find the right influencers and review applications.",
@@ -285,7 +285,7 @@
       stPend: "New applications", stInv: "Invited", stWork: "In progress", stRev: "Content approval",
       forYou: "Influencers for you", forYouGo: "Discover", forYouEmpty: "No influencers are listed yet.",
       oppsFor: "Opportunities for you", oppsAll: "All", oppsEmpty: "No new matches right now.",
-      dailyT: "Applications left today", dailyHint: "Resets daily. Focused applications get accepted more.", dailyLater: "The counter will appear after a server update.",
+      dailyT: "Applications left today", dailyHint: "Resets daily. Focused applications get accepted more.", dailyLater: "The counter will appear after a server update.", dailyNone: "No counter yet",
       ntTitle: "Email notifications", nApp: "New application", nAppD: "When someone applies", nSub: "Content submitted", nSubD: "When content needs approval", nWeek: "Weekly summary", nWeekD: "One email on Monday morning",
       nInv: "New invite", nInvD: "When a brand invites you", nSt: "Application status", nStD: "On accept, reject, revision", nMatch: "New matching opportunity", nMatchD: "At most one email a day", ntLater: "Your choices are saved; email notifications aren't being sent yet.",
       sOpps: "Open opportunities", sInvites: "Pending invites", sActive: "In progress",
@@ -462,7 +462,7 @@
   var L = BC.lang(), U = null, seq = 0, uid = 0, first = true, F = { q: "", niche: "", platform: "", min: "", city: "", sort: "", inviteFor: 0 };
   function $(id) { return document.getElementById(id); }
   var nav = $("nav"), view = $("view"), outB = $("out"), shell = $("shell"), side = $("side"), daralt = $("daralt");
-  var scrim = $("scrim"), menuBtn = $("menuBtn"), sideTog = $("sideTog"), ben = $("ben"), benBtn = $("benBtn"), kTrig = $("kTrig"), counts = {}, mob = window.matchMedia("(max-width: 859.98px)");
+  var scrim = $("scrim"), menuBtn = $("menuBtn"), sideTog = $("sideTog"), ben = $("ben"), benBtn = $("benBtn"), kTrig = $("kTrig"), barCta = $("barCta"), counts = {}, mob = window.matchMedia("(max-width: 859.98px)");
 
   function t(k, v) {
     var s = D[L][k] != null ? D[L][k] : D.en[k] != null ? D.en[k] : k;
@@ -607,6 +607,11 @@
       el("li", null, el("a", { href: h, text: tabAd(h.slice(1)) })),
       el("li", null, el("span", { "aria-current": "page", "data-iz-son": "" }))]));
   }
+  // Sayfa başlığı (Sales .ph): solda h1 + alt satır (kaydırmalı), sağda işlemler; yalnız sunum
+  function phd(h, lead, acts) {
+    return el("div", { class: "ph" }, [el("div", { class: "ph-t" }, [el("h1", { text: h }), lead ? el("p", { class: "ph-s wr", text: lead }) : null]),
+      acts ? el("div", { class: "acts" }, acts) : null]);
+  }
   // Boş durum: başlıklıysa simge (ya da panoyu andıran soluk önizleme), başlık, açıklama, işlemler ve "Nasıl işler" adımları; başlıksız (filtre sonucu) sade kalır
   // o: { ic: simge, ti: başlık anahtarı, lv: başlık etiketi (h2), art: "board", steps: [anahtarlar] }
   function empty(s, cta, o) {
@@ -701,15 +706,18 @@
       var b = $(id), sec = { ntf: "notifications", set: "settings", adm2: "admin" }[id];
       if (b) { if (tab === sec) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     });
+    var benB = $("benBtn");
+    if (benB) benB.classList.toggle("on", tab === "settings" || tab === "notifications");
     // Sales kabuğu: iki grup (Çalışma alanı · Hesap). Bildirimler ve Ayarlar avatar menüsünde; menü sade kalır.
     // aria-current yalnız geçerli sayfada; sayaç rozeti görsel (aria-hidden), ekran okuyucu ", 3 bekleyen" duyar. Dar menüde data-ipucu adı gösterir.
     nav.textContent = "";
-    // Hesap grubu yalnız iki öğeyle (Profil + Yönetim) ayrı başlık alır; tek öğeyse Çalışma alanının sonuna katılır (tek öğeli grup gürültüsü yok).
+    // Sales kalıbı: gruplar (Çalışma alanı · Keşif · Hesap), boş grup çizilmez; öğeler ve sıraları navItems() ile aynı.
     var acct = items.filter(function (i) { return i[0] === "profile" || i[0] === "admin"; });
-    var gruplar = acct.length > 1 ? [["gWork", items.filter(function (i) { return acct.indexOf(i) < 0; })], ["gAcct", acct]] : [["gWork", items]];
+    var disc = items.filter(function (i) { return i[0] === "discover"; });
+    var work = items.filter(function (i) { return acct.indexOf(i) < 0 && disc.indexOf(i) < 0; });
+    var gruplar = [["gWork", work], ["gDisc", disc], ["gAcct", acct]].filter(function (g) { return g[1].length; });
     gruplar.forEach(function (g) {
-      if (!g[1].length) return;
-      if (gruplar.length > 1) nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
+      nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
       g[1].forEach(function (i) {
         var c = counts[i[0]], ad = t(i[1]);
         nav.appendChild(el("a", { href: "#" + i[0], "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": ad }, [
@@ -719,6 +727,14 @@
       });
     });
     // Üst çubuk h1'i tekrar etmez (Sales kalıbı): Genel bakış dışında köke dönüş bağlantısı, Genel bakışta boş.
+    // Üst çubukta hayalet "Yeni kampanya": yalnız kampanya sahibi rolde (isOwner, navItems ile aynı koşul), mevcut #new rotası
+    if (barCta) {
+      var yc = t("newCamp");
+      barCta.hidden = !isOwner() || ["overview", "campaigns", "new"].indexOf(tab) >= 0;
+      barCta.replaceChildren(ic("plus"), el("span", { class: "bar-cta-t", text: yc }));
+      barCta.setAttribute("aria-label", yc);
+      if (tab === "new") barCta.setAttribute("aria-current", "page"); else barCta.removeAttribute("aria-current");
+    }
     var ba = $("barAd");
     if (ba) { ba.textContent = ""; if (tab !== "overview" || alt) ba.appendChild(el("a", { class: "bar-kok", href: "#overview" }, [el("span", { class: "bar-kok__ok", "aria-hidden": "true", text: "‹" }), document.createTextNode(t("nOverview"))])); }
   }
@@ -749,7 +765,7 @@
     var rows = [];
     for (var i = 0; i < 5; i++) rows.push(el("div", { class: "row" }, [el("div", { class: "rm" }, [sk("t", W[i]), sk("l", 62)]), sk("pl")]));
     var body = name === "overview" ? [
-      el("div", { class: "stats" }, [0, 1, 2, 3].map(function () { return el("div", { class: "stat" }, [sk("k"), sk("v")]); })),
+      el("div", { class: "stats kpi" }, [0, 1, 2, 3].map(function () { return el("div", { class: "stat" }, [sk("k"), sk("v")]); })),
       el("div", { class: "ov" }, [el("div", null, [card(4, 34), card(3, 30)]), el("div", null, [card(3, 50), card(5, 26)])])
     ] : ["campaigns", "applications", "discover", "notifications", "posts"].indexOf(name) >= 0 ? [el("div", { class: "box rows" }, rows)]
       : ["campaign", "creator", "post"].indexOf(name) >= 0 ? [el("div", { class: "box" }, [sk("l", 88), sk("l", 72), el("div", { class: "ig" }, [0, 1, 2, 3].map(function () { return el("div", null, [sk("k"), sk("l", 80)]); }))]), card(4, 28)]
@@ -802,12 +818,16 @@
     else if (s && ad) s.textContent = ad;
     else if (s) s.parentNode.parentNode.removeChild(s.parentNode);
     document.title = (ad || tabAd(route().tab)) + " · Brand Corner";
-    var pb = planBant();
+    // Genel bakışta deneme bilgisi KPI şeridindeki "Deneme" hücresinde (planHucre); bant yalnız diğer görünümlerde
+    var pd = planDurum(), pb = route().tab === "overview" && !(pd && pd.bitti) ? null : planBant();
     if (pb) view.insertBefore(pb, view.firstChild);
+    var ba = $("barAd");
+    if (ba && view.querySelector(".ck-iz")) ba.textContent = "";
     if (window.ck && ck.baslat) ck.baslat(view);
   }
   // Deneme bandı (yalnız marka/ajans hesabında ve auth/me deneme alanlarını döndürdüğünde): kalan gün + tek yükseltme yolu /pricing
-  function planBant() {
+  // Deneme durumu: null = deneme yok (ücretli plan / alan gelmedi); yoksa { bitti, kalan }
+  function planDurum() {
     if (!U || !isOwner() || (!U.trial_ends_at && U.trial_ended !== true)) return null;
     var bitti = U.trial_ended === true, kalan = 0;
     if (!bitti) {
@@ -816,9 +836,35 @@
       kalan = Math.ceil((son - Date.now()) / 86400000);
       if (kalan < 0) bitti = true;
     }
-    return el("div", { class: "ck-uyari plan-bant" + (bitti ? " ck-uyari--hata" : "") }, [
-      el("p", { text: bitti ? t("trialOver") : kalan === 0 ? t("trialLast") : t("trialLeft", kalan) }),
-      el("a", { class: bitti ? "ck-btn ck-btn--birincil ck-btn--b" : "ck-btn ck-btn--ikincil ck-btn--b", href: "/pricing", text: bitti ? t("planPick") : t("trialPlans") })
+    return { bitti: bitti, kalan: bitti ? 0 : kalan };
+  }
+  var DENEME_GUN = 14;
+  // Genel bakış KPI şeridindeki deneme hücresi: kalan gün + ölçer + /pricing bağlantısı; bitmişse uyarı metni + "Plan seç"
+  function planHucre() {
+    var d = planDurum();
+    if (!d) return null;
+    var yuzde = d.bitti ? 0 : Math.max(0, Math.min(100, Math.round(d.kalan * 100 / DENEME_GUN)));
+    return el("div", { class: "stat plan", "data-durum": d.bitti ? "bitti" : null }, [
+      el("div", { class: "stat-h" }, [el("span", { class: "k", text: t("trialCell") }), el("a", { class: "stat-l", href: "/pricing", text: d.bitti ? t("planPick") : t("trialPlans") })]),
+      el("b", { class: "v" + (d.bitti ? " uz" : ""), text: d.bitti ? t("trialEndShort") : d.kalan === 0 ? t("dLast") : t(d.kalan === 1 ? "dLeft1" : "dLeft", num(d.kalan)) }),
+      d.bitti ? null : el("div", { class: "meter", "aria-hidden": "true" }, el("i", { "data-yuzde": String(yuzde) }))
+    ]);
+  }
+  function planBant() {
+    var d = planDurum();
+    if (!d) return null;
+    var bitti = d.bitti, kalan = d.kalan;
+    // Bitti: kırmızı uyarı + birincil "Plan seç" (role=alert). Sürüyor: KPI "Deneme" hücresiyle aynı dil — etiket, değer, ince ölçer, ikincil bağlantı
+    if (bitti) return el("div", { class: "ck-uyari plan-bant ck-uyari--hata", role: "alert" }, [
+      el("p", { text: t("trialOver") }),
+      el("a", { class: "ck-btn ck-btn--birincil ck-btn--b", href: "/pricing", text: t("planPick") })
+    ]);
+    var yuzde = Math.max(0, Math.min(100, Math.round(kalan * 100 / DENEME_GUN)));
+    return el("div", { class: "plan-bant plan-serit" }, [
+      el("span", { class: "k", text: t("trialCell") }),
+      el("b", { class: "v", text: kalan === 0 ? t("dLast") : t(kalan === 1 ? "dLeft1" : "dLeft", num(kalan)) }),
+      el("div", { class: "meter", "aria-hidden": "true" }, el("i", { "data-yuzde": String(yuzde) })),
+      el("a", { class: "stat-l", href: "/pricing", text: t("trialPlans") })
     ]);
   }
   // Görünmüyorsa bölüme kaydırır, odağı başlığına taşır (ekran okuyucu oradan devam eder), çerçeveyi yakıp söndürür
@@ -976,7 +1022,7 @@
   function kisaListe(list) {
     var LIM = 5;
     if (list.length <= LIM + 1) return el("ul", { class: "inbox" }, list);
-    var ul = el("ul", { class: "inbox" }, list.slice(0, LIM)), b = el("button", { type: "button", class: "ghost", text: t("waitAll", num(list.length)) });
+    var ul = el("ul", { class: "inbox" }, list.slice(0, LIM)), b = el("button", { type: "button", class: "btn sm sec", text: t("waitAll", num(list.length)) });
     b.onclick = function () {
       var ek = list.slice(LIM);
       ek.forEach(function (li) { ul.appendChild(li); });
@@ -1064,10 +1110,10 @@
     var d = s && s.daily, has = d && typeof d.left === "number", max = has && d.limit > 0 ? d.limit : DAILY_MAX, left = has ? Math.max(0, Math.min(d.left, max)) : null;
     var pct = has ? Math.round(left * 100 / max) : 0;
     return el("section", { class: "card daily" }, el("div", { class: "cb" }, [
-      el("div", { class: "frow" }, [el("h2", { text: t("dailyT") }), el("b", { class: "count", text: (has ? num(left) : "—") + "/" + num(max) })]),
-      el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": has ? left : null, "aria-valuetext": has ? left + "/" + max : t("dailyLater"), "aria-label": t("dailyT") }, el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(pct))) })),
-      el("p", { class: "hint", text: t("dailyHint") }),
-      has ? null : el("p", { class: "meta", text: t("dailyLater") })
+      // Sayaç alanı gelmediyse boş ölçer ve "—/5" çizilmez; yalnız açıklama
+      el("div", { class: "frow" }, [el("h2", { text: t("dailyT") }), has ? el("b", { class: "count", text: num(left) + "/" + num(max) }) : el("span", { class: "ck-rozet", text: t("dailyNone") })]),
+      has ? el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": left, "aria-valuetext": left + "/" + max, "aria-label": t("dailyT") }, el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(pct))) })) : null,
+      el("p", { class: "hint", text: t("dailyHint") })
     ]));
   }
   // Performans özeti: influencer için son 30 günün gönderileri (son ölçüm); o aralıkta yoksa son PERF_LAST gönderi, hiç yoksa örnek veri;
@@ -1190,12 +1236,12 @@
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
         el("div", { class: "ph" }, [
-          el("div", null, [el("h1", { text: t("nOverview") }), el("p", { class: "hos", dir: "auto", text: t("hello", String(U.name || "").trim().split(/\s+/)[0]) }), el("p", { dir: "auto", text: (U.profile || {}).company || t("lead_" + U.role) })]),
+          el("div", { class: "ph-t" }, [el("h1", { text: t("nOverview") }), el("p", { class: "ph-s hos", dir: "auto", text: t("hello", String(U.name || "").trim().split(/\s+/)[0]) + " · " + ((U.profile || {}).company || t("lead_" + U.role)) })]),
           el("div", { class: "acts" }, own ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : el("a", { class: "btn", href: "#campaigns", "data-ck-birincil": "", text: t("nOpps") }))
         ]),
         r[0].err ? null : startCard(s, camps, pct),
         bant,
-        r[0].err ? null : el("div", { class: "stats" }, cards.map(tile)),
+        r[0].err ? null : el("div", { class: "stats kpi" }, cards.map(tile).concat(own ? [planHucre()] : [])),
         el("div", { class: "ov" }, [
           el("div", null, [
             el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("waiting") })),
@@ -1216,10 +1262,8 @@
   function campaigns() {
     return BC.call("GET", "app/campaigns").then(function (d) {
       var list = d.campaigns || [], own = isOwner();
-      var head = el("div", { class: "head" }, [
-        el("div", null, [el("h1", { text: t(own ? "nCampaigns" : "nOpps") }), el("p", { class: "lead", text: t(own ? "campLead" : "oppLead") })]),
-        own && list.length ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : null
-      ]);
+      var head = phd(t(own ? "nCampaigns" : "nOpps"), t(own ? "campLead" : "oppLead"),
+        own && list.length ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : null);
       if (!list.length) return [head, own ? empty(t("campEmpty"), [el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), t("newCamp")]), el("a", { class: "btn sec", href: "#discover", text: t("esBrowse") })], { ic: "megaphone", ti: "esCampT", steps: ["esS1", "esS2", "esS3"] })
         : empty(t("oppEmpty"), el("a", { class: "btn sec", href: "#profile", text: t("editProf") }), { ic: "briefcase", ti: "esOppT" })];
       return own ? [head].concat(owned(list)) : [head].concat(opps(list));
@@ -1309,14 +1353,15 @@
     var d = daysLeft(c.deadline), pl = (c.platforms || []).map(function (x) { return PL[x] || x; }).join(", ");
     var right = [c.pending > 0 ? mini("miniNew", c.pending) : null, c.submitted > 0 ? mini("miniAct", c.submitted) : null];
     if (!(c.pending > 0) && !(c.submitted > 0)) right = [mini("miniPpl", c.applications)];
+    // Sales satırı: solda ikon karosu, sağda ince "Aç" (görsel; tıklama satır bağlantısında, ekran okuyucu başlık bağlantısını duyar)
     return el("article", { class: "crow" }, [
-      el("div", null, [
+      el("div", { class: "cmain" }, [el("span", { class: "ct", "aria-hidden": "true" }, ic("megaphone")), el("div", null, [
         el("div", { class: "tl" }, [el("h3", null, el("a", { class: "tlink", href: "#campaign-" + c.id, text: c.title })), badge(c.status)]),
         el("p", { class: "meta" }, [el("span", null, [ic("money"), budgetVal(c) || t("noBudget")]),
           d == null ? null : el("span", { class: d <= 3 ? "warn" : null }, [ic("cal"), d < 0 ? t("dGone") : d === 0 ? t("dLast") : t(d === 1 ? "dLeft1" : "dLeft", num(d))]),
           pl ? el("span", null, [ic("globe"), pl]) : null])
-      ]),
-      el("div", { class: "right" }, right)
+      ])]),
+      el("div", { class: "right" }, [el("div", { class: "rm" }, right), el("span", { class: "ac", "aria-hidden": "true", text: t("openIt") })])
     ]);
   }
   function oppCard(c) {
@@ -1393,7 +1438,7 @@
   // Yeni kampanya: sağda yapışkan hazırlık listesi ve influencer'ın fırsatlarda göreceği kart, form değiştikçe güncellenir
   function newCampaign() {
     var side = el("div", { class: "sticky stack" }), draw = function (d) { side.replaceChildren(meterCard(t("crTitle"), campChecks(d)), cpvBox(d)); };
-    return [back("#campaigns", "backCamps"), el("h1", { text: t("newCamp") }), el("p", { class: "lead", text: t("newLead") }),
+    return [back("#campaigns", "backCamps"), phd(t("newCamp"), t("newLead")),
       el("div", { class: "split" }, [campaignForm(null, null, draw), side])];
   }
   function campChecks(d) {
@@ -1608,7 +1653,7 @@
   // Başvurularım (influencer)
   function applications() {
     return BC.call("GET", "app/applications").then(function (d) {
-      var list = d.applications || [], head = [el("h1", { text: t("nApps") }), el("p", { class: "lead", text: t("appsLead") })];
+      var list = d.applications || [], head = [phd(t("nApps"), t("appsLead"))];
       if (!list.length) return head.concat(empty(t("myAppsEmpty"), el("a", { class: "btn", href: "#campaigns" }, [ic("briefcase"), t("goOpps")]), { ic: "list", ti: "esMyT", steps: ["esI1", "esI2", "esI3"] }));
       var of = function (ss) { return list.filter(function (a) { return ss.indexOf(a.status) >= 0; }); }, closed = of(["rejected", "declined"]);
       var secs = [["secInv", ["invited"]], ["secTodo", ["accepted", "revision"]], ["secWait", ["pending", "submitted"]], ["secDone", ["approved"]]].map(function (x) {
@@ -1693,7 +1738,7 @@
       var clr = el("button", { type: "button", class: "ghost", text: t("clearFor") });
       clr.addEventListener("click", function () { F.inviteFor = 0; render(true).then(function () { var i = view.querySelector("#dq"); if (i) i.focus(); }); });
       return [
-        el("h1", { text: t("nDiscover") }), el("p", { class: "lead", text: t("discLead") }),
+        phd(t("nDiscover"), t("discLead")),
         forC ? el("div", { class: "box banner", role: "status" }, [forText(forC.title), clr]) : null,
         open.length ? null : el("p", { class: "info" }, [t("needOpen") + " ", el("a", { href: "#new", text: t("doNew") })]),
         all.length || !fb ? el("p", { class: "meta" }, [t(why), why === "discNoNiche" ? el("a", { class: "btn sm sec", href: "#profile", text: t("editProf") }) : null]) : null,
@@ -1872,7 +1917,7 @@
     SOC_GO = false;
     return BC.call("GET", "auth/me").then(function (d) {
       U = d.user; paintWho();
-      var head = [el("h1", { text: t("nProfile") }), el("p", { class: "lead", text: t(isOwner() ? "profLeadO" : "profLeadC") })];
+      var head = [phd(t("nProfile"), t(isOwner() ? "profLeadO" : "profLeadC"))];
       // Sağda yapışkan doluluk + önizleme, form değiştikçe canlı güncellenir (influencer: markaların gördüğü kart)
       var mt = el("div"), pv = el("div"), draw = function (dr) { mt.replaceChildren(profMeter(false, dr)); pv.replaceChildren((isOwner() ? pvBox : ipvBox)(dr)); };
       return head.concat(el("div", { class: "split" }, [el("div", { class: "stack" }, [profileForm(null, draw), socials(go)]), el("div", { class: "sticky stack" }, [mt, pv])]));
@@ -1990,7 +2035,7 @@
           el("a", { class: "btn sec", href: "mailto:info@saascorner.co?subject=" + encodeURIComponent(t("kvDelSubj")), text: t("kvDelBtn") })];
       }
       function card(h, kids) { return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: h })), el("div", { class: "cb" }, kids)]); }
-      return [el("h1", { text: t("nSettings") }), el("p", { class: "lead", text: t("setLead") }),
+      return [phd(t("nSettings"), t("setLead")),
         el("div", { class: "ov" }, [
           el("div", null, [
             card(t("setAcct"), [f, el("h3", { class: "sub", text: t("setPw") }), el("p", { class: "hint", text: t("setPwHint") }), pb, pm, pok])
@@ -3048,7 +3093,7 @@
       }
       var entry = el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("pDataH") })), el("div", { class: "cb" }, [
         el("p", { class: "hint", text: t(PS.srv ? "pSrv" : "pLocal") }), pMoveDue() ? pMoveCard() : null, addD, csvD])]);
-      return [el("div", { class: "ph" }, [el("div", null, [el("h1", { text: t("nPosts") }), el("p", { text: t("postsLead") })]),
+      return [el("div", { class: "ph" }, [el("div", { class: "ph-t" }, [el("h1", { text: t("nPosts") }), el("p", { class: "ph-s wr", text: t("postsLead") })]),
           el("div", { class: "acts" }, [el("button", { type: "button", class: "btn", "data-ck-birincil": "", onclick: function () { openD(addD); } }, [ic("plus"), el("span", { text: t("pAdd") })]),
             el("button", { type: "button", class: "ghost", text: t("pCsv"), onclick: function () { openD(csvD); } }),
             el("a", { class: "ghost", href: "#audience" }, [ic("chart"), el("span", { text: t("nAudience") })])])]), flash,
@@ -3379,7 +3424,7 @@
         : empty(t("audNoAcc"), el("a", { class: "btn sm", href: "#profile", text: t("nProfile"), onclick: function () { SOC_GO = true; } }), { ic: "user" });
       var d = pData(), yc = acc.filter(function (a) { return a.platform === "youtube"; })[0];
       var per = apTable(PS.srv && !d.sample ? d.list : [], yc);
-      return [el("div", { class: "ph" }, [el("div", null, [el("h1", { text: t("nAudience") }), el("p", { text: t("audLead") })])]),
+      return [phd(t("nAudience"), t("audLead")),
         el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("audTotH") })), el("div", { class: "cb" }, tot)]),
         el("section", { class: "card ust16" }, [el("div", { class: "ch" }, el("h2", { text: t("apPostH") })), el("div", { class: "cb" }, per)])];
     });
@@ -3571,7 +3616,7 @@
           })) : empty(t("nfNone"), null, { ic: "bell", ti: "esNfT" })]);
       }
       draw();
-      return [el("h1", { text: t("nNotif") }), el("p", { class: "lead", text: t("nfLead") }),
+      return [phd(t("nNotif"), t("nfLead")),
         r.sample ? el("p", { class: "meta" }, [el("span", { class: "badge b-sample", text: t("crSampleBadge") }), " ", t("nfSampleNote")]) : null, box];
     });
   }
@@ -3786,7 +3831,7 @@
         body.replaceChildren(AD.tab === "edits" ? admEdits(d) : AD.tab === "syncs" ? admSyncs(d) : AD.tab === "meta" ? admMeta(d) : admUsers(d, slot, open, function () { return d; }));
       }
       counts(); paint();
-      return [el("div", { class: "ph" }, el("div", null, [el("h1", { text: t("nAdmin") }), el("p", { text: t("admLead") })])),
+      return [phd(t("nAdmin"), t("admLead")),
         el("section", { class: "card flush" }, [tabs, slot, body]), posts];
     }, function (e) {
       if (e && e.status === 404) return [el("div", { class: "ph" }, el("div", null, el("h1", { text: t("nAdmin") }))), empty(t("admOnly"), null, { ic: "shield" })];
