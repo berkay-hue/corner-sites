@@ -1,4 +1,4 @@
-/* Stüdyo · Video "Yayınla / Paylaş" kartı (09.12). Yalnız /video ve /en/video: studyo-kurgu.js'in köprüsünü (S.kurguKopru)
+/* Stüdyo · "Yayınla / Paylaş" kartı (09.12 video, 10.12 görsel). /video, /en/video, /gorsel ve /en/visual: studyo-kurgu.js'in köprüsünü (S.kurguKopru)
    okur, taslak varken düzenleme panelinin sonuna (Gönderi açıklaması'nın altı) kart kurar
    (taslak yokken .kr yok, kart da yok). 09.12: alt araç çubuğu ve oradaki "Yayınla / Paylaş" düğmesi kaldırıldı.
    Akış: video tarayıcıda üretilir (M.exportVideo, LinkedIn'e ekle ile aynı yol) → POST /publish/media (ham video) →
@@ -8,9 +8,13 @@
    09.12 (Hızlı paylaş): YouTube Shorts ve LinkedIn (sunucuda video yayını yok) ile doğrudan kanalı açık olmayan Instagram/TikTok
    için API'siz yol: video indirilir, açıklama kopyalanır, kanalın yükleme sayfası yeni sekmede açılır. Kanal listesi alınamasa da
    (oturum yok, otomatik yayın kapalı, ağ) kart açılır, hızlı paylaş çalışır.
+   10.12 (Görsel): aynı kart /gorsel ve /en/visual'da da kurulur (GORSEL). Slaytlar tarayıcıda PNG üretilir (M.exportAllPng),
+   JPEG'e çevrilir (Instagram JPEG ister), sırayla POST /publish/media → Instagram Gönderi (1. slayt), Karusel (ilk 10 slayt,
+   platform_opts.items) ya da Hikâye (1. slayt). LinkedIn ve TikTok hızlı paylaş (görseller iner). TikTok ayarları yalnız videoda.
    Satır içi stil ve innerHTML yok; dış adresler TikTok koşul sayfaları ve hızlı paylaş yükleme sayfaları. */
 (function(){'use strict';
-var S=window.Studyo,c=S&&S.kurguKopru;if(!c||!c.VID||!c.kok)return;
+var S=window.Studyo,c=S&&S.kurguKopru;if(!c||!c.kok)return;
+var GORSEL=!c.VID;
 var T=c.T,el=c.el,d=c.d,EN=c.EN,kok=c.kok;
 var mt=d.querySelector('meta[name="api-base"]');
 var API=((mt&&mt.getAttribute('content'))||'').trim().replace(/\/+$/,'');
@@ -19,7 +23,13 @@ var MAX=25000000,UZ=2200,GECIKME=2*60000,UZAK=180*86400000,ERKEN=5*60000;
 /* Yüklenen video sunucuda 7 gün saklanır (publish-media.js MEDIA_TTL); onay en geç 6 gün ileriye (MEDIA_PLAN_DAYS) */
 var MEDYA_GUN=6,UZAK_MEDYA=MEDYA_GUN*86400000;
 /* lim: açıklama üst sınırı (karakter). elle: hızlı paylaş (sunucu yok); yedek: aynı platformun doğrudan kanalı kullanılabiliyorsa gizlenir */
-var PL=[{k:'ig_reels',p:'instagram',f:'reels',ad:T('Instagram Reels','Instagram Reels'),lim:UZ},
+var PL=GORSEL?[{k:'ig_post',p:'instagram',f:'post',ad:T('Instagram Gönderi','Instagram Post'),lim:UZ},
+  {k:'ig_carousel',p:'instagram',f:'carousel',ad:T('Instagram Karusel','Instagram Carousel'),lim:UZ},
+  {k:'ig_story',p:'instagram',f:'story',ad:T('Instagram Hikâye','Instagram Story'),lim:UZ},
+  {k:'linkedin',p:'linkedin',ad:'LinkedIn',elle:true,lim:3000,url:'https://www.linkedin.com/feed/?shareActive=true',ac:T('LinkedIn’de paylaş','Share on LinkedIn')},
+  {k:'ig_elle',p:'instagram',ad:'Instagram',elle:true,yedek:true,lim:UZ,url:'https://www.instagram.com/',ac:T('Instagram’ı aç','Open Instagram')},
+  {k:'tt_elle',p:'tiktok',ad:'TikTok',elle:true,lim:UZ,url:'https://www.tiktok.com/upload',ac:T('TikTok’u aç','Open TikTok')}]
+:[{k:'ig_reels',p:'instagram',f:'reels',ad:T('Instagram Reels','Instagram Reels'),lim:UZ},
   {k:'ig_story',p:'instagram',f:'story',ad:T('Instagram Hikâye','Instagram Story'),lim:UZ},
   {k:'tiktok',p:'tiktok',f:null,ad:'TikTok',lim:UZ},
   {k:'yt_shorts',p:'youtube',ad:'YouTube Shorts',elle:true,lim:5000,url:'https://www.youtube.com/upload',ac:T('YouTube Studio’yu aç','Open YouTube Studio')},
@@ -34,8 +44,14 @@ var TT_GIZLILIK={PUBLIC_TO_EVERYONE:T('Herkes','Everyone'),MUTUAL_FOLLOW_FRIENDS
   FOLLOWER_OF_CREATOR:T('Takipçiler','Followers'),SELF_ONLY:T('Sadece ben','Only me')};
 var TT_MUZIK='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en',TT_BC='https://www.tiktok.com/legal/page/global/bc-policy/en';
 var WEBM=T('Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm','Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari');
-var YEDEK=T('Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
+var YEDEK=GORSEL?T('Doğrudan görsel yükleme yakında açılıyor. Şimdilik görseller indirildi ve taslak kuyruğa eklendi; görseli herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
+  'Direct image upload is opening soon. For now the images were downloaded and the draft was added to the queue; put the image at a public link, add it in the queue and approve.')
+  :T('Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
   'Direct video upload is opening soon. For now the video was downloaded and the draft was added to the queue; put the video at a public link, add it in the queue and approve.');
+/* Görsel: Instagram akış (Gönderi/Karusel) oranı 4:5–1.91:1; 9:16 yalnız Hikâye */
+var IG_ORAN=T('Instagram Gönderi ve Karusel 4:5, 1:1 ya da 16:9 oran ister; 9:16 yalnız Hikâye için. Tasarım’dan oranı değiştir ya da Hikâye seç.',
+  'Instagram Post and Carousel need a 4:5, 1:1 or 16:9 ratio; 9:16 only works for Story. Change the ratio in Design or choose Story.');
+var KARUSEL_EN=10;
 
 /* ---- oturum + API (studyo-kuyruk.js ile aynı kalıp) ---- */
 function oturum(){
@@ -64,11 +80,11 @@ function api(method,yol,govde){
   if(method!=='GET'){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(govde||{})}
   return fetch(API+yol,opt).then(cevapOku,ag);
 }
-/* Ham video gövdesi: Content-Type video/mp4|webm; Content-Length tarayıcıdan (Blob) */
-function medyaYukle(blob,ext){
+/* Ham medya gövdesi: Content-Type video/mp4|video/webm|image/jpeg; Content-Length tarayıcıdan (Blob) */
+function medyaYukle(blob,tur){
   if(!API)return Promise.resolve(ag());
   var t=oturum();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
-  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'video/'+ext},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
+  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':tur},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
 }
 function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
@@ -81,14 +97,17 @@ var HATA={
   body:T('Gönderi metni boş olamaz.','The post text cannot be empty.'),
   too_long:T('Metin bu kanal için çok uzun.','The text is too long for this channel.'),
   media_url:T('Görsel ya da video bağlantısı geçersiz ya da eksik. Instagram için https ile başlayan herkese açık bir bağlantı gerekli.','The image or video link is invalid or missing. Instagram needs a public link that starts with https.'),
-  media_type:T('Bu video türü bu kanalda desteklenmiyor. MP4 ya da WebM gerekli.','This video type is not supported on this channel. MP4 or WebM is required.'),
+  media_type:GORSEL?T('Bu görsel türü bu kanalda desteklenmiyor. JPEG gerekli.','This image type is not supported on this channel. JPEG is required.')
+    :T('Bu video türü bu kanalda desteklenmiyor. MP4 ya da WebM gerekli.','This video type is not supported on this channel. MP4 or WebM is required.'),
   tt_opts:T('TikTok paylaşım ayarları eksik: kimlerin görebileceğini seç, sonra onayla.','TikTok posting settings are missing: choose who can view the post, then approve.'),
   tt_branded_private:T('Markalı içerik (ücretli ortaklık) "Sadece ben" ile paylaşılamaz; başka bir görünürlük seç.','Branded content (paid partnership) cannot be posted as "Only me"; choose another visibility.'),
   platform_opts:T('TikTok paylaşım ayarları geçersiz. Ayarları yeniden seç.','The TikTok posting settings are invalid. Choose the settings again.'),
+  ig_items:T('Karusel için 2–10 görsel gerekli. Slayt ekle ya da Gönderi seç.','A carousel needs 2–10 images. Add slides or choose Post.'),
   ig_opts:T('Instagram biçimi geçersiz. Gönderi, Reels, Hikâye ya da Karusel seç.','The Instagram format is invalid. Choose Post, Reels, Story or Carousel.'),
   tt_cannot_post_now:T('TikTok bu hesabın şu an paylaşım yapmasına izin vermiyor (günlük sınır). Biraz sonra yeniden dene.','TikTok is not letting this account post right now (daily limit). Try again later.'),
   run_at:T('Gün ve saat geçmiş ya da 180 günden uzak. Yeni bir gün ve saat seç.','The day and time is in the past or more than 180 days away. Pick a new day and time.'),
-  run_at_media:T('Gün ve saat geçmiş ya da '+MEDYA_GUN+' günden uzak (yüklenen video 7 gün saklanır). Yeni bir gün ve saat seç.','The day and time is in the past or more than '+MEDYA_GUN+' days away (uploaded videos are kept for 7 days). Pick a new day and time.'),
+  run_at_media:GORSEL?T('Gün ve saat geçmiş ya da '+MEDYA_GUN+' günden uzak (yüklenen görseller 7 gün saklanır). Yeni bir gün ve saat seç.','The day and time is in the past or more than '+MEDYA_GUN+' days away (uploaded images are kept for 7 days). Pick a new day and time.')
+    :T('Gün ve saat geçmiş ya da '+MEDYA_GUN+' günden uzak (yüklenen video 7 gün saklanır). Yeni bir gün ve saat seç.','The day and time is in the past or more than '+MEDYA_GUN+' days away (uploaded videos are kept for 7 days). Pick a new day and time.'),
   platform:T('Bu kanal şu an kullanılamıyor.','This channel is not available right now.'),
   auth:T('Oturumun kapanmış. Yeniden giriş yap.','Your session has ended. Sign in again.'),
   not_ready:T('Otomatik yayın henüz açık değil.','Automatic publishing is not open yet.'),
@@ -97,10 +116,13 @@ var HATA={
   network:T('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.','Could not connect. Check your connection and try again.'),
   email_unverified:c.DOGRULA,
   /* POST /publish/media */
-  size:T('Video 25 MB’tan büyük. Daha kısa bir video dene ya da indirip kuyrukta bağlantıyla ekle.','The video is larger than 25 MB. Try a shorter video, or download it and add it by link in the queue.'),
-  length:T('Video boyutu okunamadı. Sayfayı yenileyip yeniden dene.','The video size could not be read. Refresh the page and try again.'),
-  rate:T('Bugünkü 20 video yükleme hakkın doldu. Yarın yeniden dene ya da videoyu indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 video uploads. Try again tomorrow, or download the video and add it by link in the queue.'),
-  empty:T('Video boş üretildi. Yeniden dene.','The video came out empty. Try again.')
+  size:GORSEL?T('Görsel 25 MB’tan büyük. Daha sade bir slayt dene ya da indirip kuyrukta bağlantıyla ekle.','The image is larger than 25 MB. Try a simpler slide, or download it and add it by link in the queue.')
+    :T('Video 25 MB’tan büyük. Daha kısa bir video dene ya da indirip kuyrukta bağlantıyla ekle.','The video is larger than 25 MB. Try a shorter video, or download it and add it by link in the queue.'),
+  length:GORSEL?T('Görsel boyutu okunamadı. Sayfayı yenileyip yeniden dene.','The image size could not be read. Refresh the page and try again.')
+    :T('Video boyutu okunamadı. Sayfayı yenileyip yeniden dene.','The video size could not be read. Refresh the page and try again.'),
+  rate:GORSEL?T('Bugünkü 20 görsel/video yükleme hakkın doldu. Yarın yeniden dene ya da görselleri indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 image/video uploads. Try again tomorrow, or download the images and add them by link in the queue.')
+    :T('Bugünkü 20 video yükleme hakkın doldu. Yarın yeniden dene ya da videoyu indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 video uploads. Try again tomorrow, or download the video and add it by link in the queue.'),
+  empty:GORSEL?T('Görsel boş üretildi. Yeniden dene.','The image came out empty. Try again.'):T('Video boş üretildi. Yeniden dene.','The video came out empty. Try again.')
 };
 function hataMetni(kod,durum){
   var t=HATA[kod]||T('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again in a moment.'),H=window.ckHata;
@@ -147,7 +169,7 @@ function kartKur(pn){
   var k=el('section','kr-yayin');k.id='kr-yayin';k.setAttribute('aria-labelledby',on+'h');
   var ust=el('div','kr-yy-ust');var rozet=el('span','kr-yy-rozet');rozet.appendChild(c.ikon('yukle'));ust.appendChild(rozet);
   var h=el('h3','kr-yy-baslik',T('Yayınla / Paylaş','Publish / Share'));h.id=on+'h';h.tabIndex=-1;ust.appendChild(h);k.appendChild(ust);
-  k.appendChild(el('p','ipucu kr-yy-giris',T('Instagram ve TikTok’a seçtiğin saatte otomatik paylaş; YouTube Shorts ve LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.','Post to Instagram and TikTok automatically at the time you pick; quick-share to YouTube Shorts and LinkedIn: the video downloads, you copy the caption and open the upload page.')));
+  k.appendChild(el('p','ipucu kr-yy-giris',GORSEL?T('Instagram’a seçtiğin saatte otomatik paylaş (Gönderi, Karusel ya da Hikâye); LinkedIn ve TikTok’a hızlı paylaş: görseller iner, açıklamayı kopyalar, paylaşım sayfasını açarsın.','Post to Instagram automatically at the time you pick (Post, Carousel or Story); quick-share to LinkedIn and TikTok: the images download, you copy the caption and open the share page.'):T('Instagram ve TikTok’a seçtiğin saatte otomatik paylaş; YouTube Shorts ve LinkedIn’e hızlı paylaş: video iner, açıklamayı kopyalar, yükleme sayfasını açarsın.','Post to Instagram and TikTok automatically at the time you pick; quick-share to YouTube Shorts and LinkedIn: the video downloads, you copy the caption and open the upload page.')));
   var bekleP=el('p','ipucu kr-yy-yukleniyor',T('Paylaşım kanalları okunuyor…','Reading the publishing channels…'));k.appendChild(bekleP);
   var form=el('div','kr-yy-form');form.hidden=true;k.appendChild(form);
   var hata=el('p','alan-hata kr-yy-hata');hata.id=on+'hata';hata.setAttribute('role','alert');hata.hidden=true;
@@ -311,13 +333,14 @@ function kartKur(pn){
   function uzak(){return taslakMi()?UZAK:UZAK_MEDYA}
   function sinirYaz(){
     tip.textContent=taslakMi()?T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 180 gün içinde.','Time is in this device’s time zone. At least 5 minutes from now, at most 180 days ahead.')
+      :GORSEL?T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen görseller 7 gün saklanır).','Time is in this device’s time zone. At least 5 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded images are kept for 7 days).')
       :T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen video 7 gün saklanır).','Time is in this device’s time zone. At least 5 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days).');
     if(zPlan.checked){ti.min=yerelDeger(Date.now()+ERKEN);ti.max=yerelDeger(Date.now()+uzak()-60000)}
   }
   function yalnizElle(s){return s.length>0&&!dogru(s).length}
   function etiketYaz(){
     var s=secili(),sp=gb.querySelector('span');
-    var m=yalnizElle(s)?T('Videoyu indir ve paylaş','Download and share video'):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
+    var m=yalnizElle(s)?(GORSEL?T('Görselleri indir ve paylaş','Download and share images'):T('Videoyu indir ve paylaş','Download and share video')):taslakMi()?T('Kuyruğa taslak ekle','Add draft to queue'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
     if(sp)sp.textContent=m;
   }
   /* açıklama sınırı: seçili kanallardan (Hikâye hariç) en düşüğü */
@@ -327,9 +350,13 @@ function kartKur(pn){
     hikP.hidden=!hik;ta.disabled=false;ak.classList.toggle('kr-yy-soluk',yalnizHik);
     lim=limitAl(s);sayYaz();
     var tt=dg.some(function(p){return p.p==='tiktok'});tf.hidden=!tt;if(tt)ttYukle(false);
-    /* yalnız hızlı paylaş seçiliyse zaman sorulmaz (video hemen iner) */
+    /* yalnız hızlı paylaş seçiliyse zaman sorulmaz (video/görseller hemen iner) */
     zf.hidden=yalnizElle(s);
-    var ip=T('Hızlı paylaşta video bilgisayarına iner; açıklamayı kopyalayıp açılan sayfada videoyu yüklersin.','With quick share the video downloads to your computer; copy the caption and upload the video on the page that opens.');
+    var ip=GORSEL?T('Hızlı paylaşta görseller bilgisayarına iner; açıklamayı kopyalayıp açılan sayfada görselleri yüklersin.','With quick share the images download to your computer; copy the caption and upload the images on the page that opens.')
+      :T('Hızlı paylaşta video bilgisayarına iner; açıklamayı kopyalayıp açılan sayfada videoyu yüklersin.','With quick share the video downloads to your computer; copy the caption and upload the video on the page that opens.');
+    if(GORSEL&&dg.some(function(p){return p.f==='carousel'})){var n=c.st?c.st.sahneler.length:0;
+      ip+=' '+(n<2?T('Karusel için en az 2 slayt gerekli.','A carousel needs at least 2 slides.'):n>KARUSEL_EN?T('Karusele ilk '+KARUSEL_EN+' slayt girer.','Only the first '+KARUSEL_EN+' slides go into the carousel.'):'')}
+    if(GORSEL&&c.st&&c.st.t&&c.st.t.aspect==='9:16'&&dg.some(function(p){return p.f!=='story'}))ip+=' '+IG_ORAN;
     if(eh.some(function(p){return p.p==='youtube'}))ip+=' '+T('YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı.','For YouTube Shorts the video must be at most 3 minutes, vertical or square.');
     elleP.textContent=ip;
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
@@ -360,8 +387,8 @@ function kartKur(pn){
     var once={};Object.keys(ui.kanal).forEach(function(x){once[x]=ui.kanal[x].checked&&!ui.kanal[x].disabled});
     [ks,ks2].forEach(function(x){while(x.firstChild)x.removeChild(x.firstChild)});
     ui.kanal={};ui.ilk=null;webmP.hidden=true;
-    var acik=v&&Array.isArray(v.platforms)?v.platforms:[],video=v&&Array.isArray(v.media_types)?v.media_types.indexOf('video')>=0:false;
-    var plan=!!(v&&v.plan_required),fmt=null;try{fmt=c.M.videoFormat()}catch(_f){fmt=null}
+    var acik=v&&Array.isArray(v.platforms)?v.platforms:[],video=v&&Array.isArray(v.media_types)?v.media_types.indexOf(GORSEL?'image':'video')>=0:false;
+    var plan=!!(v&&v.plan_required),fmt=null;if(!GORSEL){try{fmt=c.M.videoFormat()}catch(_f){fmt=null}}
     var kullan={};
     dogru(PL).forEach(function(p){
       if(acik.indexOf(p.p)<0)return;
@@ -373,14 +400,17 @@ function kartKur(pn){
     elleL(PL).forEach(function(p){if(p.yedek&&kullan[p.p])return;cip(p,ks2)});
     var varOto=!!ks.firstChild;
     kgo.hidden=!varOto;ks.hidden=!varOto;
-    bosP.textContent=v&&v.ok?T('Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.','There is no open channel for automatic video posting on this account; you can use quick share.')
+    bosP.textContent=GORSEL?(v&&v.ok?T('Bu hesapta otomatik görsel paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.','There is no open channel for automatic image posting on this account; you can use quick share.')
+      :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.'))
+      :v&&v.ok?T('Bu hesapta otomatik video paylaşımı için açık kanal yok; hızlı paylaşı kullanabilirsin.','There is no open channel for automatic video posting on this account; you can use quick share.')
       :T('Otomatik paylaşım şu an kullanılamıyor; hızlı paylaşı kullanabilirsin.','Automatic posting is not available right now; you can use quick share.');
     bosP.hidden=varOto;
-    if(!fmt||fmt.ext==='webm')igKapat();
+    if(!GORSEL&&(!fmt||fmt.ext==='webm'))igKapat();
     Object.keys(once).forEach(function(x){var i=ui.kanal[x];if(once[x]&&i&&!i.disabled)i.checked=true});
     if(!secili().length){
       var acikP=PL.filter(function(p){return ui.kanal[p.k]&&!ui.kanal[p.k].disabled});
-      var ilk=ui.kanal.ig_reels&&!ui.kanal.ig_reels.disabled?'ig_reels':(dogru(acikP)[0]||acikP[0]||{}).k;
+      var tercih=GORSEL?((c.st&&c.st.t&&c.st.t.aspect==='9:16')?'ig_story':(c.st&&c.st.sahneler.length>1?'ig_carousel':'ig_post')):'ig_reels';
+      var ilk=ui.kanal[tercih]&&!ui.kanal[tercih].disabled?tercih:(dogru(acikP)[0]||acikP[0]||{}).k;
       if(ilk)ui.kanal[ilk].checked=true;
     }
     ui.ilk=PL.map(function(p){return ui.kanal[p.k]}).filter(function(i){return i&&!i.disabled})[0]||null;
@@ -407,13 +437,25 @@ function kartKur(pn){
     });
   }
   /* hızlı paylaş kutusu: kopyala + yeniden indir + kanal başına yükleme sayfası (yeni sekme; tıklayınca açıklama da kopyalanır) */
-  function hizliYaz(l,blob,ad,metin){
+  /* sırayla indir (tarayıcılar art arda indirmeyi engelleyebilir: 400 ms ara); düğme bu sırada pasif */
+  function topluIndir(dosyalar,b){
+    if(b)c.pasif(b,true);
+    var z=Promise.resolve();
+    dosyalar.forEach(function(x,i){z=z.then(function(){c.indir(x[0],x[1]);return i<dosyalar.length-1?c.bekle(400):null})});
+    return z.then(function(){if(b)c.pasif(b,false)});
+  }
+  /* dosyalar: [[blob, ad], …] (video tek, görsel slayt başına) */
+  function hizliYaz(l,dosyalar,metin){
     while(hz.firstChild)hz.removeChild(hz.firstChild);
     var hh=el('h4','kr-yy-hz-baslik',T('Hızlı paylaş','Quick share'));hh.id=on+'hz-h';hz.appendChild(hh);
     var bos=!metin.trim();
-    hz.appendChild(el('p','kr-yy-hz-adim',T('Video indirildi ('+ad+'). ','The video was downloaded ('+ad+'). ')+
-      (bos?T('Paylaşım sayfasını aç ve videoyu yükle.','Open the share page and upload the video.')
-        :T('Açıklamayı kopyala, paylaşım sayfasını aç, videoyu yükleyip açıklamayı yapıştır.','Copy the caption, open the share page, upload the video and paste the caption.'))));
+    var cok=dosyalar.length>1,ad=dosyalar[0][1];
+    hz.appendChild(el('p','kr-yy-hz-adim',(GORSEL?(cok?T(dosyalar.length+' görsel indirildi ('+ad+' …). ',dosyalar.length+' images were downloaded ('+ad+' …). '):T('Görsel indirildi ('+ad+'). ','The image was downloaded ('+ad+'). '))
+      :T('Video indirildi ('+ad+'). ','The video was downloaded ('+ad+'). '))+
+      (GORSEL?(bos?T('Paylaşım sayfasını aç ve görselleri yükle.','Open the share page and upload the images.')
+        :T('Açıklamayı kopyala, paylaşım sayfasını aç, görselleri yükleyip açıklamayı yapıştır.','Copy the caption, open the share page, upload the images and paste the caption.'))
+      :(bos?T('Paylaşım sayfasını aç ve videoyu yükle.','Open the share page and upload the video.')
+        :T('Açıklamayı kopyala, paylaşım sayfasını aç, videoyu yükleyip açıklamayı yapıştır.','Copy the caption, open the share page, upload the video and paste the caption.')))));
     var dn=el('p','sr kr-yy-hz-ses');dn.setAttribute('role','status');
     function kopya(b,sessiz){
       S.kopyala(metin,function(){var sp=b&&b.querySelector('span');if(sp){sp.textContent=T('Kopyalandı','Copied');setTimeout(function(){sp.textContent=T('Açıklamayı kopyala','Copy caption')},2500)}if(!sessiz){dn.textContent='';setTimeout(function(){dn.textContent=T('Açıklama kopyalandı.','Caption copied.')},30)}},
@@ -421,7 +463,8 @@ function kartKur(pn){
     }
     var sira=el('div','kr-yy-hz-sira');
     if(!bos){var kb=c.dugme('btn-cizgi kr-yy-kopya','aciklama',T('Açıklamayı kopyala','Copy caption'));kb.addEventListener('click',function(){kopya(kb,false)});sira.appendChild(kb)}
-    var ib=c.dugme('btn-hafif kr-yy-indir','indir',T('Videoyu yeniden indir','Download the video again'));ib.addEventListener('click',function(){c.indir(blob,ad)});sira.appendChild(ib);
+    var ib=c.dugme('btn-hafif kr-yy-indir','indir',GORSEL?(cok?T('Görselleri yeniden indir','Download the images again'):T('Görseli yeniden indir','Download the image again')):T('Videoyu yeniden indir','Download the video again'));
+    ib.addEventListener('click',function(){if(!c.pasifMi(ib))topluIndir(dosyalar,ib)});sira.appendChild(ib);
     hz.appendChild(sira);
     var ul=el('ul','kr-yy-hz-bag');
     l.forEach(function(p){
@@ -441,8 +484,11 @@ function kartKur(pn){
   }
   /* bir kanal: aç → (yükleme yolunda) onaya gönder → onayla. {p, ok, kod, durum, asama} döner */
   function kanalIs(p,o){
-    var govde={rid:rastgeleRid(),platform:p.p,body:p.f==='story'?'':o.metin,media_type:'video',platform_opts:p.p==='tiktok'?o.tt:{format:p.f}};
-    if(o.url)govde.media_url=o.url;if(o.runAt)govde.run_at=o.runAt;
+    var govde={rid:rastgeleRid(),platform:p.p,body:p.f==='story'?'':o.metin,media_type:GORSEL?'image':'video',platform_opts:p.p==='tiktok'?o.tt:{format:p.f}};
+    /* karusel: öğeler yüklendiyse items (2–10), media_url ilk öğe; taslak yolunda (öğe yok) medyasız düz gönderi —
+       sunucu öğesiz karuseli ig_items ile reddeder; görseller zaten indirildi, kullanıcı onayda ekler */
+    if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else govde.platform_opts={format:'post'}}
+    else if(o.url)govde.media_url=o.url;if(o.runAt)govde.run_at=o.runAt;
     function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';
       if(kod==='run_at'&&y.data&&y.data.max_days)kod='run_at_media';
       return {p:p,ok:false,kod:kod,durum:y.status,asama:asama}}
@@ -464,7 +510,7 @@ function kartKur(pn){
     var adlar=function(l){return l.map(function(x){return x.p.ad}).join(', ')};
     if(o.taslak){
       if(iyi.length){parca.push(YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
-      else parca.push(T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
+      else parca.push(GORSEL?T('Görseller indirildi; taslak eklenemedi.','The images were downloaded; the draft could not be added.'):T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
     }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
     if(kotu.length){
       var ul=el('ul','kr-yy-liste');
@@ -492,13 +538,14 @@ function kartKur(pn){
     if(dg.length&&!liste)return;
     var metin=ta.value;
     /* otomatik Reels/TikTok için açıklama gerekli; hızlı paylaşta boş olabilir */
-    if(dg.some(function(p){return p.f!=='story'})&&!metin.trim()){hataYaz(T('Açıklama boş olamaz (Reels ve TikTok için gerekli).','The caption cannot be empty (required for Reels and TikTok).'),ta);return}
+    if(dg.some(function(p){return p.f!=='story'})&&!metin.trim()){hataYaz(GORSEL?T('Açıklama boş olamaz (Instagram Gönderi ve Karusel için gerekli).','The caption cannot be empty (required for Instagram Post and Carousel).'):T('Açıklama boş olamaz (Reels ve TikTok için gerekli).','The caption cannot be empty (required for Reels and TikTok).'),ta);return}
     var asan=s.filter(function(p){return p.f!=='story'&&uzunluk(metin)>(p.lim||UZ)}).sort(function(a,b){return a.lim-b.lim})[0];
     if(asan){hataYaz(T('Açıklama '+asan.ad+' için en çok '+asan.lim+' karakter olabilir.','The caption can be at most '+asan.lim+' characters for '+asan.ad+'.'),ta);return}
     var ms=Date.now()+GECIKME,planli=zPlan.checked&&dg.length>0;
     if(planli){ms=yerelOku(ti.value);
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay: ti.min de saniyesiz yazılır */
       if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+uzak()-60000)){hataYaz(hataMetni(taslak?'run_at':'run_at_media'),ti);return}}
+    if(GORSEL){gonderGorsel(st0,R0,M,KE,s,dg,metin,taslak,planli,ms);return}
     var tt=dg.some(function(p){return p.p==='tiktok'});
     if(tt){
       if(ttMarka.k.checked&&!ttKendi.k.checked&&!ttUcretli.k.checked){hataYaz(T('İçerik açıklamasında seçeneklerden en az birini işaretle.','In content disclosure, tick at least one of the options.'),ttKendi.k);return}
@@ -534,7 +581,7 @@ function kartKur(pn){
       var ad='smc-'+c.slug()+'.'+ext,dg2=dogru(s),eh=elleL(s),indirildi=false;
       /* video tek kez iner (hızlı paylaş, taslak ve yedek yol ortak) */
       function indirBir(){if(!indirildi){indirildi=true;c.indir(blob,ad)}}
-      if(eh.length){indirBir();hizliYaz(eh,blob,ad,metin)}
+      if(eh.length){indirBir();hizliYaz(eh,[[blob,ad]],metin)}
       if(!dg2.length){
         var hm=T('Video indirildi. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The video was downloaded. Copy the caption and upload it on the share page.');
         S.durum(hm);
@@ -547,7 +594,7 @@ function kartKur(pn){
       if(o.taslak){indirBir();return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)})}
       if(blob.size>MAX){ciktiYaz([hataMetni('size')],'hata');return null}
       S.durum(T('Video yükleniyor…','Uploading the video…'));
-      return medyaYukle(blob,ext).then(function(y){
+      return medyaYukle(blob,'video/'+ext).then(function(y){
         var kod=hataKodu(y);
         if(y.status===503||kod==='not_ready'){
           /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
@@ -566,6 +613,89 @@ function kartKur(pn){
     }).then(bitir,function(_x){
       var m=_x&&_x.name==='AbortError'?T('Kayıt iptal edildi.','Recording cancelled.'):KE.hataMetni(_x);
       ciktiYaz([m],_x&&_x.name==='AbortError'?null:'hata');S.durum(m);bitir();
+    });
+  }
+
+  /* Görsel: slaytlar PNG → JPEG; hızlı paylaşta hepsi iner; Instagram'a JPEG yüklenir (Gönderi/Hikâye 1. slayt, Karusel ilk 10) */
+  function jpeg(png){
+    var ac=window.createImageBitmap?createImageBitmap(png):new Promise(function(ok,red){
+      var u=URL.createObjectURL(png),im=new Image();
+      im.onload=function(){URL.revokeObjectURL(u);ok(im)};im.onerror=function(){URL.revokeObjectURL(u);red(new Error('img'))};im.src=u;
+    });
+    return ac.then(function(im){
+      var cv=d.createElement('canvas');cv.width=im.width;cv.height=im.height;
+      var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0);
+      if(im.close)im.close();
+      return new Promise(function(ok,red){cv.toBlob(function(b){if(b)ok(b);else red(new Error('jpeg'))},'image/jpeg',0.92)});
+    });
+  }
+  function gonderGorsel(st0,R0,M,KE,s,dg,metin,taslak,planli,ms){
+    var n=st0.sahneler.length;
+    if(dg.some(function(p){return p.f==='carousel'})&&n<2){hataYaz(hataMetni('ig_items'),ui.kanal.ig_carousel||ui.ilk);return}
+    if(st0.t&&st0.t.aspect==='9:16'){var oranli=dg.filter(function(p){return p.f!=='story'})[0];if(oranli){hataYaz(IG_ORAN,ui.kanal[oranli.k]||ui.ilk);return}}
+    if(typeof M.exportAllPng!=='function'){hataYaz(T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.'));return}
+    is=true;pasifYap(true);gb.setAttribute('aria-busy','true');ciktiYaz(null);
+    while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true;
+    KE.mesgul(true);
+    S.durum(T(n+' slayt hazırlanıyor…','Preparing '+n+' slides…'));
+    var o={metin:metin,tt:null,taslak:taslak,ms:ms,runAt:new Date(ms).toISOString(),url:null,urls:null};
+    if(taslak&&!planli)o.runAt=null;
+    function bitir(){
+      if(c.st===st0)KE.mesgul(false);
+      is=false;gb.removeAttribute('aria-busy');pasifYap(false);
+    }
+    M.exportAllPng(c.proje()).then(function(bl){
+      if(!bl||!bl.length)throw new Error('bos');
+      /* sırayla çevir: büyük tuvaller aynı anda belleği şişirmesin */
+      var jl=[],z=Promise.resolve();
+      bl.forEach(function(x){z=z.then(function(){return jpeg(x).then(function(j){jl.push(j)})})});
+      return z.then(function(){return jl});
+    }).then(function(jl){
+      if(c.st!==st0||!k.isConnected)return null;
+      if(jl.some(function(b){return !b||!b.size})){ciktiYaz([hataMetni('empty')],'hata');return null}
+      var dosyalar=jl.map(function(b,i){return [b,'smc-'+c.slug()+'-'+c.iki(i+1)+'.jpg']}),dg2=dogru(s),eh=elleL(s),indirildi=false;
+      /* görseller tek kez iner (hızlı paylaş, taslak ve yedek yol ortak) */
+      function indirBir(){if(!indirildi){indirildi=true;return topluIndir(dosyalar,null)}return Promise.resolve()}
+      if(eh.length){indirBir();hizliYaz(eh,dosyalar,metin)}
+      if(!dg2.length){
+        var hm=T('Görseller indirildi. Açıklamayı kopyalayıp paylaşım sayfasında yükle.','The images were downloaded. Copy the caption and upload them on the share page.');
+        S.durum(hm);
+        if(kalici)ciktiYaz(kalici,'uyari');
+        var ae=d.activeElement;if(!ae||ae===d.body||ae===gb)hz.focus({preventScroll:false});return null;
+      }
+      s=dg2;
+      function taslakYol(){indirBir();return Promise.all(s.map(function(p){return kanalIs(p,o)})).then(function(l){sonucYaz(l,o)})}
+      if(o.taslak)return taslakYol();
+      /* yüklenecekler: karusel varsa ilk 10, yoksa yalnız 1. slayt */
+      var yuk=jl.slice(0,s.some(function(p){return p.f==='carousel'})?KARUSEL_EN:1);
+      if(yuk.some(function(b){return b.size>MAX})){ciktiYaz([hataMetni('size')],'hata');return null}
+      var urls=[],dur=null,z=Promise.resolve();
+      yuk.forEach(function(b,i){z=z.then(function(){
+        if(dur)return null;
+        S.durum(yuk.length>1?T('Görseller yükleniyor… ('+(i+1)+'/'+yuk.length+')','Uploading the images… ('+(i+1)+'/'+yuk.length+')'):T('Görsel yükleniyor…','Uploading the image…'));
+        return medyaYukle(b,'image/jpeg').then(function(y){
+          if(y.data&&y.data.ok&&typeof y.data.url==='string'){urls.push(y.data.url);return}
+          dur=y;
+        });
+      })});
+      return z.then(function(){
+        if(dur){
+          var kod=hataKodu(dur);
+          if(dur.status===503||kod==='not_ready'){
+            /* medya deposu kapalı: yedek yol (indir + medyasız taslak) */
+            liste.media_upload=false;etiketYaz();sinirYaz();o.taslak=true;if(!planli)o.runAt=null;
+            return taslakYol();
+          }
+          var p=[hataMetni(kod,dur.status),' '],yb=yolBag(kod);if(yb)p.push(yb);ciktiYaz(p,'hata');S.durum(hataMetni(kod,dur.status));return null;
+        }
+        o.url=urls[0];o.urls=urls;
+        var l=[],zz=Promise.resolve();
+        s.forEach(function(p){zz=zz.then(function(){return kanalIs(p,o).then(function(x){l.push(x)})})});
+        return zz.then(function(){sonucYaz(l,o)});
+      });
+    }).then(bitir,function(_x){
+      var m=T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.');
+      ciktiYaz([m],'hata');S.durum(m);bitir();
     });
   }
 

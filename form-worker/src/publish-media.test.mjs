@@ -145,6 +145,43 @@ test("yükleme kapıları: oturumsuz 401, tür 415 (parametre atılır), Content
   assert.match(keyOf(r.body.url), /\.webm$/);
 });
 
+test("JPEG görsel: image/jpeg → .jpg anahtar, GET image/jpeg (metadata türü yoksa uzantıdan); PNG 415; TikTok işi jpg ile 400, IG karusel/gönderi/hikâye kabul", async () => {
+  const s = setup();
+  const u = s.user("g@x.co");
+  fails(await s.upload(u, { type: "image/png" }), 415, "media_type");
+  const r = await s.upload(u, { type: "Image/JPEG", bytes: BYTES(2048) });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.type, "image/jpeg");
+  assert.match(r.body.url, /^https:\/\/api\.socialmediacorner\.co\/publish\/media\/[0-9a-f]{64}\.jpg$/);
+  const key = keyOf(r.body.url);
+  assert.match(key, MEDIA_KEY);
+  assert.deepEqual(s.MEDYA.m.get(key).metadata, { type: "image/jpeg", size: 2048, user: u.id });
+  const g = await s.hit("GET", `/publish/media/${key}`);
+  assert.equal(g.status, 200);
+  assert.equal(g.headers.get("content-type"), "image/jpeg");
+  assert.equal(g.headers.get("content-length"), "2048");
+  assert.equal((await g.arrayBuffer()).byteLength, 2048);
+  // Türsüz metadata: uzantıdan (jpg → image/jpeg, webm → video/webm, mp4 → video/mp4)
+  for (const [ext, type] of [["jpg", "image/jpeg"], ["webm", "video/webm"], ["mp4", "video/mp4"]]) {
+    const k = `${"c".repeat(64)}.${ext}`;
+    s.MEDYA.m.set(k, { value: BYTES(10), metadata: { size: 10 } });
+    assert.equal((await s.hit("HEAD", `/publish/media/${k}`)).headers.get("content-type"), type, ext);
+  }
+  const r2 = await s.upload(u, { type: "image/jpeg" });
+  s.db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status) VALUES (?, 'instagram', 'hesap', 'ig-1', 'connected')").run(u.id);
+  const job = body => s.call("POST", "/publish/jobs", { token: u.token, body });
+  fails(await job({ rid: "tt-jpg", platform: "tiktok", body: "Görsel", media_url: r.body.url, platform_opts: { privacy_level: "SELF_ONLY" } }), 400, "media_type");
+  const kar = await job({ rid: "ig-kar", platform: "instagram", body: "Karusel", media_url: r.body.url, media_type: "image", platform_opts: { format: "carousel", items: [r.body.url, r2.body.url] } });
+  assert.equal(kar.status, 200, JSON.stringify(kar.body));
+  assert.equal(kar.body.job.media_type, "image");
+  assert.equal(kar.body.job.media_url, r.body.url);
+  for (const [rid, fmt] of [["ig-post", "post"], ["ig-story", "story"]]) {
+    const j = await job({ rid, platform: "instagram", body: fmt === "story" ? "" : "Gönderi", media_url: r.body.url, media_type: "image", platform_opts: { format: fmt } });
+    assert.equal(j.status, 200, JSON.stringify(j.body));
+    assert.equal(j.body.job.media_type, "image");
+  }
+});
+
 test("başarı: https adres, KV'de bayt + metadata + 7 gün TTL; GET 200 başlıklar ve gövde, HEAD gövdesiz; yok/geçersiz 404", async () => {
   const s = setup();
   const u = s.user("a@x.co");
