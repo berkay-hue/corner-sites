@@ -115,7 +115,7 @@
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
       fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığınız markalar profilinizde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
       ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartınız", pvSoon: "Influencerlar şimdilik yalnız görünen adınızı görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
-      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}",
+      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}", eAbove: "Yukarıdaki Tekrar dene ile yeniden yüklenir.", ocMore: "{n} kampanya daha",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
       appsTitle: "Başvurular ve davetler ({n})",
@@ -334,7 +334,7 @@
       nichesPh: "E.g. skincare — press Enter to add", tagsFull: "Limit reached", tagRm: "Remove {n}",
       fClientsT: "Clients (up to 20)", clientsPh: "E.g. brand name — press Enter to add", clientsHint: "Brands you work with appear on your profile.", clientsLater: "Client names will be saved after a server update; the count is saved for now.",
       ckNiches1: "Niches (at least 1)", ckClient1: "At least one client", pvLbl: "Your profile card", pvSoon: "Creators only see your display name for now; the other fields are coming soon.", pvLblC: "How brands see you", pvBio: "Your about text appears here.",
-      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}",
+      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}", eAbove: "Use Try again above to reload.", ocMore: "{n} more campaigns",
       ni0: "skincare", ni1: "beauty", ni2: "lifestyle", ni3: "technology", ni4: "gaming", ni5: "fashion", ni6: "automotive", ni7: "parenting", ni8: "travel", ni9: "food", ni10: "natural products", ni11: "men's grooming", ni12: "DIY", ni13: "sports", ni14: "sustainability", ni15: "home", ni16: "design",
       close: "Close campaign", reopen: "Reopen campaign", edit: "Edit", iBrief: "Description", iBudget: "Budget", iDeadline: "Deadline", iPlatforms: "Platforms", iCreated: "Created", iNone: "—",
       appsTitle: "Applications and invites ({n})",
@@ -856,10 +856,16 @@
       retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
     ]);
   }
-  // Kart içinde çerçevesiz, tek satır hata
+  // Kart içinde çerçevesiz hata: failBox ile aynı dil (simge, kalın başlık, açıklama, varsa kod). retry yoksa düğme çizilmez
+  // (sayfada ana hata kutusu varken tek "Tekrar dene" o kutuda kalır)
   function failLine(e, retry) {
     var h = hataBilgi(e);
-    return el("div", { class: "ierr", role: "alert" }, [el("span", { text: h.b + ". " + h.m }), el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry })]);
+    return el("div", { class: "ierr", role: "alert" }, [
+      el("span", { class: "ierr__ikon", "aria-hidden": "true" }, ic("alert")),
+      retry ? el("p", { class: "ierr__m" }, [el("b", { text: h.b }), " ", h.k ? t("eTryD") : h.m, h.k ? el("span", { class: "ierr__kod", text: t("eCode", h.k) }) : null])
+        : el("p", { class: "ierr__m" }, [el("b", { text: t("eLoadT") }), " ", t("eAbove")]),
+      retry ? el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry }) : null
+    ]);
   }
 
   // İlk adımlar: yeni hesapta genel bakışın başında yol haritası. Adımlar gerçek veriden (app/stats, kampanyalar, profil) işaretlenir;
@@ -985,10 +991,12 @@
     var d = daysLeft(s);
     return d == null ? null : el("span", { class: "mini" + (d <= 3 ? " warn" : ""), text: d < 0 ? t("dGone") : d === 0 ? t("dLast") : t(d === 1 ? "dLeft1" : "dLeft", num(d)) });
   }
+  // En çok 5 kampanya; fazlası "N kampanya daha" bağlantısıyla Kampanyalar'a
   function ocCard(open) {
+    var OC = 5, rest = open.length - OC;
     return el("section", { class: "card" }, [
       el("div", { class: "ch" }, [el("h2", { text: t("ocTitle") }), el("a", { class: "lk44", href: "#campaigns", text: t("ocAll") })]),
-      open.length ? el("div", null, open.map(function (c) {
+      open.length ? el("div", null, open.slice(0, OC).map(function (c) {
         return el("div", { class: "oc" }, [
           el("div", { class: "oc-h" }, [el("a", { class: "lk44", href: "#campaign-" + c.id, text: c.title }), dLbl(c.deadline)]),
           el("div", { class: "pipe", "aria-hidden": "true" }, STAGES.map(function (g) {
@@ -996,6 +1004,7 @@
           }))
         ]);
       })) : none("ocEmpty", "megaphone", el("a", { class: "btn sm sec", href: "#new", text: t("newCamp") })),
+      rest > 0 ? el("div", { class: "oc-alt" }, el("a", { class: "lk44", href: "#campaigns", text: t("ocMore", num(rest)) })) : null,
       open.length ? el("ul", { class: "legend" }, STAGES.map(function (g) { return el("li", null, [el("i", { "data-renk": g[1] }), el("span", { text: t(g[2]) })]); })) : null
     ]);
   }
@@ -1067,7 +1076,7 @@
   function perfCard(own, mets) {
     var stat = function (k, v) { return el("div", { class: "stat" }, [el("div", { class: "k", text: t(k) }), el("div", { class: v == null ? "v na" : "v", text: v == null ? t("noData") : v })]); };
     if (own) return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("perf") })),
-      el("div", { class: "cb" }, [el("div", { class: "mets" }, mets.map(function (k) { return stat(k, null); })), el("p", { class: "hint", text: t("perfNote") })])]);
+      el("div", { class: "cb none" }, [el("span", { class: "es-ic sm", "aria-hidden": "true" }, ic("chart")), el("p", { class: "perf-m", text: mets.map(function (k) { return t(k); }).join(" · ") }), el("p", { class: "hint", text: t("perfNote") })])]);
     var d = pData(), cut = isoDay(new Date(Date.now() - 30 * 864e5)), list = d.list.filter(function (p) { return p.date >= cut; });
     var old = !d.sample && !list.length;
     if (old) list = d.list.slice(0, PERF_LAST);
@@ -1144,7 +1153,7 @@
       if (pct < 100) items.push(task("accent", "user", t("doProfile"), t("inProf", pct), "#profile", t("openIt")));
       var prof = items[items.length - 1], both = r[0].err && r[1].err, again = function () { render(); };
       var inbox = r[1].err
-        ? el("div", null, [both ? null : el("div", { class: "cb" }, failLine(r[1].err, again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
+        ? el("div", null, [both ? null : el("div", { class: "cb" }, failLine(r[1].err, r[0].err ? null : again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
         : items.length ? kisaListe(cesitle(items)) : none("waitEmpty", "check", null, "ok");
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
@@ -1162,7 +1171,7 @@
             perfCard(own, mets)
           ]),
           el("div", null, [
-            own ? forYou(r[2], camps, open, again) : oppsForYou(r[2], again),
+            own ? forYou(r[2], camps, open, r[0].err ? null : again) : oppsForYou(r[2], r[0].err ? null : again),
             own ? profMeter(true) : dailyCard(s)
           ])
         ])
@@ -3858,7 +3867,23 @@
   document.addEventListener("click", function (e) { if (ben.open && !ben.contains(e.target)) benKapat(false); });
   ben.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".menu-p a")) benKapat(false); });
   // Tab ile menü dışına çıkınca kapanır (odak menüde kalmadıysa)
-  ben.addEventListener("focusout", function (e) { if (ben.open && e.relatedTarget && !ben.contains(e.relatedTarget)) benKapat(false); });
+  ben.addEventListener("focusout", function (e) {
+    if (!ben.open) return;
+    if (e.relatedTarget) { if (!ben.contains(e.relatedTarget)) benKapat(false); return; }
+    // relatedTarget yok (odak boşluğa düştü): bir sonraki turda odak menüde değilse kapat; pencere odağını kaybettiyse dokunma
+    setTimeout(function () { if (ben.open && document.hasFocus() && !ben.contains(document.activeElement)) benKapat(false); }, 0);
+  });
+  // ↑/↓ menü öğeleri arasında gezer, Home/End uçlara (STANDART 4.3). Tema grubunda oklar kitin radiogroup davranışına kalır
+  ben.addEventListener("keydown", function (e) {
+    if (!ben.open || ["ArrowDown", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
+    if (e.target.closest && e.target.closest("[role=radiogroup]")) return;
+    var f = Array.prototype.filter.call(ben.querySelectorAll(".menu-p a[href], .menu-p button:not([disabled])"), function (n) { return n.offsetParent !== null; });
+    if (!f.length) return;
+    e.preventDefault();
+    var i = f.indexOf(document.activeElement);
+    var n = e.key === "Home" ? 0 : e.key === "End" ? f.length - 1 : e.key === "ArrowDown" ? (i < 0 ? 0 : (i + 1) % f.length) : (i <= 0 ? f.length - 1 : i - 1);
+    f[n].focus();
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (document.querySelector("dialog[open]")) return;
