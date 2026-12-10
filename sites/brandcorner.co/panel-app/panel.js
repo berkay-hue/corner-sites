@@ -115,7 +115,7 @@
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
       fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığınız markalar profilinizde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
       ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartınız", pvSoon: "Influencerlar şimdilik yalnız görünen adınızı görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
-      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}", eAbove: "Sayfadaki Tekrar dene ile yeniden yüklenir.", eStatsT: "İstatistikler alınamadı", eStatsD: "Diğer bölümler güncel; yalnız sayılar eksik.", ocMore: "{n} kampanya daha",
+      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}", eAbove: "Üstteki Tekrar dene ile yeniden yüklenir.", ePart1T: "Bir bölüm yüklenemedi", ePartT: "Bazı bölümler yüklenemedi", ePartD: "Eksik: {n}. Gelen bilgiler aşağıda.", secNums: "Sayılar", eStatsT: "İstatistikler alınamadı", eStatsD: "Diğer bölümler güncel; yalnız sayılar eksik.", ocMore: "{n} kampanya daha",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
       appsTitle: "Başvurular ve davetler ({n})",
@@ -334,7 +334,7 @@
       nichesPh: "E.g. skincare — press Enter to add", tagsFull: "Limit reached", tagRm: "Remove {n}",
       fClientsT: "Clients (up to 20)", clientsPh: "E.g. brand name — press Enter to add", clientsHint: "Brands you work with appear on your profile.", clientsLater: "Client names will be saved after a server update; the count is saved for now.",
       ckNiches1: "Niches (at least 1)", ckClient1: "At least one client", pvLbl: "Your profile card", pvSoon: "Creators only see your display name for now; the other fields are coming soon.", pvLblC: "How brands see you", pvBio: "Your about text appears here.",
-      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}", eAbove: "Use Try again on this page to reload.", eStatsT: "Stats couldn't load", eStatsD: "Everything else is up to date; only the numbers are missing.", ocMore: "{n} more campaigns",
+      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}", eAbove: "Use Try again above to reload.", ePart1T: "One section couldn't load", ePartT: "Some sections couldn't load", ePartD: "Missing: {n}. Everything else is below.", secNums: "Numbers", eStatsT: "Stats couldn't load", eStatsD: "Everything else is up to date; only the numbers are missing.", ocMore: "{n} more campaigns",
       ni0: "skincare", ni1: "beauty", ni2: "lifestyle", ni3: "technology", ni4: "gaming", ni5: "fashion", ni6: "automotive", ni7: "parenting", ni8: "travel", ni9: "food", ni10: "natural products", ni11: "men's grooming", ni12: "DIY", ni13: "sports", ni14: "sustainability", ni15: "home", ni16: "design",
       close: "Close campaign", reopen: "Reopen campaign", edit: "Edit", iBrief: "Description", iBudget: "Budget", iDeadline: "Deadline", iPlatforms: "Platforms", iCreated: "Created", iNone: "—",
       appsTitle: "Applications and invites ({n})",
@@ -853,7 +853,7 @@
       h.k ? el("p", { class: "ck-durum__kod", text: t("eCode", h.k) }) : null,
       // Kalıcı sorun için çıkış yolu: mevcut destek adresi (footer'daki ile aynı)
       el("p", { class: "ck-durum__destek" }, [t("eHelp") + " ", el("a", { href: "mailto:info@saascorner.co?subject=Brand%20Corner%20panel", text: "info@saascorner.co" })]),
-      retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
+      retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil ck-btn--b", text: t("retry"), onclick: retry })) : null
     ]);
   }
   // Kart içinde hata satırı: failBox ile aynı dil (simge, ayrı satırda kalın başlık, açıklama, varsa kod). retry yoksa düğme çizilmez
@@ -1073,21 +1073,36 @@
   // Performans özeti: influencer için son 30 günün gönderileri (son ölçüm); o aralıkta yoksa son PERF_LAST gönderi, hiç yoksa örnek veri;
   // marka/ajans için F2'ye kadar "veri yok"
   var PERF_LAST = 12;
-  // Kısmi hata şeridi (kit .ck-uyari--uyari): role=status, tek "Tekrar dene"
-  function statsBant(retry) {
-    return el("div", { class: "ck-uyari ck-uyari--uyari stats-bant", role: "status" }, [
+  // Sayfa hata şeridi (kit .ck-uyari): bir ya da daha çok bölüm düştüğünde tek yer, tek "Tekrar dene". Yalnız sayılar düştüyse onları,
+  // birkaç bölüm düştüyse adlarını söyler; her şey düştüyse hatanın kendisini (başlık, açıklama, varsa kod). Açılışta duyurulmaz
+  // (role yok); Tekrar dene sonrası sonuç #bc-canli ile okunur
+  function sayfaBant(o, retry) {
+    var h = o.hepsi ? hataBilgi(o.e) : null, adlar = (o.sayi ? [t("secNums")] : []).concat(o.adlar), b, m;
+    if (h) { b = h.b; m = h.k ? t("eTryD") + " " + t("eCode", h.k) : h.m; }
+    else if (o.sayi && !o.adlar.length) { b = t("eStatsT"); m = t("eStatsD"); }
+    else { b = t(adlar.length > 1 ? "ePartT" : "ePart1T"); m = t("ePartD", adlar.join(", ")); }
+    return el("div", { class: "ck-uyari " + (h ? "ck-uyari--hata" : "ck-uyari--uyari") + " sayfa-bant", "data-bant": b }, [
       el("span", { class: "ck-ikon", "aria-hidden": "true" }, ic("alert")),
-      el("div", { class: "ck-uyari__govde" }, [el("p", { class: "ck-uyari__baslik", text: t("eStatsT") }), el("p", { class: "ck-uyari__metin", text: t("eStatsD") })]),
-      el("button", { type: "button", class: "ck-btn ck-btn--ikincil ck-btn--b", text: t("retry"), onclick: retry })
+      el("div", { class: "ck-uyari__govde" }, [el("p", { class: "ck-uyari__baslik", text: b }), el("p", { class: "ck-uyari__metin", text: m })]),
+      el("div", { class: "ck-uyari__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil ck-btn--b", text: t("retry"), onclick: retry }))
     ]);
+  }
+  // Ekran okuyucu duyurusu: yalnız kullanıcı Tekrar dene'ye bastıktan sonra (DUYUR), sonuç bölgeye yazılır
+  var DUYUR = false;
+  function duyur(m) {
+    var c = document.getElementById("bc-canli");
+    if (!c) { c = el("p", { id: "bc-canli", class: "vh", "aria-live": "polite" }); document.body.appendChild(c); }
+    c.textContent = "";
+    setTimeout(function () { c.textContent = m; }, 150);
   }
   function errCard(title, e, retry) {
     return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t(title) })), el("div", { class: "cb" }, failLine(e, retry))]);
   }
   function perfCard(own, mets) {
     var stat = function (k, v) { return el("div", { class: "stat" }, [el("div", { class: "k", text: t(k) }), el("div", { class: v == null ? "v na" : "v", text: v == null ? t("noData") : v })]); };
-    if (own) return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("perf") })),
-      el("div", { class: "cb none" }, [el("span", { class: "es-ic sm", "aria-hidden": "true" }, ic("chart")), el("p", { class: "perf-m", text: mets.map(function (k) { return t(k); }).join(" · ") }), el("p", { class: "hint", text: t("perfNote") })])]);
+    // Marka: henüz ölçüm yok; tek satırlık bilgi kartı (yer kaplamaz)
+    if (own) return el("section", { class: "card perf-kisa" }, el("div", { class: "cb" }, [el("span", { class: "es-ic sm", "aria-hidden": "true" }, ic("chart")),
+      el("div", null, [el("h2", { text: t("perf") }), el("p", null, [el("span", { class: "perf-m", text: mets.map(function (k) { return t(k); }).join(" · ") }), " — " + t("perfNote")])])]));
     var d = pData(), cut = isoDay(new Date(Date.now() - 30 * 864e5)), list = d.list.filter(function (p) { return p.date >= cut; });
     var old = !d.sample && !list.length;
     if (old) list = d.list.slice(0, PERF_LAST);
@@ -1162,9 +1177,15 @@
       }
       var checks = profileChecks(), done = checks.filter(function (c) { return c[1]; }).length, pct = Math.round(done * 100 / checks.length);
       if (pct < 100) items.push(task("accent", "user", t("doProfile"), t("inProf", pct), "#profile", t("openIt")));
-      var prof = items[items.length - 1], again = function () { render(); };
+      var prof = items[items.length - 1], again = function () { DUYUR = true; render(); };
+      // Düşen bölümler: tek şerit sayfanın üstünde (Tekrar dene orada); kartlar yalnız "yüklenemedi" der
+      var adlar = [], hata = r[0].err || r[1].err || r[2].err, bant = null;
+      if (r[1].err) adlar = own ? [t("waiting"), t("ocTitle")] : [t("waiting")];
+      if (r[2].err) adlar.push(t(own ? "forYou" : "oppsFor"));
+      if (hata) bant = sayfaBant({ sayi: !!r[0].err, adlar: adlar, hepsi: !!(r[0].err && r[1].err && r[2].err), e: r[0].err || r[1].err || r[2].err }, again);
+      if (DUYUR) { DUYUR = false; if (bant) duyur(bant.getAttribute("data-bant")); }
       var inbox = r[1].err
-        ? el("div", null, [el("div", { class: "cb" }, failLine(r[1].err, r[0].err ? null : again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
+        ? el("div", null, [el("div", { class: "cb" }, failLine(r[1].err, null)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
         : items.length ? kisaListe(cesitle(items)) : none("waitEmpty", "check", null, "ok");
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
@@ -1173,17 +1194,17 @@
           el("div", { class: "acts" }, own ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : el("a", { class: "btn", href: "#campaigns", "data-ck-birincil": "", text: t("nOpps") }))
         ]),
         r[0].err ? null : startCard(s, camps, pct),
-        // Yalnız sayılar düştüyse büyük kutu yerine bölümü adlandıran uyarı şeridi (gelen veri altta kalır); her şey düştüyse ana kutu
-        r[0].err ? (r[1].err ? failBox(r[0].err, again) : statsBant(again)) : el("div", { class: "stats" }, cards.map(tile)),
+        bant,
+        r[0].err ? null : el("div", { class: "stats" }, cards.map(tile)),
         el("div", { class: "ov" }, [
           el("div", null, [
             el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("waiting") })),
               inbox]),
             own ? (r[1].err ? errCard("ocTitle", r[1].err, null) : ocCard(open)) : null,
-            perfCard(own, mets)
+            own && hata ? null : perfCard(own, mets)
           ]),
           el("div", null, [
-            own ? forYou(r[2], camps, open, r[0].err || r[1].err ? null : again) : oppsForYou(r[2], r[0].err || r[1].err ? null : again),
+            own ? forYou(r[2], camps, open, null) : oppsForYou(r[2], null),
             own ? profMeter(true) : dailyCard(s)
           ])
         ])

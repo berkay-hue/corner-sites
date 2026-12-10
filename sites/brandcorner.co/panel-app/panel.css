@@ -37,7 +37,7 @@ h1,h2,h3{font-family:var(--ck-font-baslik);font-weight:var(--ck-fw-kalin);letter
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--ck-s16) var(--ck-s16);min-width:0}.stat .k{color:var(--muted);font-size:var(--ck-fs-13)}.stat .v{font:var(--ck-fw-kalin) var(--ck-fs-24)/normal var(--ck-font-baslik);margin-top:var(--ck-s4)}
 .stat .v.na{font:var(--ck-fw-orta) var(--ck-fs-14)/var(--ck-lh-14) var(--ck-font);color:var(--faint);margin-top:var(--ck-s8)}
 .stat.go{display:flex;flex-direction:column;text-decoration:none;transition:border-color var(--ck-t-3),box-shadow var(--ck-t-3),transform var(--ck-t-3)}.stat.go .k{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s8)}.stat.go .k span{min-width:0}.stat.go .k .i{width:16px;height:16px;color:var(--faint);transition:transform var(--ck-t-3),color var(--ck-t-3)}
-.stat.go:hover{border-color:var(--line-strong);box-shadow:var(--ck-sh-2);transform:translateY(-1px)}.stat.go:hover .k .i,.stat.go:focus-visible .k .i{color:var(--text);transform:translateX(3px)}.stat .sub{margin-top:var(--ck-s2);font-size:var(--ck-fs-12);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.go:hover{border-color:var(--line-strong);box-shadow:var(--ck-sh-2);transform:translateY(-1px)}.stat.go:hover .k .i,.stat.go:focus-visible .k .i{color:var(--text);transform:translateX(3px)}.stat .sub{margin-top:var(--ck-s2);font-size:var(--ck-fs-12);line-height:var(--ck-lh-12);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 [data-spot]{scroll-margin-top:var(--ck-s16);outline:2px solid transparent;outline-offset:6px;transition:outline-color var(--ck-t-4) var(--ck-ease-cik)}.lane[data-spot]{outline-offset:2px}.apps-sec[data-spot]{border-radius:var(--ck-r)}.spot{outline-color:var(--ck-focus);transition:none}[data-spot] > h2:focus,[data-spot] > h3:focus{outline-color:transparent}
 @media(prefers-reduced-motion:reduce){.stat.go,.stat.go .k .i,[data-spot]{transition:none}.stat.go:hover,.stat.go:hover .k .i,.stat.go:focus-visible .k .i{transform:none}}
 .ov{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--ck-s16);margin-top:var(--ck-s16);align-items:start}.ov>div{display:grid;gap:var(--ck-s16);min-width:0}
@@ -256,9 +256,11 @@ footer.bot .seller,footer.bot .pay{flex-basis:100%;margin:0}footer.bot .seller{f
 .inbox-alt{padding:var(--ck-s12) var(--ck-s20);border-top:1px solid var(--line)}
 @media(max-width:859.98px){.inbox-alt{padding:var(--ck-s12) var(--ck-s16)}}
 /* 320 px'te de 2×2 sayı kutuları (tek sütun ilk ekranı dolduruyordu) */
-@media(max-width:359.98px){.stats{gap:var(--ck-s8)}.stats .stat{padding:var(--ck-s8) var(--ck-s12)}}
-/* Yalnız istatistikler düştüğünde uyarı şeridi (kit .ck-uyari--uyari) */
-.stats-bant{align-items:center;flex-wrap:wrap}.stats-bant>.ck-uyari__govde{flex:1 1 10rem}.stats-bant>.ck-btn{flex:none;margin-left:auto}
+@media(max-width:359.98px){.stats{gap:var(--ck-s8)}.stats .stat{padding:var(--ck-s8) var(--ck-s12)}.stats .stat .k{font-size:var(--ck-fs-12);line-height:var(--ck-lh-12)}}
+/* Sayfa hata şeridi (kit .ck-uyari): bölümler düştüğünde tek yer, tek Tekrar dene; dar ekranda düğme alta iner */
+.sayfa-bant{align-items:center;flex-wrap:wrap;margin-bottom:var(--ck-s16)}.sayfa-bant>.ck-uyari__govde{flex:1 1 12rem}.sayfa-bant>.ck-uyari__eylem{flex:none;margin:0 0 0 auto}
+/* Marka performans kartı: ölçüm yokken tek satır bilgi */
+.perf-kisa .cb{display:flex;align-items:center;gap:var(--ck-s12);padding:var(--ck-s12) var(--ck-s16)}.perf-kisa .es-ic{flex:none}.perf-kisa h2{font-size:var(--ck-fs-14);line-height:var(--ck-lh-14);margin:0}.perf-kisa p{margin:var(--ck-s2) 0 0;font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);color:var(--muted)}
 /* Açık kampanyalar: kalan gün her genişlikte sağ sütunda (bazen sağda bazen altta olmaz) */
 .oc-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.oc-h>a{justify-self:start;justify-content:flex-start;text-align:start}
 /* Dar ekranda bekleyenler satırı tek satırda kalır: metin sarılır, düğme sağda (alt satıra düşüp satırı ikiye katlamaz) */
