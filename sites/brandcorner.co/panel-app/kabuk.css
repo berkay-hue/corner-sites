@@ -154,7 +154,8 @@ body.boot .pal-btn { visibility: hidden; }
 .mi2--cik .i { color: currentColor; }
 .mi2--cik:hover { background: var(--ck-bad-soft); color: var(--ck-bad-on-soft); }
 /* Üst çubuk: alt sayfalarda Genel bakış'a dönüş */
-.bar-kok { display: inline-flex; align-items: center; min-height: var(--ck-h-sm); color: var(--ck-mute); font-weight: var(--ck-fw-normal); text-decoration: none; }
+.bar-kok { display: inline-flex; align-items: center; gap: var(--ck-s4); min-height: var(--ck-h-sm); color: var(--ck-mute); font-weight: var(--ck-fw-normal); text-decoration: none; }
+.bar-kok__ok { font-size: var(--ck-fs-16); line-height: 1; }
 .bar-kok:hover { color: var(--ck-fg); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Ana alan: çerçeve içinde yüzey kartı */

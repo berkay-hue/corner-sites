@@ -115,7 +115,7 @@
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
       fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığınız markalar profilinizde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
       ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartınız", pvSoon: "Influencerlar şimdilik yalnız görünen adınızı görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
-      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:",
+      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
       appsTitle: "Başvurular ve davetler ({n})",
@@ -334,7 +334,7 @@
       nichesPh: "E.g. skincare — press Enter to add", tagsFull: "Limit reached", tagRm: "Remove {n}",
       fClientsT: "Clients (up to 20)", clientsPh: "E.g. brand name — press Enter to add", clientsHint: "Brands you work with appear on your profile.", clientsLater: "Client names will be saved after a server update; the count is saved for now.",
       ckNiches1: "Niches (at least 1)", ckClient1: "At least one client", pvLbl: "Your profile card", pvSoon: "Creators only see your display name for now; the other fields are coming soon.", pvLblC: "How brands see you", pvBio: "Your about text appears here.",
-      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:",
+      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}",
       ni0: "skincare", ni1: "beauty", ni2: "lifestyle", ni3: "technology", ni4: "gaming", ni5: "fashion", ni6: "automotive", ni7: "parenting", ni8: "travel", ni9: "food", ni10: "natural products", ni11: "men's grooming", ni12: "DIY", ni13: "sports", ni14: "sustainability", ni15: "home", ni16: "design",
       close: "Close campaign", reopen: "Reopen campaign", edit: "Edit", iBrief: "Description", iBudget: "Budget", iDeadline: "Deadline", iPlatforms: "Platforms", iCreated: "Created", iNone: "—",
       appsTitle: "Applications and invites ({n})",
@@ -709,7 +709,7 @@
     var gruplar = acct.length > 1 ? [["gWork", items.filter(function (i) { return acct.indexOf(i) < 0; })], ["gAcct", acct]] : [["gWork", items]];
     gruplar.forEach(function (g) {
       if (!g[1].length) return;
-      nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
+      if (gruplar.length > 1) nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
       g[1].forEach(function (i) {
         var c = counts[i[0]], ad = t(i[1]);
         nav.appendChild(el("a", { href: "#" + i[0], "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": ad }, [
@@ -720,7 +720,7 @@
     });
     // Üst çubuk h1'i tekrar etmez (Sales kalıbı): Genel bakış dışında köke dönüş bağlantısı, Genel bakışta boş.
     var ba = $("barAd");
-    if (ba) { ba.textContent = ""; if (tab !== "overview" || alt) ba.appendChild(el("a", { class: "bar-kok", href: "#overview" }, [el("span", { "aria-hidden": "true", text: "‹ " }), document.createTextNode(t("nOverview"))])); }
+    if (ba) { ba.textContent = ""; if (tab !== "overview" || alt) ba.appendChild(el("a", { class: "bar-kok", href: "#overview" }, [el("span", { class: "bar-kok__ok", "aria-hidden": "true", text: "‹" }), document.createTextNode(t("nOverview"))])); }
   }
   // Menüdeki sayılar: sahip için yeni başvuru + onay bekleyen içerik, influencer için davet + süren işler. Hata yok sayılır.
   // app/stats her görünümde bir kez çekilir; söz görünüme argümanla geçer (genel bakış aynı yanıtı kullanır). Eski görünümün yanıtı rozeti ezmez.
@@ -849,8 +849,8 @@
     return el("div", { class: "ck-durum ck-durum--hata durum-kart", role: sessiz ? null : "alert" }, [
       el("span", { class: "ck-durum__ikon", "aria-hidden": "true" }, ic("alert")),
       el(ust ? "h1" : "h2", { class: "ck-durum__baslik", text: h.b }), // ust: sayfanın tek başlığı (açılış hatası)
-      el("p", { class: "ck-durum__metin", text: h.m }),
-      h.k ? el("p", { class: "ck-durum__kod", text: h.k }) : null,
+      el("p", { class: "ck-durum__metin", text: h.k ? t("eTryD") : h.m }),
+      h.k ? el("p", { class: "ck-durum__kod", text: t("eCode", h.k) }) : null,
       // Kalıcı sorun için çıkış yolu: mevcut destek adresi (footer'daki ile aynı)
       el("p", { class: "ck-durum__destek" }, [t("eHelp") + " ", el("a", { href: "mailto:info@saascorner.co?subject=Brand%20Corner%20panel", text: "info@saascorner.co" })]),
       retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
@@ -959,9 +959,14 @@
     return el("li", null, [el("span", { class: "ic " + kind }, ic(icon)), el("div", { class: "tx" }, [el("b", { text: title }), sub ? el("span", { text: sub }) : null]),
       el("a", { class: "btn sm sec", href: href, text: label })]);
   }
-  // Sizi bekleyenler: acil olan üstte (son tarih › yeni başvuru › onay › diğer); 5'ten fazlası "Tümünü göster" ile açılır
+  // Sizi bekleyenler: acil olan üstte (son tarih › yeni başvuru › onay › diğer), her türden önce en çok 2 satır; 5'ten fazlası "Tümünü göster" ile açılır
   var ONC = { danger: 0, warn: 1, info: 2, accent: 3 };
   function onc(li) { var k = li.querySelector(".ic"); k = k ? k.className.replace("ic ", "") : ""; return k in ONC ? ONC[k] : 4; }
+  function cesitle(list) {
+    var sira = list.slice().sort(function (p, q) { return onc(p) - onc(q); }), say = {}, on = [], arka = [];
+    sira.forEach(function (li) { var k = onc(li); say[k] = (say[k] || 0) + 1; (say[k] <= 2 ? on : arka).push(li); });
+    return on.concat(arka);
+  }
   function kisaListe(list) {
     var LIM = 5;
     if (list.length <= LIM + 1) return el("ul", { class: "inbox" }, list);
@@ -1140,7 +1145,7 @@
       var prof = items[items.length - 1], both = r[0].err && r[1].err, again = function () { render(); };
       var inbox = r[1].err
         ? el("div", null, [both ? null : el("div", { class: "cb" }, failLine(r[1].err, again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
-        : items.length ? kisaListe(items.sort(function (p, q) { return onc(p) - onc(q); })) : none("waitEmpty", "check", null, "ok");
+        : items.length ? kisaListe(cesitle(items)) : none("waitEmpty", "check", null, "ok");
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
         el("div", { class: "ph" }, [
@@ -3852,6 +3857,8 @@
   function benKapat(odak) { if (!ben.open) return; ben.open = false; if (odak) benBtn.focus(); }
   document.addEventListener("click", function (e) { if (ben.open && !ben.contains(e.target)) benKapat(false); });
   ben.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".menu-p a")) benKapat(false); });
+  // Tab ile menü dışına çıkınca kapanır (odak menüde kalmadıysa)
+  ben.addEventListener("focusout", function (e) { if (ben.open && e.relatedTarget && !ben.contains(e.relatedTarget)) benKapat(false); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (document.querySelector("dialog[open]")) return;
