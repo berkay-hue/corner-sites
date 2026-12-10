@@ -297,7 +297,6 @@ a.chip:hover{text-decoration:none;border-color:var(--line-strong)}
 .bar-r{display:flex;align-items:center;gap:var(--ck-s8);flex:none}
 .bar-l>[data-menu]{display:none;margin-left:calc(0px - var(--ck-s8))}
 .crumb{display:none;align-items:center;gap:var(--ck-s8);flex:none;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute);white-space:nowrap}
-.cr-s{color:var(--mute)}
 .crumb a{display:inline-flex;align-items:center;min-height:24px;color:var(--mute);text-decoration:none;border-radius:var(--ck-r-sm)}
 .crumb a:hover{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
 #bar-t{margin:0;min-width:0;font-size:var(--fs-page);line-height:var(--lh-page);font-weight:var(--fw-600);letter-spacing:var(--tr-baslik);color:var(--fg);overflow-wrap:anywhere}
@@ -663,26 +662,6 @@ a.mod:active{background:var(--hover);box-shadow:none} /* Basılı kart gölgesiz
 .abn-t h3{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-600);margin:0}
 .abn-ok{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ck-s8);margin-top:var(--ck-s8);padding-top:var(--ck-s12);border-top:1px solid var(--line)}
 .abn-ok>span{flex:1 1 280px;font-size:var(--fs-body);line-height:var(--lh-body)}
-/* Hesabım · Plan seçimi (P11 paket 5): dar sağ sütunda satır listesi; ödeme formu tek sütun */
-.hs .hp{margin-top:var(--ck-s20);padding-top:var(--ck-s20);border-top:1px solid var(--line)}
-.hp-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ck-s8) var(--ck-s16);margin-bottom:var(--ck-s4)}
-.hp-h h3{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-600);margin:0}
-.hp>.hint{margin:0 0 var(--ck-s12);max-width:64ch}
-.hp-l{list-style:none;margin:0;padding:0;display:grid;gap:var(--ck-s8)}
-.hp-it{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ck-s8) var(--ck-s16);padding:var(--ck-s12) var(--ck-s16);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
-.hp-it.cur{border-color:var(--fg-2)} /* mevcut plan: nötr güçlü kenar; amber yalnız §1.9'un dört rolünde */
-.hp-it:has(>.btn[aria-pressed=true]){border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)}
-.hp-ad{flex:1 1 180px;min-width:0;display:grid;gap:var(--ck-s2)}
-.hp-ad-h{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ck-s8)}
-.hp-ad-h b{font-size:var(--fs-body);line-height:var(--lh-body);font-weight:var(--fw-600)}
-.hp-ad>span,.hp-fy>span{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
-.hp-fy{display:grid;gap:0;justify-items:end;text-align:right}
-.hp-fy b{font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-600)}
-.hp-it>.btn{flex:none}
-/* Plan satırları liste öğesi okuma ölçüsüne (.main li → --olcu) takılmaz; üstteki kullanım tablosuyla aynı sağ kenarda biter */
-.hp-l>.hp-it{max-width:none}
-.hp-dg{margin-top:var(--ck-s12)}
-.hp-dg>.hs-ac{margin-top:var(--ck-s8)}
 .hs .odm{grid-template-columns:minmax(0,1fr)}
 .hs .odm-oz{order:-1;border-left:0;border-bottom:1px solid var(--line);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0}
 .faq{margin-top:var(--ck-s48)}
@@ -789,9 +768,9 @@ form>:has(+#m:empty:last-child){margin-bottom:0}
 .hs-fm,.hs-f{max-width:520px}
 .hs-fm>.btn{margin-top:var(--ck-s4)}
 /* Hesap formlarında ana gönder düğmesi birincil (--acc); formda tek birincil */
-.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]){background:var(--acc);border-color:transparent;color:var(--acc-ink)}
-.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):hover{background:var(--acc-hover)}
-.hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):active{background:var(--acc-press)}
+.hs:not(.hs-pasif) .hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]){background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.hs:not(.hs-pasif) .hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):hover{background:var(--acc-hover)}
+.hs:not(.hs-pasif) .hs-fm>.btn-g[type=submit]:not([disabled],[aria-disabled=true]):active{background:var(--acc-press)}
 .rows+.hs-f,.rows+.hs-yok{margin-top:var(--ck-s12)}
 .hs-b{margin-top:var(--ck-s24)}
 .hs-h{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ck-s8);margin-bottom:var(--ck-s8)}
@@ -845,7 +824,7 @@ label.btn{cursor:pointer}
   .hs-tbl td[data-l]::before{content:attr(data-l);display:block;margin-bottom:var(--ck-s2);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--mute)}
 }
 .plan.cur{border-color:var(--fg-2);box-shadow:inset 0 0 0 1px var(--fg-2)}
-.plan:has([data-odeme][aria-pressed=true]){border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)} /* Ödeme formu açıkken seçili kart (Hesap .hp-it ile aynı kalıp) */
+.plan:has([data-odeme][aria-pressed=true]){border-color:var(--sel-mark);box-shadow:inset 0 0 0 1px var(--sel-mark)} /* Ödeme formu açıkken seçili kart */
 .plan .plan-cur{display:flex;align-items:center;justify-content:center;gap:var(--ck-s8);min-height:var(--ctl-h-l);margin:0;font-weight:var(--fw-500);color:var(--fg-2)}
 .plan .plan-cur>.ico{color:var(--ok)}
 .mute{color:var(--mute)}
@@ -879,7 +858,6 @@ button.rw:disabled:hover{background:none}
 .stat-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--ck-s8);min-width:0}
 .stat-h>*{min-width:0}
 .stat .stat-h .linkbtn{display:inline-flex;align-items:center;min-height:var(--ck-s24);margin-block:calc(0px - var(--ck-s4));font-size:var(--fs-micro);line-height:var(--lh-micro);white-space:normal;overflow-wrap:anywhere} /* kutu 24 px (2.5.8), negatif pay ile satır yüksekliği aynı */
-.pst .stat.ck-kpi--ana.stat-off>b.ck-kpi__deger{font-size:var(--fs-stat);line-height:var(--lh-stat);color:var(--fg-2)} /* Süre dolunca hak sayacı ana KPI gibi bağırmaz */
 .pst .stat-n .num{font-variant-numeric:tabular-nums}
 .pside>.pg-son{margin-top:0}
 .pst>.stat{display:flex;flex-direction:column;min-width:0;min-height:72px}
@@ -1151,7 +1129,6 @@ button.rw:disabled:hover{background:none}
   /* Dar ekranda kırıntı başlığın üstünde tek satır: ‹ Genel bakış */
   .bar-ad{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
   .bar-ad>.crumb{display:flex;max-width:100%}
-  .bar-ad .cr-s{display:none}
   .bar-ad .cr-g{display:inline}
   .bar-ad .crumb li+li{display:none}
   details.yeni>summary{min-width:32px;padding:0;justify-content:center}
@@ -1232,8 +1209,6 @@ button.rw:disabled:hover{background:none}
   .form-alt,.form-alt.kapali{margin:0 calc(0px - var(--ck-s16));padding-left:var(--ck-s16);padding-right:var(--ck-s16)}
   .odm-l,.odm-oz{padding:var(--ck-s16)}
   .odm-act>.btn{flex:1 1 auto}
-  .hp-fy{justify-items:start;text-align:left}
-  .hp-it>.btn{flex:1 1 100%}
   .res-h{padding:var(--ck-s12) var(--ck-s16)}
   /* Arama formlu başlık: dar ekranda form başlığın altına iner, başlık kesilmez */
   .res-h>form:not(:first-child){grid-column:1/-1;justify-self:stretch}
@@ -1958,8 +1933,6 @@ details.menu[open]>summary[data-ipucu]::after{display:none} /* Açık menüde ip
   :root[data-ray=acik] .side-dar[data-ray]{gap:var(--ck-s8);width:auto;margin:0 var(--ck-s8) var(--ck-s8);padding:0 var(--ck-s8);color:var(--fg-2);font-weight:var(--fw-500);white-space:nowrap}
   :root[data-ray=acik] .side-dar[data-ray] .lb{display:block;flex:1;min-width:0;text-align:left}
 }
-/* A11: süre bitince kutudaki "X planını seç" metin bağlantısı; birincil eylem üst bandın "Plan seç"i. Izgara hücresine yayılmaz, solda durur. */
-.up-yan>.up-sec,.form-alt>.up-sec{justify-self:start;display:inline-flex;align-items:center;min-height:var(--hedef);margin-block:var(--hedef-pay)}
 /* Tur 38 A — davranış */
 /* A1: açık ray katmanında "[" kısayol ipucu, ≥1280 tam menüdeki gibi etiketin yanında */
 @media (min-width:861px) and (max-width:1279px){:root[data-ray=acik] .side-dar[data-ray] .dar-k{display:inline-grid}}
@@ -1971,3 +1944,26 @@ details.menu[open]>summary[data-ipucu]::after{display:none} /* Açık menüde ip
 @media (max-width:479.98px){.kl-r .kl-sil[data-ipucu]{position:relative}.kl-r .kl-sil[data-ipucu]::after{right:auto;left:calc(100% + var(--ck-s8))}}
 /* A14: sayım eki ("bu ay"/"firma") Yeni çalışma menüsünde dar ekranda görsel olarak gizli ("2 / 4"), erişilebilirlik ağacında kalır */
 @media (max-width:479.98px){.mq .sy-ek{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* Tur 39 P */
+/* P1: "Yalnız okunmamış" hızlı yolu okunmuş mesajları hidden ile gizler; görünen ilk mesajın üst çizgisi render ile aynı (yok) */
+.adm-ilt>.adm-msg:nth-child(1 of .adm-msg:not([hidden])){border-top:0}
+/* Tur 39 satış */
+/* S-02: girişli kabukta yasal bağlantılar — hesap menüsünün sonunda (Destek menüde ayrı öğe) */
+.menu-yasal{margin:0;padding:var(--ck-s8) var(--ck-s8) var(--ck-s4);font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--mute)}
+.menu-yasal a{color:var(--mute);text-decoration:underline;text-decoration-color:var(--link-line);text-underline-offset:3px}
+.menu-yasal a:hover{color:var(--fg);text-decoration-color:currentColor}
+/* S-04: onay kutusundaki yasal belge bağlantıları (ödeme, kayıt) metin içi bağlantı gibi alt çizgili */
+.chk a{text-decoration:underline;text-decoration-color:var(--link-line);text-underline-offset:3px}
+.chk a:hover{text-decoration-color:currentColor}
+/* S-01: ödeme kapalıyken plan düğmesi + "satış ekibine iletilir" ipucu tek subgrid hücresinde */
+.plan-cta{display:grid;gap:var(--ck-s8)}
+.plan-cta>.plan-not{min-height:0;margin:0;text-align:center}
+.odm-hk{margin-top:var(--ck-s16)}
+/* S-05: dar ekranda "Yapılacak" (profil tamamlama) istatistiklerin hemen altında, araç kartlarından önce */
+@media (max-width:720px){
+  .pgrid:not(.tek){display:flex;flex-direction:column;align-items:stretch;gap:var(--yg-ara)}
+  .pgrid:not(.tek)>.pside{display:contents}
+  .pgrid:not(.tek)>.pside>.stack{order:-1}
+}
+/* 320'de "Rakip Analizi" ile kilit etiketi yan yana sığmıyor (ad harf harf kırılıyordu): etiket metni yalnız ekran okuyucuda, kilit simgesi görünür */
+@media (max-width:359.98px){.mod-k>:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

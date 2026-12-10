@@ -23,10 +23,14 @@ const araLow = (o, alanlar) => { let v = ARA_LOW.get(o); if (v === undefined) { 
 const kulAra = (r, now) => araLow(r, [r.email, r.ad, r.sirket, r.plan]) + " " + admLow(admDurum(r, now)[0]);
 // T20 P3: e-posta dar sütunda @ sonrasından satıra iner (kaçışlı metne yalnız <wbr> eklenir; alan adı da sığmazsa CSS harf arasından böler)
 // Tur 37 A14: kırılım yalnız @ ve . önünde (kaçıştan SONRA eklenir; esc çıktısında @ ve . yoktur → güvenli); metin/arama değişmez
-const epW = s => esc(s).replace(/([@.])/g, "<wbr>$1");
+// Tur 39 P2-g: aynı adres her çizimde yeniden kaçışlanmaz (sınırlı önbellek; çıktı birebir aynı)
+const EPW = new Map();
+const epW = s => { const k = String(s ?? ""); let v = EPW.get(k); if (v === undefined) { if (EPW.size > 2000) EPW.clear(); v = esc(s).replace(/([@.])/g, "<wbr>$1"); EPW.set(k, v); } return v; };
 // T28 P1: sekme dokunuşu yalnız seçili durumu ve paneli eşzamanlı günceller; içerik bir kare boyandıktan sonra çizilir (INP).
 // Art arda dokunuşta yalnız son sekme çizilir; sekme düğümleri yeniden çizimde korunduğu için odak yerinde kalır.
-let SEKME_T = 0, CIZILI = { tab: "", imza: null };
+let SEKME_T = 0, CIZILI = { tab: "", imza: null }, RO_HEDEF = null;
+// Tur 39 P1: çizimin imzası tek yerde (pageAdmin ve "Yalnız okunmamış" hızlı yolu aynı imzayı kullanır)
+const admImza = () => [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
 const SEKME_DOM = new Map(); // sekme → { imza, pan, bar, phA }: hazır düğümler
 // T30 (INP): uzun liste parça parça çizilir — ilk PARCA satır/mesaj hemen, kalanı her parçadan önce ana iş parçacığına yol verilerek
 // (scheduler.yield; yoksa setTimeout 0). Parçalar bitene kadar panel aria-busy. Satır HTML'i satır nesnesine bağlı önbellekte:
@@ -52,6 +56,23 @@ async function parcaCiz(tk, p) {
   PARCA_EKSIK = false; pan.removeAttribute("aria-busy");
 }
 // T30: arama/süzgeç sonrası görünen sayı ekran okuyucuya bir kez duyurulur (0 sonuçta ekrandaki boş metin)
+// Tur 39 P1: "Yalnız okunmamış" açılıp kapanırken bütün mesajlar zaten DOM'daysa (arama boş, parçalar bitmiş, çizim güncel) liste yeniden
+// çizilmez; okunmuş mesajlar hidden ile gizlenir/açılır. Boş durum render'ın ürettiği <p> ile birebir aynı. Koşul tutmazsa false → yerinde çizim.
+const yeniSuz = () => {
+  const ilt = ADM.ilt, pan = document.getElementById("adm-pan"), list = pan && pan.querySelector(".adm-ilt");
+  if (ADM.tab !== "ilt" || CIZILI.tab !== "ilt" || PARCA_EKSIK || ADM.iltErr || !ilt || !ilt.length || !list || admLow(ADM.iq)) return false;
+  ADM.yeni = !ADM.yeni; const once = admImza(); ADM.yeni = !ADM.yeni;
+  if (!CIZILI.imza || CIZILI.imza.length !== once.length || !once.every((x, i) => x === CIZILI.imza[i])) return false;
+  const msgs = list.querySelectorAll(":scope > .adm-msg"); if (msgs.length !== ilt.length) return false;
+  let n = 0;
+  msgs.forEach(el => { const gizle = ADM.yeni && !el.classList.contains("yeni"); if (el.hidden !== gizle) el.hidden = gizle; if (!gizle) n++; });
+  list.querySelector(":scope > .adm-yok-p")?.remove();
+  if (!n) { const p = document.createElement("p"); p.className = "adm-yok adm-yok-p"; p.textContent = "Okunmamış mesaj yok."; list.append(p); }
+  GORUNEN = { n, ad: "mesaj", bos: "Okunmamış mesaj yok." };
+  CIZILI = { tab: "ilt", imza: admImza() };
+  pan.removeAttribute("aria-busy");
+  return true;
+};
 const sayDuyur = () => { const g = GORUNEN; if (g) srDuyur(g.n ? `${fmtN(g.n)} ${g.ad} gösteriliyor.` : g.bos); };
 function sekmeSec(b) {
   const k = b.dataset.atab;
@@ -195,7 +216,7 @@ async function pageAdmin(kip = false) {
     : ADM.tab === "kul" ? `<div class="ph-a"><button class="btn btn-p btn-s" type="button" id="aform" aria-haspopup="dialog" aria-expanded="${ADM.form}"${ADM.form ? ' aria-controls="adm-islem"' : ""}>${ic("card", 16)}Plan ata${ic("chev", 16)}</button></div>` : "";
   // T28 P1: sekme değişiminde kabuk, istatistikler ve sekme şeridi yerinde kalır; yalnız araç çubuğu, başlık eylemi ve panel değişir.
   // Aynı veri ve süzgeçle daha önce çizilmiş sekmenin düğümleri (bağlı olayları ile) yeniden kullanılır.
-  const imza = [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
+  const imza = admImza();
   const ayniImza = a => a && a.length === imza.length && a.every((x, i) => x === imza[i]);
   // Tur 32 A6: "Okunmamış mesaj" yönetimin ana KPI'sı (ilk kart, 32/40 .ck-kpi--ana). Kullanıcı listesi yüklenemediyse bütün sayaçlar "—" (tek durum)
   const istat = [ADM.err || ADM.iltErr ? "—" : ilt ? fmtN(yeniSay) : "…", rows ? fmtN(rows.length) : kpiYok, rows ? say(r => aktif(r) && r.plan === "deneme") : kpiYok, rows ? say(r => aktif(r) && r.plan !== "deneme") : kpiYok,
@@ -269,9 +290,12 @@ async function pageAdmin(kip = false) {
   if (sekmeHata) hataOdak("#adm-pan", ".hk-t"); // Tur 32 A2: rota değişiminden sonra yükleme hatası → odak hata başlığında (ilk açılışta ve Tekrar dene sonrası dokunulmaz)
   document.querySelectorAll("[data-atab]").forEach(b => (b.onclick = () => sekmeSec(b)));
   sekmeKlavye($app);
-  { const ts = document.querySelector(".adm-tabs"); if (C.ADM_RO) C.ADM_RO.disconnect(); C.ADM_RO = null;
+  // Tur 39 P2-c: şerit düğümü aynıysa gözlemci korunur (her çizimde disconnect/observe + ilk geri çağrıdaki yerleşim okuması yok);
+  // etiket değişimi yerinde yolda, sekme değişimi sekmeSec'te zaten seritGoster'ı çağırır
+  { const ts = document.querySelector(".adm-tabs");
+    if (!(ts && C.ADM_RO && RO_HEDEF === ts)) { if (C.ADM_RO) C.ADM_RO.disconnect(); C.ADM_RO = null; RO_HEDEF = ts;
     if (ts && window.ResizeObserver) { let rf = 0; C.ADM_RO = new ResizeObserver(() => { if (rf) return; rf = requestAnimationFrame(() => { rf = 0; seritGoster(ts, ts.querySelector('[aria-selected="true"]')); }); }); /* Tur 35 4b: kare başına tek ölçüm */ C.ADM_RO.observe(ts); }
-    else if (ts) seritGoster(ts, ts.querySelector('[aria-selected="true"]')); }
+    else if (ts) seritGoster(ts, ts.querySelector('[aria-selected="true"]')); } }
   { // T29 B14: kısalan ad/e-posta (…) klavyeyle ve dokunarak tam okunur: ad ya da e-postası gerçekten kesilen kullanıcı hücresi
     // (.adm-u, satır başına tek durak) odaklanabilir (tabindex=0); odakta (Tab ya da dokunma) iki satır da kaydırılıp tam metin
     // yerinde görünür (app.css). Tek hedef: ad ile e-postanın dokunma alanları üst üste binmez. Genişlik değişince yeniden ölçülür.
@@ -338,7 +362,7 @@ async function pageAdmin(kip = false) {
     // Tur 37 PerfJS P2: "Yalnız okunmamış" kutusu önce boyanır (sekmeSec kalıbı); liste rAF + yield içinde yerinde çizilir (seçim karesinde ayrıştırma/yerleşim yok)
     const iy = document.getElementById("iy"); if (iy) iy.onchange = () => {
       ADM.yeni = iy.checked; document.getElementById("adm-pan")?.setAttribute("aria-busy", "true");
-      const tk = SEKME_T; requestAnimationFrame(() => setTimeout(() => { if (tk === SEKME_T && C.route === "admin") { pageAdmin("yerinde"); sayDuyur(); } }, 0));
+      const tk = SEKME_T; requestAnimationFrame(() => setTimeout(() => { if (tk === SEKME_T && C.route === "admin") { if (!yeniSuz()) pageAdmin("yerinde"); sayDuyur(); } }, 0));
     };
     const okunduYap = async b => {
       const id = Number(b.dataset.okundu), v = b.dataset.v === "1";
@@ -415,7 +439,9 @@ const islem = () => ISLEM ||= import(new URL("./yonetim-islem.js" + (new URL(imp
 const islemle = (ad, ...a) => islem().then(m => m[ad](...a), err => { hataBildir(err); });
 // Tur 37 PerfJS P3: modül açılışta/boşta değil, ilk niyette yüklenir — İşlemler (⋯), Plan ata ya da CSV üzerine gelince, odaklanınca ya da dokununca.
 // Tıklama anında modül çoğunlukla hazırdır; değilse islemle bekler (davranış aynı). Dinleyici modül başına bir kez, yakalama evresinde, pasif.
-const islemNiyet = e => { if (!ISLEM && e.target.closest?.("summary[data-rm], #aform, #acsv")) islem().catch(() => {}); };
+// Tur 39 P2-h: modül yüklendiyse ya da imleç aynı öğenin üzerindeyse closest() taraması yapılmaz
+let NIYET_SON = null;
+const islemNiyet = e => { if (ISLEM || e.target === NIYET_SON) return; NIYET_SON = e.target; if (e.target.closest?.("summary[data-rm], #aform, #acsv")) islem().catch(() => { NIYET_SON = null; }); };
 for (const t of ["pointerover", "focusin", "touchstart"]) document.addEventListener(t, islemNiyet, { capture: true, passive: true });
 function formDurum(ac) {
   ADM.form = ac;

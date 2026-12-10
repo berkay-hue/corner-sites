@@ -149,10 +149,9 @@ td.adm-yok{color:var(--mute);text-align:center;height:72px} /* Formlar */
   .adm-stats>.stat:nth-child(3n){--st-r:1px}
   .adm-stats>.stat:last-child{--st-r:0px}
   .adm-stats>.stat:nth-child(-n+3){--st-b:0px}
-  .adm-stats{margin-bottom:var(--ck-s8)}
-  .adm-nav{margin-bottom:var(--ck-s8)}
-  .adm-stats>.stat.ck-kpi--ana>b.ck-kpi__deger{line-height:var(--fs-kpi)} /* rakam 32 px kalır; satır kutusu 40→32 */
 }
+/* B15 (tur 39): ≥768 başlık–özet–sekme arası 8 px, KPI rakamı 32 px satır kutusunda (40→32; önce yalnız 768–1279) → 1440×800'de uzun satırla da 10 satır ilk ekranda */
+@media (min-width:768px){.shell[data-rota=admin] .ph,.adm-stats,.adm-nav{margin-bottom:var(--ck-s8)}.adm-stats>.stat.ck-kpi--ana>b.ck-kpi__deger{line-height:var(--fs-kpi)}}
 @media (max-width:560px){
   .adm-tbl,.adm-tbl tbody{display:block}
   .adm-tbl thead{display:none}

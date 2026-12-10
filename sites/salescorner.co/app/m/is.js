@@ -4,7 +4,102 @@
 // C: çekirdeğin paylaşılan bağları. Değişen çekirdek durumu (route, GECMIS, GM_*, BRF_SEKME, FF) C.<ad> ile okunur/yazılır.
 // Kurulunca dışa açılanlar C'ye de yazılır: bu modüle bağlı modüller (MOD_BAG) aynı adları C'den alır.
 export default function kur(C) {
-const { $app, S, ic, MOD, mad, kAd, rwT, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisKaydet, gecmisListe, panelGecmis, poll, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR, odakVer } = C;
+const { $app, S, ic, MOD, mad, kAd, rwT, planAdi, STEPS, EST, estDk, PLAN_FALLBACK, esc, safeUrl, fmtN, fmtDT, mmss, store, htmlYaz, htmlEkle, toast, sayacBoya, setMsg, sk, hataKutu, busy, trErr, rpc, loadBen, loadPlanlar, api, applyKota, durum, NEDEN, JOBS, saveJobs, GM_MODS, gmUid, gmRpc, gecmisListe, panelGecmis, go, render, planCta, shell, ph, paySec, klasorEkip, klasorAd, klasorA, seoResult, tbCiz, tkSonuc, M, FF_AYAR, odakVer, STATUS, readJSON, wait, addHist } = C;
+// Tur 39 P3: iş yoklaması, iade ve geçmiş kaydı çekirdekten buraya taşındı (gövdeler aynı; değişen çekirdek durumu C.GECMIS/C.GM_UID/C.route)
+const GM_MAX = 1.5 * 1024 * 1024;
+// Geri alınabilir işlem bildirimi (#toast-eylem); durum C.GERI, kapatma/gönderme çekirdekte (Tur 39 P3: gövde aynı)
+function geriAlBildir(metin, { geriAl, bitir, kap, odakla, bekle }) {
+  C.geriAlBitir();
+  const el = document.getElementById("toast-eylem"), ae = document.activeElement;
+  // odak: bildirim açılırken odağın olduğu öğe (silinen satırın yerine geçen düğme); kap: liste kabı (yedek)
+  C.GERI = { geriAl, bitir, kap: kap || null, odak: ae && ae !== document.body && !ae.closest("#toasts") ? ae : null };
+  el.className = "toast on";
+  // Tur 30 B5: bekle — işlem henüz sunucuya gitmedi; başarı simgesi (check) yerine bekleme simgesi
+  htmlYaz(el, `${ic(bekle ? "clock" : "check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`
+    + `<button type="button" class="toast-x" data-geri-kapat aria-label="Bildirimi kapat">${ic("x", 16)}</button>`);
+  // T29 B12: odakla — tetikleyici satırla birlikte kalktıysa odak "Geri al"a (asla BODY); kapanınca kap'a (ör. sayfa başlığı #bar-t)
+  if (odakla) el.querySelector("[data-geri-al]")?.focus();
+}
+// Takip kaynaklarının (site, LinkedIn) hata metinleri: teknik ayrıntı, kod ya da İngilizce ileti kullanıcıya gösterilmez (Tur 39 P3: çekirdekten taşındı)
+function trKaynak(e, yedek = "Siteye ulaşılamadı.") {
+  const m = C.hataIzi(e, "message", "error").trim();
+  const map = [
+    [/^LinkedIn araması başarısız/i, "LinkedIn gönderileri bu taramada alınamadı."],
+    [/arama anahtarı tanımlı değil/i, "LinkedIn araması şu an kullanılamıyor."],
+    [/^geçersiz adres/i, "Adres geçersiz. Site adresini kontrol edin."],
+    [/^istek sınırı/i, "Site bu taramada tamamlanamadı."],
+    [/^RSS \/ site haritası \/ blog sayfası bulunamadı/i, "Sitede RSS, site haritası ya da blog sayfası bulunamadı."],
+  ];
+  for (const [rx, t] of map) if (rx.test(m)) return t;
+  if (m && !C.HAM.test(m) && !/\d{3}/.test(m) && /[çğıöşüÇĞİÖŞÜ]/.test(m)) return m;
+  return yedek;
+}
+const gmBaslik = s => Array.from(String(s ?? "").replace(/\s+/g, " ").trim()).slice(0, 200).join("") || "Çalışma";
+async function gecmisKaydet(k, j, veri) {
+  if (!GM_MODS.has(k) || !j || j.kaydedildi || j.gecmis || veri == null || !S.session) return;
+  j.kaydedildi = true;
+  try {
+    const boyut = new TextEncoder().encode(JSON.stringify(veri)).length;
+    if (boyut > GM_MAX) { console.warn("Geçmiş kaydı atlandı (içerik 1,5 MB üstü)", k, boyut); return; }
+    const uid = gmUid();
+    await gmRpc("app_gecmis_kaydet", { p_modul: k, p_baslik: gmBaslik(j.title), p_veri: veri });
+    if (C.GM_UID !== uid) return;
+  } catch (err) { console.warn("Geçmiş kaydedilemedi", k, err); return; }
+  delete C.GECMIS[k]; delete C.GECMIS["*"];
+  if (C.route === k) gecmisYukle(k); else if (C.route === "panel") panelGecmis();
+}
+const polling = {};
+async function poll(k) {
+  const j = JOBS[k];
+  if (!j || polling[k] === j) return;
+  polling[k] = j;
+  let fails = 0;
+  await wait(Math.max(0, 5000 - (Date.now() - j.t0)));
+  while (JOBS[k] === j && j.state === "run") {
+    if (Date.now() - j.t0 > 12 * 60e3) { j.state = "err"; j.err = "İşlem beklenenden uzun sürdü. Lütfen tekrar deneyin."; break; }
+    let r = null, http = 0;
+    try { const res = await fetch(STATUS[k] + encodeURIComponent(j.id), { headers: { accept: "application/json" } }); http = res.status; r = await readJSON(res); } catch {}
+    if (JOBS[k] !== j) break;
+    const done = r && (r.status === "completed" || (k === "rakip" ? r.slides_url || r.slides_view_url : r.presentationUrl || r.presentationViewUrl));
+    if (done) {
+      j.state = "done"; j.res = r;
+      const url = safeUrl(k === "rakip" ? r.slides_view_url || r.slides_url : r.presentationViewUrl || r.presentationUrl || r.publicUrl);
+      if (url) addHist({ k, title: j.title, url });
+      gecmisKaydet(k, j, r);
+    } else if (!r || http >= 500) {
+      if (++fails > 4) { j.state = "err"; j.err = (r && (r.message || r.error)) || "Durum bilgisi alınamadı. Lütfen tekrar deneyin."; }
+    } else if (r.success === false || r.status === "error" || r.status === "failed") {
+      j.state = "err"; j.err = r.error || r.message || "İşlem tamamlanamadı.";
+    } else {
+      fails = 0;
+      if (typeof r.progress === "number") j.prog = Math.max(j.prog || 0, Math.min(99, r.progress));
+      if (r.current_step) j.step = String(r.current_step).slice(0, 160);
+    }
+    saveJobs();
+    if (C.route === k) renderJob(k);
+    if (j.state === "run") await wait(8000);
+  }
+  if (polling[k] === j) polling[k] = null;
+  saveJobs();
+  if (j.state === "err") await iade(k, j);
+  if (JOBS[k] === j) {
+    if (j.state === "done") toast(`${mad(k)} hazır ✓`);
+    if (C.route === k) render(); else if (S.ben && $app.querySelector(".shell")) render();
+  }
+}
+// Yarım kalan/başarısız iş için kullanım hakkı bir kez iade edilir (sunucu işin gerçekten başarısız olduğunu doğrular).
+async function iade(k, j) {
+  if (!j || !j.id || j.iade || j.state !== "err") return;
+  j.iade = 1; saveJobs();
+  const r = await api("/api/app/iade", { modul: k, executionId: j.id }).catch(() => null);
+  if (!r || !r.success) return;
+  j.iade = 2;
+  if (r.kota) applyKota(k, r.kota);
+  j.err = (j.err || "İşlem tamamlanamadı.") + " Kullanım hakkınız iade edildi.";
+  saveJobs();
+  toast("Kullanım hakkınız iade edildi");
+  if (C.route === k || (S.ben && $app.querySelector(".shell"))) render();
+}
 function formDoldur(k, v, n = 0) {
   const f = document.getElementById("f");
   if (C.route !== k) return;
@@ -516,7 +611,7 @@ function ffResult(j) {
   </div>`;
 }
 // Saniyelik sayaç yukarıdaki setInterval ile modül kurulunca başlar (iş yalnız araç rotasında çizilir).
-const dis = { isOdak, formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
+const dis = { poll, iade, gecmisKaydet, geriAlBildir, trKaynak, isOdak, formDoldur, formTemizle, gecmisKutu, gmListeHtml, gecmisYukle, gecmisAc, startAsync, startSync, ustPlan, ustPlanHtml, gate, quota, formAlt, toolShell, renderJob, linkBtn, kv, seoAdres, resHead, urlRows, mdT, mdLine, mdLink, mdList, mdKv, mdSec, mdJoin, mdSkor, PAY_MD, klasorSec, asText, seoTemiz, seoKw, ffConnect, bindFfKey, ffResult };
 Object.assign(C, dis);
 return dis;
 }
