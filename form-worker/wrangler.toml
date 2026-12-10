@@ -142,7 +142,7 @@ CMS_ENABLED = "1"
 # Free'de secret+var ≤ 64 olduğundan 4 ayrı IYZICO_* secret'ı kullanma). Eksik/bozuksa uçlar 503 odeme_kapali, fiyat sayfası
 # iletişim bağlantısında kalır. Bayrak yalnız yeni satın almayı açar; anahtarlar takılıyken dönüş/webhook/iptal/cron bayraktan bağımsız.
 # Anahtar "sandbox-" ile başlıyorsa sandbox; o zaman satın alma yalnız test akışında (localStorage smc_odeme_test=1) açılır.
-ODEME_ENABLED = "0"
+ODEME_ENABLED = "1"
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]
