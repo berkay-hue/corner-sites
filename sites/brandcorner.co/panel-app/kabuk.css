@@ -43,7 +43,7 @@ html, body { background: var(--ck-surface-2); }
   font: var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--ck-font);
   padding: var(--ck-s16) var(--ck-s16) var(--ck-s8);
 }
-.nav-h:first-child { padding-top: var(--ck-s4); }
+.nav-h:first-child { padding-top: var(--ck-s8); }
 .nav a {
   position: relative; flex: none;
   display: flex; align-items: center; gap: var(--ck-s8);
@@ -61,7 +61,7 @@ html, body { background: var(--ck-surface-2); }
 }
 .nav .ni { display: inline-flex; flex: none; color: var(--ck-mute); }
 .nav a:hover .ni { color: var(--ck-fg-2); }
-.nav a[aria-current] .ni { color: var(--ck-brand-text); }
+.nav a[aria-current] .ni { color: var(--ck-brand); }
 .nav .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav .cnt { margin-left: auto; flex: none; }
 .side-dar { display: none; }
@@ -107,9 +107,23 @@ html, body { background: var(--ck-surface-2); }
   font: var(--ck-fw-normal) var(--ck-fs-13)/var(--ck-lh-13) var(--ck-font);
 }
 .pal-btn:hover { border-color: var(--ck-line-strong); color: var(--ck-fg-2); }
-.pal-bt { min-width: 160px; text-align: left; }
+.pal-bt { min-width: 120px; text-align: left; }
 .pal-btn .ck-kbd { margin-left: auto; }
 body.boot .pal-btn { visibility: hidden; }
+/* "Yeni kampanya" (Sales "Yeni çalışma" kalıbı): kenarsız, hafif dolgu; dar ekranda hayalet ikon; marka rengi yalnız odakta */
+.bar-cta {
+  display: inline-flex; align-items: center; gap: var(--ck-s8); flex: none;
+  min-height: var(--ck-h-sm); padding: 0 var(--ck-s12);
+  border: 1px solid transparent; border-radius: var(--ck-r-md);
+  background: var(--ck-surface-3); color: var(--ck-fg); text-decoration: none;
+  font: var(--ck-fw-orta) var(--ck-fs-13)/var(--ck-lh-13) var(--ck-font);
+  transition: background-color var(--ck-t-1) var(--ck-ease);
+}
+.bar-cta[hidden] { display: none; }
+.bar-cta:hover { background: var(--ck-sel); color: var(--ck-fg); text-decoration: none; }
+.bar-cta[aria-current] { background: var(--ck-sel); }
+.bar-cta:focus-visible { outline: var(--ck-focus-w) solid var(--ck-focus); outline-offset: 2px; }
+.bar-cta .i { width: 16px; height: 16px; flex: none; color: var(--ck-fg-2); }
 
 /* Hesap menüsü (details) */
 .menu { position: relative; }
@@ -120,6 +134,8 @@ body.boot .pal-btn { visibility: hidden; }
   width: var(--ck-h-sm); height: var(--ck-h-sm); border-radius: var(--ck-r-full);
 }
 .avbtn:hover .av { box-shadow: 0 0 0 2px var(--ck-line-strong); }
+/* Ayarlar / Bildirimler açıkken avatar düğmesi etkin alanı gösterir (menüde öğe yok) */
+.avbtn.on .av { box-shadow: 0 0 0 2px var(--ck-brand); }
 .avbtn .av { width: 28px; height: 28px; font-size: var(--ck-fs-12); }
 .menu-p {
   position: absolute; top: calc(100% + var(--ck-s4)); right: 0; z-index: var(--ck-z-acilir);
@@ -297,6 +313,9 @@ body.boot .pal-btn { visibility: hidden; }
 }
 /* ≤1023: üst çubuk düğmeleri ince işaretçide de 44 px dokunma hedefi (Sales B2 kalıbı) */
 @media (max-width: 1023.98px) {
+  .bar-cta-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bar-cta { min-width: var(--ck-hit-dokunmatik); min-height: var(--ck-hit-dokunmatik); justify-content: center; padding: 0; background: transparent; }
+  .bar-cta:hover { background: var(--ck-hover); }
   .top .iconbtn, .top .avbtn { width: var(--ck-hit-dokunmatik); height: var(--ck-hit-dokunmatik); }
   .top .pal-btn, .bar-kok { min-height: var(--ck-hit-dokunmatik); }
   .top .pal-btn { min-width: var(--ck-hit-dokunmatik); }
@@ -304,7 +323,7 @@ body.boot .pal-btn { visibility: hidden; }
 }
 @media (pointer: coarse) {
   .shell { --k-oge: var(--ck-hit-dokunmatik); --k-kare: var(--ck-hit-dokunmatik); }
-  .nav a, .mi2, .side-dar, .nb, .cmdk-t, .cmdk-m, .ck-btn, .btn, .logo, .bar-kok, .menu-tema .ck-seg > [role="radio"] { min-height: var(--ck-hit-dokunmatik); }
+  .nav a, .mi2, .side-dar, .nb, .bar-cta, footer.bot a, .cmdk-t, .cmdk-m, .ck-btn, .btn, .logo, .bar-kok, .menu-tema .ck-seg > [role="radio"] { min-height: var(--ck-hit-dokunmatik); }
   .iconbtn, .avbtn, .cmdk-m { min-width: var(--ck-hit-dokunmatik); min-height: var(--ck-hit-dokunmatik); }
 }
 @media (prefers-reduced-motion: reduce) {
