@@ -1,0 +1,180 @@
+// app.socialmediacorner.co — iyzico abonelik kurulumu (Berkay çalıştırır, her ortam için BİR kez):
+//   node form-worker/scripts/iyzico-kurulum.mjs [--usd] [--test]
+// 1) Fiyat sayfalarındaki (fiyatlar.html, en/pricing.html) tutarları aşağıdaki sabitlerle karşılaştırır; uyuşmazsa durur.
+// 2) iyzico'da "Social Media Corner Stüdyo" ürününü (ya da yapıştırılan ürün ref'ini) ve fiyat planlarını oluşturur:
+//    TRY basic/pro × aylık/yıllık (KDV dahil); --usd ile *_usd planları; --test ile 1 TL'lik test_aylik_try (yalnız yönetici).
+// 3) IYZICO_API_KEY / IYZICO_SECRET / IYZICO_MERCHANT_ID / IYZICO_PLANLAR secret'larını corner-forms worker'ına
+//    `npx wrangler secret put` ile stdin'den yazar (değerler ekrana basılmaz). Ödeme yine ODEME_ENABLED = "1" olana kadar kapalı.
+// Anahtar "sandbox-" ile başlıyorsa sandbox API'si kullanılır (worker da sandbox anahtarıyla yalnız ?test=1 akışını açar).
+import { createHmac, randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import readline from "node:readline";
+
+// KDV dahil; yıllık = aylık × 12 × 0,86 (yıllık %14 indirim). Fiyat sayfalarıyla aynı olmalı (iyzico-fiyat.test.mjs denetler).
+export const PLAN_FIYAT = Object.freeze({
+  TRY: Object.freeze({ basic: Object.freeze({ aylik: 1799, yillik: 18566 }), pro: Object.freeze({ aylik: 3299, yillik: 34046 }) }),
+  USD: Object.freeze({ basic: Object.freeze({ aylik: 39, yillik: 402 }), pro: Object.freeze({ aylik: 79, yillik: 815 }) }),
+});
+export const URUN_AD = "Social Media Corner Stüdyo";
+const PLAN_AD = { basic: "Basic", pro: "Pro" };
+
+const FORM_WORKER = fileURLToPath(new URL("..", import.meta.url));
+const SITE = fileURLToPath(new URL("../../sites/app.socialmediacorner.co/", import.meta.url));
+export const FIYAT_SAYFA = Object.freeze({ TRY: `${SITE}fiyatlar.html`, USD: `${SITE}en/pricing.html` });
+
+// Fiyat sayfasındaki .pl-tutar[data-donem] <strong> tutarları sırayla: Basic ay, Basic yıl, Pro ay, Pro yıl.
+// "1.799 TL" → 1799, "$402" → 402. Sayı olmayan (Enterprise "Özel fiyat") atlanır.
+export function fiyatOku(html) {
+  const out = [];
+  const re = /<p class="pl-tutar" data-donem="(ay|yil)"[^>]*>\s*<strong>([^<]*)<\/strong>/g;
+  for (let m; (m = re.exec(html));) {
+    const n = Number(m[2].replace(/[^\d]/g, ""));
+    if (Number.isFinite(n) && n > 0) out.push({ donem: m[1] === "ay" ? "aylik" : "yillik", tutar: n });
+  }
+  if (out.length !== 4 || out.map(x => x.donem).join() !== "aylik,yillik,aylik,yillik") return null;
+  return { basic: { aylik: out[0].tutar, yillik: out[1].tutar }, pro: { aylik: out[2].tutar, yillik: out[3].tutar } };
+}
+
+// Sabitler ↔ sayfa: uyuşmazlık listesi (boşsa tamam)
+export function fiyatKarsilastir(para, html) {
+  const s = fiyatOku(html);
+  if (!s) return [`${para}: fiyat sayfasında 4 tutar okunamadı`];
+  const fark = [];
+  for (const plan of ["basic", "pro"]) for (const donem of ["aylik", "yillik"]) {
+    if (s[plan][donem] !== PLAN_FIYAT[para][plan][donem]) fark.push(`${para} ${plan} ${donem}: sayfa ${s[plan][donem]}, betik ${PLAN_FIYAT[para][plan][donem]}`);
+  }
+  return fark;
+}
+
+// Gizli giriş: terminalde ham kip (raw mode), karakterler ekrana HİÇ yazılmaz (readline yankısı yok; geri silme, yapıştırma,
+// Enter, Ctrl-C/Ctrl-D işlenir). Terminal değilse (boru) satır yankısız okunur. Soru bir kez yazılır.
+export function gizliSor(soru, { input = process.stdin, output = process.stdout } = {}) {
+  output.write(soru);
+  if (!input.isTTY || typeof input.setRawMode !== "function") {
+    return new Promise(ok => {
+      const rl = readline.createInterface({ input, terminal: false });
+      let bitti = false;
+      const son = c => { if (bitti) return; bitti = true; rl.close(); output.write("\n"); ok(String(c).trim()); };
+      rl.once("line", son);
+      rl.once("close", () => son(""));
+    });
+  }
+  return new Promise((ok, red) => {
+    let deger = "";
+    const bitir = hata => {
+      input.removeListener("data", veri);
+      input.setRawMode(false);
+      input.pause();
+      output.write("\n");
+      if (hata) red(hata); else ok(deger.trim());
+    };
+    const veri = parca => {
+      for (const ch of String(parca).replace(/\x1b\[20[01]~/g, "")) {
+        if (ch === "\r" || ch === "\n" || ch === "\u0004") return bitir();
+        if (ch === "\u0003") return bitir(new Error("iptal edildi (Ctrl-C)"));
+        if (ch === "\u007f" || ch === "\b") deger = deger.slice(0, -1);
+        else if (ch >= " ") deger += ch;
+      }
+    };
+    input.setRawMode(true);
+    input.setEncoding?.("utf8");
+    input.on("data", veri);
+    input.resume();
+  });
+}
+
+function sor(soru, gizli = false) {
+  if (gizli) return gizliSor(soru);
+  return new Promise(ok => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    rl.question(soru, c => { rl.close(); ok(c.trim()); });
+  });
+}
+
+// IYZWSv2: imza = HMAC-SHA256(secret, randomKey + yol (query string hariç) + gövde); worker'daki iyzImza ile aynı
+async function iyz(c, yol, body) {
+  const rnd = `${Date.now()}${randomBytes(6).toString("hex")}`;
+  const b = JSON.stringify(body);
+  const sig = createHmac("sha256", c.s).update(rnd + yol.split("?")[0] + b).digest("hex");
+  const auth = "IYZWSv2 " + Buffer.from(`apiKey:${c.k}&randomKey:${rnd}&signature:${sig}`).toString("base64");
+  const r = await fetch(c.base + yol, {
+    method: "POST",
+    headers: { authorization: auth, "x-iyzi-rnd": rnd, "content-type": "application/json", accept: "application/json" },
+    body: b,
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.status !== "success") throw new Error(`iyzico ${yol} → ${r.status} ${j?.errorCode || ""} ${j?.errorMessage || ""}`.trim());
+  return j.data || j;
+}
+
+function secretYaz(ad, deger) {
+  // wrangler.toml form-worker/ içinde: cwd orası (betik nereden çalıştırılırsa çalıştırılsın doğru worker'a yazar)
+  const r = spawnSync("npx", ["wrangler", "secret", "put", ad], {
+    cwd: FORM_WORKER, input: deger + "\n", env: process.env, stdio: ["pipe", "ignore", "pipe"],
+  });
+  if (r.status !== 0) throw new Error(`${ad} yazılamadı: ${String(r.stderr || "").split("\n").filter(Boolean).slice(-2).join(" ")}`);
+  console.log(`  ✓ ${ad}`);
+}
+
+async function main() {
+  const usd = process.argv.includes("--usd"), test = process.argv.includes("--test");
+  const paralar = usd ? ["TRY", "USD"] : ["TRY"];
+  for (const para of paralar) {
+    const fark = fiyatKarsilastir(para, readFileSync(FIYAT_SAYFA[para], "utf8"));
+    if (fark.length) { console.log(`Fiyat sayfası ile betik sabitleri uyuşmuyor, çıkılıyor:\n  ${fark.join("\n  ")}`); process.exit(1); }
+  }
+  console.log(`Fiyatlar sayfalarla aynı (${paralar.join(", ")}).`);
+  if (!process.env.CLOUDFLARE_ACCOUNT_ID) console.log("Uyarı: CLOUDFLARE_ACCOUNT_ID ortam değişkeni yok; wrangler secret yazımı hesap sorabilir ya da başarısız olabilir.");
+
+  const k = await sor("iyzico API Key (yazdığın görünmez): ", true);
+  const s = await sor("iyzico Secret Key (yazdığın görünmez): ", true);
+  const m = await sor("iyzico Üye İşyeri No (merchant id): ");
+  if (!k || !s || !/^\d+$/.test(m)) { console.log("Eksik ya da hatalı giriş. Çıkılıyor."); process.exit(1); }
+  const sandbox = k.startsWith("sandbox-");
+  const c = { k, s, base: sandbox ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
+  console.log(`\nOrtam: ${sandbox ? "SANDBOX (test)" : "CANLI"}`);
+  if (!sandbox && (await sor("Canlı ortamda gerçek ürün/plan oluşturulacak. Devam? (evet/hayır): ")) !== "evet") process.exit(0);
+
+  let urunRef = await sor("Daha önce oluşturulmuş ürün referans kodu varsa yapıştır (yoksa Enter): ");
+  if (!urunRef) {
+    const u = await iyz(c, "/v2/subscription/products", {
+      locale: "tr", conversationId: `smc-urun-${Date.now()}`, name: URUN_AD, description: "app.socialmediacorner.co abonelik",
+    });
+    urunRef = u.referenceCode;
+    console.log(`  ✓ Ürün oluşturuldu (yarıda kalırsa tekrar çalıştırırken bu kodu yapıştır: ${urunRef})`);
+  }
+
+  const eslesme = {};
+  const planYap = async (anahtar, name, price, currencyCode, donem) => {
+    const p = await iyz(c, `/v2/subscription/products/${encodeURIComponent(urunRef)}/pricing-plans`, {
+      locale: "tr", conversationId: `smc-plan-${anahtar}-${Date.now()}`, name, price, currencyCode,
+      paymentInterval: donem === "aylik" ? "MONTHLY" : "YEARLY", paymentIntervalCount: 1, planPaymentType: "RECURRING",
+    });
+    eslesme[anahtar] = p.referenceCode;
+  };
+  for (const para of paralar) for (const plan of ["basic", "pro"]) for (const donem of ["aylik", "yillik"]) {
+    const fiyat = PLAN_FIYAT[para][plan][donem];
+    await planYap(`${plan}_${donem}_${para.toLowerCase()}`, `${PLAN_AD[plan]} ${donem === "aylik" ? "Aylık" : "Yıllık"}${para === "USD" ? " (USD)" : ""}`, fiyat, para, donem);
+    console.log(`  ✓ ${PLAN_AD[plan]} ${donem}: ${para === "USD" ? `$${fiyat}` : `${fiyat.toLocaleString("tr-TR")} TL`} (KDV dahil)`);
+  }
+  if (test) {
+    try {
+      await planYap("test_aylik_try", "Test Aylık", 1, "TRY", "aylik");
+      console.log("  ✓ Test aylık: 1 TL (yalnız yönetici, localStorage smc_odeme_test=1)");
+    } catch (e) { console.log(`  ! Test planı oluşturulamadı, onsuz devam ediliyor: ${e.message}`); }
+  }
+
+  console.log("\nCloudflare secret'ları yazılıyor (corner-forms)…");
+  secretYaz("IYZICO_API_KEY", k);
+  secretYaz("IYZICO_SECRET", s);
+  secretYaz("IYZICO_MERCHANT_ID", m);
+  secretYaz("IYZICO_PLANLAR", JSON.stringify(eslesme));
+  console.log("\nBitti. Sırada: 0031 göçü (--remote), iyzico panelinde webhook adresi https://api.socialmediacorner.co/odeme/webhook,");
+  console.log("sandbox denemesi, sonra wrangler.toml ODEME_ENABLED = \"1\" + deploy. Ardından Claude'a 'iyzico kuruldu' yaz.");
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch(e => { console.log(`Hata: ${e.message}`); process.exit(1); });
+}

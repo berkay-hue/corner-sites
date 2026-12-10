@@ -1,0 +1,6 @@
+/* Ödeme sayfası (odeme.html, en/checkout.html). Renkler yalnız belirteç; yerleşim panel kitinin sınıflarıyla. */
+body[data-sayfa="odeme"] .od-kol{display:grid;gap:var(--g2)}
+body[data-sayfa="odeme"] .od-kol .ekran-bas{margin-bottom:0}
+body[data-sayfa="odeme"] .od-kol .sheet h2{margin:0}
+.od-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g2)}
+@media (max-width:600px){.od-iki{grid-template-columns:minmax(0,1fr)}}

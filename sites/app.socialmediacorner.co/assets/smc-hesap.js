@@ -408,7 +408,7 @@ function indirKur(){$$('[data-indir]').forEach(function(b){b.addEventListener('c
    yalnız kendi sayfalarında import edilir. Modül kendini window.ckModul[ad]={kur:fn(C)} ile açar; kur bir kez çağrılır, döneni MODS'ta.
    Yükleyici çağrı anında seçilir: window.ckModulAl (panel.js) yoksa yerel import (yeniden denemede &r=n, başarısız modül önbelleği atlanır; ilk deneme yerelse sonrakiler de yerel kalır).
    Hata: bölüm gizlenir, yerine "Bu bölüm yüklenemedi. (Kod: module_load)" + Tekrar dene (ckModulHata → ckHata.satir → yerel satır). ---- */
-var MV={'hesap-giris.js':'f2','hesap-ayar.js':'f1','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
+var MV={'hesap-giris.js':'f2','hesap-ayar.js':'f2','hesap-kurulum.js':'f1'},MOD={},MODS={},MOD_N={},MOD_YEREL={},TS_ISTE=false;
 var C={$$:$$,$:$,el:el,t:t,dil:dil,ORNEK:ORNEK,T0:T0,sayi:sayi,perf:perf,hataYaz:hataYaz,epostaBak:epostaBak,ilkHata:ilkHata,bildir:bildir,bosMu:bosMu,mesgul:mesgul,zaman:zaman,notBirak:notBirak,gitYol:gitYol,rEk:rEk,yol:yol,donusR:donusR,istek:istek,tokenYaz:tokenYaz,tokenSil:tokenSil,sahipBak:sahipBak,bolumYok:bolumYok,uyelikKapali:uyelikKapali,genelHata:genelHata,adresTemizle:adresTemizle,ekran:ekran,hataGoster:hataGoster,oturumBitti:oturumBitti,dlgAc:dlgAc,koru:koru,yerelTemizle:yerelTemizle,depo:depo,tonAd:tonAd,
   indirKur:indirKur,kayitOturum:kayitOturum,yenileOturum:yenileOturum,
   kullanici:function(){return KULLANICI},taslak:function(){return TASLAK},tekrar:function(f){TEKRAR=f},

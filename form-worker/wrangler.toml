@@ -141,6 +141,13 @@ IG_ONIZLEME = ""
 # A14 otomatik blog yazarı (src/cms.js: /app/cms*, /oauth/cms/<p>/callback, */5 cron'da publishTick'ten sonra cmsTick).
 # 0019_cms.sql uygulanmadan önce de güvenli: tablo yoksa uçlar 503 not_ready, cron sessiz. "0" iken uçlar 503 ve cron 0 D1.
 CMS_ENABLED = "1"
+# app.socialmediacorner.co iyzico aboneliği (src/odeme.js: /odeme/durum, /odeme/sayfa, /odeme/donus, /odeme/webhook,
+# /odeme/iptal; saatlik cron'da odemeCron). "1" yapmadan önce: migrations/0031_abonelik.sql --remote uygulanmalı ve 4 secret
+# girilmeli (değerleri burada yok; scripts/iyzico-kurulum.mjs planları oluşturup yazar): IYZICO_API_KEY, IYZICO_SECRET,
+# IYZICO_MERCHANT_ID, IYZICO_PLANLAR (JSON plan ref'leri). Biri eksikse uçlar 503 odeme_kapali, fiyat sayfası iletişim
+# bağlantısında kalır. Bayrak yalnız yeni satın almayı açar; anahtarlar takılıyken dönüş/webhook/iptal/cron bayraktan bağımsız.
+# Anahtar "sandbox-" ile başlıyorsa sandbox; o zaman satın alma yalnız test akışında (localStorage smc_odeme_test=1) açılır.
+ODEME_ENABLED = "0"
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]
