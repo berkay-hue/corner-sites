@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
 <link rel="stylesheet" href="/assets/smc-hesap.css?v=f15">
-<script src="/assets/smc-hesap.js?v=f21" defer></script>
+<script src="/assets/smc-hesap.js?v=f22" defer></script>
 <script src="/assets/ust-hesap.js?v=f18" defer></script>
 <script src="/assets/hak-cip.js?v=f12" defer></script>
 </head>
@@ -94,6 +94,18 @@
       <div class="ck-sekme-panel" role="tabpanel" id="p-plan" aria-labelledby="s-plan" hidden>
         <section class="sheet" aria-labelledby="h-ay-plan">
           <h2 id="h-ay-plan">Plan and allowance</h2>
+          <dl class="dokum" id="ay-abone" hidden>
+            <div><dt>Plan</dt><dd id="ab-plan"></dd></div>
+            <div><dt>Billing period</dt><dd id="ab-donem"></dd></div>
+            <div><dt>Status</dt><dd id="ab-durum"></dd></div>
+            <div><dt id="ab-tarih-ad">Next renewal</dt><dd id="ab-tarih"></dd></div>
+          </dl>
+          <div class="alt-sira" id="ab-iptal-sira" hidden><button type="button" class="btn btn-cizgi" id="ab-iptal-ac" aria-expanded="false" aria-controls="ab-onay">Cancel subscription</button></div>
+          <div class="bildirim bildirim-uyari" id="ab-onay" hidden>
+            <p id="ab-onay-metin"></p>
+            <div class="alt-sira"><button type="button" class="btn btn-tehlike" id="ab-iptal-evet" aria-describedby="ab-onay-metin">Yes, cancel</button><button type="button" class="btn btn-cizgi" id="ab-vazgec">Keep subscription</button></div>
+          </div>
+          <div class="bildirim" id="ab-sonuc" role="status" aria-live="polite"></div>
           <div class="ay-kota" id="ay-kota" aria-busy="true"><span class="ck-gizli">Loading…</span><span class="ck-iskelet ck-iskelet--satir"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w80"></span><span class="ck-iskelet ck-iskelet--satir ck-iskelet--w60"></span></div>
           <div class="alt-sira"><a class="btn btn-cizgi" href="/en/pricing">See plans</a></div>
         </section>

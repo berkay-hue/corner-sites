@@ -10,6 +10,7 @@ import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
 import { radarTick } from "./radar.js";
+import { odeme, odemeCron } from "./odeme.js";
 import { chatbot, botCleanup } from "./chatbot.js";
 import { SITES } from "./sites.js";
 
@@ -148,10 +149,13 @@ async function route(req, env, ctx) {
   if (cmsCb) return cmsOAuthCallback(req, env, cmsCb[1]);
   // Sosyal hesap bağlama dönüşü (oauth modülü): sağlayıcı yönlendirmesinde Origin yok, platform() dışında
   if (url.pathname.startsWith("/oauth/")) return oauthCallback(req, url, env);
+  // iyzico (odeme modülü): ödeme formu dönüşü (tarayıcı iyzico'dan gelir) ve webhook (iyzico sunucusu) Origin/IP yasağı/e-posta
+  // kapılarının dışında; ikisi de sonucu iyzico'dan ya da imzadan doğrular. Öbür /odeme/* uçları aşağıda normal kapılardan geçer.
+  if (/^\/odeme\/(donus|webhook)\/?$/.test(url.pathname)) return odeme(req, url, env, origin, ctx);
   // 01.12 IP yasağı kapısı (platform modülü smcIpBanned; yönetimden IP yasakla): app.socialmediacorner.co'dan gelen ve istemci IP'si
   // ip_bans'ta olan istek /auth, /app, /gen, /publish uçlarında 403 banned (giriş, kayıt, üretim, yayın). Yönetim uçları (/app/admin)
   // hariç: yasak yanlış IP'ye düşerse yönetici kaldırabilsin. Öbür siteler sorgusuz geçer; 0024 uygulanmadan kapı açık.
-  if (/^\/(auth|app|gen|publish)(\/|$)/.test(url.pathname) && !url.pathname.startsWith("/app/admin")
+  if (/^\/(auth|app|gen|publish|odeme)(\/|$)/.test(url.pathname) && !url.pathname.startsWith("/app/admin")
     && await smcIpBanned(env, req, origin)) return json({ ok: false, error: "banned" }, 403, origin);
   // E-posta doğrulama kapısı (platform modülü emailUnverified): app.socialmediacorner.co'da adresini doğrulamamış oturum ücretli
   // üretim uçlarını, blog otomatiğini (bağlama/çalıştırma) ve bot ayarını kullanamaz → 403 email_unverified (istemci Hesap
@@ -169,6 +173,9 @@ async function route(req, env, ctx) {
   if (url.pathname.startsWith("/publish/")) return publish(req, url, env, origin);
   // brandcorner.co platformu: üyelik ve panel
   if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver, ctx);
+  // app.socialmediacorner.co iyzico aboneliği (odeme modülü): /odeme/durum, /odeme/sayfa (form POST), /odeme/iptal.
+  // ODEME_ENABLED + 4 IYZICO_* secret yoksa 503 odeme_kapali (iptal yalnız anahtarlara bakar).
+  if (url.pathname.startsWith("/odeme/")) return odeme(req, url, env, origin, ctx);
   if (url.pathname !== "/submit" || req.method !== "POST") return json({ ok: false }, 404, origin);
   if (!origin) return json({ ok: false, error: "origin" }, 403, null);
 
@@ -242,13 +249,18 @@ export default {
     // taslak sayaç temizliği (2 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
     const d1 = 50 - 1 - results.length - 5 - 5 - 2 - 2 - 4 - 1;
     // syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır (radar o saat çalışmaz)
+    // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif
+    // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı syncDue ve radar bütçesinden düşülür. 0031 yoksa sessiz.
+    let o = { sub: 0, d1: 0 };
+    try { o = (await odemeCron(env, { sub: Math.max(0, Math.min(6, 40 - results.length)), d1: Math.max(0, Math.min(14, d1)) })) || o; }
+    catch (e) { o = { sub: 6, d1: 14 }; console.log("odeme cron", e?.message?.slice(0, 80)); }
     let s = { sub: 0, d1: 0 };
     if (metricsEnabled(env)) {
-      try { s = (await syncDue(env, fetch, { budget: 40 - results.length, d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
+      try { s = (await syncDue(env, fetch, { budget: 40 - results.length - o.sub, d1: d1 - o.d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
     }
     // Faz 13 Rakip Radarı (radar modülü radarTick): syncDue'dan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
     // istek, ≤4 D1); 0029 göçü yoksa sessiz. Ücretli servis/LLM yok.
-    try { await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - (s.sub || 0)), d1: Math.max(0, d1 - (s.d1 || 0)) }); }
+    try { await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - o.sub - (s.sub || 0)), d1: Math.max(0, d1 - o.d1 - (s.d1 || 0)) }); }
     catch (e) { console.log("radar", e?.message?.slice(0, 80)); }
   },
 };

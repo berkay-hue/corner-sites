@@ -1,4 +1,5 @@
-/* Social Media Corner · hesap: ayarlar — veri indirme, hesabı silme, e-posta doğrulama durumu ve adres değişikliği (Faz 11, tembel modül)
+/* Social Media Corner · hesap: ayarlar — veri indirme, hesabı silme, e-posta doğrulama durumu ve adres değişikliği (Faz 11, tembel modül),
+   iyzico abonelik özeti + iki adımlı iptal ve ?odeme=tamam|hata dönüş bildirimi
    smc-hesap.js yalnız ayarlar sayfasında import eder (window.ckModulAl ya da yerel import). Yüklenince DOM'a dokunmaz;
    kur(C) bölümü bağlar. C: smc-hesap.js yardımcıları; değişken durum C.kullanici() / C.taslak() ile okunur, C.tekrar(f) "Yeniden dene"yi kurar.
    Modül kipinde (sıkı) çalışır. TR metinler kaynakta; EN karşılıkları C.en ile smc-hesap sözlüğüne eklenir. */
@@ -23,7 +24,23 @@ if(dil==='en')C.en({"Dosya indirilemedi. Başka bir tarayıcıda yeniden dene.":
 "Doğrulama bağlantısını {e} adresine gönderdik. Bağlantı 24 saat geçerli.":"We’ve sent a verification link to {e}. The link is valid for 24 hours.",
 "Çok fazla doğrulama e-postası istendi. Biraz sonra yeniden dene.":"Too many verification emails requested. Try again later.",
 "Yeni adres şu anki adresinle aynı.":"The new address is the same as your current one.",
-"Bu e-posta başka bir hesapta kayıtlı.":"This email is registered to another account."});
+"Bu e-posta başka bir hesapta kayıtlı.":"This email is registered to another account.",
+"Aylık":"Monthly","Yıllık":"Yearly","Etkin":"Active","Ödeme alınamadı":"Payment failed","Sona erdi":"Ended","İptal edildi":"Cancelled",
+"İptal edildi, {t} tarihine kadar açık":"Cancelled, open until {t}",
+"Sonraki yenileme":"Next renewal","Bitiş tarihi":"End date",
+"Emin misin? Planın {t} tarihine kadar sürer.":"Are you sure? Your plan stays open until {t}.",
+"Emin misin? Planın dönem sonuna kadar sürer.":"Are you sure? Your plan stays open until the end of the billing period.",
+"İptal ediliyor…":"Cancelling…",
+"Aboneliğin iptal edildi. Planın {t} tarihine kadar açık; sonra yenilenmez.":"Your subscription is cancelled. Your plan stays open until {t} and won’t renew.",
+"Aboneliğin iptal edildi. Planın dönem sonuna kadar açık; sonra yenilenmez.":"Your subscription is cancelled. Your plan stays open until the end of the billing period and won’t renew.",
+"İptal edilecek etkin bir abonelik bulunamadı. Sayfayı yenileyip yeniden bak. (Kod: {k})":"No active subscription to cancel was found. Reload the page and check again. (Code: {k})",
+"Abonelik şu an iptal edilemedi. Biraz sonra yeniden dene. (Kod: {k})":"The subscription couldn’t be cancelled right now. Try again in a little while. (Code: {k})",
+"İptal ödeme sağlayıcısında yapıldı ama hesabına henüz yansımadı. Yenileme durdu; birkaç dakika sonra sayfayı yenile, sorun sürerse bize yaz. (Kod: {k})":"The cancellation went through at the payment provider but isn’t on your account yet. Renewal has stopped; reload the page in a few minutes and write to us if it persists. (Code: {k})",
+"Ödeme sistemi şu an kapalı. Biraz sonra yeniden dene. (Kod: {k})":"Payments are unavailable right now. Try again in a little while. (Code: {k})",
+"ÖRNEK: Aboneliğin iptal edildi.":"SAMPLE: Your subscription is cancelled.",
+"Ödemen alındı, planın açıldı.":"Payment received, your plan is now active.",
+"Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.":"The payment couldn’t be completed. You can try again or write to us.",
+"Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.":"Your account wasn’t deleted because the subscription couldn’t be cancelled. Try again in a little while."});
 
 /* ---- ayarlar: hesabı sil ---- */
 function ayarKur(){
@@ -38,7 +55,9 @@ function ayarKur(){
       bitir();
       if(j._s===200){tokenSil();yerelTemizle();notBirak('Hesabın silindi. Bağların ve kayıtlı yetkiler de silindi.','ok');location.assign(yol('giris'));return}
       if(j._s===401&&j.error==='invalid'){hataYaz(s,'Şifre hatalı.');s.focus();return}
-      $('#dlg-hesap').close();genelHata(j);
+      $('#dlg-hesap').close();
+      if(j._s===409&&j.error==='abonelik_iptal_edilemedi'){bildir('Aboneliğin iptal edilemediği için hesabın silinmedi. Biraz sonra yeniden dene.','hata');return}
+      genelHata(j);
     });
   });
 }
@@ -102,7 +121,79 @@ function epostaKur(){
   });
 }
 
-C.indirKur();ayarKur();epostaKur();
-return {dogrulaDurum:dogrulaDurum};
+/* ---- ayarlar: Plan ve haklar > iyzico aboneliği (yalnız smc /auth/me abonelik özeti; ikinci istek yok) ----
+   abonelik {plan, donem, para, durum: aktif|odenmedi|iptal|bitti, donem_bitis (UTC "YYYY-AA-GG SS:DD:ss" ya da ISO)[, iptal_zaman]}.
+   Alan yoksa ya da durum bilinmiyorsa bölüm gizli kalır (sayfa eskisi gibi). İptal iki adımlı: ilk düğme onay satırını açar
+   (tarayıcı onay penceresi yok), "Evet, iptal et" POST /odeme/iptal çağırır; sonuç #ab-sonuc (role=status) satırında duyurulur. */
+var AB_PLAN={basic:'Basic',pro:'Pro'},AB_DONEM={aylik:'Aylık',yillik:'Yıllık'};
+function abone(){var u=KU(),a=u&&u.abonelik;return a&&typeof a==='object'&&/^(aktif|odenmedi|iptal|bitti)$/.test(a.durum)?a:null}
+function abMs(s){if(!s)return NaN;var x=String(s);return Date.parse(x.replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(x)?'':'Z'))}
+function abTarih(s){var ms=abMs(s);if(isNaN(ms))return '';
+  try{return new Intl.DateTimeFormat(dil==='en'?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(ms))}catch(e){return new Date(ms).toISOString().slice(0,10)}}
+function abIptalEdilir(a){return !!a&&(a.durum==='aktif'||a.durum==='odenmedi')}
+function abSonuc(tr,tur,p){var k=$('#ab-sonuc');if(!k)return;k.className='bildirim'+(tur?' bildirim-'+tur:'');k.textContent='';if(tr)k.appendChild(el('p',null,t(tr,p)))}
+function abOnay(ac){var on=$('#ab-onay'),b=$('#ab-iptal-ac');if(!on||!b)return;
+  if(ac){var tr=abTarih((abone()||{}).donem_bitis);$('#ab-onay-metin').textContent=tr?t('Emin misin? Planın {t} tarihine kadar sürer.',{t:tr}):t('Emin misin? Planın dönem sonuna kadar sürer.')}
+  on.hidden=!ac;b.setAttribute('aria-expanded',ac?'true':'false')}
+function aboneCiz(){
+  var k=$('#ay-abone');if(!k)return;var a=abone(),sira=$('#ab-iptal-sira');
+  if(!a){k.hidden=true;if(sira)sira.hidden=true;abOnay(false);return}
+  var tr=abTarih(a.donem_bitis),gecti=abMs(a.donem_bitis)<Date.now(),durum=$('#ab-durum'),rz;
+  $('#ab-plan').textContent=AB_PLAN[a.plan]||String(a.plan||'').slice(0,40);
+  $('#ab-donem').textContent=t(AB_DONEM[a.donem]||'')||String(a.donem||'').slice(0,40);
+  durum.textContent='';
+  if(a.durum==='aktif')rz=['rozet-ok','Etkin'];
+  else if(a.durum==='odenmedi')rz=['rozet-uyari','Ödeme alınamadı'];
+  else if(a.durum==='iptal'&&tr&&!gecti)rz=null;
+  else if(a.durum==='iptal'&&!tr)rz=['rozet-sessiz','İptal edildi'];
+  else rz=['rozet-sessiz','Sona erdi'];
+  if(rz)durum.appendChild(el('span','rozet '+rz[0],t(rz[1])));
+  else durum.appendChild(el('span',null,t('İptal edildi, {t} tarihine kadar açık',{t:tr})));
+  $('#ab-tarih-ad').textContent=t(a.durum==='aktif'?'Sonraki yenileme':'Bitiş tarihi');
+  $('#ab-tarih').textContent=tr;$('#ab-tarih').parentNode.hidden=!tr;
+  var ip=abIptalEdilir(a);if(sira)sira.hidden=!ip;if(!ip)abOnay(false);
+  k.hidden=false;
+}
+function aboneDurum(){var k=$('#ay-abone'),s=k&&k.closest('.sheet');if(s)koru(s,aboneCiz,['#ab-iptal-ac','#ay-kota']);else aboneCiz()}
+function iptalKur(){
+  var ac=$('#ab-iptal-ac'),ev=$('#ab-iptal-evet'),vz=$('#ab-vazgec'),on=$('#ab-onay');if(!ac||!ev||!vz||!on)return;
+  ac.addEventListener('click',function(){if(bosMu(ac)||!abIptalEdilir(abone()))return;var acik=on.hidden;abSonuc('');abOnay(acik);if(acik)ev.focus()});
+  vz.addEventListener('click',function(){if(bosMu(ev))return;abOnay(false);ac.focus()});
+  on.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bosMu(ev)){e.preventDefault();abOnay(false);ac.focus()}});
+  ev.addEventListener('click',function(){
+    if(bosMu(ev))return;var bitir=mesgul(ev,'İptal ediliyor…');
+    function bitti(a){bitir();if(a)KU().abonelik=a;abOnay(false);aboneCiz();
+      var tr=abTarih(a&&a.donem_bitis);abSonuc(tr?'Aboneliğin iptal edildi. Planın {t} tarihine kadar açık; sonra yenilenmez.':'Aboneliğin iptal edildi. Planın dönem sonuna kadar açık; sonra yenilenmez.','ok',{t:tr});
+      var h=$('#h-ay-plan');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}}
+    if(ORNEK){zaman(function(){var a=abone(),y={};for(var x in a)y[x]=a[x];y.durum='iptal';bitti(y);abSonuc('ÖRNEK: Aboneliğin iptal edildi.','ok')},600);return}
+    istek('/odeme/iptal','POST').then(function(j){
+      if(j._s===200&&j.ok){bitti(j.abonelik&&typeof j.abonelik==='object'?j.abonelik:null);return}
+      bitir();
+      if(j._s===401){C.oturumBitti();return}
+      var m={abonelik_yok:'İptal edilecek etkin bir abonelik bulunamadı. Sayfayı yenileyip yeniden bak. (Kod: {k})',
+        iptal_edilemedi:'Abonelik şu an iptal edilemedi. Biraz sonra yeniden dene. (Kod: {k})',
+        kayit_yazilamadi:'İptal ödeme sağlayıcısında yapıldı ama hesabına henüz yansımadı. Yenileme durdu; birkaç dakika sonra sayfayı yenile, sorun sürerse bize yaz. (Kod: {k})',
+        odeme_kapali:'Ödeme sistemi şu an kapalı. Biraz sonra yeniden dene. (Kod: {k})'};
+      var tr=typeof j.error==='string'&&Object.prototype.hasOwnProperty.call(m,j.error)?m[j.error]:'';
+      if(tr){abSonuc(tr,'hata',{k:j.error});if(j.error==='kayit_yazilamadi'||j.error==='abonelik_yok')abOnay(false);return}
+      /* öbür hatalar (ağ, 429, 403 origin, 5xx): onay satırı açık kalır; "Tekrar dene" yalnız onaylanmış düğmeyi yineler */
+      if(j._s===0){abSonuc('Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})','hata',{k:'network'});return}
+      genelHata(j);
+    });
+  });
+}
+/* ödeme dönüşü (/odeme/donus → ?odeme=tamam|hata): bildirim satırı + Plan sekmesi; parametre adresten silinir (yenilemede tekrar çıkmaz) */
+function odemeDonus(){
+  var q=/(?:^|[?&])odeme=([^&]*)/.exec(location.search);if(!q)return;
+  var ara=location.search.replace(/^\?/,'').split('&').filter(function(v){return v&&!/^odeme=/.test(v)&&!/^sekme=/.test(v)});ara.push('sekme=plan');
+  try{history.replaceState(history.state,'',location.pathname+'?'+ara.join('&')+location.hash)}catch(e){}
+  var hedef=$('#s-plan'),kap=hedef&&hedef.closest('[role="tablist"]');
+  if(kap)$$('[role="tab"]',kap).forEach(function(x){var bu=x===hedef,p=$('#'+x.getAttribute('aria-controls'));x.setAttribute('aria-selected',bu?'true':'false');x.tabIndex=bu?0:-1;if(p)p.hidden=!bu});
+  if(q[1]==='tamam')bildir('Ödemen alındı, planın açıldı.','ok');
+  else if(q[1]==='hata')bildir('Ödeme tamamlanamadı. Yeniden deneyebilir ya da bize yazabilirsin.','hata');
+}
+
+C.indirKur();ayarKur();epostaKur();iptalKur();odemeDonus();
+return {dogrulaDurum:function(){dogrulaDurum();aboneDurum()}};
 }};
 })();

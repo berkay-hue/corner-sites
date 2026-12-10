@@ -18,6 +18,8 @@ import { PLANS, KIND_NAME, planLimits, SES_EK } from "./plans.js";
 import { CMS_ROUTES, siteOut } from "./cms.js";
 // Faz 13 Rakip Radarı (radar modülü yalnız plans.js'i import eder; döngü yok)
 import { RADAR_ROUTES } from "./radar.js";
+// iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
+import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum } from "./generate.js";
 
@@ -100,9 +102,11 @@ export async function platform(req, url, env, origin, deliver, ctx) {
 
     // Yönetici ise admin: true; kendi yetkileri (admin hariç) perms, yoksa alan yok. A15: yalnız app.socialmediacorner.co'da
     // (plan sütunu varsa) plan; demo'da ayrıca trial_ends_at (ISO) + trial_ended. Öbür sitelerin yanıtı aynen.
+    // iyzico aboneliği (0031): smc'de satır varsa abonelik {plan, donem, para, durum, donem_bitis[, iptal_zaman]}; yoksa alan yok.
     if (route === "GET /auth/me") {
       const p = await perms(c) || [], own = p.filter(x => x !== "admin");
-      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
+      const abone = site === SMC_APP ? await aboneOzet(env, c.user.id) : null;
+      return ok(c, { user: { ...me(c.user), ...(await pendingOut(c)), ...(site === SMC_APP && planOut(c.user)), ...(abone && { abonelik: abone }), ...(p.includes("admin") && { admin: true }), ...(own.length && { perms: own }) } });
     }
     if (route === "POST /auth/logout") {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
@@ -969,6 +973,9 @@ async function deleteAccount(c) {
   const good = await checkPass(password, user.pass, env);
   await attempt(env, ip, user.email, "delete", good ? 1 : 0);
   if (!good) throw new Bad("invalid", 401);
+  // iyzico'da yenilenen abonelik önce iptal edilir (hesap silinip kart çekilmeye devam etmesin); iptal olmazsa silme yok.
+  // abonelik satırları silinmez (fatura kaydı; e-Arşiv elle).
+  if (!(await abonelikIptalHesap(env, user.id))) throw new Bad("abonelik_iptal_edilemedi", 409);
   await purgeUser(env, site, user);
   return ok(c, {});
 }
@@ -1988,7 +1995,9 @@ const smcAdminPlan = adminRoute(async (c, id) => {
   const change = env.DB.prepare("UPDATE users SET plan = ?, plan_limits = ? WHERE id = ? AND site = ?").bind(b.plan, limits, id, c.site);
   await batchOr(env, "perm_log", ed => ed ? [log, change] : [change]);
   const u = await env.DB.prepare("SELECT plan, plan_limits, created_at FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
-  return ok(c, { user_id: id, plan: u.plan, plan_limits: jsonOr(u.plan_limits, null), limits: planLimits(u) });
+  // iyzico'da yenilenen aboneliği varsa uyarı (engellemez; abonelik dönem sonunda/webhook'ta planı yeniden yazabilir)
+  const uyari = c.site === SMC_APP && await aktifAbonelikVar(env, id);
+  return ok(c, { user_id: id, plan: u.plan, plan_limits: jsonOr(u.plan_limits, null), limits: planLimits(u), ...(uyari && { uyari: "aktif_abonelik" }) });
 });
 
 // 27.11 ek seslendirme hakkı (elle SQL yerine): gövde {n} tam sayı 1..60 (yoksa 6 = bir ek paket, plans.js SES_EK); dışı 400 bad_n.
@@ -2039,6 +2048,7 @@ const smcAdminDelete = adminRoute(async (c, id) => {
   need(!admin, "admin", 400);
   await env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, c.user.id, `user_delete:${id}`)
     .run().catch(e => { if (!noTable(e)) throw e; });
+  if (!(await abonelikIptalHesap(env, id))) throw new Bad("abonelik_iptal_edilemedi", 409);
   await purgeUser(env, c.site, target);
   return ok(c, { id });
 });
