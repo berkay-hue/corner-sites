@@ -24,75 +24,75 @@
       copy: "© Brand Corner · Tüm hakları saklıdır.", help: "Yardım: info@saascorner.co", navLabel: "Panel menüsü", groupLabel: "Corner Group şirketleri",
       hello: "Merhaba {n}",
       skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", expand: "Menüyü genişlet", openMenu: "Menüyü aç", shortcut: " · Kısayol: [", gWork: "Çalışma alanı", gAcct: "Hesap", iz: "Konum", nNew: "{n} bekleyen",
-      trialLeft: "Deneme sürenin bitmesine {n} gün kaldı.", trialLast: "Deneme süren bugün bitiyor.", trialPlans: "Planları gör", trialOver: "Deneme süren bitti. Devam etmek için bir plan seç.", planPick: "Plan seç",
-      eOffT: "Çevrimdışısın", eOffD: "İnternet bağlantın gelince tekrar dene.", eNetT: "Bağlantı kurulamadı", eLoadT: "Bu bölüm yüklenemedi", cfUndo: "Bu işlem geri alınamaz.",
+      trialLeft: "Deneme sürenizin bitmesine {n} gün kaldı.", trialLast: "Deneme süreniz bugün bitiyor.", trialPlans: "Planları gör", trialOver: "Deneme süreniz bitti. Devam etmek için bir plan seçin.", planPick: "Plan seç",
+      eOffT: "Çevrimdışısınız", eOffD: "İnternet bağlantınız gelince tekrar deneyin.", eNetT: "Bağlantı kurulamadı", eLoadT: "Bu bölüm yüklenemedi", cfUndo: "Bu işlem geri alınamaz.",
       socSureD: "Bu hesabın ölçüm geçmişi ve içe aktarılan gönderileri silinir.", pDelD: "Gönderi ve ölçümleri bu cihazdan kaldırılır.",
       lead_brand: "Kampanyalarınızı yönetin, uygun influencer'ları bulun ve başvuruları değerlendirin.",
       lead_agency: "Müşterileriniz için kampanyaları tek yerden yönetin, influencer bulun ve başvuruları değerlendirin.",
       lead_influencer: "Size uygun kampanyaları bulun, başvurularınızı ve davetlerinizi takip edin.",
       role_brand: "Marka", role_agency: "Ajans", role_influencer: "Influencer",
       nOverview: "Genel bakış", nCampaigns: "Kampanyalar", nDiscover: "Influencer keşfi", nProfile: "Profil", nOpps: "Fırsatlar", nApps: "Başvurularım",
-      nPosts: "Gönderiler", postsLead: "Paylaşımlarının beğeni, yorum, izlenme ve erişimini tek yerde izle.",
-      nAudience: "Kitle", audLead: "Takipçi ve izleyicilerinin yaş, cinsiyet ve ülke dağılımı: hesap geneli ve gönderi başına.",
+      nPosts: "Gönderiler", postsLead: "Paylaşımlarınızın beğeni, yorum, izlenme ve erişimini tek yerde izleyin.",
+      nAudience: "Kitle", audLead: "Takipçi ve izleyicilerinizin yaş, cinsiyet ve ülke dağılımı: hesap geneli ve gönderi başına.",
       pvGrid: "Izgara", pvList: "Liste", pvView: "Görünüm", pRange: "Tarih", pRAll: "Tümü", pR7: "Son 7 gün", pR30: "Son 30 gün", pR90: "Son 90 gün", pR180: "Son 180 gün", pR365: "Son 365 gün",
       pType: "Tür", pTAll: "Tüm türler", pt_photo: "Fotoğraf", pt_video: "Video", pt_reel: "Reels / kısa video", pt_carousel: "Kaydırmalı", pt_story: "Hikâye",
       pPlat: "Platform", pPAll: "Tüm platformlar", pCount: "{n} gönderi", pNone: "Bu filtrelerle gönderi yok.", pClear: "Filtreleri temizle",
       pPrev: "Önceki", pNext: "Sonraki", pPage: "Sayfa {n}", pPager: "Sayfalar",
       mLikes: "Beğeni", mComments: "Yorum", mViews: "İzlenme", mEr: "Etkileşim oranı", pErNote: "Etkileşim oranı = (beğeni + yorum) ÷ erişim; erişim yoksa izlenme kullanılır.",
-      pSampleNote: "Henüz gönderi eklemedin. Aşağıdakiler gerçek değil, ekranın nasıl görüneceğini gösteren örnek verilerdir.",
+      pSampleNote: "Henüz gönderi eklemediniz. Aşağıdakiler gerçek değil, ekranın nasıl görüneceğini gösteren örnek verilerdir.",
       pLocal: "Elle girdiğiniz gönderiler şimdilik yalnız bu cihazda, bu tarayıcıda saklanır.",
       pSrv: "Gönderileriniz hesabınızda saklanır; her cihazdan görebilirsiniz.", pSrvNoDel: "Hesaptaki gönderiyi silme henüz yok.",
-      pMove: "Sunucuya aktar", pMoveHint: "{n} gönderi yalnız bu cihazda duruyor. Bir kez hesabına aktarabilirsin.", pMoved: "{n} gönderi hesabına aktarıldı.",
+      pMove: "Sunucuya aktar", pMoveHint: "{n} gönderi yalnız bu cihazda duruyor. Bir kez hesabınıza aktarabilirsiniz.", pMoved: "{n} gönderi hesabınıza aktarıldı.",
       pAdd: "Gönderi ekle", pUrl: "Gönderi bağlantısı", pUrlHint: "Instagram, TikTok, YouTube ya da LinkedIn gönderisinin tam adresi (https://…).",
       pDate: "Paylaşım tarihi", pCaption: "Açıklama", pThumb: "Küçük resim adresi (isteğe bağlı)", pThumbHint: "Yalnız https:// ile başlayan bir resim adresi.",
-      pSave: "Kaydet", pSaved: "Gönderi eklendi.", pBadUrl: "Geçerli bir https:// gönderi bağlantısı gir.", pBadDate: "Geçerli bir tarih seç.", pBadNum: "Sayılar 0 ya da daha büyük tam sayı olmalı.", pDup: "Bu bağlantı zaten ekli.",
+      pSave: "Kaydet", pSaved: "Gönderi eklendi.", pBadUrl: "Geçerli bir https:// gönderi bağlantısı girin.", pBadDate: "Geçerli bir tarih seçin.", pBadNum: "Sayılar 0 ya da daha büyük tam sayı olmalı.", pDup: "Bu bağlantı zaten ekli.",
       pCsv: "CSV içe aktar", pCsvHint: "Sütunlar: url, date, type, likes, comments, views, reach, caption. İlk satır başlık olabilir; ayraç virgül ya da noktalı virgül. LinkedIn'in Shares.csv dosyası da olduğu gibi yüklenebilir.", pCsvFile: "CSV dosyası",
       pCsvGo: "İçe aktar", pCsvUpd: "{n} gönderiye yeni ölçüm eklendi.", pDataH: "Veri ekle", pCsvDone: "{n} gönderi eklendi.", pCsvSkip: "{n} satır atlandı (satır {r}).", pCsvEmpty: "Dosyada içe aktarılacak satır yok.", pCsvBig: "En fazla 500 satır içe aktarılabilir.", pCsvRead: "Dosya okunamadı.",
       pFull: "Bu cihazda yer kalmadı; gönderi kaydedilemedi.",
       pBack: "Gönderilere dön", pOpen: "Gönderiyi aç", pNotFound: "Bu gönderi bulunamadı.", pTimeline: "Zaman çizelgesi", pTlNone: "Zaman çizelgesi için en az iki ölçüm gerekir.",
       pSnap: "Ölçüm ekle", pSnapAt: "Ölçüm tarihi", pSnapOk: "Ölçüm eklendi.", pDel: "Gönderiyi sil", pDelQ: "Bu gönderi bu cihazdan silinsin mi?", pDeleted: "Gönderi silindi.",
-      pSampleRO: "Örnek gönderiler düzenlenemez; kendi gönderini ekleyince örnekler kalkar.",
+      pSampleRO: "Örnek gönderiler düzenlenemez; kendi gönderinizi ekleyince örnekler kalkar.",
       pConn: "Otomatik bağlantılar", pConnOff: "Otomatik ölçüm çekme henüz açık değil. O zamana kadar gönderilerinizi elle ya da CSV ile ekleyebilirsiniz.",
-      pConnSync: "Hesap bağlı; gönderilerin her gün otomatik çekilir.", pConnOk: "Bağlı", pConnHow: "Bağladığında gönderilerin buraya kendiliğinden gelir.", pConnGo: "Bağla",
-      psPosts: "Gönderi", psReach: "Toplam erişim", psPer: "Gönderi başına {n}", psEr: "Ortalama etkileşim oranı", psEng: "{n} beğeni ve yorum", psTop: "En çok erişen", psFirst: "İlk gönderini ekle",
-      pLiNote: "LinkedIn bağlantısı takipçi sayını ve tüm gönderilerinin toplamlarını getirir. Yönettiğin şirket sayfalarının (en çok 2) gönderileri istatistikleriyle her gün kendiliğinden aktarılır. Kişisel gönderilerini LinkedIn'in veri arşivindeki Shares.csv dosyasıyla toplu ekle (LinkedIn > Ayarlar > Veri gizliliği > Verilerinin bir kopyasını al) ya da bağlantısını ölçüm girmeden tek tek ekle; bağlı hesap gösterim, erişim, tepki ve yorumunu her gün birkaç gönderi için çeker.",
-      pOlder: "Daha eskileri getir", pOlderNote: "Otomatik senkron her hesaptan en yeni gönderileri alır: Instagram ve YouTube'da 200, TikTok'ta 100. Daha eskilerini görmek için \"Daha eskileri getir\"e bas; her basışta 200 gönderi daha gelir, hesabında toplam en çok 1000 gönderi tutulur.",
-      pOlderAdded: "{n} eski gönderi eklendi.", pOlderMore: "Daha eskileri için yeniden bas.", pOlderEnd: "Bu hesabın tüm gönderileri geldi.", pOlderNone: "Bu hesapta getirilecek daha eski gönderi yok.",
-      pOlderFull: "Gönderi sınırına (1000) ulaştın; daha fazla gönderi eklenemez.", pOlderBusy: "Bu hesap şu an güncelleniyor; birkaç dakika sonra yeniden dene.",
-      pOlderRate: "Bir saatte en çok 10 kez getirebilirsin; biraz sonra yeniden dene.", pOlderProv: "Platform şu an yanıt vermedi; biraz sonra yeniden dene.", pOlderConn: "Hesap bağlantısı kopmuş; Profil'den yeniden bağla.",
+      pConnSync: "Hesap bağlı; gönderileriniz her gün otomatik çekilir.", pConnOk: "Bağlı", pConnHow: "Bağladığınızda gönderileriniz buraya kendiliğinden gelir.", pConnGo: "Bağla",
+      psPosts: "Gönderi", psReach: "Toplam erişim", psPer: "Gönderi başına {n}", psEr: "Ortalama etkileşim oranı", psEng: "{n} beğeni ve yorum", psTop: "En çok erişen", psFirst: "İlk gönderinizi ekleyin",
+      pLiNote: "LinkedIn bağlantısı takipçi sayınızı ve tüm gönderilerinizin toplamlarını getirir. Yönettiğiniz şirket sayfalarının (en çok 2) gönderileri istatistikleriyle her gün kendiliğinden aktarılır. Kişisel gönderilerinizi LinkedIn'in veri arşivindeki Shares.csv dosyasıyla toplu ekleyin (LinkedIn > Ayarlar > Veri gizliliği > Verilerinin bir kopyasını al) ya da bağlantısını ölçüm girmeden tek tek ekleyin; bağlı hesap gösterim, erişim, tepki ve yorumunu her gün birkaç gönderi için çeker.",
+      pOlder: "Daha eskileri getir", pOlderNote: "Otomatik senkron her hesaptan en yeni gönderileri alır: Instagram ve YouTube'da 200, TikTok'ta 100. Daha eskilerini görmek için \"Daha eskileri getir\"e basın; her basışta 200 gönderi daha gelir, hesabınızda toplam en çok 1000 gönderi tutulur.",
+      pOlderAdded: "{n} eski gönderi eklendi.", pOlderMore: "Daha eskileri için yeniden basın.", pOlderEnd: "Bu hesabın tüm gönderileri geldi.", pOlderNone: "Bu hesapta getirilecek daha eski gönderi yok.",
+      pOlderFull: "Gönderi sınırına (1000) ulaştınız; daha fazla gönderi eklenemez.", pOlderBusy: "Bu hesap şu an güncelleniyor; birkaç dakika sonra yeniden deneyin.",
+      pOlderRate: "Bir saatte en çok 10 kez getirebilirsiniz; biraz sonra yeniden deneyin.", pOlderProv: "Platform şu an yanıt vermedi; biraz sonra yeniden deneyin.", pOlderConn: "Hesap bağlantısı kopmuş; Profil'den yeniden bağlayın.",
       pNoCap: "Açıklama yok",
       sCampaigns: "Kampanya", sOpen: "Açık kampanya", sPending: "Bekleyen başvuru", sApproved: "Onaylanan içerik",
-      sReview: "Onay bekleyen içerik", sWork: "Aktif iş", sDone: "Tamamlanan", subNear: "En yakını: {n}", subTop: "En çok: {n}", subNext: "Sıradaki: {n}", ocTitle: "Açık kampanyalar", ocAll: "Tümü", ocEmpty: "Açık kampanyan yok.", dLeft: "{n} gün kaldı", dLast: "Bugün son gün", dGone: "Süresi doldu",
+      sReview: "Onay bekleyen içerik", sWork: "Aktif iş", sDone: "Tamamlanan", subNear: "En yakını: {n}", subTop: "En çok: {n}", subNext: "Sıradaki: {n}", ocTitle: "Açık kampanyalar", ocAll: "Tümü", ocEmpty: "Açık kampanyanız yok.", dLeft: "{n} gün kaldı", dLast: "Bugün son gün", dGone: "Süresi doldu",
       stPend: "Yeni başvurular", stInv: "Davet edilenler", stWork: "Çalışılıyor", stRev: "İçerik onayı",
       forYou: "Size uygun influencerlar", forYouGo: "Keşfet", forYouEmpty: "Henüz listelenen influencer yok.",
       oppsFor: "Size uygun fırsatlar", oppsAll: "Tümü", oppsEmpty: "Şu an size uygun yeni fırsat yok.",
-      dailyT: "Bugün kalan başvuru hakkın", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.",
-      ntTitle: "E-posta bildirimleri", nApp: "Yeni başvuru", nAppD: "Kampanyana biri başvurduğunda", nSub: "İçerik gönderildi", nSubD: "Onay bekleyen içerik geldiğinde", nWeek: "Haftalık özet", nWeekD: "Pazartesi sabahı tek e-posta",
-      nInv: "Yeni davet", nInvD: "Bir marka sizi davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihlerin kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
+      dailyT: "Bugün kalan başvuru hakkınız", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.",
+      ntTitle: "E-posta bildirimleri", nApp: "Yeni başvuru", nAppD: "Kampanyanıza biri başvurduğunda", nSub: "İçerik gönderildi", nSubD: "Onay bekleyen içerik geldiğinde", nWeek: "Haftalık özet", nWeekD: "Pazartesi sabahı tek e-posta",
+      nInv: "Yeni davet", nInvD: "Bir marka sizi davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihleriniz kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
       sOpps: "Açık fırsat", sInvites: "Bekleyen davet", sActive: "Süren iş",
       doProfile: "Profilinizi tamamlayın", doNew: "Yeni kampanya oluşturun",
-      waiting: "Sizi bekleyenler", waitEmpty: "Şu an sizi bekleyen bir iş yok.", inNew: "{n} yeni başvuru", inSub: "{n} içerik onay bekliyor", inDue: "Son tarih yaklaşıyor: {n}",
+      waiting: "Sizi bekleyenler", waitEmpty: "Şu an sizi bekleyen bir iş yok.", waitAll: "Tümünü göster ({n})", inNew: "{n} yeni başvuru", inSub: "{n} içerik onay bekliyor", inDue: "Son tarih yaklaşıyor: {n}",
       inInvite: "{n} sizi davet etti", inRev: "Revizyon istendi", inAcc: "İçerik bağlantınızı gönderin", inProf: "%{n} tamamlandı", review: "İncele", openIt: "Aç",
       profCard: "Profil", profDone: "Tamamlanma", editProf: "Profili düzenle",
-      kvTitle: "Verilerin", kvLead: "Hesabına ait verilerin bir kopyasını JSON dosyası olarak indir (KVKK md. 11).", kvBtn: "Verilerimi indir", kvDone: "Dosya indirildi.", kvSampleNote: "Sunucu dışa aktarımı açılana kadar dosya yalnız bu cihazdaki bilgileri içerir.", kvDelTitle: "Hesap ve veri silme", kvDelLead: "Hesabını ve verilerini sildirmek için bize yaz.", kvDelBtn: "Silme talebi gönder", kvDelSubj: "Brand Corner hesap ve veri silme talebi",
-      nNotif: "Bildirimler", nfLead: "Başvurular, davetler ve içerik onayları burada toplanır.", nfUnread: "{n} okunmamış", nfAllRead: "Hepsi okundu.", nfMarkAll: "Tümünü okundu say", nfNone: "Yeni başvurular, davetler ve içerik onayları burada görünür.", nfNew: "Yeni", nfSampleNote: "Bildirim servisi açılınca gerçek bildirimlerin burada görünür.", nfSApply: "Yaz koleksiyonu kampanyana yeni bir başvuru geldi.", nfSContent: "Bir influencer onayın için içerik gönderdi.", nfSView: "Kampanya özetin 3 influencer tarafından görüntülendi.", nfSInvite: "Bir marka sizi kampanyasına davet etti.", nfSAccepted: "Başvurun kabul edildi.", nfSMetrics: "Gönderi ölçümlerini güncelleme zamanı.",
-      nSettings: "Ayarlar", setLead: "Hesabını ve panelin görünümünü yönet.", setAcct: "Hesap", setName: "Ad soyad", setEmail: "E-posta", setEmailHint: "E-postanı değiştirmek için info@saascorner.co adresine yaz.", setPw: "Şifre", setPwHint: "Yeni şifre belirleme bağlantısını e-postana göndeririz.", setPwBtn: "Sıfırlama bağlantısı gönder", setPwSent: "Bağlantı gönderildi. Gelen kutunu kontrol et.", setLook: "Görünüm", setLang: "Dil", setTheme: "Tema", thSys: "Sistem", thLight: "Açık", thDark: "Koyu", setOutLead: "Bu cihazda panelden çıkış yap.",
+      kvTitle: "Verileriniz", kvLead: "Hesabınıza ait verilerin bir kopyasını JSON dosyası olarak indirin (KVKK md. 11).", kvBtn: "Verilerimi indir", kvDone: "Dosya indirildi.", kvSampleNote: "Sunucu dışa aktarımı açılana kadar dosya yalnız bu cihazdaki bilgileri içerir.", kvDelTitle: "Hesap ve veri silme", kvDelLead: "Hesabınızı ve verilerinizi sildirmek için bize yazın.", kvDelBtn: "Silme talebi gönder", kvDelSubj: "Brand Corner hesap ve veri silme talebi",
+      nNotif: "Bildirimler", nfLead: "Başvurular, davetler ve içerik onayları burada toplanır.", nfUnread: "{n} okunmamış", nfAllRead: "Hepsi okundu.", nfMarkAll: "Tümünü okundu say", nfNone: "Yeni başvurular, davetler ve içerik onayları burada görünür.", nfNew: "Yeni", nfSampleNote: "Bildirim servisi açılınca gerçek bildirimleriniz burada görünür.", nfSApply: "Yaz koleksiyonu kampanyanıza yeni bir başvuru geldi.", nfSContent: "Bir influencer onayınız için içerik gönderdi.", nfSView: "Kampanya özetiniz 3 influencer tarafından görüntülendi.", nfSInvite: "Bir marka sizi kampanyasına davet etti.", nfSAccepted: "Başvurunuz kabul edildi.", nfSMetrics: "Gönderi ölçümlerinizi güncelleme zamanı.",
+      nSettings: "Ayarlar", setLead: "Hesabınızı ve panelin görünümünü yönetin.", setAcct: "Hesap", setName: "Ad soyad", setEmail: "E-posta", setEmailHint: "E-postanızı değiştirmek için info@saascorner.co adresine yazın.", setPw: "Şifre", setPwHint: "Yeni şifre belirleme bağlantısını e-postanıza göndeririz.", setPwBtn: "Sıfırlama bağlantısı gönder", setPwSent: "Bağlantı gönderildi. Gelen kutunuzu kontrol edin.", setLook: "Görünüm", setLang: "Dil", setTheme: "Tema", thSys: "Sistem", thLight: "Açık", thDark: "Koyu", setOutLead: "Bu cihazda panelden çıkış yapın.",
       ckCompany: "Şirket adı", ckIndustry: "Sektör", ckCity: "Şehir", ckWebsite: "Web sitesi", ckBio: "Hakkında (en az 40 karakter)", ckClients: "Müşteri sayısı",
       ckNiches: "İlgi alanları", ckPlatform: "Takipçi sayısıyla en az bir platform", ckListed: "Markalara görünür profil",
-      socTitle: "Sosyal hesaplar", socLead: "Hesabını resmî bağlantıyla bağla; takipçi ve etkileşim verileri markalara doğrulanmış olarak görünür.",
+      socTitle: "Sosyal hesaplar", socLead: "Hesabınızı resmî bağlantıyla bağlayın; takipçi ve etkileşim verileri markalara doğrulanmış olarak görünür.",
       socConnect: "Bağla", socCut: "Bağlantıyı kes", socSure: "{n} bağlantısı kesilsin mi?",
-      socAvail: "Bağlı değil", socOn: "Bağlı", socOnAs: "Bağlı: {n}", socErr: "Son eşitleme başarısız; yeniden bağlamayı dene.",
-      socNotConf: "Bu platform için bağlantı henüz yapılandırılmadı.", socNotConfS: "Yapılandırılmadı", socErrS: "Hata", socNoApi: "API yok", socReconnect: "Yeniden bağla", socAwait: "Metrik onayı bekleniyor", socSoonOwn: "Marka ve ajans hesaplarında sosyal hesap bağlama şu an açık değil. Kampanyalarınızı ve başvuruları panelden yönetebilirsiniz.", socLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", socLiName: "LinkedIn (kişisel profil)", socLiNote: "Kendi LinkedIn profilin ve yönettiğin şirket sayfaları bağlanır.", socLiOrgPage: "Şirket sayfası", socLiOrgFol: "{n} takipçi", socLiOrgPosts: "{n} gönderi aktarıldı", socLiOrgErr: "Şirket sayfası gönderileri için LinkedIn'i yeniden bağla.", socLiOrgFail: "Şirket sayfası gönderileri bu eşitlemede alınamadı; bir sonrakinde yeniden denenir.", socLiRevoke: "LinkedIn tarafındaki izni LinkedIn ayarlarından kaldırabilirsin.", socLiGo: "LinkedIn ayarları", socErrOff: "Son eşitleme başarısız; bağlama açılınca yeniden bağlanabilir.", setSocLead: "Hesap bağlantıları profil sayfasında.", setSocGo: "Profil › Sosyal hesaplar", socOff: "Hesap bağlama şu an kapalı.", onbTitle: "Hoş geldin! Hesaplarını bağla", onbLead: "Sosyal hesaplarını resmî bağlantıyla bağla; takipçi ve etkileşim verilerin markalara doğrulanmış olarak görünür.", onbLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", onbHint: "İstediğin zaman Profil › Sosyal hesaplar bölümünden de bağlayabilirsin.", onbSkip: "Şimdilik geç", socOffRow: "Bağlama yakında açılacak",
+      socAvail: "Bağlı değil", socOn: "Bağlı", socOnAs: "Bağlı: {n}", socErr: "Son eşitleme başarısız; yeniden bağlamayı deneyin.",
+      socNotConf: "Bu platform için bağlantı henüz yapılandırılmadı.", socNotConfS: "Yapılandırılmadı", socErrS: "Hata", socNoApi: "API yok", socReconnect: "Yeniden bağla", socAwait: "Metrik onayı bekleniyor", socSoonOwn: "Marka ve ajans hesaplarında sosyal hesap bağlama şu an açık değil. Kampanyalarınızı ve başvuruları panelden yönetebilirsiniz.", socLeadOwn: "Kurumsal sosyal hesaplarınızı resmî bağlantıyla bağlayın.", socLiName: "LinkedIn (kişisel profil)", socLiNote: "Kendi LinkedIn profiliniz ve yönettiğiniz şirket sayfaları bağlanır.", socLiOrgPage: "Şirket sayfası", socLiOrgFol: "{n} takipçi", socLiOrgPosts: "{n} gönderi aktarıldı", socLiOrgErr: "Şirket sayfası gönderileri için LinkedIn'i yeniden bağlayın.", socLiOrgFail: "Şirket sayfası gönderileri bu eşitlemede alınamadı; bir sonrakinde yeniden denenir.", socLiRevoke: "LinkedIn tarafındaki izni LinkedIn ayarlarından kaldırabilirsiniz.", socLiGo: "LinkedIn ayarları", socErrOff: "Son eşitleme başarısız; bağlama açılınca yeniden bağlanabilir.", setSocLead: "Hesap bağlantıları profil sayfasında.", setSocGo: "Profil › Sosyal hesaplar", socOff: "Hesap bağlama şu an kapalı.", onbTitle: "Hoş geldiniz! Hesaplarınızı bağlayın", onbLead: "Sosyal hesaplarınızı resmî bağlantıyla bağlayın; takipçi ve etkileşim verileriniz markalara doğrulanmış olarak görünür.", onbLeadOwn: "Kurumsal sosyal hesaplarınızı resmî bağlantıyla bağlayın.", onbHint: "İstediğiniz zaman Profil › Sosyal hesaplar bölümünden de bağlayabilirsiniz.", onbSkip: "Şimdilik geç", socOffRow: "Bağlama yakında açılacak",
       socSample: "örnek", socSampleNote: "Ölçüm bağlantısı henüz açık değil. Aşağıdaki sayılar gerçek değil, yalnızca nasıl görüneceğini gösteren örnek verilerdir.",
-      socSampleNone: "Profiline Instagram, TikTok ya da YouTube eklersen örnek ölçümleri burada görürsün.",
+      socSampleNone: "Profilinize Instagram, TikTok ya da YouTube eklerseniz örnek ölçümleri burada görürsünüz.",
       socFol: "Takipçi", socViews: "Ort. izlenme", socLikes: "Ort. beğeni", socComm: "Ort. yorum", socImp: "Toplam gösterim", socReach: "Erişilen üye", socReact: "Toplam tepki", socCommT: "Toplam yorum", socShare: "Toplam paylaşım", socSave: "Kaydetme", socSend: "Mesajla gönderme", socClick: "Bağlantı tıklaması", socFollowC: "İçerikten takipçi", socProfC: "İçerikten profil ziyareti", socNoPosts: "Henüz paylaşım yok",
-      socDone: "{n} hesabın bağlandı.", socCutOk: "{n} bağlantısı kesildi.", socDenied: "Bağlantı izni verilmedi; istersen yeniden deneyebilirsin.",
-      socTaken: "Bu hesap başka bir Brand Corner hesabına bağlı. Önce oradan bağlantıyı kes.", socTicket: "Bağlantı süresi doldu ya da geçersiz; yeniden \"Bağla\"ya bas.",
-      socForbidden: "Bu hesap için bağlantı kullanılamıyor.", socProvider: "Platform şu an yanıt vermedi; biraz sonra yeniden dene.", socOwner: "Bu bağlantı başka bir hesaptan başlatıldı, yeniden Bağla'ya bas.",
+      socDone: "{n} hesabınız bağlandı.", socCutOk: "{n} bağlantısı kesildi.", socDenied: "Bağlantı izni verilmedi; isterseniz yeniden deneyebilirsiniz.",
+      socTaken: "Bu hesap başka bir Brand Corner hesabına bağlı. Önce oradan bağlantıyı kesin.", socTicket: "Bağlantı süresi doldu ya da geçersiz; yeniden \"Bağla\"ya basın.",
+      socForbidden: "Bu hesap için bağlantı kullanılamıyor.", socProvider: "Platform şu an yanıt vermedi; biraz sonra yeniden deneyin.", socOwner: "Bu bağlantı başka bir hesaptan başlatıldı, yeniden Bağla'ya basın.",
       perf: "Performans", mReach: "Erişim", mEng: "Etkileşim", mSpend: "Harcama", mEarn: "Kazanç", noData: "Veri yok", perfNote: "Bu ölçümler içerik bağlantıları ve ödemeler kaydedildikçe dolacak.", perfWin: "Son 30 gün", perfPosts: "Gönderi", mReachV: "Erişim / izlenme", perfTop: "En çok erişen veya izlenen gönderiler", perfAll: "Tüm gönderiler", perfNone: "Son 30 günde gönderi yok.", perfLast: "Son {n} gönderi", perfSampleNote: "Henüz gönderi eklemediniz; bu özet örnek veridir.",
       acctMenu: "Hesap menüsü", tabsLabel: "Panel sekmeleri",
       kTrig: "Ara veya git", kPh: "Sayfa, kampanya ara…", kPhOwn: "Sayfa, kampanya, influencer ara…", kLabel: "Komut paleti", kGo: "Git", kAct: "İşlemler", kPeople: "Influencer'lar",
-      kNone: "Sonuç yok. Başka bir kelime dene.", kHintNav: "gezin", kHintOpen: "aç", kHintClose: "kapat", kDark: "Koyu temaya geç", kLight: "Açık temaya geç",
+      kNone: "Sonuç yok. Başka bir kelime deneyin.", kHintNav: "gezin", kHintOpen: "aç", kHintClose: "kapat", kDark: "Koyu temaya geç", kLight: "Açık temaya geç",
       kLang: "Dil: English'e geç", kHelp: "Yardım iste (e-posta)", kCount: "{n} sonuç",
       campLead: "Açık kampanyalarınız influencer'ların Fırsatlar listesinde görünür.",
       oppLead: "Markaların açık kampanyaları. Uyum puanı ilgi alanlarınıza ve platformlarınıza göre hesaplanır.",
@@ -113,9 +113,9 @@
       tagsMax: "En fazla 5 niş girebilirsiniz.",
       fCompanyN: "Şirket adı", fAgencyN: "Ajans adı", fNichesT: "Nişler (en fazla 5)", nichesHint: "Eşleşme puanı nişlere göre hesaplanır.",
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
-      fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığın markalar profilinde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
-      ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartın", pvSoon: "Influencerlar şimdilik yalnız görünen adını görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
-      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım",
+      fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığınız markalar profilinizde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
+      ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartınız", pvSoon: "Influencerlar şimdilik yalnız görünen adınızı görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
+      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
       appsTitle: "Başvurular ve davetler ({n})",
@@ -156,17 +156,17 @@
       discLead: "Profil kartlarını inceleyip doğrudan davet edin.", discQ: "Ara", discQPh: "İsim veya şehir", allNiches: "Tüm ilgi alanları",
       fMinFol: "Takipçi", anyMin: "Her takipçi sayısı", fCity: "Şehir", allCities: "Tüm şehirler", dSort: "Sıralama", fMore: "Filtreler", sortRec: "Önerilen", sortFol: "Takipçi (çoktan aza)", sortName: "Ada göre (A–Z)", fReset: "Filtreleri temizle", discCount: "{n} influencer", discCount1: "1 influencer", discCap: "En yeni 100 profil yüklendi; filtreler yalnızca bu profiller içinde çalışır.", discCap50: "En uygun 50 profil gösteriliyor.", discMatch: "İlgi alanlarınıza göre en uygun profiller.", discMatchC: "Seçili kampanyaya en uygun profiller.", discNoNiche: "Profilinize ilgi alanı eklerseniz size en uygun profilleri öne çıkarırız.", discNoNicheC: "Bu kampanyada ilgi alanı yok; tüm profiller gösteriliyor.", discNoMatch: "Ortak ilgi alanı olan profil yok; tüm profiller gösteriliyor.", discMatchErr: "Eşleşmeler yüklenemedi; tüm profiller gösteriliyor.", viewProf: "Profili gör", inviteFor: "{n} için davet ediyorsunuz.",
       clearFor: "Temizle", drClose: "Kapat", drNoPlat: "Platform eklenmemiş.", crFull: "Tam profil ve son gönderiler", crBack: "← Keşfet", crNone: "Bu influencer bulunamadı ya da artık listelenmiyor.", crAccounts: "Hesap ölçümleri", crPosts: "Son gönderiler", crSampleBadge: "Örnek veri", crSampleNote: "Gönderi bağlantısı henüz açık değil; aşağıdakiler örnek gönderilerdir. Kampanyaya eklemeler yalnız bu tarayıcıda tutulur.", crTarget: "Kampanya", crAdd: "Kampanyaya ekle", crRemove: "Kampanyadan çıkar", crAdded: "Gönderi kampanyaya eklendi.", crRemoved: "Gönderi kampanyadan çıkarıldı.", crVerified: "doğrulandı", crOpenPost: "Gönderiyi aç", crNoPosts: "Henüz gönderi yok.", drHist: "Sizinle geçmiş", drHistNone: "Henüz birlikte çalışmadınız.",
-      audTitle: "Kitle dağılımı", aud_followers: "Takipçiler", aud_engaged: "Bu ay etkileşenler", aud_viewers: "İzleyiciler (son 90 gün)", aud_viewers_all: "İzleyiciler (kanalın açıldığı günden bu yana)", aud_age: "Yaş", aud_gender: "Cinsiyet", aud_country: "Ülke", aud_city: "Şehir", audCountryViews: "Ülke (izlenme payı)", audF: "Kadın", audM: "Erkek", audU: "Belirtilmemiş", audYtNote: "Yaş ve cinsiyet yalnız oturum açmış izleyicilerden.", audIgMin: "Kitle dağılımı henüz yok. Instagram bu veriyi 100 ve üzeri takipçili hesaplara verir; bir sonraki eşitlemede güncellenir.", audYtWait: "Kitle dağılımı henüz yok. Bağlantın kitle iznini içermiyorsa YouTube'u bir kez \"Yeniden bağla\" ile bağla; ölçümlerin silinmez. Az izlenen kanallarda YouTube bu veriyi vermez.", audNone: "Bu platform kitle dağılımı (yaş, cinsiyet, ülke) vermiyor.", audNoneYet: "Kitle dağılımı henüz yok.",
+      audTitle: "Kitle dağılımı", aud_followers: "Takipçiler", aud_engaged: "Bu ay etkileşenler", aud_viewers: "İzleyiciler (son 90 gün)", aud_viewers_all: "İzleyiciler (kanalın açıldığı günden bu yana)", aud_age: "Yaş", aud_gender: "Cinsiyet", aud_country: "Ülke", aud_city: "Şehir", audCountryViews: "Ülke (izlenme payı)", audF: "Kadın", audM: "Erkek", audU: "Belirtilmemiş", audYtNote: "Yaş ve cinsiyet yalnız oturum açmış izleyicilerden.", audIgMin: "Kitle dağılımı henüz yok. Instagram bu veriyi 100 ve üzeri takipçili hesaplara verir; bir sonraki eşitlemede güncellenir.", audYtWait: "Kitle dağılımı henüz yok. Bağlantınız kitle iznini içermiyorsa YouTube'u bir kez \"Yeniden bağla\" ile bağlayın; ölçümleriniz silinmez. Az izlenen kanallarda YouTube bu veriyi vermez.", audNone: "Bu platform kitle dağılımı (yaş, cinsiyet, ülke) vermiyor.", audNoneYet: "Kitle dağılımı henüz yok.",
       aud_industry: "Sektör", aud_seniority: "Kıdem", aud_function: "İş fonksiyonu", aud_size: "Şirket büyüklüğü (çalışan)", audAgeGrp: "Yaş grubu", audYoung: "Genç (13–24)", audAdult: "Yetişkin (25–44)", audMature: "Olgun (45+)", audLeanEq: "Dengeli", audLeanF: "Kadın ağırlıklı", audLeanM: "Erkek ağırlıklı", audTopAge: "en büyük dilim {n}", audTopCity: "en çok {n}", audLiNone: "LinkedIn kişisel profilde yalnız takipçi sayısını veriyor. Sektör, kıdem, iş fonksiyonu ve şirket büyüklüğü dağılımı yalnız LinkedIn şirket sayfası takipçilerinde var.", audProNote: "Sektör, kıdem ve şirket büyüklüğünü Instagram ve YouTube vermiyor; bu dağılım yalnız LinkedIn şirket sayfası takipçilerinde var.",
       audTotH: "Hesap geneli", audColPost: "Gönderi", audShowTable: "Tablo olarak gör", audShowChart: "Grafik olarak gör", audOther: "Diğer", audColShare: "Pay",
-      audNoAcc: "Kitle dağılımı veren bağlı hesabın yok. Instagram ya da YouTube'u Profil'den bağla. Yeni bağladıysan kitle ilk eşitlemeden sonra burada görünür.",
+      audNoAcc: "Kitle dağılımı veren bağlı hesabınız yok. Instagram ya da YouTube'u Profil'den bağlayın. Yeni bağladıysanız kitle ilk eşitlemeden sonra burada görünür.",
      
      
       pAudH: "Bu gönderinin kitlesi", audPostViewers: "Bu videonun izleyicileri (yayından bu yana)",
-      pAudNoPlat: "{n} gönderi başına kitle dağılımı (yaş, cinsiyet, ülke) vermiyor; bunu şimdilik yalnız YouTube videolar için veriyor. Hesabının genel kitlesi Kitle sayfasında.",
+      pAudNoPlat: "{n} gönderi başına kitle dağılımı (yaş, cinsiyet, ülke) vermiyor; bunu şimdilik yalnız YouTube videolar için veriyor. Hesabınızın genel kitlesi Kitle sayfasında.",
       pAudYtNone: "YouTube bu video için henüz kitle dağılımı vermedi. Her eşitlemede birkaç video sorulur; az izlenen videolarda YouTube gizlilik eşiği nedeniyle veri paylaşmaz.",
-      pAudSample: "Örnek gönderide kitle dağılımı yok. Hesabını bağladığında YouTube videolarının kitlesi burada görünür.",
-      audGoAll: "Hesabın genel kitlesini gör", audReconHint: "Yeniden bağlamak için Profil'e git",
+      pAudSample: "Örnek gönderide kitle dağılımı yok. Hesabınızı bağladığınızda YouTube videolarınızın kitlesi burada görünür.",
+      audGoAll: "Hesabınızın genel kitlesini görün", audReconHint: "Yeniden bağlamak için Profil'e gidin",
       paYtH: "Bu videonun izleyicileri", paIgH: "Bu gönderinin sayıları (Instagram)", paCalcH: "Hesaplanan", paIgAcc: "Hesabın genel kitlesi (bu gönderiye özel değil)", paYtCh: "Kanal geneli (bu videoya özel değil)",
       paViews: "İzlenme", paMinutes: "İzlenme süresi (dk)", paAvgDur: "Ortalama izleme", paAvgPct: "Ortalama izlenme (%)", paSubs: "Kazanılan abone", paSubH: "Aboneler / abone olmayanlar", paSubY: "Aboneler", paSubN: "Abone olmayanlar",
       paTraffic: "Trafik kaynakları", paDevice: "Cihazlar", paNoRows: "Bu dönemde veri yok.", paSrc: "Kaynak: YouTube Analytics", paSrcIg: "Kaynak: Instagram", paUpd: "güncellendi {n}", paOpenYt: "Videoyu YouTube'da aç", paOpenIg: "Gönderiyi Instagram'da aç",
@@ -182,7 +182,7 @@
       apPostH: "Gönderi başına kitle", apColPlat: "Platform", apColDate: "Tarih", apColNums: "Temel sayılar", apColDemo: "Yaş-cinsiyet", apAvgPct: "Ort. izlenme", apSubShare: "Abone payı",
       apVar: "Var", apLow: "Eşik altı", apUnl: "Liste dışı", apWait: "Bekliyor", apIgNo: "Instagram vermez", apNone: "Henüz YouTube veya Instagram gönderisi yok.", apNote: "Yaş ve cinsiyet gönderi başına yalnız YouTube'da gelir (oturum açmış izleyicilerden, gizlilik eşiğinin üstündeyse); Instagram gönderi başına yaş-cinsiyet vermez. Gönderiyi açınca tüm kitle verisi görünür.", apChTraffic: "Kanal geneli trafik kaynakları (son 90 gün)", apChDevice: "Kanal geneli cihazlar (son 90 gün)",
       pcAud: "Kitle verisi var", pcWait: "Bekliyor", pcWaitT: "Gönderi başına kitle verisi bekleniyor", pdMore: "Devamını göster", pdLess: "Daha az göster", pdOpen: "Orijinal gönderiyi aç",
-      audR_no_scope: "Kitle dağılımı alınamadı: YouTube bağlantısında YouTube Analytics izni yok. \"Yeniden bağla\"ya bas ve Google izin ekranında YouTube Analytics kutusunu da işaretle.",
+      audR_no_scope: "Kitle dağılımı alınamadı: YouTube bağlantısında YouTube Analytics izni yok. \"Yeniden bağla\"ya basın ve Google izin ekranında YouTube Analytics kutusunu da işaretleyin.",
       audR_few: "YouTube bu kanalın kitle dağılımını hem son 90 gün hem kanalın açıldığı günden bu yana boş döndürdü; izleyici sayısı YouTube'un gizlilik eşiğinin altında kalınca böyle olur. İzlenme arttıkça kendiliğinden gelir.",
       audR_few0: "YouTube Analytics bu kanal için henüz hiç izlenme göstermiyor, bu yüzden kitle dağılımı da boş. Yeni videoların izlenmeleri Analytics'e birkaç gün gecikmeyle düşer; bir sonraki eşitlemede yeniden denenecek.",
       audR_error: "YouTube kitle raporu şu an alınamadı; bir sonraki eşitlemede yeniden denenecek.",
@@ -228,7 +228,7 @@
       admRole: "Rol", admJoined: "Kayıt", admLast: "Son oturum", admPosts: "Gönderi", admConns: "Bağlantı",
       admPerm: "Elle düzeltme yetkisi", admPermL: "Elle düzeltme yetkisi: {n}", admOn: "Açık", admOff: "Kapalı", admAdmin: "Yönetici",
       admSee: "Gönderileri", admSeeL: "Gönderileri göster: {n}", admPostsOf: "Gönderiler: {n}", admNoPosts: "Bu kullanıcının gönderisi yok.", admHide: "Kapat",
-      admFix: "Ölçümü düzelt", admFixHint: "Boş bıraktığın alan olduğu gibi kalır.", admSaved: "Kaydedildi.", admChanged: "Değişen alan: {n}.", admNoChange: "Değişen alan yok.", admOneMet: "En az bir sayı gir.",
+      admFix: "Ölçümü düzelt", admFixHint: "Boş bıraktığınız alan olduğu gibi kalır.", admSaved: "Kaydedildi.", admChanged: "Değişen alan: {n}.", admNoChange: "Değişen alan yok.", admOneMet: "En az bir sayı girin.",
       admTime: "Zaman", admWho: "Değiştiren", admWhose: "Gönderi sahibi", admPost: "Gönderi", admDay: "Ölçüm günü", admField: "Alan", admChange: "Eski → yeni", admSrc: "Kaynak",
       src_manual: "Elle", src_import: "CSV", src_admin: "Yönetici", admQ: "E-postada ara", admNone: "Bu filtreye uyan kayıt yok.", admEmpty: "Henüz kayıt yok.", admDeleted: "silindi",
       admUser: "Kullanıcı", admPlat: "Platform", admAcc: "Hesap", admStatus: "Durum", admConnAt: "Bağlandı", admUpd: "Son güncelleme", admNext: "Sıradaki senkron", admErr: "Hata",
@@ -290,7 +290,7 @@
       nInv: "New invite", nInvD: "When a brand invites you", nSt: "Application status", nStD: "On accept, reject, revision", nMatch: "New matching opportunity", nMatchD: "At most one email a day", ntLater: "Your choices are saved; email notifications aren't being sent yet.",
       sOpps: "Open opportunities", sInvites: "Pending invites", sActive: "In progress",
       doProfile: "Complete your profile", doNew: "Create a new campaign",
-      waiting: "Waiting for you", waitEmpty: "Nothing is waiting for you right now.", inNew: "{n} new applications", inSub: "{n} content items awaiting approval", inDue: "Deadline coming up: {n}",
+      waiting: "Waiting for you", waitEmpty: "Nothing is waiting for you right now.", waitAll: "Show all ({n})", inNew: "{n} new applications", inSub: "{n} content items awaiting approval", inDue: "Deadline coming up: {n}",
       inInvite: "{n} invited you", inRev: "Revision requested", inAcc: "Send your content link", inProf: "{n}% complete", review: "Review", openIt: "Open",
       profCard: "Profile", profDone: "Completion", editProf: "Edit profile",
       kvTitle: "Your data", kvLead: "Download a copy of your account data as a JSON file (KVKK art. 11).", kvBtn: "Download my data", kvDone: "File downloaded.", kvSampleNote: "Until server export is live, the file contains only the data on this device.", kvDelTitle: "Account and data deletion", kvDelLead: "To delete your account and data, write to us.", kvDelBtn: "Request deletion", kvDelSubj: "Brand Corner account and data deletion request",
@@ -334,7 +334,7 @@
       nichesPh: "E.g. skincare — press Enter to add", tagsFull: "Limit reached", tagRm: "Remove {n}",
       fClientsT: "Clients (up to 20)", clientsPh: "E.g. brand name — press Enter to add", clientsHint: "Brands you work with appear on your profile.", clientsLater: "Client names will be saved after a server update; the count is saved for now.",
       ckNiches1: "Niches (at least 1)", ckClient1: "At least one client", pvLbl: "Your profile card", pvSoon: "Creators only see your display name for now; the other fields are coming soon.", pvLblC: "How brands see you", pvBio: "Your about text appears here.",
-      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help",
+      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:",
       ni0: "skincare", ni1: "beauty", ni2: "lifestyle", ni3: "technology", ni4: "gaming", ni5: "fashion", ni6: "automotive", ni7: "parenting", ni8: "travel", ni9: "food", ni10: "natural products", ni11: "men's grooming", ni12: "DIY", ni13: "sports", ni14: "sustainability", ni15: "home", ni16: "design",
       close: "Close campaign", reopen: "Reopen campaign", edit: "Edit", iBrief: "Description", iBudget: "Budget", iDeadline: "Deadline", iPlatforms: "Platforms", iCreated: "Created", iNone: "—",
       appsTitle: "Applications and invites ({n})",
@@ -704,8 +704,10 @@
     // Sales kabuğu: iki grup (Çalışma alanı · Hesap). Bildirimler ve Ayarlar avatar menüsünde; menü sade kalır.
     // aria-current yalnız geçerli sayfada; sayaç rozeti görsel (aria-hidden), ekran okuyucu ", 3 bekleyen" duyar. Dar menüde data-ipucu adı gösterir.
     nav.textContent = "";
-    [["gWork", items.filter(function (i) { return i[0] !== "profile" && i[0] !== "admin"; })],
-     ["gAcct", items.filter(function (i) { return i[0] === "profile" || i[0] === "admin"; })]].forEach(function (g) {
+    // Hesap grubu yalnız iki öğeyle (Profil + Yönetim) ayrı başlık alır; tek öğeyse Çalışma alanının sonuna katılır (tek öğeli grup gürültüsü yok).
+    var acct = items.filter(function (i) { return i[0] === "profile" || i[0] === "admin"; });
+    var gruplar = acct.length > 1 ? [["gWork", items.filter(function (i) { return acct.indexOf(i) < 0; })], ["gAcct", acct]] : [["gWork", items]];
+    gruplar.forEach(function (g) {
       if (!g[1].length) return;
       nav.appendChild(el("div", { class: "nav-h", text: t(g[0]) }));
       g[1].forEach(function (i) {
@@ -713,10 +715,12 @@
         nav.appendChild(el("a", { href: "#" + i[0], "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": ad }, [
           el("span", { class: "ni" }, ic(i[2])), el("span", { class: "lb", text: ad }),
           c ? el("span", { class: "cnt", "aria-hidden": "true", text: c > 99 ? "99+" : String(c) }) : null,
-          c ? el("span", { class: "ck-gizli", text: ", " + t("nNew", c) }) : null]));
+          c && i[0] !== tab ? el("span", { class: "ck-gizli", text: ", " + t("nNew", c) }) : null]));
       });
     });
-    var ba = $("barAd"); if (ba) ba.textContent = tabAd(tab);
+    // Üst çubuk h1'i tekrar etmez (Sales kalıbı): Genel bakış dışında köke dönüş bağlantısı, Genel bakışta boş.
+    var ba = $("barAd");
+    if (ba) { ba.textContent = ""; if (tab !== "overview" || alt) ba.appendChild(el("a", { class: "bar-kok", href: "#overview" }, [el("span", { "aria-hidden": "true", text: "‹ " }), document.createTextNode(t("nOverview"))])); }
   }
   // Menüdeki sayılar: sahip için yeni başvuru + onay bekleyen içerik, influencer için davet + süren işler. Hata yok sayılır.
   // app/stats her görünümde bir kez çekilir; söz görünüme argümanla geçer (genel bakış aynı yanıtı kullanır). Eski görünümün yanıtı rozeti ezmez.
@@ -847,6 +851,8 @@
       el(ust ? "h1" : "h2", { class: "ck-durum__baslik", text: h.b }), // ust: sayfanın tek başlığı (açılış hatası)
       el("p", { class: "ck-durum__metin", text: h.m }),
       h.k ? el("p", { class: "ck-durum__kod", text: h.k }) : null,
+      // Kalıcı sorun için çıkış yolu: mevcut destek adresi (footer'daki ile aynı)
+      el("p", { class: "ck-durum__destek" }, [t("eHelp") + " ", el("a", { href: "mailto:info@saascorner.co?subject=Brand%20Corner%20panel", text: "info@saascorner.co" })]),
       retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
     ]);
   }
@@ -952,6 +958,21 @@
   function task(kind, icon, title, sub, href, label) {
     return el("li", null, [el("span", { class: "ic " + kind }, ic(icon)), el("div", { class: "tx" }, [el("b", { text: title }), sub ? el("span", { text: sub }) : null]),
       el("a", { class: "btn sm sec", href: href, text: label })]);
+  }
+  // Sizi bekleyenler: acil olan üstte (son tarih › yeni başvuru › onay › diğer); 5'ten fazlası "Tümünü göster" ile açılır
+  var ONC = { danger: 0, warn: 1, info: 2, accent: 3 };
+  function onc(li) { var k = li.querySelector(".ic"); k = k ? k.className.replace("ic ", "") : ""; return k in ONC ? ONC[k] : 4; }
+  function kisaListe(list) {
+    var LIM = 5;
+    if (list.length <= LIM + 1) return el("ul", { class: "inbox" }, list);
+    var ul = el("ul", { class: "inbox" }, list.slice(0, LIM)), b = el("button", { type: "button", class: "ghost", text: t("waitAll", num(list.length)) });
+    b.onclick = function () {
+      var ek = list.slice(LIM);
+      ek.forEach(function (li) { ul.appendChild(li); });
+      b.parentNode.remove();
+      var a = ek[0].querySelector("a"); if (a) a.focus();
+    };
+    return el("div", null, [ul, el("div", { class: "inbox-alt" }, b)]);
   }
   // Açık kampanyalar: aşama çubuğu. Sahip app/applications'a erişemez; yalnız kampanya sayaçları (pending, submitted) var
   var STAGES = [["pending", "warn", "stPend"], ["submitted", "accent-2", "stRev"]];
@@ -1119,7 +1140,7 @@
       var prof = items[items.length - 1], both = r[0].err && r[1].err, again = function () { render(); };
       var inbox = r[1].err
         ? el("div", null, [both ? null : el("div", { class: "cb" }, failLine(r[1].err, again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
-        : items.length ? el("ul", { class: "inbox" }, items) : none("waitEmpty", "check", null, "ok");
+        : items.length ? kisaListe(items.sort(function (p, q) { return onc(p) - onc(q); })) : none("waitEmpty", "check", null, "ok");
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
         el("div", { class: "ph" }, [
@@ -1256,7 +1277,7 @@
       el("div", { class: "head" }, [el("h3", null, el("a", { href: "#campaign-" + c.id, text: c.title })), c.my_status ? badge(c.my_status) : el("span", { class: "meta", text: t("notApplied") })]),
       el("p", { class: "meta" }, [el("span", { class: "match", text: t("match", c.match) }), el("span", { text: c.owner }), el("span", { text: budget(c) }), stamp(c)]),
       chips(c.niches, c.platforms),
-      c.my_status ? null : el("div", { class: "row-b" }, el("a", { class: "btn sm", href: "#campaign-" + c.id, text: t("viewApply") }))
+      c.my_status ? null : el("div", { class: "row-b" }, el("a", { class: "btn sm sec", href: "#campaign-" + c.id, text: t("viewApply") }))
     ]);
   }
 
@@ -3736,6 +3757,7 @@
     var p = U.profile || {}, r = t("role_" + U.role) + (p.company ? " · " + p.company : ""), ini = initials(U.name);
     $("who").textContent = U.name;
     $("role").textContent = r;
+    if ($("em")) $("em").textContent = U.email || "";
     ["av", "av3"].forEach(function (id) { $(id).textContent = ini; });
   }
   // Onay iletişimi: kit (ck.onayla) yüklenemezse tarayıcı onayına düşer; eylem yine sorulur, sessizce kaybolmaz
@@ -3775,6 +3797,13 @@
     kTrig.replaceChildren(ic("search"), el("span", { class: "pal-bt", text: t("kTrig") }), el("kbd", { class: "kb ck-kbd", "aria-hidden": "true", text: mac ? "⌘K" : "Ctrl K" }));
     kTrig.setAttribute("aria-label", t("kTrig"));
     kTrig.setAttribute("aria-keyshortcuts", mac ? "Meta+K" : "Control+K");
+    // Avatar menüsünde tema seçici (Sales kalıbı): kit ckTema'ya bağlı; dil değişince yeniden kurulur
+    var mt = $("menuTema");
+    if (mt && mt.dataset.dil !== L) {
+      mt.dataset.dil = L;
+      mt.replaceChildren.apply(mt, seg(t("setTheme"), [["acik", t("thLight")], ["koyu", t("thDark")], ["sistem", t("thSys")]], window.ckTema ? window.ckTema.al() : "sistem", null, true));
+      if (window.ck && ck.baslat) ck.baslat(mt);
+    }
     darEtiket();
     if (U) paintWho();
   }
