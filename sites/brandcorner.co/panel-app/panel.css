@@ -255,7 +255,12 @@ footer.bot .seller,footer.bot .pay{flex-basis:100%;margin:0}footer.bot .seller{f
 /* Sizi bekleyenler: 5'ten fazlası katlanır; "Tümünü göster" listenin altında */
 .inbox-alt{padding:var(--ck-s12) var(--ck-s20);border-top:1px solid var(--line)}
 @media(max-width:859.98px){.inbox-alt{padding:var(--ck-s12) var(--ck-s16)}}
-@media(max-width:359.98px){.stats{grid-template-columns:1fr}}
+/* 320 px'te de 2×2 sayı kutuları (tek sütun ilk ekranı dolduruyordu) */
+@media(max-width:359.98px){.stats{gap:var(--ck-s8)}.stats .stat{padding:var(--ck-s8) var(--ck-s12)}}
+/* Yalnız istatistikler düştüğünde uyarı şeridi (kit .ck-uyari--uyari) */
+.stats-bant{align-items:center;flex-wrap:wrap}.stats-bant>.ck-uyari__govde{flex:1 1 10rem}.stats-bant>.ck-btn{flex:none;margin-left:auto}
+/* Açık kampanyalar: kalan gün her genişlikte sağ sütunda (bazen sağda bazen altta olmaz) */
+.oc-h{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}.oc-h>a{justify-self:start;justify-content:flex-start;text-align:start}
 /* Dar ekranda bekleyenler satırı tek satırda kalır: metin sarılır, düğme sağda (alt satıra düşüp satırı ikiye katlamaz) */
 @media(max-width:479.98px){.inbox li{flex-wrap:nowrap}.inbox .tx{flex:1 1 auto;min-width:0}.inbox .btn{margin-left:0;flex:none}}
 /* Aç / İncele düğmeleri aynı genişlikte: sağ kenar hizalı sütun */
