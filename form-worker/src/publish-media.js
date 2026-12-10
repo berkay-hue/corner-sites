@@ -1,5 +1,6 @@
-// Yayın kuyruğu için video barındırma (KV bağlaması MEDYA). Panel videoyu POST /publish/media ile yükler, dönen herkese açık
-// https adresi işin media_url'i olur: Meta (video_url) ve TikTok (bizim sağlayıcımız) oradan çeker.
+// Yayın kuyruğu için video ve görsel barındırma (KV bağlaması MEDYA). Panel videoyu ya da JPEG slaytı POST /publish/media ile
+// yükler, dönen herkese açık https adresi işin media_url'i (karuselde items[i]) olur: Meta (video_url / image_url) ve TikTok
+// (bizim sağlayıcımız, yalnız video) oradan çeker. Görsel yalnız JPEG: IG image_url yalnız JPEG kabul eder (DOĞRULANMALI).
 // MEDYA bağlaması yoksa (KV namespace henüz kurulmadı) yükleme 503 not_ready, liste media_upload:false, GET 404 değil 503.
 // Bayt JS'e kopyalanmaz: istek gövdesi KV'ye, KV akışı yanıta doğrudan akar (ücretsiz planda 10 ms CPU).
 // KV ücretsiz planda günde 1000 yazma: yükleme başına 2 yazma (sayaç + video) → günde en çok ~500 yükleme (tüm kullanıcılar).
@@ -10,8 +11,9 @@ export const MEDIA_TTL = 7 * 86400; // 7 gün: video bu sürede yayınlanmalı (
 // TikTok/Meta işleme süresi). Panel de planlamayı bu sınırla açar (studyo-kurgu-yayin.js).
 export const MEDIA_PLAN_DAYS = MEDIA_TTL / 86400 - 1;
 export const MEDIA_PER_DAY = 20; // kullanıcı başına günlük yükleme
-const TYPES = { "video/mp4": "mp4", "video/webm": "webm" };
-export const MEDIA_KEY = /^[0-9a-f]{64}\.(mp4|webm)$/;
+const TYPES = { "video/mp4": "mp4", "video/webm": "webm", "image/jpeg": "jpg" };
+const EXT_TYPE = { mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg" };
+export const MEDIA_KEY = /^[0-9a-f]{64}\.(mp4|webm|jpg)$/;
 const MEDIA_PATH = /^\/publish\/media\/([^/]+)$/;
 // Worker'ın kendi kökleri: özel alan adı + workers.dev (OAUTH_REDIRECT_BASE). Medya adresi bunlardan biriyse KV'den okunur.
 const API_BASE = "https://api.socialmediacorner.co";
@@ -79,7 +81,7 @@ export async function mediaGet(req, url, env) {
     try { r?.value?.cancel?.().catch(() => {}); } catch { /* akış yok */ }
     return plain(404, "not_found");
   }
-  const type = TYPES[r.metadata.type] ? r.metadata.type : key.endsWith(".webm") ? "video/webm" : "video/mp4";
+  const type = TYPES[r.metadata.type] ? r.metadata.type : EXT_TYPE[key.split(".").pop()];
   const headers = {
     "content-type": type, "content-length": String(size), "cache-control": "public, max-age=3600",
     "accept-ranges": "none", "x-content-type-options": "nosniff",

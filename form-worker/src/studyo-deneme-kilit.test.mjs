@@ -78,13 +78,13 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-hesap.js": "f22", "ust-hesap.js": "f18", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f17", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f14",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f16", "chatbot.css": "f14", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f17", "studyo-video.css": "f20", "studyo-gorsel.css": "f13", "smc-admin.js": "a30", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f17", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a30", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f2",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
-    "studyo-kurgu-yayin.js": "f4", "studyo-linkedin-yayin.js": "f1", "studyo-blog-yayin.js": "f1",
+    "studyo-kurgu-yayin.js": "f5", "studyo-linkedin-yayin.js": "f1", "studyo-blog-yayin.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -110,14 +110,16 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["rakip-radar.js"], 2);
   assert.equal(sayi["rakip-radar.css"], 2);
   assert.equal(sayi["studyo-kurgu.js"], 4);
-  /* Video "Yayınla / Paylaş" kartı yalnız video sayfalarında (TR + en), kurgudan sonra */
-  assert.equal(sayi["studyo-kurgu-yayin.js"], 2);
+  /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra */
+  assert.equal(sayi["studyo-kurgu-yayin.js"], 4);
   /* LinkedIn ve Blog "Yayınla / Paylaş" kartları yalnız kendi sayfalarında (TR + en), ana betikten hemen sonra, defer */
   assert.equal(sayi["studyo-linkedin-yayin.js"], 2);
   assert.equal(sayi["studyo-blog-yayin.js"], 2);
   assert.equal(sayi["studyo-blog.css"], 4);
   for (const [f, ana, kart] of [["index.html", "studyo-linkedin.js", "studyo-linkedin-yayin.js"], ["en/index.html", "studyo-linkedin.js", "studyo-linkedin-yayin.js"],
-    ["blog.html", "studyo-blog.js", "studyo-blog-yayin.js"], ["en/blog.html", "studyo-blog.js", "studyo-blog-yayin.js"]]) {
+    ["blog.html", "studyo-blog.js", "studyo-blog-yayin.js"], ["en/blog.html", "studyo-blog.js", "studyo-blog-yayin.js"],
+    ["video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/video.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"],
+    ["gorsel.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"], ["en/visual.html", "studyo-kurgu.js", "studyo-kurgu-yayin.js"]]) {
     const h = oku(f), a = h.indexOf(`/assets/${ana}?v=`), k = h.indexOf(`/assets/${kart}?v=`);
     assert.ok(a > 0 && k > a, `${f}: ${kart} ${ana}'den sonra gelmeli`);
     assert.match(h, new RegExp(`<script src="/assets/${kart.replace(/\./g, "\\.")}\\?v=[A-Za-z0-9]+" defer></script>`), `${f}: ${kart} defer değil`);
@@ -167,4 +169,11 @@ test("görsel sayfaları video düzenini kullanır: body data-studyo=gorsel (TR 
     const h = readFileSync(APP + f, "utf8");
     assert.match(h, /<body data-studyo="gorsel">/, f);
   }
+});
+
+test("yayın kartı: yükleme tam MIME gönderir (video/mp4|webm, image/jpeg); öğesiz karusel düz gönderiye döner (10.12)", () => {
+  const Y = oku("assets/studyo-kurgu-yayin.js");
+  const cagri = [...Y.matchAll(/medyaYukle\(([^)]*)\)/g)].map(m => m[1]).filter(a => !/^blob,tur$/.test(a));
+  assert.deepEqual(cagri, ["blob,'video/'+ext", "b,'image/jpeg'"]);
+  assert.ok(Y.includes("if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else govde.platform_opts={format:'post'}}"));
 });
