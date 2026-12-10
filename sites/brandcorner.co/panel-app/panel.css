@@ -25,7 +25,7 @@ h1,h2,h3{font-family:var(--ck-font-baslik);font-weight:var(--ck-fw-kalin);letter
 .wrapw h2{font-size:var(--ck-fs-16);margin:var(--ck-s32) 0 var(--ck-s12)}
 .lead{max-width:80ch;color:var(--muted);margin:0 0 var(--ck-s24)}.muted{color:var(--muted)}
 .box,.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--ck-s20)}
-.card{padding:0;overflow:hidden}.ch{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s8);padding:var(--ck-s16) var(--ck-s16) 0}.ch h2{font-size:var(--ck-fs-16);margin:0}.ch .muted{font-size:var(--ck-fs-13)}
+.card{padding:0;overflow:hidden}.ch{display:flex;align-items:center;min-height:calc(var(--ck-s16) + var(--ck-h-md));justify-content:space-between;gap:var(--ck-s8);padding:var(--ck-s16) var(--ck-s16) 0}.ch h2{font-size:var(--ck-fs-16);margin:0}.ch .muted{font-size:var(--ck-fs-13)}
 .cb{padding:var(--ck-s12) var(--ck-s16) var(--ck-s16)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--ck-s8);min-height:var(--ck-h-md);background:var(--accent);color:var(--ck-btn-fg);text-decoration:none;font:var(--ck-fw-kalin) var(--ck-fs-14)/normal var(--ck-font);padding:var(--ck-s8) var(--ck-s16);border-radius:var(--r-ctl);white-space:nowrap;border:0;cursor:pointer}
 .btn:hover{background:var(--accent-hover)}button.btn:disabled{opacity:.65;cursor:default}.btn.sm{font-size:var(--ck-fs-13);padding:var(--ck-s8) var(--ck-s12);min-height:var(--ck-h-md)}
@@ -46,7 +46,7 @@ h1,h2,h3{font-family:var(--ck-font-baslik);font-weight:var(--ck-fw-kalin);letter
 .tx{flex:1;min-width:0;display:flex;flex-direction:column}.tx b{font-weight:var(--ck-fw-kalin);font-size:var(--ck-fs-14);overflow-wrap:anywhere}.tx span{color:var(--muted);font-size:var(--ck-fs-13);overflow-wrap:anywhere}
 .nfhead{display:flex;align-items:center;justify-content:space-between;gap:var(--ck-s12);flex-wrap:wrap;margin:0 0 var(--ck-s12)}.nfhead .meta{margin:0}
 .nf{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}.inbox.nf li{padding:0;flex-wrap:nowrap}.nf .nfa{display:flex;align-items:center;gap:var(--ck-s12);min-height:var(--ck-h-md);padding:var(--ck-s12) var(--ck-s20);flex:1;min-width:0;color:inherit;text-decoration:none}.nf a.nfa:hover{background:var(--surface-2)}.nf li.un .tx b{font-weight:var(--ck-fw-kalin)}.nf .dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--text)}
-.ierr{display:flex;align-items:center;gap:var(--ck-s12);flex-wrap:wrap;color:var(--danger);font-size:var(--ck-fs-14)}.ierr span{flex:1 1 200px}
+.ierr{display:flex;align-items:flex-start;gap:var(--ck-s12);flex-wrap:wrap;color:var(--muted);font-size:var(--ck-fs-14);line-height:var(--ck-lh-14)}.ierr__ikon{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ck-bad-soft);color:var(--ck-bad-on-soft)}.ierr__ikon .i{width:16px;height:16px}.ierr__m{flex:1 1 200px;min-width:0;margin:0;padding-top:var(--ck-s4)}.ierr__m b{color:var(--text);font-weight:var(--ck-fw-kalin)}.ierr__kod{display:block;margin-top:var(--ck-s4);font-family:var(--ck-font-mono);font-size:var(--ck-fs-12);color:var(--muted)}.ierr .ghost{align-self:center;min-height:var(--ck-h-md)}.oc-alt{padding:var(--ck-s12) var(--ck-s16);border-top:1px solid var(--line)}.perf-m{color:var(--text);font-weight:var(--ck-fw-orta)}
 .cb.none{color:var(--muted);text-align:center;padding:var(--ck-s24) var(--ck-s20)}
 .meter{height:8px;border-radius:var(--ck-r-full);background:var(--surface-2);overflow:hidden;margin:var(--ck-s4) 0 var(--ck-s4)}.meter i{display:block;height:100%;background:var(--accent);border-radius:var(--ck-r-full)}
 .pct{display:flex;justify-content:space-between;font-size:var(--ck-fs-13);color:var(--muted)}.pct b{color:var(--text);font-weight:var(--ck-fw-kalin)}
@@ -256,4 +256,4 @@ footer.bot .seller,footer.bot .pay{flex-basis:100%;margin:0}footer.bot .seller{f
 .inbox-alt{padding:var(--ck-s12) var(--ck-s20);border-top:1px solid var(--line)}
 @media(max-width:859.98px){.inbox-alt{padding:var(--ck-s12) var(--ck-s16)}}
 @media(max-width:359.98px){.stats{grid-template-columns:1fr}}
-@media(max-width:399.98px){.inbox .tx{flex-basis:calc(100% - 48px)}}
+@media(max-width:359.98px){.inbox .tx{flex-basis:calc(100% - 48px)}}

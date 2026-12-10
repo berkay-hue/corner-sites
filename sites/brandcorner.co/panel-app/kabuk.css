@@ -300,6 +300,7 @@ body.boot .pal-btn { visibility: hidden; }
   .top .iconbtn, .top .avbtn { width: var(--ck-hit-dokunmatik); height: var(--ck-hit-dokunmatik); }
   .top .pal-btn, .bar-kok { min-height: var(--ck-hit-dokunmatik); }
   .top .pal-btn { min-width: var(--ck-hit-dokunmatik); }
+  .mi2, .menu-tema .ck-seg > [role="radio"] { min-height: var(--ck-hit-dokunmatik); }
 }
 @media (pointer: coarse) {
   .shell { --k-oge: var(--ck-hit-dokunmatik); --k-kare: var(--ck-hit-dokunmatik); }
