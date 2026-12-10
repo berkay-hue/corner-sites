@@ -1,0 +1,147 @@
+{
+  "ad": "Brand Corner Asistan",
+  "mod": "hazir",
+  "dil": "tr",
+  "karsilama": "Merhaba! Ben Brand Corner asistanıyım. Influencer pazarlama platformumuz, fiyatlar ve ücretsiz denemeyle ilgili sık sorulan soruları yanıtlıyorum; isterseniz sizi e-postayla ekibimize bağlarım.",
+  "geri_donus": "Bunu tam anlayamadım. Aşağıdaki menüden bir konu seçebilir ya da bir insanla görüşmek isteyebilirsiniz.",
+  "devir_mesaji": "Ekibimize ilettik; e-posta adresinizi bırakın, en kısa sürede dönelim.",
+  "bulunamazsa": "ikisi",
+  "menu": [
+    { "etiket": "Fiyatlar", "hedef": "n:fiyat" },
+    { "etiket": "Brand Corner nedir?", "hedef": "n:nedir" },
+    { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+    { "etiket": "Bir insanla görüş", "hedef": "insan" },
+    { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
+  ],
+  "niyetler": [
+    {
+      "k": "fiyat",
+      "ad": "Fiyatlar ve planlar",
+      "ornekler": ["Fiyatlar ne kadar?", "Paketleriniz neler?", "Profesyonel plan ne kadar?", "Ücretsiz plan var mı?", "fiyat listesi", "Yıllık indirim var mı?", "aylik ucret"],
+      "anahtarlar": ["fiyat", "fiyatlar", "fiyati", "paket", "paketler", "abonelik", "kac dolar", "kaç dolar", "dolar", "aylik", "aylık", "yillik", "yıllık", "indirim", "starter", "professional", "enterprise", "kurumsal"],
+      "cevap": "Starter planı ücretsizdir ve ayda 3 kampanya içerir. Professional aylık 99 $ (KDV dahil) ya da yıllık 1.022 $'dır (%14 indirimli); Enterprise için özel fiyat verilir.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://www.brandcorner.co/pricing" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" }
+      ]
+    },
+    {
+      "k": "nedir",
+      "ad": "Brand Corner nedir",
+      "ornekler": ["Brand Corner nedir?", "Ne iş yapıyorsunuz?", "Bu platform ne işe yarar?", "brand corner ne", "Kimler için?"],
+      "anahtarlar": ["brand corner", "brandcorner", "ne ise yarar", "ne işe yarar", "ne yapiyorsunuz", "ne yapıyorsunuz", "platform", "kimler icin", "kimler için"],
+      "cevap": "Brand Corner; markalar, influencer'lar ve ajanslar için bir influencer pazarlama platformudur. Influencer bulma, kampanya yönetimi, içerik onayı, raporlama ve güvenli ödeme tek yerde toplanır.",
+      "butonlar": [
+        { "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" },
+        { "etiket": "Hakkımızda", "hedef": "url:https://www.brandcorner.co/hakkimizda" }
+      ]
+    },
+    {
+      "k": "kesif",
+      "ad": "Influencer bulma",
+      "ornekler": ["Influencer nasıl bulurum?", "Influencer arayabilir miyim?", "Markayla influencer nasıl eşleşiyor?", "Influencerlar doğrulanmış mı?", "kitle analizi"],
+      "anahtarlar": ["bulmak", "bulurum", "bulma", "arama", "arayabilir", "eslestirme", "eşleştirme", "eslesme", "eşleşme", "dogrulama", "doğrulama", "dogrulanmis", "doğrulanmış", "kitle", "takipci", "takipçi"],
+      "cevap": "Yapay zekâ destekli arama profilleri analiz ederek kampanyanıza uygun influencer'ı bulur; kitle analizi demografi, ilgi alanı ve davranış verisi gösterir. Her influencer özgünlük, kitle kalitesi ve etkileşim açısından doğrulanır.",
+      "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
+    },
+    {
+      "k": "kampanya",
+      "ad": "Kampanya ve raporlama",
+      "ornekler": ["Kampanya nasıl oluştururum?", "İçeriği yayından önce onaylayabilir miyim?", "Raporlama var mı?", "Sonuçları nasıl takip ederim?", "kampanya raporu"],
+      "anahtarlar": ["kampanya", "kampanyalar", "onay", "onaylamak", "onaylayabilir", "icerik", "içerik", "rapor", "raporlama", "analitik", "takip", "sonuc", "sonuç", "performans"],
+      "cevap": "Kampanya oluşturucuyla kampanyanızı planlar, içerikleri onaylar ve influencer'larla birlikte çalışırsınız. Gerçek zamanlı panolar, özel raporlar ve rakip karşılaştırması sonuçları gösterir.",
+      "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
+    },
+    {
+      "k": "influencer",
+      "ad": "Influencer ve ajanslar için",
+      "ornekler": ["Influencer'ım, katılabilir miyim?", "Ajanslar için uygun mu?", "İçerik üreticisiyim", "ajans hesabı", "influencer olarak kayıt"],
+      "anahtarlar": ["influencerim", "influencer im", "icerik ureticisi", "içerik üreticisi", "ajans", "ajanslar", "katilmak", "katılmak", "katilabilir", "katılabilir"],
+      "cevap": "Evet. Influencer'lar ücretsiz katılıp markalar tarafından keşfedilebilir ve iş birliklerini tek panelden yönetir; ajanslar yetenek listesini ve müşteri kampanyalarını raporlarıyla birlikte yönetir.",
+      "butonlar": [
+        { "etiket": "Influencer'lar için", "hedef": "url:https://www.brandcorner.co/solutions/influencers" },
+        { "etiket": "Ajanslar için", "hedef": "url:https://www.brandcorner.co/solutions/agencies" }
+      ]
+    },
+    {
+      "k": "entegrasyon",
+      "ad": "Entegrasyonlar",
+      "ornekler": ["Shopify entegrasyonu var mı?", "Hangi platformları destekliyorsunuz?", "TikTok ile çalışır mı?", "HubSpot ile entegre mi?", "entegrasyonlar"],
+      "anahtarlar": ["entegrasyon", "entegre", "shopify", "salesforce", "hubspot", "google analytics", "slack", "zapier", "instagram", "tiktok", "youtube", "linkedin", "facebook", "twitter"],
+      "cevap": "Instagram, TikTok, YouTube, X (Twitter), LinkedIn ve Facebook desteklenir. İş entegrasyonları arasında Shopify, Salesforce, HubSpot, Google Analytics, Slack ve Zapier var.",
+      "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
+    },
+    {
+      "k": "deneme",
+      "ad": "Ücretsiz deneme",
+      "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Kredi kartı gerekiyor mu?", "ucretsiz deneme", "Nasıl kayıt olurum?"],
+      "anahtarlar": ["deneme", "denemek", "deneyebilir", "ucretsiz", "ücretsiz", "bedava", "kredi karti", "kredi kartı", "kayit", "kayıt", "uye ol", "üye ol"],
+      "cevap": "Professional planı 14 gün ücretsiz denenir ve kredi kartı gerekmez. Starter planı zaten ücretsizdir.",
+      "butonlar": [{ "etiket": "Kayıt ol", "hedef": "url:https://www.brandcorner.co/kayit" }]
+    },
+    {
+      "k": "odeme",
+      "ad": "Ödemeler",
+      "ornekler": ["Influencer ödemeleri nasıl yapılıyor?", "Hangi ödeme yöntemleri var?", "Ödeme güvenli mi?", "kartla ödeyebilir miyim", "sozlesme var mi"],
+      "anahtarlar": ["odeme", "ödeme", "odemeler", "ödemeler", "odeyebilir", "ödeyebilir", "kart", "iyzico", "fatura", "sozlesme", "sözleşme", "emanet"],
+      "cevap": "Influencer ödemeleri platform içinde emanet (escrow) korumasıyla yapılır, sözleşmeler e-imzayla imzalanır. Abonelik ödemeleri iyzico üzerinden kartla alınır.",
+      "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
+    },
+    {
+      "k": "iptal",
+      "ad": "İptal ve plan değişikliği",
+      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "Planımı düşürebilir miyim?", "Plan yükseltme", "iptal edebilir miyim"],
+      "anahtarlar": ["iptal", "durdur", "sonlandir", "sonlandır", "vazgec", "vazgeç", "plan degistir", "plan değiştir", "yukselt", "yükselt", "dusur", "düşür"],
+      "cevap": "Planınızı istediğiniz zaman yükseltip düşürebilirsiniz; değişiklik bir sonraki fatura döneminde geçerli olur. İptal için panelinizi kullanın ya da info@saascorner.co adresine \"abonelik iptali\" konulu e-posta gönderin.",
+      "butonlar": [
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Giriş yap", "hedef": "url:https://www.brandcorner.co/giris" }
+      ]
+    },
+    {
+      "k": "iade",
+      "ad": "İade",
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Çift ödeme alındı", "iade politikasi", "Yıllık planda iade var mı?"],
+      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cift odeme", "çift ödeme", "mukerrer", "mükerrer"],
+      "cevap": "İptal edilen yıllık planlarda kullanılmayan kısım oranlı olarak, mükerrer çekimler ise tamamen iade edilir. İade onaydan sonra 14 gün içinde iyzico üzerinden aynı karta başlatılır.",
+      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://www.brandcorner.co/iade-politikasi" }]
+    },
+    {
+      "k": "kvkk",
+      "ad": "KVKK ve gizlilik",
+      "ornekler": ["Verilerim güvende mi?", "KVKK uyumlu musunuz?", "Kişisel verilerimi ne yapıyorsunuz?", "gizlilik politikasi", "veri guvenligi"],
+      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "güvenlik", "guvende", "güvende", "kisisel veri", "kişisel veri", "veri", "verilerim"],
+      "cevap": "Hangi kişisel verileri neden işlediğimizi ve haklarınızı KVKK Aydınlatma Metni ile Gizlilik Politikası'nda bulabilirsiniz. Veri talepleriniz için bize yazın, ekibimiz e-postayla dönsün.",
+      "butonlar": [
+        { "etiket": "KVKK", "hedef": "url:https://www.brandcorner.co/kvkk" },
+        { "etiket": "Gizlilik Politikası", "hedef": "url:https://www.brandcorner.co/gizlilik-politikasi" }
+      ]
+    },
+    {
+      "k": "giris",
+      "ad": "Giriş ve hesap",
+      "ornekler": ["Nasıl giriş yaparım?", "Şifremi unuttum", "giris yap", "Hesabıma giremiyorum", "Panele nereden girerim?"],
+      "anahtarlar": ["giris", "giriş", "oturum", "sifre", "şifre", "sifremi", "şifremi", "panel", "hesabim", "hesabım"],
+      "cevap": "Giriş sayfasından oturum açabilir, gerekirse şifrenizi yenileyebilirsiniz. Yine giremiyorsanız bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://www.brandcorner.co/giris" },
+        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "iletisim",
+      "ad": "İletişim ve destek",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Neredesiniz?"],
+      "anahtarlar": ["iletisim", "iletişim", "ulasmak", "ulaşmak", "ulasirim", "ulaşırım", "e posta", "eposta", "mail", "destek", "yardim", "yardım", "sorun", "adres"],
+      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Brand Corner İstanbul'da geliştirilir ve Corner Group'un bir parçasıdır.",
+      "butonlar": [
+        { "etiket": "İletişim formu", "hedef": "url:https://www.brandcorner.co/iletisim" },
+        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+      ]
+    }
+  ],
+  "web": {
+    "alanlar": ["brandcorner.co"],
+    "gorunum": { "renk": "#2563eb", "konum": "sag", "baslik": "Brand Corner Asistan" }
+  }
+}

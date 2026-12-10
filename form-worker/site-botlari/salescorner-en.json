@@ -1,0 +1,147 @@
+{
+  "ad": "Sales Corner Assistant",
+  "mod": "hazir",
+  "dil": "en",
+  "karsilama": "Hi! I'm the Sales Corner assistant. I can answer common questions about pricing, the free trial and our AI sales automations, or connect you with our team by e-mail.",
+  "geri_donus": "Sorry, I didn't quite get that. Pick a topic from the menu or talk to a person on our team.",
+  "devir_mesaji": "We've passed this to our team; leave your e-mail address and we'll get back to you shortly.",
+  "bulunamazsa": "ikisi",
+  "menu": [
+    { "etiket": "Pricing", "hedef": "n:pricing" },
+    { "etiket": "Free trial", "hedef": "n:trial" },
+    { "etiket": "What is Sales Corner", "hedef": "n:what" },
+    { "etiket": "Talk to a person", "hedef": "insan" },
+    { "etiket": "Leave my details", "hedef": "lead" }
+  ],
+  "niyetler": [
+    {
+      "k": "pricing",
+      "ad": "Pricing and plans",
+      "ornekler": ["How much does it cost?", "What are your prices?", "What plans do you have?", "pricing", "How much per user?", "price list", "monthly price"],
+      "anahtarlar": ["price", "prices", "pricing", "cost", "costs", "plan", "plans", "package", "subscription", "per user", "starter", "professional", "team plan", "lira"],
+      "cevap": "Starter is ₺1,490 per user per month, Professional ₺3,490 per user and Team ₺8,990 for 5 users; Custom AI is quoted. Prices are in Turkish lira, include 20% VAT, and yearly billing saves 14%.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Free trial", "hedef": "n:trial" }
+      ]
+    },
+    {
+      "k": "yearly",
+      "ad": "Yearly billing",
+      "ornekler": ["Is there a yearly discount?", "What is the difference between yearly and monthly billing?", "annual plan price", "Do you offer annual billing?"],
+      "anahtarlar": ["yearly", "annual", "annually", "discount"],
+      "cevap": "Yearly billing saves 14% versus monthly and is paid upfront: Starter ₺15,377 and Professional ₺36,017 per user, Team ₺92,777 for 5 users. Annual plans are non-refundable.",
+      "butonlar": [{ "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" }]
+    },
+    {
+      "k": "what",
+      "ad": "What is Sales Corner",
+      "ornekler": ["What is Sales Corner?", "What do you do?", "What does this product do?", "Tell me about Sales Corner", "what do you offer"],
+      "anahtarlar": ["sales corner", "salescorner", "what do you do", "about", "product", "offer"],
+      "cevap": "Sales Corner is a modular AI sales panel for B2B sales teams. It automates lead generation, meeting briefings, sales analysis and proposals with AI and n8n workflows.",
+      "butonlar": [{ "etiket": "How it works", "hedef": "n:how" }]
+    },
+    {
+      "k": "how",
+      "ad": "How it works",
+      "ornekler": ["How does it work?", "How do I get started?", "How is it set up?", "how does it works", "Is setup difficult?"],
+      "anahtarlar": ["work", "works", "working", "setup", "set up", "get started", "started", "onboarding", "n8n", "workflow", "workflows"],
+      "cevap": "You open a free account and run the AI tool you need from the panel; n8n workflows process your data in the background and return the result to the panel. On the Custom AI plan, workflows are built around your company's processes.",
+      "butonlar": [
+        { "etiket": "Create account", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Tools", "hedef": "url:https://salescorner.co/en/tools" }
+      ]
+    },
+    {
+      "k": "trial",
+      "ad": "Free trial",
+      "ornekler": ["Is there a free trial?", "Can I try it for free?", "Do I need a credit card?", "free trial", "How long is the trial?", "How do I sign up?"],
+      "anahtarlar": ["trial", "free", "try", "credit card", "card", "sign up", "signup", "register"],
+      "cevap": "Every plan starts with a 14-day free trial, no credit card required. During the trial you get 5 sequences, 5 SEO analyses, 5 briefings and 3 meeting analyses.",
+      "butonlar": [{ "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" }]
+    },
+    {
+      "k": "tools",
+      "ad": "Automations and tools",
+      "ornekler": ["What tools do you have?", "Which automations are included?", "Can it analyse competitors?", "Do you analyse meetings?", "lead generation tool", "Do you do SEO audits?"],
+      "anahtarlar": ["tool", "tools", "automation", "automations", "feature", "features", "competitor", "competitors", "briefing", "meeting", "meetings", "sequence", "seo", "lead generation", "linkedin", "apollo"],
+      "cevap": "There are 15+ active AI workflows, including a live sales coach for Google Meet, meeting analysis with Fireflies, sequence writing, competitor radar, briefings, SEO audits and Apollo-based lead lists.",
+      "butonlar": [{ "etiket": "Tools", "hedef": "url:https://salescorner.co/en/tools" }]
+    },
+    {
+      "k": "integrations",
+      "ad": "Integrations",
+      "ornekler": ["Does it integrate with HubSpot?", "Do you have a CRM integration?", "Does it connect to Pipedrive?", "Salesforce integration", "integrations"],
+      "anahtarlar": ["integrate", "integration", "integrations", "crm", "hubspot", "pipedrive", "salesforce", "connect", "google sheets", "gmail", "fireflies"],
+      "cevap": "The tools work with services such as Apollo.io, Fireflies, Google Sheets, Gmail and LinkedIn. CRM integrations like HubSpot, Pipedrive and Salesforce are set up for your company on the Custom AI plan.",
+      "butonlar": [
+        { "etiket": "Ask for a quote", "hedef": "lead" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" }
+      ]
+    },
+    {
+      "k": "demo",
+      "ad": "Demo and discovery call",
+      "ornekler": ["Can I book a demo?", "Can you show me the product?", "I'd like a discovery call", "demo request", "I want a Custom AI quote"],
+      "anahtarlar": ["demo", "discovery", "call", "meeting call", "quote", "custom ai", "book", "schedule"],
+      "cevap": "We run a free 20-minute discovery call in English or Turkish and finish with a workflow blueprint tailored to you. Leave your details and our team will e-mail you.",
+      "butonlar": [
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" }
+      ]
+    },
+    {
+      "k": "security",
+      "ad": "Security and privacy",
+      "ornekler": ["Is my data safe?", "How do you handle personal data?", "Are you GDPR compliant?", "privacy policy", "data security"],
+      "anahtarlar": ["privacy", "security", "secure", "safe", "data", "gdpr", "kvkk", "personal data"],
+      "cevap": "We process personal data under Turkey's data protection law (KVKK). Our Privacy Policy explains what we process, why, and your rights.",
+      "butonlar": [{ "etiket": "Privacy Policy", "hedef": "url:https://salescorner.co/en/privacy" }]
+    },
+    {
+      "k": "cancel",
+      "ad": "Cancellation",
+      "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account"],
+      "anahtarlar": ["cancel", "cancellation", "cancelling", "unsubscribe", "stop renewal"],
+      "cevap": "You can cancel any time from Hesabım (Account) in the panel. Cancelling stops the next renewal; you keep your plan until the end of the paid period and your data is not deleted.",
+      "butonlar": [
+        { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "Refunds", "hedef": "n:refund" }
+      ]
+    },
+    {
+      "k": "refund",
+      "ad": "Refunds",
+      "ornekler": ["Can I get a refund?", "I was charged twice", "money back", "refund policy", "I was charged after cancelling"],
+      "anahtarlar": ["refund", "refunds", "money back", "charged twice", "double charge", "wrong charge", "charged"],
+      "cevap": "Refunds apply to wrong or duplicate charges, a plan not assigned after payment, or a renewal charged after cancellation; they are paid via iyzico within 14 days of approval. Annual plans are non-refundable.",
+      "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }]
+    },
+    {
+      "k": "login",
+      "ad": "Login and account",
+      "ornekler": ["How do I log in?", "Where is the panel?", "I forgot my password", "login", "I can't access my account"],
+      "anahtarlar": ["login", "log in", "sign in", "password", "panel", "account", "dashboard"],
+      "cevap": "You can log in to the panel at app.salescorner.co. If you can't access your account, talk to a person and our team will help by e-mail.",
+      "butonlar": [
+        { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "Talk to a person", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "contact",
+      "ad": "Contact and support",
+      "ornekler": ["How can I contact you?", "What is your e-mail address?", "I need support", "contact details", "I have a problem"],
+      "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "issue"],
+      "cevap": "You can reach us at info@saascorner.co or through the contact form. Or leave your details here and our team will reply by e-mail.",
+      "butonlar": [
+        { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" },
+        { "etiket": "Talk to a person", "hedef": "insan" }
+      ]
+    }
+  ],
+  "web": {
+    "alanlar": ["salescorner.co"],
+    "gorunum": { "renk": "#5b5bd6", "konum": "sag", "baslik": "Sales Corner Assistant" }
+  }
+}

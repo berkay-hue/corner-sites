@@ -22,6 +22,7 @@ export const BOT_LIM = Object.freeze({
   AI_CEVAP: 600,
   GECMIS: 10,
   LEAD_AD: 80, LEAD_EPOSTA: 254, LEAD_TEL: 20, LEAD_NOT: 500,
+  BILDIRIM_EPOSTA: 254,
   SAKLA_GUN: 90,
   LEAD_SAKLA_GUN: 365,
   AI_TIMEOUT: 20000, AI_MAX_TOKENS: 700,
@@ -37,6 +38,8 @@ export const BOT_HIZ = Object.freeze({
   W_BOT_GUN: 3000, // bot başına günde widget mesajı (dağıtık IP'lerden tek bota yük)
   IG_GONDEREN_GUN: 60,
   TEST_DAKIKA: 20,
+  BILDIRIM_KULLANICI_GUN: 100, // hesap başına günde toplam bildirim e-postası (çok botla tavanı aşmasın)
+  BILDIRIM_GUN: 50, // bot başına günde bildirim e-postası (lead + devir; kötüye kullanımda gelen kutusu dolmasın)
 });
 export const BOT_BODY_MAX = Object.freeze({ olustur: 4096, guncelle: 400000, test: 400000, kucuk: 4096, widget: 4096, webhook: 262144 });
 
@@ -351,7 +354,9 @@ export function botAlan(girdi) {
   return ALAN_RE.test(s) ? s : null;
 }
 
-const UST = ["surum", "ad", "mod", "aktif", "dil", "karsilama", "geri_donus", "devir_mesaji", "bulunamazsa", "menu", "niyetler", "ai", "web"];
+const UST = ["surum", "ad", "mod", "aktif", "dil", "karsilama", "geri_donus", "devir_mesaji", "bulunamazsa", "menu", "niyetler", "ai", "web", "bildirim_eposta"];
+// Bildirim adresi: tek adres; boşluk, virgül, noktalı virgül, <>, tırnak ve ikinci @ yok (başlık enjeksiyonu ve çoklu alıcı olmasın)
+const BILDIRIM_RE = /^[^\s@<>",;:()\[\]\\]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}$/;
 const OLUSTUR = ["ad", "mod", "dil", "sablon"];
 
 export function botDogrula(govde, { olustur = false, taslak = false, kayitliK = [] } = {}) {
@@ -380,6 +385,11 @@ export function botDogrula(govde, { olustur = false, taslak = false, kayitliK = 
     if (g.geri_donus !== undefined) d.geri_donus = yazi(g.geri_donus, "geri_donus", BOT_LIM.GERI);
     if (g.devir_mesaji !== undefined) d.devir_mesaji = yazi(g.devir_mesaji, "devir_mesaji", BOT_LIM.DEVIR);
     if (g.bulunamazsa !== undefined) d.bulunamazsa = secim(g.bulunamazsa, "bulunamazsa", ["lead", "devir", "ikisi", "yok"]);
+    if (g.bildirim_eposta !== undefined) {
+      const e = yazi(g.bildirim_eposta, "bildirim_eposta", BOT_LIM.BILDIRIM_EPOSTA);
+      if (e && !BILDIRIM_RE.test(e)) at("bildirim_eposta", "bicim");
+      d.bildirim_eposta = e; // "" = bildirim kapalı
+    }
     const nRef = [];
     if (g.menu !== undefined) d.menu = butonlar(g.menu, "menu", BOT_LIM.MENU, nRef);
     if (g.niyetler !== undefined) {
