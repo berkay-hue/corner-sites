@@ -1,0 +1,276 @@
+/*
+ * Corner Panel Kiti — tokens.css (sürüm 1.3.0)
+ * Tek kaynak: açık tema :root, koyu tema iki blokta (elle + sistem) BİREBİR aynı.
+ * İki koyu bloğun eşitliğini kontrol/lint.mjs denetler; değerlerin AA kontrastını kontrol/kontrast.mjs ölçer.
+ *
+ * Tema sözleşmesi
+ *   html[data-theme="acik"|"light"]  → elle açık
+ *   html[data-theme="koyu"|"dark"]   → elle koyu
+ *   öznitelik yok                    → işletim sistemi teması (prefers-color-scheme)
+ *   Özniteliği boya öncesi js/tema-boot.js yazar.
+ *
+ * Katman sırası: kit < marka < alias < uygulama < katmansız uygulama CSS'i.
+ *   Katmansız (eski) uygulama CSS'i her zaman kazanır → geçiş adım adım yapılabilir.
+ *
+ * Kontrast hedefleri (WCAG 2.2):
+ *   metin  ≥ 4.5:1  (1.4.3)  → --ck-fg, --ck-fg-2, --ck-mute, --ck-brand-text, --ck-link, durum metinleri, *-on-soft
+ *   UI     ≥ 3:1    (1.4.11) → --ck-line-strong (girdi kenarı), --ck-brand-mark (seçili işaret), --ck-focus
+ *            (--ck-brand-edge ölçülmez: birincil düğmede kenar = dolgu, ad metindir → 1.4.11 kapsamı dışı; Tur 1 #37)
+ *   odak   ≥ 3:1 + 2 px (2.4.13) → halka offset ile komşu yüzeye çizilir; ölçüm focus × yüzeyler
+ *   muaf   --ck-line, --ck-faint (yalnız süs), --ck-disabled-* (1.4.3 devre dışı muafiyeti)
+ */
+@layer kit, marka, alias, uygulama;
+
+@layer kit {
+  :root {
+    color-scheme: light dark;
+
+    /* ---- Yüzey katmanları (açık) ---- */
+    --ck-bg: #f3f3f2;          /* sayfa zemini: akromatik rampa (Tur 3 #21/#22; surface-2'den bir adım koyu) */
+    --ck-surface: #ffffff;     /* kart, tablo, menü */
+    --ck-surface-2: #f5f5f4;   /* GÖMÜK alan (her iki temada bg ile surface arasında; Tur 3 #22) */
+    --ck-surface-3: #ebebea;   /* segment rayı, ikincil dolgu */
+    --ck-raised: #ffffff;      /* açılır menü, modal, ipucu */
+    --ck-hover: #f2f2f1;       /* satır/öğe üzeri */
+    --ck-sel: #e7e7e5;         /* seçili menü öğesi dolgusu */
+    --ck-hover-raised: #efefee; /* raised yüzey (menü/modal/ipucu) üstünde üzerine gelme (Tur 2 #16) */
+    --ck-seg-thumb: #ffffff;   /* segment seçili başparmak (Tur 2 #15) */
+    --ck-ust-bg: var(--ck-surface); /* üst bar zemini = yan menü = theme-color meta; kabuk tek düzlem, ayrım 1 px --ck-line (Tur 3 #22; açık #ffffff, koyu #171716) */
+
+    /* ---- Metin kademeleri ---- */
+    --ck-fg: #121211;          /* akromatik (Tur 3 #21) */
+    --ck-fg-2: #3d3d3a;        /* beyaz üstü ≈ 10:1 */
+    --ck-mute: #5d5d59;        /* ≥ 4.5:1 tüm yüzeylerde (en kötü --ck-sel; kontrast.mjs) */
+    --ck-faint: #8b8b86;       /* yalnız süs; metin için KULLANILMAZ */
+
+    /* ---- Çizgiler ---- */
+    --ck-line: #e5e5e3;        /* süs ayırıcı (muaf) */
+    --ck-line-ctrl: #d1d1ce;   /* düğme/segment kenarı (hafif; metinli düğmede kenar zorunlu değil, WCAG 1.4.11) */
+    --ck-line-strong: #74746f; /* girdi kenarı (input/select/textarea) ≥ 3:1 */
+    --ck-ust-kenar: var(--ck-line); /* modal/menü kenarı: açıkta nötr çizgi, koyuda saydam beyaz (katman ayrımı) */
+
+    /* ---- Marka (nötr varsayılan: grafit). Marka dosyası marka/marka-*.css ile ezilir ---- */
+    --ck-brand: #1f2937;
+    --ck-brand-hover: #111827;
+    --ck-brand-ink: #ffffff;   /* dolgu üstü metin */
+    --ck-brand-text: #1f2937;  /* yüzey üstü marka metni */
+    --ck-brand-mark: #1f2937;  /* seçili menü çizgisi, sekme alt çizgisi ≥ 3:1 */
+    --ck-brand-edge: #1f2937;  /* açık dolgulu birincil düğmenin kenarı ≥ 3:1 */
+    --ck-brand-soft: #ebebea;
+    --ck-brand-soft-hover: #e1e1df;
+    --ck-brand-on-soft: #1f2937;
+    --ck-focus: #1d4ed8;       /* odak halkası (mavi, markadan bağımsız) */
+    --ck-link: #1d4ed8;
+    --ck-link-cizgi: var(--ck-link);  /* bağlantı alt çizgisi (Sales: --ck-brand-mark; Tur 2 #18) */
+    --ck-onay-renk: var(--ck-brand-text); /* onay kutusu accent-color (Sales açık: --ck-fg; Tur 2 #18) */
+
+    /* ---- Durum renkleri (vurgudan AYRI) ---- */
+    /* ok/warn Tur 1'de koyulaştı: --ck-sel ve --ck-surface-3 üstünde de ≥ 4.5:1 (kontrast.mjs) */
+    --ck-ok: #14743a;      --ck-ok-soft: #ecfdf3;   --ck-ok-soft-hover: #dcfce7;   --ck-ok-on-soft: #166534;
+    --ck-warn: #a84d08;    --ck-warn-soft: #fff8eb; --ck-warn-soft-hover: #ffefd1; --ck-warn-on-soft: #92400e;
+    --ck-bad: #c81e1e;     --ck-bad-soft: #fef2f2;  --ck-bad-soft-hover: #fde5e5;  --ck-bad-on-soft: #991b1b;
+    --ck-info: #1d4ed8;    --ck-info-soft: #eff5ff; --ck-info-soft-hover: #dbe8ff; --ck-info-on-soft: #1e40af;
+    --ck-danger-bg: #c81e1e; --ck-danger-bg-hover: #a51818; --ck-danger-fg: #ffffff;
+
+    /* ---- Diğer ---- */
+    --ck-toast-bg: #121211;    --ck-toast-fg: #f8fafc;
+    --ck-toast-ok: #4ade80;    --ck-toast-bad: #fca5a5;  /* ters zeminli toast'ta durum ikonu (WCAG 1.4.11 ≥ 3:1) */
+    --ck-disabled-bg: #ebebea; --ck-disabled-fg: #74746f;
+    --ck-skeleton: #ebebea;    --ck-skeleton-hi: #f5f5f4;
+    --ck-scrim: rgba(18, 18, 17, 0.45);
+    --ck-sh-1: 0 1px 2px rgba(18, 18, 17, 0.06);
+    --ck-sh-2: 0 4px 12px rgba(18, 18, 17, 0.10);
+    --ck-sh-3: 0 16px 40px rgba(18, 18, 17, 0.18);
+    --ck-seg-ic: 0 0 0 0 transparent;  /* seçili segment iç çizgisi: açıkta yok, koyuda 1 px saydam beyaz (Tur 2 #15) */
+
+    /* ---- Düğme takma adları: birincil düğme markadan farklı olabilir (SMC: mürekkep düğme) ---- */
+    --ck-btn-bg: var(--ck-brand);
+    --ck-btn-bg-hover: var(--ck-brand-hover);
+    --ck-btn-fg: var(--ck-brand-ink);
+    --ck-btn-edge: var(--ck-btn-bg);   /* birincil düğme kenarı = dolgu (Tur 1 #37; metinli düğmede sınır zorunlu değil, WCAG 1.4.11 Understanding) */
+
+    /* ---- Tipografi: 7 adımlı ölçek, en çok 3 ağırlık ---- */
+    --ck-font: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --ck-font-baslik: var(--ck-font);  /* Tur 3 #26: Inter Tight kaldırıldı (63 232 bayt, tek kelime için); başlık da Inter */
+    --ck-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --ck-fs-12: 0.75rem;   --ck-lh-12: 1rem;      /* mikro, rozet */
+    --ck-fs-13: 0.8125rem; --ck-lh-13: 1.25rem;   /* meta, tablo ikincil */
+    --ck-fs-14: 0.875rem;  --ck-lh-14: 1.25rem;   /* gövde (panel varsayılanı) */
+    --ck-fs-16: 1rem;      --ck-lh-16: 1.5rem;    /* h3, form girdisi (iOS yakınlaştırma yok) */
+    --ck-fs-20: 1.25rem;   --ck-lh-20: 1.75rem;   /* h2 */
+    --ck-fs-24: 1.5rem;    --ck-lh-24: 2rem;      /* sayfa başlığı h1 */
+    --ck-fs-32: 2rem;      --ck-lh-32: 2.5rem;    /* KPI ana sayısı */
+    --ck-fw-normal: 400; --ck-fw-orta: 500; --ck-fw-kalin: 600;
+    --ck-fw-baslik: 600;   /* logo + h1 Inter 600 (3 ağırlık, 6 dosya; Tur 3 #26) */
+    --ck-fw-kpi: 600;      /* KPI sayısı Inter 600 (32 px'te 700 kaba; Tur 1 #38) */
+    /* Harf aralığı (arastirma/01: Polaris başlıkta negatif, Carbon 12 px etikette +0.32 px) */
+    --ck-tr-sik: -0.02em;     /* ≥ 32 px */
+    --ck-tr-baslik: -0.019em; /* 24 px Inter: dinamik metrik a + b·e^(c·24) ≈ -0.0195 (rsms.me/inter/dynmetrics; Tur 3 #26) */
+    --ck-tr-logo: -0.011em;   /* 16 px Inter 600 logo: aynı eğri, 16 px ≈ -0.011 */
+    --ck-tr-bolum: -0.017em;  /* 20 px Inter 600: bölüm/modal başlığı (Inter dinamik metrik eğrisi, rsms.me/inter/dynmetrics; Tur 2 #20) */
+    --ck-tr-etiket: 0.02em;   /* 12 px meta / büyük harf etiket */
+    /* Inter cv11 (tek katlı a), ss01 (açık rakamlar); woff2 içinde var (Tur 1'de doğrulandı) */
+    --ck-ff: "cv11", "ss01";
+
+    /* ---- Boşluk ızgarası (4 tabanlı, 2 yalnız ince ayar) ---- */
+    --ck-s2: 2px; --ck-s4: 4px; --ck-s8: 8px; --ck-s12: 12px; --ck-s16: 16px;
+    --ck-s20: 20px; --ck-s24: 24px; --ck-s32: 32px; --ck-s40: 40px; --ck-s48: 48px; --ck-s64: 64px;
+
+    /* ---- Kontrol yükseklikleri ---- */
+    --ck-h-sm: 32px;   /* masaüstü araç çubuğu düğmesi, ikon düğme */
+    --ck-h-md: 40px;   /* form girdisi, form düğmesi */
+    --ck-h-lg: 48px;   /* mobil birincil eylem */
+    --ck-hit: 24px;    /* en küçük hedef (WCAG 2.5.8) */
+    --ck-hit-dokunmatik: 44px;         /* (pointer: coarse) en küçük hedef — Apple HIG 44 pt (Tur 2 #23) */
+    --ck-hit-dokunmatik-android: 48px; /* Android/Material 48 dp; yerel uygulama kabuğu bunu kullanır */
+    --ck-row: 40px;    /* tablo satırı (rahat) */
+
+    /* ---- Köşe ---- */
+    --ck-r-xs: 2px;  /* yalnız ince gösterge (sekme alt çizgisi); Tur 3 #7 */
+    --ck-r-sm: 4px; --ck-r: 6px; --ck-r-md: 8px; --ck-r-lg: 12px; --ck-r-full: 9999px;
+
+    /* ---- Kabuk ---- */
+    --ck-bar: 48px;      /* üst bar */
+    --ck-side: 256px;    /* sol menü (tam) */
+    --ck-rail: 56px;     /* sol menü (dar ray) */
+    --ck-alt-bar: 56px;  /* mobil alt sekme çubuğu yüksekliği (Material bottom navigation 56 dp; Tur 3 #7/#13) */
+    --ck-icerik: 1200px; /* okuma genişliği üst sınırı */
+
+    /* ---- Hareket ---- */
+    --ck-t-1: 70ms; --ck-t-2: 110ms; --ck-t-3: 150ms; --ck-t-4: 240ms;
+    --ck-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+    --ck-ease-gir: cubic-bezier(0, 0, 0.38, 0.9);
+    --ck-ease-cik: cubic-bezier(0.2, 0, 1, 0.9);
+    /* Döngü ve gecikme süreleri (Tur 3 #7): --ck-t-* geçişleri değil; azaltılmış harekette 1 ms'ye inmezler
+       (döner gösterge durursa "yükleniyor" bilgisi kaybolur), yalnız yavaşlatılır. */
+    --ck-dongu-don: 700ms; --ck-dongu-don-yavas: 1600ms; --ck-dongu-parilti: 1400ms;
+    --ck-ipucu-gecikme: 500ms; /* ipucu açılış gecikmesi: imleç geçerken yanıp sönmesin (Tur 1 kararı) */
+
+    /* ---- Odak ---- */
+    --ck-focus-w: 2px; --ck-focus-off: 2px;
+
+    /* ---- z-index katmanları (top layer: <dialog> z-index istemez) ---- */
+    --ck-z-yapiskan: 10; --ck-z-bar: 30; --ck-z-scrim: 39; --ck-z-side: 40;
+    --ck-z-acilir: 50; --ck-z-toast: 70; --ck-z-ipucu: 80;
+    --ck-z-skip: 90;  /* "içeriğe atla" bağlantısı toast ve ipucunun da üstünde (Tur 3 #34; WCAG 2.4.1/2.4.11) */
+  }
+
+  html[data-theme="acik"], html[data-theme="light"] { color-scheme: light; }
+
+  /* ---- KOYU (elle). Aşağıdaki @media bloğu ile BİREBİR aynı olmalı (lint.mjs denetler) ---- */
+  html[data-theme="koyu"], html[data-theme="dark"] {
+    color-scheme: dark;
+    --ck-bg: #101010;
+    --ck-surface: #171716;
+    --ck-surface-2: #131312;   /* GÖMÜK: bg ile surface arası (Tur 3 #22) */
+    --ck-surface-3: #252523;
+    --ck-raised: #1f1f1d;
+    --ck-hover: #262624;
+    --ck-sel: #2d2d2a;
+    --ck-hover-raised: #2d2d2a; /* raised #1f1f1d'den bir L adımı yukarı (Tur 2 #16) */
+    --ck-seg-thumb: #2d2d2a;
+    --ck-fg: #ececea;
+    --ck-fg-2: #c9c9c5;
+    --ck-mute: #a3a39e;
+    --ck-faint: #72726d;
+    --ck-line: #2c2c2a;
+    --ck-line-ctrl: #3a3a37;
+    --ck-line-strong: #75756f;
+    --ck-brand: #ececea;
+    --ck-brand-hover: #ffffff;
+    --ck-brand-ink: #121211;
+    --ck-brand-text: #ececea;
+    --ck-brand-mark: #c9c9c5;
+    --ck-brand-edge: #ececea;
+    --ck-brand-soft: #2a2a27;
+    --ck-brand-soft-hover: #343431;
+    --ck-brand-on-soft: #ececea;
+    --ck-focus: #8ab4f8;
+    --ck-link: #8ab4f8;
+    --ck-ok: #4ade80;   --ck-ok-soft: #0f2a1a;   --ck-ok-soft-hover: #13351f;   --ck-ok-on-soft: #86efac;
+    --ck-warn: #fb923c; --ck-warn-soft: #2d1a0c; --ck-warn-soft-hover: #3a220f; --ck-warn-on-soft: #fdba74;
+    --ck-bad: #f87171;  --ck-bad-soft: #2d1414;  --ck-bad-soft-hover: #3a1b1e;  --ck-bad-on-soft: #fca5a5;
+    --ck-info: #60a5fa; --ck-info-soft: #0f1e33; --ck-info-soft-hover: #142847; --ck-info-on-soft: #93c5fd;
+    --ck-danger-bg: #f87171; --ck-danger-bg-hover: #fca5a5; --ck-danger-fg: #1a0505;
+    --ck-toast-bg: #ececea; --ck-toast-fg: #121211;
+    --ck-toast-ok: #14743a; --ck-toast-bad: #c81e1e;
+    --ck-disabled-bg: #252523; --ck-disabled-fg: #72726d;
+    --ck-skeleton: #252523; --ck-skeleton-hi: #2d2d2a;
+    --ck-scrim: rgba(0, 0, 0, 0.6);
+    --ck-ust-kenar: rgba(255, 255, 255, 0.08);  /* modal/menü 1 px kenarı (koyu katman ayrımı) */
+    --ck-sh-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --ck-seg-ic: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    --ck-sh-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.5);
+    --ck-sh-3: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.6);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="acik"]):not([data-theme="light"]) {
+      color-scheme: dark;
+      --ck-bg: #101010;
+      --ck-surface: #171716;
+      --ck-surface-2: #131312;   /* GÖMÜK: bg ile surface arası (Tur 3 #22) */
+      --ck-surface-3: #252523;
+      --ck-raised: #1f1f1d;
+      --ck-hover: #262624;
+      --ck-sel: #2d2d2a;
+      --ck-hover-raised: #2d2d2a; /* raised #1f1f1d'den bir L adımı yukarı (Tur 2 #16) */
+      --ck-seg-thumb: #2d2d2a;
+      --ck-fg: #ececea;
+      --ck-fg-2: #c9c9c5;
+      --ck-mute: #a3a39e;
+      --ck-faint: #72726d;
+      --ck-line: #2c2c2a;
+      --ck-line-ctrl: #3a3a37;
+      --ck-line-strong: #75756f;
+      --ck-brand: #ececea;
+      --ck-brand-hover: #ffffff;
+      --ck-brand-ink: #121211;
+      --ck-brand-text: #ececea;
+      --ck-brand-mark: #c9c9c5;
+      --ck-brand-edge: #ececea;
+      --ck-brand-soft: #2a2a27;
+      --ck-brand-soft-hover: #343431;
+      --ck-brand-on-soft: #ececea;
+      --ck-focus: #8ab4f8;
+      --ck-link: #8ab4f8;
+      --ck-ok: #4ade80;   --ck-ok-soft: #0f2a1a;   --ck-ok-soft-hover: #13351f;   --ck-ok-on-soft: #86efac;
+      --ck-warn: #fb923c; --ck-warn-soft: #2d1a0c; --ck-warn-soft-hover: #3a220f; --ck-warn-on-soft: #fdba74;
+      --ck-bad: #f87171;  --ck-bad-soft: #2d1414;  --ck-bad-soft-hover: #3a1b1e;  --ck-bad-on-soft: #fca5a5;
+      --ck-info: #60a5fa; --ck-info-soft: #0f1e33; --ck-info-soft-hover: #142847; --ck-info-on-soft: #93c5fd;
+      --ck-danger-bg: #f87171; --ck-danger-bg-hover: #fca5a5; --ck-danger-fg: #1a0505;
+      --ck-toast-bg: #ececea; --ck-toast-fg: #121211;
+      --ck-toast-ok: #14743a; --ck-toast-bad: #c81e1e;
+      --ck-disabled-bg: #252523; --ck-disabled-fg: #72726d;
+      --ck-skeleton: #252523; --ck-skeleton-hi: #2d2d2a;
+      --ck-scrim: rgba(0, 0, 0, 0.6);
+      --ck-ust-kenar: rgba(255, 255, 255, 0.08);  /* modal/menü 1 px kenarı (koyu katman ayrımı) */
+      --ck-sh-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+      --ck-seg-ic: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+      --ck-sh-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.5);
+      --ck-sh-3: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  /* Yoğunluk: sık (veri ağırlıklı ekranlar). Kullanıcı tercihi html[data-density]. */
+  html[data-density="sik"] { --ck-row: 32px; }
+
+  /* Dokunmatik: hedefler ≥ 44 px (Apple HIG 44 pt; WCAG 2.5.5 AAA 44).
+     Dokunmatikte satır 48, sık kipte 44 (Tur 1 #32, Tur 2 #6): satır tıklanabilir hedef olabilir. */
+  @media (pointer: coarse) {
+    :root { --ck-h-sm: var(--ck-hit-dokunmatik); --ck-h-md: var(--ck-hit-dokunmatik); --ck-h-lg: 48px; --ck-hit: var(--ck-hit-dokunmatik); --ck-row: 48px; }
+    html[data-density="sik"] { --ck-row: 44px; }
+  }
+
+  /* Daha fazla kontrast isteği: ikincil metin ana metne, süs çizgisi güçlü çizgiye, halka 3 px.
+     :root:root:root (0,3,0) koyu blokları (0,1,1 ve 0,2,1) yener → koyu temada da çalışır (Tur 1 #19/#50).
+     var() bildirildiği öğede (html) çözülür → koyu temada koyu --ck-fg-2 alınır. Test: kontrol/test/kontrast-tercih.mjs */
+  @media (prefers-contrast: more) {
+    :root:root:root { --ck-mute: var(--ck-fg-2); --ck-line: var(--ck-line-strong); --ck-line-ctrl: var(--ck-line-strong); --ck-focus-w: 3px; }
+  }
+
+  /* Hareket azaltma: süre token'ları ~0 (dönen gösterge hariç; o kendi süresini kullanır). */
+  @media (prefers-reduced-motion: reduce) {
+    :root { --ck-t-1: 1ms; --ck-t-2: 1ms; --ck-t-3: 1ms; --ck-t-4: 1ms; }
+  }
+}

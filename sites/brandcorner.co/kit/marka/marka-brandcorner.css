@@ -1,0 +1,50 @@
+/*
+ * Corner Panel Kiti — Brand Corner markası (çivit #4f46e5). (sürüm 1.3.0)
+ * Marka katmanı: --ck-brand* / --ck-btn* / --ck-link ezilir. --ck-focus marka EZMEZ (Tur 1 #36: odak
+ *   halkası seçili işaretten ayırt edilsin diye nötr mavi kalır; tokens.css). Durum token'ı (--ck-warn* vb.)
+ *   yalnız marka rengiyle çakışıyorsa ve gerekçesi yorumda yazılıysa ezilir (Sales: amber ↔ warn, Tur 1 #33).
+ * Kural: :root'ta ezilen HER token iki koyu blokta da yazılır (aksi halde marka katmanı
+ * kit'in koyu değerini ezer). İki koyu blok BİREBİR aynı olmalı. lint.mjs ikisini de denetler.
+ */
+@layer marka {
+  :root {
+    --ck-brand: #4f46e5;
+    --ck-brand-hover: #4338ca;
+    --ck-brand-ink: #ffffff;
+    --ck-brand-text: #4338ca;
+    --ck-brand-mark: #4f46e5;
+    --ck-brand-edge: #4f46e5;
+    --ck-brand-soft: #eef2ff;
+    --ck-brand-soft-hover: #e0e7ff;
+    --ck-brand-on-soft: #3730a3;
+    --ck-link: #4338ca;
+  }
+
+  html[data-theme="koyu"], html[data-theme="dark"] {
+    --ck-brand: #818cf8;
+    --ck-brand-hover: #a5b4fc;
+    --ck-brand-ink: #0b0b2a;
+    --ck-brand-text: #a5b4fc;
+    --ck-brand-mark: #818cf8;
+    --ck-brand-edge: #818cf8;
+    --ck-brand-soft: #1e1b4b;
+    --ck-brand-soft-hover: #28255e;
+    --ck-brand-on-soft: #c7d2fe;
+    --ck-link: #a5b4fc;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="acik"]):not([data-theme="light"]) {
+      --ck-brand: #818cf8;
+      --ck-brand-hover: #a5b4fc;
+      --ck-brand-ink: #0b0b2a;
+      --ck-brand-text: #a5b4fc;
+      --ck-brand-mark: #818cf8;
+      --ck-brand-edge: #818cf8;
+      --ck-brand-soft: #1e1b4b;
+      --ck-brand-soft-hover: #28255e;
+      --ck-brand-on-soft: #c7d2fe;
+      --ck-link: #a5b4fc;
+    }
+  }
+}
