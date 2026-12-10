@@ -145,6 +145,17 @@ body.boot .pal-btn { visibility: hidden; }
 .mi2 .i { color: var(--ck-mute); }
 .mi2 .cnt { margin-left: auto; }
 .mi2:disabled { opacity: .55; cursor: default; }
+/* Menüde tema seçimi + çıkış (Sales kalıbı) */
+.menu-tema { padding: var(--ck-s4) var(--ck-s8) var(--ck-s8); }
+.menu-tema .lbl { display: block; margin: 0 0 var(--ck-s4); font-size: var(--ck-fs-12); line-height: var(--ck-lh-12); color: var(--ck-mute); }
+.menu-tema .ck-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.menu-tema .ck-seg > [role="radio"] { min-width: 0; padding: 0 var(--ck-s4); }
+.mi2--cik { color: var(--ck-bad); }
+.mi2--cik .i { color: currentColor; }
+.mi2--cik:hover { background: var(--ck-bad-soft); color: var(--ck-bad-on-soft); }
+/* Üst çubuk: alt sayfalarda Genel bakış'a dönüş */
+.bar-kok { display: inline-flex; align-items: center; min-height: var(--ck-h-sm); color: var(--ck-mute); font-weight: var(--ck-fw-normal); text-decoration: none; }
+.bar-kok:hover { color: var(--ck-fg); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Ana alan: çerçeve içinde yüzey kartı */
 .main {
@@ -283,9 +294,15 @@ body.boot .pal-btn { visibility: hidden; }
 @media (max-width: 560px) {
   .ck-toast-bolge { bottom: calc(var(--ck-s8) + env(safe-area-inset-bottom, 0px)); }
 }
+/* ≤1023: üst çubuk düğmeleri ince işaretçide de 44 px dokunma hedefi (Sales B2 kalıbı) */
+@media (max-width: 1023.98px) {
+  .top .iconbtn, .top .avbtn { width: var(--ck-hit-dokunmatik); height: var(--ck-hit-dokunmatik); }
+  .top .pal-btn, .bar-kok { min-height: var(--ck-hit-dokunmatik); }
+  .top .pal-btn { min-width: var(--ck-hit-dokunmatik); }
+}
 @media (pointer: coarse) {
   .shell { --k-oge: var(--ck-hit-dokunmatik); --k-kare: var(--ck-hit-dokunmatik); }
-  .nav a, .mi2, .side-dar, .nb, .cmdk-t, .cmdk-m, .ck-btn, .btn, .logo { min-height: var(--ck-hit-dokunmatik); }
+  .nav a, .mi2, .side-dar, .nb, .cmdk-t, .cmdk-m, .ck-btn, .btn, .logo, .bar-kok, .menu-tema .ck-seg > [role="radio"] { min-height: var(--ck-hit-dokunmatik); }
   .iconbtn, .avbtn, .cmdk-m { min-width: var(--ck-hit-dokunmatik); min-height: var(--ck-hit-dokunmatik); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -311,6 +328,7 @@ kbd.ck-kbd { white-space: nowrap; }
 .plan-bant > p { margin: 0; flex: 1 1 auto; min-width: 0; }
 
 /* Ortak durum kutusu (kit .ck-durum) panel kartı içinde ortalanır */
+.ck-durum__destek { margin: 0; font-size: var(--ck-fs-13); line-height: var(--ck-lh-13); color: var(--ck-mute); }
 .durum-kart { margin: 0 0 var(--ck-s16); }
 .ck-iz { margin: 0 0 var(--ck-s8); }
 .hos { margin: var(--ck-s4) 0 0; color: var(--ck-mute); font-size: var(--ck-fs-14); }

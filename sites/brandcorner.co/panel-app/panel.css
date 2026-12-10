@@ -250,3 +250,9 @@ dialog.onb{width:100%;max-width:100%;margin:auto 0 0;max-height:92%;border-width
 @media(max-width:859.98px){.cmdk-m{display:flex;align-items:center;justify-content:center;width:var(--ck-hit-dokunmatik);height:var(--ck-hit-dokunmatik);border:0;background:none;padding:0;cursor:pointer;border-radius:50%;color:var(--muted)}.cmdk-m .i{width:22px;height:22px}
 dialog.cmdk{width:100%;max-height:88%;margin:0 0 auto;border-width:0 0 1px;border-radius:0 0 var(--ck-r-lg) var(--ck-r-lg);padding-top:env(safe-area-inset-top,0px)}.ck-f{display:none}.ck-k{display:none}}
 footer.bot .seller,footer.bot .pay{flex-basis:100%;margin:0}footer.bot .seller{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}footer.bot .pay img{height:32px;width:auto}
+/* iOS odak yakınlaşmasını önle: dar ekranda/dokunmatikte sıralama kutusu 16 px (satır 190 genel 14 px kuralını ezer) */
+@media(max-width:859.98px),(pointer:coarse){.sortw select{font-size:var(--ck-fs-16)}}
+/* Sizi bekleyenler: 5'ten fazlası katlanır; "Tümünü göster" listenin altında */
+.inbox-alt{padding:var(--ck-s12) var(--ck-s20);border-top:1px solid var(--line)}
+@media(max-width:859.98px){.inbox-alt{padding:var(--ck-s12) var(--ck-s16)}}
+@media(max-width:359.98px){.stats{grid-template-columns:1fr}}
