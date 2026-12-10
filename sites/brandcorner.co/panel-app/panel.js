@@ -856,14 +856,14 @@
       retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
     ]);
   }
-  // Kart içinde çerçevesiz hata: failBox ile aynı dil (simge, kalın başlık, açıklama, varsa kod). retry yoksa düğme çizilmez
-  // (sayfada ana hata kutusu varken tek "Tekrar dene" o kutuda kalır)
+  // Kart içinde hata satırı: failBox ile aynı dil (simge, ayrı satırda kalın başlık, açıklama, varsa kod). retry yoksa düğme çizilmez
+  // (sayfada ana hata kutusu varken tek "Tekrar dene" o kutuda kalır) ve satır duyurulmaz: role=alert yalnız Tekrar dene taşıyan satırda
   function failLine(e, retry) {
     var h = hataBilgi(e);
-    return el("div", { class: "ierr", role: "alert" }, [
+    return el("div", { class: "ierr", role: retry ? "alert" : null }, [
       el("span", { class: "ierr__ikon", "aria-hidden": "true" }, ic("alert")),
-      retry ? el("p", { class: "ierr__m" }, [el("b", { text: h.b }), " ", h.k ? t("eTryD") : h.m, h.k ? el("span", { class: "ierr__kod", text: t("eCode", h.k) }) : null])
-        : el("p", { class: "ierr__m" }, [el("b", { text: t("eLoadT") }), " ", t("eAbove")]),
+      retry ? el("p", { class: "ierr__m" }, [el("b", { text: h.b }), h.k ? t("eTryD") : h.m, h.k ? el("span", { class: "ierr__kod", text: t("eCode", h.k) }) : null])
+        : el("p", { class: "ierr__m" }, [el("b", { text: t("eLoadT") }), t("eAbove")]),
       retry ? el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry }) : null
     ]);
   }
@@ -1073,6 +1073,9 @@
   // Performans özeti: influencer için son 30 günün gönderileri (son ölçüm); o aralıkta yoksa son PERF_LAST gönderi, hiç yoksa örnek veri;
   // marka/ajans için F2'ye kadar "veri yok"
   var PERF_LAST = 12;
+  function errCard(title, e, retry) {
+    return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t(title) })), el("div", { class: "cb" }, failLine(e, retry))]);
+  }
   function perfCard(own, mets) {
     var stat = function (k, v) { return el("div", { class: "stat" }, [el("div", { class: "k", text: t(k) }), el("div", { class: v == null ? "v na" : "v", text: v == null ? t("noData") : v })]); };
     if (own) return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("perf") })),
@@ -1151,9 +1154,9 @@
       }
       var checks = profileChecks(), done = checks.filter(function (c) { return c[1]; }).length, pct = Math.round(done * 100 / checks.length);
       if (pct < 100) items.push(task("accent", "user", t("doProfile"), t("inProf", pct), "#profile", t("openIt")));
-      var prof = items[items.length - 1], both = r[0].err && r[1].err, again = function () { render(); };
+      var prof = items[items.length - 1], again = function () { render(); };
       var inbox = r[1].err
-        ? el("div", null, [both ? null : el("div", { class: "cb" }, failLine(r[1].err, r[0].err ? null : again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
+        ? el("div", null, [el("div", { class: "cb" }, failLine(r[1].err, r[0].err ? null : again)), pct < 100 ? el("ul", { class: "inbox" }, prof) : null])
         : items.length ? kisaListe(cesitle(items)) : none("waitEmpty", "check", null, "ok");
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
@@ -1167,11 +1170,11 @@
           el("div", null, [
             el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("waiting") })),
               inbox]),
-            own && !r[1].err ? ocCard(open) : null,
-            perfCard(own, mets)
+            own ? (r[1].err ? errCard("ocTitle", r[1].err, null) : ocCard(open)) : null,
+            r[0].err ? errCard("perf", r[0].err, null) : perfCard(own, mets)
           ]),
           el("div", null, [
-            own ? forYou(r[2], camps, open, r[0].err ? null : again) : oppsForYou(r[2], r[0].err ? null : again),
+            own ? forYou(r[2], camps, open, r[0].err || r[1].err ? null : again) : oppsForYou(r[2], r[0].err || r[1].err ? null : again),
             own ? profMeter(true) : dailyCard(s)
           ])
         ])
@@ -3867,23 +3870,30 @@
   document.addEventListener("click", function (e) { if (ben.open && !ben.contains(e.target)) benKapat(false); });
   ben.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".menu-p a")) benKapat(false); });
   // Tab ile menü dışına çıkınca kapanır (odak menüde kalmadıysa)
+  window.addEventListener("blur", function () { benKapat(false); });
   ben.addEventListener("focusout", function (e) {
     if (!ben.open) return;
     if (e.relatedTarget) { if (!ben.contains(e.relatedTarget)) benKapat(false); return; }
-    // relatedTarget yok (odak boşluğa düştü): bir sonraki turda odak menüde değilse kapat; pencere odağını kaybettiyse dokunma
+    // relatedTarget yok (odak boşluğa düştü): bir sonraki turda odak menüde değilse kapat; pencere odağını kaybettiyse window blur kapatır
     setTimeout(function () { if (ben.open && document.hasFocus() && !ben.contains(document.activeElement)) benKapat(false); }, 0);
   });
-  // ↑/↓ menü öğeleri arasında gezer, Home/End uçlara (STANDART 4.3). Tema grubunda oklar kitin radiogroup davranışına kalır
+  // ↑/↓ menü öğeleri arasında gezer, Home/End uçlara (STANDART 4.3). Tema grubu tek durak: yalnız seçili radyo listede;
+  // grubun içinde ←/→ ve Home/End kitte kalır, ↑/↓ ise yakalama evresinde alınır (kit dikey oku tema seçimine çevirmesin)
   ben.addEventListener("keydown", function (e) {
     if (!ben.open || ["ArrowDown", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
-    if (e.target.closest && e.target.closest("[role=radiogroup]")) return;
-    var f = Array.prototype.filter.call(ben.querySelectorAll(".menu-p a[href], .menu-p button:not([disabled])"), function (n) { return n.offsetParent !== null; });
+    var grup = e.target.closest && e.target.closest("[role=radiogroup]");
+    if (grup && (e.key === "Home" || e.key === "End")) return;
+    var f = Array.prototype.filter.call(ben.querySelectorAll(".menu-p a[href], .menu-p button:not([disabled])"), function (n) {
+      return n.offsetParent !== null && (n.getAttribute("role") !== "radio" || n.tabIndex === 0);
+    });
     if (!f.length) return;
     e.preventDefault();
-    var i = f.indexOf(document.activeElement);
+    if (grup) e.stopPropagation();
+    var cur = grup ? grup.querySelector('[role=radio][tabindex="0"]') : document.activeElement;
+    var i = f.indexOf(cur);
     var n = e.key === "Home" ? 0 : e.key === "End" ? f.length - 1 : e.key === "ArrowDown" ? (i < 0 ? 0 : (i + 1) % f.length) : (i <= 0 ? f.length - 1 : i - 1);
     f[n].focus();
-  });
+  }, true);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (document.querySelector("dialog[open]")) return;

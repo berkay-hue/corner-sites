@@ -331,7 +331,7 @@ kbd.ck-kbd { white-space: nowrap; }
 
 /* Ortak durum kutusu (kit .ck-durum) panel kartı içinde ortalanır */
 .ck-durum__destek { margin: 0; font-size: var(--ck-fs-13); line-height: var(--ck-lh-13); color: var(--ck-mute); }
-.durum-kart { margin: 0 0 var(--ck-s16); }
+.durum-kart { margin: 0 0 var(--ck-s16); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
 .ck-iz { margin: 0 0 var(--ck-s8); }
 .hos { margin: var(--ck-s4) 0 0; color: var(--ck-mute); font-size: var(--ck-fs-14); }
 
