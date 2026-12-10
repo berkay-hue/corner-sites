@@ -15,20 +15,18 @@
   var PL = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", linkedin: "LinkedIn", twitch: "Twitch" };
   var URL_RE = /^https?:\/\/[^\s<>"]+$/;
   // tek kural: önizleme ve kayıt aynı; şema büyük harfle yazılsa da küçültülür
-  function webNorm(w) { w = String(w || "").trim(); if (!w) return ""; return /^https?:\/\//i.test(w) ? w.replace(/^https?/i, function (x) { return x.toLowerCase(); }) : "https://" + w; }
+  function webNorm(w) { w = String(w || "").trim(); if (!w) return ""; return /^https?:\/\//i.test(w) ? w.replace(/^https?/i, function (x) { return x.toLocaleLowerCase("en-US"); }) : "https://" + w; }
   // Durum geçişleri sözleşmedeki OWNER_MOVES / CREATOR_MOVES ile aynı; içerik gönderimi (submitted) ayrı formda
   var OWNER_MOVES = { pending: ["accepted", "rejected"], submitted: ["approved", "revision"] }, CREATOR_MOVES = { invited: ["accepted", "declined"] };
-  // /solutions sayfalarında anlatılan ama API'si henüz olmayan özellikler
-  var SOON = {
-    brand: ["soonMsg", "soonAnalytics", "soonBudget", "soonVerified"],
-    agency: ["soonRoster", "soonTracking", "soonReports", "soonWorkflow", "soonPortal", "soonMsg"],
-    influencer: ["soonGrowth", "soonPay", "soonContracts", "soonMsg"]
-  };
   var D = {
     tr: {
       loading: "Yükleniyor…", retry: "Tekrar dene", wait: "Lütfen bekleyin…", logout: "Çıkış yap",
       copy: "© Brand Corner · Tüm hakları saklıdır.", help: "Yardım: info@saascorner.co", navLabel: "Panel menüsü", groupLabel: "Corner Group şirketleri",
       hello: "Merhaba {n}",
+      skip: "Ana içeriğe geç", sheetClose: "Menüyü kapat", collapse: "Menüyü daralt", iz: "Konum", nNew: "{n} bekleyen",
+      trialLeft: "Deneme sürenin bitmesine {n} gün kaldı.", trialLast: "Deneme süren bugün bitiyor.", trialPlans: "Planları gör", trialOver: "Deneme süren bitti. Devam etmek için bir plan seç.", planPick: "Plan seç",
+      eOffT: "Çevrimdışısın", eOffD: "İnternet bağlantın gelince tekrar dene.", eNetT: "Bağlantı kurulamadı", eLoadT: "Bu bölüm yüklenemedi", cfUndo: "Bu işlem geri alınamaz.",
+      socSureD: "Bu hesabın ölçüm geçmişi ve içe aktarılan gönderileri silinir.", pDelD: "Gönderi ve ölçümleri bu cihazdan kaldırılır.",
       lead_brand: "Kampanyalarınızı yönetin, uygun influencer'ları bulun ve başvuruları değerlendirin.",
       lead_agency: "Müşterileriniz için kampanyaları tek yerden yönetin, influencer bulun ve başvuruları değerlendirin.",
       lead_influencer: "Size uygun kampanyaları bulun, başvurularınızı ve davetlerinizi takip edin.",
@@ -70,7 +68,7 @@
       oppsFor: "Sana uygun fırsatlar", oppsAll: "Tümü", oppsEmpty: "Şu an sana uygun yeni fırsat yok.",
       dailyT: "Bugün kalan başvuru hakkın", dailyHint: "Her gün yenilenir. Seçici başvurular daha çok kabul alır.", dailyLater: "Sayaç sunucu güncellemesinden sonra görünecek.",
       ntTitle: "E-posta bildirimleri", nApp: "Yeni başvuru", nAppD: "Kampanyana biri başvurduğunda", nSub: "İçerik gönderildi", nSubD: "Onay bekleyen içerik geldiğinde", nWeek: "Haftalık özet", nWeekD: "Pazartesi sabahı tek e-posta",
-      nInv: "Yeni davet", nInvD: "Bir marka seni davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihlerin kaydedilir; e-posta gönderimi yakında başlayacak.",
+      nInv: "Yeni davet", nInvD: "Bir marka seni davet ettiğinde", nSt: "Başvuru durumu", nStD: "Kabul, red ve revizyonlarda", nMatch: "Yeni uygun fırsat", nMatchD: "Günde en fazla bir e-posta", ntLater: "Tercihlerin kaydedilir; e-posta bildirimleri henüz gönderilmiyor.",
       sOpps: "Açık fırsat", sInvites: "Bekleyen davet", sActive: "Süren iş",
       doProfile: "Profilinizi tamamlayın", doNew: "Yeni kampanya oluşturun",
       waiting: "Sizi bekleyenler", waitEmpty: "Şu an sizi bekleyen bir iş yok.", inNew: "{n} yeni başvuru", inSub: "{n} içerik onay bekliyor", inDue: "Son tarih yaklaşıyor: {n}",
@@ -82,9 +80,9 @@
       ckCompany: "Şirket adı", ckIndustry: "Sektör", ckCity: "Şehir", ckWebsite: "Web sitesi", ckBio: "Hakkında (en az 40 karakter)", ckClients: "Müşteri sayısı",
       ckNiches: "İlgi alanları", ckPlatform: "Takipçi sayısıyla en az bir platform", ckListed: "Markalara görünür profil",
       socTitle: "Sosyal hesaplar", socLead: "Hesabını resmî bağlantıyla bağla; takipçi ve etkileşim verileri markalara doğrulanmış olarak görünür.",
-      socConnect: "Bağla", socCut: "Bağlantıyı kes", socSure: "{n} bağlantısı kesilsin mi? Bu hesabın ölçüm geçmişi ve içe aktarılan gönderileri silinir.",
+      socConnect: "Bağla", socCut: "Bağlantıyı kes", socSure: "{n} bağlantısı kesilsin mi?",
       socAvail: "Bağlı değil", socOn: "Bağlı", socOnAs: "Bağlı: {n}", socErr: "Son eşitleme başarısız; yeniden bağlamayı dene.",
-      socNotConf: "Bu platform için bağlantı henüz yapılandırılmadı.", socNotConfS: "Yapılandırılmadı", socErrS: "Hata", socNoApi: "API yok", socReconnect: "Yeniden bağla", socAwait: "Metrik onayı bekleniyor", socSoonOwn: "Marka ve ajans hesapları için bağlantı yakında", socLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", socLiName: "LinkedIn (kişisel profil)", socLiNote: "Kendi LinkedIn profilin ve yönettiğin şirket sayfaları bağlanır.", socLiOrgPage: "Şirket sayfası", socLiOrgFol: "{n} takipçi", socLiOrgPosts: "{n} gönderi aktarıldı", socLiOrgErr: "Şirket sayfası gönderileri için LinkedIn'i yeniden bağla.", socLiOrgFail: "Şirket sayfası gönderileri bu eşitlemede alınamadı; bir sonrakinde yeniden denenir.", socLiRevoke: "LinkedIn tarafındaki izni LinkedIn ayarlarından kaldırabilirsin.", socLiGo: "LinkedIn ayarları", socErrOff: "Son eşitleme başarısız; bağlama açılınca yeniden bağlanabilir.", setSocLead: "Hesap bağlantıları profil sayfasında.", setSocGo: "Profil > Sosyal hesaplar", socOff: "Hesap bağlama şu an kapalı.", onbTitle: "Hoş geldin! Hesaplarını bağla", onbLead: "Sosyal hesaplarını resmî bağlantıyla bağla; takipçi ve etkileşim verilerin markalara doğrulanmış olarak görünür.", onbLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", onbHint: "İstediğin zaman Profil > Sosyal hesaplar bölümünden de bağlayabilirsin.", onbSkip: "Şimdilik geç", socOffRow: "Bağlama yakında açılacak",
+      socNotConf: "Bu platform için bağlantı henüz yapılandırılmadı.", socNotConfS: "Yapılandırılmadı", socErrS: "Hata", socNoApi: "API yok", socReconnect: "Yeniden bağla", socAwait: "Metrik onayı bekleniyor", socSoonOwn: "Marka ve ajans hesaplarında sosyal hesap bağlama şu an açık değil. Kampanyalarınızı ve başvuruları panelden yönetebilirsiniz.", socLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", socLiName: "LinkedIn (kişisel profil)", socLiNote: "Kendi LinkedIn profilin ve yönettiğin şirket sayfaları bağlanır.", socLiOrgPage: "Şirket sayfası", socLiOrgFol: "{n} takipçi", socLiOrgPosts: "{n} gönderi aktarıldı", socLiOrgErr: "Şirket sayfası gönderileri için LinkedIn'i yeniden bağla.", socLiOrgFail: "Şirket sayfası gönderileri bu eşitlemede alınamadı; bir sonrakinde yeniden denenir.", socLiRevoke: "LinkedIn tarafındaki izni LinkedIn ayarlarından kaldırabilirsin.", socLiGo: "LinkedIn ayarları", socErrOff: "Son eşitleme başarısız; bağlama açılınca yeniden bağlanabilir.", setSocLead: "Hesap bağlantıları profil sayfasında.", setSocGo: "Profil › Sosyal hesaplar", socOff: "Hesap bağlama şu an kapalı.", onbTitle: "Hoş geldin! Hesaplarını bağla", onbLead: "Sosyal hesaplarını resmî bağlantıyla bağla; takipçi ve etkileşim verilerin markalara doğrulanmış olarak görünür.", onbLeadOwn: "Kurumsal sosyal hesaplarını resmî bağlantıyla bağla.", onbHint: "İstediğin zaman Profil › Sosyal hesaplar bölümünden de bağlayabilirsin.", onbSkip: "Şimdilik geç", socOffRow: "Bağlama yakında açılacak",
       socSample: "örnek", socSampleNote: "Ölçüm bağlantısı henüz açık değil. Aşağıdaki sayılar gerçek değil, yalnızca nasıl görüneceğini gösteren örnek verilerdir.",
       socSampleNone: "Profiline Instagram, TikTok ya da YouTube eklersen örnek ölçümleri burada görürsün.",
       socFol: "Takipçi", socViews: "Ort. izlenme", socLikes: "Ort. beğeni", socComm: "Ort. yorum", socImp: "Toplam gösterim", socReach: "Erişilen üye", socReact: "Toplam tepki", socCommT: "Toplam yorum", socShare: "Toplam paylaşım", socSave: "Kaydetme", socSend: "Mesajla gönderme", socClick: "Bağlantı tıklaması", socFollowC: "İçerikten takipçi", socProfC: "İçerikten profil ziyareti", socNoPosts: "Henüz paylaşım yok",
@@ -96,10 +94,6 @@
       kTrig: "Ara veya git", kPh: "Sayfa, kampanya ara…", kPhOwn: "Sayfa, kampanya, influencer ara…", kLabel: "Komut paleti", kGo: "Git", kAct: "İşlemler", kPeople: "Influencer'lar",
       kNone: "Sonuç yok. Başka bir kelime dene.", kHintNav: "gezin", kHintOpen: "aç", kHintClose: "kapat", kDark: "Koyu temaya geç", kLight: "Açık temaya geç",
       kLang: "Dil: English'e geç", kHelp: "Yardım iste (e-posta)", kCount: "{n} sonuç",
-      soon: "Yakında", soonBadge: "Yakında", soonLead: "Aşağıdaki özellikler henüz panelde yok; hazır olduklarında burada açılacak.",
-      soonMsg: "Platform içi mesajlaşma", soonAnalytics: "Performans analitiği ve özel raporlar", soonBudget: "Bütçe yönetimi", soonVerified: "Doğrulanmış influencer'lar",
-      soonRoster: "Kadro yönetimi", soonTracking: "Performans takibi", soonReports: "Otomatik raporlama", soonWorkflow: "İş akışı otomasyonu", soonPortal: "Müşteri portalı",
-      soonGrowth: "Büyüme analitiği", soonPay: "Güvenli ödemeler", soonContracts: "Korunan sözleşmeler",
       campLead: "Açık kampanyalarınız influencer'ların Fırsatlar listesinde görünür.",
       oppLead: "Markaların açık kampanyaları. Uyum puanı ilgi alanlarınıza ve platformlarınıza göre hesaplanır.",
       campEmpty: "Brifinizi, bütçenizi ve son başvuru tarihini girin. Açık kampanyanız influencer'ların Fırsatlar listesinde görünür.",
@@ -140,8 +134,8 @@
       st_declined: "Davet reddedildi", st_submitted: "İçerik gönderildi", st_revision: "Revizyon istendi", st_approved: "Onaylandı",
       do_o_accepted: "Kabul et", do_o_rejected: "Reddet", do_o_approved: "İçeriği onayla", do_o_revision: "Revizyon iste",
       do_c_accepted: "Daveti kabul et", do_c_declined: "Daveti reddet",
-      sure_rejected: "Bu başvuruyu reddetmek istiyor musunuz? Bu işlem geri alınamaz.",
-      sure_declined: "Bu daveti reddetmek istiyor musunuz? Bu işlem geri alınamaz.",
+      sure_rejected: "Başvuru reddedilsin mi?",
+      sure_declined: "Davet reddedilsin mi?",
       i_o_invited: "Influencer'ın yanıtı bekleniyor.", i_o_accepted: "Influencer'ın içeriği göndermesi bekleniyor.",
       i_o_revision: "Influencer'ın düzeltilmiş içeriği göndermesi bekleniyor.", i_o_submitted: "İçeriği inceleyin; onaylayın ya da revizyon isteyin.",
       i_c_invited: "Bu kampanyaya davet edildiniz.", i_c_pending: "Başvurunuz markanın değerlendirmesini bekliyor.",
@@ -248,6 +242,10 @@
       loading: "Loading…", retry: "Try again", wait: "Please wait…", logout: "Log out",
       copy: "© Brand Corner · All rights reserved.", help: "Help: info@saascorner.co", navLabel: "Panel menu", groupLabel: "Corner Group companies",
       hello: "Hi, {n}",
+      skip: "Skip to main content", sheetClose: "Close menu", collapse: "Collapse menu", iz: "Location", nNew: "{n} pending",
+      trialLeft: "{n} days left in your trial.", trialLast: "Your trial ends today.", trialPlans: "See plans", trialOver: "Your trial has ended. Choose a plan to continue.", planPick: "Choose a plan",
+      eOffT: "You're offline", eOffD: "Try again when you're back online.", eNetT: "Couldn't connect", eLoadT: "This section couldn't load", cfUndo: "This can't be undone.",
+      socSureD: "This account's metric history and imported posts will be deleted.", pDelD: "The post and its measurements are removed from this device.",
       lead_brand: "Manage your campaigns, find the right influencers and review applications.",
       lead_agency: "Run campaigns for your clients in one place, find influencers and review applications.",
       lead_influencer: "Find campaigns that fit you and keep track of your applications and invites.",
@@ -289,7 +287,7 @@
       oppsFor: "Opportunities for you", oppsAll: "All", oppsEmpty: "No new matches right now.",
       dailyT: "Applications left today", dailyHint: "Resets daily. Focused applications get accepted more.", dailyLater: "The counter will appear after a server update.",
       ntTitle: "Email notifications", nApp: "New application", nAppD: "When someone applies", nSub: "Content submitted", nSubD: "When content needs approval", nWeek: "Weekly summary", nWeekD: "One email on Monday morning",
-      nInv: "New invite", nInvD: "When a brand invites you", nSt: "Application status", nStD: "On accept, reject, revision", nMatch: "New matching opportunity", nMatchD: "At most one email a day", ntLater: "Your choices are saved; emails will start soon.",
+      nInv: "New invite", nInvD: "When a brand invites you", nSt: "Application status", nStD: "On accept, reject, revision", nMatch: "New matching opportunity", nMatchD: "At most one email a day", ntLater: "Your choices are saved; email notifications aren't being sent yet.",
       sOpps: "Open opportunities", sInvites: "Pending invites", sActive: "In progress",
       doProfile: "Complete your profile", doNew: "Create a new campaign",
       waiting: "Waiting for you", waitEmpty: "Nothing is waiting for you right now.", inNew: "{n} new applications", inSub: "{n} content items awaiting approval", inDue: "Deadline coming up: {n}",
@@ -301,9 +299,9 @@
       ckCompany: "Company name", ckIndustry: "Industry", ckCity: "City", ckWebsite: "Website", ckBio: "About (at least 40 characters)", ckClients: "Number of clients",
       ckNiches: "Niches", ckPlatform: "At least one platform with follower count", ckListed: "Profile visible to brands",
       socTitle: "Social accounts", socLead: "Connect your account officially; follower and engagement data shows to brands as verified.",
-      socConnect: "Connect", socCut: "Disconnect", socSure: "Disconnect {n}? This account's metric history and imported posts will be deleted.",
+      socConnect: "Connect", socCut: "Disconnect", socSure: "Disconnect {n}?",
       socAvail: "Not connected", socOn: "Connected", socOnAs: "Connected: {n}", socErr: "Last sync failed; try reconnecting.",
-      socNotConf: "Connections for this platform aren't set up yet.", socNotConfS: "Not configured", socErrS: "Error", socNoApi: "No API", socReconnect: "Reconnect", socAwait: "Awaiting metrics approval", socSoonOwn: "Connections for brand and agency accounts are coming soon", socLeadOwn: "Connect your company's social accounts officially.", socLiName: "LinkedIn (personal profile)", socLiNote: "Connects your own LinkedIn profile and the company pages you manage.", socLiOrgPage: "Company page", socLiOrgFol: "{n} followers", socLiOrgPosts: "{n} posts imported", socLiOrgErr: "Reconnect LinkedIn to import your company page posts.", socLiOrgFail: "Company page posts couldn't be fetched this sync; they'll be retried on the next one.", socLiRevoke: "You can remove the permission on LinkedIn's side in your LinkedIn settings.", socLiGo: "LinkedIn settings", socErrOff: "Last sync failed; you can reconnect once connections reopen.", setSocLead: "Account connections live on your profile page.", setSocGo: "Profile > Social accounts", socOff: "Account connections are turned off right now.", onbTitle: "Welcome! Connect your accounts", onbLead: "Connect your social accounts officially; your follower and engagement data shows to brands as verified.", onbLeadOwn: "Connect your company's social accounts officially.", onbHint: "You can also connect them any time under Profile > Social accounts.", onbSkip: "Skip for now", socOffRow: "Connecting opens soon",
+      socNotConf: "Connections for this platform aren't set up yet.", socNotConfS: "Not configured", socErrS: "Error", socNoApi: "No API", socReconnect: "Reconnect", socAwait: "Awaiting metrics approval", socSoonOwn: "Connecting social accounts isn't available for brand and agency accounts right now. You can still manage your campaigns and applications in the panel.", socLeadOwn: "Connect your company's social accounts officially.", socLiName: "LinkedIn (personal profile)", socLiNote: "Connects your own LinkedIn profile and the company pages you manage.", socLiOrgPage: "Company page", socLiOrgFol: "{n} followers", socLiOrgPosts: "{n} posts imported", socLiOrgErr: "Reconnect LinkedIn to import your company page posts.", socLiOrgFail: "Company page posts couldn't be fetched this sync; they'll be retried on the next one.", socLiRevoke: "You can remove the permission on LinkedIn's side in your LinkedIn settings.", socLiGo: "LinkedIn settings", socErrOff: "Last sync failed; you can reconnect once connections reopen.", setSocLead: "Account connections live on your profile page.", setSocGo: "Profile › Social accounts", socOff: "Account connections are turned off right now.", onbTitle: "Welcome! Connect your accounts", onbLead: "Connect your social accounts officially; your follower and engagement data shows to brands as verified.", onbLeadOwn: "Connect your company's social accounts officially.", onbHint: "You can also connect them any time under Profile › Social accounts.", onbSkip: "Skip for now", socOffRow: "Connecting opens soon",
       socSample: "sample", socSampleNote: "Metric connections aren't live yet. The numbers below are not real; they're sample data showing how this will look.",
       socSampleNone: "Add Instagram, TikTok or YouTube to your profile to see sample metrics here.",
       socFol: "Followers", socViews: "Avg. views", socLikes: "Avg. likes", socComm: "Avg. comments", socImp: "Total impressions", socReach: "Members reached", socReact: "Total reactions", socCommT: "Total comments", socShare: "Total reshares", socSave: "Saves", socSend: "Sends", socClick: "Link clicks", socFollowC: "Followers from content", socProfC: "Profile views from content", socNoPosts: "No posts yet",
@@ -315,10 +313,6 @@
       kTrig: "Search or jump to", kPh: "Search pages, campaigns…", kPhOwn: "Search pages, campaigns, creators…", kLabel: "Command palette", kGo: "Go to", kAct: "Actions", kPeople: "Creators",
       kNone: "No results. Try another word.", kHintNav: "navigate", kHintOpen: "open", kHintClose: "close", kDark: "Switch to dark theme", kLight: "Switch to light theme",
       kLang: "Language: switch to Türkçe", kHelp: "Get help (email)", kCount: "{n} results",
-      soon: "Coming soon", soonBadge: "Coming soon", soonLead: "These features aren't in the panel yet; they'll show up here when they're ready.",
-      soonMsg: "In-platform messaging", soonAnalytics: "Performance analytics and custom reports", soonBudget: "Budget management", soonVerified: "Verified influencers",
-      soonRoster: "Roster management", soonTracking: "Performance tracking", soonReports: "Automated reporting", soonWorkflow: "Workflow automation", soonPortal: "Client portal",
-      soonGrowth: "Growth analytics", soonPay: "Secure payments", soonContracts: "Protected contracts",
       campLead: "Your open campaigns appear in influencers' Opportunities list.",
       oppLead: "Open campaigns from brands. Your match score is based on your niches and platforms.",
       campEmpty: "Add your brief, budget and application deadline. Open campaigns appear in influencers' Opportunities list.",
@@ -359,8 +353,8 @@
       st_declined: "Declined", st_submitted: "Content submitted", st_revision: "Revision requested", st_approved: "Approved",
       do_o_accepted: "Accept", do_o_rejected: "Reject", do_o_approved: "Approve content", do_o_revision: "Request revision",
       do_c_accepted: "Accept invite", do_c_declined: "Decline invite",
-      sure_rejected: "Reject this application? This can't be undone.",
-      sure_declined: "Decline this invite? This can't be undone.",
+      sure_rejected: "Reject this application?",
+      sure_declined: "Decline this invite?",
       i_o_invited: "Waiting for the influencer's response.", i_o_accepted: "Waiting for the influencer to submit content.",
       i_o_revision: "Waiting for the influencer to submit revised content.", i_o_submitted: "Review the content, then approve it or request a revision.",
       i_c_invited: "You've been invited to this campaign.", i_c_pending: "Your application is waiting for the brand's review.",
@@ -468,7 +462,7 @@
   var L = BC.lang(), U = null, seq = 0, uid = 0, first = true, F = { q: "", niche: "", platform: "", min: "", city: "", sort: "", inviteFor: 0 };
   function $(id) { return document.getElementById(id); }
   var nav = $("nav"), tabbar = $("tabbar"), view = $("view"), outB = $("out"), outB2 = $("out2");
-  var sheet = $("sheet"), scrim = $("scrim"), meB = $("me"), kTrig = $("kTrig"), kMob = $("kMob"), counts = {}, mob = window.matchMedia("(max-width: 760px)");
+  var sheet = $("sheet"), scrim = $("scrim"), meB = $("me"), kTrig = $("kTrig"), kMob = $("kMob"), counts = {}, mob = window.matchMedia("(max-width: 859.98px)");
 
   function t(k, v) {
     var s = D[L][k] != null ? D[L][k] : D.en[k] != null ? D.en[k] : k;
@@ -607,7 +601,12 @@
       withC.length ? null : el("p", { class: "hint", text: t("rNoContent") })
     ]);
   }
-  function back(h, k) { return el("p", { class: "back" }, el("a", { href: h, text: t(k) })); }
+  // İkinci seviye sayfalarda konum izi (.ck-iz): ata menü bağlantısı + geçerli sayfa (metni çizimden sonra h1'den doldurulur)
+  function back(h) {
+    return el("nav", { class: "ck-iz", "aria-label": t("iz") }, el("ol", null, [
+      el("li", null, el("a", { href: h, text: tabAd(h.slice(1)) })),
+      el("li", null, el("span", { "aria-current": "page", "data-iz-son": "" }))]));
+  }
   // Boş durum: başlıklıysa simge (ya da panoyu andıran soluk önizleme), başlık, açıklama, işlemler ve "Nasıl işler" adımları; başlıksız (filtre sonucu) sade kalır
   // o: { ic: simge, ti: başlık anahtarı, lv: başlık etiketi (h2), art: "board", steps: [anahtarlar] }
   function empty(s, cta, o) {
@@ -673,7 +672,8 @@
     roomy: [["rect", { x: 4, y: 4, width: 16, height: 7, rx: 1.5 }], ["rect", { x: 4, y: 13, width: 16, height: 7, rx: 1.5 }]],
     dense: [["rect", { x: 4, y: 4, width: 16, height: 4, rx: 1 }], ["rect", { x: 4, y: 10, width: 16, height: 4, rx: 1 }], ["rect", { x: 4, y: 16, width: 16, height: 4, rx: 1 }]],
     chart: [["path", { d: "M4 20V10M10 20V4M16 20v-7M2 20h20" }]],
-    shield: [["path", { d: "M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z" }]]
+    shield: [["path", { d: "M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6z" }]],
+    side: [["rect", { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ["path", { d: "M9 4v16" }]]
   };
   function ic(name) {
     var NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
@@ -693,55 +693,62 @@
     // Yönetim mobil sekme çubuğunda yer almaz (hesap menüsünde #adm2)
     return U && U.admin === true ? a.concat([["admin", "nAdmin", "shield", "admin"]]) : a;
   }
-  function paintNav(tab) {
+  // alt: ikinci seviye sayfa (ör. kampanya ayrıntısı); ata menü öğesi aria-current="true" alır, "page" yalnız konum izindeki son öğededir
+  function paintNav(tab, alt) {
     var items = navItems(), bar = items.filter(function (i) { return !i[3]; }), up = (items.filter(function (i) { return i[0] === tab; })[0] || [])[3] || tab;
     tabbar.classList.toggle("n5", bar.length > 4);
     ["ntf", "ntf2"].forEach(function (id) { if (tab === "notifications") $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); });
     ["set", "set2"].forEach(function (id) { if (tab === "settings") $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); });
     if ($("adm2")) { if (tab === "admin") $("adm2").setAttribute("aria-current", "page"); else $("adm2").removeAttribute("aria-current"); }
-    [[nav, items, tab], [tabbar, bar, up]].forEach(function (b) {
+    // aria-current yalnız geçerli sayfada; alt sekme çubuğunda üst sekme yalnız görsel olarak (.ust) vurgulanır.
+    // Sayaç rozeti görsel (aria-hidden); ekran okuyucu bağlantı adının sonunda ", 3 bekleyen" duyar. Dar menüde data-ipucu adı gösterir.
+    [[nav, items, true], [tabbar, bar, false]].forEach(function (b) {
       b[0].textContent = "";
       b[1].forEach(function (i) {
-        var c = counts[i[0]];
-        b[0].appendChild(el("a", { href: "#" + i[0], "aria-current": i[0] === tab ? "page" : i[0] === b[2] ? "true" : null }, [ic(i[2]), el("span", { text: t(i[1]) }), c ? el("span", { class: "cnt", text: c > 99 ? "99+" : String(c) }) : null]));
+        var c = counts[i[0]], ad = t(i[1]);
+        b[0].appendChild(el("a", { href: "#" + i[0], class: !b[2] && i[0] !== tab && i[0] === up ? "ust" : null, "aria-current": i[0] === tab ? (alt ? "true" : "page") : null, "data-ipucu": b[2] ? ad : null }, [
+          ic(i[2]), el("span", { text: ad }),
+          c ? el("span", { class: "cnt", "aria-hidden": "true", text: c > 99 ? "99+" : String(c) }) : null,
+          c ? el("span", { class: "ck-gizli", text: ", " + t("nNew", c) }) : null]));
       });
     });
   }
   // Menüdeki sayılar: sahip için yeni başvuru + onay bekleyen içerik, influencer için davet + süren işler. Hata yok sayılır.
   // app/stats her görünümde bir kez çekilir; söz görünüme argümanla geçer (genel bakış aynı yanıtı kullanır). Eski görünümün yanıtı rozeti ezmez.
-  function loadCounts(my, tab) {
+  function loadCounts(my, tab, alt) {
     var stats = BC.call("GET", "app/stats");
     stats.then(function (d) {
       if (my !== seq) return;
       var a = (d.stats || {}).applications || {};
       counts = isOwner() ? { campaigns: (a.pending || 0) + (a.submitted || 0) } : { applications: (a.invited || 0) + (a.accepted || 0) + (a.revision || 0) };
-      paintNav(tab);
+      paintNav(tab, alt);
     }, function () {});
     return stats;
   }
   function show(kids) { view.textContent = ""; add(view, kids); }
   // Yükleme iskeleti: görünümün kaba taslağı (başlık + içerik). Ekran okuyucu yalnız "Yükleniyor…" okur.
-  function sk(cls, w) { return el("span", { class: "sk" + (cls ? " sk-" + cls : ""), style: w ? "width:" + w : null }); }
+  // w: genişlik yüzdesi (tamsayı) → data-yuzde; kabuk.css --yuzde ile genişliği verir (satır içi stil yok)
+  function sk(cls, w) { return el("span", { class: "sk" + (cls ? " sk-" + cls : ""), "data-yuzde": w != null ? String(w) : null }); }
   function skWrap(kids) { return el("div", { class: "skv" }, [el("p", { class: "vh", text: t("loading") }), el("div", { "aria-hidden": "true" }, kids)]); }
   function skel(name) {
-    var W = ["46%", "34%", "52%", "40%", "30%"];
+    var W = [46, 34, 52, 40, 30];
     var card = function (n, w) {
       var ls = [sk("t", w)];
-      for (var i = 0; i < n; i++) ls.push(sk("l", ["92%", "78%", "86%", "64%"][i % 4]));
+      for (var i = 0; i < n; i++) ls.push(sk("l", [92, 78, 86, 64][i % 4]));
       return el("div", { class: "box" }, ls);
     };
     var rows = [];
-    for (var i = 0; i < 5; i++) rows.push(el("div", { class: "row" }, [el("div", { class: "rm" }, [sk("t", W[i]), sk("l", "62%")]), sk("pl")]));
+    for (var i = 0; i < 5; i++) rows.push(el("div", { class: "row" }, [el("div", { class: "rm" }, [sk("t", W[i]), sk("l", 62)]), sk("pl")]));
     var body = name === "overview" ? [
       el("div", { class: "stats" }, [0, 1, 2, 3].map(function () { return el("div", { class: "stat" }, [sk("k"), sk("v")]); })),
-      el("div", { class: "ov" }, [el("div", null, [card(4, "34%"), card(3, "30%")]), el("div", null, [card(3, "50%"), card(5, "26%")])])
+      el("div", { class: "ov" }, [el("div", null, [card(4, 34), card(3, 30)]), el("div", null, [card(3, 50), card(5, 26)])])
     ] : ["campaigns", "applications", "discover", "notifications", "posts"].indexOf(name) >= 0 ? [el("div", { class: "box rows" }, rows)]
-      : ["campaign", "creator", "post"].indexOf(name) >= 0 ? [el("div", { class: "box" }, [sk("l", "88%"), sk("l", "72%"), el("div", { class: "ig" }, [0, 1, 2, 3].map(function () { return el("div", null, [sk("k"), sk("l", "80%")]); }))]), card(4, "28%")]
-      : [card(3, "30%"), card(4, "26%")];
+      : ["campaign", "creator", "post"].indexOf(name) >= 0 ? [el("div", { class: "box" }, [sk("l", 88), sk("l", 72), el("div", { class: "ig" }, [0, 1, 2, 3].map(function () { return el("div", null, [sk("k"), sk("l", 80)]); }))]), card(4, 28)]
+      : [card(3, 30), card(4, 26)];
     var btn = U && isOwner() && (name === "overview" || name === "campaigns") ? sk("b") : null;
     return skWrap([el("div", { class: "ph" }, [el("div", null, [sk("h"), sk("p")]), btn])].concat(body));
   }
-  function skSoc() { return skWrap([0, 1].map(function () { return el("div", { class: "srow" }, [sk("c"), el("div", { class: "tx" }, [sk("t", "40%"), sk("l", "64%")])]); })); }
+  function skSoc() { return skWrap([0, 1].map(function () { return el("div", { class: "srow" }, [sk("c"), el("div", { class: "tx" }, [sk("t", 40), sk("l", 64)])]); })); }
 
   // soft: aynı görünümü işlem sonrası tazeler (kaydırma ve odak yerinde kalır)
   // SPOT: genel bakıştaki sayı kutusundan gelindi; sonraki çizimde hedef bölüm ([data-spot]) bir kez kaydırılıp kısa süre vurgulanır
@@ -749,8 +756,8 @@
   function render(soft) {
     var my = ++seq, r = route(), spot = SPOT;
     SPOT = null;
-    paintNav(r.tab);
-    var stats = loadCounts(my, r.tab);
+    paintNav(r.tab, r.name !== r.tab);
+    var stats = loadCounts(my, r.tab, r.name !== r.tab);
     if (!soft) show(skel(r.name));
     return Promise.resolve().then(function () { return VIEWS[r.name](r, stats); }).then(function (kids) {
       if (my !== seq) return;
@@ -763,10 +770,47 @@
         first = false;
       }
       if (sp) spotlight(sp);
+      sonIsle();
     }, function (e) {
       if (my !== seq || e.code === "auth") return;
-      show(failBox(e, function () { render(); }));
+      // Hata da sayfanın kendi başlığıyla çizilir (menü adı = h1 = sekme başlığı); "Tekrar dene" görünümü yeniden yükler
+      show([el("div", { class: "ph" }, el("div", null, el("h1", { text: tabAd(r.tab) }))), failBox(e, function () { render(); }, true)]);
+      sonIsle();
     });
+  }
+  // Menüdeki ad (yoksa Ayarlar/Bildirimler); hata başlığı ve breadcrumb ataları için
+  function tabAd(tab) {
+    var it = navItems().filter(function (i) { return i[0] === tab; })[0];
+    return it ? t(it[1]) : tab === "settings" ? t("nSettings") : tab === "notifications" ? t("nNotif") : "Brand Corner";
+  }
+  // Her çizimden sonra: breadcrumb son öğesi = h1, sekme başlığı = h1 · Brand Corner, deneme bandı, kit bileşenleri (seg, daralt…) bağlanır
+  function sonIsle() {
+    var h = view.querySelector("h1"), ad = h ? h.textContent.trim() : "";
+    var s = view.querySelector("[data-iz-son]");
+    var ata = s && s.closest(".ck-iz").querySelector("a");
+    // Başlık atayla aynıysa (ör. bulunamayan içerik "Keşfet › Keşfet") iz bilgi taşımaz: tümüyle kaldırılır
+    if (s && ad && ata && ata.textContent.trim() === ad) s.closest(".ck-iz").remove();
+    else if (s && ad) s.textContent = ad;
+    else if (s) s.parentNode.parentNode.removeChild(s.parentNode);
+    document.title = (ad || tabAd(route().tab)) + " · Brand Corner";
+    var pb = planBant();
+    if (pb) view.insertBefore(pb, view.firstChild);
+    if (window.ck && ck.baslat) ck.baslat(view);
+  }
+  // Deneme bandı (yalnız marka/ajans hesabında ve auth/me deneme alanlarını döndürdüğünde): kalan gün + tek yükseltme yolu /pricing
+  function planBant() {
+    if (!U || !isOwner() || (!U.trial_ends_at && U.trial_ended !== true)) return null;
+    var bitti = U.trial_ended === true, kalan = 0;
+    if (!bitti) {
+      var son = Date.parse(U.trial_ends_at);
+      if (isNaN(son)) return null;
+      kalan = Math.ceil((son - Date.now()) / 86400000);
+      if (kalan < 0) bitti = true;
+    }
+    return el("div", { class: "ck-uyari plan-bant" + (bitti ? " ck-uyari--hata" : "") }, [
+      el("p", { text: bitti ? t("trialOver") : kalan === 0 ? t("trialLast") : t("trialLeft", kalan) }),
+      el("a", { class: bitti ? "ck-btn ck-btn--birincil ck-btn--b" : "ck-btn ck-btn--ikincil ck-btn--b", href: "/pricing", text: bitti ? t("planPick") : t("trialPlans") })
+    ]);
   }
   // Görünmüyorsa bölüme kaydırır, odağı başlığına taşır (ekran okuyucu oradan devam eder), çerçeveyi yakıp söndürür
   function spotlight(n) {
@@ -777,42 +821,34 @@
     n.classList.add("spot");
     setTimeout(function () { n.classList.remove("spot"); }, 1600);
   }
-  // İşlem sonrası kısa bildirim: sağ altta (mobilde sekme çubuğunun üstünde) çıkar, alttaki çizgi kalan süreyi gösterir;
-  // üstüne gelince ya da odaktayken durur, Esc kapatır. act: [etiket, fonksiyon] (ör. "Geri al"). Ekran okuyucu ayrı canlı bölgeden duyar.
-  var TS = null;
+  // İşlem sonrası kısa bildirim: kit toast'u (ck.toast). act: [etiket, fonksiyon] (ör. "Geri al") → eylemli toast kendiliğinden kapanmaz.
   function toast(msg, act, bad) {
-    if (!TS) {
-      TS = { box: el("div", { class: "toasts" }), live: el("p", { class: "vh", "aria-live": "polite" }) };
-      document.body.appendChild(TS.box); document.body.appendChild(TS.live);
-      document.addEventListener("keydown", function (e) {
-        var n = TS.box.lastChild;
-        if (e.key === "Escape" && n && n.bye && !e.defaultPrevented && sheet.hidden && !document.querySelector("dialog[open]")) n.bye();
-      }, true);
-    }
-    var bar = el("span", { class: "tb", "aria-hidden": "true" }), n = el("div", { class: "toast" + (bad ? " bad" : "") + (act ? " long" : "") });
-    n.bye = function () {
-      if (n.classList.contains("out")) return;
-      var had = n.contains(document.activeElement);
-      n.classList.add("out");
-      setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 180);
-      if (had) { var h = view.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
-    };
-    add(n, [ic(bad ? "alert" : "check"), el("span", { class: "tm", text: msg }),
-      act ? el("button", { type: "button", class: "ta", text: act[0], onclick: function () { n.bye(); act[1](); } }) : null,
-      el("button", { type: "button", class: "tx-x", "aria-label": t("tsClose"), onclick: n.bye }, ic("x")), bar]);
-    bar.addEventListener("animationend", n.bye);
-    TS.box.appendChild(n);
-    while (TS.box.children.length > 3) TS.box.removeChild(TS.box.firstChild);
-    TS.live.textContent = "";
-    setTimeout(function () { TS.live.textContent = msg; }, 60);
-    return n;
+    if (!window.ck || !ck.toast) return null;
+    return ck.toast({ metin: msg, tur: bad ? "hata" : "basari", eylem: act ? act[0] : null, eylemFn: act ? act[1] : null });
   }
-  function failBox(e, retry) {
-    return el("div", { class: "box empty", role: "alert" }, [el("p", { text: BC.msg(e.code) }), el("p", null, el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry }))]);
+  // Hata → insan diliyle başlık + metin (ham hata metni gösterilmez). Çevrimdışı, bağlantı, 429 ve 5xx ayrı.
+  function hataBilgi(e) {
+    e = e || {};
+    if (navigator.onLine === false) return { b: t("eOffT"), m: t("eOffD") };
+    if (e.code === "net" || (e.name === "TypeError" && !e.status)) return { b: t("eNetT"), m: BC.msg("net") };
+    if ((e.status === 429 || e.status >= 500) && window.ck && ck.hataMetni) { var h = ck.hataMetni(e); return { b: h.baslik, m: h.metin, k: h.kod }; }
+    return { b: t("eLoadT"), m: BC.msg(e.code) };
+  }
+  // Ortak hata durumu (.ck-durum): simge, başlık, açıklama, (varsa) kod, "Tekrar dene". sessiz: görünüm açılışında (role=alert yalnız kullanıcı eyleminden sonra)
+  function failBox(e, retry, sessiz, ust) {
+    var h = hataBilgi(e);
+    return el("div", { class: "ck-durum ck-durum--hata durum-kart", role: sessiz ? null : "alert" }, [
+      el("span", { class: "ck-durum__ikon", "aria-hidden": "true" }, ic("alert")),
+      el(ust ? "h1" : "h2", { class: "ck-durum__baslik", text: h.b }), // ust: sayfanın tek başlığı (açılış hatası)
+      el("p", { class: "ck-durum__metin", text: h.m }),
+      h.k ? el("p", { class: "ck-durum__kod", text: h.k }) : null,
+      retry ? el("div", { class: "ck-durum__eylem" }, el("button", { type: "button", class: "ck-btn ck-btn--ikincil", text: t("retry"), onclick: retry })) : null
+    ]);
   }
   // Kart içinde çerçevesiz, tek satır hata
   function failLine(e, retry) {
-    return el("div", { class: "ierr", role: "alert" }, [el("span", { text: BC.msg(e.code) }), el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry })]);
+    var h = hataBilgi(e);
+    return el("div", { class: "ierr", role: "alert" }, [el("span", { text: h.b + ". " + h.m }), el("button", { type: "button", class: "ghost", text: t("retry"), onclick: retry })]);
   }
 
   // İlk adımlar: yeni hesapta genel bakışın başında yol haritası. Adımlar gerçek veriden (app/stats, kampanyalar, profil) işaretlenir;
@@ -856,7 +892,7 @@
       })),
       el("div", { class: "st-now" }, [
         el("div", { class: "tx" }, [el("span", { class: "k", text: t("stStep", cur + 1) }), el("b", { text: t(pre + c[0] + "T") }), el("p", { text: t(pre + c[0] + "D") })]),
-        el("a", { class: "btn", href: c[2], onclick: go(c) }, [el("span", { text: t(pre + c[0] + "C") }), ic("arrow")])
+        el("a", { class: "btn sec", href: c[2], onclick: go(c) }, [el("span", { text: t(pre + c[0] + "C") }), ic("arrow")])
       ])
     ]);
     function hide() {
@@ -892,7 +928,7 @@
     return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: title })),
       el("div", { class: "cb" }, [
         el("div", { class: "pct" }, [el("span", { text: t("profDone") }), el("b", { text: L === "tr" ? "%" + pct : pct + "%" })]),
-        el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-label": t("profDone") }, el("i", { style: "width:" + pct + "%" })),
+        el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-label": t("profDone") }, el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(pct))) })),
         el("ul", { class: "checklist" }, checks.map(function (c) { return el("li", { class: c[1] ? "done" : null }, [el("span", { class: "dot" }, c[1] ? ic("check") : null), el("span", { text: t(c[0]) })]); })),
         foot
       ])]);
@@ -925,11 +961,11 @@
         return el("div", { class: "oc" }, [
           el("div", { class: "oc-h" }, [el("a", { class: "lk44", href: "#campaign-" + c.id, text: c.title }), dLbl(c.deadline)]),
           el("div", { class: "pipe", "aria-hidden": "true" }, STAGES.map(function (g) {
-            return c[g[0]] > 0 ? el("i", { style: "flex:" + c[g[0]] + ";--c:var(--" + g[1] + ")", title: t(g[2]) + ": " + num(c[g[0]]) }) : null;
+            return c[g[0]] > 0 ? el("i", { "data-yuzde": Math.max(1, Math.round(c[g[0]] / ((c.pending || 0) + (c.submitted || 0)) * 100)), "data-renk": g[1], title: t(g[2]) + ": " + num(c[g[0]]) }) : null;
           }))
         ]);
       })) : none("ocEmpty", "megaphone", el("a", { class: "btn sm sec", href: "#new", text: t("newCamp") })),
-      open.length ? el("ul", { class: "legend" }, STAGES.map(function (g) { return el("li", null, [el("i", { style: "--c:var(--" + g[1] + ")" }), el("span", { text: t(g[2]) })]); })) : null
+      open.length ? el("ul", { class: "legend" }, STAGES.map(function (g) { return el("li", null, [el("i", { "data-renk": g[1] }), el("span", { text: t(g[2]) })]); })) : null
     ]);
   }
   // Uyum: Worker'ın match() ölçüsü (kampanya nişleri %60, platformları %40; platform istemeyen kampanyada o kısım tam), en iyi kampanya.
@@ -989,9 +1025,9 @@
     var pct = has ? Math.round(left * 100 / max) : 0;
     return el("section", { class: "card daily" }, el("div", { class: "cb" }, [
       el("div", { class: "frow" }, [el("h2", { text: t("dailyT") }), el("b", { class: "count", text: (has ? num(left) : "—") + "/" + num(max) })]),
-      el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": has ? left : null, "aria-valuetext": has ? left + "/" + max : t("dailyLater"), "aria-label": t("dailyT") }, el("i", { style: "width:" + pct + "%" })),
+      el("div", { class: "meter", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": has ? left : null, "aria-valuetext": has ? left + "/" + max : t("dailyLater"), "aria-label": t("dailyT") }, el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(pct))) })),
       el("p", { class: "hint", text: t("dailyHint") }),
-      has ? null : el("p", { class: "meta" }, [el("span", { class: "badge b-soon", text: t("soonBadge") }), " ", t("dailyLater")])
+      has ? null : el("p", { class: "meta", text: t("dailyLater") })
     ]));
   }
   // Performans özeti: influencer için son 30 günün gönderileri (son ölçüm); o aralıkta yoksa son PERF_LAST gönderi, hiç yoksa örnek veri;
@@ -1082,8 +1118,8 @@
       var mets = own ? ["mReach", "mEng", "mSpend"] : ["mReach", "mEng", "mEarn"];
       return [
         el("div", { class: "ph" }, [
-          el("div", null, [el("h1", { text: t("hello", String(U.name || "").trim().split(/\s+/)[0]) }), el("p", { text: (U.profile || {}).company || t("lead_" + U.role) })]),
-          el("div", { class: "acts" }, own ? el("a", { class: "btn", href: "#new" }, [ic("plus"), el("span", { text: t("newCamp") })]) : el("a", { class: "btn", href: "#campaigns", text: t("nOpps") }))
+          el("div", null, [el("h1", { text: t("nOverview") }), el("p", { class: "hos", dir: "auto", text: t("hello", String(U.name || "").trim().split(/\s+/)[0]) }), el("p", { dir: "auto", text: (U.profile || {}).company || t("lead_" + U.role) })]),
+          el("div", { class: "acts" }, own ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : el("a", { class: "btn", href: "#campaigns", "data-ck-birincil": "", text: t("nOpps") }))
         ]),
         r[0].err ? null : startCard(s, camps, pct),
         r[0].err ? failBox(r[0].err, again) : el("div", { class: "stats" }, cards.map(tile)),
@@ -1096,12 +1132,7 @@
           ]),
           el("div", null, [
             own ? forYou(r[2], camps, open, again) : oppsForYou(r[2], again),
-            own ? profMeter(true) : dailyCard(s),
-            own ? el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("soon") })),
-              el("div", { class: "cb" }, [
-                el("p", { class: "soon-lead", text: t("soonLead") }),
-                el("ul", { class: "soon" }, (SOON[U.role] || []).map(function (k) { return el("li", null, [el("span", { text: t(k) }), el("span", { class: "badge b-soon", text: t("soonBadge") })]); }))
-              ])]) : null
+            own ? profMeter(true) : dailyCard(s)
           ])
         ])
       ];
@@ -1114,9 +1145,9 @@
       var list = d.campaigns || [], own = isOwner();
       var head = el("div", { class: "head" }, [
         el("div", null, [el("h1", { text: t(own ? "nCampaigns" : "nOpps") }), el("p", { class: "lead", text: t(own ? "campLead" : "oppLead") })]),
-        own && list.length ? el("a", { class: "btn", href: "#new", text: t("newCamp") }) : null
+        own && list.length ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : null
       ]);
-      if (!list.length) return [head, own ? empty(t("campEmpty"), [el("a", { class: "btn", href: "#new" }, [ic("plus"), t("newCamp")]), el("a", { class: "btn sec", href: "#discover", text: t("esBrowse") })], { ic: "megaphone", ti: "esCampT", steps: ["esS1", "esS2", "esS3"] })
+      if (!list.length) return [head, own ? empty(t("campEmpty"), [el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), t("newCamp")]), el("a", { class: "btn sec", href: "#discover", text: t("esBrowse") })], { ic: "megaphone", ti: "esCampT", steps: ["esS1", "esS2", "esS3"] })
         : empty(t("oppEmpty"), el("a", { class: "btn sec", href: "#profile", text: t("editProf") }), { ic: "briefcase", ti: "esOppT" })];
       return own ? [head].concat(owned(list)) : [head].concat(opps(list));
     });
@@ -1345,7 +1376,7 @@
     return [
       back("#campaigns", "backCamps"),
       el("div", { class: "head dhd" }, [
-        el("h1", null, [c.title + " ", badge(c.status)]),
+        el("div", { class: "dbaslik" }, [el("h1", { dir: "auto", text: c.title }), badge(c.status)]),
         el("div", { class: "row-b" }, [eb, c.status === "open" ? toDiscover(c, "inviteInf") : null, tog])
       ]), m, edit,
       el("section", { class: "box dinfo" }, [
@@ -1477,7 +1508,11 @@
       if (s === "revision") {
         b.className = "ghost"; b.setAttribute("aria-expanded", "false");
         b.addEventListener("click", function () { rf.hidden = !rf.hidden; b.setAttribute("aria-expanded", String(!rf.hidden)); if (!rf.hidden) rta.focus(); });
-      } else b.addEventListener("click", function () { if (!no || window.confirm(t("sure_" + s))) go({ status: s }, b); });
+      } else b.addEventListener("click", function () {
+        if (!no) { go({ status: s }, b); return; }
+        // Geri alınamaz: kit onayı (odak "Vazgeç"te), onaylanınca istek gider
+        onay({ baslik: t("sure_" + s), metin: t("cfUndo"), tamam: b.textContent, iptal: t("cancel"), tehlike: true }).then(function (ok) { if (ok) go({ status: s }, b); });
+      });
       return b;
     })));
     if (rf) out.push(rf);
@@ -1516,7 +1551,7 @@
 
   // Influencer keşfi (marka/ajans): yalnızca profilini açan influencer'lar
   // Büyük-küçük harf farkını (Türkçe İ/ı ve birleşik nokta U+0307 dahil) yok sayan karşılaştırma anahtarı
-  function fold(v) { return String(v || "").normalize("NFD").replace(/\u0307/g, "").replace(/[ıİI]/g, "i").toLowerCase(); }
+  function fold(v) { return String(v || "").normalize("NFD").replace(/\u0307/g, "").replace(/[ıİI]/g, "i").toLocaleLowerCase("tr"); }
   // Keşif: önce kampanyalar. Seçili kampanya hâlâ açıksa app/matches ona göre; kapalı ya da silinmişse seçim temizlenir ve
   // profil nişlerine göre eşleşir. Niş yoksa, eşleşme boşsa ya da çağrı düşerse tüm profiller (app/influencers) gösterilir
   // ve nedeni tek satırla söylenir; sayfa hiçbir durumda boş kalmaz
@@ -1630,7 +1665,7 @@
     var h = ctx.forC ? histOf(x).filter(function (y) { return y.campaign_id === ctx.forC.id; })[0] : null, act = null;
     if (h) act = badge(h.status);
     else if (ctx.open.length) {
-      act = el("button", { type: "button", class: "btn sm", "data-inv": x.id, "aria-label": t("invite") + ": " + x.name, text: t("invite") });
+      act = el("button", { type: "button", class: "btn sm sec", "data-inv": x.id, "aria-label": t("invite") + ": " + x.name, text: t("invite") });
       act.addEventListener("click", function () { infDrawer(x, ctx, true); });
     }
     // Kart: renkli baş harf avatarı, uyum halkası, kısa bio, ilgi alanları ve platform başına takipçi
@@ -1638,9 +1673,9 @@
     var nc = (x.niches || []).map(function (y) { return el("span", { class: "chip", text: nicheLbl(y) }); });
     return el("article", { class: "box item dc" }, [
       el("div", { class: "dch" }, [
-        el("span", { class: "av", style: "--h:" + hue(x.name), "aria-hidden": "true", text: initials(x.name) }),
+        el("span", { class: "av", "aria-hidden": "true", text: initials(x.name) }),
         el("div", { class: "tx" }, [el("h3", { text: x.name }), x.city ? el("p", { class: "meta", text: x.city }) : null]),
-        m != null ? el("span", { class: "mr" + (m < 60 ? " lo" : ""), style: "--p:" + Math.max(0, Math.min(100, m)), role: "img", title: t("match", m), "aria-label": t("match", m) }, el("b", { text: L === "tr" ? "%" + m : m + "%" })) : null
+        m != null ? el("span", { class: "mr" + (m < 60 ? " lo" : ""), "data-yuzde": Math.max(0, Math.min(100, Math.round(m))), role: "img", title: t("match", m), "aria-label": t("match", m) }, el("b", { text: L === "tr" ? "%" + m : m + "%" })) : null
       ]),
       x.bio ? el("p", { class: "prose sm dbio", text: x.bio }) : null,
       nc.length ? el("div", { class: "chips" }, nc) : null,
@@ -1653,7 +1688,6 @@
     ]);
   }
   // İsimden sabit renk tonu: aynı kişi her yenilemede aynı avatar rengini alır
-  function hue(s) { var h = 0; String(s || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; }
   // Profil çekmecesi: yerel <dialog> odak tuzağı, Esc ve arka planı etkisizleştirmeyi kendisi sağlar
   var dlg = null, dlgFor = 0, dlgSeq = 0, dlgX = null, dlgCtx = null, dlgMsg = null;
   function infDrawer(x, ctx, toInvite, sent) {
@@ -1772,20 +1806,15 @@
     });
   }
   // Tema tek kaynak: kit tema-boot.js (window.ckTema, anahtar ck_tema; eski bc-theme bir kez taşınır)
-  var TEMA_EN = { acik: "light", koyu: "dark", sistem: "system" };
-  function getTheme() { return window.ckTema ? TEMA_EN[window.ckTema.al()] || "system" : "system"; }
   function setTheme(v) { if (window.ckTema) window.ckTema.kaydet(v); }
-  function seg(label, opts, cur, pick) {
-    var g = el("div", { class: "tabs seg", role: "group", "aria-label": label });
-    opts.forEach(function (o) {
-      var b = el("button", { type: "button", "aria-pressed": String(o[0] === cur), text: o[1] });
-      b.addEventListener("click", function () {
-        g.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        pick(o[0]);
-      });
-      add(g, b);
-    });
-    return [el("p", { class: "lbl", text: label }), g];
+  // Kit radiogroup'u (.ck-seg): ok tuşları ve gezici tabindex kitte (ck.baslat). Tema grubu data-ck-tema ile ckTema'ya bağlanır.
+  var SEG_N = 0;
+  function seg(label, opts, cur, pick, tema) {
+    var id = "seg-" + (++SEG_N);
+    var g = el("div", { class: "ck-seg", role: "radiogroup", "aria-labelledby": id, "data-ck-tema": tema ? "" : null });
+    opts.forEach(function (o) { add(g, el("button", { type: "button", role: "radio", "data-deger": o[0], "aria-checked": String(o[0] === cur), text: o[1] })); });
+    if (pick) g.addEventListener("ck-secim", function (e) { pick(e.detail.deger); });
+    return [el("p", { class: "lbl", id: id, text: label }), g];
   }
   // Yalnız ad kaydında profil olduğu gibi geri gider; Worker null sayıyı 0'a çevirir (ajans clients, platform followers).
   // null ve boş alanlar gönderilmez, Worker onları boş bırakır.
@@ -1799,7 +1828,7 @@
   function settings() {
     return BC.call("GET", "auth/me").then(function (d) {
       U = d.user; paintWho();
-      var m = note(), ok = okNote(), b = el("button", { type: "submit", class: "btn", text: t("save") });
+      var m = note(), ok = okNote(), b = el("button", { type: "submit", class: "btn", "data-ck-birincil": "", text: t("save") });
       var name = el("input", { type: "text", maxlength: 100, autocomplete: "name", value: U.name });
       var mail = el("input", { type: "email", value: U.email || "", readonly: true });
       var f = el("form", { class: "f", "data-sk-noform": true, novalidate: true }, [fld("st-n", t("setName"), name), fld("st-e", t("setEmail"), mail, t("setEmailHint")), b, m, ok]);
@@ -1818,8 +1847,6 @@
         BC.call("POST", "auth/forgot", { email: U.email, lang: L }).then(function () { busy(pb, false); say(pok, t("setPwSent")); },
           function (e) { busy(pb, false); say(pm, BC.msg(e.code)); });
       });
-      var th = "system";
-      th = getTheme();
       var ob = el("button", { type: "button", class: "btn sec bad", text: t("logout") });
       ob.addEventListener("click", out);
       // Bildirim anahtarları: GET/PUT app/notify. Yüklenene kadar ya da yüklenemezse kilitli kalır; kayıt düşerse anahtar geri döner
@@ -1848,7 +1875,7 @@
             if (!n || typeof n !== "object") throw { code: "err" };
             rows.forEach(function (w) { var v = n[w[2]], i = ins[w[2]]; i.checked = v === true; i.disabled = typeof v !== "boolean"; });
             // Tercih kaydedilir ama Worker henüz e-posta göndermiyorsa bunu açıkça söyleriz
-            if (d.sending === false) slot.replaceChildren(el("p", { class: "meta" }, [el("span", { class: "badge b-soon", text: t("soonBadge") }), " ", t("ntLater")]));
+            if (d.sending === false) slot.replaceChildren(el("p", { class: "meta", text: t("ntLater") }));
           }).then(null, function (e) { slot.replaceChildren(failLine(e || {}, load)); });
         }
         load();
@@ -1898,9 +1925,7 @@
           el("div", null, [
             card(t("setLook"), [
               seg(t("setLang"), [["tr", "Türkçe"], ["en", "English"]], L, function (v) { if (v !== L) toggleLang(); }),
-              seg(t("setTheme"), [["system", t("thSys")], ["light", t("thLight")], ["dark", t("thDark")]], th, function (v) {
-                setTheme(v);
-              })
+              seg(t("setTheme"), [["acik", t("thLight")], ["koyu", t("thDark")], ["sistem", t("thSys")]], window.ckTema ? window.ckTema.al() : "sistem", null, true)
             ]),
             card(t("ntTitle"), notifs()),
             card(t("socTitle"), [el("p", { class: "hint", text: t("setSocLead") }), el("a", { class: "btn sec", href: "#profile", text: t("setSocGo"), onclick: function () { SOC_GO = true; } })]),
@@ -1948,7 +1973,7 @@
   function pvBox(d) {
     var nm = d.company || d.name || U.name || "", sub = [d.industry, d.city].filter(Boolean).join(" · "), w = webNorm(d.website);
     return el("div", { class: "preview" }, [el("p", { class: "pl", text: t("pvLbl") }), el("p", { class: "hint", text: t("pvSoon") }), el("div", { class: "pv-card" }, [
-      el("div", { class: "ph2" }, [el("span", { class: "av sq", "aria-hidden": "true", text: initials(nm) }), el("div", { style: "min-width:0" }, [el("b", { text: nm }), sub ? el("span", { class: "pvs", text: sub }) : null])]),
+      el("div", { class: "ph2" }, [el("span", { class: "av sq", "aria-hidden": "true", text: initials(nm) }), el("div", { class: "min0" }, [el("b", { text: nm }), sub ? el("span", { class: "pvs", text: sub }) : null])]),
       el("p", { class: "brief", text: d.bio || t("pvBio") }),
       (d.niches || []).length ? el("div", { class: "chips" }, d.niches.map(function (x) { return el("span", { class: "chip", text: nicheLbl(x) }); })) : null,
       w && URL_RE.test(w) ? el("a", { class: "clink", href: w, target: "_blank", rel: "noopener noreferrer" }, [ic("globe"), w.replace(/^https?:\/\//i, "").replace(/\/$/, "")]) : null
@@ -1959,7 +1984,7 @@
   function ipvBox(d) {
     var nm = U.name || "", pls = (d.platforms || []).filter(function (x) { return x.platform; });
     return el("div", { class: "preview" }, [el("p", { class: "pl", text: t("pvLblC") }), el("div", { class: "pv-card" }, [
-      el("div", { class: "ph2" }, [el("span", { class: "av", "aria-hidden": "true", text: initials(nm) }), el("div", { style: "min-width:0" }, [el("b", { text: nm }), d.city ? el("span", { class: "pvs", text: d.city }) : null])]),
+      el("div", { class: "ph2" }, [el("span", { class: "av", "aria-hidden": "true", text: initials(nm) }), el("div", { class: "min0" }, [el("b", { text: nm }), d.city ? el("span", { class: "pvs", text: d.city }) : null])]),
       el("p", { class: "brief", text: d.bio || t("pvBio") }),
       (d.niches || []).length ? el("div", { class: "chips" }, d.niches.map(function (x) { return el("span", { class: "chip", text: nicheLbl(x) }); })) : null,
       pls.length ? el("p", { class: "pls" }, pls.map(function (x) { return el("span", null, [PL[x.platform] + " ", Number(x.followers) > 0 ? el("b", { text: kNum(+x.followers) }) : null]); })) : null
@@ -2016,9 +2041,9 @@
       el("div", { class: "grid2" }, [el("div", null, fld("pf-city", t("fCity"), city)), el("div", null, fld("pf-web", t("fWebsite"), web))]),
       inf ? null : bioF,
       el("label", { for: "pf-niches", text: t("fNichesT") }), tb.node, el("p", { class: "hint", id: "pf-niches-h", text: t("nichesHint") }),
-      inf ? el("fieldset", null, [el("legend", { text: t("fPlats") }), el("p", { class: "hint", style: "margin:0 0 10px", text: t("platsHint") }), box, addB]) : null,
+      inf ? el("fieldset", null, [el("legend", { text: t("fPlats") }), el("p", { class: "hint alt12", text: t("platsHint") }), box, addB]) : null,
       inf ? el("label", { class: "check", for: "pl-listed" }, [listed, t("fListed")]) : null,
-      inf ? el("p", { class: "hint", style: "margin:4px 0 16px", text: t("fListedHint") }) : null,
+      inf ? el("p", { class: "hint hint-ara", text: t("fListedHint") }) : null,
       b, m, ok
     ]);
     f.addEventListener("input", emit);
@@ -2141,7 +2166,7 @@
       ATIP.on = m;
       m.n.classList.add("on");
       tip.textContent = "";
-      add(tip, [el("i", { style: "background:" + m.c }), el("b", { text: m.v }), el("span", { dir: "auto", text: m.l })]);
+      add(tip, [el("i", { "data-renk": m.c }), el("b", { text: m.v }), el("span", { dir: "auto", text: m.l })]);
     }
     tip.hidden = false;
     ATIP.kb = x == null;
@@ -2154,7 +2179,8 @@
       l = x + 12 + w > vw - 8 ? x - w - 12 : x + 12;
       tp = y + 12 + h > vh - 8 ? y - h - 12 : y + 12;
     }
-    tip.style.transform = "translate(" + Math.round(Math.max(8, Math.min(l, vw - w - 8))) + "px," + Math.round(Math.max(8, tp)) + "px)";
+    tip.style.setProperty("--ctip-x", Math.round(Math.max(8, Math.min(l, vw - w - 8))) + "px");
+    tip.style.setProperty("--ctip-y", Math.round(Math.max(8, tp)) + "px");
   }
   // Fare ve dokunuş işaretin kendisinde; klavyede grafik kutusu tek sekme durağıdır, oklar/Home/End işaretler arasında gezer
   function audInteract(box, marks) {
@@ -2188,22 +2214,22 @@
   function audGenderItems(l) {
     var g = { F: 0, M: 0, U: 0 };
     audPairs(l).forEach(function (x) { g[x[0] === "F" || x[0] === "M" ? x[0] : "U"] += x[1]; });
-    return [["F", "--c1"], ["M", "--c2"], ["U", "--c0"]].filter(function (x) { return g[x[0]] > 0; }).map(function (x) {
-      return [audLabel("gender", x[0]), Math.round(g[x[0]] * 10) / 10, "var(" + x[1] + ")"];
+    return [["F", "c1"], ["M", "c2"], ["U", "c0"]].filter(function (x) { return g[x[0]] > 0; }).map(function (x) {
+      return [audLabel("gender", x[0]), Math.round(g[x[0]] * 10) / 10, x[1]];
     });
   }
-  function audGroupItems(gr) { return gr.map(function (x, i) { return [x[0], x[1], "var(--o" + (i + 1) + ")"]; }); }
+  function audGroupItems(gr) { return gr.map(function (x, i) { return [x[0], x[1], "o" + Math.min(i + 1, 3)]; }); }
   // Parça-bütün: %100 yığılmış yatay çubuk + değerli lejant. Dönüş { c: grafik, m: işaretler, lgd, r: tablo satırları [etiket, yüzde] }
   function audStack(items) {
     var m = [];
     var c = el("div", { class: "stk" }, items.map(function (x) {
       if (!(x[1] > 0)) return null;
-      var n = el("i", { style: "--c:" + x[2] + ";flex:" + x[1] + " 1 0" });
+      var n = el("i", { "data-yuzde": Math.max(1, Math.min(100, Math.round(x[1]))), "data-renk": x[2] });
       m.push({ n: n, c: x[2], v: pct(x[1] / 100), l: x[0] });
       return n;
     }));
     var lgd = el("ul", { class: "lgd" }, items.map(function (x) {
-      return el("li", null, [el("i", { style: "background:" + x[2] }), el("span", { text: x[0] }), el("b", { text: pct(x[1] / 100) })]);
+      return el("li", null, [el("i", { "data-renk": x[2] }), el("span", { text: x[0] }), el("b", { text: pct(x[1] / 100) })]);
     }));
     return { c: c, m: m, lgd: lgd, r: items };
   }
@@ -2216,8 +2242,8 @@
       var hi = !top && x[1] === mx;
       if (hi) top = true;
       var n = el("div", null, [el("b", { class: hi ? "top" : null, text: pct(x[1] / 100) }),
-        el("i", { style: "height:" + (x[1] > 0 ? Math.max(2, Math.round(x[1] / mx * 96)) : 0) + "px" }), el("span", { text: x[0] })]);
-      m.push({ n: n, c: "var(--c1)", v: pct(x[1] / 100), l: x[0] });
+        el("i", { "data-yuzde": x[1] > 0 ? Math.max(2, Math.min(100, Math.round(x[1] / mx * 100))) : 0 }), el("span", { text: x[0] })]);
+      m.push({ n: n, c: "c1", v: pct(x[1] / 100), l: x[0] });
       return n;
     }));
     return { c: c, m: m, r: s };
@@ -2231,8 +2257,8 @@
     var mx = Math.max.apply(null, vis.map(function (x) { return x[1]; })) || 1;
     var c = el("ul", { class: AUD_PRO.indexOf(k) >= 0 ? "hb wide" : "hb" }, vis.map(function (x) {
       var n = el("li", { class: x[2] ? "oth" : null }, [el("span", { dir: "auto", title: x[0], text: x[0] }),
-        el("span", { class: "hv" }, [el("i", { style: "width:calc((100% - 4em) * " + (x[1] / mx).toFixed(4) + ")" }), el("b", { text: pct(x[1] / 100) })])]);
-      m.push({ n: n, c: x[2] ? "var(--c0)" : "var(--c1)", v: pct(x[1] / 100), l: x[0] });
+        el("span", { class: "hv" }, [el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(x[1] / mx * 100))) }), el("b", { text: pct(x[1] / 100) })])]);
+      m.push({ n: n, c: x[2] ? "c0" : "c1", v: pct(x[1] / 100), l: x[0] });
       return n;
     }));
     return { c: c, m: m, r: all >= 0.5 ? s.concat([[t("audOther"), all]]) : s };
@@ -2255,7 +2281,7 @@
       // Tek videoda YouTube yüzdelerin bir kısmını paylaşmayabilir: kalan, taralı ve etiketli bir parça olarak gösterilir
       if (it && post) {
         it.forEach(function (x) { sm += x[1]; });
-        if (sm < 99.5) it = it.concat([[t("audUnshared"), Math.round((100 - sm) * 10) / 10, "repeating-linear-gradient(135deg,var(--faint) 0 2px,transparent 2px 5px)"]]);
+        if (sm < 99.5) it = it.concat([[t("audUnshared"), Math.round((100 - sm) * 10) / 10, "tarali"]]);
       }
       var g = it ? audStack(it) : k === "age" ? audCols(l) : audHBars(k, l);
       var box = el("div", { class: "achart", tabindex: 0, role: "img", "aria-label": title + ": " + g.r.map(function (x) { return x[0] + " " + pct(x[1] / 100); }).join(", ") }, [g.c, g.lgd || null]);
@@ -2299,8 +2325,8 @@
   }
 
   // Sosyal hesaplar (3 rol): resmî API'li platformlar OAuth ile bağlanır. Bağlanabilir platformlar Worker'ın `connectable` listesinden (yoksa: IG/TikTok/YouTube/LinkedIn).
-  // Ölçüm kapalıysa (200 disabled:true ya da 409 "disabled") örnek kip: düğmeler kapalı. Marka/ajans + PR4 (403 forbidden) ya da PR5 alanları yok: platform başına "Yakında" satırı, hata yazılmaz.
-  var OAUTH = ["instagram", "tiktok", "youtube", "linkedin"], SOON_OWN = ["instagram", "tiktok", "linkedin"], LI_REVOKE = "https://www.linkedin.com/mypreferences/d/data-sharing-for-permitted-services", SOC_GO = false;
+  // Ölçüm kapalıysa (200 disabled:true ya da 409 "disabled") örnek kip: düğmeler kapalı. Marka/ajans + PR4 (403 forbidden) ya da PR5 alanları yok: tek bilgi satırı, hata yazılmaz.
+  var OAUTH = ["instagram", "tiktok", "youtube", "linkedin"], LI_REVOKE = "https://www.linkedin.com/mypreferences/d/data-sharing-for-permitted-services", SOC_GO = false; // lint-izin: yalnız kullanıcıya gösterilen LinkedIn ayar bağlantısı; istek atılmaz
   function socMsg(e) {
     return BC.msg(e.status === 410 ? "ticket" : e.code, { disabled: t("socOff"), taken: t("socTaken"), ticket: t("socTicket"), expired: t("socTicket"), forbidden: t("socForbidden"), provider: t("socProvider"), ticket_owner: t("socOwner"), not_configured: t("socNotConf"), no_api: t("noData") });
   }
@@ -2345,10 +2371,9 @@
         el("div", { class: "tx" }, [el("b", { text: p === "linkedin" ? t("socLiName") : PL[p] }), info]),
         el("div", { class: "sa" }, [badge ? el("span", { class: "badge " + badge[0], text: badge[1] }) : null].concat(acts || [])), extra || null]);
     }
+    // Marka/ajans hesabında bağlantı uç noktası yoksa ölü düğme göstermeyiz: tek bilgi satırı
     function soon() {
-      return [el("p", { class: "muted", text: t("socSoonOwn") })].concat(SOON_OWN.map(function (p) {
-        return row(p, "slate", null, ["b-slate", t("soonBadge")], [btn("btn sm", t("socConnect"), p, null, true)]);
-      }));
+      return [el("p", { class: "muted", text: t("socSoonOwn") })];
     }
     function connect(p, b) {
       say(m, ""); say(ok, ""); busy(b, true);
@@ -2358,7 +2383,9 @@
       }, function (e) { busy(b, false); if (e.code === "disabled") load(); say(m, socMsg(e)); });
     }
     function cut(p, b) {
-      if (!window.confirm(t("socSure", PL[p]))) return;
+      onay({ baslik: t("socSure", PL[p]), metin: t("socSureD"), tamam: t("socCut"), iptal: t("cancel"), tehlike: true }).then(function (evet) { if (evet) cutGo(p, b); });
+    }
+    function cutGo(p, b) {
       say(m, ""); say(ok, ""); busy(b, true);
       BC.call("POST", "app/disconnect", { platform: p }).then(function () {
         say(ok, t("socCutOk", PL[p]));
@@ -2389,7 +2416,7 @@
       ps.sort(function (a, b) { return socRank(a) - socRank(b); });
       return [card].concat(ps.map(function (p) {
         if (on[p]) return linked(on[p], null, true);
-        return row(p, "slate", sub(p === "linkedin" ? t("socLiNote") + " · " + t("socOffRow") : t("socOffRow")), ["b-slate", t("socAvail")], [btn("btn sm", t("socConnect"), p, null, true)]);
+        return row(p, "slate", sub(p === "linkedin" ? t("socLiNote") + " · " + t("socOffRow") : t("socOffRow")), ["b-slate", t("socAvail")], [btn("btn sm sec", t("socConnect"), p, null, true)]);
       }));
     }
     // off: ölçüm kapalı kip. Bağla 409 döner; hatalı satır yeniden bağlamaya çağırmaz, "Kes" her zaman açık kalır.
@@ -2436,7 +2463,7 @@
       return list.filter(function (c) { return c && PL[c.platform]; }).map(function (c) {
         var p = c.platform, st = c.status, av = st === "available" || st === "not_connected";
         if (st === "connected" || st === "error") return linked(c, by[p], false);
-        if (av && canOn(c)) return row(p, "slate", p === "linkedin" ? sub(t("socLiNote")) : null, ["b-slate", t("socAvail")], [btn("btn sm", t("socConnect"), p, connect)]);
+        if (av && canOn(c)) return row(p, "slate", p === "linkedin" ? sub(t("socLiNote")) : null, ["b-slate", t("socAvail")], [btn("btn sm sec", t("socConnect"), p, connect)]);
         if (av || st === "not_configured") return row(p, "slate", null, ["b-slate", av && conf(c) ? t("socAvail") : t("socNotConfS")], null);
         if (st === "no_api") return row(p, "slate", null, ["b-slate", lc(c.label_code || "no_api")], null);
         return row(p, "slate", sub(lc(c.label_code)), null, null);
@@ -2513,7 +2540,7 @@
         el("p", { id: "onb-l", class: "muted", text: t(isOwner() ? "onbLeadOwn" : "onbLead") }),
         m,
         el("div", null, ps.map(function (p) {
-          var b = el("button", { type: "button", class: "btn sm", text: t("socConnect"), "aria-label": t("socConnect") + ": " + PL[p], "data-p": p });
+          var b = el("button", { type: "button", class: "btn sm sec", text: t("socConnect"), "aria-label": t("socConnect") + ": " + PL[p], "data-p": p });
           b.addEventListener("click", function () { go(p, b); });
           return el("div", { class: "srow" }, [el("span", { class: "ic slate", "aria-hidden": "true" }, ic("link")),
             el("div", { class: "tx" }, [el("b", { text: p === "linkedin" ? t("socLiName") : PL[p] }),
@@ -2623,7 +2650,7 @@
   function pPrefView() { try { return localStorage.getItem("bc-posts-view") === "list" ? "list" : "grid"; } catch (e) { return "grid"; } }
   function platformOf(u) {
     var h;
-    try { var x = new URL(u); if (x.protocol !== "https:") return ""; h = x.hostname.toLowerCase().replace(/^(www|m|vm)\./, ""); } catch (e) { return ""; }
+    try { var x = new URL(u); if (x.protocol !== "https:") return ""; h = x.hostname.toLocaleLowerCase("en-US").replace(/^(www|m|vm)\./, ""); } catch (e) { return ""; }
     return /(^|\.)instagram\.com$/.test(h) ? "instagram" : /(^|\.)tiktok\.com$/.test(h) ? "tiktok" : /(^|\.)(youtube\.com|youtu\.be)$/.test(h) ? "youtube"
       : /(^|\.)linkedin\.com$/.test(h) ? "linkedin" : /(^|\.)(x\.com|twitter\.com)$/.test(h) ? "x" : "";
   }
@@ -2705,7 +2732,7 @@
   function pRow(p, sample) {
     var s = lastSnap(p);
     return el("li", { class: "prow2" }, [pThumb(p, false),
-      el("div", { style: "min-width:0" }, [el("div", { class: "pmeta" }, [el("span", { text: pLabel(p) }), sample ? el("span", { class: "badge b-sample", text: t("socSample") }) : pcChip(p, sample)]),
+      el("div", { class: "min0" }, [el("div", { class: "pmeta" }, [el("span", { text: pLabel(p) }), sample ? el("span", { class: "badge b-sample", text: t("socSample") }) : pcChip(p, sample)]),
         el("p", { class: "pcap", dir: "auto", text: p.caption || t("pNoCap") }),
         el("div", { class: "pmeta" }, PMETS.map(function (m) { return pMetric(s[m], PMK[m]); }))]),
       el("div", { class: "er" }, [el("b", { text: pct(erOf(s)) }), t("mEr")]),
@@ -2781,9 +2808,9 @@
   function importCsv(txt) {
     var rows = parseCsv(txt), cols = ["url", "date", "type", "likes", "comments", "views", "reach", "caption"], start = 0, list = pLoad(), added = 0, upd = 0, bad = [], today = isoDay(new Date());
     // LinkedIn veri arşivindeki Shares.csv: ShareLink → url, ShareCommentary → açıklama, Date'in ilk 10 karakteri gün; ölçüm yok (bağlı hesap çeker)
-    var li = rows.length && rows[0].some(function (x) { return x.trim().toLowerCase() === "sharelink"; });
-    if (li) { cols = rows[0].map(function (x) { x = x.trim().toLowerCase(); return x === "sharelink" ? "url" : x === "sharecommentary" ? "caption" : x === "url" ? "" : x; }); start = 1; }
-    else if (rows.length && rows[0].some(function (x) { return x.trim().toLowerCase() === "url"; })) { cols = rows[0].map(function (x) { return x.trim().toLowerCase(); }); start = 1; }
+    var li = rows.length && rows[0].some(function (x) { return x.trim().toLocaleLowerCase("en-US") === "sharelink"; });
+    if (li) { cols = rows[0].map(function (x) { x = x.trim().toLocaleLowerCase("en-US"); return x === "sharelink" ? "url" : x === "sharecommentary" ? "caption" : x === "url" ? "" : x; }); start = 1; }
+    else if (rows.length && rows[0].some(function (x) { return x.trim().toLocaleLowerCase("en-US") === "url"; })) { cols = rows[0].map(function (x) { return x.trim().toLocaleLowerCase("en-US"); }); start = 1; }
     var data = [], api = [], lines = [];
     for (var i = start; i < rows.length; i++) if (rows[i].some(function (x) { return x.trim(); })) data.push([i + 1, rows[i]]);
     if (!data.length) return { err: t("pCsvEmpty") };
@@ -2793,7 +2820,7 @@
       var o = {}, s = { at: today };
       cols.forEach(function (c, k) { if (c) o[c] = (d[1][k] || "").trim(); });
       if (li) { o.date = (o.date || "").slice(0, 10); PMETS.forEach(function (m) { o[m] = ""; }); }
-      var pl = platformOf(o.url), ty = (o.type || "").toLowerCase(), ok = !!pl && okDay(o.date || today);
+      var pl = platformOf(o.url), ty = (o.type || "").toLocaleLowerCase("en-US"), ok = !!pl && okDay(o.date || today);
       PMETS.forEach(function (m) { var v = pInt(o[m]); if (v === undefined) ok = false; s[m] = v; });
       if (!ok) { bad.push(d[0]); return; }
       if (PS.srv) { var r = { url: o.url, date: o.date || today, type: PTYPES.indexOf(ty) >= 0 ? ty : "", caption: (o.caption || "").slice(0, 2200), thumb: okThumb(o.thumb) ? o.thumb : "" }; PMETS.forEach(function (m) { r[m] = s[m]; }); api.push(pApiRow(r)); lines.push(d[0]); return; }
@@ -2896,7 +2923,7 @@
     return el("div", { class: "stats psum" }, [
       stat("psPosts", num(xs.length), Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).map(function (p) { return (PL[p] || p) + " " + num(by[p]); }).join(" · ")),
       stat("psReach", reach == null ? null : short(reach), reach == null ? "" : t("psPer", short(Math.round(reach / rs.length))),
-        bars.length > 1 ? el("div", { class: "spk", "aria-hidden": "true" }, bars.map(function (p) { return el("i", { style: "height:" + Math.max(8, Math.round(lastSnap(p).reach / mx * 100)) + "%" }); })) : null),
+        bars.length > 1 ? el("div", { class: "spk", "aria-hidden": "true" }, bars.map(function (p) { return el("i", { "data-yuzde": Math.max(8, Math.min(100, Math.round(lastSnap(p).reach / mx * 100))) }); })) : null),
       stat("psEr", er == null ? null : pct(er), eng == null ? "" : t("psEng", short(eng))),
       top ? el("a", { class: "stat go", href: "#post-" + top.id }, [el("div", { class: "k" }, [el("span", { text: t("psTop") }), ic("arrow")]),
         el("div", { class: "v", text: short(lastSnap(top).reach) }), el("div", { class: "sub", dir: "auto", text: top.caption || pLabel(top) })]) : stat("psTop", null)]);
@@ -2949,7 +2976,7 @@
       var entry = el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("pDataH") })), el("div", { class: "cb" }, [
         el("p", { class: "hint", text: t(PS.srv ? "pSrv" : "pLocal") }), pMoveDue() ? pMoveCard() : null, addD, csvD])]);
       return [el("div", { class: "ph" }, [el("div", null, [el("h1", { text: t("nPosts") }), el("p", { text: t("postsLead") })]),
-          el("div", { class: "acts" }, [el("button", { type: "button", class: "btn", onclick: function () { openD(addD); } }, [ic("plus"), el("span", { text: t("pAdd") })]),
+          el("div", { class: "acts" }, [el("button", { type: "button", class: "btn", "data-ck-birincil": "", onclick: function () { openD(addD); } }, [ic("plus"), el("span", { text: t("pAdd") })]),
             el("button", { type: "button", class: "ghost", text: t("pCsv"), onclick: function () { openD(csvD); } }),
             el("a", { class: "ghost", href: "#audience" }, [ic("chart"), el("span", { text: t("nAudience") })])])]), flash,
         d.sample ? el("div", { class: "box banner", role: "note" }, [el("p", { class: "meta" }, [el("span", { class: "badge b-sample", text: t("socSample") }), " ", t("pSampleNote")]),
@@ -3016,7 +3043,7 @@
     var mx = Math.max.apply(null, vis.map(function (x) { return x[1]; })) || 1;
     return el("div", { class: "ach" }, [head, el("ul", { class: "hb pab" }, vis.map(function (x) {
       return el("li", { class: x[2] ? "oth" : null }, [el("span", { dir: "auto", title: x[0], text: x[0] }),
-        el("span", { class: "hv" }, [el("i", { style: "width:calc((100% - 7.5em) * " + (x[1] / mx).toFixed(4) + ")" }), el("b", { text: num(x[1]) + " · " + pct(x[1] / sum) })])]);
+        el("span", { class: "hv" }, [el("i", { "data-yuzde": Math.max(0, Math.min(100, Math.round(x[1] / mx * 100))) }), el("b", { text: num(x[1]) + " · " + pct(x[1] / sum) })])]);
     }))]);
   }
   function paWatch(p, w) {
@@ -3031,16 +3058,16 @@
     var v = paNum(w.views), sv = paNum(w.sub_views), m = [];
     if (!(v > 0) || sv == null) return null;
     sv = Math.min(sv, v);
-    var items = [[t("paSubY"), sv, "var(--c1)"], [t("paSubN"), v - sv, "var(--c2)"]];
+    var items = [[t("paSubY"), sv, "c1"], [t("paSubN"), v - sv, "c2"]];
     var lab = function (x) { return num(x[1]) + " · " + pct(x[1] / v); };
     var c = el("div", { class: "stk" }, items.map(function (x) {
       if (!(x[1] > 0)) return null;
-      var n = el("i", { style: "--c:" + x[2] + ";flex:" + x[1] + " 1 0" });
+      var n = el("i", { "data-yuzde": Math.max(1, Math.min(100, Math.round(x[1] / v * 100))), "data-renk": x[2] });
       m.push({ n: n, c: x[2], v: lab(x), l: x[0] });
       return n;
     }));
     var box = el("div", { class: "achart", tabindex: 0, role: "img", "aria-label": t("paSubH") + ": " + items.map(function (x) { return x[0] + " " + lab(x); }).join(", ") }, [c,
-      el("ul", { class: "lgd" }, items.map(function (x) { return el("li", null, [el("i", { style: "background:" + x[2] }), el("span", { text: x[0] }), el("b", { text: lab(x) })]); }))]);
+      el("ul", { class: "lgd" }, items.map(function (x) { return el("li", null, [el("i", { "data-renk": x[2] }), el("span", { text: x[0] }), el("b", { text: lab(x) })]); }))]);
     audInteract(box, m);
     return el("div", { class: "ach" }, [el("h3", { class: "pah", text: t("paSubH") }), box]);
   }
@@ -3059,7 +3086,7 @@
   function paSrcLine(p, a) {
     var w = paObj(a.watch), s = paObj(a.sources);
     if (!w && !s) return null;
-    var at = [paAt(w), paAt(s)].sort().pop();
+    var at = [paAt(w), paAt(s)].sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; }).pop();
     return el("p", { class: "meta pasrc" }, [el("span", { text: [t("paSrc"), paRange(w || s, p.date), at ? t("paUpd", paDm(at)) : ""].filter(Boolean).join(" · ") }), paLink(p, "paOpenYt")]);
   }
   // Kanal geneli (bu videoya özel değil): kanal izleyicileri ve son 90 günün trafik/cihaz dağılımı, kapalı <details> içinde
@@ -3080,7 +3107,7 @@
   // Genel KPI ızgarası (YouTube, TikTok, LinkedIn, elle eklenen, örnek): ölçüm sayıları + ER
   function pKpis(s) {
     var er = paTile("mEr", erOf(s) == null ? null : pct(erOf(s)));
-    er.style.gridColumn = "1/-1";
+    er.classList.add("tam-sutun");
     return [el("div", { class: "stats" }, PMETS.map(function (m) { return paTile(PMK[m], paN(s[m])); }).concat(er)), el("p", { class: "pnote", text: t("pErNote") })];
   }
   // Instagram 1. düzey: gönderinin kendi sayıları; snap boşsa ig.views / ig.reach, ek sayılar yalnız varsa. ER "Hesaplanan" kartında
@@ -3126,7 +3153,7 @@
       PA.done[p.id] = true; msg = "";
       card.setAttribute("aria-busy", "true"); rb.disabled = true; st.textContent = "";
       box.textContent = "";
-      add(box, skWrap([sk("t"), sk("l", "92%"), sk("l", "78%")]));
+      add(box, skWrap([sk("t"), sk("l", 92), sk("l", 78)]));
       BC.call("POST", "app/posts/" + p.id + "/audience", {}).then(function (d) {
         if (d && paObj(d.audience)) p.audience = PA.got[p.id] = d.audience;
         var r = d && d.fetched !== true && typeof d.reason === "string" ? d.reason : "";
@@ -3136,7 +3163,7 @@
       });
     };
     if (live) rb = el("button", { type: "button", class: "btn sm sec", text: t("paRefresh"), onclick: go });
-    card = el("section", { class: "card", style: "margin-top:16px" }, [el("div", { class: "ch" }, [el("h2", { text: t(live ? (yt ? "paYtH" : "paCalcH") : "pAudH") }), rb]),
+    card = el("section", { class: "card ust16" }, [el("div", { class: "ch" }, [el("h2", { text: t(live ? (yt ? "paYtH" : "paCalcH") : "pAudH") }), rb]),
       el("div", { class: "cb" }, [box, st])]);
     draw();
     if (live && !paNew(p) && !paFresh(p) && !PA.done[p.id]) go();
@@ -3194,17 +3221,19 @@
         pAfter(t("pSnapOk"));
       });
       var del = el("button", { type: "button", class: "ghost bad", text: t("pDel"), onclick: function () {
-        if (!window.confirm(t("pDelQ"))) return;
-        pStore(pLoad().filter(function (x) { return x.id !== p.id; }));
-        PF.flash = t("pDeleted"); location.hash = "#posts";
+        onay({ baslik: t("pDelQ"), metin: t("pDelD"), tamam: t("pDel"), iptal: t("cancel"), tehlike: true }).then(function (ok) {
+          if (!ok) return;
+          pStore(pLoad().filter(function (x) { return x.id !== p.id; }));
+          PF.flash = t("pDeleted"); location.hash = "#posts";
+        });
       } });
-      edit = [el("h3", { class: "sub", text: t("pSnap") }), f, PS.srv ? el("p", { class: "pnote", text: t("pSrvNoDel") }) : el("p", { style: "margin:18px 0 0" }, del)];
+      edit = [el("h3", { class: "sub", text: t("pSnap") }), f, PS.srv ? el("p", { class: "pnote", text: t("pSrvNoDel") }) : el("p", { class: "ust20" }, del)];
     }
     var flash = okNote(); say(flash, PF.flash); PF.flash = "";
     var title = (p.caption || "").split("\n")[0], A = pAud(p, d.sample, ctx || {}), cap = null;
     // Uzun açıklama 4 satırda kesilir; "Devamını göster" açar (başlığın aynısıysa tekrar yazılmaz)
     if (p.caption && p.caption.trim() !== title.trim()) {
-      var cp = el("p", { class: "prose", id: "pdcap", dir: "auto", style: "margin:0", text: p.caption }), mb = null;
+      var cp = el("p", { class: "prose bosluk0", id: "pdcap", dir: "auto", text: p.caption }), mb = null;
       if (p.caption.length > 140 || p.caption.split("\n").length > 4) {
         cp.classList.add("pdcap");
         mb = el("button", { type: "button", class: "ghost pdmore", "aria-expanded": "false", "aria-controls": "pdcap", text: t("pdMore"), onclick: function () {
@@ -3212,14 +3241,14 @@
           mb.setAttribute("aria-expanded", String(on)); mb.textContent = t(on ? "pdLess" : "pdMore");
         } });
       }
-      cap = el("div", { style: "margin:0 0 14px" }, [cp, mb]);
+      cap = el("div", { class: "alt12" }, [cp, mb]);
     }
     return [back("#posts", "pBack"), el("h1", { dir: "auto", text: title.length > 70 ? title.slice(0, 68) + "…" : title || pLabel(p) }),
       el("p", { class: "meta" }, [el("span", { text: pLabel(p) }), d.sample ? el("span", { class: "badge b-sample", text: t("socSample") }) : null,
         /^https?:\/\//i.test(p.url || "") ? el("a", { class: "clink", href: p.url, target: "_blank", rel: "noopener noreferrer" }, [ic("link"), t("pdOpen")]) : null]), flash,
-      el("div", { class: "pdet", style: "margin-top:16px" }, [pThumb(p, d.sample), el("div", { style: "min-width:0" }, [cap, A.kpi])]),
+      el("div", { class: "pdet ust16" }, [pThumb(p, d.sample), el("div", { class: "min0" }, [cap, A.kpi])]),
       A.card,
-      el("section", { class: "card", style: "margin-top:16px" }, [el("div", { class: "ch" }, el("h2", { text: t("pTimeline") })), el("div", { class: "cb" }, [kt, tlBox, table, edit])])];
+      el("section", { class: "card ust16" }, [el("div", { class: "ch" }, el("h2", { text: t("pTimeline") })), el("div", { class: "cb" }, [kt, tlBox, table, edit])])];
   }
   // Kitle (#audience, influencer): hesap geneli dağılım (bağlı hesapların son ölçümü, app/metrics) ve gönderi başına kitle tablosu (YouTube ve Instagram gönderileri)
   // Gönderi başına yaş-cinsiyet çipi: [anahtar, rozet sınıfı]. Sıra gönderi sayfasındaki notla aynı (paDemoNote)
@@ -3279,7 +3308,7 @@
       var per = apTable(PS.srv && !d.sample ? d.list : [], yc);
       return [el("div", { class: "ph" }, [el("div", null, [el("h1", { text: t("nAudience") }), el("p", { text: t("audLead") })])]),
         el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("audTotH") })), el("div", { class: "cb" }, tot)]),
-        el("section", { class: "card", style: "margin-top:16px" }, [el("div", { class: "ch" }, el("h2", { text: t("apPostH") })), el("div", { class: "cb" }, per)])];
+        el("section", { class: "card ust16" }, [el("div", { class: "ch" }, el("h2", { text: t("apPostH") })), el("div", { class: "cb" }, per)])];
     });
   }
   // Influencer tam profili (#creator-<id>, marka/ajans): hesap ölçümleri, son 9 gönderi, kampanyaya ekle/çıkar.
@@ -3427,7 +3456,8 @@
   function nfPaint() {
     [$("ntf"), $("ntf2")].forEach(function (b) {
       label(b, "bell", t("nNotif"));
-      if (NF.unread) add(b, [el("span", { class: "cnt", text: NF.unread > 99 ? "99+" : String(NF.unread) })]);
+      // Rozet görsel; ekran okuyucu "Bildirimler, 3 okunmamış" duyar ("Bildirimler 3" değil)
+      if (NF.unread) add(b, [el("span", { class: "cnt", "aria-hidden": "true", text: NF.unread > 99 ? "99+" : String(NF.unread) }), el("span", { class: "vh", text: ", " + t("nfUnread", num(NF.unread)) })]);
     });
   }
   var NF_KIND = { apply: ["inbox", "info"], content: ["eye", "warn"], view: ["eye", "info"], invite: ["send", "accent"], accepted: ["check", "ok"], metrics: ["image", "info"] };
@@ -3587,9 +3617,9 @@
         if (c !== 0) done();
       }, function (e) { busy(sb, false); if (!e || e.code !== "auth") say(msg, pErr(e)); });
     });
-    var link = /^https?:\/\//i.test(p.url || "") ? el("p", { class: "meta", style: "margin:0" }, el("a", { class: "clink", href: p.url, target: "_blank", rel: "noopener noreferrer" }, [ic("link"), t("pdOpen")])) : null;
+    var link = /^https?:\/\//i.test(p.url || "") ? el("p", { class: "meta bosluk0" }, el("a", { class: "clink", href: p.url, target: "_blank", rel: "noopener noreferrer" }, [ic("link"), t("pdOpen")])) : null;
     return el("details", { class: "pd adp" }, [el("summary", null, el("span", { class: "adc" }, [pLabel(p), cap ? el("span", { class: "muted", dir: "auto", text: " · " + cap }) : null])),
-      el("div", { style: "padding:0 0 16px" }, [link, f])]);
+      el("div", { class: "ic-alt16" }, [link, f])]);
   }
   function admPosts(u, id, holder, from, done) {
     var h = el("h2", { tabindex: "-1", text: t("admPostsOf", u.email || u.name || id) }), body = el("div", { class: "cb" });
@@ -3598,14 +3628,14 @@
       var b = from && from.isConnected ? from : view.querySelector('[data-uid="' + id + '"]');
       if (b) b.focus();
     } });
-    holder.replaceChildren(el("section", { class: "card adpc", style: "margin-top:16px" }, [el("div", { class: "ch" }, [h, close]), body]));
+    holder.replaceChildren(el("section", { class: "card adpc ust16" }, [el("div", { class: "ch" }, [h, close]), body]));
     h.focus();
     function load() {
-      body.replaceChildren(el("p", { class: "meta", role: "status", style: "margin:0", text: t("loading") }));
+      body.replaceChildren(el("p", { class: "meta bosluk0", role: "status", text: t("loading") }));
       BC.call("GET", "app/admin/" + id + "/posts").then(function (r) {
         if (!h.isConnected) return;
         var ps = (r && Array.isArray(r.posts) ? r.posts : []).map(pSrvPost).filter(function (p) { return admId(p.id); });
-        body.replaceChildren(ps.length ? el("div", null, ps.map(function (p) { return admPostRow(p, done); })) : el("p", { class: "meta", style: "margin:0", text: t("admNoPosts") }));
+        body.replaceChildren(ps.length ? el("div", null, ps.map(function (p) { return admPostRow(p, done); })) : el("p", { class: "meta bosluk0", text: t("admNoPosts") }));
       }, function (e) { if (h.isConnected && (!e || e.code !== "auth")) body.replaceChildren(failLine(e, load)); });
     }
     load();
@@ -3703,9 +3733,51 @@
     $("role").textContent = $("sheetRole").textContent = r;
     ["av", "av2", "av3"].forEach(function (id) { $(id).textContent = ini; });
   }
-  function label(n, icon, text) { n.textContent = ""; add(n, [ic(icon), el("span", { text: text })]); }
+  // Onay iletişimi: kit (ck.onayla) yüklenemezse tarayıcı onayına düşer; eylem yine sorulur, sessizce kaybolmaz
+  function onay(o) {
+    if (window.ck && ck.onayla) return ck.onayla(o);
+    return new Promise(function (bitti) {
+      var d = el("dialog", { class: "onb", role: "alertdialog", "aria-labelledby": "onay-t", "aria-describedby": o.metin ? "onay-m" : null });
+      var hayir = el("button", { type: "button", class: "btn sec", text: o.iptal || t("cancel"), onclick: function () { d.close("hayir"); } });
+      var evet = el("button", { type: "button", class: o.tehlike ? "btn bad" : "btn", text: o.tamam || "OK", onclick: function () { d.close("evet"); } });
+      add(d, el("div", { class: "ow" }, [el("h2", { id: "onay-t", text: o.baslik }), o.metin ? el("p", { id: "onay-m", class: "muted", text: o.metin }) : null, el("div", { class: "of" }, [hayir, evet])]));
+      d.addEventListener("close", function () { bitti(d.returnValue === "evet"); d.remove(); });
+      document.body.appendChild(d); d.showModal(); hayir.focus();
+    });
+  }
+  // label: simge + ad; dar menüde ad ipucu olarak görünsün diye data-ipucu da yazılır
+  function label(n, icon, text) { n.textContent = ""; add(n, [ic(icon), el("span", { text: text })]); n.setAttribute("data-ipucu", text); }
+  // Dar ray ipucu: tek sabit konumlu öğe; ::after ile çizilseydi .side kaydırması (overflow-y) onu kırpardı
+  function rayIpucu() {
+    var side = $("side"), tip = el("div", { class: "ray-ipucu", "aria-hidden": "true", hidden: "" }), html = document.documentElement;
+    document.body.appendChild(tip);
+    function gizle() { tip.hidden = true; }
+    function ipucuAc(e) {
+      var n = e.target.closest && e.target.closest("[data-ipucu]");
+      if (!n || !side.contains(n) || html.getAttribute("data-menu") !== "dar") return gizle();
+      var r = n.getBoundingClientRect();
+      tip.textContent = n.getAttribute("data-ipucu");
+      tip.style.setProperty("--ray-x", Math.round(r.right + 8) + "px");
+      tip.style.setProperty("--ray-y", Math.round(r.top + r.height / 2) + "px");
+      tip.hidden = false;
+    }
+    side.addEventListener("mouseover", ipucuAc);
+    side.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) ipucuAc(e); });
+    side.addEventListener("mouseleave", gizle);
+    side.addEventListener("focusout", gizle);
+    side.addEventListener("scroll", gizle, { passive: true });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") gizle(); });
+  }
   function chrome() {
     document.documentElement.lang = L;
+    $("atla").textContent = t("skip");
+    $("sheetX").setAttribute("aria-label", t("sheetClose"));
+    $("sheetX").replaceChildren(ic("x"));
+    // Daralt düğmesi: adı sabit ("Menüyü daralt"), durum aria-pressed (kit daraltBagla yönetir); dar menüde ipucu
+    var dr = $("daralt");
+    dr.replaceChildren(ic("side"), el("span", { class: "ck-yan__metin", text: t("collapse") }));
+    dr.setAttribute("aria-label", t("collapse"));
+    dr.setAttribute("data-ipucu", t("collapse"));
     [outB, outB2].forEach(function (b) { label(b, "logout", t("logout")); });
     [$("help2"), $("help3")].forEach(function (b) { label(b, "help", t("helpS")); });
     nfPaint();
@@ -3717,30 +3789,49 @@
     nav.setAttribute("aria-label", t("navLabel"));
     tabbar.setAttribute("aria-label", t("tabsLabel"));
     meB.setAttribute("aria-label", t("acctMenu"));
-    kTrig.replaceChildren(ic("search"), el("span", { text: t("kTrig") }), el("kbd", { class: "kb", "aria-hidden": "true", text: mac ? "⌘K" : "Ctrl K" }));
+    kTrig.replaceChildren(ic("search"), el("span", { text: t("kTrig") }), el("kbd", { class: "kb ck-kbd", "aria-hidden": "true", text: mac ? "⌘K" : "Ctrl K" }));
     kTrig.setAttribute("aria-keyshortcuts", mac ? "Meta+K" : "Control+K");
+    kTrig.setAttribute("data-ipucu", t("kTrig"));
     kMob.replaceChildren(ic("search"));
     kMob.setAttribute("aria-label", t("kTrig"));
     if (U) paintWho();
   }
   // Mobil hesap menüsü: ayarlar, yardım, çıkış (dil Ayarlar > Görünüm'de). Esc, arka plan ya da sayfa değişimi kapatır.
-  function sheetOpen(on) {
+  // Çekmece: perde, odak tuzağı, "Menüyü kapat", Esc; açıkken arkadaki içerik inert. Kapanınca odak açan düğmeye döner.
+  var sheetBy = null;
+  function sheetOpen(on, by) {
+    if (on === !sheet.hidden) return;
     sheet.hidden = scrim.hidden = !on;
     meB.setAttribute("aria-expanded", on ? "true" : "false");
-    if (on) $("set2").focus();
-    else if (document.activeElement && sheet.contains(document.activeElement)) {
-      // Masaüstünde .mtop gizli: odak menüdeki etkin bağlantıya (yoksa başlığa, o da yoksa içerik alanına) gider
-      var to = mob.matches ? meB : ($("nav").querySelector("[aria-current]") || view.querySelector("h1") || view);
-      if (!mob.matches && (to.tagName === "H1" || to === view)) to.tabIndex = -1;
-      if (to) to.focus();
-    }
+    Array.prototype.forEach.call(document.querySelectorAll(".main-col, #tabbar, #side"), function (n) { n.toggleAttribute("inert", on); });
+    if (on) { sheetBy = by || meB; $("sheetX").focus(); return; }
+    var had = document.activeElement && (sheet.contains(document.activeElement) || document.activeElement === document.body);
+    var to = sheetBy && sheetBy.isConnected && sheetBy.offsetParent !== null ? sheetBy : null;
+    sheetBy = null;
+    if (!had) return;
+    // Masaüstünde .mtop gizli: odak menüdeki etkin bağlantıya (yoksa başlığa, o da yoksa içerik alanına) gider
+    if (!to) to = mob.matches ? meB : ($("nav").querySelector("[aria-current]") || view.querySelector("h1") || $("ana"));
+    if (to.tagName === "H1") to.tabIndex = -1;
+    to.focus();
   }
-  meB.addEventListener("click", function () { sheetOpen(true); });
+  meB.addEventListener("click", function () { sheetOpen(true, meB); });
   scrim.addEventListener("click", function () { sheetOpen(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) sheetOpen(false); });
+  $("sheetX").addEventListener("click", function () { sheetOpen(false); });
+  document.addEventListener("keydown", function (e) {
+    if (sheet.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); sheetOpen(false); return; }
+    if (e.key !== "Tab") return;
+    var f = Array.prototype.filter.call(sheet.querySelectorAll("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"), function (n) { return !n.hidden && n.offsetParent !== null; });
+    if (!f.length) return;
+    var a = f[0], z = f[f.length - 1], at = document.activeElement;
+    if (e.shiftKey && (at === a || !sheet.contains(at))) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && (at === z || !sheet.contains(at))) { e.preventDefault(); a.focus(); }
+  });
   window.addEventListener("hashchange", function () { if (!sheet.hidden) sheetOpen(false); });
-  // Çekmece yalnız mobil düzende (≤760px) var; genişlik büyüyünce kapanır
-  // (min-width:761px) kullanılmaz: 760.5px gibi yakınlaştırma genişliklerinde iki sorgu da eşleşmez
+  // Atlama bağlantısı: içerik alanına odak (main#ana tabindex=-1); hash değişmez, yönlendirme tetiklenmez
+  $("atla").addEventListener("click", function (e) { e.preventDefault(); var a = $("ana"); a.focus(); a.scrollIntoView({ block: "start" }); });
+  // Çekmece yalnız mobil düzende (≤859.98px) var; genişlik büyüyünce kapanır
+  // (min-width:860px) kullanılmaz: 859.5px gibi yakınlaştırma genişliklerinde iki sorgu da eşleşmez
   var onMob = function () { if (!mob.matches && !sheet.hidden) sheetOpen(false); };
   if (mob.addEventListener) mob.addEventListener("change", onMob); else mob.addListener(onMob);
   function toggleLang() { L = L === "tr" ? "en" : "tr"; BC.setLang(L); chrome(); if (U) render(true); }
@@ -3812,7 +3903,7 @@
     var act = [
       own ? { key: "new", label: t("newCamp"), icon: "plus", href: "#new", alt: "yeni olustur new create kampanya campaign" } : null,
       { key: "theme", label: t(dark ? "kLight" : "kDark"), icon: dark ? "sun" : "moon", alt: "tema theme koyu dark acik light gorunum appearance", run: function () {
-        var v = dark ? "light" : "dark";
+        var v = dark ? "acik" : "koyu";
         setTheme(v);
         if (route().name === "settings") render(true);
       } },
@@ -3863,7 +3954,7 @@
         var li = el("li", { role: "option", id: "ck-o" + i, class: "ck-o", "aria-selected": "false", onclick: function () { ckRun(i); }, onmousemove: function () { if (CK.sel !== i) ckSel(i, false); } }, [
           ic(it.icon),
           el("span", { class: "tx" }, [el("b", null, ckMark(it.label, x.r.hit)), it.sub ? el("small", { text: it.sub }) : null]),
-          it.kbd ? el("span", { class: "ck-k", "aria-hidden": "true" }, it.kbd.map(function (k) { return el("kbd", { class: "kb", text: k }); })) : null
+          it.kbd ? el("span", { class: "ck-k", "aria-hidden": "true" }, it.kbd.map(function (k) { return el("kbd", { class: "kb ck-kbd", text: k }); })) : null
         ]);
         if (it.key === keep) to = i;
         CK.opts.push({ key: it.key, it: it, li: li });
@@ -3929,9 +4020,9 @@
     CK.inp.placeholder = t(isOwner() ? "kPhOwn" : "kPh");
     CK.x.textContent = t("drClose");
     CK.foot.replaceChildren(
-      el("span", null, [el("kbd", { class: "kb", text: "↑" }), el("kbd", { class: "kb", text: "↓" }), t("kHintNav")]),
-      el("span", null, [el("kbd", { class: "kb", text: "↵" }), t("kHintOpen")]),
-      el("span", null, [el("kbd", { class: "kb", text: "esc" }), t("kHintClose")])
+      el("span", null, [el("kbd", { class: "kb ck-kbd", text: "↑" }), el("kbd", { class: "kb ck-kbd", text: "↓" }), t("kHintNav")]),
+      el("span", null, [el("kbd", { class: "kb ck-kbd", text: "↵" }), t("kHintOpen")]),
+      el("span", null, [el("kbd", { class: "kb ck-kbd", text: "esc" }), t("kHintClose")])
     );
     CK.inp.value = ""; CK.q = null;
     ckLoad();
@@ -3942,7 +4033,7 @@
   [kTrig, kMob].forEach(function (b) { b.addEventListener("click", function () { ckOpen(); }); });
   window.addEventListener("hashchange", function () { if (CK.dlg && CK.dlg.open) CK.dlg.close(); });
   document.addEventListener("keydown", function (e) {
-    var k = String(e.key || "").toLowerCase(), a = document.activeElement, tag = a ? a.tagName : "";
+    var k = String(e.key || "").toLocaleLowerCase("en-US"), a = document.activeElement, tag = a ? a.tagName : "";
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && k === "k") {
       if (!U) return;
       e.preventDefault();
@@ -3954,7 +4045,7 @@
     if (e.key === "/") { e.preventDefault(); ckOpen(); return; }
     if (gAt && e.timeStamp - gAt < 1200) {
       gAt = 0;
-      var hit = navItems().concat([["notifications"], ["settings"]]).filter(function (i) { return GO_KEYS[i[0]].toLowerCase() === k; })[0];
+      var hit = navItems().concat([["notifications"], ["settings"]]).filter(function (i) { return GO_KEYS[i[0]].toLocaleLowerCase("en-US") === k; })[0];
       if (hit) { e.preventDefault(); if (location.hash !== "#" + hit[0]) location.hash = hit[0]; }
       return;
     }
@@ -3966,12 +4057,13 @@
     document.body.classList.toggle("boot", on);
     [nav, tabbar].forEach(function (box) {
       box.textContent = "";
-      if (on) for (var i = 0; i < 4; i++) box.appendChild(el("span", { class: "nsk", "aria-hidden": "true" }, [sk("c"), sk("", box === nav ? ["52%", "64%", "46%", "38%"][i] : "34px")]));
+      if (on) for (var i = 0; i < 4; i++) box.appendChild(el("span", { class: "nsk", "aria-hidden": "true" }, [sk("c"), sk("", box === nav ? [52, 64, 46, 38][i] : null)]));
     });
   };
   boot(true);
   show(skel(location.hash.replace(/^#/, "").replace(/-.*/, "") || "overview"));
   chrome();
+  rayIpucu();
   BC.call("GET", "auth/me").then(function (d) {
     U = d.user;
     boot(false);
@@ -3985,6 +4077,6 @@
     render();
     onboard();
   }, function (e) {
-    if (e.code !== "auth") { boot(false); show(failBox(e, function () { location.reload(); })); }
+    if (e.code !== "auth") { boot(false); show(failBox(e, function () { location.reload(); }, false, true)); }
   });
 })();

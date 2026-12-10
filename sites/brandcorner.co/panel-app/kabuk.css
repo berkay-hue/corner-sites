@@ -1,0 +1,238 @@
+/* Brand Corner panel kabuğu. panel.css'ten sonra yüklenir; katmansız yazıldı ki panel.css ile eşit özgüllükte kazanır.
+   KABUK GEOMETRİSİ YALNIZ BURADA: .app ızgarası, .side konumu/yüksekliği, .mtop, .tabbar, .main-col alt boşluğu,
+   #sheet/#scrim konumu ve katmanı. panel.css bu öğelere yalnız görünüm (renk, kenarlık, iç boşluk, yazı) verir.
+   Yalnız kit token'ları (--ck-*) ve panel.css'in kendi takma adları (--c0, --c1 …) kullanılır; sabit renk, z-index ve font yok. */
+
+/* ---- Ortak: kabuk öğelerinin varsayılan görünürlüğü ve katmanları ---- */
+.mtop, .tabbar { display: none; }
+.scrim { position: fixed; inset: 0; z-index: var(--ck-z-scrim); background: var(--ck-scrim); }
+.sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: var(--ck-z-side); }
+
+/* ---- Masaüstü kabuk (>=860px): kalıcı sol menü, üst bar ritmi 48px ---- */
+@media (min-width: 860px) {
+  .app { display: grid; grid-template-columns: var(--ck-side) minmax(0, 1fr); min-height: 100dvh; }
+  .side { position: sticky; top: 0; height: 100dvh; padding-top: 0; }
+  .side > .logo { min-height: var(--ck-bar); flex: none; }
+  .nav a, .nb, .cmdk-t, .side > .logo { position: relative; }
+  .daralt .i { transition: transform var(--ck-t-2) var(--ck-ease); }
+  .daralt[aria-pressed="true"] .i { transform: scaleX(-1); }
+
+  /* Dar ray (56px): tercih ckMenu ile saklanır, tema-boot ilk boyamadan önce html[data-menu="dar"] yazar */
+  html[data-menu="dar"] .app { grid-template-columns: var(--ck-rail) minmax(0, 1fr); }
+  html[data-menu="dar"] .side { padding-inline: var(--ck-s4); overflow-x: hidden; overflow-y: auto; align-items: stretch; }
+  html[data-menu="dar"] .side > .logo { justify-content: center; padding: 0; font-size: 0; }
+  html[data-menu="dar"] .side > .logo span { font-size: 0; }
+  html[data-menu="dar"] .side > .logo::before { content: "B" / ""; font: var(--ck-fw-kalin) var(--ck-fs-20)/1 var(--ck-font-baslik); color: var(--ck-brand-text); }
+  html[data-menu="dar"] .side .acct { justify-content: center; padding: var(--ck-s4) 0; border-color: transparent; background: none; }
+  html[data-menu="dar"] .side .acct > div,
+  html[data-menu="dar"] .cmdk-t > span,
+  html[data-menu="dar"] .cmdk-t > kbd,
+  html[data-menu="dar"] .nav a > span:not(.cnt),
+  html[data-menu="dar"] .nb > span:not(.cnt),
+  html[data-menu="dar"] .side .ck-yan__metin {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-menu="dar"] .cmdk-t,
+  html[data-menu="dar"] .nav a,
+  html[data-menu="dar"] .nb { justify-content: center; padding: 0; gap: 0; }
+  html[data-menu="dar"] .nav a > .cnt,
+  html[data-menu="dar"] .nb > .cnt {
+    position: absolute; top: var(--ck-s2); inset-inline-end: var(--ck-s2); margin: 0;
+    min-width: var(--ck-s16); height: var(--ck-s16); padding: 0 var(--ck-s2); font-size: var(--ck-fs-12); line-height: var(--ck-s16);
+  }
+  /* Dar rayda adı ipucu olarak göster: tek sabit konumlu öğe (panel.js rayIpucu), ray kaydırması kırpmaz */
+  .ray-ipucu {
+    position: fixed; z-index: var(--ck-z-ipucu); padding: var(--ck-s4) var(--ck-s8); border-radius: var(--ck-r-sm);
+    background-color: var(--ck-toast-bg); color: var(--ck-toast-fg); white-space: nowrap;
+    font: var(--ck-fw-orta) var(--ck-fs-12)/var(--ck-lh-12) var(--ck-font); pointer-events: none; transform: translateY(-50%);
+    inset-inline-start: var(--ray-x, 0); top: var(--ray-y, 0);
+  }
+  .ray-ipucu[hidden] { display: none; }
+}
+
+/* ---- Mobil kabuk (<860px): üst bar 48px, alt sekme çubuğu, çekmece ---- */
+@media (max-width: 859.98px) {
+  .app { display: block; }
+  .side, .daralt { display: none; }
+  .mtop { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: var(--ck-z-bar); height: var(--ck-bar); }
+  .mtop .logo { min-height: var(--ck-bar); }
+  .tabbar, .tabbar.n5 {
+    display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    position: fixed; inset-inline: 0; bottom: 0; z-index: var(--ck-z-bar);
+  }
+  .tabbar a { min-height: var(--ck-alt-bar); }
+  .main-col { padding-bottom: calc(var(--ck-alt-bar) + env(safe-area-inset-bottom)); }
+  /* Kit toast bölgesini alt çubuğun üstüne yalnız ≤560px'te taşır; 561–859px arasında da çubuk görünür */
+  .ck-toast-bolge { bottom: calc(var(--ck-alt-bar) + var(--ck-s8) + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Çekmece (#sheet): kapat düğmesi köşede; açıkken sayfa arkada inert */
+.sheet { padding-top: var(--ck-s12); }
+.sheet-x { position: absolute; top: var(--ck-s8); inset-inline-end: var(--ck-s8); }
+.sheet .acct { margin-inline-end: var(--ck-s48); }
+
+/* Dokunmatik: hedefler >=44px */
+@media (pointer: coarse) {
+  .nav a, .nb, .cmdk-t, .cmdk-m, .tabbar a, .mtop .me, .sheet-x, .ck-btn, .btn, .logo { min-height: var(--ck-hit-dokunmatik); }
+  .cmdk-m, .mtop .me, .sheet-x { min-width: var(--ck-hit-dokunmatik); }
+}
+
+/* Kısayol tuşları: kit .ck-kbd; panel.css kbd.kb boyutunu bozmaz */
+kbd.ck-kbd { white-space: nowrap; }
+
+/* Deneme / plan bandı (kit .ck-uyari içinde) */
+.plan-bant { margin: 0 0 var(--ck-s16); align-items: center; }
+.plan-bant .ck-uyari__eylem, .plan-bant > .ck-btn { flex: none; }
+.plan-bant > p { margin: 0; flex: 1 1 auto; min-width: 0; }
+
+/* Ortak durum kutusu (kit .ck-durum) panel kartı içinde ortalanır */
+.durum-kart { margin: 0 0 var(--ck-s16); }
+.ck-iz { margin: 0 0 var(--ck-s8); }
+.hos { margin: var(--ck-s4) 0 0; color: var(--ck-mute); font-size: var(--ck-fs-14); }
+
+/* Yardımcı boşluk sınıfları (eski satır içi style= yerine) */
+.min0 { min-width: 0; }
+.tam-sutun { grid-column: 1 / -1; }
+.ust16 { margin-top: var(--ck-s16); }
+.ust20 { margin: var(--ck-s20) 0 0; }
+.bosluk0 { margin: 0; }
+.alt12 { margin: 0 0 var(--ck-s12); }
+.hint-ara { margin: var(--ck-s4) 0 var(--ck-s16); }
+.ic-alt16 { padding: 0 0 var(--ck-s16); }
+
+/* Grafik ve ölçer değerleri: data-yuzde (0-100) -> --yuzde; satır içi stil yok */
+.meter i[data-yuzde], .sk[data-yuzde] { width: calc(var(--yuzde) * 1%); }
+.mr[data-yuzde] { --p: var(--yuzde); }
+.pipe i[data-yuzde], .stk i[data-yuzde] { flex: var(--yuzde) 1 0; }
+.spk i[data-yuzde] { height: calc(var(--yuzde) * 1%); }
+.acol i[data-yuzde] { height: calc(var(--ck-s48) * 2 * var(--yuzde) / 100); }
+.hb .hv i[data-yuzde] { width: calc((100% - 4em) * var(--yuzde) / 100); }
+.hb.pab .hv i[data-yuzde] { width: calc((100% - 7.5em) * var(--yuzde) / 100); }
+.ctip { transform: translate(var(--ctip-x, 0), var(--ctip-y, 0)); }
+
+/* Seri renkleri: data-renk -> --c (panel.css takma adları) */
+[data-renk="c0"] { --c: var(--c0); }
+[data-renk="c1"] { --c: var(--c1); }
+[data-renk="c2"] { --c: var(--c2); }
+[data-renk="o1"] { --c: var(--o1); }
+[data-renk="o2"] { --c: var(--o2); }
+[data-renk="o3"] { --c: var(--o3); }
+[data-renk="warn"] { --c: var(--warn); }
+[data-renk="accent-2"] { --c: var(--accent-2); }
+.lgd i[data-renk], .ctip i[data-renk], .legend i[data-renk] { background: var(--c); }
+.acol i[data-renk], .hb .hv i[data-renk] { background: var(--c); }
+/* Tek videoda paylaşılmayan pay: taralı parça */
+[data-renk="tarali"] { --c: repeating-linear-gradient(135deg, var(--faint) 0 2px, transparent 2px 5px); }
+
+/* Detay sayfası başlığı: h1 + durum rozeti */
+.dbaslik { display: flex; align-items: center; gap: var(--ck-s8); flex-wrap: wrap; min-width: 0; }
+.dbaslik h1 { min-width: 0; }
+
+/* Alt sekme çubuğu: ikinci seviye sayfada üst sekme vurgulu kalır */
+.tabbar a.ust { color: var(--ck-brand-text); font-weight: var(--ck-fw-kalin); }
+.tabbar .nsk .sk:not(.sk-c) { width: var(--ck-s32); }
+
+[data-yuzde="0"]{--yuzde:0}
+[data-yuzde="1"]{--yuzde:1}
+[data-yuzde="2"]{--yuzde:2}
+[data-yuzde="3"]{--yuzde:3}
+[data-yuzde="4"]{--yuzde:4}
+[data-yuzde="5"]{--yuzde:5}
+[data-yuzde="6"]{--yuzde:6}
+[data-yuzde="7"]{--yuzde:7}
+[data-yuzde="8"]{--yuzde:8}
+[data-yuzde="9"]{--yuzde:9}
+[data-yuzde="10"]{--yuzde:10}
+[data-yuzde="11"]{--yuzde:11}
+[data-yuzde="12"]{--yuzde:12}
+[data-yuzde="13"]{--yuzde:13}
+[data-yuzde="14"]{--yuzde:14}
+[data-yuzde="15"]{--yuzde:15}
+[data-yuzde="16"]{--yuzde:16}
+[data-yuzde="17"]{--yuzde:17}
+[data-yuzde="18"]{--yuzde:18}
+[data-yuzde="19"]{--yuzde:19}
+[data-yuzde="20"]{--yuzde:20}
+[data-yuzde="21"]{--yuzde:21}
+[data-yuzde="22"]{--yuzde:22}
+[data-yuzde="23"]{--yuzde:23}
+[data-yuzde="24"]{--yuzde:24}
+[data-yuzde="25"]{--yuzde:25}
+[data-yuzde="26"]{--yuzde:26}
+[data-yuzde="27"]{--yuzde:27}
+[data-yuzde="28"]{--yuzde:28}
+[data-yuzde="29"]{--yuzde:29}
+[data-yuzde="30"]{--yuzde:30}
+[data-yuzde="31"]{--yuzde:31}
+[data-yuzde="32"]{--yuzde:32}
+[data-yuzde="33"]{--yuzde:33}
+[data-yuzde="34"]{--yuzde:34}
+[data-yuzde="35"]{--yuzde:35}
+[data-yuzde="36"]{--yuzde:36}
+[data-yuzde="37"]{--yuzde:37}
+[data-yuzde="38"]{--yuzde:38}
+[data-yuzde="39"]{--yuzde:39}
+[data-yuzde="40"]{--yuzde:40}
+[data-yuzde="41"]{--yuzde:41}
+[data-yuzde="42"]{--yuzde:42}
+[data-yuzde="43"]{--yuzde:43}
+[data-yuzde="44"]{--yuzde:44}
+[data-yuzde="45"]{--yuzde:45}
+[data-yuzde="46"]{--yuzde:46}
+[data-yuzde="47"]{--yuzde:47}
+[data-yuzde="48"]{--yuzde:48}
+[data-yuzde="49"]{--yuzde:49}
+[data-yuzde="50"]{--yuzde:50}
+[data-yuzde="51"]{--yuzde:51}
+[data-yuzde="52"]{--yuzde:52}
+[data-yuzde="53"]{--yuzde:53}
+[data-yuzde="54"]{--yuzde:54}
+[data-yuzde="55"]{--yuzde:55}
+[data-yuzde="56"]{--yuzde:56}
+[data-yuzde="57"]{--yuzde:57}
+[data-yuzde="58"]{--yuzde:58}
+[data-yuzde="59"]{--yuzde:59}
+[data-yuzde="60"]{--yuzde:60}
+[data-yuzde="61"]{--yuzde:61}
+[data-yuzde="62"]{--yuzde:62}
+[data-yuzde="63"]{--yuzde:63}
+[data-yuzde="64"]{--yuzde:64}
+[data-yuzde="65"]{--yuzde:65}
+[data-yuzde="66"]{--yuzde:66}
+[data-yuzde="67"]{--yuzde:67}
+[data-yuzde="68"]{--yuzde:68}
+[data-yuzde="69"]{--yuzde:69}
+[data-yuzde="70"]{--yuzde:70}
+[data-yuzde="71"]{--yuzde:71}
+[data-yuzde="72"]{--yuzde:72}
+[data-yuzde="73"]{--yuzde:73}
+[data-yuzde="74"]{--yuzde:74}
+[data-yuzde="75"]{--yuzde:75}
+[data-yuzde="76"]{--yuzde:76}
+[data-yuzde="77"]{--yuzde:77}
+[data-yuzde="78"]{--yuzde:78}
+[data-yuzde="79"]{--yuzde:79}
+[data-yuzde="80"]{--yuzde:80}
+[data-yuzde="81"]{--yuzde:81}
+[data-yuzde="82"]{--yuzde:82}
+[data-yuzde="83"]{--yuzde:83}
+[data-yuzde="84"]{--yuzde:84}
+[data-yuzde="85"]{--yuzde:85}
+[data-yuzde="86"]{--yuzde:86}
+[data-yuzde="87"]{--yuzde:87}
+[data-yuzde="88"]{--yuzde:88}
+[data-yuzde="89"]{--yuzde:89}
+[data-yuzde="90"]{--yuzde:90}
+[data-yuzde="91"]{--yuzde:91}
+[data-yuzde="92"]{--yuzde:92}
+[data-yuzde="93"]{--yuzde:93}
+[data-yuzde="94"]{--yuzde:94}
+[data-yuzde="95"]{--yuzde:95}
+[data-yuzde="96"]{--yuzde:96}
+[data-yuzde="97"]{--yuzde:97}
+[data-yuzde="98"]{--yuzde:98}
+[data-yuzde="99"]{--yuzde:99}
+[data-yuzde="100"]{--yuzde:100}
+
+/* Ayarlar › Görünüm: art arda iki seçim grubu (Dil, Tema) arasında boşluk */
+.ck-seg + .lbl { margin-top: var(--ck-s16); }

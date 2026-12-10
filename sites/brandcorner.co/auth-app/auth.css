@@ -1,0 +1,120 @@
+/*
+ * Brand Corner — giriş / kayıt / şifre sayfaları (Corner Panel Kiti 1.3 üstüne).
+ * Katmansız: kit (@layer kit, marka) kurallarını ezer. Renkler yalnız --ck-* token'ı; sabit renk yok.
+ * Tema: tema-boot.js html[data-theme] yazar (dark/light), Sistem'de öznitelik yok → prefers-color-scheme.
+ */
+
+/* ---------- Sayfa iskeleti ---------- */
+/* Kit :where(html) kökü --ck-fs-14 (0.875rem) yapar; rem token'ları köke bağlı olduğu için hepsi 7/8'e küçülür
+   (--ck-fs-16 = 14px → iOS girdi yakınlaştırması). Kök tarayıcı varsayılanında kalır, gövde metni 14 olur. */
+html { font-size: 100%; }
+body { font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+body { display: flex; flex-direction: column; min-height: 100dvh; background: var(--ck-bg); color: var(--ck-fg); }
+.wrap { width: 100%; max-width: var(--ck-icerik); margin-inline: auto; padding-inline: var(--ck-s20); }
+
+/* ---------- Üst çubuk ---------- */
+header.top { background: var(--ck-ust-bg); border-bottom: 1px solid var(--ck-ust-kenar, var(--ck-line)); }
+header.top .wrap { display: flex; align-items: center; gap: var(--ck-s16); min-height: calc(var(--ck-h-lg) + var(--ck-s16)); }
+.logo { display: inline-flex; align-items: center; min-height: var(--ck-h-lg); flex: none; border-radius: var(--ck-r); }
+/* logo-wide.png beyaz zeminli: her temada beyaz bir rozet üstünde olduğu gibi gösterilir (açıkta yüzeyle aynı, koyuda
+   renk bozulmaz; invert/hue-rotate sarıyı turuncuya çeviriyordu) */
+.logo img { display: block; height: calc(var(--ck-s32) + var(--ck-s2)); width: auto; background: #fff; padding: var(--ck-s2) var(--ck-s4); border-radius: var(--ck-r-sm); } /* lint-izin: logo görselinin kendi beyaz zemini, temadan bağımsız sabit */
+header.top nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ck-s4); margin-inline-start: auto; }
+header.top nav a {
+  display: inline-flex; align-items: center; min-height: var(--ck-h-sm); padding-inline: var(--ck-s8);
+  border-radius: var(--ck-r); color: var(--ck-fg-2); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14);
+  font-weight: var(--ck-fw-orta); text-decoration: none;
+}
+header.top nav a:hover { background: var(--ck-hover); color: var(--ck-fg); }
+header.top nav a.keep { color: var(--ck-link); text-decoration-line: underline; text-decoration-color: var(--ck-link-cizgi, currentColor); text-underline-offset: 3px; }
+
+/* ---------- Ana alan + kart ---------- */
+main.auth {
+  flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--ck-s24); padding: var(--ck-s48) var(--ck-s16);
+}
+.kart {
+  width: 100%; max-width: 440px; padding: var(--ck-s32);
+  background: var(--ck-surface); border: 1px solid var(--ck-line); border-radius: var(--ck-r-lg); box-shadow: var(--ck-sh-1);
+}
+.kart--genis { max-width: 520px; }
+.kart h1 {
+  margin: 0 0 var(--ck-s8); font-size: var(--ck-fs-24); line-height: var(--ck-lh-24);
+  font-weight: var(--ck-fw-baslik); letter-spacing: var(--ck-tr-baslik); color: var(--ck-fg);
+}
+.kart .alt { margin: 0 0 var(--ck-s24); color: var(--ck-fg-2); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+
+/* ---------- Form ---------- */
+.kart .ck-form { max-width: none; }
+.kart .ck-etiket { font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+/* iOS yakınlaştırmasın: girdi her cihazda 16 px; dokunma hedefi 48 px */
+.kart .ck-girdi { min-height: var(--ck-h-lg); font-size: var(--ck-fs-16); line-height: var(--ck-lh-16); }
+.sifre-kutu { position: relative; display: flex; }
+.sifre-kutu .ck-girdi { padding-inline-end: calc(var(--ck-s64) + var(--ck-s16)); }
+.sifre-goster {
+  /* girdiyle aynı boy (48): şeffaf kenar + padding-box zemini girdinin çerçevesini örtmez */
+  position: absolute; inset-block: 0; inset-inline-end: 0;
+  min-height: 0; border: var(--ck-s2) solid transparent; background-clip: padding-box; padding-inline: var(--ck-s12); font-size: var(--ck-fs-13); line-height: var(--ck-lh-13);
+}
+.kart .ck-onay { min-height: var(--ck-hit-dokunmatik); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+.kart .ck-onay--uzun { align-items: flex-start; padding-block: var(--ck-s12); }
+.kart .ck-onay--uzun input { margin-top: var(--ck-s2); flex: none; }
+.kart .ck-btn--xl { min-height: var(--ck-h-lg); }
+
+/* Hesap türü kartları */
+fieldset.roller { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--ck-s8); }
+fieldset.roller legend { padding: 0; margin: 0 0 var(--ck-s4); }
+.rol {
+  display: flex; gap: var(--ck-s12); align-items: flex-start; padding: var(--ck-s12);
+  border: 1px solid var(--ck-line-ctrl, var(--ck-line-strong)); border-radius: var(--ck-r-md);
+  background: var(--ck-surface); cursor: pointer;
+  transition: border-color var(--ck-t-1) var(--ck-ease), background-color var(--ck-t-1) var(--ck-ease);
+}
+.rol:hover { background: var(--ck-hover); }
+.rol input { flex: none; width: 20px; height: 20px; margin: var(--ck-s2) 0 0; accent-color: var(--ck-onay-renk); }
+.rol:has(input:checked) { border-color: var(--ck-brand-edge); background: var(--ck-brand-soft); box-shadow: inset 0 0 0 1px var(--ck-brand-edge); }
+.rol__metin { display: flex; flex-direction: column; gap: var(--ck-s2); min-width: 0; }
+.rol b { font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); color: var(--ck-fg); }
+.rol small { font-size: var(--ck-fs-13); line-height: var(--ck-lh-13); color: var(--ck-fg-2); }
+fieldset.roller[aria-invalid="true"] .rol, fieldset.roller.hatali .rol { border-color: var(--ck-bad); }
+
+/* Bot tuzağı: görünmez, odak almaz */
+.hp { position: absolute; inset-inline-start: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Sunucu / ağ mesajı ve başarı bildirimi */
+.mesaj { display: block; margin: 0; font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+.mesaj:empty { display: none; }
+.mesaj a { color: inherit; font-weight: var(--ck-fw-kalin); }
+.basari { display: block; margin: 0; font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+.basari:focus-visible, .basari:focus { outline: var(--ck-focus-w) solid var(--ck-focus); outline-offset: var(--ck-focus-off); }
+
+/* Alt bağlantılar */
+.notlar { margin: var(--ck-s24) 0 0; padding-top: var(--ck-s20); border-top: 1px solid var(--ck-line); display: flex; flex-direction: column; gap: var(--ck-s8); }
+.not { margin: 0; text-align: center; color: var(--ck-fg-2); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); }
+.not a { font-weight: var(--ck-fw-orta); }
+
+/* Tema seçici */
+.tema { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ck-s8); }
+
+/* ---------- Alt bilgi (yalnız yerleşim; metin ve bağlantılar aynen) ---------- */
+footer.bot { border-top: 1px solid var(--ck-line); background: var(--ck-surface); color: var(--ck-mute); font-size: var(--ck-fs-14); line-height: var(--ck-lh-14); padding: var(--ck-s32) 0 var(--ck-s40); }
+footer.bot .wrap { display: flex; flex-wrap: wrap; gap: var(--ck-s12) var(--ck-s32); justify-content: space-between; }
+footer.bot nav { display: flex; flex-wrap: wrap; gap: var(--ck-s8) var(--ck-s16); }
+footer.bot a { color: var(--ck-fg-2); text-decoration: none; }
+footer.bot a:hover { color: var(--ck-fg); text-decoration: underline; }
+footer.bot .seller, footer.bot .pay { flex-basis: 100%; margin: 0; }
+footer.bot .seller { font-size: var(--ck-fs-13); line-height: var(--ck-lh-13); overflow-wrap: anywhere; }
+footer.bot .pay img { display: block; height: var(--ck-s32); width: auto; max-width: 100%; }
+
+/* ---------- Dar ekran + dokunmatik ---------- */
+@media (max-width: 760px) {
+  header.top nav a:not(.keep) { display: none; }
+  header.top .wrap { gap: var(--ck-s12); }
+  main.auth { padding: var(--ck-s32) var(--ck-s12); justify-content: flex-start; }
+  .kart { padding: var(--ck-s24) var(--ck-s20); }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  header.top nav a, footer.bot a { min-height: var(--ck-hit-dokunmatik); min-width: var(--ck-hit-dokunmatik); display: inline-flex; align-items: center; }
+  footer.bot nav { row-gap: 0; }
+  .sifre-goster { min-width: var(--ck-hit-dokunmatik); }
+}
