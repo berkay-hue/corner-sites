@@ -293,8 +293,9 @@ function kur(det){
   }else{
     pn.appendChild(aktarKur());
     pn.appendChild(grup('tasarim',T('Tasarım','Design'),tasarimKur(),true));
-    pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),genis));
+    /* 10.12 sadeleştirme: Slaytlar (asıl düzenleme) Marka'dan önce; Marka isteğe bağlı, kapalı başlar (özet satırı ne girildiğini söyler) */
     pn.appendChild(grup('sahne',T('Slaytlar','Slides'),sahnelerKur(),genis));
+    pn.appendChild(grup('marka',T('Marka','Brand'),markaKur(),false));
   }
   /* 09.12: alt araç çubuğu kaldırıldı — "Açıklamayı kopyala" Gönderi açıklaması grubunda (metnin altında), "Sahne metinlerini kopyala"
      sahnelerKur() içinde "Sahne ekle" yanında; görselde (karusel) davranış aynı: araç açıklama grubuna girer */
@@ -834,7 +835,7 @@ if(S.medya){S.medya.sonAl=function(){return st?medyaAl():null};S.medya.sonVer=so
 /* Sahneler */
 function sahnelerKur(){
   var ic=el('div');
-  ic.appendChild(el('p','ipucu',T('*kelime* yazarsan o kelime vurgulanır. Ekran metni en fazla '+UZ_MET+', alt satır '+UZ_ALT+' karakter önerilir.','Write *word* to highlight it. Keep screen text under '+UZ_MET+' and the sub line under '+UZ_ALT+' characters.')));
+  ic.appendChild(el('p','ipucu',T('*kelime* yazarsan o kelime vurgulanır.','Write *word* to highlight it.')));
   var ol=el('ol','kr-sahneler');R.liste=ol;ic.appendChild(ol);
   var ek=dugme('btn-cizgi btn-kucuk kr-ekle','ekle',VID?T('Sahne ekle','Add scene'):T('Slayt ekle','Add slide'));R.ekle=ek;
   ek.addEventListener('click',function(){

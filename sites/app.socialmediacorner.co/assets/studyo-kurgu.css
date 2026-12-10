@@ -112,6 +112,8 @@
 .kr-yukle-d{cursor:pointer}
 .kr-yukle-sat input:focus-visible+label{box-shadow:var(--odak-halka)}
 .kr-yukle-on{display:flex;align-items:center;gap:var(--s2);min-width:0;flex:1 1 var(--s-px160)}
+/* 10.12: iki yükleme yalnız ikisine de yer varken yan yana (dosya adı ezilmesin); dar panelde alt alta */
+.kr-yukle-iki{grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))}
 .kr-yukle-res{flex:none;width:var(--s8);height:var(--s8);border-radius:var(--r-s);object-fit:cover;background:var(--yuzey-2);border:1px solid var(--line)}
 .kr-yukle-dosya{min-width:0;flex:1;font:var(--f-sayac);color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kr-yukle .alan-hata:empty{display:none}
@@ -137,12 +139,16 @@
 .kr-yazi-ust{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
 .kr-yazi-l{font:var(--t-13-k);color:var(--ink2)}
 .kr-ta{width:100%;min-height:0;resize:vertical;line-height:var(--lh-govde)}
+/* 10.12 sadeleştirme: karakter sayacı yalnız yazarken ya da sınır aşılınca görünür (aria-describedby ile her zaman okunur) */
+.kr-yazi .sayac{opacity:0}
+.kr-yazi:focus-within .sayac,.kr-yazi .sayac.sayac-uyari{opacity:1}
 .kr-ack{min-height:var(--s-px150)}
 .kr-ekle{align-self:flex-start}
 /* sahne görseli (Pexels, isteğe bağlı) */
 .kr-so-gorsel{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding-top:var(--s1)}
 .kr-gorsel-ekle{color:var(--ink)}
-.kr-so-gorsel-var{display:grid;grid-template-columns:var(--dokunma) minmax(0,1fr);grid-template-areas:"i k" "a a";gap:var(--s2) var(--s3);padding:var(--s2);border:1px solid var(--line);border-radius:var(--r-m);background:var(--yuzey-2)}
+/* 10.12 sadeleştirme: kart içinde ikinci çerçeve yok; fotoğraf satırı ince bir çizgiyle ayrılır */
+.kr-so-gorsel-var{display:grid;grid-template-columns:var(--dokunma) minmax(0,1fr);grid-template-areas:"i k" "a a";gap:var(--s2) var(--s3);padding:var(--s2) 0 0;border-top:1px solid var(--line)}
 .kr-gorsel-kucuk{grid-area:i;display:block;width:var(--dokunma);height:var(--dokunma);border-radius:var(--r-s);object-fit:cover;background:var(--yuzey-hover)}
 .kr-gorsel-kunye{grid-area:k;align-self:center;min-width:0;font:var(--f-ipucu);color:var(--ink2);overflow-wrap:anywhere}
 .kr-gorsel-kunye a,.kr-kaynak a{color:var(--ink);font-weight:var(--w-600);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:2px}
