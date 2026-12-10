@@ -21,7 +21,7 @@ function firmaBolum(b) {
       ${ta("hedef", "Hedef müşteri", 600, "Hangi sektör, büyüklük ve roldeki kişilere satıyorsunuz?")}
       ${ta("deger", "Değer önerisi", 800, "Müşteriniz sizi neden seçiyor? Rakiplerden farkınız ne?")}
       <div class="grid2">${inp("rakipler", "Başlıca rakipler", 400, "rakip1.com, rakip2.com", "", "(virgülle)")}${inp("referanslar", "Referans müşteriler", 600, "Firma A, Firma B", "", "(virgülle)")}</div>
-      <button class="btn btn-p" type="submit">Firma profilini kaydet</button>
+      <button class="btn ${b.aktif ? "btn-p" : "btn-g"}" type="submit">Firma profilini kaydet</button>
     </form>${logoBolum(b, f)}</div>`;
 }
 // Sunum logosu: Profesyonel/Ekip/Özel (ve admin) kendi logosunu yükler; diğerlerinde sunumlarda Sales Corner logosu çıkar
@@ -246,7 +246,7 @@ function pageHesap() {
   const kalan = (m, d) => d.lim < 0 ? "Sınırsız" : !d.lim ? `<span class="mute">—</span>` : !b.aktif ? `<span class="mute">Süre doldu</span>`
     : `<span class="hs-kl"><span class="hs-kn">${Math.max(0, d.lim - d.kul)}${m.k === "takip" ? " firma" : ""}</span><span class="meter${d.kul >= d.lim ? " full" : d.kul / d.lim >= 0.8 ? " near" : ""}" aria-hidden="true"><i data-pct="${Math.min(100, (d.kul / d.lim) * 100)}"></i></span></span>`;
   shell(`${ph("Hesabım", "Profil, plan ve bağlantı ayarlarınız.")}
-  <div class="hs">
+  <div class="hs${b.aktif ? "" : " hs-pasif"}">
     <nav class="hs-nav" aria-label="Hesap bölümleri"><ul role="tablist">${HS_BOL.map(([k, t]) => `<li role="presentation"><button type="button" role="tab" id="hst-${k}" aria-controls="hsp-${k}" aria-selected="${HS_AKTIF === k}" tabindex="${HS_AKTIF === k ? 0 : -1}" data-hs-git="${k}"${HS_AKTIF === k ? "" : ' data-ck-perf="sekme"'}>${t}</button></li>`).join("")}</ul></nav>
     <div class="hs-c">
     <section class="sect hs-pro" data-sect="profil" ${sek("profil")}>
@@ -332,7 +332,8 @@ function hesapPlanBolum(b) {
   // Ödeme açıksa: abonelik özeti (app_abonelik_ben) ya da deneme/abonelik yok özeti + plan seçimi. Etkin abonelikte farklı plan
   // ödeme başlatmaz (sunucu app_odeme_kontrol "aktif" ile reddeder); iletişim formuna seçili planla yönlendirir.
   // Alt bağlantı: plan listesi bu bölümde gösteriliyorsa hedef sayfanın adı (karşılaştırma), değilse tek plan eylemi adı
-  const ac = `<div class="hs-ac"><a class="btn btn-g btn-s" href="#/fiyatlar">${esc(b.ekip_uye ? planEylem(b) : "Planları karşılaştır")}</a></div>`;
+  // Tur 39 S-09/S-10: süre dolmuşken (hs-pasif) form kaydetleri ikincil — tek amber şeritteki "Plan seç"; denemede birincil yükseltme burada
+  const ac = `<div class="hs-ac"><a class="btn ${b.plan === "deneme" && b.aktif && !b.ekip_uye ? "btn-p" : "btn-g"} btn-s" href="#/fiyatlar">${esc(b.ekip_uye ? planEylem(b) : b.plan === "deneme" && b.aktif ? mad("planSec") : "Planları karşılaştır")}</a></div>`;
   if (!odemeAcik() || b.ekip_uye) return ac; // ekip üyesi planı ekip sahibinden alır (üst uyarıdaki "Plan seç" ile aynı kural)
   const deneme = b.plan === "deneme" && b.aktif;
   const ozet = S.abonelik ? abonelikBolum() : `<section class="card pad abn" id="abonelik-bolum">

@@ -18,19 +18,19 @@
 <!-- Panel dosya sürümleri (?v) yalnız bu dosyada tutulur: tokens.css, boot.css, app.css, boot.js, app.js. Dosya değişince yalnız kendi numarasını 1 artır; başka yerde ?v yok (logo ?v app.js LOGO sabitinde, görsel değişirse). -->
 <link rel="preload" href="/app/fonts/inter-400-latin-tr.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/app/fonts/inter-600-latin-tr.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app/tokens.css?v=18">
+<link rel="stylesheet" href="/app/tokens.css?v=19">
 <!-- Render'ı yalnız tokens.css + boot.css bekletir; app.css <body>'de (T16 P1 LCP). -->
 <link rel="stylesheet" href="/app/boot.css?v=6">
 <!-- app.js <head> sonunda (Tur 35 C1): boot.js #/admin için m/yonetim.js ön yüklemesini app.css'i beklemeden başlatır. -->
-<script type="module" src="/app/app.js?v=77"></script>
+<script type="module" src="/app/app.js?v=78"></script>
 </head>
 <body>
 <!-- Açılış ekranı: marka adı boot.css gelince boyanır (LCP app.css/app.js/veriyi beklemez). -->
 <!-- #/admin: .boot-ph (boot.js data-boot=admin) metni m/yonetim.js ph(...) ile birebir aynı olmalı; öteki rotalarda boot.css ile gizli (hidden değil: app.css [hidden] ezer). -->
 <div id="app"><main class="boot"><div class="boot-ph"><p class="boot-pt">Yönetim</p><p class="boot-pp">Kayıtlı kullanıcılar, planları, kullanım ve iletişim formları.</p></div><div class="boot-d" role="status"><h1 class="boot-m">Sales Corner</h1><p class="boot-s"><span class="spin s" aria-hidden="true"></span>Panel açılıyor</p></div></main></div>
 <!-- app.css gövdede: öncesi (açılış ekranı) boyanır, sonrası ve modül betiği bunu bekler. -->
-<link rel="stylesheet" href="/app/app.css?v=66">
-<link rel="stylesheet" href="/app/yonetim.css?v=2">
+<link rel="stylesheet" href="/app/app.css?v=67">
+<link rel="stylesheet" href="/app/yonetim.css?v=3">
 <div class="toasts" id="toasts"><div class="toast err" id="toast-hata" role="alert"></div><div class="toast" id="toast-eylem" role="status" aria-live="polite"></div><div class="toast" id="toast" role="status" aria-live="polite"></div></div>
 <div class="sr" id="sr-durum" role="status" aria-live="polite"></div>
 <noscript><p class="ns">Sales Corner paneli için JavaScript gerekli.</p></noscript>

@@ -14,7 +14,6 @@
 :root{
   color-scheme:light; /* koyu bloklar dark verir; kanvası index.html meta'sı taşır */
   --focus-w:2px; /* odak halkası; contrast:more 3px */
-  --r-s:var(--ck-r-ms);--r:var(--ck-r-md);--r-l:var(--ck-r-lg); /* takma ad; app.css --ck-r-* kullanır */
   --ck-icerik:1200px; /* içerik sınırı (.wrap) */
   --icerik-yari:calc(var(--ck-icerik) / 2); /* üst bar sütun kenarı (kırıntı = h1 x) */
   --bar:48px;--side:256px;--side-rail:56px;--side-dar:56px;--px:32px;--h-row:44px;--pad-dokun:12px;--hedef:24px;
@@ -29,7 +28,7 @@
   --fs-body:14px;--lh-body:20px;--fs-meta:13px;--lh-meta:20px;--fs-micro:12px;--lh-micro:16px;
   --fs-stat:var(--fs-h2);--lh-stat:var(--lh-h2);--fs-kpi:32px;--lh-kpi:40px;
   --fs-dlg-alt:var(--fs-body);--lh-dlg-alt:var(--lh-body); /* diyalog alt başlığı */
-  --tr-baslik:-0.019em;--tr-bolum:-0.017em;--olcu:80ch;
+  --tr-baslik:-0.019em;--olcu:80ch;
   --tr-sayi:-0.01em; /* fiyat rakamı */
   --fs-alan:16px;--lh-alan:24px; /* iOS yakınlaştırmasın: ≥16 px */
   /* Hareket: 70 basma, 110 kabuk, 150 açılır, 240 çekmece */

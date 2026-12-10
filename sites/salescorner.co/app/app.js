@@ -1,13 +1,9 @@
 // Sales Corner — SaaS paneli (app.salescorner.co ve salescorner.co/app/)
 // Oturum Supabase'de; kota/plan kontrolü sunucuda (Supabase RPC + worker /api/app/*). Bu dosya yalnızca arayüzdür.
-// BÖLME PLANI (STANDART §14 "≤2000 satır ya da bölünme planı yazılı"; T19 P3). Kalıp: rotaya özel gövde m/<ad>.js'e taşınır,
-//   modül kur(C) ile çekirdek durumunu getter/setter üzerinden alır, ROTA_MOD/MOD_BAG'e eklenir; çekirdekte yalnız vekil kalır
-//   (modül yokken "" ya da iskelet döndürür). Taşınanlar (T18): ekip, odeme, paylas (+ önceki turlarda fiyatlar, hesap, rakip, sekans,
-//   seo, briefing, fireflies, takip, yonetim, ozel, palet). Sıradaki adaylar, sırayla: 1) renderJob + poll/startSync iş sonucu çizimi
-//   (~140 satır) → m/is.js, yalnız araç rotalarında yüklenir (ekip/paylas renderJob çağırır: MOD_BAG'e is eklenir); 2) errorPage ve yetki yok ekranı (~45) → ilk hatada yüklenir, modül
-//   yükleme hatası ekranı çekirdekte kalır; 3) authLayout/pageGiris/pageKayit/pageSifre/pageYeniSifre → m/giris.js (Tur 35 A13, yapıldı; Tur 36 A7:
-//   yalnız oturum yokken iner). Çekirdekte kalanlar ve nedeni: errorPage (ağ yokken çizilen ekran; ağ isteyen modüle taşınırsa tam
-//   gerektiği anda açılmaz), hataMetni (her hata yolunda eşzamanlı), palKabuk (Ara/⌘K'de kutu modülden önce anında açılır, INP). Genel bakış (pagePanel) çekirdekte kalır: LCP yolu.
+// BÖLME PLANI (STANDART §14; T19 P3): rotaya özel gövde m/<ad>.js'e taşınır, kur(C) çekirdek durumunu getter/setter ile alır, ROTA_MOD/MOD_BAG'e eklenir;
+//   çekirdekte yalnız vekil kalır. Taşınanlar: ekip, odeme, paylas, fiyatlar, hesap, rakip, sekans, seo, briefing, fireflies, takip, yonetim, ozel, palet,
+//   is (iş sonucu; Tur 39: yoklama/iade/geçmiş kaydı, geri al bildirimi, trKaynak), giris (yalnız oturum yokken), form (Tur 39: alan hataları).
+//   Çekirdekte kalır: errorPage (ağ yokken), hataMetni (her hata yolunda eşzamanlı), palKabuk (⌘K anında, INP), cekmece (menü INP), pagePanel (LCP yolu).
 //   Her taşımada: node --check, gorev.mjs 20/20, ilgili rota 1440/390 konsol 0, LCP medyanı gerilemez.
 import { createClient } from "/_a/vendor/supabase-js-2.49.4.js";
 
@@ -85,8 +81,7 @@ const P = {
 };
 const ic = (k, z) => ico(P[k], z);
 
-// ---------- Modüller ----------
-// ad: sunucu ve plan satırlarında kullanılan ad (değişmez). menu: yalnız arayüzde görünen ad (silinirse ad'a düşer).
+// ---------- Modüller ---------- ad: sunucu ve plan satırlarında kullanılan ad (değişmez). menu: yalnız arayüzde görünen ad (silinirse ad'a düşer).
 // kisa: menü ipucu ve "Yeni çalışma" menüsündeki tek satırlık açıklama. grup: sol menüdeki grup.
 // Araç modülleri: k rota, ik ikon anahtarı (çizim ic(m.ik) ile; ikonun HTML kopyası tutulmaz, tek kaynak P)
 // Tur 38 A8: "cold call" yerine tek Türkçe terim; mad("sogukArama") ile modüllere de bu kaynak gider
@@ -228,61 +223,8 @@ const HTML_YER = { beforebegin: "before", afterbegin: "prepend", beforeend: "app
 const cekSinif = () => document.body.classList.toggle("cek-acik", !!$app.querySelector("#shell.open"));
 const htmlYaz = (el, html, yer) => { if (el) { el[HTML_YER[yer] || "replaceChildren"](htmlParca(html)); if (el === $app) cekSinif(); } };
 const htmlEkle = (el, yer, html) => htmlYaz(el, html, yer);
-// Alan düzeyi doğrulama: hatalı alan aria-invalid alır, iletisi alanın altında durur (aria-describedby);
-// kullanıcı alanı değiştirince ileti kalkar. alanHatalari() ilk hatalı alana odaklanır.
-const alanHataId = el => `${el.id || el.name || "alan"}-hata`;
-function alanTemizle(el) {
-  const id = alanHataId(el);
-  document.getElementById(id)?.remove();
-  const kutu = el.dataset.alanKutu; // Tur 27: alanKutuHata() bağı (ileti form kutusunda; kutu silinmez, yalnız bağ kalkar)
-  el.removeAttribute("aria-invalid"); delete el.dataset.alanHata; delete el.dataset.alanKutu;
-  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id && x !== kutu);
-  if (db.length) el.setAttribute("aria-describedby", db.join(" ")); else el.removeAttribute("aria-describedby");
-}
-function alanHata(el, metin) {
-  if (!el) return;
-  const id = alanHataId(el);
-  let p = document.getElementById(id);
-  if (!p) { p = document.createElement("p"); p.className = "hint f-hata"; p.id = id; (el.type === "checkbox" ? el.closest("label") || el : el).after(p); }
-  htmlYaz(p, `${ic("alert", 16)}<span>${esc(metin)}</span>`);
-  el.setAttribute("aria-invalid", "true");
-  const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== id);
-  el.setAttribute("aria-describedby", [...db, id].join(" "));
-  if (!el.dataset.alanHata) { el.dataset.alanHata = "1"; el.addEventListener(el.type === "checkbox" ? "change" : "input", () => alanTemizle(el), { once: true }); }
-}
-// hatalar: [[alan, metin], …]; önce formdaki eski alan iletileri temizlenir. Hata varsa true döner.
-function alanHatalari(form, hatalar) {
-  form?.querySelectorAll("[data-alan-hata]").forEach(alanTemizle);
-  const h = hatalar.filter(x => x && x[0]);
-  h.forEach(([el, m]) => alanHata(el, m));
-  const ilk = h[0]?.[0];
-  if (ilk) { ilk.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); ilk.focus({ preventScroll: true }); }
-  return h.length > 0;
-}
-// Tur 27: sunucu doğrulama hatası (422/400) alana eşlenemediğinde ileti tek yerde, formun kutusunda kalır; olası alanlar
-// aria-invalid alır ve aria-describedby ile o kutuya bağlanır, odak ilk alana gider. Formda bir sonraki düzenlemede işaretler kalkar.
-const KUTU_DINLE = new WeakMap(); // form → önceki işaretin dinleyicileri (yeni işaretlemede eskisi kaldırılır)
-// Tur 36 A5: öğe [alan, kural] olarak verilirse kural alanın ALTINDA da yazar (aria-describedby önce alan iletisi, sonra kutu).
-function alanKutuHata(form, alanlar, kutu) {
-  if (form) KUTU_DINLE.get(form)?.abort();
-  form?.querySelectorAll("[data-alan-hata]").forEach(alanTemizle);
-  const ciftler = alanlar.map(x => Array.isArray(x) ? x : [x, ""]).filter(x => x[0]), h = ciftler.map(x => x[0]);
-  if (!form || !kutu?.id || !h.length) return false;
-  ciftler.forEach(([el, metin]) => {
-    el.dataset.alanHata = "1"; // alanHata() tek seferlik dinleyici eklemesin: işaretleri aşağıdaki form dinleyicisi kaldırır
-    if (metin) alanHata(el, metin);
-    el.setAttribute("aria-invalid", "true"); el.dataset.alanKutu = kutu.id;
-    const db = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== kutu.id);
-    el.setAttribute("aria-describedby", [...db, kutu.id].join(" "));
-  });
-  const ac = new AbortController(); KUTU_DINLE.set(form, ac);
-  const temizle = () => { ac.abort(); h.forEach(el => { if (el.dataset.alanKutu) alanTemizle(el); }); };
-  form.addEventListener("input", temizle, { signal: ac.signal }); form.addEventListener("change", temizle, { signal: ac.signal });
-  h[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); h[0].focus({ preventScroll: true });
-  return true;
-}
-// Kısa başarı / bilgi bildirimi (#toast, role=status): 2,6 sn sonra kapanır.
-// Hata bildirimi ayrıdır ve kendiliğinden kapanmaz: toast(x, "err") → hataBildir(x).
+// Alan düzeyi doğrulama (alanHatalari, alanKutuHata): Tur 39 P3 ile m/form.js'te; formlu modüller MOD_BAG ile önce onu kurar.
+// Kısa başarı / bilgi bildirimi (#toast, role=status): 2,6 sn sonra kapanır. Hata bildirimi ayrıdır ve kendiliğinden kapanmaz: toast(x, "err") → hataBildir(x).
 function toast(t, tur) {
   if (tur === "err") return void hataBildir(String(t ?? ""));
   const el = document.getElementById("toast");
@@ -293,8 +235,7 @@ function toast(t, tur) {
   htmlYaz(el, (tur === "ok" ? ic("check", 16) : "") + `<span>${esc(s)}</span>`);
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600);
 }
-// Kalıcı hata bildirimi (#toast-hata, role=alert): ne oldu + ne yapmalı, kısa kod ("Kod: 503"),
-// verilirse "Tekrar dene"; "Kapat" ya da Esc ile kapanır, odak bildirimi açan öğeye döner.
+// Kalıcı hata bildirimi (#toast-hata, role=alert): ne oldu + ne yapmalı, kısa kod ("Kod: 503"), verilirse "Tekrar dene"; "Kapat" ya da Esc ile kapanır, odak bildirimi açan öğeye döner.
 let HATA = null;
 // T28 P3: odak yeri — adaylardan ilk bağlı, görünür, etkin olana; yedekle sonra liste kabı/sayfa başlığı (h1#bar-t, tabindex=-1, kaydırmadan). Odak asla BODY'de kalmaz.
 function odakVer(adaylar, yedek = true) {
@@ -372,19 +313,7 @@ function hataKapat(odakla) {
 }
 // Geri alınabilir işlem bildirimi (#toast-eylem): "… silindi" + [Geri al] + [Kapat]. Kendiliğinden kapanmaz (★#5, WCAG 2.2.1):
 // kullanıcı kapatınca, başka bir geri alınabilir işlem başlayınca, rota değişince ya da sayfadan çıkarken (pagehide) işlem sunucuya gönderilir.
-let GERI = null;
-function geriAlBildir(metin, { geriAl, bitir, kap, odakla, bekle }) {
-  geriAlBitir();
-  const el = document.getElementById("toast-eylem"), ae = document.activeElement;
-  // odak: bildirim açılırken odağın olduğu öğe (silinen satırın yerine geçen düğme); kap: liste kabı (yedek)
-  GERI = { geriAl, bitir, kap: kap || null, odak: ae && ae !== document.body && !ae.closest("#toasts") ? ae : null };
-  el.className = "toast on";
-  // Tur 30 B5: bekle — işlem henüz sunucuya gitmedi; başarı simgesi (check) yerine bekleme simgesi
-  htmlYaz(el, `${ic(bekle ? "clock" : "check", 16)}<span class="toast-m">${esc(metin)}</span><button type="button" class="toast-b" data-geri-al>${ic("undo", 16)}Geri al</button>`
-    + `<button type="button" class="toast-x" data-geri-kapat aria-label="Bildirimi kapat">${ic("x", 16)}</button>`);
-  // T29 B12: odakla — tetikleyici satırla birlikte kalktıysa odak "Geri al"a (asla BODY); kapanınca kap'a (ör. sayfa başlığı #bar-t)
-  if (odakla) el.querySelector("[data-geri-al]")?.focus();
-}
+let GERI = null; // geriAlBildir (bildirimi açan) m/is.js'te: ekip/is/takip silme akışları; kapatma/gönderme aşağıda (rota, pagehide, Esc)
 function geriKapat() { const el = document.getElementById("toast-eylem"); if (el) { el.className = "toast"; el.replaceChildren(); } }
 function geriAlBitir(acil) { const g = GERI; if (!g) return; GERI = null; geriKapat(); g.bitir(!!acil); }
 function geriAlIptal() { const g = GERI; if (!g) return; GERI = null; geriKapat(); g.geriAl(); if (odakKayip(g.kap)) odakVer([g.odak, g.kap].filter(Boolean)); }
@@ -464,16 +393,16 @@ function sk(n = 3, o = {}) {
 const skMetin = (sr, n = 4) => `<div class="isk isk-p" role="status" aria-busy="true"><span class="sr">${esc(sr || "Yükleniyor…")}</span><span class="isk-b" aria-hidden="true">${'<i class="isk-l"></i>'.repeat(n)}</span></div>`;
 // Tek hata deseni: başlık + açıklama (hataMetni'nden geçmiş ya da sabit metin) + "Tekrar dene" (+ gerekirse Destek).
 // Kullanıcının başlattığı işlemde role=alert; liste yüklemelerinde role=status (sessiz duyuru).
-const DESTEK = "/iletisim#form";
+const destekLink = kod => teklifLink(`Destek talebi\n${kod ? `Kod: ${kod}\n` : ""}Sayfa: #/${route || "panel"}\n\nSorun: `); // Tur 39 S-03: form hata kodu + sayfa adıyla dolar (kişisel veri yok); S-02 yasal satır
+const yasal = cls => `<p class="${cls}"><a href="${SITE}/gizlilik-politikasi">Gizlilik</a> · <a href="${SITE}/kullanim-kosullari">Koşullar</a> · <a href="${SITE}/kvkk">KVKK</a></p>`; // kapı 39: yalnız hesap menüsünde (yan menüdeki kopya kit ad tablosunu bozuyordu)
 // ek: güvenli (uygulamanın ürettiği) ek eylem HTML'i, ör. planCta().
 // T14 P1: kod verilirse (hataMetni(e).kod: HTTP durumu ya da veritabanı kodu) kutuda "Kod:" satırı; bildirim (#toast-hata) ile aynı biçim
 // Tur 30 B1/B2: tekrar=false (hataMetni(e).tekrar: 401, 400/422, 403) iken "Tekrar dene" düğmesi çizilmez
 function hataKutu({ baslik = "Yüklenemedi", metin = "", yenile = "", destek = false, alert = false, cls = "", ek = "", kod = "", tekrar = true } = {}) {
-  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile && tekrar !== false ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${String(kod) === "401" ? '<button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button>' : ""}${ek}${destek ? `<a class="linkbtn" href="${DESTEK}">Destek</a>` : ""}</div></div></div>`;
+  return `<div class="hk${cls ? " " + cls : ""}" role="${alert ? "alert" : "status"}"><span class="hk-i" aria-hidden="true">${ic("alert", 16)}</span><div class="hk-b"><b class="hk-t">${esc(baslik)}</b>${metin ? `<p>${esc(metin)}</p>` : ""}${kod ? `<small class="hk-kod">Kod: ${esc(kod)}</small>` : ""}<div class="hk-a">${yenile && tekrar !== false ? `<button type="button" class="btn btn-g btn-s" ${yenile}>${ic("refresh", 16)}Tekrar dene</button>` : ""}${String(kod) === "401" ? '<button type="button" class="btn btn-p btn-s" data-logout>Yeniden giriş yap</button>' : ""}${ek}${destek ? `<a class="linkbtn" href="${esc(destekLink(kod))}">Destek</a>` : ""}</div></div></div>`;
 }
 // Meşgul düğme: özgün etiket kalır (ilk ikonun yerine dönen gösterge), aria-busy + aria-disabled; odak düğmede kalır.
-// İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki
-// yakalama dinleyicisiyle engellenir (disabled kullanılmaz: odak kaybolmasın).
+// İlerleme metni (label) ekran okuyucuya #sr-durum canlı bölgesinden duyurulur. Çift tıklama / Enter / Space aşağıdaki yakalama dinleyicisiyle engellenir (disabled kullanılmaz: odak kaybolmasın).
 // T28 P5: özgün etiket HTML metni olarak değil, düğüm kopyası olarak saklanır (WeakMap; geri yüklemede ayrıştırma yok, ikon aynen döner)
 const BUSY_ETIKET = new WeakMap();
 const BUSY_SR = new WeakMap(); // düğme → #sr-durum'a yazdığı ilerleme metni
@@ -506,8 +435,7 @@ function srDuyur(t) { const el = document.getElementById("sr-durum"); if (!el) r
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && mesgul(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener("submit", e => { if (e.target.querySelector && e.target.querySelector('[type=submit][aria-busy="true"], button:not([type])[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
-// ---------- Tek hata eşleyicisi ----------
-// Her hata buradan geçer: kod/durum → { t: ne oldu + ne yapmalı (Türkçe), kod: kısa kod ("503"), tekrar: tekrar denemek anlamlı mı }.
+// ---------- Tek hata eşleyicisi ---------- Her hata buradan geçer: kod/durum → { t: ne oldu + ne yapmalı (Türkçe), kod: kısa kod ("503"), tekrar: tekrar denemek anlamlı mı }.
 // Ham ileti (İngilizce, teknik) ekrana hiç çıkmaz; yalnız console.warn'a yazılır. trErr/ekErr/payErr bunun ince sarmalayıcısıdır.
 const HAM = /[{}<>]|https?:\/\/|\b(PGRST\w*|SQLSTATE|\w*Error|undefined|null|NaN|JSON|fetch|stack|exception|permission denied|violates|constraint|relation|duplicate key|unexpected|is not a function|cannot read|status \d{3})\b/i;
 // Ham hata iletisi tek yerden okunur: yalnız düzenli ifadeyle sınıflandırmak için; ekrana hataMetni'nin Türkçe metni gider
@@ -547,8 +475,7 @@ function hataMetni(e, yedek, sunucuMetni = true) {
   const m = hataIzi(e, "message", "error_description", "msg", "error");
   const c = String((e && e.code) || ""), st = Number(e && e.status) || 0, ad = String((e && e.name) || "");
   if (e) console.warn("[salescorner] hata", c || st || ad || "-", m);
-  // T28 P4: "Kod:" satırı her zaman HTTP durumu (ör. 422, 500); veritabanı kodu (23514, XX000) gösterilmez.
-  // Durum gelmediyse (doğrudan sb.rpc yolu) PostgREST'in kod → HTTP eşlemesiyle yazılır
+  // T28 P4: "Kod:" satırı her zaman HTTP durumu (ör. 422, 500); veritabanı kodu (23514, XX000) gösterilmez. Durum gelmediyse (doğrudan sb.rpc yolu) PostgREST'in kod → HTTP eşlemesiyle yazılır
   const kod = st >= 400 ? String(st) : httpKod(c);
   const r = (t, tekrar = true) => ({ t, kod, tekrar });
   // Tur 27: ağ hatasında HTTP durumu yok; destek için "Kod: 500" ile aynı kalıpta "Kod: AĞ" satırı
@@ -570,20 +497,6 @@ function hataMetni(e, yedek, sunucuMetni = true) {
   return r(yedek || "Bir şeyler ters gitti. Tekrar deneyin; sürerse destekle iletişime geçin.");
 }
 const trErr = (e, yedek) => hataMetni(e, yedek).t;
-// Takip kaynaklarının (site, LinkedIn) hata metinleri: teknik ayrıntı, kod ya da İngilizce ileti kullanıcıya gösterilmez
-function trKaynak(e, yedek = "Siteye ulaşılamadı.") {
-  const m = hataIzi(e, "message", "error").trim();
-  const map = [
-    [/^LinkedIn araması başarısız/i, "LinkedIn gönderileri bu taramada alınamadı."],
-    [/arama anahtarı tanımlı değil/i, "LinkedIn araması şu an kullanılamıyor."],
-    [/^geçersiz adres/i, "Adres geçersiz. Site adresini kontrol edin."],
-    [/^istek sınırı/i, "Site bu taramada tamamlanamadı."],
-    [/^RSS \/ site haritası \/ blog sayfası bulunamadı/i, "Sitede RSS, site haritası ya da blog sayfası bulunamadı."],
-  ];
-  for (const [rx, t] of map) if (rx.test(m)) return t;
-  if (m && !HAM.test(m) && !/\d{3}/.test(m) && /[çğıöşüÇĞİÖŞÜ]/.test(m)) return m;
-  return yedek;
-}
 
 // "SEO Analizi" → "SEO analizi": kısaltmalar büyük harf kalır
 const kucuk = s => s.split(" ").map(w => w.length > 1 && w === w.toLocaleUpperCase("tr-TR") ? w : w.toLocaleLowerCase("tr-TR")).join(" ");
@@ -688,8 +601,7 @@ const NEDEN = {
   kota: k => (k === "takip" ? "Planınızdaki takip edilen firma sınırına ulaştınız." : `Bu ayki ${mad(k) || ""} kullanım hakkınız doldu.`),
 };
 
-// ---------- İşler (arka planda süren analizler) ----------
-// Rakip ve sekans işi durum sorgulandıkça ilerler: sorgu, sayfa değişse de bu sekmede sürer; sayfa yenilenirse kaldığı yerden devam eder.
+// ---------- İşler (arka planda süren analizler) ---------- Rakip ve sekans işi durum sorgulandıkça ilerler: sorgu, sayfa değişse de bu sekmede sürer; sayfa yenilenirse kaldığı yerden devam eder.
 const STATUS = { rakip: "/api/rakip-analizi-status?executionId=", sekans: "/api/sekans-status?executionId=" };
 const JOBS = {};
 {
@@ -706,11 +618,9 @@ function addHist(e) {
   h.unshift({ ...e, at: Date.now() });
   store.set("hist", h.slice(0, 12));
 }
-// ---------- Geçmiş (son 3 gün, hesaba bağlı) ----------
-// Başarılı her çıktı bir kez app_gecmis_kaydet ile saklanır; sunucu son 3 günü listeler.
+// ---------- Geçmiş (son 3 gün, hesaba bağlı) ---------- Başarılı her çıktı bir kez app_gecmis_kaydet ile saklanır; sunucu son 3 günü listeler.
 // Geçmiş içeriği yalnız bellekte tutulur (localStorage'a yazılmaz), çıkışta temizlenir.
 const GM_MODS = new Set(["rakip", "sekans", "seo", "briefing", "fireflies", "takip"]);
-const GM_MAX = 1.5 * 1024 * 1024;
 let GECMIS = {}, GM_OTO = {}, GM_UID = "", GM_TK = null, GM_ACILIYOR = {};
 // T15 P1: "Tekrar çalıştır" için bu oturumda araç formuna son gönderilen girdiler. Yalnız bellekte; depoya ve URL'ye yazılmaz.
 // Düğme formu bu girdilerle doldurur ve gönder düğmesine odaklanır; çalıştırmayı kullanıcı onaylar (hak kendiliğinden düşmez).
@@ -730,20 +640,6 @@ function gecmisSifirla() {
 function gmUid() { const u = S.session?.user?.id || ""; if (u !== GM_UID) { gecmisSifirla(); GM_UID = u; } return u; }
 // Geçmiş uçları henüz yoksa genel "kurulum" ekranı tetiklenmesin
 async function gmRpc(fn, args) { const s = S.setupErr; try { return await rpc(fn, args); } finally { S.setupErr = s; } }
-const gmBaslik = s => Array.from(String(s ?? "").replace(/\s+/g, " ").trim()).slice(0, 200).join("") || "Çalışma";
-async function gecmisKaydet(k, j, veri) {
-  if (!GM_MODS.has(k) || !j || j.kaydedildi || j.gecmis || veri == null || !S.session) return;
-  j.kaydedildi = true;
-  try {
-    const boyut = new TextEncoder().encode(JSON.stringify(veri)).length;
-    if (boyut > GM_MAX) { console.warn("Geçmiş kaydı atlandı (içerik 1,5 MB üstü)", k, boyut); return; }
-    const uid = gmUid();
-    await gmRpc("app_gecmis_kaydet", { p_modul: k, p_baslik: gmBaslik(j.title), p_veri: veri });
-    if (GM_UID !== uid) return;
-  } catch (err) { console.warn("Geçmiş kaydedilemedi", k, err); return; }
-  delete GECMIS[k]; delete GECMIS["*"];
-  if (route === k) gecmisYukle(k); else if (route === "panel") panelGecmis();
-}
 // k: modül ya da "*" (tüm modüller). Aynı anda tek istek; hata olursa bir sonraki çağrı yeniden dener.
 function gecmisListe(k) {
   gmUid();
@@ -788,65 +684,12 @@ async function panelGecmis() {
   htmlYaz(box, panelGecmisHtml(c)); box.removeAttribute("aria-busy");
   if (c.err) hataOdak(box, ".hk-t", { ikincil: true }); // Tur 32 A2
 }
-const polling = {};
-async function poll(k) {
-  const j = JOBS[k];
-  if (!j || polling[k] === j) return;
-  polling[k] = j;
-  let fails = 0;
-  await wait(Math.max(0, 5000 - (Date.now() - j.t0)));
-  while (JOBS[k] === j && j.state === "run") {
-    if (Date.now() - j.t0 > 12 * 60e3) { j.state = "err"; j.err = "İşlem beklenenden uzun sürdü. Lütfen tekrar deneyin."; break; }
-    let r = null, http = 0;
-    try { const res = await fetch(STATUS[k] + encodeURIComponent(j.id), { headers: { accept: "application/json" } }); http = res.status; r = await readJSON(res); } catch {}
-    if (JOBS[k] !== j) break;
-    const done = r && (r.status === "completed" || (k === "rakip" ? r.slides_url || r.slides_view_url : r.presentationUrl || r.presentationViewUrl));
-    if (done) {
-      j.state = "done"; j.res = r;
-      const url = safeUrl(k === "rakip" ? r.slides_view_url || r.slides_url : r.presentationViewUrl || r.presentationUrl || r.publicUrl);
-      if (url) addHist({ k, title: j.title, url });
-      gecmisKaydet(k, j, r);
-    } else if (!r || http >= 500) {
-      if (++fails > 4) { j.state = "err"; j.err = (r && (r.message || r.error)) || "Durum bilgisi alınamadı. Lütfen tekrar deneyin."; }
-    } else if (r.success === false || r.status === "error" || r.status === "failed") {
-      j.state = "err"; j.err = r.error || r.message || "İşlem tamamlanamadı.";
-    } else {
-      fails = 0;
-      if (typeof r.progress === "number") j.prog = Math.max(j.prog || 0, Math.min(99, r.progress));
-      if (r.current_step) j.step = String(r.current_step).slice(0, 160);
-    }
-    saveJobs();
-    if (route === k) renderJob(k);
-    if (j.state === "run") await wait(8000);
-  }
-  if (polling[k] === j) polling[k] = null;
-  saveJobs();
-  if (j.state === "err") await iade(k, j);
-  if (JOBS[k] === j) {
-    if (j.state === "done") toast(`${mad(k)} hazır ✓`);
-    if (route === k) render(); else if (S.ben && $app.querySelector(".shell")) render();
-  }
-}
-// Yarım kalan/başarısız iş için kullanım hakkı bir kez iade edilir (sunucu işin gerçekten başarısız olduğunu doğrular).
-async function iade(k, j) {
-  if (!j || !j.id || j.iade || j.state !== "err") return;
-  j.iade = 1; saveJobs();
-  const r = await api("/api/app/iade", { modul: k, executionId: j.id }).catch(() => null);
-  if (!r || !r.success) return;
-  j.iade = 2;
-  if (r.kota) applyKota(k, r.kota);
-  j.err = (j.err || "İşlem tamamlanamadı.") + " Kullanım hakkınız iade edildi.";
-  saveJobs();
-  toast("Kullanım hakkınız iade edildi");
-  if (route === k || (S.ben && $app.querySelector(".shell"))) render();
-}
 
 // ---------- Yönlendirme ----------
 let route = "";
 const AUTH_ROUTES = new Set(["giris", "kayit", "sifre", "yeni-sifre"]);
 function go(n) { if (location.hash !== "#/" + n) location.hash = "#/" + n; else render(); }
-// Ekip daveti: e-postadaki /app/#/davet/<jeton> bağlantısı. Jeton adres çubuğunda kalmasın diye hemen
-// yerel depoya alınır, adres #/davet olur. Oturum yoksa kayıt/giriş sonrası kabul ekranına dönülür.
+// Ekip daveti: e-postadaki /app/#/davet/<jeton> bağlantısı. Jeton adres çubuğunda kalmasın diye hemen yerel depoya alınır, adres #/davet olur. Oturum yoksa kayıt/giriş sonrası kabul ekranına dönülür.
 const DAVET_RX = /^#\/davet\/([0-9a-f]{48})\/?$/;
 function davetYakala() {
   const m = location.hash.match(DAVET_RX);
@@ -900,13 +743,11 @@ const barAd = r => (MOD[r] ? mad(r) : TITLES[r] || "");
 // Rota → içerik genişliği (.wrap sınıfı)
 const EN = { panel: "wide", klasor: "wide", rakip: "wide", sekans: "wide", seo: "wide", briefing: "wide", fireflies: "wide", admin: "wide", hesap: "split" };
 
-// ---------- Giriş ekranları ----------
-// Koyu temada açık renkli logo. <source media> elle temaya göre (boot.js ckTema.logoMedia): Koyu "screen", Açık "not all",
+// ---------- Giriş ekranları ---------- Koyu temada açık renkli logo. <source media> elle temaya göre (boot.js ckTema.logoMedia): Koyu "screen", Açık "not all",
 // Sistem "screen and (prefers-color-scheme: dark)"; baskı her temada açık logo. Tema değişince boot.js [data-logo-koyu] kaynaklarını yerinde günceller.
 // .brand>picture{display:contents} yerleşimi değiştirmez; .brand>picture>source{display:none}.
 const logo = () => `<picture><source data-logo-koyu srcset="/img/sales-corner-logo-dark.png?v=1" media="${esc(window.__scTema?.logoMedia?.() || "screen and (prefers-color-scheme: dark)")}"><img class="lg" src="/img/sales-corner-logo.png?v=1" width="495" height="178" alt="Sales Corner"></picture>`;
-// ---------- Elle tema: Açık / Koyu / Sistem ----------
-// Seçim boot.js'te (localStorage sc_tema, ilk boyamadan önce). Burada yalnız düğme grubu: role=radiogroup, oklarla gezinme,
+// ---------- Elle tema: Açık / Koyu / Sistem ---------- Seçim boot.js'te (localStorage sc_tema, ilk boyamadan önce). Burada yalnız düğme grubu: role=radiogroup, oklarla gezinme,
 // yeniden çizim yok; seçim anında uygulanır, document "ck-tema" olayıyla (kit 1.3; boot.js yayar) tüm gruplar eşitlenir.
 const TEMALAR = [["acik", "Açık", "sun"], ["koyu", "Koyu", "moon"], ["sistem", "Sistem", "monitor"]];
 const temaAl = () => window.__scTema?.al?.() || "sistem";
@@ -949,8 +790,7 @@ function yogunlukEsitle() {
 window.addEventListener("sc-yogunluk", yogunlukEsitle);
 // Hesap menüsündeki Tema bölümü (kabuk ve hata kabuğu aynı parçayı kullanır). Tur 37 A5: yoğunluk seçimi tek yerde, Hesabım › Görünüm.
 const menuGorunum = () => (window.__scTema ? `<div class="menu-tema"><div class="menu-h" id="ben-tema">Tema</div>${temaSeg("ben-tema")}</div><div class="menu-sep"></div>` : "");
-// ---------- Birincil eylem işareti (kit E1/K5) ----------
-// Rota başına en çok bir birincil eylem: ana içerikte görünen ilk .btn-p, yoksa sayfanın önerdiği [data-birincil]
+// ---------- Birincil eylem işareti (kit E1/K5) ---------- Rota başına en çok bir birincil eylem: ana içerikte görünen ilk .btn-p, yoksa sayfanın önerdiği [data-birincil]
 // (T15 P1: Planlar'da mevcut planın bir üstü, Klasör'de ilk kaydın "Aç"ı), yoksa görünen ilk form gönder düğmesi.
 // İşaret data-ck-birincil + ck-btn--birincil; içerik değiştikçe (kabuk, iş durumu, modül çizimi) bir karede bir kez yeniden hesaplanır.
 // Gözlemci yalnız düğüm ekleme/çıkarmayı izler; işaretin kendisi öznitelik değişikliği olduğundan döngü yapmaz.
@@ -1008,8 +848,7 @@ new MutationObserver(() => {
   const el = document.getElementById("bar-t") || $app.querySelector("main.main");
   if (el) { p.odak = el; p.yedek = true; odakla(el, { preventScroll: true }); }
 }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
-// ---------- Sol menü daraltma (ikon modu) ----------
-// Durum boot.js'te (localStorage sc_menu = dar → html[data-menu=dar], ilk boyamadan önce). Yalnız ≥1280'de etkili;
+// ---------- Sol menü daraltma (ikon modu) ---------- Durum boot.js'te (localStorage sc_menu = dar → html[data-menu=dar], ilk boyamadan önce). Yalnız ≥1280'de etkili;
 // 861–1279 ray ve ≤860 çekmecede düğme gizli, öznitelik yok sayılır (CSS). Geçişte yeniden çizim yok: öznitelik + düğme eşitlenir.
 const menuDar = () => !!window.__scMenu?.darMi?.();
 const DAR_GENIS = "(min-width:1280px)";
@@ -1047,14 +886,12 @@ function menuDarAyarla(dar) {
   window.__scMenu.kaydet(dar);
   darEsitle();
 }
-// ---------- Komut paleti (⌘K / Ctrl+K, "/") ----------
-// Yerel <dialog> + showModal: odak tuzağı, arka plan inert ve Esc tarayıcıdan. Combobox (giriş) + listbox (sonuçlar);
+// ---------- Komut paleti (⌘K / Ctrl+K, "/") ---------- Yerel <dialog> + showModal: odak tuzağı, arka plan inert ve Esc tarayıcıdan. Combobox (giriş) + listbox (sonuçlar);
 // seçili satır aria-activedescendant ile, odak hep girişte. Kapanınca odak açan öğeye döner. Adlar mad() sözlüğünden.
 const PAL_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 const PAL_KISA = PAL_MAC ? "⌘K" : "Ctrl K";
 // ---------- Komut paleti → m/palet.js (ilk açılışta yüklenir) ----------
-// İlk açılışta modül yüklenir (Ara düğmesi o sırada meşgul görünür); düğmeye gelince/odaklanınca modIsit önceden indirir. Kurulumdan sonra eşzamanlı açılır.
-// Tur 29: palet kabuğu (yerel <dialog>) çekirdekte; Enter/⌘K anında açar, modül gelene kadar listede mevcut iskelet durur. Modül dinleyicileri bu kabuğa bağlar.
+// Palet kabuğu (yerel <dialog>) çekirdekte: Enter/⌘K anında açar, modül (modIsit önden indirir) gelene kadar iskelet durur; dinleyicileri modül bağlar (T29).
 function palKabuk() {
   let d = document.getElementById("pal");
   if (d) return d;
@@ -1084,14 +921,11 @@ function palAc() {
 }
 function palKapat(...a) { if (M.palet) return M.palet.palKapat(...a); const d = document.getElementById("pal"); if (d?.open) d.close(); }
 window.addEventListener("sc-menu", darEsitle);
-// Giriş sol sütunu: panelin süs amaçlı küçük önizlemesi (yalnız CSS/HTML). Ad ve sayı yok: menü adları mad()'den,
-// içerik iskelet çubukları; ekran okuyucudan gizli, tıklanmaz.
-// Tur 35 A13: giriş/kayıt/şifre ekranları (authLayout, pageGiris, pageKayit, pageSifre, pageYeniSifre) m/giris.js'te; oturumlu açılışta inmez.
-// Oturumsuz açılışta dosya oturum isteğiyle paralel iner ve ilk çizimden önce beklenir (Başlangıç); çıkışta signOut ile birlikte beklenir. Hesabım da pwField/redirectTo kullanır: çekirdekte.
+// Giriş sol sütunu: panelin süs amaçlı küçük önizlemesi (yalnız CSS/HTML). Ad ve sayı yok: menü adları mad()'den, içerik iskelet çubukları; ekran okuyucudan gizli, tıklanmaz.
+// Giriş/kayıt/şifre ekranları m/giris.js'te (T35 A13): oturumsuz açılışta oturum isteğiyle paralel iner, çıkışta beklenir. pwField/redirectTo çekirdekte.
 const pwField = (id, label, ac, extra = "", ipucu = "") => `<div class="f"><label for="${id}">${label}</label><div class="pw"><input class="in" id="${id}" type="password" autocomplete="${ac}" required ${extra}${ipucu ? ` aria-describedby="${id}-h"` : ""}><button type="button" data-eye="${id}" aria-label="Şifreyi göster">Göster</button></div>${ipucu ? `<p class="hint" id="${id}-h">${ipucu}</p>` : ""}</div>`;
 const redirectTo = () => location.origin + location.pathname;
-// Kilitli araç için "X ve üstü planlarda açılır": plan listesindeki ilk kotalı (deneme dışı) plan; uydurma yok
-// Tur 37 A10: yanında o planın Planlar sayfasındaki biçimde aylık fiyatı (aynı kaynak: S.planlar, yoksa PLAN_FALLBACK; rakam burada yazılmaz)
+// Kilitli araç: "X ve üstü planlarda açılır" = ilk kotalı (deneme dışı) plan + Planlar biçiminde aylık fiyatı (S.planlar ya da PLAN_FALLBACK; T37 A10).
 const acilisIlk = k => (S.planlar || PLAN_FALLBACK).find(p => p.kod !== "deneme" && Number((p.kota || {})[k]));
 function acilisPlan(k) { const ilk = acilisIlk(k); return ilk ? `${ilk.ad} ve üstü planlarda açılır` : ""; }
 function acilisFiyat(k) {
@@ -1125,24 +959,19 @@ function cekmece(ac, escIle) {
   const sh = document.getElementById("shell");
   if (!sh) return;
   const acikti = sh.classList.contains("open"), btn = sh.querySelector(".bar-l [data-menu]");
-  // Tur 35 P1 (Esc INP): kapanışta üst barın inert'i ve odak sınıf değişiminden ÖNCE; focus() geçersiz stil varken tüm kabuğun
-  // zorunlu stil hesabını yapıyordu (iz: 245 ms). Şimdi yalnız üst bar yeniden hesaplanır; görünen sonuç aynı (odak menü düğmesinde).
+  // Kapanışta üst barın inert'i odak/sınıf değişiminden önce kalkar (zorunlu stil hesabı yalnız üst barda; T35 P1).
   if (!ac) ISIT_SUS = performance.now() + 100;
-  // Tur 37 PerfJS P1: Esc'de odak dönüşü ilk boyamadan sonraki göreve kalır (aşağıda geriOdak); stil temizken focus() zorunlu hesap yapmaz
-  // (iz: Esc keydown 54 ms'nin 38'i bu focus'taki zorunlu stil hesabıydı). Diğer kapanışlarda eşzamanlı (T29 B11).
+  // Esc'de odak dönüşü ilk boyamadan sonraki göreve kalır (geriOdak; T37); diğer kapanışlarda eşzamanlı (T29 B11).
   if (!ac) { for (const el of sh.querySelectorAll(".skip, .top")) el.removeAttribute("inert"); if (acikti && !escIle) btn?.focus({ preventScroll: true }); }
   sh.classList.toggle("open", ac); cekSinif();
   btn?.setAttribute("aria-expanded", String(ac));
-  // Klavyeyle açıldıysa odak bulunulan sayfanın menü öğesine; fare/dokunmayla açıldıysa çekmecenin kendisine (görünür halka yok)
-  // Tur 34 A5: "İçeriğe geç" de. Tur 37 PerfJS P1/P2: içerik (.main) inert yerine aria-hidden + odak tuzağı (cekTuzak, aşağıda); .main'e inert
-  // koymak/kaldırmak alt ağacın tamamında stil hesabıydı (admin 492 öğe, 4× CPU izinde 108 ms uzun görev). Scrim (z 39) içeriği örttüğü için
-  // işaretçi zaten ulaşmaz; odak tuzağa, ekran okuyucu aria-hidden'a takılır. Üst bar ve İçeriğe geç ucuz (34 öğe): inert kalır.
+  // Klavyeyle açılınca odak sayfanın menü öğesine, fareyle çekmeceye. .main inert yerine aria-hidden + odak tuzağı (cekTuzak; büyük alt ağaçta stil
+  // hesabı yok, scrim işaretçiyi örter); üst bar ve İçeriğe geç ucuz: inert (T34 A5, T37).
   const arka = () => { for (const el of sh.querySelectorAll(".skip, .top")) el.toggleAttribute("inert", ac); const m = sh.querySelector(".main"); if (m) { ac ? m.setAttribute("aria-hidden", "true") : m.removeAttribute("aria-hidden"); m.inert = ac; } };
   // Tur 35 A1: klavyeyle açılınca odak bulunulan sayfanın bağlantısında (yoksa ilk bağlantı); menü kısa ekranda kayıyorsa bağlantı görünür alana gelir
   const icOdak = k => { const el = k ? sh.querySelector('.nav a[aria-current="page"]') || sh.querySelector(".nav a") : sh.querySelector("#side"); el?.focus({ preventScroll: true }); if (k && el) el.scrollIntoView({ block: "nearest" }); };
   if (ac && !acikti) {
-    // T17 P1 (INP): açılışta yalnız sınıf + aria aynı karede; inert (içerik alt ağacında stil yeniden hesabı) ve odak
-    // ilk boyamadan sonraki göreve kalır. Bu arada kapandıysa ya da kabuk yeniden çizildiyse hiçbir şey yapılmaz.
+    // Açılışta aynı karede yalnız sınıf + aria; inert ve odak ilk boyamadan sonra (kapandıysa/yeniden çizildiyse hiçbir şey yapılmaz; T17).
     const k = CEK_KLAVYE;
     requestAnimationFrame(() => setTimeout(() => {
       if (!sh.isConnected || !sh.classList.contains("open")) return;
@@ -1154,9 +983,7 @@ function cekmece(ac, escIle) {
   // Odak hâlâ kapanan menüdeyse (ya da hareketi azalt'ta gövdeye düştüyse) menü düğmesine; bu arada başka yere gittiyse dokunulmaz
   const geriOdak = () => { const a = document.activeElement; if (!sh.classList.contains("open") && (!a || a === document.body || sh.querySelector("#side")?.contains(a))) btn?.focus({ preventScroll: true }); };
   if (escIle && acikti) { requestAnimationFrame(() => setTimeout(geriOdak)); setTimeout(geriOdak, 100); }
-  // T28 P2 / T29 B11: içeriğin kilidi her kapanışta eşzamanlı kalkar (aria-hidden kaldırmak stil hesabı istemez; ertelemeye gerek yok,
-  // kapanıştan hemen sonra içeriğe verilen odak düşmez)
-  // Tur 38 A16: inert de kalkar — Esc'de ilk boyamadan sonra (anaInert; odak üst bardaki düğmeye döner), diğer kapanışlarda eşzamanlı
+  // İçeriğin aria-hidden'ı her kapanışta eşzamanlı kalkar; inert Esc'de ilk boyamadan sonra (anaInert), diğer kapanışlarda eşzamanlı (T28, T38 A16).
   const m = sh.querySelector(".main"); m?.removeAttribute("aria-hidden"); if (m?.inert) escIle ? anaInert() : (m.inert = false);
 }
 // Plan adı ve durum satırı (menü, plan kutusu ve Genel bakış selamlaması aynı metni kullanır)
@@ -1178,8 +1005,7 @@ function shell(content) {
   const odakNav = cekAcik ? document.activeElement?.closest?.(".nav a")?.getAttribute("href") || "" : "";
   const odakBar = document.activeElement?.id === "bar-t";
   const yakin = d => d.lim > 0 && d.kul / d.lim >= .8;
-  // Menü rozeti: öğe başına en çok bir (çalışıyor > kilitli > hak doldu > hak azaldı). T16 P3: süre dolunca da her araç kilit simgesi
-  // taşır (Genel bakış kartlarıyla aynı sinyal); nedeni ve "Plan seç"i durum şeridi bir kez anlatır.
+  // Menü rozeti: öğe başına en çok bir (çalışıyor > kilitli > hak doldu > hak azaldı); süre dolunca her araç kilitli, nedeni durum şeridinde (T16).
   const rozet = k => {
     const d = durum(k);
     if (JOBS[k]?.state === "run") return ["run", "Hazırlanıyor", ""];
@@ -1192,16 +1018,12 @@ function shell(content) {
   const nav = (n, ad, ikon, r = null, ipucu = "") => `<a href="#/${n}"${n === route ? ' aria-current="page"' : ""} aria-label="${esc(r ? `${ad}, ${r[1].toLocaleLowerCase("tr-TR")}` : ad)}"${!r && ipucu ? ` data-ipucu="${esc(ipucu)}"` : ""}><span class="ni" aria-hidden="true">${ic(ikon, 20)}</span><span class="lb ck-yan__metin">${esc(ad)}</span>${r ? `<span class="lock nb ${r[0]}" role="img" aria-label="${r[1]}">${r[2]}</span>` : ""}</a>`;
   const grup = g => `${navGrupH(g)}${MODS.filter(m => m.grup === g).map(m => nav(m.k, mad(m.k), m.ik, rozet(m.k), `${mad(m.k)}: ${m.kisa}`)).join("")}`;
   // Üst bar: kırıntı; sağda arama, sayfa eylemi, çalışan işler, yeni çalışma, kullanıcı menüsü
-  // Kırıntı: kök menüdeki adla ("Genel bakış", #/panel); Genel bakışta tek öğe (T15). Menü düz olduğu için (gruplar sayfa değil)
-  // tüm sayfalar kökün bir altındadır. Son öğe = h1 = menü adı = sekme başlığı; Tur 34 A7: her genişlikte görsel gizli (li.sr, aria-current kalır), görünen iz "‹ Genel bakış".
+  // Kırıntı: kök "Genel bakış" (#/panel), tüm sayfalar bir altta; son öğe = h1 = menü adı, görsel gizli (li.sr, aria-current), görünen iz "‹ Genel bakış" (T15, T34 A7).
   const iz = izHtml();
   const isler = MODS.filter(x => JOBS[x.k]?.state === "run");
   const islerMenu = isler.length ? `<details class="menu" ${ac("is")}><summary class="iconbtn isb" aria-label="Hazırlanan işler: ${isler.length}" data-ipucu="Hazırlanan işler"><span class="spin s"></span><span>${isler.length}</span></summary><div class="menu-p"><div class="menu-h">Hazırlanıyor</div>${isler.map(x => `<a class="mi2" href="#/${x.k}"><span class="ni" aria-hidden="true">${ic(x.ik, 20)}</span><span class="mt"><b>${esc(mad(x.k))}</b>${JOBS[x.k].title ? `<span>${esc(kAd(x.k, JOBS[x.k].title))}</span>` : ""}</span><span class="mq">Aç</span></a>`).join("")}</div></details>` : "";
-  // T13 P2: plan bilgisi ekranda tek yerde (kit STANDART #2). Genel bakışta plan kartı, Hesabım ve Planlar'da plan bölümü var; çip yalnız öteki sayfalarda.
-  // T15 P1: üst bar sağı her rotada aynı kalıp (Ara · Yeni çalışma · hesap). Deneme/süre çipi kalktı: kalan gün Genel bakış plan kartında,
-  // hesap menüsünde ve Hesabım/Planlar'da; son 3 gün ve süre bitişi içerikteki durum şeridinde (dördüncü bar öğesi ve tekrar yok).
-  // Tur 36 A8: bar sağ öğesi her rotada AYNI kimlik ("Yeni çalışma" araç seçici); sonuç ekranında silgiye dönüşmez.
-  // Bağlama özel "Formu temizle" / "Tekrar çalıştır" sonuç kartının eylem satırında (m/is.js renderJob → resEylem).
+  // Plan bilgisi ekranda tek yerde (STANDART #2): çip yalnız Genel bakış/Hesabım/Planlar dışında. Bar sağı her rotada aynı: Ara · Yeni çalışma
+  // (araç seçici) · hesap (T15, T36 A8). "Formu temizle" / "Tekrar çalıştır" sonuç kartında (m/is.js resEylem).
   const yeniMenu = `<details class="menu yeni" ${ac("yeni")}><summary class="btn btn-t btn-s" aria-label="Yeni çalışma" data-ipucu="Yeni çalışma">${ic("plus", 16)}<span>Yeni çalışma</span></summary><div class="menu-p">${MODS.map(x => {
     // T16 P3: süre dolunca da kilit simgesi (menü rozeti ve Genel bakış kartıyla aynı); plan seçebilen hesapta Planlar'a gider
     const q = durum(x.k), sure = q.neden === "sure", kilit = q.neden === "plan" || sure, kt = sure ? "Plan gerekli" : "Planınıza dahil değil";
@@ -1213,15 +1035,13 @@ function shell(content) {
       <div class="menu-sep"></div>
       ${menuGorunum()}
       <a class="mi2" href="#/hesap">${ic("user", 16)}<span class="mt">${esc(mad("hesap"))}</span></a>
-      <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
+      <a class="mi2" href="${esc(destekLink())}">${ic("chat", 16)}<span class="mt">Destek</span></a>
+      <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>${yasal("menu-yasal")}
     </div></details>`;
-  // Tur 27: üst bar tetikleyicileri ("Ara ve git", "Menüyü aç") yeniden çizimde aynı öğe kalır — içerikleri sabit, öznitelikler
-  // yeni şablondan eşitlenir; palet/çekmece kapanınca odak tetikleyiciye döner, klavye odağı yeniden çizimde düşmez.
-  // Yönetim "Plan ata" (#aform) da aynı: liste geç gelip sayfa yeniden çizildiğinde düğme ve odağı yerinde kalır.
+  // Üst bar tetikleyicileri ve Yönetim "Plan ata" (#aform) yeniden çizimde aynı öğe kalır; öznitelikler yeni şablondan eşitlenir, odak düşmez (T27).
   const SABIT = ["#shell .pal-btn[data-pal]", "#shell .bar-l [data-menu]", "#shell #aform"];
   const sabitEski = SABIT.map(q => $app.querySelector(q)), sabitOdak = sabitEski.find(el => el && document.activeElement === el);
-  // Kapı T27: odak yeniden çizilen içerikteyse (ör. açık Plan ata formunun alanı) aynı id'li yeni öğeye geri verilir; body'ye düşmez.
-  // T29 B11: id'siz öğede (satır düğmesi, İşlemler menüsü) aynı data-* anahtarlı (summary'de aria-label'lı) yeni öğeye.
+  // Odak yeniden çizilen içerikteyse aynı id'li (id yoksa aynı data-*/aria-label'lı) yeni öğeye geri verilir (T27, T29 B11).
   const odakSec = !sabitOdak && $app.contains(document.activeElement) ? cizimOdakSec(document.activeElement) : "";
   htmlYaz($app, `<div class="shell${cekAcik ? " open" : ""}" id="shell" data-rota="${route}">
   <button class="skip" type="button" data-atla${cekAcik ? " inert" : ""}>İçeriğe geç</button>
@@ -1270,17 +1090,15 @@ function cizimOdakSec(el) {
   const at = [...el.attributes].filter(a => (/^data-/.test(a.name) && !/^data-(ck-|ipucu)/.test(a.name)) || (el.localName === "summary" && a.name === "aria-label"));
   return at.length ? el.localName + at.map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("") : "";
 }
-// Sayfa girişi. T13 P2: tek h1 içerikte (kit STANDART #3: başlık barda değil), adı mad() ile = menü = kırıntı = sekme başlığı.
-// t yalnız Genel bakışta h1'in altında selam satırıdır; p alt satır; right sağ eylem yuvası; bar: üst bardaki eylem yuvası.
+// Sayfa girişi: tek h1 içerikte, ad mad() = menü = kırıntı = sekme (T13). t: Genel bakış selamı; p alt satır; right sağ yuva; bar: üst bar yuvası.
 const baslikH1 = (ad = barAd(route)) => `<h1 id="bar-t" tabindex="-1">${esc(ad)}</h1>`;
 const ph = (t, p, right = "", bar = "") => {
   PH = { bar, h1: true };
   const alt = `${route === "panel" && t ? `<p class="ph-t">${t}</p>` : ""}${p ? `<p>${p}</p>` : ""}`;
   return `<div class="ph"><div class="ph-b">${baslikH1()}${alt}</div>${right}</div>`;
 };
-// Hesap bilgisi yüklenemediğinde: kabuk (logo, menü, üst bar) yerinde kalır, içerikte sabit ve dostça metin.
-// Ham hata ekrana yazılmaz; destek için yalnız zaman damgalı kısa bir başvuru kodu gösterilir (SC-YYAAGG-SSDD).
-// Hesap bilgisi olmadan çizilir: plan kutusu, rozetler, kullanıcı menüsü ve yönetici bağlantısı yok.
+// Hesap bilgisi yüklenemezse kabuk yerinde (plan kutusu, rozet, kullanıcı menüsü, yönetici bağlantısı olmadan), içerikte dostça sabit metin;
+// ham hata yazılmaz, yalnız başvuru kodu (SC-YYAAGG-SSDD).
 let HATA_REF = "";
 const hataRef = () => {
   if (!HATA_REF) { const d = new Date(), z = n => String(n).padStart(2, "0"); HATA_REF = `SC-${z(d.getFullYear() % 100)}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; }
@@ -1314,16 +1132,17 @@ function errorPage() {
       <div class="bar-l"><button class="iconbtn" type="button" data-menu data-ck-perf="menu" aria-label="Menüyü aç" data-ipucu="Menüyü aç" aria-expanded="${cekAcik}" aria-controls="side">${ic("menu")}</button><div class="bar-ad">${barAd(route) ? izHtml() : ""}</div></div>
       <div class="bar-r"><details class="menu ben" data-m="ben"><summary class="avbtn" aria-label="Hesap menüsü"><span class="av" aria-hidden="true">${ic("user", 16)}</span></summary><div class="menu-p">
         ${menuGorunum()}
-        <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>
+        <a class="mi2" href="${esc(destekLink(ref))}">${ic("chat", 16)}<span class="mt">Destek</span></a>
+        <button class="mi2" type="button" data-logout>${ic("out", 16)}<span class="mt">Çıkış yap</span></button>${yasal("menu-yasal")}
       </div></details></div>
     </header>
     <main class="main" tabindex="-1" aria-labelledby="bar-t"${cekAcik ? ' aria-hidden="true" inert' : rayAcik() ? " inert" : ""}><div class="wrap"><div class="ph"><div class="ph-b">${baslikH1(barAd(route) || mad("panel"))}</div></div><div class="card empty err-p" role="alert">
       <span class="big" aria-hidden="true">${ic("alert", 20)}</span>
       <h2>Hesap bilgileriniz yüklenemedi</h2>
-      <p>Bağlantınızı kontrol edip tekrar deneyin. Sorun sürerse destek ekibimize yazın.</p>
+      <p>${esc(S.benErr || "Bağlantınızı kontrol edip tekrar deneyin.")}${/destek/i.test(S.benErr || "") ? "" : " Sorun sürerse destek ekibimize yazın."}</p>
       <button class="btn btn-p" id="re" type="button">${ic("refresh", 16)}Tekrar dene</button>
       <p class="err-ref">Kod: <b class="num">${esc(ref)}</b></p>
-      <p class="err-a"><a class="linkbtn" href="${DESTEK}">Destek</a></p>
+      <p class="err-a"><a class="linkbtn" href="${esc(destekLink(ref))}">Destek</a></p>
     </div></div></main>
   </div>
 </div>`);
@@ -1344,14 +1163,8 @@ function pagePanel() {
   const eksik = FIRMA.v !== undefined && !FIRMA.err ? firmaEksik(FIRMA.v) : [];
   const dolu = FIRMA_ALAN.length - eksik.length;
   const run = MODS.filter(m => JOBS[m.k]?.state === "run");
-  // Süre doldu / son 3 gün uyarısı durum şeridinde (durumSeridi). T12: sakin deneme bandı kalktı; kalan gün Plan kartında,
-  // Rakip Analizi'nin açıldığı plan kilitli araç kartında yazar (aynı bilgi ikinci kez, ikinci "Plan seç" ile tekrarlanmaz)
-  // T16 P3: süre dolunca neden + "Plan seç" yalnız durum şeridinde; Plan kartı olgu (bitiş tarihi) gösterir, ikinci bağlantı yok
-  // T17 P2: süre dolunca kart başlığında durum rozeti ("Süre doldu": menü altı ve Hesap ile aynı ad), alt satır "Bitiş" —
-  // deneme dalı artık süresi dolan hesabı ezmez; tarih tek parça (yıl alt satıra yalnız düşmez)
-  // T18 P2: süre dolunca kırmızı rozet de kalktı — kilit mesajı yalnız durum şeridinde (bant + rozet aynı şeyi iki kez söylemez)
-  // T19 P2: süre dolunca plan adı "Deneme bitti" (süre eki yok) ve "Bu ay kullanılan hak" kartı çizilmez: araçlar kapalıyken sayaç
-  // ana KPI olarak durumu üçüncü kez anlatmaz; ızgara iki karta (pst-2) iner
+  // Süre doldu / son 3 gün: neden + tek "Plan seç" yalnız durum şeridinde; Plan kartı olgu (bitiş tarihi) gösterir, rozet yok. Süre dolunca plan adı
+  // "Deneme bitti" ve "Bu ay kullanılan hak" kartı çizilmez (ızgara pst-2). Rakip Analizi'nin planı kilitli kartta yazar (T12–T19).
   const pcHam = planCta("linkbtn"), pc = b.aktif ? pcHam : "";
   // Plan adındaki süre eki ("Deneme (14 gün)") ikincil tonda ve bölünmez: 390'da ad tek satırda kalır
   const pAd = esc(planAdiDurum(b.plan, b.plan_ad, b.aktif)).replace(/^(.+?) (\([^()<>]*\))$/, '$1 <span class="stat-y nw">$2</span>');
@@ -1359,8 +1172,7 @@ function pagePanel() {
   const gecer = `${!b.aktif ? "Bitiş" : b.plan === "deneme" ? "Deneme bitişi" : "Geçerlilik"} <span class="num nw">${fmtD(b.bitis)}</span>${b.aktif ? `<span class="ayr"> · </span><span class="nw">${kalan} gün kaldı</span>` : ""}`;
   const card = m => {
     const d = durum(m.k), lim = d.lim, pct = lim > 0 ? Math.min(100, (d.kul / lim) * 100) : 0;
-    // T16 P3: süresi dolan hesapta her araç aynı biçimde kilitli: pasif kart, kilit simgesi, sayaç yok; kart tek tıkla Planlar'a gider
-    // (ekip üyesi plan seçemez: kart araca gider, kilitli form orada görünür)
+    // Süresi dolan hesapta her araç aynı biçimde kilitli kart, tek tıkla Planlar'a (ekip üyesi: araca, kilitli form orada; T16).
     const tk = m.k === "takip", sure = d.neden === "sure", kilit = d.neden === "plan" || (sure && !b.ekip_uye);
     // Kotası 0 olan modül de "0 / 0" yerine plan dışı olarak etiketlenir (bağlantı ve durum mantığı aynı)
     const planDisi = d.neden === "plan" || lim === 0;
@@ -1373,7 +1185,7 @@ function pagePanel() {
     // T29 B2: birincil araç kartı ayrı çizgi almaz (altı kart tek anatomi); birincil eylem başlıktaki "… başlat" düğmesi
     return `<a class="card mod${off ? " off" : ""}" href="#/${kilit ? "fiyatlar" : m.k}" aria-describedby="md-${m.k}">
       <span class="mi" aria-hidden="true">${ic(m.ik, 20)}</span><h4>${esc(mad(m.k))}</h4>${st}
-      <p><span>${esc(m.kisa)}</span>${kilit ? `<b>${esc(acilisPlan(m.k) || planEylem(b))}</b>${acilisPlan(m.k) && acilisFiyat(m.k) ? `<b class="mod-f num">${esc(acilisFiyat(m.k))}</b>` : ""}` : ""}</p><span id="md-${m.k}" hidden>${esc(m.d)}</span>
+      <p><span>${esc(m.kisa)}</span>${kilit ? `<b>${esc(acilisPlan(m.k) || planEylem(b))}</b>${acilisPlan(m.k) && acilisFiyat(m.k) && !tumuKilit ? `<b class="mod-f num">${esc(acilisFiyat(m.k))}</b>` : ""}` : ""}</p><span id="md-${m.k}" hidden>${esc(m.d)}</span>
       ${lim > 0 && !sure ? `<span class="meter${d.kul >= lim ? " full" : ""}" aria-hidden="true"><i data-pct="${pct}"></i></span>` : ""}</a>`;
   };
   const devam = run.length ? `<section class="card pc" aria-labelledby="pg-devam"><div class="pc-h"><h3 id="pg-devam">Devam eden</h3><span class="mute num">${run.length}</span></div>
@@ -1384,13 +1196,11 @@ function pagePanel() {
       <div class="meter" aria-hidden="true"><i data-pct="${(dolu / FIRMA_ALAN.length) * 100}"></i></div>
       <p class="hint">Toplantı hazırlığı ve sekanslar firmanızı, ürünlerinizi ve hedef müşterinizi bu bilgilerden tanır. Eksik: ${eksik.map(([, a]) => esc(a)).join(", ")}.</p>
       <a class="btn btn-t btn-s" href="#/hesap" data-hs="firma">Profili doldur</a></div></section></div>` : "";
-  // T12 ölçüt 2: Son çalışmalar yan sütunda (1280×800 ilk ekranda ilk veri satırı görünür; yan sütunun altı boş kalmaz)
-  // Tur 36 A9: Size özel girişi tam genişlik bant değil; yan sütunda Son çalışmalar'ın altında küçük kart (menüdeki girişin ikinci kopyası büyümesin). Metin aynı.
+  // Son çalışmalar yan sütunda (1280×800 ilk ekranda veri görünür; T12); altında küçük Size özel kartı (T36 A9).
   const ozKart = `<a class="banner oz-teaser" href="#/ozel"><span class="rw-i" aria-hidden="true">${ic("zap", 16)}</span><span class="oz-tt"><b>Hazır araçların ötesine geçin</b><span>Ekibinize özel otomasyonları biz geliştirelim.</span></span><span class="btn btn-g btn-s">${esc(mad("ozel"))}'i gör</span></a>`;
   const son = `<section class="card pc pg-son" aria-labelledby="pg-son"><div class="pc-h"><h3 id="pg-son">Son çalışmalar</h3></div><div id="son-gecmis">${panelGecmisHtml(GECMIS["*"])}</div></section>`;
-  // Plan ve geçerlilik hemen alttaki istatistik kartlarında ve menüdeki plan kutusunda; başlık altında tekrar edilmez
-  // T14 P2: Genel bakışın tek birincil eylemi — planın açık olduğu ilk aracı başlatır (süre doldu: durum şeridindeki "Plan seç" birincildir)
-  // T18 P2: süre dolunca 6 kartta tekrar eden "Plan gerekli" / "Plan seç" yerine bölüm başlığında tek ortak not (eylem durum şeridinde)
+  // Plan bilgisi istatistik kartlarında ve menüde. Tek birincil eylem planın açık ilk aracını başlatır (T14); süre dolunca 6 kart yerine bölüm
+  // başlığında tek ortak not (T18).
   const tumuKilit = !b.aktif && MODS.every(m => durum(m.k).neden === "sure");
   const ilkArac = b.aktif ? MODS.find(m => m.k !== "takip" && durum(m.k).ok) : null;
   const anaEylem = ilkArac ? `<a class="btn btn-p ph-a" href="#/${ilkArac.k}">${ic(ilkArac.ik, 16)}<span>${esc(mad(ilkArac.k))} başlat</span></a>` : "";
@@ -1402,7 +1212,7 @@ function pagePanel() {
   </div>
   <div class="pgrid">
     <div class="pmain">
-      <section id="pg-araclar" aria-labelledby="pg-arac"><h3 class="pg-h" id="pg-arac">Araçlar${tumuKilit ? `<span class="pg-k">${ICON_LOCK}<span>Plan gerekli</span></span>` : ""}</h3><div class="cards">${MODS.map(card).join("")}</div></section>
+      <section id="pg-araclar" aria-labelledby="pg-arac"><h3 class="pg-h" id="pg-arac">Araçlar${tumuKilit ? `<span class="pg-k">${ICON_LOCK}<span>Plan gerekli</span></span>` : ""}</h3><div class="cards">${(b.aktif ? [...MODS].sort((x, y) => (durum(x.k).neden === "plan") - (durum(y.k).neden === "plan")) : MODS).map(card).join("")}</div></section>
     </div>
     <div class="pside">${devam}${yapilacak}${son}${ozKart}</div>
   </div>`);
@@ -1411,10 +1221,8 @@ function pagePanel() {
 
 // ---------- Size özel → m/ozel.js (rotaya ilk girişte yüklenir) ----------
 function pageOzel() { return modSayfa("ozel", "pageOzel"); }
-// Teklif formu aynı origin'de (/iletisim) ve aynı sekmede açılır: Supabase oturumu localStorage'da olduğundan
-// iletişim sayfası girişli kullanıcıyı tanır ve "Panele dön" gösterir. Dönüş adresi sessionStorage'a yazılır.
-// ---------- iyzico abonelik (sunucu bayrağı kapalıysa eski teklif akışı aynen kalır) ----------
-// Ödeme sayfası aynı origin'de açılır (/api/app/odeme/sayfa); iyzico dönüşü ?odeme=tamam|hata#/hesap ile panele gelir.
+// Teklif formu aynı origin/sekmede (/iletisim): oturum localStorage'da, "Panele dön" görünür; dönüş adresi sessionStorage'da. iyzico abonelik
+// (bayrak kapalıysa eski teklif akışı): ödeme sayfası /api/app/odeme/sayfa, dönüş ?odeme=tamam|hata#/hesap.
 const ODEME_PLAN = new Set(["baslangic", "profesyonel", "ekip"]);
 let ODM = { sec: "", hata: "", iptal: false, sonuc: "", v: {} };
 const odemeAcik = () => !!S.odeme?.acik;
@@ -1422,19 +1230,18 @@ const abonelikVar = () => !!S.abonelik && ["aktif", "bekliyor", "odenmedi"].incl
 async function odemeYukle() {
   if (S.odeme) return;
   S.odeme = { acik: false, yuk: true };
-  let acik = false, kdv = 20, test = false;
+  let acik = false, kdv = 20, test = false, hata = false; // S-07: durum alınamazsa hata=true, Planlar sayfası uyarı kutusu gösterir
   try { let tst = ""; try { if (localStorage.getItem("sc_odeme_test") === "1") tst = "?test=1"; } catch {}
-    const r = await api("/api/app/odeme/durum" + tst); acik = r.success === true && r.acik === true; kdv = Number(r.kdv) || 20; test = acik && r.test === true; } catch {}
+    const r = await api("/api/app/odeme/durum" + tst); hata = r.success !== true; acik = !hata && r.acik === true; kdv = Number(r.kdv) || 20; test = acik && r.test === true; } catch { hata = true; }
   if (acik) {
     try { const { data, error } = await sb.rpc("app_abonelik_ben"); S.abonelik = !error && data && typeof data === "object" && data.durum ? data : null; }
     catch { S.abonelik = null; }
   }
-  S.odeme = { acik, kdv, test };
+  S.odeme = { acik, kdv, test, hata };
 }
 // Liste fiyatı KDV dahil aylık; yıllık = aylık × 12 × 0,86 (%14 indirim), tam TL
 const yillikToplam = m => Math.round(m * 12 * 0.86);
-// ---------- iyzico ödeme formu ve Hesabım › Abonelik → m/odeme.js (rotaya ilk girişte yüklenir) ----------
-// Planlar ve Hesabım modülleri bunları C üzerinden eşzamanlı çağırır; MOD_BAG odeme modülünü onlardan önce kurar.
+// ---------- iyzico ödeme formu ve Hesabım › Abonelik → m/odeme.js ---------- Planlar/Hesabım C üzerinden eşzamanlı çağırır (MOD_BAG önce kurar).
 function odemeForm(...a) { return M.odeme?.odemeForm(...a); }
 function bindOdeme(...a) { return M.odeme?.bindOdeme(...a); }
 function abonelikBolum(...a) { return M.odeme?.abonelikBolum(...a); }
@@ -1457,16 +1264,13 @@ function ozLink(adlar) {
   return teklifLink(msj, "AI otomasyonu");
 }
 
-// ---------- Araç sayfaları (ortak) ----------
-// Plan bağlantısı: deneme ya da süresi biten hesapta "Plan seç", ücretli planda "Planı değiştir" (mad: tek ad, her yerde aynı);
-// ekip üyesi ve özel planda gösterilmez. cls verilirse düğme görünümünde döner.
+// ---------- Araç sayfaları (ortak) ---------- Plan bağlantısı: deneme/süresi biten hesapta "Plan seç", ücretli planda "Planı değiştir" (mad); ekip üyesi ve özel planda yok. cls: düğme görünümü.
 function planCta(cls = "") {
   const b = S.ben;
   if (!b || b.ekip_uye || b.plan === "ozel") return "";
   return `<a${cls ? ` class="${cls}"` : ""} href="#/fiyatlar">${planEylem(b)}</a>`;
 }
-// Ödeme açıksa ve etkin abonelik yoksa Planlar sayfası o planın fatura formuyla açılır (Planlar'daki "Bu planı seç" ile aynı yol, ödeme başlatılmaz);
-// değilse yalnız Planlar sayfası açılır. Modül, plan ve ödeme durumu önceden yüklenir ki form ilk çizimde hazır olsun.
+// Ödeme açık ve etkin abonelik yoksa Planlar o planın fatura formuyla açılır ("Bu planı seç" yolu, ödeme başlatılmaz), değilse yalnız Planlar; modül/plan/ödeme önceden yüklenir.
 async function yukselt(kod, btn) {
   busy(btn, true, "Planlar açılıyor…");
   try { await Promise.all([odemeYukle(), loadPlanlar(), modYukle("fiyatlar")]); } catch {}
@@ -1479,8 +1283,7 @@ async function yukselt(kod, btn) {
   }, 0), { once: true });
   go("fiyatlar");
 }
-// [m/is.js] Araç sayfalarının ortak çekirdeği (form kabuğu, sonuç ekranı, Son çalışmalar, iş başlatma, PAY_MD) — araç rotasına girince yüklenir.
-// Çekirdekte yalnız şu vekiller kalır (modül yoksa sessizce geçer; araç rotasında modül zaten kuruludur).
+// [m/is.js] Araç ortak çekirdeği (form kabuğu, sonuç, Son çalışmalar, iş başlatma, PAY_MD); burada yalnız vekiller (modül yoksa sessizce geçer).
 function renderJob(k) { M.is?.renderJob(k); }
 function gecmisYukle(k) { return M.is?.gecmisYukle(k); }
 function gecmisAc(...a) { return modEylem("is", "gecmisAc", ...a); }
@@ -1490,12 +1293,9 @@ function gmListeHtml(...a) { return M.is ? M.is.gmListeHtml(...a) : ""; }
 // ---------- Rakip analizi → m/rakip.js (rotaya ilk girişte yüklenir) ----------
 function pageRakip() { return modSayfa("rakip", "pageRakip"); }
 
-// ---------- Paylaşım linki (/r/<id>) ----------
-// Çıktı yalnız kullanıcı "Paylaşım linki oluştur"a basınca kaydedilir; içerik sade markdown olarak saklanır,
-// e-postalar sunucuda maskelenir. Paylaşım kullanım hakkından düşmez (araç çağrısı yok, yalnız app_cikti_paylas).
+// ---------- Paylaşım linki (/r/<id>) ---------- Yalnız "Paylaşım linki oluştur"da kaydedilir (sade markdown, e-postalar maskeli); hak düşmez (app_cikti_paylas).
 const PAY_URL = id => `${SITE}/r/${encodeURIComponent(id)}`;
-// ---------- Çıktı paylaşımı ve Hesabım › Paylaşılan çıktılar → m/paylas.js (rotaya ilk girişte yüklenir) ----------
-// Modül henüz gelmediyse paylaşım kutusu boş kalır; tıklamada modEylem modülü yükleyip işlemi sürdürür.
+// ---------- Çıktı paylaşımı, Hesabım › Paylaşılan çıktılar → m/paylas.js ---------- Modül yoksa kutu boş; tıklamada modEylem yükleyip sürdürür.
 function paySec(k) { return M.paylas ? M.paylas.paySec(k) : ""; }
 function modEylem(ad, fn, ...a) {
   if (M[ad]) return M[ad][fn](...a);
@@ -1506,8 +1306,7 @@ function payCiz(...a) { return M.paylas?.payCiz(...a); }
 // Hesabım › Paylaşılan çıktılar: yalnız bu bölüm yeniden çizilir (formlara yazılanlar silinmez)
 let PAY = { list: null, err: "", yuk: false };
 
-// ---------- Ekip ve ekip klasörü ----------
-// Yeni RPC'ler doğrudan sb.rpc ile çağrılır: rpc() PGRST202'de bütün paneli "kurulum" ekranına alır
+// ---------- Ekip ve ekip klasörü ---------- Yeni RPC'ler doğrudan sb.rpc ile çağrılır: rpc() PGRST202'de bütün paneli "kurulum" ekranına alır
 async function erpc(fn, args) {
   const { data, error, status } = await sb.rpc(fn, args || {});
   if (error) { error.status = status; throw error; } // T28 P4: "Kod:" satırı HTTP durumunu göstersin
@@ -1526,9 +1325,7 @@ function ekErr(e, gen) {
   return hataMetni(e, gen || "İşlem şu an yapılamadı. Biraz sonra tekrar deneyin.").t;
 }
 
-// --- Davet kabul ekranı (#/davet) ---
-// ---------- Ekip daveti, ekip klasörü, Hesabım › Ekip → m/ekip.js (rotaya ilk girişte yüklenir) ----------
-// Klasöre kaydet / Ekip düğmeleri yüklü değilken tıklanırsa modEylem modülü önce yükler; boşta önceden kurulduğu için genelde eşzamanlı çalışır.
+// ---------- Davet (#/davet), ekip klasörü, Hesabım › Ekip → m/ekip.js ---------- Yüklü değilken tıklanırsa modEylem önce yükler (boşta önceden kurulur).
 function pageDavet() { return modSayfa("ekip", "pageDavet"); }
 function pageKlasor() { return modSayfa("ekip", "pageKlasor"); }
 function klasorAc(...a) { return M.ekip?.klasorAc(...a); }
@@ -1550,8 +1347,7 @@ document.addEventListener("click", e => { const t = e.target.closest(EKIP_SEC); 
 function pageSekans() { return modSayfa("sekans", "pageSekans"); }
 function skExport(...a) { return M.sekans?.skExport(...a); }
 
-// ---------- SEO ----------
-// [m/seo.js] pageSeo, seoResult — rotaya girince yüklenir; burada yalnız vekiller
+// ---------- SEO ---------- [m/seo.js] pageSeo, seoResult — rotaya girince yüklenir; burada yalnız vekiller
 function pageSeo() { return modSayfa("seo", "pageSeo"); }
 function seoResult(...a) { return M.seo ? M.seo.seoResult(...a) : ""; }
 // [m/briefing.js] pageBriefing, tbCiz, tbSifirla — rotaya girince yüklenir; burada yalnız vekiller
@@ -1583,14 +1379,11 @@ function seritGoster(s, a) {
 let ADM_RO = null;
 // [m/yonetim.js] pageAdmin — rotaya girince yüklenir; burada yalnız vekiller
 function pageAdmin() { return modSayfa("yonetim", "pageAdmin"); }
-// ---------- Rota modülleri (rota başına dinamik import) ----------
-// Ağır ve rotaya özel bölümler m/<ad>.js'tedir; rotaya ilk girişte import() ile yüklenir, sonra bellekte kalır.
-// Sürüm tek yerden gelir: index.html'deki app.js?v= değeri modül adreslerine aynen geçer (önbellek tek noktadan kırılır).
+// ---------- Rota modülleri ---------- m/<ad>.js rotaya ilk girişte import() ile yüklenir, bellekte kalır; sürüm app.js?v= değerinden (tek noktadan kırılır).
 const MOD_V = new URL(import.meta.url).searchParams.get("v") || "";
 const M = {}, M_SOZ = {}, M_HATA = {};
 let CEK = null;
-// Tur 33 A (Yönetim Slow 4G): #/admin açılışında yönetim listeleri app_ben ile paralel istenir (iki ardışık gidiş-dönüş yerine bir); modül hazır sözü erkenAl ile alır.
-// Yalnız bu cihazda son açılışta yönetici görülen kullanıcıda (sc_adm = kimlik): yönetici olmayanın adına yönetim RPC'si gitmez. Yetki yine sunucuda.
+// #/admin açılışında yönetim listeleri app_ben ile paralel (erkenAl; T33); yalnız bu cihazda yönetici görülen kullanıcıda (sc_adm). Yetki sunucuda.
 const ERKEN = new Map(), ADM_IZ = "sc_adm";
 const erkenAl = fn => { const p = ERKEN.get(fn); ERKEN.delete(fn); return p; };
 const admIz = uid => { try { if (uid) localStorage.setItem(ADM_IZ, uid); else localStorage.removeItem(ADM_IZ); } catch {} };
@@ -1602,107 +1395,16 @@ function erkenYonetim() {
 }
 // Modüllere verilen çekirdek bağları; değişen (let) durum okuma/yazma ile paylaşılır. İlk modül yüklenirken bir kez kurulur.
 const cekirdek = () => CEK || (CEK = {
-  $app,
-  EPOSTA_RX,
-  EST,
-  FIRMA_ALAN,
-  JOBS,
-  MOD,
-  MODS,
-  NEDEN,
-  ODEME_PLAN,
-  PLAN_FALLBACK,
-  PLAN_META,
-  S,
-  abonelikBolum,
-  abonelikVar,
-  addHist,
-  api,
-  applyKota,
-  bindOdeme,
-  busy,
-  daysLeft,
-  odakVer,
-  hataOdak,
-  kutuOdak,
-  durum,
-  ekErr,
-  ekipBolum,
-  erkenAl,
-  erpc,
-  esc,
-  estDk,
-  firmaEksik,
-  firmaIste,
-  fmtD,
-  fmtDT,
-  fmtN,
-  gecmisKaydet,
-  gecmisYukle,
-  hataKutu,
-  ic,
-  klasorAd,
-  klasorBos,
-  klasorEkip,
-  kucuk,
-  loadBen,
-  loadPlanlar,
-  mad,
-  planEylem,
-  msg,
-  normUrl,
-  odemeAcik,
-  odemeForm,
-  odemeYukle,
-  ozLink,
-  payBolum,
-  ph,
-  planAdi,
-  planAdiDurum,
-  planCta,
-  pwField,
-  redirectTo,
-  sonraki,
-  hataIleti,
-  render,
-  rpc,
-  safeUrl,
-  sayacBoya,
-  sb,
-  sekmeKlavye,
-  seritGoster,
-  setMsg,
-  shell,
-  sk,
-  store,
-  teklifLink,
-  temaSeg,
-  yogunlukSeg,
-  toast,
-  today,
-  trErr,
-  trKaynak,
-  hataKodIleti,
-  hataIzi,
-  htmlEkle,
-  htmlYaz,
-  srDuyur,
-  cizimOdakSec,
-  hataBildir,
-  hataMetni,
-  geriAlBildir,
-  acilRpc,
-  alanHatalari,
-  alanKutuHata,
-  wait,
-  yillikToplam,
-  mmss,
+  $app, EPOSTA_RX, EST, FIRMA_ALAN, JOBS, MOD, MODS, NEDEN, ODEME_PLAN, PLAN_FALLBACK, PLAN_META, S, abonelikBolum, abonelikVar, addHist, api, applyKota, bindOdeme, busy, daysLeft, odakVer,
+  hataOdak, kutuOdak, durum, ekErr, ekipBolum, erkenAl, erpc, esc, estDk, firmaEksik, firmaIste, fmtD, fmtDT, fmtN, gecmisYukle, hataKutu, ic, klasorAd, klasorBos, klasorEkip,
+  kucuk, loadBen, loadPlanlar, mad, planEylem, msg, normUrl, odemeAcik, odemeForm, odemeYukle, ozLink, payBolum, ph, planAdi, planAdiDurum, planCta, pwField, redirectTo, sonraki, hataIleti,
+  render, rpc, safeUrl, sayacBoya, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, store, teklifLink, temaSeg, yogunlukSeg, toast, today, trErr, HAM, hataKodIleti, hataIzi, htmlEkle,
+  htmlYaz, srDuyur, cizimOdakSec, hataBildir, hataMetni, geriAlBitir, acilRpc, wait, yillikToplam, mmss,
   NAV_H, FORM_SON, DAR_GENIS, TEMALAR, cekmece, ckTema, darMetin, go, menuDar, menuDarAyarla, palKabuk, temaEsitle, ygKaydet, ygSik,
   SITE, davetBekleyen, ekipAd, ekipBos, htmlParca, kAd, rwT, klasorA, logo, panelGit, renderJob, saveJobs, skMetin, yukselt,
-  SB_ANON,
-  PAY_URL,
+  SB_ANON, PAY_URL,
   // Tur 29: m/is.js'in çekirdekten okudukları (is kurulunca kendi dışa açtıklarını bu nesneye ekler)
-  STEPS, GM_MODS, gmUid, gmRpc, gecmisListe, panelGecmis, poll, paySec, seoResult, tbCiz, tkSonuc, M, FF_AYAR, gecmisAc, formDoldur, gmListeHtml,
+  STEPS, GM_MODS, gmUid, gmRpc, gecmisListe, panelGecmis, paySec, STATUS, readJSON, seoResult, tbCiz, tkSonuc, M, FF_AYAR, gecmisAc, formDoldur, gmListeHtml,
   get yaziSay() { return yaziSay; }, // Tur 37 PerfJS P5: arka plan tazelemesi kullanıcı yazarken yeniden çizmez
   get GECMIS() { return GECMIS; }, set GECMIS(v) { GECMIS = v; },
   get GM_OTO() { return GM_OTO; }, set GM_OTO(v) { GM_OTO = v; },
@@ -1719,7 +1421,7 @@ const cekirdek = () => CEK || (CEK = {
   get HP() { return HP; }, set HP(v) { HP = v; },
   get HS_SEKME() { return HS_SEKME; }, set HS_SEKME(v) { HS_SEKME = v; },
   get KLASOR() { return KLASOR; }, set KLASOR(v) { KLASOR = v; },
-  get ODM() { return ODM; }, set ODM(v) { ODM = v; },
+  get ODM() { return ODM; }, set ODM(v) { ODM = v; }, get GERI() { return GERI; }, set GERI(v) { GERI = v; },
   get route() { return route; }, set route(v) { route = v; }
 });
 // T12: Hesabım sekmeli; bağlamlı bağlantılar (data-hs="firma|ekip|plan") ilgili sekmeyi açar. Yalnız bellekte; URL'ye ve depoya yazılmaz.
@@ -1727,9 +1429,8 @@ let HS_SEKME = "";
 document.addEventListener("click", e => { const a = e.target.closest?.("a[data-hs]"); if (a) HS_SEKME = a.dataset.hs; });
 // Başarısız modül isteğini bazı tarayıcılar önbellekte tutar; "Tekrar dene" aynı adresi değil yeni bir adresi ister.
 const modQ = ad => [MOD_V && "v=" + encodeURIComponent(MOD_V), M_HATA[ad] && "r=" + M_HATA[ad]].filter(Boolean).join("&");
-// Sayfa modülü başka bir modülün işlevini çekirdek vekiliyle eşzamanlı çağırıyorsa (Hesabım › Ekip, Planlar/Hesabım ödeme formu, araç sonucundaki paylaşım kutusu) önce o modül kurulur.
-// "is" (araç ortak çekirdeği) paylas/ekip üzerinden de gelir; zincir modYukle içinde çözülür.
-const MOD_BAG = { hesap: ["ekip", "odeme", "paylas"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is"], takip: ["is"] };
+// Sayfa modülü başka modülün işlevini çekirdek vekiliyle eşzamanlı çağırıyorsa (Ekip, ödeme formu, paylaşım kutusu, is) önce o kurulur; zincir modYukle'de.
+const MOD_BAG = { hesap: ["ekip", "odeme", "paylas", "form"], fiyatlar: ["odeme"], rakip: ["paylas"], sekans: ["paylas"], seo: ["paylas"], briefing: ["paylas"], fireflies: ["paylas"], paylas: ["is"], ekip: ["is", "form"], takip: ["is", "form"], odeme: ["form"], yonetim: ["form"] };
 function modYukle(ad) {
   if (M[ad]) return Promise.resolve(M[ad]);
   const q = modQ(ad);
@@ -1740,13 +1441,15 @@ function modYukle(ad) {
 // Bağlantı (ya da Ara düğmesi) üzerine gelince veya klavyeyle odaklanınca modül dosyası önceden indirilir; aynı adres olduğu için rotaya girince önbellekten gelir. Kurulum (default) yine rotada yapılır.
 const ROTA_MOD = { rakip: "rakip", sekans: "sekans", ozel: "ozel", seo: "seo", briefing: "briefing", fireflies: "fireflies", takip: "takip", fiyatlar: "fiyatlar", hesap: "hesap", admin: "yonetim", klasor: "ekip", davet: "ekip" };
 const ISINAN = new Set();
-let ISIT_BEK = "", SON_UZERI = null, ISIT_BOS = null; // ISIT_BOS: son bakılan, bağlantı/palet/çıkış olmayan hedef (Tur 35 4e)
+let ISIT_BEK = "", SON_UZERI = null, ISIT_BOS = null, ISIT_SON = null; // ISIT_BOS: son bakılan, bağlantı/palet/çıkış olmayan hedef (Tur 35 4e)
 function modIsit(e) {
   if (e.type === "pointerover") SON_UZERI = e.target; // Tur 35 P2: Esc ipucu denetimi belgeyi taramak yerine bu adaya bakar
-  if (e.target === ISIT_BOS || performance.now() < ISIT_SUS) return; // Tur 36 P1-c: kapanış karesinde bekle · Tur 35 4e: aynı boş hedefte closest() zincirini yeniden yürütme
-  const a = e.target.closest?.('a[href^="#/"]'), ad = a ? ROTA_MOD[a.getAttribute("href").slice(2)] : (e.target.closest?.("[data-pal]") ? "palet" : e.target.closest?.("[data-logout]") && "giris");
+  if (e.target === ISIT_BOS || e.target === ISIT_SON || performance.now() < ISIT_SUS) return; // Tur 36 P1-c: kapanış karesinde bekle · Tur 35 4e / Tur 39 P2-h: aynı hedefte closest() zincirini yeniden yürütme
+  // Tur 39 P4: niyet — Yükselt düğmesi ödeme modülünü, üst bardaki menü düğmesi paleti önden indirir ([data-menu]:not(html): daraltılmış menüde <html data-menu> da var)
+  const t = e.target.closest?.('a[href^="#/"],[data-pal],[data-logout],[data-yukselt],.bar-l [data-menu]');
+  const ad = !t ? "" : t.matches('a[href^="#/"]') ? ROTA_MOD[t.getAttribute("href").slice(2)] : t.matches("[data-pal]") ? "palet" : t.matches("[data-logout]") ? "giris" : t.matches("[data-yukselt]") ? "odeme" : "palet";
   if (!ad) { ISIT_BOS = e.target; return; }
-  ISIT_BOS = null;
+  ISIT_BOS = null; ISIT_SON = e.target;
   // T30 (uzun görev): ön indirme etkileşim görevinde değil boşta başlar; aynı modül için tek bekleyen istek
   if (ad === ISIT_BEK || M[ad] || M_SOZ[ad] || ISINAN.has(ad)) return;
   ISIT_BEK = ad;
@@ -1769,6 +1472,12 @@ function onIndir(ad) {
 }
 document.addEventListener("pointerover", modIsit, { passive: true });
 document.addEventListener("focusin", modIsit);
+// Tur 39 P4: LCP'den sonra boşta, rotanın en olası sonraki modülü önden indirilir (yalnız modulepreload: çalışmaz; veri tasarrufunda hiç)
+const SONRAKI = { admin: ["yonetim-islem"], panel: ["is"], hesap: ["odeme"], fiyatlar: ["odeme"] };
+if (window.PerformanceObserver && !navigator.connection?.saveData) try {
+  new PerformanceObserver((l, o) => { o.disconnect(); (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => (SONRAKI[route] || []).forEach(onIndir), { timeout: 4000 }); })
+    .observe({ type: "largest-contentful-paint", buffered: true });
+} catch {}
 function modSifirla() { for (const m of Object.values(M)) if (m.sifirla) m.sifirla(); }
 // Modül yüklenene kadar kabuk + kısa iskelet; yüklenince sayfa ilk girişteki gibi çizilir. Yüklenemezse kabuk içinde dostça hata.
 function modSayfa(ad, fn, tekrar = false) {
@@ -1906,8 +1615,7 @@ document.addEventListener("keydown", e => {
     yeni.focus();
     return;
   }
-  // "[" : sol menüyü daralt/genişlet (≥1280). Metin alanlarında, IME bestesinde, tekrarda ve Cmd/Ctrl kısayollarında çalışmaz;
-  // Türkçe klavyede "[" Option+8 / AltGr+8 ile gelir, bu yüzden Alt serbest (AltGr = Ctrl+Alt).
+  // "[": menüyü daralt/genişlet (≥1280); metin alanı, IME, tekrar ve Cmd/Ctrl'de çalışmaz. TR klavyede Option/AltGr+8: Alt serbest.
   if (e.key === "[" && !e.repeat && !e.isComposing && !e.metaKey && !(e.ctrlKey && !e.altKey)) {
     const el = e.target;
     if (el?.isContentEditable || el?.closest?.("input,textarea,select,[contenteditable]")) return;
@@ -1942,8 +1650,7 @@ document.addEventListener("keydown", e => {
   if (GERI && document.querySelector("#toast-eylem.on") && !document.querySelector("dialog[open], .shell.open") && odakKayip(GERI.kap)) { geriAlKapat(); return; }
   cekmece(false, true);
 });
-// Tur 37 PerfJS P1 (cekTuzak): çekmece açıkken içeriğe (aria-hidden) kaçan odak — menünün son öğesinden Tab, programatik focus —
-// menünün ilk bağlantısına döner; inert ile aynı sonuç (içerik odak almaz), alt ağaç stil hesabı olmadan
+// cekTuzak: çekmece açıkken içeriğe (aria-hidden) kaçan odak menünün ilk bağlantısına döner; inert ile aynı sonuç, stil hesabı yok (T37).
 document.addEventListener("focusin", e => {
   const sh = document.getElementById("shell");
   if (!sh?.classList.contains("open") || !sh.querySelector(".main")?.contains(e.target)) return;
@@ -1970,8 +1677,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 {
   // Tur 29 (LCP): açılış rotası bir sayfa modülüyse dosyası oturum/profil isteğiyle paralel iner (kurulum yine rotada; oturum yoksa kullanılmaz)
   onIndir(ROTA_MOD[(location.hash.match(/^#\/([\w-]+)/) || [])[1]]);
-  // Tur 36 A7: giriş ekranı modülü (m/giris.js) yalnız oturum yoksa iner; oturumlu panel/Yönetim açılışında hiç istenmez. Saklı jeton yokken getSession
-  // ağa çıkmadan döner, bu yüzden beklemek ilk çizime gidiş-dönüş eklemez. E-posta bağlantısıyla dönüşte (jeton değişimi ağda) paralel iner.
+  // m/giris.js yalnız oturum yoksa iner; saklı jeton yokken getSession ağa çıkmaz, beklemek gidiş-dönüş eklemez (T36 A7).
   const girisSoz = /access_token|[?#&]type=/.test(initialHash) ? modYukle("giris").catch(() => {}) : null;
   const { data } = await sb.auth.getSession();
   S.session = data.session;
@@ -1985,7 +1691,8 @@ sb.auth.onAuthStateChange((ev, session) => {
   window.addEventListener("hashchange", render);
   if (S.session) odemeSonucYakala();
   render();
-  // Tur 36 PJ P2-b: süren işlerin yoklaması ilk çizimden sonra boşta başlar (en geç 2 s; mantık aynı, yalnız zamanlama). Ödeme dönüşü yukarıda hemen kalır.
-  const isler = () => { for (const k of Object.keys(JOBS)) if (JOBS[k].state === "run") poll(k); else if (S.session && JOBS[k].state === "err" && !JOBS[k].iade) iade(k, JOBS[k]); };
+  // Süren işlerin yoklaması (m/is.js) ilk çizimden sonra boşta (en geç 2 s); modül yalnız süren/iadesi bekleyen iş varsa iner. Ödeme dönüşü hemen (T36, T39 P3).
+  const isler = () => { const ks = Object.keys(JOBS).filter(k => JOBS[k].state === "run" || (S.session && JOBS[k].state === "err" && !JOBS[k].iade));
+    if (ks.length) modYukle("is").then(m => { for (const k of ks) if (JOBS[k].state === "run") m.poll(k); else if (S.session && JOBS[k].state === "err" && !JOBS[k].iade) m.iade(k, JOBS[k]); }).catch(() => {}); };
   if (Object.keys(JOBS).length) window.requestIdleCallback ? requestIdleCallback(isler, { timeout: 2000 }) : setTimeout(isler, 300);
 }
