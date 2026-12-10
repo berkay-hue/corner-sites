@@ -11,7 +11,7 @@ test('w/sohbet.js ham boyutu 15360 baytı geçmez', () => {
   assert.ok(statSync(yol('w/sohbet.js')).size <= 15360);
 });
 
-for (const p of ['w/sohbet.js', 'assets/chatbot.js']) {
+for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {
   test(p + ' yasak DOM/kod API’si içermez (yorumlar dahil)', () => {
     const s = oku(p);
     for (const r of YASAK) assert.ok(!r.test(s), p + ' içinde ' + r);

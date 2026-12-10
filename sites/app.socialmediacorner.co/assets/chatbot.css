@@ -284,6 +284,17 @@
 .cb-bos-k{display:grid;gap:var(--s2);justify-items:start;padding:var(--s4);border:1px dashed var(--edge);border-radius:var(--ck-r-md);color:var(--ink2);font:var(--cb-fk)}
 .cb-bos-k p{margin:0}
 .cb-yeni-niyet{justify-self:start}
+/* e-ticaret hazır paketi: sihirbaz formu + Cevaplar paneli + Kanallar platform rehberi */
+.cb-niyet-alt{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.cb-paket{display:grid;gap:var(--s2)}
+.cb-paket-alanlar{display:grid;gap:var(--s2) var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.cb-paket-sira{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4)}
+.cb-paket-sektor legend{margin-bottom:var(--s1);color:var(--ink2);font:var(--cb-fe)}
+.cb-paket-panel{display:grid;gap:var(--s3);padding:var(--s3);border:1px solid var(--edge);border-radius:var(--ck-r-md);background:var(--sunken)}
+.cb-paket-panel[hidden],.cb-paket-kap[hidden]{display:none}
+.cb-platform{display:grid;gap:var(--s1)}
+.cb-platform ol{display:grid;gap:var(--s1);margin:0;padding-left:var(--s4);color:var(--ink2);font:var(--cb-fk)}
+.cb-platform-not{color:var(--ink3);font:var(--cb-fi)}
 
 /* ---------- AI ---------- */
 .cb-ton{display:grid;gap:var(--s1)}
@@ -298,6 +309,9 @@ textarea.kutu.cb-bilgi{min-height:200px;max-height:60vh}
 .cb-gorunum{display:grid;gap:var(--s3) var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
 .cb-renk-sira{display:flex;align-items:center;gap:var(--s2)}
 .cb-renk{width:var(--cb-d);height:var(--cb-d);flex:none;padding:var(--s0);border:1px solid var(--edge);border-radius:var(--ck-r-md);background:var(--surface);cursor:pointer}
+/* genel .alan-k input kuralı (width:100%) renk kutusunu yayıp kodu dikey sarıyordu */
+.alan-k .cb-renk-sira input.cb-renk[type="color"]{width:var(--cb-d);min-height:0;padding:var(--s0)}
+.cb-renk-sira .kod{white-space:nowrap}
 .cb-renk:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-site-onizle{--cb-renk:var(--renk-cb-varsayilan);--cb-renk-yazi:var(--renk-beyaz);position:relative;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:var(--s3);min-height:220px;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-md);background:repeating-linear-gradient(180deg,var(--sunken) 0 14px,var(--surface) 14px 22px);overflow:hidden}
 .cb-site-onizle.cb-sol{align-items:flex-start}

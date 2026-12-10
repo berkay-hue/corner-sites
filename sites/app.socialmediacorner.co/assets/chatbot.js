@@ -271,7 +271,7 @@ window.smcBotBasla=function(api){
    * SİHİRBAZ (SÖZLEŞME DIŞI): 3 adım
    * ===================================================================== */
   function sihirbaz(vazgecilir){
-    var w={adim:1,ad:'',mod:'karma',sablon:'genel',bilgi:'',webAktif:true,alanlar:[]};
+    var w={adim:1,ad:'',mod:'karma',sablon:'genel',bilgi:'',webAktif:true,alanlar:[],paket:{},sektor:[]};
     var kutu=h('div',{class:'cb-sihirbaz sheet'});
     bosalt(kok);
     if(S.botlar.length===0)kok.appendChild(h('div',{class:'bos cb-bos'},
@@ -305,11 +305,18 @@ window.smcBotBasla=function(api){
         /* başlangıç şablonu her iki modda sorulur (AI modunda yedek hazır cevaplar olarak) */
         var sg=h('fieldset',{class:'secim-grup'},h('legend',{text:w.mod==='ai'?T('Yedek hazır cevaplar','Backup quick replies'):T('Başlangıç','Starting point')}));
         var ss=h('div',{class:'cb-kartlar'});
-        [{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
-         {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}].forEach(function(o){
-          ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d}));
+        var sec=[{d:'genel',ad:T('Hazır şablonla başla','Start from a template'),acik:T('Fiyatlar, Çalışma saatleri, İletişim, İade ve kargo için örnek cevaplar. Köşeli parantezli yerleri doldurursun.','Sample replies for Pricing, Opening hours, Contact, Returns & shipping. You fill in the bracketed parts.')},
+         {d:'bos',ad:T('Boş başla','Start empty'),acik:T('Cevapları kendin yazarsın.','You write the replies yourself.')}];
+        /* e-ticaret hazır sistem: AI'sız kargo/iade/ödeme cevapları, mağaza bilgileri bir kez yazılır (chatbot-paket.js) */
+        if(paketVar())sec.unshift({d:'eticaret',ad:T('E-ticaret hazır sistem','E-commerce ready system'),acik:f(T('Kargo takibi, iade, ödeme, taksit, stok gibi {n} hazır cevap ve menü. Mağaza bilgilerini bir kez yazarsın; AI gerekmez.','{n} ready replies and a menu for order tracking, returns, payment, instalments, stock and more. You enter your store details once; no AI needed.'),{n:PK().doldur(EN?'en':'tr',{},[]).niyetler.length})});
+        else if(w.sablon==='eticaret')w.sablon='genel';
+        ss.classList.add('cb-kartlar-3');
+        var pf=h('div',{class:'cb-paket-kap'});
+        sec.forEach(function(o){
+          ss.appendChild(radyoKart('cb-sih-sablon',o.d,o.ad,o.acik,w.sablon===o.d,function(){w.sablon=o.d;pf.hidden=o.d!=='eticaret'}));
         });
         sg.appendChild(ss);kutu.appendChild(sg);
+        if(paketVar()){pf.appendChild(paketForm(w.paket,w.sektor,EN?'en':'tr'));pf.hidden=w.sablon!=='eticaret';kutu.appendChild(pf)}
         if(w.mod==='ai')kutu.appendChild(h('p',{class:'ipucu',text:T('AI modunda bu cevaplar, AI kotası dolarsa yedek olarak kullanılır.','In AI mode these replies are used as a backup when your AI quota runs out.')}));
         if(w.mod!=='hazir'){
           var b=alanKutu({etiket:T('Bilgi tabanı','Knowledge base'),tur:'textarea',deger:w.bilgi,max:SN.BILGI,binlik:true,
@@ -350,7 +357,8 @@ window.smcBotBasla=function(api){
     }
     function olustur(btn){
       var geri=api.mesgul(btn,T('Oluşturuluyor…','Creating…'));
-      istek('/gen/bot','POST',{ad:w.ad.trim(),mod:w.mod,dil:EN?'en':'tr',sablon:w.sablon}).then(function(j){
+      var eti=w.sablon==='eticaret'&&paketVar();
+      istek('/gen/bot','POST',{ad:w.ad.trim(),mod:w.mod,dil:EN?'en':'tr',sablon:eti?'bos':(w.sablon==='eticaret'?'genel':w.sablon)}).then(function(j){
         if(!j.ok){geri();
           if(j.error==='invalid'){bildir(T('Bot adını kontrol et.','Check the bot name.'),'hata');w.adim=1;ciz(true);return}
           if(j.kota)S.kota=j.kota;hataBildir(j);return}
@@ -358,12 +366,13 @@ window.smcBotBasla=function(api){
         var bot=j.bot,ek={};
         if(w.mod!=='hazir'&&w.bilgi.trim())ek.ai={persona:(bot.ai&&bot.ai.persona)||'',ton:(bot.ai&&bot.ai.ton!=null)?bot.ai.ton:50,bilgi:w.bilgi};
         if(w.alanlar.length)ek.web={aktif:!!w.webAktif,alanlar:w.alanlar,gorunum:(bot.web&&bot.web.gorunum)||{renk:'#4f46e5',konum:'sag',baslik:''}};
+        if(eti){var pk=PK().doldur(EN?'en':'tr',w.paket,w.sektor);ek.karsilama=pk.karsilama;ek.niyetler=pk.niyetler;ek.menu=pk.menu}
         var son=function(b2){geri();listeGuncelle(b2);S.sekme='cevaplar';botYukleHazir(b2);
           bildir(T('Bot hazır. Önizlemeden hemen deneyebilirsin.','Your bot is ready. Try it in the preview.'),'ok')};
         if(!Object.keys(ek).length){son(bot);return}
         istek('/gen/bot/'+bot.id,'POST',Object.assign({surum:bot.surum},ek)).then(function(j2){
           if(j2.ok){son(j2.bot);return}
-          son(bot);bildir(T('Bot oluştu ama bazı ayarlar kaydedilemedi; Kanallar ve AI sekmelerinden tamamla.','The bot was created but some settings were not saved; finish them in the Channels and AI tabs.'),'uyari');
+          son(bot);bildir(eti?T('Bot oluştu ama e-ticaret cevapları kaydedilemedi; Hazır cevaplar bölümünden "Hazır paket ekle" ile tekrar ekle.','The bot was created but the e-commerce replies were not saved; add them again with "Add ready-made pack" under Quick replies.'):T('Bot oluştu ama bazı ayarlar kaydedilemedi; Kanallar ve AI sekmelerinden tamamla.','The bot was created but some settings were not saved; finish them in the Channels and AI tabs.'),'uyari');
         });
       });
     }
@@ -411,6 +420,39 @@ window.smcBotBasla=function(api){
     var inp=h('input',{type:'radio',name:ad,id:id,value:deger,checked:secili,'aria-describedby':acik?id+'-a':null});
     inp.addEventListener('change',function(){if(inp.checked)fn(deger)});
     return h('div',{class:'cb-radyo-kart'},inp,h('label',{'for':id},h('strong',{text:baslik}),acik?h('span',{id:id+'-a',text:acik}):null));
+  }
+  /* ---- E-ticaret hazır paketi (assets/chatbot-paket.js; AI'sız, istemcide doldurulur) ---- */
+  function PK(){return window.SMC_CB_PAKET}
+  function paketVar(){var p=PK();return !!(p&&typeof p.doldur==='function'&&typeof p.alanlar==='function')}
+  function paketSektorler(dil){
+    var x=PK().sektorler?PK().sektorler(dil):null;if(!x)return [];
+    if(Array.isArray(x))return x.map(function(o){return typeof o==='string'?{k:o,ad:o}:{k:o.k||o.a||o.id,ad:o.ad||o.etiket||o.k}}).filter(function(o){return o.k});
+    return Object.keys(x).map(function(k){var v=x[k];return {k:k,ad:(v&&v.ad)||k}});
+  }
+  /* deger: {alan:değer} (yerinde güncellenir), sektor: seçili sektör anahtarları dizisi (yerinde güncellenir) */
+  function paketForm(deger,sektor,dil){
+    var kap=h('div',{class:'cb-paket'});
+    var bid=yid('pk');
+    kap.appendChild(h('h3',{class:'cb-alt-baslik',id:bid,text:T('Mağaza bilgileri','Store details')}));
+    kap.appendChild(h('p',{class:'ipucu',text:T('Bir kez yaz, tüm cevaplara yerleşsin. Boş bıraktığın yerler "[buraya yaz]" olarak kalır; sonra Hazır cevaplar listesinden düzenlersin.','Enter once and it fills every reply. Anything left blank stays as "[write here]" so you can edit it later in Quick replies.')}));
+    var g=h('div',{class:'cb-paket-alanlar',role:'group','aria-labelledby':bid});
+    PK().alanlar(dil).forEach(function(a){
+      g.appendChild(alanKutu({etiket:a.etiket,deger:deger[a.a]||'',max:a.max,yer:a.yer,tip:a.tur==='url'?'url':null,
+        ipucu:a.ipucu||null,giris:function(v){deger[a.a]=v}}).kok);
+    });
+    kap.appendChild(g);
+    var sk=paketSektorler(dil);
+    if(sk.length){
+      var fs=h('fieldset',{class:'secim-grup cb-paket-sektor'},h('legend',{text:T('Sektöre özel cevaplar (isteğe bağlı)','Industry replies (optional)')}));
+      var sr=h('div',{class:'cb-paket-sira'});
+      sk.forEach(function(o){
+        sr.appendChild(anahtar(o.ad,sektor.indexOf(o.k)>=0,function(acik){
+          var i=sektor.indexOf(o.k);if(acik&&i<0)sektor.push(o.k);else if(!acik&&i>=0)sektor.splice(i,1);
+        },{kucuk:true}));
+      });
+      fs.appendChild(sr);kap.appendChild(fs);
+    }
+    return kap;
   }
   function segment(ad,etiket,secenekler,secili,fn,o){
     o=o||{};
@@ -1021,9 +1063,51 @@ window.smcBotBasla=function(api){
     R.yeniNiyet=dugme('btn-cizgi cb-yeni-niyet',T('Yeni cevap ekle','Add a reply'),function(){niyetEkle()},{ik:'arti'});
     kaydetAlan('niyetler',R.yeniNiyet,hataN);
     R.niyetDolu=h('p',{class:'ipucu cb-neden',id:yid('ndolu'),hidden:true,text:doluMetin(SN.NIYET)});
-    nk.appendChild(R.yeniNiyet);nk.appendChild(R.niyetDolu);nk.appendChild(hataN);
+    var alt=h('div',{class:'cb-niyet-alt'},R.yeniNiyet);
+    if(paketVar()){
+      var pd=(S.pd&&S.pd.id===S.bot.id)?S.pd:(S.pd={id:S.bot.id,deger:{},sektor:[]});
+      R.paketPanel=h('div',{class:'cb-paket-panel',id:yid('pp'),hidden:true});
+      R.paketDugme=dugme('btn-cizgi cb-paket-ac',T('E-ticaret hazır paket ekle','Add e-commerce pack'),function(){paketPanelAc(!R.paketPanel.hidden?false:true)},{ik:'indir'});
+      R.paketDugme.setAttribute('aria-expanded','false');R.paketDugme.setAttribute('aria-controls',R.paketPanel.id);
+      alt.appendChild(R.paketDugme);
+      R.paketPanel.appendChild(paketForm(pd.deger,pd.sektor,S.tas.dil==='en'?'en':'tr'));
+      R.paketPanel.appendChild(h('p',{class:'ipucu',text:T('Kargo takibi, iade, ödeme, taksit gibi cevaplar listene eklenir. Aynı cevap zaten varsa atlanır; içinde hâlâ [buraya yaz] gibi bir yer tutucu olan şablon cevabıysa paketinkiyle değişir. Menü ve karşılama mesajı boşsa doldurulur.','Replies for order tracking, returns, payment, instalments and more are added to your list. Existing ones are skipped, unless they still contain a placeholder like [write here], in which case the pack replaces them; the menu and welcome message are filled only if empty.')}));
+      R.paketPanel.appendChild(h('div',{class:'cb-kod-alt'},
+        dugme('btn-ana',T('Paketi ekle','Add pack'),function(){paketEkle(pd.deger,pd.sektor)},{ik:'tamam'}),
+        dugme('btn-cizgi',T('Vazgeç','Cancel'),function(){paketPanelAc(false);R.paketDugme.focus()})));
+    }
+    nk.appendChild(alt);
+    if(R.paketPanel)nk.appendChild(R.paketPanel);
+    nk.appendChild(R.niyetDolu);nk.appendChild(hataN);
     p.appendChild(nk);
     niyetListeCiz();
+  }
+  function paketPanelAc(ac){
+    if(!R.paketPanel)return;
+    R.paketPanel.hidden=!ac;R.paketDugme.setAttribute('aria-expanded',ac?'true':'false');
+    if(ac){var x=R.paketPanel.querySelector('input,textarea');R.paketPanel.scrollIntoView({block:'nearest'});if(x)x.focus()}
+  }
+  /* Paket cevaplarını mevcut bota ekler (sıra: doldurulmuş niyetler, paket, yer tutuculu şablon artıkları): aynı k varsa atlar ya da yer tutuculuysa değiştirir, SN.NIYET sınırına uyar, kalmayan niyetlere giden n: butonlarını düşürür */
+  function paketEkle(deger,sektor){
+    var pk=PK().doldur(S.tas.dil==='en'?'en':'tr',deger,sektor);
+    var l=S.tas.niyetler||(S.tas.niyetler=[]);
+    var sn=PK().birlestir(l,pk.niyetler,SN.NIYET),eklenen=sn.eklenen,degisen=sn.degisen,atlanan=sn.atlanan;
+    var var_={};l.forEach(function(n){var_[n.k]=1});
+    function gecerli(b){return b.hedef.indexOf('n:')!==0||var_[b.hedef.slice(2)]}
+    eklenen.concat(degisen).forEach(function(n){n.butonlar=(n.butonlar||[]).filter(gecerli)});
+    var menuDoldu=false,karsDoldu=false;
+    if(!(S.tas.menu||[]).length&&pk.menu.length){S.tas.menu=pk.menu.filter(gecerli).slice(0,SN.MENU);menuDoldu=!!S.tas.menu.length}
+    if(!(S.tas.karsilama||'').trim()&&pk.karsilama){S.tas.karsilama=pk.karsilama.slice(0,SN.KARSILAMA);karsDoldu=true}
+    if(!eklenen.length&&!degisen.length&&!menuDoldu&&!karsDoldu){
+      bildir(l.length>=SN.NIYET?f(T('Liste dolu: en çok {n} hazır cevap olabilir.','The list is full: up to {n} quick replies.'),{n:SN.NIYET}):T('Paketteki cevapların hepsi zaten listede.','Every reply in the pack is already in your list.'),'uyari');return;
+    }
+    degisti();
+    sekmeCiz();
+    var msj=f(T('{e} hazır cevap eklendi','{e} quick replies added'),{e:eklenen.length})+(degisen.length?f(T(', doldurulmamış {d} cevap paketinkiyle değişti',', {d} unfilled replies replaced by the pack'),{d:degisen.length}):'')+(atlanan?f(T(', {a} tanesi zaten vardı ya da sınır doldu',', {a} skipped (already there or list full)'),{a:atlanan}):'')+(menuDoldu?T('; menü kuruldu','; menu set up'):'')+'.';
+    bildir(msj+' '+T('Köşeli parantezli yerleri kontrol et.','Check any bracketed placeholders.'),'ok');
+    var yeniK=eklenen.concat(degisen),ilkN=l.filter(function(n){return yeniK.indexOf(n)>=0})[0];
+    var ilk=ilkN&&d.querySelector('.cb-niyet-liste [data-k="'+css(ilkN.k)+'"] .cb-niyet-ac');
+    (ilk||R.yeniNiyet||d.body).focus();
   }
   function karsilamaOnizle(){
     if(!R.karsOn)return;bosalt(R.karsOn);
@@ -1276,6 +1360,28 @@ window.smcBotBasla=function(api){
     k.appendChild(h('details',{class:'cb-csp'},h('summary',{text:T('Sitende CSP (içerik güvenlik politikası) varsa','If your site uses a Content Security Policy')}),
       h('p',{class:'ipucu',text:T('Şu kaynakları izinli listeye ekle:','Allow these sources:')}),
       h('pre',{class:'cb-kod cb-kod-k',tabindex:'0'},h('code',{text:'script-src https://app.socialmediacorner.co; connect-src https://corner-forms.berkay-999.workers.dev'}))));
+    /* hızlı entegrasyon: mağaza altyapısına göre adım adım kurulum (veri: chatbot-paket.js platformlar) */
+    var pl=paketVar()&&typeof PK().platformlar==='function'?PK().platformlar(EN?'en':'tr'):[];
+    if(pl&&pl.length){
+      k.appendChild(h('h3',{class:'cb-alt-baslik',text:T('Mağaza altyapına göre kurulum','Setup by store platform')}));
+      k.appendChild(h('p',{class:'ipucu',text:T('Altyapını aç, adımları sırayla izle. Yapıştıracağın kodu her bölümdeki düğmeyle kopyala.','Open your platform and follow the steps in order. Copy the code to paste with the button in each section.')}));
+      pl.forEach(function(x){
+        /* GTM: kod sayfada da görünsün; pano erişimi yoksa bu kutu seçilir */
+        var gtmPre=x.kod==='gtm'?h('pre',{class:'cb-kod cb-kod-k',tabindex:'0','aria-label':T('GTM kodu','GTM code')},h('code')):null;
+        if(gtmPre){R.gtm=gtmPre;kodYaz()}
+        var kp=dugme('btn-cizgi btn-kucuk',x.kod==='gtm'?T('GTM kodunu kopyala','Copy GTM code'):T('Kodu kopyala','Copy code'),function(b){
+          var an=anahtarVar();if(!an)return;
+          /* GTM Özel HTML, <script> üzerindeki data-* özniteliklerini siler: betik createElement + setAttribute ile eklenir */
+          var metin=R.kod.textContent,hedef=pre;
+          if(gtmPre){metin=gtmKod(an);gtmPre.firstChild.textContent=metin;hedef=gtmPre}
+          var tamam=function(){var g=api.mesgul(b,T('Kopyalandı','Copied'));setTimeout(g,1500);canliDuyur(T('Kod kopyalandı','Code copied'))};
+          if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(metin).then(tamam,function(){secMetin(hedef)});else secMetin(hedef);
+        },{ik:'kopya'});
+        var ol=h('ol');(x.adimlar||[]).forEach(function(t){ol.appendChild(h('li',{text:t}))});
+        k.appendChild(h('details',{class:'cb-csp cb-platform'},h('summary',{text:x.ad}),ol,
+          x.not?h('p',{class:'cb-platform-not',text:x.not}):null,gtmPre,h('div',{class:'cb-kod-alt'},kp)));
+      });
+    }
     p.appendChild(k);
 
     /* Instagram */
@@ -1287,12 +1393,16 @@ window.smcBotBasla=function(api){
     ig.appendChild(h('p',{class:'ipucu',text:T('Bağlantı butonları Instagram\'da görünmez.','Link buttons are not shown on Instagram.')}));
     p.appendChild(ig);
   }
+  function gtmKod(a){ /* a: anahtarVar() — yalnız [A-Za-z0-9_-] */
+    return '<script>(function(){var s=document.createElement(\'script\');s.src=\'https://app.socialmediacorner.co/w/sohbet.js?v=1\';s.async=true;s.setAttribute(\'data-bot\',\''+a+'\');document.head.appendChild(s);})();</script>';
+  }
   function secMetin(el){try{var r=d.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r);
     bildir(T('Kod seçildi; kopyalamak için Ctrl+C (Mac\'te ⌘C).','Code selected; press Ctrl+C (⌘C on Mac) to copy.'),'bilgi')}catch(e){}}
   function kodYaz(){
     if(!R.kod)return;
     var a=(S.tas.web&&S.tas.web.anahtar)||'wk_…';
     R.kod.textContent='<!-- Social Media Corner sohbet -->\n<script src="https://app.socialmediacorner.co/w/sohbet.js?v=1" data-bot="'+a+'" async></script>';
+    if(R.gtm)R.gtm.firstChild.textContent=gtmKod(a);
   }
   function anahtarVar(){
     var a=S.tas.web&&S.tas.web.anahtar;
