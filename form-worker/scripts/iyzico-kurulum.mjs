@@ -3,8 +3,13 @@
 // 1) Fiyat sayfalarındaki (fiyatlar.html, en/pricing.html) tutarları aşağıdaki sabitlerle karşılaştırır; uyuşmazsa durur.
 // 2) iyzico'da "Social Media Corner Stüdyo" ürününü (ya da yapıştırılan ürün ref'ini) ve fiyat planlarını oluşturur:
 //    TRY basic/pro × aylık/yıllık (KDV dahil); --usd ile *_usd planları; --test ile 1 TL'lik test_aylik_try (yalnız yönetici).
-// 3) IYZICO_API_KEY / IYZICO_SECRET / IYZICO_MERCHANT_ID / IYZICO_PLANLAR secret'larını corner-forms worker'ına
-//    `npx wrangler secret put` ile stdin'den yazar (değerler ekrana basılmaz). Ödeme yine ODEME_ENABLED = "1" olana kadar kapalı.
+//    Ürün ref'i yapıştırılırsa o ürünün mevcut planları okunur; aynı ad + para + tutar + dönemli plan varsa yeniden
+//    kullanılır, yalnız eksikler oluşturulur (yarıda kalan çalıştırma tekrarlanınca kopya plan açılmaz).
+// 3) Tek secret IYZICO = {"k","s","m","planlar"} JSON'unu corner-forms worker'ına `npx wrangler secret put` ile stdin'den
+//    yazar (değerler ekrana basılmaz; Workers Free secret + var toplamı 64 ile sınırlı, bu yüzden 4 ayrı secret değil).
+//    Ödeme yine ODEME_ENABLED = "1" olana kadar kapalı.
+//    ÖNCE corner-forms deploy edilmiş olmalı: secret put son deploy'un değişkenlerini kopyalar; 64'ü aşan eski sürüme
+//    yazılırsa "yazılamadı" hatası alınır (plan kodları ekranda kalır, ürün ref'iyle tekrar çalıştırınca kopya açılmaz).
 // Anahtar "sandbox-" ile başlıyorsa sandbox API'si kullanılır (worker da sandbox anahtarıyla yalnız ?test=1 akışını açar).
 import { createHmac, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -93,20 +98,77 @@ function sor(soru, gizli = false) {
   });
 }
 
-// IYZWSv2: imza = HMAC-SHA256(secret, randomKey + yol (query string hariç) + gövde); worker'daki iyzImza ile aynı
+// IYZWSv2: imza = HMAC-SHA256(secret, randomKey + yol (query string hariç) + gövde); worker'daki iyzImza ile aynı.
+// body verilmezse GET (gövde yok, imzada boş dize).
 async function iyz(c, yol, body) {
   const rnd = `${Date.now()}${randomBytes(6).toString("hex")}`;
-  const b = JSON.stringify(body);
+  const get = body === undefined;
+  const b = get ? "" : JSON.stringify(body);
   const sig = createHmac("sha256", c.s).update(rnd + yol.split("?")[0] + b).digest("hex");
   const auth = "IYZWSv2 " + Buffer.from(`apiKey:${c.k}&randomKey:${rnd}&signature:${sig}`).toString("base64");
   const r = await fetch(c.base + yol, {
-    method: "POST",
-    headers: { authorization: auth, "x-iyzi-rnd": rnd, "content-type": "application/json", accept: "application/json" },
-    body: b,
+    method: get ? "GET" : "POST",
+    headers: { authorization: auth, "x-iyzi-rnd": rnd, ...(get ? {} : { "content-type": "application/json" }), accept: "application/json" },
+    ...(get ? {} : { body: b }),
   });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j || j.status !== "success") throw new Error(`iyzico ${yol} → ${r.status} ${j?.errorCode || ""} ${j?.errorMessage || ""}`.trim());
   return j.data || j;
+}
+
+// Kurulacak planlar (sıra = oluşturma sırası). Ad + para + tutar + dönem, mevcut planla eşleştirmenin anahtarı.
+export function istenenPlanlar(paralar, test) {
+  const out = [];
+  for (const para of paralar) for (const plan of ["basic", "pro"]) for (const donem of ["aylik", "yillik"]) {
+    const fiyat = PLAN_FIYAT[para][plan][donem];
+    out.push({
+      anahtar: `${plan}_${donem}_${para.toLowerCase()}`,
+      name: `${PLAN_AD[plan]} ${donem === "aylik" ? "Aylık" : "Yıllık"}${para === "USD" ? " (USD)" : ""}`,
+      price: fiyat, currencyCode: para, paymentInterval: donem === "aylik" ? "MONTHLY" : "YEARLY",
+      etiket: `${PLAN_AD[plan]} ${donem}: ${para === "USD" ? `$${fiyat}` : `${fiyat.toLocaleString("tr-TR")} TL`} (KDV dahil)`,
+    });
+  }
+  if (test) out.push({
+    anahtar: "test_aylik_try", name: "Test Aylık", price: 1, currencyCode: "TRY", paymentInterval: "MONTHLY", test: true,
+    etiket: "Test aylık: 1 TL (yalnız yönetici, localStorage smc_odeme_test=1)",
+  });
+  return out;
+}
+
+// Ürünün mevcut planları içinde istenenle aynı ad + para + tutar + dönem (aralık 1) olanlar
+export function mevcutPlanlar(mevcut, ist) {
+  return (Array.isArray(mevcut) ? mevcut : []).filter(p => p && typeof p.referenceCode === "string" && p.referenceCode
+    && p.name === ist.name && p.currencyCode === ist.currencyCode && Number(p.price) === ist.price
+    && p.paymentInterval === ist.paymentInterval && Number(p.paymentIntervalCount ?? 1) === 1);
+}
+
+// Worker'ın okuduğu tek secret (odeme.js iyzCfg)
+export function iyzicoSecret(k, s, m, planlar) {
+  return JSON.stringify({ k, s, m, planlar });
+}
+
+// Ürünün mevcut fiyat planları: önce plan listesi (sayfalı), olmazsa ürün ayrıntısındaki pricingPlans.
+// İkisi de okunamazsa hata: kör oluşturmak kopya plan açabilir.
+async function urunPlanlari(c, urunRef) {
+  const ref = encodeURIComponent(urunRef);
+  let ilkHata;
+  try {
+    const tum = [];
+    for (let sayfa = 1; sayfa <= 20; sayfa++) {
+      const d = await iyz(c, `/v2/subscription/products/${ref}/pricing-plans?page=${sayfa}&count=100`);
+      if (!Array.isArray(d?.items)) throw new Error("plan listesi beklenen biçimde değil (items yok)");
+      tum.push(...d.items);
+      if (!d.items.length || !(Number(d.pageCount) > sayfa)) return tum;
+    }
+    throw new Error("plan listesi 20 sayfadan uzun, eksik okumamak için durduruldu");
+  } catch (e) { ilkHata = e; }
+  try {
+    const u = await iyz(c, `/v2/subscription/products/${ref}`);
+    if (Array.isArray(u?.pricingPlans)) return u.pricingPlans;
+    throw new Error("ürün ayrıntısında pricingPlans yok");
+  } catch (e) {
+    throw new Error(`ürünün mevcut planları okunamadı, kopya plan açmamak için durduruldu (${ilkHata.message} / ${e.message})`);
+  }
 }
 
 function secretYaz(ad, deger) {
@@ -143,7 +205,11 @@ async function main() {
   }
 
   let urunRef = await sor("Daha önce oluşturulmuş ürün referans kodu varsa yapıştır (yoksa Enter): ");
-  if (!urunRef) {
+  let mevcut = [];
+  if (urunRef) {
+    mevcut = await urunPlanlari(c, urunRef);
+    console.log(`  ✓ Ürün bulundu, mevcut plan sayısı: ${mevcut.length}`);
+  } else {
     const u = await iyz(c, "/v2/subscription/products", {
       locale: "tr", conversationId: `smc-urun-${Date.now()}`, name: URUN_AD, description: "app.socialmediacorner.co abonelik",
     });
@@ -152,32 +218,34 @@ async function main() {
   }
 
   const eslesme = {};
-  const planYap = async (anahtar, name, price, currencyCode, donem) => {
+  const planYap = async ist => {
+    const var_ = mevcutPlanlar(mevcut, ist);
+    if (var_.length) {
+      eslesme[ist.anahtar] = var_[0].referenceCode;
+      console.log(`  ✓ ${ist.etiket} — mevcut plan kullanıldı${var_.length > 1 ? ` (aynı ${var_.length} plan var, ilki seçildi)` : ""}`);
+      return;
+    }
     const p = await iyz(c, `/v2/subscription/products/${encodeURIComponent(urunRef)}/pricing-plans`, {
-      locale: "tr", conversationId: `smc-plan-${anahtar}-${Date.now()}`, name, price, currencyCode,
-      paymentInterval: donem === "aylik" ? "MONTHLY" : "YEARLY", paymentIntervalCount: 1, planPaymentType: "RECURRING",
+      locale: "tr", conversationId: `smc-plan-${ist.anahtar}-${Date.now()}`, name: ist.name, price: ist.price,
+      currencyCode: ist.currencyCode, paymentInterval: ist.paymentInterval, paymentIntervalCount: 1, planPaymentType: "RECURRING",
     });
-    eslesme[anahtar] = p.referenceCode;
+    if (!p?.referenceCode) throw new Error(`${ist.name}: iyzico plan kodu dönmedi`);
+    eslesme[ist.anahtar] = p.referenceCode;
+    console.log(`  ✓ ${ist.etiket} — oluşturuldu`);
   };
-  for (const para of paralar) for (const plan of ["basic", "pro"]) for (const donem of ["aylik", "yillik"]) {
-    const fiyat = PLAN_FIYAT[para][plan][donem];
-    await planYap(`${plan}_${donem}_${para.toLowerCase()}`, `${PLAN_AD[plan]} ${donem === "aylik" ? "Aylık" : "Yıllık"}${para === "USD" ? " (USD)" : ""}`, fiyat, para, donem);
-    console.log(`  ✓ ${PLAN_AD[plan]} ${donem}: ${para === "USD" ? `$${fiyat}` : `${fiyat.toLocaleString("tr-TR")} TL`} (KDV dahil)`);
-  }
-  if (test) {
-    try {
-      await planYap("test_aylik_try", "Test Aylık", 1, "TRY", "aylik");
-      console.log("  ✓ Test aylık: 1 TL (yalnız yönetici, localStorage smc_odeme_test=1)");
-    } catch (e) { console.log(`  ! Test planı oluşturulamadı, onsuz devam ediliyor: ${e.message}`); }
+  for (const ist of istenenPlanlar(paralar, test)) {
+    if (!ist.test) { await planYap(ist); continue; }
+    try { await planYap(ist); } catch (e) { console.log(`  ! Test planı hazırlanamadı, onsuz devam ediliyor: ${e.message}`); }
   }
 
-  console.log("\nCloudflare secret'ları yazılıyor (corner-forms)…");
-  secretYaz("IYZICO_API_KEY", k);
-  secretYaz("IYZICO_SECRET", s);
-  secretYaz("IYZICO_MERCHANT_ID", m);
-  secretYaz("IYZICO_PLANLAR", JSON.stringify(eslesme));
-  console.log("\nBitti. Sırada: 0031 göçü (--remote), iyzico panelinde webhook adresi https://api.socialmediacorner.co/odeme/webhook,");
-  console.log("sandbox denemesi, sonra wrangler.toml ODEME_ENABLED = \"1\" + deploy. Ardından Claude'a 'iyzico kuruldu' yaz.");
+  // Plan kodları gizli değil: secret yazımı yarıda kalırsa elde kalsın
+  console.log(`\nÜrün: ${urunRef}`);
+  for (const [a, r] of Object.entries(eslesme)) console.log(`  ${a}: ${r}`);
+
+  console.log("\nCloudflare secret'ı yazılıyor (corner-forms)…");
+  secretYaz("IYZICO", iyzicoSecret(k, s, m, eslesme));
+  console.log("\nBitti. Sırada: iyzico panelinde abonelik bildirim adresi https://api.socialmediacorner.co/odeme/webhook,");
+  console.log("sonra Claude'a 'girildi' yaz (ODEME_ENABLED = \"1\" + deploy + 1 TL'lik yönetici denemesi).");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

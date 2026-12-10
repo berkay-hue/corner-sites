@@ -174,7 +174,7 @@ async function route(req, env, ctx) {
   // brandcorner.co platformu: üyelik ve panel
   if (/^\/(auth|app)\//.test(url.pathname)) return platform(req, url, env, origin, deliver, ctx);
   // app.socialmediacorner.co iyzico aboneliği (odeme modülü): /odeme/durum, /odeme/sayfa (form POST), /odeme/iptal.
-  // ODEME_ENABLED + 4 IYZICO_* secret yoksa 503 odeme_kapali (iptal yalnız anahtarlara bakar).
+  // ODEME_ENABLED + IYZICO secret (ya da eski 4 IYZICO_*) yoksa 503 odeme_kapali (iptal yalnız anahtarlara bakar).
   if (url.pathname.startsWith("/odeme/")) return odeme(req, url, env, origin, ctx);
   if (url.pathname !== "/submit" || req.method !== "POST") return json({ ok: false }, 404, origin);
   if (!origin) return json({ ok: false, error: "origin" }, 403, null);
