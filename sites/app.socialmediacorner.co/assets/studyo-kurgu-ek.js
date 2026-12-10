@@ -68,9 +68,12 @@ function markaKur(){
   sat.appendChild(metinAlani('ad',T('Marka adı','Brand name'),ctx.st.t.ad,60,T('Örn. Ayşe Seramik','e.g. Ayse Ceramics'),function(v){ctx.st.t.ad=v}));
   sat.appendChild(metinAlani('kulp',T('Hesap adı','Handle'),ctx.st.t.kulp,40,'@markan',function(v){ctx.st.t.kulp=v}));
   ic.appendChild(sat);
-  ic.appendChild(yukleAlani('logo',T('Logo','Logo'),T('Logo yükle','Upload logo'),T('Köşede küçük görünür. Şeffaf PNG en iyisi.','Shown small in the corner. A transparent PNG works best.')));
-  ic.appendChild(yukleAlani('arka',T('Arka plan fotoğrafı','Background photo'),T('Fotoğraf yükle','Upload photo'),T('Metin okunsun diye üstüne koyu bir katman eklenir.','A dark layer is added on top so the text stays readable.')));
-  ic.appendChild(el('p','ipucu',T('PNG, JPG ya da WebP, en fazla 5 MB. Dosyalar yalnız bu tarayıcıda kalır, sunucuya gönderilmez.','PNG, JPG or WebP, up to 5 MB. Files stay in this browser and are never uploaded.')));
+  /* 10.12 sadeleştirme: iki yükleme yan yana, üç ipucu satırı yerine tek ortak ipucu (iki dosya girişi de onu okur) */
+  var iid='kr-'+MOD+'-yukle-ipucu',yk=el('div','kr-iki kr-yukle-iki');
+  yk.appendChild(yukleAlani('logo',T('Logo','Logo'),T('Logo yükle','Upload logo'),iid));
+  yk.appendChild(yukleAlani('arka',T('Arka plan fotoğrafı','Background photo'),T('Fotoğraf yükle','Upload photo'),iid));
+  ic.appendChild(yk);
+  var ip=el('p','ipucu',T('Logo köşede küçük görünür; fotoğrafın üstüne okunurluk için koyu katman eklenir. PNG, JPG ya da WebP, en fazla 5 MB; dosyalar yalnız bu tarayıcıda kalır.','The logo shows small in the corner; a dark layer keeps text readable on the photo. PNG, JPG or WebP, up to 5 MB; files stay in this browser.'));ip.id=iid;ic.appendChild(ip);
   return ic;
 }
 function metinAlani(ad,etiket,deger,max,ph,yaz){
@@ -80,8 +83,8 @@ function metinAlani(ad,etiket,deger,max,ph,yaz){
   var tz=0;i.addEventListener('input',function(){yaz(i.value.slice(0,max));clearTimeout(tz);tz=setTimeout(function(){guncelle({tercih:true})},120)});
   k.appendChild(i);return k;
 }
-function yukleAlani(tur,baslik,dugmeM,ipucuM){
-  var k=el('div','kr-yukle'),id='kr-'+MOD+'-'+tur+'-dosya',hid=id+'-hata',iid=id+'-ipucu';
+function yukleAlani(tur,baslik,dugmeM,iid){
+  var k=el('div','kr-yukle'),id='kr-'+MOD+'-'+tur+'-dosya',hid=id+'-hata';
   k.appendChild(el('p','st-etiket kr-yukle-ad',baslik));
   var sat=el('div','kr-yukle-sat');
   var i=el('input','sr');i.type='file';i.id=id;i.accept='image/png,image/jpeg,image/webp';i.setAttribute('aria-describedby',iid+' '+hid);
@@ -91,7 +94,6 @@ function yukleAlani(tur,baslik,dugmeM,ipucuM){
   var fad=el('span','kr-yukle-dosya');on.appendChild(fad);
   var kal=dugme('btn-hafif btn-kucuk','kapat',T('Kaldır','Remove'),T(baslik+' kaldır','Remove '+baslik.toLocaleLowerCase('en-US')));on.appendChild(kal);
   sat.appendChild(i);sat.appendChild(l);sat.appendChild(on);k.appendChild(sat);
-  var ip=el('p','ipucu',ipucuM);ip.id=iid;k.appendChild(ip);
   var h=el('p','alan-hata');h.id=hid;h.setAttribute('role','alert');k.appendChild(h);
   function hata(m){h.textContent=m||'';if(m)i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid')}
   function yaz(){
