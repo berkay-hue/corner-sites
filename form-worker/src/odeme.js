@@ -1,8 +1,9 @@
 // app.socialmediacorner.co iyzico aboneliği (faz 1; 0031_abonelik göçü). Referans: Sales Corner #690 iyzico kodu, D1'e uyarlandı.
-// Açılış: wrangler.toml ODEME_ENABLED = "1" + 4 secret (scripts/iyzico-kurulum.mjs yazar):
-//   IYZICO_API_KEY, IYZICO_SECRET, IYZICO_MERCHANT_ID, IYZICO_PLANLAR (JSON: iyzico fiyat planı ref'leri;
-//   anahtarlar basic_aylik_try, basic_yillik_try, pro_aylik_try, pro_yillik_try zorunlu; *_usd dördü birlikte isteğe bağlı;
-//   test_aylik_try isteğe bağlı 1 TL'lik yönetici test planı).
+// Açılış: wrangler.toml ODEME_ENABLED = "1" + tek secret IYZICO (scripts/iyzico-kurulum.mjs yazar; Workers Free'de
+//   secret + var toplamı en çok 64, 4 ayrı secret sığmadı): JSON {k: API anahtarı, s: güvenlik anahtarı, m: üye işyeri no,
+//   planlar: iyzico fiyat planı ref'leri; anahtarlar basic_aylik_try, basic_yillik_try, pro_aylik_try, pro_yillik_try zorunlu;
+//   *_usd dördü birlikte isteğe bağlı; test_aylik_try isteğe bağlı 1 TL'lik yönetici test planı}. IYZICO yoksa eski 4 ayrı
+//   secret okunur: IYZICO_API_KEY, IYZICO_SECRET, IYZICO_MERCHANT_ID, IYZICO_PLANLAR (aynı planlar JSON'u).
 // Biri eksikse ödeme kapalı: /odeme/durum ve /odeme/sayfa 503 odeme_kapali. Bayrak yalnız YENİ satın almayı açar/kapatır; açılmış
 // aboneliklerin dönüşü (donus), webhook'u, iptali, hesap silmede iptal ve saatlik cron anahtarlar takılı oldukça bayraktan bağımsız
 // çalışır (bayrak kapatılınca ödeyen müşteri yarıda kalmasın). Anahtar "sandbox-" ile başlıyorsa sandbox adresi; o zaman
@@ -33,9 +34,17 @@ const str = (v, n) => String(v ?? "").trim().slice(0, n);
 // bayraksiz: ODEME_ENABLED'a bakmadan anahtarlar (dönüş, webhook, iptal, cron, hesap silme). Eksik/bozuk → null.
 export function iyzCfg(env, { bayraksiz = false } = {}) {
   if (!bayraksiz && env?.ODEME_ENABLED !== "1") return null;
-  const k = env?.IYZICO_API_KEY, s = env?.IYZICO_SECRET, m = env?.IYZICO_MERCHANT_ID;
-  if (!k || !s || !m || !env.IYZICO_PLANLAR) return null;
-  let p = env.IYZICO_PLANLAR;
+  let k, s, m, p;
+  if (env?.IYZICO) {
+    // Tek secret (JSON). Varsa yalnız o okunur; bozuksa ödeme kapalı (eski 4 secret'a düşmez).
+    let j = env.IYZICO;
+    if (typeof j === "string") { try { j = JSON.parse(j); } catch { return null; } }
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    ({ k, s, m, planlar: p } = j);
+  } else {
+    ({ IYZICO_API_KEY: k, IYZICO_SECRET: s, IYZICO_MERCHANT_ID: m, IYZICO_PLANLAR: p } = env || {});
+  }
+  if (!k || !s || !m || !p) return null;
   if (typeof p === "string") { try { p = JSON.parse(p); } catch { return null; } }
   if (!p || typeof p !== "object" || Array.isArray(p)) return null;
   const planlar = {}, para = [];

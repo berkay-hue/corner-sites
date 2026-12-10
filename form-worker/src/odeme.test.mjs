@@ -19,6 +19,7 @@ registerHooks({
 
 const { odeme, odemeCron, iyzCfg, planBul, iyzImza, webhookImza, iyzEsit, aboneOzet, faturaOku, ayEkle } = await import("./odeme.js");
 const worker = (await import("./index.js")).default;
+const { iyzicoSecret } = await import("../scripts/iyzico-kurulum.mjs");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const MIG = readdirSync(new URL("../migrations/", import.meta.url)).filter(f => f.endsWith(".sql")).sort();
@@ -150,6 +151,22 @@ test("planBul: ref → plan/dönem/para; test planı basic/aylik/try test:true; 
   assert.equal(iyzCfg({ ...IYZ, IYZICO_SECRET: "" }), null);
   assert.equal(iyzCfg({ ...IYZ, IYZICO_API_KEY: "sandbox-x" }).base, "https://sandbox-api.iyzipay.com");
   assert.equal(c.base, "https://api.iyzipay.com");
+  // 10.12 tek secret IYZICO (Workers Free 64 değişken sınırı): JSON {k,s,m,planlar}; varsa eski 4 secret'tan önce gelir
+  const TEK = { ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "canli-anahtar", s: "gizli-deger", m: "123456", planlar: PLANLAR }) };
+  const t1 = iyzCfg(TEK);
+  assert.deepEqual([t1.k, t1.s, t1.m, t1.para, t1.test, t1.sandbox], ["canli-anahtar", "gizli-deger", "123456", ["try", "usd"], "ref-test", false]);
+  assert.deepEqual(planBul(t1, "ref-pa-try"), { plan: "pro", donem: "aylik", para: "try" });
+  assert.equal(iyzCfg({ ...IYZ, IYZICO: TEK.IYZICO }).k, "canli-anahtar");
+  assert.equal(iyzCfg({ ...IYZ, IYZICO: JSON.stringify({ k: "yeni", s: "y", m: "9", planlar: PLANLAR }) }).k, "yeni");
+  // planlar string JSON da olur; bozuk/eksik tek secret → kapalı, eski 4 secret'a düşmez
+  assert.ok(iyzCfg({ ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "a", s: "b", m: "1", planlar: JSON.stringify(PLANLAR) }) }));
+  assert.equal(iyzCfg({ ...IYZ, IYZICO: "{bozuk" }), null);
+  assert.equal(iyzCfg({ ...IYZ, IYZICO: "[]" }), null);
+  assert.equal(iyzCfg({ ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "a", m: "1", planlar: PLANLAR }) }), null);
+  assert.equal(iyzCfg({ ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "a", s: "b", m: "1" }) }), null);
+  assert.equal(iyzCfg({ ODEME_ENABLED: "0", IYZICO: TEK.IYZICO }), null);
+  assert.ok(iyzCfg({ ODEME_ENABLED: "0", IYZICO: TEK.IYZICO }, { bayraksiz: true }));
+  assert.equal(iyzCfg({ ODEME_ENABLED: "1", IYZICO: JSON.stringify({ k: "sandbox-x", s: "b", m: "1", planlar: PLANLAR }) }).base, "https://sandbox-api.iyzipay.com");
 });
 
 test("bayrak kapalıyken: /odeme/durum ve /odeme/sayfa 503 odeme_kapali; dönüş/webhook anahtarla çalışır (bayraksız)", async () => {
@@ -615,4 +632,17 @@ test("platform: yönetimden silme aynı 409 kapısı; iptal olunca kullanıcı s
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(db.prepare("SELECT count(*) AS n FROM users WHERE id = 3").get().n, 0);
   assert.equal(satir(db, id).durum, "iptal");
+});
+
+test("iyzico kurulum: kurulum betiğinin yazdığı tek secret IYZICO worker'ın iyzCfg'si tarafından okunur", () => {
+  const planlar = { basic_aylik_try: "r1", basic_yillik_try: "r2", pro_aylik_try: "r3", pro_yillik_try: "r4", test_aylik_try: "r5" };
+  const env = { ODEME_ENABLED: "1", IYZICO: iyzicoSecret("anahtar", "gizli", "123", planlar) };
+  const c = iyzCfg(env);
+  assert.ok(c);
+  assert.equal(c.base, "https://api.iyzipay.com");
+  assert.equal(c.k, "anahtar");
+  assert.equal(c.m, "123");
+  assert.deepEqual(planBul(c, "r4"), { plan: "pro", donem: "yillik", para: "try" });
+  assert.deepEqual(planBul(c, "r5"), { plan: "basic", donem: "aylik", para: "try", test: true });
+  assert.equal(planBul(c, "yok"), null);
 });

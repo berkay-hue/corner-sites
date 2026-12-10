@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
-import { PLAN_FIYAT, FIYAT_SAYFA, fiyatOku, fiyatKarsilastir, gizliSor } from "../scripts/iyzico-kurulum.mjs";
+import { PLAN_FIYAT, FIYAT_SAYFA, fiyatOku, fiyatKarsilastir, gizliSor, istenenPlanlar, mevcutPlanlar } from "../scripts/iyzico-kurulum.mjs";
 
 for (const para of ["TRY", "USD"]) {
   test(`iyzico kurulum: ${para} sabitleri fiyat sayfasıyla aynı`, () => {
@@ -72,4 +72,33 @@ test("iyzico kurulum: gizli girişte Ctrl-C reddeder; terminal değilse satır y
   input.end("boru-degeri\n");
   assert.equal(await q, "boru-degeri");
   assert.equal(yazilan, "Anahtar: \n");
+});
+
+test("iyzico kurulum: istenen planlar (TRY 4 + test; --usd ile 8)", () => {
+  const p = istenenPlanlar(["TRY"], true);
+  assert.deepEqual(p.map(x => x.anahtar), ["basic_aylik_try", "basic_yillik_try", "pro_aylik_try", "pro_yillik_try", "test_aylik_try"]);
+  assert.deepEqual(p.map(x => x.name), ["Basic Aylık", "Basic Yıllık", "Pro Aylık", "Pro Yıllık", "Test Aylık"]);
+  assert.deepEqual(p.map(x => x.price), [1799, 18566, 3299, 34046, 1]);
+  assert.deepEqual(p.map(x => x.paymentInterval), ["MONTHLY", "YEARLY", "MONTHLY", "YEARLY", "MONTHLY"]);
+  assert.equal(istenenPlanlar(["TRY"], false).length, 4);
+  const u = istenenPlanlar(["TRY", "USD"], false);
+  assert.equal(u.length, 8);
+  assert.deepEqual(u[4], { ...u[4], anahtar: "basic_aylik_usd", name: "Basic Aylık (USD)", price: 39, currencyCode: "USD" });
+});
+
+test("iyzico kurulum: mevcut plan yalnız ad + para + tutar + dönem aynıysa yeniden kullanılır", () => {
+  const ist = istenenPlanlar(["TRY"], true)[0]; // Basic Aylık 1799 TRY MONTHLY
+  const mevcut = [
+    { name: "Basic Aylık", price: 1799.0, currencyCode: "TRY", paymentInterval: "MONTHLY", paymentIntervalCount: 1, referenceCode: "ref-1" },
+    { name: "Basic Aylık", price: 1699, currencyCode: "TRY", paymentInterval: "MONTHLY", referenceCode: "eski-fiyat" },
+    { name: "Basic Aylık", price: 1799, currencyCode: "USD", paymentInterval: "MONTHLY", referenceCode: "baska-para" },
+    { name: "Basic Aylık", price: 1799, currencyCode: "TRY", paymentInterval: "YEARLY", referenceCode: "baska-donem" },
+    { name: "Basic Aylık", price: 1799, currencyCode: "TRY", paymentInterval: "MONTHLY", paymentIntervalCount: 3, referenceCode: "3-ayda-bir" },
+    { name: "Basic Aylık", price: 1799, currencyCode: "TRY", paymentInterval: "MONTHLY" },
+    null,
+  ];
+  assert.deepEqual(mevcutPlanlar(mevcut, ist).map(p => p.referenceCode), ["ref-1"]);
+  assert.deepEqual(mevcutPlanlar([], ist), []);
+  assert.deepEqual(mevcutPlanlar(undefined, ist), []);
+  assert.equal(mevcutPlanlar([{ ...mevcut[0], price: "1799.0" }], ist).length, 1);
 });
