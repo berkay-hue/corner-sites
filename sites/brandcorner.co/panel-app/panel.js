@@ -115,7 +115,7 @@
       nichesPh: "Örn. cilt bakımı — Enter ile ekle", tagsFull: "Sınıra ulaşıldı", tagRm: "Kaldır: {n}",
       fClientsT: "Müşteriler (en fazla 20)", clientsPh: "Örn. marka adı — Enter ile ekle", clientsHint: "Çalıştığınız markalar profilinizde görünür.", clientsLater: "Müşteri adları sunucu güncellemesinden sonra kaydedilecek; şimdilik sayısı kaydedildi.",
       ckNiches1: "Nişler (en az 1)", ckClient1: "En az bir müşteri", pvLbl: "Profil kartınız", pvSoon: "Influencerlar şimdilik yalnız görünen adınızı görüyor; diğer alanlar yakında.", pvLblC: "Markalar sizi böyle görüyor", pvBio: "Hakkında yazısı burada görünecek.",
-      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}", eAbove: "Yukarıdaki Tekrar dene ile yeniden yüklenir.", ocMore: "{n} kampanya daha",
+      miniNew: "{n} yeni başvuru", miniNew1: "{n} yeni başvuru", miniAct: "{n} içerik onayı", miniAct1: "{n} içerik onayı", miniPpl: "{n} kişi", miniPpl1: "{n} kişi", dLeft1: "{n} gün kaldı", helpS: "Yardım", eHelp: "Sorun sürerse bize yazın:", eTryD: "Birkaç dakika sonra tekrar deneyin.", eCode: "Hata kodu: {n}", eAbove: "Sayfadaki Tekrar dene ile yeniden yüklenir.", eStatsT: "İstatistikler alınamadı", eStatsD: "Diğer bölümler güncel; yalnız sayılar eksik.", ocMore: "{n} kampanya daha",
       ni0: "cilt bakımı", ni1: "güzellik", ni2: "yaşam tarzı", ni3: "teknoloji", ni4: "oyun", ni5: "moda", ni6: "otomobil", ni7: "anne-çocuk", ni8: "seyahat", ni9: "yemek", ni10: "doğal ürünler", ni11: "erkek bakımı", ni12: "kendin yap", ni13: "spor", ni14: "sürdürülebilirlik", ni15: "ev", ni16: "tasarım",
       close: "Kampanyayı kapat", reopen: "Kampanyayı yeniden aç", edit: "Düzenle", iBrief: "Açıklama", iBudget: "Bütçe", iDeadline: "Son başvuru", iPlatforms: "Platformlar", iCreated: "Oluşturuldu", iNone: "—",
       appsTitle: "Başvurular ve davetler ({n})",
@@ -334,7 +334,7 @@
       nichesPh: "E.g. skincare — press Enter to add", tagsFull: "Limit reached", tagRm: "Remove {n}",
       fClientsT: "Clients (up to 20)", clientsPh: "E.g. brand name — press Enter to add", clientsHint: "Brands you work with appear on your profile.", clientsLater: "Client names will be saved after a server update; the count is saved for now.",
       ckNiches1: "Niches (at least 1)", ckClient1: "At least one client", pvLbl: "Your profile card", pvSoon: "Creators only see your display name for now; the other fields are coming soon.", pvLblC: "How brands see you", pvBio: "Your about text appears here.",
-      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}", eAbove: "Use Try again above to reload.", ocMore: "{n} more campaigns",
+      miniNew: "{n} new applications", miniNew1: "{n} new application", miniAct: "{n} to review", miniAct1: "{n} to review", miniPpl: "{n} people", miniPpl1: "{n} person", dLeft1: "{n} day left", helpS: "Help", eHelp: "If the problem persists, write to us:", eTryD: "Try again in a few minutes.", eCode: "Error code: {n}", eAbove: "Use Try again on this page to reload.", eStatsT: "Stats couldn't load", eStatsD: "Everything else is up to date; only the numbers are missing.", ocMore: "{n} more campaigns",
       ni0: "skincare", ni1: "beauty", ni2: "lifestyle", ni3: "technology", ni4: "gaming", ni5: "fashion", ni6: "automotive", ni7: "parenting", ni8: "travel", ni9: "food", ni10: "natural products", ni11: "men's grooming", ni12: "DIY", ni13: "sports", ni14: "sustainability", ni15: "home", ni16: "design",
       close: "Close campaign", reopen: "Reopen campaign", edit: "Edit", iBrief: "Description", iBudget: "Budget", iDeadline: "Deadline", iPlatforms: "Platforms", iCreated: "Created", iNone: "—",
       appsTitle: "Applications and invites ({n})",
@@ -1073,6 +1073,14 @@
   // Performans özeti: influencer için son 30 günün gönderileri (son ölçüm); o aralıkta yoksa son PERF_LAST gönderi, hiç yoksa örnek veri;
   // marka/ajans için F2'ye kadar "veri yok"
   var PERF_LAST = 12;
+  // Kısmi hata şeridi (kit .ck-uyari--uyari): role=status, tek "Tekrar dene"
+  function statsBant(retry) {
+    return el("div", { class: "ck-uyari ck-uyari--uyari stats-bant", role: "status" }, [
+      el("span", { class: "ck-ikon", "aria-hidden": "true" }, ic("alert")),
+      el("div", { class: "ck-uyari__govde" }, [el("p", { class: "ck-uyari__baslik", text: t("eStatsT") }), el("p", { class: "ck-uyari__metin", text: t("eStatsD") })]),
+      el("button", { type: "button", class: "ck-btn ck-btn--ikincil ck-btn--b", text: t("retry"), onclick: retry })
+    ]);
+  }
   function errCard(title, e, retry) {
     return el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t(title) })), el("div", { class: "cb" }, failLine(e, retry))]);
   }
@@ -1165,13 +1173,14 @@
           el("div", { class: "acts" }, own ? el("a", { class: "btn", href: "#new", "data-ck-birincil": "" }, [ic("plus"), el("span", { text: t("newCamp") })]) : el("a", { class: "btn", href: "#campaigns", "data-ck-birincil": "", text: t("nOpps") }))
         ]),
         r[0].err ? null : startCard(s, camps, pct),
-        r[0].err ? failBox(r[0].err, again) : el("div", { class: "stats" }, cards.map(tile)),
+        // Yalnız sayılar düştüyse büyük kutu yerine bölümü adlandıran uyarı şeridi (gelen veri altta kalır); her şey düştüyse ana kutu
+        r[0].err ? (r[1].err ? failBox(r[0].err, again) : statsBant(again)) : el("div", { class: "stats" }, cards.map(tile)),
         el("div", { class: "ov" }, [
           el("div", null, [
             el("section", { class: "card" }, [el("div", { class: "ch" }, el("h2", { text: t("waiting") })),
               inbox]),
             own ? (r[1].err ? errCard("ocTitle", r[1].err, null) : ocCard(open)) : null,
-            r[0].err ? errCard("perf", r[0].err, null) : perfCard(own, mets)
+            perfCard(own, mets)
           ]),
           el("div", null, [
             own ? forYou(r[2], camps, open, r[0].err || r[1].err ? null : again) : oppsForYou(r[2], r[0].err || r[1].err ? null : again),
