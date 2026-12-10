@@ -135,7 +135,12 @@ async function main() {
   const sandbox = k.startsWith("sandbox-");
   const c = { k, s, base: sandbox ? "https://sandbox-api.iyzipay.com" : "https://api.iyzipay.com" };
   console.log(`\nOrtam: ${sandbox ? "SANDBOX (test)" : "CANLI"}`);
-  if (!sandbox && (await sor("Canlı ortamda gerçek ürün/plan oluşturulacak. Devam? (evet/hayır): ")) !== "evet") process.exit(0);
+  if (!sandbox) {
+    // Yapıştırılan değerin sonundaki fazladan Enter buraya boş cevap olarak düşebiliyor: boşsa tekrar sor
+    let cevap = "";
+    while (!cevap) cevap = (await sor("Canlı ortamda gerçek ürün/plan oluşturulacak. Devam? (evet/hayır): ")).toLocaleLowerCase("tr");
+    if (cevap !== "evet") { console.log("Vazgeçildi; iyzico'da hiçbir şey oluşturulmadı, secret yazılmadı."); process.exit(0); }
+  }
 
   let urunRef = await sor("Daha önce oluşturulmuş ürün referans kodu varsa yapıştır (yoksa Enter): ");
   if (!urunRef) {
