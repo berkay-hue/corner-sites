@@ -73,7 +73,7 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f19", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f17", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
+    "studyo.css": "f20", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f17", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f16", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f22", "ust-hesap.js": "f18", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f17", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f14",

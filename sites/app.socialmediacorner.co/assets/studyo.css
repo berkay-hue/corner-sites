@@ -39,7 +39,7 @@ a:hover{color:var(--ink)}
    .st-ust.ck-ust > .st-ust-marka.ck-ust__marka (ray genişliğinde gri marka hücresi) + .st-ust-orta (ray düğmesi) + .st-ust-sag (hak · hesap menüsü; Teklif al ve dil menüde, kırıntı yok).
    Kit kabuk sınıfları (ck-ust/ck-yan/ck-kullanici) işaret içindir; geometri burada kalır, kitin grid-area/yükseklik/çekmece kuralları aşağıda nötrlenir.
    Fiyat sayfaları: .st-ust > a.st-logo + .st-ust-sag (marka hücresi yok, logo sol kenarda). */
-.st-ust{position:sticky;top:0;z-index:var(--ck-z-yapiskan);display:flex;align-items:center;gap:0;grid-area:auto;height:var(--st-ust);padding:0 var(--st-kenar) 0 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.st-ust{position:sticky;top:0;z-index:var(--ck-z-bar);display:flex;align-items:center;gap:0;grid-area:auto;height:var(--st-ust);padding:0 var(--st-kenar) 0 0;background:var(--surface);border-bottom:1px solid var(--line)}
 .st-ust>.st-logo{margin-left:var(--marka-x)}
 .st-logo{display:inline-flex;align-items:center;gap:var(--s2b);min-height:var(--kb-kontrol);border-radius:var(--r-s);color:var(--ink);text-decoration:none}
 .st-logo:hover{color:var(--ink)}
@@ -100,10 +100,9 @@ a:hover{color:var(--ink)}
 .st-menu-bas .smc-plan{color:var(--ink2);font:var(--t-12-o)}
 .st-menu [aria-busy="true"]{cursor:progress;color:var(--ink3)}
 /* yasal satır (Faz 3): rail sayfalarında footer yok; Koşullar · Gizlilik · Çerez bildirimi menünün altında */
-.st-menu-yasal{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s1);margin:var(--s1) 0 0;padding:var(--s1) var(--s2b) 0;border-top:1px solid var(--line)}
+.st-menu-yasal{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3);margin:var(--s1) 0 0;padding:var(--s1) var(--s2b) 0;border-top:1px solid var(--line)}
 .st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){display:inline-flex;width:auto;min-height:var(--ck-hit,var(--s6));padding:0;border-radius:0;background:none;color:var(--ink3);font:var(--t-12);text-decoration:underline;text-underline-offset:2px}
 .st-menu .st-menu-yasal a:hover,.st-menu .st-menu-yasal button:not([role="radio"]):hover{background:none;color:var(--ink)}
-.st-menu-yasal>:not(:first-child)::before{content:"·"/"";margin-right:var(--s1);color:var(--ink3);text-decoration:none}
 @media (pointer:coarse){.st-menu .st-menu-yasal a,.st-menu .st-menu-yasal button:not([role="radio"]){min-height:var(--dokunma)}}
 /* misafir / üye görünürlüğü (ust-hesap.js data-hesap yazar; korumalı sayfalarda data-hesap yok, [data-oturum] ile açılır) */
 .st-ust[data-hesap="misafir"] [data-m="uye"],.st-ust[data-hesap="uye"] [data-m="misafir"],.st-ust[data-hesap="uye"] .st-misafir{display:none}
