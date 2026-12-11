@@ -29,7 +29,7 @@
       "k": "fiyat",
       "ad": "Fiyatlar ve planlar",
       "ornekler": ["Fiyatlar ne kadar?", "Paketleriniz neler?", "Profesyonel plan ne kadar?", "Ücretsiz plan var mı?", "fiyat listesi", "Yıllık indirim var mı?", "aylik ucret", "KDV dahil mi?", "Ajans planı ne kadar?", "Abonelik ne kadar?"],
-      "anahtarlar": ["fiyat", "fiyatlar", "fiyati", "paket", "paketler", "kac dolar", "dolar", "aylik", "yillik", "indirim", "starter", "professional", "enterprise", "kurumsal", "kdv", "abonelik ucreti", "ajans plani", "ajans planlari", "ajans fiyat", "influencer pro", "pro plan"],
+      "anahtarlar": ["fiyat", "paket", "kac dolar", "dolar", "aylik", "yillik", "indirim", "starter", "professional", "enterprise", "kurumsal", "kdv", "abonelik ucreti", "ajans plani", "ajans planlari", "ajans fiyat", "influencer pro", "pro plan"],
       "cevap": "Marka planları: Starter ücretsizdir (ayda 3 kampanya), Professional aylık 99 $ ya da yıllık 1.022 $'dır (%14 indirimli), Enterprise için özel fiyat verilir; fiyatlar KDV dahildir. Influencer'lar ücretsiz katılır; Influencer Pro planı aylık 29 $'dır (yıllık 299 $). Ajans planları: Başlangıç aylık 199 $ (1-10 yetenek), Büyüme aylık 499 $ (11-50 yetenek), 50+ yetenek için Enterprise.",
       "butonlar": [
         { "etiket": "Fiyatları gör", "hedef": "url:https://www.brandcorner.co/pricing" },
@@ -51,7 +51,7 @@
       "k": "kesif",
       "ad": "Influencer bulma",
       "ornekler": ["Influencer nasıl bulurum?", "Influencer arayabilir miyim?", "Markayla influencer nasıl eşleşiyor?", "Influencerlar doğrulanmış mı?", "kitle analizi"],
-      "anahtarlar": ["bulmak", "bulurum", "bulma", "arama", "arayabilir", "eslestirme", "eslesme", "dogrulama", "dogrulanmis", "kitle", "takipci"],
+      "anahtarlar": ["bulurum", "bulma", "arama", "arayabilir", "eslestirme", "eslesme", "dogrulama", "dogrulanmis", "kitle", "takipci"],
       "cevap": "Yapay zekâ destekli arama profilleri analiz ederek kampanyanıza uygun influencer'ı bulur; kitle analizi demografi, ilgi alanı ve davranış verisi gösterir. Her influencer özgünlük, kitle kalitesi ve etkileşim açısından doğrulanır.",
       "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
     },
@@ -59,7 +59,7 @@
       "k": "kampanya",
       "ad": "Kampanya ve raporlama",
       "ornekler": ["Kampanya nasıl oluştururum?", "İçeriği yayından önce onaylayabilir miyim?", "Raporlama var mı?", "Sonuçları nasıl takip ederim?", "kampanya raporu"],
-      "anahtarlar": ["kampanya", "kampanyalar", "onay", "onaylamak", "onaylayabilir", "icerik", "rapor", "raporlama", "analitik", "takip", "sonuc", "performans"],
+      "anahtarlar": ["kampanya", "onay", "icerik", "rapor", "analitik", "takip", "sonuc", "performans"],
       "cevap": "Kampanya oluşturucuyla kampanyanızı planlar, içerikleri onaylar ve influencer'larla birlikte çalışırsınız. Gerçek zamanlı panolar, özel raporlar ve rakip karşılaştırması sonuçları gösterir.",
       "butonlar": [{ "etiket": "Özellikler", "hedef": "url:https://www.brandcorner.co/features" }]
     },
@@ -86,15 +86,15 @@
       "k": "deneme",
       "ad": "Ücretsiz deneme",
       "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Kredi kartı gerekiyor mu?", "ucretsiz deneme", "Nasıl kayıt olurum?"],
-      "anahtarlar": ["deneme", "denemek", "deneyebilir", "ucretsiz", "bedava", "kredi karti", "kayit", "uye ol"],
+      "anahtarlar": ["deneme", "deneyebilir", "ucretsiz", "bedava", "kredi karti", "kayit", "uye ol"],
       "cevap": "Professional planı 14 gün ücretsiz denenir ve kredi kartı gerekmez. Starter planı zaten ücretsizdir.",
       "butonlar": [{ "etiket": "Kayıt ol", "hedef": "url:https://www.brandcorner.co/kayit" }]
     },
     {
       "k": "iade",
       "ad": "İade",
-      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Çift ödeme alındı", "iade politikasi", "Yıllık planda iade var mı?", "Cayma hakkım var mı?", "Ödememi geri istiyorum"],
-      "anahtarlar": ["iade", "iadesi", "geri odeme", "geri istiyorum", "paramı geri", "param", "cift odeme", "iki kez", "mukerrer", "cayma"],
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Çift ödeme alındı", "iade politikasi", "Yıllık planda iade var mı?", "Cayma hakkım var mı?", "Ödememi geri istiyorum", "14 gün içinde vazgeçersem paramı alır mıyım?"],
+      "anahtarlar": ["iade", "geri odeme", "geri istiyorum", "paramı geri", "param", "cift odeme", "iki kez", "mukerrer", "cayma", "14 gun", "14 gun icinde", "parami alir"],
       "cevap": "Tüketici iseniz ödeme onayından itibaren 14 gün içinde cayma hakkınız vardır; ancak plan ödemeyle birlikte anında etkinleştiği için, satın alırken hizmetin hemen başlamasını onayladıysanız bu hak kullanılamaz. İptal edilen yıllık planlarda kullanılmayan kısım oranlı olarak, mükerrer çekimler ise tamamen iade edilir. İade onaydan sonra 14 gün içinde iyzico üzerinden aynı karta başlatılır.",
       "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://www.brandcorner.co/iade-politikasi" }]
     },
@@ -110,7 +110,7 @@
       "k": "kvkk",
       "ad": "KVKK ve gizlilik",
       "ornekler": ["Verilerim güvende mi?", "KVKK uyumlu musunuz?", "Kişisel verilerimi ne yapıyorsunuz?", "gizlilik politikasi", "veri guvenligi"],
-      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "guvende", "kisisel veri", "veri", "verilerim"],
+      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "guvende", "kisisel veri", "veri"],
       "cevap": "Hangi kişisel verileri neden işlediğimizi ve haklarınızı KVKK Aydınlatma Metni ile Gizlilik Politikası'nda bulabilirsiniz. Veri talepleriniz için bize yazın, ekibimiz e-postayla dönsün.",
       "butonlar": [
         { "etiket": "KVKK", "hedef": "url:https://www.brandcorner.co/kvkk" },
@@ -121,7 +121,7 @@
       "k": "giris",
       "ad": "Giriş ve hesap",
       "ornekler": ["Nasıl giriş yaparım?", "Şifremi unuttum", "giris yap", "Hesabıma giremiyorum", "Panele nereden girerim?"],
-      "anahtarlar": ["giris", "oturum", "sifre", "sifremi", "panel", "hesabim"],
+      "anahtarlar": ["giris", "oturum", "sifre", "panel", "hesabim"],
       "cevap": "Giriş sayfasından oturum açabilir, gerekirse şifrenizi yenileyebilirsiniz. Yine giremiyorsanız bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
       "butonlar": [
         { "etiket": "Giriş yap", "hedef": "url:https://www.brandcorner.co/giris" },
