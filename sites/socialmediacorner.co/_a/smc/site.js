@@ -231,7 +231,7 @@
   if (k) inp.value = k;
 })();
 
-/* Sohbet botu (SMC kural tabanlı, AI'sız): sayfa yüklendikten sonra boşta yüklenir; dil <html lang>'den. */
+/* Sohbet botu (SMC kural tabanlı, AI'sız; v2): sayfa yüklendikten sonra boşta yüklenir; dil <html lang>'den. */
 (function () {
   if (false) return;
   if (document.querySelector('script[data-bot]')) return;
