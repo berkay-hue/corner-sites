@@ -18,8 +18,8 @@
       "k": "fiyat",
       "ad": "Fiyatlar",
       "ornekler": ["Fiyatlarınız nedir?", "Fiyatlar ne kadar?", "Paketleriniz neler?", "Aylık ücret ne kadar?", "fiyat listesi", "Stüdyo kaç TL?", "Yıllık indirim var mı?"],
-      "anahtarlar": ["fiyat", "fiyatlar", "fiyati", "fiyatlariniz", "paket", "paketler", "abonelik", "kac tl", "kaç tl", "aylik ucret", "aylık ücret", "yillik", "yıllık", "indirim", "basic", "pro plan", "enterprise", "kdv", "kdv dahil"],
-      "cevap": "Yapay Zeka Stüdyo'da Basic aylık 1.799 TL, Pro aylık 3.299 TL'dir; Enterprise teklifle fiyatlanır, tüm fiyatlara KDV dahildir ve yıllık ödemede %14 indirim uygulanır. Ajans hizmetleri (hesap yönetimi) için sabit fiyat yok; ihtiyacınıza göre teklif veriyoruz.",
+      "anahtarlar": ["fiyat", "fiyatlar", "fiyati", "fiyatlariniz", "paket", "paketler", "abonelik", "kac tl", "aylik ucret", "yillik", "indirim", "basic", "pro plan", "enterprise", "kdv", "kdv dahil"],
+      "cevap": "Yapay Zeka Stüdyo'da Basic aylık 1.799 TL, Pro aylık 3.299 TL'dir; Enterprise teklifle fiyatlanır, tüm fiyatlara KDV dahildir ve yıllık ödemede %14 indirim uygulanır. Ajans hizmetleri (hesap yönetimi) için sabit fiyat yok; ihtiyacınıza göre teklif veriyoruz. Yıllık planlarda ödeme sonrası iade yapılmaz.",
       "butonlar": [
         { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
         { "etiket": "Teklif al", "hedef": "n:teklif" }
@@ -39,9 +39,9 @@
     {
       "k": "teklif",
       "ad": "Teklif süreci",
-      "ornekler": ["Teklif almak istiyorum", "Teklif nasıl hazırlanıyor?", "Teklifi neler belirler?", "Neden fiyat listesi yok?", "Tanışma toplantısı yapabilir miyiz?"],
-      "anahtarlar": ["teklif", "tanisma", "tanışma", "toplanti", "toplantı", "gorusme", "görüşme", "fiyat listesi yok"],
-      "cevap": "Teklif; yönetilecek hesap sayısına, platformlara, aylık içerik hacmine ve reklam ya da blog gibi ek hizmetlere göre belirlenir. Bilgilerinizi bırakın ya da formu doldurun, size ulaşıp kısa bir tanışma toplantısı planlayalım.",
+      "ornekler": ["Teklif almak istiyorum", "Teklif nasıl hazırlanıyor?", "Teklifi neler belirler?", "Neden fiyat listesi yok?", "Tanışma toplantısı yapabilir miyiz?", "Girişim Dostu paketi nedir?", "Başlangıç paketi nedir?", "Profesyonel paket ne içeriyor?", "Başlangıç paketinde neler var?"],
+      "anahtarlar": ["teklif", "tanisma", "tanışma", "toplanti", "toplantı", "gorusme", "görüşme", "fiyat listesi yok", "girisim dostu", "girişim dostu", "baslangic paketi", "başlangıç paketi", "profesyonel paket"],
+      "cevap": "Üç ajans paketimiz var: Başlangıç (blog yazımı, Instagram Reels, LinkedIn içerikleri, stratejik planlama, raporlama ve analiz), Profesyonel (Başlangıç'taki her şeye ek olarak SEO entegre blog, Instagram Story, LinkedIn makaleleri, A/B testi ve rakip analizi) ve Girişim Dostu (dedike hesap yöneticisi, influencer ve partnerlik stratejisi, video editleme, ücretli reklam ve kampanya, çeyreklik yeniden planlama). Teklif; yönetilecek hesap sayısına, platformlara, aylık içerik hacmine ve reklam ya da blog gibi ek hizmetlere göre belirlenir. Bilgilerinizi bırakın ya da iletişim sayfasındaki takvimden 30 dakikalık görüşme için uygun saati seçin.",
       "butonlar": [
         { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
         { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" }
@@ -51,8 +51,8 @@
       "k": "studyo",
       "ad": "Yapay Zeka Stüdyo",
       "ornekler": ["Yapay Zeka Stüdyo nedir?", "Stüdyo ne işe yarıyor?", "Yapay zeka ile içerik üretebilir miyim?", "ai studyo", "Kendi içeriğimi hazırlamak istiyorum"],
-      "anahtarlar": ["studyo", "stüdyo", "yapay zeka", "yapay zekâ", "ai", "taslak", "marka sesi", "icerik uret", "içerik üret", "blog", "pexels", "video", "gorsel", "görsel"],
-      "cevap": "Yapay Zeka Stüdyo'da konuyu verirsiniz; marka sesinizde LinkedIn, blog ve Instagram taslakları hazırlanır, siz de düzenler, kopyalar ya da planlarsınız. Pro planda tek sitede haftada 3'e kadar otomatik blog da var.",
+      "anahtarlar": ["studyo", "stüdyo", "yapay zeka", "yapay zekâ", "ai", "taslak", "marka sesi", "icerik uret", "içerik üret", "blog", "pexels", "video", "gorsel", "görsel", "yayin kuyrugu", "yayın kuyruğu", "otomatik paylasim", "otomatik paylaşım"],
+      "cevap": "Yapay Zeka Stüdyo'da konuyu verirsiniz; marka sesinizde LinkedIn, blog ve Instagram taslakları hazırlanır, siz de düzenler, kopyalar ya da planlarsınız. Pro planda tek sitede haftada 3'e kadar otomatik blog da var. Yayın kuyruğu ve otomatik paylaşım, LinkedIn ve Meta onayı tamamlanınca açılacak.",
       "butonlar": [
         { "etiket": "Stüdyoyu dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
         { "etiket": "Planlar", "hedef": "url:https://socialmediacorner.co/fiyatlar" }
@@ -63,7 +63,7 @@
       "ad": "Ücretsiz deneme",
       "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Deneme bitince ücret alınır mı?", "ucretsiz deneme", "Nasıl kayıt olurum?"],
       "anahtarlar": ["deneme", "denemek", "deneyebilir", "ucretsiz", "ücretsiz", "bedava", "kayit", "kayıt", "uye ol", "üye ol"],
-      "cevap": "Yapay Zeka Stüdyo'yu 14 gün ücretsiz deneyebilirsiniz; deneme süresinde ücret alınmaz. Deneme bittiğinde ücretli plana kendiliğinden geçilmez.",
+      "cevap": "Yapay Zeka Stüdyo'yu 14 gün ücretsiz deneyebilirsiniz; deneme süresinde ücret alınmaz. Denemede 4 LinkedIn ve blog, 1 video ve görsel, 1 marka sesi ve 1 Pexels deneme görseli hakkınız olur. Deneme bittiğinde ücretli plana kendiliğinden geçilmez.",
       "butonlar": [{ "etiket": "14 gün ücretsiz dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" }]
     },
     {
@@ -96,8 +96,8 @@
     {
       "k": "iptal",
       "ad": "İptal",
-      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum"],
-      "anahtarlar": ["iptal", "durdur", "durdurmak", "sonlandir", "sonlandır", "vazgec", "vazgeç"],
+      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum", "Yıllık aboneliği iptal edebilir miyim?"],
+      "anahtarlar": ["iptal", "durdur", "durdurmak", "sonlandir", "sonlandır", "vazgec", "vazgeç", "aboneligi iptal", "aboneliği iptal", "abonelik iptal"],
       "cevap": "Aboneliğinizi hesap ayarlarından ya da info@saascorner.co adresine yazarak iptal edebilirsiniz. İptal yenilemeyi durdurur; planınız dönem sonuna kadar kullanılabilir.",
       "butonlar": [
         { "etiket": "İade koşulları", "hedef": "n:iade" },
@@ -107,9 +107,9 @@
     {
       "k": "iade",
       "ad": "İade",
-      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Yıllık planda iade var mı?", "iade politikasi", "Seslendirme paketini iade edebilir miyim?"],
-      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cayma"],
-      "cevap": "Aylık planlarda devam eden ay, yıllık planlarda ise ödeme sonrası iade yapılmaz. Hiç kullanılmamış ek seslendirme paketi ödeme gününden itibaren 14 gün içinde iade edilir; ajans hizmetlerinde iade yazılı teklifteki koşullara göre yapılır.",
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Yıllık planda iade var mı?", "iade politikasi", "Seslendirme paketini iade edebilir miyim?", "ses paketi iade", "seslendirme paketi iade"],
+      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cayma", "yillik plan iade", "yıllık plan iade", "yillik iade", "yıllık iade"],
+      "cevap": "Tüketici olarak sözleşmenin kurulduğu günden itibaren 14 gün içinde cayma hakkınız var; ancak Stüdyo plan hakları hesabınıza tanımlandığında hizmet başlamış sayılır ve cayma hakkı kullanılamaz, haklar tanımlanmadan önce caymanız durumunda ödediğiniz tutarın tamamı iade edilir. Aylık planlarda devam eden ay, yıllık planlarda ise ödeme sonrası iade yapılmaz; hizmet bizden kaynaklı bir nedenle sunulamazsa kullanılamayan süreye düşen ücret iade edilir. Hiç kullanılmamış ek seslendirme paketi ödeme gününden itibaren 14 gün içinde iade edilir; ajans hizmetlerinde iade yazılı teklifteki koşullara göre yapılır.",
       "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://socialmediacorner.co/iade-politikasi" }]
     },
     {
@@ -127,22 +127,35 @@
       "k": "sonuc",
       "ad": "Referanslar ve sonuçlar",
       "ornekler": ["Referanslarınız var mı?", "Daha önce kimlerle çalıştınız?", "Ne gibi sonuçlar aldınız?", "ornek calismalar", "Başarı hikâyeleriniz"],
-      "anahtarlar": ["referans", "referanslar", "sonuc", "sonuç", "sonuclar", "sonuçlar", "basari", "başarı", "ornek calisma", "örnek çalışma", "musteri", "müşteri", "calistiniz", "çalıştınız"],
-      "cevap": "Bir Instagram çalışmasında üç ayda 100.000'den fazla gösterim ve %110 takipçi artışı, bir LinkedIn stratejisinde 820 tepki ve 45 yeniden paylaşım elde ettik. Sektörlere göre yaklaşımımızı sektör sayfalarımızda görebilirsiniz.",
+      "anahtarlar": ["referans", "referanslar", "sonuc", "sonuç", "sonuclar", "sonuçlar", "basari", "başarı", "ornek calisma", "örnek çalışma", "musteri", "müşteri", "calistiniz", "çalıştınız", "rapor", "raporlama", "roi", "yatirim getirisi", "yatırım getirisi"],
+      "cevap": "Bir Instagram çalışmasında üç ayda 100.000'den fazla gösterim ve %110 takipçi artışı, bir LinkedIn stratejisinde 820 tepki ve 45 yeniden paylaşım elde ettik. Tüm paketlerde raporlama ve analiz yer alır; göstergeleri her ay bir raporda bir önceki ayla karşılaştırarak paylaşıyoruz. SaaS ve B2B teknoloji, e-ticaret ve restoran-kafe sektörleriyle çalışıyoruz; yaklaşımımızı sektör sayfalarımızda görebilirsiniz.",
       "butonlar": [
         { "etiket": "E-ticaret", "hedef": "url:https://socialmediacorner.co/sektor/e-ticaret" },
+        { "etiket": "SaaS ve B2B", "hedef": "url:https://socialmediacorner.co/sektor/saas" },
+        { "etiket": "Restoran ve kafe", "hedef": "url:https://socialmediacorner.co/sektor/restoran-kafe" },
         { "etiket": "Teklif al", "hedef": "n:teklif" }
       ]
     },
     {
       "k": "iletisim",
       "ad": "İletişim ve destek",
-      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Hesabıma giremiyorum"],
-      "anahtarlar": ["iletisim", "iletişim", "ulasmak", "ulaşmak", "ulasirim", "ulaşırım", "e posta", "eposta", "mail", "destek", "yardim", "yardım", "sorun", "giris", "giriş", "sifre", "şifre"],
-      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Stüdyo hesabınızla ilgili bir sorun varsa bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Hesabıma giremiyorum", "Ne kadar sürede dönüş yapıyorsunuz?"],
+      "anahtarlar": ["iletisim", "iletişim", "ulasmak", "ulaşmak", "ulasirim", "ulaşırım", "e posta", "eposta", "mail", "destek", "yardim", "yardım", "sorun", "giris", "giriş", "sifre", "şifre", "donus suresi", "dönüş süresi", "donus yapiyor", "dönüş yapıyor", "donersiniz", "dönersiniz", "ne zaman donersiniz", "ne zaman dönersiniz"],
+      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Genellikle 1 iş günü içinde dönüş yapıyoruz; Türkçe veya İngilizce yazabilirsiniz. Stüdyo hesabınızla ilgili bir sorun varsa bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
       "butonlar": [
         { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
         { "etiket": "Bir insanla görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "dil",
+      "ad": "İçerik dilleri",
+      "ornekler": ["Hangi dillerde içerik üretiyorsunuz?", "İngilizce içerik hazırlıyor musunuz?", "Farklı dillerde paylaşım yapar mısınız?", "ingilizce icerik", "Size İngilizce yazabilir miyim?"],
+      "anahtarlar": ["dil", "diller", "dillerde", "ingilizce", "dil destegi", "yabanci dil", "kultur"],
+      "cevap": "Yapay zeka desteğimiz ve uluslararası çerçevemiz sayesinde farklı kültür ve dil gruplarına hitap eden çeşitli dillerde içerik üretebiliyoruz; asıl gücümüz İngilizce içerik. Bize Türkçe veya İngilizce yazabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Teklif al", "hedef": "n:teklif" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" }
       ]
     }
   ],

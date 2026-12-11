@@ -49,8 +49,16 @@
       "cevap": "You open a free account and run the AI tool you need from the panel; n8n workflows process your data in the background and return the result to the panel. On the Custom AI plan, workflows are built around your company's processes.",
       "butonlar": [
         { "etiket": "Create account", "hedef": "url:https://app.salescorner.co/#/kayit" },
-        { "etiket": "Tools", "hedef": "url:https://salescorner.co/en/tools" }
+        { "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" }
       ]
+    },
+    {
+      "k": "free-tools",
+      "ad": "Free tools",
+      "ornekler": ["What free tools do you have?", "free tools", "free calculators", "Do you have a commission calculator?"],
+      "anahtarlar": ["free tool", "free tools", "calculator", "calculators", "subject line", "boolean", "commission", "cac", "ltv", "meddic", "bant", "warm up", "warmup"],
+      "cevap": "There are nine free sales tools: a subject line scorer, a cold email checker, sales target, ROI, commission and CAC/LTV calculators, a LinkedIn Boolean builder, a domain warm-up planner and a BANT/MEDDIC scorecard. No sign-up needed; everything runs in your browser.",
+      "butonlar": [{ "etiket": "Free tools", "hedef": "url:https://salescorner.co/en/tools" }]
     },
     {
       "k": "trial",
@@ -66,7 +74,7 @@
       "ornekler": ["What tools do you have?", "Which automations are included?", "Can it analyse competitors?", "Do you analyse meetings?", "lead generation tool", "Do you do SEO audits?"],
       "anahtarlar": ["tool", "tools", "automation", "automations", "feature", "features", "competitor", "competitors", "briefing", "meeting", "meetings", "sequence", "seo", "lead generation", "linkedin", "apollo"],
       "cevap": "There are 15+ active AI workflows, including a live sales coach for Google Meet, meeting analysis with Fireflies, sequence writing, competitor radar, briefings, SEO audits and Apollo-based lead lists.",
-      "butonlar": [{ "etiket": "Tools", "hedef": "url:https://salescorner.co/en/tools" }]
+      "butonlar": [{ "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" }]
     },
     {
       "k": "integrations",
@@ -103,7 +111,7 @@
       "ad": "Cancellation",
       "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account"],
       "anahtarlar": ["cancel", "cancellation", "cancelling", "unsubscribe", "stop renewal"],
-      "cevap": "You can cancel any time from Hesabım (Account) in the panel. Cancelling stops the next renewal; you keep your plan until the end of the paid period and your data is not deleted.",
+      "cevap": "You can cancel any time from Hesabım (Account) in the panel. Cancelling stops the next renewal; you keep your plan until the end of the paid period and your data is not deleted. If you can't access the panel, e-mail info@saascorner.co from your account address; the free trial takes no card, so nothing needs cancelling.",
       "butonlar": [
         { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
         { "etiket": "Refunds", "hedef": "n:refund" }
@@ -114,8 +122,19 @@
       "ad": "Refunds",
       "ornekler": ["Can I get a refund?", "I was charged twice", "money back", "refund policy", "I was charged after cancelling"],
       "anahtarlar": ["refund", "refunds", "money back", "charged twice", "double charge", "wrong charge", "charged"],
-      "cevap": "Refunds apply to wrong or duplicate charges, a plan not assigned after payment, or a renewal charged after cancellation; they are paid via iyzico within 14 days of approval. Annual plans are non-refundable.",
+      "cevap": "Refunds apply to wrong or duplicate charges, a plan not assigned after payment, or a renewal charged after cancellation; they are paid via iyzico within 14 days of approval. A started subscription period is not refunded on withdrawal grounds, because the service is performed instantly. To request a refund, e-mail info@saascorner.co with your account e-mail, the payment date and the amount.",
       "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }]
+    },
+    {
+      "k": "payment",
+      "ad": "Payment methods",
+      "ornekler": ["How do I pay?", "What payment methods do you accept?", "Can I pay by credit card?", "Do you use iyzico?", "I want to buy a plan"],
+      "anahtarlar": ["pay", "payment", "payments", "paying", "iyzico", "buy", "purchase", "checkout"],
+      "cevap": "You pay by card on iyzico's secure payment page after choosing your plan in the app.salescorner.co panel. Once the payment is approved, the plan is activated on your account immediately. The free trial needs no card.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }
+      ]
     },
     {
       "k": "login",

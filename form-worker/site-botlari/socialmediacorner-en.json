@@ -19,7 +19,7 @@
       "ad": "Pricing",
       "ornekler": ["What are your prices?", "How much does it cost?", "What plans do you have?", "How much is AI Studio?", "pricing", "Is there a yearly discount?", "price list"],
       "anahtarlar": ["price", "prices", "pricing", "cost", "costs", "plan", "plans", "package", "packages", "subscription", "yearly", "annual", "discount", "basic", "pro plan", "enterprise", "vat", "vat included"],
-      "cevap": "AI Studio Basic is $39 a month and Pro is $79 a month; Enterprise is quoted, prices include VAT and yearly billing saves 14%. Agency services (account management) have no fixed price list; we quote based on your needs.",
+      "cevap": "AI Studio Basic is $39 a month and Pro is $79 a month; Enterprise is quoted, prices include VAT and yearly billing saves 14%. Agency services (account management) have no fixed price list; we quote based on your needs. Annual plans are non-refundable after payment.",
       "butonlar": [
         { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
         { "etiket": "Get a quote", "hedef": "n:quote" }
@@ -39,9 +39,9 @@
     {
       "k": "quote",
       "ad": "Getting a quote",
-      "ornekler": ["I'd like a quote", "How is the quote prepared?", "What does the price depend on?", "Why is there no price list?", "Can we have an intro call?"],
-      "anahtarlar": ["quote", "proposal", "intro call", "call", "meeting", "depend", "depends", "no price list"],
-      "cevap": "The quote depends on the number of accounts, platforms, monthly content volume and extras such as ads or blog. Leave your details or fill in the form and we'll set up a short intro meeting.",
+      "ornekler": ["I'd like a quote", "How is the quote prepared?", "What does the price depend on?", "Why is there no price list?", "Can we have an intro call?", "What is the Startup Friendly package?", "What is the Starter package?", "What does the Professional package include?"],
+      "anahtarlar": ["quote", "proposal", "intro call", "call", "meeting", "depend", "depends", "no price list", "starter package", "professional package", "startup friendly"],
+      "cevap": "Our agency packages are Starter (blog writing, Instagram Reels, LinkedIn content, strategic planning, reporting and analytics), Professional (everything in Starter plus SEO-optimized blog, Instagram Stories, LinkedIn articles, A/B testing and competitor analysis) and Startup Friendly (dedicated account manager, influencer and partnership strategy, video editing, paid ads and campaign setup, quarterly re-planning). The quote depends on the number of accounts, platforms, monthly content volume and extras such as ads or blog. Leave your details, or pick a time for a 30-minute call on our contact page.",
       "butonlar": [
         { "etiket": "Leave my details", "hedef": "lead" },
         { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" }
@@ -51,8 +51,8 @@
       "k": "studio",
       "ad": "AI Studio",
       "ornekler": ["What is the AI Studio?", "What does AI Studio do?", "Can I create content with AI?", "ai studio", "I want to write my own posts"],
-      "anahtarlar": ["studio", "ai", "artificial intelligence", "draft", "drafts", "brand voice", "blog", "pexels", "video", "image", "generate", "autopilot"],
-      "cevap": "In AI Studio you give a topic and get LinkedIn, blog and Instagram drafts in your brand voice, then edit, copy or schedule them. The Pro plan also includes blog autopilot on 1 site, up to 3 posts a week.",
+      "anahtarlar": ["studio", "ai", "artificial intelligence", "draft", "drafts", "brand voice", "blog", "pexels", "video", "image", "generate", "autopilot", "brand voices", "how many brand voices", "publish queue", "queue", "post automatically", "automatic posting", "auto post"],
+      "cevap": "In AI Studio you give a topic and get LinkedIn, blog and Instagram drafts in your brand voice (1 on Basic, 3 on Pro), then edit, copy or schedule them. The Pro plan also includes blog autopilot on 1 site, up to 3 posts a week. The publish queue and automatic posting open once LinkedIn and Meta approval is complete.",
       "butonlar": [
         { "etiket": "Try AI Studio", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
         { "etiket": "Plans", "hedef": "url:https://socialmediacorner.co/en/pricing" }
@@ -63,14 +63,14 @@
       "ad": "Free trial",
       "ornekler": ["Is there a free trial?", "Can I try it for free?", "Will I be charged after the trial?", "free trial", "How do I sign up?"],
       "anahtarlar": ["trial", "free", "try", "sign up", "signup", "register"],
-      "cevap": "You can try AI Studio free for 14 days and nothing is charged during the trial. You are not moved to a paid plan automatically when it ends.",
+      "cevap": "You can try AI Studio free for 14 days and nothing is charged during the trial. The trial includes 4 LinkedIn and blog, 1 video and image, 1 brand voice and 1 Pexels trial image. You are not moved to a paid plan automatically when it ends.",
       "butonlar": [{ "etiket": "Start free trial", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" }]
     },
     {
       "k": "voiceover",
       "ad": "Voiceover",
       "ornekler": ["How much is the voiceover pack?", "Do you add voiceover to videos?", "Can I buy extra voiceovers?", "voiceover", "voice pack"],
-      "anahtarlar": ["voiceover", "voice over", "voice", "narration", "dubbing"],
+      "anahtarlar": ["voiceover", "voice over", "narration", "dubbing"],
       "cevap": "Basic includes voiceover for 1 video a month and Pro for 6 videos a month. An extra voiceover pack adds 6 videos for $7.",
       "butonlar": [{ "etiket": "Plans", "hedef": "url:https://socialmediacorner.co/en/pricing" }]
     },
@@ -88,7 +88,7 @@
     {
       "k": "cancel",
       "ad": "Cancellation",
-      "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account"],
+      "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account", "Can I cancel the yearly plan?", "cancel annual plan"],
       "anahtarlar": ["cancel", "cancellation", "cancelling", "unsubscribe", "stop renewal"],
       "cevap": "You can cancel from your account settings or by writing to info@saascorner.co. Cancelling stops the renewal and you keep your plan until the end of the period.",
       "butonlar": [
@@ -99,9 +99,9 @@
     {
       "k": "refund",
       "ad": "Refunds",
-      "ornekler": ["Can I get a refund?", "money back", "Are yearly plans refundable?", "refund policy", "Can I return the voiceover pack?"],
-      "anahtarlar": ["refund", "refunds", "refundable", "money back", "charged"],
-      "cevap": "The current month of a monthly plan is not refunded, and yearly plans are non-refundable after payment. An unused extra voiceover pack is refunded within 14 days of payment; agency work follows the terms of your written quote.",
+      "ornekler": ["Can I get a refund?", "money back", "Are yearly plans refundable?", "refund policy", "Can I return the voiceover pack?", "Is the annual plan refundable?", "refund annual plan", "Can I get a refund on the yearly plan?", "Can I withdraw?", "withdrawal"],
+      "anahtarlar": ["refund", "refunds", "refundable", "money back", "charged", "right of withdrawal"],
+      "cevap": "As a consumer you may withdraw within 14 days of the contract, but once the plan allowance is added to your account the service has started and withdrawal no longer applies; if you withdraw before that, we refund the full amount. The current month of a monthly plan is not refunded, yearly plans are non-refundable after payment, and if we can't provide the service for a reason on our side, we refund the unused time. An unused extra voiceover pack is refunded within 14 days of payment; agency work follows the terms of your written quote.",
       "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://socialmediacorner.co/en/refund-policy" }]
     },
     {
@@ -116,10 +116,12 @@
       "k": "results",
       "ad": "References and results",
       "ornekler": ["Do you have references?", "What results have you achieved?", "Show me some case studies", "success stories", "Who have you worked with?"],
-      "anahtarlar": ["reference", "references", "results", "case study", "case studies", "success", "clients", "portfolio", "worked with", "roi"],
-      "cevap": "On Instagram we passed 100,000 impressions in three months and grew followers by 110%; our LinkedIn strategy drove 820 reactions and 45 reposts. We agree on goals and metrics at the start and report on them every month.",
+      "anahtarlar": ["reference", "references", "results", "case study", "case studies", "success", "clients", "portfolio", "worked with", "roi", "report", "reports", "reporting"],
+      "cevap": "On Instagram we passed 100,000 impressions in three months and grew followers by 110%; our LinkedIn strategy drove 820 reactions and 45 reposts. Reporting and analytics are included in every package: we agree on goals and metrics at the start and report on them every month. We work with SaaS and B2B tech, e-commerce, and restaurants and cafes.",
       "butonlar": [
         { "etiket": "E-commerce", "hedef": "url:https://socialmediacorner.co/en/industries/e-commerce" },
+        { "etiket": "SaaS and B2B", "hedef": "url:https://socialmediacorner.co/en/industries/saas" },
+        { "etiket": "Restaurants & cafes", "hedef": "url:https://socialmediacorner.co/en/industries/restaurant-cafe" },
         { "etiket": "Get a quote", "hedef": "n:quote" }
       ]
     },
@@ -127,11 +129,30 @@
       "k": "contact",
       "ad": "Contact and support",
       "ornekler": ["How can I contact you?", "What is your e-mail address?", "I need support", "contact details", "I can't log in"],
-      "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "login", "log in", "password"],
-      "cevap": "You can reach us at info@saascorner.co or through the contact form. If you have trouble with your AI Studio account, talk to a person and our team will help by e-mail.",
+      "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "login", "log in", "password", "reply", "respond"],
+      "cevap": "You can reach us at info@saascorner.co or through the contact form. We usually reply within one business day, and you can write to us in Turkish or English. If you have trouble with your AI Studio account, talk to a person and our team will help by e-mail.",
       "butonlar": [
         { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
         { "etiket": "Talk to a person", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "tools",
+      "ad": "Free tools",
+      "ornekler": ["What free tools do you have?", "free tools", "Engagement rate calculator", "SEO analysis", "Ad budget calculator", "LinkedIn post checker"],
+      "anahtarlar": ["tools", "tool", "free tools", "calculator", "engagement rate", "seo analysis", "seo", "post checker", "caption checker"],
+      "cevap": "Our free tools are currently available in Turkish only: an engagement rate calculator, a LinkedIn post checker, an Instagram caption checker, an ad budget calculator and SEO analysis.",
+      "butonlar": [{ "etiket": "Free tools (Turkish)", "hedef": "url:https://socialmediacorner.co/araclar" }]
+    },
+    {
+      "k": "language",
+      "ad": "Content languages",
+      "ornekler": ["Which languages do you create content in?", "Do you write content in English?", "Can you post in other languages?", "languages", "Can I write to you in Turkish?"],
+      "anahtarlar": ["language", "languages", "english", "turkish", "multilingual", "culture", "cultures"],
+      "cevap": "With AI support and an international setup, we can produce content in several languages for different cultural audiences; our main strength is English content. You can write to us in Turkish or English.",
+      "butonlar": [
+        { "etiket": "Get a quote", "hedef": "n:quote" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" }
       ]
     }
   ],
