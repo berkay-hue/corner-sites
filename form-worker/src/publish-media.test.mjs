@@ -128,7 +128,7 @@ test("yükleme kapıları: oturumsuz 401, tür 415 (parametre atılır), Content
   const s = setup();
   const u = s.user("a@x.co");
   fails(await s.upload(null), 401, "auth");
-  for (const type of ["video/quicktime", "image/png", "application/octet-stream", "text/html", ""]) fails(await s.upload(u, { type }), 415, "media_type");
+  for (const type of ["video/quicktime", "image/gif", "application/octet-stream", "text/html", ""]) fails(await s.upload(u, { type }), 415, "media_type");
   fails(await s.upload(u, { length: null }), 411, "length");
   fails(await s.upload(u, { length: "abc" }), 411, "length");
   const big = await s.upload(u, { bytes: BYTES(10), length: MEDIA_MAX + 1 });
@@ -145,10 +145,10 @@ test("yükleme kapıları: oturumsuz 401, tür 415 (parametre atılır), Content
   assert.match(keyOf(r.body.url), /\.webm$/);
 });
 
-test("JPEG görsel: image/jpeg → .jpg anahtar, GET image/jpeg (metadata türü yoksa uzantıdan); PNG 415; TikTok işi jpg ile 400, IG karusel/gönderi/hikâye kabul", async () => {
+test("JPEG görsel: image/jpeg → .jpg anahtar, GET image/jpeg (metadata türü yoksa uzantıdan); GIF 415; TikTok işi jpg ile 400, IG karusel/gönderi/hikâye kabul", async () => {
   const s = setup();
   const u = s.user("g@x.co");
-  fails(await s.upload(u, { type: "image/png" }), 415, "media_type");
+  fails(await s.upload(u, { type: "image/gif" }), 415, "media_type");
   const r = await s.upload(u, { type: "Image/JPEG", bytes: BYTES(2048) });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.type, "image/jpeg");
@@ -162,7 +162,7 @@ test("JPEG görsel: image/jpeg → .jpg anahtar, GET image/jpeg (metadata türü
   assert.equal(g.headers.get("content-length"), "2048");
   assert.equal((await g.arrayBuffer()).byteLength, 2048);
   // Türsüz metadata: uzantıdan (jpg → image/jpeg, webm → video/webm, mp4 → video/mp4)
-  for (const [ext, type] of [["jpg", "image/jpeg"], ["webm", "video/webm"], ["mp4", "video/mp4"]]) {
+  for (const [ext, type] of [["jpg", "image/jpeg"], ["png", "image/png"], ["pdf", "application/pdf"], ["webm", "video/webm"], ["mp4", "video/mp4"]]) {
     const k = `${"c".repeat(64)}.${ext}`;
     s.MEDYA.m.set(k, { value: BYTES(10), metadata: { size: 10 } });
     assert.equal((await s.hit("HEAD", `/publish/media/${k}`)).headers.get("content-type"), type, ext);
@@ -180,6 +180,36 @@ test("JPEG görsel: image/jpeg → .jpg anahtar, GET image/jpeg (metadata türü
     assert.equal(j.status, 200, JSON.stringify(j.body));
     assert.equal(j.body.job.media_type, "image");
   }
+});
+
+test("PNG ve PDF (LinkedIn): .png/.pdf anahtar; PDF GET indirme + sandbox CSP, PNG'de yok; kvMedia türü metadata'dan", async () => {
+  const s = setup();
+  const u = s.user("p@x.co");
+  const png = await s.upload(u, { type: "image/png", bytes: BYTES(300) });
+  assert.equal(png.status, 200, JSON.stringify(png.body));
+  assert.equal(png.body.type, "image/png");
+  assert.match(keyOf(png.body.url), /^[0-9a-f]{64}\.png$/);
+  const pdf = await s.upload(u, { type: "Application/PDF", bytes: BYTES(500) });
+  assert.equal(pdf.status, 200, JSON.stringify(pdf.body));
+  assert.equal(pdf.body.type, "application/pdf");
+  const pk = keyOf(pdf.body.url);
+  assert.match(pk, MEDIA_KEY);
+  assert.match(pk, /\.pdf$/);
+  const g = await s.hit("GET", `/publish/media/${pk}`);
+  assert.equal(g.status, 200);
+  assert.equal(g.headers.get("content-type"), "application/pdf");
+  assert.equal(g.headers.get("content-disposition"), 'attachment; filename="belge.pdf"');
+  assert.equal(g.headers.get("content-security-policy"), "sandbox; default-src 'none'");
+  assert.equal(g.headers.get("x-content-type-options"), "nosniff");
+  assert.equal((await g.arrayBuffer()).byteLength, 500);
+  const gp = await s.hit("GET", `/publish/media/${keyOf(png.body.url)}`);
+  assert.equal(gp.headers.get("content-type"), "image/png");
+  assert.equal(gp.headers.get("content-disposition"), null);
+  const rd = kvMedia(s.env);
+  const r = await rd(pdf.body.url);
+  assert.equal(r.type, "application/pdf");
+  assert.equal(r.size, 500);
+  await r.body.cancel();
 });
 
 test("başarı: https adres, KV'de bayt + metadata + 7 gün TTL; GET 200 başlıklar ve gövde, HEAD gövdesiz; yok/geçersiz 404", async () => {
@@ -271,20 +301,20 @@ test("plan: smc'de free kullanıcı 403 plan_required (KV'ye yazmaz), pro geçer
   assert.equal((await s.upload(u, { origin: APP })).status, 200);
 });
 
-test("günlük sınır: kullanıcı başına 20 yükleme, 21. 429 rate; sayaç cnt:<user>:<gün> 2 gün TTL; öteki kullanıcı etkilenmez", async () => {
+test("günlük sınır: kullanıcı başına 60 yükleme, 61. 429 rate; sayaç cnt:<user>:<gün> 2 gün TTL; öteki kullanıcı etkilenmez", async () => {
   const s = setup();
   const a = s.user("a@x.co"), b = s.user("b@x.co");
-  assert.equal(MEDIA_PER_DAY, 20);
+  assert.equal(MEDIA_PER_DAY, 60);
   for (let i = 0; i < MEDIA_PER_DAY; i++) assert.equal((await s.upload(a, { bytes: BYTES(10) })).status, 200, `yükleme ${i + 1}`);
   const r = await s.upload(a, { bytes: BYTES(10) });
   fails(r, 429, "rate");
-  assert.equal(r.body.limit, 20);
+  assert.equal(r.body.limit, 60);
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const cnt = s.MEDYA.m.get(`cnt:${a.id}:${day}`);
-  assert.equal(cnt.value, "20");
+  assert.equal(cnt.value, "60");
   assert.equal(cnt.expirationTtl, 2 * 86400);
   // Yükleme başına 2 yazma (sayaç + video); reddedilen yazmaz
-  assert.equal(s.MEDYA.puts.length, 40);
+  assert.equal(s.MEDYA.puts.length, 120);
   assert.equal((await s.upload(b, { bytes: BYTES(10) })).status, 200);
 });
 

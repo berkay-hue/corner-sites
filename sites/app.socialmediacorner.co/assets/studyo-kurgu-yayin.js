@@ -356,6 +356,14 @@ function kartKur(pn){
   form.appendChild(hata);
   var ey=el('div','kr-yy-eylem');
   var gb=c.dugme('btn-ana kr-yy-gonder','yukle',T('Yayınla','Publish'));gb.addEventListener('click',function(){if(!c.pasifMi(gb))gonder()});
+  /* Kuyrukta planla: çıktı tarayıcıda saklanır (IndexedDB 'smc-ek', studyo-kurgu.js ekKaydet) ve yayın kuyruğunun formu
+     ?ek=<id> ile bu medya seçili açılır; tarih, kanal ve biçim orada seçilir. Bu adımda sunucuya bir şey gitmez. */
+  var pb=null;
+  if(typeof c.ekKaydet==='function'&&window.indexedDB){
+    pb=c.dugme('btn-cizgi kr-yy-planla','ekle',T('Kuyrukta planla','Schedule in queue'));
+    pb.addEventListener('click',function(){if(!c.pasifMi(pb))planla()});
+    ey.appendChild(pb);
+  }
   ey.appendChild(gb);form.appendChild(ey);
   k.appendChild(cikti);
   k.appendChild(hz);
@@ -450,7 +458,7 @@ function kartKur(pn){
     ui.ilk=PL.map(function(p){return ui.kanal[p.k]}).filter(function(i){return i&&!i.disabled})[0]||null;
     durumYaz();
   }
-  function pasifYap(x){c.pasif(gb,x)}
+  function pasifYap(x){c.pasif(gb,x);if(pb)c.pasif(pb,x)}
   function listeYaz(yeni){
     bekleP.hidden=false;form.hidden=true;kalici=null;ciktiYaz(null);
     listeAl(yeni).then(function(y){
@@ -660,6 +668,66 @@ function kartKur(pn){
     }).then(bitir,function(_x){
       var m=_x&&_x.name==='AbortError'?T('Kayıt iptal edildi.','Recording cancelled.'):KE.hataMetni(_x);
       ciktiYaz([m],_x&&_x.name==='AbortError'?null:'hata');S.durum(m);bitir();
+    });
+  }
+
+  /* Kuyrukta planla: video → tur 'video'; tek slayt → 'gorsel'; çok slayt → 'karusel' (kareler[], PNG). Taslak numarası
+     (sayısal) varsa kuyruğa &taslak= ile geçer. Saklanamazsa (gizli pencere, dolu disk) dosyalar indirilir. */
+  function planla(){
+    var st0=c.st,R0=c.R,M=c.M,KE=c.KE;
+    if(is||!pb||!st0||!R0||!M)return;
+    hataYaz('');
+    if(st0.mesgul){hataYaz(c.MESGUL_NEDEN);return}
+    var a=(M.aspects&&st0.t&&M.aspects[st0.t.aspect])||[0,0],ad='smc-'+c.slug(),ac=null,sesli=false,uret;
+    if(!GORSEL){
+      sesli=st0.sahneler.some(function(x){return !!c.sesTampon(x)});
+      var fmt=null;try{fmt=M.videoFormat({audio:sesli})}catch(_f){fmt=null}
+      if(!fmt){hataYaz(KE.hataMetni({message:'video_unsupported'}));return}
+      if(sesli)c.sesCtx();
+      ac=new AbortController();st0.iptal=ac;if(st0.oynat)st0.oynat.pause();
+    }else if(typeof M.exportAllPng!=='function'){hataYaz(T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.'));return}
+    var tid=S.medya&&S.medya.taslakId;tid=tid!=null&&/^[1-9]\d{0,14}$/.test(String(tid))?String(tid):'';
+    is=true;pasifYap(true);pb.setAttribute('aria-busy','true');ciktiYaz(null);
+    KE.mesgul(true);
+    if(!GORSEL){
+      R0.kayit.hidden=false;KE.ilerleYaz(0);
+      S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
+      uret=M.exportVideo(c.proje(),{signal:ac.signal,onProgress:KE.ilerleYaz}).then(function(r){
+        var ext=r.ext==='webm'?'webm':'mp4';
+        if(!r.blob||!r.blob.size)return null;
+        return {tur:'video',ad:ad+'.'+ext,mime:r.blob.type||('video/'+ext),boyut:r.blob.size,dosya:r.blob,en:a[0],boy:a[1],sure:st0.toplam,sayfa:0,sessiz:sesli&&r.audio===false};
+      });
+    }else{
+      var n=st0.sahneler.length;
+      S.durum(T(n+' slayt hazırlanıyor…','Preparing '+n+' slides…'));
+      uret=M.exportAllPng(c.proje()).then(function(bl){
+        if(!bl||!bl.length||bl.some(function(x){return !x||!x.size}))return null;
+        if(bl.length===1)return {tur:'gorsel',ad:ad+'.png',mime:'image/png',boyut:bl[0].size,dosya:bl[0],en:a[0],boy:a[1],sure:0,sayfa:1};
+        var top=0;bl.forEach(function(x){top+=x.size});
+        return {tur:'karusel',ad:ad,mime:'image/png',boyut:top,kareler:bl,en:a[0],boy:a[1],sure:0,sayfa:bl.length};
+      });
+    }
+    function bitir(){
+      if(c.st===st0){if(ac&&st0.iptal===ac)st0.iptal=null;if(!GORSEL&&R0.kayit)R0.kayit.hidden=true;KE.mesgul(false)}
+      is=false;pb.removeAttribute('aria-busy');pasifYap(false);
+    }
+    uret.then(function(kay){
+      if(c.st!==st0||!k.isConnected)return null;
+      if(!kay){ciktiYaz([hataMetni('empty')],'hata');return null}
+      return c.ekKaydet(kay,tid).then(function(id){
+        S.durum(T('Hazır. Yayın kuyruğuna gidiliyor…','Ready. Going to the publish queue…'));
+        location.href=KUYRUK+'?ek='+encodeURIComponent(id)+(tid?'&taslak='+tid:'');
+      },function(){
+        var dosyalar=kay.tur==='karusel'?kay.kareler.map(function(x,i){return [x,ad+'-'+c.iki(i+1)+'.png']}):[[kay.dosya,kay.ad]];
+        return topluIndir(dosyalar,null).then(function(){
+          var m=T('Tarayıcı dosyayı saklayamadı; bunun yerine indirildi. Yayın kuyruğunda yeni gönderi formundan dosyayı yükleyebilirsin.','The browser couldn’t store the file, so it was downloaded instead. You can upload it from the new post form in the publish queue.');
+          ciktiYaz([m,' ',kuyrukBag(T('Yayın kuyruğunu aç','Open the publish queue'))],'uyari');S.durum(m);
+        });
+      });
+    }).then(bitir,function(_x){
+      var iptal=_x&&_x.name==='AbortError';
+      var m=iptal?T('Kayıt iptal edildi.','Recording cancelled.'):GORSEL?T('Slaytlar hazırlanamadı. Tekrar dene.','Couldn’t prepare the slides. Try again.'):KE.hataMetni(_x);
+      ciktiYaz([m],iptal?null:'hata');S.durum(m);bitir();
     });
   }
 

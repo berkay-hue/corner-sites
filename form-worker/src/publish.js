@@ -9,7 +9,7 @@
 import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, ytOnizleme, istemciEnv } from "./oauth.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
-import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, YT_PRIVACY, tiktokCreator } from "./publish-providers.js";
+import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, YT_PRIVACY, tiktokCreator, liCost } from "./publish-providers.js";
 import { mediaUpload, kvMedia, selfMediaKey, MEDIA_PLAN_DAYS } from "./publish-media.js";
 
 export const PUBLISH_CRON = "*/5 * * * *"; // wrangler.toml ikinci cron; saatlik iş "17 * * * *" aynen kalır
@@ -114,8 +114,10 @@ const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 // ayarları da özete girer: onaydan sonra gizlilik/izin değişirse yeniden onay gerekir. Instagram'da biçim (Hikâye/Karusel)
 // yalnız opts null değilse "\nig:<opts>" ekler: biçimsiz (Gönderi/Reels) işlerin özeti eskisiyle birebir aynı.
 // YouTube'da başlık/gizlilik/çocuklara özel de özete girer ("\nyoutube:<opts>"): onaydan sonra değişirse yeniden onay.
+// LinkedIn'de biçim (görsel/çoklu görsel/video/belge) yalnız opts null değilse "\nli:<opts>" ekler: eski metin/görsel işlerin
+// özeti değişmez.
 const bodyHash = (platform, body, media, mediaType, opts = null) =>
-  sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}${platform === "instagram" && opts != null ? `\nig:${opts}` : ""}${platform === "youtube" ? `\nyoutube:${opts ?? ""}` : ""}`);
+  sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}${platform === "instagram" && opts != null ? `\nig:${opts}` : ""}${platform === "youtube" ? `\nyoutube:${opts ?? ""}` : ""}${platform === "linkedin" && opts != null ? `\nli:${opts}` : ""}`);
 const parseOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; } };
 
 const view = j => ({
@@ -125,6 +127,7 @@ const view = j => ({
   ...(j.platform === "tiktok" && { platform_opts: parseOpts(j.platform_opts), uploaded: !!j.container_id }),
   ...(j.platform === "instagram" && { platform_opts: parseOpts(j.platform_opts) }),
   ...(j.platform === "youtube" && { platform_opts: parseOpts(j.platform_opts) }),
+  ...(j.platform === "linkedin" && { platform_opts: parseOpts(j.platform_opts) }),
 });
 // TikTok'ta publish_id kayıtlıysa video TikTok'a yüklenmiş olabilir: düzenleme/iptal kimliği atar ve yeni yükleme çift
 // gönderi olurdu. Bu işte metin/ayar/zaman değişmez, iptal edilmez; sonuç yoklamayla gelir (yayinlandi/kontrol/basarisiz).
@@ -151,9 +154,11 @@ function cleanMedia(v) {
   return v;
 }
 // media_type: image | video. Verilmezse media_url yolunun uzantısından çıkarılır (.mp4/.mov/.m4v → video, gerisi image);
-// media_url yoksa her zaman image. Video yalnız Instagram'da (Reels) ve TikTok'ta; LinkedIn'de video 400 media_type.
+// media_url yoksa her zaman image. Video Instagram'da (Reels), TikTok'ta, YouTube'da ve LinkedIn'de (yalnız .mp4, cleanLiOpts).
 // TikTok ve YouTube yalnız video: açık image ya da görsel uzantılı medya 400 media_type; medyasız taslak da video sayılır.
 export const MEDIA_TYPES = ["image", "video"];
+// Panelin dosya seçicisi (POST /publish/media kabul listesi; publish-media.js TYPES ile aynı)
+export const MEDIA_MIMES = ["video/mp4", "video/webm", "image/jpeg", "image/png", "application/pdf"];
 const VIDEO_EXT = /\.(mp4|mov|m4v)$/;
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?)$/;
 const guessType = media => {
@@ -168,9 +173,10 @@ function cleanMediaType(v, media, platform) {
     if (v === "image" || IMAGE_EXT.test(path)) throw new Bad("media_type");
     return "video";
   }
-  if (v === "video" && platform !== "instagram") throw new Bad("media_type"); // açık ret: medyasız da olsa
+  const vid = platform === "instagram" || platform === "linkedin";
+  if (v === "video" && !vid) throw new Bad("media_type"); // açık ret: medyasız da olsa
   const t = media ? v ?? guessType(media) : "image";
-  if (t === "video" && platform !== "instagram") throw new Bad("media_type");
+  if (t === "video" && !vid) throw new Bad("media_type");
   return t;
 }
 const optRunAt = v => (v == null || v === "" ? null : parseRunAt(v));
@@ -256,9 +262,76 @@ export function cleanIgOpts(v, media, mediaType) {
   return { opts: JSON.stringify({ format: "carousel", items }), media: items[0], mediaType: guessType(items[0]) };
 }
 
+// LinkedIn biçimi (platform_opts): { format: "text"|"image"|"multi_image"|"video"|"document", items?, title?, alt? } → kanonik
+// JSON (format, items, title, alt sırası) ya da null. null/biçimsiz = eski iş (metin ya da tek görsel/video; özet değişmez).
+// text: medya atılır. image: jpg/png/gif. multi_image: 2–10 görsel (yoksa 400 li_items), media_url = items[0]. video: yalnız
+// .mp4 (LinkedIn yalnız MP4 kabul eder), başlık isteğe bağlı. document: .pdf, başlık zorunlu (LinkedIn belge gönderisi ister;
+// taslakta da: yoksa 400 li_title). alt (erişilebilirlik metni) yalnız image/multi_image. Medyasız biçim 400 media_url.
+export const LI_FORMATS = ["image", "multi_image", "video", "document"];
+export const LI_ITEMS_MIN = 2, LI_ITEMS_MAX = 10, LI_TITLE_MAX = 200, LI_ALT_MAX = 300;
+const LI_IMAGE_EXT = /\.(jpe?g|png|gif)$/;
+const pathOf = u => { try { return u ? new URL(u).pathname.toLowerCase() : ""; } catch { return ""; } }; // lint-izin: ASCII uzantı denetimi (URL yolu)
+export function cleanLiItems(items) {
+  if (!Array.isArray(items) || items.length < LI_ITEMS_MIN || items.length > LI_ITEMS_MAX) throw new Bad("li_items");
+  return items.map(u => {
+    let m;
+    try { m = cleanMedia(u); } catch { throw new Bad("li_items"); }
+    if (!m || !LI_IMAGE_EXT.test(pathOf(m))) throw new Bad("li_items");
+    return m;
+  });
+}
+const liTitle = (v, required) => {
+  if (v == null || v === "") { if (required) throw new Bad("li_title"); return null; }
+  if (typeof v !== "string") throw new Bad("li_title");
+  const t = v.trim();
+  if (!t) { if (required) throw new Bad("li_title"); return null; }
+  if ([...t].length > LI_TITLE_MAX || /[<>]/.test(t)) throw new Bad("li_title");
+  return t;
+};
+export function cleanLiOpts(v, media, mediaType) {
+  const legacy = () => {
+    // Biçimsiz iş eski yoldur: yalnız metin paylaşılır (media_url saklanır, gönderilmez; publish-providers liFormat).
+    // Biçimsiz video eskisi gibi, belge (pdf) de reddedilir; LinkedIn'de medyalı gönderi için format zorunlu.
+    if (media && (mediaType === "video" || pathOf(media).endsWith(".pdf"))) throw new Bad("media_type");
+    return { opts: null, media, mediaType };
+  };
+  if (v == null) return legacy();
+  if (typeof v !== "object" || Array.isArray(v)) throw new Bad("li_opts");
+  if (v.format == null) return legacy(); // {} ya da biçimsiz nesne (ör. TikTok ayarı) → yok sayılır
+  if (v.format === "text") return { opts: null, media: null, mediaType: "image" };
+  if (!LI_FORMATS.includes(v.format)) throw new Bad("li_opts");
+  let alt = null;
+  if (v.alt != null && v.alt !== "") {
+    if (typeof v.alt !== "string" || [...v.alt].length > LI_ALT_MAX) throw new Bad("li_opts");
+    alt = v.alt.trim() || null;
+  }
+  const out = (o, m, t) => ({ opts: JSON.stringify(o), media: m, mediaType: t });
+  if (v.format === "multi_image") {
+    const items = cleanLiItems(v.items);
+    return out({ format: "multi_image", items, ...(alt && { alt }) }, items[0], "image");
+  }
+  if (!media) throw new Bad("media_url");
+  const p = pathOf(media);
+  if (v.format === "image") {
+    if (!LI_IMAGE_EXT.test(p)) throw new Bad("media_type");
+    return out({ format: "image", ...(alt && { alt }) }, media, "image");
+  }
+  if (v.format === "video") {
+    if (!p.endsWith(".mp4")) throw new Bad("media_type");
+    const title = liTitle(v.title, false);
+    return out({ format: "video", ...(title && { title }) }, media, "video");
+  }
+  if (!p.endsWith(".pdf")) throw new Bad("media_type");
+  return out({ format: "document", title: liTitle(v.title, true) }, media, "image");
+}
+
 // Bir işin bu turdaki en kötü dış istek sayısı: IG karusel yenileme 1 + sınır 1 + öğe başına oluşturma/yoklama 1 + ebeveyn 1
-// + 2 yoklama + yayın 1 = 6 + öğe; öteki her şey COST[platform]. publishTick iş başı kontrolü ve 401 sonrası ikinci deneme.
-export function jobCost(job) {
+// + 2 yoklama + yayın 1 = 6 + öğe; LinkedIn biçime ve ilerlemeye göre (liCost: metin 1, çoklu görsel 3 × kalan öğe + 1, video
+// yükleme turu COST.linkedin); öteki her şey COST[platform]. publishTick iş başı kontrolü ve 401 sonrası ikinci deneme.
+// min: işin bu turda ilerleyebilmesi için gereken en az istek (LinkedIn görsel(ler)i öğe öğe bütçeye bakıp kısmi ilerler:
+// bir öğe 3 + son öğeyse gönderi 1); tam maliyeti peşin istemek 10 görselli işi ve arkasındaki işleri her tur bırakırdı.
+export function jobCost(job, min = false) {
+  if (job?.platform === "linkedin") return liCost(job, min);
   if (job?.platform === "instagram") {
     const o = parseOpts(job.platform_opts);
     if (o?.format === "carousel" && Array.isArray(o.items)) return COST.instagram + o.items.length;
@@ -361,7 +434,7 @@ async function list(c) {
   // platforms: arayüz yalnız bunları gösterir (eski worker bu alanı vermez → arayüzde TikTok yok)
   const platforms = c.g.platforms.filter(p => platformOpen(c.env, p, c.user.id));
   // media_upload: POST /publish/media açık mı (MEDYA bağlaması); false ise istemci videoyu indirip medyasız taslak ekler
-  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
+  return ok(c, { jobs: results.map(view), enabled: true, media_types: MEDIA_TYPES, media_mimes: MEDIA_MIMES, li_formats: LI_FORMATS, platforms, media_upload: !!c.env.MEDYA, ...(PLAN_SITES.includes(c.site) && { plan_required: planGated(c) ? UPGRADE_PLAN : null }) });
 }
 
 async function show(c, job) {
@@ -384,6 +457,7 @@ async function create(c) {
   let mediaType = cleanMediaType(body.media_type, media, platform);
   let opts = platform === "tiktok" ? cleanOpts(body.platform_opts) : platform === "youtube" ? cleanYtOpts(body.platform_opts) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(body.platform_opts, media, mediaType));
+  if (platform === "linkedin") ({ opts, media, mediaType } = cleanLiOpts(body.platform_opts, media, mediaType));
   const dup = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ?").bind(rid).first();
   if (dup) {
     if (dup.user_id !== user.id) throw new Bad("rid", 409);
@@ -397,8 +471,8 @@ async function create(c) {
   if (!acc || (body.account_id != null && Number(body.account_id) !== acc.id)) throw new Bad("not_found", 404);
   if (!acc.external_id) throw new Bad("not_connected", 409);
   const hash = await bodyHash(platform, text, media, mediaType, opts);
-  // platform_opts yalnız TikTok'ta, YouTube'da ve biçimli (Hikâye/Karusel) IG işinde INSERT'e girer: 0027'siz ortamda
-  // LinkedIn ve biçimsiz Instagram işi açılmaya devam eder
+  // platform_opts yalnız TikTok'ta, YouTube'da ve biçimli IG (Hikâye/Karusel) / LinkedIn (görsel/çoklu/video/belge) işinde
+  // INSERT'e girer: 0027'siz ortamda biçimsiz LinkedIn ve Instagram işi açılmaya devam eder
   const row = await (platform === "tiktok" || platform === "youtube" || opts != null
     ? env.DB.prepare(
       `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid, platform_opts)
@@ -423,20 +497,22 @@ async function edit(c, job) {
   const { env, user, body: b } = c;
   if (!EDITABLE.includes(job.state)) throw new Bad("state", 409);
   if (ttUploading(job)) throw new Bad("tt_uploading", 409);
-  const tt = job.platform === "tiktok", ig = job.platform === "instagram", yt = job.platform === "youtube";
+  const tt = job.platform === "tiktok", ig = job.platform === "instagram", yt = job.platform === "youtube", li = job.platform === "linkedin";
   // IG biçimi: istekte varsa yeniden temizlenir, yoksa kayıtlı biçim korunur ve yeni medyayla yeniden doğrulanır
   const igRaw = ig ? ("platform_opts" in b ? b.platform_opts : parseOpts(job.platform_opts)) : null;
+  const liRaw = li ? ("platform_opts" in b ? b.platform_opts : parseOpts(job.platform_opts)) : null; // LinkedIn de aynı kural
   const text = "body" in b ? cleanBody(b.body, job.platform, ig && igFormatOf(igRaw) === "story") : job.body;
   let media = "media_url" in b ? cleanMedia(b.media_url) : job.media_url;
   // media_type verilmezse: medya değiştiyse uzantıdan yeniden çıkarılır, değişmediyse eski değer kalır
   let mediaType = cleanMediaType("media_type" in b ? b.media_type : media === job.media_url ? job.media_type || "image" : undefined, media, job.platform);
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
-  // platform_opts TikTok'ta, YouTube'da ve Instagram'da okunur/yazılır (LinkedIn'de alan yok sayılır)
+  // platform_opts TikTok'ta, YouTube'da, Instagram'da ve LinkedIn'de okunur/yazılır
   let opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null)
     : yt ? ("platform_opts" in b ? cleanYtOpts(b.platform_opts) : job.platform_opts ?? null) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(igRaw, media, mediaType));
-  // IG'de sütun yalnız biçim varsa ya da vardıysa yazılır (0027'siz ortamda biçimsiz IG düzenlemesi çalışmaya devam eder)
-  const writeOpts = tt || yt || (ig && (opts != null || job.platform_opts != null));
+  if (li) ({ opts, media, mediaType } = cleanLiOpts(liRaw, media, mediaType));
+  // IG/LinkedIn'de sütun yalnız biçim varsa ya da vardıysa yazılır (0027'siz ortamda biçimsiz düzenleme çalışmaya devam eder)
+  const writeOpts = tt || yt || ((ig || li) && (opts != null || job.platform_opts != null));
   const to = job.state === "planlandi" ? "onay_bekliyor" : job.state;
   const hash = await bodyHash(job.platform, text, media, mediaType, opts);
   const [u] = await env.DB.batch([
@@ -473,7 +549,16 @@ async function approve(c, job, retry) {
   if (!job.body && igOpts?.format !== "story") throw new Bad("body"); // Hikâye'de metin gönderilmez
   if (igOpts?.format === "carousel") cleanIgItems(igOpts.items);
   if ((job.platform === "instagram" || job.platform === "tiktok" || job.platform === "youtube") && !job.media_url) throw new Bad("media_url");
-  if (job.media_type === "video" && job.platform === "linkedin") throw new Bad("media_type");
+  // LinkedIn biçimi (görsel/çoklu görsel/video/belge) medyasız onaylanmaz; çoklu görsel ve belge başlığı yeniden denetlenir
+  const liOpts = job.platform === "linkedin" ? parseOpts(job.platform_opts) : null;
+  // Biçimsiz LinkedIn işi yalnız metin paylaşır (eski yol); biçimsiz video eskisi gibi onaylanmaz
+  if (job.platform === "linkedin" && liOpts?.format == null && job.media_type === "video") throw new Bad("media_type");
+  if (liOpts?.format != null) {
+    if (!LI_FORMATS.includes(liOpts.format)) throw new Bad("li_opts");
+    if (!job.media_url) throw new Bad("media_url");
+    if (liOpts.format === "multi_image") cleanLiItems(liOpts.items);
+    if (liOpts.format === "document") liTitle(liOpts.title, true);
+  }
   if (job.platform === "tiktok") {
     if (job.media_type !== "video") throw new Bad("media_type");
     // Ayarsız TikTok işi onaylanamaz: gizlilik kullanıcı seçimi olmalı (varsayılan yok)
@@ -491,7 +576,10 @@ async function approve(c, job, retry) {
   const at = fromSql(runAt);
   if (!(at >= now - PAST_GRACE_MS && at <= now + MAX_DAYS * 86400000)) throw new Bad("run_at");
   // Kendi depomuzdaki video 7 günde silinir (publish-media.js MEDIA_TTL): daha ileri onay, saatinde tt_media_404 / Meta 404 olurdu
-  if (at > now + MEDIA_PLAN_DAYS * 86400000 && selfMediaKey(env, job.media_url)) throw new Bad("run_at", 400, { max_days: MEDIA_PLAN_DAYS });
+  // (karusel / çoklu görselde her öğe: ilk öğe dış adres, sonrakiler bizim depodan olabilir)
+  const items = (igOpts ?? liOpts)?.items;
+  if (at > now + MEDIA_PLAN_DAYS * 86400000 && (selfMediaKey(env, job.media_url) || (Array.isArray(items) && items.some(u => selfMediaKey(env, u)))))
+    throw new Bad("run_at", 400, { max_days: MEDIA_PLAN_DAYS });
   const acc = await env.DB.prepare("SELECT external_id FROM social_accounts WHERE id = ? AND user_id = ? AND platform = ? AND status = 'connected'")
     .bind(job.account_id, user.id, job.platform).first();
   if (!acc?.external_id) throw new Bad("not_connected", 409);
@@ -508,10 +596,13 @@ async function approve(c, job, retry) {
   // IG karusel "k:…" kaydı (ebeveyn henüz kurulmadı; ebeveyn kimliği media_publish'ten önce yazılır) her yeniden denemede
   // atılır: görsel öğeler yoklanmaz, 24 saatte süresi geçen öğe ebeveyn POST'unda düz 400 (ig_400) verir ve iş döngüde
   // kalırdı. Yayınlanmamış öğe konteyneri gönderi değildir; çift gönderi riski yok.
-  const dropContainer = retry && ((job.platform === "instagram" && String(job.container_id ?? "").startsWith("k:")) ||
+  // LinkedIn "li:" kaydı (yüklenmiş görsel/belge/video URN'leri; gönderi değil) her onayda atılır (yalnız yeniden denemede
+  // değil): hesap değişince (CHANGED → onay_bekliyor) URN'ler eski üyeye aittir; medya baştan, yeni sahiple yüklenir.
+  const dropContainer = (job.platform === "linkedin" && String(job.container_id ?? "").startsWith("li:")) ||
+    (retry && ((job.platform === "instagram" && String(job.container_id ?? "").startsWith("k:")) ||
     (job.state === "basarisiz" && (job.platform === "tiktok"
       ? /^tt_failed:/.test(job.last_error || "")
-      : /^(ig_container_|stale$)/.test(job.last_error || ""))));
+      : /^(ig_container_|stale$)/.test(job.last_error || "")))));
   try {
     await move(env, job, "planlandi", user.id, retry ? "retry" : "approved",
       `, run_at = ?, approved_by = ?, approved_at = datetime('now'), approved_hash = body_hash, idem_key = ?, account_external_id = ?,
@@ -705,11 +796,11 @@ async function runJob(env, job, f, st, pollWait, log, media = null) {
       await env.DB.prepare("UPDATE publish_jobs SET container_id = ? WHERE id = ? AND state = 'yayinlaniyor' AND lease_until = ?").bind(id, job.id, job.lease_until).run();
       job.container_id = id;
     };
-    const call = () => PROVIDERS[job.platform]({ job, token, f, saveContainer, pollWait, onWrite, media });
+    const call = () => PROVIDERS[job.platform]({ job, token, f, saveContainer, pollWait, onWrite, media, budget: () => st.sub - st.used });
     let out = await call();
     if (out.auth) {
       if (!renewable || refreshed) return { to: "basarisiz", code: "reconnect" };
-      if (st.sub - st.used < jobCost(job)) return { to: "planlandi", after: null, code: `${pre}_auth_budget`, attempt: false };
+      if (st.sub - st.used < jobCost(job, true)) return { to: "planlandi", after: null, code: `${pre}_auth_budget`, attempt: false };
       const o = await refresh(true);
       if (o) return o;
       out = await call();
@@ -772,14 +863,14 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
     st.used++;
     return f(url, init.signal ? init : { ...init, signal: AbortSignal.timeout(PREP_TIMEOUT) });
   };
-  // Kendi medya depomuzdaki videolar KV'den okunur (TikTok, YouTube; kvMedia, alt istek bütçesinden düşmez). Bağlama yoksa null
+  // Kendi medya depomuzdaki dosyalar KV'den okunur (TikTok, YouTube, LinkedIn; kvMedia, alt istek bütçesinden düşmez). Bağlama yoksa null
   const media = kvMedia(env);
   const done = [];
   let rest = [], why = null;
   for (let i = 0; i < jobs.length; i++) {
     const job = jobs[i];
     why = clock() - t0 > deadlineMs ? "deadline"
-      : st.sub - st.used < jobCost(job) || d1 - st.d1 - RELEASE_D1 < JOB_D1 ? "budget" : null;
+      : st.sub - st.used < jobCost(job, true) || d1 - st.d1 - RELEASE_D1 < JOB_D1 ? "budget" : null;
     if (why) { rest = jobs.slice(i); break; }
     const t1 = clock();
     const out = await runJob(env, job, cf, st, pollWait, log, media);

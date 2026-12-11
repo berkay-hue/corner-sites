@@ -1,19 +1,21 @@
-// Yayın kuyruğu için video ve görsel barındırma (KV bağlaması MEDYA). Panel videoyu ya da JPEG slaytı POST /publish/media ile
-// yükler, dönen herkese açık https adresi işin media_url'i (karuselde items[i]) olur: Meta (video_url / image_url) ve TikTok
-// (bizim sağlayıcımız, yalnız video) oradan çeker. Görsel yalnız JPEG: IG image_url yalnız JPEG kabul eder (DOĞRULANMALI).
+// Yayın kuyruğu için video, görsel ve PDF barındırma (KV bağlaması MEDYA). Panel videoyu, JPEG/PNG görseli ya da PDF belgeyi
+// POST /publish/media ile yükler, dönen herkese açık https adresi işin media_url'i (karuselde items[i]) olur: Meta (video_url /
+// image_url) oradan çeker; TikTok, YouTube ve LinkedIn sağlayıcıları KV'den okur. IG image_url yalnız JPEG kabul eder
+// (DOĞRULANMALI; panel IG için PNG'yi JPEG'e çevirir); PNG ve PDF LinkedIn içindir (görsel / belge gönderisi).
 // MEDYA bağlaması yoksa (KV namespace henüz kurulmadı) yükleme 503 not_ready, liste media_upload:false, GET 404 değil 503.
 // Bayt JS'e kopyalanmaz: istek gövdesi KV'ye, KV akışı yanıta doğrudan akar (ücretsiz planda 10 ms CPU).
-// KV ücretsiz planda günde 1000 yazma: yükleme başına 2 yazma (sayaç + video) → günde en çok ~500 yükleme (tüm kullanıcılar).
+// KV ücretsiz planda günde 1000 yazma: yükleme başına 2 yazma (sayaç + dosya) → günde en çok ~500 yükleme (tüm kullanıcılar).
+// Kullanıcı başına 60 (10 görselli karusel tek seferde yüklenir): 8 yoğun kullanıcı günlük KV yazma sınırını doldurabilir.
 
 export const MEDIA_MAX = 25_000_000; // KV değer üst sınırı 25 MiB (26.214.400); ondalık 25 MB altında kalır
 export const MEDIA_TTL = 7 * 86400; // 7 gün: video bu sürede yayınlanmalı (kuyruk 180 gün ileri kabul eder; daha geç iş tt_media_404 / Meta hatası)
 // Kendi depomuzdaki videoyla gelen iş en geç bu kadar ileriye onaylanır (publish.js approve; 1 gün pay: yükleme ile onay arası,
 // TikTok/Meta işleme süresi). Panel de planlamayı bu sınırla açar (studyo-kurgu-yayin.js).
 export const MEDIA_PLAN_DAYS = MEDIA_TTL / 86400 - 1;
-export const MEDIA_PER_DAY = 20; // kullanıcı başına günlük yükleme
-const TYPES = { "video/mp4": "mp4", "video/webm": "webm", "image/jpeg": "jpg" };
-const EXT_TYPE = { mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg" };
-export const MEDIA_KEY = /^[0-9a-f]{64}\.(mp4|webm|jpg)$/;
+export const MEDIA_PER_DAY = 60; // kullanıcı başına günlük yükleme
+const TYPES = { "video/mp4": "mp4", "video/webm": "webm", "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };
+const EXT_TYPE = { mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", png: "image/png", pdf: "application/pdf" };
+export const MEDIA_KEY = /^[0-9a-f]{64}\.(mp4|webm|jpg|png|pdf)$/;
 const MEDIA_PATH = /^\/publish\/media\/([^/]+)$/;
 // Worker'ın kendi kökleri: özel alan adı + workers.dev (OAUTH_REDIRECT_BASE). Medya adresi bunlardan biriyse KV'den okunur.
 const API_BASE = "https://api.socialmediacorner.co";
@@ -85,6 +87,8 @@ export async function mediaGet(req, url, env) {
   const headers = {
     "content-type": type, "content-length": String(size), "cache-control": "public, max-age=3600",
     "accept-ranges": "none", "x-content-type-options": "nosniff",
+    // PDF API kökünde tarayıcıda açılmasın (betik/form çalıştırmasın): indirme + boş yetkili korumalı alan
+    ...(type === "application/pdf" && { "content-disposition": 'attachment; filename="belge.pdf"', "content-security-policy": "sandbox; default-src 'none'" }),
   };
   if (req.method === "HEAD") {
     try { r.value.cancel().catch(() => {}); } catch { /* akış kapalı */ }

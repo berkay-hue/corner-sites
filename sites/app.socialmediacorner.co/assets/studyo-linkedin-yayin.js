@@ -2,8 +2,12 @@
    (S.liKopru) okur; kart #li-arac (taslak araçları) ile #cubuk-not arasına kurulur, sonuç gösterilirken görünür.
    Hızlı paylaş (API'siz, her zaman): metin panoya kopyalanır, LinkedIn paylaşım sayfası yeni sekmede açılır, seçili sekmenin eki
    varsa iner (video/belge dosyası; çok görselli karusel PDF), stok fotoğraf için "Fotoğrafı aç" bağlantısı verilir.
-   Otomatik paylaş: yalnız GET /publish/jobs cevabında platforms 'linkedin' içeriyorsa görünür; yalnız metin gider
-   (iş açılır → onaya gönderilir → seçilen saate onaylanır; studyo-kurgu-yayin.js ile aynı akış).
+   Otomatik paylaş: yalnız GET /publish/jobs cevabında platforms 'linkedin' içeriyorsa görünür (iş açılır → onaya gönderilir →
+   seçilen saate onaylanır; studyo-kurgu-yayin.js ile aynı akış). Seçili sekmenin eki varsa ve liste media_upload:true +
+   li_formats biçimi içeriyorsa (11.12) medya önce POST /publish/media ile yüklenir, işe LinkedIn platform_opts gider:
+   tek görsel → image, MP4 video → video, PDF → document (başlık metnin ilk satırı), çok görselli karusel → document (PDF'e
+   çevrilir, varsayılan) ya da multi_image (2–10). Yükleme kapalıysa (503 not_ready) gönderi yalnız metinle gider.
+   "Kuyrukta planla" bağlantısı seçili ekin kimliğini (&ek=) taşır; ek yalnız bellekteyse önce IndexedDB'ye yazılır.
    Kanal listesi kart ilk görünür olduğunda, oturum varsa bir kez okunur; başarısızlık sessizdir (yalnız hızlı paylaş).
    Satır içi stil ve innerHTML yok; dış adres yalnız LinkedIn paylaşım sayfası ve stok fotoğraf. */
 (function(){'use strict';
@@ -13,7 +17,7 @@ var mt=d.querySelector('meta[name="api-base"]');
 var API=((mt&&mt.getAttribute('content'))||'').trim().replace(/\/+$/,'');
 var PRO_BAG=(EN?'/en/pricing':'/fiyatlar')+'#pl-pro',BAGLA=EN?'/en/hesap/connections':'/hesap/baglantilar',KUYRUK=EN?'/en/publish-queue':'/yayin-kuyrugu';
 var PAYLAS='https://www.linkedin.com/feed/?shareActive=true';
-var LIM=3000,GECIKME=2*60000,UZAK=180*86400000,ERKEN=5*60000;
+var LIM=3000,GECIKME=2*60000,UZAK=180*86400000,ERKEN=5*60000,MEDYA_MAX=25*1048576,LI_COKLU=10,BASLIK_MAX=200;
 var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
 var NS='http://www.w3.org/2000/svg';
 var IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',indir:'M12 4v11m-5-5 5 5 5-5M5 20h14',aciklama:'M5 5h14v10H9l-4 4z'};
@@ -45,6 +49,12 @@ function api(method,yol,govde){
   if(method!=='GET'){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(govde||{})}
   return fetch(API+yol,opt).then(cevapOku,ag);
 }
+/* Ham medya gövdesi (studyo-kurgu-yayin.js ile aynı kalıp): Content-Type image/jpeg|image/png|video/mp4|application/pdf */
+function medyaYukle(blob,tur){
+  if(!API)return Promise.resolve(ag());
+  var t=jeton();if(!t)return Promise.resolve({status:401,data:{ok:false,error:'auth'}});
+  return fetch(API+'/publish/media',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':tur},body:blob,credentials:'omit',cache:'no-store'}).then(cevapOku,ag);
+}
 function hataKodu(y){var k=y&&y.data&&y.data.error;if(k)return String(k);if(y&&y.status===401)return 'auth';if(y&&y.status===503)return 'not_ready';return 'server'}
 var HATA={
   not_found:T('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.','This post was not found. It may have been removed or belong to another account.'),
@@ -62,7 +72,16 @@ var HATA={
   plan_required:T('Otomatik paylaşım Pro planda. Planını yükselttikten sonra yeniden dene.','Auto-sharing is on the Pro plan. Upgrade your plan, then try again.'),
   reconnect_required:T('Bu hesabın paylaşım izni yok. Hesabı yeniden bağla.','This account has no posting permission. Reconnect the account.'),
   network:T('Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.','Could not connect. Check your connection and try again.'),
-  email_unverified:DOGRULA
+  email_unverified:DOGRULA,
+  li_opts:T('LinkedIn medya ayarları geçersiz. Medyayı yeniden ekleyip tekrar dene.','The LinkedIn media settings are invalid. Attach the media again and retry.'),
+  li_title:T('PDF belge başlığı geçersiz: metnin ilk satırı 1–200 karakter olmalı, < ve > içermemeli.','The PDF document title is invalid: the first line of the text must be 1–200 characters without < or >.'),
+  li_items:T('Çoklu görsel gönderisi 2–10 görsel ister.','A multi-image post needs 2–10 images.'),
+  media_url:T('Medya bağlantısı geçersiz. Medyayı yeniden ekleyip tekrar dene.','The media link is invalid. Attach the media again and retry.'),
+  media_type:T('Bu medya türü LinkedIn’de desteklenmiyor.','This media type is not supported on LinkedIn.'),
+  size:T('Medya dosyası 25 MB sınırını aşıyor. Daha küçük bir dosya kullan ya da hızlı paylaşı seç.','The media file is over the 25 MB limit. Use a smaller file or choose quick share.'),
+  rate:T('Bugünkü medya yükleme sınırına ulaştın. Yarın yeniden dene ya da hızlı paylaşı seç.','You reached today’s media upload limit. Try again tomorrow or choose quick share.'),
+  ek_yok:T('Ek dosya bu tarayıcıda bulunamadı. Medyayı yeniden ekle ya da kaldır.','The attachment was not found in this browser. Attach the media again or remove it.'),
+  hazirla:T('Medya hazırlanamadı. Tekrar dene; olmazsa hızlı paylaşı seç.','The media could not be prepared. Try again; if it still fails, choose quick share.')
 };
 function hataMetni(kod,durum){
   var t=HATA[kod]||T('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again in a moment.'),H=window.ckHata;
@@ -126,6 +145,14 @@ function basla(){
   ti.setAttribute('aria-describedby',tip.id);tk.appendChild(tl);tk.appendChild(ti);tk.appendChild(tip);zf.appendChild(tk);
   var hemenP=el('p','ipucu',T('Hemen: yaklaşık 2 dakika içinde paylaşılır.','Now: posted in about 2 minutes.'));zf.appendChild(hemenP);
   zf.hidden=true;kart.appendChild(zf);
+  /* çok görselli karusel, otomatik kanalda: PDF belge (varsayılan) ya da çoklu görsel */
+  var bf=el('fieldset','cipler li-yy-bicim');bf.appendChild(el('legend',null,T('Karusel nasıl gitsin?','How should the carousel go?')));
+  var bs=el('div','cip-sira');bf.appendChild(bs);
+  function bRadyo(deger,metin,secili){var s=el('span','cip'),i=el('input');i.type='radio';i.name=on+'bicim';i.value=deger;i.id=on+'b-'+deger;i.checked=!!secili;
+    var l=el('label',null,metin);l.htmlFor=i.id;s.appendChild(i);s.appendChild(l);bs.appendChild(s);return i}
+  var bPdf=bRadyo('pdf',T('PDF belge (kaydırmalı)','PDF document (swipeable)'),true),bCoklu=bRadyo('coklu',T('Çoklu görsel','Multiple images'),false);
+  bf.appendChild(el('p','ipucu',T('PDF belge LinkedIn’de kaydırmalı karusel olarak görünür; çoklu görsel en çok 10 görsel alır.','A PDF document shows as a swipeable carousel on LinkedIn; multiple images allow at most 10 images.')));
+  bf.hidden=true;kart.appendChild(bf);
   var hzZaman=el('p','ipucu li-yy-hz-zaman',T('Hızlı paylaşım hemen olur.','Quick share happens right away.'));kart.appendChild(hzZaman);
 
   var uzP=el('p','not not-uyari li-yy-uzun');uzP.hidden=true;kart.appendChild(uzP);
@@ -151,7 +178,7 @@ function basla(){
   function sinirYaz(){ti.min=yerelDeger(Date.now()+ERKEN);ti.max=yerelDeger(Date.now()+UZAK-60000)}
   function medyaYaz(){
     var e=k.ek(),f=k.foto(),m;
-    if(otoMu())m=(e||f)?T('Otomatik paylaşımda yalnız metin gider; ek ve fotoğraf gönderilmez.','Auto-post sends the text only; the attachment and photo are not sent.'):T('Otomatik paylaşımda yalnız metin gider.','Auto-post sends the text only.');
+    if(otoMu())m=otoMedyaMetni(medyaDurum());
     else if(e&&e.tur==='video')m=T('Ekli video bilgisayarına iner; LinkedIn’de gönderiye ekle.','The attached video downloads to your computer; add it to the LinkedIn post.');
     else if(e&&e.tur==='karusel')m=T('Karusel iner (çok görsel PDF olur); LinkedIn’de gönderiye ekle.','The carousel downloads (several images become a PDF); add it to the LinkedIn post.');
     else if(e)m=T('Ekli belge bilgisayarına iner; LinkedIn’de gönderiye ekle.','The attached document downloads to your computer; add it to the LinkedIn post.');
@@ -159,8 +186,46 @@ function basla(){
     else m=T('Bu taslakta medya yok; yalnız metin kopyalanır.','This draft has no media; only the text is copied.');
     medP.textContent=m;
   }
+  /* otomatik kanalda medya: liste media_upload:true ve li_formats biçimi içeriyorsa gider */
+  function liAcik(f){return !!(liste&&liste.media_upload&&Array.isArray(liste.li_formats)&&liste.li_formats.indexOf(f)>=0)}
+  function kareSay(e){return Number(e&&e.sayfa)||0}
+  function cokluOlur(e){return kareSay(e)>=2&&kareSay(e)<=LI_COKLU&&liAcik('multi_image')}
+  function bicimSec(e){
+    if(!e)return null;
+    if(e.tur==='video')return 'video';
+    if(e.tur==='belge')return 'document';
+    if(e.tur!=='karusel')return null;
+    if(kareSay(e)<=1)return 'image';
+    if(bCoklu.checked&&cokluOlur(e))return 'multi_image';
+    return liAcik('document')||!cokluOlur(e)?'document':'multi_image';
+  }
+  /* {f: LinkedIn biçimi ya da null (yalnız metin), neden, e} */
+  function medyaDurum(){
+    var e=k.ek();
+    if(!e)return {f:null,neden:k.foto()?'foto':'yok',e:null};
+    var f=bicimSec(e);
+    if(f==='video'&&!/^video\/mp4\b/i.test(String(e.mime||'')))return {f:null,neden:'webm',e:e};
+    if(!f||!liAcik(f))return {f:null,neden:'kapali',e:e};
+    return {f:f,neden:'',e:e};
+  }
+  function otoMedyaMetni(md){
+    if(md.neden==='yok')return T('Otomatik paylaşımda yalnız metin gider.','Auto-post sends the text only.');
+    if(md.neden==='foto')return T('Stok fotoğraf otomatik paylaşımda gönderilmez; yalnız metin gider.','The stock photo is not sent by auto-post; only the text goes.');
+    if(md.neden==='webm')return T('Bu video MP4 değil; LinkedIn otomatik paylaşımı yalnız MP4 alır, bu yüzden yalnız metin gider. Videoyu MP4 olarak dışa aktar ya da hızlı paylaşı seç.','This video is not MP4; LinkedIn auto-post only takes MP4, so only the text goes. Export the video as MP4 or choose quick share.');
+    if(md.neden==='kapali')return T('LinkedIn’e medya gönderimi henüz açık değil; otomatik paylaşımda yalnız metin gider.','Sending media to LinkedIn is not open yet; auto-post sends the text only.');
+    if(md.f==='video')return T('Ekli video (MP4) gönderiyle birlikte yüklenir.','The attached video (MP4) is uploaded with the post.');
+    if(md.f==='image')return T('Ekli görsel gönderiyle birlikte yüklenir.','The attached image is uploaded with the post.');
+    if(md.f==='multi_image')return T(kareSay(md.e)+' görsel çoklu görsel gönderisi olarak yüklenir.','The '+kareSay(md.e)+' images are uploaded as a multi-image post.');
+    if(md.e.tur==='karusel')return T('Görseller tek PDF belgeye çevrilip yüklenir; LinkedIn’de kaydırmalı karusel olarak görünür. Belge başlığı metnin ilk satırıdır.','The images are combined into one PDF document and uploaded; it shows as a swipeable carousel on LinkedIn. The document title is the first line of the text.');
+    return T('Ekli PDF belge olarak yüklenir; LinkedIn’de kaydırmalı karusel olarak görünür. Belge başlığı metnin ilk satırıdır.','The attached PDF is uploaded as a document; it shows as a swipeable carousel on LinkedIn. The document title is the first line of the text.');
+  }
+  function bicimYaz(oto){
+    var e=k.ek(),cok=oto&&e&&e.tur==='karusel'&&kareSay(e)>1,iki=cok&&cokluOlur(e)&&liAcik('document');
+    bf.hidden=!iki;
+  }
   function durumYaz(){
     var oto=otoMu(),u=uzunluk(k.metin());
+    bicimYaz(oto);
     zf.hidden=!oto;hzZaman.hidden=oto;
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
     if(oto&&zPlan.checked){sinirYaz();if(!ti.value)ti.value=yerelDeger(Date.now()+60*60000)}
@@ -169,7 +234,7 @@ function basla(){
     var sp=gb.querySelector('span');if(sp)sp.textContent=!oto?T('LinkedIn’de paylaş','Share on LinkedIn'):zPlan.checked?T('Planla','Schedule'):T('Yayınla','Publish');
     medyaYaz();
   }
-  [kHizli,kOto,zHemen,zPlan].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
+  [kHizli,kOto,zHemen,zPlan,bPdf,bCoklu].forEach(function(x){x.addEventListener('change',function(){hataYaz('');durumYaz()})});
 
   /* GET /publish/jobs: kart ilk görünür olduğunda, oturum varsa bir kez; hata sessiz (yalnız hızlı paylaş) */
   function listeYaz(){
@@ -182,7 +247,8 @@ function basla(){
         kOto.checked=false;kOto.disabled=true;kOto.parentNode.classList.add('cip-kapali');kHizli.checked=true;
         while(otoP.firstChild)otoP.removeChild(otoP.firstChild);
         otoP.appendChild(d.createTextNode(hataMetni('plan_required')+' '));otoP.appendChild(yolBag('plan_required'));
-      }else otoP.textContent=T('Yalnız metin gider; seçtiğin saatte bağlı LinkedIn hesabında yayınlanır.','Text only; posted on the connected LinkedIn account at the time you pick.');
+      }else otoP.textContent=v.media_upload&&Array.isArray(v.li_formats)&&v.li_formats.length?T('Metin ve ekli medya seçtiğin saatte bağlı LinkedIn hesabında yayınlanır.','The text and attached media are posted on the connected LinkedIn account at the time you pick.')
+        :T('Yalnız metin gider; seçtiğin saatte bağlı LinkedIn hesabında yayınlanır.','Text only; posted on the connected LinkedIn account at the time you pick.');
       durumYaz();
     },function(){});
   }
@@ -194,9 +260,22 @@ function basla(){
     var e=k.ek(),id=k.taslakId(),yeni=String(k.nesil?k.nesil():'')+'|'+String(k.sira())+'|'+(id||'')+'|'+(e&&e.id||'');
     if(anahtar!==null&&yeni!==anahtar&&!is){ciktiYaz(null);hzTemizle();hataYaz('')}
     anahtar=yeni;
-    if(id){kq.href=(EN?'/en/publish-queue?draft=':'/yayin-kuyrugu?taslak=')+id;kq.hidden=false}else{kq.hidden=true;kq.removeAttribute('href')}
+    var kh=kuyrukHref(id,e&&e.id);
+    if(kh){kq.href=kh;kq.hidden=false}else{kq.hidden=true;kq.removeAttribute('href')}
     durumYaz();
   }
+
+  /* kuyruk bağlantısı: taslak (?taslak= / ?draft=) ve/veya stüdyo eki (?ek=, kuyruk formu ön seçer); ek varsa form açık gelir */
+  function kuyrukHref(id,ekId){
+    var q=[];if(id)q.push((EN?'draft=':'taslak=')+id);if(ekId)q.push('ek='+encodeURIComponent(ekId));
+    return q.length?KUYRUK+'?'+q.join('&'):null;
+  }
+  /* tıklamada ek yalnız bellekteyse önce depoya yazılır; yazılamazsa bağlantı eksiz açılır (kuyrukta medya elle seçilir) */
+  kq.addEventListener('click',function(ev){
+    var e=k.ek();if(!e||!k.ekKalici||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+    ev.preventDefault();var id=k.taslakId();
+    k.ekKalici().then(function(x){return x},function(){return null}).then(function(x){var h=kuyrukHref(id,x);if(h)location.href=h});
+  });
 
   /* hızlı paylaş kutusu: numaralı adımlar + metni tekrar kopyala + dosyayı tekrar indir + LinkedIn'i aç */
   var dn=null;
@@ -275,8 +354,49 @@ function basla(){
       return y;
     });
   }
-  function kanalIs(metin,runAt){
+  /* belge başlığı: metnin ilk dolu satırı (< > atılır, ≤200); yoksa dosya adı */
+  function belgeBaslik(metin,e){
+    var s=String(metin||'').split(/\r?\n/).map(function(x){return x.replace(/[<>]/g,'').replace(/\s+/g,' ').trim()}).filter(Boolean)[0]||'';
+    if(!s)s=String(e&&e.ad||'').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[<>]/g,'').trim();
+    if(!s)s=T('LinkedIn belgesi','LinkedIn document');
+    if(s.length<=BASLIK_MAX)return s;
+    var a=Array.from(s);while(a.length&&a.join('').length>BASLIK_MAX-1)a.pop();return a.join('').trim()+'…';
+  }
+  /* tek dosya yükleme: başarıda adres; 503/not_ready → {dus:true} (yalnız metne düş); diğer hatalar {kod,durum} */
+  function yukle(b,mime){
+    if(!b||!(b.size>0))return Promise.reject({kod:'ek_yok'});
+    if(b.size>MEDYA_MAX)return Promise.reject({kod:'size'});
+    return medyaYukle(b,mime).then(function(y){
+      if(y.data&&y.data.ok&&typeof y.data.url==='string'&&/^https:\/\//.test(y.data.url))return y.data.url;
+      var kod=hataKodu(y);if(y.status===503||kod==='not_ready')throw {dus:true};
+      throw {kod:kod,durum:y.status};
+    });
+  }
+  function gorselHazir(b){var m=/^\s*image\/(jpeg|png)\s*(;|$)/i.exec(String(b&&b.type||''));
+    if(m)return Promise.resolve({b:b,t:/png/i.test(m[1])?'image/png':'image/jpeg'});
+    return k.jpeg(b).then(function(j){return {b:j,t:'image/jpeg'}})}
+  /* ek → {media_url, media_type, platform_opts}; reddedilirse {dus} ya da {kod} */
+  function medyaHazirla(md,metin){
+    var e=md.e,f=md.f;
+    function hz(h){if(h&&(h.dus||h.kod))throw h;throw {kod:'hazirla'}}
+    return k.ekGetir(e.id).then(function(r){
+      if(!r)throw {kod:'ek_yok'};
+      if(f==='video')return yukle(r.dosya,'video/mp4').then(function(u){return {media_url:u,media_type:'video',platform_opts:{format:'video'}}});
+      if(f==='document'){
+        var bas=belgeBaslik(metin,e),p=e.tur==='karusel'?k.karuselPdf(r):Promise.resolve(r.dosya);
+        return p.then(function(b){return yukle(b,'application/pdf')}).then(function(u){return {media_url:u,media_type:'image',platform_opts:{format:'document',title:bas}}});
+      }
+      var kar=(Array.isArray(r.kareler)?r.kareler:[]).slice(0,f==='image'?1:LI_COKLU),urls=[],i=0;
+      if(!kar.length||(f==='multi_image'&&kar.length<2))throw {kod:f==='image'?'ek_yok':'li_items'};
+      function sonraki(){if(i>=kar.length)return Promise.resolve(urls);
+        return gorselHazir(kar[i++]).then(function(x){return yukle(x.b,x.t)}).then(function(u){urls.push(u);return sonraki()})}
+      return sonraki().then(function(u){return f==='image'?{media_url:u[0],media_type:'image',platform_opts:{format:'image'}}
+        :{media_url:u[0],media_type:'image',platform_opts:{format:'multi_image',items:u}}});
+    }).then(null,hz);
+  }
+  function kanalIs(metin,runAt,medya){
     var govde={rid:rastgeleRid(),platform:'linkedin',body:metin,run_at:runAt};
+    if(medya){govde.media_url=medya.media_url;govde.media_type=medya.media_type;govde.platform_opts=medya.platform_opts}
     function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';return {ok:false,kod:kod,durum:y.status,asama:asama}}
     return isAc(govde).then(function(y){
       if(!(y.data&&y.data.ok&&y.data.job))return sonuc(y,'ac');
@@ -300,20 +420,27 @@ function basla(){
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay */
       if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+UZAK-60000)){hataYaz(hataMetni('run_at'),ti);return}}
     is=true;pasif(gb,true);gb.setAttribute('aria-busy','true');ciktiYaz(null);hzTemizle();
-    S.durum(T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
-    kanalIs(t,new Date(ms).toISOString()).then(function(x){
+    var md=medyaDurum(),dustu=false;
+    S.durum(md.f?T('Medya yükleniyor…','Uploading the media…'):T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
+    /* medya yüklemesi kapalıysa (503 not_ready) yalnız metne düşülür ve sonuçta söylenir; diğer yükleme hataları iş açmaz */
+    var hazir=md.f?medyaHazirla(md,t).then(null,function(h){if(h&&h.dus){dustu=true;if(liste)liste.media_upload=false;return null}throw h}):Promise.resolve(null);
+    hazir.then(function(medya){
+      if(md.f)S.durum(T('LinkedIn gönderisi kuyruğa ekleniyor…','Adding the LinkedIn post to the queue…'));
+      return kanalIs(t,new Date(ms).toISOString(),medya);
+    },function(h){return {ok:false,kod:h&&h.kod||'hazirla',durum:h&&h.durum||0,asama:'medya'}}).then(function(x){
       if(x.ok){
-        ciktiYaz([(planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms):T('Yayına alındı; yaklaşık 2 dakika içinde paylaşılır.','Queued; posted in about 2 minutes.'))+' · ',kuyrukBag()],'ok');
+        var dm=dustu?' '+T('Medya yükleme şu an kapalı; gönderi yalnız metinle eklendi.','Media upload is off right now; the post was added with the text only.'):'';
+        ciktiYaz([(planli?T('Planlandı: ','Scheduled: ')+tarihYaz(ms):T('Yayına alındı; yaklaşık 2 dakika içinde paylaşılır.','Queued; posted in about 2 minutes.'))+dm+' · ',kuyrukBag()],dustu?'uyari':'ok');
       }else{
         var kal=x.asama==='onay'?T(' Onay bekliyor olarak kuyrukta kaldı.',' It stayed in the queue awaiting approval.'):x.asama==='gonder'?T(' Taslak kuyrukta kaldı.',' The draft stayed in the queue.'):'';
         var p=[hataMetni(x.kod,x.durum)+kal+' '],yb=yolBag(x.kod);
-        if(yb)p.push(yb);else if(x.asama!=='ac')p.push(kuyrukBag(T('Kuyrukta aç','Open the queue')));
+        if(yb)p.push(yb);else if(x.asama!=='ac'&&x.asama!=='medya')p.push(kuyrukBag(T('Kuyrukta aç','Open the queue')));
         ciktiYaz(p,'hata');
       }
       S.durum(cikti.textContent);
       if(!x.ok)cikti.focus({preventScroll:false});
     },function(){ciktiYaz([hataMetni('network')],'hata');S.durum(hataMetni('network'))}).then(function(){
-      is=false;pasif(gb,false);gb.removeAttribute('aria-busy');
+      is=false;pasif(gb,false);gb.removeAttribute('aria-busy');durumYaz();
     });
   }
   gb.addEventListener('click',function(){

@@ -22,11 +22,11 @@ binding = "DB"
 database_name = "corner-forms"
 database_id = "880d623b-a8c1-4c09-84eb-acf9b830005d"
 
-# Yayın videoları (src/publish-media.js, POST/GET /publish/media). Henüz kurulu değil: bağlama yokken yükleme 503 not_ready,
-# GET /publish/jobs media_upload:false. Kurulum: `wrangler kv namespace create SMC_MEDYA`, çıkan id'yi yaz, satırları aç, deploy.
-# [[kv_namespaces]]
-# binding = "MEDYA"
-# id = "<Berkay'ın komutundan>"
+# Yayın medyası (src/publish-media.js, POST/GET /publish/media): video, JPEG/PNG görsel, PDF belge; 7 gün TTL.
+# Namespace SMC_MEDYA 11.12.2026'da açıldı. Bağlama yokken yükleme 503 not_ready, GET /publish/jobs media_upload:false.
+[[kv_namespaces]]
+binding = "MEDYA"
+id = "9aa65d550349475b9a9233fca82e269d"
 
 [vars]
 MAIL_TO = "berkay@saascorner.co"

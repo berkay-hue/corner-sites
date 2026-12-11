@@ -114,7 +114,7 @@ function setup(extra = {}, { old = false } = {}) {
   const job = async (u, platform, o = {}) => {
     const n = ++seq;
     const media = "media_url" in o ? o.media_url : platform === "instagram" ? "https://cdn.example.com/a.jpg" : undefined;
-    const r = ok(await call("POST", "/publish/jobs", { token: u.token, body: { rid: o.rid ?? `rid-${n}`, platform, body: o.body ?? `Gönderi ${n}`, media_url: media } }));
+    const r = ok(await call("POST", "/publish/jobs", { token: u.token, body: { rid: o.rid ?? `rid-${n}`, platform, body: o.body ?? `Gönderi ${n}`, media_url: media, platform_opts: o.platform_opts } }));
     const id = r.body.job.id;
     if (o.approve === false) return id;
     ok(await call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
@@ -580,7 +580,7 @@ test("IG: konteyner IN_PROGRESS → planlandi (60 sn, deneme değil); sonraki tu
 
 const sha = s => createHash("sha256").update(s).digest("hex");
 
-test("video: media_type açık ya da uzantıdan; geçersiz değer ve LinkedIn video 400; görsel özeti değişmez", async () => {
+test("video: media_type açık ya da uzantıdan; geçersiz değer ve LinkedIn .mp4 dışı video 400; görsel özeti değişmez", async () => {
   const s = setup();
   const u = s.user("a@x.co");
   await s.connect(u, "instagram", "1789");
@@ -608,10 +608,15 @@ test("video: media_type açık ya da uzantıdan; geçersiz değer ve LinkedIn vi
   for (const [rid, t] of [["b1", "gif"], ["b2", 5], ["b3", "VIDEO"], ["b4", ""]]) {
     fails(await mk({ rid, platform: "instagram", body: "x", media_url: "https://cdn.example.com/a.jpg", media_type: t }), 400, "media_type");
   }
-  // LinkedIn: video açık ret (medyasız da), uzantıdan video da ret; görsel/medyasız davranış aynı
+  // LinkedIn: biçimsiz video eskisi gibi ret (video yalnız format: "video" ile), medyasız video image olur; PDF biçimsiz ret
   fails(await mk({ rid: "l1", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mp4", media_type: "video" }), 400, "media_type");
-  fails(await mk({ rid: "l2", platform: "linkedin", body: "x", media_type: "video" }), 400, "media_type");
+  assert.equal(ok(await mk({ rid: "l2", platform: "linkedin", body: "x", media_type: "video" })).body.job.media_type, "image");
   fails(await mk({ rid: "l3", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mp4" }), 400, "media_type");
+  const l1 = ok(await mk({ rid: "l8", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mp4", platform_opts: { format: "video" } })).body.job;
+  assert.equal(l1.media_type, "video");
+  fails(await mk({ rid: "l5", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.mov" }), 400, "media_type");
+  fails(await mk({ rid: "l6", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/v.webm", media_type: "video" }), 400, "media_type");
+  fails(await mk({ rid: "l7", platform: "linkedin", body: "x", media_url: "https://cdn.example.com/belge.pdf" }), 400, "media_type");
   const li = ok(await mk({ rid: "l4", platform: "linkedin", body: "Metin" })).body.job;
   assert.equal(li.media_type, "image");
   assert.equal(s.row(li.id).body_hash, sha("linkedin\nMetin\n"));
@@ -624,7 +629,7 @@ test("video: media_type açık ya da uzantıdan; geçersiz değer ve LinkedIn vi
   assert.equal(ok(await s.call("GET", `/publish/jobs/${v1.id}`, { token: u.token })).body.job.media_type, "video");
 });
 
-test("video: PUT media_type açık, medya değişince yeniden çıkarım, ikisi yoksa eski değer; LinkedIn video 400", async () => {
+test("video: PUT media_type açık, medya değişince yeniden çıkarım, ikisi yoksa eski değer; LinkedIn .mp4 dışı video 400", async () => {
   const s = setup();
   const u = s.user("a@x.co");
   await s.connect(u, "instagram", "1789");
@@ -646,8 +651,11 @@ test("video: PUT media_type açık, medya değişince yeniden çıkarım, ikisi 
   assert.equal(ok(await put({ media_url: null, media_type: "video" })).body.job.media_type, "image", "medya yoksa image");
   fails(await put({ media_type: "reel" }), 400, "media_type");
   const li = await s.job(u, "linkedin", { approve: false });
-  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_type: "video" } }), 400, "media_type");
-  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/v.mp4" } }), 400, "media_type");
+  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/v.mov" } }), 400, "media_type");
+  fails(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/v.mp4" } }), 400, "media_type"); // biçimsiz video
+  assert.equal(ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/v.mp4", platform_opts: { format: "video" } } })).body.job.media_type, "video");
+  assert.equal(ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/b.png", platform_opts: { format: "text" } } })).body.job.media_type, "image");
+  assert.equal(ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { media_url: "https://cdn.example.com/a.jpg" } })).body.job.media_type, "image");
   assert.equal(ok(await s.call("PUT", `/publish/jobs/${li}`, { token: u.token, body: { body: "Yeni" } })).body.job.media_type, "image");
 });
 
@@ -685,7 +693,7 @@ test("IG video: REELS konteyneri (video_url, share_to_feed), IN_PROGRESS → pla
 });
 
 test("IG video sağlayıcı: ilk yoklamadan önce de beklenir, ERROR/EXPIRED basarisiz; COST değişmez", async () => {
-  assert.deepEqual(COST, { linkedin: 1, instagram: 6, tiktok: 7, youtube: 4 });
+  assert.deepEqual(COST, { linkedin: 9, instagram: 6, tiktok: 7, youtube: 4 });
   const base = { account_external_id: "1789", body: "Reel", media_url: "https://cdn.example.com/klip.mp4", container_id: "C1" };
   const run = async (media_type, statuses) => {
     const f = fakeProvider([IG_LIMIT(), ...statuses.map(x => ({ body: { status_code: x } }))]);
@@ -892,7 +900,7 @@ test("üstel bekleme: değerler, hazırlık 5xx deneme sayar, 5. denemede basari
 
 // ---- bütçe ve süre ----
 
-test("bütçe: LIMIT alt istek ve D1'den hesaplanır (sub 14 → 2, d1 21 → 1, sub 5 → kira yok)", async () => {
+test("bütçe: LIMIT alt istek ve D1'den hesaplanır (sub 18 → 2 (LinkedIn 9), d1 21 → 1, sub 5 → kira yok)", async () => {
   const mk = async () => {
     const s = setup();
     for (const e of ["a", "b", "c"]) {
@@ -904,7 +912,7 @@ test("bütçe: LIMIT alt istek ve D1'den hesaplanır (sub 14 → 2, d1 21 → 1,
   };
   let s = await mk();
   let f = fakeProvider(() => LI_OK());
-  let r = await s.tick(f, { sub: 14 });
+  let r = await s.tick(f, { sub: 18 });
   assert.deepEqual([r.leased, r.sub, f.calls.length], [2, 2, 2]);
   assert.equal(s.db.prepare("SELECT count(*) n FROM publish_jobs WHERE state = 'planlandi'").get().n, 1);
   s = await mk();
@@ -932,13 +940,15 @@ test("bütçe: LIMIT alt istek ve D1'den hesaplanır (sub 14 → 2, d1 21 → 1,
 });
 
 test("kirası alınıp işlenmeyen iş planlandi'ya döner: süre (deadline) ve bütçe (budget)", async () => {
-  const mk = async (extra) => {
+  const mk = async (extra, video = false) => {
     const s = setup(extra);
     const ids = [];
     for (const e of ["a", "b", "c"]) {
       const u = s.user(`${e}@x.co`);
       await s.connect(u, "linkedin", `ext-${e}`);
-      ids.push(await s.job(u, "linkedin", { run_at: isoAgo(200 - ids.length * 60) }));
+      // İlki metin (maliyet 1); sonrakiler video (maliyet COST.linkedin): tur ortası maliyet artışı bütçe ağını dener
+      const media = video && ids.length ? { media_url: `https://cdn.example.com/v${ids.length}.mp4`, platform_opts: { format: "video" } } : {};
+      ids.push(await s.job(u, "linkedin", { run_at: isoAgo(200 - ids.length * 60), ...media }));
     }
     return { s, ids };
   };
@@ -956,10 +966,10 @@ test("kirası alınıp işlenmeyen iş planlandi'ya döner: süre (deadline) ve 
   assert.equal(r2.done.length, 2);
 
   // Bütçe ağı: tur ortasında maliyet bütçeyi aşarsa kalan iş istek göndermeden bırakılır
-  ({ s, ids } = await mk({ PUBLISH_PLATFORMS: "linkedin" }));
+  ({ s, ids } = await mk({ PUBLISH_PLATFORMS: "linkedin" }, true));
   const g = fakeProvider(() => { COST.linkedin = 100; return LI_OK(); });
   let r3;
-  try { r3 = await s.tick(g); } finally { COST.linkedin = 1; }
+  try { r3 = await s.tick(g); } finally { COST.linkedin = 9; }
   assert.deepEqual([r3.leased, r3.released, g.calls.length], [3, 2, 1]);
   assert.equal(s.lastEvent(ids[2]).note, "budget");
 });
@@ -2531,4 +2541,313 @@ test("listConnections YouTube: bağlı değilken izin yalnız yayın kapısı a�
   assert.deepEqual((await yt({ ...s.env, YT_ONIZLEME: String(u.id) })).izin, ac);
   await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE });
   assert.deepEqual((await yt()).izin, { yayin: { acik: true, verildi: true } });
+});
+
+// ---- LinkedIn medya: görsel, çoklu görsel, belge, video (Images/Documents/Videos API; biçimler DOĞRULANMALI) ----
+
+const { linkedin: liProvider, liFormat, liCost, LI_VIDEO_MAX, LI_VIDEO_MIN, LI_PROCESSING_MAX } = await import("./publish-providers.js");
+// En küçük geçerli video gövdesi (LI_VIDEO_MIN); ilk 4 bayt "0123" parça kontrolü için
+const VB = (n = LI_VIDEO_MIN) => "0123" + "x".repeat(n - 4);
+const LI_JOB = (o = {}) => ({ id: 1, platform: "linkedin", account_external_id: "aa", body: "Metin", media_url: null, media_type: "image", platform_opts: null, container_id: null, ...o });
+const bytesRes = (text, o = {}) => ({ body: text, headers: { "content-length": String(o.length ?? text.length), ...(o.type && { "content-type": o.type }) } });
+const liInitRes = (kind, urn, up = `https://up.example/${urn.split(":").pop()}`) => ({ body: { value: { uploadUrl: up, [kind]: urn } } });
+const postBody = f => JSON.parse(f.calls.find(c => c.url === `${LI}/rest/posts`).body);
+// Sağlayıcıyı doğrudan çağırır (tick dışı): kaydedilen ilerleme job.container_id'ye yazılır
+const liRun = async (job, f, o = {}) => {
+  const saved = [];
+  const out = await liProvider({ job, token: "tok", f, saveContainer: async id => { saved.push(id); job.container_id = id; }, ...o });
+  return { out, saved };
+};
+
+test("LinkedIn biçim doğrulaması: image/multi_image/video/document, li_opts/li_items/li_title/media_type/media_url; liste li_formats + media_mimes", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  const mk = (rid, o) => s.call("POST", "/publish/jobs", { token: u.token, body: { rid, platform: "linkedin", body: "Gövde", ...o } });
+  const img = ok(await mk("i", { media_url: "https://cdn.example.com/a.png", platform_opts: { format: "image", alt: " Alt metin " } })).body.job;
+  assert.deepEqual(JSON.parse(s.row(img.id).platform_opts), { format: "image", alt: "Alt metin" });
+  assert.equal(img.media_type, "image");
+  const items = ["https://cdn.example.com/1.jpg", "https://cdn.example.com/2.gif"];
+  const multi = ok(await mk("m", { platform_opts: { format: "multi_image", items } })).body.job;
+  assert.equal(multi.media_url, items[0]);
+  assert.deepEqual(JSON.parse(s.row(multi.id).platform_opts), { format: "multi_image", items });
+  fails(await mk("m1", { platform_opts: { format: "multi_image", items: [items[0]] } }), 400, "li_items");
+  fails(await mk("m2", { platform_opts: { format: "multi_image", items: [items[0], "https://cdn.example.com/b.pdf"] } }), 400, "li_items");
+  fails(await mk("m3", { platform_opts: { format: "multi_image", items: Array.from({ length: 11 }, (_, i) => `https://cdn.example.com/${i}.jpg`) } }), 400, "li_items");
+  const doc = ok(await mk("d", { media_url: "https://cdn.example.com/rapor.pdf", platform_opts: { format: "document", title: "Rapor 2026" } })).body.job;
+  assert.deepEqual(JSON.parse(s.row(doc.id).platform_opts), { format: "document", title: "Rapor 2026" });
+  fails(await mk("d1", { media_url: "https://cdn.example.com/rapor.pdf", platform_opts: { format: "document" } }), 400, "li_title");
+  fails(await mk("d2", { media_url: "https://cdn.example.com/rapor.pdf", platform_opts: { format: "document", title: "<b>" } }), 400, "li_title");
+  fails(await mk("d3", { media_url: "https://cdn.example.com/a.jpg", platform_opts: { format: "document", title: "T" } }), 400, "media_type");
+  const vid = ok(await mk("v", { media_url: "https://cdn.example.com/k.mp4", platform_opts: { format: "video", title: "Klip" } })).body.job;
+  assert.equal(vid.media_type, "video");
+  fails(await mk("v1", { media_url: "https://cdn.example.com/k.webm", platform_opts: { format: "video" } }), 400, "media_type");
+  fails(await mk("v2", { platform_opts: { format: "video" } }), 400, "media_url");
+  fails(await mk("x1", { media_url: "https://cdn.example.com/a.jpg", platform_opts: { format: "carousel" } }), 400, "li_opts");
+  fails(await mk("x2", { media_url: "https://cdn.example.com/a.jpg", platform_opts: [] }), 400, "li_opts");
+  fails(await mk("x3", { media_url: "https://cdn.example.com/a.jpg", platform_opts: { format: "image", alt: 5 } }), 400, "li_opts");
+  // text: medya atılır, opts yok, özet eski metin işiyle aynı
+  const txt = ok(await mk("t", { media_url: "https://cdn.example.com/a.jpg", platform_opts: { format: "text" } })).body.job;
+  assert.deepEqual([txt.media_url, s.row(txt.id).platform_opts, s.row(txt.id).body_hash], [null, null, sha("linkedin\nGövde\n")]);
+  // biçimli iş özeti biçimsizinden farklı (onay biçim değişince düşer)
+  const plain = ok(await mk("p", { media_url: "https://cdn.example.com/a.png" })).body.job;
+  assert.notEqual(s.row(plain.id).body_hash, s.row(img.id).body_hash);
+  const l = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body;
+  assert.deepEqual(l.li_formats, ["image", "multi_image", "video", "document"]);
+  assert.ok(l.media_mimes.includes("application/pdf") && l.media_mimes.includes("image/png"), JSON.stringify(l.media_mimes));
+});
+
+test("LinkedIn liFormat ve jobCost: metin 1, görsel 4/1, çoklu 3×kalan+1, belge 3/2, video COST/2; biçimsiz eski iş metin", () => {
+  const opts = o => JSON.stringify(o);
+  assert.equal(liFormat(LI_JOB()), "text");
+  // Biçimsiz (platform_opts null) eski iş medya taşısa da metin: onaylı eski işler eskisi gibi gider
+  assert.equal(liFormat(LI_JOB({ media_url: "https://x/a.jpg" })), "text");
+  assert.equal(liFormat(LI_JOB({ media_url: "https://x/a.mp4", media_type: "video" })), "text");
+  assert.equal(jobCost(LI_JOB({ media_url: "https://x/a.jpg" })), 1);
+  assert.equal(liFormat(LI_JOB({ media_url: "https://x/a.jpg", platform_opts: opts({ format: "image" }) })), "image");
+  assert.equal(liFormat(LI_JOB({ media_url: "https://x/a.pdf", platform_opts: opts({ format: "document", title: "T" }) })), "document");
+  assert.equal(jobCost(LI_JOB()), 1);
+  const img = { media_url: "https://x/a.jpg", platform_opts: opts({ format: "image" }) };
+  assert.equal(jobCost(LI_JOB(img)), 4);
+  assert.equal(jobCost(LI_JOB({ ...img, container_id: "li:i:urn:li:image:A" })), 1);
+  const multi = { media_url: "https://x/1.jpg", platform_opts: opts({ format: "multi_image", items: ["https://x/1.jpg", "https://x/2.jpg", "https://x/3.jpg"] }) };
+  assert.equal(jobCost(LI_JOB(multi)), 10);
+  assert.equal(jobCost(LI_JOB({ ...multi, container_id: "li:i:urn:li:image:A" })), 7);
+  assert.equal(jobCost(LI_JOB({ ...multi, container_id: "li:i:urn:li:image:A,urn:li:image:B,urn:li:image:C" })), 1);
+  // En az maliyet (ön kontrol): çoklu görsel tur başına en az bir öğe (3), son öğe gönderiyle (4); bölünemeyenler aynı
+  assert.equal(jobCost(LI_JOB(multi), true), 3);
+  assert.equal(jobCost(LI_JOB({ ...multi, container_id: "li:i:urn:li:image:A,urn:li:image:B" }), true), 4);
+  assert.equal(jobCost(LI_JOB(img), true), 4);
+  const doc = { media_url: "https://x/a.pdf", platform_opts: opts({ format: "document", title: "T" }) };
+  assert.deepEqual([jobCost(LI_JOB(doc)), jobCost(LI_JOB({ ...doc, container_id: "li:d:urn:li:document:D" }))], [3, 2]);
+  const vid = { media_url: "https://x/a.mp4", media_type: "video", platform_opts: opts({ format: "video" }) };
+  assert.deepEqual([jobCost(LI_JOB(vid)), jobCost(LI_JOB({ ...vid, container_id: "li:v:urn:li:video:V" }))], [COST.linkedin, 2]);
+  assert.equal(liCost(LI_JOB(vid)), 9);
+  assert.equal(jobCost(LI_JOB(vid), true), COST.linkedin);
+  // En pahalı LinkedIn işi (10 görsel) tek tur bütçesine (50) sığar
+  assert.ok(jobCost(LI_JOB({ media_url: "https://x/1.jpg", platform_opts: opts({ format: "multi_image", items: Array.from({ length: 10 }, (_, i) => `https://x/${i}.jpg`) }) })) <= 50);
+});
+
+test("LinkedIn metin işi: istek gövdesi eskisiyle birebir (content yok), medyasız biçimsiz iş tek çağrı", async () => {
+  const f = fakeProvider([LI_OK()]);
+  const { out, saved } = await liRun(LI_JOB({ body: "Merhaba (dünya)" }), f);
+  assert.deepEqual(out, { to: "yayinlandi", remote_id: "urn:li:share:7001" });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].body, JSON.stringify({
+    author: "urn:li:person:aa", commentary: liEscape("Merhaba (dünya)"), visibility: "PUBLIC",
+    distribution: { feedDistribution: "MAIN_FEED", targetEntities: [], thirdPartyDistributionChannels: [] },
+    lifecycleState: "PUBLISHED", isReshareDisabledByAuthor: false,
+  }));
+  assert.deepEqual(saved, []);
+  // Biçimsiz eski iş medya adresi taşısa da (görsel ya da video, kayıtlı ilerlemeyle bile) yalnız metin: tek çağrı, content yok
+  for (const o of [{ media_url: "https://x/a.jpg" }, { media_url: "https://x/a.webp" }, { media_url: "https://x/k.mp4", media_type: "video", container_id: "li:v:urn:li:video:V9" }]) {
+    const g = fakeProvider([LI_OK()]);
+    assert.equal((await liRun(LI_JOB(o), g)).out.to, "yayinlandi", o.media_url);
+    assert.equal(g.calls.length, 1);
+    assert.equal(postBody(g).content, undefined);
+  }
+});
+
+test("LinkedIn gönderi 400/422: medya işleniyor iletisi → yeniden (deneme); öteki kalıcı, LinkedIn kodu izde", async () => {
+  const img = () => LI_JOB({ media_url: "https://x/a.jpg", platform_opts: JSON.stringify({ format: "image" }), container_id: "li:i:urn:li:image:A" });
+  const post = async (job, res) => (await liRun(job, fakeProvider([res]))).out;
+  assert.deepEqual(await post(img(), { status: 422, body: { message: "Media asset is still processing", status: 422 } }), { to: "planlandi", after: 120, code: "li_post_422", attempt: true });
+  assert.deepEqual(await post(img(), { status: 400, body: { message: "Image urn:li:image:A is not yet available" } }), { to: "planlandi", after: 120, code: "li_post_400", attempt: true });
+  assert.deepEqual(await post(img(), { status: 400, body: { message: "Video PROCESSING_FAILED" } }), { to: "basarisiz", code: "li_400" });
+  assert.deepEqual(await post(img(), { status: 422, body: { message: "x", errorDetails: { inputErrors: [{ code: "FIELD_LENGTH_TOO_LONG" }] } } }), { to: "basarisiz", code: "li_422:FIELD_LENGTH_TOO_LONG" });
+  assert.deepEqual(await post(img(), { status: 400, body: { serviceErrorCode: 100, code: "DUPLICATE_POST" } }), { to: "basarisiz", code: "li_400:DUPLICATE_POST" });
+  assert.deepEqual(await post(img(), { status: 422, body: { code: "<script>alert(1)</script>".repeat(5) } }), { to: "basarisiz", code: `li_422:${"scriptalert1script".repeat(5).slice(0, 48)}` });
+  assert.deepEqual(await post(img(), { status: 400 }), { to: "basarisiz", code: "li_400" });
+  // Metin işinde "processing" iletisi de kalıcı (medya yok)
+  assert.deepEqual(await post(LI_JOB(), { status: 422, body: { message: "still processing" } }), { to: "basarisiz", code: "li_422" });
+});
+
+test("LinkedIn görsel (tick): medya GET → images init → PUT (Bearer) → ilerleme li:i: → gönderi content.media + altText", async () => {
+  const s = setup({ PUBLISH_PLATFORMS: "linkedin" });
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  const id = await s.job(u, "linkedin", { media_url: "https://cdn.example.com/a.png", platform_opts: { format: "image", alt: "Logo" } });
+  const f = fakeProvider(url => (url === "https://cdn.example.com/a.png" ? bytesRes("PNGDATA", { type: "image/png" })
+    : url === `${LI}/rest/images?action=initializeUpload` ? liInitRes("image", "urn:li:image:I1")
+      : url === "https://up.example/I1" ? { status: 201 } : url === `${LI}/rest/posts` ? LI_OK("urn:li:share:9") : null));
+  const r = await s.tick(f);
+  assert.deepEqual(r.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f.calls.map(c => [c.method, c.url]), [["GET", "https://cdn.example.com/a.png"], ["POST", `${LI}/rest/images?action=initializeUpload`],
+    ["PUT", "https://up.example/I1"], ["POST", `${LI}/rest/posts`]]);
+  assert.deepEqual(JSON.parse(f.calls[1].body), { initializeUploadRequest: { owner: "urn:li:person:aa" } });
+  assert.equal(f.calls[1].headers["linkedin-version"], "202610");
+  assert.equal(f.calls[2].body, "PNGDATA");
+  assert.equal(f.calls[2].headers.authorization, `Bearer tok-linkedin-${u.id}`);
+  assert.equal(f.calls[2].headers["content-length"], "7");
+  const p = postBody(f);
+  assert.deepEqual(p.content, { media: { id: "urn:li:image:I1", altText: "Logo" } });
+  assert.equal(Object.keys(p).at(-1), "content");
+  assert.deepEqual([s.row(id).state, s.row(id).remote_id, s.row(id).container_id], ["yayinlandi", "urn:li:share:9", "li:i:urn:li:image:I1"]);
+});
+
+test("LinkedIn çoklu görsel: sırayla yükler, multiImage gönderi; ilerlemeden devam; bütçe/süre biterse li_uploading (deneme sayılmaz)", async () => {
+  const items = ["https://x.example/1.jpg", "https://x.example/2.jpg", "https://x.example/3.jpg"];
+  const job = LI_JOB({ media_url: items[0], platform_opts: JSON.stringify({ format: "multi_image", items, alt: "Ürün" }) });
+  let n = 0;
+  const fake = () => fakeProvider(url => (url.startsWith("https://x.example/") ? bytesRes(`IMG${url.at(-5)}`)
+    : url.endsWith("/rest/images?action=initializeUpload") ? liInitRes("image", `urn:li:image:U${++n}`)
+      : url.startsWith("https://up.example/") ? { status: 201 } : url === `${LI}/rest/posts` ? LI_OK() : null));
+  // Bütçe 8 çağrı: öğe başı 3 (GET+init+PUT); ikinci öğede 5 kalır → yüklenir; üçüncü (son) 3+1 ister, 2 kalır → durur
+  const f1 = fake();
+  const a = await liRun(job, f1, { budget: () => 8 - f1.calls.length });
+  assert.deepEqual(a.out, { to: "planlandi", after: 60, code: "li_uploading", attempt: false });
+  assert.deepEqual(a.saved, ["li:i:urn:li:image:U1,urn:li:image:U2"], "tur başına tek kayıt");
+  assert.equal(f1.calls.some(c => c.url.endsWith("/rest/posts")), false);
+  // Sonraki tur: yalnız kalan öğe yüklenir, sonra gönderi
+  const f2 = fake();
+  const b = await liRun(job, f2);
+  assert.deepEqual(b.out, { to: "yayinlandi", remote_id: "urn:li:share:7001" });
+  assert.deepEqual(f2.calls.filter(c => c.method === "GET").map(c => c.url), [items[2]]);
+  assert.deepEqual(postBody(f2).content, { multiImage: { images: ["U1", "U2", "U3"].map(i => ({ id: `urn:li:image:${i}`, altText: "Ürün" })) } });
+  // Süre penceresi: ilk öğeden sonra 30 sn geçtiyse yeni öğeye başlanmaz
+  let t = 0;
+  const c = await liRun({ ...job, container_id: null }, fake(), { now: () => (t += 20000) });
+  assert.equal(c.out.code, "li_uploading");
+  assert.equal(c.saved.length, 1);
+  // Bozuk ya da fazla ilerleme: temizlenir, deneme sayılır
+  for (const bad of ["li:v:urn:li:video:V", "li:i:urn:li:video:V", `li:i:${Array(4).fill("urn:li:image:A").join(",")}`]) {
+    const r = await liRun({ ...job, container_id: bad }, fakeProvider([]));
+    assert.deepEqual(r.out, { to: "planlandi", after: null, code: "li_progress", attempt: true, clear: true }, bad);
+  }
+  // Öğe hatası: o ana kadar yüklenenler kaydedilir
+  let m = 0;
+  const f3 = fakeProvider(url => (url.startsWith("https://x.example/") ? (url.endsWith("2.jpg") ? { status: 404 } : bytesRes("IMG"))
+    : url.endsWith("?action=initializeUpload") ? liInitRes("image", `urn:li:image:E${++m}`) : { status: 201 }));
+  const d = await liRun({ ...job, container_id: null }, f3);
+  assert.deepEqual(d.out, { to: "basarisiz", code: "li_media_404" });
+  assert.deepEqual(d.saved, ["li:i:urn:li:image:E1"]);
+});
+
+test("LinkedIn belge: yükleme turu li:d: + li_processing; sonraki tur durum AVAILABLE → content.media {title, id}; işleniyor/başarısız/404", async () => {
+  const s = setup({ PUBLISH_PLATFORMS: "linkedin" });
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  const id = await s.job(u, "linkedin", { media_url: "https://cdn.example.com/rapor.pdf", platform_opts: { format: "document", title: "Rapor" } });
+  const f1 = fakeProvider([bytesRes("%PDF-1.7"), liInitRes("document", "urn:li:document:D1"), { status: 201 }]);
+  const r1 = await s.tick(f1);
+  assert.deepEqual(r1.done, [{ id, to: "planlandi", code: "li_processing" }]);
+  assert.equal(f1.calls[1].url, `${LI}/rest/documents?action=initializeUpload`);
+  assert.equal(f1.calls[2].headers.authorization, `Bearer tok-linkedin-${u.id}`);
+  assert.deepEqual([s.row(id).container_id, s.row(id).attempts], ["li:d:urn:li:document:D1", 0]);
+  s.db.prepare("UPDATE publish_jobs SET next_try_at = datetime('now', '-1 minute') WHERE id = ?").run(id);
+  const f2 = fakeProvider([{ body: { status: "AVAILABLE" } }, LI_OK("urn:li:share:D")]);
+  const r2 = await s.tick(f2);
+  assert.deepEqual(r2.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual([f2.calls[0].method, f2.calls[0].url], ["GET", `${LI}/rest/documents/${encodeURIComponent("urn:li:document:D1")}`]);
+  assert.deepEqual(postBody(f2).content, { media: { title: "Rapor", id: "urn:li:document:D1" } });
+
+  const doc = () => LI_JOB({ media_url: "https://x/a.pdf", platform_opts: JSON.stringify({ format: "document", title: "T" }), container_id: "li:d:urn:li:document:D2" });
+  assert.deepEqual((await liRun(doc(), fakeProvider([{ body: { status: "PROCESSING" } }]))).out, { to: "planlandi", after: 60, code: "li_processing", attempt: false });
+  // İşleniyor deneme saymaz; planlanan saatten LI_PROCESSING_MAX sonra kalıcı zaman aşımı (ilerleme temizlenir)
+  const runAt = "2026-12-01 10:00:00", t0 = Date.parse("2026-12-01T10:00:00Z");
+  assert.equal((await liRun({ ...doc(), run_at: runAt }, fakeProvider([{ body: { status: "WAITING_UPLOAD" } }]), { now: () => t0 + LI_PROCESSING_MAX })).out.code, "li_processing");
+  assert.deepEqual((await liRun({ ...doc(), run_at: runAt }, fakeProvider([{ body: { status: "PROCESSING" } }]), { now: () => t0 + LI_PROCESSING_MAX + 1 })).out, { to: "basarisiz", code: "li_processing_timeout", clear: true });
+  assert.deepEqual((await liRun(doc(), fakeProvider([{ body: { status: "PROCESSING_FAILED" } }]))).out, { to: "basarisiz", code: "li_processing_failed", clear: true });
+  assert.deepEqual((await liRun(doc(), fakeProvider([{ status: 404 }]))).out, { to: "planlandi", after: null, code: "li_asset_404", attempt: true, clear: true });
+  assert.equal((await liRun(doc(), fakeProvider([{ status: 401 }]))).out.auth, true);
+  // Başlıksız belge (eski/bozuk opts) gönderilmez
+  assert.deepEqual((await liRun(LI_JOB({ media_url: "https://x/a.pdf", platform_opts: JSON.stringify({ format: "document" }) }), fakeProvider([]))).out, { to: "basarisiz", code: "li_title" });
+});
+
+test("LinkedIn video: init fileSizeBytes → parçalar (yetkisiz, octet-stream, etag) → finalize; durum 403/AVAILABLE → content.media {title, id}", async () => {
+  const job = LI_JOB({ media_url: "https://x.example/k.mp4", media_type: "video", platform_opts: JSON.stringify({ format: "video", title: "Klip" }) });
+  const init = { body: { value: { video: "urn:li:video:V1", uploadToken: "tk", uploadInstructions: [
+    { uploadUrl: "https://up.example/p1", firstByte: 0, lastByte: 3 }, { uploadUrl: "https://up.example/p2", firstByte: 4, lastByte: LI_VIDEO_MIN - 1 }] } } };
+  const f = fakeProvider([bytesRes(VB()), init, { headers: { etag: "e1" } }, { headers: { etag: "e2" } }, { status: 200 }]);
+  const a = await liRun(job, f);
+  assert.deepEqual(a.out, { to: "planlandi", after: 60, code: "li_processing", attempt: false });
+  assert.deepEqual(a.saved, ["li:v:urn:li:video:V1"]);
+  assert.deepEqual(JSON.parse(f.calls[1].body), { initializeUploadRequest: { owner: "urn:li:person:aa", fileSizeBytes: LI_VIDEO_MIN, uploadCaptions: false, uploadThumbnail: false } });
+  assert.deepEqual(f.calls.slice(2, 4).map(c => [c.method, c.url, c.body, c.headers.authorization, c.headers["content-type"], c.headers["content-length"]]),
+    [["PUT", "https://up.example/p1", "0123", undefined, "application/octet-stream", "4"], ["PUT", "https://up.example/p2", VB().slice(4), undefined, "application/octet-stream", String(LI_VIDEO_MIN - 4)]]);
+  assert.equal(f.calls[4].url, `${LI}/rest/videos?action=finalizeUpload`);
+  assert.deepEqual(JSON.parse(f.calls[4].body), { finalizeUploadRequest: { video: "urn:li:video:V1", uploadToken: "tk", uploadedPartIds: ["e1", "e2"] } });
+  // Sonraki tur: durum okunamıyor (403) → yine gönderilir
+  const g = fakeProvider([{ status: 403 }, LI_OK("urn:li:share:V")]);
+  const b = await liRun(job, g);
+  assert.deepEqual(b.out, { to: "yayinlandi", remote_id: "urn:li:share:V" });
+  assert.equal(g.calls[0].url, `${LI}/rest/videos/${encodeURIComponent("urn:li:video:V1")}`);
+  assert.deepEqual(postBody(g).content, { media: { title: "Klip", id: "urn:li:video:V1" } });
+  // İşlenmemiş medyayla gönderi 422 "processing": URN korunur, sonra yeniden (deneme sayılır)
+  const h = await liRun({ ...job }, fakeProvider([{ body: { status: "AVAILABLE" } }, { status: 422, body: { message: "Video is still processing" } }]));
+  assert.deepEqual(h.out, { to: "planlandi", after: 120, code: "li_post_422", attempt: true });
+  // Başlıksız video gönderisi: content.media yalnız id
+  const nt = LI_JOB({ media_url: "https://x.example/k.mp4", media_type: "video", platform_opts: JSON.stringify({ format: "video" }), container_id: "li:v:urn:li:video:V9" });
+  const k = fakeProvider([{ body: { status: "AVAILABLE" } }, LI_OK()]);
+  await liRun(nt, k);
+  assert.deepEqual(postBody(k).content, { media: { id: "urn:li:video:V9" } });
+});
+
+test("LinkedIn video sınırları: > LI_VIDEO_MAX ve >6 parça li_too_large, < LI_VIDEO_MIN li_too_small, boşluklu parçalar/etag yok li_bad_response, parça 401 yeniden, 400 kalıcı", async () => {
+  const job = () => LI_JOB({ media_url: "https://x.example/k.mp4", media_type: "video", platform_opts: JSON.stringify({ format: "video" }) });
+  const big = fakeProvider([bytesRes("x", { length: LI_VIDEO_MAX + 1 })]);
+  assert.deepEqual((await liRun(job(), big)).out, { to: "basarisiz", code: "li_too_large" });
+  assert.equal(big.calls.length, 1, "init yok");
+  const small = fakeProvider([bytesRes(VB(LI_VIDEO_MIN - 1))]);
+  assert.deepEqual((await liRun(job(), small)).out, { to: "basarisiz", code: "li_too_small" });
+  assert.equal(small.calls.length, 1, "init yok");
+  const N = LI_VIDEO_MIN - 1;
+  const ins = parts => ({ body: { value: { video: "urn:li:video:V", uploadToken: "", uploadInstructions: parts } } });
+  const part = (a, b) => ({ uploadUrl: `https://up.example/${a}`, firstByte: a, lastByte: b });
+  assert.deepEqual((await liRun(job(), fakeProvider([bytesRes(VB()), ins(Array.from({ length: 7 }, (_, i) => part(i, i)))]))).out, { to: "basarisiz", code: "li_too_large" });
+  assert.equal((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, 1), part(3, N)])]))).out.code, "li_bad_response");
+  assert.equal((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, N - 1)])]))).out.code, "li_bad_response", "boyut tutmuyor");
+  assert.equal((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, N)]), { status: 200 }]))).out.code, "li_bad_response", "etag yok");
+  assert.deepEqual((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, N)]), { status: 401 }]))).out, { to: "planlandi", after: null, code: "li_upload_401", attempt: true });
+  assert.deepEqual((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, N)]), { status: 400 }]))).out, { to: "basarisiz", code: "li_upload_400" });
+  assert.deepEqual((await liRun(job(), fakeProvider([bytesRes(VB()), ins([part(0, N)]), { throw: "network" }]))).out, { to: "planlandi", after: null, code: "li_upload_network", attempt: true });
+  // init yetki hatası: auth (LinkedIn'de yenileme yok → reconnect), ilerleme yazılmaz
+  const r = await liRun(job(), fakeProvider([bytesRes(VB()), { status: 401 }]));
+  assert.equal(r.out.auth, true);
+  assert.deepEqual(r.saved, []);
+});
+
+test("LinkedIn medya kaynağı: KV'deki dosya fetch edilmez; uzunluksuz/5xx/ağ hataları; init yanıtı bozuksa li_bad_response", async () => {
+  const IMG = JSON.stringify({ format: "image" });
+  const job = () => LI_JOB({ media_url: "https://api.socialmediacorner.co/publish/media/x.png", platform_opts: IMG });
+  const reader = async () => ({ body: new Response("KVBYTES").body, size: 7, type: "image/png" });
+  const f = fakeProvider([liInitRes("image", "urn:li:image:K"), { status: 201 }, LI_OK()]);
+  const a = await liRun(job(), f, { media: reader });
+  assert.equal(a.out.to, "yayinlandi");
+  assert.equal(f.calls.some(c => c.url.includes("/publish/media/")), false);
+  assert.equal(f.calls[1].body, "KVBYTES");
+  assert.deepEqual((await liRun(job(), fakeProvider([]), { media: async () => ({ missing: true }) })).out, { to: "basarisiz", code: "li_media_404" });
+  assert.deepEqual((await liRun(job(), fakeProvider([]), { media: async () => { throw new Error("kv"); } })).out, { to: "planlandi", after: null, code: "li_media_kv", attempt: true });
+  const ext = () => LI_JOB({ media_url: "https://cdn.example.com/a.jpg", platform_opts: IMG });
+  assert.deepEqual((await liRun(ext(), fakeProvider([{ body: "x" }]))).out, { to: "basarisiz", code: "li_media_length" });
+  assert.deepEqual((await liRun(ext(), fakeProvider([{ status: 503 }]))).out, { to: "planlandi", after: null, code: "li_media_503", attempt: true });
+  assert.deepEqual((await liRun(ext(), fakeProvider([{ throw: "network" }]))).out, { to: "planlandi", after: null, code: "li_media_network", attempt: true });
+  assert.equal((await liRun(ext(), fakeProvider([bytesRes("abc"), { body: { value: { uploadUrl: "http://up.example/x", image: "urn:li:image:I" } } }]))).out.code, "li_bad_response");
+  assert.equal((await liRun(ext(), fakeProvider([bytesRes("abc"), { body: { value: { uploadUrl: "https://up.example/x", image: "urn:li:document:I" } } }]))).out.code, "li_bad_response");
+  assert.deepEqual((await liRun(ext(), fakeProvider([bytesRes("abc"), { status: 403 }]))).out, { to: "basarisiz", code: "li_forbidden" });
+  assert.deepEqual((await liRun(ext(), fakeProvider([bytesRes("abc"), { throw: "network" }]))).out, { to: "planlandi", after: null, code: "li_network", attempt: true });
+  // Gönderi ağ hatası medyalıda da kontrol (gönderi oluşmuş olabilir)
+  assert.deepEqual((await liRun(ext(), fakeProvider([bytesRes("abc"), liInitRes("image", "urn:li:image:I"), { status: 201 }, { throw: "network" }]))).out, { to: "kontrol", code: "li_network" });
+});
+
+test("LinkedIn medya işi tick üzerinden: yükleme hatası deneme sayar, düzenleme ilerlemeyi (li:) siler", async () => {
+  const s = setup({ PUBLISH_PLATFORMS: "linkedin" });
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  const id = await s.job(u, "linkedin", { media_url: "https://cdn.example.com/k.mp4", platform_opts: { format: "video" } });
+  s.db.prepare("UPDATE publish_jobs SET container_id = 'li:v:urn:li:video:V1' WHERE id = ?").run(id);
+  const r = await s.tick(fakeProvider([{ body: { status: "PROCESSING" } }]));
+  assert.deepEqual(r.done, [{ id, to: "planlandi", code: "li_processing" }]);
+  assert.deepEqual([s.row(id).attempts, s.row(id).container_id], [0, "li:v:urn:li:video:V1"], "işleniyor deneme saymaz");
+  ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { body: "Yeni metin" } }));
+  assert.equal(s.row(id).container_id, null);
+  // Yeniden deneme olmayan onay da (hesap değişti → onay_bekliyor) eski üyenin URN'lerini atar
+  s.db.prepare("UPDATE publish_jobs SET state = 'onay_bekliyor', container_id = 'li:v:urn:li:video:V2' WHERE id = ?").run(id);
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(0) } }));
+  assert.deepEqual([s.row(id).state, s.row(id).container_id], ["planlandi", null]);
+  // Öteki platformların kaydı yeniden deneme dışı onayda korunur (davranış değişmedi)
+  const ig = await s.job(u, "linkedin", { body: "Metin işi", approve: false });
+  s.db.prepare("UPDATE publish_jobs SET state = 'onay_bekliyor', container_id = 'x-123' WHERE id = ?").run(ig);
+  ok(await s.call("POST", `/publish/jobs/${ig}/approve`, { token: u.token, body: { run_at: isoAgo(0) } }));
+  assert.equal(s.row(ig).container_id, "x-123");
 });

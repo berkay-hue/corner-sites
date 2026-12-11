@@ -1863,6 +1863,36 @@ function liYaz(k){return new Promise(function(ok,red){
     tx.oncomplete=function(){db.close();ok()};tx.onerror=tx.onabort=function(){db.close();red(tx.error||new Error('idb_tx'))};
   };
 })}
+/* Kayıt kimliği + sahip + taslak bağı tek yerde: LinkedIn dönüşü ve Yayınla kartının “Kuyrukta planla”sı aynı şemayı yazar. */
+function ekDoldur(k,taslak){
+  k.id='ek-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);k.kaynak='studyo';k.ts=Date.now();
+  k.taslak=/^[1-9]\d{0,14}$/.test(String(taslak||''))?String(taslak):null;k.sahip=S.depo('smc-yerel-sahip')||'';
+  return k;
+}
+/* Yayın kartı (studyo-kurgu-yayin.js) için: kaydı 'smc-ek'e yazar, kimliği döndürür; sunucuya bir şey gitmez.
+   Aynı işlemde studyo-linkedin.js ekSupur sınırları uygulanır (EK_GUN 3 gün, EK_MAX 12, EK_TOPLAM 1,5 GB; yeni kayıt önce
+   sayılır), böylece LinkedIn sayfası hiç açılmasa da depo şişmez. Başka hesabın kayıtlarına burada dokunulmaz. */
+var EK_GUN=3*864e5,EK_MAX=12,EK_TOPLAM=1500*1048576;
+function ekYazSupur(k){return new Promise(function(ok,red){
+  var r;try{r=indexedDB.open(LI_DB,1)}catch(e){red(e);return}
+  r.onupgradeneeded=function(){var db=r.result;if(!db.objectStoreNames.contains(LI_DEPO))db.createObjectStore(LI_DEPO,{keyPath:'id'})};
+  r.onerror=function(){red(r.error||new Error('idb'))};r.onblocked=function(){red(new Error('idb_blocked'))};
+  r.onsuccess=function(){
+    var db=r.result,tx,os,q;
+    try{tx=db.transaction(LI_DEPO,'readwrite');os=tx.objectStore(LI_DEPO);q=os.getAll()}catch(e){db.close();red(e);return}
+    q.onsuccess=function(){
+      var sah=k.sahip,simdi=Date.now(),say=1,top=Number(k.boyut)||0,a=(q.result||[]).filter(function(x){return x&&typeof x.id==='string'&&x.id!==k.id&&(!sah||!x.sahip||x.sahip===sah)});
+      a.sort(function(x,y){return (Number(y.ts)||0)-(Number(x.ts)||0)});
+      a.forEach(function(x){
+        var ts=Number(x.ts)||0,b=Number(x.boyut)||0;
+        if(simdi-ts>EK_GUN||ts-simdi>6e4||say>=EK_MAX||top+b>EK_TOPLAM)os.delete(x.id);else{say++;top+=b}
+      });
+      os.put(k);
+    };
+    tx.oncomplete=function(){db.close();ok()};tx.onerror=tx.onabort=function(){db.close();red(tx.error||new Error('idb_tx'))};
+  };
+})}
+ctx.ekKaydet=function(k,taslak){ekDoldur(k,taslak);if((Number(k.boyut)||0)>EK_TOPLAM)return Promise.reject(new Error('buyuk'));return ekYazSupur(k).then(function(){return k.id})};
 function liKur(){
   if(!st||!M||!R.eylem||R.eylem.querySelector('.kr-li-ekle')||!liIsaret())return;
   if(VID&&!M.videoFormat())return;
@@ -1896,8 +1926,7 @@ function liEkle(b){
     });
   }
   is.then(function(c){
-    var k=c.k;k.id='ek-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);k.kaynak='studyo';k.ts=Date.now();
-    k.taslak=/^[1-9]\d{0,14}$/.test(String(j.taslak||''))?String(j.taslak):null;k.sahip=S.depo('smc-yerel-sahip')||'';
+    var k=ekDoldur(c.k,j.taslak);
     return liYaz(k).then(function(){
       S.durum(T('Hazır. LinkedIn gönderine dönülüyor…','Ready. Going back to your LinkedIn post…'));
       location.href=(j.dil==='en'?'/en/':'/')+'?ek='+encodeURIComponent(k.id);
