@@ -146,3 +146,20 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* Sohbet botu (SMC kural tabanlı, AI'sız): sayfa yüklendikten sonra boşta yüklenir; dil <html lang>'den. */
+(function () {
+  if (/^\/app(\/|$)/.test(location.pathname)) return;
+  if (document.querySelector('script[data-bot]')) return;
+  var tr = /^tr/i.test(document.documentElement.lang || '');
+  function yukle() {
+    var s = document.createElement('script');
+    s.src = 'https://app.socialmediacorner.co/w/sohbet.js';
+    s.async = true;
+    s.setAttribute('data-bot', tr ? 'wk_t9BFjJt1lyKnsqm6DM_MWodQ' : 'wk_PR4JPLfsNpo3X1EyLAmicxLO');
+    s.setAttribute('data-dil', tr ? 'tr' : 'en');
+    document.body.appendChild(s);
+  }
+  function bekle() { if ('requestIdleCallback' in window) requestIdleCallback(yukle, { timeout: 3000 }); else setTimeout(yukle, 1500); }
+  if (document.readyState === 'complete') bekle(); else window.addEventListener('load', bekle);
+})();
