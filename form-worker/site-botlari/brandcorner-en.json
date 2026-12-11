@@ -44,10 +44,8 @@
       ],
       "anahtarlar": [
         "price",
-        "prices",
         "pricing",
         "cost",
-        "costs",
         "package",
         "subscription price",
         "subscription cost",
@@ -118,11 +116,8 @@
         "find",
         "search",
         "discover",
-        "discovery",
         "match",
-        "matching",
         "creator",
-        "creators",
         "verified",
         "verification",
         "audience"
@@ -147,13 +142,11 @@
       ],
       "anahtarlar": [
         "campaign",
-        "campaigns",
         "approve",
         "approval",
         "content",
         "analytics",
         "report",
-        "reports",
         "dashboard",
         "track",
         "results",
@@ -212,7 +205,6 @@
       "anahtarlar": [
         "integrate",
         "integration",
-        "integrations",
         "shopify",
         "salesforce",
         "hubspot",
@@ -270,11 +262,12 @@
         "money back",
         "refund policy",
         "Do you refund yearly plans?",
-        "Can I withdraw?"
+        "Can I withdraw?",
+        "Can I withdraw within 14 days?",
+        "Can I get my money back?"
       ],
       "anahtarlar": [
         "refund",
-        "refunds",
         "money back",
         "charged twice",
         "double charge",
@@ -287,7 +280,12 @@
         "withdrawal period",
         "right of withdrawal",
         "cooling off",
-        "withdraw from the contract"
+        "withdraw from the contract",
+        "withdraw within",
+        "within 14 days",
+        "14 days",
+        "get my money back",
+        "my money back"
       ],
       "cevap": "If you are a consumer, you can withdraw within 14 days of payment approval; but because your plan activates immediately, this right may not apply once you agree at checkout that the service starts right away. Cancelled yearly plans are refunded pro rata for the unused part, and duplicate charges are refunded in full. Refunds go back to the same card via iyzico, starting within 14 days of approval.",
       "butonlar": [
@@ -340,7 +338,6 @@
       ],
       "anahtarlar": [
         "cancel",
-        "cancellation",
         "unsubscribe",
         "downgrade",
         "upgrade",
@@ -348,7 +345,13 @@
         "cancel subscription",
         "cancel my plan",
         "cancel yearly",
-        "cancel annual"
+        "cancel annual",
+        "cancel my annual",
+        "cancel my yearly",
+        "cancel the annual",
+        "cancel the yearly",
+        "cancel my",
+        "want to cancel"
       ],
       "cevap": "You can upgrade or downgrade any time; changes apply from the next billing cycle. To cancel, use your panel or e-mail info@saascorner.co with the subject \"cancel subscription\"; monthly plans run to the end of the paid month, while yearly plans end at once and the unused part is refunded pro rata.",
       "butonlar": [

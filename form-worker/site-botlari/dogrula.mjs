@@ -23,6 +23,11 @@ const SORULAR = {
     ["Ücretsiz araçlarınız neler?", "ucretsiz-araclar"],
     ["Hangi araçlar var?", "araclar"],
     ["Panele erişemiyorum iptal etmek istiyorum", "iptal"],
+    ["Soğuk e-posta denetleyici", "ucretsiz-araclar"],
+    ["Domain ısınma planlayıcı", "ucretsiz-araclar"],
+    ["Panele erişemiyorum, aboneliği iptal etmek istiyorum", "iptal"],
+    ["Aboneliğimi iptal etmek istiyorum, nasıl yaparım?", "iptal"],
+    ["14 gün içinde cayma hakkım var mı?", "iade"],
   ],
   "salescorner-en": [
     ["how much does it cost", "pricing"],
@@ -37,6 +42,12 @@ const SORULAR = {
     ["How does it work?", "how"],
     ["I was charged twice", "refund"],
     ["How do I cancel my subscription?", "cancel"],
+    ["Can I withdraw within 14 days?", "refund"],
+    ["My plan is not active, can I get my money back?", "refund"],
+    ["I want my money back", "refund"],
+    ["How much is the annual plan?", "yearly"],
+    ["cancel my annual plan", "cancel"],
+    ["I want to cancel my yearly subscription", "cancel"],
   ],
   "brandcorner-en": [
     ["how much is the professional plan", "pricing"],
@@ -50,6 +61,8 @@ const SORULAR = {
     ["cancel my annual plan", "cancel"],
     ["What is your agency pricing?", "pricing"],
     ["Do you accept Amex?", "payments"],
+    ["Can I withdraw within 14 days?", "refund"],
+    ["I want to cancel my yearly subscription", "cancel"],
   ],
   "brandcorner-tr": [
     ["fiyatlar ne kadar", "fiyat"],
@@ -63,6 +76,7 @@ const SORULAR = {
     ["Ajans planı ne kadar?", "fiyat"],
     ["KDV dahil mi?", "fiyat"],
     ["Fatura kesiyor musunuz?", "odeme"],
+    ["14 gün içinde vazgeçersem paramı alır mıyım?", "iade"],
   ],
   "socialmediacorner-tr": [
     ["fiyatlariniz nedir", "fiyat"],
@@ -81,6 +95,9 @@ const SORULAR = {
     ["Hangi dillerde içerik üretiyorsunuz?", "dil"],
     ["Yayın kuyruğu var mı?", "studyo"],
     ["Ses paketini iade edebilir miyim?", "iade"],
+    ["14 gün içinde vazgeçersem paramı alır mıyım?", "iade"],
+    ["14 gün içinde iade alabilir miyim?", "iade"],
+    ["Fiyat listeniz neden yok?", "teklif"],
   ],
   "socialmediacorner-en": [
     ["what are your prices", "pricing"],
@@ -99,6 +116,8 @@ const SORULAR = {
     ["How fast do you reply?", "contact"],
     ["Which languages do you create content in?", "language"],
     ["What is the Startup Friendly package?", "quote"],
+    ["Can I withdraw within 14 days?", "refund"],
+    ["I want to cancel my yearly subscription", "cancel"],
   ],
   "gulvize-tr": [
     ["premium ne kadar", "fiyat"],
@@ -117,6 +136,14 @@ const SORULAR = {
     ["Dilekçe örneği var mı", "belgeler"],
     ["Müşterilerim sisteme giriş yapmak zorunda mı?", "ajans"],
     ["Çalışma saatleriniz nedir?", "iletisim"],
+    ["Hafta sonu açık mısınız?", "iletisim"],
+    ["Kaçta açılıyorsunuz?", "iletisim"],
+    ["Cumartesi günü açık mısınız?", "iletisim"],
+    ["Saat kaçta kapanıyorsunuz?", "iletisim"],
+    ["Pazar günü çalışıyor musunuz?", "iletisim"],
+    ["Ücretli paketler neler?", "fiyat"],
+    ["Ücretsiz pakette neler var?", "ucretsiz"],
+    ["Randevu ne zaman açılıyor?", "randevu"],
   ],
 };
 

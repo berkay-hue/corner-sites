@@ -18,7 +18,7 @@
       "k": "pricing",
       "ad": "Pricing and plans",
       "ornekler": ["How much does it cost?", "What are your prices?", "What plans do you have?", "pricing", "How much per user?", "price list", "monthly price"],
-      "anahtarlar": ["price", "prices", "pricing", "cost", "costs", "plan", "plans", "package", "subscription", "per user", "starter", "professional", "team plan", "lira"],
+      "anahtarlar": ["price", "pricing", "cost", "plan", "package", "subscription", "per user", "starter", "professional", "team plan", "lira"],
       "cevap": "Starter is ₺1,490 per user per month, Professional ₺3,490 per user and Team ₺8,990 for 5 users; Custom AI is quoted. Prices are in Turkish lira, include 20% VAT, and yearly billing saves 14%.",
       "butonlar": [
         { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
@@ -29,7 +29,7 @@
       "k": "yearly",
       "ad": "Yearly billing",
       "ornekler": ["Is there a yearly discount?", "What is the difference between yearly and monthly billing?", "annual plan price", "Do you offer annual billing?"],
-      "anahtarlar": ["yearly", "annual", "annually", "discount"],
+      "anahtarlar": ["yearly", "annual", "discount", "annual plan", "yearly plan", "annual billing", "yearly billing", "annual price", "yearly price"],
       "cevap": "Yearly billing saves 14% versus monthly and is paid upfront: Starter ₺15,377 and Professional ₺36,017 per user, Team ₺92,777 for 5 users. Annual plans are non-refundable.",
       "butonlar": [{ "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" }]
     },
@@ -45,7 +45,7 @@
       "k": "how",
       "ad": "How it works",
       "ornekler": ["How does it work?", "How do I get started?", "How is it set up?", "how does it works", "Is setup difficult?"],
-      "anahtarlar": ["work", "works", "working", "setup", "set up", "get started", "started", "onboarding", "n8n", "workflow", "workflows"],
+      "anahtarlar": ["work", "setup", "set up", "get started", "started", "onboarding", "n8n"],
       "cevap": "You open a free account and run the AI tool you need from the panel; n8n workflows process your data in the background and return the result to the panel. On the Custom AI plan, workflows are built around your company's processes.",
       "butonlar": [
         { "etiket": "Create account", "hedef": "url:https://app.salescorner.co/#/kayit" },
@@ -56,7 +56,7 @@
       "k": "free-tools",
       "ad": "Free tools",
       "ornekler": ["What free tools do you have?", "free tools", "free calculators", "Do you have a commission calculator?"],
-      "anahtarlar": ["free tool", "free tools", "calculator", "calculators", "subject line", "boolean", "commission", "cac", "ltv", "meddic", "bant", "warm up", "warmup"],
+      "anahtarlar": ["free tool", "free tools", "calculator", "subject line", "boolean", "commission", "cac", "ltv", "meddic", "bant", "warm up", "warmup"],
       "cevap": "There are nine free sales tools: a subject line scorer, a cold email checker, sales target, ROI, commission and CAC/LTV calculators, a LinkedIn Boolean builder, a domain warm-up planner and a BANT/MEDDIC scorecard. No sign-up needed; everything runs in your browser.",
       "butonlar": [{ "etiket": "Free tools", "hedef": "url:https://salescorner.co/en/tools" }]
     },
@@ -72,7 +72,7 @@
       "k": "tools",
       "ad": "Automations and tools",
       "ornekler": ["What tools do you have?", "Which automations are included?", "Can it analyse competitors?", "Do you analyse meetings?", "lead generation tool", "Do you do SEO audits?"],
-      "anahtarlar": ["tool", "tools", "automation", "automations", "feature", "features", "competitor", "competitors", "briefing", "meeting", "meetings", "sequence", "seo", "lead generation", "linkedin", "apollo"],
+      "anahtarlar": ["tool", "automation", "feature", "competitor", "briefing", "meeting", "sequence", "seo", "lead generation", "linkedin", "apollo"],
       "cevap": "There are 15+ active AI workflows, including a live sales coach for Google Meet, meeting analysis with Fireflies, sequence writing, competitor radar, briefings, SEO audits and Apollo-based lead lists.",
       "butonlar": [{ "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" }]
     },
@@ -80,7 +80,7 @@
       "k": "integrations",
       "ad": "Integrations",
       "ornekler": ["Does it integrate with HubSpot?", "Do you have a CRM integration?", "Does it connect to Pipedrive?", "Salesforce integration", "integrations"],
-      "anahtarlar": ["integrate", "integration", "integrations", "crm", "hubspot", "pipedrive", "salesforce", "connect", "google sheets", "gmail", "fireflies"],
+      "anahtarlar": ["integrate", "integration", "crm", "hubspot", "pipedrive", "salesforce", "connect", "google sheets", "gmail", "fireflies"],
       "cevap": "The tools work with services such as Apollo.io, Fireflies, Google Sheets, Gmail and LinkedIn. CRM integrations like HubSpot, Pipedrive and Salesforce are set up for your company on the Custom AI plan.",
       "butonlar": [
         { "etiket": "Ask for a quote", "hedef": "lead" },
@@ -110,7 +110,7 @@
       "k": "cancel",
       "ad": "Cancellation",
       "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account"],
-      "anahtarlar": ["cancel", "cancellation", "cancelling", "unsubscribe", "stop renewal"],
+      "anahtarlar": ["cancel", "unsubscribe", "stop renewal", "cancel my annual", "cancel my yearly", "cancel the annual", "cancel the yearly", "cancel annual", "cancel yearly", "cancel my subscription", "cancel subscription", "cancel my", "want to cancel"],
       "cevap": "You can cancel any time from Hesabım (Account) in the panel. Cancelling stops the next renewal; you keep your plan until the end of the paid period and your data is not deleted. If you can't access the panel, e-mail info@saascorner.co from your account address; the free trial takes no card, so nothing needs cancelling.",
       "butonlar": [
         { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
@@ -120,8 +120,8 @@
     {
       "k": "refund",
       "ad": "Refunds",
-      "ornekler": ["Can I get a refund?", "I was charged twice", "money back", "refund policy", "I was charged after cancelling"],
-      "anahtarlar": ["refund", "refunds", "money back", "charged twice", "double charge", "wrong charge", "charged"],
+      "ornekler": ["Can I get a refund?", "I was charged twice", "money back", "refund policy", "I was charged after cancelling", "Can I withdraw within 14 days?", "Can I get my money back?"],
+      "anahtarlar": ["refund", "money back", "charged twice", "double charge", "wrong charge", "charged", "withdraw within", "within 14 days", "14 days", "right of withdrawal", "get my money back", "my money back", "cooling off"],
       "cevap": "Refunds apply to wrong or duplicate charges, a plan not assigned after payment, or a renewal charged after cancellation; they are paid via iyzico within 14 days of approval. A started subscription period is not refunded on withdrawal grounds, because the service is performed instantly. To request a refund, e-mail info@saascorner.co with your account e-mail, the payment date and the amount.",
       "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }]
     },
@@ -129,7 +129,7 @@
       "k": "payment",
       "ad": "Payment methods",
       "ornekler": ["How do I pay?", "What payment methods do you accept?", "Can I pay by credit card?", "Do you use iyzico?", "I want to buy a plan"],
-      "anahtarlar": ["pay", "payment", "payments", "paying", "iyzico", "buy", "purchase", "checkout"],
+      "anahtarlar": ["pay", "payment", "paying", "iyzico", "buy", "purchase", "checkout"],
       "cevap": "You pay by card on iyzico's secure payment page after choosing your plan in the app.salescorner.co panel. Once the payment is approved, the plan is activated on your account immediately. The free trial needs no card.",
       "butonlar": [
         { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
