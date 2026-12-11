@@ -463,7 +463,14 @@ function ekBenim(k){return !k.sahip||k.sahip===ekSahip()}
 function ekGecerli(k){
   if(!k||typeof k!=='object'||!SAF.ekIdGecerli(k.id)||typeof k.ts!=='number')return false;
   if(k.tur==='karusel')return Array.isArray(k.kareler)&&k.kareler.length>0&&k.kareler.length<=EK_KARE&&k.kareler.every(function(b){return b instanceof Blob});
-  return (k.tur==='video'||k.tur==='belge')&&k.dosya instanceof Blob;
+  return (k.tur==='video'||k.tur==='belge'||k.tur==='gorsel')&&k.dosya instanceof Blob;
+}
+/* 'gorsel' (Yayınla kartının “Kuyrukta planla”sı tek slaytı böyle yazar) burada tek kareli karusel gibi işlenir: etiket “Görsel”,
+   gönderide görsel olarak gider. Depodaki kayıt değişmez; yalnız sayfadaki görünümü çevrilir. */
+function ekNorm(k){
+  if(!k||k.tur!=='gorsel')return k;
+  var o={};Object.keys(k).forEach(function(x){if(x!=='dosya')o[x]=k[x]});
+  o.tur='karusel';o.kareler=[k.dosya];o.sayfa=1;o.mime=k.dosya.type||k.mime||'image/png';return o;
 }
 function taslakNo(id){return id!=null&&TASLAK_RE.test(String(id))?String(id):null}
 
@@ -498,13 +505,13 @@ function ekSupur(){return ekHepsi().then(function(a){
   if(!sil.length)return son;
   return ekIs('readwrite',function(s){sil.forEach(function(id){s.delete(id)})}).then(function(){return son},function(){return son});
 })}
-function ekListe(){return ekSupur().then(function(a){return a.filter(ekBenim)},function(){return []}).then(function(a){
+function ekListe(){return ekSupur().then(function(a){return a.filter(ekBenim).map(ekNorm)},function(){return []}).then(function(a){
   var v={};a.forEach(function(k){v[k.id]=1});Object.keys(ek.bellek).forEach(function(id){if(!v[id])a.push(ek.bellek[id])});
   return a.sort(function(x,y){return y.ts-x.ts});
 })}
 function ekGetir(id){
   if(ek.bellek[id])return Promise.resolve(ek.bellek[id]);
-  return ekOku(id).then(function(k){return ekGecerli(k)&&ekBenim(k)?k:null},function(){return null});
+  return ekOku(id).then(function(k){return ekGecerli(k)&&ekBenim(k)?ekNorm(k):null},function(){return null});
 }
 function ekSakla(k){return ekKoy(k).then(function(){return true},function(){ek.bellek[k.id]=k;return false})}
 
@@ -1125,6 +1132,14 @@ S.liKopru={
   nesil:function(){return ek.nesil},
   ek:function(){return st.ek[st.i]||null},
   ekGetir:ekGetir,karuselPdf:karuselPdf,indir:ekIndirBlob,
+  /* PNG/JPEG dışı kare (WebP…) yüklenmeden önce JPEG'e çevrilir: Blob → Promise<Blob image/jpeg> */
+  jpeg:function(b){return kareJpeg(b).then(function(p){return new Blob([p.veri],{type:'image/jpeg'})})},
+  /* “Kuyrukta planla” bağlantısı için: seçili sekmenin eki depoda kalıcı mı? Yalnız bellekte duruyorsa (önceki yazma
+     başarısız) bir kez daha depoya yazılır. Promise<ek id | null> */
+  ekKalici:function(){var e=st.ek[st.i];if(!e)return Promise.resolve(null);
+    var b=ek.bellek[e.id];
+    if(b)return ekKoy(b).then(function(){if(ek.bellek[e.id]===b)delete ek.bellek[e.id];return e.id},function(){return null});
+    return ekOku(e.id).then(function(k){return ekGecerli(k)&&ekBenim(k)?e.id:null},function(){return null})},
   /* seçili sekmenin eki indirilecek dosyaya çevrilir: {blob,ad,tur} ya da null (dosya bu tarayıcıda yok) */
   ekDosya:function(){var e=st.ek[st.i];if(!e)return Promise.resolve(null);
     return ekGetir(e.id).then(function(k){

@@ -8,7 +8,10 @@
     // Örnek medya adresi (gerçek değil, yalnız demo): tek yerde
     var ORNEK_CDN = 'https://cdn.example.com/ornek/';
     var EN = ctx.EN, L = ctx.L, LIMITS = ctx.LIMITS, MAX_MEDIA = ctx.MAX_MEDIA, MAX_GUN = ctx.MAX_GUN, PAY_MS = ctx.PAY_MS, GUN_MS = ctx.GUN_MS, turTahmin = ctx.turTahmin, uzantiTur = ctx.uzantiTur, TT_GIZLILIK = ctx.TT_GIZLILIK, BITTI = ctx.BITTI, uzunluk = ctx.uzunluk, yerelMs = ctx.yerelMs, isoAl = ctx.isoAl, msAl = ctx.msAl, simdi = ctx.simdi;
-    var s = { d: null, mod: '', isler: [], olaylar: {}, sira: 1060 };
+    var s = { d: null, mod: '', isler: [], olaylar: {}, sira: 1060, yuklenen: 0 };
+    // POST /publish/media kabul ettiği türler ve 25 MB sınırı (worker sözleşmesi)
+    var MEDYA_UZ = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
+    var MIMES = Object.keys(MEDYA_UZ), MEDYA_MAX = 25 * 1024 * 1024;
     var EDITABLE = { taslak: 1, onay_bekliyor: 1, planlandi: 1 };
     function kopya(o) { return JSON.parse(JSON.stringify(o)); }
     function is(id, platform, state, gun, saat, tr, en, ek) {
@@ -28,6 +31,12 @@
         var ig = igTemiz((ek && ek.platform_opts) || null, j.media_url, j.media_type);
         j.platform_opts = ig.o || null;
         if (ig.o) { j.media_url = ig.url; j.media_type = ig.tur; }
+      }
+      // LinkedIn biçimi (worker view gibi): opts yoksa null; çoklu görselde medya ilk öğe, belgede tür "image"
+      if (platform === 'linkedin') {
+        var li = liTemiz((ek && ek.platform_opts) || null, j.media_url, j.media_type);
+        j.platform_opts = li.o || null;
+        if (li.o) { j.media_url = li.url; j.media_type = li.tur; }
       }
       j.updated_at = j.updated_at || j.created_at;
       if (state === 'planlandi' || state === 'yayinlaniyor' || state === 'yayinlandi' || state === 'basarisiz' || state === 'kontrol') {
@@ -53,7 +62,7 @@
       return o.reverse();
     }
     function kur(d) {
-      s.d = d; s.mod = ''; s.isler = []; s.olaylar = {}; s.sira = 1060;
+      s.d = d; s.mod = ''; s.isler = []; s.olaylar = {}; s.sira = 1060; s.yuklenen = 0;
       if (/^kapali/.test(d) || d === 'giris' || d === 'hata') { s.mod = d.replace(/-.*$/, ''); return; }
       if (d === 'bos') return;
       s.isler = [
@@ -109,6 +118,14 @@
           'Ofiste pazartesi sabahı\n\nKahve, plan, ilk toplantı: 20 saniyede.\n\n#ekip #pazartesi',
           'Monday morning at the office\n\nCoffee, plan, first meeting: in 20 seconds.\n\n#team #monday',
           { media_url: ORNEK_CDN + 'pazartesi.mp4' }),
+        is(1054, 'linkedin', 'onay_bekliyor', '2026-12-06', '10:30',
+          'Satış görüşmesi kontrol listesi\n\nGörüşmeden önce, sırasında ve sonrasında bakılacak 12 madde. Kaydedin, ekibinizle paylaşın.',
+          'Sales call checklist\n\n12 things to check before, during and after a call. Save it and share it with your team.',
+          { media_url: ORNEK_CDN + 'gorusme-kontrol-listesi.pdf', platform_opts: { format: 'document', title: EN ? 'Sales call checklist' : 'Satış görüşmesi kontrol listesi' } }),
+        is(1055, 'linkedin', 'planlandi', '2026-12-07', '09:15',
+          'Etkinlikten kareler\n\nGeçen haftaki satış buluşmasından üç kare. Gelen herkese teşekkürler!',
+          'Shots from the event\n\nThree shots from last week\'s sales meetup. Thanks to everyone who came!',
+          { platform_opts: { format: 'multi_image', items: [ORNEK_CDN + 'bulusma-1.jpg', ORNEK_CDN + 'bulusma-2.jpg', ORNEK_CDN + 'bulusma-3.jpg'] } }),
         is(1036, 'linkedin', 'yayinlandi', '2026-11-21', '10:00',
           'Ekibimiz büyüyor\n\nSatış ekibimize iki yeni arkadaş katıldı. Hoş geldiniz Deniz ve Mert!',
           'Our team is growing\n\nTwo new colleagues joined our sales team. Welcome, Deniz and Mert!',
@@ -161,11 +178,11 @@
         if (v === 'image' || uzantiTur(url) === 'image') return { hata: 1 };
         return { tur: 'video' };
       }
-      if (v === 'video' && platform !== 'instagram') return { hata: 1 };
+      // Instagram ve LinkedIn video kabul eder (LinkedIn videosu 11.12'den beri açık; biçim platform_opts'ta)
+      if (v === 'video' && platform !== 'instagram' && platform !== 'linkedin') return { hata: 1 };
       if (v == null || v === '') t = turTahmin(url);
       else if (v === 'image' || v === 'video') t = url ? v : 'image';
       else return { hata: 1 };
-      if (t === 'video' && platform === 'linkedin') return { hata: 1 };
       return { tur: t };
     }
     // Worker cleanOpts gibi: privacy_level varsayılansız; disable_* varsayılan true; markalı içerik + Sadece ben 400
@@ -222,6 +239,56 @@
       for (var i = 0; i < it.length; i++) { var m = medyaCoz(it[i]); if (m.hata || !m.url) return { hata: 'ig_items' }; }
       return { o: { format: 'carousel', items: it.slice() }, url: it[0], tur: turTahmin(it[0]) };
     }
+    // Worker LinkedIn opts gibi: null → medya varsa görsel (geri uyum); image/video/document/multi_image; alt ≤ 300.
+    // document: .pdf adres + başlık 1–200 (< > yok, yoksa li_title), sunucuda media_type "image"; multi_image: 2–10 https görsel (li_items).
+    function pdfMi(u) { try { return /\.pdf$/i.test(new URL(u).pathname); } catch (e) { return false; } }
+    function liTemiz(v, url, tur) {
+      // Worker cleanLiOpts gibi: biçimsiz iş eski yol, yalnız metinle gider (pdf ve video reddedilir); text medyayı atar
+      var yolLi = url ? String(url).split(/[?#]/)[0] : '';
+      if (v == null || (typeof v === 'object' && !Array.isArray(v) && v.format == null)) {
+        if (url && (pdfMi(url) || tur === 'video')) return { hata: 'media_type' };
+        return { o: null, url: url, tur: url ? tur : 'image' };
+      }
+      if (typeof v !== 'object' || Array.isArray(v)) return { hata: 'li_opts' };
+      if (v.format === 'text') return { o: null, url: null, tur: 'image' };
+      var o = { format: v.format };
+      if (v.alt != null && v.alt !== '') {
+        if (typeof v.alt !== 'string' || Array.from(v.alt).length > 300) return { hata: 'li_opts' };
+        o.alt = v.alt;
+      }
+      if (v.format === 'image') {
+        if (!url) return { hata: 'media_url' };
+        if (!/\.(jpe?g|png|gif)$/i.test(yolLi)) return { hata: 'media_type' };
+        return { o: o, url: url, tur: 'image' };
+      }
+      if (v.format === 'video') {
+        if (!url) return { hata: 'media_url' };
+        if (!/\.mp4$/i.test(yolLi)) return { hata: 'media_type' };
+        var vt = typeof v.title === 'string' ? v.title.trim() : '';
+        if (vt && (Array.from(vt).length > 200 || /[<>]/.test(vt))) return { hata: 'li_title' };
+        if (vt) o.title = vt;
+        return { o: o, url: url, tur: 'video' };
+      }
+      if (v.format === 'document') {
+        if (!url) return { hata: 'media_url' };
+        if (!pdfMi(url)) return { hata: 'media_type' };
+        var t = typeof v.title === 'string' ? v.title.trim() : '';
+        if (!t || Array.from(t).length > 200 || /[<>]/.test(t)) return { hata: 'li_title' };
+        o.title = t;
+        return { o: o, url: url, tur: 'image' };
+      }
+      if (v.format === 'multi_image') {
+        var it = v.items;
+        if (!Array.isArray(it) || it.length < 2 || it.length > 10) return { hata: 'li_items' };
+        for (var i = 0; i < it.length; i++) {
+          var m = medyaCoz(it[i]);
+          if (m.hata || !m.url || !/\.(jpe?g|png|gif)$/i.test(String(m.url).split(/[?#]/)[0])) return { hata: 'li_items' };
+        }
+        o.items = it.slice();
+        return { o: o, url: it[0], tur: 'image' };
+      }
+      return { hata: 'li_opts' };
+    }
     function igHikaye(v) { return !!(v && typeof v === 'object' && v.format === 'story'); }
     function metinHata(v, platform, bosOlur) {
       if (typeof v !== 'string' || (!bosOlur && !v.trim())) return 'body';
@@ -235,6 +302,9 @@
       if (retry ? !(j.state === 'basarisiz' || j.state === 'kontrol') : j.state !== 'onay_bekliyor') return hata(409, 'state');
       if (!j.body && !igHikaye(j.platform_opts)) return hata(400, 'body');
       if (j.platform === 'instagram' && j.platform_opts && j.platform_opts.format === 'carousel' && igTemiz(j.platform_opts, j.media_url, j.media_type).hata) return hata(400, 'ig_items');
+      if (j.platform === 'linkedin' && j.platform_opts) { var lo = liTemiz(j.platform_opts, j.media_url, j.media_type); if (lo.hata) return hata(400, lo.hata); }
+      // Worker approve gibi: biçimsiz LinkedIn videosu onaylanmaz (biçimsiz iş yalnız metinle gider)
+      if (j.platform === 'linkedin' && !j.platform_opts && j.media_type === 'video') return hata(400, 'media_type');
       if ((j.platform === 'instagram' || j.platform === 'tiktok' || j.platform === 'youtube') && !j.media_url) return hata(400, 'media_url');
       if (j.platform === 'tiktok' && !(j.platform_opts && TT_GIZLILIK[j.platform_opts.privacy_level])) return hata(400, 'tt_opts');
       if (j.platform === 'youtube' && j.media_type !== 'video') return hata(400, 'media_type');
@@ -263,6 +333,20 @@
           only_self: gizli, comment_disabled: false, duet_disabled: false, stitch_disabled: true, max_duration_sec: 600
         });
       }
+      // POST /publish/media (worker publish-media.js gibi): gövde Blob, tür başlığı; ağ yok, adres sahte (64 onaltılık + uzantı)
+      if (path === '/publish/media') {
+        if (method !== 'POST') return hata(404, 'not_found');
+        if (s.d === 'yukleme-kapali') return hata(503, 'not_ready');
+        var bl = b && b.blob, tip = b && b.type;
+        var uz = MEDYA_UZ[tip];
+        if (!uz) return hata(415, 'media_type');
+        if (!bl || !bl.size) return hata(400, 'empty');
+        if (bl.size > MEDYA_MAX) return hata(413, 'size');
+        if (++s.yuklenen > 60) return hata(429, 'rate');
+        var hx = '';
+        for (var k = 0; k < 64; k++) hx += '0123456789abcdef'.charAt(Math.floor(Math.random() * 16));
+        return cevap(200, { ok: true, url: 'https://api.socialmediacorner.co/publish/media/' + hx + '.' + uz, type: tip, size: bl.size });
+      }
       if (path.split('?')[0] === '/app/drafts') {
         if (method !== 'GET') return hata(404, 'not_found');
         if (s.d === 'gecmis-bos') return cevap(200, { ok: true, drafts: [], next: null });
@@ -276,7 +360,8 @@
       if (!m) return hata(404, 'not_found');
       b = b || {};
       if (!m[1]) {
-        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'], platforms: ['linkedin', 'instagram', 'tiktok', 'youtube'] });
+        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'], platforms: ['linkedin', 'instagram', 'tiktok', 'youtube'],
+          media_upload: s.d !== 'yukleme-kapali', media_mimes: MIMES.slice(), li_formats: ['image', 'multi_image', 'video', 'document'] });
         if (method !== 'POST') return hata(404, 'not_found');
         if (typeof b.rid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(b.rid)) return hata(400, 'rid');
         if (!LIMITS[b.platform]) return hata(400, 'platform');
@@ -285,7 +370,7 @@
         var mt = turCoz(b.media_type, md.url, b.platform); if (mt.hata) return hata(400, 'media_type');
         var zc = zamanCoz(b.run_at); if (zc.hata) return hata(400, 'run_at');
         var op = b.platform === 'tiktok' ? ttTemiz(b.platform_opts) : b.platform === 'youtube' ? ytTemiz(b.platform_opts) : { o: null }; if (op.hata) return hata(400, op.hata);
-        var ig = b.platform === 'instagram' ? igTemiz(b.platform_opts, md.url, mt.tur) : null; if (ig && ig.hata) return hata(400, ig.hata);
+        var ig = b.platform === 'instagram' ? igTemiz(b.platform_opts, md.url, mt.tur) : b.platform === 'linkedin' ? liTemiz(b.platform_opts, md.url, mt.tur) : null; if (ig && ig.hata) return hata(400, ig.hata);
         for (var i = 0; i < s.isler.length; i++) if (s.isler[i].rid === b.rid) return cevap(200, { ok: true, job: kopya(s.isler[i]), dup: true });
         var acik = s.isler.filter(function (x) { return !BITTI[x.state]; }).length;
         if (acik >= 100) return hata(409, 'limit');
@@ -309,9 +394,9 @@
         if (!EDITABLE[j.state]) return hata(409, 'state');
         if (j.uploaded) return hata(409, 'tt_uploading');
         // IG biçimi: istekte varsa o, yoksa kayıtlı biçim (worker edit gibi)
-        var igHam = j.platform === 'instagram' ? ('platform_opts' in b ? b.platform_opts : j.platform_opts) : null;
+        var igHam = j.platform === 'instagram' || j.platform === 'linkedin' ? ('platform_opts' in b ? b.platform_opts : j.platform_opts) : null;
         var text = 'body' in b ? b.body : j.body;
-        var th = 'body' in b ? metinHata(text, j.platform, igHikaye(igHam)) : ''; if (th) return hata(400, th);
+        var th = 'body' in b ? metinHata(text, j.platform, j.platform === 'instagram' && igHikaye(igHam)) : ''; if (th) return hata(400, th);
         var media = 'media_url' in b ? medyaCoz(b.media_url) : { url: j.media_url }; if (media.hata) return hata(400, 'media_url');
         // tür verilmezse: bağlantı değiştiyse yeniden çıkarılır, değişmediyse eskisi kalır
         var tv = 'media_type' in b ? b.media_type : media.url === j.media_url ? j.media_type : null;
@@ -319,7 +404,7 @@
         var run = 'run_at' in b ? zamanCoz(b.run_at) : { ms: msAl(j.run_at) }; if (run.hata) return hata(400, 'run_at');
         var opp = j.platform === 'tiktok' && 'platform_opts' in b ? ttTemiz(b.platform_opts) : j.platform === 'youtube' && 'platform_opts' in b ? ytTemiz(b.platform_opts) : null; if (opp && opp.hata) return hata(400, opp.hata);
         if (opp) j.platform_opts = opp.o;
-        var ige = j.platform === 'instagram' ? igTemiz(igHam, media.url, mtp.tur) : null; if (ige && ige.hata) return hata(400, ige.hata);
+        var ige = j.platform === 'instagram' ? igTemiz(igHam, media.url, mtp.tur) : j.platform === 'linkedin' ? liTemiz(igHam, media.url, mtp.tur) : null; if (ige && ige.hata) return hata(400, ige.hata);
         if (ige) { j.platform_opts = ige.o; media.url = ige.url; mtp.tur = ige.tur; }
         j.body = text; j.media_url = media.url; j.media_type = mtp.tur; j.run_at = run.ms == null || !isFinite(run.ms) ? null : isoAl(run.ms);
         j.approved_at = null;
