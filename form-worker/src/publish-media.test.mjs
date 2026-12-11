@@ -1,5 +1,5 @@
 // node --test src/publish-media.test.mjs — yayın videosu deposu (publish-media.js, KV bağlaması MEDYA): POST /publish/media
-// kapıları ve sınırları, herkese açık GET/HEAD /publish/media/<key> (index.js), liste media_upload, TikTok'un KV'den okuması.
+// kapıları ve sınırları, herkese açık GET/HEAD /publish/media/<key> (index.js), liste media_upload, TikTok ve YouTube'un KV'den okuması.
 // KV ve D1 sahte (Map, node:sqlite); ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ registerHooks({
 });
 
 const { publish, publishTick } = await import("./publish.js");
-const { fakeProvider, TT_API } = await import("./publish-providers.js");
+const { fakeProvider, TT_API, YT_UPLOAD } = await import("./publish-providers.js");
 const { MEDIA_MAX, MEDIA_PER_DAY, MEDIA_TTL, MEDIA_PLAN_DAYS, MEDIA_KEY, kvMedia } = await import("./publish-media.js");
 const { encrypt } = await import("./oauth.js");
 const worker = (await import("./index.js")).default;
@@ -410,6 +410,43 @@ test("TikTok KV yolu: nesne yok (süresi doldu) → basarisiz tt_media_404, medy
   const t2 = await publishTick(s2.env, f2, { pollWait: 0, log: quiet });
   assert.deepEqual(t2.done, [{ id: id2, to: "yayinlandi", code: null }]);
   assert.ok(f2.calls.some(c => c.url === gone), "eski yol: medya fetch edilir");
+});
+
+// ---- YouTube: KV yolu ----
+
+const YT_SESSION = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=kv";
+const YT_ON = { PUBLISH_PLATFORMS: "linkedin,instagram,tiktok,youtube" };
+
+test("YouTube KV yolu: kendi medya adresimiz fetch edilmez, KV akışı PUT'a gider (boyut metadata.size, tür webm)", async () => {
+  const s = setup(YT_ON);
+  const u = s.user("y@x.co");
+  const bytes = BYTES(3000);
+  const up = await s.upload(u, { bytes, type: "video/webm" });
+  assert.equal(up.status, 200);
+  const enc = await encrypt(s.env, `tok-yt-${u.id}`);
+  s.db.prepare("INSERT INTO social_accounts (user_id, platform, handle, external_id, status) VALUES (?, 'youtube', 'kanal', 'UC1', 'connected')").run(u.id);
+  s.db.prepare("INSERT INTO oauth_tokens (user_id, platform, access_token, scope, expires_at) VALUES (?, 'youtube', ?, ?, datetime('now', '+1 hour'))")
+    .run(u.id, enc, "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload");
+  const c = await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "yt-kv", platform: "youtube", body: "Shorts", media_url: up.body.url, media_type: "video", platform_opts: { title: "Klip", made_for_kids: false } } });
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  const id = c.body.job.id;
+  assert.equal((await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token })).status, 200);
+  const ap = await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: new Date(Date.now() - 60e3).toISOString() } });
+  assert.equal(ap.status, 200, JSON.stringify(ap.body));
+  const f = fakeProvider(url => {
+    if (url === YT_UPLOAD) return { status: 200, headers: { location: YT_SESSION } };
+    if (url === YT_SESSION) return { status: 200, body: { id: "dQw4w9WgXcQ" } };
+    throw new Error(`beklenmeyen adres ${url}`);
+  });
+  const t = await publishTick(s.env, f, { pollWait: 0, log: quiet });
+  assert.deepEqual(t.done, [{ id, to: "yayinlandi", code: null }]);
+  assert.ok(!f.calls.some(c => c.url.includes("/publish/media/")), "medya için fetch yok");
+  const init = f.calls.find(c => c.url === YT_UPLOAD);
+  assert.equal(init.headers["x-upload-content-length"], "3000");
+  assert.equal(init.headers["x-upload-content-type"], "video/webm");
+  const put = f.calls.find(c => c.url === YT_SESSION);
+  assert.equal(put.body, new TextDecoder().decode(bytes));
+  assert.equal(s.db.prepare("SELECT remote_id FROM publish_jobs WHERE id = ?").get(id).remote_id, "dQw4w9WgXcQ");
 });
 
 test("onay: kendi depomuzdaki video en geç MEDIA_PLAN_DAYS (6 gün) ileriye; dış adreste 180 gün sınırı aynı", async () => {

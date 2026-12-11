@@ -94,7 +94,8 @@ const PROVIDERS = {
     id: "YOUTUBE_CLIENT_ID", secret: "YOUTUBE_CLIENT_SECRET", refresh: "+10 minutes", pkce: true,
     authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token",
     scope: "https://www.googleapis.com/auth/youtube.readonly",
-    params: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
+    // include_granted_scopes yok: eski bir youtube.upload izni sonraki (salt okuma) bağlantının token'ına karışmasın
+    params: { access_type: "offline", prompt: "consent" },
   },
   linkedin: {
     id: "LINKEDIN_CLIENT_ID", secret: "LINKEDIN_CLIENT_SECRET",
@@ -130,10 +131,10 @@ export const redirectUri = (env, api, p) => `${String(env?.OAUTH_REDIRECT_BASE |
 // Kaynak social_accounts: "connected" (son senkron hatalıysa "error") ya da "error"; pending/revoked → available.
 // Bağlı satır platform yapılandırılmamış ya da rol artık bağlayamıyor olsa da connected/error döner: kullanıcı
 // bağı koparabilmeli. Tablo yoksa (0001 uygulanmamış) bağlı satır yoktur.
-// site verilirse bağlı Instagram/LinkedIn/TikTok satırına izin: { yayin|dm: { acik, verildi } } eklenir (yalnız bu sitede açılabilen
+// site verilirse bağlı Instagram/LinkedIn/TikTok/YouTube satırına izin: { yayin|dm: { acik, verildi } } eklenir (yalnız bu sitede açılabilen
 // ya da token'da zaten verilmiş ek kapsamlar): acik = bayraklar bu sitede kapsamı istemeye izin veriyor (writeScope/botScope),
 // verildi = token'ın scope metninde var. Panel "izin ver" düğmesini buna göre çizer (connect izin: ["yayin"|"dm"]).
-// Bağlı olmayan (available) TikTok satırına da yalnız açık kapılar eklenir (verildi hep false).
+// Bağlı olmayan (available) TikTok ve YouTube satırına da yalnız açık kapılar eklenir (verildi hep false).
 export async function listConnections(env, userId, role = "influencer", site = null) {
   let rows = new Map();
   if (env?.DB) {
@@ -172,8 +173,9 @@ export async function listConnections(env, userId, role = "influencer", site = n
     if (!configured) return row("not_configured", NOT_CONFIGURED, "not_configured");
     const out = row("available", null, null);
     // Bağlı olmayan TikTok satırında da yayın kapısı açıksa izin döner: smc paneli TikTok kartını yalnız o zaman çizer
-    // (TikTok yalnız yayın kuyruğu için bağlanır; kapı kapalıyken kart görünmez). Öteki platformlarda değişiklik yok.
-    const iz = site && p === "tiktok" ? izinDurum(env, site, p, null, userId) : null;
+    // (TikTok yalnız yayın kuyruğu için bağlanır; kapı kapalıyken kart görünmez). YouTube da aynı (Shorts yayını kartı).
+    // Öteki platformlarda değişiklik yok.
+    const iz = site && (p === "tiktok" || p === "youtube") ? izinDurum(env, site, p, null, userId) : null;
     if (iz) out.izin = iz;
     return out;
   });
@@ -225,8 +227,8 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
   ]);
   // Ek kapsamlar (yayın yazma + chatbot DM) yalnız Instagram'da birlikte olabilir; sağlayıcının ayırıcısıyla (IG ",")
   const kapi = ekKapi(env, site, p, userId);
-  // TikTok'ta yazma izni yalnız açık istekle (opt-in): izin verilmezse temel bağlantı (brandcorner yalnız okuma kalır)
-  if (izin === undefined && p === "tiktok") izin = [];
+  // TikTok ve YouTube'da yazma izni yalnız açık istekle (opt-in): izin verilmezse temel bağlantı (brandcorner yalnız okuma kalır)
+  if (izin === undefined && (p === "tiktok" || p === "youtube")) izin = [];
   let ekler = Object.values(kapi).filter(Boolean);
   if (izin !== undefined) {
     const istek = new Set(Array.isArray(izin) ? izin : []);
@@ -247,7 +249,12 @@ export async function startOAuth(env, userId, p, { api, origin, site, user }, iz
 // TikTok: video.publish (Content Posting API, Direct Post; DOĞRULANMALI: kapsam adı ve TikTok'ta "Content Posting API" ürünü +
 // Direct Post onayı). TikTok'ta yazma kapsamı yalnız kullanıcı "Paylaşım izni ver"e basınca istenir (izin ["yayin"]):
 // brandcorner paneli (izin undefined) TikTok'u yine yalnız okuma kapsamlarıyla bağlar (startOAuth).
-export const WRITE_SCOPE = Object.freeze({ linkedin: "w_member_social", instagram: "instagram_business_content_publish", tiktok: "video.publish" });
+// YouTube: youtube.upload (Data API v3 videos.insert); TikTok gibi yalnız izin ["yayin"] ile istenir, brandcorner yalnız okuma kalır.
+// Google kapsamları boşlukla ayrılır (authorizeUrl ayırıcıyı sağlayıcının temel kapsamından seçer).
+export const WRITE_SCOPE = Object.freeze({
+  linkedin: "w_member_social", instagram: "instagram_business_content_publish", tiktok: "video.publish",
+  youtube: "https://www.googleapis.com/auth/youtube.upload",
+});
 export function writeScope(env, site, p) {
   if (!Object.hasOwn(WRITE_SCOPE, p) || String(env?.PUBLISH_ENABLED ?? "") !== "1") return null;
   const list = v => String(v ?? "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -275,6 +282,12 @@ export function ttOnizleme(env, userId) {
   const l = String(env?.TT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
   return !l.length || l.includes(String(userId ?? ""));
 }
+// YouTube önizlemesi (YT_ONIZLEME, TT_ONIZLEME ile aynı biçim): Google doğrulaması ve YouTube API denetimi bitmeden yayın izni
+// ve YouTube kuyruğu yalnız listedeki kullanıcı id'lerine açılır; boşsa kısıt yok. publish.js de liste, onay ve kirada okur.
+export function ytOnizleme(env, userId) {
+  const l = String(env?.YT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
+  return !l.length || l.includes(String(userId ?? ""));
+}
 // TikTok sandbox anahtarı (TT_SANDBOX, virgüllü kullanıcı id'leri; boş = kimse): Direct Post denetimi için demo kaydı
 // sandbox uygulamasıyla çekilir (üretim uygulaması video.publish'i denetimden sonra alır). Yalnız listedeki kullanıcıda ve
 // TIKTOK_SANDBOX_CLIENT_KEY + _SECRET ikisi de varsa TikTok'un onayı, takası, yenilemesi ve iptali sandbox anahtarıyla
@@ -295,6 +308,7 @@ export function istemciEnv(env, userId, p) {
 export function ekKapi(env, site, p, userId) {
   if (p === "instagram" && !igOnizleme(env, userId)) return { yayin: null, dm: null };
   if (p === "tiktok" && !ttOnizleme(env, userId)) return { yayin: null, dm: null };
+  if (p === "youtube" && !ytOnizleme(env, userId)) return { yayin: null, dm: null };
   return { yayin: writeScope(env, site, p), dm: botScope(env, site, p) };
 }
 // Platformun isteğe bağlı ek kapsamları: { yayin?, dm? }

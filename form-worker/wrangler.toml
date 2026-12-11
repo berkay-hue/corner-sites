@@ -115,8 +115,13 @@ GEN_STOCK_TRIAL_PER_HOUR = "40"
 # listeye konur (02.12.2026: 6'da TikTok hesabı yok; TikTok verisi olan tek hesap kullanıcı 1'de).
 PUBLISH_ENABLED = "1"
 PUBLISH_SITES = "app.socialmediacorner.co"
-PUBLISH_PLATFORMS = "instagram,tiktok"
+PUBLISH_PLATFORMS = "instagram,tiktok,youtube"
 TT_ONIZLEME = "6"
+# YouTube (Data API v3 sürdürülebilir yükleme, Shorts): PUBLISH_PLATFORMS'ta "youtube" varken açılır. Önce
+# migrations/0033_publish_youtube.sql uygulanmalı. Yükleme izni (youtube.upload) YouTube kartındaki "Paylaşım izni ver" ile
+# ayrıca istenir. Google projesi doğrulanıp YouTube API denetimi (audit) geçene kadar yüklenen videolar "private" kalır.
+# YT_ONIZLEME (boş = herkes): doluysa YouTube paylaşımı/izni yalnız bu kullanıcı id'lerine (virgüllü) açılır.
+YT_ONIZLEME = "6"
 TT_SANDBOX = "6"
 PUBLISH_PER_RUN = "3"
 # app.socialmediacorner.co hesapları (/auth/*, /app/*; src/sites.js, A5-1). AUTH_HOSTS burada yazılmaz, varsayılan

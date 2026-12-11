@@ -5,6 +5,8 @@
   'use strict';
   var S = window.Studyo; if (!S) return;
   S.kuyrukSahte = function (ctx) {
+    // Örnek medya adresi (gerçek değil, yalnız demo): tek yerde
+    var ORNEK_CDN = 'https://cdn.example.com/ornek/';
     var EN = ctx.EN, L = ctx.L, LIMITS = ctx.LIMITS, MAX_MEDIA = ctx.MAX_MEDIA, MAX_GUN = ctx.MAX_GUN, PAY_MS = ctx.PAY_MS, GUN_MS = ctx.GUN_MS, turTahmin = ctx.turTahmin, uzantiTur = ctx.uzantiTur, TT_GIZLILIK = ctx.TT_GIZLILIK, BITTI = ctx.BITTI, uzunluk = ctx.uzunluk, yerelMs = ctx.yerelMs, isoAl = ctx.isoAl, msAl = ctx.msAl, simdi = ctx.simdi;
     var s = { d: null, mod: '', isler: [], olaylar: {}, sira: 1060 };
     var EDITABLE = { taslak: 1, onay_bekliyor: 1, planlandi: 1 };
@@ -19,6 +21,8 @@
       j.media_type = j.media_url ? (ek && ek.media_type) || turTahmin(j.media_url) : 'image';
       // TikTok yalnız video; paylaşım ayarları (platform_opts) yalnız TikTok işinde gelir (worker view gibi)
       if (platform === 'tiktok') { j.media_type = 'video'; j.platform_opts = ttTemiz((ek && ek.platform_opts) || {}).o; }
+      // YouTube yalnız video (Shorts); başlık/gizlilik/çocuklara özel platform_opts'ta (worker view gibi)
+      if (platform === 'youtube') { j.media_type = 'video'; j.platform_opts = ytTemiz((ek && ek.platform_opts) || {}).o; }
       // Instagram biçimi (worker view gibi): Gönderi/Reels null, Hikâye/Karusel nesne; karuselde medya ilk öğe
       if (platform === 'instagram') {
         var ig = igTemiz((ek && ek.platform_opts) || null, j.media_url, j.media_type);
@@ -59,11 +63,11 @@
         is(1046, 'instagram', 'planlandi', '2026-11-27', '19:30',
           'Cuma kahve molası\n\nEkipten bu haftanın en iyi fikri: toplantı notlarını toplantı bitmeden paylaşmak.\n\n#ekip #cuma',
           'Friday coffee break\n\nBest idea from the team this week: share meeting notes before the meeting ends.\n\n#team #friday',
-          { media_url: 'https://cdn.example.com/ornek/kahve-molasi.jpg' }),
+          { media_url: ORNEK_CDN + 'kahve-molasi.jpg' }),
         is(1048, 'instagram', 'onay_bekliyor', '2026-11-29', '18:30',
           'Ofisten 30 saniye\n\nYeni ofiste bir günümüz nasıl geçiyor? Kısa bir tur.\n\n#ekip #reels',
           '30 seconds from the office\n\nWhat does a day at the new office look like? A short tour.\n\n#team #reels',
-          { media_url: 'https://cdn.example.com/ornek/ofis-turu.mp4' }),
+          { media_url: ORNEK_CDN + 'ofis-turu.mp4' }),
         is(1045, 'linkedin', 'planlandi', '2026-11-26', '10:00',
           'Müşteri hikâyesi: Kuzey Lojistik\n\nKuzey Lojistik, sipariş takibini tek ekranda toplayarak destek çağrılarını üçte bir azalttı.',
           'Customer story: Kuzey Logistics\n\nKuzey Logistics cut support calls by a third by bringing order tracking onto one screen.'),
@@ -89,26 +93,40 @@
           { attempts: 1, last_error: 'reconnect' }),
         is(1050, 'instagram', 'onay_bekliyor', '2026-12-02', '09:00',
           '', '',
-          { media_url: 'https://cdn.example.com/ornek/kampanya-hikaye.mp4', platform_opts: { format: 'story' } }),
+          { media_url: ORNEK_CDN + 'kampanya-hikaye.mp4', platform_opts: { format: 'story' } }),
         is(1051, 'instagram', 'planlandi', '2026-12-03', '12:30',
           'Kış kampanyası: 4 adımda kurulum\n\nKaydırarak adım adım gör; ayrıntılar profildeki bağlantıda.\n\n#kampanya #rehber',
           'Winter campaign: set up in 4 steps\n\nSwipe through it step by step; details via the link in bio.\n\n#campaign #guide',
           { platform_opts: { format: 'carousel', items: [
-            'https://cdn.example.com/ornek/kurulum-1.jpg', 'https://cdn.example.com/ornek/kurulum-2.jpg',
-            'https://cdn.example.com/ornek/kurulum-3.jpg', 'https://cdn.example.com/ornek/kurulum-4.jpg'] } }),
+            ORNEK_CDN + 'kurulum-1.jpg', ORNEK_CDN + 'kurulum-2.jpg',
+            ORNEK_CDN + 'kurulum-3.jpg', ORNEK_CDN + 'kurulum-4.jpg'] } }),
         is(1049, 'tiktok', 'planlandi', '2026-11-30', '20:00',
           'Bir teklif 3 dakikada nasıl hazırlanır?\n\nEkibimizin şablon düzeni, adım adım.\n\n#satış #b2b',
           'How to prepare a proposal in 3 minutes\n\nOur team\'s template routine, step by step.\n\n#sales #b2b',
-          { media_url: 'https://cdn.example.com/ornek/teklif-3-dakika.mp4',
+          { media_url: ORNEK_CDN + 'teklif-3-dakika.mp4',
             platform_opts: { privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: false, disable_duet: true, disable_stitch: true, duration_sec: 42 } }),
         is(1038, 'tiktok', 'onay_bekliyor', '2026-12-01', '19:00',
           'Ofiste pazartesi sabahı\n\nKahve, plan, ilk toplantı: 20 saniyede.\n\n#ekip #pazartesi',
           'Monday morning at the office\n\nCoffee, plan, first meeting: in 20 seconds.\n\n#team #monday',
-          { media_url: 'https://cdn.example.com/ornek/pazartesi.mp4' }),
+          { media_url: ORNEK_CDN + 'pazartesi.mp4' }),
         is(1036, 'linkedin', 'yayinlandi', '2026-11-21', '10:00',
           'Ekibimiz büyüyor\n\nSatış ekibimize iki yeni arkadaş katıldı. Hoş geldiniz Deniz ve Mert!',
           'Our team is growing\n\nTwo new colleagues joined our sales team. Welcome, Deniz and Mert!',
-          { attempts: 1, remote_id: 'urn:li:share:ornek-1036' })
+          { attempts: 1, remote_id: 'urn:li:share:ornek-1036' }),
+        is(1052, 'youtube', 'planlandi', '2026-12-04', '18:00',
+          '3 dakikada teklif şablonu: ekibimizin kullandığı düzen.\n\n#shorts #satış',
+          'A proposal template in 3 minutes: the routine our team uses.\n\n#shorts #sales',
+          { media_url: ORNEK_CDN + 'teklif-shorts.mp4',
+            platform_opts: { title: EN ? 'Proposal template in 3 minutes' : 'Teklif şablonu 3 dakikada', privacy_status: 'public', made_for_kids: false } }),
+        is(1053, 'youtube', 'onay_bekliyor', '2026-12-05', '12:00',
+          'Ofiste bir gün, 30 saniyede.\n\n#shorts #ekip',
+          'A day at the office in 30 seconds.\n\n#shorts #team',
+          { media_url: ORNEK_CDN + 'ofiste-bir-gun.mp4', platform_opts: { title: EN ? 'A day at the office' : 'Ofiste bir gün', privacy_status: 'unlisted' } }),
+        is(1037, 'youtube', 'yayinlandi', '2026-11-21', '17:00',
+          'Müşteri hikâyesi: Kuzey Lojistik, 45 saniyede.\n\n#shorts',
+          'Customer story: Kuzey Logistics in 45 seconds.\n\n#shorts',
+          { media_url: ORNEK_CDN + 'kuzey-shorts.mp4', attempts: 1, remote_id: 'ornekShrt01',
+            platform_opts: { title: EN ? 'Kuzey Logistics in 45 seconds' : 'Kuzey Lojistik 45 saniyede', privacy_status: 'public', made_for_kids: false } })
       ];
       s.isler.forEach(function (j) { s.olaylar[j.id] = gecmis(j); });
     }
@@ -137,8 +155,8 @@
     // Worker gibi: Instagram dışında açık 'video' medyasız da olsa 400.
     function turCoz(v, url, platform) {
       var t;
-      if (platform === 'tiktok') {
-        // Worker gibi: TikTok yalnız video; açık image ya da görsel uzantılı bağlantı 400, medyasız taslak da video
+      if (platform === 'tiktok' || platform === 'youtube') {
+        // Worker gibi: TikTok ve YouTube yalnız video; açık image ya da görsel uzantılı bağlantı 400, medyasız taslak da video
         if (v != null && v !== '' && v !== 'image' && v !== 'video') return { hata: 1 };
         if (v === 'image' || uzantiTur(url) === 'image') return { hata: 1 };
         return { tur: 'video' };
@@ -171,6 +189,24 @@
       }
       return { o: o };
     }
+    // Worker cleanYtOpts gibi: title 1–100 (boş = null, < > 400 yt_title), privacy_status varsayılan public, made_for_kids varsayılansız
+    var YT_GIZ = { 'public': 1, unlisted: 1, 'private': 1 };
+    function ytTemiz(v) {
+      if (v == null) return { o: null };
+      if (typeof v !== 'object' || Array.isArray(v)) return { hata: 'platform_opts' };
+      var t = null;
+      if (v.title != null) {
+        if (typeof v.title !== 'string') return { hata: 'platform_opts' };
+        t = v.title.trim() || null;
+        if (t && Array.from(t).length > 100) return { hata: 'platform_opts' };
+        if (t && /[<>]/.test(t)) return { hata: 'yt_title' };
+      }
+      var ps = v.privacy_status == null || v.privacy_status === '' ? 'public' : v.privacy_status;
+      if (!YT_GIZ[ps]) return { hata: 'platform_opts' };
+      if (v.made_for_kids != null && typeof v.made_for_kids !== 'boolean') return { hata: 'platform_opts' };
+      return { o: { title: t, privacy_status: ps, made_for_kids: v.made_for_kids == null ? null : v.made_for_kids } };
+    }
+    function ytHazir(o) { return !!(o && typeof o.title === 'string' && o.title && typeof o.made_for_kids === 'boolean'); }
     // Worker cleanIgOpts gibi: null/{}/biçimsiz → null; post video ve reels görsel 400 media_type; story → {format};
     // carousel 2–10 https öğe (yoksa 400 ig_items), medya items[0] ve türü onun uzantısından; bilinmeyen biçim 400 platform_opts
     function igTemiz(v, url, tur) {
@@ -190,14 +226,19 @@
     function metinHata(v, platform, bosOlur) {
       if (typeof v !== 'string' || (!bosOlur && !v.trim())) return 'body';
       if (uzunluk(v) > LIMITS[platform]) return 'too_long';
+      // Worker cleanBody gibi: YouTube açıklaması 5000 bayt (UTF-8) ve < > yok
+      if (platform === 'youtube' && new TextEncoder().encode(v).length > LIMITS.youtube) return 'too_long';
+      if (platform === 'youtube' && /[<>]/.test(v)) return 'yt_description';
       return '';
     }
     function onay(j, b, retry) {
       if (retry ? !(j.state === 'basarisiz' || j.state === 'kontrol') : j.state !== 'onay_bekliyor') return hata(409, 'state');
       if (!j.body && !igHikaye(j.platform_opts)) return hata(400, 'body');
       if (j.platform === 'instagram' && j.platform_opts && j.platform_opts.format === 'carousel' && igTemiz(j.platform_opts, j.media_url, j.media_type).hata) return hata(400, 'ig_items');
-      if ((j.platform === 'instagram' || j.platform === 'tiktok') && !j.media_url) return hata(400, 'media_url');
+      if ((j.platform === 'instagram' || j.platform === 'tiktok' || j.platform === 'youtube') && !j.media_url) return hata(400, 'media_url');
       if (j.platform === 'tiktok' && !(j.platform_opts && TT_GIZLILIK[j.platform_opts.privacy_level])) return hata(400, 'tt_opts');
+      if (j.platform === 'youtube' && j.media_type !== 'video') return hata(400, 'media_type');
+      if (j.platform === 'youtube' && !ytHazir(j.platform_opts)) return hata(400, 'yt_opts');
       var z = zamanCoz(b && b.run_at);
       if (z.hata) return hata(400, 'run_at');
       var at = z.ms != null ? z.ms : msAl(j.run_at), now = simdi();
@@ -235,7 +276,7 @@
       if (!m) return hata(404, 'not_found');
       b = b || {};
       if (!m[1]) {
-        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'], platforms: ['linkedin', 'instagram', 'tiktok'] });
+        if (method === 'GET') return cevap(200, { ok: true, jobs: kopya(s.isler.slice().sort(function (x, y) { return y.id - x.id; })), enabled: true, media_types: ['image', 'video'], platforms: ['linkedin', 'instagram', 'tiktok', 'youtube'] });
         if (method !== 'POST') return hata(404, 'not_found');
         if (typeof b.rid !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(b.rid)) return hata(400, 'rid');
         if (!LIMITS[b.platform]) return hata(400, 'platform');
@@ -243,7 +284,7 @@
         var md = medyaCoz(b.media_url); if (md.hata) return hata(400, 'media_url');
         var mt = turCoz(b.media_type, md.url, b.platform); if (mt.hata) return hata(400, 'media_type');
         var zc = zamanCoz(b.run_at); if (zc.hata) return hata(400, 'run_at');
-        var op = b.platform === 'tiktok' ? ttTemiz(b.platform_opts) : { o: null }; if (op.hata) return hata(400, op.hata);
+        var op = b.platform === 'tiktok' ? ttTemiz(b.platform_opts) : b.platform === 'youtube' ? ytTemiz(b.platform_opts) : { o: null }; if (op.hata) return hata(400, op.hata);
         var ig = b.platform === 'instagram' ? igTemiz(b.platform_opts, md.url, mt.tur) : null; if (ig && ig.hata) return hata(400, ig.hata);
         for (var i = 0; i < s.isler.length; i++) if (s.isler[i].rid === b.rid) return cevap(200, { ok: true, job: kopya(s.isler[i]), dup: true });
         var acik = s.isler.filter(function (x) { return !BITTI[x.state]; }).length;
@@ -253,7 +294,7 @@
           run_at: zc.ms == null ? null : isoAl(zc.ms), approved_at: null, attempts: 0, next_try_at: null, last_error: null,
           remote_id: null, created_at: isoAl(simdi()), updated_at: isoAl(simdi())
         };
-        if (b.platform === 'tiktok') yeni.platform_opts = op.o;
+        if (b.platform === 'tiktok' || b.platform === 'youtube') yeni.platform_opts = op.o;
         if (ig) yeni.platform_opts = ig.o;
         s.isler.push(yeni);
         s.olaylar[yeni.id] = [{ at: isoAl(simdi()), from_state: null, to_state: 'taslak', note: 'created', by: 'user' }];
@@ -276,7 +317,7 @@
         var tv = 'media_type' in b ? b.media_type : media.url === j.media_url ? j.media_type : null;
         var mtp = turCoz(tv, media.url, j.platform); if (mtp.hata) return hata(400, 'media_type');
         var run = 'run_at' in b ? zamanCoz(b.run_at) : { ms: msAl(j.run_at) }; if (run.hata) return hata(400, 'run_at');
-        var opp = j.platform === 'tiktok' && 'platform_opts' in b ? ttTemiz(b.platform_opts) : null; if (opp && opp.hata) return hata(400, opp.hata);
+        var opp = j.platform === 'tiktok' && 'platform_opts' in b ? ttTemiz(b.platform_opts) : j.platform === 'youtube' && 'platform_opts' in b ? ytTemiz(b.platform_opts) : null; if (opp && opp.hata) return hata(400, opp.hata);
         if (opp) j.platform_opts = opp.o;
         var ige = j.platform === 'instagram' ? igTemiz(igHam, media.url, mtp.tur) : null; if (ige && ige.hata) return hata(400, ige.hata);
         if (ige) { j.platform_opts = ige.o; media.url = ige.url; mtp.tur = ige.tur; }
@@ -286,7 +327,7 @@
         return cevap(200, { ok: true, job: kopya(j) });
       }
       if (method !== 'POST') return hata(404, 'not_found');
-      if (act === 'submit') { if (j.state !== 'taslak') return hata(409, 'state'); olay(j, 'taslak', 'onay_bekliyor', 'submitted'); }
+      if (act === 'submit') { if (j.state !== 'taslak') return hata(409, 'state'); if (j.platform === 'youtube' && !ytHazir(j.platform_opts)) return hata(400, 'yt_opts'); olay(j, 'taslak', 'onay_bekliyor', 'submitted'); }
       else if (act === 'approve') return onay(j, b, false);
       else if (act === 'retry') return onay(j, b, true);
       else if (act === 'cancel') { if (!EDITABLE[j.state]) return hata(409, 'state'); if (j.uploaded) return hata(409, 'tt_uploading'); olay(j, j.state, 'iptal', 'cancelled'); }

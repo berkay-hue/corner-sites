@@ -27,6 +27,7 @@ const MIGRATIONS = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_change
 const PUBLISH_SQL = read("../migrations/0016_publish.sql");
 const MEDIA_TYPE_SQL = read("../migrations/0026_publish_media_type.sql");
 const TIKTOK_SQL = read("../migrations/0027_publish_tiktok.sql");
+const YOUTUBE_SQL = read("../migrations/0033_publish_youtube.sql");
 const TOML = read("../wrangler.toml");
 
 // D1 sahtesi. batch tek işlem ve kesintisiz (BEGIN … COMMIT arasında await yok): D1 gibi eşzamanlı turlar araya giremez.
@@ -131,7 +132,7 @@ const near = (v, want, tol = 3) => assert.ok(Math.abs(v - want) <= tol, `${v} �
 
 // ---- migration, yapılandırma, kapılar ----
 
-test("migration: 0016 iki kez + 0026 ve 0027 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
+test("migration: 0016 iki kez + 0026, 0027 ve 0033 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
   const a = new DatabaseSync(":memory:");
   a.exec(SCHEMA);
   const b = new DatabaseSync(":memory:");
@@ -141,6 +142,7 @@ test("migration: 0016 iki kez + 0026 ve 0027 bir kez uygulanır, schema.sql ile 
   b.exec(PUBLISH_SQL);
   b.exec(MEDIA_TYPE_SQL); // ALTER: tekrar çalıştırılamaz
   b.exec(TIKTOK_SQL); // tablo yeniden kurulur (tek seferlik)
+  b.exec(YOUTUBE_SQL); // youtube CHECK + 5000 sınırı (yeniden kurulum)
   const info = (db, t) => db.prepare(`PRAGMA table_info(${t})`).all().map(r => ({ ...r }));
   const idx = (db, t) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY name").all(t).map(r => r.name);
   for (const t of ["publish_jobs", "publish_events"]) {
@@ -152,6 +154,7 @@ test("migration: 0016 iki kez + 0026 ve 0027 bir kez uygulanır, schema.sql ile 
   assert.match(SCHEMA, /0016_publish\.sql/);
   assert.match(SCHEMA, /0026_publish_media_type\.sql/);
   assert.match(SCHEMA, /0027_publish_tiktok\.sql/);
+  assert.match(SCHEMA, /0033_publish_youtube\.sql/);
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
@@ -163,29 +166,32 @@ test("wrangler.toml: saatlik cron aynen + 5 dk yayın cron'u; yayın yalnız SMC
   assert.equal(v("PUBLISH_ENABLED"), "1");
   assert.equal(v("PUBLISH_SITES"), "app.socialmediacorner.co");
   // 02.12.2026 TikTok Direct Post denetimi: tiktok eklendi (0027 uygulanmadan deploy edilmez)
-  assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok");
+  // 11.12.2026 YouTube Shorts yayını eklendi (0033 uygulanmadan deploy edilmez)
+  assert.equal(v("PUBLISH_PLATFORMS"), "instagram,tiktok,youtube");
   assert.equal(v("PUBLISH_PER_RUN"), "3");
   // 02.12.2026 Meta App Review onaylandı: IG paylaşım/DM izni herkese açık (boş liste)
   assert.equal(v("IG_ONIZLEME"), "");
   // TikTok denetimi bitene kadar önizleme dolu; sandbox listesi önizlemenin içinde kalır
   assert.match(v("TT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
   for (const id of (v("TT_SANDBOX") ?? "").split(",").filter(Boolean)) assert.ok(v("TT_ONIZLEME").split(",").includes(id));
+  // YouTube API denetimi bitene kadar önizleme dolu
+  assert.match(v("YT_ONIZLEME") ?? "", /^\d+(,\d+)*$/);
   assert.equal(writeScope({ PUBLISH_ENABLED: v("PUBLISH_ENABLED"), PUBLISH_SITES: v("PUBLISH_SITES"), PUBLISH_PLATFORMS: v("PUBLISH_PLATFORMS") }, "brandcorner.co", "instagram"), null);
 });
 
 test("gates: liste normalize, bilinmeyen platform atılır, PUBLISH_PER_RUN 1..6", () => {
-  assert.deepEqual(gates({ PUBLISH_ENABLED: "1", PUBLISH_SITES: " BrandCorner.co ,x.co,", PUBLISH_PLATFORMS: "linkedin, youtube", PUBLISH_PER_RUN: "99" }),
+  assert.deepEqual(gates({ PUBLISH_ENABLED: "1", PUBLISH_SITES: " BrandCorner.co ,x.co,", PUBLISH_PLATFORMS: "linkedin, pinterest", PUBLISH_PER_RUN: "99" }),
     { sites: ["brandcorner.co", "x.co"], platforms: ["linkedin"], perRun: 6 });
   for (const [v, want] of [["0", 3], ["abc", 3], [undefined, 3], ["2", 2], ["6", 6]]) {
     assert.equal(gates({ ...ON, PUBLISH_PER_RUN: v }).perRun, want, String(v));
   }
-  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: "true" }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "youtube" }]) {
+  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: "true" }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "pinterest" }]) {
     assert.equal(gates({ ...ON, ...off }), null, JSON.stringify(off));
   }
 });
 
 test("kapı kapalıyken: cron 0 D1 + 0 dış istek, uçlar 503 not_ready (D1'e dokunmadan)", async () => {
-  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: undefined }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "youtube" }]) {
+  for (const off of [{ PUBLISH_ENABLED: "0" }, { PUBLISH_ENABLED: undefined }, { PUBLISH_SITES: "" }, { PUBLISH_PLATFORMS: "" }, { PUBLISH_PLATFORMS: "pinterest" }]) {
     const s = setup(off);
     const u = s.user("a@x.co");
     const f = fakeProvider([]);
@@ -679,7 +685,7 @@ test("IG video: REELS konteyneri (video_url, share_to_feed), IN_PROGRESS → pla
 });
 
 test("IG video sağlayıcı: ilk yoklamadan önce de beklenir, ERROR/EXPIRED basarisiz; COST değişmez", async () => {
-  assert.deepEqual(COST, { linkedin: 1, instagram: 6, tiktok: 7 });
+  assert.deepEqual(COST, { linkedin: 1, instagram: 6, tiktok: 7, youtube: 4 });
   const base = { account_external_id: "1789", body: "Reel", media_url: "https://cdn.example.com/klip.mp4", container_id: "C1" };
   const run = async (media_type, statuses) => {
     const f = fakeProvider([IG_LIMIT(), ...statuses.map(x => ({ body: { status_code: x } }))]);
@@ -2147,4 +2153,382 @@ test("jobCost: IG karusel 6 + öğe; öteki her şey COST; bütçeye sığmayan 
   const r = await s.tick(f, { sub: 15 });
   assert.deepEqual([r.leased, r.done.length, f.calls.length], [1, 0, 0]);
   assert.deepEqual([s.row(id).state, s.lastEvent(id).note], ["planlandi", "budget"]);
+});
+
+// ---- YouTube (0033): Data API v3, sürdürülebilir yükleme (Shorts) ----
+
+const { YT_UPLOAD, classifyYT } = await import("./publish-providers.js");
+const { cleanYtOpts } = await import("./publish.js");
+const YT_ON = { PUBLISH_PLATFORMS: "linkedin,instagram,tiktok,youtube", YOUTUBE_CLIENT_ID: "yt-id", YOUTUBE_CLIENT_SECRET: "yt-secret" };
+const YT_READ = "https://www.googleapis.com/auth/youtube.readonly";
+const YT_SCOPE = `${YT_READ} https://www.googleapis.com/auth/youtube.upload`;
+const YT_SESSION = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=x";
+const YT_TOKEN = "https://oauth2.googleapis.com/token";
+const YT_VID = "dQw4w9WgXcQ";
+// Sahte YouTube hatası (biçim DOĞRULANMALI: error.errors[0].reason)
+const ytErr = (reason, status = 403) => ({ status, body: { error: { code: status, message: "sahte hata", errors: [{ reason, domain: "youtube.video" }] } } });
+function ytFake(r = {}) {
+  const q = {};
+  const pick = (k, def) => {
+    const v = r[k] ?? def;
+    if (!Array.isArray(v)) return v;
+    q[k] ??= [...v];
+    return q[k].length > 1 ? q[k].shift() : q[k][0];
+  };
+  return fakeProvider(url => {
+    if (url === VIDEO) return pick("media", MEDIA());
+    if (url === YT_UPLOAD) return pick("init", { status: 200, headers: { location: YT_SESSION } });
+    if (url === YT_SESSION) return pick("put", { status: 200, body: { id: YT_VID, snippet: { title: "x" } } });
+    if (url === YT_TOKEN) return pick("token", { body: { access_token: "tok-yeni", expires_in: 3599, token_type: "Bearer" } });
+    throw new Error(`beklenmeyen adres ${url}`);
+  });
+}
+let ytSeq = 0;
+// YouTube işi: oluştur (+ ayarlar), gönder, onayla
+async function ytJob(s, u, o = {}) {
+  const n = ++ytSeq;
+  const body = { rid: o.rid ?? `yt-${n}`, platform: "youtube", body: o.body ?? `Shorts açıklaması ${n}`, media_url: o.media_url ?? VIDEO };
+  if (o.opts !== null) body.platform_opts = o.opts ?? { title: `Kısa video ${n}`, made_for_kids: false };
+  const id = ok(await s.call("POST", "/publish/jobs", { token: u.token, body })).body.job.id;
+  if (o.approve === false) return id;
+  ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+  ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }));
+  return id;
+}
+async function ytSetup(extra = {}, o = {}) {
+  const s = setup({ ...YT_ON, ...extra }, o);
+  const u = s.user("y@x.co");
+  const acc = await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE, ...o.conn });
+  return { s, u, acc };
+}
+const ytRefresh = async (s, u, { rt = "rt-yt", expires = "+20 hours" } = {}) => s.db
+  .prepare("UPDATE oauth_tokens SET refresh_token = ?, expires_at = datetime('now', ?) WHERE user_id = ? AND platform = 'youtube'")
+  .run(await encrypt(s.env, rt), expires, u.id);
+const ytShort = c => `${c.method} ${c.url === YT_UPLOAD ? "init" : c.url === YT_SESSION ? "put" : c.url === VIDEO ? "media" : c.url === YT_TOKEN ? "token" : c.url}`;
+
+test("YouTube cleanYtOpts: başlık 1–100, < > yt_title, gizlilik varsayılanı public, made_for_kids varsayılansız, sabit anahtar sırası", () => {
+  assert.equal(cleanYtOpts(null), null);
+  assert.equal(cleanYtOpts(undefined), null);
+  assert.equal(cleanYtOpts({}), JSON.stringify({ title: null, privacy_status: "public", made_for_kids: null }));
+  assert.equal(cleanYtOpts({ made_for_kids: true, privacy_status: "unlisted", title: "  Başlık  " }),
+    JSON.stringify({ title: "Başlık", privacy_status: "unlisted", made_for_kids: true }));
+  assert.equal(JSON.parse(cleanYtOpts({ title: "   ", privacy_status: "" })).title, null);
+  assert.equal(JSON.parse(cleanYtOpts({ title: "ğ".repeat(100) })).title.length, 100); // kod noktası sayılır
+  for (const v of ["x", 1, [], { title: 5 }, { title: "a".repeat(101) }, { privacy_status: "herkes" }, { privacy_status: 1 },
+    { made_for_kids: "false" }, { made_for_kids: 0 }]) {
+    assert.throws(() => cleanYtOpts(v), badCode("platform_opts"), JSON.stringify(v));
+  }
+  assert.throws(() => cleanYtOpts({ title: "a <b>" }), badCode("yt_title"));
+  assert.throws(() => cleanYtOpts({ title: "1 > 0" }), badCode("yt_title"));
+});
+
+test("YouTube uçları: kapı, yalnız video, başlık/çocuk beyanı yoksa yt_opts, 5000 sınırı, ayar değişince yeniden onay, kapsam, YT_ONIZLEME", async () => {
+  // PUBLISH_PLATFORMS'ta youtube yok: 400 platform, listede yok
+  {
+    const s = setup(TT_ON);
+    const u = s.user("a@x.co");
+    await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE });
+    fails(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "y1", platform: "youtube", body: "x", media_url: VIDEO, platform_opts: { title: "t", made_for_kids: false } } }), 400, "platform");
+    assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.platforms, ["linkedin", "instagram", "tiktok"]);
+  }
+  const { s, u } = await ytSetup();
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.platforms, ["linkedin", "instagram", "tiktok", "youtube"]);
+  const post = body => s.call("POST", "/publish/jobs", { token: u.token, body: { platform: "youtube", body: "Açıklama", ...body } });
+  fails(await post({ rid: "g1", media_url: VIDEO, media_type: "image" }), 400, "media_type");
+  fails(await post({ rid: "g2", media_url: "https://cdn.example.com/a.jpg" }), 400, "media_type");
+  fails(await post({ rid: "g3", media_url: VIDEO, platform_opts: { title: "t", privacy_status: "gizli" } }), 400, "platform_opts");
+  fails(await post({ rid: "g4", media_url: VIDEO, platform_opts: { title: "<script>" } }), 400, "yt_title");
+  fails(await post({ rid: "g5", media_url: VIDEO, body: "a".repeat(5001), platform_opts: { title: "t", made_for_kids: false } }), 400, "too_long");
+  assert.equal(ok(await post({ rid: "g6", media_url: VIDEO, body: "a".repeat(5000), platform_opts: { title: "t", made_for_kids: false } })).body.job.media_type, "video");
+  // Açıklama sınırı UTF-8 bayt: 2500 "ş" = 5000 bayt geçer, 2501 "ş" too_long; < > yt_description
+  ok(await post({ rid: "g6b", media_url: VIDEO, body: "ş".repeat(2500), platform_opts: { title: "t", made_for_kids: false } }));
+  fails(await post({ rid: "g6c", media_url: VIDEO, body: "ş".repeat(2501), platform_opts: { title: "t", made_for_kids: false } }), 400, "too_long");
+  fails(await post({ rid: "g6d", media_url: VIDEO, body: "a < b", platform_opts: { title: "t", made_for_kids: false } }), 400, "yt_description");
+  fails(await post({ rid: "g6e", media_url: VIDEO, body: "a > b", platform_opts: { title: "t", made_for_kids: false } }), 400, "yt_description");
+  // Başlıksız taslak açılır, gönderilemez (yt_opts)
+  const j = ok(await post({ rid: "g7", media_url: VIDEO })).body.job;
+  assert.equal(j.platform_opts, null);
+  fails(await s.call("POST", `/publish/jobs/${j.id}/submit`, { token: u.token }), 400, "yt_opts");
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { title: "Başlık" } } }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/submit`, { token: u.token }), 400, "yt_opts"); // made_for_kids yok
+  const e1 = ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { title: "Başlık", made_for_kids: false } } })).body.job;
+  assert.deepEqual(e1.platform_opts, { title: "Başlık", privacy_status: "public", made_for_kids: false });
+  ok(await s.call("POST", `/publish/jobs/${j.id}/submit`, { token: u.token }));
+  // Onay anında da beyan zorunlu (gönderilmiş işte ayar sonradan silinirse)
+  s.db.prepare("UPDATE publish_jobs SET platform_opts = ? WHERE id = ?").run(JSON.stringify({ title: "Başlık", privacy_status: "public", made_for_kids: null }), j.id);
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "yt_opts");
+  const e2 = ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { title: "Başlık", made_for_kids: false } } })).body.job;
+  assert.equal(e2.state, "onay_bekliyor");
+  assert.equal(ok(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } })).body.job.state, "planlandi");
+  const h1 = s.row(j.id).body_hash;
+  // Onaydan sonra gizlilik değişirse özet değişir, onay düşer
+  const e3 = ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { platform_opts: { title: "Başlık", made_for_kids: false, privacy_status: "private" } } })).body.job;
+  assert.equal(e3.state, "onay_bekliyor");
+  assert.notEqual(s.row(j.id).body_hash, h1);
+  assert.equal(s.row(j.id).approved_hash, null);
+  // Ayar verilmeden düzenleme eski ayarı korur; görünümde ayarlar nesne
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { body: "Yeni açıklama" } }));
+  assert.equal(JSON.parse(s.row(j.id).platform_opts).privacy_status, "private");
+  const v = ok(await s.call("GET", `/publish/jobs/${j.id}`, { token: u.token })).body.job;
+  assert.deepEqual(v.platform_opts, { title: "Başlık", privacy_status: "private", made_for_kids: false });
+  // Medyasız onay yok
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { media_url: null } }));
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, body: { run_at: isoAgo(60) } }), 400, "media_url");
+  ok(await s.call("PUT", `/publish/jobs/${j.id}`, { token: u.token, body: { media_url: VIDEO } }));
+  // Yalnız okuma kapsamı: 409 reconnect_required
+  const r = s.user("r@x.co");
+  await s.connect(r, "youtube", "UC-kanal-2", { scope: YT_READ });
+  const rj = await ytJob(s, r, { approve: false });
+  ok(await s.call("POST", `/publish/jobs/${rj}/submit`, { token: r.token }));
+  fails(await s.call("POST", `/publish/jobs/${rj}/approve`, { token: r.token, body: { run_at: isoAgo(60) } }), 409, "reconnect_required");
+  // YT_ONIZLEME: listede olmayana YouTube kapalı, TikTok etkilenmez
+  const e = { ...s.env, YT_ONIZLEME: "99999" };
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token, e })).body.platforms, ["linkedin", "instagram", "tiktok"]);
+  fails(await s.call("POST", "/publish/jobs", { token: u.token, e, body: { rid: "g9", platform: "youtube", body: "x", media_url: VIDEO } }), 400, "platform");
+  fails(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, e, body: { run_at: isoAgo(60) } }), 400, "platform");
+  const eIn = { ...s.env, YT_ONIZLEME: ` 99999 , ${u.id} ` };
+  assert.deepEqual(ok(await s.call("GET", "/publish/jobs", { token: u.token, e: eIn })).body.platforms, ["linkedin", "instagram", "tiktok", "youtube"]);
+  ok(await s.call("POST", `/publish/jobs/${j.id}/approve`, { token: u.token, e: eIn, body: { run_at: isoAgo(60) } }));
+});
+
+test("YouTube tur: medya GET → init POST (snippet+status, X-Upload-*) → Location'a akışlı PUT; video kimliği remote_id", async () => {
+  const { s, u } = await ytSetup();
+  const id = await ytJob(s, u, { body: "Açıklama #shorts", opts: { title: "İlk Shorts", made_for_kids: false, privacy_status: "unlisted" } });
+  const f = ytFake();
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f.calls.map(ytShort), ["GET media", "POST init", "PUT put"]);
+  const [media, init, put] = f.calls;
+  assert.equal(media.headers.authorization, undefined, "medya isteğine token gitmez");
+  assert.equal(init.headers.authorization, `Bearer tok-youtube-${u.id}`);
+  assert.equal(init.headers["x-upload-content-type"], "video/mp4");
+  assert.equal(init.headers["x-upload-content-length"], "1000");
+  assert.deepEqual(JSON.parse(init.body), {
+    snippet: { title: "İlk Shorts", description: "Açıklama #shorts", categoryId: "22" },
+    status: { privacyStatus: "unlisted", selfDeclaredMadeForKids: false },
+  });
+  assert.equal(put.headers.authorization, `Bearer tok-youtube-${u.id}`);
+  assert.equal(put.headers["content-type"], "video/mp4");
+  assert.equal(put.headers["content-length"], "1000");
+  assert.equal(put.body, "v".repeat(1000));
+  const row = s.row(id);
+  assert.deepEqual([row.state, row.remote_id, row.attempts], ["yayinlandi", YT_VID, 0]);
+  // Gizlilik verilmezse public; çocuklara özel beyanı olduğu gibi gider
+  const id2 = await ytJob(s, u, { opts: { title: "İkinci", made_for_kids: true } });
+  const f2 = ytFake({ put: { status: 201, body: { id: "abc_DEF-12" } } });
+  assert.deepEqual((await s.tick(f2)).done, [{ id: id2, to: "yayinlandi", code: null }]);
+  assert.deepEqual(JSON.parse(f2.calls[1].body).status, { privacyStatus: "public", selfDeclaredMadeForKids: true });
+  assert.equal(s.row(id2).remote_id, "abc_DEF-12");
+  // YouTube gizliliği kilitlediyse (denetimsiz proje: private) iş yayınlandı, kimlik kalır, durum notu yt_private_locked
+  const id3 = await ytJob(s, u, { opts: { title: "Üçüncü", made_for_kids: false } });
+  const f3 = ytFake({ put: { status: 200, body: { id: "kilitli_123", status: { privacyStatus: "private" } } } });
+  assert.deepEqual((await s.tick(f3)).done, [{ id: id3, to: "yayinlandi", code: "yt_private_locked" }]);
+  assert.deepEqual([s.row(id3).state, s.row(id3).remote_id, s.row(id3).last_error], ["yayinlandi", "kilitli_123", "yt_private_locked"]);
+  // İstenen gizlilikle aynıysa not yok
+  const id4 = await ytJob(s, u, { opts: { title: "Dördüncü", made_for_kids: false, privacy_status: "private" } });
+  const f4 = ytFake({ put: { status: 200, body: { id: "ozel_1234", status: { privacyStatus: "private" } } } });
+  assert.deepEqual((await s.tick(f4)).done, [{ id: id4, to: "yayinlandi", code: null }]);
+});
+
+test("YouTube kota/sınır: 403 quotaExceeded ve uploadLimitExceeded 1 sa sonra (deneme sayılmaz), Retry-After öncelikli, hız sınırı üstel", async () => {
+  const { s, u } = await ytSetup();
+  const run = async (r, check) => {
+    const id = await ytJob(s, u);
+    const f = ytFake(r);
+    const out = (await s.tick(f)).done[0];
+    const row = s.row(id), wait = s.inSec(id);
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id);
+    return { out, row, wait, calls: f.calls.map(ytShort), id };
+  };
+  let x = await run({ init: ytErr("quotaExceeded") });
+  assert.deepEqual(x.out, { id: x.id, to: "planlandi", code: "yt_quotaexceeded" });
+  assert.deepEqual(x.calls, ["GET media", "POST init"]);
+  assert.equal(x.row.attempts, 0);
+  near(x.wait, 3600);
+  x = await run({ put: ytErr("uploadLimitExceeded") });
+  assert.deepEqual([x.out.to, x.out.code, x.row.attempts], ["planlandi", "yt_uploadlimitexceeded", 0]);
+  near(x.wait, 3600);
+  x = await run({ init: { ...ytErr("quotaExceeded"), headers: { "retry-after": "120" } } });
+  near(x.wait, 120);
+  x = await run({ init: ytErr("rateLimitExceeded") });
+  assert.deepEqual([x.out.code, x.row.attempts], ["yt_ratelimitexceeded", 0]);
+  assert.ok(x.wait > 0 && x.wait < 3600, String(x.wait));
+  x = await run({ init: { status: 429 } });
+  assert.deepEqual([x.out.to, x.out.code], ["planlandi", "yt_429"]);
+  // Sınıflandırıcı doğrudan
+  // 403 izin yok/forbidden: yeniden bağlan
+  assert.deepEqual(classifyYT(403, ytErr("forbidden").body), { to: "basarisiz", code: "reconnect" });
+  assert.deepEqual(classifyYT(403, ytErr("insufficientPermissions").body), { to: "basarisiz", code: "reconnect" });
+  assert.deepEqual(classifyYT(400, ytErr("invalidTitle", 400).body), { to: "basarisiz", code: "yt_invalidtitle" });
+  assert.deepEqual(classifyYT(401, ytErr("youtubeSignupRequired", 401).body), { to: "basarisiz", code: "yt_youtubesignuprequired" });
+  assert.deepEqual(classifyYT(401, null), { auth: true });
+  assert.deepEqual(classifyYT(503, null, null, false), { to: "planlandi", after: null, code: "yt_503", attempt: true });
+  assert.deepEqual(classifyYT(503, null, null, true), { to: "kontrol", code: "yt_upload_503" });
+  assert.deepEqual(classifyYT(308, null, null, true), { to: "kontrol", code: "yt_upload_308" });
+});
+
+test("YouTube hatalar: PUT ağ/5xx → kontrol (yeniden yüklenmez), 4xx basarisiz, init ağ/5xx ve kötü Location planlandi, medya hataları", async () => {
+  const { s, u } = await ytSetup();
+  const run = async (r, o) => {
+    const id = await ytJob(s, u, o);
+    const f = typeof r === "function" ? r : ytFake(r);
+    const out = (await s.tick(f)).done[0];
+    const row = s.row(id);
+    s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id); // devre kesiciye takılmasın
+    return { out, row, calls: f.calls.map(ytShort), id };
+  };
+  let x = await run({ put: { throw: true } });
+  assert.deepEqual([x.out.to, x.out.code], ["kontrol", "yt_upload_network"]);
+  assert.deepEqual(x.calls, ["GET media", "POST init", "PUT put"]);
+  x = await run({ put: { status: 503 } });
+  assert.deepEqual([x.out.to, x.out.code], ["kontrol", "yt_upload_503"]);
+  x = await run({ put: { status: 200, body: { id: "bozuk kimlik!" } } });
+  assert.deepEqual([x.out.to, x.out.code], ["kontrol", "yt_bad_response"]);
+  x = await run({ put: ytErr("invalidTitle", 400) });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "yt_invalidtitle"]);
+  x = await run({ init: ytErr("invalidCategoryId", 400) });
+  assert.deepEqual([x.out.to, x.out.code], ["basarisiz", "yt_invalidcategoryid"]);
+  x = await run({ init: { throw: true } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.attempts], ["planlandi", "yt_network", 1]);
+  x = await run({ init: { status: 500 } });
+  assert.deepEqual([x.out.to, x.out.code, x.row.attempts], ["planlandi", "yt_500", 1]);
+  // Location yok ya da Google dışı: token başka adrese gitmez
+  for (const location of [undefined, "http://www.googleapis.com/upload/x", "https://evil.example.com/upload", "https://googleapis.com.evil.io/u"]) {
+    x = await run({ init: { status: 200, headers: location ? { location } : {} } });
+    assert.deepEqual([x.out.to, x.out.code], ["planlandi", "yt_bad_response"], String(location));
+    assert.deepEqual(x.calls, ["GET media", "POST init"]);
+  }
+  x = await run({ media: { status: 404 } });
+  assert.deepEqual([x.out.to, x.out.code, x.calls], ["basarisiz", "yt_media_404", ["GET media"]]);
+  x = await run({ media: { body: "v", headers: { "content-type": "video/mp4" } } });
+  assert.equal(x.out.code, "yt_media_length");
+  // kontrol'deki iş yeniden denenirse (kullanıcı Studio'ya baktı) yeni yükleme yapılır
+  const k = await ytJob(s, u);
+  await s.tick(ytFake({ put: { throw: true } }));
+  assert.equal(s.row(k).state, "kontrol");
+  ok(await s.call("POST", `/publish/jobs/${k}/retry`, { token: u.token, body: {} }));
+  const f = ytFake();
+  assert.deepEqual((await s.tick(f)).done, [{ id: k, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f.calls.map(ytShort), ["GET media", "POST init", "PUT put"]);
+});
+
+test("YouTube token: 401'de bir kez yenile-dene (Google token ucu, refresh_token korunur), son 10 dk'da önden yenilenir, ikinci 401 reconnect", async () => {
+  const { s, u } = await ytSetup();
+  await ytRefresh(s, u);
+  const id = await ytJob(s, u);
+  const f = ytFake({ init: [{ status: 401, body: { error: { code: 401, errors: [{ reason: "authError" }] } } }, { status: 200, headers: { location: YT_SESSION } }] });
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f.calls.map(ytShort), ["GET media", "POST init", "POST token", "GET media", "POST init", "PUT put"]);
+  const form = Object.fromEntries(new URLSearchParams(f.calls[2].body));
+  assert.deepEqual([form.client_id, form.client_secret, form.grant_type, form.refresh_token], ["yt-id", "yt-secret", "refresh_token", "rt-yt"]);
+  assert.equal(f.calls[4].headers.authorization, "Bearer tok-yeni");
+  assert.equal(f.calls[5].headers.authorization, "Bearer tok-yeni");
+  const t = s.db.prepare("SELECT access_token, refresh_token FROM oauth_tokens WHERE user_id = ? AND platform = 'youtube'").get(u.id);
+  assert.equal(await decrypt(s.env, t.access_token), "tok-yeni");
+  assert.equal(await decrypt(s.env, t.refresh_token), "rt-yt"); // Google yenilemede refresh_token göndermez
+  // Bitmesine 10 dk'dan az kalan token önden yenilenir
+  await ytRefresh(s, u, { expires: "+5 minutes" });
+  const id2 = await ytJob(s, u);
+  const f2 = ytFake();
+  assert.deepEqual((await s.tick(f2)).done, [{ id: id2, to: "yayinlandi", code: null }]);
+  assert.deepEqual(f2.calls.map(ytShort), ["POST token", "GET media", "POST init", "PUT put"]);
+  // Yenilemeden sonra da 401: reconnect
+  await ytRefresh(s, u);
+  const id3 = await ytJob(s, u);
+  const f3 = ytFake({ init: { status: 401 } });
+  assert.deepEqual((await s.tick(f3)).done, [{ id: id3, to: "basarisiz", code: "reconnect" }]);
+  // Yenileme kalıcı reddedilirse (invalid_grant) reconnect
+  await ytRefresh(s, u);
+  s.db.prepare("UPDATE publish_jobs SET state = 'iptal' WHERE id = ?").run(id3);
+  const id4 = await ytJob(s, u);
+  const f4 = ytFake({ init: { status: 401 }, token: { status: 400, body: { error: "invalid_grant" } } });
+  assert.deepEqual((await s.tick(f4)).done, [{ id: id4, to: "basarisiz", code: "reconnect" }]);
+});
+
+test("YouTube kira kapıları: PUBLISH_PLATFORMS'ta yoksa, YT_ONIZLEME dışındaysa ya da yazma kapsamı düştüyse kiralanmaz (0 dış istek)", async () => {
+  const { s, u } = await ytSetup();
+  const id = await ytJob(s, u);
+  const f = fakeProvider([]);
+  assert.equal((await s.tick(f, {}, { ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" })).leased, 0);
+  assert.equal((await s.tick(f, {}, { ...s.env, YT_ONIZLEME: "99999" })).leased, 0);
+  assert.equal(f.calls.length, 0);
+  assert.equal(s.row(id).state, "planlandi");
+  // TT_ONIZLEME YouTube'u etkilemez
+  const f2 = ytFake();
+  assert.deepEqual((await s.tick(f2, {}, { ...s.env, TT_ONIZLEME: "99999", YT_ONIZLEME: `99999,${u.id}` })).done, [{ id, to: "yayinlandi", code: null }]);
+  const id2 = await ytJob(s, u);
+  s.db.prepare("UPDATE oauth_tokens SET scope = ? WHERE user_id = ? AND platform = 'youtube'").run(YT_READ, u.id);
+  assert.equal((await s.tick(fakeProvider([]))).leased, 0);
+  assert.equal(s.row(id2).state, "planlandi");
+});
+
+test("0033 uygulanmadan (0027 durumu): veri korunur (platform_opts dahil), olaylar kalır, yedek tablo silinir; sonra YouTube işi açılır", async () => {
+  const s = setup(YT_ON, { old: true });
+  s.db.exec(TIKTOK_SQL);
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "li-1");
+  await s.connect(u, "tiktok", "tt-open-1", { scope: TT_SCOPE });
+  await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE });
+  const li = await s.job(u, "linkedin");
+  const tj = await ttJob(s, u);
+  // 0027 tablosunda youtube CHECK'e takılır
+  const err = console.error;
+  console.error = () => {};
+  try {
+    const r = await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: "y0", platform: "youtube", body: "x", media_url: VIDEO, platform_opts: { title: "t", made_for_kids: false } } });
+    assert.notEqual(r.status, 200);
+  } finally { console.error = err; }
+  const before = s.db.prepare("SELECT * FROM publish_jobs ORDER BY id").all().map(x => ({ ...x }));
+  const ev = s.db.prepare("SELECT * FROM publish_events ORDER BY id").all().map(x => ({ ...x }));
+  assert.ok(before.length === 2 && ev.length >= 4);
+  assert.ok(before.find(x => x.id === tj).platform_opts);
+  s.db.exec(YOUTUBE_SQL);
+  assert.deepEqual(s.db.prepare("SELECT * FROM publish_jobs ORDER BY id").all().map(x => ({ ...x })), before);
+  assert.deepEqual(s.db.prepare("SELECT * FROM publish_events ORDER BY id").all().map(x => ({ ...x })), ev);
+  assert.equal(s.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'publish_events_yedek'").get().n, 0);
+  assert.deepEqual(s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'publish_jobs' AND name IN ('publish_due', 'publish_user') ORDER BY name").all().map(x => x.name), ["publish_due", "publish_user"]);
+  const yj = await ytJob(s, u);
+  assert.equal(JSON.parse(s.row(yj).platform_opts).made_for_kids, false);
+  assert.ok(s.row(li).id && s.row(tj).id);
+  // CHECK: YouTube metni 5000'e kadar, LinkedIn 3000, TikTok 2200
+  assert.throws(() => s.db.prepare("UPDATE publish_jobs SET body = ? WHERE id = ?").run("a".repeat(5001), yj));
+  s.db.prepare("UPDATE publish_jobs SET body = ? WHERE id = ?").run("a".repeat(5000), yj);
+  assert.throws(() => s.db.prepare("UPDATE publish_jobs SET body = ? WHERE id = ?").run("a".repeat(2201), tj));
+});
+
+test("startOAuth YouTube: youtube.upload yalnız açık istekle (opt-in) ve kapı açıkken; verilmiş yazma izni yeniden bağlamada kalır", async () => {
+  const { startOAuth, authorizeUrl } = await import("./oauth.js");
+  const scopeOf = url => new URL(url).searchParams.get("scope");
+  const base = scopeOf(authorizeUrl(YT_ON, "youtube", "s", "https://r"));
+  assert.equal(base.includes("youtube.upload"), false);
+  const s = setup(YT_ON);
+  const u = s.user("a@x.co");
+  const go = (izin, env = s.env, site = SITE) => startOAuth(env, u.id, "youtube", { api: "https://forms.test", origin: ORIGIN, site, user: {} }, izin).then(scopeOf);
+  const up = `${base} https://www.googleapis.com/auth/youtube.upload`;
+  assert.equal(await go(undefined), base); // brandcorner ve eski istemci: yalnız okuma
+  assert.equal(await go([]), base);
+  assert.equal(await go(["dm"]), base);
+  assert.equal(await go(["yayin"]), up);
+  assert.equal(await go(["yayin"], { ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" }), base);
+  assert.equal(await go(["yayin"], { ...s.env, YT_ONIZLEME: "99999" }), base);
+  assert.equal(await go(["yayin"], { ...s.env, YT_ONIZLEME: String(u.id) }), up);
+  assert.equal(await go(["yayin"], s.env, "saascorner.co"), base);
+  await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE });
+  assert.equal(await go([]), up);
+});
+
+test("listConnections YouTube: bağlı değilken izin yalnız yayın kapısı açıkken (YT_ONIZLEME dahil); bağlanınca verildi", async () => {
+  const { listConnections } = await import("./oauth.js");
+  const s = setup(YT_ON);
+  const u = s.user("a@x.co");
+  const yt = async (env = s.env, site = SITE) => (await listConnections(env, u.id, "brand", site)).find(x => x.platform === "youtube");
+  const ac = { yayin: { acik: true, verildi: false } };
+  assert.deepEqual((await yt()).izin, ac);
+  assert.equal((await yt()).status, "available");
+  assert.equal((await yt(s.env, "saascorner.co")).izin, undefined);
+  assert.equal((await yt({ ...s.env, PUBLISH_PLATFORMS: "linkedin,instagram,tiktok" })).izin, undefined);
+  assert.equal((await yt({ ...s.env, PUBLISH_ENABLED: "" })).izin, undefined);
+  assert.equal((await yt({ ...s.env, YT_ONIZLEME: "99999" })).izin, undefined);
+  assert.deepEqual((await yt({ ...s.env, YT_ONIZLEME: String(u.id) })).izin, ac);
+  await s.connect(u, "youtube", "UC-kanal-1", { scope: YT_SCOPE });
+  assert.deepEqual((await yt()).izin, { yayin: { acik: true, verildi: true } });
 });

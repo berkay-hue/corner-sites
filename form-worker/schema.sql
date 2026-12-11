@@ -183,14 +183,16 @@ CREATE TABLE IF NOT EXISTS gen_daily (
 -- media_type: image | video (0026_publish_media_type.sql; video Instagram Reels ve TikTok, LinkedIn'de reddedilir).
 -- platform 'tiktok' ve platform_opts (0027_publish_tiktok.sql): TikTok paylaşım ayarları JSON (privacy_level, disable_*,
 -- brand_*, is_aigc, duration_sec); LinkedIn/Instagram satırlarında NULL. Gövde sınırı LinkedIn 3000, IG ve TikTok 2200.
+-- platform 'youtube' (0033_publish_youtube.sql): platform_opts {title, privacy_status, made_for_kids}; gövde (video
+-- açıklaması) sınırı 5000.
 CREATE TABLE IF NOT EXISTS publish_jobs (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   site TEXT NOT NULL,
   account_id INTEGER NOT NULL REFERENCES social_accounts(id) ON DELETE CASCADE,
   account_external_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('linkedin', 'instagram', 'tiktok')),
-  body TEXT NOT NULL CHECK (length(body) <= CASE platform WHEN 'linkedin' THEN 3000 ELSE 2200 END),
+  platform TEXT NOT NULL CHECK (platform IN ('linkedin', 'instagram', 'tiktok', 'youtube')),
+  body TEXT NOT NULL CHECK (length(body) <= CASE platform WHEN 'linkedin' THEN 3000 WHEN 'youtube' THEN 5000 ELSE 2200 END),
   media_url TEXT,
   body_hash TEXT NOT NULL,
   state TEXT NOT NULL DEFAULT 'taslak' CHECK (state IN ('taslak', 'onay_bekliyor', 'planlandi', 'yayinlaniyor',
@@ -380,6 +382,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0027_publish_tiktok.sql yayın kuyruğunda TikTok: platform CHECK'ine 'tiktok' + publish_jobs.platform_opts (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0028_social_site.sql  social_accounts.site + tekil indeks (platform, external_id, site): aynı sosyal hesap farklı sitelerde (Brand Corner + Social Media Corner) aynı anda bağlı kalır, aynı sitede tek kullanıcı (deploy'dan ÖNCE uygulanmalı)
 --   0032_chatbot_bildirim.sql chatbot e-posta bildirimi: chatbots.bildirim_eposta (yalnız migrations/ altında; uygulanmadan alan gizli, bildirim gitmez)
+--   0033_publish_youtube.sql yayın kuyruğunda YouTube: platform CHECK'ine 'youtube', gövde sınırı 5000 (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.
