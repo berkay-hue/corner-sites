@@ -64,13 +64,21 @@
       "butonlar": [{ "etiket": "Ücretsiz başla", "hedef": "url:https://app.salescorner.co/#/kayit" }]
     },
     {
+      "k": "ucretsiz-araclar",
+      "ad": "Ücretsiz araçlar",
+      "ornekler": ["Ücretsiz araçlarınız neler?", "Ücretsiz araçlar", "Ücretsiz hesaplayıcılar", "Ücretsiz araç var mı?"],
+      "anahtarlar": ["ucretsiz arac", "ücretsiz araç", "ucretsiz araclar", "hesaplayici", "hesaplayıcı", "konu satiri", "boolean", "komisyon", "cac", "ltv", "meddic", "bant", "warm up", "isinma"],
+      "cevap": "Dokuz ücretsiz satış aracımız var: konu satırı puanlayıcı, soğuk e-posta denetleyici, satış hedefi, ROI, komisyon ve CAC/LTV hesaplayıcıları, LinkedIn Boolean oluşturucu, domain ısınma planlayıcı ve BANT/MEDDIC puan kartı. Üyelik gerekmez; hepsi tarayıcınızda çalışır.",
+      "butonlar": [{ "etiket": "Ücretsiz araçlar", "hedef": "url:https://salescorner.co/araclar" }]
+    },
+    {
       "k": "araclar",
       "ad": "Otomasyonlar ve araçlar",
       "ornekler": ["Hangi araçlar var?", "Hangi otomasyonları sunuyorsunuz?", "Rakip analizi yapabiliyor mu?", "Toplantı analizi var mı?", "lead bulma araci", "SEO analizi yapıyor mu?"],
       "anahtarlar": ["arac", "araç", "araclar", "araçlar", "otomasyon", "otomasyonlar", "ozellik", "özellik", "ozellikler", "rakip", "brifing", "briefing", "toplanti", "toplantı", "sekans", "seo", "lead", "linkedin", "apollo"],
       "cevap": "15'ten fazla aktif yapay zekâ iş akışı var: canlı satış koçu (Google Meet), toplantı analizi (Fireflies), sekans yazımı, Rakip Radarı, brifing hazırlama, SEO analizi, Apollo ile potansiyel müşteri listesi ve daha fazlası.",
       "butonlar": [
-        { "etiket": "Araçlar", "hedef": "url:https://salescorner.co/araclar" },
+        { "etiket": "Otomasyonlar", "hedef": "url:https://salescorner.co/#otomasyonlar" },
         { "etiket": "Özellikler", "hedef": "url:https://salescorner.co/ozellikler" }
       ]
     },
@@ -112,7 +120,7 @@
       "ad": "İptal",
       "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum"],
       "anahtarlar": ["iptal", "durdur", "durdurmak", "sonlandir", "sonlandır", "vazgec", "vazgeç", "cancel"],
-      "cevap": "Planınızı istediğiniz zaman Hesabım sayfasından iptal edebilirsiniz. İptal bir sonraki yenilemeyi durdurur; ödemesi yapılmış dönemin sonuna kadar kullanmaya devam edersiniz ve verileriniz silinmez.",
+      "cevap": "Planınızı istediğiniz zaman Hesabım sayfasından iptal edebilirsiniz. İptal bir sonraki yenilemeyi durdurur; ödemesi yapılmış dönemin sonuna kadar kullanmaya devam edersiniz ve verileriniz silinmez. Panele erişemiyorsanız hesap e-postanızdan info@saascorner.co adresine yazın; ücretsiz denemede kart alınmadığı için iptal gerekmez.",
       "butonlar": [
         { "etiket": "Giriş yap", "hedef": "url:https://app.salescorner.co/#/giris" },
         { "etiket": "İade koşulları", "hedef": "n:iade" }
@@ -122,9 +130,20 @@
       "k": "iade",
       "ad": "İade",
       "ornekler": ["Paramı geri alabilir miyim?", "İade alabilir miyim?", "Yanlış ücret çekildi", "iade politikasi", "Çift ödeme alındı"],
-      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cayma", "yanlis ucret", "cift odeme", "çift ödeme", "refund"],
-      "cevap": "İade; hatalı ya da mükerrer çekimde, ödeme sonrası plan tanımlanmadığında veya iptalden sonra yenileme ücreti alındığında yapılır ve onaydan sonra 14 gün içinde iyzico üzerinden ödenir. Hizmet anında ifa edildiği için cayma hakkı uygulanmaz.",
+      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cayma", "yanlis ucret", "cift odeme", "çift ödeme", "yanlis odeme", "yanlış ödeme", "mukerrer", "mükerrer", "tanimlanmadi", "tanımlanmadı", "refund"],
+      "cevap": "İade; hatalı ya da mükerrer çekimde, ödeme sonrası plan tanımlanmadığında veya iptalden sonra yenileme ücreti alındığında yapılır ve onaydan sonra 14 gün içinde iyzico üzerinden ödenir. Mesafeli sözleşmelerde kural olarak 14 günlük cayma hakkı vardır; ancak hizmet ödeme onaylanınca anında ifa edildiği için cayma hakkı kullanılamaz. İade için hesap e-postanızı, ödeme tarihini ve tutarı belirterek info@saascorner.co adresine yazın.",
       "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://salescorner.co/iade-politikasi" }]
+    },
+    {
+      "k": "odeme",
+      "ad": "Ödeme yöntemi",
+      "ornekler": ["Nasıl ödeme yaparım?", "Ödeme yöntemleri neler?", "Kredi kartıyla ödeme yapabilir miyim?", "iyzico ile mi ödeniyor?", "Satın almak istiyorum"],
+      "anahtarlar": ["odeme", "ödeme", "odeme yontemi", "ödeme yöntemi", "nasil odeme", "nasıl ödeme", "iyzico", "satin", "satın", "kartla odeme", "kartla ödeme"],
+      "cevap": "Ödemeyi app.salescorner.co panelinde planınızı seçtikten sonra iyzico’nun güvenli ödeme sayfasında kartla yaparsınız. Ödeme onaylanınca plan hesabınıza hemen tanımlanır. Ücretsiz deneme için kart gerekmez.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://salescorner.co/fiyatlar" },
+        { "etiket": "İade politikası", "hedef": "url:https://salescorner.co/iade-politikasi" }
+      ]
     },
     {
       "k": "giris",

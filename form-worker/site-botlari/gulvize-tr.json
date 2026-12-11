@@ -15,21 +15,41 @@
   ],
   "niyetler": [
     {
+      "k": "vize_ucreti",
+      "ad": "Konsolosluk vize ücreti",
+      "ornekler": ["Schengen vize ücreti ne kadar?", "Vize ücreti ne kadar?", "vize ücreti", "Vize harcı ne kadar?", "Konsolosluk ücreti ne kadar?", "Almanya vize ücreti kaç euro?", "Konsolosluk ücreti kaç euro?"],
+      "anahtarlar": ["vize ücreti", "vize ucreti", "konsolosluk ücreti", "konsolosluk ucreti", "vize harcı", "vize harci", "harcı", "harci", "euro", "hizmet bedeli"],
+      "cevap": "Schengen vize ücreti tüm Schengen ülkelerinde aynıdır (12 yaş ve üzeri 90 €); aracı kurumun hizmet bedeli ayrıca alınır. Güncel tutarları ülke sayfasındaki resmî kaynaklardan kontrol edin. Bu ücret Gül Vize'ye değil, konsolosluğa veya aracı kuruma ödenir.",
+      "butonlar": [
+        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
+        { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" }
+      ]
+    },
+    {
+      "k": "iade",
+      "ad": "İade",
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Vizem reddedilirse iade var mı?", "iade politikasi", "para iadesi", "Aile paketi iade alabilir miyim?", "Uzman kontrolü iade edilir mi?", "Yapay zeka kontrolü iade edilir mi?", "Paketimi iade edebilir miyim?", "Yıllık planda iade var mı?"],
+      "anahtarlar": ["iade", "iadesi", "geri al", "para iade", "paramı", "paramı geri", "cayma", "iade edilir", "iade alabilir", "iade edebilir", "iade et"],
+      "cevap": "Hiç kullanılmamış premium başvuru hakları ve hiç kullanılmamış Yapay Zeka Kontrolü hakları için satın alma tarihinden itibaren 14 gün içinde iade talep edebilirsiniz (Aile paketi ve kısmen kullanılmış yapay zekâ haklarında kısmi iade yapılabilir). Ajans aboneliklerinde aylık planlarda kısmi dönem iadesi, yıllık planlarda ödeme sonrası iade yapılmaz. Vize başvurusunun reddedilmesi tek başına iade sebebi değildir; talebiniz en geç 3 iş günü içinde değerlendirilir, ayrıntılar İptal ve İade Politikası'nda.",
+      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }]
+    },
+    {
       "k": "fiyat",
       "ad": "Fiyatlar",
       "ornekler": ["Fiyatlarınız nedir?", "Premium ne kadar?", "Ücretli paketler neler?", "Aile paketi kaç TL?", "fiyat listesi", "ucret ne kadar", "fiyatlar"],
       "anahtarlar": ["fiyat", "fiyatlar", "fiyatı", "ücret", "ucret", "ücretli", "paket", "paketler", "premium", "aile paketi", "kaç tl", "kac tl", "tl"],
-      "cevap": "Ücretsiz paket ₺0; Premium Başvuru başvuru başına ₺799, Aile paketi 4 premium hakla ₺2.499. Yapay Zeka Kontrolü 3 sorgu hakkıyla ₺1.490, Premium Uzman Kontrolü başvuru başına ₺9.990; tüm fiyatlara KDV dahildir.",
+      "cevap": "Ücretsiz paket ₺0; Premium Başvuru başvuru başına ₺799, Aile paketi 4 premium hakla ₺2.499. Yapay Zeka Kontrolü 3 sorgu hakkıyla ₺1.490, Premium Uzman Kontrolü başvuru başına ₺9.990; tüm fiyatlara KDV dahildir. Ajans paketleri: Başlangıç ₺1.490/ay, Profesyonel ₺3.490/ay, Kurumsal teklifle; yıllık ödemede %14 indirim.",
       "butonlar": [
         { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar" },
-        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" }
+        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" }
       ]
     },
     {
       "k": "nedir",
       "ad": "Gül Vize nedir?",
       "ornekler": ["Gül Vize nedir?", "Ne iş yapıyorsunuz?", "Başvurumu benim yerime yapıyor musunuz?", "gul vize nedir", "Vize başvurumu siz mi yapıyorsunuz?"],
-      "anahtarlar": ["nedir", "ne yapiyorsunuz", "ne işe yarar", "yerime", "benim yerime", "nasıl çalışır", "nasil calisir", "konsolosluk musunuz"],
+      "anahtarlar": ["gül vize nedir", "gul vize nedir", "gülvize", "gulvize", "ne yapiyorsunuz", "ne işe yarar", "yerime", "benim yerime", "nasıl çalışır", "nasil calisir", "konsolosluk musunuz"],
       "cevap": "Gül Vize, vize başvurunuzu kendiniz hazırlamanız için bir dijital asistandır: ülkeye ve profilinize göre belge listesi çıkarır, formu doldurmanıza yardım eder ve süreci takip etmenizi sağlar. Başvuruyu konsolosluğa veya aracı kuruma siz yaparsınız; vize kararını yalnızca ilgili ülkenin makamları verir.",
       "butonlar": [
         { "etiket": "Hakkımızda", "hedef": "url:https://gulvize.com/hakkimizda" },
@@ -45,25 +65,40 @@
       "butonlar": [{ "etiket": "Sık sorulanlar", "hedef": "url:https://gulvize.com/sss" }]
     },
     {
+      "k": "iptal",
+      "ad": "Deneme ve abonelik iptali",
+      "ornekler": ["Ajans aboneliğimi nasıl iptal ederim?", "Aboneliği iptal etmek istiyorum", "abonelik iptali", "otomatik yenileniyor mu", "Ajans aboneliği iptal", "Ajans aboneliğimi iptal etmek istiyorum", "Deneme bittiğinde verilerim silinir mi?", "Deneme süresi bitince ne olur?", "Ajans paketini denemek için kredi kartı gerekiyor mu?", "14 gün ücretsiz deneme var mı?", "Deneme için kredi kartı gerekiyor mu?", "Ücretsiz deneme var mı?"],
+      "anahtarlar": ["iptal", "abonelik", "aboneliği", "yenilenir", "yenileme", "otomatik tahsilat", "iptal et", "iptal etmek", "deneme", "deneme süresi", "deneme suresi", "14 gün", "14 gun", "deneyebilir miyim", "salt okunur"],
+      "cevap": "Ajans ayarlarındaki abonelik sayfasından dilediğiniz zaman iptal edebilirsiniz; iptal, mevcut fatura döneminin sonunda geçerli olur, abonelikler otomatik yenilenmez ve otomatik tahsilat yapılmaz. Ajanslar Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilir; deneme sonunda otomatik ücretlendirme yapılmaz. Deneme veya abonelik sona erdiğinde verileriniz silinmez; hesabınız salt okunur hale gelir, verilerinizi panelden görüntüleyebilir ve paket seçtiğinizde kaldığınız yerden devam edersiniz.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
+        { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
+        { "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }
+      ]
+    },
+    {
       "k": "guvenlik",
-      "ad": "Belge güvenliği",
-      "ornekler": ["Belgelerim güvende mi?", "Pasaport bilgilerim güvende mi?", "Verilerimi nasıl saklıyorsunuz?", "belgeler sifreli mi", "yuklenen belgeler silinir mi"],
-      "anahtarlar": ["güvende", "guvende", "güvenli", "guvenli", "güvenlik", "guvenlik", "şifreli", "sifreli", "şifreleme", "kvkk", "kişisel veri", "kisisel veri", "silinir"],
-      "cevap": "Yüklenen belgeler her dosyaya özel anahtarla AES-256-GCM ile şifrelenir; pasaport numarası gibi hassas alanlar da şifreli saklanır. Premium Uzman Kontrolü'ne yüklenen dosyalar 7 gün sonra otomatik silinir.",
+      "ad": "Veri güvenliği ve hesap silme",
+      "ornekler": ["Belgelerim güvende mi?", "Pasaport bilgilerim güvende mi?", "Verilerimi nasıl saklıyorsunuz?", "belgeler sifreli mi", "yuklenen belgeler silinir mi", "Hesabımı silmek istiyorum", "Hesabımı nasıl silerim?", "Hesabımı kapatmak istiyorum", "Üyeliğimi silmek istiyorum", "Hesabımı nasıl silebilirim?"],
+      "anahtarlar": ["güvende", "guvende", "güvenli", "guvenli", "güvenlik", "guvenlik", "şifreli", "sifreli", "şifreleme", "kvkk", "kişisel veri", "kisisel veri", "silinir", "hesap silme", "hesabımı sil", "hesabimi sil", "hesabı sil", "hesabi sil", "hesabımı silmek", "hesabimi silmek", "silebilir", "üyeliğimi sil", "uyeligimi sil"],
+      "cevap": "Yüklenen belgeler her dosyaya özel anahtarla AES-256-GCM ile şifrelenir; pasaport numarası gibi hassas alanlar da şifreli saklanır. Premium Uzman Kontrolü'ne yüklenen dosyalar 7 gün sonra otomatik silinir. Hesabınızı giriş yaptıktan sonra Panel › Hesap sayfasındaki “Hesabı sil” bölümünden parolanızla silebilirsiniz; başvurularınız ve yüklediğiniz tüm dosyalar kalıcı olarak silinir.",
       "butonlar": [
         { "etiket": "KVKK metni", "hedef": "url:https://gulvize.com/yasal/kvkk" },
-        { "etiket": "Gizlilik", "hedef": "url:https://gulvize.com/yasal/gizlilik" }
+        { "etiket": "Gizlilik", "hedef": "url:https://gulvize.com/yasal/gizlilik" },
+        { "etiket": "Hesap silme", "hedef": "url:https://gulvize.com/yasal/hesap-silme" }
       ]
     },
     {
       "k": "belgeler",
       "ad": "Belge listeleri",
-      "ornekler": ["Schengen vizesi için hangi belgeler lazım?", "Hangi belgeler gerekli?", "Belge listesi nerede?", "evrak listesi", "vize icin gereken belgeler", "Hangi ülkelerin bilgisi var?"],
-      "anahtarlar": ["belge listesi", "evrak", "evraklar", "gerekli belgeler", "hangi belgeler", "lazım", "lazim", "gerekli", "schengen", "ülke", "ulke", "ülkeler", "ulkeler", "kontrol listesi"],
-      "cevap": "Ülke sayfalarında ülkeye ve vize türüne göre gerekli belgeleri, son doğrulama tarihini ve resmi kaynak bağlantılarını bulabilirsiniz. Kayıt olduğunuzda profilinize özel kontrol listesi ücretsiz oluşturulur.",
+      "ornekler": ["Schengen vizesi için hangi belgeler lazım?", "Hangi belgeler gerekli?", "Belge listesi nerede?", "evrak listesi", "vize icin gereken belgeler", "Hangi ülkelerin bilgisi var?", "Dilekçe örneği var mı?", "Muvafakatname", "Form doldurma", "Eğitim vizesi", "Bilgiler ne kadar güncel?"],
+      "anahtarlar": ["belge listesi", "evrak", "evraklar", "gerekli belgeler", "hangi belgeler", "lazım", "lazim", "gerekli", "schengen", "ülke", "ulke", "ülkeler", "ulkeler", "kontrol listesi", "form", "formlar", "dilekçe", "dilekce", "şablon", "sablon", "muvafakatname", "ds-160", "eğitim vizesi", "egitim vizesi", "öğrenci vizesi", "ogrenci vizesi", "güncel", "guncel"],
+      "cevap": "Ülke sayfalarında ülkeye ve vize türüne göre gerekli belgeleri, son doğrulama tarihini ve resmi kaynak bağlantılarını bulabilirsiniz; kayıt olduğunuzda profilinize özel kontrol listesi ücretsiz oluşturulur. Boş vize formlarını ve dilekçe şablonlarını Formlar sayfasından ücretsiz indirebilirsiniz. Filigransız doldurulmuş form ve hazır dilekçeler Premium Başvuru ile açılır.",
       "butonlar": [
         { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" },
-        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" }
+        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
+        { "etiket": "Formlar", "hedef": "url:https://gulvize.com/formlar" },
+        { "etiket": "Eğitim vizesi", "hedef": "url:https://gulvize.com/egitim-vizesi" }
       ]
     },
     {
@@ -107,31 +142,13 @@
     {
       "k": "ajans",
       "ad": "Ajanslar için",
-      "ornekler": ["Acenteler için paket var mı?", "Vize ajansıyım, size nasıl çalışabilirim?", "ajans paketi fiyati", "Ajans planları neler?", "danışmanlık firmasıyız"],
-      "anahtarlar": ["ajans", "ajansı", "ajanslar", "acente", "acenta", "acenteler", "kurumsal", "başlangıç", "profesyonel", "firma", "müşteri dosya"],
-      "cevap": "Ajanslar için Başlangıç ₺1.490/ay ve Profesyonel ₺3.490/ay paketleri var; Kurumsal pakette fiyat teklifle belirlenir. Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilirsiniz.",
+      "ornekler": ["Acenteler için paket var mı?", "Vize ajansıyım, size nasıl çalışabilirim?", "ajans paketi fiyati", "Ajans planları neler?", "danışmanlık firmasıyız", "Demo talep etmek istiyorum", "Müşterilerim sisteme giriş yapmak zorunda mı?", "Müşteri portalı nedir?", "Müşteri hesabı kaç tane dahil?"],
+      "anahtarlar": ["ajans", "ajansı", "ajanslar", "acente", "acenta", "acenteler", "kurumsal", "başlangıç", "profesyonel", "firma", "müşteri dosya", "demo", "demo talep", "tanıtım", "tanitim", "yıllık", "yillik", "indirim", "müşteri portalı", "musteri portali", "müşteri hesabı", "musteri hesabi"],
+      "cevap": "Ajanslar için Başlangıç ₺1.490/ay ve Profesyonel ₺3.490/ay paketleri var, Kurumsal pakette fiyat teklifle belirlenir; yıllık ödemede %14 indirim uygulanır (Başlangıç yıllık ₺15.377, Profesyonel yıllık ₺36.017) ve yıllık planlarda iade yapılmaz. Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilirsiniz; ajanslar için kısa bir demo da planlayabiliriz. Her ajans planında 5 müşteri hesabı dahildir; Profesyonel pakette müşterileriniz sisteme giriş yapmadan, şifresiz müşteri portalı bağlantısıyla dosya durumunu görür ve belgelerini işaretler.",
       "butonlar": [
         { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
+        { "etiket": "Demo talep et", "hedef": "url:https://gulvize.com/iletisim?konu=demo" },
         { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
-      ]
-    },
-    {
-      "k": "iade",
-      "ad": "İade",
-      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Vizem reddedilirse iade var mı?", "iade politikasi", "para iadesi"],
-      "anahtarlar": ["iade", "iadesi", "geri al", "para iade", "paramı", "paramı geri", "cayma"],
-      "cevap": "Hiç kullanılmamış premium başvuru hakları için satın alma tarihinden itibaren 14 gün içinde iade talep edebilirsiniz. Vize başvurusunun reddedilmesi tek başına iade sebebi değildir; ayrıntılar İptal ve İade Politikası'nda.",
-      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }]
-    },
-    {
-      "k": "iptal",
-      "ad": "Abonelik iptali",
-      "ornekler": ["Ajans aboneliğimi nasıl iptal ederim?", "Aboneliği iptal etmek istiyorum", "abonelik iptali", "otomatik yenileniyor mu"],
-      "anahtarlar": ["iptal", "abonelik", "aboneliği", "yenilenir", "yenileme", "otomatik tahsilat"],
-      "cevap": "Ajans ayarlarındaki abonelik sayfasından dilediğiniz zaman iptal edebilirsiniz; iptal, mevcut fatura döneminin sonunda geçerli olur. Abonelikler otomatik yenilenmez ve otomatik tahsilat yapılmaz.",
-      "butonlar": [
-        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
-        { "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }
       ]
     },
     {
@@ -148,11 +165,12 @@
     {
       "k": "iletisim",
       "ad": "İletişim ve destek",
-      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz nedir?", "Destek almak istiyorum", "iletisim bilgileri", "Giriş yapamıyorum", "Şifremi unuttum", "sifremi unuttum hesabima giremiyorum"],
-      "anahtarlar": ["iletişim", "iletisim", "ulaş", "ulas", "e-posta", "eposta", "mail", "destek", "yardım", "yardim", "sorun", "giriş", "giris", "şifre", "sifre"],
-      "cevap": "İletişim formunu doldurun ya da destek@gulvize.com adresine yazın; ekibimiz en geç 1 iş günü içinde size döner. Vize kararları konsolosluklara aittir, başvurunuzun sonucunu sorgulayamayız.",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz nedir?", "Destek almak istiyorum", "iletisim bilgileri", "Giriş yapamıyorum", "Şifremi unuttum", "sifremi unuttum hesabima giremiyorum", "Çalışma saatleriniz nedir?", "Parolamı unuttum", "Şifremi nasıl sıfırlarım?"],
+      "anahtarlar": ["iletişim", "iletisim", "ulaş", "ulas", "e-posta", "eposta", "mail", "destek", "yardım", "yardim", "sorun", "giriş yapamıyorum", "giris yapamiyorum", "şifre", "sifre", "telefon", "saatler", "çalışma saati", "calisma saati", "mesai", "parola", "unuttum", "giremiyorum", "sıfırla", "sifirla"],
+      "cevap": "İletişim formunu doldurun ya da destek@gulvize.com adresine yazın; çalışma saatlerimiz hafta içi 09:00–18:00, ekibimiz en geç 1 iş günü içinde size döner. Parolanızı unuttuysanız “Parolamı unuttum” sayfasından yeni parola belirleyebilirsiniz. Vize kararları konsolosluklara aittir, başvurunuzun sonucunu sorgulayamayız.",
       "butonlar": [
         { "etiket": "İletişim formu", "hedef": "url:https://gulvize.com/iletisim" },
+        { "etiket": "Parolamı unuttum", "hedef": "url:https://gulvize.com/sifremi-unuttum" },
         { "etiket": "Bir insanla görüş", "hedef": "insan" }
       ]
     }

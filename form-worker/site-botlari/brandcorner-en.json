@@ -39,7 +39,8 @@
         "What plans do you have?",
         "pricing",
         "Is there a free plan?",
-        "Is there a yearly discount?"
+        "Is there a yearly discount?",
+        "How much is a subscription?"
       ],
       "anahtarlar": [
         "price",
@@ -47,10 +48,11 @@
         "pricing",
         "cost",
         "costs",
-        "plan",
-        "plans",
         "package",
-        "subscription",
+        "subscription price",
+        "subscription cost",
+        "agency pricing",
+        "influencer pro",
         "starter",
         "professional",
         "enterprise",
@@ -59,7 +61,7 @@
         "discount",
         "dollar"
       ],
-      "cevap": "Starter is free with 3 campaigns a month. Professional is $99 a month including VAT, or $1,022 a year (14% off); Enterprise is custom-priced.",
+      "cevap": "Brand plans: Starter is free with 3 campaigns a month, Professional is $99 a month or $1,022 a year (14% off), and Enterprise is custom-priced; prices include VAT. Influencers join free, and Influencer Pro is $29 a month ($299 a year). Agency plans: Starter at $199 a month (1-10 talents), Growth at $499 a month (11-50 talents) and Enterprise for 50+ talents.",
       "butonlar": [
         {
           "etiket": "See pricing",
@@ -260,6 +262,42 @@
       ]
     },
     {
+      "k": "refund",
+      "ad": "Refunds",
+      "ornekler": [
+        "Can I get a refund?",
+        "I was charged twice",
+        "money back",
+        "refund policy",
+        "Do you refund yearly plans?",
+        "Can I withdraw?"
+      ],
+      "anahtarlar": [
+        "refund",
+        "refunds",
+        "money back",
+        "charged twice",
+        "double charge",
+        "charged",
+        "refund my payment",
+        "duplicate payment",
+        "duplicate",
+        "i withdraw",
+        "to withdraw",
+        "withdrawal period",
+        "right of withdrawal",
+        "cooling off",
+        "withdraw from the contract"
+      ],
+      "cevap": "If you are a consumer, you can withdraw within 14 days of payment approval; but because your plan activates immediately, this right may not apply once you agree at checkout that the service starts right away. Cancelled yearly plans are refunded pro rata for the unused part, and duplicate charges are refunded in full. Refunds go back to the same card via iyzico, starting within 14 days of approval.",
+      "butonlar": [
+        {
+          "etiket": "Refund policy",
+          "hedef": "url:https://www.brandcorner.co/refund-policy"
+        }
+      ]
+    },
+    {
       "k": "payments",
       "ad": "Payments",
       "ornekler": [
@@ -271,16 +309,18 @@
       ],
       "anahtarlar": [
         "payment",
-        "payments",
         "pay",
         "escrow",
         "card",
         "iyzico",
         "invoice",
         "contract",
-        "contracts"
+        "amex",
+        "visa",
+        "mastercard",
+        "vat"
       ],
-      "cevap": "Influencer payments are handled in the platform with escrow protection, and contracts can be signed electronically. Subscriptions are paid by card via iyzico.",
+      "cevap": "Influencer payments are handled in the platform with escrow protection, and contracts can be signed electronically. Subscriptions are paid by credit or debit card (Visa, Mastercard, American Express, Troy) via iyzico; we never see your card number. Prices include VAT and your invoice is e-mailed after payment.",
       "butonlar": [
         {
           "etiket": "Features",
@@ -304,9 +344,13 @@
         "unsubscribe",
         "downgrade",
         "upgrade",
-        "change plan"
+        "change plan",
+        "cancel subscription",
+        "cancel my plan",
+        "cancel yearly",
+        "cancel annual"
       ],
-      "cevap": "You can upgrade or downgrade any time; changes apply from the next billing cycle. To cancel, use your panel or e-mail info@saascorner.co with the subject \"cancel subscription\"; monthly plans run to the end of the paid month.",
+      "cevap": "You can upgrade or downgrade any time; changes apply from the next billing cycle. To cancel, use your panel or e-mail info@saascorner.co with the subject \"cancel subscription\"; monthly plans run to the end of the paid month, while yearly plans end at once and the unused part is refunded pro rata.",
       "butonlar": [
         {
           "etiket": "Refunds",
@@ -315,32 +359,6 @@
         {
           "etiket": "Log in",
           "hedef": "url:https://www.brandcorner.co/login"
-        }
-      ]
-    },
-    {
-      "k": "refund",
-      "ad": "Refunds",
-      "ornekler": [
-        "Can I get a refund?",
-        "I was charged twice",
-        "money back",
-        "refund policy",
-        "Do you refund yearly plans?"
-      ],
-      "anahtarlar": [
-        "refund",
-        "refunds",
-        "money back",
-        "charged twice",
-        "double charge",
-        "charged"
-      ],
-      "cevap": "Cancelled yearly plans are refunded pro rata for the unused part, and duplicate charges are refunded in full. Refunds go back to the same card via iyzico, starting within 14 days of approval.",
-      "butonlar": [
-        {
-          "etiket": "Refund policy",
-          "hedef": "url:https://www.brandcorner.co/refund-policy"
         }
       ]
     },
