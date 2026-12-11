@@ -39,6 +39,9 @@ export const BOT_HIZ = Object.freeze({
   IG_GONDEREN_GUN: 60,
   TEST_DAKIKA: 20,
   BILDIRIM_KULLANICI_GUN: 100, // hesap başına günde toplam bildirim e-postası (çok botla tavanı aşmasın)
+  INSAN_DAKIKA: 30, // hesap başına dakikada panelden insan cevabı (Gelen kutusu, 0034)
+  W_YENI_IP_DAKIKA: 120, // IP öneki (/64, IPv4 tam) başına dakikada widget yoklaması, D1'den önce (/48'de 5 katı)
+  W_YENI_DAKIKA: 30, // oturum başına dakikada widget "yeni mesaj var mı" yoklaması (isolate içi, D1'e yazmaz)
   BILDIRIM_GUN: 50, // bot başına günde bildirim e-postası (lead + devir; kötüye kullanımda gelen kutusu dolmasın)
 });
 export const BOT_BODY_MAX = Object.freeze({ olustur: 4096, guncelle: 400000, test: 400000, kucuk: 4096, widget: 4096, webhook: 262144 });

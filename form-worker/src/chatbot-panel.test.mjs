@@ -192,7 +192,7 @@ test("konuşmalar: liste, filtre, ofset, detay okundu, devir, sil", async () => 
   assert.equal(l.body.konusmalar.length, 2);
   assert.equal(l.body.devam, null);
   const o1 = l.body.konusmalar.find(x => x.id === k1);
-  assert.deepEqual(Object.keys(o1).sort(), ["ad", "created_at", "devir", "dil", "id", "kanal", "lead", "mesaj_sayisi", "okunmadi", "son_mesaj", "updated_at"]);
+  assert.deepEqual(Object.keys(o1).sort(), ["ad", "bekleyen", "created_at", "devir", "dil", "durum", "id", "ig_pencere", "ig_pencere_bitis", "kanal", "lead", "mesaj_sayisi", "okunmadi", "son_mesaj", "son_rol", "updated_at"]);
   assert.equal(o1.lead, true); assert.equal(o1.okunmadi, 3); assert.equal(o1.devir, false);
   assert.equal(l.body.konusmalar.find(x => x.id === k2).lead, false);
   assert.equal("dis_id" in o1, false);

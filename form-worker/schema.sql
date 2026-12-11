@@ -314,6 +314,8 @@ CREATE TABLE IF NOT EXISTS bot_conversations (
   son_kullanici_at TEXT,                         -- IG 24 saat penceresi
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  durum TEXT NOT NULL DEFAULT 'acik' CHECK (durum IN ('acik', 'cozuldu')),        -- 0034: sahip "çözüldü" işaretler
+  son_rol TEXT CHECK (son_rol IS NULL OR son_rol IN ('kullanici', 'bot', 'insan')), -- 0034: son (sistem dışı) mesajın rolü
   UNIQUE (bot_id, kanal, dis_id)
 );
 CREATE INDEX IF NOT EXISTS bot_conv_liste ON bot_conversations (bot_id, updated_at DESC);
@@ -323,10 +325,10 @@ CREATE TABLE IF NOT EXISTS bot_messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   konusma_id INTEGER NOT NULL REFERENCES bot_conversations(id) ON DELETE CASCADE,
   bot_id INTEGER NOT NULL,                       -- istatistik için; silinme konuşma CASCADE'i ile
-  rol TEXT NOT NULL CHECK (rol IN ('kullanici', 'bot', 'sistem')),
+  rol TEXT NOT NULL CHECK (rol IN ('kullanici', 'bot', 'sistem', 'insan')),  -- insan: panelden sahibin cevabı (0034)
   metin TEXT NOT NULL,
   kaynak TEXT CHECK (kaynak IS NULL OR kaynak IN ('eslesmedi', 'hazir', 'ai', 'geri', 'kota', 'devir', 'lead', 'karsilama', 'menu',
-                                                  'devir_acildi', 'devir_kapandi', 'lead_alindi')),
+                                                  'devir_acildi', 'devir_kapandi', 'lead_alindi', 'devralindi')),
   niyet TEXT,                                    -- eşleşen niyet k
   puan REAL,
   butonlar TEXT,                                 -- JSON Buton[] (bot mesajında gösterilen)
@@ -383,6 +385,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0028_social_site.sql  social_accounts.site + tekil indeks (platform, external_id, site): aynı sosyal hesap farklı sitelerde (Brand Corner + Social Media Corner) aynı anda bağlı kalır, aynı sitede tek kullanıcı (deploy'dan ÖNCE uygulanmalı)
 --   0032_chatbot_bildirim.sql chatbot e-posta bildirimi: chatbots.bildirim_eposta (yalnız migrations/ altında; uygulanmadan alan gizli, bildirim gitmez)
 --   0033_publish_youtube.sql yayın kuyruğunda YouTube: platform CHECK'ine 'youtube', gövde sınırı 5000 (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
+--   0034_chatbot_gelen.sql chatbot Gelen kutusu: bot_messages.rol CHECK'ine 'insan' (tablo yeniden kurulur, veri korunur), bot_conversations.durum + son_rol (tablolar yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

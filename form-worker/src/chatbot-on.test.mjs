@@ -7,8 +7,9 @@ const yol = (p) => new URL('../../sites/app.socialmediacorner.co/' + p, import.m
 const oku = (p) => readFileSync(yol(p), 'utf8');
 const YASAK = [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\s*\(/, /new\s+Function/, /document\.write/];
 
-test('w/sohbet.js ham boyutu 15360 baytı geçmez', () => {
-  assert.ok(statSync(yol('w/sohbet.js')).size <= 15360);
+// 15 KB → 17 KB (0034 Gelen kutusu): ekip yanıtı yoklaması (/yeni, 5→30 sn seyrelme), 'Ekip' balonu ve sakin devir notu eklendi.
+test('w/sohbet.js ham boyutu 17408 baytı geçmez', () => {
+  assert.ok(statSync(yol('w/sohbet.js')).size <= 17408);
 });
 
 for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {
@@ -25,7 +26,7 @@ test('w/sohbet.js: shadow DOM, korumalı localStorage, sözleşme uçları', () 
   assert.match(s, /try\{/);
   assert.match(s, /'smc-sohbet:'\+KEY/);
   assert.match(s, /\^wk_\[A-Za-z0-9_-\]\{24\}\$/);
-  for (const u of ["'/config'", "'/mesaj'", "'/lead'"]) assert.ok(s.includes(u), u);
+  for (const u of ["'/config'", "'/mesaj'", "'/lead'", "'/yeni'"]) assert.ok(s.includes(u), u);
   assert.match(s, /text\/plain;charset=UTF-8/);
   assert.match(s, /credentials='omit'/);
   assert.match(s, /noopener noreferrer/);
