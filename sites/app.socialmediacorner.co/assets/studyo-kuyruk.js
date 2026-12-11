@@ -66,7 +66,7 @@
   }
 
   /* ---- Sabitler ---- */
-  var LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200 }; // publish.js LIMITS ile aynı (kod noktası)
+  var LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200, youtube: 5000 }; // publish.js LIMITS ile aynı (kod noktası)
   var MAX_MEDIA = 1000, MAX_GUN = 180, PAY_MS = 5 * 60000, GUN_MS = 86400000, TZ = 3 * 3600000;
   var DURUM_AD = {
     taslak: L('Taslak', 'Draft'), onay_bekliyor: L('Onay bekliyor', 'Awaiting approval'), planlandi: L('Planlandı', 'Scheduled'),
@@ -77,7 +77,7 @@
     taslak: 'rozet-notr', onay_bekliyor: 'rozet-uyari', planlandi: 'rozet-bilgi', yayinlaniyor: 'rozet-bilgi',
     yayinlandi: 'rozet-ok', basarisiz: 'rozet-hata', kontrol: 'rozet-uyari', iptal: 'rozet-sessiz'
   };
-  var KANAL = { linkedin: 'LinkedIn', instagram: 'Instagram', tiktok: 'TikTok' };
+  var KANAL = { linkedin: 'LinkedIn', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
   var TUR_AD = { image: L('Görsel', 'Image'), video: L('Video (Reels)', 'Video (Reels)') };
   // Bağlantının yolu .mp4/.mov/.m4v ile bitiyorsa video, yoksa görsel (publish.js ile aynı kural; sorgu/parça sayılmaz)
   function urlYol(url) {
@@ -101,7 +101,8 @@
     platformlar = d && Array.isArray(d.platforms) ? d.platforms.slice() : [];
   }
   function ttAcik() { return !!(platformlar && platformlar.indexOf('tiktok') >= 0); }
-  var KANAL_DA = { linkedin: "LinkedIn'de", instagram: "Instagram'da", tiktok: "TikTok'ta" };
+  function ytAcik() { return !!(platformlar && platformlar.indexOf('youtube') >= 0); }
+  var KANAL_DA = { linkedin: "LinkedIn'de", instagram: "Instagram'da", tiktok: "TikTok'ta", youtube: "YouTube'da" };
   // TikTok gizlilik seçenekleri (creator_info privacy_level_options); varsayılan seçilmez (TikTok Direct Post kuralı)
   var TT_GIZLILIK = {
     PUBLIC_TO_EVERYONE: L('Herkes', 'Everyone'),
@@ -112,6 +113,11 @@
   // TikTok uygulama denetimi (App Review) bitene kadar Direct Post yalnız "Sadece ben" + gizli hesap; onaydan sonra false
   var TT_DENETIMSIZ = true;
   function ttAyar(j) { return j && j.platform_opts && typeof j.platform_opts === 'object' ? j.platform_opts : {}; }
+  /* YouTube (Shorts): platform_opts { title 1–100, privacy_status public|unlisted|private (varsayılan public), made_for_kids (varsayılan yok) } */
+  var YT_GIZLILIK = { public: L('Herkese açık', 'Public'), unlisted: L('Liste dışı', 'Unlisted'), private: L('Özel', 'Private') };
+  var YT_BASLIK_MAX = 100;
+  function ytHazir(j) { var o = ttAyar(j); return !!(typeof o.title === 'string' && o.title && typeof o.made_for_kids === 'boolean'); }
+  function ytCocukAd(v) { return v === true ? L('Evet', 'Yes') : v === false ? L('Hayır', 'No') : L('Seçilmedi', 'Not chosen'); }
   /* Instagram biçimi: platform_opts.format story|carousel; yoksa (null, eski işler) görsel → Gönderi, video → Reels */
   var BICIM_AD = { post: L('Gönderi', 'Post'), reels: L('Reels', 'Reels'), story: L('Hikâye', 'Story'), carousel: L('Karusel', 'Carousel') };
   var KARUSEL_MIN = 2, KARUSEL_MAX = 10;
@@ -133,6 +139,9 @@
   function bagLink(tr, en) { return h('a', { href: YOL.baglanti, text: L(tr, en) }); }
 
   function uzunluk(s) { return Array.from(String(s == null ? '' : s)).length; }
+  // YouTube açıklaması UTF-8 bayt sayar (ş/ğ 2, emoji 4 bayt) ve < > kabul etmez: publish.js cleanBody ile aynı
+  function bayt(s) { return new TextEncoder().encode(String(s == null ? '' : s)).length; }
+  function ytAciklamaKod(s) { return bayt(s) > LIMITS.youtube ? 'too_long' : /[<>]/.test(String(s || '')) ? 'yt_description' : null; }
   function rozet(state) { return h('span', { class: 'rozet ' + (DURUM_ROZET[state] || ''), text: DURUM_AD[state] || state }); }
   function ornekRozet() { return ORNEK ? h('span', { class: 'rozet rozet-sessiz', text: L('örnek', 'sample') }) : null; }
   function videoRozet(j) {
@@ -273,10 +282,13 @@
     too_long: L('Metin bu kanal için çok uzun.', 'The text is too long for this channel.'),
     media_url: L('Görsel ya da video bağlantısı geçersiz ya da eksik. Instagram için https ile başlayan herkese açık bir bağlantı gerekli.', 'The image or video link is invalid or missing. Instagram needs a public link that starts with https.'),
     video_unsupported: L('Video (Reels) paylaşımı henüz açık değil; şimdilik görsel kullan.', 'Video (Reels) posting is not available yet; use an image for now.'),
-    media_type: L('Medya türü geçersiz. LinkedIn yalnız görsel, TikTok yalnız video (.mp4/.mov/.m4v) yayınlar; video Instagram\'da Reels olur.', 'The media type is invalid. LinkedIn takes images only and TikTok takes video only (.mp4/.mov/.m4v); on Instagram a video becomes a Reel.'),
+    media_type: L('Medya türü geçersiz. LinkedIn yalnız görsel, TikTok ve YouTube yalnız video (.mp4/.mov/.m4v) yayınlar; video Instagram\'da Reels olur.', 'The media type is invalid. LinkedIn takes images only, TikTok and YouTube take video only (.mp4/.mov/.m4v); on Instagram a video becomes a Reel.'),
     tt_opts: L('TikTok paylaşım ayarları eksik: kimlerin görebileceğini seç, sonra onayla.', 'TikTok posting settings are missing: choose who can view the post, then approve.'),
     tt_branded_private: L('Markalı içerik (ücretli ortaklık) "Sadece ben" ile paylaşılamaz; başka bir görünürlük seç.', 'Branded content (paid partnership) cannot be posted as "Only me"; choose another visibility.'),
-    platform_opts: L('TikTok paylaşım ayarları geçersiz. Ayarları yeniden seç.', 'The TikTok posting settings are invalid. Choose the settings again.'),
+    platform_opts: L('Paylaşım ayarları geçersiz. Ayarları yeniden seç.', 'The posting settings are invalid. Choose the settings again.'),
+    yt_opts: L('YouTube ayarları eksik: başlık yaz ve videonun çocuklara özel olup olmadığını seç, sonra onayla.', 'YouTube settings are missing: enter a title and choose whether the video is made for kids, then approve.'),
+    yt_title: L('YouTube başlığında < ya da > işareti olamaz.', 'The YouTube title cannot contain < or >.'),
+    yt_description: L('YouTube açıklamasında < ve > kullanılamaz.', 'The YouTube description cannot contain < or >.'),
     ig_opts: L('Instagram biçimi geçersiz. Gönderi, Reels, Hikâye ya da Karusel seç.', 'The Instagram format is invalid. Choose Post, Reels, Story or Carousel.'),
     ig_items: L('Karusel için 2–10 bağlantı gerekli; her satıra https ile başlayan bir görsel ya da video bağlantısı yaz.', 'A carousel needs 2–10 links; put one image or video link that starts with https on each line.'),
     tt_uploading: L('Video TikTok\'a yüklendi; TikTok işlerken gönderi değiştirilemez ya da iptal edilemez.', 'The video has been uploaded to TikTok; the post cannot be edited or cancelled while TikTok processes it.'),
@@ -363,13 +375,33 @@
       tt_processing: L('TikTok videoyu işliyor; paylaşım birkaç dakika sürebilir, hazır olunca kendiliğinden tamamlanır.', 'TikTok is processing the video; posting can take a few minutes and completes automatically when ready.'),
       tt_network: L('TikTok\'a ulaşılamadı.', 'TikTok could not be reached.'),
       tt_refresh: L('TikTok bağlantısı yenilenemedi; sürerse hesabı yeniden bağla.', 'The TikTok connection could not be refreshed; if it continues, reconnect the account.'),
-      tt_auth_budget: L('TikTok bağlantısı bu turda yenilenemedi; yeniden denenir.', 'The TikTok connection could not be refreshed this round; it will be retried.')
+      tt_auth_budget: L('TikTok bağlantısı bu turda yenilenemedi; yeniden denenir.', 'The TikTok connection could not be refreshed this round; it will be retried.'),
+      // YouTube (Data API v3 videos.insert)
+      yt_opts: HATA.yt_opts,
+      yt_title: HATA.yt_title,
+      yt_description: HATA.yt_description,
+      yt_private_locked: L('Video yüklendi ama YouTube gizliliği "Özel"e kilitledi (uygulama YouTube denetiminden geçene kadar); görünürlüğü YouTube Studio\'dan değiştir.', 'The video was uploaded, but YouTube locked it to "Private" (until the app passes the YouTube audit); change the visibility in YouTube Studio.'),
+      yt_no_video: L('YouTube gönderisi için video bağlantısı gerekli.', 'A YouTube post needs a video link.'),
+      yt_quota: L('YouTube günlük yükleme kotası doldu; sonra yeniden denenir.', 'The YouTube daily upload quota is reached; it will be retried later.'),
+      yt_quotaexceeded: L('YouTube günlük yükleme kotası doldu; sonra yeniden denenir.', 'The YouTube daily upload quota is reached; it will be retried later.'),
+      yt_uploadlimitexceeded: L('YouTube kanalının yükleme sınırı doldu; sonra yeniden dene.', 'The YouTube channel\'s upload limit is reached; try again later.'),
+      yt_media_network: L('Video bağlantısına ulaşılamadı; bağlantının herkese açık olduğunu kontrol et.', 'The video link could not be reached; check that the link is public.'),
+      yt_network: L('YouTube\'a ulaşılamadı.', 'YouTube could not be reached.'),
+      yt_youtubesignuprequired: L('Bağlı Google hesabının YouTube kanalı yok; YouTube\'da kanal oluştur, sonra hesabı yeniden bağla.', 'The connected Google account has no YouTube channel; create a channel on YouTube, then reconnect the account.'),
+      yt_media_length: L('Video bağlantısı dosya boyutunu bildirmedi; videoyu doğrudan indirilebilen bir bağlantıya koy.', 'The video link did not report a file size; put the video at a directly downloadable link.'),
+      yt_upload_network: L('Video YouTube\'a yüklenirken bağlantı koptu; videonun kanalda çıkıp çıkmadığını kontrol et.', 'The connection dropped while uploading the video to YouTube; check whether the video went out on the channel.'),
+      yt_bad_response: L('YouTube beklenmeyen bir yanıt verdi.', 'YouTube returned an unexpected response.'),
+      yt_no_id: L('YouTube yanıtında video kimliği yoktu; videonun kanalda çıkıp çıkmadığını kontrol et.', 'The YouTube response had no video id; check whether the video went out on the channel.'),
+      yt_refresh: L('YouTube bağlantısı yenilenemedi; hesabı yeniden bağla.', 'The YouTube connection could not be refreshed; reconnect the account.'),
+      yt_no_upload_scope: L('YouTube hesabının yükleme izni yok; Bağlı hesaplar\'da "Paylaşım izni ver" ile yeniden bağla.', 'The YouTube account has no upload permission; reconnect it with "Allow posting" on Connected accounts.'),
+      yt_auth: L('YouTube bağlantısının süresi doldu ya da izin geri alındı; hesabı yeniden bağla.', 'The YouTube connection expired or permission was revoked; reconnect the account.')
     };
     if (m[k]) return m[k];
     // Sağlayıcı kodları: ig_429, li_403, ig_forbidden, ig_500, tt_429, tt_502 ...
-    var pk = /^(ig|li|tt)_(429|quota|forbidden|\d{3})$/.exec(k);
+    var pk = /^(ig|li|tt|yt)_(429|quota|forbidden|\d{3})$/.exec(k);
     if (pk) {
-      var ad = pk[1] === 'ig' ? 'Instagram' : pk[1] === 'tt' ? 'TikTok' : 'LinkedIn';
+      var ad = pk[1] === 'ig' ? 'Instagram' : pk[1] === 'tt' ? 'TikTok' : pk[1] === 'yt' ? 'YouTube' : 'LinkedIn';
+      if (pk[1] === 'yt' && pk[2] === 'quota') return m.yt_quota;
       if (pk[2] === '429') return L(ad + ' istek sınırına ulaşıldı; sonra yeniden denenir.', ad + ' rate limit reached; it will be retried later.');
       if (pk[2] === 'quota') return m.ig_quota;
       if (pk[2] === 'forbidden') return L(ad + ' bu gönderi için izin vermedi; hesap izinlerini kontrol et.', ad + ' did not allow this post; check the account permissions.');
@@ -387,9 +419,16 @@
     var tf = /^tt_failed:([a-z0-9_]{1,64})$/.exec(k);
     if (tf) return L('TikTok videoyu işleyemedi', 'TikTok could not process the video') + ' (' + tf[1] + ').';
     if (/^tt_[a-z0-9_]+$/.test(k)) return L('TikTok gönderiyi kabul etmedi', 'TikTok did not accept the post') + ' (' + k.slice(3) + ').';
+    // YouTube: video bağlantısı (yt_media_404), yükleme (yt_upload_500)
+    var ym = /^yt_(media|upload)_(\d{3})$/.exec(k);
+    if (ym) return (ym[1] === 'media'
+      ? L('Video bağlantısı açılamadı; bağlantının herkese açık olduğunu kontrol et', 'The video link could not be opened; check that the link is public')
+      : L('Video YouTube\'a yüklenemedi; videonun kanalda çıkıp çıkmadığını kontrol et', 'The video could not be uploaded to YouTube; check whether the video went out on the channel')) + ' (' + ym[2] + ').';
+    // YouTube: öteki kodlar yt_<reason> (ör. yt_invalidTitle, yt_media_404)
+    if (/^yt_[A-Za-z0-9_]{1,64}$/.test(k)) return L('YouTube videoyu kabul etmedi', 'YouTube did not accept the video') + ' (' + k.slice(3) + ').';
     return L('Bilinmeyen hata', 'Unknown error') + ' (' + k + ').';
   }
-  function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope)$/.test(String(kod || '')); }
+  function yenidenBaglaGerek(kod) { return /(^|:)(reconnect|reconnect_required|token|not_connected|account_changed|ig_refresh|tt_refresh|tt_no_publish_scope|yt_refresh|yt_auth|yt_no_upload_scope)$/.test(String(kod || '')); }
 
   /* ---- Örnek kip: sahte sunucu (ağ yok) — studyo-kuyruk-ornek.js (Faz 9); dosya yoksa örnek istekleri ağ hatası döner ---- */
   var sahte = window.Studyo && typeof window.Studyo.kuyrukSahte === 'function' ? window.Studyo.kuyrukSahte({
@@ -411,6 +450,8 @@
     ['ayrinti-tt', L('Ayrıntı: TikTok', 'Detail: TikTok'), { is: '1049' }],
     ['tiktok-ayarsiz', L('TikTok: ayar bekliyor', 'TikTok: settings needed'), { is: '1038' }],
     ['tiktok-gizli', L('TikTok: yalnız "Sadece ben"', 'TikTok: "Only me" only'), { duzenle: '1038' }],
+    ['ayrinti-yt', L('Ayrıntı: YouTube', 'Detail: YouTube'), { is: '1037' }],
+    ['youtube-ayarsiz', L('YouTube: ayar bekliyor', 'YouTube: settings needed'), { is: '1053' }],
     ['onay-bekliyor', L('Onay bekliyor', 'Awaiting approval'), { is: '1043' }],
     ['basarisiz', L('Başarısız', 'Failed'), { is: '1039' }],
     ['kontrol', L('Kontrol et', 'Needs check'), { is: '1040' }],
@@ -807,6 +848,7 @@
     var platform = job ? job.platform : (on && on.platform) || 'linkedin';
     // TikTok taslağı geldi ama TikTok bu hesapta kapalıysa metin aynı sınırlı (2200) Instagram'a düşer
     if (!duzenle && platform === 'tiktok' && !ttAcik()) platform = 'instagram';
+    if (!duzenle && platform === 'youtube' && !ytAcik()) platform = 'instagram';
     var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: duzenle ? L('Gönderiyi düzenle', 'Edit post') : L('Kuyruğa gönderi ekle', 'Add a post to the queue') });
     var secimden = !duzenle && on && on.secim;
     kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk(duzenle ? 'is=' + job.id : secimden ? 'gecmis' : 'liste'), text: duzenle ? L('← Gönderiye dön', '← Back to the post') : secimden ? L('← Başka taslak seç', '← Pick another draft') : L('← Kuyruğa dön', '← Back to the queue') })));
@@ -833,7 +875,7 @@
     // Kanal
     var kanalGrup = h('fieldset', { class: 'secim-grup' }, [h('legend', { text: L('Kanal', 'Channel') })]);
     var kanalSira = h('div', { class: 'secim-sira' });
-    ['linkedin', 'instagram'].concat(ttAcik() || platform === 'tiktok' ? ['tiktok'] : []).forEach(function (p) {
+    ['linkedin', 'instagram'].concat(ttAcik() || platform === 'tiktok' ? ['tiktok'] : [], ytAcik() || platform === 'youtube' ? ['youtube'] : []).forEach(function (p) {
       var id = 'kq-kanal-' + p;
       kanalSira.appendChild(h('span', { class: 'secim' }, [
         h('input', { type: 'radio', name: 'kanal', id: id, value: p, checked: p === platform, disabled: duzenle && p !== platform }),
@@ -854,11 +896,17 @@
     var metinHata = h('p', { class: 'alan-hata', id: 'kq-metin-h', role: 'alert' });
     var asimDuyuruldu = false;
     function sayacYaz() {
-      var n = uzunluk(metin.value), lim = LIMITS[platform];
-      sayac.textContent = n + ' / ' + lim + L(' karakter', ' characters');
-      sayac.classList.toggle('kq-asim', n > lim);
-      if (n > lim && !asimDuyuruldu) { duyur(L('Metin ' + KANAL[platform] + ' için en çok ' + lim + ' karakter olabilir.', 'The text can be at most ' + lim + ' characters for ' + KANAL[platform] + '.')); asimDuyuruldu = true; }
-      if (n <= lim) asimDuyuruldu = false;
+      var n = uzunluk(metin.value), lim = LIMITS[platform], yt = platform === 'youtube';
+      // YouTube'da sınır bayt: Türkçe harf/emoji varsa bayt sayısı da gösterilir
+      var b = yt ? bayt(metin.value) : n, asim = n > lim || b > lim;
+      sayac.textContent = n + ' / ' + lim + L(' karakter', ' characters') + (yt && b !== n ? ' · ' + b + ' / ' + lim + L(' bayt', ' bytes') : '');
+      sayac.classList.toggle('kq-asim', asim);
+      if (asim && !asimDuyuruldu) { duyur(b > n ? L('Açıklama YouTube için en çok ' + lim + ' bayt olabilir.', 'The description can be at most ' + lim + ' bytes for YouTube.') : L('Metin ' + KANAL[platform] + ' için en çok ' + lim + ' karakter olabilir.', 'The text can be at most ' + lim + ' characters for ' + KANAL[platform] + '.')); asimDuyuruldu = true; }
+      if (!asim) asimDuyuruldu = false;
+      // < > uyarısı yalnız YouTube'da; kanal değişince kalkar
+      var ytIsaret = yt && /[<>]/.test(metin.value);
+      if (ytIsaret) metinHata.textContent = HATA.yt_description;
+      else if (metinHata.textContent === HATA.yt_description) metinHata.textContent = '';
     }
     metin.addEventListener('input', function () { metin.removeAttribute('aria-invalid'); metinHata.textContent = ''; sayacYaz(); });
 
@@ -870,7 +918,7 @@
     // Düzenlemede işin türü, taslaktan gelince taslağın türü, yoksa bağlantıdan çıkan tür
     var medyaTur = job ? isTur(job) : on && (on.media_type === 'video' || on.media_type === 'image') ? on.media_type : turTahmin(gorsel.value.trim());
     if (platform === 'linkedin') medyaTur = 'image';
-    else if (platform === 'tiktok') medyaTur = 'video';
+    else if (platform === 'tiktok' || platform === 'youtube') medyaTur = 'video';
     var sonTahmin = uzantiTur(gorsel.value.trim());
     var turGrup = h('fieldset', { class: 'secim-grup kq-tur-grup', 'aria-describedby': 'kq-gorsel-i' }, [h('legend', { text: L('Medya türü', 'Media type') })]);
     var turSira = h('div', { class: 'secim-sira segment' });
@@ -935,7 +983,8 @@
       ogelerAlan.hidden = !karusel;
       // Instagram'da tür seçimi yalnız Hikâye'de; Gönderi görsel, Reels video, Karusel her satırın uzantısından
       turGrup.hidden = ig && !hikaye;
-      turEtiket.video.textContent = ig ? L('Video', 'Video') : TUR_AD.video;
+      // Reels yalnız Instagram'da: YouTube'da Shorts, TikTok'ta düz Video
+      turEtiket.video.textContent = ig || platform === 'tiktok' ? L('Video', 'Video') : platform === 'youtube' ? L('Video (Shorts)', 'Video (Shorts)') : TUR_AD.video;
       metinNot.hidden = !hikaye;
       // Gizli not da doğrudan başvurulursa okunur: yalnız Hikâye'de açıklamaya eklenir
       metin.setAttribute('aria-describedby', hikaye ? 'kq-sayac kq-metin-not kq-metin-h' : 'kq-sayac kq-metin-h');
@@ -945,7 +994,7 @@
     }
     function turSec(t) {
       if (t === 'video' && platform === 'linkedin') t = 'image';
-      if (platform === 'tiktok') t = 'video';
+      if (platform === 'tiktok' || platform === 'youtube') t = 'video';
       medyaTur = t;
       turRadyo[t].checked = true;
       turHata.textContent = '';
@@ -957,6 +1006,11 @@
       if (platform === 'tiktok') {
         gorselEtiket.textContent = L('Video bağlantısı (gerekli)', 'Video link (required)');
         gorselIpucu.textContent = L('TikTok gönderisi videoyla yayınlanır. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV (H.264), önerilen oran 9:16, en çok 64 MB; en uzun süre TikTok hesabına göre değişir (aşağıda yazar).', 'A TikTok post goes out with a video. Paste a public link that starts with https. MP4 or MOV (H.264), 9:16 recommended, at most 64 MB; the maximum length depends on the TikTok account (shown below).');
+        return;
+      }
+      if (platform === 'youtube') {
+        gorselEtiket.textContent = L('Video bağlantısı (gerekli)', 'Video link (required)');
+        gorselIpucu.textContent = L('YouTube gönderisi Shorts videosu olarak yüklenir. Herkese açık, https ile başlayan bir bağlantı yapıştır. MP4 ya da MOV, önerilen oran 9:16 (dikey), Shorts için en çok 3 dakika.', 'A YouTube post is uploaded as a Shorts video. Paste a public link that starts with https. MP4 or MOV, 9:16 (vertical) recommended, at most 3 minutes for Shorts.');
         return;
       }
       gorselEtiket.textContent = !ig ? L('Görsel bağlantısı (isteğe bağlı)', 'Image link (optional)')
@@ -976,18 +1030,23 @@
         : L('Görsel: JPEG, en-boy oranı 4:5 ile 1.91:1 arası, en çok 8 MB.', 'Image: JPEG, aspect ratio between 4:5 and 1.91:1, at most 8 MB.'));
     }
     function kanalYaz() {
-      var li = platform === 'linkedin', tt = platform === 'tiktok';
+      var li = platform === 'linkedin', tt = platform === 'tiktok', yt = platform === 'youtube';
       turRadyo.video.disabled = li;
-      turRadyo.image.disabled = tt;
-      turNot.hidden = !li && !tt;
-      turNot.textContent = li ? (ttAcik()
-          ? L('Video yalnız Instagram (Reels) ve TikTok\'ta yayınlanır; LinkedIn için görsel kullan.', 'Video is published only on Instagram (Reels) and TikTok; use an image for LinkedIn.')
+      turRadyo.image.disabled = tt || yt;
+      turNot.hidden = !li && !tt && !yt;
+      // Video kanalları listesi açık kanallardan: Instagram (Reels) her zaman, TikTok/YouTube açıksa
+      var vk = ['Instagram (Reels)'].concat(ttAcik() ? ['TikTok'] : [], ytAcik() ? ['YouTube'] : []);
+      var vkMetin = vk.length === 1 ? vk[0] : vk.slice(0, -1).join(', ') + L(' ve ', ' and ') + vk[vk.length - 1];
+      turNot.textContent = li ? (vk.length > 1
+          ? L('Video yalnız ' + vkMetin + ' kanallarında yayınlanır; LinkedIn için görsel kullan.', 'Video is published only on ' + vkMetin + '; use an image for LinkedIn.')
           : L('Video (Reels) yalnız Instagram\'da yayınlanır; LinkedIn için görsel kullan.', 'Video (Reels) is published only on Instagram; use an image for LinkedIn.'))
-        : tt ? L('TikTok\'ta yalnız video yayınlanır.', 'Only video is published on TikTok.') : '';
+        : tt ? L('TikTok\'ta yalnız video yayınlanır.', 'Only video is published on TikTok.')
+        : yt ? L('YouTube\'da yalnız video (Shorts) yayınlanır.', 'Only video (Shorts) is published on YouTube.') : '';
       ttPanel.hidden = !tt;
+      ytPanel.hidden = !yt;
       if (tt) { ttYukle(); ttSureOlc(); }
       if (li && medyaTur === 'video') turSec('image');
-      else if (tt && medyaTur !== 'video') turSec('video');
+      else if ((tt || yt) && medyaTur !== 'video') turSec('video');
       else bicimYaz();
       sayacYaz();
     }
@@ -1178,6 +1237,49 @@
       ttKilit();
     });
 
+    // YouTube (Shorts) ayarları: başlık (1–100, onay için gerekli), görünürlük (varsayılan herkese açık), çocuklara özel
+    // beyanı (YouTube/COPPA kuralı: varsayılan yok, her video için seçilir). Ayarlar onay özetine girer; değişirse onay düşer.
+    var ytOn = ttAyar(job);
+    var ytBaslik = h('input', { class: 'kutu', type: 'text', id: 'kq-yt-baslik', name: 'yt_baslik', maxlength: String(YT_BASLIK_MAX), autocomplete: 'off', 'aria-describedby': 'kq-yt-baslik-s kq-yt-h', value: typeof ytOn.title === 'string' ? ytOn.title : '' });
+    var ytBaslikSayac = h('p', { class: 'kq-sayac', id: 'kq-yt-baslik-s' });
+    function ytSayacYaz() {
+      var n = uzunluk(ytBaslik.value);
+      ytBaslikSayac.textContent = n + '/' + YT_BASLIK_MAX;
+      ytBaslikSayac.classList.toggle('kq-asim', n > YT_BASLIK_MAX);
+    }
+    var ytSec = h('select', { class: 'kutu', id: 'kq-yt-gizlilik', name: 'yt_gizlilik', 'aria-describedby': 'kq-yt-h' });
+    ['public', 'unlisted', 'private'].forEach(function (p) { ytSec.appendChild(h('option', { value: p, text: YT_GIZLILIK[p] })); });
+    ytSec.value = YT_GIZLILIK[ytOn.privacy_status] ? ytOn.privacy_status : 'public';
+    function ytRadyo(ad, deger, etiket) {
+      var id = 'kq-yt-cocuk-' + ad;
+      var k = h('input', { type: 'radio', name: 'yt_cocuk', id: id, value: deger, checked: ytOn.made_for_kids === (deger === 'evet') && typeof ytOn.made_for_kids === 'boolean', 'aria-describedby': 'kq-yt-cocuk-i kq-yt-h' });
+      return { k: k, el: h('span', { class: 'secim' }, [k, h('label', { for: id, text: etiket })]) };
+    }
+    var ytEvet = ytRadyo('evet', 'evet', L('Evet, çocuklara özel', 'Yes, it\'s made for kids'));
+    var ytHayir = ytRadyo('hayir', 'hayir', L('Hayır, çocuklara özel değil', 'No, it\'s not made for kids'));
+    var ytHata = h('p', { class: 'alan-hata', id: 'kq-yt-h', role: 'alert' });
+    var ytPanel = h('fieldset', { class: 'secim-grup kq-tt-panel kq-yt-panel', hidden: true }, [
+      h('legend', { text: L('YouTube ayarları', 'YouTube settings') }),
+      h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: 'kq-yt-baslik', text: L('Video başlığı (gerekli)', 'Video title (required)') }), ytBaslik, ytBaslikSayac]),
+      h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: 'kq-yt-gizlilik', text: L('Görünürlük', 'Visibility') }), ytSec]),
+      h('div', { class: 'kq-tt-blok', role: 'radiogroup', 'aria-labelledby': 'kq-yt-cocuk-b', 'aria-required': 'true' }, [
+        h('p', { class: 'etiket', id: 'kq-yt-cocuk-b', text: L('Bu video çocuklara özel mi? (gerekli)', 'Is this video made for kids? (required)') }),
+        h('div', { class: 'secim-sira' }, [ytEvet.el, ytHayir.el]),
+        h('p', { class: 'ipucu', id: 'kq-yt-cocuk-i', text: L('YouTube her video için bu beyanı ister (ABD COPPA kuralı); varsayılan yok.', 'YouTube requires this declaration for every video (US COPPA rule); there is no default.') })
+      ]),
+      h('p', { class: 'ipucu', text: L('Gönderi metni videonun açıklaması olur. Onaylanınca video seçtiğin saatte YouTube kanalına Shorts olarak yüklenir.', 'The post text becomes the video description. Once approved, the video is uploaded to the YouTube channel as a Short at the time you picked.') }),
+      ytHata
+    ]);
+    function ytAyarlar() {
+      var t = ytBaslik.value.trim();
+      return { title: t || null, privacy_status: ytSec.value || 'public', made_for_kids: ytEvet.k.checked ? true : ytHayir.k.checked ? false : null };
+    }
+    ytBaslik.addEventListener('input', function () { ytBaslik.removeAttribute('aria-invalid'); ytHata.textContent = ''; ytSayacYaz(); });
+    ytPanel.addEventListener('change', function () {
+      ytHata.textContent = ''; ytSec.removeAttribute('aria-invalid'); ytEvet.k.removeAttribute('aria-invalid');
+    });
+    ytSayacYaz();
+
     // Gün ve saat
     var z = zamanAlanlari('kq-form', job ? msAl(job.run_at) : (/^\d{4}-\d{2}-\d{2}$/.test(gunOn) ? yerelMs(gunOn, '10:00') : NaN));
     if (!job && /^\d{4}-\d{2}-\d{2}$/.test(gunOn)) { z.gun.value = gunOn; z.saat.value = ''; }
@@ -1204,6 +1306,7 @@
       gorselAlan,
       ogelerAlan,
       ttPanel,
+      ytPanel,
       zamanGrup,
       h('p', { class: 'ipucu', text: L('Gönder dediğinde gönderi önce onayına düşer. Onaylamadan hiçbir şey yayınlanmaz.', 'When you send it, the post first waits for your approval. Nothing is published without it.') }),
       formHata,
@@ -1227,6 +1330,8 @@
       // Hikâye'de metin paylaşılmaz; boş bırakılabilir
       if (!tx.trim() && !hikaye) { metin.setAttribute('aria-invalid', 'true'); metinHata.textContent = L('Gönderi metnini yaz.', 'Write the post text.'); metin.focus(); return; }
       if (n > lim) { metin.setAttribute('aria-invalid', 'true'); metinHata.textContent = L('Metin ' + n + ' karakter; ' + KANAL[platform] + ' için en çok ' + lim + ' karakter olabilir.', 'The text is ' + n + ' characters; ' + KANAL[platform] + ' allows at most ' + lim + '.'); metin.focus(); return; }
+      var ytAk = platform === 'youtube' ? ytAciklamaKod(tx) : null;
+      if (ytAk) { metin.setAttribute('aria-invalid', 'true'); metinHata.textContent = ytAk === 'too_long' ? L('Açıklama ' + bayt(tx) + ' bayt; YouTube en çok ' + lim + ' bayt kabul eder.', 'The description is ' + bayt(tx) + ' bytes; YouTube allows at most ' + lim + '.') : HATA.yt_description; metin.focus(); return; }
       var url = karusel ? '' : gorsel.value.trim(), ogeList = null;
       function ogeHata(t) { ogeler.setAttribute('aria-invalid', 'true'); ogelerHata.textContent = t; ogeler.focus(); }
       if (karusel) {
@@ -1244,13 +1349,24 @@
         var gecerli = false;
         try { gecerli = new URL(url).protocol === 'https:' && url.length <= MAX_MEDIA; } catch (er) { gecerli = false; }
         if (!gecerli) { gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('https:// ile başlayan geçerli bir bağlantı gir.', 'Enter a valid link that starts with https://.'); gorsel.focus(); return; }
-      } else if ((platform === 'instagram' || platform === 'tiktok') && eylem === 'onaya') {
+      } else if ((platform === 'instagram' || platform === 'tiktok' || platform === 'youtube') && eylem === 'onaya') {
         gorsel.setAttribute('aria-invalid', 'true');
-        gorselHata.textContent = platform === 'tiktok' ? L('TikTok için video bağlantısı gerekli.', 'TikTok needs a video link.') : L('Instagram için görsel ya da video bağlantısı gerekli.', 'Instagram needs an image or video link.');
+        gorselHata.textContent = platform === 'tiktok' ? L('TikTok için video bağlantısı gerekli.', 'TikTok needs a video link.') : platform === 'youtube' ? L('YouTube için video bağlantısı gerekli.', 'YouTube needs a video link.') : L('Instagram için görsel ya da video bağlantısı gerekli.', 'Instagram needs an image or video link.');
         gorsel.focus(); return;
       }
       if (platform === 'tiktok' && url && uzantiTur(url) === 'image') {
         gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Bu bağlantı bir görsel. TikTok\'ta yalnız video yayınlanır; video bağlantısı (.mp4/.mov) gir.', 'This link is an image. Only video is published on TikTok; enter a video link (.mp4/.mov).'); gorsel.focus(); return;
+      }
+      if (platform === 'youtube' && url && uzantiTur(url) === 'image') {
+        gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Bu bağlantı bir görsel. YouTube\'da yalnız video yayınlanır; video bağlantısı (.mp4/.mov) gir.', 'This link is an image. Only video is published on YouTube; enter a video link (.mp4/.mov).'); gorsel.focus(); return;
+      }
+      if (platform === 'youtube') {
+        var yo = ytAyarlar();
+        var ytAlanHata = function (alan, t) { alan.setAttribute('aria-invalid', 'true'); ytHata.textContent = t; alan.focus(); };
+        if (yo.title && /[<>]/.test(yo.title)) { ytAlanHata(ytBaslik, hataMetni('yt_title')); return; }
+        if (yo.title && uzunluk(yo.title) > YT_BASLIK_MAX) { ytAlanHata(ytBaslik, L('Başlık en çok ' + YT_BASLIK_MAX + ' karakter olabilir.', 'The title can be at most ' + YT_BASLIK_MAX + ' characters.')); return; }
+        if (eylem === 'onaya' && !yo.title) { ytAlanHata(ytBaslik, L('Video başlığını yaz.', 'Enter the video title.')); return; }
+        if (eylem === 'onaya' && yo.made_for_kids === null) { ytAlanHata(ytEvet.k, L('Videonun çocuklara özel olup olmadığını seç.', 'Choose whether the video is made for kids.')); return; }
       }
       if (platform === 'tiktok') {
         var to = ttAyarlar();
@@ -1269,7 +1385,7 @@
         gorsel.setAttribute('aria-invalid', 'true'); gorselHata.textContent = L('Bu bağlantı bir video. LinkedIn\'de video yayınlanmaz; görsel bağlantısı gir ya da bağlantıyı sil.', 'This link is a video. Video is not published on LinkedIn; enter an image link or remove the link.'); gorsel.focus(); return;
       }
       // Karuselde tür ilk öğeden (sunucu da items[0]'dan çıkarır)
-      var mt = platform === 'tiktok' ? 'video' : karusel ? turTahmin(url) : url && ig ? medyaTur : 'image';
+      var mt = platform === 'tiktok' || platform === 'youtube' ? 'video' : karusel ? turTahmin(url) : url && ig ? medyaTur : 'image';
       var videoVar = mt === 'video' || !!(karusel && ogeList.some(function (u) { return turTahmin(u) === 'video'; }));
       // Instagram biçimi: Hikâye/Karusel platform_opts ile gider; Gönderi/Reels eski istekle birebir aynı (platform_opts yok).
       // Hikâye/Karusel olan bir iş Gönderi/Reels'e çevrilirse biçim açıkça gönderilir (sunucu null'a çevirir)
@@ -1295,6 +1411,7 @@
           ? { body: tx, media_url: url, media_type: mt, run_at: runAt }
           : { rid: rid, platform: platform, body: tx, media_url: url || null, media_type: mt, run_at: runAt || null };
         if (platform === 'tiktok') govde.platform_opts = ttAyarlar();
+        else if (platform === 'youtube') govde.platform_opts = ytAyarlar();
         else if (igOpts) govde.platform_opts = igOpts;
         return duzenle ? api('PUT', '/publish/jobs/' + job.id, govde) : api('POST', '/publish/jobs', govde);
       });
@@ -1321,12 +1438,12 @@
         if (son && son.git) { git('is=' + son.git); return; }
         var kod = hataKodu(son);
         if (kod === 'not_ready' || kod === 'auth') return sayfaHata(son, tur);
-        var tt = platform === 'tiktok';
+        var tt = platform === 'tiktok' || platform === 'youtube', yt = platform === 'youtube';
         // Instagram'da tür hatası seçili biçimin alanına düşer: Karusel → liste, Gönderi/Reels → biçim, Hikâye → tür radyosu
         var turAlan = tt ? gorsel : karusel ? ogeler : ig && !hikaye ? bicimRadyo[bicim] : turRadyo[medyaTur];
         var turYer = tt ? gorselHata : karusel ? ogelerHata : ig && !hikaye ? bicimHata : turHata;
-        var alan = { body: metin, too_long: metin, media_url: karusel ? ogeler : gorsel, media_type: turAlan, video_unsupported: turAlan, run_at: z.gun, tt_opts: ttSec, platform_opts: ig ? bicimRadyo[bicim] : ttSec, tt_branded_private: ttSec, ig_items: ogeler }[kod];
-        var hataYer = { body: metinHata, too_long: metinHata, media_url: karusel ? ogelerHata : gorselHata, media_type: turYer, video_unsupported: turYer, run_at: z.hata, tt_opts: ttHata, platform_opts: ig ? bicimHata : ttHata, tt_branded_private: ttHata, ig_items: ogelerHata }[kod];
+        var alan = { body: metin, too_long: metin, media_url: karusel ? ogeler : gorsel, media_type: turAlan, video_unsupported: turAlan, run_at: z.gun, tt_opts: ttSec, platform_opts: ig ? bicimRadyo[bicim] : yt ? ytBaslik : ttSec, tt_branded_private: ttSec, ig_items: ogeler, yt_opts: ytBaslik, yt_title: ytBaslik, yt_description: metin }[kod];
+        var hataYer = { body: metinHata, too_long: metinHata, media_url: karusel ? ogelerHata : gorselHata, media_type: turYer, video_unsupported: turYer, run_at: z.hata, tt_opts: ttHata, platform_opts: ig ? bicimHata : yt ? ytHata : ttHata, tt_branded_private: ttHata, ig_items: ogelerHata, yt_opts: ytHata, yt_title: ytHata, yt_description: metinHata }[kod];
         // Faz 4: alana eşlenen hata yalnız alanın altında (aria-invalid + aria-describedby zaten bağlı), girilen değerler korunur
         if (alan) { alan.setAttribute('aria-invalid', 'true'); hataYer.textContent = hataMetni(kod === 'platform_opts' && ig ? 'ig_opts' : kod); alan.focus(); return; }
         if (kod === 'rid') rid = rastgeleRid();
@@ -1403,6 +1520,24 @@
           : h('span', { class: 'rozet rozet-uyari', text: L('Görünürlük seçilmedi', 'Visibility not chosen') })
       ]);
       kart = h('div', { class: 'kq-onizleme kq-tt' }, [ust, video, govde, ozet]);
+    } else if (j.platform === 'youtube') {
+      // YouTube (Shorts): dikey video + başlık + açıklama (gönderi metni) + ayar özeti
+      var yto = ttAyar(j);
+      var ytVideo = j.media_url && /^https:\/\//.test(j.media_url)
+        ? h('div', { class: 'kq-gorsel kq-gorsel-video kq-tt-video' }, [
+          h('video', { class: 'kq-tt-oynat', src: j.media_url, controls: true, preload: 'metadata', playsinline: true, 'aria-label': L('Yüklenecek video', 'Video to be uploaded') }),
+          h('span', { class: 'kq-gorsel-url', text: j.media_url })
+        ])
+        : h('div', { class: 'kq-gorsel kq-gorsel-yok kq-tt-video' }, h('span', { class: 'rozet rozet-uyari', text: L('Video gerekli', 'Video required') }));
+      var ytBas = yto.title ? h('p', { class: 'kq-kalin', text: String(yto.title) }) : h('p', null, h('span', { class: 'rozet rozet-uyari', text: L('Başlık yok', 'No title') }));
+      var ytOzet = h('p', { class: 'kq-tt-ozet' }, [
+        h('span', { text: L('Görünürlük: ', 'Visibility: ') + (YT_GIZLILIK[yto.privacy_status] || YT_GIZLILIK.public) }),
+        ' · ',
+        typeof yto.made_for_kids === 'boolean'
+          ? h('span', { text: L('Çocuklara özel: ', 'Made for kids: ') + ytCocukAd(yto.made_for_kids) })
+          : h('span', { class: 'rozet rozet-uyari', text: L('Çocuklara özel seçilmedi', 'Made for kids not chosen') })
+      ]);
+      kart = h('div', { class: 'kq-onizleme kq-tt kq-yt' }, [ust, ytVideo, ytBas, govde, ytOzet]);
     } else {
       kart = h('div', { class: 'kq-onizleme kq-li' }, [ust, govde, j.media_url ? h('div', { class: 'kq-gorsel kq-gorsel-genis' }, [h('span', { class: 'kq-gorsel-et', text: TUR_AD[isTur(j)] }), h('span', { class: 'kq-gorsel-url', text: j.media_url })]) : null]);
     }
@@ -1410,7 +1545,9 @@
       h('h3', { id: 'kq-oniz-b', text: L('Önizleme', 'Preview') }),
       kart,
       h('p', { class: 'kq-sayac' + (n > lim ? ' kq-asim' : ''), text: n + ' / ' + lim + L(' karakter', ' characters') }),
-      h('p', { class: 'ipucu', text: j.platform === 'tiktok'
+      h('p', { class: 'ipucu', text: j.platform === 'youtube'
+        ? L('Önizleme yaklaşıktır. Gönderi metni videonun açıklaması olur. Videoyu onaylamadan önce buradan oynatıp kontrol et; açılmıyorsa bağlantının herkese açık olduğunu kontrol et.', 'The preview is approximate. The post text becomes the video description. Play the video here to check it before approving; if it does not open, check that the link is public.')
+        : j.platform === 'tiktok'
         ? L('Önizleme yaklaşıktır; TikTok metni farklı kesebilir. Videoyu onaylamadan önce buradan oynatıp kontrol et; açılmıyorsa bağlantının herkese açık olduğunu kontrol et.', 'The preview is approximate; TikTok may cut the text differently. Play the video here to check it before approving; if it does not open, check that the link is public.')
         : L('Önizleme yaklaşıktır; ' + KANAL[j.platform] + ' metni farklı kesebilir. Görsel ya da video bu sayfada yüklenmez, yalnız bağlantısı gösterilir.', 'The preview is approximate; ' + KANAL[j.platform] + ' may cut the text differently. The image or video is not loaded on this page; only its link is shown.') })
     ]);
@@ -1496,6 +1633,16 @@
     // Müzik Kullanım / Markalı İçerik rızası görünür; hesap okunamazsa ya da seçilen görünürlük artık yoksa onay kilitli.
     var tt = j.platform === 'tiktok', ttHesap = '', ttHazir = !tt, ttKilitMetni = '';
     var ttBilgi = tt ? h('div', { class: 'kq-tt-onay', 'aria-live': 'polite' }) : null;
+    // YouTube: onaydan önce başlık, görünürlük ve çocuklara özel beyanı görünür (ayarlar onay özetine dahil)
+    var yt = j.platform === 'youtube';
+    if (yt) {
+      var yo = ttAyar(j);
+      ttBilgi = h('div', { class: 'kq-tt-onay' }, h('ul', { class: 'kq-tt-ozet-liste' }, [
+        h('li', { text: L('Başlık: ', 'Title: ') + (yo.title ? String(yo.title) : L('yok', 'none')) }),
+        h('li', { text: L('Görünürlük: ', 'Visibility: ') + (YT_GIZLILIK[yo.privacy_status] || YT_GIZLILIK.public) }),
+        h('li', { text: L('Çocuklara özel: ', 'Made for kids: ') + ytCocukAd(yo.made_for_kids) })
+      ]));
+    }
     function ttOzet() {
       var o = ttAyar(j), izin = [];
       if (o.disable_comment === false) izin.push(L('yorum', 'comments'));
@@ -1577,6 +1724,7 @@
       var hs = ttHesap ? ' (@' + ttHesap.replace(/^@/, '') + ')' : '';
       cumle.textContent = on + (tt
         ? (EN ? 'I approve posting this video on the TikTok account' + hs + ' ' + zm + '.' : 'Bu videonun TikTok hesabında' + hs + ' ' + zm + ' paylaşılmasını onaylıyorum.')
+        : yt ? (EN ? 'I approve uploading this video to the YouTube channel ' + zm + '.' : 'Bu videonun YouTube kanalına ' + zm + ' yüklenmesini onaylıyorum.')
         : (EN ? 'I approve publishing this text on the ' + k + ' account ' + zm + '.' : 'Bu metnin ' + k + ' hesabında ' + zm + ' yayınlanmasını onaylıyorum.'));
     }
     function degisti() { kutu.checked = false; kutu.removeAttribute('aria-invalid'); hata.textContent = ''; cumleYaz(); }
@@ -1653,7 +1801,7 @@
     bosalt(kok);
     var ms = isMs(j), kanal = KANAL[j.platform] || j.platform;
     kok.appendChild(h('p', { class: 'kq-geri' }, h('a', { href: lnk('liste'), text: L('← Kuyruğa dön', '← Back to the queue') })));
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: (j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ' + zamanMetni(ms) });
+    var b = h('h2', { tabindex: '-1', class: 'kq-h2', text: (j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ' + zamanMetni(ms) });
     kok.appendChild(h('div', { class: 'kq-ayrinti-bas' }, [b, h('span', { class: 'kq-satir-son' }, [ornekRozet(), rozet(j.state)])]));
     var not = null;
     if (bekleyenNot) {
@@ -1664,12 +1812,15 @@
 
     // Eylemler
     var eylem = h('section', { class: 'sheet kq-eylem', 'aria-labelledby': 'kq-eylem-b' }, [h('h3', { id: 'kq-eylem-b', text: L('Ne yapmalı?', 'What next?') })]);
-    var tiktok = j.platform === 'tiktok';
-    var igGorselsiz = (j.platform === 'instagram' || tiktok) && !j.media_url;
+    var tiktok = j.platform === 'tiktok', youtube = j.platform === 'youtube';
+    var igGorselsiz = (j.platform === 'instagram' || tiktok || youtube) && !j.media_url;
     // TikTok: görünürlük (privacy_level) seçilmeden onaylanamaz; varsayılan yok
     var ttAyarsiz = tiktok && !TT_GIZLILIK[ttAyar(j).privacy_level];
+    // YouTube: başlık ve çocuklara özel beyanı olmadan onaylanamaz
+    var ytAyarsiz = youtube && !ytHazir(j);
     var medyaGerekMetni = tiktok
       ? L('TikTok için önce video bağlantısı ekle (Düzenle).', 'Add a video link first for TikTok (Edit).')
+      : youtube ? L('YouTube için önce video bağlantısı ekle (Düzenle).', 'Add a video link first for YouTube (Edit).')
       : L('Instagram için önce görsel ya da video bağlantısı ekle (Düzenle).', 'Add an image or video link first for Instagram (Edit).');
     var duzenleLink = function (metin) { return h('a', { class: 'btn btn-cizgi', href: lnk('duzenle=' + j.id), text: metin || L('Düzenle', 'Edit') }); };
     if (j.state === 'taslak') {
@@ -1698,9 +1849,12 @@
       if (igGorselsiz) {
         add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: tiktok
           ? L('TikTok için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'TikTok needs a video link. Edit the post first.')
+          : youtube ? L('YouTube için video bağlantısı gerekli. Önce gönderiyi düzenle.', 'YouTube needs a video link. Edit the post first.')
           : L('Instagram için görsel ya da video bağlantısı gerekli. Önce gönderiyi düzenle.', 'Instagram needs an image or video link. Edit the post first.') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else if (ttAyarsiz) {
         add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: hataMetni('tt_opts') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
+      } else if (ytAyarsiz) {
+        add(eylem, [h('p', { class: 'bildirim bildirim-uyari', text: hataMetni('yt_opts') }), h('div', { class: 'kq-dugmeler' }, duzenleLink())]);
       } else {
         eylem.appendChild(onayBlok(j, { yan: duzenleLink() }));
       }
@@ -1714,6 +1868,7 @@
       add(eylem, [
         h('p', { class: 'bildirim bildirim-ok', text: L('Planlandı: ', 'Scheduled: ') + zamanMetni(ms) + L(' (İstanbul). Onaylandı: ', ' (Istanbul). Approved: ') + kisaTarih(msAl(j.approved_at)) + '.' }),
         tiktok ? h('p', { class: 'ipucu', text: L('TikTok videoyu yükledikten sonra işler; paylaşım birkaç dakika sürebilir.', 'TikTok processes the video after upload; posting can take a few minutes.') }) : null,
+        youtube ? h('p', { class: 'ipucu', text: L('Video seçilen saatte YouTube kanalına Shorts olarak yüklenir; YouTube işlerken görünmesi birkaç dakika sürebilir.', 'The video is uploaded to the YouTube channel as a Short at the chosen time; it can take a few minutes to appear while YouTube processes it.') }) : null,
         h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), duzenleLink(L('Düzenle (onay düşer)', 'Edit (removes approval)'))]),
         iptalAkis(j, L('Planı iptal et', 'Cancel schedule'), L('Bu plan iptal edilsin mi? Gönderi yayınlanmaz; yeniden planlamak için yeni gönderi eklemen gerekir.', 'Cancel this schedule? The post will not be published; to schedule it again you need to add a new post.'), L('İptal et', 'Cancel schedule'))
       ]);
@@ -1724,10 +1879,14 @@
       ]);
     } else if (j.state === 'yayinlandi') {
       var urn = /^urn:li:(share|ugcPost|activity):\d+$/.test(j.remote_id || '') ? j.remote_id : null;
+      var ytId = youtube && /^[A-Za-z0-9_-]{6,64}$/.test(j.remote_id || '') ? j.remote_id : null;
       add(eylem, [
         h('p', { class: 'bildirim bildirim-ok', text: L('Yayınlandı.', 'Published.') + (isFinite(msAl(j.updated_at)) ? ' ' + kisaTarih(msAl(j.updated_at)) + '.' : '') }),
+        // YouTube gizliliği "Özel"e kilitlediyse (denetimsiz uygulama) video var ama herkese açık değil
+        j.last_error === 'yt_private_locked' ? h('p', { class: 'bildirim', text: sonHata('yt_private_locked') }) : null,
         h('div', { class: 'kq-dugmeler' }, [
           urn ? h('a', { class: 'btn btn-cizgi', href: 'https://www.linkedin.com/feed/update/' + urn + '/', target: '_blank', rel: 'noopener noreferrer', text: L('LinkedIn\'de aç', 'Open on LinkedIn') }) : null,
+          ytId ? h('a', { class: 'btn btn-cizgi', href: 'https://www.youtube.com/shorts/' + encodeURIComponent(ytId), target: '_blank', rel: 'noopener noreferrer', text: L('YouTube\'da aç', 'Open on YouTube') }) : null,
           kopyalaDugmesi(j)
         ])
       ]);
@@ -1740,8 +1899,9 @@
       add(eylem, [
         h('div', { class: 'bildirim bildirim-hata kq-blok' }, [h('p', { class: 'kq-kalin', text: L('Yayınlanamadı', 'Not published') }), h('p', { text: sonHata(j.last_error) || L('Neden bilinmiyor.', 'Reason unknown.') })]),
         adimlar,
-        igGorselsiz || ttAyarsiz ? h('p', { class: 'bildirim bildirim-uyari', text: tiktok
+        igGorselsiz || ttAyarsiz || ytAyarsiz ? h('p', { class: 'bildirim bildirim-uyari', text: tiktok
           ? L('TikTok için video bağlantısı ve görünürlük gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'TikTok needs a video link and a visibility setting; this post cannot be edited, add a new post.')
+          : youtube ? L('YouTube için video bağlantısı, başlık ve çocuklara özel beyanı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'YouTube needs a video link, a title and the made-for-kids choice; this post cannot be edited, add a new post.')
           : L('Instagram için görsel ya da video bağlantısı gerekli; bu gönderi düzenlenemez, yeni gönderi ekle.', 'Instagram needs an image or video link; this post cannot be edited, add a new post.') }) : onayBlok(j, { retry: true }),
         h('div', { class: 'kq-dugmeler' }, kopyalaDugmesi(j))
       ]);
@@ -1800,7 +1960,13 @@
       var ogeOl = h('ol', { class: 'kq-karusel-liste' });
       igOgeler(j).forEach(function (u) { ogeOl.appendChild(h('li', null, [h('span', { class: 'kq-gorsel-et', text: igTurAd(j, turTahmin(u)) }), h('span', { class: 'kq-gorsel-url', text: u })])); });
       satirEkle(L('Karusel öğeleri', 'Carousel items'), ogeOl);
-    } else if (j.media_url) satirEkle(L('Medya türü', 'Media type'), tiktok ? L('Video', 'Video') : igTurAd(j, isTur(j)));
+    } else if (j.media_url) satirEkle(L('Medya türü', 'Media type'), tiktok || youtube ? L('Video', 'Video') : igTurAd(j, isTur(j)));
+    if (youtube) {
+      var yto = ttAyar(j);
+      satirEkle(L('YouTube başlığı', 'YouTube title'), yto.title ? String(yto.title) : L('Yok', 'None'));
+      satirEkle(L('YouTube görünürlüğü', 'YouTube visibility'), YT_GIZLILIK[yto.privacy_status] || YT_GIZLILIK.public);
+      satirEkle(L('Çocuklara özel', 'Made for kids'), ytCocukAd(yto.made_for_kids));
+    }
     if (tiktok) {
       var tto = ttAyar(j);
       var acik = function (kapali) { return kapali === false ? L('açık', 'on') : L('kapalı', 'off'); };
@@ -1816,7 +1982,7 @@
     if (j.approved_at) satirEkle(L('Onaylandı', 'Approved'), kisaTarih(msAl(j.approved_at)));
     if (j.attempts) satirEkle(L('Deneme', 'Attempts'), String(j.attempts));
     // IG medyası / TikTok videosu işlenirken iş planlandi'da bekler: hata değil, bilgi
-    if (j.last_error) satirEkle((j.last_error === 'ig_in_progress' || j.last_error === 'tt_processing') && j.state === 'planlandi' ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
+    if (j.last_error) satirEkle(((j.last_error === 'ig_in_progress' || j.last_error === 'tt_processing') && j.state === 'planlandi') || (j.last_error === 'yt_private_locked' && j.state === 'yayinlandi') ? L('Durum notu', 'Status note') : L('Son hata', 'Last error'), sonHata(j.last_error));
     if (j.remote_id) satirEkle(L('Gönderi kimliği', 'Post ID'), String(j.remote_id));
     satirEkle(L('Oluşturuldu', 'Created'), kisaTarih(msAl(j.created_at)));
     satirEkle(L('İş no', 'Job no.'), '#' + j.id);

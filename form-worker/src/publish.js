@@ -1,4 +1,4 @@
-// Yayın kuyruğu (A7 TEKNIK-PLAN §2, §3, §6, §7): onaylı LinkedIn/Instagram/TikTok gönderilerinin zamanlanmış yayını.
+// Yayın kuyruğu (A7 TEKNIK-PLAN §2, §3, §6, §7): onaylı LinkedIn/Instagram/TikTok/YouTube gönderilerinin zamanlanmış yayını.
 // KAPALI başlar: PUBLISH_ENABLED "1" değilse /publish/* uçları 503 not_ready döner, 5 dakikalık cron dalı (publishTick)
 // D1'e ve dışarıya hiç dokunmaz. Kapılar: 1-3 kodda (bayrak, PUBLISH_SITES, PUBLISH_PLATFORMS), 4-6 kira SQL'inde (yazma
 // kapsamı, onay + aynı metin özeti, bağlı ve aynı hesap). Ekip modu yok: işi onaylayan sahibidir.
@@ -6,22 +6,26 @@
 // Saatler UTC, SQLite biçimi ('YYYY-MM-DD HH:MM:SS'); API ISO (…Z) döner, yerel saat girişi Europe/Istanbul sayılır.
 // Token, metin ve sağlayıcı yanıtı log'a ve olaylara yazılmaz; yalnız kısa kodlar.
 
-import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, istemciEnv } from "./oauth.js";
+import { decrypt, encrypt, refreshToken, ProviderError, errText, WRITE_SCOPE, hasWriteScope, ttOnizleme, ytOnizleme, istemciEnv } from "./oauth.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { queueAllowed, QUEUE_PLANS } from "./plans.js";
-import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, tiktokCreator } from "./publish-providers.js";
+import { PROVIDERS, COST, PREP_TIMEOUT, TT_PRIVACY, YT_PRIVACY, tiktokCreator } from "./publish-providers.js";
 import { mediaUpload, kvMedia, selfMediaKey, MEDIA_PLAN_DAYS } from "./publish-media.js";
 
 export const PUBLISH_CRON = "*/5 * * * *"; // wrangler.toml ikinci cron; saatlik iş "17 * * * *" aynen kalır
 // TikTok (0027): yalnız PUBLISH_PLATFORMS'ta "tiktok" varsa ve kullanıcı TT_ONIZLEME listesindeyse (boşsa herkes) açılır.
 // TikTok işi yalnız video, paylaşım ayarları platform_opts'ta (JSON); 0027 uygulanmadan LinkedIn/Instagram SQL'i o sütuna
 // hiç dokunmaz (TikTok'a özel INSERT/UPDATE ayrı).
-export const PLATFORMS = ["linkedin", "instagram", "tiktok"];
-// DOĞRULANMALI: LinkedIn commentary 3000, IG caption 2200, TikTok post_info.title 2200
-export const LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200 };
-// Önizleme kapısı: TikTok platformu bu kullanıcıya açık mı (liste, iş açma, onay, creator ucu; kira SQL'i aynı listeyi okur)
-const platformOpen = (env, p, userId) => p !== "tiktok" || ttOnizleme(env, userId);
+// YouTube (0033): TikTok gibi; PUBLISH_PLATFORMS'ta "youtube" ve kullanıcı YT_ONIZLEME listesinde (boşsa herkes). Yalnız video
+// (Shorts dikey kısa video; ayrı işlem yok), metin açıklamadır, başlık/gizlilik/çocuklara özel platform_opts'ta (JSON).
+export const PLATFORMS = ["linkedin", "instagram", "tiktok", "youtube"];
+// DOĞRULANMALI: LinkedIn commentary 3000, IG caption 2200, TikTok post_info.title 2200; YouTube snippet.description 5000
+export const LIMITS = { linkedin: 3000, instagram: 2200, tiktok: 2200, youtube: 5000 };
+// Önizleme kapısı: TikTok/YouTube platformu bu kullanıcıya açık mı (liste, iş açma, onay, creator ucu; kira SQL'i aynı listeyi okur)
+const platformOpen = (env, p, userId) =>
+  p === "tiktok" ? ttOnizleme(env, userId) : p === "youtube" ? ytOnizleme(env, userId) : true;
 const ttList = env => String(env?.TT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
+const ytList = env => String(env?.YT_ONIZLEME ?? "").split(",").map(x => x.trim()).filter(Boolean);
 // Yazma kapsamları (kapı 4) oauth.js'te: OAuth onları yalnız kuyruk o site/platform için açıkken ister (writeScope).
 // Kapsamsız token'la onay/yeniden deneme 409 reconnect_required (hesap yeniden bağlanmalı). DOĞRULANMALI: kapsam adları.
 export { WRITE_SCOPE };
@@ -109,8 +113,9 @@ const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 // Görsel işlerin özeti eski biçimde kalır (0026 öncesi onaylar düşmez); video yalnız sona "\nvideo" ekler. TikTok'ta paylaşım
 // ayarları da özete girer: onaydan sonra gizlilik/izin değişirse yeniden onay gerekir. Instagram'da biçim (Hikâye/Karusel)
 // yalnız opts null değilse "\nig:<opts>" ekler: biçimsiz (Gönderi/Reels) işlerin özeti eskisiyle birebir aynı.
+// YouTube'da başlık/gizlilik/çocuklara özel de özete girer ("\nyoutube:<opts>"): onaydan sonra değişirse yeniden onay.
 const bodyHash = (platform, body, media, mediaType, opts = null) =>
-  sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}${platform === "instagram" && opts != null ? `\nig:${opts}` : ""}`);
+  sha256(`${platform}\n${body}\n${media ?? ""}${mediaType === "video" ? "\nvideo" : ""}${platform === "tiktok" ? `\ntiktok:${opts ?? ""}` : ""}${platform === "instagram" && opts != null ? `\nig:${opts}` : ""}${platform === "youtube" ? `\nyoutube:${opts ?? ""}` : ""}`);
 const parseOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; } };
 
 const view = j => ({
@@ -119,6 +124,7 @@ const view = j => ({
   remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at),
   ...(j.platform === "tiktok" && { platform_opts: parseOpts(j.platform_opts), uploaded: !!j.container_id }),
   ...(j.platform === "instagram" && { platform_opts: parseOpts(j.platform_opts) }),
+  ...(j.platform === "youtube" && { platform_opts: parseOpts(j.platform_opts) }),
 });
 // TikTok'ta publish_id kayıtlıysa video TikTok'a yüklenmiş olabilir: düzenleme/iptal kimliği atar ve yeni yükleme çift
 // gönderi olurdu. Bu işte metin/ayar/zaman değişmez, iptal edilmez; sonuç yoklamayla gelir (yayinlandi/kontrol/basarisiz).
@@ -129,6 +135,11 @@ function cleanBody(v, platform, allowEmpty = false) {
   if (allowEmpty && v == null) return "";
   if (typeof v !== "string" || (!allowEmpty && !v.trim())) throw new Bad("body");
   if ([...v].length > LIMITS[platform]) throw new Bad("too_long"); // SQLite length() gibi kod noktası sayar
+  if (platform === "youtube") {
+    // YouTube açıklaması 5000 bayt (UTF-8) sınırlı ve < > kabul etmez: yükleme 400 vermeden burada durur
+    if (enc.encode(v).length > LIMITS.youtube) throw new Bad("too_long");
+    if (/[<>]/.test(v)) throw new Bad("yt_description");
+  }
   return v;
 }
 function cleanMedia(v) {
@@ -141,7 +152,7 @@ function cleanMedia(v) {
 }
 // media_type: image | video. Verilmezse media_url yolunun uzantısından çıkarılır (.mp4/.mov/.m4v → video, gerisi image);
 // media_url yoksa her zaman image. Video yalnız Instagram'da (Reels) ve TikTok'ta; LinkedIn'de video 400 media_type.
-// TikTok yalnız video: açık image ya da görsel uzantılı medya 400 media_type; medyasız taslak da video sayılır.
+// TikTok ve YouTube yalnız video: açık image ya da görsel uzantılı medya 400 media_type; medyasız taslak da video sayılır.
 export const MEDIA_TYPES = ["image", "video"];
 const VIDEO_EXT = /\.(mp4|mov|m4v)$/;
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?)$/;
@@ -151,7 +162,7 @@ const guessType = media => {
 };
 function cleanMediaType(v, media, platform) {
   if (v != null && !MEDIA_TYPES.includes(v)) throw new Bad("media_type");
-  if (platform === "tiktok") {
+  if (platform === "tiktok" || platform === "youtube") {
     let path = "";
     try { path = media ? new URL(media).pathname.toLowerCase() : ""; } catch { /* cleanMedia denetledi */ }
     if (v === "image" || IMAGE_EXT.test(path)) throw new Bad("media_type");
@@ -188,6 +199,28 @@ export function cleanOpts(v) {
   }
   return JSON.stringify(o);
 }
+
+// YouTube ayarları (platform_opts): { title, privacy_status, made_for_kids } → kanonik JSON (sabit sıra) ya da null.
+// title 1–100 karakter, < ve > içeremez (YouTube reddeder: 400 yt_title); taslakta boş kalabilir, gönderme/onayda zorunlu
+// (yt_opts). privacy_status varsayılanı "public". made_for_kids'in varsayılanı yok (COPPA beyanı): onayda zorunlu.
+export const YT_TITLE_MAX = 100;
+export function cleanYtOpts(v) {
+  if (v == null) return null;
+  if (typeof v !== "object" || Array.isArray(v)) throw new Bad("platform_opts");
+  let title = null;
+  if (v.title != null) {
+    if (typeof v.title !== "string") throw new Bad("platform_opts");
+    title = v.title.trim() || null;
+    if (title && [...title].length > YT_TITLE_MAX) throw new Bad("platform_opts");
+    if (title && /[<>]/.test(title)) throw new Bad("yt_title");
+  }
+  const ps = v.privacy_status == null || v.privacy_status === "" ? "public" : v.privacy_status;
+  if (!YT_PRIVACY.includes(ps)) throw new Bad("platform_opts");
+  if (v.made_for_kids != null && typeof v.made_for_kids !== "boolean") throw new Bad("platform_opts");
+  return JSON.stringify({ title, privacy_status: ps, made_for_kids: v.made_for_kids ?? null });
+}
+// Gönderme ve onay için: başlık ve çocuklara özel beyanı dolu mu
+const ytReady = opts => { const o = parseOpts(opts); return !!(o && typeof o.title === "string" && o.title && typeof o.made_for_kids === "boolean"); };
 
 // Instagram biçimi (platform_opts): { format: "post"|"reels"|"story"|"carousel", items?: [https URL…] } → kanonik JSON ya da
 // null. post/reels null'a kanonikleşir (eski iş = görsel gönderi / video Reels; özet değişmez); post video, reels görsel
@@ -282,7 +315,11 @@ export async function publish(req, url, env, origin, f = fetch) {
     if (act === "submit" || act === "approve" || act === "retry") needPlan(c);
     // Kullanıcı eylemleri tablonun yalnız kendi kısmını kullanır: gönder yalnız taslaktan, "yayınlandı" işareti yalnız
     // kontrol'den (yayinlaniyor'daki iş cron'undur; planlandi → onay_bekliyor yalnız düzenlemeyle, onay silinerek)
-    if (act === "submit") await move(env, job.state === "taslak" ? job : { ...job, state: "-" }, "onay_bekliyor", user.id, "submitted");
+    if (act === "submit") {
+      // YouTube: başlık ve çocuklara özel beyanı olmadan onaya gönderilmez (taslakta boş kalabilir)
+      if (job.platform === "youtube" && job.state === "taslak" && !ytReady(job.platform_opts)) throw new Bad("yt_opts");
+      await move(env, job.state === "taslak" ? job : { ...job, state: "-" }, "onay_bekliyor", user.id, "submitted");
+    }
     else if (act === "approve") await approve(c, job, false);
     else if (act === "retry") await approve(c, job, true);
     else if (act === "cancel") {
@@ -345,7 +382,7 @@ async function create(c) {
   const text = cleanBody(body.body, platform, ig && igFormatOf(body.platform_opts) === "story"), runAt = optRunAt(body.run_at);
   let media = cleanMedia(body.media_url);
   let mediaType = cleanMediaType(body.media_type, media, platform);
-  let opts = platform === "tiktok" ? cleanOpts(body.platform_opts) : null;
+  let opts = platform === "tiktok" ? cleanOpts(body.platform_opts) : platform === "youtube" ? cleanYtOpts(body.platform_opts) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(body.platform_opts, media, mediaType));
   const dup = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ?").bind(rid).first();
   if (dup) {
@@ -360,9 +397,9 @@ async function create(c) {
   if (!acc || (body.account_id != null && Number(body.account_id) !== acc.id)) throw new Bad("not_found", 404);
   if (!acc.external_id) throw new Bad("not_connected", 409);
   const hash = await bodyHash(platform, text, media, mediaType, opts);
-  // platform_opts yalnız TikTok'ta ve biçimli (Hikâye/Karusel) IG işinde INSERT'e girer: 0027'siz ortamda LinkedIn ve
-  // biçimsiz Instagram işi açılmaya devam eder
-  const row = await (platform === "tiktok" || opts != null
+  // platform_opts yalnız TikTok'ta, YouTube'da ve biçimli (Hikâye/Karusel) IG işinde INSERT'e girer: 0027'siz ortamda
+  // LinkedIn ve biçimsiz Instagram işi açılmaya devam eder
+  const row = await (platform === "tiktok" || platform === "youtube" || opts != null
     ? env.DB.prepare(
       `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid, platform_opts)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
@@ -386,7 +423,7 @@ async function edit(c, job) {
   const { env, user, body: b } = c;
   if (!EDITABLE.includes(job.state)) throw new Bad("state", 409);
   if (ttUploading(job)) throw new Bad("tt_uploading", 409);
-  const tt = job.platform === "tiktok", ig = job.platform === "instagram";
+  const tt = job.platform === "tiktok", ig = job.platform === "instagram", yt = job.platform === "youtube";
   // IG biçimi: istekte varsa yeniden temizlenir, yoksa kayıtlı biçim korunur ve yeni medyayla yeniden doğrulanır
   const igRaw = ig ? ("platform_opts" in b ? b.platform_opts : parseOpts(job.platform_opts)) : null;
   const text = "body" in b ? cleanBody(b.body, job.platform, ig && igFormatOf(igRaw) === "story") : job.body;
@@ -394,11 +431,12 @@ async function edit(c, job) {
   // media_type verilmezse: medya değiştiyse uzantıdan yeniden çıkarılır, değişmediyse eski değer kalır
   let mediaType = cleanMediaType("media_type" in b ? b.media_type : media === job.media_url ? job.media_type || "image" : undefined, media, job.platform);
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
-  // platform_opts TikTok'ta ve Instagram'da okunur/yazılır (LinkedIn'de alan yok sayılır)
-  let opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null) : null;
+  // platform_opts TikTok'ta, YouTube'da ve Instagram'da okunur/yazılır (LinkedIn'de alan yok sayılır)
+  let opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null)
+    : yt ? ("platform_opts" in b ? cleanYtOpts(b.platform_opts) : job.platform_opts ?? null) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(igRaw, media, mediaType));
   // IG'de sütun yalnız biçim varsa ya da vardıysa yazılır (0027'siz ortamda biçimsiz IG düzenlemesi çalışmaya devam eder)
-  const writeOpts = tt || (ig && (opts != null || job.platform_opts != null));
+  const writeOpts = tt || yt || (ig && (opts != null || job.platform_opts != null));
   const to = job.state === "planlandi" ? "onay_bekliyor" : job.state;
   const hash = await bodyHash(job.platform, text, media, mediaType, opts);
   const [u] = await env.DB.batch([
@@ -434,12 +472,17 @@ async function approve(c, job, retry) {
   const igOpts = job.platform === "instagram" ? parseOpts(job.platform_opts) : null;
   if (!job.body && igOpts?.format !== "story") throw new Bad("body"); // Hikâye'de metin gönderilmez
   if (igOpts?.format === "carousel") cleanIgItems(igOpts.items);
-  if ((job.platform === "instagram" || job.platform === "tiktok") && !job.media_url) throw new Bad("media_url");
+  if ((job.platform === "instagram" || job.platform === "tiktok" || job.platform === "youtube") && !job.media_url) throw new Bad("media_url");
   if (job.media_type === "video" && job.platform === "linkedin") throw new Bad("media_type");
   if (job.platform === "tiktok") {
     if (job.media_type !== "video") throw new Bad("media_type");
     // Ayarsız TikTok işi onaylanamaz: gizlilik kullanıcı seçimi olmalı (varsayılan yok)
     if (!TT_PRIVACY.includes(parseOpts(job.platform_opts)?.privacy_level)) throw new Bad("tt_opts");
+  }
+  if (job.platform === "youtube") {
+    if (job.media_type !== "video") throw new Bad("media_type");
+    // Başlık ve çocuklara özel beyanı (varsayılanı yok) olmadan YouTube işi onaylanamaz
+    if (!ytReady(job.platform_opts)) throw new Bad("yt_opts");
   }
   const now = Date.now();
   let runAt = optRunAt(b.run_at) || job.run_at;
@@ -563,7 +606,8 @@ const planDropBatch = DB => [
 // Kira (TEKNIK-PLAN §3 SQL'i + platform eşleşmesi, yazma kapsamı ve art arda 3 başarısızlık kesicisi). Kapılar 4-6 burada;
 // hesap başına turda en çok 1 iş ve hesapta yayinlaniyor iş varken yenisi yok. Kesici: hesabın son 3 sonuçlanmış işi
 // (bayat hariç) basarisiz ise, o son hatadan önce onaylanmış işler beklemede kalır; sahibin yeni onayı/yeniden denemesi açar.
-// Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 LIMIT.
+// Bağlar: ?1 siteler (JSON), ?2 platformlar (JSON), ?3 ve ?4 TT_ONIZLEME listesi (JSON, boşsa TikTok herkese), ?5 ve ?6
+// YT_ONIZLEME listesi (JSON, boşsa YouTube herkese), ?7 LIMIT.
 const FAILED = "c.state = 'basarisiz' AND COALESCE(c.last_error, '') <> 'stale'";
 export const LEASE_SQL = `UPDATE publish_jobs SET state = 'yayinlaniyor', lease_until = datetime('now', '+4 minutes'), updated_at = datetime('now')
 WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_NUMBER() OVER (PARTITION BY j.account_id ORDER BY j.run_at, j.id) AS rn
@@ -574,9 +618,10 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
     AND a.status = 'connected' AND a.external_id = j.account_external_id
     AND instr(' ' || replace(COALESCE(t.scope, ''), ',', ' ') || ' ',
       ' ' || CASE j.platform WHEN 'linkedin' THEN '${WRITE_SCOPE.linkedin}' WHEN 'tiktok' THEN '${WRITE_SCOPE.tiktok}'
-        ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0
+        WHEN 'youtube' THEN '${WRITE_SCOPE.youtube}' ELSE '${WRITE_SCOPE.instagram}' END || ' ') > 0
     AND j.site IN (SELECT value FROM json_each(?)) AND j.platform IN (SELECT value FROM json_each(?))
     AND (j.platform <> 'tiktok' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
+    AND (j.platform <> 'youtube' OR NOT EXISTS (SELECT 1 FROM json_each(?)) OR CAST(j.user_id AS TEXT) IN (SELECT value FROM json_each(?)))
     AND COALESCE(j.next_try_at, j.run_at) <= datetime('now') AND j.run_at > datetime('now', '-24 hours')
     AND NOT EXISTS (SELECT 1 FROM publish_jobs b WHERE b.account_id = j.account_id AND b.state = 'yayinlaniyor')
     AND NOT ((SELECT count(*) FROM publish_jobs c WHERE ${FAILED} AND c.id IN (SELECT c2.id FROM publish_jobs c2
@@ -587,8 +632,8 @@ WHERE state = 'planlandi' AND id IN (SELECT id FROM (SELECT j.id, j.run_at, ROW_
 
 // Token: kiradaki hesapla aynı kişi ve aynı platform kimliği (yeniden bağlama yarışında eski token kullanılmaz).
 // İlk bağ: "eskimiş" eşiği (STALE_AT). IG uzun ömürlü token (60 gün) son 7 günde, TikTok access token'ı (24 sa;
-// DOĞRULANMALI) son 10 dakikada yenilenir. LinkedIn yenilenmez (eşik okunmaz).
-const STALE_AT = { instagram: "+7 days", tiktok: "+10 minutes", linkedin: "+0 seconds" };
+// DOĞRULANMALI) ve Google access token'ı (1 sa) son 10 dakikada yenilenir. LinkedIn yenilenmez (eşik okunmaz).
+const STALE_AT = { instagram: "+7 days", tiktok: "+10 minutes", youtube: "+10 minutes", linkedin: "+0 seconds" };
 const TOKEN_SQL = `SELECT t.access_token, t.refresh_token, t.scope,
   (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now')) AS expired,
   (t.expires_at IS NOT NULL AND t.expires_at <= datetime('now', ?)) AS stale
@@ -598,10 +643,11 @@ const TOKEN_SQL = `SELECT t.access_token, t.refresh_token, t.scope,
 const CAS_SQL = `UPDATE oauth_tokens SET access_token = ?, refresh_token = COALESCE(?, refresh_token), expires_at = datetime('now', ?),
   updated_at = datetime('now') WHERE user_id = ? AND platform = ? AND access_token = ?`;
 const expiry = t => { const n = Number(t?.expires_in); return t?.expires_in != null && Number.isFinite(n) && n >= 0 ? `+${Math.floor(n)} seconds` : null; };
-const PRE = { instagram: "ig", tiktok: "tt", linkedin: "li" };
+const PRE = { instagram: "ig", tiktok: "tt", youtube: "yt", linkedin: "li" };
 
 // Token yenileme + karşılaştır-yaz (oauth.js refreshToken). IG uzun ömürlü token'ı kendisiyle yenilenir; TikTok refresh_token'ı
 // her yenilemede döner (eskisi geçersizleşir, DOĞRULANMALI): yeni refresh_token aynı CAS ile yazılır, yarışta 0 satır.
+// Google (YouTube) yenilemede refresh_token döndürmez: COALESCE eskisini korur.
 // Dönüş: { token } ya da { fail: "hard" (yeniden bağlanmalı) | "soft" (geçici) | "changed" (başka yol yeniledi; 4xx
 // sonrası okunduysa fresh: yeni şifreli access_token) }.
 async function renewToken(env, f, platform, userId, tok, token, onD1 = () => {}) {
@@ -640,8 +686,8 @@ async function runJob(env, job, f, st, pollWait, log, media = null) {
     if (!token) return { to: "planlandi", after: null, code: "token", attempt: true };
     if (job.platform === "linkedin" && tok.expired) return { to: "basarisiz", code: "reconnect" }; // LinkedIn'de yenileme yok (§5)
 
-    // Token yenilemesi (IG ve TikTok; oauth.js refreshToken). null: devam, nesne: iş sonucu.
-    const renewable = job.platform === "instagram" || job.platform === "tiktok", pre = PRE[job.platform];
+    // Token yenilemesi (IG, TikTok ve YouTube; oauth.js refreshToken). null: devam, nesne: iş sonucu.
+    const renewable = job.platform === "instagram" || job.platform === "tiktok" || job.platform === "youtube", pre = PRE[job.platform];
     const refresh = async afterAuth => {
       refreshed = true;
       const r = await renewToken(env, f, job.platform, job.user_id, tok, token, () => { st.d1++; });
@@ -716,8 +762,8 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
   const limit = Math.min(g.perRun, Math.floor(sub / maxCost), Math.floor((d1 - PREP_D1 - 1 - RELEASE_D1) / JOB_D1));
   if (limit < 1) return { leased: 0, done: [], released: 0, sub: 0, d1: st.d1 };
   st.d1++;
-  const tt = JSON.stringify(ttList(env));
-  const { results: jobs } = await env.DB.prepare(LEASE_SQL).bind(JSON.stringify(sites), JSON.stringify(g.platforms), tt, tt, limit).all();
+  const tt = JSON.stringify(ttList(env)), yt = JSON.stringify(ytList(env));
+  const { results: jobs } = await env.DB.prepare(LEASE_SQL).bind(JSON.stringify(sites), JSON.stringify(g.platforms), tt, tt, yt, yt, limit).all();
   // RETURNING sırası tanımsız: en erken saatli iş önce denensin (süre/bütçe yetmezse geri bırakılan sonrakiler olur)
   jobs.sort((a, b) => (a.run_at === b.run_at ? a.id - b.id : a.run_at < b.run_at ? -1 : 1));
   // Sayan fetch: her dış istek bütçeden düşer; sinyal verilmemişse hazırlık zaman aşımı
@@ -726,7 +772,7 @@ export async function publishTick(env, f = fetch, { sub = 50, d1 = 50, clock = D
     st.used++;
     return f(url, init.signal ? init : { ...init, signal: AbortSignal.timeout(PREP_TIMEOUT) });
   };
-  // Kendi medya depomuzdaki videolar KV'den okunur (TikTok; kvMedia, alt istek bütçesinden düşmez). Bağlama yoksa null
+  // Kendi medya depomuzdaki videolar KV'den okunur (TikTok, YouTube; kvMedia, alt istek bütçesinden düşmez). Bağlama yoksa null
   const media = kvMedia(env);
   const done = [];
   let rest = [], why = null;

@@ -82,6 +82,8 @@ var EN={"Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni 
 "Yeniden yetkilendir":"Re-authorise",
 "Paylaşım izni ver":"Allow posting",
 "Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.":"Scheduled videos are posted to this TikTok account. After connecting, you allow posting as a separate step.",
+"Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.":"Scheduled Shorts are uploaded to this YouTube channel. After connecting, you give upload permission separately.",
+"YouTube’a yükleme için izin ver: planlanan Shorts videoları bu kanala, her video için seçtiğin başlık ve gizlilikle yüklenir.":"Allow uploads to YouTube: scheduled Shorts are uploaded to this channel with the title and visibility you choose for each video.",
 "TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.":"Allow posting on TikTok: scheduled videos are posted to this account with the settings you choose for each video.",
 "DM izni ver":"Allow DMs",
 "Otomatik paylaşım izni verildi.":"Auto-posting permission granted.",
@@ -544,9 +546,11 @@ var SVGNS='http://www.w3.org/2000/svg';
 /* sade çizgi ikonlar; marka logosu dosyası yok */
 var PIKON={linkedin:[['rect',{x:3,y:3,width:18,height:18,rx:3}],['path',{d:'M8 10.5V17M8 7.25v.01M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17'}]],
   instagram:[['rect',{x:3,y:3,width:18,height:18,rx:5}],['circle',{cx:12,cy:12,r:4}],['path',{d:'M17.5 6.5v.01'}]],
-  tiktok:[['path',{d:'M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5'}],['path',{d:'M14 4c.5 2.5 2.5 4 5 4'}]]};
-/* Bağlantı kartları: TikTok yalnız sunucu yayın kapısını açık dediğinde (izin.yayin.acik) ya da hesap bağlıyken çizilir (baglarGetir) */
-var BAGAD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok'},bagP=['linkedin','instagram'];
+  tiktok:[['path',{d:'M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5'}],['path',{d:'M14 4c.5 2.5 2.5 4 5 4'}]],
+  youtube:[['rect',{x:2.5,y:5.5,width:19,height:13,rx:4}],['path',{d:'M10 9.5v5l4.5-2.5z'}]]};
+/* Bağlantı kartları: TikTok yalnız sunucu yayın kapısını açık dediğinde (izin.yayin.acik) ya da hesap bağlıyken çizilir;
+   YouTube bağlanabilir (available) ya da bağlı/hatalı satır geldiğinde hep çizilir (okuma için de bağlanır), yayın izni ayrı (baglarGetir) */
+var BAGAD={linkedin:'LinkedIn',instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'},bagP=['linkedin','instagram'];
 function ikonYap(parca){var v=d.createElementNS(SVGNS,'svg');v.setAttribute('class','ikon');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');v.setAttribute('focusable','false');
   parca.forEach(function(x){var e=d.createElementNS(SVGNS,x[0]);Object.keys(x[1]).forEach(function(k){e.setAttribute(k,String(x[1][k]))});v.appendChild(e)});return v}
 var bag={},koparP=null;
@@ -566,7 +570,7 @@ function bagCiz(){
     var bas=el('div','bag-bas'),sim=el('span','bag-simge bag-simge-'+p);sim.appendChild(ikonYap(PIKON[p]));bas.appendChild(sim);
     var adK=el('div','bag-ad-k');adK.appendChild(el('h2','bag-ad',ad,{id:'bk-'+p,tabindex:'-1'}));adK.appendChild(el('span','rozet rozet-bilgi pl-et pl-et-pro','Pro'));bas.appendChild(adK);
     bas.appendChild(el('span',ROZET[s][0],t(ROZET[s][1])));k.appendChild(bas);
-    k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
+    k.appendChild(el('p','bag-neden',t(p==='tiktok'?'Planlanan videolar bu TikTok hesabına paylaşılır. Paylaşım için bağladıktan sonra ayrıca izin verirsin.':p==='youtube'?'Planlanan Shorts videoları bu YouTube kanalına yüklenir. Yükleme için bağladıktan sonra ayrıca izin verirsin.':'Planlanan taslaklar bu hesaba otomatik paylaşılır.'),{id:'bn-'+p}));
     var pl=el('p','ince bag-plan',t('Otomatik paylaşım Pro planda.')+' ');var plA=el('a','bag',t('Planları gör'),{href:dil==='en'?'/en/pricing':'/fiyatlar'});pl.appendChild(plA);k.appendChild(pl);
     /* Faz 8: birincil ipucu yalnız Meta dışı ilk eyleme (Planları gör); Meta .btn-ink düğmeleri işaretsiz kalır */
     if(!kap.querySelector('[data-birincil]'))plA.setAttribute('data-birincil','');
@@ -576,7 +580,7 @@ function bagCiz(){
       var tt=tarih(B.tarih);if(tt)k.appendChild(el('p','ince',t('Bağlanma tarihi: {t}',{t:tt})))}
     if(s==='bagli'){
       /* seçmeli ek izinler: yalnız sunucunun açık dediği ya da verilmiş olanlar gelir; düğme yalnız bu izni ister, verilmiş olanlar korunur */
-      if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver',p==='tiktok'?'TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.':'İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
+      if(B.izin)[['yayin','Otomatik paylaşım izni verildi.','Paylaşım izni ver',p==='tiktok'?'TikTok’ta paylaşım için izin ver: planlanan videolar bu hesaba, her video için seçtiğin ayarlarla paylaşılır.':p==='youtube'?'YouTube’a yükleme için izin ver: planlanan Shorts videoları bu kanala, her video için seçtiğin başlık ve gizlilikle yüklenir.':'İstersen paylaşım izni ver: planlanan taslaklar bu hesaba otomatik paylaşılır.'],
         ['dm','Instagram DM chatbot izni verildi.','DM izni ver','İstersen DM izni ver: chatbot Instagram mesajlarını otomatik yanıtlar.']].forEach(function(x){
         var z=B.izin[x[0]];if(!z)return;
         if(z.verildi){k.appendChild(el('p','ince',t(x[1])));return}
@@ -635,7 +639,9 @@ function baglarGetir(){
     var satir={};(Array.isArray(j.connections)?j.connections:[]).forEach(function(r){if(r&&BAGAD[r.platform])satir[r.platform]=r});
     /* TikTok: bağlı/hatalıysa (kaldırılabilsin) ya da yayın kapısı açıksa; bağlanabilir listede değilse hiç */
     var tt=satir.tiktok,ttVar=!!(tt&&(tt.status==='connected'||tt.status==='error'||(tt.status==='available'&&tt.izin&&tt.izin.yayin&&tt.izin.yayin.acik)));
-    bagP=['linkedin','instagram'].concat(ttVar?['tiktok']:[]);
+    /* YouTube: bağlanabilir, bağlı ya da hatalıysa hep (okuma bağı); yayın izni düğmesi yalnız izin.yayin.acik iken (bagCiz) */
+    var yt=satir.youtube,ytVar=!!(yt&&(yt.status==='connected'||yt.status==='error'||yt.status==='available'));
+    bagP=['linkedin','instagram'].concat(ttVar?['tiktok']:[],ytVar?['youtube']:[]);
     bagP.forEach(function(p){bag[p]=bagDurum(p,satir[p],!!j.disabled)});
     if($('#baglar'))bagCiz();return j;
   });
@@ -662,7 +668,8 @@ function cmsBiletAl(){
   try{history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}catch(e){}
   return b;
 }
-function ornekBag(){bagP=['linkedin','instagram','tiktok'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}}}}
+function ornekBag(){bagP=['linkedin','instagram','tiktok','youtube'];bag={linkedin:{s:'bagli',kul:t('Örnek Ajans'),tarih:'2026-11-12'},instagram:{s:'izin'},tiktok:{s:'bagli',kul:'@ornekajans',tarih:'2026-11-20',izin:{yayin:{acik:true,verildi:false}}},
+  youtube:{s:'bagli',kul:'@ornekajans',tarih:'2026-12-11',izin:{yayin:{acik:true,verildi:false}}}}}
 function baglarYukle(){
   if(ORNEK){ornekBag();bagCiz();ekran('ana');cmsBasla();return}
   var don=donusOku();

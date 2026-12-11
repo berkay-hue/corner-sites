@@ -16,8 +16,9 @@ export const WRITE_TIMEOUT = 15000, PREP_TIMEOUT = 8000;
 // En kötü durumda iş başına dış istek (yenileme dahil): LinkedIn 1 (yenileme yok), IG yenileme + sınır + konteyner + 2 yoklama
 // + media_publish = 6 (TEKNIK-PLAN §3). Video (Reels) da aynı: ilk yoklamadan önceki bekleme dış istek değildir. publishTick kirayı ve 401 sonrası ikinci denemeyi buna göre sınırlar.
 // TikTok: yenileme + creator_info + medya GET + video/init + PUT + 2 durum yoklaması = 7.
+// YouTube: yenileme + medya GET (KV'de 0) + yükleme oturumu (init) + PUT = 4.
 // IG karusel bundan pahalıdır: + öğe başına 1 (oluşturma ya da yoklama); publish.js jobCost.
-export const COST = { linkedin: 1, instagram: 6, tiktok: 7 };
+export const COST = { linkedin: 1, instagram: 6, tiktok: 7, youtube: 4 };
 
 // LinkedIn "little text" biçiminde ayrılmış karakterler ters bölüyle kaçırılır (#484 kuralı: panel yalnız çözüyordu).
 // Tek karakter sınıfı, niceleyici yok: doğrusal, geri izleme yok. DOĞRULANMALI: @ ve # kaçınca anma/etiket bağlantıya
@@ -371,11 +372,12 @@ export async function tiktok({ job, token, f, saveContainer = async () => {}, po
 
 // Kendi medya depomuz (publish-media.js kvMedia): adres /publish/media/<key> ise akış KV'den okunur, kendi alan adımıza
 // fetch atılmaz. null → bizim adresimiz değil (fetch yolu); { missing } → nesne yok/süresi doldu.
-async function kvSource(media, url) {
+// pre: sonuç kodu öneki (tt, yt).
+async function kvSource(media, url, pre = "tt") {
   let r;
-  try { r = await media(url); } catch { return { out: { to: "planlandi", after: null, code: "tt_media_kv", attempt: true } }; }
+  try { r = await media(url); } catch { return { out: { to: "planlandi", after: null, code: `${pre}_media_kv`, attempt: true } }; }
   if (!r) return null;
-  if (r.missing) return { out: { to: "basarisiz", code: "tt_media_404" } };
+  if (r.missing) return { out: { to: "basarisiz", code: `${pre}_media_404` } };
   return { media: { body: r.body }, size: r.size, type: r.type || ttType({ headers: new Headers() }, url) };
 }
 
@@ -438,7 +440,117 @@ async function ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts,
   return ttPoll(f, token, publishId, pollWait, true);
 }
 
-export const PROVIDERS = { linkedin, instagram, tiktok };
+// YouTube Data API v3, sürdürülebilir (resumable) yükleme: init POST → Location (yükleme oturumu) → PUT ile tek parça.
+// Shorts için ayrı uç yok: dikey ve kısa video YouTube tarafında Shorts sayılır.
+// DİKKAT: doğrulanmamış Google projesinin yüklediği videolar YouTube API denetimi (audit) geçene kadar privacyStatus ne
+// olursa olsun "private" kalır; denetim geçmeden herkese açık yayın beklenmez.
+// Yükleme oturumu video değildir (init'te 5xx/ağ → planlandi); PUT gittiyse sonuç belirsizdir (ağ, 5xx → kontrol) ve
+// kendiliğinden yeniden yüklenmez: çift video olurdu. Kullanıcı YouTube Studio'ya bakıp "yeniden dene" derse yeni yükleme.
+// DOĞRULANMALI: hata gövdesi error.errors[0].reason; kota/sınır nedenleri (quotaExceeded günlük kota, uploadLimitExceeded
+// kanalın günlük yükleme sınırı, rateLimitExceeded/userRateLimitExceeded hız).
+export const YT_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status";
+export const YT_PRIVACY = ["public", "unlisted", "private"];
+const YT_RETRY = ["quotaExceeded", "uploadLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded"];
+const YT_DAILY = ["quotaExceeded", "uploadLimitExceeded"];
+
+// YouTube hatası → sonuç. write: PUT (medya gönderildi) mi.
+export function classifyYT(status, body, res = null, write = false) {
+  const reason = String(body?.error?.errors?.[0]?.reason ?? "");
+  if (status === 401 && reason === "youtubeSignupRequired") return { to: "basarisiz", code: "yt_youtubesignuprequired" };
+  if (status === 401) return { auth: true };
+  if (status === 429 || (status === 403 && YT_RETRY.includes(reason))) {
+    // Günlük kota/sınır saatlerce sürer: Retry-After yoksa 1 sa sonra; hız sınırında üstel bekleme. Deneme sayılmaz.
+    const after = retryAfter(res) ?? (YT_DAILY.includes(reason) ? 3600 : null);
+    return { to: "planlandi", after, code: reason ? `yt_${ttCode(reason)}` : "yt_429", attempt: false };
+  }
+  if (status >= 500) return write ? { to: "kontrol", code: `yt_upload_${status}` } : { to: "planlandi", after: null, code: `yt_${status}`, attempt: true };
+  // Kapsam/izin eksik: token yenilemek kapsam eklemez, kalıcı hata da değildir → yeniden bağlan
+  if (status === 403 && (reason === "insufficientPermissions" || reason === "forbidden")) return { to: "basarisiz", code: "reconnect" };
+  if (status >= 400) return { to: "basarisiz", code: reason ? `yt_${ttCode(reason)}` : `yt_${status}` };
+  // 2xx dışı başka yanıt (ör. PUT 308 eksik yükleme): yazmada belirsiz
+  return write ? { to: "kontrol", code: `yt_upload_${status}` } : { to: "planlandi", after: null, code: "yt_bad_response", attempt: true };
+}
+
+// Yükleme oturumu adresi yalnız Google'ın yükleme alan adında olabilir (token bu adrese gider)
+const ytSession = loc => {
+  try { const u = new URL(loc); return u.protocol === "https:" && (u.hostname === "www.googleapis.com" || u.hostname.endsWith(".googleapis.com")) ? u.href : null; } catch { return null; }
+};
+
+export async function youtube({ job, token, f, onWrite = () => {}, media = null }) {
+  if (job.media_type !== "video" || !job.media_url) return { to: "basarisiz", code: "yt_no_video" };
+  const opts = ttOpts(job);
+  if (!opts || typeof opts.title !== "string" || !opts.title || typeof opts.made_for_kids !== "boolean") return { to: "basarisiz", code: "yt_opts" };
+  const ac = new AbortController();
+  let timer = setTimeout(() => ac.abort(), PREP_TIMEOUT);
+  try {
+    return await ytUpload({ job, token, f, onWrite, opts, ac, media, setLimit: ms => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), ms); } });
+  } finally { clearTimeout(timer); }
+}
+
+async function ytUpload({ job, token, f, onWrite, opts, ac, media: reader, setLimit }) {
+  // 1) Medya: KV'den ya da fetch ile; boyut Content-Length'ten (init X-Upload-Content-Length ister), gövde PUT'a akar
+  const kv = reader ? await kvSource(reader, job.media_url, "yt") : null;
+  if (kv?.out) return kv.out;
+  let media, size, type;
+  if (kv) ({ media, size, type } = kv);
+  else {
+    try { media = await f(job.media_url, { signal: ac.signal }); } catch { return { to: "planlandi", after: null, code: "yt_media_network", attempt: true }; }
+    if (!media.ok) {
+      drop(media);
+      return media.status >= 500 ? { to: "planlandi", after: null, code: `yt_media_${media.status}`, attempt: true } : { to: "basarisiz", code: `yt_media_${media.status}` };
+    }
+    size = Number(media.headers.get("content-length"));
+    type = ttType(media, job.media_url);
+  }
+  setLimit(UPLOAD_TIMEOUT);
+  if (!Number.isSafeInteger(size) || size <= 0 || !media.body) { drop(media); return { to: "basarisiz", code: "yt_media_length" }; }
+
+  // 2) Yükleme oturumu (video değil). categoryId 22 = People & Blogs.
+  const want = YT_PRIVACY.includes(opts.privacy_status) ? opts.privacy_status : "public";
+  let init;
+  try {
+    init = await f(YT_UPLOAD, {
+      method: "POST",
+      headers: { ...ttJson(token), "x-upload-content-type": type, "x-upload-content-length": String(size) },
+      body: JSON.stringify({
+        snippet: { title: opts.title, description: job.body ?? "", categoryId: "22" },
+        status: { privacyStatus: want, selfDeclaredMadeForKids: opts.made_for_kids },
+      }),
+      signal: AbortSignal.timeout(PREP_TIMEOUT),
+    });
+  } catch { drop(media); return { to: "planlandi", after: null, code: "yt_network", attempt: true }; }
+  if (!init.ok) {
+    const b = await init.json().catch(() => null);
+    drop(media);
+    return classifyYT(init.status, b, init, false);
+  }
+  drop(init);
+  const loc = ytSession(String(init.headers.get("location") ?? ""));
+  if (!loc) { drop(media); return { to: "planlandi", after: null, code: "yt_bad_response", attempt: true }; }
+
+  // 3) PUT: buradan sonra video oluşmuş olabilir
+  onWrite();
+  let put;
+  try {
+    put = await f(loc, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${token}`, "content-type": type, "content-length": String(size) },
+      ...streamBody(media.body, size),
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+    });
+  } catch { return { to: "kontrol", code: "yt_upload_network" }; }
+  const b = await put.json().catch(() => null);
+  if (put.status === 200 || put.status === 201) {
+    const id = String(b?.id ?? "");
+    if (!/^[\w-]{1,64}$/.test(id)) return { to: "kontrol", code: "yt_bad_response" };
+    // Denetimsiz projede YouTube gizliliği "private"a kilitler: video var (remote_id kalır), not düşülür
+    const got = b?.status?.privacyStatus;
+    return got && got !== want ? { to: "yayinlandi", remote_id: id, code: "yt_private_locked" } : { to: "yayinlandi", remote_id: id };
+  }
+  return classifyYT(put.status, b, put, true);
+}
+
+export const PROVIDERS = { linkedin, instagram, tiktok, youtube };
 
 // Test sahtesi: sıralı yanıt listesi ([{status, headers, body} | {throw: "timeout"|"network"}]) ya da (url, init) → yanıt
 // işlevi. Her çağrı calls'a yazılır (url, method, body metni). Gerçek ağa hiç çıkmaz.
