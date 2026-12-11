@@ -116,7 +116,7 @@ test("oluştur (genel şablon) + liste şekli + başlıklar + kota", async () =>
   assert.equal(l.body.botlar.length, 1);
   const lb = l.body.botlar[0];
   assert.deepEqual(lb.niyetler, []); assert.equal(lb.ai.bilgi, ""); assert.equal(lb.niyet_sayisi, b.niyetler.length);
-  assert.deepEqual(lb.ozet, { okunmamis: 0, yeni_lead: 0 });
+  assert.deepEqual(lb.ozet, { okunmamis: 0, yeni_lead: 0, bekleyen: 0 });
   const bos = await call("POST", "/gen/bot", { body: { ad: "Boş", sablon: "bos", dil: "en" } });
   assert.deepEqual(bos.body.bot.niyetler, []); assert.equal(bos.body.bot.dil, "en");
 });

@@ -36,11 +36,11 @@ export async function igImzaDogru(secret, buf, header) {
   return crypto.subtle.verify("HMAC", key, hexBytes(m[1].toLowerCase()), buf);
 }
 
-// Gelen olayın 24 saat penceresi içinde olup olmadığı (ts ms; yoksa/bozuksa şimdi sayılır).
+// Gelen olayın 24 saat penceresi içinde olup olmadığı (ts ms; yoksa/bozuksa şimdi sayılır). Sınır panel igPencere ile aynı: '<'.
 export function igPencereAcik(ts, now) {
   const t = Number(ts);
   if (!Number.isFinite(t) || t <= 0) return true;
-  return now - t <= IG_PENCERE_MS;
+  return now - t < IG_PENCERE_MS;
 }
 
 // Buton[] → IG quick_replies: url: hedefleri atılır, en çok 13, başlık ≤20 karakter; boşsa null (alan gönderilmez).
@@ -125,6 +125,27 @@ export async function igGonder(f, igHesap, token, govde) {
   return igHataKodu(r.status, await jsonAl(r));
 }
 
+// Panelden insan cevabı (Gelen kutusu, 0034): tek metin, buton yok. Pencere denetimi çağıranda (botKonusmaCevap).
+// Token: botun bağlı IG hesabı hâlâ bu kullanıcıya bağlıysa oauth_tokens'tan; yoksa/çözülemezse null.
+export async function igInsanToken(env, bot) {
+  if (!bot?.ig_hesap) return null;
+  const row = await env.DB.prepare(`SELECT t.access_token FROM oauth_tokens t
+    JOIN social_accounts s ON s.user_id = t.user_id AND s.platform = 'instagram' AND s.status = 'connected' AND s.external_id = ?
+    WHERE t.user_id = ? AND t.platform = 'instagram'`).bind(String(bot.ig_hesap), bot.user_id).first();
+  if (!row?.access_token) return null;
+  try { return (await decrypt(env, row.access_token)) || null; }
+  catch (e) { console.log(`bot ig insan token ${String(e?.message || e).slice(0, 40)}`); return null; }
+}
+// null = gönderildi; aksi kısa hata kodu ("ig_token" = token/hesap yok ya da çözülemedi; Graph hataları igGonder kodlarıyla:
+// "token" (190), "ig_<kod>"). token verilmezse igInsanToken ile çözülür.
+export async function igInsanGonder(env, bot, igsid, metin, io = {}, token) {
+  if (token === undefined) token = await igInsanToken(env, bot);
+  if (!token) return "ig_token";
+  const g = igGonderGovde(igsid, { metin, butonlar: [] });
+  if (!g) return "ig_bos";
+  return igGonder(io.fetch || fetch, bot.ig_hesap, token, g);
+}
+
 // ---------- webhook ----------
 const metinYanit = (status, body = "") => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 const dogrulamaTokeni = env => env.BOT_IG_VERIFY_TOKEN || env.IG_WEBHOOK_VERIFY_TOKEN || "";
@@ -203,7 +224,7 @@ async function igOlay(env, entryId, ev, io, botlar, ctx) {
   const hz = await reserve(env.DB, day, [{ name: "gs", kind: "gs", key: await keyOf(env, day, "bgs", o.sid), inc: 1, max: BOT_HIZ.IG_GONDEREN_GUN }]);
   if (!hz.ok) return { durum: "hiz" };
   const konusma = await env.DB.prepare(KONUSMA_IG).bind(bot.id, o.sid, bot.dil === "en" ? "en" : "tr").first();
-  const girdi = { ...o.girdi, dis_mid: o.mid };
+  const girdi = { ...o.girdi, dis_mid: o.mid, ts: o.ts }; // ts: son_kullanici_at olay zamanından (pencere)
   const s = await cevapla({ env, user, limits, now, io, ctx }, bot, konusma, girdi, { kanal: "ig" });
   const ids = s.mesajIdler?.bot || [];
   if (!s.cevaplar.length) return { durum: "sessiz", s };

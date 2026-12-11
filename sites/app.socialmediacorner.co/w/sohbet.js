@@ -10,8 +10,8 @@ const BASE=API.replace(/\/+$/,'')+'/bot/w/'+KEY,LSK='smc-sohbet:'+KEY;
 const RE_OT=/^s_[A-Za-z0-9_-]{22}$/,RE_H=/^(n:[a-z0-9_-]{1,24}|lead|insan|menu)$/;
 const str=v=>typeof v=='string'&&v?v:'';
 const TX={
-tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları'},
-en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages'}};
+tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları',ekip:'Ekip',dn:'Mesajın ekibe iletildi, yanıt burada görünecek.'},
+en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages',ekip:'Team',dn:'Your message was passed to our team; the reply will appear here.'}};
 const R='var(--smc-renk)',Y='var(--smc-yazi)';
 const CSS=`:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
 .k{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font:15px/1.45 system-ui,sans-serif;color:#1a1d21}
@@ -32,7 +32,8 @@ button,a,textarea,input{font:inherit}button{cursor:pointer}:focus-visible{outlin
 .mk .bl{border-radius:16px 16px 4px}
 .bt{display:flex;flex-wrap:wrap;gap:6px}
 .q{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:2px solid ${R};border-radius:22px;background:#fff;color:#1a1d21;font-size:14px;font-weight:600;text-decoration:none}.q:hover{background:#eef0f3}
-.s{align-self:center;margin:0;padding:4px 12px;border-radius:99px;background:#fde8e8;color:#8a1c1c;font-size:13px}
+.s,.n{align-self:center;margin:0;padding:4px 12px;border-radius:99px;background:#fde8e8;color:#8a1c1c;font-size:13px;text-align:center}.n{background:#e8eaee;color:#3a3f45}
+.et{color:#5b6168;font-size:12px;font-weight:700}.me .bl{border:1px solid ${R}}
 .yz{display:flex;gap:4px;padding:13px 14px}
 .yz i{width:7px;height:7px;border-radius:50%;background:#6b7280;animation:z 1s infinite}.yz i+i{animation-delay:.15s}.yz i+i+i{animation-delay:.3s}
 @keyframes z{40%{transform:translateY(-4px)}}
@@ -66,11 +67,12 @@ const c=[1,2,3].map(i=>{const v=parseInt(m[i],16)/255;return v<=0.03928?v/12.92:
 return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]>0.55?'#111':'#fff'};
 const temizB=b=>Array.isArray(b)?b.filter(x=>x&&str(x.etiket)&&str(x.hedef)).slice(0,13).map(x=>({etiket:x.etiket.slice(0,80),hedef:x.hedef})):[];
 
-const st={oturum:null,mesajlar:[],acik:false,devir:false};
+const st={oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0};
 const oku=()=>{try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(!v||typeof v!='object')return;
 if(RE_OT.test(str(v.oturum)))st.oturum=v.oturum;
-if(Array.isArray(v.mesajlar))st.mesajlar=v.mesajlar.filter(m=>m&&(m.rol=='k'||m.rol=='b')&&str(m.metin)).slice(-30).map(m=>({rol:m.rol,metin:m.metin.slice(0,4000),butonlar:temizB(m.butonlar)}));
-st.acik=v.acik===true;st.devir=v.devir===true}catch(e){}};
+if(Array.isArray(v.mesajlar))st.mesajlar=v.mesajlar.filter(m=>m&&/^[kbe]$/.test(m.rol)&&str(m.metin)).slice(-30).map(m=>({rol:m.rol,metin:m.metin.slice(0,4000),butonlar:temizB(m.butonlar)}));
+st.acik=v.acik===true;st.devir=v.devir===true;if(st.oturum&&Number.isSafeInteger(v.son)&&v.son>0)st.son=v.son;
+if(st.oturum&&Number.isSafeInteger(v.yS)&&v.yS>0&&v.yS<=Date.now()+6e4)st.yS=v.yS}catch(e){}};
 const kaydet=()=>{try{st.mesajlar=st.mesajlar.slice(-30);localStorage.setItem(LSK,JSON.stringify(st))}catch(e){}};
 
 const istek=async(yol,govde)=>{
@@ -79,7 +81,7 @@ o.credentials='omit';o.cache='no-store';
 let j=null;try{const r=await fetch(BASE+yol,o);try{j=await r.json()}catch(e){}j=j&&typeof j=='object'?j:{};j._s=r.status}catch(e){j={_s:0}}
 return j};
 
-let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,leadF=null,mesgul=false,kapali=false;
+let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,leadF=null,mesgul=false,kapali=false,dnG=false,yT=0,yA=5e3;
 
 const altaKay=()=>{log.scrollTop=log.scrollHeight};
 const koy=n=>{log.insertBefore(n,leadF&&leadF.parentNode==log?leadF:null);altaKay()};
@@ -90,7 +92,7 @@ if(ok)e=el('a',{class:'q',href:u,target:'_blank',rel:'noopener noreferrer',text:
 else if(RE_H.test(h))e=el('button',{class:'q',type:'button',text:b.etiket,on:{click:()=>gonder(null,h,b.etiket)}});
 if(e)k.appendChild(e)}
 return k};
-const ekleCiz=m=>{const w=el('div',{class:'m '+(m.rol=='k'?'mk':'mb')},[el('p',{class:'bl',text:m.metin})]);
+const ekleCiz=m=>{const e=m.rol=='e',w=el('div',{class:'m '+(m.rol=='k'?'mk':e?'mb me':'mb')},[e&&el('span',{class:'et',text:t.ekip}),el('p',{class:'bl',text:m.metin})]);
 if(m.rol=='b'&&m.butonlar&&m.butonlar.length)w.appendChild(butonlar(m.butonlar));koy(w)};
 const ekle=m=>{st.mesajlar.push(m);ekleCiz(m);kaydet()};
 const sistem=m=>koy(el('p',{class:'s',text:m}));
@@ -98,6 +100,23 @@ const yaziyor=ac=>{if(ac&&!yzEl){yzEl=el('div',{class:'yz',role:'status'},[0,1,2
 else if(!ac&&yzEl){yzEl.remove();yzEl=null}};
 const devirCiz=()=>{rz.hidden=!st.devir};
 const hataYanit=j=>{if(j._s==429)sistem(t.hiz);else if(j._s==409||(j._s==403&&j.error=='origin')){kapali=true;kapat(false);kok.hidden=true}else if(!j.ok)sistem(t.ag);else return false;return true};
+
+/* Ekip (insan) yanıtı yoklaması: oturum + panel açık + sekme görünürken, son etkinlikten (ziyaretçi mesajı ya da ekip cevabı; st.yS, kalıcı)
+   beri devirde 4 sa, değilse 10 dk. 5 sn'den 30 sn'ye, devirde 20 dk sessizlikten sonra 60 sn'ye seyrelir.
+   Sayfa yüklemesi, panel açma ve sekmeye dönüş pencereyi uzatmaz ve anında istek atmaz (ücretsiz plan: istek/CPU sınırı). */
+const yoklaKur=()=>{clearTimeout(yT);yT=0;const g=Date.now()-st.yS;
+if(st.oturum&&st.acik&&!kapali&&!D.hidden&&st.yS&&g<(st.devir?144e5:6e5))yT=setTimeout(yokla,g>12e5?Math.max(yA,6e4):yA)};
+const canlan=()=>{yA=5e3;st.yS=Date.now();yoklaKur()};
+const yokla=async()=>{yT=0;const ot=st.oturum;if(!ot)return;const j=await istek('/yeni',{oturum:ot,son_id:st.son});
+if(ot!=st.oturum)return yoklaKur();
+if(j._s==404)return; /* oturum silinmiş ya da uç yok (eski worker): yalnız dur; sonraki /mesaj yeni oturum açar */
+if(j._s==409||(j._s==403&&j.error=='origin'))return hataYanit(j);
+const ms=j.ok&&Array.isArray(j.mesajlar)?j.mesajlar:[];
+for(const m of ms)if(m&&Number.isSafeInteger(m.id)&&m.id>st.son&&str(m.metin)){st.son=m.id;ekle({rol:'e',metin:m.metin.slice(0,4000)})}
+if(typeof j.devir=='boolean'){st.devir=j.devir;devirCiz();kaydet()}
+if(ms.length){yA=5e3;st.yS=Date.now();kaydet()}else yA=Math.min(3e4,yA*1.5);
+yoklaKur()};
+D.addEventListener('visibilitychange',()=>{if(D.hidden){clearTimeout(yT);yT=0}else if(panel){yA=5e3;yoklaKur()}});
 
 const gonder=async(metin,hedef,etiket)=>{
 if(mesgul||kapali)return;
@@ -107,10 +126,12 @@ mesgul=gBtn.disabled=true;yaziyor(true);
 const j=await istek('/mesaj',g);
 yaziyor(false);mesgul=gBtn.disabled=false;
 if(hataYanit(j))return;
-if(RE_OT.test(str(j.oturum)))st.oturum=j.oturum;
-for(const c of Array.isArray(j.cevaplar)?j.cevaplar:[])if(c&&str(c.metin))ekle({rol:'b',metin:c.metin,butonlar:temizB(c.butonlar)});
+if(RE_OT.test(str(j.oturum))){if(j.oturum!=st.oturum)st.son=0;st.oturum=j.oturum}
+const cv=Array.isArray(j.cevaplar)?j.cevaplar:[];
+for(const c of cv)if(c&&str(c.metin))ekle({rol:'b',metin:c.metin,butonlar:temizB(c.butonlar)});
 if(typeof j.devir=='boolean'){st.devir=j.devir;devirCiz()}
-kaydet();
+if(st.devir&&!cv.length&&!dnG){dnG=true;koy(el('p',{class:'n',text:t.dn}))}
+canlan();kaydet();
 if(j.lead_iste===true)leadAc()};
 
 const alan=(ad,etiket,tip,ek)=>{const hid='smc-e-'+ad,o=Object.assign({name:ad,[AD]:hid},ek),
@@ -145,8 +166,8 @@ el('label',{class:'on'},[on,el('span',{text:t.onay.replace('{ad}',str(bot.ad))})
 log.appendChild(leadF);altaKay();A.ad.g.focus()};
 
 const ac=odak=>{if(kapali||!panel)return;st.acik=true;panel.hidden=false;bas.setAttribute(AE,'true');kok.classList.add('acik');kaydet();altaKay();
-if(odak!==false)setTimeout(()=>giris.focus(),0)};
-const kapat=geri=>{if(!panel)return;st.acik=false;panel.hidden=true;bas.setAttribute(AE,'false');kok.classList.remove('acik');kaydet();
+yA=5e3;yoklaKur();if(odak!==false)setTimeout(()=>giris.focus(),0)};
+const kapat=geri=>{if(!panel)return;clearTimeout(yT);yT=0;st.acik=false;panel.hidden=true;bas.setAttribute(AE,'false');kok.classList.remove('acik');kaydet();
 if(geri!==false&&!kapali)bas.focus()};
 
 const kur=()=>{

@@ -280,8 +280,8 @@ test("webhook: bot yok / ig_aktif değil / hesap bağlı değil → yok sayılı
 // ---------- 24 saat ----------
 test("igPencereAcik + webhook: 24 saat dışı olay gönderilmez, hata 'pencere'", async () => {
   assert.equal(ig.igPencereAcik(NOW - 1000, NOW), true);
-  assert.equal(ig.igPencereAcik(NOW - 24 * 3600e3, NOW), true);
-  assert.equal(ig.igPencereAcik(NOW - 24 * 3600e3 - 1, NOW), false);
+  assert.equal(ig.igPencereAcik(NOW - 24 * 3600e3 + 1, NOW), true);
+  assert.equal(ig.igPencereAcik(NOW - 24 * 3600e3, NOW), false, "sınır panel igPencere ile aynı (<)");
   assert.equal(ig.igPencereAcik(undefined, NOW), true);
   const s = await setup();
   await botKur(s);
@@ -340,7 +340,7 @@ test("webhook: ilk mesaj karşılama + menü quick_replies; Graph URL, Bearer to
   assert.equal(k.kanal, "ig");
   assert.equal(k.dis_id, IGSID);
   assert.equal(k.mesaj_sayisi, 2);
-  assert.ok(k.son_kullanici_at);
+  assert.equal(k.son_kullanici_at, new Date(NOW - 1000).toISOString().slice(0, 19).replace("T", " "), "olayın zamanı (işlenme zamanı değil)");
   assert.equal(s.mesajlar().find(m => m.rol === "bot").kaynak, "karsilama");
   // quick_reply payload → buton → hazır niyet cevabı, aynı konuşma
   await s.hook(olay({ sender: { id: IGSID }, timestamp: NOW, message: { mid: "mid.k2", text: "Kargo durumu öğrenme", quick_reply: { payload: "n:kargo" } } }));

@@ -10,7 +10,7 @@ import { BOT_BODY_MAX, SABLON, botLimits, botDizin, botDogrula } from "./chatbot
 import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul } from "./chatbot-kural.js";
 import { igOnizleme } from "./oauth.js";
 import { smtpFrom, smtpReady, smtpSend } from "./smtp.js";
-import { botIgWebhook, botKanalIg } from "./chatbot-ig.js"; // §8 (döngüsel import: yalnız fonksiyon gövdelerinde kullanılır)
+import { botIgWebhook, botKanalIg, igInsanGonder, igInsanToken, IG_PENCERE_MS } from "./chatbot-ig.js"; // §8 (döngüsel import: yalnız fonksiyon gövdelerinde kullanılır)
 
 export * from "./chatbot-kural.js";
 
@@ -150,11 +150,15 @@ async function botListe(env, origin, h, now) {
   const { results: ld = [] } = await env.DB.prepare(
     "SELECT bot_id, COUNT(*) AS n FROM bot_leads WHERE durum = 'yeni' AND bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY bot_id"
   ).bind(h.user.id).all();
+  // 0034 öncesi (durum/son_rol yok) → bekleyen 0; liste yine açılır
+  const { results: bk = [] } = await env.DB.prepare(
+    `SELECT bot_id, COUNT(*) AS n FROM bot_conversations c WHERE ${BEKLEYEN_SQL} AND bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY bot_id`
+  ).bind(h.user.id).all().catch(e => { if (notReadyErr(e)) return {}; throw e; });
   const say = (arr, id) => Number(arr.find(r => Number(r.bot_id) === Number(id))?.n) || 0;
   const igb = await botIgBaglam(env, h.user);
   const botlar = rows.map((r, i) => botPanel(r, {
     liste: true, ig: botIgDurum(r, igb), planDisi: i >= h.limits.bot,
-    ozet: { okunmamis: say(ok, r.id), yeni_lead: say(ld, r.id) },
+    ozet: { okunmamis: say(ok, r.id), yeni_lead: say(ld, r.id), bekleyen: say(bk, r.id) },
   }));
   return botOk(origin, { botlar, kota: await botKota(env, h.user, h.limits, now, rows.length), ig_acik: igb.acik });
 }
@@ -276,7 +280,7 @@ async function botAlt(req, env, origin, h, id, parca, url, now, io) {
     case "sil": if (m === "POST") return botSil(req, env, origin, h, id); break;
     case "anahtar": if (m === "POST") return botAnahtarYenile(req, env, origin, h, id); break;
     case "test": if (m === "POST") return botTest(req, env, origin, h, id, now, io); break;
-    case "konusmalar": if (m === "GET") return botKonusmalar(env, origin, h, id, url); break;
+    case "konusmalar": if (m === "GET") return botKonusmalar(env, origin, h, id, url, now); break;
     case "leadler": if (m === "GET") return botLeadler(env, origin, h, id, url); break;
     case "istatistik": if (m === "GET") return botIstatistik(env, origin, h, id, url, now); break;
     case "kanal/ig": if (m === "POST") return botKanalIg(req, env, origin, h, id, now, io); break;
@@ -286,8 +290,10 @@ async function botAlt(req, env, origin, h, id, parca, url, now, io) {
   if ((ust === "konusma" || ust === "lead") && BOT_ID_RE.test(alt || "") && parca.length <= 3) {
     const nid = Number(alt);
     if (ust === "konusma") {
-      if (son === undefined && m === "GET") return botKonusma(env, origin, h, id, nid);
-      if (son === "devir" && m === "POST") return botDevir(req, env, origin, h, id, nid);
+      if (son === undefined && m === "GET") return botKonusma(env, origin, h, id, nid, now);
+      if (son === "devir" && m === "POST") return botDevir(req, env, origin, h, id, nid, now);
+      if (son === "cevap" && m === "POST") return botKonusmaCevap(req, env, origin, h, id, nid, now, io);
+      if (son === "durum" && m === "POST") return botKonusmaDurum(req, env, origin, h, id, nid, now);
       if (son === "sil" && m === "POST") return botKonusmaSil(req, env, origin, h, id, nid);
     } else {
       if (son === undefined && m === "POST") return botLeadDurum(req, env, origin, h, id, nid);
@@ -587,10 +593,24 @@ async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, e
   const sonMetin = (s.cevaplar.length ? s.cevaplar[s.cevaplar.length - 1].metin : kMetin).slice(0, 120);
   const set = ["mesaj_sayisi = mesaj_sayisi + ?", "son_mesaj = ?", "updated_at = datetime('now')", "dil = ?", "okunmadi = okunmadi + 1"];
   const deger = [1 + s.cevaplar.length, sonMetin, s.dil === "en" ? "en" : "tr"];
-  if (kanal === "ig") set.push("son_kullanici_at = datetime('now')");
+  if (kanal === "ig") {
+    // pencere Meta'nın olay zamanından sayılır (gecikmeli/yeniden denenen webhook pencereyi uzatmasın); ileri tarih şimdiye kırpılır
+    const now = c?.now ?? Date.now(), ts = Number(girdi.ts);
+    if (Number.isFinite(ts) && ts > 0) {
+      set.push("son_kullanici_at = MAX(COALESCE(son_kullanici_at, ''), datetime(?, 'unixepoch'))");
+      deger.push(Math.floor(Math.min(ts, now) / 1000));
+    } else set.push("son_kullanici_at = datetime('now')");
+  }
   if (s.devirAc) set.push("devir = 1");
   if (s.bekleyen !== undefined) { set.push("bekleyen = ?"); deger.push(s.bekleyen); }
   if (s.lead?.ad) { set.push("ad = CASE WHEN ad IS NULL OR ad = '' THEN ? ELSE ad END"); deger.push(s.lead.ad); }
+  // 0034: son söz kimde (Cevap bekleyen filtresi); ziyaretçi yazınca çözülmüş konuşma yeniden açılır. Sütun yoksa (göç öncesi) yazılmaz.
+  // Bot "bilmiyorum" (geri) ya da kota cevabıyla kaldıysa soru cevaplanmamış sayılır: son_rol 'kullanici' (Cevap bekleyen'de görünür).
+  if ("son_rol" in konusma) {
+    const son = s.cevaplar[s.cevaplar.length - 1];
+    set.push("son_rol = ?", "durum = 'acik'");
+    deger.push(son && son.kaynak !== "geri" && son.kaynak !== "kota" ? "bot" : "kullanici");
+  }
   q.push(db.prepare(`UPDATE bot_conversations SET ${set.join(", ")} WHERE id = ?`).bind(...deger, kid));
   const res = await db.batch(q);
   const id = r => { const v = r?.meta?.last_row_id; return v === undefined || v === null ? null : Number(v); };
@@ -611,13 +631,13 @@ export const BOT_PANEL_URL = { tr: "https://app.socialmediacorner.co/chatbot.htm
 const BILDIRIM_METIN = {
   tr: { lead: "Yeni iletişim talebi", devir: "Bir insanla görüşmek istiyor", tur: "Tür", leadTur: "Yeni iletişim talebi (lead)",
     devirTur: "İnsanla görüşme isteği (devir)", bot: "Bot", ad: "Ad", eposta: "E-posta", tel: "Telefon", not: "Not", kanal: "Kanal",
-    sayfa: "Sayfa", ig: "Instagram DM", web: "Web sitesi", son: "Son mesajlar", ziy: "Ziyaretçi", sis: "Sistem",
-    sisLead: "İletişim bilgisi bırakıldı", sisDevir: "Ziyaretçi bir insanla görüşmek istedi", ac: "Panelde aç",
+    sayfa: "Sayfa", ig: "Instagram DM", web: "Web sitesi", son: "Son mesajlar", ziy: "Ziyaretçi", ekip: "Ekip", sis: "Sistem",
+    sisLead: "İletişim bilgisi bırakıldı", sisDevir: "Ziyaretçi bir insanla görüşmek istedi", sisDevraldi: "Ekip konuşmayı devraldı", ac: "Panelde aç",
     alt: "Bu e-postayı chatbot ayarlarındaki “Bildirim e-postası” alanını boşaltarak kapatabilirsiniz.", yok: "(yok)" },
   en: { lead: "New contact request", devir: "Wants to talk to a human", tur: "Type", leadTur: "New contact request (lead)",
     devirTur: "Human handoff request", bot: "Bot", ad: "Name", eposta: "Email", tel: "Phone", not: "Note", kanal: "Channel",
-    sayfa: "Page", ig: "Instagram DM", web: "Website", son: "Recent messages", ziy: "Visitor", sis: "System",
-    sisLead: "Contact details left", sisDevir: "Visitor asked for a human", ac: "Open in panel",
+    sayfa: "Page", ig: "Instagram DM", web: "Website", son: "Recent messages", ziy: "Visitor", ekip: "Team", sis: "System",
+    sisLead: "Contact details left", sisDevir: "Visitor asked for a human", sisDevraldi: "The team took over the conversation", ac: "Open in panel",
     alt: "You can turn these emails off by clearing the “Notification email” field in the chatbot settings.", yok: "(none)" },
 };
 const escH = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
@@ -642,8 +662,8 @@ async function botBildirim(c, bot, konusma, tur, ek, mail) {
   const dil = bot.dil === "en" ? "en" : "tr", T = BILDIRIM_METIN[dil];
   const { results } = await env.DB.prepare("SELECT rol, metin FROM bot_messages WHERE konusma_id = ? ORDER BY id DESC LIMIT 10").bind(konusma.id).all();
   const mesajlar = (results || []).reverse().map(m => {
-    if (m.rol === "sistem") return [T.sis, m.metin === "lead_alindi" ? T.sisLead : m.metin === "devir_acildi" ? T.sisDevir : String(m.metin || "")];
-    return [m.rol === "bot" ? T.bot : T.ziy, String(m.metin || "").slice(0, 500)];
+    if (m.rol === "sistem") return [T.sis, m.metin === "lead_alindi" ? T.sisLead : m.metin === "devir_acildi" ? T.sisDevir : m.metin === "devralindi" ? T.sisDevraldi : String(m.metin || "")];
+    return [m.rol === "bot" ? T.bot : m.rol === "insan" ? T.ekip : T.ziy, String(m.metin || "").slice(0, 500)];
   });
   const l = ek.lead || {};
   const ad = l.ad || konusma.ad || "", botAd = String(bot.ad || "Chatbot");
@@ -743,13 +763,33 @@ async function botTest(req, env, origin, h, id, now, io = {}) {
 }
 
 // ---------- konuşmalar ----------
-const KONUSMA_SEC = `SELECT c.id, c.kanal, c.ad, c.dil, c.devir, c.okunmadi, c.mesaj_sayisi, c.son_mesaj, c.created_at, c.updated_at,
-  EXISTS (SELECT 1 FROM bot_leads l WHERE l.konusma_id = c.id) AS lead FROM bot_conversations c`;
-export const konusmaOzet = r => ({
-  id: Number(r.id), kanal: r.kanal, ad: r.ad || null, dil: r.dil, devir: Number(r.devir) === 1, okunmadi: Number(r.okunmadi) || 0,
-  mesaj_sayisi: Number(r.mesaj_sayisi) || 0, son_mesaj: r.son_mesaj || "", created_at: r.created_at, updated_at: r.updated_at,
-  lead: !!Number(r.lead),
-});
+// c.* : 0034 (durum, son_rol) uygulanmadan önce de çalışır; eksik sütun konusmaOzet'te varsayılana düşer.
+const KONUSMA_SEC = `SELECT c.*, EXISTS (SELECT 1 FROM bot_leads l WHERE l.konusma_id = c.id) AS lead FROM bot_conversations c`;
+// "Cevap bekleyen" (0034): açık konuşmada son söz ziyaretçideyse ya da devir açıkken ekip henüz yazmadıysa.
+const BEKLEYEN_SQL = "c.durum = 'acik' AND (c.son_rol = 'kullanici' OR (c.devir = 1 AND (c.son_rol IS NULL OR c.son_rol != 'insan')))";
+// SQLite datetime('now') "YYYY-MM-DD HH:MM:SS" (UTC) → ms; okunamazsa null
+const sqlMs = v => { const t = typeof v === "string" && v ? Date.parse(v.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? "" : "Z")) : NaN; return Number.isFinite(t) ? t : null; };
+// IG 24 saat penceresi (Meta mesajlaşma kuralı): son ziyaretçi mesajının OLAY zamanından (webhook timestamp) itibaren; hiç mesaj
+// yoksa kapalı. Panel 5 dk erken kapatır (saat farkı + gönderim süresi: Meta'nın sınırına takılıp ig_10 almasın).
+export const IG_PAY_MS = 5 * 60e3;
+export function igPencere(r, now = Date.now()) {
+  const t = sqlMs(r?.son_kullanici_at);
+  if (t === null) return { acik: false, bitis: null };
+  const bitis = t + IG_PENCERE_MS - IG_PAY_MS;
+  return { acik: now < bitis, bitis };
+}
+export const konusmaOzet = (r, now = Date.now()) => {
+  const devir = Number(r.devir) === 1, durum = r.durum === "cozuldu" ? "cozuldu" : "acik";
+  const son_rol = ["kullanici", "bot", "insan"].includes(r.son_rol) ? r.son_rol : null;
+  const igp = r.kanal === "ig" ? igPencere(r, now) : null;
+  return {
+    id: Number(r.id), kanal: r.kanal, ad: r.ad || null, dil: r.dil, devir, okunmadi: Number(r.okunmadi) || 0,
+    mesaj_sayisi: Number(r.mesaj_sayisi) || 0, son_mesaj: r.son_mesaj || "", created_at: r.created_at, updated_at: r.updated_at,
+    lead: !!Number(r.lead), durum, son_rol,
+    bekleyen: durum === "acik" && (son_rol === "kullanici" || (devir && son_rol !== "insan")),
+    ig_pencere: igp ? igp.acik : null, ig_pencere_bitis: igp?.bitis ? new Date(igp.bitis).toISOString() : null,
+  };
+};
 export const mesajCikti = r => ({
   id: Number(r.id), rol: r.rol, metin: r.metin, kaynak: r.kaynak ?? null, niyet: r.niyet ?? null,
   puan: r.puan === null || r.puan === undefined ? null : Number(r.puan), butonlar: jsonDizi(r.butonlar), hata: r.hata ?? null,
@@ -760,22 +800,32 @@ export const leadCikti = r => ({
   durum: r.durum, konusma_id: r.konusma_id === null || r.konusma_id === undefined ? null : Number(r.konusma_id), created_at: r.created_at,
 });
 
-async function botKonusmalar(env, origin, h, id, url) {
+// filtre: devir | okunmadi (panel "okunmamis" da gönderir: eş anlamlı) | bekleyen | cozuldu (0034). bekleyen=1 diğer filtrelerle
+// birleşir (ör. kanal=web&bekleyen=1). 0034 öncesi bekleyen/cozuldu → no such column → 503 not_ready.
+async function botKonusmalar(env, origin, h, id, url, now = Date.now()) {
   const kanal = secim(url, "kanal", ["web", "ig"]); if (kanal.hata) return gecersiz(origin, "kanal");
-  const filtre = secim(url, "filtre", ["devir", "okunmadi"]); if (filtre.hata) return gecersiz(origin, "filtre");
+  const filtre = secim(url, "filtre", ["devir", "okunmadi", "okunmamis", "bekleyen", "cozuldu"]); if (filtre.hata) return gecersiz(origin, "filtre");
+  const bek = secim(url, "bekleyen", ["1", "0"]); if (bek.hata) return gecersiz(origin, "bekleyen");
   const ofset = botOfset(url); if (ofset === null) return gecersiz(origin, "ofset");
   if (!(await botSahip(env, h, id))) return bulunamadi(origin);
   const w = ["c.bot_id = ?"], a = [id];
   if (kanal.v) { w.push("c.kanal = ?"); a.push(kanal.v); }
   if (filtre.v === "devir") w.push("c.devir = 1");
-  if (filtre.v === "okunmadi") w.push("c.okunmadi > 0");
-  const { results = [] } = await env.DB.prepare(`${KONUSMA_SEC} WHERE ${w.join(" AND ")} ORDER BY c.updated_at DESC, c.id DESC LIMIT 51 OFFSET ?`)
-    .bind(...a, ofset).all();
+  if (filtre.v === "okunmadi" || filtre.v === "okunmamis") w.push("c.okunmadi > 0");
+  if (filtre.v === "bekleyen" || bek.v === "1") w.push(`(${BEKLEYEN_SQL})`);
+  if (filtre.v === "cozuldu") w.push("c.durum = 'cozuldu'");
+  // ilk sayfada bot geneli "Cevap bekleyen" sayısı da döner (panel rozeti listeden tahmin yerine bunu kullanır; tek indeksli COUNT).
+  // 0034 öncesi bu sorgu düşer → ozet yok, liste yine çalışır.
+  const [{ results = [] }, bekleyen] = await Promise.all([
+    env.DB.prepare(`${KONUSMA_SEC} WHERE ${w.join(" AND ")} ORDER BY c.updated_at DESC, c.id DESC LIMIT 51 OFFSET ?`).bind(...a, ofset).all(),
+    ofset === 0 ? env.DB.prepare(`SELECT COUNT(*) AS n FROM bot_conversations c WHERE c.bot_id = ? AND (${BEKLEYEN_SQL})`).bind(id).first()
+      .then(r => Number(r?.n) || 0, e => { if (notReadyErr(e)) return null; throw e; }) : null,
+  ]);
   const devam = results.length > 50 && ofset + 50 <= OFSET_MAX ? ofset + 50 : null;
-  return botOk(origin, { konusmalar: results.slice(0, 50).map(konusmaOzet), devam });
+  return botOk(origin, { konusmalar: results.slice(0, 50).map(r => konusmaOzet(r, now)), devam, ...(bekleyen === null ? {} : { ozet: { bekleyen } }) });
 }
 
-async function botKonusma(env, origin, h, id, kid) {
+async function botKonusma(env, origin, h, id, kid, now = Date.now()) {
   if (!(await botSahip(env, h, id))) return bulunamadi(origin);
   const r = await env.DB.prepare(`${KONUSMA_SEC} WHERE c.id = ? AND c.bot_id = ?`).bind(kid, id).first();
   if (!r) return bulunamadi(origin);
@@ -786,11 +836,11 @@ async function botKonusma(env, origin, h, id, kid) {
   ]);
   const lead = l?.results?.[0];
   return botOk(origin, {
-    konusma: { ...konusmaOzet(r), okunmadi: 0 }, mesajlar: (m?.results || []).map(mesajCikti), lead: lead ? leadCikti(lead) : null,
+    konusma: { ...konusmaOzet(r, now), okunmadi: 0 }, mesajlar: (m?.results || []).map(mesajCikti), lead: lead ? leadCikti(lead) : null,
   });
 }
 
-async function botDevir(req, env, origin, h, id, kid) {
+async function botDevir(req, env, origin, h, id, kid, now = Date.now()) {
   const { g, res } = await botReadBody(req, BOT_BODY_MAX.kucuk, origin);
   if (res) return res;
   if (typeof g.devir !== "boolean") return gecersiz(origin, "devir");
@@ -806,7 +856,90 @@ async function botDevir(req, env, origin, h, id, kid) {
     ]);
   }
   const s = await env.DB.prepare(`${KONUSMA_SEC} WHERE c.id = ? AND c.bot_id = ?`).bind(kid, id).first();
-  return botOk(origin, { konusma: konusmaOzet(s) });
+  return botOk(origin, { konusma: konusmaOzet(s, now) });
+}
+
+// ---------- gelen kutusu: insan cevabı + durum (0034) ----------
+// POST /gen/bot/:id/konusma/:kid/cevap {metin} — sahibin konuşmaya yazdığı ekip mesajı (rol 'insan').
+// Sahiplik: konuşma → bot (bot_id) → kullanıcı (botSahip). Cevap devri açar (bot susar, cevapla adım 1); "Bota geri bırak" =
+// /devir {devir:false}. Devir KENDİLİĞİNDEN kapanmaz: mevcut devir davranışıyla aynı; ziyaretçi ekiple yazışırken botun araya
+// girmesi kafa karıştırır; takip "Cevap bekleyen" filtresi + devir e-postasıyla yapılır.
+// Web: mesaj kaydedilir, widget /bot/w/:key/yeni yoklamasıyla görür. IG: yalnız Meta'nın 24 saat penceresinde Send API ile;
+// pencere dışı → 409 ig_pencere (kayıt yok); token yok/çözülemedi → 409 ig_token (kayıt yok); diğer gönderim hatası mesajın
+// hata alanında saklanır (panel uyarı gösterir; konuşma durumu değişmez). Bot ya da kanal kapalı / plan dışı → 409 kanal_kapali.
+export const INSAN_METIN_MAX = 1000;
+async function botKonusmaCevap(req, env, origin, h, id, kid, now, io = {}) {
+  const { g, res } = await botReadBody(req, BOT_BODY_MAX.kucuk, origin);
+  if (res) return res;
+  if (typeof g.metin !== "string") return gecersiz(origin, "metin", g.metin === undefined || g.metin === null ? "bos" : "gecersiz");
+  const metin = temiz(g.metin).trim();
+  if (!metin) return gecersiz(origin, "metin", "bos");
+  if (metin.length > INSAN_METIN_MAX) return gecersiz(origin, "metin", "uzun");
+  const bot = await botSahip(env, h, id);
+  if (!bot) return bulunamadi(origin);
+  const k = await env.DB.prepare("SELECT * FROM bot_conversations WHERE id = ? AND bot_id = ?").bind(kid, id).first();
+  if (!k) return bulunamadi(origin);
+  if (h.limits.deneme_bitti) return botFail(origin, 403, "deneme_bitti");
+  if (!("son_rol" in k)) return botFail(origin, 503, "not_ready");
+  // bot/kanal kapalı ya da plan dışıysa cevap ziyaretçiye ulaşmaz (widget /yeni 409 kapali; IG webhook botu bulmaz): kayıt yok
+  const ig = k.kanal === "ig";
+  if (!Number(bot.aktif) || !Number(ig ? bot.ig_aktif : bot.web_aktif) || (await botPlanDisi(env, h.user, h.limits, id)))
+    return botFail(origin, 409, "kanal_kapali");
+  if (ig && !igPencere(k, now).acik) return botFail(origin, 409, "ig_pencere");
+  // IG token hız kotasından ÖNCE çözülür: bağlantı kopukken denemeler dakikalık hakkı yemez
+  let igTok = null;
+  if (ig && !(igTok = await igInsanToken(env, bot))) return botFail(origin, 409, "ig_token");
+  // hız: bic (hesap başına dakikalık)
+  const day = genDay(now), dk = new Date(now + 3 * 3600e3).toISOString().slice(11, 16);
+  const hk = await keyOf(env, day, "bic", `${h.user.id}|${dk}`);
+  const hz = await reserve(env.DB, day, [{ name: "bic", kind: "ic", key: hk, inc: 1, max: BOT_HIZ.INSAN_DAKIKA }]);
+  if (!hz.ok) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: 60 });
+  let hata = null;
+  if (ig) {
+    hata = await igInsanGonder(env, bot, k.dis_id, metin, io, igTok);
+    // Graph 190 (token süresi dolmuş/iptal) = bağlantı geçersiz: kayıt yok, panel yeniden bağla der
+    if (hata === "ig_token" || hata === "token") return botFail(origin, 409, "ig_token");
+  }
+  const db = env.DB;
+  const q = [];
+  let ix;
+  if (hata) {
+    // iletilemedi (ör. ig_10 pencere, ig_551, ağ): mesaj hata koduyla saklanır (panel uyarı gösterir) ama konuşma "ekip cevapladı"
+    // sayılmaz: devir/son_rol/durum/son_mesaj değişmez, sistem satırı yok; ziyaretçi hâlâ cevap bekler
+    ix = q.push(db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, hata) VALUES (?, ?, 'insan', ?, ?) RETURNING *")
+      .bind(kid, id, metin, hata)) - 1;
+    q.push(db.prepare(`UPDATE bot_conversations SET okunmadi = 0, mesaj_sayisi = mesaj_sayisi + 1, updated_at = datetime('now')
+      WHERE id = ? AND bot_id = ?`).bind(kid, id));
+  } else {
+    // ekip devraldı: 'devralindi' (ziyaretçinin "insanla konuş" isteği olan devir_acildi'den ayrı; devir istatistiğine sayılmaz)
+    if (Number(k.devir) !== 1)
+      q.push(db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, kaynak) VALUES (?, ?, 'sistem', 'devralindi', 'devralindi')").bind(kid, id));
+    ix = q.push(db.prepare("INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, hata) VALUES (?, ?, 'insan', ?, NULL) RETURNING *")
+      .bind(kid, id, metin)) - 1;
+    q.push(db.prepare(`UPDATE bot_conversations SET devir = 1, son_rol = 'insan', durum = 'acik', okunmadi = 0,
+      mesaj_sayisi = mesaj_sayisi + 1, son_mesaj = ?, updated_at = datetime('now') WHERE id = ? AND bot_id = ?`).bind(metin.slice(0, 120), kid, id));
+  }
+  q.push(db.prepare(`${KONUSMA_SEC} WHERE c.id = ? AND c.bot_id = ?`).bind(kid, id));
+  const sonuc = await db.batch(q);
+  return botOk(origin, { mesaj: mesajCikti(sonuc[ix].results[0]), konusma: konusmaOzet(sonuc[q.length - 1].results[0], now) });
+}
+
+// POST /gen/bot/:id/konusma/:kid/durum {durum?: "acik"|"cozuldu", okundu?: boolean} — en az biri.
+async function botKonusmaDurum(req, env, origin, h, id, kid, now) {
+  const { g, res } = await botReadBody(req, BOT_BODY_MAX.kucuk, origin);
+  if (res) return res;
+  const durumVar = g.durum !== undefined && g.durum !== null, okVar = g.okundu !== undefined && g.okundu !== null;
+  if (!durumVar && !okVar) return gecersiz(origin, "durum", "bos");
+  if (durumVar && !["acik", "cozuldu"].includes(g.durum)) return gecersiz(origin, "durum");
+  if (okVar && typeof g.okundu !== "boolean") return gecersiz(origin, "okundu");
+  if (!(await botSahip(env, h, id))) return bulunamadi(origin);
+  const set = [], a = [];
+  if (durumVar) { set.push("durum = ?"); a.push(g.durum); }
+  if (okVar) set.push(g.okundu ? "okunmadi = 0" : "okunmadi = MAX(1, okunmadi)");
+  const r = await env.DB.prepare(`UPDATE bot_conversations SET ${set.join(", ")} WHERE id = ? AND bot_id = ?`).bind(...a, kid, id).run();
+  if (!Number(r?.meta?.changes)) return bulunamadi(origin);
+  const s = await env.DB.prepare(`${KONUSMA_SEC} WHERE c.id = ? AND c.bot_id = ?`).bind(kid, id).first();
+  return botOk(origin, { konusma: konusmaOzet(s, now) });
 }
 
 async function botKonusmaSil(req, env, origin, h, id, kid) {
@@ -977,6 +1110,9 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
   if (!WK_RE.test(key)) return onIstek ? botFail(null, 404, "bulunamadi") : wHata(404, "bulunamadi");
   if (!(env.BOT_ENABLED === "1" && env.DB && env.GEN_SALT && env.ACCOUNTS_ENABLED === "1")) return onIstek ? botFail(null, 503, "not_ready") : wHata(503, "not_ready");
   const ham = req.headers.get("origin");
+  const ip = io.ip ?? (req.headers.get("cf-connecting-ip") || "");
+  // /yeni yoklaması: IP öneki sınırı D1'e gitmeden (rastgele oturumla oturum sınırını dolaşıp okuma yükü bindirmek kapanır)
+  if (uc === "yeni" && req.method === "POST" && wYeniIpHiz(ip, io.now ?? Date.now())) return wHata(429, "hiz");
   let origin = null;
   try {
     const bot = await env.DB.prepare(W_BOT_SEC).bind(key).first();
@@ -987,7 +1123,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     const m = req.method;
     if (m === "OPTIONS") return new Response(null, { status: 204, headers: { ...W_HDR(origin),
       "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "600" } });
-    const yer = { config: "GET", mesaj: "POST", lead: "POST" }[uc];
+    const yer = { config: "GET", mesaj: "POST", lead: "POST", yeni: "POST" }[uc];
     if (!yer) return botFail(origin, 404, "bulunamadi");
     if (m !== yer) return botFail(origin, 405, "method");
     const now = io.now ?? Date.now();
@@ -1004,8 +1140,8 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     if (kapali) return botFail(origin, 409, "kapali");
     const { g, res } = await botReadBody(req, BOT_BODY_MAX.widget, origin);
     if (res) return res;
-    const ip = io.ip ?? (req.headers.get("cf-connecting-ip") || "");
     const oturum0 = typeof g.oturum === "string" && OTURUM_RE.test(g.oturum) ? g.oturum : null;
+    if (uc === "yeni") return await botWYeni(env, origin, bot, g, oturum0, now);
     const c = { env, user, limits, now, io, ctx, kaynak: origin }; // kaynak: izinli Origin (bildirim e-postasında "Sayfa")
     return uc === "mesaj" ? await botWMesaj(env, origin, bot, c, g, ip, oturum0) : await botWLead(env, origin, bot, c, g, ip, oturum0);
   } catch (e) {
@@ -1046,6 +1182,39 @@ async function botWMesaj(env, origin, bot, c, g, ip, oturum0) {
   return botOk(origin, { oturum: konusma.dis_id, cevaplar: s.cevaplar, devir: s.devir, lead_iste: s.lead_iste });
 }
 
+// Ziyaretçi yoklaması (sohbet.js pencere açık + sekme görünürken 5→30 sn): oturuma ait yalnız 'insan' (ekip) mesajları, son_id'den sonrası.
+// Ucuz tutulur (ücretsiz plan 10 ms CPU): D1'e yazma yok, tek SELECT; hız sınırı isolate içi Map: önce IP öneki başına dakikada
+// W_YENI_IP_DAKIKA (D1'den önce, botWidgetRoute), sonra oturum başına dakikada W_YENI_DAKIKA (yalnız var olan oturum sayılır).
+// Map'ler 5000 anahtarı aşınca toptan temizlenir (O(1); dakika anahtarın parçası, eski dakikalar zaten geçersiz).
+// Oturum kimliği s_… 22 rastgele karakter: yalnız sahibi bilir; yabancı/eskimiş oturum → 404 (widget yalnız yoklamayı durdurur; eski worker canlıyken de oturum silinmez).
+const W_YENI_SAY = new Map(), W_YENI_IP = new Map(), W_MAP_MAX = 5000;
+export const _wYeniSifirla = () => { W_YENI_SAY.clear(); W_YENI_IP.clear(); }; // yalnız test
+function wSay(map, k) {
+  if (map.size >= W_MAP_MAX && !map.has(k)) map.clear();
+  const n = (map.get(k) || 0) + 1;
+  map.set(k, n);
+  return n;
+}
+function wYeniIpHiz(ip, now) {
+  const dk = Math.floor(now / 60000), p48 = ip48(ip);
+  if (wSay(W_YENI_IP, dk + "|" + ipPrefix(ip)) > BOT_HIZ.W_YENI_IP_DAKIKA) return true;
+  return p48 ? wSay(W_YENI_IP, dk + "|" + p48) > BOT_HIZ.W_YENI_IP_DAKIKA * BOT_HIZ48.KAT : false;
+}
+async function botWYeni(env, origin, bot, g, oturum0, now) {
+  if (!oturum0) return bulunamadi(origin);
+  const son = g.son_id === undefined || g.son_id === null ? 0 : g.son_id;
+  if (!Number.isSafeInteger(son) || son < 0) return gecersiz(origin, "son_id");
+  const sk = Math.floor(now / 60000) + "|" + bot.id + "|" + oturum0;
+  if ((W_YENI_SAY.get(sk) || 0) >= BOT_HIZ.W_YENI_DAKIKA) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: 60 });
+  const { results } = await env.DB.prepare(`SELECT c.devir, m.id, m.metin, m.created_at FROM bot_conversations c
+    LEFT JOIN bot_messages m ON m.konusma_id = c.id AND m.id > ? AND m.rol = 'insan'
+    WHERE c.bot_id = ? AND c.kanal = 'web' AND c.dis_id = ? ORDER BY m.id LIMIT 20`).bind(son, bot.id, oturum0).all();
+  if (!results.length) return bulunamadi(origin);
+  wSay(W_YENI_SAY, sk); // yalnız var olan oturum sayılır: rastgele oturumlar Map'i doldurmaz
+  return botOk(origin, { devir: Number(results[0].devir) === 1,
+    mesajlar: results.filter(r => r.id != null).map(r => ({ id: r.id, metin: r.metin, created_at: r.created_at })) });
+}
+
 async function botWLead(env, origin, bot, c, g, ip, oturum0) {
   if (g.onay !== true) return gecersiz(origin, "onay", "bos");
   const v = botLead(g);
@@ -1071,7 +1240,9 @@ async function botWLead(env, origin, bot, c, g, ip, oturum0) {
       .bind(bot.id, konusma.id, d.ad || "", d.eposta || "", d.telefon || "", d.notu || ""),
     env.DB.prepare(ins).bind(konusma.id, bot.id, "sistem", "lead_alindi", "lead_alindi"),
     env.DB.prepare(ins).bind(konusma.id, bot.id, "bot", cevap.metin, "lead"),
-    env.DB.prepare(`UPDATE bot_conversations SET mesaj_sayisi = mesaj_sayisi + 1, son_mesaj = ?, updated_at = datetime('now'),
+    // 0034: konuşma yeniden açılır; son mesaj botun teşekkürü (bot), ama ekip devraldıysa ziyaretçi ekipten cevap bekler
+    env.DB.prepare(`UPDATE bot_conversations SET mesaj_sayisi = mesaj_sayisi + 1, son_mesaj = ?, updated_at = datetime('now'),${"son_rol" in konusma
+      ? " durum = 'acik', son_rol = CASE WHEN devir = 1 THEN 'kullanici' ELSE 'bot' END," : ""}
       okunmadi = okunmadi + 1, ad = CASE WHEN (ad IS NULL OR ad = '') AND ? != '' THEN ? ELSE ad END WHERE id = ?`)
       .bind(cevap.metin.slice(0, 120), d.ad || "", d.ad || "", konusma.id),
   ]);

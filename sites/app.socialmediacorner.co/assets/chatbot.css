@@ -367,6 +367,25 @@ button.cb-mesaj-hata{display:inline-grid;place-items:center;min-width:24px;min-h
 button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .cb-sistem{justify-self:center;padding:var(--s0) var(--s2);border-radius:var(--ck-r-full);background:var(--yuzey-2);color:var(--ink3);font:var(--cb-fi);text-align:center}
 .cb-lead-kutu{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md)}
+/* Gelen kutusu (0034): Cevap bekleyen aç/kapa, ekip cevabı balonu, cevap formu */
+.cb-filtre-sira{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3)}
+.cb-bekleyen-d{gap:var(--s1b)}
+.cb-bekleyen-d[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft);color:var(--ink)}
+.cb-bekleyen-d .rozet-sayi{font-variant-numeric:tabular-nums}
+.cb-detay-ic,.cb-cevap-kap,.cb-detay-lead{display:grid;gap:var(--s3);min-width:0}
+.cb-cevap-kap:empty,.cb-detay-lead:empty{display:none}
+.cb-detay-rozet{margin:0}
+.cb-thread{max-height:min(60vh,36rem);overflow-y:auto;overscroll-behavior:contain}
+.cb-thread:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.cb-balon-insan{justify-self:start;border-bottom-left-radius:var(--ck-r-sm);background:var(--accent-soft);color:var(--ink);box-shadow:0 0 0 1px var(--edge)}
+.cb-cevap{display:grid;gap:var(--s1b);padding-top:var(--s3);border-top:1px solid var(--line)}
+.cb-cevap-g{width:100%;min-height:calc(var(--kontrol) * 2);resize:vertical}
+.cb-cevap-g:disabled{background:var(--disabled-alan);cursor:not-allowed}
+.cb-cevap .alan-hata:empty{display:none}
+.cb-cevap-uyari{margin:0}
+.cb-cevap-alt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
+@media (max-width:560px){.cb-cevap-alt{flex-direction:column-reverse;align-items:stretch}.cb-cevap-b{width:100%;justify-content:center}.cb-filtre-sira{align-items:stretch}.cb-filtre-sira>.cb-bekleyen-d{justify-content:center}}
+@media (forced-colors:active){.cb-balon-insan{border:1px solid CanvasText}.cb-bekleyen-d[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}}
 .cb-lead-kutu dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s1) var(--s4);margin:0}
 .cb-lead-kutu dt{color:var(--ink3);font:var(--cb-fi)}
 .cb-lead-kutu dd{margin:0;color:var(--ink);font:var(--cb-fk);overflow-wrap:anywhere}
