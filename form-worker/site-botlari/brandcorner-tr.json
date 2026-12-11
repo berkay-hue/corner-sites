@@ -101,9 +101,9 @@
     {
       "k": "iade",
       "ad": "İade",
-      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Çift ödeme alındı", "iade politikasi", "Yıllık planda iade var mı?"],
-      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cift odeme", "çift ödeme", "mukerrer", "mükerrer"],
-      "cevap": "İptal edilen yıllık planlarda kullanılmayan kısım oranlı olarak, mükerrer çekimler ise tamamen iade edilir. İade onaydan sonra 14 gün içinde iyzico üzerinden aynı karta başlatılır.",
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Çift ödeme alındı", "iade politikasi", "Yıllık planda iade var mı?", "Cayma hakkım var mı?"],
+      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cift odeme", "çift ödeme", "mukerrer", "mükerrer", "cayma"],
+      "cevap": "Tüketici iseniz ödeme onayından itibaren 14 gün içinde cayma hakkınız vardır; ancak plan ödemeyle birlikte anında etkinleştiği için, satın alırken hizmetin hemen başlamasını onayladıysanız bu hak kullanılamaz. İptal edilen yıllık planlarda kullanılmayan kısım oranlı olarak, mükerrer çekimler ise tamamen iade edilir. İade onaydan sonra 14 gün içinde iyzico üzerinden aynı karta başlatılır.",
       "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://www.brandcorner.co/iade-politikasi" }]
     },
     {
