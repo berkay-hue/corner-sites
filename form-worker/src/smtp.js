@@ -75,19 +75,24 @@ const CF_HATA = {
 
 async function cfSend(env, m) {
   try {
-    return await env.EMAIL.send({ to: m.to, from: { email: m.from.email, name: m.from.name }, subject: m.subject, text: m.text, html: m.html });
+    return await env.EMAIL.send({ to: m.to, from: { email: m.from.email, name: m.from.name }, subject: m.subject, text: m.text, html: m.html,
+      ...(okReplyTo(m) ? { replyTo: m.replyTo } : {}) });
   } catch (e) {
     const code = e?.code || (e instanceof TypeError ? "TypeError" : "hata");
     throw new Error(`cf e-posta ${code}${CF_HATA[code] ? ` (${CF_HATA[code]})` : ""}: ${String(e?.message || e).slice(0, 160)}`);
   }
 }
 
-// m: { to, from: { email, name }, subject, text, html }
+// İsteğe bağlı Reply-To (chatbot bildirimi: ziyaretçinin adresi); başlık enjeksiyonu taşıyabilecek değer sessizce atlanır
+const okReplyTo = m => typeof m.replyTo === "string" && m.replyTo.includes("@") && !/[\s<>,;"]/.test(m.replyTo);
+
+// m: { to, from: { email, name }, subject, text, html, replyTo? }
 function mime(m) {
   const boundary = "b" + crypto.randomUUID().replace(/-/g, "");
   return [
     `From: ${word(m.from.name)} <${m.from.email}>`,
     `To: <${m.to}>`,
+    ...(okReplyTo(m) ? [`Reply-To: <${m.replyTo}>`] : []),
     `Subject: ${word(m.subject)}`,
     `Date: ${new Date().toUTCString()}`,
     `Message-ID: <${crypto.randomUUID()}@${m.from.email.split("@")[1]}>`,

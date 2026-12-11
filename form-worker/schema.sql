@@ -379,6 +379,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0026_publish_media_type.sql yayın kuyruğunda video (IG Reels): publish_jobs.media_type (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0027_publish_tiktok.sql yayın kuyruğunda TikTok: platform CHECK'ine 'tiktok' + publish_jobs.platform_opts (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0028_social_site.sql  social_accounts.site + tekil indeks (platform, external_id, site): aynı sosyal hesap farklı sitelerde (Brand Corner + Social Media Corner) aynı anda bağlı kalır, aynı sitede tek kullanıcı (deploy'dan ÖNCE uygulanmalı)
+--   0032_chatbot_bildirim.sql chatbot e-posta bildirimi: chatbots.bildirim_eposta (yalnız migrations/ altında; uygulanmadan alan gizli, bildirim gitmez)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

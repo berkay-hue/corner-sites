@@ -150,7 +150,7 @@ export async function botIgWebhook(req, env, ctx, io = {}) {
   if (!(env.BOT_ENABLED === "1" && env.BOT_IG_ENABLED === "1" && env.DB)) return tamam;
   let govde;
   try { govde = JSON.parse(new TextDecoder().decode(buf)); } catch { return tamam; }
-  const p = igIsle(env, govde, io).catch(e => console.log(`bot ig isle ${String(e?.message || e).slice(0, 120)}`));
+  const p = igIsle(env, govde, io, ctx).catch(e => console.log(`bot ig isle ${String(e?.message || e).slice(0, 120)}`));
   if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
   return tamam;
 }
@@ -168,14 +168,15 @@ const KONUSMA_IG = `INSERT INTO bot_conversations (bot_id, kanal, dis_id, dil) V
 const tekrarMi = e => /UNIQUE/i.test(String(e?.message || e)) && /dis_mid|bot_msg_mid/i.test(String(e?.message || e));
 
 // Olay gövdesini işler (ctx.waitUntil içinde). Dönen özet yalnız test içindir.
-export async function igIsle(env, govde, io = {}) {
+// ctx: bildirim e-postası (botBildirimPlanla) yanıt gönderimini bekletmesin diye ayrı waitUntil'e verilir.
+export async function igIsle(env, govde, io = {}, ctx = null) {
   const { olaylar, fazla } = igOlaylar(govde);
   if (fazla) console.log(`bot ig fazla ${fazla}`);
   const ozet = [];
   const botlar = new Map();
   for (const { entryId, ev } of olaylar) {
     let r;
-    try { r = await igOlay(env, entryId, ev, io, botlar); }
+    try { r = await igOlay(env, entryId, ev, io, botlar, ctx); }
     catch (e) {
       r = { durum: tekrarMi(e) ? "tekrar" : "hata" };
       if (r.durum === "hata") console.log(`bot ig olay ${String(e?.message || e).slice(0, 120)}`);
@@ -185,7 +186,7 @@ export async function igIsle(env, govde, io = {}) {
   return ozet;
 }
 
-async function igOlay(env, entryId, ev, io, botlar) {
+async function igOlay(env, entryId, ev, io, botlar, ctx) {
   const o = igGirdi(ev, entryId);
   if (!o) return { durum: "yok" };
   const now = io.now ?? Date.now();
@@ -203,7 +204,7 @@ async function igOlay(env, entryId, ev, io, botlar) {
   if (!hz.ok) return { durum: "hiz" };
   const konusma = await env.DB.prepare(KONUSMA_IG).bind(bot.id, o.sid, bot.dil === "en" ? "en" : "tr").first();
   const girdi = { ...o.girdi, dis_mid: o.mid };
-  const s = await cevapla({ env, user, limits, now, io }, bot, konusma, girdi, { kanal: "ig" });
+  const s = await cevapla({ env, user, limits, now, io, ctx }, bot, konusma, girdi, { kanal: "ig" });
   const ids = s.mesajIdler?.bot || [];
   if (!s.cevaplar.length) return { durum: "sessiz", s };
   const hatalar = new Array(s.cevaplar.length).fill(null);

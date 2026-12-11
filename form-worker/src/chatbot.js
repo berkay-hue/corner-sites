@@ -9,6 +9,7 @@ import { BOT_HIZ, botEslestir, botDil, metinAl, eylemButonlari, menuArtiEylem, t
 import { BOT_BODY_MAX, SABLON, botLimits, botDizin, botDogrula } from "./chatbot-kural.js";
 import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul } from "./chatbot-kural.js";
 import { igOnizleme } from "./oauth.js";
+import { smtpFrom, smtpReady, smtpSend } from "./smtp.js";
 import { botIgWebhook, botKanalIg } from "./chatbot-ig.js"; // §8 (döngüsel import: yalnız fonksiyon gövdelerinde kullanılır)
 
 export * from "./chatbot-kural.js";
@@ -117,6 +118,8 @@ export function botPanel(row, { liste = false, ig, ozet, planDisi = false } = {}
     ozet: ozet || { okunmamis: 0, yeni_lead: 0 },
     plan_disi: !!planDisi,
   };
+  // 0032 uygulanmadan sütun yok → alan da yok (panel bildirim kutusunu göstermez, kayıtta göndermez)
+  if (row.bildirim_eposta !== undefined) o.bildirim_eposta = row.bildirim_eposta || "";
   if (liste) o.niyet_sayisi = Array.isArray(niyetler) ? niyetler.length : 0;
   return o;
 }
@@ -191,7 +194,7 @@ async function botGetir(env, origin, h, id, now) {
 function botSetler(d, row) {
   const set = [], arg = [];
   const koy = (kol, val) => { set.push(`${kol} = ?`); arg.push(val); };
-  for (const k of ["ad", "mod", "dil", "karsilama", "geri_donus", "devir_mesaji", "bulunamazsa"]) if (d[k] !== undefined) koy(k, d[k]);
+  for (const k of ["ad", "mod", "dil", "karsilama", "geri_donus", "devir_mesaji", "bulunamazsa", "bildirim_eposta"]) if (d[k] !== undefined) koy(k, d[k]);
   if (d.aktif !== undefined) koy("aktif", d.aktif ? 1 : 0);
   if (d.menu !== undefined) koy("menu", JSON.stringify(d.menu));
   if (d.niyetler !== undefined) { koy("niyetler", JSON.stringify(d.niyetler)); koy("dizin", JSON.stringify(botDizin(d.niyetler))); }
@@ -218,6 +221,8 @@ async function botGuncelle(req, env, origin, h, id) {
   if (!v.ok) return botFail(origin, 400, "invalid", { alan: v.alan, neden: v.neden });
   const d = v.deger;
   if (Number(d.surum) !== Number(row.surum)) return botFail(origin, 409, "cakisma", { surum: Number(row.surum) });
+  // 0032 uygulanmadan gelen bildirim adresi yok sayılır (sütun yok; kaydın geri kalanı 503'e düşmesin)
+  if (d.bildirim_eposta !== undefined && row.bildirim_eposta === undefined) delete d.bildirim_eposta;
   // web.aktif:true + alanlar gövdede yok → kayıtlı alanlar boş olmamalı (botDogrula bunu bilemez)
   if (d.web?.aktif === true && d.web.alanlar === undefined && !botJsonAl(row.web_alanlar, []).length)
     return botFail(origin, 400, "invalid", { alan: "web.alanlar", neden: "bos" });
@@ -476,7 +481,7 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
   const bitir = async (cevap, ek = {}) => {
     Object.assign(s, ek);
     if (cevap) s.cevaplar.push(cevap);
-    if (!c.test && konusma) s.mesajIdler = await botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, eylem });
+    if (!c.test && konusma) s.mesajIdler = await botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, eylem, c });
     return s;
   };
   const geri = kaynak => {
@@ -563,7 +568,7 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
 }
 
 // Adım 6: tek batch. Kullanıcı mesajı + cevaplar + sistem mesajları (+ lead) + konuşma güncellemesi.
-async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, eylem }) {
+async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, eylem, c }) {
   const db = env.DB, kid = konusma.id, bid = bot.id;
   const kMetin = girdi.buton ? butonEtiket(String(girdi.buton), menu, niyetler, eylem) : String(girdi.metin || "");
   const ins = "INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, kaynak, niyet, puan, butonlar, dis_mid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -589,7 +594,88 @@ async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, e
   q.push(db.prepare(`UPDATE bot_conversations SET ${set.join(", ")} WHERE id = ?`).bind(...deger, kid));
   const res = await db.batch(q);
   const id = r => { const v = r?.meta?.last_row_id; return v === undefined || v === null ? null : Number(v); };
+  // e-posta bildirimi kayıttan SONRA (geçmişte bu mesajlar da görünsün); devir ve lead aynı adımda gelmez
+  if (s.devirAc) await botBildirimPlanla(c, bot, konusma, "devir");
+  if (s.lead) await botBildirimPlanla(c, bot, konusma, "lead", { lead: s.lead });
   return { kullanici: id(res[0]), bot: s.cevaplar.map((_, i) => id(res[botBas + i])) };
+}
+
+// ---------- e-posta bildirimi (0032 chatbots.bildirim_eposta) ----------
+// Yeni lead ya da devir ("insanla konuş") açılınca botun bildirim adresine TEK e-posta. Ziyaretçi yanıtını bekletmez: ctx varsa
+// waitUntil, yoksa (IG zaten arka planda) beklenir. Hata yutulur + loglanır. Bot başına günde BOT_HIZ.BILDIRIM_GUN deneme
+// (gen_usage "bbm"; başarısız gönderim de sayılır, bozuk posta sağlayıcısında her olay yeniden denemesin). Gönderen: smtpFrom(env)
+// ("Social Media Corner"), Reply-To: ziyaretçinin e-postası (varsa). Test sohbeti (c.test) ve konuşmasız çağrı göndermez.
+// Çift e-posta: devir tekrar edemez (devir=1 iken bot susar, adım 1); aynı konuşmada 10 dk içinde lead yeniden gönderimi yalnız
+// günceller (botWLead) → yeni e-posta yok. Devirden sonra gelen lead formu ayrı bir olaydır (iletişim bilgisini taşır) → ayrı e-posta.
+export const BOT_PANEL_URL = { tr: "https://app.socialmediacorner.co/chatbot.html", en: "https://app.socialmediacorner.co/en/chatbot.html" };
+const BILDIRIM_METIN = {
+  tr: { lead: "Yeni iletişim talebi", devir: "Bir insanla görüşmek istiyor", tur: "Tür", leadTur: "Yeni iletişim talebi (lead)",
+    devirTur: "İnsanla görüşme isteği (devir)", bot: "Bot", ad: "Ad", eposta: "E-posta", tel: "Telefon", not: "Not", kanal: "Kanal",
+    sayfa: "Sayfa", ig: "Instagram DM", web: "Web sitesi", son: "Son mesajlar", ziy: "Ziyaretçi", sis: "Sistem",
+    sisLead: "İletişim bilgisi bırakıldı", sisDevir: "Ziyaretçi bir insanla görüşmek istedi", ac: "Panelde aç",
+    alt: "Bu e-postayı chatbot ayarlarındaki “Bildirim e-postası” alanını boşaltarak kapatabilirsiniz.", yok: "(yok)" },
+  en: { lead: "New contact request", devir: "Wants to talk to a human", tur: "Type", leadTur: "New contact request (lead)",
+    devirTur: "Human handoff request", bot: "Bot", ad: "Name", eposta: "Email", tel: "Phone", not: "Note", kanal: "Channel",
+    sayfa: "Page", ig: "Instagram DM", web: "Website", son: "Recent messages", ziy: "Visitor", sis: "System",
+    sisLead: "Contact details left", sisDevir: "Visitor asked for a human", ac: "Open in panel",
+    alt: "You can turn these emails off by clearing the “Notification email” field in the chatbot settings.", yok: "(none)" },
+};
+const escH = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const REPLY_RE = /^[^\s@<>",;:()\[\]\\]{1,64}@[^\s@<>",;:()\[\]\\]{1,189}\.[A-Za-z]{2,24}$/;
+
+// c = cevapla/widget bağlamı {env, now, io, ctx?, test?, kaynak?}; tur "lead" | "devir"; ek = { lead?: {ad,eposta,telefon,notu} }
+export function botBildirimPlanla(c, bot, konusma, tur, ek = {}) {
+  if (c.test || !konusma || typeof bot.bildirim_eposta !== "string" || !bot.bildirim_eposta.trim()) return;
+  const mail = c.io?.mail || (smtpReady(c.env) ? smtpSend : null);
+  if (!mail) return;
+  const p = botBildirim(c, bot, konusma, tur, ek, mail).catch(e => console.log(`bot bildirim ${bot.id} ${String(e?.message || e).slice(0, 160)}`));
+  if (c.ctx?.waitUntil) c.ctx.waitUntil(p);
+  else return p;
+}
+
+async function botBildirim(c, bot, konusma, tur, ek, mail) {
+  const env = c.env, now = c.now ?? Date.now(), day = genDay(now);
+  const it = [{ name: "bm", kind: "bm", key: await keyOf(env, day, "bbm", String(bot.id)), inc: 1, max: BOT_HIZ.BILDIRIM_GUN }];
+  if (bot.user_id != null) it.push({ name: "bmu", kind: "bm", key: await keyOf(env, day, "bbmu", String(bot.user_id)), inc: 1, max: BOT_HIZ.BILDIRIM_KULLANICI_GUN });
+  const r = await reserve(env.DB, day, it);
+  if (!r.ok) { console.log(`bot bildirim sinir ${bot.id}`); return { durum: "sinir" }; }
+  const dil = bot.dil === "en" ? "en" : "tr", T = BILDIRIM_METIN[dil];
+  const { results } = await env.DB.prepare("SELECT rol, metin FROM bot_messages WHERE konusma_id = ? ORDER BY id DESC LIMIT 10").bind(konusma.id).all();
+  const mesajlar = (results || []).reverse().map(m => {
+    if (m.rol === "sistem") return [T.sis, m.metin === "lead_alindi" ? T.sisLead : m.metin === "devir_acildi" ? T.sisDevir : String(m.metin || "")];
+    return [m.rol === "bot" ? T.bot : T.ziy, String(m.metin || "").slice(0, 500)];
+  });
+  const l = ek.lead || {};
+  const ad = l.ad || konusma.ad || "", botAd = String(bot.ad || "Chatbot");
+  const satirlar = [[T.bot, botAd], [T.tur, tur === "lead" ? T.leadTur : T.devirTur],
+    [T.kanal, konusma.kanal === "ig" ? T.ig : T.web]];
+  if (c.kaynak) satirlar.push([T.sayfa, c.kaynak]);
+  if (ad) satirlar.push([T.ad, ad]);
+  if (l.eposta) satirlar.push([T.eposta, l.eposta]);
+  if (l.telefon) satirlar.push([T.tel, l.telefon]);
+  if (l.notu) satirlar.push([T.not, l.notu]);
+  const panel = BOT_PANEL_URL[dil];
+  const text = [...satirlar.map(([k, v]) => `${k}: ${v}`), "", `${T.son}:`,
+    ...(mesajlar.length ? mesajlar.map(([k, v]) => `${k}: ${v}`) : [T.yok]), "", `${T.ac}: ${panel}`, "", T.alt].join("\n");
+  const td = "padding:4px 12px 4px 0;vertical-align:top";
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:520px">`
+    + `<p style="font-size:17px;margin:0 0 12px"><b>${escH(tur === "lead" ? T.lead : T.devir)}</b></p>`
+    + `<table style="border-collapse:collapse;margin:0 0 16px">${satirlar.map(([k, v]) => `<tr><td style="${td};color:#555">${escH(k)}</td><td style="${td}">${escH(v)}</td></tr>`).join("")}</table>`
+    + `<p style="margin:0 0 6px"><b>${escH(T.son)}</b></p>`
+    + `<div style="border-left:3px solid #ddd;padding-left:10px;margin:0 0 20px">${mesajlar.length ? mesajlar.map(([k, v]) => `<p style="margin:0 0 6px"><span style="color:#555">${escH(k)}:</span> ${escH(v)}</p>`).join("") : `<p style="margin:0">${escH(T.yok)}</p>`}</div>`
+    + `<p style="margin:0 0 20px"><a href="${escH(panel)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px">${escH(T.ac)}</a></p>`
+    + `<p style="font-size:12px;color:#777;margin:0">${escH(T.alt)}</p></div>`;
+  const m = { to: bot.bildirim_eposta.trim(), from: { email: smtpFrom(env), name: "Social Media Corner" },
+    subject: `[${botAd}] ${tur === "lead" ? T.lead : T.devir}`, text, html };
+  if (l.eposta && REPLY_RE.test(l.eposta)) m.replyTo = l.eposta;
+  let hata = null;
+  try { await mail(env, m); } catch (e) { hata = e; }
+  // mail_log (0024): yönetim "son e-posta" görünümü yalnız verify/reset okur; 'bot' satırı iz içindir. Adres yazılmaz.
+  await env.DB.prepare("INSERT INTO mail_log (user_id, kind, ok, error) VALUES (?, 'bot', ?, ?)")
+    .bind(bot.user_id, hata ? 0 : 1, hata ? String(hata?.message || hata).replace(/[^\s@<>]+@[^\s@<>]+/g, "<adres>").slice(0, 300) : null)
+    .run().catch(() => {});
+  if (hata) throw hata;
+  return { durum: "gitti" };
 }
 
 // Taslağı (botDogrula çıktısı) kayıtlı satırın üzerine bindirir; dizin anında hesaplanır.
@@ -920,7 +1006,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     if (res) return res;
     const ip = io.ip ?? (req.headers.get("cf-connecting-ip") || "");
     const oturum0 = typeof g.oturum === "string" && OTURUM_RE.test(g.oturum) ? g.oturum : null;
-    const c = { env, user, limits, now, io };
+    const c = { env, user, limits, now, io, ctx, kaynak: origin }; // kaynak: izinli Origin (bildirim e-postasında "Sayfa")
     return uc === "mesaj" ? await botWMesaj(env, origin, bot, c, g, ip, oturum0) : await botWLead(env, origin, bot, c, g, ip, oturum0);
   } catch (e) {
     if (notReadyErr(e)) return origin ? botFail(origin, 503, "not_ready") : wHata(503, "not_ready");
@@ -989,5 +1075,6 @@ async function botWLead(env, origin, bot, c, g, ip, oturum0) {
       okunmadi = okunmadi + 1, ad = CASE WHEN (ad IS NULL OR ad = '') AND ? != '' THEN ? ELSE ad END WHERE id = ?`)
       .bind(cevap.metin.slice(0, 120), d.ad || "", d.ad || "", konusma.id),
   ]);
+  await botBildirimPlanla(c, bot, konusma, "lead", { lead: d });
   return botOk(origin, { cevap });
 }

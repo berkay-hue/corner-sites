@@ -62,7 +62,7 @@ window.smcBotBasla=function(api){
   var DOGRULA=T('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.');
   /* web pencereciği aylık AI payı; sunucu form-worker/src/chatbot.js BOT_WEB.PAY / botWebPay ile aynı (kota.web gelirse o kullanılır) */
   var WEB_PAY=0.7;
-  var UST=['ad','mod','aktif','dil','karsilama','geri_donus','devir_mesaji','bulunamazsa','menu','niyetler','ai','web'];
+  var UST=['ad','mod','aktif','dil','karsilama','geri_donus','devir_mesaji','bulunamazsa','menu','niyetler','ai','web','bildirim_eposta'];
 
   /* ---------- DOM yardımcıları ---------- */
   function h(tag,o){
@@ -629,11 +629,15 @@ window.smcBotBasla=function(api){
       else if(b.hedef.indexOf('n:')===0&&ks.indexOf(b.hedef.slice(2))<0)e(yol+'.'+i+'.hedef','baglanti');
     });
   }
+  /* sunucu form-worker/src/chatbot-kural.js BILDIRIM_RE ile aynı */
+  var EPOSTA_RE=/^[^\s@<>",;:()\[\]\\]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}$/;
   function dogrula(b,anahtarlar){
     var hl=[];function e(a,n){hl.push({alan:a,neden:n})}
     var has=function(k){return !anahtarlar||anahtarlar.indexOf(k)>=0};
     var ks=(b.niyetler||[]).map(function(n){return n.k});
     if(has('ad')){var ad=(b.ad||'').trim();if(!ad)e('ad','bos');else if(ad.length>SN.AD)e('ad','uzun')}
+    if(has('bildirim_eposta')&&b.bildirim_eposta!=null){var be=String(b.bildirim_eposta).trim();
+      if(be.length>254)e('bildirim_eposta','uzun');else if(be&&!EPOSTA_RE.test(be))e('bildirim_eposta','bicim');}
     [['karsilama',SN.KARSILAMA],['geri_donus',SN.GERI],['devir_mesaji',SN.DEVIR]].forEach(function(x){if(has(x[0])&&(b[x[0]]||'').length>x[1])e(x[0],'uzun')});
     if(has('menu'))dogrulaButonlar(b.menu||[],'menu',SN.MENU,ks,e);
     if(has('niyetler')){
@@ -698,7 +702,7 @@ window.smcBotBasla=function(api){
   }
   function alanAdi(a){
     var m={ad:T('Bot adı','Bot name'),karsilama:T('Karşılama mesajı','Welcome message'),geri_donus:T('Geri dönüş mesajı','Fallback message'),
-      devir_mesaji:T('Devir mesajı','Handoff message'),bulunamazsa:T('Cevap bulunamazsa','When no reply fits'),menu:T('Menü butonları','Menu buttons'),
+      devir_mesaji:T('Devir mesajı','Handoff message'),bulunamazsa:T('Cevap bulunamazsa','When no reply fits'),menu:T('Menü butonları','Menu buttons'),bildirim_eposta:T('Bildirim e-postası','Notification email'),
       niyetler:T('Hazır cevaplar','Quick replies'),'ai.persona':'Persona','ai.bilgi':T('Bilgi tabanı','Knowledge base'),
       'web.alanlar':T('Alan adları','Domains'),'web.gorunum.renk':T('Renk','Colour'),'web.gorunum.baslik':T('Sohbet başlığı','Chat title')};
     var p=a.split('.');while(p.length){var k=p.join('.');if(m[k])return m[k];p.pop()}return a;
@@ -1047,6 +1051,12 @@ window.smcBotBasla=function(api){
     devirK=alanKutu({etiket:T('Devir mesajı','Handoff message'),tur:'textarea',satir:2,deger:b.devir_mesaji,max:SN.DEVIR,yer:metinVars(b,'devir'),alan:'devir_mesaji',
       ipucu:T('Ziyaretçi bir insanla görüşmek istediğinde yazılır.','Sent when the visitor asks for a human.'),giris:function(v){S.tas.devir_mesaji=v;degisti()}});
     g.appendChild(devirK.kok);
+    /* bildirim e-postası: yalnız sunucu alanı döndürüyorsa (0032 uygulanmış worker) gösterilir */
+    if('bildirim_eposta' in S.bot){
+      g.appendChild(alanKutu({etiket:T('Bildirim e-postası','Notification email'),tip:'email',deger:b.bildirim_eposta||'',max:254,yer:T('ornek@sirketin.com','you@company.com'),alan:'bildirim_eposta',
+        ipucu:T("Yeni talep ve 'insanla konuş' isteklerinde bu adrese e-posta gider","New contact requests and 'talk to a human' requests are emailed to this address"),
+        giris:function(v){S.tas.bildirim_eposta=v.trim();degisti()}}).kok);
+    }
     g.appendChild(h('div',{class:'cb-kart-alt'},dugme('btn-metin cb-tehlike-metin',T('Botu sil','Delete bot'),function(btn){
       onayla(f(T('“{a}” botunu sil?','Delete “{a}”?'),{a:botAdi(S.tas)}),T('Bot, konuşmaları ve lead\'leri kalıcı olarak silinir. Sitendeki kod çalışmayı bırakır.','The bot, its conversations and leads are deleted for good. The code on your site stops working.'),T('Sil','Delete'),function(){botSil(btn)},btn);
     })));
@@ -1971,7 +1981,7 @@ window.smcBotBasla=function(api){
     var dl=EN?'en':'tr';
     var niyet=function(k,ad,o,a,c,b){return {k:k,ad:ad,ornekler:o,anahtarlar:a,cevap:c,butonlar:b||[],aktif:true}};
     var bot={id:1,ad:T('Mağaza asistanı','Store assistant'),mod:'karma',aktif:true,dil:dl,surum:3,created_at:'2026-11-20 09:00:00',updated_at:'2026-11-27 08:30:00',
-      karsilama:'',geri_donus:'',devir_mesaji:'',bulunamazsa:'ikisi',
+      karsilama:'',geri_donus:'',devir_mesaji:'',bulunamazsa:'ikisi',bildirim_eposta:'',
       menu:[{etiket:T('Fiyatlar','Pricing'),hedef:'n:fiyat'},{etiket:T('Kargo','Shipping'),hedef:'n:kargo'},{etiket:T('İletişim','Contact'),hedef:'n:iletisim'}],
       niyetler:[
         niyet('fiyat',T('Fiyatlar','Pricing'),[T('fiyatlarınız ne kadar','how much does it cost'),T('fiyat listesi','price list')],[T('fiyat','price'),T('ücret','cost')],
@@ -2071,7 +2081,7 @@ window.smcBotBasla=function(api){
   }
   function ornekVeriBot(){var od=ornekVeri();if(od.botlar[0])return od.botlar[0];
     /* sihirbaz örneği: şablon botu */
-    var b={id:0,ad:'',mod:'karma',aktif:true,dil:EN?'en':'tr',surum:1,created_at:'2026-11-27 10:00:00',updated_at:'2026-11-27 10:00:00',karsilama:'',geri_donus:'',devir_mesaji:'',bulunamazsa:'ikisi',
+    var b={id:0,ad:'',mod:'karma',aktif:true,dil:EN?'en':'tr',surum:1,created_at:'2026-11-27 10:00:00',updated_at:'2026-11-27 10:00:00',karsilama:'',geri_donus:'',devir_mesaji:'',bulunamazsa:'ikisi',bildirim_eposta:'',
       menu:[{etiket:T('Fiyatlar','Pricing'),hedef:'n:fiyat'},{etiket:T('Çalışma saatleri','Opening hours'),hedef:'n:saat'},{etiket:T('İletişim','Contact'),hedef:'n:iletisim'},{etiket:T('İade ve kargo','Returns & shipping'),hedef:'n:iade'}],
       niyetler:['fiyat','saat','iletisim','iade'].map(function(k,i){return {k:k,ad:[T('Fiyatlar','Pricing'),T('Çalışma saatleri','Opening hours'),T('İletişim','Contact'),T('İade ve kargo','Returns & shipping')][i],
         ornekler:[k],anahtarlar:[k],cevap:T('[buraya yaz]','[write here]'),butonlar:[],aktif:true}}),

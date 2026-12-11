@@ -1,0 +1,156 @@
+{
+  "ad": "Sales Corner Asistan",
+  "mod": "hazir",
+  "dil": "tr",
+  "karsilama": "Merhaba! Ben Sales Corner asistanıyım. Fiyatlar, ücretsiz deneme ve yapay zekâ satış otomasyonlarıyla ilgili sık sorulan soruları yanıtlıyorum; isterseniz sizi e-postayla ekibimize bağlarım.",
+  "geri_donus": "Bunu tam anlayamadım. Aşağıdaki menüden bir konu seçebilir ya da bir insanla görüşmek isteyebilirsiniz.",
+  "devir_mesaji": "Ekibimize ilettik; e-posta adresinizi bırakın, en kısa sürede dönelim.",
+  "bulunamazsa": "ikisi",
+  "menu": [
+    { "etiket": "Fiyatlar", "hedef": "n:fiyat" },
+    { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+    { "etiket": "Sales Corner nedir?", "hedef": "n:nedir" },
+    { "etiket": "Bir insanla görüş", "hedef": "insan" },
+    { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
+  ],
+  "niyetler": [
+    {
+      "k": "fiyat",
+      "ad": "Fiyatlar ve planlar",
+      "ornekler": ["Fiyatlar ne kadar?", "Paketleriniz neler?", "Aylık ücret ne kadar?", "Kaç TL?", "fiyat listesi", "fiyatlariniz nedir", "abonelik ücreti", "planlar arasındaki fark"],
+      "anahtarlar": ["fiyat", "fiyatlar", "fiyati", "paket", "paketler", "abonelik", "kac tl", "kaç tl", "aylik ucret", "aylık ücret", "pricing", "baslangic plani", "profesyonel plan", "ekip plani"],
+      "cevap": "Başlangıç kullanıcı başı aylık ₺1.490, Profesyonel ₺3.490, Ekip (5 kullanıcı) ₺8.990; Özel AI teklifle fiyatlanır. Tüm tutarlara %20 KDV dahildir, yıllık ödemede %14 indirim uygulanır.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://salescorner.co/fiyatlar" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" }
+      ]
+    },
+    {
+      "k": "yillik",
+      "ad": "Yıllık ödeme",
+      "ornekler": ["Yıllık ödeme ile aylık arasındaki fark nedir?", "Yıllık indirim var mı?", "yillik odeme", "Yıllık plan ne kadar?"],
+      "anahtarlar": ["yillik", "yıllık", "senelik", "indirim"],
+      "cevap": "Yıllık ödemede aylık fiyata göre %14 indirim uygulanır ve tutar tek seferde ödenir: Başlangıç ₺15.377, Profesyonel ₺36.017 (kullanıcı başı), Ekip ₺92.777 (5 kullanıcı). Yıllık planlarda iade yapılmaz.",
+      "butonlar": [{ "etiket": "Fiyatları gör", "hedef": "url:https://salescorner.co/fiyatlar" }]
+    },
+    {
+      "k": "nedir",
+      "ad": "Sales Corner nedir",
+      "ornekler": ["Sales Corner nedir?", "Ne iş yapıyorsunuz?", "Bu ürün ne işe yarar?", "sales corner ne", "Neler sunuyorsunuz?"],
+      "anahtarlar": ["sales corner", "salescorner", "ne ise yarar", "ne işe yarar", "ne yapiyorsunuz", "ne yapıyorsunuz", "urun", "ürün"],
+      "cevap": "Sales Corner, B2B satış ekipleri için modüler bir yapay zekâ satış panelidir. Potansiyel müşteri bulma, toplantı brifingleri, satış analizi ve teklif hazırlama gibi işleri yapay zekâ ve n8n iş akışlarıyla otomatikleştirir.",
+      "butonlar": [
+        { "etiket": "Hizmetler", "hedef": "url:https://salescorner.co/hizmetler" },
+        { "etiket": "Nasıl çalışır?", "hedef": "n:nasil" }
+      ]
+    },
+    {
+      "k": "nasil",
+      "ad": "Nasıl çalışır",
+      "ornekler": ["Nasıl çalışıyor?", "Sistem nasıl işliyor?", "Kurulum nasıl oluyor?", "nasil calisiyor", "Nasıl başlarım?"],
+      "anahtarlar": ["calisiyor", "çalışıyor", "calisir", "çalışır", "isliyor", "işliyor", "kurulum", "baslamak", "başlamak", "n8n", "is akisi", "iş akışı"],
+      "cevap": "Ücretsiz hesabınızı açıp panelden ihtiyacınız olan yapay zekâ aracını çalıştırırsınız; arka planda n8n iş akışları verinizi işleyip sonucu panele getirir. Özel AI planında iş akışları şirketinizin süreçlerine göre kurulur.",
+      "butonlar": [
+        { "etiket": "Özellikler", "hedef": "url:https://salescorner.co/ozellikler" },
+        { "etiket": "Hesap aç", "hedef": "url:https://app.salescorner.co/#/kayit" }
+      ]
+    },
+    {
+      "k": "deneme",
+      "ad": "Ücretsiz deneme",
+      "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Deneme süresi ne kadar?", "Kredi kartı gerekiyor mu?", "ucretsiz deneme", "nasıl kayıt olurum"],
+      "anahtarlar": ["deneme", "denemek", "deneyebilir", "ucretsiz", "ücretsiz", "bedava", "kredi karti", "kredi kartı", "kayit", "kayıt", "uye ol", "üye ol", "trial"],
+      "cevap": "Tüm planlar 14 gün ücretsiz denemeyle açılır ve kredi kartı gerekmez. Deneme süresince 5 sekans, 5 SEO analizi, 5 brifing ve 3 toplantı analizi hakkınız olur.",
+      "butonlar": [{ "etiket": "Ücretsiz başla", "hedef": "url:https://app.salescorner.co/#/kayit" }]
+    },
+    {
+      "k": "araclar",
+      "ad": "Otomasyonlar ve araçlar",
+      "ornekler": ["Hangi araçlar var?", "Hangi otomasyonları sunuyorsunuz?", "Rakip analizi yapabiliyor mu?", "Toplantı analizi var mı?", "lead bulma araci", "SEO analizi yapıyor mu?"],
+      "anahtarlar": ["arac", "araç", "araclar", "araçlar", "otomasyon", "otomasyonlar", "ozellik", "özellik", "ozellikler", "rakip", "brifing", "briefing", "toplanti", "toplantı", "sekans", "seo", "lead", "linkedin", "apollo"],
+      "cevap": "15'ten fazla aktif yapay zekâ iş akışı var: canlı satış koçu (Google Meet), toplantı analizi (Fireflies), sekans yazımı, Rakip Radarı, brifing hazırlama, SEO analizi, Apollo ile potansiyel müşteri listesi ve daha fazlası.",
+      "butonlar": [
+        { "etiket": "Araçlar", "hedef": "url:https://salescorner.co/araclar" },
+        { "etiket": "Özellikler", "hedef": "url:https://salescorner.co/ozellikler" }
+      ]
+    },
+    {
+      "k": "entegrasyon",
+      "ad": "Entegrasyonlar",
+      "ornekler": ["HubSpot ile entegre oluyor mu?", "CRM entegrasyonu var mı?", "Pipedrive bağlanıyor mu?", "Salesforce ile çalışır mı?", "entegrasyon"],
+      "anahtarlar": ["entegrasyon", "entegre", "crm", "hubspot", "pipedrive", "salesforce", "baglanti", "bağlantı", "google sheets", "gmail", "fireflies", "integration"],
+      "cevap": "Araçlar Apollo.io, Fireflies, Google Sheets, Gmail ve LinkedIn gibi servislerle çalışır. HubSpot, Pipedrive ve Salesforce gibi CRM entegrasyonları Özel AI planında şirketinize göre kurulur.",
+      "butonlar": [
+        { "etiket": "Özel AI teklifi", "hedef": "lead" },
+        { "etiket": "Fiyatlar", "hedef": "url:https://salescorner.co/fiyatlar" }
+      ]
+    },
+    {
+      "k": "kesif",
+      "ad": "Demo ve keşif görüşmesi",
+      "ornekler": ["Demo alabilir miyim?", "Ürünü bana gösterebilir misiniz?", "Toplantı ayarlayabilir miyiz?", "keşif görüşmesi", "demo talep", "Özel AI teklifi almak istiyorum"],
+      "anahtarlar": ["demo", "kesif", "keşif", "gorusme", "görüşme", "teklif", "ozel ai", "özel ai", "sunum", "randevu"],
+      "cevap": "Ücretsiz 20 dakikalık keşif görüşmesini Türkçe ya da İngilizce yapıyoruz; sonunda size özel bir iş akışı planı çıkarıyoruz. Bilgilerinizi bırakın, ekibimiz e-postayla dönsün.",
+      "butonlar": [
+        { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
+        { "etiket": "İletişim formu", "hedef": "url:https://salescorner.co/iletisim" }
+      ]
+    },
+    {
+      "k": "guvenlik",
+      "ad": "Güvenlik ve KVKK",
+      "ornekler": ["Verilerim güvende mi?", "KVKK uyumlu musunuz?", "Kişisel verilerimi ne yapıyorsunuz?", "gizlilik politikasi", "veri guvenligi"],
+      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "güvenlik", "guvende", "güvende", "kisisel veri", "kişisel veri", "veri", "verilerim", "gdpr"],
+      "cevap": "Kişisel verilerinizi KVKK kapsamında işliyoruz. Hangi verilerin neden işlendiğini ve haklarınızı KVKK Aydınlatma Metni ile Gizlilik Politikası'nda bulabilirsiniz.",
+      "butonlar": [
+        { "etiket": "KVKK", "hedef": "url:https://salescorner.co/kvkk" },
+        { "etiket": "Gizlilik Politikası", "hedef": "url:https://salescorner.co/gizlilik-politikasi" }
+      ]
+    },
+    {
+      "k": "iptal",
+      "ad": "İptal",
+      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum"],
+      "anahtarlar": ["iptal", "durdur", "durdurmak", "sonlandir", "sonlandır", "vazgec", "vazgeç", "cancel"],
+      "cevap": "Planınızı istediğiniz zaman Hesabım sayfasından iptal edebilirsiniz. İptal bir sonraki yenilemeyi durdurur; ödemesi yapılmış dönemin sonuna kadar kullanmaya devam edersiniz ve verileriniz silinmez.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" }
+      ]
+    },
+    {
+      "k": "iade",
+      "ad": "İade",
+      "ornekler": ["Paramı geri alabilir miyim?", "İade alabilir miyim?", "Yanlış ücret çekildi", "iade politikasi", "Çift ödeme alındı"],
+      "anahtarlar": ["iade", "geri odeme", "geri ödeme", "paramı geri", "param", "cayma", "yanlis ucret", "cift odeme", "çift ödeme", "refund"],
+      "cevap": "İade; hatalı ya da mükerrer çekimde, ödeme sonrası plan tanımlanmadığında veya iptalden sonra yenileme ücreti alındığında yapılır ve onaydan sonra 14 gün içinde iyzico üzerinden ödenir. Hizmet anında ifa edildiği için cayma hakkı uygulanmaz.",
+      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://salescorner.co/iade-politikasi" }]
+    },
+    {
+      "k": "giris",
+      "ad": "Giriş ve hesap",
+      "ornekler": ["Nasıl giriş yaparım?", "Panele nereden girerim?", "Şifremi unuttum", "giris yap", "hesabıma giremiyorum"],
+      "anahtarlar": ["giris", "giriş", "oturum", "sifre", "şifre", "panel", "hesabim", "hesabım", "login"],
+      "cevap": "Panele app.salescorner.co adresinden giriş yapabilirsiniz. Hesabınıza erişemiyorsanız bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "iletisim",
+      "ad": "İletişim ve destek",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Bir sorunum var"],
+      "anahtarlar": ["iletisim", "iletişim", "ulasmak", "ulaşmak", "ulasirim", "ulaşırım", "e posta", "eposta", "mail", "destek", "yardim", "yardım", "sorun"],
+      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Dilerseniz buradan bilgilerinizi bırakın, ekibimiz e-postayla dönsün.",
+      "butonlar": [
+        { "etiket": "İletişim formu", "hedef": "url:https://salescorner.co/iletisim" },
+        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+      ]
+    }
+  ],
+  "web": {
+    "alanlar": ["salescorner.co"],
+    "gorunum": { "renk": "#5b5bd6", "konum": "sag", "baslik": "Sales Corner Asistan" }
+  }
+}
