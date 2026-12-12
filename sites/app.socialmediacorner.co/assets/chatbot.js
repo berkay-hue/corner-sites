@@ -1062,7 +1062,7 @@ window.smcBotBasla=function(api){
     bul.appendChild(h('p',{class:'ipucu cb-ust-bosluk',text:T('Geri dönüş mesajının altına "Bilgilerimi bırak" ve/veya "Bir insanla görüş" butonları eklenir.','Adds "Leave my details" and/or "Talk to a human" under the fallback message.')}));
     g.appendChild(bul);
     devirK=alanKutu({etiket:T('Devir mesajı','Handoff message'),tur:'textarea',satir:2,deger:b.devir_mesaji,max:SN.DEVIR,yer:metinVars(b,'devir'),alan:'devir_mesaji',
-      ipucu:T('Ziyaretçi bir insanla görüşmek istediğinde yazılır.','Sent when the visitor asks for a human.'),giris:function(v){S.tas.devir_mesaji=v;degisti()}});
+      ipucu:T('Instagram\'da ziyaretçi bir insanla görüşmek istediğinde yazılır. Web sitesinde önce e-posta istenir.','Sent on Instagram when the visitor asks for a human. On the website we ask for an email first.'),giris:function(v){S.tas.devir_mesaji=v;degisti()}});
     g.appendChild(devirK.kok);
     /* bildirim e-postası: yalnız sunucu alanı döndürüyorsa (0032 uygulanmış worker) gösterilir */
     if('bildirim_eposta' in S.bot){
