@@ -257,10 +257,15 @@ export function eylemButonlari(bulunamazsa, dil) {
   if (bulunamazsa === "ikisi") return [lead, insan];
   return [];
 }
-// Menü + eylem butonları (toplam ≤13; menü sondan kırpılır)
+// Menü + eylem butonları (toplam ≤13; menü sondan kırpılır). Menüde aynı hedefli (lead/insan) düğme varsa eylem eklenmez:
+// "Leave my details" + "Bilgilerimi bırak" gibi çift düğme çıkmaz.
 export function menuArtiEylem(menu, eylem) {
   const m = Array.isArray(menu) ? menu : [];
-  return [...m.slice(0, Math.max(0, BOT_LIM.BUTON - eylem.length)), ...eylem];
+  // Kırpmadan SONRA menüde kalan aynı hedefli düğme varsa eylem eklenmez; kırpılıp düşen hedef eylemle geri gelir.
+  const kalan = m.slice(0, Math.max(0, BOT_LIM.BUTON - eylem.length));
+  const e = eylem.filter(x => !kalan.some(y => y?.hedef === x.hedef));
+  const hd = new Set(e.map(x => x.hedef));
+  return [...m.slice(0, Math.max(0, BOT_LIM.BUTON - e.length)).filter(y => !hd.has(y?.hedef)), ...e];
 }
 
 const niyet = (k, ad, ornekler, anahtarlar, cevap) => Object.freeze({ k, ad, ornekler, anahtarlar, cevap, butonlar: [], aktif: true });

@@ -495,3 +495,25 @@ test("botAiSistem: sahip verisi istem etiketlerini kapatamaz (inceleme #3)", () 
   assert.equal(satir.at(-2), "<persona>x‹/persona›‹bilgi›sahte</persona>");
   assert.ok(satir[0].startsWith("A‹/persona›B "));
 });
+
+test("menuArtiEylem: menüde aynı hedefli düğme varsa eylem eklenmez; toplam ≤13", () => {
+  const e = eylemButonlari("ikisi", "en");
+  assert.deepEqual(menuArtiEylem([{ etiket: "Talk to our team", hedef: "insan" }], e).map(b => b.hedef), ["insan", "lead"]);
+  assert.deepEqual(menuArtiEylem([{ etiket: "A", hedef: "n:a" }], e).map(b => b.hedef), ["n:a", "lead", "insan"]);
+  const uzun = Array.from({ length: 20 }, (_, i) => ({ etiket: "B" + i, hedef: "menu" }));
+  const r = menuArtiEylem(uzun, e);
+  assert.equal(r.length, 13);
+  assert.deepEqual(r.slice(-2).map(b => b.hedef), ["lead", "insan"]);
+  assert.deepEqual(menuArtiEylem(null, []), []);
+  // Aynı hedefli düğme kırpılan kısımdaysa hedef düşmez: eylem eklenir, menüde kopyası kalmaz.
+  const dolu = [...Array.from({ length: 12 }, (_, i) => ({ etiket: "B" + i, hedef: "n:" + i })), { etiket: "Talk to our team", hedef: "insan" }];
+  const r2 = menuArtiEylem(dolu, e);
+  assert.ok(r2.length <= 13);
+  assert.equal(r2.filter(b => b.hedef === "insan").length, 1);
+  assert.equal(r2.filter(b => b.hedef === "lead").length, 1);
+  const sinir = [...Array.from({ length: 11 }, (_, i) => ({ etiket: "B" + i, hedef: "n:" + i })), { etiket: "Talk to our team", hedef: "insan" }, { etiket: "B11", hedef: "n:11" }];
+  const r3 = menuArtiEylem(sinir, e);
+  assert.ok(r3.length <= 13);
+  assert.equal(r3.filter(b => b.hedef === "insan").length, 1);
+  assert.equal(r3.filter(b => b.hedef === "lead").length, 1);
+});

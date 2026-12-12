@@ -10,8 +10,9 @@ const YASAK = [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\s*\(/, /n
 // 15 KB → 17 KB (0034 Gelen kutusu): ekip yanıtı yoklaması (/yeni, 5→30 sn seyrelme), 'Ekip' balonu ve sakin devir notu eklendi.
 // 17 KB → 19 KB ("Ekiple görüş"): lead_mod 'ekip' formu (e-posta zorunlu, ad + mesaj isteğe bağlı, tanıtım satırı), Vazgeç + Escape, tr/en metinleri.
 // 19 KB → 22 KB (kapatma onayı + önce e-posta): X'te widget içi "Kayıtlı kalsın / Sohbeti sil / Sohbete dön" sayfası, silme dönemi koruması, ekip formu ekip:true + bekleyen form kalıcılığı, tr/en metinleri.
-test('w/sohbet.js ham boyutu 22528 baytı geçmez', () => {
-  assert.ok(statSync(yol('w/sohbet.js')).size <= 22528);
+// 22 KB → 24 KB (iki dilli gömme): data-bot-tr/en, html lang izleme + canlı geçiş, başlıkta TR/EN düğmesi.
+test('w/sohbet.js ham boyutu 24576 baytı geçmez', () => {
+  assert.ok(statSync(yol('w/sohbet.js')).size <= 24576);
 });
 
 for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {
@@ -26,7 +27,7 @@ test('w/sohbet.js: shadow DOM, korumalı localStorage, sözleşme uçları', () 
   assert.match(s, /attachShadow/);
   assert.match(s, /localStorage/);
   assert.match(s, /try\{/);
-  assert.match(s, /'smc-sohbet:'\+KEY/);
+  assert.match(s, /'smc-sohbet:'\+key/);
   assert.match(s, /\^wk_\[A-Za-z0-9_-\]\{24\}\$/);
   for (const u of ["'/config'", "'/mesaj'", "'/lead'", "'/yeni'"]) assert.ok(s.includes(u), u);
   assert.match(s, /text\/plain;charset=UTF-8/);
@@ -71,4 +72,13 @@ test('assets/chatbot.css dosyası var ve iki ayrı kaydırma sütunu kurmaz', ()
   assert.ok(s.length > 0);
   assert.match(s, /\.cb-test-yan/);
   assert.match(s, /position:\s*sticky/);
+});
+
+test('w/sohbet.js: iki dilli gömme — data-bot-tr/en, html lang izleme, başlıkta dil düğmesi', () => {
+  const s = oku('w/sohbet.js');
+  assert.match(s, /data-bot-tr/);
+  assert.match(s, /data-bot-en/);
+  assert.match(s, /new MutationObserver\(/);
+  assert.match(s, /attributeFilter:\['lang'\]/);
+  assert.match(s, /class:'dl'/);
 });

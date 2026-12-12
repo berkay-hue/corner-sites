@@ -18,6 +18,7 @@ globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"
 
 const ig = await import("./chatbot-ig.js");
 const { chatbot, chatbotRoute } = await import("./chatbot.js");
+const { metinAl } = await import("./chatbot-kural.js");
 const { encrypt } = await import("./oauth.js");
 const { keyOf, genDay } = await import("./generate.js");
 
@@ -395,6 +396,18 @@ test("webhook: lead butonu → IG lead isteği, sonraki metindeki e-posta lead o
   assert.deepEqual({ ...l }, { kanal: "ig", eposta: "ali@ornek.com" });
   assert.equal(s.db.prepare("SELECT bekleyen FROM bot_conversations").get().bekleyen, null);
   assert.equal(s.gonderim.length, 2);
+});
+
+test("webhook: IG'de (tek bot, iki dil) mesajın dili izlenir — TR bota İngilizce mesaj EN geri + EN düğme", async () => {
+  const s = await setup();
+  await botKur(s);
+  await s.hook(olay(metinOlay("merhabalar", "mid.d1")));
+  await s.hook(olay(metinOlay("what is the weather like today", "mid.d2")));
+  const g = s.gonderim.at(-1).govde.message;
+  assert.equal(g.text, metinAl("en", "geri"));
+  const t = (g.quick_replies || []).map(q => q.title);
+  assert.ok(t.includes(metinAl("en", "btn_lead")), "EN eylem: " + t);
+  assert.ok(!t.includes(metinAl("tr", "btn_lead")), "TR eylem yok: " + t);
 });
 
 // ---------- §8.1 kanal ucu ----------
