@@ -451,7 +451,7 @@ test("menuArtiEylem: toplam ≤13, menü sondan kırpılır, eylem korunur", () 
 
 test("METIN: tr/en anahtarları aynı, metinAl dil geri düşüşü", () => {
   assert.deepEqual(Object.keys(METIN.tr).sort(), Object.keys(METIN.en).sort());
-  assert.equal(Object.keys(METIN.tr).length, 10); // +devir_ig, +lead_tesekkur_ekip (Ekiple görüş)
+  assert.equal(Object.keys(METIN.tr).length, 11); // +devir_ig, +lead_tesekkur_ekip (Ekiple görüş), +ekip_once (önce e-posta)
   assert.equal(metinAl("en", "geri"), "I didn't quite get that. Pick a topic below or rephrase your question.");
   assert.equal(metinAl("xx", "karsilama"), "Merhaba! Size nasıl yardımcı olabilirim?");
   assert.ok(Object.isFrozen(METIN.tr));

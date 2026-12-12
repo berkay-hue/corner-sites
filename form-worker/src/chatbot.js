@@ -503,14 +503,16 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
     { eslesme: { k: n.k, ad: n.ad || n.k, puan } });
 
   const devirde = !!konusma && Number(konusma.devir) === 1;
-  // "insan" (buton ya da yazıyla istek): devir açılır + sistem mesajı. Web: lead_iste + lead_mod "ekip" → widget e-posta formunu
-  // açar (/lead). IG'de form yok: metin e-posta ister ve konuşma "lead" beklemesine geçer (adım 2, devir açıkken de çalışır).
+  // "insan" (buton ya da yazıyla istek). IG: devir hemen açılır + sistem mesajı; form yok, metin e-posta ister ve konuşma "lead"
+  // beklemesine geçer (adım 2, devir açıkken de çalışır). Web: ÖNCE e-posta — devir burada AÇILMAZ; lead_iste + lead_mod "ekip"
+  // widget'ta e-posta formunu açar, devir (sistem mesajı + "devir" e-postası) /lead'de { ekip: true } + e-posta gelince açılır
+  // (botWLead). bot.devir_mesaji "ekibe ilettik" der, web'de henüz iletilmediği için yalnız IG'de kullanılır.
   const insanAc = () => {
-    s.sistem.push("devir_acildi");
-    if (kanal === "ig")
+    if (kanal === "ig") {
+      s.sistem.push("devir_acildi");
       return bitir({ metin: bot.devir_mesaji || metinAl(dil, "devir_ig"), butonlar: [], kaynak: "devir" }, { devir: true, devirAc: true, bekleyen: "lead" });
-    return bitir({ metin: bot.devir_mesaji || metinAl(dil, "devir"), butonlar: [], kaynak: "devir" },
-      { devir: true, devirAc: true, lead_iste: true, lead_mod: "ekip" });
+    }
+    return bitir({ metin: metinAl(dil, "ekip_once"), butonlar: [], kaynak: "lead" }, { lead_iste: true, lead_mod: "ekip" });
   };
   const leadAc = () => kanal === "ig"
     ? bitir({ metin: metinAl(dil, "lead_istek_ig"), butonlar: [], kaynak: "lead" }, { bekleyen: "lead" })
@@ -641,7 +643,8 @@ async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, e
   if ("son_rol" in konusma) {
     const son = s.cevaplar[s.cevaplar.length - 1];
     set.push("son_rol = ?", "durum = 'acik'");
-    deger.push(son && son.kaynak !== "geri" && son.kaynak !== "kota" && !(s.lead && Number(konusma.devir) === 1) ? "bot" : "kullanici");
+    // Web "insan" isteği (lead_mod "ekip"): e-posta gelmeden ziyaretçi ayrılırsa da iz kalsın; son söz ziyaretçide sayılır.
+    deger.push(son && son.kaynak !== "geri" && son.kaynak !== "kota" && !(s.lead_mod === "ekip" && kanal !== "ig") && !(s.lead && Number(konusma.devir) === 1) ? "bot" : "kullanici");
   }
   q.push(db.prepare(`UPDATE bot_conversations SET ${set.join(", ")} WHERE id = ?`).bind(...deger, kid));
   const res = await db.batch(q);
@@ -1314,37 +1317,41 @@ async function botWLead(env, origin, bot, c, g, ip, oturum0) {
   const konusma = await env.DB.prepare(KONUSMA_W).bind(bot.id, oturum0).first();
   if (!konusma) return bulunamadi(origin);
   const d = v.deger, dil = konusma.dil === "en" ? "en" : "tr";
-  // "Ekiple görüş" formu (devir açıkken, e-postalı): teşekkür adresi anar ve sohbetin sürdüğünü söyler. Metin sunucuda kurulur:
-  // panel zaman çizelgesi ziyaretçinin gördüğünün aynısını gösterir. Lead, konuşmaya konusma_id ile bağlanır (panel konuşma
-  // ayrıntısında e-posta + not görünür). Devirden sonra gelen bu lead, devir bildiriminden AYRI bir "lead" e-postası tetikler
-  // (Reply-To: ziyaretçi).
-  const ekip = Number(konusma.devir) === 1 && !!d.eposta;
+  // "Ekiple görüş" formu (e-postalı): teşekkür adresi anar ve sohbetin sürdüğünü söyler. Metin sunucuda kurulur: panel zaman
+  // çizelgesi ziyaretçinin gördüğünün aynısını gösterir. Lead, konuşmaya konusma_id ile bağlanır (panel konuşma ayrıntısında
+  // e-posta + not görünür). Önce e-posta: widget ekip formunu { ekip: true } ile gönderir; devir kapalıysa devir BURADA açılır
+  // (sistem mesajı devir_acildi + tek "devir" e-postası, lead bilgileriyle, Reply-To: ziyaretçi). Devir zaten açıksa (eski akış,
+  // panelden devralma) bu lead ayrı bir "lead" e-postası tetikler. { ekip } göndermeyen eski widget'ta olağan lead kalır.
+  const devirAc = g.ekip === true && !!d.eposta && Number(konusma.devir) !== 1;
+  const ekip = (Number(konusma.devir) === 1 || devirAc) && !!d.eposta;
   // aynı konuşmada 10 dk içinde yeniden gönderim (çift tık, ağ yeniden denemesi, düzeltme): yeni satır/mesaj yok, son lead güncellenir.
   // İstisna: ekip formu önceki lead'den farklı e-posta ya da mesaj taşıyorsa (ör. önce "Bilgilerimi bırak", sonra "Ekiple görüş")
   // yeni lead sayılır: ekip yeni adresi/mesajı bildirimle öğrenir, teşekkür zaman çizelgesine yazılır.
   const onceki0 = await env.DB.prepare("SELECT id, eposta, notu FROM bot_leads WHERE konusma_id = ? AND created_at >= datetime('now', '-10 minutes') ORDER BY id DESC LIMIT 1")
     .bind(konusma.id).first();
-  const onceki = onceki0 && !(ekip && ((onceki0.eposta || "") !== d.eposta || (onceki0.notu || "") !== (d.notu || ""))) ? onceki0 : null;
+  const onceki = onceki0 && !devirAc && !(ekip && ((onceki0.eposta || "") !== d.eposta || (onceki0.notu || "") !== (d.notu || ""))) ? onceki0 : null;
   const ra = await botWidgetHiz(env, bot, ip, oturum0, onceki ? "guncel" : "lead", c.now);
   if (ra) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: ra });
   const cevap = { metin: ekip ? metinAl(dil, "lead_tesekkur_ekip").replace("{eposta}", () => d.eposta) : metinAl(dil, "lead_tesekkur"), butonlar: [], kaynak: "lead" };
   if (onceki) {
     await env.DB.prepare("UPDATE bot_leads SET ad = ?, eposta = ?, telefon = ?, notu = ? WHERE id = ?")
       .bind(d.ad || "", d.eposta || "", d.telefon || "", d.notu || "", onceki.id).run();
-    return botOk(origin, { cevap });
+    return botOk(origin, { cevap, ...(ekip ? { devir: true } : {}) });
   }
   const ins = "INSERT INTO bot_messages (konusma_id, bot_id, rol, metin, kaynak) VALUES (?, ?, ?, ?, ?)";
   await env.DB.batch([
     env.DB.prepare("INSERT INTO bot_leads (bot_id, konusma_id, kanal, ad, eposta, telefon, notu) VALUES (?, ?, 'web', ?, ?, ?, ?)")
       .bind(bot.id, konusma.id, d.ad || "", d.eposta || "", d.telefon || "", d.notu || ""),
+    ...(devirAc ? [env.DB.prepare(ins).bind(konusma.id, bot.id, "sistem", "devir_acildi", "devir_acildi")] : []),
     env.DB.prepare(ins).bind(konusma.id, bot.id, "sistem", "lead_alindi", "lead_alindi"),
     env.DB.prepare(ins).bind(konusma.id, bot.id, "bot", cevap.metin, "lead"),
-    // 0034: konuşma yeniden açılır; son mesaj botun teşekkürü (bot), ama ekip devraldıysa ziyaretçi ekipten cevap bekler
-    env.DB.prepare(`UPDATE bot_conversations SET mesaj_sayisi = mesaj_sayisi + 1, son_mesaj = ?, updated_at = datetime('now'),${"son_rol" in konusma
-      ? " durum = 'acik', son_rol = CASE WHEN devir = 1 THEN 'kullanici' ELSE 'bot' END," : ""}
+    // 0034: konuşma yeniden açılır; son mesaj botun teşekkürü (bot), ama ekip devraldıysa ziyaretçi ekipten cevap bekler.
+    // devirAc: SET'teki CASE eski devir değerini görür, bu yüzden son_rol açıkça 'kullanici'.
+    env.DB.prepare(`UPDATE bot_conversations SET mesaj_sayisi = mesaj_sayisi + 1, son_mesaj = ?, updated_at = datetime('now'),${devirAc ? " devir = 1," : ""}${"son_rol" in konusma
+      ? ` durum = 'acik', son_rol = ${devirAc ? "'kullanici'" : "CASE WHEN devir = 1 THEN 'kullanici' ELSE 'bot' END"},` : ""}
       okunmadi = okunmadi + 1, ad = CASE WHEN (ad IS NULL OR ad = '') AND ? != '' THEN ? ELSE ad END WHERE id = ?`)
       .bind(cevap.metin.slice(0, 120), d.ad || "", d.ad || "", konusma.id),
   ]);
-  await botBildirimPlanla(c, bot, konusma, "lead", { lead: d });
-  return botOk(origin, { cevap });
+  await botBildirimPlanla(c, bot, konusma, devirAc ? "devir" : "lead", { lead: d });
+  return botOk(origin, { cevap, ...(ekip ? { devir: true } : {}) });
 }

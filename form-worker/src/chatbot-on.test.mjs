@@ -9,8 +9,9 @@ const YASAK = [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\s*\(/, /n
 
 // 15 KB → 17 KB (0034 Gelen kutusu): ekip yanıtı yoklaması (/yeni, 5→30 sn seyrelme), 'Ekip' balonu ve sakin devir notu eklendi.
 // 17 KB → 19 KB ("Ekiple görüş"): lead_mod 'ekip' formu (e-posta zorunlu, ad + mesaj isteğe bağlı, tanıtım satırı), Vazgeç + Escape, tr/en metinleri.
-test('w/sohbet.js ham boyutu 19456 baytı geçmez', () => {
-  assert.ok(statSync(yol('w/sohbet.js')).size <= 19456);
+// 19 KB → 22 KB (kapatma onayı + önce e-posta): X'te widget içi "Kayıtlı kalsın / Sohbeti sil / Sohbete dön" sayfası, silme dönemi koruması, ekip formu ekip:true + bekleyen form kalıcılığı, tr/en metinleri.
+test('w/sohbet.js ham boyutu 22528 baytı geçmez', () => {
+  assert.ok(statSync(yol('w/sohbet.js')).size <= 22528);
 });
 
 for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {

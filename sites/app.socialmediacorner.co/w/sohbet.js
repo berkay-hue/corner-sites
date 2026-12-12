@@ -10,18 +10,18 @@ const BASE=API.replace(/\/+$/,'')+'/bot/w/'+KEY,LSK='smc-sohbet:'+KEY;
 const RE_OT=/^s_[A-Za-z0-9_-]{22}$/,RE_H=/^(n:[a-z0-9_-]{1,24}|lead|insan|menu)$/;
 const str=v=>typeof v=='string'&&v?v:'';
 const TX={
-tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları',ekip:'Ekip',dn:'Mesajın ekibe iletildi, yanıt burada görünecek.',ekipB:'Ekiple görüş',ekipA:'E-postanı bırak, ekibimiz sana dönsün.',adI:'Adın (isteğe bağlı)',mesaj:'Mesajın (isteğe bağlı)',epP:'ad@sirket.com',vazgec:'Vazgeç'},
-en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages',ekip:'Team',dn:'Your message was passed to our team; the reply will appear here.',ekipB:'Talk to our team',ekipA:'Leave your email and our team will get back to you.',adI:'Your name (optional)',mesaj:'Your message (optional)',epP:'name@company.com',vazgec:'Cancel'}};
+tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları',ekip:'Ekip',dn:'Mesajın ekibe iletildi, yanıt burada görünecek.',ekipB:'Ekiple görüş',ekipA:'Ekibimiz bu adrese ve buraya yanıt verir.',bagla:'Ekibe bağlan',kS:'Sohbet kayıtlı kalsın mı?',kA:'Kayıtlı kalırsa bu cihazda saklanır ve kaldığın yerden devam edersin.',kK:'Kayıtlı kalsın',kSil:'Sohbeti sil',kD:'Sohbete dön',adI:'Adın (isteğe bağlı)',mesaj:'Mesajın (isteğe bağlı)',epP:'ad@sirket.com',vazgec:'Vazgeç'},
+en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages',ekip:'Team',dn:'Your message was passed to our team; the reply will appear here.',ekipB:'Talk to our team',ekipA:'Our team replies to this address and here.',bagla:'Connect me',kS:'Keep this chat?',kA:'If kept, it stays on this device so you can pick up where you left off.',kK:'Keep it',kSil:'Delete chat',kD:'Back to chat',adI:'Your name (optional)',mesaj:'Your message (optional)',epP:'name@company.com',vazgec:'Cancel'}};
 const R='var(--smc-renk)',Y='var(--smc-yazi)';
 const CSS=`:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
 .k{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font:15px/1.45 system-ui,sans-serif;color:#1a1d21}
 .k.sol{right:auto;left:16px;align-items:flex-start}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button,a,textarea,input{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
-.a,.g,.ld button,.b,.mk .bl{border:0;background:${R};color:${Y}}
+.a,.g,.ld button,.b,.mk .bl,.sh .kk{border:0;background:${R};color:${Y}}
 .a,.g,.x{display:grid;place-items:center;flex:none}
 .a{width:56px;height:56px;border-radius:50%;box-shadow:0 6px 20px #0004}
-.p{display:flex;flex-direction:column;width:min(380px,calc(100vw - 32px));height:min(600px,calc(100vh - 104px));background:#fff;border-radius:16px;box-shadow:0 12px 40px #0004;overflow:hidden}
+.p{position:relative;display:flex;flex-direction:column;width:min(380px,calc(100vw - 32px));height:min(600px,calc(100vh - 104px));background:#fff;border-radius:16px;box-shadow:0 12px 40px #0004;overflow:hidden}
 .b{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 16px}
 .t{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rz{padding:2px 8px;border:1px solid;border-radius:99px;font-size:12px;font-weight:700}
@@ -52,9 +52,13 @@ textarea,.ld input{min-height:44px;padding:10px 12px;border:1px solid #8c939b;bo
 .e{margin:-4px 0 0;color:#b42318;font-size:13px;font-weight:600}.e:empty{display:none}
 [aria-invalid=true]{border-color:#b42318}
 .ld button{min-height:44px;border-radius:22px;font-weight:700}
+.oy{position:absolute;inset:0;display:flex;align-items:flex-end;background:#0006}
+.sh{display:flex;flex-direction:column;gap:8px;width:100%;padding:18px 16px 16px;background:#fff;border-radius:16px 16px 0 0}
+.sh h2{margin:0;font-size:16px}.sh p{margin:0 0 6px;color:#3a3f45;font-size:13px}
+.sh button{min-height:44px;border-radius:22px;font-weight:700}.sh .sl{border:2px solid #b42318;background:#fff;color:#b42318}.sh .dn{border:0;background:none;color:#1a1d21}.sh .dn:hover{text-decoration:underline}
 @media (max-width:480px){.p{position:fixed;inset:0;width:100%;height:100dvh;border-radius:0}.acik .a{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (forced-colors:active){.a,.g,.q,.ld button{border:1px solid}}`;
+@media (forced-colors:active){.a,.g,.q,.ld button,.sh button{border:1px solid}}`;
 const IK={sohbet:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',x:'M6 6l12 12M18 6L6 18',gonder:'M5 12h13M13 6l6 6-6 6'};
 
 const el=(t,a,k)=>{const e=D.createElement(t);
@@ -68,11 +72,11 @@ const c=[1,2,3].map(i=>{const v=parseInt(m[i],16)/255;return v<=0.03928?v/12.92:
 return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]>0.55?'#111':'#fff'};
 const temizB=b=>Array.isArray(b)?b.filter(x=>x&&str(x.etiket)&&str(x.hedef)).slice(0,13).map(x=>({etiket:x.etiket.slice(0,80),hedef:x.hedef})):[];
 
-const st={oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0};
+const st={oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0,ekipB:false};
 const oku=()=>{try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(!v||typeof v!='object')return;
 if(RE_OT.test(str(v.oturum)))st.oturum=v.oturum;
 if(Array.isArray(v.mesajlar))st.mesajlar=v.mesajlar.filter(m=>m&&/^[kbe]$/.test(m.rol)&&str(m.metin)).slice(-30).map(m=>({rol:m.rol,metin:m.metin.slice(0,4000),butonlar:temizB(m.butonlar)}));
-st.acik=v.acik===true;st.devir=v.devir===true;if(st.oturum&&Number.isSafeInteger(v.son)&&v.son>0)st.son=v.son;
+st.acik=v.acik===true;st.devir=v.devir===true;st.ekipB=!!st.oturum&&v.ekipB===true;if(st.oturum&&Number.isSafeInteger(v.son)&&v.son>0)st.son=v.son;
 if(st.oturum&&Number.isSafeInteger(v.yS)&&v.yS>0&&v.yS<=Date.now()+6e4)st.yS=v.yS}catch(e){}};
 const kaydet=()=>{try{st.mesajlar=st.mesajlar.slice(-30);localStorage.setItem(LSK,JSON.stringify(st))}catch(e){}};
 
@@ -82,7 +86,7 @@ o.credentials='omit';o.cache='no-store';
 let j=null;try{const r=await fetch(BASE+yol,o);try{j=await r.json()}catch(e){}j=j&&typeof j=='object'?j:{};j._s=r.status}catch(e){j={_s:0}}
 return j};
 
-let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,leadF=null,mesgul=false,kapali=false,dnG=false,yT=0,yA=5e3;
+let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,xB,oy=null,ns=0,leadF=null,mesgul=false,kapali=false,dnG=false,yT=0,yA=5e3;
 
 const altaKay=()=>{log.scrollTop=log.scrollHeight};
 const koy=n=>{log.insertBefore(n,leadF&&leadF.parentNode==log?leadF:null);altaKay()};
@@ -123,8 +127,8 @@ const gonder=async(metin,hedef,etiket)=>{
 if(mesgul||kapali)return;
 const g={oturum:st.oturum};if(metin!=null)g.metin=metin;else g.buton=hedef;
 ekle({rol:'k',metin:metin!=null?metin:etiket});
-mesgul=gBtn.disabled=true;yaziyor(true);
-const j=await istek('/mesaj',g);
+mesgul=gBtn.disabled=true;yaziyor(true);const n=ns;
+const j=await istek('/mesaj',g);if(n!=ns)return; /* bu arada sohbet silindi */
 yaziyor(false);mesgul=gBtn.disabled=false;
 if(hataYanit(j))return;
 if(RE_OT.test(str(j.oturum))){if(j.oturum!=st.oturum)st.son=0;st.oturum=j.oturum}
@@ -140,36 +144,38 @@ g=tip=='textarea'?el('textarea',Object.assign({rows:'2'},o)):el('input',Object.a
 return {g,h:el('p',{class:'e',id:hid}),k:el('label',null,[el('span',{text:etiket}),g])}};
 /* Lead formu; ekip=true (lead_mod 'ekip'): e-posta zorunlu, ad + mesaj isteğe bağlı, telefon yok. */
 let leadEkip=false;
-/* Devirdeyken "Ekiple görüş" formu Vazgeç/Escape ile kapanırsa yerine formu yeniden açan küçük düğme kalır (ağ isteği yok). */
-const leadKapat=()=>{if(leadF){leadF.remove();leadF=null;
-if(leadEkip&&st.devir){const k=el('div',{class:'bt'});k.appendChild(el('button',{class:'q',type:'button',text:t.ekipB,on:{click:()=>{k.remove();leadAc(true)}}}));koy(k)}}
+/* "Ekiple görüş" formu Vazgeç/Escape ile kapanırsa yerine formu yeniden açan küçük düğme kalır (ağ isteği yok). */
+const leadKapat=()=>{if(leadF){leadF.remove();leadF=null;st.ekipB=false;kaydet();
+if(leadEkip){const k=el('div',{class:'bt'});k.appendChild(el('button',{class:'q',type:'button',text:t.ekipB,on:{click:()=>{k.remove();leadAc(true)}}}));koy(k)}}
 giris.focus()};
-const leadAc=ekip=>{ekip=ekip===true;
+/* ekip formu açıkken (e-posta bekleniyor) st.ekipB kalıcıdır: sayfa yenilenince form yeniden çizilir, odak çalınmaz. */
+const leadAc=(ekip,od)=>{ekip=ekip===true;
 if(leadF&&leadEkip==ekip){const i=leadF.querySelector('input');if(i)i.focus();altaKay();return}
 if(leadF){leadF.remove();leadF=null}
-leadEkip=ekip;
+leadEkip=ekip;st.ekipB=ekip;kaydet();
 const A=ekip?{eposta:alan('eposta',t.eposta,'email',{maxlength:'254',autocomplete:'email',inputmode:'email',placeholder:t.epP,'aria-required':'true'}),
 ad:alan('ad',t.adI,'text',{maxlength:'80',autocomplete:'name'}),notu:alan('notu',t.mesaj,'textarea',{maxlength:'500',rows:'3'})}
 :{ad:alan('ad',t.ad,'text',{maxlength:'80',autocomplete:'name'}),eposta:alan('eposta',t.eposta,'email',{maxlength:'254',autocomplete:'email'}),
 telefon:alan('telefon',t.tel,'tel',{maxlength:'20',autocomplete:'tel'}),notu:alan('notu',t.not,'textarea',{maxlength:'500'})};
 const on=el('input',{type:'checkbox',name:'onay',[AD]:'smc-e-onay'}),onH=el('p',{class:'e',id:'smc-e-onay'});
 A.onay={g:on,h:onH};
-const btn=el('button',{type:'submit',text:ekip?t.gonder:t.lg}),vz=el('button',{class:'vz',type:'button',text:t.vazgec,on:{click:leadKapat}});
+const btn=el('button',{type:'submit',text:ekip?t.bagla:t.lg}),vz=el('button',{class:'vz',type:'button',text:t.vazgec,on:{click:leadKapat}});
 const hata=(k,m)=>{const x=A[k]||A.eposta;x.h.textContent=m;x.g.setAttribute('aria-invalid','true');x.g.focus()};
 const gonderLead=async ev=>{ev.preventDefault();if(btn.disabled)return;
 for(const k in A){A[k].h.textContent='';A[k].g.removeAttribute('aria-invalid')}
-const v={oturum:st.oturum,onay:true};for(const k of ['ad','eposta','telefon','notu'])v[k]=A[k]?A[k].g.value.trim():'';
+const v={oturum:st.oturum,onay:true};if(ekip)v.ekip=true;for(const k of ['ad','eposta','telefon','notu'])v[k]=A[k]?A[k].g.value.trim():'';
 if(ekip&&!v.eposta)return hata('eposta',t.bos);
 if(v.eposta&&!/^[^\s@]{1,64}@[^\s@]{1,189}\.[^\s@]{2,24}$/.test(v.eposta))return hata('eposta',t.bicim);
 if(v.telefon&&!(/^\+?[\d\s().-]{7,20}$/.test(v.telefon)&&v.telefon.replace(/\D/g,'').length>=7))return hata('telefon',t.bicim);
 if(!v.eposta&&!v.telefon)return hata('eposta',t.ilet);
 if(!on.checked)return hata('onay',t.onayh);
-btn.disabled=vz.disabled=true;btn.setAttribute('aria-busy','true');const j=await istek('/lead',v);btn.disabled=vz.disabled=false;btn.removeAttribute('aria-busy');
+btn.disabled=vz.disabled=true;btn.setAttribute('aria-busy','true');const n=ns,j=await istek('/lead',v);if(n!=ns)return;btn.disabled=vz.disabled=false;btn.removeAttribute('aria-busy');
 if(j._s==400&&j.alan){const k=A[j.alan]?j.alan:'eposta',n=j.neden;
 return hata(k,k=='onay'?t.onayh:n=='uzun'?t.uzun:n=='bos'?(k=='eposta'||k=='telefon'?(ekip?t.bos:t.ilet):t.bos):t.bicim)}
 if(j._s==404){st.oturum=null;kaydet()}
 if(hataYanit(j))return;
-leadF.remove();leadF=null;
+leadF.remove();leadF=null;st.ekipB=false;
+if(j.devir===true){st.devir=true;devirCiz();canlan()} /* e-posta alındı: devir şimdi açıldı */
 const c=j.cevap&&str(j.cevap.metin)?j.cevap:{metin:t.tesekkur};
 ekle({rol:'b',metin:c.metin,butonlar:temizB(c.butonlar)});giris.focus()};
 const bas2=ekip?t.ekipB:t.lb;
@@ -177,12 +183,27 @@ leadF=el('form',{class:'ld',novalidate:true,[AL]:bas2,on:{submit:gonderLead,keyd
 [el('p',{class:'lb',text:bas2}),ekip&&el('p',{class:'ip',text:t.ekipA})]
 .concat(Object.keys(A).filter(k=>k!='onay').flatMap(k=>[A[k].k,A[k].h]))
 .concat([el('label',{class:'on'},[on,el('span',{text:t.onay.replace('{ad}',()=>str(bot.ad))})]),onH,el('div',{class:'bb'},[vz,btn])]));
-log.appendChild(leadF);altaKay();(ekip?A.eposta:A.ad).g.focus()};
+log.appendChild(leadF);altaKay();if(od!==false)(ekip?A.eposta:A.ad).g.focus()};
 
 const ac=odak=>{if(kapali||!panel)return;st.acik=true;panel.hidden=false;bas.setAttribute(AE,'true');kok.classList.add('acik');kaydet();altaKay();
 yA=5e3;yoklaKur();if(odak!==false)setTimeout(()=>giris.focus(),0)};
-const kapat=geri=>{if(!panel)return;clearTimeout(yT);yT=0;st.acik=false;panel.hidden=true;bas.setAttribute(AE,'false');kok.classList.remove('acik');kaydet();
+const kapat=geri=>{if(!panel)return;shKapat();clearTimeout(yT);yT=0;st.acik=false;panel.hidden=true;bas.setAttribute(AE,'false');kok.classList.remove('acik');kaydet();
 if(geri!==false&&!kapali)bas.focus()};
+/* X: kayıtlı sohbet varsa widget içi onay (tarayıcı confirm'i yok). Kayıtlı kalsın = eski kapatma; Sohbeti sil = yalnız bu cihazdaki kayıt
+   (sunucudaki konuşma gelen kutusunda kalır); Sohbete dön / Escape / karartmaya tık = vazgeç. Escape ve başlatıcı düğmesi doğrudan kapatır. */
+const shKapat=()=>{if(!oy)return;oy.remove();oy=null;for(const e of panel.children)e.inert=false};
+const geriDon=()=>{shKapat();xB.focus()};
+const sorKapat=()=>{if(!st.mesajlar.length&&!st.oturum)return kapat();if(oy)return;
+for(const e of panel.children)e.inert=true;
+const kk=el('button',{class:'kk',type:'button',text:t.kK,on:{click:()=>kapat()}});
+oy=el('div',{class:'oy',on:{click:e=>{if(e.target==oy)geriDon()},keydown:e=>{if(e.key=='Escape'){e.stopPropagation();geriDon()}else if(e.key=='Tab'){const b=[...oy.querySelectorAll('button')],f=b[0],l=b[b.length-1],a=oy.getRootNode().activeElement;if(e.shiftKey&&a==f){e.preventDefault();l.focus()}else if(!e.shiftKey&&a==l){e.preventDefault();f.focus()}}}}},
+[el('div',{class:'sh',role:'alertdialog','aria-modal':'true','aria-labelledby':'smc-kS',[AD]:'smc-kA'},[el('h2',{id:'smc-kS',text:t.kS}),el('p',{id:'smc-kA',text:t.kA}),kk,
+el('button',{class:'sl',type:'button',text:t.kSil,on:{click:sil}}),el('button',{class:'dn',type:'button',text:t.kD,on:{click:geriDon}})])]);
+panel.appendChild(oy);kk.focus()};
+const karsila=()=>{const k=bot.karsilama||{};if(str(k.metin))ekleCiz({rol:'b',metin:k.metin,butonlar:temizB(k.butonlar)})};
+/* ns: silme dönemi; uçuştaki /mesaj ve /lead yanıtları silinmiş sohbete yazılmaz. */
+const sil=()=>{ns++;clearTimeout(yT);yT=0;Object.assign(st,{oturum:null,mesajlar:[],devir:false,son:0,yS:0,ekipB:false});
+dnG=mesgul=gBtn.disabled=false;leadF=yzEl=null;giris.value='';log.textContent='';karsila();devirCiz();kapat()};
 
 const kur=()=>{
 const host=el('div',{id:'smc-sohbet'});let root;
@@ -196,15 +217,13 @@ const yazGonder=e=>{e.preventDefault();const m=giris.value.trim();if(!m||mesgul)
 giris=el('textarea',{rows:'1',maxlength:'500',[AL]:t.yaz,placeholder:t.yaz,enterkeyhint:'send',on:{keydown:e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing)yazGonder(e)}}});
 gBtn=el('button',{class:'g',type:'submit',[AL]:t.gonder},[ikon('gonder')]);
 panel=el('div',{class:'p',id:'smc-p',role:'dialog',[AL]:baslik,hidden:true,on:{keydown:e=>{if(e.key=='Escape'){e.stopPropagation();kapat()}}}},[
-el('div',{class:'b'},[el('span',{class:'t',text:baslik}),rz,el('button',{class:'x',type:'button',[AL]:t.kapat,on:{click:()=>kapat()}},[ikon('x')])]),
+el('div',{class:'b'},[el('span',{class:'t',text:baslik}),rz,xB=el('button',{class:'x',type:'button',[AL]:t.kapat,on:{click:sorKapat}},[ikon('x')])]),
 log,el('form',{class:'y',on:{submit:yazGonder}},[giris,gBtn]),
 el('a',{class:'f',href:'https://socialmediacorner.co',target:'_blank',rel:'noopener',text:t.guc})]);
 bas=el('button',{class:'a',type:'button',[AL]:t.ac,[AE]:'false','aria-controls':'smc-p',on:{click:()=>st.acik?kapat():ac()}},[ikon('sohbet')]);
 kok=el('div',{class:'k'+(g.konum=='sol'?' sol':'')},[panel,bas]);
 root.appendChild(kok);D.body.appendChild(host);
-const k=bot.karsilama||{};
-if(str(k.metin))ekleCiz({rol:'b',metin:k.metin,butonlar:temizB(k.butonlar)});
-st.mesajlar.forEach(ekleCiz);devirCiz();
+karsila();st.mesajlar.forEach(ekleCiz);devirCiz();if(st.ekipB)leadAc(true,false);
 if(st.acik)ac(false);
 W.SMCSohbet={ac:()=>ac(),kapat:()=>kapat()}};
 

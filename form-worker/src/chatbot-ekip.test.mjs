@@ -1,4 +1,5 @@
-// node --test src/chatbot-ekip.test.mjs — "Ekiple görüş" akışı: web "insan" (buton + yazıyla istek) → devir + lead_iste + lead_mod "ekip";
+// node --test src/chatbot-ekip.test.mjs — "Ekiple görüş" akışı: web "insan" (buton + yazıyla istek) → önce e-posta: lead_iste + lead_mod "ekip"
+// (devir yok); devir /lead { ekip: true } + e-postayla açılır (sistem mesajı + tek "devir" e-postası);
 // IG'de form yok → e-posta isteyen metin + lead beklemesi (devirde de); /lead notu kaydı + panel konuşma ayrıntısı; panel test sohbeti
 // lead_mod döner ama DB/e-posta yok; geriye uyum (lead_mod yalnız gerektiğinde). D1 yerine node:sqlite; ağ yok.
 import { test } from "node:test";
@@ -129,6 +130,11 @@ const oturumAc = async (s, key) => (await s.w(key, "mesaj", { metin: "zzzz qqqq"
 const LEAD = { ad: "Ayşe <b>Yılmaz</b>", eposta: "ayse@ornek.com", telefon: "+90 555 111 22 33", notu: "Fiyat & teslimat?", onay: true };
 
 const konusmaW = (s, o) => s.db.prepare("SELECT * FROM bot_conversations WHERE kanal = 'web' AND dis_id = ?").get(o);
+// web devri: önce "insan" (e-posta formu), sonra ekip formu { ekip: true } → devir açılır
+const devirAcW = async (s, key, o, ek = {}) => {
+  await s.w(key, "mesaj", { buton: "insan", oturum: o });
+  return s.w(key, "lead", { eposta: "ekip@ornek.com", onay: true, ekip: true, oturum: o, ...ek });
+};
 const sistemler = (s, kid) => s.db.prepare("SELECT metin FROM bot_messages WHERE konusma_id = ? AND rol = 'sistem' ORDER BY id").all(kid).map(r => r.metin);
 
 // ---------- algılayıcı ----------
@@ -155,41 +161,105 @@ test("botInsanIstek: niyet sorusu olan cümleler (ücret/randevu/özellik/alım/
 });
 
 // ---------- web ----------
-test("web 'insan' butonu → devir + lead_iste + lead_mod 'ekip', varsayılan metin e-posta ister; sistem mesajı devir_acildi", async () => {
+test("web 'insan' butonu → önce e-posta: lead_iste + lead_mod 'ekip', metin ekip_once; devir/sistem mesajı/e-posta YOK", async () => {
   const s = setup();
-  const { key } = await botKur(s);
+  const { key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
   const o = await oturumAc(s, key);
   const r = await s.w(key, "mesaj", { buton: "insan", oturum: o });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.devir, true);
+  assert.equal(r.body.devir, false);
   assert.equal(r.body.lead_iste, true);
   assert.equal(r.body.lead_mod, "ekip");
-  assert.equal(r.body.cevaplar.at(-1).metin, METIN.tr.devir);
-  assert.match(METIN.tr.devir, /e-posta adresinizi/);
-  assert.match(METIN.en.devir, /email address/);
+  assert.equal(r.body.cevaplar.at(-1).metin, METIN.tr.ekip_once);
+  assert.match(METIN.tr.ekip_once, /e-posta adresinizi/);
+  assert.match(METIN.en.ekip_once, /email/);
   const k = konusmaW(s, o);
-  assert.equal(Number(k.devir), 1);
-  assert.deepEqual(sistemler(s, k.id), ["devir_acildi"]);
+  assert.equal(Number(k.devir), 0);
+  assert.deepEqual(sistemler(s, k.id), []);
+  assert.equal(s.posta.length, 0, "e-posta gelmeden bildirim yok");
 });
 
-test("web: özel devir_mesaji korunur; lead_mod yine 'ekip'", async () => {
+test("web /lead { ekip: true } + e-posta → devir açılır: sistem devir_acildi + lead_alindi, devir=1, son_rol kullanici, tek 'devir' e-postası lead'li; yanıt devir:true", async () => {
+  const s = setup();
+  const { id, key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
+  const o = await oturumAc(s, key);
+  await s.w(key, "mesaj", { buton: "insan", oturum: o });
+  const r = await s.w(key, "lead", { eposta: "ziyaretci@ornek.com", notu: "Kurumsal paket", onay: true, ekip: true, oturum: o });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.devir, true);
+  assert.equal(r.body.cevap.metin, METIN.tr.lead_tesekkur_ekip.replace("{eposta}", "ziyaretci@ornek.com"));
+  const k = konusmaW(s, o);
+  assert.equal(Number(k.devir), 1);
+  assert.equal(k.son_rol, "kullanici");
+  assert.deepEqual(sistemler(s, k.id), ["devir_acildi", "lead_alindi"]);
+  assert.equal(Number(s.db.prepare("SELECT COUNT(*) AS n FROM bot_leads WHERE bot_id = ?").get(id).n), 1);
+  assert.equal(s.posta.length, 1, "tek bildirim");
+  const { m } = s.posta[0];
+  assert.match(m.subject, /Bir insanla görüşmek istiyor/);
+  assert.equal(m.replyTo, "ziyaretci@ornek.com");
+  assert.ok(m.text.includes("ziyaretci@ornek.com") && m.text.includes("Kurumsal paket"), m.text);
+  // devir açıldıktan sonra bot susar
+  const y = await s.w(key, "mesaj", { metin: "orada mısınız?", oturum: o });
+  assert.equal(y.body.devir, true);
+  assert.equal(y.body.cevaplar.length, 0);
+});
+
+test("web /lead: ekip bayrağı yoksa (eski widget) olağan lead; e-postasız ekip formu devir açmaz", async () => {
+  const s = setup();
+  const { key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
+  const o = await oturumAc(s, key);
+  await s.w(key, "mesaj", { buton: "insan", oturum: o });
+  const r = await s.w(key, "lead", { eposta: "a@ornek.com", onay: true, oturum: o });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(!("devir" in r.body));
+  assert.equal(r.body.cevap.metin, METIN.tr.lead_tesekkur);
+  assert.equal(Number(konusmaW(s, o).devir), 0);
+  assert.match(s.posta[0].m.subject, /\]/);
+  assert.doesNotMatch(s.posta[0].m.subject, /Bir insanla/);
+  const o2 = await oturumAc(s, key);
+  const t = await s.w(key, "lead", { telefon: "+90 555 111 22 33", onay: true, ekip: true, oturum: o2 });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  assert.ok(!("devir" in t.body));
+  assert.equal(Number(konusmaW(s, o2).devir), 0);
+});
+
+test("web /lead { ekip: true }: 10 dk içinde önceki olağan lead aynı adresle olsa da devir açılır (güncelleme kısayolu atlanır)", async () => {
+  const s = setup();
+  const { id, key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
+  const o = await oturumAc(s, key);
+  await s.w(key, "lead", { eposta: "ayni@ornek.com", onay: true, oturum: o });
+  assert.equal(s.posta.length, 1);
+  const r = await s.w(key, "lead", { eposta: "ayni@ornek.com", onay: true, ekip: true, oturum: o });
+  assert.equal(r.body.devir, true);
+  assert.equal(Number(konusmaW(s, o).devir), 1);
+  assert.equal(Number(s.db.prepare("SELECT COUNT(*) AS n FROM bot_leads WHERE bot_id = ?").get(id).n), 2);
+  assert.equal(s.posta.length, 2);
+  assert.match(s.posta[1].m.subject, /Bir insanla görüşmek istiyor/);
+  // çift tık: devir açık, aynı içerik → yalnız güncelleme, yeni e-posta yok
+  const r2 = await s.w(key, "lead", { eposta: "ayni@ornek.com", onay: true, ekip: true, oturum: o });
+  assert.equal(r2.body.devir, true);
+  assert.equal(s.posta.length, 2);
+  assert.deepEqual(sistemler(s, konusmaW(s, o).id).filter(x => x === "devir_acildi"), ["devir_acildi"]);
+});
+
+test("web: özel devir_mesaji web'de kullanılmaz (henüz iletilmedi); lead_mod yine 'ekip'", async () => {
   const s = setup();
   const { key } = await botKur(s, { devir_mesaji: "Ekibimiz birazdan burada." });
   const r = await s.w(key, "mesaj", { buton: "insan", oturum: await oturumAc(s, key) });
-  assert.equal(r.body.cevaplar.at(-1).metin, "Ekibimiz birazdan burada.");
+  assert.equal(r.body.cevaplar.at(-1).metin, METIN.tr.ekip_once);
   assert.equal(r.body.lead_mod, "ekip");
 });
 
-test("web: yazıyla insan isteği (tr + en) → devir + lead_mod 'ekip', kota harcamaz; olağan soru devir açmaz", async () => {
+test("web: yazıyla insan isteği (tr + en) → e-posta formu (lead_mod 'ekip', devir yok), kota harcamaz; olağan soru formu açmaz", async () => {
   const s = setup();
   const { key } = await botKur(s);
   for (const metin of ["Bir insanla görüşmek istiyorum", "talk to a human please"]) {
     const o = await oturumAc(s, key);
     const r = await s.w(key, "mesaj", { metin, oturum: o });
-    assert.equal(r.body.devir, true, metin);
+    assert.equal(r.body.devir, false, metin);
     assert.equal(r.body.lead_iste, true, metin);
     assert.equal(r.body.lead_mod, "ekip", metin);
-    assert.equal(Number(konusmaW(s, o).devir), 1, metin);
+    assert.equal(Number(konusmaW(s, o).devir), 0, metin);
   }
   const o = await oturumAc(s, key);
   const n = await s.w(key, "mesaj", { metin: "kargom nerede", oturum: o });
@@ -218,11 +288,11 @@ test("web: bulunamazsa 'lead' → yazıyla insan isteği lead formunu açar (lea
   assert.ok(!("lead_mod" in y.body));
 });
 
-test("web: 'yok' ama menüde 'insan' butonu varsa yazıyla istek yine devir açar", async () => {
+test("web: 'yok' ama menüde 'insan' butonu varsa yazıyla istek yine ekip formunu açar", async () => {
   const s = setup();
   const { key } = await botKur(s, { bulunamazsa: "yok", menu: [{ etiket: "Bir insanla görüş", hedef: "insan" }] });
   const r = await s.w(key, "mesaj", { metin: "canlı destek", oturum: await oturumAc(s, key) });
-  assert.equal(r.body.devir, true);
+  assert.equal(r.body.lead_iste, true);
   assert.equal(r.body.lead_mod, "ekip");
 });
 
@@ -240,7 +310,7 @@ test("devirdeyken bot susar: yeni mesaj cevapsız, lead_mod/lead_iste tekrar gel
   const s = setup();
   const { key } = await botKur(s);
   const o = await oturumAc(s, key);
-  await s.w(key, "mesaj", { buton: "insan", oturum: o });
+  await devirAcW(s, key, o);
   const r = await s.w(key, "mesaj", { metin: "bir insanla görüşmek istiyorum", oturum: o });
   assert.equal(r.body.devir, true);
   assert.equal(r.body.lead_iste, false);
@@ -248,13 +318,13 @@ test("devirdeyken bot susar: yeni mesaj cevapsız, lead_mod/lead_iste tekrar gel
   assert.equal(r.body.cevaplar.length, 0);
 });
 
-test("/lead (ekip formu): notu kaydedilir, konuşmaya bağlanır, teşekkür e-postayı anar; panel konuşma ayrıntısında görünür; ayrı lead e-postası", async () => {
+test("/lead (ekip formu): notu kaydedilir, konuşmaya bağlanır, teşekkür e-postayı anar; panel konuşma ayrıntısında görünür; devir + lead tek e-postada", async () => {
   const s = setup();
   const { id, key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
   const o = await oturumAc(s, key);
   await s.w(key, "mesaj", { buton: "insan", oturum: o });
-  assert.equal(s.posta.length, 1, "devir e-postası");
-  const r = await s.w(key, "lead", { eposta: "a$&b@ornek.com", ad: "", notu: "Kurumsal paket için arayın", onay: true, oturum: o });
+  assert.equal(s.posta.length, 0, "e-posta gelmeden bildirim yok");
+  const r = await s.w(key, "lead", { eposta: "a$&b@ornek.com", ad: "", notu: "Kurumsal paket için arayın", onay: true, ekip: true, oturum: o });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.cevap.metin, METIN.tr.lead_tesekkur_ekip.replace("{eposta}", () => "a$&b@ornek.com"));
   assert.ok(r.body.cevap.metin.includes("a$&b@ornek.com"));
@@ -263,8 +333,8 @@ test("/lead (ekip formu): notu kaydedilir, konuşmaya bağlanır, teşekkür e-p
   assert.equal(lead.notu, "Kurumsal paket için arayın");
   assert.equal(lead.eposta, "a$&b@ornek.com");
   assert.equal(Number(lead.konusma_id), Number(k.id));
-  assert.equal(s.posta.length, 2, "devirden sonra ayrı lead e-postası");
-  assert.equal(s.posta[1].m.replyTo, "a$&b@ornek.com");
+  assert.equal(s.posta.length, 1, "tek devir e-postası (lead bilgileriyle)");
+  assert.equal(s.posta[0].m.replyTo, "a$&b@ornek.com");
   const p = await s.call("GET", `/gen/bot/${id}/konusma/${k.id}`);
   assert.equal(p.status, 200, JSON.stringify(p.body));
   assert.equal(p.body.lead.eposta, "a$&b@ornek.com");
@@ -282,7 +352,7 @@ test("panel 'Test et': insan butonu ve yazıyla istek lead_mod 'ekip' döner; ko
   const once = n => Number(s.db.prepare(`SELECT COUNT(*) AS n FROM ${n}`).get().n);
   const t = await s.call("POST", `/gen/bot/${id}/test`, { body: { buton: "insan" } });
   assert.equal(t.status, 200, JSON.stringify(t.body));
-  assert.equal(t.body.devir, true);
+  assert.equal(t.body.devir, false, "web'de devir e-postadan sonra açılır");
   assert.equal(t.body.lead_iste, true);
   assert.equal(t.body.lead_mod, "ekip");
   const y = await s.call("POST", `/gen/bot/${id}/test`, { body: { metin: "ekibinizle görüşmek istiyorum" } });
@@ -367,7 +437,7 @@ test("web: hazır niyet eşleşirse yazıyla insan isteğinden önce gelir (site
   assert.equal(s.posta.length, 0, "devir e-postası yok");
   // eşleşme yoksa aynı akış devri açar
   const y = await s.w(key, "mesaj", { metin: "bir yetkiliye bağlanmak istiyorum", oturum: o });
-  assert.equal(y.body.devir, true);
+  assert.equal(y.body.lead_iste, true);
   assert.equal(y.body.lead_mod, "ekip");
 });
 
@@ -375,7 +445,7 @@ test("web devirdeyken 'insan'/'lead' butonu formu yeniden açar: cevapsız, devi
   const s = setup();
   const { key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
   const o = await oturumAc(s, key);
-  await s.w(key, "mesaj", { buton: "insan", oturum: o });
+  await devirAcW(s, key, o);
   assert.equal(s.posta.length, 1);
   for (const buton of ["insan", "lead"]) {
     const r = await s.w(key, "mesaj", { buton, oturum: o });
@@ -386,7 +456,7 @@ test("web devirdeyken 'insan'/'lead' butonu formu yeniden açar: cevapsız, devi
     assert.equal(r.body.cevaplar.length, 0, buton);
   }
   const k = konusmaW(s, o);
-  assert.deepEqual(sistemler(s, k.id), ["devir_acildi"]);
+  assert.deepEqual(sistemler(s, k.id), ["devir_acildi", "lead_alindi"]);
   assert.equal(s.posta.length, 1, "ikinci devir e-postası yok");
 });
 
@@ -397,14 +467,17 @@ test("/lead: 10 dk içinde önce olağan lead, sonra farklı e-posta/mesajlı ek
   const l1 = await s.w(key, "lead", { ...LEAD, oturum: o });
   assert.equal(l1.status, 200, JSON.stringify(l1.body));
   assert.equal(s.posta.length, 1, "ilk lead e-postası");
-  await s.w(key, "mesaj", { buton: "insan", oturum: o });
-  assert.equal(s.posta.length, 2, "devir e-postası");
-  const ekipLead = { eposta: "is@ornek.com", ad: "", notu: "Ekiple görüşmek istiyorum", onay: true, oturum: o };
+  // devir zaten açık (ör. panelden devralındı): ekip formu ayrı "lead" bildirimi tetikler
+  s.db.prepare("UPDATE bot_conversations SET devir = 1 WHERE id = ?").run(konusmaW(s, o).id);
+  const ekipLead = { eposta: "is@ornek.com", ad: "", notu: "Ekiple görüşmek istiyorum", onay: true, ekip: true, oturum: o };
   const r = await s.w(key, "lead", ekipLead);
   assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.devir, true);
   assert.equal(r.body.cevap.metin, METIN.tr.lead_tesekkur_ekip.replace("{eposta}", "is@ornek.com"));
-  assert.equal(s.posta.length, 3, "ekip formu ayrı bildirim");
-  assert.equal(s.posta[2].m.replyTo, "is@ornek.com");
+  assert.equal(s.posta.length, 2, "ekip formu ayrı bildirim");
+  assert.doesNotMatch(s.posta[1].m.subject, /Bir insanla/);
+  assert.equal(s.posta[1].m.replyTo, "is@ornek.com");
+  assert.deepEqual(sistemler(s, konusmaW(s, o).id).filter(x => x === "devir_acildi"), [], "devir yeniden açılmaz");
   const leadler = s.db.prepare("SELECT eposta, notu FROM bot_leads WHERE bot_id = ? ORDER BY id").all(id);
   assert.equal(leadler.length, 2);
   assert.equal(leadler[1].notu, "Ekiple görüşmek istiyorum");
@@ -413,7 +486,7 @@ test("/lead: 10 dk içinde önce olağan lead, sonra farklı e-posta/mesajlı ek
   // çift tık / aynı içerik: yeni satır ve e-posta yok
   const r2 = await s.w(key, "lead", ekipLead);
   assert.equal(r2.status, 200, JSON.stringify(r2.body));
-  assert.equal(s.posta.length, 3);
+  assert.equal(s.posta.length, 2);
   assert.equal(Number(s.db.prepare("SELECT COUNT(*) AS n FROM bot_leads WHERE bot_id = ?").get(id).n), 2);
 });
 

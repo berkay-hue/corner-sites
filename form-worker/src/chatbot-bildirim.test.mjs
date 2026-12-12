@@ -225,17 +225,21 @@ test("web lead: e-postasız (yalnız telefon) lead → Reply-To yok; EN bot → 
 });
 
 // ---------- devir ----------
-test("devir: 'insan' butonu → bir e-posta 'Bir insanla görüşmek istiyor'; devirdeyken yeni mesaj/tık e-posta göndermez", async () => {
+test("devir: 'insan' butonu e-posta göndermez; e-postalı ekip formu → bir e-posta 'Bir insanla görüşmek istiyor'; devirdeyken yeni mesaj/tık e-posta göndermez", async () => {
   const s = setup();
   const { key } = await botKur(s, { bildirim_eposta: "sahip@marka.com" });
   const a = await s.w(key, "mesaj", { buton: "n:kargo" });
   const o = a.body.oturum;
   const i = await s.w(key, "mesaj", { buton: "insan", oturum: o });
-  assert.equal(i.body.devir, true);
+  assert.equal(i.body.devir, false);
+  assert.equal(s.posta.length, 0);
+  const l = await s.w(key, "lead", { eposta: "ziy@ornek.com", onay: true, ekip: true, oturum: o });
+  assert.equal(l.body.devir, true);
   assert.equal(s.posta.length, 1);
   const { m } = s.posta[0];
   assert.equal(m.subject, "[Mağaza <Bot>] Bir insanla görüşmek istiyor");
-  assert.equal(m.replyTo, undefined);
+  assert.equal(m.replyTo, "ziy@ornek.com");
+  assert.ok(m.text.includes("E-posta: ziy@ornek.com") || m.text.includes("ziy@ornek.com"), m.text);
   assert.ok(m.text.includes("Tür: İnsanla görüşme isteği (devir)"));
   assert.ok(m.text.includes("Sistem: Ziyaretçi bir insanla görüşmek istedi"), m.text);
   assert.ok(m.text.includes("Bot: Kargonuz 2 günde gelir."), m.text);

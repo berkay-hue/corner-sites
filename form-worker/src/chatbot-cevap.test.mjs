@@ -180,7 +180,7 @@ test("hazır eşleşme: widget cevabı, bh kotası, adım 6 kaydı (kullanıcı 
   assert.equal(sayi(s.db, "SELECT COUNT(*) AS n FROM bot_conversations"), 2);
 });
 
-test("butonlar: n:<k> hazır, menu karşılama, lead → lead_iste, insan → devir açılır + sistem mesajı", async () => {
+test("butonlar: n:<k> hazır, menu karşılama, lead → lead_iste, insan → önce e-posta; devir /lead { ekip } ile açılır + sistem mesajı", async () => {
   const s = setup();
   const { key } = await botKur(s, { bulunamazsa: "ikisi" });
   const a = await s.w(key, "mesaj", { body: { buton: "n:kargo" } });
@@ -195,13 +195,20 @@ test("butonlar: n:<k> hazır, menu karşılama, lead → lead_iste, insan → de
   const yok = await s.w(key, "mesaj", { body: { buton: "n:olmayan", oturum: o } });
   assert.equal(yok.body.cevaplar[0].kaynak, "geri");
   const i = await s.w(key, "mesaj", { body: { buton: "insan", oturum: o } });
-  assert.equal(i.body.devir, true);
-  assert.equal(i.body.cevaplar[0].kaynak, "devir");
+  assert.equal(i.body.devir, false);
+  assert.equal(i.body.lead_mod, "ekip");
+  assert.equal(i.body.cevaplar[0].kaynak, "lead");
+  assert.equal(Number(konusma(s.db, o).devir), 0);
+  // e-posta gelmeden ayrılırsa da "Cevap bekleyen"de görünsün: son söz ziyaretçide
+  assert.equal(konusma(s.db, o).son_rol, "kullanici");
+  const l2 = await s.w(key, "lead", { body: { eposta: "z@ornek.com", onay: true, ekip: true, oturum: o } });
+  assert.equal(l2.status, 200, JSON.stringify(l2.body));
+  assert.equal(l2.body.devir, true);
   const k = konusma(s.db, o);
   assert.equal(Number(k.devir), 1);
   const ms = mesajlar(s.db, k.id);
-  const son = ms.slice(-3);
-  assert.deepEqual(son.map(x => [x.rol, x.kaynak]), [["kullanici", null], ["sistem", "devir_acildi"], ["bot", "devir"]]);
+  const son = ms.slice(-5);
+  assert.deepEqual(son.map(x => [x.rol, x.kaynak]), [["kullanici", null], ["bot", "lead"], ["sistem", "devir_acildi"], ["sistem", "lead_alindi"], ["bot", "lead"]]);
   // kullanıcı mesajı olarak butonun etiketi saklanır (hedef değil)
   assert.ok(!ms.filter(x => x.rol === "kullanici").some(x => x.metin === "insan" || x.metin === "n:kargo"), JSON.stringify(ms));
 });

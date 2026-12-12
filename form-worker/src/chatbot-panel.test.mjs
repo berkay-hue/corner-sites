@@ -126,8 +126,9 @@ test("test sohbeti: hazır eşleşme, geri dönüş, butonlar, kota + bt, DB'ye 
   assert.equal(n.body.cevaplar[0].kaynak, "hazir");
   assert.equal(n.body.eslesme.puan, 1);
   const i = await t({ buton: "insan" });
-  assert.equal(i.body.devir, true);
-  assert.equal(i.body.cevaplar[0].kaynak, "devir");
+  assert.equal(i.body.devir, false, "web'de devir e-postadan sonra");
+  assert.equal(i.body.lead_mod, "ekip");
+  assert.equal(i.body.cevaplar[0].kaynak, "lead");
   const l = await t({ buton: "lead" });
   assert.equal(l.body.lead_iste, true);
   assert.equal(l.body.cevaplar[0].kaynak, "lead");
