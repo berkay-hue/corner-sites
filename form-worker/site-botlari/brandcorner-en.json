@@ -2,25 +2,33 @@
   "ad": "Brand Corner Assistant",
   "mod": "hazir",
   "dil": "en",
-  "karsilama": "Hi! I'm the Brand Corner assistant. I can answer common questions about our influencer marketing platform, pricing and the free trial, or connect you with our team by e-mail.",
-  "geri_donus": "Sorry, I didn't quite get that. Pick a topic from the menu or talk to a person on our team.",
-  "devir_mesaji": "We've passed this to our team; leave your e-mail address and we'll get back to you shortly.",
+  "karsilama": "Hi! I'm the Brand Corner assistant. I can help with plans, how the platform works, payments and your account. Pick a topic or type your question; or tap Talk to our team, leave your e-mail and our team will get back to you.",
+  "geri_donus": "Sorry, I didn't quite get that. Pick a topic from the menu, rephrase your question, or tap Talk to our team and leave your e-mail.",
+  "devir_mesaji": "I'm connecting you with our team. Please type your e-mail address and a short note about your question; our team will reply by e-mail.",
   "bulunamazsa": "ikisi",
   "menu": [
     {
-      "etiket": "Pricing",
-      "hedef": "n:pricing"
+      "etiket": "Plans & pricing",
+      "hedef": "n:plans-menu"
     },
     {
-      "etiket": "What is Brand Corner",
-      "hedef": "n:what"
+      "etiket": "How it works",
+      "hedef": "n:how-menu"
     },
     {
-      "etiket": "Free trial",
-      "hedef": "n:trial"
+      "etiket": "Who is it for?",
+      "hedef": "n:who-menu"
     },
     {
-      "etiket": "Talk to a person",
+      "etiket": "Payments & billing",
+      "hedef": "n:billing-menu"
+    },
+    {
+      "etiket": "Account & security",
+      "hedef": "n:account-menu"
+    },
+    {
+      "etiket": "Talk to our team",
       "hedef": "insan"
     },
     {
@@ -30,232 +38,66 @@
   ],
   "niyetler": [
     {
-      "k": "pricing",
-      "ad": "Pricing and plans",
+      "k": "cancel",
+      "ad": "Cancel and change plan",
       "ornekler": [
-        "How much does it cost?",
-        "What are your prices?",
-        "How much is the Professional plan?",
-        "What plans do you have?",
-        "pricing",
-        "Is there a free plan?",
-        "Is there a yearly discount?",
-        "How much is a subscription?"
+        "How do I cancel my subscription?",
+        "I want to cancel",
+        "Can I downgrade my plan?",
+        "Can I upgrade later?",
+        "cancel account",
+        "I want to change my plan",
+        "What happens if I cancel a yearly plan?"
       ],
       "anahtarlar": [
-        "price",
-        "pricing",
-        "cost",
-        "package",
-        "subscription price",
-        "subscription cost",
-        "agency pricing",
-        "influencer pro",
-        "starter",
-        "professional",
-        "enterprise",
-        "yearly",
-        "annual",
-        "discount",
-        "dollar"
+        "cancel",
+        "unsubscribe",
+        "downgrade",
+        "upgrade",
+        "change plan",
+        "change my plan",
+        "cancel subscription",
+        "cancel my plan",
+        "cancel yearly",
+        "cancel annual",
+        "cancel my annual",
+        "cancel my yearly",
+        "cancel the annual",
+        "cancel the yearly",
+        "cancel my",
+        "want to cancel"
       ],
-      "cevap": "Brand plans: Starter is free with 3 campaigns a month, Professional is $99 a month or $1,022 a year (14% off), and Enterprise is custom-priced; prices include VAT. Influencers join free, and Influencer Pro is $29 a month ($299 a year). Agency plans: Starter at $199 a month (1-10 talents), Growth at $499 a month (11-50 talents) and Enterprise for 50+ talents.",
+      "cevap": "You can upgrade or downgrade any time; changes apply from the next billing cycle. To cancel, use your panel or e-mail info@saascorner.co from your account address with the subject \"cancel subscription\". Monthly plans run to the end of the paid month, while yearly plans end at once and the unused part is refunded pro rata.",
       "butonlar": [
         {
-          "etiket": "See pricing",
-          "hedef": "url:https://www.brandcorner.co/pricing"
+          "etiket": "Refunds",
+          "hedef": "n:refund"
         },
         {
-          "etiket": "Free trial",
-          "hedef": "n:trial"
-        }
-      ]
-    },
-    {
-      "k": "what",
-      "ad": "What is Brand Corner",
-      "ornekler": [
-        "What is Brand Corner?",
-        "What do you do?",
-        "What does this platform do?",
-        "Tell me about Brand Corner",
-        "who is it for"
-      ],
-      "anahtarlar": [
-        "brand corner",
-        "brandcorner",
-        "what do you do",
-        "about",
-        "platform",
-        "who is it for"
-      ],
-      "cevap": "Brand Corner is an influencer marketing platform for brands, influencers and agencies. You can find creators, run campaigns, approve content, track results and pay securely in one place.",
-      "butonlar": [
-        {
-          "etiket": "Features",
-          "hedef": "url:https://www.brandcorner.co/features"
+          "etiket": "Auto-renewal",
+          "hedef": "n:renewal"
         },
         {
-          "etiket": "For brands",
-          "hedef": "url:https://www.brandcorner.co/solutions/brands"
-        }
-      ]
-    },
-    {
-      "k": "discovery",
-      "ad": "Finding influencers",
-      "ornekler": [
-        "How do I find influencers?",
-        "Can I search for creators?",
-        "How do you match brands and influencers?",
-        "Are influencers verified?",
-        "audience insights"
-      ],
-      "anahtarlar": [
-        "find influencers",
-        "find",
-        "search",
-        "discover",
-        "match",
-        "creator",
-        "verified",
-        "verification",
-        "audience"
-      ],
-      "cevap": "AI-powered search analyzes profiles to find the right match for your campaign, and audience insights show demographics, interests and behaviour. Every influencer is verified for authenticity, audience quality and engagement.",
-      "butonlar": [
-        {
-          "etiket": "Features",
-          "hedef": "url:https://www.brandcorner.co/features"
-        }
-      ]
-    },
-    {
-      "k": "campaigns",
-      "ad": "Campaigns and analytics",
-      "ornekler": [
-        "How do I run a campaign?",
-        "Can I approve content before it goes live?",
-        "Do you have analytics?",
-        "How do I track results?",
-        "campaign reports"
-      ],
-      "anahtarlar": [
-        "campaign",
-        "approve",
-        "approval",
-        "content",
-        "analytics",
-        "report",
-        "dashboard",
-        "track",
-        "results",
-        "roi",
-        "benchmark"
-      ],
-      "cevap": "The Campaign Builder lets you plan campaigns, approve content and collaborate with creators. Real-time dashboards, custom reports and competitor benchmarking show how campaigns perform.",
-      "butonlar": [
-        {
-          "etiket": "Features",
-          "hedef": "url:https://www.brandcorner.co/features"
-        }
-      ]
-    },
-    {
-      "k": "influencers",
-      "ad": "For influencers and agencies",
-      "ornekler": [
-        "I'm an influencer, can I join?",
-        "Is this for agencies?",
-        "Can creators sign up?",
-        "agency account",
-        "I am a content creator"
-      ],
-      "anahtarlar": [
-        "influencer",
-        "i am an influencer",
-        "agency",
-        "agencies",
-        "content creator",
-        "join",
-        "creator account"
-      ],
-      "cevap": "Yes. Influencers can join for free, get discovered by brands and manage collaborations in one dashboard; agencies can manage their talent roster and client campaigns, with client dashboards and reports.",
-      "butonlar": [
-        {
-          "etiket": "For influencers",
-          "hedef": "url:https://www.brandcorner.co/solutions/influencers"
+          "etiket": "Log in",
+          "hedef": "url:https://www.brandcorner.co/login"
         },
         {
-          "etiket": "For agencies",
-          "hedef": "url:https://www.brandcorner.co/solutions/agencies"
-        }
-      ]
-    },
-    {
-      "k": "integrations",
-      "ad": "Integrations",
-      "ornekler": [
-        "Do you integrate with Shopify?",
-        "Which platforms do you support?",
-        "Does it work with TikTok?",
-        "HubSpot integration",
-        "integrations"
-      ],
-      "anahtarlar": [
-        "integrate",
-        "integration",
-        "shopify",
-        "salesforce",
-        "hubspot",
-        "google analytics",
-        "slack",
-        "zapier",
-        "instagram",
-        "tiktok",
-        "youtube",
-        "linkedin",
-        "facebook",
-        "twitter"
-      ],
-      "cevap": "Brand Corner covers Instagram, TikTok, YouTube, X (Twitter), LinkedIn and Facebook. Business integrations include Shopify, Salesforce, HubSpot, Google Analytics, Slack and Zapier.",
-      "butonlar": [
+          "etiket": "Payments & billing",
+          "hedef": "n:billing-menu"
+        },
         {
-          "etiket": "Features",
-          "hedef": "url:https://www.brandcorner.co/features"
-        }
-      ]
-    },
-    {
-      "k": "trial",
-      "ad": "Free trial",
-      "ornekler": [
-        "Is there a free trial?",
-        "Can I try it for free?",
-        "Do I need a credit card?",
-        "free trial",
-        "How do I sign up?"
-      ],
-      "anahtarlar": [
-        "trial",
-        "free",
-        "try",
-        "credit card",
-        "sign up",
-        "signup",
-        "register"
-      ],
-      "cevap": "The Professional plan comes with a 14-day free trial and no credit card is required. The Starter plan is free.",
-      "butonlar": [
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
         {
-          "etiket": "Sign up",
-          "hedef": "url:https://www.brandcorner.co/register"
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
     {
       "k": "refund",
-      "ad": "Refunds",
+      "ad": "Refunds and withdrawal",
       "ornekler": [
         "Can I get a refund?",
         "I was charged twice",
@@ -287,93 +129,1281 @@
         "get my money back",
         "my money back"
       ],
-      "cevap": "If you are a consumer, you can withdraw within 14 days of payment approval; but because your plan activates immediately, this right may not apply once you agree at checkout that the service starts right away. Cancelled yearly plans are refunded pro rata for the unused part, and duplicate charges are refunded in full. Refunds go back to the same card via iyzico, starting within 14 days of approval.",
+      "cevap": "If you are a consumer, you can withdraw within 14 days of payment approval; but because your plan activates immediately, this right may not apply once you agree at checkout that the service starts right away. Cancelled yearly plans are refunded pro rata for the unused part, and duplicate charges are refunded in full. Refunds go back to the same card via iyzico, starting within 14 days of approval; requests get a reply within 3 business days.",
       "butonlar": [
         {
           "etiket": "Refund policy",
           "hedef": "url:https://www.brandcorner.co/refund-policy"
+        },
+        {
+          "etiket": "Cancel & plan",
+          "hedef": "n:cancel"
+        },
+        {
+          "etiket": "Payments & billing",
+          "hedef": "n:billing-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "login",
+      "ad": "Login and password",
+      "ornekler": [
+        "How do I log in?",
+        "I forgot my password",
+        "login",
+        "I can't access my account",
+        "Where is my dashboard?",
+        "I want to reset my password",
+        "The password reset e-mail didn't arrive"
+      ],
+      "anahtarlar": [
+        "login",
+        "log in",
+        "sign in",
+        "password",
+        "forgot",
+        "reset",
+        "dashboard",
+        "access my account",
+        "can't log",
+        "cannot log"
+      ],
+      "cevap": "Log in on the login page with your e-mail and password. If you forgot your password, enter your e-mail on the Forgot password page; the reset link is valid for 1 hour. If it doesn't arrive within a few minutes, check your spam folder, or tap Talk to our team.",
+      "butonlar": [
+        {
+          "etiket": "Log in",
+          "hedef": "url:https://www.brandcorner.co/login"
+        },
+        {
+          "etiket": "Forgot password",
+          "hedef": "url:https://www.brandcorner.co/forgot-password"
+        },
+        {
+          "etiket": "Sign up",
+          "hedef": "url:https://www.brandcorner.co/register"
+        },
+        {
+          "etiket": "Account & security",
+          "hedef": "n:account-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "renewal",
+      "ad": "Auto-renewal",
+      "ornekler": [
+        "Does my subscription renew automatically?",
+        "Is there auto-renewal?",
+        "Will my card be charged again?",
+        "What if the price goes up?",
+        "Do you remind me before renewal?",
+        "automatic payment"
+      ],
+      "anahtarlar": [
+        "renew",
+        "renews",
+        "renewal",
+        "auto renew",
+        "auto renewal",
+        "automatic payment",
+        "charged again",
+        "price goes up",
+        "price increase",
+        "price change"
+      ],
+      "cevap": "Subscriptions renew for the same term at the then-current price from your saved card unless you cancel, and we remind you by e-mail before renewal. Price changes are announced by e-mail in advance and never affect a period you have already paid for. To stop renewal, cancel your plan before the period ends.",
+      "butonlar": [
+        {
+          "etiket": "Cancel & plan",
+          "hedef": "n:cancel"
+        },
+        {
+          "etiket": "Payment methods",
+          "hedef": "n:payments"
+        },
+        {
+          "etiket": "Terms of Service",
+          "hedef": "url:https://www.brandcorner.co/terms"
+        },
+        {
+          "etiket": "Payments & billing",
+          "hedef": "n:billing-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "invoice",
+      "ad": "Invoices, currency and VAT",
+      "ornekler": [
+        "Do you issue invoices?",
+        "Where do I get my invoice?",
+        "Can I get an invoice for my company?",
+        "I need to change my billing details",
+        "Which currency do I pay in?",
+        "Is VAT included?",
+        "When will I get my invoice?"
+      ],
+      "anahtarlar": [
+        "invoice",
+        "invoices",
+        "receipt",
+        "billing details",
+        "currency",
+        "usd",
+        "vat",
+        "tax",
+        "taxes"
+      ],
+      "cevap": "After your payment is approved, the invoice is sent electronically to your account's e-mail address. Prices are shown in USD with VAT included, and the total including taxes and the currency is shown in the order summary before you pay. For a company invoice or a change to billing details, tap Talk to our team.",
+      "butonlar": [
+        {
+          "etiket": "Payment methods",
+          "hedef": "n:payments"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Pre-contract info",
+          "hedef": "url:https://www.brandcorner.co/preliminary-information"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "enterprise",
+      "ad": "Enterprise and custom quotes",
+      "ornekler": [
+        "How much is the Enterprise plan?",
+        "I'd like a custom quote",
+        "Do you offer white-label?",
+        "Do you have an SLA?",
+        "Do I get a dedicated account manager?",
+        "Plan for large teams"
+      ],
+      "anahtarlar": [
+        "enterprise",
+        "white label",
+        "sla",
+        "custom quote",
+        "quote",
+        "account manager",
+        "custom integration",
+        "custom integrations",
+        "large team"
+      ],
+      "cevap": "Enterprise is priced by quote, based on your needs. For brands it includes unlimited users, a dedicated account manager, custom integrations, white-label options and an SLA guarantee; for agencies, Enterprise covers 50+ talents. For a quote, tap Talk to our team and leave your e-mail.",
+      "butonlar": [
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Leave my details",
+          "hedef": "lead"
+        },
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Agency plans",
+          "hedef": "n:agency-plans"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "collab",
+      "ad": "Offers and collaborations",
+      "ornekler": [
+        "How do payments to influencers work?",
+        "Who pays the influencer?",
+        "Do you offer escrow?",
+        "escrow",
+        "How do I send an offer?",
+        "How do I agree a deal with an influencer?",
+        "How do I get paid by a brand?",
+        "How does a collaboration work?"
+      ],
+      "anahtarlar": [
+        "influencer payment",
+        "influencer payments",
+        "payments to influencers",
+        "pay the influencer",
+        "pays the influencer",
+        "escrow",
+        "offer",
+        "offers",
+        "negotiate",
+        "deal",
+        "collaboration",
+        "collaborations",
+        "get paid",
+        "messaging"
+      ],
+      "cevap": "Brands and agencies send offers to influencers, and influencers apply to open campaigns; conversations happen through in-platform messaging. Each collaboration, including deliverables, timing, fee and content usage, is agreed directly between members. Brand Corner is not a party to these agreements and does not collect or make payments between members.",
+      "butonlar": [
+        {
+          "etiket": "Campaigns & approval",
+          "hedef": "n:campaigns"
+        },
+        {
+          "etiket": "Finding influencers",
+          "hedef": "n:discovery"
+        },
+        {
+          "etiket": "Terms of Service",
+          "hedef": "url:https://www.brandcorner.co/terms"
+        },
+        {
+          "etiket": "How it works",
+          "hedef": "n:how-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
     {
       "k": "payments",
-      "ad": "Payments",
+      "ad": "Payment methods",
       "ornekler": [
-        "How do payments to influencers work?",
         "Which payment methods do you accept?",
         "Is payment secure?",
-        "escrow",
-        "Can I pay by card?"
+        "Can I pay by card?",
+        "Do you accept Amex?",
+        "Is there a contract?",
+        "Do you store my card details?",
+        "Can I pay by bank transfer?"
       ],
       "anahtarlar": [
-        "payment",
+        "payment method",
+        "payment methods",
         "pay",
-        "escrow",
         "card",
         "iyzico",
-        "invoice",
         "contract",
+        "commitment",
         "amex",
+        "american express",
         "visa",
         "mastercard",
-        "vat"
+        "troy",
+        "bank transfer",
+        "wire",
+        "debit card"
       ],
-      "cevap": "Influencer payments are handled in the platform with escrow protection, and contracts can be signed electronically. Subscriptions are paid by credit or debit card (Visa, Mastercard, American Express, Troy) via iyzico; we never see your card number. Prices include VAT and your invoice is e-mailed after payment.",
+      "cevap": "Subscriptions are paid upfront by credit or debit card (Visa, Mastercard, American Express, Troy) via iyzico, a licensed payment institution. Your card details are handled on iyzico's secure page; Brand Corner never sees or stores your card number. There is no long-term contract, and your plan activates as soon as payment is approved.",
       "butonlar": [
         {
-          "etiket": "Features",
-          "hedef": "url:https://www.brandcorner.co/features"
+          "etiket": "Invoices & VAT",
+          "hedef": "n:invoice"
+        },
+        {
+          "etiket": "Auto-renewal",
+          "hedef": "n:renewal"
+        },
+        {
+          "etiket": "Influencer payments",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Distance sales",
+          "hedef": "url:https://www.brandcorner.co/distance-sales-agreement"
+        },
+        {
+          "etiket": "Payments & billing",
+          "hedef": "n:billing-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
     {
-      "k": "cancel",
-      "ad": "Cancel or change plan",
+      "k": "account-delete",
+      "ad": "Close or delete account",
       "ornekler": [
-        "How do I cancel my subscription?",
-        "I want to cancel",
-        "Can I downgrade my plan?",
-        "Can I upgrade later?",
-        "cancel account"
+        "I want to delete my account",
+        "How do I close my account?",
+        "Can you delete my data?",
+        "delete account",
+        "Remove my account"
       ],
       "anahtarlar": [
-        "cancel",
-        "unsubscribe",
-        "downgrade",
-        "upgrade",
-        "change plan",
-        "cancel subscription",
-        "cancel my plan",
-        "cancel yearly",
-        "cancel annual",
-        "cancel my annual",
-        "cancel my yearly",
-        "cancel the annual",
-        "cancel the yearly",
-        "cancel my",
-        "want to cancel"
+        "delete my account",
+        "delete account",
+        "close my account",
+        "close account",
+        "delete my data",
+        "remove my account",
+        "erase",
+        "deletion"
       ],
-      "cevap": "You can upgrade or downgrade any time; changes apply from the next billing cycle. To cancel, use your panel or e-mail info@saascorner.co with the subject \"cancel subscription\"; monthly plans run to the end of the paid month, while yearly plans end at once and the unused part is refunded pro rata.",
+      "cevap": "You can ask us to close your account and delete your data at any time by e-mailing info@saascorner.co from your account address. Your rights under GDPR and KVKK are explained in the Privacy Policy. If you have a paid plan, see the cancellation steps too.",
       "butonlar": [
         {
-          "etiket": "Refunds",
-          "hedef": "n:refund"
+          "etiket": "Cancel & plan",
+          "hedef": "n:cancel"
+        },
+        {
+          "etiket": "Privacy & data",
+          "hedef": "n:privacy"
+        },
+        {
+          "etiket": "Privacy Policy",
+          "hedef": "url:https://www.brandcorner.co/privacy"
+        },
+        {
+          "etiket": "Account & security",
+          "hedef": "n:account-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "social",
+      "ad": "Connecting social accounts",
+      "ornekler": [
+        "How do I connect my Instagram?",
+        "I want to connect my social media account",
+        "Do you need my password?",
+        "Will you post on my behalf?",
+        "Connect TikTok account",
+        "Do I have to connect my accounts?"
+      ],
+      "anahtarlar": [
+        "connect",
+        "connecting",
+        "link my",
+        "social account",
+        "social accounts",
+        "oauth",
+        "on my behalf",
+        "post for me"
+      ],
+      "cevap": "In the panel, go to Profile → Social accounts to connect an Instagram (professional), TikTok, YouTube or LinkedIn account through the platform's own sign-in (OAuth); connecting is optional. We never ask for your social media password and never post for you; we only read data, about once a day. Access tokens are stored encrypted.",
+      "butonlar": [
+        {
+          "etiket": "Integrations",
+          "hedef": "n:integrations"
+        },
+        {
+          "etiket": "Privacy & data",
+          "hedef": "n:privacy"
         },
         {
           "etiket": "Log in",
           "hedef": "url:https://www.brandcorner.co/login"
+        },
+        {
+          "etiket": "Account & security",
+          "hedef": "n:account-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "team",
+      "ad": "Team members",
+      "ornekler": [
+        "How many users can I add?",
+        "Can I add a teammate?",
+        "I want to invite team members",
+        "Is there a user limit?",
+        "Can I give team members roles?"
+      ],
+      "anahtarlar": [
+        "team member",
+        "team members",
+        "teammate",
+        "teammates",
+        "how many users",
+        "add users",
+        "add a user",
+        "seats",
+        "user limit",
+        "invite",
+        "roles",
+        "permissions"
+      ],
+      "cevap": "Starter includes 1 team member and Professional 3 users; Enterprise has unlimited users. You can invite team members to the panel and assign roles. If you need more users, tap Talk to our team and we'll find the right plan together.",
+      "butonlar": [
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Enterprise",
+          "hedef": "n:enterprise"
+        },
+        {
+          "etiket": "Account & security",
+          "hedef": "n:account-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "yearly",
+      "ad": "Yearly discount",
+      "ornekler": [
+        "Is there a yearly discount?",
+        "How much is it if I pay yearly?",
+        "Annual plan price",
+        "Can I pay annually?",
+        "What is the annual discount?"
+      ],
+      "anahtarlar": [
+        "yearly",
+        "annual",
+        "annually",
+        "discount",
+        "per year",
+        "14%"
+      ],
+      "cevap": "Paying yearly gives 14% off twelve times the monthly price. For example, Professional is $1,022 a year (about $85 a month), Influencer Pro $299 a year, Agency Starter $2,054 a year and Growth $5,150 a year. Plan changes apply from the next billing cycle.",
+      "butonlar": [
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Agency plans",
+          "hedef": "n:agency-plans"
+        },
+        {
+          "etiket": "See pricing",
+          "hedef": "url:https://www.brandcorner.co/pricing"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "brand-plans",
+      "ad": "Brand plans",
+      "ornekler": [
+        "How much is the Professional plan?",
+        "What are the brand plans?",
+        "What's in the Starter plan?",
+        "What does Professional include?",
+        "How many campaigns on the free plan?"
+      ],
+      "anahtarlar": [
+        "brand plan",
+        "brand plans",
+        "brand pricing",
+        "starter",
+        "professional",
+        "pro plan for brands",
+        "3 campaigns"
+      ],
+      "cevap": "Starter is free: influencer browsing, 3 campaigns a month, basic analytics, e-mail support and 1 team member. Professional is $99 a month (VAT included) or $1,022 a year, with unlimited campaigns, advanced analytics, priority support, a 3-user team and custom reports, plus a 14-day free trial. Enterprise is priced by quote.",
+      "butonlar": [
+        {
+          "etiket": "Free trial",
+          "hedef": "n:trial"
+        },
+        {
+          "etiket": "Team members",
+          "hedef": "n:team"
+        },
+        {
+          "etiket": "Enterprise",
+          "hedef": "n:enterprise"
+        },
+        {
+          "etiket": "See pricing",
+          "hedef": "url:https://www.brandcorner.co/pricing"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "influencer-plans",
+      "ad": "Influencer plans",
+      "ornekler": [
+        "How much is Influencer Pro?",
+        "Do influencers pay anything?",
+        "What does the Pro plan give me?",
+        "What are the influencer plans?",
+        "Paid plan for influencers"
+      ],
+      "anahtarlar": [
+        "influencer pro",
+        "pro plan",
+        "influencer plan",
+        "influencer plans",
+        "influencer pricing",
+        "profile boost",
+        "search priority",
+        "earnings insights"
+      ],
+      "cevap": "Influencers join on the free plan: profile, receiving offers, basic analytics and standard support. Pro is $29 a month or $299 a year, adding a profile boost, advanced analytics, search priority, earnings insights and direct brand contact.",
+      "butonlar": [
+        {
+          "etiket": "For influencers",
+          "hedef": "n:influencers"
+        },
+        {
+          "etiket": "Yearly discount",
+          "hedef": "n:yearly"
+        },
+        {
+          "etiket": "Sign up",
+          "hedef": "url:https://www.brandcorner.co/register"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "agency-plans",
+      "ad": "Agency plans",
+      "ornekler": [
+        "What is your agency pricing?",
+        "What are the agency plans?",
+        "What's in the Growth plan?",
+        "Do you offer API access?",
+        "I have more than 50 talents, which plan?",
+        "Agency price",
+        "How much is the agency package?"
+      ],
+      "anahtarlar": [
+        "agency pricing",
+        "agency plan",
+        "agency plans",
+        "agency price",
+        "growth plan",
+        "growth",
+        "talents",
+        "api access",
+        "api",
+        "agency package",
+        "agency packages"
+      ],
+      "cevap": "Agency plans: Starter is $199 a month (1–10 talents) and Growth $499 a month (11–50 talents); Enterprise for 50+ talents is priced by quote. Growth includes client dashboards, custom reports, priority support and API access. Agency plans come with a 14-day free trial, no credit card needed.",
+      "butonlar": [
+        {
+          "etiket": "For agencies",
+          "hedef": "n:agencies"
+        },
+        {
+          "etiket": "Yearly discount",
+          "hedef": "n:yearly"
+        },
+        {
+          "etiket": "Enterprise",
+          "hedef": "n:enterprise"
+        },
+        {
+          "etiket": "Agency page",
+          "hedef": "url:https://www.brandcorner.co/solutions/agencies"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "pricing",
+      "ad": "Pricing and plans",
+      "ornekler": [
+        "How much does it cost?",
+        "What are your prices?",
+        "Is there a free plan?",
+        "pricing",
+        "How much is a subscription?",
+        "What do you charge?",
+        "price list"
+      ],
+      "anahtarlar": [
+        "price",
+        "prices",
+        "pricing",
+        "cost",
+        "package",
+        "subscription price",
+        "subscription cost",
+        "dollar",
+        "monthly",
+        "charge"
+      ],
+      "cevap": "For brands, Starter is free, Professional is $99 a month and Enterprise is priced by quote. Influencers join free (Pro is $29 a month), and agency plans start at $199 a month. Prices are in USD with VAT included, and yearly billing saves 14%.",
+      "butonlar": [
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Influencer plans",
+          "hedef": "n:influencer-plans"
+        },
+        {
+          "etiket": "Agency plans",
+          "hedef": "n:agency-plans"
+        },
+        {
+          "etiket": "Yearly discount",
+          "hedef": "n:yearly"
+        },
+        {
+          "etiket": "Free trial",
+          "hedef": "n:trial"
+        },
+        {
+          "etiket": "See pricing",
+          "hedef": "url:https://www.brandcorner.co/pricing"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "trial",
+      "ad": "Free trial",
+      "ornekler": [
+        "Is there a free trial?",
+        "Can I try it for free?",
+        "Do I need a credit card?",
+        "free trial",
+        "Will I be charged after the trial?",
+        "How long is the trial?"
+      ],
+      "anahtarlar": [
+        "trial",
+        "free",
+        "try",
+        "credit card",
+        "card required",
+        "no card"
+      ],
+      "cevap": "The Professional plan has a 14-day free trial with no card required and no charge. When the trial ends, a paid plan starts only if you choose it and approve payment, so there is nothing to cancel. The Starter plan is free anyway.",
+      "butonlar": [
+        {
+          "etiket": "Sign up",
+          "hedef": "url:https://www.brandcorner.co/register"
+        },
+        {
+          "etiket": "Getting started",
+          "hedef": "n:getting-started"
+        },
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Pricing",
+          "hedef": "n:pricing"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "demo",
+      "ad": "Demo request",
+      "ornekler": [
+        "Can I get a demo?",
+        "I'd like a live demo",
+        "Can you show me the product?",
+        "Book a demo",
+        "Can you give a presentation?"
+      ],
+      "anahtarlar": [
+        "demo",
+        "walkthrough",
+        "presentation",
+        "show me",
+        "meeting",
+        "book a call"
+      ],
+      "cevap": "We can pass your demo request to our team: tap Talk to our team and leave your e-mail, and we'll get back to you. If you'd rather explore now, open a free Starter account or try Professional free for 14 days.",
+      "butonlar": [
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Free trial",
+          "hedef": "n:trial"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "Who is it for?",
+          "hedef": "n:who-menu"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "getting-started",
+      "ad": "Signing up and getting started",
+      "ornekler": [
+        "How do I sign up?",
+        "How do I get started?",
+        "I want to create an account",
+        "What do I need to register?",
+        "Which account type should I choose?"
+      ],
+      "anahtarlar": [
+        "sign up",
+        "signup",
+        "register",
+        "registration",
+        "create an account",
+        "create account",
+        "get started",
+        "getting started",
+        "account type"
+      ],
+      "cevap": "Getting started takes 3 steps: sign up and pick your role (brand, influencer or agency), then brands discover influencers, influencers receive offers and agencies manage it all, and finally you launch campaigns and track results. Signing up needs your name, e-mail and a password of at least 8 characters, and you go straight to the panel. No credit card is needed to start free.",
+      "butonlar": [
+        {
+          "etiket": "Sign up",
+          "hedef": "url:https://www.brandcorner.co/register"
+        },
+        {
+          "etiket": "For brands",
+          "hedef": "n:brands"
+        },
+        {
+          "etiket": "For influencers",
+          "hedef": "n:influencers"
+        },
+        {
+          "etiket": "For agencies",
+          "hedef": "n:agencies"
+        },
+        {
+          "etiket": "Free trial",
+          "hedef": "n:trial"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "discovery",
+      "ad": "Finding influencers",
+      "ornekler": [
+        "How do I find influencers?",
+        "Can I search for creators?",
+        "How do you match brands and influencers?",
+        "Are influencers verified?",
+        "audience insights",
+        "I need influencers in my niche"
+      ],
+      "anahtarlar": [
+        "find influencers",
+        "find",
+        "search",
+        "discover",
+        "match",
+        "verified",
+        "verification",
+        "audience",
+        "followers",
+        "filter",
+        "filters",
+        "niche"
+      ],
+      "cevap": "AI-powered search and smart filters help you find influencers by niche, demographics and engagement, and audience insights show demographics and interests. Follower and engagement figures for connected accounts are read from each platform. Brand Corner does not check every profile and does not guarantee the outcome of a collaboration.",
+      "butonlar": [
+        {
+          "etiket": "Offers & deals",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Campaigns & approval",
+          "hedef": "n:campaigns"
+        },
+        {
+          "etiket": "For brands",
+          "hedef": "n:brands"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "How it works",
+          "hedef": "n:how-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "campaigns",
+      "ad": "Campaigns and content approval",
+      "ornekler": [
+        "How do I run a campaign?",
+        "Can I approve content before it goes live?",
+        "Can I manage my campaign budget?",
+        "What kinds of campaigns is it for?",
+        "Is it good for a product launch?"
+      ],
+      "anahtarlar": [
+        "campaign",
+        "campaigns",
+        "approve",
+        "approval",
+        "budget",
+        "launch",
+        "ugc",
+        "event",
+        "awareness"
+      ],
+      "cevap": "The Campaign Builder lets you plan campaigns with drag and drop, manage your budget and send offers to influencers. You approve content before it goes live and keep all communication in one place with in-platform messaging. It suits product launches, brand awareness, event promotion and user-generated content (UGC) campaigns.",
+      "butonlar": [
+        {
+          "etiket": "Reporting",
+          "hedef": "n:reports"
+        },
+        {
+          "etiket": "Finding influencers",
+          "hedef": "n:discovery"
+        },
+        {
+          "etiket": "Offers & deals",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "How it works",
+          "hedef": "n:how-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "reports",
+      "ad": "Reporting and analytics",
+      "ornekler": [
+        "Do you have analytics?",
+        "How do I track results?",
+        "campaign reports",
+        "Is there a reporting dashboard?",
+        "Can I benchmark against competitors?",
+        "Can I measure ROI?"
+      ],
+      "anahtarlar": [
+        "report",
+        "reports",
+        "reporting",
+        "campaign reports",
+        "analytics",
+        "dashboard",
+        "dashboards",
+        "track",
+        "results",
+        "roi",
+        "benchmark",
+        "competitor",
+        "competitors",
+        "performance"
+      ],
+      "cevap": "Real-time dashboards show campaign performance, and you can build custom reports and benchmark against competitors. Agencies also get automated reporting and a client portal. Social media data shown in the panel comes from the platforms themselves.",
+      "butonlar": [
+        {
+          "etiket": "Campaigns & approval",
+          "hedef": "n:campaigns"
+        },
+        {
+          "etiket": "Integrations",
+          "hedef": "n:integrations"
+        },
+        {
+          "etiket": "For agencies",
+          "hedef": "n:agencies"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "How it works",
+          "hedef": "n:how-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "integrations",
+      "ad": "Integrations",
+      "ornekler": [
+        "Do you integrate with Shopify?",
+        "Which platforms do you support?",
+        "Does it work with TikTok?",
+        "HubSpot integration",
+        "integrations"
+      ],
+      "anahtarlar": [
+        "integrate",
+        "integration",
+        "integrations",
+        "shopify",
+        "salesforce",
+        "hubspot",
+        "google analytics",
+        "slack",
+        "zapier",
+        "instagram",
+        "tiktok",
+        "youtube",
+        "linkedin",
+        "facebook",
+        "twitter"
+      ],
+      "cevap": "Brand Corner covers Instagram, TikTok, YouTube, X (Twitter), LinkedIn and Facebook. Business integrations include Shopify, Salesforce, HubSpot, Google Analytics, Slack and Zapier.",
+      "butonlar": [
+        {
+          "etiket": "Connect socials",
+          "hedef": "n:social"
+        },
+        {
+          "etiket": "Reporting",
+          "hedef": "n:reports"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "How it works",
+          "hedef": "n:how-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "brands",
+      "ad": "For brands",
+      "ornekler": [
+        "I'm a brand, what do I get?",
+        "What do you offer brands?",
+        "Is it right for our company?",
+        "How do brands use it?",
+        "Influencer marketing for my business"
+      ],
+      "anahtarlar": [
+        "for brands",
+        "brands",
+        "as a brand",
+        "i'm a brand",
+        "our company",
+        "my business",
+        "our brand"
+      ],
+      "cevap": "Brands find influencers with advanced search by niche, demographics and engagement, and narrow the list with smart filters. You send offers, negotiate in the platform, manage your budget and follow campaigns with reports. Starter is free and Professional comes with a 14-day free trial.",
+      "butonlar": [
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Finding influencers",
+          "hedef": "n:discovery"
+        },
+        {
+          "etiket": "Campaigns & approval",
+          "hedef": "n:campaigns"
+        },
+        {
+          "etiket": "Brands page",
+          "hedef": "url:https://www.brandcorner.co/solutions/brands"
+        },
+        {
+          "etiket": "Who is it for?",
+          "hedef": "n:who-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "influencers",
+      "ad": "For influencers",
+      "ornekler": [
+        "I'm an influencer, can I join?",
+        "Can creators sign up?",
+        "I am a content creator",
+        "How do I apply to campaigns?",
+        "What do I get as an influencer?"
+      ],
+      "anahtarlar": [
+        "influencer",
+        "i am an influencer",
+        "content creator",
+        "creator",
+        "creators",
+        "join",
+        "creator account",
+        "apply",
+        "as an influencer"
+      ],
+      "cevap": "Influencers join for free, build a profile, receive offers from brands and apply to open campaigns. You manage collaborations from one dashboard and log your posts manually or by CSV; only you can see those logged posts. For more visibility, the Pro plan is $29 a month.",
+      "butonlar": [
+        {
+          "etiket": "Influencer plans",
+          "hedef": "n:influencer-plans"
+        },
+        {
+          "etiket": "Connect socials",
+          "hedef": "n:social"
+        },
+        {
+          "etiket": "Offers & deals",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Influencer page",
+          "hedef": "url:https://www.brandcorner.co/solutions/influencers"
+        },
+        {
+          "etiket": "Who is it for?",
+          "hedef": "n:who-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "agencies",
+      "ad": "For agencies",
+      "ornekler": [
+        "Is this for agencies?",
+        "agency account",
+        "I run an agency, can I manage clients?",
+        "Can I manage my talent roster?",
+        "Do you have a client portal?",
+        "For agencies"
+      ],
+      "anahtarlar": [
+        "agency",
+        "agency account",
+        "roster",
+        "talent roster",
+        "talent management",
+        "client portal",
+        "my clients",
+        "manage clients"
+      ],
+      "cevap": "Agencies manage their talent roster, client campaigns and performance tracking in one place. They get automated reporting, workflow automation and a client portal. Plans are Starter (1–10 talents) and Growth (11–50 talents), with a 14-day free trial.",
+      "butonlar": [
+        {
+          "etiket": "Agency plans",
+          "hedef": "n:agency-plans"
+        },
+        {
+          "etiket": "Reporting",
+          "hedef": "n:reports"
+        },
+        {
+          "etiket": "Agency page",
+          "hedef": "url:https://www.brandcorner.co/solutions/agencies"
+        },
+        {
+          "etiket": "Who is it for?",
+          "hedef": "n:who-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
     {
       "k": "privacy",
-      "ad": "Privacy and data",
+      "ad": "Privacy, GDPR and security",
       "ornekler": [
         "Is my data safe?",
         "How do you handle personal data?",
         "Are you GDPR compliant?",
         "privacy policy",
-        "data protection"
+        "data protection",
+        "Do you sell my data?",
+        "Do you use cookies?"
       ],
       "anahtarlar": [
         "privacy",
@@ -383,42 +1413,135 @@
         "data",
         "gdpr",
         "kvkk",
-        "personal data"
+        "personal data",
+        "cookies",
+        "cookie",
+        "sell my data"
       ],
-      "cevap": "Our Privacy Policy explains what personal data we process, why, and your rights. For any data request, contact us and our team will reply by e-mail.",
+      "cevap": "We process personal data in line with GDPR and KVKK; we never sell it or use it for advertising or AI training, and we set no cookies of our own and use no tracking scripts. Passwords are stored as salted hashes, access tokens are encrypted and the site runs over HTTPS. Details are in our Privacy Policy.",
       "butonlar": [
         {
           "etiket": "Privacy Policy",
           "hedef": "url:https://www.brandcorner.co/privacy"
+        },
+        {
+          "etiket": "Delete account",
+          "hedef": "n:account-delete"
+        },
+        {
+          "etiket": "Connect socials",
+          "hedef": "n:social"
+        },
+        {
+          "etiket": "Account & security",
+          "hedef": "n:account-menu"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
     {
-      "k": "login",
-      "ad": "Login and account",
+      "k": "company",
+      "ad": "Company details",
       "ornekler": [
-        "How do I log in?",
-        "I forgot my password",
-        "login",
-        "I can't access my account",
-        "Where is my dashboard?"
+        "Which company runs Brand Corner?",
+        "Who are you?",
+        "Who is the founder?",
+        "What is your company address?",
+        "What is your tax number?",
+        "What is Corner Group?"
       ],
       "anahtarlar": [
-        "login",
-        "log in",
-        "sign in",
-        "password",
-        "account"
+        "company",
+        "who are you",
+        "founder",
+        "owner",
+        "mersis",
+        "tax number",
+        "corner group",
+        "saas corner",
+        "address",
+        "office",
+        "based",
+        "location",
+        "where are you"
       ],
-      "cevap": "You can log in from the login page and reset your password there if needed. If you still can't get in, talk to a person and our team will help by e-mail.",
+      "cevap": "Brand Corner is operated by SAAS Corner Danışmanlık ve Eğitim Hizmetleri Sanayi Ticaret Limited Şirketi, Vadistanbul Park 7C Blok, Ayazağa, Sarıyer/İstanbul, Türkiye. It was founded by Berkay Yalçın and is part of Corner Group with SAAS Corner, Sales Corner and Social Media Corner. The MERSİS and tax numbers are in the footer of the website.",
       "butonlar": [
         {
-          "etiket": "Log in",
-          "hedef": "url:https://www.brandcorner.co/login"
+          "etiket": "About us",
+          "hedef": "url:https://www.brandcorner.co/about"
         },
         {
-          "etiket": "Talk to a person",
+          "etiket": "Contact",
+          "hedef": "n:contact"
+        },
+        {
+          "etiket": "Terms of Service",
+          "hedef": "url:https://www.brandcorner.co/terms"
+        },
+        {
+          "etiket": "Talk to our team",
           "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "what",
+      "ad": "What is Brand Corner",
+      "ornekler": [
+        "What is Brand Corner?",
+        "What do you do?",
+        "What does this platform do?",
+        "Tell me about Brand Corner",
+        "How does the platform work?"
+      ],
+      "anahtarlar": [
+        "brand corner",
+        "brandcorner",
+        "what do you do",
+        "about",
+        "platform"
+      ],
+      "cevap": "Brand Corner is an influencer marketing platform that brings brands, influencers and agencies together. Influencer discovery, campaign management, content approval, messaging and reporting live in one panel. It is built in Istanbul and serves customers worldwide.",
+      "butonlar": [
+        {
+          "etiket": "Who is it for?",
+          "hedef": "n:who-menu"
+        },
+        {
+          "etiket": "Getting started",
+          "hedef": "n:getting-started"
+        },
+        {
+          "etiket": "Plans & pricing",
+          "hedef": "n:plans-menu"
+        },
+        {
+          "etiket": "Company details",
+          "hedef": "n:company"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     },
@@ -430,7 +1553,8 @@
         "What is your e-mail address?",
         "I need support",
         "contact details",
-        "Where are you based?"
+        "How fast do you reply?",
+        "I have a problem"
       ],
       "anahtarlar": [
         "contact",
@@ -441,18 +1565,292 @@
         "support",
         "help",
         "problem",
-        "based",
-        "location"
+        "reply"
       ],
-      "cevap": "You can reach us at info@saascorner.co or through the contact form. Brand Corner is made in Istanbul and is part of Corner Group.",
+      "cevap": "You can reach us at info@saascorner.co or through the contact form. Cancellation, withdrawal and refund requests get a reply within 3 business days. The quickest way: tap Talk to our team, leave your e-mail and our team will get back to you.",
       "butonlar": [
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
         {
           "etiket": "Contact form",
           "hedef": "url:https://www.brandcorner.co/contact"
         },
         {
-          "etiket": "Talk to a person",
+          "etiket": "Company details",
+          "hedef": "n:company"
+        },
+        {
+          "etiket": "Leave my details",
+          "hedef": "lead"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "plans-menu",
+      "ad": "Plans and pricing (menu)",
+      "ornekler": [
+        "Plans & pricing",
+        "Plans and pricing",
+        "What plans do you have?",
+        "Which plans are there?",
+        "Plan options"
+      ],
+      "anahtarlar": [
+        "plans and pricing",
+        "plans & pricing",
+        "plan options",
+        "what plans",
+        "which plans"
+      ],
+      "cevap": "Brands start free on Starter and Professional is $99 a month; influencers join free and agency plans start at $199 a month. Prices are in USD with VAT included, and yearly billing saves 14%. What would you like to know?",
+      "butonlar": [
+        {
+          "etiket": "Brand plans",
+          "hedef": "n:brand-plans"
+        },
+        {
+          "etiket": "Influencer plans",
+          "hedef": "n:influencer-plans"
+        },
+        {
+          "etiket": "Agency plans",
+          "hedef": "n:agency-plans"
+        },
+        {
+          "etiket": "Yearly discount",
+          "hedef": "n:yearly"
+        },
+        {
+          "etiket": "Enterprise",
+          "hedef": "n:enterprise"
+        },
+        {
+          "etiket": "Free trial",
+          "hedef": "n:trial"
+        },
+        {
+          "etiket": "See pricing",
+          "hedef": "url:https://www.brandcorner.co/pricing"
+        },
+        {
+          "etiket": "Talk to our team",
           "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "how-menu",
+      "ad": "How it works (menu)",
+      "ornekler": [
+        "How it works",
+        "How does it work?",
+        "What features do you have?",
+        "Platform features",
+        "features"
+      ],
+      "anahtarlar": [
+        "how it works",
+        "how does it work",
+        "features",
+        "feature list"
+      ],
+      "cevap": "Brands and agencies find influencers, build campaigns and track results; influencers receive offers and apply to campaigns. Pick the step you'd like to know more about.",
+      "butonlar": [
+        {
+          "etiket": "What is Brand Corner",
+          "hedef": "n:what"
+        },
+        {
+          "etiket": "Finding influencers",
+          "hedef": "n:discovery"
+        },
+        {
+          "etiket": "Campaigns & approval",
+          "hedef": "n:campaigns"
+        },
+        {
+          "etiket": "Offers & deals",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Reporting",
+          "hedef": "n:reports"
+        },
+        {
+          "etiket": "Integrations",
+          "hedef": "n:integrations"
+        },
+        {
+          "etiket": "Features",
+          "hedef": "url:https://www.brandcorner.co/features"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "who-menu",
+      "ad": "Who it is for (menu)",
+      "ornekler": [
+        "Who is it for?",
+        "who is it for",
+        "Who can use it?",
+        "What account types are there?",
+        "Who is Brand Corner for?"
+      ],
+      "anahtarlar": [
+        "who is it for",
+        "who can use",
+        "account types"
+      ],
+      "cevap": "Brand Corner offers three account types: brand, influencer and agency. Pick the one that fits you, or ask for a demo.",
+      "butonlar": [
+        {
+          "etiket": "For brands",
+          "hedef": "n:brands"
+        },
+        {
+          "etiket": "For influencers",
+          "hedef": "n:influencers"
+        },
+        {
+          "etiket": "For agencies",
+          "hedef": "n:agencies"
+        },
+        {
+          "etiket": "Getting started",
+          "hedef": "n:getting-started"
+        },
+        {
+          "etiket": "Request a demo",
+          "hedef": "n:demo"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "billing-menu",
+      "ad": "Payments and billing (menu)",
+      "ornekler": [
+        "Payments & billing",
+        "Payments and billing",
+        "Billing questions",
+        "Payment topics"
+      ],
+      "anahtarlar": [
+        "payments and billing",
+        "payments & billing",
+        "billing",
+        "billing questions"
+      ],
+      "cevap": "Subscriptions are paid by card via iyzico and your invoice arrives by e-mail; cancellation and refund requests get a reply within 3 business days. What can I help with?",
+      "butonlar": [
+        {
+          "etiket": "Payment methods",
+          "hedef": "n:payments"
+        },
+        {
+          "etiket": "Invoices & VAT",
+          "hedef": "n:invoice"
+        },
+        {
+          "etiket": "Auto-renewal",
+          "hedef": "n:renewal"
+        },
+        {
+          "etiket": "Cancel & plan",
+          "hedef": "n:cancel"
+        },
+        {
+          "etiket": "Refunds",
+          "hedef": "n:refund"
+        },
+        {
+          "etiket": "Influencer payments",
+          "hedef": "n:collab"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
+        }
+      ]
+    },
+    {
+      "k": "account-menu",
+      "ad": "Account and security (menu)",
+      "ornekler": [
+        "Account & security",
+        "Account and security",
+        "Account settings",
+        "I have a question about my account"
+      ],
+      "anahtarlar": [
+        "account and security",
+        "account & security",
+        "account settings",
+        "about my account",
+        "my account"
+      ],
+      "cevap": "I can help with login and passwords, connecting social accounts, team members, privacy and deleting your account. Pick a topic.",
+      "butonlar": [
+        {
+          "etiket": "Login & password",
+          "hedef": "n:login"
+        },
+        {
+          "etiket": "Connect socials",
+          "hedef": "n:social"
+        },
+        {
+          "etiket": "Team members",
+          "hedef": "n:team"
+        },
+        {
+          "etiket": "Privacy & data",
+          "hedef": "n:privacy"
+        },
+        {
+          "etiket": "Delete account",
+          "hedef": "n:account-delete"
+        },
+        {
+          "etiket": "Contact",
+          "hedef": "n:contact"
+        },
+        {
+          "etiket": "Talk to our team",
+          "hedef": "insan"
+        },
+        {
+          "etiket": "Main menu",
+          "hedef": "menu"
         }
       ]
     }

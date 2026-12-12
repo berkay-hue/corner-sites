@@ -2,18 +2,34 @@
   "ad": "Sales Corner Assistant",
   "mod": "hazir",
   "dil": "en",
-  "karsilama": "Hi! I'm the Sales Corner assistant. I can answer common questions about pricing, the free trial and our AI sales automations, or connect you with our team by e-mail.",
-  "geri_donus": "Sorry, I didn't quite get that. Pick a topic from the menu or talk to a person on our team.",
-  "devir_mesaji": "We've passed this to our team; leave your e-mail address and we'll get back to you shortly.",
+  "karsilama": "Hi! I'm the Sales Corner assistant. I can answer questions about pricing, the free trial, our modules, payment and your account; pick a topic from the menu or type your question. Want to talk to our team? Just leave your e-mail.",
+  "geri_donus": "Sorry, I didn't quite get that. Try rephrasing, pick a topic from the menu below, or talk to our team.",
+  "devir_mesaji": "I'm passing you to our team. Please type your e-mail address below so we can get back to you; add your name and question if you like, and we'll reply by e-mail shortly.",
   "bulunamazsa": "ikisi",
   "menu": [
-    { "etiket": "Pricing", "hedef": "n:pricing" },
-    { "etiket": "Free trial", "hedef": "n:trial" },
-    { "etiket": "What is Sales Corner", "hedef": "n:what" },
-    { "etiket": "Talk to a person", "hedef": "insan" },
+    { "etiket": "Pricing and plans", "hedef": "n:pricing-menu" },
+    { "etiket": "Product and modules", "hedef": "n:product-menu" },
+    { "etiket": "Getting started", "hedef": "n:start-menu" },
+    { "etiket": "Payment and billing", "hedef": "n:billing-menu" },
+    { "etiket": "Account and support", "hedef": "n:account-menu" },
+    { "etiket": "Talk to our team", "hedef": "insan" },
     { "etiket": "Leave my details", "hedef": "lead" }
   ],
   "niyetler": [
+    {
+      "k": "custom-ai",
+      "ad": "Custom AI plan",
+      "ornekler": ["What is the Custom AI plan?", "How much is Custom AI?", "I want a Custom AI quote", "Do you have an enterprise plan?", "Is there unlimited usage?", "Do you build a custom setup for our company?", "Do you have a corporate package?"],
+      "anahtarlar": ["custom ai", "enterprise", "corporate", "unlimited", "custom setup", "account manager", "personal ai assistant", "tailored", "for our company"],
+      "cevap": "Custom AI is priced by quote: every tool with unlimited usage, CRM integration (HubSpot, Pipedrive, Salesforce), a personal AI assistant built for your company, workflows designed around your process and a dedicated account manager. It starts with a discovery call and a workflow blueprint; timing depends on scope.",
+      "butonlar": [
+        { "etiket": "Discovery call", "hedef": "n:demo" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
     {
       "k": "pricing",
       "ad": "Pricing and plans",
@@ -22,7 +38,27 @@
       "cevap": "Starter is ₺1,490 per user per month, Professional ₺3,490 per user and Team ₺8,990 for 5 users; Custom AI is quoted. Prices are in Turkish lira, include 20% VAT, and yearly billing saves 14%.",
       "butonlar": [
         { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
-        { "etiket": "Free trial", "hedef": "n:trial" }
+        { "etiket": "Compare plans", "hedef": "n:plans" },
+        { "etiket": "Yearly discount", "hedef": "n:yearly" },
+        { "etiket": "Is VAT included?", "hedef": "n:vat" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "plans",
+      "ad": "Plan comparison",
+      "ornekler": ["What is the difference between the plans?", "Which plan is right for me?", "What is the difference between Starter and Professional?", "What's included in the Team plan?", "How many analyses are in each plan?", "How many sequences do I get on Starter?"],
+      "anahtarlar": ["compare plans", "plan comparison", "difference between", "which plan", "included in", "each plan", "how many", "quota", "quotas", "limits", "on starter", "starter plan", "professional plan"],
+      "cevap": "Starter: 1 competitor analysis, 3 sequences, 2 SEO analyses and 2 meeting briefs a month. Professional: 4 competitor analyses, 15 sequences, 8 SEO analyses, 10 briefs and 4 meeting analyses a month, plus teammates and your own logo on decks. Team (5 users): 15 competitor analyses, 60 sequences, 30 SEO, 40 briefs, 20 meeting analyses, priority support and your logo.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Custom AI plan", "hedef": "n:custom-ai" },
+        { "etiket": "Change my plan", "hedef": "n:change-plan" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
@@ -31,80 +67,327 @@
       "ornekler": ["Is there a yearly discount?", "What is the difference between yearly and monthly billing?", "annual plan price", "Do you offer annual billing?"],
       "anahtarlar": ["yearly", "annual", "discount", "annual plan", "yearly plan", "annual billing", "yearly billing", "annual price", "yearly price"],
       "cevap": "Yearly billing saves 14% versus monthly and is paid upfront: Starter ₺15,377 and Professional ₺36,017 per user, Team ₺92,777 for 5 users. Annual plans are non-refundable.",
-      "butonlar": [{ "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" }]
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Change my plan", "hedef": "n:change-plan" },
+        { "etiket": "Payment methods", "hedef": "n:payment" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
-      "k": "what",
-      "ad": "What is Sales Corner",
-      "ornekler": ["What is Sales Corner?", "What do you do?", "What does this product do?", "Tell me about Sales Corner", "what do you offer"],
-      "anahtarlar": ["sales corner", "salescorner", "what do you do", "about", "product", "offer"],
-      "cevap": "Sales Corner is a modular AI sales panel for B2B sales teams. It automates lead generation, meeting briefings, sales analysis and proposals with AI and n8n workflows.",
-      "butonlar": [{ "etiket": "How it works", "hedef": "n:how" }]
+      "k": "vat",
+      "ad": "VAT",
+      "ornekler": ["Is VAT included?", "Do prices include VAT?", "Are prices excluding VAT?", "Is tax added on top?", "vat"],
+      "anahtarlar": ["vat", "tax", "taxes", "kdv", "plus vat", "vat included", "excluding vat"],
+      "cevap": "All prices on the site and in the panel include 20% VAT, so the price you see is the price you pay. Your invoice is sent to your account e-mail.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Invoices", "hedef": "n:invoice" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "change-plan",
+      "ad": "Changing plans",
+      "ornekler": ["Can I upgrade my plan?", "I want to change my plan", "How do I move to a higher plan?", "Can I downgrade my plan?", "Can I switch to a smaller plan?"],
+      "anahtarlar": ["upgrade", "downgrade", "change my plan", "change plan", "switch plan", "higher plan", "smaller plan", "switch to"],
+      "cevap": "You can upgrade any time in the panel under Hesabım (Account) › Plan. To move to a smaller plan or change your number of users, talk to our team.",
+      "butonlar": [
+        { "etiket": "Compare plans", "hedef": "n:plans" },
+        { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "free-tools",
+      "ad": "Free tools",
+      "ornekler": ["What free tools do you have?", "free tools", "free calculators", "Do you have a commission calculator?", "Cold email checker", "Domain warm-up planner", "Subject line scorer"],
+      "anahtarlar": ["free tool", "free tools", "calculator", "subject line", "boolean", "commission", "cac", "ltv", "meddic", "bant", "warm up", "warmup", "checker", "scorer", "scorecard", "planner"],
+      "cevap": "There are nine free sales tools: a subject line scorer, a cold email checker, sales target, ROI, commission and CAC/LTV calculators, a LinkedIn Boolean builder, a domain warm-up planner and a BANT/MEDDIC scorecard. No sign-up needed; everything runs in your browser.",
+      "butonlar": [
+        { "etiket": "Free tools", "hedef": "url:https://salescorner.co/en/tools" },
+        { "etiket": "Dashboard modules", "hedef": "n:tools" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "trial",
+      "ad": "Free trial",
+      "ornekler": ["Is there a free trial?", "Can I try it for free?", "Do I need a credit card?", "free trial", "How long is the trial?", "How do I sign up?", "Is there a free plan?"],
+      "anahtarlar": ["trial", "free", "try", "credit card", "card", "sign up", "signup", "register"],
+      "cevap": "Every plan starts with a 14-day free trial, no credit card required. During the trial you get 5 sequences, 5 SEO analyses, 5 briefings and 3 meeting analyses.",
+      "butonlar": [
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "How it works", "hedef": "n:how" },
+        { "etiket": "Pricing", "hedef": "n:pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "language",
+      "ad": "Languages",
+      "ornekler": ["Is it available in English?", "Can I use it in Turkish?", "What language is the panel in?", "Which languages do you support?", "Are the reports in English?"],
+      "anahtarlar": ["english", "turkish", "language", "languages"],
+      "cevap": "The panel is in Turkish and the modules produce Turkish output. We run our service and discovery calls in English or Turkish.",
+      "butonlar": [
+        { "etiket": "Discovery call", "hedef": "n:demo" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "how",
       "ad": "How it works",
       "ornekler": ["How does it work?", "How do I get started?", "How is it set up?", "how does it works", "Is setup difficult?"],
       "anahtarlar": ["work", "setup", "set up", "get started", "started", "onboarding", "n8n"],
-      "cevap": "You open a free account and run the AI tool you need from the panel; n8n workflows process your data in the background and return the result to the panel. On the Custom AI plan, workflows are built around your company's processes.",
+      "cevap": "You open a free account and run the module you need from the panel; there is nothing to install, and n8n workflows process your data in the background and return the result to the panel. On the Custom AI plan, workflows are built around your company's processes.",
       "butonlar": [
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "Discovery call", "hedef": "n:demo" },
         { "etiket": "Create account", "hedef": "url:https://app.salescorner.co/#/kayit" },
-        { "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" }
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
-      "k": "free-tools",
-      "ad": "Free tools",
-      "ornekler": ["What free tools do you have?", "free tools", "free calculators", "Do you have a commission calculator?"],
-      "anahtarlar": ["free tool", "free tools", "calculator", "subject line", "boolean", "commission", "cac", "ltv", "meddic", "bant", "warm up", "warmup"],
-      "cevap": "There are nine free sales tools: a subject line scorer, a cold email checker, sales target, ROI, commission and CAC/LTV calculators, a LinkedIn Boolean builder, a domain warm-up planner and a BANT/MEDDIC scorecard. No sign-up needed; everything runs in your browser.",
-      "butonlar": [{ "etiket": "Free tools", "hedef": "url:https://salescorner.co/en/tools" }]
-    },
-    {
-      "k": "trial",
-      "ad": "Free trial",
-      "ornekler": ["Is there a free trial?", "Can I try it for free?", "Do I need a credit card?", "free trial", "How long is the trial?", "How do I sign up?"],
-      "anahtarlar": ["trial", "free", "try", "credit card", "card", "sign up", "signup", "register"],
-      "cevap": "Every plan starts with a 14-day free trial, no credit card required. During the trial you get 5 sequences, 5 SEO analyses, 5 briefings and 3 meeting analyses.",
-      "butonlar": [{ "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" }]
-    },
-    {
-      "k": "tools",
-      "ad": "Automations and tools",
-      "ornekler": ["What tools do you have?", "Which automations are included?", "Can it analyse competitors?", "Do you analyse meetings?", "lead generation tool", "Do you do SEO audits?"],
-      "anahtarlar": ["tool", "automation", "feature", "competitor", "briefing", "meeting", "sequence", "seo", "lead generation", "linkedin", "apollo"],
-      "cevap": "There are 15+ active AI workflows, including a live sales coach for Google Meet, meeting analysis with Fireflies, sequence writing, competitor radar, briefings, SEO audits and Apollo-based lead lists.",
-      "butonlar": [{ "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" }]
+      "k": "what",
+      "ad": "What is Sales Corner",
+      "ornekler": ["What is Sales Corner?", "What do you do?", "What does this product do?", "Tell me about Sales Corner", "what do you offer"],
+      "anahtarlar": ["sales corner", "salescorner", "what do you do", "about", "product", "offer"],
+      "cevap": "Sales Corner is a modular AI sales panel for B2B sales teams. It automates meeting briefs, sequence writing, meeting analysis, competitor analysis and tracking, and SEO analysis with AI and n8n workflows.",
+      "butonlar": [
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "How it works", "hedef": "n:how" },
+        { "etiket": "How we compare", "hedef": "n:compare" },
+        { "etiket": "Industries", "hedef": "n:industries" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "integrations",
       "ad": "Integrations",
-      "ornekler": ["Does it integrate with HubSpot?", "Do you have a CRM integration?", "Does it connect to Pipedrive?", "Salesforce integration", "integrations"],
-      "anahtarlar": ["integrate", "integration", "crm", "hubspot", "pipedrive", "salesforce", "connect", "google sheets", "gmail", "fireflies"],
-      "cevap": "The tools work with services such as Apollo.io, Fireflies, Google Sheets, Gmail and LinkedIn. CRM integrations like HubSpot, Pipedrive and Salesforce are set up for your company on the Custom AI plan.",
+      "ornekler": ["Does it integrate with HubSpot?", "Do you have a CRM integration?", "Does it connect to Pipedrive?", "Salesforce integration", "integrations", "Does it work with Pipedrive?"],
+      "anahtarlar": ["integrate", "integration", "integrations", "crm", "hubspot", "pipedrive", "salesforce", "connect", "fireflies"],
+      "cevap": "Meeting Analysis works with your Fireflies transcripts once you connect your Fireflies account. CRM integrations such as HubSpot, Pipedrive and Salesforce are set up for your company on the Custom AI plan.",
       "butonlar": [
-        { "etiket": "Ask for a quote", "hedef": "lead" },
-        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" }
+        { "etiket": "Custom AI plan", "hedef": "n:custom-ai" },
+        { "etiket": "Meeting analysis", "hedef": "n:meeting-analysis" },
+        { "etiket": "Lead lists?", "hedef": "n:database" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "human",
+      "ad": "Talk to our team",
+      "ornekler": ["I want to talk to a human", "Can I speak to a person?", "I'd like to talk to your team", "Can I talk to sales?", "Is there live support?", "Connect me with a representative"],
+      "anahtarlar": ["human", "real person", "a person", "speak to", "talk to", "your team", "sales team", "representative", "live support", "live chat", "someone"],
+      "cevap": "Of course. Tap “Talk to our team” below and type your e-mail address; our team will reply by e-mail. You can also ask for a free discovery call.",
+      "butonlar": [
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Discovery call", "hedef": "n:demo" },
+        { "etiket": "Main menu", "hedef": "menu" }
       ]
     },
     {
       "k": "demo",
       "ad": "Demo and discovery call",
-      "ornekler": ["Can I book a demo?", "Can you show me the product?", "I'd like a discovery call", "demo request", "I want a Custom AI quote"],
-      "anahtarlar": ["demo", "discovery", "call", "meeting call", "quote", "custom ai", "book", "schedule"],
-      "cevap": "We run a free 20-minute discovery call in English or Turkish and finish with a workflow blueprint tailored to you. Leave your details and our team will e-mail you.",
+      "ornekler": ["Can I book a demo?", "Can you show me the product?", "I'd like a discovery call", "demo request", "Can we schedule a meeting?"],
+      "anahtarlar": ["demo", "discovery", "call", "meeting call", "quote", "book", "schedule", "show me"],
+      "cevap": "We run a free 20-minute discovery call in English or Turkish and finish with a workflow blueprint tailored to you. Leave your e-mail and our team will get back to you to set it up.",
       "butonlar": [
         { "etiket": "Leave my details", "hedef": "lead" },
-        { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" }
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" },
+        { "etiket": "Custom AI plan", "hedef": "n:custom-ai" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "briefing",
+      "ad": "Meeting Brief",
+      "ornekler": ["What is the meeting brief?", "How is the brief prepared?", "Does it research the prospect before a meeting?", "pre-meeting research", "meeting briefing"],
+      "anahtarlar": ["brief", "briefs", "briefing", "pre meeting", "before a meeting", "before the meeting", "opportunity score", "prospect research"],
+      "cevap": "Meeting Brief researches the website, company and contact, gives an opportunity score and prepares a pre-meeting brief deck. Starter includes 2 briefs a month, Professional 10 and Team 40.",
+      "butonlar": [
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "sequence",
+      "ad": "Sequence Writer",
+      "ornekler": ["What does the sequence writer do?", "Does it write cold call scripts?", "Can it write a LinkedIn message sequence?", "sales sequence", "sequence writer"],
+      "anahtarlar": ["sequence", "sequences", "cold call", "call script", "script", "linkedin message", "linkedin dm", "outreach copy"],
+      "cevap": "Sequence Writer turns your video, PDF or website into a cold-call script and a LinkedIn message sequence. It writes the copy; you send it from your own e-mail tool or CRM.",
+      "butonlar": [
+        { "etiket": "Does it send e-mail?", "hedef": "n:sending" },
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "meeting-analysis",
+      "ad": "Meeting Analysis",
+      "ornekler": ["How does meeting analysis work?", "Do you analyse meetings?", "Can it analyse my Fireflies call recordings?", "Does it score my sales calls?", "call recording analysis"],
+      "anahtarlar": ["meeting analysis", "analyse meetings", "analyze meetings", "fireflies", "transcript", "recording", "recordings", "talk ratio", "objections", "coaching score"],
+      "cevap": "Meeting Analysis reads your Fireflies transcript and gives a coaching score, talk ratios, objections and a BANT assessment, then drafts a follow-up e-mail. It is not in Starter; Professional includes 4 a month and Team 20.",
+      "butonlar": [
+        { "etiket": "Integrations", "hedef": "n:integrations" },
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "competitor-analysis",
+      "ad": "Competitor Analysis",
+      "ornekler": ["Can it analyse competitors?", "Can you analyse my competitors?", "Does it make a competitor report?", "competitor analysis"],
+      "anahtarlar": ["competitor analysis", "competitor report", "analyse competitors", "analyze competitors", "analyse my competitors", "analyze my competitors", "competitor site", "competitor websites"],
+      "cevap": "Competitor Analysis scans your website and your competitors' sites, compares them for the country you choose and prepares a presentation of about 35 slides. It is not part of the 14-day trial; Starter includes 1 a month, Professional 4 and Team 15.",
+      "butonlar": [
+        { "etiket": "Competitor tracking", "hedef": "n:competitor-tracking" },
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "competitor-tracking",
+      "ad": "Competitor Tracking",
+      "ornekler": ["Can I track my competitors?", "How does competitor tracking work?", "Do you monitor competitors' new content?", "What is Competitor Radar?"],
+      "anahtarlar": ["competitor tracking", "track competitors", "track my competitors", "monitor competitors", "competitor radar", "competitors new content", "monitor"],
+      "cevap": "Competitor Tracking follows the blog, RSS, sitemap and LinkedIn posts of up to 6 competitors every week and sums them up with an AI analyst comment; a summary can come by e-mail. In the report you can pick the last 1, 7, 14 or 30 days. Weekly tracking covers 1 company on Starter, 3 on Professional and 10 on Team.",
+      "butonlar": [
+        { "etiket": "Competitor analysis", "hedef": "n:competitor-analysis" },
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "seo",
+      "ad": "SEO Analysis",
+      "ornekler": ["Do you do SEO audits?", "Can I run keyword analysis?", "Does it write an SEO content brief?", "seo"],
+      "anahtarlar": ["seo", "keyword", "keywords", "serp", "content brief", "search results"],
+      "cevap": "SEO Analysis looks at keywords and search results (SERP), gives an SEO score and prepares a content brief. Starter includes 2 a month, Professional 8 and Team 30.",
+      "butonlar": [
+        { "etiket": "Other modules", "hedef": "n:tools" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Start free", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Main menu", "hedef": "menu" }
+      ]
+    },
+    {
+      "k": "tools",
+      "ad": "Modules",
+      "ornekler": ["What tools do you have?", "Which automations are included?", "What modules are there?", "What features do you have?", "What's in the dashboard?"],
+      "anahtarlar": ["tool", "tools", "automation", "automations", "feature", "features", "module", "modules", "dashboard modules"],
+      "cevap": "The panel has six AI modules: Meeting Brief, Sequence Writer, Meeting Analysis, Competitor Analysis, Competitor Tracking and SEO Analysis. Pick one below to learn more.",
+      "butonlar": [
+        { "etiket": "Meeting brief", "hedef": "n:briefing" },
+        { "etiket": "Sequence writer", "hedef": "n:sequence" },
+        { "etiket": "Meeting analysis", "hedef": "n:meeting-analysis" },
+        { "etiket": "Competitor analysis", "hedef": "n:competitor-analysis" },
+        { "etiket": "Competitor tracking", "hedef": "n:competitor-tracking" },
+        { "etiket": "SEO analysis", "hedef": "n:seo" },
+        { "etiket": "Automations", "hedef": "url:https://salescorner.co/en/#otomasyonlar" },
+        { "etiket": "Free tools", "hedef": "n:free-tools" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "database",
+      "ad": "Database and lead lists",
+      "ornekler": ["Do you sell lead lists?", "Do you have a contact database?", "lead generation tool", "Can I buy an email list?", "Do you provide prospect lists?"],
+      "anahtarlar": ["database", "lead list", "lead lists", "contact list", "email list", "prospect list", "prospect lists", "buy leads", "contact database"],
+      "cevap": "Sales Corner does not sell a database or ready-made lead lists. It produces briefs, competitor analyses and sales copy for the companies you target; you keep your lists and sending in your own tools.",
+      "butonlar": [
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "How we compare", "hedef": "n:compare" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "compare",
+      "ad": "How we compare",
+      "ornekler": ["How are you different from Apollo?", "How are you different from competitors?", "Agency or tool?", "Apollo alternative", "Why not hire an agency?"],
+      "anahtarlar": ["apollo", "alternative", "different from", "compared to", "versus", "vs", "agency", "compare"],
+      "cevap": "Sales Corner is not a contact database or an e-mail sending tool; it handles briefs, sequences, meeting analysis and competitor research with AI in one panel. You use it yourself from the dashboard, and on Custom AI we build workflows around your process.",
+      "butonlar": [
+        { "etiket": "Lead lists?", "hedef": "n:database" },
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "Custom AI plan", "hedef": "n:custom-ai" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "industries",
+      "ad": "Industries",
+      "ornekler": ["Which industries is it for?", "Is it suitable for agencies?", "Can e-commerce companies use it?", "Is it good for logistics companies?", "Does it fit our industry?"],
+      "anahtarlar": ["industry", "industries", "sector", "agencies", "agency", "e commerce", "ecommerce", "logistics", "manufacturing", "software export", "consulting", "saas"],
+      "cevap": "Sales Corner is built for teams that sell B2B. We have dedicated pages for SaaS, agencies, consulting, e-commerce, logistics, manufacturing and software export.",
+      "butonlar": [
+        { "etiket": "Industries", "hedef": "url:https://salescorner.co/en/industries" },
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "Discovery call", "hedef": "n:demo" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "delete-data",
+      "ad": "Closing an account and deleting data",
+      "ornekler": ["I want to close my account", "Can you delete my data?", "I want to delete my account", "Is my data deleted if I cancel?", "How do I delete my account?"],
+      "anahtarlar": ["delete", "deleted", "deletion", "close my account", "close account", "delete my data", "delete my account", "erase", "remove my data"],
+      "cevap": "Cancelling your subscription does not delete your data. To have your account closed and your data deleted, e-mail info@saascorner.co from your account address; we delete your data except records we are legally required to keep.",
+      "butonlar": [
+        { "etiket": "Privacy Policy", "hedef": "url:https://salescorner.co/en/privacy" },
+        { "etiket": "Cancel my plan", "hedef": "n:cancel" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "security",
       "ad": "Security and privacy",
-      "ornekler": ["Is my data safe?", "How do you handle personal data?", "Are you GDPR compliant?", "privacy policy", "data security"],
-      "anahtarlar": ["privacy", "security", "secure", "safe", "data", "gdpr", "kvkk", "personal data"],
-      "cevap": "We process personal data under Turkey's data protection law (KVKK). Our Privacy Policy explains what we process, why, and your rights.",
-      "butonlar": [{ "etiket": "Privacy Policy", "hedef": "url:https://salescorner.co/en/privacy" }]
+      "ornekler": ["Is my data safe?", "How do you handle personal data?", "Are you GDPR compliant?", "privacy policy", "data security", "Where is my data stored?"],
+      "anahtarlar": ["privacy", "security", "secure", "safe", "gdpr", "kvkk", "personal data", "data security", "stored"],
+      "cevap": "We process personal data under Turkey's data protection law (KVKK), and passwords are stored hashed. We use providers such as Cloudflare and Supabase (EU, Frankfurt); the full list and your rights are in our Privacy Policy.",
+      "butonlar": [
+        { "etiket": "Privacy Policy", "hedef": "url:https://salescorner.co/en/privacy" },
+        { "etiket": "Delete my data", "hedef": "n:delete-data" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "cancel",
@@ -114,7 +397,11 @@
       "cevap": "You can cancel any time from Hesabım (Account) in the panel. Cancelling stops the next renewal; you keep your plan until the end of the paid period and your data is not deleted. If you can't access the panel, e-mail info@saascorner.co from your account address; the free trial takes no card, so nothing needs cancelling.",
       "butonlar": [
         { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
-        { "etiket": "Refunds", "hedef": "n:refund" }
+        { "etiket": "Refunds", "hedef": "n:refund" },
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Delete my data", "hedef": "n:delete-data" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
@@ -123,28 +410,118 @@
       "ornekler": ["Can I get a refund?", "I was charged twice", "money back", "refund policy", "I was charged after cancelling", "Can I withdraw within 14 days?", "Can I get my money back?"],
       "anahtarlar": ["refund", "money back", "charged twice", "double charge", "wrong charge", "charged", "withdraw within", "within 14 days", "14 days", "right of withdrawal", "get my money back", "my money back", "cooling off"],
       "cevap": "Refunds apply to wrong or duplicate charges, a plan not assigned after payment, or a renewal charged after cancellation; they are paid via iyzico within 14 days of approval. A started subscription period is not refunded on withdrawal grounds, because the service is performed instantly. To request a refund, e-mail info@saascorner.co with your account e-mail, the payment date and the amount.",
-      "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }]
+      "butonlar": [
+        { "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" },
+        { "etiket": "How to cancel", "hedef": "n:cancel" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "renewal",
+      "ad": "Auto-renewal",
+      "ornekler": ["Does my subscription renew automatically?", "Is it auto-renewing?", "Will my card be charged every month?", "When does it renew?"],
+      "anahtarlar": ["renew", "renewal", "renews", "auto renew", "auto renewal", "automatically", "every month", "recurring"],
+      "cevap": "Your subscription renews automatically from the same card, monthly or yearly depending on the period you chose. To stop renewal, cancel your plan from Hesabım (Account); you keep using it until the end of the paid period.",
+      "butonlar": [
+        { "etiket": "How to cancel", "hedef": "n:cancel" },
+        { "etiket": "Payment methods", "hedef": "n:payment" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "payment",
       "ad": "Payment methods",
-      "ornekler": ["How do I pay?", "What payment methods do you accept?", "Can I pay by credit card?", "Do you use iyzico?", "I want to buy a plan"],
-      "anahtarlar": ["pay", "payment", "paying", "iyzico", "buy", "purchase", "checkout"],
-      "cevap": "You pay by card on iyzico's secure payment page after choosing your plan in the app.salescorner.co panel. Once the payment is approved, the plan is activated on your account immediately. The free trial needs no card.",
+      "ornekler": ["How do I pay?", "What payment methods do you accept?", "Can I pay by credit card?", "Do you use iyzico?", "I want to buy a plan", "Is my card information safe?", "Can I pay by bank transfer?"],
+      "anahtarlar": ["pay", "payment", "paying", "iyzico", "buy", "purchase", "checkout", "card details", "bank transfer", "wire transfer"],
+      "cevap": "You pay by card on iyzico's secure payment page after choosing your plan in the app.salescorner.co panel; we never see or store your card details. Once the payment is approved, the plan is activated on your account immediately. The free trial needs no card.",
       "butonlar": [
         { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
-        { "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" }
+        { "etiket": "Invoices", "hedef": "n:invoice" },
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Refund policy", "hedef": "url:https://salescorner.co/en/refund-policy" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "invoice",
+      "ad": "Invoices",
+      "ornekler": ["Do you issue invoices?", "Where do I get my invoice?", "Can I get a company invoice?", "Can the invoice be in my company's name?", "What details do you need for the invoice?", "Can you send me an invoice?"],
+      "anahtarlar": ["invoice", "invoices", "receipt", "tax number", "tax id", "vat number", "company name", "billing address", "e invoice", "send invoice", "send me an invoice", "send invoices"],
+      "cevap": "The payment form asks for your name, contact details, Turkish ID or tax number, billing address and city; enter your tax number for a company invoice. Your invoice is sent to your account e-mail. For special requests such as e-invoices, talk to our team.",
+      "butonlar": [
+        { "etiket": "Is VAT included?", "hedef": "n:vat" },
+        { "etiket": "Payment methods", "hedef": "n:payment" },
+        { "etiket": "Sales agreement", "hedef": "url:https://salescorner.co/en/distance-sales-agreement" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sending",
+      "ad": "E-mail sending",
+      "ornekler": ["Does it send bulk e-mails?", "Does your system send the e-mails?", "Is it an e-mail sending tool?", "Can I send cold e-mails with it?", "How many e-mails can I send?", "Does Sales Corner send my e-mails?", "What is the sending limit?", "Do you send e-mails?"],
+      "anahtarlar": ["email sending", "e mail sending", "sending tool", "sending limit", "bulk email", "bulk e mail", "mass email", "send emails", "send e mails", "send cold"],
+      "cevap": "Sales Corner is not an e-mail sending tool; it writes your sequences and e-mail copy. You send them from your own e-mail tool or CRM.",
+      "butonlar": [
+        { "etiket": "Sequence writer", "hedef": "n:sequence" },
+        { "etiket": "Free tools", "hedef": "n:free-tools" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "password",
+      "ad": "Password",
+      "ornekler": ["I forgot my password", "How do I reset my password?", "I want to change my password", "I didn't get the reset e-mail"],
+      "anahtarlar": ["password", "forgot", "reset", "reset email", "change password"],
+      "cevap": "Click “Forgot password” on the login page and enter your e-mail; the reset link arrives within a few minutes, so check spam if you don't see it. Once logged in, you can change your password under Hesabım (Account) with at least 8 characters.",
+      "butonlar": [
+        { "etiket": "Reset password", "hedef": "url:https://app.salescorner.co/#/sifre" },
+        { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "login",
       "ad": "Login and account",
-      "ornekler": ["How do I log in?", "Where is the panel?", "I forgot my password", "login", "I can't access my account"],
-      "anahtarlar": ["login", "log in", "sign in", "password", "panel", "account", "dashboard"],
-      "cevap": "You can log in to the panel at app.salescorner.co. If you can't access your account, talk to a person and our team will help by e-mail.",
+      "ornekler": ["How do I log in?", "Where is the panel?", "login", "I can't access my account"],
+      "anahtarlar": ["login", "log in", "sign in", "panel", "account", "dashboard", "access my account"],
+      "cevap": "You can log in to the panel at app.salescorner.co with your e-mail and password. If you forgot your password, use the reset link on the login page; if you still can't get in, talk to our team.",
       "butonlar": [
         { "etiket": "Log in", "hedef": "url:https://app.salescorner.co/#/giris" },
-        { "etiket": "Talk to a person", "hedef": "insan" }
+        { "etiket": "Forgot password", "hedef": "n:password" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "team",
+      "ad": "Team and users",
+      "ornekler": ["How do I add my team?", "Can I add users?", "I want to invite a teammate", "How many users can I add?", "seats"],
+      "anahtarlar": ["invite", "add users", "add my team", "teammate", "teammates", "seat", "seats", "users", "number of users", "colleague"],
+      "cevap": "Invite teammates by e-mail from Hesabım (Account) › Team; they join after verifying their e-mail. The number of users depends on the plan: Starter is for solo sellers, Professional lets you add users per seat, and the Team plan covers 5 users.",
+      "butonlar": [
+        { "etiket": "Compare plans", "hedef": "n:plans" },
+        { "etiket": "See pricing", "hedef": "url:https://salescorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "company",
+      "ad": "Company details",
+      "ornekler": ["What are your company details?", "What is your address?", "Where is your office?", "Who is behind Sales Corner?", "What is your tax number?"],
+      "anahtarlar": ["address", "office", "company details", "legal name", "mersis", "who are you", "corner group", "located", "headquarters"],
+      "cevap": "Sales Corner is a product of SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ, a Corner Group company. Address: Ayazağa Mahallesi Kemerburgaz Caddesi Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye; MERSİS 0735223096400001, tax no 7352230964 (Maslak Tax Office).",
+      "butonlar": [
+        { "etiket": "Contact", "hedef": "n:contact" },
+        { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
@@ -152,10 +529,96 @@
       "ad": "Contact and support",
       "ornekler": ["How can I contact you?", "What is your e-mail address?", "I need support", "contact details", "I have a problem"],
       "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "issue"],
-      "cevap": "You can reach us at info@saascorner.co or through the contact form. Or leave your details here and our team will reply by e-mail.",
+      "cevap": "You can reach us at info@saascorner.co or through the contact form. Or tap Talk to our team, leave your e-mail and we'll reply by e-mail.",
       "butonlar": [
         { "etiket": "Contact form", "hedef": "url:https://salescorner.co/en/contact" },
-        { "etiket": "Talk to a person", "hedef": "insan" }
+        { "etiket": "Company details", "hedef": "n:company" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "pricing-menu",
+      "ad": "Pricing and plans",
+      "ornekler": ["Pricing and plans"],
+      "anahtarlar": [],
+      "cevap": "What would you like to know about pricing and plans? Pick a topic below.",
+      "butonlar": [
+        { "etiket": "Prices", "hedef": "n:pricing" },
+        { "etiket": "Compare plans", "hedef": "n:plans" },
+        { "etiket": "Yearly discount", "hedef": "n:yearly" },
+        { "etiket": "Is VAT included?", "hedef": "n:vat" },
+        { "etiket": "Custom AI plan", "hedef": "n:custom-ai" },
+        { "etiket": "Change my plan", "hedef": "n:change-plan" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "product-menu",
+      "ad": "Product and modules",
+      "ornekler": ["Product and modules"],
+      "anahtarlar": [],
+      "cevap": "Which part of the product are you curious about? Pick one below.",
+      "butonlar": [
+        { "etiket": "What is it?", "hedef": "n:what" },
+        { "etiket": "Modules", "hedef": "n:tools" },
+        { "etiket": "Integrations", "hedef": "n:integrations" },
+        { "etiket": "Free tools", "hedef": "n:free-tools" },
+        { "etiket": "How we compare", "hedef": "n:compare" },
+        { "etiket": "Industries", "hedef": "n:industries" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "start-menu",
+      "ad": "Getting started",
+      "ornekler": ["Getting started", "Where should I start?"],
+      "anahtarlar": [],
+      "cevap": "You can open an account with the free trial or start with a discovery call with our team. What would you like to know?",
+      "butonlar": [
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "How it works", "hedef": "n:how" },
+        { "etiket": "Discovery call", "hedef": "n:demo" },
+        { "etiket": "Languages", "hedef": "n:language" },
+        { "etiket": "Create account", "hedef": "url:https://app.salescorner.co/#/kayit" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "billing-menu",
+      "ad": "Payment and billing",
+      "ornekler": ["Payment and billing", "Billing"],
+      "anahtarlar": [],
+      "cevap": "What would you like to know about payment, invoices, cancellation or refunds? Pick a topic below.",
+      "butonlar": [
+        { "etiket": "Payment methods", "hedef": "n:payment" },
+        { "etiket": "Invoices", "hedef": "n:invoice" },
+        { "etiket": "Is VAT included?", "hedef": "n:vat" },
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Cancellation", "hedef": "n:cancel" },
+        { "etiket": "Refunds", "hedef": "n:refund" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "account-menu",
+      "ad": "Account and support",
+      "ornekler": ["Account and support"],
+      "anahtarlar": [],
+      "cevap": "What do you need help with on your account? Pick a topic below.",
+      "butonlar": [
+        { "etiket": "Login problems", "hedef": "n:login" },
+        { "etiket": "Forgot password", "hedef": "n:password" },
+        { "etiket": "Invite my team", "hedef": "n:team" },
+        { "etiket": "Security & privacy", "hedef": "n:security" },
+        { "etiket": "Delete my data", "hedef": "n:delete-data" },
+        { "etiket": "Contact", "hedef": "n:contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     }
   ],

@@ -184,25 +184,69 @@ export const METIN = Object.freeze({
   tr: Object.freeze({
     karsilama: "Merhaba! Size nasıl yardımcı olabilirim?",
     geri: "Bunu tam anlayamadım. Aşağıdan bir konu seçebilir ya da sorunuzu farklı yazabilirsiniz.",
-    devir: "Sizi ekibimize aktarıyorum; en kısa sürede buradan dönüş yapacaklar.",
+    devir: "Sizi ekibimize aktarıyorum. Size dönebilmemiz için e-posta adresinizi bırakır mısınız? Yanıtlar burada da görünecek.",
+    devir_ig: "Sizi ekibimize aktarıyorum. Size dönebilmemiz için e-posta adresinizi buraya yazar mısınız?",
     lead_istek: "Size dönebilmemiz için iletişim bilgilerinizi bırakır mısınız?",
     lead_istek_ig: "Size dönebilmemiz için e-posta adresinizi ya da telefon numaranızı yazar mısınız?",
     lead_tesekkur: "Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.",
+    lead_tesekkur_ekip: "Teşekkürler! Ekibimiz {eposta} adresine dönecek; buradan yazmaya devam edebilirsiniz, yanıtlar burada da görünecek.",
     btn_lead: "Bilgilerimi bırak",
     btn_insan: "Bir insanla görüş",
   }),
   en: Object.freeze({
     karsilama: "Hi! How can I help you?",
     geri: "I didn't quite get that. Pick a topic below or rephrase your question.",
-    devir: "I'm passing you to our team; they'll reply here as soon as possible.",
+    devir: "I'm passing you to our team. Could you leave your email address so we can get back to you? Replies will also show up here.",
+    devir_ig: "I'm passing you to our team. Could you type your email address here so we can get back to you?",
     lead_istek: "Could you leave your contact details so we can get back to you?",
     lead_istek_ig: "Could you type your email or phone number so we can get back to you?",
     lead_tesekkur: "Thanks! We got your details and will get back to you soon.",
+    lead_tesekkur_ekip: "Thanks! Our team will get back to you at {eposta}. You can keep writing here; replies will show up here too.",
     btn_lead: "Leave my details",
     btn_insan: "Talk to a human",
   }),
 });
 export const metinAl = (dil, ad) => (METIN[dil] || METIN.tr)[ad];
+
+// Yazıyla "insanla görüşmek istiyorum" isteği (tr/en). botNorm'lu metinde (küçük harf, ascii, tek boşluk) dar kalıplar:
+// kişi/ekip ismi + en çok iki dolgu sözcüğü + İSTEK biçimli fiil (görüşmek istiyorum, konuşabilir miyim, bağlar mısınız, bağlayın…)
+// ya da mesajın tamamı kısa bir istek ("insan", "canlı destek", "human please"). Ücret/fiyat/randevu/özellik/alım/aktarım/uygulama
+// içi ya da "insan mısın / are you…" geçen cümleler istek sayılmaz. chatbot.js bunu yalnız hazır eşleşme bulunamazsa çalıştırır:
+// "uzmanla görüşme ücreti", "ekip ile yazışma özelliği" gibi sorular kendi niyetine gider.
+const INSAN_RED = [
+  /\b(ucret|fiyat|randevu|ozellik|ozellig|alim|aktarim|kariyer|is ilani|price|pricing|cost|costs|fee|fees|feature|features|hire|hiring|job|jobs|career|careers|appointment)\w*/,
+  /\b(insan|kisi|bot|robot|yapay zeka)\w* (mi|mi yoksa|misin|misiniz|musun|musunuz)\b/,
+  /\bare (you|u)\b/,
+  /\b(in|inside|within) (the |your )?app\b/,
+  /\b(do|does) (you|it) (have|offer|support|provide)\b/,
+];
+const TR_KIM = "(insan|ekib|ekip|yetkili|temsilci|operator|calisan|danisman|personel|uzman|satis|biri|birisi|kisi|canli destek|canli desteg)\\w*";
+const TR_DOLGU = "((ile|bir|biri|biriyle|birisiyle|birine|birisine|direkt|direk|dogrudan|hemen|canli|gercek|sizin|sizinle|yetkili|yetkilisiyle|satis|ekibiyle|ekibinizle|ekibine|ekibinize) ){0,2}";
+const TR_FIIL = "(gorus|konus|bagla|baglan|yazis|ulas|aktar|yonlendir)";
+const TR_ISTEK = "(\\w*(mek|mak) (istiyorum|istiyoruz|isterim|isteriz|lazim|gerek|mumkun mu)|\\w*(mam|mem|mamiz|memiz) (lazim|gerek)"
+  + "|\\w*(ebilir|abilir) (miyim|miyiz|misiniz|misin|mi)|\\w*r (misin|misiniz|musun|musunuz)|(in|iniz|yin|yiniz|un|unuz|yun)\\b|\\b)";
+const INSAN_TR = [
+  new RegExp(`\\b${TR_KIM} ${TR_DOLGU}${TR_FIIL}${TR_ISTEK}`),
+  /\b(insan|temsilci|yetkili|operator|canli destek)\w* (istiyorum|istiyoruz|lazim|ariyorum|bekliyorum)\b/,
+  /^(lutfen )?(bir )?(insan|temsilci|yetkili|operator|canli destek|canli temsilci|canli yardim|canli operator|musteri temsilcisi|musteri hizmetleri|gercek (bir )?(insan|kisi)|canli (biri|birisi|kisi|insan))( lutfen)?$/,
+];
+const EN_KIM = "(human|humans|person|someone|somebody|agent|representative|rep|team|staff|operator|people|sales|support)\\b";
+const EN_ON = "((a|an|the|your|some|one of your|someone from|somebody from|someone on|somebody on|real|live|actual|human|customer|sales|support|member of|members of|of) )*";
+const INSAN_EN = [
+  new RegExp(`(^(please )?|\\b(want to|wanna|like to|need to|can i|could i|may i|let me|can we|could we|please|pls) )(talk|speak|chat|get in touch) (to|with) ${EN_ON}${EN_KIM}`),
+  new RegExp(`\\b(connect|transfer|put) (me|us) (through )?(to|with) ${EN_ON}${EN_KIM}`),
+  /\b(live|human|real) (agent|person|human|operator|representative)\b/,
+  /\bcustomer (service|support) (rep|representative|agent)\b/,
+  /\b(want|need) (a |an )?(real|live|actual) (human|person|agent|representative|operator)\b/,
+  /\b(want|need) (to talk to )?(a |an )?(human|person|representative|operator)( please)?$/,
+  /^(please )?(a |an )?(human|agent|operator|representative|real person|real human|live agent|live person|live chat|human being)( please| pls)?$/,
+];
+export function botInsanIstek(metin) {
+  const n = botNorm(metin);
+  if (!n || n.length > 300) return false;
+  if (INSAN_RED.some(r => r.test(n))) return false;
+  return INSAN_TR.some(r => r.test(n)) || INSAN_EN.some(r => r.test(n));
+}
 
 export function eylemButonlari(bulunamazsa, dil) {
   const lead = { etiket: metinAl(dil, "btn_lead"), hedef: "lead" }, insan = { etiket: metinAl(dil, "btn_insan"), hedef: "insan" };

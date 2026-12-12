@@ -2,98 +2,154 @@
   "ad": "Social Media Corner Assistant",
   "mod": "hazir",
   "dil": "en",
-  "karsilama": "Hi! I'm the Social Media Corner assistant. I can answer common questions about social media management, AI Studio, pricing and the free trial, or connect you with our team by e-mail.",
-  "geri_donus": "Sorry, I didn't quite get that. Pick a topic from the menu or talk to a person on our team.",
-  "devir_mesaji": "We've passed this to our team; leave your e-mail address and we'll get back to you shortly.",
+  "karsilama": "Hi! I'm the Social Media Corner assistant. Pick a topic (pricing and payment, AI Studio and your account, or our agency services) or type your question; you can also tap \"Talk to our team\" and leave your e-mail.",
+  "geri_donus": "Sorry, I didn't quite get that. Try other words, pick a topic from the menu, or talk to our team.",
+  "devir_mesaji": "We're connecting you with our team. Enter your e-mail address and a short note about your question; we usually reply by e-mail within one business day.",
   "bulunamazsa": "ikisi",
   "menu": [
-    { "etiket": "Pricing", "hedef": "n:pricing" },
-    { "etiket": "Account management", "hedef": "n:agency" },
-    { "etiket": "AI Studio", "hedef": "n:studio" },
-    { "etiket": "Talk to a person", "hedef": "insan" },
+    { "etiket": "Pricing and payment", "hedef": "n:pricing" },
+    { "etiket": "Studio and account", "hedef": "n:studio" },
+    { "etiket": "Agency services", "hedef": "n:agency" },
+    { "etiket": "Talk to our team", "hedef": "insan" },
     { "etiket": "Leave my details", "hedef": "lead" }
   ],
   "niyetler": [
     {
       "k": "pricing",
-      "ad": "Pricing",
-      "ornekler": ["What are your prices?", "How much does it cost?", "What plans do you have?", "How much is AI Studio?", "pricing", "Is there a yearly discount?", "price list"],
-      "anahtarlar": ["price", "pricing", "cost", "plan", "package", "subscription", "yearly", "annual", "discount", "basic", "pro plan", "enterprise", "vat", "vat included"],
-      "cevap": "AI Studio Basic is $39 a month and Pro is $79 a month; Enterprise is quoted, prices include VAT and yearly billing saves 14%. Agency services (account management) have no fixed price list; we quote based on your needs. Annual plans are non-refundable after payment.",
+      "ad": "Pricing and payment",
+      "ornekler": ["What are your prices?", "How much does it cost?", "What plans do you have?", "How much is AI Studio?", "pricing", "price list", "Pricing and payment"],
+      "anahtarlar": ["price", "pricing", "cost", "plan", "package", "subscription", "pricing and payment"],
+      "cevap": "AI Studio Basic is $39 a month and Pro is $79 a month; Enterprise is quoted, prices include VAT and yearly billing saves 14%. Agency services (account management) have no fixed price list; we quote based on your needs. Pick a topic below.",
       "butonlar": [
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Yearly discount", "hedef": "n:yearly" },
+        { "etiket": "Payment and invoice", "hedef": "n:buy" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Cancel and refund", "hedef": "n:cancel" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Team and users", "hedef": "n:seats" },
+        { "etiket": "Credits and limits", "hedef": "n:limits" },
         { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
-        { "etiket": "Get a quote", "hedef": "n:quote" }
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "agency",
       "ad": "Social media account management",
-      "ornekler": ["Can you manage my LinkedIn?", "Do you manage Instagram accounts?", "Are you a social media agency?", "Which platforms do you manage?", "What services do you offer?", "company page management"],
-      "anahtarlar": ["manage", "managing", "agency", "service", "instagram", "linkedin", "reels", "stories", "ads", "strategy", "platforms"],
-      "cevap": "We focus on Instagram and LinkedIn: Reels and Stories on Instagram, and content and articles for personal and company accounts on LinkedIn. Strategy, content, targeting and monthly reporting are handled by one team.",
+      "ornekler": ["Can you manage my LinkedIn?", "Do you manage Instagram accounts?", "Are you a social media agency?", "Which platforms do you manage?", "What services do you offer?", "company page management", "Agency services"],
+      "anahtarlar": ["manage", "managing", "agency", "service", "platforms", "instagram", "linkedin", "reels", "stories", "ads", "strategy", "agency services"],
+      "cevap": "We focus on Instagram and LinkedIn: Reels and Stories on Instagram, and content and articles for personal and company accounts on LinkedIn. Strategy, content, targeting and monthly reporting are handled by one team. Explore packages, our process or industries below.",
       "butonlar": [
-        { "etiket": "Get a quote", "hedef": "n:quote" },
-        { "etiket": "About us", "hedef": "url:https://socialmediacorner.co/en/about" }
+        { "etiket": "Packages and quote", "hedef": "n:quote" },
+        { "etiket": "How we work", "hedef": "n:process" },
+        { "etiket": "Platforms", "hedef": "n:platforms" },
+        { "etiket": "Industries", "hedef": "n:industries" },
+        { "etiket": "Results", "hedef": "n:results" },
+        { "etiket": "Book a call", "hedef": "n:meeting" },
+        { "etiket": "Content languages", "hedef": "n:language" },
+        { "etiket": "Contact", "hedef": "n:contact" },
+        { "etiket": "About us", "hedef": "url:https://socialmediacorner.co/en/about" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "quote",
-      "ad": "Getting a quote",
-      "ornekler": ["I'd like a quote", "How is the quote prepared?", "What does the price depend on?", "Why is there no price list?", "Can we have an intro call?", "What is the Startup Friendly package?", "What is the Starter package?", "What does the Professional package include?"],
-      "anahtarlar": ["quote", "proposal", "intro call", "call", "meeting", "depend", "no price list", "starter package", "professional package", "startup friendly"],
-      "cevap": "Our agency packages are Starter (blog writing, Instagram Reels, LinkedIn content, strategic planning, reporting and analytics), Professional (everything in Starter plus SEO-optimized blog, Instagram Stories, LinkedIn articles, A/B testing and competitor analysis) and Startup Friendly (dedicated account manager, influencer and partnership strategy, video editing, paid ads and campaign setup, quarterly re-planning). The quote depends on the number of accounts, platforms, monthly content volume and extras such as ads or blog. Leave your details, or pick a time for a 30-minute call on our contact page.",
+      "ad": "Agency packages and quote",
+      "ornekler": ["I'd like a quote", "How is the quote prepared?", "What does the price depend on?", "Why is there no price list?", "What is the Startup Friendly package?", "What is the Starter package?", "What does the Professional package include?", "What agency packages do you have?"],
+      "anahtarlar": ["quote", "proposal", "depend", "no price list", "starter package", "professional package", "startup friendly", "agency package", "agency packages"],
+      "cevap": "We have three agency packages: Starter (blog, Instagram Reels, LinkedIn content, strategy and reporting), Professional (plus SEO-optimized blog, Stories, LinkedIn articles, A/B testing, competitor analysis) and Startup Friendly (dedicated account manager, influencer strategy, video editing, paid ads). The quote depends on the number of accounts, platforms, monthly content volume and extras. Leave your details, or book a 30-minute call on our contact page.",
       "butonlar": [
         { "etiket": "Leave my details", "hedef": "lead" },
-        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" }
+        { "etiket": "How we work", "hedef": "n:process" },
+        { "etiket": "Book a call", "hedef": "n:meeting" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Package details", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "studio",
-      "ad": "AI Studio",
-      "ornekler": ["What is the AI Studio?", "What does AI Studio do?", "Can I create content with AI?", "ai studio", "I want to write my own posts"],
-      "anahtarlar": ["studio", "ai", "artificial intelligence", "draft", "brand voice", "blog", "pexels", "video", "image", "generate", "autopilot", "brand voices", "how many brand voices", "publish queue", "queue", "post automatically", "automatic posting", "auto post"],
-      "cevap": "In AI Studio you give a topic and get LinkedIn, blog and Instagram drafts in your brand voice (1 on Basic, 3 on Pro), then edit, copy or schedule them. The Pro plan also includes blog autopilot on 1 site, up to 3 posts a week. The publish queue and automatic posting open once LinkedIn and Meta approval is complete.",
+      "ad": "AI Studio and account",
+      "ornekler": ["What is the AI Studio?", "What does AI Studio do?", "Can I create content with AI?", "ai studio", "I want to write my own posts", "Studio and account", "What tools are in the Studio?"],
+      "anahtarlar": ["studio", "ai", "artificial intelligence", "generate", "studio and account"],
+      "cevap": "In AI Studio you give a topic and get LinkedIn, blog and Instagram drafts in your brand voice, then edit and use them. The Pro plan also includes blog autopilot on 1 site, up to 3 posts a week. Pick a tool or an account topic.",
       "butonlar": [
+        { "etiket": "LinkedIn and blog", "hedef": "n:drafts" },
+        { "etiket": "Video and visuals", "hedef": "n:video" },
+        { "etiket": "Blog autopilot", "hedef": "n:autopilot" },
+        { "etiket": "Chatbot", "hedef": "n:chatbot" },
+        { "etiket": "Competitor Radar", "hedef": "n:radar" },
+        { "etiket": "Brand voice", "hedef": "n:brandvoice" },
+        { "etiket": "Publish queue", "hedef": "n:queue" },
+        { "etiket": "Account and login", "hedef": "n:account" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Free tools", "hedef": "n:tools" },
         { "etiket": "Try AI Studio", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
-        { "etiket": "Plans", "hedef": "url:https://socialmediacorner.co/en/pricing" }
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "trial",
       "ad": "Free trial",
-      "ornekler": ["Is there a free trial?", "Can I try it for free?", "Will I be charged after the trial?", "free trial", "How do I sign up?"],
-      "anahtarlar": ["trial", "free", "try", "sign up", "signup", "register"],
+      "ornekler": ["Is there a free trial?", "Can I try it for free?", "Will I be charged after the trial?", "free trial", "How long is the trial?"],
+      "anahtarlar": ["trial", "free", "try", "for free"],
       "cevap": "You can try AI Studio free for 14 days and nothing is charged during the trial. The trial includes 4 LinkedIn and blog, 1 video and image, 1 brand voice and 1 Pexels trial image. You are not moved to a paid plan automatically when it ends.",
-      "butonlar": [{ "etiket": "Start free trial", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" }]
+      "butonlar": [
+        { "etiket": "Start free trial", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
+        { "etiket": "How to sign up", "hedef": "n:signup" },
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "voiceover",
       "ad": "Voiceover",
       "ornekler": ["How much is the voiceover pack?", "Do you add voiceover to videos?", "Can I buy extra voiceovers?", "voiceover", "voice pack"],
-      "anahtarlar": ["voiceover", "voice over", "narration", "dubbing"],
+      "anahtarlar": ["voiceover", "voice over", "narration", "dubbing", "voice pack"],
       "cevap": "Basic includes voiceover for 1 video a month and Pro for 6 videos a month. An extra voiceover pack adds 6 videos for $7.",
-      "butonlar": [{ "etiket": "Plans", "hedef": "url:https://socialmediacorner.co/en/pricing" }]
+      "butonlar": [
+        { "etiket": "Video and visuals", "hedef": "n:video" },
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Plans", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "buy",
       "ad": "Buying and payment",
-      "ornekler": ["How do I buy a plan?", "How do I pay?", "What happens when I click Buy?", "When is my plan activated?", "pay by card"],
-      "anahtarlar": ["buy", "purchase", "payment", "pay", "card", "invoice", "iyzico", "activated", "activation"],
-      "cevap": "The Buy button opens the contact form with your chosen plan and billing period, and our team gets back to you. After payment is confirmed, plan rights are added to your account within 1 business day.",
+      "ornekler": ["How do I buy a plan?", "How do I pay?", "What happens when I click Buy?", "When is my plan activated?", "Payment and invoice", "Can I pay online?"],
+      "anahtarlar": ["buy", "purchase", "payment", "pay", "activated", "activation", "pay online", "payment and invoice"],
+      "cevap": "Log in and choose your plan and billing period on the Checkout page to pay by card; you need to verify your e-mail address first. The Buy button on our website opens the contact form with your chosen plan, and our team gets back to you. After payment is confirmed, plan rights are added within 1 business day and you are notified by e-mail.",
       "butonlar": [
-        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
-        { "etiket": "Leave my details", "hedef": "lead" }
+        { "etiket": "Card and iyzico", "hedef": "n:card" },
+        { "etiket": "Invoice", "hedef": "n:invoice" },
+        { "etiket": "VAT and currency", "hedef": "n:vat" },
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Contracts", "hedef": "n:contracts" },
+        { "etiket": "Checkout", "hedef": "url:https://app.socialmediacorner.co/en/checkout" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "cancel",
       "ad": "Cancellation",
-      "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account", "Can I cancel the yearly plan?", "cancel annual plan"],
+      "ornekler": ["How do I cancel my subscription?", "I want to cancel", "Can I cancel anytime?", "stop my plan", "cancel account", "Can I cancel the yearly plan?", "cancel annual plan", "Cancel my subscription"],
       "anahtarlar": ["cancel", "unsubscribe", "stop renewal", "cancel my annual", "cancel my yearly", "cancel the annual", "cancel the yearly", "cancel annual", "cancel yearly", "cancel my subscription", "cancel subscription", "cancel my", "want to cancel"],
-      "cevap": "You can cancel from your account settings or by writing to info@saascorner.co. Cancelling stops the renewal and you keep your plan until the end of the period.",
+      "cevap": "You can cancel in Settings › Plan and usage in the panel or by writing to info@saascorner.co. Cancelling stops the renewal and you keep your plan until the end of the period.",
       "butonlar": [
         { "etiket": "Refunds", "hedef": "n:refund" },
-        { "etiket": "Log in", "hedef": "url:https://app.socialmediacorner.co/en/hesap/login" }
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Delete account", "hedef": "n:delete" },
+        { "etiket": "Log in", "hedef": "url:https://app.socialmediacorner.co/en/hesap/login" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
@@ -101,16 +157,27 @@
       "ad": "Refunds",
       "ornekler": ["Can I get a refund?", "money back", "Are yearly plans refundable?", "refund policy", "Can I return the voiceover pack?", "Is the annual plan refundable?", "refund annual plan", "Can I get a refund on the yearly plan?", "Can I withdraw?", "withdrawal", "Can I withdraw within 14 days?", "Can I get my money back?"],
       "anahtarlar": ["refund", "money back", "charged", "right of withdrawal", "withdraw within", "within 14 days", "14 days", "get my money back", "my money back", "cooling off"],
-      "cevap": "As a consumer you may withdraw within 14 days of the contract, but once the plan allowance is added to your account the service has started and withdrawal no longer applies; if you withdraw before that, we refund the full amount. The current month of a monthly plan is not refunded, yearly plans are non-refundable after payment, and if we can't provide the service for a reason on our side, we refund the unused time. An unused extra voiceover pack is refunded within 14 days of payment; agency work follows the terms of your written quote.",
-      "butonlar": [{ "etiket": "Refund policy", "hedef": "url:https://socialmediacorner.co/en/refund-policy" }]
+      "cevap": "If you withdraw within 14 days and before the plan allowance is added to your account, we refund the full amount; once it is added, the service has started. The current month of a monthly plan is not refunded, nor are yearly plans after payment; if we cannot provide the service for a reason on our side, we refund the unused time. An unused extra voiceover pack is refunded within 14 days of payment; agency work and other details are in the Refund policy.",
+      "butonlar": [
+        { "etiket": "Refund policy", "hedef": "url:https://socialmediacorner.co/en/refund-policy" },
+        { "etiket": "Cancellation", "hedef": "n:cancel" },
+        { "etiket": "Contracts", "hedef": "n:contracts" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "privacy",
       "ad": "Privacy and data",
-      "ornekler": ["Is my data safe?", "How do you handle personal data?", "Are you GDPR compliant?", "privacy policy", "data protection"],
-      "anahtarlar": ["privacy", "security", "secure", "safe", "data", "gdpr", "kvkk", "personal data"],
-      "cevap": "Our Privacy Policy explains what personal data we process, why, and your rights. For any data request, contact us and our team will reply by e-mail.",
-      "butonlar": [{ "etiket": "Privacy Policy", "hedef": "url:https://socialmediacorner.co/en/privacy-policy" }]
+      "ornekler": ["Is my data safe?", "How do you handle personal data?", "Are you GDPR compliant?", "privacy policy", "data protection", "Do you use cookies?"],
+      "anahtarlar": ["privacy", "security", "secure", "safe", "gdpr", "kvkk", "personal data", "data protection", "cookie", "cookies"],
+      "cevap": "Our Privacy Policy explains what personal data we process, why, and your rights. Your card number never reaches us, and the panel uses only necessary cookies. For any data request, contact us and our team will reply by e-mail.",
+      "butonlar": [
+        { "etiket": "Privacy Policy", "hedef": "url:https://socialmediacorner.co/en/privacy-policy" },
+        { "etiket": "Draft storage", "hedef": "n:data" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "results",
@@ -122,18 +189,23 @@
         { "etiket": "E-commerce", "hedef": "url:https://socialmediacorner.co/en/industries/e-commerce" },
         { "etiket": "SaaS and B2B", "hedef": "url:https://socialmediacorner.co/en/industries/saas" },
         { "etiket": "Restaurants & cafes", "hedef": "url:https://socialmediacorner.co/en/industries/restaurant-cafe" },
-        { "etiket": "Get a quote", "hedef": "n:quote" }
+        { "etiket": "Get a quote", "hedef": "n:quote" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
       "k": "contact",
       "ad": "Contact and support",
-      "ornekler": ["How can I contact you?", "What is your e-mail address?", "I need support", "contact details", "I can't log in"],
-      "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "login", "log in", "password", "reply", "respond"],
-      "cevap": "You can reach us at info@saascorner.co or through the contact form. We usually reply within one business day, and you can write to us in Turkish or English. If you have trouble with your AI Studio account, talk to a person and our team will help by e-mail.",
+      "ornekler": ["How can I contact you?", "What is your e-mail address?", "I need support", "contact details", "How fast do you reply?"],
+      "anahtarlar": ["contact", "reach", "email", "e mail", "mail", "support", "help", "problem", "reply", "respond"],
+      "cevap": "You can reach us at info@saascorner.co or through the contact form. We usually reply within one business day, and you can write to us in Turkish or English. If you have trouble with your AI Studio account, tap \"Talk to our team\" and leave your e-mail so our team can help.",
       "butonlar": [
         { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
-        { "etiket": "Talk to a person", "hedef": "insan" }
+        { "etiket": "Account and login", "hedef": "n:account" },
+        { "etiket": "Company details", "hedef": "n:company" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
       ]
     },
     {
@@ -142,7 +214,12 @@
       "ornekler": ["What free tools do you have?", "free tools", "Engagement rate calculator", "SEO analysis", "Ad budget calculator", "LinkedIn post checker"],
       "anahtarlar": ["tool", "free tools", "calculator", "engagement rate", "seo analysis", "seo", "post checker", "caption checker"],
       "cevap": "Our free tools are currently available in Turkish only: an engagement rate calculator, a LinkedIn post checker, an Instagram caption checker, an ad budget calculator and SEO analysis.",
-      "butonlar": [{ "etiket": "Free tools (Turkish)", "hedef": "url:https://socialmediacorner.co/araclar" }]
+      "butonlar": [
+        { "etiket": "Free tools (Turkish)", "hedef": "url:https://socialmediacorner.co/araclar" },
+        { "etiket": "AI Studio", "hedef": "n:studio" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
     },
     {
       "k": "language",
@@ -152,7 +229,431 @@
       "cevap": "With AI support and an international setup, we can produce content in several languages for different cultural audiences; our main strength is English content. You can write to us in Turkish or English.",
       "butonlar": [
         { "etiket": "Get a quote", "hedef": "n:quote" },
-        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" }
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "compare",
+      "ad": "Basic vs Pro",
+      "ornekler": ["What is the difference between Basic and Pro?", "Which plan should I choose?", "Which plan is right for me?", "What is included in Pro?", "What is included in Basic?", "Basic vs Pro", "Compare plans"],
+      "anahtarlar": ["basic", "pro plan", "difference", "compare", "which plan", "basic or pro", "included in pro", "included in basic"],
+      "cevap": "Basic: 8 LinkedIn and blog, 2 video and visual drafts, voiceover for 1 video, 1 brand voice and 1 Pexels trial image a month. Pro: 40 LinkedIn and blog, 12 video and visual drafts, voiceover for 6 videos, 3 brand voices, unlimited Pexels images and blog autopilot on 1 site, up to 3 posts a week. For higher limits, ask for an Enterprise quote.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "yearly",
+      "ad": "Yearly billing discount",
+      "ornekler": ["Is there a yearly discount?", "How much is the yearly plan?", "What does annual billing cost?", "Yearly discount", "Why pay yearly?"],
+      "anahtarlar": ["yearly", "annual", "discount", "yearly price", "annual billing", "14 percent", "promo"],
+      "cevap": "Yearly billing saves 14%: Basic is $402 a year (about $34 a month) and Pro is $815 a year (about $68 a month), VAT included. Yearly plans are non-refundable after payment; if you cancel, you keep the plan until the end of the period.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Payment and invoice", "hedef": "n:buy" },
+        { "etiket": "Refunds", "hedef": "n:refund" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "enterprise",
+      "ad": "Enterprise",
+      "ornekler": ["What is the Enterprise plan?", "Do you have a plan for agencies?", "I need higher limits", "Enterprise", "I manage several brands"],
+      "anahtarlar": ["enterprise", "for agencies", "higher limits", "several brands", "multiple brands", "in house team", "corporate"],
+      "cevap": "Enterprise is for agencies and in-house teams: everything in Pro, with draft, brand voice, site and blog autopilot limits set to your needs. You prepare the content yourself in the Studio; limits and price are set by quote. Leave your details or talk to our team.",
+      "butonlar": [
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Agency services", "hedef": "n:agency" },
+        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "seats",
+      "ad": "Team and users",
+      "ornekler": ["Can my teammates use it too?", "Can I add more users?", "How many users are included?", "Can my team share one account?", "multiple users", "Team and users"],
+      "anahtarlar": ["teammates", "team members", "multiple users", "more users", "add users", "seats", "how many users", "my team"],
+      "cevap": "Our team will confirm teammate access and the number of users for your account; tap \"Talk to our team\" and leave your e-mail. For agencies and in-house teams, Enterprise limits are set by quote.",
+      "butonlar": [
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "card",
+      "ad": "Payment method",
+      "ornekler": ["Which cards can I pay with?", "Can I pay by credit card?", "Do you store my card details?", "Do you use iyzico?", "Can I pay by bank transfer?", "Card and iyzico"],
+      "anahtarlar": ["card", "credit card", "debit card", "iyzico", "payment method", "bank transfer", "wire transfer", "card details", "in installments", "pay in installments", "installment plan", "installment options"],
+      "cevap": "AI Studio payments are taken by card, secured by iyzico; you enter the card number on iyzico's secure page and it never reaches us. Your subscription renews with the same card at the end of each period. For other payment methods or installments, talk to our team.",
+      "butonlar": [
+        { "etiket": "Checkout", "hedef": "url:https://app.socialmediacorner.co/en/checkout" },
+        { "etiket": "Invoice", "hedef": "n:invoice" },
+        { "etiket": "Auto-renewal", "hedef": "n:renewal" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "invoice",
+      "ad": "Invoice",
+      "ornekler": ["Do you issue invoices?", "Can I get a company invoice?", "Where do I get my invoice?", "I need an invoice for my company", "Invoice"],
+      "anahtarlar": ["invoice", "invoices", "company invoice", "billing details", "tax number", "receipt"],
+      "cevap": "Every payment comes with an invoice sent to your account e-mail. A Turkish ID number is optional for a personal invoice; for a company invoice, enter the company name, tax number and tax office on the Checkout page.",
+      "butonlar": [
+        { "etiket": "Checkout", "hedef": "url:https://app.socialmediacorner.co/en/checkout" },
+        { "etiket": "VAT and currency", "hedef": "n:vat" },
+        { "etiket": "Company details", "hedef": "n:company" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "vat",
+      "ad": "VAT and currency",
+      "ornekler": ["Is VAT included?", "Is VAT added on top?", "Are prices in dollars or lira?", "VAT and currency", "vat included"],
+      "anahtarlar": ["vat", "vat included", "tax included", "usd", "dollar", "dollars", "lira", "currency"],
+      "cevap": "All AI Studio prices include VAT: Basic is $39 a month, Pro $79 a month and the extra voiceover pack $7. English pages show prices in USD, Turkish pages in TL.",
+      "butonlar": [
+        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Invoice", "hedef": "n:invoice" },
+        { "etiket": "Yearly discount", "hedef": "n:yearly" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "renewal",
+      "ad": "Auto-renewal",
+      "ornekler": ["Does my subscription renew automatically?", "Will I be charged every month?", "Where do I manage my plan?", "Auto-renewal", "Is it a recurring payment?"],
+      "anahtarlar": ["renew", "renewal", "renews", "auto renew", "recurring", "charged every month", "manage my plan"],
+      "cevap": "Your subscription renews automatically each month or year with the same card unless you cancel. You manage your plan and renewal in Settings › Plan and usage in the panel.",
+      "butonlar": [
+        { "etiket": "Settings", "hedef": "url:https://app.socialmediacorner.co/en/hesap/settings" },
+        { "etiket": "Cancellation", "hedef": "n:cancel" },
+        { "etiket": "Card and iyzico", "hedef": "n:card" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "contracts",
+      "ad": "Contracts",
+      "ornekler": ["Where is your distance sales agreement?", "Preliminary information form", "What are your terms of service?", "Contracts", "Terms and conditions"],
+      "anahtarlar": ["contract", "contracts", "agreement", "distance sales", "preliminary information", "terms of service", "terms", "conditions"],
+      "cevap": "Before you buy, the Preliminary Information Form and the Distance Sales Agreement are shown and you accept them. You can also read our Terms of Service and Refund Policy on our website.",
+      "butonlar": [
+        { "etiket": "Distance sales", "hedef": "url:https://socialmediacorner.co/en/distance-sales-agreement" },
+        { "etiket": "Preliminary info", "hedef": "url:https://socialmediacorner.co/en/preliminary-information-form" },
+        { "etiket": "Terms of service", "hedef": "url:https://socialmediacorner.co/en/terms-of-service" },
+        { "etiket": "Refund policy", "hedef": "url:https://socialmediacorner.co/en/refund-policy" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "account",
+      "ad": "Account and login",
+      "ornekler": ["I need help with my account", "Account settings", "Account and login", "My account"],
+      "anahtarlar": ["my account", "account settings", "account and login", "account help"],
+      "cevap": "Pick an account topic: sign-up, login and password, first setup, connected accounts or deleting your account. If the issue continues, tap \"Talk to our team\" and leave your e-mail.",
+      "butonlar": [
+        { "etiket": "How to sign up", "hedef": "n:signup" },
+        { "etiket": "Login and password", "hedef": "n:login" },
+        { "etiket": "First setup", "hedef": "n:onboarding" },
+        { "etiket": "Connected accounts", "hedef": "n:connections" },
+        { "etiket": "Delete account", "hedef": "n:delete" },
+        { "etiket": "Draft storage", "hedef": "n:data" },
+        { "etiket": "Privacy and data", "hedef": "n:privacy" },
+        { "etiket": "Settings", "hedef": "url:https://app.socialmediacorner.co/en/hesap/settings" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "signup",
+      "ad": "Sign-up",
+      "ornekler": ["How do I sign up?", "How do I create an account?", "I want to register", "How to sign up", "Can I use my Sales Corner account?"],
+      "anahtarlar": ["sign up", "signup", "register", "create an account", "create account", "sales corner", "brand corner", "corner account"],
+      "cevap": "On the sign-up page you create an account with your name, e-mail and a password of at least 8 characters; you need to verify your e-mail before paying. Accounts from other Corner sites don't work here, so you need a separate account; the service is for people 18 and over.",
+      "butonlar": [
+        { "etiket": "Sign up", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
+        { "etiket": "First setup", "hedef": "n:onboarding" },
+        { "etiket": "Free trial", "hedef": "n:trial" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "login",
+      "ad": "Login and password",
+      "ornekler": ["I can't log in", "I forgot my password", "How do I reset my password?", "Login and password", "I didn't get the reset e-mail"],
+      "anahtarlar": ["login", "log in", "cant log in", "password", "forgot", "reset", "sign in"],
+      "cevap": "Log in from the login page; if you forgot your password, request a link on the reset page, which is valid for 1 hour and works only once. If the e-mail doesn't arrive within a few minutes, check your spam folder or request it again. If you still can't log in, talk to our team.",
+      "butonlar": [
+        { "etiket": "Log in", "hedef": "url:https://app.socialmediacorner.co/en/hesap/login" },
+        { "etiket": "Reset password", "hedef": "url:https://app.socialmediacorner.co/en/hesap/forgot-password" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "onboarding",
+      "ad": "First setup",
+      "ornekler": ["What should I do after signing up?", "How do I get started?", "How does the first setup work?", "First setup", "Getting started with the Studio"],
+      "anahtarlar": ["setup", "first setup", "get started", "getting started", "after signing up", "first steps"],
+      "cevap": "After sign-up, a 3-step setup introduces your brand voice: industry and tone, sample posts and banned words. You can skip any step and change it later, then start creating LinkedIn, blog or Instagram drafts.",
+      "butonlar": [
+        { "etiket": "Brand voice", "hedef": "n:brandvoice" },
+        { "etiket": "LinkedIn and blog", "hedef": "n:drafts" },
+        { "etiket": "Try AI Studio", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "delete",
+      "ad": "Delete account",
+      "ornekler": ["How do I delete my account?", "I want to close my account", "Can I download my data?", "Delete account", "Remove my account"],
+      "anahtarlar": ["delete my account", "delete account", "close my account", "remove my account", "download my data", "export my data"],
+      "cevap": "You can delete your account at any time from the Settings page and download your data before deleting it. If you only want to stop renewal, cancelling the subscription is enough.",
+      "butonlar": [
+        { "etiket": "Settings", "hedef": "url:https://app.socialmediacorner.co/en/hesap/settings" },
+        { "etiket": "Cancellation", "hedef": "n:cancel" },
+        { "etiket": "Privacy Policy", "hedef": "url:https://socialmediacorner.co/en/privacy-policy" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "connections",
+      "ad": "Connected accounts",
+      "ornekler": ["How do I connect my Instagram account?", "Do I have to connect LinkedIn?", "What permissions do you ask for?", "Can I connect my TikTok account?", "Connected accounts", "How do I disconnect an account?"],
+      "anahtarlar": ["connected accounts", "connect my", "connect instagram", "connect linkedin", "connect tiktok", "disconnect", "permission", "permissions"],
+      "cevap": "Connecting your LinkedIn, Instagram or TikTok account is optional and you can remove it at any time. Profile name, photo and post metrics are read-only; publishing permission is asked separately and Instagram DM permission is only for the chatbot. Nothing is posted without your approval.",
+      "butonlar": [
+        { "etiket": "Connections", "hedef": "url:https://app.socialmediacorner.co/en/hesap/connections" },
+        { "etiket": "Publish queue", "hedef": "n:queue" },
+        { "etiket": "Chatbot", "hedef": "n:chatbot" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "drafts",
+      "ad": "LinkedIn and blog drafts",
+      "ornekler": ["How are LinkedIn posts drafted?", "Do you write blog posts?", "Can I generate Instagram captions?", "What is a Reels hook?", "LinkedIn and blog", "How many drafts do I get?"],
+      "anahtarlar": ["linkedin post", "blog post", "draft", "drafts", "instagram caption", "caption", "reels hook", "hook"],
+      "cevap": "For a LinkedIn post you get 3 drafts on your topic: story, list and opinion; the Blog post tool drafts long-form articles. More tools include Instagram captions, Reels hooks and SEO analysis. Drafts follow your brand voice, and you should review them before posting.",
+      "butonlar": [
+        { "etiket": "Brand voice", "hedef": "n:brandvoice" },
+        { "etiket": "Video and visuals", "hedef": "n:video" },
+        { "etiket": "Try AI Studio", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "video",
+      "ad": "Video and visuals",
+      "ornekler": ["Can I make short videos?", "Do you make carousels?", "How long can a video be?", "Can I create images?", "Video and visuals", "What are Pexels images?"],
+      "anahtarlar": ["video", "short video", "visual", "visuals", "image", "carousel", "pexels", "scene", "seconds"],
+      "cevap": "The Short video tool makes 15, 30 or 60-second videos in 9:16, 1:1, 4:5 or 16:9, with no visuals, Pexels photos or Pexels videos per scene. The Visual and carousel tool creates sets of 5, 7 or 10 cards. Basic includes 2 and Pro 12 video and visual drafts a month.",
+      "butonlar": [
+        { "etiket": "Voiceover", "hedef": "n:voiceover" },
+        { "etiket": "Short video", "hedef": "url:https://app.socialmediacorner.co/en/video" },
+        { "etiket": "Visual and carousel", "hedef": "url:https://app.socialmediacorner.co/en/visual" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "autopilot",
+      "ad": "Blog autopilot",
+      "ornekler": ["How does blog autopilot work?", "Can you write blog posts for my site automatically?", "Does it connect to WordPress?", "Blog autopilot", "How many sites can I connect?"],
+      "anahtarlar": ["autopilot", "blog autopilot", "my website", "my site", "connect my site", "wordpress", "shopify", "webflow", "wix", "ghost"],
+      "cevap": "With blog autopilot you connect your site and posts are saved as drafts or published at the frequency you choose; your connection key is stored encrypted. Pro includes up to 3 posts a week on 1 site, and posts count against your LinkedIn and blog draft allowance. For more sites or to check your platform, talk to our team.",
+      "butonlar": [
+        { "etiket": "Blog autopilot", "hedef": "url:https://app.socialmediacorner.co/en/blog-autopilot" },
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "chatbot",
+      "ad": "Chatbot",
+      "ornekler": ["Can I add a chatbot to my website?", "Can I auto-reply to Instagram DMs?", "Do you have a chatbot?", "Chatbot", "How does the chatbot work?"],
+      "anahtarlar": ["chatbot", "chat bot", "bot", "auto reply", "auto-reply", "instagram dm", "dms", "website bot", "live chat widget"],
+      "cevap": "The chatbot answers on your website and in Instagram DMs with ready answers, AI, or both. You set it up in the panel under Automation › Chatbot; for limits on your plan, talk to our team.",
+      "butonlar": [
+        { "etiket": "Chatbot", "hedef": "url:https://app.socialmediacorner.co/en/chatbot" },
+        { "etiket": "Connected accounts", "hedef": "n:connections" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "radar",
+      "ad": "Competitor Radar",
+      "ornekler": ["What is Competitor Radar?", "Can I track my competitors?", "Do you do competitor analysis?", "Competitor Radar", "Can I monitor competitor blogs?"],
+      "anahtarlar": ["competitor", "competitors", "competitor radar", "competitor analysis", "track competitors"],
+      "cevap": "Competitor Radar scans your competitors' blogs once a week; you add their Instagram and LinkedIn posts manually. On the agency side, the Professional and Startup Friendly packages also include competitor analysis.",
+      "butonlar": [
+        { "etiket": "Competitor Radar", "hedef": "url:https://app.socialmediacorner.co/en/competitor-radar" },
+        { "etiket": "Packages and quote", "hedef": "n:quote" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "brandvoice",
+      "ad": "Brand voice",
+      "ornekler": ["What is a brand voice?", "How many brand voices?", "Are drafts written in my tone?", "Brand voice", "Can I add banned words?"],
+      "anahtarlar": ["brand voice", "brand voices", "how many brand voices", "tone", "my tone", "banned words", "words to avoid"],
+      "cevap": "In a brand voice you set your industry, tone, sample texts and words to avoid, and drafts are written to sound like you. Basic includes 1 brand voice and Pro includes 3.",
+      "butonlar": [
+        { "etiket": "First setup", "hedef": "n:onboarding" },
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "LinkedIn and blog", "hedef": "n:drafts" },
+        { "etiket": "Try AI Studio", "hedef": "url:https://app.socialmediacorner.co/en/hesap/register" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "queue",
+      "ad": "Publish queue and auto-posting",
+      "ornekler": ["Is there a publish queue?", "Can I post automatically?", "Can I schedule posts?", "Publish queue", "Does it post to Instagram automatically?"],
+      "anahtarlar": ["publish queue", "queue", "post automatically", "automatic posting", "auto post", "schedule", "scheduling"],
+      "cevap": "The publish queue is live on the Pro and Enterprise plans: approve your Instagram posts, schedule them for a later date and they go out automatically on time. TikTok and YouTube Shorts publishing is in preview for now; for LinkedIn, use the Publish / Share card to download the visual and copy the text, then post it yourself. Nothing is posted without your approval.",
+      "butonlar": [
+        { "etiket": "Publish queue", "hedef": "url:https://app.socialmediacorner.co/en/publish-queue" },
+        { "etiket": "Connected accounts", "hedef": "n:connections" },
+        { "etiket": "Pricing and payment", "hedef": "n:pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "data",
+      "ad": "Draft and data storage",
+      "ornekler": ["How long are my drafts kept?", "How long is content history stored?", "Who owns the content?", "Draft storage", "Are my media files uploaded to your servers?"],
+      "anahtarlar": ["kept", "stored", "storage", "content history", "history", "who owns", "copyright", "media files", "servers"],
+      "cevap": "If you are logged in, drafts stay in content history for 3 days; your topic text is sent to an AI provider (USA) to create drafts. Media files stay in your browser for 3 days and are not uploaded to our servers. You keep the rights to your content and should review drafts before posting.",
+      "butonlar": [
+        { "etiket": "Content history", "hedef": "url:https://app.socialmediacorner.co/en/hesap/history" },
+        { "etiket": "Privacy Policy", "hedef": "url:https://socialmediacorner.co/en/privacy-policy" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "limits",
+      "ad": "Credits and limits",
+      "ornekler": ["I ran out of credits, what now?", "Is there a daily limit?", "How many credits does each generation use?", "My limit is reached", "Credits and limits"],
+      "anahtarlar": ["credit", "credits", "ran out", "limit", "limits", "daily limit", "quota", "allowance"],
+      "cevap": "Each generation uses 1 credit; monthly credits depend on your plan, and daily usage limits apply while the Studio is in beta. For more, look at Pro or Enterprise, or add an extra voiceover pack.",
+      "butonlar": [
+        { "etiket": "Basic vs Pro", "hedef": "n:compare" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Voiceover", "hedef": "n:voiceover" },
+        { "etiket": "See pricing", "hedef": "url:https://socialmediacorner.co/en/pricing" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "platforms",
+      "ad": "Platforms",
+      "ornekler": ["Do you manage TikTok?", "Do you manage Facebook pages?", "Do you create content for YouTube?", "Platforms", "Do you manage my TikTok account?"],
+      "anahtarlar": ["tiktok", "facebook", "youtube", "twitter", "which platform", "other platforms"],
+      "cevap": "On the agency side we manage personal LinkedIn accounts, LinkedIn company pages and Instagram. In the Studio you create drafts for LinkedIn, blog and Instagram, and you can connect LinkedIn, Instagram and TikTok accounts. For another platform, talk to our team.",
+      "butonlar": [
+        { "etiket": "Packages and quote", "hedef": "n:quote" },
+        { "etiket": "Connected accounts", "hedef": "n:connections" },
+        { "etiket": "About us", "hedef": "url:https://socialmediacorner.co/en/about" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "industries",
+      "ad": "Industries",
+      "ornekler": ["Which industries do you work with?", "Do you work with e-commerce brands?", "Do you work with restaurants and cafes?", "Industries", "Do you work with SaaS companies?"],
+      "anahtarlar": ["industry", "industries", "sector", "e commerce", "ecommerce", "saas", "restaurant", "cafe", "b2b"],
+      "cevap": "We work with e-commerce, SaaS and B2B tech, and restaurants and cafes, and each industry has its own page explaining our approach. The Studio tools also offer industry options such as e-commerce, software, consulting, education, health, real estate and manufacturing.",
+      "butonlar": [
+        { "etiket": "E-commerce", "hedef": "url:https://socialmediacorner.co/en/industries/e-commerce" },
+        { "etiket": "SaaS and B2B", "hedef": "url:https://socialmediacorner.co/en/industries/saas" },
+        { "etiket": "Restaurants & cafes", "hedef": "url:https://socialmediacorner.co/en/industries/restaurant-cafe" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "process",
+      "ad": "How we work",
+      "ornekler": ["How do you work?", "What is your process?", "How do we start working with you?", "How we work", "When can we start?"],
+      "anahtarlar": ["process", "how do you work", "how you work", "start working", "when can we start", "onboarding process", "steps"],
+      "cevap": "We start with an intro call about your goals and current accounts, then agree on the accounts to manage, posting frequency and reporting. Based on that scope we send a written quote, and work starts once the quote is approved.",
+      "butonlar": [
+        { "etiket": "Book a call", "hedef": "n:meeting" },
+        { "etiket": "Packages and quote", "hedef": "n:quote" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "meeting",
+      "ad": "Booking a call",
+      "ornekler": ["Can we have an intro call?", "I want to book a meeting", "Can we schedule an online call?", "Book a call", "How do I book a meeting?"],
+      "anahtarlar": ["intro call", "call", "meeting", "book a call", "book a meeting", "appointment", "calendar", "30 minute"],
+      "cevap": "You can pick a time for a 30-minute intro call from the calendar on our contact page. Or leave your e-mail and our team will get back to you to set it up.",
+      "butonlar": [
+        { "etiket": "Open calendar", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Leave my details", "hedef": "lead" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "company",
+      "ad": "Company and address",
+      "ornekler": ["Where is your office?", "What are your company details?", "What is your tax number?", "Company details", "Where are you located?"],
+      "anahtarlar": ["address", "office", "located", "location", "company details", "legal name", "tax office", "mersis", "headquarters"],
+      "cevap": "Our service provider is SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ (Maslak Tax Office, tax number 7352230964, MERSIS 0735223096400001). Our address is Ayazağa Mahallesi, Kemerburgaz Caddesi, Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul, Türkiye.",
+      "butonlar": [
+        { "etiket": "About us", "hedef": "url:https://socialmediacorner.co/en/about" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" },
+        { "etiket": "Talk to our team", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "team",
+      "ad": "Talk to our team",
+      "ornekler": ["I want to talk to a representative", "Can I talk to a real person?", "I want to talk to your sales team", "Talk to our team", "Is there live support?"],
+      "anahtarlar": ["representative", "real person", "human", "live support", "live agent", "talk to our team", "sales team", "talk to someone"],
+      "cevap": "To talk to our team, tap \"Talk to our team\" below and enter your e-mail address; we usually reply within one business day. You can also book a 30-minute call from the calendar on our contact page.",
+      "butonlar": [
+        { "etiket": "Talk to our team", "hedef": "insan" },
+        { "etiket": "Book a call", "hedef": "n:meeting" },
+        { "etiket": "Contact form", "hedef": "url:https://socialmediacorner.co/en/contact" },
+        { "etiket": "Main menu", "hedef": "menu" }
       ]
     }
   ],

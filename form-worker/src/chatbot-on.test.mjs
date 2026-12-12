@@ -8,8 +8,9 @@ const oku = (p) => readFileSync(yol(p), 'utf8');
 const YASAK = [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\s*\(/, /new\s+Function/, /document\.write/];
 
 // 15 KB → 17 KB (0034 Gelen kutusu): ekip yanıtı yoklaması (/yeni, 5→30 sn seyrelme), 'Ekip' balonu ve sakin devir notu eklendi.
-test('w/sohbet.js ham boyutu 17408 baytı geçmez', () => {
-  assert.ok(statSync(yol('w/sohbet.js')).size <= 17408);
+// 17 KB → 19 KB ("Ekiple görüş"): lead_mod 'ekip' formu (e-posta zorunlu, ad + mesaj isteğe bağlı, tanıtım satırı), Vazgeç + Escape, tr/en metinleri.
+test('w/sohbet.js ham boyutu 19456 baytı geçmez', () => {
+  assert.ok(statSync(yol('w/sohbet.js')).size <= 19456);
 });
 
 for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {

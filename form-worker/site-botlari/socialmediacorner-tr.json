@@ -2,69 +2,109 @@
   "ad": "Social Media Corner Asistan",
   "mod": "hazir",
   "dil": "tr",
-  "karsilama": "Merhaba! Ben Social Media Corner asistanıyım. Sosyal medya yönetimi, Yapay Zeka Stüdyo, fiyatlar ve ücretsiz denemeyle ilgili sık sorulan soruları yanıtlıyorum; isterseniz sizi e-postayla ekibimize bağlarım.",
-  "geri_donus": "Bunu tam anlayamadım. Aşağıdaki menüden bir konu seçebilir ya da bir insanla görüşmek isteyebilirsiniz.",
-  "devir_mesaji": "Ekibimize ilettik; e-posta adresinizi bırakın, en kısa sürede dönelim.",
+  "karsilama": "Merhaba! Ben Social Media Corner asistanıyım. Fiyat ve ödeme, Yapay Zeka Stüdyo ve hesabınız ya da ajans hizmetlerimizle ilgili bir konu seçin veya sorunuzu yazın; dilerseniz \"Ekiple görüş\" ile e-postanızı bırakın, ekibimiz dönsün.",
+  "geri_donus": "Bunu tam anlayamadım. Sorunuzu başka kelimelerle yazabilir, menüden bir konu seçebilir ya da ekibimizle görüşebilirsiniz.",
+  "devir_mesaji": "Sizi ekibimize bağlıyoruz. E-posta adresinizi ve kısaca sorunuzu yazın; genellikle 1 iş günü içinde e-postayla dönüş yapıyoruz.",
   "bulunamazsa": "ikisi",
   "menu": [
-    { "etiket": "Fiyatlar", "hedef": "n:fiyat" },
-    { "etiket": "Hesap yönetimi", "hedef": "n:ajans" },
-    { "etiket": "Yapay Zeka Stüdyo", "hedef": "n:studyo" },
-    { "etiket": "Bir insanla görüş", "hedef": "insan" },
+    { "etiket": "Fiyat ve ödeme", "hedef": "n:fiyat" },
+    { "etiket": "Stüdyo ve hesap", "hedef": "n:studyo" },
+    { "etiket": "Ajans hizmetleri", "hedef": "n:ajans" },
+    { "etiket": "Ekiple görüş", "hedef": "insan" },
     { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
   ],
   "niyetler": [
     {
       "k": "fiyat",
-      "ad": "Fiyatlar",
-      "ornekler": ["Fiyatlarınız nedir?", "Fiyatlar ne kadar?", "Paketleriniz neler?", "Aylık ücret ne kadar?", "fiyat listesi", "Stüdyo kaç TL?", "Yıllık indirim var mı?"],
-      "anahtarlar": ["fiyat", "paket", "abonelik", "kac tl", "aylik ucret", "yillik", "indirim", "basic", "pro plan", "enterprise", "kdv", "kdv dahil"],
-      "cevap": "Yapay Zeka Stüdyo'da Basic aylık 1.799 TL, Pro aylık 3.299 TL'dir; Enterprise teklifle fiyatlanır, tüm fiyatlara KDV dahildir ve yıllık ödemede %14 indirim uygulanır. Ajans hizmetleri (hesap yönetimi) için sabit fiyat yok; ihtiyacınıza göre teklif veriyoruz. Yıllık planlarda ödeme sonrası iade yapılmaz.",
+      "ad": "Fiyat ve ödeme",
+      "ornekler": ["Fiyatlarınız nedir?", "Fiyatlar ne kadar?", "Paketleriniz neler?", "Aylık ücret ne kadar?", "fiyat listesi", "Stüdyo kaç TL?", "Fiyat ve ödeme"],
+      "anahtarlar": ["fiyat", "fiyatlar", "paket", "abonelik", "kac tl", "aylik ucret", "ucret", "ne kadar tutar", "fiyat ve odeme"],
+      "cevap": "Yapay Zeka Stüdyo'da Basic aylık 1.799 TL, Pro aylık 3.299 TL'dir; Enterprise teklifle fiyatlanır, tüm fiyatlara KDV dahildir ve yıllık ödemede %14 indirim uygulanır. Ajans hizmetleri (hesap yönetimi) için sabit fiyat yok; ihtiyacınıza göre teklif veriyoruz. Merak ettiğiniz konuyu aşağıdan seçin.",
       "butonlar": [
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Yıllık indirim", "hedef": "n:yillik" },
+        { "etiket": "Ödeme ve fatura", "hedef": "n:odeme" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "İptal ve iade", "hedef": "n:iptal" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Ekip ve kullanıcı", "hedef": "n:kullanici" },
+        { "etiket": "Haklar ve limitler", "hedef": "n:limit" },
         { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
-        { "etiket": "Teklif al", "hedef": "n:teklif" }
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "ajans",
-      "ad": "Sosyal medya hesap yönetimi",
-      "ornekler": ["Instagram hesabımı yönetir misiniz?", "LinkedIn yönetimi yapıyor musunuz?", "Sosyal medya ajansı mısınız?", "Hangi hizmetleri veriyorsunuz?", "kisisel linkedin yonetimi", "şirket sayfası yönetimi"],
-      "anahtarlar": ["yonetim", "yonetir", "ajans", "hizmet", "instagram", "linkedin", "reels", "story", "reklam", "strateji", "hesap yonetimi"],
-      "cevap": "Kişisel LinkedIn hesabınızı, şirket LinkedIn sayfanızı ve Instagram'ınızı strateji, içerik, hedefleme ve raporlamayla yönetiyoruz. Instagram'da Reels ve Story üretimi, paylaşım takvimi ve ücretli reklamlar da hizmete dahil edilebilir.",
+      "ad": "Ajans hizmetleri",
+      "ornekler": ["Instagram hesabımı yönetir misiniz?", "LinkedIn yönetimi yapıyor musunuz?", "Sosyal medya ajansı mısınız?", "Hangi hizmetleri veriyorsunuz?", "kisisel linkedin yonetimi", "şirket sayfası yönetimi", "Ajans hizmetleri"],
+      "anahtarlar": ["yonetim", "yonetir", "ajans", "hizmet", "instagram", "linkedin", "reels", "story", "reklam", "strateji", "hesap yonetimi", "ajans hizmetleri"],
+      "cevap": "Kişisel LinkedIn hesabınızı, şirket LinkedIn sayfanızı ve Instagram'ınızı strateji, içerik, hedefleme ve raporlamayla yönetiyoruz. Instagram'da Reels ve Story üretimi, paylaşım takvimi ve ücretli reklamlar da hizmete dahil edilebilir. Paketleri, çalışma sürecini ya da sektörleri aşağıdan inceleyin.",
       "butonlar": [
-        { "etiket": "Teklif al", "hedef": "n:teklif" },
-        { "etiket": "Hakkımızda", "hedef": "url:https://socialmediacorner.co/hakkimizda" }
+        { "etiket": "Paketler ve teklif", "hedef": "n:teklif" },
+        { "etiket": "Çalışma süreci", "hedef": "n:surec" },
+        { "etiket": "Hangi platformlar", "hedef": "n:platform" },
+        { "etiket": "Sektörler", "hedef": "n:sektor" },
+        { "etiket": "Raporlama", "hedef": "n:sonuc" },
+        { "etiket": "Görüşme ayarla", "hedef": "n:toplanti" },
+        { "etiket": "İçerik dilleri", "hedef": "n:dil" },
+        { "etiket": "İletişim", "hedef": "n:iletisim" },
+        { "etiket": "Hakkımızda", "hedef": "url:https://socialmediacorner.co/hakkimizda" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "teklif",
-      "ad": "Teklif süreci",
-      "ornekler": ["Teklif almak istiyorum", "Teklif nasıl hazırlanıyor?", "Teklifi neler belirler?", "Neden fiyat listesi yok?", "Tanışma toplantısı yapabilir miyiz?", "Girişim Dostu paketi nedir?", "Başlangıç paketi nedir?", "Profesyonel paket ne içeriyor?", "Başlangıç paketinde neler var?"],
-      "anahtarlar": ["teklif", "tanisma", "toplanti", "gorusme", "fiyat listesi yok", "girisim dostu", "baslangic paketi", "profesyonel paket"],
-      "cevap": "Üç ajans paketimiz var: Başlangıç (blog yazımı, Instagram Reels, LinkedIn içerikleri, stratejik planlama, raporlama ve analiz), Profesyonel (Başlangıç'taki her şeye ek olarak SEO entegre blog, Instagram Story, LinkedIn makaleleri, A/B testi ve rakip analizi) ve Girişim Dostu (dedike hesap yöneticisi, influencer ve partnerlik stratejisi, video editleme, ücretli reklam ve kampanya, çeyreklik yeniden planlama). Teklif; yönetilecek hesap sayısına, platformlara, aylık içerik hacmine ve reklam ya da blog gibi ek hizmetlere göre belirlenir. Bilgilerinizi bırakın ya da iletişim sayfasındaki takvimden 30 dakikalık görüşme için uygun saati seçin.",
+      "ad": "Ajans paketleri ve teklif",
+      "ornekler": ["Teklif almak istiyorum", "Teklif nasıl hazırlanıyor?", "Teklifi neler belirler?", "Neden fiyat listesi yok?", "Girişim Dostu paketi nedir?", "Başlangıç paketi nedir?", "Profesyonel paket ne içeriyor?", "Başlangıç paketinde neler var?", "Ajans paketleriniz neler?"],
+      "anahtarlar": ["teklif", "fiyat listesi yok", "girisim dostu", "baslangic paketi", "profesyonel paket", "ajans paketi", "ajans paketleri"],
+      "cevap": "Üç ajans paketimiz var: Başlangıç (blog, Instagram Reels, LinkedIn içerikleri, strateji ve raporlama), Profesyonel (bunlara ek SEO uyumlu blog, Story, LinkedIn makaleleri, A/B testi, rakip analizi) ve Girişim Dostu (dedike hesap yöneticisi, influencer stratejisi, video editleme, ücretli reklam). Teklif; hesap sayısı, platformlar, aylık içerik hacmi ve ek hizmetlere göre belirlenir. Bilgilerinizi bırakın ya da iletişim sayfasından 30 dakikalık görüşme ayarlayın.",
       "butonlar": [
         { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
-        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" }
+        { "etiket": "Çalışma süreci", "hedef": "n:surec" },
+        { "etiket": "Görüşme ayarla", "hedef": "n:toplanti" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Paket ayrıntıları", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "studyo",
-      "ad": "Yapay Zeka Stüdyo",
-      "ornekler": ["Yapay Zeka Stüdyo nedir?", "Stüdyo ne işe yarıyor?", "Yapay zeka ile içerik üretebilir miyim?", "ai studyo", "Kendi içeriğimi hazırlamak istiyorum"],
-      "anahtarlar": ["studyo", "yapay zeka", "ai", "taslak", "marka sesi", "icerik uret", "blog", "pexels", "video", "gorsel", "yayin kuyrugu", "otomatik paylasim"],
-      "cevap": "Yapay Zeka Stüdyo'da konuyu verirsiniz; marka sesinizde LinkedIn, blog ve Instagram taslakları hazırlanır, siz de düzenler, kopyalar ya da planlarsınız. Pro planda tek sitede haftada 3'e kadar otomatik blog da var. Yayın kuyruğu ve otomatik paylaşım, LinkedIn ve Meta onayı tamamlanınca açılacak.",
+      "ad": "Stüdyo ve hesap",
+      "ornekler": ["Yapay Zeka Stüdyo nedir?", "Stüdyo ne işe yarıyor?", "Yapay zeka ile içerik üretebilir miyim?", "ai studyo", "Kendi içeriğimi hazırlamak istiyorum", "Stüdyo ve hesap", "Stüdyoda hangi araçlar var?"],
+      "anahtarlar": ["studyo", "yapay zeka", "ai", "icerik uret", "icerik uretimi", "studyo ve hesap"],
+      "cevap": "Yapay Zeka Stüdyo'da konuyu verirsiniz; marka sesinizde LinkedIn, blog ve Instagram taslakları hazırlanır, siz de düzenleyip kullanırsınız. Pro planda tek sitede haftada 3'e kadar otomatik blog da var. Bir araç ya da hesap konusu seçin.",
       "butonlar": [
+        { "etiket": "LinkedIn ve blog", "hedef": "n:taslak" },
+        { "etiket": "Video ve görsel", "hedef": "n:video" },
+        { "etiket": "Otomatik blog", "hedef": "n:otoblog" },
+        { "etiket": "Chatbot", "hedef": "n:chatbot" },
+        { "etiket": "Rakip Radarı", "hedef": "n:radar" },
+        { "etiket": "Marka sesi", "hedef": "n:markasesi" },
+        { "etiket": "Yayın kuyruğu", "hedef": "n:yayin" },
+        { "etiket": "Hesap ve giriş", "hedef": "n:hesap" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "Ücretsiz araçlar", "hedef": "n:araclar" },
         { "etiket": "Stüdyoyu dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
-        { "etiket": "Planlar", "hedef": "url:https://socialmediacorner.co/fiyatlar" }
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "deneme",
       "ad": "Ücretsiz deneme",
-      "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Deneme bitince ücret alınır mı?", "ucretsiz deneme", "Nasıl kayıt olurum?"],
-      "anahtarlar": ["deneme", "deneyebilir", "ucretsiz", "bedava", "kayit", "uye ol"],
+      "ornekler": ["Ücretsiz deneme var mı?", "Bedava deneyebilir miyim?", "Deneme bitince ücret alınır mı?", "ucretsiz deneme", "Deneme süresi kaç gün?"],
+      "anahtarlar": ["deneme", "deneyebilir", "ucretsiz", "bedava", "deneme suresi"],
       "cevap": "Yapay Zeka Stüdyo'yu 14 gün ücretsiz deneyebilirsiniz; deneme süresinde ücret alınmaz. Denemede 4 LinkedIn ve blog, 1 video ve görsel, 1 marka sesi ve 1 Pexels deneme görseli hakkınız olur. Deneme bittiğinde ücretli plana kendiliğinden geçilmez.",
-      "butonlar": [{ "etiket": "14 gün ücretsiz dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" }]
+      "butonlar": [
+        { "etiket": "14 gün ücretsiz dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
+        { "etiket": "Kayıt nasıl olur", "hedef": "n:kayit" },
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
     },
     {
       "k": "ses",
@@ -72,7 +112,13 @@
       "ornekler": ["Seslendirme paketi ne kadar?", "Videoları seslendiriyor musunuz?", "Ek seslendirme alabilir miyim?", "seslendirme hakki", "ses paketi"],
       "anahtarlar": ["seslendirme", "ses", "ses paketi", "voiceover", "dublaj"],
       "cevap": "Basic planda ayda 1, Pro planda ayda 6 videoyu seslendirme hakkı var. Ek seslendirme paketi +6 video için 299 TL'dir (KDV dahil).",
-      "butonlar": [{ "etiket": "Planlar", "hedef": "url:https://socialmediacorner.co/fiyatlar" }]
+      "butonlar": [
+        { "etiket": "Video ve görsel", "hedef": "n:video" },
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Planlar", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
     },
     {
       "k": "araclar",
@@ -80,28 +126,43 @@
       "ornekler": ["Ücretsiz araçlarınız neler?", "Etkileşim oranımı nasıl hesaplarım?", "Reklam bütçesi hesaplayıcı", "SEO analizi yapabilir miyim?", "linkedin gonderi denetleyici"],
       "anahtarlar": ["arac", "hesaplayici", "denetleyici", "etkilesim", "etkilesim orani", "seo", "reklam butcesi"],
       "cevap": "Ücretsiz araçlarımız: etkileşim oranı hesaplayıcı, LinkedIn gönderi denetleyici, Instagram açıklama denetleyici, reklam bütçesi hesaplayıcı ve SEO analizi.",
-      "butonlar": [{ "etiket": "Araçlar", "hedef": "url:https://socialmediacorner.co/araclar" }]
+      "butonlar": [
+        { "etiket": "Araçlar", "hedef": "url:https://socialmediacorner.co/araclar" },
+        { "etiket": "Yapay Zeka Stüdyo", "hedef": "n:studyo" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
     },
     {
       "k": "odeme",
       "ad": "Satın alma ve ödeme",
-      "ornekler": ["Nasıl satın alırım?", "Ödeme nasıl yapılıyor?", "Satın al düğmesi ne yapıyor?", "Plan ne zaman tanımlanır?", "kartla odeme"],
-      "anahtarlar": ["satin al", "satin alma", "odeme", "odeyebilir", "kart", "fatura", "iyzico"],
-      "cevap": "\"Satın al\" düğmesi iletişim formunu seçtiğiniz plan ve dönemle açar, ekibimiz size dönüş yapar. Ödeme onayından sonra plan hakları en geç 1 iş günü içinde hesabınıza tanımlanır.",
+      "ornekler": ["Nasıl satın alırım?", "Ödeme nasıl yapılıyor?", "Satın al düğmesi ne yapıyor?", "Plan ne zaman tanımlanır?", "Ödeme ve fatura", "Online ödeme yapabilir miyim?"],
+      "anahtarlar": ["satin al", "satin alma", "odeme", "odeyebilir", "odeme ve fatura", "online odeme", "plan tanimlanir"],
+      "cevap": "Hesabınıza girip panelin Ödeme sayfasında plan ve dönemi seçerek kartla ödeyebilirsiniz; ödemeden önce e-posta adresinizi doğrulamanız gerekir. Sitedeki \"Satın al\" düğmesi ise iletişim formunu seçtiğiniz planla açar, ekibimiz size döner. Plan hakları ödeme onayından sonra en geç 1 iş günü içinde tanımlanır ve e-postayla bildirilir.",
       "butonlar": [
-        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
-        { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
+        { "etiket": "Kart ve iyzico", "hedef": "n:kart" },
+        { "etiket": "Fatura", "hedef": "n:fatura" },
+        { "etiket": "KDV", "hedef": "n:kdv" },
+        { "etiket": "Otomatik yenileme", "hedef": "n:yenileme" },
+        { "etiket": "Sözleşmeler", "hedef": "n:sozlesme" },
+        { "etiket": "Ödeme sayfası", "hedef": "url:https://app.socialmediacorner.co/odeme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "iptal",
       "ad": "İptal",
-      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum", "Yıllık aboneliği iptal edebilir miyim?"],
+      "ornekler": ["Aboneliğimi nasıl iptal ederim?", "Üyeliği iptal etmek istiyorum", "iptal edebilir miyim", "Aboneliği durdurmak istiyorum", "Yıllık aboneliği iptal edebilir miyim?", "Aboneliğimi sonlandırmak istiyorum"],
       "anahtarlar": ["iptal", "durdur", "sonlandir", "vazgec", "aboneligi iptal", "abonelik iptal"],
-      "cevap": "Aboneliğinizi hesap ayarlarından ya da info@saascorner.co adresine yazarak iptal edebilirsiniz. İptal yenilemeyi durdurur; planınız dönem sonuna kadar kullanılabilir.",
+      "cevap": "Aboneliğinizi panelde Ayarlar › Plan ve kullanım bölümünden ya da info@saascorner.co adresine yazarak iptal edebilirsiniz. İptal yenilemeyi durdurur; planınız dönem sonuna kadar kullanılabilir.",
       "butonlar": [
         { "etiket": "İade koşulları", "hedef": "n:iade" },
-        { "etiket": "Giriş yap", "hedef": "url:https://app.socialmediacorner.co/hesap/giris" }
+        { "etiket": "Otomatik yenileme", "hedef": "n:yenileme" },
+        { "etiket": "Hesabı silme", "hedef": "n:hesapsil" },
+        { "etiket": "Giriş yap", "hedef": "url:https://app.socialmediacorner.co/hesap/giris" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
@@ -109,18 +170,27 @@
       "ad": "İade",
       "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Yıllık planda iade var mı?", "iade politikasi", "Seslendirme paketini iade edebilir miyim?", "ses paketi iade", "seslendirme paketi iade", "14 gün içinde vazgeçersem paramı alır mıyım?"],
       "anahtarlar": ["iade", "geri odeme", "paramı geri", "param", "cayma", "yillik plan iade", "yillik iade", "14 gun", "14 gun icinde", "parami alir"],
-      "cevap": "Tüketici olarak sözleşmenin kurulduğu günden itibaren 14 gün içinde cayma hakkınız var; ancak Stüdyo plan hakları hesabınıza tanımlandığında hizmet başlamış sayılır ve cayma hakkı kullanılamaz, haklar tanımlanmadan önce caymanız durumunda ödediğiniz tutarın tamamı iade edilir. Aylık planlarda devam eden ay, yıllık planlarda ise ödeme sonrası iade yapılmaz; hizmet bizden kaynaklı bir nedenle sunulamazsa kullanılamayan süreye düşen ücret iade edilir. Hiç kullanılmamış ek seslendirme paketi ödeme gününden itibaren 14 gün içinde iade edilir; ajans hizmetlerinde iade yazılı teklifteki koşullara göre yapılır.",
-      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://socialmediacorner.co/iade-politikasi" }]
+      "cevap": "Plan hakları hesabınıza tanımlanmadan önce 14 gün içinde cayarsanız ödediğiniz tutarın tamamı iade edilir; haklar tanımlandığında hizmet başlamış sayılır. Aylık planda devam eden ay, yıllık planda ödeme sonrası iade yapılmaz; hizmet bizden kaynaklı bir nedenle sunulamazsa kullanılamayan süre iade edilir. Hiç kullanılmamış ek seslendirme paketi 14 gün içinde iade edilir; ajans hizmetleri ve diğer ayrıntılar İade politikası sayfasında.",
+      "butonlar": [
+        { "etiket": "İade politikası", "hedef": "url:https://socialmediacorner.co/iade-politikasi" },
+        { "etiket": "İptal", "hedef": "n:iptal" },
+        { "etiket": "Sözleşmeler", "hedef": "n:sozlesme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
     },
     {
       "k": "kvkk",
       "ad": "KVKK ve gizlilik",
-      "ornekler": ["Verilerim güvende mi?", "KVKK uyumlu musunuz?", "Kişisel verilerimi ne yapıyorsunuz?", "gizlilik politikasi", "veri guvenligi"],
-      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "guvende", "kisisel veri", "veri"],
-      "cevap": "Hangi kişisel verileri neden işlediğimizi ve haklarınızı KVKK Aydınlatma Metni ile Gizlilik Politikası'nda bulabilirsiniz. Veri talepleriniz için bize yazın, ekibimiz e-postayla dönsün.",
+      "ornekler": ["Verilerim güvende mi?", "KVKK uyumlu musunuz?", "Kişisel verilerimi ne yapıyorsunuz?", "gizlilik politikasi", "veri guvenligi", "Çerez kullanıyor musunuz?"],
+      "anahtarlar": ["kvkk", "gizlilik", "guvenlik", "guvende", "kisisel veri", "veri", "cerez"],
+      "cevap": "Hangi kişisel verileri neden işlediğimizi ve haklarınızı KVKK Aydınlatma Metni ile Gizlilik Politikası'nda bulabilirsiniz. Kart numaranız bize ulaşmaz ve panelde yalnızca zorunlu çerezler kullanılır. Veri talepleriniz için bize yazın, ekibimiz e-postayla dönsün.",
       "butonlar": [
         { "etiket": "KVKK", "hedef": "url:https://socialmediacorner.co/kvkk" },
-        { "etiket": "Gizlilik Politikası", "hedef": "url:https://socialmediacorner.co/gizlilik-politikasi" }
+        { "etiket": "Gizlilik Politikası", "hedef": "url:https://socialmediacorner.co/gizlilik-politikasi" },
+        { "etiket": "Taslak saklama", "hedef": "n:veri" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
@@ -133,18 +203,23 @@
         { "etiket": "E-ticaret", "hedef": "url:https://socialmediacorner.co/sektor/e-ticaret" },
         { "etiket": "SaaS ve B2B", "hedef": "url:https://socialmediacorner.co/sektor/saas" },
         { "etiket": "Restoran ve kafe", "hedef": "url:https://socialmediacorner.co/sektor/restoran-kafe" },
-        { "etiket": "Teklif al", "hedef": "n:teklif" }
+        { "etiket": "Teklif al", "hedef": "n:teklif" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "iletisim",
       "ad": "İletişim ve destek",
-      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Hesabıma giremiyorum", "Ne kadar sürede dönüş yapıyorsunuz?"],
-      "anahtarlar": ["iletisim", "ulasmak", "ulasirim", "e posta", "eposta", "mail", "destek", "yardim", "sorun", "giris", "sifre", "donus suresi", "donus yapiyor", "donersiniz", "ne zaman donersiniz"],
-      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Genellikle 1 iş günü içinde dönüş yapıyoruz; Türkçe veya İngilizce yazabilirsiniz. Stüdyo hesabınızla ilgili bir sorun varsa bir insanla görüşün, ekibimiz e-postayla yardımcı olsun.",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz ne?", "Destek almak istiyorum", "iletisim bilgileri", "Ne kadar sürede dönüş yapıyorsunuz?"],
+      "anahtarlar": ["iletisim", "ulasmak", "ulasirim", "e posta", "eposta", "mail", "destek", "yardim", "sorun", "donus suresi", "donus yapiyor", "donersiniz", "ne zaman donersiniz"],
+      "cevap": "Bize info@saascorner.co adresinden ya da iletişim formundan ulaşabilirsiniz. Genellikle 1 iş günü içinde dönüş yapıyoruz; Türkçe veya İngilizce yazabilirsiniz. Stüdyo hesabınızla ilgili bir sorun varsa \"Ekiple görüş\"e basıp e-postanızı bırakın, ekibimiz yardımcı olsun.",
       "butonlar": [
         { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
-        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+        { "etiket": "Hesap ve giriş", "hedef": "n:hesap" },
+        { "etiket": "Şirket bilgileri", "hedef": "n:sirket" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
@@ -155,7 +230,431 @@
       "cevap": "Yapay zeka desteğimiz ve uluslararası çerçevemiz sayesinde farklı kültür ve dil gruplarına hitap eden çeşitli dillerde içerik üretebiliyoruz; asıl gücümüz İngilizce içerik. Bize Türkçe veya İngilizce yazabilirsiniz.",
       "butonlar": [
         { "etiket": "Teklif al", "hedef": "n:teklif" },
-        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" }
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "plan_fark",
+      "ad": "Basic ve Pro farkı",
+      "ornekler": ["Basic ile Pro arasındaki fark ne?", "Hangi planı seçmeliyim?", "Pro planda neler var?", "Basic planda neler var?", "Basic ve Pro farkı", "Planları karşılaştır"],
+      "anahtarlar": ["basic", "pro plan", "pro planda", "plan farki", "hangi plan", "karsilastir", "basic mi pro mu", "fark"],
+      "cevap": "Basic: ayda 8 LinkedIn ve blog, 2 video ve görsel taslağı, 1 videoda seslendirme, 1 marka sesi ve 1 Pexels deneme görseli. Pro: ayda 40 LinkedIn ve blog, 12 video ve görsel taslağı, 6 videoda seslendirme, 3 marka sesi, sınırsız Pexels görseli ve tek sitede haftada 3'e kadar otomatik blog. Daha yüksek limitler için Enterprise teklifi alabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "yillik",
+      "ad": "Yıllık ödeme indirimi",
+      "ornekler": ["Yıllık indirim var mı?", "Yıllık ödersem ne kadar tutar?", "Yıllık fiyat nedir?", "Yıllık indirim", "Yıllık planın avantajı ne?"],
+      "anahtarlar": ["yillik", "yillik indirim", "indirim", "yillik odeme", "yillik fiyat", "yuzde 14", "kampanya"],
+      "cevap": "Yıllık ödemede %14 indirim uygulanır: Basic yıllık 18.566 TL (aylık yaklaşık 1.547 TL), Pro yıllık 34.046 TL (aylık yaklaşık 2.837 TL), KDV dahil. Yıllık planlarda ödeme sonrası iade yapılmaz; iptal ederseniz plan dönem sonuna kadar kullanılır.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Ödeme ve fatura", "hedef": "n:odeme" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "enterprise",
+      "ad": "Enterprise ve kurumsal",
+      "ornekler": ["Enterprise plan nedir?", "Kurumsal plan var mı?", "Ajanslar için plan var mı?", "Daha yüksek limit istiyorum", "Enterprise", "Birden fazla marka yönetiyorum"],
+      "anahtarlar": ["enterprise", "kurumsal", "kurumsal plan", "ajanslar icin", "yuksek limit", "coklu marka", "birden fazla marka"],
+      "cevap": "Enterprise ajanslar ve kurumsal ekipler içindir: Pro'daki her şey, ihtiyacınıza göre belirlenen taslak, marka sesi, site ve otomatik blog limitleriyle gelir. İçerikleri Stüdyo'da kendiniz hazırlarsınız; limitler ve fiyat teklifle belirlenir. Bilgilerinizi bırakın ya da ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Ajans hizmetleri", "hedef": "n:ajans" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kullanici",
+      "ad": "Ekip ve kullanıcılar",
+      "ornekler": ["Ekip arkadaşlarım da kullanabilir mi?", "Birden fazla kullanıcı ekleyebilir miyim?", "Kaç kullanıcı hakkı var?", "Ekibimle birlikte kullanabilir miyim?", "coklu kullanici"],
+      "anahtarlar": ["kullanici", "ekip arkadasi", "ekip arkadaslarim", "coklu kullanici", "birden fazla kullanici", "kullanici ekle", "koltuk", "ekibimle"],
+      "cevap": "Ekip arkadaşlarınızın erişimi ve kullanıcı sayısı için ekibimiz hesabınıza göre net bilgi verir; \"Ekiple görüş\"e basıp e-postanızı bırakın. Ajanslar ve kurumsal ekipler için Enterprise limitleri ihtiyaca göre teklifle belirlenir.",
+      "butonlar": [
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kart",
+      "ad": "Ödeme yöntemi",
+      "ornekler": ["Hangi kartlarla ödeme yapabilirim?", "Kredi kartıyla ödeyebilir miyim?", "Kart bilgilerim saklanıyor mu?", "iyzico ile mi ödeniyor?", "Havale ile ödeyebilir miyim?", "Kart ve iyzico"],
+      "anahtarlar": ["kart", "kredi karti", "banka karti", "iyzico", "odeme yontemi", "havale", "havale ile", "eft", "eft ile", "kart bilgi", "taksit"],
+      "cevap": "Stüdyo ödemeleri iyzico güvencesiyle kartla alınır; kart numaranızı iyzico'nun güvenli sayfasında girersiniz, bize ulaşmaz. Abonelik her dönem sonunda aynı kartla yenilenir. Başka bir ödeme yöntemi ya da taksit sorusu için ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Ödeme sayfası", "hedef": "url:https://app.socialmediacorner.co/odeme" },
+        { "etiket": "Fatura", "hedef": "n:fatura" },
+        { "etiket": "Otomatik yenileme", "hedef": "n:yenileme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "fatura",
+      "ad": "Fatura",
+      "ornekler": ["Fatura kesiyor musunuz?", "Kurumsal fatura alabilir miyim?", "Faturam nereye gelir?", "Şirket adına fatura istiyorum", "fatura bilgileri", "Fatura"],
+      "anahtarlar": ["fatura", "faturami", "faturasi", "kurumsal fatura", "bireysel fatura", "e fatura", "sirket adina", "fatura bilgi"],
+      "cevap": "Her ödeme için fatura düzenlenir ve hesabınızın e-posta adresine gönderilir. Bireysel fatura için TC kimlik numarası isteğe bağlıdır; kurumsal fatura için ödeme sayfasında şirket adı, vergi numarası ve vergi dairesini yazmanız yeterli.",
+      "butonlar": [
+        { "etiket": "Ödeme sayfası", "hedef": "url:https://app.socialmediacorner.co/odeme" },
+        { "etiket": "KDV", "hedef": "n:kdv" },
+        { "etiket": "Şirket bilgileri", "hedef": "n:sirket" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kdv",
+      "ad": "KDV ve para birimi",
+      "ornekler": ["Fiyatlara KDV dahil mi?", "KDV ayrıca ekleniyor mu?", "Fiyatlar dolar mı TL mi?", "KDV", "kdv dahil mi"],
+      "anahtarlar": ["kdv", "kdv dahil", "kdv haric", "vergi dahil", "usd", "dolar", "para birimi"],
+      "cevap": "Tüm Stüdyo fiyatlarına KDV dahildir: Basic aylık 1.799 TL, Pro aylık 3.299 TL ve ek seslendirme paketi 299 TL. Türkçe sayfalarda fiyatlar TL, İngilizce sayfalarda USD olarak gösterilir.",
+      "butonlar": [
+        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Fatura", "hedef": "n:fatura" },
+        { "etiket": "Yıllık indirim", "hedef": "n:yillik" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "yenileme",
+      "ad": "Otomatik yenileme",
+      "ornekler": ["Abonelik otomatik yenileniyor mu?", "Her ay otomatik çekim yapılıyor mu?", "Planımı nereden yönetirim?", "Otomatik yenileme"],
+      "anahtarlar": ["yenileme", "yenilenir", "yenileniyor", "otomatik yenile", "otomatik cekim", "plan yonet", "planimi yonet"],
+      "cevap": "Abonelik aylık ya da yıllık dönemlerle aynı kartla otomatik yenilenir; iptal etmezseniz devam eder. Planınızı ve yenilemeyi panelde Ayarlar › Plan ve kullanım bölümünden yönetirsiniz.",
+      "butonlar": [
+        { "etiket": "Ayarlar", "hedef": "url:https://app.socialmediacorner.co/hesap/ayarlar" },
+        { "etiket": "İptal", "hedef": "n:iptal" },
+        { "etiket": "Kart ve iyzico", "hedef": "n:kart" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sozlesme",
+      "ad": "Sözleşmeler",
+      "ornekler": ["Mesafeli satış sözleşmeniz nerede?", "Ön bilgilendirme formu", "Hizmet şartlarınız neler?", "Sözleşmeler", "Kullanım koşulları"],
+      "anahtarlar": ["sozlesme", "mesafeli satis", "on bilgilendirme", "hizmet sartlari", "kullanim kosul", "kosullar", "sartlar"],
+      "cevap": "Satın almadan önce Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi gösterilir ve onayınız alınır. Hizmet Şartları ile İade Politikası'nı da sitemizde okuyabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Mesafeli satış", "hedef": "url:https://socialmediacorner.co/mesafeli-satis-sozlesmesi" },
+        { "etiket": "Ön bilgilendirme", "hedef": "url:https://socialmediacorner.co/on-bilgilendirme-formu" },
+        { "etiket": "Hizmet şartları", "hedef": "url:https://socialmediacorner.co/hizmet-sartlari" },
+        { "etiket": "İade politikası", "hedef": "url:https://socialmediacorner.co/iade-politikasi" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "hesap",
+      "ad": "Hesap ve giriş",
+      "ornekler": ["Hesabımla ilgili yardım", "Hesap ayarları", "Hesap ve giriş", "Hesap işlemleri", "Hesabım"],
+      "anahtarlar": ["hesabim", "hesap ayarlari", "hesap islemleri", "hesap ve giris"],
+      "cevap": "Stüdyo hesabınızla ilgili konuyu seçin: kayıt, giriş ve şifre, ilk kurulum, bağlı hesaplar ya da hesabı silme. Sorun sürerse \"Ekiple görüş\"e basıp e-postanızı bırakın.",
+      "butonlar": [
+        { "etiket": "Kayıt nasıl olur", "hedef": "n:kayit" },
+        { "etiket": "Giriş ve şifre", "hedef": "n:giris" },
+        { "etiket": "İlk kurulum", "hedef": "n:kurulum" },
+        { "etiket": "Bağlı hesaplar", "hedef": "n:bagli" },
+        { "etiket": "Hesabı silme", "hedef": "n:hesapsil" },
+        { "etiket": "Taslak saklama", "hedef": "n:veri" },
+        { "etiket": "KVKK ve gizlilik", "hedef": "n:kvkk" },
+        { "etiket": "Ayarlar", "hedef": "url:https://app.socialmediacorner.co/hesap/ayarlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kayit",
+      "ad": "Kayıt",
+      "ornekler": ["Nasıl kayıt olurum?", "Hesap nasıl açarım?", "Üye olmak istiyorum", "Kayıt nasıl olur", "Sales Corner hesabımla giriş yapabilir miyim?"],
+      "anahtarlar": ["kayit", "kayit ol", "uye", "uye ol", "hesap ac", "hesap olustur", "uyelik", "sales corner", "brand corner", "corner hesabimla", "diger corner"],
+      "cevap": "Kayıt sayfasında ad, e-posta ve en az 8 karakterlik şifreyle hesap açarsınız; ödeme yapmadan önce e-postanızdaki bağlantıyla adresinizi doğrulamanız gerekir. Diğer Corner sitelerindeki hesaplar burada geçmez, ayrı hesap açmanız gerekir; hizmet 18 yaş ve üzeri içindir.",
+      "butonlar": [
+        { "etiket": "Kayıt ol", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
+        { "etiket": "İlk kurulum", "hedef": "n:kurulum" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "giris",
+      "ad": "Giriş ve şifre",
+      "ornekler": ["Hesabıma giremiyorum", "Şifremi unuttum", "Şifremi nasıl sıfırlarım?", "Giriş yapamıyorum", "Giriş ve şifre", "Sıfırlama e-postası gelmedi"],
+      "anahtarlar": ["giris", "giris yap", "giremiyorum", "sifre", "sifremi", "sifirla", "sifirlama", "oturum ac", "login"],
+      "cevap": "Hesabınıza giriş sayfasından girersiniz; şifrenizi unuttuysanız \"Şifreni sıfırla\" sayfasından bağlantı isteyin, bağlantı 1 saat geçerlidir ve yalnız bir kez kullanılır. E-posta birkaç dakikada gelmezse istenmeyen klasörüne bakın ya da yeniden isteyin. Yine giremiyorsanız ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://app.socialmediacorner.co/hesap/giris" },
+        { "etiket": "Şifreni sıfırla", "hedef": "url:https://app.socialmediacorner.co/hesap/sifre-unuttum" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kurulum",
+      "ad": "İlk kurulum",
+      "ornekler": ["Kayıttan sonra ne yapmalıyım?", "Nasıl başlarım?", "İlk kurulum nasıl?", "İlk kurulum", "Stüdyoya nasıl başlarım?"],
+      "anahtarlar": ["kurulum", "ilk kurulum", "nasil baslarim", "baslangic adimlari", "ilk adim", "kayittan sonra"],
+      "cevap": "Kayıttan sonra 3 adımlık kurulumda marka sesinizi tanıtırsınız: sektör ve ton, örnek gönderiler ve yasaklı kelimeler. Her adımı atlayıp sonra değiştirebilirsiniz; ardından LinkedIn, blog ya da Instagram taslağı üretmeye başlarsınız.",
+      "butonlar": [
+        { "etiket": "Marka sesi", "hedef": "n:markasesi" },
+        { "etiket": "LinkedIn ve blog", "hedef": "n:taslak" },
+        { "etiket": "Stüdyoyu dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "hesapsil",
+      "ad": "Hesabı silme",
+      "ornekler": ["Hesabımı nasıl silerim?", "Hesabımı kapatmak istiyorum", "Verilerimi indirebilir miyim?", "Hesabı silme", "Üyeliğimi silmek istiyorum", "Hesabımı sil", "Hesap sil", "Hesabı kapat", "Hesabımı silmek istiyorum"],
+      "anahtarlar": ["hesabimi sil", "hesap sil", "hesabi sil", "hesabimi kapat", "silmek istiyorum", "verilerimi indir", "veri indir", "uyeligimi sil"],
+      "cevap": "Hesabınızı istediğiniz zaman Ayarlar sayfasından silebilir, silmeden önce verilerinizi indirebilirsiniz. Yalnızca yenilemeyi durdurmak istiyorsanız aboneliği iptal etmeniz yeterli.",
+      "butonlar": [
+        { "etiket": "Ayarlar", "hedef": "url:https://app.socialmediacorner.co/hesap/ayarlar" },
+        { "etiket": "İptal", "hedef": "n:iptal" },
+        { "etiket": "KVKK", "hedef": "url:https://socialmediacorner.co/kvkk" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "bagli",
+      "ad": "Bağlı hesaplar",
+      "ornekler": ["Instagram hesabımı nasıl bağlarım?", "LinkedIn hesabımı bağlamak zorunda mıyım?", "Hangi izinleri istiyorsunuz?", "TikTok hesabımı bağlayabilir miyim?", "Bağlı hesaplar", "Bağlantıyı nasıl kaldırırım?"],
+      "anahtarlar": ["bagli hesap", "bagli hesaplar", "hesabimi bagla", "hesap bagla", "hesabimi baglamak", "baglanti kaldir", "izin", "izinler", "tiktok hesabimi bagla", "instagram hesabimi bagla", "linkedin hesabimi bagla"],
+      "cevap": "LinkedIn, Instagram ve TikTok hesabınızı bağlamak isteğe bağlıdır ve bağlantıyı istediğiniz an kaldırabilirsiniz. Profil adı, fotoğrafı ve gönderi ölçümleri yalnızca okunur; paylaşım izni ayrıca istenir, Instagram DM izni yalnızca chatbot içindir. Onayınız olmadan hiçbir şey paylaşılmaz.",
+      "butonlar": [
+        { "etiket": "Bağlı hesaplar", "hedef": "url:https://app.socialmediacorner.co/hesap/baglantilar" },
+        { "etiket": "Yayın kuyruğu", "hedef": "n:yayin" },
+        { "etiket": "Chatbot", "hedef": "n:chatbot" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "taslak",
+      "ad": "LinkedIn ve blog taslakları",
+      "ornekler": ["LinkedIn gönderisi nasıl hazırlanıyor?", "Blog yazısı yazıyor musunuz?", "Instagram açıklaması üretebilir miyim?", "Reels kancası nedir?", "LinkedIn ve blog", "Kaç taslak veriyor?"],
+      "anahtarlar": ["linkedin gonderisi", "linkedin post", "blog yazisi", "taslak", "instagram aciklamasi", "reels kancasi", "kanca"],
+      "cevap": "LinkedIn gönderisinde konunuz için hikâye, liste ve görüş olmak üzere 3 taslak hazırlanır; Blog yazısı aracı da uzun yazı taslağı üretir. Diğer araçlarda Instagram açıklaması, Reels kancası ve SEO analizi var. Taslaklar marka sesinize göre yazılır; paylaşmadan önce kontrol etmeniz gerekir.",
+      "butonlar": [
+        { "etiket": "Marka sesi", "hedef": "n:markasesi" },
+        { "etiket": "Video ve görsel", "hedef": "n:video" },
+        { "etiket": "Stüdyoyu dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "video",
+      "ad": "Video ve görsel",
+      "ornekler": ["Kısa video hazırlayabilir miyim?", "Karusel hazırlıyor musunuz?", "Video kaç saniye olabilir?", "Görsel üretebilir miyim?", "Video ve görsel", "Pexels görselleri nedir?"],
+      "anahtarlar": ["video", "kisa video", "gorsel", "karusel", "carousel", "pexels", "sahne", "saniye"],
+      "cevap": "Kısa video aracında 15, 30 ya da 60 saniyelik videoyu 9:16, 1:1, 4:5 veya 16:9 oranında; görselsiz, Pexels fotoğraflı ya da Pexels videolu sahnelerle hazırlarsınız. Görsel ve karusel aracı 5, 7 veya 10 kartlık set üretir. Basic'te ayda 2, Pro'da ayda 12 video ve görsel taslağı hakkı var.",
+      "butonlar": [
+        { "etiket": "Seslendirme", "hedef": "n:ses" },
+        { "etiket": "Kısa video", "hedef": "url:https://app.socialmediacorner.co/video" },
+        { "etiket": "Görsel ve karusel", "hedef": "url:https://app.socialmediacorner.co/gorsel" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "otoblog",
+      "ad": "Otomatik blog",
+      "ornekler": ["Otomatik blog nasıl çalışıyor?", "Siteme otomatik blog yazabilir misiniz?", "WordPress siteme bağlanır mı?", "Otomatik blog", "Kaç siteye blog yazılır?"],
+      "anahtarlar": ["otomatik blog", "blog otomatik", "siteme", "sitemi bagla", "wordpress", "shopify", "webflow", "ikas", "wix", "ghost"],
+      "cevap": "Otomatik blogda sitenizi bağlarsınız; yazılar seçtiğiniz sıklıkta taslak olarak kaydedilir ya da yayınlanır, bağlantı anahtarınız şifreli saklanır. Pro planda tek sitede haftada 3'e kadar yazı var ve yazılar LinkedIn ve blog taslak hakkınızdan düşer. Ek site ya da sitenizin altyapısının uygunluğu için ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Otomatik blog", "hedef": "url:https://app.socialmediacorner.co/blog-otomatik" },
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "chatbot",
+      "ad": "Chatbot",
+      "ornekler": ["Web siteme chatbot kurabilir miyim?", "Instagram DM'lerine otomatik cevap verebilir miyim?", "Chatbot var mı?", "Chatbot", "Sohbet botu nasıl çalışıyor?"],
+      "anahtarlar": ["chatbot", "sohbet botu", "bot", "otomatik cevap", "otomatik yanit", "dm cevap", "instagram dm", "site botu", "canli sohbet"],
+      "cevap": "Chatbot, web siteniz ve Instagram DM'leriniz için sohbet botudur: hazır cevaplarla, yapay zekâyla ya da ikisi birlikte çalışır. Panelde Otomasyon › Chatbot bölümünden kurarsınız; planınıza göre limitler için ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Chatbot", "hedef": "url:https://app.socialmediacorner.co/chatbot" },
+        { "etiket": "Bağlı hesaplar", "hedef": "n:bagli" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "radar",
+      "ad": "Rakip Radarı",
+      "ornekler": ["Rakip Radarı nedir?", "Rakiplerimi takip edebilir miyim?", "Rakip analizi yapıyor musunuz?", "Rakip Radarı", "Rakiplerin bloglarını izleyebilir miyim?"],
+      "anahtarlar": ["rakip", "rakipler", "rakiplerimi", "rakip radari", "rakip takibi", "rakip analizi"],
+      "cevap": "Rakip Radarı, rakiplerinizin blog yazılarını haftada bir tarar; Instagram ve LinkedIn gönderilerini elle eklersiniz. Ajans tarafında Profesyonel ve Girişim Dostu paketlerinde rakip analizi de yer alır.",
+      "butonlar": [
+        { "etiket": "Rakip Radarı", "hedef": "url:https://app.socialmediacorner.co/rakip-radari" },
+        { "etiket": "Paketler ve teklif", "hedef": "n:teklif" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "markasesi",
+      "ad": "Marka sesi",
+      "ornekler": ["Marka sesi nedir?", "Kaç marka sesi tanımlayabilirim?", "Taslaklar benim tonumda mı yazılır?", "Marka sesi", "Yasaklı kelime ekleyebilir miyim?"],
+      "anahtarlar": ["marka sesi", "marka sesleri", "ton", "tonumda", "uslup", "yasakli kelime", "kacinilacak kelime"],
+      "cevap": "Marka sesinde sektörünüzü, tonunuzu, örnek metinlerinizi ve kaçınılacak kelimeleri tanımlarsınız; taslaklar bu bilgiyle sizin gibi yazılır. Basic'te 1, Pro'da 3 marka sesi hakkı vardır.",
+      "butonlar": [
+        { "etiket": "İlk kurulum", "hedef": "n:kurulum" },
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "LinkedIn ve blog", "hedef": "n:taslak" },
+        { "etiket": "Stüdyoyu dene", "hedef": "url:https://app.socialmediacorner.co/hesap/kayit" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "yayin",
+      "ad": "Yayın kuyruğu ve otomatik paylaşım",
+      "ornekler": ["Yayın kuyruğu var mı?", "Otomatik paylaşım yapabilir miyim?", "Gönderileri ileri tarihe planlayabilir miyim?", "Yayın kuyruğu", "Instagram'a otomatik paylaşıyor mu?"],
+      "anahtarlar": ["yayin kuyrugu", "kuyruk", "otomatik paylasim", "otomatik paylas", "ileri tarih", "zamanla", "planlayabilir", "yayinla"],
+      "cevap": "Pro ve Kurumsal planlarda Yayın kuyruğu açık: Instagram gönderilerinizi onaylayıp ileri bir tarihe planlarsınız, zamanı gelince otomatik paylaşılır. TikTok ve YouTube Shorts yayını şimdilik önizlemede; LinkedIn için Yayınla / Paylaş kartından görseli indirip metni kopyalayarak kendiniz paylaşırsınız. Onayınız olmadan hiçbir içerik paylaşılmaz.",
+      "butonlar": [
+        { "etiket": "Yayın kuyruğu", "hedef": "url:https://app.socialmediacorner.co/yayin-kuyrugu" },
+        { "etiket": "Bağlı hesaplar", "hedef": "n:bagli" },
+        { "etiket": "Fiyat ve ödeme", "hedef": "n:fiyat" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "veri",
+      "ad": "Taslak ve veri saklama",
+      "ornekler": ["Taslaklarım ne kadar saklanıyor?", "İçerik geçmişi kaç gün tutuluyor?", "İçeriklerin hakları kimde?", "Taslak saklama", "Yüklediğim medya sunucuya gidiyor mu?"],
+      "anahtarlar": ["saklaniyor", "saklama", "icerik gecmisi", "gecmis", "haklari kimde", "telif", "medya dosya", "sunucuya"],
+      "cevap": "Giriş yaptıysanız taslaklar içerik geçmişinde 3 gün saklanır; konu metni taslak üretimi için yapay zekâ sağlayıcısına (ABD) iletilir. Medya dosyaları tarayıcınızda 3 gün durur, sunucularımıza yüklenmez. İçeriklerin hakları sizde kalır; paylaşmadan önce taslakları kontrol etmeniz gerekir.",
+      "butonlar": [
+        { "etiket": "İçerik geçmişi", "hedef": "url:https://app.socialmediacorner.co/hesap/gecmis" },
+        { "etiket": "KVKK", "hedef": "url:https://socialmediacorner.co/kvkk" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "limit",
+      "ad": "Haklar ve limitler",
+      "ornekler": ["Hakkım bitti ne yapmalıyım?", "Günlük limit var mı?", "Her üretim kaç hak kullanır?", "Limitim doldu", "Kotam doldu"],
+      "anahtarlar": ["hakkim", "haklarim", "hakkim bitti", "limit", "limitim", "kota", "kotam", "gunluk limit"],
+      "cevap": "Her üretim 1 hak kullanır; aylık haklar planınıza göredir ve Stüdyo beta sürecinde günlük kullanım limitleri de uygulanır. Daha fazla hak için Pro ya da Enterprise planına bakabilir, ek seslendirme paketi isteyebilirsiniz.",
+      "butonlar": [
+        { "etiket": "Basic ve Pro farkı", "hedef": "n:plan_fark" },
+        { "etiket": "Enterprise", "hedef": "n:enterprise" },
+        { "etiket": "Seslendirme", "hedef": "n:ses" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://socialmediacorner.co/fiyatlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "platform",
+      "ad": "Platformlar",
+      "ornekler": ["Hangi platformlarda hizmet veriyorsunuz?", "TikTok yönetiyor musunuz?", "TikTok hesabımı yönetir misiniz?", "Facebook hesabımı yönetir misiniz?", "Hangi platformlar", "YouTube için içerik yapıyor musunuz?"],
+      "anahtarlar": ["platform", "platformlar", "hangi platform", "facebook", "youtube", "twitter", "tiktok yonet", "tiktok hesabimi yonet"],
+      "cevap": "Ajans tarafında kişisel LinkedIn hesaplarını, şirket LinkedIn sayfalarını ve Instagram'ı yönetiyoruz. Stüdyo'da LinkedIn, blog ve Instagram için taslak hazırlanır; LinkedIn, Instagram ve TikTok hesaplarınızı bağlayabilirsiniz. Başka bir platform için ekibimizle görüşün.",
+      "butonlar": [
+        { "etiket": "Paketler ve teklif", "hedef": "n:teklif" },
+        { "etiket": "Bağlı hesaplar", "hedef": "n:bagli" },
+        { "etiket": "Hakkımızda", "hedef": "url:https://socialmediacorner.co/hakkimizda" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sektor",
+      "ad": "Sektörler",
+      "ornekler": ["Hangi sektörlerle çalışıyorsunuz?", "E-ticaret markalarıyla çalışıyor musunuz?", "Restoran ve kafeler için hizmetiniz var mı?", "Sektörler", "SaaS şirketlerine hizmet veriyor musunuz?"],
+      "anahtarlar": ["sektor", "sektorler", "hangi sektor", "e ticaret", "saas", "restoran", "kafe", "b2b"],
+      "cevap": "E-ticaret, SaaS ve B2B teknoloji ile restoran-kafe sektörlerinde çalışıyoruz; her sektör için yaklaşımımızı ayrı sayfalarda anlattık. Stüdyo araçlarında da Genel, E-ticaret, Yazılım, Danışmanlık, Eğitim, Sağlık, Gayrimenkul ve Üretim sektör seçenekleri var.",
+      "butonlar": [
+        { "etiket": "E-ticaret", "hedef": "url:https://socialmediacorner.co/sektor/e-ticaret" },
+        { "etiket": "SaaS ve B2B", "hedef": "url:https://socialmediacorner.co/sektor/saas" },
+        { "etiket": "Restoran ve kafe", "hedef": "url:https://socialmediacorner.co/sektor/restoran-kafe" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "surec",
+      "ad": "Çalışma süreci",
+      "ornekler": ["Nasıl çalışıyorsunuz?", "Çalışma süreciniz nasıl?", "Ajansla çalışmaya nasıl başlarız?", "Çalışma süreci", "Ne zaman başlayabiliriz?"],
+      "anahtarlar": ["surec", "sureciniz", "calisma sureci", "nasil calisiyorsunuz", "calismaya baslamak", "ne zaman baslayabiliriz", "adimlar"],
+      "cevap": "Önce tanışma görüşmesinde hedeflerinizi ve mevcut hesaplarınızı konuşuyoruz, ardından yönetilecek hesapları, paylaşım sıklığını ve raporlamayı birlikte netleştiriyoruz. Bu kapsama göre yazılı teklif gönderiyoruz; teklif onaylanınca çalışmaya başlıyoruz.",
+      "butonlar": [
+        { "etiket": "Görüşme ayarla", "hedef": "n:toplanti" },
+        { "etiket": "Paketler ve teklif", "hedef": "n:teklif" },
+        { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "toplanti",
+      "ad": "Görüşme ayarlama",
+      "ornekler": ["Tanışma toplantısı yapabilir miyiz?", "Randevu almak istiyorum", "Online görüşme ayarlayabilir miyiz?", "Görüşme ayarla", "Toplantı nasıl planlarım?"],
+      "anahtarlar": ["toplanti", "gorusme", "gorusme ayarla", "randevu", "takvim", "tanisma", "online gorusme", "30 dakika"],
+      "cevap": "İletişim sayfasındaki takvimden 30 dakikalık tanışma görüşmesi için uygun saati seçebilirsiniz. İsterseniz e-postanızı bırakın, ekibimiz size dönüp görüşmeyi planlasın.",
+      "butonlar": [
+        { "etiket": "Takvimi aç", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Bilgilerimi bırak", "hedef": "lead" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sirket",
+      "ad": "Şirket ve adres",
+      "ornekler": ["Adresiniz nerede?", "Şirket bilgileriniz neler?", "Vergi numaranız nedir?", "Şirket bilgileri", "Ofisiniz nerede?"],
+      "anahtarlar": ["adres", "adresiniz", "ofis", "ofisiniz", "nerede", "sirket bilgi", "unvan", "vergi numaraniz", "vergi dairesi", "mersis"],
+      "cevap": "Hizmet sağlayıcımız SAAS CORNER DANIŞMANLIK VE EĞİTİM HİZMETLERİ SANAYİ TİCARET LİMİTED ŞİRKETİ'dir (Maslak Vergi Dairesi, vergi no 7352230964, MERSİS 0735223096400001). Adresimiz Ayazağa Mahallesi, Kemerburgaz Caddesi, Vadistanbul Park 7C Blok No: 7D İç Kapı No: 15, Sarıyer/İstanbul.",
+      "butonlar": [
+        { "etiket": "Hakkımızda", "hedef": "url:https://socialmediacorner.co/hakkimizda" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ekip",
+      "ad": "Ekiple görüşme",
+      "ornekler": ["Bir temsilciyle görüşmek istiyorum", "Gerçek bir kişiyle konuşabilir miyim?", "Satış ekibinizle görüşmek istiyorum", "Ekiple görüş", "Canlı destek var mı?"],
+      "anahtarlar": ["temsilci", "temsilciyle", "yetkili", "canli destek", "insanla", "ekiple gorus", "ekibinizle", "gercek kisi", "satis ekibi"],
+      "cevap": "Ekibimizle görüşmek için aşağıdaki \"Ekiple görüş\" düğmesine basın ve e-posta adresinizi yazın; genellikle 1 iş günü içinde dönüyoruz. Dilerseniz iletişim sayfasındaki takvimden 30 dakikalık görüşme de ayarlayabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Ekiple görüş", "hedef": "insan" },
+        { "etiket": "Görüşme ayarla", "hedef": "n:toplanti" },
+        { "etiket": "İletişim formu", "hedef": "url:https://socialmediacorner.co/iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" }
       ]
     }
   ],
