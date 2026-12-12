@@ -1759,6 +1759,10 @@ window.smcBotBasla=function(api){
   /* arama: Türkçe küçük harf + aksan/ı farkı yok sayılır (ş=s, ı=i) */
   function araNorm(s){s=String(s||'');s=s.toLocaleLowerCase('tr-TR');
     if(s.normalize)s=s.normalize('NFD').replace(/[̀-ͯ]/g,'');return s.replace(/ı/g,'i').replace(/\s+/g,' ').trim()}
+  /* ziyaretçi puanı (0035 bot_conversations.puan, 1–5; widget X ekranı): yoksa ya da göç öncesi null → gösterilmez */
+  function puanSay(k){var n=Math.round(Number(k&&k.puan));return n>=1&&n<=5?n:0}
+  function puanRozet(k){var n=puanSay(k);if(!n)return null;
+    return h('span',{class:'rozet rozet-notr cb-puan'},h('span',{'aria-hidden':'true',text:'★ '+n}),sr(' '+f(T('Puan {n}/5','Rating {n}/5'),{n:n})))}
   function konId(k){return 'cb-kon-'+(tumMu()?k.bot_id+'-':'')+k.id}
   function seciliId(){return S.gelen.secili==null?'':'cb-kon-'+(tumMu()?S.tum.kb+'-':'')+S.gelen.secili}
   function konSatir(k,tum,sid){
@@ -1771,7 +1775,8 @@ window.smcBotBasla=function(api){
       k.bekleyen?h('span',{class:'rozet rozet-uyari',text:T('Cevap bekliyor','Awaiting reply')}):null,
       k.devir?h('span',{class:'rozet rozet-bilgi',text:T('Ekipte','With team')}):null,
       k.durum==='cozuldu'?h('span',{class:'rozet rozet-notr',text:T('Çözüldü','Resolved')}):null,
-      k.lead?h('span',{class:'rozet rozet-ok',text:'Lead'}):null);
+      k.lead?h('span',{class:'rozet rozet-ok',text:'Lead'}):null,
+      puanRozet(k));
     var b=h('button',{type:'button',class:'cb-kon'+(k.okunmadi?' cb-kon-yeni':''),id:id,tabindex:'-1','aria-current':id===sid?'true':null},
       avatar(k),
       h('span',{class:'cb-kon-govde'},
@@ -1932,7 +1937,8 @@ window.smcBotBasla=function(api){
     var roz=h('p',{class:'cb-kon-rozet cb-detay-rozet'},
       k.bekleyen?h('span',{class:'rozet rozet-uyari',text:T('Cevap bekliyor','Awaiting reply')}):null,
       dev?h('span',{class:'rozet rozet-uyari',text:T('Devralındı','Taken over')}):null,
-      coz?h('span',{class:'rozet rozet-notr',text:T('Çözüldü','Resolved')}):null);
+      coz?h('span',{class:'rozet rozet-notr',text:T('Çözüldü','Resolved')}):null,
+      puanSay(k)?h('span',{class:'rozet rozet-notr cb-puan'},h('span',{'aria-hidden':'true',text:'★ '}),f(T('Ziyaretçi puanı: {n}/5','Visitor rating: {n}/5'),{n:puanSay(k)})):null);
     if(roz.firstChild)det.appendChild(roz);
     if(dev)det.appendChild(h('p',{class:'bildirim bildirim-uyari cb-devir-not'},h('span',{text:T('Bu konuşmayı devraldın; bot burada cevap vermez. Aşağıdan cevap yaz ya da işin bitince "Bota geri bırak" ile botu yeniden aç.','You took over this conversation; the bot won\'t reply here. Reply below, or use "Hand back to bot" when you\'re done.')})));
     if(j.lead)det.appendChild(leadKart(j.lead));
@@ -2189,7 +2195,8 @@ window.smcBotBasla=function(api){
     var t=j.toplam||{};
     var kpi=[[T('Konuşma','Conversations'),sayi(t.konusma)],[T('Gelen mesaj','Incoming messages'),sayi(t.gelen)],[T('Hazır cevap','Quick replies'),sayi(t.hazir)],
       ['AI '+T('cevap','replies'),sayi(t.ai)],[T('Eşleşme oranı','Match rate'),'%'+sayi(Math.round((t.eslesme_orani||0)*1000)/10)],['Lead',sayi(t.lead)],[T('Devir','Handoffs'),sayi(t.devir)]];
-    R.ist.appendChild(h('dl',{class:'cb-kpi'},kpi.map(function(x){return h('div',{class:'cb-kpi-k'},h('dt',{text:x[0]}),h('dd',{text:x[1]}))})));
+    var po=puanOrt(j);if(po)kpi.push([T('Ziyaretçi puanı','Visitor rating'),po.ort+'/5',f(T('{n} puan','{n} ratings'),{n:sayi(po.n)})]);
+    R.ist.appendChild(h('dl',{class:'cb-kpi'},kpi.map(function(x){return h('div',{class:'cb-kpi-k'},h('dt',{text:x[0]}),h('dd',null,x[1],x[2]?h('span',{class:'cb-kpi-alt',text:x[2]}):null))})));
     var gunluk=j.gunluk||[];
     var top=gunluk.reduce(function(a,x){return a+(x.hazir||0)+(x.ai||0)+(x.geri||0)+(x.kota||0)},0);
     var gk=kart(T('Günlük bot cevapları','Daily bot replies'));
@@ -2215,6 +2222,10 @@ window.smcBotBasla=function(api){
     ik.appendChild(ek);
     R.ist.appendChild(ik);
   }
+  /* ortalama ziyaretçi puanı: worker botIstatistik üst düzeyde puan:{ortalama,puanlanan,dagilim} verir (göç öncesi null); puan yoksa kart çıkmaz */
+  function puanOrt(j){var p=j.puan||{},o=p.ortalama,n=Number(p.puanlanan)||0,x=Number(o);
+    if(o==null||!(x>0)||!n)return null;x=Math.round(x*10)/10;
+    return {ort:x.toLocaleString(LOC,{minimumFractionDigits:1,maximumFractionDigits:1}),n:n}}
   function grafik(gunluk){
     var n=gunluk.length,G=Math.max(n*14,280),Y=160,bw=Math.max(2,Math.min(18,G/n*0.7)),adim=G/n;
     var mx=gunluk.reduce(function(a,x){return Math.max(a,(x.hazir||0)+(x.ai||0)+(x.geri||0)+(x.kota||0))},1);
@@ -2383,6 +2394,7 @@ window.smcBotBasla=function(api){
       ig:{aktif:false,durum:'yakinda',hesap:null,baska_bot:null},ozet:{okunmamis:2,yeni_lead:1,bekleyen:2}};
     var simdi=new Date(),tarih=function(dk){return new Date(simdi.getTime()-dk*60000).toISOString().slice(0,19).replace('T',' ')};
     /* 0034 alanları: durum, son_rol, bekleyen (sunucudaki BEKLEYEN_SQL ile aynı kural), ig_pencere(_bitis) yalnız Instagram'da */
+    /* 0035: puan (ziyaretçinin 1–5 değerlendirmesi; puanlanmamışsa yok/null) */
     var igBitis=function(dk){return new Date(simdi.getTime()-dk*60000+864e5).toISOString()};
     var kon=[
       {id:31,kanal:'web',ad:'Ayşe Y.',dil:dl,devir:false,okunmadi:2,mesaj_sayisi:6,son_mesaj:T('Toptan alımlarda özel fiyat veriyoruz; bilgilerinizi bırakırsanız ekibimiz dönsün.','We offer special pricing for bulk orders; leave your details and our team will get back to you.'),son_ziyaretci:T('toptan alımda indirim var mı','do you offer bulk discounts'),created_at:tarih(95),updated_at:tarih(10),lead:true,
@@ -2390,9 +2402,9 @@ window.smcBotBasla=function(api){
       {id:30,kanal:'ig',ad:null,dil:dl,devir:true,okunmadi:0,mesaj_sayisi:4,son_mesaj:METIN[dl].devir.slice(0,120),son_ziyaretci:T('Bir insanla görüşebilir miyim?','Can I talk to a human?'),created_at:tarih(400),updated_at:tarih(380),lead:false,
         durum:'acik',son_rol:'bot',bekleyen:true,ig_pencere:true,ig_pencere_bitis:igBitis(400)},
       {id:29,kanal:'web',ad:null,dil:dl,devir:false,okunmadi:0,mesaj_sayisi:2,son_mesaj:T('Siparişler 1-3 iş gününde teslim edilir.','Orders arrive in 1-3 business days.'),son_ziyaretci:T('teslimat süresi','delivery time'),created_at:tarih(1500),updated_at:tarih(1499),lead:false,
-        durum:'acik',son_rol:'bot',bekleyen:false,ig_pencere:null,ig_pencere_bitis:null},
+        durum:'acik',son_rol:'bot',bekleyen:false,ig_pencere:null,ig_pencere_bitis:null,puan:5},
       {id:28,kanal:'ig',ad:'@deniz.studio',dil:dl,devir:true,okunmadi:0,mesaj_sayisi:3,son_mesaj:T('Siparişiniz yarın kargoda, takip numarasını DM ile ilettik.','Your order ships tomorrow; we sent the tracking number by DM.'),son_ziyaretci:T('Siparişim hâlâ hazırlanıyor mu?','Is my order still being prepared?'),created_at:tarih(2900),updated_at:tarih(2860),lead:false,
-        durum:'cozuldu',son_rol:'insan',bekleyen:false,ig_pencere:false,ig_pencere_bitis:igBitis(2900)}];
+        durum:'cozuldu',son_rol:'insan',bekleyen:false,ig_pencere:false,ig_pencere_bitis:igBitis(2900),puan:4}];
     var mes={
       31:[{id:1,rol:'kullanici',metin:T('kargom ne zaman gelir','when will my order arrive'),kaynak:null,niyet:null,puan:null,butonlar:[],hata:null,created_at:tarih(95)},
         {id:2,rol:'bot',metin:bot.niyetler[1].cevap,kaynak:'hazir',niyet:'kargo',puan:0.82,butonlar:bot.niyetler[1].butonlar,hata:null,created_at:tarih(95)},
@@ -2428,7 +2440,7 @@ window.smcBotBasla=function(api){
     var top=function(k){return g.reduce(function(a,x){return a+x[k]},0)};
     var h_=top('hazir'),a=top('ai'),r=top('geri');
     return {ok:true,gun:gun,gunluk:g,toplam:{konusma:Math.round(top('gelen')/3),gelen:top('gelen'),hazir:h_,ai:a,geri:r,kota:0,devir:Math.max(1,Math.round(gun/10)),lead:top('lead'),
-      eslesme_orani:Math.round((h_+a)/(h_+a+r)*1000)/1000},
+      eslesme_orani:Math.round((h_+a)/(h_+a+r)*1000)/1000},puan:{ortalama:4.5,puanlanan:2,dagilim:{1:0,2:0,3:0,4:1,5:1}},
       niyetler:[{k:'kargo',ad:T('Kargo','Shipping'),n:Math.round(h_*0.45)},{k:'fiyat',ad:T('Fiyatlar','Pricing'),n:Math.round(h_*0.3)},{k:'iade',ad:T('İade ve değişim','Returns'),n:Math.round(h_*0.15)},{k:'iletisim',ad:T('İletişim','Contact'),n:Math.round(h_*0.1)}],
       eslesmeyen:[{metin:T('toptan alımda indirim var mı','do you offer bulk discounts'),created_at:new Date(t0-20*60000).toISOString().slice(0,19).replace('T',' ')},
         {metin:T('kapıda ödeme yapabilir miyim','can I pay on delivery'),created_at:new Date(t0-26*3600000).toISOString().slice(0,19).replace('T',' ')}],kota:ornekVeri().kota};

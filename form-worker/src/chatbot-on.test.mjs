@@ -11,8 +11,9 @@ const YASAK = [/innerHTML/, /outerHTML/, /insertAdjacentHTML/, /\beval\s*\(/, /n
 // 17 KB → 19 KB ("Ekiple görüş"): lead_mod 'ekip' formu (e-posta zorunlu, ad + mesaj isteğe bağlı, tanıtım satırı), Vazgeç + Escape, tr/en metinleri.
 // 19 KB → 22 KB (kapatma onayı + önce e-posta): X'te widget içi "Kayıtlı kalsın / Sohbeti sil / Sohbete dön" sayfası, silme dönemi koruması, ekip formu ekip:true + bekleyen form kalıcılığı, tr/en metinleri.
 // 22 KB → 24 KB (iki dilli gömme): data-bot-tr/en, html lang izleme + canlı geçiş, başlıkta TR/EN düğmesi.
-test('w/sohbet.js ham boyutu 24576 baytı geçmez', () => {
-  assert.ok(statSync(yol('w/sohbet.js')).size <= 24576);
+// 24 KB → 26 KB (puanlama adımı): X onay sayfasında "Sohbet nasıldı?" + 1–5 yıldız (/puan, aria-pressed), st.puan kalıcılığı, tr/en metinleri.
+test('w/sohbet.js ham boyutu 26624 baytı geçmez', () => {
+  assert.ok(statSync(yol('w/sohbet.js')).size <= 26624);
 });
 
 for (const p of ['w/sohbet.js', 'assets/chatbot.js', 'assets/chatbot-paket.js']) {
@@ -81,4 +82,37 @@ test('w/sohbet.js: iki dilli gömme — data-bot-tr/en, html lang izleme, başl�
   assert.match(s, /new MutationObserver\(/);
   assert.match(s, /attributeFilter:\['lang'\]/);
   assert.match(s, /class:'dl'/);
+});
+
+test('w/sohbet.js: puanlama adımı — /puan, 5 yıldız grubu, aria-pressed, st.puan sıfırlama, tr/en metinleri', () => {
+  const s = oku('w/sohbet.js');
+  assert.ok(s.includes("'/puan'"), '/puan ucu');
+  assert.match(s, /role:'group'/);
+  assert.match(s, /'aria-pressed'/);
+  assert.match(s, /for\(let i=1;i<6;i\+\+\)/, '5 yıldız');
+  // yalnız sunucuda konuşma varken X sayfasında çizilir
+  assert.match(s, /st\.oturum&&puanCiz\(\)/);
+  // st.puan okunur (1..5) ve her sıfırlamada (sil, dil geçişi) 0'a döner; yeni oturumda da sıfırlanır
+  assert.match(s, /\[1,2,3,4,5\]\.includes\(v\.puan\)/);
+  const sifir = s.match(/Object\.assign\(st,\{[^}]*\}\)/g) || [];
+  assert.equal(sifir.length, 2);
+  for (const o of sifir) assert.match(o, /puan:0/, o);
+  assert.match(s, /st\.son=st\.puan=0/);
+  // bekleyen istek sayfaya bağlı (bk; yeniden açılan sayfa / öteki dil kilitlenmez); silme/dil geçişinden sonra bu sohbete yazmaz,
+  // dil geçişinde eski anahtarın kaydına yazar; yalnız son isteğin yanıtı (pm) canlı sayfayı (pg) boyar
+  assert.match(s, /const puanCiz=\(\)=>\{let bk=0;/);
+  assert.match(s, /tik=async p=>\{if\(bk\|\|p==st\.puan\)return;bk=1;const n=ns,q=\+\+pm,o=st\.oturum,lk=LSK;/);
+  assert.match(s, /'\/puan',\{oturum:o,puan:p\}\);bk=0;\s*if\(n!=ns\)\{if\(j\.ok&&lk!=LSK\)/);
+  assert.match(s, /if\(q!=pm\)return;const g=pg;/);
+  assert.match(s, /pg=\{b:boya,nt,e\}/);
+  // 404 = konuşma sunucuda yok → oturum düşer (/lead gibi), puan bloğu kalkar; 429 → hız notu; diğerleri bağlantı notu
+  assert.match(s, /j\._s==404\)\{st\.oturum=null;st\.puan=0;kaydet\(\);/);
+  assert.match(s, /j\._s==429\?t\.hiz:t\.ag/);
+  for (const k of ['pS', 'pT', 'pY']) {
+    const n = s.match(new RegExp('[{,]' + k + ":'", 'g')) || [];
+    assert.equal(n.length, 2, k + ' tr + en');
+  }
+  assert.ok(s.includes("pS:'Sohbet nasıldı?'") && s.includes("pS:'How was this chat?'"));
+  assert.ok(s.includes("pY:'5 üzerinden {n}'") && s.includes("pY:'{n} out of 5'"));
+  assert.ok(s.includes("pT:'Teşekkürler!'") && s.includes("pT:'Thanks!'"));
 });

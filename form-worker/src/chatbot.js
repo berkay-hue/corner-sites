@@ -154,11 +154,16 @@ async function botListe(env, origin, h, now) {
   const { results: bk = [] } = await env.DB.prepare(
     `SELECT bot_id, COUNT(*) AS n FROM bot_conversations c WHERE ${BEKLEYEN_SQL} AND bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY bot_id`
   ).bind(h.user.id).all().catch(e => { if (notReadyErr(e)) return {}; throw e; });
+  // 0035 öncesi (puan yok) → puan_ort null, puanlanan 0; liste yine açılır
+  const { results: pu = [] } = await env.DB.prepare(
+    "SELECT bot_id, AVG(puan) AS o, COUNT(puan) AS n FROM bot_conversations WHERE puan IS NOT NULL AND bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY bot_id"
+  ).bind(h.user.id).all().catch(e => { if (notReadyErr(e)) return {}; throw e; });
   const say = (arr, id) => Number(arr.find(r => Number(r.bot_id) === Number(id))?.n) || 0;
+  const puanOrt = id => { const r = pu.find(x => Number(x.bot_id) === Number(id)); return r && Number(r.n) ? puanYuvarla(r.o) : null; };
   const igb = await botIgBaglam(env, h.user);
   const botlar = rows.map((r, i) => botPanel(r, {
     liste: true, ig: botIgDurum(r, igb), planDisi: i >= h.limits.bot,
-    ozet: { okunmamis: say(ok, r.id), yeni_lead: say(ld, r.id), bekleyen: say(bk, r.id) },
+    ozet: { okunmamis: say(ok, r.id), yeni_lead: say(ld, r.id), bekleyen: say(bk, r.id), puan_ort: puanOrt(r.id), puanlanan: say(pu, r.id) },
   }));
   return botOk(origin, { botlar, kota: await botKota(env, h.user, h.limits, now, rows.length), ig_acik: igb.acik });
 }
@@ -801,7 +806,7 @@ async function botTest(req, env, origin, h, id, now, io = {}) {
 }
 
 // ---------- konuşmalar ----------
-// c.* : 0034 (durum, son_rol) uygulanmadan önce de çalışır; eksik sütun konusmaOzet'te varsayılana düşer.
+// c.* : 0034 (durum, son_rol) ve 0035 (puan, puan_at) uygulanmadan önce de çalışır; eksik sütun konusmaOzet'te varsayılana düşer.
 // lead: konuşmaya bağlı bot_leads kaydı var mı. bot_leads.konusma_id'de indeks yok: bot_id eşitliği (lead her zaman konuşmanın botuyla
 // yazılır) bot_leads_bot indeksini kullandırır, tablo taraması olmaz. Listelerde EXISTS iç sorgu sıralanıp LIMIT'lendikten SONRA
 // yalnız dönen ≤51 satırda çalışır (düz sorguda SQLite sıralamadan önce eşleşen HER konuşma için hesaplar; yönetim sekmesi 10 sn'de yoklar).
@@ -825,6 +830,7 @@ export function igPencere(r, now = Date.now()) {
   const bitis = t + IG_PENCERE_MS - IG_PAY_MS;
   return { acik: now < bitis, bitis };
 }
+const PUAN_OK = v => v !== null && v !== undefined && Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 5;
 export const konusmaOzet = (r, now = Date.now()) => {
   const devir = Number(r.devir) === 1, durum = r.durum === "cozuldu" ? "cozuldu" : "acik";
   const son_rol = ["kullanici", "bot", "insan"].includes(r.son_rol) ? r.son_rol : null;
@@ -833,6 +839,8 @@ export const konusmaOzet = (r, now = Date.now()) => {
     id: Number(r.id), kanal: r.kanal, ad: r.ad || null, dil: r.dil, devir, okunmadi: Number(r.okunmadi) || 0,
     mesaj_sayisi: Number(r.mesaj_sayisi) || 0, son_mesaj: r.son_mesaj || "", created_at: r.created_at, updated_at: r.updated_at,
     lead: !!Number(r.lead), durum, son_rol,
+    // 0035: ziyaretçinin widget puanı (1–5); puanlanmadıysa ya da sütun yoksa (göç öncesi c.* alanı getirmez) null
+    puan: PUAN_OK(r.puan) ? Number(r.puan) : null, puan_at: PUAN_OK(r.puan) && r.puan_at ? r.puan_at : null,
     ...(r.son_ziyaretci === undefined ? {} : { son_ziyaretci: r.son_ziyaretci ? String(r.son_ziyaretci).slice(0, 120) : null }),
     bekleyen: durum === "acik" && (son_rol === "kullanici" || (devir && son_rol !== "insan")),
     ig_pencere: igp ? igp.acik : null, ig_pencere_bitis: igp?.bitis ? new Date(igp.bitis).toISOString() : null,
@@ -905,17 +913,22 @@ async function botTumKonusmalar(env, origin, h, url, now = Date.now()) {
   return botOk(origin, { konusmalar, devam: sayfaDevam(results.length, ofset), ...(ozet ? { ozet } : {}) });
 }
 async function tumOzet(env, h) {
-  const [{ results: botlar = [] }, say] = await Promise.all([
+  const [{ results: botlar = [] }, say, pu] = await Promise.all([
     env.DB.prepare("SELECT id, ad, web_alanlar FROM chatbots WHERE user_id = ? ORDER BY id").bind(h.user.id).all(),
     env.DB.prepare(`SELECT c.bot_id, SUM(c.okunmadi) AS ok, SUM(CASE WHEN ${BEKLEYEN_SQL} THEN 1 ELSE 0 END) AS bk FROM bot_conversations c
       WHERE c.bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY c.bot_id`).bind(h.user.id).all()
       .then(r => r.results || [], e => { if (notReadyErr(e)) return null; throw e; }),
+    // 0035 öncesi (puan yok) → puan_ort null, puanlanan 0; özet yine döner (botListe ile aynı alan adları)
+    env.DB.prepare("SELECT bot_id, AVG(puan) AS o, COUNT(puan) AS n FROM bot_conversations WHERE puan IS NOT NULL AND bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY bot_id")
+      .bind(h.user.id).all().then(r => r.results || [], e => { if (notReadyErr(e)) return []; throw e; }),
   ]);
   if (!say) return null;
   const m = new Map(say.map(r => [Number(r.bot_id), r]));
+  const pm = new Map(pu.map(r => [Number(r.bot_id), r]));
   const dokum = botlar.map((b, i) => {
-    const r = m.get(Number(b.id));
-    return { bot_id: Number(b.id), ad: b.ad || "", site: botSite(b.web_alanlar), bekleyen: Number(r?.bk) || 0, okunmamis: Number(r?.ok) || 0, plan_disi: i >= h.limits.bot };
+    const r = m.get(Number(b.id)), p = pm.get(Number(b.id)), pn = Number(p?.n) || 0;
+    return { bot_id: Number(b.id), ad: b.ad || "", site: botSite(b.web_alanlar), bekleyen: Number(r?.bk) || 0, okunmamis: Number(r?.ok) || 0, plan_disi: i >= h.limits.bot,
+      puan_ort: pn ? puanYuvarla(p.o) : null, puanlanan: pn };
   });
   return { bekleyen: dokum.reduce((t, x) => t + x.bekleyen, 0), okunmamis: dokum.reduce((t, x) => t + x.okunmamis, 0), botlar: dokum };
 }
@@ -1133,10 +1146,24 @@ async function botIstatistik(env, origin, h, id, url, now) {
   const niyetler = (niy?.results || []).map(x => ({ k: x.k, ad: adlar.get(x.k) || x.k, n: Number(x.n) || 0 }));
   const eslesmeyen = (esl?.results || []).map(x => ({ metin: x.metin, created_at: x.created_at }));
   const kota = await botKota(env, h.user, h.limits, now);
-  return botOk(origin, { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota });
+  return botOk(origin, { gun, gunluk: [...gunluk.values()], toplam, niyetler, eslesmeyen, kota, puan: await botPuanIstat(env, id, alt) });
 }
 
-// ---------- §9 web widget — herkese açık uçlar (/bot/w/:key/config|mesaj|lead) ----------
+// 0035: dönemde (puan_at ≥ alt) puanlanan konuşmalar → { ortalama (1 ondalık; yoksa null), puanlanan, dagilim {"1".."5"} }.
+// Ayrı sorgu (istatistik batch'inde değil): göç öncesi "no such column" yalnız bu alanı null yapar, istatistiğin geri kalanı döner.
+// Tarama yalnız bu botun konuşmalarında (bot_conv_liste indeksi bot_id ile başlar).
+const puanYuvarla = v => Math.round(Number(v) * 10) / 10;
+async function botPuanIstat(env, id, alt) {
+  const r = await env.DB.prepare(`SELECT puan AS p, COUNT(*) AS n FROM bot_conversations WHERE bot_id = ? AND puan IS NOT NULL AND puan_at >= ?
+    GROUP BY puan`).bind(id, alt).all().then(x => x.results || [], e => { if (notReadyErr(e)) return null; throw e; });
+  if (!r) return null;
+  const dagilim = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let n = 0, t = 0;
+  for (const x of r) { const p = Number(x.p), k = Number(x.n) || 0; if (!(p in dagilim)) continue; dagilim[p] += k; n += k; t += p * k; }
+  return { ortalama: n ? puanYuvarla(t / n) : null, puanlanan: n, dagilim };
+}
+
+// ---------- §9 web widget — herkese açık uçlar (/bot/w/:key/config|mesaj|lead|yeni|puan) ----------
 const WK_RE = /^wk_[A-Za-z0-9_-]{24}$/;
 const OTURUM_RE = /^s_[A-Za-z0-9_-]{22}$/;
 const b64url = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -1168,7 +1195,7 @@ const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
 
-// §5.2 widget hız sınırları; tek reserve (UTC+3 gün). tur: "mesaj" | "lead" | "yeni" (konuşma açma) | "guncel". oturum yeni ise bwo atlanır.
+// §5.2 widget hız sınırları; tek reserve (UTC+3 gün). tur: "mesaj" | "lead" | "yeni" (konuşma açma) | "guncel" | "puan". oturum yeni ise bwo atlanır.
 // IPv6 /48 öneki (ipPrefix /64 verir; tek kullanıcı /48'in 65536 /64'ünü dolaşarak IP sınırlarını aşmasın). IPv4: null.
 export function ip48(ip) {
   const p = ipPrefix(ip);
@@ -1191,7 +1218,7 @@ async function botWidgetHiz(env, bot, ip, oturum, tur, now) {
     it[0] = { name: "wy", kind: "wy", key: await keyOf(env, day, "bwy", `${bot.id}|${p}`), inc: 1, max: BOT_HIZ.W_YENI_OTURUM_GUN };
     if (p48) it.push({ name: "wy48", kind: "wy", key: await keyOf(env, day, "bwy48", `${bot.id}|${p48}`), inc: 1, max: BOT_HIZ.W_YENI_OTURUM_GUN * K });
   }
-  // tur "guncel" (aynı konuşmada lead düzeltme): yalnız dakika sınırı
+  // tur "guncel" (aynı konuşmada lead düzeltme) ve "puan" (sohbet puanı): yalnız dakika sınırı
   const r = await reserve(env.DB, day, it);
   return r.ok ? null : (r.failed.includes("wm") ? 60 : 3600);
 }
@@ -1218,7 +1245,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     const m = req.method;
     if (m === "OPTIONS") return new Response(null, { status: 204, headers: { ...W_HDR(origin),
       "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "600" } });
-    const yer = { config: "GET", mesaj: "POST", lead: "POST", yeni: "POST" }[uc];
+    const yer = { config: "GET", mesaj: "POST", lead: "POST", yeni: "POST", puan: "POST" }[uc];
     if (!yer) return botFail(origin, 404, "bulunamadi");
     if (m !== yer) return botFail(origin, 405, "method");
     const now = io.now ?? Date.now();
@@ -1237,6 +1264,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     if (res) return res;
     const oturum0 = typeof g.oturum === "string" && OTURUM_RE.test(g.oturum) ? g.oturum : null;
     if (uc === "yeni") return await botWYeni(env, origin, bot, g, oturum0, now);
+    if (uc === "puan") return await botWPuan(env, origin, bot, g, ip, oturum0, now);
     const c = { env, user, limits, now, io, ctx, kaynak: origin }; // kaynak: izinli Origin (bildirim e-postasında "Sayfa")
     return uc === "mesaj" ? await botWMesaj(env, origin, bot, c, g, ip, oturum0) : await botWLead(env, origin, bot, c, g, ip, oturum0);
   } catch (e) {
@@ -1310,6 +1338,22 @@ async function botWYeni(env, origin, bot, g, oturum0, now) {
   wSay(W_YENI_SAY, sk); // yalnız var olan oturum sayılır: rastgele oturumlar Map'i doldurmaz
   return botOk(origin, { devir: Number(results[0].devir) === 1,
     mesajlar: results.filter(r => r.id != null).map(r => ({ id: r.id, metin: r.metin, created_at: r.created_at })) });
+}
+
+// POST /bot/w/:key/puan {oturum, puan: 1..5} (0035) — ziyaretçi X ekranında sohbeti puanlar. Origin, bot aktif/web_aktif/plan ve
+// oturum biçimi /lead ile aynı (botWidgetRoute). puan tam sayı değilse/aralık dışıysa 400 puan; oturum bu botun web konuşması
+// değilse 404 oturum. Aynı konuşmada yeniden puan üzerine yazılır. Mesaj/okunmadı/updated_at değişmez (puan Gelen sırasını
+// bozmaz, bildirim yok). Hız: /lead düzeltmesi gibi yalnız bot|IP dakika sınırı (yazmadan önce; bilinmeyen oturum da sayılır).
+// Göç öncesi "no such column" → botWidgetRoute'un catch'i 503 not_ready.
+async function botWPuan(env, origin, bot, g, ip, oturum0, now) {
+  if (!Number.isInteger(g.puan) || g.puan < 1 || g.puan > 5) return botFail(origin, 400, "puan");
+  if (!oturum0) return botFail(origin, 404, "oturum");
+  const ra = await botWidgetHiz(env, bot, ip, oturum0, "puan", now);
+  if (ra) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: ra });
+  const r = await env.DB.prepare(`UPDATE bot_conversations SET puan = ?, puan_at = datetime('now')
+    WHERE bot_id = ? AND kanal = 'web' AND dis_id = ? RETURNING puan`).bind(g.puan, bot.id, oturum0).first();
+  if (!r) return botFail(origin, 404, "oturum");
+  return botOk(origin, { puan: Number(r.puan) });
 }
 
 async function botWLead(env, origin, bot, c, g, ip, oturum0) {

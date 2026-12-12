@@ -231,7 +231,8 @@
   if (k) inp.value = k;
 })();
 
-/* Sohbet botu (SMC kural tabanlı, AI'sız; v2): sayfa yüklendikten sonra boşta yüklenir; dil <html lang>'den. */
+/* Sohbet botu (SMC kural tabanlı, AI'sız; v2): sayfa yüklendikten sonra boşta yüklenir; dil <html lang>'den.
+   data-bot-tr + data-bot-en: widget başlıkta TR/EN düğmesi gösterir, her dilin konuşması ayrı tutulur (data-bot/data-dil eski widget için). */
 (function () {
   if (false) return;
   if (document.querySelector('script[data-bot]')) return;
@@ -242,6 +243,8 @@
     s.async = true;
     s.setAttribute('data-bot', tr ? 'wk_itc8aauItUYKGL9FSf2Gw7io' : 'wk_5mOvkkJ9QvWHsNtsfrb3iX-S');
     s.setAttribute('data-dil', tr ? 'tr' : 'en');
+    s.setAttribute('data-bot-tr', 'wk_itc8aauItUYKGL9FSf2Gw7io');
+    s.setAttribute('data-bot-en', 'wk_5mOvkkJ9QvWHsNtsfrb3iX-S');
     document.body.appendChild(s);
   }
   function bekle() { if ('requestIdleCallback' in window) requestIdleCallback(yukle, { timeout: 3000 }); else setTimeout(yukle, 1500); }
