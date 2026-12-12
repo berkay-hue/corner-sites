@@ -17,6 +17,7 @@ registerHooks({
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
 const { chatbot, chatbotRoute, botAy, botOriginIzinli, botAi, BOT_WEB, botWebPay, botWebGunAi, ip48, BOT_HIZ48 } = await import("./chatbot.js");
+const { metinAl } = await import("./chatbot-kural.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -770,4 +771,21 @@ test("sunucu hatası: 500 server, ayrıntı istemciye gitmez, ACAO korunur", asy
   s.db.exec("DROP TABLE bot_messages");
   const n = await s.w(key, "mesaj", { body: { metin: "kargom nerede" } });
   assert.deepEqual([n.status, n.body.error], [503, "not_ready"]);
+});
+
+// ---------- web: sabit metinler botun dilinde (iki dilli gömme, brandcorner 12.12) ----------
+test("web: EN bota Türkçe mesaj → geri/eylem metinleri EN; menüde aynı hedefli düğme varsa eylem tekrar eklenmez", async () => {
+  const s = setup();
+  const menu = [{ etiket: "Pricing", hedef: "n:kargo" }, { etiket: "Talk to our team", hedef: "insan" }];
+  const { key } = await botKur(s, { dil: "en", menu });
+  const r = await s.w(key, "mesaj", { body: { metin: "şöyle bir sorum var, ağır işçilik ücreti ne kadar" } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const c = r.body.cevaplar[0];
+  assert.equal(c.kaynak, "geri");
+  assert.equal(c.metin, metinAl("en", "geri"));
+  const etiketler = c.butonlar.map(b => b.etiket);
+  assert.ok(!etiketler.includes(metinAl("tr", "btn_lead")) && !etiketler.includes(metinAl("tr", "btn_insan")), "TR düğme yok: " + etiketler);
+  assert.equal(c.butonlar.filter(b => b.hedef === "insan").length, 1, "insan düğmesi tek (menüdeki)");
+  assert.ok(c.butonlar.some(b => b.hedef === "lead" && b.etiket === metinAl("en", "btn_lead")));
+  assert.equal(konusma(s.db, r.body.oturum).dil, "en");
 });

@@ -480,9 +480,12 @@ function butonEtiket(hedef, menu, niyetler, eylem) {
 export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = false } = {}) {
   c = { ...c, test: !!(c.test || test), kanal };
   const env = c.env;
-  const dil0 = konusma?.dil === "tr" || konusma?.dil === "en" ? konusma.dil : (bot.dil || "tr");
+  // Web'de sabit metinler/düğmeler botun dilinde: widget arayüzü botun dilinde ve sayfa diline göre tr/en botu seçer; mesajdan
+  // tahmin edilen dil botun kendi menü/geri metniyle karışık dil üretiyordu. IG'de (tek bot, iki dil) mesajın dili izlenir.
+  const ig = kanal === "ig", botD = bot.dil === "en" ? "en" : "tr";
+  const dil0 = !ig ? botD : konusma?.dil === "tr" || konusma?.dil === "en" ? konusma.dil : botD;
   const metin = typeof girdi.metin === "string" ? girdi.metin : "";
-  const dil = metin ? botDil(metin, dil0) : dil0;
+  const dil = metin && ig ? botDil(metin, dil0) : dil0;
   const menu = jsonDizi(bot.menu), niyetler = jsonDizi(bot.niyetler).filter(n => n && n.aktif !== false);
   const eylem = eylemButonlari(bot.bulunamazsa || "ikisi", dil);
   const mod = bot.mod || "hazir";
@@ -1266,7 +1269,7 @@ async function botWMesaj(env, origin, bot, c, g, ip, oturum0) {
     // oturumsuz (ya da bilinmeyen oturumlu) her mesaj yeni konuşma açar: bot|IP öneki başına günlük sınır
     const ry = await botWidgetHiz(env, bot, ip, null, "yeni", c.now);
     if (ry) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: ry });
-    const dil = girdi.metin ? botDil(girdi.metin, bot.dil === "en" ? "en" : "tr") : (bot.dil === "en" ? "en" : "tr");
+    const dil = bot.dil === "en" ? "en" : "tr";
     konusma = await env.DB.prepare("INSERT INTO bot_conversations (bot_id, kanal, dis_id, dil) VALUES (?, 'web', ?, ?) RETURNING *")
       .bind(bot.id, yeniOturum(), dil).first();
   }
