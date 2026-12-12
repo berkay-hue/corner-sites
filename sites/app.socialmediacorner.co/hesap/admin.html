@@ -26,8 +26,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f20">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-admin.css?v=f14">
-<script src="/assets/smc-admin.js?v=a30" defer></script>
+<link rel="stylesheet" href="/assets/smc-admin.css?v=f15">
+<script src="/assets/smc-admin.js?v=a31" defer></script>
 <script src="/assets/smc-hesap.js?v=f23" defer></script>
 <script src="/assets/ust-hesap.js?v=f18" defer></script>
 <script src="/assets/hak-cip.js?v=f12" defer></script>
@@ -65,7 +65,7 @@
     <div class="ad-genis">
       <div class="ekran-bas">
         <h1 id="h-admin" tabindex="-1">Yönetim</h1>
-        <p class="giris-p">Social Media Corner hesapları, form gönderileri, taslaklar ve yayın kuyruğu. Yalnız bu sitenin verisi gösterilir.</p>
+        <p class="giris-p">Social Media Corner hesapları, form gönderileri, taslaklar, yayın kuyruğu ve site sohbet botlarının konuşmaları.</p>
       </div>
       <fieldset class="secim-grup ad-sekmeler">
         <legend>Bölüm</legend>
@@ -75,6 +75,7 @@
           <span class="secim"><input type="radio" id="s-form" name="sekme" value="form"><label for="s-form">Formlar</label></span>
           <span class="secim"><input type="radio" id="s-taslak" name="sekme" value="taslak"><label for="s-taslak">Taslaklar</label></span>
           <span class="secim"><input type="radio" id="s-kuyruk" name="sekme" value="kuyruk"><label for="s-kuyruk">Yayın kuyruğu</label></span>
+          <span class="secim"><input type="radio" id="s-sohbet" name="sekme" value="sohbet"><label for="s-sohbet">Site sohbetleri <span class="rozet rozet-uyari ad-sohbet-rozet" id="ad-sohbet-rozet" hidden></span></label></span>
         </div>
       </fieldset>
 
@@ -167,6 +168,70 @@
         <div class="ad-bolum"><h2>İşler</h2><div id="ad-isler"></div></div>
         <div class="ad-daha"><button type="button" class="btn btn-cizgi" data-daha="kuyruk" hidden>Daha eski işler</button></div>
         <div class="ad-bolum"><h2>Olaylar</h2><div id="ad-olaylar"></div></div>
+      </div>
+
+      <div data-sekme="sohbet" hidden>
+        <p class="ince">Sales Corner, Brand Corner, Social Media Corner ve Gül Vize sitelerindeki sohbet botlarına gelen konuşmalar. Liste sekme açıkken 10 saniyede bir yenilenir; cevabın ziyaretçinin sitedeki sohbet penceresinde görünür.</p>
+        <div class="ad-sohbet-botlar" id="ad-sohbet-botlar" role="group" aria-label="Sitelere göre cevap bekleyen" hidden></div>
+        <div class="ad-sohbet-filtre" id="ad-sohbet-filtre">
+          <div class="alan-k">
+            <label class="etiket" for="ad-sohbet-durum">Durum</label>
+            <select class="kutu" id="ad-sohbet-durum">
+              <option value="bekleyen">Cevap bekleyen</option>
+              <option value="">Tümü</option>
+              <option value="cozuldu">Çözüldü</option>
+            </select>
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-sohbet-bot">Site</label>
+            <select class="kutu" id="ad-sohbet-bot">
+              <option value="">Tüm siteler</option>
+            </select>
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-sohbet-kanal">Kanal</label>
+            <select class="kutu" id="ad-sohbet-kanal">
+              <option value="">Web ve Instagram</option>
+              <option value="web">Web sitesi</option>
+              <option value="ig">Instagram</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-cizgi" id="ad-sohbet-yenile">Yenile</button>
+        </div>
+        <div class="ad-sohbet-govde" id="ad-sohbet-govde">
+          <div class="ad-sohbet-sol">
+            <ul class="ad-sohbet-liste" id="ad-sohbet-liste" aria-label="Konuşmalar"></ul>
+            <div class="ad-daha"><button type="button" class="btn btn-cizgi" id="ad-sohbet-daha" hidden>Daha eski konuşmalar</button></div>
+          </div>
+          <section class="ad-sohbet-detay" id="ad-sohbet-detay" aria-labelledby="ad-sohbet-baslik" hidden>
+            <div class="ad-sohbet-bas">
+              <div>
+                <h2 id="ad-sohbet-baslik" tabindex="-1"></h2>
+                <p class="ince" id="ad-sohbet-meta"></p>
+              </div>
+              <div class="ad-sohbet-islem">
+                <button type="button" class="btn btn-cizgi" id="ad-sohbet-devir">Devral</button>
+                <button type="button" class="btn btn-cizgi" id="ad-sohbet-coz">Çözüldü işaretle</button>
+                <button type="button" class="btn btn-cizgi" id="ad-sohbet-don">Listeye dön</button>
+              </div>
+            </div>
+            <p class="ad-sohbet-durumlar" id="ad-sohbet-durumlar"></p>
+            <p class="bildirim bildirim-uyari" id="ad-sohbet-devir-not" hidden>Bu konuşmayı devraldın; bot burada cevap vermez. Aşağıdan cevap yaz, işin bitince “Bota geri bırak” ile botu yeniden aç.</p>
+            <ol class="ad-sohbet-akis" id="ad-sohbet-akis" aria-label="Mesajlar" tabindex="0"></ol>
+            <div id="ad-sohbet-lead"></div>
+            <form class="ad-sohbet-cevap" id="ad-sohbet-form" novalidate>
+              <label class="etiket" for="ad-sohbet-metin">Cevabın</label>
+              <p class="bildirim bildirim-uyari" id="ad-sohbet-ig" hidden>Instagram bu konuşmaya artık mesaj göndermeye izin vermiyor (son mesajın üzerinden 24 saat geçti). Konuşmayı okuyabilirsin; yazmak için Instagram uygulamasını kullan.</p>
+              <textarea class="kutu" id="ad-sohbet-metin" rows="3" maxlength="1000" enterkeyhint="send" aria-describedby="ad-sohbet-ipucu ad-sohbet-hata"></textarea>
+              <p class="ince" id="ad-sohbet-ipucu"></p>
+              <p class="ad-hata" id="ad-sohbet-hata" role="alert"></p>
+              <div class="ad-sohbet-gonder">
+                <span class="ince">Enter gönderir, Shift+Enter yeni satır.</span>
+                <button type="submit" class="btn btn-ana" id="ad-sohbet-gonder">Gönder</button>
+              </div>
+            </form>
+          </section>
+        </div>
       </div>
     </div>
   </section>
