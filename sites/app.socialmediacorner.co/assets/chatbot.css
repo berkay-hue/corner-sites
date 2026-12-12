@@ -425,6 +425,8 @@ span.ck-iskelet.cb-avatar{box-shadow:none}
 .cb-detay-kim-m .ipucu{margin:0}
 .cb-detay-d{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1)}
 .cb-detay-rozet{margin:0}
+/* ziyaretçi puanı (0035): listede "★ 4", ayrıntıda "Ziyaretçi puanı: 4/5"; yıldız süs (aria-hidden), metin sr ya da görünür */
+.cb-puan{font-variant-numeric:tabular-nums}
 .cb-devir-not{margin:0}
 .cb-thread{display:flex;flex-direction:column;gap:var(--s3);margin:0;padding:var(--s3);list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--sunken);max-height:min(60vh,36rem);overflow-y:auto;overscroll-behavior:contain}
 .cb-thread:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
@@ -527,6 +529,7 @@ button.cb-mesaj-hata:focus-visible{outline:var(--odak-kalin) solid var(--focus);
 .cb-kpi-k{display:grid;gap:var(--s1);align-content:start;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
 .cb-kpi-k dt{color:var(--ink3);font:var(--cb-fu);letter-spacing:var(--ls-p04);text-transform:uppercase}
 .cb-kpi-k dd{margin:0;color:var(--ink);font:var(--t-20-k);font-variant-numeric:tabular-nums}
+.cb-kpi-alt{display:block;color:var(--ink3);font:var(--cb-fi)}
 .cb-grafik-kap{display:grid;gap:var(--s2);margin:0}
 .cb-grafik{display:block;width:100%;height:160px}
 .cb-g-izgara{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}

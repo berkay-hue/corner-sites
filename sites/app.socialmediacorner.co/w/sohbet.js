@@ -15,8 +15,8 @@ let BASE,LSK,dilA='',dilB,bs=0,host=null;
 const RE_OT=/^s_[A-Za-z0-9_-]{22}$/,RE_H=/^(n:[a-z0-9_-]{1,24}|lead|insan|menu)$/;
 const str=v=>typeof v=='string'&&v?v:'';
 const TX={
-tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları',ekip:'Ekip',dn:'Mesajın ekibe iletildi, yanıt burada görünecek.',dl:'English',ekipB:'Ekiple görüş',ekipA:'Ekibimiz bu adrese ve buraya yanıt verir.',bagla:'Ekibe bağlan',kS:'Sohbet kayıtlı kalsın mı?',kA:'Kayıtlı kalırsa bu cihazda saklanır ve kaldığın yerden devam edersin.',kK:'Kayıtlı kalsın',kSil:'Sohbeti sil',kD:'Sohbete dön',adI:'Adın (isteğe bağlı)',mesaj:'Mesajın (isteğe bağlı)',epP:'ad@sirket.com',vazgec:'Vazgeç'},
-en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages',ekip:'Team',dn:'Your message was passed to our team; the reply will appear here.',dl:'Türkçe',ekipB:'Talk to our team',ekipA:'Our team replies to this address and here.',bagla:'Connect me',kS:'Keep this chat?',kA:'If kept, it stays on this device so you can pick up where you left off.',kK:'Keep it',kSil:'Delete chat',kD:'Back to chat',adI:'Your name (optional)',mesaj:'Your message (optional)',epP:'name@company.com',vazgec:'Cancel'}};
+tr:{ac:'Sohbeti aç',kapat:'Sohbeti kapat',yaz:'Mesajını yaz…',gonder:'Gönder',yaziyor:'Yazıyor…',hiz:'Çok hızlı yazıyorsun, biraz bekle.',ag:'Bağlantı sorunu, tekrar dene.',devir:'Ekibe aktarıldı',lb:'İletişim bilgilerin',ad:'Adın',eposta:'E-posta',tel:'Telefon',not:'Not (isteğe bağlı)',onay:'Bilgilerimin {ad} ile paylaşılmasını onaylıyorum.',lg:'Bilgilerimi gönder',tesekkur:'Teşekkürler! Bilgilerinizi aldık, en kısa sürede size dönülecek.',guc:'Social Media Corner ile çalışır',bos:'Bu alan gerekli.',bicim:'Biçimi kontrol et.',uzun:'Çok uzun.',ilet:'E-posta ya da telefon gir.',onayh:'Göndermek için onay kutusunu işaretle.',log:'Sohbet mesajları',ekip:'Ekip',dn:'Mesajın ekibe iletildi, yanıt burada görünecek.',dl:'English',ekipB:'Ekiple görüş',ekipA:'Ekibimiz bu adrese ve buraya yanıt verir.',bagla:'Ekibe bağlan',kS:'Sohbet kayıtlı kalsın mı?',kA:'Kayıtlı kalırsa bu cihazda saklanır ve kaldığın yerden devam edersin.',kK:'Kayıtlı kalsın',kSil:'Sohbeti sil',kD:'Sohbete dön',adI:'Adın (isteğe bağlı)',mesaj:'Mesajın (isteğe bağlı)',epP:'ad@sirket.com',vazgec:'Vazgeç',pS:'Sohbet nasıldı?',pT:'Teşekkürler!',pY:'5 üzerinden {n}'},
+en:{ac:'Open chat',kapat:'Close chat',yaz:'Type your message…',gonder:'Send',yaziyor:'Typing…',hiz:"You're typing too fast, please wait.",ag:'Connection problem, please try again.',devir:'Passed to our team',lb:'Your contact details',ad:'Your name',eposta:'Email',tel:'Phone',not:'Note (optional)',onay:'I agree to share my details with {ad}.',lg:'Send my details',tesekkur:'Thanks! We got your details and will get back to you soon.',guc:'Powered by Social Media Corner',bos:'This field is required.',bicim:'Please check the format.',uzun:'Too long.',ilet:'Enter an email or a phone number.',onayh:'Please tick the consent box to send.',log:'Chat messages',ekip:'Team',dn:'Your message was passed to our team; the reply will appear here.',dl:'Türkçe',ekipB:'Talk to our team',ekipA:'Our team replies to this address and here.',bagla:'Connect me',kS:'Keep this chat?',kA:'If kept, it stays on this device so you can pick up where you left off.',kK:'Keep it',kSil:'Delete chat',kD:'Back to chat',adI:'Your name (optional)',mesaj:'Your message (optional)',epP:'name@company.com',vazgec:'Cancel',pS:'How was this chat?',pT:'Thanks!',pY:'{n} out of 5'}};
 const R='var(--smc-renk)',Y='var(--smc-yazi)';
 const CSS=`:host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}
 .k{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font:15px/1.45 system-ui,sans-serif;color:#1a1d21}
@@ -62,9 +62,11 @@ textarea,.ld input{min-height:44px;padding:10px 12px;border:1px solid #8c939b;bo
 .sh{display:flex;flex-direction:column;gap:8px;width:100%;padding:18px 16px 16px;background:#fff;border-radius:16px 16px 0 0}
 .sh h2{margin:0;font-size:16px}.sh p{margin:0 0 6px;color:#3a3f45;font-size:13px}
 .sh button{min-height:44px;border-radius:22px;font-weight:700}.sh .sl{border:2px solid #b42318;background:#fff;color:#b42318}.sh .dn{border:0;background:none;color:#1a1d21}.sh .dn:hover{text-decoration:underline}
+.pn{display:flex;flex-direction:column;align-items:center;padding-bottom:6px;border-bottom:1px solid #e3e5e8}.pn div{display:flex}.sh .pn p{margin:0;color:#1a1d21;font-size:15px;font-weight:700}.sh .pn .pt{font-size:13px;min-height:19px;color:#3a3f45;font-weight:400}
+.sh .yd{width:44px;padding:0;border:0;border-radius:10px;background:none;color:#8c939b;font-size:26px;line-height:1}.sh .yd.on{color:${R}}.sh .yd:hover{background:#eef0f3}
 @media (max-width:480px){.p{position:fixed;inset:0;width:100%;height:100dvh;border-radius:0}.acik .a{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (forced-colors:active){.a,.g,.q,.ld button,.sh button{border:1px solid}}`;
+@media (forced-colors:active){.a,.g,.q,.ld button,.sh button{border:1px solid}.sh .yd.on{forced-color-adjust:none;color:Highlight}}`;
 const IK={sohbet:'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',x:'M6 6l12 12M18 6L6 18',gonder:'M5 12h13M13 6l6 6-6 6'};
 
 const el=(t,a,k)=>{const e=D.createElement(t);
@@ -78,11 +80,11 @@ const c=[1,2,3].map(i=>{const v=parseInt(m[i],16)/255;return v<=0.03928?v/12.92:
 return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]>0.55?'#111':'#fff'};
 const temizB=b=>Array.isArray(b)?b.filter(x=>x&&str(x.etiket)&&str(x.hedef)).slice(0,13).map(x=>({etiket:x.etiket.slice(0,80),hedef:x.hedef})):[];
 
-const st={oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0,ekipB:false};
+const st={oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0,ekipB:false,puan:0};
 const oku=()=>{try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(!v||typeof v!='object')return;
 if(RE_OT.test(str(v.oturum)))st.oturum=v.oturum;
 if(Array.isArray(v.mesajlar))st.mesajlar=v.mesajlar.filter(m=>m&&/^[kbe]$/.test(m.rol)&&str(m.metin)).slice(-30).map(m=>({rol:m.rol,metin:m.metin.slice(0,4000),butonlar:temizB(m.butonlar)}));
-st.acik=v.acik===true;st.devir=v.devir===true;st.ekipB=!!st.oturum&&v.ekipB===true;if(st.oturum&&Number.isSafeInteger(v.son)&&v.son>0)st.son=v.son;
+st.acik=v.acik===true;st.devir=v.devir===true;st.ekipB=!!st.oturum&&v.ekipB===true;if(st.oturum&&[1,2,3,4,5].includes(v.puan))st.puan=v.puan;if(st.oturum&&Number.isSafeInteger(v.son)&&v.son>0)st.son=v.son;
 if(st.oturum&&Number.isSafeInteger(v.yS)&&v.yS>0&&v.yS<=Date.now()+6e4)st.yS=v.yS}catch(e){}};
 const kaydet=()=>{try{st.mesajlar=st.mesajlar.slice(-30);localStorage.setItem(LSK,JSON.stringify(st))}catch(e){}};
 
@@ -92,7 +94,7 @@ o.credentials='omit';o.cache='no-store';
 let j=null;try{const r=await fetch(b+yol,o);try{j=await r.json()}catch(e){}j=j&&typeof j=='object'?j:{};j._s=r.status}catch(e){j={_s:0}}
 return j};
 
-let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,xB,oy=null,ns=0,leadF=null,mesgul=false,kapali=false,dnG=false,yT=0,yA=5e3;
+let t,bot,kok,panel,bas,log,yzEl,giris,gBtn,rz,xB,oy=null,ns=0,leadF=null,mesgul=false,kapali=false,dnG=false,yT=0,yA=5e3,pm=0,pg=null;
 
 const altaKay=()=>{log.scrollTop=log.scrollHeight};
 const koy=n=>{log.insertBefore(n,leadF&&leadF.parentNode==log?leadF:null);altaKay()};
@@ -138,7 +140,7 @@ mesgul=gBtn.disabled=true;yaziyor(true);const n=ns;
 const j=await istek('/mesaj',g);if(n!=ns)return; /* bu arada sohbet silindi */
 yaziyor(false);mesgul=gBtn.disabled=false;
 if(hataYanit(j))return;
-if(RE_OT.test(str(j.oturum))){if(j.oturum!=st.oturum)st.son=0;st.oturum=j.oturum}
+if(RE_OT.test(str(j.oturum))){if(j.oturum!=st.oturum)st.son=st.puan=0;st.oturum=j.oturum}
 const cv=Array.isArray(j.cevaplar)?j.cevaplar:[];
 for(const c of cv)if(c&&str(c.metin))ekle({rol:'b',metin:c.metin,butonlar:temizB(c.butonlar)});
 if(typeof j.devir=='boolean'){st.devir=j.devir;devirCiz()}
@@ -200,16 +202,29 @@ if(geri!==false&&!kapali)bas.focus()};
    (sunucudaki konuşma gelen kutusunda kalır); Sohbete dön / Escape / karartmaya tık = vazgeç. Escape ve başlatıcı düğmesi doğrudan kapatır. */
 const shKapat=()=>{if(!oy)return;oy.remove();oy=null;for(const e of panel.children)e.inert=false};
 const geriDon=()=>{shKapat();xB.focus()};
+/* Puan (1–5): yalnız sunucuda konuşma varken. bk: bu sayfanın isteği, pm: sıra (son yanıt geçer),
+   pg: canlı sayfa. ns değiştiyse: dil geçişi = eski kayda yaz. 404 = oturum düşer, blok kalkar. */
+const puanCiz=()=>{let bk=0;const nt=el('p',{class:'pt',role:'status'}),yb=[],
+boya=p=>yb.forEach((b,i)=>{b.classList.toggle('on',i<p);b.setAttribute('aria-pressed',i+1==p)}),
+tik=async p=>{if(bk||p==st.puan)return;bk=1;const n=ns,q=++pm,o=st.oturum,lk=LSK;boya(p);nt.textContent='';
+const j=await istek('/puan',{oturum:o,puan:p});bk=0;
+if(n!=ns){if(j.ok&&lk!=LSK)try{let v=JSON.parse(localStorage.getItem(lk));v.oturum==o&&localStorage.setItem(lk,JSON.stringify({...v,puan:p}))}catch(e){}return}
+if(q!=pm)return;const g=pg;
+if(j.ok){st.puan=p;kaydet();g.b(p);g.nt.textContent=t.pT}
+else if(j._s==404){st.oturum=null;st.puan=0;kaydet();const k=g.e.contains(g.e.getRootNode().activeElement);g.e.remove();k&&oy&&oy.querySelector('.kk').focus()}
+else{g.b(st.puan);g.nt.textContent=j._s==429?t.hiz:t.ag}};
+for(let i=1;i<6;i++)yb.push(el('button',{class:'yd',type:'button',[AL]:t.pY.replace('{n}',i),text:'★',on:{click:()=>tik(i)}}));
+boya(st.puan);const e=el('div',{class:'pn'},[el('p',{id:'smc-pS',text:t.pS}),el('div',{role:'group','aria-labelledby':'smc-pS'},yb),nt]);pg={b:boya,nt,e};return e};
 const sorKapat=()=>{if(!st.mesajlar.length&&!st.oturum)return kapat();if(oy)return;
 for(const e of panel.children)e.inert=true;
 const kk=el('button',{class:'kk',type:'button',text:t.kK,on:{click:()=>kapat()}});
 oy=el('div',{class:'oy',on:{click:e=>{if(e.target==oy)geriDon()},keydown:e=>{if(e.key=='Escape'){e.stopPropagation();geriDon()}else if(e.key=='Tab'){const b=[...oy.querySelectorAll('button')],f=b[0],l=b[b.length-1],a=oy.getRootNode().activeElement;if(e.shiftKey&&a==f){e.preventDefault();l.focus()}else if(!e.shiftKey&&a==l){e.preventDefault();f.focus()}}}}},
-[el('div',{class:'sh',role:'alertdialog','aria-modal':'true','aria-labelledby':'smc-kS',[AD]:'smc-kA'},[el('h2',{id:'smc-kS',text:t.kS}),el('p',{id:'smc-kA',text:t.kA}),kk,
+[el('div',{class:'sh',role:'alertdialog','aria-modal':'true','aria-labelledby':'smc-kS',[AD]:'smc-kA'},[st.oturum&&puanCiz(),el('h2',{id:'smc-kS',text:t.kS}),el('p',{id:'smc-kA',text:t.kA}),kk,
 el('button',{class:'sl',type:'button',text:t.kSil,on:{click:sil}}),el('button',{class:'dn',type:'button',text:t.kD,on:{click:geriDon}})])]);
 panel.appendChild(oy);kk.focus()};
 const karsila=()=>{const k=bot.karsilama||{};if(str(k.metin))ekleCiz({rol:'b',metin:k.metin,butonlar:temizB(k.butonlar)})};
 /* ns: silme dönemi; uçuştaki /mesaj ve /lead yanıtları silinmiş sohbete yazılmaz. */
-const sil=()=>{ns++;clearTimeout(yT);yT=0;Object.assign(st,{oturum:null,mesajlar:[],devir:false,son:0,yS:0,ekipB:false});
+const sil=()=>{ns++;clearTimeout(yT);yT=0;Object.assign(st,{oturum:null,mesajlar:[],devir:false,son:0,yS:0,ekipB:false,puan:0});
 dnG=mesgul=gBtn.disabled=false;leadF=yzEl=null;giris.value='';log.textContent='';karsila();devirCiz();kapat()};
 
 const kur=()=>{
@@ -247,7 +262,7 @@ const k=()=>{if(n!=bs)return;if(mesgul)return setTimeout(k,300);
 const a=od==1||!!(panel&&!panel.hidden);
 if(host){ns++;clearTimeout(yT);yT=0;if(st.acik){st.acik=false;kaydet()}host.remove();host=panel=oy=leadF=yzEl=null;kapali=dnG=false}
 BASE=b;LSK='smc-sohbet:'+key;bot=j.bot;dilA=dil;t=TX[dil];
-Object.assign(st,{oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0,ekipB:false});oku();
+Object.assign(st,{oturum:null,mesajlar:[],acik:false,devir:false,son:0,yS:0,ekipB:false,puan:0});oku();
 kur();if(a)ac(od==1)};
 return D.body?k():D.addEventListener('DOMContentLoaded',k,{once:true})}
 if(j._s==403)console.warn('SMC sohbet: bu alan adı izinli değil');

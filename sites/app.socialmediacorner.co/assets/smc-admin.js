@@ -696,18 +696,31 @@ window.smcAdminBasla=function(api){
         var n=Number(b.bekleyen)||0,c=el('button','ad-sohbet-cip');c.type='button';
         c.setAttribute('data-bot',String(b.bot_id));c.setAttribute('data-odak-anahtar','cip-'+b.bot_id);
         c.appendChild(el('span',null,shBotAd(b)));c.appendChild(el('span','rozet '+(n?'rozet-uyari':'rozet-notr'),String(n)));c.appendChild(el('span','sr',' cevap bekliyor'));
+        var po=shPuanOrt(b);if(po){var py=el('span','ad-sohbet-puan-o','★ '+po);py.setAttribute('aria-hidden','true');c.appendChild(py);c.appendChild(el('span','sr',', ortalama puan '+po+'/5, '+(Number(b.puanlanan)||0)+' puan'))}
         c.addEventListener('click',function(){var s2=$('#ad-sohbet-bot'),id=String(b.bot_id);s2.value=s2.value===id?'':id;$('#ad-sohbet-durum').value='bekleyen';sohbetYukle('ilk')});
         kap.appendChild(c);
       });
     });
     kap.hidden=!bl.length;cipDurum();
   }
-  function shRozetler(k,kap){
+  /* ziyaretçi puanı (0035, widget X ekranı; 1–5): yoksa ya da göç öncesi null → rozet yok */
+  function shPuan(k){var n=Math.round(Number(k&&k.puan));return n>=1&&n<=5?n:0}
+  function shPuanRozet(k,uzun){
+    var n=shPuan(k);if(!n)return null;
+    var r=el('span','rozet rozet-notr ad-sohbet-puan'),y=el('span',null,uzun?'★ ':'★ '+n);y.setAttribute('aria-hidden','true');r.appendChild(y);
+    r.appendChild(uzun?d.createTextNode('Ziyaretçi puanı: '+n+'/5'):el('span','sr',' Puan '+n+'/5'));
+    return r;
+  }
+  /* ortalama puan: worker özet.botlar öğesinde puan_ort + puanlanan (göç öncesi null/0) → çipte; puan yoksa gösterilmez */
+  function shPuanOrt(b){var x=Number(b.puan_ort),n=Number(b.puanlanan)||0;if(b.puan_ort==null||!(x>0)||!n)return '';
+    x=Math.round(x*10)/10;return x.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})}
+  function shRozetler(k,kap,uzun){
     if(k.bekleyen)kap.appendChild(el('span','rozet rozet-uyari','Cevap bekliyor'));
     if(k.devir)kap.appendChild(el('span','rozet rozet-bilgi','Devralındı'));
     if(k.durum==='cozuldu')kap.appendChild(el('span','rozet rozet-notr','Çözüldü'));
     if(k.okunmadi)kap.appendChild(el('span','rozet rozet-bilgi','Okunmadı'));
     if(k.lead)kap.appendChild(el('span','rozet rozet-ok','İletişim bıraktı'));
+    var pr=shPuanRozet(k,uzun);if(pr)kap.appendChild(pr);
   }
   function shListeCiz(){
     var ul=$('#ad-sohbet-liste');
@@ -805,7 +818,7 @@ window.smcAdminBasla=function(api){
     var k=j.konusma||{},ol=$('#ad-sohbet-akis'),dr=$('#ad-sohbet-durumlar');
     $('#ad-sohbet-baslik').textContent=shAd({ad:k.ad,kanal:k.kanal||s.kanal,id:s.id});
     $('#ad-sohbet-meta').textContent=[s.bot_ad,s.bot_site,k.kanal==='ig'?'Instagram':'Web sitesi',k.dil?String(k.dil).toLocaleUpperCase("tr"):'',k.created_at?'Başlangıç '+zaman(k.created_at):''].filter(Boolean).join(' · ');
-    dr.textContent='';shRozetler(k,dr);dr.hidden=!dr.firstChild;
+    dr.textContent='';shRozetler(k,dr,true);dr.hidden=!dr.firstChild;
     $('#ad-sohbet-devir').textContent=k.devir?'Bota geri bırak':'Devral';
     $('#ad-sohbet-coz').textContent=k.durum==='cozuldu'?'Yeniden aç':'Çözüldü işaretle';
     $('#ad-sohbet-devir-not').hidden=!k.devir;

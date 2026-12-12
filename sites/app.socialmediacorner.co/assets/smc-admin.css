@@ -123,6 +123,9 @@
 .ad-sohbet-onizle{color:var(--ink2);font:var(--t-13);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .ad-sohbet-rozetler,.ad-sohbet-durumlar{display:flex;flex-wrap:wrap;gap:var(--s1)}
 .ad-sohbet-durumlar{margin:0}
+/* ziyaretçi puanı (0035): yıldız süs (aria-hidden), metin sr ya da görünür */
+.ad-sohbet-puan,.ad-sohbet-puan-o{font-variant-numeric:tabular-nums}
+.ad-sohbet-puan-o{color:var(--ink3)}
 .ad-sohbet-detay{display:grid;gap:var(--s3);align-content:start;padding:var(--s4);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface)}
 .ad-sohbet-bas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:var(--s3)}
 .ad-sohbet-bas h2{margin:0;font:var(--t-14);font-weight:var(--ck-fw-kalin);overflow-wrap:anywhere}

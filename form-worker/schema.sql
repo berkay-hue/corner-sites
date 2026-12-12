@@ -316,6 +316,8 @@ CREATE TABLE IF NOT EXISTS bot_conversations (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   durum TEXT NOT NULL DEFAULT 'acik' CHECK (durum IN ('acik', 'cozuldu')),        -- 0034: sahip "çözüldü" işaretler
   son_rol TEXT CHECK (son_rol IS NULL OR son_rol IN ('kullanici', 'bot', 'insan')), -- 0034: son (sistem dışı) mesajın rolü
+  puan INTEGER CHECK (puan IS NULL OR puan BETWEEN 1 AND 5),                     -- 0035: ziyaretçinin widget puanı (1–5, üzerine yazılır)
+  puan_at TEXT,                                                                    -- 0035: son puanlama zamanı (updated_at değişmez)
   UNIQUE (bot_id, kanal, dis_id)
 );
 CREATE INDEX IF NOT EXISTS bot_conv_liste ON bot_conversations (bot_id, updated_at DESC);
@@ -386,6 +388,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0032_chatbot_bildirim.sql chatbot e-posta bildirimi: chatbots.bildirim_eposta (yalnız migrations/ altında; uygulanmadan alan gizli, bildirim gitmez)
 --   0033_publish_youtube.sql yayın kuyruğunda YouTube: platform CHECK'ine 'youtube', gövde sınırı 5000 (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0034_chatbot_gelen.sql chatbot Gelen kutusu: bot_messages.rol CHECK'ine 'insan' (tablo yeniden kurulur, veri korunur), bot_conversations.durum + son_rol (tablolar yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
+--   0035_chatbot_puan.sql  site sohbeti puanı: bot_conversations.puan + puan_at (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı; uygulanmadan /bot/w/:key/puan 503 not_ready, puan null)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

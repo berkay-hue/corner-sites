@@ -239,8 +239,8 @@ test("tüm konuşmalar: ozet toplam + bot başına döküm (süzgeçten bağıms
   assert.equal(r.body.ozet.bekleyen, 3, "süzgeç ozet'i değiştirmez");
   assert.equal(r.body.ozet.okunmamis, 6);
   assert.deepEqual(r.body.ozet.botlar, [
-    { bot_id: b1.id, ad: "Test", site: "ornek.com", bekleyen: 1, okunmamis: 2, plan_disi: false },
-    { bot_id: b2.id, ad: "Brand", site: "brandcorner.co", bekleyen: 2, okunmamis: 4, plan_disi: false },
+    { bot_id: b1.id, ad: "Test", site: "ornek.com", bekleyen: 1, okunmamis: 2, plan_disi: false, puan_ort: null, puanlanan: 0 },
+    { bot_id: b2.id, ad: "Brand", site: "brandcorner.co", bekleyen: 2, okunmamis: 4, plan_disi: false, puan_ort: null, puanlanan: 0 },
   ]);
   // konuşması olmayan bot da dökümde (0) — plan düşünce fazla bot plan_disi
   s.db.prepare("UPDATE users SET plan = 'demo' WHERE id = ?").run(s.A);
