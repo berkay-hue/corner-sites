@@ -607,6 +607,7 @@ window.smcAdminBasla=function(api){
     $$('[data-sekme]').forEach(function(x){x.hidden=x.getAttribute('data-sekme')!==a});
     bildir('');
     if(DUYURU[a]&&!ilk)duyurBekle[a]=1;
+    if(a==='sohbet'){sohbetGoster();return}
     if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
     else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
     else{if(!ucusta[a])mesgulPanel(a,false);if(is[a])parcaDevam(a);else parcaBitti(a)}
@@ -639,6 +640,296 @@ window.smcAdminBasla=function(api){
   /* Faz 9 B-3: admin liste filtresi (sekme seçimi) kit INP ölçüm hedefi: ilk seçili olmayan seçeneğin etiketi */
   (function(){var fr=$('input[name="sekme"]:not(:checked)');if(!fr)return;var lb=$('label[for="'+fr.id+'"]');(lb||fr).setAttribute('data-ck-perf','filtre')})();
 
+  /* ---- Site sohbetleri: hesabın tüm sohbet botlarının konuşmaları (GET /gen/bot/konusmalar) + canlı cevap.
+     Cevap/devir/durum mevcut uçlardan (/gen/bot/:id/konusma/:kid/…). Sekme açıkken liste ve açık konuşma 10 sn'de bir,
+     başka sekmedeyken yalnız sekme rozeti 30 sn'de bir yenilenir; sayfa gizliyken istek atılmaz. Arka plan yoklamaları sessiz başarısız olur. */
+  var SOHBET_HATA={kanal_kapali:'Bu botun bu kanalı kapalı ya da planın dışında; cevap gönderilemedi.',ig_pencere:'Instagram 24 saat penceresi kapandı; bu konuşmaya artık buradan yazılamaz.',
+    ig_token:'Instagram bağlantısı geçersiz; sohbet botu sayfasından yeniden bağla.',deneme_bitti:'Deneme süresi bitti; cevap gönderilemedi.',
+    hiz:'Çok hızlı gönderiyorsun. Biraz bekleyip yeniden dene.',not_found:'Konuşma bulunamadı; silinmiş olabilir.',not_ready:'Sohbet tabloları henüz hazır değil.',
+    network:'Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.'};
+  var SISTEM={devir_acildi:'Konuşma ekibe devredildi',devralindi:'Ekip konuşmayı devraldı',devir_kapandi:'Bot yeniden açıldı',lead_alindi:'İletişim bilgisi bırakıldı'};
+  var ROL={kullanici:'Ziyaretçi',bot:'Bot',insan:'Ekip'};
+  var IG_ILETIM={token:'Instagram bağlantısı geçersiz',ig_token:'Instagram bağlantısı geçersiz',pencere:'24 saat penceresi kapalıydı',ig_fazla:'Tek seferde gönderilebilecek mesaj sınırı aşıldı'};
+  /* nes: liste nesli (filtre değişince eski yanıt atılır); dnes: detay nesli; ducus: uçuştaki detay isteğinin nesli */
+  var SH={l:[],devam:null,sayfa:0,sec:null,det:null,nes:0,ucus:0,dnes:0,ducus:0,gon:0,imza:'',dimza:'',taslak:{},botlar:null,rucus:0};
+  function shAnahtar(k){return k.bot_id+'-'+k.id}
+  function shAd(k){return k.ad||((k.kanal==='ig'?'Instagram kullanıcısı':'Ziyaretçi')+' #'+k.id)}
+  function shYol(s){return '/gen/bot/'+encodeURIComponent(s.bot_id)+'/konusma/'+encodeURIComponent(s.id)}
+  function shHataMetin(j){
+    var k=j._s===0?'network':kod(j),m=SOHBET_HATA[k];
+    if(!m&&j._s===400)m=j.neden==='uzun'?'Cevap en çok 1000 karakter olabilir.':j.neden==='bos'?'Önce bir cevap yaz.':'Geçersiz istek.';
+    if(!m&&j._s===404)m=SOHBET_HATA.not_found;
+    if(!m&&j._s===429)m=SOHBET_HATA.hiz;
+    return (m||'İşlem tamamlanamadı. Biraz sonra yeniden dene.')+' (Kod: '+k+')';
+  }
+  /* oturum/yetki hataları ortak akıştan (oturum bitti, e-posta doğrulama, izin yok) */
+  function shYetki(j){if(j._s===401||(j._s===403&&j.error!=='deneme_bitti')){genelHata(j);return true}return false}
+  /* ozetsiz: yoklamanın 3'te 2'si ozet istemez (sunucu ozet sorgusunu atlar; D1 okuma bütçesi) */
+  function shSorgu(ofset,ozetsiz){
+    var q=[],f=$('#ad-sohbet-durum').value,b=$('#ad-sohbet-bot').value,k=$('#ad-sohbet-kanal').value;
+    if(f)q.push('filtre='+encodeURIComponent(f));if(b)q.push('bot='+encodeURIComponent(b));if(k)q.push('kanal='+encodeURIComponent(k));
+    if(ofset)q.push('ofset='+encodeURIComponent(ofset));else if(ozetsiz)q.push('ozet=0');
+    return '/gen/bot/konusmalar'+(q.length?'?'+q.join('&'):'');
+  }
+  function rozetYaz(n){
+    var r=$('#ad-sohbet-rozet');if(!r)return;
+    r.textContent='';
+    if(n>0){r.appendChild(d.createTextNode(n>99?'99+':String(n)));r.appendChild(el('span','sr',' cevap bekliyor'))}
+    r.hidden=!(n>0);
+  }
+  function shBotAd(b){return b.site||b.ad||('Bot #'+b.bot_id)}
+  function cipDurum(){var v=$('#ad-sohbet-bot').value;$$('.ad-sohbet-cip').forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-bot')===v))})}
+  /* ozet yalnız ilk sayfada gelir ve filtreden bağımsızdır: rozet + site seçimi + site çipleri */
+  function shOzet(o){
+    if(!o||typeof o!=='object')return;
+    rozetYaz(Number(o.bekleyen)||0);
+    var bl=Array.isArray(o.botlar)?o.botlar:[],im=JSON.stringify(bl);
+    if(im===SH.botlar)return;SH.botlar=im;
+    var s=$('#ad-sohbet-bot'),v=s.value;
+    while(s.options.length>1)s.remove(1);
+    bl.forEach(function(b){var op=el('option',null,(b.ad||'Bot')+(b.site?' — '+b.site:'')+(b.plan_disi?' (plan dışı)':''));op.value=String(b.bot_id);s.appendChild(op)});
+    s.value=v;if(s.value!==v)s.value='';
+    var kap=$('#ad-sohbet-botlar');
+    koru(kap,function(){
+      kap.textContent='';
+      bl.forEach(function(b){
+        var n=Number(b.bekleyen)||0,c=el('button','ad-sohbet-cip');c.type='button';
+        c.setAttribute('data-bot',String(b.bot_id));c.setAttribute('data-odak-anahtar','cip-'+b.bot_id);
+        c.appendChild(el('span',null,shBotAd(b)));c.appendChild(el('span','rozet '+(n?'rozet-uyari':'rozet-notr'),String(n)));c.appendChild(el('span','sr',' cevap bekliyor'));
+        c.addEventListener('click',function(){var s2=$('#ad-sohbet-bot'),id=String(b.bot_id);s2.value=s2.value===id?'':id;$('#ad-sohbet-durum').value='bekleyen';sohbetYukle('ilk')});
+        kap.appendChild(c);
+      });
+    });
+    kap.hidden=!bl.length;cipDurum();
+  }
+  function shRozetler(k,kap){
+    if(k.bekleyen)kap.appendChild(el('span','rozet rozet-uyari','Cevap bekliyor'));
+    if(k.devir)kap.appendChild(el('span','rozet rozet-bilgi','Devralındı'));
+    if(k.durum==='cozuldu')kap.appendChild(el('span','rozet rozet-notr','Çözüldü'));
+    if(k.okunmadi)kap.appendChild(el('span','rozet rozet-bilgi','Okunmadı'));
+    if(k.lead)kap.appendChild(el('span','rozet rozet-ok','İletişim bıraktı'));
+  }
+  function shListeCiz(){
+    var ul=$('#ad-sohbet-liste');
+    koru(ul,function(){
+      ul.textContent='';
+      if(!SH.l.length){
+        var f=$('#ad-sohbet-durum').value;
+        ul.appendChild(el('li','ad-bos',SH.botlar==='[]'?'Bu hesapta sohbet botu yok. Botlar Sohbet botu sayfasından kurulur.':f==='bekleyen'?'Cevap bekleyen konuşma yok.':f==='cozuldu'?'Çözülmüş konuşma yok.':'Henüz konuşma yok.'));
+        return;
+      }
+      var fr=d.createDocumentFragment(),sa=SH.sec?shAnahtar(SH.sec):null;
+      SH.l.forEach(function(k){
+        var li=el('li'),b=el('button','ad-sohbet-satir'),a=shAnahtar(k),ust=el('span','ad-sohbet-ust');b.type='button';
+        b.setAttribute('data-odak-anahtar','k-'+a);if(a===sa)b.setAttribute('aria-current','true');
+        ust.appendChild(el('span','ad-sohbet-ad',shAd(k)));ust.appendChild(el('span','ad-sohbet-zaman',zaman(k.updated_at)));b.appendChild(ust);
+        b.appendChild(el('span','ad-sohbet-kaynak',[k.bot_ad,k.bot_site,k.kanal==='ig'?'Instagram':'Web'].filter(Boolean).join(' · ')));
+        if(k.son_mesaj)b.appendChild(el('span','ad-sohbet-onizle',(k.son_rol==='insan'?'Ekip: ':k.son_rol==='bot'?'Bot: ':'')+k.son_mesaj));
+        var rz=el('span','ad-sohbet-rozetler');shRozetler(k,rz);if(rz.firstChild)b.appendChild(rz);
+        b.addEventListener('click',function(){sohbetAc(k)});
+        li.appendChild(b);fr.appendChild(li);
+      });
+      ul.appendChild(fr);
+    });
+  }
+  function shImzaCiz(){var im=JSON.stringify([SH.l,SH.devam]);if(im===SH.imza)return;SH.imza=im;shListeCiz();$('#ad-sohbet-daha').hidden=SH.devam==null}
+  function shListeGuncelle(k,s){
+    if(!k||!s)return;
+    SH.l.forEach(function(x){if(x.bot_id===s.bot_id&&x.id===k.id)Object.assign(x,k)});
+    shImzaCiz();
+  }
+  /* mod: ilk (filtre/sekme/yenile: sayfa 1, panel meşgul) | daha (sonraki sayfa) | yokla (arka plan, sessiz; yüklü sayfaların hepsi
+     50'şer ofsetle yeniden çekilir, böylece 2. sayfa ve sonrasındaki durum/rozet değişiklikleri ve silinen konuşmalar da yansır) */
+  function sohbetYukle(mod,dugme,ozetsiz){
+    var ilk=mod==='ilk',daha=mod==='daha',yok=mod==='yokla';
+    if(!ilk&&SH.ucus)return;
+    if(daha&&SH.devam==null)return;
+    var g=ilk?++SH.nes:SH.nes,bitir=dugme?mesgul(dugme,'Yükleniyor…'):null,n=yok?Math.min(Math.max(SH.sayfa,1),21):1,is=[];
+    SH.ucus=1;if(ilk){ucusta.sohbet=1;mesgulPanel('sohbet',true);cipDurum()}
+    for(var i=0;i<n;i++)is.push(istek(shSorgu(daha?SH.devam:i*50,ozetsiz)));
+    Promise.all(is).then(function(js){
+      var j=js[0];
+      if(bitir)bitir();
+      if(g!==SH.nes)return;
+      SH.ucus=0;if(ucusta.sohbet){ucusta.sohbet=0;mesgulPanel('sohbet',false)}
+      if(yok&&js.some(function(x){return x._s!==200}))return;
+      if(j._s!==200){
+        if(mod==='yokla')return;
+        if(shYetki(j))return;
+        if(j._s===404&&$('#ad-sohbet-bot').value){$('#ad-sohbet-bot').value='';cipDurum();bildir('Seçilen site botu bulunamadı; tüm siteler gösteriliyor. (Kod: not_found)','uyari');sohbetYukle('ilk');return}
+        bildir(shHataMetin(j),j._s===503?'uyari':'hata');return;
+      }
+      yuklendi.sohbet=true;
+      /* sayfalar arası kayma (yeni konuşma üste eklenince) aynı satırı iki sayfada getirebilir: ilk görülen kalır */
+      var yeni=[],gor={},son=js[js.length-1],dv=son.devam==null?null:son.devam;
+      js.forEach(function(x){(Array.isArray(x.konusmalar)?x.konusmalar:[]).forEach(function(k){var a=shAnahtar(k);if(!gor[a]){gor[a]=1;yeni.push(k)}})});
+      if(daha){var var_={};SH.l.forEach(function(k){var_[shAnahtar(k)]=1});yeni.forEach(function(k){if(!var_[shAnahtar(k)])SH.l.push(k)});SH.devam=dv;SH.sayfa++}
+      else{SH.l=yeni;SH.devam=dv;SH.sayfa=n}
+      if(j.ozet)shOzet(j.ozet);
+      shImzaCiz();sekmeTaze('sohbet');
+      if(ilk)duyurucu()(ceviri('{n} konuşma gösteriliyor.',{n:SH.l.length}));
+    });
+  }
+  function rozetYokla(){
+    if(SH.rucus)return;SH.rucus=1;
+    istek('/gen/bot/konusmalar?ozet=yalniz').then(function(j){SH.rucus=0;if(j._s===200&&j.ozet)shOzet(j.ozet)});
+  }
+  function iletimHata(h){var x=/^ig_(\d+)$/.exec(h);return 'İletilemedi: '+(x?'Instagram kabul etmedi (kod '+x[1]+')':IG_ILETIM[h]||('kod '+h))}
+  function mesajLi(m){
+    if(m.rol==='sistem')return el('li','ad-msj ad-msj-sistem',(SISTEM[m.metin]||m.metin||'')+' · '+zaman(m.created_at));
+    var li=el('li','ad-msj ad-msj-'+(m.rol==='kullanici'?'kul':m.rol==='insan'?'insan':'bot')),bas=el('p','ad-msj-bas');
+    bas.appendChild(el('span','ad-msj-rol',ROL[m.rol]||m.rol));bas.appendChild(el('span','ad-msj-zaman',zaman(m.created_at)));
+    li.appendChild(bas);li.appendChild(el('p','ad-msj-balon',m.metin||''));
+    if(m.hata)li.appendChild(el('p','ad-msj-hata',iletimHata(String(m.hata))));
+    return li;
+  }
+  function leadCiz(l){
+    var kap=$('#ad-sohbet-lead');kap.textContent='';if(!l)return;
+    var dl=el('dl','ad-sohbet-lead');
+    function sat(b,v,href){if(!v)return;dl.appendChild(el('dt',null,b));var dd=el('dd');if(href){var a=el('a',null,v);a.href=href;dd.appendChild(a)}else dd.textContent=v;dl.appendChild(dd)}
+    sat('Ad',l.ad);sat('E-posta',l.eposta,'mailto:'+l.eposta);sat('Telefon',l.telefon,'tel:'+String(l.telefon||'').replace(/[^\d+]/g,''));sat('Not',l.notu);
+    if(!dl.firstChild)return;
+    kap.appendChild(el('h3','ad-sohbet-lead-bas','Bıraktığı iletişim bilgisi'));kap.appendChild(dl);
+  }
+  /* Instagram'da 24 saat penceresi kapalıysa cevap kutusu kapanır (uyarı kutuya bağlanır) */
+  function cevapDurum(k){
+    var t=$('#ad-sohbet-metin'),b=$('#ad-sohbet-gonder'),kapali=k.kanal==='ig'&&k.ig_pencere===false;
+    $('#ad-sohbet-ig').hidden=!kapali;t.disabled=kapali;
+    if(kapali)b.setAttribute('aria-disabled','true');else if(!SH.gon)b.removeAttribute('aria-disabled');
+    t.setAttribute('aria-describedby',(kapali?'ad-sohbet-ig ':'')+'ad-sohbet-ipucu ad-sohbet-hata');
+    $('#ad-sohbet-ipucu').textContent=(k.kanal==='ig'?'Cevap Instagram mesajı olarak gider.':'Ziyaretçi cevabını sitedeki sohbet penceresinde görür.')+(k.devir?'':' Cevap yazınca bot bu konuşmada susar.');
+  }
+  function detayCiz(){
+    var j=SH.det,s=SH.sec;if(!j||!s)return;
+    var k=j.konusma||{},ol=$('#ad-sohbet-akis'),dr=$('#ad-sohbet-durumlar');
+    $('#ad-sohbet-baslik').textContent=shAd({ad:k.ad,kanal:k.kanal||s.kanal,id:s.id});
+    $('#ad-sohbet-meta').textContent=[s.bot_ad,s.bot_site,k.kanal==='ig'?'Instagram':'Web sitesi',k.dil?String(k.dil).toLocaleUpperCase("tr"):'',k.created_at?'Başlangıç '+zaman(k.created_at):''].filter(Boolean).join(' · ');
+    dr.textContent='';shRozetler(k,dr);dr.hidden=!dr.firstChild;
+    $('#ad-sohbet-devir').textContent=k.devir?'Bota geri bırak':'Devral';
+    $('#ad-sohbet-coz').textContent=k.durum==='cozuldu'?'Yeniden aç':'Çözüldü işaretle';
+    $('#ad-sohbet-devir-not').hidden=!k.devir;
+    /* kaydırma: kullanıcı en alttaysa (24 px) ya da konuşma yeni açıldıysa en alta; yukarıda okuyorsa yerinde kalır */
+    var sa=shAnahtar(s),yeni=ol.getAttribute('data-k')!==sa,alt=ol.scrollHeight-ol.scrollTop-ol.clientHeight<24;
+    ol.textContent='';ol.setAttribute('data-k',sa);
+    var ms=Array.isArray(j.mesajlar)?j.mesajlar:[],fr=d.createDocumentFragment();
+    if(!ms.length)fr.appendChild(el('li','ad-bos','Bu konuşmada henüz mesaj yok.'));
+    ms.forEach(function(m){fr.appendChild(mesajLi(m))});
+    ol.appendChild(fr);
+    if(yeni||alt)ol.scrollTop=ol.scrollHeight;
+    leadCiz(j.lead);cevapDurum(k);
+  }
+  function sohbetDetay(mod){
+    var s=SH.sec;if(!s)return;
+    if(mod==='yokla'&&(SH.gon||SH.ducus===SH.dnes))return;
+    var g=++SH.dnes;SH.ducus=g;
+    istek(shYol(s)).then(function(j){
+      if(SH.ducus===g)SH.ducus=0;
+      if(g!==SH.dnes||SH.sec!==s)return;
+      $('#ad-sohbet-detay').removeAttribute('aria-busy');
+      if(j._s!==200){
+        if(mod==='yokla')return;
+        if(shYetki(j))return;
+        if(j._s===404){bildir(SOHBET_HATA.not_found+' (Kod: not_found)','uyari');listeyeDon();sohbetYukle('yokla');return}
+        bildir(shHataMetin(j),'hata');
+        /* mesajlar hiç yüklenmediyse "yükleniyor" satırı hata + Tekrar dene ile değişir (yoklama başarılı olunca da akış çizilir) */
+        var ol=$('#ad-sohbet-akis');
+        if(mod==='ilk'&&!ol.getAttribute('data-k')){
+          var li=el('li','ad-bos ad-sohbet-yhata'),tb=el('button','btn btn-cizgi','Tekrar dene');tb.type='button';
+          tb.addEventListener('click',function(){ol.textContent='';ol.appendChild(el('li','ad-bos','Mesajlar yükleniyor…'));$('#ad-sohbet-detay').setAttribute('aria-busy','true');odakVer(['#ad-sohbet-baslik']);sohbetDetay('ilk')});
+          ol.textContent='';li.appendChild(el('span',null,shHataMetin(j)));li.appendChild(tb);ol.appendChild(li);
+        }
+        return;
+      }
+      var im=JSON.stringify([j.konusma,j.mesajlar,j.lead]);
+      if(im===SH.dimza)return;SH.dimza=im;
+      SH.det=j;detayCiz();shListeGuncelle(j.konusma,s);
+    });
+  }
+  function sohbetAc(k){
+    var t=$('#ad-sohbet-metin'),dt=$('#ad-sohbet-detay'),ol=$('#ad-sohbet-akis');
+    if(SH.sec)SH.taslak[shAnahtar(SH.sec)]=t.value;
+    SH.sec={bot_id:k.bot_id,id:k.id,bot_ad:k.bot_ad||'',bot_site:k.bot_site||'',kanal:k.kanal};SH.det={konusma:k,mesajlar:[],lead:null};SH.dimza='';
+    t.value=SH.taslak[shAnahtar(SH.sec)]||'';t.removeAttribute('aria-invalid');$('#ad-sohbet-hata').textContent='';
+    $('#ad-sohbet-govde').setAttribute('data-acik','');dt.hidden=false;dt.setAttribute('aria-busy','true');
+    detayCiz();ol.textContent='';ol.removeAttribute('data-k');ol.appendChild(el('li','ad-bos','Mesajlar yükleniyor…'));leadCiz(null);
+    $$('.ad-sohbet-satir').forEach(function(b){if(b.getAttribute('data-odak-anahtar')==='k-'+shAnahtar(SH.sec))b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+    odakVer(['#ad-sohbet-baslik']);
+    sohbetDetay('ilk');
+  }
+  function listeyeDon(){
+    var s=SH.sec;if(s)SH.taslak[shAnahtar(s)]=$('#ad-sohbet-metin').value;
+    SH.sec=null;SH.det=null;SH.dimza='';SH.dnes++;
+    var dt=$('#ad-sohbet-detay');dt.hidden=true;dt.removeAttribute('aria-busy');$('#ad-sohbet-govde').removeAttribute('data-acik');
+    shListeCiz();
+    odakVer([s?$('[data-odak-anahtar="k-'+CSS.escape(shAnahtar(s))+'"]'):null,'#ad-sohbet-durum']);
+  }
+  function shGonder(){
+    var s=SH.sec,b=$('#ad-sohbet-gonder'),t=$('#ad-sohbet-metin'),h=$('#ad-sohbet-hata');
+    if(!s||bosMu(b)||t.disabled)return;
+    var m=t.value.trim();
+    if(!m||m.length>1000){h.textContent=m?'Cevap en çok 1000 karakter olabilir.':'Önce bir cevap yaz.';t.setAttribute('aria-invalid','true');t.focus();return}
+    h.textContent='';t.removeAttribute('aria-invalid');
+    var bitir=mesgul(b,'Gönderiliyor…');SH.gon=1;SH.dnes++;
+    istek(shYol(s)+'/cevap','POST',{metin:m}).then(function(j){
+      bitir();SH.gon=0;
+      var ok=j._s>=200&&j._s<300,ta=shAnahtar(s);
+      /* başka konuşmaya geçilmişse: düğme o konuşmanın durumuna döner (IG penceresi kapalıysa kapalı kalır); gönderilen metin taslakta kaldıysa silinir */
+      if(SH.det&&SH.det.konusma)cevapDurum(SH.det.konusma);
+      if(ok&&SH.taslak[ta]!=null&&String(SH.taslak[ta]).trim()===m)delete SH.taslak[ta];
+      if(SH.sec!==s){if(ok)sohbetYukle('yokla');else if(!shYetki(j))bildir(shHataMetin(j),'hata');return}
+      if(!ok){
+        if(shYetki(j))return;
+        h.textContent=shHataMetin(j);if(j._s===400)t.setAttribute('aria-invalid','true');
+        if(j.error==='ig_pencere'&&SH.det&&SH.det.konusma){SH.det.konusma.ig_pencere=false;cevapDurum(SH.det.konusma)}
+        else t.focus();
+        return;
+      }
+      if(t.value.trim()===m)t.value='';delete SH.taslak[shAnahtar(s)];
+      if(SH.det){if(j.mesaj)SH.det.mesajlar=(SH.det.mesajlar||[]).concat([j.mesaj]);if(j.konusma)SH.det.konusma=Object.assign({},SH.det.konusma,j.konusma);SH.dimza='';detayCiz();var ol=$('#ad-sohbet-akis');ol.scrollTop=ol.scrollHeight}
+      if(j.konusma)shListeGuncelle(j.konusma,s);
+      duyurucu()('Cevap gönderildi.');
+      sohbetDetay('yokla');sohbetYukle('yokla');
+    });
+  }
+  function shIslem(b,uc,govde,mesaj){
+    var s=SH.sec;if(!s||bosMu(b))return;
+    var bitir=mesgul(b,'Kaydediliyor…');SH.gon=1;SH.dnes++;
+    istek(shYol(s)+'/'+uc,'POST',govde).then(function(j){
+      bitir();SH.gon=0;
+      if(j._s<200||j._s>=300){if(!shYetki(j))bildir(shHataMetin(j),'hata');return}
+      if(SH.sec===s&&SH.det&&j.konusma){SH.det.konusma=Object.assign({},SH.det.konusma,j.konusma);SH.dimza='';detayCiz()}
+      if(j.konusma)shListeGuncelle(j.konusma,s);
+      duyurucu()(mesaj);
+      if(SH.sec===s)sohbetDetay('yokla');sohbetYukle('yokla');
+    });
+  }
+  function sohbetGoster(){
+    if(!yuklendi.sohbet){if(!SH.ucus)sohbetYukle('ilk');return}
+    if(!ucusta.sohbet)mesgulPanel('sohbet',false);
+    sohbetYukle('yokla');if(SH.sec)sohbetDetay('yokla');
+  }
+  ['#ad-sohbet-durum','#ad-sohbet-bot','#ad-sohbet-kanal'].forEach(function(q){var s=$(q);if(s)s.addEventListener('change',function(){sohbetYukle('ilk')})});
+  (function(){
+    if(!$('#ad-sohbet-liste'))return;
+    $('#ad-sohbet-yenile').addEventListener('click',function(){var b=this;if(bosMu(b))return;sohbetYukle('ilk',b);if(SH.sec)sohbetDetay('yokla')});
+    $('#ad-sohbet-daha').addEventListener('click',function(){var b=this;if(bosMu(b))return;sohbetYukle('daha',b)});
+    $('#ad-sohbet-don').addEventListener('click',listeyeDon);
+    $('#ad-sohbet-devir').addEventListener('click',function(){var k=SH.det&&SH.det.konusma;if(!k)return;shIslem(this,'devir',{devir:!k.devir},k.devir?'Bot bu konuşmada yeniden cevap veriyor.':'Konuşmayı devraldın; bot artık cevap vermez.')});
+    $('#ad-sohbet-coz').addEventListener('click',function(){var k=SH.det&&SH.det.konusma;if(!k)return;var coz=k.durum!=='cozuldu';shIslem(this,'durum',{durum:coz?'cozuldu':'acik'},coz?'Konuşma çözüldü olarak işaretlendi.':'Konuşma yeniden açıldı.')});
+    $('#ad-sohbet-form').addEventListener('submit',function(e){e.preventDefault();shGonder()});
+    var t=$('#ad-sohbet-metin');
+    t.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing){e.preventDefault();shGonder()}});
+    t.addEventListener('input',function(){if(t.hasAttribute('aria-invalid')){t.removeAttribute('aria-invalid');$('#ad-sohbet-hata').textContent=''}});
+    var tik=0;
+    function yokla(){
+      if(d.hidden)return;
+      if(hedefSekme==='sohbet'&&yuklendi.sohbet){sohbetYukle('yokla',null,++tik%3!==0);if(SH.sec)sohbetDetay('yokla');return}
+      if(++tik%3===0)rozetYokla();
+    }
+    setInterval(yokla,10000);
+    d.addEventListener('visibilitychange',function(){if(d.hidden)return;if(hedefSekme==='sohbet'&&yuklendi.sohbet)yokla();else rozetYokla()});
+  })();
+
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */
   function ozetYukle(ilk){
     if(ucusta.ozet)return;ucusta.ozet=1;mesgulPanel('ozet',true);
@@ -654,5 +945,6 @@ window.smcAdminBasla=function(api){
     });
   }
   ozetYukle(true);
+  rozetYokla();
 };
 })();

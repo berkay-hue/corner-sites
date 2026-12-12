@@ -318,6 +318,8 @@ export async function chatbot(req, url, env, origin, ctx, io = {}) {
     const h = await botHesap(req, env, origin, { ...io, now });
     if (h.res) return h.res;
     if (!parca.length) return await (m === "GET" ? botListe(env, origin, h, now) : botOlustur(req, env, origin, h, now));
+    // "konusmalar" bir bot id'si değil: BOT_ID_RE'den önce (yalnız GET; POST /gen/bot/konusmalar → 404)
+    if (parca[0] === "konusmalar") return parca.length === 1 && m === "GET" ? await botTumKonusmalar(env, origin, h, url, now) : botFail(origin, 404, "not_found");
     if (!BOT_ID_RE.test(parca[0])) return botFail(origin, 404, "not_found");
     return await botAlt(req, env, origin, h, Number(parca[0]), parca.slice(1), url, now, io);
   } catch (e) {
@@ -764,7 +766,13 @@ async function botTest(req, env, origin, h, id, now, io = {}) {
 
 // ---------- konuşmalar ----------
 // c.* : 0034 (durum, son_rol) uygulanmadan önce de çalışır; eksik sütun konusmaOzet'te varsayılana düşer.
-const KONUSMA_SEC = `SELECT c.*, EXISTS (SELECT 1 FROM bot_leads l WHERE l.konusma_id = c.id) AS lead FROM bot_conversations c`;
+// lead: konuşmaya bağlı bot_leads kaydı var mı. bot_leads.konusma_id'de indeks yok: bot_id eşitliği (lead her zaman konuşmanın botuyla
+// yazılır) bot_leads_bot indeksini kullandırır, tablo taraması olmaz. Listelerde EXISTS iç sorgu sıralanıp LIMIT'lendikten SONRA
+// yalnız dönen ≤51 satırda çalışır (düz sorguda SQLite sıralamadan önce eşleşen HER konuşma için hesaplar; yönetim sekmesi 10 sn'de yoklar).
+const LEAD_VAR = x => `EXISTS (SELECT 1 FROM bot_leads l WHERE l.bot_id = ${x}.bot_id AND l.konusma_id = ${x}.id) AS lead`;
+const KONUSMA_SEC = `SELECT c.*, ${LEAD_VAR("c")} FROM bot_conversations c`;
+const konusmaListeSql = (ic, w) => `SELECT x.*, ${LEAD_VAR("x")} FROM (${ic} WHERE ${w.join(" AND ")}
+  ORDER BY c.updated_at DESC, c.id DESC LIMIT 51 OFFSET ?) x ORDER BY x.updated_at DESC, x.id DESC`;
 // "Cevap bekleyen" (0034): açık konuşmada son söz ziyaretçideyse ya da devir açıkken ekip henüz yazmadıysa.
 const BEKLEYEN_SQL = "c.durum = 'acik' AND (c.son_rol = 'kullanici' OR (c.devir = 1 AND (c.son_rol IS NULL OR c.son_rol != 'insan')))";
 // SQLite datetime('now') "YYYY-MM-DD HH:MM:SS" (UTC) → ms; okunamazsa null
@@ -802,27 +810,74 @@ export const leadCikti = r => ({
 
 // filtre: devir | okunmadi (panel "okunmamis" da gönderir: eş anlamlı) | bekleyen | cozuldu (0034). bekleyen=1 diğer filtrelerle
 // birleşir (ör. kanal=web&bekleyen=1). 0034 öncesi bekleyen/cozuldu → no such column → 503 not_ready.
-async function botKonusmalar(env, origin, h, id, url, now = Date.now()) {
-  const kanal = secim(url, "kanal", ["web", "ig"]); if (kanal.hata) return gecersiz(origin, "kanal");
-  const filtre = secim(url, "filtre", ["devir", "okunmadi", "okunmamis", "bekleyen", "cozuldu"]); if (filtre.hata) return gecersiz(origin, "filtre");
-  const bek = secim(url, "bekleyen", ["1", "0"]); if (bek.hata) return gecersiz(origin, "bekleyen");
-  const ofset = botOfset(url); if (ofset === null) return gecersiz(origin, "ofset");
-  if (!(await botSahip(env, h, id))) return bulunamadi(origin);
-  const w = ["c.bot_id = ?"], a = [id];
+// Tek bot (/:id/konusmalar) ve tüm botlar (/konusmalar) aynı süzgeci kullanır: { res } (400) ya da { w, a, ofset }.
+function konusmaSuzgec(url, origin) {
+  const kanal = secim(url, "kanal", ["web", "ig"]); if (kanal.hata) return { res: gecersiz(origin, "kanal") };
+  const filtre = secim(url, "filtre", ["devir", "okunmadi", "okunmamis", "bekleyen", "cozuldu"]); if (filtre.hata) return { res: gecersiz(origin, "filtre") };
+  const bek = secim(url, "bekleyen", ["1", "0"]); if (bek.hata) return { res: gecersiz(origin, "bekleyen") };
+  const ofset = botOfset(url); if (ofset === null) return { res: gecersiz(origin, "ofset") };
+  const w = [], a = [];
   if (kanal.v) { w.push("c.kanal = ?"); a.push(kanal.v); }
   if (filtre.v === "devir") w.push("c.devir = 1");
   if (filtre.v === "okunmadi" || filtre.v === "okunmamis") w.push("c.okunmadi > 0");
   if (filtre.v === "bekleyen" || bek.v === "1") w.push(`(${BEKLEYEN_SQL})`);
   if (filtre.v === "cozuldu") w.push("c.durum = 'cozuldu'");
+  return { w, a, ofset };
+}
+const sayfaDevam = (n, ofset) => n > 50 && ofset + 50 <= OFSET_MAX ? ofset + 50 : null;
+
+async function botKonusmalar(env, origin, h, id, url, now = Date.now()) {
+  const sz = konusmaSuzgec(url, origin); if (sz.res) return sz.res;
+  if (!(await botSahip(env, h, id))) return bulunamadi(origin);
+  const { ofset } = sz, w = ["c.bot_id = ?", ...sz.w], a = [id, ...sz.a];
   // ilk sayfada bot geneli "Cevap bekleyen" sayısı da döner (panel rozeti listeden tahmin yerine bunu kullanır; tek indeksli COUNT).
   // 0034 öncesi bu sorgu düşer → ozet yok, liste yine çalışır.
   const [{ results = [] }, bekleyen] = await Promise.all([
-    env.DB.prepare(`${KONUSMA_SEC} WHERE ${w.join(" AND ")} ORDER BY c.updated_at DESC, c.id DESC LIMIT 51 OFFSET ?`).bind(...a, ofset).all(),
+    env.DB.prepare(konusmaListeSql("SELECT c.* FROM bot_conversations c", w)).bind(...a, ofset).all(),
     ofset === 0 ? env.DB.prepare(`SELECT COUNT(*) AS n FROM bot_conversations c WHERE c.bot_id = ? AND (${BEKLEYEN_SQL})`).bind(id).first()
       .then(r => Number(r?.n) || 0, e => { if (notReadyErr(e)) return null; throw e; }) : null,
   ]);
-  const devam = results.length > 50 && ofset + 50 <= OFSET_MAX ? ofset + 50 : null;
-  return botOk(origin, { konusmalar: results.slice(0, 50).map(r => konusmaOzet(r, now)), devam, ...(bekleyen === null ? {} : { ozet: { bekleyen } }) });
+  return botOk(origin, { konusmalar: results.slice(0, 50).map(r => konusmaOzet(r, now)), devam: sayfaDevam(results.length, ofset), ...(bekleyen === null ? {} : { ozet: { bekleyen } }) });
+}
+
+// GET /gen/bot/konusmalar — kullanıcının TÜM botlarındaki konuşmalar tek listede ("Tüm konuşmalar" + yönetim "Site sohbetleri").
+// Sahiplik JOIN'de (b.user_id): başka kullanıcının botu hiç dönmez; ?bot=<id> sahip değilse 404. Süzgeç/sayfalama tek bot ucuyla aynı.
+// Plan/deneme kapısı tek bot listesindeki gibi yok (okuma serbest); cevap ucu kendi kapısını (deneme_bitti, kanal_kapali) uygular.
+// ozet yalnız ilk sayfada: toplam bekleyen/okunmamış + bot başına döküm (süzgeçten bağımsız). 0034 öncesi ozet yok.
+// ?ozet=0: ozet hesaplanmaz (sık yoklama her turda saymasın); ?ozet=yalniz: liste sorgusu çalışmaz, yalnız ozet (sekme rozeti).
+const TUM_IC = "SELECT c.*, b.ad AS bot_ad, b.web_alanlar AS bot_alanlar FROM bot_conversations c JOIN chatbots b ON b.id = c.bot_id";
+const botSite = s => { const a = botJsonAl(s || "[]", []); return Array.isArray(a) && typeof a[0] === "string" ? a[0] : null; };
+async function botTumKonusmalar(env, origin, h, url, now = Date.now()) {
+  const bs = url.searchParams.get("bot");
+  if (bs !== null && bs !== "" && !BOT_ID_RE.test(bs)) return gecersiz(origin, "bot");
+  const sz = konusmaSuzgec(url, origin); if (sz.res) return sz.res;
+  const oz = secim(url, "ozet", ["0", "1", "yalniz"]); if (oz.hata) return gecersiz(origin, "ozet");
+  if (oz.v === "yalniz") { const ozet = await tumOzet(env, h); return botOk(origin, { konusmalar: [], devam: null, ...(ozet ? { ozet } : {}) }); }
+  const bot = bs ? Number(bs) : null;
+  if (bot !== null && !(await botSahip(env, h, bot))) return bulunamadi(origin);
+  const { ofset } = sz, w = ["b.user_id = ?", ...sz.w], a = [h.user.id, ...sz.a];
+  if (bot !== null) { w.push("c.bot_id = ?"); a.push(bot); }
+  const [{ results = [] }, ozet] = await Promise.all([
+    env.DB.prepare(konusmaListeSql(TUM_IC, w)).bind(...a, ofset).all(),
+    ofset === 0 && oz.v !== "0" ? tumOzet(env, h) : null,
+  ]);
+  const konusmalar = results.slice(0, 50).map(r => ({ ...konusmaOzet(r, now), bot_id: Number(r.bot_id), bot_ad: r.bot_ad || "", bot_site: botSite(r.bot_alanlar) }));
+  return botOk(origin, { konusmalar, devam: sayfaDevam(results.length, ofset), ...(ozet ? { ozet } : {}) });
+}
+async function tumOzet(env, h) {
+  const [{ results: botlar = [] }, say] = await Promise.all([
+    env.DB.prepare("SELECT id, ad, web_alanlar FROM chatbots WHERE user_id = ? ORDER BY id").bind(h.user.id).all(),
+    env.DB.prepare(`SELECT c.bot_id, SUM(c.okunmadi) AS ok, SUM(CASE WHEN ${BEKLEYEN_SQL} THEN 1 ELSE 0 END) AS bk FROM bot_conversations c
+      WHERE c.bot_id IN (SELECT id FROM chatbots WHERE user_id = ?) GROUP BY c.bot_id`).bind(h.user.id).all()
+      .then(r => r.results || [], e => { if (notReadyErr(e)) return null; throw e; }),
+  ]);
+  if (!say) return null;
+  const m = new Map(say.map(r => [Number(r.bot_id), r]));
+  const dokum = botlar.map((b, i) => {
+    const r = m.get(Number(b.id));
+    return { bot_id: Number(b.id), ad: b.ad || "", site: botSite(b.web_alanlar), bekleyen: Number(r?.bk) || 0, okunmamis: Number(r?.ok) || 0, plan_disi: i >= h.limits.bot };
+  });
+  return { bekleyen: dokum.reduce((t, x) => t + x.bekleyen, 0), okunmamis: dokum.reduce((t, x) => t + x.okunmamis, 0), botlar: dokum };
 }
 
 async function botKonusma(env, origin, h, id, kid, now = Date.now()) {
