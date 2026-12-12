@@ -609,6 +609,22 @@ test("son_rol: bot cevaplayamadıysa (geri) 'kullanici' kalır ve bekleyende gö
   assert.deepEqual((await s.liste(id, "?filtre=bekleyen")).body.konusmalar.map(x => x.id), [a.kid]);
 });
 
+test("liste son_ziyaretci: ziyaretçinin son mesajı (bot 'geri' cevabı değil); Tüm konuşmalar ucunda da; ziyaretçi yazmadıysa null", async () => {
+  const s = setup();
+  const { id, key } = await botKur(s);
+  const a = await ziyaretci(s, key, "zxqv plmok bilinmeyen soru");
+  const k = (await s.liste(id)).body.konusmalar.find(x => x.id === a.kid);
+  assert.equal(k.son_rol, "kullanici");
+  assert.equal(k.son_ziyaretci, "zxqv plmok bilinmeyen soru");
+  assert.notEqual(k.son_mesaj, k.son_ziyaretci, "son_mesaj botun geri cevabı");
+  await s.w(key, "mesaj", { body: { metin: "kargom nerede", oturum: a.oturum } });
+  assert.equal((await s.liste(id)).body.konusmalar.find(x => x.id === a.kid).son_ziyaretci, "kargom nerede");
+  const t = (await s.call("GET", "/gen/bot/konusmalar")).body.konusmalar.find(x => x.id === a.kid);
+  assert.equal(t.son_ziyaretci, "kargom nerede");
+  s.db.prepare("DELETE FROM bot_messages WHERE konusma_id = ? AND rol = 'kullanici'").run(a.kid);
+  assert.equal((await s.liste(id)).body.konusmalar.find(x => x.id === a.kid).son_ziyaretci, null);
+});
+
 test("lead: konuşma yeniden açılır; devir yoksa son_rol bot, ekip devraldıysa kullanici (ekipten cevap bekler)", async () => {
   const s = setup();
   const { id, key } = await botKur(s);

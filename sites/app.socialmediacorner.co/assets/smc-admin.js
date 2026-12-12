@@ -724,7 +724,8 @@ window.smcAdminBasla=function(api){
         b.setAttribute('data-odak-anahtar','k-'+a);if(a===sa)b.setAttribute('aria-current','true');
         ust.appendChild(el('span','ad-sohbet-ad',shAd(k)));ust.appendChild(el('span','ad-sohbet-zaman',zaman(k.updated_at)));b.appendChild(ust);
         b.appendChild(el('span','ad-sohbet-kaynak',[k.bot_ad,k.bot_site,k.kanal==='ig'?'Instagram':'Web'].filter(Boolean).join(' · ')));
-        if(k.son_mesaj)b.appendChild(el('span','ad-sohbet-onizle',(k.son_rol==='insan'?'Ekip: ':k.son_rol==='bot'?'Bot: ':'')+k.son_mesaj));
+        var onz=k.son_rol==='kullanici'&&k.son_ziyaretci?k.son_ziyaretci:k.son_mesaj?(k.son_rol==='insan'?'Ekip: ':k.son_rol==='bot'||k.son_ziyaretci?'Bot: ':'')+k.son_mesaj:'';
+        if(onz)b.appendChild(el('span','ad-sohbet-onizle',onz));
         var rz=el('span','ad-sohbet-rozetler');shRozetler(k,rz);if(rz.firstChild)b.appendChild(rz);
         b.addEventListener('click',function(){sohbetAc(k)});
         li.appendChild(b);fr.appendChild(li);

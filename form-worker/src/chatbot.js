@@ -7,7 +7,7 @@ import { genDay, sesResetAt, reserve, keyOf, ipPrefix, DECR } from "./generate.j
 import { llmJson, LlmError } from "./llm.js";
 import { BOT_HIZ, botEslestir, botDil, metinAl, eylemButonlari, menuArtiEylem, temiz } from "./chatbot-kural.js";
 import { BOT_BODY_MAX, SABLON, botLimits, botDizin, botDogrula } from "./chatbot-kural.js";
-import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul } from "./chatbot-kural.js";
+import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul, botInsanIstek } from "./chatbot-kural.js";
 import { igOnizleme } from "./oauth.js";
 import { smtpFrom, smtpReady, smtpSend } from "./smtp.js";
 import { botIgWebhook, botKanalIg, igInsanGonder, igInsanToken, IG_PENCERE_MS } from "./chatbot-ig.js"; // §8 (döngüsel import: yalnız fonksiyon gövdelerinde kullanılır)
@@ -474,7 +474,8 @@ function butonEtiket(hedef, menu, niyetler, eylem) {
 
 // c = {env, user, limits, now, test?, gecmis?, io?, kotaAyir?}; bot = chatbots satırı (taslak bindirilmiş olabilir);
 // konusma = bot_conversations satırı | null (test). girdi = {metin?|buton?, dis_mid?}.
-// Dönüş (dış): Sonuc = {cevaplar, devir, lead_iste, eslesme, dil}; iç alanlar: eslesmedi, ai_hata, sistem[], devirAc, bekleyen,
+// Dönüş (dış): Sonuc = {cevaplar, devir, lead_iste, lead_mod, eslesme, dil}; lead_mod yalnız web "insan"da "ekip" (widget e-posta +
+// isteğe bağlı ad/mesaj formu açar), aksi null (dış yanıtlara yalnız doluyken eklenir). İç alanlar: eslesmedi, ai_hata, sistem[], devirAc, bekleyen,
 // lead, mesajIdler (kayıt yapıldıysa {kullanici, bot[]}). Test değilse ve konusma varsa adım 6 kaydını da yapar.
 export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = false } = {}) {
   c = { ...c, test: !!(c.test || test), kanal };
@@ -485,7 +486,7 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
   const menu = jsonDizi(bot.menu), niyetler = jsonDizi(bot.niyetler).filter(n => n && n.aktif !== false);
   const eylem = eylemButonlari(bot.bulunamazsa || "ikisi", dil);
   const mod = bot.mod || "hazir";
-  const s = { cevaplar: [], devir: false, lead_iste: false, eslesme: null, dil, sistem: [], devirAc: false };
+  const s = { cevaplar: [], devir: false, lead_iste: false, lead_mod: null, eslesme: null, dil, sistem: [], devirAc: false };
   const bitir = async (cevap, ek = {}) => {
     Object.assign(s, ek);
     if (cevap) s.cevaplar.push(cevap);
@@ -501,18 +502,41 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
   const hazir = (n, puan) => bitir({ metin: n.cevap || "", butonlar: Array.isArray(n.butonlar) ? n.butonlar : [], kaynak: "hazir" },
     { eslesme: { k: n.k, ad: n.ad || n.k, puan } });
 
-  // 1. devirde bot susar
-  if (konusma && Number(konusma.devir) === 1) return bitir(null, { devir: true });
+  const devirde = !!konusma && Number(konusma.devir) === 1;
+  // "insan" (buton ya da yazıyla istek): devir açılır + sistem mesajı. Web: lead_iste + lead_mod "ekip" → widget e-posta formunu
+  // açar (/lead). IG'de form yok: metin e-posta ister ve konuşma "lead" beklemesine geçer (adım 2, devir açıkken de çalışır).
+  const insanAc = () => {
+    s.sistem.push("devir_acildi");
+    if (kanal === "ig")
+      return bitir({ metin: bot.devir_mesaji || metinAl(dil, "devir_ig"), butonlar: [], kaynak: "devir" }, { devir: true, devirAc: true, bekleyen: "lead" });
+    return bitir({ metin: bot.devir_mesaji || metinAl(dil, "devir"), butonlar: [], kaynak: "devir" },
+      { devir: true, devirAc: true, lead_iste: true, lead_mod: "ekip" });
+  };
+  const leadAc = () => kanal === "ig"
+    ? bitir({ metin: metinAl(dil, "lead_istek_ig"), butonlar: [], kaynak: "lead" }, { bekleyen: "lead" })
+    : bitir({ metin: metinAl(dil, "lead_istek"), butonlar: [], kaynak: "lead" }, { lead_iste: true });
 
-  // 2. IG lead beklemesi
+  // 2. IG lead beklemesi. Devirden (adım 1) ÖNCE: IG devri e-posta ister; adres gelince lead kaydedilir + teşekkür,
+  // gelmezse bekleme düşer ve devirde bot susar. Devirdeyken yalnız e-postalı mesaj lead olur: insan sohbetinin ortasında
+  // sipariş/kargo numarası (7+ rakam) telefon sanılıp otomatik teşekkür gönderilmez.
   if (kanal === "ig" && konusma?.bekleyen === "lead" && metin) {
     s.bekleyen = null;
     const l = botLeadBul(metin);
-    if (l) {
+    if (l && (!devirde || l.eposta)) {
       s.lead = { ...l, ad: l.ad || konusma.ad || "" };
       s.sistem.push("lead_alindi");
-      return bitir({ metin: metinAl(dil, "lead_tesekkur"), butonlar: [], kaynak: "lead" });
+      const ekip = devirde && l.eposta;
+      return bitir({ metin: ekip ? metinAl(dil, "lead_tesekkur_ekip").replace("{eposta}", () => l.eposta) : metinAl(dil, "lead_tesekkur"),
+        butonlar: [], kaynak: "lead" }, devirde ? { devir: true } : {});
     }
+  }
+
+  // 1. devirde bot susar. Web'de "insan"/"lead" butonu (ziyaretçi formu Vazgeç/Escape/yeniden yüklemeyle kapattıysa) yalnız
+  // e-posta formunu yeniden açar: cevap metni yok, devir yeniden açılmaz, sistem mesajı/devir e-postası yok.
+  if (devirde) {
+    const b = girdi.buton ? String(girdi.buton) : "";
+    if (kanal !== "ig" && (b === "insan" || b === "lead")) return bitir(null, { devir: true, lead_iste: true, lead_mod: "ekip" });
+    return bitir(null, { devir: true });
   }
 
   // 3. butonlar
@@ -527,23 +551,29 @@ export async function cevapla(c, bot, konusma, girdi, { kanal = "web", test = fa
       if (!(await botAyir(env, c, "bh"))) return geri("kota");
       return bitir({ metin: bot.karsilama || metinAl(dil, "karsilama"), butonlar: menu, kaynak: "menu" });
     }
-    if (b === "lead") {
-      if (kanal === "ig") return bitir({ metin: metinAl(dil, "lead_istek_ig"), butonlar: [], kaynak: "lead" }, { bekleyen: "lead" });
-      return bitir({ metin: metinAl(dil, "lead_istek"), butonlar: [], kaynak: "lead" }, { lead_iste: true });
-    }
-    if (b === "insan") {
-      s.sistem.push("devir_acildi");
-      return bitir({ metin: bot.devir_mesaji || metinAl(dil, "devir"), butonlar: [], kaynak: "devir" }, { devir: true, devirAc: true });
-    }
+    if (b === "lead") return leadAc();
+    if (b === "insan") return insanAc();
     return geri("geri");
   }
   if (!metin) return geri("geri");
 
-  // 4. hazır eşleşme
+  // 3b. yazıyla insan isteği ("bir insanla görüşmek istiyorum", "canlı destek", "talk to a human"…): butonla aynı akış, kota harcamaz.
+  // Yalnız hazır eşleşme (BOT_ESIK üstü) YOKSA: bir niyet eşleşirse o niyet kazanır ("uzmanla görüşme ücreti" fiyat niyetine,
+  // "ekiple görüşmek istiyorum" sitenin "ekip" niyetine gider). Bot insanı sunuyorsa (bulunamazsa devir/ikisi ya da menü/niyet
+  // butonlarında hedef "insan") devir; yalnız lead sunuyorsa lead formu; ikisi de yoksa (bulunamazsa "yok") olağan akış.
   const eslestir = () => { const e = botEslestir(jsonDizi(bot.dizin), metin); const n = e && niyetler.find(x => x.k === e.k); return n ? { n, puan: e.puan } : null; };
+  const hazirE = mod === "hazir" || mod === "karma" ? eslestir() : null;
+  if (!hazirE && botInsanIstek(metin)) {
+    const bul = bot.bulunamazsa || "ikisi";
+    const hedefVar = h => menu.some(x => x?.hedef === h) || niyetler.some(n => Array.isArray(n.butonlar) && n.butonlar.some(x => x?.hedef === h));
+    if (bul === "devir" || bul === "ikisi" || hedefVar("insan")) return insanAc();
+    if (bul === "lead" || hedefVar("lead")) return leadAc();
+  }
+
+  // 4. hazır eşleşme (3b'de hesaplandı)
   let bhDolu = false;
   if (mod === "hazir" || mod === "karma") {
-    const e = eslestir();
+    const e = hazirE;
     if (e) {
       if (await botAyir(env, c, "bh")) return hazir(e.n, e.puan);
       if (mod !== "karma") return geri("kota");
@@ -611,7 +641,7 @@ async function botKaydet(env, bot, konusma, girdi, s, { kanal, menu, niyetler, e
   if ("son_rol" in konusma) {
     const son = s.cevaplar[s.cevaplar.length - 1];
     set.push("son_rol = ?", "durum = 'acik'");
-    deger.push(son && son.kaynak !== "geri" && son.kaynak !== "kota" ? "bot" : "kullanici");
+    deger.push(son && son.kaynak !== "geri" && son.kaynak !== "kota" && !(s.lead && Number(konusma.devir) === 1) ? "bot" : "kullanici");
   }
   q.push(db.prepare(`UPDATE bot_conversations SET ${set.join(", ")} WHERE id = ?`).bind(...deger, kid));
   const res = await db.batch(q);
@@ -760,8 +790,8 @@ async function botTest(req, env, origin, h, id, now, io = {}) {
   await reserve(env.DB, botAy(now), [{ name: "test", kind: "bt", key: k.t, inc: 1, max: 1000000000 }]);
   const kota = await botKota(env, h.user, h.limits, now);
   // Sonuc (§7.4) + kota; ai_hata yalnız bu uçta. İç alanlar (sistem, devirAc, bekleyen, lead, eslesmedi…) dışarı çıkmaz.
-  return botOk(origin, { cevaplar: s.cevaplar, devir: s.devir, lead_iste: s.lead_iste, eslesme: s.eslesme, dil: s.dil, kota,
-    ...(s.ai_hata ? { ai_hata: s.ai_hata } : {}) });
+  return botOk(origin, { cevaplar: s.cevaplar, devir: s.devir, lead_iste: s.lead_iste, ...(s.lead_mod ? { lead_mod: s.lead_mod } : {}),
+    eslesme: s.eslesme, dil: s.dil, kota, ...(s.ai_hata ? { ai_hata: s.ai_hata } : {}) });
 }
 
 // ---------- konuşmalar ----------
@@ -771,7 +801,10 @@ async function botTest(req, env, origin, h, id, now, io = {}) {
 // yalnız dönen ≤51 satırda çalışır (düz sorguda SQLite sıralamadan önce eşleşen HER konuşma için hesaplar; yönetim sekmesi 10 sn'de yoklar).
 const LEAD_VAR = x => `EXISTS (SELECT 1 FROM bot_leads l WHERE l.bot_id = ${x}.bot_id AND l.konusma_id = ${x}.id) AS lead`;
 const KONUSMA_SEC = `SELECT c.*, ${LEAD_VAR("c")} FROM bot_conversations c`;
-const konusmaListeSql = (ic, w) => `SELECT x.*, ${LEAD_VAR("x")} FROM (${ic} WHERE ${w.join(" AND ")}
+// son_ziyaretci: ziyaretçinin son mesajı (liste önizlemesi; son_mesaj botun/ekibin son cevabı olabilir). bot_msg_konusma
+// (konusma_id, id) indeksiyle satır başına tek arama, yalnız dönen ≤51 satırda.
+const SON_ZIYARETCI = x => `(SELECT m.metin FROM bot_messages m WHERE m.konusma_id = ${x}.id AND m.rol = 'kullanici' ORDER BY m.id DESC LIMIT 1) AS son_ziyaretci`;
+const konusmaListeSql = (ic, w) => `SELECT x.*, ${LEAD_VAR("x")}, ${SON_ZIYARETCI("x")} FROM (${ic} WHERE ${w.join(" AND ")}
   ORDER BY c.updated_at DESC, c.id DESC LIMIT 51 OFFSET ?) x ORDER BY x.updated_at DESC, x.id DESC`;
 // "Cevap bekleyen" (0034): açık konuşmada son söz ziyaretçideyse ya da devir açıkken ekip henüz yazmadıysa.
 const BEKLEYEN_SQL = "c.durum = 'acik' AND (c.son_rol = 'kullanici' OR (c.devir = 1 AND (c.son_rol IS NULL OR c.son_rol != 'insan')))";
@@ -794,6 +827,7 @@ export const konusmaOzet = (r, now = Date.now()) => {
     id: Number(r.id), kanal: r.kanal, ad: r.ad || null, dil: r.dil, devir, okunmadi: Number(r.okunmadi) || 0,
     mesaj_sayisi: Number(r.mesaj_sayisi) || 0, son_mesaj: r.son_mesaj || "", created_at: r.created_at, updated_at: r.updated_at,
     lead: !!Number(r.lead), durum, son_rol,
+    ...(r.son_ziyaretci === undefined ? {} : { son_ziyaretci: r.son_ziyaretci ? String(r.son_ziyaretci).slice(0, 120) : null }),
     bekleyen: durum === "acik" && (son_rol === "kullanici" || (devir && son_rol !== "insan")),
     ig_pencere: igp ? igp.acik : null, ig_pencere_bitis: igp?.bitis ? new Date(igp.bitis).toISOString() : null,
   };
@@ -1234,7 +1268,9 @@ async function botWMesaj(env, origin, bot, c, g, ip, oturum0) {
       .bind(bot.id, yeniOturum(), dil).first();
   }
   const s = await cevapla(c, bot, konusma, girdi, { kanal: "web" });
-  return botOk(origin, { oturum: konusma.dis_id, cevaplar: s.cevaplar, devir: s.devir, lead_iste: s.lead_iste });
+  // lead_mod yalnız doluyken (eski widget'lar alanı görmezden gelir; eski yanıt biçimi değişmez)
+  return botOk(origin, { oturum: konusma.dis_id, cevaplar: s.cevaplar, devir: s.devir, lead_iste: s.lead_iste,
+    ...(s.lead_mod ? { lead_mod: s.lead_mod } : {}) });
 }
 
 // Ziyaretçi yoklaması (sohbet.js pencere açık + sekme görünürken 5→30 sn): oturuma ait yalnız 'insan' (ekip) mesajları, son_id'den sonrası.
@@ -1277,13 +1313,21 @@ async function botWLead(env, origin, bot, c, g, ip, oturum0) {
   if (!oturum0) return bulunamadi(origin);
   const konusma = await env.DB.prepare(KONUSMA_W).bind(bot.id, oturum0).first();
   if (!konusma) return bulunamadi(origin);
-  // aynı konuşmada 10 dk içinde yeniden gönderim (çift tık, ağ yeniden denemesi, düzeltme): yeni satır/mesaj yok, son lead güncellenir
-  const onceki = await env.DB.prepare("SELECT id FROM bot_leads WHERE konusma_id = ? AND created_at >= datetime('now', '-10 minutes') ORDER BY id DESC LIMIT 1")
+  const d = v.deger, dil = konusma.dil === "en" ? "en" : "tr";
+  // "Ekiple görüş" formu (devir açıkken, e-postalı): teşekkür adresi anar ve sohbetin sürdüğünü söyler. Metin sunucuda kurulur:
+  // panel zaman çizelgesi ziyaretçinin gördüğünün aynısını gösterir. Lead, konuşmaya konusma_id ile bağlanır (panel konuşma
+  // ayrıntısında e-posta + not görünür). Devirden sonra gelen bu lead, devir bildiriminden AYRI bir "lead" e-postası tetikler
+  // (Reply-To: ziyaretçi).
+  const ekip = Number(konusma.devir) === 1 && !!d.eposta;
+  // aynı konuşmada 10 dk içinde yeniden gönderim (çift tık, ağ yeniden denemesi, düzeltme): yeni satır/mesaj yok, son lead güncellenir.
+  // İstisna: ekip formu önceki lead'den farklı e-posta ya da mesaj taşıyorsa (ör. önce "Bilgilerimi bırak", sonra "Ekiple görüş")
+  // yeni lead sayılır: ekip yeni adresi/mesajı bildirimle öğrenir, teşekkür zaman çizelgesine yazılır.
+  const onceki0 = await env.DB.prepare("SELECT id, eposta, notu FROM bot_leads WHERE konusma_id = ? AND created_at >= datetime('now', '-10 minutes') ORDER BY id DESC LIMIT 1")
     .bind(konusma.id).first();
+  const onceki = onceki0 && !(ekip && ((onceki0.eposta || "") !== d.eposta || (onceki0.notu || "") !== (d.notu || ""))) ? onceki0 : null;
   const ra = await botWidgetHiz(env, bot, ip, oturum0, onceki ? "guncel" : "lead", c.now);
   if (ra) return botJson(origin, 429, { ok: false, error: "hiz", retry_after: ra });
-  const d = v.deger, dil = konusma.dil === "en" ? "en" : "tr";
-  const cevap = { metin: metinAl(dil, "lead_tesekkur"), butonlar: [], kaynak: "lead" };
+  const cevap = { metin: ekip ? metinAl(dil, "lead_tesekkur_ekip").replace("{eposta}", () => d.eposta) : metinAl(dil, "lead_tesekkur"), butonlar: [], kaynak: "lead" };
   if (onceki) {
     await env.DB.prepare("UPDATE bot_leads SET ad = ?, eposta = ?, telefon = ?, notu = ? WHERE id = ?")
       .bind(d.ad || "", d.eposta || "", d.telefon || "", d.notu || "", onceki.id).run();

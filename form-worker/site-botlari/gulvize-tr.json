@@ -2,58 +2,160 @@
   "ad": "Gül Vize Asistan",
   "mod": "hazir",
   "dil": "tr",
-  "karsilama": "Merhaba! Ben Gül Vize asistanıyım. Fiyatlar, belge listeleri, ajans paketleri ve iade gibi sık sorulan konularda yardımcı olabilirim; dilerseniz sizi e-postayla ekibimize de bağlarım.",
-  "geri_donus": "Bunu tam anlayamadım. Menüden bir konu seçebilir ya da ekibimizden biriyle görüşebilirsiniz.",
-  "devir_mesaji": "Ekibimize ilettik; e-posta adresinizi bırakın, en kısa sürede dönelim.",
+  "karsilama": "Merhaba! Ben Gül Vize asistanıyım. Vize ve belgeler, paketler, ajans çözümleri ya da ödeme ve hesap konularında yardımcı olabilirim; aşağıdan bir konu seçin. Ekibimizle görüşmek için “Ekiple görüş”e dokunup e-posta adresinizi bırakmanız yeterli.",
+  "geri_donus": "Bunu tam anlayamadım. Menüden bir konu seçebilir, sorunuzu farklı yazabilir ya da “Ekiple görüş” ile e-posta adresinizi bırakıp ekibimize ulaşabilirsiniz.",
+  "devir_mesaji": "Sizi ekibimize bağlıyorum. Aşağıya e-posta adresinizi yazın; dilerseniz adınızı ve kısa bir not da ekleyin. Ekibimiz hafta içi 09:00–18:00 arasında, en geç 1 iş günü içinde e-postayla döner.",
   "bulunamazsa": "ikisi",
   "menu": [
-    { "etiket": "Fiyatlar", "hedef": "n:fiyat" },
-    { "etiket": "Gül Vize nedir?", "hedef": "n:nedir" },
-    { "etiket": "Ajanslar için", "hedef": "n:ajans" },
-    { "etiket": "Bir insanla görüş", "hedef": "insan" },
+    { "etiket": "Vize ve belgeler", "hedef": "n:vize-menu" },
+    { "etiket": "Paketler ve fiyat", "hedef": "n:fiyat-menu" },
+    { "etiket": "Ajanslar için", "hedef": "n:ajans-menu" },
+    { "etiket": "Ödeme ve hesap", "hedef": "n:hesap-menu" },
+    { "etiket": "Ekiple görüş", "hedef": "insan" },
     { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
   ],
   "niyetler": [
     {
-      "k": "vize_ucreti",
-      "ad": "Konsolosluk vize ücreti",
-      "ornekler": ["Schengen vize ücreti ne kadar?", "Vize ücreti ne kadar?", "vize ücreti", "Vize harcı ne kadar?", "Konsolosluk ücreti ne kadar?", "Almanya vize ücreti kaç euro?", "Konsolosluk ücreti kaç euro?"],
-      "anahtarlar": ["vize ücreti", "konsolosluk ücreti", "vize harcı", "harcı", "euro", "hizmet bedeli"],
-      "cevap": "Schengen vize ücreti tüm Schengen ülkelerinde aynıdır (12 yaş ve üzeri 90 €); aracı kurumun hizmet bedeli ayrıca alınır. Güncel tutarları ülke sayfasındaki resmî kaynaklardan kontrol edin. Bu ücret Gül Vize'ye değil, konsolosluğa veya aracı kuruma ödenir.",
-      "butonlar": [
-        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
-        { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" }
-      ]
-    },
-    {
-      "k": "iade",
-      "ad": "İade",
-      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Vizem reddedilirse iade var mı?", "iade politikasi", "para iadesi", "Aile paketi iade alabilir miyim?", "Uzman kontrolü iade edilir mi?", "Yapay zeka kontrolü iade edilir mi?", "Paketimi iade edebilir miyim?", "Yıllık planda iade var mı?"],
-      "anahtarlar": ["iade", "geri al", "para iade", "paramı", "paramı geri", "cayma", "iade edilir", "iade alabilir", "iade edebilir", "iade et"],
-      "cevap": "Hiç kullanılmamış premium başvuru hakları ve hiç kullanılmamış Yapay Zeka Kontrolü hakları için satın alma tarihinden itibaren 14 gün içinde iade talep edebilirsiniz (Aile paketi ve kısmen kullanılmış yapay zekâ haklarında kısmi iade yapılabilir). Ajans aboneliklerinde aylık planlarda kısmi dönem iadesi, yıllık planlarda ödeme sonrası iade yapılmaz. Vize başvurusunun reddedilmesi tek başına iade sebebi değildir; talebiniz en geç 3 iş günü içinde değerlendirilir, ayrıntılar İptal ve İade Politikası'nda.",
-      "butonlar": [{ "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }]
-    },
-    {
-      "k": "fiyat",
-      "ad": "Fiyatlar",
-      "ornekler": ["Fiyatlarınız nedir?", "Premium ne kadar?", "Ücretli paketler neler?", "Aile paketi kaç TL?", "fiyat listesi", "ucret ne kadar", "fiyatlar"],
-      "anahtarlar": ["fiyat", "ücret", "paket", "premium", "aile paketi", "kaç tl", "tl"],
-      "cevap": "Ücretsiz paket ₺0; Premium Başvuru başvuru başına ₺799, Aile paketi 4 premium hakla ₺2.499. Yapay Zeka Kontrolü 3 sorgu hakkıyla ₺1.490, Premium Uzman Kontrolü başvuru başına ₺9.990; tüm fiyatlara KDV dahildir. Ajans paketleri: Başlangıç ₺1.490/ay, Profesyonel ₺3.490/ay, Kurumsal teklifle; yıllık ödemede %14 indirim.",
-      "butonlar": [
-        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar" },
-        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" },
-        { "etiket": "Ajans paketleri", "hedef": "n:ajans" }
-      ]
-    },
-    {
       "k": "nedir",
       "ad": "Gül Vize nedir?",
-      "ornekler": ["Gül Vize nedir?", "Ne iş yapıyorsunuz?", "Başvurumu benim yerime yapıyor musunuz?", "gul vize nedir", "Vize başvurumu siz mi yapıyorsunuz?"],
-      "anahtarlar": ["gül vize nedir", "gülvize", "ne yapiyorsunuz", "ne işe yarar", "yerime", "benim yerime", "nasıl çalışır", "konsolosluk musunuz"],
-      "cevap": "Gül Vize, vize başvurunuzu kendiniz hazırlamanız için bir dijital asistandır: ülkeye ve profilinize göre belge listesi çıkarır, formu doldurmanıza yardım eder ve süreci takip etmenizi sağlar. Başvuruyu konsolosluğa veya aracı kuruma siz yaparsınız; vize kararını yalnızca ilgili ülkenin makamları verir.",
+      "ornekler": ["Gül Vize nedir?", "Ne iş yapıyorsunuz?", "Başvurumu benim yerime yapıyor musunuz?", "gul vize nedir", "Vize başvurumu siz mi yapıyorsunuz?", "Gül Vize nasıl çalışır?", "Konsolosluk musunuz?"],
+      "anahtarlar": ["gül vize nedir", "gülvize", "ne yapiyorsunuz", "ne işe yarar", "yerime", "benim yerime", "gül vize nasıl çalışır", "konsolosluk musunuz"],
+      "cevap": "Gül Vize, vize başvurunuzu kendiniz hazırlamanız için dijital bir asistandır: ülkeye ve profilinize göre belge listesi çıkarır, formu doldurmanıza yardım eder ve süreci takip etmenizi sağlar. Başvuruyu konsolosluğa veya aracı kuruma siz yaparsınız; vize kararını yalnızca ilgili ülkenin makamları verir.",
       "butonlar": [
+        { "etiket": "Belge listeleri", "hedef": "n:belgeler" },
+        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" },
+        { "etiket": "Mobil uygulama", "hedef": "n:mobil" },
         { "etiket": "Hakkımızda", "hedef": "url:https://gulvize.com/hakkimizda" },
-        { "etiket": "Sık sorulanlar", "hedef": "url:https://gulvize.com/sss" }
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "formlar",
+      "ad": "Formlar ve dilekçeler",
+      "ornekler": ["Dilekçe örneği var mı?", "Muvafakatname", "Form doldurma", "Vize formunu nereden indiririm?", "Sponsor dilekçesi var mı?", "İzin yazısı örneği", "Başvuru formunu doldurmama yardım eder misiniz?", "Formlar filigranlı mı?", "DS-160 formu", "Boş vize formu indirmek istiyorum"],
+      "anahtarlar": ["form", "dilekçe", "şablon", "muvafakatname", "izin yazısı", "sponsor dilekçesi", "filigran", "filigranlı", "ds-160", "seyahat planı"],
+      "cevap": "Boş vize formlarını ve dilekçe şablonlarını Formlar sayfasından ücretsiz indirebilirsiniz; form sihirbazının önizlemesi de ücretsizdir ama filigranlıdır. Premium Başvuru ile doldurulmuş form filigransız PDF olarak iner; izin yazısı, sponsor dilekçesi, muvafakatname ve seyahat planı gibi hazır yazılar da açılır.",
+      "butonlar": [
+        { "etiket": "Formlar", "hedef": "url:https://gulvize.com/formlar" },
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "Belge listeleri", "hedef": "n:belgeler" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "egitim",
+      "ad": "Eğitim vizesi",
+      "ornekler": ["Eğitim vizesi", "Öğrenci vizesi için ne gerekli?", "Dil okulu vizesi", "Erasmus vizesi", "Üniversite için vize", "Öğrenci vizesi belgeleri", "Yurt dışında okumak istiyorum"],
+      "anahtarlar": ["eğitim vizesi", "öğrenci vizesi", "dil okulu", "erasmus", "üniversite", "öğrenci", "okumak"],
+      "cevap": "Eğitim vizesi sayfasında dil okulu, üniversite ve değişim programları için ülke ülke kurallar yer alır: başvurunun nereye yapıldığı, mali yeterlilik, sponsor, yeminli çeviri ve sağlık sigortası. Bilgilerin dayandığı kaynaklar sayfada gösterilir.",
+      "butonlar": [
+        { "etiket": "Eğitim vizesi", "hedef": "url:https://gulvize.com/egitim-vizesi" },
+        { "etiket": "Schengen kuralları", "hedef": "n:schengen" },
+        { "etiket": "Belge listeleri", "hedef": "n:belgeler" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "guncel",
+      "ad": "Bilgilerin güncelliği",
+      "ornekler": ["Bilgiler ne kadar güncel?", "Bilgileriniz güncel mi?", "Bu bilgiler doğru mu?", "Kaynağınız ne?", "Bilgiler nereden alınıyor?", "Yanlış bilgi gördüm", "Hatalı bir bilgi bildirmek istiyorum"],
+      "anahtarlar": ["güncel", "doğrulama tarihi", "kaynak", "resmi kaynak", "yanlış bilgi", "hatalı bilgi", "bilgiler doğru"],
+      "cevap": "Her ülke sayfasında son doğrulama tarihi ve resmî kaynak bağlantıları bulunur. Kurallar değişebildiği için başvurmadan önce resmî kaynağı da kontrol etmenizi öneririz; hatalı bir bilgi görürseniz ülke sayfasından bize bildirebilirsiniz.",
+      "butonlar": [
+        { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" },
+        { "etiket": "Belge listeleri", "hedef": "n:belgeler" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "belgeler",
+      "ad": "Belge listeleri",
+      "ornekler": ["Schengen vizesi için hangi belgeler lazım?", "Hangi belgeler gerekli?", "Belge listesi nerede?", "evrak listesi", "vize icin gereken belgeler", "Hangi ülkelerin bilgisi var?", "Kontrol listesi nasıl oluşturulur?", "Almanya vizesi için belgeler"],
+      "anahtarlar": ["belge listesi", "evrak", "gerekli belgeler", "hangi belgeler", "gereken belgeler", "lazım", "kontrol listesi", "belgeler"],
+      "cevap": "Ülke sayfalarında ülkeye ve vize türüne göre gerekli belgeleri ve resmî kaynak bağlantılarını bulabilirsiniz. Ücretsiz kayıt olduğunuzda profilinize özel kontrol listesi oluşturulur. Form, dilekçe ve eğitim vizesi için aşağıdaki seçeneklere bakın.",
+      "butonlar": [
+        { "etiket": "Formlar ve dilekçe", "hedef": "n:formlar" },
+        { "etiket": "Eğitim vizesi", "hedef": "n:egitim" },
+        { "etiket": "Bilgiler güncel mi?", "hedef": "n:guncel" },
+        { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" },
+        { "etiket": "Vize konuları", "hedef": "n:vize-menu" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "vize_ucreti",
+      "ad": "Konsolosluk vize ücreti",
+      "ornekler": ["Schengen vize ücreti ne kadar?", "Vize ücreti ne kadar?", "vize ücreti", "Vize harcı ne kadar?", "Konsolosluk ücreti ne kadar?", "Almanya vize ücreti kaç euro?", "Konsolosluk ücreti kaç euro?", "Çocuklar için vize ücreti var mı?"],
+      "anahtarlar": ["vize ücreti", "konsolosluk ücreti", "vize harcı", "harcı", "euro", "hizmet bedeli"],
+      "cevap": "Schengen vize ücreti tüm Schengen ülkelerinde aynıdır: 12 yaş ve üzeri için 90 €; aracı kurumun hizmet bedeli ayrıca alınır. Bu ücret Gül Vize'ye değil, konsolosluğa veya aracı kuruma ödenir. Güncel tutarları ülke sayfasındaki resmî kaynaklardan kontrol edin.",
+      "butonlar": [
+        { "etiket": "Başvuru zamanı", "hedef": "n:randevu" },
+        { "etiket": "Schengen kuralları", "hedef": "n:schengen" },
+        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "randevu",
+      "ad": "Randevu ve zamanlama",
+      "ornekler": ["Randevu almanız mümkün mü?", "Konsolosluk randevusunu siz mi alıyorsunuz?", "Başvuruyu seyahatten ne kadar önce yapabilirim?", "randevu hatirlatma var mi", "randevu", "Randevu ne zaman açılıyor?", "En geç ne zaman başvurmalıyım?"],
+      "anahtarlar": ["randevu", "hatırlatma", "ne zaman başvur", "ne kadar önce", "en geç", "en erken"],
+      "cevap": "Konsolosluk veya aracı kurum (VFS Global, iDATA, BLS gibi) randevusunu siz alırsınız; Premium Başvuru ile randevu ve eksik belge için e-posta hatırlatmaları açılır. Schengen'de başvuru seyahatten en erken 6 ay, en geç 15 gün önce yapılabilir; randevu yoğunluğu nedeniyle erken başvurmanız önerilir.",
+      "butonlar": [
+        { "etiket": "Hangi konsolosluk?", "hedef": "n:konsolosluk" },
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "konsolosluk",
+      "ad": "Hangi ülkeye başvurulur?",
+      "ornekler": ["Hangi Schengen ülkesinin konsolosluğuna başvurmalıyım?", "Hangi ülkeden vize almalıyım?", "Birden fazla ülke gezeceğim, nereye başvururum?", "Hangi konsolosluğa başvurmalıyım?", "İlk giriş yaptığım ülkeye mi başvurmalıyım?", "Ana varış ülkesi kuralı nedir?"],
+      "anahtarlar": ["hangi ülkeden", "hangi konsolosluğa", "hangi konsolosluk", "ana varış", "ilk giriş", "nereye başvur", "birden fazla ülke", "konsolosluğuna başvur"],
+      "cevap": "Ana varış noktanıza, yani en uzun süre kalacağınız ülkenin konsolosluğuna veya yetkili aracı kurumuna başvurursunuz. Kalış süreleri eşitse ana amaçlı ziyaretin yapılacağı ülkeye, o da belirsizse ilk giriş yapacağınız ülkeye başvurulur.",
+      "butonlar": [
+        { "etiket": "Ana varış rehberi", "hedef": "url:https://gulvize.com/rehberler/hangi-ulkeden-schengen-basvurusu" },
+        { "etiket": "Başvuru zamanı", "hedef": "n:randevu" },
+        { "etiket": "Schengen kuralları", "hedef": "n:schengen" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kademeli",
+      "ad": "Kademeli vize kuralı",
+      "ornekler": ["Kademeli vize kuralı nedir?", "Cascade kuralı nedir?", "Çok girişli vize alabilir miyim?", "Uzun süreli Schengen vizesi nasıl alınır?", "Multi vize alabilir miyim?"],
+      "anahtarlar": ["kademeli", "cascade", "çok girişli", "multi", "uzun süreli vize", "uzun süreli schengen"],
+      "cevap": "AB'nin Türk vatandaşlarına yönelik kademeli (cascade) kuralına göre, son yıllarda Schengen vizesini kurallara uygun kullanmış başvuru sahiplerine giderek daha uzun süreli, çok girişli vize verilebilir. Nihai karar her zaman konsolosluğa aittir.",
+      "butonlar": [
+        { "etiket": "Kademeli kural", "hedef": "url:https://gulvize.com/rehberler/kademeli-vize-kurali" },
+        { "etiket": "Schengen kuralları", "hedef": "n:schengen" },
+        { "etiket": "Vize garantisi", "hedef": "n:garanti" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "schengen",
+      "ad": "Schengen kuralları",
+      "ornekler": ["90/180 kuralı nedir?", "90/180 kuralı nasıl hesaplanır?", "Schengen'de kaç gün kalabilirim?", "Seyahat sağlık sigortası zorunlu mu?", "Sigorta teminatı ne kadar olmalı?", "İrlanda Schengen'e dahil mi?", "Bulgaristan ve Romanya Schengen'e dahil mi?", "Schengen kuralları", "Schengen vizesiyle hangi ülkelere gidebilirim?", "Schengen vizesi"],
+      "anahtarlar": ["90/180", "180 gün", "kaç gün kalabilirim", "sigorta", "sigortası", "teminat", "irlanda", "bulgaristan", "romanya", "schengen kuralları", "kalış süresi", "schengen vizesi"],
+      "cevap": "Herhangi bir 180 günlük dönemde Schengen bölgesinde toplam en fazla 90 gün kalabilirsiniz; giriş ve çıkış günleri de sayılır. Başvuruda tüm bölgede geçerli, en az 30.000 € teminatlı ve seyahatin tamamını kapsayan seyahat sağlık sigortası gerekir. Bulgaristan ve Romanya 1 Ocak 2025'ten beri tam Schengen üyesidir, İrlanda ise Schengen'de değildir.",
+      "butonlar": [
+        { "etiket": "Hangi konsolosluk?", "hedef": "n:konsolosluk" },
+        { "etiket": "Kademeli vize", "hedef": "n:kademeli" },
+        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
+        { "etiket": "EES ve ETIAS", "hedef": "url:https://gulvize.com/rehberler/ees-ve-etias" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
@@ -61,117 +163,462 @@
       "ad": "Vize garantisi",
       "ornekler": ["Vize garantisi veriyor musunuz?", "Vize alacağımı garanti ediyor musunuz?", "Vizem kesin çıkar mı?", "reddedilirse ne olur", "vize garanti mi"],
       "anahtarlar": ["garanti", "kesin", "kesin çıkar", "ret", "red", "reddedilirse", "onaylanır mı"],
-      "cevap": "Hayır, hiçbir kurum vize onayını garanti edemez; vize kararını her zaman konsolosluk verir. Gül Vize, eksik veya hatalı belge kaynaklı ret riskini azaltmanıza yardımcı olur.",
-      "butonlar": [{ "etiket": "Sık sorulanlar", "hedef": "url:https://gulvize.com/sss" }]
-    },
-    {
-      "k": "iptal",
-      "ad": "Deneme ve abonelik iptali",
-      "ornekler": ["Ajans aboneliğimi nasıl iptal ederim?", "Aboneliği iptal etmek istiyorum", "abonelik iptali", "otomatik yenileniyor mu", "Ajans aboneliği iptal", "Ajans aboneliğimi iptal etmek istiyorum", "Deneme bittiğinde verilerim silinir mi?", "Deneme süresi bitince ne olur?", "Ajans paketini denemek için kredi kartı gerekiyor mu?", "14 gün ücretsiz deneme var mı?", "Deneme için kredi kartı gerekiyor mu?", "Ücretsiz deneme var mı?"],
-      "anahtarlar": ["iptal", "abonelik", "aboneliği", "yenilenir", "yenileme", "otomatik tahsilat", "iptal et", "iptal etmek", "deneme", "deneme süresi", "14 gün", "deneyebilir miyim", "salt okunur"],
-      "cevap": "Ajans ayarlarındaki abonelik sayfasından dilediğiniz zaman iptal edebilirsiniz; iptal, mevcut fatura döneminin sonunda geçerli olur, abonelikler otomatik yenilenmez ve otomatik tahsilat yapılmaz. Ajanslar Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilir; deneme sonunda otomatik ücretlendirme yapılmaz. Deneme veya abonelik sona erdiğinde verileriniz silinmez; hesabınız salt okunur hale gelir, verilerinizi panelden görüntüleyebilir ve paket seçtiğinizde kaldığınız yerden devam edersiniz.",
+      "cevap": "Hayır, hiçbir kurum vize onayını garanti edemez; kararı her zaman konsolosluk verir. Gül Vize, eksik veya hatalı belge kaynaklı ret riskini azaltmanıza yardımcı olur; vizenin reddedilmesi tek başına iade sebebi değildir.",
       "butonlar": [
-        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
-        { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
-        { "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" }
+        { "etiket": "Uzman kontrolü", "hedef": "n:uzman" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Sık sorulanlar", "hedef": "url:https://gulvize.com/sss" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
-      "k": "guvenlik",
-      "ad": "Veri güvenliği ve hesap silme",
-      "ornekler": ["Belgelerim güvende mi?", "Pasaport bilgilerim güvende mi?", "Verilerimi nasıl saklıyorsunuz?", "belgeler sifreli mi", "yuklenen belgeler silinir mi", "Hesabımı silmek istiyorum", "Hesabımı nasıl silerim?", "Hesabımı kapatmak istiyorum", "Üyeliğimi silmek istiyorum", "Hesabımı nasıl silebilirim?"],
-      "anahtarlar": ["güvende", "güvenli", "şifreli", "şifreleme", "kvkk", "kişisel veri", "silinir", "hesap silme", "hesabımı sil", "hesabı sil", "hesabımı silmek", "silebilir", "üyeliğimi sil"],
-      "cevap": "Yüklenen belgeler her dosyaya özel anahtarla AES-256-GCM ile şifrelenir; pasaport numarası gibi hassas alanlar da şifreli saklanır. Premium Uzman Kontrolü'ne yüklenen dosyalar 7 gün sonra otomatik silinir. Hesabınızı giriş yaptıktan sonra Panel › Hesap sayfasındaki “Hesabı sil” bölümünden parolanızla silebilirsiniz; başvurularınız ve yüklediğiniz tüm dosyalar kalıcı olarak silinir.",
+      "k": "premium",
+      "ad": "Premium Başvuru",
+      "ornekler": ["Premium ne kadar?", "Premium Başvuru nedir?", "Premium başvuru kaç TL?", "Premium pakette neler var?", "Filigransız PDF nasıl alırım?", "Premium hakkım ne zaman biter?", "Premium hakkı süresiz mi?", "Premium paket fiyatı", "Premium paket ne kadar?"],
+      "anahtarlar": ["premium", "premium başvuru", "filigransız", "799", "sınırsız düzenleme", "premium paket", "premium fiyat"],
+      "cevap": "Premium Başvuru başvuru başına ₺799'dur, tek seferlik ödenir ve KDV dahildir. Doldurulmuş formun filigransız PDF'i, izin yazısı ve sponsor dilekçesi gibi hazır yazılar, randevu ve eksik belge e-posta hatırlatmaları ile sınırsız düzenleme açılır. Satın aldığınız premium haklar kullanılana kadar hesabınızda kalır.",
       "butonlar": [
-        { "etiket": "KVKK metni", "hedef": "url:https://gulvize.com/yasal/kvkk" },
-        { "etiket": "Gizlilik", "hedef": "url:https://gulvize.com/yasal/gizlilik" },
-        { "etiket": "Hesap silme", "hedef": "url:https://gulvize.com/yasal/hesap-silme" }
+        { "etiket": "Aile paketi", "hedef": "n:aile" },
+        { "etiket": "Uzman kontrolü", "hedef": "n:uzman" },
+        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#bireysel" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
-      "k": "belgeler",
-      "ad": "Belge listeleri",
-      "ornekler": ["Schengen vizesi için hangi belgeler lazım?", "Hangi belgeler gerekli?", "Belge listesi nerede?", "evrak listesi", "vize icin gereken belgeler", "Hangi ülkelerin bilgisi var?", "Dilekçe örneği var mı?", "Muvafakatname", "Form doldurma", "Eğitim vizesi", "Bilgiler ne kadar güncel?"],
-      "anahtarlar": ["belge listesi", "evrak", "gerekli belgeler", "hangi belgeler", "lazım", "gerekli", "schengen", "ülke", "kontrol listesi", "form", "dilekçe", "şablon", "muvafakatname", "ds-160", "eğitim vizesi", "öğrenci vizesi", "güncel"],
-      "cevap": "Ülke sayfalarında ülkeye ve vize türüne göre gerekli belgeleri, son doğrulama tarihini ve resmi kaynak bağlantılarını bulabilirsiniz; kayıt olduğunuzda profilinize özel kontrol listesi ücretsiz oluşturulur. Boş vize formlarını ve dilekçe şablonlarını Formlar sayfasından ücretsiz indirebilirsiniz. Filigransız doldurulmuş form ve hazır dilekçeler Premium Başvuru ile açılır.",
+      "k": "aile",
+      "ad": "Aile paketi",
+      "ornekler": ["Aile paketi kaç TL?", "Aile paketi nedir?", "Ailemle birlikte başvuracağım", "4 kişilik paket var mı?", "Eşim ve çocuklarım için hangi paketi almalıyım?"],
+      "anahtarlar": ["aile", "aile paketi", "ailem", "eşim", "çocuklarım", "4 kişilik"],
+      "cevap": "Aile paketi ₺2.499'dur ve 4 premium başvuru hakkı içerir; hak başına yaklaşık ₺625'e gelir. Her aile üyesi için ayrı başvuru açılır ve haklar kullanılana kadar hesabınızda kalır.",
       "butonlar": [
-        { "etiket": "Ülkeler", "hedef": "url:https://gulvize.com/ulkeler" },
-        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
-        { "etiket": "Formlar", "hedef": "url:https://gulvize.com/formlar" },
-        { "etiket": "Eğitim vizesi", "hedef": "url:https://gulvize.com/egitim-vizesi" }
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#bireysel" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
-      "k": "ucretsiz",
-      "ad": "Ücretsiz paket",
-      "ornekler": ["Ücretsiz pakette neler var?", "Ücretsiz kullanabilir miyim?", "bedava mi", "Ücretsiz üye olabilir miyim?", "kayit ucretsiz mi"],
-      "anahtarlar": ["ücretsiz", "bedava", "kayıt", "üye ol", "hesap aç"],
-      "cevap": "Tüm ülke gereklilikleri, kişiye özel kontrol listesi, aynı anda 1 aktif başvuru takibi, boş form ve şablon indirme ile form sihirbazının filigranlı önizlemesi ücretsizdir.",
+      "k": "ai",
+      "ad": "Yapay Zeka Kontrolü",
+      "ornekler": ["Yapay Zeka Kontrolü nasıl çalışır?", "Belgelerimi yapay zeka kontrol edebilir mi?", "yapay zeka kontrolu nedir", "ai kontrol", "Ek sorgu hakkı ne kadar?", "Yapay zeka kontrolü kaç TL?"],
+      "anahtarlar": ["yapay zeka", "ai", "sorgu hakkı", "ek sorgu", "analiz"],
+      "cevap": "Yapay Zeka Kontrolü ₺1.490'dır ve hesabınıza 3 sorgu hakkı ekler; ek sorgu ₺100'dür. Her analiz belgeleri güncellik, kişi eşleşmesi ve tutar/tarih tutarlılığı açısından inceler, sonucu yeşil, sarı veya kırmızı olarak düzeltme önerileriyle verir; sistem hatasında sorgu hakkınız iade edilir. Bu bir ön kontroldür, uzman onayı veya vize garantisi değildir.",
       "butonlar": [
-        { "etiket": "Ücretsiz kayıt ol", "hedef": "url:https://gulvize.com/kayit" },
-        { "etiket": "Fiyatlar", "hedef": "url:https://gulvize.com/fiyatlar" }
+        { "etiket": "Uzman kontrolü", "hedef": "n:uzman" },
+        { "etiket": "Yapay zekâ kullanımı", "hedef": "url:https://gulvize.com/yasal/yapay-zeka-kullanimi" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#yapay-zeka-kontrolu" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "uzman",
       "ad": "Premium Uzman Kontrolü",
-      "ornekler": ["Premium Uzman Kontrolü nedir?", "Belgelerimi bir uzman kontrol eder mi?", "danisman belgelerimi inceler mi", "uzman kontrolu nasil calisir"],
+      "ornekler": ["Premium Uzman Kontrolü nedir?", "Belgelerimi bir uzman kontrol eder mi?", "danisman belgelerimi inceler mi", "uzman kontrolu nasil calisir", "Uzman kontrolü ne kadar?"],
       "anahtarlar": ["uzman", "uzman kontrolü", "danışman", "onay", "incele"],
-      "cevap": "Premium Uzman Kontrolü'nde belgeleriniz danışmanlarımızca tek tek incelenir; ücreti başvuru başına ₺9.990'dır, tek seferlik ödenir ve Premium Başvuru özellikleri de dahildir. Onay vize garantisi değildir; vize kararını konsolosluk verir.",
-      "butonlar": [{ "etiket": "Fiyatlar", "hedef": "url:https://gulvize.com/fiyatlar" }]
-    },
-    {
-      "k": "ai",
-      "ad": "Yapay Zeka Kontrolü",
-      "ornekler": ["Yapay Zeka Kontrolü nasıl çalışır?", "Belgelerimi yapay zeka kontrol edebilir mi?", "yapay zeka kontrolu nedir", "ai kontrol"],
-      "anahtarlar": ["yapay zeka", "ai", "sorgu hakkı", "analiz"],
-      "cevap": "Yapay Zeka Kontrolü paketi (₺1.490) hesabınıza 3 sorgu hakkı ekler; her analiz belgeleri güncellik, kişi eşleşmesi ve tutar/tarih tutarlılığı açısından kontrol edip düzeltme önerileri verir. Bu bir ön kontroldür; uzman onayı veya vize garantisi değildir.",
-      "butonlar": [{ "etiket": "Fiyatlar", "hedef": "url:https://gulvize.com/fiyatlar" }]
-    },
-    {
-      "k": "randevu",
-      "ad": "Randevu ve zamanlama",
-      "ornekler": ["Randevu almanız mümkün mü?", "Konsolosluk randevusunu siz mi alıyorsunuz?", "Başvuruyu seyahatten ne kadar önce yapabilirim?", "randevu hatirlatma var mi", "randevu"],
-      "anahtarlar": ["randevu", "hatırlatma", "ne zaman başvur", "ne kadar önce"],
-      "cevap": "Randevuyu ve başvuruyu konsolosluk veya aracı kurum üzerinden siz alırsınız; Premium başvuru hakkıyla randevu ve süreç için e-posta hatırlatmaları açılır. Schengen'de başvuru, seyahatten en erken 6 ay, en geç 15 gün önce yapılabilir.",
+      "cevap": "Premium Uzman Kontrolü'nde belgeleriniz danışmanlarımızca incelenip onaylanır; başvuru başına ₺9.990'dır ve Premium Başvuru özellikleri dahildir. Dosyalar AES-256-GCM ile şifrelenir ve yüklemeden 7 gün sonra silinir; KVKK onayınızı geri çekerseniz hemen silinir. Onay vize garantisi değildir, kararı konsolosluk verir.",
       "butonlar": [
-        { "etiket": "Schengen rehberi", "hedef": "url:https://gulvize.com/schengen" },
-        { "etiket": "Fiyatlar", "hedef": "url:https://gulvize.com/fiyatlar" }
+        { "etiket": "Yapay zekâ kontrolü", "hedef": "n:ai" },
+        { "etiket": "Veri güvenliği", "hedef": "n:guvenlik" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#premium-belge-onay" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ucretsiz",
+      "ad": "Ücretsiz paket",
+      "ornekler": ["Ücretsiz pakette neler var?", "Ücretsiz kullanabilir miyim?", "bedava mi", "Ücretsiz üye olabilir miyim?", "kayit ucretsiz mi", "Nasıl üye olurum?", "Ücretsiz mi?", "Ücretsiz paketin içeriği"],
+      "anahtarlar": ["ücretsiz", "bedava", "kayıt", "üye ol", "hesap aç", "ücretsiz paket", "ücretsiz mi"],
+      "cevap": "Ücretsiz pakette tüm ülke rehberleri, kişiye özel kontrol listesi, aynı anda 1 aktif başvuru takibi, boş form ve şablon indirme ile form sihirbazının filigranlı önizlemesi yer alır. Ücretsiz hesabınızı gulvize.com'da açabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Ücretsiz kayıt ol", "hedef": "url:https://gulvize.com/kayit" },
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "Mobil uygulama", "hedef": "n:mobil" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "fiyat",
+      "ad": "Tüm fiyatlar",
+      "ornekler": ["Fiyatlarınız nedir?", "Ücretli paketler neler?", "fiyat listesi", "ucret ne kadar", "fiyatlar", "Profesyonel paket kaç TL?", "Tüm fiyatlar"],
+      "anahtarlar": ["fiyat", "ücret", "paket", "kaç tl", "tl"],
+      "cevap": "Bireysel paketler: Ücretsiz ₺0, Premium Başvuru ₺799, Aile paketi ₺2.499 (4 hak), Yapay Zeka Kontrolü ₺1.490 (3 sorgu), Premium Uzman Kontrolü ₺9.990; tüm fiyatlara KDV dahildir. Ajans paketleri: Başlangıç ₺1.490/ay, Profesyonel ₺3.490/ay, Kurumsal teklifle; yıllık ödemede %14 indirim uygulanır.",
+      "butonlar": [
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "Aile paketi", "hedef": "n:aile" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Ödeme ve fatura", "hedef": "n:odeme" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "deneme",
+      "ad": "Ajans ücretsiz deneme",
+      "ornekler": ["Ücretsiz deneme var mı?", "14 gün ücretsiz deneme var mı?", "Deneme için kredi kartı gerekiyor mu?", "Ajans paketini denemek için kredi kartı gerekiyor mu?", "Deneme süresi ne kadar?", "Profesyonel paketi deneyebilir miyim?", "Denemede yapay zeka sorgusu var mı?", "Deneme sırasında ödeme yaparsam ne olur?", "Deneme süresi bitince ne olur?"],
+      "anahtarlar": ["deneme", "denemek", "deneyebilir", "deneme süresi", "14 gün ücretsiz", "denemede"],
+      "cevap": "Ajanslar Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilir; deneme 3 yapay zekâ sorgusu içerir ve sonunda otomatik ücretlendirme yapılmaz. Deneme sırasında ödeme yaparsanız ücretli dönem deneme bittiğinde başlar. Deneme bittiğinde verileriniz silinmez; paket seçtiğinizde kaldığınız yerden devam edersiniz.",
+      "butonlar": [
+        { "etiket": "Denemeyi başlat", "hedef": "url:https://gulvize.com/kayit?tur=ajans" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Deneme bitince", "hedef": "n:iptal" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "yillik",
+      "ad": "Yıllık ödeme indirimi",
+      "ornekler": ["Yıllık ödemede indirim var mı?", "Yıllık plan ne kadar?", "Yıllık ödersem ne kadar tasarruf ederim?", "Yıllık indirim", "Yıllık abonelik fiyatı", "İndirim var mı?"],
+      "anahtarlar": ["yıllık", "indirim", "%14", "tasarruf", "yıllık plan"],
+      "cevap": "Ajans paketlerinde yıllık ödemede %14 indirim uygulanır: Başlangıç yıllık ₺15.377 (aylık yaklaşık ₺1.281), Profesyonel yıllık ₺36.017 (aylık yaklaşık ₺3.001). Yıllık planlarda ödeme sonrası iade yapılmaz.",
+      "butonlar": [
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#ajans" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "musteri-hesap",
+      "ad": "Müşteri hesapları",
+      "ornekler": ["Müşteri hesabı kaç tane dahil?", "Kaç müşteri hesabı açabilirim?", "Ek müşteri hesabı ne kadar?", "5'ten fazla müşteri hesabı lazım", "Müşteri hesapları hangi paketle açılır?"],
+      "anahtarlar": ["müşteri hesabı", "müşteri hesapları", "ek müşteri", "müşteri hesap", "ek paket"],
+      "cevap": "Her ajans planında 5 müşteri hesabı dahildir; fazlası için 6–15 hesap +₺790/ay, 16–30 hesap +₺1.790/ay, 31–60 hesap +₺3.490/ay, 61 ve üzeri Kurumsal teklifle sunulur. Ek paketi ajans panelindeki formdan talep edersiniz; müşteri hesapları her zaman Ücretsiz paketle açılır.",
+      "butonlar": [
+        { "etiket": "Müşteri portalı", "hedef": "n:portal" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#musteri-hesaplari" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "portal",
+      "ad": "Müşteri portalı",
+      "ornekler": ["Müşterilerim sisteme giriş yapmak zorunda mı?", "Müşteri portalı nedir?", "Müşterim dosya durumunu görebilir mi?", "Müşteriye bildirim gidiyor mu?", "Müşterim belgelerini kendisi işaretleyebilir mi?"],
+      "anahtarlar": ["müşteri portalı", "portal", "şifresiz", "müşterim", "müşterilerim"],
+      "cevap": "Profesyonel pakette müşterileriniz sisteme giriş yapmadan, şifresiz müşteri portalı bağlantısıyla dosya durumunu görür ve belgelerini kendisi işaretler. Durum değiştiğinde müşteriye otomatik e-posta gider, böylece sizi aramasına gerek kalmaz.",
+      "butonlar": [
+        { "etiket": "Müşteri hesapları", "hedef": "n:musteri-hesap" },
+        { "etiket": "Ajans özellikleri", "hedef": "n:ajans-ozellik" },
+        { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ajans-ai",
+      "ad": "Ajans yapay zekâ sorguları",
+      "ornekler": ["Ajans paketinde kaç yapay zeka sorgusu var?", "Kullanılmayan sorgular devreder mi?", "Bir sorgu kaç belgeyi kontrol eder?", "Sorgu hakları kime ait?", "Ayda kaç sorgu hakkım var?"],
+      "anahtarlar": ["devreder", "kaç belge", "25 belge", "ayda kaç sorgu", "sorgu hakları", "kullanılmayan sorgu", "kullanılmayan sorgular", "ajans paketinde"],
+      "cevap": "Başlangıç paketinde ayda 10, Profesyonel pakette ayda 23 yapay zekâ sorgu hakkı vardır. Bir sorgu tek dosyada en fazla 25 belgeyi kontrol eder; haklar ajansınıza aittir ve kullanılmayanlar sonraki aya devreder.",
+      "butonlar": [
+        { "etiket": "Yapay zekâ kontrolü", "hedef": "n:ai" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Fiyatları gör", "hedef": "url:https://gulvize.com/fiyatlar#yapay-zeka-haklari" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ajans-kvkk",
+      "ad": "Ajans verileri ve KVKK",
+      "ornekler": ["Veri sorumlusu kim?", "Müşteri verilerinden kim sorumlu?", "Ajans olarak KVKK yükümlülüğümüz ne?", "Veri işleyen kim?"],
+      "anahtarlar": ["veri sorumlusu", "veri işleyen", "müşteri verileri", "müşteri verilerinden", "kvkk yükümlülüğü"],
+      "cevap": "KVKK kapsamında müşteri verilerinizde veri sorumlusu ajansınız, Gül Vize ise veri işleyendir. Hassas alanlar şifrelenerek saklanır, ekip rol bazlı yetkilerle çalışır ve her işlem dosya geçmişine kaydedilir.",
+      "butonlar": [
+        { "etiket": "Veri güvenliği", "hedef": "n:guvenlik" },
+        { "etiket": "Ajans özellikleri", "hedef": "n:ajans-ozellik" },
+        { "etiket": "KVKK metni", "hedef": "url:https://gulvize.com/yasal/kvkk" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ajans-ozellik",
+      "ad": "Ajans paneli özellikleri",
+      "ornekler": ["Ajans panelinde neler var?", "Ajans özellikleri neler?", "Kanban var mı?", "Ekip üyelerine yetki verebilir miyim?", "Tahsilat takibi yapabiliyor muyum?", "Rapor alabilir miyim?", "Görev takvimi var mı?"],
+      "anahtarlar": ["kanban", "özellik", "özellikleri", "yetki", "rol bazlı", "tahsilat", "rapor", "takvim", "ajans paneli"],
+      "cevap": "Ajans panelinde kanban dosya takibi, otomatik kontrol listeleri, doldurulmuş form ve yazılar, görev ve randevu takvimi, tahsilat kaydı, bildirimler, raporlar ve rol bazlı yetkiler bulunur. Her işlem dosya geçmişine kaydedilir; pasaport numarası gibi hassas alanlar şifrelenerek saklanır.",
+      "butonlar": [
+        { "etiket": "Müşteri portalı", "hedef": "n:portal" },
+        { "etiket": "Yapay zekâ sorguları", "hedef": "n:ajans-ai" },
+        { "etiket": "KVKK ve veri", "hedef": "n:ajans-kvkk" },
+        { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "kurumsal",
+      "ad": "Kurumsal paket ve demo",
+      "ornekler": ["Demo talep etmek istiyorum", "Kurumsal paket nedir?", "Entegrasyon yapıyor musunuz?", "Verilerimizi aktarabilir miyiz?", "Çok şubeli bir firmayız", "Demo alabilir miyim?", "Kurumsal teklif almak istiyorum"],
+      "anahtarlar": ["kurumsal", "demo", "demo talep", "entegrasyon", "veri aktarımı", "aktarabilir", "şube", "şubeli", "teklif"],
+      "cevap": "Kurumsal paket çok şubeli yapılar ve kurumsal seyahat departmanları içindir: sınırsız kullanıcı ve şube, özel entegrasyonlar, veri aktarımı, öncelikli destek ve eğitim sunar; fiyat ihtiyaca göre teklifle belirlenir. Demo veya teklif için formu doldurabilir ya da ekibimizle buradan görüşebilirsiniz.",
+      "butonlar": [
+        { "etiket": "Demo talep et", "hedef": "url:https://gulvize.com/iletisim?konu=demo" },
+        { "etiket": "Kurumsal teklif", "hedef": "url:https://gulvize.com/iletisim?konu=kurumsal" },
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "ajans",
-      "ad": "Ajanslar için",
-      "ornekler": ["Acenteler için paket var mı?", "Vize ajansıyım, size nasıl çalışabilirim?", "ajans paketi fiyati", "Ajans planları neler?", "danışmanlık firmasıyız", "Demo talep etmek istiyorum", "Müşterilerim sisteme giriş yapmak zorunda mı?", "Müşteri portalı nedir?", "Müşteri hesabı kaç tane dahil?"],
-      "anahtarlar": ["ajans", "acente", "acenta", "kurumsal", "başlangıç", "profesyonel", "firma", "müşteri dosya", "demo", "demo talep", "tanıtım", "yıllık", "indirim", "müşteri portalı", "müşteri hesabı"],
-      "cevap": "Ajanslar için Başlangıç ₺1.490/ay ve Profesyonel ₺3.490/ay paketleri var, Kurumsal pakette fiyat teklifle belirlenir; yıllık ödemede %14 indirim uygulanır (Başlangıç yıllık ₺15.377, Profesyonel yıllık ₺36.017) ve yıllık planlarda iade yapılmaz. Profesyonel paketi 14 gün boyunca kart bilgisi vermeden deneyebilirsiniz; ajanslar için kısa bir demo da planlayabiliriz. Her ajans planında 5 müşteri hesabı dahildir; Profesyonel pakette müşterileriniz sisteme giriş yapmadan, şifresiz müşteri portalı bağlantısıyla dosya durumunu görür ve belgelerini işaretler.",
+      "ad": "Ajans paketleri",
+      "ornekler": ["Acenteler için paket var mı?", "Ajans paketi fiyatı", "Ajans planları neler?", "Vize ajansıyım, size nasıl çalışabilirim?", "danışmanlık firmasıyız", "Başlangıç paketi ne kadar?", "Ajans paketleri", "Kaç kullanıcı ekleyebilirim?"],
+      "anahtarlar": ["ajans", "acente", "acenta", "başlangıç", "profesyonel", "firma", "kullanıcı", "danışmanlık firması"],
+      "cevap": "Ajanslar için Başlangıç ₺1.490/ay (3 kullanıcı, 100 aktif dosya, ayda 10 yapay zekâ sorgusu) ve Profesyonel ₺3.490/ay (10 kullanıcı, sınırsız dosya, müşteri portalı, markalı PDF, raporlar, ayda 23 sorgu) paketleri var. Kurumsal pakette fiyat ihtiyaca göre teklifle belirlenir; tüm fiyatlara KDV dahildir.",
       "butonlar": [
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "Yıllık indirim", "hedef": "n:yillik" },
+        { "etiket": "Ajans özellikleri", "hedef": "n:ajans-ozellik" },
+        { "etiket": "Kurumsal ve demo", "hedef": "n:kurumsal" },
         { "etiket": "Ajanslar için", "hedef": "url:https://gulvize.com/ajanslar-icin" },
-        { "etiket": "Demo talep et", "hedef": "url:https://gulvize.com/iletisim?konu=demo" },
-        { "etiket": "Bilgilerimi bırak", "hedef": "lead" }
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "hak-yok",
+      "ad": "Satın alınan hak görünmüyor",
+      "ornekler": ["Satın aldığım hak görünmüyor", "Ödeme yaptım ama paket gelmedi", "Premium hakkım hesabıma yüklenmedi", "Param çekildi ama hak tanımlanmadı", "Satın aldım ama göremiyorum"],
+      "anahtarlar": ["görünmüyor", "gelmedi", "tanımlanmadı", "yüklenmedi", "göremiyorum"],
+      "cevap": "Satın aldığınız haklar ödemeden hemen sonra hesabınıza tanımlanır. Görünmüyorsa sipariş numaranızla destek@gulvize.com adresine yazın; kontrol edip size dönelim.",
+      "butonlar": [
+        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
+        { "etiket": "Ödeme ve kart", "hedef": "n:odeme" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "fatura",
+      "ad": "Fatura ve KDV",
+      "ornekler": ["Fatura kesiyor musunuz?", "e-arşiv fatura", "Fiyatlara KDV dahil mi?", "KDV dahil mi?", "Faturam nereye gelir?", "Faturamı bulamıyorum"],
+      "anahtarlar": ["fatura", "faturam", "e-arşiv", "kdv"],
+      "cevap": "Ödemenin ardından e-arşiv faturanız e-posta adresinize gönderilir. Sitedeki tüm fiyatlara KDV dahildir. Faturanızla ilgili sorularınız için destek@gulvize.com adresine yazabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Ödeme ve kart", "hedef": "n:odeme" },
+        { "etiket": "Şirket bilgileri", "hedef": "n:sirket" },
+        { "etiket": "Mesafeli satış", "hedef": "url:https://gulvize.com/yasal/mesafeli-satis" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "odeme",
-      "ad": "Ödeme ve fatura",
-      "ornekler": ["Fiyatlara KDV dahil mi?", "Nasıl ödeme yaparım?", "Fatura kesiyor musunuz?", "kredi karti ile odeme", "e-arsiv fatura"],
-      "anahtarlar": ["kdv", "ödeme", "öde", "fatura", "e-arşiv", "kredi kartı", "kart", "iyzico", "taksit"],
-      "cevap": "Sitedeki tüm fiyatlara KDV dahildir ve ödemeler iyzico üzerinden kartla alınır. Ödeme sonrası e-arşiv faturanız e-posta adresinize gönderilir.",
+      "ad": "Ödeme",
+      "ornekler": ["Nasıl ödeme yaparım?", "Kredi kartı ile ödeme", "Hangi kartları kabul ediyorsunuz?", "Taksit yapıyor musunuz?", "Ödeme güvenli mi?", "Kargo ile mi gönderiliyor?"],
+      "anahtarlar": ["ödeme", "kredi kartı", "kart", "iyzico", "taksit", "kargo", "teslimat"],
+      "cevap": "Ödemeler iyzico altyapısıyla kartla alınır ve sitedeki tüm fiyatlara KDV dahildir. Hizmetler dijitaldir, kargo yoktur; satın aldığınız haklar ödemeden hemen sonra hesabınıza tanımlanır. Taksit veya kart türüyle ilgili sorularınız için ekibimizle görüşebilirsiniz.",
       "butonlar": [
-        { "etiket": "Fiyatlar", "hedef": "url:https://gulvize.com/fiyatlar" },
-        { "etiket": "Mesafeli satış", "hedef": "url:https://gulvize.com/yasal/mesafeli-satis" }
+        { "etiket": "Fatura ve KDV", "hedef": "n:fatura" },
+        { "etiket": "Hak görünmüyor", "hedef": "n:hak-yok" },
+        { "etiket": "Mesafeli satış", "hedef": "url:https://gulvize.com/yasal/mesafeli-satis" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "iade-talep",
+      "ad": "İade talebi",
+      "ornekler": ["İadeyi nasıl talep ederim?", "İade talebi nasıl oluşturulur?", "İade ne zaman hesabıma geçer?", "İade kaç günde yatar?", "Paramı ne zaman geri alırım?", "İade başvurusu"],
+      "anahtarlar": ["iade talebi", "iade talep", "talep ederim", "kaç günde", "yatar", "iade başvurusu", "sipariş numarası"],
+      "cevap": "İade için sipariş numaranızla destek@gulvize.com adresine yazın ya da iletişim formunu kullanın. Talebiniz en geç 3 iş günü içinde değerlendirilir; onaylanan iade 14 gün içinde kartınıza yapılır.",
+      "butonlar": [
+        { "etiket": "İletişim formu", "hedef": "url:https://gulvize.com/iletisim" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "iade",
+      "ad": "İade koşulları",
+      "ornekler": ["İade alabilir miyim?", "Paramı geri alabilir miyim?", "Vizem reddedilirse iade var mı?", "iade politikasi", "para iadesi", "Aile paketi iade alabilir miyim?", "Uzman kontrolü iade edilir mi?", "Yapay zeka kontrolü iade edilir mi?", "Paketimi iade edebilir miyim?", "Yıllık planda iade var mı?", "Cayma hakkım var mı?"],
+      "anahtarlar": ["iade", "geri al", "para iade", "paramı", "paramı geri", "cayma", "iade edilir", "iade alabilir", "iade edebilir", "iade et"],
+      "cevap": "Hiç kullanılmamış premium haklar ve Yapay Zeka Kontrolü hakları için satın alımdan itibaren 14 gün içinde iade isteyebilirsiniz; başvuruda kullanılmış haklar iade edilmez, Aile paketi ve kısmen kullanılmış yapay zekâ haklarında kısmi iade yapılır. Ajans aboneliklerinde aylık planlarda kısmi dönem iadesi, yıllık planlarda ödeme sonrası iade yapılmaz. Vizenin reddedilmesi tek başına iade sebebi değildir.",
+      "butonlar": [
+        { "etiket": "İade nasıl istenir", "hedef": "n:iade-talep" },
+        { "etiket": "Abonelik iptali", "hedef": "n:iptal" },
+        { "etiket": "İade politikası", "hedef": "url:https://gulvize.com/yasal/iade" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "iptal",
+      "ad": "Abonelik iptali ve dönem sonu",
+      "ornekler": ["Ajans aboneliğimi nasıl iptal ederim?", "Aboneliği iptal etmek istiyorum", "abonelik iptali", "otomatik yenileniyor mu", "Ajans aboneliği iptal", "Ajans aboneliğimi iptal etmek istiyorum", "Deneme bittiğinde verilerim silinir mi?", "Ödeme yapmazsam ne olur?", "Hesabım salt okunur oldu", "Yıllık aboneliğimi iptal etmek istiyorum"],
+      "anahtarlar": ["iptal", "abonelik", "aboneliği", "yenilenir", "yenileme", "otomatik tahsilat", "otomatik ödeme", "iptal et", "iptal etmek", "salt okunur", "dönem sonu"],
+      "cevap": "Ajans aboneliğinizi abonelik sayfasından dilediğiniz zaman iptal edebilirsiniz; iptal dönem sonunda geçerli olur, abonelikler otomatik yenilenmez ve otomatik tahsilat yapılmaz. Dönem bitmeden 7 gün önce panelde hatırlatma görürsünüz; ödeme yapılmazsa 7 günlük ek sürenin ardından hesap salt okunur olur. Deneme veya abonelik bittiğinde verileriniz silinmez, paket seçtiğinizde kaldığınız yerden devam edersiniz.",
+      "butonlar": [
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "hesap-sil",
+      "ad": "Hesap silme",
+      "ornekler": ["Hesabımı silmek istiyorum", "Hesabımı nasıl silerim?", "Hesabımı kapatmak istiyorum", "Üyeliğimi silmek istiyorum", "Hesabımı nasıl silebilirim?", "Verilerimi silmenizi istiyorum"],
+      "anahtarlar": ["hesap silme", "hesabımı sil", "hesabı sil", "hesabımı silmek", "üyeliğimi sil", "hesabımı kapat", "silebilir", "silerim", "silmenizi", "sahipliği devret"],
+      "cevap": "Giriş yaptıktan sonra Panel › Hesap › “Hesabı sil” bölümünden parolanızla, mobil uygulamada ise Menü › Hesabı sil adımından hesabınızı silebilirsiniz; başvurular ve dosyalar kalıcı olarak silinir, kullanılmamış haklar iade edilmez. Ajans sahibiyseniz önce sahipliği devretmelisiniz. Giriş yapamıyorsanız kayıtlı e-postanızdan destek@gulvize.com adresine yazın; talebiniz 30 gün içinde işlenir.",
+      "butonlar": [
+        { "etiket": "Hesap silme", "hedef": "url:https://gulvize.com/yasal/hesap-silme" },
+        { "etiket": "Veri güvenliği", "hedef": "n:guvenlik" },
+        { "etiket": "Giriş ve şifre", "hedef": "n:sifre" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sifre",
+      "ad": "Giriş ve şifre",
+      "ornekler": ["Giriş yapamıyorum", "Şifremi unuttum", "Şifremi unuttum hesabıma giremiyorum", "Parolamı unuttum", "Şifremi nasıl sıfırlarım?", "Hesabıma giremiyorum", "Şifremi değiştirmek istiyorum"],
+      "anahtarlar": ["şifre", "parola", "unuttum", "giriş yapamıyorum", "giremiyorum", "sıfırla", "oturum"],
+      "cevap": "Parolanızı unuttuysanız “Parolamı unuttum” sayfasından yeni parola belirleyebilirsiniz. Yine de giriş yapamıyorsanız kayıtlı e-posta adresinizden destek@gulvize.com adresine yazın.",
+      "butonlar": [
+        { "etiket": "Parolamı unuttum", "hedef": "url:https://gulvize.com/sifremi-unuttum" },
+        { "etiket": "Giriş yap", "hedef": "url:https://gulvize.com/giris" },
+        { "etiket": "Mobil uygulama", "hedef": "n:mobil" },
+        { "etiket": "Hesap silme", "hedef": "n:hesap-sil" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "mobil",
+      "ad": "Mobil uygulama",
+      "ornekler": ["Mobil uygulamanız var mı?", "iPhone uygulaması var mı?", "Android uygulaması", "Uygulamadan satın alabilir miyim?", "Uygulamada üye olamıyorum", "Telefondan kullanabilir miyim?"],
+      "anahtarlar": ["uygulama", "uygulamanız", "mobil", "android", "iphone", "ios", "app store", "google play", "telefondan"],
+      "cevap": "Gül Vize'nin Android ve iPhone uygulaması var; aynı hesapla başvurularınızı, belge durumunuzu, randevularınızı ve bildirimlerinizi telefondan takip edersiniz. Yeni üyelik ve satın alma yalnızca gulvize.com'da yapılır, uygulamada üyelik oluşturma ve satın alma yoktur.",
+      "butonlar": [
+        { "etiket": "Ücretsiz kayıt ol", "hedef": "url:https://gulvize.com/kayit" },
+        { "etiket": "Giriş ve şifre", "hedef": "n:sifre" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "guvenlik",
+      "ad": "Veri güvenliği",
+      "ornekler": ["Belgelerim güvende mi?", "Pasaport bilgilerim güvende mi?", "Verilerimi nasıl saklıyorsunuz?", "belgeler sifreli mi", "yuklenen belgeler silinir mi", "KVKK başvurusu yapmak istiyorum"],
+      "anahtarlar": ["güvende", "güvenli", "şifreli", "şifreleme", "kvkk", "kişisel veri", "silinir", "aes"],
+      "cevap": "Yüklenen belgeler her dosyaya özel anahtarla AES-256-GCM ile şifrelenir; pasaport numarası gibi hassas alanlar da şifreli saklanır. Premium Uzman Kontrolü'ne yüklenen dosyalar 7 gün sonra otomatik silinir. KVKK talepleriniz için kvkk@gulvize.com adresine yazabilirsiniz.",
+      "butonlar": [
+        { "etiket": "Hesap silme", "hedef": "n:hesap-sil" },
+        { "etiket": "KVKK metni", "hedef": "url:https://gulvize.com/yasal/kvkk" },
+        { "etiket": "Gizlilik", "hedef": "url:https://gulvize.com/yasal/gizlilik" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     },
     {
       "k": "iletisim",
-      "ad": "İletişim ve destek",
-      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz nedir?", "Destek almak istiyorum", "iletisim bilgileri", "Giriş yapamıyorum", "Şifremi unuttum", "sifremi unuttum hesabima giremiyorum", "Çalışma saatleriniz nedir?", "Parolamı unuttum", "Şifremi nasıl sıfırlarım?", "Hafta sonu açık mısınız?", "Kaçta açılıyorsunuz?", "Cumartesi açık mısınız?", "Kaçta kapanıyorsunuz?"],
-      "anahtarlar": ["iletişim", "ulaş", "e-posta", "eposta", "mail", "destek", "yardım", "sorun", "giriş yapamıyorum", "şifre", "telefon", "saatler", "çalışma saati", "mesai", "parola", "unuttum", "giremiyorum", "sıfırla", "hafta sonu", "cumartesi", "pazar günü", "açık mısınız", "kaçta açılıyorsunuz", "kaçta kapanıyorsunuz", "saat kaçta"],
-      "cevap": "İletişim formunu doldurun ya da destek@gulvize.com adresine yazın; çalışma saatlerimiz hafta içi 09:00–18:00, ekibimiz en geç 1 iş günü içinde size döner. Parolanızı unuttuysanız “Parolamı unuttum” sayfasından yeni parola belirleyebilirsiniz. Vize kararları konsolosluklara aittir, başvurunuzun sonucunu sorgulayamayız.",
+      "ad": "İletişim ve çalışma saatleri",
+      "ornekler": ["Size nasıl ulaşırım?", "E-posta adresiniz nedir?", "Destek almak istiyorum", "iletisim bilgileri", "Çalışma saatleriniz nedir?", "Hafta sonu açık mısınız?", "Kaçta açılıyorsunuz?", "Cumartesi açık mısınız?", "Kaçta kapanıyorsunuz?", "Vize sonucumu sorgulayabilir misiniz?"],
+      "anahtarlar": ["iletişim", "ulaş", "e-posta", "eposta", "mail", "destek", "yardım", "telefon", "saatler", "çalışma saati", "mesai", "hafta sonu", "cumartesi", "pazar günü", "açık mısınız", "kaçta açılıyorsunuz", "kaçta kapanıyorsunuz", "saat kaçta", "vize sonucu"],
+      "cevap": "İletişim formunu doldurabilir ya da destek için destek@gulvize.com, genel ve satış soruları için iletisim@gulvize.com adresine yazabilirsiniz. Çalışma saatlerimiz hafta içi 09:00–18:00; ekibimiz en geç 1 iş günü içinde döner. Gül Vize konsolosluk değildir, başvurunuzun sonucunu sorgulayamayız.",
       "butonlar": [
         { "etiket": "İletişim formu", "hedef": "url:https://gulvize.com/iletisim" },
-        { "etiket": "Parolamı unuttum", "hedef": "url:https://gulvize.com/sifremi-unuttum" },
-        { "etiket": "Bir insanla görüş", "hedef": "insan" }
+        { "etiket": "Şirket bilgileri", "hedef": "n:sirket" },
+        { "etiket": "Giriş ve şifre", "hedef": "n:sifre" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "sirket",
+      "ad": "Şirket ve adres",
+      "ornekler": ["Şirket adresiniz nedir?", "Adresiniz nerede?", "Ofisiniz nerede?", "Vergi numaranız nedir?", "Hangi şirketsiniz?", "Firma bilgileriniz nedir?", "MERSİS numaranız"],
+      "anahtarlar": ["adres", "adresiniz", "ofis", "şirket", "vergi dairesi", "vergi numarası", "vergi numaranız", "mersis", "unvan"],
+      "cevap": "Gül Vize, SAAS Corner Danışmanlık ve Eğitim Hizmetleri limited şirketinin hizmetidir. Adresimiz Vadistanbul Park 7C Blok, Sarıyer/İstanbul; Maslak Vergi Dairesi 7352230964, MERSİS 0735223096400001.",
+      "butonlar": [
+        { "etiket": "İletişim formu", "hedef": "url:https://gulvize.com/iletisim" },
+        { "etiket": "Fatura ve KDV", "hedef": "n:fatura" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "vize-menu",
+      "ad": "Vize ve belgeler",
+      "ornekler": ["Vize ve belgeler", "Vize konuları", "Vize hakkında bilgi almak istiyorum", "Vize başvurusu hakkında sorum var"],
+      "anahtarlar": ["vize konuları", "vize hakkında"],
+      "cevap": "Vize hazırlığında size nasıl yardımcı olabilirim? Aşağıdan bir konu seçin; ülke rehberleri ve belge listeleri ücretsizdir.",
+      "butonlar": [
+        { "etiket": "Gül Vize nedir?", "hedef": "n:nedir" },
+        { "etiket": "Belge listeleri", "hedef": "n:belgeler" },
+        { "etiket": "Vize ücreti", "hedef": "n:vize_ucreti" },
+        { "etiket": "Başvuru zamanı", "hedef": "n:randevu" },
+        { "etiket": "Schengen kuralları", "hedef": "n:schengen" },
+        { "etiket": "Vize garantisi", "hedef": "n:garanti" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "fiyat-menu",
+      "ad": "Paketler ve fiyat",
+      "ornekler": ["Paketler ve fiyat", "Paketleriniz neler?", "Hangi paketler var?", "Paket seçenekleri", "Paket", "Paketler", "Paketiniz"],
+      "anahtarlar": ["paketleriniz", "paket seçenekleri", "hangi paketler"],
+      "cevap": "Bireysel kullanım için Ücretsiz paket ve tek seferlik ücretli paketler var; tüm fiyatlara KDV dahildir. Hangisini merak ediyorsunuz?",
+      "butonlar": [
+        { "etiket": "Tüm fiyatlar", "hedef": "n:fiyat" },
+        { "etiket": "Ücretsiz paket", "hedef": "n:ucretsiz" },
+        { "etiket": "Premium Başvuru", "hedef": "n:premium" },
+        { "etiket": "Aile paketi", "hedef": "n:aile" },
+        { "etiket": "Yapay zekâ kontrolü", "hedef": "n:ai" },
+        { "etiket": "Uzman kontrolü", "hedef": "n:uzman" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "ajans-menu",
+      "ad": "Ajanslar için",
+      "ornekler": ["Ajanslar için", "Ajansım için bilgi almak istiyorum", "Vize ajansları için ne sunuyorsunuz?"],
+      "anahtarlar": ["ajanslar için", "vize ajansları"],
+      "cevap": "Gül Vize, vize ajanslarına dosya takibi, otomatik kontrol listeleri ve müşteri portalı sunar. Hangi konuyu merak ediyorsunuz?",
+      "butonlar": [
+        { "etiket": "Ajans paketleri", "hedef": "n:ajans" },
+        { "etiket": "Ücretsiz deneme", "hedef": "n:deneme" },
+        { "etiket": "Ajans özellikleri", "hedef": "n:ajans-ozellik" },
+        { "etiket": "Müşteri hesapları", "hedef": "n:musteri-hesap" },
+        { "etiket": "Yıllık indirim", "hedef": "n:yillik" },
+        { "etiket": "Kurumsal ve demo", "hedef": "n:kurumsal" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
+      ]
+    },
+    {
+      "k": "hesap-menu",
+      "ad": "Ödeme ve hesap",
+      "ornekler": ["Ödeme ve hesap", "Hesap işlemleri", "Hesabımla ilgili sorum var", "Ödeme ve hesap konuları"],
+      "anahtarlar": ["hesap işlemleri", "hesabımla ilgili"],
+      "cevap": "Ödeme, fatura, iade ve hesap işlemlerinden hangisiyle ilgili yardım istersiniz? Aşağıdan bir konu seçin.",
+      "butonlar": [
+        { "etiket": "Ödeme ve fatura", "hedef": "n:odeme" },
+        { "etiket": "İade koşulları", "hedef": "n:iade" },
+        { "etiket": "Abonelik iptali", "hedef": "n:iptal" },
+        { "etiket": "Giriş ve şifre", "hedef": "n:sifre" },
+        { "etiket": "Veri güvenliği", "hedef": "n:guvenlik" },
+        { "etiket": "İletişim", "hedef": "n:iletisim" },
+        { "etiket": "Ana menü", "hedef": "menu" },
+        { "etiket": "Ekiple görüş", "hedef": "insan" }
       ]
     }
   ],
