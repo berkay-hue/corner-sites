@@ -10,6 +10,7 @@ import { planLimits, PLANS, CMS_FREQS } from "./plans.js";
 import { genDay, resetAt, genEnabled, keyOf, ipPrefix, reserve, DECR, blogRequest, STOCK_URL, STOCK_TIMEOUT, STOCK_DAY_MAX, stockPhoto, planCounts } from "./generate.js";
 import { TONES, SECTORS, STUDIO_MAX } from "./gen-prompt.js";
 import { makeLlm, LlmError } from "./llm.js";
+import { kaydet, faturali } from "./llm-usage.js";
 import { cmsBackPath, siteConf } from "./sites.js";
 import { smtpReady, smtpSend, smtpFrom } from "./smtp.js";
 
@@ -1108,7 +1109,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
   // 4) üretim: 'uretiliyor' (zamanlanmış ya da elle; kota önden düşülmüş) → LLM → isteğe bağlı Pexels kapak → 'hazir'
   for (let i = 0; i < PRODUCE_PER_TICK; i++) {
     await step("produce", async () => {
-      if (!take(10, 3)) return;
+      if (!take(11, 3)) return; // en kötü yol 11 sorgu: kira + site + ses + kullanıcı + başlıklar + kaydet + refundBatch (elle tetikte 5 deyim)
       const t = T();
       const p = await db.prepare(
         `UPDATE cms_posts SET lease_until = ?, attempts = attempts + 1, updated_at = datetime('now')
@@ -1144,12 +1145,16 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
         topic, sector: sectorOf(voice?.sector), tone: TONES.includes(s.tone) ? s.tone : "samimi", goal,
         length: ["short", "medium", "long"].includes(s.length) ? s.length : "medium", lang, style: styleFrom(voice?.samples),
       });
-      let d;
+      let d, olculdu = false;
+      // F1 ölçümü (cms_blog): cron'da ctx yok, kayıt beklenir; tek deyim, take(11) payının içinde
+      const olc = (r, ok) => kaydet(env, null, { ozellik: "cms_blog", kullanici: s.user_id, site: s.site, model: r?.model }, r?.usage, r?.ms, ok);
       try {
         const r = await makeLlm(env, (...a) => f(...a)).generate(req);
         d = r?.drafts?.[0];
-        if (!d || !str(d.title).trim() || !str(d.text).trim()) throw new LlmError("fail", "empty");
+        if (!d || !str(d.title).trim() || !str(d.text).trim()) { olculdu = true; await olc(r, false); throw new LlmError("fail", "empty"); }
+        olculdu = true; await olc(r, true);
       } catch (e) {
+        if (!olculdu && faturali(e)) await olc(e, false);
         const kind = e instanceof LlmError ? e.kind : "busy"; // ağ/beklenmeyen hata geçici sayılır
         if ((kind === "busy" || kind === "limit") && p.attempts < PRODUCE_MAX) {
           await db.prepare("UPDATE cms_posts SET lease_until = NULL, last_error = 'busy', next_try_at = ?, updated_at = datetime('now') WHERE id = ? AND state = 'uretiliyor'")

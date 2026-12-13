@@ -6,6 +6,7 @@
 // günleri sildiği için eski "seo:" satırları burada ara sıra silinir.
 // Hacim/rekabet modelin kaba tahminidir (ölçülmüş veri değil); arayüz böyle etiketler.
 import { llmJson, LlmError } from "./llm.js";
+import { kaydet, faturali } from "./llm-usage.js";
 import { platformSite, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { planLimits } from "./plans.js";
@@ -509,15 +510,21 @@ export async function seoRoute(c) {
     return fail("seo_limit", 429, origin, { limit, used: used - 1, seo_quota: quota });
   }
 
-  let ai, usage = null;
+  let ai, usage = null, lr = null;
+  const sahte = env.GEN_PROVIDER === "fake" && !!env.DEV_ORIGINS;
+  // F1 token ölçümü (llm-usage.js): faturalı çağrı (başarılı ya da fail/refusal) llm_usage'a; busy/limit/4xx ve sahte sağlayıcı yazılmaz
+  const olc = (r, ok) => kaydet(env, c.ctx, { ozellik: "seo", kullanici: a.user.id, site: a.site || "", model: r.model }, r.usage, r.ms, ok);
   try {
     let raw;
-    if (env.GEN_PROVIDER === "fake" && env.DEV_ORIGINS) raw = fakeAi(p, lang);
-    else ({ obj: raw, usage } = await llmJson(env, f, { system: SYSTEM, user: userMsg(p, pg.url, lang), schema: SEO_SCHEMA, ...LLM_RUN }));
+    if (sahte) raw = fakeAi(p, lang);
+    else ({ obj: raw, usage } = lr = await llmJson(env, f, { system: SYSTEM, user: userMsg(p, pg.url, lang), schema: SEO_SCHEMA, ...LLM_RUN }));
     ai = cleanAi(raw);
-    if (!ai) throw new LlmError("fail", "seo_shape", usage);
+    if (!ai) throw new LlmError("fail", "seo_shape", usage, lr);
   } catch (e) {
     const err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
+    // yanıt geldiyse (cleanAi vb. sonradan atsa da) faturalı: usage/model/ms yanıttan; sahte sağlayıcıda LLM çağrısı yok, yazılmaz
+    if (lr) await olc(lr, false);
+    else if (!sahte && faturali(err)) await olc(err, false);
     // busy/limit (sağlayıcı tarafı) hep iade; fail/refusal/bozuk şekil günde kullanıcı başına bir kez (generate.js "rf" gibi)
     let iade = err.kind === "busy" || err.kind === "limit";
     if (!iade) {
@@ -530,6 +537,7 @@ export async function seoRoute(c) {
     return iade ? fail(code, status, origin, { seo_quota: quota })
       : json({ ok: false, error: code, charged: true, seo_quota: { used, limit } }, status, origin);
   }
+  if (lr) await olc(lr, true);
   await metric(c, { ok: 1, ...tok(usage) });
 
   const sc = scoreSeo(p, ai.keywords.primary[0], lang);

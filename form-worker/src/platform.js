@@ -1029,6 +1029,13 @@ async function purgeUser(env, site, user) {
   add(["radar_takip"], q("DELETE FROM radar_takip WHERE user_id = ?", id));
   add(["cms_posts"], q("DELETE FROM cms_posts WHERE user_id = ?", id));
   add(["cms_sites"], q("DELETE FROM cms_sites WHERE user_id = ?", id));
+  // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
+  if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
+    SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
+    ON CONFLICT (day, user_id, site, feature, model) DO UPDATE SET n = n + excluded.n, n_fail = n_fail + excluded.n_fail,
+    tok_in = tok_in + excluded.tok_in, tok_out = tok_out + excluded.tok_out, cache_read = cache_read + excluded.cache_read,
+    cache_w5m = cache_w5m + excluded.cache_w5m, cache_w1h = cache_w1h + excluded.cache_w1h, ms = ms + excluded.ms`, id),
+  q("DELETE FROM llm_usage WHERE user_id = ?", id));
   // Yeni üye bildirimi (register: site + '/kayit' + fields içinde ["E-posta", email])
   steps.push(q("DELETE FROM submissions WHERE site = ? AND page = '/kayit' AND instr(fields, ?) > 0", site, JSON.stringify(["E-posta", user.email])));
   add(["email_verifications"], q("DELETE FROM email_verifications WHERE user_id = ?", id));

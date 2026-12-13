@@ -386,7 +386,7 @@ test("şema sözleşmesi (parse)", () => {
   assert.equal(kind({ stop_reason: "end_turn", content: [{ type: "thinking" }], usage: {} }), "fail");
   const p = parse(llmBody([{ angle: "gorus", text: "  t  " }]), 1, "liste");
   assert.deepEqual(p.drafts, [{ angle: "liste", text: "t" }]);
-  assert.deepEqual(p.usage, { input_tokens: 100, output_tokens: 200 });
+  assert.deepEqual(p.usage, { input_tokens: 100, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cache_w5m: 0, cache_w1h: 0 }); // F1 usageNorm
   assert.equal(kind(llmBody(okDrafts()), 1), "fail");
 });
 

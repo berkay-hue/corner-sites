@@ -268,6 +268,54 @@ CREATE TABLE IF NOT EXISTS gen_month (
   PRIMARY KEY (month, user_id, kind)
 ) WITHOUT ROWID;
 
+-- F1 LLM token ölçümü (migrations/0036_llm_usage.sql ile aynı tablolar; gunluk_usd_tavan tohumu ve llm_price fiyatları yalnız orada / yönetimde).
+CREATE TABLE IF NOT EXISTS llm_usage (
+  day TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  site TEXT NOT NULL DEFAULT '',
+  feature TEXT NOT NULL,
+  model TEXT NOT NULL DEFAULT '',
+  n INTEGER NOT NULL DEFAULT 0,
+  n_fail INTEGER NOT NULL DEFAULT 0,
+  tok_in INTEGER NOT NULL DEFAULT 0,
+  tok_out INTEGER NOT NULL DEFAULT 0,
+  cache_read INTEGER NOT NULL DEFAULT 0,
+  cache_w5m INTEGER NOT NULL DEFAULT 0,
+  cache_w1h INTEGER NOT NULL DEFAULT 0,
+  ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, user_id, site, feature, model)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS llm_usage_user_day ON llm_usage (user_id, day);
+
+CREATE TABLE IF NOT EXISTS llm_price (
+  model TEXT NOT NULL,
+  gecerli_gun TEXT NOT NULL,
+  in_per_m REAL NOT NULL,
+  out_per_m REAL NOT NULL,
+  cr_per_m REAL NOT NULL,
+  cw5_per_m REAL NOT NULL,
+  cw1h_per_m REAL NOT NULL,
+  kaynak TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (model, gecerli_gun)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS llm_ayar (
+  anahtar TEXT PRIMARY KEY,
+  deger TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS llm_ayar_log (
+  id INTEGER PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  admin_id INTEGER,
+  alan TEXT NOT NULL,
+  eski TEXT,
+  yeni TEXT
+);
+CREATE INDEX IF NOT EXISTS llm_ayar_log_ts ON llm_ayar_log (ts);
+
 -- Chatbot (migrations/0022_chatbot.sql ile aynı; IF NOT EXISTS, göç bunun üstüne yeniden uygulanabilir). Ayrıntı: src/chatbot.js
 CREATE TABLE IF NOT EXISTS chatbots (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -389,6 +437,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0033_publish_youtube.sql yayın kuyruğunda YouTube: platform CHECK'ine 'youtube', gövde sınırı 5000 (tablo yeniden kurulur, olaylar korunur; tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0034_chatbot_gelen.sql chatbot Gelen kutusu: bot_messages.rol CHECK'ine 'insan' (tablo yeniden kurulur, veri korunur), bot_conversations.durum + son_rol (tablolar yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0035_chatbot_puan.sql  site sohbeti puanı: bot_conversations.puan + puan_at (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı; uygulanmadan /bot/w/:key/puan 503 not_ready, puan null)
+--   0036_llm_usage.sql    F1 LLM token ölçümü: llm_usage, llm_price (boş), llm_ayar (gunluk_usd_tavan), llm_ayar_log (tablolar yukarıdakiyle aynı; uygulanmadan kaydet hatayı yutar, ölçüm yazılmaz)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

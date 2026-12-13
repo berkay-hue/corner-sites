@@ -30,6 +30,7 @@ import {
   clean, fold, neutralize, banMatch, userGen, userRefine, userIg, userIgRefine,
 } from "./gen-prompt.js";
 import { makeLlm, LlmError, SPECS, videoSpec } from "./llm.js";
+import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
@@ -580,6 +581,16 @@ async function saveDrafts(c, save, drafts) {
 }
 const pickMeta = o => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== null && x !== undefined && x !== ""));
 
+// F1 token ölçümü (llm-usage.js): LLM yanıt verdiyse (o; post sonradan atsa da faturalı) ya da hata fail/refusal ise llm_usage'a
+// yazar; busy/limit yazılmaz. site: hesap sitesi, yoksa istek kökeninin host'u. gen_daily'den ayrı deyim, hata yutulur.
+function olcum(c, ozellik, kullanici, o, err) {
+  if (!o && !faturali(err)) return;
+  const r = o || err;
+  let site = "";
+  try { site = c.acct?.site || platformSite(c.env, c.origin) || siteOf(c.origin); } catch {}
+  return kaydet(c.env, c.ctx, { ozellik, kullanici, site, model: r.model }, r.usage, r.ms, !err);
+}
+
 // Üretim uçlarının ortak yolu (A0 §3-§5): yavaşlık, sayaç okuma, Turnstile, ayırma, LLM, gen_daily, iade. Sayaçlar
 // (anon/ip/all/rid, GEN_UNITS) ve gen_daily sütunları iki uçta ortak. req makeLlm().generate'e aynen gider; post
 // başarılı taslakları yanıttan önce işler (atarsa llm_fail yoluna düşer).
@@ -625,13 +636,14 @@ async function produce(c, v, req, post = d => d, save) {
   const after = { anon: charged ? r.n.anon : n.anon, ip: charged ? r.n.ip : n.ip, all: r.n.all };
   const reserved = plan(mode);
 
-  let out, err;
+  let out, err, o;
   try {
-    const o = await makeLlm(env, io.fetch).generate(req);
+    o = await makeLlm(env, io.fetch).generate(req);
     out = { ...o, drafts: post(o.drafts) };
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
+  await olcum(c, "gen_" + (save?.platform || "produce"), c.acct?.user?.id || 0, o, err);
 
   if (out) {
     const inc = { ok: 1, tok_in: out.usage.input_tokens, tok_out: out.usage.output_tokens };
@@ -716,13 +728,14 @@ async function producePlan(c, v, req, post, save, a) {
   const after = { mo: charged ? r.n.mo + off[mk] : m[mk], u: charged ? r.n.u : n.u, all: r.n.all };
   const reserved = tasi(mode);
 
-  let out, err;
+  let out, err, o;
   try {
-    const o = await makeLlm(env, io.fetch).generate(req);
+    o = await makeLlm(env, io.fetch).generate(req);
     out = { ...o, drafts: post(o.drafts) };
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
+  await olcum(c, "gen_" + (save?.platform || "produce_plan"), uid, o, err);
 
   if (out) {
     const inc = { ok: 1, tok_in: out.usage.input_tokens, tok_out: out.usage.output_tokens };
@@ -790,13 +803,14 @@ async function refine(c) {
   }
   const after = { anon: n.anon, ip: n.ip, all: r.n.all };
 
-  let out, err;
+  let out, err, o;
   try {
-    const o = await makeLlm(env, io.fetch).generate(refineReq(v));
+    o = await makeLlm(env, io.fetch).generate(refineReq(v));
     out = v.kind === "li" ? o : { ...o, drafts: igPost(o.drafts, v) };
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
+  await olcum(c, "gen_refine", c.acct?.user?.id || 0, o, err);
   if (out) {
     const inc = { refine_ok: 1, tok_in: out.usage.input_tokens, tok_out: out.usage.output_tokens };
     if (L.cap - (after.all - REFINE_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
@@ -847,13 +861,14 @@ async function refinePlan(c, v, a) {
   if (!r.ok) return fail("limit", 429, origin, { ...pq(n), scope: r.failed.includes("ra") ? "user" : "global" });
   const after = { u: n.u, all: r.n.all };
 
-  let out, err;
+  let out, err, o;
   try {
-    const o = await makeLlm(env, io.fetch).generate(refineReq(v));
+    o = await makeLlm(env, io.fetch).generate(refineReq(v));
     out = v.kind === "li" ? o : { ...o, drafts: igPost(o.drafts, v) };
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
+  await olcum(c, "gen_refine_plan", uid, o, err);
   if (out) {
     const inc = { refine_ok: 1, tok_in: out.usage.input_tokens, tok_out: out.usage.output_tokens };
     if (L.cap - (after.all - REFINE_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
@@ -1524,7 +1539,13 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 // ömür boyu kalır: yalnız tarih biçimli günler silinir.
 export async function genCleanup(env) {
   if (!env?.DB) return;
-  for (const sql of ["DELETE FROM gen_usage WHERE day GLOB '[0-9]*' AND day < date('now', '-2 days')", "DELETE FROM gen_month WHERE month < strftime('%Y-%m', 'now', '-13 months')"]) {
+  for (const sql of [
+    "DELETE FROM gen_usage WHERE day GLOB '[0-9]*' AND day < date('now', '-2 days')",
+    "DELETE FROM gen_month WHERE month < strftime('%Y-%m', 'now', '-13 months')",
+    // F1 (0036): token ölçümü ve tavan değişiklik kaydı 13 ay saklanır
+    "DELETE FROM llm_usage WHERE day < date('now', '-13 months')",
+    "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
+  ]) {
     try {
       await env.DB.prepare(sql).run();
     } catch (e) {

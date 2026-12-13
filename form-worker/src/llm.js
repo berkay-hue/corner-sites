@@ -2,10 +2,13 @@
 // verilir (testlerde sahte). Hata türleri LlmError.kind ile döner; HTTP kodu ve iade kararı generate.js'te:
 //   busy    faturalanmamış (bağlantı kurulamadı, denenmez; HTTP 429/5xx/529, 1 yeniden denemeden sonra) → tam iade
 //   limit   Console harcama sınırı (429 enforced spend limit) → tam iade, yeniden deneme yok
-//   fail    zaman aşımı, max_tokens, diğer 4xx, JSON/şema/sayı hatası → faturalanmış olabilir
+//   fail    zaman aşımı, max_tokens, diğer 4xx, JSON/şema/sayı hatası → faturalanmış olabilir (4xx ret faturasız: faturasiz=true)
 //   refusal stop_reason "refusal" ya da bütün text alanları boş (ret işareti) → faturalanmış olabilir
 // Sağlayıcının ham hata metni kullanıcıya gitmez; yalnız kısaltılmış log.
+// F1 ölçümü: başarılı yanıt ve LlmError tam usage (önbellek okuma/yazma 5m/1h dahil, usageNorm), model ve ms taşır;
+// kayıt çağıranda (llm-usage.js kaydet). 200 gelip gövdesi okunamayan yanıt fail (faturalı) sayılır, usage'ı 0.
 import { ANGLES, REELS_ANGLES, STUDIO_MAX } from "./gen-prompt.js";
+import { usageNorm } from "./llm-usage.js";
 
 const API = "https://api.anthropic.com/v1/messages";
 const TIMEOUT = 30000; // iki denemenin toplamı dahil; istek timeout verirse o geçerli (A8 blog/video)
@@ -71,11 +74,14 @@ export const qOk = v => {
 };
 
 export class LlmError extends Error {
-  constructor(kind, why, usage) {
+  constructor(kind, why, usage, meta) {
     super(`${kind}: ${why}`);
     this.kind = kind;
     this.why = why;
     this.usage = usage || null;
+    this.model = meta?.model || "";
+    this.ms = meta?.ms || 0;
+    this.faturasiz = !!meta?.faturasiz; // HTTP 4xx ret (401/400/404/413…): API faturalamaz, llm_usage'a yazılmaz (iade kararı kind'a göre aynı)
   }
 }
 
@@ -113,13 +119,13 @@ async function attempt(env, f, body, ms) {
   if (r.status === 429 || r.status >= 500) return { retry: true, wait: retryAfter(r.headers.get("retry-after")), why: `http ${r.status}` };
   // parametre hatası: denenmez, alarm logu
   console.log("gen llm alarm", r.status, text.replace(/\s+/g, " ").slice(0, 200));
-  return { err: "fail", why: `http ${r.status}` };
+  return { err: "fail", why: `http ${r.status}`, faturasiz: true };
 }
 
 // ISTEM §5.4 adım 2-4: önce stop_reason, sonra text bloğu, JSON, ret işareti, sayı/açı/uzunluk
 export function parse(data, count, angle, spec = SPECS.li) {
   const { angles, fields, max, len, scenes } = spec;
-  const usage = { input_tokens: Number(data?.usage?.input_tokens) || 0, output_tokens: Number(data?.usage?.output_tokens) || 0 };
+  const usage = usageNorm(data?.usage);
   const stop = data?.stop_reason;
   if (stop === "refusal") {
     console.log("gen refusal", String(data?.stop_details?.category || "-").slice(0, 40));
@@ -180,32 +186,37 @@ async function send(env, f, { system, user, schema, maxTokens, timeout }) {
     }
   }
   const ms = Date.now() - t0;
-  if (r.retry) { console.log("gen llm busy", r.why, ms); throw new LlmError("busy", r.why); }
-  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why); }
-  return { data: r.data, ms };
+  if (r.retry) { console.log("gen llm busy", r.why, ms); throw new LlmError("busy", r.why, null, { model: env.GEN_MODEL, ms }); }
+  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why, null, { model: env.GEN_MODEL, ms, faturasiz: r.faturasiz }); }
+  return { data: r.data, ms, model: String(r.data?.model || env.GEN_MODEL || "") };
 }
 
 async function call(env, f, { system, user, schema, maxTokens, count, angle, spec, timeout }) {
-  const { data, ms } = await send(env, f, { system, user, schema, maxTokens, timeout });
-  const out = parse(data, count, angle, spec);
+  const { data, ms, model } = await send(env, f, { system, user, schema, maxTokens, timeout });
+  let out;
+  try { out = parse(data, count, angle, spec); } catch (e) {
+    if (e instanceof LlmError) { e.model = model; e.ms = ms; }
+    throw e;
+  }
+  out.model = model;
+  out.ms = ms;
   console.log("gen llm ok", out.model, ms, out.usage.input_tokens, out.usage.output_tokens);
   return out;
 }
 
 // Genel JSON çağrısı (SEO analizi, seo.js): aynı deneme/yeniden deneme ve hata türleri; alan denetimi çağıranda.
 export async function llmJson(env, f, { system, user, schema, maxTokens, timeout }) {
-  const { data, ms } = await send(env, f, { system, user, schema, maxTokens, timeout });
-  const usage = { input_tokens: Number(data?.usage?.input_tokens) || 0, output_tokens: Number(data?.usage?.output_tokens) || 0 };
+  const { data, ms, model } = await send(env, f, { system, user, schema, maxTokens, timeout });
+  const usage = usageNorm(data?.usage), meta = { model, ms };
   const stop = data?.stop_reason;
-  if (stop === "refusal") throw new LlmError("refusal", "stop_reason", usage);
-  if (stop !== "end_turn") throw new LlmError("fail", `stop ${String(stop).slice(0, 30)}`, usage);
+  if (stop === "refusal") throw new LlmError("refusal", "stop_reason", usage, meta);
+  if (stop !== "end_turn") throw new LlmError("fail", `stop ${String(stop).slice(0, 30)}`, usage, meta);
   const block = Array.isArray(data.content) ? data.content.find(b => b?.type === "text") : null;
   let obj;
-  try { obj = JSON.parse(block.text); } catch { throw new LlmError("fail", "json", usage); }
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new LlmError("fail", "shape", usage);
-  const model = String(data.model || "");
+  try { obj = JSON.parse(block.text); } catch { throw new LlmError("fail", "json", usage, meta); }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new LlmError("fail", "shape", usage, meta);
   console.log("gen llm ok", model, ms, usage.input_tokens, usage.output_tokens);
-  return { obj, usage, model };
+  return { obj, usage, model, ms };
 }
 
 // Yalnız yerel geliştirme: GEN_PROVIDER=fake, DEV_ORIGINS de tanımlıysa (canlıda DEV_ORIGINS yok).
