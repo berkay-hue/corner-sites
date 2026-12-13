@@ -5,6 +5,7 @@ import { bearerToken, platformSite, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { genDay, sesResetAt, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
+import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { BOT_HIZ, botEslestir, botDil, metinAl, eylemButonlari, menuArtiEylem, temiz } from "./chatbot-kural.js";
 import { BOT_BODY_MAX, SABLON, botLimits, botDizin, botDogrula } from "./chatbot-kural.js";
 import { BOT_LIM, botAiSistem, botAiKullanici, aiKirp, BOT_AI_SCHEMA, botLead, botLeadBul, botInsanIstek } from "./chatbot-kural.js";
@@ -442,17 +443,23 @@ export async function botAi(c, bot, metin, gecmis, dil0) {
   if (botSahte(c.env)) return { ok: true, cevap: "ÖRNEK AI cevabı: bu metin sahte sağlayıcıdan geldi.", devret: false, dil: dil0 };
   const kanarya = botKanarya();
   const f = c.io?.fetch || ((u, i) => fetch(u, i));
-  let obj;
+  // F1 token ölçümü (llm-usage.js): kullanıcı = bot sahibi, site = sahibin hesap sitesi (yoksa widget kökeninin host'u).
+  // Faturalı çağrı (yanıt geldi ya da fail/refusal) yazılır; busy/limit yazılmaz. bos/leak yanıt geldiği için başarılı sayılır.
+  const olc = (r, ok) => kaydet(c.env, c.ctx, { ozellik: "chatbot", kullanici: c.user?.id || 0, site: c.user?.site || siteOf(c.kaynak), model: r.model },
+    r.usage, r.ms, ok);
+  let obj, lr;
   try {
-    ({ obj } = await llmJson(c.env, f, {
+    ({ obj } = lr = await llmJson(c.env, f, {
       system: botAiSistem(bot, kanarya), user: botAiKullanici(gecmis, metin), schema: BOT_AI_SCHEMA,
       maxTokens: BOT_LIM.AI_MAX_TOKENS, timeout: BOT_LIM.AI_TIMEOUT,
     }));
   } catch (e) {
     const kind = e instanceof LlmError ? e.kind : "fail";
     if (!(e instanceof LlmError)) console.log(`bot ai ${String(e?.message || e).slice(0, 80)}`);
+    else if (faturali(e)) await olc(e, false);
     return { ok: false, kind, iade: true };
   }
+  await olc(lr, true);
   const ham = typeof obj?.cevap === "string" ? obj.cevap.trim() : "";
   if (!ham) return { ok: false, kind: "bos", iade: true };
   if (ham.includes(kanarya) || SIZINTI_RE.test(ham)) { console.log("bot leak"); return { ok: false, kind: "leak", iade: false }; }
@@ -1191,7 +1198,7 @@ export function botOriginIzinli(origin, alanlar) {
   return false;
 }
 
-const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at,
+const W_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no
   FROM chatbots b JOIN users u ON u.id = b.user_id WHERE b.web_anahtar = ?`;
 
@@ -1249,7 +1256,7 @@ export async function botWidgetRoute(req, env, ctx, io = {}) {
     if (!yer) return botFail(origin, 404, "bulunamadi");
     if (m !== yer) return botFail(origin, 405, "method");
     const now = io.now ?? Date.now();
-    const user = { id: bot.user_id, plan: bot.u_plan, plan_limits: bot.u_plan_limits, created_at: bot.u_created_at };
+    const user = { id: bot.user_id, plan: bot.u_plan, plan_limits: bot.u_plan_limits, created_at: bot.u_created_at, site: bot.u_site };
     const limits = botLimits(user, now);
     const kapali = !limits || limits.deneme_bitti || !Number(bot.aktif) || !Number(bot.web_aktif) || Number(bot.sira_no) >= Number(limits.bot);
     if (uc === "config") {

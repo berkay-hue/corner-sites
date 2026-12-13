@@ -137,7 +137,7 @@ test("A15: saatlik cron D1 bütçesi: sabit ifadeler index.js'deki düşümle ay
   const gercek = [await say(cleanup), await say(ytRetention), await say(genCleanup), await say(keepDays), await say(botCleanup), await say(smcRetention)];
   assert.deepEqual(dusum, gercek, "index.js düşümü: cleanup, ytRetention, genCleanup, keepDays, botCleanup, smcRetention");
   const sabit = 1 + gercek.reduce((a, b) => a + b, 0);
-  assert.equal(sabit, 20);
+  assert.equal(sabit, 22); // F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log)
   // bekleyen e-posta yokken senkrona kalan pay + sabitler = 50
   assert.equal(sabit + (50 - sabit), 50);
   assert.ok(50 - sabit > 0);

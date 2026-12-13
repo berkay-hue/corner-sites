@@ -177,7 +177,7 @@ export async function botIgWebhook(req, env, ctx, io = {}) {
 }
 
 // Yönetimden kapatılmış hesabın (0025 disabled_at) botu Instagram'da yanıt vermez.
-const IG_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at,
+const IG_BOT_SEC = `SELECT b.*, u.plan AS u_plan, u.plan_limits AS u_plan_limits, u.created_at AS u_created_at, u.site AS u_site,
   (SELECT COUNT(*) FROM chatbots x WHERE x.user_id = b.user_id AND x.id < b.id) AS sira_no,
   t.access_token AS ig_tok
   FROM chatbots b JOIN users u ON u.id = b.user_id
@@ -214,7 +214,7 @@ async function igOlay(env, entryId, ev, io, botlar, ctx) {
   if (!botlar.has(entryId)) botlar.set(entryId, await env.DB.prepare(IG_BOT_SEC).bind(entryId).first());
   const bot = botlar.get(entryId);
   if (!bot) return { durum: "bot_yok" };
-  const user = { id: bot.user_id, plan: bot.u_plan, plan_limits: bot.u_plan_limits, created_at: bot.u_created_at };
+  const user = { id: bot.user_id, plan: bot.u_plan, plan_limits: bot.u_plan_limits, created_at: bot.u_created_at, site: bot.u_site };
   const limits = botLimits(user, now);
   if (!limits || limits.deneme_bitti || Number(bot.sira_no) >= Number(limits.bot)) return { durum: "kapali" };
   // tekrar: Meta yeniden denemeleri sırayla gelir → SELECT yeter; eşzamanlı yarışta bot_msg_mid UNIQUE botKaydet batch'ini
