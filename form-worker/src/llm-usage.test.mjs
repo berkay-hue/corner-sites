@@ -79,18 +79,28 @@ const n = (db, sql, ...a) => Number(db.prepare(sql).get(...a).n);
 const sifir = { n: 0, n_fail: 0, tok_in: 0, tok_out: 0, cache_read: 0, cache_w5m: 0, cache_w1h: 0, ms: 0 };
 
 // ---- göç ----
-test("0036: dört tablo, llm_price boş, yalnız gunluk_usd_tavan='10' tohumu; iki kez uygulanınca bozulmaz, sqlite_sequence'e yazmaz", () => {
+test("0036: dört tablo (plan §6.1 sütunları), llm_price boş, yalnız gunluk_usd_tavan='10' tohumu; iki kez uygulanınca bozulmaz, sqlite_sequence'e yazmaz", () => {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   db.exec(M0036);
-  db.exec("UPDATE llm_ayar SET value = '25' WHERE key = 'gunluk_usd_tavan'");
+  const tohum = db.prepare("SELECT updated_at FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan'").get().updated_at;
+  assert.equal(typeof tohum, "number");
+  assert.ok(Math.abs(tohum - Date.now()) < 5000, "updated_at ms epoch");
+  db.exec("UPDATE llm_ayar SET deger = '25' WHERE anahtar = 'gunluk_usd_tavan'");
   db.exec(M0036); // INSERT OR IGNORE: yönetimden değişen değer ezilmez
   const t = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB 'llm_*' ORDER BY name").all().map(r => r.name);
   assert.deepEqual(t, ["llm_ayar", "llm_ayar_log", "llm_price", "llm_usage"]);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM llm_price"), 0, "fiyat değeri yazılmaz");
-  assert.deepEqual(db.prepare("SELECT key, value FROM llm_ayar").all().map(r => ({ ...r })), [{ key: "gunluk_usd_tavan", value: "25" }]);
+  assert.deepEqual(db.prepare("SELECT anahtar, deger FROM llm_ayar").all().map(r => ({ ...r })), [{ anahtar: "gunluk_usd_tavan", deger: "25" }]);
+  const kol = t => db.prepare(`PRAGMA table_info(${t})`).all().map(r => `${r.name}:${r.type}`);
+  assert.deepEqual(kol("llm_ayar"), ["anahtar:TEXT", "deger:TEXT", "updated_at:INTEGER"]);
+  assert.ok(kol("llm_price").includes("updated_at:INTEGER"));
   const sql = M0036.replace(/--.*$/gm, "");
-  assert.doesNotMatch(sql, /sqlite_sequence/);
+  assert.doesNotMatch(sql, /sqlite_sequence|AUTOINCREMENT/i);
+  // davranış: log satırı eklemek sqlite_sequence'e satır açmaz (D1 dışa aktarımı bozulmaz)
+  db.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (1, 1, 'x', '', '')").run();
+  const seq = db.prepare("SELECT name FROM sqlite_master WHERE name = 'sqlite_sequence'").get();
+  if (seq) assert.equal(n(db, "SELECT COUNT(*) AS n FROM sqlite_sequence WHERE name GLOB 'llm_*'"), 0);
   assert.doesNotMatch(sql, /INSERT[^;]*llm_price/i);
   // schema.sql aynası: tablolar 0036 olmadan da var, tohum yok (tohum yalnız göçte)
   const s = new DatabaseSync(":memory:");
@@ -117,6 +127,7 @@ test("usageNorm: eksik/sayı olmayan/negatif alan 0; önbellek 5m/1h kırılım�
   assert.equal(faturali(new LlmError("busy", "x")), false);
   assert.equal(faturali(new LlmError("limit", "x")), false);
   assert.equal(faturali(undefined), false);
+  assert.equal(faturali(new LlmError("fail", "http 401", null, { faturasiz: true })), false, "4xx istek hatası faturasız");
   assert.equal(siteOf(APP), SMC);
   assert.equal(siteOf("bozuk"), "");
   assert.equal(siteOf(undefined), "");
@@ -210,6 +221,15 @@ test("/gen/linkedin refusal ve bozuk yanıt → n_fail (faturalı); busy (529 ik
   assert.deepEqual(daily(db), { ok: 0, fail: 1, refused: 1, busy: 1, tok_in: 200, tok_out: 400 });
 });
 
+test("/gen/linkedin 4xx (401/400/404) faturasız → llm_usage yazılmaz (gen_daily fail yine sayılır)", async () => {
+  const db = freshDb();
+  for (const status of [401, 400, 404]) {
+    const r = await gen(db, [{ status, body: { type: "error", error: { type: "invalid_request_error" } } }]);
+    assert.equal(r.status >= 400, true, String(status));
+  }
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM llm_usage"), 0, "4xx satır eklemez");
+});
+
 test("llm_usage tablosu yok (göç uygulanmadan yayın): üretim 200, gen_daily yine yazılır, hata yutulur", async () => {
   const db = freshDb({ llm: false });
   const r = await gen(db, [{ status: 200, body: llmBody() }]);
@@ -231,9 +251,11 @@ test("llmJson: dönüş usage/model/ms taşır; LlmError fail/refusal usage+mode
   const busy = { status: 529, body: {}, headers: { "retry-after": "0" } };
   const b = await hata([busy, busy]);
   assert.deepEqual([b.kind, b.usage, faturali(b)], ["busy", null, false]);
+  const d = await hata([{ status: 401, body: { type: "error" } }]);
+  assert.deepEqual([d.kind, d.faturasiz, faturali(d)], ["fail", true, false], "4xx: tür fail (iade mantığı aynı) ama faturasız");
 });
 
-test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal n_fail; busy yazılmaz", async () => {
+test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal/bos/leak n_fail; busy yazılmaz", async () => {
   const db = freshDb();
   const env = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "m0" };
   const bot = { id: 2, ad: "Asistan", talimat: "", bilgi: "[]", dil: "tr", site: "ornek.test" };
@@ -249,6 +271,13 @@ test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal n_
     { user_id: 2, site: SMC, feature: "chatbot", model: "m0", n: 1, n_fail: 1, tok_in: 7, tok_out: 0, cache_read: 0, cache_w5m: 0, cache_w1h: 0 },
     { user_id: 2, site: SMC, feature: "chatbot", model: "m1", n: 1, n_fail: 0, tok_in: 50, tok_out: 10, cache_read: 0, cache_w5m: 0, cache_w1h: 0 },
   ]);
+  // boş cevap ve sızıntı: yanıt faturalı ama kullanılamaz → n_fail
+  const bosDb = freshDb();
+  const c2 = llm => ({ ...c(llm), env: { ...env, DB: d1(bosDb) } });
+  const govde = cevapMetni => ({ ...cevap, content: [{ type: "text", text: JSON.stringify({ cevap: cevapMetni, devret: false, dil: "tr" }) }] });
+  assert.equal((await botAi(c2([{ status: 200, body: govde("  ") }]), bot, "selam", [], "tr")).kind, "bos");
+  assert.equal((await botAi(c2([{ status: 200, body: govde("Bak: <bilgi>gizli</bilgi>") }]), bot, "selam", [], "tr")).kind, "leak");
+  assert.deepEqual(rows(bosDb).map(r => [r.model, r.n, r.n_fail, r.tok_in]), [["m1", 2, 2, 100]]);
   // sahibin sitesi yoksa widget kökeninin host'u
   await botAi({ ...c([{ status: 200, body: cevap }]), user: { id: 3 } }, bot, "selam", [], "tr");
   assert.equal(db.prepare("SELECT site FROM llm_usage WHERE user_id = 3").get().site, "musteri.test");

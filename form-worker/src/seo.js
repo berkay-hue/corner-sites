@@ -511,18 +511,20 @@ export async function seoRoute(c) {
   }
 
   let ai, usage = null, lr = null;
-  // F1 token ölçümü (llm-usage.js): faturalı çağrı (başarılı ya da fail/refusal) llm_usage'a; busy/limit ve sahte sağlayıcı yazılmaz
+  const sahte = env.GEN_PROVIDER === "fake" && !!env.DEV_ORIGINS;
+  // F1 token ölçümü (llm-usage.js): faturalı çağrı (başarılı ya da fail/refusal) llm_usage'a; busy/limit/4xx ve sahte sağlayıcı yazılmaz
   const olc = (r, ok) => kaydet(env, c.ctx, { ozellik: "seo", kullanici: a.user.id, site: a.site || "", model: r.model }, r.usage, r.ms, ok);
   try {
     let raw;
-    if (env.GEN_PROVIDER === "fake" && env.DEV_ORIGINS) raw = fakeAi(p, lang);
+    if (sahte) raw = fakeAi(p, lang);
     else ({ obj: raw, usage } = lr = await llmJson(env, f, { system: SYSTEM, user: userMsg(p, pg.url, lang), schema: SEO_SCHEMA, ...LLM_RUN }));
     ai = cleanAi(raw);
     if (!ai) throw new LlmError("fail", "seo_shape", usage, lr);
   } catch (e) {
     const err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
-    // yanıt geldiyse (cleanAi vb. sonradan atsa da) faturalı: usage/model/ms yanıttan
-    if (lr || faturali(err)) await olc(lr || err, false);
+    // yanıt geldiyse (cleanAi vb. sonradan atsa da) faturalı: usage/model/ms yanıttan; sahte sağlayıcıda LLM çağrısı yok, yazılmaz
+    if (lr) await olc(lr, false);
+    else if (!sahte && faturali(err)) await olc(err, false);
     // busy/limit (sağlayıcı tarafı) hep iade; fail/refusal/bozuk şekil günde kullanıcı başına bir kez (generate.js "rf" gibi)
     let iade = err.kind === "busy" || err.kind === "limit";
     if (!iade) {

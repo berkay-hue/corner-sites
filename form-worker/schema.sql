@@ -296,17 +296,18 @@ CREATE TABLE IF NOT EXISTS llm_price (
   cw5_per_m REAL NOT NULL,
   cw1h_per_m REAL NOT NULL,
   kaynak TEXT NOT NULL DEFAULT '',
-  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at INTEGER NOT NULL,
   PRIMARY KEY (model, gecerli_gun)
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS llm_ayar (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
+  anahtar TEXT PRIMARY KEY,
+  deger TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS llm_ayar_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY,
   ts INTEGER NOT NULL,
   admin_id INTEGER,
   alan TEXT NOT NULL,

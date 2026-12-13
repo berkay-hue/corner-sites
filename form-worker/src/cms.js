@@ -1109,7 +1109,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
   // 4) üretim: 'uretiliyor' (zamanlanmış ya da elle; kota önden düşülmüş) → LLM → isteğe bağlı Pexels kapak → 'hazir'
   for (let i = 0; i < PRODUCE_PER_TICK; i++) {
     await step("produce", async () => {
-      if (!take(10, 3)) return;
+      if (!take(11, 3)) return; // en kötü yol 11 sorgu: kira + site + ses + kullanıcı + başlıklar + kaydet + refundBatch (elle tetikte 5 deyim)
       const t = T();
       const p = await db.prepare(
         `UPDATE cms_posts SET lease_until = ?, attempts = attempts + 1, updated_at = datetime('now')
@@ -1146,7 +1146,7 @@ export async function cmsTick(env, f = fetch, { d1 = 30, sub = 20, log = m => co
         length: ["short", "medium", "long"].includes(s.length) ? s.length : "medium", lang, style: styleFrom(voice?.samples),
       });
       let d, olculdu = false;
-      // F1 ölçümü (cms_blog): cron'da ctx yok, kayıt beklenir; tek deyim, take(10) payının içinde (bu adım ~8 sorgu)
+      // F1 ölçümü (cms_blog): cron'da ctx yok, kayıt beklenir; tek deyim, take(11) payının içinde
       const olc = (r, ok) => kaydet(env, null, { ozellik: "cms_blog", kullanici: s.user_id, site: s.site, model: r?.model }, r?.usage, r?.ms, ok);
       try {
         const r = await makeLlm(env, (...a) => f(...a)).generate(req);

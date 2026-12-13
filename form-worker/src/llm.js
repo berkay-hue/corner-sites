@@ -2,7 +2,7 @@
 // verilir (testlerde sahte). Hata türleri LlmError.kind ile döner; HTTP kodu ve iade kararı generate.js'te:
 //   busy    faturalanmamış (bağlantı kurulamadı, denenmez; HTTP 429/5xx/529, 1 yeniden denemeden sonra) → tam iade
 //   limit   Console harcama sınırı (429 enforced spend limit) → tam iade, yeniden deneme yok
-//   fail    zaman aşımı, max_tokens, diğer 4xx, JSON/şema/sayı hatası → faturalanmış olabilir
+//   fail    zaman aşımı, max_tokens, diğer 4xx, JSON/şema/sayı hatası → faturalanmış olabilir (4xx ret faturasız: faturasiz=true)
 //   refusal stop_reason "refusal" ya da bütün text alanları boş (ret işareti) → faturalanmış olabilir
 // Sağlayıcının ham hata metni kullanıcıya gitmez; yalnız kısaltılmış log.
 // F1 ölçümü: başarılı yanıt ve LlmError tam usage (önbellek okuma/yazma 5m/1h dahil, usageNorm), model ve ms taşır;
@@ -81,6 +81,7 @@ export class LlmError extends Error {
     this.usage = usage || null;
     this.model = meta?.model || "";
     this.ms = meta?.ms || 0;
+    this.faturasiz = !!meta?.faturasiz; // HTTP 4xx ret (401/400/404/413…): API faturalamaz, llm_usage'a yazılmaz (iade kararı kind'a göre aynı)
   }
 }
 
@@ -118,7 +119,7 @@ async function attempt(env, f, body, ms) {
   if (r.status === 429 || r.status >= 500) return { retry: true, wait: retryAfter(r.headers.get("retry-after")), why: `http ${r.status}` };
   // parametre hatası: denenmez, alarm logu
   console.log("gen llm alarm", r.status, text.replace(/\s+/g, " ").slice(0, 200));
-  return { err: "fail", why: `http ${r.status}` };
+  return { err: "fail", why: `http ${r.status}`, faturasiz: true };
 }
 
 // ISTEM §5.4 adım 2-4: önce stop_reason, sonra text bloğu, JSON, ret işareti, sayı/açı/uzunluk
@@ -186,7 +187,7 @@ async function send(env, f, { system, user, schema, maxTokens, timeout }) {
   }
   const ms = Date.now() - t0;
   if (r.retry) { console.log("gen llm busy", r.why, ms); throw new LlmError("busy", r.why, null, { model: env.GEN_MODEL, ms }); }
-  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why, null, { model: env.GEN_MODEL, ms }); }
+  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why, null, { model: env.GEN_MODEL, ms, faturasiz: r.faturasiz }); }
   return { data: r.data, ms, model: String(r.data?.model || env.GEN_MODEL || "") };
 }
 

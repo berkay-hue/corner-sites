@@ -1,5 +1,5 @@
 // F1 LLM token ölçümü (kullanıcıya görünmez; migrations/0036_llm_usage.sql). Her faturalı LLM çağrısı (başarılı ya da
-// fail/refusal) gün × kullanıcı × site × özellik × model satırına tek upsert ile eklenir. busy/limit faturasızdır, yazılmaz
+// fail/refusal) gün × kullanıcı × site × özellik × model satırına tek upsert ile eklenir. busy/limit/4xx faturasızdır, yazılmaz
 // (çağıran faturali(err) ile süzer). Ölçüm ana akışı asla bozmaz: tablo yoksa ("no such table") dahil her hata kısa log ile yutulur.
 // gen_daily batch'inden ayrı deyimdir (biri düşerse öteki yazılır). Ücretsiz plan CPU'su için ek hesap yok: tek deyim, tek bind.
 // Bu dosya llm.js'ten bir şey almaz (llm.js usageNorm'u buradan alır; döngü olmasın).
@@ -25,8 +25,8 @@ export function usageNorm(u) {
   };
 }
 
-// fail/refusal faturalı olabilir (yazılır); busy/limit faturasız (yazılmaz)
-export const faturali = e => e?.kind === "fail" || e?.kind === "refusal";
+// fail/refusal faturalı olabilir (yazılır); busy/limit ve HTTP 4xx ret (LlmError.faturasiz: 400/401/403/404/413…) faturasız (yazılmaz)
+export const faturali = e => !e?.faturasiz && (e?.kind === "fail" || e?.kind === "refusal");
 
 // istek kökeninden site (host); geçersizse ""
 export function siteOf(origin) {

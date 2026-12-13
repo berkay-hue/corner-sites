@@ -444,7 +444,7 @@ export async function botAi(c, bot, metin, gecmis, dil0) {
   const kanarya = botKanarya();
   const f = c.io?.fetch || ((u, i) => fetch(u, i));
   // F1 token ölçümü (llm-usage.js): kullanıcı = bot sahibi, site = sahibin hesap sitesi (yoksa widget kökeninin host'u).
-  // Faturalı çağrı (yanıt geldi ya da fail/refusal) yazılır; busy/limit yazılmaz. bos/leak yanıt geldiği için başarılı sayılır.
+  // Faturalı çağrı (yanıt geldi ya da fail/refusal) yazılır; busy/limit/4xx yazılmaz. bos/leak faturalı ama kullanılamaz → n_fail.
   const olc = (r, ok) => kaydet(c.env, c.ctx, { ozellik: "chatbot", kullanici: c.user?.id || 0, site: c.user?.site || siteOf(c.kaynak), model: r.model },
     r.usage, r.ms, ok);
   let obj, lr;
@@ -459,10 +459,10 @@ export async function botAi(c, bot, metin, gecmis, dil0) {
     else if (faturali(e)) await olc(e, false);
     return { ok: false, kind, iade: true };
   }
-  await olc(lr, true);
   const ham = typeof obj?.cevap === "string" ? obj.cevap.trim() : "";
-  if (!ham) return { ok: false, kind: "bos", iade: true };
-  if (ham.includes(kanarya) || SIZINTI_RE.test(ham)) { console.log("bot leak"); return { ok: false, kind: "leak", iade: false }; }
+  if (!ham) { await olc(lr, false); return { ok: false, kind: "bos", iade: true }; }
+  if (ham.includes(kanarya) || SIZINTI_RE.test(ham)) { console.log("bot leak"); await olc(lr, false); return { ok: false, kind: "leak", iade: false }; }
+  await olc(lr, true);
   const dil = obj.dil === "tr" || obj.dil === "en" ? obj.dil : botDil(ham, dil0);
   return { ok: true, cevap: aiKirp(ham), devret: obj.devret === true, dil };
 }
