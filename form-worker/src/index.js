@@ -70,7 +70,7 @@ async function counter(env, day, item) {
 // Doğrulama kapısındaki uçlar: taslak/video/seslendirme/SEO üretimi, Pexels araması (GET /gen/stock; deneme hakkı aramada düşer)
 // ve deneme görseli (POST /gen/stock/use). generate() yolu birebir eşler (ROUTES[pathname]), sondaki eğik çizgi 404 olur.
 // Video yükleme (POST /publish/media; publish() da birebir eşler) KV yazması harcar: kapıda.
-const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/stock/use", "/publish/media"].map(p => `POST ${p}`).concat("GET /gen/stock"));
+const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/aivideo", "/gen/stock/use", "/publish/media"].map(p => `POST ${p}`).concat("GET /gen/stock"));
 // Chatbot paneli: bot oluşturma (POST /gen/bot), güncelleme (/gen/bot/:id; chatbot() GET dışı her yöntemi güncellemeye verir),
 // test sohbeti (LLM harcar), web anahtarı yenileme ve Instagram kanalı bağlama. Serbest: bütün GET'ler, sil, konusma/:kid ve
 // lead/:lid alt yolları (kullanıcı botunu her zaman silebilir, devralabilir). chatbot() /gen/bot sonrasını baştaki ve sondaki
@@ -234,7 +234,7 @@ export default {
     try { await cleanup(env); } catch (e) { console.log("cleanup", e?.message?.slice(0, 80)); }
     // YouTube saklama kuralı (oauth modülü ytRetention): METRICS_ENABLED kapansa da kalan veri süresi dolunca silinir
     try { await ytRetention(env); } catch (e) { console.log("retention", e?.message?.slice(0, 80)); }
-    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları
+    // Taslak sayaçları (generate modülü genCleanup): 2 günden eski gen_usage, 13 aydan eski gen_month, llm_usage ve llm_ayar_log satırları; F3 aivideo_sonuc (1 gün) ve aivideo_proje (30 gün)
     try { await genCleanup(env); } catch (e) { console.log("gen cleanup", e?.message?.slice(0, 80)); }
     // 3 gün saklama (platform modülü keepDays): eski taslaklar silinir, son durumdaki blog yazılarının gövdesi boşaltılır
     try { await keepDays(env); } catch (e) { console.log("keep days", e?.message?.slice(0, 80)); }
@@ -246,8 +246,8 @@ export default {
     // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Ücretsiz plan çağrı başına 50 alt
     // istek ve 50 D1 sorgusu veriyor; gönderilen her e-postayı bir istek sayıp kalanı senkrona bırakıyoruz. D1'de
     // bekleyen listesi (1), e-posta başına işaret (1), cleanup (5 ifade), YouTube saklama (5 ifade),
-    // taslak sayaç + F1 LLM ölçümü temizliği (4 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
-    const d1 = 50 - 1 - results.length - 5 - 5 - 4 - 2 - 4 - 1;
+    // taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği (6 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
+    const d1 = 50 - 1 - results.length - 5 - 5 - 6 - 2 - 4 - 1;
     // syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır (radar o saat çalışmaz)
     // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif
     // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı syncDue ve radar bütçesinden düşülür. 0031 yoksa sessiz.

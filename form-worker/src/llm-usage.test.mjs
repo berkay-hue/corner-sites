@@ -285,10 +285,11 @@ test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal/bo
 
 test("çağrı noktaları: her makeLlm/llmJson kullanan modül kaydet'i doğru özellik anahtarıyla çağırır", () => {
   const src = f => read(`./${f}`);
-  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'] };
+  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'], "aivideo.js": ['"aivideo_plan"', '"aivideo_revize"'] };
   for (const [f, keys] of Object.entries(bekle)) {
     const s = src(f);
-    assert.match(s, /from "\.\/llm-usage\.js"/, f);
+    // aivideo.js ölçümü generate.js olcum() üzerinden yazar (aynı kaydet çağrısı)
+    assert.match(s, f === "aivideo.js" ? /\bolcum\b[^;]*from "\.\/generate\.js"/s : /from "\.\/llm-usage\.js"/, f);
     for (const k of keys) assert.ok(s.includes(k), `${f}: ${k}`);
   }
   // başka modül LLM çağırmaz (yeni çağrı noktası eklenirse bu listeye ve ölçüme girmeli)
@@ -345,7 +346,7 @@ test("genCleanup: 13 aydan eski llm_usage ve llm_ayar_log satırları silinir, y
   for (const [t, alan] of [[ms(14), "eski"], [ms(12), "yeni"], [Date.now(), "bugun"]])
     db.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, 1, ?, '', '')").run(t, alan);
   await genCleanup({ DB: d1(db, c) });
-  assert.equal(c.n, 4, "index.js saatlik bütçesi: genCleanup 4 ifade");
+  assert.equal(c.n, 6, "index.js saatlik bütçesi: genCleanup 6 ifade (F3 0037 ile +2)");
   assert.deepEqual(db.prepare("SELECT feature FROM llm_usage ORDER BY day").all().map(r => r.feature), ["yeni", "bugun"]);
   assert.deepEqual(db.prepare("SELECT alan FROM llm_ayar_log ORDER BY ts").all().map(r => r.alan), ["yeni", "bugun"]);
   await genCleanup({ DB: d1(freshDb({ llm: false })) });

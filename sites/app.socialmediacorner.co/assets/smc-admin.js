@@ -1302,7 +1302,7 @@ window.smcAdminBasla=function(api){
   function logCiz(j){
     tablo($('#ad-m-log'),[
       {b:'Zaman',v:function(r){return zamanTz(r.ts)}},
-      {b:'Yönetici',v:function(r){return r.admin_email||'Kullanıcı #'+r.admin_id}},
+      {b:'Yönetici',v:function(r){return r.admin_email||(r.admin_id==null?'Sistem':'Kullanıcı #'+r.admin_id)}},
       {b:'Alan',v:function(r){var a=String(r.alan||'');return a.indexOf('price:')===0?'Fiyat: '+a.slice(6):(LOG_AD[a]||a)}},
       {b:'Eski',s:'ad-uzun',v:function(r){return logDeger(r.eski,String(r.alan||'').indexOf('price:')===0)}},
       {b:'Yeni',s:'ad-uzun',v:function(r){return logDeger(r.yeni,String(r.alan||'').indexOf('price:')===0)}}],j.log||[],'Henüz değişiklik yok.');

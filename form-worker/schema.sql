@@ -316,6 +316,28 @@ CREATE TABLE IF NOT EXISTS llm_ayar_log (
 );
 CREATE INDEX IF NOT EXISTS llm_ayar_log_ts ON llm_ayar_log (ts);
 
+-- F3 AI Video (migrations/0037_aivideo_sonuc.sql ile aynı tablolar): sonuç önbelleği 24 saat, proje revize sayacı 30 gün.
+CREATE TABLE IF NOT EXISTS aivideo_sonuc (
+  user_id INTEGER NOT NULL,
+  proje_id TEXT NOT NULL,
+  istem_hash TEXT NOT NULL,
+  mod TEXT NOT NULL CHECK (mod IN ('plan','revize')),
+  sonuc TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, proje_id, istem_hash)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS aivideo_sonuc_created ON aivideo_sonuc (created_at);
+
+CREATE TABLE IF NOT EXISTS aivideo_proje (
+  user_id INTEGER NOT NULL,
+  proje_id TEXT NOT NULL,
+  revize INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, proje_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS aivideo_proje_updated ON aivideo_proje (updated_at);
+
 -- Chatbot (migrations/0022_chatbot.sql ile aynı; IF NOT EXISTS, göç bunun üstüne yeniden uygulanabilir). Ayrıntı: src/chatbot.js
 CREATE TABLE IF NOT EXISTS chatbots (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -438,6 +460,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0034_chatbot_gelen.sql chatbot Gelen kutusu: bot_messages.rol CHECK'ine 'insan' (tablo yeniden kurulur, veri korunur), bot_conversations.durum + son_rol (tablolar yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı)
 --   0035_chatbot_puan.sql  site sohbeti puanı: bot_conversations.puan + puan_at (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı; uygulanmadan /bot/w/:key/puan 503 not_ready, puan null)
 --   0036_llm_usage.sql    F1 LLM token ölçümü: llm_usage, llm_price (boş), llm_ayar (gunluk_usd_tavan), llm_ayar_log (tablolar yukarıdakiyle aynı; uygulanmadan kaydet hatayı yutar, ölçüm yazılmaz)
+--   0037_aivideo_sonuc.sql F3 AI Video: aivideo_sonuc (24 saat önbellek), aivideo_proje (revize sayacı) (tablolar yukarıdakiyle aynı; uygulanmadan önbellek atlanır, revize 503 migration_pending)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

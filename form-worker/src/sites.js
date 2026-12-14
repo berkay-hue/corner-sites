@@ -35,6 +35,8 @@ export const APP_ROUTES = Object.freeze([
   // Chatbot paneli (src/chatbot.js botHesap): /gen/bot yönlendiricisi bu listeye bakmaz; oturumun sitesinde "GET /gen/bot"
   // arar (yoksa 404 not_found). Alt yollar (/gen/bot/:id/…) aynı kapıdan geçer, tek satır yeter. /bot/* oturumsuz, listede yok.
   "GET /gen/bot",
+  // F3 AI Video (src/aivideo.js aivideoRoute): /gen/* yönlendiricisi bu listeye bakmaz; uç oturumun sitesinde arar (yoksa 404).
+  "POST /gen/aivideo",
 ]);
 
 export const SITES = {

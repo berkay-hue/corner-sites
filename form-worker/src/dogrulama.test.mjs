@@ -385,7 +385,7 @@ test("resend: bekleyen değişiklik varsa yeni adrese, pending_email döner; otu
 
 // ---- src/index.js ücretli uç kapısı ----
 
-const PAID = ["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/bot", "/gen/bot/7/test"];
+const PAID = ["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/aivideo", "/gen/bot", "/gen/bot/7/test"];
 function workerSetup(db = freshDb(), extra = SMTP) {
   const env = { DB: d1(db), ALLOWED_HOSTS: HOSTS, ACCOUNTS_ENABLED: "1", GEN_SALT: "test-salt", ...extra };
   const hit = async (method, path, { token, body = {}, origin = APP } = {}) => {

@@ -1035,6 +1035,9 @@ async function purgeUser(env, site, user) {
   add(["radar_takip"], q("DELETE FROM radar_takip WHERE user_id = ?", id));
   add(["cms_posts"], q("DELETE FROM cms_posts WHERE user_id = ?", id));
   add(["cms_sites"], q("DELETE FROM cms_sites WHERE user_id = ?", id));
+  // F3 AI Video (0037): plan önbelleği ve proje revize sayacı
+  add(["aivideo_sonuc"], q("DELETE FROM aivideo_sonuc WHERE user_id = ?", id));
+  add(["aivideo_proje"], q("DELETE FROM aivideo_proje WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?

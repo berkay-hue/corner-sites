@@ -1,0 +1,5291 @@
+[
+ {
+  "ad": "ornek_film_1",
+  "raw": {
+   "v": 1,
+   "baslik": "Haftalık rapor tek ekranda",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "enerjik"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Rapor mu,",
+      "karar mı?"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Pazartesi sabahı",
+      "40 sayfa veri"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "data",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "flip",
+     "kamera": "sabit",
+     "efekt": "sayac",
+     "satirlar": [
+      "Okunma oranı"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "bars",
+      "birim": "%",
+      "noktalar": [
+       {
+        "e": "Ocak",
+        "d": 22
+       },
+       {
+        "e": "Şubat",
+        "d": 31
+       },
+       {
+        "e": "Mart",
+        "d": 48
+       }
+      ],
+      "kaynakli": false
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 8,
+     "gecis": "flash",
+     "kamera": "sars",
+     "efekt": "spot",
+     "satirlar": [
+      "Tek sayfa,",
+      "tek karar."
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "diagram",
+     "bolum": "resolve",
+     "vurus": 12,
+     "gecis": "whip",
+     "kamera": "kay",
+     "efekt": "uc_adim",
+     "satirlar": [
+      "Topla, özetle, karar ver"
+     ],
+     "mod": "chapter",
+     "dugumler": [
+      {
+       "e": "Veri"
+      },
+      {
+       "e": "Özet"
+      },
+      {
+       "e": "Karar"
+      }
+     ],
+     "baglar": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    },
+    {
+     "tur": "grid",
+     "bolum": "resolve",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Ekip ne kazanır?"
+     ],
+     "mod": "rise",
+     "kartlar": [
+      {
+       "b": "Zaman",
+       "a": "Haftada 3 saat daha az toplantı"
+      },
+      {
+       "b": "Netlik",
+       "a": "Herkes aynı sayıya bakar"
+      }
+     ]
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 10,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Haftalık özet,",
+      "bir ekranda."
+     ],
+     "mod": "slam"
+    }
+   ],
+   "aciklama": "Uzun raporları tek ekranlık karara çeviren haftalık özet akışı.",
+   "etiketler": [
+    "rapor",
+    "verimlilik",
+    "b2b"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Haftalık rapor tek ekranda",
+    "dil": "tr",
+    "bpm": 120,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "enerjik"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Rapor mu,",
+       "karar mı?"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 6,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Pazartesi sabahı",
+       "40 sayfa veri"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "data",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "flip",
+      "kamera": "sabit",
+      "efekt": "sayac",
+      "satirlar": [
+       "Okunma oranı"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "bars",
+       "birim": "%",
+       "noktalar": [
+        {
+         "e": "Ocak",
+         "d": 22
+        },
+        {
+         "e": "Şubat",
+         "d": 31
+        },
+        {
+         "e": "Mart",
+         "d": 48
+        }
+       ],
+       "kaynakli": false
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "flash",
+      "kamera": "sars",
+      "efekt": "spot",
+      "satirlar": [
+       "Tek sayfa,",
+       "tek karar."
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "diagram",
+      "bolum": "resolve",
+      "vurus": 12,
+      "gecis": "whip",
+      "kamera": "kay",
+      "efekt": "uc_adim",
+      "satirlar": [
+       "Topla, özetle, karar ver"
+      ],
+      "mod": "chapter",
+      "dugumler": [
+       {
+        "e": "Veri"
+       },
+       {
+        "e": "Özet"
+       },
+       {
+        "e": "Karar"
+       }
+      ],
+      "baglar": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "tur": "grid",
+      "bolum": "resolve",
+      "vurus": 12,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Ekip ne kazanır?"
+      ],
+      "mod": "rise",
+      "kartlar": [
+       {
+        "b": "Zaman",
+        "a": "Haftada 3 saat daha az toplantı"
+       },
+       {
+        "b": "Netlik",
+        "a": "Herkes aynı sayıya bakar"
+       }
+      ]
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 10,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Haftalık özet,",
+       "bir ekranda."
+      ],
+      "mod": "slam"
+     }
+    ],
+    "aciklama": "Uzun raporları tek ekranlık karara çeviren haftalık özet akışı.",
+    "etiketler": [
+     "rapor",
+     "verimlilik",
+     "b2b"
+    ]
+   },
+   "uyarilar": [
+    {
+     "kod": "temsili_veri",
+     "sahne": 2
+    }
+   ]
+  }
+ },
+ {
+  "ad": "ornek_film_2",
+  "raw": {
+   "v": 1,
+   "baslik": "Teklif 3 dakikada",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "gece",
+   "tarz": "veri",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Teklif",
+      "45 dakika mı?"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "data",
+     "bolum": "peak",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "sayac",
+     "satirlar": [
+      "Hazırlık süresi"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "count",
+      "birim": "dk",
+      "noktalar": [
+       {
+        "e": "Önce",
+        "d": 45
+       },
+       {
+        "e": "Sonra",
+        "d": 3
+       }
+      ],
+      "kaynakli": true
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "whip",
+     "kamera": "kay",
+     "efekt": "yok",
+     "satirlar": [
+      "Şablonla başla"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Dene, ölç,",
+      "karar ver."
+     ],
+     "mod": "slam"
+    }
+   ],
+   "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+   "etiketler": [
+    "satış",
+    "teklif"
+   ]
+  },
+  "hedef": {
+   "sure": 15,
+   "dil": "tr",
+   "palet": "gece",
+   "tarz": "veri",
+   "kaynakli": true
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Teklif 3 dakikada",
+    "dil": "tr",
+    "bpm": 96,
+    "palet": "gece",
+    "tarz": "veri",
+    "muzik": {
+     "ruh": "kurumsal"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Teklif",
+       "45 dakika mı?"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "data",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "sayac",
+      "satirlar": [
+       "Hazırlık süresi"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "count",
+       "birim": "dk",
+       "noktalar": [
+        {
+         "e": "Önce",
+         "d": 45
+        },
+        {
+         "e": "Sonra",
+         "d": 3
+        }
+       ],
+       "kaynakli": true
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "whip",
+      "kamera": "kay",
+      "efekt": "yok",
+      "satirlar": [
+       "Şablonla başla"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Dene, ölç,",
+       "karar ver."
+      ],
+      "mod": "slam"
+     }
+    ],
+    "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+    "etiketler": [
+     "satış",
+     "teklif"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "marka_renk_yok",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "marka",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ],
+   "renkler": [
+    "#fff",
+    "kırmızı"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "marka",
+   "tarz": "kinetik",
+   "kaynakli": false,
+   "renkler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": [
+    {
+     "kod": "marka_renk_yok"
+    }
+   ]
+  }
+ },
+ {
+  "ad": "marka_renk_brif",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ],
+   "renkler": [
+    "#000000"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "marka",
+   "tarz": "kinetik",
+   "kaynakli": false,
+   "renkler": [
+    "#112233",
+    "#AABBCC",
+    "#112233"
+   ]
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "marka",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "renkler": [
+     "#112233",
+     "#aabbcc"
+    ],
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "data_nokta_yok_kinetik",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "data",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Oran"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "bars",
+      "noktalar": [
+       {
+        "e": "",
+        "d": 3
+       },
+       {
+        "e": "x",
+        "d": "abc"
+       }
+      ]
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Oran"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "data_nokta_yok_satirsiz_atilir",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "data",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [],
+     "mod": "rise",
+     "grafik": {
+      "noktalar": []
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 11,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 11,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 11,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 11,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "flash_en_cok_iki",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "flash",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "flash",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "flash",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "flash",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "flash",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "flash",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "flash",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "ilk_sahne_hook_cut",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "flip",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Aç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Aç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "doruk_sonda_tasinir",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "A"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "B"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "C"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "D"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "E"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 7,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "A"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "B"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "C"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "D"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "E"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "iki_doruk_tek_kalir",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "A"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "B"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "C"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "D"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "E"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 7,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "A"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "B"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "C"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "D"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "E"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "parcacik_art_arda_yok",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "parcacik",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "parcacik",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "parcacik",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "sayi_sozcukleri_tr",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "üç saat içinde",
+      "iki buçuk günde",
+      "3.5 kat hızlı",
+      "bir gün"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "3 saat içinde",
+       "2,5 günde",
+       "3,5 kat hızlı",
+       "bir gün"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "sayi_sozcukleri_en_degismez",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "en",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "three hours",
+      "üç saat"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "en",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "en",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "three hours",
+       "üç saat"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "gecersiz_tur_ve_enum",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "video",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "fade",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "z",
+     "vurus": "abc",
+     "gecis": "FADE",
+     "kamera": "drone",
+     "efekt": "x",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "y"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 5,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 7,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "kaynakli_brifte_yok_temsili",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "data",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Pay"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "ring",
+      "noktalar": [
+       {
+        "e": "Pay",
+        "d": "42,5"
+       }
+      ],
+      "kaynakli": true
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "data",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Pay"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "ring",
+       "birim": "",
+       "noktalar": [
+        {
+         "e": "Pay",
+         "d": 42.5
+        }
+       ],
+       "kaynakli": false
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": [
+    {
+     "kod": "temsili_veri",
+     "sahne": 1
+    }
+   ]
+  }
+ },
+ {
+  "ad": "sure_60_olcekleme",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 60,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 18,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 18,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 18,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 17,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 17,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "sahne_sinir_40",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 0"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 1"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 2"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 3"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 4"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 5"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 6"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 7"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 8"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 9"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 10"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 11"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 12"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 13"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 14"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 15"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 16"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 17"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 18"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 19"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 20"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 21"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 22"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 23"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 24"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 25"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 26"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 27"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 28"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 29"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 30"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 31"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 32"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 33"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 34"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 35"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 36"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 37"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 38"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 39"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 40"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 41"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 42"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 43"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Sahne 44"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 60,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 140,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 0"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 1"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 2"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 3"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 4"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 5"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 6"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 7"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 8"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 9"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 10"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 11"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 12"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 13"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 14"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 15"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 16"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 17"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 18"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 19"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 20"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 21"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 22"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 23"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 24"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 25"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 26"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 27"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 28"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 29"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 30"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 31"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 32"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 33"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 34"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 35"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 36"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 37"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 38"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Sahne 39"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": [
+    {
+     "kod": "sure_hedef_disi",
+     "sure": 68.6
+    }
+   ]
+  }
+ },
+ {
+  "ad": "diagram_baglar",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "diagram",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Akış"
+     ],
+     "mod": "rise",
+     "dugumler": [
+      {
+       "e": "A"
+      },
+      {
+       "e": "B"
+      },
+      {
+       "e": "C"
+      }
+     ],
+     "baglar": [
+      [
+       0,
+       1
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       2,
+       9
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       "0",
+       1
+      ],
+      [
+       0
+      ]
+     ]
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "diagram",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Akış"
+      ],
+      "mod": "rise",
+      "dugumler": [
+       {
+        "e": "A"
+       },
+       {
+        "e": "B"
+       },
+       {
+        "e": "C"
+       }
+      ],
+      "baglar": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        2
+       ]
+      ]
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "diagram_tek_dugum_kinetik",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "diagram",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Akış"
+     ],
+     "mod": "rise",
+     "dugumler": [
+      {
+       "e": "A"
+      }
+     ]
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Akış"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "grid_kartlar",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Giriş"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "grid",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden?"
+     ],
+     "mod": "rise",
+     "kartlar": [
+      {
+       "b": "Hız",
+       "a": ""
+      },
+      {
+       "b": "",
+       "a": "boş başlık"
+      },
+      {
+       "b": "Netlik",
+       "a": "Herkes aynı sayıya bakar"
+      },
+      null
+     ]
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Giriş"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "grid",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Neden?"
+      ],
+      "mod": "rise",
+      "kartlar": [
+       {
+        "b": "Hız",
+        "a": ""
+       },
+       {
+        "b": "Netlik",
+        "a": "Herkes aynı sayıya bakar"
+       }
+      ]
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "etiketler_tekil",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "#Rapor",
+    "rapor",
+    "  ",
+    5,
+    "Verimlilik",
+    "#",
+    "ırmak",
+    "IRMAK"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Deneme",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "Rapor",
+     "Verimlilik",
+     "ırmak"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "metin_kesme_ve_gorunmez",
+  "raw": {
+   "v": 1,
+   "baslik": "",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Çok uzun bir satır ki kırk sekiz karakteri kesin olarak aşıyor ve kesilmeli",
+      "gizli​karakter satır"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Çok uzun bir satır ki kırk sekiz karakteri gizlikarakter",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Çok uzun bir satır ki kırk sekiz karakteri",
+       "gizlikarakter satır"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "baslik_yoksa_ilk_satir",
+  "raw": {
+   "v": 1,
+   "baslik": null,
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Bir"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "İki"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "peak",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Dört"
+     ],
+     "mod": "rise"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Son"
+     ],
+     "mod": "rise"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Bir",
+    "dil": "tr",
+    "bpm": 88,
+    "palet": "smc-amber",
+    "tarz": "kinetik",
+    "muzik": {
+     "ruh": "sakin"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 9,
+      "gecis": "cut",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Bir"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "İki"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "peak",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Üç"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 9,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Dört"
+      ],
+      "mod": "rise"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "yok",
+      "satirlar": [
+       "Son"
+      ],
+      "mod": "rise"
+     }
+    ],
+    "aciklama": "Açıklama",
+    "etiketler": [
+     "a"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "sahne_yok",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": false,
+   "neden": "sahne_yok"
+  }
+ },
+ {
+  "ad": "sahneler_hepsi_gecersiz",
+  "raw": {
+   "v": 1,
+   "baslik": "Deneme",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "sakin"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "satirlar": []
+    },
+    null,
+    "x",
+    {
+     "tur": "kapanis"
+    }
+   ],
+   "aciklama": "Açıklama",
+   "etiketler": [
+    "a"
+   ]
+  },
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": false,
+   "neden": "sahne_yok"
+  }
+ },
+ {
+  "ad": "bicim_dizi",
+  "raw": [],
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": false,
+   "neden": "bicim"
+  }
+ },
+ {
+  "ad": "bicim_null",
+  "raw": null,
+  "hedef": {
+   "sure": 30,
+   "dil": "tr",
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": false,
+   "neden": "bicim"
+  }
+ }
+]

@@ -166,10 +166,12 @@ export function parse(data, count, angle, spec = SPECS.li) {
 }
 
 // istek + tek yeniden deneme (call ve llmJson ortak); hata LlmError olarak fırlar
-async function send(env, f, { system, user, schema, maxTokens, timeout }) {
+// model: çağıran ayrı model seçebilir (F3 llm_ayar.aivideo_model), yoksa GEN_MODEL; tekDeneme: 429/5xx'te yeniden deneme yok (F3)
+async function send(env, f, { system, user, schema, maxTokens, timeout, model: secilen, tekDeneme }) {
   const T = timeout || TIMEOUT;
+  const M = secilen || env.GEN_MODEL;
   const body = JSON.stringify({
-    model: env.GEN_MODEL,
+    model: M,
     max_tokens: maxTokens,
     system,
     messages: [{ role: "user", content: user }],
@@ -178,7 +180,7 @@ async function send(env, f, { system, user, schema, maxTokens, timeout }) {
   });
   const t0 = Date.now();
   let r = await attempt(env, f, body, T);
-  if (r.retry) {
+  if (r.retry && !tekDeneme) {
     const elapsed = Date.now() - t0;
     if (elapsed < RETRY_IF_UNDER && elapsed + r.wait <= RETRY_BUDGET) {
       if (r.wait) await sleep(r.wait);
@@ -186,9 +188,9 @@ async function send(env, f, { system, user, schema, maxTokens, timeout }) {
     }
   }
   const ms = Date.now() - t0;
-  if (r.retry) { console.log("gen llm busy", r.why, ms); throw new LlmError("busy", r.why, null, { model: env.GEN_MODEL, ms }); }
-  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why, null, { model: env.GEN_MODEL, ms, faturasiz: r.faturasiz }); }
-  return { data: r.data, ms, model: String(r.data?.model || env.GEN_MODEL || "") };
+  if (r.retry) { console.log("gen llm busy", r.why, ms); throw new LlmError("busy", r.why, null, { model: M, ms }); }
+  if (r.err) { console.log("gen llm", r.err, r.why, ms); throw new LlmError(r.err, r.why, null, { model: M, ms, faturasiz: r.faturasiz }); }
+  return { data: r.data, ms, model: String(r.data?.model || M || "") };
 }
 
 async function call(env, f, { system, user, schema, maxTokens, count, angle, spec, timeout }) {
@@ -205,8 +207,8 @@ async function call(env, f, { system, user, schema, maxTokens, count, angle, spe
 }
 
 // Genel JSON çağrısı (SEO analizi, seo.js): aynı deneme/yeniden deneme ve hata türleri; alan denetimi çağıranda.
-export async function llmJson(env, f, { system, user, schema, maxTokens, timeout }) {
-  const { data, ms, model } = await send(env, f, { system, user, schema, maxTokens, timeout });
+export async function llmJson(env, f, { system, user, schema, maxTokens, timeout, model: secilen, tekDeneme }) {
+  const { data, ms, model } = await send(env, f, { system, user, schema, maxTokens, timeout, model: secilen, tekDeneme });
   const usage = usageNorm(data?.usage), meta = { model, ms };
   const stop = data?.stop_reason;
   if (stop === "refusal") throw new LlmError("refusal", "stop_reason", usage, meta);
