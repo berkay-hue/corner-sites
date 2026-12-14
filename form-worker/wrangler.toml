@@ -151,7 +151,10 @@ ODEME_ENABLED = "1"
 # F3 AI Video planı (src/aivideo.js POST /gen/aivideo): "" yalnız yöneticiler (user_perms admin), "6,12" bu kullanıcı id'leri +
 # yöneticiler, "1" herkes; dışındakilere 404. migrations/0037_aivideo_sonuc.sql uygulanmadan önbellek atlanır, revize 503 verir.
 # Model llm_ayar.aivideo_model (yoksa GEN_MODEL); günlük USD tavanı llm_ayar.gunluk_usd_tavan (0036).
-AIVIDEO_ENABLED = ""
+# F5: "6" = yöneticiler + kullanıcı 6 (TT_ONIZLEME/YT_ONIZLEME ile aynı biçim). /gen/quota bu kullanıcılara aivideo:true döner;
+# panelde Oluştur › AI Video bağlantısı (statik HTML'de hidden) yalnız o zaman görünür, öteki herkese /ai-video "çok yakında" duvarı.
+# Dikkat: tek başına "1" herkes demektir; yalnız kullanıcı 1'i açmak için listeye ikinci bir id ekle (ör. "1,0").
+AIVIDEO_ENABLED = "6"
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

@@ -121,6 +121,7 @@ a:hover{color:var(--ink)}
 .st-grup[data-grup="marka"]{margin-top:auto;padding-top:var(--s3);border-top:1px solid var(--line)}
 .st-grup-ad{display:flex;align-items:center;min-height:var(--s6);padding:0 var(--s3);color:var(--ink3);font:var(--t-12-o);letter-spacing:var(--ls-p06);text-transform:uppercase}
 .st-link{position:relative;display:flex;align-items:center;gap:var(--s2b);width:100%;min-height:var(--kb-satir);padding:0 var(--s3);border:0;border-radius:var(--r-m);background:transparent;color:var(--ink2);font:var(--t-13-o);text-align:left;text-decoration:none;transition:background-color var(--sure-hizli) var(--egri),color var(--sure-hizli) var(--egri)}
+.st-link[hidden]{display:none}
 .st-link .ikon{width:var(--ikon-s);height:var(--ikon-s);color:var(--ink3)}
 @media (hover:hover) and (pointer:fine){.st-link:hover{background:var(--yuzey-hover);color:var(--ink)}.st-link:hover .ikon{color:var(--ink2)}}
 /* etkin sayfa: beyaz yüzey + ince çerçeve + kalın yazı + mor ikon + sol çubuk (yalnız renge bağlı değil) */
