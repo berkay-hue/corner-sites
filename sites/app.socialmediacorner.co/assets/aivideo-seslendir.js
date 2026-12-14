@@ -283,31 +283,75 @@
   const ondalik = (x, en) => { const s = (Math.round(x * 10) / 10).toFixed(1); return en ? s : s.replace('.', ','); };
 
   /* muzikSecici({EN, SS, tarz:()=>string, deger, degisti(id), duyur}) → {kok, deger(), ayarla(id), dur(), kapat()}
-     "Otomatik (tarza uygun)" + SMC'nin ürettiği telifsiz parçalar; her birinde jest içinde çalan 9 sn'lik "Dinle". */
+     Açılır-kapanır alan (F8d): kapalıyken tek satır (başlık + seçili parça özeti + seçili parçayı çalan "Dinle"),
+     açılınca kart ızgarası. "Otomatik (tarza uygun)" + SMC'nin ürettiği telifsiz parçalar; her kartta jest içinde
+     çalan 9 sn'lik "Dinle". Açık/kapalı durumu yalnız modül içinde tutulur (kalıcı değil). */
+  let muzikAcik = false;
+  const TARZ_AD = { kinetik: ['Kinetik yazı', 'Kinetic type'], veri: ['Veri odaklı', 'Data-led'], kurumsal: ['Kurumsal', 'Corporate'] };
   function muzikSecici(o) {
     const T = (tr, en) => (o.EN ? en : tr), SS = o.SS, L = o.EN ? 'en' : 'tr', ad = uid('parca');
     let deger = SS.parcaGecerli(o.deger) ? o.deger : 'oto';
+    const kokE = el('div', 'av-muzik'), ust = el('div', 'av-muzik-ust');
+    const ac = dugme('', 'av-muzik-ac'), panel = el('div', 'av-muzik-panel');
+    panel.id = uid('mpanel');
+    ac.className = 'av-muzik-ac';
+    ac.setAttribute('aria-controls', panel.id);
+    ac.appendChild(el('span', 'av-muzik-baslik', T('Müzik', 'Music')));
+    const ozet = el('span', 'av-muzik-ozet'), ozAd = el('span', 'av-muzik-ad'), ozRuh = el('span', 'av-muzik-ruh');
+    ozet.appendChild(ozAd); ozet.appendChild(ozRuh); ac.appendChild(ozet);
+    const ustDinle = dugme(T('Dinle', 'Listen'), 'btn-cizgi btn-kucuk av-muzik-dinle');
+    ustDinle.setAttribute('aria-pressed', 'false');
+    ust.appendChild(ac); ust.appendChild(ustDinle); kokE.appendChild(ust);
     const fs = el('fieldset', 'av-parcalar');
-    fs.appendChild(el('legend', '', T('Müzik parçası', 'Music track')));
-    const liste = [{ id: 'oto', ad: T('Otomatik (tarza uygun)', 'Automatic (matches style)'), ruh: T('Videonun tarzına göre üretilir', 'Made to fit the video’s style') }]
-      .concat(SS.PARCALAR.map(p => ({ id: p.id, ad: p.ad[L], ruh: p.ruh[L] })));
+    fs.appendChild(el('legend', 'sr', T('Müzik parçası', 'Music track')));
+    const liste = [{ id: 'oto', ad: T('Otomatik (tarza uygun)', 'Automatic (matches style)'), ruh: T('Videonun tarzına göre üretilir', 'Made to fit the video’s style'), bpm: '' }]
+      .concat(SS.PARCALAR.map(p => ({ id: p.id, ad: p.ad[L], ruh: p.ruh[L], bpm: Array.isArray(p.bpm) ? p.bpm[0] + '–' + p.bpm[1] + ' BPM' : '' })));
     const radyo = [];
     liste.forEach(p => {
-      const sat = el('div', 'av-parca'), lb = el('label', 'av-parca-etiket'), r = el('input');
+      const kart = el('div', 'av-parca'), r = el('input'), lb = el('label', 'av-parca-etiket');
       r.type = 'radio'; r.name = ad; r.value = p.id; r.id = uid('pr'); r.checked = p.id === deger;
-      lb.htmlFor = r.id;
-      const metin = el('span', 'av-parca-metin');
-      metin.appendChild(el('span', 'av-parca-ad', p.ad));
-      metin.appendChild(el('span', 'av-parca-ruh', p.ruh));
-      lb.appendChild(r); lb.appendChild(metin); sat.appendChild(lb);
-      r.addEventListener('change', () => { if (r.checked) { deger = p.id; if (o.degisti) o.degisti(deger); } });
+      lb.setAttribute('for', r.id);
+      lb.appendChild(el('span', 'av-parca-ad', p.ad));
+      lb.appendChild(el('span', 'av-parca-ruh', p.ruh));
+      if (p.bpm) lb.appendChild(el('span', 'av-parca-bpm', p.bpm));
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        deger = p.id; ustDur(); ozetYaz();
+        if (o.duyur) o.duyur(T('Seçildi: ', 'Selected: ') + p.ad);
+        if (o.degisti) o.degisti(deger);
+      });
       const b = dugme(T('Dinle', 'Listen'), 'btn-cizgi btn-kucuk av-parca-dinle');
       b.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-label', T('Dinle: ', 'Listen: ') + p.ad);
       b.addEventListener('click', () => dinle(p.id, b));
-      sat.appendChild(b); fs.appendChild(sat); radyo.push(r);
+      kart.appendChild(r); kart.appendChild(lb); kart.appendChild(b); fs.appendChild(kart); radyo.push(r);
     });
-    fs.appendChild(el('p', 'ipucu', T('Parçalar SMC tarafından üretilir ve telifsizdir; videoda kullanabilirsin.', 'Tracks are made by SMC and royalty-free; you can use them in your video.')));
+    panel.appendChild(fs);
+    panel.appendChild(el('p', 'ipucu', T('Parçalar SMC tarafından üretilir ve telifsizdir; videoda kullanabilirsin.', 'Tracks are made by SMC and royalty-free; you can use them in your video.')));
+    kokE.appendChild(panel);
+    function ozetYaz() {
+      if (deger === 'oto') {
+        const t = o.tarz ? TARZ_AD[o.tarz()] : null;
+        ozAd.textContent = T('Otomatik', 'Automatic');
+        ozRuh.textContent = ' · ' + (t ? t[o.EN ? 1 : 0] : T('tarza uygun', 'matches style'));
+      } else {
+        const p = liste.find(x => x.id === deger) || liste[0];
+        ozAd.textContent = p.ad; ozRuh.textContent = ' · ' + p.ruh;
+      }
+      ustDinle.setAttribute('aria-label', T('Seçili parçayı dinle: ', 'Listen to selected track: ') + ozAd.textContent);
+    }
+    function acKapa(v) {
+      muzikAcik = !!v; panel.hidden = !muzikAcik; ac.setAttribute('aria-expanded', muzikAcik ? 'true' : 'false');
+      if (!muzikAcik && aktif && panel.contains(aktif.dugme)) ornekDur(); /* liste çaları durur, üst Dinle etkilenmez */
+    }
+    ac.addEventListener('click', () => acKapa(panel.hidden));
+    panel.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault(); acKapa(false); ac.focus();
+    });
+    ustDinle.addEventListener('click', () => dinle(deger, ustDinle));
+    /* üst Dinle seçili parçayı çalar: parça ya da tarz (Otomatik çözümü) değişince eski örnek susar */
+    function ustDur() { if (aktif && aktif.dugme === ustDinle) ornekDur(); }
     function dinle(id, b) {
       if (aktif && aktif.dugme === b) { ornekDur(); return; }
       ornekDur();
@@ -325,12 +369,13 @@
       b.setAttribute('aria-pressed', 'true'); b.textContent = T('Durdur', 'Stop');
       h.bitince(() => { if (aktif === a) ornekDur(); });
     }
+    ozetYaz(); acKapa(muzikAcik);
     return {
-      kok: fs,
+      kok: kokE,
       deger: () => deger,
-      ayarla(v) { deger = SS.parcaGecerli(v) ? v : 'oto'; radyo.forEach(r => { r.checked = r.value === deger; }); },
-      dur() { if (aktif && fs.contains(aktif.dugme)) ornekDur(); },
-      kapat() { if (aktif && fs.contains(aktif.dugme)) ornekDur(); },
+      ayarla(v) { deger = SS.parcaGecerli(v) ? v : 'oto'; ustDur(); radyo.forEach(r => { r.checked = r.value === deger; }); ozetYaz(); },
+      dur() { if (aktif && kokE.contains(aktif.dugme)) ornekDur(); },
+      kapat() { if (aktif && kokE.contains(aktif.dugme)) ornekDur(); },
     };
   }
 
