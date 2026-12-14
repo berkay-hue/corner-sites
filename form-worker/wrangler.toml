@@ -148,6 +148,10 @@ CMS_ENABLED = "1"
 # iletişim bağlantısında kalır. Bayrak yalnız yeni satın almayı açar; anahtarlar takılıyken dönüş/webhook/iptal/cron bayraktan bağımsız.
 # Anahtar "sandbox-" ile başlıyorsa sandbox; o zaman satın alma yalnız test akışında (localStorage smc_odeme_test=1) açılır.
 ODEME_ENABLED = "1"
+# F3 AI Video planı (src/aivideo.js POST /gen/aivideo): "" yalnız yöneticiler (user_perms admin), "6,12" bu kullanıcı id'leri +
+# yöneticiler, "1" herkes; dışındakilere 404. migrations/0037_aivideo_sonuc.sql uygulanmadan önbellek atlanır, revize 503 verir.
+# Model llm_ayar.aivideo_model (yoksa GEN_MODEL); günlük USD tavanı llm_ayar.gunluk_usd_tavan (0036).
+AIVIDEO_ENABLED = ""
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

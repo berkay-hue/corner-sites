@@ -32,6 +32,7 @@ import {
 import { makeLlm, LlmError, SPECS, videoSpec } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
+import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
@@ -47,7 +48,7 @@ const DAILY = new Set(["ok", "fail", "refused", "busy", "refine_ok", "tok_in", "
 export const GEN_UNITS = 3, REFINE_UNITS = 1, MIN_T = 1500, EV_PER_DAY = 30;
 // ISTEM-IG §3.2 madde 1: /gen/instagram gövdesi 8 KB (marka sesi)
 // A8: linkedin/blog/video 12 KB (3000 karakterlik style, Türkçe 2 bayt/karakter + öbür alanlar sığsın)
-const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096 };
+const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384 };
 const LLM_ERR = { busy: ["llm_busy", 503], limit: ["llm_limit", 503], fail: ["llm_fail", 502], refusal: ["refused", 422] };
 
 const json = (body, status, origin) => new Response(status === 204 ? null : JSON.stringify(body), {
@@ -108,7 +109,7 @@ async function readBody(req, max) {
   const buf = new Uint8Array(size);
   let o = 0;
   for (const p of parts) { buf.set(p, o); o += p.byteLength; }
-  try { return { body: JSON.parse(new TextDecoder().decode(buf)) }; } catch { return { body: null }; }
+  try { return { body: JSON.parse(new TextDecoder().decode(buf)), size }; } catch { return { body: null, size }; }
 }
 
 // kalan üretim: min(anon, IP, global/3); cap = günlük anon hakkı
@@ -905,7 +906,9 @@ async function quotaRoute(c) {
       if (siteConf(a.site).routes?.includes("POST /gen/tts")) {
         try { ses = await sesDurum(db, a.user.id, a.P); } catch (e) { if (!noTable(e)) throw e; }
       }
-      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }) }, 200, origin);
+      // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede
+      const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40));
+      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);
@@ -1506,20 +1509,31 @@ async function ttsRoute(c) {
   return new Response(audio, { status: 200, headers });
 }
 
+const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: bearerToken(req) });
+// index.js e-posta kapısı: kapalı /gen/aivideo doğrulanmamış oturuma 403 değil generate()'in 404'ünü versin
+export const aivideoGizli = async (env, req, origin) => !(await aivideoGorunur(aivideoOn(env, req, origin)).catch(() => false));
+
 // [ad, işleyici, yöntem (yoksa POST)]
-const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute] };
+const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute] };
 
 export async function generate(req, url, env, origin, ctx, io = {}) {
   const route = ROUTES[url.pathname];
   const isGet = route?.[2] === "GET";
   if (!route || req.method !== (isGet ? "GET" : "POST")) return fail("not_found", 404, origin);
   if (!genEnabled(env) || !env.DB) return fail("not_ready", 503, origin);
+  // F3: bayrak bu istek için kapalıysa /gen/aivideo kökten/gövde/oturum kapılarından önce 404 (uç var olduğunu sızdırmaz)
+  let acct;
+  if (route[0] === "aivideo") {
+    const pre = aivideoOn(env, req, origin);
+    if (!(await aivideoGorunur(pre).catch(() => false))) return fail("not_found", 404, origin);
+    acct = pre.acct;
+  }
   if (!origin) return fail("origin", 403, null);
   const [name, handler] = route;
-  const { tooLarge, body } = isGet ? { tooLarge: false, body: null } : await readBody(req, BODY_MAX[name]);
+  const { tooLarge, body, size = 0 } = isGet ? { tooLarge: false, body: null } : await readBody(req, BODY_MAX[name]);
   if (tooLarge) return fail("too_large", 413, origin);
   try {
-    const c = { env, db: env.DB, body, query: url.searchParams, origin, ctx, io: { fetch: io.fetch || ((u, i) => fetch(u, i)) }, ip: req.headers.get("cf-connecting-ip") || "", token: bearerToken(req) };
+    const c = { env, db: env.DB, body, size, query: url.searchParams, origin, ctx, io: { fetch: io.fetch || ((u, i) => fetch(u, i)) }, ip: req.headers.get("cf-connecting-ip") || "", token: bearerToken(req), ...(acct !== undefined && { acct }) };
     // A15: GEN_LOGIN_REQUIRED=1 → ziyaretçi (oturumsuz) üretim yok; /gen/event ölçümü ve W2 ses listesi açık kalır.
     if (env.GEN_LOGIN_REQUIRED === "1" && name !== "event" && name !== "tts_voices" && !(await account(c))) {
       if (name === "quota") return json({ ok: true, charged: false, left: 0, cap: 0, plan: "anon", stock: false, login_required: true }, 200, origin);
@@ -1535,7 +1549,7 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 }
 
 // Saatlik cron (index.js scheduled): 2 günden eski sayaç satırları ve 13 aydan eski aylık plan sayaçları (0018 gen_month)
-// silinir; gen_daily süresiz kalır. 2 D1 ifadesi; tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
+// silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
 // ömür boyu kalır: yalnız tarih biçimli günler silinir.
 export async function genCleanup(env) {
   if (!env?.DB) return;
@@ -1545,6 +1559,9 @@ export async function genCleanup(env) {
     // F1 (0036): token ölçümü ve tavan değişiklik kaydı 13 ay saklanır
     "DELETE FROM llm_usage WHERE day < date('now', '-13 months')",
     "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
+    // F3 (0037): AI Video sonuç önbelleği 24 saat, proje revize sayacı son değişiklikten 30 gün
+    "DELETE FROM aivideo_sonuc WHERE created_at < CAST(strftime('%s', 'now', '-1 day') AS INTEGER) * 1000",
+    "DELETE FROM aivideo_proje WHERE updated_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000",
   ]) {
     try {
       await env.DB.prepare(sql).run();
@@ -1553,3 +1570,6 @@ export async function genCleanup(env) {
     }
   }
 }
+
+// F3 aivideo.js bu yardımcıları kullanır (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
+export { json, fail, int, sha, counts, decr, noTable, trialOut, batchLater, turnstile, account, olcum };

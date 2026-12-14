@@ -4035,8 +4035,8 @@ const ADMIN_OK = ["GET admin", "GET admin/users", "GET admin/submissions", "GET 
 // A14 otomatik blog yazarı (src/cms.js CMS_ROUTES): yalnız app izin listesinde
 const { CMS_ROUTES } = await import("./cms.js");
 const CMS_OK = Object.keys(CMS_ROUTES);
-// W2: /gen/tts seslendirme uçları (/app/ öneki almaz)
-const GEN_OK = ["POST /gen/tts", "GET /gen/tts/sesler", "GET /gen/bot"];
+// W2: /gen/tts seslendirme uçları (/app/ öneki almaz); F3 /gen/aivideo aynı biçimde
+const GEN_OK = ["POST /gen/tts", "GET /gen/tts/sesler", "GET /gen/bot", "POST /gen/aivideo"];
 // "POST campaigns/:id/apply" → ["POST", "/app/campaigns/7/apply"]
 const appPath = k => { const [method, p] = k.split(" "); return [method, `/app/${p.replace(":id", "7")}`]; };
 const bodyFor = method => (method === "GET" ? undefined : {});

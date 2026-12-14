@@ -385,7 +385,7 @@ test("resend: bekleyen değişiklik varsa yeni adrese, pending_email döner; otu
 
 // ---- src/index.js ücretli uç kapısı ----
 
-const PAID = ["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/bot", "/gen/bot/7/test"];
+const PAID = ["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/aivideo", "/gen/bot", "/gen/bot/7/test"];
 function workerSetup(db = freshDb(), extra = SMTP) {
   const env = { DB: d1(db), ALLOWED_HOSTS: HOSTS, ACCOUNTS_ENABLED: "1", GEN_SALT: "test-salt", ...extra };
   const hit = async (method, path, { token, body = {}, origin = APP } = {}) => {
@@ -405,11 +405,28 @@ test("kapı: doğrulanmamış smc oturumu ücretli uçlarda 403 email_unverified
   const { db, hit, env } = workerSetup();
   addUser(db, SMC, "kapi@ornek.test", 0, tok("G"));
   for (const p of PAID) {
+    if (p === "/gen/aivideo") env.AIVIDEO_ENABLED = "1";
     const r = await hit("POST", p, { token: tok("G"), body: { konu: "x" } });
     assert.deepEqual([r.status, r.body], [403, { ok: false, error: "email_unverified" }], p);
   }
   const res = await worker.fetch(new Request("https://forms.test/gen/linkedin", { method: "POST", headers: { origin: APP, authorization: `Bearer ${tok("G")}`, "content-type": "application/json" }, body: "{}" }), env, {});
   assert.equal(res.headers.get("access-control-allow-origin"), APP);
+});
+
+test("kapı: AI Video bayrağı kapalıyken doğrulanmamış oturum 403 değil 404 alır (uç sızmaz); açıkken 403", async t => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("ağ yok"); });
+  const { db, hit, env } = workerSetup(undefined, { ...SMTP, GEN_ENABLED: "1", ANTHROPIC_API_KEY: "k", TURNSTILE_SECRET: "t" });
+  addUser(db, SMC, "kapi2@ornek.test", 0, tok("H"));
+  for (const f of [undefined, "", "999"]) {
+    env.AIVIDEO_ENABLED = f;
+    const r = await hit("POST", "/gen/aivideo", { token: tok("H"), body: { mod: "plan" } });
+    assert.deepEqual([r.status, r.body.error], [404, "not_found"], String(f));
+  }
+  env.AIVIDEO_ENABLED = "1";
+  assert.ok(gated(await hit("POST", "/gen/aivideo", { token: tok("H"), body: { mod: "plan" } })));
+  // bayrak kapalıyken öbür ücretli uçlar kapıda kalır
+  env.AIVIDEO_ENABLED = "";
+  assert.ok(gated(await hit("POST", "/gen/linkedin", { token: tok("H"), body: { konu: "x" } })));
 });
 
 test("kapı: doğrulanmış, oturumsuz, SEO kota sorgusu, GET ve ücretsiz uçlar geçer", async t => {
