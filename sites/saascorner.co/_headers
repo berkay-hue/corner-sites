@@ -19,9 +19,9 @@
 # Sınır: satır içi script'e izin verildiği için bu CSP XSS'e karşı sınırlıdır ve veri sızdırma sınırı DEĞİLDİR (img-src https:,
 #      GA4, *.google.com uçları, yönlendirme). Asıl kazanç: clickjacking, object/embed, <base>, form-action, on*= öznitelikleri,
 #      yabancı script/stil/iframe/worker kaynağı.
-# APOLLO (14.12.2026): website tracker yalnız sc_consent.ad_storage=granted iken yüklenir (data-sc-apollo, her sayfa + 4 şablon).
+# APOLLO (14.12.2026): website tracker çerez seçiminden bağımsız tüm ziyaretçilerde yüklenir (Berkay kararı 14.12) (data-sc-apollo, her sayfa + 4 şablon).
 #      script: assets.apollo.io (tracker.iife.js) + d-code.liadm.com (LiveIntent kimlik script'i); connect: aplo-evnt.com
-#      (track_request, can_track_visitor) + *.liadm.com. Ret durumunda bu hostlara hiç istek gitmez.
+#      (track_request, can_track_visitor) + *.liadm.com. (Önceki sürüm #857 onaya bağlıydı.)
 # Çerçeve: GTM ns.html (<noscript>) → frame-src googletagmanager. Bu CSP varsayılan frame-ancestors 'self''in yerine geçer.
 # dist.mjs varsayılan güvenlik başlıklarından eksik olanları bu /* bloğuna ekler (nosniff, HSTS, X-Frame-Options...).
 /*
