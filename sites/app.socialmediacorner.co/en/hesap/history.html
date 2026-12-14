@@ -30,8 +30,9 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f21">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f15">
-<script src="/assets/smc-hesap.js?v=f24" defer></script>
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f16">
+<script src="/assets/aivideo-projeler.js?v=f1" defer></script>
+<script src="/assets/smc-hesap.js?v=f25" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f13" defer></script>
 </head>
@@ -85,10 +86,23 @@
             <span class="secim"><input type="radio" id="p-blog" name="plat" value="blog"><label for="p-blog">Blog</label></span>
             <span class="secim"><input type="radio" id="p-video" name="plat" value="video"><label for="p-video">Video</label></span>
             <span class="secim"><input type="radio" id="p-gorsel" name="plat" value="gorsel"><label for="p-gorsel">Visual</label></span>
+            <span class="secim"><input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label></span>
           </div>
         </fieldset>
         <p class="sonuc-say" id="sonuc-say" role="status"></p>
       </form>
+      <section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>
+        <div class="avp-bas">
+          <h2 id="h-avp">AI Video projects</h2>
+          <a class="btn btn-cizgi btn-kucuk" id="avp-yeni" href="/en/ai-video?new=1">New AI Video</a>
+        </div>
+        <p class="ince avp-not">These projects are stored only on this device; nothing is sent to the server.</p>
+        <ul class="avp-liste" id="avp-liste"></ul>
+        <div class="avp-bos" id="avp-bos" hidden>
+          <p>No AI Video projects on this device yet.</p>
+          <a class="btn btn-cizgi btn-kucuk" id="avp-olustur" href="/en/ai-video?new=1">Create an AI Video</a>
+        </div>
+      </section>
       <div class="kayitlar" id="kayitlar"><p class="boot-m" role="status" data-boot>Loading…</p></div>
       <div class="bos" id="bulunamadi" hidden>
         <span class="hs-simge" aria-hidden="true"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>

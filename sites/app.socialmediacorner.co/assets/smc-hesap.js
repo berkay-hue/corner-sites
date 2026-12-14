@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 var d=document,root=d.documentElement,body=d.body;
-var EN={"Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
+var EN={"AI Video projeleri":"AI Video projects","1 AI Video projesi":"1 AI Video project","{n} AI Video projesi":"{n} AI Video projects","1 sahne":"1 scene","{n} sahne":"{n} scenes","{n} sn":"{n} s","Aç":"Open","Aç: {k}":"Open: {k}","Rakip Radarı":"Competitor Radar","Son 7 gün":"Last 7 days","{n} yeni içerik":"{n} new items","1 yeni içerik":"1 new item","Yeni içerik yok":"No new content","Henüz takip edilen firma yok.":"No companies tracked yet.","Firma ekle":"Add company","Radara git":"Open radar","Rakip durumu alınamadı.":"Couldn’t load competitor status.","Tarama hatası":"Scan error","Geri al":"Undo","Kapat":"Dismiss","Bildirimi kapat ve silmeyi onayla":"Dismiss and confirm the deletion","Taslak geri alındı.":"Draft restored.","Taslak silinemedi, listeye geri eklendi. (Kod: {k})":"The draft couldn’t be deleted and is back in the list. (Code: {k})","Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene. (Kod: {k})":"We couldn’t reach the server. Check your connection and try again. (Code: {k})","Çok fazla deneme. Biraz bekleyip yeniden dene. (Kod: {k})":"Too many attempts. Wait a little and try again. (Code: {k})","İstek işlenemedi. Girdiklerini kontrol edip yeniden dene. (Kod: {k})":"We couldn’t process the request. Check what you entered and try again. (Code: {k})","Bu işlem için yetkin yok. Hesap sahibine ya da yöneticine danış. (Kod: {k})":"You don’t have permission for this. Ask the account owner or your admin. (Code: {k})","Tekrar dene":"Try again","Bu alanı kontrol et.":"Check this field.","Bu hesap kapatıldı. Bir yanlışlık olduğunu düşünüyorsan bizimle iletişime geç.":"This account has been closed. If you think this is a mistake, please contact us.","Hesap menüsü":"Account menu","Hesap menüsü: ":"Account menu: ","Gizle":"Hide","Göster":"Show","Şifreyi gizle":"Hide password","Şifreyi göster":"Show password","1 taslak":"1 draft","Karusel":"Carousel","Stüdyo’da aç":"Open in Studio","Stüdyo’da aç: {k}":"Open in Studio: {k}","Yüklenen görsel":"Uploaded image","Görsel":"Image","1 görsel":"1 image","{n} görsel":"{n} images","Silinmesine {n} gün":"Deleted in {n} days","Silinmesine 1 gün":"Deleted in 1 day","Bugün silinecek":"Deleted today",
 "Henüz taslak yok.":"No drafts yet.","İlk içeriğini oluştur":"Create your first post","{p} bağla":"Connect {p}","Bağlantı durumu alınamadı.":"Couldn’t load connection status.","Hak bilgisi şu an alınamadı.":"Couldn’t load your allowance right now.","Deneme bitti":"Trial ended","Planınıza dahil değil":"Not included in your plan","{k}/{l} kaldı":"{k}/{l} left","Video+Görsel":"Video+Visual","Bu ay":"This month","Deneme hakkı":"Trial allowance","Seslendirme hakkı":"Voiceover credits","+{e} ek hak":"+{e} extra",
 "Bağla":"Connect",
 "Bağlantı ve kayıtlı yetki burada silinir; {p} tarafındaki izni {p} ayarlarından kaldırırsın. Bu hesaba otomatik paylaşım yapılmaz. Geçmiş’teki taslakların silinmez; istediğin an yeniden bağlarsın.":"The connection and stored access are deleted here; you remove the permission in your {p} settings. Nothing will be shared to this account automatically. Your drafts in History stay; you can reconnect any time.",
@@ -766,7 +766,7 @@ function gecmisCiz(){
   var f=suzulmus(),suz=!!q||plat!=='hepsi',bos=!suz&&(ORNEK?liste.length===0:f.length===0),kap=$('#kayitlar');kap.textContent='';
   $('#f-suzgec').hidden=bos;$('#gecmis-bos').hidden=!bos;$('.saklama').hidden=bos;
   var say=$('#sonuc-say');
-  say.textContent=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));
+  sonSay=bos?'':(ORNEK&&f.length!==liste.length)?t('{n} / {m} taslak gösteriliyor',{n:f.length,m:liste.length}):(f.length===1?t('1 taslak'):t('{n} taslak',{n:f.length}));say.textContent=sonSay;sunucuBos=bos;
   $('#bulunamadi').hidden=bos||f.length>0;
   f.forEach(function(x){
     var tid=String(x.id).replace(/[^A-Za-z0-9_-]/g,''),a=el('article','sheet kayit',null,{'aria-labelledby':'kt-'+tid}),u=el('p','kayit-ust');
@@ -795,7 +795,48 @@ function gecmisCiz(){
     a.appendChild(ey);kap.appendChild(a);
   });
   $('#daha').hidden=bos||(ORNEK?f.length===0:liste.length===0)||(!ORNEK&&!dahaVar);
-  kisaOlc();
+  avCiz();kisaOlc();
+}
+/* F8b: AI Video projeleri = bu cihazdaki IndexedDB taslakları (aivideo-projeler.js; motor yüklenmez, sunucu isteği yok).
+   "Tümü"nde sunucu listesinin üstünde, "AI Video" süzgecinde tek başına görünür. Kayıtlar güvenilmez: yalnız textContent,
+   id deseni, renk deseni ve sayı sınırları burada da uygulanır. IndexedDB ya da modül yoksa bölüm ve süzgeç seçeneği gizlidir. */
+/* sonSay: sunucu taslak sayısı yazısı (AI Video sayısı avCiz'de eklenir); sunucuBos: süzgeçsiz sunucu listesi boş */
+var sonSay='',sunucuBos=false,avListe=null,AV_ID=/^[A-Za-z0-9_-]{8,64}$/,AV_HEX=/^#[0-9a-f]{6}$/,AV_ORAN=/^\d{1,2}:\d{1,2}$/;
+function avModul(){var M=window.SmcAvProjeler;return M&&typeof M.liste==='function'&&window.indexedDB?M:null}
+function avHref(ek){return yol('aivideo')+ek+(ORNEK&&MOCKHOST?'#ornek':'')}
+function avSayi(v,a,b){return typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?Math.round(v):0}
+function avTarih(ms){try{return new Intl.DateTimeFormat(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(ms))}catch(e){return ''}}
+function avYukle(){var M=avModul();if(!M)return;M.liste().then(function(l){avListe=Array.isArray(l)?l.slice(0,10):[];avCiz()},function(){avListe=[];avCiz()})}
+function avCiz(){
+  var s=$('#av-projeler');if(!s)return;
+  var M=avModul(),yalniz=plat==='aivideo',ul=$('#avp-liste'),bosK=$('#avp-bos'),yeni=avHref(dil==='en'?'?new=1':'?yeni=1');
+  $('#kayitlar').hidden=yalniz;
+  if(!M||avListe===null){s.hidden=true;if(yalniz){$('#sonuc-say').textContent=M?t('Yükleniyor…'):'';$('#bulunamadi').hidden=true;$('#daha').hidden=true}return}
+  var qq=q.toLocaleLowerCase(LOC()),l=avListe.filter(function(x){return x&&AV_ID.test(String(x.id))&&(!qq||String(x.baslik||'').toLocaleLowerCase(LOC()).indexOf(qq)>=0)});
+  s.hidden=!(yalniz||(plat==='hepsi'&&(!qq||l.length>0)));
+  ul.textContent='';ul.hidden=!l.length;bosK.hidden=l.length>0||!!qq;$('#avp-yeni').hidden=!avListe.length;
+  $('#avp-yeni').setAttribute('href',yeni);$('#avp-olustur').setAttribute('href',yeni);
+  l.forEach(function(x){
+    var ad=String(x.baslik||'').slice(0,60)||'AI video',li=el('li','avp'),sr=el('span','avp-serit',null,{'aria-hidden':'true'});
+    (Array.isArray(x.renkler)?x.renkler.slice(0,3):[]).forEach(function(h){if(typeof h==='string'&&AV_HEX.test(h)){var r=el('span','avp-renk');r.style.setProperty('--avp-r',h);sr.appendChild(r)}});
+    li.appendChild(sr);var b=el('div','avp-bilgi');b.appendChild(el('h3','avp-ad',ad));
+    var u=el('p','avp-ust'),n=avSayi(x.sahne,0,99),su=avSayi(x.sure,1,600),tt=avSayi(x.tarih,1,8.64e15)?avTarih(x.tarih):'';
+    u.appendChild(el('span',null,n===1?t('1 sahne'):t('{n} sahne',{n:n})));
+    if(typeof x.oran==='string'&&AV_ORAN.test(x.oran))u.appendChild(el('span',null,x.oran));
+    if(su)u.appendChild(el('span',null,t('{n} sn',{n:su})));if(tt)u.appendChild(el('span',null,tt));
+    b.appendChild(u);li.appendChild(b);
+    li.appendChild(el('a','btn btn-cizgi btn-kucuk avp-ac',t('Aç'),{href:avHref((dil==='en'?'?draft=':'?taslak=')+x.id),'aria-label':t('Aç: {k}',{k:ad})}));
+    ul.appendChild(li);
+  });
+  /* Tümü: sunucu listesi boşken tek boş durum kalsın (AI proje yoksa bölüm gizli; varsa "Henüz taslak yok" gizli, süzgeç açık);
+     sonuç sayısı AI Video eşleşmelerini de söyler; arama AI'da eşleşirse "bulunamadı" iletisi çelişmesin */
+  if(!yalniz){
+    if(sunucuBos){if(avListe.length){$('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true}else s.hidden=true}
+    var ek=!s.hidden&&l.length?(l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})):'';
+    $('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ');
+    if(qq&&l.length&&!s.hidden)$('#bulunamadi').hidden=true;
+  }
+  if(yalniz){$('#daha').hidden=true;$('#bulunamadi').hidden=!(qq&&!l.length);$('#sonuc-say').textContent=l.length===1?t('1 AI Video projesi'):t('{n} AI Video projesi',{n:l.length})}
 }
 function kisaOlc(){$$('#kayitlar .kayit').forEach(function(a){
   var m=$('.metin',a),tb=$('.kayit-ac',a);if(!m.getClientRects().length||tb.getAttribute('aria-expanded')==='true')return;
@@ -864,10 +905,13 @@ function gecmisKur(){
   if(d.fonts&&d.fonts.ready)d.fonts.ready.then(kisaOlc);
   window.addEventListener('pagehide',function(){silGonder(true)});
   function yenile(){
-    silGonder(false);
-    if(ORNEK){gecmisCiz();return}
+    silGonder(false);sonSay='';
+    /* AI Video süzgeci yalnız bu cihazdaki projeleri gösterir: sunucuya istek yok */
+    if(ORNEK||plat==='aivideo'){clearTimeout(araZ);gecmisCiz();return}
+    avCiz();
     clearTimeout(araZ);araZ=zaman(function(){taslakGetir(false).then(function(j){if(j._s===200)gecmisCiz();else genelHata(j)})},ORNEK?0:300);
   }
+  var pa=$('#p-aivideo');if(pa&&!avModul()&&pa.parentNode)pa.parentNode.hidden=true;
   $('#ara').addEventListener('input',function(){q=this.value.trim().slice(0,100);yenile()});
   $('#f-suzgec').addEventListener('submit',function(e){e.preventDefault()});
   $$('input[name=plat]').forEach(function(r){r.addEventListener('change',function(){plat=r.value;yenile()})});
@@ -880,6 +924,8 @@ function gecmisKur(){
 }
 function ornekListe(){return TASLAK.map(function(x){return {id:String(x.id),p:x.p,tur:x.tur||'',tarih:x.tarih,ton:x.ton,konu:x.konu,metin:x.metin,medya:medyaDuz(x.medya)||medyaDuz(medyaYerel(x.id))}})}
 function gecmisYukle(){
+  /* AI Video listesi oturum ve sahip etiketi (sahipBak) kesinleştikten sonra okunur: başka hesabın yerel projeleri bir an bile görünmez */
+  avYukle();
   if(ORNEK){liste=ornekListe();ekran('ana');gecmisCiz();return}
   taslakGetir(false).then(function(j){
     if(j._s===200){ekran('ana');gecmisCiz();return}

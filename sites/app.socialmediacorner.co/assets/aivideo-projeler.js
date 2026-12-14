@@ -1,0 +1,59 @@
+/* aivideo-projeler.js — AI Video projelerinin hafif listesi (yalnız okuma).
+   /hesap/gecmis gibi sayfalar AI Video motorunu (aivideo.js) yüklemeden bu cihazdaki
+   taslakları listeler. Kaynak: IndexedDB 'smc-aivideo-taslak' (aivideo.js ile AYNI ad, sürüm 1,
+   'taslak' deposu, keyPath 'id'). Kayıtlar güvenilmez: id deseni, sahip eşleşmesi, uzunluk ve
+   sayı sınırları burada uygulanır; çıktı yalnız textContent ile yazılmalıdır.
+   window.SmcAvProjeler: { ozet(kayit,sahip), sirala(liste,sahip), liste(), enSon(), al(id) } */
+(function(kok,kur){var api=kur(kok);if(typeof module==='object'&&module&&module.exports)module.exports=api;else if(kok&&!kok.SmcAvProjeler)kok.SmcAvProjeler=api})(typeof globalThis!=='undefined'?globalThis:this,function(kok){
+'use strict';
+var DB_AD='smc-aivideo-taslak',DB_SURUM=1,DEPO='taslak',SAKLA=10,BASLIK_MAX=60,SAHNE_MAX=12;
+var ID_RE=/^[A-Za-z0-9_-]{8,64}$/,HEX=/^#[0-9a-f]{6}$/;
+var ORANLAR=['9:16','4:5','1:1','16:9'];
+/* düzenleyiciyle aynı varsayılanlar (aivideo.js kayitOku): geçersiz oran → 9:16, izinli olmayan süre → 30 sn */
+var SURELER=[15,30,45,60];
+/* aivideo-palet.js PALETLER'in özet kopyası: zemin, vurgu, metin (motor yüklenmeden şerit rengi) */
+var PALET={'smc-amber':['#15120e','#ffb71b','#fbf6ee'],gece:['#0b1020','#8aa6ff','#eef2ff'],kagit:['#f6f1e7','#b4360b','#1d1b17'],
+  okyanus:['#062a33','#2ee6c9','#e8fbff'],orman:['#0f1f17','#9be15d','#f0f7ee'],mono:['#0d0d0d','#d9d9d9','#f5f5f5']};
+
+function metin(s,max){if(typeof s!=='string')return '';
+  var t=s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
+  if(t.length>max)t=t.slice(0,max-1).replace(/\s+$/,'')+'…';return t}
+function renkler(f){
+  if(f.palet==='marka'&&Array.isArray(f.renkler)){var r=[];
+    for(var i=0;i<f.renkler.length&&r.length<3;i++){var h=typeof f.renkler[i]==='string'?f.renkler[i].toLocaleLowerCase('en'):'';if(HEX.test(h))r.push(h)}
+    if(r.length)return r}
+  var p=typeof f.palet==='string'&&Object.prototype.hasOwnProperty.call(PALET,f.palet)?PALET[f.palet]:PALET['smc-amber'];return p.slice()}
+/* güvenilmez kayıt → özet ya da null (sahip eşleşmezse null) */
+function ozet(x,sahip){
+  if(!x||typeof x!=='object'||typeof x.id!=='string'||!ID_RE.test(x.id))return null;
+  if(String(x.sahip||'')!==String(sahip||''))return null;
+  var f=x.film&&typeof x.film==='object'&&!Array.isArray(x.film)?x.film:null;if(!f)return null;
+  var baslik=metin(f.baslik,BASLIK_MAX)||metin(x.ad,BASLIK_MAX)||'AI video';
+  var sahne=Array.isArray(f.sahneler)?Math.min(f.sahneler.length,SAHNE_MAX):0;
+  var sure=SURELER.indexOf(x.sure)>=0?x.sure:30;
+  var tarih=typeof x.tarih==='number'&&isFinite(x.tarih)&&x.tarih>0&&x.tarih<8.64e15?Math.floor(x.tarih):0;
+  return {id:x.id,baslik:baslik,sahne:sahne,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:sure,tarih:tarih,renkler:renkler(f),dil:f.dil==='en'?'en':'tr'}}
+/* ham liste → geçerli, sahibe ait, yeniden eskiye, en çok n (varsayılan 10) */
+function sirala(a,sahip,n){if(!Array.isArray(a))return [];var l=[],g={};
+  for(var i=0;i<a.length&&i<500;i++){var o=ozet(a[i],sahip);if(o&&!g[o.id]){g[o.id]=1;l.push(o)}}
+  l.sort(function(p,q){return q.tarih-p.tarih});return l.slice(0,n>0?n:SAKLA)}
+
+function sahipOku(){try{return kok.localStorage.getItem('smc-yerel-sahip')||''}catch(_){return ''}}
+var DB=null;
+function dbAc(){if(DB)return DB;DB=new Promise(function(ok,red){var idb=kok&&kok.indexedDB;if(!idb)return red(0);var r;
+  try{r=idb.open(DB_AD,DB_SURUM)}catch(_){return red(0)}
+  r.onupgradeneeded=function(){try{r.result.createObjectStore(DEPO,{keyPath:'id'})}catch(_){}};
+  r.onsuccess=function(){var db=r.result;db.onversionchange=function(){try{db.close()}catch(_){}DB=null};ok(db)};
+  r.onerror=function(){red(0)};r.onblocked=function(){red(0)}});
+  DB.then(null,function(){DB=null});return DB}
+function hamListe(){return dbAc().then(function(db){return new Promise(function(ok,red){var tx,rq;
+  try{tx=db.transaction(DEPO,'readonly');rq=tx.objectStore(DEPO).getAll()}catch(_){return red(0)}
+  rq.onsuccess=function(){ok(Array.isArray(rq.result)?rq.result:[])};rq.onerror=function(){red(0)}})})}
+function liste(){return hamListe().then(function(a){return sirala(a,sahipOku())},function(){return []})}
+function enSon(){return liste().then(function(l){return l[0]||null})}
+function al(id){if(typeof id!=='string'||!ID_RE.test(id))return Promise.resolve(null);
+  return hamListe().then(function(a){var l=sirala(a,sahipOku(),500);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null},function(){return null})}
+function destek(){return !!(kok&&kok.indexedDB)}
+
+return {DB_AD:DB_AD,DB_SURUM:DB_SURUM,DEPO:DEPO,SAKLA:SAKLA,ID_RE:ID_RE,ozet:ozet,sirala:sirala,liste:liste,enSon:enSon,al:al,destek:destek};
+});
