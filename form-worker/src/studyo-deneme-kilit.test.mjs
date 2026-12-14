@@ -75,9 +75,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   const beklenen = {
     "studyo.css": "f21", "studyo-kabuk.js": "f19", "hak-cip.js": "f13", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f17", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f24", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
+    "smc-hesap.js": "f25", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f17",
-    "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
+    "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a36", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
@@ -85,7 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f5", "aivideo.css": "f5", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
+    "aivideo.js": "f6", "aivideo.css": "f6", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f1", "aivideo-disa.js": "f2",
   };
   const sayi = {};
@@ -106,6 +106,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);
+  /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
+  assert.equal(sayi["aivideo-projeler.js"], 2);
   for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-disa.js"]) assert.equal(sayi[m], 2, m);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);

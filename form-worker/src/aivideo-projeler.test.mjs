@@ -1,0 +1,232 @@
+// node --test src/aivideo-projeler.test.mjs — AI Video F8b: "son proje açık + Yeni oluştur + içerik geçmişinde AI Video projeleri".
+// Saf: aivideo-projeler.js ozet/sirala (güvenilmez kayıt, sahip, sınırlar, marka renkleri, sıralama + 10 sınırı, tekilleştirme),
+// DB adı/sürüm/depo aivideo.js ile aynı, palet özeti aivideo-palet.js ile aynı.
+// Statik: aivideo.js açılış (otoAc/otoParam, ?taslak|draft|yeni|new, replaceState, "Yeni oluştur"), gecmis TR/EN iskeleti
+// (bölüm, başlık, liste, boş durum, bağlantılar, betik sırası), smc-hesap.js avCiz yalnız DOM API ile + fetch'siz.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const req = createRequire(import.meta.url);
+const YOL = "../../sites/app.socialmediacorner.co/assets/aivideo-projeler.js";
+const P = req(YOL);
+const PALET = req("../../sites/app.socialmediacorner.co/assets/aivideo-palet.js");
+const kok = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
+const oku = (p) => readFileSync(new URL(p, kok), "utf8");
+const KAYNAK = oku("assets/aivideo-projeler.js");
+const AV = oku("assets/aivideo.js");
+const HESAP = oku("assets/smc-hesap.js");
+const HESAP_CSS = oku("assets/smc-hesap.css");
+const SAYFA = { tr: oku("hesap/gecmis.html"), en: oku("en/hesap/history.html") };
+
+const kayit = (o = {}) => ({
+  id: "abcdefgh1234", ad: "Ad", sahip: "s1", oran: "9:16", sure: 30, tarih: 1000,
+  film: { baslik: "Kampanya", dil: "tr", palet: "gece", sahneler: [{}, {}, {}] }, ...o,
+});
+
+function kes(src, bas) {
+  const i = src.indexOf(bas);
+  assert.ok(i >= 0, "bulunamadı: " + bas);
+  let j = src.indexOf("{", i), der = 0, q = null;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (q) { if (c === "\\") { j++; continue } if (c === q) q = null; continue }
+    if (c === "'" || c === '"' || c === "`") { q = c; continue }
+    if (c === "{") der++;
+    else if (c === "}" && --der === 0) return src.slice(i, j + 1);
+  }
+  throw new Error("kapanmadı: " + bas);
+}
+
+test("ozet: geçerli kayıt özetlenir", () => {
+  const o = P.ozet(kayit(), "s1");
+  assert.deepEqual(o, { id: "abcdefgh1234", baslik: "Kampanya", sahne: 3, oran: "9:16", sure: 30, tarih: 1000, renkler: ["#0b1020", "#8aa6ff", "#eef2ff"], dil: "tr" });
+});
+
+test("ozet: güvenilmez kayıtlar reddedilir", () => {
+  for (const id of ["kisa", "a".repeat(65), "abc def ghij", "<img src=x>", "abcdefgh/123", 12345678, null]) assert.equal(P.ozet(kayit({ id }), "s1"), null, String(id));
+  assert.equal(P.ozet(kayit(), "baska"), null, "yanlış sahip");
+  assert.equal(P.ozet(kayit({ sahip: undefined }), "s1"), null, "sahipsiz kayıt");
+  assert.equal(P.ozet(kayit({ film: null }), "s1"), null);
+  assert.equal(P.ozet(kayit({ film: [] }), "s1"), null);
+  assert.equal(P.ozet(null, "s1"), null);
+  assert.equal(P.ozet("x", "s1"), null);
+  // sahipsiz cihaz: boş sahip boş sahiple eşleşir (aivideo.js kayitOku ile aynı kural)
+  assert.ok(P.ozet(kayit({ sahip: "" }), ""));
+});
+
+test("ozet: başlık temizliği, uzunluk ve yedekler", () => {
+  const uzun = P.ozet(kayit({ film: { baslik: "x".repeat(200), sahneler: [] } }), "s1");
+  assert.equal(uzun.baslik.length, 60);
+  assert.ok(uzun.baslik.endsWith("…"));
+  const kirli = P.ozet(kayit({ film: { baslik: "a\u0000b‮c⁦d\n\te", sahneler: [] } }), "s1");
+  assert.equal(kirli.baslik, "a b c d e");
+  assert.equal(P.ozet(kayit({ film: { baslik: "  ", sahneler: [] } }), "s1").baslik, "Ad");
+  assert.equal(P.ozet(kayit({ ad: 5, film: { sahneler: [] } }), "s1").baslik, "AI video");
+  // HTML olduğu gibi metin kalır (yazım yalnız textContent ile)
+  assert.equal(P.ozet(kayit({ film: { baslik: "<b>x</b>", sahneler: [] } }), "s1").baslik, "<b>x</b>");
+});
+
+test("ozet: sayı sınırları ve izinli oranlar", () => {
+  const o = (x) => P.ozet(kayit(x), "s1");
+  assert.equal(o({ film: { sahneler: new Array(50).fill({}) } }).sahne, 12);
+  assert.equal(o({ film: { sahneler: "çok" } }).sahne, 0);
+  // düzenleyicinin kayitOku varsayılanı: izinli süreler 15/30/45/60, gerisi 30
+  for (const sure of [15, 30, 45, 60]) assert.equal(o({ sure }).sure, sure);
+  for (const sure of [1e9, -5, NaN, "30", 20, null]) assert.equal(o({ sure }).sure, 30);
+  assert.equal(o({ tarih: -1 }).tarih, 0);
+  assert.equal(o({ tarih: 9e15 }).tarih, 0);
+  assert.equal(o({ tarih: Infinity }).tarih, 0);
+  for (const oran of ["9:16", "4:5", "1:1", "16:9"]) assert.equal(o({ oran }).oran, oran);
+  for (const oran of ["2:1", "<x>", 916, null]) assert.equal(o({ oran }).oran, "9:16");
+  assert.equal(o({ film: { dil: "en", sahneler: [] } }).dil, "en");
+  assert.equal(o({ film: { dil: "de", sahneler: [] } }).dil, "tr");
+});
+
+test("ozet: renk şeridi (marka renkleri doğrulanır, yoksa palet, en çok 3)", () => {
+  const r = (film) => P.ozet(kayit({ film: { sahneler: [], ...film } }), "s1").renkler;
+  assert.deepEqual(r({ palet: "marka", renkler: ["#AABBCC", "red", "#112233", "url(x)", "#445566", "#778899"] }), ["#aabbcc", "#112233", "#445566"]);
+  assert.deepEqual(r({ palet: "marka", renkler: ["javascript:x", 5] }), ["#15120e", "#ffb71b", "#fbf6ee"]);
+  assert.deepEqual(r({ palet: "yok" }), ["#15120e", "#ffb71b", "#fbf6ee"]);
+  assert.deepEqual(r({ palet: "__proto__" }), ["#15120e", "#ffb71b", "#fbf6ee"]);
+  for (const ad of ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono"]) {
+    const p = PALET.PALETLER[ad];
+    assert.ok(p, ad);
+    assert.deepEqual(r({ palet: ad }), [p.zemin, p.vurgu, p.metin], "aivideo-palet.js ile aynı: " + ad);
+  }
+});
+
+test("sirala: sahip süzgeci, tekilleştirme, yeniden eskiye, en çok 10", () => {
+  const a = [];
+  for (let i = 0; i < 15; i++) a.push(kayit({ id: "proje" + String(i).padStart(4, "0"), tarih: i * 10 }));
+  a.push(kayit({ id: "proje0014", tarih: 1 }), kayit({ id: "yabanci01", sahip: "x", tarih: 1e6 }), null, 7, kayit({ id: "bozuk" }));
+  const l = P.sirala(a, "s1");
+  assert.equal(l.length, 10);
+  assert.equal(l[0].id, "proje0014");
+  assert.equal(l[0].tarih, 140, "ilk görülen kayıt kalır");
+  assert.ok(l.every((x, i) => i === 0 || l[i - 1].tarih >= x.tarih));
+  assert.ok(!l.some((x) => x.id === "yabanci01"));
+  assert.equal(P.sirala(a, "s1", 500).length, 15);
+  assert.deepEqual(P.sirala("x", "s1"), []);
+  assert.equal(P.SAKLA, 10);
+});
+
+test("liste/al/enSon: IndexedDB yoksa sessizce boş", async () => {
+  assert.deepEqual(await P.liste(), []);
+  assert.equal(await P.enSon(), null);
+  assert.equal(await P.al("abcdefgh1234"), null);
+  assert.equal(await P.al("../x"), null);
+  assert.equal(P.destek(), false);
+});
+
+test("DB: aivideo.js ile aynı ad/sürüm/depo; sürüm yükseltilmez", () => {
+  assert.equal(P.DB_AD, "smc-aivideo-taslak");
+  assert.equal(P.DB_SURUM, 1);
+  assert.equal(P.DEPO, "taslak");
+  assert.ok(AV.includes("DB_AD='smc-aivideo-taslak'"));
+  assert.ok(AV.includes("indexedDB.open(DB_AD,1)"));
+  assert.ok(AV.includes("createObjectStore('taslak',{keyPath:'id'})"));
+  assert.ok(KAYNAK.includes("createObjectStore(DEPO,{keyPath:'id'})"));
+  assert.ok(KAYNAK.includes("'readonly'") && !/'readwrite'|\.put\(|\.delete\(|deleteDatabase/.test(KAYNAK), "modül yalnız okur");
+  assert.ok(KAYNAK.includes("getItem('smc-yerel-sahip')"));
+});
+
+test("modül: yasak API ve ağ yok", () => {
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function|confirm\(|alert\(|fetch\(|XMLHttpRequest|sendBeacon|import\(/.test(KAYNAK));
+  assert.ok(!/[​-‏‪-‮⁦-⁩]/.test(KAYNAK), "kaynakta çıplak bidi karakteri yok");
+});
+
+test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri", () => {
+  assert.ok(/cipYaz\(kalan\);otoAc\(\);/.test(AV), "studyoKur otoAc ile biter");
+  const p = kes(AV, "function otoParam(");
+  for (const k of ["'taslak'", "'draft'", "'yeni'", "'new'"]) assert.ok(p.includes(k), k);
+  assert.ok(p.includes("history.replaceState("), "parametre adres çubuğundan silinir");
+  assert.ok(p.includes("w.location.hash"), "#ornek korunur");
+  assert.ok(p.includes("/^[A-Za-z0-9_-]{8,64}$/"), "id deseni");
+  const o = kes(AV, "function otoAc(");
+  assert.ok(o.includes("if(otoYapildi){baslangic();return}otoYapildi=true"), "sayfa başına bir kez");
+  assert.ok(o.includes("r.yeni||!w.indexedDB"));
+  assert.ok(o.includes("setTimeout(") && o.includes("4000"), "takılırsa seçim ekranı");
+  assert.ok(o.includes("acTaslak(t,true"), "otomatik açılışta odak zorlanmaz");
+  for (const s of ["Son projen açıldı · ", "Your latest project opened · ", "İstenen proje bu cihazda bulunamadı. ", "The requested project was not found on this device. "]) assert.ok(o.includes(s), s);
+  assert.ok(kes(AV, "function otoNot(").includes("duyur(m)"), "aria-live duyurusu");
+  assert.ok(/function goster\(fn,sessiz\)/.test(AV));
+  const y = kes(AV, "function yeniOlustur(");
+  assert.ok(y.indexOf("clearTimeout(zKayit)") < y.indexOf("taslakKaydet()") && y.indexOf("taslakKaydet()") < y.indexOf("baslangic()"), "önce kaydet, sonra seçim ekranı");
+  // kit .btn-ana'yı data-ck-birincil yoksa nötrler; sayfanın birincili Dışa aktar kalır, "Yeni oluştur" av-yeni vurgusu taşır
+  assert.ok(AV.includes("dugme(T('Yeni oluştur','Create new'),'btn-cizgi btn-kucuk av-yeni',yeniOlustur)"), "üst satırda vurgulu düğme");
+  assert.equal((AV.match(/T\('Yeni oluştur','Create new'\)/g) || []).length, 1, "tek Yeni oluştur düğmesi (açılış notu ayrı düğme eklemez)");
+  const n = kes(AV, "function otoNot(");
+  assert.ok(!n.includes("dugme(") && n.includes(".av-ust > .av-eylem"), "not düzenleyicinin eylem satırının hemen üstüne");
+  assert.ok(o.includes("Projelerin kontrol ediliyor…") && !o.includes("Son proje yükleniyor"), "nötr yer tutucu");
+  assert.ok(/setTimeout\(function\(\)\{if\(!karar\)alan\.appendChild\(yer\)\},300\)/.test(o) && o.includes("clearTimeout(zYer)"), "yer tutucu gecikmeli, karar verilince iptal");
+  // bekleyen otomatik kayıt kaybolmaz: ekran değişimi, yeni düzenleyici, sekme gizlenmesi, sayfadan çıkış
+  assert.ok(kes(AV, "function kayitBosalt(").includes("clearTimeout(zKayit);zKayit=0;if(P)taslakKaydet()"));
+  assert.ok(/function goster\(fn,sessiz\)\{\s*kayitBosalt\(\);/.test(AV), "goster önce bekleyen kaydı yazar");
+  assert.ok(/function duzenleyici\(o,sessiz\)\{\s*kayitBosalt\(\);P=\{/.test(AV), "P değişmeden önce yazılır");
+  assert.ok(AV.includes("function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}"));
+  assert.ok(kes(AV, "function studyoKur(").includes("addEventListener('pagehide',kayitBosalt)"));
+  assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/setTimeout\(kayitZ,800\)/g) || []).length === 2);
+  // eski düzenleyicinin geç gelen kayıt sonucu yeni düzenleyiciye yazılmaz
+  const k = kes(AV, "function taslakKaydet(");
+  assert.ok(k.includes("var p=P;") && !k.includes("if(P&&P.kayitDurum)") && (k.match(/P===p&&p\.kayitDurum/g) || []).length === 2);
+  assert.ok(!AV.includes("'Yeni proje'"), "eski 'Yeni proje' düğmesi kalmadı");
+  assert.ok(AV.includes("Son projeye dön: ") && AV.includes("Back to latest project: "));
+  assert.ok(AV.split("\n").length <= 900);
+});
+
+for (const [d, H] of Object.entries(SAYFA)) {
+  const TR = d === "tr";
+  test(`gecmis ${d}: AI Video projeleri bölümü iskeleti`, () => {
+    const s = H.indexOf('<section class="av-projeler" id="av-projeler" aria-labelledby="h-avp" hidden>');
+    assert.ok(s > 0);
+    assert.ok(s < H.indexOf('id="kayitlar"'), "sunucu kayıtlarından önce");
+    assert.ok(H.includes(`<h2 id="h-avp">${TR ? "AI Video projeleri" : "AI Video projects"}</h2>`));
+    assert.ok(H.includes('<ul class="avp-liste" id="avp-liste">'));
+    assert.ok(H.includes(`id="avp-yeni" href="${TR ? "/ai-video?yeni=1" : "/en/ai-video?new=1"}"`));
+    assert.ok(H.includes(`id="avp-olustur" href="${TR ? "/ai-video?yeni=1" : "/en/ai-video?new=1"}"`));
+    assert.ok(H.includes(TR ? "Bu projeler yalnız bu cihazda saklanır" : "only on this device"));
+    assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
+    assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
+    assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f1" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f25" defer');
+    assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
+    assert.ok(!/\/assets\/aivideo\.js/.test(H), "geçmiş sayfası motoru yüklemez");
+    assert.ok(!/style=|<script>(?!<)/.test(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")), "satır içi stil/betik yok");
+  });
+}
+
+test("smc-hesap.js: AI Video bölümü yalnız DOM API, ağ yok, filtreyle uyumlu", () => {
+  const c = kes(HESAP, "function avCiz(");
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|fetch\(|api\(/.test(c));
+  assert.ok(c.includes("style.setProperty('--avp-r',h)") && c.includes("AV_HEX.test(h)"), "renk yalnız doğrulanmış hex ile");
+  assert.ok(c.includes("'aria-label':t('Aç: {k}',{k:ad})"));
+  assert.ok(c.includes("'?draft=':'?taslak='"));
+  assert.ok(c.includes("plat==='aivideo'"));
+  const y = kes(HESAP, "function yenile(");
+  assert.ok(/if\(ORNEK\|\|plat==='aivideo'\)\{clearTimeout\(araZ\);gecmisCiz\(\);return\}\s*avCiz\(\);/.test(y), "AI Video süzgeci sunucuya gitmez");
+  assert.ok(y.indexOf("plat==='aivideo'") < y.indexOf("taslakGetir("));
+  // AI listesi açılışta değil, oturum + sahip etiketi (sahipBak) sonrası gecmisYukle'de okunur
+  assert.ok(!kes(HESAP, "function gecmisKur(").includes("avYukle()"), "oturumdan önce yerel liste okunmaz");
+  const gy = kes(HESAP, "function gecmisYukle(");
+  assert.ok(gy.indexOf("avYukle();") >= 0 && gy.indexOf("avYukle();") < gy.indexOf("if(ORNEK)"));
+  // sunucu boşken tek boş durum; sonuç sayısı AI eşleşmelerini de söyler
+  assert.ok(c.includes("if(sunucuBos){if(avListe.length){$('#f-suzgec').hidden=false;$('#gecmis-bos').hidden=true}else s.hidden=true}"));
+  assert.ok(c.includes("$('#sonuc-say').textContent=[sonSay,ek].filter(Boolean).join(' · ')"));
+  assert.ok(kes(HESAP, "function gecmisCiz(").includes("say.textContent=sonSay;sunucuBos=bos;"));
+  assert.ok(y.includes("sonSay='';"), "süzgeç değişince eski sayı taşınmaz");
+  assert.ok(kes(HESAP, "function avModul(").includes("window.indexedDB"), "IndexedDB yoksa bölüm gizli");
+  assert.ok(kes(HESAP, "function avHref(").includes("#ornek"), "ORNEK modunda #ornek taşınır");
+  for (const k of ['"AI Video projeleri"', '"{n} AI Video projesi"', '"Aç: {k}"', '"{n} sahne"']) assert.ok(HESAP.includes(k + ":"), "EN: " + k);
+});
+
+test("smc-hesap.css: AI Video bölümü kit belirteçleriyle", () => {
+  const satir = HESAP_CSS.split("\n").filter((l) => /\.av-projeler|\.avp/.test(l));
+  assert.ok(satir.length >= 10);
+  for (const l of satir) {
+    assert.ok(l.startsWith('body[data-sayfa="gecmis"] .st-icerik '), l);
+    assert.ok(!/#[0-9a-f]{3,8}\b|z-index|\d+px(?!\))/i.test(l.replace(/1px solid|1px dashed/g, "")), l);
+  }
+  assert.ok(HESAP_CSS.includes("background:var(--avp-r)"));
+});

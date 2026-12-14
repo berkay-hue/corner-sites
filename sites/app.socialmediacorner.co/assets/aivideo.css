@@ -15,6 +15,10 @@
 .av-alan{display:grid;gap:var(--s4);min-width:0}
 .av-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
 .av-ts:empty{display:none}
+/* F8b açılış notu (son proje açıldı; düzenleyicide "Yeni oluştur" satırının hemen üstünde) ve seçim ekranındaki "Son projeye dön" */
+.av-oto{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r);background:var(--surface)}
+.av-oto .not{min-width:0;margin:0;overflow-wrap:anywhere}
+.av-son[hidden]{display:none}
 
 /* hak çipi */
 .av-cip{justify-self:start;max-width:100%;margin:0;padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
@@ -55,6 +59,10 @@
 /* düzenleyici */
 .av-ust{grid-template-columns:minmax(0,1fr);justify-items:stretch}
 .av-ust .ipucu:empty{display:none}
+/* "Yeni oluştur": sayfanın birincil eylemi değil (o Dışa aktar), ama çizgi düğmelerden ayrışır */
+.av-ust .btn.av-yeni{border-color:var(--accent-strong);color:var(--accent-strong)}
+.av-ust .btn.av-yeni::before{content:"+";content:"+"/"";font-weight:var(--w-600)}
+@media (hover:hover){.av-ust .btn.av-yeni:hover{background:var(--accent-soft)}}
 .av-duzen{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start;min-width:0}
 .av-sol,.av-sag{display:grid;gap:var(--s4);min-width:0}
 .av-onizleme{justify-items:stretch}
