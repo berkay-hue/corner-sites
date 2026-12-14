@@ -154,7 +154,8 @@ ODEME_ENABLED = "1"
 # F5: "6" = yöneticiler + kullanıcı 6 (TT_ONIZLEME/YT_ONIZLEME ile aynı biçim). /gen/quota bu kullanıcılara aivideo:true döner;
 # panelde Oluştur › AI Video bağlantısı (statik HTML'de hidden) yalnız o zaman görünür, öteki herkese /ai-video "çok yakında" duvarı.
 # Dikkat: tek başına "1" herkes demektir; yalnız kullanıcı 1'i açmak için listeye ikinci bir id ekle (ör. "1,0").
-AIVIDEO_ENABLED = "6"
+# F7 açılış (14.12): "1" = oturumlu herkes; demo 402 plan (paket yükselt), deneme bitmiş 403, oturumsuz giriş duvarı.
+AIVIDEO_ENABLED = "1"
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]
