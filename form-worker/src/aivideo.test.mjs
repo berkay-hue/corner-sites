@@ -917,17 +917,17 @@ test("hesap silme: kullanıcının aivideo_sonuc ve aivideo_proje satırları si
 });
 
 // ---- kaynak bağlantıları ----
-test("kaynak: index.js GATED ve sites.js APP_ROUTES'ta POST /gen/aivideo; wrangler.toml AIVIDEO_ENABLED önizleme listesi (6, F5); KVKK/gizlilik cümlesi", () => {
+test("kaynak: index.js GATED ve sites.js APP_ROUTES'ta POST /gen/aivideo; wrangler.toml AIVIDEO_ENABLED herkese açık (1, F7); KVKK/gizlilik cümlesi", () => {
   const idx = read("./index.js"), sites = read("./sites.js"), wr = read("../wrangler.toml");
   assert.match(idx.match(/const GATED = [^\n]+/)[0], /"\/gen\/aivideo"/);
   assert.match(sites, /"POST \/gen\/aivideo"/);
-  assert.match(wr, /^AIVIDEO_ENABLED = "6"$/m);
+  assert.match(wr, /^AIVIDEO_ENABLED = "1"$/m);
   const site = p => readFileSync(new URL(`../../sites/app.socialmediacorner.co/${p}`, import.meta.url), "utf8");
   assert.match(site("kvkk.html"), /AI video istediğinde brifin[^<]*Anthropic/);
   assert.match(site("en/privacy.html"), /When you ask for an AI video[^<]*Anthropic/);
 });
 
-// ---- F7 hazırlık: AIVIDEO_ENABLED="1" (wrangler.toml "6" kalır; bayrak yalnız test ortamında) ----
+// ---- F7 açılış: AIVIDEO_ENABLED="1" (wrangler.toml 14.12'den beri "1") ----
 test("bayrak '1' hazırlığı: yönetici/listede olmayan basic/pro/enterprise plan alır (vg havuzu 2/12/30, video/görselle ortak); demo 402 plan, deneme bitmiş 403; /gen/quota oturumlu herkese aivideo:true (demo 0), oturumsuza alan yok", async () => {
   const db = freshDb();
   const env = { AIVIDEO_ENABLED: "1" }, ay = genDay().slice(0, 7);
