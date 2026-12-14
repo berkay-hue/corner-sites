@@ -1,4 +1,4 @@
-/* AI Video sekmesi (F5): başlangıç seçimleri, brif/şablon formu, taslak listesi ve düzenleyici (önizleme + sahneler).
+/* AI Video sekmesi (F5+F6): başlangıç seçimleri, brif/şablon formu, taslak listesi, düzenleyici (önizleme + sahneler) ve Dışa aktar paneli.
    Renk, boşluk ve yazı yalnız kit/panel token'larıyla; ham renk, z-index, url() ve !important yok.
    Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle. */
 #aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu)}
@@ -87,6 +87,20 @@
 .av-sahne .alan-hata:empty{display:none}
 .av-izgara-4{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
 .av-sahne-eylem{padding-top:var(--s2);border-top:1px solid var(--line)}
+
+/* dışa aktar (F6) */
+.av-disa{justify-items:stretch}
+.av-disa .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.av-disa .btn[aria-busy="true"]{cursor:progress}
+.av-disa .not,.av-disa .ipucu{margin:0}
+.av-disa-dosya,.av-disa-ilerleme,.av-disa-sonuc{display:grid;gap:var(--s2);min-width:0}
+.av-disa-dosya .alan-hata:empty{display:none}
+.av-disa-bicim{margin:0;color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
+.av-disa-bicim:empty{display:none}
+.av-disa-uyari{display:grid;gap:var(--s1);margin:0;padding-inline-start:var(--s5)}
+.av-disa-uyari:empty{display:none}
+.av-disa-ilerleme{padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
+.av-disa-video{display:block;justify-self:start;max-width:100%;max-height:60vh;border-radius:var(--r-m);background:var(--sunken)}
 
 @media (min-width:1024px){
   .av-duzen{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}

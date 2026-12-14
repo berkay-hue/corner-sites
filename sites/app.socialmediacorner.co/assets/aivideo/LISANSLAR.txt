@@ -1,7 +1,7 @@
 SMC AI Video tarayıcı motoru — üçüncü taraf lisans bildirimleri
 =================================================================
 
-Kapsam: assets/aivideo-motor.js, assets/aivideo-sema.js, assets/aivideo-palet.js
+Kapsam: assets/aivideo-motor.js, assets/aivideo-sema.js, assets/aivideo-palet.js, assets/aivideo-ses.js
 
 Bu dosyalar Social Media Corner için sıfırdan yazıldı. Aşağıdaki iki MIT lisanslı
 projeden yalnızca yöntem ve sayısal ayarlar uyarlandı; kaynak kodları kopyalanmadı,
@@ -17,6 +17,10 @@ AI-Video-Factory (ersinkoc/AI-Video-Factory):
   - Slam girişi (1,6 → 1 ölçek + kısa sarsıntı), sayaç yükselişi (~0,9 sn).
   - Geçiş süreleri (flash / flood / flip) ve kamera itme oranı.
   - WCAG karşıtlık hesabı ile palet onarımı (fixPalette / figureOn mantığı).
+  - Ses (score.ts / sounds.ts fikri, aivideo-ses.js): bölüme göre ritim dokusu (duruşta
+    davul susar, dorukta tam doku + zil, çözülmede seyrek), minör akor yürüyüşü, kick/snare/hat/
+    pluck/pad sentez yaklaşımı, bölüm sonu trampet dolgusu ve ters zil kabarması, whip/push
+    geçişlerinde whoosh, efektlerin müziğin birkaç dB altında tutulması.
 claude-animated-shorts (mromidev/claude-animated-shorts):
   - Kamera kuralları: beklemede sürekli hafif itme (yaklaş), darbede ~7 karede sönen sarsıntı (sars).
   - Tüm hareketin t'nin fonksiyonu olması ve sabit tohumlu PRNG (mulberry32) ile belirlenim.

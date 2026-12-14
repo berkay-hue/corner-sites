@@ -85,7 +85,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f7", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f2", "aivideo.css": "f2", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
+    "aivideo.js": "f3", "aivideo.css": "f3", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
+    "aivideo-mux.js": "f1", "aivideo-ses.js": "f1", "aivideo-disa.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -105,7 +106,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
   assert.equal(sayi["aivideo.js"], 2);
   assert.equal(sayi["aivideo.css"], 2);
-  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js"]) assert.equal(sayi[m], 2, m);
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-disa.js"]) assert.equal(sayi[m], 2, m);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);
   assert.equal(sayi["odeme.css"], 2);
