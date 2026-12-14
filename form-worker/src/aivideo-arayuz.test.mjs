@@ -1,0 +1,471 @@
+// aivideo-arayuz.js (SmcAvArayuz, F8d) — yerel radio seçiciler (segment/kart/palet), değer sözleşmesi, palet noktaları,
+// tema değişkenleri (temaUygula) ve palet vurgusunun tema mürekkebiyle karışımının kontrast testi. Ağ yok; DOM taklit.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const req = createRequire(import.meta.url);
+const KOK = "../../sites/app.socialmediacorner.co/assets/";
+const YOL = new URL(KOK + "aivideo-arayuz.js", import.meta.url);
+const KAYNAK = readFileSync(YOL, "utf8");
+const CSS = readFileSync(new URL(KOK + "aivideo.css", import.meta.url), "utf8");
+const TOKENS = readFileSync(new URL(KOK + "tokens.css", import.meta.url), "utf8");
+const PL = req(new URL(KOK + "aivideo-palet.js", import.meta.url).pathname);
+
+globalThis.fetch = () => { throw new Error("gerçek ağ isteği yasak"); };
+
+/* ---- küçük DOM taklidi (yalnız bu dosya) ---- */
+class Olay { constructor(tip) { this.type = tip; this.target = null; this.durdu = false; this.engel = false; } stopPropagation() { this.durdu = true; } preventDefault() { this.engel = true; } }
+class Dugum {
+  constructor(ad) {
+    this.tagName = ad.toUpperCase(); this.children = []; this.parentNode = null; this.className = ""; this.id = "";
+    this._yazi = ""; this.attrs = {}; this.dinle = {}; this.hidden = false; this.checked = false; this.type = ""; this.name = ""; this.value = "";
+    const st = {}; this.style = { setProperty: (k, v) => { st[k] = v; }, getPropertyValue: (k) => st[k] || "", _st: st };
+  }
+  appendChild(c) { const e = c.parentNode; if (e) e.children = e.children.filter(x => x !== c); c.parentNode = this; this.children.push(c); return c; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  removeAttribute(k) { delete this.attrs[k]; }
+  get isConnected() { for (let n = this; n; n = n.parentNode) if (n._belge) return true; return false; }
+  getContext() { return { taklit: true }; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
+  dispatchEvent(e) { if (!e.target) e.target = this; for (let n = this; n && !e.durdu; n = n.parentNode) (n.dinle[e.type] || []).forEach(f => f.call(n, e)); return true; }
+  contains(x) { for (let n = x; n; n = n.parentNode) if (n === this) return true; return false; }
+  focus() { globalThis.document.activeElement = this; }
+  click() { this.dispatchEvent(new Olay("click")); }
+  get textContent() { return this._yazi + this.children.map(c => c.textContent).join(""); }
+  set textContent(v) { this._yazi = String(v); this.children = []; }
+  hepsi(f, o = []) { this.children.forEach(c => { if (f(c)) o.push(c); c.hepsi(f, o); }); return o; }
+  sinifli(s) { return this.hepsi(c => (" " + c.className + " ").includes(" " + s + " ")); }
+}
+globalThis.document = { createElement: (ad) => new Dugum(ad), createElementNS: (ns, ad) => { const d = new Dugum(ad); d.ns = ns; return d; }, activeElement: null };
+const AR = req(YOL.pathname);
+const isaretle = (r) => { r.checked = true; r.dispatchEvent(new Olay("change")); };
+
+const LISTE = [["15", "15 sn"], ["30", "30 sn"], ["45", "45 sn"], ["60", "60 sn"]];
+
+test("segment: fieldset+legend, ortak name, değer get/set (set olay tetiklemez), change fieldset'e kabarır", () => {
+  const fs = AR.segment({ baslik: "Süre", liste: LISTE, deger: 30, alt: "sure" });
+  assert.equal(fs.tagName, "FIELDSET");
+  assert.match(fs.className, /cipler av-secici av-segment/);
+  assert.equal(fs.children[0].tagName, "LEGEND");
+  assert.equal(fs.children[0].textContent, "Süre");
+  const r = fs.radyolar;
+  assert.equal(r.length, 4);
+  assert.ok(r.every(x => x.type === "radio" && x.name === r[0].name && x.name));
+  assert.equal(fs.value, "30");
+  let olay = 0; fs.addEventListener("change", () => olay++);
+  fs.value = "60";
+  assert.equal(fs.value, "60"); assert.equal(olay, 0);
+  assert.deepEqual(r.map(x => x.checked), [false, false, false, true]);
+  isaretle(r[0]); r[3].checked = false;
+  assert.equal(olay, 1); assert.equal(fs.value, "15");
+  fs.value = "yok"; assert.equal(fs.value, "15", "eşleşmeyen değer ilk seçeneğe düşer (seçimsiz grup kalmaz)");
+  assert.equal(r.filter(x => x.checked).length, 1);
+  /* radyoda Enter örtük form gönderimini tetiklemez; başka tuş engellenmez */
+  const ent = new Olay("keydown"); ent.key = "Enter"; r[1].dispatchEvent(ent); assert.equal(ent.engel, true);
+  const bos = new Olay("keydown"); bos.key = " "; r[1].dispatchEvent(bos); assert.equal(bos.engel, false);
+  /* etiket for=id ile bağlı; satır sayısı data-n */
+  const sira = fs.children[1];
+  assert.equal(sira.getAttribute("data-n"), "4");
+  sira.children.forEach(c => assert.equal(c.children[1].getAttribute("for"), c.children[0].id));
+});
+
+test("segment: alt satır TR/EN (ALT.sure), eşleşme yoksa ilk seçenek seçili, ipucu aria-describedby", () => {
+  const tr = AR.segment({ baslik: "Süre", liste: LISTE, deger: 99, alt: "sure", ipucu: "Kısa daha iyi" });
+  assert.equal(tr.value, "15");
+  assert.equal(tr.sinifli("cip")[0].children[1].children[1].textContent, "kısa kanca");
+  const p = tr.sinifli("ipucu")[0];
+  assert.equal(tr.getAttribute("aria-describedby"), p.id);
+  const en = AR.segment({ baslik: "Length", liste: LISTE, deger: 15, alt: "sure", EN: true });
+  assert.equal(en.sinifli("cip")[1].children[1].children[1].textContent, "most topics");
+  const tarz = AR.segment({ baslik: "Stil", liste: [["kinetik", "Kinetik"], ["veri", "Veri"]], deger: "veri", alt: "tarz", EN: true });
+  assert.equal(tarz.value, "veri");
+  assert.equal(tarz.sinifli("cip")[0].children[1].children[1].textContent, "Bold moving type");
+  /* üçüncü öğe alt satırı ezer */
+  const oz = AR.segment({ baslik: "X", liste: [["a", "A", "özel"]], deger: "a", alt: "sure" });
+  assert.equal(oz.sinifli("cip")[0].children[1].children[1].textContent, "özel");
+});
+
+test("kart: data-oran ve oran adı + açıklama satırı", () => {
+  const fs = AR.kart({ baslik: "Oran", liste: [["9:16", "9:16 dikey"], ["1:1", "1:1 kare"], ["4:5", "Akış"]], deger: "1:1", ust: true });
+  assert.match(fs.className, /av-oran-kartlar/);
+  assert.equal(fs.children[0].className, "av-grup-baslik");
+  const c = fs.sinifli("cip");
+  assert.deepEqual(c.map(x => x.getAttribute("data-oran")), ["9:16", "1:1", "4:5"]);
+  assert.equal(c[0].sinifli("av-oran-ad")[0].textContent, "9:16");
+  assert.equal(c[0].hepsi(x => x.tagName === "SMALL")[0].textContent, "dikey");
+  assert.equal(c[2].sinifli("av-oran-ad")[0].textContent, "Akış");
+  assert.equal(fs.value, "1:1");
+});
+
+test("palet: üç nokta yalnız geçerli renkle boyanır; yenile(k) tek paleti, yenile() hepsini tazeler", () => {
+  const renk = { a: { zemin: "#000000", metin: "#ffffff", vurgu: "#ff0000" }, b: { zemin: "kötü", metin: "#111111", vurgu: "#222222" } };
+  const fs = AR.palet({ baslik: "Palet", liste: [["a", "A"], ["b", "B"]], deger: "b", cozum: k => renk[k] });
+  assert.match(fs.className, /av-paletler/);
+  const c = fs.sinifli("av-pcip");
+  assert.equal(c.length, 2);
+  assert.equal(c[0].getAttribute("data-palet"), "a");
+  const n = c[0].sinifli("av-noktalar")[0];
+  assert.equal(n.getAttribute("aria-hidden"), "true");
+  assert.deepEqual(c[0].sinifli("av-nokta").map(x => x.style._st["--p-renk"]), ["#000000", "#ffffff", "#ff0000"]);
+  assert.equal(c[1].sinifli("av-nokta")[0].style._st["--p-renk"], undefined);
+  assert.equal(fs.value, "b");
+  renk.a.vurgu = "#00ff00"; fs.yenile("a");
+  assert.equal(c[0].sinifli("av-nokta")[2].style._st["--p-renk"], "#00ff00");
+  renk.b.zemin = "#123456"; fs.yenile();
+  assert.equal(c[1].sinifli("av-nokta")[0].style._st["--p-renk"], "#123456");
+});
+
+test("grup: role=group + aria-labelledby başlığa bağlı", () => {
+  const g = AR.grup("Görünüm");
+  assert.equal(g.getAttribute("role"), "group");
+  assert.equal(g.getAttribute("aria-labelledby"), g.children[0].id);
+  assert.equal(g.children[0].tagName, "H3");
+  assert.equal(g.children[0].textContent, "Görünüm");
+});
+
+test("temaUygula: geçerli palette değişkenleri yazar, aynı palette tekrar yazmaz, geçersizde dokunmaz", () => {
+  const k = new Dugum("div");
+  assert.equal(AR.temaUygula(k, { vurgu: "#ffb71b", zemin: "#101014" }), true);
+  assert.equal(k.style._st["--av-vurgu"], "#ffb71b");
+  assert.equal(k.style._st["--av-onizleme-zemin"], "#101014");
+  let n = 0; const sp = k.style.setProperty; k.style.setProperty = (a, b) => { n++; sp(a, b); };
+  assert.equal(AR.temaUygula(k, { vurgu: "#ffb71b", zemin: "#101014" }), false);
+  assert.equal(n, 0);
+  assert.equal(AR.temaUygula(k, { vurgu: "url(x)", zemin: "#101014" }), false);
+  assert.equal(AR.temaUygula(null, { vurgu: "#ffb71b", zemin: "#101014" }), false);
+  assert.equal(n, 0);
+  assert.equal(AR.temaUygula(k, PL.paletCoz({ palet: "smc-amber" })), true);
+});
+
+test("VARS: sahne türü yer tutucuları (TR/EN)", () => {
+  const T = (tr) => tr, S = { metin: (x, n) => String(x).slice(0, n) };
+  const V = AR.VARS(T, S);
+  const d = V.data({});
+  assert.equal(d.grafik.noktalar.length, 3);
+  assert.deepEqual(d.satirlar, ["Başlık"]);
+  const dg = V.diagram({ satirlar: ["Bir"] });
+  assert.equal(dg.dugumler.length, 3);
+  assert.deepEqual(dg.baglar, [[0, 1], [1, 2]]);
+  assert.equal(V.grid({}).kartlar.length, 2);
+  const EN = AR.VARS((tr, en) => en, S);
+  assert.deepEqual(EN.data({}).satirlar, ["Title"]);
+});
+
+/* ---- kontrast: --av-isaret = color-mix(vurgu P%, ink), --av-zemin-soft = color-mix(vurgu Q%, surface) ---- */
+const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const oran = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const karis = (a, b, p) => a.map((v, i) => v * p + b[i] * (1 - p));
+function tema(blok) {
+  const al = (ad) => { const m = blok.match(new RegExp("--" + ad + ":(#[0-9a-f]{6})", "i")); assert.ok(m, ad); return hex(m[1]); };
+  return { surface: al("surface"), ink: al("ink") };
+}
+const ACIK = tema(TOKENS.slice(0, TOKENS.indexOf("--accent-isaret")));
+const KOYU = tema(TOKENS.slice(TOKENS.indexOf("--bg:#0c0c0e")));
+
+test("kontrast: 6 palet + marka × açık/koyu — işaret yüzeyde ≥3:1, mürekkep yumuşak zeminde ≥4.5:1 (oranlar aivideo.css'ten)", () => {
+  const m1 = CSS.match(/--av-isaret:color-mix\(in srgb,var\(--av-vurgu[^)]*\)\) (\d+)%,var\(--ink\)\)/);
+  const m2 = CSS.match(/--av-zemin-soft:color-mix\(in srgb,var\(--av-vurgu[^)]*\)\) (\d+)%,var\(--surface\)\)/);
+  assert.ok(m1 && m2, "aivideo.css karışım kuralları bulunamadı");
+  const P = Number(m1[1]) / 100, Q = Number(m2[1]) / 100;
+  const adlar = Object.keys(PL.PALETLER);
+  assert.ok(adlar.length >= 6);
+  /* 6 hazır palet + "marka" (kullanıcı renkleri): en uç vurgular beyaz, siyah, sarı */
+  const durumlar = adlar.map(ad => [ad, { palet: ad }])
+    .concat([["#ffffff", "#000000"], ["#000000", "#ffffff"], ["#ffff00", "#000080"]].map(r => ["marka " + r[0], { palet: "marka", renkler: r }]));
+  let enAz = Infinity;
+  for (const [ad, film] of durumlar) {
+    const v = hex(PL.paletCoz(film).vurgu);
+    for (const t of [ACIK, KOYU]) {
+      const isaret = karis(v, t.ink, P), zemin = karis(v, t.surface, Q);
+      const k1 = oran(isaret, t.surface), k2 = oran(t.ink, zemin);
+      if (film.palet !== "marka") enAz = Math.min(enAz, k1);
+      assert.ok(k1 >= 3, `${ad}: işaret/yüzey ${k1.toFixed(2)}`);
+      assert.ok(k2 >= 4.5, `${ad}: mürekkep/yumuşak zemin ${k2.toFixed(2)}`);
+    }
+  }
+  assert.ok(enAz >= 3.9, "hazır paletlerde en düşük işaret kontrastı " + enAz.toFixed(2));
+});
+
+test("kaynak denetimi: DOM yalnız createElement/textContent/setAttribute; ağ, diyalog, eval, renk sabiti yok", () => {
+  const kod = KAYNAK.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(kod));
+  assert.ok(!/\b(confirm|alert|prompt)\s*\(|\beval\s*\(|new Function/.test(kod));
+  assert.ok(!/fetch\s*\(|XMLHttpRequest|https?:\/\//.test(kod));
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(kod), "renk sabiti");
+  assert.ok(!/\.style\.(?!setProperty\('--)/.test(kod.replace(/s\[i\]\.style\.setProperty\('--p-renk'/g, "")), "yalnız --değişken yazılır");
+  assert.ok(!/\.style\s*=|cssText|setAttribute\(\s*'style'/.test(kod));
+});
+
+/* ---- F8d adım 6–8: ikon, sahne başlığı, ilerleme şeridi, yapışkan çubuk, başlangıç örneği ---- */
+const govdeYap = () => { const g = new Dugum("body"); g._belge = true; return g; };
+
+test("ikon: createElementNS ile aria-hidden SVG, çizgi currentColor; bilinmeyen ad yedek yola düşer", () => {
+  const s = AR.ikon("data", "av-sahne-ikon");
+  assert.equal(s.tagName, "SVG"); assert.match(s.ns, /w3\.org\/2000\/svg$/);
+  assert.equal(s.getAttribute("aria-hidden"), "true"); assert.equal(s.getAttribute("focusable"), "false");
+  assert.equal(s.getAttribute("class"), "av-sahne-ikon");
+  assert.equal(s.children[0].getAttribute("stroke"), "currentColor");
+  assert.equal(AR.ikon("yok").children[0].getAttribute("d"), AR.ikon("kinetic").children[0].getAttribute("d"));
+  assert.equal(AR.ikon("yok").getAttribute("class"), "av-ikon");
+});
+
+test("acikIlk: ≤4 sahnede hepsi açık; fazlaysa 1. sahne + önizlemedeki sahne", () => {
+  assert.deepEqual([...AR.acikIlk(3, -1)], [0, 1, 2]);
+  assert.deepEqual([...AR.acikIlk(4, 2)], [0, 1, 2, 3]);
+  assert.deepEqual([...AR.acikIlk(10, 6)], [0, 6]);
+  assert.deepEqual([...AR.acikIlk(10, -1)], [0]);
+  assert.deepEqual([...AR.acikIlk(10, 99)], [0]);
+});
+
+test("acikKaydir/acikTakas: sil, çoğalt ve taşı sonrası açık sahne kümesi yeni sıraya uyar", () => {
+  const A = new Set([0, 2, 5]);
+  assert.deepEqual([...AR.acikKaydir(A, 2, -1)].sort((a, b) => a - b), [0, 4], "2 silindi: 5 → 4");
+  assert.deepEqual([...AR.acikKaydir(new Set([0, 2, 5]), 3, 1)].sort((a, b) => a - b), [0, 2, 6], "3'e kopya eklendi: ≥3 kayar, kopya kapalı");
+  assert.deepEqual([...AR.acikTakas(new Set([0, 3]), 3, 4)].sort((a, b) => a - b), [0, 4], "açık sahne aşağı taşındı");
+  assert.deepEqual([...AR.acikTakas(new Set([3, 4]), 3, 4)].sort((a, b) => a - b), [3, 4], "ikisi de açık: değişmez");
+  assert.deepEqual([...AR.acikTakas(new Set([1]), 3, 4)], [1]);
+  assert.equal(AR.acikKaydir(null, 0, 1), null); assert.equal(AR.acikTakas(null, 0, 1), null);
+});
+
+test("sahneUst: rozet + ikon + h3 + hap + katla (aria-expanded/aria-controls); kapalıyken ilk satır özeti; data-bolum", () => {
+  const kart = new Dugum("li"), govde = new Dugum("div"), h = new Dugum("h3"); h.id = "sh1"; h.textContent = "Sahne 2 · Kanca";
+  const deg = [];
+  const su = AR.sahneUst({ no: 2, h, tur: "data", kart, govde, acik: true, hap: "4 vuruş", ozet: "İlk satır", bolum: "hook", degis: v => deg.push(v) });
+  const u = su.kok;
+  assert.equal(u.className, "av-sahne-ust");
+  assert.equal(u.children[0].className, "av-no"); assert.equal(u.children[0].textContent, "2"); assert.equal(u.children[0].getAttribute("aria-hidden"), "true");
+  assert.equal(u.children[1].tagName, "SVG"); assert.equal(u.children[2], h);
+  assert.equal(u.sinifli("av-sahne-hap")[0].textContent, "4 vuruş");
+  const b = u.sinifli("av-sahne-katla")[0], oz = u.sinifli("av-sahne-ozet")[0];
+  assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button");
+  assert.ok(govde.id); assert.equal(b.getAttribute("aria-controls"), govde.id);
+  assert.equal(b.getAttribute("aria-label"), "Sahne 2 ayrıntıları");
+  assert.equal(b.getAttribute("aria-expanded"), "true"); assert.equal(govde.hidden, false); assert.equal(oz.hidden, true);
+  assert.equal(kart.getAttribute("data-bolum"), "hook"); assert.equal(kart.getAttribute("data-acik"), "true");
+  b.click();
+  assert.equal(b.getAttribute("aria-expanded"), "false"); assert.equal(govde.hidden, true);
+  assert.equal(oz.hidden, false); assert.equal(oz.textContent, "İlk satır"); assert.deepEqual(deg, [false]);
+  su.yaz({ bolum: "peak", hap: "6 vuruş", ozet: "" });
+  assert.equal(kart.getAttribute("data-bolum"), "peak"); assert.equal(oz.hidden, true, "boş özet gizli");
+  su.ac(true); assert.equal(su.acik(), true); assert.equal(govde.hidden, false); assert.deepEqual(deg, [false], "ac() degis çağırmaz");
+  const en = AR.sahneUst({ EN: true, no: 1, h: new Dugum("h3"), kart: new Dugum("li"), govde: new Dugum("div"), acik: false });
+  assert.equal(en.kok.sinifli("av-sahne-katla")[0].getAttribute("aria-label"), "Scene 1 details");
+  assert.equal(en.acik(), false);
+});
+
+test("ilerle: sahne başına düğme, --av-pay pay, tıklama git(i), oklar odak taşır; sec yalnız sahne değişince yazar", () => {
+  const git = [];
+  const il = AR.ilerle({ git: i => git.push(i) });
+  assert.equal(il.kok.tagName, "OL"); assert.equal(il.kok.getAttribute("aria-label"), "Sahne ilerlemesi");
+  il.kur([{ bas: 0, kare: 30 }, { bas: 30, kare: 60 }, { bas: 90, kare: 30 }], 120, i => "Sahne " + (i + 1));
+  const li = il.kok.children, D = li.map(x => x.children[0]);
+  assert.equal(li.length, 3);
+  assert.deepEqual(li.map(x => x.style._st["--av-pay"]), ["0.25", "0.5", "0.25"]);
+  assert.deepEqual(D.map(x => x.tabIndex), [0, -1, -1]);
+  assert.equal(D[1].getAttribute("aria-label"), "Sahne 2");
+  D[2].click(); assert.deepEqual(git, [2]);
+  const ok = new Olay("keydown"); ok.key = "ArrowRight"; D[0].dispatchEvent(ok);
+  assert.equal(globalThis.document.activeElement, D[1]);
+  const son = new Olay("keydown"); son.key = "End"; D[0].dispatchEvent(son);
+  assert.equal(globalThis.document.activeElement, D[2]);
+  /* yazım sayacı: aynı sahne tekrar seçilince DOM'a dokunulmaz */
+  let yaz = 0; D.forEach(d => { const sa = d.setAttribute.bind(d), ra = d.removeAttribute.bind(d); d.setAttribute = (k, v) => { yaz++; sa(k, v); }; d.removeAttribute = k => { yaz++; ra(k); }; });
+  assert.equal(il.sec(1), true); assert.equal(D[1].getAttribute("aria-current"), "step"); assert.equal(D[1].tabIndex, 0);
+  const y1 = yaz;
+  for (let k = 0; k < 500; k++) assert.equal(il.sec(1), false);
+  assert.equal(yaz, y1, "değişmeyen sahne yazmaz");
+  assert.equal(il.sec(2), true);
+  assert.equal(D[1].getAttribute("aria-current"), null); assert.equal(D[1].tabIndex, -1); assert.equal(D[2].getAttribute("aria-current"), "step");
+  /* yeniden kurulunca aktif sıfırlanır; toplam yoksa kare toplamı */
+  il.kur([{ kare: 10 }, { kare: 30 }], 0);
+  assert.deepEqual(il.kok.children.map(x => x.style._st["--av-pay"]), ["0.25", "0.75"]);
+  assert.equal(il.sec(2), true);
+  /* kur sonrası ilk sec: tek sekme durağı kalır (D[0] + seçilen iki durak olmaz) */
+  il.kur([{ kare: 10 }, { kare: 10 }, { kare: 10 }], 30); assert.equal(il.sec(2), true);
+  assert.deepEqual(il.kok.children.map(x => x.children[0].tabIndex), [-1, -1, 0]);
+  assert.equal(AR.ilerle({ EN: true }).kok.getAttribute("aria-label"), "Scene progress");
+});
+
+test("cubuk: kd role=status; Oynat aria-controls; dışa aktar düğmesi KOPYALANMAZ, aynı düğüm taşınır", () => {
+  const panel = new Dugum("div"), E = new Dugum("div"), git = new Dugum("button"), iptal = new Dugum("button"), kd = new Dugum("p");
+  kd.className = "ipucu"; E.appendChild(git); E.appendChild(iptal); panel.appendChild(E);
+  let dok = 0;
+  const cb = AR.cubuk({ kd, hedef: "avr-oy1", dokun: () => dok++, git, iptal });
+  assert.equal(cb.kok.className, "av-cubuk"); assert.equal(cb.kok.getAttribute("role"), "group");
+  assert.equal(cb.kok.getAttribute("aria-label"), "Hızlı işlemler");
+  assert.equal(kd.getAttribute("role"), "status"); assert.equal(kd.className, "ipucu av-cubuk-durum");
+  assert.equal(cb.oynat.getAttribute("aria-controls"), "avr-oy1"); assert.equal(cb.oynat.textContent, "Oynat");
+  cb.oynat.click(); assert.equal(dok, 1);
+  const ey = cb.kok.sinifli("av-cubuk-eylem")[0];
+  assert.equal(git.parentNode, ey); assert.equal(iptal.parentNode, ey);
+  assert.equal(E.children.length, 0); assert.equal(E.hidden, true, "boşalan eski kapsayıcı gizlenir");
+  assert.equal(cb.kok.hepsi(c => c === git).length, 1, "tek git düğümü");
+  /* eski kapsayıcıda başka öğe kalırsa gizlenmez */
+  const E2 = new Dugum("div"), g2 = new Dugum("button"); E2.appendChild(g2); E2.appendChild(new Dugum("a"));
+  AR.cubuk({ EN: true, git: g2 }); assert.equal(E2.hidden, false);
+  assert.equal(AR.cubuk({ EN: true }).oynat.textContent, "Play");
+});
+
+test("cubuk: dışa aktarma bileşeni yoksa (hata) devre dışı düğme hata metnine bağlanır ve odağı oraya taşır", () => {
+  const hata = new Dugum("p"); hata.className = "not not-hata"; let kay = 0; hata.scrollIntoView = () => { kay++; };
+  const cb = AR.cubuk({ hata });
+  const ey = cb.kok.sinifli("av-cubuk-eylem")[0]; assert.ok(ey, "eylem alanı boş kalmaz");
+  const b = ey.children[0];
+  assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button"); assert.equal(b.className, "btn btn-ana");
+  assert.equal(b.textContent, "Videoyu dışa aktar"); assert.equal(b.getAttribute("aria-disabled"), "true");
+  assert.ok(hata.id); assert.equal(b.getAttribute("aria-describedby"), hata.id);
+  b.click(); assert.equal(kay, 1); assert.equal(hata.tabIndex, -1); assert.equal(globalThis.document.activeElement, hata);
+  assert.equal(AR.cubuk({ EN: true, hata: new Dugum("p") }).kok.sinifli("btn-ana")[0].textContent, "Export video");
+  assert.equal(AR.cubuk({}).kok.sinifli("av-cubuk-eylem").length, 0, "git de hata da yoksa eylem alanı yok");
+});
+
+test("ornekler: üç button.av-ornek[data-konu], tıklama konuyu verir (TR/EN)", () => {
+  const sec = [];
+  const k = AR.ornekler({ sec: x => sec.push(x) });
+  const B = k.sinifli("av-ornek");
+  assert.equal(k.getAttribute("role"), "group"); assert.equal(k.getAttribute("aria-labelledby"), k.children[0].id);
+  assert.equal(k.children[0].textContent, "BİR ÖRNEKLE DENE");
+  assert.equal(B.length, 3);
+  B.forEach((b, i) => { assert.equal(b.tagName, "BUTTON"); assert.equal(b.type, "button"); assert.equal(b.getAttribute("data-konu"), AR.ORNEKLER[i][1]); assert.equal(b.children[0].tagName, "SVG"); });
+  B[1].click(); assert.deepEqual(sec, [AR.ORNEKLER[1][1]]);
+  const en = AR.ornekler({ EN: true });
+  assert.equal(en.children[0].textContent, "TRY AN EXAMPLE");
+  assert.equal(en.sinifli("av-ornek")[0].getAttribute("data-konu"), AR.ORNEKLER[0][2]);
+});
+
+function ornekOrtam(ek = {}) {
+  const ciz = [], kuyruk = [], iptal = [], dinle = {};
+  const belge = { hidden: false, addEventListener: (t, f) => { dinle[t] = f; }, removeEventListener: (t, f) => { if (dinle[t] === f) delete dinle[t]; } };
+  const S = { SABLONLAR: [{ id: "kanca-3-madde" }], sablonUret: (id, v, o) => ({ ok: true, film: { id, dil: o.dil, sure: o.sure } }), sahneKareleri: () => [{ bas: 0, kare: 30 }, { bas: 30, kare: 60 }] };
+  const M = { olcuSec: () => ({ w: 1080, h: 1920 }), ciz: (ctx, film, t) => ciz.push(t) };
+  const raf = f => { kuyruk.push(f); return kuyruk.length; }, caf = id => iptal.push(id);
+  const o = AR.ornek(Object.assign({ M, S, raf, caf, belge, genis: true }, ek));
+  return { o, ciz, kuyruk, iptal, dinle, belge, adim: (an) => kuyruk.shift()(an) };
+}
+
+test("ornek: ilk şablondan film, Örnek rozeti, tuval --av-oran; geniş ekranda oynar, sonraki kareyi ister", () => {
+  const r = ornekOrtam(), g = govdeYap(); g.appendChild(r.o.kok);
+  const f = r.o.kok;
+  assert.equal(f.tagName, "FIGURE");
+  assert.equal(f.sinifli("av-rozet")[0].textContent, "Örnek");
+  const cer = f.sinifli("av-ornek-cerceve")[0]; assert.equal(cer.getAttribute("data-oran"), "9:16");
+  assert.equal(cer.style._st["--av-oran"], "1080 / 1920");
+  const cv = f.sinifli("av-tuval")[0]; assert.equal(cv.width, 270); assert.equal(cv.height, 480); assert.equal(cv.getAttribute("role"), "img");
+  assert.equal(r.ciz.length, 1, "ilk duran kare çizilir"); assert.ok(Math.abs(r.ciz[0] - 0.7) < 1e-9);
+  assert.equal(r.kuyruk.length, 1); assert.equal(r.o.calisiyor(), true);
+  r.adim(16); assert.equal(r.kuyruk.length, 1, "görünürken döngü sürer"); assert.equal(r.ciz.length, 2);
+  const tg = f.sinifli("av-ornek-dugme")[0];
+  assert.equal(tg.getAttribute("aria-label"), "Örneği duraklat");
+  tg.click(); assert.equal(tg.getAttribute("aria-label"), "Örneği oynat"); assert.equal(r.o.calisiyor(), false); assert.ok(r.iptal.length >= 1);
+  tg.click(); assert.equal(r.o.calisiyor(), true);
+  r.o.kapat(); assert.equal(r.dinle.visibilitychange, undefined);
+});
+
+test("ornek: azaltılmış hareket ve dar ekranda rAF hiç istenmez (duran kare)", () => {
+  for (const ek of [{ AZ: true }, { genis: false }]) {
+    const r = ornekOrtam(ek), g = govdeYap(); g.appendChild(r.o.kok);
+    assert.equal(r.kuyruk.length, 0, JSON.stringify(ek)); assert.equal(r.o.calisiyor(), false);
+    assert.equal(r.ciz.length, 1);
+    assert.equal(r.o.kok.sinifli("av-ornek-dugme")[0].getAttribute("aria-label"), "Örneği oynat");
+    r.belge.hidden = true; r.dinle.visibilitychange(); r.belge.hidden = false; r.dinle.visibilitychange();
+    assert.equal(r.kuyruk.length, 0, "görünürlük değişince de başlamaz");
+  }
+});
+
+test("ornek: sekme gizlenince ya da kök gizlenince durur, dönünce sürer; DOM'dan çıkınca kendini kapatır", () => {
+  const kap = new Dugum("div"), r = ornekOrtam({ kap }), g = govdeYap(); g.appendChild(r.o.kok);
+  r.belge.hidden = true; r.dinle.visibilitychange();
+  assert.equal(r.o.calisiyor(), false); assert.ok(r.iptal.length >= 1);
+  r.kuyruk.length = 0;
+  r.belge.hidden = false; r.dinle.visibilitychange(); assert.equal(r.kuyruk.length, 1);
+  kap.hidden = true; r.adim(16); assert.equal(r.kuyruk.length, 0, "gizli kökte kare istenmez");
+  kap.hidden = false; r.o.gizDegisti(); assert.equal(r.kuyruk.length, 1);
+  /* başlangıç ekranı kapandı: figür DOM'dan çıktı → sonraki karede kapanır, dinleyici kalkar */
+  g.children = []; r.o.kok.parentNode = null;
+  r.adim(32); assert.equal(r.kuyruk.length, 0); assert.equal(r.dinle.visibilitychange, undefined);
+  r.o.kok.sinifli("av-ornek-dugme")[0].click(); assert.equal(r.kuyruk.length, 0, "kapandıktan sonra yeniden başlamaz");
+});
+
+test("ornek: yeni örnek ya da ornekKapat öncekinin dinleyicisini ve döngüsünü kapatır (sızıntı yok)", () => {
+  const a = ornekOrtam(), g = govdeYap(); g.appendChild(a.o.kok);
+  assert.equal(typeof a.dinle.visibilitychange, "function");
+  const b = ornekOrtam(); g.appendChild(b.o.kok);
+  assert.equal(a.dinle.visibilitychange, undefined, "ilk örneğin dinleyicisi kalktı");
+  assert.equal(a.o.calisiyor(), false);
+  assert.equal(typeof b.dinle.visibilitychange, "function");
+  AR.ornekKapat(); assert.equal(b.dinle.visibilitychange, undefined); assert.equal(b.o.calisiyor(), false);
+  AR.ornekKapat(); /* tekrar çağrı zararsız */
+});
+
+test("ornek: şablon üretilemezse figür gizli, boş API", () => {
+  const S = { SABLONLAR: [], sablonUret: () => null, sahneKareleri: () => [] };
+  const o = AR.ornek({ S, M: { olcuSec: () => ({ w: 1, h: 1 }), ciz() {} }, raf: () => 1, belge: {} });
+  assert.equal(o.kok.hidden, true); assert.equal(o.calisiyor(), false); o.kapat();
+});
+
+test("basIzgara: h2 yerinde, kalanlar + örnekler solda, önizleme sağda", () => {
+  const s = new Dugum("section"), h = new Dugum("h2"), p = new Dugum("p"), g = new Dugum("div");
+  s.appendChild(h); s.appendChild(p); s.appendChild(g);
+  const sol = new Dugum("div"), sag = new Dugum("figure");
+  const iz = AR.basIzgara(s, sol, sag);
+  assert.deepEqual(s.children, [h, iz]);
+  assert.equal(iz.className, "av-bas-izgara");
+  assert.deepEqual(iz.children[0].children, [p, g, sol]); assert.equal(iz.children[0].className, "av-bas-sol");
+  assert.equal(iz.children[1].className, "av-bas-sag"); assert.equal(iz.children[1].children[0], sag);
+});
+
+test("bütçe: 40 sahnelik düzenleyici başlığı + ilerleme şeridi hızlı kurulur; oynatma döngüsünde sec ucuz", () => {
+  const t0 = performance.now();
+  const il = AR.ilerle({});
+  for (let tur = 0; tur < 5; tur++) {
+    for (let i = 0; i < 40; i++) AR.sahneUst({ no: i + 1, h: new Dugum("h3"), tur: "kinetic", kart: new Dugum("li"), govde: new Dugum("div"), acik: AR.acikIlk(40, 7).has(i), hap: "4 vuruş", ozet: "Satır " + i, bolum: "body" });
+    il.kur(Array.from({ length: 40 }, (_, i) => ({ bas: i * 30, kare: 30 })), 1200, i => "Sahne " + (i + 1));
+  }
+  const kurma = performance.now() - t0;
+  assert.equal(il.kok.children.length, 40);
+  const t1 = performance.now();
+  for (let k = 0; k < 30 * 60; k++) il.sec(Math.floor(k / 45));
+  const dongu = performance.now() - t1;
+  assert.ok(kurma < 400, "5 × 40 sahne kurulumu " + kurma.toFixed(1) + " ms");
+  assert.ok(dongu < 50, "1800 kare sec " + dongu.toFixed(1) + " ms");
+});
+
+test("aivideo.css F8d: sahnelik noktalı tuval, çerçeveler data-oran'dan, çubuk yapışkan ve z-index'siz, şerit yedekli", () => {
+  const css = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.av-sahnelik\{[^}]*background:var\(--tuval-bg\) radial-gradient\(var\(--tuval-nokta\) 1px,transparent 1px\) 0 0\/16px 16px/);
+  assert.match(css, /\.av-sahnelik>\.av-oynatici:is\(\[data-oran="9:16"\],\[data-oran="4:5"\]\)\{border:6px solid var\(--sahne-cizgi\);border-radius:var\(--r-xl\);box-shadow:var\(--yuk-2\)\}/);
+  assert.match(css, /background:var\(--av-onizleme-zemin,var\(--sahne-bg\)\)/);
+  assert.match(css, /\[data-oran="16:9"\]\{[^}]*border-bottom-width/);
+  const cb = css.match(/\.av-cubuk\{[^}]*\}/)[0];
+  assert.match(cb, /grid-column:1\/-1;position:sticky;bottom:var\(--cerez-h,0px\)/);
+  assert.match(cb, /env\(safe-area-inset-bottom/); assert.match(cb, /background:var\(--surface\)/); assert.match(cb, /border-top:1px solid var\(--line\)/);
+  assert.ok(!/z-index/.test(css), "z-index yok");
+  assert.match(css, /\.av-sahne\{border-inline-start:3px solid var\(--line\)\}/, "color-mix desteksiz yedek");
+  assert.match(css, /@supports \(color:color-mix[^{]*\)\{\.av-sahne\{border-inline-start-color:color-mix\(in srgb,var\(--av-isaret\) 45%,var\(--line\)\)\}\}/);
+  assert.match(css, /\.av-sahne:is\(\[data-bolum="hook"\],\[data-bolum="peak"\]\)\{border-inline-start-color:var\(--av-isaret\)\}/);
+  assert.match(css, /\.av-ilerle-dugme\[aria-current\]::before\{background:var\(--av-isaret\)\}/);
+  assert.match(css, /\.btn\.av-sil\{margin-inline-start:auto;color:var\(--danger\)\}/);
+  assert.match(css, /\.btn\.av-ai\{background:var\(--av-zemin-soft\)/);
+  const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
+  assert.match(fc, /\.av-ilerle-dugme\[aria-current\]::before\{background:Highlight\}/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{[^}]*\.av-ilerle-dugme::before,\.av-katla-ikon,\.av-ornek\{transition:none\}/);
+});
+
+test("aivideo.css F8d düzeltmeleri: alan içi kaydıraç, katla üst satırda, dar ekranda tek satır çubuk, nokta kenarı, forced-colors seçim", () => {
+  const css = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.alan-k \.av-kaydirac\{flex:none;margin-inline:0\}/, "sütun .alan-k içinde 10rem yükseklik olmaz");
+  assert.match(css, /\.av-sahne-ust \.av-alt-baslik\{flex:1 1 0;/);
+  assert.match(css, /\.btn\.av-sahne-katla\{flex:none;margin-inline-start:auto;/);
+  const m = css.match(/@media \(max-width:640px\)\{\s*\.av-cubuk\{flex-wrap:nowrap[^}]*\}[\s\S]*?\n\}/);
+  assert.ok(m, "≤640 px tek satır çubuk");
+  assert.match(m[0], /\.av-cubuk \.av-cubuk-durum\{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/);
+  assert.match(m[0], /\.av-cubuk-eylem\{flex:none;flex-wrap:nowrap\}/);
+  assert.match(css, /\.av-nokta\{[^}]*border:1px solid var\(--edge\)/, "açık zeminde görünür nokta kenarı");
+  const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
+  assert.match(fc, /\.av-secici \.cip input:checked\+label\{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText\}/);
+});

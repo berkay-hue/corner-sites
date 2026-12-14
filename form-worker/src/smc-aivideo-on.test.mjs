@@ -165,12 +165,12 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f6', 'aivideo.js': 'f6', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f7', 'aivideo.js': 'f7', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f1" defer', '/assets/aivideo-motor.js?v=f1" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f1" defer', '/assets/aivideo-disa.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f6" defer'].map((s) => H.indexOf(s));
-    assert.ok(sira.every((x) => x > 0), 'on iki defer script var');
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, motor, mux, ses, seslendir, disa, kurgu-yayin, aivideo');
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f2" defer', '/assets/aivideo-arayuz.js?v=f1" defer', '/assets/aivideo-disa.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f7" defer'].map((s) => H.indexOf(s));
+    assert.ok(sira.every((x) => x > 0), 'on üç defer script var');
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, motor, mux, ses, seslendir, arayuz, disa, kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
     assert.ok(H.includes(TR ? '<a href="/en/ai-video" hreflang="en" lang="en" data-sabit>' : '<a href="/ai-video" hreflang="tr" lang="tr" data-sabit>'), 'dil değiştirici');
   });
@@ -284,4 +284,35 @@ test('aivideo.js: PY sayfa altı bölümü yönetir; dışa aktarma sonucunda ka
   assert.ok(JS.includes("'/hesap/giris?r=%2Fai-video'") && JS.includes("'/en/hesap/login?r=%2Fen%2Fai-video'"));
   assert.ok(JS.includes("'/hesap/baglantilar'") && JS.includes("'/en/hesap/connections'"));
   assert.match(CSS, /\.av-paylas\[hidden\]/);
+});
+
+test('AI Video F8d: dinamik düzenleyici — yapışkan çubuk, ilerleme şeridi, sahne kartları, örnekli başlangıç (statik)', () => {
+  // yapışkan çubuk: z-index yerine DOM'da son eleman; dışa aktar düğmesi tek düğüm (taşınır, kopyalanmaz)
+  const iSag = JS.indexOf('duz.appendChild(sag)'), iCb = JS.indexOf('duz.appendChild(cb.kok)');
+  assert.ok(iSag > 0 && iCb > iSag, 'çubuk sol/sağ sütunlardan sonra eklenir');
+  assert.equal(JS.split("dugme(T('Videoyu dışa aktar'").length - 1, 1, 'tek dışa aktar düğmesi');
+  assert.ok(JS.includes('git:dp.git,iptal:dp.iptal,hata:dp.hata});duz.appendChild(cb.kok)'), 'aynı git/iptal düğümü çubuğa; bileşen yoksa hata metni');
+  assert.ok(JS.includes("b.appendChild(hp);return {b:b,yenile:bos,kapat:bos,ms:null,hata:hp}"), 'dışa aktarma yüklenemezse hata düğümü çubuğa verilir');
+  // metin değişince önce metinYaz (sonSahne sıfırlar), sonra cizKare (şerit + aria-current yeniden yazılır)
+  assert.match(JS, /function degisti\(yapi\)\{if\(yapi!==false\)metinYaz\(\);cizKare\(\);/);
+  // açık sahne kümesi sil/çoğalt/taşı ile yeni sıraya uyar; görünüm değişince örnek önizleme kapanır
+  assert.ok(JS.includes('AR.acikTakas(P.acikSahne,i,j)') && JS.includes('AR.acikKaydir(P.acikSahne,i,-1)') && JS.includes('AR.acikKaydir(P.acikSahne,i+1,1)'));
+  assert.ok(JS.includes('oynatDur();AR.ornekKapat();'));
+  // ilerleme şeridi yalnız sahne değişince yazılır
+  assert.match(JS, /if\(r\.sahne!==sonSahne\)\{sonSahne=r\.sahne;ilr\.sec\(r\.sahne\);/);
+  // sahneyeGit: önce kartı açar, sonra odak
+  const sg = kes(JS, 'function sahneyeGit(');
+  assert.ok(sg.indexOf('c.ac(true)') > 0 && sg.indexOf('c.ac(true)') < sg.indexOf('.focus()'));
+  // sahne kartı eylemleri: data-k + aria-label + Alt+↑/↓ korunur
+  for (const k of ['yukari', 'asagi', 'kopya', 'revize']) assert.ok(JS.includes("setAttribute('data-k','" + k + "')"), k);
+  assert.ok(JS.includes("'Sahne '+(i+1)+' yeniden yaz'") && JS.includes("'Rewrite scene '+(i+1)"));
+  assert.match(JS, /if\(!e\.altKey\|\|\(e\.key!=='ArrowUp'&&e\.key!=='ArrowDown'\)\)return;/);
+  assert.ok(JS.includes('P.acikSahne=AR.acikIlk('), 'varsayılan açık kartlar');
+  // dışa aktarma başlayınca odak ilerleme başlığına
+  assert.match(JS, /ilE\.tabIndex=-1;try\{ilE\.focus\(\)\}catch\(_\)\{\}/);
+  // örnekle dene: konu brif'e taşınır; F8c açılış yolu korunur
+  assert.ok(JS.includes("yazi(typeof k0==='string'?k0:''"));
+  assert.ok(JS.includes('AR.ornekler(') && JS.includes('AR.ornek(') && JS.includes('AR.basIzgara('));
+  assert.ok(JS.includes("q.get('taslak')||q.get('draft')") && JS.includes("q.has('yeni')"));
+  assert.ok(JS.includes("'av-eylem av-son'") && JS.includes("'btn-cizgi btn-kucuk av-yeni'"));
 });

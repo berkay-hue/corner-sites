@@ -317,3 +317,176 @@ test("kaynak denetimi: DOM yalnız textContent/createElement; confirm/alert/inne
   assert.deepEqual(urller, [], "kodda sabit dış adres yok (ek paket kökeni sayfadaki bağlantıdan): " + urller.join(" "));
   assert.ok(!/new (window\.)?AudioContext|new C\(\)/.test(KAYNAK), "AudioContext yalnız SmcAvSes.baglam() ile (jestte)");
 });
+
+/* ---- muzikSecici (F8d açılır-kapanır müzik alanı): küçük DOM taklidi + taklit SmcAvSes (ses üretilmez, çalınmaz) ---- */
+class MOlay { constructor(tip, ek) { this.type = tip; this.target = null; this.durdu = false; this.onlendi = false; Object.assign(this, ek); } stopPropagation() { this.durdu = true; } preventDefault() { this.onlendi = true; } }
+class MDugum {
+  constructor(ad) { this.tagName = ad.toUpperCase(); this.children = []; this.parentNode = null; this.className = ""; this.id = ""; this._yazi = ""; this.attrs = {}; this.dinle = {}; this.hidden = false; this.checked = false; this.type = ""; this.name = ""; this.value = ""; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
+  dispatchEvent(e) { if (!e.target) e.target = this; for (let n = this; n && !e.durdu; n = n.parentNode) (n.dinle[e.type] || []).forEach((f) => f.call(n, e)); return true; }
+  contains(x) { for (let n = x; n; n = n.parentNode) if (n === this) return true; return false; }
+  focus() { globalThis.document.activeElement = this; }
+  click() { this.dispatchEvent(new MOlay("click")); }
+  get textContent() { return this._yazi + this.children.map((c) => c.textContent).join(""); }
+  set textContent(v) { this._yazi = String(v); this.children = []; }
+  sinifli(s) { const o = []; const gez = (n) => n.children.forEach((c) => { if ((" " + c.className + " ").includes(" " + s + " ")) o.push(c); gez(c); }); gez(this); return o; }
+}
+function muzikKur(ek) {
+  globalThis.document = { createElement: (ad) => new MDugum(ad), activeElement: null };
+  const kayit = { baglam: 0, ornek: [], oynat: [], durdur: 0 };
+  const SS = {
+    PARCALAR: [
+      { id: "p1", ad: { tr: "Sabah", en: "Morning" }, ruh: { tr: "sakin", en: "calm" }, bpm: [90, 100] },
+      { id: "p2", ad: { tr: "Koşu", en: "Run" }, ruh: { tr: "enerjik", en: "upbeat" }, bpm: [120, 128] },
+    ],
+    parcaGecerli: (id) => ["oto", "p1", "p2"].includes(id),
+    baglam: () => { kayit.baglam++; return {}; },
+    ornek: (id, o) => { kayit.ornek.push([id, o]); return { id }; },
+    oynat: (K) => { const h = { K, durdur() { kayit.durdur++; h.durdu = true; }, bitince(f) { h.bit = f; } }; kayit.oynat.push(h); return h; },
+  };
+  const olay = { degisti: [], duyur: [] };
+  const m = SV.muzikSecici(Object.assign({ EN: false, SS, tarz: () => "veri", deger: "oto", degisti: (v) => olay.degisti.push(v), duyur: (t) => olay.duyur.push(t) }, ek));
+  const q = (s) => m.kok.sinifli(s);
+  return { m, SS, kayit, olay, q, ac: q("av-muzik-ac")[0], panel: q("av-muzik-panel")[0], ustDinle: q("av-muzik-dinle")[0] };
+}
+
+test("muzikSecici: varsayılan kapalı (aria-expanded=false, panel hidden, aria-controls), özet tarza göre; aç/kapa düğmesi", () => {
+  const { m, ac, panel, q } = muzikKur();
+  assert.equal(ac.getAttribute("aria-expanded"), "false");
+  assert.equal(panel.hidden, true);
+  assert.equal(ac.getAttribute("aria-controls"), panel.id);
+  assert.ok(panel.id);
+  assert.equal(q("av-muzik-ad")[0].textContent, "Otomatik");
+  assert.equal(q("av-muzik-ruh")[0].textContent, " · Veri odaklı");
+  assert.equal(m.deger(), "oto");
+  /* fieldset + gizli legend; 1 otomatik + 2 parça, ortak name, for=id */
+  const fs = q("av-parcalar")[0];
+  assert.equal(fs.tagName, "FIELDSET");
+  assert.equal(fs.children[0].tagName, "LEGEND");
+  const kartlar = q("av-parca");
+  assert.equal(kartlar.length, 3);
+  const r = kartlar.map((k) => k.children[0]);
+  assert.ok(r.every((x) => x.type === "radio" && x.name === r[0].name));
+  kartlar.forEach((k) => assert.equal(k.children[1].getAttribute("for"), k.children[0].id));
+  assert.equal(q("av-parca-bpm")[0].textContent, "90–100 BPM");
+  ac.click();
+  assert.equal(ac.getAttribute("aria-expanded"), "true");
+  assert.equal(panel.hidden, false);
+  ac.click();
+  assert.equal(ac.getAttribute("aria-expanded"), "false");
+  assert.equal(panel.hidden, true);
+});
+
+test("muzikSecici: seçim özeti ve değeri günceller, degisti + duyur çağrılır; ayarla() olaysız ve geçersizde oto", () => {
+  const { m, q, olay, ustDinle } = muzikKur({ EN: true });
+  const r2 = q("av-parca")[2].children[0];
+  r2.checked = true; r2.dispatchEvent(new MOlay("change"));
+  assert.equal(m.deger(), "p2");
+  assert.deepEqual(olay.degisti, ["p2"]);
+  assert.equal(olay.duyur.at(-1), "Selected: Run");
+  assert.equal(q("av-muzik-ad")[0].textContent, "Run");
+  assert.equal(q("av-muzik-ruh")[0].textContent, " · upbeat");
+  assert.equal(ustDinle.getAttribute("aria-label"), "Listen to selected track: Run");
+  m.ayarla("p1");
+  assert.equal(m.deger(), "p1");
+  assert.deepEqual(olay.degisti, ["p2"], "ayarla olay tetiklemez");
+  assert.deepEqual(q("av-parca").map((k) => k.children[0].checked), [false, true, false]);
+  m.ayarla("uydurma");
+  assert.equal(m.deger(), "oto");
+  assert.equal(q("av-muzik-ad")[0].textContent, "Automatic");
+});
+
+test("muzikSecici: Escape paneli kapatır ve odağı aç düğmesine verir; panel kapanınca listedeki önizleme durur", () => {
+  const { ac, panel, q, kayit } = muzikKur();
+  ac.click();
+  const b = q("av-parca-dinle")[1];
+  b.click();
+  assert.equal(kayit.baglam, 1);
+  assert.equal(kayit.oynat.length, 1);
+  assert.equal(b.getAttribute("aria-pressed"), "true");
+  assert.equal(b.textContent, "Durdur");
+  assert.equal(kayit.ornek[0][0], "p1");
+  assert.equal(kayit.ornek[0][1].sn, 9);
+  assert.equal(kayit.ornek[0][1].tarz, "veri");
+  const e = new MOlay("keydown", { key: "Escape" });
+  panel.dispatchEvent(e);
+  assert.ok(e.onlendi);
+  assert.equal(panel.hidden, true);
+  assert.equal(ac.getAttribute("aria-expanded"), "false");
+  assert.equal(globalThis.document.activeElement, ac);
+  assert.equal(kayit.durdur, 1, "kapanınca çalar durdu");
+  assert.equal(b.getAttribute("aria-pressed"), "false");
+  assert.equal(b.textContent, "Dinle");
+  /* başka tuş paneli kapatmaz */
+  ac.click();
+  panel.dispatchEvent(new MOlay("keydown", { key: "ArrowDown" }));
+  assert.equal(panel.hidden, false);
+  ac.click();
+});
+
+test("muzikSecici: tek çalar — yeni Dinle öncekini durdurur, aynı düğme durdurur, bitince sıfırlanır; üst Dinle panel kapanınca sürer", () => {
+  const { m, ac, q, kayit, ustDinle } = muzikKur();
+  ac.click();
+  const [b0, b1] = q("av-parca-dinle");
+  b0.click(); b1.click();
+  assert.equal(kayit.oynat.length, 2);
+  assert.equal(kayit.oynat[0].durdu, true);
+  assert.equal(b0.getAttribute("aria-pressed"), "false");
+  assert.equal(b1.getAttribute("aria-pressed"), "true");
+  b1.click();
+  assert.equal(kayit.oynat[1].durdu, true);
+  assert.equal(b1.getAttribute("aria-pressed"), "false");
+  assert.equal(kayit.oynat.length, 2, "aynı düğme yeniden çalmaz");
+  b0.click(); kayit.oynat[2].bit();
+  assert.equal(b0.getAttribute("aria-pressed"), "false");
+  /* üst Dinle: seçili parça; panel kapanınca durmaz, dur() durdurur */
+  ac.click();
+  ustDinle.click();
+  assert.equal(kayit.ornek.at(-1)[0], "oto");
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "true");
+  ac.click(); ac.click();
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "true");
+  /* başka seçicideki çalar bu seçicinin çaları durdurur (modül genelinde tek çalar) */
+  const iki = muzikKur();
+  iki.ustDinle.click();
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "false");
+  assert.equal(iki.ustDinle.getAttribute("aria-pressed"), "true");
+  iki.m.dur();
+  assert.equal(iki.ustDinle.getAttribute("aria-pressed"), "false");
+  m.kapat();
+  ac.click(); /* modül durumu: kapalı bırak */
+  if (ac.getAttribute("aria-expanded") === "true") ac.click();
+});
+
+test("muzikSecici: üst Dinle çalarken parça değişirse (seçim ya da ayarla) eski parça durur; listedeki önizleme durmaz", () => {
+  const { m, ac, q, kayit, ustDinle } = muzikKur();
+  ustDinle.click();
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "true");
+  const r1 = q("av-parca")[1].children[0];
+  r1.checked = true; r1.dispatchEvent(new MOlay("change"));
+  assert.equal(kayit.oynat.at(-1).durdu, true, "seçim değişince eski parça durdu");
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "false");
+  ustDinle.click(); assert.equal(kayit.ornek.at(-1)[0], "p1");
+  m.ayarla("p2");
+  assert.equal(kayit.oynat.at(-1).durdu, true, "ayarla da durdurur");
+  assert.equal(ustDinle.getAttribute("aria-pressed"), "false");
+  /* listedeki Dinle çalarken seçim değişimi onu kesmez (kullanıcı başka parçayı dinliyor olabilir) */
+  ac.click();
+  const b0 = q("av-parca-dinle")[0]; b0.click();
+  const r2 = q("av-parca")[2].children[0]; r2.checked = true; r2.dispatchEvent(new MOlay("change"));
+  assert.equal(b0.getAttribute("aria-pressed"), "true");
+  m.kapat();
+  if (ac.getAttribute("aria-expanded") === "true") ac.click();
+});
+
+test("muzikSecici: ses bağlamı yoksa çalmaz ve duyurur", () => {
+  const { q, SS, kayit, olay, ac } = muzikKur();
+  SS.baglam = () => null;
+  q("av-parca-dinle")[0].click();
+  assert.equal(kayit.oynat.length, 0);
+  assert.match(olay.duyur.at(-1), /ses çalmayı desteklemiyor/);
+  assert.equal(ac.getAttribute("aria-expanded"), "false");
+});
