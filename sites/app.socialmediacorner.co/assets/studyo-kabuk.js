@@ -10,7 +10,7 @@ function $$(s,k){return Array.prototype.slice.call((k||d).querySelectorAll(s))}
 function el(t,c,icerik){var e=d.createElement(t);if(c)e.className=c;if(icerik!=null)e.textContent=icerik;return e}
 function metaAl(n){var m=$('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():''}
 var API=metaAl('api-base').replace(/\/+$/,''),TS=metaAl('turnstile-sitekey'),T0=Date.now();
-var JETON_YOL=/^\/gen\/(linkedin|instagram|refine|blog|video|quota|stock\/use)$/,GOVDE_MAX=12288,STIL_MAX=3000,KONU_MAX=300;
+var JETON_YOL=/^\/gen\/(linkedin|instagram|refine|blog|video|aivideo|quota|stock\/use)$/,GOVDE_MAX=12288,STIL_MAX=3000,KONU_MAX=300;
 var D={anon:null,left:null,cap:3,reset:'',hakScope:'user',hakBilinmez:true,acik:false,rid:null,deneme:0,kartVar:false,
   view:'',hata:'',scope:'',mesgul:false,istek:0,yakinda:false,ac:null,vazgec:false,son:null,sonGovde:null};
 var cfg=null;
@@ -57,7 +57,7 @@ var DUVAR={
     d:[[T('Deneme','Trial'),T('4 LinkedIn+blog, 1 video+görsel','4 LinkedIn+blog, 1 video+image')],[T('Deneme bitişi','Trial ends'),'BITIS'],[T('Planlar','Plans'),EN?'/en/pricing':'/fiyatlar']]}
 };
 /* A15: giriş/kayıt bağlantısı; ?r= smc-hesap.js R_RE kuralına uyarsa eklenir (giris-kapisi.js ile aynı yol biçimi) */
-var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar)?$/;
+var DONUS_RE=/^\/(en\/?)?(hesap\/[a-z-]+|video|gorsel|visual|blog|blog-otomatik|blog-autopilot|yayin-kuyrugu|publish-queue|seo-analizi|seo-analysis|chatbot|rakip-radari|competitor-radar|ai-video)?$/;
 function hesapYol(kayit){var y=location.pathname.replace(/\.html$/,'').replace(/\/index$/,'/'),b=EN?(kayit?'/en/hesap/register':'/en/hesap/login'):(kayit?'/hesap/kayit':'/hesap/giris');
   return DONUS_RE.test(y)?b+'?r='+encodeURIComponent(y):b}
 function tarihMetin(s){var t=Date.parse(s||'');if(!isFinite(t))return '';try{return new Date(t).toLocaleDateString(EN?'en-GB':'tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'})}catch(e){return ''}}
@@ -84,7 +84,7 @@ function oturumSina(){if(SINANDI)return;SINANDI=true;var tk=oturumJeton();if(!tk
     try{if(typeof window.smcYerelTemizle==='function')window.smcYerelTemizle()}catch(e){}},function(){})}catch(e){}}
 /* A9b: girişliyken (plan basic|pro|enterprise) yanıt month taşır; left = aylık (bu sayfanın türü) ∧ kullanıcı günlük ∧ global.
    Quota tür bilmez (iki türün büyüğünü verir); sayfanın türü cfg.yol'dan, kalan buradan daraltılır. */
-var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/video':'video_gorsel','/gen/instagram':'video_gorsel'};
+var AY_TUR={'/gen/linkedin':'linkedin_blog','/gen/blog':'linkedin_blog','/gen/video':'video_gorsel','/gen/instagram':'video_gorsel','/gen/aivideo':'video_gorsel'};
 function ayBilgi(){var k=cfg?AY_TUR[cfg.yol]:'linkedin_blog',a=k&&D.ay&&D.ay[k];if(!a||typeof a.limit!=='number'||typeof a.used!=='number')return null;
   return {kalan:Math.max(0,a.limit-a.used),limit:a.limit}}
 function hakAl(r){if(!r)return;if(typeof r.left==='number'){D.left=Math.max(0,r.left);D.hakBilinmez=false}if(typeof r.cap==='number'&&r.cap>0)D.cap=r.cap;if(typeof r.reset_at==='string')D.reset=r.reset_at;if(/^(global|plan|user)$/.test(r.scope||''))D.hakScope=r.scope;if(typeof r.stock==='boolean')D.stock=r.stock;
@@ -551,12 +551,14 @@ function hakKapali(){D.hakSoruluyor=false;hakGeldi=true;try{d.dispatchEvent(new 
 function hakTekrarDuyur(m){if(!D.hakTekrar)return;D.hakTekrar=false;if(m){durum(m);return}
   /* not metni bir tur sonra okunur: sayfa modülleri (ör. LinkedIn mkNotAd) notu MutationObserver ile yeniden adlandırır */
   setTimeout(function(){var n=$('#gorsel-not');if(n&&n.textContent)durum(n.textContent)},0)}
+/* AI Video F5: /gen/quota yanıtı hak-cip.js smcHak.av'a gider (menü bağlantısı + smc:aivideo olayı); hata = null (görünürlük değişmez) */
+function avBildir(r){var H=window.smcHak;if(H&&typeof H.av==='function')H.av(r)}
 function quotaSor(ilk){
-  if(!API){hakKapali();return}
+  if(!API){hakKapali();avBildir(null);return}
   D.hakSoruluyor=true;
   post('/gen/quota',{anon:anonAl()},10000).then(function(r){
     D.hakSoruluyor=false;D.hakHata='';
-    D.acik=true;depo('smc-acik','1');hakAl(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
+    D.acik=true;depo('smc-acik','1');hakAl(r);avBildir(r);D.hakBilinmez=false;hakGeldi=true;tsYukle();
     try{d.dispatchEvent(new CustomEvent('studyo:hak'))}catch(e){}
     hakTekrarDuyur();
     if(uretB&&D.scope!=='kapasite')uretB.removeAttribute('aria-disabled');
@@ -564,7 +566,7 @@ function quotaSor(ilk){
     if(ilk&&D.left<=0&&D.view!=='sonuc'){duvarGoster(duvarSc(),false);return}
     hakYaz();
   },function(h){
-    D.hakSoruluyor=false;
+    D.hakSoruluyor=false;avBildir(null);
     /* Faz 3 açık sorun: ağ/zaman aşımı/sunucu hatasında "Plan bilgisi alınıyor…" asılı kalmasın; 'hata' durumu + Tekrar dene */
     if(!(h&&h.kod==='not_ready')){D.hakHata=(h&&h.kod)||'genel';D.hakKod=h&&h.status||0;try{d.dispatchEvent(new CustomEvent('studyo:hak',{detail:{kaynak:'hata'}}))}catch(e){}hakTekrarDuyur(hakHataMetni())}
     if(h&&h.kod==='not_ready'){D.hakTekrar=false;D.acik=false;depo('smc-acik',null);hakKapali();if(D.view==='bos'&&!D.kartVar||D.view==='duvar')duvarGoster('yakinda',false);return}
@@ -765,8 +767,8 @@ function cikisKur(){
 function hakHafif(){
   if(!$('#hak'))return;
   D.hakBilinmez=true;hakYaz();
-  if(!API)return;
-  post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);D.hakBilinmez=false;hakYaz()},function(){hakYaz()});
+  if(!API){avBildir(null);return}
+  post('/gen/quota',{anon:anonAl()},10000).then(function(r){hakAl(r);avBildir(r);D.hakBilinmez=false;hakYaz()},function(){avBildir(null);hakYaz()});
 }
 function basla(){
   gonderGozle();sabitGozle();sekmeOrtala();teklifKur();bekleKur();formKur();tekrarKur();
@@ -990,6 +992,8 @@ window.Studyo={
   stok:stokAra,
   /* 25.11: deneme görselini harca; ok → {stock_trial:{limit,used}} ya da {unlimited:true} */
   stokKullan:function(id){return post('/gen/stock/use',id?{id:id}:{},10000).then(function(r){if(r&&r.stock_trial){stokDenemeAl(r.stock_trial);if(r.stock_trial.used>=r.stock_trial.limit)D.stock=false}return r},function(e){if(e&&e.stock_trial)stokDenemeAl(e.stock_trial);if(e&&e.trial_used)D.stock=false;throw e})},
+  /* AI Video F5: tek Turnstile yükleyicisi paylaşılır (aivideo.js #turnstile kutusunu kendisi kurar) */
+  ts:{al:tsAl,sifirla:tsSifirla},
   hakYaz:hakYaz,brif:brifYaz,formAc:function(){formAc(konu)},planlaYaz:planlaYaz,olay:olay,hata:hataIsle,kopyala:kopyala,toast:toast,durum:durum,dil:dilAl,T:T,goster:goster,
   D:D,el:el,$:$,$$:$$,depo:depo,oturumDepo:oturumDepo,yenMetin:yenMetin,cp:cp,azHareket:azHareket,
   /* ortak görsel yardımcıları (Görselli/Görselsiz; yukarıdaki blok) */

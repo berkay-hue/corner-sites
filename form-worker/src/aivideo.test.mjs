@@ -917,11 +917,11 @@ test("hesap silme: kullanıcının aivideo_sonuc ve aivideo_proje satırları si
 });
 
 // ---- kaynak bağlantıları ----
-test("kaynak: index.js GATED ve sites.js APP_ROUTES'ta POST /gen/aivideo; wrangler.toml AIVIDEO_ENABLED kapalı; KVKK/gizlilik cümlesi", () => {
+test("kaynak: index.js GATED ve sites.js APP_ROUTES'ta POST /gen/aivideo; wrangler.toml AIVIDEO_ENABLED önizleme listesi (6, F5); KVKK/gizlilik cümlesi", () => {
   const idx = read("./index.js"), sites = read("./sites.js"), wr = read("../wrangler.toml");
   assert.match(idx.match(/const GATED = [^\n]+/)[0], /"\/gen\/aivideo"/);
   assert.match(sites, /"POST \/gen\/aivideo"/);
-  assert.match(wr, /^AIVIDEO_ENABLED = ""$/m);
+  assert.match(wr, /^AIVIDEO_ENABLED = "6"$/m);
   const site = p => readFileSync(new URL(`../../sites/app.socialmediacorner.co/${p}`, import.meta.url), "utf8");
   assert.match(site("kvkk.html"), /AI video istediğinde brifin[^<]*Anthropic/);
   assert.match(site("en/privacy.html"), /When you ask for an AI video[^<]*Anthropic/);

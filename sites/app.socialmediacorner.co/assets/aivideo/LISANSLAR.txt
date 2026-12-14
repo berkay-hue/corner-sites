@@ -1,0 +1,74 @@
+SMC AI Video tarayıcı motoru — üçüncü taraf lisans bildirimleri
+=================================================================
+
+Kapsam: assets/aivideo-motor.js, assets/aivideo-sema.js, assets/aivideo-palet.js
+
+Bu dosyalar Social Media Corner için sıfırdan yazıldı. Aşağıdaki iki MIT lisanslı
+projeden yalnızca yöntem ve sayısal ayarlar uyarlandı; kaynak kodları kopyalanmadı,
+Remotion veya ffmpeg.wasm kullanılmadı. MIT lisansı gereği telif bildirimleri ve
+lisans metni burada korunur.
+
+Uyarlanan fikirler
+------------------
+AI-Video-Factory (ersinkoc/AI-Video-Factory):
+  - Sahne karelerinin vuruştan birikimli yuvarlamayla hesaplanması (sceneFrames).
+  - Öğe girişlerinin sahnenin %70'i içinde bitecek şekilde kademelenmesi (enterFrames),
+    expoOut yumuşatma ve ~0,34 sn giriş süresi.
+  - Slam girişi (1,6 → 1 ölçek + kısa sarsıntı), sayaç yükselişi (~0,9 sn).
+  - Geçiş süreleri (flash / flood / flip) ve kamera itme oranı.
+  - WCAG karşıtlık hesabı ile palet onarımı (fixPalette / figureOn mantığı).
+claude-animated-shorts (mromidev/claude-animated-shorts):
+  - Kamera kuralları: beklemede sürekli hafif itme (yaklaş), darbede ~7 karede sönen sarsıntı (sars).
+  - Tüm hareketin t'nin fonksiyonu olması ve sabit tohumlu PRNG (mulberry32) ile belirlenim.
+
+Doruk blog yazısı yalnızca fikir kaynağı olarak okundu; metin, istem veya kod alınmadı.
+
+-----------------------------------------------------------------
+AI-Video-Factory
+
+MIT License
+
+Copyright (c) 2026 Ersin KOÇ
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-----------------------------------------------------------------
+claude-animated-shorts
+
+MIT License
+
+Copyright (c) 2026 Mr omi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

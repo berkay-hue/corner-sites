@@ -1,0 +1,588 @@
+/* aivideo-sema.js — SmcAvSema: SMC-AV v1 film şeması için tarayıcı tarafı saf fonksiyonlar (DOM yok, ağ yok).
+   - aivideoTemizle / revizeTemizle / sahneTemizle: form-worker/src/aivideo.js ile BİREBİR aynı kurallar (vektör testi
+     form-worker/src/aivideo-motor.test.mjs her iki tarafı aivideo-vektor.json ile karşılaştırır). Biri değişirse öteki de değişir.
+   - SABLONLAR + sablonUret: 0 token, LLM'siz film iskeletleri (tasarim-guvenli §3.6).
+   - kaliteKapisi / otomatikDuzelt: kalite kapısı (kanca, doruk, okuma süresi, flash, parçacık, kapak, süre hedefi).
+   - sahneKareleri / filmSuresi / sahneBul: vuruştan kareye; kesmeler vuruş üstünde, birikimli yuvarlama (kayma yok).
+   Klasik <script defer> ile yüklenir; tek genel ad window.SmcAvSema. Node testinde module.exports. */
+(function (kok, kur) {
+  'use strict';
+  const api = kur();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else if (kok && !kok.SmcAvSema) kok.SmcAvSema = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------- sabitler (worker aivideo.js ile aynı) ---------- */
+  const PALET = ['smc-amber', 'gece', 'kagit', 'okyanus', 'orman', 'mono', 'marka'];
+  const TARZ = ['kinetik', 'veri', 'kurumsal'];
+  const RUH = ['sakin', 'enerjik', 'kurumsal', 'gerilim', 'neseli'];
+  const TUR = ['kinetic', 'data', 'diagram', 'grid', 'kapanis'];
+  const BOLUM = ['hook', 'build', 'stop', 'peak', 'resolve'];
+  const GECIS = ['cut', 'flash', 'flip', 'flood', 'iris', 'whip', 'push'];
+  const KAMERA = ['sabit', 'yaklas', 'kay', 'sars'];
+  const EFEKT = ['yok', 'sarkac', 'spot', 'uc_adim', 'kapanis_hapi', 'parcacik', 'maske', 'sayac', 'halka'];
+  const MOD = ['slam', 'rise', 'words', 'chapter'];
+  const GRAFIK = ['bars', 'line', 'count', 'ring'];
+  const SURE = [15, 30, 45, 60];
+  const DIL = ['tr', 'en'];
+  const AV = Object.freeze({ SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2 });
+  const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
+  const HEX_RE = /^#[0-9a-f]{6}$/;
+
+  /* ---------- metin temizliği ---------- */
+  const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+  const SIL = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const duz = v => String(v).normalize('NFC').replace(BOSLUK_YAP, ' ').replace(SIL, '').replace(/\s+/g, ' ').trim();
+
+  function metin(v, max) {
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    const s = duz(v), cp = [...s];
+    if (cp.length <= max) return s;
+    const k = cp.slice(0, max);
+    const sp = k.lastIndexOf(' ');
+    return (sp >= max * 0.6 ? k.slice(0, sp) : k).join('').trim();
+  }
+  /* Worker toLowerCase() kullanır; enum değerleri ASCII olduğundan "en-US" ile aynı sonuç (kit lint tr-locale). */
+  const sec = (v, list, d = null) => {
+    if (typeof v !== 'string') return d;
+    const s = v.normalize('NFC').trim().toLocaleLowerCase('en-US');
+    return list.includes(s) ? s : d;
+  };
+  const kelime = s => (String(s).match(/\S+/g) || []).length;
+
+  const BIRLER = { iki: 2, 'üç': 3, 'dört': 4, 'beş': 5, 'altı': 6, yedi: 7, sekiz: 8, dokuz: 9 };
+  const ONLAR = { on: 10, yirmi: 20, otuz: 30, 'kırk': 40, elli: 50 };
+  const UZUN = 'saat|dakika|saniye|hafta|kişi|adım|sayfa|puan|müşteri|ürün|proje|ülke|şehir|çalışan';
+  const KISA = 'ay|gün|yıl|kat|kez|dk|sn';
+  const EK = '(?:l[ıiuü]k|l[ae]r\\p{L}*|d[ae]n?|t[ae]n?|[ıiuü]n?|n[ıiuü]n)?';
+  const SAYI_RE = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:(${Object.keys(ONLAR).join('|')})(?:\\s+(bir|${Object.keys(BIRLER).join('|')}))?|(${Object.keys(BIRLER).join('|')})|(yüz))(\\s+buçuk)?`
+    + `(?=\\s+(?:(?:${UZUN})\\p{L}*|(?:${KISA})${EK}(?!\\p{L})))`, 'gu');
+  const BIR_SAYI = Object.assign({ bir: 1 }, BIRLER);
+
+  function sayiDuzelt(s) {
+    if (!s) return s;
+    return s.replace(SAYI_RE, (_, on, birlik, tek, yuz, bucuk) => {
+      const n = on ? ONLAR[on] + (birlik ? BIR_SAYI[birlik] : 0) : tek ? BIRLER[tek] : 100;
+      return bucuk ? `${n},5` : String(n);
+    }).replace(/(?<![\p{L}\p{N}.,])(\d+)\.(\d)(?![\p{N}.,])/gu, '$1,$2');
+  }
+
+  const sayi = v => {
+    const n = typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(',', '.')) : NaN;
+    return Number.isFinite(n) ? Math.round(clamp(n, -1e12, 1e12) * 100) / 100 : null;
+  };
+
+  function satirlar(v, tr) {
+    const a = Array.isArray(v) ? v : typeof v === 'string' ? [v] : [];
+    const out = [];
+    for (const x of a.slice(0, 16)) {
+      const s = metin(x, AV.SATIR_KAR);
+      if (s) out.push(tr ? metin(sayiDuzelt(s), AV.SATIR_KAR) : s);
+      if (out.length >= AV.SATIR) break;
+    }
+    return out;
+  }
+  const tm = (v, max, tr) => { const s = metin(v, max); return tr && s ? metin(sayiDuzelt(s), max) : s; };
+
+  function sahneTemizle(x, opt) {
+    opt = opt || {};
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const tur0 = sec(x.tur, TUR);
+    if (!tur0) return null;
+    const v = Number(x.vurus);
+    const s = {
+      tur: tur0, bolum: sec(x.bolum, BOLUM, 'build'),
+      vurus: Number.isFinite(v) && v > 0 ? clamp(Math.round(v), 1, 32) : VURUS0[tur0],
+      gecis: sec(x.gecis, GECIS, 'push'), kamera: sec(x.kamera, KAMERA, 'sabit'), efekt: sec(x.efekt, EFEKT, 'yok'),
+      satirlar: satirlar(x.satirlar, opt.tr), mod: sec(x.mod, MOD, 'rise'),
+    };
+    if (tur0 === 'data') {
+      const g = x.grafik && typeof x.grafik === 'object' && !Array.isArray(x.grafik) ? x.grafik : {};
+      const noktalar = [];
+      for (const p of Array.isArray(g.noktalar) ? g.noktalar.slice(0, 16) : []) {
+        if (!p || typeof p !== 'object') continue;
+        const e = tm(p.e, 16, opt.tr), d = sayi(p.d);
+        if (e && d !== null) noktalar.push({ e, d });
+        if (noktalar.length >= 8) break;
+      }
+      if (noktalar.length) {
+        const birim = metin(g.birim, 8);
+        s.grafik = { tip: sec(g.tip, GRAFIK, 'bars'), birim, noktalar, kaynakli: g.kaynakli === true && opt.kaynakli !== false };
+      } else s.tur = 'kinetic';
+    } else if (tur0 === 'diagram') {
+      const dug = [], yeni = new Map(), ham = Array.isArray(x.dugumler) ? x.dugumler.slice(0, 16) : [];
+      for (let j = 0; j < ham.length && dug.length < 5; j++) {
+        const d = ham[j], e = d && typeof d === 'object' ? tm(d.e, 24, opt.tr) : '';
+        if (e) { yeni.set(j, dug.length); dug.push({ e }); }
+      }
+      if (dug.length >= 2) {
+        const bag = [], gor = new Set();
+        for (const b of Array.isArray(x.baglar) ? x.baglar.slice(0, 32) : []) {
+          if (!Array.isArray(b) || b.length !== 2) continue;
+          const p = Number.isInteger(b[0]) ? yeni.get(b[0]) : undefined, q = Number.isInteger(b[1]) ? yeni.get(b[1]) : undefined;
+          if (p === undefined || q === undefined || p === q) continue;
+          const k = p < q ? `${p}-${q}` : `${q}-${p}`;
+          if (gor.has(k)) continue;
+          gor.add(k); bag.push([p, q]);
+          if (bag.length >= 8) break;
+        }
+        s.dugumler = dug; s.baglar = bag;
+      } else s.tur = 'kinetic';
+    } else if (tur0 === 'grid') {
+      const kart = [];
+      for (const k of Array.isArray(x.kartlar) ? x.kartlar.slice(0, 16) : []) {
+        if (!k || typeof k !== 'object') continue;
+        const b = tm(k.b, 24, opt.tr), a = tm(k.a, 60, opt.tr);
+        if (b) kart.push({ b, a });
+        if (kart.length >= 4) break;
+      }
+      if (kart.length) s.kartlar = kart; else s.tur = 'kinetic';
+    }
+    if ((s.tur === 'kinetic' || s.tur === 'kapanis') && !s.satirlar.length) return null;
+    if (s.tur !== tur0 && !s.satirlar.length) return null;
+    const not = metin(x.not, 200);
+    if (not) s.not = not;
+    return s;
+  }
+
+  const sahneKelime = s => s.satirlar.reduce((n, x) => n + kelime(x), 0)
+    + (s.kartlar || []).reduce((n, k) => n + kelime(k.b) + kelime(k.a || ''), 0)
+    + (s.dugumler || []).reduce((n, d) => n + kelime(d.e), 0);
+  const enAzVurus = (s, bpm) => clamp(Math.ceil(Math.max(1.5, 0.5 + 0.3 * sahneKelime(s)) * bpm / 60 - 1e-9), 1, 32);
+  const topla = a => a.reduce((x, y) => x + y, 0);
+
+  function zamanla(sahneler, bpm0, T, uyarilar) {
+    const ham = sahneler.map(s => s.vurus);
+    const uygula = bpm => sahneler.map((s, i) => Math.max(ham[i], enAzVurus(s, bpm)));
+    const icinde = (v, bpm) => !T || Math.abs(topla(v) * 60 / bpm - T) <= 0.1 * T + 1e-9;
+    let bpm = bpm0, v = uygula(bpm);
+    if (!icinde(v, bpm)) {
+      const b2 = clamp(Math.round(topla(v) * 60 / T), 88, 140);
+      const v2 = uygula(b2);
+      bpm = b2; v = v2;
+      if (!icinde(v, bpm)) {
+        const min = sahneler.map(s => enAzVurus(s, bpm)), hedef = Math.round(T * bpm / 60), B = topla(v);
+        v = v.map((x, i) => clamp(Math.round(x * hedef / B), min[i], 32));
+        let fark = hedef - topla(v);
+        for (let tur = 0; fark !== 0 && tur < 64; tur++) {
+          let oldu = false;
+          for (let i = v.length - 1; i >= 0 && fark !== 0; i--) {
+            if (fark > 0 && v[i] < 32) { v[i]++; fark--; oldu = true; }
+            else if (fark < 0 && v[i] > min[i]) { v[i]--; fark++; oldu = true; }
+          }
+          if (!oldu) break;
+        }
+      }
+    }
+    if (!icinde(v, bpm)) uyarilar.push({ kod: 'sure_hedef_disi', sure: Math.round(topla(v) * 60 / bpm * 10) / 10 });
+    return { bpm, v };
+  }
+
+  function doruk(sahneler, uyarilar) {
+    const B = topla(sahneler.map(s => s.vurus));
+    let bas = 0;
+    const m = sahneler.map(s => { const c = (bas + s.vurus / 2) / B; bas += s.vurus; return c; });
+    const ok = i => m[i] >= 0.3 - 1e-9 && m[i] <= 0.6 + 1e-9;
+    const yakin = list => list.reduce((a, i) => a < 0 || Math.abs(m[i] - 0.45) < Math.abs(m[a] - 0.45) ? i : a, -1);
+    const pk = sahneler.map((s, i) => s.bolum === 'peak' ? i : -1).filter(i => i >= 0);
+    const p = pk.length ? (pk.some(ok) ? yakin(pk.filter(ok)) : yakin(pk)) : -1;
+    for (const i of pk) if (i !== p) sahneler[i].bolum = i < p ? 'build' : 'resolve';
+    if (p >= 0 && ok(p)) return;
+    const aday = yakin(sahneler.map((s, i) => i).filter(i => i > 0 && sahneler[i].tur !== 'kapanis' && ok(i)));
+    if (aday < 0) { uyarilar.push({ kod: 'doruk_disi' }); return; }
+    if (p >= 0) sahneler[p].bolum = p < aday ? 'build' : 'resolve';
+    sahneler[aday].bolum = 'peak';
+  }
+
+  function akis(sahneler, i0, flash) {
+    i0 = i0 || 0; flash = flash || 0;
+    sahneler.forEach((s, k) => {
+      if (i0 + k === 0) { s.gecis = 'cut'; s.bolum = 'hook'; }
+      if (s.gecis === 'flash' && ++flash > AV.FLASH) s.gecis = 'push';
+      if (k > 0 && s.efekt === 'parcacik' && sahneler[k - 1].efekt === 'parcacik') s.efekt = 'yok';
+    });
+  }
+
+  const temsili = (sahneler, i0) => {
+    const ix = i0 || sahneler.map((_, i) => i);
+    return sahneler.flatMap((s, k) => s.grafik && !s.grafik.kaynakli ? [{ kod: 'temsili_veri', sahne: ix[k] }] : []);
+  };
+
+  function renkler(v) {
+    const out = [];
+    for (const x of Array.isArray(v) ? v.slice(0, 16) : []) {
+      const r = typeof x === 'string' ? x.trim().toLocaleLowerCase('en-US') : '';
+      if (HEX_RE.test(r) && !out.includes(r)) out.push(r);
+      if (out.length >= 5) break;
+    }
+    return out;
+  }
+
+  /* aivideoTemizle(raw, hedef?) → { ok:true, film, uyarilar } | { ok:false, neden } — worker ile aynı. */
+  function aivideoTemizle(raw, hedef) {
+    hedef = hedef || {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, neden: 'bicim' };
+    const uyarilar = [];
+    const dil = sec(hedef.dil, DIL) || sec(raw.dil, DIL, 'tr'), tr = dil === 'tr';
+    const opt = { tr, kaynakli: hedef.kaynakli !== false };
+    const sahneler = [];
+    for (const x of Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : []) {
+      const s = sahneTemizle(x, opt);
+      if (s) sahneler.push(s);
+      if (sahneler.length >= AV.SAHNE) break;
+    }
+    if (!sahneler.length) return { ok: false, neden: 'sahne_yok' };
+    akis(sahneler);
+    const T = SURE.includes(hedef.sure) ? hedef.sure : null;
+    const b0 = Math.round(Number(raw.bpm));
+    const z = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, 88, 140), T, uyarilar);
+    sahneler.forEach((s, i) => { s.vurus = z.v[i]; });
+    doruk(sahneler, uyarilar);
+    let palet = sec(hedef.palet, PALET) || sec(raw.palet, PALET, 'smc-amber');
+    let renk = [];
+    if (palet === 'marka') {
+      renk = renkler(Array.isArray(hedef.renkler) && hedef.renkler.length ? hedef.renkler : raw.renkler);
+      if (renk.length < 2) { palet = 'smc-amber'; renk = []; uyarilar.push({ kod: 'marka_renk_yok' }); }
+    }
+    const etiketler = [], gor = new Set();
+    for (const x of Array.isArray(raw.etiketler) ? raw.etiketler.slice(0, 32) : []) {
+      const e = metin(typeof x === 'string' ? x.replace(/^[#\s]+/, '') : '', 24);
+      const k = e.toLocaleLowerCase(tr ? 'tr' : 'en');
+      if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
+      if (etiketler.length >= 8) break;
+    }
+    const film = {
+      v: 1, baslik: tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(' '), 60) || 'AI video', dil, bpm: z.bpm,
+      palet, tarz: sec(hedef.tarz, TARZ) || sec(raw.tarz, TARZ, 'kinetik'),
+      muzik: { ruh: sec(raw.muzik && typeof raw.muzik === 'object' ? raw.muzik.ruh : null, RUH, 'kurumsal') },
+    };
+    if (renk.length) film.renkler = renk;
+    film.sahneler = sahneler;
+    film.aciklama = metin(raw.aciklama, 300);
+    film.etiketler = etiketler;
+    uyarilar.push(...temsili(sahneler));
+    return { ok: true, film, uyarilar };
+  }
+
+  function revizeAkis(out, gonderilen) {
+    const donen = new Map(out.map(x => [x.i, x.sahne]));
+    const kalan = [...gonderilen].filter(([i]) => !donen.has(i));
+    const kp = kalan.find(([, s]) => s.bolum === 'peak');
+    const op = out.find(x => x.i !== 0 && x.sahne.bolum === 'peak');
+    const peak = kp ? kp[0] : op ? op.i : -1;
+    let flash = kalan.filter(([, s]) => s.gecis === 'flash').length;
+    for (const { i, sahne: s } of out) {
+      if (i === 0) { s.gecis = 'cut'; s.bolum = 'hook'; }
+      if (s.bolum === 'peak' && i !== peak) s.bolum = i < peak ? 'build' : 'resolve';
+      if (s.gecis === 'flash' && ++flash > AV.FLASH) s.gecis = 'push';
+      const komsu = k => donen.get(k) || gonderilen.get(k);
+      const once = komsu(i - 1), sonra = !donen.has(i + 1) ? gonderilen.get(i + 1) : null;
+      if (s.efekt === 'parcacik' && ((once && once.efekt === 'parcacik') || (sonra && sonra.efekt === 'parcacik'))) s.efekt = 'yok';
+    }
+  }
+
+  /* revizeTemizle(raw, gonderilen: Map<i, sahne>, oz: {dil, bpm}) → { ok, sahneler:[{i, sahne}], uyarilar } — worker ile aynı. */
+  function revizeTemizle(raw, gonderilen, oz) {
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.sahneler)) return { ok: false, neden: 'bicim' };
+    const tr = oz.dil === 'tr', out = [], gor = new Set();
+    for (const x of raw.sahneler.slice(0, AV.SAHNE_HAM)) {
+      if (!x || typeof x !== 'object' || !Number.isInteger(x.i) || !gonderilen.has(x.i) || gor.has(x.i)) continue;
+      const g = gonderilen.get(x.i);
+      const s = sahneTemizle(x.sahne, { tr, kaynakli: !!(g && g.grafik && g.grafik.kaynakli === true) });
+      if (!s) continue;
+      gor.add(x.i);
+      s.vurus = Math.max(s.vurus, enAzVurus(s, oz.bpm));
+      out.push({ i: x.i, sahne: s });
+    }
+    if (!out.length) return { ok: false, neden: 'sahne_yok' };
+    out.sort((a, b) => a.i - b.i);
+    revizeAkis(out, gonderilen);
+    return { ok: true, sahneler: out, uyarilar: temsili(out.map(x => x.sahne), out.map(x => x.i)) };
+  }
+
+  /* ---------- zaman ---------- */
+  const filmVurus = film => topla(film.sahneler.map(s => s.vurus));
+  const filmSuresi = film => filmVurus(film) * 60 / film.bpm;
+
+  /* sahneKareleri(film, fps=30) → [{bas, kare}] — kesme karesi birikimli vuruştan yuvarlanır; toplam = round(B·60/bpm·fps). */
+  function sahneKareleri(film, fps) {
+    fps = fps || 30;
+    const at = b => Math.round(b * 60 / film.bpm * fps);
+    let cum = 0;
+    return film.sahneler.map(s => {
+      const bas = at(cum);
+      cum += s.vurus;
+      return { bas, kare: Math.max(1, at(cum) - bas) };
+    });
+  }
+
+  /* sahneBul(film, t, fps=30) → { i, kare, yerel (sn), sure (sn), ilerleme 0..1, toplamKare } */
+  function sahneBul(film, t, fps, kareler) {
+    fps = fps || 30;
+    const K = kareler || sahneKareleri(film, fps);
+    const son = K[K.length - 1], toplam = son.bas + son.kare;
+    const kare = clamp(Math.floor((Number(t) || 0) * fps + 1e-6), 0, toplam - 1);
+    let lo = 0, hi = K.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (K[m].bas <= kare) lo = m; else hi = m - 1; }
+    const k = K[lo], sure = k.kare / fps;
+    const yerel = clamp((Number(t) || 0) - k.bas / fps, 0, sure);
+    return { i: lo, kare, yerel, sure, ilerleme: sure > 0 ? yerel / sure : 1, toplamKare: toplam };
+  }
+
+  /* ---------- kalite kapısı ---------- */
+  const SATIR_KELIME = 6, SATIR_HEDEF_KAR = 14;
+
+  /* kaliteKapisi(film, opt?: {sure}) → { ok, ihlaller:[{kod, sahne?}], oneriler:[{kod, sahne?}] }
+     ihlaller (sert): sema, kanca, kapak, doruk_yok, doruk_cok, doruk_disi, okuma_suresi, kapanis_kisa, satir_uzun,
+     flash_cok, flash_siki, parcacik_ardisik, sure_hedef_disi. oneriler (yumuşak): satir_genis, birim_cift, dil_degisimi_cok, temsili_veri. */
+  function kaliteKapisi(film, opt) {
+    opt = opt || {};
+    const ih = [], on = [];
+    if (!film || !Array.isArray(film.sahneler) || !film.sahneler.length || !(film.bpm >= 88 && film.bpm <= 140)) {
+      return { ok: false, ihlaller: [{ kod: 'sema' }], oneriler: [] };
+    }
+    const S = film.sahneler, bpm = film.bpm, B = filmVurus(film), sn = 60 / bpm;
+    const s0 = S[0];
+    if (s0.bolum !== 'hook' || s0.gecis !== 'cut') ih.push({ kod: 'kanca', sahne: 0 });
+    if (!s0.satirlar || !s0.satirlar.length) ih.push({ kod: 'kapak', sahne: 0 });
+    let bas = 0;
+    const merkez = [], basSn = [];
+    S.forEach(s => { merkez.push((bas + s.vurus / 2) / B); basSn.push(bas * sn); bas += s.vurus; });
+    const pk = S.map((s, i) => s.bolum === 'peak' ? i : -1).filter(i => i >= 0);
+    if (!pk.length) ih.push({ kod: 'doruk_yok' });
+    else if (pk.length > 1) ih.push({ kod: 'doruk_cok' });
+    else if (merkez[pk[0]] < 0.3 - 1e-9 || merkez[pk[0]] > 0.6 + 1e-9) ih.push({ kod: 'doruk_disi', sahne: pk[0] });
+    S.forEach((s, i) => {
+      if (s.vurus < enAzVurus(s, bpm)) ih.push({ kod: 'okuma_suresi', sahne: i });
+      (s.satirlar || []).forEach(x => {
+        if (kelime(x) > SATIR_KELIME) ih.push({ kod: 'satir_uzun', sahne: i });
+        else if ([...x].length > SATIR_HEDEF_KAR * 2) on.push({ kod: 'satir_genis', sahne: i });
+      });
+      if (i > 0 && s.efekt === 'parcacik' && S[i - 1].efekt === 'parcacik') ih.push({ kod: 'parcacik_ardisik', sahne: i });
+      if (s.grafik) {
+        const b = (s.grafik.birim || '').trim();
+        if (b && s.grafik.noktalar.some(p => p.e.endsWith(b))) on.push({ kod: 'birim_cift', sahne: i });
+        if (!s.grafik.kaynakli) on.push({ kod: 'temsili_veri', sahne: i });
+      }
+    });
+    if (S[S.length - 1].vurus * sn < 1.5 - 1e-9) ih.push({ kod: 'kapanis_kisa', sahne: S.length - 1 });
+    const fl = S.map((s, i) => s.gecis === 'flash' && i > 0 ? basSn[i] : -1).filter(x => x >= 0);
+    if (fl.length > AV.FLASH) ih.push({ kod: 'flash_cok' });
+    for (let i = 0; i + 3 < fl.length; i++) if (fl[i + 3] - fl[i] < 1) { ih.push({ kod: 'flash_siki' }); break; }
+    const dur = B * sn;
+    if (SURE.includes(opt.sure) && Math.abs(dur - opt.sure) > 0.1 * opt.sure + 1e-9) ih.push({ kod: 'sure_hedef_disi', sure: Math.round(dur * 10) / 10 });
+    let deg = 0;
+    for (let i = 1; i < S.length; i++) if (S[i].tur !== S[i - 1].tur) deg++;
+    if (deg > Math.max(3, Math.floor(3 * dur / 30))) on.push({ kod: 'dil_degisimi_cok' });
+    return { ok: ih.length === 0, ihlaller: ih, oneriler: on };
+  }
+
+  /* Uzun satırı ≤6 kelimelik parçalara böler; toplam 4 satırı aşan kısım atılır. */
+  function satirBol(list) {
+    const out = [];
+    let kirp = false;
+    for (const x of list) {
+      const w = String(x).match(/\S+/g) || [];
+      if (w.length <= SATIR_KELIME) { out.push(x); continue; }
+      const parca = Math.ceil(w.length / SATIR_KELIME), boy = Math.ceil(w.length / parca);
+      for (let i = 0; i < w.length; i += boy) out.push(w.slice(i, i + boy).join(' '));
+    }
+    if (out.length > AV.SATIR) { kirp = true; out.length = AV.SATIR; }
+    return { satirlar: out, kirp };
+  }
+
+  /* otomatikDuzelt(film, opt?: {sure}) → { ok, film, uyarilar, duzeltmeler:[kod], kapi } — güvenli düzeltmeler + yeniden temizleme. */
+  function otomatikDuzelt(film, opt) {
+    opt = opt || {};
+    if (!film || typeof film !== 'object') return { ok: false, neden: 'bicim' };
+    const ham = JSON.parse(JSON.stringify(film)), duz = [];
+    (Array.isArray(ham.sahneler) ? ham.sahneler : []).forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      if (Array.isArray(s.satirlar)) {
+        const r = satirBol(s.satirlar);
+        if (r.satirlar.length !== s.satirlar.length || r.kirp) duz.push(r.kirp ? 'satir_kirpildi' : 'satir_bolundu');
+        s.satirlar = r.satirlar;
+      }
+      const g = s.grafik;
+      if (g && typeof g.birim === 'string' && g.birim.trim() && Array.isArray(g.noktalar)) {
+        const b = g.birim.trim();
+        g.noktalar.forEach(p => {
+          if (p && typeof p.e === 'string' && p.e.trim().endsWith(b) && p.e.trim().length > b.length) {
+            p.e = p.e.trim().slice(0, -b.length).trim(); duz.push('birim_cift');
+          }
+        });
+      }
+    });
+    const r = aivideoTemizle(ham, {
+      dil: film.dil, sure: opt.sure, palet: film.palet, tarz: film.tarz, renkler: film.renkler,
+    });
+    if (!r.ok) return r;
+    const kapi = kaliteKapisi(r.film, opt);
+    return { ok: true, film: r.film, uyarilar: r.uyarilar, duzeltmeler: [...new Set(duz)], kapi };
+  }
+
+  /* ---------- şablonlar (0 token) ---------- */
+  const al = (v, d) => (typeof v === 'string' && v.trim() ? v : d);
+  const liste = (v, d) => {
+    const a = (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.trim());
+    return a.length ? a : d;
+  };
+  const sayilar = (v, d) => {
+    const a = (Array.isArray(v) ? v : []).filter(p => p && typeof p === 'object' && typeof p.e === 'string' && sayi(p.d) !== null);
+    return a.length ? a : d;
+  };
+  const sh = (tur, bolum, vurus, gecis, kamera, efekt, satir, mod, ek) => Object.assign({ tur, bolum, vurus, gecis, kamera, efekt, satirlar: satir, mod }, ek || {});
+
+  const VARSAYILAN = {
+    tr: {
+      konu: 'Raporu okuyan yok mu?',
+      maddeler: ['Tek ekranda özet', 'Haftalık otomatik gönderim', 'Ekip yorumları yan yana'],
+      cta: 'Ücretsiz deneyin',
+      rakamlar: [{ e: 'Ocak', d: 22 }, { e: 'Şubat', d: 31 }, { e: 'Mart', d: 48 }],
+      birim: '%',
+      buyukRakam: { e: 'Okunma oranı', d: 48 },
+      vurgu: 'Üç ayda iki katı',
+      adimlar: ['Bağla', 'Planla', 'Yayınla', 'Ölç'],
+      once: 'Dağınık tablolar, kayıp saatler',
+      sonra: 'Tek panel, net karar',
+      urun: 'Social Media Corner',
+      ozellikler: [{ b: 'Planlama', a: 'Takvimde sürükle bırak' }, { b: 'Raporlama', a: 'Haftalık otomatik özet' }, { b: 'Ekip', a: 'Onay akışı tek yerde' }],
+      tarih: '15 Ocak',
+      duyuru: 'Yeni özellik yayında',
+      etiket: ['sosyalmedya', 'b2b'],
+    },
+    en: {
+      konu: 'Nobody reads the report?',
+      maddeler: ['One-screen summary', 'Weekly automatic delivery', 'Team comments side by side'],
+      cta: 'Try it free',
+      rakamlar: [{ e: 'Jan', d: 22 }, { e: 'Feb', d: 31 }, { e: 'Mar', d: 48 }],
+      birim: '%',
+      buyukRakam: { e: 'Read rate', d: 48 },
+      vurgu: 'Doubled in three months',
+      adimlar: ['Connect', 'Plan', 'Publish', 'Measure'],
+      once: 'Scattered sheets, lost hours',
+      sonra: 'One panel, clear decisions',
+      urun: 'Social Media Corner',
+      ozellikler: [{ b: 'Planning', a: 'Drag and drop calendar' }, { b: 'Reporting', a: 'Weekly automatic summary' }, { b: 'Team', a: 'Approvals in one place' }],
+      tarih: 'January 15',
+      duyuru: 'New feature is live',
+      etiket: ['socialmedia', 'b2b'],
+    },
+  };
+  const YAZI = {
+    tr: { madde: 'Üç neden', once: 'Önce', sonra: 'Sonra', simdi: 'Şimdi', tarih: 'Tarih', sonuc: 'Sonuç', kac: 'Kaç adımda?' },
+    en: { madde: 'Three reasons', once: 'Before', sonra: 'After', simdi: 'Now', tarih: 'Date', sonuc: 'Result', kac: 'How many steps?' },
+  };
+
+  const SABLONLAR = [
+    {
+      id: 'kanca-3-madde', ad: { tr: 'Kanca + 3 madde', en: 'Hook + 3 points' },
+      alanlar: ['konu', 'maddeler', 'cta'],
+      kur(g, d, Y, kisa) {
+        const m = liste(g.maddeler, d.maddeler).slice(0, 3);
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.konu, d.konu)], 'slam')];
+        if (!kisa) m.forEach((x, i) => s.push(sh('kinetic', 'build', 4, i === 0 ? 'whip' : 'push', 'sabit', i === 0 ? 'uc_adim' : 'yok', [x], 'rise')));
+        s.push(sh('grid', 'peak', 6, 'flash', 'sabit', 'spot', [Y.madde], 'rise', { kartlar: m.map(x => ({ b: x, a: '' })) }));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.cta, d.cta)], 'rise'));
+        return s;
+      },
+    },
+    {
+      id: 'rakamla-anlat', ad: { tr: 'Rakamla anlat', en: 'Tell it with numbers' },
+      alanlar: ['konu', 'buyukRakam', 'rakamlar', 'birim', 'vurgu', 'cta'],
+      kur(g, d, Y, kisa) {
+        const r = sayilar(g.rakamlar, d.rakamlar).slice(0, 6), br = g.buyukRakam && sayi(g.buyukRakam.d) !== null ? g.buyukRakam : d.buyukRakam;
+        const birim = typeof g.birim === 'string' ? g.birim : d.birim;
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.konu, d.konu)], 'slam')];
+        s.push(sh('data', 'build', 6, 'push', 'sabit', 'sayac', [String(br.e || '')], 'rise',
+          { grafik: { tip: 'count', birim, noktalar: [{ e: br.e || '—', d: br.d }], kaynakli: g.kaynakli === true } }));
+        if (!kisa) s.push(sh('data', 'peak', 8, 'flip', 'sabit', 'yok', [], 'rise', { grafik: { tip: 'bars', birim, noktalar: r, kaynakli: g.kaynakli === true } }));
+        s.push(sh('kinetic', kisa ? 'peak' : 'stop', 4, 'flash', 'sars', 'halka', [al(g.vurgu, d.vurgu)], 'slam'));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.cta, d.cta)], 'rise'));
+        return s;
+      },
+    },
+    {
+      id: 'surec', ad: { tr: 'Süreç', en: 'Process' },
+      alanlar: ['konu', 'adimlar', 'cta'],
+      kur(g, d, Y, kisa) {
+        const a = liste(g.adimlar, d.adimlar).slice(0, 5);
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.konu, Y.kac)], 'slam')];
+        s.push(sh('diagram', 'peak', 8, 'push', 'sabit', 'uc_adim', [], 'rise',
+          { dugumler: a.map(e => ({ e })), baglar: a.slice(1).map((_, i) => [i, i + 1]) }));
+        if (!kisa) s.push(sh('grid', 'build', 6, 'whip', 'kay', 'yok', [], 'rise', { kartlar: a.slice(0, 4).map((b, i) => ({ b: `${i + 1}. ${b}`, a: '' })) }));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.cta, d.cta)], 'rise'));
+        return s;
+      },
+    },
+    {
+      id: 'once-sonra', ad: { tr: 'Önce / sonra', en: 'Before / after' },
+      alanlar: ['konu', 'once', 'sonra', 'cta'],
+      kur(g, d, Y, kisa) {
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.konu, d.konu)], 'slam')];
+        s.push(sh('kinetic', 'build', 4, 'push', 'sabit', 'yok', [Y.once, al(g.once, d.once)], 'chapter'));
+        s.push(sh('kinetic', 'peak', 4, 'flip', 'sars', 'spot', [Y.sonra, al(g.sonra, d.sonra)], 'chapter'));
+        if (!kisa) s.push(sh('kinetic', 'stop', 4, 'flood', 'sabit', 'halka', [Y.simdi], 'slam'));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.cta, d.cta)], 'rise'));
+        return s;
+      },
+    },
+    {
+      id: 'urun-tanitimi', ad: { tr: 'Ürün tanıtımı', en: 'Product intro' },
+      alanlar: ['urun', 'konu', 'ozellikler', 'buyukRakam', 'birim', 'cta'],
+      kur(g, d, Y, kisa) {
+        const oz = (Array.isArray(g.ozellikler) && g.ozellikler.some(k => k && typeof k.b === 'string' && k.b.trim()) ? g.ozellikler : d.ozellikler).slice(0, 4);
+        const br = g.buyukRakam && sayi(g.buyukRakam.d) !== null ? g.buyukRakam : d.buyukRakam;
+        const birim = typeof g.birim === 'string' ? g.birim : d.birim;
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.urun, d.urun), al(g.konu, d.konu)], 'slam')];
+        s.push(sh('grid', 'peak', 6, 'push', 'sabit', 'yok', [], 'rise', { kartlar: oz.map(k => ({ b: k.b, a: kisa ? '' : (k.a || '') })) }));
+        if (!kisa) s.push(sh('data', 'build', 6, 'flip', 'sabit', 'sayac', [String(br.e || '')], 'rise',
+          { grafik: { tip: 'count', birim, noktalar: [{ e: br.e || '—', d: br.d }], kaynakli: g.kaynakli === true } }));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.urun, d.urun), al(g.cta, d.cta)], 'rise'));
+        return s;
+      },
+    },
+    {
+      id: 'duyuru', ad: { tr: 'Duyuru', en: 'Announcement' },
+      alanlar: ['duyuru', 'konu', 'tarih', 'cta'],
+      kur(g, d, Y, kisa) {
+        const s = [sh('kinetic', 'hook', 4, 'cut', 'yaklas', 'yok', [al(g.duyuru, d.duyuru)], 'chapter')];
+        s.push(sh('kinetic', 'build', 4, 'push', 'sabit', 'yok', [al(g.konu, d.konu)], 'words'));
+        s.push(sh('kinetic', 'peak', 4, 'flash', 'sars', 'parcacik', [al(g.tarih, d.tarih)], 'slam'));
+        if (!kisa) s.push(sh('kinetic', 'stop', 4, 'whip', 'kay', 'yok', [Y.tarih, al(g.tarih, d.tarih)], 'chapter'));
+        s.push(sh('kapanis', 'resolve', 4, 'iris', 'sabit', 'kapanis_hapi', [al(g.cta, d.cta), al(g.tarih, d.tarih)], 'rise'));
+        return s;
+      },
+    },
+  ];
+
+  /* sablonUret(id, girdi?, opt?: {dil, sure, palet, tarz, renkler, muzik}) → otomatikDuzelt sonucu { ok, film, uyarilar, duzeltmeler, kapi } */
+  function sablonUret(id, girdi, opt) {
+    girdi = girdi || {}; opt = opt || {};
+    const sb = SABLONLAR.find(x => x.id === id);
+    if (!sb) return { ok: false, neden: 'sablon_yok' };
+    const dil = sec(opt.dil, DIL, 'tr'), d = VARSAYILAN[dil], Y = YAZI[dil];
+    const sure = SURE.includes(opt.sure) ? opt.sure : 30;
+    const raw = {
+      v: 1, baslik: al(girdi.baslik, al(girdi.konu, al(girdi.urun, sb.ad[dil]))), dil, bpm: 120,
+      palet: opt.palet || 'smc-amber', tarz: opt.tarz || 'kinetik',
+      muzik: { ruh: opt.muzik || (id === 'duyuru' ? 'enerjik' : 'kurumsal') },
+      renkler: opt.renkler, sahneler: sb.kur(girdi, d, Y, sure <= 15),
+      aciklama: al(girdi.aciklama, ''), etiketler: liste(girdi.etiketler, d.etiket),
+    };
+    const r = aivideoTemizle(raw, { dil, sure, palet: opt.palet, tarz: opt.tarz, renkler: opt.renkler });
+    if (!r.ok) return r;
+    const z = otomatikDuzelt(r.film, { sure });
+    if (z.ok) z.sablon = id;
+    return z;
+  }
+
+  return {
+    PALET, TARZ, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
+    metin, sayiDuzelt, kelime, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
+    filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
+  };
+});

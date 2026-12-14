@@ -73,9 +73,9 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f20", "studyo-kabuk.js": "f18", "hak-cip.js": "f12", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
+    "studyo.css": "f21", "studyo-kabuk.js": "f19", "hak-cip.js": "f13", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f17", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f23", "ust-hesap.js": "f18", "studyo-hesap.css": "f15",
+    "smc-hesap.js": "f24", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f18", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f17",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f15", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f19", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a35", "smc-app.css": "f5",
@@ -85,6 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f7", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
+    "aivideo.js": "f2", "aivideo.css": "f2", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -98,9 +99,13 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     }
   }
   assert.ok(sayi["studyo.css"] >= 31, `studyo.css ${sayi["studyo.css"]} sayfada`);
-  assert.equal(sayi["studyo-kabuk.js"], 18);
-  /* hak hapı: 16 stüdyo sayfası (kabukla) + 19 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil); fiyat sayfalarında #hak yok, betik de yok */
-  assert.equal(sayi["hak-cip.js"], 35);
+  assert.equal(sayi["studyo-kabuk.js"], 20);
+  /* hak hapı: 18 stüdyo sayfası (kabukla; 14.12 AI Video TR+en dahil) + 19 hesap/panel sayfası (tek başına; Faz 13 Rakip Radarı + ödeme sayfası TR+en dahil); fiyat sayfalarında #hak yok, betik de yok */
+  assert.equal(sayi["hak-cip.js"], 37);
+  /* AI Video sekmesi (F5) yalnız kendi iki sayfasında (ai-video.html + en/ai-video.html) */
+  assert.equal(sayi["aivideo.js"], 2);
+  assert.equal(sayi["aivideo.css"], 2);
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js"]) assert.equal(sayi[m], 2, m);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);
   assert.equal(sayi["odeme.css"], 2);

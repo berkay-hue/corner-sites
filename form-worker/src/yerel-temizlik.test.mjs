@@ -119,18 +119,20 @@ function temizleKos(src, idbKur) {
   return { l: l.anahtarlar(), s: s.anahtarlar() };
 }
 
-test("g) çıkışta LinkedIn ek deposu (IndexedDB 'smc-ek') ve dönüş işareti de silinir", () => {
+test("g) çıkışta LinkedIn ek deposu (IndexedDB 'smc-ek'), AI Video taslakları ('smc-aivideo-taslak') ve dönüş işareti de silinir", () => {
   const LI = oku("studyo-linkedin.js");
+  assert.ok(oku("aivideo.js").includes("DB_AD='smc-aivideo-taslak'"), "AI Video taslak deposunun adı değişti: yerelTemizle de güncellenmeli");
   assert.ok(LI.includes("var EK_DB='smc-ek',"), "ek deposunun adı değişti: yerelTemizle de güncellenmeli");
   assert.ok(LI.includes("DONUS='studyo-li-donus'"), "dönüş işaretinin adı değişti: YEREL_TAM da güncellenmeli");
   assert.equal(govde(HESAP, "function yerelTemizle(){"), govde(UST, "function yerelTemizle(){"), "iki dosyada yerelTemizle birebir aynı olmalı");
   for (const [ad, src] of [["smc-hesap.js", HESAP], ["ust-hesap.js", UST]]) {
     assert.equal(src.split("deleteDatabase('smc-ek')").length - 1, 1, ad);
     assert.ok(govde(src, "function yerelTemizle(){").includes("try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-ek')}catch(e){}"), ad);
+    assert.ok(govde(src, "function yerelTemizle(){").includes("try{if(window.indexedDB)window.indexedDB.deleteDatabase('smc-aivideo-taslak')}catch(e){}"), ad + ": AI Video taslakları");
 
     const silinenDb = [];
     let r = temizleKos(src, (w) => { w.indexedDB = { deleteDatabase: (a) => { silinenDb.push(a); return {}; } }; });
-    assert.deepEqual(silinenDb, ["smc-ek"], ad);
+    assert.deepEqual(silinenDb, ["smc-ek", "smc-aivideo-taslak"], ad);
     assert.deepEqual(r.l, KALAN, ad + ": localStorage");
     assert.deepEqual(r.s, KALAN, ad + ": sessionStorage (dönüş işareti burada durur)");
 

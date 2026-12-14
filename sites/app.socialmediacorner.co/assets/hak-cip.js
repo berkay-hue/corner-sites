@@ -135,10 +135,20 @@ if(k&&p){
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
-var H=window.smcHak={yaz:yaz,son:null,hazir:false};
+var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null};
+/* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
+   görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
+   sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
+   görünürlüğü değiştirmez. Stüdyo sayfalarında studyo-kabuk.js çağırır. Olay: document 'smc:aivideo' {acik:true|false|null,kalan}. */
+var AVK='smc-aivideo';
+function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın */
+function av(r){var acik=r&&typeof r==='object'?r.aivideo===true:null,k=acik&&r.aivideo_kalan&&typeof r.aivideo_kalan==='object'?r.aivideo_kalan:null;
+  if(acik!==null){avLink(acik);try{if(acik)sessionStorage.setItem(AVK,'1');else sessionStorage.removeItem(AVK)}catch(e){}}
+  H.aivideo={acik:acik,kalan:k};try{d.dispatchEvent(new CustomEvent('smc:aivideo',{detail:H.aivideo}))}catch(e){}}
+try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */
 if(KABUK)return;
-function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
+function bitir(r){H.son=r||null;H.hazir=true;yaz(durumAl(r));av(r);var q=window.smcHakCb;window.smcHakCb={push:function(f){try{f(H.son)}catch(e){}}};
   if(q&&q.length)q.forEach(function(f){try{f(H.son)}catch(e){}})}
 if(!p&&!(window.smcHakCb&&window.smcHakCb.length))return;
 if(ORNEK){bitir({plan:'basic',left:7,cap:20,scope:'plan',month:{linkedin_blog:{limit:8,used:1},video_gorsel:{limit:2,used:0}},seslendirme:{limit:1,used:0,ek:0,kalan:1}});return}
