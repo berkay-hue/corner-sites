@@ -76,3 +76,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-----------------------------------------------------------------
+Müzik kitaplığı (aivideo-ses.js, F8)
+
+"Müzik" seçeneğindeki parçalar (ve "Otomatik" müzik) dosya değildir: Social Media Corner'ın
+kendi sentez kodu cihazda, tarayıcının içinde üretir. Üçüncü taraf örnek (sample), kayıt,
+ses dosyası veya beste kullanılmaz; ağdan ses indirilmez. Parçalar SMC tarafından üretilmiştir
+ve telifsizdir: üretilen videolarda ticari dahil serbestçe kullanılabilir, ayrıca lisans
+veya atıf gerekmez. "Kendi ses dosyam" ile yüklenen müziğin hakları kullanıcıya aittir.
+
+Music library: the tracks under "Music" (and "Auto" music) are not files; they are generated on
+the device, in the browser, by Social Media Corner's own synthesis code. No third-party samples,
+recordings, audio files or compositions are used and no audio is downloaded. The tracks are
+produced by SMC and are royalty-free: they may be used freely in generated videos, including
+commercially, with no extra licence or attribution. Rights to music uploaded via "My own audio
+file" remain with the user.

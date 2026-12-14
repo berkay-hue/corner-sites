@@ -165,12 +165,12 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f4', 'aivideo.js': 'f4', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f5', 'aivideo.js': 'f5', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f1" defer', '/assets/aivideo-motor.js?v=f1" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f2" defer', '/assets/aivideo-disa.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f8" defer', '/assets/aivideo.js?v=f4" defer'].map((s) => H.indexOf(s));
-    assert.ok(sira.every((x) => x > 0), 'on bir defer script var');
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, motor, mux, ses, disa, kurgu-yayin, aivideo');
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f1" defer', '/assets/aivideo-disa.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f5" defer'].map((s) => H.indexOf(s));
+    assert.ok(sira.every((x) => x > 0), 'on iki defer script var');
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, motor, mux, ses, seslendir, disa, kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
     assert.ok(H.includes(TR ? '<a href="/en/ai-video" hreflang="en" lang="en" data-sabit>' : '<a href="/ai-video" hreflang="tr" lang="tr" data-sabit>'), 'dil değiştirici');
   });
@@ -233,4 +233,55 @@ test('hak-cip: önbellekte açık görülmüşse sayfa açılışında bağlant�
   assert.ok(HAK.includes("try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}"));
   assert.ok(HAK.indexOf("sessionStorage.getItem(AVK)==='1'") < HAK.indexOf('if(KABUK)return;'), 'stüdyo sayfalarında da çalışır');
   assert.match(HAK, /\bav:av\b/);
+});
+
+/* F8: sayfa altı "Paylaş veya planla" — iskelet HTML'de (gizli), içerik aivideo.js PY; yayın kartı yalnız burada (çift kart yok) */
+for (const [dil, H] of Object.entries(SAYFA)) {
+  test(`${dil} ai-video: "Paylaş veya planla" iskeleti main sonunda, #aivideo-kok'tan sonra`, () => {
+    const TR = dil === 'tr';
+    const s = H.indexOf('<section class="ck-kart av-kart av-paylas" id="av-paylas" aria-labelledby="h-av-paylas" hidden>');
+    assert.ok(s > 0, 'gizli section');
+    assert.ok(s > H.indexOf('<div id="aivideo-kok"></div>'), 'kökten sonra');
+    assert.ok(H.indexOf('</section>', s) < H.indexOf('</main>'), 'main içinde, main sonunda');
+    const b = H.slice(s, H.indexOf('</section>', s));
+    assert.ok(b.includes('<h2 class="av-baslik" id="h-av-paylas" tabindex="-1">' + (TR ? 'Paylaş veya planla' : 'Share or schedule') + '</h2>'));
+    assert.ok(b.includes('<div class="av-paylas-durum" id="av-paylas-durum"></div>'));
+    assert.ok(b.includes('<div class="av-yy-kart" id="av-paylas-kart"></div>'));
+    assert.ok(b.includes(TR ? 'Türkiye saatiyle' : 'Türkiye time'));
+    assert.equal((H.match(/<h1\b/g) || []).length, 1, 'tek h1');
+    assert.equal((H.match(/id="av-paylas"/g) || []).length, 1);
+  });
+}
+
+test('aivideo.js: PY sayfa altı bölümü yönetir; dışa aktarma sonucunda kart yok, oraya götüren düğme var', () => {
+  for (const id of ['av-paylas', 'av-paylas-durum', 'av-paylas-kart', 'h-av-paylas']) assert.ok(JS.includes("getElementById('" + id + "')"), id);
+  const yk = kes(JS, 'function yayinKur(');
+  assert.ok(yk.includes('PY.video({') && yk.includes('PY.git()'), 'kart PY ile altta açılır');
+  assert.equal((JS.match(/w\.SmcYayin\.ac\(/g) || []).length, 1, 'tek kart açma yeri');
+  assert.ok(/kok:host\}/.test(yk), 'kart PY kutusuna (#av-paylas-kart) kurulur');
+  assert.ok(JS.includes("kaynak:'aivideo',aiEtiketi:true"));
+  // üç yol: SmcYayin.ac dönüşündeki yol() — hemen | plan | hizli; indirme bağlantısı da altta
+  assert.match(JS, /\[\['hemen',T\('Şimdi yayınla','Publish now'\)\],\['plan',T\('Planla','Schedule'\)\],\['hizli',T\('Hızlı paylaş','Quick share'\)\]\]/);
+  assert.match(JS, /if\(yay&&yay\.yol\)yay\.yol\(x\[0\]\)/);
+  // video yokken: "Videoyu oluştur ve paylaş" mevcut dışa aktarma düğmesine tıklar (akış kopyalanmaz)
+  assert.ok(JS.includes("T('Videoyu oluştur ve paylaş','Create and share the video')"));
+  assert.match(JS, /if\(git\.getAttribute\('aria-disabled'\)!=='true'\)\{altan=true;git\.click\(\)\}/);
+  // odak: alttan başlatılan dışa aktarma bitince/hata olunca odak bu bölüme döner (yukarıya zıplamaz)
+  assert.match(JS, /if\(PY&&PY\.altan\(\)\)PY\.git\(\);else a\.focus\(\)/);
+  assert.match(JS, /if\(PY&&PY\.altan\(\)\)PY\.git\(\);else git\.focus\(\)/);
+  assert.match(JS, /if\(PY\)\{PY\.altan\(\);PY\.hazir\(git\)\}/, 'iptalde bayrak tüketilir');
+  // temiz(): odak bölümdeyse temizlemeden ÖNCE bakılır (silinen düğme odağı body'ye düşürür)
+  const tz = kes(JS, 'function temiz(');
+  assert.ok(tz.indexOf('var ic=s.contains(d.activeElement)') < tz.indexOf("kart.textContent=''") && tz.includes('if(ic)'), 'odak temizlikten önce okunur');
+  // giriş bağlantısı yeni sekmede: video yalnız bu sayfanın belleğinde
+  const gb = kes(JS, 'function girisBag(');
+  assert.ok(gb.includes("a.target='_blank'") && gb.includes("a.rel='noopener'") && gb.includes('yeni sekmede') && gb.includes('new tab'));
+  assert.match(JS, /E\.appendChild\(git\);E\.appendChild\(iptal\);if\(PY\)PY\.hazir\(git\);/);
+  assert.match(JS, /serbest\(\);if\(PY\)PY\.isliyor\(\);/);
+  assert.match(JS, /function serbest\(\)\{if\(PY&&git\)PY\.hazir\(git\);/);
+  assert.match(JS, /if\(PY\)PY\.bos\(\);alan\.textContent=''/);
+  // oturum yok → giriş; oturum var → bağlı hesaplar (otomatik kanal yoksa kart kendi "Hesap bağla" yolunu gösterir)
+  assert.ok(JS.includes("'/hesap/giris?r=%2Fai-video'") && JS.includes("'/en/hesap/login?r=%2Fen%2Fai-video'"));
+  assert.ok(JS.includes("'/hesap/baglantilar'") && JS.includes("'/en/hesap/connections'"));
+  assert.match(CSS, /\.av-paylas\[hidden\]/);
 });
