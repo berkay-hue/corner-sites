@@ -1972,14 +1972,20 @@ const smcAdminDrafts = adminRoute(async c => {
   return ok(c, { drafts: page, next });
 });
 
-// Yayın kuyruğu ve olayları. Token, hesap kimliği, uzak kimlik seçilmez; metnin yalnız başı. ?user= taslaklardaki gibi
+// Yayın kuyruğu ve olayları. Token, hesap kimliği, uzak kimlik seçilmez; metnin yalnız başı. ?user= taslaklardaki gibi.
+// kaynak (0038, F7): "aivideo" | null; göç uygulanmadan sütun yoksa eski SELECT ile kaynak null döner (503 değil)
 const smcAdminJobs = adminRoute(async c => {
   const before = beforeOf(c), user = userOf(c);
-  const rows = await listAll(c.env, `SELECT j.id, j.user_id, u.email, j.platform, j.state, j.run_at, j.attempts, j.next_try_at, substr(j.body, 1, 200) body,
-    j.last_error, j.created_at, j.updated_at FROM publish_jobs j JOIN users u ON u.id = j.user_id AND u.site = ?
-    WHERE j.site = ?${user ? " AND j.user_id = ?" : ""}${before ? " AND j.id < ?" : ""} ORDER BY j.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`,
-  c.site, c.site, ...(user ? [user] : []), ...(before ? [before] : []));
-  const { page, next } = pageOf(rows);
+  const jobsSql = k => `SELECT j.id, j.user_id, u.email, j.platform, j.state, j.run_at, j.attempts, j.next_try_at, substr(j.body, 1, 200) body,
+    j.last_error, j.created_at, j.updated_at${k ? ", j.kaynak" : ""} FROM publish_jobs j JOIN users u ON u.id = j.user_id AND u.site = ?
+    WHERE j.site = ?${user ? " AND j.user_id = ?" : ""}${before ? " AND j.id < ?" : ""} ORDER BY j.id DESC LIMIT ${SMC_ADMIN_PAGE + 1}`;
+  const args = [c.site, c.site, ...(user ? [user] : []), ...(before ? [before] : [])];
+  const rows = await listAll(c.env, jobsSql(true), ...args).catch(e => {
+    if (/no such column:? (j\.)?kaynak/i.test(String(e && e.message))) return listAll(c.env, jobsSql(false), ...args);
+    throw e;
+  });
+  const { page: raw, next } = pageOf(rows);
+  const page = raw.map(r => ({ ...r, kaynak: r.kaynak ?? null }));
   const events = page.length ? await listAll(c.env, `SELECT e.id, e.job_id, e.at, e.actor, e.from_state, e.to_state, e.note FROM publish_events e
     JOIN publish_jobs j ON j.id = e.job_id AND j.site = ? WHERE e.job_id IN (SELECT value FROM json_each(?)) ORDER BY e.id DESC LIMIT 500`,
   c.site, JSON.stringify(page.map(j => j.id))) : [];

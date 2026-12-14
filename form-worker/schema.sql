@@ -185,6 +185,8 @@ CREATE TABLE IF NOT EXISTS gen_daily (
 -- brand_*, is_aigc, duration_sec); LinkedIn/Instagram satırlarında NULL. Gövde sınırı LinkedIn 3000, IG ve TikTok 2200.
 -- platform 'youtube' (0033_publish_youtube.sql): platform_opts {title, privacy_status, made_for_kids}; gövde (video
 -- açıklaması) sınırı 5000.
+-- kaynak (0038_publish_kaynak.sql): NULL ya da 'aivideo' (AI Video düzenleyicisinden açılan iş); yalnız oluşturmada yazılır,
+-- özete girmez, sağlayıcıya gitmez.
 CREATE TABLE IF NOT EXISTS publish_jobs (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -212,7 +214,8 @@ CREATE TABLE IF NOT EXISTS publish_jobs (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   media_type TEXT NOT NULL DEFAULT 'image' CHECK (media_type IN ('image', 'video')),
-  platform_opts TEXT
+  platform_opts TEXT,
+  kaynak TEXT CHECK (kaynak IS NULL OR kaynak IN ('aivideo'))
 );
 CREATE INDEX IF NOT EXISTS publish_due ON publish_jobs (state, next_try_at);
 CREATE INDEX IF NOT EXISTS publish_user ON publish_jobs (user_id, id);
@@ -461,6 +464,7 @@ CREATE INDEX IF NOT EXISTS bot_leads_eski ON bot_leads (created_at);
 --   0035_chatbot_puan.sql  site sohbeti puanı: bot_conversations.puan + puan_at (tablo yukarıdakiyle aynı; deploy'dan ÖNCE uygulanmalı; uygulanmadan /bot/w/:key/puan 503 not_ready, puan null)
 --   0036_llm_usage.sql    F1 LLM token ölçümü: llm_usage, llm_price (boş), llm_ayar (gunluk_usd_tavan), llm_ayar_log (tablolar yukarıdakiyle aynı; uygulanmadan kaydet hatayı yutar, ölçüm yazılmaz)
 --   0037_aivideo_sonuc.sql F3 AI Video: aivideo_sonuc (24 saat önbellek), aivideo_proje (revize sayacı) (tablolar yukarıdakiyle aynı; uygulanmadan önbellek atlanır, revize 503 migration_pending)
+--   0038_publish_kaynak.sql F7 AI Video: publish_jobs.kaynak (NULL | 'aivideo') (tablo yukarıdakiyle aynı; deploy'dan önce önerilir; uygulanmadan kaynaklı iş kaynaksız yedek INSERT'le açılır, kaynak null döner)
 -- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
 -- 0002 uygulanmadan da bağ koparma çalışır; 0003–0014 yeni kodla deploy'dan ÖNCE uygulanmalı.
 -- 0016 PUBLISH_ENABLED = "1" yapılmadan ÖNCE uygulanmalı; bayrak kapalıyken kod bu tablolara dokunmaz.

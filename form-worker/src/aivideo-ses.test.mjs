@@ -336,3 +336,33 @@ test("baglam/oynat: AudioContext yoksa null; varsa tek bağlam yeniden kullanıl
     if (eski === undefined) delete globalThis.AudioContext; else globalThis.AudioContext = eski;
   }
 });
+
+// ---------- F7 (E1.5): düşük bellekte çözümden hemen sonra kırp, kaynağı bırak ----------
+test("tutulacakOrnek: düşük bellekte hedefe kırpar, aksi halde tamamını tutar", () => {
+  assert.equal(S.tutulacakOrnek(1000, 500, true), 500);
+  assert.equal(S.tutulacakOrnek(1000, 500, false), 1000);
+  assert.equal(S.tutulacakOrnek(100, 500, true), 100, "kısa kaynak döngü için tamamen kalır");
+  assert.equal(S.tutulacakOrnek(0, 500, true), 0);
+});
+
+test("kullaniciSes {dusuk:true}: uzun kaynak çözülünce film süresine kırpılır, kirpildi ve kaynakSure doğru", async () => {
+  const eski = globalThis.OfflineAudioContext;
+  class Taklit {
+    constructor(kanal, n, sr) { this.sampleRate = sr; }
+    createBuffer(kanal, n, sr) { const K = Array.from({ length: kanal }, () => new Float32Array(n)); return { sampleRate: sr, length: n, numberOfChannels: kanal, duration: n / sr, getChannelData: c => K[c], copyToChannel: (d, c) => K[c].set(d) }; }
+    decodeAudioData() { const b = this.createBuffer(2, SR * 20, SR); b.getChannelData(0).set(sinus(20, 440, 0.05)); b.getChannelData(1).set(sinus(20, 220, 0.05)); return Promise.resolve(b); }
+  }
+  globalThis.OfflineAudioContext = Taklit;
+  try {
+    const dosya = new File([ascii("ID3\x03"), new Uint8Array(500)], "parca.mp3", { type: "audio/mpeg" });
+    const r = await S.kullaniciSes(dosya, { sure: 5, dusuk: true });
+    assert.equal(r.buffer.length, SR * 5);
+    assert.ok(r.kirpildi && !r.donguldu);
+    assert.ok(Math.abs(r.kaynakSure - 20) < 1e-9, "kaynak süresi bırakmadan önce okunur");
+    const n = await S.kullaniciSes(dosya, { sure: 5 });
+    assert.equal(n.buffer.length, SR * 5);
+    assert.ok(n.kirpildi);
+  } finally {
+    if (eski === undefined) delete globalThis.OfflineAudioContext; else globalThis.OfflineAudioContext = eski;
+  }
+});

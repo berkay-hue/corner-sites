@@ -152,6 +152,8 @@
 .kq-cip:active{transform:translateY(var(--basili-kay,1px))} /* Faz 12 C5: basılı geri bildirim */
 @media (hover:hover) and (pointer:fine){.kq-cip:hover{border-color:var(--cizgi-guclu);background:var(--yuzey-hover)}}
 .kq-cip-ust{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s0) var(--s2);min-width:0}
+/* F7: "AI Video" kaynak rozeti (kaynak:'aivideo') daralmaz, kelime bölünmez */
+.rozet.kq-ai{flex:none;white-space:nowrap}
 .kq-cip .kq-ozet{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--ink2)}
 .kq-bos-gun{align-self:center;margin:0;color:var(--ink3);font:var(--t-12)}
 .kq-gune-ekle{justify-self:end}

@@ -5,7 +5,9 @@
    - Video verisi WebCodecs VideoEncoder {avc:{format:'avc'}} çıktısıdır: AVCC (uzunluk önekli NAL). avcC = ilk
      metadata.decoderConfig.description. Ses AAC-LC ham çerçeve; asc = AudioSpecificConfig (kodlayıcının
      ilk decoderConfig.description'ı sesEkle ile verilirse o; yoksa ornekHizi/kanal'dan üretilir).
-   - Örnekler kod çözme sırasında ve zaman damgası azalmadan gelmeli (B-kare/ctts yok). Her iz kendi ilk damgasından 0'a çekilir (elst yok).
+   - Örnekler kod çözme sırasında ve zaman damgası azalmadan gelmeli (B-kare/ctts yok). Her iz kendi ilk damgasından 0'a çekilir.
+   - ses.oncu (isteğe bağlı, örnek sayısı; AAC kodlayıcı ön dolgusu için tipik 1024) verilirse ses izine edts/elst yazılır:
+     media_time = oncu, segment_duration = (medya süresi − oncu) film ölçeğinde; oynatıcı ilk oncu örneği atlar. Verilmezse çıktı aynen eskisi.
    - incele(buf) → {kutular, sureSn, izler:[{tur, codec, ornekSayisi, ...}]}: testler ve dışa aktarma sonrası öz-denetim için.
    Klasik <script defer> ile yüklenir; tek genel ad window.AivideoMux. Node testinde module.exports. */
 (function (kok, kur) {
@@ -164,7 +166,7 @@
 
   function trakKutusu(iz, izId, parcaOfsetleri, genis, filmSure) {
     const video = iz.tur === 'video';
-    const izSure = Math.round(iz.medyaSure * FILM_OLCEK / iz.olcek);
+    const izSure = sunumSure(iz);
     const v1 = surumlu(iz.medyaSure) || surumlu(filmSure);
     const tkhd = tamKutu('tkhd', v1 ? 1 : 0, 3,
       v1 ? sifir(16) : sifir(8), u32(izId), u32(0), zaman(izSure, v1),
@@ -185,7 +187,18 @@
     if (video) tablo.push(stss(iz.anahtarlar));
     tablo.push(stsc(iz.parcalar), stsz(iz.ornekler.map(o => o.veri.length)), stco(parcaOfsetleri, genis));
     const stbl = kutu('stbl', ...tablo);
-    return kutu('trak', tkhd, kutu('mdia', mdhd, hdlr, kutu('minf', xmhd, dinf, stbl)));
+    const mdia = kutu('mdia', mdhd, hdlr, kutu('minf', xmhd, dinf, stbl));
+    return iz.oncu > 0 ? kutu('trak', tkhd, edts(izSure, iz.oncu), mdia) : kutu('trak', tkhd, mdia);
+  }
+  // iz sunum süresi (film ölçeğinde): elst varsa ön dolgu düşülür
+  function sunumSure(iz) {
+    const n = iz.oncu > 0 ? Math.max(0, iz.medyaSure - iz.oncu) : iz.medyaSure;
+    return Math.round(n * FILM_OLCEK / iz.olcek);
+  }
+  function edts(segSure, medyaZaman) {
+    const v1 = surumlu(segSure) || surumlu(medyaZaman);
+    return kutu('edts', tamKutu('elst', v1 ? 1 : 0, 0, u32(1),
+      v1 ? u64(segSure) : u32(segSure), v1 ? u64(medyaZaman) : u32(medyaZaman), u16(1), u16(0)));
   }
 
   /* ---------- yerleşim: stco mu co64 mü, mdat 32 mi 64 bit mi ---------- */
@@ -219,7 +232,9 @@
       const hz = Math.round(Number(s.ornekHizi)), ch = Math.round(Number(s.kanal || 2));
       if (!(hz > 0 && hz <= 65535)) throw new RangeError('olustur: geçersiz ses örnek hızı');
       const asc = s.asc && baytlar(s.asc, 'asc').length ? kopya(s.asc, 'asc') : ascUret(hz, ch);
-      ses = { tur: 'ses', olcek: hz, cfg: { ornekHizi: hz, kanal: ch, asc }, ornekler: [], varsayilanUs: 1024 * 1e6 / hz };
+      const oncu = Math.round(Number(s.oncu) || 0);
+      if (!(oncu >= 0 && oncu <= hz)) throw new RangeError('olustur: geçersiz ses oncu');
+      ses = { tur: 'ses', olcek: hz, cfg: { ornekHizi: hz, kanal: ch, asc }, ornekler: [], varsayilanUs: 1024 * 1e6 / hz, oncu };
     }
     let bitti = false;
 
@@ -288,7 +303,7 @@
       let rel = 0;
       for (const { p } of sira) { p.rel = rel; rel += p.boyut; }
       const veriBoyutu = rel;
-      const filmSure = Math.max(...izler.map(iz => Math.round(iz.medyaSure * FILM_OLCEK / iz.olcek)));
+      const filmSure = Math.max(...izler.map(sunumSure));
 
       const ftyp = kutu('ftyp', ascii('isom'), u32(0x200), ascii('isom'), ascii('iso2'), ascii('avc1'), ascii('mp41'));
       const moovYap = (taban, genis) => {
@@ -408,6 +423,17 @@
         iz.olcek = dv.getUint32(mdhd.govde + (v1 ? 20 : 12));
         iz.medyaSure = v1 ? dv.getUint32(mdhd.govde + 24) * 4294967296 + dv.getUint32(mdhd.govde + 28) : dv.getUint32(mdhd.govde + 16);
         iz.sureSn = iz.olcek ? iz.medyaSure / iz.olcek : 0;
+      }
+      const elstK = bul(trak, 'elst');
+      if (elstK) {
+        const v1 = dv.getUint8(elstK.govde) === 1, n = dv.getUint32(elstK.govde + 4), w = v1 ? 20 : 12;
+        iz.elst = [];
+        for (let i = 0; i < n; i++) {
+          const e = elstK.govde + 8 + i * w;
+          iz.elst.push(v1
+            ? { sure: dv.getUint32(e) * 4294967296 + dv.getUint32(e + 4), medyaZaman: dv.getUint32(e + 8) * 4294967296 + dv.getUint32(e + 12), hiz: dv.getInt16(e + 16) }
+            : { sure: dv.getUint32(e), medyaZaman: dv.getInt32(e + 4), hiz: dv.getInt16(e + 8) });
+        }
       }
       const avcC = bul(trak, 'avcC'), esdsK = bul(trak, 'esds');
       if (avcC) iz.codecAdi = avcCodecAdi(b.subarray(avcC.govde, avcC.ofset + avcC.boyut));

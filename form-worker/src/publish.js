@@ -123,7 +123,7 @@ const parseOpts = s => { try { const o = JSON.parse(s ?? "null"); return o && ty
 const view = j => ({
   id: j.id, rid: j.rid, platform: j.platform, state: j.state, body: j.body, media_url: j.media_url, media_type: j.media_type || "image", run_at: iso(j.run_at),
   approved_at: iso(j.approved_at), attempts: j.attempts, next_try_at: iso(j.next_try_at), last_error: j.last_error,
-  remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at),
+  remote_id: j.remote_id, created_at: iso(j.created_at), updated_at: iso(j.updated_at), kaynak: j.kaynak ?? null,
   ...(j.platform === "tiktok" && { platform_opts: parseOpts(j.platform_opts), uploaded: !!j.container_id }),
   ...(j.platform === "instagram" && { platform_opts: parseOpts(j.platform_opts) }),
   ...(j.platform === "youtube" && { platform_opts: parseOpts(j.platform_opts) }),
@@ -180,6 +180,14 @@ function cleanMediaType(v, media, platform) {
   return t;
 }
 const optRunAt = v => (v == null || v === "" ? null : parseRunAt(v));
+
+// kaynak (0038): işin nereden açıldığı. Yalnız "aivideo" (AI Video düzenleyicisi); yok/null = eski akış (Video/Görsel/elle).
+// Başka her değer (boş metin dahil) 400 kaynak. Yalnız oluşturmada yazılır: düzenleme (PUT) gövdedeki kaynak'ı yok sayar,
+// onay/cron dokunmaz; özete (bodyHash) girmez ve sağlayıcıya gitmez (publish-providers.js işin yalnız bilinen alanlarını okur).
+export const KAYNAKLAR = ["aivideo"];
+const cleanKaynak = v => { if (v == null) return null; if (!KAYNAKLAR.includes(v)) throw new Bad("kaynak"); return v; };
+// 0038 uygulanmadan sütun yok: kaynaklı INSERT bu hatayla düşer, kaynaksız yedek INSERT'e geçilir
+const noKaynakCol = e => /no (such )?column( named)?:? kaynak/i.test(String(e?.message || e));
 
 // TikTok paylaşım ayarları (platform_opts) → kanonik JSON (özet sabit sırayla). privacy_level'ın varsayılanı yok: taslakta
 // boş kalabilir, onayda zorunlu (tt_opts). Yorum/Duet/Stitch kapalı başlar (disable_* true). Markalı içerik (ücretli
@@ -453,6 +461,7 @@ async function create(c) {
   const platform = body.platform;
   const ig = platform === "instagram";
   const text = cleanBody(body.body, platform, ig && igFormatOf(body.platform_opts) === "story"), runAt = optRunAt(body.run_at);
+  const kaynak = cleanKaynak(body.kaynak);
   let media = cleanMedia(body.media_url);
   let mediaType = cleanMediaType(body.media_type, media, platform);
   let opts = platform === "tiktok" ? cleanOpts(body.platform_opts) : platform === "youtube" ? cleanYtOpts(body.platform_opts) : null;
@@ -472,16 +481,22 @@ async function create(c) {
   if (!acc.external_id) throw new Bad("not_connected", 409);
   const hash = await bodyHash(platform, text, media, mediaType, opts);
   // platform_opts yalnız TikTok'ta, YouTube'da ve biçimli IG (Hikâye/Karusel) / LinkedIn (görsel/çoklu/video/belge) işinde
-  // INSERT'e girer: 0027'siz ortamda biçimsiz LinkedIn ve Instagram işi açılmaya devam eder
-  const row = await (platform === "tiktok" || platform === "youtube" || opts != null
-    ? env.DB.prepare(
-      `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid, platform_opts)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
-    ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, hash, runAt, rid, opts)
-    : env.DB.prepare(
-      `INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, media_url, media_type, body_hash, run_at, rid)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rid) DO NOTHING RETURNING *`,
-    ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, hash, runAt, rid)).first();
+  // INSERT'e girer: 0027'siz ortamda biçimsiz LinkedIn ve Instagram işi açılmaya devam eder. kaynak da yalnız verilmişse
+  // girer (kaynaksız istek SQL'i birebir eski); 0038'siz ortamda kaynaklı INSERT düşerse kaynaksız yeniden denenir.
+  const withOpts = platform === "tiktok" || platform === "youtube" || opts != null;
+  const insert = k => {
+    const cols = ["user_id", "site", "account_id", "account_external_id", "platform", "body", "media_url", "media_type", "body_hash", "run_at", "rid",
+      ...(withOpts ? ["platform_opts"] : []), ...(k ? ["kaynak"] : [])];
+    return env.DB.prepare(
+      `INSERT INTO publish_jobs (${cols.join(", ")})
+       VALUES (${cols.map(() => "?").join(", ")}) ON CONFLICT (rid) DO NOTHING RETURNING *`,
+    ).bind(user.id, c.site, acc.id, acc.external_id, platform, text, media, mediaType, hash, runAt, rid, ...(withOpts ? [opts] : []), ...(k ? [k] : [])).first();
+  };
+  let row;
+  try { row = await insert(kaynak); } catch (e) {
+    if (!kaynak || !noKaynakCol(e)) throw e;
+    row = await insert(null);
+  }
   if (!row) { // aynı rid ile eşzamanlı istek
     const again = await env.DB.prepare("SELECT * FROM publish_jobs WHERE rid = ? AND user_id = ?").bind(rid, user.id).first();
     if (!again) throw new Bad("rid", 409);
@@ -506,6 +521,7 @@ async function edit(c, job) {
   // media_type verilmezse: medya değiştiyse uzantıdan yeniden çıkarılır, değişmediyse eski değer kalır
   let mediaType = cleanMediaType("media_type" in b ? b.media_type : media === job.media_url ? job.media_type || "image" : undefined, media, job.platform);
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
+  // b.kaynak bilerek okunmaz: kaynak yalnız oluşturmada yazılır, UPDATE o sütuna dokunmaz (silinmez, değişmez)
   // platform_opts TikTok'ta, YouTube'da, Instagram'da ve LinkedIn'de okunur/yazılır
   let opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null)
     : yt ? ("platform_opts" in b ? cleanYtOpts(b.platform_opts) : job.platform_opts ?? null) : null;

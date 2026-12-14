@@ -11,9 +11,47 @@
    10.12 (Görsel): aynı kart /gorsel ve /en/visual'da da kurulur (GORSEL). Slaytlar tarayıcıda PNG üretilir (M.exportAllPng),
    JPEG'e çevrilir (Instagram JPEG ister), sırayla POST /publish/media → Instagram Gönderi (1. slayt), Karusel (ilk 10 slayt,
    platform_opts.items) ya da Hikâye (1. slayt). LinkedIn ve TikTok hızlı paylaş (görseller iner). TikTok ayarları yalnız videoda.
-   Satır içi stil ve innerHTML yok; dış adresler TikTok koşul sayfaları ve hızlı paylaş yükleme sayfaları. */
+   Satır içi stil ve innerHTML yok; dış adresler TikTok koşul sayfaları ve hızlı paylaş yükleme sayfaları.
+   14.12 (AI Video F7, GENEL kip): köprü (studyo-kurgu.js) yoksa kart kendi kendine yeter: window.SmcYayin.ac({blob, mime, sureSn,
+   caption, kapak, baslik, kaynak:'aivideo', aiEtiketi, kullaniciMuzik, kok, onSonuc}) hazır videoyla kartı kurar. Video ve Görsel
+   sayfaları köprüyle eskisi gibi çalışır (SmcYayin tanımlanmaz). kaynak yalnız 'aivideo' ise POST /publish/jobs gövdesine girer. */
 (function(){'use strict';
-var S=window.Studyo,c=S&&S.kurguKopru;if(!c||!c.kok)return;
+var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
+/* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
+function yerel(){
+  var dd=document,en=S0&&S0.dil?S0.dil()==='en':(dd.documentElement.getAttribute('lang')||'').slice(0,2)==='en';
+  var t=function(tr,e){return en?e:tr};
+  var e1=function(tag,cls,icerik){var x=dd.createElement(tag);if(cls)x.className=cls;if(icerik!=null)x.textContent=icerik;return x};
+  var NS='http://www.w3.org/2000/svg',IK={yukle:'M12 20V9m-5 5 5-5 5 5M5 4h14',ekle:'M12 5v14M5 12h14',aciklama:'M5 5h14v10H9l-4 4z',indir:'M12 4v11m-5-5 5 5 5-5M5 20h14'};
+  function ikon(ad,cls){var s=dd.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
+    s.setAttribute('class','ikon'+(cls?' '+cls:''));var p=dd.createElementNS(NS,'path');p.setAttribute('d',IK[ad]||'');s.appendChild(p);return s}
+  function dugme(cls,ik,metin){var b=e1('button','btn '+cls);b.type='button';b.appendChild(ikon(ik));b.appendChild(e1('span',null,metin));return b}
+  var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,MUZIK:false,slugMetin:'',onSonuc:null,
+    DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),
+    MESGUL_NEDEN:t('Önceki istek sürüyor.','The previous request is still running.'),
+    hesapYolu:function(){return en?'/en/hesap/settings':'/hesap/ayarlar'},
+    girisYol:function(){return (en?'/en/hesap/login':'/hesap/giris')+'?r='+encodeURIComponent(location.pathname)},
+    ikon:ikon,dugme:dugme,pasif:function(b,v){if(v)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')},
+    pasifMi:function(b){return b.getAttribute('aria-disabled')==='true'},
+    sureSoz:function(s){s=Math.round(Number(s)||0);return en?s+(s===1?' second':' seconds'):s+' saniye'},
+    iki:function(n){return (n<10?'0':'')+n},
+    slug:function(){return slugYap(x.slugMetin)},
+    indir:function(blob,ad){var u=URL.createObjectURL(blob),a=e1('a');a.href=u;a.download=ad;a.rel='noopener';a.hidden=true;dd.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500)},
+    bekle:function(ms){return new Promise(function(ok){setTimeout(ok,ms)})},
+    sesTampon:function(){return null},sesCtx:function(){},proje:function(){return null},
+    KE:{mesgul:function(){},ilerleYaz:function(){},hataMetni:function(){return t('Video hazırlanamadı. Yeniden dışa aktar.','The video could not be prepared. Export it again.')}}};
+  return x;
+}
+function slugYap(m){
+  var s=String(m||'').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g,function(h){return {'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'}[h]})
+    .normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
+  return s||'taslak';
+}
+/* "AI ile üretildi" etiketi açıklamanın sonuna bir kez eklenir (E13); saf, idempotent. Düz beyan, hashtag değil
+   (boşluklu "#AI ile …" platformlarda yalnız "#AI" diye bağlanırdı); TR/EN aynı biçimde. */
+function aiEkle(m,en){var e=en?'Made with AI':'AI ile üretildi';m=String(m==null?'':m);if(m.indexOf(e)>=0)return m;var t=m.replace(/\s+$/,'');return t?t+'\n\n'+e:e}
+var c=GENEL?yerel():kc,S=GENEL?{durum:(S0&&S0.durum)||function(){},medya:null,kopyala:(S0&&S0.kopyala)||function(t,ok,fail){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fail);else if(fail)fail()}}:S0;
 var GORSEL=!c.VID;
 var T=c.T,el=c.el,d=c.d,EN=c.EN,kok=c.kok;
 var mt=d.querySelector('meta[name="api-base"]');
@@ -46,7 +84,8 @@ var TT_GIZLILIK={PUBLIC_TO_EVERYONE:T('Herkes','Everyone'),MUTUAL_FOLLOW_FRIENDS
 /* YouTube (studyo-kuyruk.js YT_GIZLILIK ile aynı) */
 var YT_GIZLILIK={public:T('Herkese açık','Public'),unlisted:T('Liste dışı','Unlisted'),private:T('Özel','Private')},YT_BASLIK_MAX=100;
 var TT_MUZIK='https://www.tiktok.com/legal/page/global/music-usage-confirmation/en',TT_BC='https://www.tiktok.com/legal/page/global/bc-policy/en';
-var WEBM=T('Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm','Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari');
+var WEBM=GENEL?T('Tarayıcın MP4 üretemedi (WebM). Instagram bu biçimi kabul etmez, TikTok reddedebilir; Chrome ya da Safari’nin güncel sürümüyle yeniden dışa aktar.','Your browser could not produce MP4 (WebM). Instagram does not accept this format and TikTok may reject it; export again with an up-to-date Chrome or Safari.')
+  :T('Tarayıcın MP4 üretemedi; Instagram için Chrome/Safari güncel sürüm','Your browser could not produce MP4; for Instagram use an up-to-date Chrome or Safari');
 var YEDEK=GORSEL?T('Doğrudan görsel yükleme yakında açılıyor. Şimdilik görseller indirildi ve taslak kuyruğa eklendi; görseli herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
   'Direct image upload is opening soon. For now the images were downloaded and the draft was added to the queue; put the image at a public link, add it in the queue and approve.')
   :T('Doğrudan video yükleme yakında açılıyor. Şimdilik video indirildi ve taslak kuyruğa eklendi; videoyu herkese açık bir bağlantıya koyup kuyrukta ekleyerek onayla.',
@@ -217,11 +256,29 @@ function kartKur(pn){
   var asr=el('div','kr-yy-say-sira');var hikP=el('p','ipucu kr-yy-hik',T('Hikâyede açıklama görünmez','The caption is not shown in a Story'));hikP.hidden=true;
   var say=el('span','sayac');say.id=on+'ack-say';ta.setAttribute('aria-describedby',say.id);
   asr.appendChild(hikP);asr.appendChild(say);ak.appendChild(al);ak.appendChild(ta);ak.appendChild(asr);form.appendChild(ak);
-  function sayYaz(){var u=uzunluk(ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim)}
+  /* sayaç gönderilecek metni sayar: GENEL kipte etiket işaretliyse "AI ile üretildi" eki de dahil (gonder() aynı uzunlukla denetler) */
+  function sayYaz(){var u=uzunluk(aiK&&aiK.k.checked?aiEkle(ta.value,EN):ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim)}
   ta.addEventListener('input',function(){ackElle=true;sayYaz()});
   /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
   ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){ta.value=t.value;sayYaz()}};
   sayYaz();
+  /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
+  var aiK=null;
+  if(GENEL){
+    aiK=onay(T('“AI ile üretildi” etiketini açıklamaya ekle','Add the “Made with AI” label to the caption'),c.AI);aiK.l.classList.add('kr-yy-ai');
+    form.appendChild(aiK.l);aiK.k.addEventListener('change',sayYaz);
+    form.appendChild(el('p','ipucu kr-yy-ai-ip',T('İşaretliyse paylaşımda açıklamanın sonuna eklenir; TikTok’ta ayrıca “Yapay zekâ ile üretildi” etiketi açılır.','When ticked it is added to the end of the caption when posting; on TikTok the “AI-generated” label is also turned on.')));
+    if(c.MUZIK)form.appendChild(el('p','not not-uyari kr-yy-muzik',T('Kendi müziğinizi kullandınız; yayın hakkınız olduğundan emin olun.','You used your own music; make sure you have the rights to publish it.')));
+    if(c.KAPAK){
+      var kpk=el('div','kr-yy-kapak'),kpu=URL.createObjectURL(c.KAPAK),kpi=el('img');kpi.src=kpu;kpi.alt=T('Kapak görseli','Cover image');kpi.decoding='async';
+      var kpb=c.dugme('btn-cizgi kr-yy-kapak-indir','indir',T('Kapağı indir (JPEG)','Download cover (JPEG)'));
+      kpb.addEventListener('click',function(){c.indir(c.KAPAK,'smc-'+c.slug()+'-kapak.jpg')});
+      var kpm=el('div','kr-yy-kapak-m');kpm.appendChild(el('p','kr-yy-grup',T('Kapak','Cover')));
+      kpm.appendChild(el('p','ipucu',T('Otomatik paylaşımda kanal kapağı videodan seçer; istersen bu kapağı indirip uygulamada elle seçebilirsin.','On auto-post the channel picks the cover from the video; you can download this cover and pick it manually in the app.')));
+      kpm.appendChild(kpb);kpk.appendChild(kpi);kpk.appendChild(kpm);form.appendChild(kpk);
+      c.kapakUrl=kpu;
+    }
+  }
 
   /* TikTok */
   var tf=el('fieldset','secim-grup kr-yy-tt');tf.hidden=true;tf.appendChild(el('legend',null,T('TikTok ayarları','TikTok settings')));
@@ -252,6 +309,9 @@ function kartKur(pn){
   malt.appendChild(ttKendi.l);malt.appendChild(ttUcretli.l);mf.appendChild(malt);
   var markaNot=el('p','ipucu');markaNot.hidden=true;mf.appendChild(markaNot);tf.appendChild(mf);
   var ttYz=onay(T('Yapay zekâyla üretildi (TikTok "Yapay zekâ ile üretildi" etiketi ekler)','Made with AI (TikTok adds an "AI-generated" label)'),true);tf.appendChild(ttYz.l);
+  /* GENEL: üstteki etiket ile TikTok AI etiketi iki yönlü eşit (çelişen beyan olmasın: açıklamada etiket + is_aigc=false) */
+  if(aiK){ttYz.k.checked=aiK.k.checked;aiK.k.addEventListener('change',function(){ttYz.k.checked=aiK.k.checked});
+    ttYz.k.addEventListener('change',function(){if(aiK.k.checked!==ttYz.k.checked){aiK.k.checked=ttYz.k.checked;sayYaz()}})}
   var sureNot=el('p','ipucu');sureNot.hidden=true;tf.appendChild(sureNot);
   var rizaP=el('p','ipucu kr-yy-riza');tf.appendChild(rizaP);
   tf.appendChild(el('p','ipucu',T('Onaylanınca video seçtiğin saatte TikTok\'a yüklenir; TikTok videoyu işlediği için paylaşım birkaç dakika sürebilir.','Once approved, the video is uploaded to TikTok at the time you picked; posting can take a few minutes while TikTok processes the video.')));
@@ -263,6 +323,7 @@ function kartKur(pn){
   var yb=el('input','st-girdi');yb.type='text';yb.id=on+'yt-baslik';yb.maxLength=YT_BASLIK_MAX;yb.autocomplete='off';ybl.htmlFor=yb.id;
   var ybs=el('p','ipucu');ybs.id=on+'yt-baslik-ip';yb.setAttribute('aria-describedby',ybs.id);
   function ybSay(){ybs.textContent=T(uzunluk(yb.value)+' / '+YT_BASLIK_MAX+' karakter. < ve > kullanılamaz.',uzunluk(yb.value)+' / '+YT_BASLIK_MAX+' characters. < and > are not allowed.')}
+  if(GENEL&&c.slugMetin)yb.value=String(c.slugMetin).replace(/[<>]/g,'').slice(0,YT_BASLIK_MAX);
   yb.addEventListener('input',function(){hataYaz('');ybSay()});ybSay();
   ybk.appendChild(ybl);ybk.appendChild(yb);ybk.appendChild(ybs);yf.appendChild(ybk);
   var ygk=el('div','alan-k');var ygl=el('label',null,T('Görünürlük','Visibility'));
@@ -531,6 +592,7 @@ function kartKur(pn){
        sunucu öğesiz karuseli ig_items ile reddeder; görseller zaten indirildi, kullanıcı onayda ekler */
     if(p.f==='carousel'){if(o.urls&&o.urls.length>1){govde.platform_opts={format:'carousel',items:o.urls.slice(0,KARUSEL_EN)};govde.media_url=o.urls[0]}else govde.platform_opts={format:'post'}}
     else if(o.url)govde.media_url=o.url;if(o.runAt)govde.run_at=o.runAt;
+    if(c.KAYNAK)govde.kaynak=c.KAYNAK;
     function sonuc(y,asama){var kod=hataKodu(y);if(asama==='ac'&&kod==='not_found')kod='not_connected';
       if(kod==='run_at'&&y.data&&y.data.max_days)kod='run_at_media';
       return {p:p,ok:false,kod:kod,durum:y.status,asama:asama}}
@@ -567,6 +629,7 @@ function kartKur(pn){
     }
     ciktiYaz(parca,kotu.length?(iyi.length?'uyari':'hata'):'ok');
     S.durum(cikti.textContent);
+    if(iyi.length&&typeof c.onSonuc==='function'){try{c.onSonuc({taslak:!!o.taslak,kanallar:iyi.map(function(x){return x.p.k})})}catch(_o){}}
     if(kotu.length)cikti.focus({preventScroll:false});
   }
 
@@ -581,8 +644,10 @@ function kartKur(pn){
     var metin=ta.value;
     /* otomatik Reels/TikTok için açıklama gerekli; hızlı paylaşta boş olabilir */
     if(dg.some(function(p){return p.f!=='story'})&&!metin.trim()){hataYaz(GORSEL?T('Açıklama boş olamaz (Instagram Gönderi ve Karusel için gerekli).','The caption cannot be empty (required for Instagram Post and Carousel).'):T('Açıklama boş olamaz (Reels, TikTok ve YouTube için gerekli).','The caption cannot be empty (required for Reels, TikTok and YouTube).'),ta);return}
+    if(aiK&&aiK.k.checked)metin=aiEkle(metin,EN);
     var asan=s.filter(function(p){return p.f!=='story'&&uzunluk(metin)>(p.lim||UZ)}).sort(function(a,b){return a.lim-b.lim})[0];
-    if(asan){hataYaz(T('Açıklama '+asan.ad+' için en çok '+asan.lim+' karakter olabilir.','The caption can be at most '+asan.lim+' characters for '+asan.ad+'.'),ta);return}
+    if(asan){var aiDahil=aiK&&aiK.k.checked?T(' (“AI ile üretildi” etiketi dahil)',' (including the “Made with AI” label)'):'';
+      hataYaz(T('Açıklama '+asan.ad+' için en çok '+asan.lim+' karakter olabilir'+aiDahil+'.','The caption can be at most '+asan.lim+' characters for '+asan.ad+aiDahil+'.'),ta);return}
     var ms=Date.now()+GECIKME,planli=zPlan.checked&&dg.length>0;
     if(planli){ms=yerelOku(ti.value);
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay: ti.min de saniyesiz yazılır */
@@ -618,7 +683,7 @@ function kartKur(pn){
     is=true;pasifYap(true);gb.setAttribute('aria-busy','true');ciktiYaz(null);
     while(hz.firstChild)hz.removeChild(hz.firstChild);hz.hidden=true;
     KE.mesgul(true);R0.kayit.hidden=false;KE.ilerleYaz(0);
-    S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
+    if(!GENEL)S.durum(T('Video kaydı başladı. Yaklaşık '+c.sureSoz(st0.toplam)+' sürer.','Video recording started. It takes about '+c.sureSoz(st0.toplam)+'.'));
     var o={metin:metin,tt:tt?ttAyar():null,yt:yt?ytAyar():null,taslak:taslak,ms:ms,runAt:new Date(ms).toISOString(),url:null};
     if(taslak&&!planli)o.runAt=null;
     var uretildi=M.exportVideo(c.proje(),{signal:ac.signal,onProgress:KE.ilerleYaz});
@@ -817,7 +882,29 @@ function kartKur(pn){
   listeYaz(false);
 }
 
+if(!GENEL){
 kok.addEventListener('input',function(ev){if(ackEsitle)ackEsitle(ev)});
 kur();
 if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true});
+}else{
+  /* GENEL kip API'si (AI Video F7): hazır video Blob'u ile kartı o.kok içine kurar. Dışa aktarma yeniden yapılmaz;
+     M.exportVideo hazır Blob'u döndürür. {kok:kart, kapat()} döner. */
+  window.SmcYayin={
+    ac:function(o){
+      o=o||{};var blob=o.blob,host=o.kok;
+      if(!blob||!host||!host.appendChild)return null;
+      var ext=/webm/i.test(String(o.mime||blob.type||''))?'webm':'mp4';
+      if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
+      c.st={aciklama:String(o.caption||''),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
+      c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
+      c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.MUZIK=!!o.kullaniciMuzik;
+      c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
+      var eski=host.querySelectorAll('.kr-yayin');for(var i=0;i<eski.length;i++)eski[i].remove();
+      kartKur(host);
+      var kk=host.querySelector('.kr-yayin');
+      return {kok:kk,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}}};
+    },
+    _aiEkle:aiEkle,_slug:slugYap
+  };
+}
 })();

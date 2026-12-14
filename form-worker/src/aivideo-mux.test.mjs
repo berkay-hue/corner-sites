@@ -299,3 +299,61 @@ test("aivideo-mux: CSP/güvenlik kalıbı — Worker, blob URL, eval, ağ, DOM y
     assert.ok(!yasak.test(kod), String(yasak));
   assert.match(kod, /kok\.AivideoMux = api/);
 });
+
+// ---------- F6 #5: AAC ön dolgusu (priming) için ses izinde edts/elst ----------
+function oncuFilm(oncu, hz = 48000, sn = 3) {
+  const m = X.olustur({
+    video: { codec: "avc", genislik: 720, yukseklik: 1280, fps: 30, avcC: AVCC },
+    ses: { codec: "aac", ornekHizi: hz, kanal: 2, oncu },
+  });
+  const nV = sn * 30, nS = Math.ceil(sn * hz / 1024);
+  let iV = 0, iS = 0;
+  while (iV < nV || iS < nS) {
+    const tV = iV < nV ? Math.round(iV * 1e6 / 30) : Infinity;
+    const tS = iS < nS ? Math.round(iS * 1024 * 1e6 / hz) : Infinity;
+    if (tV <= tS) { m.videoEkle(videoOrnegi(iV, iV % 30 === 0), tV, Math.round(1e6 / 30), iV % 30 === 0); iV++; }
+    else { m.sesEkle(sesOrnegi(iS), tS, Math.round(1024 * 1e6 / hz)); iS++; }
+  }
+  return { buf: m.bitir(), nS };
+}
+
+test("aivideo-mux: ses oncu=1024 → ses izinde edts/elst (media_time 1024, süre = medya − ön dolgu), videoda elst yok", () => {
+  for (const hz of [48000, 44100]) {
+    const { buf, nS } = oncuFilm(1024, hz);
+    const r = X.incele(buf, { ayrinti: true });
+    assert.ok(r.yollar.includes("moov/trak/edts/elst"), "elst yolu");
+    const [iv, is] = r.izler;
+    assert.equal(iv.elst, undefined, "video izinde elst yok");
+    assert.equal(is.elst.length, 1);
+    const e = is.elst[0];
+    assert.equal(e.medyaZaman, 1024);
+    assert.equal(e.hiz, 1);
+    assert.equal(is.olcek, hz);
+    const medya = nS * 1024;
+    assert.equal(e.sure, Math.round((medya - 1024) * 1000 / hz), "film ölçeğinde (1000) segment süresi");
+    // mvhd süresi en uzun sunum süresi: ses kısalınca film süresi videoyu geçmez
+    assert.ok(r.sureSn <= Math.max(iv.sureSn, (medya - 1024) / hz) + 0.002, "mvhd " + r.sureSn);
+    // ön dolgu örnekleri yine mdat'ta (kayıpsız), örnek sayısı değişmez
+    assert.equal(is.ornekSayisi, nS);
+    // edts trak içinde tkhd'den sonra, mdia'dan önce
+    const b = Buffer.from(new Uint8Array(buf));
+    const sesTrak = b.lastIndexOf(Buffer.from("trak"));
+    const tk = b.indexOf(Buffer.from("tkhd"), sesTrak), ed = b.indexOf(Buffer.from("edts"), sesTrak), md = b.indexOf(Buffer.from("mdia"), sesTrak);
+    assert.ok(tk < ed && ed < md, "tkhd < edts < mdia");
+  }
+});
+
+test("aivideo-mux: oncu verilmezse ya da 0 ise çıktı eskisiyle bayt bayt aynı (elst yok)", () => {
+  const a = oncuFilm(undefined).buf, b = oncuFilm(0).buf;
+  assert.deepEqual(new Uint8Array(a), new Uint8Array(b));
+  const r = X.incele(a, { ayrinti: true });
+  assert.ok(!r.yollar.some(y => y.endsWith("/elst")));
+  assert.ok(r.izler.every(iz => iz.elst === undefined));
+});
+
+test("aivideo-mux: geçersiz oncu RangeError", () => {
+  for (const oncu of [-1, 48001, "abc".length - 10]) {
+    assert.throws(() => X.olustur({ video: { codec: "avc", genislik: 720, yukseklik: 1280, fps: 30, avcC: AVCC }, ses: { codec: "aac", ornekHizi: 48000, kanal: 2, oncu } }),
+      e => e instanceof RangeError && /oncu/.test(e.message));
+  }
+});
