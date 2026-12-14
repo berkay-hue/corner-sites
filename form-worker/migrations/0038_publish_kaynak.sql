@@ -1,0 +1,11 @@
+-- F7 AI Video: yayın kuyruğu işinin kaynağı (src/publish.js POST /publish/jobs gövdesinde isteğe bağlı kaynak: "aivideo").
+-- 0037_aivideo_sonuc.sql'den sonra uygulanır (numara PR açılırken o anki origin/main'e göre doğrulanmalı).
+-- Uygula (form-worker/ klasöründen çalıştır): npx wrangler d1 migrations apply corner-forms --remote
+-- Deploy'dan ÖNCE uygulanması önerilir; uygulanmadan da yeni kod kırılmaz: kaynaksız INSERT/UPDATE bu sütuna hiç dokunmaz,
+-- kaynaklı INSERT "no column named kaynak" alırsa kaynaksız yedek INSERT'e düşer (iş açılır, kaynak kaydedilmez); yönetim
+-- paneli iş listesi de sütun yoksa eski SELECT'e düşer. API'de kaynak alanı o zaman null döner.
+-- kaynak: NULL (Video/Görsel/elle açılan iş, eski satırlar) ya da 'aivideo' (AI Video düzenleyicisinden). Yalnız oluşturmada
+-- yazılır; düzenleme/onay/cron ona dokunmaz, özet (body_hash) hesabına girmez, sağlayıcılara (publish-providers.js) gitmez.
+-- Yalnız ALTER ADD COLUMN (tablo yeniden kurulmaz, olaylar etkilenmez); sqlite_sequence'e yazılmaz.
+-- Tek seferlik: wrangler uygulanan göçleri takip eder, elle ikinci kez çalıştırmayın (ALTER tekrar çalışmaz).
+ALTER TABLE publish_jobs ADD COLUMN kaynak TEXT CHECK (kaynak IS NULL OR kaynak IN ('aivideo'));

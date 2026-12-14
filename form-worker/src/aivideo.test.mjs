@@ -926,3 +926,38 @@ test("kaynak: index.js GATED ve sites.js APP_ROUTES'ta POST /gen/aivideo; wrangl
   assert.match(site("kvkk.html"), /AI video istediğinde brifin[^<]*Anthropic/);
   assert.match(site("en/privacy.html"), /When you ask for an AI video[^<]*Anthropic/);
 });
+
+// ---- F7 hazırlık: AIVIDEO_ENABLED="1" (wrangler.toml "6" kalır; bayrak yalnız test ortamında) ----
+test("bayrak '1' hazırlığı: yönetici/listede olmayan basic/pro/enterprise plan alır (vg havuzu 2/12/30, video/görselle ortak); demo 402 plan, deneme bitmiş 403; /gen/quota oturumlu herkese aivideo:true (demo 0), oturumsuza alan yok", async () => {
+  const db = freshDb();
+  const env = { AIVIDEO_ENABLED: "1" }, ay = genDay().slice(0, 7);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM user_perms WHERE user_id IN (1, 3, 6)"), 0, "A/E/P yönetici değil");
+  for (const [who, uid, ayKalan] of [["A", 1, 1], ["P", 6, 11], ["E", 3, 29]]) {
+    const r = await plan(db, {}, { who, env });
+    assert.deepEqual([who, r.status, r.body.charged, r.body.kalan?.ay], [who, 200, true, ayKalan], JSON.stringify(r.body));
+    assert.equal(vg(db, uid), 1);
+  }
+  // vg havuzu /gen/video ve /gen/gorsel ile ortak: basic kalan 1 hak başka üretimde harcanınca AI video 402 quota (LLM yok)
+  db.prepare("UPDATE gen_month SET n = 2 WHERE month = ? AND user_id = 1 AND kind = 'vg'").run(ay);
+  let r = await plan(db, {}, { who: "A", env });
+  assert.deepEqual([r.status, r.body.error, r.body.kind, r.f.llm], [402, "quota", "video_gorsel", 0]);
+  // pro havuzu dolunca da 402
+  db.prepare("UPDATE gen_month SET n = 12 WHERE month = ? AND user_id = 6 AND kind = 'vg'").run(ay);
+  r = await plan(db, {}, { who: "P", env });
+  assert.deepEqual([r.status, r.body.error], [402, "quota"]);
+  // demo: PLAN §4 "demo 1 hak" değil, kodda ücretli plan şartı (karar Berkay'da) → 402 plan need basic; deneme bitmiş 403
+  r = await plan(db, {}, { who: "D", env });
+  assert.deepEqual([r.status, r.body.error, r.body.need, r.f.llm], [402, "plan", "basic", 0]);
+  r = await plan(db, {}, { who: "T", env });
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [403, "trial_ended", 0]);
+  // menü alanı: /gen/quota → aivideo:true + aivideo_kalan (demo 0/0); oturumsuz yanıtta alan yok (menü gizli, sayfa giriş duvarı)
+  for (const [who, kalan] of [["A", { ay: 0, gun: 5 }], ["P", { ay: 0, gun: 5 }], ["E", { ay: 29, gun: 19 }], ["D", { ay: 0, gun: 0 }], ["T", { ay: 0, gun: 0 }]]) {
+    const q = await call(db, "/gen/quota", { anon: ANON }, { who, env });
+    assert.deepEqual([who, q.status, q.body.aivideo, q.body.aivideo_kalan], [who, 200, true, kalan]);
+  }
+  const q = await call(db, "/gen/quota", { anon: ANON }, { who: null, env });
+  assert.equal(q.status, 200);
+  assert.ok(!("aivideo" in q.body) && !("aivideo_kalan" in q.body));
+  r = await plan(db, {}, { who: null, env });
+  assert.deepEqual([r.status, r.body.error], [401, "login_required"]);
+});

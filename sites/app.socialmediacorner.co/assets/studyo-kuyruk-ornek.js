@@ -112,8 +112,8 @@
         is(1049, 'tiktok', 'planlandi', '2026-11-30', '20:00',
           'Bir teklif 3 dakikada nasıl hazırlanır?\n\nEkibimizin şablon düzeni, adım adım.\n\n#satış #b2b',
           'How to prepare a proposal in 3 minutes\n\nOur team\'s template routine, step by step.\n\n#sales #b2b',
-          { media_url: ORNEK_CDN + 'teklif-3-dakika.mp4',
-            platform_opts: { privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: false, disable_duet: true, disable_stitch: true, duration_sec: 42 } }),
+          { media_url: ORNEK_CDN + 'teklif-3-dakika.mp4', kaynak: 'aivideo',
+            platform_opts: { privacy_level: 'PUBLIC_TO_EVERYONE', disable_comment: false, disable_duet: true, disable_stitch: true, is_aigc: true, duration_sec: 42 } }),
         is(1038, 'tiktok', 'onay_bekliyor', '2026-12-01', '19:00',
           'Ofiste pazartesi sabahı\n\nKahve, plan, ilk toplantı: 20 saniyede.\n\n#ekip #pazartesi',
           'Monday morning at the office\n\nCoffee, plan, first meeting: in 20 seconds.\n\n#team #monday',
@@ -371,13 +371,15 @@
         var zc = zamanCoz(b.run_at); if (zc.hata) return hata(400, 'run_at');
         var op = b.platform === 'tiktok' ? ttTemiz(b.platform_opts) : b.platform === 'youtube' ? ytTemiz(b.platform_opts) : { o: null }; if (op.hata) return hata(400, op.hata);
         var ig = b.platform === 'instagram' ? igTemiz(b.platform_opts, md.url, mt.tur) : b.platform === 'linkedin' ? liTemiz(b.platform_opts, md.url, mt.tur) : null; if (ig && ig.hata) return hata(400, ig.hata);
+        // kaynak (worker cleanKaynak gibi): yok/null → null, yalnız 'aivideo'; başka değer 400
+        if (b.kaynak != null && b.kaynak !== 'aivideo') return hata(400, 'kaynak');
         for (var i = 0; i < s.isler.length; i++) if (s.isler[i].rid === b.rid) return cevap(200, { ok: true, job: kopya(s.isler[i]), dup: true });
         var acik = s.isler.filter(function (x) { return !BITTI[x.state]; }).length;
         if (acik >= 100) return hata(409, 'limit');
         var yeni = {
           id: ++s.sira, rid: b.rid, platform: b.platform, state: 'taslak', body: b.body, media_url: ig ? ig.url : md.url, media_type: ig ? ig.tur : mt.tur,
           run_at: zc.ms == null ? null : isoAl(zc.ms), approved_at: null, attempts: 0, next_try_at: null, last_error: null,
-          remote_id: null, created_at: isoAl(simdi()), updated_at: isoAl(simdi())
+          remote_id: null, created_at: isoAl(simdi()), updated_at: isoAl(simdi()), kaynak: b.kaynak === 'aivideo' ? 'aivideo' : null
         };
         if (b.platform === 'tiktok' || b.platform === 'youtube') yeni.platform_opts = op.o;
         if (ig) yeni.platform_opts = ig.o;

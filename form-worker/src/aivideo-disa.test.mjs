@@ -259,3 +259,67 @@ test("kaynak kuralları: flush/durdu sonrası iptal, AudioData her durumda kapan
   assert.ok(/visibilitychange/.test(wc) && /o\.gorunurluk/.test(wc) && /'arkaplan'/.test(wc));
   assert.ok(/decoderConfig\.description/.test(wc.slice(wc.indexOf("AudioEncoder"))), "ses ASC'si kodlayıcıdan");
 });
+
+// ---------- F7: düşük bellek kararları, yayın metni, AAC ön dolgu ----------
+test("dusukBellek: iOS ya da deviceMemory ≤ 4 GB", () => {
+  assert.equal(D.dusukBellek({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)" }), true);
+  assert.equal(D.dusukBellek({ userAgent: "Mac", platform: "MacIntel", maxTouchPoints: 5 }), true, "iPadOS masaüstü UA");
+  assert.equal(D.dusukBellek({ userAgent: "Chrome", deviceMemory: 4 }), true);
+  assert.equal(D.dusukBellek({ userAgent: "Chrome", deviceMemory: 2 }), true);
+  assert.equal(D.dusukBellek({ userAgent: "Chrome", deviceMemory: 8 }), false);
+  assert.equal(D.dusukBellek({ userAgent: "Firefox" }), false, "deviceMemory yoksa düşük sayılmaz");
+  assert.equal(D.dusukBellek({ userAgent: "Chrome", deviceMemory: 0 }), false);
+});
+
+test("varsayilanKalite: iOS hep 720; düşük bellekte 60 sn üstü 720; diğerleri 1080", () => {
+  assert.equal(D.varsayilanKalite({ ios: true, sureSn: 10 }), "720");
+  assert.equal(D.varsayilanKalite({ dusuk: true, sureSn: 60 }), "1080");
+  assert.equal(D.varsayilanKalite({ dusuk: true, sureSn: 61 }), "720");
+  assert.equal(D.varsayilanKalite({ dusuk: false, sureSn: 120 }), "1080");
+  assert.equal(D.varsayilanKalite(), "1080");
+});
+
+test("sesKuyrukSiniri: düşük bellekte 8, yoksa 32", () => {
+  assert.equal(D.sesKuyrukSiniri({ ios: true }), 8);
+  assert.equal(D.sesKuyrukSiniri({ dusuk: true }), 8);
+  assert.equal(D.sesKuyrukSiniri({}), 32);
+  assert.equal(D.sesKuyrukSiniri(), 32);
+});
+
+test("AAC_ONCU 1024 ve aktar mux'a oncu geçirir; ses döngüsü tek ara tampon kullanır", () => {
+  assert.equal(D.AAC_ONCU, 1024);
+  assert.match(KAYNAK, /oncu: AAC_ONCU/);
+  assert.match(KAYNAK, /const tam = new Float32Array\(SES_PARCA \* ch\)/);
+  assert.doesNotMatch(KAYNAK.slice(KAYNAK.indexOf("const tam =")), /^\s*const d = new Float32Array/m);
+});
+
+test("yayinMetni: açıklama + etiketler; sahne yazısı ve başlık yedeği; temizlik ve tekilleştirme", () => {
+  assert.equal(D.yayinMetni({ aciklama: "Merhaba dünya", etiketler: ["b2b", "#SosyalMedya", "B2B", "  "] }), "Merhaba dünya\n\n#b2b #SosyalMedya");
+  assert.equal(D.yayinMetni({ sahneler: [{ satirlar: ["a", "b"] }, { satirlar: ["c"] }] }), "a b\nc");
+  assert.equal(D.yayinMetni({ baslik: "Başlık", sahneler: [] }), "Başlık");
+  assert.equal(D.yayinMetni({ aciklama: "x\u0007y", etiketler: ["a-b c!"] }), "xy\n\n#abc");
+  assert.equal(D.yayinMetni(null), "");
+  const f = film();
+  const m = D.yayinMetni(f);
+  assert.ok(m.length > 0);
+});
+
+test("yayinMetni: sınır − pay aşılmaz, kelime sınırında '…', etiketler sınırın üçte birine sığar", () => {
+  const uzun = Array.from({ length: 800 }, (_, i) => "kelime" + i).join(" ");
+  const et = Array.from({ length: 400 }, (_, i) => "etiket" + i);
+  for (const sinir of [2200, 3000, 5000, 100]) {
+    const m = D.yayinMetni({ aciklama: uzun, etiketler: et }, { sinir });
+    assert.ok(Array.from(m).length <= sinir - 24, `sinir ${sinir}: ${Array.from(m).length}`);
+    const [govde, etM] = m.split("\n\n");
+    assert.ok(govde.endsWith("…"), "kısaltma işareti");
+    assert.match(govde.slice(0, -1), /kelime\d+$/, "kelime ortasında kesilmez");
+    assert.ok(Array.from(etM || "").length <= Math.floor((sinir - 24) / 3));
+  }
+  // pay 0 → tam sınır
+  const m0 = D.yayinMetni({ aciklama: uzun }, { sinir: 2200, pay: 0 });
+  assert.ok(Array.from(m0).length <= 2200 && Array.from(m0).length > 2100);
+  // emoji (vekil çift) kod noktası olarak sayılır, yarım kalmaz
+  const em = D.yayinMetni({ aciklama: "🙂".repeat(3000) }, { sinir: 2200 });
+  assert.ok(Array.from(em).length <= 2176);
+  assert.doesNotMatch(em, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+});

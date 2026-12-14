@@ -608,7 +608,15 @@
     });
   }
 
-  /* kullaniciSes(file, {sure | film, ornekHizi=48000, kanal=2, dongu=true, normalize=true})
+  /* tutulacakOrnek(kaynakN, hedefN, dusuk) → çözülen kaynaktan kopyalanıp tutulacak örnek sayısı (kanal başına).
+     Düşük bellekte (iOS / deviceMemory ≤ 4) film süresinden uzun kaynak hedefe kırpılır, kalan bırakılır; döngü gerekiyorsa
+     (kaynak kısa) ya da bellek bolsa tamamı. */
+  function tutulacakOrnek(kaynakN, hedefN, dusuk) {
+    const L = Math.max(0, Math.floor(Number(kaynakN) || 0)), N = Math.max(0, Math.round(Number(hedefN) || 0));
+    return dusuk && L > N ? N : L;
+  }
+
+  /* kullaniciSes(file, {sure | film, ornekHizi=48000, kanal=2, dongu=true, normalize=true, dusuk=false})
      → Promise<{ buffer: AudioBuffer, kanallar, tur, kaynakSure, sure, kirpildi, donguldu }>
      Ret: Error.kod ∈ bos | boyut | tur | okunamadi | cozulemedi | destek (METIN[dil].hata[kod]). Ağ isteği YOK. */
   async function kullaniciSes(file, opt) {
@@ -625,13 +633,23 @@
     try { ab = await file.arrayBuffer(); } catch (_) { throw hataYap('okunamadi'); }
     let ctx;
     try { ctx = new C(kanal, 1, sr); } catch (_) { throw hataYap('destek'); }
-    const cozulen = await coz(ctx, ab);
+    let cozulen = await coz(ctx, ab);
+    ab = null;
     const sure = opt.sure > 0 ? opt.sure : zamanlama(opt.film).sure;
     /* decodeAudioData bağlamın hızına çevirir; çevirmeyen eski motorlarda uzunluk dosyanın hızıyla hesaplanır. */
-    const srOut = cozulen.sampleRate || sr;
-    const u = uyarla(kanallar(cozulen), Math.round(sure * srOut), { ornekHizi: srOut, kanal, dongu: opt.dongu !== false, cikisSn: cikisSn(sure) });
+    const srOut = cozulen.sampleRate || sr, hedefN = Math.round(sure * srOut), kaynakSure = cozulen.duration;
+    let K0 = kanallar(cozulen), kirpik = false;
+    const tut = tutulacakOrnek(K0.length ? K0[0].length : 0, hedefN, !!opt.dusuk);
+    if (K0.length && tut < K0[0].length) {
+      /* düşük bellek: yalnız gereken baş kısmı kopyala, çözülen tam tamponu bırak (GC) */
+      K0 = K0.map(k => k.slice(0, tut));
+      cozulen = null;
+      kirpik = true;
+    }
+    const u = uyarla(K0, hedefN, { ornekHizi: srOut, kanal, dongu: opt.dongu !== false, cikisSn: cikisSn(sure) });
+    K0 = null; cozulen = null;
     const K = opt.normalize === false ? u.kanallar : normalizeEt(u.kanallar, { ornekHizi: srOut });
-    return { buffer: yeniBuffer(K, srOut), kanallar: K, tur: d.tur, kaynakSure: cozulen.duration, sure, kirpildi: u.kirpildi, donguldu: u.donguldu };
+    return { buffer: yeniBuffer(K, srOut), kanallar: K, tur: d.tur, kaynakSure, sure, kirpildi: u.kirpildi || kirpik, donguldu: u.donguldu };
   }
 
   /* hazirla(film, {kaynak: 'sentez'|'dosya'|'yok', dosya: kullaniciSes sonucu ya da AudioBuffer, muzikDuzeyi, efektDuzeyi,
@@ -688,6 +706,6 @@
     AZAMI_BAYT, ORNEK_HIZI, HEDEF_RMS_DB, TEPE_DB, KAYNAK, TARZLAR, MIME_TUR, KABUL, METIN, DESEN, WHOOSH,
     mulberry32, zamanlama, doku, olayPlani, EFEKT_TUR, sentezHam, sentezKanallar, sentezle,
     olcum, limitle, normalizeEt, karistir, soldur, uyarla, kanallar,
-    sihir, dosyaDenetle, kullaniciSes, hazirla, yeniBuffer, baglam, oynat,
+    sihir, dosyaDenetle, kullaniciSes, tutulacakOrnek, hazirla, yeniBuffer, baglam, oynat,
   };
 });

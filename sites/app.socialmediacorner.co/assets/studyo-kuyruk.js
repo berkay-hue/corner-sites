@@ -176,6 +176,10 @@
     if (b === 'story' || b === 'carousel') return h('span', { class: 'rozet rozet-notr', text: BICIM_AD[b] });
     return isTur(j) === 'video' ? h('span', { class: 'rozet rozet-notr', text: L('Video', 'Video') }) : null;
   }
+  // F7: AI Video ekranından kuyruğa eklenen iş (GET /publish/jobs kaynak:'aivideo') "AI Video" rozetiyle işaretlenir
+  function aiRozet(j) {
+    return j && j.kaynak === 'aivideo' ? h('span', { class: 'rozet rozet-notr kq-ai', text: L('AI Video', 'AI Video'), title: L('AI Video ekranından eklendi', 'Added from AI Video') }) : null;
+  }
   // Medya türü adı: Instagram Hikâye/Karusel'de video Reels olmaz, düz "Video"
   function igTurAd(j, tur) {
     var b = j && j.platform === 'instagram' ? igBicim(j) : '';
@@ -742,7 +746,7 @@
       h('span', { class: 'kq-saat', text: isFinite(ms) ? (tarihli ? kisaTarih(ms) : ist(ms).saat) : '—' }),
       h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] || j.platform }),
       h('span', { class: 'kq-ozet rw-t', 'data-ck-kes': '', text: isAdi(j) || L('(boş metin)', '(empty text)') }),
-      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), videoRozet(j), rozet(j.state)])
+      h('span', { class: 'kq-satir-son rw-x' }, [ornekRozet(), aiRozet(j), videoRozet(j), rozet(j.state)])
     ]));
   }
 
@@ -856,7 +860,7 @@
         var ul = h('ul', { class: 'kq-cipler' });
         gunun.forEach(function (j) {
           ul.appendChild(h('li', null, h('a', { class: 'kq-cip', href: lnk('is=' + j.id) }, [
-            h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), videoRozet(j)]),
+            h('span', { class: 'kq-cip-ust' }, [h('span', { class: 'kq-saat', text: ist(isMs(j)).saat }), h('span', { class: 'kq-kanal kq-kanal-' + j.platform, text: KANAL[j.platform] }), aiRozet(j), videoRozet(j)]),
             h('span', { class: 'kq-ozet', 'data-ck-kes': '', text: isAdi(j) }),
             rozet(j.state)
           ])));

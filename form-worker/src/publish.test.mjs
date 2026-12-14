@@ -28,6 +28,7 @@ const PUBLISH_SQL = read("../migrations/0016_publish.sql");
 const MEDIA_TYPE_SQL = read("../migrations/0026_publish_media_type.sql");
 const TIKTOK_SQL = read("../migrations/0027_publish_tiktok.sql");
 const YOUTUBE_SQL = read("../migrations/0033_publish_youtube.sql");
+const KAYNAK_SQL = read("../migrations/0038_publish_kaynak.sql");
 const TOML = read("../wrangler.toml");
 
 // D1 sahtesi. batch tek işlem ve kesintisiz (BEGIN … COMMIT arasında await yok): D1 gibi eşzamanlı turlar araya giremez.
@@ -132,7 +133,7 @@ const near = (v, want, tol = 3) => assert.ok(Math.abs(v - want) <= tol, `${v} �
 
 // ---- migration, yapılandırma, kapılar ----
 
-test("migration: 0016 iki kez + 0026, 0027 ve 0033 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
+test("migration: 0016 iki kez + 0026, 0027, 0033 ve 0038 bir kez uygulanır, schema.sql ile aynı tablo ve indeksler", () => {
   const a = new DatabaseSync(":memory:");
   a.exec(SCHEMA);
   const b = new DatabaseSync(":memory:");
@@ -143,6 +144,7 @@ test("migration: 0016 iki kez + 0026, 0027 ve 0033 bir kez uygulanır, schema.sq
   b.exec(MEDIA_TYPE_SQL); // ALTER: tekrar çalıştırılamaz
   b.exec(TIKTOK_SQL); // tablo yeniden kurulur (tek seferlik)
   b.exec(YOUTUBE_SQL); // youtube CHECK + 5000 sınırı (yeniden kurulum)
+  b.exec(KAYNAK_SQL); // F7: kaynak sütunu (ALTER, tek seferlik)
   const info = (db, t) => db.prepare(`PRAGMA table_info(${t})`).all().map(r => ({ ...r }));
   const idx = (db, t) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY name").all(t).map(r => r.name);
   for (const t of ["publish_jobs", "publish_events"]) {
@@ -155,6 +157,7 @@ test("migration: 0016 iki kez + 0026, 0027 ve 0033 bir kez uygulanır, schema.sq
   assert.match(SCHEMA, /0026_publish_media_type\.sql/);
   assert.match(SCHEMA, /0027_publish_tiktok\.sql/);
   assert.match(SCHEMA, /0033_publish_youtube\.sql/);
+  assert.match(SCHEMA, /0038_publish_kaynak\.sql/);
   assert.doesNotMatch(PUBLISH_SQL.replace(/--.*$/gm, ""), /\b(DROP|ALTER)\b|\bDELETE\s+FROM\b|\bINSERT\b|\bUPDATE\s+\w+\s+SET\b/i);
 });
 
@@ -2850,4 +2853,128 @@ test("LinkedIn medya işi tick üzerinden: yükleme hatası deneme sayar, düzen
   s.db.prepare("UPDATE publish_jobs SET state = 'onay_bekliyor', container_id = 'x-123' WHERE id = ?").run(ig);
   ok(await s.call("POST", `/publish/jobs/${ig}/approve`, { token: u.token, body: { run_at: isoAgo(0) } }));
   assert.equal(s.row(ig).container_id, "x-123");
+});
+
+// ---- F7 AI Video: kaynak (0038) ----
+
+test("kaynak: aivideo ile açılan iş liste/ayrıntı/yanıtta kaynak döner; kaynaksız iş null ve INSERT'i eski sütunlarla", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  await s.connect(u, "instagram", "ig-1");
+  const post = body => s.call("POST", "/publish/jobs", { token: u.token, body });
+  const a = ok(await post({ rid: "k1", platform: "linkedin", body: "AI klip", kaynak: "aivideo" })).body.job;
+  assert.equal(a.kaynak, "aivideo");
+  assert.equal(s.row(a.id).kaynak, "aivideo");
+  // Aynı rid tekrarı (idempotent) aynı işi kaynağıyla döner
+  assert.equal(ok(await post({ rid: "k1", platform: "linkedin", body: "AI klip", kaynak: "aivideo" })).body.job.kaynak, "aivideo");
+  const n0 = s.n.sql.length;
+  const b = ok(await post({ rid: "k2", platform: "instagram", body: "Elle", media_url: "https://cdn.example.com/a.jpg" })).body.job;
+  assert.equal(b.kaynak, null);
+  assert.equal(s.row(b.id).kaynak, null);
+  const ins = s.n.sql.slice(n0).filter(q => /INSERT INTO publish_jobs/.test(q));
+  assert.equal(ins.length, 1);
+  assert.doesNotMatch(ins[0], /kaynak|platform_opts/, "kaynaksız biçimsiz IG işi eski sütun listesiyle yazılır");
+  // Kaynaklı TikTok işi: platform_opts + kaynak birlikte
+  const { s: t, u: tu } = await ttSetup();
+  const tj = ok(await t.call("POST", "/publish/jobs", { token: tu.token, body: { rid: "kt", platform: "tiktok", body: "Klip", media_url: VIDEO, platform_opts: { privacy_level: "SELF_ONLY" }, kaynak: "aivideo" } })).body.job;
+  assert.equal(tj.kaynak, "aivideo");
+  assert.equal(tj.platform_opts.privacy_level, "SELF_ONLY");
+  // Liste ve ayrıntı
+  const list = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.jobs;
+  assert.deepEqual(Object.fromEntries(list.map(j => [j.id, j.kaynak])), { [a.id]: "aivideo", [b.id]: null });
+  assert.equal(ok(await s.call("GET", `/publish/jobs/${a.id}`, { token: u.token })).body.job.kaynak, "aivideo");
+  assert.equal(ok(await s.call("GET", `/publish/jobs/${b.id}`, { token: u.token })).body.job.kaynak, null);
+  // null açıkça verilirse kaynaksız sayılır
+  assert.equal(ok(await post({ rid: "k3", platform: "linkedin", body: "x", kaynak: null })).body.job.kaynak, null);
+});
+
+test("kaynak: geçersiz değer 400 kaynak ve iş açılmaz; CHECK veritabanında da korur", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  for (const [i, k] of ["video", "", "AIVIDEO", " aivideo", 1, true, ["aivideo"], { a: 1 }].entries()) {
+    fails(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid: `bad-${i}`, platform: "linkedin", body: "x", kaynak: k } }), 400, "kaynak");
+  }
+  assert.equal(s.db.prepare("SELECT count(*) AS n FROM publish_jobs").get().n, 0);
+  const id = await s.job(u, "linkedin", { approve: false });
+  assert.throws(() => s.db.prepare("UPDATE publish_jobs SET kaynak = 'video' WHERE id = ?").run(id), /CHECK/);
+});
+
+test("kaynak: düzenleme (PUT) kaynağı silmez/değiştirmez; özete girmez, onay ve sağlayıcı isteği kaynaksız işle aynı", async () => {
+  const s = setup();
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  const mk = async (rid, kaynak) => ok(await s.call("POST", "/publish/jobs", { token: u.token, body: { rid, platform: "linkedin", body: "Aynı metin", ...(kaynak && { kaynak }) } })).body.job.id;
+  const a = await mk("h1", "aivideo"), b = await mk("h2");
+  assert.equal(s.row(a).body_hash, s.row(b).body_hash, "kaynak özete girmez");
+  for (const k of [null, "video", "", undefined]) {
+    const r = ok(await s.call("PUT", `/publish/jobs/${a}`, { token: u.token, body: { body: "Aynı metin", kaynak: k } }));
+    assert.equal(r.body.job.kaynak, "aivideo");
+    ok(await s.call("PUT", `/publish/jobs/${b}`, { token: u.token, body: { body: "Aynı metin", kaynak: k ?? "aivideo" } }));
+  }
+  assert.equal(s.row(a).kaynak, "aivideo");
+  assert.equal(s.row(b).kaynak, null, "sonradan kaynak eklenemez");
+  // Onay: approved_hash = body_hash; kaynak onaydan sonra da yerinde
+  for (const id of [a, b]) {
+    ok(await s.call("POST", `/publish/jobs/${id}/submit`, { token: u.token }));
+    ok(await s.call("POST", `/publish/jobs/${id}/approve`, { token: u.token, body: { run_at: isoAgo(60 + id) } }));
+    assert.equal(s.row(id).approved_hash, s.row(id).body_hash);
+    assert.equal(s.row(id).state, "planlandi");
+  }
+  // Onaylı işte metin değişince onay düşer, kaynak kalır
+  ok(await s.call("PUT", `/publish/jobs/${a}`, { token: u.token, body: { body: "Yeni metin" } }));
+  assert.deepEqual([s.row(a).state, s.row(a).approved_hash, s.row(a).kaynak], ["onay_bekliyor", null, "aivideo"]);
+  ok(await s.call("PUT", `/publish/jobs/${a}`, { token: u.token, body: { body: "Aynı metin" } }));
+  ok(await s.call("POST", `/publish/jobs/${a}/approve`, { token: u.token, body: { run_at: isoAgo(30) } }));
+  // Sağlayıcı: iki işin LinkedIn gövdesi birebir aynı, hiçbir istekte kaynak/aivideo yok
+  const f = fakeProvider(() => LI_OK());
+  // Turda hesap başına bir iş kiralanır: iki tur
+  const done = [...(await s.tick(f)).done, ...(await s.tick(f)).done];
+  assert.deepEqual(done.map(d => d.to).sort(), ["yayinlandi", "yayinlandi"]);
+  assert.deepEqual(done.map(d => d.id).sort(), [a, b].sort());
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls[0].body, f.calls[1].body);
+  for (const c of f.calls) assert.doesNotMatch(`${c.url} ${c.body} ${JSON.stringify(c.headers)}`, /kaynak|aivideo/i);
+  assert.equal(s.row(a).kaynak, "aivideo");
+});
+
+test("kaynak: 0038 uygulanmadan (sütun yok) kaynaklı istek yedek INSERT ile açılır (kaynak null), kaynaksız akış aynen; TikTok da", async () => {
+  // Canlı öncesi durum: 0033'e kadar (platform_opts var, kaynak yok)
+  const s = setup(TT_ON);
+  s.db.exec("ALTER TABLE publish_jobs DROP COLUMN kaynak");
+  const u = s.user("a@x.co");
+  await s.connect(u, "linkedin", "aa");
+  await s.connect(u, "tiktok", "tt-open-1", { scope: TT_SCOPE });
+  const post = body => s.call("POST", "/publish/jobs", { token: u.token, body });
+  const n0 = s.n.sql.length;
+  const a = ok(await post({ rid: "o1", platform: "linkedin", body: "AI", kaynak: "aivideo" })).body.job;
+  assert.equal(a.kaynak, null);
+  assert.equal(s.n.sql.slice(n0).filter(q => /INSERT INTO publish_jobs/.test(q)).length, 2, "önce kaynaklı, sonra yedek");
+  const t = ok(await post({ rid: "o2", platform: "tiktok", body: "Klip", media_url: VIDEO, platform_opts: { privacy_level: "SELF_ONLY" }, kaynak: "aivideo" })).body.job;
+  assert.deepEqual([t.kaynak, t.platform_opts.privacy_level], [null, "SELF_ONLY"]);
+  const b = ok(await post({ rid: "o3", platform: "linkedin", body: "Elle" })).body.job;
+  assert.equal(b.kaynak, null);
+  fails(await post({ rid: "o4", platform: "linkedin", body: "x", kaynak: "video" }), 400, "kaynak");
+  const list = ok(await s.call("GET", "/publish/jobs", { token: u.token })).body.jobs;
+  assert.equal(list.length, 3);
+  assert.ok(list.every(j => j.kaynak === null));
+  ok(await s.call("PUT", `/publish/jobs/${a.id}`, { token: u.token, body: { body: "AI 2", kaynak: "aivideo" } }));
+  // 0026 tablosu (platform_opts da yok): biçimsiz LinkedIn kaynaklı iş yine açılır
+  const o = setup({}, { old: true });
+  const ou = o.user("b@x.co");
+  await o.connect(ou, "linkedin", "bb");
+  assert.equal(ok(await o.call("POST", "/publish/jobs", { token: ou.token, body: { rid: "p1", platform: "linkedin", body: "AI", kaynak: "aivideo" } })).body.job.kaynak, null);
+  // Başka D1 hatası yutulmaz: kaynaksız yeniden deneme yalnız "kaynak sütunu yok" hatasında
+  const z = setup();
+  const zu = z.user("c@x.co");
+  await z.connect(zu, "linkedin", "cc");
+  z.db.exec("CREATE TRIGGER bozuk BEFORE INSERT ON publish_jobs BEGIN SELECT RAISE(ABORT, 'disk dolu'); END;");
+  const err = console.error;
+  console.error = () => {};
+  try {
+    const r = await z.call("POST", "/publish/jobs", { token: zu.token, body: { rid: "z1", platform: "linkedin", body: "AI", kaynak: "aivideo" } });
+    assert.equal(r.status, 500);
+  } finally { console.error = err; }
+  assert.equal(z.n.sql.filter(q => /INSERT INTO publish_jobs/.test(q)).length, 1);
 });

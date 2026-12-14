@@ -27,6 +27,7 @@
   const ASGARI_BIT = 5e5;
   const SES_BIT = 128000;
   const SES_PARCA = 1024;
+  const AAC_ONCU = 1024;          // AAC-LC kodlayıcı ön dolgusu (örnek): MP4 ses izine edts/elst media_time olarak yazılır
   const AVC = Object.freeze(['avc1.640028', 'avc1.4d0028', 'avc1.42e01f']);
   const AAC = Object.freeze({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2 });
   const MR_MP4 = Object.freeze(['video/mp4;codecs=avc1,mp4a', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4']);
@@ -209,6 +210,51 @@
     return /iPad|iPhone|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   }
 
+  /* dusukBellek(nav) → iOS ya da navigator.deviceMemory ≤ 4 GB ise true (ses kırpma, akışlı parça, 720p varsayılanı). */
+  function dusukBellek(nav) {
+    nav = nav || kok.navigator || {};
+    const m = Number(nav.deviceMemory);
+    return ios(nav) || (m > 0 && m <= 4);
+  }
+  /* varsayilanKalite({ios, dusuk, sureSn}) → '720' | '1080': iOS her zaman 720p; düşük bellekte 60 sn üstü film 720p. */
+  function varsayilanKalite(o) {
+    o = o || {};
+    if (o.ios) return '720';
+    if (o.dusuk && Number(o.sureSn) > 60) return '720';
+    return '1080';
+  }
+  /* yayinMetni(film, {en, sinir=2200, pay=24}) → paylaşım metni: film.aciklama (yoksa sahne yazıları) + boş satır +
+     #etiketler. sinir − pay karakteri (kod noktası) aşmaz; pay "AI ile üretildi" etiketine yer bırakır. Kısaltma kelime
+     sınırında "…" ile; etiketler sığmazsa sondan düşer. */
+  function yayinMetni(film, o) {
+    o = o || {};
+    const sinir = Math.max(40, (Number(o.sinir) || 2200) - (o.pay == null ? 24 : Math.max(0, Number(o.pay) || 0)));
+    const uz = x => Array.from(x).length;
+    const kes = (x, n) => {
+      if (uz(x) <= n) return x;
+      const a = Array.from(x).slice(0, Math.max(1, n - 1)).join('');
+      const b = a.lastIndexOf(' ');
+      return (b > n * 0.6 ? a.slice(0, b) : a).replace(/[\s.,;:!?·→-]+$/u, '') + '…';
+    };
+    const tek = x => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/[ \t]+/g, ' ').trim();
+    film = film || {};
+    let govde = tek(film.aciklama);
+    if (!govde && Array.isArray(film.sahneler)) {
+      govde = film.sahneler.map(x => tek(sahneYazisi(x || {}))).filter(Boolean).join('\n');
+    }
+    if (!govde) govde = tek(film.baslik);
+    const et = [], gor = new Set();
+    for (const x of Array.isArray(film.etiketler) ? film.etiketler : []) {
+      const e = String(x == null ? '' : x).replace(/^[#\s]+/, '').replace(/[\s#]+/gu, '').replace(/[^\p{L}\p{N}_]/gu, '');
+      const k = e.toLocaleLowerCase(o.en ? 'en' : 'tr');
+      if (e && !gor.has(k)) { gor.add(k); et.push('#' + e); }
+    }
+    let etM = et.join(' ');
+    while (et.length && uz(etM) > Math.floor(sinir / 3)) { et.pop(); etM = et.join(' '); }
+    const ek = etM ? '\n\n' + etM : '';
+    return kes(govde, sinir - uz(ek)) + ek;
+  }
+
   /* ---------- çizim ---------- */
   function tuval(w, h) {
     const d = kok.document;
@@ -294,6 +340,8 @@
   /* ---------- WebCodecs ---------- */
   /* kuyrukBekle(enc) — 'dequeue' olayı varsa onu bekler (1 sn güvenlik süresiyle, kapanan kodlayıcı asılı kalmasın);
      olay desteklenmiyorsa 15 ms yoklar. */
+  /* sesKuyrukSiniri({ios, dusuk}) → AudioEncoder kuyruğunda bekleyen parça üst sınırı (düşük bellekte 8, yoksa 32) */
+  function sesKuyrukSiniri(o) { return o && (o.ios || o.dusuk) ? 8 : 32; }
   function kuyrukBekle(enc) {
     return new Promise(ok => {
       let bitti = false, z = 0;
@@ -307,7 +355,7 @@
     const M = kok.SmcAvMotor, Mux = kok.AivideoMux, w = o.olcu.w, h = o.olcu.h;
     const toplam = M.kareSayisi(film, FPS), sure = toplam / FPS, kareUs = 1e6 / FPS;
     const ses = o.yol === 'webcodecs' ? sesKanallari(o.ses, sure) : null;
-    const mux = Mux.olustur({ video: { codec: 'avc', genislik: w, yukseklik: h, fps: FPS }, ses: ses ? { codec: 'aac', ornekHizi: ses.sr, kanal: ses.K.length } : null });
+    const mux = Mux.olustur({ video: { codec: 'avc', genislik: w, yukseklik: h, fps: FPS }, ses: ses ? { codec: 'aac', ornekHizi: ses.sr, kanal: ses.K.length, oncu: AAC_ONCU } : null });
     let hata = null, ve = null, ae = null;
     /* Sekme gizlenince kodlama duraklar (iOS arka planda kodlayıcıyı kapatabilir); görünür olunca sürer. */
     const belge = kok.document;
@@ -348,16 +396,18 @@
           error: x => { hata = hata || x; },
         });
         ae.configure({ codec: AAC.codec, sampleRate: ses.sr, numberOfChannels: ses.K.length, bitrate: SES_BIT, aac: { format: 'aac' } });
-        const ch = ses.K.length;
+        const ch = ses.K.length, sesQ = sesKuyrukSiniri(o);
+        /* tek ara tampon: AudioData kurulurken veriyi kopyalar, parça başına yeni Float32Array ayrılmaz (düşük bellek) */
+        const tam = new Float32Array(SES_PARCA * ch);
         for (let i = 0; i < ses.n; i += SES_PARCA) {
           if (iptalMi(o.sinyal)) throw hataYap('iptal');
           if (gizli) await gorunurBekle();
           if (hata) throw hataYap('kodlama', hata);
-          const n = Math.min(SES_PARCA, ses.n - i), d = new Float32Array(n * ch);
+          const n = Math.min(SES_PARCA, ses.n - i), d = n === SES_PARCA ? tam : tam.subarray(0, n * ch);
           for (let c = 0; c < ch; c++) d.set(ses.K[c].subarray(i, i + n), c * n);
           const ad = new kok.AudioData({ format: 'f32-planar', sampleRate: ses.sr, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(i * 1e6 / ses.sr), data: d });
           try { ae.encode(ad); } finally { ad.close(); }
-          if (ae.encodeQueueSize > 32) await kuyrukBekle(ae);
+          if (ae.encodeQueueSize > sesQ) await kuyrukBekle(ae);
         }
         await ae.flush();
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
@@ -520,6 +570,7 @@
   return {
     FPS, SINIR, AZAMI_BIT, SES_BIT, AVC, AAC, MR_MP4, MR_WEBM, YOLLAR,
     olcu, bitHizi, yenidenKodla, yolSec, matris, temizle, cueler, zamanKod, srt, vtt, dosyaAdi, boyutYaz, wavYap, ios,
+    dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
     kareCiz, kapak, aktar,
   };
 });

@@ -510,6 +510,7 @@ window.smcAdminBasla=function(api){
     {b:'No',s:'ad-sayi',v:function(r){return r.id}},
     {b:'Kullanıcı',s:'ad-eposta',v:function(r){return r.email}},
     {b:'Platform',v:function(r){return r.platform}},
+    {b:'Kaynak',v:function(r){return r.kaynak==='aivideo'?'AI Video':'—'}},
     {b:'Durum',v:function(r){return DURUM[r.state]||r.state}},
     {b:'Zaman',v:function(r){return zaman(r.run_at)}},
     {b:'Deneme',s:'ad-sayi',v:function(r){return sayi(r.attempts)}},

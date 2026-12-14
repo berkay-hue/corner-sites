@@ -487,3 +487,27 @@ test("smc-admin.js: smcAdminBasla içinde aynı adlı üst düzey fonksiyon yok 
   assert.equal((js.match(/^ {2}function kullaniciTablo\(l, ?ekle\)/gm) || []).length, 1);
   assert.match(js, /^ {2}function maliyetKulTablo\(j\)/m);
 });
+
+test("F7 kaynak: yayın kuyruğu satırında kaynak (aivideo | null); 0038 yokken eski SELECT ile kaynak null (503 değil)", async () => {
+  const fill = db => {
+    db.prepare("INSERT INTO social_accounts (user_id, platform, external_id, status) VALUES (2, 'linkedin', 'ext', 'connected')").run();
+    const k = db.prepare("SELECT count(*) n FROM pragma_table_info('publish_jobs') WHERE name = 'kaynak'").get().n > 0;
+    const job = db.prepare(`INSERT INTO publish_jobs (user_id, site, account_id, account_external_id, platform, body, body_hash, state${k ? ", kaynak" : ""})
+      VALUES (2, ?, 1, 'ext', 'linkedin', ?, 'h', 'taslak'${k ? ", ?" : ""})`);
+    job.run(SMC, "AI", ...(k ? ["aivideo"] : []));
+    job.run(SMC, "Elle", ...(k ? [null] : []));
+  };
+  const { db, call } = setup();
+  fill(db);
+  const j = await call("GET", "/app/admin/jobs", { token: tok("A") });
+  assert.equal(j.status, 200, JSON.stringify(j.body));
+  assert.deepEqual(j.body.jobs.map(x => [x.id, x.kaynak]), [[2, null], [1, "aivideo"]]);
+  const db0 = freshDb();
+  db0.exec("ALTER TABLE publish_jobs DROP COLUMN kaynak");
+  const s0 = setup(db0);
+  fill(db0);
+  const j0 = await s0.call("GET", "/app/admin/jobs?user=2", { token: tok("A") });
+  assert.equal(j0.status, 200, JSON.stringify(j0.body));
+  assert.deepEqual(j0.body.jobs.map(x => [x.id, x.body, x.kaynak]), [[2, "Elle", null], [1, "AI", null]]);
+  assert.deepEqual(fail(await s0.call("GET", "/app/admin/jobs", { token: tok("M") })), [404, "not_found"]);
+});
