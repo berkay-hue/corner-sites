@@ -85,7 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f7", "aivideo.css": "f8", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
+    "aivideo.js": "f8", "aivideo.css": "f8", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f2", "aivideo-arayuz.js": "f1", "aivideo-disa.js": "f2",
   };
   const sayi = {};

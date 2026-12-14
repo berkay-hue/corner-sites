@@ -149,46 +149,47 @@ function cipYaz(k){
 var duyurSaat=0;
 function duyur(m){var D=w.ckDuyur;if(typeof D==='function'){try{D(m);return}catch(_){}}
   if(!sr)return;sr.textContent='';clearTimeout(duyurSaat);duyurSaat=setTimeout(function(){sr.textContent=m},60)}
-/* ---------- F8 sayfa altı "Paylaş veya planla": iskelet HTML'de (#av-paylas); yayın kartı yalnız burada (çift kart yok).
-   bos: düzenleyici yok · hazir: video oluşturulmadı ("Videoyu oluştur ve paylaş" dışa aktarmayı başlatır) · video: üç yol + kart ---------- */
+/* ---------- F8 "Paylaş veya planla" (#av-paylas, kart yalnız burada). bos: düzenleyici yok · hazir: yollar doğrudan; seçilen yol (sec) dışa aktarı tıklar, dosya bitince o adım kendiliğinden açılır · video: yollar + kart ---------- */
 var PY=(function(){
   var s=d.getElementById('av-paylas'),dr=d.getElementById('av-paylas-durum'),kart=d.getElementById('av-paylas-kart'),h=d.getElementById('h-av-paylas');
   if(!s||!dr||!kart||!h)return null;
-  var yay=null,git=null,btn=null,bil=null,no=0,altan=false;
-  function bag(m,href,yazi){var p=el('p','ipucu av-py-bag',m+' '),a=el('a','av-bag',yazi);a.href=href;p.appendChild(a);return p}
-  /* odak bölümdeyse temizlemeden ÖNCE bakılır (silinen düğme odağı body'ye düşürür); sonra başlığa taşınır */
-  function temiz(){var ic=s.contains(d.activeElement)&&d.activeElement!==h;
-    no++;if(yay){yay.kapat();yay=null}kart.textContent='';dr.textContent='';btn=bil=null;s.hidden=false;
+  var yay=null,git=null,bil=null,cub=null,dg=[],no=0,altan=false,sec=null;function bag(m,href,yazi){var p=el('p','ipucu av-py-bag',m+' '),a=el('a','av-bag',yazi);a.href=href;p.appendChild(a);return p}
+  /* odak temizlemeden ÖNCE okunur (silinen düğme odağı body'ye düşürür), sonra başlığa */function temiz(){var ic=s.contains(d.activeElement)&&d.activeElement!==h;
+    no++;if(yay){yay.kapat();yay=null}kart.textContent='';dr.textContent='';bil=cub=null;dg=[];s.hidden=false;
     if(ic)try{h.focus({preventScroll:true})}catch(_){}}
   function alt(){dr.appendChild(oturumJeton()?bag(T('Otomatik paylaşım ve planlama için Instagram, TikTok ya da YouTube hesabını bağla:','To auto-post and schedule, connect your Instagram, TikTok or YouTube account:'),EN?'/en/hesap/connections':'/hesap/baglantilar',T('Bağlı hesaplar','Connected accounts'))
     :girisBag())}
   /* giriş yeni sekmede açılır: oluşturulan video yalnız bu sayfanın belleğinde (aynı sekmede gidilirse kaybolur) */
   function girisBag(){var p=bag(T('Yayınlamak ve planlamak için giriş yap (yeni sekmede açılır; video bu sayfada kalır):','Sign in to publish and schedule (opens in a new tab; the video stays on this page):'),EN?'/en/hesap/login?r=%2Fen%2Fai-video':'/hesap/giris?r=%2Fai-video',T('Giriş yap','Sign in')),a=p.querySelector('a');
     a.target='_blank';a.rel='noopener';return p}
-  /* altan: dışa aktarma alttaki düğmeyle başladı → bitince/hata olunca odak yukarıya (Dışa aktar) değil bu bölüme döner */
-  function git1(){if(!git||!git.isConnected)return;
-    if(git.getAttribute('aria-disabled')!=='true'){altan=true;git.click()}
-    if(git.getAttribute('aria-busy')!=='true'){altan=false;if(d.activeElement===btn){git.scrollIntoView({block:'center',behavior:AZ?'auto':'smooth'});git.focus({preventScroll:true})}}}
+  /* üç yol (hemen | plan | hizli) + indir; hazirda dördü de düğme (git1), videoda indir bağlantıdır */
+  function yollar(fn){var e=el('div','av-eylem av-py-yollar');e.setAttribute('role','group');e.setAttribute('aria-label',T('Paylaşım yolu','Sharing path'));
+    [['hemen',T('Şimdi yayınla','Publish now')],['plan',T('Planla','Schedule')],['hizli',T('Hızlı paylaş','Quick share')]].forEach(function(x){
+      var b=dugme(x[1],'btn-cizgi av-py-yol',function(){fn(x[0])});dg.push(b);e.appendChild(b)});dr.appendChild(e);return e}
+  /* altan: dışa aktarma alttaki yollardan başladı → bitince/hata olunca odak yukarıya (Dışa aktar) değil bu bölüme döner */
+  function git1(y){if(!git||!git.isConnected)return;var od=dg.indexOf(d.activeElement)>=0;
+    if(git.getAttribute('aria-disabled')!=='true'){altan=true;sec=y;git.click()}
+    if(git.getAttribute('aria-busy')!=='true'){altan=false;sec=null;if(od&&dg.indexOf(d.activeElement)>=0){git.scrollIntoView({block:'center',behavior:AZ?'auto':'smooth'});git.focus({preventScroll:true})}}}
   return {
-    bos:function(){temiz();git=null;dr.appendChild(el('p','av-yazi',T('Önce videonu AI ile planla ya da şablondan başla. Düzenleyicide video hazır olunca burada hemen yayınlayabilir, Türkiye saatiyle planlayabilir ya da indirebilirsin.','Plan your video with AI or start from a template first. Once the video is ready in the editor, you can publish it now, schedule it in Türkiye time or download it here.')));alt()},
+    bos:function(){temiz();git=null;sec=null;dr.appendChild(el('p','av-yazi',T('Önce videonu AI ile planla ya da şablondan başla. Düzenleyicide video hazır olunca burada hemen yayınlayabilir, Türkiye saatiyle planlayabilir ya da indirebilirsin.','Plan your video with AI or start from a template first. Once the video is ready in the editor, you can publish it now, schedule it in Türkiye time or download it here.')));alt()},
     hazir:function(g){temiz();git=g;
-      dr.appendChild(el('p','av-yazi',T('Video henüz oluşturulmadı. Oluşturunca burada üç yol açılır: şimdi yayınla, planla ya da hızlı paylaş / indir. Video bu cihazda üretilir.','The video has not been created yet. Once it is, three paths open here: publish now, schedule, or quick share / download. The video is rendered on this device.')));
-      var e=el('div','av-eylem');btn=dugme(T('Videoyu oluştur ve paylaş','Create and share the video'),'btn-ana av-py-git',git1);btn.setAttribute('data-birincil','');e.appendChild(btn);dr.appendChild(e);
+      dr.appendChild(el('p','av-yazi',T('Bir yol seç (planlama Türkiye saatiyle, en geç 6 gün). Seçince video dosyası bu cihazda hazırlanır ve o adım kendiliğinden açılır.','Choose a path (scheduling uses Türkiye time, up to 6 days). Once you choose, the video file is prepared on this device and that step opens on its own.')));
+      var e=yollar(git1),b=dugme(T('Videoyu indir','Download video'),'btn-cizgi av-py-yol',function(){git1('indir')});dg.push(b);e.appendChild(b);
       bil=el('p','ipucu av-py-durum');bil.setAttribute('role','status');bil.setAttribute('aria-live','polite');dr.appendChild(bil);alt()},
-    isliyor:function(){if(!btn)return;btn.setAttribute('aria-disabled','true');btn.setAttribute('aria-busy','true');
-      bil.textContent=T('Video oluşturuluyor; ilerleme Dışa aktar bölümünde. Hazır olunca paylaşım yolları burada açılır.','Creating the video; progress is in the Export section. Sharing paths open here when it is ready.')},
-    /* o: {url, ad, kur(host) → Promise<SmcYayin kartı|null>} */
-    video:function(o){temiz();var n=no;
+    isliyor:function(){if(!bil)return;dg.forEach(function(b){b.setAttribute('aria-disabled','true')});
+      cub=el('progress','ck-ilerleme av-ilerleme');cub.max=100;cub.value=0;cub.setAttribute('aria-label',T('Video dosyası hazırlanıyor','Preparing the video file'));dr.insertBefore(cub,bil);
+      bil.textContent=sec?T('Video dosyası bu cihazda hazırlanıyor; bitince seçtiğin adım burada açılır. Sayfa açık kalsın.','Preparing the video file on this device; the step you chose opens here when it is done. Keep this page open.')
+        :T('Video dosyası hazırlanıyor; hazır olunca paylaşım yolları burada açılır.','Preparing the video file; the sharing paths open here when it is ready.')},
+    ilerle:function(y){if(cub)cub.value=y},/* o: {url, ad, kur(host) → Promise<SmcYayin kartı|null>}; sec: hazirda seçilen yol → kart kurulunca uygulanır (indir hemen) */
+    video:function(o){var y=sec;sec=null;temiz();var n=no;
       dr.appendChild(el('p','av-yazi',T('Video hazır. Bir yol seç: şimdi yayınla, Türkiye saatiyle planla (en geç 6 gün) ya da hızlı paylaş / indir.','The video is ready. Choose a path: publish now, schedule in Türkiye time (up to 6 days) or quick share / download.')));
-      var e=el('div','av-eylem av-py-yollar');e.setAttribute('role','group');e.setAttribute('aria-label',T('Paylaşım yolu','Sharing path'));
-      [['hemen',T('Şimdi yayınla','Publish now')],['plan',T('Planla','Schedule')],['hizli',T('Hızlı paylaş','Quick share')]].forEach(function(x){
-        e.appendChild(dugme(x[1],'btn-cizgi av-py-yol',function(){if(yay&&yay.yol)yay.yol(x[0])}))});
-      var a=el('a','btn btn-cizgi av-py-yol',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.appendChild(a);dr.appendChild(e);
+      var e=yollar(function(x){if(yay&&yay.yol)yay.yol(x)});
+      var a=el('a','btn btn-cizgi av-py-yol',T('Videoyu indir','Download video'));a.href=o.url;a.download=o.ad;e.appendChild(a);if(y==='indir')a.click();
       var bk=el('p','ipucu',T('Paylaşım kartı hazırlanıyor…','Preparing the sharing card…'));dr.appendChild(bk);alt();
       o.kur(kart).then(function(k){bk.remove();if(n!==no){if(k)k.kapat();return}yay=k;
-        if(!k)dr.appendChild(el('p','not not-uyari',T('Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.','The sharing component did not load; download the video and share it manually.')))})},
-    altan:function(){var x=altan;altan=false;return x},
-    git:function(){s.scrollIntoView({block:'start',behavior:AZ?'auto':'smooth'});try{h.focus({preventScroll:true})}catch(_){}}
+        if(!k)dr.appendChild(el('p','not not-uyari',T('Paylaşım bileşeni yüklenemedi; videoyu indirip elle paylaşabilirsin.','The sharing component did not load; download the video and share it manually.')));
+        else if(y&&y!=='indir'&&k.yol)k.yol(y)})},
+    altan:function(){var x=altan;altan=false;sec=null;return x},bak:function(){return altan},git:function(){s.scrollIntoView({block:'start',behavior:AZ?'auto':'smooth'});try{h.focus({preventScroll:true})}catch(_){}}
   };
 })();
 function goster(fn,sessiz){
@@ -571,7 +572,7 @@ function disaPanel(sv,sesK){
     if(!dosya){var x=new Error('bos');x.kod='bos';x.ses=true;return Promise.reject(x)}
     var p=sonSes&&sonSes.dosya===dosya&&Math.abs(sonSes.sure-sr)<0.01?Promise.resolve(sonSes.r):SS.kullaniciSes(dosya,{sure:sr,dusuk:DUSUK}).then(function(r){sonSes={dosya:dosya,sure:sr,r:r};return r});
     return p.then(function(r){if(!onizle&&(r.kirpildi||r.donguldu))notYaz('not',r.kirpildi?MT.kirpildi:MT.donguldu);o.dosya=r;return SS.hazirla(film,o)}).catch(isle)}
-  function ilerle(o,asama){var y=Math.max(0,Math.min(100,Math.round(o*100)));pr.value=y;pr.setAttribute('aria-valuenow',String(y));
+  function ilerle(o,asama){var y=Math.max(0,Math.min(100,Math.round(o*100)));pr.value=y;pr.setAttribute('aria-valuenow',String(y));if(PY)PY.ilerle(y);
     var m=asama==='ses'?T('Ses hazırlanıyor…','Preparing audio…'):asama==='yaziliyor'?T('Dosya yazılıyor…','Writing the file…'):asama==='yeniden'?T('Dosya 25 MB\'ı aştı; daha düşük bit hızıyla yeniden kodlanıyor: %','The file exceeded 25 MB; re-encoding at a lower bitrate: ')+y+(EN?'%':''):asama==='kayit'?T('Kaydediliyor: %','Recording: ')+y+(EN?'%':''):T('Kodlanıyor: %','Encoding: ')+y+(EN?'%':'');
     if(asama==='kayit'||asama==='kodlama'||asama==='yeniden'){if(Math.floor(y/10)===sonYuzde)return;sonYuzde=Math.floor(y/10)}ilD.textContent=m}
   function bitir(){ab=null;iptal.hidden=true;git.removeAttribute('aria-busy');if(mat&&mat.yol!=='yok')git.removeAttribute('aria-disabled');kal.disabled=ses.disabled=false;il.hidden=true;bant.hidden=true}
@@ -585,7 +586,7 @@ function disaPanel(sv,sesK){
     ab=new AbortController();var no=++isNo,sin=ab.signal,film=JSON.parse(JSON.stringify(P.film)),ad=P.film.baslik,m=mat,sesBuf=null,
       /* F7: yayın kartı (açıklama + kapak) dışa aktarılan filmin anlık görüntüsünden üretilir; sonradan yapılan düzenleme karta sızmaz */
       anl={film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,kalite:Number(kal.value),sahne:Number(kp.value)||0,logo:P.logoBmp,yak:yak.i.checked};
-    git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');iptal.hidden=false;kal.disabled=ses.disabled=true;il.hidden=false;ilE.tabIndex=-1;try{ilE.focus()}catch(_){}
+    git.setAttribute('aria-disabled','true');git.setAttribute('aria-busy','true');iptal.hidden=false;kal.disabled=ses.disabled=true;il.hidden=false;ilE.tabIndex=-1;if(!(PY&&PY.bak()))try{ilE.focus()}catch(_){}
     bant.hidden=false;bant.textContent=kayit?T('Sayfa açık kalsın: kayıt gerçek zamanlı sürer ('+zaman(filmSure())+'), sekme arka plandayken duraklar.','Keep this page open: recording runs in real time ('+zaman(filmSure())+') and pauses while the tab is in the background.')
       :T('Sayfa açık kalsın: sekme arka plandayken dışa aktarma duraklar.','Keep this page open: the export pauses while the tab is in the background.');
     /* ilD aria-live + role=status: metin değişimi kendiliğinden duyurulur; ayrıca duyur() çağrılmaz (çift okuma olmasın) */
