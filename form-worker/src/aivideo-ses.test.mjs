@@ -366,3 +366,97 @@ test("kullaniciSes {dusuk:true}: uzun kaynak çözülünce film süresine kırp�
     if (eski === undefined) delete globalThis.OfflineAudioContext; else globalThis.OfflineAudioContext = eski;
   }
 });
+
+// ---------- F8: müzik kitaplığı + seslendirme yardımcıları ----------
+test("F8 PARCALAR: 8 benzersiz parça; parcaGecerli yalnız kitaplık kimliklerini kabul eder", () => {
+  assert.equal(S.PARCALAR.length, 8);
+  const ids = S.PARCALAR.map(p => p.id);
+  assert.equal(new Set(ids).size, 8);
+  for (const id of ids) assert.ok(S.parcaGecerli(id));
+  for (const x of ["oto", "", null, undefined, "toString", "__proto__", 3]) assert.equal(S.parcaGecerli(x), false);
+});
+
+test("F8 parçalar: belirlenimli, birbirinden farklı, kırpılmasız; parca 'oto'/yok = eski çıktı", () => {
+  const f = film("kurumsal", 112, "duyuru", 15), sr = 8000;
+  const eski = S.sentezKanallar(f, { ornekHizi: sr });
+  assert.deepEqual(S.sentezKanallar(f, { ornekHizi: sr, parca: "oto" })[0], eski[0]);
+  assert.deepEqual(S.sentezKanallar(f, { ornekHizi: sr, parca: null })[0], eski[0]);
+  const imza = new Set();
+  for (const p of S.PARCALAR) {
+    const a = S.sentezKanallar(f, { ornekHizi: sr, parca: p.id });
+    const b = S.sentezKanallar(f, { ornekHizi: sr, parca: p.id });
+    assert.deepEqual(a[0], b[0], p.id);
+    const m = S.olcum(a);
+    assert.ok(m.tepeDb <= -1 + 1e-6, `${p.id} tepe ${m.tepeDb}`);
+    assert.ok(m.rmsDb > -40, `${p.id} sessiz`);
+    imza.add(Array.from(a[0].subarray(sr, sr + 64), v => v.toFixed(4)).join(","));
+  }
+  assert.equal(imza.size, 8);
+});
+
+test("F8 ornek: ~9 sn, önbellekli (aynı nesne), parça ve oto farklı", () => {
+  const a = S.ornek("lofi", { ornekHizi: 8000 });
+  assert.equal(S.ornek("lofi", { ornekHizi: 8000 }), a);
+  assert.ok(Math.abs(a[0].length / 8000 - 9) < 1.5);
+  const o = S.ornek("oto", { ornekHizi: 8000, tarz: "kurumsal" });
+  assert.notEqual(o, a);
+  assert.ok(S.olcum(a).tepeDb <= 0);
+});
+
+test("F8 sikistir/hizUyar: WSOLA uzunluğu ≈ L/oran, oran ≤ 1 aynen döner; hız en çok 1,15", () => {
+  const sr = 8000, L = sr * 2, x = new Float32Array(L);
+  for (let i = 0; i < L; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * 220 * i / sr);
+  assert.equal(S.sikistir(x, sr, 1), x);
+  assert.equal(S.sikistir(x, sr, 0.8), x);
+  const y = S.sikistir(x, sr, 1.15);
+  assert.equal(y.length, Math.floor(L / 1.15));
+  assert.ok(Math.abs(S.olcum([y]).rmsDb - S.olcum([x]).rmsDb) < 1.5);
+  assert.equal(S.hizUyar(3, 5), 1);
+  assert.equal(S.hizUyar(10, 2), 1.15);
+  const r = S.hizUyar(4.3, 4.2);
+  assert.ok(r > 1 && r <= 1.15);
+});
+
+test("F8 alcaltmaZarfi: konuşmada ≈ −10 dB, önden iner, sonra 1'e döner", () => {
+  const sr = 8000, m = new Uint8Array(sr * 4);
+  m.fill(1, sr, sr * 2);
+  const z = S.alcaltmaZarfi(m, sr, -10);
+  assert.ok(Math.abs(20 * Math.log10(z[Math.round(sr * 1.5)]) + 10) < 0.2);
+  assert.ok(z[Math.round(sr * 0.98)] < 0.9, "önden inmeli");
+  assert.ok(z[0] > 0.999);
+  assert.ok(z[sr * 4 - 1] > 0.99);
+});
+
+test("F8 seslendirmeYerlestir: film sonunda kesilen son klip söner (tık yok); sığan klip kendi sonunda kalır", () => {
+  const sr = 8000, n = sr * 3, k = new Float32Array(sr * 2).fill(0.3);
+  const r = S.seslendirmeYerlestir([{ bas: 2, K: [k] }], { ornekHizi: sr, kanal: 1, n });
+  assert.ok(Math.abs(r.ses[0][n - 1]) < 0.01, "son örnek ~0 olmalı: " + r.ses[0][n - 1]);
+  assert.ok(Math.abs(r.ses[0][n - Math.round(sr * 0.02)]) < Math.abs(r.ses[0][sr * 2 + 10]), "son 40 ms rampa");
+  assert.ok(Math.abs(r.ses[0][sr * 2 + 10]) > 0);
+  const k2 = new Float32Array(sr / 2).fill(0.3);
+  const r2 = S.seslendirmeYerlestir([{ bas: 0.5, K: [k2] }], { ornekHizi: sr, kanal: 1, n });
+  assert.ok(Math.abs(r2.ses[0][sr - 1]) > 0.1, "sığan klibin sonu kısılmaz");
+});
+
+test("F8 parça cızırtısı 4 sn'lik dilimler (dilimli sentez bütçesi); toplam süre filmi kaplar", () => {
+  const f = film("kinetik", 80, "duyuru", 30);
+  const p = S.parcaPlani(f, "lofi", {});
+  const cz = p.olaylar.filter(o => o.tur === "p_cizirti");
+  assert.ok(cz.length >= 2);
+  assert.ok(cz.every(o => o.sn <= 4 && o.sn > 0));
+  assert.ok(Math.abs(cz.reduce((t, o) => t + o.sn, 0) - p.sure) < 1e-6);
+});
+
+test("F8 seslendirmeYerlestir: klip sahne başına, zarf alçalır, sığmayan hızlanır; hazirla 'yok' → null", async () => {
+  const sr = 8000, n = sr * 6, k = new Float32Array(sr * 2);
+  for (let i = 0; i < k.length; i++) k[i] = 0.3 * Math.sin(2 * Math.PI * 300 * i / sr);
+  const r = S.seslendirmeYerlestir([{ bas: 1, K: [k] }, { bas: 3.5, bit: 5.2, K: [k] }], { ornekHizi: sr, kanal: 2, n });
+  assert.equal(r.ses.length, 2);
+  assert.equal(r.ses[0][Math.round(sr * 0.9)], 0);
+  assert.ok(Math.abs(r.ses[0][sr + 100]) > 0);
+  assert.ok(r.zarf[Math.round(sr * 1.5)] < 0.4);
+  assert.equal(r.sure.length, 2);
+  assert.equal(r.sure[0].oran, 1);
+  assert.equal(r.sure[1].oran, 1.15);
+  assert.equal(await S.hazirla(film(), { kaynak: "yok", seslendirme: [{ bas: 0, K: [k] }] }), null);
+});

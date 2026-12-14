@@ -14,7 +14,10 @@
    Satır içi stil ve innerHTML yok; dış adresler TikTok koşul sayfaları ve hızlı paylaş yükleme sayfaları.
    14.12 (AI Video F7, GENEL kip): köprü (studyo-kurgu.js) yoksa kart kendi kendine yeter: window.SmcYayin.ac({blob, mime, sureSn,
    caption, kapak, baslik, kaynak:'aivideo', aiEtiketi, kullaniciMuzik, kok, onSonuc}) hazır videoyla kartı kurar. Video ve Görsel
-   sayfaları köprüyle eskisi gibi çalışır (SmcYayin tanımlanmaz). kaynak yalnız 'aivideo' ise POST /publish/jobs gövdesine girer. */
+   sayfaları köprüyle eskisi gibi çalışır (SmcYayin tanımlanmaz). kaynak yalnız 'aivideo' ise POST /publish/jobs gövdesine girer.
+   14.12 (AI Video F8, GENEL kip planla): "Planla" gün/saati Türkiye saatiyle (Europe/Istanbul) okunur (sunucu parseRunAt ile aynı
+   yöntem); en erken 10 dakika sonrası, en geç 6 gün (yüklenen video 7 gün saklanır). Geçmiş, olmayan (saat geçişi) ve 6 günden uzak
+   saat için ayrı hata metni. Köprü kipi (Video/Görsel) eskisi gibi cihaz saatiyle, 5 dakika sınırıyla çalışır. */
 (function(){'use strict';
 var S0=window.Studyo,kc=S0&&S0.kurguKopru,GENEL=!(kc&&kc.kok);
 /* yerel köprü (GENEL): studyo-kurgu.js yardımcılarının aynısı; st/M SmcYayin.ac içinde hazır videoyla doldurulur */
@@ -169,6 +172,15 @@ var HATA={
     :T('Bugünkü 20 video yükleme hakkın doldu. Yarın yeniden dene ya da videoyu indirip kuyrukta bağlantıyla ekle.','You have used today’s 20 video uploads. Try again tomorrow, or download the video and add it by link in the queue.'),
   empty:GORSEL?T('Görsel boş üretildi. Yeniden dene.','The image came out empty. Try again.'):T('Video boş üretildi. Yeniden dene.','The video came out empty. Try again.')
 };
+/* GENEL kip planla: istemci denetimi metinleri (sunucunun 400 run_at cevabı HATA.run_at / run_at_media ile yazılır) */
+function planHata(kod,taslak){
+  if(kod==='uzak')return taslak?T('En geç 180 gün sonrasını seçebilirsin. Daha yakın bir gün seç.','You can pick at most 180 days ahead. Pick a nearer day.')
+    :T('En geç '+MEDYA_GUN+' gün sonrasını seçebilirsin (yüklenen video 7 gün saklanır). Daha yakın bir gün seç.','You can pick at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days). Pick a nearer day.');
+  return {gecmis:T('Seçtiğin gün ve saat geçmişte kaldı. İleri bir zaman seç.','The day and time you picked is in the past. Pick a later time.'),
+    erken:T('En erken 10 dakika sonrasını seçebilirsin.','You can pick 10 minutes from now at the earliest.'),
+    yok:T('Bu saat Türkiye saatinde yok (saat geçişi). Başka bir saat seç.','This time does not exist in Türkiye time (clock change). Pick another time.')}[kod]
+    ||T('Geçerli bir gün ve saat seç.','Pick a valid day and time.');
+}
 function hataMetni(kod,durum){
   var t=HATA[kod]||T('Bir sorun oldu. Biraz sonra yeniden dene.','Something went wrong. Try again in a moment.'),H=window.ckHata;
   if(H&&H.metinKod&&!HATA[kod]&&durum===429)return H.metinKod(429,t);
@@ -194,7 +206,43 @@ function yerelOku(v){
   var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(v||''));if(!m)return NaN;
   return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]).getTime();
 }
-function tarihYaz(ms){try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',{dateStyle:'medium',timeStyle:'short'})}catch(_t){return new Date(ms).toISOString()}}
+function tarihYaz(ms){var op={dateStyle:'medium',timeStyle:'short'};if(GENEL)op.timeZone=TZ_IST;try{return new Date(ms).toLocaleString(EN?'en-GB':'tr-TR',op)}catch(_t){return new Date(ms).toISOString()}}
+/* GENEL kip (AI Video) planlama: gün/saat Türkiye saatiyle (Europe/Istanbul) okunur ve yazılır; sunucu parseRunAt ile aynı yöntem
+   (yerel = UTC + fark; fark saat geçişine göre değişir, tutmayan duvar saati "yok"). Saf; SmcYayin._plan ile testlere açık. */
+var TZ_IST='Europe/Istanbul',ERKEN_GENEL=10*60000,tzF={};
+function duvar(ms,tz){
+  var f=tzF[tz];
+  if(!f){try{f=tzF[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(_z){return NaN}}
+  var o={};f.formatToParts(new Date(ms)).forEach(function(x){o[x.type]=x.value});
+  return Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute);
+}
+/* "YYYY-MM-DDTHH:MM" → {ms} ya da {kod:'bicim'|'yok'} */
+function istOku(v,tz){
+  var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d{1,3})?)?$/.exec(String(v||''));if(!m)return {kod:'bicim'};
+  var y=+m[1],mo=+m[2],g=+m[3],h=+m[4],mi=+m[5],hedef=Date.UTC(y,mo-1,g,h,mi),t0=new Date(hedef);
+  if(t0.getUTCFullYear()!==y||t0.getUTCMonth()!==mo-1||t0.getUTCDate()!==g||h>23||mi>59)return {kod:'bicim'};
+  tz=tz||TZ_IST;
+  /* Intl saat dilimi yoksa (çok eski tarayıcı) cihaz saati */
+  if(!isFinite(duvar(hedef,tz))){var ym=yerelOku(v);return isFinite(ym)?{ms:ym}:{kod:'bicim'}}
+  var t=hedef;for(var i=0;i<3;i++)t=hedef-(duvar(t,tz)-t);
+  if(duvar(t,tz)!==hedef)return {kod:'yok'};
+  return {ms:t};
+}
+/* ms → "YYYY-MM-DDTHH:MM" (Türkiye saati; datetime-local değeri, min ve max) */
+function istDeger(ms,tz){
+  var w=duvar(ms,tz||TZ_IST);if(!isFinite(w))return yerelDeger(ms);var t=new Date(w);
+  return t.getUTCFullYear()+'-'+p2(t.getUTCMonth()+1)+'-'+p2(t.getUTCDate())+'T'+p2(t.getUTCHours())+':'+p2(t.getUTCMinutes());
+}
+/* {ok:true, ms, runAt (ISO, Z)} ya da {ok:false, kod: bicim|yok|gecmis|erken|uzak}. Girdi saniyesiz: erken/uzak için 1 dk pay
+   (ti.min/max da dakikaya yuvarlanır). o: {simdi, erken (ms), uzak (ms), tz} */
+function planDenetle(v,o){
+  o=o||{};var simdi=o.simdi!=null?Number(o.simdi):Date.now(),erken=o.erken!=null?o.erken:ERKEN_GENEL,uz=o.uzak!=null?o.uzak:UZAK_MEDYA;
+  var r=istOku(v,o.tz);if(r.kod)return {ok:false,kod:r.kod};
+  if(r.ms<simdi)return {ok:false,kod:'gecmis'};
+  if(r.ms<simdi+erken-60000)return {ok:false,kod:'erken'};
+  if(r.ms>simdi+uz-60000)return {ok:false,kod:'uzak'};
+  return {ok:true,ms:r.ms,runAt:new Date(r.ms).toISOString()};
+}
 
 /* ---- kanal listesi (sayfa başına bir kez; "Tekrar dene" yeniler) ---- */
 var listeP=null;
@@ -434,6 +482,12 @@ function kartKur(pn){
   /* planlama sınırı: video yüklenecekse 6 gün (sunucuda 7 gün saklanır), taslak yolunda 180 gün */
   function uzak(){return taslakMi()?UZAK:UZAK_MEDYA}
   function sinirYaz(){
+    if(GENEL){
+      tip.textContent=taslakMi()?T('Saat Türkiye saatiyle (İstanbul). En erken 10 dakika sonrası, en geç 180 gün içinde.','Time is in Türkiye time (Istanbul). At least 10 minutes from now, at most 180 days ahead.')
+        :T('Saat Türkiye saatiyle (İstanbul). En erken 10 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen video 7 gün saklanır).','Time is in Türkiye time (Istanbul). At least 10 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days).');
+      if(zPlan.checked){ti.min=istDeger(Date.now()+ERKEN_GENEL);ti.max=istDeger(Date.now()+uzak()-60000)}
+      return;
+    }
     tip.textContent=taslakMi()?T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç 180 gün içinde.','Time is in this device’s time zone. At least 5 minutes from now, at most 180 days ahead.')
       :GORSEL?T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen görseller 7 gün saklanır).','Time is in this device’s time zone. At least 5 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded images are kept for 7 days).')
       :T('Saat bu cihazın saat diliminde. En erken 5 dakika sonrası, en geç '+MEDYA_GUN+' gün içinde (yüklenen video 7 gün saklanır).','Time is in this device’s time zone. At least 5 minutes from now, at most '+MEDYA_GUN+' days ahead (uploaded videos are kept for 7 days).');
@@ -463,7 +517,7 @@ function kartKur(pn){
     if(eh.some(function(p){return p.p==='youtube'}))ip+=' '+T('YouTube Shorts için video en çok 3 dakika, dikey ya da kare olmalı.','For YouTube Shorts the video must be at most 3 minutes, vertical or square.');
     elleP.textContent=ip;
     tk.hidden=!zPlan.checked;hemenP.hidden=zPlan.checked;
-    sinirYaz();if(zPlan.checked&&!ti.value)ti.value=yerelDeger(Date.now()+60*60000);
+    sinirYaz();if(zPlan.checked&&!ti.value)ti.value=GENEL?istDeger(Date.now()+60*60000):yerelDeger(Date.now()+60*60000);
     etiketYaz();
   }
   [zHemen,zPlan].forEach(function(x){x.addEventListener('change',durumYaz)});
@@ -518,6 +572,24 @@ function kartKur(pn){
     }
     ui.ilk=PL.map(function(p){return ui.kanal[p.k]}).filter(function(i){return i&&!i.disabled})[0]||null;
     durumYaz();
+    if(bekleyen){var by=bekleyen;bekleyen=null;yolSec(by)}
+  }
+  /* GENEL kip (AI Video F8) "Paylaş veya planla" yolları: hemen | plan | hizli. Kanal listesi gelmeden çağrılırsa liste gelince uygulanır.
+     Planla otomatik kanal ister; açık kanal yoksa bağlantı (ya da Pro) yolu gösterilir. Köprü kipinde çağrılmaz. */
+  var bekleyen=null;
+  function yolSec(ad){
+    if(!form||form.hidden){bekleyen=ad;return}
+    hataYaz('');
+    var oto=dogru(PL).filter(function(p){var i=ui.kanal[p.k];return i&&!i.disabled});
+    if(ad==='hizli'){var e=PL.filter(function(p){return p.elle&&ui.kanal[p.k]&&!ui.kanal[p.k].disabled})[0];if(e)ui.kanal[e.k].focus();return}
+    if(!oto.length){
+      var pr=!!(liste&&liste.plan_required);
+      ciktiYaz([pr?hataMetni('plan_required'):T('Otomatik paylaşım ve planlama için açık kanal yok; önce hesabını bağla ya da hızlı paylaşı kullan.','There is no open channel for auto-posting and scheduling; connect your account first or use quick share.'),' ',yolBag(pr?'plan_required':'not_connected')],'uyari');
+      cikti.focus();return;
+    }
+    if(!dogru(secili()).length)ui.kanal[oto[0].k].checked=true;
+    (ad==='plan'?zPlan:zHemen).checked=true;durumYaz();
+    if(ad==='plan')ti.focus();else (ui.kanal[dogru(secili())[0].k]||zHemen).focus();
   }
   function pasifYap(x){c.pasif(gb,x);if(pb)c.pasif(pb,x)}
   function listeYaz(yeni){
@@ -615,7 +687,7 @@ function kartKur(pn){
     if(o.taslak){
       if(iyi.length){parca.push(YEDEK+' ('+adlar(iyi)+') ');parca.push(kuyrukBag())}
       else parca.push(GORSEL?T('Görseller indirildi; taslak eklenemedi.','The images were downloaded; the draft could not be added.'):T('Video indirildi; taslak eklenemedi.','The video was downloaded; the draft could not be added.'));
-    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
+    }else if(iyi.length){parca.push(T('Planlandı: ','Scheduled: ')+tarihYaz(o.ms)+(GENEL?T(' (Türkiye saati)',' (Türkiye time)'):'')+' ('+adlar(iyi)+') · ');parca.push(kuyrukBag())}
     if(kotu.length){
       var ul=el('ul','kr-yy-liste');
       kotu.forEach(function(x){
@@ -649,7 +721,8 @@ function kartKur(pn){
     if(asan){var aiDahil=aiK&&aiK.k.checked?T(' (“AI ile üretildi” etiketi dahil)',' (including the “Made with AI” label)'):'';
       hataYaz(T('Açıklama '+asan.ad+' için en çok '+asan.lim+' karakter olabilir'+aiDahil+'.','The caption can be at most '+asan.lim+' characters for '+asan.ad+aiDahil+'.'),ta);return}
     var ms=Date.now()+GECIKME,planli=zPlan.checked&&dg.length>0;
-    if(planli){ms=yerelOku(ti.value);
+    if(planli&&GENEL){var pd=planDenetle(ti.value,{uzak:uzak()});if(!pd.ok){hataYaz(planHata(pd.kod,taslak),ti);return}ms=pd.ms}
+    else if(planli){ms=yerelOku(ti.value);
       /* en erken 5 dk (ipucu); dakika yuvarlaması için 1 dk pay: ti.min de saniyesiz yazılır */
       if(!(ms>=Date.now()+ERKEN-60000&&ms<=Date.now()+uzak()-60000)){hataYaz(hataMetni(taslak?'run_at':'run_at_media'),ti);return}}
     if(GORSEL){gonderGorsel(st0,R0,M,KE,s,dg,metin,taslak,planli,ms);return}
@@ -880,6 +953,7 @@ function kartKur(pn){
   }
 
   listeYaz(false);
+  return {yol:yolSec};
 }
 
 if(!GENEL){
@@ -900,11 +974,12 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.MUZIK=!!o.kullaniciMuzik;
       c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
       var eski=host.querySelectorAll('.kr-yayin');for(var i=0;i<eski.length;i++)eski[i].remove();
-      kartKur(host);
+      var ky=kartKur(host);
       var kk=host.querySelector('.kr-yayin');
-      return {kok:kk,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}}};
+      return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}}};
     },
-    _aiEkle:aiEkle,_slug:slugYap
+    _aiEkle:aiEkle,_slug:slugYap,
+    _plan:{oku:istOku,deger:istDeger,denetle:planDenetle,hata:planHata,ERKEN:ERKEN_GENEL,UZAK:UZAK_MEDYA}
   };
 }
 })();

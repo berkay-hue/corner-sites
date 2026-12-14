@@ -101,10 +101,47 @@
 .av-disa-uyari:empty{display:none}
 .av-disa-ilerleme{padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--sunken)}
 .av-disa-video{display:block;justify-self:start;max-width:100%;max-height:60vh;border-radius:var(--r-m);background:var(--sunken)}
+/* F8: telifsiz parça seçici (Dışa aktar › Müzik) + Seslendirme kartı; görünürlük yalnız hidden ile */
+.av-parcalar{display:grid;gap:var(--s2);min-width:0;margin:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m)}
+.av-parcalar[hidden]{display:none}
+.av-parcalar legend{padding:0 var(--s1);color:var(--ink);font:var(--t-13);font-weight:var(--w-600)}
+.av-parca{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-width:0}
+.av-parca-etiket{display:flex;align-items:center;gap:var(--s2);flex:1 1 auto;min-width:0;min-height:var(--dokunma);cursor:pointer}
+.av-parca-etiket input{flex:none;accent-color:var(--focus)}
+.av-parca-metin{display:grid;min-width:0}
+.av-parca-ad{color:var(--ink);font:var(--t-13);font-weight:var(--w-600)}
+.av-parca-ruh{color:var(--ink3);font:var(--t-12);overflow-wrap:anywhere}
+.av-parca-dinle,.av-sv-dinle{flex:none}
+.av-parca-dinle[aria-pressed="true"],.av-sv-dinle[aria-pressed="true"],.av-kontrol .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--focus)}
+.av-sv{justify-items:stretch}
+.av-sv .ipucu,.av-sv .not{margin:0}
+.av-sv .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.av-sv .btn[aria-busy="true"]{cursor:progress}
+.av-sv-ac{display:flex;align-items:center;gap:var(--s2);min-height:var(--dokunma);cursor:pointer}
+.av-sv-kutu{flex:none;accent-color:var(--focus)}
+.av-sv-yakinda{color:var(--ink2)}
+.av-sv-yakinda[hidden],.av-sv-govde[hidden],.av-sv-onay[hidden],.av-sv-panel[hidden]{display:none}
+.av-sv-govde{display:grid;gap:var(--s3);min-width:0}
+.av-sv-ses{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2)}
+.av-sv-ses .alan-k{flex:1 1 12rem;min-width:0}
+.av-sv-liste{display:grid;gap:var(--s3);margin:0;padding:0;list-style:none}
+.av-sv-sahne{display:grid;gap:var(--s1);min-width:0;padding:var(--s2b);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface)}
+.av-sv-ust{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s2)}
+.av-sv-ust label{color:var(--ink);font:var(--t-13);font-weight:var(--w-600)}
+.av-sv-sayac{color:var(--ink3);font:var(--t-12);font-variant-numeric:tabular-nums}
+.av-sv-metin{width:100%;min-width:0;resize:vertical}
+.av-sv-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
+.av-sv-sdurum{flex:1 1 10rem;min-width:0;color:var(--ink2);font:var(--t-12)}
+.av-sv-sdurum:empty{display:none}
+.av-sv-maliyet{margin:0;color:var(--ink2);font:var(--t-12);font-variant-numeric:tabular-nums}
+.av-sv-onay{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--edge);border-radius:var(--r-m);background:var(--sunken)}
+.av-sv-durum:empty,.av-sv-hata:empty{display:none}
+.av-sv-panel{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--yuzey-2)}
+@media (prefers-reduced-motion:reduce){.av-sv .btn{transition:none}}
 
 @media (min-width:1024px){
   .av-duzen{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
-  .av-sol{position:sticky;top:calc(var(--st-ust) + var(--s4));max-height:calc(100vh - var(--st-ust) - var(--s6));overflow:auto}
+  /* F8: sol sütun ayrı kaydırılmaz (müzik/seslendirme gözden kaçıyordu); sayfa ile birlikte akar. */
   .av-tuval{max-height:60vh}
 }
 @media (max-width:640px){.av-kart{padding:var(--s4)}.av-sahne{padding:var(--s2b)}}
@@ -173,3 +210,9 @@
   .av-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-kanal{grid-column:1}
   .av-yy-kart>.kr-yayin .kr-yy-form>.kr-yy-zaman{grid-column:2}
 }
+/* F8 sayfa altı "Paylaş veya planla" (#av-paylas): iskelet HTML'de, içerik aivideo.js (PY); yayın kartı yalnız burada */
+.av-paylas{margin-top:var(--s5);justify-items:stretch}
+.av-paylas[hidden],.av-paylas-durum:empty{display:none}
+.av-paylas-durum{display:grid;justify-items:start;gap:var(--s2b);min-width:0}
+.av-paylas-durum>p{margin:0}
+.av-py-yollar .btn.av-py-yol,.av-paylas .btn.av-py-git{min-height:var(--dokunma)}

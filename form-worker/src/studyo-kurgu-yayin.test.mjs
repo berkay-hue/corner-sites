@@ -103,3 +103,78 @@ test("aivideo.js: yayın kartı açıklama/kapak dışa aktarma anındaki film a
   assert.doesNotMatch(yk, /P\.film|P\.oran|kal\.value|kp\.value|yak\.i\.checked|P\.logoBmp/);
   assert.match(yk, /var f=anl\.film/);
 });
+
+/* F8: GENEL kip "Planla" — Türkiye saati (Europe/Istanbul), en erken 10 dk, en geç 6 gün (yüklenen video); köprü değişmez */
+function planAl(lang = "tr") {
+  const window = { document: belge(lang) };
+  calistir(window);
+  return window.SmcYayin._plan;
+}
+
+test("GENEL planla: saat dilimsiz değer Türkiye saati okunur, run_at UTC ISO (Z) olur", () => {
+  const P = planAl();
+  assert.equal(P.ERKEN, 10 * 60000);
+  assert.equal(P.UZAK, 6 * 86400000);
+  assert.equal(new Date(P.oku("2027-01-10T12:00").ms).toISOString(), "2027-01-10T09:00:00.000Z");
+  assert.equal(new Date(P.oku("2027-07-10T00:30").ms).toISOString(), "2027-07-09T21:30:00.000Z");
+  assert.equal(P.deger(Date.UTC(2027, 0, 10, 9, 0)), "2027-01-10T12:00");
+  const simdi = Date.UTC(2027, 0, 10, 6, 0); // 09:00 Türkiye
+  const r = P.denetle("2027-01-10T12:00", { simdi });
+  assert.equal(r.ok, true);
+  assert.equal(r.runAt, "2027-01-10T09:00:00.000Z");
+  assert.match(r.runAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+});
+
+test("GENEL planla: geçmiş, 10 dk'dan erken, 6 günden uzak, takvimde olmayan gün ve saat geçişinde olmayan saat ayrı kodlar", () => {
+  const P = planAl();
+  const simdi = Date.UTC(2027, 0, 10, 6, 0); // 2027-01-10 09:00 Türkiye
+  assert.equal(P.denetle("2027-01-10T08:59", { simdi }).kod, "gecmis");
+  assert.equal(P.denetle("2027-01-10T09:05", { simdi }).kod, "erken");
+  assert.equal(P.denetle("2027-01-10T09:10", { simdi }).ok, true, "tam 10 dk sonrası kabul");
+  assert.equal(P.denetle("2027-01-16T08:59", { simdi }).ok, true, "6 gün içi kabul");
+  assert.equal(P.denetle("2027-01-16T09:30", { simdi }).kod, "uzak");
+  assert.equal(P.denetle("2027-01-20T09:30", { simdi, uzak: 180 * 86400000 }).ok, true, "taslakta 180 gün");
+  assert.equal(P.denetle("2027-02-30T10:00", { simdi }).kod, "bicim");
+  assert.equal(P.denetle("", { simdi }).kod, "bicim");
+  assert.equal(P.denetle("10.01.2027 12:00", { simdi }).kod, "bicim");
+  // Türkiye'de yaz saati yok; saat geçişi denetimi aynı kodla başka dilimde sınanır (sunucu parseRunAt ile aynı döngü)
+  assert.equal(P.oku("2027-03-28T02:30", "Europe/Berlin").kod, "yok");
+  assert.equal(P.oku("2027-03-28T03:30", "Europe/Berlin").ms, Date.UTC(2027, 2, 28, 1, 30));
+  for (const k of ["gecmis", "erken", "uzak", "yok", "bicim"]) {
+    assert.ok(P.hata(k, false).length > 10, k);
+  }
+  assert.match(P.hata("erken", false), /10 dakika/);
+  assert.match(P.hata("uzak", false), /6 gün/);
+  assert.match(P.hata("uzak", true), /180 gün/);
+  assert.match(P.hata("yok", false), /saat geçişi/);
+  const PE = planAl("en");
+  assert.match(PE.hata("erken", false), /10 minutes/);
+  assert.match(PE.hata("uzak", false), /6 days/);
+});
+
+test("GENEL planla: gönderim yolu — çift gönderim kilidi, kaynak/AI etiketi sözleşmesi, sunucu 400 run_at metni, kuyruk bağlantısı", () => {
+  // planlı + GENEL → planDenetle; köprü (Video/Görsel) eski yerelOku + 5 dk/MEDYA_GUN denetimini korur
+  assert.match(KAYNAK, /if\(planli&&GENEL\)\{var pd=planDenetle\(ti\.value,\{uzak:uzak\(\)\}\);if\(!pd\.ok\)\{hataYaz\(planHata\(pd\.kod,taslak\),ti\);return\}ms=pd\.ms\}/);
+  assert.match(KAYNAK, /else if\(planli\)\{ms=yerelOku\(ti\.value\);/);
+  assert.match(KAYNAK, /if\(!\(ms>=Date\.now\(\)\+ERKEN-60000&&ms<=Date\.now\(\)\+uzak\(\)-60000\)\)\{hataYaz\(hataMetni\(taslak\?'run_at':'run_at_media'\),ti\);return\}\}/);
+  // kilit: is bayrağı denetimden önce, kayıt/yükleme başlamadan set edilir
+  const g = KAYNAK.slice(KAYNAK.indexOf("function gonder(){"), KAYNAK.indexOf("function planla(){"));
+  assert.ok(g.indexOf("if(is||!st0||!R0||!M)return;") >= 0);
+  assert.ok(g.indexOf("planDenetle(") < g.indexOf("is=true;pasifYap(true)"), "denetim kilitten önce, ağdan önce");
+  assert.ok(g.indexOf("is=true;pasifYap(true)") < g.indexOf("medyaYukle("), "kilit yüklemeden önce");
+  assert.match(g, /runAt:new Date\(ms\)\.toISOString\(\)/);
+  // iş gövdesi: run_at + kaynak yalnız 'aivideo'; sunucunun max_days'li 400'ü 6 gün metnine çevrilir
+  assert.match(KAYNAK, /if\(o\.runAt\)govde\.run_at=o\.runAt;/);
+  assert.match(KAYNAK, /if\(kod==='run_at'&&y\.data&&y\.data\.max_days\)kod='run_at_media';/);
+  assert.match(KAYNAK, /\/publish\/jobs\/'\+id\+'\/approve',\{run_at:o\.runAt\}/);
+  assert.match(KAYNAK, /run_at_media:GORSEL\?/);
+  // GENEL: ipucu/değer/sonuç Türkiye saatiyle
+  assert.match(KAYNAK, /if\(GENEL\)op\.timeZone=TZ_IST/);
+  assert.match(KAYNAK, /GENEL\?istDeger\(Date\.now\(\)\+60\*60000\):yerelDeger\(/);
+  // sayfa altı üç yol: SmcYayin.ac yol(hemen|plan|hizli) döndürür
+  assert.match(KAYNAK, /return \{kok:kk,yol:ky\.yol,/);
+  assert.match(KAYNAK, /function yolSec\(ad\)\{/);
+  // kuyruk bağlantısı (TR/EN)
+  assert.ok(KAYNAK.includes("/yayin-kuyrugu") && KAYNAK.includes("/en/publish-queue"));
+});
+

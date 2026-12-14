@@ -495,39 +495,326 @@
     }
   }
 
-  /* sentezHam(film, {ornekHizi=48000, kanal=2, sure}) → { muzik: Float32Array[], efekt: Float32Array[], ornekHizi, n, plan }
-     Saf (Node'da çalışır). Müzik RMS'i −20 dBFS'e getirilir (efektler ona göre ~8 dB alçakta); söndürme/normalize yok. */
-  function sentezHam(film, opt) {
-    opt = opt || {};
-    const sr = opt.ornekHizi || ORNEK_HIZI, kanal = opt.kanal === 1 ? 1 : 2;
-    const plan = olayPlani(film, opt);
-    const n = Math.max(1, Math.round(plan.sure * sr));
-    const yeni = () => Array.from({ length: kanal }, () => new Float32Array(n));
-    const M = yeni(), E = yeni();
-    const rnd = mulberry32(ozet('ses|' + plan.ton + '|' + plan.tarz + '|' + n));
-    const ornek = t => Math.round(t * sr), vs = plan.vurusSn;
-    for (const o of plan.olaylar) {
-      const i = ornek(o.t);
-      switch (o.tur) {
-        case 'kick': kick(M, i, sr, o.kazanc); break;
-        case 'snare': snare(M, i, sr, o.kazanc, rnd); break;
-        case 'hat': hat(M, i, sr, o.kazanc, rnd, false, 0.25); break;
-        case 'crash': hat(M, i, sr, o.kazanc, rnd, true, 0); break;
-        case 'kabar': kabar(M, i, sr, Math.round(o.sure * vs * sr), o.kazanc, rnd); break;
-        case 'bas': bas(M, i, sr, Math.round(o.sure * vs * sr), hz(o.nota - 12), o.kazanc); break;
-        case 'arp': arp(M, i, sr, Math.round(o.sure * vs * sr), hz(o.nota), o.kazanc, o.pan); break;
-        case 'pad': pad(M, i, sr, Math.round(o.sure * vs * sr), o.notalar, o.kazanc); break;
-        case 'whoosh': whoosh(E, i, sr, Math.max(1, Math.round(o.sure * sr)), o.perde, o.kazanc, rnd); break;
-        case 'hit': hit(E, i, sr, o.kazanc, rnd); break;
-        default: break;
+  /* ---------- F8 kitaplık çalgıları (saf) ---------- */
+  /* davul: perdesi f0+f1'den f0'a inen sinüs gövde (sert / yumuşak / tok davul aynı çekirdek) */
+  function davul(K, at, sr, g, f0, f1, dk, sn) {
+    const n = K[0].length, pg = panK(K, 0);
+    let ph = 0;
+    for (let k = 0; k < sn * sr && at + k < n; k++) {
+      const t = k / sr;
+      ph += 2 * Math.PI * (f0 + f1 * Math.exp(-t * 30)) / sr;
+      yaz(K, pg, at + k, Math.sin(ph) * Math.exp(-t * dk) * Math.min(1, t / 0.001) * g);
+    }
+  }
+  /* el çırpma: üç kısa gürültü patlaması + kuyruk (yüksek geçiren fark süzgeci) */
+  function alkis(K, at, sr, g, rnd) {
+    const n = K[0].length, pg = panK(K, 0.1);
+    let once = 0;
+    for (let k = 0; k < 0.25 * sr && at + k < n; k++) {
+      const t = k / sr, x = rnd() * 2 - 1, y = x - once;
+      once = x;
+      const tp = t < 0.022 ? Math.exp(-((t % 0.011) * 260)) : Math.exp(-(t - 0.022) * 20);
+      yaz(K, pg, at + k, y * tp * 0.6 * g);
+    }
+  }
+  function rim(K, at, sr, g) {
+    const n = K[0].length, pg = panK(K, -0.15);
+    for (let k = 0; k < 0.08 * sr && at + k < n; k++) {
+      const t = k / sr;
+      yaz(K, pg, at + k, (Math.sin(2 * Math.PI * 1700 * t) * Math.exp(-t * 90) * 0.6 + Math.sin(2 * Math.PI * 820 * t) * Math.exp(-t * 60) * 0.5) * g);
+    }
+  }
+  function marakas(K, at, sr, g, rnd, pan) {
+    const n = K[0].length, pg = panK(K, pan);
+    let once = 0;
+    for (let k = 0; k < 0.09 * sr && at + k < n; k++) {
+      const t = k / sr, x = rnd() * 2 - 1;
+      yaz(K, pg, at + k, (x - once) * Math.min(1, t / 0.012) * Math.exp(-t * 45) * g);
+      once = x;
+    }
+  }
+  /* telli (Karplus-Strong): tohumlu gürültüyle dolan gecikme hattı, ortalama süzgeçle söner */
+  function telli(K, at, sr, len, f, g, pan, rnd, sonum) {
+    const n = K[0].length, pg = panK(K, pan), L = Math.max(2, Math.round(sr / f)), d = new Float32Array(L);
+    let o = 0;
+    for (let i = 0; i < L; i++) { const x = rnd() * 2 - 1; o += 0.5 * (x - o); d[i] = o; }
+    let p = 0;
+    for (let k = 0; k < len && at + k < n; k++) {
+      const q = p + 1 === L ? 0 : p + 1, y = d[p];
+      d[p] = sonum * 0.5 * (d[p] + d[q]);
+      p = q;
+      yaz(K, pg, at + k, y * Math.min(1, (len - k) / (0.02 * sr)) * g);
+    }
+  }
+  /* FM: piyano (oran 1) ve çan (oran 3,5) — dizin zamanla söner, tını yumuşar */
+  function fm(K, at, sr, len, f, g, pan, oran, dizin, dk, idk) {
+    const n = K[0].length, pg = panK(K, pan), wc = 2 * Math.PI * f / sr, wm = wc * oran;
+    for (let k = 0; k < len && at + k < n; k++) {
+      const t = k / sr;
+      const v = Math.sin(wc * k + dizin * Math.exp(-t * idk) * Math.sin(wm * k)) * Math.exp(-t * dk);
+      yaz(K, pg, at + k, v * Math.min(1, t / 0.002, (len - k) / (0.03 * sr)) * g);
+    }
+  }
+  /* testere lead: iki ayrık testere + tek kutuplu alçak geçiren + gecikmeli vibrato */
+  function testere(K, at, sr, len, f, g, pan, kesim) {
+    const n = K[0].length, pg = panK(K, pan), a = 1 - Math.exp(-2 * Math.PI * kesim / sr);
+    let p1 = 0, p2 = 0.37, y = 0;
+    for (let k = 0; k < len && at + k < n; k++) {
+      const t = k / sr, vib = 1 + 0.004 * Math.sin(2 * Math.PI * 5.5 * t) * Math.min(1, t / 0.3);
+      p1 = (p1 + f * vib / sr) % 1; p2 = (p2 + f * 1.006 * vib / sr) % 1;
+      y += a * (2 * p1 + 2 * p2 - 2 - y);
+      yaz(K, pg, at + k, y * 0.5 * Math.min(1, t / 0.01, (len - k) / (0.04 * sr)) * (0.7 + 0.3 * Math.exp(-t * 3)) * g);
+    }
+  }
+  function alt(K, at, sr, len, f, g) {
+    const n = K[0].length, pg = panK(K, 0), w = 2 * Math.PI * f / sr;
+    for (let k = 0; k < len && at + k < n; k++) {
+      const t = k / sr;
+      yaz(K, pg, at + k, (Math.sin(w * k) + 0.15 * Math.sin(2 * w * k)) * Math.min(1, t / 0.006, (len - k) / (0.03 * sr)) * g);
+    }
+  }
+  /* yaylı pad: kanal başına ±7 sent ayrık testereler, yavaş açılan zarf, 1,6 kHz alçak geçiren */
+  function yayli(K, at, sr, len, notalar, g) {
+    const n = K[0].length, a = 1 - Math.exp(-2 * Math.PI * 1600 / sr);
+    for (let c = 0; c < K.length; c++) {
+      const sent = K.length === 1 ? 0 : (c ? 7 : -7), fs = notalar.map(m => hz(m + sent / 100) / sr), ph = notalar.map((_, j) => (j * 0.29 + c * 0.5) % 1), k0 = K[c];
+      let y = 0;
+      for (let k = 0; k < len && at + k < n; k++) {
+        let x = 0;
+        for (let j = 0; j < fs.length; j++) { ph[j] += fs[j]; if (ph[j] >= 1) ph[j] -= 1; x += 2 * ph[j] - 1; }
+        y += a * (x - y);
+        k0[at + k] += y * Math.min(1, k / (0.4 * sr), (len - k) / (0.3 * sr)) * g;
       }
     }
+  }
+  /* plak cızırtısı: seyrek tohumlu tıkırtılar + çok alçak hışırtı (yalnız lo-fi) */
+  function cizirti(K, at, sr, len, g, rnd) {
+    const n = K[0].length;
+    let tik = 0, h = 0;
+    for (let k = 0; k < len && at + k < n; k++) {
+      const r = rnd();
+      if (r < 6 / sr) tik = (rnd() * 2 - 1);
+      h += 0.05 * ((rnd() * 2 - 1) - h);
+      const v = (tik + h * 0.6) * g;
+      tik *= 0.82;
+      for (let c = 0; c < K.length; c++) K[c][at + k] += v;
+    }
+  }
+
+  /* ---------- F8 telifsiz müzik kitaplığı: 8 parça, hepsi bu motorda SMC tarafından bestelenir (indirme yok) ----------
+     Desen: 16 adımlık ölçü; 'x' tam, 'o' yarım kazanç, '.' boş. yurume: ölçü başına akor kökü (dizi derecesi).
+     Parça temposu, filmin bpm'inin ×½/×1/×2'si içinden aralığa en yakını: vuruşlar filmin ızgarasına kilitli kalır. */
+  const P = (o) => Object.freeze(o);
+  const PARCALAR = Object.freeze([
+    P({ id: 'lofi', ad: { tr: 'Lo-fi Kahve', en: 'Lo-fi Coffee' }, ruh: { tr: 'Rahat ve sıcak; anlatım, ürün tanıtımı', en: 'Relaxed and warm; storytelling, product intros' },
+      bpm: [70, 90], minor: false, yurume: [0, 5, 1, 4], yedili: true, swing: 0.2, cizirti: true,
+      kick: { tur: 'yumusak', d: 'x.....x...x.....' }, trampet: { tur: 'rim', d: '....x.......x...' }, hat: { tur: 'marakas', d: 'x.o.x.o.x.o.x.o.' },
+      bas: { tur: 'alt', d: 'x.........x.....' }, akor: { tur: 'piyano', d: 'x.......o.......' }, melodi: { tur: 'can', d: '......x.....x...' } }),
+    P({ id: 'kurumsal', ad: { tr: 'Kurumsal Yükseliş', en: 'Corporate Rise' }, ruh: { tr: 'İyimser ve temiz; şirket, hizmet, duyuru', en: 'Upbeat and clean; company, service, announcements' },
+      bpm: [108, 124], minor: false, yurume: [0, 4, 5, 3], yedili: false, swing: 0,
+      kick: { tur: 'sert', d: 'x...x...x...x...' }, trampet: { tur: 'alkis', d: '....x.......x...' }, hat: { tur: 'hat', d: '..x...x...x...x.' },
+      bas: { tur: 'testere', d: 'x.x.x.x.x.x.x.x.' }, akor: { tur: 'arp', d: 'x.x.x.x.x.x.x.x.' }, melodi: { tur: 'piyano', d: 'x.....x.....x...' } }),
+    P({ id: 'ambient', ad: { tr: 'Ambient Ufuk', en: 'Ambient Horizon' }, ruh: { tr: 'Sakin ve geniş; teknoloji, sağlık, düşündüren anlatım', en: 'Calm and wide; tech, wellness, reflective stories' },
+      bpm: [60, 80], minor: false, yurume: [0, 3, 5, 3], yedili: true, swing: 0,
+      kick: null, trampet: null, hat: { tur: 'marakas', d: '........x.......' },
+      bas: { tur: 'alt', d: 'x...............' }, akor: { tur: 'yayli', d: 'x...............' }, melodi: { tur: 'can', d: 'x.......x...x...' } }),
+    P({ id: 'synthwave', ad: { tr: 'Synthwave Gece', en: 'Synthwave Night' }, ruh: { tr: 'Retro ve parlak; oyun, teknoloji, gece kampanyası', en: 'Retro and bright; gaming, tech, night campaigns' },
+      bpm: [96, 112], minor: true, yurume: [0, 5, 2, 6], yedili: false, swing: 0,
+      kick: { tur: 'sert', d: 'x...x...x...x...' }, trampet: { tur: 'snare', d: '....x.......x...' }, hat: { tur: 'hat', d: 'xoxoxoxoxoxoxoxo' },
+      bas: { tur: 'testere', d: 'xoxoxoxoxoxoxoxo', oktav: true }, akor: { tur: 'yayli', d: 'x...............' }, melodi: { tur: 'lead', d: 'x..x..x...x.x...' } }),
+    P({ id: 'akustik', ad: { tr: 'Akustik Gün', en: 'Acoustic Day' }, ruh: { tr: 'Doğal ve samimi; yaşam tarzı, yeme içme, aile işletmesi', en: 'Natural and friendly; lifestyle, food, family business' },
+      bpm: [88, 108], minor: false, yurume: [0, 4, 5, 3], yedili: false, swing: 0.12,
+      kick: { tur: 'yumusak', d: 'x.......x.......' }, trampet: { tur: 'rim', d: '....x.......x...' }, hat: { tur: 'marakas', d: 'x.x.x.x.x.x.x.x.' },
+      bas: { tur: 'alt', d: 'x.......x.......' }, akor: { tur: 'strum', d: 'x..x..x.x..x..x.' }, melodi: { tur: 'telli', d: '..........x.x...' } }),
+    P({ id: 'sinematik', ad: { tr: 'Sinematik Doruk', en: 'Cinematic Peak' }, ruh: { tr: 'Güçlü ve dramatik; lansman, fragman, büyük haber', en: 'Powerful and dramatic; launches, trailers, big news' },
+      bpm: [80, 100], minor: true, yurume: [0, 5, 2, 6], yedili: false, swing: 0,
+      kick: { tur: 'tok', d: 'x.....x.x.......' }, trampet: null, hat: null,
+      bas: { tur: 'alt', d: 'x.......x.......' }, akor: { tur: 'yayli', d: 'x...............' }, melodi: { tur: 'piyano', d: 'xoxoxoxoxoxoxoxo' } }),
+    P({ id: 'minimal', ad: { tr: 'Minimal Teknoloji', en: 'Minimal Tech' }, ruh: { tr: 'Odaklı ve modern; SaaS, veri, uygulama tanıtımı', en: 'Focused and modern; SaaS, data, app demos' },
+      bpm: [116, 128], minor: true, yurume: [0, 0, 5, 6], yedili: false, swing: 0,
+      kick: { tur: 'sert', d: 'x...x...x...x...' }, trampet: { tur: 'rim', d: '..x..x....x..x..' }, hat: { tur: 'hat', d: '..x...x...x...x.' },
+      bas: { tur: 'telli', d: 'x..x..x.x..x..x.' }, akor: null, melodi: { tur: 'can', d: 'x.....x.....x...' } }),
+    P({ id: 'pop', ad: { tr: 'Enerjik Pop', en: 'Energetic Pop' }, ruh: { tr: 'Hızlı ve coşkulu; indirim, etkinlik, Reels kancası', en: 'Fast and lively; sales, events, Reels hooks' },
+      bpm: [118, 132], minor: false, yurume: [5, 3, 0, 4], yedili: false, swing: 0,
+      kick: { tur: 'sert', d: 'x...x...x...x...' }, trampet: { tur: 'alkis', d: '....x.......x...' }, hat: { tur: 'hat', d: 'x.x.x.x.x.x.x.xo' },
+      bas: { tur: 'testere', d: 'x..x..x.x..x..x.' }, akor: { tur: 'piyano', d: '..x...x...x...x.' }, melodi: { tur: 'lead', d: 'x.x...x.x.x.....' } }),
+  ]);
+  const PARCA = Object.freeze(Object.fromEntries(PARCALAR.map(p => [p.id, p])));
+  const parcaGecerli = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(PARCA, id);
+  /* bölüm dokusu (kitaplık): duruşta yalnız akor, çözülmede seyrek, kurulumda melodi yarım, dorukta tam + zil */
+  function parcaDoku(b) {
+    switch (b) {
+      case 'stop': return { kick: 0, trampet: 0, hat: 0, bas: 0, akor: 1, melodi: 0, zil: false };
+      case 'resolve': return { kick: 2, trampet: 0, hat: 0, bas: 1, akor: 1, melodi: 0, zil: false };
+      case 'build': return { kick: 1, trampet: 1, hat: 2, bas: 1, akor: 1, melodi: 2, zil: false };
+      case 'peak': return { kick: 1, trampet: 1, hat: 1, bas: 1, akor: 1, melodi: 1, zil: true };
+      default: return { kick: 1, trampet: 1, hat: 1, bas: 1, akor: 1, melodi: 1, zil: false };
+    }
+  }
+  /* parcaCarpan(filmBpm, aralik) → ×½ / ×1 / ×2 içinden aralığa en yakını (eşitlikte ×1 öncelikli) */
+  function parcaCarpan(F, ar) {
+    let c = 1, en = Infinity;
+    for (const x of [1, 0.5, 2]) {
+      const t = F * x, u = t < ar[0] ? ar[0] - t : t > ar[1] ? t - ar[1] : 0;
+      if (u < en - 1e-9) { en = u; c = x; }
+    }
+    return c;
+  }
+  const sonrakiAdim = (d, j) => { for (let q = 1; q <= 16; q++) if (d[(j + q) % 16] !== '.') return q; return 16; };
+
+  /* parcaPlani(film, id, {sure}) → { bpm, vurusSn, sure, tarz, parca, carpan, adimSn, ton, minor, olaylar } — saf, belirlenimli.
+     Müzik olayları 'p_*' türünde ve saniye cinsinden (sn); efektler (whoosh/hit) olayPlani'nden aynen alınır. */
+  function parcaPlani(film, id, opt) {
+    const R = PARCA[id];
+    const Z = zamanlama(film, opt), S = Z.sahneler;
+    const c = parcaCarpan(Z.bpm, R.bpm), adimSn = 60 / (Z.bpm * c) / 4;
+    const tohum = ozet(String((film && film.baslik) || 'smc') + '|' + id);
+    const ton = TONLAR[tohum % TONLAR.length], olcek = R.minor ? MINOR : MAJOR;
+    const derece = d => ton + olcek[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+    const rnd = mulberry32(tohum);
+    const motif = [];
+    for (let j = 0; j < 32; j++) motif.push([0, 2, 4, 7, 4, 2, 1, 5][Math.floor(rnd() * 8)]);
+    const akorDer = R.yedili ? [0, 2, 4, 6] : [0, 2, 4];
+    const olaylar = [];
+    const adimSay = Math.ceil(Z.sure / adimSn - 1e-9);
+    let si = 0, onceSi = -1, arpN = 0;
+    for (let k = 0; k < adimSay; k++) {
+      const v = k / 4 / c;
+      while (si < S.length - 1 && v >= S[si].bit - 1e-9) si++;
+      const s = S[si] || { bolum: 'build' }, g = parcaDoku(s.bolum), ilk = si !== onceSi;
+      onceSi = si;
+      const j = k % 16, olcu = Math.floor(k / 16), kok = R.yurume[olcu % R.yurume.length];
+      const t = k * adimSn + (R.swing && j % 4 === 2 ? R.swing * adimSn : 0);
+      const ekle = (tur, ek) => olaylar.push(Object.assign({ tur, adim: k, vurus: v, t }, ek));
+      const kat = ch => (ch === 'x' ? 1 : ch === 'o' ? 0.55 : 0);
+      const boy = (d) => sonrakiAdim(d, j) * adimSn;
+      if (ilk && g.zil && R.kick) ekle('p_crash', { kazanc: 0.22 });
+      if (R.kick && g.kick && (g.kick !== 2 || j === 0) && kat(R.kick.d[j])) ekle('p_kick', { ses: R.kick.tur, kazanc: 0.9 * kat(R.kick.d[j]) });
+      if (R.trampet && g.trampet && kat(R.trampet.d[j])) ekle('p_trampet', { ses: R.trampet.tur, kazanc: 0.5 * kat(R.trampet.d[j]) });
+      if (R.hat && g.hat && (g.hat === 1 || j % 4 === 0) && kat(R.hat.d[j])) ekle('p_hat', { ses: R.hat.tur, kazanc: 0.16 * kat(R.hat.d[j]) * (0.85 + 0.3 * rnd()), pan: j % 8 < 4 ? 0.25 : -0.25 });
+      if (R.bas && g.bas && kat(R.bas.d[j])) {
+        const okt = R.bas.oktav && R.bas.d[j] === 'o' ? 12 : 0;
+        ekle('p_bas', { ses: R.bas.tur, nota: derece(kok) - 12 + okt, sn: boy(R.bas.d) * 0.92, kazanc: 0.32 * (R.bas.d[j] === 'o' && !okt ? 0.6 : 1) });
+      }
+      if (R.akor && g.akor && kat(R.akor.d[j])) {
+        const notalar = akorDer.map(d => derece(kok + d) + 12), sn = R.akor.tur === 'yayli' ? 16 * adimSn : boy(R.akor.d);
+        if (R.akor.tur === 'arp') { const m = notalar[arpN % notalar.length] + 12; arpN++; ekle('p_akor', { ses: 'arp', nota: m, sn: sn * 0.95, kazanc: 0.13 * kat(R.akor.d[j]), pan: arpN % 2 ? 0.3 : -0.3 }); }
+        else ekle('p_akor', { ses: R.akor.tur, notalar, sn, kazanc: (R.akor.tur === 'yayli' ? 0.035 : 0.09) * kat(R.akor.d[j]) });
+      }
+      if (R.melodi && g.melodi && (g.melodi === 1 || olcu % 2 === 1) && kat(R.melodi.d[j])) {
+        ekle('p_melodi', { ses: R.melodi.tur, nota: derece(kok + motif[k % 32]) + 24, sn: Math.min(boy(R.melodi.d), 8 * adimSn), kazanc: 0.15 * kat(R.melodi.d[j]), pan: 0.12 });
+      }
+    }
+    /* plak cızırtısı 4 sn'lik dilimler: tek dev olay dilimli sentezin bütçesini (ana iş parçacığı) aşmasın */
+    if (R.cizirti) for (let t = 0; t < Z.sure; t += 4) olaylar.push({ tur: 'p_cizirti', adim: 0, vurus: 0, t, sn: Math.min(4, Z.sure - t), kazanc: 0.02 });
+    const ef = olayPlani(film, opt).olaylar.filter(o => EFEKT_TUR.has(o.tur));
+    return { bpm: Z.bpm, vurusSn: Z.vurusSn, sure: Z.sure, tarz: 'parca:' + id, parca: id, carpan: c, adimSn, ton, minor: R.minor, olaylar: olaylar.concat(ef) };
+  }
+
+  /* olayCal(o, M, E, sr, vs, rnd) — tek olayı yazar; döner: yaklaşık işlem maliyeti (örnek × ses). */
+  function olayCal(o, M, E, sr, vs, rnd) {
+    const i = Math.round(o.t * sr), L = sn => Math.max(1, Math.round(sn * sr));
+    switch (o.tur) {
+      case 'kick': kick(M, i, sr, o.kazanc); return 0.3 * sr;
+      case 'snare': snare(M, i, sr, o.kazanc, rnd); return 0.2 * sr;
+      case 'hat': hat(M, i, sr, o.kazanc, rnd, false, 0.25); return 0.05 * sr;
+      case 'crash': hat(M, i, sr, o.kazanc, rnd, true, 0); return 0.5 * sr;
+      case 'kabar': kabar(M, i, sr, Math.round(o.sure * vs * sr), o.kazanc, rnd); return o.sure * vs * sr;
+      case 'bas': bas(M, i, sr, Math.round(o.sure * vs * sr), hz(o.nota - 12), o.kazanc); return o.sure * vs * sr;
+      case 'arp': arp(M, i, sr, Math.round(o.sure * vs * sr), hz(o.nota), o.kazanc, o.pan); return o.sure * vs * sr;
+      case 'pad': pad(M, i, sr, Math.round(o.sure * vs * sr), o.notalar, o.kazanc); return 6 * o.sure * vs * sr;
+      case 'whoosh': whoosh(E, i, sr, Math.max(1, Math.round(o.sure * sr)), o.perde, o.kazanc, rnd); return o.sure * sr;
+      case 'hit': hit(E, i, sr, o.kazanc, rnd); return 0.7 * sr;
+      case 'p_kick':
+        if (o.ses === 'yumusak') davul(M, i, sr, o.kazanc * 0.9, 50, 60, 10, 0.3);
+        else if (o.ses === 'tok') davul(M, i, sr, o.kazanc * 1.1, 62, 45, 4.5, 0.9);
+        else davul(M, i, sr, o.kazanc, 46, 105, 8, 0.35);
+        return 0.6 * sr;
+      case 'p_trampet':
+        if (o.ses === 'alkis') alkis(M, i, sr, o.kazanc, rnd);
+        else if (o.ses === 'rim') rim(M, i, sr, o.kazanc * 0.7);
+        else snare(M, i, sr, o.kazanc, rnd);
+        return 0.25 * sr;
+      case 'p_crash': hat(M, i, sr, o.kazanc, rnd, true, 0); return 0.5 * sr;
+      case 'p_hat':
+        if (o.ses === 'marakas') marakas(M, i, sr, o.kazanc * 1.2, rnd, o.pan); else hat(M, i, sr, o.kazanc, rnd, false, o.pan);
+        return 0.09 * sr;
+      case 'p_bas': {
+        const f = hz(o.nota);
+        if (o.ses === 'testere') bas(M, i, sr, L(o.sn), f, o.kazanc * 0.9);
+        else if (o.ses === 'telli') telli(M, i, sr, L(o.sn), f * 2, o.kazanc * 1.4, 0, rnd, 0.995);
+        else alt(M, i, sr, L(o.sn), f, o.kazanc * 1.3);
+        return o.sn * sr;
+      }
+      case 'p_akor': {
+        if (o.ses === 'arp') { telli(M, i, sr, L(o.sn), hz(o.nota), o.kazanc * 1.6, o.pan, rnd, 0.996); return o.sn * sr; }
+        if (o.ses === 'yayli') { yayli(M, i, sr, L(o.sn), o.notalar, o.kazanc); return 2 * o.notalar.length * o.sn * sr; }
+        if (o.ses === 'strum') { o.notalar.forEach((m, q) => telli(M, i + Math.round(q * 0.012 * sr), sr, L(o.sn), hz(m), o.kazanc * 1.5, (q - 1) * 0.25, rnd, 0.997)); return o.notalar.length * o.sn * sr; }
+        o.notalar.forEach((m, q) => fm(M, i, sr, L(o.sn), hz(m), o.kazanc, (q - 1) * 0.2, 1, 1.8, 2.5, 6));
+        return o.notalar.length * o.sn * sr;
+      }
+      case 'p_melodi': {
+        const f = hz(o.nota);
+        if (o.ses === 'can') fm(M, i, sr, L(Math.max(o.sn, 1.2)), f, o.kazanc * 0.8, o.pan, 3.5, 2.5, 1.8, 3);
+        else if (o.ses === 'lead') testere(M, i, sr, L(o.sn), f, o.kazanc * 0.7, o.pan, 2600);
+        else if (o.ses === 'telli') telli(M, i, sr, L(o.sn), f, o.kazanc * 1.6, o.pan, rnd, 0.997);
+        else fm(M, i, sr, L(o.sn), f, o.kazanc, o.pan, 1, 1.8, 2.5, 6);
+        return o.sn * sr;
+      }
+      case 'p_cizirti': cizirti(M, i, sr, L(o.sn), o.kazanc, rnd); return o.sn * sr;
+      default: return 0;
+    }
+  }
+
+  /* hamKur / hamBitir: sentezHam'in ortak başı ve sonu (eşzamanlı ve dilimli sürüm bit bit aynı sonucu verir). */
+  function hamKur(film, opt) {
+    opt = opt || {};
+    const sr = opt.ornekHizi || ORNEK_HIZI, kanal = opt.kanal === 1 ? 1 : 2;
+    const parca = parcaGecerli(opt.parca) ? opt.parca : null;
+    const plan = parca ? parcaPlani(film, parca, opt) : olayPlani(film, opt);
+    const n = Math.max(1, Math.round(plan.sure * sr));
+    const yeni = () => Array.from({ length: kanal }, () => new Float32Array(n));
+    const rnd = mulberry32(ozet(parca ? 'ses|' + parca + '|' + String((film && film.baslik) || 'smc') + '|' + n : 'ses|' + plan.ton + '|' + plan.tarz + '|' + n));
+    return { sr, n, plan, M: yeni(), E: yeni(), rnd };
+  }
+  function hamBitir(h) {
+    const { M, E, n } = h;
     const r = rmsLin(M);
     if (r > 1e-9) { const g = dbLin(-20) / r; for (const k of M) for (let j = 0; j < n; j++) k[j] *= g; }
     /* efekt tepesi −6 dBFS: müzik tepesinin (~−1…−2 dBFS) birkaç dB altında, sınırlayıcıyı zorlamadan duyulur */
     const te = Math.pow(10, olcum(E).tepeDb / 20);
     if (te > 1e-9) { const g = dbLin(-6) / te; for (const k of E) for (let j = 0; j < n; j++) k[j] *= g; }
-    return { muzik: M, efekt: E, ornekHizi: sr, n, plan };
+    return { muzik: M, efekt: E, ornekHizi: h.sr, n, plan: h.plan };
+  }
+
+  /* sentezHam(film, {ornekHizi=48000, kanal=2, sure, parca}) → { muzik: Float32Array[], efekt: Float32Array[], ornekHizi, n, plan }
+     Saf (Node'da çalışır). parca yok ya da 'oto' → tarza göre otomatik müzik (F6 davranışı, değişmedi); parca ∈ PARCALAR →
+     kitaplık parçası. Müzik RMS'i −20 dBFS'e getirilir (efektler ona göre ~8 dB alçakta); söndürme/normalize yok. */
+  function sentezHam(film, opt) {
+    const h = hamKur(film, opt), vs = h.plan.vurusSn;
+    for (const o of h.plan.olaylar) olayCal(o, h.M, h.E, h.sr, vs, h.rnd);
+    return hamBitir(h);
+  }
+  /* sentezHamDilimli(film, opt) → Promise — aynı sonuç; ~1,5 M örnek-işlemde bir setTimeout(0) ile ana iş parçacığına nefes
+     aldırır (60 sn film tek parça ~0,5 sn bloklardı). opt.sinyal (AbortSignal) iptal eder (kod 'iptal'). */
+  function sentezHamDilimli(film, opt) {
+    opt = opt || {};
+    let h;
+    try { h = hamKur(film, opt); } catch (x) { return Promise.reject(x); }
+    const ol = h.plan.olaylar, vs = h.plan.vurusSn, BUTCE = 1.5e6;
+    let i = 0;
+    return new Promise((ok, red) => {
+      const adim = () => {
+        if (opt.sinyal && opt.sinyal.aborted) { red(hataYap('iptal')); return; }
+        try {
+          let m = 0;
+          while (i < ol.length && m < BUTCE) m += olayCal(ol[i++], h.M, h.E, h.sr, vs, h.rnd) * h.M.length;
+          if (i < ol.length) { setTimeout(adim, 0); return; }
+          ok(hamBitir(h));
+        } catch (x) { red(x); }
+      };
+      adim();
+    });
   }
 
   /* ---------- tarayıcı: AudioBuffer, sentez, kullanıcı dosyası ---------- */
@@ -548,21 +835,177 @@
 
   const cikisSn = sure => Math.min(1.5, Math.max(0.3, sure * 0.1));
 
-  /* sentezKanallar(film, opt) → Float32Array[] — müzik + efekt karışık, açılış/söndürme, normalize (saf). */
+  /* sentezKanallar(film, opt) → Float32Array[] — müzik + efekt karışık, açılış/söndürme, normalize (saf).
+     opt.parca: kitaplık parçası (yoksa otomatik). opt.seslendirme: seslendirmeYerlestir sonucu (müzik alçalır, ses eklenir). */
   function sentezKanallar(film, opt) {
     opt = opt || {};
-    const h = sentezHam(film, opt);
+    return miksBitir(sentezHam(film, opt), opt);
+  }
+  /* miksBitir(ham, opt) — sentezHam çıktısını karıştırır; seslendirme yoksa F6 ile bit bit aynı yol. */
+  function miksBitir(h, opt) {
+    const sv = opt.seslendirme && opt.seslendirme.ses && opt.seslendirme.ses.length ? opt.seslendirme : null;
+    if (sv && sv.zarf) zarfUygula(h.muzik, sv.zarf);
     const K = karistir(h.muzik, h.efekt, opt);
     soldur(K, h.ornekHizi, { girisSn: 0.003, cikisSn: cikisSn(h.plan.sure) });
+    if (sv) sesEkle(K, sv.ses, opt.sesDuzeyi);
     return normalizeEt(K, { ornekHizi: h.ornekHizi, hedefRmsDb: opt.hedefRmsDb, tepeDb: opt.tepeDb });
   }
+  /* sentezKanallarDilimli(film, opt) → Promise<Float32Array[]> — sentezKanallar ile aynı sonuç, ana iş parçacığını bloklamaz. */
+  function sentezKanallarDilimli(film, opt) {
+    opt = opt || {};
+    return sentezHamDilimli(film, opt).then(h => miksBitir(h, opt));
+  }
 
-  /* sentezle(film, {ornekHizi=48000, kanal=2, sure, muzikDuzeyi=1, efektDuzeyi=1}) → Promise<AudioBuffer> */
+  /* sentezle(film, {ornekHizi=48000, kanal=2, sure, muzikDuzeyi=1, efektDuzeyi=1, parca}) → Promise<AudioBuffer> */
   function sentezle(film, opt) {
     opt = opt || {};
     return new Promise((ok, red) => {
       try { ok(yeniBuffer(sentezKanallar(film, opt), opt.ornekHizi || ORNEK_HIZI)); } catch (x) { red(x && x.kod ? x : hataYap('destek')); }
     });
+  }
+
+  /* ---------- F8 parça dinleme örneği (eşzamanlı; Dinle tıklamasının içinde çağrılır) ---------- */
+  const ORNEK_ON = new Map();
+  /* ornekFilm(id) → kitaplık parçasının ya da otomatik tarzın tanıtım filmi: kanca 2 ölçü + doruk 4 ölçü (~9 sn) */
+  function ornekFilm(id, tarz, sn) {
+    const R = PARCA[id];
+    const bpm = R ? Math.round((R.bpm[0] + R.bpm[1]) / 2) : 112;
+    const B = Math.max(4, Math.round((sn || 9) / (60 / bpm)));
+    const a = Math.max(2, Math.round(B / 3));
+    return { baslik: 'ornek', bpm, tarz: TARZLAR.includes(tarz) ? tarz : 'kinetik', sahneler: [{ vurus: a, bolum: 'hook' }, { vurus: B - a, bolum: 'peak' }] };
+  }
+  /* ornek(id, {sn=9, ornekHizi=24000, tarz}) → Float32Array[] (normalize, söndürmeli); id 'oto' → tarza göre otomatik müzik.
+     Önbellekli (id + tarz başına bir kez hesaplanır). Ağ isteği yok. */
+  function ornek(id, opt) {
+    opt = opt || {};
+    const pid = parcaGecerli(id) ? id : 'oto';
+    const sr = opt.ornekHizi || 24000, sn = clamp(Number(opt.sn) || 9, 3, 12);
+    const anahtar = pid + '|' + (pid === 'oto' ? opt.tarz || '' : '') + '|' + sr + '|' + sn;
+    if (ORNEK_ON.has(anahtar)) return ORNEK_ON.get(anahtar);
+    const f = ornekFilm(pid, opt.tarz, sn);
+    const h = sentezHam(f, { ornekHizi: sr, kanal: 2, parca: pid === 'oto' ? null : pid, sure: sn });
+    const K = karistir(h.muzik, h.efekt, { efektDuzeyi: 0.6 });
+    soldur(K, sr, { girisSn: 0.01, cikisSn: 1.2 });
+    const out = normalizeEt(K, { ornekHizi: sr });
+    if (ORNEK_ON.size > 12) ORNEK_ON.delete(ORNEK_ON.keys().next().value);
+    ORNEK_ON.set(anahtar, out);
+    return out;
+  }
+
+  /* ---------- F8 seslendirme: zaman sıkıştırma, yerleştirme, müziği alçaltma (saf) ---------- */
+  /* sikistir(k, sr, oran) → Float32Array — WSOLA; perdeyi korur, süreyi oran kadar kısaltır (oran ≤ 1 → aynen döner). */
+  function sikistir(x0, sr, r) {
+    const L = x0.length;
+    const N = 2 * Math.round(sr * 0.015), H = N / 2, D = Math.round(sr * 0.008);
+    if (!(r > 1) || L < 4 * N) return x0;
+    const M2 = Math.floor(L / r), y = new Float32Array(M2 + N), ws = new Float32Array(M2 + N), w = new Float32Array(N);
+    for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+    let once = 0;
+    for (let k = 0; k * H < M2; k++) {
+      const ideal = Math.min(L - N, Math.round(k * H * r));
+      let p = ideal;
+      if (k > 0) {
+        let en = -Infinity;
+        const dogal = once + H;
+        for (let d = -D; d <= D; d += 2) {
+          const q = ideal + d;
+          if (q < 0 || q + N > L || dogal + N > L) continue;
+          let c = 0, e = 1e-9;
+          for (let j = 0; j < N; j += 4) { c += x0[dogal + j] * x0[q + j]; e += x0[q + j] * x0[q + j]; }
+          const s = c / Math.sqrt(e);
+          if (s > en) { en = s; p = q; }
+        }
+      }
+      const o = k * H;
+      for (let j = 0; j < N && o + j < y.length; j++) { y[o + j] += x0[p + j] * w[j]; ws[o + j] += w[j]; }
+      once = p;
+    }
+    const out = new Float32Array(M2);
+    for (let i = 0; i < M2; i++) out[i] = ws[i] > 1e-3 ? y[i] / ws[i] : y[i];
+    return out;
+  }
+  /* hizUyar(kaynakSn, yerSn) → hızlandırma oranı (1 = gerek yok; en çok 1,15 — daha hızlısı doğal duyulmaz) */
+  function hizUyar(kaynakSn, yerSn) {
+    const r = Math.min(1.15, kaynakSn / Math.max(0.5, yerSn - 0.4));
+    return r > 1.02 ? r : 1;
+  }
+  function yenidenOrnekle(k, a, b) {
+    if (!(a > 0) || a === b) return k;
+    const n = Math.max(1, Math.round(k.length * b / a)), out = new Float32Array(n), s = a / b;
+    for (let i = 0; i < n; i++) { const t = i * s, j = Math.floor(t), f = t - j; out[i] = (k[j] || 0) * (1 - f) + (k[j + 1] || 0) * f; }
+    return out;
+  }
+  /* etkinRms(k) → konuşulan bölümün RMS'i (20 ms çerçevelerden en güçlüsünün −20 dB üstündekiler) */
+  function etkinRms(k, sr) {
+    const F = Math.max(64, Math.round(sr * 0.02)), cer = [];
+    for (let i = 0; i + F <= k.length; i += F) { let t = 0; for (let j = 0; j < F; j++) t += k[i + j] * k[i + j]; cer.push(t / F); }
+    if (!cer.length) return 0;
+    const esik = Math.max(...cer) * 0.01;
+    let t = 0, n = 0;
+    for (const e of cer) if (e >= esik) { t += e; n++; }
+    return n ? Math.sqrt(t / n) : 0;
+  }
+  /* seslendirmeYerlestir(klipler[{bas sn, K: Float32Array[] | buffer: AudioBuffer, ornekHizi?, bit? sn}], {ornekHizi, kanal, n, hedefDb=-16, alcaltDb=-10})
+     → { ses: Float32Array[], zarf: Float32Array, sure: [{bas, bit, oran}] } — her klip sahnesinin başında; sığmazsa (bit verildiyse)
+     WSOLA ile en çok ×1,15 hızlanır; yine sığmazsa kesilmez, üst üste binmesin diye sonraki klibe kadar söndürülür.
+     zarf: müzik kazancı (1 → konuşmada alcaltDb), 0,1 sn önden, 80 ms iniş / 350 ms çıkış yumuşak rampalar. */
+  function seslendirmeYerlestir(klipler, opt) {
+    opt = opt || {};
+    const sr = opt.ornekHizi || ORNEK_HIZI, kanal = opt.kanal === 1 ? 1 : 2, n = Math.max(1, Math.round(opt.n || 1));
+    const ses = Array.from({ length: kanal }, () => new Float32Array(n)), maske = new Uint8Array(n), bilgi = [];
+    const liste = (klipler || []).filter(k => k && Number.isFinite(k.bas)).slice().sort((a, b) => a.bas - b.bas);
+    for (let q = 0; q < liste.length; q++) {
+      const kl = liste[q];
+      let K = kl.K ? kanallar(kl.K) : kanallar(kl.buffer);
+      if (!K.length || !K[0].length) continue;
+      const ksr = kl.ornekHizi || (kl.buffer && kl.buffer.sampleRate) || sr;
+      K = K.map(k => yenidenOrnekle(k, ksr, sr));
+      const bas = Math.max(0, Math.round(kl.bas * sr));
+      if (bas >= n) continue;
+      let oran = 1;
+      if (Number.isFinite(kl.bit) && kl.bit > kl.bas) {
+        oran = hizUyar(K[0].length / sr, kl.bit - kl.bas);
+        if (oran > 1) K = K.map(k => sikistir(k, sr, oran));
+      }
+      const r = etkinRms(K[0], sr), g = r > 1e-6 ? clamp(dbLin(Number.isFinite(opt.hedefDb) ? opt.hedefDb : -16) / r, 0.25, 4) : 1;
+      const sonraki = q + 1 < liste.length ? Math.round(liste[q + 1].bas * sr) : n;
+      /* E: klibin yazılabileceği son nokta (sonraki klip ya da film sonu). Klip E'den uzunsa son 40 ms söner — tık yok. */
+      const len = Math.min(K[0].length, n - bas), sinir = Math.max(bas + 1, sonraki) - bas, E = Math.min(sinir, n - bas);
+      const sol = Math.max(1, Math.min(Math.round(sr * 0.04), E)), kes = K[0].length > E;
+      for (let c = 0; c < kanal; c++) {
+        const k = K[K.length === 1 ? 0 : Math.min(c, K.length - 1)], o = ses[c];
+        for (let i = 0; i < len; i++) {
+          let v = k[i] * g;
+          if (i >= E) break;
+          if (kes && i > E - sol) v *= (E - i) / sol;
+          o[bas + i] += v;
+        }
+      }
+      const son = bas + Math.min(len, E);
+      for (let i = bas; i < son; i++) maske[i] = 1;
+      bilgi.push({ bas: bas / sr, bit: son / sr, oran, sigmadi: K[0].length > sinir + Math.round(sr * 0.05) });
+    }
+    return { ses, zarf: alcaltmaZarfi(maske, sr, Number.isFinite(opt.alcaltDb) ? opt.alcaltDb : -10), sure: bilgi };
+  }
+  /* alcaltmaZarfi(maske, sr, db) → Float32Array kazanç; konuşmadan 0,1 sn önce inmeye başlar (iki yönlü tek kutuplu süzgeç) */
+  function alcaltmaZarfi(m, sr, db) {
+    const n = m.length, z = new Float32Array(n), alt0 = dbLin(db), on = Math.round(sr * 0.1);
+    let kalan = 0;
+    for (let i = n - 1; i >= 0; i--) { if (m[i]) kalan = on; else if (kalan > 0) kalan--; z[i] = m[i] || kalan > 0 ? alt0 : 1; }
+    const ai = 1 - Math.exp(-1 / (sr * 0.08 / 3)), ac = 1 - Math.exp(-1 / (sr * 0.35 / 3));
+    let y = 1;
+    for (let i = 0; i < n; i++) { const t = z[i]; y += (t < y ? ai : ac) * (t - y); z[i] = y; }
+    return z;
+  }
+  function zarfUygula(K, z) {
+    for (const k of K) { const L = Math.min(k.length, z.length); for (let i = 0; i < L; i++) k[i] *= z[i]; }
+  }
+  function sesEkle(K, S, duzey) {
+    const g = Number.isFinite(duzey) ? Math.max(0, duzey) : 1;
+    for (let c = 0; c < K.length; c++) {
+      const s = S[S.length === 1 ? 0 : Math.min(c, S.length - 1)], o = K[c], L = Math.min(o.length, s.length);
+      for (let i = 0; i < L; i++) o[i] += s[i] * g;
+    }
   }
 
   /* sihir(bytes) → 'mp3' | 'aac' | 'wav' | 'm4a' | 'ogg' | null — ilk baytlardan biçim (≥ 12 bayt verin). */
@@ -652,25 +1095,35 @@
     return { buffer: yeniBuffer(K, srOut), kanallar: K, tur: d.tur, kaynakSure, sure, kirpildi: u.kirpildi || kirpik, donguldu: u.donguldu };
   }
 
-  /* hazirla(film, {kaynak: 'sentez'|'dosya'|'yok', dosya: kullaniciSes sonucu ya da AudioBuffer, muzikDuzeyi, efektDuzeyi,
-     ornekHizi, kanal, sure}) → Promise<AudioBuffer|null> — 'yok' → null (sessiz MP4). 'dosya' ise kullanıcı müziği +
-     filmin whoosh/hit efektleri (efektDuzeyi 0 → yalnız müzik). */
-  function hazirla(film, opt) {
+  /* hazirla(film, {kaynak: 'sentez'|'dosya'|'yok', parca, dosya: kullaniciSes sonucu ya da AudioBuffer, muzikDuzeyi, efektDuzeyi,
+     seslendirme: klipler[{bas, bit, K|buffer}], ornekHizi, kanal, sure, sinyal}) → Promise<AudioBuffer|null>
+     'yok' → null (sessiz MP4; seslendirme de eklenmez). 'sentez' → parça (ya da otomatik) dilimli sentezlenir.
+     'dosya' → kullanıcı müziği + filmin whoosh/hit efektleri. Seslendirme varsa müzik konuşma altında ~10 dB alçalır. */
+  async function hazirla(film, opt) {
     opt = opt || {};
     const kaynak = KAYNAK.includes(opt.kaynak) ? opt.kaynak : 'sentez';
-    if (kaynak === 'yok') return Promise.resolve(null);
-    if (kaynak === 'sentez') return sentezle(film, opt);
-    return new Promise((ok, red) => {
-      try {
-        const kaynakBuf = opt.dosya && opt.dosya.buffer ? opt.dosya.buffer : opt.dosya;
-        const muzik = kanallar(kaynakBuf);
-        if (!muzik.length) throw hataYap('bos');
-        const sr = (kaynakBuf && kaynakBuf.sampleRate) || opt.ornekHizi || ORNEK_HIZI;
-        const h = sentezHam(film, { ornekHizi: sr, kanal: muzik.length === 1 ? 1 : 2, sure: opt.sure || (muzik[0].length / sr) });
-        const K = karistir(normalizeEt(muzik, { ornekHizi: sr, hedefRmsDb: -20 }), h.efekt, opt);
-        ok(yeniBuffer(normalizeEt(K, { ornekHizi: sr }), sr));
-      } catch (x) { red(x && x.kod ? x : hataYap('destek')); }
-    });
+    if (kaynak === 'yok') return null;
+    const klip = Array.isArray(opt.seslendirme) && opt.seslendirme.length ? opt.seslendirme : null;
+    try {
+      if (kaynak === 'sentez') {
+        const sr = opt.ornekHizi || ORNEK_HIZI;
+        const n = Math.max(1, Math.round(zamanlama(film, opt).sure * sr));
+        const sv = klip ? seslendirmeYerlestir(klip, { ornekHizi: sr, kanal: opt.kanal === 1 ? 1 : 2, n }) : null;
+        const K = await sentezKanallarDilimli(film, Object.assign({}, opt, { seslendirme: sv }));
+        return yeniBuffer(K, sr);
+      }
+      const kaynakBuf = opt.dosya && opt.dosya.buffer ? opt.dosya.buffer : opt.dosya;
+      const muzik = kanallar(kaynakBuf);
+      if (!muzik.length) throw hataYap('bos');
+      const sr = (kaynakBuf && kaynakBuf.sampleRate) || opt.ornekHizi || ORNEK_HIZI;
+      const h = sentezHam(film, { ornekHizi: sr, kanal: muzik.length === 1 ? 1 : 2, sure: opt.sure || (muzik[0].length / sr) });
+      const M = normalizeEt(muzik, { ornekHizi: sr, hedefRmsDb: -20 });
+      const sv = klip ? seslendirmeYerlestir(klip, { ornekHizi: sr, kanal: M.length === 1 ? 1 : 2, n: M[0].length }) : null;
+      if (sv) zarfUygula(M, sv.zarf);
+      const K = karistir(M, h.efekt, opt);
+      if (sv) sesEkle(K, sv.ses, opt.sesDuzeyi);
+      return yeniBuffer(normalizeEt(K, { ornekHizi: sr }), sr);
+    } catch (x) { throw x && x.kod ? x : hataYap('destek'); }
   }
 
   /* ---------- önizleme çalma (YALNIZ kullanıcı jestinde) ---------- */
@@ -680,32 +1133,53 @@
     const C = kok.AudioContext || kok.webkitAudioContext;
     if (!C) return null;
     if (!calma || calma.state === 'closed') calma = new C();
-    if (calma.state === 'suspended' && typeof calma.resume === 'function') {
+    /* 'suspended' ve iOS'un 'interrupted' durumu: ikisi de jestte sürdürülür */
+    if (calma.state !== 'running' && typeof calma.resume === 'function') {
       const p = calma.resume();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     }
     return calma;
   }
-  /* oynat(buffer, {bas=0}) → { durdur(), baglam, baslangic } | null — jest içinde çağrılmalı. */
+  /* mevcutBaglam() → çalışan bağlam ya da null — YENİ bağlam kurmaz (jest dışı otomatik oynatma için). */
+  function mevcutBaglam() { return calma && calma.state === 'running' ? calma : null; }
+  /* oynat(buffer | Float32Array[], {bas=0, sessiz=false, baglam, ornekHizi}) → { durdur(), sessiz(v), bitince(fn), baglam, baslangic } | null
+     Jest içinde çağrılmalı (opt.baglam verilmezse baglam() kurar/sürdürür). GainNode yalnız destekleniyorsa kullanılır. */
   function oynat(buffer, opt) {
-    const c = baglam();
+    opt = opt || {};
+    const c = opt.baglam || baglam();
     if (!c || !buffer) return null;
-    const bas0 = Math.max(0, (opt && opt.bas) || 0);
+    let buf = buffer;
+    if (Array.isArray(buffer)) {
+      if (!buffer.length || typeof c.createBuffer !== 'function') return null;
+      const sr = opt.ornekHizi || ORNEK_HIZI;
+      buf = c.createBuffer(buffer.length, buffer[0].length, sr);
+      for (let k = 0; k < buffer.length; k++) buf.getChannelData(k).set(buffer[k]);
+    }
+    const bas0 = Math.max(0, opt.bas || 0);
     const s = c.createBufferSource();
-    s.buffer = buffer;
-    s.connect(c.destination);
+    s.buffer = buf;
+    const g = typeof c.createGain === 'function' ? c.createGain() : null;
+    if (g) { g.gain.value = opt.sessiz ? 0 : 1; s.connect(g); g.connect(c.destination); } else s.connect(c.destination);
+    let bitti = false, cb = null;
+    s.onended = () => { bitti = true; if (cb) cb(); };
     s.start(0, bas0);
     return {
       baglam: c,
       baslangic: c.currentTime - bas0,
-      durdur() { try { s.stop(); } catch (_) { /* zaten durdu */ } s.disconnect(); },
+      sessiz(v) {
+        if (!g) return;
+        try { g.gain.setTargetAtTime(v ? 0 : 1, c.currentTime, 0.015); } catch (_) { g.gain.value = v ? 0 : 1; }
+      },
+      bitince(fn) { cb = fn; if (bitti && fn) fn(); },
+      durdur() { cb = null; try { s.stop(); } catch (_) { /* zaten durdu */ } s.disconnect(); if (g) g.disconnect(); },
     };
   }
 
   return {
     AZAMI_BAYT, ORNEK_HIZI, HEDEF_RMS_DB, TEPE_DB, KAYNAK, TARZLAR, MIME_TUR, KABUL, METIN, DESEN, WHOOSH,
-    mulberry32, zamanlama, doku, olayPlani, EFEKT_TUR, sentezHam, sentezKanallar, sentezle,
+    mulberry32, zamanlama, doku, olayPlani, EFEKT_TUR, sentezHam, sentezHamDilimli, sentezKanallar, sentezKanallarDilimli, sentezle,
     olcum, limitle, normalizeEt, karistir, soldur, uyarla, kanallar,
-    sihir, dosyaDenetle, kullaniciSes, tutulacakOrnek, hazirla, yeniBuffer, baglam, oynat,
+    sihir, dosyaDenetle, kullaniciSes, tutulacakOrnek, hazirla, yeniBuffer, baglam, mevcutBaglam, oynat,
+    PARCALAR, parcaGecerli, parcaPlani, parcaCarpan, ornek, sikistir, hizUyar, seslendirmeYerlestir, alcaltmaZarfi,
   };
 });
