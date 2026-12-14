@@ -459,8 +459,12 @@ test("aivideo.css F8d: sahnelik noktalı tuval, çerçeveler data-oran'dan, çub
 test("aivideo.css F8d düzeltmeleri: alan içi kaydıraç, katla üst satırda, dar ekranda tek satır çubuk, nokta kenarı, forced-colors seçim", () => {
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.alan-k \.av-kaydirac\{flex:none;margin-inline:0\}/, "sütun .alan-k içinde 10rem yükseklik olmaz");
-  assert.match(css, /\.av-sahne-ust \.av-alt-baslik\{flex:1 1 0;/);
-  assert.match(css, /\.btn\.av-sahne-katla\{flex:none;margin-inline-start:auto;/);
+  assert.match(css, /\.av-sahne-ust\{display:grid;grid-template-columns:auto auto minmax\(0,1fr\) auto auto;/, "başlık satırı ızgara: kap ölçüsünden bağımsız");
+  assert.match(css, /\.av-sahne-ust \.av-alt-baslik\{grid-column:3;min-width:0;overflow-wrap:break-word/, "başlık harf harf değil sözcükten kırılır");
+  assert.doesNotMatch(css, /\.av-alt-baslik\{[^}]*anywhere/);
+  assert.match(css, /\.av-sahne-hap\{grid-column:4;/);
+  assert.match(css, /\.btn\.av-sahne-katla\{grid-column:5;/, "katla düğmesi üst satırda");
+  assert.match(css, /\.av-sahne-ozet\{grid-column:1\/-1;/, "özet kendi satırında");
   const m = css.match(/@media \(max-width:640px\)\{\s*\.av-cubuk\{flex-wrap:nowrap[^}]*\}[\s\S]*?\n\}/);
   assert.ok(m, "≤640 px tek satır çubuk");
   assert.match(m[0], /\.av-cubuk \.av-cubuk-durum\{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/);
