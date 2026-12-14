@@ -67,7 +67,7 @@ export async function platform(req, url, env, origin, deliver, ctx) {
   // origin index.js'te ALLOWED_HOSTS/DEV_ORIGINS süzgecinden geçmiştir (yoksa null): izinli ama hesap sitesi olmayan
   // (ya da bayrağı kapalı) origin 403'ü CORS başlığıyla alır, istemci "origin" kodunu okuyabilir (smc-hesap.js kapali ekranı)
   if (!site) return reply({ ok: false, error: "origin" }, 403, origin);
-  const c = { env, origin, api: url.origin, site, deliver, ctx, ip:req.headers.get("cf-connecting-ip") || "", body: {}, query: Object.fromEntries(url.searchParams) };
+  const c = { env, origin, api: url.origin, site, deliver, ctx, ip:req.headers.get("cf-connecting-ip") || "", ctype: req.headers.get("content-type") || "", body: {}, query: Object.fromEntries(url.searchParams) };
   try {
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "")}`;
     const m = route.match(APP_RE);
@@ -154,7 +154,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   "GET /app/radar", "POST /app/radar/add", "POST /app/radar/:id/edit", "POST /app/radar/:id/delete", "POST /app/radar/:id/run",
   "POST /app/radarkayit/add", "POST /app/radarkayit/:id/delete", "POST /app/radarkayit/:id/like",
   // Faz 14 firma takibi (takip + 1–6 rakip; APP_RE bölüm/:id/eylem kalıbı → ayrı bölüm radartakip)
-  "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete"]);
+  "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete",
+  // F2 Maliyet sekmesi (APP_RE üç parçalı yol taşımaz: /app/admin/cost, /app/admin/cost-price, /app/admin/cost-ayar)
+  "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -746,6 +748,10 @@ const ACCT = {
   "POST admin/:id/reset-send": (c, id) => smcAdminResetSend(c, id),
   "POST admin/:id/disable": (c, id) => smcAdminDisable(c, id),
   "POST admin/:id/enable": (c, id) => smcAdminEnable(c, id),
+  // F2 Maliyet sekmesi (SMC_EXTRA; tablo yoksa 503 migration_pending)
+  "GET admin/cost": c => smcAdminCost(c),
+  "POST admin/cost-price": c => smcAdminCostPrice(c),
+  "POST admin/cost-ayar": c => smcAdminCostAyar(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -2183,6 +2189,200 @@ const smcAdminIpUnban = adminRoute(async (c, id) => {
   const del = env.DB.prepare("DELETE FROM ip_bans WHERE id = ?").bind(id);
   await batchOr(env, "perm_log", ed => ed ? [log, del] : [del]);
   return ok(c, { id });
+});
+
+// ---- F2 Maliyet sekmesi (0036 llm_usage/llm_price/llm_ayar/llm_ayar_log; göç yok) ----
+// GET admin/cost, POST admin/cost-price, POST admin/cost-ayar (APP_RE üç parçalı yol taşımaz → tireli son parça; SMC_EXTRA).
+// Toplama tamamen SQL'de (GROUP BY): her llm_usage satırına, gecerli_gun ≤ day olan en yeni llm_price satırı bağlanır;
+// µUSD = tok_in·in + tok_out·out + cache_read·cr + cache_w5m·cw5 + cache_w1h·cw1h (fiyatlar USD/MTok → 1 token × 1 = 1 µUSD).
+// Fiyatı olmayan satırın µUSD'si NULL: grup toplamı fiyatlı satırlarla sınırlı, fiyatsız çağrılar 'fiyatsiz' sayacında;
+// grupta hiç fiyatlı satır yoksa usd null (arayüz "—"). day Europe/Istanbul günüdür; tz=utc yalnız etikettir, dönüşüm yapılmaz.
+// Tablo yoksa 503 migration_pending. Yazma uçları yalnız https://app.socialmediacorner.co kökeninden ve application/json ile.
+const COST_ORIGIN = "https://app.socialmediacorner.co";
+const COST_MAX_GUN = 92, COST_USER_TOP = 50, COST_LOG_TOP = 20;
+export const AIVIDEO_MODELLER = Object.freeze(["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]);
+const COST_MODEL_RE = /^claude-[a-z0-9.-]{1,60}$/;
+const COST_GUN_RE = /^\d{4}-\d{2}-\d{2}$/;
+const KONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+const costRoute = fn => adminRoute(async (c, id) => {
+  if (c.site !== SMC_APP) throw new Bad("not_found", 404);
+  try { return await fn(c, id); } catch (e) { if (missingSchema(e)) throw new Bad("migration_pending", 503); throw e; }
+});
+const istGun = (now = Date.now()) => new Date(now + 3 * 3600e3).toISOString().slice(0, 10);
+const gunEkle = (g, d) => new Date(Date.parse(g + "T00:00:00Z") + d * 864e5).toISOString().slice(0, 10);
+// Takvimde olmayan gün (2026-13-01 NaN, 2026-02-30 kayar) false; NaN'da toISOString RangeError atacağı için önce sonluluk
+const gunGecerli = g => {
+  if (typeof g !== "string" || !COST_GUN_RE.test(g)) return false;
+  const t = Date.parse(g + "T00:00:00Z");
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === g;
+};
+// Fiyatlı satırlar (r): musd = µUSD, tmusd = net önbellek tasarrufu µUSD (okuma indirimi − yazma primi); fiyat yoksa ikisi de NULL
+const costCte = where => `WITH r AS (SELECT l.day, l.user_id, l.site, l.feature, l.model, l.n, l.n_fail, l.tok_in, l.tok_out,
+  l.cache_read, l.cache_w5m, l.cache_w1h, l.ms,
+  l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m musd,
+  l.cache_read * (p.in_per_m - p.cr_per_m) - l.cache_w5m * (p.cw5_per_m - p.in_per_m) - l.cache_w1h * (p.cw1h_per_m - p.in_per_m) tmusd
+  FROM llm_usage l LEFT JOIN llm_price p ON p.model = l.model
+    AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
+  WHERE ${where})`;
+const COST_AGG = `SUM(r.n) n, SUM(r.n_fail) n_fail, SUM(r.tok_in) tok_in, SUM(r.tok_out) tok_out, SUM(r.cache_read) cache_read,
+  SUM(r.cache_w5m) cache_w5m, SUM(r.cache_w1h) cache_w1h, SUM(r.ms) ms, SUM(r.musd) musd, SUM(r.tmusd) tmusd,
+  SUM(CASE WHEN r.musd IS NULL THEN r.n ELSE 0 END) fiyatsiz`;
+// µUSD → USD; satır yoksa 0, satır var ama hiçbiri fiyatlı değilse null
+const usdOf = (musd, n) => (!n ? 0 : musd == null ? null : musd / 1e6);
+const aggOut = a => ({
+  n: a.n || 0, n_fail: a.n_fail || 0, tok_in: a.tok_in || 0, tok_out: a.tok_out || 0, cache_read: a.cache_read || 0,
+  cache_w5m: a.cache_w5m || 0, cache_w1h: a.cache_w1h || 0, cache_write: (a.cache_w5m || 0) + (a.cache_w1h || 0), ms: a.ms || 0,
+  usd: usdOf(a.musd, a.n), tasarruf_usd: usdOf(a.tmusd, a.n), fiyatsiz: a.fiyatsiz || 0,
+});
+const priceOut = p => ({ model: p.model, gecerli_gun: p.gecerli_gun, in: p.in_per_m, out: p.out_per_m, cache_read: p.cr_per_m,
+  cache_write_5m: p.cw5_per_m, cache_write_1h: p.cw1h_per_m, kaynak: p.kaynak, updated_at: p.updated_at });
+const ayarOf = rows => Object.fromEntries(rows.map(r => [r.anahtar, { deger: r.deger, updated_at: r.updated_at }]));
+
+// ?from&to (YYYY-MM-DD, İstanbul günü; varsayılan son 30 gün), grup=gun|ay, tz=ist|utc (etiket), site=<host>, user=<id> (0 dahil)
+function costQuery(c) {
+  const q = c.query, bugun = istGun();
+  const to = q.to || bugun;
+  need(gunGecerli(to), "date", 400); // varsayılan from, to'dan hesaplanır: önce to doğrulanır (gunEkle geçersiz günde atar)
+  const from = q.from || gunEkle(to, -29);
+  need(gunGecerli(from), "date", 400);
+  need(from <= to, "range", 400);
+  need((Date.parse(to) - Date.parse(from)) / 864e5 + 1 <= COST_MAX_GUN, "range", 400);
+  const grup = q.grup || "gun", tz = q.tz || "ist", site = q.site || "";
+  need(grup === "gun" || grup === "ay", "grup", 400);
+  need(tz === "ist" || tz === "utc", "tz", 400);
+  need(site === "" || /^[a-z0-9.-]{1,100}$/.test(site), "site", 400);
+  const u = q.user ?? "";
+  need(u === "" || /^(0|[1-9]\d{0,15})$/.test(u), "user", 400);
+  return { from, to, grup, tz, site, user: u === "" ? null : Number(u), bugun };
+}
+
+const smcAdminCost = costRoute(async c => {
+  const { env } = c, f = costQuery(c);
+  const where = `l.day BETWEEN ? AND ?${f.site ? " AND l.site = ?" : ""}`, args = [f.from, f.to, ...(f.site ? [f.site] : [])];
+  const all = (sql, ...a) => listAll(env, sql, ...a);
+  // Kullanıcı satırına tıklanınca: yalnız o kullanıcının özellik kırılımı (tek sorgu)
+  if (f.user !== null) {
+    const [rows, kim] = await Promise.all([
+      all(`${costCte(`${where} AND l.user_id = ?`)} SELECT r.feature, ${COST_AGG} FROM r GROUP BY r.feature ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args, f.user),
+      f.user ? env.DB.prepare("SELECT id, email FROM users WHERE id = ? AND site = ?").bind(f.user, c.site).first() : null,
+    ]);
+    return ok(c, { from: f.from, to: f.to, user: { id: f.user, email: kim?.email ?? null }, by_feature: rows.map(r => ({ feature: r.feature, ...aggOut(r) })) });
+  }
+  // KPI dönemleri tarih süzgecinden bağımsız (site süzgeci uygulanır): bugün, bu ay, geçen ay; tavan doluluğu bütün sitelerin
+  // bugünkü aivideo_* toplamı (tavan yalnız AI video çağrılarına uygulanır)
+  const ayBas = f.bugun.slice(0, 8) + "01", gecenBas = gunEkle(ayBas, -1).slice(0, 8) + "01";
+  const sf = f.site ? "r.site = ? AND " : "", sa = f.site ? [f.site] : [];
+  const [totals, byDay, byFeature, byModel, byUser, userSay, byPlan, bySite, fiyatsiz, donem, prices, ayar, log] = await Promise.all([
+    all(`${costCte(where)} SELECT ${COST_AGG} FROM r`, ...args),
+    all(`${costCte(where)} SELECT ${f.grup === "ay" ? "substr(r.day, 1, 7)" : "r.day"} gun, r.feature, ${COST_AGG} FROM r GROUP BY 1, 2 ORDER BY 1, 2`, ...args),
+    all(`${costCte(where)} SELECT r.feature, ${COST_AGG} FROM r GROUP BY r.feature ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args),
+    all(`${costCte(where)} SELECT r.model, ${COST_AGG} FROM r GROUP BY r.model ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args),
+    all(`${costCte(where)} SELECT r.user_id, (SELECT u.email FROM users u WHERE u.id = r.user_id AND u.site = ?) email, ${COST_AGG}
+      FROM r GROUP BY r.user_id ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC, r.user_id LIMIT ${COST_USER_TOP}`, ...args, c.site),
+    all(`${costCte(where)} SELECT COUNT(DISTINCT r.user_id) k FROM r`, ...args),
+    // Plan kullanıcının bugünkü planıdır (geçmiş plan tutulmaz); user 0 ve başka sitenin kullanıcısı "yok"
+    all(`${costCte(where)} SELECT COALESCE(u.plan, 'yok') plan, COUNT(DISTINCT r.user_id) kullanici, ${COST_AGG}
+      FROM r LEFT JOIN users u ON u.id = r.user_id AND u.site = ? GROUP BY 1 ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args, c.site),
+    all(`${costCte(where)} SELECT r.site, ${COST_AGG} FROM r GROUP BY r.site ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args),
+    all(`${costCte(where)} SELECT r.model, SUM(r.n) n FROM r WHERE r.musd IS NULL GROUP BY r.model ORDER BY SUM(r.n) DESC`, ...args),
+    all(`${costCte("l.day BETWEEN ? AND ?")} SELECT
+      SUM(CASE WHEN ${sf}r.day = ? THEN r.musd END) bugun_m, SUM(CASE WHEN ${sf}r.day = ? THEN r.n ELSE 0 END) bugun_n,
+      SUM(CASE WHEN ${sf}r.day >= ? THEN r.musd END) ay_m, SUM(CASE WHEN ${sf}r.day >= ? THEN r.n ELSE 0 END) ay_n,
+      SUM(CASE WHEN ${sf}r.day < ? THEN r.musd END) gecen_m, SUM(CASE WHEN ${sf}r.day < ? THEN r.n ELSE 0 END) gecen_n,
+      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.musd END) av_m,
+      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n FROM r`,
+    gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun),
+    all("SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at FROM llm_price ORDER BY model, gecerli_gun DESC"),
+    all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),
+    all(`SELECT g.id, g.ts, g.admin_id, (SELECT u.email FROM users u WHERE u.id = g.admin_id) admin_email, g.alan, g.eski, g.yeni
+      FROM llm_ayar_log g ORDER BY g.ts DESC, g.id DESC LIMIT ${COST_LOG_TOP}`),
+  ]);
+  const d = donem[0] || {}, ayGun = new Date(Date.UTC(+f.bugun.slice(0, 4), +f.bugun.slice(5, 7), 0)).getUTCDate(), gunNo = +f.bugun.slice(8, 10);
+  const buAy = usdOf(d.ay_m, d.ay_n);
+  return ok(c, {
+    from: f.from, to: f.to, grup: f.grup, site: f.site, tz: f.tz, gun_tz: "Europe/Istanbul",
+    ...(f.tz === "utc" && { tz_not: "Günler Europe/Istanbul gününe göre kaydedilir; UTC seçimi yalnız etikettir, veriler dönüştürülmez." }),
+    bugun_gun: f.bugun,
+    donem: {
+      bugun: usdOf(d.bugun_m, d.bugun_n), bugun_n: d.bugun_n || 0, bu_ay: buAy, bu_ay_n: d.ay_n || 0,
+      gecen_ay: usdOf(d.gecen_m, d.gecen_n), gecen_ay_n: d.gecen_n || 0,
+      // Ay sonu tahmini: bu ayın ortalama günlük maliyeti × ayın gün sayısı (bugün tam gün sayılır)
+      ay_sonu_tahmin: buAy == null ? null : buAy / gunNo * ayGun, ay_gun: ayGun, ay_gecen_gun: gunNo,
+      aivideo_bugun: usdOf(d.av_m, d.av_n),
+    },
+    totals: aggOut(totals[0] || {}),
+    by_day: byDay.map(r => ({ gun: r.gun, feature: r.feature, ...aggOut(r) })),
+    by_feature: byFeature.map(r => ({ feature: r.feature, ...aggOut(r) })),
+    by_model: byModel.map(r => ({ model: r.model, ...aggOut(r) })),
+    by_user: byUser.map(r => ({ user_id: r.user_id, email: r.user_id ? r.email ?? null : null, ...aggOut(r) })),
+    user_sayi: userSay[0]?.k || 0,
+    by_plan: byPlan.map(r => ({ plan: r.plan, kullanici: r.kullanici, ...aggOut(r) })),
+    by_site: bySite.map(r => ({ site: r.site, ...aggOut(r) })),
+    fiyatsiz_modeller: fiyatsiz.map(r => ({ model: r.model, n: r.n })),
+    prices: prices.map(priceOut),
+    ayar: ayarOf(ayar),
+    log,
+    aivideo_modeller: AIVIDEO_MODELLER,
+  });
+});
+
+// Yazma uçlarının ortak kapısı: tam köken + JSON içerik türü
+const costYazma = c => {
+  need(c.origin === COST_ORIGIN, "origin", 403);
+  need(/^application\/json(\s*;|$)/i.test(c.ctype || ""), "content_type", 415);
+};
+const sayiIn = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+
+// {model, in, out, cache_read, cache_write_5m, cache_write_1h, kaynak, gecerli_gun?}: gecerli_gun varsayılan bugün (İstanbul). Aynı gün
+// yeniden girilirse aynı satır (model, gün) güncellenir; önceki günlerin satırları değişmez. İz: alan 'price:<model>', eski = o güne
+// kadarki geçerli fiyat. Geriye tarih (COST_ILK_GUN = F1 ölçümünün canlı günü ≤ gün < bugün) yalnız modelin o güne kadar hiç fiyatı
+// yoksa kabul edilir (409 gecerli_gun_dolu): yalnız fiyatsız kalmış günleri doldurur, fiyatlanmış bir günün maliyetini değiştiremez.
+const COST_ILK_GUN = "2026-12-14";
+const PRICE_ALAN = [["in", "in_per_m"], ["out", "out_per_m"], ["cache_read", "cr_per_m"], ["cache_write_5m", "cw5_per_m"], ["cache_write_1h", "cw1h_per_m"]];
+const smcAdminCostPrice = costRoute(async c => {
+  costYazma(c);
+  const { env } = c, b = c.body, model = b.model;
+  need(typeof model === "string" && (COST_MODEL_RE.test(model) || AIVIDEO_MODELLER.includes(model)), "model", 400);
+  for (const [k] of PRICE_ALAN) need(sayiIn(b[k], 0, 1000), k, 400);
+  const kaynak = b.kaynak ?? "";
+  need(typeof kaynak === "string" && kaynak.length <= 120 && !KONTROL_RE.test(kaynak), "kaynak", 400);
+  const bugun = istGun(), ts = Date.now(), gun = b.gecerli_gun ?? bugun;
+  need(gunGecerli(gun) && gun <= bugun && (gun === bugun || gun >= COST_ILK_GUN), "gecerli_gun", 400);
+  const eski = await env.DB.prepare(`SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at
+    FROM llm_price WHERE model = ? AND gecerli_gun <= ? ORDER BY gecerli_gun DESC LIMIT 1`).bind(model, gun).first();
+  need(gun === bugun || !eski, "gecerli_gun_dolu", 409);
+  const yeni = { model, gecerli_gun: gun, in_per_m: b.in, out_per_m: b.out, cr_per_m: b.cache_read, cw5_per_m: b.cache_write_5m, cw1h_per_m: b.cache_write_1h, kaynak: kaynak.trim(), updated_at: ts };
+  const iz = p => JSON.stringify({ gecerli_gun: p.gecerli_gun, in: p.in_per_m, out: p.out_per_m, cache_read: p.cr_per_m, cache_write_5m: p.cw5_per_m, cache_write_1h: p.cw1h_per_m, kaynak: p.kaynak });
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO llm_price (model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (model, gecerli_gun) DO UPDATE SET in_per_m = excluded.in_per_m, out_per_m = excluded.out_per_m,
+      cr_per_m = excluded.cr_per_m, cw5_per_m = excluded.cw5_per_m, cw1h_per_m = excluded.cw1h_per_m, kaynak = excluded.kaynak, updated_at = excluded.updated_at`)
+      .bind(model, gun, yeni.in_per_m, yeni.out_per_m, yeni.cr_per_m, yeni.cw5_per_m, yeni.cw1h_per_m, yeni.kaynak, ts),
+    env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, `price:${model}`, eski ? iz(eski) : null, iz(yeni)),
+  ]);
+  return ok(c, { price: priceOut(yeni) });
+});
+
+// {kur_try? 1–1000, gunluk_usd_tavan? 0–10000, aivideo_model? beyaz liste}: verilen alanlar UPSERT; değeri gerçekten değişen her alan için iz
+const AYAR_KURAL = {
+  kur_try: v => sayiIn(v, 1, 1000),
+  gunluk_usd_tavan: v => sayiIn(v, 0, 10000),
+  aivideo_model: v => typeof v === "string" && AIVIDEO_MODELLER.includes(v),
+};
+const smcAdminCostAyar = costRoute(async c => {
+  costYazma(c);
+  const { env } = c, b = c.body;
+  const alanlar = Object.keys(AYAR_KURAL).filter(k => b[k] !== undefined);
+  need(alanlar.length, "empty", 400);
+  for (const k of alanlar) need(AYAR_KURAL[k](b[k]), k, 400);
+  const eski = ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar WHERE anahtar IN (SELECT value FROM json_each(?))", JSON.stringify(alanlar)));
+  const ts = Date.now(), degisen = alanlar.filter(k => eski[k]?.deger !== String(b[k]));
+  if (degisen.length) await env.DB.batch(degisen.flatMap(k => [
+    env.DB.prepare("INSERT INTO llm_ayar (anahtar, deger, updated_at) VALUES (?, ?, ?) ON CONFLICT (anahtar) DO UPDATE SET deger = excluded.deger, updated_at = excluded.updated_at")
+      .bind(k, String(b[k]), ts),
+    env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, k, eski[k]?.deger ?? null, String(b[k])),
+  ]));
+  return ok(c, { degisen, ayar: ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar")) });
 });
 
 // Index modülü kapısı: istek app.socialmediacorner.co'dan ve istemci IP'si ip_bans'ta ise true. Öbür siteler sorgusuz false;

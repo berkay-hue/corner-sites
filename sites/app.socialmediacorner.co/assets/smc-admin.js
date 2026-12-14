@@ -608,6 +608,7 @@ window.smcAdminBasla=function(api){
     bildir('');
     if(DUYURU[a]&&!ilk)duyurBekle[a]=1;
     if(a==='sohbet'){sohbetGoster();return}
+    if(a==='maliyet'){maliyetGoster();return}
     if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
     else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
     else{if(!ucusta[a])mesgulPanel(a,false);if(is[a])parcaDevam(a);else parcaBitti(a)}
@@ -942,6 +943,401 @@ window.smcAdminBasla=function(api){
     }
     setInterval(yokla,10000);
     d.addEventListener('visibilitychange',function(){if(d.hidden)return;if(hedefSekme==='sohbet'&&yuklendi.sohbet)yokla();else rozetYokla()});
+  })();
+
+  /* ---- Maliyet (F2): GET /app/admin/cost özeti, POST /app/admin/cost-price (yeni fiyat), POST /app/admin/cost-ayar (kur/tavan/model).
+     Toplama sunucuda (SQL GROUP BY); burada yalnız oran (isabet %, $/çağrı, ort. ms) ve biçim. USD null = fiyatlı satır yok ("—").
+     Gün kovaları Europe/Istanbul günüdür; UTC seçimi gün etiketini değiştirmez, yalnız saatli zamanları (güncellendi, kayıt) UTC gösterir. */
+  var MH={j:null,nes:0,knes:0,tablo:false,kul:null,siteler:{},ayarDoldu:false};
+  var M_HATA={origin:'İstek kaynağı kabul edilmedi.',content_type:'İstek biçimi geçersiz.',json:'İstek gövdesi okunamadı.',
+    model:'Model adı geçersiz (claude- ile başlamalı; küçük harf, rakam, nokta ve tire).','in':'Giriş fiyatı 0 ile 1000 arasında olmalı.',
+    out:'Çıkış fiyatı 0 ile 1000 arasında olmalı.',cache_read:'Önbellek okuma fiyatı 0 ile 1000 arasında olmalı.',
+    cache_write_5m:'Önbellek yazma (5 dk) fiyatı 0 ile 1000 arasında olmalı.',cache_write_1h:'Önbellek yazma (1 sa) fiyatı 0 ile 1000 arasında olmalı.',
+    kaynak:'Kaynak en çok 120 karakter olabilir ve denetim karakteri içeremez.',kur_try:'Kur 1 ile 1000 arasında olmalı.',
+    gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',empty:'Değiştirilecek bir alan yok.',
+    date:'Tarih geçersiz.',gecerli_gun:'Geçerli gün 14.12.2026 ile bugün arasında olmalı.',
+    gecerli_gun_dolu:'Bu modelin o günde ya da öncesinde zaten fiyatı var; geçmiş fiyat değiştirilemez. Geçmiş gün yalnız fiyatsız günleri doldurmak içindir.',range:'Aralık geçersiz: başlangıç bitişten sonra olamaz ve en çok 92 gün seçilebilir.',grup:'Gruplama geçersiz.',
+    tz:'Gün etiketi geçersiz.',site:'Site geçersiz.',user:'Kullanıcı geçersiz.',not_found:'Kayıt bulunamadı.',
+    network:'Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.'};
+  function mHata(j){var k=j._s===0?'network':kod(j);return (M_HATA[k]||'İşlem tamamlanamadı. Biraz sonra yeniden dene.')+' (Kod: '+k+')'}
+  var NF={};
+  function nf(a,o){return NF[a]||(NF[a]=new Intl.NumberFormat('tr-TR',o))}
+  function sonlu(v){return typeof v==='number'&&isFinite(v)}
+  function usd(v){if(!sonlu(v))return '—';var k=v!==0&&Math.abs(v)<1;return nf(k?'u4':'u2',{style:'currency',currency:'USD',minimumFractionDigits:k?4:2,maximumFractionDigits:k?4:2}).format(v)}
+  function tl(v){return sonlu(v)?nf('tl',{style:'currency',currency:'TRY',minimumFractionDigits:2,maximumFractionDigits:2}).format(v):'—'}
+  function yuzde(v){return sonlu(v)?nf('yz',{style:'percent',minimumFractionDigits:0,maximumFractionDigits:1}).format(v):'—'}
+  function ondalik(v){return sonlu(v)?nf('od',{maximumFractionDigits:4}).format(v):'—'}
+  function isabet(a){var t=(a.tok_in||0)+(a.cache_read||0)+(a.cache_write||0);return t?(a.cache_read||0)/t:null}
+  function cagriBasi(a){var f=(a.n||0)-(a.fiyatsiz||0);return sonlu(a.usd)&&f>0?a.usd/f:null}
+  function ortMs(a){return a.n?Math.round((a.ms||0)/a.n):null}
+  function kurOf(j){var k=j&&j.ayar&&j.ayar.kur_try?Number(j.ayar.kur_try.deger):NaN;return isFinite(k)&&k>0?k:null}
+  function zamanTz(ms){
+    var x=new Date(ms);if(ms==null||isNaN(x.getTime()))return '—';
+    var u=MH.j&&MH.j.tz==='utc';
+    try{return new Intl.DateTimeFormat('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:u?'UTC':'Europe/Istanbul'}).format(x)+(u?' UTC':'')}catch(pz){return '—'}
+  }
+  function kulAd(r){return r.user_id===0?'Ziyaretçi, sistem ve silinmiş hesaplar':(r.email||'Kullanıcı #'+r.user_id)}
+  function siteAd(s){return s||'(bilinmiyor)'}
+  function tanimsiz(t){return el('span','ad-m-tanimsiz',t||'fiyat tanımsız')}
+  function adHucre(ad,r){
+    if(r.n&&r.usd==null){var w=el('span','ad-m-ad');w.appendChild(el('span',null,ad));w.appendChild(tanimsiz());return w}
+    if(r.fiyatsiz){var v=el('span','ad-m-ad');v.appendChild(el('span',null,ad));v.appendChild(tanimsiz('kısmen fiyatsız · '+sayi(r.fiyatsiz)+' çağrı'));return v}
+    return ad;
+  }
+  /* özellik ve model tabloları ortak sütunları */
+  function metrikKol(ilk){
+    return [ilk,
+      {b:'Çağrı',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'Başarısız',s:'ad-sayi',v:function(r){return sayi(r.n_fail)}},
+      {b:'Giriş token',s:'ad-sayi',v:function(r){return sayi(r.tok_in)}},
+      {b:'Çıkış token',s:'ad-sayi',v:function(r){return sayi(r.tok_out)}},
+      {b:'Önbellek okuma',s:'ad-sayi',v:function(r){return sayi(r.cache_read)}},
+      {b:'Önbellek yazma',s:'ad-sayi',v:function(r){return sayi(r.cache_write)}},
+      {b:'İsabet %',s:'ad-sayi',v:function(r){return yuzde(isabet(r))}},
+      {b:'USD',s:'ad-sayi',v:function(r){return usd(r.usd)}},
+      {b:'$/çağrı',s:'ad-sayi',v:function(r){return usd(cagriBasi(r))}},
+      {b:'Ort. ms',s:'ad-sayi',v:function(r){return sayi(ortMs(r))}}];
+  }
+  function mHataYaz(m,alan){var p=$('#ad-m-hata');p.textContent=m||'';['#ad-m-from','#ad-m-to'].forEach(function(q){var x=$(q);if(alan&&m)x.setAttribute('aria-invalid','true');else x.removeAttribute('aria-invalid')})}
+  function gunUtc(g){return Date.parse(g+'T00:00:00Z')}
+  function maliyetSorgu(){
+    var q=[],f=$('#ad-m-from').value,t=$('#ad-m-to').value,s=$('#ad-m-site').value,g=$('#ad-m-grup').value,z=$('#ad-m-tz').value;
+    if(f)q.push('from='+encodeURIComponent(f));if(t)q.push('to='+encodeURIComponent(t));
+    if(g&&g!=='gun')q.push('grup='+encodeURIComponent(g));if(z&&z!=='ist')q.push('tz='+encodeURIComponent(z));if(s)q.push('site='+encodeURIComponent(s));
+    return q.length?'?'+q.join('&'):'';
+  }
+  /* istemci ön denetimi: başlangıç ≤ bitiş, en çok 92 gün (sunucu da aynı kuralı uygular) */
+  function aralikGecerli(){
+    var f=$('#ad-m-from').value,t=$('#ad-m-to').value;
+    if(!f||!t)return true;
+    var a=gunUtc(f),b=gunUtc(t);
+    return isFinite(a)&&isFinite(b)&&a<=b&&(b-a)/864e5+1<=92;
+  }
+  function maliyetYukle(dugme){
+    if(!aralikGecerli()){mHataYaz(mHata({error:'range',_s:400}),true);odakVer(['#ad-m-from']);return}
+    mHataYaz('');
+    var g=++MH.nes;ucusta.maliyet=1;mesgulPanel('maliyet',true);
+    var bitir=dugme?mesgul(dugme,'Yükleniyor…'):null;
+    istek('/app/admin/cost'+maliyetSorgu()).then(function(j){
+      if(bitir)bitir();
+      if(g!==MH.nes)return;
+      ucusta.maliyet=0;mesgulPanel('maliyet',false);
+      if(j._s!==200){
+        if(j._s===503&&j.error==='migration_pending'){bildir('Maliyet tabloları henüz yok (Kod: migration_pending).','uyari');return}
+        if(j._s===400){mHataYaz(mHata(j),kod(j)==='date'||kod(j)==='range');return}
+        cevapHata(j);return;
+      }
+      yuklendi.maliyet=true;MH.j=j;maliyetCiz(j);sekmeTaze('maliyet');
+    });
+  }
+  function maliyetGoster(){
+    if(!yuklendi.maliyet){if(!ucusta.maliyet)maliyetYukle(null);return}
+    if(!ucusta.maliyet)mesgulPanel('maliyet',false);
+  }
+  function kpi(dl,bas,deger,alt){
+    var w=el('div','sheet ad-kutu');w.appendChild(el('dt',null,bas));w.appendChild(el('dd',null,deger));
+    if(alt)w.appendChild(el('dd','ad-m-alt',alt));dl.appendChild(w);
+  }
+  function altMetin(parca){return parca.filter(function(x){return !!x}).join(' · ')}
+  function maliyetCiz(j){
+    var kur=kurOf(j),T=j.totals||{},D=j.donem||{};
+    function tlAlt(v){return kur&&sonlu(v)?'≈ '+tl(v*kur):''}
+    $('#ad-m-from').value=j.from||'';$('#ad-m-to').value=j.to||'';$('#ad-m-grup').value=j.grup||'gun';$('#ad-m-tz').value=j.tz||'ist';
+    /* site seçenekleri: görülen her site saklanır (süzgeç tek siteye daralınca liste küçülmesin) */
+    (j.by_site||[]).forEach(function(r){if(r.site)MH.siteler[r.site]=1});if(j.site)MH.siteler[j.site]=1;
+    var ss=$('#ad-m-site');
+    while(ss.options.length>1)ss.remove(1);
+    Object.keys(MH.siteler).sort(function(a,b){return a.localeCompare(b,'tr')}).forEach(function(s){var o=el('option',null,s);o.value=s;ss.appendChild(o)});
+    ss.value=j.site||'';
+    var tn=$('#ad-m-tznot');tn.textContent=j.tz_not||'';tn.hidden=!j.tz_not;
+    var fz=$('#ad-m-fiyatsiz'),fm=j.fiyatsiz_modeller||[];
+    fz.hidden=!fm.length;
+    fz.textContent=fm.length?'Fiyatı tanımsız çağrılar USD toplamlarına girmedi: '+fm.map(function(r){return r.model+' ('+sayi(r.n)+' çağrı)'}).join(', ')+'. Fiyatlar bölümünden fiyat ekleyebilirsin.':'';
+    var dl=$('#ad-m-kpi');dl.textContent='';
+    kpi(dl,'Aralık toplamı',usd(T.usd),altMetin([j.from+' – '+j.to,tlAlt(T.usd)]));
+    kpi(dl,'Bugün',usd(D.bugun),altMetin([sayi(D.bugun_n)+' çağrı',tlAlt(D.bugun)]));
+    kpi(dl,'Bu ay',usd(D.bu_ay),altMetin([sayi(D.bu_ay_n)+' çağrı',tlAlt(D.bu_ay)]));
+    kpi(dl,'Geçen ay',usd(D.gecen_ay),altMetin([sayi(D.gecen_ay_n)+' çağrı',tlAlt(D.gecen_ay)]));
+    kpi(dl,'Ay sonu tahmini',usd(D.ay_sonu_tahmin),altMetin(['Ayın '+sayi(D.ay_gecen_gun)+'/'+sayi(D.ay_gun)+' günü',tlAlt(D.ay_sonu_tahmin)]));
+    kpi(dl,'Çağrı',sayi(T.n),T.fiyatsiz?sayi(T.fiyatsiz)+' fiyatsız':'');
+    kpi(dl,'Faturalı başarısız',yuzde(T.n?T.n_fail/T.n:null),sayi(T.n_fail)+' çağrı');
+    kpi(dl,'Önbellek tasarrufu',usd(T.tasarruf_usd),altMetin(['İsabet '+yuzde(isabet(T)),tlAlt(T.tasarruf_usd)]));
+    kpi(dl,'$/çağrı',usd(cagriBasi(T)),'Ort. '+sayi(ortMs(T))+' ms');
+    tavanCiz(j);
+    grafikCiz(j);
+    tablo($('#ad-m-ozellik'),metrikKol({b:'Özellik',v:function(r){return adHucre(r.feature,r)}}),j.by_feature||[],'Seçili aralıkta çağrı yok.');
+    tablo($('#ad-m-model'),metrikKol({b:'Model',v:function(r){return adHucre(r.model,r)}}),j.by_model||[],'Seçili aralıkta çağrı yok.');
+    maliyetKulTablo(j);
+    tablo($('#ad-m-plan'),[
+      {b:'Plan',v:function(r){return r.plan==='yok'?'Plan yok':(PLAN_AD[r.plan]||r.plan)}},
+      {b:'Kullanıcı',s:'ad-sayi',v:function(r){return sayi(r.kullanici)}},
+      {b:'Çağrı',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'USD',s:'ad-sayi',v:function(r){return usd(r.usd)}},
+      {b:'Kullanıcı başı USD',s:'ad-sayi',v:function(r){return usd(sonlu(r.usd)&&r.kullanici?r.usd/r.kullanici:null)}}],j.by_plan||[],'Seçili aralıkta çağrı yok.');
+    tablo($('#ad-m-siteler'),[
+      {b:'Site',v:function(r){return siteAd(r.site)}},
+      {b:'Çağrı',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'Başarısız',s:'ad-sayi',v:function(r){return sayi(r.n_fail)}},
+      {b:'USD',s:'ad-sayi',v:function(r){return usd(r.usd)}},
+      {b:'$/çağrı',s:'ad-sayi',v:function(r){return usd(cagriBasi(r))}}],j.by_site||[],'Seçili aralıkta çağrı yok.');
+    fiyatCiz(j);
+    ayarDoldur(j);
+    logCiz(j);
+  }
+  function tavanCiz(j){
+    var k=$('#ad-m-tavan'),a=j.ayar&&j.ayar.gunluk_usd_tavan,t=a?Number(a.deger):NaN,b=(j.donem||{}).aivideo_bugun;
+    k.textContent='';
+    if(!isFinite(t)){k.appendChild(el('p','ad-bos','Günlük tavan tanımlı değil; Ayarlar bölümünden girebilirsin.'));return}
+    var h=sonlu(b)?b:0,oran=t>0?h/t:(h>0?1:0),pct=Math.min(100,Math.max(0,oran*100));
+    var bar=el('div','ad-m-cubuk'+(oran>=1?' ad-m-cubuk-asim':oran>=0.8?' ad-m-cubuk-uyari':''));
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Bugünkü AI video harcamasının günlük tavana oranı');
+    bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(Math.round(pct)));
+    bar.setAttribute('aria-valuetext',usd(b)+' / '+usd(t)+' ('+yuzde(oran)+')');
+    bar.style.setProperty('--ad-m-oran',pct.toFixed(2)+'%');
+    bar.appendChild(el('span','ad-m-cubuk-dolu'));
+    k.appendChild(bar);
+    k.appendChild(el('p','ad-m-satir',altMetin([usd(b)+' / '+usd(t),yuzde(oran),oran>=1?'Tavan aşıldı':oran>=0.8?'Tavana yaklaşıldı':'','Tüm siteler, bugün (İstanbul)'])));
+  }
+  /* yığılmış sütun grafik: en pahalı 7 özellik + "Diğer"; renkler sınıf (ad-m-s0…s7, tokenlı) */
+  var SVG_NS='http://www.w3.org/2000/svg';
+  function svgEl(t,at){var x=d.createElementNS(SVG_NS,t);Object.keys(at||{}).forEach(function(k){x.setAttribute(k,String(at[k]))});return x}
+  function grafikVeri(j){
+    var oz=(j.by_feature||[]).map(function(r){return r.feature}),seri=oz.slice(0,7),diger=oz.length>7,ix={};
+    seri.forEach(function(f,i){ix[f]=i});
+    var adlar=seri.slice();if(diger)adlar.push('Diğer');
+    var gunler=[],gi={};
+    if(j.grup!=='ay'&&j.from&&j.to){for(var t=gunUtc(j.from),s=gunUtc(j.to);t<=s;t+=864e5){var g=new Date(t).toISOString().slice(0,10);gi[g]=gunler.length;gunler.push({g:g,v:adlar.map(function(){return 0}),top:0})}}
+    (j.by_day||[]).forEach(function(r){
+      if(gi[r.gun]==null){gi[r.gun]=gunler.length;gunler.push({g:r.gun,v:adlar.map(function(){return 0}),top:0})}
+      var x=gunler[gi[r.gun]],i=ix[r.feature]!=null?ix[r.feature]:adlar.length-1,u=sonlu(r.usd)?r.usd:0;
+      x.v[i]+=u;x.top+=u;
+    });
+    gunler.sort(function(a,b){return a.g<b.g?-1:a.g>b.g?1:0});
+    return {adlar:adlar,gunler:gunler};
+  }
+  function grafikCiz(j){
+    var k=$('#ad-m-grafik'),V=grafikVeri(j),en=0,top=0,ay=j.grup==='ay';
+    $('#ad-m-grafik-bas').textContent=(ay?'Aylık':'Günlük')+' maliyet (özelliğe göre)';
+    V.gunler.forEach(function(x){if(x.top>en)en=x.top;top+=x.top});
+    var b=$('#ad-m-gorunum');b.setAttribute('aria-pressed',MH.tablo?'true':'false');
+    k.textContent='';
+    if(!en){k.appendChild(el('p','ad-bos','Seçili aralıkta fiyatlı maliyet yok.'));return}
+    if(MH.tablo){
+      var kol=[{b:ay?'Ay':'Gün',v:function(r){return r.g}}];
+      V.adlar.forEach(function(a,i){kol.push({b:a,s:'ad-sayi',v:function(r){return r.v[i]?usd(r.v[i]):'—'}})});
+      kol.push({b:'Toplam',s:'ad-sayi',v:function(r){return usd(r.top)}});
+      tablo(k,kol,V.gunler,'Seçili aralıkta çağrı yok.');return;
+    }
+    var n=V.gunler.length,svg=svgEl('svg',{viewBox:'0 0 '+(n*10)+' 100',preserveAspectRatio:'none',role:'img',focusable:'false','class':'ad-m-svg'});
+    svg.setAttribute('aria-label',(ay?'Aylık':'Günlük')+' maliyet grafiği: '+sayi(n)+(ay?' ay':' gün')+', toplam '+usd(top)+', en yüksek '+usd(en)+'. Sayılar için Tablo görünümü düğmesini kullan.');
+    V.gunler.forEach(function(x,gi){
+      var y=100;
+      x.v.forEach(function(v,i){
+        if(!v)return;
+        var h=v/en*100,r=svgEl('rect',{x:gi*10+1,y:y-h,width:8,height:h,'class':'ad-m-s'+(i===7?7:i)});
+        r.appendChild(svgEl('title'));r.firstChild.textContent=x.g+' · '+V.adlar[i]+': '+usd(v);
+        svg.appendChild(r);y-=h;
+      });
+    });
+    var cer=el('div','ad-m-grafik-cerceve');
+    cer.appendChild(el('p','ad-m-eksen-ust','En yüksek '+(ay?'ay':'gün')+': '+usd(en)));
+    cer.appendChild(svg);
+    var ek=el('div','ad-m-eksen');ek.setAttribute('aria-hidden','true');
+    ek.appendChild(el('span',null,V.gunler[0].g));ek.appendChild(el('span',null,V.gunler[n-1].g));
+    cer.appendChild(ek);
+    var lj=el('ul','ad-m-lejant');lj.setAttribute('aria-label','Renk açıklaması');
+    V.adlar.forEach(function(a,i){
+      var s=0;V.gunler.forEach(function(x){s+=x.v[i]});
+      var li=el('li');li.appendChild(el('span','ad-m-renk ad-m-s'+(i===7?7:i)));li.appendChild(el('span',null,a+' · '+usd(s)));lj.appendChild(li);
+    });
+    cer.appendChild(lj);
+    k.appendChild(cer);
+  }
+  /* kullanıcı tablosu: ilk hücre düğme (Enter/Boşluk ile açılır); açılan kırılım GET /app/admin/cost?user=ID (aynı süzgeç) */
+  function maliyetKulTablo(j){
+    $('#ad-m-kul-say').textContent=j.user_sayi>(j.by_user||[]).length?'· ilk '+sayi((j.by_user||[]).length)+' / toplam '+sayi(j.user_sayi):'· '+sayi(j.user_sayi||0);
+    var tb=tablo($('#ad-m-kullanici'),[
+      {b:'Kullanıcı',v:function(r){var b=el('button','ad-m-satir-dugme',kulAd(r));b.type='button';b.setAttribute('data-uid',String(r.user_id));b.setAttribute('data-odak-anahtar','mk-'+r.user_id);
+        b.setAttribute('aria-controls','ad-m-kdetay');b.setAttribute('aria-expanded',MH.kul===r.user_id?'true':'false');return b}},
+      {b:'Çağrı',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'Başarısız',s:'ad-sayi',v:function(r){return sayi(r.n_fail)}},
+      {b:'Giriş token',s:'ad-sayi',v:function(r){return sayi(r.tok_in)}},
+      {b:'Çıkış token',s:'ad-sayi',v:function(r){return sayi(r.tok_out)}},
+      {b:'USD',s:'ad-sayi',v:function(r){return usd(r.usd)}},
+      {b:'$/çağrı',s:'ad-sayi',v:function(r){return usd(cagriBasi(r))}}],j.by_user||[],'Seçili aralıkta çağrı yok.');
+    if(MH.kul!=null&&!(j.by_user||[]).some(function(r){return r.user_id===MH.kul}))detayKapat(false);
+    else if(MH.kul!=null)detayYukle(MH.kul,null);
+    if(tb)tb.addEventListener('click',function(ev){var b=ev.target.closest('button[data-uid]');if(!b||bosMu(b))return;var u=Number(b.getAttribute('data-uid'));if(MH.kul===u){detayKapat(true);return}detayYukle(u,b)});
+  }
+  function detayKapat(odak){
+    var s=$('#ad-m-kdetay'),u=MH.kul;MH.kul=null;MH.knes++;s.hidden=true;$('#ad-m-kdetay-tablo').textContent='';
+    $$('#ad-m-kullanici button[data-uid]').forEach(function(b){b.setAttribute('aria-expanded','false')});
+    if(odak&&u!=null)odakVer([$('#ad-m-kullanici button[data-uid="'+u+'"]'),'#ad-m-kullanici']);
+  }
+  function detayYukle(u,dugme){
+    var g=++MH.knes,s=$('#ad-m-kdetay'),bas=$('#ad-m-kdetay-bas'),kap=$('#ad-m-kdetay-tablo');
+    MH.kul=u;
+    $$('#ad-m-kullanici button[data-uid]').forEach(function(b){b.setAttribute('aria-expanded',Number(b.getAttribute('data-uid'))===u?'true':'false')});
+    var r=(MH.j&&MH.j.by_user||[]).filter(function(x){return x.user_id===u})[0];
+    bas.textContent=(r?kulAd(r):'Kullanıcı #'+u)+' · özellik kırılımı';
+    s.hidden=false;s.setAttribute('aria-busy','true');
+    var bitir=dugme?mesgul(dugme,'Yükleniyor…'):null;
+    var q=maliyetSorgu();
+    istek('/app/admin/cost'+(q?q+'&':'?')+'user='+encodeURIComponent(String(u))).then(function(j){
+      if(bitir)bitir();
+      if(g!==MH.knes)return;
+      s.removeAttribute('aria-busy');
+      if(j._s!==200){kap.textContent='';kap.appendChild(el('p','ad-hata',mHata(j)));return}
+      if(j.user&&j.user.email)bas.textContent=j.user.email+' · özellik kırılımı';
+      tablo(kap,metrikKol({b:'Özellik',v:function(x){return adHucre(x.feature,x)}}),j.by_feature||[],'Bu kullanıcının seçili aralıkta çağrısı yok.');
+      if(dugme)odakVer([bas]);
+    });
+  }
+  /* fiyat tablosu: her modelin bugün geçerli satırı "Güncel"; çağrısı olup fiyatı hiç olmayan ve AI video listesindeki fiyatsız modeller kırmızı */
+  function fiyatCiz(j){
+    var P=j.prices||[],bugun=j.bugun_gun||'',guncel={},var_={},satir=[];
+    if(bugun)$('#ad-m-p-gun').max=bugun;
+    P.forEach(function(p){var_[p.model]=1;if(!guncel[p.model]&&p.gecerli_gun<=bugun)guncel[p.model]=p});
+    P.forEach(function(p){satir.push({p:p,guncel:guncel[p.model]===p})});
+    var eksik={};
+    (j.fiyatsiz_modeller||[]).concat((j.aivideo_modeller||[]).map(function(m){return {model:m,n:0}})).forEach(function(r){if(!var_[r.model]&&!eksik[r.model]){eksik[r.model]=1;satir.push({p:{model:r.model},yok:true})}});
+    tablo($('#ad-m-fiyat'),[
+      {b:'Model',v:function(r){return r.p.model}},
+      {b:'Geçerli gün',v:function(r){return r.yok?'—':r.p.gecerli_gun}},
+      {b:'Giriş',s:'ad-sayi',v:function(r){return r.yok?'—':ondalik(r.p['in'])}},
+      {b:'Çıkış',s:'ad-sayi',v:function(r){return r.yok?'—':ondalik(r.p.out)}},
+      {b:'Önbellek okuma',s:'ad-sayi',v:function(r){return r.yok?'—':ondalik(r.p.cache_read)}},
+      {b:'Yazma 5 dk',s:'ad-sayi',v:function(r){return r.yok?'—':ondalik(r.p.cache_write_5m)}},
+      {b:'Yazma 1 sa',s:'ad-sayi',v:function(r){return r.yok?'—':ondalik(r.p.cache_write_1h)}},
+      {b:'Kaynak',s:'ad-uzun',v:function(r){return r.yok?'—':(r.p.kaynak||'—')}},
+      {b:'Güncellendi',v:function(r){return r.yok?'—':zamanTz(r.p.updated_at)}},
+      {b:'Durum',v:function(r){return r.yok?tanimsiz():r.guncel?'Güncel':r.p.gecerli_gun>bugun?'İleri tarihli':'Geçmiş'}},
+      {b:'İşlem',v:function(r){if(!r.yok&&!r.guncel)return '';var b=el('button','btn btn-cizgi btn-kucuk','Forma al');b.type='button';b.setAttribute('data-odak-anahtar','mf-'+r.p.model);
+        b.setAttribute('aria-label',r.p.model+' fiyatını forma al');b.addEventListener('click',function(){formaAl(r.p)});return b}}],satir,'Henüz fiyat yok. Aşağıdaki formdan ekle.');
+    var dl=$('#ad-m-modeller'),m={};dl.textContent='';
+    P.concat(j.by_model||[],j.fiyatsiz_modeller||[]).forEach(function(r){if(r.model)m[r.model]=1});(j.aivideo_modeller||[]).forEach(function(x){m[x]=1});
+    Object.keys(m).sort(function(a,b){return a.localeCompare(b,'tr')}).forEach(function(x){var o=el('option');o.value=x;dl.appendChild(o)});
+  }
+  var P_ALAN=[['#ad-m-p-in','in'],['#ad-m-p-out','out'],['#ad-m-p-cr','cache_read'],['#ad-m-p-cw5','cache_write_5m'],['#ad-m-p-cw1h','cache_write_1h']];
+  function formaAl(p){
+    $('#ad-m-p-model').value=p.model||'';
+    P_ALAN.forEach(function(a){var v=p[a[1]];$(a[0]).value=sonlu(v)?String(v):''});
+    $('#ad-m-p-kaynak').value=p.kaynak||'';
+    $('#ad-m-fiyat-hata').textContent='';
+    odakVer([sonlu(p['in'])?'#ad-m-p-kaynak':'#ad-m-p-in']);
+  }
+  function alanHata(form,kutu,m,yer){
+    $$('[aria-invalid]',form).forEach(function(x){x.removeAttribute('aria-invalid')});
+    $(yer).textContent=m;
+    if(kutu){kutu.setAttribute('aria-invalid','true');odakVer([kutu])}
+  }
+  function sayiAl(q,min,max){var x=$(q),s=x.value.trim();if(s==='')return x.validity&&x.validity.badInput?{v:NaN,ok:false,x:x}:{bos:true};var v=Number(s);return {v:v,ok:isFinite(v)&&v>=min&&v<=max,x:x}}
+  function fiyatGonder(){
+    var f=$('#ad-m-fiyat-form'),b=$('#ad-m-fiyat-kaydet');if(bosMu(b))return;
+    var model=$('#ad-m-p-model').value.trim(),govdeP={model:model};
+    if(!/^claude-[a-z0-9.-]{1,60}$/.test(model)){alanHata(f,$('#ad-m-p-model'),M_HATA.model,'#ad-m-fiyat-hata');return}
+    for(var i=0;i<P_ALAN.length;i++){var a=sayiAl(P_ALAN[i][0],0,1000);if(a.bos||!a.ok){alanHata(f,$(P_ALAN[i][0]),M_HATA[P_ALAN[i][1]],'#ad-m-fiyat-hata');return}govdeP[P_ALAN[i][1]]=a.v}
+    govdeP.kaynak=$('#ad-m-p-kaynak').value.trim();
+    var bugun=MH.j&&MH.j.bugun_gun||'',gx=$('#ad-m-p-gun'),gun=gx.value;
+    if(gx.validity&&gx.validity.badInput||gun&&(!/^\d{4}-\d{2}-\d{2}$/.test(gun)||gun<gx.min||bugun&&gun>bugun)){alanHata(f,gx,M_HATA.gecerli_gun,'#ad-m-fiyat-hata');return}
+    if(gun&&gun!==bugun)govdeP.gecerli_gun=gun;
+    var gunMetin=govdeP.gecerli_gun?govdeP.gecerli_gun+' gününden':'bugünden (İstanbul günü)';
+    alanHata(f,null,'','#ad-m-fiyat-hata');
+    function gonder(){
+      var bitir=mesgul(b,'Kaydediliyor…');
+      istek('/app/admin/cost-price','POST',govdeP).then(function(j){
+        bitir();
+        if(j._s!==200){if(j._s===503&&j.error==='migration_pending'){bildir('Maliyet tabloları henüz yok (Kod: migration_pending).','uyari');return}
+          if(j._s===400||j._s===403||j._s===409||j._s===415||j._s===0){var k=kod(j),hx={model:'#ad-m-p-model',kaynak:'#ad-m-p-kaynak',gecerli_gun:'#ad-m-p-gun',gecerli_gun_dolu:'#ad-m-p-gun'};P_ALAN.forEach(function(p){hx[p[1]]=p[0]});alanHata(f,hx[k]?$(hx[k]):null,mHata(j),'#ad-m-fiyat-hata');return}
+          cevapHata(j);return}
+        bildir('Fiyat kaydedildi: '+model+' ('+gunMetin+' geçerli).','ok');gx.value='';
+        maliyetYukle(null);
+      });
+    }
+    if(onayVar())onaySor(b,{baslik:'Fiyat kaydedilsin mi?',metin:model+' için '+gunMetin+' geçerli fiyat kaydedilecek.'+(govdeP.gecerli_gun?' Bu tarihten önceki fiyatsız günler fiyatsız kalır.':' Önceki günlerin maliyeti değişmez.'),tamam:'Kaydet'},gonder);
+    else gonder();
+  }
+  function ayarDoldur(j){
+    var s=$('#ad-m-avmodel'),A=j.ayar||{},L=j.aivideo_modeller||[];
+    var mevcut=A.aivideo_model?A.aivideo_model.deger:'';
+    if(MH.ayarDoldu&&s.options.length===L.length+1)return;
+    while(s.options.length>1)s.remove(1);
+    L.forEach(function(m){var o=el('option',null,m);o.value=m;s.appendChild(o)});
+    $('#ad-m-kur').value=A.kur_try?A.kur_try.deger:'';
+    $('#ad-m-tavan-g').value=A.gunluk_usd_tavan?A.gunluk_usd_tavan.deger:'';
+    s.value=L.indexOf(mevcut)>=0?mevcut:'';
+    MH.ayarDoldu=true;
+  }
+  function ayarGonder(){
+    var f=$('#ad-m-ayar-form'),b=$('#ad-m-ayar-kaydet');if(bosMu(b))return;
+    var g={},k=sayiAl('#ad-m-kur',1,1000),t=sayiAl('#ad-m-tavan-g',0,10000),m=$('#ad-m-avmodel').value;
+    if(!k.bos){if(!k.ok){alanHata(f,k.x,M_HATA.kur_try,'#ad-m-ayar-hata');return}g.kur_try=k.v}
+    if(!t.bos){if(!t.ok){alanHata(f,t.x,M_HATA.gunluk_usd_tavan,'#ad-m-ayar-hata');return}g.gunluk_usd_tavan=t.v}
+    if(m)g.aivideo_model=m;
+    if(!Object.keys(g).length){alanHata(f,null,M_HATA.empty,'#ad-m-ayar-hata');return}
+    alanHata(f,null,'','#ad-m-ayar-hata');
+    function gonder(){
+      var bitir=mesgul(b,'Kaydediliyor…');
+      istek('/app/admin/cost-ayar','POST',g).then(function(j){
+        bitir();
+        if(j._s!==200){if(j._s===503&&j.error==='migration_pending'){bildir('Maliyet tabloları henüz yok (Kod: migration_pending).','uyari');return}
+          if(j._s===400||j._s===403||j._s===415||j._s===0){var c=kod(j),hx={kur_try:'#ad-m-kur',gunluk_usd_tavan:'#ad-m-tavan-g',aivideo_model:'#ad-m-avmodel'};alanHata(f,hx[c]?$(hx[c]):null,mHata(j),'#ad-m-ayar-hata');return}
+          cevapHata(j);return}
+        var ad={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'günlük tavan',aivideo_model:'AI video modeli'},dg=(j.degisen||[]).map(function(x){return ad[x]||x});
+        bildir(dg.length?'Ayarlar kaydedildi: '+dg.join(', ')+'.':'Değişiklik yok; değerler zaten aynı.',dg.length?'ok':'uyari');
+        MH.ayarDoldu=false;maliyetYukle(null);
+      });
+    }
+    if(onayVar())onaySor(b,{baslik:'Ayarlar kaydedilsin mi?',metin:'Kur, günlük AI video tavanı ve model seçimi hemen geçerli olur; değişiklik kayda geçer.',tamam:'Kaydet'},gonder);
+    else gonder();
+  }
+  var LOG_AD={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'Günlük AI video tavanı',aivideo_model:'AI video modeli'};
+  function logDeger(s,fiyat){
+    if(s==null||s==='')return '—';
+    if(!fiyat)return String(s);
+    var p;try{p=JSON.parse(s)}catch(pz){return '—'}
+    if(!p||typeof p!=='object')return '—';
+    return altMetin([p.gecerli_gun,'giriş '+ondalik(p['in']),'çıkış '+ondalik(p.out),'okuma '+ondalik(p.cache_read),'5 dk '+ondalik(p.cache_write_5m),'1 sa '+ondalik(p.cache_write_1h),p.kaynak?'kaynak: '+p.kaynak:'']);
+  }
+  function logCiz(j){
+    tablo($('#ad-m-log'),[
+      {b:'Zaman',v:function(r){return zamanTz(r.ts)}},
+      {b:'Yönetici',v:function(r){return r.admin_email||'Kullanıcı #'+r.admin_id}},
+      {b:'Alan',v:function(r){var a=String(r.alan||'');return a.indexOf('price:')===0?'Fiyat: '+a.slice(6):(LOG_AD[a]||a)}},
+      {b:'Eski',s:'ad-uzun',v:function(r){return logDeger(r.eski,String(r.alan||'').indexOf('price:')===0)}},
+      {b:'Yeni',s:'ad-uzun',v:function(r){return logDeger(r.yeni,String(r.alan||'').indexOf('price:')===0)}}],j.log||[],'Henüz değişiklik yok.');
+  }
+  /* CSV: istemcide, son yüklenen özetten. Formül enjeksiyonuna karşı = + - @ sekme ve satır başıyla başlayan hücrelere ' eklenir. */
+  function csvHucre(v){var s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+  function csvIndir(){
+    var j=MH.j;if(!j){mHataYaz('Önce veriyi yükle.');return}
+    var bas=['bolum','anahtar','n','n_fail','tok_in','tok_out','cache_read','cache_write','usd','tasarruf_usd','fiyatsiz'],sat=[bas];
+    function ekle(b,a,r){sat.push([b,a,r.n,r.n_fail,r.tok_in,r.tok_out,r.cache_read,r.cache_write,r.usd,r.tasarruf_usd,r.fiyatsiz])}
+    ekle('toplam',j.from+'/'+j.to,j.totals||{});
+    (j.by_day||[]).forEach(function(r){ekle(j.grup==='ay'?'ay':'gun',r.gun+' '+r.feature,r)});
+    (j.by_feature||[]).forEach(function(r){ekle('ozellik',r.feature,r)});
+    (j.by_model||[]).forEach(function(r){ekle('model',r.model,r)});
+    (j.by_user||[]).forEach(function(r){ekle('kullanici',r.user_id===0?'0 (ziyaretçi/sistem/silinmiş hesaplar)':(r.email||'#'+r.user_id),r)});
+    (j.by_plan||[]).forEach(function(r){ekle('plan',r.plan,r)});
+    (j.by_site||[]).forEach(function(r){ekle('site',r.site||'',r)});
+    var metin='﻿'+sat.map(function(r){return r.map(csvHucre).join(',')}).join('\r\n')+'\r\n';
+    var u=URL.createObjectURL(new Blob([metin],{type:'text/csv;charset=utf-8'})),a=el('a');
+    a.href=u;a.download='smc-maliyet-'+j.from+'-'+j.to+(j.site?'-'+j.site:'')+'.csv';a.hidden=true;
+    d.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+    bildir('CSV indirildi. Dosya kullanıcı e-posta adreslerini içerir (KVKK); paylaşma, işin bitince sil.','uyari');
+  }
+  (function(){
+    var fm=$('#ad-m-filtre');if(!fm)return;
+    fm.addEventListener('submit',function(ev){ev.preventDefault();var b=$('#ad-m-uygula');if(bosMu(b))return;detayKapat(false);maliyetYukle(b)});
+    ['#ad-m-grup','#ad-m-site','#ad-m-tz'].forEach(function(q){$(q).addEventListener('change',function(){detayKapat(false);maliyetYukle(null)})});
+    ['#ad-m-from','#ad-m-to'].forEach(function(q){$(q).addEventListener('input',function(){if($(q).hasAttribute('aria-invalid'))mHataYaz('')})});
+    $('#ad-m-csv').addEventListener('click',csvIndir);
+    $('#ad-m-gorunum').addEventListener('click',function(){MH.tablo=!MH.tablo;if(MH.j)grafikCiz(MH.j);else this.setAttribute('aria-pressed',MH.tablo?'true':'false')});
+    $('#ad-m-kdetay-kapat').addEventListener('click',function(){detayKapat(true)});
+    $('#ad-m-kdetay').addEventListener('keydown',function(ev){if(ev.key==='Escape'){ev.preventDefault();detayKapat(true)}});
+    $('#ad-m-fiyat-form').addEventListener('submit',function(ev){ev.preventDefault();fiyatGonder()});
+    $('#ad-m-ayar-form').addEventListener('submit',function(ev){ev.preventDefault();ayarGonder()});
+    $$('#ad-m-fiyat-form .kutu, #ad-m-ayar-form .kutu').forEach(function(x){x.addEventListener('input',function(){x.removeAttribute('aria-invalid')})});
   })();
 
   /* ---- açılış: /app/admin özet + ilk kullanıcı sayfası ---- */

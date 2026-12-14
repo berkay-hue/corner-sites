@@ -26,8 +26,8 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f20">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-admin.css?v=f16">
-<script src="/assets/smc-admin.js?v=a33" defer></script>
+<link rel="stylesheet" href="/assets/smc-admin.css?v=f17">
+<script src="/assets/smc-admin.js?v=a34" defer></script>
 <script src="/assets/smc-hesap.js?v=f23" defer></script>
 <script src="/assets/ust-hesap.js?v=f18" defer></script>
 <script src="/assets/hak-cip.js?v=f12" defer></script>
@@ -76,6 +76,7 @@
           <span class="secim"><input type="radio" id="s-taslak" name="sekme" value="taslak"><label for="s-taslak">Taslaklar</label></span>
           <span class="secim"><input type="radio" id="s-kuyruk" name="sekme" value="kuyruk"><label for="s-kuyruk">Yayın kuyruğu</label></span>
           <span class="secim"><input type="radio" id="s-sohbet" name="sekme" value="sohbet"><label for="s-sohbet">Site sohbetleri <span class="rozet rozet-uyari ad-sohbet-rozet" id="ad-sohbet-rozet" hidden></span></label></span>
+          <span class="secim"><input type="radio" id="s-maliyet" name="sekme" value="maliyet"><label for="s-maliyet">Maliyet</label></span>
         </div>
       </fieldset>
 
@@ -231,6 +232,101 @@
               </div>
             </form>
           </section>
+        </div>
+      </div>
+
+      <div data-sekme="maliyet" hidden>
+        <p class="bildirim bildirim-uyari ad-m-not">Tahmini maliyettir; resmi fatura Anthropic Console’dadır.</p>
+        <form class="ad-sohbet-filtre ad-m-filtre" id="ad-m-filtre" novalidate>
+          <div class="alan-k">
+            <label class="etiket" for="ad-m-from">Başlangıç</label>
+            <input class="kutu" type="date" id="ad-m-from" aria-describedby="ad-m-hata">
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-m-to">Bitiş</label>
+            <input class="kutu" type="date" id="ad-m-to" aria-describedby="ad-m-hata">
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-m-grup">Gruplama</label>
+            <select class="kutu" id="ad-m-grup">
+              <option value="gun">Günlük</option>
+              <option value="ay">Aylık</option>
+            </select>
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-m-site">Site</label>
+            <select class="kutu" id="ad-m-site">
+              <option value="">Tüm siteler</option>
+            </select>
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-m-tz">Gün etiketi</label>
+            <select class="kutu" id="ad-m-tz">
+              <option value="ist">İstanbul</option>
+              <option value="utc">UTC</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-ana" id="ad-m-uygula">Uygula</button>
+          <button type="button" class="btn btn-cizgi" id="ad-m-csv" aria-describedby="ad-m-csv-not">CSV indir</button>
+        </form>
+        <p class="ad-hata" id="ad-m-hata" role="alert"></p>
+        <p class="ince ad-m-satir" id="ad-m-csv-not">CSV dosyası kullanıcı e-posta adreslerini içerir (KVKK kapsamında kişisel veri). Yalnız iş için kullan, paylaşma; işin bitince sil.</p>
+        <p class="ince ad-m-satir" id="ad-m-tznot" hidden></p>
+        <p class="bildirim bildirim-uyari" id="ad-m-fiyatsiz" hidden></p>
+        <dl class="ad-ozet" id="ad-m-kpi" aria-label="Maliyet özeti"></dl>
+        <div class="ad-izgara">
+          <div class="ad-bolum ad-bolum-tam"><h2>Günlük AI video tavanı</h2><div class="ad-m-tavan" id="ad-m-tavan"></div></div>
+          <div class="ad-bolum ad-bolum-tam">
+            <h2 id="ad-m-grafik-bas">Günlük maliyet (özelliğe göre)</h2>
+            <div class="ad-m-arac"><button type="button" class="btn btn-cizgi btn-kucuk" id="ad-m-gorunum" aria-pressed="false" aria-controls="ad-m-grafik">Tablo görünümü</button></div>
+            <div id="ad-m-grafik"></div>
+          </div>
+          <div class="ad-bolum ad-bolum-tam"><h2>Özelliğe göre</h2><div id="ad-m-ozellik"></div></div>
+          <div class="ad-bolum ad-bolum-tam"><h2>Modele göre</h2><div id="ad-m-model"></div></div>
+          <div class="ad-bolum ad-bolum-tam">
+            <h2>Kullanıcıya göre <span id="ad-m-kul-say"></span></h2>
+            <div id="ad-m-kullanici"></div>
+            <section class="ad-m-detay" id="ad-m-kdetay" aria-labelledby="ad-m-kdetay-bas" hidden>
+              <div class="ad-m-detay-bas"><h3 id="ad-m-kdetay-bas" tabindex="-1"></h3><button type="button" class="btn btn-cizgi btn-kucuk" id="ad-m-kdetay-kapat">Kapat</button></div>
+              <div id="ad-m-kdetay-tablo"></div>
+            </section>
+          </div>
+          <div class="ad-bolum"><h2>Plana göre</h2><div id="ad-m-plan"></div></div>
+          <div class="ad-bolum"><h2>Siteye göre</h2><div id="ad-m-siteler"></div></div>
+          <div class="ad-bolum ad-bolum-tam">
+            <h2>Fiyatlar (USD / milyon token)</h2>
+            <div id="ad-m-fiyat"></div>
+            <form class="ad-m-form" id="ad-m-fiyat-form" novalidate>
+              <h3 class="ad-m-form-bas">Yeni fiyat</h3>
+              <p class="ince">Varsayılan olarak bugünden (İstanbul günü) geçerli olur; önceki günlerin fiyatı değişmez. Aynı gün yeniden kaydedersen bugünkü fiyat güncellenir.</p>
+              <div class="ad-m-alanlar">
+                <div class="alan-k"><label class="etiket" for="ad-m-p-model">Model</label><input class="kutu" type="text" id="ad-m-p-model" list="ad-m-modeller" maxlength="70" autocomplete="off" spellcheck="false" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-in">Giriş</label><input class="kutu" type="number" id="ad-m-p-in" min="0" max="1000" step="any" inputmode="decimal" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-out">Çıkış</label><input class="kutu" type="number" id="ad-m-p-out" min="0" max="1000" step="any" inputmode="decimal" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-cr">Önbellek okuma</label><input class="kutu" type="number" id="ad-m-p-cr" min="0" max="1000" step="any" inputmode="decimal" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-cw5">Önbellek yazma (5 dk)</label><input class="kutu" type="number" id="ad-m-p-cw5" min="0" max="1000" step="any" inputmode="decimal" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-cw1h">Önbellek yazma (1 sa)</label><input class="kutu" type="number" id="ad-m-p-cw1h" min="0" max="1000" step="any" inputmode="decimal" required></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-p-gun">Geçerli gün</label><input class="kutu" type="date" id="ad-m-p-gun" min="2026-12-14" aria-describedby="ad-m-p-gun-ipucu"><p class="ince" id="ad-m-p-gun-ipucu">Boşsa bugün. Geçmiş bir gün yalnız modelin o güne kadar hiç fiyatı yoksa seçilebilir (fiyatsız kalan günleri doldurmak için).</p></div>
+                <div class="alan-k ad-m-genis-alan"><label class="etiket" for="ad-m-p-kaynak">Kaynak</label><input class="kutu" type="text" id="ad-m-p-kaynak" maxlength="120" autocomplete="off" placeholder="Örn. fiyat sayfası bağlantısı ve tarih"></div>
+              </div>
+              <datalist id="ad-m-modeller"></datalist>
+              <p class="ad-hata" id="ad-m-fiyat-hata" role="alert"></p>
+              <div class="ad-m-gonder"><button type="submit" class="btn btn-ana" id="ad-m-fiyat-kaydet">Fiyatı kaydet</button></div>
+            </form>
+          </div>
+          <div class="ad-bolum">
+            <h2>Ayarlar</h2>
+            <form class="ad-m-form" id="ad-m-ayar-form" novalidate>
+              <div class="ad-m-alanlar">
+                <div class="alan-k"><label class="etiket" for="ad-m-kur">USD/TRY kuru</label><input class="kutu" type="number" id="ad-m-kur" min="1" max="1000" step="any" inputmode="decimal" aria-describedby="ad-m-kur-ipucu"><p class="ince" id="ad-m-kur-ipucu">Yalnız TL bilgisi için; boş bırakılırsa TL gösterilmez.</p></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-tavan-g">Günlük AI video tavanı (USD)</label><input class="kutu" type="number" id="ad-m-tavan-g" min="0" max="10000" step="any" inputmode="decimal"></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-avmodel">AI video modeli</label><select class="kutu" id="ad-m-avmodel"><option value="">Seçilmedi</option></select></div>
+              </div>
+              <p class="ad-hata" id="ad-m-ayar-hata" role="alert"></p>
+              <div class="ad-m-gonder"><button type="submit" class="btn btn-ana" id="ad-m-ayar-kaydet">Ayarları kaydet</button></div>
+            </form>
+          </div>
+          <div class="ad-bolum"><h2>Değişiklik kaydı (son 20)</h2><div id="ad-m-log"></div></div>
         </div>
       </div>
     </div>

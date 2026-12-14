@@ -478,3 +478,12 @@ test("madde 6b: admin.html Form silmeleri bölümü ve a20 sürümü; smc-admin.
   assert.match(html, /\/assets\/smc-admin\.js\?v=a\d+"/);
   assert.match(js, /\$\('#ad-dellog'\)[\s\S]*?j\.del_log/);
 });
+
+test("smc-admin.js: smcAdminBasla içinde aynı adlı üst düzey fonksiyon yok (sonraki bildirim öncekini ezer)", () => {
+  const js = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/smc-admin.js", import.meta.url), "utf8");
+  const adlar = [...js.matchAll(/^ {2}(?:async )?function (\w+)\(/gm)].map(m => m[1]);
+  const cift = adlar.filter((a, i) => adlar.indexOf(a) !== i);
+  assert.deepEqual(cift, [], "çift fonksiyon: " + cift.join(", "));
+  assert.equal((js.match(/^ {2}function kullaniciTablo\(l, ?ekle\)/gm) || []).length, 1);
+  assert.match(js, /^ {2}function maliyetKulTablo\(j\)/m);
+});
