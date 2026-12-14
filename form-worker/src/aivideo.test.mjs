@@ -98,14 +98,17 @@ function fakeFetch(q = [], { bot = true } = {}) {
     if (url === "https://api.anthropic.com/v1/messages") {
       f.llm++;
       f.bodies.push(JSON.parse(init.body));
+      f.signals.push(init.signal);
       const r = q.shift();
       if (!r) throw new Error("LLM kuyruğu boş");
+      if (r.icerde) r.icerde();  // eşzamanlılık testi: istek LLM çağrısında, bekle sözü çözülene dek bekletilir
+      if (r.bekle) await r.bekle;
       if (r.throw) throw r.throw;
       return new Response(JSON.stringify(r.body), { status: r.status, headers: r.headers || {} });
     }
     throw new Error("beklenmeyen fetch " + url);
   };
-  f.llm = 0; f.ts = 0; f.bodies = [];
+  f.llm = 0; f.ts = 0; f.bodies = []; f.signals = [];
   return f;
 }
 
@@ -132,6 +135,7 @@ let pN = 0;
 const proje = () => `proje-${String(++pN).padStart(6, "0")}`;
 const planBody = (o = {}) => ({ mod: "plan", proje_id: proje(), konu: "Haftalık raporlama özelliği tek ekranda", sure: 30, ts: "tok", ...o });
 const OZ = { baslik: "Haftalık rapor", bpm: 120, sure: 30, dil: "tr", palet: "smc-amber", tarz: "kinetik", sahne_sayisi: 7 };
+const S1 = ORNEK_FILM_1.sahneler[1];
 const revizeBody = (o = {}) => ({ mod: "revize", proje_id: "proje-revize-1", talimat: "Üçüncü sahneyi daha kısa yaz", film_ozet: OZ, sahneler: [{ i: 2, sahne: ORNEK_FILM_1.sahneler[2] }], ts: "tok", ...o });
 const revizeLlm = (satir = "Kısa ve net") => llmOk({ sahneler: [{ i: 2, sahne: { ...ORNEK_FILM_1.sahneler[2], satirlar: [satir] } }] });
 const H30 = { sure: 30, dil: "tr", palet: "smc-amber", tarz: "kinetik", renkler: [], kaynakli: false };
@@ -313,7 +317,69 @@ test("fuzz revize: 100 tohumlu çıktı yalnız gönderilen i'leri, tekrarsız v
     assert.deepEqual(is, [...new Set(is)].sort((a, b) => a - b));
     assert.ok(is.every(i => g.has(i)));
     for (const x of res.sahneler) if (x.i === 0) assert.deepEqual([x.sahne.bolum, x.sahne.gecis], ["hook", "cut"]);
+    // birleşik görünüm (gönderilen + dönen) akış kurallarını korur
+    const bir = new Map(g);
+    for (const x of res.sahneler) bir.set(x.i, x.sahne);
+    const list = [...bir].sort((a, b) => a[0] - b[0]);
+    if (bir.has(0)) assert.equal(bir.get(0).bolum, "hook", `#${k} i=0 hook`);
+    assert.ok(list.filter(([, s]) => s.bolum === "peak").length <= 1, "tek peak");
+    assert.ok(list.filter(([, s]) => s.gecis === "flash").length <= AV.FLASH, "flash ≤ 2");
+    for (const [i, s] of list) if (s.efekt === "parcacik") assert.notEqual(bir.get(i - 1)?.efekt, "parcacik", "art arda parcacik");
   }
+});
+
+// gönderilen sahneler: i → temizlenmiş kinetic sahne (o ile)
+const gSahne = o => sahneTemizle({ ...S1, ...o }, { tr: true });
+const gMap = list => new Map(list.map(([i, o]) => [i, gSahne(o)]));
+const rv = (g, list, oz = OZ) => revizeTemizle({ sahneler: list.map(([i, o]) => ({ i, sahne: { ...S1, ...o } })) }, g, { ...oz, sahne_sayisi: 9 });
+const bol = r => Object.fromEntries(r.sahneler.map(x => [x.i, x.sahne.bolum]));
+const gec = r => Object.fromEntries(r.sahneler.map(x => [x.i, x.sahne.gecis]));
+const efe = r => Object.fromEntries(r.sahneler.map(x => [x.i, x.sahne.efekt]));
+
+test("revize akışı: i=0 hook + cut; başka i'deki hook plan akis() gibi korunur", () => {
+  const g = gMap([[0, {}], [1, {}], [2, {}]]);
+  const r = rv(g, [[0, { bolum: "build", gecis: "flip" }], [1, { bolum: "hook" }], [2, { bolum: "build", gecis: "cut" }]]);
+  assert.deepEqual(bol(r), { 0: "hook", 1: "hook", 2: "build" });
+  assert.equal(gec(r)[0], "cut");
+});
+
+test("revize akışı: tek peak; gönderilip dönmeyen peak öncelikli, dönen peak'ler önce build sonra resolve", () => {
+  let g = gMap([[1, {}], [2, {}], [3, {}], [4, {}]]);
+  let r = rv(g, [[1, { bolum: "peak" }], [2, { bolum: "peak" }], [4, { bolum: "peak" }]]);
+  assert.deepEqual(bol(r), { 1: "peak", 2: "resolve", 4: "resolve" }, "dönmeyenlerde peak yok: dönenlerin ilki kalır");
+  g = gMap([[1, {}], [2, {}], [3, { bolum: "peak" }], [4, {}]]);
+  r = rv(g, [[1, { bolum: "peak" }], [2, {}], [4, { bolum: "peak" }]]);
+  assert.deepEqual(bol(r), { 1: "build", 2: "build", 4: "resolve" }, "i=3 gönderilip dönmeyen peak kalır");
+  r = rv(g, [[3, { bolum: "build" }], [4, { bolum: "peak" }]]);
+  assert.deepEqual(bol(r), { 3: "build", 4: "peak" }, "peak'i taşıyan revize: eski peak dönen sahneyle değişti");
+});
+
+test("revize akışı: flash en çok 2 (dönmeyen gönderilenlerin flash'ı sayılır), fazlası push", () => {
+  const g = gMap([[1, {}], [2, {}], [3, {}], [5, { gecis: "flash" }]]);
+  const r = rv(g, [[1, { gecis: "flash" }], [2, { gecis: "flash" }], [3, { gecis: "flash" }]]);
+  assert.deepEqual(gec(r), { 1: "flash", 2: "push", 3: "push" });
+  const r2 = rv(gMap([[1, {}], [2, {}], [3, {}]]), [[1, { gecis: "flash" }], [2, { gecis: "flash" }], [3, { gecis: "flash" }]]);
+  assert.deepEqual(gec(r2), { 1: "flash", 2: "flash", 3: "push" });
+});
+
+test("revize akışı: komşu i'lerde art arda parcacik yok (dönen ya da gönderilen komşu)", () => {
+  const g = gMap([[1, {}], [2, {}], [4, { efekt: "parcacik" }], [5, {}], [6, {}], [7, { efekt: "parcacik" }]]);
+  const r = rv(g, [[1, { efekt: "parcacik" }], [2, { efekt: "parcacik" }], [5, { efekt: "parcacik" }], [6, { efekt: "parcacik" }]]);
+  assert.deepEqual(efe(r), { 1: "parcacik", 2: "yok", 5: "yok", 6: "yok" });
+  const r2 = rv(gMap([[1, {}], [3, {}]]), [[1, { efekt: "parcacik" }], [3, { efekt: "parcacik" }]]);
+  assert.deepEqual(efe(r2), { 1: "parcacik", 3: "parcacik" }, "komşu değil");
+});
+
+test("diyagram: boş düğüm atılınca baglar eski → yeni dizine çevrilir, atılan düğüme bağ düşer", () => {
+  const s = sahneTemizle({ tur: "diagram", bolum: "build", vurus: 6, gecis: "push", kamera: "sabit", efekt: "yok", satirlar: ["Akış"], mod: "words",
+    dugumler: [{ e: "Kaynak" }, { e: "  " }, { e: "Model" }, { e: "Çıktı" }], baglar: [[0, 2], [0, 1], [2, 3], [1, 3], [3, 2]] }, { tr: true });
+  assert.deepEqual(s.dugumler, [{ e: "Kaynak" }, { e: "Model" }, { e: "Çıktı" }]);
+  assert.deepEqual(s.baglar, [[0, 1], [1, 2]]);
+});
+
+test("metin: U+061C (Arap harf işareti) ve U+180E (Moğol ünlü ayırıcı) silinir", () => {
+  const s = sahneTemizle({ ...S1, satirlar: ["Rapor\u061c hazır\u180e"] }, { tr: true });
+  assert.deepEqual(s.satirlar, ["Rapor hazır"]);
 });
 
 // ---- CPU ----
@@ -382,6 +448,29 @@ test("revize istek gövdesi: max_tokens 1200, REVIZE_SEMA, aynı sistem bloğu (
   assert.match(b.messages[0].content, /^REVIZE\n/);
 });
 
+test("revize max_tokens gönderilen sahne sayısıyla büyür: 1 → 1200, 10 → 1700, 40 → 4000 (plan tavanı); thinking yok", async () => {
+  const db = freshDb();
+  const g = k => revizeBody({ proje_id: `proje-tok-${k}`, film_ozet: { ...OZ, sahne_sayisi: 40 }, sahneler: Array.from({ length: k }, (_, i) => ({ i, sahne: { ...S1, satirlar: [`Sahne ${i}`] } })) });
+  for (const [k, beklenen] of [[1, 1200], [10, 1700], [40, 4000]]) {
+    const r = await call(db, "/gen/aivideo", g(k), { q: [revizeLlm()] });
+    assert.ok(r.status === 200 || r.status === 422, JSON.stringify(r.body));
+    assert.equal(r.f.bodies[0].max_tokens, beklenen, String(k));
+    assert.ok(!("thinking" in r.f.bodies[0]));
+  }
+});
+
+test("zaman aşımı: plan isteği 90 sn, revize 60 sn AbortSignal ile gider", async t => {
+  const sure = new WeakMap();
+  t.mock.method(AbortSignal, "timeout", ms => { const s = new AbortController().signal; sure.set(s, ms); return s; });
+  const db = freshDb();
+  let r = await plan(db);
+  assert.equal(r.status, 200);
+  assert.equal(sure.get(r.f.signals[0]), 90000);
+  r = await call(db, "/gen/aivideo", revizeBody(), { q: [revizeLlm()] });
+  assert.equal(r.status, 200);
+  assert.equal(sure.get(r.f.signals[0]), 60000);
+});
+
 // ---- bayrak ----
 test("bayrak: '' yalnız yönetici (öbürüne 404, LLM yok); '5,1' listedekiler; '1' herkes, oturumsuz 401; '' oturumsuz 404", async () => {
   const db = freshDb();
@@ -399,6 +488,22 @@ test("bayrak: '' yalnız yönetici (öbürüne 404, LLM yok); '5,1' listedekiler
   assert.equal(r.status, 404);
   r = await plan(db, {}, { env: { AIVIDEO_ENABLED: undefined } });
   assert.equal(r.status, 404, "bayrak tanımsız = kapalı");
+});
+
+test("bayrak kapalı: GEN_LOGIN_REQUIRED=1 oturumsuz istek 401 değil 404; kökensiz/aşırı gövde de 404 (uç sızmaz); bayrak '1' iken oturumsuz 401", async () => {
+  const db = freshDb();
+  let r = await plan(db, {}, { who: null, env: { AIVIDEO_ENABLED: "", GEN_LOGIN_REQUIRED: "1" } });
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [404, "not_found", 0]);
+  r = await plan(db, {}, { who: null, env: { AIVIDEO_ENABLED: "1", GEN_LOGIN_REQUIRED: "1" } });
+  assert.deepEqual([r.status, r.body.error], [401, "login_required"]);
+  r = await call(db, "/gen/aivideo", revizeBody({ dolgu: "x".repeat(16500) }), { env: { AIVIDEO_ENABLED: "" } });
+  assert.deepEqual([r.status, r.body.error], [404, "not_found"], "gövde sınırından önce");
+  r = await call(db, "/gen/aivideo", revizeBody({ dolgu: "x".repeat(16500) }), { who: "B", env: { AIVIDEO_ENABLED: "" } });
+  assert.equal(r.status, 413, "yöneticiye uç açık: gövde sınırı çalışır");
+  const e = ortam(db, { AIVIDEO_ENABLED: "" });
+  const req = new Request("https://forms.test/gen/aivideo", { method: "POST", headers: { authorization: `Bearer ${tok("A")}` }, body: "{}" });
+  const res = await generate(req, new URL(req.url), e, null, {}, { fetch: fakeFetch() });
+  assert.equal(res.status, 404, "kökensiz istek de 404");
 });
 
 test("GEN_ENABLED kapalı → 503 (bayrak açık olsa da)", async () => {
@@ -481,6 +586,45 @@ test("tekillik: aynı (kullanıcı, proje, gün) ikinci plan aylık haktan düş
   r = await plan(db, { proje_id: p1, konu: "Hak bitse de aynı projede plan yenilenir" });
   assert.deepEqual([r.status, r.body.charged], [200, false], "ayrılmış projede devam");
   assert.equal(vg(db), 2);
+});
+
+// Uçuştaki planı LLM çağrısında tutar; dönen [bekleyen istek sözü, LLM'e girdi sözü, bırak()]
+function tutulan(db, body, yanit) {
+  let birak, girdi;
+  const bekle = new Promise(r => { birak = r; }), icerde = new Promise(r => { girdi = r; });
+  const p = call(db, "/gen/aivideo", body, { q: [{ ...yanit, bekle, icerde: girdi }] });
+  return [p, icerde, birak];
+}
+
+test("tekillik yarışı: uçuştaki planın proje anahtarına binilmez; ilk istek reddedilip hakkı iade alınca eşzamanlı ikinci istek haktan düşer (vg 1)", async () => {
+  const db = freshDb();
+  const p = proje();
+  const [A, icerde, birak] = tutulan(db, planBody({ proje_id: p }), llmOk(ORNEK_FILM_1, { stop_reason: "refusal" }));
+  await icerde;
+  const b = await plan(db, { proje_id: p, konu: "Aynı proje, eşzamanlı ikinci istek" });
+  assert.deepEqual([b.status, b.body.charged], [200, true], JSON.stringify(b.body));
+  birak();
+  const a = await A;
+  assert.deepEqual([a.status, a.body.error, a.body.charged], [422, "refused", false]);
+  assert.equal(vg(db), 1, "başarılı tek plan aylık haktan bir kez düştü");
+  assert.equal(await getUsage(db, "avi", `u:1:${p}`), 1, "işaret başarılı plandan sonra");
+  const c = await plan(db, { proje_id: p, konu: "Sonraki istek işarete biner" });
+  assert.deepEqual([c.status, c.body.charged], [200, false]);
+  assert.equal(vg(db), 1);
+});
+
+test("tekillik yarışı: iki eşzamanlı başarılı plan; işareti ikinci koyan hakkını iade eder (charged false, vg 1)", async () => {
+  const db = freshDb();
+  const p = proje();
+  const [A, icerde, birak] = tutulan(db, planBody({ proje_id: p }), llmOk(ORNEK_FILM_1));
+  await icerde;
+  const b = await plan(db, { proje_id: p, konu: "Aynı proje, eşzamanlı ikinci istek" });
+  assert.deepEqual([b.status, b.body.charged, b.body.kalan.ay], [200, true, 0]);
+  birak();
+  const a = await A;
+  assert.deepEqual([a.status, a.body.charged, a.body.kalan.ay], [200, false, 1], JSON.stringify(a.body));
+  assert.equal(vg(db), 1);
+  assert.equal(await getUsage(db, "avi", `u:1:${p}`), 1);
 });
 
 test("iade: 529 → 503 llm_busy, hak + günlük sayaçlar iade, llm_usage yazılmaz; tek deneme (ikinci çağrı yok)", async () => {

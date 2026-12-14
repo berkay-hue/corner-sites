@@ -5,7 +5,7 @@ import { EmailMessage } from "cloudflare:email";
 import { platform, cleanup, keepDays, emailUnverified, smcRetention, appKey, smcIpBanned } from "./platform.js";
 import { metaCallback, oauthCallback, syncDue, ytRetention } from "./oauth.js";
 import { metricsEnabled } from "./metrics.js";
-import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR } from "./generate.js";
+import { generate, genCleanup, genDay, reserve, keyOf, ipPrefix, DECR, aivideoGizli } from "./generate.js";
 import { publish, publishTick, PUBLISH_CRON } from "./publish.js";
 import { isMediaGet, mediaGet } from "./publish-media.js";
 import { cmsTick, cmsOAuthCallback } from "./cms.js";
@@ -164,7 +164,8 @@ async function route(req, env, ctx) {
   // Yöntem de eşlenir: GET /gen/bot (liste), GET /gen/tts/sesler gibi ücretsiz okumalar kapıda değil.
   // Bot kanalını kapatma (botOff: kanal/ig aktif:false, güncellemede aktif/web.aktif false) da serbest.
   if (gatedPath(req.method, url.pathname) && !(url.pathname === "/gen/seo" && await seoCheck(req))
-    && !(url.pathname.startsWith("/gen/bot/") && await botOff(url.pathname, req)) && await emailUnverified(env, req, origin)) return json({ ok: false, error: "email_unverified" }, 403, origin);
+    && !(url.pathname.startsWith("/gen/bot/") && await botOff(url.pathname, req)) && await emailUnverified(env, req, origin)
+    && !(url.pathname === "/gen/aivideo" && await aivideoGizli(env, req, origin))) return json({ ok: false, error: "email_unverified" }, 403, origin);
   // Chatbot paneli (chatbot modülü): /gen/bot ve /gen/bot/…; generate()'ten ÖNCE (yoksa 404). BOT_ENABLED kapalıyken 503 not_ready
   if (url.pathname === "/gen/bot" || url.pathname.startsWith("/gen/bot/")) return chatbot(req, url, env, origin, ctx);
   // app.socialmediacorner.co taslak üretimi (generate modülü); GEN_ENABLED kapalıyken 503 not_ready

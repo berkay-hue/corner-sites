@@ -63,7 +63,7 @@ export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 
 // ---- metin ----
 const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
-const SIL = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+const SIL = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const duz = v => String(v).normalize("NFC").replace(BOSLUK_YAP, " ").replace(SIL, "").replace(/\s+/g, " ").trim();
 // Çıktı metni: kod noktasıyla max'a kesilir, mümkünse kelime sınırında (kesilen kısmın ≥%60'ı kalıyorsa)
@@ -151,18 +151,18 @@ export function sahneTemizle(x, opt = {}) {
       s.grafik = { tip: sec(g.tip, GRAFIK, "bars"), birim, noktalar, kaynakli: g.kaynakli === true && opt.kaynakli !== false };
     } else s.tur = "kinetic";
   } else if (tur0 === "diagram") {
-    const dug = [];
-    for (const d of Array.isArray(x.dugumler) ? x.dugumler.slice(0, 16) : []) {
-      const e = d && typeof d === "object" ? tm(d.e, 24, opt.tr) : "";
-      if (e) dug.push({ e });
-      if (dug.length >= 5) break;
+    // baglar modelin dizinlerini gösterir: boş düğüm atılınca eski → yeni dizin eşlemesiyle çevrilir; atılan düğüme bağ düşer
+    const dug = [], yeni = new Map(), ham = Array.isArray(x.dugumler) ? x.dugumler.slice(0, 16) : [];
+    for (let j = 0; j < ham.length && dug.length < 5; j++) {
+      const d = ham[j], e = d && typeof d === "object" ? tm(d.e, 24, opt.tr) : "";
+      if (e) { yeni.set(j, dug.length); dug.push({ e }); }
     }
     if (dug.length >= 2) {
       const bag = [], gor = new Set();
       for (const b of Array.isArray(x.baglar) ? x.baglar.slice(0, 32) : []) {
         if (!Array.isArray(b) || b.length !== 2) continue;
-        const [p, q] = b;
-        if (!Number.isInteger(p) || !Number.isInteger(q) || p === q || p < 0 || q < 0 || p >= dug.length || q >= dug.length) continue;
+        const p = Number.isInteger(b[0]) ? yeni.get(b[0]) : undefined, q = Number.isInteger(b[1]) ? yeni.get(b[1]) : undefined;
+        if (p === undefined || q === undefined || p === q) continue;
         const k = p < q ? `${p}-${q}` : `${q}-${p}`;
         if (gor.has(k)) continue;
         gor.add(k); bag.push([p, q]);
@@ -302,7 +302,24 @@ export function aivideoTemizle(raw, hedef = {}) {
   return { ok: true, film, uyarilar };
 }
 
-// Revize: yalnız gönderilen i'ler, tekrarsız; vuruş film bpm'inde okuma süresine yükseltilir; i=0 hook + cut.
+// Revize akış kuralları (out i'ye göre sıralı). Sunucu yalnız gönderilen sahneleri görür; birleşik görünüm = dönen sahne,
+// yoksa gönderilenin aslı. i=0 hook + cut (plan akis() ile aynı: başka i'deki hook'a dokunulmaz); tek peak (gönderilip dönmeyen peak öncelikli, yoksa dönenlerin ilki);
+// flash en çok AV.FLASH (dönmeyen gönderilenlerin flash'ı önce sayılır); komşu i'lerde art arda parcacik yok.
+function revizeAkis(out, gonderilen) {
+  const donen = new Map(out.map(x => [x.i, x.sahne]));
+  const kalan = [...gonderilen].filter(([i]) => !donen.has(i));
+  let peak = kalan.find(([, s]) => s.bolum === "peak")?.[0] ?? out.find(x => x.i !== 0 && x.sahne.bolum === "peak")?.i ?? -1;
+  let flash = kalan.filter(([, s]) => s.gecis === "flash").length;
+  for (const { i, sahne: s } of out) {
+    if (i === 0) { s.gecis = "cut"; s.bolum = "hook"; }
+    if (s.bolum === "peak" && i !== peak) s.bolum = i < peak ? "build" : "resolve";
+    if (s.gecis === "flash" && ++flash > AV.FLASH) s.gecis = "push";
+    const komsu = k => donen.get(k) || gonderilen.get(k);
+    if (s.efekt === "parcacik" && (komsu(i - 1)?.efekt === "parcacik" || (!donen.has(i + 1) && gonderilen.get(i + 1)?.efekt === "parcacik"))) s.efekt = "yok";
+  }
+}
+
+// Revize: yalnız gönderilen i'ler, tekrarsız; vuruş film bpm'inde okuma süresine yükseltilir; akış kuralları revizeAkis'te.
 // gonderilen: Map(i → temizlenmiş gönderilen sahne); oz: film_ozet.
 export function revizeTemizle(raw, gonderilen, oz) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.sahneler)) return { ok: false, neden: "bicim" };
@@ -313,11 +330,11 @@ export function revizeTemizle(raw, gonderilen, oz) {
     if (!s) continue;
     gor.add(x.i);
     s.vurus = Math.max(s.vurus, enAzVurus(s, oz.bpm));
-    if (x.i === 0) { s.gecis = "cut"; s.bolum = "hook"; }
     out.push({ i: x.i, sahne: s });
   }
   if (!out.length) return { ok: false, neden: "sahne_yok" };
   out.sort((a, b) => a.i - b.i);
+  revizeAkis(out, gonderilen);
   return { ok: true, sahneler: out, uyarilar: temsili(out.map(x => x.sahne), out.map(x => x.i)) };
 }
 
@@ -425,12 +442,16 @@ function sahte(mod, v) {
   return { obj, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
 
+// Revize çıktısı gönderilen sahne sayısıyla büyür (sahne başına ~150 token + zarf); 1 sahnede 1200, 40 sahnede plan tavanı 4000.
+// thinking parametresi gönderilmez (plan kararı; between_tools yalnız claude-sonnet-5-5'te geçerli, model llm_ayar'dan seçilebilir).
+export const revizeTok = k => clamp(200 + 150 * k, AV.MAX_TOK_REVIZE, AV.MAX_TOK_PLAN);
+
 async function modelCagir(c, mod, v, model) {
   if (sahteMi(c.env)) return sahte(mod, v);
   const plan = mod === "plan";
   return llmJson(c.env, c.io.fetch, {
     system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? FILM_SEMA : REVIZE_SEMA,
-    maxTokens: plan ? AV.MAX_TOK_PLAN : AV.MAX_TOK_REVIZE, timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
+    maxTokens: plan ? AV.MAX_TOK_PLAN : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
   });
 }
 
@@ -444,14 +465,20 @@ function hataSinifi(err) {
 }
 
 // ---- uç ----
+// Uç bu istek için var mı: oturumlu → bayrak bu kullanıcıya açık ve site uç listesinde; oturumsuz → yalnız bayrak "1" (sonra 401).
+// generate() (gövde/kökten/oturum kapılarından önce) ve index.js e-posta kapısı da bunu sorar: kapalı uç her yolda 404 verir.
+// c: { env, db, origin, token } (account c.acct'e önbellekler)
+export async function aivideoGorunur(c) {
+  const a = await account(c);
+  if (!a) return String(c.env.AIVIDEO_ENABLED ?? "").trim() === "1";
+  return Boolean(siteConf(a.site).routes?.includes("POST /gen/aivideo")) && await bayrakAcik(c, a.user.id);
+}
+
 export async function aivideoRoute(c) {
   const { body, origin } = c;
+  if (!(await aivideoGorunur(c))) return fail("not_found", 404, origin);
   const a = await account(c);
-  const acik = a ? await bayrakAcik(c, a.user.id) : false;
-  if (!a || !acik || !siteConf(a.site).routes?.includes("POST /gen/aivideo")) {
-    if (!a && String(c.env.AIVIDEO_ENABLED ?? "").trim() === "1") return fail("login_required", 401, origin);
-    return fail("not_found", 404, origin);
-  }
+  if (!a) return fail("login_required", 401, origin);
   if (!a.P) return fail("not_ready", 503, origin);
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("bad_input", 400, origin, { field: "json" });
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
@@ -495,7 +522,10 @@ async function plan(c, a) {
   if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
 
-  const ayrildi = n.idem >= 1;  // bu proje bugün zaten aylık haktan düştü
+  // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
+  // ücretsizdir. Uçuşta olan bir isteğin işaretine binilmez (o istek reddedilip iade alırsa bu istek bedava kalırdı). İşaretsiz eşzamanlı
+  // istekler ayrı ayrı hak ayırır (her biri boş yer ister); işareti ikinci koyan kendi hakkını iade eder → proje başına günde tek düşüm.
+  const ayrildi = n.idem >= 1;
   if (!ayrildi && m.vg + 1 > mmax) return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
   const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) });
@@ -509,15 +539,14 @@ async function plan(c, a) {
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
     avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN },
   };
-  const hak = ayrildi ? [] : [it.mo, it.idem], gunluk = [it.avp, it.u, it.avip];
+  const hak = ayrildi ? [] : [it.mo], gunluk = [it.avp, it.u, it.avip];
   const r = await reserve(db, day, [...hak, ...gunluk]);
   if (!r.ok) {
     if (r.failed.includes("mo")) return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
-    if (r.failed.includes("idem")) return fail("busy", 409, origin);
     const scope = r.failed.includes("avp") ? "plan" : r.failed.includes("u") ? "user" : "ip";
     return fail("daily_limit", 429, origin, { scope, kalan: kalan(m.vg, n) });
   }
-  const charged = !ayrildi;
+  let charged = !ayrildi;
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
@@ -533,6 +562,10 @@ async function plan(c, a) {
   }
   await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
+    if (charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
+      await batchLater(c.ctx, db, decr(db, day, [it.mo]));
+      charged = false;  // vg aynı kalır: kendi hakkı iade (−1), işareti koyan istek bu proje için zaten düştü (+1)
+    }
     const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar };
     await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);

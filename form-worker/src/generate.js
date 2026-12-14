@@ -32,7 +32,7 @@ import {
 import { makeLlm, LlmError, SPECS, videoSpec } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
-import { aivideoRoute, aivideoDurum } from "./aivideo.js";
+import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
@@ -1509,6 +1509,10 @@ async function ttsRoute(c) {
   return new Response(audio, { status: 200, headers });
 }
 
+const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: bearerToken(req) });
+// index.js e-posta kapısı: kapalı /gen/aivideo doğrulanmamış oturuma 403 değil generate()'in 404'ünü versin
+export const aivideoGizli = async (env, req, origin) => !(await aivideoGorunur(aivideoOn(env, req, origin)).catch(() => false));
+
 // [ad, işleyici, yöntem (yoksa POST)]
 const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute] };
 
@@ -1517,12 +1521,19 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
   const isGet = route?.[2] === "GET";
   if (!route || req.method !== (isGet ? "GET" : "POST")) return fail("not_found", 404, origin);
   if (!genEnabled(env) || !env.DB) return fail("not_ready", 503, origin);
+  // F3: bayrak bu istek için kapalıysa /gen/aivideo kökten/gövde/oturum kapılarından önce 404 (uç var olduğunu sızdırmaz)
+  let acct;
+  if (route[0] === "aivideo") {
+    const pre = aivideoOn(env, req, origin);
+    if (!(await aivideoGorunur(pre).catch(() => false))) return fail("not_found", 404, origin);
+    acct = pre.acct;
+  }
   if (!origin) return fail("origin", 403, null);
   const [name, handler] = route;
   const { tooLarge, body, size = 0 } = isGet ? { tooLarge: false, body: null } : await readBody(req, BODY_MAX[name]);
   if (tooLarge) return fail("too_large", 413, origin);
   try {
-    const c = { env, db: env.DB, body, size, query: url.searchParams, origin, ctx, io: { fetch: io.fetch || ((u, i) => fetch(u, i)) }, ip: req.headers.get("cf-connecting-ip") || "", token: bearerToken(req) };
+    const c = { env, db: env.DB, body, size, query: url.searchParams, origin, ctx, io: { fetch: io.fetch || ((u, i) => fetch(u, i)) }, ip: req.headers.get("cf-connecting-ip") || "", token: bearerToken(req), ...(acct !== undefined && { acct }) };
     // A15: GEN_LOGIN_REQUIRED=1 → ziyaretçi (oturumsuz) üretim yok; /gen/event ölçümü ve W2 ses listesi açık kalır.
     if (env.GEN_LOGIN_REQUIRED === "1" && name !== "event" && name !== "tts_voices" && !(await account(c))) {
       if (name === "quota") return json({ ok: true, charged: false, left: 0, cap: 0, plan: "anon", stock: false, login_required: true }, 200, origin);
