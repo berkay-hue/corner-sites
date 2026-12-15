@@ -165,12 +165,17 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f8', 'aivideo.js': 'f8', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f9', 'aivideo.js': 'f9', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
-      '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f1" defer', '/assets/aivideo-motor.js?v=f1" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f2" defer', '/assets/aivideo-arayuz.js?v=f1" defer', '/assets/aivideo-disa.js?v=f2" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f8" defer'].map((s) => H.indexOf(s));
-    assert.ok(sira.every((x) => x > 0), 'on üç defer script var');
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, motor, mux, ses, seslendir, arayuz, disa, kurgu-yayin, aivideo');
+      '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f2" defer',
+      '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f1" defer', '/assets/aivideo-paket/editoryal.js?v=f1" defer',
+      '/assets/aivideo-paket/brutal.js?v=f1" defer', '/assets/aivideo-paket/sinematik.js?v=f1" defer',
+      '/assets/aivideo-paket/minimal.js?v=f1" defer', '/assets/aivideo-paket/pop.js?v=f1" defer', '/assets/aivideo-paket/retro.js?v=f1" defer',
+      '/assets/aivideo-paket/organik.js?v=f1" defer', '/assets/aivideo-paket/kinetik.js?v=f1" defer',
+      '/assets/aivideo-paket/veri.js?v=f1" defer', '/assets/aivideo-paket/kurumsal.js?v=f1" defer', '/assets/aivideo-motor.js?v=f2" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f2" defer', '/assets/aivideo-disa.js?v=f3" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f9" defer'].map((s) => H.indexOf(s));
+    assert.ok(sira.every((x) => x > 0), 'yirmi beş defer script var');
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, paket kaydı + 11 paket (F9D2/D3/S), motor, mux, ses, seslendir, arayuz, disa, kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
     assert.ok(H.includes(TR ? '<a href="/en/ai-video" hreflang="en" lang="en" data-sabit>' : '<a href="/ai-video" hreflang="tr" lang="tr" data-sabit>'), 'dil değiştirici');
   });
@@ -328,4 +333,96 @@ test('AI Video F8d: dinamik düzenleyici — yapışkan çubuk, ilerleme şeridi
   assert.ok(JS.includes('AR.ornekler(') && JS.includes('AR.ornek(') && JS.includes('AR.basIzgara('));
   assert.ok(JS.includes("q.get('taslak')||q.get('draft')") && JS.includes("q.has('yeni')"));
   assert.ok(JS.includes("'av-eylem av-son'") && JS.includes("'btn-cizgi btn-kucuk av-yeni'"));
+});
+
+test('F9A logo: boyut kaydırıcısı + konum seçimi TR/EN, durum metni konuma göre, önizleme ortak logoCiz ile', () => {
+  assert.ok(!JS.includes('sol üstte görünür.') && !JS.includes('appears top left in the preview'), 'eski sabit "sol üstte" metni kalmadı');
+  assert.ok(JS.includes("T('Logo boyutu','Logo size')") && JS.includes("T('Logo konumu','Logo position')"));
+  assert.ok(JS.includes("by.min='8';by.max='40'"), 'kaydırıcı %8–40');
+  for (const k of ["'sol-ust'", "'sag-ust'", "'sol-alt'", "'sag-alt'"]) assert.ok(JS.includes(k), k);
+  assert.ok(JS.includes("T('Logo hazır: önizlemede '+a[2]+' görünür.','Logo ready: it appears '+a[3]+' in the preview.')"));
+  assert.ok(JS.includes("aria-valuetext"), 'kaydırıcı değeri ekran okuyucuya yüzdeyle');
+  assert.ok(JS.includes('w.SmcAvDisa.logoCiz(cx,P.logoBmp,cv.width,cv.height,P.film,P.logoAyar)'), 'önizleme dışa aktarmayla aynı yerleşim');
+  assert.ok(!/G\.w\*0\.2/.test(JS), 'eski sabit yerleşim kalmadı');
+  assert.equal((JS.match(/logoAyar:P\.logoAyar/g) || []).length, 3, 'kapak + anl + aktar');
+  assert.ok(JS.includes('logoAyar:anl.logoAyar'), 'otomatik kapak aynı ayarla');
+  assert.ok(CSS.includes('.av-logo-ayar[hidden]{display:none}'));
+});
+
+test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem alanı + sayaç, Video planla + İstemi geliştir, Ayrıntılar açılır', () => {
+  // şablon yolu arayüzden kalktı (sablonUret sema'da ve kendi testlerinde kalır)
+  for (const y of ['Şablondan başla', 'Start from a template', 'function sablon(', 'sablon()', 'SAB_ALAN', "'av-secim", 'function brif(', 'şablondan başla']) assert.ok(!JS.includes(y), 'kalmamalı: ' + y);
+  assert.ok(!CSS.includes('.av-secim') && !CSS.includes('.av-sablon'), 'ölü şablon/seçim kuralları silindi');
+  const b = kes(JS, 'function baslangic(');
+  assert.ok(!b.includes('sablon'), 'başlangıçta şablon yolu yok');
+  assert.ok(b.includes("T('Ne anlatan bir video istiyorsun?','What should your video be about?')"));
+  assert.ok(b.includes("yazi(typeof k0==='string'?k0:'',300,4)"), 'istem 300 karakter');
+  assert.ok(b.includes("'ipucu av-sayac'") && b.includes("+' / 300'"), 'karakter sayacı');
+  assert.ok(b.includes("T('Video planla','Plan the video')") && b.includes("setAttribute('data-birincil','')"), 'birincil düğme');
+  assert.ok(b.includes("T('İstemi geliştir','Improve prompt')") && b.includes("T('Geri al','Undo')"));
+  assert.ok(b.includes("T('Taslak aç','Open a draft')") && b.includes("'av-eylem av-son'"), 'son proje + taslak korunur');
+  // Ayrıntılar: kitle/amaç/ton/rakamlar + ayarlar açılır bölümde (F9D1: tarz varsayılanı oto)
+  assert.ok(b.includes("el('details','st-acilir av-ayrinti')") && b.includes("T('Ayrıntılar','Details')"));
+  const ay = b.indexOf("el('details'"), ic = b.indexOf('ayarlar(ic,');
+  assert.ok(ay > 0 && ic > ay, 'ayarlar Ayrıntılar içinde');
+  assert.ok(b.includes("tarz:'oto'") && b.includes("'tanitim'") && b.includes("'samimi'"), 'varsayılanlar dolu');
+  assert.ok(b.includes("T('Hedef kitle (isteğe bağlı)','Audience (optional)')") && b.includes("T('Kaynaklı rakamlar (isteğe bağlı)','Sourced figures (optional)')"));
+  // ayarlar hatalıysa Ayrıntılar açılıp odak oraya
+  assert.ok(b.includes('if(!v){ay.open=true;'));
+  // İstemi geliştir: mod istem, fikir + dil; dönen brifle doldurur, Geri al önceki anlık görüntüyü döndürür
+  assert.ok(b.includes("istek({mod:'istem',fikir:k,dil:o.dil.value},30000)"));
+  assert.ok(b.includes('onceki=anlik();doldur(b);ay.open=true;geriAl.hidden=false;'));
+  assert.ok(b.includes('S.TARZ.indexOf(b.tarz)>=0') && b.includes('AD.amac[b.amac]') && b.includes('AD.ton[b.ton]'), 'brif değerleri istemcide de sınanır');
+  assert.ok(b.includes("mesgulYap(gel)") && JS.includes("b.setAttribute('aria-busy','true')"), 'yüklenirken meşgul');
+  // AI kapalıysa iki düğme gerekçeyle pasif; hak yoksa yalnız plan (istem hak düşmez); şablona düşmez
+  assert.ok(b.includes("T('Örnek kipte AI kapalı.','AI is off in sample mode.')") && b.includes("T('Hakkın kalmadı.','No allowance left.')"));
+  assert.ok(b.includes("if(planNot){gonder.setAttribute('aria-disabled','true')") && b.includes("if(aiNot)gel.setAttribute('aria-disabled','true')"));
+  // istem hataları TR/EN
+  assert.ok(JS.includes("istem:['Bugünkü istem geliştirme hakkın bitti; yarın yenilenir.','You have used today\\'s prompt improvements; they reset tomorrow.']"));
+  assert.ok(JS.includes("r.mod==='istem'&&(k==='llm_fail'||k==='invalid_output')"));
+  // istem Turnstile istemez
+  assert.ok(JS.includes("(govde.mod==='istem'?Promise.resolve(''):tsAl())"));
+  // HTML giriş metinleri yeni akışa göre
+  assert.ok(!SAYFA.tr.includes('şablon seç') && !SAYFA.en.includes('pick a template'));
+  assert.ok(SAYFA.tr.includes('istemini AI ile geliştir') && SAYFA.en.includes('let AI improve your prompt'));
+});
+
+test('F9B örnek döşemesi istemi doldurur, planı başlatmaz', () => {
+  const b = kes(JS, 'function baslangic(');
+  assert.ok(b.includes('AR.ornekler({EN:EN,sec:function(k){'), 'ornekler sec bulunamadı');
+  const fn = kes(b, 'sec:function(k){'), govde = fn.slice(fn.indexOf('{') + 1, -1);
+  assert.ok(govde.includes('konu.value=k'), 'istemi doldurur');
+  assert.ok(!/istek|submit|requestSubmit|click|mod:/.test(govde), 'planı başlatmaz: ' + govde);
+  // vm: sec çağrısı yalnız istem alanını ve sayacı günceller
+  const konu = { value: '', focus() { this.odak = true } }, hata = [];
+  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') } };
+  vm.createContext(ctx);
+  const sec = vm.runInContext('(function(k){' + govde + '})', ctx);
+  sec('Kafe sadakat kartı');
+  assert.equal(konu.value, 'Kafe sadakat kartı');
+  assert.ok(ctx.sayildi && konu.odak);
+  assert.deepEqual(hata, ['']);
+});
+
+test('F9D1 tarz: seçici Otomatik (önerilen) + 11 paket TR/EN; oto planda kacin = son 3 tarz (Studyo.depo), plan dönünce güncellenir', () => {
+  const ARAYUZ = oku('assets/aivideo-arayuz.js');
+  assert.ok(JS.includes("oto:['Otomatik (önerilen)','Automatic (recommended)']"));
+  for (const t of ['neon', 'editoryal', 'brutal', 'minimal', 'pop', 'sinematik', 'retro', 'organik']) {
+    assert.match(JS, new RegExp(t + ":\\['[^']+','[^']+'\\]"), 'AD.tarz ' + t);
+    assert.match(ARAYUZ, new RegExp(t + ": \\['[^']+', '[^']+'\\]"), 'ALT.tarz ' + t);
+  }
+  assert.ok(JS.includes("secenek('tarz',[S.TARZ_OTO].concat(S.TARZ))"), 'oto ilk seçenek');
+  assert.ok(JS.includes('if(v.tarz===S.TARZ_OTO)govde.kacin=sonTarzlar();'), 'kacin yalnız oto');
+  assert.ok(JS.includes('sonTarzEkle(r.film.tarz);'), 'plan dönünce son tarzlar');
+  assert.ok(JS.includes('St.depo(SON_TARZ,v)') && JS.includes('.slice(0,3)'), 'kabuk deposu, en çok 3');
+  assert.ok(JS.includes('b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0'), 'istem brifi oto da olabilir');
+});
+
+/* F9Y: TR ve EN sayfa aynı varlık sürümlerini yükler (birinde artırılıp ötekinde unutulan ?v önbellekte eski dosya bırakır) */
+test('ai-video.html ve en/ai-video.html: /assets/… ?v değerleri ve sırası birebir aynı', () => {
+  const surumler = (H) => [...H.matchAll(/(?:src|href)="(\/assets\/[^"?]+)\?v=([^"]+)"/g)].map((m) => m[1] + '?v=' + m[2]);
+  const tr = surumler(SAYFA.tr), en = surumler(SAYFA.en);
+  assert.ok(tr.length >= 25, 'en az 25 sürümlü varlık: ' + tr.length);
+  assert.deepEqual(en, tr);
+  assert.equal(new Set(tr.map((s) => s.split('?')[0])).size, tr.length, 'aynı varlık iki kez yüklenmemeli');
 });

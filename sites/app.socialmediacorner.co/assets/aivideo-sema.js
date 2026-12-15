@@ -15,7 +15,10 @@
 
   /* ---------- sabitler (worker aivideo.js ile aynı) ---------- */
   const PALET = ['smc-amber', 'gece', 'kagit', 'okyanus', 'orman', 'mono', 'marka'];
-  const TARZ = ['kinetik', 'veri', 'kurumsal'];
+  // F9D1 hareket paketleri: sıra ve adlar sabit (ilk üçü eski projelerin tarzı; motor paketi tarz adıyla bulur)
+  const TARZ = ['kinetik', 'veri', 'kurumsal', 'neon', 'editoryal', 'brutal', 'minimal', 'pop', 'sinematik', 'retro', 'organik'];
+  // plan girdisinde ek değer (model seçer); film.tarz her zaman TARZ'dan biridir
+  const TARZ_OTO = 'oto';
   const RUH = ['sakin', 'enerjik', 'kurumsal', 'gerilim', 'neseli'];
   const TUR = ['kinetic', 'data', 'diagram', 'grid', 'kapanis'];
   const BOLUM = ['hook', 'build', 'stop', 'peak', 'resolve'];
@@ -51,6 +54,28 @@
     return list.includes(s) ? s : d;
   };
   const kelime = s => (String(s).match(/\S+/g) || []).length;
+
+  /* otoTarz: model geçerli tarz döndürmediğinde temizlenmiş içerikten deterministik paket (hep kinetik'e düşmez).
+     FNV-1a 32; worker aivideo.js otoTarz ile birebir. kacin'dakiler (son kullanılanlar) mümkünse atlanır. */
+  function otoTarz(baslik, sahneler, kacin) {
+    const k = Array.isArray(kacin) ? kacin : [];
+    const aday = TARZ.filter(x => !k.includes(x));
+    const liste = aday.length ? aday : TARZ;
+    const s = String(baslik || '') + '|' + sahneler.map(x => x.satirlar.join(' ')).join('|');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return liste[h % liste.length];
+  }
+  /* filmTarz: kullanıcı seçtiyse o; oto'da modelinki, model kacin'deki tarzı döndürdüyse (başka aday varsa) otoTarz.
+     Worker aivideo.js filmTarz ile birebir. */
+  function filmTarz(hedef, raw, baslik, sahneler) {
+    const t = sec(hedef.tarz, TARZ);
+    if (t) return t;
+    const k = Array.isArray(hedef.kacin) ? hedef.kacin : [];
+    const m = sec(raw.tarz, TARZ);
+    if (m && !(k.includes(m) && TARZ.some(x => !k.includes(x)))) return m;
+    return otoTarz(baslik, sahneler, k);
+  }
 
   const BIRLER = { iki: 2, 'üç': 3, 'dört': 4, 'beş': 5, 'altı': 6, yedi: 7, sekiz: 8, dokuz: 9 };
   const ONLAR = { on: 10, yirmi: 20, otuz: 30, 'kırk': 40, elli: 50 };
@@ -254,9 +279,11 @@
       if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
       if (etiketler.length >= 8) break;
     }
+    const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(' '), 60) || 'AI video';
     const film = {
-      v: 1, baslik: tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(' '), 60) || 'AI video', dil, bpm: z.bpm,
-      palet, tarz: sec(hedef.tarz, TARZ) || sec(raw.tarz, TARZ, 'kinetik'),
+      v: 1, baslik, dil, bpm: z.bpm,
+      // hedef.tarz 'oto' (ya da yok) ise modelinki (kacin'de değilse); o da olmazsa içerikten deterministik paket
+      palet, tarz: filmTarz(hedef, raw, baslik, sahneler),
       muzik: { ruh: sec(raw.muzik && typeof raw.muzik === 'object' ? raw.muzik.ruh : null, RUH, 'kurumsal') },
     };
     if (renk.length) film.renkler = renk;
@@ -477,6 +504,8 @@
     en: { madde: 'Three reasons', once: 'Before', sonra: 'After', simdi: 'Now', tarih: 'Date', sonuc: 'Result', kac: 'How many steps?' },
   };
 
+  /* F9B'de başlangıçtaki şablon kartı kalktı ama bu liste ve sablonUret ÖLÜ KOD DEĞİL: tarz kartı önizlemeleri
+     (aivideo-arayuz tarzSec/ornek), AI kapalıyken 'ornek' akışı ve testler bunları kullanır. Silme. */
   const SABLONLAR = [
     {
       id: 'kanca-3-madde', ad: { tr: 'Kanca + 3 madde', en: 'Hook + 3 points' },
@@ -581,8 +610,8 @@
   }
 
   return {
-    PALET, TARZ, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
-    metin, sayiDuzelt, kelime, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
+    PALET, TARZ, TARZ_OTO, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
+    metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
     filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
   };
 });

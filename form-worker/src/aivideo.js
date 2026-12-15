@@ -8,8 +8,12 @@
 // LLM çağırmaz, hak düşmez. Günlük USD tavanı (llm_ayar.gunluk_usd_tavan) aivideo_* satırlarının bugünkü maliyetiyle karşılaştırılır,
 // %90'a varınca 503; fiyatı olmayan modelde çıkış token tavanı (gunluk_cikis_token_tavani, varsayılan 2.000.000) kullanılır.
 // 0037 yoksa önbellek atlanır, revize 503 migration_pending; 0036 yoksa iki mod da 503 migration_pending.
+// F9B İstem: kısa fikirden brif (konu, kitle, amaç, ton, tarz). Aylık haktan ve 'u'dan düşmez; kullanıcı günde 30 ('avs') + IP 60
+// ('avsip', plan/revize'nin 'avip'inden ayrı). Ölçüm aivideo_istem; USD tavanının en çok %20'si (alt tavan; dolunca yalnız istem
+// 503). Önbellek proje_id "~istem" (aivideo_sonuc mod CHECK plan|revize olduğundan mod='plan' yazılır: istatistikte
+// proje_id != '~istem' süz; sıradaki göçte CHECK'e 'istem' eklenip yazım mod='istem' yapılacak). Turnstile yok.
 
-import { ISTEM_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji } from "./aivideo-istem.js";
+import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
@@ -20,7 +24,10 @@ import {
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
-export const TARZ = ["kinetik", "veri", "kurumsal"];
+// F9D1 hareket paketleri: sıra ve adlar sabit (istemci aivideo-sema.js ile birebir; ilk üçü eski projelerin tarzı).
+export const TARZ = ["kinetik", "veri", "kurumsal", "neon", "editoryal", "brutal", "minimal", "pop", "sinematik", "retro", "organik"];
+// Plan girdisinde ek değer: model katalogdan seçer (çıktı şemasında yok; film.tarz her zaman TARZ'dan biridir).
+export const TARZ_OTO = "oto";
 export const RUH = ["sakin", "enerjik", "kurumsal", "gerilim", "neseli"];
 export const TUR = ["kinetic", "data", "diagram", "grid", "kapanis"];
 export const BOLUM = ["hook", "build", "stop", "peak", "resolve"];
@@ -38,6 +45,7 @@ export const DIL = ["tr", "en"];
 export const AV = Object.freeze({
   PLAN_GUN: 6, PLAN_GUN_ENT: 20, REVIZE_GUN: 30, REVIZE_PROJE: 12, IP_GUN: 40,
   PLAN_BODY: 4096, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
+  ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
 });
@@ -60,6 +68,10 @@ export const FILM_SEMA = O({
   sahneler: A(SAHNE_SEMA), aciklama: S, etiketler: A(S),
 }, ["v", "baslik", "dil", "bpm", "palet", "tarz", "muzik", "sahneler", "aciklama", "etiketler"]);
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
+// İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
+export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
+export const ISTEM_SISTEM_BLOK = istemSistemi({ TARZ, AMAC, TON });
+const ISTEM_PROJE = "~istem";  // önbellek satırının proje_id'si (PROJE_RE ile hiç eşleşmez, gerçek projeyle çakışmaz)
 
 // ---- metin ----
 const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
@@ -88,6 +100,29 @@ const sec = (v, list, d = null) => {
   return list.includes(s) ? s : d;
 };
 const kelime = s => (String(s).match(/\S+/g) || []).length;
+
+// Oto tarz yedeği: model geçerli tarz döndürmezse temizlenmiş filmin metninden deterministik paket (hep kinetik'e düşmez).
+// FNV-1a 32; istemci aivideo-sema.js otoTarz ile birebir. kacin'dakiler (son kullanılanlar) mümkünse atlanır.
+export function otoTarz(baslik, sahneler, kacin) {
+  const k = Array.isArray(kacin) ? kacin : [];
+  const aday = TARZ.filter(x => !k.includes(x));
+  const liste = aday.length ? aday : TARZ;
+  const s = String(baslik || "") + "|" + sahneler.map(x => x.satirlar.join(" ")).join("|");
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return liste[h % liste.length];
+}
+
+// Film tarzı: kullanıcı seçtiyse o; oto'da modelinki, ama model kacin'deki (son kullanılan) bir tarzı döndürdüyse ve başka aday
+// varsa otoTarz (çeşitlilik sunucuda güvence; istemdeki not yalnız öneri). İstemci aivideo-sema.js filmTarz ile birebir.
+export function filmTarz(hedef, raw, baslik, sahneler) {
+  const t = sec(hedef.tarz, TARZ);
+  if (t) return t;
+  const k = Array.isArray(hedef.kacin) ? hedef.kacin : [];
+  const m = sec(raw.tarz, TARZ);
+  if (m && !(k.includes(m) && TARZ.some(x => !k.includes(x)))) return m;
+  return otoTarz(baslik, sahneler, k);
+}
 
 // Türkçe sayı sözcükleri birimden önce rakama (yalnız dil tr; "bir" dönüştürülmez): "üç saat" → "3 saat", "iki buçuk gün" → "2,5 gün",
 // "3.5" → "3,5". \b yerine Unicode bakışları (Türkçe harfler \w değildir).
@@ -258,7 +293,7 @@ function renkler(v) {
   return out;
 }
 
-// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz, renkler, kaynakli }. → { ok, film, uyarilar } | { ok:false, neden }
+// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz ("oto" = modelinki), kacin, renkler, kaynakli }. → { ok, film, uyarilar } | { ok:false, neden }
 export function aivideoTemizle(raw, hedef = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, neden: "bicim" };
   const uyarilar = [];
@@ -291,9 +326,10 @@ export function aivideoTemizle(raw, hedef = {}) {
     if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
     if (etiketler.length >= 8) break;
   }
+  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   const film = {
-    v: 1, baslik: tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video", dil, bpm,
-    palet, tarz: sec(hedef.tarz, TARZ) || sec(raw.tarz, TARZ, "kinetik"),
+    v: 1, baslik, dil, bpm,
+    palet, tarz: filmTarz(hedef, raw, baslik, sahneler),
     muzik: { ruh: sec(raw.muzik && typeof raw.muzik === "object" ? raw.muzik.ruh : null, RUH, "kurumsal") },
     ...(renk.length && { renkler: renk }),
     sahneler, aciklama: metin(raw.aciklama, 300), etiketler,
@@ -339,6 +375,17 @@ export function revizeTemizle(raw, gonderilen, oz) {
 }
 
 // ---- girdi doğrulama ----
+// kacin: son kullanılan tarzlar (oto seçimde tekrar etmesin); en çok 3, yalnız TARZ, tekrarsız; geçersizler sessizce atılır.
+function kacinGirdi(v) {
+  const out = [];
+  for (const x of Array.isArray(v) ? v.slice(0, 8) : []) {
+    const t = sec(x, TARZ);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function planGirdi(b) {
   const konu = girdi(b.konu, 3, 300);
   if (konu === null) return { field: "konu" };
@@ -351,7 +398,7 @@ function planGirdi(b) {
     konu, kitle, amac: en("amac", AMAC, "tanitim"), ton: en("ton", TON, "samimi"), kaynakli_rakam,
     sablon: b.sablon === undefined || b.sablon === null || b.sablon === "" ? "" : typeof b.sablon === "string" && SABLON_RE.test(b.sablon) ? b.sablon : undefined,
     sure: SURE.includes(b.sure) ? b.sure : undefined, oran: en("oran", ORAN, "9:16"), dil: en("dil", DIL, "tr"),
-    tarz: en("tarz", TARZ, "kinetik"), palet: en("palet", PALET, "smc-amber"),
+    tarz: b.tarz === undefined || b.tarz === null || b.tarz === "" || b.tarz === TARZ_OTO ? TARZ_OTO : sec(b.tarz, TARZ) || undefined, kacin: kacinGirdi(b.kacin), palet: en("palet", PALET, "smc-amber"),
     renkler: b.renkler === undefined || b.renkler === null ? [] : Array.isArray(b.renkler) && b.renkler.length <= 5 && b.renkler.every(r => typeof r === "string" && HEX_RE.test(r.trim().toLowerCase())) ? renkler(b.renkler) : undefined,
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler"]) if (v[k] === undefined) return { field: k };
@@ -400,11 +447,13 @@ const TAVAN_SQL = `SELECT
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan') AS tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_cikis_token_tavani') AS tok_tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_model') AS model,
-  (SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m)
+  m.musd, m.musd_istem, f.tok_fiyatsiz, f.tok_istem
+  FROM (SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m) AS musd,
+          SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem
      FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\') AS musd,
-  (SELECT SUM(l.tok_out) FROM llm_usage l
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) AS tok_fiyatsiz`;
+     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\') m,
+  (SELECT SUM(l.tok_out) AS tok_fiyatsiz, SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_out END) AS tok_istem FROM llm_usage l
+     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
 const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
 export async function tavanDurum(c, day) {
@@ -413,7 +462,9 @@ export async function tavanDurum(c, day) {
   const musd = Number(r.musd) || 0, fiyatsiz = Number(r.tok_fiyatsiz) || 0;
   const model = AIVIDEO_MODELLER.includes(r.model) ? r.model : c.env.GEN_MODEL;
   const dolu = tavan <= 0 || musd >= AV.TAVAN_ORAN * tavan * 1e6 || fiyatsiz >= AV.TAVAN_ORAN * tok;
-  return { model, dolu, musd, fiyatsiz, tavan, tok };
+  // İstem alt tavanı: aivideo_istem tavanın en çok ISTEM_TAVAN_ORAN'ını yer (istem çağrıları plan/revize bütçesini bitiremez)
+  const istemDolu = dolu || (Number(r.musd_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tok;
+  return { model, dolu, istemDolu, musd, fiyatsiz, tavan, tok };
 }
 
 async function onbellekOku(c, uid, proje, hash) {
@@ -438,7 +489,9 @@ async function onbellekYaz(c, uid, proje, hash, mod, sonuc) {
 const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORIGINS);
 // Yalnız yerel geliştirme (canlıda DEV_ORIGINS yok): model çağrılmaz, örnek film/gönderilen sahneler döner; kaydet "fake"i yazmaz.
 function sahte(mod, v) {
-  const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : { sahneler: v.sahneler };
+  const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : mod === "istem"
+    ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0] }
+    : { sahneler: v.sahneler };
   return { obj, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
 
@@ -448,6 +501,11 @@ export const revizeTok = k => clamp(200 + 150 * k, AV.MAX_TOK_REVIZE, AV.MAX_TOK
 
 async function modelCagir(c, mod, v, model) {
   if (sahteMi(c.env)) return sahte(mod, v);
+  if (mod === "istem") {
+    return llmJson(c.env, c.io.fetch, {
+      system: ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
+    });
+  }
   const plan = mod === "plan";
   return llmJson(c.env, c.io.fetch, {
     system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? FILM_SEMA : REVIZE_SEMA,
@@ -481,6 +539,12 @@ export async function aivideoRoute(c) {
   if (!a) return fail("login_required", 401, origin);
   if (!a.P) return fail("not_ready", 503, origin);
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("bad_input", 400, origin, { field: "json" });
+  if (body.mod === "istem") {
+    if (c.size > AV.ISTEM_BODY) return fail("too_large", 413, origin);
+    if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
+    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    return istem(c, a);
+  }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (body.mod === "plan" && c.size > AV.PLAN_BODY) return fail("too_large", 413, origin);
@@ -506,7 +570,8 @@ async function plan(c, a) {
   const g = planGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
   const v = g.v, uid = a.user.id, proje = body.proje_id, P = a.P;
-  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.palet, v.renkler]);
+  // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
+  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler]);
   const o0 = await ortak(c, a, "plan", kanon);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
@@ -557,7 +622,7 @@ async function plan(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = aivideoTemizle(o.obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    temiz = aivideoTemizle(o.obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
   }
   await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
@@ -639,6 +704,69 @@ async function revize(c, a) {
     avr--; pn--;
   }
   return json({ ok: false, error: kod, charged: false, kalan: kalan(avr, pn) }, durum, origin);
+}
+
+// ---- istem (F9B) ----
+function istemGirdi(b) {
+  const fikir = girdi(b.fikir, 3, 300);
+  if (fikir === null) return { field: "fikir" };
+  if (!DIL.includes(b.dil)) return { field: "dil" };
+  return { v: { fikir, dil: b.dil } };
+}
+
+// Model çıktısı → brif. Metinler kesilir, enum dışı değer varsayılana düşer, tarz yoksa alan eklenmez; konu boşsa geçersiz.
+export function istemTemizle(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, neden: "shape" };
+  const konu = metin(o.konu, 300);
+  if ([...konu].length < 3) return { ok: false, neden: "konu" };
+  const brif = { konu, kitle: metin(o.kitle, 120), amac: sec(o.amac, AMAC, AMAC[0]), ton: sec(o.ton, TON, TON[0]) };
+  const tarz = sec(o.tarz, TARZ);
+  if (tarz) brif.tarz = tarz;
+  return { ok: true, brif };
+}
+
+async function istem(c, a) {
+  const { env, db, body, origin, ip } = c;
+  const g = istemGirdi(body);
+  if (g.field) return fail("bad_input", 400, origin, { field: g.field });
+  const v = g.v, uid = a.user.id, day = genDay();
+  let t;
+  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  // Anahtarda enum'lar da var (TARZ/AMAC/TON değişince istem metni değişir, eski yanıt kullanılmaz); isabet yine istemTemizle'den geçer
+  const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON])}`);
+  const hit = await onbellekOku(c, uid, ISTEM_PROJE, hash);
+  const hitT = hit?.brif ? istemTemizle(hit.brif) : null;
+  if (hitT?.ok) return json({ ok: true, brif: hitT.brif, charged: false, onbellek: true }, 200, origin);
+  if (t.istemDolu) return fail("daily_usd_cap", 503, origin);
+
+  // IP sayacı ayrı ('avsip'): ucuz istem, plan/revize'nin 'avip' havuzunu yemez
+  const [sK, ipK] = await Promise.all([keyOf(env, day, "avs", uid), keyOf(env, day, "avsip", ipPrefix(ip))]);
+  const n = await counts(db, day, { avs: sK, avsip: ipK });
+  const full = n.avs + 1 > AV.ISTEM_GUN ? "istem" : n.avsip + 1 > AV.ISTEM_IP_GUN ? "ip" : null;
+  if (full) return fail("daily_limit", 429, origin, { scope: full });
+  const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: AV.ISTEM_GUN }, { name: "avsip", kind: "avsip", key: ipK, inc: 1, max: AV.ISTEM_IP_GUN }];
+  const r = await reserve(db, day, it);
+  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avs") ? "istem" : "ip" });
+
+  let o, err, temiz;
+  try {
+    o = await modelCagir(c, "istem", v, t.model);
+  } catch (e) {
+    err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
+  }
+  if (o) {
+    temiz = istemTemizle(o.obj);
+    if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
+  }
+  await olcum(c, "aivideo_istem", uid, o, err);
+  if (!err) {
+    // 0037 CHECK yalnız plan|revize: göçsüz "plan" (yönetim sorgularında proje_id != '~istem' süz; sıradaki göçte 'istem')
+    await onbellekYaz(c, uid, ISTEM_PROJE, hash, "plan", { brif: temiz.brif });
+    return json({ ok: true, brif: temiz.brif, charged: false }, 200, origin);
+  }
+  const [kod, durum, sinif] = hataSinifi(err);
+  if (sinif === "hepsi") await batchLater(c.ctx, db, decr(db, day, it));
+  return json({ ok: false, error: kod, charged: false }, durum, origin);
 }
 
 // /gen/quota ek alanları: bayrak bu kullanıcıya açıksa { aivideo: true, aivideo_kalan: { ay, gun } } (yalnız uç listesinde olan sitede);

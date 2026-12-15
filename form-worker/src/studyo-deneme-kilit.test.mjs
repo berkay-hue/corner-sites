@@ -80,13 +80,15 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
     "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a36", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
-    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f2", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
+    "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f8", "aivideo.css": "f8", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f1", "aivideo-motor.js": "f1",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f2", "aivideo-arayuz.js": "f1", "aivideo-disa.js": "f2",
+    "aivideo.js": "f9", "aivideo.css": "f9", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f2", "aivideo-motor.js": "f2",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f2", "aivideo-disa.js": "f3",
+    "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f1", "aivideo-paket/editoryal.js": "f1", "aivideo-paket/brutal.js": "f1", "aivideo-paket/sinematik.js": "f1",
+    "aivideo-paket/minimal.js": "f1", "aivideo-paket/pop.js": "f1", "aivideo-paket/retro.js": "f1", "aivideo-paket/organik.js": "f1", "aivideo-paket/kinetik.js": "f1", "aivideo-paket/veri.js": "f1", "aivideo-paket/kurumsal.js": "f1",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -108,7 +110,12 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["aivideo.css"], 2);
   /* AI Video projeleri modülü (F8b) yalnız içerik geçmişinde (hesap/gecmis.html + en/hesap/history.html); ai-video sayfaları kendi DB kodunu kullanır */
   assert.equal(sayi["aivideo-projeler.js"], 2);
-  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js"]) assert.equal(sayi[m], 2, m);
+  for (const m of ["aivideo-palet.js", "aivideo-sema.js", "aivideo-motor.js", "aivideo-mux.js", "aivideo-ses.js", "aivideo-seslendir.js", "aivideo-arayuz.js", "aivideo-disa.js",
+    /* F9D2: paket kaydı + hareket paketleri yalnız ai-video sayfalarında, motordan önce */
+    "aivideo-paket/kayit.js", "aivideo-paket/neon.js", "aivideo-paket/editoryal.js", "aivideo-paket/brutal.js", "aivideo-paket/sinematik.js",
+    /* F9D3: dört paket daha */
+    "aivideo-paket/minimal.js", "aivideo-paket/pop.js", "aivideo-paket/retro.js", "aivideo-paket/organik.js",
+    "aivideo-paket/kinetik.js", "aivideo-paket/veri.js", "aivideo-paket/kurumsal.js"]) assert.equal(sayi[m], 2, m);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);
   assert.equal(sayi["odeme.css"], 2);

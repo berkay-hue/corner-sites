@@ -26,7 +26,13 @@
   /* seçenek alt satırları (TR/EN): süre ve stil segmentlerinde ikinci satır */
   const ALT = {
     sure: { 15: ['kısa kanca', 'short hook'], 30: ['çoğu konu', 'most topics'], 45: ['ayrıntılı', 'in depth'], 60: ['anlatım', 'explainer'] },
-    tarz: { kinetik: ['Büyük, hareketli yazı', 'Bold moving type'], veri: ['Grafik ve sayılar', 'Charts and numbers'], kurumsal: ['Sakin ve düzenli', 'Calm and tidy'] },
+    tarz: {
+      oto: ['Konuya göre AI seçer', 'AI picks for the topic'], kinetik: ['Büyük, hareketli yazı', 'Bold moving type'], veri: ['Grafik ve sayılar', 'Charts and numbers'],
+      kurumsal: ['Sakin ve düzenli', 'Calm and tidy'], neon: ['Parlayan, hızlı', 'Glowing and fast'], editoryal: ['Dergi düzeni', 'Magazine layout'],
+      brutal: ['Sert, kalın, büyük harf', 'Hard cuts, bold caps'], minimal: ['Tek mesaj, bol boşluk', 'One message, lots of space'],
+      pop: ['Renkli ve sekmeli', 'Colorful and bouncy'], sinematik: ['Film havası', 'Film look'], retro: ['Daktilo, eski ekran', 'Typewriter, old screen'],
+      organik: ['Yumuşak, doğal', 'Soft and natural'],
+    },
   };
 
   /* değer özelliği: get seçili radyonun değeri (yoksa ''), set eşleşeni işaretler; eşleşme yoksa kurulumdaki gibi ilk
@@ -92,6 +98,130 @@
       lb.appendChild(el('span', 'av-oran-ad', bas ? deger : et));
       if (bas) lb.appendChild(el('small', null, et.slice(deger.length + 1)));
     });
+  }
+
+  /* tarzSec({EN, baslik, liste:[[deger, ad]], deger, ust?, M, S, AZ, palet?:()=>({palet, renkler}), raf?, caf?, IO?})
+     F9D3 hareket paketi kartları: segment ile aynı radio grubu ve .value/change sözleşmesi. Her kartta aria-hidden küçük
+     16:9 tuval; kart görünür olunca (IntersectionObserver) motor tek duran kare çizer. Yalnız üstüne gelinen ya da odaklanan
+     kart kısa döngüde oynar (aynı anda en çok bir; saniyede ≤30 çizim). AZ'de rAF hiç istenmez. 'oto' kartı oynarken
+     paketler sırayla döner. fs.yenile(): çizilmiş kartları yeniden çizer (palet değişince); fs.kapat(): gözlemci + döngü.
+     F9 düzeltme: dokunmatikte (hover:none, AZ değil) üstüne gelme olmadığından seçili kart görünürken kendiliğinden oynar;
+     tarzKapat() açık tüm seçicileri kapatır (goster ekranı değiştirirken çağırır; ayrılmış seçici gözlemcide de kapanır). */
+  const TARZ_DONGU = 6, OTO_ADIM = 1.6;
+  let acikTarzlar = [];
+  function tarzKapat() { const l = acikTarzlar; acikTarzlar = []; l.forEach(f => { try { f.kapat(); } catch (_) { /* yut */ } }); }
+  function tarzSec(o) {
+    const EN = !!o.EN, M = o.M, S = o.S, A = ALT.tarz;
+    const raf = o.raf || (kok.requestAnimationFrame ? f => kok.requestAnimationFrame(f) : null);
+    const caf = o.caf || (kok.cancelAnimationFrame ? id => kok.cancelAnimationFrame(id) : () => {});
+    const kartlar = [], filmler = {}, PAKET = (S && S.TARZ) || [];
+    const fs = iskelet(o, 'av-tarzlar', 'av-tarz-izgara', (lb, x, deger, c) => {
+      c.setAttribute('data-tarz', deger);
+      const cv = el('canvas', 'av-tarz-tuval'); cv.setAttribute('aria-hidden', 'true'); cv.width = 320; cv.height = 180;
+      lb.appendChild(cv);
+      if (deger === 'oto') { const ai = el('span', 'av-tarz-ai', 'AI'); ai.setAttribute('aria-hidden', 'true'); lb.appendChild(ai); }
+      lb.appendChild(el('span', 'av-tarz-ad', x[1]));
+      const alt = A[deger];
+      if (alt) lb.appendChild(el('small', null, alt[EN ? 1 : 0]));
+      kartlar.push({ c, cv, deger, cizildi: false });
+    });
+    /* örnek film: ilk şablon, 15 sn, kartın paketi; palet seçiliyse onunla (önbellek anahtarı tarz|palet|renkler) */
+    function filmAl(tarz) {
+      let p = null;
+      try { p = typeof o.palet === 'function' ? o.palet() : null; } catch (_) { p = null; }
+      const pk = p && p.palet ? String(p.palet) : '', rk = p && Array.isArray(p.renkler) ? p.renkler.join(',') : '';
+      const a = tarz + '|' + pk + '|' + rk;
+      if (filmler[a] !== undefined) return filmler[a];
+      let r = null;
+      try {
+        const sb = S && S.SABLONLAR && S.SABLONLAR[0];
+        const ayar = { dil: EN ? 'en' : 'tr', sure: 15, tarz };
+        if (pk) { ayar.palet = pk; if (rk) ayar.renkler = p.renkler.slice(0, 3); }
+        let u = sb ? S.sablonUret(sb.id, {}, ayar) : null;
+        /* geçersiz palet (ör. tek marka rengi) önizlemeyi boşaltmasın: varsayılan paletle dene */
+        if (sb && pk && !(u && u.ok)) u = S.sablonUret(sb.id, {}, { dil: ayar.dil, sure: 15, tarz });
+        if (u && u.ok) {
+          const f = u.film;
+          const K = S.sahneKareleri(f, 30), s = K[K.length - 1];
+          r = { film: f, ilk: K[0] ? K[0].kare / 30 : 1, sure: s ? (s.bas + s.kare) / 30 : 1 };
+        }
+      } catch (_) { r = null; }
+      filmler[a] = r;
+      return r;
+    }
+    function cizK(k, tarz, t) {
+      if (kapali) return; /* kapandıktan sonra (yenile/fontlar) önbelleği yeniden doldurma */
+      const f = filmAl(tarz);
+      if (!f || !M || !M.ciz) return;
+      try { M.ciz(k.cv.getContext('2d'), f.film, t == null ? f.ilk * 0.75 : t, { fps: 30, w: k.cv.width, h: k.cv.height }); } catch (_) { /* önizleme hatası seçiciyi bozmasın */ }
+    }
+    const tarzOf = k => (k.deger === 'oto' ? (PAKET[0] || 'kinetik') : k.deger);
+    function duran(k) { k.cizildi = true; cizK(k, tarzOf(k), null); }
+    let aktif = null, id = 0, bas = 0, sonKare = -1, io = null, kapali = false;
+    function dur() {
+      if (id) caf(id); id = 0;
+      const k = aktif; aktif = null; sonKare = -1;
+      if (k) duran(k);
+    }
+    function adim(an) {
+      id = 0;
+      if (!aktif || kapali) return;
+      if (fs.isConnected === false) { kapat(); return; }
+      const t = Math.max(0, (an - bas) / 1000), q = Math.floor(t * 30);
+      if (q !== sonKare) {
+        sonKare = q;
+        if (aktif.deger === 'oto' && PAKET.length) {
+          const i = Math.floor(t / OTO_ADIM) % PAKET.length, f = filmAl(PAKET[i]);
+          cizK(aktif, PAKET[i], f ? f.ilk * 0.35 + (t % OTO_ADIM) : 0);
+        } else {
+          const f = filmAl(aktif.deger), d = f ? Math.min(f.sure, TARZ_DONGU) : TARZ_DONGU;
+          cizK(aktif, aktif.deger, t % d);
+        }
+      }
+      id = raf(adim);
+    }
+    function basla(k) {
+      if (o.AZ || !raf || kapali || aktif === k) return;
+      dur(); aktif = k; sonKare = -1;
+      bas = kok.performance ? kok.performance.now() : 0;
+      id = raf(adim);
+    }
+    /* dokunmatik: hover yok → seçili kart görünürken oynar, odaktan çıkınca da durmaz */
+    let dokun = false;
+    try { dokun = !o.AZ && !!raf && typeof kok.matchMedia === 'function' && kok.matchMedia('(hover: none)').matches; } catch (_) { dokun = false; }
+    const secili = () => kartlar.find(k => k.deger === fs.value) || null;
+    kartlar.forEach(k => {
+      const git = () => basla(k), birak = () => { if (aktif === k && !(dokun && secili() === k)) dur(); };
+      k.c.addEventListener('mouseenter', git); k.c.addEventListener('mouseleave', birak);
+      k.c.addEventListener('focusin', git); k.c.addEventListener('focusout', birak);
+    });
+    if (dokun) fs.addEventListener('change', () => { const k = secili(); if (k && k.gorunur !== false) basla(k); });
+    /* tembel ilk çizim: görünür olunca duran kare; görünmez olunca oynayan kart durur */
+    const IOc = o.IO || kok.IntersectionObserver;
+    if (IOc) {
+      io = new IOc(gl => {
+        /* seçici DOM'dan ayrıldıysa (ekran değişti, kart oynamıyordu) gözlemci + önbellek bırakılır */
+        if (fs.isConnected === false) { kapat(); return; }
+        gl.forEach(g => {
+          const k = kartlar.find(x => x.c === g.target);
+          if (!k) return;
+          k.gorunur = !!g.isIntersecting;
+          if (g.isIntersecting) { if (!k.cizildi) duran(k); if (dokun && secili() === k) basla(k); } else if (aktif === k) dur();
+        });
+      }, { rootMargin: '120px' });
+      kartlar.forEach(k => io.observe(k.c));
+    } else kartlar.forEach(duran);
+    if (M && M.fontlarHazir) M.fontlarHazir().then(() => { kartlar.forEach(k => { if (k.cizildi && k !== aktif) duran(k); }); }, () => {});
+    function kapat() {
+      kapali = true; if (id) caf(id); id = 0; aktif = null; if (io) io.disconnect(); io = null;
+      acikTarzlar = acikTarzlar.filter(x => x !== fs);
+      for (const a in filmler) delete filmler[a];
+    }
+    fs.yenile = function () { kartlar.forEach(k => { if (k.cizildi && k !== aktif) duran(k); }); };
+    fs.kapat = kapat;
+    fs.oynayan = () => (aktif && id ? aktif.deger : '');
+    acikTarzlar.push(fs);
+    return fs;
   }
 
   /* palet({baslik, liste:[[anahtar, ad]], deger, ust?, cozum:(anahtar)=>{zemin, metin, vurgu}}) — renk noktalı çipler.
@@ -370,5 +500,5 @@
     return iz;
   }
 
-  return { ALT, segment, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara };
 });

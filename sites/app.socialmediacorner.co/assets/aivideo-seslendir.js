@@ -14,15 +14,29 @@
   const TTS_ID = /^[a-z]{2}-[A-Z]{2}-[A-Za-z]{2,30}$/;
   const RID_RE = /^[A-Za-z0-9_-]{8,160}\.[A-Za-z0-9_-]{22}$/;
   const HIZ_SINIR = 1.15;
+  /* F9C: listede en çok SES_MAX ses (sunucu ~30 yuva döner; eski 12 sınırı kalktı) */
+  const SES_MAX = 40;
+  /* sesDiz(sesler, d) → film dili d için sıralı liste: önce o dilin yerel sesleri, sonra o dilin öteki sesleri, sonra öteki
+     dillerin çok dilli (cok) sesleri (sunucu sırasıyla); en çok SES_MAX. cok olmayan başka dil sesi gösterilmez. */
+  function sesDiz(sesler, d) {
+    const L = (Array.isArray(sesler) ? sesler : []).filter(s => s && typeof s.id === 'string' && typeof s.dil === 'string');
+    return L.filter(s => s.dil === d && s.yerel).concat(L.filter(s => s.dil === d && !s.yerel), L.filter(s => s.dil !== d && s.cok))
+      .slice(0, SES_MAX);
+  }
+  /* uç yokken (yerel deneme / eski worker) gösterilen yedek: sunucu tablosunun ilk yuvaları, aynı sıralama mantığıyla */
+  const YEDEK_TABAN = Object.freeze([
+    Object.freeze({ id: 'tr-TR-Kadin', dil: 'tr', ad: 'Derya', cinsiyet: 'kadin', yerel: true, cok: true }),
+    Object.freeze({ id: 'tr-TR-Erkek', dil: 'tr', ad: 'Adam', cinsiyet: 'erkek', yerel: true, cok: true }),
+    Object.freeze({ id: 'tr-TR-KadinB', dil: 'tr', ad: 'Duygu', cinsiyet: 'kadin', yerel: true, cok: true }),
+    Object.freeze({ id: 'tr-TR-ErkekB', dil: 'tr', ad: 'Doğa', cinsiyet: 'erkek', yerel: true, cok: true }),
+    Object.freeze({ id: 'en-US-Kadin', dil: 'en', ad: 'Hope', cinsiyet: 'kadin', yerel: true, cok: true }),
+    Object.freeze({ id: 'en-US-Erkek', dil: 'en', ad: 'Mark', cinsiyet: 'erkek', yerel: true, cok: true }),
+    Object.freeze({ id: 'en-US-Anlatici', dil: 'en', ad: 'Alicia', cinsiyet: 'kadin', yerel: false, cok: true }),
+    Object.freeze({ id: 'en-GB-Erkek', dil: 'en', ad: 'Christopher', cinsiyet: 'erkek', yerel: true, cok: true }),
+  ]);
   const YEDEK = Object.freeze({
-    tr: Object.freeze([
-      Object.freeze({ id: 'tr-TR-Kadin', dil: 'tr', ad: 'Derya', cinsiyet: 'kadin', yerel: true }),
-      Object.freeze({ id: 'tr-TR-Erkek', dil: 'tr', ad: 'Adam', cinsiyet: 'erkek', yerel: false }),
-    ]),
-    en: Object.freeze([
-      Object.freeze({ id: 'en-US-Kadin', dil: 'en', ad: 'Hope', cinsiyet: 'kadin', yerel: true }),
-      Object.freeze({ id: 'en-US-Erkek', dil: 'en', ad: 'Mark', cinsiyet: 'erkek', yerel: true }),
-    ]),
+    tr: Object.freeze(sesDiz(YEDEK_TABAN, 'tr')),
+    en: Object.freeze(sesDiz(YEDEK_TABAN, 'en')),
   });
   /* LINK.ek(en, taban): ek paket formu tanıtım sitesinde; taban (köken) sayfadaki "Teklif al" bağlantısından okunur
      (kodda sabit dış adres yok). Taban bulunamazsa düğme gizlenir. */
@@ -77,10 +91,19 @@
   }
   /* sigar(sesSn, yerSn) → ses en çok ×1,15 hızlanarak sahneye sığıyor mu (aivideo-ses hizUyar ile aynı ölçü) */
   function sigar(sn, yer) { return sn / Math.max(0.5, yer - 0.4) <= HIZ_SINIR + 1e-9; }
+  /* sesFiltre(sesler, dil) → film diline göre sıralı ses listesi (sesDiz); boşsa yedek */
   function sesFiltre(sesler, dil) {
     const d = dil === 'en' ? 'en' : 'tr';
-    const l = (Array.isArray(sesler) ? sesler : []).filter(s => s && s.dil === d);
+    const l = sesDiz(sesler, d);
     return l.length ? l : YEDEK[d].slice();
+  }
+  /* sesGrupla(liste, en) → [{cinsiyet, baslik, sesler}] — önce kadın, sonra erkek; boş grup yok; grup içi sıra korunur */
+  function sesGrupla(l, en) {
+    const L = Array.isArray(l) ? l : [];
+    return [
+      { cinsiyet: 'kadin', baslik: en ? 'Female voices' : 'Kadın sesleri', sesler: L.filter(s => s && s.cinsiyet !== 'erkek') },
+      { cinsiyet: 'erkek', baslik: en ? 'Male voices' : 'Erkek sesleri', sesler: L.filter(s => s && s.cinsiyet === 'erkek') },
+    ].filter(g => g.sesler.length);
   }
   const sayi = v => (typeof v === 'number' && Number.isFinite(v) ? v : /^\d+$/.test(String(v == null ? '' : v)) ? Number(v) : null);
 
@@ -191,7 +214,7 @@
     });
   }
 
-  /* seslerAl({api, fetch}) → Promise<{durum:'yok'|'kapali'|'acik', sesler:[{id, dil, ad, cinsiyet, yerel}]}> (asla ret etmez) */
+  /* seslerAl({api, fetch}) → Promise<{durum:'yok'|'kapali'|'acik', sesler:[{id, dil, ad, cinsiyet, yerel, cok}]}> (asla ret etmez) */
   async function seslerAl(o) {
     const f = o.fetch || kok.fetch, AC = kok.AbortController, ac = typeof AC === 'function' ? new AC() : null;
     if (typeof f !== 'function') return { durum: 'yok', sesler: [] };
@@ -201,10 +224,10 @@
       let j = null;
       try { j = await r.json(); } catch (_) { j = null; }
       if (!j || j.ok === false || typeof j.acik !== 'boolean') return { durum: 'yok', sesler: [] };
-      const sesler = (Array.isArray(j.sesler) ? j.sesler : []).filter(s => s && typeof s.id === 'string' && TTS_ID.test(s.id)).slice(0, 12)
+      const sesler = (Array.isArray(j.sesler) ? j.sesler : []).filter(s => s && typeof s.id === 'string' && TTS_ID.test(s.id)).slice(0, SES_MAX)
         .map(s => {
           const ad = typeof s.ad === 'string' && s.ad.trim() && s.ad.trim().length <= 30 ? s.ad.trim() : s.id.split('-')[2];
-          return { id: s.id, dil: s.id.slice(0, 2), ad, cinsiyet: s.cinsiyet === 'erkek' ? 'erkek' : 'kadin', yerel: s.yerel === true };
+          return { id: s.id, dil: s.id.slice(0, 2), ad, cinsiyet: s.cinsiyet === 'erkek' ? 'erkek' : 'kadin', yerel: s.yerel === true, cok: s.cok === true };
         });
       return { durum: j.acik ? 'acik' : 'kapali', sesler };
     } catch (_) {
@@ -212,7 +235,7 @@
     } finally { clearTimeout(z); }
   }
 
-  /* calistir({maddeler:[{i, metin}], durum, ses, onayli, api, jeton, fetch, coz, sinyal, ilerle, simdi})
+  /* calistir({maddeler:[{i, metin}], durum, ses, dil?, onayli, api, jeton, fetch, coz, sinyal, ilerle, simdi}) — dil: film dili (cok yuvada) 
      → Promise<{hazir:[{i, metin, buffer}], atlanan:[{i, hata}], hata, kalan}>
      Geçerli rid yoksa ve onayli değilse HİÇ istek atmadan {kod:'hak_onay_gerek'} ile ret eder (hak harcanmaz). */
   async function calistir(o) {
@@ -229,6 +252,7 @@
       if (o.sinyal && o.sinyal.aborted) { s.hata = { kod: 'iptal' }; break; }
       if (o.ilerle) o.ilerle(n, M.length, m.i);
       const yeni = !d.rid, govde = { metin: m.metin, ses: o.ses };
+      if (typeof o.dil === 'string' && /^[a-z]{2}$/.test(o.dil)) govde.dil = o.dil;
       if (yeni) govde.yeni = true; else govde.rid = d.rid;
       let r;
       try {
@@ -287,7 +311,11 @@
      açılınca kart ızgarası. "Otomatik (tarza uygun)" + SMC'nin ürettiği telifsiz parçalar; her kartta jest içinde
      çalan 9 sn'lik "Dinle". Açık/kapalı durumu yalnız modül içinde tutulur (kalıcı değil). */
   let muzikAcik = false;
-  const TARZ_AD = { kinetik: ['Kinetik yazı', 'Kinetic type'], veri: ['Veri odaklı', 'Data-led'], kurumsal: ['Kurumsal', 'Corporate'] };
+  const TARZ_AD = {
+    kinetik: ['Kinetik yazı', 'Kinetic type'], veri: ['Veri odaklı', 'Data-led'], kurumsal: ['Kurumsal', 'Corporate'], neon: ['Neon', 'Neon'],
+    editoryal: ['Editoryal', 'Editorial'], brutal: ['Brütal', 'Brutalist'], minimal: ['Minimal', 'Minimal'], pop: ['Pop', 'Pop'],
+    sinematik: ['Sinematik', 'Cinematic'], retro: ['Retro', 'Retro'], organik: ['Organik', 'Organic'],
+  };
   function muzikSecici(o) {
     const T = (tr, en) => (o.EN ? en : tr), SS = o.SS, L = o.EN ? 'en' : 'tr', ad = uid('parca');
     let deger = SS.parcaGecerli(o.deger) ? o.deger : 'oto';
@@ -528,15 +556,23 @@
     }
 
     /* ---- ses listesi ---- */
+    /* F9C: cinsiyete göre optgroup; başka dilin çok dilli sesi "çok dilli" etiketli. Film dili değişince seçili ses yeni dilin
+       sesi değilse listenin ilkine (yeni dilin yerel sesi) geçilir; ilk kurulumda kayıtlı ses korunur. */
     function sesListesi() {
       const dil = film().dil === 'en' ? 'en' : 'tr';
       const l = sesFiltre(sesler, dil);
       while (sesSec.firstChild) sesSec.removeChild(sesSec.firstChild);
-      l.forEach(s => {
-        const op = el('option', '', s.ad + ' · ' + (s.cinsiyet === 'erkek' ? T('erkek', 'male') : T('kadın', 'female')));
-        op.value = s.id; sesSec.appendChild(op);
+      sesGrupla(l, EN).forEach(g => {
+        const og = el('optgroup');
+        og.label = g.baslik;
+        g.sesler.forEach(s => {
+          const op = el('option', '', s.dil === dil ? s.ad : s.ad + ' · ' + T('çok dilli', 'multilingual'));
+          op.value = s.id; og.appendChild(op);
+        });
+        sesSec.appendChild(og);
       });
-      if (!l.some(s => s.id === st.ses)) st.ses = l.length ? l[0].id : '';
+      const secili = l.find(s => s.id === st.ses);
+      if (!secili || (dilSon && dilSon !== dil && secili.dil !== dil && l[0].dil === dil)) st.ses = l.length ? l[0].id : '';
       sesSec.value = st.ses;
       dilSon = dil;
     }
@@ -683,7 +719,7 @@
       let s;
       try {
         s = await calistir({
-          maddeler: M, durum: st, ses: st.ses, onayli, api: o.api, jeton, fetch: o.fetch, coz: o.coz, sinyal: ab.signal,
+          maddeler: M, durum: st, ses: st.ses, dil: film().dil === 'en' ? 'en' : 'tr', onayli, api: o.api, jeton, fetch: o.fetch, coz: o.coz, sinyal: ab.signal,
           ilerle: (n, top, i) => {
             ilerleme.value = n;
             durumP.textContent = T('Sahne ' + (i + 1) + ' seslendiriliyor… (' + (n + 1) + '/' + top + ')', 'Voicing scene ' + (i + 1) + '… (' + (n + 1) + '/' + top + ')');
@@ -720,7 +756,8 @@
       if (!st.ses) return;
       const c = SS.baglam(); /* jest içinde, eşzamanlı (iOS) */
       if (!c) { hataP.textContent = T('Tarayıcın ses çalmayı desteklemiyor.', 'Your browser can’t play audio.'); return; }
-      const ses = st.ses, ac2 = typeof w.AbortController === 'function' ? new w.AbortController() : null;
+      const ses = st.ses, dil = film().dil === 'en' ? 'en' : 'tr', ok2 = ses + '|' + dil;
+      const ac2 = typeof w.AbortController === 'function' ? new w.AbortController() : null;
       let y = null;
       const a = {
         dugme: sesDinle,
@@ -729,10 +766,11 @@
       ornekBasla(a);
       sesDinle.setAttribute('aria-pressed', 'true'); sesDinle.textContent = T('Durdur', 'Stop');
       hataP.textContent = '';
-      const hazir = ornekOn.get(ses);
+      /* örnek film dilinde okunur (çok dilli ses Türkçe filmde Türkçe örnek); önbellek ses+dil */
+      const hazir = ornekOn.get(ok2);
       const p = hazir ? Promise.resolve(hazir)
-        : ttsIste({ api: o.api, jeton: o.jeton ? o.jeton() : '', govde: { ornek: true, ses }, fetch: o.fetch, sinyal: ac2 ? ac2.signal : null })
-          .then(r => (o.coz || sesCoz)(r.ab, c)).then(buf => { ornekOn.set(ses, buf); return buf; });
+        : ttsIste({ api: o.api, jeton: o.jeton ? o.jeton() : '', govde: { ornek: true, ses, dil }, fetch: o.fetch, sinyal: ac2 ? ac2.signal : null })
+          .then(r => (o.coz || sesCoz)(r.ab, c)).then(buf => { ornekOn.set(ok2, buf); return buf; });
       p.then(buf => {
         if (aktif !== a) return;
         y = SS.oynat(buf, { baglam: c });
@@ -800,7 +838,7 @@
 
   return {
     TTS_MAX, TTS_ID, RID_RE, RID_OM, RID_KAR, SAHNE_MAX, HIZ_SINIR, YEDEK, LINK, tanitimKoku,
-    varsayilanMetin, varsayilanMetinler, ridGecerli, durumTemizle, sureUydurVurus, sigar, sesFiltre, hataMetni,
+    varsayilanMetin, varsayilanMetinler, ridGecerli, durumTemizle, sureUydurVurus, sigar, sesFiltre, sesGrupla, SES_MAX, hataMetni,
     ttsIste, sesCoz, seslerAl, calistir, fnv32, ornekDur, muzikSecici, onSes, seslendirme,
   };
 });

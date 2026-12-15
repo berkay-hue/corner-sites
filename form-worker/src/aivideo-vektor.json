@@ -5189,6 +5189,756 @@
   }
  },
  {
+  "ad": "tarz_oto_model_secer",
+  "raw": {
+   "v": 1,
+   "baslik": "Cuma sürprizi",
+   "dil": "tr",
+   "bpm": 128,
+   "palet": "kagit",
+   "tarz": "pop",
+   "muzik": {
+    "ruh": "neseli"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Cuma geldi!"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "flip",
+     "kamera": "sabit",
+     "efekt": "parcacik",
+     "satirlar": [
+      "Her siparişe",
+      "küçük bir sürpriz"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "grid",
+     "bolum": "peak",
+     "vurus": 11,
+     "gecis": "whip",
+     "kamera": "sars",
+     "efekt": "halka",
+     "satirlar": [
+      "Üç adım"
+     ],
+     "mod": "rise",
+     "kartlar": [
+      {
+       "b": "Seç",
+       "a": "Sevdiğin ürünü sepete at"
+      },
+      {
+       "b": "Tamamla",
+       "a": "Siparişini cuma ver"
+      },
+      {
+       "b": "Aç",
+       "a": "Paketteki sürprizi gör"
+      }
+     ]
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "resolve",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "kay",
+     "efekt": "sarkac",
+     "satirlar": [
+      "Yalnız bu hafta"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 7,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Sepetine bak,",
+      "sürprizi aç."
+     ],
+     "mod": "words"
+    }
+   ],
+   "aciklama": "Cuma siparişlerine küçük bir sürpriz ekleyen eğlenceli kampanya duyurusu.",
+   "etiketler": [
+    "kampanya",
+    "eticaret"
+   ]
+  },
+  "hedef": {
+   "sure": 15,
+   "dil": "tr",
+   "palet": "kagit",
+   "tarz": "oto",
+   "kaynakli": false
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Cuma sürprizi",
+    "dil": "tr",
+    "bpm": 128,
+    "palet": "kagit",
+    "tarz": "pop",
+    "muzik": {
+     "ruh": "neseli"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Cuma geldi!"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "build",
+      "vurus": 6,
+      "gecis": "flip",
+      "kamera": "sabit",
+      "efekt": "parcacik",
+      "satirlar": [
+       "Her siparişe",
+       "küçük bir sürpriz"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "grid",
+      "bolum": "peak",
+      "vurus": 11,
+      "gecis": "whip",
+      "kamera": "sars",
+      "efekt": "halka",
+      "satirlar": [
+       "Üç adım"
+      ],
+      "mod": "rise",
+      "kartlar": [
+       {
+        "b": "Seç",
+        "a": "Sevdiğin ürünü sepete at"
+       },
+       {
+        "b": "Tamamla",
+        "a": "Siparişini cuma ver"
+       },
+       {
+        "b": "Aç",
+        "a": "Paketteki sürprizi gör"
+       }
+      ]
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 4,
+      "gecis": "push",
+      "kamera": "kay",
+      "efekt": "sarkac",
+      "satirlar": [
+       "Yalnız bu hafta"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 7,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Sepetine bak,",
+       "sürprizi aç."
+      ],
+      "mod": "words"
+     }
+    ],
+    "aciklama": "Cuma siparişlerine küçük bir sürpriz ekleyen eğlenceli kampanya duyurusu.",
+    "etiketler": [
+     "kampanya",
+     "eticaret"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "tarz_oto_gecersiz_hash",
+  "raw": {
+   "v": 1,
+   "baslik": "Teklif 3 dakikada",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "gece",
+   "tarz": "lazer",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Teklif",
+      "45 dakika mı?"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "data",
+     "bolum": "peak",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "sayac",
+     "satirlar": [
+      "Hazırlık süresi"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "count",
+      "birim": "dk",
+      "noktalar": [
+       {
+        "e": "Önce",
+        "d": 45
+       },
+       {
+        "e": "Sonra",
+        "d": 3
+       }
+      ],
+      "kaynakli": true
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "whip",
+     "kamera": "kay",
+     "efekt": "yok",
+     "satirlar": [
+      "Şablonla başla"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Dene, ölç,",
+      "karar ver."
+     ],
+     "mod": "slam"
+    }
+   ],
+   "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+   "etiketler": [
+    "satış",
+    "teklif"
+   ]
+  },
+  "hedef": {
+   "sure": 15,
+   "dil": "tr",
+   "palet": "gece",
+   "tarz": "oto",
+   "kaynakli": true
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Teklif 3 dakikada",
+    "dil": "tr",
+    "bpm": 96,
+    "palet": "gece",
+    "tarz": "editoryal",
+    "muzik": {
+     "ruh": "kurumsal"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Teklif",
+       "45 dakika mı?"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "data",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "sayac",
+      "satirlar": [
+       "Hazırlık süresi"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "count",
+       "birim": "dk",
+       "noktalar": [
+        {
+         "e": "Önce",
+         "d": 45
+        },
+        {
+         "e": "Sonra",
+         "d": 3
+        }
+       ],
+       "kaynakli": true
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "whip",
+      "kamera": "kay",
+      "efekt": "yok",
+      "satirlar": [
+       "Şablonla başla"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Dene, ölç,",
+       "karar ver."
+      ],
+      "mod": "slam"
+     }
+    ],
+    "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+    "etiketler": [
+     "satış",
+     "teklif"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "tarz_oto_kacin_atlar",
+  "raw": {
+   "v": 1,
+   "baslik": "Teklif 3 dakikada",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "gece",
+   "tarz": "lazer",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Teklif",
+      "45 dakika mı?"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "data",
+     "bolum": "peak",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "sayac",
+     "satirlar": [
+      "Hazırlık süresi"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "count",
+      "birim": "dk",
+      "noktalar": [
+       {
+        "e": "Önce",
+        "d": 45
+       },
+       {
+        "e": "Sonra",
+        "d": 3
+       }
+      ],
+      "kaynakli": true
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "whip",
+     "kamera": "kay",
+     "efekt": "yok",
+     "satirlar": [
+      "Şablonla başla"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Dene, ölç,",
+      "karar ver."
+     ],
+     "mod": "slam"
+    }
+   ],
+   "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+   "etiketler": [
+    "satış",
+    "teklif"
+   ]
+  },
+  "hedef": {
+   "sure": 15,
+   "dil": "tr",
+   "palet": "gece",
+   "tarz": "oto",
+   "kaynakli": true,
+   "kacin": [
+    "editoryal",
+    "kinetik"
+   ]
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Teklif 3 dakikada",
+    "dil": "tr",
+    "bpm": 96,
+    "palet": "gece",
+    "tarz": "sinematik",
+    "muzik": {
+     "ruh": "kurumsal"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Teklif",
+       "45 dakika mı?"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "data",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "sayac",
+      "satirlar": [
+       "Hazırlık süresi"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "count",
+       "birim": "dk",
+       "noktalar": [
+        {
+         "e": "Önce",
+         "d": 45
+        },
+        {
+         "e": "Sonra",
+         "d": 3
+        }
+       ],
+       "kaynakli": true
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "whip",
+      "kamera": "kay",
+      "efekt": "yok",
+      "satirlar": [
+       "Şablonla başla"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Dene, ölç,",
+       "karar ver."
+      ],
+      "mod": "slam"
+     }
+    ],
+    "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+    "etiketler": [
+     "satış",
+     "teklif"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
+  "ad": "tarz_oto_model_kacinda",
+  "raw": {
+   "v": 1,
+   "baslik": "Teklif 3 dakikada",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "gece",
+   "tarz": "editoryal",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "yaklas",
+     "efekt": "yok",
+     "satirlar": [
+      "Teklif",
+      "45 dakika mı?"
+     ],
+     "mod": "slam"
+    },
+    {
+     "tur": "data",
+     "bolum": "peak",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "sayac",
+     "satirlar": [
+      "Hazırlık süresi"
+     ],
+     "mod": "rise",
+     "grafik": {
+      "tip": "count",
+      "birim": "dk",
+      "noktalar": [
+       {
+        "e": "Önce",
+        "d": 45
+       },
+       {
+        "e": "Sonra",
+        "d": 3
+       }
+      ],
+      "kaynakli": true
+     }
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "whip",
+     "kamera": "kay",
+     "efekt": "yok",
+     "satirlar": [
+      "Şablonla başla"
+     ],
+     "mod": "words"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 6,
+     "gecis": "iris",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Dene, ölç,",
+      "karar ver."
+     ],
+     "mod": "slam"
+    }
+   ],
+   "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+   "etiketler": [
+    "satış",
+    "teklif"
+   ]
+  },
+  "hedef": {
+   "sure": 15,
+   "dil": "tr",
+   "palet": "gece",
+   "tarz": "oto",
+   "kaynakli": true,
+   "kacin": [
+    "editoryal",
+    "kinetik"
+   ]
+  },
+  "beklenen": {
+   "ok": true,
+   "film": {
+    "v": 1,
+    "baslik": "Teklif 3 dakikada",
+    "dil": "tr",
+    "bpm": 96,
+    "palet": "gece",
+    "tarz": "sinematik",
+    "muzik": {
+     "ruh": "kurumsal"
+    },
+    "sahneler": [
+     {
+      "tur": "kinetic",
+      "bolum": "hook",
+      "vurus": 4,
+      "gecis": "cut",
+      "kamera": "yaklas",
+      "efekt": "yok",
+      "satirlar": [
+       "Teklif",
+       "45 dakika mı?"
+      ],
+      "mod": "slam"
+     },
+     {
+      "tur": "data",
+      "bolum": "peak",
+      "vurus": 8,
+      "gecis": "push",
+      "kamera": "sabit",
+      "efekt": "sayac",
+      "satirlar": [
+       "Hazırlık süresi"
+      ],
+      "mod": "rise",
+      "grafik": {
+       "tip": "count",
+       "birim": "dk",
+       "noktalar": [
+        {
+         "e": "Önce",
+         "d": 45
+        },
+        {
+         "e": "Sonra",
+         "d": 3
+        }
+       ],
+       "kaynakli": true
+      }
+     },
+     {
+      "tur": "kinetic",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "whip",
+      "kamera": "kay",
+      "efekt": "yok",
+      "satirlar": [
+       "Şablonla başla"
+      ],
+      "mod": "words"
+     },
+     {
+      "tur": "kapanis",
+      "bolum": "resolve",
+      "vurus": 6,
+      "gecis": "iris",
+      "kamera": "sabit",
+      "efekt": "kapanis_hapi",
+      "satirlar": [
+       "Dene, ölç,",
+       "karar ver."
+      ],
+      "mod": "slam"
+     }
+    ],
+    "aciklama": "Teklif hazırlığını şablonla kısaltan ekipler için kısa bir veri filmi.",
+    "etiketler": [
+     "satış",
+     "teklif"
+    ]
+   },
+   "uyarilar": []
+  }
+ },
+ {
   "ad": "sahne_yok",
   "raw": {
    "v": 1,

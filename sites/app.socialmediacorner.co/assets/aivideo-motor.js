@@ -1,19 +1,24 @@
 /* aivideo-motor.js — SmcAvMotor: SMC-AV v1 filmini <canvas> 2D bağlamına kare kare çizer (bağımlılık yok; Remotion/ffmpeg yok).
    ciz(ctx, film, t, olcu) saf çizimdir: aynı (film, t, olcu) → aynı kare (mulberry32 tohumu filmden). DOM'a dokunmaz.
    Sahne dilleri: kinetic, data, diagram, grid, kapanis. Geçişler: cut, flash, flip, flood, iris, whip, push.
-   Kameralar: sabit, yaklas, kay, sars. Tarzlar: kinetik, veri, kurumsal. Efektler: sarkac, spot, uc_adim, kapanis_hapi,
+   Kameralar: sabit, yaklas, kay, sars. Tarzlar: aivideo-paket/ kaydındaki paketler (kayıtta olmayan tarz motorun yedek dallarıyla çizilir). Efektler: sarkac, spot, uc_adim, kapanis_hapi,
    parcacik, maske, sayac, halka. Yerleşim kısa kenarın yüzdesiyle (9:16, 4:5, 1:1, 16:9); yazı güvenli alanın içinde.
    Kaynaklı olmayan grafikte "Temsili veri" rozeti her karede çizilir. Kare 0 kapaktır (kanca sahnesi oturmuş hâliyle).
    Zamanlama ve hareket fikirleri AI-Video-Factory (MIT) ve claude-animated-shorts (MIT) projelerinden uyarlanıp yeniden
-   yazıldı; bkz. assets/aivideo/LISANSLAR.txt. Yükleme sırası: aivideo-palet.js, aivideo-sema.js, aivideo-motor.js (defer).
-   Tek genel ad window.SmcAvMotor; Node'da module.exports. */
+   yazıldı; bkz. assets/aivideo/LISANSLAR.txt. Yükleme sırası: aivideo-palet.js, aivideo-sema.js, aivideo-paket/kayit.js,
+   aivideo-paket/<ad>.js (×N), aivideo-motor.js (defer). Tek genel ad window.SmcAvMotor; Node'da module.exports.
+   Paketler (F9D2, sözleşme PAKETLER.md): window.AVPaket kaydındaki tarz paketi çizim anında aranır; kanca yoksa yedek davranış.
+   F9S: kinetik/veri/kurumsal da paket (aivideo-paket/kinetik|veri|kurumsal.js); kart/grafik/geçiş/palet/adım kancaları orta sahneleri
+   ve geçişleri tarza göre değiştirir; paketli kancada uzun satır 2–3 dengeli satıra sarılır (kanca 9:16'da küçülmesin). */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
-  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js')) : kur(kok.SmcAvSema, kok.SmcAvPalet);
+  const kayitNode = () => { try { return require('./aivideo-paket/kayit.js'); } catch (e) { return null; } };
+  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode)
+    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null);
   if (node) module.exports = api;
   else if (kok && !kok.SmcAvMotor) kok.SmcAvMotor = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi) {
   'use strict';
 
   const FPS = 30;
@@ -28,6 +33,9 @@
   const GECIS_KARE = Object.freeze({ cut: 0, flash: 7, flip: 6, flood: 11, iris: 10, whip: 8, push: 9 });
   const FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const ROZET = { tr: 'Temsili veri', en: 'Illustrative data' };
+  /* "Temsili veri" rozetinin yüksekliği (u cinsinden: px = u·2,6, yükseklik = px·1,9) — aivideo-disa.js logo yerleşimi de bunu okur. */
+  const ROZET_YUK = 2.6 * 1.9;
+  const HIZA = Object.freeze({ sol: 'left', orta: 'center', sag: 'right' });
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const expoOut = p => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p));
@@ -77,20 +85,28 @@
 
   /* ---------- yardımcılar ---------- */
   const OLCU = new Map();
-  function genislik(ctx, metin, wt) {
-    const k = wt + '|' + metin;
+  /* genislik(ctx, metin, wt, aile?, iz?) → 1 px yazı boyunda genişlik. aile/iz (harf aralığı, em) yalnız paketlerden gelir;
+     yoksa anahtar ve ölçüm eskisiyle aynı. iz yalnız ctx.letterSpacing destekleniyorsa eklenir (çizimle tutarlı). */
+  function genislik(ctx, metin, wt, aile, iz) {
+    const k = aile || iz ? wt + '|' + (aile || '') + '|' + (iz || 0) + '|' + metin : wt + '|' + metin;
     let v = OLCU.get(k);
     if (v === undefined) {
       if (OLCU.size > 2000) OLCU.clear();
-      ctx.font = font(wt, 100);
+      ctx.font = font(wt, 100, aile);
+      const ara = 'letterSpacing' in ctx;
+      const ls = ara ? ctx.letterSpacing : '';
+      if (ara && ls && ls !== '0px') ctx.letterSpacing = '0px';
       v = ctx.measureText(metin).width / 100;
+      if (ara && ls && ls !== '0px') ctx.letterSpacing = ls;
+      if (iz && ara) v += iz * Array.from(metin).length;
       OLCU.set(k, v);
     }
     return v;
   }
-  const font = (wt, px) => wt + ' ' + Math.max(1, px).toFixed(1) + 'px ' + FONT;
+  /* font(wt, px, aile?) — aile (serif vb.) paket tipografisidir; yığın her zaman Manrope ile biter. */
+  const font = (wt, px, aile) => wt + ' ' + Math.max(1, px).toFixed(1) + 'px ' + (aile ? aile + ',' : '') + FONT;
   /* sigdir → maxPx'i aşmadan maxW'a sığan yazı boyu */
-  const sigdir = (ctx, metin, wt, maxPx, maxW) => { const g = genislik(ctx, metin, wt); return g > 0 ? Math.min(maxPx, maxW / g) : maxPx; };
+  const sigdir = (ctx, metin, wt, maxPx, maxW, aile, iz) => { const g = genislik(ctx, metin, wt, aile, iz); return g > 0 ? Math.min(maxPx, maxW / g) : maxPx; };
   const RGBA = new Map();
   function rgba(hex, a) {
     const k = hex + a.toFixed(3);
@@ -146,14 +162,21 @@
   }
 
   /* giris(c, k, n) → k. öğenin giriş ilerlemesi 0..1; n öğe sahnenin %70'ine kadar girer (E12). */
+  /* c.gs (giriş süresi), c.gecikme (satır arası çarpanı), c.yumusat paketten gelir; eski tarzlarda GIRIS, 1, expoOut. */
   function girisBas(c, k, n, hiz) {
-    const son = Math.max(0, 0.7 * c.sure - GIRIS);
-    const adim = n > 1 ? Math.min(c.vurus * (hiz || 1), son / (n - 1)) : 0;
+    const son = Math.max(0, 0.7 * c.sure - c.gs);
+    const adim = n > 1 ? Math.min(c.vurus * (hiz || 1) * c.gecikme, son / (n - 1)) : 0;
     return k * adim;
+  }
+  /* girisHam → doğrusal ilerleme 0..1 (kapakta 1); paket metinGiris'ine bu verilir, yumuşatmayı paket uygular. */
+  function girisHam(c, k, n, hiz) {
+    if (c.kapak) return 1;
+    return clamp((c.yt - girisBas(c, k, n, hiz)) / c.gs, 0, 1);
   }
   function giris(c, k, n, hiz) {
     if (c.kapak) return 1;
-    return expoOut(clamp((c.yt - girisBas(c, k, n, hiz)) / GIRIS, 0, 1));
+    const x = clamp((c.yt - girisBas(c, k, n, hiz)) / c.gs, 0, 1);
+    return c.yumusat ? clamp(c.yumusat(x), 0, 1) : expoOut(x);
   }
 
   /* ---------- arka plan + tarz ---------- */
@@ -162,6 +185,7 @@
     ctx.globalAlpha = 1;
     ctx.fillStyle = P.zemin;
     ctx.fillRect(0, 0, w, h);
+    if (c.paket && c.paket.arka) { ctx.save(); c.paket.arka(ctx, c.d); ctx.restore(); return; }
     if (c.tarz === 'veri') {
       ctx.strokeStyle = rgba(P.ikincil, 0.55);
       ctx.lineWidth = Math.max(1, u * 0.12);
@@ -188,6 +212,7 @@
   function kamera(c) {
     const { ctx, w, h, u } = c, cx = w / 2, cy = h / 2;
     if (c.kapak) return;
+    if (c.paket && c.paket.kamera && c.paket.kamera(ctx, c.d)) return;
     const k = c.s.kamera, p = clamp(c.yt / c.sure, 0, 1);
     if (k === 'yaklas') {
       const s = 1 + 0.07 * p;
@@ -207,6 +232,7 @@
   /* ---------- efektler ---------- */
   function efektArka(c) {
     const { ctx, P, w, h, G, u } = c, e = c.s.efekt;
+    if (c.paket && c.paket.efekt && c.paket.efekt(ctx, c.d, 'arka')) return;
     if (e === 'spot') {
       const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.6);
       g.addColorStop(0, rgba(P.vurgu, 0.22));
@@ -244,21 +270,30 @@
   }
   function efektOn(c) {
     const { ctx, P, G, u } = c;
+    if (c.paket && c.paket.efekt && c.paket.efekt(ctx, c.d, 'on')) return;
     if (c.s.efekt === 'uc_adim') {
       const aktif = c.kapak ? 3 : 1 + Math.min(2, Math.floor(3 * c.yt / c.sure));
       const bw = u * 8, ar = u * 1.5, y = G.y + u * 2;
       const x0 = G.x + G.w / 2 - (3 * bw + 2 * ar) / 2;
+      const A = c.paket && c.paket.adim;
       for (let i = 0; i < 3; i++) {
         ctx.fillStyle = i < aktif ? P.vurgu : rgba(P.metin, 0.2);
-        yuvarlak(ctx, x0 + i * (bw + ar), y, bw, u * 0.9, u * 0.45);
+        const x = x0 + i * (bw + ar);
+        /* paket.adim: nokta | kare | ince — yoksa yuvarlak çubuk */
+        if (A === 'nokta') { ctx.beginPath(); ctx.arc(x + bw / 2, y + u * 0.45, u, 0, Math.PI * 2); ctx.fill(); continue; }
+        if (A === 'kare') { ctx.fillRect(x + bw / 2 - u * 0.8, y - u * 0.35, u * 1.6, u * 1.6); continue; }
+        if (A === 'ince') { ctx.fillRect(x, y + u * 0.3, bw, Math.max(1, u * 0.3)); continue; }
+        yuvarlak(ctx, x, y, bw, u * 0.9, u * 0.45 * c.kose);
         ctx.fill();
       }
     }
   }
 
   /* ---------- metin ---------- */
+  /* Büyük harf: paket tipo.buyuk (true | false | 'slam'); eski tarzlarda yalnız kinetik + slam/chapter ('slam' kuralı). */
   function satirMetni(c, s) {
-    const buyukHarf = c.tarz === 'kinetik' && (c.s.mod === 'slam' || c.s.mod === 'chapter');
+    const B = c.tipo ? c.tipo.buyuk : c.tarz === 'kinetik' ? 'slam' : false;
+    const buyukHarf = B === true || (B === 'slam' && (c.s.mod === 'slam' || c.s.mod === 'chapter'));
     return buyukHarf ? buyuk(s, c.dil) : s;
   }
   function sayacli(c, s, p) {
@@ -273,59 +308,116 @@
     });
   }
 
-  /* Satırlar bloğu: hizalı, ortalanmış; mod = slam | rise | words | chapter; son satır kapanış hapı olabilir. */
+  /* sarBol(ctx, metin, wt, b, maxW, aile, iz) → [parça…]: tek satırda punto b'nin %70'inin altına inecekse kelime sınırından
+     2–3 dengeli parçaya böler (en geniş parçayı en küçük yapan bölme; en büyük puntoyu veren parça sayısı seçilir). Bölmek
+     puntoyu en az %15 büyütmüyorsa tek parça kalır. Yalnız paket metinlerinde kullanılır (eski çizim birebir kalsın). */
+  function sarBol(ctx, metin, wt, b, maxW, aile, iz) {
+    const tek = sigdir(ctx, metin, wt, b, maxW, aile, iz);
+    const kel = metin.split(/\s+/).filter(Boolean);
+    if (tek >= b * 0.7 || kel.length < 2) return [metin];
+    const g = (a, z) => genislik(ctx, kel.slice(a, z).join(' '), wt, aile, iz);
+    let enIyi = [metin], enPx = tek;
+    for (let r = 2; r <= Math.min(3, kel.length); r++) {
+      let bolum = null, enDar = Infinity;
+      if (r === 2) {
+        for (let a = 1; a < kel.length; a++) { const m = Math.max(g(0, a), g(a, kel.length)); if (m < enDar) { enDar = m; bolum = [a]; } }
+      } else {
+        for (let a = 1; a < kel.length - 1; a++) for (let z = a + 1; z < kel.length; z++) {
+          const m = Math.max(g(0, a), g(a, z), g(z, kel.length)); if (m < enDar) { enDar = m; bolum = [a, z]; }
+        }
+      }
+      if (!bolum || !(enDar > 0)) continue;
+      const px = Math.min(b, maxW / enDar);
+      if (px > enPx * 1.15) {
+        const sinir = [0].concat(bolum, [kel.length]);
+        enIyi = sinir.slice(1).map((z, k) => kel.slice(sinir[k], z).join(' '));
+        enPx = px;
+      }
+    }
+    return enIyi;
+  }
+
+  /* Satırlar bloğu: hizalı, ortalanmış; mod = slam | rise | words | chapter; son satır kapanış hapı olabilir.
+     Paket varsa uzun satırlar önce sarılır (sarBol, en çok 6 görsel satır); küçültme yalnız sarma yetmezse. Sarılan satırın
+     parçaları aynı kaynak sırasını (i) taşır, giriş zamanlaması görsel sıraya (v) göredir. */
   function satirBlok(c, satirlar, kutu, opt) {
     const { ctx, P, u } = c;
     opt = opt || {};
     const n = satirlar.length;
     if (!n) return;
-    const mod = c.s.mod, sol = c.tarz !== 'kinetik' && !opt.orta;
-    const wt = c.tarz === 'kinetik' ? 800 : 700;
-    const temel = opt.boy || (c.tarz === 'kinetik' ? u * 11 : c.tarz === 'veri' ? u * 9 : u * 8.4);
+    /* Paket (c.tipo) varsa ağırlık/boy/hiza/aile/iz ondan ve yerleşim varyantından (opt.yer) gelir; yoksa eski kurallar. */
+    const T = c.tipo, yer = opt.yer || null, aile = c.aile, iz = T ? T.iz || 0 : 0;
+    const mod = c.s.mod;
+    const hz = opt.orta ? 'center' : T ? HIZA[(yer && yer.hiza) || T.hiza] || 'left' : c.tarz !== 'kinetik' ? 'left' : 'center';
+    const sol = hz === 'left', sag = hz === 'right';
+    const wt = T ? T.agirlik : c.tarz === 'kinetik' ? 800 : 700;
+    const ilkWt = T ? T.ilkAgirlik || 600 : 600;
+    const temel = T ? (opt.boy || u * 10) * (T.olcek || 1) * ((yer && yer.olcek) || 1)
+      : opt.boy || (c.tarz === 'kinetik' ? u * 11 : c.tarz === 'veri' ? u * 9 : u * 8.4);
     const hap = opt.hap && n >= 1;
-    const metinler = satirlar.map(s => satirMetni(c, s));
-    const boylar = metinler.map((m, i) => {
-      const ilk = mod === 'chapter' && n > 1 && i === 0;
-      const b = ilk ? temel * 0.42 : temel;
-      const pad = hap && i === n - 1 ? u * 8 : 0;
-      return sigdir(ctx, m, ilk ? 600 : wt, b, kutu.w * 0.94 - pad);
+    const kaynak = satirlar.map(s => satirMetni(c, s));
+    /* parcalar: { m, k (kaynak satır no), son (kaynağın son parçası) } */
+    const parcalar = [];
+    kaynak.forEach((m, k) => {
+      const ilk = mod === 'chapter' && n > 1 && k === 0, hapSatir = hap && k === n - 1;
+      const kalan = n - 1 - k;
+      const bol = T && !ilk && !hapSatir && parcalar.length + kalan < 6
+        ? sarBol(ctx, m, wt, temel, kutu.w * 0.94, aile, iz).slice(0, Math.max(1, 6 - parcalar.length - kalan)) : [m];
+      bol.forEach((q, j) => parcalar.push({ m: q, k, son: j === bol.length - 1 }));
     });
-    const satirAra = boylar.map(b => b * 1.18);
+    const N = parcalar.length;
+    const metinler = parcalar.map(q => q.m);
+    const boylar = parcalar.map(q => {
+      const ilk = mod === 'chapter' && n > 1 && q.k === 0;
+      const b = ilk ? temel * 0.42 : temel;
+      const pad = hap && q.k === n - 1 ? u * 8 : 0;
+      return hap && q.k === n - 1 && T ? sigdir(ctx, q.m, 700, b, kutu.w * 0.94 - pad, aile, iz)
+        : sigdir(ctx, q.m, ilk ? ilkWt : wt, b, kutu.w * 0.94 - pad, aile, iz);
+    });
+    /* Aynı kaynağın parçaları tek punto taşır (en küçüğü). */
+    for (let v = 0; v < N; v++) if (parcalar[v].k !== (v ? parcalar[v - 1].k : -1)) {
+      let z = v, en = boylar[v];
+      while (z + 1 < N && parcalar[z + 1].k === parcalar[v].k) en = Math.min(en, boylar[++z]);
+      for (let j = v; j <= z; j++) boylar[j] = en;
+    }
+    const satirAra = boylar.map((b, v) => b * (v + 1 < N && parcalar[v + 1].k === parcalar[v].k ? 1.06 : 1.18));
     let top = satirAra.reduce((a, b) => a + b, 0) + (hap ? u * 4 : 0);
     let olcek = 1;
     if (top > kutu.h) { olcek = kutu.h / top; top = kutu.h; }
     let y = kutu.y + (kutu.h - top) / 2;
-    const xs = sol ? kutu.x : kutu.x + kutu.w / 2;
-    ctx.textAlign = sol ? 'left' : 'center';
+    const xs = sol ? kutu.x : sag ? kutu.x + kutu.w : kutu.x + kutu.w / 2;
+    ctx.textAlign = hz;
     ctx.textBaseline = 'alphabetic';
     let kelimeNo = 0;
-    const toplamKelime = mod === 'words' ? metinler.reduce((a, m) => a + (m.match(/\S+/g) || []).length, 0) : n;
-    for (let i = 0; i < n; i++) {
-      const px = boylar[i] * olcek, ara = satirAra[i] * olcek;
+    const toplamKelime = mod === 'words' ? metinler.reduce((a, m) => a + (m.match(/\S+/g) || []).length, 0) : N;
+    for (let v = 0; v < N; v++) {
+      const i = parcalar[v].k;
+      const px = boylar[v] * olcek, ara = satirAra[v] * olcek;
       const ilk = mod === 'chapter' && n > 1 && i === 0;
-      const satWt = ilk ? 600 : wt;
-      const tabanY = y + ara * 0.82;
-      const p = mod === 'words' ? 1 : giris(c, i, n);
-      const m = sayacli(c, metinler[i], c.kapak ? 1 : clamp(c.yt / 0.9, 0, 1));
+      const satWt = ilk ? ilkWt : wt;
+      const tabanY = y + px * 1.18 * 0.82;
+      const p = mod === 'words' ? 1 : giris(c, v, N);
+      const m = sayacli(c, metinler[v], c.kapak ? 1 : clamp(c.yt / 0.9, 0, 1));
       ctx.save();
+      if (iz && 'letterSpacing' in ctx) ctx.letterSpacing = (iz * px).toFixed(2) + 'px';
       const renk = ilk ? P.vurguMetin : (i === 0 && c.s.bolum === 'peak' && n > 1 ? P.vurguMetin : P.metin);
       if (c.s.efekt === 'maske' && !c.kapak) {
-        const gw = genislik(ctx, m, satWt) * px, pay = px * 0.15;
-        const x0 = sol ? xs - pay : xs - gw / 2 - pay;
+        const gw = genislik(ctx, m, satWt, aile, iz) * px, pay = px * 0.15;
+        const x0 = sol ? xs - pay : sag ? xs - gw - pay : xs - gw / 2 - pay;
         ctx.beginPath();
-        ctx.rect(x0, tabanY - px * 1.05 - pay, (gw + 2 * pay) * expoOut(clamp((c.yt - i * 0.12) / 0.6, 0, 1)), px * 1.35 + 2 * pay);
+        ctx.rect(x0, tabanY - px * 1.05 - pay, (gw + 2 * pay) * expoOut(clamp((c.yt - v * 0.12) / 0.6, 0, 1)), px * 1.35 + 2 * pay);
         ctx.clip();
       }
       if (hap && i === n - 1) {
-        const gw = genislik(ctx, m, 700) * px * 0.8, hy = u * 2.6, hw = gw + u * 7, hh = px * 0.8 + hy * 2;
-        const hx = sol ? xs : xs - hw / 2, hyTop = tabanY - px * 0.8 - hy + u * 2;
+        const gw = genislik(ctx, m, 700, aile, iz) * px * 0.8, hy = u * 2.6, hw = gw + u * 7, hh = px * 0.8 + hy * 2;
+        const hx = sol ? xs : sag ? xs - hw : xs - hw / 2, hyTop = tabanY - px * 0.8 - hy + u * 2;
         ctx.globalAlpha *= p;
         ctx.translate(0, (1 - p) * u * 5);
         ctx.fillStyle = P.vurgu;
-        yuvarlak(ctx, hx, hyTop, hw, hh, hh / 2);
+        yuvarlak(ctx, hx, hyTop, hw, hh, hh / 2 * c.kose);
         ctx.fill();
         ctx.fillStyle = P.vurguUstu;
-        ctx.font = font(700, px * 0.8);
+        ctx.font = font(700, px * 0.8, aile);
         ctx.textAlign = 'center';
         ctx.fillText(m, hx + hw / 2, hyTop + hy + px * 0.8 * 0.8);
         ctx.restore();
@@ -333,13 +425,24 @@
         continue;
       }
       ctx.fillStyle = renk;
-      ctx.font = font(satWt, px);
+      ctx.font = font(satWt, px, aile);
+      /* Paket metin girişi: p doğrusal ilerleme (kapakta 1), rnd satıra özgü sabit tohumlu; true dönerse varsayılan çizim atlanır. */
+      if (c.paket && c.paket.metinGiris) {
+        const satir = { metin: m, i, n, px, x: xs, tabanY, renk, agirlik: satWt, aile, iz, hiza: hz, ilk, mod, maxW: kutu.w * 0.94, son: parcalar[v].son, v, N };
+        if (c.paket.metinGiris(ctx, satir, girisHam(c, v, N), kutu, mulberry32(c.tohum + c.i * 7919 + v * 131), c.d)) {
+          ctx.restore();
+          y += ara;
+          continue;
+        }
+      }
       if (mod === 'words') {
         const kel = m.match(/\S+/g) || [];
-        const bos = genislik(ctx, ' ', satWt) * px;
-        const gw = kel.map(k => genislik(ctx, k, satWt) * px);
+        const bos = genislik(ctx, ' ', satWt, aile, iz) * px;
+        const gw = kel.map(k => genislik(ctx, k, satWt, aile, iz) * px);
         const tw = gw.reduce((a, b) => a + b, 0) + bos * Math.max(0, kel.length - 1);
-        let x = sol ? xs : xs - tw / 2;
+        let x = sol ? xs : sag ? xs - tw : xs - tw / 2;
+        /* genislik() önbellekte yoksa ctx.font'u 100 px ölçüm yazısına çevirir; kelimeler o boyla çizilmesin (ilk kare kayması) */
+        ctx.font = font(satWt, px, aile);
         ctx.textAlign = 'left';
         for (let j = 0; j < kel.length; j++) {
           const q = giris(c, kelimeNo++, toplamKelime, 0.5);
@@ -350,7 +453,7 @@
       } else if (mod === 'slam' && !ilk) {
         const s = 1 + 0.6 * (1 - p);
         let dx = 0;
-        const inis = girisBas(c, i, n) + GIRIS * 0.6;
+        const inis = girisBas(c, v, N) + c.gs * 0.6;
         if (!c.kapak && c.yt >= inis && c.yt < inis + 3 / c.fps) dx = (mulberry32(c.tohum + c.kare)() - 0.5) * u * 1.2;
         ctx.globalAlpha *= Math.min(1, p * 3);
         ctx.translate(xs + dx, tabanY - px * 0.35);
@@ -362,7 +465,7 @@
         if (ilk) {
           ctx.fillStyle = P.vurgu;
           const bw = u * 10 * p;
-          ctx.fillRect(sol ? xs : xs - bw / 2, tabanY + u * 1.4, bw, u * 0.6);
+          ctx.fillRect(sol ? xs : sag ? xs - bw : xs - bw / 2, tabanY + u * 1.4, bw, u * 0.6);
         }
       }
       ctx.restore();
@@ -379,9 +482,15 @@
     return { x: G.x, y: G.y + ust + h + u * 3, w: G.w, h: G.h - h - ust - u * 3 };
   }
 
+  /* yerKutu(c) → paketin yerleşim varyantının kutusu (G'nin kesirleri); varyant yoksa G. */
+  function yerKutu(c) {
+    const y = c.yer && c.yer.kutu, G = c.G;
+    if (!y) return G;
+    return { x: G.x + G.w * y.x, y: G.y + G.h * y.y, w: G.w * y.w, h: G.h * y.h };
+  }
   function kinetic(c) {
     const hap = c.s.efekt === 'kapanis_hapi';
-    satirBlok(c, c.s.satirlar, c.G, { hap });
+    satirBlok(c, c.s.satirlar, yerKutu(c), { hap, yer: c.yer });
   }
   function kapanis(c) {
     const n = c.s.satirlar.length;
@@ -392,7 +501,7 @@
     const { ctx, P, u, dil } = c, g = c.s.grafik;
     const A = baslikAl(c);
     const nk = g.noktalar, kes = ondalik(nk);
-    const sayP = c.kapak ? 1 : expoOut(clamp((c.yt - GIRIS) / 0.9, 0, 1));
+    const sayP = c.kapak ? 1 : expoOut(clamp((c.yt - c.gs) / 0.9, 0, 1));
     ctx.textBaseline = 'alphabetic';
     if (g.tip === 'count' || g.tip === 'ring') {
       const son = nk[nk.length - 1];
@@ -410,14 +519,14 @@
       }
       const yaz = degerYaz(deger, g.birim, dil, kes);
       const tam = degerYaz(son.d, g.birim, dil, kes);
-      const px = sigdir(ctx, tam, 800, g.tip === 'ring' ? u * 13 : u * 24, A.w * (g.tip === 'ring' ? 0.5 : 0.92));
+      const px = sigdir(ctx, tam, 800, g.tip === 'ring' ? u * 13 : u * 24, A.w * (g.tip === 'ring' ? 0.5 : 0.92), c.aile);
       ctx.textAlign = 'center';
       ctx.fillStyle = P.vurguMetin;
-      ctx.font = font(800, px);
+      ctx.font = font(800, px, c.aile);
       ctx.fillText(yaz, cx, cy + px * 0.35);
-      const lp = sigdir(ctx, son.e, 600, u * 5, A.w * 0.9);
+      const lp = sigdir(ctx, son.e, 600, u * 5, A.w * 0.9, c.aile);
       ctx.fillStyle = P.soluk;
-      ctx.font = font(600, lp);
+      ctx.font = font(600, lp, c.aile);
       ctx.globalAlpha = giris(c, 1, 2);
       ctx.fillText(son.e, cx, cy + px * 0.35 + lp * 1.8 + (g.tip === 'ring' ? Math.min(A.w, A.h) * 0.2 : 0));
       ctx.globalAlpha = 1;
@@ -425,14 +534,24 @@
     }
     const n = nk.length;
     const ust = u * 7, alt = u * 7;
-    const gx = A.x + u * 2, gw = A.w - u * 4, gy = A.y + ust, gh = Math.max(u * 10, A.h - ust - alt);
+    const gx = A.x + u * 2, gw = A.w - u * 4;
+    let gy = A.y + ust, gh = Math.max(u * 10, A.h - ust - alt);
     const maks = Math.max(...nk.map(p => Math.abs(p.d)), 1e-9);
     const aralik = gw / n;
-    const etPx = Math.min(u * 3.6, Math.min(...nk.map(p => sigdir(ctx, p.e, 600, u * 3.6, aralik * 0.92))));
-    const dPx = Math.min(u * 4.4, Math.min(...nk.map(p => sigdir(ctx, degerYaz(p.d, g.birim, dil, kes), 700, u * 4.4, aralik * 0.92))));
+    const etPx = Math.min(u * 3.6, Math.min(...nk.map(p => sigdir(ctx, p.e, 600, u * 3.6, aralik * 0.92, c.aile))));
+    const dPx = Math.min(u * 4.4, Math.min(...nk.map(p => sigdir(ctx, degerYaz(p.d, g.birim, dil, kes), 700, u * 4.4, aralik * 0.92, c.aile))));
+    /* Kaynaksız grafikte sağ üstte "Temsili veri" rozeti var: en yüksek değerin etiketi rozetin altında kalsın (alan aşağıdan kısalır). */
+    if (!g.kaynakli) {
+      const tavan = c.G.y + u * (ROZET_YUK + 3) + dPx * 0.8;
+      if (gy < tavan) { gh = Math.max(u * 6, gh - (tavan - gy)); gy = tavan; }
+    }
+    /* paket.grafik {dolgu: duz | tarama | kontur, etiket: ust | ic, eksen: cizgi | izgara, kose (çubuk köşe çarpanı)} */
+    const GR = c.paket && c.paket.grafik || {};
     ctx.strokeStyle = rgba(P.metin, 0.25);
     ctx.lineWidth = Math.max(1, u * 0.2);
-    ctx.beginPath(); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh);
+    if (GR.eksen === 'izgara') for (let k = 1; k <= 3; k++) { const yy = gy + gh - gh * k / 3; ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); }
+    ctx.stroke();
     ctx.textAlign = 'center';
     if (g.tip === 'line') {
       const pts = nk.map((p, i) => [gx + aralik * (i + 0.5), gy + gh - gh * Math.abs(p.d) / maks]);
@@ -453,32 +572,107 @@
         ctx.fillStyle = P.vurgu;
         ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], u * 1.3, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = P.vurguMetin;
-        ctx.font = font(700, dPx);
+        ctx.font = font(700, dPx, c.aile);
         ctx.fillText(degerYaz(nk[i].d * q, g.birim, dil, kes), pts[i][0], pts[i][1] - u * 2.4);
         ctx.fillStyle = P.soluk;
-        ctx.font = font(600, etPx);
+        ctx.font = font(600, etPx, c.aile);
         ctx.fillText(nk[i].e, pts[i][0], gy + gh + etPx * 1.6);
       }
       ctx.globalAlpha = 1;
       return;
     }
-    const bw = aralik * 0.62;
+    const bw = aralik * 0.62, ic = GR.etiket === 'ic';
     for (let i = 0; i < n; i++) {
       const p = giris(c, i, n);
       const bh = gh * Math.abs(nk[i].d) / maks * p;
-      const x = gx + aralik * i + (aralik - bw) / 2;
-      ctx.fillStyle = i === n - 1 ? P.vurgu : rgba(P.vurgu, 0.55);
-      yuvarlak(ctx, x, gy + gh - bh, bw, Math.max(bh, 0.01), Math.min(u * 1.2, bw / 4));
+      const x = gx + aralik * i + (aralik - bw) / 2, son = i === n - 1;
+      const r = Math.min(u * 1.2, bw / 4) * (typeof GR.kose === 'number' ? GR.kose : c.kose);
+      ctx.fillStyle = son || ic ? P.vurgu : rgba(P.vurgu, 0.55);
+      if (!son && (GR.dolgu === 'tarama' || GR.dolgu === 'kontur')) ctx.fillStyle = rgba(P.vurgu, GR.dolgu === 'tarama' ? 0.14 : 0.1);
+      yuvarlak(ctx, x, gy + gh - bh, bw, Math.max(bh, 0.01), r);
       ctx.fill();
+      if (!son && bh > 1 && (GR.dolgu === 'tarama' || GR.dolgu === 'kontur')) {
+        ctx.save();
+        if (GR.dolgu === 'tarama') {
+          ctx.clip();
+          ctx.strokeStyle = rgba(P.vurgu, 0.8);
+          ctx.lineWidth = Math.max(1, u * 0.3);
+          ctx.beginPath();
+          for (let k = -bh; k < bw; k += u * 1.5) { ctx.moveTo(x + k, gy + gh); ctx.lineTo(x + k + bh, gy + gh - bh); }
+          ctx.stroke();
+          yuvarlak(ctx, x, gy + gh - bh, bw, bh, r);
+        }
+        ctx.strokeStyle = P.vurgu;
+        ctx.lineWidth = Math.max(1, u * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (ic && son && bh > 1) { ctx.strokeStyle = P.metin; ctx.lineWidth = Math.max(1, u * 0.5); ctx.stroke(); }
       ctx.globalAlpha = p;
-      ctx.fillStyle = P.vurguMetin;
-      ctx.font = font(700, dPx);
-      ctx.fillText(degerYaz(nk[i].d * p, g.birim, dil, kes), x + bw / 2, gy + gh - bh - u * 1.6);
+      const iceri = ic && bh > dPx * 1.8;
+      ctx.fillStyle = iceri ? P.vurguUstu : P.vurguMetin;
+      ctx.font = font(700, dPx, c.aile);
+      ctx.fillText(degerYaz(nk[i].d * p, g.birim, dil, kes), x + bw / 2, iceri ? gy + gh - bh + dPx * 1.2 : gy + gh - bh - u * 1.6);
       ctx.fillStyle = P.soluk;
-      ctx.font = font(600, etPx);
+      ctx.font = font(600, etPx, c.aile);
       ctx.fillText(nk[i].e, x + bw / 2, gy + gh + etPx * 1.6);
       ctx.globalAlpha = 1;
     }
+  }
+
+  /* kartCiz(c, x, y, kw, kh, r, cerceveli) — madde kartı / akış düğümü. paket.kart {dolgu: kutu | kontur | cizgi | yok, kose (r çarpanı),
+     golge (u, vurgu renkli kaydırılmış gölge), cizgi (u, kontur kalınlığı)}; kart yoksa yedek görünüm (ikincil dolgu, düğümde vurgu kontur). */
+  function kartCiz(c, x, y, kw, kh, r, cerceveli) {
+    const { ctx, P, u } = c, K = c.paket && c.paket.kart;
+    if (!K) {
+      ctx.fillStyle = P.ikincil;
+      yuvarlak(ctx, x, y, kw, kh, r);
+      ctx.fill();
+      if (cerceveli) { ctx.strokeStyle = P.vurgu; ctx.lineWidth = u * 0.4; ctx.stroke(); }
+      return;
+    }
+    const R = typeof K.kose === 'number' ? Math.min(r * K.kose, kw / 2, kh / 2) : r;
+    const lw = Math.max(1, u * (K.cizgi > 0 ? K.cizgi : 0.35));
+    if (K.golge > 0 && K.dolgu !== 'yok') {
+      ctx.fillStyle = P.vurgu;
+      yuvarlak(ctx, x + u * K.golge, y + u * K.golge, kw, kh, R);
+      ctx.fill();
+    }
+    if (K.dolgu === 'kontur') {
+      ctx.fillStyle = rgba(P.ikincil, 0.45);
+      yuvarlak(ctx, x, y, kw, kh, R);
+      ctx.fill();
+      ctx.strokeStyle = P.vurgu;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    } else if (K.dolgu === 'cizgi') {
+      /* yalnız ince çizgiler: üstte vurgu, altta silik */
+      ctx.fillStyle = P.vurgu;
+      ctx.fillRect(x, y, kw, lw);
+      ctx.fillStyle = rgba(P.metin, 0.22);
+      ctx.fillRect(x, y + kh - lw, kw, lw);
+    } else if (K.dolgu !== 'yok') {
+      ctx.fillStyle = P.ikincil;
+      yuvarlak(ctx, x, y, kw, kh, R);
+      ctx.fill();
+      if (K.cizgi > 0 || cerceveli) { ctx.strokeStyle = K.cizgi > 0 ? P.metin : P.vurgu; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+  }
+  /* isaretCiz(c, x, y, i) — kartın sol üst işareti: paket.kart.isaret tire | numara | nokta | kare | imlec | yok (yedek: tire). */
+  function isaretCiz(c, x, y, i) {
+    const { ctx, P, u } = c, t = c.paket && c.paket.kart && c.paket.kart.isaret || 'tire';
+    if (t === 'yok') return;
+    if (t === 'numara' || t === 'imlec') {
+      ctx.fillStyle = P.vurguMetin;
+      ctx.font = font(800, u * 2.4, c.aile);
+      ctx.textAlign = 'left';
+      ctx.fillText(t === 'numara' ? (i + 1 < 10 ? '0' : '') + (i + 1) : '>_', x + u * 3, y + u * 4.4);
+      return;
+    }
+    ctx.fillStyle = P.vurgu;
+    if (t === 'nokta') { ctx.beginPath(); ctx.arc(x + u * 3.9, y + u * 3.4, u * 0.9, 0, Math.PI * 2); ctx.fill(); return; }
+    if (t === 'kare') { ctx.fillRect(x + u * 3, y + u * 2.6, u * 1.6, u * 1.6); return; }
+    ctx.fillRect(x + u * 3, y + u * 3, u * 5, u * 0.7);
   }
 
   function diagram(c) {
@@ -519,15 +713,10 @@
       ctx.save();
       ctx.globalAlpha = p;
       ctx.translate(x, y + (1 - p) * u * 4);
-      ctx.fillStyle = P.ikincil;
-      yuvarlak(ctx, -kw / 2, -kh / 2, kw, kh, u * 2);
-      ctx.fill();
-      ctx.strokeStyle = P.vurgu;
-      ctx.lineWidth = u * 0.4;
-      ctx.stroke();
-      const e = s.dugumler[i].e, px = sigdir(ctx, e, 700, Math.min(u * 6, kh * 0.42), kw * 0.7);
+      kartCiz(c, -kw / 2, -kh / 2, kw, kh, u * 2 * c.kose, true);
+      const e = s.dugumler[i].e, px = sigdir(ctx, e, 700, Math.min(u * 6, kh * 0.42), kw * 0.7, c.aile);
       ctx.fillStyle = P.metin;
-      ctx.font = font(700, px);
+      ctx.font = font(700, px, c.aile);
       ctx.fillText(e, 0, px * 0.35);
       ctx.restore();
     }
@@ -551,21 +740,18 @@
       ctx.save();
       ctx.globalAlpha = p;
       ctx.translate(0, (1 - p) * u * 6);
-      ctx.fillStyle = P.ikincil;
-      yuvarlak(ctx, x, y, kw, kh, u * 2.2);
-      ctx.fill();
-      ctx.fillStyle = P.vurgu;
-      ctx.fillRect(x + u * 3, y + u * 3, u * 5, u * 0.7);
-      const ic = kw - u * 6, bpx = sigdir(ctx, k[i].b, 800, Math.min(u * 6.4, kh * 0.3), ic);
+      kartCiz(c, x, y, kw, kh, u * 2.2 * c.kose, false);
+      isaretCiz(c, x, y, i);
+      const ic = kw - u * 6, bpx = sigdir(ctx, k[i].b, 800, Math.min(u * 6.4, kh * 0.3), ic, c.aile);
       ctx.textAlign = 'left';
       ctx.fillStyle = P.metin;
-      ctx.font = font(800, bpx);
+      ctx.font = font(800, bpx, c.aile);
       const by = k[i].a ? y + u * 5 + bpx * 1.1 : y + kh / 2 + bpx * 0.35;
       ctx.fillText(k[i].b, x + u * 3, by);
       if (k[i].a) {
-        const apx = sigdir(ctx, k[i].a, 500, Math.min(u * 3.8, kh * 0.18), ic);
+        const apx = sigdir(ctx, k[i].a, 500, Math.min(u * 3.8, kh * 0.18), ic, c.aile);
         ctx.fillStyle = P.soluk;
-        ctx.font = font(500, apx);
+        ctx.font = font(500, apx, c.aile);
         ctx.fillText(k[i].a, x + u * 3, by + apx * 1.8);
       }
       ctx.restore();
@@ -578,6 +764,7 @@
   function sahneCiz(c, i, yt, sure, kapak) {
     const s = c.film.sahneler[i];
     c.i = i; c.s = s; c.yt = yt; c.sure = sure; c.kapak = !!kapak;
+    if (c.paket) paketGorunum(c);
     arkaPlan(c);
     const ctx = c.ctx;
     ctx.save();
@@ -590,15 +777,163 @@
     ctx.restore();
   }
 
+  /* ---------- paketler ---------- */
+  /* desen(ctx, anahtar, boyut, cizici) → küçük döşeme deseni (gren, tarama çizgisi). Döşeme bir kez üretilir (OffscreenCanvas
+     ya da gizli canvas), desen ctx başına önbelleklenir; kare başına piksel işlemi yok. Ortam desteklemiyorsa null (paket yedeğe düşer). */
+  const DOSEME = new Map();
+  const DESEN = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function doseme(anahtar, boyut, cizici) {
+    let cv = DOSEME.get(anahtar);
+    if (cv !== undefined) return cv;
+    cv = null;
+    try {
+      if (typeof OffscreenCanvas === 'function') cv = new OffscreenCanvas(boyut, boyut);
+      else if (typeof document !== 'undefined' && document.createElement) { cv = document.createElement('canvas'); cv.width = boyut; cv.height = boyut; }
+      const x = cv && cv.getContext ? cv.getContext('2d') : null;
+      if (x) cizici(x, boyut); else cv = null;
+    } catch (e) { cv = null; }
+    if (DOSEME.size > 32) DOSEME.clear();
+    DOSEME.set(anahtar, cv);
+    return cv;
+  }
+  function desen(ctx, anahtar, boyut, cizici) {
+    if (!ctx || typeof ctx.createPattern !== 'function' || !DESEN) return null;
+    let m = DESEN.get(ctx);
+    if (!m) { m = new Map(); DESEN.set(ctx, m); }
+    let d = m.get(anahtar);
+    if (d !== undefined) return d;
+    const cv = doseme(anahtar, boyut, cizici);
+    try { d = cv ? ctx.createPattern(cv, 'repeat') : null; } catch (e) { d = null; }
+    if (m.size > 32) m.clear();
+    m.set(anahtar, d);
+    return d;
+  }
+  /* Paket kancalarına verilen salt-okunur yardımcılar (d'nin prototipi). */
+  const YARDIM = Object.freeze({ rgba, mulberry32, font, genislik, sigdir, buyuk, clamp, yuvarlak, expoOut, icDis, desen, parlaklik: Palet.parlaklik, paletOnar: Palet.paletOnar, karistir: Palet.karistir });
+  /* Paket palet kancasının döndürdüğü palet: 7 anahtar da #rrggbb olmalı, değilse yok sayılır (temel palet kalır). */
+  const PALET_ANAHTAR = ['zemin', 'metin', 'vurgu', 'ikincil', 'vurguMetin', 'vurguUstu', 'soluk'];
+  const paletGecerli = q => !!q && typeof q === 'object' && PALET_ANAHTAR.every(k => typeof q[k] === 'string' && /^#[0-9a-f]{6}$/i.test(q[k]));
+  /* paketGorunum(c) → c.yer (sahnenin yerleşim varyantı, film tohumu + sahne no'dan), c.d (kanca görünümü) ve
+     c.P (paket.palet(temel, d) kancası varsa sahneye özel palet; deterministik olmalı, temel palet c.P0'da durur). */
+  function paketGorunum(c) {
+    const pk = c.paket;
+    c.P = c.P0;
+    c.yer = typeof pk.yerlesim === 'function' ? pk.yerlesim((c.tohum + c.i * 7919) >>> 0) || null : null;
+    const d = Object.create(YARDIM);
+    d.w = c.w; d.h = c.h; d.u = c.u; d.G = c.G; d.P = c.P; d.fps = c.fps; d.kare = c.kare; d.tohum = c.tohum;
+    d.dil = c.dil; d.tarz = c.tarz; d.vurus = c.vurus; d.i = c.i; d.s = c.s; d.yt = c.yt; d.sure = c.sure;
+    d.kapak = c.kapak; d.p = c.kapak ? 1 : clamp(c.yt / c.sure, 0, 1); d.yer = c.yer; d.n = c.film.sahneler.length;
+    d.kutu = yerKutu(c);
+    if (typeof pk.palet === 'function') {
+      let q = null;
+      try { q = pk.palet(c.P0, d); } catch (e) { q = null; }
+      if (paletGecerli(q)) { c.P = Object.freeze(Object.assign({}, q)); d.P = c.P; }
+    }
+    c.d = d;
+  }
+  /* paketBul(tarz) → kayıttaki paket ya da null (kayıtta yoksa motor yedek dallarıyla çizer). */
+  function paketBul(tarz) {
+    if (typeof paketKaydi !== 'function') return null;
+    const K = paketKaydi();
+    const p = K && typeof K.al === 'function' ? K.al(tarz) : null;
+    return p && typeof p === 'object' ? p : null;
+  }
+
   /* ---------- geçişler ---------- */
+  /* Paket geçiş stilleri (paket.gecis: tek stil adı ya da {push: 'perde', …} eşlemi; cut her zaman kesme, adı bilinmeyen stil yedeğe düşer).
+     Hepsi yalnız p, film tohumu ve kare no'ya bağlı (deterministik). o = önceki sahne, s = yeni sahne çizici. */
+  const ortu = (ctx, renk, a, w, h) => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = renk; ctx.fillRect(0, 0, w, h); ctx.restore(); };
+  const GECIS_STIL = Object.freeze({
+    /* capraz: zemin rengine yumuşak çözülme (minimal) */
+    capraz(c, p, o, s) { const { ctx, P, w, h } = c; if (p < 0.5) { o(); ortu(ctx, P.zemin, icDis(p * 2), w, h); } else { s(); ortu(ctx, P.zemin, 1 - icDis((p - 0.5) * 2), w, h); } },
+    /* karart: siyaha iniş + çıkış, ortada kısa siyah (sinematik) */
+    karart(c, p, o, s) { const { ctx, w, h } = c; if (p < 0.45) { o(); ortu(ctx, '#000000', p / 0.45, w, h); } else if (p < 0.55) ortu(ctx, '#000000', 1, w, h); else { s(); ortu(ctx, '#000000', 1 - (p - 0.55) / 0.45, w, h); } },
+    /* sayfa: eski sahne soldan sağa sayfa gibi çekilir, kenarda ince çizgi + gölge (editoryal) */
+    sayfa(c, p, o, s) {
+      const { ctx, P, w, h, u } = c, x = w * (1 - icDis(p));
+      s();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x, h); ctx.clip(); o(); ctx.restore();
+      ctx.fillStyle = rgba('#000000', 0.18); ctx.fillRect(x, 0, u * 2.4, h);
+      ctx.fillStyle = rgba(P.metin, 0.6); ctx.fillRect(x - Math.max(1, u * 0.15), 0, Math.max(1, u * 0.3), h);
+    },
+    /* perde: 6 yatay jaluzi açılır (kurumsal) */
+    perde(c, p, o, s) {
+      const { ctx, w, h } = c, e = icDis(p), n = 6, sh = h / n;
+      o();
+      ctx.save(); ctx.beginPath();
+      for (let k = 0; k < n; k++) ctx.rect(0, k * sh, w, sh * clamp(e * 1.25 - k * 0.05, 0, 1));
+      ctx.clip(); s(); ctx.restore();
+    },
+    /* kesme: vurgu bloğu 4 adımda soldan süpürür, arkasından yeni sahne (brutal) */
+    kesme(c, p, o, s) {
+      const { ctx, P, w, h } = c;
+      if (p < 0.5) { o(); ctx.fillStyle = P.vurgu; ctx.fillRect(0, 0, w * Math.ceil(p * 8) / 4, h); }
+      else { s(); ctx.fillStyle = P.vurgu; const q = Math.ceil((p - 0.5) * 8) / 4; ctx.fillRect(w * q, 0, w * (1 - q), h); }
+    },
+    /* rgb: dijital bozulma — yatay kaymalı şeritler + renk saçılması (neon) */
+    rgb(c, p, o, s) {
+      const { ctx, P, w, h, u } = c, r = mulberry32(c.tohum + c.kare * 13), k = Math.sin(Math.PI * p);
+      ctx.save(); ctx.translate((r() - 0.5) * u * 4 * k, 0); if (p < 0.5) o(); else s(); ctx.restore();
+      for (let i = 0; i < 6; i++) {
+        const y = r() * h, hh = u * (0.6 + r() * 3.4), dx = (r() - 0.5) * u * 10 * k;
+        ctx.fillStyle = rgba(i % 2 ? P.vurgu : P.metin, (i % 2 ? 0.45 : 0.22) * k);
+        ctx.fillRect(dx, y, w, hh);
+      }
+    },
+    /* leke: tohumlu dalgalı daire büyür, içinde yeni sahne (organik) */
+    leke(c, p, o, s) {
+      const { ctx, P, w, h, u } = c, r = mulberry32(c.tohum + 7);
+      const cx = w * (0.3 + 0.4 * r()), cy = h * (0.3 + 0.4 * r()), R = Math.max(0.5, icDis(p) * Math.hypot(w, h) * 0.75), f = r() * 6.283;
+      o();
+      const yol = (ek) => { ctx.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, rr = (R + ek) * (1 + 0.09 * Math.sin(a * 3 + f + p * 4)); if (k) ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.closePath(); };
+      yol(u * 2.5); ctx.fillStyle = rgba(P.vurgu, 0.35); ctx.fill();
+      ctx.save(); yol(0); ctx.clip(); s(); ctx.restore();
+    },
+    /* vhs: dikey kayma + parlak tarama bandı + yırtık şerit (retro) */
+    vhs(c, p, o, s) {
+      const { ctx, P, w, h, u } = c, k = Math.sin(Math.PI * p), ciz = p < 0.5 ? o : s;
+      ctx.save(); ctx.translate(0, (p < 0.5 ? -1 : 1) * k * h * 0.04); ciz(); ctx.restore();
+      const yb = (p * 1.7 % 1) * h;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, yb, w, u * 5); ctx.clip(); ctx.translate(u * 5 * k, 0); ciz(); ctx.restore();
+      ctx.fillStyle = rgba(P.metin, 0.25 * k); ctx.fillRect(0, yb, w, u * 0.8);
+    },
+    /* zipla: vurgu dairesi açılır, arkasından yeni sahne salınımla (pop) */
+    zipla(c, p, o, s) {
+      const { ctx, P, w, h } = c, D = Math.hypot(w, h) / 2;
+      const r1 = expoOut(clamp(p * 1.6, 0, 1)) * D, q = clamp((p - 0.3) / 0.7, 0, 1);
+      const r2 = (q >= 1 ? 1 : 1 + 2.7 * Math.pow(q - 1, 3) + 1.7 * Math.pow(q - 1, 2)) * D;
+      o();
+      ctx.fillStyle = P.vurgu; ctx.beginPath(); ctx.arc(w / 2, h / 2, Math.max(0.5, r1), 0, Math.PI * 2); ctx.fill();
+      if (r2 > 0.5) { ctx.save(); ctx.beginPath(); ctx.arc(w / 2, h / 2, r2, 0, Math.PI * 2); ctx.clip(); s(); ctx.restore(); }
+    },
+    /* serit: 5 dikey sütun sırayla aşağı iner (veri) */
+    serit(c, p, o, s) {
+      const { ctx, w, h } = c, n = 5, sw = w / n;
+      o();
+      ctx.save(); ctx.beginPath();
+      for (let k = 0; k < n; k++) ctx.rect(k * sw, 0, sw + 0.5, h * icDis(clamp((p - k * 0.08) / 0.68, 0, 1)));
+      ctx.clip(); s(); ctx.restore();
+    },
+  });
+  /* gecisStili(c, g) → paket stili fonksiyonu | null */
+  function gecisStili(c, g) {
+    const G = c.paket && c.paket.gecis;
+    if (!G || g === 'cut') return null;
+    const ad = typeof G === 'string' ? G : G[g];
+    return typeof ad === 'string' && Object.prototype.hasOwnProperty.call(GECIS_STIL, ad) ? GECIS_STIL[ad] : null;
+  }
   function gecisCiz(c, b, gk, N) {
     const { ctx, P, w, h, u } = c, K = c.K;
     const g = c.film.sahneler[b.i].gecis;
     const p = clamp((gk + 1) / (N + 1), 0, 1), e = icDis(p);
     const onceki = () => sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false);
     const simdi = () => sahneCiz(c, b.i, b.yerel, b.sure, false);
+    const stil = gecisStili(c, g);
     ctx.save();
-    if (g === 'flash') {
+    if (stil) {
+      ctx.fillStyle = P.zemin; ctx.fillRect(0, 0, w, h);
+      stil(c, p, onceki, simdi);
+    } else if (g === 'flash') {
       simdi();
       ctx.globalAlpha = Math.pow(1 - p, 2) * 0.9;
       ctx.fillStyle = P.metin;
@@ -647,7 +982,7 @@
   function rozet(c, yazi) {
     const { ctx, P, G, u } = c;
     const px = u * 2.6, wt = 600;
-    const gw = genislik(ctx, yazi, wt) * px, pw = gw + u * 3.2, ph = px * 1.9;
+    const gw = genislik(ctx, yazi, wt) * px, pw = gw + u * 3.2, ph = u * ROZET_YUK;  // ROZET_YUK = 2,6·1,9 (dışa aktarma logosu da bunu okur)
     const x = G.x + G.w - pw, y = G.y;
     ctx.fillStyle = rgba(P.zemin, 0.82);
     yuvarlak(ctx, x, y, pw, ph, ph / 2);
@@ -690,10 +1025,20 @@
     const b = Sema.sahneBul(film, t, fps, D.K);
     const G = guvenliAlan(w, h);
     const c = {
-      ctx, film, P: D.P, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
+      ctx, film, P: D.P, P0: D.P, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
       dil: film.dil === 'en' ? 'en' : 'tr', tarz: film.tarz || 'kinetik', vurus: 60 / film.bpm,
       i: 0, s: null, yt: 0, sure: 1, kapak: false,
     };
+    /* Paket alanları; paket yoksa eski değerler (GIRIS, 1, expoOut) — eski tarzların çıktısı birebir aynı. */
+    const pk = paketBul(c.tarz);
+    c.paket = pk;
+    c.tipo = pk && pk.tipo || null;
+    c.aile = c.tipo && c.tipo.aile || null;
+    c.gs = pk && pk.girisSure > 0 ? pk.girisSure : GIRIS;
+    c.gecikme = pk && pk.gecikme > 0 ? pk.gecikme : 1;
+    c.yumusat = pk && typeof pk.yumusat === 'function' ? pk.yumusat : null;
+    c.kose = pk && typeof pk.kose === 'number' ? pk.kose : 1;
+    c.yer = null; c.d = null;
     ctx.save();
     if (typeof ctx.setTransform === 'function') ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
@@ -704,6 +1049,12 @@
       else sahneCiz(c, b.i, b.yerel, b.sure, false);
     }
     ctx.globalAlpha = 1;
+    if (c.paket && c.paket.ust && c.d) {
+      ctx.save();
+      c.paket.ust(ctx, c.d);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
     const sg = film.sahneler[b.i].grafik, temsili = !!(sg && !sg.kaynakli);
     if (temsili) rozet(c, ROZET[c.dil]);
     if (typeof olcu.kulp === 'string' && olcu.kulp) kulp(c, olcu.kulp);
@@ -712,11 +1063,24 @@
     return { sahne: b.i, kare: b.kare, toplamKare: b.toplamKare, temsili };
   }
 
+  /* ustBosluk(film, sag) → üst köşedeki logonun güvenli alan üstünden inmesi gereken pay (u = kısa kenar/100 biriminde).
+     Kaynaklar: paket.ustYuk (paketin üst süsü: bant, sayaç, çizgi), sağ üstte "Temsili veri" rozeti (ROZET_YUK + 1),
+     uc_adim efektinin ortadaki adım çubukları (3,9). Film boyunca sabittir (logo sahneden sahneye zıplamaz). */
+  function ustBosluk(film, sag) {
+    const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    const pk = paketBul(film && film.tarz || 'kinetik');
+    let y = pk && typeof pk.ustYuk === 'number' && pk.ustYuk > 0 ? Math.min(30, pk.ustYuk) : 0;
+    if (sag && S.some(s => s && s.grafik && !s.grafik.kaynakli)) y = Math.max(y, ROZET_YUK + 1);
+    if (S.some(s => s && s.efekt === 'uc_adim')) y = Math.max(y, 3.9);
+    return y;
+  }
+
   /* olcuSec(oran) → { w, h } referans çıktı ölçüsü */
   const olcuSec = oran => { const o = ORANLAR[oran] || ORANLAR['9:16']; return { w: o.w, h: o.h }; };
   const kareSayisi = (film, fps) => { const K = Sema.sahneKareleri(film, fps || FPS), s = K[K.length - 1]; return s.bas + s.kare; };
 
   return {
     FPS, ORANLAR, GECIS_KARE, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
+    ROZET_YUK, ustBosluk, GECIS_STILLERI: Object.keys(GECIS_STIL),
   };
 });

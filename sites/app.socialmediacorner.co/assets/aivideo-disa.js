@@ -267,45 +267,105 @@
     if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
     ctx.fill();
   }
-  function altyaziCiz(ctx, cue, w, h, M) {
+  /* altyaziCiz(…, taban?) — taban: kutunun alt kenarı (varsayılan güvenli alan altının %10 üstü; alttaki büyük logo bunu yukarı iter) */
+  function altyaziCiz(ctx, cue, w, h, M, taban) {
     if (!cue) return;
     const G = M.guvenliAlan(w, h), fs = Math.round(Math.min(w, h) * 0.042), lh = Math.round(fs * 1.3), pad = Math.round(fs * 0.6);
     ctx.save();
     ctx.font = '600 ' + fs + 'px "Manrope", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const gen = Math.min(G.w, Math.max.apply(null, cue.satirlar.map(s => ctx.measureText(s).width)) + pad * 2);
-    const yuk = cue.satirlar.length * lh + pad, alt = G.y + G.h - G.h * 0.1, x = G.x + (G.w - gen) / 2, y = alt - yuk;
+    const yuk = cue.satirlar.length * lh + pad, alt = altyaziTaban(G, taban), x = G.x + (G.w - gen) / 2, y = alt - yuk;
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
     yuvarlak(ctx, x, y, gen, yuk, Math.round(fs * 0.35));
     ctx.fillStyle = '#ffffff';
     cue.satirlar.forEach((s, i) => ctx.fillText(s, x + gen / 2, y + pad / 2 + lh * i + lh / 2, G.w - pad * 2));
     ctx.restore();
   }
-  /* kareCiz(ctx, film, t, {w, h, logo, cueler, yak}) — önizlemeyle aynı: motor + logo (güvenli alan sol alt) + altyazı. */
+  /* ---------- logo yerleşimi (F9A) ----------
+     Önizleme (aivideo.js), kapak ve dışa aktarma AYNI logoKutu/logoCiz'i kullanır (WYSIWYG).
+     ayar {boyut: güvenli alan genişliğinin %'si 8–40 (varsayılan 20), konum: sol-alt|sag-alt|sol-ust|sag-ust (varsayılan sol-alt)}.
+     Yükseklik tavanı boyutla büyür: %20 → güvenli alan yüksekliğinin %8'i (F9 öncesi görünüm), %40 → %25.
+     Üst köşedeki logo motorun üst öğelerinin altına iner: SmcAvMotor.ustBosluk(film, sag) → paketin üst süsü (paket.ustYuk),
+     sağ üstte "Temsili veri" rozeti, uc_adim çubukları. Pay film boyunca sabittir (logo zıplamaz).
+     Alttaki logo altyazı bandına uzanırsa yakılan altyazı logonun üstüne kalkar (kareCiz). */
+  const LOGO_KONUM = Object.freeze(['sol-alt', 'sag-alt', 'sol-ust', 'sag-ust']);
+  const LOGO_BOYUT = Object.freeze({ min: 8, max: 40, varsayilan: 20 });
+  /* Rozet yüksekliği motordan okunur (SmcAvMotor.ROZET_YUK); motor yoksa aynı değer: px·1,9, px = u·2,6 (u = kısa kenar / 100) */
+  const rozetYuk = () => { const M = kok.SmcAvMotor; return M && typeof M.ROZET_YUK === 'number' ? M.ROZET_YUK : 2.6 * 1.9; };
+  const ALTYAZI_PAY = 0.1;        // altyazı kutusunun alt kenarı: güvenli alan altının G.h·%10 üstü
+
+  /* logoAyar(x) → {boyut, konum} — güvenilmez (IndexedDB) değer; eksik/bozuk alan varsayılana düşer (F9 öncesi kayıtlar ayarsız) */
+  function logoAyar(x) {
+    const a = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+    const b = typeof a.boyut === 'number' && isFinite(a.boyut) ? Math.round(a.boyut) : LOGO_BOYUT.varsayilan;
+    return { boyut: Math.min(LOGO_BOYUT.max, Math.max(LOGO_BOYUT.min, b)), konum: LOGO_KONUM.indexOf(a.konum) >= 0 ? a.konum : 'sol-alt' };
+  }
+  /* logoTavan(boyut) → güvenli alan yüksekliğinin oranı: %8–20 doğrusal (20 → 0,08), %20–40 → 0,08…0,25 */
+  const logoTavan = b => (b <= 20 ? 0.004 * b : 0.08 + (b - 20) * 0.0085);
+  /* rozetVar(film) → filmde "Temsili veri" rozetli (kaynaksız grafikli) sahne var mı */
+  const rozetVar = film => !!(film && Array.isArray(film.sahneler) && film.sahneler.some(s => s && s.grafik && !s.grafik.kaynakli));
+
+  /* logoKutu({w, h, G?}, bmpW, bmpH, ayar, {rozet, ustYuk}?) → {x, y, w, h, konum} | null — saf; kutu her zaman güvenli alanın içinde.
+     G verilmezse SmcAvMotor.guvenliAlan(w, h). ustYuk (u biriminde) verilirse iki üst konumda da logo o kadar aşağı iner;
+     verilmezse eski kural: yalnız sağ üstte, rozet varsa rozetin altına. */
+  function logoKutu(ol, bw, bh, ayar, sec) {
+    bw = Number(bw); bh = Number(bh);
+    if (!ol || !(bw > 0) || !(bh > 0) || !isFinite(bw) || !isFinite(bh)) return null;
+    const W = Number(ol.w), H = Number(ol.h);
+    if (!(W > 0) || !(H > 0)) return null;
+    const G = ol.G || kok.SmcAvMotor.guvenliAlan(W, H), A = logoAyar(ayar), u = Math.min(W, H) / 100;
+    const oran = bw / bh;
+    let lw = G.w * A.boyut / 100, lh = lw / oran;
+    const tavan = G.h * logoTavan(A.boyut);
+    if (lh > tavan) { lh = tavan; lw = lh * oran; }
+    if (lw > G.w) { lw = G.w; lh = lw / oran; }
+    const sag = A.konum.indexOf('sag') === 0, ust = A.konum.slice(-3) === 'ust';
+    let y = ust ? G.y : G.y + G.h - lh;
+    if (ust && sec && typeof sec.ustYuk === 'number' && isFinite(sec.ustYuk)) y = G.y + u * Math.max(0, sec.ustYuk);
+    else if (ust && sag && sec && sec.rozet) y = G.y + u * (rozetYuk() + 1);
+    if (y + lh > G.y + G.h) y = G.y + G.h - lh;
+    return { x: sag ? G.x + G.w - lw : G.x, y, w: lw, h: lh, konum: A.konum };
+  }
+  /* altyaziTaban(G, taban?) → altyazı kutusunun alt kenarı; taban yalnız varsayılandan yukarıdaysa (küçükse) geçerli */
+  function altyaziTaban(G, taban) {
+    const v = G.y + G.h - G.h * ALTYAZI_PAY;
+    return typeof taban === 'number' && isFinite(taban) && taban < v ? Math.max(G.y, taban) : v;
+  }
+  /* logoCiz(ctx, bmp, w, h, film, ayar) → kutu | null — önizleme ve kareCiz ortak çizim */
+  function logoCiz(ctx, L, w, h, film, ayar) {
+    if (!L || !L.width || !L.height) return null;
+    const M = kok.SmcAvMotor, sag = logoAyar(ayar).konum.indexOf('sag') === 0;
+    const ustYuk = M && typeof M.ustBosluk === 'function' ? M.ustBosluk(film, sag) : undefined;
+    const k = logoKutu({ w, h }, L.width, L.height, ayar, { rozet: rozetVar(film), ustYuk });
+    if (!k) return null;
+    try { ctx.drawImage(L, k.x, k.y, k.w, k.h); } catch (_) { /* logo çizilemedi */ }
+    return k;
+  }
+
+  /* kareCiz(ctx, film, t, {w, h, logo, logoAyar, cueler, yak}) — önizlemeyle aynı: motor + logo (logoCiz) + altyazı. */
   function kareCiz(ctx, film, t, o) {
     const M = kok.SmcAvMotor, w = o.w, h = o.h;
     M.ciz(ctx, film, t, { w, h, fps: FPS });
-    const L = o.logo;
-    if (L && L.width && L.height) {
-      const G = M.guvenliAlan(w, h);
-      let lw = G.w * 0.2, lh = lw * L.height / L.width;
-      if (lh > G.h * 0.08) { lh = G.h * 0.08; lw = lh * L.width / L.height; }
-      try { ctx.drawImage(L, G.x, G.y + G.h - lh, lw, lh); } catch (_) { /* logo çizilemedi */ }
+    const k = logoCiz(ctx, o.logo, w, h, film, o.logoAyar);
+    if (o.yak) {
+      /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla) */
+      const taban = k && k.konum.slice(-3) === 'alt' ? k.y - Math.min(w, h) / 100 : null;
+      altyaziCiz(ctx, cueBul(o.cueler || [], t), w, h, M, taban);
     }
-    if (o.yak) altyaziCiz(ctx, cueBul(o.cueler || [], t), w, h, M);
   }
   const blobAl = (cv, tur, q) => (typeof cv.convertToBlob === 'function' && !cv.toBlob
     ? cv.convertToBlob({ type: tur, quality: q })
     : new Promise((ok, red) => cv.toBlob(b => (b ? ok(b) : red(hataYap('kapak'))), tur, q)));
 
-  /* kapak(film, {oran, kalite, sahne, logo, yak}) → Promise<Blob JPEG 0,9> — sahne 0 → kare 0 (kapak), diğerleri sahnenin ortası. */
+  /* kapak(film, {oran, kalite, sahne, logo, logoAyar, yak}) → Promise<Blob JPEG 0,9> — sahne 0 → kare 0 (kapak), diğerleri sahnenin ortası. */
   async function kapak(film, o) {
     o = o || {};
     const M = kok.SmcAvMotor, ol = olcu(o.oran, o.kalite), cv = tuval(ol.w, ol.h);
     await M.fontlarHazir();
     const K = Sema.sahneKareleri(film, FPS), i = Math.max(0, Math.min(K.length - 1, Math.floor(Number(o.sahne) || 0)));
     const t = i === 0 ? 0 : (K[i].bas + Math.floor(K[i].kare / 2)) / FPS;
-    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, yak: o.yak, cueler: cueler(film) });
+    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) });
     return blobAl(cv, 'image/jpeg', 0.9);
   }
 
@@ -424,7 +484,7 @@
       });
       ve.configure({ codec: o.codec, width: w, height: h, bitrate: bit, framerate: FPS, avc: { format: 'avc' }, latencyMode: 'quality' });
       const cv = tuval(w, h), ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
-      const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, yak: o.yak, cueler: cueler(film) };
+      const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
       for (let k = 0; k < toplam; k++) {
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
         if (gizli) await gorunurBekle();
@@ -474,7 +534,7 @@
     const M = kok.SmcAvMotor, w = o.olcu.w, h = o.olcu.h, toplam = M.kareSayisi(film, FPS), sure = toplam / FPS;
     const cv = tuval(w, h);
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
-    const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, yak: o.yak, cueler: cueler(film) };
+    const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
     kareCiz(ctx, film, 0, cizO);
     const vs = cv.captureStream(0), vt = vs.getVideoTracks()[0], akis = new kok.MediaStream([vt]);
     const ac = o.ses ? o.baglam : null;
@@ -551,7 +611,7 @@
     return { blob, uzanti: tur === 'video/mp4' ? 'mp4' : 'webm', tur, boyut: blob.size, sure, sesVar: !!kaynak, gercekZaman: true };
   }
 
-  /* aktar(film, {yol, mime, codec, olcu, ses:AudioBuffer|null, baglam:AudioContext (MediaRecorder + ses), logo, yak, sinyal,
+  /* aktar(film, {yol, mime, codec, olcu, ses:AudioBuffer|null, baglam:AudioContext (MediaRecorder + ses), logo, logoAyar, yak, sinyal,
      ilerleme(oran, asama), gorunurluk(gizli), ios}) → Promise<{blob, uzanti, tur, boyut, sure, sesVar, ...}> */
   async function aktar(film, o) {
     o = o || {};
@@ -572,5 +632,6 @@
     olcu, bitHizi, yenidenKodla, yolSec, matris, temizle, cueler, zamanKod, srt, vtt, dosyaAdi, boyutYaz, wavYap, ios,
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
     kareCiz, kapak, aktar,
+    LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
   };
 });

@@ -1173,7 +1173,7 @@ async function stockUseRoute(c) {
 // Biçim ELEVENLABS_FORMAT yalnız TTS_FORMATS'tan (yoksa mp3_44100_192: Creator planı; 128'e var ile geri alınır). Gövde JSON (kaçış derdi yok),
 // language_code sesin dilinden (multilingual_v2 desteklemez → o modelde gönderilmez), voice_settings sabit (TTS_SETTINGS),
 // apply_text_normalization "on". Metin en çok TTS_MAX (1500) karakter (aşarsa 400 metin_uzun).
-// Ses yuvaları TTS_TABLE: dışarıya {id, dil, ad, cinsiyet, yerel} gider, ElevenLabs voice_id ('el' / override) yalnız sunucuda.
+// Ses yuvaları TTS_TABLE: dışarıya {id, dil, ad, cinsiyet, yerel, cok} gider, ElevenLabs voice_id ('el' / override) yalnız sunucuda.
 // 'el' = SESLER.md (27.11) ile seçilip hesabın My Voices'ına eklenmiş Voice Library sesleri (yerel: true = sesin ana dili yuvanın
 // dili) + en-US-Anlatici (Alicia, varsayılan sesler, çok dilli); el null olan yuva ELEVENLABS_VOICES ile açılana dek listede GİZLİ. ELEVENLABS_VOICES (secret; deploy gerekmez) JSON: {"<yuva>":"<voice_id>"} ya da {"<yuva>":{"id":"<voice_id>",
 // "ad":"Ayşe"}}; id biçimi bozuk girdi tümden, ad bozuksa yalnız ad yok sayılır; JSON bozuksa hiçbiri. Eski kimlikler (TTS_ALIAS:
@@ -1186,7 +1186,7 @@ async function stockUseRoute(c) {
 // GEN_TTS_USER_CHARS_PER_MONTH ya da (plan seslendirme + ek bakiye, en az 1) × GEN_TTS_CHARS_PER_HAK (2500); aşım 429 scope
 // "user_month").
 // Hak sistemi (27.11, plans.js seslendirme): 1 hak = bir videonun tüm sahneleri. Gövde {metin, ses, rid?, yeni?, sure?} ya da
-// {ornek:true, ses}. sure (29.11, saniye 1..120): metin o süreye sığmıyorsa cümle sınırında kısaltılır (sayaçlardan önce);
+// {ornek:true, ses}; ikisinde de isteğe bağlı dil (F9C, yalnız cok yuvada: film dili). sure (29.11, saniye 1..120): metin o süreye sığmıyorsa cümle sınırında kısaltılır (sayaçlardan önce);
 // yanıtta x-ses-tahmini (sn) + x-ses-kisaltildi ("1"/"0") başlıkları da döner.
 //  - ornek:true → "Dinle": metin sunucudaki TTS_ORNEK[dil] (gövdedeki metin yok sayılır), hak harcanmaz, rid yok; günlük
 //    kullanıcı başına GEN_TTS_SAMPLE_PER_DAY (30) 'to' sayacı (aşım 429 tts_limit scope "ornek"). Örnekler ödenmiş işin global
@@ -1204,19 +1204,44 @@ async function stockUseRoute(c) {
 //  Başarı başlıkları: x-ses-rid (yeni ya da mevcut rid), x-ses-kalan (aylık kalan + ek), access-control-expose-headers.
 // GET /gen/tts/sesler oturumsuz: {ok, acik, sesler}; acik yalnız secret'ın VAR olup olmadığı (değer dönmez). İki uç src/sites.js
 // APP_ROUTES'ta; POST /gen/tts yalnız uç listesinde "POST /gen/tts" olan sitenin oturumuyla çalışır.
+// F9C (15.12): cok = yuva her film dilinde (çok dilli) seçilebilir; multilingual_v2'de her ses her dili konuşur. cok olmayan
+// yuva yalnız kendi dilinin filminde görünür. İlk 12 yuvanın SIRASI SABİT (studyo-kurgu-ses.js listeyi slice(0,12) ile alır).
+// 13.–30. yuvalar ElevenLabs'in Infinity sesleri (∞; 31.12.2026'da kalkan varsayılan seslerin resmi yerine geçenleri,
+// "What are default voices" yardım sayfasındaki eşleme tablosu): Voice Library'de süresiz, My Voices yuvası tutmaz. Cinsiyet
+// eşlendikleri eski sesten; Elowen (River yerine, nötr) kadın grubunda. dil öneki eski sesin aksanından (US/GB/AU).
 const TTS_TABLE = [
-  { id: "tr-TR-Kadin", dil: "tr-TR", ad: "Derya", cinsiyet: "kadin", el: "NNn9dv8zq2kUo7d3JSGG", yerel: true },
-  { id: "tr-TR-Erkek", dil: "tr-TR", ad: "Adam", cinsiyet: "erkek", el: "J17lijyP1BHYcM7ld0Rg", yerel: true },
-  { id: "tr-TR-KadinB", dil: "tr-TR", ad: "Duygu", cinsiyet: "kadin", el: "MzfWWOj9g3sIKex1YFMV", yerel: true },
-  { id: "tr-TR-ErkekB", dil: "tr-TR", ad: "Doğa", cinsiyet: "erkek", el: "IuRRIAcbQK5AQk1XevPj", yerel: true },
-  { id: "en-US-Kadin", dil: "en-US", ad: "Hope", cinsiyet: "kadin", el: "tnSpp4vdxKPjI9w0GnoV", yerel: true },
-  { id: "en-US-Erkek", dil: "en-US", ad: "Mark", cinsiyet: "erkek", el: "UgBBYS2sOqTuMpoF3BR0", yerel: true },
-  { id: "en-US-Anlatici", dil: "en-US", ad: "Alicia", cinsiyet: "kadin", el: "BFd5oBc2DDna33pSi4Gf" },
-  { id: "en-GB-Erkek", dil: "en-GB", ad: "Christopher", cinsiyet: "erkek", el: "G17SuINrv2H9FC6nvetn", yerel: true },
-  { id: "de-DE-Kadin", dil: "de-DE", ad: "Lea", cinsiyet: "kadin", el: "7eVMgwCnXydb3CikjV7a", yerel: true },
-  { id: "es-ES-Erkek", dil: "es-ES", ad: "David", cinsiyet: "erkek", el: "Nh2zY9kknu6z4pZy6FhD", yerel: true },
-  { id: "fr-FR-Erkek", dil: "fr-FR", ad: "Nicolas", cinsiyet: "erkek", el: "aQROLel5sQbj1vuIVi6B", yerel: true },
-  { id: "ar-SA-Erkek", dil: "ar-SA", ad: "Mazen", cinsiyet: "erkek", el: "rPNcQ53R703tTmtue1AT", yerel: true },
+  { id: "tr-TR-Kadin", dil: "tr-TR", ad: "Derya", cinsiyet: "kadin", el: "NNn9dv8zq2kUo7d3JSGG", yerel: true, cok: true },
+  { id: "tr-TR-Erkek", dil: "tr-TR", ad: "Adam", cinsiyet: "erkek", el: "J17lijyP1BHYcM7ld0Rg", yerel: true, cok: true },
+  { id: "tr-TR-KadinB", dil: "tr-TR", ad: "Duygu", cinsiyet: "kadin", el: "MzfWWOj9g3sIKex1YFMV", yerel: true, cok: true },
+  { id: "tr-TR-ErkekB", dil: "tr-TR", ad: "Doğa", cinsiyet: "erkek", el: "IuRRIAcbQK5AQk1XevPj", yerel: true, cok: true },
+  { id: "en-US-Kadin", dil: "en-US", ad: "Hope", cinsiyet: "kadin", el: "tnSpp4vdxKPjI9w0GnoV", yerel: true, cok: true },
+  { id: "en-US-Erkek", dil: "en-US", ad: "Mark", cinsiyet: "erkek", el: "UgBBYS2sOqTuMpoF3BR0", yerel: true, cok: true },
+  { id: "en-US-Anlatici", dil: "en-US", ad: "Alicia", cinsiyet: "kadin", el: "BFd5oBc2DDna33pSi4Gf", cok: true },
+  { id: "en-GB-Erkek", dil: "en-GB", ad: "Christopher", cinsiyet: "erkek", el: "G17SuINrv2H9FC6nvetn", yerel: true, cok: true },
+  { id: "de-DE-Kadin", dil: "de-DE", ad: "Lea", cinsiyet: "kadin", el: "7eVMgwCnXydb3CikjV7a", yerel: true, cok: true },
+  { id: "es-ES-Erkek", dil: "es-ES", ad: "David", cinsiyet: "erkek", el: "Nh2zY9kknu6z4pZy6FhD", yerel: true, cok: true },
+  { id: "fr-FR-Erkek", dil: "fr-FR", ad: "Nicolas", cinsiyet: "erkek", el: "aQROLel5sQbj1vuIVi6B", yerel: true, cok: true },
+  { id: "ar-SA-Erkek", dil: "ar-SA", ad: "Mazen", cinsiyet: "erkek", el: "rPNcQ53R703tTmtue1AT", yerel: true, cok: true },
+  // Infinity sesleri (kadın)
+  { id: "en-US-Talia", dil: "en-US", ad: "Talia", cinsiyet: "kadin", el: "OZ0L6eISlOejga3XjDFt", cok: true },
+  { id: "en-US-Elara", dil: "en-US", ad: "Elara", cinsiyet: "kadin", el: "WQP7cQUF5aAS6Axh5yaa", cok: true },
+  { id: "en-US-Maisie", dil: "en-US", ad: "Maisie", cinsiyet: "kadin", el: "QtY3JBOUKEB5xzrRfOKc", cok: true },
+  { id: "en-US-Jade", dil: "en-US", ad: "Jade", cinsiyet: "kadin", el: "g7LVvkPWALzPxOQbF6OE", cok: true },
+  { id: "en-GB-Florence", dil: "en-GB", ad: "Florence", cinsiyet: "kadin", el: "22N9cF8z0o7y23njdyaY", cok: true },
+  { id: "en-US-Elowen", dil: "en-US", ad: "Elowen", cinsiyet: "kadin", el: "dvbL7qkNGZY1IqPGZAjM", cok: true },
+  // Infinity sesleri (erkek)
+  { id: "en-US-Darian", dil: "en-US", ad: "Darian", cinsiyet: "erkek", el: "gOupLcAkjEnguROwi4oS", cok: true },
+  { id: "en-AU-Baxter", dil: "en-AU", ad: "Baxter", cinsiyet: "erkek", el: "jSuBIjxMKhqIfb0wCK1F", cok: true },
+  { id: "en-GB-Eldrin", dil: "en-GB", ad: "Eldrin", cinsiyet: "erkek", el: "6WwXjDDEMyNmFG95zycZ", cok: true },
+  { id: "en-US-Callum", dil: "en-US", ad: "Callum", cinsiyet: "erkek", el: "fs2OqxduwXgp9foh2xjK", cok: true },
+  { id: "en-US-Kaelen", dil: "en-US", ad: "Kaelen", cinsiyet: "erkek", el: "10NkTYmU7tSz3Kkl3Lex", cok: true },
+  { id: "en-US-Lawrence", dil: "en-US", ad: "Lawrence", cinsiyet: "erkek", el: "ktkP7Nsj67dw2zcplQYt", cok: true },
+  { id: "en-US-Warren", dil: "en-US", ad: "Warren", cinsiyet: "erkek", el: "7QN34D2r3hCNwbOYIeK0", cok: true },
+  { id: "en-US-Eddie", dil: "en-US", ad: "Eddie", cinsiyet: "erkek", el: "l7kNoIfnJKPg7779LI2t", cok: true },
+  { id: "en-US-Caleb", dil: "en-US", ad: "Caleb", cinsiyet: "erkek", el: "AaOhDHYJ1XLZk74lXhdE", cok: true },
+  { id: "en-US-Sawyer", dil: "en-US", ad: "Sawyer", cinsiyet: "erkek", el: "8dEUmyPMdDdK91vboYih", cok: true },
+  { id: "en-GB-Finley", dil: "en-GB", ad: "Finley", cinsiyet: "erkek", el: "fnYMz3F5gMEDGMWcH1ex", cok: true },
+  { id: "en-US-Wyatt", dil: "en-US", ad: "Wyatt", cinsiyet: "erkek", el: "FrS6cKLB1wg4WYgPa9GW", cok: true },
 ];
 // eski kayıtlı projelerin ses kimlikleri ve SESLER.md'deki ELEVENLABS_VOICES anahtarları → yuva (istemcide de aynı tablo)
 export const TTS_ALIAS = Object.freeze({
@@ -1257,10 +1282,24 @@ function ttsSlots(env) {
   return TTS_TABLE.map(t => {
     const o = ov.get(t.id);
     const vid = o?.id || t.el;
-    return vid ? { id: t.id, dil: t.dil, ad: o?.ad || t.ad, cinsiyet: t.cinsiyet, yerel: Boolean(o) || t.yerel === true, vid } : null;
+    return vid ? { id: t.id, dil: t.dil, ad: o?.ad || t.ad, cinsiyet: t.cinsiyet, yerel: Boolean(o) || t.yerel === true, cok: t.cok === true, vid } : null;
   }).filter(Boolean);
 }
-export const ttsSesler = env => ttsSlots(env).map(({ vid, ...v }) => v);
+// F9C kendi kendini iyileştirme: ElevenLabs gövdede açıkça voice_not_found dediyse o voice_id TTS_SES_YOK_MS boyunca listeden
+// düşer ve o yuvaya istek ElevenLabs'e gitmeden 502 ses_yok alır (kırık ses gösterilmez). Kodsuz/başka 404 (geçici hata, yanlış
+// uç) gizlemez; süre dolunca yuva kendiliğinden yeniden denenir (geçici kesinti yuvayı isolate ömrü boyunca öldürmez). Anahtar
+// vid: ELEVENLABS_VOICES ile yeni kimlik girilince yuva hemen geri gelir. Tavan: yuva + override sayısı kadar kayıt.
+export const TTS_SES_YOK_MS = 20 * 60 * 1000;
+const ttsSesYok = new Map(); // vid → gizlilik bitişi (ms)
+export const ttsSesYokTemizle = () => ttsSesYok.clear(); // yalnız testler
+const ttsGizli = vid => {
+  const bitis = ttsSesYok.get(vid);
+  if (bitis === undefined) return false;
+  if (Date.now() < bitis) return true;
+  ttsSesYok.delete(vid);
+  return false;
+};
+export const ttsSesler = env => ttsSlots(env).filter(v => !ttsGizli(v.vid)).map(({ vid, ...v }) => v);
 // yuva (ya da eski kimlik) → voice_id; bilinmeyen yuva undefined, kapalı yuva null
 export const ttsVoiceId = (env, id) => {
   const slot = ttsAlias(id);
@@ -1389,18 +1428,22 @@ async function ttsRoute(c) {
   const sid = ttsAlias(body?.ses);
   const v = typeof sid === "string" ? ttsSlots(env).find(x => x.id === sid) : null;
   if (!v) return ttsFail("ses_gecersiz", 400, origin, { field: "ses" });
-  if (ornek) metin = TTS_ORNEK[v.dil.slice(0, 2)] || TTS_ORNEK.en;
+  if (ttsGizli(v.vid)) return ttsFail("tts_hata", 502, origin, { neden: "ses_yok" });
+  // F9C: çok dilli (cok) yuvada konuşma dili gövdedeki dil (film dili, TTS_ORNEK anahtarı); yoksa/geçersizse yuvanın dili.
+  // Örnek metin, süre bütçesi ve (multilingual olmayan modelde) language_code bu dilden.
+  const dil = v.cok && typeof body?.dil === "string" && Object.hasOwn(TTS_ORNEK, body.dil) ? body.dil : v.dil.slice(0, 2);
+  if (ornek) metin = TTS_ORNEK[dil] || TTS_ORNEK.en;
   // 29.11 isteğe bağlı sure (saniye, 1..120; geçersizse yok sayılır): metin bu süreye sığmıyorsa (kelime bütçesi, gen-prompt
   // KELIME_HIZI × SES_PAYI) ElevenLabs'ten ve sayaçlardan ÖNCE cümle sınırında kısaltılır; tc/sc/sr kısa metni sayar.
   let tahmini = null, kisaltildi = false;
   const sure = !ornek && body?.sure !== undefined && body?.sure !== null && body?.sure !== "" ? Number(body.sure) : NaN;
   if (Number.isFinite(sure) && sure >= 1 && sure <= 120) {
-    const butce = kelimeButcesi(sure, v.dil);
+    const butce = kelimeButcesi(sure, dil);
     if (kelimeSay(metin) > butce) {
       const k = sesKisalt(metin, butce);
       if (k) { metin = k; kisaltildi = true; }
     }
-    tahmini = sesSuresi(metin, v.dil);
+    tahmini = sesSuresi(metin, dil);
   }
   const n = cp(metin);
   const uid = a.user.id;
@@ -1478,7 +1521,7 @@ async function ttsRoute(c) {
     const res = await get(`https://api.elevenlabs.io/v1/text-to-speech/${v.vid}?output_format=${ttsFormat(env)}`, {
       method: "POST",
       headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg", "User-Agent": "corner-forms-tts" },
-      body: JSON.stringify(ttsBody(metin, v, ttsModel(env))),
+      body: JSON.stringify(ttsBody(metin, { dil }, ttsModel(env))),
       signal: AbortSignal.timeout(TTS_TIMEOUT),
     });
     if (!res.ok) {
@@ -1486,6 +1529,10 @@ async function ttsRoute(c) {
       try { const j = await res.json(); code = j?.detail?.code || j?.detail?.status || j?.detail?.type || ""; } catch { /* gövde JSON değil */ }
       const neden = ttsNeden(res.status, code);
       console.log("tts", res.status, String(code).slice(0, 40), neden);
+      if (code === "voice_not_found" && (ttsSesYok.size < TTS_TABLE.length * 2 || ttsSesYok.has(v.vid))) {
+        ttsSesYok.set(v.vid, Date.now() + TTS_SES_YOK_MS);
+        console.log("tts ses_yok gizlendi", v.id);
+      }
       return iade(neden);
     }
     audio = await res.arrayBuffer();

@@ -167,7 +167,7 @@ test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri
   assert.ok(/function duzenleyici\(o,sessiz\)\{\s*kayitBosalt\(\);P=\{/.test(AV), "P değişmeden önce yazılır");
   assert.ok(AV.includes("function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}"));
   assert.ok(kes(AV, "function studyoKur(").includes("addEventListener('pagehide',kayitBosalt)"));
-  assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/setTimeout\(kayitZ,800\)/g) || []).length === 2);
+  assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/setTimeout\(kayitZ,800\)/g) || []).length === 3); // degisti + sesDegisti + F9A logo ayarDegisti
   // eski düzenleyicinin geç gelen kayıt sonucu yeni düzenleyiciye yazılmaz
   const k = kes(AV, "function taslakKaydet(");
   assert.ok(k.includes("var p=P;") && !k.includes("if(P&&P.kayitDurum)") && (k.match(/P===p&&p\.kayitDurum/g) || []).length === 2);
@@ -229,4 +229,24 @@ test("smc-hesap.css: AI Video bölümü kit belirteçleriyle", () => {
     assert.ok(!/#[0-9a-f]{3,8}\b|z-index|\d+px(?!\))/i.test(l.replace(/1px solid|1px dashed/g, "")), l);
   }
   assert.ok(HESAP_CSS.includes("background:var(--avp-r)"));
+});
+
+/* F9A: taslak kaydı logo ayarını {boyut, konum} logo blob'unun yanında saklar; F9 öncesi (ayarsız) kayıtlar varsayılana düşer */
+test("F9A logoAyar: özet ayarlı/ayarsız kayıtta aynı; taslak kaydı yazar, okurken temizler, açınca düzenleyiciye geçer", () => {
+  const eski = P.ozet(kayit(), "s1");
+  assert.deepEqual(P.ozet(kayit({ logoAyar: { boyut: 35, konum: "sag-ust" } }), "s1"), eski);
+  assert.deepEqual(P.ozet(kayit({ logoAyar: "bozuk" }), "s1"), eski);
+  assert.ok(!("logoAyar" in eski), "özet logo ayarı sızdırmaz");
+  const oku = kes(AV, "function kayitOku(");
+  assert.ok(oku.includes("logoAyar:logoAyarAl(x.logoAyar)"), "kayitOku logo ayarını temizler");
+  const yaz = kes(AV, "function taslakKaydet(");
+  assert.ok(yaz.includes("logoAyar:logoAyarAl(P.logoAyar)"), "taslakKaydet logo ayarını yazar");
+  assert.ok(kes(AV, "function acTaslak(").includes("logoAyar:t.logoAyar"), "acTaslak ayarı düzenleyiciye geçirir");
+  assert.ok(kes(AV, "function duzenleyici(").includes("logoAyar:logoAyarAl(o.logoAyar)"), "düzenleyici ayarı temizler");
+  assert.ok(kes(AV, "function logoAyarAl(").includes("D.logoAyar(x)"), "temizleme SmcAvDisa.logoAyar ile");
+  /* gerçek temizleyici: eski kayıt (alan yok), bozuk ve geçerli değerler */
+  const D = req("../../sites/app.socialmediacorner.co/assets/aivideo-disa.js");
+  assert.deepEqual(D.logoAyar(kayit().logoAyar), { boyut: 20, konum: "sol-alt" });
+  assert.deepEqual(D.logoAyar({ boyut: "35", konum: "<b>" }), { boyut: 20, konum: "sol-alt" });
+  assert.deepEqual(D.logoAyar({ boyut: 35, konum: "sag-ust" }), { boyut: 35, konum: "sag-ust" });
 });

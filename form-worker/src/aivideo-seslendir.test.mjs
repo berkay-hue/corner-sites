@@ -490,3 +490,142 @@ test("muzikSecici: ses bağlamı yoksa çalmaz ve duyurur", () => {
   assert.match(olay.duyur.at(-1), /ses çalmayı desteklemiyor/);
   assert.equal(ac.getAttribute("aria-expanded"), "false");
 });
+
+/* ---- F9C: film dili başına ≥10 kadın + ≥10 erkek; yerel önce, sonra çok dilli; cinsiyete göre grup ---- */
+/* sunucu tablosu (generate.js TTS_TABLE) kaynaktan okunur → /gen/tts/sesler biçimi (el yok) */
+const SUNUCU = [...readFileSync(new URL("./generate.js", import.meta.url), "utf8")
+  .matchAll(/\{ id: "([a-z]{2}-[A-Z]{2}-[A-Za-z]+)", dil: "[a-z]{2}-[A-Z]{2}", ad: "([^"]+)", cinsiyet: "(kadin|erkek)", el: "[A-Za-z0-9]{20}"(, yerel: true)?(, cok: true)? \}/g)]
+  .map((m) => ({ id: m[1], ad: m[2], cinsiyet: m[3], yerel: !!m[4], cok: !!m[5] }));
+const sunucuYanit = (sesler) => hataYanit(200, { ok: true, acik: true, sesler });
+
+test("F9C: sunucu tablosuyla tr ve en filmde ayrı ayrı ≥10 kadın + ≥10 erkek; yerel sesler önce, tavan SES_MAX", async () => {
+  assert.equal(SUNUCU.length, 30, "generate.js TTS_TABLE 30 yuva okunmalı");
+  assert.equal(SV.SES_MAX, 40);
+  const ac = await SV.seslerAl({ api: API, fetch: taklit([sunucuYanit(SUNUCU)]) });
+  assert.equal(ac.sesler.length, 30, "12 sınırı kalktı");
+  assert.ok(ac.sesler.every((s) => s.cok === true));
+  for (const d of ["tr", "en"]) {
+    const l = SV.sesFiltre(ac.sesler, d);
+    const kadin = l.filter((s) => s.cinsiyet === "kadin").length, erkek = l.filter((s) => s.cinsiyet === "erkek").length;
+    assert.ok(kadin >= 10, d + " kadın " + kadin);
+    assert.ok(erkek >= 10, d + " erkek " + erkek);
+    assert.ok(l.length <= SV.SES_MAX);
+    assert.equal(new Set(l.map((s) => s.id)).size, l.length, "tekrar yok");
+    /* sıra: önce film dilinin yerel sesleri, sonra o dilin yerel olmayanları, sonra öteki dillerin çok dillileri */
+    const sinif = (s) => (s.dil === d ? (s.yerel ? 0 : 1) : 2);
+    const S = l.map(sinif);
+    assert.deepEqual(S, S.slice().sort((a, b) => a - b), d + " sıra");
+    assert.equal(l[0].dil, d);
+    assert.equal(l[0].yerel, true);
+  }
+  assert.deepEqual(SV.sesFiltre(ac.sesler, "tr").slice(0, 4).map((s) => s.id), ["tr-TR-Kadin", "tr-TR-Erkek", "tr-TR-KadinB", "tr-TR-ErkekB"]);
+  /* en film: Türkçe sesler de çok dilli olarak listede (en film ≥10 kadın için gerekli) */
+  assert.ok(SV.sesFiltre(ac.sesler, "en").some((s) => s.id === "tr-TR-Kadin"));
+});
+
+test("F9C: sesFiltre cok olmayan başka dil sesini göstermez; tavan 40; seslerAl cok alanını korur ve 40'ta keser", async () => {
+  const L = [
+    { id: "de-DE-Kadin", dil: "de", ad: "A", cinsiyet: "kadin", yerel: true, cok: false },
+    { id: "de-DE-Erkek", dil: "de", ad: "B", cinsiyet: "erkek", yerel: true, cok: true },
+    { id: "en-US-Erkek", dil: "en", ad: "Mark", cinsiyet: "erkek", yerel: false, cok: false },
+    { id: "en-US-Kadin", dil: "en", ad: "Hope", cinsiyet: "kadin", yerel: true, cok: false },
+  ];
+  assert.deepEqual(SV.sesFiltre(L, "en").map((s) => s.id), ["en-US-Kadin", "en-US-Erkek", "de-DE-Erkek"]);
+  assert.deepEqual(SV.sesFiltre(L, "tr").map((s) => s.id), ["de-DE-Erkek"], "film dilinde ses yoksa çok dilliler");
+  const cok = Array.from({ length: 50 }, (_, i) => ({ id: "en-US-Ses" + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"[i], ad: "S", cinsiyet: i % 2 ? "erkek" : "kadin", cok: true }));
+  const ac = await SV.seslerAl({ api: API, fetch: taklit([sunucuYanit(cok)]) });
+  assert.equal(ac.sesler.length, 40);
+  assert.equal(ac.sesler[0].cok, true);
+  assert.equal(SV.sesFiltre(ac.sesler.map((s) => Object.assign({}, s, { dil: "de" })), "en").length, 40);
+  const ac2 = await SV.seslerAl({ api: API, fetch: taklit([sunucuYanit([{ id: "tr-TR-Kadin", ad: "Derya", cinsiyet: "kadin", cok: "evet" }])]) });
+  assert.equal(ac2.sesler[0].cok, false, "yalnız true kabul");
+});
+
+test("F9C: sesGrupla önce kadın sonra erkek, TR/EN başlık, boş grup yok, grup içi sıra korunur", () => {
+  const l = [
+    { id: "a", cinsiyet: "erkek" }, { id: "b", cinsiyet: "kadin" }, { id: "c", cinsiyet: "erkek" }, { id: "d", cinsiyet: "kadin" },
+  ];
+  const tr = SV.sesGrupla(l, false);
+  assert.deepEqual(tr.map((g) => [g.cinsiyet, g.baslik, g.sesler.map((s) => s.id)]), [
+    ["kadin", "Kadın sesleri", ["b", "d"]], ["erkek", "Erkek sesleri", ["a", "c"]],
+  ]);
+  assert.deepEqual(SV.sesGrupla(l, true).map((g) => g.baslik), ["Female voices", "Male voices"]);
+  assert.deepEqual(SV.sesGrupla([{ id: "x", cinsiyet: "erkek" }], true).map((g) => g.baslik), ["Male voices"]);
+  assert.deepEqual(SV.sesGrupla(null, false), []);
+});
+
+test("F9C: yedek liste (uç yokken) aynı mantıkta — film dilinin yerel sesleri önce, sonra öteki dilin çok dillileri; iki cinsiyet", () => {
+  assert.deepEqual(SV.YEDEK.tr.map((s) => s.id).slice(0, 4), ["tr-TR-Kadin", "tr-TR-Erkek", "tr-TR-KadinB", "tr-TR-ErkekB"]);
+  assert.deepEqual(SV.YEDEK.en.map((s) => s.id).slice(0, 4), ["en-US-Kadin", "en-US-Erkek", "en-GB-Erkek", "en-US-Anlatici"]);
+  for (const d of ["tr", "en"]) {
+    const Y = SV.YEDEK[d];
+    assert.ok(Object.isFrozen(Y));
+    assert.ok(Y.every((s) => s.cok === true && SV.TTS_ID.test(s.id)));
+    assert.ok(Y.some((s) => s.cinsiyet === "kadin") && Y.some((s) => s.cinsiyet === "erkek"));
+    assert.equal(Y[0].dil, d);
+    /* yedek yuvalar sunucu tablosunda aynı ad/cinsiyetle var */
+    Y.forEach((s) => {
+      const k = SUNUCU.find((x) => x.id === s.id);
+      assert.ok(k, s.id);
+      assert.equal(k.ad, s.ad);
+      assert.equal(k.cinsiyet, s.cinsiyet);
+    });
+  }
+});
+
+test("F9C: calistir film dilini (dil) gönderir; geçersiz dil gönderilmez", async () => {
+  const f = taklit([sesYanit(RID, 5), sesYanit("", 5)]);
+  await SV.calistir(temel({ maddeler: [madde(0, "Bir.")], durum: bosDurum(), fetch: f, onayli: true, dil: "en" }));
+  assert.deepEqual(f.cagri[0].govde, { metin: "Bir.", ses: "tr-TR-Kadin", dil: "en", yeni: true });
+  const f2 = taklit([sesYanit(RID, 5)]);
+  await SV.calistir(temel({ maddeler: [madde(0, "Bir.")], durum: bosDurum(), fetch: f2, onayli: true, dil: "x<y" }));
+  assert.deepEqual(f2.cagri[0].govde, { metin: "Bir.", ses: "tr-TR-Kadin", yeni: true });
+});
+
+/* seslendirme widget'ı: ses seçici optgroup'lu; film dili değişince dilin yerel sesine geçer */
+function svKur(film, durum) {
+  if (!("firstChild" in MDugum.prototype)) {
+    Object.defineProperty(MDugum.prototype, "firstChild", { get() { return this.children[0] || null; } });
+    MDugum.prototype.removeChild = function (c) { this.children = this.children.filter((x) => x !== c); c.parentNode = null; return c; };
+  }
+  globalThis.document = { createElement: (ad) => new MDugum(ad), activeElement: null };
+  return SV.seslendirme({ EN: film.EN, SS: {}, film: () => film, zaman: () => [], api: API, jeton: () => "j", fetch: taklit([sunucuYanit(SUNUCU)]), coz, durum: durum || null });
+}
+const bul = (n, ad, o = []) => { n.children.forEach((c) => { if (c.tagName === ad) o.push(c); bul(c, ad, o); }); return o; };
+
+test("F9C: seslendirme ses seçici — Kadın/Erkek optgroup, çok dilli etiketi, dil değişince yerel sese geçer", async () => {
+  const film = { dil: "tr", sahneler: [{ satirlar: ["Merhaba"] }], EN: false };
+  const s = svKur(film);
+  await new Promise((r) => setTimeout(r, 0));
+  const sec = bul(s.kok, "SELECT")[0];
+  const og = sec.children;
+  assert.deepEqual(og.map((g) => [g.tagName, g.label]), [["OPTGROUP", "Kadın sesleri"], ["OPTGROUP", "Erkek sesleri"]]);
+  const kadin = og[0].children, erkek = og[1].children;
+  assert.ok(kadin.length >= 10 && erkek.length >= 10, kadin.length + "/" + erkek.length);
+  assert.equal(kadin[0].value, "tr-TR-Kadin");
+  assert.equal(kadin[0].textContent, "Derya");
+  assert.equal(erkek[0].textContent, "Adam");
+  assert.ok(kadin.some((o) => o.textContent === "Hope · çok dilli"));
+  assert.equal(s.durum().ses, "tr-TR-Kadin");
+  /* film İngilizceye döner → seçili Türkçe ses yerine İngilizce yerel ses; başlıklar EN değil (arayüz dili TR) */
+  film.dil = "en";
+  s.filmDegisti();
+  assert.equal(s.durum().ses, "en-US-Kadin");
+  assert.equal(sec.value, "en-US-Kadin");
+  const og2 = sec.children;
+  assert.ok(og2[0].children.some((o) => o.textContent === "Derya · çok dilli"));
+  assert.equal(og2[0].children[0].textContent, "Hope");
+  s.kapat();
+});
+
+test("F9C: seslendirme EN arayüz — Female/Male voices ve multilingual etiketi; kaydedilmiş çok dilli ses korunur", async () => {
+  const film = { dil: "en", sahneler: [{ satirlar: ["Hi"] }], EN: true };
+  const s = svKur(film, { acik: true, ses: "tr-TR-Erkek", metinler: [], rid: "", ridSon: 0, ridKar: 0 });
+  await new Promise((r) => setTimeout(r, 0));
+  const sec = bul(s.kok, "SELECT")[0];
+  assert.deepEqual(sec.children.map((g) => g.label), ["Female voices", "Male voices"]);
+  assert.ok(sec.children[1].children.some((o) => o.textContent === "Adam · multilingual"));
+  assert.equal(s.durum().ses, "tr-TR-Erkek", "kullanıcının kaydettiği çok dilli ses ilk kurulumda korunur");
+  assert.equal(sec.value, "tr-TR-Erkek");
+  s.kapat();
+});
