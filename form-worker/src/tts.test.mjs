@@ -19,7 +19,7 @@ registerHooks({
   },
 });
 
-const { generate, genDay, TTS_VOICES, TTS_ALIAS, TTS_MAX, TTS_MODEL_DEFAULT, TTS_FORMATS, TTS_SETTINGS, TTS_ORNEK, ttsModel, ttsFormat, TTS_FORMAT_DEFAULT, ttsBody, ttsVoiceId, ttsSesler, ttsNeden,
+const { generate, genDay, TTS_VOICES, TTS_ALIAS, TTS_MAX, TTS_MODEL_DEFAULT, TTS_FORMATS, TTS_SETTINGS, TTS_ORNEK, ttsModel, ttsFormat, TTS_FORMAT_DEFAULT, ttsBody, ttsVoiceId, ttsSesler, ttsSesYokTemizle, ttsNeden,
   ridYap, ridCoz, RID_TTL, sesAy, sesResetAt } = await import("./generate.js");
 const { SES_EK } = await import("./plans.js");
 const { APP_ROUTES, SITES } = await import("./sites.js");
@@ -68,10 +68,18 @@ const VID = {
   "tr-TR-Kadin": "NNn9dv8zq2kUo7d3JSGG", "tr-TR-Erkek": "J17lijyP1BHYcM7ld0Rg", "tr-TR-KadinB": "MzfWWOj9g3sIKex1YFMV", "tr-TR-ErkekB": "IuRRIAcbQK5AQk1XevPj",
   "en-US-Kadin": "tnSpp4vdxKPjI9w0GnoV", "en-US-Erkek": "UgBBYS2sOqTuMpoF3BR0", "en-US-Anlatici": "BFd5oBc2DDna33pSi4Gf", "en-GB-Erkek": "G17SuINrv2H9FC6nvetn",
   "de-DE-Kadin": "7eVMgwCnXydb3CikjV7a", "es-ES-Erkek": "Nh2zY9kknu6z4pZy6FhD", "fr-FR-Erkek": "aQROLel5sQbj1vuIVi6B", "ar-SA-Erkek": "rPNcQ53R703tTmtue1AT",
+  // F9C (15.12): ElevenLabs Infinity sesleri (31.12.2026'da kalkan varsayılan seslerin resmi yerine geçenleri), hepsi çok dilli
+  "en-US-Talia": "OZ0L6eISlOejga3XjDFt", "en-US-Elara": "WQP7cQUF5aAS6Axh5yaa", "en-US-Maisie": "QtY3JBOUKEB5xzrRfOKc", "en-US-Jade": "g7LVvkPWALzPxOQbF6OE",
+  "en-GB-Florence": "22N9cF8z0o7y23njdyaY", "en-US-Elowen": "dvbL7qkNGZY1IqPGZAjM",
+  "en-US-Darian": "gOupLcAkjEnguROwi4oS", "en-AU-Baxter": "jSuBIjxMKhqIfb0wCK1F", "en-GB-Eldrin": "6WwXjDDEMyNmFG95zycZ", "en-US-Callum": "fs2OqxduwXgp9foh2xjK",
+  "en-US-Kaelen": "10NkTYmU7tSz3Kkl3Lex", "en-US-Lawrence": "ktkP7Nsj67dw2zcplQYt", "en-US-Warren": "7QN34D2r3hCNwbOYIeK0", "en-US-Eddie": "l7kNoIfnJKPg7779LI2t",
+  "en-US-Caleb": "AaOhDHYJ1XLZk74lXhdE", "en-US-Sawyer": "8dEUmyPMdDdK91vboYih", "en-GB-Finley": "fnYMz3F5gMEDGMWcH1ex", "en-US-Wyatt": "FrS6cKLB1wg4WYgPa9GW",
 };
 const ACIK = Object.keys(VID);
-// dile özgü (yerel) olmayan tek yuva: Alicia (çok dilli varsayılan)
-const YEREL = id => id !== "en-US-Anlatici";
+// ilk 12 yuva (sırası sabit: studyo-kurgu-ses.js slice(0,12))
+const ILK12 = ACIK.slice(0, 12);
+// yerel (sesin ana dili yuvanın dili): ilk 12'den Alicia dışındakiler; Infinity sesleri yerel değil
+const YEREL = id => ILK12.includes(id) && id !== "en-US-Anlatici";
 // test değeri: ELEVENLABS_VOICES biçim denetimi için (gerçek bir ElevenLabs sesi değil, ağa gitmez)
 const TEST_VID = "TESTvoice0123456789ab";
 const MP3 = new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0xff, 0xfb]);
@@ -197,18 +205,30 @@ test("29.11 sure: metin süreye sığmıyorsa ElevenLabs'ten ve sayaçlardan ön
   }
 });
 
-test("yuvalar: 12 yuva tanımlı, hepsi açık (SESLER kimlikleri), Alicia dışı yerel; language_code multilingual'da yok", async () => {
+test("yuvalar: 30 yuva tanımlı (ilk 12'nin sırası sabit), hepsi açık ve çok dilli, ilk 12'de Alicia dışı yerel; language_code multilingual'da yok", async () => {
   const s = setup();
-  assert.deepEqual(TTS_VOICES.map(v => v.id), ["tr-TR-Kadin", "tr-TR-Erkek", "tr-TR-KadinB", "tr-TR-ErkekB", "en-US-Kadin", "en-US-Erkek", "en-US-Anlatici", "en-GB-Erkek", "de-DE-Kadin", "es-ES-Erkek", "fr-FR-Erkek", "ar-SA-Erkek"]);
-  assert.deepEqual(TTS_VOICES.map(v => v.ad), ["Derya", "Adam", "Duygu", "Doğa", "Hope", "Mark", "Alicia", "Christopher", "Lea", "David", "Nicolas", "Mazen"]);
-  assert.deepEqual(ttsSesler({}).map(v => [v.id, v.yerel]), ACIK.map(id => [id, YEREL(id)]));
+  assert.deepEqual(TTS_VOICES.slice(0, 12).map(v => v.id), ["tr-TR-Kadin", "tr-TR-Erkek", "tr-TR-KadinB", "tr-TR-ErkekB", "en-US-Kadin", "en-US-Erkek", "en-US-Anlatici", "en-GB-Erkek", "de-DE-Kadin", "es-ES-Erkek", "fr-FR-Erkek", "ar-SA-Erkek"]);
+  assert.deepEqual(TTS_VOICES.slice(0, 12).map(v => v.ad), ["Derya", "Adam", "Duygu", "Doğa", "Hope", "Mark", "Alicia", "Christopher", "Lea", "David", "Nicolas", "Mazen"]);
+  assert.deepEqual(TTS_VOICES.map(v => v.id), ACIK);
+  assert.deepEqual(TTS_VOICES.slice(12).map(v => v.ad), ["Talia", "Elara", "Maisie", "Jade", "Florence", "Elowen", "Darian", "Baxter", "Eldrin", "Callum", "Kaelen", "Lawrence", "Warren", "Eddie", "Caleb", "Sawyer", "Finley", "Wyatt"]);
+  assert.deepEqual(ttsSesler({}).map(v => [v.id, v.yerel, v.cok]), ACIK.map(id => [id, YEREL(id), true]));
+  // yuva kimliği ve adlarında rakam yok (ELEVENLABS_VOICES ad bazlı; eski rakamlı anahtarlar TTS_ALIAS'ta); kimlikler/adlar tekil
   for (const v of TTS_VOICES) {
-    assert.deepEqual(Object.keys(v).sort(), ["ad", "cinsiyet", "dil", "id"]);
+    assert.match(v.id, /^[a-z]{2}-[A-Z]{2}-[A-Za-z]+$/, v.id);
+    assert.doesNotMatch(v.ad, /\d/, v.ad);
+    assert.ok(v.cinsiyet === "kadin" || v.cinsiyet === "erkek", v.id);
+    assert.equal(v.dil, v.id.slice(0, 5), v.id);
+  }
+  assert.equal(new Set(TTS_VOICES.map(v => v.id)).size, TTS_VOICES.length);
+  assert.equal(new Set(TTS_VOICES.map(v => v.ad)).size, TTS_VOICES.length);
+  assert.equal(new Set(Object.values(VID)).size, ACIK.length);
+  for (const v of TTS_VOICES) {
+    assert.deepEqual(Object.keys(v).sort(), ["ad", "cinsiyet", "cok", "dil", "id"]);
     assert.ok(Object.isFrozen(v));
   }
   assert.deepEqual(ttsSesler({}).map(v => v.id), ACIK);
   for (const id of ACIK) assert.equal(ttsVoiceId({}, id), VID[id], id);
-  // tek hak, aynı rid ile 12 açık yuva
+  // tek hak, aynı rid ile bütün açık yuvalar
   let rid = null;
   for (const id of ACIK) {
     const r = await s.tts({ metin: "Hello", ses: id, ...(rid ? { rid } : { yeni: true }) });
@@ -362,7 +382,7 @@ test("ELEVENLABS_VOICES: yuva başına voice_id/ad; ezilen yuva yerel; eski anah
   const list = ttsSesler(s.env);
   assert.deepEqual(list.map(v => v.id), ACIK);
   const by = Object.fromEntries(list.map(v => [v.id, v]));
-  assert.deepEqual(by["tr-TR-KadinB"], { id: "tr-TR-KadinB", dil: "tr-TR", ad: "Ayşe", cinsiyet: "kadin", yerel: true });
+  assert.deepEqual(by["tr-TR-KadinB"], { id: "tr-TR-KadinB", dil: "tr-TR", ad: "Ayşe", cinsiyet: "kadin", yerel: true, cok: true });
   // etiketli ad reddedilir, tablo adı kalır
   assert.equal(by["tr-TR-ErkekB"].ad, "Doğa");
   assert.deepEqual([by["tr-TR-Kadin"].yerel, by["tr-TR-Erkek"].yerel, by["en-US-Kadin"].yerel, by["en-US-Anlatici"].yerel], [true, true, true, false]);
@@ -416,6 +436,7 @@ test("ElevenLabs hata gövdesi → neden (ses_yok/kredi/anahtar/yogun/diger); an
     [{ status: 500, body: "" }, "diger"],
   ];
   for (const [rep, neden] of cases) {
+    ttsSesYokTemizle(); // ses_yok yuvayı gizler (F9C); her durum temiz başlar
     const s = setup({ fetch: fakeFetch(() => rep) });
     const r = await s.tts();
     assert.equal(r.status, 502);
@@ -426,9 +447,72 @@ test("ElevenLabs hata gövdesi → neden (ses_yok/kredi/anahtar/yogun/diger); an
     for (const k of ["tu", "ta", "tc"]) assert.deepEqual(s.usage(k).map(x => x.n), [0], k);
     assert.deepEqual(s.hak("pro"), { ay: 0, ek: 0 });
   }
+  ttsSesYokTemizle();
   const s = setup({ fetch: fakeFetch(() => new Error("ağ")) });
   assert.equal((await s.tts()).body.neden, undefined);
   assert.equal(ttsNeden(404, ""), "ses_yok");
+});
+
+test("F9C kendi kendini iyileştirme: 404/voice_not_found veren yuva /gen/tts/sesler'den düşer, sonraki istek ElevenLabs'e gitmeden 502 ses_yok; yeni voice_id ile geri gelir", async () => {
+  ttsSesYokTemizle();
+  try {
+    const s = setup({ fetch: fakeFetch(() => ({ status: 404, body: JSON.stringify({ detail: { code: "voice_not_found" } }) })) });
+    assert.deepEqual((await s.voices()).body.sesler.map(v => v.id), ACIK);
+    const r = await s.tts(Y("Merhaba", { ses: "en-US-Talia" }));
+    assert.deepEqual([r.status, r.body.hata, r.body.neden], [502, "tts_hata", "ses_yok"]);
+    assert.equal(s.calls.length, 1);
+    // aynı isolate: yuva listede yok, öteki yuvalar duruyor; yeni istek ElevenLabs'e gitmez, hak/sayaç yanmaz
+    const sonra = (await s.voices()).body.sesler.map(v => v.id);
+    assert.deepEqual(sonra, ACIK.filter(id => id !== "en-US-Talia"));
+    assert.deepEqual(ttsSesler({}).map(v => v.id), sonra);
+    const t = await s.tts(Y("Merhaba", { ses: "en-US-Talia" }));
+    assert.deepEqual([t.status, t.body.neden], [502, "ses_yok"]);
+    assert.equal(s.calls.length, 1);
+    assert.deepEqual(s.hak("pro"), { ay: 0, ek: 0 });
+    // yeni kurulum (aynı isolate) da gizli görür; başka yuva çalışır
+    const ok = setup();
+    assert.equal((await ok.tts(Y("Merhaba", { ses: "en-US-Talia" }))).body.neden, "ses_yok");
+    assert.equal((await ok.tts(Y("Merhaba", { ses: "tr-TR-Kadin" }))).status, 200);
+    // ELEVENLABS_VOICES ile yeni voice_id → yuva geri gelir
+    const env = { ELEVENLABS_VOICES: JSON.stringify({ "en-US-Talia": TEST_VID }) };
+    assert.ok(ttsSesler(env).some(v => v.id === "en-US-Talia"));
+    const yeni = setup({ env });
+    assert.equal((await yeni.tts(Y("Merhaba", { ses: "en-US-Talia" }))).status, 200);
+    assert.deepEqual(yeni.calls.map(c => c.url.slice(EL.length).split("?")[0]), [TEST_VID]);
+    // 404 dışındaki hatalar yuvayı gizlemez
+    const h = setup({ fetch: fakeFetch(() => ({ status: 500, body: "" })) });
+    assert.equal((await h.tts(Y("Merhaba", { ses: "en-US-Elara" }))).status, 502);
+    assert.ok(ttsSesler({}).some(v => v.id === "en-US-Elara"));
+  } finally { ttsSesYokTemizle(); }
+});
+
+test("F9C: her film dilinde (tr, en, de, es, fr, ar) ≥10 kadın ve ≥10 erkek ses (dil eşleşen ya da cok); el id'leri yanıtta yok", async () => {
+  const s = setup();
+  const { sesler } = (await s.voices()).body;
+  for (const d of ["tr", "en", "de", "es", "fr", "ar"]) {
+    const l = sesler.filter(v => v.dil.slice(0, 2) === d || v.cok);
+    const k = l.filter(v => v.cinsiyet === "kadin").length, e = l.filter(v => v.cinsiyet === "erkek").length;
+    assert.ok(k >= 10 && e >= 10, `${d}: ${k} kadın / ${e} erkek`);
+  }
+  // Elowen (nötr) sayılmasa da tr ve en'de 10 kadın kalır
+  const kadin = sesler.filter(v => v.cinsiyet === "kadin" && v.ad !== "Elowen");
+  assert.ok(kadin.length >= 10, String(kadin.length));
+  assert.ok(sesler.length <= 40);
+});
+
+test("F9C body.dil: cok yuvada film dili örneği/süre dili seçer; geçersiz dil ya da cok olmayan yuva yuvanın dilini kullanır", async () => {
+  const s = setup();
+  assert.equal((await s.tts({ ornek: true, ses: "en-US-Talia", dil: "tr" })).status, 200);
+  assert.equal(s.calls[0].json.text, TTS_ORNEK.tr);
+  assert.equal((await s.tts({ ornek: true, ses: "en-US-Talia", dil: "xx" })).status, 200);
+  assert.equal(s.calls[1].json.text, TTS_ORNEK.en);
+  assert.equal((await s.tts({ ornek: true, ses: "en-US-Talia", dil: "__proto__" })).status, 200);
+  assert.equal(s.calls[2].json.text, TTS_ORNEK.en);
+  assert.equal((await s.tts({ ornek: true, ses: "tr-TR-Kadin", dil: "de" })).status, 200);
+  assert.equal(s.calls[3].json.text, TTS_ORNEK.de);
+  assert.equal((await s.tts({ ornek: true, ses: "tr-TR-Kadin" })).status, 200);
+  assert.equal(s.calls[4].json.text, TTS_ORNEK.tr);
+  for (const c of s.calls) assert.equal(c.json.language_code, undefined);
 });
 
 test("metin JSON gövdede aynen gider: tırnak/etiket kaçışsız ama gövde dışına çıkamaz; kontrol karakteri boşluk olur", async () => {
@@ -479,7 +563,7 @@ test("aylık karakter bütçesi varsayılanı 108000 (Creator ~121k kredi, multi
   assert.deepEqual(s.hak("pro"), { ay: 1, ek: 0 });
 });
 
-test("GET /gen/tts/sesler: oturumsuz 200; yalnız açık yuvalar {id,dil,ad,cinsiyet,yerel}; acik yalnız secret var mı", async () => {
+test("GET /gen/tts/sesler: oturumsuz 200; yalnız açık yuvalar {id,dil,ad,cinsiyet,yerel,cok}; acik yalnız secret var mı", async () => {
   const s = setup({ env: { GEN_LOGIN_REQUIRED: "1" } });
   const r = await s.voices();
   assert.equal(r.status, 200);
@@ -487,8 +571,8 @@ test("GET /gen/tts/sesler: oturumsuz 200; yalnız açık yuvalar {id,dil,ad,cins
   assert.equal(r.body.ok, true);
   assert.equal(r.body.acik, true);
   assert.deepEqual(r.body.sesler.map(v => v.id), ACIK);
-  assert.deepEqual(Object.keys(r.body.sesler[0]).sort(), ["ad", "cinsiyet", "dil", "id", "yerel"]);
-  assert.deepEqual(r.body.sesler[0], { id: "tr-TR-Kadin", dil: "tr-TR", ad: "Derya", cinsiyet: "kadin", yerel: true });
+  assert.deepEqual(Object.keys(r.body.sesler[0]).sort(), ["ad", "cinsiyet", "cok", "dil", "id", "yerel"]);
+  assert.deepEqual(r.body.sesler[0], { id: "tr-TR-Kadin", dil: "tr-TR", ad: "Derya", cinsiyet: "kadin", yerel: true, cok: true });
   assert.ok(!r.text.includes(KEY));
   for (const id of Object.values(VID)) assert.ok(!r.text.includes(id), id);
   const off = await setup({ env: { ELEVENLABS_API_KEY: undefined } }).voices();
