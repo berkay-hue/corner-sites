@@ -9,6 +9,8 @@
   else if (kok && kok.AVPaket) kok.AVPaket.kaydet(paket);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  /* F10 U3: yapi derin dondurulur (kompozitör yalnız okur) */
+  const dondur = o => { for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') dondur(o[k]); return Object.freeze(o); };
   const yumusat = p => (p >= 1 ? 1 : p <= 0 ? 0 : 1 - Math.pow(1 - p, 5));
   const VARYANT = [
     Object.freeze({ ad: 'capraz-bant', hiza: 'orta', olcek: 1, kutu: Object.freeze({ x: 0.02, y: 0.3, w: 0.96, h: 0.42 }) }),
@@ -85,8 +87,16 @@
     yerlesim: sec,
     kart: Object.freeze({ dolgu: 'kutu', isaret: 'tire', kose: 1 }),
     grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 1 }),
-    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
-    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'flash', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' }) }),
+    /* F10 U3 yapi: sahne sayısı, tür ağırlığı, açılış/kapanış arketipi, doruk konumu, bpm aralığı, ritim (giriş bitiş oranı), ağırlıklı
+       giriş/çıkış/eğri/kamera stili (kompozitör tohumla seçer) ve U2 geçiş görünümü eşlemi
+       (hareketli sahnede sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: dondur({
+      sahne: { min: 7, max: 11 }, tur: { kinetic: 5, data: 1, diagram: 1, grid: 1, kapanis: 1 }, acilis: ['sert', 'rakam'], kapanis: ['cta', 'hap'],
+      doruk: [0.4, 0.55], bpm: [116, 140], ritim: [0.45, 0.6],
+      giris: { soldan: 3, sagdan: 3, buyume: 2, maske_silme: 1 }, cikis: { sola_kay: 3, saga_kay: 2, buyuyerek: 1, yukari_cik: 1 },
+      egri: { expoOut: 4, geri: 2, basamak: 1 }, kamera: { yaklas: 3, yatay_kay: 2, sars: 2 },
+      gecis: { flash: 'flash', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' },
+    }),
     tercih: Object.freeze({ gecis: ['cut', 'push', 'whip', 'flash'], kamera: ['yaklas', 'sars'], efekt: ['spot', 'parcacik'], mod: ['slam', 'words'] }),
   };
 });

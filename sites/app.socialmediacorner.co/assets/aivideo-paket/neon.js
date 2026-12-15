@@ -9,6 +9,8 @@
   else if (kok && kok.AVPaket) kok.AVPaket.kaydet(paket);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  /* F10 U3: yapi derin dondurulur (kompozitör yalnız okur) */
+  const dondur = o => { for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') dondur(o[k]); return Object.freeze(o); };
   const yumusat = p => (p >= 1 ? 1 : 1 - Math.pow(2, -12 * p));
   /* Yerleşim varyantları: kutu G'nin kesri. */
   const VARYANT = [
@@ -127,8 +129,16 @@
     kart: Object.freeze({ dolgu: 'kontur', isaret: 'nokta', kose: 1, cizgi: 0.3 }),
     grafik: Object.freeze({ dolgu: 'kontur', etiket: 'ust', eksen: 'cizgi', kose: 1 }),
     gecis: 'rgb',
-    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
-    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'rgb', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' }) }),
+    /* F10 U3 yapi: sahne sayısı, tür ağırlığı, açılış/kapanış arketipi, doruk konumu, bpm aralığı, ritim (giriş bitiş oranı), ağırlıklı
+       giriş/çıkış/eğri/kamera stili (kompozitör tohumla seçer) ve U2 geçiş görünümü eşlemi
+       (hareketli sahnede sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: dondur({
+      sahne: { min: 7, max: 12 }, tur: { kinetic: 5, data: 1, grid: 1, kapanis: 1 }, acilis: ['sert'], kapanis: ['cta', 'sessiz'],
+      doruk: [0.35, 0.5], bpm: [124, 148], ritim: [0.45, 0.62],
+      giris: { bulanik_netles: 3, harf_harf: 2, buyume: 2, kuculme: 2 }, cikis: { dagilma: 3, bulaniklas: 2, buyuyerek: 2 },
+      egri: { expoOut: 3, elastik: 2, basamak: 2 }, kamera: { sars: 3, egim: 2, yaklas: 2 },
+      gecis: { flash: 'rgb', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' },
+    }),
     tercih: Object.freeze({ gecis: ['flash', 'whip', 'cut'], kamera: ['sars', 'yaklas'], efekt: ['spot', 'halka', 'parcacik'], mod: ['slam', 'words'] }),
   };
 });

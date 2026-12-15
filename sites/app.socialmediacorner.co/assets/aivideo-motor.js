@@ -162,13 +162,15 @@
   const buyuk = (s, dil) => s.toLocaleUpperCase(dil === 'tr' ? 'tr-TR' : 'en-US');
 
   /* ---------- film durumu (önbellek; film değişirse imza değişir) ---------- */
+  /* F10 U3: film.tohum (kompozitörün 32 bit tohumu) varsa o; yoksa (eski projeler) başlık özeti — eski videolar birebir. */
   const DURUM = new WeakMap();
+  const filmTohum = film => (Number.isInteger(film.tohum) && film.tohum >= 0 && film.tohum <= 0xffffffff ? film.tohum >>> 0 : ozet(film.baslik || 'smc'));
   function durum(film, fps) {
     const imza = film.bpm + '|' + fps + '|' + film.palet + '|' + (film.renkler || []).join(',') + '|'
-      + film.sahneler.map(s => s.vurus).join(',') + '|' + (film.baslik || '');
+      + film.sahneler.map(s => s.vurus).join(',') + '|' + (film.baslik || '') + '|' + film.tohum;
     let d = DURUM.get(film);
     if (!d || d.imza !== imza) {
-      d = { imza, P: Palet.paletCoz(film), K: Sema.sahneKareleri(film, fps), tohum: ozet(film.baslik || 'smc') };
+      d = { imza, P: Palet.paletCoz(film), K: Sema.sahneKareleri(film, fps), tohum: filmTohum(film) };
       DURUM.set(film, d);
     }
     return d;

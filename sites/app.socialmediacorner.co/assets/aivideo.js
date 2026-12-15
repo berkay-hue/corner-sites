@@ -385,7 +385,7 @@ function baslangic(k0){goster(function(a){
       bitir();if(y.kalan)cipYaz(y.kalan);
       var r=S.aivideoTemizle(y.film,{dil:v.dil,sure:v.sure,palet:v.palet,tarz:v.tarz,renkler:v.renkler,kaynakli:true});
       if(!r.ok){yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus();return}
-      sonTarzEkle(r.film.tarz);
+      /* F10 U3: kompozitör tohum + paket yapısıyla akış/hareket/imza kurar; yoksa ya da hata olursa film olduğu gibi */if(w.SmcAvKompozitor)r.film=w.SmcAvKompozitor.yeniFilm(r.film,w);sonTarzEkle(r.film.tarz);
       duyur(T('Video oluşturuldu: '+r.film.sahneler.length+' sahne.','Video created: '+r.film.sahneler.length+' scenes.'));
       duzenleyici({id:pid,film:r.film,oran:v.oran,sure:v.sure,logo:o.logo.blob,logoBmp:o.logo.bmp,logoAyar:o.logo.ayar,uyarilar:r.uyarilar});
     },function(r){bitir();if(r&&r.kalan)cipYaz(r.kalan);yaz('not not-hata',hataYazi(r));if(r&&r.kod==='quota')cipYaz({ay:0,gun:KALAN?KALAN.gun:0})});
@@ -664,20 +664,20 @@ function duzenleyici(o,sessiz){
   renk=renkAlanlari(gor,P.film.renkler);renk.kap.hidden=P.film.palet!=='marka';fPal.yenile('marka');
   var fTarz=AR.tarzSec({EN:EN,baslik:T('Stil','Style'),liste:secenek('tarz',S.TARZ),deger:P.film.tarz,M:M,S:S,AZ:AZ,palet:function(){return {palet:P.film.palet,renkler:P.film.renkler||[]}},
     ipucu:T('Stili değiştirmek videoyu yeniden oluşturmaz, hak harcamaz; aynı içerik yeni hareket diliyle çizilir.','Changing the style does not regenerate the video and uses no credit; the same content is redrawn in the new motion style.')}),fDil=AR.segment({EN:EN,baslik:T('Video dili','Video language'),liste:secenek('dil',S.DIL),deger:P.film.dil});
-  var fBpm=girdi('number',P.film.bpm);fBpm.min='88';fBpm.max='140';fBpm.step='1';
-  gor.appendChild(fTarz);gor.appendChild(alanK(T('Tempo (BPM)','Tempo (BPM)'),fBpm,'88–140'));gor.appendChild(fDil);
+  /* F10 U3: tohumlu (kompozitörlü) filmde tempo aralığı tarza göre (sema bpmSinir); tohumsuz/eski projede bugünkü 88–140 */function bpmA(){return P.film.tohum!=null&&S.bpmSinir?S.bpmSinir(P.film.tarz):[88,140]}var fBpm=girdi('number',P.film.bpm),bpmE=null;function bpmK(){var a=bpmA();fBpm.min=String(a[0]);fBpm.max=String(a[1]);if(bpmE)bpmE.textContent=a[0]+'–'+a[1]}bpmK();fBpm.step='1';
+  gor.appendChild(fTarz);var bpmK2=alanK(T('Tempo (BPM)','Tempo (BPM)'),fBpm,bpmA().join('–'));bpmE=bpmK2.querySelector('.ipucu');gor.appendChild(bpmK2);gor.appendChild(fDil);
   var lg=logoAlani(gor);lg.blob=P.logo;lg.bmp=P.logoBmp;lg.ayarKur(P.logoAyar);lg.degisti=function(){P.logo=lg.blob;P.logoBmp=lg.bmp;degisti(true)};lg.ayarDegisti=/* boyut/konum yalnız çizim + kayıt: kalite, ses, dışa aktarma yeniden kurulmaz */function(){P.logoAyar=logoAyarAl(lg.ayar);cizKare();clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent=''};
   var sesG=AR.grup(T('Ses ve müzik','Sound and music'));fa.appendChild(sesG);
   var dp=disaPanel(sv,sesG);if(sv)sesG.appendChild(sv.kok);sol.appendChild(dp.b);var cb=AR.cubuk({EN:EN,kd:kd,hedef:kutu.id,dokun:function(){dokun()},git:dp.git,iptal:dp.iptal,hata:dp.hata});duz.appendChild(cb.kok);
   bas.addEventListener('input',function(){var v=S.metin(bas.value,60);if(v){P.film.baslik=v;alanHata(bas,'');degisti(true)}else alanHata(bas,T('Başlık boş olamaz.','Title cannot be empty.'))});
   fDil.addEventListener('change',function(){P.film.dil=fDil.value==='en'?'en':'tr';degisti(true)});
-  fTarz.addEventListener('change',function(){P.film.tarz=fTarz.value;if(dp.ms)dp.ms.ayarla(dp.ms.deger());degisti(true)});
+  fTarz.addEventListener('change',function(){P.film.tarz=fTarz.value;bpmK();var a=bpmA(),b=Math.min(a[1],Math.max(a[0],P.film.bpm));if(b!==P.film.bpm){P.film.bpm=b;fBpm.value=String(b);P.film.sahneler.forEach(function(s){s.vurus=Math.min(32,Math.max(s.vurus,S.enAzVurus(s,b)))})}if(dp.ms)dp.ms.ayarla(dp.ms.deger());degisti(true)});
   function paletUygula(){var p=fPal.value;renk.kap.hidden=p!=='marka';
     if(p==='marka'){var r=renk.oku();if(r.length<2){alanHata(renk.ilk,T('En az iki farklı renk seç.','Choose at least two different colors.'));return}alanHata(renk.ilk,'');P.film.renkler=r}
     else delete P.film.renkler;
     P.film.palet=p;fTarz.yenile();degisti(true)}
   fPal.addEventListener('change',paletUygula);renk.girdiler.forEach(function(g){g.addEventListener('input',function(){fPal.yenile('marka');if(fPal.value==='marka')paletUygula()})});
-  fBpm.addEventListener('change',function(){var n=Math.round(Number(fBpm.value));if(!(n>=88&&n<=140)){alanHata(fBpm,T('Tempo 88 ile 140 arasında olmalı.','Tempo must be between 88 and 140.'));return}
+  fBpm.addEventListener('change',function(){var n=Math.round(Number(fBpm.value));var a=bpmA();if(!(n>=a[0]&&n<=a[1])){alanHata(fBpm,T('Tempo '+a[0]+' ile '+a[1]+' arasında olmalı.','Tempo must be between '+a[0]+' and '+a[1]+'.'));return}
     alanHata(fBpm,'');P.film.bpm=n;P.film.sahneler.forEach(function(s){s.vurus=Math.min(32,Math.max(s.vurus,S.enAzVurus(s,n)))});sahneListe();degisti(true)});
   fOran.addEventListener('change',function(){P.oran=fOran.value;olcuKur();degisti(true)});
   fSure.addEventListener('change',function(){P.sure=Number(fSure.value);degisti(true)});
@@ -858,7 +858,7 @@ function duzenleyici(o,sessiz){
       /* istek sürerken sahne taşındıysa, silindiyse ya da düzenlendiyse o dizine yazma: yalnız gönderildiği gibi duran sahneler güncellenir */
       var uyg=0,atla=0;
       r.sahneler.forEach(function(x){var g=gon.get(x.i),c=f.sahneler[x.i];
-        if(g&&c&&JSON.stringify(c)===JSON.stringify(g)){f.sahneler[x.i]=x.sahne;uyg++}else atla++});
+        if(g&&c&&JSON.stringify(c)===JSON.stringify(g)){/* F10 U3: model hareket görmez; sahnenin hareketi korunur */if(c.hareket&&!x.sahne.hareket)x.sahne.hareket=c.hareket;f.sahneler[x.i]=x.sahne;uyg++}else atla++});
       if(!uyg){rvNot.className='not not-hata';rvNot.textContent=T('Sahneler bu sırada değiştiği için düzeltme uygulanmadı.','The scenes changed in the meantime, so the revision was not applied.');duyur(rvNot.textContent);return}
       var k=y.kalan||{};if(k&&sayi(k.ay)!==null)cipYaz({ay:k.ay,gun:KALAN?KALAN.gun:0});
       var ek=[];if(sayi(k.gun)!==null)ek.push(T('bugün '+k.gun,k.gun+' today'));if(sayi(k.proje)!==null)ek.push(T('bu projede '+k.proje,k.proje+' in this project'));

@@ -10,6 +10,8 @@
   else if (kok && kok.AVPaket) kok.AVPaket.kaydet(paket);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  /* F10 U3: yapi derin dondurulur (kompozitör yalnız okur) */
+  const dondur = o => { for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') dondur(o[k]); return Object.freeze(o); };
   const geri = p => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
   const elastik = p => (p >= 1 ? 1 : p <= 0 ? 0 : Math.pow(2, -10 * p) * Math.sin((p * 10 - 0.75) * (2 * Math.PI / 3)) + 1);
   const yumusat = p => (p >= 1 ? 1 : p <= 0 ? 0 : Math.min(1, geri(p)));
@@ -187,8 +189,16 @@
       if (d.i % 2 !== 1 || d.s.tur === 'kapanis') return null;
       return d.paletOnar({ zemin: P.vurgu, vurgu: tersHex(P.vurgu) });
     },
-    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
-    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'flash', flip: 'flip', flood: 'flood', iris: 'zipla', whip: 'whip', push: 'zoom' }) }),
+    /* F10 U3 yapi: sahne sayısı, tür ağırlığı, açılış/kapanış arketipi, doruk konumu, bpm aralığı, ritim (giriş bitiş oranı), ağırlıklı
+       giriş/çıkış/eğri/kamera stili (kompozitör tohumla seçer) ve U2 geçiş görünümü eşlemi
+       (hareketli sahnede sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: dondur({
+      sahne: { min: 7, max: 11 }, tur: { kinetic: 4, grid: 2, data: 1, diagram: 1, kapanis: 1 }, acilis: ['sert', 'soru'], kapanis: ['cta'],
+      doruk: [0.35, 0.55], bpm: [120, 136], ritim: [0.48, 0.66],
+      giris: { buyume: 3, donme: 2, dusme: 2, sagdan: 1 }, cikis: { buyuyerek: 2, kuculerek: 2, saga_kay: 1, dagilma: 1 },
+      egri: { elastik: 3, sekme: 3, geri: 2 }, kamera: { egim: 2, yaklas: 2, sars: 1 },
+      gecis: { flash: 'flash', flip: 'flip', flood: 'flood', iris: 'zipla', whip: 'whip', push: 'zoom' },
+    }),
     tercih: Object.freeze({ gecis: ['flip', 'whip', 'push', 'flash'], kamera: ['yaklas', 'sars'], efekt: ['parcacik', 'halka', 'sarkac'], mod: ['words', 'slam'] }),
   };
 });

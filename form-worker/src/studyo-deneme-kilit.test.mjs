@@ -85,10 +85,10 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f11", "aivideo.css": "f9", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f2", "aivideo-motor.js": "f4", "aivideo-hareket.js": "f1",
+    "aivideo.js": "f12", "aivideo.css": "f9", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f3", "aivideo-motor.js": "f5", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f1",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f3", "aivideo-disa.js": "f3",
-    "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
-    "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
+    "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f3", "aivideo-paket/editoryal.js": "f3", "aivideo-paket/brutal.js": "f3", "aivideo-paket/sinematik.js": "f3",
+    "aivideo-paket/minimal.js": "f3", "aivideo-paket/pop.js": "f3", "aivideo-paket/retro.js": "f3", "aivideo-paket/organik.js": "f3", "aivideo-paket/kinetik.js": "f3", "aivideo-paket/veri.js": "f3", "aivideo-paket/kurumsal.js": "f3",
   };
   const sayi = {};
   for (const p of htmller()) {
@@ -117,7 +117,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "aivideo-paket/minimal.js", "aivideo-paket/pop.js", "aivideo-paket/retro.js", "aivideo-paket/organik.js",
     "aivideo-paket/kinetik.js", "aivideo-paket/veri.js", "aivideo-paket/kurumsal.js",
     /* F10 U2: hareket kütüphanesi motordan önce */
-    "aivideo-hareket.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-hareket.js",
+    /* F10 U3: kompozitör motordan sonra, aivideo.js'ten önce */
+    "aivideo-kompozitor.js"]) assert.equal(sayi[m], 2, m);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);
   assert.equal(sayi["odeme.css"], 2);

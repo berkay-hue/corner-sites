@@ -124,7 +124,7 @@ function stilCiz(ctx, tarz, film = FILM[tarz]) {
 
 import { createHash } from "node:crypto";
 const ozet = s => createHash("sha256").update(s).digest("hex").slice(0, 16);
-/* film kopyası; her sahneye hareket (nesne ya da s → nesne). Sema hareketi U3'e kadar sildiği için doğrudan film JSON'una yazılır. */
+/* film kopyası; her sahneye hareket (nesne ya da s → nesne). Geçersiz değerler de ölçülsün diye temizleyiciden geçirmeden film JSON'una yazılır. */
 const hareketli = (film, h) => {
   const f = structuredClone(film);
   f.sahneler.forEach((s, i) => { const v = typeof h === "function" ? h(s, i) : h; if (v !== undefined) s.hareket = v; });
@@ -385,4 +385,28 @@ test("geçiş görünümleri: her GECIS_GORUNUM adı aynı anda ayrı çizer (zo
   assert.equal(new Set(out.values()).size, M.GECIS_GORUNUM.length, [...out.keys()].join(","));
   /* bilinmeyen ad: paketin kendi geçiş stiline (gecisStili) düşer = minimal.gecis */
   assert.equal(bilinmeyen, out.get(PK.minimal.gecis));
+});
+
+/* F10 U3: tohum alanı. Tohumsuz (eski) film = tohumu ozet(başlık) olan film; kompozitör çıktısı belirlenimci çizer. */
+const fnv = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+test("tohum: alan yokken çizim = tohum ozet(başlık); geçersiz tohum yok sayılır; başka tohum farklı çizer", () => {
+  for (const ad of ["neon", "retro", "organik", "veri"]) {
+    const taban = ozetStil(ad);
+    assert.equal(taban, TABAN_OZET[ad]);
+    assert.equal(ozetStil(ad, f => ({ ...f, tohum: fnv(f.baslik || "smc") })), taban, ad + " ozet(başlık)");
+    for (const t of [-1, 1.5, 2 ** 32, "7", null]) assert.equal(ozetStil(ad, f => ({ ...f, tohum: t })), taban, ad + " geçersiz " + t);
+  }
+  /* parçacık/doku kullanan stillerde başka tohum başka kare */
+  assert.notEqual(ozetStil("neon", f => ({ ...f, tohum: 12345 })), TABAN_OZET.neon);
+});
+
+test("kompozitör çıktısı: aynı tohum aynı çizim, farklı tohum farklı çizim; tabandan farklı", () => {
+  const C = req(KOK + "aivideo-kompozitor.js");
+  for (const ad of ["minimal", "brutal", "kurumsal"]) {
+    const uret = t => f => C.uret(f, { tohum: t }).film;
+    const a = ozetStil(ad, uret(1)), b = ozetStil(ad, uret(1)), c = ozetStil(ad, uret(2));
+    assert.equal(a, b, ad);
+    assert.notEqual(a, c, ad);
+    assert.notEqual(a, TABAN_OZET[ad], ad);
+  }
 });

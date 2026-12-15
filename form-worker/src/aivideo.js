@@ -51,6 +51,18 @@ export const AV = Object.freeze({
 });
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/, SABLON_RE = /^[a-z0-9-]{1,32}$/, HEX_RE = /^#[0-9a-f]{6}$/;
+// F10 U3: kompozitör alanları (isteğe bağlı; istemci aivideo-sema.js ile birebir). FILM_SEMA'ya girmez (model üretmez).
+export const H_GIRIS = ["solma", "yukselme", "dusme", "soldan", "sagdan", "buyume", "kuculme", "maske_silme", "harf_harf", "donme", "bulanik_netles"];
+export const H_CIKIS = ["solma", "yukari_cik", "asagi_cik", "sola_kay", "saga_kay", "buyuyerek", "kuculerek", "maske_kapan", "dagilma", "bulaniklas"];
+export const H_EGRI = ["dogrusal", "expoOut", "icDis", "geri", "elastik", "sekme", "basamak"];
+export const H_KAMERA = ["yaklas", "uzaklas", "yatay_kay", "dikey_kay", "nefes", "egim", "sars"];
+export const YONETIM = Object.freeze({ tempo: ["sakin", "orta", "hizli"], ton: ["ciddi", "samimi", "enerjik", "ilham"], vurgu: ["rakam", "urun", "fiyat", "musteri", "cta"],
+  acilis: ["oto", "soru", "rakam", "sert"], kapanis: ["oto", "cta", "hap", "sessiz"] });
+// tarzın kendi bpm aralığı (paket yapi.bpm ile aynı). Sema sınırı = [min(88, alt), max(140, üst)]; güvenli genel sınır 80–150.
+export const TARZ_BPM = Object.freeze({ kinetik: [116, 140], veri: [96, 120], kurumsal: [86, 108], neon: [124, 148], editoryal: [84, 104], brutal: [120, 150],
+  minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
+export const BPM_SINIR = Object.freeze([80, 150]);
+export const IMZA_RE = /^[kdrgc]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)$/;
 
 // ---- çıktı şeması (claude-api tool-use-concepts.md Structured Outputs: her nesnede additionalProperties:false; min/max/uzunluk
 // kısıtları desteklenmez → sınırlar temizleyicide; oneOf/anyOf kullanılmaz) ----
@@ -100,6 +112,35 @@ const sec = (v, list, d = null) => {
   return list.includes(s) ? s : d;
 };
 const kelime = s => (String(s).match(/\S+/g) || []).length;
+// bpmSinir(tarz) → [alt, üst]: bilinmeyen tarzda bugünkü 88–140
+export const bpmSinir = t => {
+  const r = TARZ.includes(t) ? TARZ_BPM[t] : null;
+  return r ? [Math.min(88, r[0]), Math.max(140, r[1])] : [88, 140];
+};
+// hareket adları büyük/küçük harf duyarlı (expoOut, icDis)
+const ad = (v, list) => (typeof v === "string" && list.includes(v) ? v : null);
+export function hareketTemizle(h) {
+  if (!h || typeof h !== "object" || Array.isArray(h)) return null;
+  const o = {}, g = ad(h.giris, H_GIRIS), c = ad(h.cikis, H_CIKIS), e = ad(h.egri, H_EGRI), k = ad(h.kamera_stil, H_KAMERA);
+  if (g) o.giris = g;
+  if (c) o.cikis = c;
+  if (e) o.egri = e;
+  if (k) o.kamera_stil = k;
+  if (typeof h.ritim === "number" && Number.isFinite(h.ritim)) o.ritim = Math.round(clamp(h.ritim, 0.45, 0.85) * 100) / 100;
+  return Object.keys(o).length ? o : null;
+}
+export function yonetimTemizle(y) {
+  if (!y || typeof y !== "object" || Array.isArray(y)) return null;
+  const o = {};
+  for (const k of ["tempo", "ton"]) { const v = sec(y[k], YONETIM[k]); if (v) o[k] = v; }
+  const vg = [];
+  for (const x of Array.isArray(y.vurgu) ? y.vurgu.slice(0, 16) : []) { const v = sec(x, YONETIM.vurgu); if (v && !vg.includes(v)) vg.push(v); }
+  if (vg.length) o.vurgu = vg;
+  if (Number.isInteger(y.sahne_sayisi) && y.sahne_sayisi >= 4 && y.sahne_sayisi <= 14) o.sahne_sayisi = y.sahne_sayisi;
+  for (const k of ["acilis", "kapanis"]) { const v = sec(y[k], YONETIM[k]); if (v) o[k] = v; }
+  return Object.keys(o).length ? o : null;
+}
+const tohumAl = v => (Number.isInteger(v) && v >= 0 && v <= 0xffffffff ? v : null);
 
 // Oto tarz yedeği: model geçerli tarz döndürmezse temizlenmiş filmin metninden deterministik paket (hep kinetik'e düşmez).
 // FNV-1a 32; istemci aivideo-sema.js otoTarz ile birebir. kacin'dakiler (son kullanılanlar) mümkünse atlanır.
@@ -219,6 +260,8 @@ export function sahneTemizle(x, opt = {}) {
   if (s.tur !== tur0 && !s.satirlar.length) return null;
   const not = metin(x.not, 200);
   if (not) s.not = not;
+  const h = hareketTemizle(x.hareket);
+  if (h) s.hareket = h;
   return s;
 }
 
@@ -229,13 +272,13 @@ export const enAzVurus = (s, bpm) => clamp(Math.ceil(Math.max(1.5, 0.5 + 0.3 * s
 const topla = a => a.reduce((x, y) => x + y, 0);
 
 // Süre: önce enaz vuruşlar; hedefin ±%10'unda değilse bpm, sonra vuruş ölçeklemesi. { bpm, vurus[] }
-function zamanla(sahneler, bpm0, T, uyarilar) {
+function zamanla(sahneler, bpm0, T, uyarilar, sinir) {
   const ham = sahneler.map(s => s.vurus);
   const uygula = bpm => sahneler.map((s, i) => Math.max(ham[i], enAzVurus(s, bpm)));
   const icinde = (v, bpm) => !T || Math.abs(topla(v) * 60 / bpm - T) <= 0.1 * T + 1e-9;
   let bpm = bpm0, v = uygula(bpm);
   if (!icinde(v, bpm)) {
-    const b2 = clamp(Math.round(topla(v) * 60 / T), 88, 140);
+    const b2 = clamp(Math.round(topla(v) * 60 / T), sinir[0], sinir[1]);
     const v2 = uygula(b2);
     bpm = b2; v = v2;
     if (!icinde(v, bpm)) {
@@ -308,8 +351,12 @@ export function aivideoTemizle(raw, hedef = {}) {
   if (!sahneler.length) return { ok: false, neden: "sahne_yok" };
   akis(sahneler);
   const T = SURE.includes(hedef.sure) ? hedef.sure : null;
+  // başlık ve tarz zamanlamadan önce (satırlara bağlı; zamanlama satır değiştirmez): bpm sınırı tarza göre
+  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
+  // tarz aralığı yalnız kompozitörlü (tohumlu) filmde; tohumsuz (LLM ham çıktısı, şablon, eski proje) bugünkü 88–140
+  const tarz = filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum), sinir = th !== null ? bpmSinir(tarz) : [88, 140];
   const b0 = Math.round(Number(raw.bpm));
-  const { bpm, v } = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, 88, 140), T, uyarilar);
+  const { bpm, v } = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, sinir[0], sinir[1]), T, uyarilar, sinir);
   sahneler.forEach((s, i) => { s.vurus = v[i]; });
   doruk(sahneler, uyarilar);
 
@@ -326,14 +373,18 @@ export function aivideoTemizle(raw, hedef = {}) {
     if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
     if (etiketler.length >= 8) break;
   }
-  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   const film = {
     v: 1, baslik, dil, bpm,
-    palet, tarz: filmTarz(hedef, raw, baslik, sahneler),
+    palet, tarz,
     muzik: { ruh: sec(raw.muzik && typeof raw.muzik === "object" ? raw.muzik.ruh : null, RUH, "kurumsal") },
     ...(renk.length && { renkler: renk }),
     sahneler, aciklama: metin(raw.aciklama, 300), etiketler,
   };
+  // F10 U3 kompozitör alanları: yalnız geçerliyse (eski projelerde yok; anahtar sırası değişmez)
+  const yn = yonetimTemizle(raw.yonetim);
+  if (th !== null) film.tohum = th;
+  if (yn) film.yonetim = yn;
+  if (typeof raw.imza === "string" && IMZA_RE.test(raw.imza)) film.imza = raw.imza;
   uyarilar.push(...temsili(sahneler));
   return { ok: true, film, uyarilar };
 }
@@ -412,7 +463,7 @@ function revizeGirdi(b) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return { field: "film_ozet" };
   const baslik = girdi(o.baslik, 0, 60);
   const oz = {
-    baslik, bpm: Number.isInteger(o.bpm) && o.bpm >= 88 && o.bpm <= 140 ? o.bpm : null, sure: SURE.includes(o.sure) ? o.sure : null,
+    baslik, bpm: Number.isInteger(o.bpm) && o.bpm >= BPM_SINIR[0] && o.bpm <= BPM_SINIR[1] ? o.bpm : null, sure: SURE.includes(o.sure) ? o.sure : null,
     dil: DIL.includes(o.dil) ? o.dil : null, palet: PALET.includes(o.palet) ? o.palet : null, tarz: TARZ.includes(o.tarz) ? o.tarz : null,
     sahne_sayisi: Number.isInteger(o.sahne_sayisi) && o.sahne_sayisi >= 1 && o.sahne_sayisi <= AV.SAHNE ? o.sahne_sayisi : null,
   };
@@ -423,6 +474,7 @@ function revizeGirdi(b) {
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || x.i < 0 || x.i >= oz.sahne_sayisi || gonderilen.has(x.i)) return { field: "sahneler" };
     const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
     if (!s) return { field: "sahneler" };
+    delete s.hareket; // kompozitör alanı modele gitmez (istemci düzeltilen sahnede eski hareketi korur)
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
   }
   return { v: { talimat, film_ozet: oz, sahneler }, gonderilen };
