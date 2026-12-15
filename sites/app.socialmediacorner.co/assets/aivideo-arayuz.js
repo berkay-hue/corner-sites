@@ -104,8 +104,12 @@
      F9D3 hareket paketi kartları: segment ile aynı radio grubu ve .value/change sözleşmesi. Her kartta aria-hidden küçük
      16:9 tuval; kart görünür olunca (IntersectionObserver) motor tek duran kare çizer. Yalnız üstüne gelinen ya da odaklanan
      kart kısa döngüde oynar (aynı anda en çok bir; saniyede ≤30 çizim). AZ'de rAF hiç istenmez. 'oto' kartı oynarken
-     paketler sırayla döner. fs.yenile(): çizilmiş kartları yeniden çizer (palet değişince); fs.kapat(): gözlemci + döngü. */
+     paketler sırayla döner. fs.yenile(): çizilmiş kartları yeniden çizer (palet değişince); fs.kapat(): gözlemci + döngü.
+     F9 düzeltme: dokunmatikte (hover:none, AZ değil) üstüne gelme olmadığından seçili kart görünürken kendiliğinden oynar;
+     tarzKapat() açık tüm seçicileri kapatır (goster ekranı değiştirirken çağırır; ayrılmış seçici gözlemcide de kapanır). */
   const TARZ_DONGU = 6, OTO_ADIM = 1.6;
+  let acikTarzlar = [];
+  function tarzKapat() { const l = acikTarzlar; acikTarzlar = []; l.forEach(f => { try { f.kapat(); } catch (_) { /* yut */ } }); }
   function tarzSec(o) {
     const EN = !!o.EN, M = o.M, S = o.S, A = ALT.tarz;
     const raf = o.raf || (kok.requestAnimationFrame ? f => kok.requestAnimationFrame(f) : null);
@@ -146,6 +150,7 @@
       return r;
     }
     function cizK(k, tarz, t) {
+      if (kapali) return; /* kapandıktan sonra (yenile/fontlar) önbelleği yeniden doldurma */
       const f = filmAl(tarz);
       if (!f || !M || !M.ciz) return;
       try { M.ciz(k.cv.getContext('2d'), f.film, t == null ? f.ilk * 0.75 : t, { fps: 30, w: k.cv.width, h: k.cv.height }); } catch (_) { /* önizleme hatası seçiciyi bozmasın */ }
@@ -181,26 +186,41 @@
       bas = kok.performance ? kok.performance.now() : 0;
       id = raf(adim);
     }
+    /* dokunmatik: hover yok → seçili kart görünürken oynar, odaktan çıkınca da durmaz */
+    let dokun = false;
+    try { dokun = !o.AZ && !!raf && typeof kok.matchMedia === 'function' && kok.matchMedia('(hover: none)').matches; } catch (_) { dokun = false; }
+    const secili = () => kartlar.find(k => k.deger === fs.value) || null;
     kartlar.forEach(k => {
-      const git = () => basla(k), birak = () => { if (aktif === k) dur(); };
+      const git = () => basla(k), birak = () => { if (aktif === k && !(dokun && secili() === k)) dur(); };
       k.c.addEventListener('mouseenter', git); k.c.addEventListener('mouseleave', birak);
       k.c.addEventListener('focusin', git); k.c.addEventListener('focusout', birak);
     });
+    if (dokun) fs.addEventListener('change', () => { const k = secili(); if (k && k.gorunur !== false) basla(k); });
     /* tembel ilk çizim: görünür olunca duran kare; görünmez olunca oynayan kart durur */
     const IOc = o.IO || kok.IntersectionObserver;
     if (IOc) {
-      io = new IOc(gl => gl.forEach(g => {
-        const k = kartlar.find(x => x.c === g.target);
-        if (!k) return;
-        if (g.isIntersecting) { if (!k.cizildi) duran(k); } else if (aktif === k) dur();
-      }), { rootMargin: '120px' });
+      io = new IOc(gl => {
+        /* seçici DOM'dan ayrıldıysa (ekran değişti, kart oynamıyordu) gözlemci + önbellek bırakılır */
+        if (fs.isConnected === false) { kapat(); return; }
+        gl.forEach(g => {
+          const k = kartlar.find(x => x.c === g.target);
+          if (!k) return;
+          k.gorunur = !!g.isIntersecting;
+          if (g.isIntersecting) { if (!k.cizildi) duran(k); if (dokun && secili() === k) basla(k); } else if (aktif === k) dur();
+        });
+      }, { rootMargin: '120px' });
       kartlar.forEach(k => io.observe(k.c));
     } else kartlar.forEach(duran);
     if (M && M.fontlarHazir) M.fontlarHazir().then(() => { kartlar.forEach(k => { if (k.cizildi && k !== aktif) duran(k); }); }, () => {});
-    function kapat() { kapali = true; if (id) caf(id); id = 0; aktif = null; if (io) io.disconnect(); io = null; }
+    function kapat() {
+      kapali = true; if (id) caf(id); id = 0; aktif = null; if (io) io.disconnect(); io = null;
+      acikTarzlar = acikTarzlar.filter(x => x !== fs);
+      for (const a in filmler) delete filmler[a];
+    }
     fs.yenile = function () { kartlar.forEach(k => { if (k.cizildi && k !== aktif) duran(k); }); };
     fs.kapat = kapat;
     fs.oynayan = () => (aktif && id ? aktif.deger : '');
+    acikTarzlar.push(fs);
     return fs;
   }
 
@@ -480,5 +500,5 @@
     return iz;
   }
 
-  return { ALT, segment, tarzSec, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara };
 });

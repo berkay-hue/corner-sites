@@ -158,10 +158,14 @@
     yumusat,
     girisSure: 0.6,
     gecikme: 1.2,
-    kose: 1.6,
+    kose: 2.4,
     tipo: Object.freeze({ agirlik: 600, ilkAgirlik: 500, buyuk: false, hiza: 'sol', iz: 0, aile: null, olcek: 0.95 }),
     arka, ust, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'kutu', isaret: 'nokta', kose: 2.4 }),
+    grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 2.4 }),
+    adim: 'nokta',
+    gecis: 'leke',
     tercih: Object.freeze({ gecis: ['flood', 'push', 'iris'], kamera: ['kay', 'yaklas'], efekt: ['sarkac', 'halka', 'yok'], mod: ['rise', 'words'] }),
   };
 });

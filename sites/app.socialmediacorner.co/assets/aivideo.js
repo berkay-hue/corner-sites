@@ -195,7 +195,7 @@ var PY=(function(){
   };
 })();
 function goster(fn,sessiz){
-  kayitBosalt();oynatDur();AR.ornekKapat();if(P&&P.kapat){P.kapat();P.kapat=null}
+  kayitBosalt();oynatDur();AR.ornekKapat();if(AR.tarzKapat)AR.tarzKapat();if(P&&P.kapat){P.kapat();P.kapat=null}
   if(PY)PY.bos();alan.textContent='';fn(alan);
   var h=alan.querySelector('h2');if(h&&!sessiz)try{h.focus({preventScroll:false})}catch(_){}
 }
@@ -307,7 +307,11 @@ function logoAlani(kap){
   var k=alanK(T('Logo (isteğe bağlı)','Logo (optional)'),i,T('PNG ya da JPG, en çok 1 MB. Yalnız bu cihazda saklanır; sunucuya gönderilmez.','PNG or JPG, up to 1 MB. Stored on this device only; never sent to the server.'));
   var durum=el('p','ipucu av-logo-durum');durum.setAttribute('aria-live','polite');k.appendChild(durum);var o={blob:null,bmp:null,k:k,i:i,durum:durum,sil:null,ayar:logoAyarAl(null)},ay=el('div','av-logo-ayar'),by=girdi('range'),byD=el('span','av-logo-deger');ay.hidden=true;
   var sil=dugme(T('Logoyu kaldır','Remove logo'),'btn-cizgi btn-kucuk',function(){o.blob=null;o.bmp=null;i.value='';o.goster();if(o.degisti)o.degisti()});sil.hidden=true;k.appendChild(sil);o.sil=sil;by.min='8';by.max='40';by.step='1';by.className='av-kaydirac';byD.setAttribute('aria-hidden','true');var byK=alanK(T('Logo boyutu','Logo size'),by,T('Güvenli alan genişliğinin yüzdesi; varsayılan %20.','Percent of the safe area width; default 20%.'));byK.firstChild.appendChild(d.createTextNode(' '));byK.firstChild.appendChild(byD);ay.appendChild(byK);var kn=AR.segment({EN:EN,baslik:T('Logo konumu','Logo position'),sinif:'av-logo-konum',deger:o.ayar.konum,liste:['sol-ust','sag-ust','sol-alt','sag-alt'].map(function(x){return [x,LOGO_KONUM_AD[x][EN?1:0]]})});ay.appendChild(kn);
-  function deger(){var y=EN?o.ayar.boyut+'%':'%'+o.ayar.boyut;byD.textContent=y;by.setAttribute('aria-valuetext',y)}o.goster=function(){var a=LOGO_KONUM_AD[o.ayar.konum]||LOGO_KONUM_AD['sol-alt'];durum.textContent=o.blob?T('Logo hazır: önizlemede '+a[2]+' görünür.','Logo ready: it appears '+a[3]+' in the preview.'):'';sil.hidden=!o.blob;ay.hidden=!o.blob};
+  function deger(){var y=EN?o.ayar.boyut+'%':'%'+o.ayar.boyut;byD.textContent=y;by.setAttribute('aria-valuetext',y)}o.goster=function(){var a=LOGO_KONUM_AD[o.ayar.konum]||LOGO_KONUM_AD['sol-alt'];
+    /* F9: logo çizimi SmcAvDisa.logoCiz'e bağlı; bileşen yüklenmediyse ayarlar açık görünmesin, kullanıcı nedenini bilsin */
+    var hazir=!!(w.SmcAvDisa&&w.SmcAvDisa.logoCiz);i.disabled=!hazir;
+    if(!hazir){durum.textContent=T('Logo bileşeni yüklenemedi; logo önizlemede ve videoda görünmez. Sayfayı yenileyip tekrar dene.','The logo component did not load; the logo will not appear in the preview or the video. Reload the page and try again.');sil.hidden=!o.blob;ay.hidden=true;return}
+    durum.textContent=o.blob?T('Logo hazır: önizlemede '+a[2]+' görünür.','Logo ready: it appears '+a[3]+' in the preview.'):'';sil.hidden=!o.blob;ay.hidden=!o.blob};
   o.ayarKur=function(x){o.ayar=logoAyarAl(x);by.value=String(o.ayar.boyut);kn.value=o.ayar.konum;deger();o.goster()};o.ayarKur(null);by.addEventListener('input',function(){o.ayar=logoAyarAl({boyut:Number(by.value),konum:o.ayar.konum});deger();if(o.ayarDegisti)o.ayarDegisti()});kn.addEventListener('change',function(){o.ayar=logoAyarAl({boyut:o.ayar.boyut,konum:kn.value});o.goster();if(o.ayarDegisti)o.ayarDegisti()});
   i.addEventListener('change',function(){var f=i.files&&i.files[0];alanHata(i,'');if(!f)return;
     logoDogrula(f).then(function(bmp){o.blob=f;o.bmp=bmp;o.goster();duyur(T('Logo eklendi.','Logo added.'));if(o.degisti)o.degisti()},
@@ -738,7 +742,7 @@ function duzenleyici(o,sessiz){
     else if(k==='Home'){e.preventDefault();oynatDur();kareye(0)}else if(k==='End'){e.preventDefault();oynatDur();kareye(toplam-1)}});
   kutu.addEventListener('click',function(e){if(e.target===cv){kutu.focus();dokun()}});
   function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}d.addEventListener('visibilitychange',gizlen);
-  P.kapat=function(){d.removeEventListener('visibilitychange',gizlen);clearTimeout(zKalite);clearTimeout(zKayit);clearTimeout(zSes);onS.kapat();if(sv)sv.kapat();dp.kapat();oy=null};
+  P.kapat=function(){d.removeEventListener('visibilitychange',gizlen);clearTimeout(zKalite);clearTimeout(zKayit);clearTimeout(zSes);onS.kapat();if(sv)sv.kapat();dp.kapat();if(fTarz&&fTarz.kapat)fTarz.kapat();oy=null};
 
   function sahneMetni(s){var p=(s.satirlar||[]).slice();
     if(s.grafik)p.push(s.grafik.noktalar.map(function(x){return x.e+': '+sayiYaz(x.d)+(s.grafik.birim?' '+s.grafik.birim:'')}).join(', ')+(s.grafik.kaynakli?'':T(' (temsili)',' (representative)')));

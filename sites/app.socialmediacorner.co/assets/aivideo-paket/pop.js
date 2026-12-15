@@ -24,6 +24,7 @@
   const CAPA = [[0.05, 0.17], [0.95, 0.15], [0.04, 0.86], [0.95, 0.9], [0.5, 0.97], [0.03, 0.55], [0.97, 0.5], [0.8, 0.98], [0.2, 0.97]];
   const ACI = 6 * Math.PI / 180;
   /* ters(hex) → 180° tümleyen ton */
+  const tersHex = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), t = Math.max(...c) + Math.min(...c); return '#' + c.map(x => (t - x).toString(16).padStart(2, '0')).join(''); };
   const ters = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), t = Math.max(...c) + Math.min(...c); return 'rgb(' + c.map(x => t - x) + ')'; };
 
   function sekil(ctx, d, tur, r) {
@@ -173,10 +174,19 @@
     ad: 'pop', surum: 1,
     yumusat,
     girisSure: 0.5,
-    kose: 1.4,
+    kose: 1.6,
     tipo: Object.freeze({ agirlik: 800, ilkAgirlik: 700, buyuk: 'slam', hiza: 'orta', iz: 0.01, aile: null, olcek: 1 }),
     arka, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'kutu', isaret: 'nokta', kose: 1.6, golge: 1 }),
+    grafik: Object.freeze({ dolgu: 'duz', etiket: 'ic', eksen: 'cizgi', kose: 1.6 }),
+    adim: 'nokta',
+    gecis: 'zipla',
+    /* renkli sahne ritmi: tek numaralı sahneler vurgu zeminde, tümleyen ton vurgu (paletOnar karşıtlığı garanti eder) */
+    palet(P, d) {
+      if (d.i % 2 !== 1 || d.s.tur === 'kapanis') return null;
+      return d.paletOnar({ zemin: P.vurgu, vurgu: tersHex(P.vurgu) });
+    },
     tercih: Object.freeze({ gecis: ['flip', 'whip', 'push', 'flash'], kamera: ['yaklas', 'sars'], efekt: ['parcacik', 'halka', 'sarkac'], mod: ['words', 'slam'] }),
   };
 });

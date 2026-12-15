@@ -504,6 +504,8 @@
     en: { madde: 'Three reasons', once: 'Before', sonra: 'After', simdi: 'Now', tarih: 'Date', sonuc: 'Result', kac: 'How many steps?' },
   };
 
+  /* F9B'de başlangıçtaki şablon kartı kalktı ama bu liste ve sablonUret ÖLÜ KOD DEĞİL: tarz kartı önizlemeleri
+     (aivideo-arayuz tarzSec/ornek), AI kapalıyken 'ornek' akışı ve testler bunları kullanır. Silme. */
   const SABLONLAR = [
     {
       id: 'kanca-3-madde', ad: { tr: 'Kanca + 3 madde', en: 'Hook + 3 points' },

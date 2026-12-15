@@ -286,11 +286,13 @@
      Önizleme (aivideo.js), kapak ve dışa aktarma AYNI logoKutu/logoCiz'i kullanır (WYSIWYG).
      ayar {boyut: güvenli alan genişliğinin %'si 8–40 (varsayılan 20), konum: sol-alt|sag-alt|sol-ust|sag-ust (varsayılan sol-alt)}.
      Yükseklik tavanı boyutla büyür: %20 → güvenli alan yüksekliğinin %8'i (F9 öncesi görünüm), %40 → %25.
-     Sağ üstte motorun "Temsili veri" rozeti durur: filmde rozetli sahne varsa logo rozetin altına iner (film boyunca sabit, zıplamaz).
+     Üst köşedeki logo motorun üst öğelerinin altına iner: SmcAvMotor.ustBosluk(film, sag) → paketin üst süsü (paket.ustYuk),
+     sağ üstte "Temsili veri" rozeti, uc_adim çubukları. Pay film boyunca sabittir (logo zıplamaz).
      Alttaki logo altyazı bandına uzanırsa yakılan altyazı logonun üstüne kalkar (kareCiz). */
   const LOGO_KONUM = Object.freeze(['sol-alt', 'sag-alt', 'sol-ust', 'sag-ust']);
   const LOGO_BOYUT = Object.freeze({ min: 8, max: 40, varsayilan: 20 });
-  const ROZET_YUK = 2.6 * 1.9;    // aivideo-motor.js rozet(): yükseklik = px·1,9, px = u·2,6 (u = kısa kenar / 100)
+  /* Rozet yüksekliği motordan okunur (SmcAvMotor.ROZET_YUK); motor yoksa aynı değer: px·1,9, px = u·2,6 (u = kısa kenar / 100) */
+  const rozetYuk = () => { const M = kok.SmcAvMotor; return M && typeof M.ROZET_YUK === 'number' ? M.ROZET_YUK : 2.6 * 1.9; };
   const ALTYAZI_PAY = 0.1;        // altyazı kutusunun alt kenarı: güvenli alan altının G.h·%10 üstü
 
   /* logoAyar(x) → {boyut, konum} — güvenilmez (IndexedDB) değer; eksik/bozuk alan varsayılana düşer (F9 öncesi kayıtlar ayarsız) */
@@ -304,8 +306,9 @@
   /* rozetVar(film) → filmde "Temsili veri" rozetli (kaynaksız grafikli) sahne var mı */
   const rozetVar = film => !!(film && Array.isArray(film.sahneler) && film.sahneler.some(s => s && s.grafik && !s.grafik.kaynakli));
 
-  /* logoKutu({w, h, G?}, bmpW, bmpH, ayar, {rozet}?) → {x, y, w, h, konum} | null — saf; kutu her zaman güvenli alanın içinde.
-     G verilmezse SmcAvMotor.guvenliAlan(w, h). */
+  /* logoKutu({w, h, G?}, bmpW, bmpH, ayar, {rozet, ustYuk}?) → {x, y, w, h, konum} | null — saf; kutu her zaman güvenli alanın içinde.
+     G verilmezse SmcAvMotor.guvenliAlan(w, h). ustYuk (u biriminde) verilirse iki üst konumda da logo o kadar aşağı iner;
+     verilmezse eski kural: yalnız sağ üstte, rozet varsa rozetin altına. */
   function logoKutu(ol, bw, bh, ayar, sec) {
     bw = Number(bw); bh = Number(bh);
     if (!ol || !(bw > 0) || !(bh > 0) || !isFinite(bw) || !isFinite(bh)) return null;
@@ -319,7 +322,8 @@
     if (lw > G.w) { lw = G.w; lh = lw / oran; }
     const sag = A.konum.indexOf('sag') === 0, ust = A.konum.slice(-3) === 'ust';
     let y = ust ? G.y : G.y + G.h - lh;
-    if (ust && sag && sec && sec.rozet) y = G.y + u * (ROZET_YUK + 1);
+    if (ust && sec && typeof sec.ustYuk === 'number' && isFinite(sec.ustYuk)) y = G.y + u * Math.max(0, sec.ustYuk);
+    else if (ust && sag && sec && sec.rozet) y = G.y + u * (rozetYuk() + 1);
     if (y + lh > G.y + G.h) y = G.y + G.h - lh;
     return { x: sag ? G.x + G.w - lw : G.x, y, w: lw, h: lh, konum: A.konum };
   }
@@ -331,7 +335,9 @@
   /* logoCiz(ctx, bmp, w, h, film, ayar) → kutu | null — önizleme ve kareCiz ortak çizim */
   function logoCiz(ctx, L, w, h, film, ayar) {
     if (!L || !L.width || !L.height) return null;
-    const k = logoKutu({ w, h }, L.width, L.height, ayar, { rozet: rozetVar(film) });
+    const M = kok.SmcAvMotor, sag = logoAyar(ayar).konum.indexOf('sag') === 0;
+    const ustYuk = M && typeof M.ustBosluk === 'function' ? M.ustBosluk(film, sag) : undefined;
+    const k = logoKutu({ w, h }, L.width, L.height, ayar, { rozet: rozetVar(film), ustYuk });
     if (!k) return null;
     try { ctx.drawImage(L, k.x, k.y, k.w, k.h); } catch (_) { /* logo çizilemedi */ }
     return k;

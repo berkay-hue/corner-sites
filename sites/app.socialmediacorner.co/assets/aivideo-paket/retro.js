@@ -139,9 +139,9 @@
       }
       ctx.fillText(gorunen, x0, s.tabanY);
     }
-    /* imleç: yazarken her satırda yanar; bitince yalnız son satırda, yarım vuruş aralıkla yanıp söner */
+    /* imleç: yazarken her satırda yanar; bitince yalnız son görünür satırda (sarılmış satırda son parça), yarım vuruş aralıkla yanıp söner */
     const yaziyor = p > 0 && p < 1;
-    const yanar = yaziyor || (s.i === s.n - 1 && p >= 1 && (d.kapak || Math.floor(d.yt / Math.max(0.2, d.vurus / 2)) % 2 === 0));
+    const yanar = yaziyor || (s.v === s.N - 1 && p >= 1 && (d.kapak || Math.floor(d.yt / Math.max(0.2, d.vurus / 2)) % 2 === 0));
     if (yanar) {
       const cw = Math.min(px * 0.55, Math.max(1, kutu.x + kutu.w - (x0 + gg) - u * 0.5));
       ctx.fillStyle = P.vurgu;
@@ -156,9 +156,13 @@
     girisSure: 1,
     gecikme: 1.25,
     kose: 0.25,
-    tipo: Object.freeze({ agirlik: 700, ilkAgirlik: 600, buyuk: true, hiza: 'sol', iz: 0.02, aile: MONO, olcek: 0.85 }),
+    tipo: Object.freeze({ agirlik: 700, ilkAgirlik: 600, buyuk: true, hiza: 'sol', iz: 0.02, aile: MONO, olcek: 1 }),
     arka, ust, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'kontur', isaret: 'imlec', kose: 0.25, cizgi: 0.3 }),
+    grafik: Object.freeze({ dolgu: 'tarama', etiket: 'ust', eksen: 'izgara', kose: 0 }),
+    adim: 'kare',
+    gecis: 'vhs',
     tercih: Object.freeze({ gecis: ['cut', 'flip', 'whip'], kamera: ['sabit', 'sars'], efekt: ['sayac', 'uc_adim'], mod: ['words', 'chapter'] }),
   };
 });

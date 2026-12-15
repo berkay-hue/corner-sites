@@ -124,6 +124,9 @@
     tipo: Object.freeze({ agirlik: 800, ilkAgirlik: 700, buyuk: true, hiza: 'orta', iz: 0.04, aile: null, olcek: 1.05 }),
     arka, ust, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'kontur', isaret: 'nokta', kose: 1, cizgi: 0.3 }),
+    grafik: Object.freeze({ dolgu: 'kontur', etiket: 'ust', eksen: 'cizgi', kose: 1 }),
+    gecis: 'rgb',
     tercih: Object.freeze({ gecis: ['flash', 'whip', 'cut'], kamera: ['sars', 'yaklas'], efekt: ['spot', 'halka', 'parcacik'], mod: ['slam', 'words'] }),
   };
 });

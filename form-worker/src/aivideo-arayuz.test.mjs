@@ -597,3 +597,36 @@ test("aivideo.css F9D3: tarz kart ızgarası, tam satır, seçili kart işaret r
   assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label\{border-color:var\(--av-isaret\)/);
   assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label small\{color:HighlightText\}/);
 });
+
+/* F9 düzeltme: ayrılmış seçici gözlemcide kapanır; tarzKapat açık seçicileri kapatır; dokunmatikte seçili kart oynar */
+test("tarzSec F9: oynamayan kart varken DOM'dan çıkınca gözlemci kapanır; tarzKapat hepsini kapatır, sonra çizim yok", () => {
+  const r = tarzOrtam();
+  r.gor("veri"); assert.equal(r.cizler.length, 1);
+  r.fs.parentNode.children = []; r.fs.parentNode = null;
+  r.gor("neon"); assert.equal(r.io().kapali, true, "ayrılmış seçicide gözlemci bırakılır");
+  assert.equal(r.cizler.length, 1, "ayrıldıktan sonra çizim yok");
+  const a = tarzOrtam(), b = tarzOrtam();
+  a.gor("veri"); olay(a.kart("veri"), "mouseenter"); assert.equal(a.kuyruk.length, 1);
+  AR.tarzKapat();
+  assert.equal(a.io().kapali, true); assert.equal(b.io().kapali, true);
+  assert.equal(a.fs.oynayan(), ""); assert.ok(a.iptal.length >= 1, "döngü iptal");
+  const n = a.cizler.length; a.fs.yenile(); assert.equal(a.cizler.length, n, "kapandıktan sonra yenile çizmez");
+  AR.tarzKapat(); /* ikinci çağrı zararsız */
+});
+
+test("tarzSec F9: dokunmatikte (hover:none) seçili kart görünürken kendiliğinden oynar, seçim değişince yenisi; AZ'de oynamaz", () => {
+  const eski = globalThis.matchMedia;
+  globalThis.matchMedia = (q) => ({ matches: q === "(hover: none)" });
+  try {
+    const r = tarzOrtam();
+    r.gor("kinetik"); assert.equal(r.fs.oynayan(), "", "seçili olmayan kart oynamaz");
+    r.gor("veri"); assert.equal(r.kuyruk.length, 1); r.adim(performance.now() + 200); assert.equal(r.fs.oynayan(), "veri");
+    olay(r.kart("veri"), "focusout"); assert.equal(r.fs.oynayan(), "veri", "dokunmatikte odak kaybı seçili kartı durdurmaz");
+    fsSec(r.fs, "kinetik"); r.adim(performance.now() + 300); assert.equal(r.fs.oynayan(), "kinetik");
+    r.gor("kinetik", false); assert.equal(r.fs.oynayan(), "", "görünmez olunca durur");
+    const az = tarzOrtam({ AZ: true }); az.gor("veri"); assert.equal(az.kuyruk.length, 0);
+    r.fs.kapat(); az.fs.kapat();
+  } finally { if (eski) globalThis.matchMedia = eski; else delete globalThis.matchMedia; }
+  const m = tarzOrtam(); m.gor("veri"); assert.equal(m.kuyruk.length, 0, "fareli cihazda seçili kart da kendiliğinden oynamaz"); m.fs.kapat();
+});
+function fsSec(fs, d) { const r = fs.radyolar.find((x) => x.value === d); isaretle(r); fs.radyolar.forEach((x) => { if (x !== r) x.checked = false; }); }

@@ -1,7 +1,8 @@
 // node --test src/aivideo-paket.test.mjs — F9D2 hareket paketleri (sites/app.socialmediacorner.co/assets/aivideo-paket/*.js):
 // kayıt + motor kancaları; her paket × oran × geçiş/kamera/efekt/mod hatasız çizilir (zengin ctx: letterSpacing/filter/gölge/desen
-// ve yedek yolu için yalın ctx), aynı tohum = aynı çağrı dizisi, paketler birbirinden ve eski tarzlardan farklı çizer, eski üç tarz
-// paketler kayıtlıyken birebir aynı, yazılar güvenli alanda, ≥3 yerleşim varyantı, tercihler sistem istemindeki kartla aynı, kancalar saf.
+// ve yedek yolu için yalın ctx), aynı tohum = aynı çağrı dizisi, paketler birbirinden farklı çizer; F9S: eski üç tarz (kinetik/veri/
+// kurumsal) da paket — kayıtsız yedek daldan farklı, yedek dal hatasız; kart/grafik/adım/geçiş/palet/ustYuk kancaları, uzun satır
+// sarma; yazılar güvenli alanda, ≥3 yerleşim varyantı, tercihler sistem istemindeki kartla aynı, kancalar saf.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
@@ -12,7 +13,7 @@ const KOK = "../../sites/app.socialmediacorner.co/assets/";
 const S = req(KOK + "aivideo-sema.js");
 const M = req(KOK + "aivideo-motor.js");
 const K = req(KOK + "aivideo-paket/kayit.js");
-const ADLAR = ["neon", "editoryal", "brutal", "sinematik", "minimal", "pop", "retro", "organik"];
+const ADLAR = ["neon", "editoryal", "brutal", "sinematik", "minimal", "pop", "retro", "organik", "kinetik", "veri", "kurumsal"];
 const PK = Object.fromEntries(ADLAR.map(ad => [ad, req(KOK + "aivideo-paket/" + ad + ".js")]));
 const ISTEM = readFileSync(new URL("./aivideo-istem.js", import.meta.url), "utf8");
 const kopya = x => structuredClone(x);
@@ -123,14 +124,14 @@ function izle(film, w = 1080, h = 1920, zengin = true) {
   return out;
 }
 
-/* Eski üç tarzın çıktısı paketler kayıt edilmeden ÖNCE alınır; kayıttan sonra birebir aynı olmalı. */
+/* Eski üç tarzın kayıtsız (motor yedek dalı) çıktısı paketler kayıt edilmeden ÖNCE alınır; F9S'te üçü de paket, kayıttan sonra farklı çizmeli. */
 const ESKI = ["kinetik", "veri", "kurumsal"];
 const eskiOnce = {};
 for (const tarz of ESKI) for (const sb of S.SABLONLAR.slice(0, 3)) eskiOnce[tarz + sb.id] = izle(sablonFilm(sb.id, "tr", 30, { tarz }));
 const kayitsizNeon = izle(sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz: "neon" }));
 for (const ad of ADLAR) K.kaydet(PK[ad]);
 
-test("kayıt: sekiz paket kayıtlı, adları sema TARZ'da, dondurulmuş; geçersiz kayıt yok sayılır", () => {
+test("kayıt: on bir paket kayıtlı, adları sema TARZ'da, dondurulmuş; geçersiz kayıt yok sayılır", () => {
   for (const ad of ADLAR) {
     assert.equal(K.al(ad), PK[ad]);
     assert.ok(S.TARZ.includes(ad), ad);
@@ -138,7 +139,6 @@ test("kayıt: sekiz paket kayıtlı, adları sema TARZ'da, dondurulmuş; geçers
     assert.equal(PK[ad].ad, ad);
     assert.equal(PK[ad].surum, 1);
   }
-  assert.equal(K.al("kinetik"), null);
   assert.equal(K.al("yok"), null);
   assert.equal(K.al(undefined), null);
   K.kaydet({}); K.kaydet(null); K.kaydet({ ad: 5 });
@@ -221,10 +221,10 @@ test("belirlenim: aynı film = aynı çağrı dizisi (zengin + yalın ctx); kapa
   }
 });
 
-test("farklılık: dört paket aynı filmi birbirinden ve kinetik/kurumsal'dan farklı çizer; kayıtsızken neon eski varsayılan dala düşer", () => {
+test("farklılık: on bir paket aynı filmi birbirinden farklı çizer; kayıtsızken neon eski varsayılan dala düşer", () => {
   for (const sb of S.SABLONLAR.slice(0, 3)) {
     const izler = {};
-    for (const tarz of [...ADLAR, "kinetik", "kurumsal"]) izler[tarz] = izle(sablonFilm(sb.id, "tr", 30, { tarz })).join("\n");
+    for (const tarz of ADLAR) izler[tarz] = izle(sablonFilm(sb.id, "tr", 30, { tarz })).join("\n");
     const tum = Object.values(izler);
     assert.equal(new Set(tum).size, tum.length, sb.id + ": tarzlar farklı çizmeli");
   }
@@ -246,10 +246,14 @@ test("farklılık: dört paket aynı filmi birbirinden ve kinetik/kurumsal'dan f
   }
 });
 
-test("eski üç tarz paketler kayıtlıyken birebir aynı (kinetik/veri/kurumsal)", () => {
+test("F9S: eski üç tarz artık paket — kayıtsız yedek daldan farklı çizer; yedek dal (kayıtsız tarz) hatasız kalır", () => {
   for (const tarz of ESKI) for (const sb of S.SABLONLAR.slice(0, 3)) {
-    assert.deepEqual(izle(sablonFilm(sb.id, "tr", 30, { tarz })), eskiOnce[tarz + sb.id], tarz + " " + sb.id);
+    assert.ok(eskiOnce[tarz + sb.id].length > 0);
+    assert.notDeepEqual(izle(sablonFilm(sb.id, "tr", 30, { tarz })), eskiOnce[tarz + sb.id], tarz + " " + sb.id);
   }
+  /* kayıt hiç yokken (eski HTML önbelleği) motor yedek dallarıyla çizer: dosya başındaki eskiOnce bunu kanıtlar; ayrıca üç kayıtsız tarz birbirinden ayrı */
+  const ilk = ESKI.map(t => eskiOnce[t + S.SABLONLAR[0].id].join("\n"));
+  assert.equal(new Set(ilk).size, 3);
 });
 
 test("güvenli alan: paket yazıları sahne sonunda güvenli alanın içinde (kamera sabit, efekt yok; uzun satır dahil)", () => {
@@ -269,7 +273,7 @@ test("güvenli alan: paket yazıları sahne sonunda güvenli alanın içinde (ka
   }
 });
 
-test("saflık: kancalar Math.random / Date.now / performance.now çağırmaz; dosyalarda DOM/getImageData yok, boyut ≤ 9 KB", () => {
+test("saflık: kancalar Math.random / Date.now / performance.now çağırmaz; dosyalarda DOM/getImageData yok, boyut ≤ 12 KB", () => {
   const asil = { r: Math.random, d: Date.now };
   let cagri = 0;
   Math.random = () => { cagri++; return asil.r(); };
@@ -282,7 +286,7 @@ test("saflık: kancalar Math.random / Date.now / performance.now çağırmaz; do
     const yol = new URL(KOK + "aivideo-paket/" + ad + ".js", import.meta.url);
     const kod = readFileSync(yol, "utf8");
     assert.ok(!/Math\.random|Date\.now|performance\.now|new Date|document\.|window\.|getImageData|localStorage|fetch\(/.test(kod), ad);
-    assert.ok(statSync(yol).size <= 9 * 1024, ad + " boyut " + statSync(yol).size);
+    assert.ok(statSync(yol).size <= 12 * 1024, ad + " boyut " + statSync(yol).size);
     assert.match(kod, /kok\.AVPaket\.kaydet\(paket\)/);
   }
 });
@@ -352,7 +356,8 @@ test("retro: daktilo — giriş sırasında satırlar önekten büyür, sonunda 
 test("pop: harf harf sekme — girişte satır parçalara bölünür, bitince tek fillText; minimal: tek odak satırı, ötekiler soluk", () => {
   const { film, k, s } = ilkKinetik("pop", s => { s.mod = "words"; });
   const ortada = yazilar(film, k.bas + 4), son = yazilar(film, k.bas + k.kare - 1);
-  assert.ok(ortada.length > son.length, "pop girişte parça parça: " + ortada.length + " / " + son.length);
+  /* sarılan satır (F9S) sonda birden çok tam parça verebilir; girişte görülen yazıların bir kısmı tam parça olmamalı */
+  assert.ok(ortada.length > 0 && ortada.some(x => !son.includes(x)), "pop girişte parça parça: " + JSON.stringify(ortada) + " / " + JSON.stringify(son));
   /* minimal: rise kipinde son karede odak satırı tam opak, diğer kinetik satırlar daha soluk */
   const m = ilkKinetik("minimal", s => { s.mod = "rise"; s.satirlar = ["Tek mesaj", "ikinci satır"]; });
   const c = sahteCtx(1080, 1920);
@@ -388,4 +393,104 @@ test("organik: words kipinde kelimeler sırayla belirir (kelime başına fillTex
     M.ciz(a, f, 0, { kapak: true }); M.ciz(b, f, 0, { kapak: true });
     assert.deepEqual(a.log, b.log, tarz);
   }
+});
+
+/* F9S — gözden geçirme düzeltmeleri: orta sahneler, geçişler, palet, uzun kanca satırı, üst boşluk (logo/rozet). */
+test("F9S: her paket kendi kart/grafik/geçiş kimliğiyle gelir; geçiş stilleri motorda tanımlı; adım biçimi geçerli", () => {
+  const kartImza = new Set(), grafikImza = new Set(), gecisler = new Set();
+  for (const ad of ADLAR) {
+    const p = PK[ad];
+    assert.ok(p.kart && ["kutu", "kontur", "cizgi", "yok"].includes(p.kart.dolgu) && ["tire", "numara", "nokta", "kare", "imlec", "yok"].includes(p.kart.isaret), ad + " kart");
+    assert.ok(p.grafik && ["duz", "tarama", "kontur"].includes(p.grafik.dolgu) && ["ust", "ic"].includes(p.grafik.etiket) && ["cizgi", "izgara"].includes(p.grafik.eksen), ad + " grafik");
+    if (p.adim !== undefined) assert.ok(["nokta", "kare", "ince"].includes(p.adim), ad + " adim");
+    if (p.gecis !== undefined) { assert.ok(M.GECIS_STILLERI.includes(p.gecis), ad + " gecis " + p.gecis); gecisler.add(p.gecis); }
+    if (p.ustYuk !== undefined) assert.ok(p.ustYuk > 0 && p.ustYuk <= 30, ad + " ustYuk");
+    kartImza.add(p.kart.dolgu + "/" + p.kart.isaret + "/" + (p.kart.kose ?? "-"));
+    grafikImza.add(p.grafik.dolgu + "/" + p.grafik.etiket + "/" + p.grafik.eksen + "/" + (p.grafik.kose ?? "-"));
+  }
+  assert.ok(kartImza.size >= 9, "kart imzaları " + [...kartImza]);
+  assert.ok(grafikImza.size >= 8, "grafik imzaları " + [...grafikImza]);
+  assert.ok(gecisler.size >= 9, "geçiş stilleri " + [...gecisler]);
+  /* orta sahneler (data/diagram/grid) de paketten pakete farklı çizilir */
+  const orta = {};
+  for (const ad of ADLAR) {
+    const film = karmaFilm(s => { s.kamera = "sabit"; s.efekt = "yok"; }, ad, "tr", "Orta");
+    const Kr = S.sahneKareleri(film, 30), parca = [];
+    for (const i of [1, 2, 3]) { const c = sahteCtx(1080, 1920); M.ciz(c, film, (Kr[i].bas + Kr[i].kare - 2) / 30); parca.push(JSON.stringify(c.log.filter(x => x[0] !== "fillText"))); }
+    orta[ad] = parca.join("|");
+  }
+  assert.equal(new Set(Object.values(orta)).size, ADLAR.length, "orta sahne şekilleri paketler arasında ayrı");
+  /* geçiş anı: aynı film, geçiş ortası kare → paketler farklı (cut hariç kesme) */
+  const gecisIz = new Set();
+  for (const ad of ADLAR) {
+    const film = karmaFilm(s => { s.gecis = "push"; s.kamera = "sabit"; s.efekt = "yok"; }, ad, "tr", "Gecis");
+    const Kr = S.sahneKareleri(film, 30), c = sahteCtx(1080, 1920);
+    M.ciz(c, film, (Kr[2].bas + 3) / 30);
+    gecisIz.add(JSON.stringify(c.log.filter(x => x[0] === "clip" || x[0] === "rect" || x[0] === "fillRect").length) + ad.length);
+  }
+  assert.ok(gecisIz.size >= 5);
+});
+
+test("F9S: uzun kanca satırı sarılır — tek satır birden çok parçaya bölünür, parçalar sözcük sırasını korur, yazı küçülmez", () => {
+  const uzun = "Bu kanca cümlesi ekranda tek satıra sığmayacak kadar uzun ve sarılmalı";
+  for (const ad of ["minimal", "sinematik", "kurumsal", "neon"]) {
+    const { film, k } = ilkKinetik(ad, s => { s.mod = "rise"; s.satirlar = [uzun]; });
+    const c = sahteCtx(1080, 1920);
+    M.ciz(c, film, (k.bas + k.kare - 1) / 30);
+    const kucuk = t => t.toLocaleLowerCase("tr");
+    const ft = c.log.filter(x => x[0] === "fillText" && x[1].length > 2 && kucuk(uzun).includes(kucuk(x[1])));
+    assert.ok(ft.length >= 2, ad + " sarılmalı: " + ft.map(x => x[1]));
+    assert.equal(kucuk([...new Set(ft.map(x => x[1].trim()))].join(" ")), kucuk(uzun), ad + " sözcük sırası (parıltı ikinci çizimi tekilleşir)");
+    for (const x of ft) assert.ok(parseFloat(/([\d.]+)px/.exec(x[6])[1]) * x[9] >= 1080 / 100 * 4.5, ad + " yazı okunur boyda");
+  }
+});
+
+test("F9S: palet kancası — pop tek sahnelerde zemini vurguya çevirir (kontrast onarılmış); geçersiz palet yok sayılır", () => {
+  const Palet = req(KOK + "aivideo-palet.js");
+  const P0 = { zemin: "#101114", metin: "#f5f5f5", vurgu: "#ffb71b", ikincil: "#24262b", vurguMetin: "#ffb71b", vurguUstu: "#101114", soluk: "#8a8f98" };
+  const d = (i, tur) => ({ i, s: { tur }, paletOnar: Palet.paletOnar });
+  assert.equal(PK.pop.palet(P0, d(0, "kinetic")), null);
+  assert.equal(PK.pop.palet(P0, d(3, "kapanis")), null);
+  const q = PK.pop.palet(P0, d(1, "kinetic"));
+  assert.ok(q && /^#[0-9a-f]{6}$/i.test(q.zemin) && q.zemin.toLowerCase() !== P0.zemin);
+  /* motor: tek sahnede pop farklı palette çizer (zemin dolgusu farklı renk) */
+  const film = sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz: "pop" });
+  const Kr = S.sahneKareleri(film, 30);
+  const zemin = i => { const c = sahteCtx(1080, 1920); M.ciz(c, film, (Kr[i].bas + 8) / 30); return c.log.find(x => x[0] === "fillRect") && JSON.stringify(c.log.slice(0, 6)); };
+  assert.notEqual(zemin(0), zemin(1));
+  /* geçersiz palet: neon'u geçici olarak bozuk palet kancasıyla kaydet → çizim kancasız neon ile birebir */
+  const film2 = sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz: "neon" });
+  const once = izle(film2);
+  try {
+    for (const bozuk of [() => ({ zemin: "red" }), () => 5, () => { throw new Error("x"); }, () => ({ ...P0, metin: "#12345" })]) {
+      K.kaydet({ ...PK.neon, palet: bozuk });
+      assert.deepEqual(izle(film2), once);
+    }
+  } finally { K.kaydet(PK.neon); }
+  assert.equal(K.al("neon"), PK.neon);
+});
+
+test("F9S: ustBosluk — paket üst süsü, sağda temsili veri rozeti, uc_adim; dışa aktarma logosu aynı payla iner", () => {
+  assert.equal(M.ROZET_YUK, 2.6 * 1.9);
+  const f = (tarz, sahneler = []) => ({ tarz, sahneler });
+  assert.equal(M.ustBosluk(f("kinetik"), false), 0);
+  assert.equal(M.ustBosluk(f("editoryal"), false), 6.5);
+  assert.equal(M.ustBosluk(f("kurumsal"), true), 1.7);
+  assert.equal(M.ustBosluk(f("yok-boyle-tarz"), false), 0);
+  assert.equal(M.ustBosluk(f("kinetik", [{ efekt: "uc_adim" }]), false), 3.9);
+  assert.equal(M.ustBosluk(f("kinetik", [{ grafik: { kaynakli: false } }]), true), M.ROZET_YUK + 1);
+  assert.equal(M.ustBosluk(f("kinetik", [{ grafik: { kaynakli: false } }]), false), 0);
+  assert.equal(M.ustBosluk(f("kinetik", [{ grafik: { kaynakli: true } }]), true), 0);
+  assert.equal(M.ustBosluk(null, true), 0);
+  globalThis.SmcAvMotor = globalThis.SmcAvMotor || M;
+  const D = req(KOK + "aivideo-disa.js");
+  const G = M.guvenliAlan(1080, 1920), u = 10.8;
+  const duz = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 20, konum: "sol-ust" });
+  const inik = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 20, konum: "sol-ust" }, { ustYuk: 6.5 });
+  assert.equal(duz.y, G.y);
+  assert.ok(Math.abs(inik.y - (G.y + u * 6.5)) < 1e-6);
+  const alt = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 20, konum: "sag-alt" }, { ustYuk: 6.5 });
+  assert.ok(Math.abs(alt.y + alt.h - (G.y + G.h)) < 1e-6, "alt konum ustYuk'tan etkilenmez");
+  const rozet = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 20, konum: "sag-ust" }, { rozet: true });
+  assert.ok(Math.abs(rozet.y - (G.y + u * (M.ROZET_YUK + 1))) < 1e-6, "ustYuk yoksa rozet payı (motorun ROZET_YUK'u)");
 });

@@ -109,9 +109,13 @@
     ad: 'sinematik', surum: 1,
     yumusat,
     girisSure: 0.9,
-    tipo: Object.freeze({ agirlik: 600, ilkAgirlik: 600, buyuk: true, hiza: 'orta', iz: 0.04, aile: null, olcek: 0.85 }),
+    tipo: Object.freeze({ agirlik: 600, ilkAgirlik: 600, buyuk: true, hiza: 'orta', iz: 0.04, aile: null, olcek: 1 }),
     arka, ust, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'kontur', isaret: 'tire', kose: 0.4, cizgi: 0.16 }),
+    grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 0.2 }),
+    adim: 'ince',
+    gecis: 'karart',
     tercih: Object.freeze({ gecis: ['flood', 'iris', 'push'], kamera: ['yaklas', 'kay'], efekt: ['spot', 'maske'], mod: ['rise', 'chapter'] }),
   };
 });

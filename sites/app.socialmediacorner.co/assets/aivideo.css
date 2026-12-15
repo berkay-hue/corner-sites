@@ -1,4 +1,4 @@
-/* AI Video sekmesi (F5+F6): başlangıç seçimleri, brif/şablon formu, taslak listesi, düzenleyici (önizleme + sahneler) ve Dışa aktar paneli.
+/* AI Video sekmesi (F5+F6, F9): başlangıç istem alanı + Ayrıntılar (tarz kartları), taslak listesi, düzenleyici (önizleme + sahneler) ve Dışa aktar paneli.
    Renk, boşluk ve yazı yalnız kit/panel token'larıyla; ham renk, z-index, url() ve !important yok.
    Tuval oranı JS'ten --av-oran ile gelir (style.setProperty); görünürlük yalnız hidden özniteliğiyle. */
 #aivideo-kok{display:grid;gap:var(--s4);min-width:0;max-width:var(--olcu);--av-isaret:var(--accent-isaret);--av-zemin-soft:var(--accent-soft)}

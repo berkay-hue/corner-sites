@@ -50,7 +50,7 @@
     return true;
   }
 
-  /* Odak satırı: chapter'da ilk (etiket) sonrası, öteki kiplerde ilk satır. Ötekiler %55 alfa ve %82 boy (çapadan küçülür → boşluk artar). */
+  /* Odak satırı: chapter'da ilk (etiket) sonrası, öteki kiplerde ilk satır. Ötekiler %82 alfa ve %90 boy (çapadan küçülür → boşluk artar). */
   function metinGiris(ctx, s, p, kutu, rnd, d) {
     if (s.mod === 'words') return false;
     const e = yumusat(p);
@@ -68,15 +68,18 @@
     }
     const odak = s.i === (s.mod === 'chapter' && s.n > 1 ? 1 : 0);
     const y = s.tabanY + (1 - e) * u * 0.8;
-    ctx.globalAlpha *= e * (odak ? 1 : 0.55);
+    /* odak dışı satırlar da okunur kalır: metin renginde, %82 alfa, %90 boy */
+    ctx.globalAlpha *= e * (odak ? 1 : 0.82);
     if (!odak) {
+      ctx.fillStyle = d.P.metin;
       ctx.translate(s.x, y);
-      ctx.scale(0.82, 0.82);
+      ctx.scale(0.9, 0.9);
       ctx.fillText(s.metin, 0, 0);
       return true;
     }
     ctx.fillText(s.metin, s.x, y);
-    /* odak satırının altında vurgu renginde saç teli; satır girdikten sonra yavaşça uzar */
+    if (s.son === false) return true;
+    /* odak satırının (sarılmışsa son parçasının) altında vurgu renginde saç teli; satır girdikten sonra yavaşça uzar */
     const gw = Math.min(s.maxW, d.genislik(ctx, s.metin, s.agirlik, s.aile, s.iz) * s.px);
     const L = Math.min(gw, u * 12) * yumusat(d.clamp(p * 1.4 - 0.4, 0, 1));
     if (L > 0) {
@@ -93,9 +96,13 @@
     girisSure: 0.9,
     gecikme: 1.5,
     kose: 0.5,
-    tipo: Object.freeze({ agirlik: 500, ilkAgirlik: 500, buyuk: false, hiza: 'orta', iz: 0.01, aile: null, olcek: 0.75 }),
+    tipo: Object.freeze({ agirlik: 500, ilkAgirlik: 500, buyuk: false, hiza: 'orta', iz: 0.01, aile: null, olcek: 0.98 }),
     arka, metinGiris, efekt,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'cizgi', isaret: 'yok', kose: 0.5, cizgi: 0.14 }),
+    grafik: Object.freeze({ dolgu: 'kontur', etiket: 'ust', eksen: 'cizgi', kose: 0.3 }),
+    adim: 'ince',
+    gecis: 'capraz',
     tercih: Object.freeze({ gecis: ['flood', 'iris', 'push'], kamera: ['sabit', 'yaklas'], efekt: ['yok'], mod: ['rise', 'words'] }),
   };
 });

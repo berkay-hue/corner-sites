@@ -29,12 +29,12 @@
     if (d.s.tur !== 'kinetic' && d.s.tur !== 'kapanis') return;
     ctx.fillStyle = d.rgba(P.metin, 0.16);
     ctx.fillRect(G.x, G.y + G.h - u * 4.2, G.w, Math.max(1, u * 0.12));
-    const npx = u * 2.3;
+    const npx = u * 2.6;
     ctx.font = d.font(600, npx);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     if ('letterSpacing' in ctx) ctx.letterSpacing = (npx * 0.16).toFixed(2) + 'px';
-    ctx.fillStyle = P.soluk;
+    ctx.fillStyle = d.rgba(P.metin, 0.75);
     ctx.fillText(iki(d.i + 1) + ' — ' + iki(d.n), G.x, G.y + G.h - u * 0.6);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     if (d.s.tur !== 'kinetic') return;
@@ -105,10 +105,16 @@
     yumusat,
     girisSure: 0.7,
     gecikme: 1.6,
-    kose: 0.35,
+    kose: 0,
     tipo: Object.freeze({ agirlik: 500, ilkAgirlik: 600, buyuk: false, hiza: 'sol', iz: -0.01, aile: SERIF, olcek: 0.95 }),
     arka, ust, metinGiris,
     yerlesim: sec,
+    kart: Object.freeze({ dolgu: 'cizgi', isaret: 'numara', kose: 0 }),
+    grafik: Object.freeze({ dolgu: 'tarama', etiket: 'ust', eksen: 'cizgi', kose: 0 }),
+    adim: 'ince',
+    gecis: 'sayfa',
+    /* üstteki sayfa çizgisi (G.y + 5,5u) logonun altında kalsın */
+    ustYuk: 6.5,
     tercih: Object.freeze({ gecis: ['push', 'flood', 'iris'], kamera: ['kay', 'sabit'], efekt: ['maske', 'yok'], mod: ['chapter', 'rise'] }),
   };
 });
