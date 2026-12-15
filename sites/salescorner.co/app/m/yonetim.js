@@ -4,7 +4,7 @@ export default function kur(C) {
 let ARA_T = 0; // yönetim aramasının bekleme zamanlayıcısı
 const { $app, PLAN_FALLBACK, S, busy, daysLeft, esc, fmtD, fmtDT, fmtN, hataKutu, ic, loadPlanlar, mad, ph, planAdi, planAdiDurum, redirectTo, rpc, sb, sekmeKlavye, seritGoster, setMsg, shell, sk, toast, today, trErr, hataBildir, alanHatalari, htmlEkle, srDuyur = () => {}, cizimOdakSec = () => "", alanKutuHata, hataMetni, hataOdak = () => null, erkenAl = () => null } = C; // Kapı T30: dağıtım anında açık sekmede (eski çekirdek, yeni modül) yeni bağlar yoksa sessiz yedek
 // ---------- Yönetim (yalnızca admin) ----------
-const admBos = () => ({ rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false, olay: null, olayErr: "", olayYuk: false, oq: "", kapat: "", form: false });
+const admBos = () => ({ rows: null, err: "", q: "", tab: "kul", ilt: null, iltErr: "", iq: "", yeni: false, olay: null, olayErr: "", olayYuk: false, oq: "", kapat: "", form: false, ai: null, aiErr: "", aiYuk: false, aiGun: 30 });
 let ADM = admBos();
 const admDurum = (r, now) => {
   // Kapalı hesap (yönetici kapattı) "Süresi doldu"dan ayrı görünür: kırmızı değil, çerçeveli soluk rozet
@@ -30,7 +30,7 @@ const epW = s => { const k = String(s ?? ""); let v = EPW.get(k); if (v === unde
 // Art arda dokunuşta yalnız son sekme çizilir; sekme düğümleri yeniden çizimde korunduğu için odak yerinde kalır.
 let SEKME_T = 0, CIZILI = { tab: "", imza: null }, RO_HEDEF = null;
 // Tur 39 P1: çizimin imzası tek yerde (pageAdmin ve "Yalnız okunmamış" hızlı yolu aynı imzayı kullanır)
-const admImza = () => [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.kapat])];
+const admImza = () => [ADM.rows, ADM.ilt, ADM.mail, ADM.olay, ADM.ai, JSON.stringify([ADM.q, ADM.iq, ADM.oq, ADM.yeni, ADM.form, ADM.err, ADM.iltErr, ADM.mailErr, ADM.olayErr, ADM.aiErr, ADM.aiGun, ADM.kapat])];
 const SEKME_DOM = new Map(); // sekme → { imza, pan, bar, phA }: hazır düğümler
 // T30 (INP): uzun liste parça parça çizilir — ilk PARCA satır/mesaj hemen, kalanı her parçadan önce ana iş parçacığına yol verilerek
 // (scheduler.yield; yoksa setTimeout 0). Parçalar bitene kadar panel aria-busy. Satır HTML'i satır nesnesine bağlı önbellekte:
@@ -42,6 +42,12 @@ const SATIR_HTML = new WeakMap();
 const onbellek = (o, k, uret) => { const c = SATIR_HTML.get(o); if (c && c.k.length === k.length && c.k.every((x, i) => x === k[i])) return c.h; const h = uret(); SATIR_HTML.set(o, { k, h }); return h; };
 // T31 A3: fmtDk biçimleyicisi bir kez kurulur (toLocaleDateString seçenekli çağrı her satırda yeni Intl nesnesi kuruyordu); çıktı aynı
 const INTL_DK = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" });
+// AI maliyeti sekmesi: tutarlar dolar (liste fiyatı tahmini) + yönetimden girilen kurla TL karşılığı
+const INTL_USD = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INTL_USD4 = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const INTL_TL = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = v => { const n = Number(v) || 0; return (n > 0 && n < 0.01 ? INTL_USD4 : INTL_USD).format(n); };
+const AI_AD = { analiz: "Haftalık rapor", briefing: "Toplantı brifingi", seo: "SEO analizi", sekans: "Outbound sekans", rakip: "Rakip analizi", "rakip-takip": "Rakip takibi (e-posta raporu)", fireflies: "Görüşme analizi", cv: "CV analizi", photo: "LinkedIn gönderisi (fotoğraftan)", linkedin: "LinkedIn gönderi yazarı", diger: "Diğer" };
 const bosta = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 50));
 const bostaIptal = id => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
 async function parcaCiz(tk, p) {
@@ -117,14 +123,14 @@ async function pageAdmin(kip = false) {
   const arac = ADM.tab === "kul" ? `<input class="in" id="aq" aria-label="Kullanıcılarda ara" placeholder="Ara: e-posta, ad, şirket" value="${esc(ADM.q)}"${ADM.err ? " disabled" : ""}><button class="btn btn-g btn-s" id="acsv" type="button" ${kulVis.length ? "" : "disabled"}>${ic("down", 16)}CSV indir</button>`
     : ADM.tab === "ilt" ? `<label class="adm-chk"><input type="checkbox" id="iy" ${ADM.yeni ? "checked" : ""}> Yalnız okunmamış</label><input class="in" id="iq" aria-label="İletişim formlarında ara" placeholder="Ara: ad, e-posta, konu" value="${esc(ADM.iq)}">` : "";
   // T20 P1: etkin sekmenin listesi yüklenemediyse tek yeniden yükleme eylemi hata kutusundaki "Tekrar dene"; araç çubuğunda ikinci bir Yenile çizilmez
-  const sekmeHata = { kul: ADM.err, ilt: ADM.iltErr, mail: ADM.mailErr, ip: ADM.olayErr }[ADM.tab];
+  const sekmeHata = { kul: ADM.err, ilt: ADM.iltErr, mail: ADM.mailErr, ip: ADM.olayErr, ai: ADM.aiErr }[ADM.tab];
   // Tur 38 A17: Yenile istek atan asıl eylem; sayfa-denetim --performans "form" adımında bunu tıklar (Ata iletişim kutusu kapalıyken görünmez, seçilmez)
   const ayenH = `<button class="btn btn-g btn-s" id="ayen" type="button" data-ck-perf="form">${ic("refresh", 16)}Yenile</button>`;
   // Tur 35 A11: liste yüklenemediyse Yenile yerine aynı boyda görünmez yer tutucu (iskeletteki düzen korunur, CLS yok); odaklanamaz, erişilebilirlik ağacında yok
   const ayenYer = `<button class="btn btn-g btn-s" type="button" data-yer-tut aria-hidden="true" tabindex="-1" disabled>${ic("refresh", 16)}Yenile</button>`;
   const barIc = `${arac}${sekmeHata ? ayenYer : ayenH}`;
   const ekKul = rows ? `<span class="adm-say">${fmtN(rows.length)}</span>` : "", ekIlt = yeniSay ? `<span class="pill info">${fmtN(yeniSay)} yeni</span>` : "";
-  const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", ekKul)}${tab("ilt", "İletişim formları", ekIlt)}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}</div>
+  const tabs = `<div class="adm-nav"><div class="adm-tabs" role="tablist" aria-label="Yönetim bölümleri">${tab("kul", "Kullanıcılar", ekKul)}${tab("ilt", "İletişim formları", ekIlt)}${tab("mail", "E-posta kayıtları")}${tab("ip", "IP ve etkinlik")}${tab("ai", "AI maliyeti")}</div>
   <div class="adm-bar">${barIc}</div></div>`;
   const spin = sk(5, { s: true, sr: "Liste yükleniyor…", cls: "isk-card" });
   // T14 P1: kutuda "Kod:" satırı (HTTP durumu ya da veritabanı kodu; bildirimle aynı biçim)
@@ -158,6 +164,38 @@ async function pageAdmin(kip = false) {
       <h4 class="adm-h4">Son gönderimler</h4>
       ${(ml.log || []).length ? `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr><th>Kullanıcı</th><th>E-posta</th><th>Durum</th><th>Zaman</th></tr></thead><tbody>${ml.log.map(l => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${l.email ? epW(l.email) : "Silinmiş hesap"}${l.plan ? `<br><span class="adm-sub">${esc(l.plan)}</span>` : ""}</td><td data-etiket="E-posta">${esc(turAd(l.tur))}</td><td data-etiket="Durum"><span class="pill ${l.durum === "gonderildi" ? "ok" : "warn"}">${l.durum === "gonderildi" ? "Gönderildi" : "Bekliyor"}</span></td><td class="adm-m adm-nw" data-etiket="Zaman">${fmtDT(l.gonderim)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="adm-yok">Henüz gönderilmiş hatırlatma yok.</p>`}
     </div>`}</section>`;
+  } else if (ADM.tab === "ai") {
+    const a = ADM.ai, kur = Number(a?.kur) || 0, gun = ADM.aiGun || 30, tp = a?.toplam || {};
+    const tl = v => kur ? INTL_TL.format((Number(v) || 0) * kur) : "—";
+    const isAd = k => { const [b, ek] = String(k || "diger").split(":"); return esc((AI_AD[b] || mad(b) || b) + (ek === "sayfa-okuma" ? " · sayfa okuma" : ek ? " · " + ek : "")); };
+    const stat = (ad, v, alt = "") => `<div class="card stat"><span>${ad}</span><b>${usd(v)}</b><span class="adm-sub">≈ ${tl(v)}${alt}</span></div>`;
+    const tablo = (bas, satirlar) => `<div class="scroll-x adm-sx adm-kt"><table class="tbl ck-tablo ck-tablo--kart"><thead><tr>${bas.map(([t, n]) => `<th${n ? ' class="num"' : ""}>${t}</th>`).join("")}</tr></thead><tbody>${satirlar.join("")}</tbody></table></div>`;
+    const tut = v => `<td class="adm-m num adm-nw" data-etiket="Maliyet">${usd(v)}</td><td class="adm-m num adm-nw" data-etiket="≈ TL">${tl(v)}</td>`;
+    const ist = v => `<td class="adm-m num" data-etiket="İstek">${fmtN(v || 0)}</td>`;
+    const bos = t => `<p class="adm-yok adm-yok-t">${t}</p>`;
+    const seg = `<div class="seg" role="group" aria-label="Dönem">${[7, 30, 90].map(g => `<button type="button" id="aig-${g}" data-aigun="${g}" aria-pressed="${gun === g}">${g} gün</button>`).join("")}</div>`;
+    const hic = a && !Number(a.tum) && !(a.son || []).length;
+    body = `<section class="card adm-kart"><div class="res-h"><h3>AI maliyeti</h3>${seg}</div>
+    ${ADM.aiErr ? admHata("AI maliyeti yüklenemedi", ADM.aiErr, ADM.aiKod, ADM.aiTekrar) : !a ? spin : `<div class="res-b">
+      <div class="stats">${stat("Bugün", a.bugun)}${stat("Bu ay", a.bu_ay)}${stat(`Son ${fmtN(a.gun || gun)} gün`, tp.usd, ` · ${fmtN(tp.istek || 0)} istek`)}${stat("Tümü", a.tum, a.ilk ? ` · ${fmtD(a.ilk)} itibarıyla` : "")}</div>
+      ${hic ? `<p class="adm-yok">Kayıt 15 Aralık 2026'da başladı; AI kullanıldıkça burada görünür.</p>` : ""}
+      <p class="hint adm-not">Anthropic liste fiyatlarına göre tahmindir; faturadaki tutar küçük farklarla değişebilir. Cloudflare Workers AI (ses yazıya çevirme, görsel) dahil değildir.</p>
+    </div>`}</section>
+  ${ADM.aiErr || !a ? "" : `<section class="card pad adm-kart"><h3 class="adm-h3">Dolar kuru</h3><div id="aikm"></div>
+    <form id="aikf" data-sk-noform><div class="adm-f">
+      <div class="f adm-fe"><label for="aik">1 $ kaç ₺</label><input class="in" id="aik" required inputmode="decimal" maxlength="12" autocomplete="off" value="${esc(String(kur || ""))}"></div>
+      <button class="btn btn-p btn-s" type="submit">Kaydet</button></div>
+      <p class="hint adm-hint">TL karşılıkları bu kurla hesaplanır.${a.kur_guncelleme ? ` Son güncelleme: ${fmtDT(a.kur_guncelleme)}.` : ""}</p></form></section>
+  ${hic ? "" : `<section class="card"><div class="res-h"><h3>Özelliğe göre (son ${fmtN(a.gun || gun)} gün)</h3></div>
+    ${(a.is || []).length ? tablo([["Özellik"], ["İstek", 1], ["Giriş token", 1], ["Çıkış token", 1], ["Maliyet", 1], ["≈ TL", 1]], a.is.map(x => `<tr><td class="ck-tablo__ana" data-etiket="Özellik">${isAd(x.kaynak)}</td>${ist(x.istek)}<td class="adm-m num" data-etiket="Giriş token">${fmtN(x.giris || 0)}</td><td class="adm-m num" data-etiket="Çıkış token">${fmtN(x.cikis || 0)}</td>${tut(x.usd)}</tr>`)) : bos("Bu dönemde AI kullanımı yok.")}</section>
+  <section class="card"><div class="res-h"><h3>Kullanıcıya göre (son ${fmtN(a.gun || gun)} gün)</h3></div>
+    ${(a.kisi || []).length ? tablo([["Kullanıcı"], ["İstek", 1], ["Maliyet", 1], ["≈ TL", 1]], a.kisi.map(x => `<tr><td class="ck-tablo__ana" data-etiket="Kullanıcı">${x.email ? epW(x.email) : "Sistem / herkese açık"}</td>${ist(x.istek)}${tut(x.usd)}</tr>`)) + `<p class="hint adm-not">En çok harcayan 50 kullanıcı. Rakip takibi e-postalarında kullanıcı, raporun gittiği adrestir.</p>` : bos("Bu dönemde AI kullanımı yok.")}</section>
+  <section class="card"><div class="res-h"><h3>Modele göre (son ${fmtN(a.gun || gun)} gün)</h3></div>
+    ${(a.model || []).length ? tablo([["Model"], ["İstek", 1], ["Maliyet", 1], ["≈ TL", 1]], a.model.map(x => `<tr><td class="ck-tablo__ana" data-etiket="Model"><code>${esc(x.model || "—")}</code></td>${ist(x.istek)}${tut(x.usd)}</tr>`)) : bos("Bu dönemde AI kullanımı yok.")}</section>
+  <section class="card"><div class="res-h"><h3>Günlük (son ${fmtN(a.gun || gun)} gün)</h3></div>
+    ${(a.gunluk || []).length ? tablo([["Gün"], ["İstek", 1], ["Maliyet", 1], ["≈ TL", 1]], a.gunluk.slice().reverse().map(x => `<tr><td class="ck-tablo__ana adm-nw" data-etiket="Gün">${fmtD(x.gun)}</td>${ist(x.istek)}${tut(x.usd)}</tr>`)) : bos("Bu dönemde AI kullanımı yok.")}</section>
+  <section class="card"><div class="res-h"><h3>Son çağrılar</h3></div>
+    ${(a.son || []).length ? tablo([["Zaman"], ["Özellik"], ["Kullanıcı"], ["Model"], ["Giriş / çıkış token", 1], ["Arama", 1], ["Maliyet", 1]], a.son.map(x => `<tr><td class="adm-m adm-nw ck-tablo__ana" data-etiket="Zaman">${fmtDT(x.zaman)}</td><td data-etiket="Özellik">${isAd(x.kaynak)}</td><td class="adm-m" data-etiket="Kullanıcı">${x.email ? epW(x.email) : "—"}</td><td class="adm-m" data-etiket="Model"><code>${esc(x.model || "—")}</code></td><td class="adm-m num adm-nw" data-etiket="Giriş / çıkış token">${fmtN(x.giris || 0)} / ${fmtN(x.cikis || 0)}</td><td class="adm-m num" data-etiket="Arama">${fmtN(x.arama || 0)}</td><td class="adm-m num adm-nw" data-etiket="Maliyet">${usd(x.usd)}</td></tr>`)) + `<p class="hint adm-not">Son 100 çağrı.</p>` : bos("Henüz çağrı yok.")}</section>`}`}`;
   } else if (ADM.tab === "ilt") {
     const q = admLow(ADM.iq);
     const vis = (ilt || []).filter(m => (!ADM.yeni || !m.okundu) && (!q || araLow(m, [m.ad, m.email, m.konu, m.telefon, m.mesaj, m.sayfa]).includes(q)));
@@ -322,7 +360,7 @@ async function pageAdmin(kip = false) {
     }
     const planla = () => { bostaIptal(KESIK_ID); KESIK_ID = bosta(kesik); };
     if (tw && window.ResizeObserver) { C.ADM_KRO = new ResizeObserver(planla); C.ADM_KRO.observe(tw); } else if (tw) planla(); }
-  const admYenile = async btn => { busy(btn, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; ADM.olay = null; ADM.olayErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null, ADM.tab === "ip" ? loadOlay() : null]); if (C.route === "admin") pageAdmin(); };
+  const admYenile = async btn => { busy(btn, true, "Yenileniyor…"); ADM.rows = null; ADM.ilt = null; ADM.mail = null; ADM.mailErr = ""; ADM.olay = null; ADM.olayErr = ""; ADM.ai = null; ADM.aiErr = ""; await Promise.all([loadAdm(), loadIlt(), ADM.tab === "mail" ? loadMail() : null, ADM.tab === "ip" ? loadOlay() : null, ADM.tab === "ai" ? loadAi() : null]); if (C.route === "admin") pageAdmin(); };
   const ayen = document.getElementById("ayen");
   if (ayen) ayen.onclick = e => admYenile(e.currentTarget);
   document.querySelectorAll("[data-adm-yenile]").forEach(b => { b.onclick = () => admYenile(b); });
@@ -373,7 +411,21 @@ async function pageAdmin(kip = false) {
       if (C.route === "admin") pageAdmin();
     };
     panTik = { "[data-okundu]": okunduYap };
-  } else if (ADM.tab !== "mail") {
+  } else if (ADM.tab === "ai") {
+    const aikf = document.getElementById("aikf");
+    if (aikf) aikf.onsubmit = async e => {
+      e.preventDefault();
+      const btn = aikf.querySelector("[type=submit]"), v = Number(aikf.aik.value.trim().replace(",", "."));
+      if (!(v >= 1 && v <= 10000)) return setMsg("aikm", "err", "Geçerli bir kur girin (ör. 51,23).");
+      busy(btn, true, "…");
+      try {
+        await rpc("app_admin_ai_kur", { p_kur: v });
+        toast("Kur güncellendi ✓");
+        ADM.ai = null; await loadAi(); if (C.route === "admin") pageAdmin("yerinde");
+      } catch (err) { busy(btn, false); setMsg("aikm", "err", esc(trErr(err)) + kodSatir(hkod(err))); }
+    };
+    panTik = { "[data-aigun]": b => { const g = Number(b.dataset.aigun); if (g === ADM.aiGun) return; ADM.aiGun = g; ADM.ai = null; ADM.aiErr = ""; pageAdmin("yerinde"); } };
+  } else if (ADM.tab === "kul") {
     keepFocus("aq", v => (ADM.q = v));
     const csv = document.getElementById("acsv"); if (csv) csv.onclick = () => { const q = admLow(ADM.q); islemle("admCsv", (ADM.rows || []).filter(r => !q || kulAra(r, Date.now()).includes(q)), planlar); };
     const rmailYap = async b => {
@@ -408,8 +460,9 @@ async function pageAdmin(kip = false) {
   if (parca) parcaCiz(ptk, parca);
   const mailYukle = ADM.tab === "mail" && !ADM.mail && !ADM.mailErr && !ADM.mailYuk;
   const olayYukle = ADM.tab === "ip" && !ADM.olay && !ADM.olayErr && !ADM.olayYuk;
-  if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle || olayYukle) {
-    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : (erkenAl("app_planlar") || loadPlanlar()), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null]);
+  const aiYukle = ADM.tab === "ai" && !ADM.ai && !ADM.aiErr && !ADM.aiYuk;
+  if ((!rows && !ADM.err) || (!ilt && !ADM.iltErr) || mailYukle || olayYukle || aiYukle) {
+    await Promise.all([!rows && !ADM.err ? loadAdm() : null, !ilt && !ADM.iltErr ? loadIlt() : null, rows ? null : (erkenAl("app_planlar") || loadPlanlar()), mailYukle ? loadMail() : null, olayYukle ? loadOlay() : null, aiYukle ? loadAi() : null]);
     if (C.route === "admin") pageAdmin("yerinde");
   } else if (!yerinde && !kismi) arkaTazele();
 }
@@ -470,6 +523,12 @@ async function loadOlay() {
   try { ADM.olay = (await rpc("app_admin_olaylar", { p_q: ADM.oq || null })) || { olay: [], ban: [], ipler: [] }; ADM.olayErr = ""; }
   catch (e) { const h = okumaHata(e); ADM.olayErr = h.t; ADM.olayKod = h.kod; ADM.olayTekrar = h.tekrar; }
   ADM.olayYuk = false;
+}
+async function loadAi() {
+  ADM.aiYuk = true; const g = ADM.aiGun || 30;
+  try { const r = (await rpc("app_admin_ai_maliyet", { p_gun: g })) || {}; if (g === ADM.aiGun) { ADM.ai = r; ADM.aiErr = ""; } }
+  catch (e) { if (g !== ADM.aiGun) return; /* eski dönem isteği: yenisinin sonucunu ezmesin */ const h = okumaHata(e); ADM.aiErr = h.t; ADM.aiKod = h.kod; ADM.aiTekrar = h.tekrar; }
+  if (g === ADM.aiGun) ADM.aiYuk = false;
 }
 async function loadAdm() {
   try { ADM.rows = (await (erkenAl("app_admin_liste") || rpc("app_admin_liste"))) || []; /* Tur 33 A: açılışta app_ben ile paralel başlamış söz */ ADM.err = ""; ADM.t = Date.now(); }
