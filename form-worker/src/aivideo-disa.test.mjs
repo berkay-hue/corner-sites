@@ -206,6 +206,13 @@ test("dosyaAdi: Türkçe harf, İ/I, işaretler, uzunluk, boş", () => {
   assert.equal(D.dosyaAdi("x", "../mp4"), "x.mp4");
 });
 
+test("dosyaAdi (F10 U5): varyasyon tohumu ada yazılır; tohumsuz ad değişmez; uzunluk sınırı", () => {
+  assert.equal(D.dosyaAdi("Yeni ürün", "mp4", 123456), "yeni-urun-t2n9c.mp4");
+  assert.notEqual(D.dosyaAdi("a", "mp4", 1), D.dosyaAdi("a", "mp4", 2));
+  for (const t of [undefined, null, NaN, "x"]) assert.equal(D.dosyaAdi("Yeni ürün", "mp4", t), "yeni-urun.mp4");
+  assert.ok(D.dosyaAdi("a b ".repeat(80), "mp4", 4294967295).length <= 72);
+});
+
 test("olcu: tablo, 720 seçeneği, hep çift", () => {
   assert.deepEqual(D.olcu("9:16"), { w: 1080, h: 1920 });
   assert.deepEqual(D.olcu("16:9", 1080), { w: 1920, h: 1080 });

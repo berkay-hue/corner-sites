@@ -165,17 +165,17 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f9', 'aivideo.js': 'f10', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f10', 'aivideo.js': 'f11', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
-      '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f2" defer',
-      '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f1" defer', '/assets/aivideo-paket/editoryal.js?v=f1" defer',
-      '/assets/aivideo-paket/brutal.js?v=f1" defer', '/assets/aivideo-paket/sinematik.js?v=f1" defer',
-      '/assets/aivideo-paket/minimal.js?v=f1" defer', '/assets/aivideo-paket/pop.js?v=f1" defer', '/assets/aivideo-paket/retro.js?v=f1" defer',
-      '/assets/aivideo-paket/organik.js?v=f1" defer', '/assets/aivideo-paket/kinetik.js?v=f1" defer',
-      '/assets/aivideo-paket/veri.js?v=f1" defer', '/assets/aivideo-paket/kurumsal.js?v=f1" defer', '/assets/aivideo-motor.js?v=f2" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f2" defer', '/assets/aivideo-disa.js?v=f3" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f10" defer'].map((s) => H.indexOf(s));
-    assert.ok(sira.every((x) => x > 0), 'yirmi beş defer script var');
-    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, paket kaydı + 11 paket (F9D2/D3/S), motor, mux, ses, seslendir, arayuz, disa, kurgu-yayin, aivideo');
+      '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f3" defer',
+      '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
+      '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',
+      '/assets/aivideo-paket/minimal.js?v=f2" defer', '/assets/aivideo-paket/pop.js?v=f2" defer', '/assets/aivideo-paket/retro.js?v=f2" defer',
+      '/assets/aivideo-paket/organik.js?v=f2" defer', '/assets/aivideo-paket/kinetik.js?v=f2" defer',
+      '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-motor.js?v=f3" defer', '/assets/aivideo-kompozitor.js?v=f1" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f3" defer', '/assets/aivideo-akis.js?v=f1" defer', '/assets/aivideo-disa.js?v=f4" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f11" defer'].map((s) => H.indexOf(s));
+    assert.ok(sira.every((x) => x > 0), 'yirmi sekiz defer script var');
+    assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, paket kaydı + 11 paket (F9D2/D3/S), hareket (F10 U2), motor, kompozitör (F10 U3), mux, ses, seslendir, arayuz, akis (F10 U5), disa, kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
     assert.ok(H.includes(TR ? '<a href="/en/ai-video" hreflang="en" lang="en" data-sabit>' : '<a href="/ai-video" hreflang="tr" lang="tr" data-sabit>'), 'dil değiştirici');
   });
@@ -371,7 +371,7 @@ test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem
   assert.ok(b.includes('if(!v){ay.open=true;'));
   // İstemi geliştir: mod istem, fikir + dil; dönen brifle doldurur, Geri al önceki anlık görüntüyü döndürür
   assert.ok(b.includes("istek({mod:'istem',fikir:k,dil:o.dil.value},30000)"));
-  assert.ok(b.includes('onceki=anlik();doldur(b);ay.open=true;geriAl.hidden=false;'));
+  assert.ok(b.includes('onceki=anlik();var an=doldur(b);ay.open=true;geriAl.hidden=false;'));
   assert.ok(b.includes('S.TARZ.indexOf(b.tarz)>=0') && b.includes('AD.amac[b.amac]') && b.includes('AD.ton[b.ton]'), 'brif değerleri istemcide de sınanır');
   assert.ok(b.includes("mesgulYap(gel)") && JS.includes("b.setAttribute('aria-busy','true')"), 'yüklenirken meşgul');
   // AI kapalıysa iki düğme gerekçeyle pasif; hak yoksa yalnız plan (istem hak düşmez); şablona düşmez
@@ -395,12 +395,13 @@ test('F9B örnek döşemesi istemi doldurur, planı başlatmaz', () => {
   assert.ok(!/istek|submit|requestSubmit|click|mod:/.test(govde), 'planı başlatmaz: ' + govde);
   // vm: sec çağrısı yalnız istem alanını ve sayacı günceller
   const konu = { value: '', focus() { this.odak = true } }, hata = [];
-  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') } };
+  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') }, ak: { konu(k) { ctx.akKonu = k } } };
   vm.createContext(ctx);
   const sec = vm.runInContext('(function(k){' + govde + '})', ctx);
   sec('Kafe sadakat kartı');
   assert.equal(konu.value, 'Kafe sadakat kartı');
   assert.ok(ctx.sayildi && konu.odak);
+  assert.equal(ctx.akKonu, 'Kafe sadakat kartı', 'Akış konu değişimini görür (U7 bayat değer)');
   assert.deepEqual(hata, ['']);
 });
 
@@ -416,6 +417,14 @@ test('F9D1 tarz: seçici Otomatik (önerilen) + 11 paket TR/EN; oto planda kacin
   assert.ok(JS.includes('sonTarzEkle(r.film.tarz);'), 'plan dönünce son tarzlar');
   assert.ok(JS.includes('St.depo(SON_TARZ,v)') && JS.includes('.slice(0,3)'), 'kabuk deposu, en çok 3');
   assert.ok(JS.includes('b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0'), 'istem brifi oto da olabilir');
+});
+
+test('U7 plan tohumu: istemci tohumu gönderir (hata sonrası aynı, başarıdan sonra yeni); kompozitör sunucunun tohumu, hedef süre ve iskeletiyle kurar', () => {
+  assert.ok(JS.includes('var planTohum=null;'));
+  assert.ok(JS.includes('if(planTohum==null&&KM)planTohum=KM.yeniTohum();if(planTohum!=null)govde.tohum=planTohum;'), 'gövdede tohum');
+  assert.ok(JS.includes('bitir();planTohum=null;'), 'yalnız başarılı yanıtta sıfırlanır');
+  assert.ok(JS.includes('KM.yeniFilm(r.film,w,{sure:v.sure,tohum:r.film.tohum,iskelet:y.yapi})'), 'iskelet = yanıttaki yapi');
+  assert.ok(JS.indexOf('govde.tohum=planTohum') < JS.indexOf('istek(govde,95000)'), 'tohum istekten önce');
 });
 
 /* F9Y: TR ve EN sayfa aynı varlık sürümlerini yükler (birinde artırılıp ötekinde unutulan ?v önbellekte eski dosya bırakır) */

@@ -13,7 +13,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok) {
   'use strict';
 
-  let sayac = 0;
+  let sayac = 0, cizUyar = 0;
+  /* F10 U1: önizleme çizim hatası seçiciyi/örneği bozmaz ama sessiz de kalmaz — sayfa başına tek uyarı */
+  const cizHata = e => { if (!cizUyar++ && kok.console && typeof kok.console.warn === 'function') kok.console.warn('[aivideo] stil önizlemesi çizilemedi', e); };
   const uid = o => 'avr-' + o + '-' + (++sayac);
   function el(ad, sinif, yazi) {
     const e = kok.document.createElement(ad);
@@ -153,7 +155,7 @@
       if (kapali) return; /* kapandıktan sonra (yenile/fontlar) önbelleği yeniden doldurma */
       const f = filmAl(tarz);
       if (!f || !M || !M.ciz) return;
-      try { M.ciz(k.cv.getContext('2d'), f.film, t == null ? f.ilk * 0.75 : t, { fps: 30, w: k.cv.width, h: k.cv.height }); } catch (_) { /* önizleme hatası seçiciyi bozmasın */ }
+      try { M.ciz(k.cv.getContext('2d'), f.film, t == null ? f.ilk * 0.75 : t, { fps: 30, w: k.cv.width, h: k.cv.height }); } catch (e) { cizHata(e); /* önizleme hatası seçiciyi bozmasın */ }
     }
     const tarzOf = k => (k.deger === 'oto' ? (PAKET[0] || 'kinetik') : k.deger);
     function duran(k) { k.cizildi = true; cizK(k, tarzOf(k), null); }
@@ -463,7 +465,7 @@
       if (r && r.ok) { film = r.film; K = S.sahneKareleri(film, 30); const s = K[K.length - 1]; toplam = s ? s.bas + s.kare : 1; }
     } catch (_) { film = null; }
     if (M && M.olcuSec) { const z = M.olcuSec(oran); cv.width = Math.round(z.w / 4); cv.height = Math.round(z.h / 4); cer.style.setProperty('--av-oran', z.w + ' / ' + z.h); }
-    function ciz() { if (!film || !M) return; try { M.ciz(cv.getContext('2d'), film, t, { fps: 30 }); } catch (_) { /* çizim hatası örneği bozmasın */ } }
+    function ciz() { if (!film || !M) return; try { M.ciz(cv.getContext('2d'), film, t, { fps: 30 }); } catch (e) { cizHata(e); /* çizim hatası örneği bozmasın */ } }
     function gorunur() { return !kapali && fig.isConnected !== false && !B.hidden && !(o.kap && o.kap.hidden); }
     function dur() { if (id) caf(id); id = 0; }
     function adim(an) {

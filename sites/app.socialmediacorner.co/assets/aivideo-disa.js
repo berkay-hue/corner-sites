@@ -174,12 +174,14 @@
 
   /* ---------- dosya adı, boyut, WAV ---------- */
   const TR_HARF = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
-  function dosyaAdi(baslik, uzanti) {
+  /* tohum (F10): aynı başlığın varyasyonları karışmasın diye video adına eklenir: baslik-t<36 tabanı>.mp4; yoksa ad eskisi gibi */
+  function dosyaAdi(baslik, uzanti, tohum) {
     let s = String(baslik == null ? '' : baslik).replace(/İ/g, 'i').replace(/I/g, 'i').toLocaleLowerCase('en-US');
     s = s.replace(/[çğıöşüâîû]/g, h => TR_HARF[h]).normalize('NFKD').replace(/[̀-ͯ]/g, '');
     s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/g, '');
     const u = String(uzanti || '').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLocaleLowerCase('en-US');
-    return (s || 'ai-video') + (u ? '.' + u : '');
+    const t = Number.isInteger(tohum) && tohum >= 0 && tohum <= 0xffffffff ? '-t' + tohum.toString(36) : '';
+    return (s || 'ai-video') + t + (u ? '.' + u : '');
   }
   function boyutYaz(b, dil) {
     const n = Math.max(0, Number(b) || 0), en = dil === 'en';

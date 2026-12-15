@@ -9,6 +9,8 @@
   else if (kok && kok.AVPaket) kok.AVPaket.kaydet(paket);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  /* F10 U3: yapi derin dondurulur (kompozitör yalnız okur) */
+  const dondur = o => { for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') dondur(o[k]); return Object.freeze(o); };
   const SERIF = 'Georgia,"Times New Roman",serif';
   const yumusat = p => (p >= 1 ? 1 : p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const VARYANT = [
@@ -115,6 +117,16 @@
     gecis: 'sayfa',
     /* üstteki sayfa çizgisi (G.y + 5,5u) logonun altında kalsın */
     ustYuk: 6.5,
+    /* F10 U3 yapi: sahne sayısı, tür ağırlığı, açılış/kapanış arketipi, doruk konumu, bpm aralığı, ritim (giriş bitiş oranı), ağırlıklı
+       giriş/çıkış/eğri/kamera stili (kompozitör tohumla seçer) ve U2 geçiş görünümü eşlemi
+       (hareketli sahnede sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: dondur({
+      sahne: { min: 5, max: 8 }, tur: { kinetic: 4, grid: 2, diagram: 1, data: 1, kapanis: 1 }, acilis: ['soru', 'rakam'], kapanis: ['hap', 'sessiz'],
+      doruk: [0.45, 0.6], bpm: [84, 104], ritim: [0.62, 0.85],
+      giris: { maske_silme: 3, harf_harf: 2, yukselme: 2, solma: 1 }, cikis: { maske_kapan: 3, solma: 2, asagi_cik: 1 },
+      egri: { icDis: 3, expoOut: 2, dogrusal: 1 }, kamera: { dikey_kay: 3, nefes: 2, uzaklas: 1 },
+      gecis: { flash: 'capraz', flip: 'flip', flood: 'capraz', iris: 'perde', whip: 'sayfa', push: 'kaydir' },
+    }),
     tercih: Object.freeze({ gecis: ['push', 'flood', 'iris'], kamera: ['kay', 'sabit'], efekt: ['maske', 'yok'], mod: ['chapter', 'rise'] }),
   };
 });

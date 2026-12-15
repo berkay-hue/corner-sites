@@ -14,6 +14,7 @@
 // proje_id != '~istem' süz; sıradaki göçte CHECK'e 'istem' eklenip yazım mod='istem' yapılacak). Turnstile yok.
 
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
+import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
@@ -51,6 +52,18 @@ export const AV = Object.freeze({
 });
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/, SABLON_RE = /^[a-z0-9-]{1,32}$/, HEX_RE = /^#[0-9a-f]{6}$/;
+// F10 U3: kompozitör alanları (isteğe bağlı; istemci aivideo-sema.js ile birebir). FILM_SEMA'ya girmez (model üretmez).
+export const H_GIRIS = ["solma", "yukselme", "dusme", "soldan", "sagdan", "buyume", "kuculme", "maske_silme", "harf_harf", "donme", "bulanik_netles"];
+export const H_CIKIS = ["solma", "yukari_cik", "asagi_cik", "sola_kay", "saga_kay", "buyuyerek", "kuculerek", "maske_kapan", "dagilma", "bulaniklas"];
+export const H_EGRI = ["dogrusal", "expoOut", "icDis", "geri", "elastik", "sekme", "basamak"];
+export const H_KAMERA = ["yaklas", "uzaklas", "yatay_kay", "dikey_kay", "nefes", "egim", "sars"];
+export const YONETIM = Object.freeze({ tempo: ["sakin", "orta", "hizli"], ton: ["ciddi", "samimi", "enerjik", "ilham"], vurgu: ["rakam", "urun", "fiyat", "musteri", "cta"],
+  acilis: ["oto", "soru", "rakam", "sert"], kapanis: ["oto", "cta", "hap", "sessiz"] });
+// tarzın kendi bpm aralığı (paket yapi.bpm ile aynı). Sema sınırı = [min(88, alt), max(140, üst)]; güvenli genel sınır 80–150.
+export const TARZ_BPM = Object.freeze({ kinetik: [116, 140], veri: [96, 120], kurumsal: [86, 108], neon: [124, 148], editoryal: [84, 104], brutal: [120, 150],
+  minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
+export const BPM_SINIR = Object.freeze([80, 150]);
+export const IMZA_RE = /^[kdrgc]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)$/;
 
 // ---- çıktı şeması (claude-api tool-use-concepts.md Structured Outputs: her nesnede additionalProperties:false; min/max/uzunluk
 // kısıtları desteklenmez → sınırlar temizleyicide; oneOf/anyOf kullanılmaz) ----
@@ -100,6 +113,90 @@ const sec = (v, list, d = null) => {
   return list.includes(s) ? s : d;
 };
 const kelime = s => (String(s).match(/\S+/g) || []).length;
+// bpmSinir(tarz) → [alt, üst]: bilinmeyen tarzda bugünkü 88–140
+export const bpmSinir = t => {
+  const r = TARZ.includes(t) ? TARZ_BPM[t] : null;
+  return r ? [Math.min(88, r[0]), Math.max(140, r[1])] : [88, 140];
+};
+// hareket adları büyük/küçük harf duyarlı (expoOut, icDis)
+const ad = (v, list) => (typeof v === "string" && list.includes(v) ? v : null);
+export function hareketTemizle(h) {
+  if (!h || typeof h !== "object" || Array.isArray(h)) return null;
+  const o = {}, g = ad(h.giris, H_GIRIS), c = ad(h.cikis, H_CIKIS), e = ad(h.egri, H_EGRI), k = ad(h.kamera_stil, H_KAMERA);
+  if (g) o.giris = g;
+  if (c) o.cikis = c;
+  if (e) o.egri = e;
+  if (k) o.kamera_stil = k;
+  if (typeof h.ritim === "number" && Number.isFinite(h.ritim)) o.ritim = Math.round(clamp(h.ritim, 0.45, 0.85) * 100) / 100;
+  return Object.keys(o).length ? o : null;
+}
+export function yonetimTemizle(y) {
+  if (!y || typeof y !== "object" || Array.isArray(y)) return null;
+  const o = {};
+  for (const k of ["tempo", "ton"]) { const v = sec(y[k], YONETIM[k]); if (v) o[k] = v; }
+  const vg = [];
+  for (const x of Array.isArray(y.vurgu) ? y.vurgu.slice(0, 16) : []) { const v = sec(x, YONETIM.vurgu); if (v && !vg.includes(v)) vg.push(v); }
+  if (vg.length) o.vurgu = vg;
+  if (Number.isInteger(y.sahne_sayisi) && y.sahne_sayisi >= 4 && y.sahne_sayisi <= 14) o.sahne_sayisi = y.sahne_sayisi;
+  for (const k of ["acilis", "kapanis"]) { const v = sec(y[k], YONETIM[k]); if (v) o[k] = v; }
+  return Object.keys(o).length ? o : null;
+}
+export const tohumAl = v => (Number.isInteger(v) && v >= 0 && v <= 0xffffffff ? v : null);
+
+// ---- F10 U4: tohumlu yapı arketipi (istemdeki YAPI KURALLARI satırı) ----
+// Tarz başına iskelet: paket yapi'nin (assets/aivideo-paket/<tarz>.js) sahne/acilis/kapanis/doruk alanlarıyla birebir
+// (aivideo-yonetim.test.mjs denetler). doruk: peak merkezinin film oranı aralığı.
+export const TARZ_YAPI = Object.freeze({
+  kinetik: { sahne: [7, 11], acilis: ["sert", "rakam"], kapanis: ["cta", "hap"], doruk: [0.4, 0.55] },
+  veri: { sahne: [6, 9], acilis: ["rakam", "soru"], kapanis: ["hap", "cta"], doruk: [0.45, 0.6] },
+  kurumsal: { sahne: [5, 8], acilis: ["soru", "rakam"], kapanis: ["cta", "hap"], doruk: [0.4, 0.6] },
+  neon: { sahne: [7, 12], acilis: ["sert"], kapanis: ["cta", "sessiz"], doruk: [0.35, 0.5] },
+  editoryal: { sahne: [5, 8], acilis: ["soru", "rakam"], kapanis: ["hap", "sessiz"], doruk: [0.45, 0.6] },
+  brutal: { sahne: [6, 10], acilis: ["sert", "rakam"], kapanis: ["cta", "sessiz"], doruk: [0.3, 0.45] },
+  minimal: { sahne: [4, 7], acilis: ["soru"], kapanis: ["sessiz", "hap"], doruk: [0.45, 0.6] },
+  pop: { sahne: [7, 11], acilis: ["sert", "soru"], kapanis: ["cta"], doruk: [0.35, 0.55] },
+  sinematik: { sahne: [5, 8], acilis: ["soru", "sert"], kapanis: ["sessiz", "hap"], doruk: [0.5, 0.6] },
+  retro: { sahne: [6, 10], acilis: ["rakam", "sert"], kapanis: ["cta", "hap"], doruk: [0.35, 0.55] },
+  organik: { sahne: [5, 9], acilis: ["soru", "rakam"], kapanis: ["hap", "cta", "sessiz"], doruk: [0.4, 0.6] },
+});
+const SURE_SAHNE = { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] };
+// mulberry32: tohumdan deterministik dizi (Math.random/Date.now yok)
+const mulberry = t => () => {
+  t = (t + 0x6d2b79f5) >>> 0;
+  let x = Math.imul(t ^ (t >>> 15), 1 | t);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+};
+// arketipSec(tohum, yonetim, tarz, sure, rakamVar) → { sahne, acilis, doruk:[%a,%b], kapanis, tempo?, bpm?, vurgu?, ton? }. Saf ve
+// deterministik: rastgele seçimler hep aynı sırayla çekilir, yonetim yalnız üzerine yazar (aynı tohum = aynı iskelet). Sahne sayısı
+// tarz aralığı ∩ süre aralığı (kesişim boşsa süre aralığı); açılış/kapanış tarz setinden (oto tarzda tüm set); brifte sayı yoksa
+// rakam açılışı seçilmez. tempo/vurgu/ton yalnız yonetim'den; tempo bpm'i tarz aralığının üçte biri (istemci kompozitörüyle aynı formül).
+export function arketipSec(tohum, yonetim, tarz, sure, rakamVar = true) {
+  const r = mulberry(tohumAl(tohum) ?? 0), yn = yonetim && typeof yonetim === "object" ? yonetim : {}, ty = TARZ_YAPI[tarz] || null;
+  const al = list => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
+  const ss = SURE_SAHNE[sure] || SURE_SAHNE[30];
+  const lo = ty ? Math.max(ss[0], ty.sahne[0]) : ss[0], hi = ty ? Math.min(ss[1], ty.sahne[1]) : ss[1];
+  const [a, b] = lo <= hi ? [lo, hi] : ss;
+  const sahne = a + Math.min(b - a, Math.floor(r() * (b - a + 1)));
+  let ac = (ty ? ty.acilis : ["soru", "rakam", "sert"]).filter(x => rakamVar || x !== "rakam");
+  if (!ac.length) ac = ["soru"];
+  const acilis = al(ac), kapanis = al(ty ? ty.kapanis : ["cta", "hap", "sessiz"]);
+  const d = ty ? ty.doruk : [0.35, 0.55], m = d[0] + r() * (d[1] - d[0]);
+  const yuz = x => Math.round(clamp(x, 0.3, 0.6) * 20) * 5;
+  const y = {
+    sahne: yn.sahne_sayisi ?? sahne, acilis: yn.acilis && yn.acilis !== "oto" ? yn.acilis : acilis,
+    doruk: [yuz(m - 0.08), yuz(m + 0.08)], kapanis: yn.kapanis && yn.kapanis !== "oto" ? yn.kapanis : kapanis,
+  };
+  const k = YONETIM.tempo.indexOf(yn.tempo);
+  if (k >= 0) {
+    y.tempo = yn.tempo;
+    const bb = TARZ_BPM[tarz];
+    if (bb) { const u = (bb[1] - bb[0]) / 3; y.bpm = [Math.ceil(bb[0] + k * u), Math.floor(bb[0] + (k + 1) * u - (k < 2 ? 1e-9 : 0))]; }
+  }
+  if (yn.vurgu?.length) y.vurgu = yn.vurgu.slice();
+  if (yn.ton) y.ton = yn.ton;
+  return y;
+}
 
 // Oto tarz yedeği: model geçerli tarz döndürmezse temizlenmiş filmin metninden deterministik paket (hep kinetik'e düşmez).
 // FNV-1a 32; istemci aivideo-sema.js otoTarz ile birebir. kacin'dakiler (son kullanılanlar) mümkünse atlanır.
@@ -219,6 +316,8 @@ export function sahneTemizle(x, opt = {}) {
   if (s.tur !== tur0 && !s.satirlar.length) return null;
   const not = metin(x.not, 200);
   if (not) s.not = not;
+  const h = hareketTemizle(x.hareket);
+  if (h) s.hareket = h;
   return s;
 }
 
@@ -229,13 +328,13 @@ export const enAzVurus = (s, bpm) => clamp(Math.ceil(Math.max(1.5, 0.5 + 0.3 * s
 const topla = a => a.reduce((x, y) => x + y, 0);
 
 // Süre: önce enaz vuruşlar; hedefin ±%10'unda değilse bpm, sonra vuruş ölçeklemesi. { bpm, vurus[] }
-function zamanla(sahneler, bpm0, T, uyarilar) {
+function zamanla(sahneler, bpm0, T, uyarilar, sinir) {
   const ham = sahneler.map(s => s.vurus);
   const uygula = bpm => sahneler.map((s, i) => Math.max(ham[i], enAzVurus(s, bpm)));
   const icinde = (v, bpm) => !T || Math.abs(topla(v) * 60 / bpm - T) <= 0.1 * T + 1e-9;
   let bpm = bpm0, v = uygula(bpm);
   if (!icinde(v, bpm)) {
-    const b2 = clamp(Math.round(topla(v) * 60 / T), 88, 140);
+    const b2 = clamp(Math.round(topla(v) * 60 / T), sinir[0], sinir[1]);
     const v2 = uygula(b2);
     bpm = b2; v = v2;
     if (!icinde(v, bpm)) {
@@ -308,8 +407,12 @@ export function aivideoTemizle(raw, hedef = {}) {
   if (!sahneler.length) return { ok: false, neden: "sahne_yok" };
   akis(sahneler);
   const T = SURE.includes(hedef.sure) ? hedef.sure : null;
+  // başlık ve tarz zamanlamadan önce (satırlara bağlı; zamanlama satır değiştirmez): bpm sınırı tarza göre
+  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
+  // tarz aralığı yalnız kompozitörlü (tohumlu) filmde; tohumsuz (LLM ham çıktısı, şablon, eski proje) bugünkü 88–140
+  const tarz = filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum), sinir = th !== null ? bpmSinir(tarz) : [88, 140];
   const b0 = Math.round(Number(raw.bpm));
-  const { bpm, v } = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, 88, 140), T, uyarilar);
+  const { bpm, v } = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, sinir[0], sinir[1]), T, uyarilar, sinir);
   sahneler.forEach((s, i) => { s.vurus = v[i]; });
   doruk(sahneler, uyarilar);
 
@@ -326,14 +429,18 @@ export function aivideoTemizle(raw, hedef = {}) {
     if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
     if (etiketler.length >= 8) break;
   }
-  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   const film = {
     v: 1, baslik, dil, bpm,
-    palet, tarz: filmTarz(hedef, raw, baslik, sahneler),
+    palet, tarz,
     muzik: { ruh: sec(raw.muzik && typeof raw.muzik === "object" ? raw.muzik.ruh : null, RUH, "kurumsal") },
     ...(renk.length && { renkler: renk }),
     sahneler, aciklama: metin(raw.aciklama, 300), etiketler,
   };
+  // F10 U3 kompozitör alanları: yalnız geçerliyse (eski projelerde yok; anahtar sırası değişmez)
+  const yn = yonetimTemizle(raw.yonetim);
+  if (th !== null) film.tohum = th;
+  if (yn) film.yonetim = yn;
+  if (typeof raw.imza === "string" && IMZA_RE.test(raw.imza)) film.imza = raw.imza;
   uyarilar.push(...temsili(sahneler));
   return { ok: true, film, uyarilar };
 }
@@ -400,6 +507,9 @@ function planGirdi(b) {
     sure: SURE.includes(b.sure) ? b.sure : undefined, oran: en("oran", ORAN, "9:16"), dil: en("dil", DIL, "tr"),
     tarz: b.tarz === undefined || b.tarz === null || b.tarz === "" || b.tarz === TARZ_OTO ? TARZ_OTO : sec(b.tarz, TARZ) || undefined, kacin: kacinGirdi(b.kacin), palet: en("palet", PALET, "smc-amber"),
     renkler: b.renkler === undefined || b.renkler === null ? [] : Array.isArray(b.renkler) && b.renkler.length <= 5 && b.renkler.every(r => typeof r === "string" && HEX_RE.test(r.trim().toLowerCase())) ? renkler(b.renkler) : undefined,
+    // F10 U4: isteğe bağlı; geçersiz enum/sayı sessizce düşer (400 yok, eski istemci etkilenmez)
+    // Konuya yazılan kurgu isteği ("hızlı, 5 sahne") de yonetim olur; formdaki açık seçim üstündür.
+    yonetim: yonetimTemizle({ ...yonetimMetinden(konu), ...yonetimTemizle(b.yonetim) }), tohum: tohumAl(b.tohum),
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler"]) if (v[k] === undefined) return { field: k };
   return { v };
@@ -412,7 +522,7 @@ function revizeGirdi(b) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return { field: "film_ozet" };
   const baslik = girdi(o.baslik, 0, 60);
   const oz = {
-    baslik, bpm: Number.isInteger(o.bpm) && o.bpm >= 88 && o.bpm <= 140 ? o.bpm : null, sure: SURE.includes(o.sure) ? o.sure : null,
+    baslik, bpm: Number.isInteger(o.bpm) && o.bpm >= BPM_SINIR[0] && o.bpm <= BPM_SINIR[1] ? o.bpm : null, sure: SURE.includes(o.sure) ? o.sure : null,
     dil: DIL.includes(o.dil) ? o.dil : null, palet: PALET.includes(o.palet) ? o.palet : null, tarz: TARZ.includes(o.tarz) ? o.tarz : null,
     sahne_sayisi: Number.isInteger(o.sahne_sayisi) && o.sahne_sayisi >= 1 && o.sahne_sayisi <= AV.SAHNE ? o.sahne_sayisi : null,
   };
@@ -423,6 +533,7 @@ function revizeGirdi(b) {
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || x.i < 0 || x.i >= oz.sahne_sayisi || gonderilen.has(x.i)) return { field: "sahneler" };
     const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
     if (!s) return { field: "sahneler" };
+    delete s.hareket; // kompozitör alanı modele gitmez (istemci düzeltilen sahnede eski hareketi korur)
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
   }
   return { v: { talimat, film_ozet: oz, sahneler }, gonderilen };
@@ -571,7 +682,9 @@ async function plan(c, a) {
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
   const v = g.v, uid = a.user.id, proje = body.proje_id, P = a.P;
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
-  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler]);
+  // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
+  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
+    v.tohum, v.yonetim]);
   const o0 = await ortak(c, a, "plan", kanon);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
@@ -584,7 +697,7 @@ async function plan(c, a) {
   const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK });
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
 
-  if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
+  if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
 
   // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
@@ -615,6 +728,8 @@ async function plan(c, a) {
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
+  const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
+  v.yapi = arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
   let o, err, temiz;
   try {
     o = await modelCagir(c, "plan", v, t.model);
@@ -622,8 +737,12 @@ async function plan(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = aivideoTemizle(o.obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    temiz = aivideoTemizle({ ...o.obj, tohum, yonetim: v.yonetim }, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
+    // istenen sahne sayısına uyulmadıysa ek çağrı yok, yalnız uyarı (kullanıcı sayıyı açıkça istediyse)
+    else if (v.yonetim?.sahne_sayisi && temiz.film.sahneler.length !== v.yonetim.sahne_sayisi) {
+      temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yonetim.sahne_sayisi, gelen: temiz.film.sahneler.length });
+    }
   }
   await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
@@ -631,7 +750,8 @@ async function plan(c, a) {
       await batchLater(c.ctx, db, decr(db, day, [it.mo]));
       charged = false;  // vg aynı kalır: kendi hakkı iade (−1), işareti koyan istek bu proje için zaten düştü (+1)
     }
-    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar };
+    // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
+    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
     await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
   }
@@ -735,8 +855,10 @@ async function istem(c, a) {
   // Anahtarda enum'lar da var (TARZ/AMAC/TON değişince istem metni değişir, eski yanıt kullanılmaz); isabet yine istemTemizle'den geçer
   const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON])}`);
   const hit = await onbellekOku(c, uid, ISTEM_PROJE, hash);
+  // Fikirdeki kurgu isteği modelden geçmez (konu yeniden yazılınca kaybolurdu): forma ayrı alan olarak döner
+  const yn = yonetimTemizle(yonetimMetinden(v.fikir)), ekle = brif => (yn ? { ...brif, yonetim: yn } : brif);
   const hitT = hit?.brif ? istemTemizle(hit.brif) : null;
-  if (hitT?.ok) return json({ ok: true, brif: hitT.brif, charged: false, onbellek: true }, 200, origin);
+  if (hitT?.ok) return json({ ok: true, brif: ekle(hitT.brif), charged: false, onbellek: true }, 200, origin);
   if (t.istemDolu) return fail("daily_usd_cap", 503, origin);
 
   // IP sayacı ayrı ('avsip'): ucuz istem, plan/revize'nin 'avip' havuzunu yemez
@@ -762,7 +884,7 @@ async function istem(c, a) {
   if (!err) {
     // 0037 CHECK yalnız plan|revize: göçsüz "plan" (yönetim sorgularında proje_id != '~istem' süz; sıradaki göçte 'istem')
     await onbellekYaz(c, uid, ISTEM_PROJE, hash, "plan", { brif: temiz.brif });
-    return json({ ok: true, brif: temiz.brif, charged: false }, 200, origin);
+    return json({ ok: true, brif: ekle(temiz.brif), charged: false }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   if (sinif === "hepsi") await batchLater(c.ctx, db, decr(db, day, it));

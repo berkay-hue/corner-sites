@@ -222,6 +222,12 @@
 .av-sahnelik>.av-oynatici[data-oran="16:9"]{border:6px solid var(--sahne-cizgi);border-bottom-width:var(--s4);border-radius:var(--r-m);box-shadow:var(--yuk-2)}
 .av-sahnelik .av-tuval{border-radius:0}
 .av-onizleme .av-kontrol{justify-content:center;width:100%}
+/* F10 U5: Varyasyon / Geri satırı + Akış bölümünün vurgu çipleri */
+.av-varyasyon{display:grid;gap:var(--s2);justify-items:center;width:100%;min-width:0}
+.av-varyasyon .av-eylem{justify-content:center}
+.av-varyasyon .ipucu{margin:0;text-align:center}
+.av-akis .ipucu{margin:0}
+.av-akis-not{margin:0;overflow-wrap:anywhere}
 .av-ilerle{display:flex;gap:var(--s1);width:100%;min-width:0;margin:0;padding:0;list-style:none}
 .av-ilerle:empty{display:none}
 .av-ilerle-oge{display:flex;flex:var(--av-pay,1) 1 0;min-width:var(--s3)}
