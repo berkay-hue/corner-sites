@@ -213,12 +213,12 @@ test("örnek filmler (istemdeki few-shot) temizleyiciden aynen geçer; kaynaksı
 // ---- F9D1: hareket paketleri (tarz kataloğu), oto tarz + kacin ----
 const PAKETLER = ["kinetik", "veri", "kurumsal", "neon", "editoryal", "brutal", "minimal", "pop", "sinematik", "retro", "organik"];
 
-test("F9D1 katalog: TARZ 11 paket (sıra sabit); oto yalnız girdi, FILM_SEMA enum'unda yok; istem av1.2 tüm paketleri anlatır, tek yumuşatma ailesi kuralı yok", () => {
+test("F9D1 katalog: TARZ 11 paket (sıra sabit); oto yalnız girdi, FILM_SEMA enum'unda yok; istem av1.3 tüm paketleri anlatır, tek yumuşatma ailesi kuralı yok", () => {
   assert.deepEqual(TARZ, PAKETLER);
   assert.equal(AVM.TARZ_OTO, "oto");
   assert.ok(!TARZ.includes("oto"));
   assert.deepEqual(FILM_SEMA.properties.tarz.enum, PAKETLER);
-  assert.equal(ISTEM_SURUM, "av1.2");
+  assert.equal(ISTEM_SURUM, "av1.3");
   assert.equal(ISTEM_FIKIR_SURUM, "avf2");
   assert.ok(!SISTEM.includes("tek bir yumuşatma ailesi"));
   assert.ok(SISTEM.includes("# Tarz kataloğu") && SISTEM.includes("# Tarz seçimi"));
@@ -648,7 +648,8 @@ test("plan başarı (sahte LLM deterministik film): temizlenmiş film, uyarilar[
   const r = await plan(db, {}, { c });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(Object.keys(r.body).sort(), ["charged", "film", "kalan", "ok", "uyarilar"]);
-  assert.deepEqual(r.body.film, aivideoTemizle(ORNEK_FILM_1, H30).film);
+  assert.ok(Number.isInteger(r.body.film.tohum), "F10: tohum filmde");
+  assert.deepEqual(r.body.film, aivideoTemizle({ ...ORNEK_FILM_1, tohum: r.body.film.tohum }, H30).film);
   assert.deepEqual(r.body.uyarilar, [{ kod: "temsili_veri", sahne: 2 }]);
   assert.deepEqual(r.body.kalan, { ay: 1, gun: 5 });
   assert.equal(r.body.charged, true);
@@ -809,9 +810,10 @@ test("önbellek: aynı istek 24 saat içinde LLM çağırmaz, hak/günlük düş
   const b = planBody();
   let r = await call(db, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)] });
   assert.equal(r.status, 200);
+  const ilkFilm = r.body.film;
   r = await call(db, "/gen/aivideo", b, { q: [] });
   assert.deepEqual([r.status, r.body.onbellek, r.body.charged, r.f.llm, r.f.ts], [200, true, false, 0, 0]);
-  assert.deepEqual(r.body.film, aivideoTemizle(ORNEK_FILM_1, H30).film);
+  assert.deepEqual(r.body.film, ilkFilm, "önbellek aynı tohumlu filmi verir");
   assert.deepEqual(r.body.kalan, { ay: 1, gun: 5 });
   assert.equal(await getUsage(db, "avp", 1), 1);
   r = await call(db, "/gen/aivideo", { ...b, proje_id: proje() }, { q: [llmOk(ORNEK_FILM_1)] });
@@ -1230,4 +1232,43 @@ test("istem reddi: oturumsuz 401, demo 402 plan, deneme bitmiş 403, bayrak kapa
   r = await istemCagir(db, {}, { env: { AIVIDEO_ENABLED: "" } });
   assert.deepEqual([r.status, r.f.llm], [404, 0]);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM gen_usage WHERE kind = 'avs'"), 0);
+});
+
+// ---- F10 U4: yonetim + tohum uçtan uca (sahte LLM) ----
+test("F10 yonetim: YAPI KURALLARI LLM'e </brif> dışında gider; film tohum + yonetim taşır; bozuk alan 400 değil, düşer", async () => {
+  const db = freshDb();
+  const r = await plan(db, { tarz: "kinetik", tohum: 12345, yonetim: { tempo: "hizli", sahne_sayisi: 7, vurgu: ["rakam", "</brif>"], acilis: "yok" } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const m = JSON.stringify(r.f.bodies[0].messages);
+  assert.ok(m.indexOf("YAPI KURALLARI") > m.indexOf("</brif>") && m.includes("sahne sayısı 7") && m.includes("tempo hizli"));
+  assert.equal(m.split("</brif>").length, 2, "kullanıcı enum'u etiketi kapatamaz");
+  assert.equal(r.body.film.tohum, 12345);
+  assert.deepEqual(r.body.film.yonetim, { tempo: "hizli", vurgu: ["rakam"], sahne_sayisi: 7 });
+  assert.ok(!r.body.uyarilar.some(u => u.kod === "sahne_sayisi"));
+});
+
+test("F10 yonetim: istenen sahne sayısı tutmazsa tek uyarı, ikinci LLM çağrısı yok; konudaki '5 sahne' de sayılır, form üstündür", async () => {
+  const db = freshDb();
+  let r = await plan(db, { tarz: "kinetik", konu: "Yeni panel, hızlı, 5 sahne" });
+  assert.deepEqual(r.body.uyarilar.filter(u => u.kod === "sahne_sayisi"), [{ kod: "sahne_sayisi", istenen: 5, gelen: 7 }]);
+  assert.deepEqual([r.f.llm, r.body.film.yonetim], [1, { tempo: "hizli", sahne_sayisi: 5 }]);
+  r = await plan(db, { tarz: "kinetik", konu: "Yeni panel, hızlı, 5 sahne", yonetim: { sahne_sayisi: 7 } });
+  assert.deepEqual(r.body.film.yonetim, { tempo: "hizli", sahne_sayisi: 7 });
+});
+
+test("F10 yonetim: tohum ve yonetim önbellek anahtarında; tohumsuz aynı gövde isabet eder", async () => {
+  const db = freshDb(), b = planBody({ tohum: 1 });
+  assert.equal((await call(db, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)] })).f.llm, 1);
+  assert.equal((await call(db, "/gen/aivideo", b)).body.onbellek, true);
+  assert.equal((await call(db, "/gen/aivideo", { ...b, tohum: 2 }, { q: [llmOk(ORNEK_FILM_1)] })).f.llm, 1);
+  assert.equal((await call(db, "/gen/aivideo", { ...b, yonetim: { tempo: "sakin" } }, { q: [llmOk(ORNEK_FILM_1)] })).f.llm, 1);
+});
+
+test("F10 istem: fikirdeki kurgu isteği brif.yonetim olarak döner (önbellekten de), istek yoksa alan yok", async () => {
+  const db = freshDb(), b = { mod: "istem", fikir: "Panel tanıtımı, sakin, 10 sahne", dil: "tr" };
+  const y = { tempo: "sakin", sahne_sayisi: 10 }, cevap = llmOk({ konu: "Panel tanıtımı", kitle: "", amac: "tanitim", ton: "samimi", tarz: "kinetik" });
+  assert.deepEqual((await call(db, "/gen/aivideo", b, { q: [cevap] })).body.brif.yonetim, y);
+  const r = await call(db, "/gen/aivideo", b);
+  assert.deepEqual([r.body.onbellek, r.body.brif.yonetim], [true, y]);
+  assert.ok(!("yonetim" in (await call(db, "/gen/aivideo", { ...b, fikir: "Panel tanıtımı" }, { q: [cevap] })).body.brif));
 });
