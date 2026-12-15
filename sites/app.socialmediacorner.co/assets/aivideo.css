@@ -50,6 +50,9 @@
 .av-sablon{min-height:var(--dokunma)}
 .av-sablon-alan{display:grid;gap:var(--s3);min-width:0}
 .av-logo-durum:empty{display:none}
+.av-logo-ayar{display:grid;gap:var(--s3);min-width:0} /* F9A logo boyutu + konumu: yalnız logo varken */
+.av-logo-ayar[hidden]{display:none}
+.av-logo-deger{color:var(--ink2);font-variant-numeric:tabular-nums}
 .av-ilerleme{width:100%}
 
 /* taslaklar */

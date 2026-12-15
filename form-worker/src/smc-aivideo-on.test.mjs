@@ -329,3 +329,17 @@ test('AI Video F8d: dinamik düzenleyici — yapışkan çubuk, ilerleme şeridi
   assert.ok(JS.includes("q.get('taslak')||q.get('draft')") && JS.includes("q.has('yeni')"));
   assert.ok(JS.includes("'av-eylem av-son'") && JS.includes("'btn-cizgi btn-kucuk av-yeni'"));
 });
+
+test('F9A logo: boyut kaydırıcısı + konum seçimi TR/EN, durum metni konuma göre, önizleme ortak logoCiz ile', () => {
+  assert.ok(!JS.includes('sol üstte görünür.') && !JS.includes('appears top left in the preview'), 'eski sabit "sol üstte" metni kalmadı');
+  assert.ok(JS.includes("T('Logo boyutu','Logo size')") && JS.includes("T('Logo konumu','Logo position')"));
+  assert.ok(JS.includes("by.min='8';by.max='40'"), 'kaydırıcı %8–40');
+  for (const k of ["'sol-ust'", "'sag-ust'", "'sol-alt'", "'sag-alt'"]) assert.ok(JS.includes(k), k);
+  assert.ok(JS.includes("T('Logo hazır: önizlemede '+a[2]+' görünür.','Logo ready: it appears '+a[3]+' in the preview.')"));
+  assert.ok(JS.includes("aria-valuetext"), 'kaydırıcı değeri ekran okuyucuya yüzdeyle');
+  assert.ok(JS.includes('w.SmcAvDisa.logoCiz(cx,P.logoBmp,cv.width,cv.height,P.film,P.logoAyar)'), 'önizleme dışa aktarmayla aynı yerleşim');
+  assert.ok(!/G\.w\*0\.2/.test(JS), 'eski sabit yerleşim kalmadı');
+  assert.equal((JS.match(/logoAyar:P\.logoAyar/g) || []).length, 3, 'kapak + anl + aktar');
+  assert.ok(JS.includes('logoAyar:anl.logoAyar'), 'otomatik kapak aynı ayarla');
+  assert.ok(CSS.includes('.av-logo-ayar[hidden]{display:none}'));
+});

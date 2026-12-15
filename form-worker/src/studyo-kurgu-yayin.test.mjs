@@ -95,12 +95,12 @@ test("AI etiketi: sayaç etiketli uzunluğu sayar, etiket değişince yeniden sa
 
 test("aivideo.js: yayın kartı açıklama/kapak dışa aktarma anındaki film anlık görüntüsünden üretilir (sonraki düzenleme sızmaz)", () => {
   const AV = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
-  assert.match(AV, /anl=\{film:JSON\.parse\(JSON\.stringify\(P\.film\)\),oran:P\.oran,kalite:Number\(kal\.value\),sahne:Number\(kp\.value\)\|\|0,logo:P\.logoBmp,yak:yak\.i\.checked\}/);
+  assert.match(AV, /anl=\{film:JSON\.parse\(JSON\.stringify\(P\.film\)\),oran:P\.oran,kalite:Number\(kal\.value\),sahne:Number\(kp\.value\)\|\|0,logo:P\.logoBmp,logoAyar:P\.logoAyar,yak:yak\.i\.checked\}/); // F9A: logo ayarı da anlık görüntüde (P.logoAyar yerinde değişmez, yenisiyle değişir)
   assert.match(AV, /sonuc\(r,ad,sesBuf,s,anl\)/);
   assert.match(AV, /yayinKur\(r,s,anl\)/);
   const yk = AV.slice(AV.indexOf("function yayinKur("), AV.indexOf("function kapat(){sira++"));
   assert.ok(yk.length > 100);
-  assert.doesNotMatch(yk, /P\.film|P\.oran|kal\.value|kp\.value|yak\.i\.checked|P\.logoBmp/);
+  assert.doesNotMatch(yk, /P\.film|P\.oran|kal\.value|kp\.value|yak\.i\.checked|P\.logoBmp|P\.logoAyar/);
   assert.match(yk, /var f=anl\.film/);
 });
 

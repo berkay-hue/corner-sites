@@ -323,3 +323,144 @@ test("yayinMetni: sınır − pay aşılmaz, kelime sınırında '…', etiketle
   assert.ok(Array.from(em).length <= 2176);
   assert.doesNotMatch(em, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
 });
+
+/* ---------- F9A logo boyutu + konumu: logoAyar / logoKutu (önizleme = kapak = dışa aktarma aynı saf yerleşim) ---------- */
+const MOTOR = req("../../sites/app.socialmediacorner.co/assets/aivideo-motor.js");
+globalThis.SmcAvMotor = globalThis.SmcAvMotor || MOTOR;
+const OLCULER = [[1080, 1920], [1080, 1350], [1080, 1080], [1920, 1080], [540, 960], [960, 540]];
+const yakin = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, m + ": " + a + " ≠ " + b);
+function icerde(k, G, m) {
+  assert.ok(k.x >= G.x - 1e-6 && k.y >= G.y - 1e-6, m + " sol/üst taşma");
+  assert.ok(k.x + k.w <= G.x + G.w + 1e-6 && k.y + k.h <= G.y + G.h + 1e-6, m + " sağ/alt taşma");
+  assert.ok(k.w > 0 && k.h > 0, m + " boş kutu");
+}
+
+test("logoAyar: varsayılan %20 sol alt; sınırlar, yuvarlama ve bozuk (eski) kayıtlar", () => {
+  assert.deepEqual(D.LOGO_BOYUT, { min: 8, max: 40, varsayilan: 20 });
+  assert.deepEqual([...D.LOGO_KONUM].sort(), ["sag-alt", "sag-ust", "sol-alt", "sol-ust"]);
+  for (const x of [undefined, null, 5, "x", [], {}, { boyut: "30" }, { boyut: NaN }, { boyut: Infinity }, { konum: "orta" }, { konum: 3 }]) {
+    assert.deepEqual(D.logoAyar(x), { boyut: 20, konum: "sol-alt" }, JSON.stringify(x));
+  }
+  assert.deepEqual(D.logoAyar({ boyut: 2, konum: "sag-ust" }), { boyut: 8, konum: "sag-ust" });
+  assert.deepEqual(D.logoAyar({ boyut: 99, konum: "sol-ust" }), { boyut: 40, konum: "sol-ust" });
+  assert.deepEqual(D.logoAyar({ boyut: 33.6, konum: "sag-alt", fazla: 1 }), { boyut: 34, konum: "sag-alt" });
+  assert.equal(D.logoTavan(20), 0.08);
+  yakin(D.logoTavan(8), 0.032, "tavan %8");
+  yakin(D.logoTavan(40), 0.25, "tavan %40 (en çok %25)");
+  for (let b = 8; b < 40; b++) assert.ok(D.logoTavan(b + 1) > D.logoTavan(b), "tavan boyutla artar " + b);
+});
+
+test("logoKutu: %20 sol alt = F9 öncesi sabit yerleşim (G.w·0,2, tavan G.h·0,08)", () => {
+  for (const [w, h] of OLCULER) {
+    const G = MOTOR.guvenliAlan(w, h);
+    for (const [bw, bh] of [[400, 100], [100, 100], [100, 400]]) {
+      let lw = G.w * 0.2, lh = lw * bh / bw;
+      if (lh > G.h * 0.08) { lh = G.h * 0.08; lw = lh * bw / bh; }
+      for (const ayar of [undefined, null, {}, { boyut: 20, konum: "sol-alt" }]) {
+        const k = D.logoKutu({ w, h }, bw, bh, ayar);
+        yakin(k.x, G.x, "x"); yakin(k.y, G.y + G.h - lh, "y"); yakin(k.w, lw, "w"); yakin(k.h, lh, "h");
+        assert.equal(k.konum, "sol-alt");
+      }
+    }
+  }
+});
+
+test("logoKutu: 4 konum köşelere yapışır, boyut sınırları, oran korunur, güvenli alan dışına taşmaz", () => {
+  for (const [w, h] of OLCULER) {
+    const G = MOTOR.guvenliAlan(w, h);
+    for (const [bw, bh] of [[1000, 10], [10, 1000], [300, 200], [1, 1], [4000, 3000]]) {
+      for (const boyut of [8, 14, 20, 30, 40, -5, 500]) {
+        for (const konum of D.LOGO_KONUM) {
+          const k = D.logoKutu({ w, h }, bw, bh, { boyut, konum });
+          const m = `${w}x${h} ${bw}x${bh} %${boyut} ${konum}`;
+          icerde(k, G, m);
+          yakin(k.w / k.h, bw / bh, m + " oran");
+          const b = Math.min(40, Math.max(8, boyut));
+          assert.ok(k.w <= G.w * b / 100 + 1e-6, m + " genişlik sınırı");
+          assert.ok(k.h <= G.h * D.logoTavan(b) + 1e-6, m + " yükseklik tavanı");
+          assert.ok(k.h <= G.h * 0.25 + 1e-6, m + " en çok %25");
+          if (konum.startsWith("sag")) yakin(k.x + k.w, G.x + G.w, m + " sağ kenar"); else yakin(k.x, G.x, m + " sol kenar");
+          if (konum.endsWith("ust")) yakin(k.y, G.y, m + " üst kenar"); else yakin(k.y + k.h, G.y + G.h, m + " alt kenar");
+        }
+      }
+    }
+  }
+  // aşırı geniş logo genişliğe, aşırı uzun logo yükseklik tavanına dayanır
+  const G = MOTOR.guvenliAlan(1080, 1920);
+  const genis = D.logoKutu({ w: 1080, h: 1920 }, 1000, 10, { boyut: 40 });
+  yakin(genis.w, G.w * 0.4, "geniş logo genişliğe dayanır");
+  const uzun = D.logoKutu({ w: 1080, h: 1920 }, 10, 1000, { boyut: 40 });
+  yakin(uzun.h, G.h * 0.25, "uzun logo tavana dayanır");
+  // boyut büyüdükçe kutu büyür (kaydırıcı görünür etki)
+  const k8 = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 8 }), k40 = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 40 });
+  assert.ok(k40.w > k8.w * 3);
+});
+
+test("logoKutu: yarım ölçek önizleme ile tam ölçek dışa aktarma orantılı (WYSIWYG); verilen G kullanılır; geçersiz girdi null", () => {
+  for (const konum of D.LOGO_KONUM) {
+    const tam = D.logoKutu({ w: 1080, h: 1920 }, 500, 200, { boyut: 33, konum }, { rozet: true });
+    const yarim = D.logoKutu({ w: 540, h: 960 }, 500, 200, { boyut: 33, konum }, { rozet: true });
+    for (const a of ["x", "y", "w", "h"]) yakin(yarim[a] * 2, tam[a], konum + " " + a);
+  }
+  const G = { x: 10, y: 20, w: 100, h: 200 };
+  const k = D.logoKutu({ w: 120, h: 240, G }, 100, 100, { boyut: 40, konum: "sag-alt" });
+  icerde(k, G, "verilen G");
+  for (const [ol, bw, bh] of [[null, 10, 10], [{ w: 0, h: 10 }, 10, 10], [{ w: 10, h: 10 }, 0, 10], [{ w: 10, h: 10 }, 10, NaN], [{ w: 10, h: 10 }, Infinity, 10], [{ w: "x", h: 10 }, 10, 10]]) {
+    assert.equal(D.logoKutu(ol, bw, bh, {}), null);
+  }
+});
+
+test("logoKutu: sağ üstte 'Temsili veri' rozeti varsa logo rozetin altına iner; diğer köşeler etkilenmez", () => {
+  for (const [w, h] of OLCULER) {
+    const G = MOTOR.guvenliAlan(w, h), u = Math.min(w, h) / 100, rozetAlt = G.y + u * 2.6 * 1.9;
+    for (const boyut of [8, 20, 40]) {
+      const k = D.logoKutu({ w, h }, 300, 200, { boyut, konum: "sag-ust" }, { rozet: true });
+      assert.ok(k.y >= rozetAlt, `${w}x${h} %${boyut} rozetin altında`);
+      icerde(k, G, "rozetli sağ üst");
+      for (const konum of ["sol-ust", "sol-alt", "sag-alt"]) {
+        assert.deepEqual(D.logoKutu({ w, h }, 300, 200, { boyut, konum }, { rozet: true }), D.logoKutu({ w, h }, 300, 200, { boyut, konum }));
+      }
+      // sol üst logo (en çok %40) sağdaki rozetle (≈%30) yatayda çakışmaz
+      const su = D.logoKutu({ w, h }, 1000, 10, { boyut: 40, konum: "sol-ust" }, { rozet: true });
+      assert.ok(su.x + su.w <= G.x + G.w * 0.6);
+    }
+  }
+  const f = film();
+  const grafikli = JSON.parse(JSON.stringify(f));
+  grafikli.sahneler[0].grafik = { tur: "bar", kaynakli: false };
+  assert.equal(D.rozetVar(grafikli), true);
+  grafikli.sahneler[0].grafik.kaynakli = true;
+  assert.equal(D.rozetVar(grafikli), false);
+  assert.equal(D.rozetVar(null), false);
+  assert.equal(D.rozetVar({ sahneler: "x" }), false);
+});
+
+test("altyaziTaban: varsayılan G.h·%10 üstü; alttaki büyük logo altyazıyı yukarı iter, küçük logo itmez", () => {
+  const G = MOTOR.guvenliAlan(1080, 1920), v = G.y + G.h - G.h * 0.1;
+  assert.equal(D.altyaziTaban(G), v);
+  assert.equal(D.altyaziTaban(G, null), v);
+  assert.equal(D.altyaziTaban(G, v + 50), v, "aşağı inmez");
+  assert.equal(D.altyaziTaban(G, v - 50), v - 50);
+  assert.equal(D.altyaziTaban(G, -999), G.y, "güvenli alanın üstüne çıkmaz");
+  const u = 1080 / 100;
+  const kucuk = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 20, konum: "sol-alt" });
+  assert.equal(D.altyaziTaban(G, kucuk.y - u), v, "%20 logo: altyazı bugünkü yerinde");
+  const buyuk = D.logoKutu({ w: 1080, h: 1920 }, 300, 200, { boyut: 40, konum: "sag-alt" });
+  assert.ok(D.altyaziTaban(G, buyuk.y - u) <= buyuk.y, "altyazı büyük logonun üstünde biter");
+});
+
+test("logoCiz: drawImage logoKutu ile aynı kutuya; bozuk bitmap çizilmez; kareCiz/kapak/aktar logoAyar'ı geçirir", () => {
+  const cagri = [];
+  const ctx = { drawImage: (...a) => cagri.push(a) };
+  const bmp = { width: 400, height: 100 };
+  const k = D.logoCiz(ctx, bmp, 1080, 1920, null, { boyut: 30, konum: "sag-ust" });
+  assert.deepEqual(cagri[0].slice(1), [k.x, k.y, k.w, k.h]);
+  assert.deepEqual(k, D.logoKutu({ w: 1080, h: 1920 }, 400, 100, { boyut: 30, konum: "sag-ust" }, { rozet: false }));
+  assert.equal(D.logoCiz(ctx, null, 1080, 1920), null);
+  assert.equal(D.logoCiz(ctx, { width: 0, height: 5 }, 1080, 1920), null);
+  assert.equal(D.logoCiz({ drawImage() { throw new Error("x"); } }, bmp, 1080, 1920).konum, "sol-alt", "drawImage hatası yutulur");
+  assert.equal(cagri.length, 1);
+  assert.ok(KAYNAK.includes("logoCiz(ctx, o.logo, w, h, film, o.logoAyar)"), "kareCiz ortak logoCiz");
+  assert.equal((KAYNAK.match(/logoAyar: o\.logoAyar/g) || []).length, 3, "kapak + iki dışa aktarma yolu logoAyar geçirir");
+  assert.ok(!/G\.w \* 0\.2/.test(KAYNAK), "eski sabit logo yerleşimi kalmadı");
+});
