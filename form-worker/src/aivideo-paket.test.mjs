@@ -12,7 +12,7 @@ const KOK = "../../sites/app.socialmediacorner.co/assets/";
 const S = req(KOK + "aivideo-sema.js");
 const M = req(KOK + "aivideo-motor.js");
 const K = req(KOK + "aivideo-paket/kayit.js");
-const ADLAR = ["neon", "editoryal", "brutal", "sinematik"];
+const ADLAR = ["neon", "editoryal", "brutal", "sinematik", "minimal", "pop", "retro", "organik"];
 const PK = Object.fromEntries(ADLAR.map(ad => [ad, req(KOK + "aivideo-paket/" + ad + ".js")]));
 const ISTEM = readFileSync(new URL("./aivideo-istem.js", import.meta.url), "utf8");
 const kopya = x => structuredClone(x);
@@ -130,7 +130,7 @@ for (const tarz of ESKI) for (const sb of S.SABLONLAR.slice(0, 3)) eskiOnce[tarz
 const kayitsizNeon = izle(sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz: "neon" }));
 for (const ad of ADLAR) K.kaydet(PK[ad]);
 
-test("kayıt: dört paket kayıtlı, adları sema TARZ'da, dondurulmuş; geçersiz kayıt yok sayılır", () => {
+test("kayıt: sekiz paket kayıtlı, adları sema TARZ'da, dondurulmuş; geçersiz kayıt yok sayılır", () => {
   for (const ad of ADLAR) {
     assert.equal(K.al(ad), PK[ad]);
     assert.ok(S.TARZ.includes(ad), ad);
@@ -174,7 +174,7 @@ test("tercihler sistem istemindeki tarz kartıyla birebir (gecis/kamera/efekt/mo
   for (const ad of ADLAR) {
     const satir = ISTEM.split("\n").find(l => l.startsWith("- " + ad + ":"));
     assert.ok(satir, ad + " kartı yok");
-    const al = alan => (new RegExp(alan + " ([a-z_, ]+?)[;.]").exec(satir)[1]).split(",").map(x => x.trim());
+    const al = alan => (new RegExp(alan + " ([a-z_, ]+?)\\s*[;.(]").exec(satir)[1]).split(",").map(x => x.trim());
     const t = PK[ad].tercih;
     assert.deepEqual([...t.gecis], al("gecis"), ad);
     assert.deepEqual([...t.kamera], al("kamera"), ad);
@@ -316,5 +316,64 @@ test("performans: paketli 1080×1920 bir kare < 8 ms (sahte ctx, ortalama)", () 
     for (let f = 0; f < toplam; f++) M.ciz(ctx, film, f / 30);
     const ms = (performance.now() - t0) / toplam;
     assert.ok(ms < 8, tarz + " kare " + ms.toFixed(2) + " ms");
+  }
+});
+
+/* F9D3 — dört yeni paketin imza davranışları (çağrı kaydından). */
+function ilkKinetik(tarz, degis) {
+  const film = sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz });
+  const i = film.sahneler.findIndex(s => s.tur === "kinetic");
+  assert.ok(i >= 0);
+  film.sahneler.forEach(s => { s.kamera = "sabit"; s.efekt = "yok"; });
+  if (degis) degis(film.sahneler[i]);
+  return { film, k: S.sahneKareleri(film, 30)[i], s: film.sahneler[i] };
+}
+const yazilar = (film, f) => { const c = sahteCtx(1080, 1920); M.ciz(c, film, f / 30); return c.log.filter(x => x[0] === "fillText").map(x => x[1]); };
+
+test("retro: daktilo — giriş sırasında satırlar önekten büyür, sonunda tam metin; imleç fillRect ile (glif değil)", () => {
+  for (const mod of ["chapter", "words"]) {
+    const { film, k, s } = ilkKinetik("retro", s => { s.mod = mod; s.satirlar = ["Yeni sezon geldi", "Bugün başlıyoruz"].slice(0, Math.max(1, s.satirlar.length)); });
+    const tam = s.satirlar.map(x => x.toLocaleUpperCase("tr"));
+    let onceki = -1, onek = false;
+    for (let d = 1; d < Math.min(k.kare, 40); d += 2) {
+      const ys = yazilar(film, k.bas + d).filter(x => !/^@/.test(x));
+      const top = ys.reduce((a, x) => Math.max(a, x.length), 0);
+      assert.ok(top >= onceki - 2, mod + " daktilo geri gitmemeli");
+      onceki = Math.max(onceki, top);
+      if (ys.some(y => tam.some(t => t !== y && t.startsWith(y.replace(/^> /, "")) && y.length > 0))) onek = true;
+    }
+    assert.ok(onek, mod + ": giriş sırasında yarım satır (önek) görülmeli");
+    const son = yazilar(film, k.bas + k.kare - 1).join("|");
+    for (const t of tam) assert.ok(son.includes(t), mod + " sonda tam metin: " + t + " / " + son);
+    assert.ok(!/[▌█_|]$/.test(son), "imleç glif olarak çizilmemeli");
+  }
+});
+
+test("pop: harf harf sekme — girişte satır parçalara bölünür, bitince tek fillText; minimal: tek odak satırı, ötekiler soluk", () => {
+  const { film, k, s } = ilkKinetik("pop", s => { s.mod = "words"; });
+  const ortada = yazilar(film, k.bas + 4), son = yazilar(film, k.bas + k.kare - 1);
+  assert.ok(ortada.length > son.length, "pop girişte parça parça: " + ortada.length + " / " + son.length);
+  /* minimal: rise kipinde son karede odak satırı tam opak, diğer kinetik satırlar daha soluk */
+  const m = ilkKinetik("minimal", s => { s.mod = "rise"; s.satirlar = ["Tek mesaj", "ikinci satır"]; });
+  const c = sahteCtx(1080, 1920);
+  M.ciz(c, m.film, (m.k.bas + m.k.kare - 1) / 30);
+  const ft = c.log.filter(x => x[0] === "fillText" && (x[1] === "Tek mesaj" || x[1] === "ikinci satır"));
+  assert.equal(ft.length, 2);
+  const a = Object.fromEntries(ft.map(x => [x[1], x[4]]));
+  assert.ok(a["Tek mesaj"] > a["ikinci satır"], "minimal odak satırı daha belirgin " + JSON.stringify(a));
+});
+
+test("organik: words kipinde kelimeler sırayla belirir (kelime başına fillText, opaklık artan); retro/organik üst katmanı kapakta durgun", () => {
+  const { film, k } = ilkKinetik("organik", s => { s.mod = "words"; s.satirlar = ["Doğadan gelen tatlar sofrada"]; });
+  const c = sahteCtx(1080, 1920);
+  M.ciz(c, film, (k.bas + 6) / 30);
+  const kel = c.log.filter(x => x[0] === "fillText" && "Doğadan gelen tatlar sofrada".split(" ").includes(x[1]));
+  assert.ok(kel.length >= 1 && kel.length <= 4, "kelime kelime: " + kel.map(x => x[1]));
+  for (let i = 1; i < kel.length; i++) assert.ok(kel[i][4] <= kel[i - 1][4] + 1e-9, "sonraki kelime daha az belirgin");
+  for (const tarz of ["retro", "organik", "pop", "minimal"]) {
+    const f = sablonFilm(S.SABLONLAR[1].id, "en", 30, { tarz });
+    const a = sahteCtx(1080, 1920), b = sahteCtx(1080, 1920);
+    M.ciz(a, f, 0, { kapak: true }); M.ciz(b, f, 0, { kapak: true });
+    assert.deepEqual(a.log, b.log, tarz);
   }
 });
