@@ -647,7 +647,7 @@ test("plan başarı (sahte LLM deterministik film): temizlenmiş film, uyarilar[
   const db = freshDb(), c = { n: 0 };
   const r = await plan(db, {}, { c });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(Object.keys(r.body).sort(), ["charged", "film", "kalan", "ok", "uyarilar"]);
+  assert.deepEqual(Object.keys(r.body).sort(), ["charged", "film", "kalan", "ok", "uyarilar", "yapi"]);
   assert.ok(Number.isInteger(r.body.film.tohum), "F10: tohum filmde");
   assert.deepEqual(r.body.film, aivideoTemizle({ ...ORNEK_FILM_1, tohum: r.body.film.tohum }, H30).film);
   assert.deepEqual(r.body.uyarilar, [{ kod: "temsili_veri", sahne: 2 }]);
@@ -661,7 +661,7 @@ test("plan başarı (sahte LLM deterministik film): temizlenmiş film, uyarilar[
   assert.deepEqual(u, { user_id: 1, site: SMC, feature: "aivideo_plan", model: "claude-sonnet-5-5-20261201", n: 1, n_fail: 0, tok_in: 900, tok_out: 1500, cache_read: 2400 });
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sonuc WHERE user_id = 1 AND mod = 'plan'"), 1);
   const kayit = JSON.parse(one(db, "SELECT sonuc FROM aivideo_sonuc").sonuc);
-  assert.deepEqual(Object.keys(kayit).sort(), ["film", "uyarilar"], "brif saklanmaz");
+  assert.deepEqual(Object.keys(kayit).sort(), ["film", "uyarilar", "yapi"], "brif saklanmaz");
 });
 
 test("tekillik: aynı (kullanıcı, proje, gün) ikinci plan aylık haktan düşmez; başka proje düşer; hak bitince 402 (LLM yok)", async () => {
@@ -1262,6 +1262,19 @@ test("F10 yonetim: tohum ve yonetim önbellek anahtarında; tohumsuz aynı gövd
   assert.equal((await call(db, "/gen/aivideo", b)).body.onbellek, true);
   assert.equal((await call(db, "/gen/aivideo", { ...b, tohum: 2 }, { q: [llmOk(ORNEK_FILM_1)] })).f.llm, 1);
   assert.equal((await call(db, "/gen/aivideo", { ...b, yonetim: { tempo: "sakin" } }, { q: [llmOk(ORNEK_FILM_1)] })).f.llm, 1);
+});
+
+test("U7 yapi: plan yanıtı istemdeki açılış/kapanışı döner (önbellekten de); yonetim açılışı/kapanışı aynen geçer", async () => {
+  const db = freshDb(), AC = ["soru", "rakam", "sert"], KP = ["cta", "hap", "sessiz"];
+  const b = planBody({ tohum: 77 });
+  const r = await call(db, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(Object.keys(r.body.yapi).sort(), ["acilis", "kapanis"]);
+  assert.ok(AC.includes(r.body.yapi.acilis) && KP.includes(r.body.yapi.kapanis), JSON.stringify(r.body.yapi));
+  const h = await call(db, "/gen/aivideo", b);
+  assert.deepEqual([h.body.onbellek, h.body.yapi], [true, r.body.yapi]);
+  const y = await call(db, "/gen/aivideo", { ...b, tohum: 78, yonetim: { acilis: "rakam", kapanis: "sessiz" } }, { q: [llmOk(ORNEK_FILM_1)] });
+  assert.deepEqual(y.body.yapi, { acilis: "rakam", kapanis: "sessiz" });
 });
 
 test("F10 istem: fikirdeki kurgu isteği brif.yonetim olarak döner (önbellekten de), istek yoksa alan yok", async () => {

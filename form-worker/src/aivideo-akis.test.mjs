@@ -220,6 +220,53 @@ test("bağlantı: yonetim gövdeye yalnız doluysa girer; uyarı, kilit, tohumlu
   assert.match(JS, /akisNot=AK\.sahneNot\(y\.uyarilar,EN\)/);
   assert.match(JS, /kilit:P\.vr\?P\.vr\.kilit\(\):null/);
   assert.match(JS, /kilit:t\.kilit\|\|null/);
-  assert.equal((JS.match(/D\.dosyaAdi\([^)]*\.tohum\)/g) || []).length, 2);
+  /* U7: MP4, WAV, SRT, VTT, kapak ve Yayınla adı aynı tohumu taşır (her dosyaAdi çağrısı tohumla biter) */
+  const adlar = JS.split("D.dosyaAdi(").slice(1).map(p => p.slice(0, p.search(/[;}]/)));
+  assert.equal(adlar.length, 6);
+  for (const p of adlar) assert.match(p, /(?:P\.film|anl\.film|\bf)\.tohum\)/, p);
   assert.ok(!/fetch|XMLHttp|WebSocket|innerHTML|insertAdjacentHTML|eval\(/.test(KAYNAK.replace(/\/\*[\s\S]*?\*\//g, "")));
+});
+
+/* ---------- U7 ---------- */
+test("U7 form.konu: konu yarıdan çok değişince brifin doldurduğu alanlar Oto'ya döner, elle seçilen kalır; küçük düzeltmede kalır", () => {
+  const F = AK.form({});
+  sec(F, "ton", "ciddi");
+  F.doldur({ tempo: "hizli", sahne_sayisi: 5 }, "Yeni panel tanıtımı, hızlı tempolu, 5 sahne");
+  assert.equal(F.konu("Yeni panel tanıtımı, hızlı tempolu, 5 sahne olsun"), false);
+  assert.deepEqual(F.oku(), { tempo: "hizli", ton: "ciddi", sahne_sayisi: 5 }, "küçük düzeltme");
+  const a = F.anlik();
+  assert.equal(F.konu("8 sahnelik sakin bir kafe sadakat videosu"), true);
+  assert.deepEqual(F.oku(), { ton: "ciddi" }, "eski konunun tempo/sahne değeri yeni konuyu ezmez");
+  assert.equal(F.konu("tamamen başka bir şey"), false, "temizlendikten sonra tekrar tetiklenmez");
+  F.geri(a); assert.deepEqual(F.oku(), { tempo: "hizli", ton: "ciddi", sahne_sayisi: 5 });
+  assert.equal(F.konu(""), true, "konu silinince de temizlenir");
+  const G = AK.form({}); G.doldur({ tempo: "sakin" }); assert.equal(G.konu("x y z"), false, "konusuz doldurma (eski çağrı) dokunulmaz");
+  assert.deepEqual(G.oku(), { tempo: "sakin" });
+});
+
+test("U7 varyasyon.stil: stil değişince hareket yeni paketin yapısından (aynı tohum), metin/zamanlama/geçiş aynı; tohumsuz film değişmez", () => {
+  const P = kur(yeni("neon")), once = kopya(P.film);
+  P.film.tarz = "minimal";
+  assert.equal(P.v.stil(), true);
+  const bek = K.uret(kopya({ ...once, tarz: "minimal" }), { tohum: once.tohum }).film;
+  assert.deepEqual(P.film.sahneler.map(s => s.hareket), bek.sahneler.map(s => s.hareket));
+  assert.deepEqual(P.film.sahneler.map(s => [s.vurus, s.gecis, s.bolum]), once.sahneler.map(s => [s.vurus, s.gecis, s.bolum]));
+  assert.deepEqual(kisisel(P.film), kisisel({ ...once, tarz: "minimal" }));
+  const Y = req(KOK + "aivideo-paket/minimal.js").yapi;
+  for (const s of P.film.sahneler) if (s.hareket && s.hareket.kamera_stil) assert.ok(s.hareket.kamera_stil in Y.kamera, s.hareket.kamera_stil);
+  const eski = kopya(once); delete eski.tohum; for (const s of eski.sahneler) delete s.hareket;
+  const Q = kur(eski); Q.film.tarz = "minimal"; assert.equal(Q.v.stil(), false);
+});
+
+test("U7 varyasyon: hedef süredeki film basışlardan sonra da ±%10 içinde (15/30/60 sn, hızlı tempo)", () => {
+  for (const sure of [15, 30, 60]) for (const tarz of ["neon", "kinetik", "organik", "sinematik"]) {
+    const r = S.sablonUret(S.SABLONLAR[1].id, {}, { dil: "tr", sure, tarz }); assert.ok(r.ok);
+    const f = K.uret(kopya({ ...r.film, yonetim: { tempo: "hizli" } }), { tohum: 4242, sure }).film;
+    const P = kur(f, { sure: () => sure });
+    for (let i = 0; i < 12; i++) {
+      assert.equal(P.v.degistir(), true);
+      const sn = S.filmSuresi(P.film);
+      assert.ok(Math.abs(sn - sure) <= 0.1 * sure + 1e-6, `${tarz} ${sure} basış ${i} → ${sn}`);
+    }
+  }
 });

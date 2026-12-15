@@ -658,8 +658,8 @@
     /* F10 U2: çubuk girişi (sahne.hareket.giris ya da paket.ogeGiris) varsa her çubuk kendi save'inde, son boyuyla çizilir */
     const oge = !c.kapak && ((c.hk && c.hk.giris) || (c.paket && c.paket.ogeGiris));
     for (let i = 0; i < n; i++) {
-      let p = giris(c, i, n), a0 = c.a0;
-      const x = gx + aralik * i + (aralik - bw) / 2, son = i === n - 1;
+      let p = giris(c, i, n), a0 = c.a0, acik = !!oge;
+      const pY = p, x = gx + aralik * i + (aralik - bw) / 2, son = i === n - 1;
       if (oge) {
         const tamH = gh * Math.abs(nk[i].d) / maks;
         ctx.save();
@@ -689,6 +689,8 @@
         ctx.restore();
       }
       if (ic && son && bh > 1) { ctx.strokeStyle = P.metin; ctx.lineWidth = Math.max(1, u * 0.5); ctx.stroke(); }
+      /* kırpan girişte değer ve kategori çubuk kutusunun dışında kalır: kırpma kapatılır, yazı kendi ilerlemesiyle belirir */
+      if (acik && c.hk && c.hk.kirpan) { ctx.restore(); acik = false; a0 = c.a0 * pY; }
       ctx.globalAlpha = a0 * p;
       const iceri = ic && bh > dPx * 1.8;
       ctx.fillStyle = iceri ? P.vurguUstu : P.vurguMetin;
@@ -698,7 +700,7 @@
       ctx.font = font(600, etPx, c.aile);
       ctx.fillText(nk[i].e, x + bw / 2, gy + gh + etPx * 1.6);
       ctx.globalAlpha = c.a0;
-      if (oge) ctx.restore();
+      if (acik) ctx.restore();
     }
   }
   /* F10 U2 — ogeGir(c, oge, ham): kart/düğüm/çubuk girişi. Önce sahne.hareket.giris, yoksa paket.ogeGiris(ctx, oge, ham, d)
@@ -876,7 +878,11 @@
         ctx.save();
         c.hk.cikis(ctx, icDis(q), k, c.u, mulberry32(c.tohum + i * 7919 + j * 97 + 41), j, n);
         c.a0 = ctx.globalAlpha;
-        (DILLER[s.tur] || kinetic)(c);
+        const ciz = DILLER[s.tur] || kinetic, bl = c.hk.cikisBulanik ? c.hk.cikisBulanik(icDis(q), c.u) : 0;
+        if (!(bl > 0 && bulanikKatman(c, bl, ciz))) {
+          if (bl > 0.05 && 'filter' in ctx) ctx.filter = 'blur(' + bl.toFixed(2) + 'px)'; // katman yoksa (eski tarayıcı) tek süzgeç
+          ciz(c);
+        }
         c.a0 = 1;
         ctx.restore();
       }
@@ -884,6 +890,37 @@
     ctx.globalAlpha = 1;
     efektOn(c);
     ctx.restore();
+  }
+
+  /* bulanikKatman(c, b, ciz) → bool: içerik 1/2 ya da 1/4 tuvale bir kez çizilir, orada tek süzgeçle bulanıklaşır ve asıl tuvale
+     büyütülür; öğe başına tam boy süzgeç yok. Bulanıklık küçükken (b < 2) ya da ortam desteklemiyorsa false: çağıran düz çizer. */
+  const KATMAN = [null, null];
+  function katman(i, w, h) {
+    let x = KATMAN[i];
+    if (!x) {
+      let cv = null;
+      if (typeof OffscreenCanvas === 'function') cv = new OffscreenCanvas(w, h);
+      else if (typeof document !== 'undefined' && document.createElement) cv = document.createElement('canvas');
+      x = KATMAN[i] = cv && cv.getContext ? cv.getContext('2d') : null;
+      if (!x) return null;
+    }
+    x.canvas.width = w; x.canvas.height = h; // ölçü yazmak tuvali ve tüm çizim durumunu sıfırlar
+    return x;
+  }
+  function bulanikKatman(c, b, ciz) {
+    if (!(b >= 2) || !('filter' in c.ctx) || typeof c.ctx.drawImage !== 'function') return false;
+    const ctx = c.ctx, a0 = c.a0, s = b >= 8 ? 0.25 : 0.5, w = Math.ceil(c.w * s), h = Math.ceil(c.h * s);
+    let x, y;
+    try { x = katman(0, w, h); y = x && katman(1, w, h); } catch (e) { y = null; }
+    if (!y) return false;
+    x.scale(w / c.w, h / c.h);
+    x.lineCap = ctx.lineCap; x.lineJoin = ctx.lineJoin; x.textAlign = ctx.textAlign; x.textBaseline = ctx.textBaseline; x.direction = ctx.direction;
+    c.ctx = x; c.a0 = 1;
+    try { ciz(c); } finally { c.ctx = ctx; c.a0 = a0; }
+    y.filter = 'blur(' + (b * s).toFixed(2) + 'px)';
+    y.drawImage(x.canvas, 0, 0);
+    ctx.drawImage(y.canvas, 0, 0, c.w, c.h);
+    return true;
   }
 
   /* hareketCoz(c, s) → çözülmüş sahne.hareket | null (alan yoksa ya da kütüphane yüklenmediyse null: eski çizim). */

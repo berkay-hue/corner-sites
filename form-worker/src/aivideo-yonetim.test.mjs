@@ -82,6 +82,31 @@ test("yonetimMetinden: içerik cümlesi yapısal istek sayılmaz; aralık dış�
     "Fast delivery for small teams", "Fiyatlar 5 gün geçerli", "Ciddi sorunları çözen ekip", "Highway led lighting", "40 sahne", "", null, 7, {}]) assert.equal(yonetimTemizle(yonetimMetinden(m)), null, String(m));
 });
 
+test("yonetimMetinden: reklam metnindeki sıfatlar, 'geçiş/akış/video' ürünleri ve tiyatro sahneleri alan üretmez", () => {
+  for (const m of ["Hızlı, güvenli, uygun fiyatlı kargo hizmeti", "Fast, reliable delivery for online stores", "Hızlı geçiş sistemi HGS bakiyesi yükleme",
+    "Yüksek geçiş ücretlerinden kurtulun", "High video quality streaming app", "A fast video editing tool for creators", "Yavaş akış sorunu olan borular için servis",
+    "Samimi, sıcak bir kahve dükkanı açtık", "Friendly, warm service at our dental clinic", "Data-driven marketing platform for B2B",
+    "Product-led growth consulting for SaaS", "Customer-focused accounting firm", "6 sahneli tiyatro sezonumuz başlıyor", "3 scenes from our new play",
+    "Sakin bir butik otel, denize sıfır", "Müşteri odaklı muhasebe ofisi", "Müşteri odaklı, güvenilir muhasebe ofisi", "Kurumsal, güvenilir hukuk bürosu",
+    "Ürün odaklı büyüme danışmanlığı", "Hızlı. Güvenli. Kargonuz yolda", "We focus on customer success", "Fast-paced teams need better tools", "Hızlı, güvenli kargo"]) {
+    assert.equal(yonetimMetinden(m), null, m);
+  }
+});
+
+test("yonetimMetinden: açık istek konunun yanında da çalışır; sıfat yalnız kurgu kümesinde ya da son cümlede sayılır", () => {
+  const v = [
+    ["Kahve dükkanımız açıldı. Hızlı, 5 sahne, rakam vurgulu", { sahne_sayisi: 5, tempo: "hizli", vurgu: ["rakam"] }],
+    ["Kahve dükkanımız açıldı. Hızlı, samimi", { tempo: "hizli", ton: "samimi" }],
+    ["Hızlı, güvenli kargo hizmeti, 6 sahneli video", { sahne_sayisi: 6 }],
+    ["Hızlı geçişler olsun", { tempo: "hizli" }],
+    ["Enerjik, soruyla başlasın. Adres: Moda", { ton: "enerjik", acilis: "soru" }],
+    ["sakin", { tempo: "sakin" }],
+    ["Product launch. Fast cuts, highlight the price", { tempo: "hizli", vurgu: ["fiyat"] }],
+    ["Yeni şube; müşteri odaklı, 7 sahne", { sahne_sayisi: 7, vurgu: ["musteri"] }],
+  ];
+  for (const [m, b] of v) assert.deepEqual(yonetimTemizle(yonetimMetinden(m)), b, m);
+});
+
 test("yonetimTemizle: enum dışı, tip dışı ve fazla alan sessizce düşer", () => {
   assert.equal(yonetimTemizle({ tempo: "çok hızlı", sahne_sayisi: 3, acilis: {}, vurgu: "rakam", x: 1 }), null);
   assert.equal(yonetimTemizle([]), null);

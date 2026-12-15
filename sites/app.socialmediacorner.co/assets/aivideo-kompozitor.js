@@ -128,8 +128,45 @@
     return h;
   }
 
-  /* kur1(film, paket, Y, tohum, yonetim) → { film, imza } | null — tek deneme */
-  function kur1(film0, pk, Y, tohum, yn) {
+  /* sigdir(sahneler, bpm, sn) → vuruşlar: sn saniyeyi bpm'de tam vuruşla tutar. Oran korunur; yuvarlama ve 32 sınırından artan
+     vuruş, ideal payına en uzak sahneye ±1 dağıtılır. Alt sınır okuma süresi (enAzVurus). */
+  function sigdir(ss, bpm, sn) {
+    const S = semaAl(), eski = ss.reduce((a, s) => a + s.vurus, 0), hedef = Math.round(sn * bpm / 60);
+    const ideal = ss.map(s => s.vurus * hedef / eski), min = ss.map(s => S.enAzVurus(s, bpm));
+    const v = ideal.map((x, i) => clamp(Math.round(x), min[i], 32));
+    for (let fark = hedef - v.reduce((a, x) => a + x, 0); fark !== 0;) {
+      const yon = fark > 0 ? 1 : -1;
+      let en = -1;
+      for (let i = 0; i < v.length; i++) {
+        if (yon > 0 ? v[i] >= 32 : v[i] <= min[i]) continue;
+        if (en < 0 || (ideal[i] - v[i]) * yon > (ideal[en] - v[en]) * yon + 1e-9) en = i;
+      }
+      if (en < 0) break;
+      v[en] += yon; fark -= yon;
+    }
+    return v;
+  }
+  /* tempoYaz(film, bpm, [alt, üst], sure): süre korunur. Hedef süre (15/30/45/60) verilmişse ve seçilen bpm'de ±%10'a
+     sığmıyorsa (okuma süresi, 32 vuruş sınırı) aynı tempo aralığındaki en yakın bpm denenir. */
+  function tempoYaz(f, bpm, sinir, sure) {
+    const T = semaAl().SURE.includes(sure) ? sure : null, ss = f.sahneler;
+    const eski = ss.reduce((a, s) => a + s.vurus, 0) * 60 / f.bpm;
+    const sn = T ? clamp(eski, 0.95 * T, 1.05 * T) : eski, pay = T ? 0.1 * T : 0.05 * eski;
+    let en = null;
+    for (let d = 0; d <= sinir[1] - sinir[0]; d++) {
+      for (const b of d ? [bpm - d, bpm + d] : [bpm]) {
+        if (d && (b < sinir[0] || b > sinir[1])) continue;
+        const v = sigdir(ss, b, sn), sap = Math.abs(v.reduce((a, x) => a + x, 0) * 60 / b - (T || sn));
+        if (!en || sap < en.sap - 1e-9) en = { b, v, sap };
+        if (sap <= pay + 1e-9) { d = Infinity; en = { b, v, sap }; break; }
+      }
+    }
+    f.bpm = en.b;
+    ss.forEach((s, i) => { s.vurus = en.v[i]; });
+  }
+
+  /* kur1(film, paket, Y, tohum, yonetim, sure, iskelet) → { film, imza } | null — tek deneme */
+  function kur1(film0, pk, Y, tohum, yn, sure, isk) {
     const S = semaAl(), r = mulberry32((tohum ^ 0x9e3779b9) >>> 0);
     const f0 = JSON.parse(JSON.stringify(film0));
     delete f0.imza; delete f0.yonetim;
@@ -138,20 +175,22 @@
     const ilk = metinler(f0.sahneler[0] || {});
     const ipucu = /\?/.test(ilk) ? 'soru' : /\d/.test(ilk) ? 'rakam' : null;
     const acSet = Y.acilis.length ? Y.acilis : ['sert'];
-    const acilis = yn && yn.acilis && yn.acilis !== 'oto' ? yn.acilis
+    let acilis = yn && yn.acilis && yn.acilis !== 'oto' ? yn.acilis
       : cek(r, acSet.map(x => [x, x === ipucu ? 3 : 1]));
-    const kapanis = yn && yn.kapanis && yn.kapanis !== 'oto' ? yn.kapanis : birini(r, Y.kapanis.length ? Y.kapanis : ['cta']);
+    let kapanis = yn && yn.kapanis && yn.kapanis !== 'oto' ? yn.kapanis : birini(r, Y.kapanis.length ? Y.kapanis : ['cta']);
+    /* U7: sunucunun istemde kullandığı iskelet (yanıttaki yapi) seçimi bağlar; çekim yine yapılır, tohum akışı kaymaz */
+    if (isk && !(yn && yn.acilis && yn.acilis !== 'oto') && ['soru', 'rakam', 'sert'].includes(isk.acilis)) acilis = isk.acilis;
+    if (isk && !(yn && yn.kapanis && yn.kapanis !== 'oto') && ['cta', 'hap', 'sessiz'].includes(isk.kapanis)) kapanis = isk.kapanis;
     /* 2) tempo: yonetim varsa paket aralığının o üçte biri, yoksa modelin bpm'i aralığa kıstırılır (küçük tohumlu oynama) */
     const b = Y.bpm || S.bpmSinir(f0.tarz), eski = f0.bpm;
-    let bpm;
+    let bpm, alan = [Math.round(b[0]), Math.round(b[1])];
     if (yn && yn.tempo) {
       const k = ['sakin', 'orta', 'hizli'].indexOf(yn.tempo), u = (b[1] - b[0]) / 3;
       const lo = Math.ceil(b[0] + k * u), hi = Math.floor(b[0] + (k + 1) * u - (k < 2 ? 1e-9 : 0));
+      if (hi >= lo) alan = [lo, hi];
       bpm = hi >= lo ? lo + Math.floor(r() * (hi - lo + 1)) : Math.round(b[0] + (k + 0.5) * u);
     } else bpm = clamp(Math.round(eski + (r() - 0.5) * 8), b[0], b[1]);
-    /* süre korunur: vuruşlar yeni bpm'e ölçeklenir (zamanlama yeniden çalışınca saniye değişmesin) */
-    if (bpm !== eski) for (const s of f0.sahneler) s.vurus = clamp(Math.round(s.vurus * bpm / eski), 1, 32);
-    f0.bpm = bpm;
+    if (bpm !== eski || sure) tempoYaz(f0, bpm, alan, sure);
     f0.tohum = tohum;
     const r1 = S.aivideoTemizle(f0, hedefAl(f0));
     if (!r1.ok) return null;
@@ -212,7 +251,8 @@
     return r2.ok ? { film: r2.film, imza: r2.film.imza || f.imza } : null;
   }
 
-  /* uret(film, o) → { film, tohum, imza, benzerlik, deneme } — o: { tohum?, yonetim?, gecmis?: [imza], paket? }.
+  /* uret(film, o) → { film, tohum, imza, benzerlik, deneme } — o: { tohum?, yonetim?, sure? (hedef sn), gecmis?: [imza], paket?,
+     iskelet?: { acilis, kapanis } (plan yanıtının yapi'si: sunucunun istemde istediği açılış/kapanış; yoksa tohumdan) }.
      Paketin yapi'si yoksa yalnız tohum/yonetim yazılır (hareket yok: bugünkü çizim). */
   function uret(film, o) {
     o = o || {};
@@ -231,7 +271,7 @@
     }
     let en = null;
     for (let d = 0; d < DENEME; d++) {
-      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn);
+      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, o.iskelet && typeof o.iskelet === 'object' ? o.iskelet : null);
       if (!k) continue;
       const b = gecmis.reduce((a, g) => Math.max(a, benzerlik(k.imza, g)), 0);
       const sonuc = { film: k.film, tohum: t, imza: k.imza, benzerlik: b, deneme: d + 1 };

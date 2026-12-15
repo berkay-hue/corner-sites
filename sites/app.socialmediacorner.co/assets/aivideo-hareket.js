@@ -41,12 +41,20 @@
   function merkez(x, k, f) { const cx = k.x + k.w / 2, cy = k.y + k.h / 2; x.translate(cx, cy); f(); x.translate(-cx, -cy); }
   const olcek = (x, k, s) => merkez(x, k, () => { s = Math.max(0.01, s); x.scale(s, s); });
   function kirp(x, k, u, f, sag) {
+    if (f >= 1) return; // giriş bitti / çıkış başlamadı: kutudan taşan gölge ve etiket kırpılmaz
     const pay = u * 0.6, W = k.w + 2 * pay, g = W * clamp(f, 0, 1);
     x.beginPath();
     x.rect(sag ? k.x - pay + W - g : k.x - pay, k.y - pay, g, k.h + 2 * pay);
     x.clip();
   }
-  function bulanik(x, b) { if (b > 0.05 && 'filter' in x) x.filter = 'blur(' + b.toFixed(2) + 'px)'; }
+  /* Süzgeçli her çizim, kırpma yoksa tuvalin tamamını ara katmana alır (1080x1920'de kare başına 200 ms'yi bulur). Öğe kutusuna,
+     bulanıklığın yayıldığı 3b + kutu dışı etiket payıyla kırpılınca yalnız o bölge işlenir. */
+  function bulanik(x, b, k, u) {
+    if (!(b > 0.05 && 'filter' in x)) return;
+    const pay = 3 * b + u * 9;
+    x.beginPath(); x.rect(k.x - pay, k.y - pay, k.w + 2 * pay, k.h + 2 * pay); x.clip();
+    x.filter = 'blur(' + b.toFixed(2) + 'px)';
+  }
 
   const GIRIS = Object.freeze({
     solma(x, e) { sa(x, e); },
@@ -64,8 +72,12 @@
       sa(x, e);
       merkez(x, k, () => { x.rotate(yon * (1 - e) * 0.45); const s = Math.max(0.01, 0.8 + 0.2 * e); x.scale(s, s); });
     },
-    bulanik_netles(x, e, k, u) { sa(x, e); bulanik(x, (1 - clamp(e, 0, 1)) * u * 1.5); },
+    bulanik_netles(x, e, k, u) { sa(x, e); bulanik(x, (1 - clamp(e, 0, 1)) * u * 1.5, k, u); },
   });
+  /* çıkışta içerik katmanının bulanıklığı (px): motor katmanı küçük tuvale çizip tek süzgeçle büyütür */
+  const CIKIS_BULANIK = { bulaniklas: (q, u) => q * u * 1.5 };
+  /* kutuya kırpan girişler: motor, kutunun dışındaki yazıyı (çubuk değeri, kategori) kırpmadan ayrı çizer */
+  const GIRIS_KIRPAN = ['maske_silme', 'harf_harf'];
   const CIKIS = Object.freeze({
     solma(x, q) { sa(x, 1 - q); },
     yukari_cik(x, q, k, u) { sa(x, 1 - q); x.translate(0, -q * u * 10); },
@@ -82,7 +94,7 @@
       x.translate(dx, dy);
       x.beginPath(); x.rect(k.x, k.y + sh * (j || 0), k.w, sh + 0.5); x.clip();
     },
-    bulaniklas(x, q, k, u) { sa(x, 1 - q); bulanik(x, q * u * 1.5); },
+    bulaniklas(x, q) { sa(x, 1 - q); }, // bulanıklık katmana bir kez uygulanır: CIKIS_BULANIK, motor bulanikKatman
   });
   const CIKIS_PARCA = Object.freeze({ dagilma: 5 });
 
@@ -118,7 +130,7 @@
     },
   });
 
-  /* coz(hareket) → { girisAd, giris, cikisAd, cikis, cikisParca, egriAd, egri, kameraAd, kamera, ritim } | null.
+  /* coz(hareket) → { girisAd, giris, kirpan, cikisAd, cikis, cikisParca, cikisBulanik, egriAd, egri, kameraAd, kamera, ritim } | null.
      Bilinmeyen değer yok sayılır; ritim 0.45–0.85'e kıstırılır. Geçerli alan yoksa null (motor bugünkü gibi çizer). */
   const al = (T, v) => (typeof v === 'string' && has(T, v) ? v : null);
   function coz(x) {
@@ -127,7 +139,7 @@
     const rt = typeof x.ritim === 'number' && isFinite(x.ritim) ? clamp(x.ritim, 0.45, 0.85) : null;
     if (!g && !ck && !eg && !ka && rt === null) return null;
     return {
-      girisAd: g, giris: g ? GIRIS[g] : null, cikisAd: ck, cikis: ck ? CIKIS[ck] : null, cikisParca: (ck && CIKIS_PARCA[ck]) || 1,
+      girisAd: g, giris: g ? GIRIS[g] : null, kirpan: GIRIS_KIRPAN.includes(g), cikisAd: ck, cikis: ck ? CIKIS[ck] : null, cikisParca: (ck && CIKIS_PARCA[ck]) || 1, cikisBulanik: (ck && CIKIS_BULANIK[ck]) || null,
       egriAd: eg, egri: eg ? EGRI[eg] : null, kameraAd: ka, kamera: ka ? KAMERA_STIL[ka] : null, ritim: rt,
     };
   }

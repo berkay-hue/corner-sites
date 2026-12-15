@@ -94,7 +94,7 @@ function sahteCtx(w = 1080, h = 1920, yonsuz = false) {
     };
   }
   /* yonsuz: direction yok → kareBitir tek restore yapar; kare sonunda derinlik 0 değilse içeride dengesiz save var. */
-  for (const k of Object.keys(durum)) if (!(yonsuz && k === "direction")) Object.defineProperty(ctx, k, { enumerable: true, get: () => durum[k], set: v => { durum[k] = v; } });
+  for (const k of Object.keys(durum)) if (!(yonsuz && k === "direction")) Object.defineProperty(ctx, k, { enumerable: true, configurable: true, get: () => durum[k], set: v => { durum[k] = v; } });
   return ctx;
 }
 const durumOf = ctx => ({ ...Object.fromEntries(Object.keys(BAS).map(k => [k, ctx[k]])), m: ctx.matris, derinlik: ctx.derinlik });
@@ -409,4 +409,76 @@ test("kompozitör çıktısı: aynı tohum aynı çizim, farklı tohum farklı �
     assert.notEqual(a, c, ad);
     assert.notEqual(a, TABAN_OZET[ad], ad);
   }
+});
+
+/* U7 (RAPOR §6): kutuya kırpan girişte (maske_silme, harf_harf) çubuk değeri ve kategori kırpma dışında, görünür saydamlıkla
+   çizilir; giriş bitince kırpma hiç kurulmaz. Önceden ikisi de çubuğun kırpma bölgesinde kalıyor, ekranda hiç görünmüyordu. */
+test("U7 çubuk: kırpan girişte değer ve kategori kırpılmadan, görünür çizilir", () => {
+  for (const tarz of ["minimal", "neon", "kurumsal"]) {
+    const f0 = sablonFilm(tarz, 1), si = f0.sahneler.findIndex(s => s.tur === "data" && s.grafik && s.grafik.tip === "bars");
+    assert.ok(si >= 0, tarz);
+    const etiket = new Set(f0.sahneler[si].grafik.noktalar.map(p => p.e)), bas = S.sahneKareleri(f0, 30)[si].bas;
+    for (const giris of ["maske_silme", "harf_harf"]) {
+      const f = hareketli(f0, (s, i) => (i === si ? { giris } : undefined));
+      for (const d of [25, 60, 200]) {
+        const ctx = sahteCtx(), kirpik = [false], yazi = [];
+        const { save, restore, clip, fillText } = ctx;
+        ctx.save = () => { kirpik.push(kirpik.at(-1)); save(); };
+        ctx.restore = () => { kirpik.pop(); restore(); };
+        ctx.clip = (...a) => { kirpik[kirpik.length - 1] = true; clip(...a); };
+        ctx.fillText = (s, ...a) => { yazi.push([s, kirpik.at(-1), ctx.globalAlpha]); fillText(s, ...a); };
+        M.ciz(ctx, f, (bas + d) / 30, { w: 1080, h: 1920, kulp: "@smc", onizleme: true });
+        const ek = yazi.filter(x => etiket.has(x[0]));
+        assert.equal(ek.length, etiket.size, `${tarz} ${giris} +${d} kategori sayısı`);
+        for (const [s, k, a] of ek) {
+          assert.equal(k, false, `${tarz} ${giris} +${d} "${s}" kırpma içinde`);
+          if (d >= 200) assert.ok(a > 0.5, `${tarz} ${giris} +${d} "${s}" saydamlık ${a}`);
+        }
+      }
+    }
+  }
+});
+
+test("U7 bulanık: çıkış tek katmanda tek süzgeçle, giriş süzgeci yalnız kırpma içinde", () => {
+  const Asil = globalThis.OffscreenCanvas, katmanlar = [];
+  globalThis.OffscreenCanvas = class {
+    constructor(w, h) { this.width = w; this.height = h; const x = sahteCtx(w, h); x.canvas = this; x.drawImage = () => {}; x.süzgeç = 0;
+      Object.defineProperty(x, "filter", { get: () => "none", set: v => { if (/blur/.test(v)) x.süzgeç++; } }); this.x = x; katmanlar.push(x); }
+    getContext() { return this.x; }
+  };
+  try {
+    for (const tarz of ["neon", "minimal", "kurumsal"]) {
+      const f0 = sablonFilm(tarz, 0), Kr = S.sahneKareleri(f0, 30);
+      /* Çıkış: bulaniklas → asıl tuvalde blur yok, katmanda kare başına tek süzgeç, sonuç bir kez büyütülerek çizilir. */
+      const f = hareketli(f0, { giris: "solma", cikis: "bulaniklas" });
+      let katmanli = 0;
+      for (const i of [0, 1]) {
+        const son = Kr[i].bas + Kr[i].kare;
+        for (let k = son - 8; k < son; k++) {
+          const ctx = sahteCtx(), blur = [], resim = [];
+          Object.defineProperty(ctx, "filter", { get: () => "none", set: v => { if (/blur/.test(v)) blur.push(v); } });
+          ctx.drawImage = (...a) => resim.push(a);
+          for (const x of katmanlar) x.süzgeç = 0;
+          M.ciz(ctx, f, k / 30, { w: 1080, h: 1920, kulp: "@smc", onizleme: true });
+          assert.deepEqual(blur, [], `${tarz} sahne ${i} kare ${k} asıl tuvalde blur`);
+          const sz = katmanlar.reduce((t, x) => t + x.süzgeç, 0);
+          if (resim.length) { katmanli++; assert.equal(sz, resim.length, `${tarz} kare ${k} katman süzgeci`); }
+        }
+      }
+      assert.ok(katmanli > 0, `${tarz} bulanık çıkış katmana hiç düşmedi`);
+      /* Giriş: bulanik_netles → her blur, öğe kutusuna kırpılmış bölgede. */
+      const g = hareketli(f0, { giris: "bulanik_netles" });
+      let bulanikSay = 0;
+      for (const i of [0, 1]) for (const d of [1, 3, 6]) {
+        const ctx = sahteCtx(), kirpik = [false];
+        const { save, restore, clip } = ctx;
+        ctx.save = () => { kirpik.push(kirpik.at(-1)); save(); };
+        ctx.restore = () => { kirpik.pop(); restore(); };
+        ctx.clip = (...a) => { kirpik[kirpik.length - 1] = true; clip(...a); };
+        Object.defineProperty(ctx, "filter", { get: () => "none", set: v => { if (/blur/.test(v)) { bulanikSay++; assert.equal(kirpik.at(-1), true, `${tarz} giriş blur kırpmasız`); } } });
+        M.ciz(ctx, g, (Kr[i].bas + d) / 30, { w: 1080, h: 1920, kulp: "@smc", onizleme: true });
+      }
+      assert.ok(bulanikSay > 0, `${tarz} giriş bulanıklığı hiç ölçülmedi`);
+    }
+  } finally { globalThis.OffscreenCanvas = Asil; }
 });

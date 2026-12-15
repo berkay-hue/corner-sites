@@ -371,7 +371,7 @@ test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem
   assert.ok(b.includes('if(!v){ay.open=true;'));
   // İstemi geliştir: mod istem, fikir + dil; dönen brifle doldurur, Geri al önceki anlık görüntüyü döndürür
   assert.ok(b.includes("istek({mod:'istem',fikir:k,dil:o.dil.value},30000)"));
-  assert.ok(b.includes('onceki=anlik();doldur(b);ay.open=true;geriAl.hidden=false;'));
+  assert.ok(b.includes('onceki=anlik();var an=doldur(b);ay.open=true;geriAl.hidden=false;'));
   assert.ok(b.includes('S.TARZ.indexOf(b.tarz)>=0') && b.includes('AD.amac[b.amac]') && b.includes('AD.ton[b.ton]'), 'brif değerleri istemcide de sınanır');
   assert.ok(b.includes("mesgulYap(gel)") && JS.includes("b.setAttribute('aria-busy','true')"), 'yüklenirken meşgul');
   // AI kapalıysa iki düğme gerekçeyle pasif; hak yoksa yalnız plan (istem hak düşmez); şablona düşmez
@@ -395,12 +395,13 @@ test('F9B örnek döşemesi istemi doldurur, planı başlatmaz', () => {
   assert.ok(!/istek|submit|requestSubmit|click|mod:/.test(govde), 'planı başlatmaz: ' + govde);
   // vm: sec çağrısı yalnız istem alanını ve sayacı günceller
   const konu = { value: '', focus() { this.odak = true } }, hata = [];
-  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') } };
+  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') }, ak: { konu(k) { ctx.akKonu = k } } };
   vm.createContext(ctx);
   const sec = vm.runInContext('(function(k){' + govde + '})', ctx);
   sec('Kafe sadakat kartı');
   assert.equal(konu.value, 'Kafe sadakat kartı');
   assert.ok(ctx.sayildi && konu.odak);
+  assert.equal(ctx.akKonu, 'Kafe sadakat kartı', 'Akış konu değişimini görür (U7 bayat değer)');
   assert.deepEqual(hata, ['']);
 });
 
@@ -416,6 +417,14 @@ test('F9D1 tarz: seçici Otomatik (önerilen) + 11 paket TR/EN; oto planda kacin
   assert.ok(JS.includes('sonTarzEkle(r.film.tarz);'), 'plan dönünce son tarzlar');
   assert.ok(JS.includes('St.depo(SON_TARZ,v)') && JS.includes('.slice(0,3)'), 'kabuk deposu, en çok 3');
   assert.ok(JS.includes('b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0'), 'istem brifi oto da olabilir');
+});
+
+test('U7 plan tohumu: istemci tohumu gönderir (hata sonrası aynı, başarıdan sonra yeni); kompozitör sunucunun tohumu, hedef süre ve iskeletiyle kurar', () => {
+  assert.ok(JS.includes('var planTohum=null;'));
+  assert.ok(JS.includes('if(planTohum==null&&KM)planTohum=KM.yeniTohum();if(planTohum!=null)govde.tohum=planTohum;'), 'gövdede tohum');
+  assert.ok(JS.includes('bitir();planTohum=null;'), 'yalnız başarılı yanıtta sıfırlanır');
+  assert.ok(JS.includes('KM.yeniFilm(r.film,w,{sure:v.sure,tohum:r.film.tohum,iskelet:y.yapi})'), 'iskelet = yanıttaki yapi');
+  assert.ok(JS.indexOf('govde.tohum=planTohum') < JS.indexOf('istek(govde,95000)'), 'tohum istekten önce');
 });
 
 /* F9Y: TR ve EN sayfa aynı varlık sürümlerini yükler (birinde artırılıp ötekinde unutulan ?v önbellekte eski dosya bırakır) */

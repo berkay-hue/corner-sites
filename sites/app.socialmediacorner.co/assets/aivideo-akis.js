@@ -67,6 +67,8 @@
     });
     ic.appendChild(fs);
 
+    let brif = null;
+    const kelime = s => new Set(String(s == null ? '' : s).toLocaleLowerCase(EN ? 'en' : 'tr').match(/[\p{L}\p{N}]+/gu) || []);
     const vurguOku = () => kutular.filter(i => i.checked).map(i => i.value);
     const vurguYaz = l => kutular.forEach(i => { i.checked = Array.isArray(l) && l.includes(i.value); });
     const secYaz = (k, v) => { const s = String(v); S[k].value = ALAN[k].liste.some(x => x[0] === s) ? s : 'oto'; };
@@ -88,9 +90,10 @@
       if (v.length) y.vurgu = v;
       return Object.keys(y).length ? y : null;
     }
-    /* doldur(yonetim) → yazılan alan sayısı; elle seçilen korunur, önceki briften kalan temizlenir */
-    function doldur(y) {
+    /* doldur(yonetim, konu) → yazılan alan sayısı; elle seçilen korunur, önceki briften kalan temizlenir */
+    function doldur(y, konu) {
       const b = y && typeof y === 'object' ? y : {};
+      brif = typeof konu === 'string' ? konu : null;
       let n = 0;
       for (const k of ANAHTAR) if (!elle.has(k)) { secYaz(k, b[k]); if (S[k].value !== 'oto') n++; }
       if (!elle.has('vurgu')) { vurguYaz(b.vurgu); if (vurguOku().length) n++; }
@@ -98,16 +101,27 @@
       if (n) det.open = true;
       return n;
     }
-    const anlik = () => ({ y: oku(), elle: [...elle] });
+    /* konu(k): brifin doldurduğu seçimler o konuya aittir; metnin yarısından çoğu değiştiyse (ya da silindiyse) elle
+       seçilmeyenler Oto'ya döner. Küçük düzeltmede kalırlar. Dönüş: temizlendi mi. */
+    function konu(k) {
+      if (brif === null) return false;
+      const a = kelime(brif), b = kelime(k);
+      let n = 0;
+      for (const x of b) if (a.has(x)) n++;
+      if (n * 2 >= Math.max(a.size, b.size) && n) return false;
+      doldur({});
+      return true;
+    }
+    const anlik = () => ({ y: oku(), elle: [...elle], brif });
     function geri(x) {
       const y = (x && x.y) || {};
-      ANAHTAR.forEach(k => secYaz(k, y[k])); vurguYaz(y.vurgu);
+      ANAHTAR.forEach(k => secYaz(k, y[k])); vurguYaz(y.vurgu); brif = x && typeof x.brif === 'string' ? x.brif : null;
       elle.clear(); ((x && x.elle) || []).forEach(k => elle.add(k));
       ozetle();
     }
     const genis = () => sm.setAttribute('aria-expanded', det.open ? 'true' : 'false');
     det.addEventListener('toggle', genis); genis(); ozetle();
-    return { kok: det, oku, doldur, anlik, geri };
+    return { kok: det, oku, doldur, konu, anlik, geri };
   }
 
   /* sahneNot(y.uyarilar, EN) → kibar satır ya da '' (worker: {kod:'sahne_sayisi', istenen, gelen}) */
@@ -140,7 +154,7 @@
     return { zaman: x.zaman === true, bolum: x.bolum === true, gecis: (Array.isArray(x.gecis) ? x.gecis : []).filter(i => Number.isInteger(i) && i >= 0 && i < 64).slice(0, 64) };
   }
 
-  /* o: { film: () => film, w, K: SmcAvKompozitor, S: SmcAvSema, EN, sesli: () => bool, uygula: fn, duyur: fn, kilit? }
+  /* o: { film: () => film, w, K: SmcAvKompozitor, S: SmcAvSema, EN, sesli: () => bool, sure: () => hedef sn, uygula: fn, duyur: fn, kilit? }
      kilit: null → eski kayıt; elle düzenlenmiş olabilir: yalnız hareket değişir. undefined → yeni video, kilit yok. */
   function varyasyon(o) {
     const EN = !!o.EN, T = (tr, en) => (EN ? en : tr), K = o.K, S = o.S;
@@ -182,14 +196,30 @@
     function cekim(f) {
       const s = new Map();
       for (const x of f.sahneler) s.set(META.get(x).id, Object.assign(iz(x), { enAz: S.enAzVurus(x, f.bpm), hareket: x.hareket ? kopyala(x.hareket) : null }));
-      return { tohum: f.tohum, imza: f.imza, yonetim: f.yonetim, bpm: f.bpm, s };
+      return { tarz: f.tarz, tohum: f.tohum, imza: f.imza, yonetim: f.yonetim, bpm: f.bpm, s };
     }
+
+    /* stilHareket(f) → bool: aynı tohumla yeni stilin paket yapısından hareket; metin, zamanlama, bölüm, geçiş aynı kalır.
+       Eski kayıt (tohumsuz) ve hareketi olmayan film değişmez. */
+    function stilHareket(f) {
+      if (f.tohum == null || !f.sahneler.some(s => s.hareket)) return false;
+      let r = null;
+      try { r = K.uret(kopyala(f), { tohum: f.tohum }); } catch (e) { r = null; }
+      const ss = r && r.imza && r.film.sahneler;
+      if (!ss || ss.length !== f.sahneler.length) return false;
+      f.imza = r.imza;
+      f.sahneler.forEach((s, i) => alanYaz(s, 'hareket', ss[i].hareket));
+      return true;
+    }
+    const stil = () => stilHareket(esitle());
 
     function degistir() {
       const f = esitle(), zk = zamanKilitli(), g = kopyala(f);
       /* her deneme ilk temponun çevresinde kalsın: art arda basınca tempo ve süre kaymasın */
       if (!zk) { g.bpm = taban; g.sahneler.forEach((s, i) => { s.vurus = META.get(f.sahneler[i]).taban; }); }
-      const y = K.yeniFilm(g, o.w);
+      /* süresi hedefte olan film varyasyonda da hedefte kalır; kullanıcının hedeften ayırdığı film kendi süresini korur */
+      const hs = o.sure ? o.sure() : 0, hedef = hs > 0 && Math.abs(S.filmSuresi(g) - hs) <= 0.1 * hs + 1e-9;
+      const y = K.yeniFilm(g, o.w, hedef ? { sure: hs } : {});
       if (!y || y === g || y.tohum == null || y.sahneler.length !== f.sahneler.length) {
         o.duyur(T('Varyasyon üretilemedi; video olduğu gibi kaldı.', 'Could not create a variation; your video is unchanged.'));
         return false;
@@ -227,6 +257,7 @@
         }
         if (!kilitli.bolum && s.bolum === 'peak' && ++doruk > 1) s.bolum = 'build';
       }
+      if (c.tarz !== f.tarz) stilHareket(f); /* o günden beri stil değişti: eski paketin hareketi geri gelmesin */
       bitir(f);
       o.duyur(T('Önceki varyasyona dönüldü.', 'Back to the previous variation.'));
       return true;
@@ -244,7 +275,7 @@
     }
     dugmeler(); kap.appendChild(sira); kap.appendChild(ip);
     const kilit = () => { const f = esitle(); return { zaman: kilitli.zaman, bolum: kilitli.bolum, gecis: f.sahneler.map((s, i) => (META.get(s).kG ? i : -1)).filter(i => i >= 0) }; };
-    return { kok: kap, degistir, geri, kilit, esitle };
+    return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
   return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl });

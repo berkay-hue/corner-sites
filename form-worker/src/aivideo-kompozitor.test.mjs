@@ -278,3 +278,38 @@ test("sabitler ve hareket/yonetim temizleyicileri istemci = worker (rastgele gir
     assert.deepEqual(S.yonetimTemizle(structuredClone(x)), W.yonetimTemizle(structuredClone(x)), JSON.stringify(x));
   }
 });
+
+test("U7 iskelet: sunucunun açılış/kapanışı imzaya geçer; yonetim önce gelir; geçersiz iskelet yok sayılır; yokken çıktı aynı", () => {
+  const AC = ["soru", "rakam", "sert"], KP = ["cta", "hap", "sessiz"];
+  for (const ad of ADLAR) {
+    const f = film(ad, 1);
+    for (const t of [1, 7, 99]) {
+      const yok = C.uret(f, { tohum: t });
+      assert.deepEqual(C.uret(f, { tohum: t, iskelet: undefined }), yok, ad + " iskelet undefined");
+      assert.deepEqual(C.uret(f, { tohum: t, iskelet: null }), yok, ad + " iskelet null");
+      assert.deepEqual(C.uret(f, { tohum: t, iskelet: { acilis: "x", kapanis: 3 } }), yok, ad + " geçersiz iskelet");
+      for (const acilis of AC) for (const kapanis of KP) {
+        const r = C.uret(f, { tohum: t, iskelet: { acilis, kapanis } }), p = r.imza.split("|");
+        assert.equal(p[4], acilis, `${ad} ${t} açılış`); assert.equal(p[5], kapanis, `${ad} ${t} kapanış`);
+        assert.ok(!("yonetim" in r.film), ad + " iskelet yonetim yazmaz");
+      }
+      const y = C.uret(f, { tohum: t, yonetim: { acilis: "rakam", kapanis: "hap" }, iskelet: { acilis: "soru", kapanis: "sessiz" } }).imza.split("|");
+      assert.equal(y[4], "rakam"); assert.equal(y[5], "hap");
+    }
+  }
+});
+
+test("U7 süre: hedef 15/30 sn verilince tohumlu film ±%10 içinde kalır (11 tarz × 3 şablon × bpm × tempo × 8 tohum)", () => {
+  for (const sure of [15, 30]) for (const ad of ADLAR) for (const sb of [0, 1, 2]) {
+    const r0 = S.sablonUret(S.SABLONLAR[sb].id, {}, { dil: "tr", sure, tarz: ad });
+    assert.ok(r0.ok);
+    /* modele benzer: bpm tarz aralığının üstünde, vuruşlar süreyi tutacak kadar (kompozitör bpm'i aralığa geri çeker) */
+    const b = PK[ad].yapi.bpm, ust = Math.round(b[1]) + 24, f1 = JSON.parse(JSON.stringify(r0.film));
+    f1.sahneler.forEach(s => { s.vurus = Math.max(1, Math.min(32, Math.round(s.vurus * ust / f1.bpm))); });
+    f1.bpm = ust;
+    for (const f of [r0.film, f1]) for (const yonetim of [undefined, { tempo: "sakin" }, { tempo: "hizli" }]) for (let t = 1; t <= 8; t++) {
+      const sn = S.filmSuresi(C.uret(f, { tohum: t * 131, sure, ...(yonetim ? { yonetim } : {}) }).film);
+      assert.ok(Math.abs(sn - sure) <= 0.1 * sure + 1e-6, `${ad} şablon ${sb} bpm ${f.bpm} ${JSON.stringify(yonetim)} tohum ${t} hedef ${sure} → ${sn}`);
+    }
+  }
+});

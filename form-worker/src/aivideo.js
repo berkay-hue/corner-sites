@@ -697,7 +697,7 @@ async function plan(c, a) {
   const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK });
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
 
-  if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
+  if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
 
   // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
@@ -750,7 +750,8 @@ async function plan(c, a) {
       await batchLater(c.ctx, db, decr(db, day, [it.mo]));
       charged = false;  // vg aynı kalır: kendi hakkı iade (−1), işareti koyan istek bu proje için zaten düştü (+1)
     }
-    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar };
+    // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
+    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
     await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
   }
