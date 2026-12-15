@@ -473,3 +473,127 @@ test("aivideo.css F8d düzeltmeleri: alan içi kaydıraç, katla üst satırda, 
   const fc = css.slice(css.indexOf("@media (forced-colors:active)"));
   assert.match(fc, /\.av-secici \.cip input:checked\+label\{forced-color-adjust:none;border-color:Highlight;background:Highlight;color:HighlightText\}/);
 });
+
+/* ---- F9D3: tarz kartları (tarzSec) ---- */
+function tarzOrtam(ek = {}) {
+  const cizler = [], uretim = [], kuyruk = [], iptal = [], gozlenen = [];
+  let io = null;
+  const S = {
+    TARZ: ["kinetik", "veri", "neon"], SABLONLAR: [{ id: "x" }],
+    sablonUret: (id, g, opt) => { uretim.push(opt); if (opt.palet === "kotu") return { ok: false }; return { ok: true, film: { tarz: opt.tarz, palet: opt.palet } }; },
+    sahneKareleri: () => [{ bas: 0, kare: 60 }, { bas: 60, kare: 300 }],
+  };
+  const M = { ciz: (ctx, film, t, olcu) => cizler.push([film.tarz, t, olcu.w, olcu.h, film.palet]) };
+  class IO { constructor(f, o) { this.f = f; this.o = o; this.kapali = false; io = this; } observe(e) { gozlenen.push(e); } disconnect() { this.kapali = true; } }
+  const fs = AR.tarzSec(Object.assign({
+    EN: false, baslik: "Stil", liste: [["oto", "Otomatik (önerilen)"], ["kinetik", "Kinetik"], ["veri", "Veri"], ["neon", "Neon"]],
+    deger: "veri", M, S, IO, raf: (f) => { kuyruk.push(f); return kuyruk.length; }, caf: (i) => iptal.push(i),
+  }, ek));
+  const g = govdeYap(); g.appendChild(fs);
+  const kart = (d) => fs.sinifli("cip").find((c) => c.getAttribute("data-tarz") === d);
+  const gor = (d, var_ = true) => io.f([{ target: kart(d), isIntersecting: var_ }]);
+  const adim = (an) => { const f = kuyruk.shift(); if (f) f(an); };
+  return { fs, cizler, uretim, kuyruk, iptal, gozlenen, kart, gor, adim, io: () => io };
+}
+const olay = (d, tip) => d.dispatchEvent(new Olay(tip));
+
+test("tarzSec: radio grubu, kartta aria-hidden tuval + ad + TR/EN açıklama, oto'da AI rozeti; değer sözleşmesi segment ile aynı", () => {
+  const r = tarzOrtam(), fs = r.fs;
+  assert.equal(fs.tagName, "FIELDSET");
+  assert.match(fs.className, /cipler av-secici av-tarzlar/);
+  assert.equal(fs.children[0].textContent, "Stil");
+  assert.equal(fs.radyolar.length, 4);
+  assert.ok(fs.radyolar.every((x) => x.type === "radio" && x.name === fs.radyolar[0].name));
+  assert.equal(fs.value, "veri");
+  fs.sinifli("cip").forEach((c) => {
+    const lb = c.children[1];
+    assert.equal(lb.getAttribute("for"), c.children[0].id);
+    const cv = lb.children[0];
+    assert.equal(cv.tagName, "CANVAS"); assert.equal(cv.getAttribute("aria-hidden"), "true");
+    assert.equal(cv.width, 320); assert.equal(cv.height, 180);
+  });
+  const oto = r.kart("oto").children[1];
+  assert.equal(oto.sinifli("av-tarz-ai")[0].getAttribute("aria-hidden"), "true");
+  assert.equal(oto.sinifli("av-tarz-ad")[0].textContent, "Otomatik (önerilen)");
+  assert.equal(r.kart("neon").children[1].hepsi((x) => x.tagName === "SMALL")[0].textContent, "Parlayan, hızlı");
+  assert.equal(r.kart("kinetik").sinifli("av-tarz-ai").length, 0);
+  let n = 0; fs.addEventListener("change", () => n++);
+  fs.value = "neon"; assert.equal(fs.value, "neon"); assert.equal(n, 0, "set olay tetiklemez");
+  isaretle(fs.radyolar[1]); fs.radyolar[3].checked = false; assert.equal(n, 1); assert.equal(fs.value, "kinetik");
+  fs.value = "yok"; assert.equal(fs.value, "oto");
+  const en = tarzOrtam({ EN: true });
+  assert.equal(en.kart("oto").children[1].hepsi((x) => x.tagName === "SMALL")[0].textContent, "AI picks for the topic");
+  assert.equal(en.uretim.length, 0, "görünmeden film üretilmez");
+});
+
+test("tarzSec: tembel çizim — görünür olunca tek duran kare; üstüne gelince yalnız o kart oynar, ayrılınca duran kareye döner", () => {
+  const r = tarzOrtam();
+  assert.equal(r.gozlenen.length, 4); assert.equal(r.cizler.length, 0, "görünmeden çizim yok");
+  r.gor("veri");
+  assert.equal(r.cizler.length, 1);
+  assert.deepEqual(r.cizler[0].slice(0, 4), ["veri", 1.5, 320, 180], "ilk sahnenin %75'i, tuval ölçüsü");
+  assert.equal(r.uretim[0].sure, 15); assert.equal(r.uretim[0].tarz, "veri"); assert.equal(r.uretim[0].dil, "tr");
+  r.gor("veri"); assert.equal(r.cizler.length, 1, "ikinci kesişmede yeniden çizmez");
+  assert.equal(r.kuyruk.length, 0, "hover olmadan rAF yok");
+  olay(r.kart("veri"), "mouseenter");
+  assert.equal(r.kuyruk.length, 1);
+  r.adim(performance.now() + 500); assert.equal(r.cizler.length, 2); assert.equal(r.fs.oynayan(), "veri");
+  assert.equal(r.kuyruk.length, 1, "döngü sürer");
+  /* başka karta odak: önceki durur (duran kare), yeni kart oynar; aynı anda tek döngü */
+  olay(r.kart("neon"), "focusin");
+  assert.ok(r.iptal.length >= 1);
+  assert.equal(r.cizler.at(-1)[0], "veri", "bırakılan kart duran kareye döner");
+  assert.equal(r.fs.oynayan(), "neon");
+  olay(r.kart("neon"), "focusout");
+  assert.equal(r.fs.oynayan(), ""); assert.equal(r.cizler.at(-1)[0], "neon");
+  /* aynı 30 fps karesinde ikinci çizim yok */
+  olay(r.kart("kinetik"), "mouseenter"); const t0 = performance.now() + 100;
+  r.adim(t0); const c = r.cizler.length; r.adim(t0 + 5); assert.equal(r.cizler.length, c, "aynı karede yeniden çizmez");
+  /* görünümden çıkan oynayan kart durur */
+  r.gor("kinetik", false); assert.equal(r.fs.oynayan(), "");
+  r.fs.kapat(); assert.equal(r.io().kapali, true);
+  olay(r.kart("veri"), "mouseenter"); assert.equal(r.fs.oynayan(), "", "kapandıktan sonra oynamaz");
+});
+
+test("tarzSec: azaltılmış hareket ve rAF'siz ortamda döngü yok; IO yoksa hepsi hemen duran kare", () => {
+  const az = tarzOrtam({ AZ: true });
+  az.gor("veri"); olay(az.kart("veri"), "mouseenter"); olay(az.kart("veri"), "focusin");
+  assert.equal(az.kuyruk.length, 0); assert.equal(az.fs.oynayan(), ""); assert.equal(az.cizler.length, 1);
+  const eskiIO = globalThis.IntersectionObserver; delete globalThis.IntersectionObserver;
+  const r = tarzOrtam({ IO: null });
+  assert.equal(r.cizler.length, 4, "gözlemci yoksa dört kart da çizilir");
+  if (eskiIO) globalThis.IntersectionObserver = eskiIO;
+});
+
+test("tarzSec: oto kartı oynarken paketler sırayla döner; DOM'dan çıkınca döngü kapanır", () => {
+  const r = tarzOrtam();
+  r.gor("oto"); assert.equal(r.cizler[0][0], "kinetik", "oto'nun duran karesi ilk paket");
+  olay(r.kart("oto"), "mouseenter"); const b = performance.now();
+  r.adim(b + 100); r.adim(b + 1700); r.adim(b + 3300); r.adim(b + 4900);
+  assert.deepEqual(r.cizler.slice(1).map((x) => x[0]), ["kinetik", "veri", "neon", "kinetik"]);
+  /* bölüm kapandı: fieldset DOM'dan çıktı → sonraki karede kendini kapatır */
+  r.fs.parentNode.children = []; r.fs.parentNode = null;
+  r.adim(b + 5000); assert.equal(r.kuyruk.length, 0); assert.equal(r.io().kapali, true);
+});
+
+test("tarzSec: önizleme seçili paleti kullanır, geçersizse varsayılana düşer; yenile() çizilmiş kartları tazeler", () => {
+  let pal = { palet: "gece", renkler: [] };
+  const r = tarzOrtam({ palet: () => pal });
+  r.gor("veri"); assert.equal(r.uretim[0].palet, "gece"); assert.equal(r.cizler[0][4], "gece");
+  pal = { palet: "marka", renkler: ["#112233", "#445566", "#778899", "#aabbcc"] };
+  r.fs.yenile();
+  assert.equal(r.cizler.length, 2, "yalnız çizilmiş kart tazelenir");
+  assert.deepEqual(r.uretim.at(-1).renkler, ["#112233", "#445566", "#778899"]);
+  pal = { palet: "kotu", renkler: [] }; r.fs.yenile();
+  assert.equal(r.uretim.at(-1).palet, undefined, "geçersiz palette varsayılanla yeniden üretilir");
+  assert.equal(r.cizler.length, 3);
+  r.fs.yenile(); assert.equal(r.uretim.filter((x) => x.palet === "kotu").length, 1, "film önbellekte");
+});
+
+test("aivideo.css F9D3: tarz kart ızgarası, tam satır, seçili kart işaret rengi, forced-colors açıklama", () => {
+  assert.match(CSS, /\.av-ayar-izgara>\.av-tarzlar\{grid-column:1\/-1\}/);
+  assert.match(CSS, /\.av-tarz-izgara\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(100%,9rem\),1fr\)\)/);
+  assert.match(CSS, /\.av-tarz-tuval\{[^}]*aspect-ratio:16\/9/);
+  assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label\{border-color:var\(--av-isaret\)/);
+  assert.match(CSS, /\.av-tarzlar \.cip input:checked\+label small\{color:HighlightText\}/);
+});
