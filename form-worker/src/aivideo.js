@@ -8,8 +8,10 @@
 // LLM çağırmaz, hak düşmez. Günlük USD tavanı (llm_ayar.gunluk_usd_tavan) aivideo_* satırlarının bugünkü maliyetiyle karşılaştırılır,
 // %90'a varınca 503; fiyatı olmayan modelde çıkış token tavanı (gunluk_cikis_token_tavani, varsayılan 2.000.000) kullanılır.
 // 0037 yoksa önbellek atlanır, revize 503 migration_pending; 0036 yoksa iki mod da 503 migration_pending.
+// F9B İstem: kısa fikirden brif (konu, kitle, amaç, ton, tarz). Aylık haktan ve 'u'dan düşmez; kullanıcı günde 30 ('avs') + IP 40
+// ('avip', planla ortak). Tavan, önbellek (proje_id "~istem") ve ölçüm (aivideo_istem) plan/revize ile aynı yoldan; Turnstile yok.
 
-import { ISTEM_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji } from "./aivideo-istem.js";
+import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
@@ -38,6 +40,7 @@ export const DIL = ["tr", "en"];
 export const AV = Object.freeze({
   PLAN_GUN: 6, PLAN_GUN_ENT: 20, REVIZE_GUN: 30, REVIZE_PROJE: 12, IP_GUN: 40,
   PLAN_BODY: 4096, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
+  ISTEM_GUN: 30, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
 });
@@ -60,6 +63,10 @@ export const FILM_SEMA = O({
   sahneler: A(SAHNE_SEMA), aciklama: S, etiketler: A(S),
 }, ["v", "baslik", "dil", "bpm", "palet", "tarz", "muzik", "sahneler", "aciklama", "etiketler"]);
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
+// İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
+export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
+export const ISTEM_SISTEM_BLOK = istemSistemi({ TARZ, AMAC, TON });
+const ISTEM_PROJE = "~istem";  // önbellek satırının proje_id'si (PROJE_RE ile hiç eşleşmez, gerçek projeyle çakışmaz)
 
 // ---- metin ----
 const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
@@ -438,7 +445,9 @@ async function onbellekYaz(c, uid, proje, hash, mod, sonuc) {
 const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORIGINS);
 // Yalnız yerel geliştirme (canlıda DEV_ORIGINS yok): model çağrılmaz, örnek film/gönderilen sahneler döner; kaydet "fake"i yazmaz.
 function sahte(mod, v) {
-  const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : { sahneler: v.sahneler };
+  const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : mod === "istem"
+    ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0] }
+    : { sahneler: v.sahneler };
   return { obj, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
 
@@ -448,6 +457,11 @@ export const revizeTok = k => clamp(200 + 150 * k, AV.MAX_TOK_REVIZE, AV.MAX_TOK
 
 async function modelCagir(c, mod, v, model) {
   if (sahteMi(c.env)) return sahte(mod, v);
+  if (mod === "istem") {
+    return llmJson(c.env, c.io.fetch, {
+      system: ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
+    });
+  }
   const plan = mod === "plan";
   return llmJson(c.env, c.io.fetch, {
     system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? FILM_SEMA : REVIZE_SEMA,
@@ -481,6 +495,12 @@ export async function aivideoRoute(c) {
   if (!a) return fail("login_required", 401, origin);
   if (!a.P) return fail("not_ready", 503, origin);
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("bad_input", 400, origin, { field: "json" });
+  if (body.mod === "istem") {
+    if (c.size > AV.ISTEM_BODY) return fail("too_large", 413, origin);
+    if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
+    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    return istem(c, a);
+  }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (body.mod === "plan" && c.size > AV.PLAN_BODY) return fail("too_large", 413, origin);
@@ -639,6 +659,65 @@ async function revize(c, a) {
     avr--; pn--;
   }
   return json({ ok: false, error: kod, charged: false, kalan: kalan(avr, pn) }, durum, origin);
+}
+
+// ---- istem (F9B) ----
+function istemGirdi(b) {
+  const fikir = girdi(b.fikir, 3, 300);
+  if (fikir === null) return { field: "fikir" };
+  if (!DIL.includes(b.dil)) return { field: "dil" };
+  return { v: { fikir, dil: b.dil } };
+}
+
+// Model çıktısı → brif. Metinler kesilir, enum dışı değer varsayılana düşer, tarz yoksa alan eklenmez; konu boşsa geçersiz.
+export function istemTemizle(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, neden: "shape" };
+  const konu = metin(o.konu, 300);
+  if ([...konu].length < 3) return { ok: false, neden: "konu" };
+  const brif = { konu, kitle: metin(o.kitle, 120), amac: sec(o.amac, AMAC, AMAC[0]), ton: sec(o.ton, TON, TON[0]) };
+  const tarz = sec(o.tarz, TARZ);
+  if (tarz) brif.tarz = tarz;
+  return { ok: true, brif };
+}
+
+async function istem(c, a) {
+  const { env, db, body, origin, ip } = c;
+  const g = istemGirdi(body);
+  if (g.field) return fail("bad_input", 400, origin, { field: g.field });
+  const v = g.v, uid = a.user.id, day = genDay();
+  let t;
+  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil])}`);
+  const hit = await onbellekOku(c, uid, ISTEM_PROJE, hash);
+  if (hit?.brif) return json({ ok: true, brif: hit.brif, charged: false, onbellek: true }, 200, origin);
+  if (t.dolu) return fail("daily_usd_cap", 503, origin);
+
+  const [sK, ipK] = await Promise.all([keyOf(env, day, "avs", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
+  const n = await counts(db, day, { avs: sK, avip: ipK });
+  const full = n.avs + 1 > AV.ISTEM_GUN ? "istem" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
+  if (full) return fail("daily_limit", 429, origin, { scope: full });
+  const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: AV.ISTEM_GUN }, { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN }];
+  const r = await reserve(db, day, it);
+  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avs") ? "istem" : "ip" });
+
+  let o, err, temiz;
+  try {
+    o = await modelCagir(c, "istem", v, t.model);
+  } catch (e) {
+    err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
+  }
+  if (o) {
+    temiz = istemTemizle(o.obj);
+    if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
+  }
+  await olcum(c, "aivideo_istem", uid, o, err);
+  if (!err) {
+    await onbellekYaz(c, uid, ISTEM_PROJE, hash, "plan", { brif: temiz.brif });  // 0037 CHECK yalnız plan|revize: göçsüz "plan"
+    return json({ ok: true, brif: temiz.brif, charged: false }, 200, origin);
+  }
+  const [kod, durum, sinif] = hataSinifi(err);
+  if (sinif === "hepsi") await batchLater(c.ctx, db, decr(db, day, it));
+  return json({ ok: false, error: kod, charged: false }, durum, origin);
 }
 
 // /gen/quota ek alanları: bayrak bu kullanıcıya açıksa { aivideo: true, aivideo_kalan: { ay, gun } } (yalnız uç listesinde olan sitede);

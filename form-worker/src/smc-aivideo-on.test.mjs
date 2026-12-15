@@ -343,3 +343,58 @@ test('F9A logo: boyut kaydırıcısı + konum seçimi TR/EN, durum metni konuma 
   assert.ok(JS.includes('logoAyar:anl.logoAyar'), 'otomatik kapak aynı ayarla');
   assert.ok(CSS.includes('.av-logo-ayar[hidden]{display:none}'));
 });
+
+test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem alanı + sayaç, Video planla + İstemi geliştir, Ayrıntılar açılır', () => {
+  // şablon yolu arayüzden kalktı (sablonUret sema'da ve kendi testlerinde kalır)
+  for (const y of ['Şablondan başla', 'Start from a template', 'function sablon(', 'sablon()', 'SAB_ALAN', "'av-secim", 'function brif(', 'şablondan başla']) assert.ok(!JS.includes(y), 'kalmamalı: ' + y);
+  assert.ok(!CSS.includes('.av-secim') && !CSS.includes('.av-sablon'), 'ölü şablon/seçim kuralları silindi');
+  const b = kes(JS, 'function baslangic(');
+  assert.ok(!b.includes('sablon'), 'başlangıçta şablon yolu yok');
+  assert.ok(b.includes("T('Ne anlatan bir video istiyorsun?','What should your video be about?')"));
+  assert.ok(b.includes("yazi(typeof k0==='string'?k0:'',300,4)"), 'istem 300 karakter');
+  assert.ok(b.includes("'ipucu av-sayac'") && b.includes("+' / 300'"), 'karakter sayacı');
+  assert.ok(b.includes("T('Video planla','Plan the video')") && b.includes("setAttribute('data-birincil','')"), 'birincil düğme');
+  assert.ok(b.includes("T('İstemi geliştir','Improve prompt')") && b.includes("T('Geri al','Undo')"));
+  assert.ok(b.includes("T('Taslak aç','Open a draft')") && b.includes("'av-eylem av-son'"), 'son proje + taslak korunur');
+  // Ayrıntılar: kitle/amaç/ton/rakamlar + ayarlar (tarz alanı dokunulmadan) açılır bölümde
+  assert.ok(b.includes("el('details','st-acilir av-ayrinti')") && b.includes("T('Ayrıntılar','Details')"));
+  const ay = b.indexOf("el('details'"), ic = b.indexOf('ayarlar(ic,');
+  assert.ok(ay > 0 && ic > ay, 'ayarlar Ayrıntılar içinde');
+  assert.ok(b.includes("tarz:'kinetik'") && b.includes("'tanitim'") && b.includes("'samimi'"), 'varsayılanlar dolu');
+  assert.ok(b.includes("T('Hedef kitle (isteğe bağlı)','Audience (optional)')") && b.includes("T('Kaynaklı rakamlar (isteğe bağlı)','Sourced figures (optional)')"));
+  // ayarlar hatalıysa Ayrıntılar açılıp odak oraya
+  assert.ok(b.includes('if(!v){ay.open=true;'));
+  // İstemi geliştir: mod istem, fikir + dil; dönen brifle doldurur, Geri al önceki anlık görüntüyü döndürür
+  assert.ok(b.includes("istek({mod:'istem',fikir:k,dil:o.dil.value},30000)"));
+  assert.ok(b.includes('onceki=anlik();doldur(b);ay.open=true;geriAl.hidden=false;'));
+  assert.ok(b.includes('S.TARZ.indexOf(b.tarz)>=0') && b.includes('AD.amac[b.amac]') && b.includes('AD.ton[b.ton]'), 'brif değerleri istemcide de sınanır');
+  assert.ok(b.includes("mesgulYap(gel)") && JS.includes("b.setAttribute('aria-busy','true')"), 'yüklenirken meşgul');
+  // AI kapalıysa iki düğme gerekçeyle pasif; hak yoksa yalnız plan (istem hak düşmez); şablona düşmez
+  assert.ok(b.includes("T('Örnek kipte AI kapalı.','AI is off in sample mode.')") && b.includes("T('Hakkın kalmadı.','No allowance left.')"));
+  assert.ok(b.includes("if(planNot){gonder.setAttribute('aria-disabled','true')") && b.includes("if(aiNot)gel.setAttribute('aria-disabled','true')"));
+  // istem hataları TR/EN
+  assert.ok(JS.includes("istem:['Bugünkü istem geliştirme hakkın bitti; yarın yenilenir.','You have used today\\'s prompt improvements; they reset tomorrow.']"));
+  assert.ok(JS.includes("r.mod==='istem'&&(k==='llm_fail'||k==='invalid_output')"));
+  // istem Turnstile istemez
+  assert.ok(JS.includes("(govde.mod==='istem'?Promise.resolve(''):tsAl())"));
+  // HTML giriş metinleri yeni akışa göre
+  assert.ok(!SAYFA.tr.includes('şablon seç') && !SAYFA.en.includes('pick a template'));
+  assert.ok(SAYFA.tr.includes('istemini AI ile geliştir') && SAYFA.en.includes('let AI improve your prompt'));
+});
+
+test('F9B örnek döşemesi istemi doldurur, planı başlatmaz', () => {
+  const b = kes(JS, 'function baslangic(');
+  assert.ok(b.includes('AR.ornekler({EN:EN,sec:function(k){'), 'ornekler sec bulunamadı');
+  const fn = kes(b, 'sec:function(k){'), govde = fn.slice(fn.indexOf('{') + 1, -1);
+  assert.ok(govde.includes('konu.value=k'), 'istemi doldurur');
+  assert.ok(!/istek|submit|requestSubmit|click|mod:/.test(govde), 'planı başlatmaz: ' + govde);
+  // vm: sec çağrısı yalnız istem alanını ve sayacı günceller
+  const konu = { value: '', focus() { this.odak = true } }, hata = [];
+  const ctx = { konu, sayac() { ctx.sayildi = true }, alanHata(k, mm) { hata.push(mm) }, istek() { throw new Error('istek çağrılmamalı') } };
+  vm.createContext(ctx);
+  const sec = vm.runInContext('(function(k){' + govde + '})', ctx);
+  sec('Kafe sadakat kartı');
+  assert.equal(konu.value, 'Kafe sadakat kartı');
+  assert.ok(ctx.sayildi && konu.odak);
+  assert.deepEqual(hata, ['']);
+});
