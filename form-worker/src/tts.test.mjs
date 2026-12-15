@@ -19,7 +19,7 @@ registerHooks({
   },
 });
 
-const { generate, genDay, TTS_VOICES, TTS_ALIAS, TTS_MAX, TTS_MODEL_DEFAULT, TTS_FORMATS, TTS_SETTINGS, TTS_ORNEK, ttsModel, ttsFormat, TTS_FORMAT_DEFAULT, ttsBody, ttsVoiceId, ttsSesler, ttsSesYokTemizle, ttsNeden,
+const { generate, genDay, TTS_VOICES, TTS_ALIAS, TTS_MAX, TTS_MODEL_DEFAULT, TTS_FORMATS, TTS_SETTINGS, TTS_ORNEK, ttsModel, ttsFormat, TTS_FORMAT_DEFAULT, ttsBody, ttsVoiceId, ttsSesler, ttsSesYokTemizle, ttsNeden, TTS_SES_YOK_MS,
   ridYap, ridCoz, RID_TTL, sesAy, sesResetAt } = await import("./generate.js");
 const { SES_EK } = await import("./plans.js");
 const { APP_ROUTES, SITES } = await import("./sites.js");
@@ -483,6 +483,32 @@ test("F9C kendi kendini iyileştirme: 404/voice_not_found veren yuva /gen/tts/se
     const h = setup({ fetch: fakeFetch(() => ({ status: 500, body: "" })) });
     assert.equal((await h.tts(Y("Merhaba", { ses: "en-US-Elara" }))).status, 502);
     assert.ok(ttsSesler({}).some(v => v.id === "en-US-Elara"));
+    // Kodsuz ya da başka kodlu 404 (geçici/yanlış uç): neden ses_yok döner ama yuva gizlenmez, sonraki istek yine ElevenLabs'e gider
+    for (const body of ["", JSON.stringify({ detail: { code: "not_found" } })]) {
+      const g = setup({ fetch: fakeFetch(() => ({ status: 404, body })) });
+      assert.equal((await g.tts(Y("Merhaba", { ses: "en-US-Elara" }))).body.neden, "ses_yok");
+      await g.tts(Y("Merhaba", { ses: "en-US-Elara" }));
+      assert.equal(g.calls.length, 2, body || "gövdesiz");
+      assert.ok(ttsSesler({}).some(v => v.id === "en-US-Elara"));
+    }
+  } finally { ttsSesYokTemizle(); }
+});
+
+test("F9C ses_yok gizliliği süreli: TTS_SES_YOK_MS (10–30 dk) dolunca yuva listeye döner ve yeniden denenir", async t => {
+  ttsSesYokTemizle();
+  let simdi = 1_000_000;
+  t.mock.method(Date, "now", () => simdi);
+  try {
+    assert.ok(TTS_SES_YOK_MS >= 10 * 60e3 && TTS_SES_YOK_MS <= 30 * 60e3);
+    const s = setup({ fetch: fakeFetch(() => ({ status: 404, body: JSON.stringify({ detail: { code: "voice_not_found" } }) })) });
+    await s.tts(Y("Merhaba", { ses: "en-US-Talia" }));
+    assert.ok(!ttsSesler({}).some(v => v.id === "en-US-Talia"));
+    simdi += TTS_SES_YOK_MS - 1;
+    assert.ok(!ttsSesler({}).some(v => v.id === "en-US-Talia"), "süre dolmadan gizli");
+    simdi += 1;
+    assert.ok(ttsSesler({}).some(v => v.id === "en-US-Talia"), "süre dolunca geri gelir");
+    const ok = setup();
+    assert.equal((await ok.tts(Y("Merhaba", { ses: "en-US-Talia" }))).status, 200);
   } finally { ttsSesYokTemizle(); }
 });
 
@@ -839,4 +865,13 @@ test("sesAy/sesResetAt: İstanbul ayı (UTC+3), sıfırlama sonraki ayın 1'i 00
   assert.equal(sesResetAt(Date.UTC(2026, 10, 27, 12)), "2026-11-30T21:00:00.000Z");
   assert.equal(sesResetAt(Date.UTC(2026, 11, 15)), "2026-12-31T21:00:00.000Z");
   assert.equal(sesResetAt(Date.UTC(2026, 11, 31, 22)), "2027-01-31T21:00:00.000Z");
+});
+
+test("F9R stüdyo kurgusu yalnız ilk 12 yuvayı gösterir: studyo-kurgu-ses.js STUDYO_SES = sunucunun ilk 12 yuvası (biri gizlenince Infinity sesi araya girmez)", () => {
+  const kod = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/studyo-kurgu-ses.js", import.meta.url), "utf8");
+  const m = kod.match(/var STUDYO_SES=(\[[^\]]*\]);/);
+  assert.ok(m, "STUDYO_SES dizisi");
+  assert.deepEqual(JSON.parse(m[1].replace(/'/g, '"')), ILK12);
+  assert.match(kod, /STUDYO_SES\.indexOf\(v\.id\)>=0\}\)\.slice\(0,12\)/);
+  assert.deepEqual(ttsSesler({}).map(v => v.id).slice(0, 12), ILK12);
 });

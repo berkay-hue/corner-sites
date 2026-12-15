@@ -6,6 +6,8 @@ S.kurguSes=function(ctx){
 var EN=ctx.EN,MOD=ctx.MOD,S=ctx.S,T=ctx.T,VID=ctx.VID,bul=ctx.bul,d=ctx.d,dby=ctx.dby,dk=ctx.dk,dugme=ctx.dugme,el=ctx.el,girisYol=ctx.girisYol,grup=ctx.grup,guncelle=ctx.guncelle,hesapYolu=ctx.hesapYolu,ikon=ctx.ikon,
 ipucuVer=ctx.ipucuVer,pasif=ctx.pasif,pasifMi=ctx.pasifMi,sesOlustur=ctx.sesOlustur,tekil=ctx.tekil;
 var API_T=(function(){var m=d.querySelector('meta[name="api-base"]');return m?String(m.getAttribute('content')||'').replace(/\/+$/,''):''})();
+/* Stüdyo kurgusu yalnız bu 12 yuvayı gösterir (/gen/tts/sesler AI Video için 30 yuva döner; biri gizlenince sıradaki Infinity sesi araya girmesin) */
+var STUDYO_SES=['tr-TR-Kadin','tr-TR-Erkek','tr-TR-KadinB','tr-TR-ErkekB','en-US-Kadin','en-US-Erkek','en-US-Anlatici','en-GB-Erkek','de-DE-Kadin','es-ES-Erkek','fr-FR-Erkek','ar-SA-Erkek'];
 var TTS_MAX=1500,TTS_ID=/^[a-z]{2}-[A-Z]{2}-[A-Za-z]{2,30}$/,RID_RE=/^[A-Za-z0-9_-]{8,160}\.[A-Za-z0-9_-]{22}$/,RID_OM=24*3600*1000-5*60*1000;
 /* E3: liste sunucudan gelir (dile göre yuvalar); uç yoksa arayüz dilinin iki varsayılan yuvası. Eski kimlikler yeni yuvaya döner. */
 var SES={durum:'bilinmiyor',uretildi:false,P:null,iptal:null,dinle:null,dinleKaynak:null,tampon:{},oto:0,
@@ -51,7 +53,7 @@ function seslerAl(){
   if(ac)o.signal=ac.signal;
   SES.P=fetch(API_T+'/gen/tts/sesler',o).then(function(r){clearTimeout(tm);return r.ok?r.json().then(null,function(){return null}):null},function(){clearTimeout(tm);return null}).then(function(j){
     if(!j||j.ok===false||typeof j.acik!=='boolean'){SES.durum='yok';return}
-    var l=(Array.isArray(j.sesler)?j.sesler:[]).filter(function(v){return v&&typeof v.id==='string'&&TTS_ID.test(v.id)}).slice(0,12)
+    var l=(Array.isArray(j.sesler)?j.sesler:[]).filter(function(v){return v&&typeof v.id==='string'&&TTS_ID.test(v.id)&&STUDYO_SES.indexOf(v.id)>=0}).slice(0,12)
       .map(function(v){return {id:v.id,dil:v.id.slice(0,2),ad:typeof v.ad==='string'&&v.ad?v.ad.slice(0,30):v.id.split('-')[2],cinsiyet:v.cinsiyet==='erkek'?'erkek':'kadin',yerel:v.yerel===true}});
     if(l.length)SES.liste=l;
     SES.durum=j.acik?'acik':'kapali';

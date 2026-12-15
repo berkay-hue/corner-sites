@@ -255,6 +255,11 @@ test("F9D1 oto: hedef oto ise modelin geçerli tarzı kalır; geçersizse başl�
   assert.ok(TARZ.includes(a));
   assert.equal(a, b, "deterministik");
   assert.notEqual(aivideoTemizle(structuredClone(bozuk), { ...H, kacin: [a] }).film.tarz, a, "kacin'deki paket seçilmez");
+  // model kacin'deki tarzı döndürse de sunucu çeşitliliği güvenceye alır; kacin dışındaki model seçimi kalır; sabit tarzda kacin yok sayılır
+  const kacinda = aivideoTemizle({ ...structuredClone(ORNEK_FILM_1), tarz: "pop" }, { ...H, kacin: ["pop", "retro"] }).film.tarz;
+  assert.ok(TARZ.includes(kacinda) && !["pop", "retro"].includes(kacinda), kacinda);
+  assert.equal(aivideoTemizle({ ...structuredClone(ORNEK_FILM_1), tarz: "neon" }, { ...H, kacin: ["pop"] }).film.tarz, "neon");
+  assert.equal(aivideoTemizle({ ...structuredClone(ORNEK_FILM_1), tarz: "pop" }, { ...H30, tarz: "pop", kacin: ["pop"] }).film.tarz, "pop");
   // farklı başlıklar farklı paketlere dağılır
   const secilen = new Set();
   for (let i = 0; i < 40; i++) secilen.add(AVM.otoTarz("Başlık " + i, ORNEK_FILM_1.sahneler, []));
@@ -263,8 +268,13 @@ test("F9D1 oto: hedef oto ise modelin geçerli tarzı kalır; geçersizse başl�
   assert.ok(TARZ.includes(AVM.otoTarz("x", ORNEK_FILM_1.sahneler, TARZ)));
 });
 
-test("F9D1 plan girdisi: tarz eksik/geçersiz → oto (400 yok); kacin en çok 3 geçerli paket; mesajda kacin yalnız oto'da ve </brif> dışında", async () => {
-  for (const [o, tarz, kacin] of [[{}, "oto", null], [{ tarz: "lazer" }, "oto", null], [{ tarz: "neon" }, "neon", null],
+test("F9D1 plan girdisi: tarz eksik/boş/oto → oto, geçersiz dize 400 field tarz (LLM ve hak yok); kacin en çok 3 geçerli paket; mesajda kacin yalnız oto'da ve </brif> dışında", async () => {
+  for (const t of ["lazer", 7, ["pop"], "oto-"]) {
+    const db = freshDb(), r = await plan(db, { tarz: t });
+    assert.deepEqual([r.status, r.body.error, r.body.field, r.f.llm], [400, "bad_input", "tarz", 0], JSON.stringify(t));
+    assert.equal(await getUsage(db, "avp", 1), 0);
+  }
+  for (const [o, tarz, kacin] of [[{}, "oto", null], [{ tarz: "" }, "oto", null], [{ tarz: null }, "oto", null], [{ tarz: "Pop" }, "pop", null], [{ tarz: "neon" }, "neon", null],
     [{ tarz: "oto", kacin: ["pop", "x", "pop", "retro", "veri", "minimal"] }, "oto", ["pop", "retro", "veri"]], [{ tarz: "brutal", kacin: ["pop"] }, "brutal", null]]) {
     const r = await plan(freshDb(), o);
     assert.equal(r.status, 200, JSON.stringify([o, r.body]));
@@ -1049,7 +1059,7 @@ const BRIF = { konu: "Haftalık raporu tek ekranda özetleyen panel", kitle: "Pa
 const istemBody = (o = {}) => ({ mod: "istem", fikir: "rapor paneli tanıtımı", dil: "tr", ...o });
 const istemCagir = (db, o = {}, opt = {}) => call(db, "/gen/aivideo", istemBody(o), { q: [llmOk(BRIF)], ...opt });
 
-test("istem: brif döner; aylık hak, 'u' ve avp düşmez, yalnız avs + avip; Turnstile yok, proje_id gerekmez; llm_usage aivideo_istem", async () => {
+test("istem: brif döner; aylık hak, 'u' ve avp düşmez, yalnız avs + avsip (plan/revize 'avip' değil); Turnstile yok, proje_id gerekmez; llm_usage aivideo_istem", async () => {
   const db = freshDb();
   const r = await istemCagir(db);
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -1059,7 +1069,8 @@ test("istem: brif döner; aylık hak, 'u' ve avp düşmez, yalnız avs + avip; T
   assert.equal(await getUsage(db, "u", 1), 0);
   assert.equal(await getUsage(db, "avp", 1), 0);
   assert.equal(await getUsage(db, "avs", 1), 1);
-  assert.equal(await getUsage(db, "avip", "203.0.113.7"), 1);
+  assert.equal(await getUsage(db, "avsip", "203.0.113.7"), 1);
+  assert.equal(await getUsage(db, "avip", "203.0.113.7"), 0, "plan/revize IP havuzu yenmez");
   assert.deepEqual({ ...one(db, "SELECT user_id, feature, n, n_fail FROM llm_usage WHERE feature = 'aivideo_istem'") }, { user_id: 1, feature: "aivideo_istem", n: 1, n_fail: 0 });
   // /gen/quota kalan değişmez (plan hakkı harcanmadı)
   const q = await call(db, "/gen/quota", { anon: ANON });
@@ -1120,7 +1131,7 @@ test("istem temizleyici: metinler 300/120'ye kesilir, enum dışı varsayılana 
   assert.deepEqual(istemTemizle([]), { ok: false, neden: "shape" });
 });
 
-test("istem hata: geçersiz çıktı 422 (avs kalır, llm_usage n_fail); faturasız meşgul 503 avs+avip iade; hak hiç düşmez", async () => {
+test("istem hata: geçersiz çıktı 422 (avs kalır, llm_usage n_fail); faturasız meşgul 503 avs+avsip iade; hak hiç düşmez", async () => {
   const db = freshDb();
   let r = await call(db, "/gen/aivideo", istemBody(), { q: [llmOk({ ...BRIF, konu: "" })] });
   assert.deepEqual([r.status, r.body.error, r.body.charged], [422, "invalid_output", false]);
@@ -1129,11 +1140,11 @@ test("istem hata: geçersiz çıktı 422 (avs kalır, llm_usage n_fail); faturas
   r = await call(db, "/gen/aivideo", istemBody({ fikir: "başka bir fikir" }), { q: [BUSY, BUSY, BUSY] });
   assert.deepEqual([r.status, r.body.error], [503, "llm_busy"]);
   assert.equal(await getUsage(db, "avs", 1), 1, "faturasız: iade");
-  assert.equal(await getUsage(db, "avip", "203.0.113.7"), 1);
+  assert.equal(await getUsage(db, "avsip", "203.0.113.7"), 1);
   assert.equal(vg(db), 0);
 });
 
-test("istem günlük sınır: kullanıcı 30 ('avs', scope istem), IP 40 ('avip' planla ortak, scope ip); plan sayacı istemi etkilemez; LLM yok", async () => {
+test("istem günlük sınır: kullanıcı 30 ('avs', scope istem), IP 60 ('avsip' ayrı havuz, scope ip); plan/IP 'avip' istemi, istem planı etkilemez; LLM yok", async () => {
   const db = freshDb();
   await setUsage(db, "avs", 1, 30);
   let r = await istemCagir(db);
@@ -1144,8 +1155,35 @@ test("istem günlük sınır: kullanıcı 30 ('avs', scope istem), IP 40 ('avip'
   r = await istemCagir(db);
   assert.equal(r.status, 200, "plan/u dolu olsa da istem çalışır");
   await setUsage(db, "avip", "203.0.113.7", 40);
-  r = await istemCagir(db, {}, { who: "P" });
+  r = await istemCagir(db, { fikir: "plan IP havuzu dolu" }, { who: "P" });
+  assert.equal(r.status, 200, "plan/revize IP havuzu (avip 40) istemi durdurmaz");
+  await setUsage(db, "avsip", "203.0.113.7", 60);
+  r = await istemCagir(db, { fikir: "istem IP havuzu dolu" }, { who: "E" });
   assert.deepEqual([r.status, r.body.error, r.body.scope, r.f.llm], [429, "daily_limit", "ip", 0]);
+  // İstem IP havuzu dolu iken plan hâlâ çalışır (avip 39'a çekilir)
+  await setUsage(db, "avip", "203.0.113.7", 39);
+  r = await plan(db, {}, { who: "B" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+});
+
+test("istem alt tavanı: aivideo_istem maliyeti USD tavanının %20'sine varınca yalnız istem 503 (LLM yok); plan çalışır; plan maliyeti %20'yi aşsa da istem çalışır", async () => {
+  let db = freshDb();
+  fiyat(db, "claude-sonnet-5-5");
+  kullanim(db, "aivideo_istem", "claude-sonnet-5-5", 140_000);  // 2,1 $ ≥ 0,2 × 10 $
+  let r = await istemCagir(db);
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [503, "daily_usd_cap", 0]);
+  r = await plan(db, {}, { who: "P" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  db = freshDb();
+  fiyat(db, "claude-sonnet-5-5");
+  kullanim(db, "aivideo_plan", "claude-sonnet-5-5", 300_000);  // 4,5 $: toplam tavanın altında
+  r = await istemCagir(db);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  // Fiyatsız modelde token alt tavanı: tavanın %20'si (2M × 0,2 = 400k çıkış tokeni)
+  db = freshDb();
+  kullanim(db, "aivideo_istem", "claude-sonnet-5-5", 400_000);
+  r = await istemCagir(db);
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [503, "daily_usd_cap", 0]);
 });
 
 test("istem USD tavanı: aivideo_istem maliyeti tavana sayılır; dolunca 503 daily_usd_cap (LLM yok); 0036 yoksa 503 migration_pending", async () => {

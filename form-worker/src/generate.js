@@ -1285,12 +1285,21 @@ function ttsSlots(env) {
     return vid ? { id: t.id, dil: t.dil, ad: o?.ad || t.ad, cinsiyet: t.cinsiyet, yerel: Boolean(o) || t.yerel === true, cok: t.cok === true, vid } : null;
   }).filter(Boolean);
 }
-// F9C kendi kendini iyileştirme: ElevenLabs'in 404/voice_not_found ("ses_yok") verdiği voice_id isolate ömrü boyunca listeden
-// düşer ve o yuvaya istek ElevenLabs'e gitmeden 502 ses_yok alır (kırık ses gösterilmez). Anahtar vid: ELEVENLABS_VOICES ile
-// yeni kimlik girilince (yeni sürüm = yeni isolate zaten) yuva kendiliğinden geri gelir. Tavan: yuva + override sayısı kadar.
-const ttsSesYok = new Set();
+// F9C kendi kendini iyileştirme: ElevenLabs gövdede açıkça voice_not_found dediyse o voice_id TTS_SES_YOK_MS boyunca listeden
+// düşer ve o yuvaya istek ElevenLabs'e gitmeden 502 ses_yok alır (kırık ses gösterilmez). Kodsuz/başka 404 (geçici hata, yanlış
+// uç) gizlemez; süre dolunca yuva kendiliğinden yeniden denenir (geçici kesinti yuvayı isolate ömrü boyunca öldürmez). Anahtar
+// vid: ELEVENLABS_VOICES ile yeni kimlik girilince yuva hemen geri gelir. Tavan: yuva + override sayısı kadar kayıt.
+export const TTS_SES_YOK_MS = 20 * 60 * 1000;
+const ttsSesYok = new Map(); // vid → gizlilik bitişi (ms)
 export const ttsSesYokTemizle = () => ttsSesYok.clear(); // yalnız testler
-export const ttsSesler = env => ttsSlots(env).filter(v => !ttsSesYok.has(v.vid)).map(({ vid, ...v }) => v);
+const ttsGizli = vid => {
+  const bitis = ttsSesYok.get(vid);
+  if (bitis === undefined) return false;
+  if (Date.now() < bitis) return true;
+  ttsSesYok.delete(vid);
+  return false;
+};
+export const ttsSesler = env => ttsSlots(env).filter(v => !ttsGizli(v.vid)).map(({ vid, ...v }) => v);
 // yuva (ya da eski kimlik) → voice_id; bilinmeyen yuva undefined, kapalı yuva null
 export const ttsVoiceId = (env, id) => {
   const slot = ttsAlias(id);
@@ -1419,7 +1428,7 @@ async function ttsRoute(c) {
   const sid = ttsAlias(body?.ses);
   const v = typeof sid === "string" ? ttsSlots(env).find(x => x.id === sid) : null;
   if (!v) return ttsFail("ses_gecersiz", 400, origin, { field: "ses" });
-  if (ttsSesYok.has(v.vid)) return ttsFail("tts_hata", 502, origin, { neden: "ses_yok" });
+  if (ttsGizli(v.vid)) return ttsFail("tts_hata", 502, origin, { neden: "ses_yok" });
   // F9C: çok dilli (cok) yuvada konuşma dili gövdedeki dil (film dili, TTS_ORNEK anahtarı); yoksa/geçersizse yuvanın dili.
   // Örnek metin, süre bütçesi ve (multilingual olmayan modelde) language_code bu dilden.
   const dil = v.cok && typeof body?.dil === "string" && Object.hasOwn(TTS_ORNEK, body.dil) ? body.dil : v.dil.slice(0, 2);
@@ -1520,7 +1529,10 @@ async function ttsRoute(c) {
       try { const j = await res.json(); code = j?.detail?.code || j?.detail?.status || j?.detail?.type || ""; } catch { /* gövde JSON değil */ }
       const neden = ttsNeden(res.status, code);
       console.log("tts", res.status, String(code).slice(0, 40), neden);
-      if (neden === "ses_yok" && ttsSesYok.size < TTS_TABLE.length * 2) { ttsSesYok.add(v.vid); console.log("tts ses_yok gizlendi", v.id); }
+      if (code === "voice_not_found" && (ttsSesYok.size < TTS_TABLE.length * 2 || ttsSesYok.has(v.vid))) {
+        ttsSesYok.set(v.vid, Date.now() + TTS_SES_YOK_MS);
+        console.log("tts ses_yok gizlendi", v.id);
+      }
       return iade(neden);
     }
     audio = await res.arrayBuffer();

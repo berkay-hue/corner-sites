@@ -1,5 +1,5 @@
 // node --test src/aivideo-motor.test.mjs — F4 tarayıcı motoru (sites/app.socialmediacorner.co/assets/aivideo-{sema,palet,motor}.js):
-// tarayıcı temizleyicisi = worker temizleyicisi (30 vektör + rastgele girdi + revize), 6 şablon × tr/en × 15/30/45/60 kapıdan geçer,
+// tarayıcı temizleyicisi = worker temizleyicisi (31 vektör + rastgele girdi + revize), 6 şablon × tr/en × 15/30/45/60 kapıdan geçer,
 // palet karşıtlığı ≥4,5, sahne kareleri, ve kayıt tutan sahte ctx ile her sahne dili/geçiş/kamera/efekt/tarz/oran istisnasız çizilir;
 // 1080×1920 bir kare < 8 ms (sahte ctx; gerçek canvas raster maliyeti dahil değil).
 import { test } from "node:test";
@@ -105,9 +105,9 @@ test("sabitler worker ile aynı", () => {
   assert.ok(Object.keys(S.AV).length >= 5);
 });
 
-test("30 vektör: tarayıcı temizleyicisi worker beklenenini birebir verir", () => {
-  assert.equal(VEKTOR.length, 30);
-  assert.equal(VEKTOR.filter(v => v.hedef.tarz === "oto").length, 3, "F9D1 oto vektörleri");
+test("31 vektör: tarayıcı temizleyicisi worker beklenenini birebir verir", () => {
+  assert.equal(VEKTOR.length, 31);
+  assert.equal(VEKTOR.filter(v => v.hedef.tarz === "oto").length, 4, "F9D1 oto vektörleri");
   for (const v of VEKTOR) {
     assert.deepEqual(S.aivideoTemizle(kopya(v.raw), v.hedef), v.beklenen, v.ad);
     assert.deepEqual(S.aivideoTemizle(kopya(v.raw), v.hedef), W.aivideoTemizle(kopya(v.raw), v.hedef), v.ad);
