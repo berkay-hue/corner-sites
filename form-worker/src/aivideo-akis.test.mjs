@@ -248,14 +248,41 @@ test("U7 varyasyon.stil: stil değişince hareket yeni paketin yapısından (ayn
   const P = kur(yeni("neon")), once = kopya(P.film);
   P.film.tarz = "minimal";
   assert.equal(P.v.stil(), true);
-  const bek = K.uret(kopya({ ...once, tarz: "minimal" }), { tohum: once.tohum }).film;
+  const isk = { acilis: once.imza.split("|")[4], kapanis: once.imza.split("|")[5] };
+  const bek = K.uret(kopya({ ...once, tarz: "minimal" }), { tohum: once.tohum, iskelet: isk, koru: true }).film;
   assert.deepEqual(P.film.sahneler.map(s => s.hareket), bek.sahneler.map(s => s.hareket));
   assert.deepEqual(P.film.sahneler.map(s => [s.vurus, s.gecis, s.bolum]), once.sahneler.map(s => [s.vurus, s.gecis, s.bolum]));
   assert.deepEqual(kisisel(P.film), kisisel({ ...once, tarz: "minimal" }));
   const Y = req(KOK + "aivideo-paket/minimal.js").yapi;
-  for (const s of P.film.sahneler) if (s.hareket && s.hareket.kamera_stil) assert.ok(s.hareket.kamera_stil in Y.kamera, s.hareket.kamera_stil);
+  /* ilk/son sahne iskelet arketipini taşır (sert → sars gibi, paket setinin dışında olabilir); aradakiler paketin kamerasından */
+  P.film.sahneler.slice(1, -1).forEach(s => { if (s.hareket && s.hareket.kamera_stil && s.bolum !== "peak") assert.ok(s.hareket.kamera_stil in Y.kamera, s.hareket.kamera_stil); });
   const eski = kopya(once); delete eski.tohum; for (const s of eski.sahneler) delete s.hareket;
   const Q = kur(eski); Q.film.tarz = "minimal"; assert.equal(Q.v.stil(), false);
+});
+
+test("U7b varyasyon.stil + degistir: sunucu iskeleti (açılış/kapanış) korunur; doruk sahnesi yeni paketin doruk ritmini alır", () => {
+  const RE = /\|(soru|rakam|sert)\|(cta|hap|sessiz)$/;
+  let n = 0;
+  for (const tarz of S.TARZ) for (const sab of [0, 2, 4]) for (const tohum of [7, 90001, 3000000000]) {
+    const r = S.sablonUret(S.SABLONLAR[sab].id, {}, { dil: "tr", sure: 30, tarz }); assert.ok(r.ok);
+    const w = { SmcAvPaket: KY, localStorage: { getItem: () => null, setItem: () => {} } };
+    const f = K.yeniFilm(kopya(r.film), w, { sure: 30, tohum, iskelet: { acilis: "soru", kapanis: "sessiz" } });
+    if (!f.imza) continue;
+    assert.match(f.imza, /\|soru\|sessiz$/);
+    const P = kur(f), peak = () => P.film.sahneler.findIndex(s => s.bolum === "peak"), p0 = peak();
+    const yeniTarz = S.TARZ[(S.TARZ.indexOf(tarz) + 1 + (tohum % 7)) % S.TARZ.length];
+    P.film.tarz = yeniTarz;
+    if (!P.v.stil()) continue;
+    n++;
+    assert.match(P.film.imza, /\|soru\|sessiz$/, `${tarz}→${yeniTarz} ${tohum}`);
+    assert.equal(peak(), p0, "doruk yeri değişmez");
+    const Y = K.yapiAl(KY.al(yeniTarz));
+    if (p0 >= 0 && P.film.sahneler[p0].hareket) assert.equal(P.film.sahneler[p0].hareket.ritim, Y.ritim[0], `${tarz}→${yeniTarz} ${tohum} doruk ritmi`);
+    assert.equal(P.v.degistir(), true);
+    assert.match(P.film.imza, /\|soru\|sessiz$/, "Varyasyon iskeleti korur");
+    assert.match(P.film.imza, RE);
+  }
+  assert.equal(n, S.TARZ.length * 9, "her bileşim ölçülür");
 });
 
 test("U7 varyasyon: hedef süredeki film basışlardan sonra da ±%10 içinde (15/30/60 sn, hızlı tempo)", () => {

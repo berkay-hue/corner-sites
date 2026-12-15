@@ -313,3 +313,26 @@ test("U7 süre: hedef 15/30 sn verilince tohumlu film ±%10 içinde kalır (11 t
     }
   }
 });
+
+test("U7b koru: bpm, vuruş, bölüm (doruk yeri) ve geçiş girdideki gibi kalır; hareket ve imza yeni paketten; aynı tohum aynı çıktı; koru yoksa çıktı aynı", () => {
+  const kopya = x => JSON.parse(JSON.stringify(x));
+  let n = 0;
+  for (const ad of ADLAR) for (const sb of [0, 3, 5]) for (const t of [1, 4242, 3000000001]) {
+    const a = C.uret(film(ad, sb), { tohum: t, iskelet: { acilis: "rakam", kapanis: "hap" } }).film;
+    const yeni = ADLAR[(ADLAR.indexOf(ad) + 1 + sb) % ADLAR.length], g = { ...kopya(a), tarz: yeni };
+    assert.deepEqual(C.uret(kopya(g), { tohum: t, koru: false }), C.uret(kopya(g), { tohum: t }), "koru:false = yok");
+    const r = C.uret(kopya(g), { tohum: t, iskelet: { acilis: "rakam", kapanis: "hap" }, koru: true });
+    assert.deepEqual(C.uret(kopya(g), { tohum: t, iskelet: { acilis: "rakam", kapanis: "hap" }, koru: true }), r, "aynı tohum aynı");
+    const m = `${ad}→${yeni} ş${sb} t${t}`;
+    /* girdi = yeni tarzın şemasından geçmiş film (bpm yeni tarzın sınırına kıstırılır; kompozitör bunun üstüne bir şey değiştirmez) */
+    const gt = S.aivideoTemizle(kopya(g), hedef(g)); assert.ok(gt.ok, m);
+    assert.equal(r.film.bpm, gt.film.bpm, m + " bpm");
+    assert.deepEqual(r.film.sahneler.map(s => [s.vurus, s.gecis, s.bolum, s.metin]), gt.film.sahneler.map(s => [s.vurus, s.gecis, s.bolum, s.metin]), m);
+    assert.deepEqual(r.film.sahneler.map(s => [s.gecis, s.bolum, s.metin]), a.sahneler.map(s => [s.gecis, s.bolum, s.metin]), m + " geçiş/doruk/metin");
+    assert.match(r.imza, /\|rakam\|hap$/, m + " iskelet");
+    assert.deepEqual(r.imza.split("|").slice(0, 2), C.uret(film(ad, sb), { tohum: t, iskelet: { acilis: "rakam", kapanis: "hap" } }).imza.split("|").slice(0, 2), m + " tür/geçiş imzası aynı");
+    const Y = C.yapiAl(K.al(yeni)), pi = r.film.sahneler.findIndex(s => s.bolum === "peak");
+    if (pi > 0 && r.film.sahneler[pi].hareket) { assert.equal(r.film.sahneler[pi].hareket.ritim, Y.ritim[0], m + " doruk ritmi"); n++; }
+  }
+  assert.ok(n >= 50, "doruklu film: " + n);
+});

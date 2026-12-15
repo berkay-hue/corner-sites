@@ -165,8 +165,9 @@
     ss.forEach((s, i) => { s.vurus = en.v[i]; });
   }
 
-  /* kur1(film, paket, Y, tohum, yonetim, sure, iskelet) → { film, imza } | null — tek deneme */
-  function kur1(film0, pk, Y, tohum, yn, sure, isk) {
+  /* kur1(film, paket, Y, tohum, yonetim, sure, iskelet, koru) → { film, imza } | null — tek deneme.
+     koru: tempo/vuruş, bölüm (doruk yeri) ve geçiş filmdeki gibi kalır (tempo ve doruk çekimi yine yapılır); yalnız hareket + imza kurulur */
+  function kur1(film0, pk, Y, tohum, yn, sure, isk, koru) {
     const S = semaAl(), r = mulberry32((tohum ^ 0x9e3779b9) >>> 0);
     const f0 = JSON.parse(JSON.stringify(film0));
     delete f0.imza; delete f0.yonetim;
@@ -190,7 +191,7 @@
       if (hi >= lo) alan = [lo, hi];
       bpm = hi >= lo ? lo + Math.floor(r() * (hi - lo + 1)) : Math.round(b[0] + (k + 0.5) * u);
     } else bpm = clamp(Math.round(eski + (r() - 0.5) * 8), b[0], b[1]);
-    if (bpm !== eski || sure) tempoYaz(f0, bpm, alan, sure);
+    if (!koru && (bpm !== eski || sure)) tempoYaz(f0, bpm, alan, sure);
     f0.tohum = tohum;
     const r1 = S.aivideoTemizle(f0, hedefAl(f0));
     if (!r1.ok) return null;
@@ -205,7 +206,7 @@
       if (aday.length) {
         const q = cek(r, aday.map(i => [String(i), i === p ? 2 : 1]));
         const yeni = +q;
-        if (yeni !== p) {
+        if (!koru && yeni !== p) {
           if (p >= 0) ss[p].bolum = p < yeni ? 'build' : 'resolve';
           ss[yeni].bolum = 'peak';
         }
@@ -214,7 +215,7 @@
     /* 4) geçiş: paketin izinli seti (cut + tercih.gecis); dışındaki yeniden seçilir (önceki tekrar edilmez, flash sınırı) */
     const izin = ['cut'].concat(pk && pk.tercih && Array.isArray(pk.tercih.gecis) ? pk.tercih.gecis : []);
     let flash = ss.filter((s, i) => i > 0 && s.gecis === 'flash' && izin.includes('flash')).length;
-    for (let i = 1; i < n; i++) {
+    for (let i = 1; i < n && !koru; i++) {
       const s = ss[i];
       if (izin.includes(s.gecis)) continue;
       const L = izin.filter(g => g !== ss[i - 1].gecis && (g !== 'flash' || flash < S.AV.FLASH)).map((g, k) => [g, izin.length - k]);
@@ -252,7 +253,8 @@
   }
 
   /* uret(film, o) → { film, tohum, imza, benzerlik, deneme } — o: { tohum?, yonetim?, sure? (hedef sn), gecmis?: [imza], paket?,
-     iskelet?: { acilis, kapanis } (plan yanıtının yapi'si: sunucunun istemde istediği açılış/kapanış; yoksa tohumdan) }.
+     iskelet?: { acilis, kapanis } (plan yanıtının yapi'si: sunucunun istemde istediği açılış/kapanış; yoksa tohumdan),
+     koru?: true (stil değişikliği: zamanlama, doruk yeri ve geçiş aynı kalır; yalnız hareket ve imza yeni paketten) }.
      Paketin yapi'si yoksa yalnız tohum/yonetim yazılır (hareket yok: bugünkü çizim). */
   function uret(film, o) {
     o = o || {};
@@ -271,7 +273,7 @@
     }
     let en = null;
     for (let d = 0; d < DENEME; d++) {
-      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, o.iskelet && typeof o.iskelet === 'object' ? o.iskelet : null);
+      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, o.iskelet && typeof o.iskelet === 'object' ? o.iskelet : null, o.koru === true);
       if (!k) continue;
       const b = gecmis.reduce((a, g) => Math.max(a, benzerlik(k.imza, g)), 0);
       const sonuc = { film: k.film, tohum: t, imza: k.imza, benzerlik: b, deneme: d + 1 };

@@ -199,14 +199,17 @@
       return { tarz: f.tarz, tohum: f.tohum, imza: f.imza, yonetim: f.yonetim, bpm: f.bpm, s };
     }
 
-    /* stilHareket(f) → bool: aynı tohumla yeni stilin paket yapısından hareket; metin, zamanlama, bölüm, geçiş aynı kalır.
-       Eski kayıt (tohumsuz) ve hareketi olmayan film değişmez. */
+    /* iskelet(imza) → { acilis, kapanis } | null: filmin açılış/kapanış arketipi (sunucunun yapi'si ya da tohumun seçtiği).
+       Metin bu iskelete göre yazıldığından stil değişikliği ve Varyasyon onu korur; Akış'ta elle seçilen yonetim yine önce gelir. */
+    const iskelet = imza => { const p = typeof imza === 'string' ? imza.split('|') : []; return p.length === 6 ? { acilis: p[4], kapanis: p[5] } : null; };
+    /* stilHareket(f) → bool: aynı tohum ve iskeletle yeni stilin paket yapısından hareket; metin, zamanlama, bölüm (doruk yeri),
+       geçiş aynı kalır (kompozitör koru). Eski kayıt (tohumsuz) ve hareketi olmayan film değişmez. */
     function stilHareket(f) {
       if (f.tohum == null || !f.sahneler.some(s => s.hareket)) return false;
       let r = null;
-      try { r = K.uret(kopyala(f), { tohum: f.tohum }); } catch (e) { r = null; }
-      const ss = r && r.imza && r.film.sahneler;
-      if (!ss || ss.length !== f.sahneler.length) return false;
+      try { r = K.uret(kopyala(f), { tohum: f.tohum, iskelet: iskelet(f.imza), koru: true }); } catch (e) { r = null; }
+      const ss = r && r.imza && r.tohum === f.tohum && r.film.sahneler;
+      if (!ss || ss.length !== f.sahneler.length || ss.some((s, i) => s.bolum !== f.sahneler[i].bolum)) return false;
       f.imza = r.imza;
       f.sahneler.forEach((s, i) => alanYaz(s, 'hareket', ss[i].hareket));
       return true;
@@ -219,7 +222,7 @@
       if (!zk) { g.bpm = taban; g.sahneler.forEach((s, i) => { s.vurus = META.get(f.sahneler[i]).taban; }); }
       /* süresi hedefte olan film varyasyonda da hedefte kalır; kullanıcının hedeften ayırdığı film kendi süresini korur */
       const hs = o.sure ? o.sure() : 0, hedef = hs > 0 && Math.abs(S.filmSuresi(g) - hs) <= 0.1 * hs + 1e-9;
-      const y = K.yeniFilm(g, o.w, hedef ? { sure: hs } : {});
+      const isk = iskelet(f.imza), y = K.yeniFilm(g, o.w, Object.assign(hedef ? { sure: hs } : {}, isk ? { iskelet: isk } : {}));
       if (!y || y === g || y.tohum == null || y.sahneler.length !== f.sahneler.length) {
         o.duyur(T('Varyasyon üretilemedi; video olduğu gibi kaldı.', 'Could not create a variation; your video is unchanged.'));
         return false;
