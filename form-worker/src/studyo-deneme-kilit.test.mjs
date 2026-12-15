@@ -85,7 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f9", "aivideo.css": "f9", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f2", "aivideo-motor.js": "f2",
+    "aivideo.js": "f10", "aivideo.css": "f9", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f2", "aivideo-motor.js": "f2",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f2", "aivideo-disa.js": "f3",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f1", "aivideo-paket/editoryal.js": "f1", "aivideo-paket/brutal.js": "f1", "aivideo-paket/sinematik.js": "f1",
     "aivideo-paket/minimal.js": "f1", "aivideo-paket/pop.js": "f1", "aivideo-paket/retro.js": "f1", "aivideo-paket/organik.js": "f1", "aivideo-paket/kinetik.js": "f1", "aivideo-paket/veri.js": "f1", "aivideo-paket/kurumsal.js": "f1",
