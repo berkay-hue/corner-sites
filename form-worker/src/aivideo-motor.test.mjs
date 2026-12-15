@@ -1,5 +1,5 @@
 // node --test src/aivideo-motor.test.mjs — F4 tarayıcı motoru (sites/app.socialmediacorner.co/assets/aivideo-{sema,palet,motor}.js):
-// tarayıcı temizleyicisi = worker temizleyicisi (27 vektör + rastgele girdi + revize), 6 şablon × tr/en × 15/30/45/60 kapıdan geçer,
+// tarayıcı temizleyicisi = worker temizleyicisi (30 vektör + rastgele girdi + revize), 6 şablon × tr/en × 15/30/45/60 kapıdan geçer,
 // palet karşıtlığı ≥4,5, sahne kareleri, ve kayıt tutan sahte ctx ile her sahne dili/geçiş/kamera/efekt/tarz/oran istisnasız çizilir;
 // 1080×1920 bir kare < 8 ms (sahte ctx; gerçek canvas raster maliyeti dahil değil).
 import { test } from "node:test";
@@ -105,11 +105,29 @@ test("sabitler worker ile aynı", () => {
   assert.ok(Object.keys(S.AV).length >= 5);
 });
 
-test("27 vektör: tarayıcı temizleyicisi worker beklenenini birebir verir", () => {
-  assert.equal(VEKTOR.length, 27);
+test("30 vektör: tarayıcı temizleyicisi worker beklenenini birebir verir", () => {
+  assert.equal(VEKTOR.length, 30);
+  assert.equal(VEKTOR.filter(v => v.hedef.tarz === "oto").length, 3, "F9D1 oto vektörleri");
   for (const v of VEKTOR) {
     assert.deepEqual(S.aivideoTemizle(kopya(v.raw), v.hedef), v.beklenen, v.ad);
     assert.deepEqual(S.aivideoTemizle(kopya(v.raw), v.hedef), W.aivideoTemizle(kopya(v.raw), v.hedef), v.ad);
+  }
+});
+
+test("F9D1 oto tarz: TARZ_OTO ve otoTarz iki tarafta aynı; hedef oto iken tarayıcı = worker (11 paket × kacin)", () => {
+  assert.equal(S.TARZ_OTO, W.TARZ_OTO);
+  assert.ok(!S.TARZ.includes(S.TARZ_OTO));
+  const r = M.mulberry32(20261215);
+  for (let i = 0; i < 200; i++) {
+    const sahneler = Array.from({ length: 1 + Math.floor(r() * 6) }, () => ({ satirlar: ["Satır " + Math.floor(r() * 1e6), "İkinci " + i] }));
+    const kacin = W.TARZ.filter(() => r() < 0.3).slice(0, 3);
+    assert.equal(S.otoTarz("Başlık " + i, sahneler, kacin), W.otoTarz("Başlık " + i, sahneler, kacin), String(i));
+    assert.ok(!kacin.includes(W.otoTarz("Başlık " + i, sahneler, kacin)));
+  }
+  const raw = kopya(VEKTOR[0].raw);
+  for (const tarz of [...W.TARZ, "lazer", undefined]) {
+    const h = { ...VEKTOR[0].hedef, tarz: "oto", kacin: ["kinetik"] };
+    assert.deepEqual(S.aivideoTemizle({ ...kopya(raw), tarz }, h), W.aivideoTemizle({ ...kopya(raw), tarz }, h), String(tarz));
   }
 });
 

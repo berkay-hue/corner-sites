@@ -356,11 +356,11 @@ test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem
   assert.ok(b.includes("T('Video planla','Plan the video')") && b.includes("setAttribute('data-birincil','')"), 'birincil düğme');
   assert.ok(b.includes("T('İstemi geliştir','Improve prompt')") && b.includes("T('Geri al','Undo')"));
   assert.ok(b.includes("T('Taslak aç','Open a draft')") && b.includes("'av-eylem av-son'"), 'son proje + taslak korunur');
-  // Ayrıntılar: kitle/amaç/ton/rakamlar + ayarlar (tarz alanı dokunulmadan) açılır bölümde
+  // Ayrıntılar: kitle/amaç/ton/rakamlar + ayarlar açılır bölümde (F9D1: tarz varsayılanı oto)
   assert.ok(b.includes("el('details','st-acilir av-ayrinti')") && b.includes("T('Ayrıntılar','Details')"));
   const ay = b.indexOf("el('details'"), ic = b.indexOf('ayarlar(ic,');
   assert.ok(ay > 0 && ic > ay, 'ayarlar Ayrıntılar içinde');
-  assert.ok(b.includes("tarz:'kinetik'") && b.includes("'tanitim'") && b.includes("'samimi'"), 'varsayılanlar dolu');
+  assert.ok(b.includes("tarz:'oto'") && b.includes("'tanitim'") && b.includes("'samimi'"), 'varsayılanlar dolu');
   assert.ok(b.includes("T('Hedef kitle (isteğe bağlı)','Audience (optional)')") && b.includes("T('Kaynaklı rakamlar (isteğe bağlı)','Sourced figures (optional)')"));
   // ayarlar hatalıysa Ayrıntılar açılıp odak oraya
   assert.ok(b.includes('if(!v){ay.open=true;'));
@@ -397,4 +397,18 @@ test('F9B örnek döşemesi istemi doldurur, planı başlatmaz', () => {
   assert.equal(konu.value, 'Kafe sadakat kartı');
   assert.ok(ctx.sayildi && konu.odak);
   assert.deepEqual(hata, ['']);
+});
+
+test('F9D1 tarz: seçici Otomatik (önerilen) + 11 paket TR/EN; oto planda kacin = son 3 tarz (Studyo.depo), plan dönünce güncellenir', () => {
+  const ARAYUZ = oku('assets/aivideo-arayuz.js');
+  assert.ok(JS.includes("oto:['Otomatik (önerilen)','Automatic (recommended)']"));
+  for (const t of ['neon', 'editoryal', 'brutal', 'minimal', 'pop', 'sinematik', 'retro', 'organik']) {
+    assert.match(JS, new RegExp(t + ":\\['[^']+','[^']+'\\]"), 'AD.tarz ' + t);
+    assert.match(ARAYUZ, new RegExp(t + ": \\['[^']+', '[^']+'\\]"), 'ALT.tarz ' + t);
+  }
+  assert.ok(JS.includes("secenek('tarz',[S.TARZ_OTO].concat(S.TARZ))"), 'oto ilk seçenek');
+  assert.ok(JS.includes('if(v.tarz===S.TARZ_OTO)govde.kacin=sonTarzlar();'), 'kacin yalnız oto');
+  assert.ok(JS.includes('sonTarzEkle(r.film.tarz);'), 'plan dönünce son tarzlar');
+  assert.ok(JS.includes('St.depo(SON_TARZ,v)') && JS.includes('.slice(0,3)'), 'kabuk deposu, en çok 3');
+  assert.ok(JS.includes('b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0'), 'istem brifi oto da olabilir');
 });

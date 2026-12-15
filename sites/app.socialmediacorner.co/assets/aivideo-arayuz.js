@@ -26,7 +26,13 @@
   /* seçenek alt satırları (TR/EN): süre ve stil segmentlerinde ikinci satır */
   const ALT = {
     sure: { 15: ['kısa kanca', 'short hook'], 30: ['çoğu konu', 'most topics'], 45: ['ayrıntılı', 'in depth'], 60: ['anlatım', 'explainer'] },
-    tarz: { kinetik: ['Büyük, hareketli yazı', 'Bold moving type'], veri: ['Grafik ve sayılar', 'Charts and numbers'], kurumsal: ['Sakin ve düzenli', 'Calm and tidy'] },
+    tarz: {
+      oto: ['Konuya göre AI seçer', 'AI picks for the topic'], kinetik: ['Büyük, hareketli yazı', 'Bold moving type'], veri: ['Grafik ve sayılar', 'Charts and numbers'],
+      kurumsal: ['Sakin ve düzenli', 'Calm and tidy'], neon: ['Parlayan, hızlı', 'Glowing and fast'], editoryal: ['Dergi düzeni', 'Magazine layout'],
+      brutal: ['Sert, kalın, büyük harf', 'Hard cuts, bold caps'], minimal: ['Tek mesaj, bol boşluk', 'One message, lots of space'],
+      pop: ['Renkli ve sekmeli', 'Colorful and bouncy'], sinematik: ['Film havası', 'Film look'], retro: ['Daktilo, eski ekran', 'Typewriter, old screen'],
+      organik: ['Yumuşak, doğal', 'Soft and natural'],
+    },
   };
 
   /* değer özelliği: get seçili radyonun değeri (yoksa ''), set eşleşeni işaretler; eşleşme yoksa kurulumdaki gibi ilk

@@ -21,7 +21,7 @@ globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"
 
 const AVM = await import("./aivideo.js");
 const { AV, FILM_SEMA, REVIZE_SEMA, aivideoTemizle, revizeTemizle, sahneTemizle, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, PALET, TARZ, RUH, DIL } = AVM;
-const { SISTEM, SISTEM_BLOK, ORNEK_FILM_1, ORNEK_FILM_2, ISTEM_SURUM } = await import("./aivideo-istem.js");
+const { SISTEM, SISTEM_BLOK, ORNEK_FILM_1, ORNEK_FILM_2, ORNEK_FILM_3, ISTEM_SURUM, ISTEM_FIKIR_SURUM, planMesaji } = await import("./aivideo-istem.js");
 const { generate, genCleanup, genDay, keyOf } = await import("./generate.js");
 const { platform } = await import("./platform.js");
 
@@ -208,6 +208,87 @@ test("örnek filmler (istemdeki few-shot) temizleyiciden aynen geçer; kaynaksı
   }
   assert.ok(SISTEM.includes(JSON.stringify(ORNEK_FILM_1)) || SISTEM.includes("Haftalık rapor tek ekranda"), "örnek istemde");
   assert.match(ISTEM_SURUM, /^av\d/);
+});
+
+// ---- F9D1: hareket paketleri (tarz kataloğu), oto tarz + kacin ----
+const PAKETLER = ["kinetik", "veri", "kurumsal", "neon", "editoryal", "brutal", "minimal", "pop", "sinematik", "retro", "organik"];
+
+test("F9D1 katalog: TARZ 11 paket (sıra sabit); oto yalnız girdi, FILM_SEMA enum'unda yok; istem av1.2 tüm paketleri anlatır, tek yumuşatma ailesi kuralı yok", () => {
+  assert.deepEqual(TARZ, PAKETLER);
+  assert.equal(AVM.TARZ_OTO, "oto");
+  assert.ok(!TARZ.includes("oto"));
+  assert.deepEqual(FILM_SEMA.properties.tarz.enum, PAKETLER);
+  assert.equal(ISTEM_SURUM, "av1.2");
+  assert.equal(ISTEM_FIKIR_SURUM, "avf2");
+  assert.ok(!SISTEM.includes("tek bir yumuşatma ailesi"));
+  assert.ok(SISTEM.includes("# Tarz kataloğu") && SISTEM.includes("# Tarz seçimi"));
+  for (const t of PAKETLER) assert.ok(new RegExp(`^- ${t}:`, "m").test(SISTEM), "katalog kartı: " + t);
+  // katalogdaki tercihler mevcut enum'lardan (yeni değer uydurulmaz)
+  const kat = SISTEM.slice(SISTEM.indexOf("# Tarz kataloğu"), SISTEM.indexOf("# Tarz seçimi"));
+  for (const a of ["gecis", "kamera", "efekt", "mod"]) assert.equal([...kat.matchAll(new RegExp(` ${a} [a-z_]`, "g"))].length, 11, a);
+  for (const m of kat.matchAll(/ gecis ([a-z_, ]+?)[;.(]/g)) for (const g of m[1].split(",")) assert.ok(GECIS.includes(g.trim()), "gecis " + g);
+  for (const m of kat.matchAll(/ kamera ([a-z_, ]+?)[;.(]/g)) for (const g of m[1].split(",")) assert.ok(KAMERA.includes(g.trim()), "kamera " + g);
+  for (const m of kat.matchAll(/ efekt ([a-z_, ]+?)[;.(]/g)) for (const g of m[1].split(",")) assert.ok(EFEKT.includes(g.trim()), "efekt " + g);
+  for (const m of kat.matchAll(/ mod ([a-z_, ]+?)[;.(]/g)) for (const g of m[1].split(",")) assert.ok(MOD.includes(g.trim()), "mod " + g);
+  // statik sistem bloğu: kullanıcı verisi yok, önbellekli
+  assert.ok(!SISTEM.includes("<brif>{") && SISTEM_BLOK[0].cache_control.type === "ephemeral");
+});
+
+test("F9D1 örnek 3 (pop, oto): temizleyiciden aynen geçer, uyarısız; istemde", () => {
+  for (const tarz of ["oto", "pop"]) {
+    const r = aivideoTemizle(structuredClone(ORNEK_FILM_3), { sure: 15, dil: "tr", palet: "kagit", tarz, renkler: [], kaynakli: false });
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.film, ORNEK_FILM_3);
+    assert.deepEqual(r.uyarilar, []);
+  }
+  uyar(FILM_SEMA, ORNEK_FILM_3);
+  assert.ok(SISTEM.includes(JSON.stringify(ORNEK_FILM_3)));
+  assert.equal(ORNEK_FILM_3.tarz, "pop");
+});
+
+test("F9D1 oto: hedef oto ise modelin geçerli tarzı kalır; geçersizse başlık+satırlardan deterministik paket (kacin'den kaçar, hep kinetik değil)", () => {
+  const H = { ...H30, tarz: "oto" };
+  assert.equal(aivideoTemizle({ ...structuredClone(ORNEK_FILM_1), tarz: "sinematik" }, H).film.tarz, "sinematik");
+  assert.equal(aivideoTemizle({ ...structuredClone(ORNEK_FILM_1), tarz: "sinematik" }, { ...H30, tarz: "veri" }).film.tarz, "veri", "sabit tarz modeli ezer");
+  const bozuk = { ...structuredClone(ORNEK_FILM_1), tarz: "lazer" };
+  const a = aivideoTemizle(bozuk, H).film.tarz, b = aivideoTemizle(structuredClone(bozuk), H).film.tarz;
+  assert.ok(TARZ.includes(a));
+  assert.equal(a, b, "deterministik");
+  assert.notEqual(aivideoTemizle(structuredClone(bozuk), { ...H, kacin: [a] }).film.tarz, a, "kacin'deki paket seçilmez");
+  // farklı başlıklar farklı paketlere dağılır
+  const secilen = new Set();
+  for (let i = 0; i < 40; i++) secilen.add(AVM.otoTarz("Başlık " + i, ORNEK_FILM_1.sahneler, []));
+  assert.ok(secilen.size >= 6, [...secilen].join(","));
+  // hepsi kaçınılsa da geçerli paket döner
+  assert.ok(TARZ.includes(AVM.otoTarz("x", ORNEK_FILM_1.sahneler, TARZ)));
+});
+
+test("F9D1 plan girdisi: tarz eksik/geçersiz → oto (400 yok); kacin en çok 3 geçerli paket; mesajda kacin yalnız oto'da ve </brif> dışında", async () => {
+  for (const [o, tarz, kacin] of [[{}, "oto", null], [{ tarz: "lazer" }, "oto", null], [{ tarz: "neon" }, "neon", null],
+    [{ tarz: "oto", kacin: ["pop", "x", "pop", "retro", "veri", "minimal"] }, "oto", ["pop", "retro", "veri"]], [{ tarz: "brutal", kacin: ["pop"] }, "brutal", null]]) {
+    const r = await plan(freshDb(), o);
+    assert.equal(r.status, 200, JSON.stringify([o, r.body]));
+    const m = r.f.bodies[0].messages[0].content, son = m.indexOf("</brif>");
+    assert.ok(m.includes(tarz === "oto" ? "Tarz: oto (katalogdan sen seç)." : `Tarz: ${tarz}.`), m);
+    const k = m.indexOf("Son kullanılan tarzlar");
+    if (kacin) { assert.ok(k > son, "kacin brif dışında"); assert.ok(m.includes(`farklı seç): ${kacin.join(", ")}.`)); }
+    else assert.equal(k, -1);
+  }
+  assert.ok(!planMesaji({ konu: "a", tarz: "oto", kacin: [], sure: 15, oran: "9:16", dil: "tr", palet: "gece" }).includes("Son kullanılan"));
+});
+
+test("F9D1 önbellek anahtarı tarz + kacin içerir (kacin yalnız oto'da sayılır)", async () => {
+  const db = freshDb();
+  const b = planBody({ tarz: "oto", kacin: ["pop"] });
+  await call(db, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)] });
+  let r = await call(db, "/gen/aivideo", b, { q: [] });
+  assert.equal(r.body.onbellek, true, "aynı istek isabet");
+  r = await call(db, "/gen/aivideo", { ...b, kacin: ["retro"] }, { q: [llmOk(ORNEK_FILM_1)] });
+  assert.equal(r.f.llm, 1, "başka kacin ıska");
+  r = await call(db, "/gen/aivideo", { ...b, tarz: "neon" }, { q: [llmOk(ORNEK_FILM_1)] });
+  assert.deepEqual([r.f.llm, r.body.film.tarz], [1, "neon"], "başka tarz ıska");
+  r = await call(db, "/gen/aivideo", { ...b, tarz: "neon", kacin: ["veri"] }, { q: [] });
+  assert.equal(r.body.onbellek, true, "sabit tarzda kacin anahtara girmez");
 });
 
 test("temizleyici girişi değiştirmez; hedef dil/palet/tarz modelin seçimini ezer; tamamen bozuk girişte ok:false", () => {

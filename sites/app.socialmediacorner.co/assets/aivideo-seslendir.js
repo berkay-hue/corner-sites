@@ -311,7 +311,11 @@
      açılınca kart ızgarası. "Otomatik (tarza uygun)" + SMC'nin ürettiği telifsiz parçalar; her kartta jest içinde
      çalan 9 sn'lik "Dinle". Açık/kapalı durumu yalnız modül içinde tutulur (kalıcı değil). */
   let muzikAcik = false;
-  const TARZ_AD = { kinetik: ['Kinetik yazı', 'Kinetic type'], veri: ['Veri odaklı', 'Data-led'], kurumsal: ['Kurumsal', 'Corporate'] };
+  const TARZ_AD = {
+    kinetik: ['Kinetik yazı', 'Kinetic type'], veri: ['Veri odaklı', 'Data-led'], kurumsal: ['Kurumsal', 'Corporate'], neon: ['Neon', 'Neon'],
+    editoryal: ['Editoryal', 'Editorial'], brutal: ['Brütal', 'Brutalist'], minimal: ['Minimal', 'Minimal'], pop: ['Pop', 'Pop'],
+    sinematik: ['Sinematik', 'Cinematic'], retro: ['Retro', 'Retro'], organik: ['Organik', 'Organic'],
+  };
   function muzikSecici(o) {
     const T = (tr, en) => (o.EN ? en : tr), SS = o.SS, L = o.EN ? 'en' : 'tr', ad = uid('parca');
     let deger = SS.parcaGecerli(o.deger) ? o.deger : 'oto';

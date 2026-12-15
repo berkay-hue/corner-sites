@@ -22,7 +22,10 @@ import {
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
-export const TARZ = ["kinetik", "veri", "kurumsal"];
+// F9D1 hareket paketleri: sıra ve adlar sabit (istemci aivideo-sema.js ile birebir; ilk üçü eski projelerin tarzı).
+export const TARZ = ["kinetik", "veri", "kurumsal", "neon", "editoryal", "brutal", "minimal", "pop", "sinematik", "retro", "organik"];
+// Plan girdisinde ek değer: model katalogdan seçer (çıktı şemasında yok; film.tarz her zaman TARZ'dan biridir).
+export const TARZ_OTO = "oto";
 export const RUH = ["sakin", "enerjik", "kurumsal", "gerilim", "neseli"];
 export const TUR = ["kinetic", "data", "diagram", "grid", "kapanis"];
 export const BOLUM = ["hook", "build", "stop", "peak", "resolve"];
@@ -95,6 +98,18 @@ const sec = (v, list, d = null) => {
   return list.includes(s) ? s : d;
 };
 const kelime = s => (String(s).match(/\S+/g) || []).length;
+
+// Oto tarz yedeği: model geçerli tarz döndürmezse temizlenmiş filmin metninden deterministik paket (hep kinetik'e düşmez).
+// FNV-1a 32; istemci aivideo-sema.js otoTarz ile birebir. kacin'dakiler (son kullanılanlar) mümkünse atlanır.
+export function otoTarz(baslik, sahneler, kacin) {
+  const k = Array.isArray(kacin) ? kacin : [];
+  const aday = TARZ.filter(x => !k.includes(x));
+  const liste = aday.length ? aday : TARZ;
+  const s = String(baslik || "") + "|" + sahneler.map(x => x.satirlar.join(" ")).join("|");
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return liste[h % liste.length];
+}
 
 // Türkçe sayı sözcükleri birimden önce rakama (yalnız dil tr; "bir" dönüştürülmez): "üç saat" → "3 saat", "iki buçuk gün" → "2,5 gün",
 // "3.5" → "3,5". \b yerine Unicode bakışları (Türkçe harfler \w değildir).
@@ -265,7 +280,7 @@ function renkler(v) {
   return out;
 }
 
-// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz, renkler, kaynakli }. → { ok, film, uyarilar } | { ok:false, neden }
+// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz ("oto" = modelinki), kacin, renkler, kaynakli }. → { ok, film, uyarilar } | { ok:false, neden }
 export function aivideoTemizle(raw, hedef = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, neden: "bicim" };
   const uyarilar = [];
@@ -298,9 +313,10 @@ export function aivideoTemizle(raw, hedef = {}) {
     if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
     if (etiketler.length >= 8) break;
   }
+  const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   const film = {
-    v: 1, baslik: tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video", dil, bpm,
-    palet, tarz: sec(hedef.tarz, TARZ) || sec(raw.tarz, TARZ, "kinetik"),
+    v: 1, baslik, dil, bpm,
+    palet, tarz: sec(hedef.tarz, TARZ) || sec(raw.tarz, TARZ) || otoTarz(baslik, sahneler, hedef.kacin),
     muzik: { ruh: sec(raw.muzik && typeof raw.muzik === "object" ? raw.muzik.ruh : null, RUH, "kurumsal") },
     ...(renk.length && { renkler: renk }),
     sahneler, aciklama: metin(raw.aciklama, 300), etiketler,
@@ -346,6 +362,17 @@ export function revizeTemizle(raw, gonderilen, oz) {
 }
 
 // ---- girdi doğrulama ----
+// kacin: son kullanılan tarzlar (oto seçimde tekrar etmesin); en çok 3, yalnız TARZ, tekrarsız; geçersizler sessizce atılır.
+function kacinGirdi(v) {
+  const out = [];
+  for (const x of Array.isArray(v) ? v.slice(0, 8) : []) {
+    const t = sec(x, TARZ);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function planGirdi(b) {
   const konu = girdi(b.konu, 3, 300);
   if (konu === null) return { field: "konu" };
@@ -358,10 +385,10 @@ function planGirdi(b) {
     konu, kitle, amac: en("amac", AMAC, "tanitim"), ton: en("ton", TON, "samimi"), kaynakli_rakam,
     sablon: b.sablon === undefined || b.sablon === null || b.sablon === "" ? "" : typeof b.sablon === "string" && SABLON_RE.test(b.sablon) ? b.sablon : undefined,
     sure: SURE.includes(b.sure) ? b.sure : undefined, oran: en("oran", ORAN, "9:16"), dil: en("dil", DIL, "tr"),
-    tarz: en("tarz", TARZ, "kinetik"), palet: en("palet", PALET, "smc-amber"),
+    tarz: sec(b.tarz, TARZ) || TARZ_OTO, kacin: kacinGirdi(b.kacin), palet: en("palet", PALET, "smc-amber"),
     renkler: b.renkler === undefined || b.renkler === null ? [] : Array.isArray(b.renkler) && b.renkler.length <= 5 && b.renkler.every(r => typeof r === "string" && HEX_RE.test(r.trim().toLowerCase())) ? renkler(b.renkler) : undefined,
   };
-  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler"]) if (v[k] === undefined) return { field: k };
+  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "palet", "renkler"]) if (v[k] === undefined) return { field: k };
   return { v };
 }
 
@@ -526,7 +553,8 @@ async function plan(c, a) {
   const g = planGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
   const v = g.v, uid = a.user.id, proje = body.proje_id, P = a.P;
-  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.palet, v.renkler]);
+  // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
+  const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler]);
   const o0 = await ortak(c, a, "plan", kanon);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
@@ -577,7 +605,7 @@ async function plan(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = aivideoTemizle(o.obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    temiz = aivideoTemizle(o.obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
   }
   await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
