@@ -116,6 +116,8 @@
     grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 0.2 }),
     adim: 'ince',
     gecis: 'karart',
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'karart', flip: 'capraz', flood: 'karart', iris: 'iris', whip: 'kaydir', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['flood', 'iris', 'push'], kamera: ['yaklas', 'kay'], efekt: ['spot', 'maske'], mod: ['rise', 'chapter'] }),
   };
 });

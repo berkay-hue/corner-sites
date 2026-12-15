@@ -166,6 +166,8 @@
     grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 2.4 }),
     adim: 'nokta',
     gecis: 'leke',
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'capraz', flip: 'leke', flood: 'flood', iris: 'leke', whip: 'kaydir', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['flood', 'push', 'iris'], kamera: ['kay', 'yaklas'], efekt: ['sarkac', 'halka', 'yok'], mod: ['rise', 'words'] }),
   };
 });

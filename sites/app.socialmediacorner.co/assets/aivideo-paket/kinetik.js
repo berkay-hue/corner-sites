@@ -85,6 +85,8 @@
     yerlesim: sec,
     kart: Object.freeze({ dolgu: 'kutu', isaret: 'tire', kose: 1 }),
     grafik: Object.freeze({ dolgu: 'duz', etiket: 'ust', eksen: 'cizgi', kose: 1 }),
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'flash', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['cut', 'push', 'whip', 'flash'], kamera: ['yaklas', 'sars'], efekt: ['spot', 'parcacik'], mod: ['slam', 'words'] }),
   };
 });

@@ -67,6 +67,8 @@
     gecis: 'perde',
     /* üstteki amber tire (G.y, 0,7u) logoyla çakışmasın */
     ustYuk: 1.7,
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'capraz', flip: 'flip', flood: 'perde', iris: 'serit', whip: 'kaydir', push: 'perde' }) }),
     tercih: Object.freeze({ gecis: ['push', 'iris', 'flood'], kamera: ['sabit', 'kay'], efekt: ['yok', 'uc_adim', 'kapanis_hapi'], mod: ['rise', 'chapter'] }),
   };
 });

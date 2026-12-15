@@ -187,6 +187,8 @@
       if (d.i % 2 !== 1 || d.s.tur === 'kapanis') return null;
       return d.paletOnar({ zemin: P.vurgu, vurgu: tersHex(P.vurgu) });
     },
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'flash', flip: 'flip', flood: 'flood', iris: 'zipla', whip: 'whip', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['flip', 'whip', 'push', 'flash'], kamera: ['yaklas', 'sars'], efekt: ['parcacik', 'halka', 'sarkac'], mod: ['words', 'slam'] }),
   };
 });

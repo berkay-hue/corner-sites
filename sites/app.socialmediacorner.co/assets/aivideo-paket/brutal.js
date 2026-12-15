@@ -112,6 +112,8 @@
     gecis: 'kesme',
     /* kalın kenar çerçevesi (1,2u) */
     ustYuk: 2,
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'kesme', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'kaydir', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['cut', 'flash'], kamera: ['sabit', 'sars'], efekt: ['maske', 'yok'], mod: ['slam', 'chapter'] }),
   };
 });

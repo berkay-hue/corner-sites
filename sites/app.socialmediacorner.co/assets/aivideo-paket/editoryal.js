@@ -115,6 +115,8 @@
     gecis: 'sayfa',
     /* üstteki sayfa çizgisi (G.y + 5,5u) logonun altında kalsın */
     ustYuk: 6.5,
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'capraz', flip: 'flip', flood: 'capraz', iris: 'perde', whip: 'sayfa', push: 'kaydir' }) }),
     tercih: Object.freeze({ gecis: ['push', 'flood', 'iris'], kamera: ['kay', 'sabit'], efekt: ['maske', 'yok'], mod: ['chapter', 'rise'] }),
   };
 });

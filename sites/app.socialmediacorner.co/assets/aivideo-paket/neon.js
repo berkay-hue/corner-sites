@@ -127,6 +127,8 @@
     kart: Object.freeze({ dolgu: 'kontur', isaret: 'nokta', kose: 1, cizgi: 0.3 }),
     grafik: Object.freeze({ dolgu: 'kontur', etiket: 'ust', eksen: 'cizgi', kose: 1 }),
     gecis: 'rgb',
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'rgb', flip: 'flip', flood: 'flood', iris: 'iris', whip: 'whip', push: 'zoom' }) }),
     tercih: Object.freeze({ gecis: ['flash', 'whip', 'cut'], kamera: ['sars', 'yaklas'], efekt: ['spot', 'halka', 'parcacik'], mod: ['slam', 'words'] }),
   };
 });

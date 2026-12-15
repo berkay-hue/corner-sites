@@ -163,6 +163,8 @@
     grafik: Object.freeze({ dolgu: 'tarama', etiket: 'ust', eksen: 'izgara', kose: 0 }),
     adim: 'kare',
     gecis: 'vhs',
+    /* F10 U2: hareketli sahnede geçiş görünümü (sema gecis → görünüm adı; motor GECIS_GORUNUM) */
+    yapi: Object.freeze({ gecis: Object.freeze({ flash: 'vhs', flip: 'flip', flood: 'perde', iris: 'iris', whip: 'whip', push: 'kaydir' }) }),
     tercih: Object.freeze({ gecis: ['cut', 'flip', 'whip'], kamera: ['sabit', 'sars'], efekt: ['sayac', 'uc_adim'], mod: ['words', 'chapter'] }),
   };
 });
