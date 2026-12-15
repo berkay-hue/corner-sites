@@ -165,15 +165,15 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f9', 'aivideo.js': 'f10', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f9', 'aivideo.js': 'f11', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-palet.js?v=f1" defer', '/assets/aivideo-sema.js?v=f2" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f1" defer', '/assets/aivideo-paket/editoryal.js?v=f1" defer',
       '/assets/aivideo-paket/brutal.js?v=f1" defer', '/assets/aivideo-paket/sinematik.js?v=f1" defer',
       '/assets/aivideo-paket/minimal.js?v=f1" defer', '/assets/aivideo-paket/pop.js?v=f1" defer', '/assets/aivideo-paket/retro.js?v=f1" defer',
       '/assets/aivideo-paket/organik.js?v=f1" defer', '/assets/aivideo-paket/kinetik.js?v=f1" defer',
-      '/assets/aivideo-paket/veri.js?v=f1" defer', '/assets/aivideo-paket/kurumsal.js?v=f1" defer', '/assets/aivideo-motor.js?v=f2" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f2" defer', '/assets/aivideo-disa.js?v=f3" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f10" defer'].map((s) => H.indexOf(s));
+      '/assets/aivideo-paket/veri.js?v=f1" defer', '/assets/aivideo-paket/kurumsal.js?v=f1" defer', '/assets/aivideo-motor.js?v=f3" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f3" defer', '/assets/aivideo-disa.js?v=f3" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f11" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((x) => x > 0), 'yirmi beş defer script var');
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, palet, sema, paket kaydı + 11 paket (F9D2/D3/S), motor, mux, ses, seslendir, arayuz, disa, kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');

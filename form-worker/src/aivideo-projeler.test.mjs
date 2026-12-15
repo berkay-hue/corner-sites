@@ -164,7 +164,7 @@ test("aivideo.js: son proje otomatik açılır, Yeni oluştur, URL parametreleri
   // bekleyen otomatik kayıt kaybolmaz: ekran değişimi, yeni düzenleyici, sekme gizlenmesi, sayfadan çıkış
   assert.ok(kes(AV, "function kayitBosalt(").includes("clearTimeout(zKayit);zKayit=0;if(P)taslakKaydet()"));
   assert.ok(/function goster\(fn,sessiz\)\{\s*kayitBosalt\(\);/.test(AV), "goster önce bekleyen kaydı yazar");
-  assert.ok(/function duzenleyici\(o,sessiz\)\{\s*kayitBosalt\(\);P=\{/.test(AV), "P değişmeden önce yazılır");
+  assert.ok(/function duzenleyici\(o,sessiz\)\{\s*kayitBosalt\(\);var eb=P&&P\.logoBmp;P=\{/.test(AV), "P değişmeden önce yazılır (F10 U1: eski logo bitmap'i kapatılmak üzere tutulur)");
   assert.ok(AV.includes("function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}"));
   assert.ok(kes(AV, "function studyoKur(").includes("addEventListener('pagehide',kayitBosalt)"));
   assert.ok(!AV.includes("setTimeout(taslakKaydet,800)") && (AV.match(/setTimeout\(kayitZ,800\)/g) || []).length === 3); // degisti + sesDegisti + F9A logo ayarDegisti

@@ -132,7 +132,9 @@ function ciz(dr){
 }
 
 /* ---------- studyo iskeleti: hak çipi + duyuru + görünüm alanı + Turnstile kutusu ---------- */
-var cip,sr,alan,tsKutu,P=null,oy=null,zKalite=0,zKayit=0,zSes=0;
+var cip,sr,alan,tsKutu,P=null,oy=null,zKalite=0,zKayit=0,zSes=0,cizUyar=0;
+/* F10 U1: font geç yüklenirse (motor ölçü önbelleğini aynı olayla temizler) açık önizleme bir kez yeniden çizilir */
+if(d.fonts&&typeof d.fonts.addEventListener==='function')d.fonts.addEventListener('loadingdone',function(){if(oy&&oy.font&&oy.yeniden)oy.yeniden()});
 function studyoKur(kalan){
   acildi=true;kok.textContent='';kok.setAttribute('data-durum','acik');kok.setAttribute('aria-busy','false');
   cip=el('p','av-cip');sr=el('p','sr');sr.setAttribute('role','status');sr.setAttribute('aria-live','polite');
@@ -615,7 +617,9 @@ function disaPanel(sv,sesK){
   return {b:b,yenile:yenile,kapat:kapat,onizle:onizle,ms:ms,git:git,iptal:iptal}
 }
 function duzenleyici(o,sessiz){
-  kayitBosalt();P={id:o.id,film:o.film,oran:o.oran,sure:o.sure,logo:o.logo||null,logoBmp:o.logoBmp||null,logoAyar:logoAyarAl(o.logoAyar),kapat:null,kayitDurum:null,parca:o.parca||'oto',sesDurum:null,sesDegisti:null,acikSahne:null};
+  kayitBosalt();var eb=P&&P.logoBmp;P={id:o.id,film:o.film,oran:o.oran,sure:o.sure,logo:o.logo||null,logoBmp:o.logoBmp||null,logoAyar:logoAyarAl(o.logoAyar),kapat:null,kayitDurum:null,parca:o.parca||'oto',sesDurum:null,sesDegisti:null,acikSahne:null};
+  /* F10 U1: proje değişince önceki projenin logo bitmap'i serbest bırakılır (aynı bitmap yeni projede sürüyorsa dokunulmaz) */
+  if(eb&&eb!==P.logoBmp&&typeof eb.close==='function')try{eb.close()}catch(_){}
   var tr=function(){return P.film.dil==='tr'};
   goster(function(a){
   var ust=bolum('av-duz-b',T('AI Video düzenleyici','AI Video editor'),'av-ust');
@@ -719,7 +723,7 @@ function duzenleyici(o,sessiz){
   function cizKare(){
     K=S.sahneKareleri(P.film,FPS);var sk=K[K.length-1];toplam=sk.bas+sk.kare;
     if(oy.t>(toplam-1)/FPS)oy.t=(toplam-1)/FPS;
-    var r;try{r=M.ciz(cx,P.film,oy.t,{fps:FPS,onizleme:ga.i.checked})}catch(_){return}
+    if(!oy.font)return;var r;try{r=M.ciz(cx,P.film,oy.t,{fps:FPS,onizleme:ga.i.checked})}catch(e){if(!cizUyar++&&w.console)console.warn('[aivideo] önizleme karesi çizilemedi',e);return}
     if(P.logoBmp&&w.SmcAvDisa&&w.SmcAvDisa.logoCiz)w.SmcAvDisa.logoCiz(cx,P.logoBmp,cv.width,cv.height,P.film,P.logoAyar);
     if(r.toplamKare>0)toplam=r.toplamKare;kay.max=String(toplam-1);kay.value=String(r.kare);
     var vt=zaman(r.kare/FPS)+' / '+zaman((toplam-1)/FPS)+T(' · Sahne ',' · Scene ')+(r.sahne+1)+'/'+P.film.sahneler.length;
@@ -866,8 +870,8 @@ function duzenleyici(o,sessiz){
 
   P.uyarilar=o.uyarilar||[];
   olcuKur();metinYaz();sahneListe();cizKare();kalite();oy.guncelle();taslakKaydet();AR.temaUygula(duz,PL.paletCoz(P.film));
-  if(M.fontlarHazir)M.fontlarHazir().then(function(){if(oy)cizKare()},function(){});
-  if(!AZ)oynatBasla(false);
+  /* F10 U1: ilk kare fontlar hazır olunca (en çok 4 sn) çizilir, yedek fontla çizilmiş kare görünmez; logo acTaslak'ta zaten çözülmüş gelir */
+  var ilk=function(){if(!oy||oy.font)return;oy.font=true;oy.yeniden=cizKare;cizKare();if(!AZ)oynatBasla(false)};if(M.fontlarHazir)M.fontlarHazir().then(ilk,ilk);else ilk();
   },sessiz);
 }
 
