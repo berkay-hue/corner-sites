@@ -15,7 +15,7 @@
   const VARYANT = [
     Object.freeze({ ad: 'terminal', hiza: 'sol', olcek: 1, kutu: Object.freeze({ x: 0.02, y: 0.28, w: 0.96, h: 0.46 }) }),
     Object.freeze({ ad: 'ekran', hiza: 'orta', olcek: 0.92, kutu: Object.freeze({ x: 0.08, y: 0.32, w: 0.84, h: 0.36 }) }),
-    Object.freeze({ ad: 'fis', hiza: 'sol', olcek: 0.85, kutu: Object.freeze({ x: 0.14, y: 0.24, w: 0.72, h: 0.52 }) }),
+    Object.freeze({ ad: 'fis', hiza: 'sol', olcek: 0.85, kutu: Object.freeze({ x: 0.1, y: 0.24, w: 0.8, h: 0.52 }) }),
     Object.freeze({ ad: 'etiket-bandi', hiza: 'sol', olcek: 0.95, kutu: Object.freeze({ x: 0.04, y: 0.52, w: 0.92, h: 0.34 }) }),
   ];
   const sec = seed => VARYANT[(Math.imul((seed ^ (seed >>> 16)) >>> 0, 0x45d9f3b) >>> 0) % VARYANT.length];
@@ -156,7 +156,7 @@
     girisSure: 1,
     gecikme: 1.25,
     kose: 0.25,
-    tipo: Object.freeze({ agirlik: 700, ilkAgirlik: 600, buyuk: true, hiza: 'sol', iz: 0.06, aile: MONO, olcek: 0.8 }),
+    tipo: Object.freeze({ agirlik: 700, ilkAgirlik: 600, buyuk: true, hiza: 'sol', iz: 0.02, aile: MONO, olcek: 0.85 }),
     arka, ust, metinGiris,
     yerlesim: sec,
     tercih: Object.freeze({ gecis: ['cut', 'flip', 'whip'], kamera: ['sabit', 'sars'], efekt: ['sayac', 'uc_adim'], mod: ['words', 'chapter'] }),

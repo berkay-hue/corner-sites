@@ -25,13 +25,29 @@
     if (d.s.tur !== 'kinetic' && d.s.tur !== 'kapanis') return;
     const q = d.kapak ? 1 : yumusat(d.clamp(d.yt / 1.6, 0, 1));
     if (q <= 0) return;
-    ctx.fillStyle = d.rgba(P.metin, 0.12);
+    ctx.fillStyle = d.rgba(P.metin, 0.2);
     if (yer.ad === 'dikey-eksen' && d.s.tur === 'kinetic') {
       ctx.fillRect(kutu.x - u * 3, kutu.y, ince(u), kutu.h * q);
       return;
     }
     const L = Math.min(G.w * 0.6, u * 20), x = yer.hiza === 'sol' && d.s.tur === 'kinetic' ? kutu.x : G.x + (G.w - L) / 2;
     ctx.fillRect(x, Math.max(G.y + u * 8, kutu.y - u * 2), L * q, ince(u));
+  }
+  /* efekt: sadelik — parçacık 7 soluk, yavaş nokta; spot çizilmez; öteki efektler motorda */
+  function efekt(ctx, d, yer) {
+    const e = d.s.efekt;
+    if (yer !== 'arka' || (e !== 'parcacik' && e !== 'spot')) return false;
+    if (e === 'spot') return true;
+    const r = d.mulberry32((d.tohum >>> 0) + 101 + d.i), { w, h, u } = d;
+    ctx.fillStyle = d.rgba(d.P.metin, 0.16);
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const x = r() * w, y = (((r() - d.yt * 0.015) % 1) + 1) % 1 * h, b = u * 0.25;
+      ctx.moveTo(x + b, y);
+      ctx.arc(x, y, b, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    return true;
   }
 
   /* Odak satırı: chapter'da ilk (etiket) sonrası, öteki kiplerde ilk satır. Ötekiler %55 alfa ve %82 boy (çapadan küçülür → boşluk artar). */
@@ -78,7 +94,7 @@
     gecikme: 1.5,
     kose: 0.5,
     tipo: Object.freeze({ agirlik: 500, ilkAgirlik: 500, buyuk: false, hiza: 'orta', iz: 0.01, aile: null, olcek: 0.75 }),
-    arka, metinGiris,
+    arka, metinGiris, efekt,
     yerlesim: sec,
     tercih: Object.freeze({ gecis: ['flood', 'iris', 'push'], kamera: ['sabit', 'yaklas'], efekt: ['yok'], mod: ['rise', 'words'] }),
   };

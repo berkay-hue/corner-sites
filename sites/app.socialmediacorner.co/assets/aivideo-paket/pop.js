@@ -1,7 +1,7 @@
 /* aivideo-paket/pop.js — pop hareket paketi (PAKETLER.md §pop): back/elastik aşırı salınım, harf harf (words'te kelime kelime) sekme,
-   kenarlarda tohuma bağlı renkli geometrik şekiller (daire, yuvarlak kare, zikzak; ±6° sallanır), hafif konfeti (efekt parcacik
-   değilse). Motorun yumusat'ı monoton kalsın diye kıstırılmış back; asıl salınım metinGiris içinde. Yerleşimler: sekme-orta,
-   etiket (−4° etiket kutusu), yigin (renkli hap satırlar), balon (konuşma balonu). */
+   kenarlarda tohumlu renkli şekiller (daire, yuvarlak kare, zikzak; ±6° sallanır; vurgu + tümleyeni), hafif konfeti (efekt
+   parcacik değilse). yumusat monoton (kıstırılmış back); salınım metinGiris'te. Yerleşimler: sekme-orta, etiket (−4°), yigin
+   (hap satırlar), balon. */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
@@ -23,6 +23,8 @@
   /* şekil çapaları (G kesri): üst köşeler kulp/rozete bırakılır */
   const CAPA = [[0.05, 0.17], [0.95, 0.15], [0.04, 0.86], [0.95, 0.9], [0.5, 0.97], [0.03, 0.55], [0.97, 0.5], [0.8, 0.98], [0.2, 0.97]];
   const ACI = 6 * Math.PI / 180;
+  /* ters(hex) → 180° tümleyen ton */
+  const ters = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), t = Math.max(...c) + Math.min(...c); return 'rgb(' + c.map(x => t - x) + ')'; };
 
   function sekil(ctx, d, tur, r) {
     const u = d.u;
@@ -37,9 +39,9 @@
   function arka(ctx, d) {
     const { u, G, P, kutu } = d, yer = d.yer || {}, t = d.kapak ? 0 : d.yt;
     const r = d.mulberry32((d.tohum ^ 0x5eed) + d.i * 977);
-    const renk = [P.vurgu, P.vurguMetin, d.rgba(P.metin, 0.18), P.vurgu];
+    const renk = [P.vurgu, ters(P.vurgu), d.rgba(P.metin, 0.18), P.vurgu];
     const giris = d.kapak ? 1 : d.clamp(t / 0.45, 0, 1);
-    /* konuşma balonu: kinetik sahnede kutunun çevresinde, kuyruk sol altta; geri salınımla açılır */
+    /* konuşma balonu (kinetik): kuyruk sol altta, geri salınımla açılır */
     if (yer.ad === 'balon' && d.s.tur === 'kinetic') {
       const b = giris >= 1 ? 1 : Math.max(0, geri(giris));
       const cx = kutu.x + kutu.w / 2, cy = kutu.y + kutu.h / 2;
@@ -65,7 +67,8 @@
       const [fx, fy] = bos.splice(Math.floor(r() * bos.length), 1)[0];
       const R = u * (2.2 + r() * 2.6), x = G.x + fx * G.w, y = G.y + fy * G.h;
       const tur = Math.floor(r() * 3), faz = r() * 6.283, gec = 0.12 * k;
-      if (x + R > kutu.x && x - R < kutu.x + kutu.w && y + R > kutu.y - u * 3 && y - R < kutu.y + kutu.h + u * 3) continue;
+      const m = u * 3;
+      if (x + R > kutu.x - m && x - R < kutu.x + kutu.w + m && y + R > kutu.y - m && y - R < kutu.y + kutu.h + m) continue;
       const q = d.kapak ? 1 : d.clamp((t - gec) / 0.45, 0, 1);
       if (q <= 0) continue;
       const b = q >= 1 ? 1 : Math.max(0, geri(q));
@@ -77,7 +80,7 @@
       sekil(ctx, d, tur, R);
       ctx.restore();
     }
-    /* hafif konfeti: 16 küçük dikdörtgen, yavaş düşer + döner; efekt parcacik ise motorunki yeter */
+    /* konfeti: 16 dikdörtgen düşer + döner; efekt parcacik ise motorunki yeter */
     if (d.s.efekt === 'parcacik') return;
     const c = d.mulberry32(d.tohum + 303 + d.i);
     const pw = u * 0.9, ph = u * 0.45;
@@ -95,7 +98,7 @@
     ctx.globalAlpha = 1;
   }
 
-  /* Birimler (harf ya da kelime) soldan sağa ~0,03 sn arayla sekmeli: u*4 aşağıdan, 0.6→1 ölçek, back aşırı salınım.
+  /* Birimler (harf/kelime) soldan sağa sırayla seker: u*4 aşağıdan, 0.6→1 ölçek, back salınım.
      p ≥ 1 → satır tek fillText (birebir konum). Önek genişliği ölçülerek yerleşir (harf aralığı dahil). */
   function sekme(ctx, s, p, d, x0) {
     const kelime = s.mod === 'words';
@@ -133,11 +136,11 @@
     const x0 = () => (s.hiza === 'left' ? x : s.hiza === 'right' ? x - gw : x - gw / 2);
     if (kutulu) {
       /* etiket/hap kutusu: geri salınımla açılır; yazı kutunun üstünde vurguUstu */
-      const pad = u * 1.6, kh = s.px * 1.12, b = p >= 1 ? 1 : Math.max(0, geri(d.clamp(p * 1.3, 0, 1)));
+      const pad = u * 1.6, kh = s.px * 1.18, b = p >= 1 ? 1 : Math.max(0, geri(d.clamp(p * 1.3, 0, 1)));
       if (b <= 0) return true;
       if (s.hiza === 'left') x += pad;
       else if (s.hiza === 'right') x -= pad;
-      const bx = x0() - pad, by = s.tabanY - s.px * 0.86, cx = bx + gw / 2 + pad, cy = by + kh / 2;
+      const bx = x0() - pad, by = s.tabanY - s.px * 0.96, cx = bx + gw / 2 + pad, cy = by + kh / 2;
       const ikinci = yer.ad === 'yigin' && s.i % 2 === 1;
       ctx.translate(cx, cy);
       if (yer.ad === 'etiket') ctx.rotate(-4 * Math.PI / 180);

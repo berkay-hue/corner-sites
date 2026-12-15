@@ -361,6 +361,18 @@ test("pop: harf harf sekme — girişte satır parçalara bölünür, bitince te
   assert.equal(ft.length, 2);
   const a = Object.fromEntries(ft.map(x => [x[1], x[4]]));
   assert.ok(a["Tek mesaj"] > a["ikinci satır"], "minimal odak satırı daha belirgin " + JSON.stringify(a));
+  /* minimal efekt kancası: parçacık 7 soluk noktaya iner (motorun 28'i yerine), spot hiç çizilmez */
+  const arkSay = efekt => {
+    const f = ilkKinetik("minimal", s => { s.efekt = efekt; s.kamera = "sabit"; });
+    const x = sahteCtx(1080, 1920);
+    M.ciz(x, f.film, (f.k.bas + 10) / 30);
+    return x.log.filter(l => l[0] === "arc").length;
+  };
+  assert.equal(arkSay("parcacik") - arkSay("yok"), 7);
+  const sp = ilkKinetik("minimal", s => { s.efekt = "spot"; s.kamera = "sabit"; }), yk = ilkKinetik("minimal", s => { s.efekt = "yok"; s.kamera = "sabit"; });
+  const c1 = sahteCtx(1080, 1920), c2 = sahteCtx(1080, 1920);
+  M.ciz(c1, sp.film, (sp.k.bas + 10) / 30); M.ciz(c2, yk.film, (yk.k.bas + 10) / 30);
+  assert.deepEqual(c1.log, c2.log, "minimal spot çizmez");
 });
 
 test("organik: words kipinde kelimeler sırayla belirir (kelime başına fillText, opaklık artan); retro/organik üst katmanı kapakta durgun", () => {
