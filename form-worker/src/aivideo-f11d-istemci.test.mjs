@@ -264,3 +264,73 @@ test("F11d inceleme F4: eski anlık görüntü (amacSec/tonSec yok) amaç/tonu s
   assert.deepEqual(calis({ amac: "satis", ton: "samimi", amacSec: "evet", tonSec: 1 }), [false, false, "satis", "samimi"], "yalnız true");
   assert.deepEqual(calis({ amac: "yok", ton: "yok", amacSec: true, tonSec: true }), [false, false, "", ""], "geçersiz değer seçim de getirmez");
 });
+
+/* ---------- F11d-2: yaratıcı filmde kalite kapısı / otomatik düzelt / düzenleyici rol izi ---------- */
+const YAR_FILM = () => isaretle(S.aivideoTemizle(HAM(), { sure: 30, yaratici: true }).film);
+
+test("F11d-2 kaliteKapisi: yaratıcı filmde kanca/doruk kuralları yok; standart film aynen denetlenir", () => {
+  const f = YAR_FILM();
+  assert.equal(AK.yaraticiMi(f), true);
+  const kodlar = S.kaliteKapisi(f, { sure: 30 }).ihlaller.map(x => x.kod);
+  for (const k of ["kanca", "doruk_yok", "doruk_cok", "doruk_disi"]) assert.ok(!kodlar.includes(k), k + " yaratıcıda yok");
+  // yalnız son sahne özel olsa da yaratıcı sayılır (yaraticiMi ile aynı ölçüt)
+  const f2 = kopya(f); f2.sahneler[0] = { ...f2.sahneler[0], tur: "kinetic" }; delete f2.sahneler[0].ozel;
+  assert.equal(AK.yaraticiMi(f2), true);
+  assert.ok(!S.kaliteKapisi(f2, { sure: 30 }).ihlaller.some(x => x.kod === "kanca"));
+  // standart: hook'u bozulmuş, doruksuz film yine yakalanır (ortadaki özel sahne kipi çevirmez)
+  const st = STD_ORTA();
+  st.sahneler[0] = { ...st.sahneler[0], bolum: "build" };
+  st.sahneler.forEach(s => { if (s.bolum === "peak") s.bolum = "build"; });
+  const sk = S.kaliteKapisi(st, { sure: 30 }).ihlaller.map(x => x.kod);
+  assert.ok(sk.includes("kanca") && sk.includes("doruk_yok"), JSON.stringify(sk));
+  // geçersiz film: sema hatası iki kipte aynı
+  assert.deepEqual(S.kaliteKapisi({ sahneler: [] }).ihlaller, [{ kod: "sema" }]);
+});
+
+test("F11d-2 otomatikDuzelt: yaratıcı film yaratıcı kalır (hook/peak/akış eklenmez); standart sonuç değişmedi", () => {
+  const f = YAR_FILM();
+  f.sahneler[1].satirlar = ["bir iki üç dört beş altı yedi sekiz dokuz"];
+  const r = S.otomatikDuzelt(kopya(f), { sure: 30 });
+  assert.equal(r.ok, true);
+  assert.equal(AK.yaraticiMi(r.film), true, "kip korunur");
+  assert.ok(r.film.sahneler.every(s => s.tur === "ozel"), "özel sahneler korunur");
+  assert.ok(!r.film.sahneler.some(s => s.bolum === "hook" || s.bolum === "peak"), JSON.stringify(r.film.sahneler.map(s => s.bolum)));
+  assert.ok(r.duzeltmeler.includes("satir_bolundu"));
+  assert.ok(!r.kapi.ihlaller.some(x => ["kanca", "doruk_yok", "doruk_cok", "doruk_disi"].includes(x.kod)));
+  // standart film: düzeltme sonucu yaratıcı bayraksız eski çağrıyla birebir
+  const st = S.sablonUret(S.SABLONLAR[0].id, {}, { dil: "tr", sure: 30, tarz: "kinetik" }).film;
+  const z = S.otomatikDuzelt(kopya(st), { sure: 30 });
+  const eski = S.aivideoTemizle(kopya(st), { dil: st.dil, sure: 30, palet: st.palet, tarz: st.tarz, renkler: st.renkler });
+  assert.deepEqual(z.film, eski.film);
+  assert.equal(z.film.sahneler[0].bolum, "hook");
+});
+
+test("F11d-2 otomatikDuzelt: yaratıcı filmde kullanıcının tür/geçiş/efekt/veri seçimleri korunur, süre yeniden ölçülür", () => {
+  const f = YAR_FILM(), n = f.sahneler.length;
+  const veri = S.SABLONLAR.flatMap(t => S.sablonUret(t.id, {}, { dil: "tr", sure: 30, tarz: "kinetik" }).film.sahneler).find(s => s.tur === "data" && s.grafik);
+  assert.ok(veri, "şablonda veri sahnesi");
+  f.sahneler[n - 1] = kopya(veri);                       // kullanıcı son sahneyi veri yaptı
+  Object.assign(f.sahneler[1], { gecis: "cut", efekt: "spot", kamera: "yaklas", mod: "slam" });
+  const once = kopya(f.sahneler[1]);
+  const r = S.otomatikDuzelt(kopya(f), { sure: 30 });
+  assert.equal(r.ok, true);
+  assert.equal(AK.yaraticiMi(r.film), true);
+  const son = r.film.sahneler[n - 1];
+  assert.equal(son.tur, "data", "son veri sahnesi kapanışa çevrilmez");
+  assert.deepEqual(son.grafik, S.sahneTemizle(kopya(veri), { tr: true, kaynakli: true }).grafik, "grafik silinmez");
+  for (const k of ["gecis", "efekt", "kamera", "mod"]) assert.equal(r.film.sahneler[1][k], S.sahneTemizle(once, { tr: true, kaynakli: true })[k], k);
+  const sn = r.film.sahneler.reduce((t, s) => t + s.vurus, 0) * 60 / r.film.bpm;
+  assert.ok(Math.abs(sn - 30) <= 3 + 1e-9 || r.uyarilar.some(u => u.kod === "sure_hedef_disi"), String(sn));
+  // yalnız ilk sahne özel olsa da yaratıcı sayılır; ozel nesnesi olmayan 'ozel' türü yaratıcı sayılmaz
+  const g = kopya(f); g.sahneler[0] = { ...g.sahneler[0], ozel: null };
+  g.sahneler[n - 1] = { ...g.sahneler[n - 1], tur: "kinetic" };
+  assert.ok(S.kaliteKapisi(g, { sure: 30 }).ihlaller.some(x => x.kod === "kanca"), "ozel nesnesiz film standart denetlenir");
+});
+
+test("F11d-2 aivideo.js: yaratıcı filmde bölüm etiketi ve Bölüm seçicisi gösterilmez", () => {
+  assert.match(JS, /function yar\(\)\{return AK\.yaraticiMi\(P\.film\)\}/);
+  assert.match(JS, /function baslikYaz\(i,x\)\{return T\('Sahne ','Scene '\)\+\(i\+1\)\+\(yar\(\)\?'':' · '\+ad\('bolum',x\.bolum\)\)/);
+  assert.match(JS, /if\(!yar\(\)\)li\.appendChild\(el\('span','av-metin-bolum'/, "metin listesi");
+  assert.match(JS, /if\(!yar\(\)\)iz\.appendChild\(alanK\(T\('Bölüm'/, "Bölüm seçicisi");
+  assert.match(JS, /bolum:yar\(\)\?undefined:/, "sahne üst bilgisi");
+});
