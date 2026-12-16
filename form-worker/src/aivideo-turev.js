@@ -9,7 +9,7 @@
 import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCounts, ipPrefix } from "./generate.js";
 import { parseUtc } from "./plans.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, TARZ, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, metin, sahneTemizle, revizeTemizle, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok } from "./aivideo.js";
+import { AV, PROJE_RE, TARZ, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, metin, sahneTemizle, revizeTemizle, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec } from "./aivideo-sahne.js";
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK_KOD } from "./aivideo-sahne-istem.js";
@@ -127,7 +127,7 @@ async function benzerIs(c, a, v) {
       try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
       if (s) {
         const { m } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P);
-        return json({ ...s, kredi: { harcanan: 0, kalan: Math.max(0, a.P.video_gorsel - m.vg) * K.birim }, charged: false, tekrar: true }, 200, origin);
+        return json({ ...s, kredi: { harcanan: 0, kalan: Math.max(0, ayTavan(a.P, m.vg, await yonetimMi(c, uid)) - m.vg) * K.birim }, charged: false, tekrar: true }, 200, origin);
       }
       // sonuç saklanamadıysa (8 KB üstü) plan yeniden çağrılır: aynı gün aynı çocukta önbellek isabeti ücretsizdir (avy/avb)
       tamamdi = true;
@@ -292,8 +292,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   if (sinif.every(x => x.sinif === "metin")) return fail("yalniz_metin_revize", 409, origin);
 
   const t = await tavanDurum(c, day);
-  const K = krediAyar(env), mmax = P.video_gorsel;
-  const { m, off } = await planCounts(db, month, uid, a.user, P);
+  const K = krediAyar(env), yon = await yonetimMi(c, uid);
+  const { m, off } = await planCounts(db, month, uid, a.user, P), mmax = ayTavan(P, m.vg, yon);
   const kredi = (h, vg) => ({ kredi: { harcanan: h * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
 
   // 4) idempotans
@@ -331,8 +331,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const it = {
     mo: { name: "mo", month, user: uid, kind: "vg", inc: K.vg_gel, max: mmax - off.vg },
     avg: { name: "avg", kind: "avg", key: gK, inc: 1, max: 1 },
-    avgd: { name: "avgd", kind: "avgd", key: gdK, inc: 1, max: AV.GELISTIR_GUN },
-    avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN },
+    avgd: { name: "avgd", kind: "avgd", key: gdK, inc: 1, max: yon ? SINIRSIZ : AV.GELISTIR_GUN },
+    avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: yon ? SINIRSIZ : AV.IP_GUN },
   };
   const r = await reserve(db, day, [it.mo, it.avg, it.avgd, it.avip]);
   if (!r.ok) {

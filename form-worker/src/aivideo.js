@@ -639,6 +639,12 @@ export async function bayrakAcik(c, uid, ad = "AIVIDEO_ENABLED") {
   const f = String(c.env[ad] ?? "").trim();
   if (f === "1") return true;
   if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return true;
+  return yonetimMi(c, uid);
+}
+// Yönetim test hesabı (user_perms admin; 16.12 Berkay "limit olmasın, deneyebilelim"): kullanıcı başı günlük/aylık AI Video sınırları
+// (plan/revize/istem/sahne/geliştir sayaçları, aylık kredi, IP) uygulanmaz. Site geneli günlük USD tavanı (tavanDurum) aynen kalır.
+export const SINIRSIZ = 1e6;
+export async function yonetimMi(c, uid) {
   try {
     return Boolean(await c.db.prepare("SELECT 1 FROM user_perms WHERE user_id = ? AND perm = 'admin'").bind(uid).first());
   } catch (e) {
@@ -646,6 +652,8 @@ export async function bayrakAcik(c, uid, ad = "AIVIDEO_ENABLED") {
     throw e;
   }
 }
+// aylık kredi tavanı: yönetimde harcanan + plan büyüklüğü (en az 100) → kalan hiç bitmez, gösterim makul kalır
+export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(Number(P.video_gorsel) || 0, 100) : P.video_gorsel;
 
 // 0036 tabloları: ayarlar + bugünkü aivideo_* maliyeti (µUSD = token × USD/MTok, platform.js costCte ile aynı formül) ve fiyatsız
 // modellerin çıkış tokeni. Tablo yoksa atar (çağıran 503 migration_pending).
@@ -868,13 +876,14 @@ export async function plan(c, a, v, secenek = {}) {
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
-  const U = int(env.GEN_USER_PER_DAY, 40), PG = P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, mmax = P.video_gorsel;
+  const yon = await yonetimMi(c, uid);
+  const U = yon ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), PG = yon ? SINIRSIZ : P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, IPG = yon ? SINIRSIZ : AV.IP_GUN;
   const [uK, avpK, idK, ipK, yK, ytK, yuK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
     keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), keyOf(env, day, "avyt", `${uid}|${proje}`), keyOf(env, day, "avyu", `${uid}`),
     ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
-  const { m, off } = pc;
+  const { m, off } = pc, mmax = ayTavan(P, m.vg, yon);
   const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(yar && !ben ? { avyt: ytK } : {}), ...(ben ? { avb: bK } : {}) });
   let odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
@@ -940,7 +949,7 @@ export async function plan(c, a, v, secenek = {}) {
     if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim, kalan: kalan(m.vg, n) });
     return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
   }
-  const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
+  const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > IPG ? "ip" : null;
   if (full) return avytIade(fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) }));
 
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return avytIade(fail("bot", 403, origin));
@@ -953,7 +962,7 @@ export async function plan(c, a, v, secenek = {}) {
     idem: { name: "idem", kind: "avi", key: idK, inc: 1, max: 1 },
     avp: { name: "avp", kind: "avp", key: avpK, inc: 1, max: PG },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
-    avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN },
+    avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: IPG },
   };
   const hak = inc > 0 ? [it.mo] : [], gunluk = [it.avp, it.u, it.avip];
   const r = await reserve(db, day, [...hak, ...gunluk]);
@@ -1078,27 +1087,29 @@ async function revize(c, a) {
   const [rK, ipK] = await Promise.all([keyOf(env, day, "avr", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
   const n = await counts(db, day, { avr: rK, avip: ipK });
   const pc = await aylik(c, a, day.slice(0, 7));
-  const ay = pc ? Math.max(0, a.P.video_gorsel - pc.m.vg) : null;
+  const yon = await yonetimMi(c, uid);
+  const RG = yon ? SINIRSIZ : AV.REVIZE_GUN, RP = yon ? SINIRSIZ : AV.REVIZE_PROJE, IPG = yon ? SINIRSIZ : AV.IP_GUN;
+  const ay = pc ? Math.max(0, ayTavan(a.P, pc.m.vg, yon) - pc.m.vg) : null;
   let projeN = null;
   try { projeN = Number((await db.prepare("SELECT revize FROM aivideo_proje WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first())?.revize) || 0; }
   catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
-  const kalan = (avr, pn) => ({ ay, gun: Math.max(0, AV.REVIZE_GUN - avr), proje: Math.max(0, AV.REVIZE_PROJE - pn) });
+  const kalan = (avr, pn) => ({ ay, gun: Math.max(0, RG - avr), proje: Math.max(0, RP - pn) });
 
   if (o0.hit?.sahneler) return json({ ok: true, sahneler: ozelGeri(o0.hit.sahneler, g.ozel), uyarilar: o0.hit.uyarilar || [], kalan: kalan(n.avr, projeN), charged: false, onbellek: true }, 200, origin);
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
-  const full = n.avr + 1 > AV.REVIZE_GUN ? "revize" : projeN + 1 > AV.REVIZE_PROJE ? "proje" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
+  const full = n.avr + 1 > RG ? "revize" : projeN + 1 > RP ? "proje" : n.avip + 1 > IPG ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(n.avr, projeN) });
 
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return fail("bot", 403, origin);
 
-  const it = [{ name: "avr", kind: "avr", key: rK, inc: 1, max: AV.REVIZE_GUN }, { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN }];
+  const it = [{ name: "avr", kind: "avr", key: rK, inc: 1, max: RG }, { name: "avip", kind: "avip", key: ipK, inc: 1, max: IPG }];
   const r = await reserve(db, day, it);
-  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avr") ? "revize" : "ip", kalan: kalan(r.failed.includes("avr") ? AV.REVIZE_GUN : n.avr, projeN) });
+  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avr") ? "revize" : "ip", kalan: kalan(r.failed.includes("avr") ? RG : n.avr, projeN) });
   const now = Date.now();
   let pr;
-  try { pr = await db.prepare(PROJE_ART).bind(uid, proje, now, now, AV.REVIZE_PROJE).first(); }
+  try { pr = await db.prepare(PROJE_ART).bind(uid, proje, now, now, RP).first(); }
   catch (e) { await db.batch(decr(db, day, it)); if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
-  if (!pr) { await db.batch(decr(db, day, it)); return fail("daily_limit", 429, origin, { scope: "proje", kalan: kalan(n.avr, AV.REVIZE_PROJE) }); }
+  if (!pr) { await db.batch(decr(db, day, it)); return fail("daily_limit", 429, origin, { scope: "proje", kalan: kalan(n.avr, RP) }); }
   let avr = r.n.avr, pn = Number(pr.revize);
 
   let o, err, temiz;
@@ -1163,9 +1174,10 @@ async function istem(c, a) {
   // IP sayacı ayrı ('avsip'): ucuz istem, plan/revize'nin 'avip' havuzunu yemez
   const [sK, ipK] = await Promise.all([keyOf(env, day, "avs", uid), keyOf(env, day, "avsip", ipPrefix(ip))]);
   const n = await counts(db, day, { avs: sK, avsip: ipK });
-  const full = n.avs + 1 > AV.ISTEM_GUN ? "istem" : n.avsip + 1 > AV.ISTEM_IP_GUN ? "ip" : null;
+  const yon = await yonetimMi(c, uid), SG = yon ? SINIRSIZ : AV.ISTEM_GUN, SIP = yon ? SINIRSIZ : AV.ISTEM_IP_GUN;
+  const full = n.avs + 1 > SG ? "istem" : n.avsip + 1 > SIP ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full });
-  const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: AV.ISTEM_GUN }, { name: "avsip", kind: "avsip", key: ipK, inc: 1, max: AV.ISTEM_IP_GUN }];
+  const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: SG }, { name: "avsip", kind: "avsip", key: ipK, inc: 1, max: SIP }];
   const r = await reserve(db, day, it);
   if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avs") ? "istem" : "ip" });
 
@@ -1202,11 +1214,13 @@ export async function aivideoDurum(c, a, m, U) {
   const acik = await bayrakAcik(c, a.user.id);
   if (!acik) return null;
   const day = genDay(), uid = a.user.id;
-  const PG = a.P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN;
+  const yon = await yonetimMi(c, uid);
+  const PG = yon ? SINIRSIZ : a.P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN;
+  if (yon) U = SINIRSIZ;
   const [avpK, uK] = await Promise.all([keyOf(c.env, day, "avp", uid), keyOf(c.env, day, "u", uid)]);
   const n = await counts(c.db, day, { avp: avpK, u: uK });
-  const demo = a.P.plan === "demo" || a.P.trial_ended;
-  const ay = demo ? 0 : Math.max(0, a.P.video_gorsel - (m?.vg || 0)), K = krediAyar(c.env);
+  const demo = !yon && (a.P.plan === "demo" || a.P.trial_ended);
+  const ay = demo ? 0 : Math.max(0, ayTavan(a.P, m?.vg, yon) - (m?.vg || 0)), K = krediAyar(c.env);
   const yar = await yaraticiAcik(c, uid);
   // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
   const kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: yar };

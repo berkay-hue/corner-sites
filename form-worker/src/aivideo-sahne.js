@@ -10,7 +10,7 @@
 
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE } from "./aivideo.js";
+import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
@@ -376,7 +376,8 @@ export async function sahne(c, a) {
   const [sK, dK, yuK, hK, bK] = await Promise.all([keyOf(env, day, "avs2", uid), keyOf(env, r.day, "avsd", sahneAnahtar), keyOf(env, day, "avyu", `${uid}`),
     keyOf(env, r.day, "avsh", sahneAnahtar), keyOf(env, r.day, "avsb", sahneAnahtar)]);
   const yu = await db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, yuK).first();
-  const sMax = Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
+  const yon = await yonetimMi(c, uid);  // yönetim test hesabı: günlük sahne ve kullanıcı USD payı sınırı yok (site tavanı kalır)
+  const sMax = yon ? SINIRSIZ : Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
   const sayac = [{ name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
   const g = await reserve(db, day, sayac);
   if (!g.ok) return g.failed.includes("d") ? fail("sahne_limit", 429, origin, { yedek: true }) : fail("daily_limit", 429, origin, { scope: "sahne" });
@@ -416,7 +417,7 @@ export async function sahne(c, a) {
     return json({ ok: false, error: "busy", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
   }
   // [D#8] kullanıcı alt tavanı: tek kullanıcı sahne alt tavanının en çok SAHNE_KULLANICI_ORAN'ını yer (µUSD)
-  if (ku >= AV.SAHNE_KULLANICI_ORAN * AV.SAHNE_TAVAN_ORAN * t.tavan * 1e6) {
+  if (!yon && ku >= AV.SAHNE_KULLANICI_ORAN * AV.SAHNE_TAVAN_ORAN * t.tavan * 1e6) {
     await geriAl();
     return json({ ok: false, error: "kullanici_tavan", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
   }

@@ -289,7 +289,7 @@ test("bayrak ve girdi: AIVIDEO_YARATICI '' yalnız yönetim, '3' E + yönetim; k
   let r = await yplan(db, {}, { who: "A", env: { AIVIDEO_YARATICI: "" } });
   assert.equal(r.status, 404);
   r = await yplan(db, {}, { who: "B", env: { AIVIDEO_YARATICI: "" } });
-  assert.equal(r.status, 402, "yönetim bayrağı geçer, krediye takılır");
+  assert.equal(r.status, 200, "yönetim bayrağı geçer; yönetimde aylık kredi sınırı yok (16.12)");
   r = await yplan(db, {}, { env: { AIVIDEO_YARATICI: "3" } });
   assert.equal(r.status, 200);
   r = await yplan(db, {}, { who: "A", env: { AIVIDEO_YARATICI: "3" } });
