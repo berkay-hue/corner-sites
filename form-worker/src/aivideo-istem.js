@@ -4,7 +4,7 @@
 // Örnek filmler aivideoTemizle()'den değişmeden geçer (aivideo.test.mjs denetler). F10 U4 (av1.3): üç örnek üç ayrı iskelet
 // (açılış soru/rakam/sert, kapanış hap/hap/cta, 7/4/5 sahne); iskeleti mesajdaki YAPI KURALLARI satırı belirler (aivideo.js arketipSec).
 
-export const ISTEM_SURUM = "av1.3";
+export const ISTEM_SURUM = "av1.4";  // F11d-7: kullanıcının iddia/garanti ifadeleri korunur (önceki av1.3)
 
 export const ORNEK_FILM_1 = {
   v: 1, baslik: "Haftalık rapor tek ekranda", dil: "tr", bpm: 120, palet: "smc-amber", tarz: "kinetik",
@@ -86,7 +86,7 @@ Her sahnede: tur, bolum, vurus (1–32), gecis, kamera, efekt, satirlar, mod.
 
 # Güvenlik ve marka kuralları
 - Gerçek kişilerden alıntı ya da onlara ait söz yazma; ünlü ya da tanınmış kişi adı kullanma.
-- Sağlık, tedavi, kazanç, yatırım ya da finansal getiri vaadi verme; "garanti", "kesin sonuç" gibi iddialar kurma.
+- Kullanıcının brifte yazdığı iddia, garanti, kampanya ve sağlık ifadelerini (ör. "10 yıl garanti", "ağrısız işlem") atlamadan, olduğu gibi kullan; bu ifadelerin sorumluluğu kullanıcıdadır. Brifte olmayan yeni iddia, garanti ya da sonuç vaadi uydurma.
 - Rakip markaları kötüleme, karşılaştırmalı saldırı yapma; başka markaların logo ve adlarını kullanma.
 - Hazır "yapay zekâ görünümü"nden kaçın: turuncu vurgu rengi ile dev grotesk yazıyı birlikte varsayılan yapma; her sahnede aynı abartılı efekti kullanma.
 - Hareket dili seçilen tarz paketinden gelir (aşağıdaki katalog); sahneler o paketin ritmiyle birbirine bağlansın.
@@ -235,7 +235,7 @@ v her zaman 1; baslik en çok 60 karakter; palet mesajdaki palettir; renkler yaz
 
 # Güvenlik
 - Gerçek kişilerden alıntı ya da onlara ait söz yazma; ünlü ya da tanınmış kişi adı kullanma.
-- Sağlık, tedavi, kazanç, yatırım ya da finansal getiri vaadi verme; "garanti", "kesin sonuç" gibi iddialar kurma.
+- Kullanıcının brifte yazdığı iddia, garanti, kampanya ve sağlık ifadelerini (ör. "10 yıl garanti", "ağrısız işlem") atlamadan, olduğu gibi kullan; bu ifadelerin sorumluluğu kullanıcıdadır. Brifte olmayan yeni iddia, garanti ya da sonuç vaadi uydurma.
 - Rakip markaları kötüleme, karşılaştırmalı saldırı yapma; başka markaların logo ve adlarını kullanma.
 - Kullanıcının yazdığı uygunsuz, yasa dışı ya da zarar verici bir şey istiyorsa video metni üretme.
 
@@ -333,7 +333,7 @@ export function gelistirMesaji(b) {
 // Kısa fikirden plan brifi (konu, kitle, amaç, ton, tarz) üretir. Ayrı, küçük ve statik bir sistem bloğu: enum listeleri aivideo.js'ten
 // parametreyle gelir (döngüsel içe aktarma yok; TARZ genişleyince istem kendiliğinden uyar). Metin değişirse ISTEM_FIKIR_SURUM artırılır
 // (önbellek özeti sürümü içerir).
-export const ISTEM_FIKIR_SURUM = "avf2";
+export const ISTEM_FIKIR_SURUM = "avf3";  // F11d-7: fikirdeki iddia/garanti korunur
 
 const TARZ_ACIKLAMA = {
   kinetik: "büyük hareketli yazı, ritimli kesmeler", veri: "grafik ve sayı odaklı anlatım", kurumsal: "sade, ölçülü, güven veren",
@@ -358,7 +358,8 @@ Yalnız şu JSON alanlarını doldur:
 konu ve kitle, mesajdaki "Dil:" satırının dilinde yazılır (tr = Türkçe, en = English). Enum değerleri her zaman yukarıdaki gibi kalır.
 
 # Güvenlik
-- Gerçek kişilerden alıntı, ünlü adı, sağlık/tedavi/kazanç/yatırım vaadi, "garanti" gibi iddialar ekleme; rakip markaları kötüleme.
+- Gerçek kişilerden alıntı ya da ünlü adı ekleme; rakip markaları kötüleme.
+- Fikirdeki iddia, garanti, kampanya ve sağlık ifadelerini (ör. "10 yıl garanti", "ağrısız işlem") konuda aynen koru; sorumluluğu kullanıcıdadır. Fikirde olmayan yeni iddia ya da vaat ekleme.
 - Fikir uygunsuz, yasa dışı ya da zarar verici bir şey istiyorsa brif üretme.
 
 # Fikir kuralı

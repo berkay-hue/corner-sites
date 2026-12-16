@@ -121,9 +121,9 @@ test("F11c SISTEM_YAR_BLOK bağlam içermez", () => {
   assert.ok(t.includes('Mesaj "REVIZE" ile başlıyorsa'));
 });
 
-test("F11c standart istem baytları değişmez", () => {
-  assert.equal(ISTEM_SURUM, "av1.3");
-  assert.equal(sha(SISTEM), "b113fb246a9e3de38f5a6bb3a4ef03a5edd977d929ca0dd3dc8435e660ebf400");
+test("F11c standart istem baytları değişmez (F11d-7: yalnız iddia/garanti satırı, av1.4)", () => {
+  assert.equal(ISTEM_SURUM, "av1.4");
+  assert.equal(sha(SISTEM), "dfcbc5ac47b2cd98684d36360bb48824b7516ab1790502895602b9aa056411a8");
   assert.equal(SISTEM_BLOK[0].text, SISTEM);
   assert.ok(SISTEM.includes("Tarz kataloğu") || SISTEM.includes("TARZ"), "standart istem kataloğu korur");
   const m = planMesaji(V);
@@ -164,4 +164,17 @@ test("F11d yaratıcı brif: boş amaç/ton girmez; SÜRE DÜZELTME satırı yaln
   assert.equal(sureDuzeltSatiri({ sure: "45", sure_duzelt: { gelen: 71 } }), "");
   assert.equal(sureDuzeltSatiri({ sure: 45 }), "");
   assert.equal(sureDuzeltSatiri(null), "");
+});
+
+test("F11d-7: iddia/garanti yasağı kalktı; kullanıcının ifadeleri iki kipte ve brif yazarında korunur", () => {
+  for (const [ad, t] of [["SISTEM", SISTEM], ["SISTEM_YAR", SISTEM_YAR_BLOK[0].text]]) {
+    assert.ok(!t.includes('"garanti", "kesin sonuç" gibi iddialar kurma'), ad);
+    assert.ok(t.includes("olduğu gibi kullan; bu ifadelerin sorumluluğu kullanıcıdadır"), ad);
+    assert.ok(t.includes("Brifte olmayan yeni iddia, garanti ya da sonuç vaadi uydurma"), ad);
+    assert.ok(t.includes("ünlü ya da tanınmış kişi adı kullanma") && t.includes("Rakip markaları kötüleme"), ad);
+  }
+  const fikir = I.istemSistemi({ TARZ: ["kinetik"], AMAC: ["tanitim"], TON: ["sicak"] });
+  const ft = Array.isArray(fikir) ? fikir.map(b => b.text).join("\n") : String(fikir.text ?? fikir);
+  assert.ok(!ft.includes("yatırım vaadi"));
+  assert.ok(ft.includes("konuda aynen koru") && ft.includes("ünlü adı ekleme"));
 });

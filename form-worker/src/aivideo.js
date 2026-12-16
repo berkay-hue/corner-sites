@@ -72,7 +72,8 @@ export const AV = Object.freeze({
 });
 // F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
 // F11d: av1.3-y4 (sade yaratıcı şema; tur/bolum/tarz sunucuda). Eski y3 önbellek anahtarları kendiliğinden ıskalar.
-export const YAR_SURUM = "av1.3-y4";
+// F11d-7: av1.3-y5 (Güvenlik: kullanıcının yazdığı iddia/garanti ifadeleri aynen kullanılır; yeni iddia uydurulmaz).
+export const YAR_SURUM = "av1.3-y5";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;

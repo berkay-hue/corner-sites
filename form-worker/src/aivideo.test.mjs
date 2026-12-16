@@ -222,8 +222,8 @@ test("F9D1 katalog: TARZ 11 paket (sıra sabit); oto yalnız girdi, FILM_SEMA en
   assert.equal(AVM.TARZ_OTO, "oto");
   assert.ok(!TARZ.includes("oto"));
   assert.deepEqual(FILM_SEMA.properties.tarz.enum, PAKETLER);
-  assert.equal(ISTEM_SURUM, "av1.3");
-  assert.equal(ISTEM_FIKIR_SURUM, "avf2");
+  assert.equal(ISTEM_SURUM, "av1.4");
+  assert.equal(ISTEM_FIKIR_SURUM, "avf3");
   assert.ok(!SISTEM.includes("tek bir yumuşatma ailesi"));
   assert.ok(SISTEM.includes("# Tarz kataloğu") && SISTEM.includes("# Tarz seçimi"));
   for (const t of PAKETLER) assert.ok(new RegExp(`^- ${t}:`, "m").test(SISTEM), "katalog kartı: " + t);
@@ -1431,8 +1431,8 @@ test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HAT
   const { SURE_SAHNE, yaraticiYapi, YAR_SURUM, AV, ISTEM_SURUM: IS } = { ...AVM, ISTEM_SURUM };
   assert.deepEqual(JSON.parse(JSON.stringify(SURE_SAHNE)), { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] });
   assert.ok(Object.isFrozen(SURE_SAHNE) && Object.isFrozen(SURE_SAHNE[60]));
-  assert.equal(YAR_SURUM, "av1.3-y4");  // F11d: sade yaratıcı şema
-  assert.equal(IS, "av1.3");
+  assert.equal(YAR_SURUM, "av1.3-y5");  // F11d: sade yaratıcı şema; F11d-7: iddia/garanti satırı
+  assert.equal(IS, "av1.4");
   for (const [k, v] of Object.entries({ MAX_TOK_PLAN_YAR: 6000, SAHNE_GUN: 120, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1,
     SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06, OZEL_SAYI: 3, MAX_TOK_PLAN: 4000 })) assert.equal(AV[k], v, k);
   for (const sure of [15, 30, 45, 60]) {
@@ -1657,8 +1657,13 @@ test("F11c standart önbellek anahtarı değişmez", async () => {
   // SISTEM_BLOK baytları F11b ile aynı
   const { execFileSync } = await import("node:child_process");
   const eski = execFileSync("git", ["show", "22311b81:form-worker/src/aivideo-istem.js"], { cwd: new URL(".", import.meta.url).pathname, encoding: "utf8" });
-  assert.equal(read("./aivideo-istem.js").includes(eski.slice(eski.indexOf("export const SISTEM ="), eski.indexOf("export const SISTEM_BLOK"))), true, "SISTEM şablonu değişmedi");
-  assert.equal(ISTEM_SURUM, "av1.3");
+  // F11d-7: tek fark Güvenlik bölümündeki iddia/garanti satırı (kullanıcının ifadeleri aynen kullanılır)
+  const ESKI_SATIR = '- Sağlık, tedavi, kazanç, yatırım ya da finansal getiri vaadi verme; "garanti", "kesin sonuç" gibi iddialar kurma.';
+  const YENI_SATIR = '- Kullanıcının brifte yazdığı iddia, garanti, kampanya ve sağlık ifadelerini (ör. "10 yıl garanti", "ağrısız işlem") atlamadan, olduğu gibi kullan; bu ifadelerin sorumluluğu kullanıcıdadır. Brifte olmayan yeni iddia, garanti ya da sonuç vaadi uydurma.';
+  const eskiSis = eski.slice(eski.indexOf("export const SISTEM ="), eski.indexOf("export const SISTEM_BLOK"));
+  assert.ok(eskiSis.includes(ESKI_SATIR));
+  assert.equal(read("./aivideo-istem.js").includes(eskiSis.replace(ESKI_SATIR, YENI_SATIR)), true, "SISTEM şablonu yalnız iddia satırında değişti");
+  assert.equal(ISTEM_SURUM, "av1.4");
   assert.equal(JSON.stringify(r.f.bodies[0].system), JSON.stringify(SISTEM_BLOK));
 });
 
