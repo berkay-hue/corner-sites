@@ -495,3 +495,60 @@ test("benzer yetki ve girdi: başka kullanıcı 404, bayrak kapalı 404, demo 40
   assert.deepEqual(benzerGirdi({ ebeveyn_id: p, konu: "  Merhaba  dünya " }), { v: { ebeveyn: p, konu: "Merhaba dünya" } });
   assert.deepEqual(benzerGirdi({ ebeveyn_id: p }), { field: "konu" });
 });
+
+// ---- F11c B7 (§1.5 kart tablosu, §2 Benzer ebeveyn sınırı ≤14) ----
+const { yaraticiAta, yarMesajVeri } = await import("./aivideo-sahne.js");
+const { sahneMesajiYar } = await import("./aivideo-sahne-istem.js");
+const { gorselBul } = await import("./aivideo-gorsel-dil.js");
+const { BENZER_SINIR } = await import("./aivideo-turev.js");
+
+test("F11c benzer kart bağlayıcı", async () => {
+  const gd = gorselBul("hy"), EB = proje();
+  assert.equal(BENZER_SINIR, AVM.SURE_SAHNE[60][1], "Benzer ebeveyn sınırı en uzun videonun sahne sayısı");
+  assert.ok(gd && gd.istem && gd.ipucu);
+  // 1) Benzer (atama.eb): ipucu yerine kartın istem metni, bağlayıcı; eb yoksa yaratıcı ipucu birebir F11c B2 satırı
+  const s = { sahne_i: 1, teknik: "par", kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 2, veri: { baslik: 0, metinler: [12], sayilar: 2, etiketler: [] }, gorsel: "Üç çubuk yükselir" };
+  const at = { v: 1, oran: "9:16", dil: "tr", iz: [], s: [{ ...s, sahne_i: 0, gorsel: "Başlık" }, s, { ...s, sahne_i: 2, gorsel: "Kapanış" }], gd: "hy" };
+  const ben = sahneMesajiYar(yarMesajVeri({ ...at, eb: EB }, s));
+  const yar = sahneMesajiYar(yarMesajVeri(at, s));
+  assert.ok(ben.includes(gd.istem) && ben.includes("bağlayıcı") && !ben.includes("GÖRSEL İPUCU"), ben);
+  assert.ok(yar.includes(`GÖRSEL İPUCU (${gd.ad_tr}): ${gd.ipucu}.`) && !yar.includes(gd.istem) && !yar.includes("bağlayıcı"), yar);
+  assert.equal(yarMesajVeri(at, s).kart, undefined, "eb yokken veri alanı eklenmez");
+  assert.equal(yarMesajVeri({ ...at, eb: "../x" }, s).kart, undefined, "geçersiz eb kart bağlamaz");
+  assert.equal(ben.replace(/GÖRSEL DİL KARTI[^\n]*/, "X"), yar.replace(/GÖRSEL İPUCU[^\n]*/, "X"), "öteki satırlar aynı");
+  assert.equal(sahneMesajiYar({ ...yarMesajVeri(at, s), kart: true, gd: undefined }).includes("GÖRSEL"), false, "kart yoksa satır yok");
+
+  // 2) yaraticiAta (hepsi + eb + gd): 14 ebeveyn hash'i her llm öğesinde korunur (önce 12'ydi), eb/gd atamada
+  const db = freshDb(), H = Array.from({ length: 16 }, (_, i) => sha(`kod-${i}`));
+  const film = { ...ORNEK_FILM_1, sahneler: ORNEK_FILM_1.sahneler.slice(0, 6) };
+  const r = await yaraticiAta({ db: d1(db) }, { uid: 3, proje: proje(), day: "2026-12-16", film, ozelSayi: 6, oran: "9:16", dil: "tr", gd: "hy",
+    kutuphane: false, ebeveynHashler: [...H, H[0], "kısa"], eb: EB, hepsi: true });
+  assert.equal(r.atama.eb, EB);
+  assert.equal(r.atama.gd, "hy");
+  assert.ok(r.atama.s.length === film.sahneler.length && r.atama.s.every(x => typeof x.gorsel === "string"), "hepsi: tüm sahneler özel");
+  for (const x of r.atama.s) assert.deepEqual(x.ebeveyn_hashler, H.slice(0, 14), `sahne ${x.sahne_i}`);
+
+  // 3) Benzer akışı: 14 çizilmiş sahneli ebeveyn (sahne 0'ın eski sürümü dahil 15 satır) → 14 teknik, 14 hash; hashler sahne indeksine
+  //    göre her sahnenin SON kodu (eski sürüm, sınır dolunca dışarıda kalır; eski sıra ORDER BY sahne_i, id ile 13. sahneyi düşürürdü)
+  const db2 = freshDb(), p = proje();
+  gorsel(db2, 3, p);
+  begeniYaz(db2, 3, p);
+  const ekle = (i, k, teknik = "par") => db2.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kutuphane_id, kod, boyut, durum, created_at)
+    VALUES (3, ?, ?, ?, 'llm', NULL, ?, 7, 'cizildi', ?)`).run(p, i, teknik, k, Date.now());
+  ekle(0, "eski-0");
+  for (let i = 0; i < 14; i++) ekle(i, `son-${i}`, i % 2 ? "dot" : "par");
+  ebAtama(db2, 3, p, Array.from({ length: 14 }, (_, i) => ({ sahne_i: i, teknik: i % 2 ? "dot" : "par", kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 3,
+    veri: { baslik: 0, metinler: [], sayilar: 0, etiketler: [] } })));
+  const b = await ben2(db2, bgovde(p));
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  const cat = JSON.parse(db2.prepare("SELECT atama FROM aivideo_yaratici WHERE user_id = 3 AND proje_id = ?").get(b.body.proje_id).atama);
+  assert.equal(cat.eb, p);
+  const beklenen = Array.from({ length: 14 }, (_, i) => sha(`son-${i}`));
+  const llmOge = cat.s.filter(x => x.kaynak === "llm");
+  assert.ok(llmOge.length > 0);
+  for (const x of llmOge) {
+    assert.deepEqual(x.ebeveyn_hashler, beklenen, `sahne ${x.sahne_i}: 14 hash, indeks sırası`);
+    assert.ok(!x.ebeveyn_hashler.includes(sha("eski-0")));
+  }
+});
+const ben2 = (db, b) => call(db, "/gen/aivideo", b, { who: "E", env: YENV, q: [LLM_YAR()] });

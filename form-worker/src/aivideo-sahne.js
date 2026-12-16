@@ -10,7 +10,7 @@
 
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi } from "./aivideo.js";
+import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
@@ -162,7 +162,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   const son = secilen.length ? await sonTeknikler(c.db, uid, 8) : [];
   const kullanilan = new Set(), s = [];
   const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
-  const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, 12) : null;
+  const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, SURE_SAHNE[60][1]) : null;
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
@@ -273,8 +273,10 @@ async function kopyaMi(db, uid, at, s, eski, kod) {
   if (eski && (h === await sha(eski.kod) || jaccard(t, kodTokenlar(eski.kod)) >= KOPYA_ESIK.gelistir)) return true;
   if (hs.includes(h)) return true;
   if (ebMi) {
-    const r = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND durum = 'cizildi' ORDER BY id DESC LIMIT 6").bind(uid, at.eb).all();
-    for (const x of r.results || []) if (jaccard(t, kodTokenlar(x.kod)) >= KOPYA_ESIK.benzer) return true;
+    // F11c (§2): ebeveyn ≤14 özel sahneli olabilir; birebir kopya 14 hash'le (hs) yakalanır, yakın kopya (Jaccard) indekse göre: aynı
+    // sahne_i'nin son çizilen ebeveyn kodu. 14 × 12 KB tokenleme sahne yolunda ~5 ms CPU (ücretsiz plan 10 ms), tek karşılaştırma ~0,4 ms.
+    const x = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'cizildi' ORDER BY id DESC LIMIT 1").bind(uid, at.eb, s.sahne_i).first();
+    if (typeof x?.kod === "string" && jaccard(t, kodTokenlar(x.kod)) >= KOPYA_ESIK.benzer) return true;
   }
   return false;
 }
@@ -314,7 +316,8 @@ async function kodKaydet(db, o) {
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
   return { i, n, tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, brif: at.brif, gorsel: s.gorsel,
-    gd: at.gd, komsu: { once: komsu(i - 1), sonra: komsu(i + 1) }, ...(onceki ? { onceki } : {}) };
+    gd: at.gd, komsu: { once: komsu(i - 1), sonra: komsu(i + 1) }, ...(onceki ? { onceki } : {}),
+    ...(typeof at.eb === "string" && PROJE_RE.test(at.eb) ? { kart: true } : {}) };  // Benzer: kart bağlayıcı (§1.5)
 }
 // F11c (§2.1 teknik etiketi): yanıttaki etiket TEKNIK_KOD'daysa o; değilse atamadaki iç teknik (hiçbir zaman 'oz'), serbest etiket loglanır.
 export function teknikEtiket(yanit, atanan) {

@@ -1548,3 +1548,35 @@ test("F11c meşgul, kullanıcı tavanı ve host kodları", async () => {
   }
   assert.equal(oh(), hata);
 });
+
+test("F11c benzer kopya indekse göre: 14 ebeveyn hash'i birebir kopyayı yakalar, Jaccard aynı sahne_i'nin son çizilen koduyla (tek satır)", async () => {
+  const db = freshDb({ gd: true }), EB = "proje-ebeveyn-b014", C = "proje-cocuk-b014";
+  const r = await bplan(db, BENZER({ ebeveyn_id: EB, cocuk_id: C, ebeveyn_hashler: [] }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const i = r.body.ozel[0].sahne_i, j = i === 1 ? 2 : 1;
+  // 14 çizilmiş ebeveyn kodu; i'de KOD3, j'de sahteKod. YAKIN sahteKod'a ≈0,94 ama farklı indekste: hash değil → geçer
+  for (let k = 0; k < 14; k++) kodEkle(db, { proje: EB, sahne_i: k, kod: k === i ? KOD3 : k === j ? sahteKod : `${KOD2}/*${k}*/;var z${k}=${k};` });
+  avsdSifirla(db);
+  let s = await sahneCall(db, { proje_id: C, sahne_i: i, tekrar: true }, { q: [kodLlm(YAKIN)] });
+  assert.deepEqual([s.body.ok, s.body.kod], [true, YAKIN], JSON.stringify(s.body));
+  // aynı indekste daha yeni çizilen ebeveyn kodu sahteKod → YAKIN artık yakın kopya
+  kodEkle(db, { proje: EB, sahne_i: i, kod: sahteKod });
+  avsdSifirla(db);
+  s = await sahneCall(db, { proje_id: C, sahne_i: i, tekrar: true }, { q: [kodLlm(YAKIN)] });
+  assert.deepEqual([s.body.ok, s.body.error], [false, "denetim"]);
+  // aynı indekste çizilmemiş (hata) satır karşılaştırmaya girmez
+  kodEkle(db, { proje: EB, sahne_i: i, kod: KOD3, durum: "hata" });
+  avsdSifirla(db);
+  s = await sahneCall(db, { proje_id: C, sahne_i: i, tekrar: true }, { q: [kodLlm(YAKIN)] });
+  assert.deepEqual([s.body.ok, s.body.error], [false, "denetim"]);
+  // 14. hash (önce 12 ile kesilirdi): atamadaki ebeveyn_hashler'in sonuncusu birebir kopyayı her indekste yakalar
+  const H = Array.from({ length: 13 }, (_, k) => sha(`yok-${k}`));
+  const C2 = "proje-cocuk-b015";
+  const r2 = await bplan(db, BENZER({ ebeveyn_id: EB, cocuk_id: C2, ebeveyn_hashler: [...H, sha(KOD2)] }));
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  const at = JSON.parse(satir(db, 3, C2).atama);
+  assert.ok(at.s.every(x => x.ebeveyn_hashler.length === 14 && x.ebeveyn_hashler[13] === sha(KOD2)));
+  avsdSifirla(db);
+  s = await sahneCall(db, { proje_id: C2, sahne_i: r2.body.ozel[0].sahne_i, tekrar: true }, { q: [kodLlm(KOD2)] });
+  assert.deepEqual([s.body.ok, s.body.error], [false, "denetim"]);
+});

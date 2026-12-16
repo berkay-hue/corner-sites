@@ -41,7 +41,11 @@ export const konuIz = async konu => (await sha(konuNormal(konu))).slice(0, 16);
 // plan()'ın faturalı hata sınıfları (hataSinifi): satır 'hata' kalır, aynı gövde yeniden denenebilir. Öteki redler (402/429/403/503/400)
 // ücretsizdir: 'bekliyor' satırı silinir (§3.2-7).
 const PLAN_HATA = new Set(["llm_busy", "llm_fail", "llm_timeout", "refused", "invalid_output"]);
-const BENZER_TEKNIK = 8, BENZER_HASH = 12;
+// F11c (§2): ebeveyn teknik/hash sınırı en uzun videonun sahne sayısı (SURE_SAHNE[60][1] = 14); hashler sahne indeksine göre (önce her
+// sahnenin son kodu, sonra eski sürümler).
+// Not: aivideo.js ↔ bu dosya döngüsel içe aktarım; modül yüklenirken SURE_SAHNE henüz yok, bu yüzden sabit (testte SURE_SAHNE ile eşitlenir).
+export const BENZER_SINIR = 14;
+const BENZER_TEKNIK = BENZER_SINIR, BENZER_HASH = BENZER_SINIR;
 // Bayat 'bekliyor': işçi LLM sırasında öldüyse satır sonsuza dek 'isleniyor' kalmasın. Eşik en uzun LLM süresinin (AV.T_PLAN 90 sn)
 // çok üstünde; eşikten eski 'bekliyor' satırı koşullu UPDATE (created_at aynıysa) ile tek istek devralır.
 const TUREV_BAYAT_MS = 5 * 60 * 1000;
@@ -98,8 +102,9 @@ async function benzerIs(c, a, v) {
   for (const r of ks.results || []) sonKod.set(Number(r.sahne_i), r);  // ORDER BY sahne_i, id: sahne başına son satır kalır
   const teknikler = [...sonKod.entries()].sort((p, q) => p[0] - q[0]).slice(0, BENZER_TEKNIK)
     .map(([i, r]) => ({ teknik: r.teknik, ...(yedek.get(i) ? { yedek_tur: yedek.get(i) } : {}) }));
-  const hashler = new Set();
-  for (const r of ks.results || []) {
+  const hashler = new Set(), sonlar = [...sonKod.entries()].sort((p, q) => p[0] - q[0]).map(([, r]) => r);
+  const sonSet = new Set(sonlar);
+  for (const r of [...sonlar, ...(ks.results || []).filter(r => !sonSet.has(r))]) {
     if (hashler.size >= BENZER_HASH) break;
     const h = typeof r.kod_hash === "string" && /^[0-9a-f]{64}$/.test(r.kod_hash) ? r.kod_hash : typeof r.kod === "string" ? await sha(r.kod) : null;
     if (h) hashler.add(h);
