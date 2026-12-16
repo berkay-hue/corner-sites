@@ -16,7 +16,7 @@
 // gösterimi), 1–3 sahne "ozel" olur. mod "sahne" o sahnenin çizim kodunu üretir (günlük 'avs2', plan başına ozel_plan+2 deneme,
 // USD tavanının %50 alt tavanı), mod "sahne_sonuc" istemcinin çizim sonucunu alır (hiç çizilemezse fark bir kez iade). Ayrıntı aivideo-sahne.js.
 
-import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
+import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
@@ -601,6 +601,9 @@ export function ozelGeri(sahneler, ozel) {
 }
 
 function revizeGirdi(b) {
+  // F11c §1.4: kip isteğe bağlı; yoksa standart, bilinmeyen değer 400. Standart v'ye kip anahtarı girmez (kanon F10 ile aynı kalır).
+  const kip = b.kip === undefined || b.kip === null || b.kip === "" ? "standart" : KIP.includes(b.kip) ? b.kip : null;
+  if (kip === null) return { field: "kip" };
   const talimat = girdi(b.talimat, 1, 300);
   if (talimat === null) return { field: "talimat" };
   const o = b.film_ozet;
@@ -626,7 +629,7 @@ function revizeGirdi(b) {
     }
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
   }
-  return { v: { talimat, film_ozet: oz, sahneler }, gonderilen, ozel };
+  return { v: { talimat, film_ozet: oz, sahneler, ...(kip === "yaratici" ? { kip } : {}) }, gonderilen, ozel };
 }
 
 // ---- bayrak, tavan, önbellek ----
@@ -712,10 +715,12 @@ async function modelCagir(c, mod, v, model) {
       system: ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
     });
   }
-  const plan = mod === "plan";
+  const plan = mod === "plan", yar = v.kip === "yaratici";
+  // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez
   return llmJson(c.env, c.io.fetch, {
-    system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? (v.kip === "yaratici" ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
-    maxTokens: plan ? AV.MAX_TOK_PLAN : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
+    system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
+    schema: plan ? (yar ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
+    maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
   });
 }
 
@@ -1020,8 +1025,11 @@ async function revize(c, a) {
   const { env, db, body, origin, ip } = c;
   const g = revizeGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
-  const v = g.v, uid = a.user.id, proje = body.proje_id, oz = v.film_ozet;
-  const o0 = await ortak(c, a, "revize", JSON.stringify(v));
+  let v = g.v;
+  const uid = a.user.id, proje = body.proje_id, oz = v.film_ozet;
+  // yaratıcı bayrağı kapalıysa kip yok sayılır (bayrak kapalıyken davranış F11b ile birebir: standart revize)
+  if (v.kip === "yaratici" && !(await yaraticiAcik(c, uid))) { const { kip, ...std } = v; v = std; }
+  const o0 = await ortak(c, a, "revize", v.kip === "yaratici" ? JSON.stringify([v, v.kip, YAR_SURUM]) : JSON.stringify(v));
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0;
   const [rK, ipK] = await Promise.all([keyOf(env, day, "avr", uid), keyOf(env, day, "avip", ipPrefix(ip))]);

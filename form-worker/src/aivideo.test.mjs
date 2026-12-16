@@ -1657,3 +1657,57 @@ test("F11c yaratıcı kanon y2", async () => {
   assert.equal(e.sonuc.f.llm, 1);
   assert.ok(db.prepare("SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?").all(p).some(x => x.istem_hash === planHash([...stdKanon(), "yaratici", AVM.YAR_SURUM, "e"])));
 });
+
+// ---- F11c A3: yaratıcı istem + revize kip (F11c-PLAN §1.4, P12) ----
+test("F11c revize kip yaratici", async () => {
+  const { SISTEM_YAR, SISTEM_YAR_BLOK } = await import("./aivideo-istem.js");
+  const db = freshDb();
+  const g = (o = {}) => revizeBody({ proje_id: "proje-revize-kip", ...o });
+  // standart revize: gövde F11b ile aynı (kip anahtarı yok)
+  const s = await call(db, "/gen/aivideo", g(), { who: "E", env: YAR1, q: [revizeLlm()] });
+  assert.equal(s.status, 200, JSON.stringify(s.body));
+  assert.equal(s.f.llm, 1);
+  assert.deepEqual(s.f.bodies[0].system, [{ type: "text", text: SISTEM, cache_control: { type: "ephemeral" } }]);
+  assert.equal(s.f.bodies[0].max_tokens, 1200);
+  assert.deepEqual(s.f.bodies[0].output_config.format.schema, REVIZE_SEMA);
+  // kip: "standart" açıkça verilse de aynı anahtar → önbellek isabeti
+  const s2 = await call(db, "/gen/aivideo", g({ kip: "standart" }), { who: "E", env: YAR1 });
+  assert.equal(s2.status, 200, JSON.stringify(s2.body));
+  assert.equal(s2.f.llm, 0);
+  // yaratıcı revize: SISTEM_YAR bloğu, aynı mesaj biçimi, aynı şema/token; önbellek standarttan geçmez
+  const y = await call(db, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", env: YAR1, q: [revizeLlm("Yaratıcı kısa")] });
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  assert.equal(y.f.llm, 1, "standart revize önbelleği yaratıcıya verilmez");
+  assert.equal(JSON.stringify(y.f.bodies[0].system), JSON.stringify(SISTEM_YAR_BLOK));
+  assert.equal(y.f.bodies[0].system[0].text, SISTEM_YAR);
+  assert.match(y.f.bodies[0].messages[0].content, /^REVIZE\n/);
+  assert.equal(y.f.bodies[0].messages[0].content, s.f.bodies[0].messages[0].content);
+  assert.equal(y.f.bodies[0].max_tokens, 1200);
+  assert.deepEqual(y.f.bodies[0].output_config.format.schema, REVIZE_SEMA);
+  const y2 = await call(db, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", env: YAR1 });
+  assert.equal(y2.f.llm, 0, "yaratıcı revize kendi anahtarında isabet eder");
+  const s3 = await call(db, "/gen/aivideo", g(), { who: "E", env: YAR1 });
+  assert.equal(s3.f.llm, 0);
+  assert.deepEqual(s3.body.sahneler, s.body.sahneler, "yaratıcı satırı standart isabeti bozmaz");
+  // bilinmeyen kip → 400
+  const k = await call(db, "/gen/aivideo", g({ kip: "lazer" }), { who: "E", env: YAR1 });
+  assert.deepEqual([k.status, k.body.field], [400, "kip"]);
+  // bayrak kapalı: kip yok sayılır, standart revize (standart isabet)
+  const kapali = freshDb();
+  const b = await call(kapali, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", q: [revizeLlm()] });
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.deepEqual(b.f.bodies[0].system, [{ type: "text", text: SISTEM, cache_control: { type: "ephemeral" } }]);
+  assert.equal(b.f.bodies[0].messages[0].content, s.f.bodies[0].messages[0].content);
+  const b2 = await call(kapali, "/gen/aivideo", g(), { who: "E" });
+  assert.equal(b2.f.llm, 0, "bayrak kapalıyken yaratıcı revize standart anahtarına yazılır");
+  // yaratıcı plan: SISTEM_YAR + MAX_TOK_PLAN_YAR, mesaj "PLAN YARATICI" ile başlar
+  const p = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  assert.equal(p.f.bodies[0].system[0].text, SISTEM_YAR);
+  assert.equal(p.f.bodies[0].max_tokens, AVM.AV.MAX_TOK_PLAN_YAR);
+  assert.match(p.f.bodies[0].messages[0].content, /^PLAN YARATICI\n/);
+  const st = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(JSON.stringify(st.f.bodies[0].system), JSON.stringify(SISTEM_BLOK));
+  assert.equal(st.f.bodies[0].max_tokens, AVM.AV.MAX_TOK_PLAN);
+  assert.match(st.f.bodies[0].messages[0].content, /^PLAN\n/);
+});
