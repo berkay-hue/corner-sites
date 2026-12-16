@@ -387,9 +387,9 @@ function baslangic(k0){goster(function(a){
     var pid=projeId(),govde={mod:'plan',proje_id:pid,konu:k,kitle:kitle.value.trim(),amac:amac.value,ton:ton.value,kaynakli_rakam:rak.value.trim(),
       sure:v.sure,oran:v.oran==='4:5'?'9:16':v.oran,dil:v.dil,tarz:v.tarz,palet:v.palet};
     if(v.palet==='marka')govde.renkler=v.renkler;if(v.tarz===S.TARZ_OTO)govde.kacin=sonTarzlar();
-    var yn=ak.oku();if(yn)govde.yonetim=yn;var KM=w.SmcAvKompozitor;if(planTohum==null&&KM)planTohum=KM.yeniTohum();if(planTohum!=null)govde.tohum=planTohum;if(yar){govde.kip='yaratici';govde.ozel_sayi=kipU.sayi()}/* F11b: son görsel diller (yalnız Yaratıcı açık hesapta; kanon dışı) */if(OZ.K()&&OZ.K().acik){var gdl=AK.dilOku(w);if(gdl.length)govde.gecmis_dil=gdl}
+    var yn=ak.oku();if(yn)govde.yonetim=yn;var KM=w.SmcAvKompozitor;if(planTohum==null&&KM)planTohum=KM.yeniTohum();if(planTohum!=null)govde.tohum=planTohum;if(yar)govde.kip='yaratici';/* F11b: son görsel diller (yalnız Yaratıcı açık hesapta; kanon dışı) */if(OZ.K()&&OZ.K().acik){var gdl=AK.dilOku(w);if(gdl.length)govde.gecmis_dil=gdl}
     istek(govde,95000).then(function(y){
-      if(!yar)bitir();planTohum=null;if(y.kalan)cipYaz(y.kalan);OZ.yanit(y);/* F11: sunucu filmindeki sahne_i → tur "ozel" (kapanış hariç); kod_id yer tutucusu temizlik/kompozitör sonrası dizini bulur */if(yar)OZ.isaretle(y.film,y);
+      if(!yar)bitir();planTohum=null;if(y.kalan)cipYaz(y.kalan);OZ.yanit(y);/* F11c: sunucu filmindeki her sahne_i (kapanış dahil) → tur "ozel"; kod_id yer tutucusu temizlik/kompozitör sonrası dizini bulur */if(yar)OZ.isaretle(y.film,y);
       var r=S.aivideoTemizle(y.film,{dil:v.dil,sure:v.sure,palet:v.palet,tarz:v.tarz,renkler:v.renkler,kaynakli:true});
       if(!r.ok){bitir();yaz('not not-hata',hataYazi({kod:'invalid_output'}));not.focus();return}
       /* F10 U3: kompozitör tohum + paket yapısıyla akış/hareket/imza kurar; yoksa ya da hata olursa film olduğu gibi */if(KM)r.film=KM.yeniFilm(r.film,w,{sure:v.sure,tohum:r.film.tohum,iskelet:y.yapi});sonTarzEkle(r.film.tarz);AK.dilYaz(w,y.gorsel_dil);

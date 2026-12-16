@@ -1,5 +1,5 @@
 /* SMC AI Video — F11 Yaratıcı mod istemcisi. window.SmcAvOzel; Node'da module.exports (testler).
-   kur(c) → kredi durumu (/gen/quota aivideo_kredi), kip seçici (Standart · N kredi / Yaratıcı · N kredi), mod "sahne" ve
+   kur(c) → kredi durumu (/gen/quota aivideo_kredi), kip seçici (Standart · N kredi / Yaratıcı · N kredi; F11c: sahne sayısı seçici yok, bütün sahneler özel), mod "sahne" ve
    "sahne_sonuc" istekleri, plan sonrası paralel özel sahne kodları, düzenleyicide smc-sahne kabuğu bağı ve sahne kartı bloğu.
    Özel sahne kodu bu sayfada ÇALIŞMAZ: yalnız ayrı kökenli sandbox kabuğa (aivideo-sahne-host.js, SmcAvSahne) iletilir.
    c: {w, T, EN, el, dugme, uid, sayi, duyur, hataYazi, HATA, aiAcik, api, jeton(), ornek, AR, S, M, FPS}
@@ -109,18 +109,17 @@
 
     /* ---------- kip seçici: yalnız aivideo_kredi.yaratici_acik doğruysa görünür; kredi yetmezse Yaratıcı pasif + gerekçe ---------- */
     function kip() {
-      var kap = el('div', 'av-kip'), sec = null, ozS = null;
+      var kap = el('div', 'av-kip'), sec = null;
       kap.hidden = true;
       function ciz(K) {
         if (!K || (!kap.isConnected && kap.childNodes.length)) return;
-        var onc = sec ? sec.value : 'standart', oncS = ozS ? ozS.value : '3';
+        var onc = sec ? sec.value : 'standart';
         kap.textContent = '';
-        if (!K.acik || !sayi(K.yaratici)) { sec = null; ozS = null; kap.hidden = true; return; }
+        if (!K.acik || !sayi(K.yaratici)) { sec = null; kap.hidden = true; return; }
         var st = sayi(K.standart) || 5, yr = K.yaratici;
         sec = c.AR.segment({ EN: c.EN, baslik: T('Video modu', 'Video mode'), deger: onc, sinif: 'av-kip-sec', liste: [
           ['standart', T('Standart · ' + st + ' kredi', 'Standard · ' + st + ' credits'), T('Hazır sahne dilleriyle, hızlı.', 'Built-in scene styles, fast.')],
-          ['yaratici', T('Yaratıcı · ' + yr + ' kredi', 'Creative · ' + yr + ' credits'), T('1–3 sahne bu video için özel çizilir.', '1–3 scenes are drawn just for this video.')]] });
-        ozS = c.AR.segment({ EN: c.EN, baslik: T('Özel sahne sayısı', 'Custom scenes'), deger: oncS, sinif: 'av-ozel-sayi', liste: [['1', '1'], ['2', '2'], ['3', '3']] });
+          ['yaratici', T('Yaratıcı · ' + yr + ' kredi', 'Creative · ' + yr + ' credits'), T('Bütün sahneler bu video için özel çizilir.', 'Every scene is drawn just for this video.')]] });
         var kn = el('p', 'ipucu av-kip-not'), kr = el('p', 'ipucu av-kredi', T('Kalan: ' + K.kalan + ' kredi', 'Left: ' + K.kalan + ' credits'));
         kn.id = c.uid('kn');
         kn.hidden = true;
@@ -132,10 +131,7 @@
           kn.hidden = false;
           kn.textContent = T('Yaratıcı için ' + yr + ' kredi gerekir; kalan: ' + K.kalan + '.', 'Creative needs ' + yr + ' credits; you have ' + K.kalan + '.');
         }
-        function gor() { ozS.hidden = sec.value !== 'yaratici'; }
-        gor();
-        sec.addEventListener('change', gor);
-        [sec, kn, ozS, kr].forEach(function (x) { kap.appendChild(x); });
+        [sec, kn, kr].forEach(function (x) { kap.appendChild(x); });
         kap.hidden = false;
       }
       dinle = ciz;
@@ -143,17 +139,17 @@
       oku().then(function (K) { if (dinle === ciz && K) ciz(K); });
       return {
         kok: kap,
-        yaratici: function () { return !!(sec && !kap.hidden && sec.value === 'yaratici' && !sec.radyolar[1].disabled); },
-        sayi: function () { return ozS ? (+ozS.value || 3) : 3; }
+        yaratici: function () { return !!(sec && !kap.hidden && sec.value === 'yaratici' && !sec.radyolar[1].disabled); }
       };
     }
 
-    /* ---------- plan sonrası: sunucu filmindeki sahne_i → tur "ozel" (kapanış hariç); temizlik/kompozitörden önce çağrılır ---------- */
+    /* ---------- plan sonrası: sunucu filmindeki sahne_i → tur "ozel" (F11c: kapanış dahil, sunucunun ozel listesindeki her indeks;
+       kapanış özelinde yedek_tur "kapanis" olur ve yedekte motor normal kapanışı çizer); temizlik/kompozitörden önce çağrılır ---------- */
     function isaretle(film, y) {
       var oz = film && Array.isArray(film.sahneler) && Array.isArray(y.ozel) ? y.ozel : [];
       oz.forEach(function (z) {
         var sh = z && Number.isInteger(z.sahne_i) ? film.sahneler[z.sahne_i] : null;
-        if (!sh || typeof sh !== 'object' || sh.tur === 'kapanis') return;
+        if (!sh || typeof sh !== 'object') return;
         /* sunucu filmi bu sahneyi zaten özel işaretlemişse ({teknik, yedek_tur}) yalnız yer tutucu eklenir */
         if (sh.tur === 'ozel' && sh.ozel && typeof sh.ozel === 'object' && !Array.isArray(sh.ozel)) {
           if (!sh.ozel.kod_id && !sh.ozel.kod) sh.ozel.kod_id = 'p' + z.sahne_i;

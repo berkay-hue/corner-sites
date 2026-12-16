@@ -392,7 +392,7 @@
 .av-py-yollar .btn.av-py-yol,.av-paylas .btn.av-py-git{min-height:var(--dokunma)}
 /* F11 Yaratıcı mod: kip seçici + kredi; özel sahne rozeti/notu; smc-sahne kabuğu (görünmez, ekran dışı iframe) */
 .av-kip{display:grid;gap:var(--s2);min-width:0}
-.av-kip[hidden],.av-kip .av-ozel-sayi[hidden],.av-kip-not[hidden],.av-ozel-yedek[hidden]{display:none}
+.av-kip[hidden],.av-kip-not[hidden],.av-ozel-yedek[hidden]{display:none}
 .av-kredi,.av-kip-not{margin:0;color:var(--ink2);overflow-wrap:anywhere}
 .av-ozel{display:grid;justify-items:start;gap:var(--s2);min-width:0;margin-bottom:var(--s2)}
 .av-ozel-rozet{display:inline-block;padding:var(--s1) var(--s3);border:1px solid var(--accent-strong);border-radius:var(--ck-r-full);background:var(--av-zemin-soft);color:var(--ink);font:var(--t-12);font-weight:var(--w-600)}

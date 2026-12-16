@@ -115,20 +115,20 @@ test("istek: 200 ve 503+yedek çözülür; 402 kredi_yetersiz ve biçimsiz yanı
   }
 });
 
-test("isaretle: sunucu ozel[] sahne_i → tur ozel + yer tutucu; kapanış ve sınır dışı atlanır", () => {
+test("isaretle: sunucu ozel[] sahne_i → tur ozel + yer tutucu; sınır dışı ve sayı olmayan dizin atlanır", () => {
   const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
   const film = { sahneler: [{ tur: "kanca" }, { tur: "madde" }, { tur: "kapanis" }] };
-  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "cv" }, { sahne_i: 2, teknik: "cv" }, { sahne_i: 9, teknik: "cv" }, { sahne_i: "0" }] });
+  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "cv" }, { sahne_i: 9, teknik: "cv" }, { sahne_i: "0" }] });
   assert.equal(film.sahneler[0].tur, "kanca");
   assert.deepEqual(film.sahneler[1], { tur: "ozel", ozel: { teknik: "cv", yedek_tur: "madde", kod_id: "p1" } });
-  assert.equal(film.sahneler[2].tur, "kapanis");
+  assert.equal(film.sahneler[2].tur, "kapanis", "listede olmayan kapanış dokunulmaz");
 });
 
 test("isaretle: sunucu filmi sahneyi zaten özel işaretlemişse yalnız yer tutucu eklenir; kodlu sahneye dokunulmaz", () => {
   const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
   const film = { sahneler: [{ tur: "kanca" }, { tur: "ozel", ozel: { teknik: "par", yedek_tur: "data" } },
     { tur: "ozel", ozel: { teknik: "ty", yedek_tur: "kinetic", kod_id: 7, kod: "sahne(function(){})" } }, { tur: "kapanis" }] };
-  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "par" }, { sahne_i: 2, teknik: "ty" }, { sahne_i: 3, teknik: "ln" }] });
+  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "par" }, { sahne_i: 2, teknik: "ty" }] });
   assert.deepEqual(film.sahneler[1], { tur: "ozel", ozel: { teknik: "par", yedek_tur: "data", kod_id: "p1" } });
   assert.deepEqual(film.sahneler[2].ozel, { teknik: "ty", yedek_tur: "kinetic", kod_id: 7, kod: "sahne(function(){})" });
   assert.equal(film.sahneler[3].tur, "kapanis");
@@ -224,9 +224,73 @@ test("onizleme: sahne_sonuc kod_id başına bir kez; istemci kaynaklı hata yaz�
 
 test("kip: TR/EN eşliği — mod, kredi ve yetersiz kredi metinleri iki dilde; Yaratıcı yalnız yaratici_acik ile görünür", () => {
   for (const [tr, en] of [["'Video modu'", "'Video mode'"], ["'Standart · '", "'Standard · '"], ["'Yaratıcı · '", "'Creative · '"],
-    ["'Özel sahne sayısı'", "'Custom scenes'"], ["'Yaratıcı için '", "'Creative needs '"], ["'Kalan: '", "'Left: '"]]) {
+    ["'Yaratıcı için '", "'Creative needs '"], ["'Kalan: '", "'Left: '"]]) {
     assert.ok(KAYNAK.includes("T(" + tr) && KAYNAK.includes(en), tr + " / " + en);
   }
   assert.match(KAYNAK, /if \(!K\.acik \|\| !sayi\(K\.yaratici\)\) \{[^}]*kap\.hidden = true; return; \}/, "bayrak kapalıysa seçici gizli");
   assert.match(KAYNAK, /if \(K\.kalan < yr\) \{[^}]*r1\.disabled = true;/, "kredi yetmezse Yaratıcı pasif");
+});
+
+/* ---------- F11c (§3.1): seçici kalkar, metin değişir, kapanış da özel ---------- */
+const AV_JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
+const AV_CSS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.css", import.meta.url), "utf8");
+
+/* kip() için en küçük sahte DOM: el(etiket, sınıf, metin) + AR.segment (radyolu seçim) */
+function kipKurulum(EN = false, K = { birim: 5, standart: 5, yaratici: 15, kalan: 40, yaratici_acik: true }) {
+  const a = kurulum({ EN, kota: { aivideo_kredi: K }, cevap: () => yanitYap(200, {}) });
+  const segmentler = [];
+  function dugum(etiket, sinif, metin) {
+    const n = { etiket, sinif, textContent: metin || "", hidden: false, isConnected: true, childNodes: [], attr: {},
+      appendChild(x) { this.childNodes.push(x); return x; }, setAttribute(k, v) { this.attr[k] = String(v); }, addEventListener() {} };
+    Object.defineProperty(n, "textContent", { get() { return this._t; }, set(v) { this._t = v; if (v === "") this.childNodes = []; } });
+    n.textContent = metin || "";
+    return n;
+  }
+  a.c.el = dugum;
+  a.c.AR = { segment(o) { segmentler.push(o); const s = dugum("div", o.sinif); s.value = o.deger; s.radyolar = o.liste.map(() => ({ disabled: false, setAttribute() {} })); return s; } };
+  a.o = OZ.kur(a.c);
+  return { ...a, segmentler };
+}
+const bekle0 = () => new Promise((r) => setTimeout(r, 0));
+
+test("F11c seçici kalktı", async () => {
+  const { o, segmentler } = kipKurulum();
+  const k = o.kip();
+  await bekle0(); await bekle0();
+  assert.deepEqual(Object.keys(k).sort(), ["kok", "yaratici"], "kip() → { kok, yaratici() }; sayi() yok");
+  assert.ok(segmentler.length >= 1);
+  for (const sg of segmentler) assert.deepEqual(sg.liste.map((x) => x[0]), ["standart", "yaratici"], "her çizimde yalnız Standart / Yaratıcı segmenti");
+  assert.equal(k.kok.childNodes.length, 3, "kip kökünde segment + kredi notu + kalan; sayı seçicisi yok");
+  assert.equal(k.kok.hidden, false);
+  assert.doesNotMatch(KAYNAK, /av-ozel-sayi|ozS|sayi: function \(\)/, "1/2/3 seçicisi kaynakta yok");
+  assert.doesNotMatch(AV_JS, /ozel_sayi|kipU\.sayi/, "plan gövdesinde ozel_sayi yok");
+  assert.match(AV_JS, /if\(yar\)govde\.kip='yaratici'/, "yalnız kip=yaratici gider");
+  assert.doesNotMatch(AV_CSS, /av-ozel-sayi/, "ölü CSS seçici silindi");
+  k.kok.childNodes[0].value = "yaratici";
+  assert.equal(k.yaratici(), true);
+});
+
+test("F11c metin TR/EN", async () => {
+  for (const EN of [false, true]) {
+    const { o, segmentler } = kipKurulum(EN);
+    o.kip();
+    await bekle0(); await bekle0();
+    const y = segmentler[segmentler.length - 1].liste[1];
+    assert.equal(y[1], EN ? "Creative · 15 credits" : "Yaratıcı · 15 kredi", "fiyat satırı aivideo_kredi'den, değişmez");
+    assert.equal(y[2], EN ? "Every scene is drawn just for this video." : "Bütün sahneler bu video için özel çizilir.");
+  }
+  assert.ok(KAYNAK.includes("T('Bütün sahneler bu video için özel çizilir.', 'Every scene is drawn just for this video.')"), "TR/EN aynı T() çağrısında");
+  assert.doesNotMatch(KAYNAK, /1–3 sahne|1–3 scenes|Özel sahne sayısı|Custom scenes'/, "eski metinler kalktı");
+});
+
+test("F11c isaretle kapanis dahil", () => {
+  const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
+  const film = { sahneler: [{ tur: "kanca" }, { tur: "madde" }, { tur: "data" }, { tur: "kapanis", cta: "Dene" }] };
+  o.isaretle(film, { ozel: [0, 1, 2, 3].map((i) => ({ sahne_i: i, teknik: "cv" })) });
+  assert.deepEqual(film.sahneler.map((s) => s.tur), ["ozel", "ozel", "ozel", "ozel"], "her indeks özel, kapanış dahil");
+  assert.deepEqual(film.sahneler[3], { tur: "ozel", cta: "Dene", ozel: { teknik: "cv", yedek_tur: "kapanis", kod_id: "p3" } }, "kapanış yedek_tur kapanis");
+  /* sunucu kapanışı zaten özel işaretlediyse yalnız yer tutucu */
+  const f2 = { sahneler: [{ tur: "kanca" }, { tur: "ozel", ozel: { teknik: "ty", yedek_tur: "kapanis" } }] };
+  o.isaretle(f2, { ozel: [{ sahne_i: 1, teknik: "ty" }] });
+  assert.deepEqual(f2.sahneler[1].ozel, { teknik: "ty", yedek_tur: "kapanis", kod_id: "p1" });
 });
