@@ -156,6 +156,11 @@ ODEME_ENABLED = "1"
 # Dikkat: tek başına "1" herkes demektir; yalnız kullanıcı 1'i açmak için listeye ikinci bir id ekle (ör. "1,0").
 # F7 açılış (14.12): "1" = oturumlu herkes; demo 402 plan (paket yükselt), deneme bitmiş 403, oturumsuz giriş duvarı.
 AIVIDEO_ENABLED = "1"
+# F11 yaratıcı kip (migrations/0039_aivideo_sahne.sql; bayrak AIVIDEO_ENABLED biçimiyle aynı): "" yalnız yöneticiler, "6,12" bu
+# kullanıcılar + yöneticiler, "1" herkes; dışındakilere kip "yaratici" ve mod sahne/sahne_sonuc 404. Kredi = video_gorsel birimi ×
+# AV_KREDI_BIRIM: standart plan AV_KREDI_STANDART, yaratıcı AV_KREDI_YARATICI (aynı gün aynı proje standart ödendiyse yalnız fark).
+# AV_KREDI_* burada YOK: kod varsayılanı 5/5/15 (aivideo-sahne.js krediAyar); değiştirmek gerekirse buraya eklenir (secret+var ≤64).
+AIVIDEO_YARATICI = "6"
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

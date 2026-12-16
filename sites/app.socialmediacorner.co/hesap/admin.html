@@ -26,8 +26,9 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f21">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f15">
 <link rel="stylesheet" href="/assets/panel.css?v=f18">
-<link rel="stylesheet" href="/assets/smc-admin.css?v=f17">
-<script src="/assets/smc-admin.js?v=a36" defer></script>
+<link rel="stylesheet" href="/assets/smc-admin.css?v=f18">
+<script src="/assets/aivideo-sahne-host.js?v=f1" defer></script>
+<script src="/assets/smc-admin.js?v=a37" defer></script>
 <script src="/assets/smc-hesap.js?v=f25" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f13" defer></script>
@@ -77,6 +78,7 @@
           <span class="secim"><input type="radio" id="s-kuyruk" name="sekme" value="kuyruk"><label for="s-kuyruk">Yayın kuyruğu</label></span>
           <span class="secim"><input type="radio" id="s-sohbet" name="sekme" value="sohbet"><label for="s-sohbet">Site sohbetleri <span class="rozet rozet-uyari ad-sohbet-rozet" id="ad-sohbet-rozet" hidden></span></label></span>
           <span class="secim"><input type="radio" id="s-maliyet" name="sekme" value="maliyet"><label for="s-maliyet">Maliyet</label></span>
+          <span class="secim"><input type="radio" id="s-sahne" name="sekme" value="sahne"><label for="s-sahne">Sahne kütüphanesi</label></span>
         </div>
       </fieldset>
 
@@ -235,6 +237,28 @@
         </div>
       </div>
 
+      <div data-sekme="sahne" hidden>
+        <p class="ince ad-sahne-not">AI Video Yaratıcı modunda üretilen özel sahne kodları. Onaylanan kod başka kullanıcıların videolarında da sunulur; gizlenen kod kullanılmaz. Önizleme kodu ayrı kökenli kum havuzu kabuğunda çalıştırır, bu sayfada değil.</p>
+        <form class="ad-sohbet-filtre" id="ad-sahne-filtre" novalidate>
+          <div class="alan-k">
+            <label class="etiket" for="ad-sahne-durum">Durum</label>
+            <select class="kutu" id="ad-sahne-durum">
+              <option value="aday">Aday</option>
+              <option value="onayli">Onaylı</option>
+              <option value="gizli">Gizli</option>
+            </select>
+          </div>
+          <div class="alan-k">
+            <label class="etiket" for="ad-sahne-teknik">Teknik (2–3 harf)</label>
+            <input class="kutu" type="text" id="ad-sahne-teknik" maxlength="3" autocomplete="off" spellcheck="false" aria-describedby="ad-sahne-hata">
+          </div>
+          <button type="submit" class="btn btn-cizgi" id="ad-sahne-uygula">Uygula</button>
+        </form>
+        <p class="ad-hata" id="ad-sahne-hata" role="alert"></p>
+        <p class="ince ad-sahne-sayac" id="ad-sahne-sayac" aria-live="polite"></p>
+        <ul class="ad-sahne-izgara" id="ad-sahne-liste" aria-label="Sahne kodları"></ul>
+        <div class="ad-daha"><button type="button" class="btn btn-cizgi" id="ad-sahne-daha" hidden>Daha eski kodlar</button></div>
+      </div>
       <div data-sekme="maliyet" hidden>
         <p class="bildirim bildirim-uyari ad-m-not">Tahmini maliyettir; resmi fatura Anthropic Console’dadır.</p>
         <form class="ad-sohbet-filtre ad-m-filtre" id="ad-m-filtre" novalidate>

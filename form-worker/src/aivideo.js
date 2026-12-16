@@ -12,6 +12,9 @@
 // ('avsip', plan/revize'nin 'avip'inden ayrı). Ölçüm aivideo_istem; USD tavanının en çok %20'si (alt tavan; dolunca yalnız istem
 // 503). Önbellek proje_id "~istem" (aivideo_sonuc mod CHECK plan|revize olduğundan mod='plan' yazılır: istatistikte
 // proje_id != '~istem' süz; sıradaki göçte CHECK'e 'istem' eklenip yazım mod='istem' yapılacak). Turnstile yok.
+// F11 yaratıcı kip (bayrak AIVIDEO_YARATICI, göç 0039): plan kip "yaratici" vg_yar düşer (standart vg_std; AV_KREDI_* ile kredi
+// gösterimi), 1–3 sahne "ozel" olur. mod "sahne" o sahnenin çizim kodunu üretir (günlük 'avs2', plan başına ozel_plan+2 deneme,
+// USD tavanının %50 alt tavanı), mod "sahne_sonuc" istemcinin çizim sonucunu alır (hiç çizilemezse fark bir kez iade). Ayrıntı aivideo-sahne.js.
 
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
@@ -22,6 +25,8 @@ import {
   json, fail, int, sha, counts, decr, noTable, trialOut, batchLater, turnstile, account, olcum,
   keyOf, genDay, ipPrefix, reserve, planCounts,
 } from "./generate.js";
+import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
+import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiKaydet, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -42,6 +47,8 @@ export const TON = ["samimi", "kurumsal", "enerjik", "sakin", "esprili"];
 export const SURE = [15, 30, 45, 60];
 export const ORAN = ["9:16", "1:1", "16:9"];
 export const DIL = ["tr", "en"];
+// F11 plan kipi: standart (hazır türler) | yaratici (seçilen sahneler özel kodla çizilir; kredi farkı)
+export const KIP = ["standart", "yaratici"];
 
 export const AV = Object.freeze({
   PLAN_GUN: 6, PLAN_GUN_ENT: 20, REVIZE_GUN: 30, REVIZE_PROJE: 12, IP_GUN: 40,
@@ -49,9 +56,12 @@ export const AV = Object.freeze({
   ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
+  // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde 30 sahne kodu ('avs2')
+  SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 30, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
 });
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
-const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/, SABLON_RE = /^[a-z0-9-]{1,32}$/, HEX_RE = /^#[0-9a-f]{6}$/;
+export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const SABLON_RE = /^[a-z0-9-]{1,32}$/, HEX_RE = /^#[0-9a-f]{6}$/;
 // F10 U3: kompozitör alanları (isteğe bağlı; istemci aivideo-sema.js ile birebir). FILM_SEMA'ya girmez (model üretmez).
 export const H_GIRIS = ["solma", "yukselme", "dusme", "soldan", "sagdan", "buyume", "kuculme", "maske_silme", "harf_harf", "donme", "bulanik_netles"];
 export const H_CIKIS = ["solma", "yukari_cik", "asagi_cik", "sola_kay", "saga_kay", "buyuyerek", "kuculerek", "maske_kapan", "dagilma", "bulaniklas"];
@@ -63,7 +73,11 @@ export const YONETIM = Object.freeze({ tempo: ["sakin", "orta", "hizli"], ton: [
 export const TARZ_BPM = Object.freeze({ kinetik: [116, 140], veri: [96, 120], kurumsal: [86, 108], neon: [124, 148], editoryal: [84, 104], brutal: [120, 150],
   minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
 export const BPM_SINIR = Object.freeze([80, 150]);
-export const IMZA_RE = /^[kdrgc]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)$/;
+// F11: tür harfi 'o' (özel sahne) + isteğe bağlı 7. alan: özel teknik kodları ("-" ya da en çok 3, virgüllü)
+export const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2}))?$/;
+// F11 özel sahne: teknik kodu (aivideo-sahne-istem.js TEKNIK) ve sunucunun verdiği kod_id
+const TEKNIK_RE = /^[a-z]{2,3}$/, KOD_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+const kodIdGecerli = v => (Number.isSafeInteger(v) && v > 0) || (typeof v === "string" && KOD_ID_RE.test(v));
 
 // ---- çıktı şeması (claude-api tool-use-concepts.md Structured Outputs: her nesnede additionalProperties:false; min/max/uzunluk
 // kısıtları desteklenmez → sınırlar temizleyicide; oneOf/anyOf kullanılmaz) ----
@@ -80,6 +94,8 @@ export const FILM_SEMA = O({
   v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), tarz: E(TARZ), muzik: O({ ruh: E(RUH) }), renkler: A(S),
   sahneler: A(SAHNE_SEMA), aciklama: S, etiketler: A(S),
 }, ["v", "baslik", "dil", "bpm", "palet", "tarz", "muzik", "sahneler", "aciklama", "etiketler"]);
+// F11 yaratıcı kip: model ayrıca özel kodla çizilecek sahne indekslerini önerir (sunucu doğrular, eksikse tohumla doldurur)
+export const FILM_SEMA_YAR = O({ ...FILM_SEMA.properties, ozel_aday: A(I) }, [...FILM_SEMA.required, "ozel_aday"]);
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
 export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
@@ -161,7 +177,7 @@ export const TARZ_YAPI = Object.freeze({
 });
 const SURE_SAHNE = { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] };
 // mulberry32: tohumdan deterministik dizi (Math.random/Date.now yok)
-const mulberry = t => () => {
+export const mulberry = t => () => {
   t = (t + 0x6d2b79f5) >>> 0;
   let x = Math.imul(t ^ (t >>> 15), 1 | t);
   x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
@@ -260,6 +276,20 @@ const tm = (v, max, tr) => { const s = metin(v, max); return tr && s ? metin(say
 // x: modelin ham sahnesi. opt: { tr, kaynakli (brifte kaynaklı rakam var mı) }. Geçersizse null.
 export function sahneTemizle(x, opt = {}) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  // F11 özel sahne (istemciden gelir; model üretmez): yedek türle temizlenir, ozel { teknik, yedek_tur, kod_id?, kod? } korunur.
+  // Teknik geçersizse ya da yedek kapanışsa düz yedek sahne döner. kod yalnız istemci yuvarlaması için; sunucu modele/çıktıya koymaz.
+  if (sec(x.tur, ["ozel"])) {
+    const o = x.ozel && typeof x.ozel === "object" && !Array.isArray(x.ozel) ? x.ozel : {};
+    const s = sahneTemizle(Object.assign({}, x, { tur: sec(o.yedek_tur, TUR, "kinetic"), ozel: undefined }), opt);
+    if (!s) return null;
+    const teknik = typeof o.teknik === "string" ? o.teknik.trim().toLocaleLowerCase("en-US") : "";
+    if (!TEKNIK_RE.test(teknik) || s.tur === "kapanis") return s;
+    const oz = { teknik, yedek_tur: s.tur };
+    if (kodIdGecerli(o.kod_id)) oz.kod_id = o.kod_id;
+    if (typeof o.kod === "string" && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) oz.kod = o.kod;
+    s.tur = "ozel"; s.ozel = oz; delete s.hareket;
+    return s;
+  }
   const tur0 = sec(x.tur, TUR);
   if (!tur0) return null;
   const v = Number(x.vurus);
@@ -510,9 +540,24 @@ function planGirdi(b) {
     // F10 U4: isteğe bağlı; geçersiz enum/sayı sessizce düşer (400 yok, eski istemci etkilenmez)
     // Konuya yazılan kurgu isteği ("hızlı, 5 sahne") de yonetim olur; formdaki açık seçim üstündür.
     yonetim: yonetimTemizle({ ...yonetimMetinden(konu), ...yonetimTemizle(b.yonetim) }), tohum: tohumAl(b.tohum),
+    // F11: kip standart|yaratici (yok = standart), ozel_sayi 1..OZEL_SAYI (yalnız yaratıcıda anlamlı)
+    kip: b.kip === undefined || b.kip === null || b.kip === "" ? "standart" : KIP.includes(b.kip) ? b.kip : undefined,
+    ozel_sayi: b.ozel_sayi === undefined || b.ozel_sayi === null ? AV.OZEL_SAYI : Number.isInteger(b.ozel_sayi) && b.ozel_sayi >= 1 && b.ozel_sayi <= AV.OZEL_SAYI ? b.ozel_sayi : undefined,
   };
-  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler"]) if (v[k] === undefined) return { field: k };
+  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip", "ozel_sayi"]) if (v[k] === undefined) return { field: k };
   return { v };
+}
+
+// F11: revize yanıtında özel sahneyi geri sar (yeni tür yedek olur; kapanışa dönen sahne düz kalır). ozel: Map(i → { teknik, kod_id? })
+export function ozelGeri(sahneler, ozel) {
+  if (!ozel?.size) return sahneler;
+  return sahneler.map(({ i, sahne: s }) => {
+    const o = ozel.get(i);
+    if (!o || s.tur === "kapanis") return { i, sahne: s };
+    const y = { ...s, tur: "ozel", ozel: { teknik: o.teknik, yedek_tur: s.tur, ...(o.kod_id ? { kod_id: o.kod_id } : {}) } };
+    delete y.hareket;
+    return { i, sahne: y };
+  });
 }
 
 function revizeGirdi(b) {
@@ -528,20 +573,26 @@ function revizeGirdi(b) {
   };
   if (Object.values(oz).some(x => x === null)) return { field: "film_ozet" };
   if (!Array.isArray(b.sahneler) || !b.sahneler.length || b.sahneler.length > AV.SAHNE) return { field: "sahneler" };
-  const gonderilen = new Map(), sahneler = [];
+  const gonderilen = new Map(), sahneler = [], ozel = new Map();
   for (const x of b.sahneler) {
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || x.i < 0 || x.i >= oz.sahne_sayisi || gonderilen.has(x.i)) return { field: "sahneler" };
     const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
     if (!s) return { field: "sahneler" };
     delete s.hareket; // kompozitör alanı modele gitmez (istemci düzeltilen sahnede eski hareketi korur)
+    // F11: özel sahne modele yedek türüyle gider (kod ne modele ne önbellek anahtarına girer); yanıtta ozelGeri ile geri sarılır
+    if (s.tur === "ozel") {
+      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}) });
+      s.tur = s.ozel.yedek_tur; delete s.ozel;
+    }
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
   }
-  return { v: { talimat, film_ozet: oz, sahneler }, gonderilen };
+  return { v: { talimat, film_ozet: oz, sahneler }, gonderilen, ozel };
 }
 
 // ---- bayrak, tavan, önbellek ----
-async function bayrakAcik(c, uid) {
-  const f = String(c.env.AIVIDEO_ENABLED ?? "").trim();
+// ad: AIVIDEO_ENABLED (özellik) ya da AIVIDEO_YARATICI (F11 yaratıcı kip); ""=yalnız yönetim, "1"=herkes, "3,7"=bu kullanıcılar + yönetim
+export async function bayrakAcik(c, uid, ad = "AIVIDEO_ENABLED") {
+  const f = String(c.env[ad] ?? "").trim();
   if (f === "1") return true;
   if (f.split(",").map(x => x.trim()).filter(Boolean).includes(String(uid))) return true;
   try {
@@ -558,12 +609,14 @@ const TAVAN_SQL = `SELECT
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan') AS tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_cikis_token_tavani') AS tok_tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_model') AS model,
-  m.musd, m.musd_istem, f.tok_fiyatsiz, f.tok_istem
+  m.musd, m.musd_istem, m.musd_sahne, f.tok_fiyatsiz, f.tok_istem, f.tok_sahne
   FROM (SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m) AS musd,
-          SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem
+          SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem,
+          SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_sahne
      FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
      WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\') m,
-  (SELECT SUM(l.tok_out) AS tok_fiyatsiz, SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_out END) AS tok_istem FROM llm_usage l
+  (SELECT SUM(l.tok_out) AS tok_fiyatsiz, SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_out END) AS tok_istem,
+          SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_out END) AS tok_sahne FROM llm_usage l
      WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
 const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
@@ -575,7 +628,9 @@ export async function tavanDurum(c, day) {
   const dolu = tavan <= 0 || musd >= AV.TAVAN_ORAN * tavan * 1e6 || fiyatsiz >= AV.TAVAN_ORAN * tok;
   // İstem alt tavanı: aivideo_istem tavanın en çok ISTEM_TAVAN_ORAN'ını yer (istem çağrıları plan/revize bütçesini bitiremez)
   const istemDolu = dolu || (Number(r.musd_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tok;
-  return { model, dolu, istemDolu, musd, fiyatsiz, tavan, tok };
+  // F11 sahne kodu alt tavanı: aivideo_sahne en çok SAHNE_TAVAN_ORAN (dolunca istemci hazır türe düşer)
+  const sahneDolu = dolu || (Number(r.musd_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tok;
+  return { model, dolu, istemDolu, sahneDolu, musd, fiyatsiz, tavan, tok };
 }
 
 async function onbellekOku(c, uid, proje, hash) {
@@ -597,7 +652,7 @@ async function onbellekYaz(c, uid, proje, hash, mod, sonuc) {
   }
 }
 
-const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORIGINS);
+export const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORIGINS);
 // Yalnız yerel geliştirme (canlıda DEV_ORIGINS yok): model çağrılmaz, örnek film/gönderilen sahneler döner; kaydet "fake"i yazmaz.
 function sahte(mod, v) {
   const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : mod === "istem"
@@ -619,7 +674,7 @@ async function modelCagir(c, mod, v, model) {
   }
   const plan = mod === "plan";
   return llmJson(c.env, c.io.fetch, {
-    system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? FILM_SEMA : REVIZE_SEMA,
+    system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? (v.kip === "yaratici" ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
     maxTokens: plan ? AV.MAX_TOK_PLAN : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
   });
 }
@@ -656,6 +711,12 @@ export async function aivideoRoute(c) {
     if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
     return istem(c, a);
   }
+  if (body.mod === "sahne" || body.mod === "sahne_sonuc") {  // F11 yaratıcı kip (Turnstile yok; günlük 'avs2' + plan başına sınır)
+    if (c.size > (body.mod === "sahne" ? AV.SAHNE_BODY : AV.SONUC_BODY)) return fail("too_large", 413, origin);
+    if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
+    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    return body.mod === "sahne" ? sahne(c, a) : sahneSonuc(c, a);
+  }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (body.mod === "plan" && c.size > AV.PLAN_BODY) return fail("too_large", 413, origin);
@@ -681,50 +742,82 @@ async function plan(c, a) {
   const g = planGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
   const v = g.v, uid = a.user.id, proje = body.proje_id, P = a.P;
+  const yar = v.kip === "yaratici";
+  if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim]);
+    v.tohum, v.yonetim, ...(yar ? [v.kip, v.ozel_sayi] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
   const U = int(env.GEN_USER_PER_DAY, 40), PG = P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, mmax = P.video_gorsel;
-  const [uK, avpK, idK, ipK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
-    keyOf(env, day, "avip", ipPrefix(ip))]);
+  const [uK, avpK, idK, ipK, yK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
+    keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`)]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
   const { m, off } = pc;
-  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK });
+  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}) });
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
+  const K = krediAyar(env);
+  const kredi = (harcanan, vg) => ({ kredi: { harcanan: harcanan * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
+  // F11 yaratıcı: 0039 yoksa LLM'den önce 503 (hak düşmez)
+  if (yar) {
+    try { await db.prepare("SELECT 1 FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, day).first(); }
+    catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  }
 
-  if (o0.hit?.film) return json({ ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true }, 200, origin);
+  // F11 D: yaratıcı isabet yalnız bu proje için BUGÜN yaratıcı ödendiyse ('avy') ücretsizdir. Önbellek 24 saat, atama satırı güne bağlı:
+  // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
+  if (o0.hit?.film && (!yar || n.avy >= 1)) {
+    const yanit = { ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true };
+    if (!yar) return json(yanit, 200, origin);
+    // isabet: bugünkü atama bu filme uyuyorsa aynısı, yoksa yeni atama ücretsiz kaydedilir (vg 0, iade hakkı doğmaz)
+    const bugun = await yaraticiBugun(db, uid, proje, day);
+    let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
+    if (!ozel) {
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ozelAday: o0.hit.ozel_aday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam] });
+      await yaraticiKaydet(db, { uid, proje, day, vg: 0, atama: y.atama });
+      ozel = y.ozel;
+    }
+    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg) }, 200, origin);
+  }
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
 
   // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
   // ücretsizdir. Uçuşta olan bir isteğin işaretine binilmez (o istek reddedilip iade alırsa bu istek bedava kalırdı). İşaretsiz eşzamanlı
   // istekler ayrı ayrı hak ayırır (her biri boş yer ister); işareti ikinci koyan kendi hakkını iade eder → proje başına günde tek düşüm.
+  // F11: standart vg_std (bugün bu proje düştüyse 0); yaratıcı vg_yar, bugün standart ödendiyse yalnız fark, yaratıcı ödendiyse 0 ('avy').
   const ayrildi = n.idem >= 1;
-  if (!ayrildi && m.vg + 1 > mmax) return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
+  const inc = !yar ? (ayrildi ? 0 : K.vg_std) : n.avy >= 1 ? 0 : ayrildi ? K.vg_yar - K.vg_std : K.vg_yar;
+  if (inc > 0 && m.vg + inc > mmax) {
+    if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim, kalan: kalan(m.vg, n) });
+    return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
+  }
   const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) });
 
   if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return fail("bot", 403, origin);
 
   const it = {
-    mo: { name: "mo", month, user: uid, kind: "vg", inc: 1, max: mmax - off.vg },
+    mo: { name: "mo", month, user: uid, kind: "vg", inc, max: mmax - off.vg },
+    avy: { name: "avy", kind: "avy", key: yK, inc: 1, max: 1 },
     idem: { name: "idem", kind: "avi", key: idK, inc: 1, max: 1 },
     avp: { name: "avp", kind: "avp", key: avpK, inc: 1, max: PG },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
     avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN },
   };
-  const hak = ayrildi ? [] : [it.mo], gunluk = [it.avp, it.u, it.avip];
+  const hak = inc > 0 ? [it.mo] : [], gunluk = [it.avp, it.u, it.avip];
   const r = await reserve(db, day, [...hak, ...gunluk]);
   if (!r.ok) {
-    if (r.failed.includes("mo")) return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
+    if (r.failed.includes("mo")) {
+      if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: 0, kalan: kalan(mmax, n) });
+      return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
+    }
     const scope = r.failed.includes("avp") ? "plan" : r.failed.includes("u") ? "user" : "ip";
     return fail("daily_limit", 429, origin, { scope, kalan: kalan(m.vg, n) });
   }
-  let charged = !ayrildi;
+  let charged = inc > 0, odenen = inc;
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
@@ -746,21 +839,45 @@ async function plan(c, a) {
   }
   await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
-    if (charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
+    if (!yar && charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
       await batchLater(c.ctx, db, decr(db, day, [it.mo]));
       charged = false;  // vg aynı kalır: kendi hakkı iade (−1), işareti koyan istek bu proje için zaten düştü (+1)
     }
+    if (yar && charged) {  // yaratıcı işareti (avy) ikinci koyan kendi kredisini iade eder; standart işareti (avi) de konur (sonra standart bedava)
+      if (!(await reserve(db, day, [it.avy])).ok) {
+        await batchLater(c.ctx, db, decr(db, day, [it.mo]));
+        charged = false;
+      } else if (!ayrildi && !(await reserve(db, day, [it.idem])).ok) {
+        // F11 D: eşzamanlı standart plan bu proje için vg_std'yi bu arada ödedi ve işareti koydu: bu istek yalnız farkı öder
+        // (toplam vg_yar). Fazla vg_std iade edilir; satırdaki vg yine vg_yar (proje için bugün ödenen toplam).
+        await batchLater(c.ctx, db, decr(db, day, [{ ...it.mo, inc: K.vg_std }]));
+        odenen -= K.vg_std;  // vg aynı kalır: kendi fazlası iade (−vg_std), standart istek bu arada vg_std düştü (+vg_std)
+      }
+    }
     // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
     const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
-    await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
-    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
+    if (!yar) {
+      await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
+      return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
+    }
+    // önbelleğe atamasız film + modelin adayları yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
+    const ozelAday = Array.isArray(o.obj?.ozel_aday) ? o.obj.ozel_aday.filter(Number.isInteger).slice(0, 8) : [];
+    await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film), ozel_aday: ozelAday });
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ozelAday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam] });
+    // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar): iade en çok vg_yar − vg_std
+    await yaraticiKaydet(db, { uid, proje, day, vg: charged ? K.vg_yar : 0, atama: y.atama });
+    // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir
+    const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje);
+    if (iade) vg = Math.max(0, vg - iade / K.birim);
+    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
+      ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   const iade = sinif === "hepsi" ? [...hak, ...gunluk] : hak;
   await batchLater(c.ctx, db, decr(db, day, iade));
-  if (iade.includes(it.mo)) vg = Math.max(0, vg - 1);
+  if (iade.includes(it.mo)) vg = Math.max(0, vg - inc);
   if (sinif === "hepsi") { nn.avp--; nn.u--; }
-  return json({ ok: false, error: kod, charged: charged && !iade.includes(it.mo), kalan: kalan(vg, nn) }, durum, origin);
+  return json({ ok: false, error: kod, charged: charged && !iade.includes(it.mo), kalan: kalan(vg, nn), ...(yar ? kredi(0, vg) : {}) }, durum, origin);
 }
 
 const PROJE_ART = "INSERT INTO aivideo_proje (user_id, proje_id, revize, created_at, updated_at) VALUES (?, ?, 1, ?, ?)"
@@ -785,7 +902,7 @@ async function revize(c, a) {
   catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   const kalan = (avr, pn) => ({ ay, gun: Math.max(0, AV.REVIZE_GUN - avr), proje: Math.max(0, AV.REVIZE_PROJE - pn) });
 
-  if (o0.hit?.sahneler) return json({ ok: true, sahneler: o0.hit.sahneler, uyarilar: o0.hit.uyarilar || [], kalan: kalan(n.avr, projeN), charged: false, onbellek: true }, 200, origin);
+  if (o0.hit?.sahneler) return json({ ok: true, sahneler: ozelGeri(o0.hit.sahneler, g.ozel), uyarilar: o0.hit.uyarilar || [], kalan: kalan(n.avr, projeN), charged: false, onbellek: true }, 200, origin);
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
   const full = n.avr + 1 > AV.REVIZE_GUN ? "revize" : projeN + 1 > AV.REVIZE_PROJE ? "proje" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(n.avr, projeN) });
@@ -816,7 +933,7 @@ async function revize(c, a) {
   if (!err) {
     const sonuc = { sahneler: temiz.sahneler, uyarilar: temiz.uyarilar };
     await onbellekYaz(c, uid, proje, hash, "revize", sonuc);
-    return json({ ok: true, ...sonuc, kalan: kalan(avr, pn), charged: false }, 200, origin);
+    return json({ ok: true, ...sonuc, sahneler: ozelGeri(sonuc.sahneler, g.ozel), kalan: kalan(avr, pn), charged: false }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   if (sinif === "hepsi") {
@@ -902,6 +1019,11 @@ export async function aivideoDurum(c, a, m, U) {
   const [avpK, uK] = await Promise.all([keyOf(c.env, day, "avp", uid), keyOf(c.env, day, "u", uid)]);
   const n = await counts(c.db, day, { avp: avpK, u: uK });
   const demo = a.P.plan === "demo" || a.P.trial_ended;
-  return { aivideo: true, aivideo_kalan: { ay: demo ? 0 : Math.max(0, a.P.video_gorsel - (m?.vg || 0)), gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) } };
+  const ay = demo ? 0 : Math.max(0, a.P.video_gorsel - (m?.vg || 0)), K = krediAyar(c.env);
+  return {
+    aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) },
+    // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
+    aivideo_kredi: { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: await yaraticiAcik(c, uid) },
+  };
 }
 

@@ -29,6 +29,7 @@ const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
 const M0036 = read("../migrations/0036_llm_usage.sql");
 const M0037 = read("../migrations/0037_aivideo_sonuc.sql");
+const M0039 = read("../migrations/0039_aivideo_sahne.sql");
 const VEKTOR = JSON.parse(read("./aivideo-vektor.json"));
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 
@@ -65,7 +66,7 @@ const b64u = b => Buffer.from(b).toString("base64url");
 const ANON = "11111111-2222-4333-8444-555555555555";
 
 // Kullanıcılar: A=1 basic, B=2 basic + admin, E=3 enterprise (vg 30), D=4 demo (deneme sürüyor), T=5 demo (deneme bitti), P=6 pro
-function freshDb({ llm = true, av = true } = {}) {
+function freshDb({ llm = true, av = true, yar = true } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
@@ -73,6 +74,7 @@ function freshDb({ llm = true, av = true } = {}) {
   else for (const t of ["llm_usage", "llm_price", "llm_ayar", "llm_ayar_log"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
   if (av) db.exec(M0037);
   else for (const t of ["aivideo_sonuc", "aivideo_proje"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
+  if (yar) db.exec(M0039);  // F11 yaratıcı kip tabloları (0039); yar:false = göç öncesi
   const u = (ch, plan, lim = null, created = "datetime('now')") => {
     const id = Number(db.prepare(`INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, ?, ${created})`)
       .run(SMC, `${ch.toLowerCase()}@ornek.test`, plan, lim).lastInsertRowid);

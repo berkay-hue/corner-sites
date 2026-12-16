@@ -285,11 +285,11 @@ test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal/bo
 
 test("çağrı noktaları: her makeLlm/llmJson kullanan modül kaydet'i doğru özellik anahtarıyla çağırır", () => {
   const src = f => read(`./${f}`);
-  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'], "aivideo.js": ['"aivideo_plan"', '"aivideo_revize"'] };
+  const bekle = { "generate.js": ['"gen_" + (save?.platform || "produce")', '"gen_" + (save?.platform || "produce_plan")', '"gen_refine"', '"gen_refine_plan"'], "seo.js": ['ozellik: "seo"'], "chatbot.js": ['ozellik: "chatbot"'], "cms.js": ['ozellik: "cms_blog"'], "aivideo.js": ['"aivideo_plan"', '"aivideo_revize"'], "aivideo-sahne.js": ['"aivideo_sahne"'] };
   for (const [f, keys] of Object.entries(bekle)) {
     const s = src(f);
-    // aivideo.js ölçümü generate.js olcum() üzerinden yazar (aynı kaydet çağrısı)
-    assert.match(s, f === "aivideo.js" ? /\bolcum\b[^;]*from "\.\/generate\.js"/s : /from "\.\/llm-usage\.js"/, f);
+    // aivideo.js ve aivideo-sahne.js ölçümü generate.js olcum() üzerinden yazar (aynı kaydet çağrısı)
+    assert.match(s, f.startsWith("aivideo") ? /\bolcum\b[^;]*from "\.\/generate\.js"/s : /from "\.\/llm-usage\.js"/, f);
     for (const k of keys) assert.ok(s.includes(k), `${f}: ${k}`);
   }
   // başka modül LLM çağırmaz (yeni çağrı noktası eklenirse bu listeye ve ölçüme girmeli)

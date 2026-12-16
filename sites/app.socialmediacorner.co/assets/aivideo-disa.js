@@ -10,7 +10,8 @@
    - AbortController ile iptal, ilerleme(oran, asama) geri çağrısı. AudioContext yalnız tıklamada (SmcAvSes.baglam()).
    - Altyazı: sahne sınırlarıyla SRT/VTT; metin SmcAvSema.metin ile temizlenir ('-->', satır sonu, bidi, sıfır genişlik).
    Klasik <script defer> ile yüklenir (palet, sema, motor, mux, ses SONRA bu dosya); tek genel ad window.SmcAvDisa.
-   Node testinde module.exports (yalnız saf fonksiyonlar). */
+   Node testinde module.exports (yalnız saf fonksiyonlar).
+   F11: özel sahne (tur 'ozel') kareleri her kareden önce SmcAvSahne.kare ile beklenir (ozelAl); gelmeyen kare şablonla çizilir. */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
@@ -345,10 +346,30 @@
     return k;
   }
 
-  /* kareCiz(ctx, film, t, {w, h, logo, logoAyar, cueler, yak}) — önizlemeyle aynı: motor + logo (logoCiz) + altyazı. */
+  /* F11 — ozelAl(film, t, w, h) → Promise<{ [ozelId]: ImageBitmap } | null>: bu karede çizilecek özel sahne karelerini kabuktan
+     (SmcAvSahne.kare) bekler. Özel sahne yoksa null. Gelmeyen kare haritada olmaz → motor o sahneyi şablonla çizer (hata → şablon).
+     Bitmap'lerin sahibi host'tur (önbellek/LRU): burada kapatılmaz. */
+  async function ozelAl(film, t, w, h) {
+    const M = kok.SmcAvMotor, H = kok.SmcAvSahne;
+    if (!M || typeof M.ozelKareler !== 'function') return null;
+    const L = M.ozelKareler(film, t, FPS);
+    if (!L.length) return null;
+    const harita = {};
+    for (const x of L) {
+      let b = null;
+      if (H && typeof H.kare === 'function') { try { b = await H.kare(x.id, x.t, w, h); } catch (_) { b = null; } }
+      if (b) harita[x.id] = b;
+    }
+    return harita;
+  }
+
+  /* kareCiz(ctx, film, t, {w, h, logo, logoAyar, cueler, yak, ozel}) — önizlemeyle aynı: motor + logo (logoCiz) + altyazı.
+     ozel: ozelAl çıktısı (dışa aktarma); yoksa motor önizleme kaynağını (ozelKaynak) kullanır. */
   function kareCiz(ctx, film, t, o) {
     const M = kok.SmcAvMotor, w = o.w, h = o.h;
-    M.ciz(ctx, film, t, { w, h, fps: FPS });
+    const mo = { w, h, fps: FPS };
+    if (o.ozel && typeof o.ozel === 'object') mo.ozel = o.ozel;
+    M.ciz(ctx, film, t, mo);
     const k = logoCiz(ctx, o.logo, w, h, film, o.logoAyar);
     if (o.yak) {
       /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla) */
@@ -367,7 +388,8 @@
     await M.fontlarHazir();
     const K = Sema.sahneKareleri(film, FPS), i = Math.max(0, Math.min(K.length - 1, Math.floor(Number(o.sahne) || 0)));
     const t = i === 0 ? 0 : (K[i].bas + Math.floor(K[i].kare / 2)) / FPS;
-    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) });
+    const oz = await ozelAl(film, t, ol.w, ol.h);
+    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film), ozel: oz });
     return blobAl(cv, 'image/jpeg', 0.9);
   }
 
@@ -491,6 +513,7 @@
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
         if (gizli) await gorunurBekle();
         if (hata) throw hataYap('kodlama', hata);
+        cizO.ozel = await ozelAl(film, k / FPS, w, h);
         kareCiz(ctx, film, k / FPS, cizO);
         const vf = new kok.VideoFrame(cv, { timestamp: Math.round(k * kareUs), duration: Math.round(kareUs) });
         try { ve.encode(vf, { keyFrame: k % anahtar === 0 }); } finally { vf.close(); }
@@ -537,6 +560,7 @@
     const cv = tuval(w, h);
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
     const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
+    cizO.ozel = await ozelAl(film, 0, w, h);
     kareCiz(ctx, film, 0, cizO);
     const vs = cv.captureStream(0), vt = vs.getVideoTracks()[0], akis = new kok.MediaStream([vt]);
     const ac = o.ses ? o.baglam : null;
@@ -592,6 +616,9 @@
         const k = Math.max(0, Math.floor(t * FPS));
         if (k !== son) {
           son = k;
+          /* gerçek zamanlı kayıtta kabuk beklenmez (bekleme kaydı dondurur, ses akar): motor senkron ozelKaynak'ı kullanır
+             (önbellek ya da son kare; arka planda tek istek). Kare kesinliği WebCodecs yolunda (await ozelAl). */
+          cizO.ozel = null;
           kareCiz(ctx, film, k / FPS, cizO);
           if (vt.requestFrame) vt.requestFrame();
           if (o.ilerleme && k % 6 === 0) o.ilerleme(t / sure, 'kayit');
@@ -633,7 +660,7 @@
     FPS, SINIR, AZAMI_BIT, SES_BIT, AVC, AAC, MR_MP4, MR_WEBM, YOLLAR,
     olcu, bitHizi, yenidenKodla, yolSec, matris, temizle, cueler, zamanKod, srt, vtt, dosyaAdi, boyutYaz, wavYap, ios,
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
-    kareCiz, kapak, aktar,
+    kareCiz, kapak, aktar, ozelAl,
     LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
   };
 });

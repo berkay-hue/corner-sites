@@ -76,17 +76,18 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo.css": "f21", "studyo-kabuk.js": "f19", "hak-cip.js": "f13", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f17", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f25", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
-    "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f17",
+    "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f18",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a36", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a37", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f11", "aivideo.css": "f10", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f3", "aivideo-motor.js": "f3", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f1",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f3", "aivideo-akis.js": "f1", "aivideo-disa.js": "f4",
+    "aivideo.js": "f12", "aivideo.css": "f11", "aivideo-projeler.js": "f1", "aivideo-palet.js": "f1", "aivideo-sema.js": "f4", "aivideo-motor.js": "f4", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f2",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f3", "aivideo-akis.js": "f2", "aivideo-disa.js": "f5",
+    "aivideo-sahne-host.js": "f1", "aivideo-ozel.js": "f1",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };
@@ -121,7 +122,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F10 U3: kompozitör motordan sonra, aivideo.js'ten önce */
     "aivideo-kompozitor.js",
     /* F10 U5: akış formu + varyasyon, aivideo.js'ten önce */
-    "aivideo-akis.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-akis.js",
+    /* F11: özel sahne modülü */
+    "aivideo-ozel.js"]) assert.equal(sayi[m], 2, m);
+  /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
+  assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* iyzico ödeme sayfası yalnız kendi iki sayfasında (odeme.html + en/checkout.html) */
   assert.equal(sayi["odeme.js"], 2);
   assert.equal(sayi["odeme.css"], 2);

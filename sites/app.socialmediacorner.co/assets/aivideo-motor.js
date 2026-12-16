@@ -12,17 +12,21 @@
    F9S: kinetik/veri/kurumsal da paket (aivideo-paket/kinetik|veri|kurumsal.js); kart/grafik/geçiş/palet/adım kancaları orta sahneleri
    ve geçişleri tarza göre değiştirir; paketli kancada uzun satır 2–3 dengeli satıra sarılır (kanca 9:16'da küçülmesin).
    F10 U2: sahne.hareket {giris, cikis, egri, kamera_stil, ritim} (isteğe bağlı) SmcAvHareket kütüphanesiyle çizilir; alan yoksa ya da
-   kütüphane yüklenmediyse çıktı birebir eskisi. Hareketli sahnede paket.yapi.gecis eşlemi geçiş görünümünü seçer. */
+   kütüphane yüklenmediyse çıktı birebir eskisi. Hareketli sahnede paket.yapi.gecis eşlemi geçiş görünümünü seçer.
+   F11: tur 'ozel' sahne, yalıtılmış kabukta (smc-sahne, aivideo-sahne-host.js) çizilmiş ImageBitmap'i zeminin üstüne basar.
+   Kare kaynağı: olcu.ozel { [ozelId]: bitmap } (dışa aktarma, kareden önce beklenmiş) ya da yoksa api.ozelKaynak(id, t, w, h)
+   (önizleme; senkron, önbellekten). Kare yoksa ya da çizilemezse sahne ozel.yedek_tur şablonuyla çizilir (hata → şablon sahne).
+   Bitmap'lerin sahibi host'tur: motor kapatmaz. 'ozel' DILLER'de değildir (dil değil, kaynak). */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
   const kayitNode = () => { try { return require('./aivideo-paket/kayit.js'); } catch (e) { return null; } };
   const hareketNode = () => { try { return require('./aivideo-hareket.js'); } catch (e) { return null; } };
-  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode)
-    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null);
+  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode, () => null)
+    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null, () => kok.SmcAvSahne || null);
   if (node) module.exports = api;
   else if (kok && !kok.SmcAvMotor) kok.SmcAvMotor = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi, sahneKaydi) {
   'use strict';
 
   const FPS = 30;
@@ -858,14 +862,45 @@
 
   const DILLER = { kinetic, data, diagram, grid, kapanis };
 
+  /* F11 — özel sahne. yedekSahne(s): ozel.yedek_tur şablonuyla çizilecek kopya (sahne başına bir kez; hareket yok).
+     ozelKare(c, s, i, yt) → çizilebilir bitmap | null: önce olcu.ozel haritası, yoksa ozelKaynak (önizleme); hata → null. */
+  const YEDEK = new WeakMap();
+  function yedekSahne(s) {
+    let y = YEDEK.get(s);
+    if (!y) {
+      y = Object.assign({}, s, { tur: s.ozel && DILLER[s.ozel.yedek_tur] ? s.ozel.yedek_tur : 'kinetic' });
+      delete y.ozel; delete y.hareket;
+      YEDEK.set(s, y);
+    }
+    return y;
+  }
+  const cizilir = b => !!b && typeof b === 'object' && b.width > 0 && b.height > 0;
+  function ozelKare(c, s, i, yt) {
+    const id = Sema.ozelId(s, i);
+    let b = null;
+    try {
+      if (c.ozelHarita) b = has(c.ozelHarita, id) ? c.ozelHarita[id] : null;
+      else {
+        const host = sahneKaydi && sahneKaydi();
+        const f = typeof api.ozelKaynak === 'function' ? api.ozelKaynak : host && typeof host.ozelKaynak === 'function' ? host.ozelKaynak : null;
+        b = f ? f(id, yt, c.w, c.h) : null;
+      }
+    } catch (e) { b = null; }
+    return cizilir(b) ? b : null;
+  }
+
   /* sahneCiz(c, i, yerel, sure, kapak) — sahneyi zemininden itibaren çizer (kamera + efekt + dil). */
   function sahneCiz(c, i, yt, sure, kapak) {
-    const s = c.film.sahneler[i];
+    let s = c.film.sahneler[i], bmp = null;
+    if (s && s.tur === 'ozel') { bmp = ozelKare(c, s, i, yt); s = yedekSahne(s); }
     c.i = i; c.s = s; c.yt = yt; c.sure = sure; c.kapak = !!kapak;
-    c.hk = hareketCoz(c, s);
+    c.hk = bmp ? null : hareketCoz(c, s);
     if (c.paket) paketGorunum(c);
     arkaPlan(c);
     const ctx = c.ctx;
+    if (bmp) {
+      try { ctx.drawImage(bmp, 0, 0, c.w, c.h); return; } catch (e) { /* kapanmış ya da bozuk bitmap → şablon sahne */ }
+    }
     ctx.save();
     kamera(c);
     efektArka(c);
@@ -1225,6 +1260,7 @@
       ctx, film, P: D.P, P0: D.P, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
       dil: film.dil === 'en' ? 'en' : 'tr', tarz: film.tarz || 'kinetik', vurus: 60 / film.bpm,
       i: 0, s: null, yt: 0, sure: 1, kapak: false, a0: 1, hk: null,
+      ozelHarita: olcu.ozel && typeof olcu.ozel === 'object' ? olcu.ozel : null,
     };
     /* F10 U2: hareket kütüphanesi (yüklenmediyse null: sahne.hareket yok sayılır) */
     const H = typeof hareketKaydi === 'function' ? hareketKaydi() : null;
@@ -1302,9 +1338,29 @@
   const olcuSec = oran => { const o = ORANLAR[oran] || ORANLAR['9:16']; return { w: o.w, h: o.h }; };
   const kareSayisi = (film, fps) => { const K = Sema.sahneKareleri(film, fps || FPS), s = K[K.length - 1]; return s.bas + s.kare; };
 
-  return {
+  /* ozelKareler(film, t, fps) → [{ id, i, t }] — ciz'in bu karede isteyeceği özel sahne kareleri (ciz'in dallarıyla aynı:
+     kare 0 kapak, geçişte önceki sahnenin son anı + gelen sahne, yoksa yalnız sahnenin kendisi). Dışa aktarma kareden önce bekler. */
+  function ozelKareler(film, t, fps) {
+    fps = fps || FPS;
+    const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    if (!S.some(s => s && s.tur === 'ozel')) return [];
+    const K = Sema.sahneKareleri(film, fps), b = Sema.sahneBul(film, t, fps, K), L = [];
+    const ekle = (i, yt) => { const s = S[i]; if (s && s.tur === 'ozel') L.push({ id: Sema.ozelId(s, i), i, t: yt }); };
+    if (b.kare === 0) ekle(0, b.sure);
+    else {
+      const N = GECIS_KARE[S[b.i].gecis] || 0, gk = b.kare - K[b.i].bas;
+      if (b.i > 0 && gk < N) ekle(b.i - 1, K[b.i - 1].kare / fps);
+      ekle(b.i, b.yerel);
+    }
+    return L;
+  }
+
+  /* api dondurulmaz: aivideo-sahne-host.js motoraBagla ile ozelKaynak'ı yazar (önizleme kaynağı; null = şablon sahne). */
+  const api = {
     FPS, ORANLAR, GECIS_KARE, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
     ROZET_YUK, ustBosluk, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
+    ozelKaynak: null, ozelKareler,
   };
+  return api;
 });

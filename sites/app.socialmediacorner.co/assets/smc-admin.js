@@ -610,6 +610,7 @@ window.smcAdminBasla=function(api){
     if(DUYURU[a]&&!ilk)duyurBekle[a]=1;
     if(a==='sohbet'){sohbetGoster();return}
     if(a==='maliyet'){maliyetGoster();return}
+    if(a==='sahne'){sahneGoster();return}
     if(a==='ozet'&&!yuklendi.ozet)ozetYukle(false);
     else if(a!=='ozet'&&!yuklendi[a])bolumYukle(a,false,null);
     else{if(!ucusta[a])mesgulPanel(a,false);if(is[a])parcaDevam(a);else parcaBitti(a)}
@@ -1355,6 +1356,105 @@ window.smcAdminBasla=function(api){
       });
     });
   }
+  /* ---- Sahne kütüphanesi (F11): GET /app/admin/sahne, POST /app/admin/sahne-karar. Kod bu sayfada ASLA çalışmaz:
+     önizleme SmcAvSahne (aivideo-sahne-host.js) ile ayrı kökenli kum havuzlu kabukta çizilir, buraya yalnız kare (ImageBitmap) gelir. */
+  var SH={nes:0,j:null,liste:[],next:null,oniz:null};
+  var SAHNE_DURUM={aday:'Aday',onayli:'Onaylı',gizli:'Gizli'};
+  var SAHNE_PROJE={w:540,h:960,fps:30,tohum:1,palet:{bg:'#0f172a',fg:'#f8fafc',vurgu:'#ffb71b',ikincil:'#334155'},dil:'tr'};
+  var SAHNE_VERI={baslik:'Örnek başlık',metinler:['Birinci madde','İkinci madde','Üçüncü madde'],sayilar:[42,68,91],etiketler:['Ocak','Şubat','Mart']};
+  function sahneSorgu(){var p=[],du=$('#ad-sahne-durum').value,te=$('#ad-sahne-teknik').value.trim().toLowerCase(); /* lint-izin: teknik ASCII anahtar (/^[a-z]{2,3}$/), Türkçe harf içermez */
+    p.push('durum='+encodeURIComponent(du||'aday'));if(te)p.push('teknik='+encodeURIComponent(te));return '?'+p.join('&')}
+  function sahneHata(m,alan){var h=$('#ad-sahne-hata'),t=$('#ad-sahne-teknik');h.textContent=m||'';if(alan){t.setAttribute('aria-invalid','true');odakVer(['#ad-sahne-teknik'])}else t.removeAttribute('aria-invalid')}
+  function sahneYukle(dugme,devam){
+    var te=$('#ad-sahne-teknik').value.trim();
+    if(te&&!/^[a-zA-Z]{2,3}$/.test(te)){sahneHata('Teknik 2–3 harf olmalı (ör. prt).',true);return}
+    sahneHata('');
+    var g=++SH.nes;ucusta.sahne=1;mesgulPanel('sahne',true);
+    var bitir=dugme?mesgul(dugme,'Yükleniyor…'):null;
+    istek('/app/admin/sahne'+sahneSorgu()+(devam&&SH.next?'&cursor='+encodeURIComponent(SH.next):'')).then(function(j){
+      if(bitir)bitir();
+      if(g!==SH.nes)return;
+      ucusta.sahne=0;mesgulPanel('sahne',false);
+      if(j._s!==200){
+        if(j._s===503&&j.error==='migration_pending'){bildir('Sahne kütüphanesi tablosu henüz yok (Kod: migration_pending).','uyari');return}
+        if(j._s===400){sahneHata('Süzgeç geçersiz (Kod: '+kod(j)+').',kod(j)==='teknik');return}
+        cevapHata(j);return;
+      }
+      yuklendi.sahne=true;SH.j=j;SH.next=j.next||null;SH.liste=devam?SH.liste.concat(j.liste||[]):(j.liste||[]);sahneCiz(devam);sekmeTaze('sahne');
+    });
+  }
+  function sahneGoster(){
+    if(!yuklendi.sahne){if(!ucusta.sahne)sahneYukle(null,false);return}
+    if(!ucusta.sahne)mesgulPanel('sahne',false);
+  }
+  function sahneTarih(ms){if(!ms)return '—';try{return new Date(ms).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'})}catch(_){return '—'}}
+  function sahneCiz(devam){
+    var j=SH.j||{},sy=j.sayac||{},ul=$('#ad-sahne-liste');
+    $('#ad-sahne-sayac').textContent='Aday '+sayi(sy.aday||0)+' · Onaylı '+sayi(sy.onayli||0)+' · Gizli '+sayi(sy.gizli||0);
+    if(!devam){sahneOnizKapat();ul.textContent=''}
+    var bas=devam?ul.children.length:0;
+    SH.liste.slice(bas).forEach(function(r){ul.appendChild(sahneKart(r))});
+    if(!SH.liste.length&&!ul.children.length){var li=el('li','ad-bos','Bu süzgeçte sahne kodu yok.');ul.appendChild(li)}
+    $('#ad-sahne-daha').hidden=!SH.next;
+  }
+  function sahneKart(r){
+    var li=el('li','sheet ad-sahne-kart');li.setAttribute('data-id',String(r.id));
+    var ust=el('div','ad-sahne-ust');ust.appendChild(el('strong','ad-sahne-teknik',String(r.teknik||'—')));
+    ust.appendChild(el('span','rozet ad-sahne-durum',SAHNE_DURUM[r.durum]||String(r.durum||'')));li.appendChild(ust);
+    var dl=el('dl','ad-sahne-olcu');
+    [['Kimlik','#'+r.id],['Oran',r.oran||'—'],['Kullanım',sayi(r.kullanim||0)],['Çizim',sayi(r.cizim_ok||0)+' başarılı · '+sayi(r.cizim_hata||0)+' hata'],['Eklendi',sahneTarih(r.created_at)],['Karar',sahneTarih(r.karar_at)]].forEach(function(x){
+      var w=el('div');w.appendChild(el('dt',null,x[0]));w.appendChild(el('dd',null,x[1]));dl.appendChild(w)});
+    li.appendChild(dl);
+    var tuval=el('canvas','ad-sahne-tuval');tuval.width=SAHNE_PROJE.w/2;tuval.height=SAHNE_PROJE.h/2;tuval.hidden=true;
+    tuval.setAttribute('role','img');tuval.setAttribute('aria-label','Sahne #'+r.id+' önizlemesi (örnek veriyle, 3 saniye döngü)');li.appendChild(tuval);
+    var dn=el('p','ince ad-sahne-oniz-not');dn.hidden=true;dn.setAttribute('aria-live','polite');li.appendChild(dn);
+    var ey=el('div','ad-sahne-eylem');
+    var bo=el('button','btn btn-cizgi','Önizle');bo.type='button';bo.setAttribute('aria-pressed','false');
+    bo.addEventListener('click',function(){if(SH.oniz&&SH.oniz.id===r.id){sahneOnizKapat();return}sahneOniz(r,tuval,dn,bo)});
+    ey.appendChild(bo);
+    if(r.durum!=='onayli'){var ba=el('button','btn btn-ana','Onayla');ba.type='button';ba.addEventListener('click',function(){sahneKarar(r,'onayli',ba)});ey.appendChild(ba)}
+    if(r.durum!=='gizli'){var bg=el('button','btn btn-cizgi','Gizle');bg.type='button';bg.addEventListener('click',function(){sahneKarar(r,'gizli',bg)});ey.appendChild(bg)}
+    li.appendChild(ey);
+    return li;
+  }
+  function sahneOnizKapat(){var o=SH.oniz;if(!o)return;SH.oniz=null;o.bitti=true;if(o.saat)cancelAnimationFrame(o.saat);
+    o.tuval.hidden=true;o.not.hidden=true;o.dugme.textContent='Önizle';o.dugme.setAttribute('aria-pressed','false');
+    var H=window.SmcAvSahne;if(H&&typeof H.kapat==='function')try{H.kapat()}catch(_){}}
+  function sahneOniz(r,tuval,dn,bo){
+    sahneOnizKapat();
+    var H=window.SmcAvSahne;
+    if(!H||typeof H.ac!=='function'){dn.hidden=false;dn.textContent='Önizleme yüklenemedi (kum havuzu betiği yok).';return}
+    if(typeof r.kod!=='string'||!r.kod){dn.hidden=false;dn.textContent='Bu kaydın kodu yok.';return}
+    var o={id:r.id,tuval:tuval,not:dn,dugme:bo,bitti:false,saat:0},sid='k'+r.id;SH.oniz=o;
+    bo.textContent='Önizlemeyi kapat';bo.setAttribute('aria-pressed','true');dn.hidden=false;dn.textContent='Kum havuzu hazırlanıyor…';
+    var cx=tuval.getContext('2d');
+    H.ac({proje:SAHNE_PROJE}).then(function(){return H.yukle([{id:sid,sure:3,veri:SAHNE_VERI,kod:r.kod,i:0}])}).then(function(s){
+      if(o.bitti)return;var d0=s&&s[sid];
+      if(!d0||!d0.ok){dn.textContent='Kod çizilemedi (Kod: '+String(d0&&d0.hata||'yedek')+'). Videoda bu sahne şablonla çizilir.';return}
+      tuval.hidden=false;dn.textContent='Örnek veriyle 3 saniyelik döngü.';
+      var t0=performance.now(),ist=false;
+      function dongu(){if(o.bitti)return;o.saat=requestAnimationFrame(dongu);if(ist)return;ist=true;
+        var t=((performance.now()-t0)/1000)%3;
+        H.kare(sid,t,SAHNE_PROJE.w,SAHNE_PROJE.h).then(function(bm){ist=false;if(o.bitti||!bm)return;cx.clearRect(0,0,tuval.width,tuval.height);cx.drawImage(bm,0,0,tuval.width,tuval.height)},function(){ist=false})}
+      dongu();
+    },function(){if(!o.bitti)dn.textContent='Önizleme açılamadı (kum havuzu kabuğu yanıt vermedi).'});
+  }
+  function sahneKarar(r,durum,b){
+    if(bosMu(b))return;
+    var bitir=mesgul(b,'Kaydediliyor…');
+    istek('/app/admin/sahne-karar','POST',{id:r.id,durum:durum}).then(function(j){
+      bitir();
+      if(j._s!==200){if(j._s===503&&j.error==='migration_pending'){bildir('Sahne kütüphanesi tablosu henüz yok (Kod: migration_pending).','uyari');return}cevapHata(j);return}
+      bildir('Sahne #'+r.id+' '+(durum==='onayli'?'onaylandı; başka kullanıcılara da sunulabilir.':'gizlendi; artık kullanılmaz.'),'ok');
+      sahneYukle(null,false);
+    });
+  }
+  (function(){var fm=$('#ad-sahne-filtre');if(!fm)return;
+    fm.addEventListener('submit',function(ev){ev.preventDefault();var b=$('#ad-sahne-uygula');if(bosMu(b))return;sahneYukle(b,false)});
+    $('#ad-sahne-durum').addEventListener('change',function(){sahneYukle(null,false)});
+    $('#ad-sahne-daha').addEventListener('click',function(){var b=$('#ad-sahne-daha');if(bosMu(b))return;sahneYukle(b,true)});
+  })();
+
   ozetYukle(true);
   rozetYokla();
 };

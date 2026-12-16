@@ -394,3 +394,157 @@ test("motor: DOM'suz ortamda fontlarHazir false döner, API şekli", async () =>
   const r = M.mulberry32(1), q = M.mulberry32(1);
   for (let i = 0; i < 10; i++) { const x = r(); assert.equal(x, q()); assert.ok(x >= 0 && x < 1); }
 });
+
+/* ---------- F11: özel sahne (tur "ozel") — sema temizliği, motor çizimi, yedek şablon ---------- */
+const ozelFilm = (ozel = { teknik: "par", yedek_tur: "kinetic", kod_id: "k9" }) => {
+  const film = kopya(sablonFilm("rakamla-anlat", "tr", 30));
+  film.sahneler[1] = { ...film.sahneler[1], tur: "ozel", ozel };
+  delete film.sahneler[1].hareket;
+  return film;
+};
+const ortaT = (film, i) => { const K = S.sahneKareleri(film, 30); return (K[i].bas + Math.floor(K[i].kare / 2)) / 30; };
+const cizimCtx = (w, h) => {
+  const ctx = sahteCtx(w, h);
+  ctx.cizilen = [];
+  ctx.drawImage = (...a) => { if (ctx.patla) throw new Error("kapalı bitmap"); ctx.cizilen.push(a); };
+  return ctx;
+};
+
+test("F11 sema: ozel sahne temizliği (teknik küçük harf, geçersiz teknik → yedek tür, kod ≤ 12 KB, hareket silinir)", () => {
+  const taban = { satirlar: ["Kodlu sahne"], bolum: "build", hareket: { giris: "yukari" } };
+  const s = S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: " PAR ", yedek_tur: "data", kod_id: "k_1", kod: "x".repeat(100) } }, {});
+  assert.equal(s.tur, "ozel");
+  // yedek_tur, sahnenin o türle temizlenmiş hâlidir (grafiksiz data → kinetic)
+  assert.deepEqual(s.ozel, { teknik: "par", yedek_tur: S.sahneTemizle({ ...taban, tur: "data" }, {}).tur, kod_id: "k_1", kod: "x".repeat(100) });
+  const g = S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "abc", yedek_tur: "grid" } }, {});
+  assert.equal(g.ozel.yedek_tur, S.sahneTemizle({ ...taban, tur: "grid" }, {}).tur);
+  assert.ok(!("hareket" in s));
+  assert.equal(S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "parca", yedek_tur: "grid" } }, {}).tur, S.sahneTemizle({ ...taban, tur: "grid" }, {}).tur);
+  assert.equal(S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "p1" } }, {}).tur, "kinetic");
+  assert.equal(S.sahneTemizle({ ...taban, tur: "ozel" }, {}).tur, "kinetic");
+  assert.equal(S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "abc", yedek_tur: "ozel" } }, {}).ozel.yedek_tur, "kinetic");
+  const sinir = S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "abc", kod: "ğ".repeat(S.OZEL_KOD_MAX / 2) } }, {});
+  assert.equal(sinir.ozel.kod.length, S.OZEL_KOD_MAX / 2);
+  const fazla = S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "abc", kod: "ğ".repeat(S.OZEL_KOD_MAX / 2) + "a" } }, {});
+  assert.ok(!("kod" in fazla.ozel));
+  for (const [kid, gecer] of [["k9", true], [7, true], [0, false], [-1, false], [1.5, false], ["a b", false], ["x".repeat(33), false], ["<s>", false]]) {
+    const o = S.sahneTemizle({ ...taban, tur: "ozel", ozel: { teknik: "abc", kod_id: kid } }, {}).ozel;
+    assert.equal("kod_id" in o, gecer, String(kid));
+  }
+  assert.equal(S.ozelId({ ozel: { kod_id: "k9" } }, 2), "s2_k9");
+  assert.equal(S.ozelId({ ozel: { kod_id: "a b" } }, 0), "s0");
+  assert.equal(S.ozelId(null, 1), "s1");
+  for (let i = 0; i < 12; i++) assert.match(S.ozelId({ ozel: { kod_id: "x".repeat(32) } }, i), /^[A-Za-z0-9_-]{1,40}$/);
+});
+
+test("F11 sema: ozel sahne otomatikDuzelt/aivideoTemizle turundan sağ çıkar ve kapıyı geçer", () => {
+  const film = ozelFilm({ teknik: "Gr", yedek_tur: "kinetic", kod_id: 3, kod: "function c(){}" });
+  const z = S.otomatikDuzelt(kopya(film), { sure: 30 });
+  assert.ok(z.ok, JSON.stringify(z.uyarilar));
+  const s = z.film.sahneler[1];
+  assert.equal(s.tur, "ozel");
+  assert.deepEqual(s.ozel, { teknik: "gr", yedek_tur: "kinetic", kod_id: 3, kod: "function c(){}" });
+  const z2 = S.otomatikDuzelt(kopya(z.film), { sure: 30 });
+  assert.deepEqual(z2.film.sahneler[1], s, "ikinci tur aynı");
+});
+
+test("F11 motor: özel sahne bitmap yoksa yedek şablonla çizilir (drawImage yok), ozelKaynak varsayılan null", () => {
+  assert.equal(M.ozelKaynak, null);
+  const film = ozelFilm(), t = ortaT(film, 1);
+  const a = cizimCtx(1080, 1920);
+  const r = M.ciz(a, film, t, { w: 1080, h: 1920 });
+  assert.equal(r.sahne, 1);
+  assert.equal(a.cizilen.length, 0);
+  assert.ok(a.log.some(x => x[0] === "fillText"), "yedek şablon metni çizer");
+  assert.equal(a.derinlik, 0);
+  // aynı karede düz kinetic sahne ile aynı çizim (hareket yok)
+  const duz = kopya(film); duz.sahneler[1] = { ...duz.sahneler[1], tur: "kinetic" }; delete duz.sahneler[1].ozel;
+  const b = cizimCtx(1080, 1920);
+  M.ciz(b, duz, t, { w: 1080, h: 1920 });
+  assert.deepEqual(a.log, b.log);
+});
+
+test("F11 motor: olcu.ozel haritasındaki bitmap tam kareye çizilir; drawImage hatası → yedek şablon", () => {
+  const film = ozelFilm(), t = ortaT(film, 1), bmp = { width: 1080, height: 1920 };
+  const a = cizimCtx(1080, 1920);
+  M.ciz(a, film, t, { w: 1080, h: 1920, ozel: { s1_k9: bmp } });
+  assert.equal(a.cizilen.length, 1);
+  assert.deepEqual(a.cizilen[0], [bmp, 0, 0, 1080, 1920]);
+  assert.equal(a.derinlik, 0);
+  assert.ok(!a.log.some(x => x[0] === "fillText" && x[1] === "Kodlu sahne"));
+  // yanlış kimlik / boş bitmap / bozuk değer → yedek
+  for (const harita of [{ s1: bmp }, { s1_k9: { width: 0, height: 10 } }, { s1_k9: null }, { s1_k9: "x" }]) {
+    const c = cizimCtx(1080, 1920);
+    M.ciz(c, film, t, { w: 1080, h: 1920, ozel: harita });
+    assert.equal(c.cizilen.length, 0, JSON.stringify(harita));
+  }
+  const p = cizimCtx(1080, 1920); p.patla = true;
+  M.ciz(p, film, t, { w: 1080, h: 1920, ozel: { s1_k9: bmp } });
+  assert.ok(p.log.some(x => x[0] === "fillText"), "hata sonrası şablon çizildi");
+  assert.equal(p.derinlik, 0);
+  // diğer sahneler haritadan etkilenmez
+  const d = cizimCtx(1080, 1920);
+  M.ciz(d, film, ortaT(film, 0), { w: 1080, h: 1920, ozel: { s1_k9: bmp } });
+  assert.equal(d.cizilen.length, 0);
+});
+
+test("F11 motor: harita yoksa api.ozelKaynak (önizleme) kullanılır; hata/null → yedek", () => {
+  const film = ozelFilm(), t = ortaT(film, 1), bmp = { width: 540, height: 960 }, cagri = [];
+  try {
+    M.ozelKaynak = (id, yt, w, h) => { cagri.push([id, yt, w, h]); return bmp; };
+    const a = cizimCtx(540, 960);
+    M.ciz(a, film, t, { w: 540, h: 960 });
+    assert.equal(cagri.length, 1);
+    assert.equal(cagri[0][0], "s1_k9");
+    const K = S.sahneKareleri(film, 30);
+    assert.ok(cagri[0][1] >= 0 && cagri[0][1] <= K[1].kare / 30);
+    assert.deepEqual(cagri[0].slice(2), [540, 960]);
+    assert.deepEqual(a.cizilen[0], [bmp, 0, 0, 540, 960]);
+    // harita verildiyse kaynak çağrılmaz (dışa aktarma)
+    M.ciz(cizimCtx(540, 960), film, t, { w: 540, h: 960, ozel: {} });
+    assert.equal(cagri.length, 1);
+    M.ozelKaynak = () => { throw new Error("kabuk"); };
+    const b = cizimCtx(540, 960);
+    M.ciz(b, film, t, { w: 540, h: 960 });
+    assert.equal(b.cizilen.length, 0);
+    M.ozelKaynak = () => null;
+    assert.equal(M.ciz(cizimCtx(540, 960), film, t, { w: 540, h: 960 }).sahne, 1);
+  } finally { M.ozelKaynak = null; }
+});
+
+test("F11 motor: ozelKareler kapak, geçiş ve düz karede ciz ile aynı sahneleri ister", () => {
+  assert.deepEqual(M.ozelKareler(sablonFilm("rakamla-anlat"), 1, 30), []);
+  const film = ozelFilm(), K = S.sahneKareleri(film, 30);
+  assert.deepEqual(M.ozelKareler(film, ortaT(film, 0), 30), []);
+  const o = M.ozelKareler(film, ortaT(film, 1), 30);
+  assert.equal(o.length, 1);
+  assert.equal(o[0].id, "s1_k9");
+  assert.equal(o[0].i, 1);
+  // sahne 2'nin geçiş karesinde önceki özel sahnenin son anı da istenir
+  film.sahneler[2].gecis = "push";
+  const N = M.GECIS_KARE.push;
+  assert.ok(N > 0);
+  const g = M.ozelKareler(film, (K[2].bas + 1) / 30, 30);
+  assert.deepEqual(g.map(x => x.id), ["s1_k9"]);
+  assert.ok(Math.abs(g[0].t - K[1].kare / 30) < 1e-9);
+  assert.deepEqual(M.ozelKareler(film, (K[2].bas + N + 2) / 30, 30), []);
+  // kare 0 kapak: ilk sahne özelse kapak anı istenir
+  const f0 = ozelFilm(); f0.sahneler[0] = { ...f0.sahneler[0], tur: "ozel", ozel: { teknik: "abc", yedek_tur: "kinetic" } };
+  const k0 = M.ozelKareler(f0, 0, 30);
+  assert.equal(k0[0].id, "s0");
+  // ciz'in istediği kimliklerle birebir: geçiş karesinde her iki kimlik de ozelKaynak'a gider
+  const ist = [];
+  try {
+    M.ozelKaynak = id => { ist.push(id); return null; };
+    for (const f of [K[1].bas + 3, K[2].bas + 1, K[2].bas + N + 2]) {
+      ist.length = 0;
+      M.ciz(cizimCtx(1080, 1920), film, f / 30, { w: 1080, h: 1920 });
+      assert.deepEqual([...new Set(ist)].sort(), M.ozelKareler(film, f / 30, 30).map(x => x.id).sort(), "kare " + f);
+    }
+  } finally { M.ozelKaynak = null; }
+});
+
+test("F11 motor: özel sahneli film tüm ölçülerde dengeli çizilir", () => {
+  const film = ozelFilm();
+  for (const [w, h] of Object.values(OLCU)) hepsiniCiz(film, w, h, { adim: 5 });
+});

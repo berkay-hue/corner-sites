@@ -1,0 +1,9 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; connect-src 'none'; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'; webrtc 'block'; frame-ancestors https://app.socialmediacorner.co
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cross-Origin-Resource-Policy: cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(), display-capture=(), clipboard-read=(), clipboard-write=(), publickey-credentials-get=(), screen-wake-lock=(), web-share=(), autoplay=()
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Access-Control-Allow-Origin: *
