@@ -118,9 +118,20 @@ async function tur(yol) {
   }
   if (yol === "gelistir" || yol === "benzer") {
     const p = await istek(env, planBody({ kip: "yaratici" }));
+    if (p.status !== 200) return { status: p.status, body: p.body, ms: 0, kurulum: true };
     const ebeveyn = db.prepare("SELECT proje_id FROM aivideo_yaratici").get()?.proje_id;
-    return istek(env, yol === "gelistir" ? { mod: "gelistir", ebeveyn_id: ebeveyn, sahneler: [{ i: 1, yonerge: "Daha canlı yap" }] }
-      : { mod: "benzer", ebeveyn_id: ebeveyn, konu: "Haftalık raporlama özelliği tek ekranda", sure: 30, ts: "tok" });
+    if (yol === "gelistir") {  // gövde aivideo-turev.js gelistirGirdi biçiminde: 2 sahne (biri özel → yenile, biri çevir), film özeti plan yanıtından
+      const f = p.body.film, S = f.sahneler;
+      const sec = [1, 2].filter(i => S[i] && S[i].tur !== "kapanis");
+      const film_ozet = { baslik: f.baslik, bpm: f.bpm, sure: 30, dil: f.dil, palet: f.palet, tarz: f.tarz, sahne_sayisi: S.length };
+      return istek(env, { mod: "gelistir", ebeveyn_id: ebeveyn, sahneler: sec, istek: "Daha hızlı ve daha zengin olsun", film_ozet,
+        secili: sec.map(i => ({ i, sahne: S[i] })), ts: "tok" });
+    }
+    // benzer beğeni şartı: önce ♥ (imza kartı aivideo_gorsel.gorsel_dil ile aynı)
+    const gd = db.prepare("SELECT gorsel_dil FROM aivideo_gorsel WHERE proje_id = ?").get(ebeveyn)?.gorsel_dil;
+    const b = await istek(env, { mod: "begen", proje_id: ebeveyn, begen: true, imza: `kdr|cf|ko|orta|soru|cta|-|g:${gd}`, tarz: "kinetik", baslik: "Rapor" });
+    if (b.status !== 200) return { status: b.status, body: b.body, ms: 0, kurulum: true };
+    return istek(env, { mod: "benzer", ebeveyn_id: ebeveyn, konu: "Aylık müşteri bülteni tek tıkla", sure: 30, ts: "tok" });
   }
   if (yol === "begen" || yol === "begeniler") {
     await istek(env, planBody({ kip: "yaratici" }));
