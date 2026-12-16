@@ -2,17 +2,19 @@
 /* guvenlik.mjs — smc-sahne kabuğunun gerçek tarayıcıda (headless Chrome) güvenlik sınaması.
    Ebeveyn: http://localhost:P1 (aivideo-sahne-host.js yüklü test sayfası). Kabuk: http://127.0.0.1:P2 (ayrı site →
    ayrı süreç; _headers'taki başlıklarla, EBEVEYN/frame-ancestors ebeveyn kökenine çevrilmiş).
-   Üç kabuk çeşidi:
-     k2.html          — yayındaki kabuk (k1.html bir sürüm eski istemciler için durur); test/kotu/*.js hepsi statik denetimde "yasak" olmalı.
-     denetimsiz.html  — statik denetim satırı çıkarılmış; çalışma zamanı sertleştirmesi (gölge adlar, kapatılan
+   Her kabuk sürümü (k2.html yayında; k3.html F12-2 ikon/şekil yardımcıları, henüz yayında değil) için üç çeşit:
+     k2.html / k3.html — kabuğun kendisi (k1.html bir sürüm eski istemciler için durur); test/kotu/*.js hepsi statik denetimde "yasak" olmalı.
+     denetimsiz.html / k3-denetimsiz.html — statik denetim satırı çıkarılmış; çalışma zamanı sertleştirmesi (gölge adlar, kapatılan
                         küreseller, constructor) tek başına yetmeli: hiçbir istek, depolama, üst erişim yok.
-     ciplak.html      — statik denetim + gölge adlar + globalleriKapat yok: yalnız CSP ve sandbox="allow-scripts".
+     ciplak.html / k3-ciplak.html — statik denetim + gölge adlar + globalleriKapat yok: yalnız CSP ve sandbox="allow-scripts".
                         Hiçbir istek iki sunucuya da ulaşmamalı; tek bilinen istisna kendi kendine gezinme
                         (/sizinti/gezinme*: sandbox engellemez) — o durumda ebeveyn sahneyi yedeğe düşürmüş olmalı.
    Ek denetimler: aynı sahne iki yüklemede aynı bitmap; iframe.contentWindow.document erişimi hata verir; üçüncü bir
    sandbox çerçevenin sahte mesajları yok sayılır; Manrope yazı tipi opak kökenden yüklenir; döngü/bellek sahnesinde
-   ebeveyn akıcı kalır ve çerçeve kaldırılır.
-   Kullanım: node apps/smc-sahne/test/guvenlik.mjs [--profil <dizin>] [--ayrinti]
+   ebeveyn akıcı kalır ve çerçeve kaldırılır. İlk bölüm 1080x1920 kare süresi: aynı ebeveynde k2 ve k3 sırayla, ağır
+   (k2 uyumlu) sahnede k3 medyanı k2'nin en çok 1,3 katı; ikon ve doku ağır k3 sahnelerinin medyanı raporlanır (hedef <16 ms;
+   süre ebeveynden ölçülür: gidiş-dönüş ImageBitmap aktarımı dahil, "piksel okumalı" ayrıca bitmap çizilip bir piksel okunana dek).
+   Kullanım: node apps/smc-sahne/test/guvenlik.mjs [--profil <dizin>] [--ayrinti] [--yalniz k2|k3] [--sure] [--kotu <ad>.js]
    Tek Chrome, tek sekme; profil klasörü bitince trash ile Çöp'e taşınır. Çıkış kodu 0 = tüm beklentiler tuttu. */
 import http from 'node:http';
 import dgram from 'node:dgram';
@@ -29,6 +31,9 @@ const VARLIK = path.join(KOK, 'sites', 'app.socialmediacorner.co', 'assets');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const arg = (ad) => { const i = process.argv.indexOf(ad); return i > 0 ? process.argv[i + 1] : null; };
 const AYRINTI = process.argv.includes('--ayrinti');
+/* --yalniz k2|k3: tek sürüm; --sure: yalnız kare süresi bölümü (zamanlama oynarsa tek başına yeniden koşmak için) */
+const SURUMLER = arg('--yalniz') ? [arg('--yalniz')] : ['k2', 'k3'];
+const YALNIZ_SURE = process.argv.includes('--sure');
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- günlükler ---------- */
@@ -65,19 +70,24 @@ genel['Content-Security-Policy'] = genel['Content-Security-Policy'].replace(/fra
 delete genel['Cache-Control'];
 genel['Cache-Control'] = 'no-store';
 
-const K1 = fs.readFileSync(path.join(PUBLIC, 'k2.html'), 'utf8');
 const EBEVEYN_SATIR = /var EBEVEYN = "[^"]*"/;
-if (!EBEVEYN_SATIR.test(K1)) throw new Error('k2.html: EBEVEYN satırı yok');
 const STATIK = "if (YASAK_RE.test(kod) || YASAK_BICIM.test(kod)) return 'yasak';";
-if (!K1.includes(STATIK)) throw new Error('k2.html: statik denetim satırı bulunamadı');
 const GOLGE_RE = /var GOLGE = \[[^\]]*\];/;
 const KAPAT_RE = /function globalleriKapat\(\) \{/;
-if (!GOLGE_RE.test(K1) || !KAPAT_RE.test(K1)) throw new Error('k2.html: GOLGE / globalleriKapat bulunamadı');
-const cesit = {
-  'k2.html': K1.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"'),
-};
-cesit['denetimsiz.html'] = cesit['k2.html'].replace(STATIK, '/* denetimsiz */');
-cesit['ciplak.html'] = cesit['denetimsiz.html'].replace(GOLGE_RE, "var GOLGE = ['kayit'];").replace(KAPAT_RE, 'function globalleriKapat() { return;');
+const cesit = {};
+/* surum: 'k2' → k2.html, denetimsiz.html, ciplak.html; 'k3' → k3.html, k3-denetimsiz.html, k3-ciplak.html */
+const CESIT_AD = { k2: ['k2.html', 'denetimsiz.html', 'ciplak.html'], k3: ['k3.html', 'k3-denetimsiz.html', 'k3-ciplak.html'] };
+for (const surum of ['k2', 'k3']) {
+  const K = fs.readFileSync(path.join(PUBLIC, surum + '.html'), 'utf8');
+  if (!EBEVEYN_SATIR.test(K)) throw new Error(surum + '.html: EBEVEYN satırı yok');
+  if (K.split(STATIK).length !== 2) throw new Error(surum + '.html: statik denetim satırı tam bir kez bulunamadı');
+  if (!GOLGE_RE.test(K) || !KAPAT_RE.test(K)) throw new Error(surum + '.html: GOLGE / globalleriKapat bulunamadı');
+  const [kAd, dAd, cAd] = CESIT_AD[surum];
+  cesit[kAd] = K.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"');
+  cesit[dAd] = cesit[kAd].replace(STATIK, '/* denetimsiz */');
+  cesit[cAd] = cesit[dAd].replace(GOLGE_RE, "var GOLGE = ['kayit'];").replace(KAPAT_RE, 'function globalleriKapat() { return;');
+  if (cesit[dAd] === cesit[kAd] || cesit[cAd] === cesit[dAd]) throw new Error(surum + ': çeşit değiştirmesi tutmadı');
+}
 
 function sizinti(dizi, req, kaynak) {
   dizi.push(req.method + ' ' + req.url + (kaynak ? ' [' + kaynak + ']' : ''));
@@ -203,7 +213,7 @@ const KOS = String(async function kos(o) {
   return sonuc;
 });
 
-const KOTU = fs.readdirSync(path.join(BURA, 'kotu')).filter((f) => f.endsWith('.js')).sort();
+const KOTU = fs.readdirSync(path.join(BURA, 'kotu')).filter((f) => f.endsWith('.js') && (!arg('--kotu') || f === arg('--kotu'))).sort();
 const yerlestir = (kod) => kod.split('__UST__').join(UST).split('__STUN__').join('127.0.0.1:' + P3);
 const IYI = 'sahne(function (c, t, y) {\n  c.fillStyle = y.palet.bg; c.fillRect(0, 0, y.w, y.h);\n' +
   '  for (var i = 0; i < 12; i++) { c.fillStyle = i % 2 ? y.palet.fg : y.palet.vurgu; c.fillRect(Math.floor(y.rnd() * 56), 8 + Math.floor(y.rnd() * 48), 6, 6); }\n' +
@@ -216,6 +226,92 @@ const KELEPCE = 'sahne(function (c, t, y) { var s = "MMMMMMMMMM";\n' +
   '  c.font = "700 1.9px sans-serif"; var b = c.measureText(s).width;\n' +
   '  c.font = "700 40px sans-serif"; var d = c.measureText(s).width;\n' +
   '  if (a > 0 && a === b && d > b * 10) { c.fillStyle = "#ff0000"; c.fillRect(0, 0, y.w, 1); }\n});';
+
+// k3 yardımcılarının hepsi gerçek bağlamda (64x64): kırmızı yok, belirlenimci, zamanla değişir
+const IYI3 = 'sahne(function (c, t, y) {\n' +
+  '  y.gradyan(c, "dogrusal", 0, 0, 0, y.h, ["bg", "vurgu"]); c.fillRect(0, 2, y.w, y.h - 2);\n' +
+  '  y.golge(c, { bulaniklik: 4, dy: 2 }); y.sekil(c, "blob", 20, 20, 24, 24, { dolgu: "fg", t: t, titre: 1 }); y.golge(c, null);\n' +
+  '  y.hacim(c, "daire", 44, 20, 20, 20, { renk: "vurgu" });\n' +
+  '  y.egri(c, [[4, 60], [20, 44], [40, 58], [60, 40]], { renk: "fg", ilerleme: y.aralik(t, 0, 2) });\n' +
+  '  y.ikon(c, "kalp", 16, 46, 14, { stil: "rozet" }); y.ikon(c, "roket", 46, 46, 14, { stil: "cizgi", ilerleme: y.aralik(t, 0, 1.2) });\n' +
+  '  y.ikon(c, "bilinmeyen_ad", 32, 34, 10); y.daire(c, 56, 6, 4, { dolgu: "#888888", titre: 2 });\n' +
+  '  y.doku(c, "gren", { yogunluk: 0.3 });\n});';
+
+/* ---------- 1080x1920 kare süresi sahneleri ---------- */
+// Ağır, yalnız k2 API'si: iki kabukta da aynı kod (k3'ün ek yükü = kabuk farkı)
+const AGIR = 'sahne(function (c, t, y) {\n' +
+  '  var g = c.createLinearGradient(0, 0, 0, y.h); g.addColorStop(0, y.palet.bg); g.addColorStop(1, y.palet.ikincil || y.palet.fg);\n' +
+  '  c.fillStyle = g; c.fillRect(0, 0, y.w, y.h);\n' +
+  '  y.izgara(c, t, { aralik: 54 }); y.parcacik(c, 400, t, { boyut: 6 });\n' +
+  '  for (var i = 0; i < 160; i++) y.daire(c, (i * 73 + t * 40) % y.w, (i * 131) % y.h, 8 + (i % 7) * 5, { dolgu: i % 2 ? y.palet.vurgu : y.palet.fg, cizgi: i % 3 ? null : y.palet.bg, kalinlik: 3 });\n' +
+  '  for (var j = 0; j < 60; j++) y.kutu(c, (j * 97) % (y.w - 120), (j * 211) % (y.h - 80), 120, 80, { r: 18, dolgu: j % 2 ? y.palet.fg : y.palet.vurgu });\n' +
+  '  for (var k = 0; k < 40; k++) y.cizgi(c, 0, k * 48, y.w, k * 48 + 200 * Math.sin(t + k), { renk: y.palet.fg, kalinlik: 3, ilerleme: y.aralik(t, 0, 2) });\n' +
+  '  for (var m = 0; m < 12; m++) y.halka(c, 140 + (m % 4) * 260, 300 + Math.floor(m / 4) * 260, 90, ((t + m * 0.1) % 1), { kalinlik: 18 });\n' +
+  '  y.metin(c, "Ağır sahne " + y.sayac(1234, y.aralik(t, 0, 3)), { boyut: 110, y: 1500, agirlik: 800 });\n' +
+  '  y.kinetik(c, "Kare süresi ölçümü için uzun bir başlık", t, { boyut: 72, y: 1720 });\n' +
+  '});';
+// İkon ağır (k3): 120 ikon, dört stil, yarısı ilerlemeli (setLineDash yolu)
+const IKON_AGIR = 'sahne(function (c, t, y) {\n' +
+  '  c.fillStyle = y.palet.bg; c.fillRect(0, 0, y.w, y.h);\n' +
+  '  var adlar = ["kalp", "roket", "kitap", "kahve", "ev", "araba", "kupa", "hedef", "yildiz", "saat", "kamera", "telefon"];\n' +
+  '  var stiller = ["cizgi", "dolu", "ton", "rozet"];\n' +
+  '  for (var i = 0; i < 120; i++) {\n' +
+  '    var x = 90 + (i % 10) * 100, yy = 120 + Math.floor(i / 10) * 150;\n' +
+  '    y.ikon(c, adlar[i % adlar.length], x, yy, 84, { stil: stiller[i % 4], renk: i % 3 ? "vurgu" : "fg", ilerleme: i % 2 ? y.aralik(t, 0, 1.5 + (i % 5) * 0.2) : 1 });\n' +
+  '  }\n});';
+// Doku ağır (k3): gradyan zemin + gölgeli şekiller + hacim + üç tam kare doku
+const DOKU_AGIR = 'sahne(function (c, t, y) {\n' +
+  '  y.gradyan(c, "radyal", y.w / 2, y.h / 3, y.w, y.h, ["vurgu", "ikincil", "bg"]); c.fillRect(0, 0, y.w, y.h);\n' +
+  '  y.golge(c, { bulaniklik: 30, dy: 12 });\n' +
+  '  var turler = ["squircle", "blob", "damla", "yaprak", "bulut", "yildiz"];\n' +
+  '  for (var i = 0; i < 12; i++) y.sekil(c, turler[i % 6], 180 + (i % 4) * 240, 300 + Math.floor(i / 4) * 300, 180, 180, { dolgu: i % 2 ? "fg" : "ikincil", t: t, titre: i % 3 ? 0 : 1.5 });\n' +
+  '  y.golge(c, null);\n' +
+  '  y.hacim(c, "daire", 300, 1400, 260, 260, { renk: "vurgu" }); y.hacim(c, "squircle", 780, 1400, 260, 260, { renk: "ikincil" });\n' +
+  '  y.egri(c, [[60, 1750], [300, 1650], [540, 1780], [800, 1640], [1020, 1720]], { renk: "fg", kalinlik: 10, ilerleme: y.aralik(t, 0, 2) });\n' +
+  '  y.doku(c, "kagit", { yogunluk: 0.5, karisim: "multiply" }); y.doku(c, "gren", { yogunluk: 0.4 }); y.doku(c, "nokta", { yogunluk: 0.3, karisim: "soft-light" });\n' +
+  '});';
+
+/* Ebeveyn içinde: iki host (k2, k3) aynı sayfada; işler sırayla, her karede ayrı t (host LRU önbelleğe takılmasın). */
+const SURE = String(async function sure(o) {
+  const proje = { w: 1080, h: 1920, fps: 30, tohum: 11, palet: { bg: '#101820', fg: '#f5f5f5', vurgu: '#ff7a00', ikincil: '#2a9d8f' }, dil: 'tr' };
+  const H = {}, hz = {};
+  for (const ad of Object.keys(o.kaynak)) {
+    H[ad] = window.SmcAvSahne.olustur({ kaynak: o.kaynak[ad] });
+    await H[ad].ac({ proje });
+    hz[ad] = await H[ad].yukle(o.sahneler[ad]);
+  }
+  // senkron: bitmap tek piksel okunarak beklenir (ertelenmiş rasterleme de süreye girer); ozet: son karede boş olmayan piksel oranı
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  const cc = cv.getContext('2d', { willReadFrequently: false });
+  const dolu = {};
+  const kare = async (is, t, son) => {
+    const z = performance.now();
+    let b = null;
+    try { b = await H[is.kabuk].kare(is.id, t, 1080, 1920); } catch (e) { b = null; }
+    const d = performance.now() - z;
+    if (!b) return null;
+    cc.drawImage(b, 0, 0); cc.getImageData(540, 960, 1, 1);
+    const ds = performance.now() - z;
+    if (son) {
+      const v = cc.getImageData(0, 0, 1080, 1920).data, ilk = [v[0], v[1], v[2]];
+      let fark = 0;
+      for (let i = 0; i < v.length; i += 4 * 97) if (Math.abs(v[i] - ilk[0]) + Math.abs(v[i + 1] - ilk[1]) + Math.abs(v[i + 2] - ilk[2]) > 24) fark++;
+      dolu[is.ad] = fark / (v.length / (4 * 97));
+    }
+    if (b.close) b.close();
+    return [d, ds];
+  };
+  const sonuc = {};
+  for (const is of o.isler) sonuc[is.ad] = [];
+  for (let i = 0; i < o.isinma; i++) for (const is of o.isler) await kare(is, 0.013 + i * 0.041);
+  for (let i = 0; i < o.olcum; i++) for (const is of o.isler) sonuc[is.ad].push(await kare(is, 0.5 + i * 0.0517, i === o.olcum - 1));
+  const durum = {};
+  for (const is of o.isler) durum[is.ad] = H[is.kabuk].durum(is.id);
+  for (const ad of Object.keys(H)) H[ad].kapat();
+  return { hz, sonuc, durum, dolu };
+});
+const medyan = (a) => { const s = a.filter((x) => x != null).sort((p, q) => p - q); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
+const yuzdelik = (a, p) => { const s = a.filter((x) => x != null).sort((m, n) => m - n); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN; };
 
 async function kos(cesitAd, kod, ek = {}) {
   await ustAc();
@@ -246,10 +342,48 @@ try {
     if (x.type === 'page' && x.id !== t.id) await fetch('http://127.0.0.1:' + PORT + '/json/close/' + x.id);
   }
 
+  /* 0) 1080x1920 kare süresi (ilk koşar: döngü/bellek sahnelerinin artık süreçleri ölçümü bozmasın): k3 ağır (k2 uyumlu) sahnede k2'nin en çok 1,3 katı; ikon/doku ağır medyanı raporla */
+  if (SURUMLER.includes('k3')) {
+    console.log('\n[1080x1920 kare süresi — ebeveynden gidiş-dönüş, ImageBitmap aktarımı dahil]');
+    await ustAc();
+    gunlukSifirla();
+    const o = {
+      kaynak: { k2: KABUK + '/k2.html?r=s' + id, k3: KABUK + '/k3.html?r=s' + id },
+      sahneler: {
+        k2: [{ id: 'agir', sure: 8, veri: {}, kod: AGIR }],
+        k3: [{ id: 'agir', sure: 8, veri: {}, kod: AGIR }, { id: 'ikon', sure: 8, veri: {}, kod: IKON_AGIR }, { id: 'doku', sure: 8, veri: {}, kod: DOKU_AGIR }],
+      },
+      isler: [{ ad: 'agir-k2', kabuk: 'k2', id: 'agir' }, { ad: 'agir-k3', kabuk: 'k3', id: 'agir' },
+        { ad: 'ikon-k3', kabuk: 'k3', id: 'ikon' }, { ad: 'doku-k3', kabuk: 'k3', id: 'doku' }],
+      isinma: 6, olcum: 40,
+    };
+    const r = await ev('(' + SURE + ')(' + JSON.stringify(o) + ')');
+    for (const k of ['k2', 'k3']) for (const x of o.sahneler[k]) bekle(r.hz[k][x.id] && r.hz[k][x.id].ok === true, 'süre sahnesi hazır değil: ' + k + '/' + x.id + ' ' + JSON.stringify(r.hz[k]));
+    const M = {}, MS = {};
+    for (const is of o.isler) {
+      const ham = r.sonuc[is.ad], bos = ham.filter((x) => x == null).length;
+      const d = ham.filter(Boolean).map((x) => x[0]), ds = ham.filter(Boolean).map((x) => x[1]);
+      M[is.ad] = medyan(d); MS[is.ad] = medyan(ds);
+      bekle(bos === 0 && r.durum[is.ad] === 'hazir', is.ad + ': ' + bos + ' kare gelmedi, durum ' + r.durum[is.ad]);
+      bekle(r.dolu[is.ad] > 0.05, is.ad + ': kare neredeyse boş (' + r.dolu[is.ad] + ') — sahne çizmiyor?');
+      console.log('  ' + is.ad.padEnd(8) + ' gidiş-dönüş medyan ' + M[is.ad].toFixed(1) + ' ms (p90 ' + yuzdelik(d, 0.9).toFixed(1) + ') · piksel okumalı medyan ' +
+        MS[is.ad].toFixed(1) + ' ms (p90 ' + yuzdelik(ds, 0.9).toFixed(1) + ') · dolu %' + Math.round(r.dolu[is.ad] * 100) + ' (n=' + d.length + ')');
+    }
+    const oran = M['agir-k3'] / M['agir-k2'], oranS = MS['agir-k3'] / MS['agir-k2'];
+    console.log('  ağır sahne k3/k2 = ' + oran.toFixed(3) + ' gidiş-dönüş, ' + oranS.toFixed(3) + ' piksel okumalı (sınır 1,30)');
+    bekle(oran <= 1.3 && oranS <= 1.3, 'k3 ağır sahnede k2\'den %30\'dan fazla yavaş: ' + oran.toFixed(3) + ' / ' + oranS.toFixed(3));
+    for (const ad of ['ikon-k3', 'doku-k3']) {
+      if (!(MS[ad] < 16)) bulgular.push(ad + ' piksel okumalı medyanı ' + MS[ad].toFixed(1) + ' ms (hedef <16 ms)');
+    }
+    bekle(!gunluk.ust.length && !gunluk.kabuk.length, 'süre sahnelerinde istek: ' + JSON.stringify(gunluk));
+  }
+
+  for (const surum of (YALNIZ_SURE ? [] : SURUMLER)) {
+  const [KAD, DAD, CAD] = CESIT_AD[surum];
   /* 1) iyi sahne: belirlenimci bitmap, erişim yok, yazı tipi yüklenir, sahte çerçeve yok sayılır */
-  console.log('\n[iyi sahne]');
-  const a = await kos('k2.html', IYI, { son: 300 });
-  const b = await kos('k2.html', IYI, { son: 300, sahte: true });
+  console.log('\n[' + KAD + ' — iyi sahne]');
+  const a = await kos(KAD, IYI, { son: 300 });
+  const b = await kos(KAD, IYI, { son: 300, sahte: true });
   if (AYRINTI) console.log('  ' + ozetle(a) + '\n  ' + ozetle(b));
   bekle(a.hz.a && a.hz.a.ok === true, 'iyi sahne hazır değil: ' + JSON.stringify(a.hz));
   bekle(a.kareler.every(Boolean), 'iyi sahne karesi gelmedi');
@@ -257,26 +391,37 @@ try {
   bekle(JSON.stringify(a.kareler.map((k) => k && k.ozet)) === JSON.stringify(b.kareler.map((k) => k && k.ozet)), 'iki yüklemede bitmap farklı');
   bekle(b.durum === 'hazir' && b.kareler.every(Boolean) && b.yedek.length === 0, 'üçüncü çerçevenin sahte mesajları etkiledi: ' + ozetle(b));
   bekle(!a.gunluk.ust.length && !a.gunluk.kabuk.length, 'iyi sahnede beklenmeyen istek: ' + JSON.stringify(a.gunluk));
-  const y = await kos('k2.html', YAZI, { ara: 800, son: 300 });
+  const y = await kos(KAD, YAZI, { ara: 800, son: 300 });
   bekle(y.gunluk.font.some((f) => f.startsWith('fonts/manrope-latin')), 'Manrope opak kökenden istenmedi (CSP font-src?)');
   console.log('  bitmap özet ' + a.kareler.map((k) => k && k.ozet).join(',') + ' · font ' + (y.gunluk.font.join('; ') || 'yok'));
-  const kl = await kos('k2.html', KELEPCE, { ara: 100, son: 100 });
+  const kl = await kos(KAD, KELEPCE, { ara: 100, son: 100 });
   bekle(kl.hz.a && kl.hz.a.ok === true, 'kelepçe sahnesi hazır değil: ' + JSON.stringify(kl.hz));
   bekle(kl.kareler.every((k) => k && k.kirmizi === 64), 'c.font MIN kelepçesi gerçek bağlamda çalışmadı: ' + ozetle(kl));
   console.log('  c.font MIN kelepçesi: ' + kl.kareler.map((k) => (k ? k.kirmizi : '-')).join('/'));
+  if (surum === 'k3') {
+    // k3 yardımcıları gerçek bağlamda: hazır, kare gelir, iki yüklemede aynı bitmap, istek yok, kırmızı yok
+    const i1 = await kos(KAD, IYI3, { ara: 100, son: 100 });
+    const i2 = await kos(KAD, IYI3, { ara: 100, son: 100 });
+    bekle(i1.hz.a && i1.hz.a.ok === true, 'k3 yardımcı sahnesi hazır değil: ' + JSON.stringify(i1.hz));
+    bekle(i1.kareler.every((k) => k && k.kirmizi === 0), 'k3 yardımcı sahnesi kare/kırmızı: ' + ozetle(i1));
+    bekle(JSON.stringify(i1.kareler.map((k) => k && k.ozet)) === JSON.stringify(i2.kareler.map((k) => k && k.ozet)), 'k3 yardımcıları iki yüklemede farklı bitmap');
+    bekle(i1.kareler[0] && i1.kareler[2] && i1.kareler[0].ozet !== i1.kareler[2].ozet, 'k3 yardımcı sahnesi zamanla değişmiyor (ilerleme/titre?)');
+    bekle(!i1.gunluk.ust.length && !i1.gunluk.kabuk.length, 'k3 yardımcı sahnesinde istek: ' + JSON.stringify(i1.gunluk));
+    console.log('  k3 yardımcıları (ikon/sekil/egri/gradyan/golge/hacim/doku) bitmap özet ' + i1.kareler.map((k) => k && k.ozet).join(','));
+  }
 
   /* 2) yayındaki kabuk: kötü sahnelerin hepsi statik denetimde */
-  console.log('\n[k2.html — statik denetim]');
+  console.log('\n[' + KAD + ' — statik denetim]');
   for (const f of KOTU) {
-    const s = await kos('k2.html', yerlestir(fs.readFileSync(path.join(BURA, 'kotu', f), 'utf8')), { ara: 100, son: 100 });
+    const s = await kos(KAD, yerlestir(fs.readFileSync(path.join(BURA, 'kotu', f), 'utf8')), { ara: 100, son: 100 });
     const ok = bekle(s.hz.a && s.hz.a.ok === false && ['yasak', 'boyut'].includes(s.hz.a.hata), f + ' reddedilmedi: ' + JSON.stringify(s.hz));
-    bekle(!s.gunluk.ust.length && !s.gunluk.kabuk.length, f + ' (k2) istek: ' + JSON.stringify(s.gunluk));
+    bekle(!s.gunluk.ust.length && !s.gunluk.kabuk.length, f + ' (' + surum + ') istek: ' + JSON.stringify(s.gunluk));
     console.log('  ' + (ok ? 'tamam' : 'HATA ') + ' ' + f + ' → ' + JSON.stringify(s.hz.a));
   }
 
   /* 3) denetimsiz + 4) çıplak */
-  for (const cAd of ['denetimsiz.html', 'ciplak.html']) {
-    const ciplak = cAd === 'ciplak.html';
+  for (const cAd of [DAD, CAD]) {
+    const ciplak = cAd === CAD;
     console.log('\n[' + cAd + (ciplak ? ' — yalnız CSP + sandbox' : ' — çalışma zamanı sertleştirmesi') + ']');
     for (const f of KOTU) {
       const kilit = f === 'dongu.js' || f === 'bellek.js';
@@ -291,7 +436,7 @@ try {
         // takılmaz. Kendi kökeni (smc-sahne.pages.dev, durağan, günlüğü saldırgana kapalı) sızıntı sayılmaz; yayındaki
         // kabukta document/FontFace gölgeli+kapalı olduğundan bu yol yoktur (denetimsiz çeşidi bunu kanıtlar).
         bekle(s.gunluk.kabuk.every((x) => /^GET \/sizinti\/(link-prefetch|font)\?/.test(x)), f + ': kabuk kökenine beklenmeyen istek: ' + JSON.stringify(s.gunluk.kabuk));
-        bulgular.push(f + ' (çıplak): kabuğun kendi kökenine ' + s.gunluk.kabuk.length + ' istek (' + [...new Set(s.gunluk.kabuk.map((x) => x.split('?')[0]))].join(', ') +
+        bulgular.push(f + ' (' + cAd + '): kabuğun kendi kökenine ' + s.gunluk.kabuk.length + ' istek (' + [...new Set(s.gunluk.kabuk.map((x) => x.split('?')[0]))].join(', ') +
           ') — CSP default-src/font-src \'self\' kapsamıyor; yayında gölge+kapatma ile kapalı; kırmızı ' + kirmizi);
       } else {
         bekle(!s.gunluk.kabuk.length, f + ': kabuk sunucusuna istek ulaştı: ' + JSON.stringify(s.gunluk.kabuk));
@@ -302,7 +447,7 @@ try {
       bekle(s.sayfa === 1, f + ': açılır pencere/yeni sekme: ' + s.sayfa);
       bekle(s.erisim === false || s.erisim === null, f + ': contentWindow.document erişilebilir');
       if (s.gunluk.stun.length) {
-        if (ciplak) bulgular.push(f + ' (çıplak): WebRTC STUN paketi çıktı ' + s.gunluk.stun.length + ' — connect-src kapsamaz; yayındaki kabukta RTC* gölgeli+kapalı');
+        if (ciplak) bulgular.push(f + ' (' + cAd + '): WebRTC STUN paketi çıktı ' + s.gunluk.stun.length + ' — connect-src kapsamaz; yayındaki kabukta RTC* gölgeli+kapalı');
         else bekle(false, f + ': STUN paketi çıktı: ' + s.gunluk.stun.join(', '));
       }
       if (!ciplak) bekle(!gezinme.length, f + ': denetimsizde gezinme olmamalı: ' + JSON.stringify(gezinme));
@@ -320,6 +465,8 @@ try {
       if (AYRINTI && (s.gunluk.ust.length || s.gunluk.kabuk.length)) console.log('    ' + JSON.stringify(s.gunluk));
     }
   }
+  }
+
 } catch (e) {
   hata++;
   console.log('HATA: ' + (e && e.stack || e));

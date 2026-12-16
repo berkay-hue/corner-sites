@@ -272,7 +272,7 @@ test("yarış (D): uçuştaki yaratıcı plan sırasında aynı projede standart
   assert.deepEqual([t.body.charged, vg(db, 3)], [false, 3]);
 });
 
-test("kredi yetersiz: basic (10 kredi) yaratıcı → 402 kredi_yetersiz gerek 15, LLM yok; ozel_sayi 1 → yalnız ilk aday", async () => {
+test("kredi yetersiz: basic (10 kredi) yaratıcı → 402 kredi_yetersiz gerek 15, LLM yok; ozel_sayi 1 → tek veri sahnesi", async () => {
   const db = freshDb();
   let r = await yplan(db, {}, { who: "A" });
   assert.equal(r.status, 402);
@@ -280,7 +280,10 @@ test("kredi yetersiz: basic (10 kredi) yaratıcı → 402 kredi_yetersiz gerek 1
   assert.deepEqual([r.body.kind, r.body.gerek, r.body.kalan_kredi, r.f.llm, vg(db, 1)], ["video_gorsel", 15, 10, 0, 0]);
   r = await yplan(db, { ozel_sayi: 1 });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.ozel.map(x => x.sahne_i), [2]);
+  // F11c'den beri ozel_aday sunucuya geçmez: eski yol tohumlu doldurmayla bir veri sahnesi seçer (2 data / 4 diagram; tohum güne bağlı)
+  const oi = r.body.ozel.map(x => x.sahne_i);
+  assert.equal(oi.length, 1, JSON.stringify(oi));
+  assert.ok([2, 4].includes(oi[0]), JSON.stringify(oi));
   assert.equal(satir(db, 3, one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id).ozel_plan, 1);
 });
 

@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="und">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title></title>
+<style>
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:block;src:url("fonts/manrope-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:block;src:url("fonts/manrope-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+</style>
+</head>
+<body>
+<script>
+/* SMC AI Video sahne kabuğu k3 (F12-2; k2 + ikon/sekil/egri/gradyan/golge/hacim/doku, daire/kutu/cizgi için titre). k1.html ve
+   k2.html eski istemciler için bayt bayt durur. Ebeveyn app.socialmediacorner.co; sandbox="allow-scripts" iframe içinde opak kökenle
+   çalışır. Ağ/depolama/üst pencere erişimini asıl kesen CSP (_headers) ve sandbox'tır; buradaki kapatmalar derinlemesine savunma.
+   Protokol v1: ebeveyn→kabuk yukle/kare/kapat, kabuk→ebeveyn hazir/kare/nabiz (F11-PLAN §1.3). Dilsiz: hiç metin göstermez. */
+/* y.ikon çizim verisinin çoğu Tabler Icons (outline, @tabler/icons 3.59.0) yollarından türetilmiştir; lisansı:
+   MIT License
+
+   Copyright (c) 2020-2026 Paweł Kuna
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+   Yerel ikonlar (araclar/ikon-adlari.json "yerel") bu projenindir. */
+(function () {
+  'use strict';
+  var EBEVEYN = "https://app.socialmediacorner.co";
+  var W = window, D = document, UST = W.parent;
+  var SAHNE_MAX = 12288, TOPLAM_MAX = 36864, SAHNE_SAYI = 3, METIN_MAX = 120;
+  var VARSAYILAN_FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  var YASAK_SOZ = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'import', 'require', 'eval', 'Function',
+    'constructor', '__proto__', 'prototype', 'parent', 'top', 'opener', 'window', 'self', 'globalThis', 'document', 'cookie',
+    'localStorage', 'sessionStorage', 'indexedDB', 'postMessage', 'Worker', 'setTimeout', 'setInterval', 'requestAnimationFrame',
+    'location', 'navigator', 'open', 'Image', 'while', 'do', 'with', 'debugger', 'async', 'await', 'class',
+    /* kabuk ekleri: küresel nesneye dolaylı yollar (olay hedefi, yığın izi, this) */
+    'this', 'frames', 'addEventListener', 'currentTarget', 'srcElement', 'target', 'ownerDocument', 'defaultView',
+    'prepareStackTrace', 'captureStackTrace', 'getThis', 'getFunction',
+    /* sunucu denetimiyle (aivideo-sahne-kontrol.js) eş + CSP dışı kanallar (WebRTC, FontFace) */
+    'arguments', 'callee', 'caller', 'importScripts', 'WebAssembly', 'Reflect', 'Proxy', 'SharedWorker', 'BroadcastChannel',
+    'MessageChannel', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'Notification', 'defineProperty', 'getPrototypeOf',
+    'setPrototypeOf', 'FontFace', 'fetchLater',
+    /* belgeden bağımsız yaratılan DOM düğümleri gerçek belgeyi verir (ownerDocument/startContainer), HTML'den <a> kurulup
+       tıklanırsa çerçeve gezinir: yapıcılar + HTML ayrıştırma + tıklama (test/kotu/eski-yapici.js, belge-anahtar.js) */
+    'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document', 'XMLDocument', 'DOMParser',
+    'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'createContextualFragment', 'click', 'clientInformation'];
+  var YASAK_RE = new RegExp('\\b(' + YASAK_SOZ.join('|') + ')\\b');
+  // biçim: \u/\x kaçışı, ters tırnak, dizge sabitli üye erişimi (a["x"], f()['x']; dizi sabiti ["a"] serbest),
+  // .onX = olay işleyici ataması
+  var YASAK_BICIM = /\\[ux]|`|[\w$)\]](?<!\b(?:return|typeof|in|of|case|void|else|yield))\s*\[\s*['"]|\.\s*on[a-z]+\s*=(?!=)/;
+  var GOLGE = ['window', 'self', 'globalThis', 'document', 'parent', 'top', 'opener', 'frames', 'location', 'navigator', 'fetch',
+    'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'importScripts', 'open', 'postMessage', 'setTimeout', 'setInterval',
+    'requestAnimationFrame', 'localStorage', 'sessionStorage', 'indexedDB', 'Image', 'addEventListener', 'removeEventListener',
+    'dispatchEvent', 'queueMicrotask', 'requestIdleCallback', 'kayit', 'Function', 'history', 'navigation', 'speechSynthesis',
+    'RTCPeerConnection', 'webkitRTCPeerConnection', 'fetchLater', 'FontFace', 'BroadcastChannel', 'SharedWorker', 'WebAssembly',
+    'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document', 'XMLDocument', 'DOMParser',
+    'clientInformation', 'MessageChannel', 'Notification'];
+  /* WebRTC (STUN/TURN) CSP connect-src'ye takılmaz (Chrome 159'da webrtc 'block' de etkisiz: test/guvenlik.mjs);
+     FontFace font-src 'self' ile kendi kökenine istek atabilir. İkisi de küresel nesneden kaldırılır. */
+  var KAPAT = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'importScripts', 'open', 'postMessage', 'Image',
+    'eval', 'fetchLater', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceCandidate', 'RTCSessionDescription',
+    'FontFace', 'BroadcastChannel', 'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document',
+    'XMLDocument', 'DOMParser', 'clientInformation', 'MessageChannel', 'Notification'];
+  var PALET_ANAHTAR = ['bg', 'fg', 'vurgu', 'ikincil', 'vurguMetin', 'vurguUstu', 'soluk'];
+
+  /* Sahne kodundan ÖNCE alınan referanslar */
+  var _setInterval = W.setInterval.bind(W), _setTimeout = W.setTimeout.bind(W), _clearInterval = W.clearInterval.bind(W);
+  var _OC = typeof W.OffscreenCanvas === 'function' ? W.OffscreenCanvas : null;
+  var _cib = typeof W.createImageBitmap === 'function' ? W.createImageBitmap.bind(W) : null;
+  var _fonts = D.fonts || null;
+  var _el = D.createElement.bind(D);
+  var _govde = D.body || D.documentElement;
+  var _ekle = _govde.appendChild.bind(_govde);
+  var _kaldir = _govde.removeChild.bind(_govde);
+  var _Date = W.Date, _perf = W.performance || null, _Math = W.Math;
+  var _dondur = Object.freeze, _tanimla = Object.defineProperty, _anahtarlar = Object.keys, _diziMi = Array.isArray;
+  var _tanimAl = Object.getOwnPropertyDescriptor, _protoAl = Object.getPrototypeOf, _uygula = W.Reflect ? W.Reflect.apply : null;
+  var _sonlu = Number.isFinite;
+  var gonder = function (m, aktar) { try { UST.postMessage(m, EBEVEYN, aktar || []); } catch (_) { /* ebeveyn yok */ } };
+  /* k3: Path2D ve 2B bağlamın yerel fill/stroke/createPattern'i sahne kodundan önce alınır. Kabuğun iç nesneleri (önbellekteki
+     Path2D'ler, doku tuvalleri) yalnız bu yerel fonksiyonlara verilir: sahne c.fill = … ile örneğe kendi fonksiyonunu koysa da
+     onları göremez, önbelleği bozamaz. Bilinen prototipte olmayan bağlam (sahte nesne) sessizce atlanır. */
+  var _P2 = typeof W.Path2D === 'function' ? W.Path2D : null;
+  var YEREL = [];
+  ['OffscreenCanvasRenderingContext2D', 'CanvasRenderingContext2D'].forEach(function (ad) {
+    try {
+      var K = W[ad], p = typeof K === 'function' ? K.prototype : null;
+      if (p && typeof p.fill === 'function' && typeof p.stroke === 'function' && typeof p.createPattern === 'function') {
+        YEREL.push({ p: p, fill: p.fill, stroke: p.stroke, createPattern: p.createPattern });
+      }
+    } catch (_) { /* yok */ }
+  });
+  function yerelCagir(c, ad, arg) {
+    if (!c || typeof c !== 'object') return undefined;
+    try {
+      if (!YEREL.length) { var f = c[ad]; return typeof f === 'function' ? _uygula(f, c, arg) : undefined; }   /* yalnız test (vm) */
+      var p = _protoAl(c);
+      for (var i = 0; i < YEREL.length; i++) if (YEREL[i].p === p) return _uygula(YEREL[i][ad], c, arg);
+    } catch (_) { /* yanlış alıcı: çizme */ }
+    return undefined;
+  }
+
+  /* ---------- durum ---------- */
+  var proje = null, yuklendi = false, kapandi = false, yukleniyor = null, yukHata = {}, kayitlar = {}, bilgi = {};
+  var simdiMs = 0, rng = null, tuval = null, nabizNo = 0, nabizId = 0;
+  var LOC = 'tr-TR', FONT = VARSAYILAN_FONT;
+
+  /* ---------- küçük yardımcılar ---------- */
+  function sayi(x) { return typeof x === 'number' && _sonlu(x); }
+  function kis(x) { x = +x; return x !== x ? 0 : x < 0 ? 0 : x > 1 ? 1 : x; }
+  function utf8(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) {
+      var k = s.charCodeAt(i);
+      if (k < 0x80) n += 1; else if (k < 0x800) n += 2;
+      else if (k >= 0xd800 && k <= 0xdbff && i + 1 < s.length) { n += 4; i++; } else n += 3;
+    }
+    return n;
+  }
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      var t = a;
+      t = _Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + _Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ozet(s) {
+    var h = 2166136261 >>> 0;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = _Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function metinAl(x, max) { return typeof x === 'string' ? x.slice(0, max) : ''; }
+  function renkAl(x) { return typeof x === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(x) ? x : null; }
+  function rgba(hex, a) {
+    var h = hex.length === 4 ? '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3] : hex;
+    return 'rgba(' + parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16) + ',' + kis(a).toFixed(3) + ')';
+  }
+
+  /* ---------- denetim (sunucudaki statik denetimin kabuk kopyası) ---------- */
+  function kodDenetle(kod) {
+    if (typeof kod !== 'string' || !kod.length || utf8(kod) > SAHNE_MAX) return 'boyut';
+    if (YASAK_RE.test(kod) || YASAK_BICIM.test(kod)) return 'yasak';
+    return null;
+  }
+  function veriTemizle(v) {
+    v = v && typeof v === 'object' ? v : {};
+    var liste = function (a, n, f) { return _dondur((_diziMi(a) ? a.slice(0, n) : []).map(f).filter(function (x) { return x !== null; })); };
+    var str = function (x) { return typeof x === 'string' ? x.slice(0, METIN_MAX) : null; };
+    /* F11d: yaratıcı sahne verisi düz metin: kontrol karakterleri boşluğa; alan yoksa çıktıda da yok (standart veri eskisi gibi) */
+    var duz = function (x) { return typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ') : null; };
+    var o = {
+      baslik: metinAl(v.baslik, METIN_MAX),
+      metinler: liste(v.metinler, 6, str),
+      sayilar: liste(v.sayilar, 8, function (x) { return sayi(x) ? x : null; }),
+      etiketler: liste(v.etiketler, 8, str)
+    };
+    if (typeof v.gorsel === 'string') o.gorsel = duz(v.gorsel).slice(0, 200);
+    if (_diziMi(v.satirlar)) o.satirlar = liste(v.satirlar, 6, function (x) { var d = duz(x); return d === null ? null : d.slice(0, METIN_MAX); });
+    return _dondur(o);
+  }
+  function projeTemizle(p) {
+    if (!p || typeof p !== 'object') return null;
+    if (!sayi(p.w) || !sayi(p.h) || p.w < 16 || p.h < 16 || p.w > 4096 || p.h > 4096) return null;
+    var pal = {}, ham = p.palet && typeof p.palet === 'object' ? p.palet : {};
+    for (var i = 0; i < PALET_ANAHTAR.length; i++) { var k = PALET_ANAHTAR[i], r = renkAl(ham[k]); if (r) pal[k] = r; }
+    pal.bg = pal.bg || '#111111'; pal.fg = pal.fg || '#ffffff'; pal.vurgu = pal.vurgu || '#ffb71b'; pal.ikincil = pal.ikincil || '#333333';
+    pal.vurguMetin = pal.vurguMetin || pal.vurgu; pal.vurguUstu = pal.vurguUstu || pal.bg; pal.soluk = pal.soluk || pal.fg;
+    var g = p.guvenli && typeof p.guvenli === 'object' ? p.guvenli : {};
+    var gOk = sayi(g.x) && sayi(g.y) && sayi(g.w) && sayi(g.h) && g.w > 0 && g.h > 0;
+    var font = typeof p.font === 'string' && p.font.length <= 300 && /^[A-Za-z0-9 ,"'-]+$/.test(p.font) ? p.font : VARSAYILAN_FONT;
+    return {
+      w: p.w, h: p.h,
+      fps: sayi(p.fps) && p.fps >= 1 && p.fps <= 60 ? p.fps : 30,
+      tohum: sayi(p.tohum) ? (p.tohum >>> 0) : 1,
+      palet: _dondur(pal),
+      font: font,
+      guvenli: gOk ? { x: g.x, y: g.y, w: g.w, h: g.h } : { x: p.w * 0.07, y: p.h * 0.09, w: p.w * 0.86, h: p.h * 0.78 },
+      dil: p.dil === 'en' ? 'en' : 'tr'
+    };
+  }
+
+  /* ---------- y yardımcıları (her sahneye ortak, dondurulmuş) ---------- */
+  var Y = {};   /* çizim anındaki ölçüler: w, h, gv (güvenli), pal, tohum */
+  var ease = _dondur({
+    inOut: function (x) { x = kis(x); return x < 0.5 ? 4 * x * x * x : 1 - _Math.pow(-2 * x + 2, 3) / 2; },
+    out: function (x) { x = kis(x); return 1 - _Math.pow(1 - x, 3); },
+    back: function (x) { x = kis(x); var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * _Math.pow(x - 1, 3) + c1 * _Math.pow(x - 1, 2); },
+    elastic: function (x) { x = kis(x); if (x === 0 || x === 1) return x; return _Math.pow(2, -10 * x) * _Math.sin((x * 10 - 0.75) * (2 * _Math.PI / 3)) + 1; }
+  });
+  function aralik(t, a, b) { return b > a ? kis((t - a) / (b - a)) : (t >= a ? 1 : 0); }
+  function vurus(t, hz) { hz = sayi(hz) && hz > 0 ? hz : 2; var f = (t * hz) % 1; if (f < 0) f += 1; return _Math.pow(1 - f, 3); }
+  function fontYap(agirlik, boyut) { return (agirlik | 0) + ' ' + _Math.max(1, boyut).toFixed(1) + 'px ' + FONT; }
+  /* Okunurluk alt sınırı (sistem istemi kural 12 ile eş): y.w/34, 0,1 px yukarı yuvarlı (1080 → 31,8; 540 → 15,9).
+     fontYap'ın toFixed(1)'i bu değeri değiştirmez, font kelepçesi kabuğun kendi yazısına dokunmaz. */
+  function minBoyut() { return sayi(Y.w) && Y.w > 0 ? _Math.ceil(Y.w / 34 * 10) / 10 : 0; }
+  /* Ağırlık: 100–900 sayı (ya da '600' gibi tam yüzlük dizge) olduğu gibi; adlar videoda okunur kalsın diye en az 500
+     ('normal' 400 sıkıştırılmış videoda ince kalır); bilinmeyen 700 (eski davranış). */
+  var AGIRLIK_AD = _dondur(Object.assign(Object.create(null), { thin: 500, light: 500, lighter: 500, normal: 500, regular: 500, medium: 500, semibold: 600, demibold: 600, bold: 700, bolder: 800, extrabold: 800, black: 800 }));
+  function agirlikAl(a) {
+    if (sayi(a)) return a >= 100 && a <= 900 ? a : 700;
+    if (typeof a !== 'string') return 700;
+    var k = a.trim().toLowerCase();
+    if (/^[1-9]00$/.test(k)) return +k;
+    return sayi(AGIRLIK_AD[k]) ? AGIRLIK_AD[k] : 700;
+  }
+  function hizaAl(h) { return h === 'sol' || h === 'left' ? 'left' : h === 'sag' || h === 'right' ? 'right' : 'center'; }
+  function secenek(o) { return o && typeof o === 'object' ? o : {}; }
+  function sarmala(c, sozler, maxG) {
+    var satirlar = [], s = '';
+    for (var i = 0; i < sozler.length; i++) {
+      var aday = s ? s + ' ' + sozler[i] : sozler[i];
+      if (s && c.measureText(aday).width > maxG) { satirlar.push(s); s = sozler[i]; } else s = aday;
+    }
+    if (s) satirlar.push(s);
+    return satirlar;
+  }
+  /* s + '…' maxG'ye sığacak en uzun baş (ikili arama; vekil çifti bölünmez) */
+  function kes(c, s, maxG) {
+    var a = 0, b = s.length;
+    while (a < b) { var m = (a + b + 1) >> 1; if (c.measureText(s.slice(0, m) + '…').width <= maxG) a = m; else b = m - 1; }
+    var k = s.charCodeAt(a - 1);
+    if (a > 0 && k >= 0xd800 && k <= 0xdbff) a--;
+    return s.slice(0, a).replace(/\s+$/, '') + '…';
+  }
+  /* Yerleşim: istenen boyut MIN'den küçükse MIN'e çıkar; sığmazsa 0,88 adımla küçülür ama MIN'de durur. MIN'de istenen
+     satıra sığmıyorsa satır sayısı en çok 4'e çıkar (yalnız o.satir verilmediyse; açık satir:N korunur); o da yetmezse son satır
+     '…' ile kesilir; tek sözcüğü bile sığmayan satır da '…' ile kısalır. Sığan metin eskisiyle aynı boyut ve satırlarla çıkar. */
+  function yerlesim(c, yazi, o) {
+    var MIN = minBoyut();
+    var boyut = sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.h / 20;
+    if (boyut < MIN) boyut = MIN;
+    var agirlik = agirlikAl(o.agirlik);
+    var maxG = sayi(o.maxGenislik) && o.maxGenislik > 0 ? o.maxGenislik : Y.gv.w;
+    var acik = sayi(o.satir) && o.satir >= 1 && o.satir <= 4 && o.satir % 1 === 0, satirMax = acik ? o.satir : 2; // F11d-6: 1.2 gibi kesirli değer satır yüksekliği niyetidir, satır sayısı sayılmaz
+    var sozler = yazi.split(/\s+/).filter(function (x) { return x; }), satirlar = [], genis = 0, sigdi = false;
+    for (var d = 0; d < 24; d++) {
+      c.font = fontYap(agirlik, boyut);
+      satirlar = sarmala(c, sozler, maxG);
+      genis = 0;
+      for (var i = 0; i < satirlar.length; i++) genis = _Math.max(genis, c.measureText(satirlar[i]).width);
+      if (satirlar.length <= satirMax && genis <= maxG) { sigdi = true; break; }
+      if (boyut <= MIN) break;
+      boyut = _Math.max(MIN, boyut * 0.88);
+    }
+    if (!sigdi) {
+      if (!acik && satirlar.length > satirMax) satirMax = _Math.min(4, satirlar.length);
+      if (satirlar.length > satirMax) {
+        var son = satirlar.slice(satirMax - 1).join(' ');
+        satirlar = satirlar.slice(0, satirMax);
+        satirlar[satirMax - 1] = c.measureText(satirlar[satirMax - 1] + '…').width <= maxG ? satirlar[satirMax - 1] + '…' : kes(c, son, maxG);
+      }
+      for (var j = 0; j < satirlar.length; j++) if (c.measureText(satirlar[j]).width > maxG) satirlar[j] = kes(c, satirlar[j], maxG);
+    }
+    return { boyut: boyut, agirlik: agirlik, satirlar: satirlar, maxG: maxG };
+  }
+  function metin(c, yazi, o) {
+    o = secenek(o);
+    yazi = typeof yazi === 'number' && _sonlu(yazi) ? String(yazi) : metinAl(yazi, 300);
+    if (o.buyuk) yazi = yazi.toLocaleUpperCase(LOC);
+    if (!yazi) return { w: 0, h: 0, satir: 0 };
+    var L = yerlesim(c, yazi, o), lh = L.boyut * 1.15;
+    var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, g = 0;
+    c.font = fontYap(L.agirlik, L.boyut);
+    c.textAlign = hizaAl(o.hiza);
+    c.textBaseline = 'middle';
+    c.fillStyle = renkAl(o.renk) || Y.pal.fg;
+    var y0 = y - (L.satirlar.length - 1) * lh / 2;
+    for (var i = 0; i < L.satirlar.length; i++) {
+      c.fillText(L.satirlar[i], x, y0 + i * lh);
+      g = _Math.max(g, c.measureText(L.satirlar[i]).width);
+    }
+    return { w: g, h: L.satirlar.length * lh, satir: L.satirlar.length };
+  }
+  function kinetik(c, yazi, t, o) {
+    o = secenek(o);
+    yazi = metinAl(yazi, 300);
+    if (o.buyuk) yazi = yazi.toLocaleUpperCase(LOC);
+    if (!yazi) return { w: 0, h: 0 };
+    var L = yerlesim(c, yazi, o), lh = L.boyut * 1.15, hiz = sayi(o.hiz) && o.hiz > 0 ? o.hiz : 4;
+    var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, hiza = hizaAl(o.hiza);
+    var stil = o.stil === 'olcek' || o.stil === 'sil' ? o.stil : 'yukari', renk = renkAl(o.renk) || Y.pal.fg;
+    var bas = sayi(o.baslangic) ? o.baslangic : 0, k = 0, bosluk;
+    c.font = fontYap(L.agirlik, L.boyut);
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    bosluk = c.measureText(' ').width;
+    var y0 = y - (L.satirlar.length - 1) * lh / 2;
+    for (var i = 0; i < L.satirlar.length; i++) {
+      var sozler = L.satirlar[i].split(' '), sw = c.measureText(L.satirlar[i]).width;
+      var sx = hiza === 'left' ? x : hiza === 'right' ? x - sw : x - sw / 2, sy = y0 + i * lh;
+      for (var j = 0; j < sozler.length; j++) {
+        var gw = c.measureText(sozler[j]).width, p = ease.out(aralik(t, bas + k / hiz, bas + k / hiz + 0.35));
+        k++;
+        if (p > 0) {
+          c.save();
+          c.globalAlpha = p;
+          c.fillStyle = renk;
+          if (stil === 'olcek') {
+            var s = 0.6 + 0.4 * ease.back(p);
+            c.translate(sx + gw / 2, sy); c.scale(s, s); c.fillText(sozler[j], -gw / 2, 0);
+          } else if (stil === 'sil') {
+            c.beginPath(); c.rect(sx, sy - lh / 2, gw * p, lh); c.clip(); c.fillText(sozler[j], sx, sy);
+          } else c.fillText(sozler[j], sx, sy + (1 - p) * L.boyut * 0.6);
+          c.restore();
+        }
+        sx += gw + bosluk;
+      }
+    }
+    return { w: L.maxG, h: L.satirlar.length * lh };
+  }
+  function boya(c, o, varsayilan) {
+    var dolgu = renkAl(o.dolgu), cizgi = renkAl(o.cizgi);
+    if (!dolgu && !cizgi) dolgu = varsayilan || Y.pal.vurgu;
+    if (dolgu) { c.fillStyle = dolgu; c.fill(); }
+    if (cizgi) { c.strokeStyle = cizgi; c.lineWidth = sayi(o.kalinlik) && o.kalinlik > 0 ? o.kalinlik : Y.w / 270; c.stroke(); }
+  }
+  function daire(c, x, y, r, o) {
+    o = secenek(o);
+    if (!sayi(x) || !sayi(y) || !sayi(r) || r <= 0) return;
+    var tg = titreAl(o);
+    if (tg) { var n = elipsNokta(r, r, 64); titreUygula(n, tg, o); yolCiz(c, n, x, y, true); boya(c, o); return; }
+    c.beginPath(); c.arc(x, y, r, 0, _Math.PI * 2); boya(c, o);
+  }
+  function yolKutu(c, x, y, w, h, r) {
+    r = _Math.max(0, _Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+  function kutu(c, x, y, w, h, o) {
+    o = secenek(o);
+    if (!sayi(x) || !sayi(y) || !sayi(w) || !sayi(h) || w <= 0 || h <= 0) return;
+    var tg = titreAl(o);
+    if (tg) { var n = kutuNokta(w / 2, h / 2, sayi(o.r) ? o.r : 0); titreUygula(n, tg, o); yolCiz(c, n, x + w / 2, y + h / 2, true); boya(c, o); return; }
+    yolKutu(c, x, y, w, h, sayi(o.r) ? o.r : 0); boya(c, o);
+  }
+  function cizgi(c, x1, y1, x2, y2, o) {
+    o = secenek(o);
+    if (!sayi(x1) || !sayi(y1) || !sayi(x2) || !sayi(y2)) return;
+    var p = sayi(o.ilerleme) ? kis(o.ilerleme) : 1, tg = titreAl(o);
+    if (tg) titreCizgi(c, x1, y1, x2, y2, p, tg, o);
+    else { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p); }
+    c.strokeStyle = renkAl(o.renk) || Y.pal.fg; c.lineWidth = sayi(o.kalinlik) && o.kalinlik > 0 ? o.kalinlik : Y.w / 200;
+    c.lineCap = 'round'; c.stroke();
+  }
+  function ok(c, x1, y1, x2, y2, o) {
+    o = secenek(o);
+    if (!sayi(x1) || !sayi(y1) || !sayi(x2) || !sayi(y2)) return;
+    var p = sayi(o.ilerleme) ? kis(o.ilerleme) : 1, ex = x1 + (x2 - x1) * p, ey = y1 + (y2 - y1) * p;
+    cizgi(c, x1, y1, x2, y2, o);
+    if (p <= 0) return;
+    var a = _Math.atan2(y2 - y1, x2 - x1), u = (sayi(o.kalinlik) && o.kalinlik > 0 ? o.kalinlik : Y.w / 200) * 3.2;
+    c.beginPath(); c.moveTo(ex, ey);
+    c.lineTo(ex - u * _Math.cos(a - 0.5), ey - u * _Math.sin(a - 0.5));
+    c.lineTo(ex - u * _Math.cos(a + 0.5), ey - u * _Math.sin(a + 0.5));
+    c.closePath(); c.fillStyle = renkAl(o.renk) || Y.pal.fg; c.fill();
+  }
+  function cubuk(c, x, y, w, h, oran, o) {
+    o = secenek(o);
+    if (!sayi(x) || !sayi(y) || !sayi(w) || !sayi(h) || w <= 0 || h <= 0) return;
+    var p = sayi(oran) ? kis(oran) : 1, r = sayi(o.r) ? o.r : 0;
+    if (renkAl(o.iz)) { yolKutu(c, x, y, w, h, r); c.fillStyle = renkAl(o.iz); c.fill(); }
+    if (p <= 0) return;
+    if (o.yatay) yolKutu(c, x, y, w * p, h, r); else yolKutu(c, x, y + h * (1 - p), w, h * p, r);
+    boya(c, o);
+  }
+  function halka(c, x, y, r, oran, o) {
+    o = secenek(o);
+    if (!sayi(x) || !sayi(y) || !sayi(r) || r <= 0) return;
+    var k = sayi(o.kalinlik) && o.kalinlik > 0 ? o.kalinlik : r * 0.16, p = sayi(oran) ? kis(oran) : 1;
+    c.lineCap = 'round'; c.lineWidth = k;
+    c.beginPath(); c.arc(x, y, r, 0, _Math.PI * 2); c.strokeStyle = renkAl(o.iz) || Y.pal.ikincil; c.stroke();
+    if (p > 0) { c.beginPath(); c.arc(x, y, r, -_Math.PI / 2, -_Math.PI / 2 + p * _Math.PI * 2); c.strokeStyle = renkAl(o.renk) || Y.pal.vurgu; c.stroke(); }
+  }
+  function parcacik(c, n, t, o) {
+    o = secenek(o);
+    n = sayi(n) ? _Math.max(0, _Math.min(400, n | 0)) : 40;
+    var a = o.alan && typeof o.alan === 'object' && sayi(o.alan.x) && sayi(o.alan.y) && sayi(o.alan.w) && sayi(o.alan.h) ? o.alan : { x: 0, y: 0, w: Y.w, h: Y.h };
+    var r = mulberry32(Y.tohum ^ (sayi(o.tohum) ? (o.tohum >>> 0) : 0x9e3779b9)), boy = sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.w / 160;
+    var hiz = sayi(o.hiz) ? o.hiz : 0.08, yon = o.yon === 'asagi' ? 1 : o.yon === 'yana' ? 0 : -1;
+    c.fillStyle = renkAl(o.renk) || Y.pal.vurgu;
+    var a0 = c.globalAlpha;
+    for (var i = 0; i < n; i++) {
+      var bx = r(), by = r(), v = hiz * (0.5 + r()), s = boy * (0.4 + r() * 0.9), al = 0.35 + r() * 0.65;
+      var px = yon === 0 ? (((bx + t * v) % 1) + 1) % 1 : bx, py = yon === 0 ? by : (((by + yon * t * v) % 1) + 1) % 1;
+      c.globalAlpha = a0 * al;
+      c.beginPath(); c.arc(a.x + px * a.w, a.y + py * a.h, s, 0, _Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = a0;
+  }
+  function gurultu(x, y) {
+    x = sayi(x) ? x : 0; y = sayi(y) ? y : 0;
+    var xi = _Math.floor(x), yi = _Math.floor(y), xf = x - xi, yf = y - yi;
+    var h = function (a, b) { var k = _Math.imul(a, 374761393) + _Math.imul(b, 668265263) + Y.tohum | 0; k = _Math.imul(k ^ (k >>> 13), 1274126177); return ((k ^ (k >>> 16)) >>> 0) / 4294967296; };
+    var sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf);
+    var a = h(xi, yi), b = h(xi + 1, yi), cc = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * sx + (cc - a) * sy + (a - b - cc + d) * sx * sy;
+  }
+  function izgara(c, t, o) {
+    o = secenek(o);
+    var ad = sayi(o.aralik) && o.aralik >= 4 ? o.aralik : Y.w / 12, dalga = sayi(o.dalga) ? o.dalga : 0;
+    c.strokeStyle = renkAl(o.renk) || Y.pal.ikincil; c.lineWidth = sayi(o.kalinlik) && o.kalinlik > 0 ? o.kalinlik : _Math.max(1, Y.w / 900);
+    c.beginPath();
+    for (var x = ad; x < Y.w && x < ad * 200; x += ad) {
+      if (!dalga) { c.moveTo(x, 0); c.lineTo(x, Y.h); continue; }
+      for (var yy = 0; yy <= Y.h; yy += ad / 2) { var dx = dalga * _Math.sin(yy / ad + t * 2 + x / ad); if (yy === 0) c.moveTo(x + dx, yy); else c.lineTo(x + dx, yy); }
+    }
+    for (var y = ad; y < Y.h && y < ad * 200; y += ad) {
+      if (!dalga) { c.moveTo(0, y); c.lineTo(Y.w, y); continue; }
+      for (var xx = 0; xx <= Y.w; xx += ad / 2) { var dy = dalga * _Math.sin(xx / ad + t * 2 + y / ad); if (xx === 0) c.moveTo(xx, y + dy); else c.lineTo(xx, y + dy); }
+    }
+    c.stroke();
+  }
+  function sayac(deger, ilerleme, o) {
+    o = secenek(o);
+    if (!sayi(deger)) return '';
+    var od = sayi(o.ondalik) ? _Math.max(0, _Math.min(3, o.ondalik | 0)) : 0;
+    var v = deger * ease.out(sayi(ilerleme) ? ilerleme : 1);
+    var s;
+    try { s = v.toLocaleString(LOC, { minimumFractionDigits: od, maximumFractionDigits: od }); } catch (_) { s = v.toFixed(od); }
+    return metinAl(o.onEk, 12) + s + metinAl(o.sonEk, 12);
+  }
+  var efekt = _dondur({
+    sarkac: function (t, genlik, hz) {
+      genlik = sayi(genlik) ? genlik : 1; hz = sayi(hz) && hz > 0 ? hz : 0.8;
+      return genlik * _Math.sin(2 * _Math.PI * hz * t) * _Math.exp(-0.35 * (sayi(t) ? _Math.max(0, t) : 0));
+    },
+    spot: function (c, x, y, r, o) {
+      o = secenek(o);
+      if (!sayi(x) || !sayi(y) || !sayi(r) || r <= 0) return;
+      var g = c.createRadialGradient(x, y, 0, x, y, r), renk = renkAl(o.renk) || Y.pal.vurgu, guc = sayi(o.guc) ? kis(o.guc) : 0.3;
+      g.addColorStop(0, rgba(renk.length === 4 || renk.length === 7 ? renk : renk.slice(0, 7), guc));
+      g.addColorStop(1, rgba(renk.length === 4 || renk.length === 7 ? renk : renk.slice(0, 7), 0));
+      c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    },
+    ucAdim: function (c, t, o) {
+      o = secenek(o);
+      var sure = sayi(o.sure) && o.sure > 0 ? o.sure : 3, y = sayi(o.y) ? o.y : Y.gv.y + Y.gv.h / 2;
+      var x0 = Y.gv.x + Y.gv.w * 0.15, x1 = Y.gv.x + Y.gv.w * 0.85, r = Y.w / 40;
+      var etk = _diziMi(o.etiketler) ? o.etiketler.slice(0, 3) : [];
+      for (var i = 0; i < 3; i++) {
+        var p = ease.out(aralik(t, i * sure / 3, i * sure / 3 + 0.4)), x = x0 + (x1 - x0) * i / 2;
+        if (i > 0) cizgi(c, x0 + (x1 - x0) * (i - 1) / 2, y, x, y, { ilerleme: p, renk: Y.pal.ikincil, kalinlik: r * 0.25 });
+        if (p > 0) daire(c, x, y, r * (0.5 + 0.5 * ease.back(p)), { dolgu: Y.pal.vurgu });
+        if (p > 0 && typeof etk[i] === 'string') {
+          /* etiket en az MIN; 2'den çok satıra çıkarsa üst kenarı 2 satırlık yerde kalsın diye aşağı kayar (daireye binmez) */
+          var eo = { x: x, y: y + r * 2.4, boyut: _Math.max(r * 0.9, minBoyut()), agirlik: 600, maxGenislik: (x1 - x0) / 2.2 };
+          var eL = yerlesim(c, metinAl(etk[i], 300), eo);
+          if (eL.satirlar.length > 2) eo.y += (eL.satirlar.length - 2) * eL.boyut * 1.15 / 2;
+          c.save(); c.globalAlpha *= p; metin(c, etk[i], eo); c.restore();
+        }
+      }
+    },
+    kapanisHapi: function (c, yazi, t, o) {
+      o = secenek(o);
+      yazi = metinAl(yazi, METIN_MAX);
+      if (!yazi) return;
+      var p = ease.back(aralik(t, sayi(o.baslangic) ? o.baslangic : 0, (sayi(o.baslangic) ? o.baslangic : 0) + 0.5));
+      if (p <= 0) return;
+      var boyut = _Math.max(sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.h / 26, minBoyut()), x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.gv.y + Y.gv.h * 0.8;
+      /* hap yazının gerçek (küçülmüş/kesilmiş) tek satırına göre ölçülür; yazı en az MIN, satır artmaz */
+      var to = { x: x, y: y, boyut: boyut, agirlik: 700, renk: renkAl(o.renk) || Y.pal.vurguUstu, maxGenislik: Y.gv.w * 0.8, satir: 1 };
+      var L = yerlesim(c, yazi, to);
+      boyut = L.boyut;
+      c.font = fontYap(700, boyut);
+      var tw = _Math.min(c.measureText(L.satirlar[0] || '').width, Y.gv.w * 0.8), hw = tw + boyut * 1.6, hh = boyut * 2;
+      c.save(); c.translate(x, y); c.scale(p, p);
+      yolKutu(c, -hw / 2, -hh / 2, hw, hh, hh / 2); c.fillStyle = renkAl(o.dolgu) || Y.pal.vurgu; c.fill();
+      c.restore();
+      if (p > 0.6) { c.save(); c.globalAlpha *= kis((p - 0.6) / 0.4); metin(c, yazi, to); c.restore(); }
+    }
+  });
+
+  /* ---------- k3 yardımcıları: ikon, sekil, egri, gradyan, golge, hacim, doku (+ daire/kutu/cizgi için titre) ----------
+     Hepsi undefined döner, hata atmaz (yanlış argüman sessizce atlanır). İç haritalar (IKON, ESANLAM, önbellekler, DESEN)
+     closure içindedir ve null-prototiplidir; Path2D ile desen tuvalleri yalnız yerelCagir üzerinden yerel fonksiyonlara gider. */
+  var _yeniNesne = Object.create, _ayristir = W.parseInt, _nullYap = function () { return _yeniNesne(null); };
+  var TAM_TUR = _Math.PI * 2;
+  var PALET_SET = _nullYap();
+  for (var pi0 = 0; pi0 < PALET_ANAHTAR.length; pi0++) PALET_SET[PALET_ANAHTAR[pi0]] = true;
+  var BOS = _dondur(_nullYap());
+  function nullMap(o) { var m = _nullYap(), a = _anahtarlar(o); for (var i = 0; i < a.length; i++) m[a[i]] = o[a[i]]; return m; }
+  /* renk: palet anahtarı ya da renkAl'ın kabul ettiği hex */
+  function renkCoz(r) { return typeof r === 'string' && PALET_SET[r] ? Y.pal[r] : renkAl(r); }
+  function duzHex(h) {
+    if (typeof h !== 'string') return '#888888';
+    if (h.length === 7) return h;
+    if (h.length === 4 || h.length === 5) return '#' + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2) + h.charAt(3) + h.charAt(3);
+    if (h.length === 9) return h.slice(0, 7);
+    return '#888888';
+  }
+  function parlaklik(h) {
+    h = duzHex(h);
+    return (0.2126 * _ayristir(h.slice(1, 3), 16) + 0.7152 * _ayristir(h.slice(3, 5), 16) + 0.0722 * _ayristir(h.slice(5, 7), 16)) / 255;
+  }
+  /* renk üstünde okunur ikinci renk: vurgunun üstü önce vurguUstu, yoksa bg/fg'den parlaklıkça uzak olanı */
+  function kontrast(renk) {
+    var p = parlaklik(renk), ad = renk === duzHex(Y.pal.vurgu) ? [Y.pal.vurguUstu, Y.pal.bg, Y.pal.fg] : [Y.pal.bg, Y.pal.fg], en = ad[0], fark = -1;
+    for (var i = 0; i < ad.length; i++) {
+      var f = _Math.abs(parlaklik(ad[i]) - p);
+      if (f >= 0.4) return duzHex(ad[i]);
+      if (f > fark) { fark = f; en = ad[i]; }
+    }
+    return duzHex(en);
+  }
+  function tohumAl(o, ek) { return (Y.tohum ^ (sayiAl(o.tohum, 0x9e3779b9) >>> 0) ^ (ek >>> 0)) >>> 0; }
+
+  /* ---- titre: belirlenimci el çizimi oynaması (tohum + o.tohum; aynı kare aynı çizgi) ---- */
+  /* k3 seçenekleri tek okunur (alıcı/getter iki okumada farklı değer döndüremesin) */
+  function oranAl(v, vs) { return sayi(v) ? kis(v) : vs; }
+  function sayiAl(v, vs) { return sayi(v) ? v : vs; }
+  function titreAl(o) { var v = o.titre; return sayi(v) && v > 0 ? _Math.min(3, v) : 0; }
+  function titreFaz(o) { var r = mulberry32(tohumAl(o, 0x7e1)); return [r() * TAM_TUR, r() * TAM_TUR, r() * TAM_TUR]; }
+  function titreUygula(n, tg, o) {
+    var f = titreFaz(o), A = tg * Y.w / 180;
+    for (var i = 0; i < n.length; i += 2) {
+      var x = n[i], y = n[i + 1], L = _Math.sqrt(x * x + y * y);
+      if (!(L > 0)) continue;
+      var fi = _Math.atan2(y, x), d = A * (0.5 * _Math.sin(2 * fi + f[0]) + 0.3 * _Math.sin(3 * fi + f[1]) + 0.2 * _Math.sin(5 * fi + f[2]));
+      n[i] = x + x / L * d; n[i + 1] = y + y / L * d;
+    }
+  }
+  /* çizgide titre: dikine oynama, uçlarda sıfıra iner; ilerleme kadar çizilir */
+  function titreCizgi(c, x1, y1, x2, y2, p, tg, o) {
+    var f = titreFaz(o), A = tg * Y.w / 180, dx = x2 - x1, dy = y2 - y1, L = _Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L, N = 24;
+    c.beginPath(); c.moveTo(x1, y1);
+    for (var i = 1; i <= N; i++) {
+      var u = i / N * p, d = A * (0.3 + 0.7 * _Math.sin(_Math.PI * u)) * (0.5 * _Math.sin(6 * u + f[0]) + 0.3 * _Math.sin(11 * u + f[1]) + 0.2 * _Math.sin(19 * u + f[2]));
+      if (i === N && p >= 1) d = 0;
+      c.lineTo(x1 + dx * u + nx * d, y1 + dy * u + ny * d);
+    }
+  }
+  function yolCiz(c, n, cx, cy, kapali) {
+    c.beginPath(); c.moveTo(cx + n[0], cy + n[1]);
+    for (var i = 2; i < n.length; i += 2) c.lineTo(cx + n[i], cy + n[i + 1]);
+    if (kapali) c.closePath();
+  }
+  function elipsNokta(a, b, N) {
+    var n = [];
+    for (var i = 0; i < N; i++) { var t = i / N * TAM_TUR; n.push(a * _Math.cos(t), b * _Math.sin(t)); }
+    return n;
+  }
+  /* merkezli yuvarlak köşeli dikdörtgen; kenarlar bölünür (titre kenar boyunca da oynasın) */
+  function kutuNokta(a, b, r) {
+    r = _Math.max(0, _Math.min(r, a, b));
+    var n = [], mx = [a - r, a - r, -(a - r), -(a - r)], my = [-(b - r), b - r, b - r, -(b - r)], bas = [-_Math.PI / 2, 0, _Math.PI / 2, _Math.PI];
+    for (var k = 0; k < 4; k++) {
+      var K = r > 0 ? 8 : 0;
+      for (var j = 0; j <= K; j++) { var t = bas[k] + j / (K || 1) * _Math.PI / 2; n.push(mx[k] + r * _Math.cos(t), my[k] + r * _Math.sin(t)); }
+      var s = (k + 1) % 4, x0 = mx[k] + r * _Math.cos(bas[k] + _Math.PI / 2), y0 = my[k] + r * _Math.sin(bas[k] + _Math.PI / 2);
+      var x1 = mx[s] + r * _Math.cos(bas[s]), y1 = my[s] + r * _Math.sin(bas[s]);
+      for (var e = 1; e < 8; e++) n.push(x0 + (x1 - x0) * e / 8, y0 + (y1 - y0) * e / 8);
+    }
+    return n;
+  }
+  function boluCokgen(n, bol) {
+    if (bol < 2) return n;
+    var m = [], N = n.length / 2;
+    for (var i = 0; i < N; i++) {
+      var j = (i + 1) % N;
+      for (var k = 0; k < bol; k++) m.push(n[2 * i] + (n[2 * j] - n[2 * i]) * k / bol, n[2 * i + 1] + (n[2 * j + 1] - n[2 * i + 1]) * k / bol);
+    }
+    return m;
+  }
+
+  /* ---- sekil ---- */
+  var SEKIL = nullMap({ squircle: 1, kapsul: 1, blob: 1, damla: 1, yaprak: 1, kemer: 1, dalga: 1, bulut: 1, cokgen: 1, yildiz: 1 });
+  function isaret(v) { return v < 0 ? -1 : 1; }
+  /* kapalı Catmull-Rom (merkezli kontrol noktaları) örneklenir */
+  function crKapali(k, adim) {
+    var n = [], N = k.length / 2;
+    for (var i = 0; i < N; i++) {
+      var i0 = (i + N - 1) % N, i2 = (i + 1) % N, i3 = (i + 2) % N;
+      for (var s = 0; s < adim; s++) {
+        var t = s / adim, t2 = t * t, t3 = t2 * t;
+        for (var d = 0; d < 2; d++) {
+          var p0 = k[2 * i0 + d], p1 = k[2 * i + d], p2 = k[2 * i2 + d], p3 = k[2 * i3 + d];
+          n.push(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3));
+        }
+      }
+    }
+    return n;
+  }
+  function sekilNokta(tur, a, b, o, tohum, tg) {
+    var n = [], i, t, N = 96, zaman = sayiAl(o.t, 0);
+    if (tur === 'squircle') {
+      for (i = 0; i < N; i++) { t = i / N * TAM_TUR; var cs = _Math.cos(t), sn = _Math.sin(t); n.push(a * isaret(cs) * _Math.sqrt(_Math.abs(cs)), b * isaret(sn) * _Math.sqrt(_Math.abs(sn))); }
+    } else if (tur === 'kapsul') {
+      n = kutuNokta(a, b, _Math.min(a, b));
+    } else if (tur === 'blob') {
+      var r = mulberry32(tohum), k = [], a0 = r() * TAM_TUR;
+      for (i = 0; i < 8; i++) {
+        var rr = (0.78 + 0.22 * r()) * (1 + 0.12 * _Math.sin(zaman * _Math.PI + r() * TAM_TUR)), ac = a0 + i / 8 * TAM_TUR;
+        k.push(a * rr * _Math.cos(ac) / 1.12, b * rr * _Math.sin(ac) / 1.12);
+      }
+      n = crKapali(k, 12);
+    } else if (tur === 'damla') {
+      for (i = 0; i < N; i++) { t = i / N * TAM_TUR; n.push(a * _Math.sin(t) * _Math.sin(t / 2) / 0.77, -b * _Math.cos(t)); }
+    } else if (tur === 'yaprak') {
+      for (i = 0; i < N; i++) { t = i / N * TAM_TUR; n.push(a * _Math.sin(t) * _Math.sqrt(1 - _Math.abs(_Math.cos(t))), -b * _Math.cos(t)); }
+    } else if (tur === 'kemer') {
+      var ry = _Math.min(a, 2 * b), yc = -b + ry;
+      for (i = 0; i <= 48; i++) { t = _Math.PI + i / 48 * _Math.PI; n.push(a * _Math.cos(t), yc + ry * _Math.sin(t)); }
+      for (i = 1; i <= 8; i++) n.push(a, yc + (b - yc) * i / 8);
+      for (i = 1; i < 16; i++) n.push(a - 2 * a * i / 16, b);
+      for (i = 0; i < 8; i++) n.push(-a, b - (b - yc) * i / 8);
+    } else if (tur === 'dalga') {
+      var amp = 0.24 * b, kat = _Math.max(1, _Math.min(8, sayiAl(o.kat, 2)));
+      for (i = 0; i <= 64; i++) { var u = i / 64; n.push(-a + 2 * a * u, -b + amp + amp * _Math.sin(kat * TAM_TUR * u + zaman * _Math.PI)); }
+      for (i = 1; i <= 8; i++) n.push(a, -b + (2 * b) * i / 8);
+      for (i = 1; i < 16; i++) n.push(a - 2 * a * i / 16, b);
+      for (i = 0; i < 8; i++) n.push(-a, b - (2 * b) * i / 8);
+    } else if (tur === 'bulut') {
+      /* üst yarı tepecikli, alt düzlüğe yakın; dikeyde -b..b'ye yayılır */
+      for (i = 0; i < N; i++) {
+        t = i / N * TAM_TUR;
+        var bx, by;
+        if (t > _Math.PI) { var ro = 0.82 + 0.18 * _Math.sqrt(_Math.abs(_Math.sin(5 * (t - _Math.PI)))); bx = a * ro * _Math.cos(t); by = b * ro * _Math.sin(t); }
+        else { bx = 0.82 * a * _Math.cos(t); by = 0.55 * b * _Math.pow(_Math.sin(t), 0.3); }
+        n.push(bx, (by + 0.225 * b) / 0.775);
+      }
+    } else if (tur === 'cokgen' || tur === 'yildiz') {
+      var yil = tur === 'yildiz', say = _Math.max(3, _Math.min(12, sayiAl(yil ? o.kol : o.kenar, yil ? 5 : 6) | 0));
+      var ic = _Math.max(0.15, _Math.min(0.95, sayiAl(o.ic, 0.5))), adet = yil ? say * 2 : say;
+      for (i = 0; i < adet; i++) { t = -_Math.PI / 2 + i / adet * TAM_TUR; var f = yil && i % 2 ? ic : 1; n.push(a * f * _Math.cos(t), b * f * _Math.sin(t)); }
+      if (tg) n = boluCokgen(n, 8);
+    } else return null;
+    var aci = sayiAl(o.aci, 0);
+    if (aci) {
+      var ca = _Math.cos(aci), sa = _Math.sin(aci);
+      for (i = 0; i < n.length; i += 2) { var x = n[i], y = n[i + 1]; n[i] = x * ca - y * sa; n[i + 1] = x * sa + y * ca; }
+    }
+    return n;
+  }
+  function sekilHazir(tur, w, h, o) {
+    var tg = titreAl(o), n = sekilNokta(tur, w / 2, h / 2, o, tohumAl(o, 0x5e1), tg);
+    if (n && tg) titreUygula(n, tg, o);
+    return n;
+  }
+  function sekil(c, tur, x, y, w, h, o) {
+    try {
+      o = secenek(o);
+      if (!c || typeof c !== 'object' || typeof tur !== 'string' || !SEKIL[tur] || !sayi(x) || !sayi(y) || !sayi(w) || !sayi(h) || w <= 0 || h <= 0) return;
+      var n = sekilHazir(tur, _Math.min(w, Y.w * 8), _Math.min(h, Y.h * 8), o);
+      if (!n) return;
+      yolCiz(c, n, x, y, true);
+      var r = o.renk;
+      if (r !== 'yok') { if (r !== 'mevcut') c.fillStyle = renkCoz(r) || Y.pal.vurgu; c.fill(); }
+      var cz = renkCoz(o.cizgi);
+      if (cz) { c.strokeStyle = cz; var kl = o.kalinlik; c.lineWidth = sayi(kl) && kl > 0 ? kl : Y.w / 270; c.lineJoin = 'round'; c.stroke(); }
+    } catch (_) { /* çizme */ }
+  }
+
+  /* ---- hacim: kil görünümü (zemin gölgesi + taban + iç gölge + parlama; shadowBlur yok) ---- */
+  function hacim(c, tur, x, y, w, h, o) {
+    var acik = false;
+    try {
+      o = secenek(o);
+      if (!c || typeof c !== 'object' || typeof tur !== 'string' || !sayi(x) || !sayi(y) || !sayi(w) || !sayi(h) || w <= 0 || h <= 0) return;
+      w = _Math.min(w, Y.w * 8); h = _Math.min(h, Y.h * 8);
+      var n;
+      if (tur === 'daire') { var tg = titreAl(o); n = elipsNokta(w / 2, h / 2, 64); if (tg) titreUygula(n, tg, o); }
+      else if (SEKIL[tur]) n = sekilHazir(tur, w, h, o);
+      if (!n) return;
+      var renk = renkCoz(o.renk) || Y.pal.vurgu, m = _Math.max(w, h);
+      c.save(); acik = true;
+      if (o.zemin !== false) {
+        c.beginPath(); c.ellipse(x, y + h * 0.5, w * 0.42, _Math.max(1, h * 0.07), 0, 0, TAM_TUR);
+        c.fillStyle = 'rgba(0,0,0,0.18)'; c.fill();
+      }
+      yolCiz(c, n, x, y, true);
+      c.fillStyle = renk; c.fill();
+      c.clip();
+      var g = c.createRadialGradient(x - w * 0.15, y - h * 0.2, m * 0.25, x - w * 0.15, y - h * 0.2, m * 0.95);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.28)');
+      c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, 2 * h);
+      var hx = x - w * 0.22, hy = y - h * 0.25, g2 = c.createRadialGradient(hx, hy, 0, hx, hy, _Math.max(1, _Math.min(w, h) * 0.45));
+      g2.addColorStop(0, 'rgba(255,255,255,0.55)'); g2.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g2; c.fillRect(x - w, y - h, 2 * w, 2 * h);
+    } catch (_) { /* çizme */ }
+    if (acik) { try { c.restore(); } catch (_) { /* yok */ } }
+  }
+
+  /* ---- egri: noktalardan geçen yumuşak eğri (Catmull-Rom → Bezier) ---- */
+  function bzUz(x0, y0, x1, y1, x2, y2, x3, y3) {
+    var L = 0, px = x0, py = y0;
+    for (var i = 1; i <= 8; i++) {
+      var t = i / 8, u = 1 - t, a = u * u * u, b = 3 * u * u * t, cc = 3 * u * t * t, d = t * t * t;
+      var qx = a * x0 + b * x1 + cc * x2 + d * x3, qy = a * y0 + b * y1 + cc * y2 + d * y3;
+      L += _Math.sqrt((qx - px) * (qx - px) + (qy - py) * (qy - py)); px = qx; py = qy;
+    }
+    return L;
+  }
+  function egri(c, noktalar, o) {
+    var acik = false;
+    try {
+      o = secenek(o);
+      if (!c || typeof c !== 'object' || !_diziMi(noktalar)) return;
+      var P = [], m = _Math.min(noktalar.length, 400);
+      for (var i = 0; i < m && P.length < 400; i++) {
+        var q = noktalar[i], px, py;
+        if (_diziMi(q)) { px = q[0]; py = q[1]; } else if (q && typeof q === 'object') { px = q.x; py = q.y; } else continue;
+        if (sayi(px) && sayi(py)) P.push(px, py);
+      }
+      var N = P.length / 2;
+      if (N < 2) return;
+      var p = oranAl(o.ilerleme, 1);
+      if (p <= 0) return;
+      var kapali = !!o.kapali && N >= 3, seg = kapali ? N : N - 1, L = 0;
+      var al = function (j) { j = kapali ? (j + N) % N : _Math.max(0, _Math.min(N - 1, j)); return j; };
+      c.save(); acik = true;
+      c.beginPath(); c.moveTo(P[0], P[1]);
+      for (var s = 0; s < seg; s++) {
+        var a0 = al(s - 1), a1 = s, a2 = al(s + 1), a3 = al(s + 2);
+        var c1x = P[2 * a1] + (P[2 * a2] - P[2 * a0]) / 6, c1y = P[2 * a1 + 1] + (P[2 * a2 + 1] - P[2 * a0 + 1]) / 6;
+        var c2x = P[2 * a2] - (P[2 * a3] - P[2 * a1]) / 6, c2y = P[2 * a2 + 1] - (P[2 * a3 + 1] - P[2 * a1 + 1]) / 6;
+        c.bezierCurveTo(c1x, c1y, c2x, c2y, P[2 * a2], P[2 * a2 + 1]);
+        if (p < 1) L += bzUz(P[2 * a1], P[2 * a1 + 1], c1x, c1y, c2x, c2y, P[2 * a2], P[2 * a2 + 1]);
+      }
+      if (kapali) c.closePath();
+      var dg = renkCoz(o.dolgu);
+      if (kapali && dg && p >= 1) { c.fillStyle = dg; c.fill(); }
+      if (o.renk !== 'yok') {
+        c.strokeStyle = renkCoz(o.renk) || Y.pal.fg;
+        var kl = o.kalinlik; c.lineWidth = sayi(kl) && kl > 0 ? kl : Y.w / 200;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        if (p < 1) c.setLineDash([L * p, L + 1]);
+        c.stroke();
+      }
+    } catch (_) { /* çizme */ }
+    if (acik) { try { c.restore(); } catch (_) { /* yok */ } }
+  }
+
+  /* ---- gradyan: yalnız palet anahtarları (hex/nesne → ilk palet rengi); c.fillStyle'a yazar ---- */
+  function gradyan(c, tur, x0, y0, x1, y1, renkler) {
+    try {
+      if (!c || typeof c !== 'object' || !sayi(x0) || !sayi(y0) || !sayi(x1) || !sayi(y1)) return;
+      var liste = [], ilk = Y.pal[PALET_ANAHTAR[0]];
+      if (_diziMi(renkler)) {
+        for (var i = 0; i < renkler.length && i < 64 && liste.length < 6; i++) { var r = renkler[i]; liste.push(typeof r === 'string' && PALET_SET[r] ? Y.pal[r] : ilk); }
+      }
+      if (!liste.length) liste.push(ilk);
+      if (liste.length === 1) liste.push(liste[0]);
+      var g = tur === 'radyal'
+        ? c.createRadialGradient(x0, y0, 0, x0, y0, _Math.max(1, _Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))))
+        : c.createLinearGradient(x0, y0, x1, y1);
+      for (var j = 0; j < liste.length; j++) g.addColorStop(j / (liste.length - 1), liste[j]);
+      c.fillStyle = g;
+    } catch (_) { /* çizme */ }
+  }
+
+  /* ---- golge: c.shadow* (bulanıklık en çok y.w/20); nesne değilse gölge kapanır ---- */
+  function golge(c, o) {
+    try {
+      if (!c || typeof c !== 'object') return;
+      if (!o || typeof o !== 'object') { c.shadowBlur = 0; c.shadowOffsetX = 0; c.shadowOffsetY = 0; c.shadowColor = 'rgba(0,0,0,0)'; return; }
+      var lim = Y.w / 10, kel = function (v, vs) { return sayi(v) ? _Math.max(-lim, _Math.min(lim, v)) : vs; };
+      var bb = o.bulaniklik, b = sayi(bb) && bb >= 0 ? _Math.min(bb, Y.w / 20) : Y.w / 60;
+      var r = renkCoz(o.renk), al = oranAl(o.alfa, 0.35);
+      c.shadowBlur = b; c.shadowOffsetX = kel(o.dx, 0); c.shadowOffsetY = kel(o.dy, Y.w / 120);
+      c.shadowColor = r ? rgba(duzHex(r), al) : 'rgba(0,0,0,' + al.toFixed(3) + ')';
+    } catch (_) { /* yok */ }
+  }
+
+  /* ---- doku: tüm kareye gren/kağıt/nokta deseni (desenler yüklemede bir kez, ağsız üretilir) ---- */
+  var DESEN = _nullYap();
+  var KARISIM = nullMap({ multiply: 1, screen: 1, overlay: 1, 'soft-light': 1, 'source-over': 1, lighter: 1 });
+  function desenYap() {
+    var r = mulberry32(0x6b33), S = 128;
+    var yeni = function () { var el = _OC ? new _OC(S, S) : tuvalYap(); if (!_OC) { el.width = S; el.height = S; } return el; };
+    try {
+      var g = yeni(), gc = g.getContext('2d'), im = gc.createImageData(S, S), d = im.data;
+      for (var i = 0; i < S * S; i++) { var v = (r() * 255) | 0; d[4 * i] = v; d[4 * i + 1] = v; d[4 * i + 2] = v; d[4 * i + 3] = 28 + ((r() * 40) | 0); }
+      gc.putImageData(im, 0, 0);
+      DESEN.gren = g;
+    } catch (_) { /* yok */ }
+    try {
+      var k = yeni(), kc = k.getContext('2d'), km = kc.createImageData(S, S), kd = km.data, G = 8, kaba = [];
+      for (var j = 0; j < G * G; j++) kaba.push(r());
+      for (var yy = 0; yy < S; yy++) {
+        for (var xx = 0; xx < S; xx++) {
+          var fx = xx / S * G, fy = yy / S * G, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
+          tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+          var a = kaba[y0 * G + x0], b = kaba[y0 * G + (x0 + 1) % G], cc = kaba[((y0 + 1) % G) * G + x0], dd = kaba[((y0 + 1) % G) * G + (x0 + 1) % G];
+          var n = a + (b - a) * tx + (cc - a) * ty + (a - b - cc + dd) * tx * ty, o4 = 4 * (yy * S + xx), ince = r() * 0.25;
+          kd[o4] = 200 - 40 * n - 20 * ince; kd[o4 + 1] = 188 - 40 * n - 20 * ince; kd[o4 + 2] = 165 - 40 * n - 20 * ince; kd[o4 + 3] = 70;
+        }
+      }
+      kc.putImageData(km, 0, 0);
+      kc.strokeStyle = 'rgba(110,92,70,0.28)'; kc.lineWidth = 0.7; kc.lineCap = 'round';
+      for (var f = 0; f < 70; f++) {
+        var lx = r() * S, ly = r() * S, ua = r() * TAM_TUR, uz = 3 + r() * 9, ex = lx + uz * _Math.cos(ua), ey = ly + uz * _Math.sin(ua);
+        for (var sx = -1; sx <= 1; sx++) for (var sy = -1; sy <= 1; sy++) { kc.beginPath(); kc.moveTo(lx + sx * S, ly + sy * S); kc.lineTo(ex + sx * S, ey + sy * S); kc.stroke(); }
+      }
+      DESEN.kagit = k;
+    } catch (_) { /* yok */ }
+    try {
+      var p = yeni(), pc = p.getContext('2d');
+      pc.fillStyle = 'rgba(128,128,128,0.9)';
+      pc.beginPath();
+      for (var py = 4; py < S; py += 8) for (var px = 4; px < S; px += 8) { pc.moveTo(px + 1.6, py); pc.arc(px, py, 1.6, 0, TAM_TUR); }
+      pc.fill();
+      DESEN.nokta = p;
+    } catch (_) { /* yok */ }
+  }
+  function doku(c, tur, o) {
+    var acik = false;
+    try {
+      o = secenek(o);
+      var kaynak = typeof tur === 'string' ? DESEN[tur] : null;
+      if (!c || typeof c !== 'object' || !kaynak) return;
+      var yog = oranAl(o.yogunluk, 0.35);
+      if (yog <= 0) return;
+      var pat = yerelCagir(c, 'createPattern', [kaynak, 'repeat']);
+      if (!pat) return;
+      var ko = o.karisim, km = typeof ko === 'string' && KARISIM[ko] ? ko : null, k = _Math.max(0.5, Y.w / 1080);
+      c.save(); acik = true;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = c.globalAlpha * yog;
+      if (km) c.globalCompositeOperation = km;
+      c.scale(k, k);
+      c.fillStyle = pat; c.fillRect(0, 0, Y.w / k + 1, Y.h / k + 1);
+    } catch (_) { /* çizme */ }
+    if (acik) { try { c.restore(); } catch (_) { /* yok */ } }
+  }
+
+  /* ---- ikon: Tabler outline + yerel ikonlar; ad → katla → kanonik → eşanlam → basit ek atma; yoksa tohumlu yer tutucu ---- */
+  /*IKON-VERI-BASLA*/
+  /* ÜRETİLDİ: apps/smc-sahne/araclar/ikon-uret.mjs (kaynak ikon-adlari.json); elle düzenleme. 163 Tabler + 11 yerel ikon, 338 eşanlam.
+     Biçim: 'maske|uzunluklar|altyol…' (maske k kapalı, i içteki açık, a dıştaki açık; 24'lük kutu). */
+  var IKON_VERI = {
+    canta: 'kaii|58.6,14.3,.1,18.7|M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-9z|M8 7v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2|M12 12v.01|M3 13a20 20 0 0 0 18 0',
+    bina: 'aaaaaaaa|18,1,1,1,1,1,1,48.3|M3 21h18|M9 8h1|M9 12h1|M9 16h1|M14 8h1|M14 12h1|M14 16h1|M5 21v-16a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16',
+    magaza: 'aaaaaaa|18,11.5,10.5,51.4,10.2,10.2,16.3|M3 21h18|M3 7v1a3 3 0 0 0 6 0v-1|M9 8a3 3 0 0 0 6 0v-1|M15 8a3 3 0 0 0 6 0v-1h-18l2-4h14l2 4|M5 21v-10.15|M19 21v-10.15|M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4',
+    fabrika: 'aaaaa|18,32.9,29,1,1|M3 21h18|M5 21v-12l5 4v-4l5 4h4|M19 21v-8l-1.44-9.57a.5 .5 0 0 0-.49-.43h-1.15a.5 .5 0 0 0-.49 .42l-1.43 8.58|M9 17h1|M14 17h1',
+    el_sikisma: 'kiii|54.1,19.4,2.9,2.9|M19.5 12.57l-7.5 7.43l-7.5-7.43a5 5 0 1 1 7.5-6.56a5 5 0 1 1 7.5 6.57z|M12 6l-3.29 3.29a1 1 0 0 0 0 1.42l.54 .54c.69 .69 1.81 .69 2.5 0l1-1a3.18 3.18 0 0 1 4.5 0l2.25 2.25|M12.5 15.5l2 2|M15 13l2 2',
+    hedef: 'kaaka|6.3,23.6,44.4,20.5,4.3|M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M12 7a5 5 0 1 0 5 5|M13 3.06a9 9 0 1 0 7.94 7.94|M15 6v3h3l3-3h-3v-3l-3 3z|M15 9l-3 3',
+    sunum: 'aaaaa|18,38.3,4,6,11.4|M3 4h18|M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-10|M12 16v4|M9 20h6|M8 12l3-3l2 2l3-3',
+    rapor: 'ikiii|9.6,58.5,5,1,3|M14 3v4a1 1 0 0 0 1 1h4|M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z|M9 17v-5|M12 17v-1|M15 17v-3',
+    belge: 'ikiii|9.6,58.5,1,6,6|M14 3v4a1 1 0 0 0 1 1h4|M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z|M9 9h1|M9 13h6|M9 17h6',
+    takvim: 'kiia|60.6,4,4,16|M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12z|M16 3v4|M8 3v4|M4 11h16',
+    saat: 'ki|56.6,9.3|M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0z|M12 7v5l3 3',
+    kum_saati: 'iikk|11,11,36,36|M6.5 7h11|M6.5 17h11|M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1z|M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0-1-1h-10a1 1 0 0 0-1 1z',
+    ampul: 'aaaaaka|1,1,1,1,1,37.9,4.6|M3 12h1|M12 3v1|M20 12h1|M5.6 5.6l.7 .7|M18.4 5.6l-.7 .7|M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3z|M9.7 17h4.6',
+    roket: 'kak|48.8,14.3,6.3|M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3-5a9 9 0 0 0 6-8a3 3 0 0 0-3-3a9 9 0 0 0-8 6a6 6 0 0 0-5 3z|M7 14a6 6 0 0 0-3 6a6 6 0 0 0 6-3|M14 9a1 1 0 1 0 2 0a1 1 0 1 0-2 0z',
+    onay: 'ki|56.6,8.5|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M9 12l2 2l4-4',
+    iptal: 'kii|56.6,5.7,5.7|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M10 10l4 4|M14 10l-4 4',
+    uyari: 'iki|4,59.7,.1|M12 9v4|M10.36 3.59l-8.1 13.54a1.91 1.91 0 0 0 1.63 2.87h16.22a1.91 1.91 0 0 0 1.63-2.87l-8.1-13.54a1.91 1.91 0 0 0-3.28 0z|M12 16h.01',
+    kilit: 'kka|44.6,6.3,20.6|M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-6z|M11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0z|M8 11v-4a4 4 0 1 1 8 0v4',
+    kalkan: 'aa|44.4,8.5|M11.46 20.85a12 12 0 0 1-7.96-14.85a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06|M15 19l2 2l4-4',
+    ayarlar: 'kk|62.9,18.9|M10.33 4.32c.42-1.76 2.92-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.06c1.54-.94 3.31 .83 2.37 2.37a1.72 1.72 0 0 0 1.06 2.58c1.76 .42 1.76 2.92 0 3.35a1.72 1.72 0 0 0-1.06 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.06c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.58-1.06c-1.54 .94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.06-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.06-2.58c-.94-1.54 .83-3.31 2.37-2.37c1 .61 2.3 .07 2.58-1.06z|M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0z',
+    bulmaca: 'k|76|M4 7h3a1 1 0 0 0 1-1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4h-1a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z',
+    kupa: 'aaaakk|8,4,10,31.8,12.6,12.6|M8 21h8|M12 17v4|M7 4h10|M17 4v8a5 5 0 0 1-10 0v-8|M3 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M17 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    elmas: 'ki|50.3,4.2|M6 5h12l3 5l-8.5 9.5a.7 .7 0 0 1-1 0l-8.5-9.5l3-5z|M10 12l-2-2.2l.6-1',
+    hediye: 'kaaa|42.3,13,30.3,30.2|M3 9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-16a1 1 0 0 1-1-1v-2z|M12 8v13|M19 12v7a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-7|M7.5 8a2.5 2.5 0 0 1 0-5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5-5a2.5 2.5 0 0 1 0 5',
+    etiket: 'kk|6.3,55.5|M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.4 0l5.6-5.6a2.41 2.41 0 0 0 0-3.4l-7.71-7.71a2 2 0 0 0-1.42-.59h-5.17a3 3 0 0 0-3 3z',
+    indirim: 'ikkk|8.5,3.2,3.2,56.6|M9 15l6-6|M9 9.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0z|M14 14.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0-1 0z|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z',
+    insan: 'ka|25.2,20.6|M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0z|M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2',
+    grup: 'kaaa|25.2,20.6,10.6,7.3|M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0z|M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2|M16 3.13a4 4 0 0 1 0 7.75|M21 21v-2a4 4 0 0 0-3-3.85',
+    ekip: 'kakaka|12.6,12.3,12.6,6.2,12.6,6.2|M10 13a2 2 0 1 0 4 0a2 2 0 0 0-4 0z|M8 21v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1|M15 5a2 2 0 1 0 4 0a2 2 0 0 0-4 0z|M17 10h2a2 2 0 0 1 2 2v1|M5 5a2 2 0 1 0 4 0a2 2 0 0 0-4 0z|M3 13v-1a2 2 0 0 1 2-2h2',
+    insan_ekle: 'kaaa|25.2,6,6,12.3|M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0z|M16 19h6|M19 16v6|M6 21v-2a4 4 0 0 1 4-4h4',
+    musteri: 'kak|25.2,8.8,23.8|M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0z|M6 21v-2a4 4 0 0 1 4-4h.5|M18 22l3.35-3.28a2.14 2.14 0 0 0 .01-3.07a2.24 2.24 0 0 0-3.13-.01l-.23 .22l-.22-.22a2.24 2.24 0 0 0-3.13-.01a2.14 2.14 0 0 0 0 3.07l3.35 3.3z',
+    erkek: 'aakaak|5,5,24.2,4.6,4.6,12.6|M10 16v5|M14 16v5|M9 9h6l-1 7h-4l-1-7z|M5 11c1.33-1.33 2.67-2 4-2|M19 11c-1.33-1.33-2.67-2-4-2|M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    kadin: 'aakaak|5,5,26.6,5.5,5.5,12.6|M10 16v5|M14 16v5|M8 16h8l-2-7h-4l-2 7z|M5 11c1.67-1.33 3.33-2 5-2|M19 11c-1.67-1.33-3.33-2-5-2|M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    yuz_mutlu: 'kiii|56.6,.1,.1,5.6|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M9 10h.01|M15 10h.01|M9.5 15a3.5 3.5 0 0 0 5 0',
+    yuz_uzgun: 'kiii|56.6,.1,.1,5.6|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M9 10h.01|M15 10h.01|M9.5 15.25a3.5 3.5 0 0 1 5 0',
+    begeni: 'a|69.4|M7 11v8a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3a4 4 0 0 0 4-4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1-2 2h-7a3 3 0 0 1-3-3',
+    konfeti: 'aaaaaaaaak|2,2,2.1,2,2,1.5,2.1,2,2,32.8|M4 5h2|M5 4v2|M11.5 4l-.5 2|M18 5h2|M19 4v2|M15 9l-1 1|M18 13l2-.5|M18 19h2|M19 18v2|M14 16.52l-6.52-6.52l-4.39 9.58a1 1 0 0 0 1.33 1.33l9.58-4.39z',
+    kalp: 'k|54.1|M19.5 12.57l-7.5 7.43l-7.5-7.43a5 5 0 1 1 7.5-6.56a5 5 0 1 1 7.5 6.57z',
+    telefon: 'k|61.3|M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5l5 2v4a2 2 0 0 1-2 2a16 16 0 0 1-15-15a2 2 0 0 1 2-2z',
+    akilli_telefon: 'kii|56.6,2,.1|M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-14z|M11 4h2|M12 17v.01',
+    eposta: 'ki|60.6,21.7|M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-10z|M3 7l9 6l9-6',
+    mesaj: 'k|57.9|M3 20l1.3-3.9c-2.32-3.44-1.43-7.87 2.1-10.37c3.53-2.5 8.59-2.3 11.85 .48c3.25 2.77 3.69 7.26 1.02 10.5c-2.66 3.23-7.61 4.21-11.57 2.29l-4.7 1z',
+    bildirim: 'ka|51,11.5|M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6z|M9 17v1a3 3 0 0 0 6 0v-1',
+    megafon: 'aak|9.5,20.2,51.2|M18 8a3 3 0 0 1 0 6|M10 8v11a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-5|M12 8l4.52-3.77a.9 .9 0 0 1 1.48 .69v12.16a.9 .9 0 0 1-1.48 .69l-4.52-3.77h-8a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h8z',
+    mikrofon: 'kaaa|28.9,22,8,4|M9 5a3 3 0 0 1 3-3a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3a3 3 0 0 1-3-3v-5z|M5 10a7 7 0 0 0 14 0|M8 21h8|M12 17v4',
+    kamera: 'kk|62,18.9|M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z|M9 13a3 3 0 1 0 6 0a3 3 0 0 0-6 0z',
+    fotograf: 'ikii|.1,66.9,17.6,9.1|M15 8h.01|M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12z|M3 16l5-5c.93-.89 2.07-.89 3 0l5 5|M14 14l1-1c.93-.89 2.07-.89 3 0l3 3',
+    paylas: 'kkkaa|18.9,18.9,18.9,7.5,7.5|M3 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M15 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M8.7 10.7l6.6-3.4|M8.7 13.3l6.6 3.4',
+    baglanti: 'aaa|8.5,17.2,17.2|M9 15l6-6|M11 6l.46-.54a5 5 0 0 1 7.07 7.08l-.53 .46|M13 18l-.4 .53a5.07 5.07 0 0 1-7.12 0a4.97 4.97 0 0 1 0-7.07l.52-.46',
+    dunya: 'kiiii|56.6,16.8,16.8,19,19|M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0z|M3.6 9h16.8|M3.6 15h16.8|M11.5 3a17 17 0 0 0 0 18|M12.5 3a17 17 0 0 1 0 18',
+    konum: 'kk|18.9,52.9|M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0z|M17.66 16.66l-4.25 4.24a2 2 0 0 1-2.82 0l-4.25-4.24a8 8 0 1 1 11.32 0z',
+    gonder: 'ak|15.6,56.5|M10 14l11-11|M21 3l-6.5 18a.55 .55 0 0 1-1 0l-3.5-7l-7-3.5a.55 .55 0 0 1 0-1l18-6.5z',
+    hashtag: 'aaaa|14,14,16.5,16.5|M5 9h14|M5 15h14|M11 4l-4 16|M17 4l-4 16',
+    muzik: 'kkaa|18.9,18.9,36,10|M3 17a3 3 0 1 0 6 0a3 3 0 0 0-6 0z|M13 17a3 3 0 1 0 6 0a3 3 0 0 0-6 0z|M9 17v-13h10v13|M9 8h10',
+    oynat: 'k|46.6|M7 4v16l13-8l-13-8z',
+    destek: 'aakk|31.2,7.3,20.6,20.6|M4 14v-3a8 8 0 1 1 16 0v3|M18 19c0 1.66-2.69 3-6 3|M4 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3z|M15 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3z',
+    grafik_artis: 'aa|25.5,14|M3 17l6-6l4 4l8-8|M14 7h7v7',
+    grafik_dusus: 'aa|25.5,14|M3 7l6 6l4-4l8 8|M21 10v7h-7',
+    sutun_grafik: 'kkka|26.3,34.3,42.3,14|M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-6z|M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-10z|M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-14z|M4 20h14',
+    pasta_grafik: 'kk|58.3,18.7|M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0-1-1h-6.8a2 2 0 0 1-2-2v-7a.9 .9 0 0 0-1-.8z|M15 3.5a9 9 0 0 1 5.5 5.5h-4.5a1 1 0 0 1-1-1v-4.5z',
+    cizgi_grafik: 'aa|16,23.8|M4 19h16|M4 15l4-6l4 2l4-5l4 4',
+    huni: 'k|58.2|M4 4h16v2.17a2 2 0 0 1-.59 1.42l-4.41 4.41v7l-6 2v-8.5l-4.48-4.93a2 2 0 0 1-.52-1.34v-2.23z',
+    yuzde: 'kka|6.3,6.3,17|M16 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M6 7a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M6 18l12-12',
+    gosterge: 'kkii|56.6,6.3,3.7,7.9|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M13.41 10.59l2.59-2.59|M7 12a5 5 0 0 1 5-5',
+    buyutec: 'ka|44,8.5|M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0z|M21 21l-6-6',
+    ok_yukari: 'aaa|14,8.5,8.5|M12 5v14|M18 11l-6-6|M6 11l6-6',
+    ok_sag: 'aaa|14,8.5,8.5|M5 12h14|M13 18l6-6|M13 6l6 6',
+    arti: 'aa|14,14|M12 5v14|M5 12h14',
+    yildiz: 'k|69.8|M12 17.75l-6.17 3.25l1.18-6.88l-5-4.87l6.9-1l3.08-6.25l3.09 6.25l6.9 1l-5 4.87l1.18 6.88l-6.16-3.25z',
+    parilti: 'kkk|12.6,12.6,37.7|M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2z|M16 6a2 2 0 0 1 2 2a2 2 0 0 1 2-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2z|M9 18a6 6 0 0 1 6-6a6 6 0 0 1-6-6a6 6 0 0 1-6 6a6 6 0 0 1 6 6z',
+    simsek: 'k|53.3|M13 3v7h6l-8 11v-7h-6l8-11z',
+    ates: 'k|57.6|M12 10.94c2.33-3.31 .17-7.82-1-8.94c0 3.4-2.23 5.3-3.67 6.71c-1.43 1.4-2.33 3.29-2.33 5.58c0 3.71 3.13 6.71 7 6.71c3.87 0 7-3 7-6.71c0-1.71-1.23-4.4-2.33-5.58c-2.09 3.35-3.26 3.35-4.67 2.23z',
+    para: 'akk|30.8,46.3,12.6|M7 15h-3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3|M7 10a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8z|M12 14a2 2 0 1 0 4 0a2 2 0 0 0-4 0z',
+    lira: 'aaa|26,9,9|M10 5v15a7 7 0 0 0 7-7|M6 15l8-4|M14 7l-8 4',
+    dolar: 'aaa|38,3,3|M16.7 8a3 3 0 0 0-2.7-2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1-2.7-2|M12 3v3|M12 18v3',
+    euro: 'aaa|30.1,8,8|M17.2 7a6 7 0 1 0 0 10|M13 10h-8|M5 14h8',
+    cuzdan: 'aak|37.5,31.8,18.3|M17 8v-3a1 1 0 0 0-1-1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3|M19 16v3a1 1 0 0 1-1 1h-12a2 2 0 0 1-2-2v-12|M20 12v4h-4a2 2 0 0 1 0-4h4z',
+    kredi_karti: 'kaii|58.9,18,.1,2|M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-8z|M3 10h18|M7 15h.01|M11 15h2',
+    banka: 'aaaaaaaa|18,18,15.3,11,11,3,3,3|M3 21h18|M3 10h18|M5 6l7-3l7 3|M4 10v11|M20 10v11|M8 14v3|M12 14v3|M16 14v3',
+    kumbara: 'iak|.1,13.2,62|M15 11v.01|M5.17 8.38a3 3 0 1 1 4.66-1.38|M16 4v3.8a6.02 6.02 0 0 1 2.66 3.2h1.34a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1.34c-.34 .95-.91 1.8-1.66 2.47v2.03a1.5 1.5 0 0 1-3 0v-.58a6.04 6.04 0 0 1-1 .08h-4a6.04 6.04 0 0 1-1-.08v.58a1.5 1.5 0 0 1-3 0v-2v-.03a6 6 0 0 1 4-10.47h2.5l4.5-3z',
+    fatura: 'kiii|66.9,6,6,2|M5 21v-16a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2l-2 2l-2-2l-2 2l-2-2l-3 2z|M9 7h6|M9 11h6|M13 15h2',
+    sepet: 'kkaa|12.6,53.5,6.4,6.4|M10 14a2 2 0 1 0 4 0a2 2 0 0 0-4 0z|M5 8h14a2 2 0 0 1 1.98 2.3l-1.26 7.16a3 3 0 0 1-2.96 2.54h-9.52a3 3 0 0 1-2.96-2.54l-1.26-7.16a2 2 0 0 1 1.98-2.3z|M17 10l-2-6|M7 10l2-6',
+    alisveris_arabasi: 'kkaa|12.6,12.6,27,34.2|M4 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M17 17h-11v-14h-2|M6 5l14 1l-1 7h-13',
+    paket: 'kaaii|54.8,9.2,9,9.2,9.2|M12 3l8 4.5v9l-8 4.5l-8-4.5v-9l8-4.5z|M12 12l8-4.5|M12 12v9|M12 12l-8-4.5|M16 5.25l-8 4.5',
+    kargo: 'kkaaaaaa|12.6,12.6,6,23,6,16,10.9,4|M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M5 17h-2v-4|M2 5h11v12|M9 17h6|M19 17h2v-6h-8|M13 6h5l3 5|M3 9h4',
+    karekod: 'kikikiaaaaaa|22.3,.1,22.3,.1,22.3,.1,3,.1,3,3,3,3|M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M7 17v.01|M14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M7 7v.01|M4 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M17 7v.01|M14 14h3|M20 14v.01|M14 14v3|M14 20h3|M17 17h3|M20 17v3',
+    borsa: 'kaakaakaa|16.3,2,9,16.3,10,1,18.3,1,9|M4 7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3z|M6 4v2|M6 11v9|M10 15a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-3z|M12 4v10|M12 19v1|M16 6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-4z|M18 4v1|M18 11v9',
+    dizustu: 'ak|18,46.3|M3 19h18|M5 7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-8z',
+    masaustu: 'kaaa|58.3,10,4,4|M3 5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-16a1 1 0 0 1-1-1v-10z|M7 20h10|M9 16v4|M15 16v4',
+    bulut: 'k|54.8|M6.66 18c-2.57 0-4.66-2.01-4.66-4.48c0-2.48 2.09-4.48 4.66-4.48c.39-1.77 1.79-3.2 3.67-3.78c1.88-.57 3.96-.19 5.45 1c1.48 1.19 2.16 3.01 1.77 4.77h.99c1.91 0 3.46 1.56 3.46 3.49c0 1.92-1.55 3.48-3.47 3.48h-11.87z',
+    veritabani: 'kaa|36.4,30.2,30.2|M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0z|M4 6v6a8 3 0 0 0 16 0v-6|M4 12v6a8 3 0 0 0 16 0v-6',
+    kod: 'aaa|11.4,11.4,16.5|M7 8l-4 4l4 4|M17 8l4 4l-4 4|M14 4l-4 16',
+    robot: 'kaaaaaaii|36.6,2,9,9,4.5,4.5,6,.1,.1|M6 6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-4z|M12 2v2|M9 12v9|M15 12v9|M5 16l4-2|M15 14l4 2|M9 18h6|M10 8v.01|M14 8v.01',
+    pil: 'kii|47.8,4,4|M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1-.5 .5a.5 .5 0 0 0-.5 .5v.5a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z|M7 10v4|M10 10v4',
+    tarayici: 'aki|16,60.6,4|M4 8h16|M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12z|M8 4v4',
+    uygulama: 'kkkaa|22.3,22.3,22.3,6,6|M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M4 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M14 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4z|M14 7h6|M17 4v6',
+    imlec: 'k|60.3|M7.9 17.56a1.2 1.2 0 0 0 2.23 .31l2.09-3.09l4.91 4.9a1.07 1.07 0 0 0 1.51 0l1.04-1.04a1.07 1.07 0 0 0 0-1.51l-4.9-4.91l3.11-2.09a1.2 1.2 0 0 0-.31-2.23l-13.58-3.9l3.9 13.56z',
+    parmak_izi: 'aaaaa|9.4,20,10.6,6.3,24.9|M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3|M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6|M12 11v2a14 14 0 0 0 2.5 8|M8 15a18 18 0 0 0 1.8 6|M4.9 19a22 22 0 0 1-.9-7v-1a8 8 0 0 1 12-6.95',
+    yapay_zeka: 'aaaaaa|19.3,19.3,11.5,13.8,11.5,23.8|M15.5 13a3.5 3.5 0 0 0-3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8|M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1-7 0v-1.8|M17.5 16a3.5 3.5 0 0 0 0-7h-.5|M19 9.3v-2.8a3.5 3.5 0 0 0-7 0|M6.5 16a3.5 3.5 0 0 1 0-7h.5|M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10',
+    saglik: 'aaa|14.7,29.1,18.1|M19.5 13.57l-7.5 7.43l-2.9-2.87|M2.99 10.03a5 5 0 0 1 9.01-3.02a5 5 0 1 1 7.5 6.57|M3 13h2l2 3l2-6l1 3h3',
+    stetoskop: 'aaaak|32.6,21.9,2,2,12.6|M6 4h-1a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0-2-2h-1|M8 15a6 6 0 1 0 12 0v-3|M11 3v2|M6 3v2|M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    ilac: 'ka|53.8,9.9|M4.5 12.5l8-8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1-7-7z|M8.5 8.5l7 7',
+    asi: 'aaaaaaa|5.7,6.4,8.5,26.4,2.2,2.2,4.3|M17 3l4 4|M19 5l-4.5 4.5|M11.5 6.5l6 6|M16.5 11.5l-6.5 6.5h-4v-4l6.5-6.5|M7.5 12.5l1.5 1.5|M10.5 9.5l1.5 1.5|M3 21l3-3',
+    hastane: 'aaaaa|18,48.3,16.3,4,4|M3 21h18|M5 21v-16a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16|M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4|M10 9h4|M12 7v4',
+    ambulans: 'kkaaaaaa|12.6,12.6,35.6,6,16,10.9,4,4|M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M5 17h-2v-11a1 1 0 0 1 1-1h9v12|M9 17h6|M19 17h2v-6h-8|M13 6h5l3 5|M6 10h4|M8 8v4',
+    dis: 'ki|61.8,3.4|M12 5.5c-1.07-.59-2.58-1.5-4-1.5c-2.1 0-4 1.25-4 5c0 4.9 1.06 8.41 2.67 10.54c.57 .75 1.97 .52 2.57-.24c.4-.5 .82-1.44 1.26-2.8c.29-.77 .89-1.5 1.5-1.5c.6 0 1.21 .74 1.5 1.5c.44 1.36 .86 2.3 1.26 2.8c.6 .76 2 .99 2.57 .24c1.61-2.13 2.67-5.64 2.67-10.54c0-3.74-1.91-5-4-5c-1.42 0-2.92 .91-4 1.5z|M12 5.5l3 1.5',
+    elma: 'kia|53.2,3.6,5.5|M4 11.32c0 3.1 .44 5.32 2.22 7.98c1.35 1.79 3.16 2.24 5.08 .99c.43-.27 .97-.27 1.4 0c1.92 1.26 3.73 .8 5.08-.99c1.78-2.66 2.22-4.88 2.22-7.98c0-2.66-1.99-5.32-4.44-5.32c-1.27 0-2.41 .69-3.22 1.44a.5 .5 0 0 1-.68 0c-.8-.75-1.95-1.44-3.22-1.44c-2.45 0-4.44 2.66-4.44 5.32z|M7 12c0-1.47 .45-2.34 1.5-3|M12 7c0-1.2 .87-4 3-4',
+    yaprak: 'ik|12.9,50.1|M5 21c.5-4.5 2.5-8 7-10|M9 18c6.22 0 10.5-3.29 11-12v-2h-4.01c-9 0-11.99 4-12 9c0 1 0 3 2 5h3h.01z',
+    su_damlasi: 'k|49|M7.5 19.42c2.6 2.11 6.4 2.11 9 0c2.6-2.1 3.26-5.71 1.56-8.54l-4.89-7.26c-.42-.63-1.28-.81-1.93-.4a1.38 1.38 0 0 0-.41 .4l-4.89 7.26c-1.7 2.84-1.04 6.44 1.56 8.54z',
+    kitap: 'aaaaa|18.9,18.9,13,13,13|M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0|M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0|M3 6v13|M12 6v13|M21 6v13',
+    defter: 'kaii|57.5,18,2,2|M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1z|M9 4v18|M13 8h2|M13 12h2',
+    kep: 'aa|49.1,25.4|M22 9l-10-4l-10 4l10 4l10-4v6|M6 10.6v5.4a6 3 0 0 0 12 0v-5.4',
+    kalem: 'ka|46.6,5.7|M4 20h4l10.5-10.5a2.83 2.83 0 1 0-4-4l-10.5 10.5v4z|M13.5 6.5l4 4',
+    sertifika: 'kaaaaa|18.9,14,50.6,12,3,2|M12 15a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M13 17.5v4.5l2-1.5l2 1.5v-4.5|M10 19h-5a2 2 0 0 1-2-2v-10c0-1.1 .9-2 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-1 1.73|M6 9h12|M6 12h3|M6 15h2',
+    mikroskop: 'aaakaaa|14,2,3,25.5,2.2,4.3,14.9|M5 21h14|M6 18h2|M7 18v3|M9 11l3 3l6-6l-3-3l-6 6z|M10.5 12.5l-1.5 1.5|M17 3l3 3|M12 21a6 6 0 0 0 3.72-10.71',
+    liste: 'aaaaaa|5.7,5.7,5.7,9,9,9|M3.5 5.5l1.5 1.5l2.5-2.5|M3.5 11.5l1.5 1.5l2.5-2.5|M3.5 17.5l1.5 1.5l2.5-2.5|M11 6h9|M11 12h9|M11 18h9',
+    pano: 'akaaaa|50.6,16.6,.1,2,.1,2|M9 5h-2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2h-2|M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z|M9 12h.01|M13 12h2|M9 16h.01|M13 16h2',
+    kara_tahta: 'ak|49,16.3|M8 19h-3a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a1 1 0 0 1-1 1|M11 17a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1z',
+    kahve_fincani: 'iaaka|14.9,4.7,4.7,44.9,11.8|M3 14c.83 .64 2.08 1.02 3.5 1c1.42 .02 2.67-.36 3.5-1c.83-.64 2.08-1.02 3.5-1c1.42-.02 2.67 .36 3.5 1|M8 3a2.4 2.4 0 0 0-1 2a2.4 2.4 0 0 0 1 2|M12 3a2.4 2.4 0 0 0-1 2a2.4 2.4 0 0 0 1 2|M3 10h14v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-5z|M16.75 16.73a3 3 0 1 0 .25-5.56',
+    catal_bicak: 'kaaa|30.5,10,17,15.5|M19 3v12h-5c-.02-3.68 .18-7.41 5-12z|M19 15v6h-1v-3|M8 4v17|M5 4v3a3 3 0 1 0 6 0v-3',
+    pizza: 'kiii|54.8,13.8,.1,.1|M12 21.5c-3.04 0-5.95-.71-8.5-1.98l8.5-16.52l8.5 16.52a19.09 19.09 0 0 1-8.5 1.98z|M5.38 15.87a14.94 14.94 0 0 0 6.82 1.63a14.94 14.94 0 0 0 6.5-1.48|M13 11.01v-.01|M11 14v-.01',
+    burger: 'kka|36.6,35.4,14|M4 15h16a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z|M12 4c3.78 0 6.95 2.13 7.79 5h-15.58c.84-2.87 4.01-5 7.79-5z|M5 12h14',
+    dondurma: 'akaa|4.5,40.6,8.8,8.8|M12 21.5v-4.5|M8 17h8v-10a4 4 0 1 0-8 0v10z|M8 10.5l8-3.5|M8 14.5l8-3.5',
+    pasta: 'kik|55.5,20.7,13.7|M3 20h18v-8a3 3 0 0 0-3-3h-12a3 3 0 0 0-3 3v8z|M3 14.8c.31 .14 .65 .21 1 .2a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .01 .69-.06 1-.2|M12 4l1.47 1.64a2 2 0 1 1-3.02 .1l1.55-1.74z',
+    sef_sapkasi: 'ka|62.3,11.9|M12 3c1.92 0 3.52 1.35 3.91 3.15a4 4 0 0 1 2.09 7.72v7.13h-12v-7.13a4 4 0 1 1 2.09-7.72a4 4 0 0 1 3.91-3.15z|M6.16 17.01l11.84-.01',
+    ekmek: 'k|62.3|M18 4a3 3 0 0 1 2 5.24v8.76a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-8.76a3 3 0 0 1 1.82-5.23h12.18v-.01z',
+    balik: 'aaaa|10,48.8,.1,3.3|M16.69 7.44a6.97 6.97 0 0 0-1.69 4.56c0 1.75 .64 3.35 1.7 4.57|M2 9.5c7.72 8.65 14.75 10.27 20 2.5c-5.25-7.76-12.28-6.14-20 2.51|M18 11v.01|M11.5 10.5c-.67 1-.67 2 0 3',
+    bardak: 'aaki|8,6,41.6,12.9|M8 21h8|M12 15v6|M17 3l1 7c0 3.01-2.69 5-6 5c-3.31 0-6-1.99-6-5l1-7h10z|M6 10a5 5 0 0 1 6 0a5 5 0 0 0 6 0',
+    ev: 'aaa|29.5,30.3,20.3|M5 12h-2l9-9l9 9h-2|M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7|M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6',
+    apartman: 'aaaaaaa|18,41,17.3,.1,.1,.1,.1|M3 21h18|M5 21v-14l8-4v18|M19 21v-10l-6-4|M9 9v.01|M9 12v.01|M9 15v.01|M9 18v.01',
+    koltuk: 'kaaa|54.9,27.5,2,2|M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z|M5 11v-5a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5|M6 19v2|M18 19v2',
+    yatak: 'kaak|12.6,23,9,28.8|M5 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M22 17v-3h-20|M2 8v9|M12 14h10v-2a3 3 0 0 0-3-3h-7v5z',
+    satilik: 'aaaaa|40.8,12.3,15.5,1,1|M19 10l-7-7l-9 9h2v7a2 2 0 0 0 2 2h6|M9 21v-6a2 2 0 0 1 2-2h2c.39 0 .75 .11 1.05 .3|M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5|M19 21v1|M19 14v1',
+    cekic: 'ak|27.6,35.1|M11.41 10l-7.38 7.42a2.09 2.09 0 0 0 0 2.96a2.11 2.11 0 0 0 2.98 0l7.4-7.38|M18.12 15.29l2.59-2.58a1 1 0 0 0 0-1.42l-7.59-7.58a1 1 0 0 0-1.41 0l-2.59 2.58a1 1 0 0 0 0 1.42l7.59 7.58a1 1 0 0 0 1.41 0z',
+    boya: 'kak|36.6,19,18.3|M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-2z|M19 6h1a2 2 0 0 1 2 2a5 5 0 0 1-5 5h-5v2|M10 16a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-4z',
+    araba: 'kkaaaa|12.6,12.6,39,6,15,5|M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M5 17h-2v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2|M15 17h-6|M3 11h15|M12 11v-5',
+    motosiklet: 'kkaaa|18.9,18.9,21.2,5.7,9.9|M2 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M16 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M7.5 14h5l4-4h-10.5|M7.5 14l4-4|M13 6h2l1.5 3l2 4',
+    otobus: 'kkaaaaaa|12.6,12.6,45.1,8,11.7,15,5,5|M4 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M16 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M4 17h-2v-11a1 1 0 0 1 1-1h14a5 7 0 0 1 5 7v5h-2|M16 17h-8|M16 5l1.5 7h4.5|M2 10h15|M7 5v5|M12 5v5',
+    kamyon: 'kkaaaa|12.6,12.6,35.6,6,16,10.9|M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M5 17h-2v-11a1 1 0 0 1 1-1h9v12|M9 17h6|M19 17h2v-6h-8|M13 6h5l3 5',
+    benzin: 'aaaaa|23.1,40.3,12,3.6,10|M14 11h1a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0v-7l-3-3|M4 20v-14a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14|M3 20h12|M18 7v1a1 1 0 0 0 1 1h1|M4 11h10',
+    direksiyon: 'kkaii|56.6,12.6,7,7.1,7.1|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M12 14v7|M10 12l-6.75-2|M14 12l6.75-2',
+    bisiklet: 'kkak|18.9,18.9,21.3,12.6|M2 18a3 3 0 1 0 6 0a3 3 0 0 0-6 0z|M16 18a3 3 0 1 0 6 0a3 3 0 0 0-6 0z|M12 19v-4l-3-3l5-4l2 3h3|M13.01 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    ucak: 'k|79.6|M16 10h4a2 2 0 0 1 0 4h-4l-4 7h-3l2-7h-4l-2 2h-3l2-4l-2-4h3l2 2h4l-2-7h3l4 7z',
+    gemi: 'aaaa|23.3,27.6,21.3,5|M2 20a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1|M4 18l-1-5h18l-2 4|M5 13v-6h8l4 6|M7 7v-4h-1',
+    makas: 'kkaa|18.9,18.9,14.8,14.8|M3 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M3 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M8.6 8.6l10.4 10.4|M8.6 15.4l10.4-10.4',
+    firca: 'kaaa|26.9,17.2,17.2,6.4|M3 21v-4a4 4 0 1 1 4 4h-4z|M21 3a16 16 0 0 0-12.8 10.2|M21 3a16 16 0 0 1-10.2 12.8|M10.6 9a9 9 0 0 1 4.4 4.4',
+    parfum: 'aakkk|3,3,48.6,12.6,18|M10 6v3|M14 6v3|M5 11a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-8z|M10 15a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M9 3h6v3h-6v-3z',
+    cicek: 'kk|18.9,109.5|M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M12 2a3 3 0 0 1 3 3c0 .56-.26 1.44-.78 2.64l-.72 1.36l1.76-1.89c.5-.6 .92-1 1.27-1.21a2.97 2.97 0 0 1 4.07 1.1a3.01 3.01 0 0 1-1.09 4.1c-.37 .22-.99 .4-1.85 .53l-2.66 .37l2.4 .33c1 .14 1.7 .33 2.11 .57a3.01 3.01 0 0 1 1.09 4.1a2.97 2.97 0 0 1-4.07 1.1c-.35-.2-.77-.61-1.27-1.21l-1.76-1.89l.72 1.36c.52 1.2 .78 2.08 .78 2.64a3 3 0 0 1-6 0c0-.56 .26-1.44 .78-2.64l.72-1.36l-1.76 1.89c-.5 .6-.92 1-1.27 1.21a2.97 2.97 0 0 1-4.07-1.1a3.01 3.01 0 0 1 1.09-4.1c.37-.22 .99-.39 1.85-.53l2.66-.37l-2.4-.32c-1-.15-1.7-.34-2.11-.58a3.01 3.01 0 0 1-1.09-4.1a2.97 2.97 0 0 1 4.07-1.1c.35 .2 .77 .61 1.27 1.21l1.76 1.89c-1-2.29-1.5-3.62-1.5-4a3 3 0 0 1 3-3z',
+    masaj: 'kkaaa|12.6,12.6,19.5,9,15.1|M3 16a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M8 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M4 22l4-2v-3h12|M11 20h9|M8 14l3-2l1-4c3 1 3 4 3 6',
+    halter: 'aakakaa|1,13.2,28.3,6,28.3,13.2,1|M2 12h1|M6 8h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2|M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1z|M9 12h6|M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1z|M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2|M22 12h-1',
+    kosu: 'kaaa|12.6,6.8,15.1,15.6|M11.01 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M4 17l5 1l.75-1.5|M15 21v-4l-4-3l1-6|M7 12v-3l5-1l3 3l3 1',
+    futbol: 'kkaiaia|56.6,29.5,4,4,4.1,4,4.1|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M12 7l4.76 3.45l-1.76 5.55h-6l-1.76-5.55l4.76-3.45z|M12 7v-4|M15 16l2.5 3|M16.76 10.45l3.74-1.45|M9.06 16.05l-2.56 2.95|M7.24 10.45l-3.74-1.45',
+    basketbol: 'kiiii|56.6,18,18,14.2,14.2|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M5.65 5.65l12.7 12.7|M5.65 18.35l12.7-12.7|M12 3a9 9 0 0 0 9 9|M3 12a9 9 0 0 1 9 9',
+    yuzme: 'kaa|12.6,11.6,20.7|M14 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M6 11l4-2l3.5 3l-1.5 2|M3 16.75a2.4 2.4 0 0 0 1 .25a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 1-.25',
+    yoga: 'aaak|7.4,17.2,16.8,12.6|M4 20h4l1.5-3|M17 20l-1-5h-5l1-7|M4 10l4-1l4-1l4 1.5l4 1.5|M10.01 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0z',
+    bavul: 'kaaaaa|48.6,10.3,12,12,1,1|M6 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-10z|M9 6v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1|M6 10h12|M6 16h12|M9 20v1|M15 20v1',
+    bilet: 'iiak|2,2,2,65.2|M15 5v2|M15 11v2|M15 17v2|M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4v-3a2 2 0 0 1 2-2z',
+    gunes: 'kaaaaaaaa|25.2,1,1,1,1,1,1,1,1|M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0z|M3 12h1|M12 3v1|M20 12h1|M12 20v1|M5.6 5.6l.7 .7|M18.4 5.6l-.7 .7|M17.7 17.7l.7 .7|M6.3 17.7l-.7 .7',
+    ay: 'k|60.1|M12 3c.13 0 .26 0 .39 0a7.5 7.5 0 0 0 7.92 12.45a9 9 0 1 1-8.31-12.46v.01z',
+    dag: 'ki|55.6,13.6|M3 20h18l-6.92-14.61a2.3 2.3 0 0 0-4.16 0l-6.92 14.61z|M7.5 11l2 2.5l2.5-2.5l2 3l2.5-2',
+    cadir: 'a|63.2|M11 14l4 6h6l-9-16l-9 16h6l4-6',
+    plaj: 'akiaa|11.8,30.9,13.4,6,20.7|M17.55 16.75a7.5 7.5 0 0 0-10.6 0|M18 3.8a6 6 0 0 0-8.2 2.2l10.4 6a6 6 0 0 0-2.2-8.2z|M16.73 10c1.66-2.87 2.23-5.64 1.27-6.2c-.96-.55-3.07 1.33-4.73 4.2|M15 9l-3 5.2|M3 19.25a2.4 2.4 0 0 1 1-.25a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2-1a2.4 2.4 0 0 1 2-1a2.4 2.4 0 0 1 1 .25',
+    sicak_hava_balonu: 'kaaaa|19.2,44.5,13,11.9,11.9|M9 21v-3h6v3a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z|M9 18c-2.35-2.17-5-5.23-5-8a8 8 0 1 1 16 0c0 2.77-2.65 5.83-5 8|M5.5 14h13|M10 14c-1.69-4.71-.92-8.2 0-11.6|M14 14c1.47-3.87 1.19-7.73 0-11.6',
+    cay_bardagi: 'kia|42.6,4,14|M8 4h8c0 3-2 4-2 7c0 2 1.5 3 1.5 5c0 1.2-1 2-2 2h-3c-1 0-2-.8-2-2c0-2 1.5-3 1.5-5c0-3-2-4-2-7z|M10 8h4|M5 20.5h14',
+    simit: 'kkiiiiii|50.3,18.9,.1,.1,.1,.1,.1,.1|M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0z|M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z|M7.24 9.25h.01|M12 6.5h.01|M16.76 9.25h.01|M16.76 14.75h.01|M12 17.5h.01|M7.24 14.75h.01',
+    cezve: 'kaai|42.2,2.2,8.7,9|M6 8h8l1.6 10.3a1.5 1.5 0 0 1-1.5 1.7h-8.2a1.5 1.5 0 0 1-1.5-1.7l1.6-10.3z|M6 8l-1.5-1.5|M14 10l7-5|M5.5 14h9',
+    dolmus: 'aakkaaaa|37.7,6,12.6,12.6,17,5,5,5|M5 17h-1a1 1 0 0 1-1-1v-8a2 2 0 0 1 2-2h11l4 5v5a1 1 0 0 1-1 1|M9 17h6|M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z|M3 11h17|M7 6v5|M12 6v5|M16 6v5',
+    nazar: 'kkk|56.6,37.7,18.9|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0z|M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z',
+    lale: 'kakk|37,8,15,12.6|M8 4l2 3l2-3l2 3l2-3v5a4 4 0 0 1-8 0v-5z|M12 13v8|M12 18c0-2.5 2-4 5-4.5c0 2.8-2 4.5-5 4.5z|M12 20c0-2-1.5-3.5-4-4c0 2.3 1.5 4 4 4z',
+    kubbe: 'kakai|42,3,5.1,18,8.8|M5 18v-3a7 7 0 0 1 14 0v3z|M12 8v-3|M11.2 3.5a.8 .8 0 1 0 1.6 0a.8 .8 0 1 0-1.6 0z|M3 21h18|M10.5 18v-2a1.5 1.5 0 0 1 3 0v2',
+    kahvalti_tabagi: 'kkkkkk|56.6,23.8,8.8,6.3,6.3,10.1|M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z|M8 10.5c0-2 1.8-3 3.5-2.5c1.5-1 3.5 0 3.5 2c1 1 .5 3-1 3.5c-1 1.5-3.5 1.5-4.5 .5c-1.5 0-2-2-1.5-3.5z|M10.6 11a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0z|M7 15.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M10 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0z|M15 15.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0z',
+    caydanlik: 'kkaaa|46.6,25.6,1.5,4,7.4|M5 20h14a1 1 0 0 0 1-1v-5a3 3 0 0 0-3-3h-10a3 3 0 0 0-3 3v5a1 1 0 0 0 1 1z|M8 11v-2.5a4 4 0 0 1 8 0v2.5z|M12 4.5v-1.5|M8 9.5l-3-2.5|M20 13c1.5 0 2 1 2 2.5c0 1.5-.5 2.5-2 2.5',
+    baklava: 'kkkaiii|22.7,22.7,22.7,18,.1,.1,.1|M4 12l4-4l4 4l-4 4z|M12 12l4-4l4 4l-4 4z|M8 8l4-4l4 4l-4 4z|M3 19h18|M8 12h.01|M16 12h.01|M12 8h.01',
+    lokum: 'kiakiaaaa|34.4,11.2,6,24.7,7.9,4.5,.1,.1,.1|M4 10l5-2.5l5 2.5v6l-5 2.5l-5-2.5z|M4 10l5 2.5l5-2.5|M9 12.5v6|M14 13l3.5-1.75l3.5 1.75v4.5l-3.5 1.75l-3.5-1.75z|M14 13l3.5 1.75l3.5-1.75|M17.5 14.75v4.5|M7 6h.01|M12 5h.01|M18 9h.01'
+  };
+  var IKON_ES = {
+    is_cantasi:'canta', kariyer:'canta', ofis:'bina', sirket:'bina', dukkan:'magaza', isletme:'magaza', kobi:'magaza', uretim:'fabrika',
+    sanayi:'fabrika', anlasma:'el_sikisma', ortaklik:'el_sikisma', is_birligi:'el_sikisma', amac:'hedef', nisan:'hedef', toplanti:'sunum',
+    seminer:'sunum', analiz:'rapor', dosya:'belge', evrak:'belge', ajanda:'takvim', tarih:'takvim', randevu:'takvim', zaman:'saat', sure:'saat',
+    bekleme:'kum_saati', son_gun:'kum_saati', fikir:'ampul', ilham:'ampul', lansman:'roket', baslangic:'roket', girisim:'roket', tamam:'onay',
+    basarili:'onay', dogru:'onay', hata:'iptal', yanlis:'iptal', red:'iptal', dikkat:'uyari', tehlike:'uyari', guvenlik:'kilit', sifre:'kilit',
+    gizlilik:'kilit', koruma:'kalkan', garanti:'kalkan', disli:'ayarlar', ayar:'ayarlar', cozum:'bulmaca', entegrasyon:'bulmaca', odul:'kupa',
+    sampiyon:'kupa', deger:'elmas', kalite:'elmas', surpriz:'hediye', firsat:'hediye', fiyat:'etiket', fiyat_etiketi:'etiket', kampanya:'indirim',
+    kupon:'indirim', kisi:'insan', kullanici:'insan', profil:'insan', topluluk:'grup', takim:'ekip', kalabalik:'ekip', uye_ol:'insan_ekle',
+    takip_et:'insan_ekle', sadik_musteri:'musteri', bay:'erkek', bayan:'kadin', gulumseme:'yuz_mutlu', mutlu:'yuz_mutlu', memnun:'yuz_mutlu',
+    uzgun:'yuz_uzgun', mutsuz:'yuz_uzgun', begen:'begeni', olumlu:'begeni', kutlama:'konfeti', parti:'konfeti', sevgi:'kalp', favori:'kalp',
+    ask:'kalp', arama:'telefon', ara:'telefon', cep_telefonu:'akilli_telefon', mobil:'akilli_telefon', cep:'akilli_telefon', e_posta:'eposta',
+    posta:'eposta', zarf:'eposta', mail:'eposta', sohbet:'mesaj', yorum:'mesaj', zil:'bildirim', hatirlatma:'bildirim', duyuru:'megafon',
+    ilan:'megafon', reklam:'megafon', podcast:'mikrofon', roportaj:'mikrofon', fotograf_makinesi:'kamera', resim:'fotograf', gorsel:'fotograf',
+    galeri:'fotograf', paylasim:'paylas', link:'baglanti', kuresel:'dunya', global:'dunya', uluslararasi:'dunya', adres:'konum', yer:'konum',
+    harita_pini:'konum', gonderim:'gonder', ilet:'gonder', etiket_isareti:'hashtag', nota:'muzik', sarki:'muzik', baslat:'oynat', izle:'oynat',
+    cagri_merkezi:'destek', musteri_hizmetleri:'destek', artis:'grafik_artis', buyume:'grafik_artis', yukselis:'grafik_artis',
+    dusus:'grafik_dusus', azalis:'grafik_dusus', istatistik:'sutun_grafik', grafik:'sutun_grafik', dagilim:'pasta_grafik', pay:'pasta_grafik',
+    trend:'cizgi_grafik', filtre:'huni', satis_hunisi:'huni', oran:'yuzde', performans:'gosterge', hiz_gostergesi:'gosterge', arastirma:'buyutec',
+    seo:'buyutec', yukari:'ok_yukari', ileri:'ok_sag', sag:'ok_sag', ekle:'arti', puan:'yildiz', degerlendirme:'yildiz', yeni:'parilti',
+    isilti:'parilti', hiz:'simsek', enerji:'simsek', guc:'simsek', populer:'ates', alev:'ates', nakit:'para', banknot:'para', tl:'lira',
+    turk_lirasi:'lira', usd:'dolar', avro:'euro', butce:'cuzdan', odeme:'kredi_karti', kart:'kredi_karti', finans:'banka', tasarruf:'kumbara',
+    birikim:'kumbara', fis:'fatura', makbuz:'fatura', market:'sepet', e_ticaret:'alisveris_arabasi', alisveris:'alisveris_arabasi', koli:'paket',
+    urun:'paket', teslimat:'kargo', kurye:'kargo', qr:'karekod', yatirim:'borsa', hisse:'borsa', laptop:'dizustu', bilgisayar:'dizustu',
+    ekran:'masaustu', monitor:'masaustu', bulut_bilisim:'bulut', veri:'veritabani', yazilim:'kod', gelistirme:'kod', otomasyon:'robot',
+    bot:'robot', batarya:'pil', sarj:'pil', web_sitesi:'tarayici', site:'tarayici', web:'tarayici', app:'uygulama', tikla:'imlec', fare:'imlec',
+    kimlik:'parmak_izi', beyin:'yapay_zeka', zeka:'yapay_zeka', ai:'yapay_zeka', nabiz:'saglik', kalp_atisi:'saglik', doktor:'stetoskop',
+    muayene:'stetoskop', hap:'ilac', eczane:'ilac', enjeksiyon:'asi', igne:'asi', klinik:'hastane', acil:'ambulans', disci:'dis',
+    dis_hekimi:'dis', meyve:'elma', beslenme:'elma', organik:'yaprak', dogal:'yaprak', cevre:'yaprak', su:'su_damlasi', damla:'su_damlasi',
+    nem:'su_damlasi', okuma:'kitap', not:'defter', mezuniyet:'kep', okul:'kep', egitim:'kep', yazi:'kalem', duzenle:'kalem', diploma:'sertifika',
+    belgelendirme:'sertifika', bilim:'mikroskop', laboratuvar:'mikroskop', yapilacaklar:'liste', kontrol_listesi:'liste', plan:'pano',
+    gorev:'pano', ders:'kara_tahta', sinif:'kara_tahta', kahve:'kahve_fincani', kafe:'kahve_fincani', restoran:'catal_bicak', yemek:'catal_bicak',
+    lokanta:'catal_bicak', pizzaci:'pizza', hamburger:'burger', fast_food:'burger', tatli:'dondurma', dogum_gunu:'pasta', kek:'pasta',
+    sef:'sef_sapkasi', mutfak:'sef_sapkasi', asci:'sef_sapkasi', firin:'ekmek', deniz_urunu:'balik', icecek:'bardak', konut:'ev', yuva:'ev',
+    gokdelen:'apartman', rezidans:'apartman', mobilya:'koltuk', dekorasyon:'koltuk', otel:'yatak', konaklama:'yatak', uyku:'yatak',
+    emlak:'satilik', kiralik:'satilik', tadilat:'cekic', insaat:'cekic', boya_rulosu:'boya', badana:'boya', otomobil:'araba', arac:'araba',
+    motor:'motosiklet', toplu_tasima:'otobus', nakliye:'kamyon', lojistik:'kamyon', akaryakit:'benzin', yakit:'benzin', surus:'direksiyon',
+    ehliyet:'direksiyon', pedal:'bisiklet', ucus:'ucak', havalimani:'ucak', deniz:'gemi', liman:'gemi', kuafor:'makas', berber:'makas',
+    sac:'makas', makyaj:'firca', kozmetik:'firca', koku:'parfum', cicekci:'cicek', bahar:'cicek', spa:'masaj', rahatlama:'masaj',
+    fitness:'halter', spor_salonu:'halter', agirlik:'halter', kosucu:'kosu', maraton:'kosu', futbol_topu:'futbol', mac:'futbol',
+    basketbol_topu:'basketbol', havuz:'yuzme', meditasyon:'yoga', pilates:'yoga', valiz:'bavul', seyahat:'bavul', etkinlik:'bilet',
+    konser:'bilet', yaz:'gunes', gunduz:'gunes', gece:'ay', hilal:'ay', doga:'dag', zirve:'dag', kamp:'cadir', sahil:'plaj', tatil:'plaj',
+    balon:'sicak_hava_balonu', kapadokya:'sicak_hava_balonu', cay:'cay_bardagi', ince_belli:'cay_bardagi', simitci:'simit', gevrek:'simit',
+    turk_kahvesi:'cezve', telve:'cezve', minibus:'dolmus', servis:'dolmus', nazar_boncugu:'nazar', boncuk:'nazar', istanbul:'lale',
+    lale_devri:'lale', cami:'kubbe', tarihi_yapi:'kubbe', kahvalti:'kahvalti_tabagi', serpme:'kahvalti_tabagi', demlik:'caydanlik',
+    semaver:'caydanlik', tatlici:'baklava', serbetli:'baklava', turk_lokumu:'lokum', sekerleme:'lokum'
+  };
+  /*IKON-VERI-BIT*/
+  var IKON = nullMap(IKON_VERI), ESANLAM = _nullYap(), IKON_ON = _nullYap(), AD_ON = _nullYap(), AD_ON_SAYI = 0;
+  (function () {
+    var a = _anahtarlar(IKON_ES);
+    for (var i = 0; i < a.length; i++) if (typeof IKON_ES[a[i]] === 'string' && IKON[IKON_ES[a[i]]] && !IKON[a[i]]) ESANLAM[a[i]] = IKON_ES[a[i]];
+  })();
+  IKON_VERI = IKON_ES = null;
+  var IKON_STIL = nullMap({ cizgi: 1, dolu: 1, ton: 1, rozet: 1 });
+  var KATLA_HARF = nullMap({ 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u', 'é': 'e', 'è': 'e', 'ê': 'e' });
+  var EKLER = ['leri', 'lari', 'ler', 'lar', 'si', 'su', 'in', 'un', 'yi', 'yu', 'i', 'u'];
+  var YUMUSA = nullMap({ b: 'p', d: 't', g: 'k' });
+  function katla(s) {
+    s = s.replace(/İ/g, 'i').toLowerCase().replace(/[çğıöşüâîûéèê]/g, function (h) { return KATLA_HARF[h] || ''; });
+    return s.replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  }
+  function bul(k) { return !k ? '' : IKON[k] ? k : (ESANLAM[k] || ''); }
+  function kokBul(k) {
+    var r = bul(k);
+    if (r) return r;
+    for (var i = 0; i < EKLER.length; i++) {
+      var e = EKLER[i];
+      if (k.length - e.length < 3 || k.slice(-e.length) !== e) continue;
+      var kok = k.slice(0, -e.length), son = YUMUSA[kok.charAt(kok.length - 1)];
+      r = bul(kok) || bul(kok + 'i') || bul(kok + 'u') || (son ? bul(kok.slice(0, -1) + son) : '');
+      if (r) return r;
+    }
+    return '';
+  }
+  function adCoz(ad) {
+    if (typeof ad !== 'string' || !ad.length || ad.length > 60) return '';
+    var on = AD_ON[ad];
+    if (typeof on === 'string') return on;
+    var k = katla(ad), r = '';
+    if (k) {
+      r = kokBul(k);
+      if (!r) { var p = k.split('_'); if (p.length > 1) r = kokBul(p[p.length - 1]) || kokBul(p[0]); }
+    }
+    if (AD_ON_SAYI < 512) { AD_ON[ad] = r; AD_ON_SAYI++; }
+    return r;
+  }
+  function ikonOn(k) {
+    var on = IKON_ON[k];
+    if (on) return on;
+    var p = IKON[k].split('|'), uz = p[1].split(','), y = [];
+    for (var i = 2; i < p.length; i++) y[i - 2] = p[i];
+    for (var j = 0; j < uz.length; j++) uz[j] = +uz[j];
+    on = { m: p[0], uz: uz, y: y, yol: _nullYap(), tek: _nullYap() };
+    IKON_ON[k] = on;
+    return on;
+  }
+  function ikonYol(on, sinif) {
+    var v = on.yol[sinif];
+    if (v !== undefined) return v;
+    var d = '';
+    for (var i = 0; i < on.y.length; i++) if (sinif.indexOf(on.m.charAt(i)) >= 0) d += on.y[i];
+    v = d && _P2 ? new _P2(d) : null;
+    on.yol[sinif] = v;
+    return v;
+  }
+  function ikonCiz(c, on, sinif, p) {
+    if (p >= 1) { var t = ikonYol(on, sinif); if (t) yerelCagir(c, 'stroke', [t]); return; }
+    for (var i = 0; i < on.y.length; i++) {
+      if (sinif.indexOf(on.m.charAt(i)) < 0) continue;
+      var L = on.uz[i] > 0 ? on.uz[i] : 1, tek = on.tek[i];
+      if (tek === undefined) { tek = _P2 ? new _P2(on.y[i]) : null; on.tek[i] = tek; }
+      if (!tek) continue;
+      c.setLineDash([L * p, L + 1]);
+      yerelCagir(c, 'stroke', [tek]);
+    }
+    c.setLineDash([]);
+  }
+  function ikon(c, ad, x, y, boyut, o) {
+    var acik = false;
+    try {
+      o = secenek(o);
+      if (!c || typeof c !== 'object' || !sayi(x) || !sayi(y)) return;
+      var p = oranAl(o.ilerleme, 1);
+      if (p <= 0) return;
+      var b = sayi(boyut) && boyut > 0 ? _Math.min(boyut, Y.w * 4) : Y.w / 10, st = o.stil, bc = o.bicim;
+      var stil = typeof st === 'string' && IKON_STIL[st] ? st : 'cizgi';
+      var renk = duzHex(renkCoz(o.renk) || Y.pal.vurgu), kal = o.kalinlik;
+      var k = adCoz(ad), on = k && _P2 ? ikonOn(k) : null, ib = b;
+      /* dolu yalnız 1-2 kapalı alt yolu olan ikonda okunur; kapalısız (yalnız çizgi) ya da çok parçalı ikon ton'a düşer */
+      if (stil === 'dolu' && on) { var kk = on.m.split('k').length - 1; if (kk < 1 || kk > 2) stil = 'ton'; }
+      c.save(); acik = true;
+      c.translate(x, y);
+      var a0 = c.globalAlpha;
+      if (stil === 'ton' || stil === 'rozet') {
+        c.globalAlpha = a0 * p;
+        if (bc === 'squircle') yolCiz(c, sekilNokta('squircle', b / 2, b / 2, BOS, 0, 0), 0, 0, true);
+        else { c.beginPath(); c.arc(0, 0, b / 2, 0, TAM_TUR); }
+        c.fillStyle = stil === 'ton' ? rgba(renk, 0.18) : renk;
+        c.fill();
+        c.globalAlpha = a0;
+        ib = b * (stil === 'ton' ? 0.58 : 0.56);
+        if (stil === 'rozet') renk = kontrast(renk);
+      }
+      if (!on) {
+        /* yer tutucu: addan tohumlu yumuşak leke (daire değil) */
+        yolCiz(c, sekilNokta('blob', ib * 0.4, ib * 0.4, BOS, typeof ad === 'string' ? ozet(ad) : 7, 0), 0, 0, true);
+        c.globalAlpha = a0 * p * 0.5; c.fillStyle = renk; c.fill();
+        return;
+      }
+      var s = ib / 24;
+      c.translate(-ib / 2, -ib / 2); c.scale(s, s);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      c.lineWidth = sayi(kal) && kal > 0 ? _Math.max(0.5, _Math.min(4, kal / s)) : (ib >= 120 ? 1.75 : 2);
+      c.strokeStyle = renk;
+      if (stil === 'dolu' && on.m.indexOf('k') >= 0) {
+        var dy = ikonYol(on, 'k');
+        c.globalAlpha = a0 * p; c.fillStyle = renk;
+        if (dy) yerelCagir(c, 'fill', [dy, 'evenodd']);
+        c.globalAlpha = a0;
+        ikonCiz(c, on, 'ka', p);
+        if (on.m.indexOf('i') >= 0) { c.strokeStyle = kontrast(renk); ikonCiz(c, on, 'i', p); }
+      } else ikonCiz(c, on, 'kai', p);
+    } catch (_) { /* çizme */ }
+    finally { if (acik) { try { c.restore(); } catch (_) { /* yok */ } } }
+  }
+  var YARDIM = _dondur({
+    ease: ease, aralik: aralik, vurus: vurus, metin: metin, kinetik: kinetik, daire: daire, kutu: kutu, ok: ok, cizgi: cizgi,
+    cubuk: cubuk, halka: halka, parcacik: parcacik, izgara: izgara, gurultu: gurultu, sayac: sayac, efekt: efekt,
+    ikon: ikon, sekil: sekil, egri: egri, gradyan: gradyan, golge: golge, hacim: hacim, doku: doku
+  });
+  /* yardımcı fonksiyonlar da dondurulur: sahne y.ikon.x = … ile sahneler arası durum taşıyamaz */
+  _anahtarlar(YARDIM).forEach(function (k) {
+    var v = YARDIM[k];
+    if (typeof v === 'function') _dondur(v);
+    else if (v && typeof v === 'object') _anahtarlar(v).forEach(function (j) { if (typeof v[j] === 'function') _dondur(v[j]); });   // ease, efekt
+  });
+  _dondur(rnd);
+  function rnd() { return rng ? rng() : 0.5; }
+
+  /* ---------- sahne kodu yükleme ---------- */
+  function kayit(id) {
+    return function sahne(fn) {
+      if (yukleniyor !== id || typeof fn !== 'function' || kayitlar[id]) return;
+      kayitlar[id] = fn;
+    };
+  }
+  function globalleriKapat() {
+    var bos = function () { return 0; };
+    for (var i = 0; i < KAPAT.length; i++) {
+      try { _tanimla(W, KAPAT[i], { value: undefined, writable: false, configurable: false }); } catch (_) { try { W[KAPAT[i]] = undefined; } catch (_e) { /* yok */ } }
+    }
+    ['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback'].forEach(function (k) {
+      try { _tanimla(W, k, { value: bos, writable: false, configurable: false }); } catch (_) { try { W[k] = bos; } catch (_e) { /* yok */ } }
+    });
+    try { if (W.navigator) _tanimla(W.navigator, 'sendBeacon', { value: undefined, writable: false, configurable: false }); } catch (_) { /* yok */ }
+    /* Dizgeden kod üretimi: [].constructor.constructor, (function*(){}).constructor … gibi yollar kapanır
+       (anahtar sözcük bölünerek statik denetim atlansa bile küresel nesneye ulaşılamasın). */
+    var yapicilar = [Function.prototype];
+    try { yapicilar.push(Object.getPrototypeOf(function* () { /* üreteç */ })); } catch (_) { /* yok */ }
+    try { yapicilar.push(Object.getPrototypeOf(async function () { /* eşzamansız */ })); } catch (_) { /* yok */ }
+    try { yapicilar.push(Object.getPrototypeOf(async function* () { /* eşzamansız üreteç */ })); } catch (_) { /* yok */ }
+    for (var yi = 0; yi < yapicilar.length; yi++) {
+      try { _tanimla(yapicilar[yi], 'constructor', { value: undefined, writable: false, configurable: false }); } catch (_) { /* yok */ }
+    }
+    try { _tanimla(Error, 'prepareStackTrace', { value: undefined, writable: false, configurable: false }); } catch (_) { /* yok */ }
+    try { Math.random = rnd; } catch (_) { /* yok */ }
+    try { _Date.now = function () { return simdiMs; }; } catch (_) { /* yok */ }
+    try { if (_perf) _perf.now = function () { return simdiMs; }; } catch (_) { /* yok */ }
+  }
+  function hataDinle(e) {
+    if (yukleniyor && !yukHata[yukleniyor]) yukHata[yukleniyor] = 'derleme';
+    try { if (e && e.preventDefault) e.preventDefault(); } catch (_) { /* yok */ }
+  }
+  function kodYukle(id, kod) {
+    yukleniyor = id;
+    var s = _el('script');
+    s.textContent = '"use strict";(function(sahne,' + GOLGE.join(',') + '){"use strict";\n' + kod + '\n})(kayit(' + JSON.stringify(id) + '));';
+    try { _ekle(s); } catch (_) { yukHata[id] = 'derleme'; }
+    try { _kaldir(s); } catch (_) { /* yok */ }
+    yukleniyor = null;
+    if (yukHata[id]) { delete kayitlar[id]; return yukHata[id]; }
+    return kayitlar[id] ? null : 'kayit_yok';
+  }
+  function fontlarHazir() {
+    if (!_fonts || typeof _fonts.load !== 'function') return Promise.resolve(false);
+    var ornek = 'AaÇçĞğİıÖöŞşÜü0123456789%';
+    var yuk = Promise.all([800, 700, 600, 500, 400].map(function (w) { return _fonts.load(w + ' 64px "Manrope"', ornek); })).then(function () { return true; }, function () { return false; });
+    return Promise.race([yuk, new Promise(function (r) { _setTimeout(function () { r(false); }, 1500); })]);
+  }
+  function yukle(d) {
+    if (yuklendi) return;
+    var p = projeTemizle(d.proje);
+    if (!p || !_diziMi(d.sahneler)) return;
+    yuklendi = true;
+    proje = p; LOC = p.dil === 'en' ? 'en-US' : 'tr-TR'; FONT = p.font;
+    var sonuc = [], liste = d.sahneler.slice(0, SAHNE_SAYI), toplam = 0, gecerli = [];
+    for (var i = 0; i < liste.length; i++) {
+      var s = liste[i] && typeof liste[i] === 'object' ? liste[i] : {};
+      var id = typeof s.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(s.id) ? s.id : null;
+      if (!id || bilgi[id]) continue;
+      var h = kodDenetle(s.kod);
+      if (!h) { toplam += utf8(s.kod); if (toplam > TOPLAM_MAX) h = 'boyut'; }
+      bilgi[id] = { sure: sayi(s.sure) && s.sure > 0 && s.sure <= 120 ? s.sure : 4, veri: veriTemizle(s.veri), tohum: (p.tohum ^ ozet(id)) >>> 0 };
+      if (h) sonuc.push({ id: id, ok: false, hata: h }); else { gecerli.push(id); sonuc.push({ id: id, ok: true, kod: s.kod }); }
+    }
+    desenYap();
+    W.addEventListener('error', hataDinle, true);
+    _tanimla(W, 'kayit', { value: kayit, configurable: true, writable: false, enumerable: false });
+    globalleriKapat();
+    for (var j = 0; j < sonuc.length; j++) {
+      var r = sonuc[j];
+      if (!r.ok) continue;
+      var hata = kodYukle(r.id, r.kod);
+      delete r.kod;
+      if (hata) { r.ok = false; r.hata = hata; }
+    }
+    try { delete W.kayit; } catch (_) { /* yok */ }
+    W.removeEventListener('error', hataDinle, true);
+    fontlarHazir().then(function () {
+      if (kapandi) return;
+      gonder({ v: 1, tur: 'hazir', sahneler: sonuc.map(function (x) { return x.ok ? { id: x.id, ok: true } : { id: x.id, ok: false, hata: x.hata }; }) });
+    });
+  }
+
+  /* ---------- kare ---------- */
+  /* OffscreenCanvas yoksa tuval ayrık (pencereye bağlı olmayan) bir belgede yaratılır:
+     c.canvas üzerinden ownerDocument.defaultView ile gerçek pencereye ulaşılamasın. */
+  function tuvalYap() {
+    try {
+      var ayrik = D.implementation.createHTMLDocument('');
+      var el = ayrik.createElement('canvas');
+      if (el && typeof el.getContext === 'function' && el.getContext('2d')) return el;
+    } catch (_) { /* yok */ }
+    return _el('canvas');
+  }
+  function tuvalAl(w, h) {
+    if (tuval && tuval.w === w && tuval.h === h) return tuval;
+    var el;
+    if (_OC) el = new _OC(w, h); else { if (tuval && tuval.dom) { try { _kaldir(tuval.el); } catch (_) { /* yok */ } } el = tuvalYap(); el.width = w; el.height = h; }
+    tuval = { w: w, h: h, el: el, c: el.getContext('2d'), oc: !!_OC, dom: !_OC };
+    fontKelepce(tuval.c);
+    return tuval;
+  }
+  /* Okunurluk ağı: sahne kodu c.font'a MIN'den küçük px yazarsa (ör. '700 20px …' 1080'de) boyut MIN'e çıkar.
+     Tuvalin kendi örneğine, değiştirilemez (configurable:false) bir erişimci konur; okuma yerel getter'dır, yazma
+     yerel setter'a giden bir kabuk fonksiyonudur. Sahne zaten aynı realm'de kabuk fonksiyonlarına (y.*) erişir; bu
+     erişimci yeni bir yetki açmaz. Dönüşüm (scale) hesaba katılmaz: ölçekle açılan yazılar bozulmasın. */
+  function fontKelepce(c) {
+    if (!c || !_uygula) return;
+    try {
+      var p = _protoAl(c), d = null;
+      if (_tanimAl(c, 'font')) return;
+      for (var i = 0; i < 8 && p && !d; i++) { d = _tanimAl(p, 'font') || null; if (!d) p = _protoAl(p); }
+      if (!d || typeof d.get !== 'function' || typeof d.set !== 'function') return;
+      var yerelYaz = d.set;
+      _tanimla(c, 'font', { configurable: false, enumerable: false, get: d.get,
+        set: function (v) { _uygula(yerelYaz, c, [typeof v === 'string' ? fontSinirla(v) : v]); } });
+    } catch (_) { /* kelepçe yok: yalnız y.* yardımcıları alt sınırı uygular */ }
+  }
+  function fontSinirla(v) {
+    var m = minBoyut();
+    if (!(m > 0) || v.length > 400) return v;
+    return v.replace(/(^|\s)(\d*\.?\d+)px(?=\s|\/|$)/i, function (h, on, n) { return +n < m ? on + m + 'px' : h; });
+  }
+  function temizle(c, w, h) {
+    if (typeof c.reset === 'function') { c.reset(); return; }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.shadowBlur = 0; c.shadowColor = 'rgba(0,0,0,0)';
+    c.clearRect(0, 0, w, h);
+  }
+  function kare(d) {
+    if (!sayi(d.n) || !sayi(d.t) || !sayi(d.w) || !sayi(d.h) || typeof d.id !== 'string' || d.id.length > 40) return;
+    var w = d.w | 0, h = d.h | 0, n = d.n, id = d.id, t = d.t;
+    if (w < 16 || h < 16 || w > 4096 || h > 4096) return;
+    var fn = kayitlar[id], b = bilgi[id];
+    if (!fn || !b) { gonder({ v: 1, tur: 'kare', n: n, id: id, hata: 'kayit_yok' }); return; }
+    var tv = tuvalAl(w, h), c = tv.c, sx = w / proje.w, sy = h / proje.h, g = proje.guvenli;
+    temizle(c, w, h);
+    rng = mulberry32(b.tohum);
+    simdiMs = t * 1000;
+    Y.w = w; Y.h = h; Y.pal = proje.palet; Y.tohum = b.tohum;
+    Y.gv = _dondur({ x: g.x * sx, y: g.y * sy, w: g.w * sx, h: g.h * sy });
+    var y = _dondur({
+      w: w, h: h, sure: b.sure, ilerleme: kis(t / b.sure), fps: proje.fps, guvenli: Y.gv, rnd: rnd, tohum: b.tohum,
+      palet: proje.palet, font: FONT, dil: proje.dil, veri: b.veri,
+      ease: ease, aralik: aralik, vurus: vurus, metin: metin, kinetik: kinetik, daire: daire, kutu: kutu, ok: ok, cizgi: cizgi,
+      cubuk: cubuk, halka: halka, parcacik: parcacik, izgara: izgara, gurultu: gurultu, sayac: sayac, efekt: efekt,
+      ikon: ikon, sekil: sekil, egri: egri, gradyan: gradyan, golge: golge, hacim: hacim, doku: doku
+    });
+    var basarili = true;
+    c.save();
+    try { fn(c, t, y); } catch (_) { basarili = false; }
+    try { c.restore(); } catch (_) { /* yok */ }
+    if (!basarili) { gonder({ v: 1, tur: 'kare', n: n, id: id, hata: 'calisma' }); return; }
+    if (tv.oc) {
+      var bmp = null;
+      try { bmp = tv.el.transferToImageBitmap(); } catch (_) { bmp = null; }
+      if (bmp) gonder({ v: 1, tur: 'kare', n: n, id: id, bmp: bmp }, [bmp]); else gonder({ v: 1, tur: 'kare', n: n, id: id, hata: 'calisma' });
+      return;
+    }
+    if (!_cib) { gonder({ v: 1, tur: 'kare', n: n, id: id, hata: 'calisma' }); return; }
+    _cib(tv.el).then(function (bm) { gonder({ v: 1, tur: 'kare', n: n, id: id, bmp: bm }, [bm]); },
+      function () { gonder({ v: 1, tur: 'kare', n: n, id: id, hata: 'calisma' }); });
+  }
+
+  /* ---------- mesajlar ---------- */
+  W.addEventListener('message', function (e) {
+    if (kapandi || e.origin !== EBEVEYN || e.source !== UST) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object' || d.v !== 1) return;
+    if (d.tur === 'yukle') yukle(d);
+    else if (d.tur === 'kare') { if (yuklendi) kare(d); }
+    else if (d.tur === 'kapat') { kapandi = true; kayitlar = {}; bilgi = {}; tuval = null; if (nabizId) _clearInterval(nabizId); }
+  });
+  nabizId = _setInterval(function () { if (!kapandi) gonder({ v: 1, tur: 'nabiz', t: ++nabizNo }); }, 500);
+  gonder({ v: 1, tur: 'nabiz', t: 0 });
+  YARDIM = null;
+})();
+</script>
+</body>
+</html>
