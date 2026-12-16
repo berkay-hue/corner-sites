@@ -492,6 +492,23 @@
   /* kaliteKapisi(film, opt?: {sure}) → { ok, ihlaller:[{kod, sahne?}], oneriler:[{kod, sahne?}] }
      ihlaller (sert): sema, kanca, kapak, doruk_yok, doruk_cok, doruk_disi, okuma_suresi, kapanis_kisa, satir_uzun,
      flash_cok, flash_siki, parcacik_ardisik, sure_hedef_disi. oneriler (yumuşak): satir_genis, birim_cift, dil_degisimi_cok, temsili_veri. */
+  // F11d-2: yaratıcı film (ilk ya da son sahne 'ozel'; akis.yaraticiMi ile aynı ölçüt) — rol kalıbı (kanca/doruk) denetlenmez, otomatik düzeltme yaratıcı temizlemeyle
+  function filmYaratici(film) {
+    const l = film && Array.isArray(film.sahneler) ? film.sahneler : [], a = l[0], b = l[l.length - 1];
+    const oz = x => !!x && x.tur === 'ozel' && !!x.ozel && typeof x.ozel === 'object';
+    return l.length > 0 && (oz(a) || oz(b));
+  }
+  // F11d-2: yaratıcı filmde otomatik düzeltme kullanıcının sahne seçimlerini (tür, bölüm, geçiş, efekt, veri alanları) korur;
+  // yaraticiTamamla'nın nötrleştirmesi yalnız LLM ham çıktısı içindir. Süre korunan sahnelerle yeniden ölçülür.
+  function yaraticiKoru(r, ham, sure) {
+    const tr = r.film.dil === 'tr', l = Array.isArray(ham.sahneler) ? ham.sahneler.slice(0, AV.SAHNE_HAM) : [], ss = [];
+    for (let k = 0; k < l.length && ss.length < AV.SAHNE; k++) { const s = sahneTemizle(l[k], { tr, kaynakli: true }); if (s) ss.push(s); }
+    if (ss.length !== r.film.sahneler.length) return;
+    const uy = r.uyarilar.filter(u => u.kod !== 'sure_hedef_disi');
+    const z = zamanla(ss, r.film.bpm, SURE.includes(sure) ? sure : null, uy, [88, 140]);
+    ss.forEach((s, i) => { s.vurus = z.v[i]; });
+    r.film.bpm = z.bpm; r.film.sahneler = ss; r.uyarilar = uy;
+  }
   function kaliteKapisi(film, opt) {
     opt = opt || {};
     const ih = [], on = [];
@@ -499,14 +516,15 @@
       return { ok: false, ihlaller: [{ kod: 'sema' }], oneriler: [] };
     }
     const S = film.sahneler, bpm = film.bpm, B = filmVurus(film), sn = 60 / bpm;
-    const s0 = S[0];
-    if (s0.bolum !== 'hook' || s0.gecis !== 'cut') ih.push({ kod: 'kanca', sahne: 0 });
+    const s0 = S[0], yar = filmYaratici(film);
+    if (!yar && (s0.bolum !== 'hook' || s0.gecis !== 'cut')) ih.push({ kod: 'kanca', sahne: 0 });
     if (!s0.satirlar || !s0.satirlar.length) ih.push({ kod: 'kapak', sahne: 0 });
     let bas = 0;
     const merkez = [], basSn = [];
     S.forEach(s => { merkez.push((bas + s.vurus / 2) / B); basSn.push(bas * sn); bas += s.vurus; });
     const pk = S.map((s, i) => s.bolum === 'peak' ? i : -1).filter(i => i >= 0);
-    if (!pk.length) ih.push({ kod: 'doruk_yok' });
+    if (yar) { /* yaratıcı: doruk kuralı yok */ }
+    else if (!pk.length) ih.push({ kod: 'doruk_yok' });
     else if (pk.length > 1) ih.push({ kod: 'doruk_cok' });
     else if (merkez[pk[0]] < 0.3 - 1e-9 || merkez[pk[0]] > 0.6 + 1e-9) ih.push({ kod: 'doruk_disi', sahne: pk[0] });
     S.forEach((s, i) => {
@@ -570,10 +588,13 @@
         });
       }
     });
+    const yar = filmYaratici(film);
     const r = aivideoTemizle(ham, {
       dil: film.dil, sure: opt.sure, palet: film.palet, tarz: film.tarz, renkler: film.renkler,
+      ...(yar ? { yaratici: true } : {}),
     });
     if (!r.ok) return r;
+    if (yar) yaraticiKoru(r, ham, opt.sure);
     const kapi = kaliteKapisi(r.film, opt);
     return { ok: true, film: r.film, uyarilar: r.uyarilar, duzeltmeler: [...new Set(duz)], kapi };
   }

@@ -767,7 +767,7 @@ function duzenleyici(o,sessiz){
     if(s.dugumler)p.push(s.dugumler.map(function(x){return x.e}).join(' → '));
     if(s.kartlar)p.push(s.kartlar.map(function(x){return x.a?x.b+': '+x.a:x.b}).join(' · '));
     return p.filter(Boolean).join(' / ')||'—'}
-  function metinYaz(){metinler.textContent='';sonSahne=-1;P.film.sahneler.forEach(function(s,i){var li=el('li',null);li.appendChild(el('span','av-metin-bolum',ad('bolum',s.bolum)+': '));li.appendChild(d.createTextNode(sahneMetni(s)));metinler.appendChild(li)});ilr.kur(S.sahneKareleri(P.film,FPS),M.kareSayisi?M.kareSayisi(P.film,FPS):0,function(i){var s=P.film.sahneler[i];return T('Sahne ','Scene ')+(i+1)+': '+ad('bolum',s.bolum)})}
+  function metinYaz(){metinler.textContent='';sonSahne=-1;P.film.sahneler.forEach(function(s,i){var li=el('li',null);if(!yar())li.appendChild(el('span','av-metin-bolum',ad('bolum',s.bolum)+': '));li.appendChild(d.createTextNode(sahneMetni(s)));metinler.appendChild(li)});ilr.kur(S.sahneKareleri(P.film,FPS),M.kareSayisi?M.kareSayisi(P.film,FPS):0,function(i){var s=P.film.sahneler[i];return T('Sahne ','Scene ')+(i+1)+(yar()?'':': '+ad('bolum',s.bolum))})}/* F11d-2: yaratıcı filmde rol (bölüm) etiketi gösterilmez, Bölüm seçicisi yok */function yar(){return AK.yaraticiMi(P.film)}function baslikYaz(i,x){return T('Sahne ','Scene ')+(i+1)+(yar()?'':' · '+ad('bolum',x.bolum))+' · '+ad('tur',x.tur)}
   function kalite(){
     var k=S.kaliteKapisi(P.film,{sure:P.sure}),ih=k.ihlaller||[],onr=k.oneriler||[];kalListe.textContent='';
     var dk=(P.uyarilar||[]).filter(function(x){return x&&x.kod==='marka_renk_yok'});
@@ -788,17 +788,17 @@ function duzenleyici(o,sessiz){
     var s=S.sahneTemizle(ham,{tr:tr(),kaynakli:true});if(!s)return null;var aday=P.film.sahneler.slice();aday[i]=s;if(kipRed(aday))return false;P.film.sahneler[i]=AK.tasi(eski,s);return s}
   function sahneKart(s,i){
     var kk=el('li','av-sahne'),li=el('div','av-sahne-govde'),n=P.film.sahneler.length,hid=uid('sh');kk.setAttribute('aria-labelledby',hid);
-    var h=el('h3','av-alt-baslik',T('Sahne ','Scene ')+(i+1)+' · '+ad('bolum',s.bolum)+' · '+ad('tur',s.tur));h.id=hid;var hp=function(v){return v+T(' vuruş',' beats')},su=AR.sahneUst({EN:EN,no:i+1,h:h,tur:s.tur,bolum:s.bolum,kart:kk,govde:li,acik:P.acikSahne.has(i),hap:hp(s.vurus),ozet:(s.satirlar||[])[0]||'',degis:function(v){if(v)P.acikSahne.add(i);else P.acikSahne.delete(i)}});kk.ac=function(v){su.ac(v);P.acikSahne.add(i)};kk.appendChild(su.kok);kk.appendChild(li);
+    var h=el('h3','av-alt-baslik',baslikYaz(i,s));h.id=hid;var hp=function(v){return v+T(' vuruş',' beats')},su=AR.sahneUst({EN:EN,no:i+1,h:h,tur:s.tur,bolum:yar()?undefined:s.bolum,kart:kk,govde:li,acik:P.acikSahne.has(i),hap:hp(s.vurus),ozet:(s.satirlar||[])[0]||'',degis:function(v){if(v)P.acikSahne.add(i);else P.acikSahne.delete(i)}});kk.ac=function(v){su.ac(v);P.acikSahne.add(i)};kk.appendChild(su.kok);kk.appendChild(li);
     var hata=el('p','alan-hata');hata.setAttribute('aria-live','polite');
     function guncelle(degis,yapi){var r=sahneDene(i,degis);if(r===false){if(tur&&P.film.sahneler[i])tur.value=P.film.sahneler[i].tur;return false}if(!r){hata.textContent=T('Bu sahne için en az bir yazı satırı gerekli.','This scene needs at least one line of text.');return false}
-      hata.textContent='';h.textContent=T('Sahne ','Scene ')+(i+1)+' · '+ad('bolum',r.bolum)+' · '+ad('tur',r.tur);su.yaz({bolum:r.bolum,hap:hp(r.vurus),ozet:(r.satirlar||[])[0]||''});degisti();if(yapi)sahneListe(i,yapi);return true}
+      hata.textContent='';h.textContent=baslikYaz(i,r);su.yaz({bolum:yar()?undefined:r.bolum,hap:hp(r.vurus),ozet:(r.satirlar||[])[0]||''});degisti();if(yapi)sahneListe(i,yapi);return true}
     var iz=el('div','av-izgara av-izgara-4');if(s.tur==='ozel'&&s.ozel)li.appendChild(OZ.kart({s:s,i:i,P:function(){return P},durum:OZN.durum,guncelle:guncelle,VARS:VARS,yenile:function(){sahneListe(i,'ozel-yeniden');degisti()}}));
     var tur=secim(secenek('tur',s.tur==='ozel'?S.TUR.concat(['ozel']):S.TUR),s.tur);tur.setAttribute('data-k','tur');
     var bol=secim(secenek('bolum',S.BOLUM),s.bolum);bol.setAttribute('data-k','bolum');
     var gec=secim(secenek('gecis',S.GECIS),s.gecis);gec.setAttribute('data-k','gecis');
     var ef=secim(secenek('efekt',S.EFEKT),s.efekt);ef.setAttribute('data-k','efekt');
     var vu=girdi('number',s.vurus);vu.min='1';vu.max='32';vu.step='1';vu.setAttribute('data-k','vurus');
-    iz.appendChild(alanK(T('Tür','Type'),tur));iz.appendChild(alanK(T('Bölüm','Part'),bol));iz.appendChild(alanK(T('Geçiş','Transition'),gec));iz.appendChild(alanK(T('Efekt','Effect'),ef));
+    iz.appendChild(alanK(T('Tür','Type'),tur));if(!yar())iz.appendChild(alanK(T('Bölüm','Part'),bol));iz.appendChild(alanK(T('Geçiş','Transition'),gec));iz.appendChild(alanK(T('Efekt','Effect'),ef));
     iz.appendChild(alanK(T('Vuruş','Beats'),vu,T('1 vuruş = 60/BPM sn','1 beat = 60/BPM s')));li.appendChild(iz);
     tur.addEventListener('change',function(){var t=tur.value;guncelle(function(x){x.tur=t;delete x.ozel;delete x.grafik;delete x.dugumler;delete x.baglar;delete x.kartlar;if(VARS[t])Object.assign(x,VARS[t](x))},'tur')});
     bol.addEventListener('change',function(){guncelle(function(x){x.bolum=bol.value})});
