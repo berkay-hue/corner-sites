@@ -17,6 +17,7 @@ import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
+const MESGUL_BEKLE_MS = 2000;  // §2.5 ilk meşgulde istemciye önerilen bekleme (istemci üstel artırır, en çok 5 sn)
 export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
 
 // ---- kredi ----
@@ -285,6 +286,14 @@ function atamaOku(r) {
   try { const a = JSON.parse(r.atama || "{}"); return a && Array.isArray(a.s) ? a : null; } catch { return null; }
 }
 
+// [D#8] kullanıcının bugünkü aivideo_sahne maliyeti (µUSD, TAVAN_SQL ile aynı fiyat birleşimi; llm_usage PK önekiyle tek satır grubu)
+const KULLANICI_SAHNE_SQL = `SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m) AS musd
+  FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
+  WHERE l.day = ? AND l.user_id = ? AND l.feature = 'aivideo_sahne'`;
+async function kullaniciSahneUsd(db, day, uid) {
+  return Number((await db.prepare(KULLANICI_SAHNE_SQL).bind(day, uid).first())?.musd) || 0;
+}
+
 async function hataSay(c, uid, proje, r) {
   await c.db.prepare("UPDATE aivideo_yaratici SET ozel_hata = ozel_hata + 1 WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, r.day).run();
   return iadeKontrol(c, uid, proje);
@@ -358,13 +367,18 @@ export async function sahne(c, a) {
   // yerine; günlük 'avs2' etkin max = min(SAHNE_GUN, SAHNE_VIDEO × bugün ödenen yaratıcı video 'avyu') [D#9]. avyu en az 1 sayılır:
   // dün planlanıp bugün çizilen proje de 20 sahne alır.
   const day = genDay(), sahneAnahtar = `${uid}|${proje}|${r.created_at}|${sahne_i}`;
-  const [sK, dK, yuK] = await Promise.all([keyOf(env, day, "avs2", uid), keyOf(env, r.day, "avsd", sahneAnahtar), keyOf(env, day, "avyu", `${uid}`)]);
+  const [sK, dK, yuK, hK, bK] = await Promise.all([keyOf(env, day, "avs2", uid), keyOf(env, r.day, "avsd", sahneAnahtar), keyOf(env, day, "avyu", `${uid}`),
+    keyOf(env, r.day, "avsh", sahneAnahtar), keyOf(env, r.day, "avsb", sahneAnahtar)]);
   const yu = await db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, yuK).first();
   const sMax = Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
   const sayac = [{ name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
   const g = await reserve(db, day, sayac);
   if (!g.ok) return g.failed.includes("d") ? fail("sahne_limit", 429, origin, { yedek: true }) : fail("daily_limit", 429, origin, { scope: "sahne" });
   const geriAl = () => batchLater(c.ctx, db, decr(db, day, sayac));  // LLM'e gitmeyen hata: avs2 + avsd (her biri kendi günüyle)
+  // F11c §2.5: hataSay yalnız sahnenin bu plan turundaki İLK kesin hatasında ('avsh' max 1): ozel_hata = kesin başarısız AYRI sahne sayısı,
+  // N=14'te 7 sahne × 2 deneme erken iade etmez. Kesin: son deneme hatası, tavan/kullanici_tavan/limit/faturasız, aynı sahnede ikinci meşgul.
+  const kesin = async () => (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r) : 0;
+  const iadeAlan = iade => iade ? { iade: { kredi: iade } } : {};
   // [D#11] ozel_ok yalnız sahnenin bu plan turundaki İLK kodunda artar (kodKaydet'ten önce bakılır)
   const ilkKod = async () => !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? LIMIT 1")
     .bind(uid, proje, sahne_i, r.created_at).first());
@@ -385,12 +399,16 @@ export async function sahne(c, a) {
     }
   }
 
-  let t;
-  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  let t, ku;
+  try { [t, ku] = await Promise.all([tavanDurum(c, day), kullaniciSahneUsd(db, day, uid)]); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (t.sahneDolu) {
     await geriAl();
-    const iade = await hataSay(c, uid, proje, r);
-    return json({ ok: false, error: "busy", yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 503, origin);
+    return json({ ok: false, error: "busy", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
+  }
+  // [D#8] kullanıcı alt tavanı: tek kullanıcı sahne alt tavanının en çok SAHNE_KULLANICI_ORAN'ını yer (µUSD)
+  if (ku >= AV.SAHNE_KULLANICI_ORAN * AV.SAHNE_TAVAN_ORAN * t.tavan * 1e6) {
+    await geriAl();
+    return json({ ok: false, error: "kullanici_tavan", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
   }
   let teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
   // F11c (§2.1): yaratıcı öğe (atama hepsi → `gorsel` taşır, Geliştir değil) ayrı sistem bloğu + sahneMesajiYar; TEKNİK/son teknik yok.
@@ -435,10 +453,18 @@ export async function sahne(c, a) {
   }
   await olcum(c, "aivideo_sahne", uid, o, err);
   if (err) {
+    const denetim = err.why?.startsWith?.("denetim:");
+    const kod = denetim ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
     if (err.kind === "busy" || err.kind === "limit" || err.faturasiz) await geriAl();
-    const iade = await hataSay(c, uid, proje, r);
-    const kod = err.why?.startsWith?.("denetim:") ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
-    return json({ ok: false, error: kod, yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
+    // [D#10] Anthropic aşırı yükü geçici: sahnenin ilk meşgulü kesin hata değil (sayaçlar geri alındı), istemci bekleyip yeniden ister
+    if (err.kind === "busy" && (await reserve(db, r.day, [{ name: "b", kind: "avsb", key: bK, inc: 1, max: 1 }])).ok)
+      return json({ ok: false, error: kod, yedek: true, tekrar_var: true, bekle_ms: MESGUL_BEKLE_MS }, 200, origin);
+    // tekrar edilebilir ilk hata (denetim, zaman aşımı, faturalı fail): son deneme değilse hataSay yok, kural istemciye döner
+    if (err.kind !== "busy" && err.kind !== "limit" && !err.faturasiz && g.n.d < AV.SAHNE_DENEME) {
+      const kural = denetim ? "denetim:" + err.why.slice(8).split(":")[0] : null;
+      return json({ ok: false, error: kod, hata: kural || kod, yedek: true, tekrar_var: true, ...(kural ? { kural } : {}) }, 200, origin);
+    }
+    return json({ ok: false, error: kod, yedek: true, ...iadeAlan(await kesin()) }, 200, origin);
   }
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
