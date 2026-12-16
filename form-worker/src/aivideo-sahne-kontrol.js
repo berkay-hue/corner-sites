@@ -117,9 +117,23 @@ export function onar(kod) {
 // denetle + gerekirse onarım: { ...denetim, kod } (kod onarıldıysa yeni hali, onarim:true)
 // "son:<ek>": kod doğru başlıyor ama ")" ya da ");" ile bitmiyor; ek son 3 dolu karakterdir, noktalama dışı "x" olur (tanı içindir,
 // kullanıcı metni taşımaz).
+// ":<n>" son "})" sonrasındaki karakter sayısı (yoksa -1): kuyruk metni mi, yarıda kesilme mi ayırt edilir.
 function sonEki(kod) {
-  const t = kod.trimEnd().slice(-3);
-  return "son:" + t.replace(/[^(){}[\];,.'"/*`]/g, "x");
+  const k = kod.trimEnd(), t = k.slice(-3), j = k.lastIndexOf("})");
+  return "son:" + t.replace(/[^(){}[\];,.'"/*`]/g, "x") + ":" + (j < 0 ? -1 : k.length - j - 2);
+}
+
+// Kuyruk kesme: sondan geriye en çok KUYRUK_DENEME ")" noktasında kesip ";" eklenir; tam denetimden geçen ilk (en uzun) aday döner.
+const KUYRUK_DENEME = 8;
+function kuyrukKes(kod, iz) {
+  let j = kod.length;
+  for (let n = 0; n < KUYRUK_DENEME; n++) {
+    j = kod.lastIndexOf(")", j - 1);
+    if (j < 0) return null;
+    const k = kod.slice(0, j + 1) + ";", d = denetle(k, iz);
+    if (d.ok) return { d, k };
+  }
+  return null;
 }
 
 // Ölçülü son onarımı (yalnız denetim "son" verdiyse): sondaki yorum ve fazla ";"/"," atılır, kapanmamış çağrıya ")" eklenir.
@@ -150,6 +164,10 @@ export function denetleOnar(kod, iz = new Set()) {
   else return { ...d, kod };
   let d2 = denetle(k2, iz);
   if (!d2.ok && d2.ayrinti === "satir") { k2 = onar(k2); d2 = denetle(k2, iz); ad += "+satir"; }
+  if (!d2.ok && ad.startsWith("son")) {
+    const r = kuyrukKes(kod, iz) || kuyrukKes(onar(kod), iz);
+    if (r) { d2 = r.d; k2 = r.k; ad = "kuyruk"; }
+  }
   return d2.ok ? { ...d2, kod: k2, onarim: ad } : { ...d, kod };
 }
 

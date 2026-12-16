@@ -138,9 +138,9 @@ test("denetle (D): eski tip DOM yapıcıları, HTML ayrıştırma, tıklama ve b
 test("denetle: biçim alt nedeni (ayrinti)", () => {
   assert.equal(denetle("var a=1").ayrinti, "bas");
   assert.equal(denetle("sahne(()=>{})").ayrinti, "bas");
-  assert.equal(denetle(sar("") + ";x=1").ayrinti, "son:xxx");
-  assert.equal(denetle("sahne(function(c,t,y){}").ayrinti, "son:){}");
-  assert.equal(denetle("sahne(function(c,t,y){});;").ayrinti, "son:);;");
+  assert.equal(denetle(sar("") + ";x=1").ayrinti, "son:xxx:4");
+  assert.equal(denetle("sahne(function(c,t,y){}").ayrinti, "son:){}:-1");
+  assert.equal(denetle("sahne(function(c,t,y){});;").ayrinti, "son:);;:2");
   assert.match(denetle(sar("") + ";alert(1)").ayrinti, /^erken:/);
   assert.equal(denetle(sar("var s='a\nb';")).ayrinti, "satir");
   assert.equal(denetle(sar('var s="a')).ayrinti, "dizgi");
@@ -184,10 +184,27 @@ test("onarSon: sondaki fazlalık kırpılır, eksik ')' eklenir; denetleOnar 'so
   const r2 = denetleOnar("sahne(function(c,t,y){var m='a\nb';}");
   assert.equal(r2.ok, true); assert.equal(r2.onarim, "son+satir");
   // kapatılamayan / ek çağrılı / yasaklı kod onarılmaz, ilk ret döner
-  for (const k of [sar("") + ";x=1", "sahne(function(c,t,y){var a=1;", "sahne(function(c,t,y){fetch(1);}"]) {
+  for (const k of ["sahne(function(c,t,y){var a=1;", "sahne(function(c,t,y){fetch(1);}"]) {
     const r = denetleOnar(k);
     assert.equal(r.ok, false, k); assert.equal(r.onarim, undefined); assert.equal(r.kod, k);
   }
   // bas hatası onarılmaz
   assert.equal(denetleOnar("var a=1").onarim, undefined);
+  // tek çağrıdan sonra gelen ek deyim kuyruk olarak atılır (yalnız sahne çağrısı kalır)
+  const r4 = denetleOnar(sar("") + ";x=1");
+  assert.equal(r4.ok, true); assert.equal(r4.onarim, "kuyruk"); assert.ok(!r4.kod.includes("x=1"));
+});
+
+test("denetleOnar: son '})' sonrası kuyruk metni kesilir", () => {
+  const g = "sahne(function(c,t,y){var a=f(1);y.metin(c,'x',{x:1});})";
+  for (const ek of [";\nBu sahne kart açar", " // Teknik: kart", ";\n\nNot: süre 2 sn", "\nsahne"]) {
+    const r = denetleOnar(g + ek);
+    assert.equal(r.ok, true, ek); assert.equal(r.kod, g + ";");
+    new Function("sahne", r.kod)(() => {});
+  }
+  assert.equal(denetleOnar(g + " // Teknik: kart").onarim, "kuyruk");
+  // kuyrukta ikinci çağrı ya da yasak varsa: kesilen önek yine tek çağrı + denetimli; yarım gövde onarılmaz
+  const yarim = "sahne(function(c,t,y){var a=f(1);y.metin(c,'x',{x:1";
+  assert.equal(denetleOnar(yarim).ok, false); assert.equal(denetleOnar(yarim).kod, yarim);
+  assert.match(denetle(yarim).ayrinti, /^son:x1x:-1$|^son:/);
 });
