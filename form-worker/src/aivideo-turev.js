@@ -9,11 +9,11 @@
 import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCounts, ipPrefix } from "./generate.js";
 import { parseUtc } from "./plans.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, TARZ, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, metin, sahneTemizle, revizeTemizle, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok } from "./aivideo.js";
+import { AV, PROJE_RE, TARZ, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, metin, sahneTemizle, revizeTemizle, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec } from "./aivideo-sahne.js";
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK_KOD } from "./aivideo-sahne-istem.js";
-import { gorselBul, gorselYaz, semaEksik } from "./aivideo-gorsel-dil.js";
+import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD } from "./aivideo-gorsel-dil.js";
 import { SISTEM_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE_VARSAYILAN } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
@@ -34,9 +34,123 @@ const BEGENI_SAYFA = 50, KOD_MAX = 6, TEKNIK_MAX = 3, SEKTOR_MAX = 40;
 const sema = (e, origin) => semaEksik(e) ? fail("migration_pending", 503, origin) : null;
 const jsonDizi = s => { try { const a = JSON.parse(s || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
 
-const yerTutucu = async (c, a) => (await yaraticiAcik(c, a.user.id)) ? fail("not_implemented", 501, c.origin) : fail("not_found", 404, c.origin);
+// ---- Benzerini yap (§3) ----
+// Konu izi: aivideo-gorsel-dil.js (A) konuIz ile birebir yerel kopya (NFC, tr küçük harf, boşluk sıkıştırma; ilk 16 hane).
+const konuNormal = s => String(s ?? "").normalize("NFC").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+export const konuIz = async konu => (await sha(konuNormal(konu))).slice(0, 16);
+// plan()'ın faturalı hata sınıfları (hataSinifi): satır 'hata' kalır, aynı gövde yeniden denenebilir. Öteki redler (402/429/403/503/400)
+// ücretsizdir: 'bekliyor' satırı silinir (§3.2-7).
+const PLAN_HATA = new Set(["llm_busy", "llm_fail", "llm_timeout", "refused", "invalid_output"]);
+const BENZER_TEKNIK = 8, BENZER_HASH = 12;
+// çocuk kimliği özeti: planGirdi alanları (gövde; metinler duz). proje_id/ts/mod girmez.
+const KANON_ALAN = ["kitle", "amac", "ton", "kaynakli_rakam", "sablon", "sure", "oran", "dil", "tarz", "kacin", "palet", "renkler", "yonetim", "tohum", "ozel_sayi"];
+const kanonDeger = x => typeof x === "string" ? duz(x) : x === undefined ? null : x;
 
-export async function benzer(c, a) { return yerTutucu(c, a); }
+// Saf doğrulama (DB yok): { v:{ ebeveyn, konu } } | { field }. Öteki plan alanları plan() içinde planGirdi ile doğrulanır.
+export function benzerGirdi(b) {
+  if (typeof b.ebeveyn_id !== "string" || !PROJE_RE.test(b.ebeveyn_id)) return { field: "ebeveyn_id" };
+  const konu = girdi(b.konu, 3, 300);
+  if (konu === null) return { field: "konu" };
+  return { v: { ebeveyn: b.ebeveyn_id, konu } };
+}
+
+export async function benzer(c, a) {
+  const { db, body, origin } = c, uid = a.user.id;
+  if (!(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
+  const g = benzerGirdi(body);
+  if (g.field) return fail("bad_input", 400, origin, { field: g.field });
+  try {
+    return await benzerIs(c, a, g.v);
+  } catch (e) {
+    const r = sema(e, origin);
+    if (r) return r;
+    throw e;
+  }
+}
+
+async function benzerIs(c, a, v) {
+  const { env, db, body, origin } = c, uid = a.user.id;
+  // 2–4) sahiplik, beğeni şartı, imza; kodlar (sahne başına en yenisi) ve ebeveyn ataması. Hepsi reserve'den önce: red ücretsiz.
+  const [gs, bs, ks, ys] = await db.batch([
+    db.prepare("SELECT gorsel_dil, imza, konu_iz FROM aivideo_gorsel WHERE user_id = ? AND proje_id = ?").bind(uid, v.ebeveyn),
+    db.prepare("SELECT tarz, imza FROM aivideo_begeni WHERE user_id = ? AND proje_id = ?").bind(uid, v.ebeveyn),
+    db.prepare("SELECT id, sahne_i, teknik, kod_hash, CASE WHEN kod_hash IS NULL THEN kod END kod FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND durum = 'cizildi' ORDER BY sahne_i, id").bind(uid, v.ebeveyn),
+    db.prepare("SELECT atama FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? ORDER BY day DESC LIMIT 1").bind(uid, v.ebeveyn),
+  ]);
+  const eb = gs.results?.[0];
+  if (!eb) return fail("not_found", 404, origin);
+  const bg = bs.results?.[0];
+  if (!bg) return fail("begeni_yok", 409, origin);
+  const imza = [eb.imza, bg.imza].find(x => typeof x === "string" && IMZA_TAM_RE.test(x)) || null;
+  const gd = eb.gorsel_dil || imzaKart(imza);
+  if (!imza || !GORSEL_KOD.has(gd)) return fail("ebeveyn_imzasiz", 409, origin);
+
+  let ebAtama = null;
+  try { const x = JSON.parse(ys.results?.[0]?.atama || "null"); if (x && Array.isArray(x.s)) ebAtama = x; } catch {}
+  const yedek = new Map((ebAtama?.s || []).filter(x => Number.isInteger(x?.sahne_i)).map(x => [x.sahne_i, x.yedek_tur]));
+  const sonKod = new Map();
+  for (const r of ks.results || []) sonKod.set(Number(r.sahne_i), r);  // ORDER BY sahne_i, id: sahne başına son satır kalır
+  const teknikler = [...sonKod.entries()].sort((p, q) => p[0] - q[0]).slice(0, BENZER_TEKNIK)
+    .map(([i, r]) => ({ teknik: r.teknik, ...(yedek.get(i) ? { yedek_tur: yedek.get(i) } : {}) }));
+  const hashler = new Set();
+  for (const r of ks.results || []) {
+    if (hashler.size >= BENZER_HASH) break;
+    const h = typeof r.kod_hash === "string" && /^[0-9a-f]{64}$/.test(r.kod_hash) ? r.kod_hash : typeof r.kod === "string" ? await sha(r.kod) : null;
+    if (h) hashler.add(h);
+  }
+  const tarz = TARZ.includes(bg.tarz) ? bg.tarz : null;
+
+  // 5) çocuk kimliği + idempotans (§2.2-4 ile aynı dört dal)
+  const day = genDay(), K = krediAyar(env);
+  const kanon = JSON.stringify([v.konu, ...KANON_ALAN.map(k => kanonDeger(k === "tarz" && tarz ? tarz : body[k]))]);
+  const proje = await cocukId("benzer", `${uid}|${v.ebeveyn}|${await sha(kanon)}|${day}`);
+  // 6) aynı konu uyarısı (çağrı sürer, kredi normal düşer)
+  const uyari = eb.konu_iz && (await konuIz(v.konu)) === eb.konu_iz ? "ayni_konu" : null;
+
+  const ins = await turevYaz(db, { uid, proje, ebeveyn: v.ebeveyn, tur: "benzer", day }).run();
+  let tamamdi = false;
+  if (!Number(ins.meta?.changes)) {
+    const r = await db.prepare("SELECT durum, sonuc FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
+    if (r?.durum === "tamam") {
+      let s = null;
+      try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
+      if (s) {
+        const { m } = await planCounts(db, day.slice(0, 7), uid, a.user, a.P);
+        return json({ ...s, kredi: { harcanan: 0, kalan: Math.max(0, a.P.video_gorsel - m.vg) * K.birim }, charged: false, tekrar: true }, 200, origin);
+      }
+      // sonuç saklanamadıysa (8 KB üstü) plan yeniden çağrılır: aynı gün aynı çocukta önbellek isabeti ücretsizdir (avy/avb)
+      tamamdi = true;
+    } else if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
+    else {
+      const u = await db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'hata'")
+        .bind(Date.now(), uid, proje).run();
+      if (!Number(u.meta?.changes)) return fail("isleniyor", 409, origin);
+    }
+  }
+
+  // 8) plan(): kip zorla yaratıcı, proje_id çocuk; gövde kopyası (c.body değişmez)
+  const pc = { ...c, body: { ...body, kip: "yaratici", proje_id: proje, ...(tarz ? { tarz } : {}) } };
+  const benzerSec = { ebeveyn_id: v.ebeveyn, cocuk_id: proje, gorsel_dil: gd, imza, tarz, yonetim: null, teknikler, ebeveyn_hashler: [...hashler], ...(uyari ? { uyari } : {}) };
+  const res = await plan(pc, a, undefined, { benzer: benzerSec });
+  let j = null;
+  try { j = await res.clone().json(); } catch {}
+  if (tamamdi) return res;  // tamam satırı (sonuçsuz) olduğu gibi kalır
+  if (res.status === 200 && j?.ok) {
+    const yanit = { ...j, proje_id: proje, ebeveyn_id: v.ebeveyn, benzer: j.benzer || { ebeveyn_id: v.ebeveyn, gorsel_dil: gd, imza }, ...(uyari && !j.uyari ? { uyari } : {}) };
+    const vg = j.charged && j.kredi ? Math.max(0, Math.round(Number(j.kredi.harcanan) / K.birim) || 0) : 0;
+    const { kredi, kalan, charged, onbellek, iade, ...saklanan } = yanit;
+    const sj = JSON.stringify(saklanan);
+    await db.prepare("UPDATE aivideo_turev SET durum = 'tamam', vg = ?, sonuc = ? WHERE user_id = ? AND proje_id = ?")
+      .bind(vg, new TextEncoder().encode(sj).length <= SONUC_MAX ? sj : null, uid, proje).run();
+    return json(yanit, 200, origin);
+  }
+  if (PLAN_HATA.has(j?.error)) {
+    await db.prepare("UPDATE aivideo_turev SET durum = 'hata' WHERE user_id = ? AND proje_id = ?").bind(uid, proje).run();
+    return json({ ...j, proje_id: proje }, res.status, origin);
+  }
+  await db.prepare("DELETE FROM aivideo_turev WHERE user_id = ? AND proje_id = ? AND durum = 'bekliyor' AND vg = 0").bind(uid, proje).run();
+  return res;
+}
 
 // ---- Geliştir (§2) ----
 // Girdi temizliği aivideo.js girdi/duz ve revizeGirdi ile birebir (orada dışa açık değil; yerel kopya).

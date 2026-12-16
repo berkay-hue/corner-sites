@@ -151,7 +151,7 @@ export function planMesaji(b) {
   const brif = { konu: b.konu, kitle: b.kitle, amac: b.amac, ton: b.ton, kaynakli_rakam: b.kaynakli_rakam, sablon: b.sablon };
   const oto = b.tarz === "oto";
   const kacin = oto && Array.isArray(b.kacin) && b.kacin.length ? `\nSon kullanılan tarzlar (oto ise bunlardan farklı seç): ${b.kacin.join(", ")}.` : "";
-  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}${yaraticiSatiri(b)}\nSMC-AV v1 film JSON'u üret.`;
+  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}${iskeletSatiri(b.iskelet)}${yaraticiSatiri(b)}\nSMC-AV v1 film JSON'u üret.`;
 }
 
 // F11 yaratıcı kip satırı <brif> DIŞINDA; yalnız tam sayı girer (kullanıcı metni yok). Standart kipte boş (istem F10 ile birebir).
@@ -178,6 +178,23 @@ export function yapiSatiri(y) {
   if (vg.length) p.push(`vurgu ${vg.join(", ")}`);
   if (YAPI_ENUM.ton.includes(y.ton)) p.push(`anlatım tonu ${y.ton}`);
   return p.length ? `\nYAPI KURALLARI (sistemden; uy): ${p.join("; ")}.` : "";
+}
+
+// F11b Benzerini yap (plan §3.2-8): KURGU İSKELETİ satırı <brif> DIŞINDA. isk: plan()'ın ebeveyn imzasından kurduğu
+// { turler, gecis, giris, tempo } (imza harf kodları, aivideo-kompozitor.js TUR_K/GECIS_K). Yalnız beyaz listeli harf dizileri
+// sabit kelimelere çevrilir; kullanıcı metni girmez. isk yoksa boş (plan istemi ve ISTEM_SURUM değişmez). Giriş ailesi istemcide
+// (kompozitör) uygulanır, isteme yazılmaz.
+const ISKELET_TUR = { k: "kinetic", d: "data", r: "diagram", g: "grid", c: "kapanis", o: "serbest (ozel_aday)" };
+const ISKELET_GECIS = { c: "cut", f: "flash", p: "flip", o: "flood", i: "iris", w: "whip", u: "push" };
+export function iskeletSatiri(isk) {
+  if (!isk || typeof isk !== "object") return "";
+  const p = [];
+  if (typeof isk.turler === "string" && /^[kdrgco]{1,40}$/.test(isk.turler))
+    p.push(`sahne türleri sırasıyla ${[...isk.turler].map(h => ISKELET_TUR[h]).join(", ")} (${isk.turler.length} sahne)`);
+  if (typeof isk.gecis === "string" && /^[cfpoiwu]{1,40}$/.test(isk.gecis))
+    p.push(`geçişler sırasıyla ${[...isk.gecis].map(h => ISKELET_GECIS[h]).join(", ")}`);
+  if (YAPI_ENUM.tempo.includes(isk.tempo)) p.push(`tempo ${isk.tempo}`);
+  return p.length ? `\nKURGU İSKELETİ (koru; sistemden): ${p.join("; ")}. İçerik ve metin yeni brife göre yazılır.` : "";
 }
 
 export function revizeMesaji(b) {
