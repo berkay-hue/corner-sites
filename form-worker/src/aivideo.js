@@ -203,6 +203,15 @@ export function yaraticiYapi(tohum, yonetim, sure) {
   const sahne = ss !== null ? Math.min(ust, Math.max(alt, ss)) : alt + Math.floor(mulberry(tohumAl(tohum) ?? 0)() * (ust - alt + 1));
   return { sahne, alt, ust };
 }
+// F11c (§1.2) model üst sınırdan fazla sahne döndürürse kırpma (aivideoTemizle'den ÖNCE): ilk ve son (kapanış) sahne korunur,
+// fazlalık sondan ikinciden geriye doğru atılır; uyarı sahne_sayisi_kirpildi. Girdi değişmez, yeni dizi döner.
+export function yaraticiKirp(sahneler, ust, uyarilar) {
+  if (!Array.isArray(sahneler)) return sahneler;
+  const n = sahneler.length;
+  if (!Number.isInteger(ust) || ust < 2 || n <= ust) return sahneler.slice();
+  uyarilar.push({ kod: "sahne_sayisi_kirpildi", gelen: n, ust });
+  return [...sahneler.slice(0, ust - 1), sahneler[n - 1]];
+}
 // arketipSec(tohum, yonetim, tarz, sure, rakamVar) → { sahne, acilis, doruk:[%a,%b], kapanis, tempo?, bpm?, vurgu?, ton? }. Saf ve
 // deterministik: rastgele seçimler hep aynı sırayla çekilir, yonetim yalnız üzerine yazar (aynı tohum = aynı iskelet). Sahne sayısı
 // tarz aralığı ∩ süre aralığı (kesişim boşsa süre aralığı); açılış/kapanış tarz setinden (oto tarzda tüm set); brifte sayı yoksa

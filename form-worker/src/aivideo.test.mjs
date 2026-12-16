@@ -1446,3 +1446,89 @@ test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HAT
   assert.ok(Object.isFrozen(HATA_KODU));
   assert.equal(typeof yaraticiAta, "function");
 });
+
+// ---- F11c A1: yaraticiYapi + kırpma + vektör ----
+const V11C = JSON.parse(read("./aivideo-vektor-f11c.json"));
+test("F11c yaraticiYapi süre aralığı ve tohum determinizmi", () => {
+  const { yaraticiYapi, SURE_SAHNE } = AVM;
+  for (const [s, [alt, ust]] of Object.entries(SURE_SAHNE)) {
+    const gor = new Set();
+    for (let t = 0; t < 400; t++) {
+      const tohum = (t * 2654435761) >>> 0, y = yaraticiYapi(tohum, null, Number(s));
+      assert.deepEqual([y.alt, y.ust], [alt, ust]);
+      assert.ok(Number.isInteger(y.sahne) && y.sahne >= alt && y.sahne <= ust, `${s}: ${y.sahne}`);
+      assert.deepEqual(yaraticiYapi(tohum, null, Number(s)), y, "aynı tohum aynı sonuç");
+      gor.add(y.sahne);
+    }
+    assert.equal(gor.size, ust - alt + 1, `${s} sn: alt..üst her sayı çıkar`);
+  }
+  // bilinmeyen süre → 30; tohumsuz/geçersiz tohum → 0 tohumu (deterministik)
+  const y30 = yaraticiYapi(5, null, 30);
+  assert.deepEqual(yaraticiYapi(5, null, 99), y30);
+  assert.deepEqual(yaraticiYapi(null, null, 30), yaraticiYapi(0, null, 30));
+  assert.deepEqual(yaraticiYapi("x", {}, 30), yaraticiYapi(0, {}, 30));
+  // arketipSec'ten bağımsız: tarz girdisi yok, tarz aralığı uygulanmaz (15 sn'de 4 sahne de çıkabilir)
+  assert.ok([...Array(200).keys()].some(t => yaraticiYapi(t, null, 15).sahne === 4));
+});
+
+test("F11c yaraticiYapi sahne_sayisi clamp", () => {
+  const { yaraticiYapi, SURE_SAHNE } = AVM;
+  for (const [s, [alt, ust]] of Object.entries(SURE_SAHNE)) for (let ss = 1; ss <= 20; ss++) {
+    const y = yaraticiYapi(123, { sahne_sayisi: ss }, Number(s));
+    assert.equal(y.sahne, Math.min(ust, Math.max(alt, ss)), `${s} sn, ${ss}`);
+    assert.deepEqual(yaraticiYapi(999, { sahne_sayisi: ss }, Number(s)), y, "sayı verildiyse tohum etkisiz");
+  }
+  // tamsayı olmayan sahne_sayisi yok sayılır (tohumlu yol)
+  assert.deepEqual(yaraticiYapi(7, { sahne_sayisi: 6.5 }, 45), yaraticiYapi(7, null, 45));
+  assert.deepEqual(yaraticiYapi(7, { sahne_sayisi: "8" }, 45), yaraticiYapi(7, null, 45));
+  // metinden gelen sayı (yonetimMetinden) planGirdi'de yonetim'e düşer; uç değerler kıstırılır
+  assert.equal(yaraticiYapi(1, { sahne_sayisi: 14 }, 15).sahne, 6);
+  assert.equal(yaraticiYapi(1, { sahne_sayisi: 4 }, 60).sahne, 7);
+});
+
+test("F11c vektör: 4 süre × alt..üst sayı ±%10", () => {
+  const { SURE_SAHNE } = AVM;
+  const bek = Object.entries(SURE_SAHNE).reduce((n, [, [a, u]]) => n + u - a + 1, 0);
+  assert.equal(V11C.length, bek, "her süre × her sayı bir vektör");
+  assert.equal(new Set(V11C.map(v => v.ad)).size, V11C.length);
+  for (const v of V11C) {
+    const [alt, ust] = SURE_SAHNE[v.sure];
+    assert.ok(v.sahne >= alt && v.sahne <= ust && v.raw.sahneler.length === v.sahne, v.ad);
+    assert.equal(v.raw.tohum, undefined, `${v.ad}: yaratıcı ham film tohumsuz (sınır 88–140)`);
+    const uy = [], kirp = AVM.yaraticiKirp(v.raw.sahneler, ust, uy);
+    assert.equal(uy.length, 0, v.ad);
+    const r = aivideoTemizle({ ...v.raw, sahneler: kirp }, { sure: v.sure });
+    assert.equal(r.ok, v.beklenen.ok, v.ad);
+    assert.equal(r.film.sahneler.length, v.beklenen.sahne, v.ad);
+    const t = r.film.sahneler.reduce((a, s) => a + s.vurus, 0) * 60 / r.film.bpm;
+    assert.ok(Math.abs(t - v.sure) <= 0.1 * v.sure + 1e-9, `${v.ad}: ${t.toFixed(2)} sn`);
+    assert.ok(r.film.bpm >= 88 && r.film.bpm <= 140, `${v.ad}: bpm ${r.film.bpm}`);
+    assert.equal(r.uyarilar.some(u => u.kod === "sure_hedef_disi"), v.beklenen.sure_hedef_disi, v.ad);
+    assert.equal(r.film.sahneler.at(-1).tur, "kapanis", v.ad);
+  }
+});
+
+test("F11c sahne_sayisi_kirpildi kapanışı korur", () => {
+  const { yaraticiKirp, SURE_SAHNE } = AVM;
+  const sahne = i => ({ tur: "kinetic", bolum: "build", vurus: 4, gecis: "push", kamera: "sabit", efekt: "yok", satirlar: [`Satır ${i}`], mod: "slam" });
+  for (const [s, [, ust]] of Object.entries(SURE_SAHNE)) for (const n of [ust + 1, ust + 3, 20]) {
+    const ham = [...Array(n - 1).keys()].map(sahne).concat({ ...sahne(n - 1), tur: "kapanis", satirlar: ["Son çağrı"] });
+    const kopya = JSON.stringify(ham), uy = [];
+    const k = yaraticiKirp(ham, ust, uy);
+    assert.equal(JSON.stringify(ham), kopya, "girdi değişmez");
+    assert.equal(k.length, ust);
+    assert.equal(k[0], ham[0], "ilk sahne korunur");
+    assert.equal(k.at(-1), ham.at(-1), "kapanış korunur");
+    assert.deepEqual(k.slice(1, -1).map(x => x.satirlar[0]), [...Array(ust - 2).keys()].map(i => `Satır ${i + 1}`), "fazlalık sondan ikinciden geriye atılır");
+    assert.deepEqual(uy, [{ kod: "sahne_sayisi_kirpildi", gelen: n, ust }]);
+    // kırpılmış liste aivideoTemizle'de süreyi tutturur, kapanış sonda
+    const r = aivideoTemizle({ baslik: "K", bpm: 120, sahneler: k }, { sure: Number(s) });
+    assert.ok(r.ok && r.film.sahneler.length === ust && r.film.sahneler.at(-1).satirlar[0] === "Son çağrı");
+    assert.ok(!r.uyarilar.some(u => u.kod === "sure_hedef_disi"), `${s}/${n}`);
+  }
+  // sınır içi ya da eşit: kırpma yok, uyarı yok, yeni dizi
+  const uy = [], ham = [1, 2, 3, 4, 5].map(sahne), k = yaraticiKirp(ham, 5, uy);
+  assert.ok(k !== ham && k.length === 5 && uy.length === 0);
+  assert.equal(yaraticiKirp([sahne(0), sahne(1), sahne(2)], 9, uy).length, 3);
+  assert.equal(uy.length, 0);
+});
