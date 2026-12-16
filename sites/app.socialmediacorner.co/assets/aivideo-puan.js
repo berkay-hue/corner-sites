@@ -1,0 +1,334 @@
+/* aivideo-puan.js — SmcAvPuan: AI Video F13-1 puanlama arayüzü (istem / film / sahne). Yalnız toplama: puanlar hiçbir şeyi
+   kendiliğinden değiştirmez; serbest not hiçbir AI istemine girmez (yalnız yönetim özetinde okunur).
+   Sözleşme: POST /gen/aivideo {mod:"puan", proje_id, hedef:"istem"|"film"|"sahne", sahne_i?, yildiz 0..5 (0 = sil; sahnede 0|1|5),
+   etiketler? (≤6, hedefe uygun kod), not? (≤280 kod noktası, sahnede yok)} → {ok, puan}|{ok, silindi}; {mod:"puanlar", proje_id} → {ok, puanlar:[…]}.
+   Hatalar sessiz ve kibar gösterilir (503 migration_pending, 429 daily_limit, 404 not_found, 400/413); sayfa hiç bozulmaz.
+   Etiket listesi SmcAvPuanEtiket'ten (aivideo-puan-etiket.js; worker kopyasıyla eşlik testi var).
+   Güvenlik: DOM yalnız createElement/textContent/setAttribute; ağ yalnız bu dosyadaki tek fetch (Bearer oturum jetonu, Turnstile yok, hak harcamaz).
+   Klasik <script defer>; tek genel ad window.SmcAvPuan; Node'da module.exports (testler sahte DOM ile kurar). */
+(function (kok, kur) {
+  'use strict';
+  var api = kur();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else if (kok && !kok.SmcAvPuan) kok.SmcAvPuan = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var GOVDE_MAX = 1024, SURE = 15000, GECIKME = 700, SAHNE_MAX = 63;
+
+  function kur(c) {
+    var w = c.w, d = c.d || (w && w.document), EN = !!c.EN, E = c.E || (w && w.SmcAvPuanEtiket) || null;
+    var ETIKET_MAX = E && E.ETIKET_MAX || 6, NOT_MAX = E && E.NOT_MAX || 280;
+    var zaman = c.zaman || { kur: function (f, ms) { return w.setTimeout(f, ms); }, sil: function (t) { w.clearTimeout(t); } };
+    var say = 0;
+    function T(tr, en) { return EN ? en : tr; }
+    function el(ad, sinif, yazi) { var e = d.createElement(ad); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
+    function dugme(yazi, sinif) { var b = el('button', sinif, yazi); b.type = 'button'; return b; }
+    function uid(o) { say++; return 'av-pu-' + o + '-' + say; }
+    function uzun(s) { return Array.from(String(s || '')).length; }
+    function kirp(s) { return Array.from(String(s || '')).slice(0, NOT_MAX).join(''); }
+    function etiketAd(kod) { return E ? E.ad(kod, EN ? 'en' : 'tr') : String(kod); }
+    function hedefEtiket(hedef) { return E ? E.hedefIcin(hedef) : []; }
+    function acik() { return !!(c.api && w && typeof w.fetch === 'function'); }
+
+    /* ---------- ağ (tek fetch) ---------- */
+    function istek(govde) {
+      if (!acik()) return Promise.reject({ kod: 'kapali' });
+      var tok = typeof c.jeton === 'function' ? c.jeton() : '';
+      if (!tok) return Promise.reject({ kod: 'oturum' });
+      var metin = JSON.stringify(govde);
+      var bayt = w.TextEncoder ? new w.TextEncoder().encode(metin).length : metin.length;
+      if (bayt > GOVDE_MAX) return Promise.reject({ kod: 'too_large', durum: 413 });
+      var ac = w.AbortController ? new w.AbortController() : null, doldu = false;
+      var t = zaman.kur(function () { doldu = true; if (ac) ac.abort(); }, SURE);
+      return w.fetch(c.api + '/gen/aivideo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: metin, credentials: 'omit', cache: 'no-store', signal: ac ? ac.signal : undefined })
+        .then(function (r) { return r.json().then(function (y) { return { s: r.status, y: y }; }, function () { return { s: r.status, y: null }; }); },
+          function () { return Promise.reject({ kod: doldu ? 'zaman' : 'ag' }); })
+        .then(function (x) {
+          zaman.sil(t);
+          var y = x.y;
+          if (x.s === 200 && y && y.ok === true) return y;
+          return Promise.reject({ kod: y && typeof y.error === 'string' ? y.error : 'bicim', durum: x.s, field: y && y.field });
+        }, function (e) { zaman.sil(t); return Promise.reject(e); });
+    }
+    /* yalnız sözleşme alanları; sahne dışında sahne_i yok, sahnede not yok */
+    function govdeKur(pid, hedef, sahneI, p) {
+      var g = { mod: 'puan', proje_id: pid, hedef: hedef };
+      if (hedef === 'sahne') g.sahne_i = sahneI;
+      g.yildiz = p.yildiz;
+      if (p.yildiz > 0) {
+        g.etiketler = (p.etiketler || []).slice(0, ETIKET_MAX);
+        if (hedef !== 'sahne') g.not = kirp(p.not || '').trim();
+      }
+      return g;
+    }
+    function gonder(govde) { return istek(govde); }
+    function puanlar(pid) {
+      return istek({ mod: 'puanlar', proje_id: pid }).then(function (y) { return Array.isArray(y.puanlar) ? y.puanlar : []; });
+    }
+    function hataMetni(r) {
+      var k = r && r.kod, s = r && r.durum;
+      if (k === 'migration_pending' || s === 503) return T('Puanlama şu an bakımda; birazdan tekrar dene.', 'Ratings are under maintenance; try again shortly.');
+      if (k === 'daily_limit' || s === 429) return T('Bugünkü puanlama sınırına ulaştın (300); yarın devam edebilirsin.', 'You reached today\'s rating limit (300); you can continue tomorrow.');
+      if (k === 'not_found' || s === 404) return T('Bu proje için puan kaydedilemiyor.', 'Ratings can\'t be saved for this project.');
+      if (k === 'oturum' || s === 401) return T('Puan kaydı için yeniden giriş yap.', 'Sign in again to save ratings.');
+      if (k === 'too_large' || s === 413 || (r && r.field === 'not')) return T('Not çok uzun; kısaltıp tekrar dene.', 'The note is too long; shorten it and try again.');
+      if (s === 400 || k === 'invalid') return T('Puan kaydedilemedi; seçimini değiştirip tekrar dene.', 'Couldn\'t save the rating; change your choice and try again.');
+      if (k === 'zaman' || k === 'ag') return T('Bağlantı kurulamadı; puanın kaydedilmedi.', 'Couldn\'t connect; your rating wasn\'t saved.');
+      return T('Puan şu an kaydedilemedi.', 'Couldn\'t save the rating right now.');
+    }
+    function temiz(p) {
+      if (!p || typeof p !== 'object') return { yildiz: 0, etiketler: [], not: '' };
+      var y = typeof p.yildiz === 'number' && isFinite(p.yildiz) ? Math.max(0, Math.min(5, Math.floor(p.yildiz))) : 0;
+      return { yildiz: y, etiketler: Array.isArray(p.etiketler) ? p.etiketler.filter(function (x) { return typeof x === 'string'; }).slice(0, ETIKET_MAX) : [],
+        not: typeof p.not === 'string' ? p.not : '' };
+    }
+    function kopya(p) { return { yildiz: p.yildiz, etiketler: p.etiketler.slice(), not: p.not }; }
+    function esit(a, b) { return a.yildiz === b.yildiz && a.not === b.not && a.etiketler.join(',') === b.etiketler.join(','); }
+
+    /* ---------- kayıt kuyruğu: art arda değişiklikler birleşir, uçuştaki istek bitince son durum gider; hata = son kayıtlıya dön ---------- */
+    function kaydedici(o) {
+      var kayitli = { yildiz: 0, etiketler: [], not: '' }, saat = 0, ucus = false, tekrar = false;
+      function yolla() {
+        saat = 0;
+        var pid = o.pid();
+        if (!pid) { o.durumYaz(T('Puanın video oluşturulunca kaydedilir.', 'Your rating is saved once the video is created.')); return; }
+        if (ucus) { tekrar = true; return; }
+        var p = o.oku();
+        if (esit(p, kayitli)) return;
+        ucus = true;
+        o.durumYaz(T('Kaydediliyor…', 'Saving…'));
+        gonder(govdeKur(pid, o.hedef, o.sahneI, p)).then(function (y) {
+          ucus = false;
+          kayitli = y && y.silindi ? { yildiz: 0, etiketler: [], not: '' } : kopya(p);
+          if (o.kaydedildi) o.kaydedildi(kopya(kayitli));
+          o.durumYaz(kayitli.yildiz ? T('Puanın kaydedildi.', 'Rating saved.') : T('Puan silindi.', 'Rating removed.'));
+          if (tekrar) { tekrar = false; yolla(); }
+        }, function (r) {
+          ucus = false; tekrar = false;
+          o.geriYaz(kopya(kayitli));
+          o.durumYaz(hataMetni(r), true);
+        });
+      }
+      return {
+        planla: function (hemen) { if (saat) zaman.sil(saat); if (hemen) yolla(); else saat = zaman.kur(yolla, GECIKME); },
+        kayitli: function (p) { if (p) kayitli = kopya(temiz(p)); return kopya(kayitli); },
+      };
+    }
+
+    /* ---------- etiket çipleri (aria-pressed); en çok 6 ---------- */
+    function cipler(hedef, degis, duzenle) {
+      var kap = el('div', 'av-puan-cipler'), tum = [], secili = [];
+      function grup(baslik, liste) {
+        if (!liste.length) return;
+        var g = el('div', 'av-puan-grup'), gid = uid('g'), h = el('p', 'av-puan-grup-ad', baslik);
+        h.id = gid; g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', gid); g.appendChild(h);
+        var s = el('div', 'av-puan-cip-sira');
+        liste.forEach(function (x) {
+          var b = dugme(etiketAd(x.kod), 'btn btn-cizgi btn-kucuk av-puan-cip');
+          b.setAttribute('aria-pressed', 'false'); b.setAttribute('data-kod', x.kod); b.setAttribute('data-yon', x.yon);
+          b.addEventListener('click', function () {
+            var i = secili.indexOf(x.kod);
+            if (i >= 0) secili.splice(i, 1);
+            else if (secili.length >= ETIKET_MAX) { degis(null, T('En çok ' + ETIKET_MAX + ' etiket seçebilirsin.', 'You can pick up to ' + ETIKET_MAX + ' labels.')); return; }
+            else secili.push(x.kod);
+            ciz(); degis(secili.slice());
+          });
+          tum.push(b); s.appendChild(b);
+        });
+        g.appendChild(s); kap.appendChild(g);
+      }
+      var L = hedefEtiket(hedef);
+      if (duzenle) duzenle(grup, L);
+      else {
+        grup(T('İyi olan', 'What worked'), L.filter(function (x) { return x.yon === 'arti'; }));
+        grup(T('Sorunlu olan', 'What didn\'t'), L.filter(function (x) { return x.yon === 'eksi'; }));
+      }
+      function ciz() {
+        var dolu = secili.length >= ETIKET_MAX;
+        tum.forEach(function (b) {
+          var on = secili.indexOf(b.getAttribute('data-kod')) >= 0;
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          if (dolu && !on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+        });
+      }
+      return {
+        kok: kap, bos: !tum.length,
+        yaz: function (l) { secili = (l || []).filter(function (k) { return tum.some(function (b) { return b.getAttribute('data-kod') === k; }); }).slice(0, ETIKET_MAX); ciz(); },
+        oku: function () { return secili.slice(); },
+        dugmeler: tum,
+      };
+    }
+
+    /* ---------- yıldız grubu: radiogroup + roving tabindex + oklar/Home/End; seçili yıldıza tekrar basmak = 0 (sil) ---------- */
+    function yildizlar(ad, degis) {
+      var g = el('div', 'av-puan-yildiz'), b = [], deger = 0;
+      g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', ad);
+      function ciz() {
+        b.forEach(function (x, k) {
+          var n = k + 1;
+          x.setAttribute('aria-checked', n === deger ? 'true' : 'false');
+          x.setAttribute('data-dolu', n <= deger ? '1' : '0');
+          x.tabIndex = (deger ? n === deger : n === 1) ? 0 : -1;
+        });
+      }
+      function sec(n, odak) {
+        deger = n; ciz();
+        if (odak && b[Math.max(n, 1) - 1]) b[Math.max(n, 1) - 1].focus();
+        degis(n);
+      }
+      for (var k = 1; k <= 5; k++) (function (n) {
+        var x = dugme('★', 'av-puan-y');
+        x.setAttribute('role', 'radio');
+        x.setAttribute('aria-label', EN ? (n === 1 ? '1 star' : n + ' stars') : n + ' yıldız');
+        x.addEventListener('click', function () { sec(n === deger ? 0 : n, false); });
+        x.addEventListener('keydown', function (e) {
+          var hedef = null;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') hedef = n >= 5 ? 1 : n + 1;
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') hedef = n <= 1 ? 5 : n - 1;
+          else if (e.key === 'Home') hedef = 1;
+          else if (e.key === 'End') hedef = 5;
+          if (hedef === null) return;
+          if (e.preventDefault) e.preventDefault();
+          sec(hedef, true);
+        });
+        b.push(x); g.appendChild(x);
+      })(k);
+      ciz();
+      return { kok: g, yaz: function (n) { deger = n; ciz(); }, oku: function () { return deger; }, dugmeler: b };
+    }
+
+    function durumSatiri() {
+      var p = el('p', 'ipucu av-puan-durum'); p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite');
+      return { kok: p, yaz: function (m, hata) { p.textContent = m || ''; p.className = 'ipucu av-puan-durum' + (hata ? ' av-puan-hata' : ''); } };
+    }
+
+    /* ---------- istem / film kartı ---------- */
+    function kart(o) {
+      var hedef = o.hedef === 'istem' ? 'istem' : 'film';
+      var kap = el('section', 'av-puan'), hid = uid('b');
+      kap.setAttribute('aria-labelledby', hid); kap.setAttribute('data-hedef', hedef);
+      var h = el('h3', 'av-alt-baslik av-puan-baslik', o.baslik || (hedef === 'istem' ? T('Bu istem nasıl?', 'How is this prompt?') : T('Bu video nasıl?', 'How is this video?')));
+      h.id = hid; kap.appendChild(h);
+      var Y = yildizlar(hedef === 'istem' ? T('İstem puanı', 'Prompt rating') : T('Video puanı', 'Video rating'), function (n) {
+        if (!n) { C.yaz([]); not.value = ''; sayac(); }
+        ek.hidden = !n; K.planla(false);
+      });
+      kap.appendChild(Y.kok);
+      var ek = el('div', 'av-puan-ek'); ek.hidden = true;
+      var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } K.planla(false); });
+      if (!C.bos) ek.appendChild(C.kok);
+      var nk = el('div', 'alan-k av-puan-not'), nid = uid('n'), nl = el('label', null, T('Not (isteğe bağlı)', 'Note (optional)'));
+      nl.htmlFor = nid; nk.appendChild(nl);
+      var not = el('textarea', null); not.id = nid; not.rows = 2; not.maxLength = NOT_MAX; not.setAttribute('maxlength', String(NOT_MAX));
+      var ipu = el('p', 'ipucu', T('Notun yalnız ürün ekibince okunur; AI\'a gönderilmez.', 'Only our product team reads your note; it is never sent to AI.'));
+      ipu.id = nid + '-i'; not.setAttribute('aria-describedby', ipu.id);
+      nk.appendChild(not); nk.appendChild(ipu);
+      var alt = el('div', 'av-puan-alt'), sy = el('span', 'ipucu av-puan-sayac');
+      var kd = dugme(T('Notu kaydet', 'Save note'), 'btn btn-cizgi btn-kucuk');
+      kd.addEventListener('click', function () { not.value = kirp(not.value); sayac(); K.planla(true); });
+      alt.appendChild(kd); alt.appendChild(sy); nk.appendChild(alt);
+      function sayac() { sy.textContent = uzun(not.value) + ' / ' + NOT_MAX; }
+      not.addEventListener('input', function () { if (uzun(not.value) > NOT_MAX) not.value = kirp(not.value); sayac(); });
+      sayac(); ek.appendChild(nk); kap.appendChild(ek);
+      var D = durumSatiri(); kap.appendChild(D.kok);
+      function oku() { return { yildiz: Y.oku(), etiketler: C.oku(), not: kirp(not.value) }; }
+      function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; }
+      var K = kaydedici({ hedef: hedef, sahneI: null, pid: function () { return o.pid ? o.pid() : null; }, oku: oku, geriYaz: goster, durumYaz: D.yaz, kaydedildi: o.kaydedildi });
+      return {
+        kok: kap,
+        /* sunucudan gelen kayıtlı puan (puanlar yanıtı) */
+        yaz: function (p) { var t = K.kayitli(temiz(p)); goster(t); D.yaz(''); },
+        /* yerel durum (bekleyen istem puanı) */
+        durum: function () { var p = oku(); return p.yildiz ? p : null; },
+        /* yerel durumu yaz ve hemen kaydet (pid artık var) */
+        aktar: function (p) { goster(temiz(p)); K.planla(true); },
+        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); },
+        goster: function (p) { goster(temiz(p)); },
+        mesaj: D.yaz,
+        Y: Y, C: C, not: not,
+      };
+    }
+
+    /* ---------- sahne: Beğendim (5) / Beğenmedim (1), aynı düğme = 0; etiketler küçük açılır panelde (oya göre olumlu/olumsuz) ---------- */
+    function sahne(o) {
+      var i = o.i, kap = el('div', 'av-puan-sahne'), oy = 0;
+      kap.setAttribute('role', 'group'); kap.setAttribute('aria-label', T('Sahne ' + (i + 1) + ' puanı', 'Scene ' + (i + 1) + ' rating'));
+      var sira = el('div', 'av-puan-sahne-sira');
+      var up = dugme(T('Beğendim', 'Liked it'), 'btn btn-cizgi btn-kucuk av-puan-oy');
+      var dn = dugme(T('Beğenmedim', 'Didn\'t like it'), 'btn btn-cizgi btn-kucuk av-puan-oy');
+      up.setAttribute('data-oy', '5'); dn.setAttribute('data-oy', '1');
+      up.setAttribute('aria-label', T('Sahne ' + (i + 1) + ': beğendim', 'Scene ' + (i + 1) + ': liked it'));
+      dn.setAttribute('aria-label', T('Sahne ' + (i + 1) + ': beğenmedim', 'Scene ' + (i + 1) + ': didn\'t like it'));
+      sira.appendChild(up); sira.appendChild(dn); kap.appendChild(sira);
+      var ay = el('details', 'st-acilir av-puan-ayrinti'), sm = el('summary', null, T('Etiketler', 'Labels'));
+      ay.appendChild(sm);
+      var C = cipler('sahne', function (l, uyari) { if (uyari) { D.yaz(uyari); return; } K.planla(false); }, function (grup, L) {
+        grup(T('İyi olan', 'What worked'), L.filter(function (x) { return x.yon === 'arti'; }));
+        grup(T('Sorunlu olan', 'What didn\'t'), L.filter(function (x) { return x.yon === 'eksi'; }));
+      });
+      var ic = el('div', 'st-acilir-ic'); ic.appendChild(C.kok); ay.appendChild(ic);
+      ay.hidden = true; if (!C.bos) sira.appendChild(ay);
+      var D = durumSatiri(); kap.appendChild(D.kok);
+      /* oy yönüne uymayan etiketler gizli + seçimden düşer */
+      function yon() {
+        var y = oy === 5 ? 'arti' : oy === 1 ? 'eksi' : '';
+        Array.prototype.forEach.call(C.kok.childNodes, function (g) { var b = g.childNodes[1] && g.childNodes[1].childNodes[0]; g.hidden = !b || b.getAttribute('data-yon') !== y; });
+        C.yaz(C.oku().filter(function (k) { return C.dugmeler.some(function (b) { return b.getAttribute('data-kod') === k && b.getAttribute('data-yon') === y; }); }));
+      }
+      function goster(p) {
+        oy = p.yildiz === 5 || p.yildiz === 1 ? p.yildiz : 0;
+        up.setAttribute('aria-pressed', oy === 5 ? 'true' : 'false'); dn.setAttribute('aria-pressed', oy === 1 ? 'true' : 'false');
+        C.yaz(p.etiketler); yon(); ay.hidden = !oy || C.bos; if (!oy) ay.open = false;
+      }
+      function bas(n) { goster({ yildiz: oy === n ? 0 : n, etiketler: oy === n ? [] : C.oku() }); K.planla(false); }
+      up.addEventListener('click', function () { bas(5); });
+      dn.addEventListener('click', function () { bas(1); });
+      function oku() { return { yildiz: oy, etiketler: oy ? C.oku() : [], not: '' }; }
+      var K = kaydedici({ hedef: 'sahne', sahneI: i, pid: o.pid, oku: oku, geriYaz: goster, durumYaz: D.yaz, kaydedildi: o.kaydedildi });
+      var t = K.kayitli(temiz(o.ilk)); goster(t);
+      return { kok: kap, yaz: function (p) { goster(K.kayitli(temiz(p))); D.yaz(''); }, up: up, dn: dn, ay: ay, C: C };
+    }
+
+    /* ---------- düzenleyici deposu: film + istem kartı, sahne durumları (dizine göre; sahneListe her kartı yeniden kurar) ---------- */
+    function depo(o) {
+      var pid = function () { return o.pid; }, S = {}, W = {}, istemVar = false;
+      var kap = el('div', 'av-puan-kap');
+      var film = kart({ hedef: 'film', pid: pid });
+      var istem = kart({ hedef: 'istem', pid: pid, baslik: T('İstem nasıldı?', 'How was the prompt?'), kaydedildi: function (p) { istemVar = p.yildiz > 0; } });
+      var bek = o.bekleyen && temiz(o.bekleyen).yildiz ? temiz(o.bekleyen) : null;
+      istem.kok.hidden = !bek;
+      if (bek) istem.goster(bek);
+      kap.appendChild(film.kok); kap.appendChild(istem.kok);
+      function sahneW(i) {
+        if (typeof i !== 'number' || i < 0 || i > SAHNE_MAX) return el('div', 'av-puan-sahne-yok');
+        var x = sahne({ i: i, pid: pid, ilk: S[i], kaydedildi: function (p) { if (p.yildiz) S[i] = p; else delete S[i]; } });
+        W[i] = x; return x.kok;
+      }
+      function yukle() {
+        return puanlar(o.pid).then(function (l) {
+          l.forEach(function (p) {
+            if (!p || typeof p !== 'object') return;
+            if (p.hedef === 'film') film.yaz(p);
+            else if (p.hedef === 'istem') { istem.yaz(p); istem.kok.hidden = false; istemVar = true; }
+            else if (p.hedef === 'sahne' && typeof p.sahne_i === 'number') { S[p.sahne_i] = temiz(p); if (W[p.sahne_i] && W[p.sahne_i].kok.isConnected !== false) W[p.sahne_i].yaz(p); }
+          });
+          /* plan öncesi verilen istem puanı: sunucuda istem puanı yoksa şimdi kaydedilir (varsa sunucudaki kalır) */
+          if (bek && !istemVar) istem.aktar(bek);
+          bek = null;
+          return l;
+        }, function (r) {
+          bek = null;
+          if (r && r.kod !== 'kapali') film.mesaj(hataMetni(r), true);
+          return null;
+        });
+      }
+      return { kok: kap, film: film, istem: istem, sahne: sahneW, yukle: yukle, durum: function () { return S; } };
+    }
+
+    return { acik: acik, gonder: gonder, puanlar: puanlar, govdeKur: govdeKur, hataMetni: hataMetni, kart: kart, sahne: sahne, depo: depo, yildizlar: yildizlar };
+  }
+
+  return Object.freeze({ kur: kur, GOVDE_MAX: GOVDE_MAX });
+});

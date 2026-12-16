@@ -449,3 +449,25 @@
 .av-benzer-kitle{width:100%;min-height:var(--dokunma)}
 .av-benzer-kitle:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-cocuk-etiket{color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);overflow-wrap:anywhere}
+/* F13-1 puanlama: istem/film yıldızları, etiket çipleri, sahne oyları; yalnız kit sınıfları + belirteçler (form dışında da çalışsın diye --accent-*) */
+.av-puan-kap{display:grid;gap:var(--s3);min-width:0}
+.av-puan{display:grid;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
+.av-puan-baslik{margin:0}
+.av-puan-yildiz{display:inline-flex;align-items:center;gap:var(--s0);justify-self:start}
+.av-puan-y{display:inline-flex;align-items:center;justify-content:center;min-width:var(--dokunma);min-height:var(--dokunma);padding:0;border:0;border-radius:var(--ck-r-full);background:transparent;color:var(--ink3);font:var(--t-20);line-height:1;cursor:pointer}
+.av-puan-y[data-dolu="1"]{color:var(--accent-strong)}
+.av-puan-y:hover{background:var(--accent-soft)}
+.av-puan-y:focus-visible,.av-puan-cip:focus-visible,.av-puan-oy:focus-visible,.av-puan-ayrinti>summary:focus-visible,.av-puan-not textarea:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.av-puan-ek,.av-puan-cipler,.av-puan-grup{display:grid;gap:var(--s2);min-width:0}
+.av-puan-grup-ad{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600)}
+.av-puan-cip-sira,.av-puan-sahne-sira,.av-puan-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-strong);color:var(--ink)}
+.av-puan-cip[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.av-puan-not textarea{width:100%;min-height:calc(var(--dokunma) * 2);resize:vertical}
+.av-puan-sayac,.av-puan-durum{margin:0}
+.av-puan-durum:empty{display:none}
+.av-puan-hata{color:var(--ink)}
+.av-puan-sahne{display:grid;gap:var(--s1);min-width:0;margin-top:var(--s2)}
+.av-puan-ayrinti{min-width:0}
+.av-puan[hidden],.av-puan-ek[hidden],.av-puan-ayrinti[hidden],.av-puan-grup[hidden]{display:none}
+@media (forced-colors:active){.av-puan-y[data-dolu="1"],.av-puan-cip[aria-pressed="true"],.av-puan-oy[aria-pressed="true"]{color:Highlight;border-color:Highlight}}

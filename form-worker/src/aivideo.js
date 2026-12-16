@@ -28,6 +28,7 @@ import {
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
+import { puan, puanlar } from "./aivideo-puan.js";
 import { semaEksik, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
@@ -62,6 +63,7 @@ export const AV = Object.freeze({
   SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 120, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
   // F11b: Geliştir günlük sınırı + gövde; beğeni listesi tavanı, kütüphane beğeni sinyali için hesap yaşı (gün), begen gövdesi
   GELISTIR_GUN: 20, GELISTIR_BODY: 8192, BEGENI_MAX: 200, BEGENI_SINYAL_GUN: 7, BEGEN_BODY: 1024,
+  PUAN_GUN: 300, PUAN_BODY: 1024,  // F13-1 puanlama: kullanıcı başı günlük yazım (silme dahil; yönetim sınırsız), gövde sınırı
   // F11c (§2.3): yaratıcı planda tüm sahneler özel. SAHNE_GUN 'avs2' tavanı (etkin max = min(SAHNE_GUN, SAHNE_VIDEO × 'avyu'));
   // SAHNE_DENEME sahne başı deneme ('avsd'); YAR_YENIDEN ücretsiz yeniden plan proje/gün ('avyt'); SAHNE_KULLANICI_ORAN kullanıcı
   // başı sahne alt tavanı payı; SAHNE_USD_TAHMIN plan anı kapasite rezervasyonu (USD/sahne). OZEL_SAYI 3 yalnız Geliştir + eski istemci.
@@ -888,6 +890,10 @@ export async function aivideoRoute(c) {
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
     if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
     return TUREV_MOD.get(body.mod)(c, a);
+  }
+  if (body.mod === "puan" || body.mod === "puanlar") {  // F13-1 (aivideo-puan.js): herkese açık; deneme bitmiş/demo hesap da puanlar
+    if (c.size > AV.PUAN_BODY) return fail("too_large", 413, origin);
+    return body.mod === "puan" ? puan(c, a) : puanlar(c, a);
   }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });

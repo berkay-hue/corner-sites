@@ -23,6 +23,8 @@ import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum } from "./generate.js";
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
+// F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
+import { etiketYon } from "./aivideo-puan-etiket.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -159,7 +161,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   // F2 Maliyet sekmesi (APP_RE üç parçalı yol taşımaz: /app/admin/cost, /app/admin/cost-price, /app/admin/cost-ayar)
   "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar",
   // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
-  "GET /app/admin/sahne", "POST /app/admin/sahne-karar"]);
+  "GET /app/admin/sahne", "POST /app/admin/sahne-karar",
+  // F13-1 AI Video puanlama yönetim özeti (yalnız okuma)
+  "GET /app/admin/puan"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -758,6 +762,8 @@ const ACCT = {
   // F11 sahne kütüphanesi (SMC_EXTRA; 0039 yoksa 503 migration_pending)
   "GET admin/sahne": c => smcAdminSahne(c),
   "POST admin/sahne-karar": c => smcAdminSahneKarar(c),
+  // F13-1 AI Video puanlama özeti (SMC_EXTRA; 0041 yoksa 503 migration_pending)
+  "GET admin/puan": c => smcAdminPuan(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -964,6 +970,9 @@ async function exportData(c) {
     // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
     aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
       FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, user.id),
+    // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez)
+    aivideo_puan: await listOr(env, `SELECT proje_id, hedef, CASE WHEN hedef = 'sahne' THEN sahne_i END sahne_i, yildiz, etiketler,
+      not_metin, created_at, updated_at FROM aivideo_puan WHERE user_id = ? ORDER BY created_at, proje_id, hedef, sahne_i LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1057,6 +1066,8 @@ async function purgeUser(env, site, user) {
   add(["aivideo_turev"], q("DELETE FROM aivideo_turev WHERE user_id = ?", id));
   add(["aivideo_begeni"], q("DELETE FROM aivideo_begeni WHERE user_id = ?", id));
   add(["aivideo_kutuphane_begenen"], q("DELETE FROM aivideo_kutuphane_begenen WHERE user_id = ?", id));
+  // F13-1 (0041): puanlar ve notları silinir (yönetim özeti bu hesabın puanını kaybeder)
+  add(["aivideo_puan"], q("DELETE FROM aivideo_puan WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
@@ -2464,6 +2475,60 @@ const smcAdminSahneKarar = costRoute(async c => {
   const r = await env.DB.prepare("UPDATE aivideo_kutuphane SET durum = ?, karar_at = ?, karar_admin = ? WHERE id = ?").bind(b.durum, Date.now(), c.user.id, b.id).run();
   need(r.meta?.changes, "not_found", 404);
   return ok(c, { id: b.id, durum: b.durum });
+});
+
+// F13-1 AI Video puan özeti (GET /app/admin/puan?gun=1..92, varsayılan 30): son N İstanbul günü (day = son yazma günü),
+// yönetim hesabı (yonetim=1) ve diğer kullanıcılar ayrı gruplarda. Hiçbir şey otomatik kullanılmaz; F13-2 kuralı: yönetim asıl
+// sinyal, diğerleri ancak birkaç bağımsız uygun hesap aynı yönde ise. Not metni kullanıcı içeriğidir: istemci kaçışlamalı.
+// Sürüm: sahne → SAHNE_YAR_SURUM, film → yaratıcıda YAR_SURUM / standartta ISTEM_SURUM, istem → ISTEM_FIKIR_SURUM (puanlama anındaki).
+// Tablo yoksa 503 migration_pending (costRoute).
+const PUAN_LISTE = 20;
+const PUAN_SURUM_SQL = `CASE hedef WHEN 'sahne' THEN json_extract(surum, '$.SAHNE_YAR_SURUM')
+  WHEN 'film' THEN CASE WHEN kip = 'yaratici' THEN json_extract(surum, '$.YAR_SURUM') ELSE json_extract(surum, '$.ISTEM_SURUM') END
+  ELSE json_extract(surum, '$.ISTEM_FIKIR_SURUM') END`;
+const puanEtiketDizi = s => { try { const a = JSON.parse(s || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+const ort2 = x => (x == null ? null : Math.round(x * 100) / 100);
+const smcAdminPuan = costRoute(async c => {
+  const { env } = c, g = c.query.gun ?? "30";
+  need(/^[1-9]\d?$/.test(g) && Number(g) <= COST_MAX_GUN, "gun", 400);
+  const gun = Number(g), to = istGun(), from = gunEkle(to, -(gun - 1));
+  const all = (sql, ...a) => listAll(env, sql, ...a);
+  const [hesap, hedef, surum, etiket, ...listeler] = await Promise.all([
+    all(`SELECT yonetim, COUNT(DISTINCT user_id) hesap, COUNT(DISTINCT CASE WHEN uygun = 1 THEN user_id END) uygun_hesap
+      FROM aivideo_puan WHERE day >= ? GROUP BY yonetim`, from),
+    all(`SELECT yonetim, hedef, COUNT(*) n, AVG(yildiz) ort, COUNT(DISTINCT user_id) hesap
+      FROM aivideo_puan WHERE day >= ? GROUP BY yonetim, hedef`, from),
+    all(`SELECT yonetim, hedef, kip, ${PUAN_SURUM_SQL} srm, COUNT(*) n, AVG(yildiz) ort
+      FROM aivideo_puan WHERE day >= ? GROUP BY yonetim, hedef, kip, srm ORDER BY hedef, srm DESC`, from),
+    all(`SELECT p.yonetim, j.value kod, COUNT(*) n FROM aivideo_puan p, json_each(p.etiketler) j
+      WHERE p.day >= ? GROUP BY p.yonetim, j.value`, from),
+    ...[1, 0].flatMap(y => [
+      all(`SELECT proje_id, hedef, yildiz, not_metin, user_id, uygun, updated_at FROM aivideo_puan
+        WHERE day >= ? AND yonetim = ? AND not_metin IS NOT NULL ORDER BY updated_at DESC LIMIT ${PUAN_LISTE}`, from, y),
+      all(`SELECT proje_id, sahne_i, kod_id, yildiz, etiketler, user_id, uygun, updated_at FROM aivideo_puan
+        WHERE day >= ? AND yonetim = ? AND hedef = 'sahne' ORDER BY yildiz ASC, updated_at DESC LIMIT ${PUAN_LISTE}`, from, y),
+    ]),
+  ]);
+  const SIRA = { istem: 0, film: 1, sahne: 2 };
+  const grup = (y, notlar, dusuk) => {
+    const h = hesap.find(r => r.yonetim === y);
+    return {
+      hesap: h?.hesap || 0, uygun_hesap: h?.uygun_hesap || 0,
+      hedef: hedef.filter(r => r.yonetim === y).sort((a, b) => SIRA[a.hedef] - SIRA[b.hedef])
+        .map(r => ({ hedef: r.hedef, n: r.n, ort: ort2(r.ort), hesap: r.hesap })),
+      surum: surum.filter(r => r.yonetim === y)
+        .map(r => ({ hedef: r.hedef, kip: r.kip || null, surum: r.srm || null, n: r.n, ort: ort2(r.ort) }))
+        .sort((a, b) => SIRA[a.hedef] - SIRA[b.hedef]),
+      // Önce eksi (sorunlar), sonra artı; her grupta çoktan aza, eşitlikte koda göre
+      etiket: etiket.filter(r => r.yonetim === y).map(r => ({ kod: r.kod, yon: etiketYon(r.kod) || null, n: r.n }))
+        .sort((a, b) => (a.yon === "eksi" ? 0 : 1) - (b.yon === "eksi" ? 0 : 1) || b.n - a.n || (a.kod < b.kod ? -1 : 1)),
+      notlar: notlar.map(r => ({ proje_id: r.proje_id, hedef: r.hedef, yildiz: r.yildiz, not: r.not_metin, user_id: r.user_id,
+        uygun: !!r.uygun, updated_at: r.updated_at })),
+      dusuk_sahneler: dusuk.map(r => ({ proje_id: r.proje_id, sahne_i: r.sahne_i, kod_id: r.kod_id ?? null, yildiz: r.yildiz,
+        etiketler: puanEtiketDizi(r.etiketler), user_id: r.user_id, uygun: !!r.uygun, updated_at: r.updated_at })),
+    };
+  };
+  return ok(c, { from, to, gun, gruplar: { yonetim: grup(1, listeler[0], listeler[1]), diger: grup(0, listeler[2], listeler[3]) } });
 });
 
 // Index modülü kapısı: istek app.socialmediacorner.co'dan ve istemci IP'si ip_bans'ta ise true. Öbür siteler sorgusuz false;
