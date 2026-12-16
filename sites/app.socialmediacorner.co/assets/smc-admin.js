@@ -1066,6 +1066,7 @@ window.smcAdminBasla=function(api){
     kpi(dl,'Önbellek tasarrufu',usd(T.tasarruf_usd),altMetin(['İsabet '+yuzde(isabet(T)),tlAlt(T.tasarruf_usd)]));
     kpi(dl,'$/çağrı',usd(cagriBasi(T)),'Ort. '+sayi(ortMs(T))+' ms');
     tavanCiz(j);
+    yaraticiCiz(j);
     grafikCiz(j);
     tablo($('#ad-m-ozellik'),metrikKol({b:'Özellik',v:function(r){return adHucre(r.feature,r)}}),j.by_feature||[],'Seçili aralıkta çağrı yok.');
     tablo($('#ad-m-model'),metrikKol({b:'Model',v:function(r){return adHucre(r.model,r)}}),j.by_model||[],'Seçili aralıkta çağrı yok.');
@@ -1099,6 +1100,28 @@ window.smcAdminBasla=function(api){
     bar.appendChild(el('span','ad-m-cubuk-dolu'));
     k.appendChild(bar);
     k.appendChild(el('p','ad-m-satir',altMetin([usd(b)+' / '+usd(t),yuzde(oran),oran>=1?'Tavan aşıldı':oran>=0.8?'Tavana yaklaşıldı':'','Tüm siteler, bugün (İstanbul)'])));
+  }
+  /* F11c Yaratıcı kartı: sunucu j.yaratici={g7,g30} (§2.6 rapor sorgusu satırı; oranlar 0–1, USD null = fiyatsız/payda 0 → "—").
+     Alan yoksa (eski sunucu) kart "henüz yok" der; değerler yalnız textContent ile yazılır. */
+  var YR_OLCUT=[['Video','video',sayi],['Planlanan sahne','sahne',sayi],['Çizilen sahne','cizilen',sayi],['Video başı USD','usd_video',usd],
+    ['Çizilen sahne başı USD','usd_cizilen_sahne',usd],['Saniye başı USD','usd_saniye',usd],['Tekrar oranı','tekrar_orani',yuzde],
+    ['Kesin hata oranı','kesin_hata_orani',yuzde],['Çizim başarı oranı','cizim_orani',yuzde],['İade oranı (video)','iade_orani',yuzde]];
+  var YR_NOT=['Aynı gün yeniden plan ilk turun sayaçlarını sıfırlar, LLM maliyeti kalır; video başı USD en çok 2 kat yukarı sapabilir.',
+    'LLM kullanımı günlük toplamdır; USD gün ortalamasıdır, videolara tek tek dağıtılmaz.',
+    'Tekrar oranı Geliştir ve Benzerini yap sahne çağrılarını da içerir.',
+    'Kesin hata ve çizilen aynı sahneyi sayabilir; oranların toplamı 1’i geçebilir.'];
+  function yaraticiSatir(y){
+    var a=y&&typeof y==='object'?y:{},g7=a.g7&&typeof a.g7==='object'?a.g7:{},g30=a.g30&&typeof a.g30==='object'?a.g30:{};
+    return YR_OLCUT.map(function(o){var f=o[2],v7=g7[o[1]],v30=g30[o[1]];return [o[0],f===sayi?sayi(v7):f(v7),f===sayi?sayi(v30):f(v30)]});
+  }
+  function yaraticiCiz(j){
+    var k=$('#ad-m-yaratici');if(!k)return;
+    var y=j&&j.yaratici,v30=y&&y.g30&&y.g30.video;
+    var tb=tablo(k,[{b:'Ölçüt',v:function(r){return r[0]}},{b:'Son 7 gün',s:'ad-sayi',v:function(r){return r[1]}},{b:'Son 30 gün',s:'ad-sayi',v:function(r){return r[2]}}],
+      y?yaraticiSatir(y):[],y?'':'Yaratıcı mod raporu henüz yok.');
+    if(!tb)return;
+    if(!v30)k.insertBefore(el('p','ad-bos','Son 30 günde yaratıcı video yok.'),k.firstChild);
+    var ul=el('ul','ad-m-dipnot');YR_NOT.forEach(function(t){ul.appendChild(el('li',null,t))});k.appendChild(ul);
   }
   /* yığılmış sütun grafik: en pahalı 7 özellik + "Diğer"; renkler sınıf (ad-m-s0…s7, tokenlı) */
   var SVG_NS='http://www.w3.org/2000/svg';

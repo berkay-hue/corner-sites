@@ -435,3 +435,51 @@ test('ai-video.html ve en/ai-video.html: /assets/… ?v değerleri ve sırası b
   assert.deepEqual(en, tr);
   assert.equal(new Set(tr.map((s) => s.split('?')[0])).size, tr.length, 'aynı varlık iki kez yüklenmemeli');
 });
+
+/* ---- F11c: Yönetim > Maliyet "Yaratıcı" kartı (smc-admin.js yaraticiSatir/yaraticiCiz; veri B'nin §2.6 rapor satırı j.yaratici={g7,g30}) ---- */
+test('F11c Maliyet Yaratıcı kartı: 7/30 gün alanları, boş/eksik veri, dipnot sınırları, yalnız textContent', () => {
+  const ADM = oku('assets/smc-admin.js'), HTML = oku('hesap/admin.html'), ACSS = oku('assets/smc-admin.css');
+  const dilim = (bas, son) => { const b = ADM.indexOf(bas), e = ADM.indexOf(son, b); assert.ok(b > 0 && e > b, bas); return ADM.slice(b, e); };
+  const bicim = dilim('  var NF={};', '\n  function ondalik(');
+  const kart = dilim('  var YR_OLCUT=', '\n  /* yığılmış sütun grafik');
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(kart));
+  // küçük sahte DOM: el/tablo smc-admin.js ile aynı sözleşme (tablo boşsa ad-bos yazar ve null döner)
+  const dugum = (tag, cls, txt) => ({ tag, className: cls || '', textContent: txt == null ? '' : String(txt), cocuk: [],
+    appendChild(x) { this.cocuk.push(x); return x }, insertBefore(x) { this.cocuk.unshift(x); return x }, get firstChild() { return this.cocuk[0] } });
+  const sayi = (n) => (n == null || n === '') ? '—' : Number(n).toLocaleString('tr-TR');
+  let sonTablo = null;
+  const tablo = (kap, kol, satir, bos) => { kap.cocuk = []; if (!satir.length) { kap.appendChild(dugum('p', 'ad-bos', bos)); return null }
+    sonTablo = { kol: kol.map((k) => k.b), satir: satir.map((r) => kol.map((k) => k.v(r))) }; kap.appendChild(dugum('table')); return {}; };
+  const kap = dugum('div');
+  const F = new Function('sayi', 'el', 'tablo', '$', bicim + kart + '\nreturn {yaraticiSatir, yaraticiCiz, YR_NOT};')(sayi, dugum, tablo, (q) => (q === '#ad-m-yaratici' ? kap : null));
+  const g = { video: 12, sahne: 120, saniye: 600, cagri_sahne: 150, cizilen: 110, iade_video: 1,
+    usd_video: 0.85, usd_cizilen_sahne: 0.0612, usd_saniye: 0.01417, tekrar_orani: 0.25, kesin_hata_orani: 0.05, cizim_orani: 0.917, iade_orani: 0.083 };
+  const s = F.yaraticiSatir({ g7: g, g30: { ...g, video: 40 } });
+  assert.deepEqual(s.map((r) => r[0]), ['Video', 'Planlanan sahne', 'Çizilen sahne', 'Video başı USD', 'Çizilen sahne başı USD', 'Saniye başı USD',
+    'Tekrar oranı', 'Kesin hata oranı', 'Çizim başarı oranı', 'İade oranı (video)']);
+  assert.equal(s[0][1], '12'); assert.equal(s[0][2], '40');
+  const usd = s.find((r) => r[0] === 'Video başı USD')[1];
+  assert.ok(/0,8500/.test(usd) && /\$/.test(usd), usd);
+  assert.ok(/25/.test(s.find((r) => r[0] === 'Tekrar oranı')[1]) && /%/.test(s.find((r) => r[0] === 'Tekrar oranı')[1]));
+  // payda 0 → sunucu null; eksik pencere → '—'
+  const bos = F.yaraticiSatir({ g7: { video: 0, usd_video: null, tekrar_orani: null } });
+  assert.equal(bos[0][1], '0'); assert.ok(bos.slice(3).every((r) => r[1] === '—' && r[2] === '—'));
+  assert.ok(F.yaraticiSatir(null).every((r) => r[1] === '—'));
+  // çizim: veri var → tablo (Ölçüt / Son 7 gün / Son 30 gün) + 4 dipnot; dipnot Geliştir/Benzer ve yeniden plan sınırını söyler
+  F.yaraticiCiz({ yaratici: { g7: g, g30: g } });
+  assert.deepEqual(sonTablo.kol, ['Ölçüt', 'Son 7 gün', 'Son 30 gün']);
+  const ul = kap.cocuk.at(-1);
+  assert.equal(ul.className, 'ad-m-dipnot'); assert.equal(ul.cocuk.length, 4);
+  assert.ok(F.YR_NOT.some((t) => t.includes('Geliştir') && t.includes('Benzerini yap')));
+  assert.ok(F.YR_NOT.some((t) => t.includes('yeniden plan') && t.includes('2 kat')));
+  // eski sunucu (alan yok) → "henüz yok"; 30 günde video yok → bilgi satırı en üstte
+  F.yaraticiCiz({});
+  assert.equal(kap.cocuk.length, 1); assert.equal(kap.cocuk[0].textContent, 'Yaratıcı mod raporu henüz yok.');
+  F.yaraticiCiz({ yaratici: { g7: { video: 0 }, g30: { video: 0 } } });
+  assert.equal(kap.cocuk[0].textContent, 'Son 30 günde yaratıcı video yok.');
+  // bağlantı: maliyetCiz tavandan sonra kartı çizer; admin.html kap + ?v; css dipnot kit belirteçli
+  assert.ok(ADM.includes('    tavanCiz(j);\n    yaraticiCiz(j);\n    grafikCiz(j);'));
+  assert.ok(HTML.includes('<div class="ad-bolum ad-bolum-tam"><h2>Yaratıcı AI video</h2><div id="ad-m-yaratici"></div></div>'));
+  assert.ok(HTML.includes('/assets/smc-admin.js?v=a39" defer') && HTML.includes('/assets/smc-admin.css?v=f19"'));
+  assert.ok(/\.ad-m-dipnot\{margin:0;padding:var\(--s3\) var\(--s4\) 0;color:var\(--ink3\);font:var\(--t-12\)\}/.test(ACSS));
+});

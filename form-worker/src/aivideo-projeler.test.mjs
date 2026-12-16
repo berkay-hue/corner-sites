@@ -70,7 +70,7 @@ test("ozet: başlık temizliği, uzunluk ve yedekler", () => {
 
 test("ozet: sayı sınırları ve izinli oranlar", () => {
   const o = (x) => P.ozet(kayit(x), "s1");
-  assert.equal(o({ film: { sahneler: new Array(50).fill({}) } }).sahne, 12);
+  assert.equal(o({ film: { sahneler: new Array(50).fill({}) } }).sahne, 16);
   assert.equal(o({ film: { sahneler: "çok" } }).sahne, 0);
   // düzenleyicinin kayitOku varsayılanı: izinli süreler 15/30/45/60, gerisi 30
   for (const sure of [15, 30, 45, 60]) assert.equal(o({ sure }).sure, sure);
@@ -82,6 +82,17 @@ test("ozet: sayı sınırları ve izinli oranlar", () => {
   for (const oran of ["2:1", "<x>", 916, null]) assert.equal(o({ oran }).oran, "9:16");
   assert.equal(o({ film: { dil: "en", sahneler: [] } }).dil, "en");
   assert.equal(o({ film: { dil: "de", sahneler: [] } }).dil, "tr");
+});
+
+test("F11c 14 sahne taslak", () => {
+  // F11c: 60 sn yaratıcı video 14 sahne; özet sayımı 12'de kesmez, üst sınır 16
+  const sahneler = Array.from({ length: 14 }, (_, i) => ({ tur: "ozel", sure: 4 + (i % 2), yedek_tur: i === 13 ? "kapanis" : "baslik" }));
+  const o = P.ozet(kayit({ sure: 60, film: { baslik: "Yaratıcı", dil: "tr", palet: "gece", sahneler } }), "s1");
+  assert.equal(o.sahne, 14);
+  assert.equal(o.sure, 60);
+  assert.equal(P.ozet(kayit({ film: { sahneler: new Array(16).fill({}) } }), "s1").sahne, 16);
+  assert.equal(P.ozet(kayit({ film: { sahneler: new Array(17).fill({}) } }), "s1").sahne, 16);
+  assert.ok(/SAHNE_MAX=16;/.test(KAYNAK), "üst sınır 16");
 });
 
 test("ozet: renk şeridi (marka renkleri doğrulanır, yoksa palet, en çok 3)", () => {
@@ -190,7 +201,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f2" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f25" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f3" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f25" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     assert.ok(!/\/assets\/aivideo\.js/.test(H), "geçmiş sayfası motoru yüklemez");
     assert.ok(!/style=|<script>(?!<)/.test(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")), "satır içi stil/betik yok");
