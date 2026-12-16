@@ -22,6 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum } from "./generate.js";
+import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -2299,7 +2300,7 @@ const smcAdminCost = costRoute(async c => {
   // bugünkü aivideo_* toplamı (tavan yalnız AI video çağrılarına uygulanır)
   const ayBas = f.bugun.slice(0, 8) + "01", gecenBas = gunEkle(ayBas, -1).slice(0, 8) + "01";
   const sf = f.site ? "r.site = ? AND " : "", sa = f.site ? [f.site] : [];
-  const [totals, byDay, byFeature, byModel, byUser, userSay, byPlan, bySite, fiyatsiz, donem, prices, ayar, log] = await Promise.all([
+  const [totals, byDay, byFeature, byModel, byUser, userSay, byPlan, bySite, fiyatsiz, donem, prices, ayar, log, yaratici] = await Promise.all([
     all(`${costCte(where)} SELECT ${COST_AGG} FROM r`, ...args),
     all(`${costCte(where)} SELECT ${f.grup === "ay" ? "substr(r.day, 1, 7)" : "r.day"} gun, r.feature, ${COST_AGG} FROM r GROUP BY 1, 2 ORDER BY 1, 2`, ...args),
     all(`${costCte(where)} SELECT r.feature, ${COST_AGG} FROM r GROUP BY r.feature ORDER BY COALESCE(SUM(r.musd), -1) DESC, SUM(r.n) DESC`, ...args),
@@ -2323,6 +2324,8 @@ const smcAdminCost = costRoute(async c => {
     all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),
     all(`SELECT g.id, g.ts, g.admin_id, (SELECT u.email FROM users u WHERE u.id = g.admin_id) admin_email, g.alan, g.eski, g.yeni
       FROM llm_ayar_log g ORDER BY g.ts DESC, g.id DESC LIMIT ${COST_LOG_TOP}`),
+    // F11c §2.6 "Yaratıcı" kartı: son 7/30 gün (tarih ve site süzgecinden bağımsız). 0039 yoksa null, sekmenin kalanı çalışır.
+    yaraticiMaliyet(env.DB, f.bugun).catch(e => { if (missingSchema(e)) return null; throw e; }),
   ]);
   const d = donem[0] || {}, ayGun = new Date(Date.UTC(+f.bugun.slice(0, 4), +f.bugun.slice(5, 7), 0)).getUTCDate(), gunNo = +f.bugun.slice(8, 10);
   const buAy = usdOf(d.ay_m, d.ay_n);
@@ -2350,6 +2353,8 @@ const smcAdminCost = costRoute(async c => {
     ayar: ayarOf(ayar),
     log,
     aivideo_modeller: AIVIDEO_MODELLER,
+    yaratici,
+    yaratici_dipnot: YARATICI_DIPNOT,
   });
 });
 

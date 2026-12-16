@@ -11,7 +11,8 @@
    - Altyazı: sahne sınırlarıyla SRT/VTT; metin SmcAvSema.metin ile temizlenir ('-->', satır sonu, bidi, sıfır genişlik).
    Klasik <script defer> ile yüklenir (palet, sema, motor, mux, ses SONRA bu dosya); tek genel ad window.SmcAvDisa.
    Node testinde module.exports (yalnız saf fonksiyonlar).
-   F11: özel sahne (tur 'ozel') kareleri her kareden önce SmcAvSahne.kare ile beklenir (ozelAl); gelmeyen kare şablonla çizilir. */
+   F11: özel sahne (tur 'ozel') kareleri her kareden önce SmcAvSahne.kare ile beklenir (ozelAl); gelmeyen kare şablonla çizilir.
+   F11c: ozelAl paralel + önden okuma + hazirBekle + onden (disaDurum); MediaRecorder yolunda uyarilar 'gercek_zaman' (UYARI_METIN). */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
@@ -36,6 +37,12 @@
   const OLCU = Object.freeze({ '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '16:9': [1920, 1080] });
   const SATIR_KAR = 42;
   const YOLLAR = Object.freeze(['webcodecs', 'webcodecs-sessiz', 'mediarecorder-mp4', 'mediarecorder-webm', 'yok']);
+
+  /* F11c: dışa aktarma uyarı metinleri [TR, EN] — arayüz (aivideo.js) DISA_UYARI'da yoksa buradan okur */
+  const UYARI_METIN = Object.freeze({
+    gercek_zaman: Object.freeze(['Tarayıcın hızlı dışa aktarmayı desteklemiyor; video gerçek zamanlı kaydediliyor, bu sekmeyi açık tut.',
+      'Your browser does not support fast export; the video is being recorded in real time, keep this tab open.']),
+  });
 
   const hataYap = (kod, neden) => { const e = new Error('aivideo-disa: ' + kod); e.kod = kod; if (neden) e.neden = neden; return e; };
   const cift = n => { const v = Math.max(2, Math.round(n)); return v % 2 ? v - 1 : v; };
@@ -123,6 +130,8 @@
     }
     const y = yolSec(d, { zorla: opt.zorla, ses: opt.ses });
     d.yol = y.yol; d.mime = y.mime || null; d.uyarilar = d.uyarilar.concat(y.uyarilar);
+    /* F11c: gerçek zamanlı kayıt yolu kullanıcıya açıkça söylenir (UYARI_METIN.gercek_zaman, TR/EN) */
+    if (d.yol.indexOf('mediarecorder') === 0) d.uyarilar.push('gercek_zaman');
     return d;
   }
 
@@ -346,19 +355,88 @@
     return k;
   }
 
-  /* F11 — ozelAl(film, t, w, h) → Promise<{ [ozelId]: ImageBitmap } | null>: bu karede çizilecek özel sahne karelerini kabuktan
+  /* F11 — ozelAl(film, t, w, h, d?) → Promise<{ [ozelId]: ImageBitmap } | null>: bu karede çizilecek özel sahne karelerini kabuktan
      (SmcAvSahne.kare) bekler. Özel sahne yoksa null. Gelmeyen kare haritada olmaz → motor o sahneyi şablonla çizer (hata → şablon).
-     Bitmap'lerin sahibi host'tur (önbellek/LRU): burada kapatılmaz. */
-  async function ozelAl(film, t, w, h) {
+     Bitmap'lerin sahibi host'tur (önbellek/LRU): burada kapatılmaz.
+     F11c (§3.4): aynı karenin ≤2 sahnesi paralel (Promise.all). d = disaDurum() (dışa aktarma) verilirse: sahnenin ilk karesinden
+     önce hazirBekle(id, SURE.ac+SURE.hazir) ('yedek' → sahnenin tümü şablon), kalan ≤ ONDEN_KARE karede sonraki özel sahne
+     onden ile açılır, önden okuma (tek sahne t+1..t+4, geçişte sahne başına ≤3; havuz dolunca durur), kuyruk dolu yüzünden
+     gelen null hata değildir (DOLU_BEKLE ms sonra yeniden), gelmeyen her kare d.yedekKare'ye sayılır. */
+  const ONDEN_KARE = FPS * 3, ILERI_TEK = 4, ILERI_GECIS = 3, DOLU_BEKLE = 50, DOLU_DENEME = 40;
+  const fn = (H, ad) => !!(H && typeof H[ad] === 'function');
+  async function kareAl(H, x, w, h) {
+    for (let n = 0; ; n++) {
+      const dl = fn(H, 'dolu') && H.dolu();
+      let b = null;
+      try { b = await H.kare(x.id, x.t, w, h); } catch (_) { b = null; }
+      if (b || !dl || n >= DOLU_DENEME || (fn(H, 'durum') && H.durum(x.id) === 'yedek')) return b || null;
+      await bekle(DOLU_BEKLE);
+    }
+  }
+  /* disaDurum(film) → dışa aktarma boyunca özel sahne durumu; bitir() canlı iframe sınırını geri verir, yedek kare sayısını yazar */
+  function disaDurum(film) {
+    const H = kok.SmcAvSahne, S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    const d = { sahne: new Map(), onden: new Set(), yedekKare: 0, K: null, onceki: null, bitti: false };
+    if (!S.some(s => s && s.tur === 'ozel')) return d;
+    d.K = Sema.sahneKareleri(film, FPS);
+    if (fn(H, 'aktif')) { d.onceki = H.aktif(); H.aktif(2); }
+    d.bitir = () => {
+      if (d.bitti) return d.yedekKare;
+      d.bitti = true;
+      if (d.onceki !== null && fn(H, 'aktif')) H.aktif(d.onceki);
+      if (kok.console && typeof kok.console.info === 'function') kok.console.info('aivideo-disa: ' + d.yedekKare + ' kare yedekle çizildi');
+      return d.yedekKare;
+    };
+    return d;
+  }
+  function ondenAc(film, H, d, k) {
+    const K = d.K, S = film.sahneler;
+    if (!K || !fn(H, 'onden')) return;
+    let i = 0;
+    while (i + 1 < K.length && K[i + 1].bas <= k) i++;
+    const kalan = K[i].bas + K[i].kare - k, s = S[i + 1];
+    if (kalan > ONDEN_KARE || !s || s.tur !== 'ozel') return;
+    const id = Sema.ozelId(s, i + 1);
+    if (d.onden.has(id) || d.sahne.has(id)) return;
+    d.onden.add(id);
+    try { H.onden(id); } catch (_) { /* açılamadı: ilk karesinde hazirBekle */ }
+  }
+  function ileriOku(film, H, d, k, w, h) {
+    const M = kok.SmcAvMotor, say = {};
+    for (let j = 1; j <= ILERI_TEK; j++) {
+      const L = M.ozelKareler(film, (k + j) / FPS, FPS), sinir = L.length > 1 ? ILERI_GECIS : ILERI_TEK;
+      for (const x of L) {
+        if (d.sahne.get(x.id) !== 'hazir' || (say[x.id] || 0) >= sinir) continue;
+        if (fn(H, 'dolu') && H.dolu()) return;
+        say[x.id] = (say[x.id] || 0) + 1;
+        try { Promise.resolve(H.kare(x.id, x.t, w, h)).catch(() => {}); } catch (_) { /* önden okuma isteğe bağlı */ }
+      }
+    }
+  }
+  async function ozelAl(film, t, w, h, d) {
     const M = kok.SmcAvMotor, H = kok.SmcAvSahne;
     if (!M || typeof M.ozelKareler !== 'function') return null;
     const L = M.ozelKareler(film, t, FPS);
     if (!L.length) return null;
     const harita = {};
-    for (const x of L) {
-      let b = null;
-      if (H && typeof H.kare === 'function') { try { b = await H.kare(x.id, x.t, w, h); } catch (_) { b = null; } }
-      if (b) harita[x.id] = b;
+    if (!fn(H, 'kare')) { if (d) d.yedekKare += L.length; return harita; }
+    let A = L;
+    if (d) {
+      const yeni = L.filter(x => !d.sahne.has(x.id));
+      if (yeni.length) {
+        const ms = H.SURE && H.SURE.ac > 0 && H.SURE.hazir > 0 ? H.SURE.ac + H.SURE.hazir : 10000;
+        const R = await Promise.all(yeni.map(x => (fn(H, 'hazirBekle') ? Promise.resolve(H.hazirBekle(x.id, ms)).catch(() => 'yedek') : 'hazir')));
+        yeni.forEach((x, i) => d.sahne.set(x.id, R[i] === 'hazir' ? 'hazir' : 'yedek'));
+      }
+      A = L.filter(x => d.sahne.get(x.id) === 'hazir');
+    }
+    const B = await Promise.all(A.map(x => kareAl(H, x, w, h)));
+    A.forEach((x, i) => { if (B[i]) harita[x.id] = B[i]; });
+    if (d) {
+      d.yedekKare += L.length - Object.keys(harita).length;
+      const k = Math.round(Number(t) * FPS);
+      ileriOku(film, H, d, k, w, h);
+      ondenAc(film, H, d, k);
     }
     return harita;
   }
@@ -441,6 +519,7 @@
     const ses = o.yol === 'webcodecs' ? sesKanallari(o.ses, sure) : null;
     const mux = Mux.olustur({ video: { codec: 'avc', genislik: w, yukseklik: h, fps: FPS }, ses: ses ? { codec: 'aac', ornekHizi: ses.sr, kanal: ses.K.length, oncu: AAC_ONCU } : null });
     let hata = null, ve = null, ae = null;
+    const dd = disaDurum(film);
     /* Sekme gizlenince kodlama duraklar (iOS arka planda kodlayıcıyı kapatabilir); görünür olunca sürer. */
     const belge = kok.document;
     let gizli = false, arkaplan = false, uyan = null;
@@ -466,6 +545,7 @@
     const kapat = () => {
       if (belge) belge.removeEventListener('visibilitychange', gor);
       [ve, ae].forEach(e => { try { if (e && e.state !== 'closed') e.close(); } catch (_) { /* kapalı */ } });
+      if (dd.bitir) dd.bitir();
     };
     try {
       if (ses) {
@@ -513,7 +593,7 @@
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
         if (gizli) await gorunurBekle();
         if (hata) throw hataYap('kodlama', hata);
-        cizO.ozel = await ozelAl(film, k / FPS, w, h);
+        cizO.ozel = await ozelAl(film, k / FPS, w, h, dd);
         kareCiz(ctx, film, k / FPS, cizO);
         const vf = new kok.VideoFrame(cv, { timestamp: Math.round(k * kareUs), duration: Math.round(kareUs) });
         try { ve.encode(vf, { keyFrame: k % anahtar === 0 }); } finally { vf.close(); }
@@ -529,7 +609,7 @@
       const buf = mux.bitir(), d = denetle(buf, sure, !!ses);
       if (!d.ok) throw hataYap('denetim');
       if (iptalMi(o.sinyal)) throw hataYap('iptal');
-      return { buf, sure, sesVar: !!ses, inceleme: d.inceleme };
+      return { buf, sure, sesVar: !!ses, inceleme: d.inceleme, yedekKare: dd.yedekKare };
     } catch (x) {
       /* Sekme gizlendikten sonra kodlayıcı kendiliğinden kapanmışsa (iOS) ayrı kod: "tekrar başlat" */
       const kapanmis = arkaplan && [ve, ae].some(e => e && e.state === 'closed');
@@ -547,7 +627,7 @@
       const k = yenidenKodla(r.buf.byteLength, bit, deneme);
       if (!k.tekrar) {
         return { blob: new Blob([r.buf], { type: 'video/mp4' }), uzanti: 'mp4', tur: 'video/mp4', boyut: r.buf.byteLength, sure: r.sure,
-          sesVar: r.sesVar, bitHizi: bit, deneme, inceleme: r.inceleme };
+          sesVar: r.sesVar, bitHizi: bit, deneme, inceleme: r.inceleme, yedekKare: r.yedekKare };
       }
       bit = k.bitHizi;
       if (o.ilerleme) o.ilerleme(0, 'yeniden');
@@ -660,7 +740,7 @@
     FPS, SINIR, AZAMI_BIT, SES_BIT, AVC, AAC, MR_MP4, MR_WEBM, YOLLAR,
     olcu, bitHizi, yenidenKodla, yolSec, matris, temizle, cueler, zamanKod, srt, vtt, dosyaAdi, boyutYaz, wavYap, ios,
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
-    kareCiz, kapak, aktar, ozelAl,
+    kareCiz, kapak, aktar, ozelAl, disaDurum, UYARI_METIN, ONDEN_KARE, ILERI_TEK, ILERI_GECIS, DOLU_BEKLE,
     LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
   };
 });

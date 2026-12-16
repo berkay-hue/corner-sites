@@ -175,10 +175,12 @@
     if (Array.isArray(s.kartlar)) return s.kartlar.map(x => x && x.b).filter(Boolean).join(' · ');
     return '';
   }
-  /* gelistirAdaylar(film) → [{i, yazi, ozel}]: 0 < i < n, kapanış hariç (sunucu 0<i<n ister; kapanış özele çevrilemez) */
+  /* gelistirAdaylar(film) → [{i, yazi, ozel}]: 0 < i < n, kapanış hariç (sunucu 0<i<n ister; kapanış özele çevrilemez).
+     Yaratıcı filmde kapanış da özel sahnedir (ozel.yedek_tur 'kapanis'); sunucu onu da reddeder, aday olmaz. */
+  const kapanisMi = s => s.tur === 'kapanis' || (ozelMi(s) && s.ozel.yedek_tur === 'kapanis');
   function gelistirAdaylar(film) {
     const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
-    return l.map((s, i) => ({ i, s })).filter(x => x.i > 0 && x.s && x.s.tur !== 'kapanis')
+    return l.map((s, i) => ({ i, s })).filter(x => x.i > 0 && x.s && !kapanisMi(x.s))
       .map(x => ({ i: x.i, yazi: sahneYazi(x.s).trim().slice(0, 80), ozel: ozelMi(x.s) }));
   }
   /* gelistirDurum(film, secili[]) → {sinif: {i: 'ozel'|'cevir'|'metin'}, hepsiMetin}

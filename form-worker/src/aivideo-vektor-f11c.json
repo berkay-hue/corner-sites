@@ -1,0 +1,3278 @@
+[
+ {
+  "ad": "yar_15_4",
+  "sure": 15,
+  "sahne": 4,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 15 sn 4 sahne",
+   "dil": "tr",
+   "bpm": 84,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 10,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 16,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 4,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_15_5",
+  "sure": 15,
+  "sahne": 5,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 15 sn 5 sahne",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 11,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 5,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_15_6",
+  "sure": 15,
+  "sahne": 6,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 15 sn 6 sahne",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 16,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 16,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 6,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_30_5",
+  "sure": 30,
+  "sahne": 5,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 30 sn 5 sahne",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 1,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 5,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_30_6",
+  "sure": 30,
+  "sahne": 6,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 30 sn 6 sahne",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 12,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 6,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_30_7",
+  "sure": 30,
+  "sahne": 7,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 30 sn 7 sahne",
+   "dil": "tr",
+   "bpm": 132,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 2,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 7,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_30_8",
+  "sure": 30,
+  "sahne": 8,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 30 sn 8 sahne",
+   "dil": "tr",
+   "bpm": 150,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 14,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 8,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_30_9",
+  "sure": 30,
+  "sahne": 9,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 30 sn 9 sahne",
+   "dil": "tr",
+   "bpm": 84,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 5,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 9,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_6",
+  "sure": 45,
+  "sahne": 6,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 6 sahne",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 5,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 6,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_7",
+  "sure": 45,
+  "sahne": 7,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 7 sahne",
+   "dil": "tr",
+   "bpm": 132,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 7,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 7,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_8",
+  "sure": 45,
+  "sahne": 8,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 8 sahne",
+   "dil": "tr",
+   "bpm": 150,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 5,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 8,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_9",
+  "sure": 45,
+  "sahne": 9,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 9 sahne",
+   "dil": "tr",
+   "bpm": 84,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 10,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 9,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_10",
+  "sure": 45,
+  "sahne": 10,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 10 sahne",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 10,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 10,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_11",
+  "sure": 45,
+  "sahne": 11,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 11 sahne",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 14,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 11,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_45_12",
+  "sure": 45,
+  "sahne": 12,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 45 sn 12 sahne",
+   "dil": "tr",
+   "bpm": 132,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 8,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 16,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 12: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 12,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_7",
+  "sure": 60,
+  "sahne": 7,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 7 sahne",
+   "dil": "tr",
+   "bpm": 132,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 16,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 7,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_8",
+  "sure": 60,
+  "sahne": 8,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 8 sahne",
+   "dil": "tr",
+   "bpm": 150,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 16,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 8,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_9",
+  "sure": 60,
+  "sahne": 9,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 9 sahne",
+   "dil": "tr",
+   "bpm": 84,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 6,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 9,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_10",
+  "sure": 60,
+  "sahne": 10,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 10 sahne",
+   "dil": "tr",
+   "bpm": 96,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 11,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 10,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_11",
+  "sure": 60,
+  "sahne": 11,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 11 sahne",
+   "dil": "tr",
+   "bpm": 120,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 4,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 12,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 11,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_12",
+  "sure": 60,
+  "sahne": 12,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 12 sahne",
+   "dil": "tr",
+   "bpm": 132,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 10,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 9,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 16,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 12: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 12,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_13",
+  "sure": 60,
+  "sahne": 13,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 13 sahne",
+   "dil": "tr",
+   "bpm": 150,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 10,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 15,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 6,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 12: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 2,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 13: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 13,
+   "sure_hedef_disi": false
+  }
+ },
+ {
+  "ad": "yar_60_14",
+  "sure": 60,
+  "sahne": 14,
+  "raw": {
+   "v": 1,
+   "baslik": "Yaratıcı 60 sn 14 sahne",
+   "dil": "tr",
+   "bpm": 84,
+   "palet": "smc-amber",
+   "tarz": "kinetik",
+   "muzik": {
+    "ruh": "kurumsal"
+   },
+   "sahneler": [
+    {
+     "tur": "kinetic",
+     "bolum": "hook",
+     "vurus": 13,
+     "gecis": "cut",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 1: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 13,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 2: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 3: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 1,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 4: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 7,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 5: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 14,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 6: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 8,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 7: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 8: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 4,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Kitle için",
+      "net bir mesaj",
+      "ve kısa vaat"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 9: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 3,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Neden şimdi?"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 10: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Üç adımda",
+      "sonuç"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 11: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 10,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Yazdığın konu,",
+      "sahne sahne"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 12: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kinetic",
+     "bolum": "build",
+     "vurus": 5,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "yok",
+     "satirlar": [
+      "Tek cümle"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 13: yazılan konunun bir adımı"
+    },
+    {
+     "tur": "kapanis",
+     "bolum": "resolve",
+     "vurus": 11,
+     "gecis": "push",
+     "kamera": "sabit",
+     "efekt": "kapanis_hapi",
+     "satirlar": [
+      "Hemen dene"
+     ],
+     "mod": "slam",
+     "gorsel": "Sahne 14: yazılan konunun kapanışı ve çağrısı"
+    }
+   ],
+   "aciklama": "",
+   "etiketler": []
+  },
+  "beklenen": {
+   "ok": true,
+   "sahne": 14,
+   "sure_hedef_disi": false
+  }
+ }
+]

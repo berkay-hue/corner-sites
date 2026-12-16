@@ -165,15 +165,15 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f12', 'aivideo.js': 'f13', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
+    }, { 'aivideo.css': 'f13', 'aivideo.js': 'f14', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
     const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f5" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
       '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',
       '/assets/aivideo-paket/minimal.js?v=f2" defer', '/assets/aivideo-paket/pop.js?v=f2" defer', '/assets/aivideo-paket/retro.js?v=f2" defer',
       '/assets/aivideo-paket/organik.js?v=f2" defer', '/assets/aivideo-paket/kinetik.js?v=f2" defer',
-      '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-sahne-host.js?v=f1" defer', '/assets/aivideo-motor.js?v=f5" defer', '/assets/aivideo-kompozitor.js?v=f3" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f4" defer', '/assets/aivideo-akis.js?v=f3" defer', '/assets/aivideo-disa.js?v=f5" defer', '/assets/aivideo-ozel.js?v=f3" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f13" defer'].map((s) => H.indexOf(s));
+      '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-sahne-host.js?v=f3" defer', '/assets/aivideo-motor.js?v=f6" defer', '/assets/aivideo-kompozitor.js?v=f3" defer',
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f4" defer', '/assets/aivideo-akis.js?v=f4" defer', '/assets/aivideo-disa.js?v=f6" defer', '/assets/aivideo-ozel.js?v=f4" defer', '/assets/studyo-kurgu-yayin.js?v=f9" defer', '/assets/aivideo.js?v=f14" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((x) => x > 0), 'otuz bir defer script var');
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, gorsel-dil (F11b), palet, sema, paket kaydı + 11 paket (F9D2/D3/S), hareket (F10 U2), sahne-host (F11), motor, kompozitör (F10 U3), mux, ses, seslendir, arayuz, akis (F10 U5), disa, ozel (F11), kurgu-yayin, aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
@@ -434,4 +434,52 @@ test('ai-video.html ve en/ai-video.html: /assets/… ?v değerleri ve sırası b
   assert.ok(tr.length >= 25, 'en az 25 sürümlü varlık: ' + tr.length);
   assert.deepEqual(en, tr);
   assert.equal(new Set(tr.map((s) => s.split('?')[0])).size, tr.length, 'aynı varlık iki kez yüklenmemeli');
+});
+
+/* ---- F11c: Yönetim > Maliyet "Yaratıcı" kartı (smc-admin.js yaraticiSatir/yaraticiCiz; veri B'nin §2.6 rapor satırı j.yaratici={g7,g30}) ---- */
+test('F11c Maliyet Yaratıcı kartı: 7/30 gün alanları, boş/eksik veri, dipnot sınırları, yalnız textContent', () => {
+  const ADM = oku('assets/smc-admin.js'), HTML = oku('hesap/admin.html'), ACSS = oku('assets/smc-admin.css');
+  const dilim = (bas, son) => { const b = ADM.indexOf(bas), e = ADM.indexOf(son, b); assert.ok(b > 0 && e > b, bas); return ADM.slice(b, e); };
+  const bicim = dilim('  var NF={};', '\n  function ondalik(');
+  const kart = dilim('  var YR_OLCUT=', '\n  /* yığılmış sütun grafik');
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(kart));
+  // küçük sahte DOM: el/tablo smc-admin.js ile aynı sözleşme (tablo boşsa ad-bos yazar ve null döner)
+  const dugum = (tag, cls, txt) => ({ tag, className: cls || '', textContent: txt == null ? '' : String(txt), cocuk: [],
+    appendChild(x) { this.cocuk.push(x); return x }, insertBefore(x) { this.cocuk.unshift(x); return x }, get firstChild() { return this.cocuk[0] } });
+  const sayi = (n) => (n == null || n === '') ? '—' : Number(n).toLocaleString('tr-TR');
+  let sonTablo = null;
+  const tablo = (kap, kol, satir, bos) => { kap.cocuk = []; if (!satir.length) { kap.appendChild(dugum('p', 'ad-bos', bos)); return null }
+    sonTablo = { kol: kol.map((k) => k.b), satir: satir.map((r) => kol.map((k) => k.v(r))) }; kap.appendChild(dugum('table')); return {}; };
+  const kap = dugum('div');
+  const F = new Function('sayi', 'el', 'tablo', '$', bicim + kart + '\nreturn {yaraticiSatir, yaraticiCiz, YR_NOT};')(sayi, dugum, tablo, (q) => (q === '#ad-m-yaratici' ? kap : null));
+  const g = { video: 12, sahne: 120, saniye: 600, cagri_sahne: 150, cizilen: 110, iade_video: 1,
+    usd_video: 0.85, usd_cizilen_sahne: 0.0612, usd_saniye: 0.01417, tekrar_orani: 0.25, kesin_hata_orani: 0.05, cizim_orani: 0.917, iade_orani: 0.083 };
+  const s = F.yaraticiSatir({ g7: g, g30: { ...g, video: 40 } });
+  assert.deepEqual(s.map((r) => r[0]), ['Video', 'Planlanan sahne', 'Çizilen sahne', 'Video başı USD', 'Çizilen sahne başı USD', 'Saniye başı USD',
+    'Tekrar oranı', 'Kesin hata oranı', 'Çizim başarı oranı', 'İade oranı (video)']);
+  assert.equal(s[0][1], '12'); assert.equal(s[0][2], '40');
+  const usd = s.find((r) => r[0] === 'Video başı USD')[1];
+  assert.ok(/0,8500/.test(usd) && /\$/.test(usd), usd);
+  assert.ok(/25/.test(s.find((r) => r[0] === 'Tekrar oranı')[1]) && /%/.test(s.find((r) => r[0] === 'Tekrar oranı')[1]));
+  // payda 0 → sunucu null; eksik pencere → '—'
+  const bos = F.yaraticiSatir({ g7: { video: 0, usd_video: null, tekrar_orani: null } });
+  assert.equal(bos[0][1], '0'); assert.ok(bos.slice(3).every((r) => r[1] === '—' && r[2] === '—'));
+  assert.ok(F.yaraticiSatir(null).every((r) => r[1] === '—'));
+  // çizim: veri var → tablo (Ölçüt / Son 7 gün / Son 30 gün) + 4 dipnot; dipnot Geliştir/Benzer ve yeniden plan sınırını söyler
+  F.yaraticiCiz({ yaratici: { g7: g, g30: g } });
+  assert.deepEqual(sonTablo.kol, ['Ölçüt', 'Son 7 gün', 'Son 30 gün']);
+  const ul = kap.cocuk.at(-1);
+  assert.equal(ul.className, 'ad-m-dipnot'); assert.equal(ul.cocuk.length, 4);
+  assert.ok(F.YR_NOT.some((t) => t.includes('Geliştir') && t.includes('Benzerini yap')));
+  assert.ok(F.YR_NOT.some((t) => t.includes('yeniden plan') && t.includes('2 kat')));
+  // eski sunucu (alan yok) → "henüz yok"; 30 günde video yok → bilgi satırı en üstte
+  F.yaraticiCiz({});
+  assert.equal(kap.cocuk.length, 1); assert.equal(kap.cocuk[0].textContent, 'Yaratıcı mod raporu henüz yok.');
+  F.yaraticiCiz({ yaratici: { g7: { video: 0 }, g30: { video: 0 } } });
+  assert.equal(kap.cocuk[0].textContent, 'Son 30 günde yaratıcı video yok.');
+  // bağlantı: maliyetCiz tavandan sonra kartı çizer; admin.html kap + ?v; css dipnot kit belirteçli
+  assert.ok(ADM.includes('    tavanCiz(j);\n    yaraticiCiz(j);\n    grafikCiz(j);'));
+  assert.ok(HTML.includes('<div class="ad-bolum ad-bolum-tam"><h2>Yaratıcı AI video</h2><div id="ad-m-yaratici"></div></div>'));
+  assert.ok(HTML.includes('/assets/smc-admin.js?v=a39" defer') && HTML.includes('/assets/smc-admin.css?v=f19"'));
+  assert.ok(/\.ad-m-dipnot\{margin:0;padding:var\(--s3\) var\(--s4\) 0;color:var\(--ink3\);font:var\(--t-12\)\}/.test(ACSS));
 });

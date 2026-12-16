@@ -1,7 +1,8 @@
 // node --test src/aivideo-sahne-host.test.mjs — F11 özel sahne host modülü (sites/app.socialmediacorner.co/assets/aivideo-sahne-host.js):
 // sahte saat + sahte pencere/belge/iframe + sahte ImageBitmap ile: iframe öznitelikleri (sandbox allow-scripts, allow=""), mesaj
 // süzgeci (kaynak, köken "null", v, tür, n, id, bitmap türü/ölçüsü), bekçi (ilk nabız 5 sn, hazir 5 sn, nabız 3 sn, kare 2 sn),
-// en çok 2 yeniden kurulum, 3 çalışma hatası → yedek, LRU + piksel bütçesi + bitmap kapatma, ozelKaynak, motoraBagla, şema süzgeci.
+// F11c havuz: sahne başına iframe, en çok 3 canlı, bekçi yalıtımı, ceil(N/2) düşüşte sinir_video, N>16 'sinir', iki boyut tek yukle;
+// 3 çalışma hatası → yedek, LRU + piksel bütçesi + bitmap kapatma, ozelKaynak, motoraBagla, şema süzgeci.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -42,6 +43,7 @@ function ortam(opt = {}) {
     removeEventListener(t, f) { if (t === "message") dinleyiciler.delete(f); },
   };
   const iframeler = [];
+  let seq = 0;
   const body = {
     cocuk: new Set(),
     appendChild(el) { el.parentNode = body; body.cocuk.add(el); },
@@ -57,7 +59,7 @@ function ortam(opt = {}) {
         setAttribute(k, v) { this.attrs[k] = String(v); },
         addEventListener(t, f) { (this.olay[t] = this.olay[t] || []).push(f); },
         tetikle(t) { for (const f of this.olay[t] || []) f({ type: t }); },
-        contentWindow: { postMessage(m, hedef) { giden.push({ m: structuredClone(m), hedef }); } },
+        contentWindow: { postMessage(m, hedef) { giden.push({ m: structuredClone(m), hedef, s: ++seq }); } },
       };
       iframeler.push(el);
       return el;
@@ -73,27 +75,41 @@ function ortam(opt = {}) {
     await bosalt();
   }
   const giden = (tur, el = son()) => el.giden.filter(x => x.m.tur === tur).map(x => x.m);
-  return { host, zaman, ilerle, pencere, belge, iframeler, son, mesaj, giden, dinleyiciler, bekleyenZaman: () => zamanlar.size };
+  /* tüm iframe'lerin giden mesajları gönderim sırasıyla: [{ m, el }] */
+  const tum = tur => iframeler.flatMap(el => el.giden.filter(x => x.m.tur === tur).map(x => ({ m: x.m, el, s: x.s }))).sort((a, b) => a.s - b.s);
+  const canli = () => iframeler.filter(el => el.parentNode);
+  const sahneEl = id => canli().find(el => el.giden.some(x => x.m.tur === "yukle" && x.m.sahneler[0].id === id)) || null;
+  return { host, zaman, ilerle, pencere, belge, iframeler, son, mesaj, giden, tum, canli, sahneEl, dinleyiciler, bekleyenZaman: () => zamanlar.size };
 }
 
 const PROJE = { w: 1080, h: 1920, fps: 30, tohum: 7, palet: { bg: "#101010", fg: "#FFFFFF", kotu: "red" }, dil: "tr" };
 const sahne = (id, kod = "kayit(function(){})") => ({ id, sure: 3, veri: { baslik: "B" }, kod });
 
-/* hazır kurulum: ac → nabız → yukle → hazir(ok) */
+/* kabuk tarafı: yeni açılan (henüz yanıt vermemiş, takılı) her iframe nabız + kendi tek sahnesi için hazir(ok) yollar */
+async function kabuklar(E, ok = true) {
+  for (const el of E.iframeler.slice()) {
+    if (el.yanit || !el.parentNode) continue;
+    el.yanit = true;
+    await E.mesaj({ v: 1, tur: "nabiz", t: 0 }, { source: el.contentWindow });
+    const y = E.giden("yukle", el).at(-1);
+    if (y) await E.mesaj({ v: 1, tur: "hazir", sahneler: y.sahneler.map(s => ({ id: s.id, ok })) }, { source: el.contentWindow });
+  }
+}
+/* hazır kurulum: ac → yukle (havuz ilk 3 sahnenin iframe'ini açar) → her iframe nabız + hazir(ok) */
 async function hazir(E, ids = ["s0"]) {
-  const a = E.host.ac({ proje: PROJE });
-  await bosalt();
-  await E.mesaj({ v: 1, tur: "nabiz", t: 0 });
-  await a;
+  await E.host.ac({ proje: PROJE });
   const y = E.host.yukle(ids.map(id => sahne(id)));
   await bosalt();
-  await E.mesaj({ v: 1, tur: "hazir", sahneler: ids.map(id => ({ id, ok: true })) });
+  await kabuklar(E);
   return y;
 }
-/* kabuk tarafı: son kare isteğine yanıt */
+/* canlı iframe'lerin hepsinden nabız (bekçiyi besler) */
+async function nabizlar(E, t = 1) { for (const el of E.canli()) await E.mesaj({ v: 1, tur: "nabiz", t }, { source: el.contentWindow }); }
+/* kabuk tarafı: en son kare isteğine (hangi iframe'e gittiyse oradan) yanıt */
 async function kareYanit(E, ek = {}, el) {
-  const k = E.giden("kare", el).at(-1);
-  await E.mesaj(Object.assign({ v: 1, tur: "kare", n: k.n, id: k.id }, "bmp" in ek || "hata" in ek ? {} : { bmp: new Bmp(k.w, k.h) }, ek), el ? { source: el.contentWindow } : {});
+  const x = el ? { m: E.giden("kare", el).at(-1), el } : E.tum("kare").at(-1);
+  const k = x.m;
+  await E.mesaj(Object.assign({ v: 1, tur: "kare", n: k.n, id: k.id }, "bmp" in ek || "hata" in ek ? {} : { bmp: new Bmp(k.w, k.h) }, ek), { source: x.el.contentWindow });
   return k;
 }
 
@@ -201,7 +217,9 @@ test("süzgeç: yanlış kaynak/köken/v/tür/n/id yok sayılır; sahte ya da ya
   assert.equal(await p2, null);
   // nabız: t sayı değilse bekçi kurulmaz/canlı olmaz (yeni kabukta)
   const E2 = ortam();
-  E2.host.ac({ proje: PROJE });
+  await E2.host.ac({ proje: PROJE });
+  assert.equal(E2.iframeler.length, 0, "ac iframe açmaz; havuz tembel");
+  E2.host.yukle([sahne("s0")]);
   await bosalt();
   await E2.mesaj({ v: 1, tur: "nabiz", t: "x" });
   assert.equal(E2.host._ic().canli, false);
@@ -211,21 +229,20 @@ test("süzgeç: yanlış kaynak/köken/v/tür/n/id yok sayılır; sahte ya da ya
   assert.equal(E2.host._ic().canli, true);
 });
 
-test("bekçi: ilk nabız 5 sn içinde gelmezse kabuk kaldırılır, sahneler yedek (kabuk)", async () => {
+test("bekçi: ilk nabız 5 sn içinde gelmezse o sahnenin iframe'i kaldırılır, sahne yedek (kabuk)", async () => {
   const E = ortam();
   const yedekler = [];
   E.host.on("yedek", x => yedekler.push(x));
-  const a = E.host.ac({ proje: PROJE });
+  await E.host.ac({ proje: PROJE });
+  assert.equal(E.host._ic().iframe, null, "ac iframe açmaz");
+  const r = E.host.yukle([sahne("s0")]);
+  await bosalt();
   await E.ilerle(4999);
   assert.ok(E.host._ic().iframe);
   await E.ilerle(1);
-  await a;
+  assert.deepEqual(await r, { s0: { ok: false, hata: "kabuk" } });
   assert.equal(E.host._ic().iframe, null);
   assert.equal(E.belge.body.cocuk.size, 0);
-  const r = E.host.yukle([sahne("s0")]);
-  // yukle yeni kabuk kurar; o da 5 sn sessiz kalırsa sahne yedek (kabuk)
-  await E.ilerle(5000);
-  assert.deepEqual(await r, { s0: { ok: false, hata: "kabuk" } });
   assert.deepEqual(yedekler, [{ id: "s0", neden: "kabuk" }]);
   assert.equal(E.host.durum("s0"), "yedek");
 });
@@ -234,41 +251,76 @@ test("bekçi: hazir 5 sn içinde gelmezse sahne yedek (hazir); eksik sahne kayit
   const E = ortam();
   const yedekler = [];
   E.host.on("yedek", x => yedekler.push(x));
-  const a = E.host.ac({ proje: PROJE });
-  await bosalt();
-  await E.mesaj({ v: 1, tur: "nabiz", t: 0 });
-  await a;
+  await E.host.ac({ proje: PROJE });
   const y = E.host.yukle([sahne("s0")]);
   await bosalt();
+  await E.mesaj({ v: 1, tur: "nabiz", t: 0 });
   for (let i = 1; i <= 4; i++) { await E.ilerle(1000); await E.mesaj({ v: 1, tur: "nabiz", t: i }); }
   await E.ilerle(1000);
   assert.deepEqual(await y, { s0: { ok: false, hata: "hazir" } });
   assert.deepEqual(yedekler, [{ id: "s0", neden: "hazir" }]);
 
   const E2 = ortam();
-  const a2 = E2.host.ac({ proje: PROJE });
-  await bosalt();
-  await E2.mesaj({ v: 1, tur: "nabiz", t: 0 });
-  await a2;
+  await E2.host.ac({ proje: PROJE });
   const y2 = E2.host.yukle([sahne("a"), sahne("b"), sahne("c")]);
   await bosalt();
-  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "a", ok: false, hata: "yasak" }, { id: "b", ok: false, hata: "<script>" }, { id: "zz", ok: true }] });
+  const [ea, eb, ec] = E2.iframeler;
+  for (const el of [ea, eb, ec]) await E2.mesaj({ v: 1, tur: "nabiz", t: 0 }, { source: el.contentWindow });
+  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "a", ok: false, hata: "yasak" }] }, { source: ea.contentWindow });
+  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "b", ok: false, hata: "<script>" }] }, { source: eb.contentWindow });
+  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "zz", ok: true }] }, { source: ec.contentWindow });
   assert.deepEqual(await y2, { a: { ok: false, hata: "yasak" }, b: { ok: false, hata: "derleme" }, c: { ok: false, hata: "kayit_yok" } });
-  // ikinci hazir mesajı yok sayılır
-  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "c", ok: true }] });
+  // ikinci hazir mesajı (kapanmış iframe'den) yok sayılır
+  await E2.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "c", ok: true }] }, { source: ec.contentWindow });
   assert.equal(E2.host.durum("c"), "yedek");
 });
 
-test("bekçi: nabız 3 sn kesilirse tüm sahneler yedek ve kabuk kalkar; gizli sekmede alarm yok", async () => {
+test("F11c bekçi yalıtımı: nabız 3 sn kesilen iframe yalnız kendi sahnesini yedeğe düşürür; öteki sahneler sürer; gizli sekmede alarm yok", async () => {
   const E = ortam();
-  await hazir(E, ["s0", "s1"]);
-  await E.ilerle(2999);
+  const yedekler = [];
+  E.host.on("yedek", x => yedekler.push(x));
+  await hazir(E, ["s0", "s1", "s2"]);
+  const [e0, e1, e2] = E.iframeler;
+  await E.ilerle(2000);
+  await E.mesaj({ v: 1, tur: "nabiz", t: 2 }, { source: e1.contentWindow });
+  await E.mesaj({ v: 1, tur: "nabiz", t: 2 }, { source: e2.contentWindow });
+  await E.ilerle(999);
   assert.equal(E.host.durum("s0"), "hazir");
   await E.ilerle(1);
   assert.equal(E.host.durum("s0"), "yedek");
-  assert.equal(E.host.durum("s1"), "yedek");
-  assert.equal(E.host._ic().iframe, null);
-  assert.equal(E.giden("kapat", E.iframeler[0]).length, 1);
+  assert.equal(E.host.durum("s1"), "hazir");
+  assert.equal(E.host.durum("s2"), "hazir");
+  assert.deepEqual(yedekler, [{ id: "s0", neden: "nabiz" }]);
+  assert.equal(e0.parentNode, null);
+  assert.ok(e1.parentNode && e2.parentNode);
+  assert.equal(E.giden("kapat", e0).length, 1);
+  assert.equal(E.giden("kapat", e1).length, 0);
+  assert.equal(E.host._ic().sinirVideo, false, "1 düşüş < ceil(3/2)");
+  // öteki sahne kare üretmeyi sürdürür
+  const p = E.host.kare("s1", 0, 64, 64);
+  await bosalt();
+  await kareYanit(E);
+  assert.ok(await p);
+  // kare 2 sn: yalnız o kare yedek (kare_yedek), sahne hazır kalır; üst üste 3 aşım → yalnız o sahne yedek (zaman)
+  const ky = [];
+  E.host.on("kare_yedek", x => ky.push(x));
+  for (let i = 1; i <= 3; i++) {
+    await nabizlar(E, 10 + i);
+    const q = E.host.kare("s2", i, 64, 64);
+    await bosalt();
+    await E.ilerle(2000);
+    assert.equal(await q, null);
+    assert.equal(E.host.durum("s2"), i < 3 ? "hazir" : "yedek");
+  }
+  assert.equal(ky.length, 3);
+  assert.deepEqual(ky[0].id, "s2");
+  assert.equal(ky[0].neden, "zaman");
+  assert.deepEqual(yedekler.at(-1), { id: "s2", neden: "zaman" });
+  assert.equal(e2.parentNode, null);
+  assert.equal(E.host.durum("s1"), "hazir");
+  // eski (kapanmış) iframe'den gelen mesaj artık geçmez
+  await E.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "s0", ok: true }] }, { source: e0.contentWindow });
+  assert.equal(E.host.durum("s0"), "yedek");
 
   const G = ortam();
   await hazir(G);
@@ -278,91 +330,181 @@ test("bekçi: nabız 3 sn kesilirse tüm sahneler yedek ve kabuk kalkar; gizli s
   assert.ok(G.host._ic().iframe);
 });
 
-test("bekçi: kare 2 sn içinde gelmezse sahne yedek (zaman), kabuk yeniden kurulur, öteki sahne yeniden yüklenir ve bekleyen isteği yeniden gider", async () => {
+test("F11c sahne başına iframe havuzu: tek sahne/iframe, en çok 3 canlı, uzak örnek kapanır, dönüşte yeni iframe, tek dinleyici, havuz geneli LRU", async () => {
   const E = ortam();
-  const yedekler = [];
-  E.host.on("yedek", x => yedekler.push(x));
-  await hazir(E, ["s0", "s1"]);
-  const p0 = E.host.kare("s0", 0, 100, 200);
-  const p1 = E.host.kare("s1", 0, 100, 200);
+  const y = await hazir(E, ["s0", "s1", "s2", "s3", "s4"]);
+  assert.deepEqual(y, { s0: { ok: true }, s1: { ok: true }, s2: { ok: true } }, "ilk 3 açılır; kalanlar tembel");
+  assert.equal(E.iframeler.length, 3);
+  assert.equal(E.host.durum("s3"), "bekliyor");
+  for (const [i, el] of E.iframeler.entries()) {
+    const yk = E.giden("yukle", el);
+    assert.equal(yk.length, 1, "iframe başına tek yukle");
+    assert.deepEqual(yk[0].sahneler.map(s => s.id), ["s" + i], "iframe başına tek sahne");
+  }
+  assert.equal(E.dinleyiciler.size, 1, "tek message dinleyicisi");
+  assert.ok(H.IFRAME_SAHNE === 1 && H.AKTIF_IFRAME === 3);
+  // s3 kare → odaktan en uzak (s0) kapanır, s3 için yeni iframe
+  const hz = [];
+  E.host.on("hazir", x => hz.push(x));
+  const p3 = E.host.kare("s3", 0, 64, 64);
   await bosalt();
-  await E.ilerle(1000); await E.mesaj({ v: 1, tur: "nabiz", t: 1 });
-  await E.ilerle(1000);
-  assert.equal(await p0, null);
-  assert.deepEqual(yedekler, [{ id: "s0", neden: "zaman" }]);
-  assert.equal(E.iframeler.length, 2, "yeni kabuk");
+  assert.equal(E.iframeler.length, 4);
+  assert.equal(E.canli().length, 3);
+  assert.equal(E.iframeler[0].parentNode, null, "s0 kapandı");
+  assert.equal(E.giden("kapat", E.iframeler[0]).length, 1);
+  assert.equal(E.host.durum("s0"), "hazir", "kapanan örneğin sahnesi yedek değil");
+  await kabuklar(E);
+  assert.deepEqual(hz, [{ id: "s3" }]);
+  await kareYanit(E);
+  const b3 = await p3;
+  assert.ok(b3);
+  // kaynak e.source ile bulunur: s1'in iframe'inden gelen, s3'ün isteğine ait kare kabul edilmez
+  const p3b = E.host.kare("s3", 1, 64, 64);
+  await bosalt();
+  const k = E.giden("kare", E.sahneEl("s3")).at(-1);
+  const sahte = new Bmp(64, 64);
+  await E.mesaj({ v: 1, tur: "kare", n: k.n, id: "s3", bmp: sahte }, { source: E.sahneEl("s1").contentWindow });
+  assert.ok(sahte.kapali);
+  await kareYanit(E, {}, E.sahneEl("s3"));
+  assert.ok(await p3b);
+  // s0'a dönüş: YENİ iframe (kapanan bir daha kullanılmaz), yeniden sayacı artar
+  const p0 = E.host.kare("s0", 0, 64, 64);
+  await bosalt();
+  assert.equal(E.iframeler.length, 5);
+  assert.equal(E.canli().length, 3);
   assert.equal(E.host._ic().yeniden, 1);
-  assert.ok(!E.belge.body.cocuk.has(E.iframeler[0]));
-  // eski kabuktan gelen mesaj artık geçmez
-  await E.mesaj({ v: 1, tur: "nabiz", t: 2 }, { source: E.iframeler[0].contentWindow });
-  assert.equal(E.host._ic().canli, false);
-  await E.mesaj({ v: 1, tur: "nabiz", t: 2 });
-  const y = E.giden("yukle");
-  assert.equal(y.length, 1);
-  assert.deepEqual(y[0].sahneler.map(s => s.id), ["s1"]);
-  await E.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "s1", ok: true }] });
-  const k = E.giden("kare");
-  assert.equal(k.length, 1);
-  assert.equal(k[0].id, "s1");
-  const b = new Bmp(100, 200);
-  await E.mesaj({ v: 1, tur: "kare", n: k[0].n, id: "s1", bmp: b });
-  assert.equal(await p1, b);
-  assert.equal(E.host.durum("s0"), "yedek");
-  assert.equal(E.host.durum("s1"), "hazir");
+  await kabuklar(E);
+  await kareYanit(E);
+  assert.ok(await p0);
+  assert.equal(E.host._ic().onbellek, 3, "havuz geneli LRU");
+  // hazirBekle: bekliyor sahnenin iframe'ini açar, hazir'da 'hazir'; ms dolarsa 'yedek' (durum değişmez)
+  const hb = E.host.hazirBekle("s4", 1000);
+  await bosalt();
+  assert.equal(E.iframeler.length, 6);
+  await kabuklar(E);
+  assert.equal(await hb, "hazir");
+  const E2 = ortam();
+  await hazir(E2, ["a", "b", "c", "d"]);
+  const hb2 = E2.host.hazirBekle("d", 500);
+  await E2.ilerle(500);
+  assert.equal(await hb2, "yedek");
+  assert.equal(E2.host.durum("d"), "bekliyor");
+  assert.equal(await E2.host.hazirBekle("yok"), "yedek");
+  // aktif(2): fazlası kapanır; dolu() bekleyen sınırını söyler
+  assert.equal(E2.host.aktif(2), 2);
+  assert.equal(E2.canli().length, 2);
+  assert.equal(E2.host.aktif(9), 3);
+  assert.equal(E2.host.dolu(), false);
+  // önden açma: boştaki uzak örneği kapatır, odaktakini kapatmaz
+  assert.equal(E2.host.onden("yok"), false);
 });
 
-test("yeniden kurulum sınırı: en çok 2; sonra her şey yedek ve kabuk yok (video şablonla çıkar)", async () => {
+test("F11c video üst sınırı: ceil(N/2) iframe düşüşünde sinir_video; yeni iframe açılmaz, bitmap'i olan sahne özel kalır, olmayan yedek", async () => {
   const E = ortam();
-  await hazir(E, ["a", "b", "c"]);
-  for (const [i, id] of ["a", "b", "c"].entries()) {
-    const p = E.host.kare(id, 0, 64, 64);
-    await bosalt();
-    await E.ilerle(2000);
-    assert.equal(await p, null);
-    assert.equal(E.host.durum(id), "yedek");
-    if (i < 2) {
-      await E.mesaj({ v: 1, tur: "nabiz", t: 0 });
-      const kalan = ["a", "b", "c"].slice(i + 1);
-      assert.deepEqual(E.giden("yukle").at(-1).sahneler.map(s => s.id), kalan);
-      await E.mesaj({ v: 1, tur: "hazir", sahneler: kalan.map(id => ({ id, ok: true })) });
-    }
-  }
-  assert.equal(E.host._ic().yeniden, 2);
-  assert.equal(E.iframeler.length, 3);
-  assert.equal(E.host._ic().iframe, null);
-  assert.ok(H.YENIDEN_MAX === 2 && H.CALISMA_MAX === 3);
+  const ol = [], yedekler = [];
+  E.host.on("sinir_video", x => ol.push(x));
+  E.host.on("yedek", x => yedekler.push(x));
+  await hazir(E, ["a", "b", "c", "d"]);
+  const pb = E.host.kare("b", 0, 64, 64);
+  await bosalt();
+  await kareYanit(E);
+  const bb = await pb;
+  assert.ok(bb);
+  const ea = E.sahneEl("a"), ec = E.sahneEl("c");
+  ea.tetikle("load"); ea.tetikle("load");
+  assert.equal(E.host._ic().sinirVideo, false);
+  ec.tetikle("load"); ec.tetikle("load");
+  assert.equal(E.host._ic().sinirVideo, true);
+  assert.deepEqual(ol, [{ dusme: 2, n: 4 }]);
+  assert.equal(E.host.durum("b"), "hazir", "bitmap'i olan sahne özel kalır");
+  assert.equal(E.host.durum("d"), "yedek");
+  assert.deepEqual(yedekler.map(x => x.id + ":" + x.neden), ["a:gezinme", "c:gezinme", "d:sinir_video"]);
+  const n = E.iframeler.length;
+  assert.equal(await E.host.kare("d", 0, 64, 64), null);
+  assert.equal(E.iframeler.length, n, "yeni iframe yok");
+  assert.equal(await E.host.kare("b", 0, 64, 64), bb);
+  assert.equal(H.YENIDEN_MAX, 2);
+  assert.ok(H.CALISMA_MAX === 3 && H.ZAMAN_MAX === 3);
   assert.deepEqual({ ...H.SURE }, { ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
 });
 
-test("gezinme: kabuk çerçevesi ikinci kez yüklenirse (kendi kendine gezindi) kaldırılır, tüm sahneler yedek, yeniden kurulmaz", async () => {
+test("F11c sınır aşımı görünür: N=17 → 17. sahne 'sinir' ile yedek + 'sinir' olayı; sessiz kesme yok", async () => {
+  const E = ortam();
+  const ol = [], yedekler = [];
+  E.host.on("sinir", x => ol.push(x));
+  E.host.on("yedek", x => yedekler.push(x));
+  const ids = Array.from({ length: 17 }, (_, i) => "s" + i);
+  const y = await hazir(E, ids);
+  assert.deepEqual(y.s16, { ok: false, hata: "sinir" });
+  assert.equal(Object.keys(y).length, 4, "ilk 3 hazır + sınır dışı 1");
+  assert.equal(E.host.durum("s16"), "yedek");
+  assert.equal(E.host.durum("s15"), "bekliyor");
+  assert.deepEqual(yedekler, [{ id: "s16", neden: "sinir" }]);
+  assert.equal(ol.length, 1);
+  assert.deepEqual(ol[0].ids, ["s16"]);
+  assert.equal(H.VIDEO_SAHNE_MAX, 16);
+  assert.equal(E.iframeler.length, 3);
+  assert.equal(await E.host.kare("s16", 0, 64, 64), null);
+  // toplam kod sınırı da 'sinir' verir (sahne başı 12 KB'tan değil)
+  assert.equal(H.VIDEO_KOD_MAX, 196608);
+  const r = H.sahnelerTemizle(ids.map(id => sahne(id, "a".repeat(12288))));
+  assert.equal(r.tamam.length, 16);
+  assert.deepEqual(r.red, [{ id: "s16", hata: "sinir" }]);
+});
+
+test("F11c aynı iframe iki boyut: tek tam yukle; 540 ve 1080 kare aynı iframe'den; ikinci yukle yok; LRU anahtarı boyutu içerir", async () => {
+  const E = ortam();
+  await hazir(E);
+  const el = E.son();
+  const p1 = E.host.kare("s0", 0.5, 540, 960);
+  await bosalt();
+  await kareYanit(E);
+  const b1 = await p1;
+  const p2 = E.host.kare("s0", 0.5, 1080, 1920);
+  await bosalt();
+  await kareYanit(E);
+  const b2 = await p2;
+  assert.equal(E.iframeler.length, 1);
+  assert.equal(E.giden("yukle", el).length, 1, "ikinci yukle yok");
+  assert.deepEqual(E.giden("yukle", el)[0].proje.w, 1080, "yukle tam çözünürlük");
+  assert.deepEqual(E.giden("kare", el).map(k => k.w), [540, 1080]);
+  assert.notEqual(b1, b2);
+  assert.equal(b1.width, 540);
+  assert.equal(b2.width, 1080);
+  assert.equal(await E.host.kare("s0", 0.5, 540, 960), b1);
+  assert.equal(await E.host.kare("s0", 0.5, 1080, 1920), b2);
+  assert.equal(E.giden("kare", el).length, 2, "ikisi de önbellekten");
+  assert.equal(E.host._ic().onbellek, 2);
+});
+
+test("gezinme: iframe ikinci kez yüklenirse (kendi kendine gezindi) yalnız o iframe kalkar, sahnesi yedek, yeniden kurulmaz", async () => {
   const E = ortam();
   const yedekler = [];
   E.host.on("yedek", x => yedekler.push(x));
-  await hazir(E, ["a", "b"]);
-  const el = E.son();
+  await hazir(E, ["a", "b", "c"]);
+  const el = E.sahneEl("a");
   el.tetikle("load");                                     // ilk yükleme: olağan
-  assert.equal(E.host._ic().iframe, el);
+  assert.ok(el.parentNode);
   const p = E.host.kare("a", 0, 64, 64);
   await bosalt();
   el.tetikle("load");                                     // ikinci yükleme: location= / meta refresh
   assert.equal(await p, null);
-  assert.equal(E.host._ic().iframe, null);
   assert.equal(el.parentNode, null);
-  assert.equal(E.iframeler.length, 1, "yeniden kurulmamalı");
-  assert.deepEqual(yedekler, [{ id: "a", neden: "gezinme" }, { id: "b", neden: "gezinme" }]);
+  assert.equal(E.iframeler.length, 3, "yeniden kurulmamalı");
+  assert.deepEqual(yedekler, [{ id: "a", neden: "gezinme" }]);
   assert.equal(E.host.durum("a"), "yedek");
+  assert.equal(E.host.durum("b"), "hazir");
   // gezinilen belgenin "null" kökenli mesajları artık hiçbir şey yapmaz
   await E.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "a", ok: true }] }, { source: el.contentWindow });
   assert.equal(E.host.durum("a"), "yedek");
   // yeni yukle yeni çerçeve kurar; eski çerçevenin load olayı yenisini etkilemez
   const y = E.host.yukle([sahne("a")]);
   await bosalt();
-  assert.equal(E.iframeler.length, 2);
+  assert.equal(E.iframeler.length, 4);
+  assert.equal(E.canli().length, 1);
   el.tetikle("load");
   E.son().tetikle("load");
-  await E.mesaj({ v: 1, tur: "nabiz", t: 0 });
-  await bosalt();
-  await E.mesaj({ v: 1, tur: "hazir", sahneler: [{ id: "a", ok: true }] });
+  await kabuklar(E);
   assert.deepEqual(await y, { a: { ok: true } });
   assert.equal(E.host.durum("a"), "hazir");
 });
@@ -371,7 +513,7 @@ test("çalışma hatası: tek hata son iyi kareyi verir; üst üste 3 → yedek 
   const E = ortam();
   const yedekler = [];
   E.host.on("yedek", x => yedekler.push(x));
-  await hazir(E, ["s0", "s1"]);
+  await hazir(E, ["s0", "s1", "s2"]);
   const p = E.host.kare("s0", 0, 100, 200);
   await bosalt();
   await kareYanit(E);
@@ -395,9 +537,9 @@ test("çalışma hatası: tek hata son iyi kareyi verir; üst üste 3 → yedek 
   assert.notEqual(await q5, undefined);
   assert.equal(E.host.durum("s1"), "yedek");
   // yedek sahneye istek gitmez
-  const n = E.giden("kare").length;
+  const n = E.tum("kare").length;
   assert.equal(await E.host.kare("s1", 9, 64, 64), null);
-  assert.equal(E.giden("kare").length, n);
+  assert.equal(E.tum("kare").length, n);
 });
 
 test("önbellek: LRU 90; çıkarılan bitmap kapatılır (son kare hariç); piksel bütçesi 48 MP; bekleyen en çok 8", async () => {
@@ -483,7 +625,7 @@ test("motoraBagla: ac motorun ozelKaynak'ını bağlar; kapat geri alır; dondur
   await assert.rejects(ortam().host.yukle([sahne("s0")]));
 });
 
-test("şema süzgeci: id, tekrar, en çok 3 sahne, kod ≤12 KB ve toplam ≤36 KB (UTF-8), süre, veri; proje alanları", () => {
+test("şema süzgeci: id, tekrar, kod ≤12 KB (UTF-8), sahne sayısı kesilmez (≤16, sonrası 'sinir'), süre, veri; proje alanları", () => {
   const uzun = "a".repeat(12288), fazla = "a".repeat(12289);
   const r = H.sahnelerTemizle([
     sahne("ok"), sahne("ok"), sahne("b", fazla),
@@ -492,7 +634,7 @@ test("şema süzgeci: id, tekrar, en çok 3 sahne, kod ≤12 KB ve toplam ≤36 
   assert.deepEqual(r.red, [{ id: "b", hata: "boyut" }]);
   assert.deepEqual(H.sahnelerTemizle([{ id: "../x", kod: "a" }, { id: "a b", kod: "a" }, null, { id: 5, kod: "a" }]), { tamam: [], red: [] });
   const r2 = H.sahnelerTemizle([sahne("a", uzun), sahne("b", uzun), sahne("c", uzun), sahne("d", "x")]);
-  assert.equal(r2.tamam.length, 3, "dördüncü sahne alınmaz");
+  assert.equal(r2.tamam.length, 4, "F11c: dördüncü sahne de alınır (sessiz kesme yok)");
   const cok = "ş".repeat(6144);
   assert.equal(H.utf8(cok), 12288);
   assert.equal(H.utf8("😀"), 4);
@@ -537,4 +679,24 @@ test("film yardımcıları: sahnelerYap yalnız kodlu ozel sahneleri ozelId ile 
   // temizlenmiş halde de aynı sonuç (otomatikDuzelt yolu)
   const t = S.sahneTemizle ? S.sahneTemizle(film.sahneler[1]) : null;
   if (t) assert.equal(t.tur, "ozel");
+});
+
+/* ---------- F11c D: inceleme düzeltmeleri ---------- */
+test("F11c D yaratıcı film: film başlığı yalnız sahne 0'ın y.veri'sine gider; standart film eskisi gibi her özel sahnede başlık", () => {
+  const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
+  assert.ok(r.ok);
+  const film = structuredClone(r.film), n = film.sahneler.length;
+  film.sahneler = film.sahneler.map((s, i) => Object.assign({}, s, { tur: "ozel", ozel: { teknik: "pa", yedek_tur: s.tur, kod_id: "k" + i, kod: "kayit(function(c){})" } }));
+  const L = H.sahnelerYap(film, { fps: 30 });
+  assert.equal(L.length, n);
+  assert.equal(L[0].veri.baslik, "Deneme");
+  for (const x of L.slice(1)) assert.equal(x.veri.baslik, "", `sahne ${x.i}`);
+  assert.equal(H.sahneVeri(film.sahneler[0], film, 0).baslik, "Deneme");
+  assert.equal(H.sahneVeri(film.sahneler[2], film, 2).baslik, "");
+  // standart (sahne 0 özel değil): her özel sahne başlığı alır; i verilmeyen eski çağrı da değişmez
+  const st = structuredClone(r.film);
+  st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k9", kod: "kayit(function(c){})" } });
+  st.sahneler[2] = Object.assign({}, st.sahneler[2], { tur: "ozel", ozel: { teknik: "ty", yedek_tur: st.sahneler[2].tur, kod_id: "k8", kod: "kayit(function(c){})" } });
+  assert.deepEqual(H.sahnelerYap(st, { fps: 30 }).map(x => x.veri.baslik), ["Deneme", "Deneme"]);
+  assert.equal(H.sahneVeri(film.sahneler[2], film).baslik, "Deneme");
 });

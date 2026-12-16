@@ -6,7 +6,7 @@
    window.SmcAvProjeler: { ozet(kayit,sahip), etiket(ozet|kayit,EN), sirala(liste,sahip), liste(), enSon(), al(id) } */
 (function(kok,kur){var api=kur(kok);if(typeof module==='object'&&module&&module.exports)module.exports=api;else if(kok&&!kok.SmcAvProjeler)kok.SmcAvProjeler=api})(typeof globalThis!=='undefined'?globalThis:this,function(kok){
 'use strict';
-var DB_AD='smc-aivideo-taslak',DB_SURUM=1,DEPO='taslak',SAKLA=10,BASLIK_MAX=60,SAHNE_MAX=12;
+var DB_AD='smc-aivideo-taslak',DB_SURUM=1,DEPO='taslak',SAKLA=10,BASLIK_MAX=60,SAHNE_MAX=16;
 var ID_RE=/^[A-Za-z0-9_-]{8,64}$/,HEX=/^#[0-9a-f]{6}$/;
 var ORANLAR=['9:16','4:5','1:1','16:9'];
 /* düzenleyiciyle aynı varsayılanlar (aivideo.js kayitOku): geçersiz oran → 9:16, izinli olmayan süre → 30 sn */

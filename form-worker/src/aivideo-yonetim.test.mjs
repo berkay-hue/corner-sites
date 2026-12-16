@@ -215,9 +215,90 @@ test("maliyet etiketleri her aivideo ölçümünü kapsar (aivideo_gelistir dahi
     for (const m of oku(`./${f}`).matchAll(/olcum\(\s*c\s*,\s*"(aivideo_[a-z_]+)"/g)) olculen.add(m[1]);
   }
   assert.ok(olculen.has("aivideo_gelistir") && olculen.has("aivideo_plan"), [...olculen].join(","));
-  assert.deepEqual([...olculen].sort(), Object.keys(MALIYET_ETIKET).sort());
+  // F11c: aivideo_plan_yar ölçümü A şeridinde (aivideo.js A4); birleşmeden önce de sonra da etiket bulunur
+  assert.deepEqual([...new Set([...olculen, "aivideo_plan_yar"])].sort(), Object.keys(MALIYET_ETIKET).sort());
   for (const [k, v] of Object.entries(MALIYET_ETIKET)) {
-    assert.ok(/^aivideo_[a-z]+$/.test(k), k);  // TAVAN_SQL LIKE 'aivideo\_%' ile günlük tavana girer
+    assert.ok(/^aivideo_[a-z]+(?:_[a-z]+)?$/.test(k), k);  // TAVAN_SQL LIKE 'aivideo\_%' ile günlük tavana girer
     assert.ok(v.tr && v.en && v.tr !== v.en, k);
   }
+});
+
+// ---- F11c §2.6 yaratıcı maliyet raporu (S14) ----
+test("F11c yaratıcı maliyet raporu", async () => {
+  const { yaraticiMaliyet, yaraticiBas, YARATICI_MALIYET_SQL, YARATICI_DIPNOT } = await import("./aivideo-yonetim.js");
+  // gün sınırı: bugün dahil son N gün, başlangıç gününün 00:00 TR (UTC+3) epoch ms'i
+  assert.deepEqual(yaraticiBas("2026-12-16", 7), { bas: "2026-12-10", ms: Date.parse("2026-12-09T21:00:00Z") });
+  assert.deepEqual(yaraticiBas("2026-03-01", 30), { bas: "2026-01-31", ms: Date.parse("2026-01-30T21:00:00Z") });
+  assert.ok(!/avsd|gen_usage/.test(YARATICI_MALIYET_SQL));  // sayaçlar rapor kaynağı değil
+
+  const db = adminDb();
+  const bugun = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const gun = d => new Date(Date.parse(bugun + "T00:00:00Z") - d * 864e5).toISOString().slice(0, 10);
+  const ms7 = yaraticiBas(bugun, 7).ms, ms30 = yaraticiBas(bugun, 30).ms;
+  // boş: sayılar 0, oranlar null (payda 0)
+  const bos = await yaraticiMaliyet(d1(db), bugun);
+  assert.deepEqual(bos.g7, { gun: 7, bas: gun(6), video: 0, sahne: 0, saniye: 0, cagri_sahne: 0, cizilen: 0, iade_video: 0, kesin_hata: 0,
+    usd_video: null, usd_cizilen_sahne: null, usd_saniye: null, tekrar_orani: null, kesin_hata_orani: null, cizim_orani: null, iade_orani: null });
+
+  // fiyat: 1 USD/MTok giriş → 1 token = 1 µUSD; m2 fiyatsız (JOIN'de düşer)
+  db.prepare("INSERT INTO llm_price (model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, updated_at) VALUES ('m1', '2020-01-01', 1, 0, 0, 0, 0, 1)").run();
+  const lu = db.prepare("INSERT INTO llm_usage (day, user_id, site, feature, model, n, tok_in) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  lu.run(bugun, 1, SMC, "aivideo_plan_yar", "m1", 2, 200000);
+  lu.run(bugun, 1, SMC, "aivideo_sahne", "m1", 12, 600000);
+  lu.run(bugun, 1, SMC, "aivideo_plan", "m1", 5, 999999);      // standart plan ayrı: girmez
+  lu.run(bugun, 1, SMC, "aivideo_gelistir", "m1", 1, 777777);  // Geliştir planı girmez
+  lu.run(bugun, 1, SMC, "aivideo_sahne", "m2", 100, 5000000);  // fiyatsız model
+  lu.run(gun(10), 2, SMC, "aivideo_plan_yar", "m1", 1, 100000);
+  lu.run(gun(10), 2, SMC, "aivideo_sahne", "m1", 3, 300000);
+  lu.run(gun(40), 2, SMC, "aivideo_sahne", "m1", 50, 9000000);  // pencere dışı
+  const at = sureler => JSON.stringify({ v: 1, s: sureler.map((sure, i) => ({ sahne_i: i, sure, kaynak: "llm" })) });
+  const yr = db.prepare("INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, ozel_hata, iade, atama, created_at) VALUES (?, ?, ?, 15, ?, ?, ?, ?, 1)");
+  yr.run(1, "p1", bugun, 5, 1, 0, at([3, 3, 4, 5, 5]));
+  yr.run(1, "p2", bugun, 5, 5, 10, at([2, 2, 2, 2, 2]));
+  yr.run(1, "pg", bugun, 0, 0, 0, at([4, 4]));          // ozel_plan 0 (Geliştir/boş atama): girmez
+  yr.run(2, "p3", gun(10), 3, 0, 0, at([4, 4, 4]));
+  yr.run(2, "p4", gun(40), 4, 4, 10, at([9, 9, 9, 9]));  // pencere dışı
+  const kd = db.prepare("INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kod, boyut, durum, created_at) VALUES (?, ?, ?, 'par', ?, 'k', 1, ?, ?)");
+  const simdi = Date.now();
+  for (const i of [0, 1, 2, 3]) kd.run(1, "p1", i, "llm", "cizildi", simdi);
+  kd.run(1, "p1", 1, "llm", "cizildi", simdi);         // aynı sahne ikinci kod: tekil sayılır
+  kd.run(1, "p1", 4, "llm", "cizildi", ms7 - 1);       // 7 gün sınırının 1 ms öncesi: g7'de yok, g30'da var
+  kd.run(1, "p2", 0, "llm", "cizildi", ms7);           // tam sınır: girer
+  kd.run(1, "p2", 1, "llm", "hata", simdi);
+  kd.run(1, "p2", 2, "llm", "uretildi", simdi);
+  kd.run(1, "p2", 3, "kutuphane", "cizildi", simdi);   // kütüphane kodu: girmez
+  kd.run(1, "px", 0, "llm", "cizildi", simdi);         // yaratıcı satırı olmayan proje: girmez
+  for (const i of [0, 1, 2]) kd.run(2, "p3", i, "llm", "cizildi", ms30 + 864e5 * 20);
+  kd.run(2, "p4", 0, "llm", "cizildi", ms30 - 1);
+
+  const r = await yaraticiMaliyet(d1(db), bugun);
+  // 7 gün: usd 0,2 plan + 0,6 sahne; 2 video, 10 sahne, 30 sn, 12 çağrı, 5 çizilen, 6 kesin hata, 1 iade
+  assert.deepEqual(r.g7, { gun: 7, bas: gun(6), video: 2, sahne: 10, saniye: 30, cagri_sahne: 12, cizilen: 5, iade_video: 1, kesin_hata: 6,
+    usd_video: 0.4, usd_cizilen_sahne: 0.12, usd_saniye: 0.02667, tekrar_orani: 0.2, kesin_hata_orani: 0.6, cizim_orani: 0.5, iade_orani: 0.5 });
+  // 30 gün: + p3 (0,1 + 0,3 USD, 3 çağrı, 3 sahne, 12 sn, 3 çizilen) + p1 sahne 4
+  assert.deepEqual(r.g30, { gun: 30, bas: gun(29), video: 3, sahne: 13, saniye: 42, cagri_sahne: 15, cizilen: 9, iade_video: 1, kesin_hata: 6,
+    usd_video: 0.4, usd_cizilen_sahne: 0.1, usd_saniye: 0.02857, tekrar_orani: 0.154, kesin_hata_orani: 0.462, cizim_orani: 0.692, iade_orani: 0.333 });
+  // tekrar oranı tabanı 0: planlanandan az çağrı (ör. iade sonrası LLM'siz) negatif olmaz
+  db.prepare("UPDATE llm_usage SET n = 4 WHERE day = ? AND feature = 'aivideo_sahne' AND model = 'm1'").run(bugun);
+  assert.equal((await yaraticiMaliyet(d1(db), bugun)).g7.tekrar_orani, 0);
+  db.prepare("UPDATE llm_usage SET n = 12 WHERE day = ? AND feature = 'aivideo_sahne' AND model = 'm1'").run(bugun);
+
+  // Maliyet kartı alanları: GET /app/admin/cost → yaratici {g7, g30} + TR/EN dipnot
+  const maliyet = async (vt, who = "B") => {
+    const req = new Request("https://forms.test/app/admin/cost", { method: "GET", headers: { "cf-connecting-ip": "10.0.0.1", authorization: `Bearer ${tok(who)}` } });
+    const res = await platform(req, new URL(req.url), { DB: d1(vt), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1", ALLOWED_HOSTS: "socialmediacorner.co,app.socialmediacorner.co", GEN_SALT: "s" }, APP, async () => {});
+    return { status: res.status, body: await res.json() };
+  };
+  let m = await maliyet(db);
+  assert.equal(m.status, 200, JSON.stringify(m.body));
+  assert.deepEqual(m.body.yaratici, r);
+  assert.deepEqual(Object.keys(m.body.yaratici), ["g7", "g30"]);
+  assert.equal(m.body.yaratici_dipnot.tr.length, m.body.yaratici_dipnot.en.length);
+  assert.deepEqual(m.body.yaratici_dipnot, JSON.parse(JSON.stringify(YARATICI_DIPNOT)));
+  assert.ok(m.body.by_feature.some(x => x.feature === "aivideo_plan_yar"));  // aivideo_plan_yar ayrı satır
+  assert.equal((await maliyet(db, "A")).status, 404);
+  // 0039 yoksa kart null, sekmenin kalanı çalışır
+  db.exec("DROP TABLE aivideo_sahne_kod");
+  m = await maliyet(db);
+  assert.deepEqual([m.status, m.body.yaratici, !!m.body.totals], [200, null, true]);
 });

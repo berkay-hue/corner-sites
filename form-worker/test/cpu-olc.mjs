@@ -4,6 +4,8 @@
 // Kullanım:
 //   (cd form-worker && npx wrangler deploy --dry-run --outdir /private/tmp/claude-501/f11b-dry)
 //   node form-worker/test/cpu-olc.mjs --cpu --paket /private/tmp/claude-501/f11b-dry --yollar plan,sahne,sahne_sonuc --n 200
+//   node form-worker/test/cpu-olc.mjs --cpu --paket <dir> --yollar plan,sahne,sahne_sonuc --kip yaratici --sure 60 --n 200   (F11c §7)
+// --kip yaratici: plan yolu da yaratıcı kipte ölçülür (tüm sahneler özel); --sure: plan/sahne kurulumunun video süresi (varsayılan 30).
 // Yollar: plan (standart), sahne, sahne_sonuc, gelistir, benzer, begen, begeniler. Uygulanmamış yol (404/501 ya da 400 field "mod") "uygulanmadı" yazılır.
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -28,6 +30,9 @@ const PAKET = arg("paket", "/private/tmp/claude-501/f11b-dry");
 const YOLLAR = arg("yollar", "plan,sahne,sahne_sonuc").split(",").filter(Boolean);
 const N = Number(arg("n", "200"));
 const ISINMA = Number(arg("isinma", "20"));
+const KIP = arg("kip", "standart");
+const SURE = Number(arg("sure", "30"));
+if (!["standart", "yaratici"].includes(KIP) || ![15, 30, 45, 60].includes(SURE)) { console.error("--kip standart|yaratici, --sure 15|30|45|60"); process.exit(2); }
 const giris = ["index.js", "worker.js"].map(f => `${PAKET}/${f}`).find(existsSync);
 if (!giris) { console.error(`paket yok: ${PAKET} (önce wrangler deploy --dry-run --outdir)`); process.exit(2); }
 const W = (await import(pathToFileURL(giris).href)).default;
@@ -101,7 +106,7 @@ async function istek(env, body) {
 
 let pN = 0;
 const proje = () => `cpu-proje-${String(++pN).padStart(6, "0")}`;
-const planBody = (o = {}) => ({ mod: "plan", proje_id: proje(), konu: "Haftalık raporlama özelliği tek ekranda", sure: 30, ts: "tok", ...o });
+const planBody = (o = {}) => ({ mod: "plan", proje_id: proje(), konu: "Haftalık raporlama özelliği tek ekranda", sure: SURE, ts: "tok", ...(KIP === "yaratici" ? { kip: "yaratici" } : {}), ...o });
 
 // Bir tur: yolların her biri taze veritabanında bir kez ölçülür (kurulum ölçülmez)
 async function tur(yol) {
@@ -123,7 +128,7 @@ async function tur(yol) {
     if (yol === "gelistir") {  // gövde aivideo-turev.js gelistirGirdi biçiminde: 2 sahne (biri özel → yenile, biri çevir), film özeti plan yanıtından
       const f = p.body.film, S = f.sahneler;
       const sec = [1, 2].filter(i => S[i] && S[i].tur !== "kapanis");
-      const film_ozet = { baslik: f.baslik, bpm: f.bpm, sure: 30, dil: f.dil, palet: f.palet, tarz: f.tarz, sahne_sayisi: S.length };
+      const film_ozet = { baslik: f.baslik, bpm: f.bpm, sure: SURE, dil: f.dil, palet: f.palet, tarz: f.tarz, sahne_sayisi: S.length };
       return istek(env, { mod: "gelistir", ebeveyn_id: ebeveyn, sahneler: sec, istek: "Daha hızlı ve daha zengin olsun", film_ozet,
         secili: sec.map(i => ({ i, sahne: S[i] })), ts: "tok" });
     }
@@ -131,7 +136,7 @@ async function tur(yol) {
     const gd = db.prepare("SELECT gorsel_dil FROM aivideo_gorsel WHERE proje_id = ?").get(ebeveyn)?.gorsel_dil;
     const b = await istek(env, { mod: "begen", proje_id: ebeveyn, begen: true, imza: `kdr|cf|ko|orta|soru|cta|-|g:${gd}`, tarz: "kinetik", baslik: "Rapor" });
     if (b.status !== 200) return { status: b.status, body: b.body, ms: 0, kurulum: true };
-    return istek(env, { mod: "benzer", ebeveyn_id: ebeveyn, konu: "Aylık müşteri bülteni tek tıkla", sure: 30, ts: "tok" });
+    return istek(env, { mod: "benzer", ebeveyn_id: ebeveyn, konu: "Aylık müşteri bülteni tek tıkla", sure: SURE, ts: "tok" });
   }
   if (yol === "begen" || yol === "begeniler") {
     await istek(env, planBody({ kip: "yaratici" }));

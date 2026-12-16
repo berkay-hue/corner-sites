@@ -4,6 +4,7 @@
 // Kitte yalnız var olan y API'leri ve ham canvas c kullanılır; yeni API, yeni renk, fotoğraf ve logo yok.
 // istem: 3–5 cümlelik TR düzyazı; kod parçası, fonksiyon çağrısı ve piksel değeri içermez (few-shot yok). İstemci kopyası
 // (assets/aivideo-gorsel-dil.js) yalnız {kod, ad_tr, ad_en, hareket, palet_varyant, tarz_uyum} taşır; istem istemciye gitmez.
+// ipucu (F11c, ≤120): yaratıcı kipte sahne istemine giden soyut, bağlayıcı olmayan tutarlılık ipucu; kod/piksel yok, istemciye gitmez.
 // palet_varyant: var olan rollere uygulanan yön (yüzde / derece); istemcide paletOnar ile ≥4,5:1 karşıtlığa onarılır.
 // teknik_zorunlu: kartın ayırt edici yöntemi; api ∪ sekil kümeleri kart çiftleri arasında Jaccard <0,5.
 // Şema eksikse (0040 uygulanmamış) sonGorseller [] döner, gorselYaz'ı çağıran semaEksik ile sarar; plan yolu bozulmaz.
@@ -20,6 +21,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "şekil neredeyse yok, harf blokları ana öğe", hareket: "keskin", tipo: "dev boyut, satır satır büyüme ve küçülme",
     kompozisyon: "tam ekran yazı, satırlar üst üste kayar",
     teknik_zorunlu: { api: ["y.kinetik", "y.vurus"], sekil: ["kelime_olcek_egrisi", "harf_blogu"] },
+    ipucu: "yazı odaklı, keskin ve ritmik geçişler; arka plan sade, vurgu tek renkte",
     istem: "GÖRSEL DİL — Hareketli Yazı: Arka plan y.palet.bg ile düz, metin y.palet.fg, vurgu kelimesi y.palet.vurgu. Şekil neredeyse yoktur; harf blokları sahnenin ana öğesidir ve ekranı doldurur. Hareket keskin ve ritmiktir: her kelime y.vurus anına oturur, satırlar üst üste kayar. Bu dil y.kinetik ile kelime başına ayrı ölçek ve konum eğrisi kullanılmadan uygulanmış sayılmaz.",
     tarz_uyum: ["kinetik", "brutal", "neon"],
   }),
@@ -28,6 +30,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "izometrik küp, prizma, kat düzlemi", hareket: "keskin", tipo: "orta kalın, yüzey eğimine uyar",
     kompozisyon: "otuz derece eksenli sahne, öğeler ızgara düğümlerinde",
     teknik_zorunlu: { api: ["c.transform"], sekil: ["izometrik_eksen", "uc_yuzlu_kutu"] },
+    ipucu: "derinlikli bloklar ve ölçülü, eksen boyunca kayan hareket; üç tonlu yüzeyler",
     istem: "GÖRSEL DİL — İzometrik: Her blok üç yüz tonuyla boyanır; üst yüz y.palet.vurgu, yan yüzler y.palet.ikincil ve y.palet.soluk. Şekiller izometrik küp, prizma ve kat düzlemleridir, öğeler ızgara düğümlerine oturur. Hareket keskin ve ölçülüdür: bloklar eksen boyunca kayar, metin yüzey eğimine uyar. Bu dil c.transform ile otuz derecelik izometrik eksen dönüşümü ve üç yüzlü kutu olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["kurumsal", "veri", "minimal"],
   }),
@@ -36,6 +39,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "kesik kenarlı düz katmanlar, ofset gölge", hareket: "yayli", tipo: "orta kalın, katmanın üstünde",
     kompozisyon: "önde, ortada ve arkada üç düzlem",
     teknik_zorunlu: { api: ["c.translate"], sekil: ["ofset_golge", "paralaks_katman", "kesik_kenar"] },
+    ipucu: "katmanlı, yumuşak gölgeli düz yüzeyler; yaylı ve sakin hareket",
     istem: "GÖRSEL DİL — Kâğıt Kesik: Katmanlar y.palet.bg, y.palet.soluk ve y.palet.ikincil tonlarındadır, tek vurgu y.palet.vurgu. Şekiller kesik kenarlı düz kâğıt katmanlarıdır ve her biri altındaki katmana kısa bir ofset gölge düşürür. Hareket yaylı ve yumuşaktır: arka katman yavaş, ön katman hızlı kayar. Bu dil en az üç ofset gölgeli katman ve farklı paralaks hızı olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["organik", "pop", "editoryal"],
   }),
@@ -44,6 +48,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "tek kalınlıkta kontur, dolgu yok", hareket: "akiskan", tipo: "ince, geniş harf aralığı",
     kompozisyon: "çizgi metni çerçeveler, bol boşluk",
     teknik_zorunlu: { api: ["y.cizgi"], sekil: ["kontur_ilerleme", "dolgu_yok"] },
+    ipucu: "ince konturlar, bol boşluk, akışkan çizim hareketi; dolgu az",
     istem: "GÖRSEL DİL — İnce Çizgi: Arka plan y.palet.bg ile sade, konturlar y.palet.fg, tek vurgu çizgisi y.palet.vurgu. Bütün şekiller tek kalınlıkta konturdur, hiçbir şekil dolgu almaz. Hareket akışkandır: çizgiler ilerleme değeriyle çizilerek belirir ve metni çerçeveler, çevrede bol boşluk kalır. Bu dil y.cizgi ilerlemesiyle çizim olmadan ya da dolgu kullanılarak uygulanmış sayılmaz.",
     tarz_uyum: ["minimal", "editoryal", "kurumsal"],
   }),
@@ -52,6 +57,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "eksen, çubuk, işaretçi, etiket çizgisi", hareket: "akiskan", tipo: "küçük etiket ve tek büyük sayı hiyerarşisi",
     kompozisyon: "veri alanı ekranın yüzde altmışı, başlık üstte",
     teknik_zorunlu: { api: ["y.cubuk", "y.sayac"], sekil: ["eksen", "sayi_buyume"] },
+    ipucu: "verinin öne çıktığı sade düzen; değerler sırayla büyür, tek vurgu rengi",
     istem: "GÖRSEL DİL — Veri Grafiği: Eksenler y.palet.fg, öne çıkan seri y.palet.vurgu, diğer seriler y.palet.soluk. Şekiller eksen, çubuk, işaretçi ve etiket çizgisidir; veri alanı ekranın büyük kısmını kaplar, başlık üstte durur. Hareket akışkandır: değerler sırayla büyür, etiket ardından gelir, tek büyük sayı küçük etiketlerin üstünde öne çıkar. Bu dil y.cubuk ya da y.sayac ile eksen ve eğriyle büyüyen sayı olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["veri", "kurumsal", "editoryal"],
   }),
@@ -60,6 +66,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "yırtık kenarlı yamalar, bant şeritleri, hafif eğik", hareket: "keskin", tipo: "karışık ağırlık, kesilip yapıştırılmış etiket",
     kompozisyon: "üst üste binen, hafif dönük yamalar",
     teknik_zorunlu: { api: ["y.gurultu"], sekil: ["yirtik_kenar", "bant_serit", "egik_yama"] },
+    ipucu: "üst üste binen eğik yamalar ve dokulu zemin; keskin, enerjik giriş",
     istem: "GÖRSEL DİL — Kolaj: Arka plan kâğıt tonunda y.palet.bg, yamalar y.palet.ikincil ve y.palet.vurgu. Şekiller yırtık kenarlı yamalar ve bant şeritleridir; yamalar üst üste biner ve en çok altı derece dönüktür. Hareket keskin ve yaylıdır: yamalar düşerek yerine yapışır, metin kesilip yapıştırılmış etiket gibi karışık ağırlıktadır. Bu dil gürültülü çokgenle yırtık kenar ve y.gurultu ile tane dokusu olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["pop", "retro", "editoryal"],
   }),
@@ -68,6 +75,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "düzensiz kontur, karalama dolgu, ok", hareket: "akiskan", tipo: "yuvarlak, hafif eğik",
     kompozisyon: "not defteri düzeni, oklar metne bağlanır",
     teknik_zorunlu: { api: ["y.rnd"], sekil: ["titrek_cizgi", "karalama_dolgu"] },
+    ipucu: "el yapımı hissi, hafif titrek çizgiler ve fosforlu vurgu; samimi ton",
     istem: "GÖRSEL DİL — El Çizimi: Konturlar y.palet.fg, fosforlu dolgu y.palet.vurgu. Şekiller düzensiz kontur, karalama dolgu ve oklardır; düzen bir not defteri sayfası gibidir ve oklar metne bağlanır. Hareket akışkan ve titrektir: çizgiler her karede çok hafif oynar, metin yuvarlak ve hafif eğiktir. Bu dil her karede y.rnd ile tohumlu küçük sapma verilen titrek çizgi olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["organik", "pop", "minimal"],
   }),
@@ -76,6 +84,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "ekstrüzyonlu blok, yuvarlak kenarlı nesne", hareket: "yayli", tipo: "kalın, ekstrüzyonlu başlık",
     kompozisyon: "merkez nesne, yerde yumuşak gölge",
     teknik_zorunlu: { api: ["c.scale"], sekil: ["perspektif_olcek", "dusen_golge", "ekstruzyon"] },
+    ipucu: "hacimli, yumuşak gölgeli nesneler; derinlikten öne gelen yaylı hareket",
     istem: "GÖRSEL DİL — Sahte-3B: Nesnenin ön yüzü y.palet.vurgu, yan yüzü y.palet.ikincil, gölgesi y.palet.soluk. Şekiller ekstrüzyonlu bloklar ve yuvarlak kenarlı nesnelerdir; sahnenin merkezinde tek nesne durur ve yere yumuşak gölge düşer. Hareket yaylıdır: nesneler derinlikten öne gelir, başlık kalın ve ekstrüzyonludur. Bu dil uzaktakini küçülten perspektif ölçek, düşen gölge ve ekstrüzyon katmanı olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["pop", "kurumsal", "sinematik"],
   }),
@@ -84,6 +93,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "daire, kare, üçgen; düz dolgu, keskin kenar", hareket: "keskin", tipo: "kalın, büyük harf, sola yaslı",
     kompozisyon: "asimetrik üç kolon, metin sol üçte birde",
     teknik_zorunlu: { api: ["y.daire", "y.kutu"], sekil: ["ucgen", "duz_dolgu", "gradyan_yok"] },
+    ipucu: "temel geometri, düz dolgu, geniş boşluk; kısa ve kararlı hareket",
     istem: "GÖRSEL DİL — Geometrik/Bauhaus: Arka plan y.palet.bg ile düz ve geniş; tek büyük blok y.palet.vurgu, küçük aksanlar y.palet.ikincil. Şekiller yalnız daire, kare ve üçgendir; düz dolgu, gradyan yok. Hareket keskin: öğeler kısa ve kararlı biçimde yerine oturur, salınım yok. Metin kalın ve büyük harf, sola yaslı, sol üçte birde. Bu dil yalnız temel geometriyle kurulursa uygulanmış sayılır.",
     tarz_uyum: ["kurumsal", "brutal", "minimal"],
   }),
@@ -92,6 +102,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "yuvarlak köşeli şerit, güneş halkası", hareket: "yayli", tipo: "kalın ve yuvarlak",
     kompozisyon: "şeritler köşegenden geçer",
     teknik_zorunlu: { api: ["y.gurultu", "y.halka"], sekil: ["tam_kare_tane", "paralel_serit"] },
+    ipucu: "sıcak tonlar, tane dokusu ve kıvrılan şeritler; yaylı hareket",
     istem: "GÖRSEL DİL — Retro/Grain: Arka plan sıcak tonda y.palet.bg, şeritler y.palet.vurgu ve y.palet.ikincil. Şekiller yuvarlak köşeli paralel şeritler ve güneş halkasıdır; şeritler ekranı köşegenden geçer. Hareket yaylıdır: şeritler kıvrılarak girer, metin kalın ve yuvarlaktır. Bu dil bütün kareyi kaplayan y.gurultu tane katmanı ve paralel şeritler olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["retro", "pop", "organik"],
   }),
@@ -100,6 +111,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "büyük daire, kemer ve kare maskeler", hareket: "akiskan", tipo: "büyük, maskenin dışında",
     kompozisyon: "bir ile üç büyük maske, metin boş alanda",
     teknik_zorunlu: { api: ["c.clip"], sekil: ["maske_doku", "kemer_maske"] },
+    ipucu: "büyük maskeli alanlar ve içlerinde yavaş kayan doku; akışkan ve sinematik",
     istem: "GÖRSEL DİL — Fotoğraf-Maskeli Şekiller: Arka plan y.palet.bg ile düz; maskelerin içi y.palet.ikincil tonundan y.palet.vurgu tonuna geçen dokudur. Şekiller bir ile üç büyük daire, kemer ya da kare maskedir; metin maskelerin dışındaki boş alanda büyük durur. Hareket akışkandır: maske açılır ve içindeki doku maskenin içinde yavaşça kayar. Fotoğraf ve logo kullanılmaz. Bu dil c.clip ile maske ve içinde y.gurultu ya da gradyan dokusu olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["editoryal", "sinematik", "minimal"],
   }),
@@ -108,6 +120,7 @@ export const GORSEL_DIL = Object.freeze([
     sekil: "kontur şekiller, ışıklı tabela hissi", hareket: "akiskan", tipo: "ince kontur metin, aralıklı",
     kompozisyon: "çizgiler kenardan gelir, metni çerçeveler",
     teknik_zorunlu: { api: ["c.shadowBlur"], sekil: ["isima", "iz_birakan_cizgi"] },
+    ipucu: "çok koyu zemin, tek renkte ışıyan çizgiler; akışkan ve hızlı",
     istem: "GÖRSEL DİL — Neon/Gece: Arka plan çok koyu y.palet.bg, bütün çizgiler ve ışıma yalnız y.palet.vurgu. Şekiller ışıklı tabela gibi konturlardır; çizgiler ekranın kenarından gelir ve metni çerçeveler. Hareket akışkan ve hızlıdır: çizgiler arkasında iz bırakır, ışık hafifçe titreşir, metin ince konturlu ve aralıklıdır. Bu dil shadowBlur ile en çok iki katman ışıma ve iz bırakan çizgi olmadan uygulanmış sayılmaz.",
     tarz_uyum: ["neon", "sinematik", "kinetik"],
   }),

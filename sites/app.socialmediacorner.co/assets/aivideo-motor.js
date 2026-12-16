@@ -44,6 +44,9 @@
     '16:9': Object.freeze({ w: 1920, h: 1080, ust: 60, alt: 1020, yan: 120 }),
   });
   const GECIS_KARE = Object.freeze({ cut: 0, flash: 7, flip: 6, flood: 11, iris: 10, whip: 8, push: 9 });
+  /* F11c [D#1] — yaratıcı filmde (özel sahnesi olan) paket geçişi yok: 'cut' (ya da bilinmeyen) kesme, ötekiler 8 karelik çapraz geçiş. */
+  const GECIS_NOTR = Object.freeze({ ad: 'capraz', kare: 8 });
+  const gecisKare = (S, i, yaratici) => { const g = S[i] && S[i].gecis; return yaratici ? (GECIS_KARE[g] ? GECIS_NOTR.kare : 0) : GECIS_KARE[g] || 0; };
   const FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const ROZET = { tr: 'Temsili veri', en: 'Illustrative data' };
   /* "Temsili veri" rozetinin yüksekliği (u cinsinden: px = u·2,6, yükseklik = px·1,9) — aivideo-disa.js logo yerleşimi de bunu okur. */
@@ -908,12 +911,16 @@
     if (s && s.tur === 'ozel') { bmp = ozelKare(c, s, i, yt); s = yedekSahne(s); }
     c.i = i; c.s = s; c.yt = yt; c.sure = sure; c.kapak = !!kapak;
     c.hk = bmp ? null : hareketCoz(c, s);
-    if (c.paket) paketGorunum(c);
-    arkaPlan(c);
     const ctx = c.ctx;
+    /* F11c [D#1]: özel sahnenin bitmap'i olduğu gibi çizilir (paket, arka plan, üst katman yok); paket yalnız yedeğe düşen sahnede */
     if (bmp) {
+      paketKur(c, null);
+      ctx.globalAlpha = 1; ctx.fillStyle = c.P.zemin; ctx.fillRect(0, 0, c.w, c.h);
       try { ctx.drawImage(bmp, 0, 0, c.w, c.h); return; } catch (e) { /* kapanmış ya da bozuk bitmap → şablon sahne */ }
     }
+    if (c.yaratici) paketKur(c, c.yedekPaket);
+    if (c.paket) paketGorunum(c);
+    arkaPlan(c);
     if (c.doku) dokuCiz(c);
     ctx.save();
     kamera(c);
@@ -939,11 +946,21 @@
     ctx.globalAlpha = 1;
     efektOn(c);
     ctx.restore();
+    if (c.yaratici) { ctx.globalAlpha = 1; ustCiz(c); } // F11c: yedek sahnenin paket üst katmanı sahneyle birlikte (nötr geçişte birlikte solar)
+  }
+  /* paket üst katmanı (kanca korumalı); c.ctx üzerine — nötr geçişte katman tuvali */
+  function ustCiz(c) {
+    const ctx = c.ctx;
+    if (!(c.paket && c.paket.ust && c.d)) return;
+    ctx.save();
+    kanca(c, 'ust', () => c.paket.ust(ctx, c.d));
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   /* bulanikKatman(c, b, ciz) → bool: içerik 1/2 ya da 1/4 tuvale bir kez çizilir, orada tek süzgeçle bulanıklaşır ve asıl tuvale
      büyütülür; öğe başına tam boy süzgeç yok. Bulanıklık küçükken (b < 2) ya da ortam desteklemiyorsa false: çağıran düz çizer. */
-  const KATMAN = [null, null];
+  const KATMAN = [null, null, null]; // 0-1 bulanıklık, 2 nötr geçiş (notrGecis)
   function katman(i, w, h) {
     let x = KATMAN[i];
     if (!x) {
@@ -1206,6 +1223,21 @@
     if (Y && typeof Y === 'object' && g !== 'cut' && has(Y, g) && gorunumVar(Y[g]) && hareketCoz(c, c.film.sahneler[i])) return Y[g];
     return null;
   }
+  /* F11c [D#1] notrGecis(c, b, gk, N) — yaratıcı filmde çapraz geçiş: önceki sahnenin son anı, üstüne gelen sahne p saydamlıkla
+     (katman 2'de çizilip tek drawImage). Katman yoksa (eski ortam) yarıda sert kesme (iki sahne de çizilir, görünen üstte). Paket/hareket geçişi kullanılmaz. */
+  function notrGecis(c, b, gk, N) {
+    const ctx = c.ctx, K = c.K, p = clamp((gk + 1) / (N + 1), 0, 1);
+    const onceki = () => sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false);
+    const simdi = () => sahneCiz(c, b.i, b.yerel, b.sure, false);
+    let x = null;
+    try { x = typeof ctx.drawImage === 'function' ? katman(2, c.w, c.h) : null; } catch (e) { x = null; }
+    if (!x) { for (const f of p < 0.5 ? [simdi, onceki] : [onceki, simdi]) { ctx.save(); f(); ctx.restore(); } return; } // görünen üstte; ikisi de istenir (ozelKareler ile aynı)
+    ctx.save(); onceki(); ctx.restore();
+    x.lineCap = ctx.lineCap; x.lineJoin = ctx.lineJoin; x.textAlign = ctx.textAlign; x.textBaseline = ctx.textBaseline; x.direction = ctx.direction;
+    c.ctx = x;
+    try { simdi(); } finally { c.ctx = ctx; }
+    ctx.save(); ctx.globalAlpha = p; ctx.drawImage(x.canvas, 0, 0, c.w, c.h); ctx.restore();
+  }
   function gecisCiz(c, b, gk, N) {
     const { ctx, P, w, h, u } = c, K = c.K;
     const g = c.film.sahneler[b.i].gecis;
@@ -1319,39 +1351,28 @@
     /* F10 U2: hareket kütüphanesi (yüklenmediyse null: sahne.hareket yok sayılır) */
     const H = typeof hareketKaydi === 'function' ? hareketKaydi() : null;
     c.H = H && typeof H.coz === 'function' ? H : null;
-    /* Paket alanları; paket yoksa eski değerler (GIRIS, 1, expoOut) — eski tarzların çıktısı birebir aynı. */
+    /* Paket alanları; paket yoksa eski değerler (GIRIS, 1, expoOut) — eski tarzların çıktısı birebir aynı.
+       F11c [D#1]: yaratıcı filmde (özel sahnesi olan) film düzeyinde paket yok; tarz paketi yalnız yedeğe düşen sahnede (sahneCiz). */
     const pk = paketBul(c.tarz);
-    c.paket = pk;
-    c.tipo = pk && pk.tipo || null;
-    c.aile = c.tipo && c.tipo.aile || null;
-    c.gs = pk && pk.girisSure > 0 ? pk.girisSure : GIRIS;
-    /* F11b A6: kart varsa giriş süresi kartın hareket karakteriyle ölçeklenir ve doku katmanı açılır; yoksa alanlar eskisi gibi */
+    c.yaratici = film.sahneler.some(s => s && s.tur === 'ozel'); c.yedekPaket = pk; c.kart = D.kart || null;
+    paketKur(c, c.yaratici ? null : pk);
+    /* F11b A6: kart varsa doku katmanı açılır (giriş süresi ölçeği paketKur'da); yoksa alanlar eskisi gibi */
     if (D.kart) {
-      c.gs *= GS_KART[D.kart.hareket] || 1;
       const GD = gorselKaydi();
       const dk = GD && typeof GD.doku === 'function' ? GD.doku(D.kart.kod) : null;
       c.doku = dk && dk !== 'duz' ? dk : null;
     }
-    c.gecikme = pk && pk.gecikme > 0 ? pk.gecikme : 1;
-    c.yumusat = pk && typeof pk.yumusat === 'function' ? x => { try { return pk.yumusat(x); } catch (e) { uyar(c.tarz, 'yumusat', e); return expoOut(x); } } : null;
-    c.kose = pk && typeof pk.kose === 'number' ? pk.kose : 1;
-    c.yer = null; c.d = null;
     const sg = film.sahneler[b.i].grafik, temsili = !!(sg && !sg.kaynakli);
     const isaret = kareBasla(ctx);
     try {
       if (b.kare === 0) sahneCiz(c, 0, b.sure, b.sure, true);
       else {
-        const N = GECIS_KARE[film.sahneler[b.i].gecis] || 0, gk = b.kare - D.K[b.i].bas;
-        if (b.i > 0 && gk < N) gecisCiz(c, b, gk, N);
+        const N = gecisKare(film.sahneler, b.i, c.yaratici), gk = b.kare - D.K[b.i].bas;
+        if (b.i > 0 && gk < N) (c.yaratici ? notrGecis : gecisCiz)(c, b, gk, N);
         else sahneCiz(c, b.i, b.yerel, b.sure, false);
       }
       ctx.globalAlpha = 1;
-      if (c.paket && c.paket.ust && c.d) {
-        ctx.save();
-        kanca(c, 'ust', () => c.paket.ust(ctx, c.d));
-        ctx.restore();
-        ctx.globalAlpha = 1;
-      }
+      if (!c.yaratici) ustCiz(c); // yaratıcıda yedek sahnenin kendi içinde (sahneCiz)
       if (temsili) rozet(c, ROZET[c.dil]);
       if (typeof olcu.kulp === 'string' && olcu.kulp) kulp(c, olcu.kulp);
       if (olcu.onizleme) cerceve(c);
@@ -1359,6 +1380,18 @@
       kareBitir(ctx, isaret);
     }
     return { sahne: b.i, kare: b.kare, toplamKare: b.toplamKare, temsili };
+  }
+  /* paketKur(c, pk) — paket alanları (pk null: GIRIS, 1, expoOut; P = P0, yerleşim/üst katman yok). F11b A6: kart varsa giriş
+     süresi kartın hareket karakteriyle ölçeklenir. Standart filmde ciz başına bir kez; yaratıcıda sahne başına (§3.5). */
+  function paketKur(c, pk) {
+    c.paket = pk;
+    c.tipo = pk && pk.tipo || null;
+    c.aile = c.tipo && c.tipo.aile || null;
+    c.gs = (pk && pk.girisSure > 0 ? pk.girisSure : GIRIS) * (c.kart ? GS_KART[c.kart.hareket] || 1 : 1);
+    c.gecikme = pk && pk.gecikme > 0 ? pk.gecikme : 1;
+    c.yumusat = pk && typeof pk.yumusat === 'function' ? x => { try { return pk.yumusat(x); } catch (e) { uyar(c.tarz, 'yumusat', e); return expoOut(x); } } : null;
+    c.kose = pk && typeof pk.kose === 'number' ? pk.kose : 1;
+    c.P = c.P0; c.yer = null; c.d = null;
   }
   /* F10 U1 — kare yalıtımı. kareBasla: save + kare başı sıfırlama (önceki tarzdan ya da çağırandan sızan filtre/gölge/birleştirme/
      saydamlık/harf aralığı/hiza/dönüşüm bu kareye geçmez; özellik yalnız ctx'te varsa yazılır). Yön (direction) çizimi değiştirmeyen
@@ -1400,7 +1433,7 @@
   const kareSayisi = (film, fps) => { const K = Sema.sahneKareleri(film, fps || FPS), s = K[K.length - 1]; return s.bas + s.kare; };
 
   /* ozelKareler(film, t, fps) → [{ id, i, t }] — ciz'in bu karede isteyeceği özel sahne kareleri (ciz'in dallarıyla aynı:
-     kare 0 kapak, geçişte önceki sahnenin son anı + gelen sahne, yoksa yalnız sahnenin kendisi). Dışa aktarma kareden önce bekler. */
+     kare 0 kapak, geçişte önceki sahnenin son anı + gelen sahne, yoksa yalnız sahnenin kendisi; geçiş uzunluğu GECIS_NOTR). Dışa aktarma kareden önce bekler. */
   function ozelKareler(film, t, fps) {
     fps = fps || FPS;
     const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
@@ -1409,7 +1442,7 @@
     const ekle = (i, yt) => { const s = S[i]; if (s && s.tur === 'ozel') L.push({ id: Sema.ozelId(s, i), i, t: yt }); };
     if (b.kare === 0) ekle(0, b.sure);
     else {
-      const N = GECIS_KARE[S[b.i].gecis] || 0, gk = b.kare - K[b.i].bas;
+      const N = gecisKare(S, b.i, true), gk = b.kare - K[b.i].bas;
       if (b.i > 0 && gk < N) ekle(b.i - 1, K[b.i - 1].kare / fps);
       ekle(b.i, b.yerel);
     }
@@ -1418,7 +1451,7 @@
 
   /* api dondurulmaz: aivideo-sahne-host.js motoraBagla ile ozelKaynak'ı yazar (önizleme kaynağı; null = şablon sahne). */
   const api = {
-    FPS, ORANLAR, GECIS_KARE, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
+    FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
     ROZET_YUK, ustBosluk, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
     ozelKaynak: null, ozelKareler,

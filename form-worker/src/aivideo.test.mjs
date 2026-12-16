@@ -1415,3 +1415,436 @@ test("0040 yokken plan 200 ve kart istemci geçmişiyle seçilir (geçersiz kod 
   const s = one(db, "SELECT atama FROM aivideo_yaratici WHERE user_id = 3");
   assert.equal(JSON.parse(s.atama).gd, r.body.gorsel_dil.kod);
 });
+
+// ---- F11c A0 sözleşmesi (F11c-PLAN §0.3, §1.2, §2.3) ----
+test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HATA_KODU", async () => {
+  const { SURE_SAHNE, yaraticiYapi, YAR_SURUM, AV, ISTEM_SURUM: IS } = { ...AVM, ISTEM_SURUM };
+  assert.deepEqual(JSON.parse(JSON.stringify(SURE_SAHNE)), { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] });
+  assert.ok(Object.isFrozen(SURE_SAHNE) && Object.isFrozen(SURE_SAHNE[60]));
+  assert.equal(YAR_SURUM, "av1.3-y2");
+  assert.equal(IS, "av1.3");
+  for (const [k, v] of Object.entries({ MAX_TOK_PLAN_YAR: 6000, SAHNE_GUN: 120, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1,
+    SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06, OZEL_SAYI: 3, MAX_TOK_PLAN: 4000 })) assert.equal(AV[k], v, k);
+  for (const sure of [15, 30, 45, 60]) {
+    const [alt, ust] = SURE_SAHNE[sure], gorulen = new Set();
+    for (let t = 0; t < 400; t++) {
+      const y = yaraticiYapi(t * 7919, null, sure);
+      assert.equal(y.alt, alt); assert.equal(y.ust, ust);
+      assert.ok(Number.isInteger(y.sahne) && y.sahne >= alt && y.sahne <= ust, `${sure}: ${y.sahne}`);
+      assert.deepEqual(yaraticiYapi(t * 7919, null, sure), y);  // deterministik
+      gorulen.add(y.sahne);
+    }
+    assert.equal(gorulen.size, ust - alt + 1, `${sure}: tüm aralık`);
+    assert.equal(yaraticiYapi(1, { sahne_sayisi: 4 }, sure).sahne, alt);
+    assert.equal(yaraticiYapi(1, { sahne_sayisi: 14 }, sure).sahne, ust);
+  }
+  assert.equal(yaraticiYapi(5, { sahne_sayisi: 8 }, 60).sahne, 8);
+  assert.deepEqual(yaraticiYapi(5, null, 99), yaraticiYapi(5, null, 30));
+  assert.deepEqual(yaraticiYapi(null, null, 30), yaraticiYapi(0, null, 30));
+  const { HATA_KODU, yaraticiAta } = await import("./aivideo-sahne.js");
+  assert.deepEqual([...HATA_KODU], ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
+  assert.ok(Object.isFrozen(HATA_KODU));
+  assert.equal(typeof yaraticiAta, "function");
+});
+
+// ---- F11c A1: yaraticiYapi + kırpma + vektör ----
+const V11C = JSON.parse(read("./aivideo-vektor-f11c.json"));
+test("F11c yaraticiYapi süre aralığı ve tohum determinizmi", () => {
+  const { yaraticiYapi, SURE_SAHNE } = AVM;
+  for (const [s, [alt, ust]] of Object.entries(SURE_SAHNE)) {
+    const gor = new Set();
+    for (let t = 0; t < 400; t++) {
+      const tohum = (t * 2654435761) >>> 0, y = yaraticiYapi(tohum, null, Number(s));
+      assert.deepEqual([y.alt, y.ust], [alt, ust]);
+      assert.ok(Number.isInteger(y.sahne) && y.sahne >= alt && y.sahne <= ust, `${s}: ${y.sahne}`);
+      assert.deepEqual(yaraticiYapi(tohum, null, Number(s)), y, "aynı tohum aynı sonuç");
+      gor.add(y.sahne);
+    }
+    assert.equal(gor.size, ust - alt + 1, `${s} sn: alt..üst her sayı çıkar`);
+  }
+  // bilinmeyen süre → 30; tohumsuz/geçersiz tohum → 0 tohumu (deterministik)
+  const y30 = yaraticiYapi(5, null, 30);
+  assert.deepEqual(yaraticiYapi(5, null, 99), y30);
+  assert.deepEqual(yaraticiYapi(null, null, 30), yaraticiYapi(0, null, 30));
+  assert.deepEqual(yaraticiYapi("x", {}, 30), yaraticiYapi(0, {}, 30));
+  // arketipSec'ten bağımsız: tarz girdisi yok, tarz aralığı uygulanmaz (15 sn'de 4 sahne de çıkabilir)
+  assert.ok([...Array(200).keys()].some(t => yaraticiYapi(t, null, 15).sahne === 4));
+});
+
+test("F11c yaraticiYapi sahne_sayisi clamp", () => {
+  const { yaraticiYapi, SURE_SAHNE } = AVM;
+  for (const [s, [alt, ust]] of Object.entries(SURE_SAHNE)) for (let ss = 1; ss <= 20; ss++) {
+    const y = yaraticiYapi(123, { sahne_sayisi: ss }, Number(s));
+    assert.equal(y.sahne, Math.min(ust, Math.max(alt, ss)), `${s} sn, ${ss}`);
+    assert.deepEqual(yaraticiYapi(999, { sahne_sayisi: ss }, Number(s)), y, "sayı verildiyse tohum etkisiz");
+  }
+  // tamsayı olmayan sahne_sayisi yok sayılır (tohumlu yol)
+  assert.deepEqual(yaraticiYapi(7, { sahne_sayisi: 6.5 }, 45), yaraticiYapi(7, null, 45));
+  assert.deepEqual(yaraticiYapi(7, { sahne_sayisi: "8" }, 45), yaraticiYapi(7, null, 45));
+  // metinden gelen sayı (yonetimMetinden) planGirdi'de yonetim'e düşer; uç değerler kıstırılır
+  assert.equal(yaraticiYapi(1, { sahne_sayisi: 14 }, 15).sahne, 6);
+  assert.equal(yaraticiYapi(1, { sahne_sayisi: 4 }, 60).sahne, 7);
+});
+
+test("F11c vektör: 4 süre × alt..üst sayı ±%10", () => {
+  const { SURE_SAHNE } = AVM;
+  const bek = Object.entries(SURE_SAHNE).reduce((n, [, [a, u]]) => n + u - a + 1, 0);
+  assert.equal(V11C.length, bek, "her süre × her sayı bir vektör");
+  assert.equal(new Set(V11C.map(v => v.ad)).size, V11C.length);
+  for (const v of V11C) {
+    const [alt, ust] = SURE_SAHNE[v.sure];
+    assert.ok(v.sahne >= alt && v.sahne <= ust && v.raw.sahneler.length === v.sahne, v.ad);
+    assert.equal(v.raw.tohum, undefined, `${v.ad}: yaratıcı ham film tohumsuz (sınır 88–140)`);
+    const uy = [], kirp = AVM.yaraticiKirp(v.raw.sahneler, ust, uy);
+    assert.equal(uy.length, 0, v.ad);
+    const r = aivideoTemizle({ ...v.raw, sahneler: kirp }, { sure: v.sure });
+    assert.equal(r.ok, v.beklenen.ok, v.ad);
+    assert.equal(r.film.sahneler.length, v.beklenen.sahne, v.ad);
+    const t = r.film.sahneler.reduce((a, s) => a + s.vurus, 0) * 60 / r.film.bpm;
+    assert.ok(Math.abs(t - v.sure) <= 0.1 * v.sure + 1e-9, `${v.ad}: ${t.toFixed(2)} sn`);
+    assert.ok(r.film.bpm >= 88 && r.film.bpm <= 140, `${v.ad}: bpm ${r.film.bpm}`);
+    assert.equal(r.uyarilar.some(u => u.kod === "sure_hedef_disi"), v.beklenen.sure_hedef_disi, v.ad);
+    assert.equal(r.film.sahneler.at(-1).tur, "kapanis", v.ad);
+  }
+});
+
+test("F11c sahne_sayisi_kirpildi kapanışı korur", () => {
+  const { yaraticiKirp, SURE_SAHNE } = AVM;
+  const sahne = i => ({ tur: "kinetic", bolum: "build", vurus: 4, gecis: "push", kamera: "sabit", efekt: "yok", satirlar: [`Satır ${i}`], mod: "slam" });
+  for (const [s, [, ust]] of Object.entries(SURE_SAHNE)) for (const n of [ust + 1, ust + 3, 20]) {
+    const ham = [...Array(n - 1).keys()].map(sahne).concat({ ...sahne(n - 1), tur: "kapanis", satirlar: ["Son çağrı"] });
+    const kopya = JSON.stringify(ham), uy = [];
+    const k = yaraticiKirp(ham, ust, uy);
+    assert.equal(JSON.stringify(ham), kopya, "girdi değişmez");
+    assert.equal(k.length, ust);
+    assert.equal(k[0], ham[0], "ilk sahne korunur");
+    assert.equal(k.at(-1), ham.at(-1), "kapanış korunur");
+    assert.deepEqual(k.slice(1, -1).map(x => x.satirlar[0]), [...Array(ust - 2).keys()].map(i => `Satır ${i + 1}`), "fazlalık sondan ikinciden geriye atılır");
+    assert.deepEqual(uy, [{ kod: "sahne_sayisi_kirpildi", gelen: n, ust }]);
+    // kırpılmış liste aivideoTemizle'de süreyi tutturur, kapanış sonda
+    const r = aivideoTemizle({ baslik: "K", bpm: 120, sahneler: k }, { sure: Number(s) });
+    assert.ok(r.ok && r.film.sahneler.length === ust && r.film.sahneler.at(-1).satirlar[0] === "Son çağrı");
+    assert.ok(!r.uyarilar.some(u => u.kod === "sure_hedef_disi"), `${s}/${n}`);
+  }
+  // sınır içi ya da eşit: kırpma yok, uyarı yok, yeni dizi
+  const uy = [], ham = [1, 2, 3, 4, 5].map(sahne), k = yaraticiKirp(ham, 5, uy);
+  assert.ok(k !== ham && k.length === 5 && uy.length === 0);
+  assert.equal(yaraticiKirp([sahne(0), sahne(1), sahne(2)], 9, uy).length, 3);
+  assert.equal(uy.length, 0);
+});
+
+// ---- F11c A2: planGirdi ozel_sayi isteğe bağlı (eski istemci [D#16]) + FILM_SEMA_YAR + kanon y2 ----
+const LLM_YAR2 = () => llmOk({ ...ORNEK_FILM_1, sahneler: ORNEK_FILM_1.sahneler.map((s, i) => ({ ...s, gorsel: `Sahne ${i + 1} kullanıcının yazdığını gösterir` })) });
+const stdKanon = (o = {}) => {
+  const v = { konu: "Haftalık raporlama özelliği tek ekranda", kitle: "", amac: "tanitim", ton: "samimi", kaynakli_rakam: "", sablon: "", sure: 30, oran: "9:16", dil: "tr",
+    tarz: "oto", kacin: [], palet: "smc-amber", renkler: [], tohum: null, yonetim: null, ...o };
+  return [v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.kacin, v.palet, v.renkler, v.tohum, v.yonetim];
+};
+const planHash = kanon => sha(`${ISTEM_SURUM}|plan|claude-sonnet-5-5|${JSON.stringify(kanon)}`);
+async function logYakala(fn) {
+  const eski = console.log, satir = [];
+  console.log = (...a) => satir.push(a.join(" "));
+  try { return { sonuc: await fn(), satir }; } finally { console.log = eski; }
+}
+
+test("F11c ozel_sayi eski istemci uyumluluk yolu", async () => {
+  for (const oz of [0, 4, 1.5, "2", 2, -3, "çöp"]) {
+    const db = freshDb();
+    const { sonuc: r, satir } = await logYakala(() => call(db, "/gen/aivideo", planBody({ kip: "yaratici", ozel_sayi: oz }), { who: "E", env: YAR1, q: [LLM_YAR2()] }));
+    assert.equal(r.status, 200, `${JSON.stringify(oz)}: ${JSON.stringify(r.body)}`);
+    assert.ok(satir.includes("aivideo eski_istemci"), `${JSON.stringify(oz)}: log`);
+    const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE user_id = 3").atama);
+    const ozelN = r.body.film.sahneler.filter(s => s.tur === "ozel").length;
+    assert.ok(ozelN <= AV.OZEL_SAYI, `${JSON.stringify(oz)}: ${ozelN} özel sahne`);
+    const bek = Number.isInteger(oz) ? Math.min(AV.OZEL_SAYI, Math.max(1, oz)) : AV.OZEL_SAYI;
+    assert.equal(at.s.length, bek, `${JSON.stringify(oz)}: kıstırılmış ozel_sayi (1..3, çöp → 3)`);
+    assert.equal(ozelN, bek);
+  }
+  // kanon ayrımı: aynı gövdenin yeni istemci planı eski istemciye önbellekten verilmez (ve tersi)
+  const db = freshDb(), b = planBody({ kip: "yaratici" });
+  const yeni = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(yeni.f.llm, 1);
+  const eski = await logYakala(() => call(db, "/gen/aivideo", { ...b, ozel_sayi: 3 }, { who: "E", env: YAR1, q: [LLM_YAR2()] }));
+  assert.equal(eski.sonuc.status, 200);
+  assert.equal(eski.sonuc.f.llm, 1, "eski istemci yeni istemcinin önbelleğini almaz");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sonuc WHERE user_id = 3"), 2);
+  // her biri kendi önbelleğinden döner (ücretsiz yeniden plan sınırı [D#9] ayrı testte; burada her isabet öncesi avyt sıfırlanır)
+  const avytSifir = () => db.prepare("DELETE FROM gen_usage WHERE kind = 'avyt'").run();
+  avytSifir();
+  const y2 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1 });
+  avytSifir();
+  const e2 = await logYakala(() => call(db, "/gen/aivideo", { ...b, ozel_sayi: 2 }, { who: "E", env: YAR1 }));
+  assert.deepEqual([y2.status, y2.f.llm, y2.body.onbellek], [200, 0, true]);
+  assert.deepEqual([e2.sonuc.status, e2.sonuc.f.llm, e2.sonuc.body.onbellek], [200, 0, true]);
+  assert.ok(e2.satir.includes("aivideo eski_istemci"));
+  // standart kipte ozel_sayi gelse de log yok, anahtar değişmez
+  const s = await logYakala(() => plan(db, { ozel_sayi: 2 }, { who: "E", env: YAR1 }));
+  assert.equal(s.sonuc.status, 200);
+  assert.ok(!s.satir.includes("aivideo eski_istemci"));
+});
+
+test("F11c ozel_sayi gerekmez", async () => {
+  const db = freshDb();
+  const { sonuc: r, satir } = await logYakala(() => call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.kip, "yaratici");
+  assert.ok(!satir.includes("aivideo eski_istemci"));
+  for (const oz of [null, undefined]) {
+    const x = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", ozel_sayi: oz }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+    assert.equal(x.status, 200, JSON.stringify(x.body));
+  }
+  // kip geçersizse hâlâ 400
+  const k = await call(db, "/gen/aivideo", planBody({ kip: "lazer" }), { who: "E", env: YAR1 });
+  assert.deepEqual([k.status, k.body.field], [400, "kip"]);
+});
+
+test("F11c yaratıcı şema ozel_aday yok gorsel zorunlu", async () => {
+  const { FILM_SEMA_YAR, SAHNE_SEMA_YAR } = AVM;
+  assert.ok(!("ozel_aday" in FILM_SEMA_YAR.properties));
+  assert.equal(FILM_SEMA_YAR.additionalProperties, false);
+  assert.deepEqual(FILM_SEMA_YAR.required, FILM_SEMA.required);
+  const ss = FILM_SEMA_YAR.properties.sahneler.items;
+  assert.equal(ss, SAHNE_SEMA_YAR);
+  assert.ok(ss.required.includes("gorsel") && ss.properties.gorsel.type === "string");
+  assert.equal(ss.additionalProperties, false);
+  assert.deepEqual(Object.keys(ss.properties).filter(k => k !== "gorsel"), Object.keys(FILM_SEMA.properties.sahneler.items.properties));
+  const h = []; semaGez(FILM_SEMA_YAR, "$", h); assert.deepEqual(h, []);
+  // standart şema değişmez: gorsel yok
+  assert.ok(!("gorsel" in FILM_SEMA.properties.sahneler.items.properties));
+  // giden istek: yaratıcıda FILM_SEMA_YAR, standartta FILM_SEMA
+  const db = freshDb();
+  const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.f.bodies[0].output_config.format.schema, FILM_SEMA_YAR);
+  const s = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.deepEqual(s.f.bodies[0].output_config.format.schema, FILM_SEMA);
+  // sahneTemizle gorsel'i korur ve 200'e kırpar; boş/eksik gorsel alan yaratmaz
+  const t = sahneTemizle({ ...ORNEK_FILM_1.sahneler[1], gorsel: "  " + "g".repeat(260) + "  " });
+  assert.equal(t.gorsel.length, 200);
+  assert.ok(!("gorsel" in sahneTemizle({ ...ORNEK_FILM_1.sahneler[1], gorsel: "  " })));
+  assert.ok(!("gorsel" in sahneTemizle(ORNEK_FILM_1.sahneler[1])));
+  assert.ok(r.body.film.sahneler.some(x => typeof x.gorsel === "string" && x.gorsel.startsWith("Sahne")), "yaratıcı yanıtında gorsel taşınır");
+});
+
+test("F11c standart önbellek anahtarı değişmez", async () => {
+  const db = freshDb();
+  const p = proje();
+  const r = await call(db, "/gen/aivideo", planBody({ proje_id: p }), { who: "E", env: YAR1, q: [llmOk(ORNEK_FILM_1)] });
+  assert.equal(r.status, 200);
+  assert.equal(one(db, "SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?", p).istem_hash, planHash(stdKanon()), "F10/F11b standart kanonu");
+  // ozel_sayi standartta anahtara girmez
+  const p2 = proje();
+  await call(db, "/gen/aivideo", planBody({ proje_id: p2, ozel_sayi: 2, tarz: "veri", tohum: 7 }), { who: "E", env: YAR1, q: [llmOk(ORNEK_FILM_1)] });
+  assert.equal(one(db, "SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?", p2).istem_hash, planHash(stdKanon({ tarz: "veri", tohum: 7 })));
+  // SISTEM_BLOK baytları F11b ile aynı
+  const { execFileSync } = await import("node:child_process");
+  const eski = execFileSync("git", ["show", "22311b81:form-worker/src/aivideo-istem.js"], { cwd: new URL(".", import.meta.url).pathname, encoding: "utf8" });
+  assert.equal(read("./aivideo-istem.js").includes(eski.slice(eski.indexOf("export const SISTEM ="), eski.indexOf("export const SISTEM_BLOK"))), true, "SISTEM şablonu değişmedi");
+  assert.equal(ISTEM_SURUM, "av1.3");
+  assert.equal(JSON.stringify(r.f.bodies[0].system), JSON.stringify(SISTEM_BLOK));
+});
+
+test("F11c yaratıcı kanon y2", async () => {
+  const db = freshDb(), p = proje();
+  const eskiKanon = [...stdKanon(), "yaratici", 3];  // F11b anahtarı: [kip, ozel_sayi]
+  db.prepare("INSERT INTO aivideo_sonuc (user_id, proje_id, istem_hash, mod, sonuc, created_at) VALUES (3, ?, ?, 'plan', ?, ?)")
+    .run(p, planHash(eskiKanon), JSON.stringify({ film: { eski: true }, ozel_aday: [2, 4] }), Date.now());
+  const r = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(r.status, 200);
+  assert.equal(r.f.llm, 1, "F11b önbelleği F11c yaratıcıya verilmez");
+  assert.ok(!r.body.film.eski);
+  const hashler = db.prepare("SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?").all(p).map(x => x.istem_hash);
+  assert.ok(hashler.includes(planHash([...stdKanon(), "yaratici", AVM.YAR_SURUM])), "yeni anahtar [kip, YAR_SURUM]");
+  // eski istemci de F11b satırını almaz: anahtarı [kip, YAR_SURUM, "e"]
+  const e = await logYakala(() => call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici", ozel_sayi: 3 }), { who: "E", env: YAR1, q: [LLM_YAR2()] }));
+  assert.equal(e.sonuc.f.llm, 1);
+  assert.ok(db.prepare("SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?").all(p).some(x => x.istem_hash === planHash([...stdKanon(), "yaratici", AVM.YAR_SURUM, "e"])));
+});
+
+// ---- F11c A3: yaratıcı istem + revize kip (F11c-PLAN §1.4, P12) ----
+test("F11c revize kip yaratici", async () => {
+  const { SISTEM_YAR, SISTEM_YAR_BLOK } = await import("./aivideo-istem.js");
+  const db = freshDb();
+  const g = (o = {}) => revizeBody({ proje_id: "proje-revize-kip", ...o });
+  // standart revize: gövde F11b ile aynı (kip anahtarı yok)
+  const s = await call(db, "/gen/aivideo", g(), { who: "E", env: YAR1, q: [revizeLlm()] });
+  assert.equal(s.status, 200, JSON.stringify(s.body));
+  assert.equal(s.f.llm, 1);
+  assert.deepEqual(s.f.bodies[0].system, [{ type: "text", text: SISTEM, cache_control: { type: "ephemeral" } }]);
+  assert.equal(s.f.bodies[0].max_tokens, 1200);
+  assert.deepEqual(s.f.bodies[0].output_config.format.schema, REVIZE_SEMA);
+  // kip: "standart" açıkça verilse de aynı anahtar → önbellek isabeti
+  const s2 = await call(db, "/gen/aivideo", g({ kip: "standart" }), { who: "E", env: YAR1 });
+  assert.equal(s2.status, 200, JSON.stringify(s2.body));
+  assert.equal(s2.f.llm, 0);
+  // yaratıcı revize: SISTEM_YAR bloğu, aynı mesaj biçimi, aynı şema/token; önbellek standarttan geçmez
+  const y = await call(db, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", env: YAR1, q: [revizeLlm("Yaratıcı kısa")] });
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  assert.equal(y.f.llm, 1, "standart revize önbelleği yaratıcıya verilmez");
+  assert.equal(JSON.stringify(y.f.bodies[0].system), JSON.stringify(SISTEM_YAR_BLOK));
+  assert.equal(y.f.bodies[0].system[0].text, SISTEM_YAR);
+  assert.match(y.f.bodies[0].messages[0].content, /^REVIZE\n/);
+  assert.equal(y.f.bodies[0].messages[0].content, s.f.bodies[0].messages[0].content);
+  assert.equal(y.f.bodies[0].max_tokens, 1200);
+  assert.deepEqual(y.f.bodies[0].output_config.format.schema, REVIZE_SEMA);
+  const y2 = await call(db, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", env: YAR1 });
+  assert.equal(y2.f.llm, 0, "yaratıcı revize kendi anahtarında isabet eder");
+  const s3 = await call(db, "/gen/aivideo", g(), { who: "E", env: YAR1 });
+  assert.equal(s3.f.llm, 0);
+  assert.deepEqual(s3.body.sahneler, s.body.sahneler, "yaratıcı satırı standart isabeti bozmaz");
+  // bilinmeyen kip → 400
+  const k = await call(db, "/gen/aivideo", g({ kip: "lazer" }), { who: "E", env: YAR1 });
+  assert.deepEqual([k.status, k.body.field], [400, "kip"]);
+  // bayrak kapalı: kip yok sayılır, standart revize (standart isabet)
+  const kapali = freshDb();
+  const b = await call(kapali, "/gen/aivideo", g({ kip: "yaratici" }), { who: "E", q: [revizeLlm()] });
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.deepEqual(b.f.bodies[0].system, [{ type: "text", text: SISTEM, cache_control: { type: "ephemeral" } }]);
+  assert.equal(b.f.bodies[0].messages[0].content, s.f.bodies[0].messages[0].content);
+  const b2 = await call(kapali, "/gen/aivideo", g(), { who: "E" });
+  assert.equal(b2.f.llm, 0, "bayrak kapalıyken yaratıcı revize standart anahtarına yazılır");
+  // yaratıcı plan: SISTEM_YAR + MAX_TOK_PLAN_YAR, mesaj "PLAN YARATICI" ile başlar
+  const p = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  assert.equal(p.f.bodies[0].system[0].text, SISTEM_YAR);
+  assert.equal(p.f.bodies[0].max_tokens, AVM.AV.MAX_TOK_PLAN_YAR);
+  assert.match(p.f.bodies[0].messages[0].content, /^PLAN YARATICI\n/);
+  const st = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(JSON.stringify(st.f.bodies[0].system), JSON.stringify(SISTEM_BLOK));
+  assert.equal(st.f.bodies[0].max_tokens, AVM.AV.MAX_TOK_PLAN);
+  assert.match(st.f.bodies[0].messages[0].content, /^PLAN\n/);
+});
+
+// ---- F11c A4: plan() yaratıcı yolu (F11c-PLAN §1.1–§1.3) ----
+test("F11c A4 plan yaratıcı yolu: kırpma, sahne_sayisi, tarz, yapi, aivideo_plan_yar, önbellekte ozel_aday yok", async () => {
+  const { SURE_SAHNE } = AVM;
+  const S = ORNEK_FILM_1.sahneler;
+  const fazla = [...S.slice(0, -1), ...S.slice(1, -1), ...S.slice(1, -1), S.at(-1)].map((s, i) => ({ ...s, vurus: 4, gorsel: `G${i}` }));
+  assert.ok(fazla.length > SURE_SAHNE[30][1]);
+  const db = freshDb(), p = proje();
+  const r = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: "veri", sahneler: fazla })] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [alt, ust] = SURE_SAHNE[30];
+  assert.equal(r.body.film.sahneler.length, ust, "üst sınıra kırpıldı");
+  assert.equal(r.body.film.sahneler[0].gorsel, "G0", "ilk sahne korunur");
+  assert.deepEqual([r.body.film.sahneler.at(-1).tur, r.body.film.sahneler.at(-1).ozel?.yedek_tur], ["ozel", "kapanis"], "kapanış korunur (F11c: özel, yedeği kapanış)");
+  assert.equal(r.body.film.sahneler.at(-1).gorsel, `G${fazla.length - 1}`);
+  assert.deepEqual(r.body.uyarilar.find(u => u.kod === "sahne_sayisi_kirpildi"), { kod: "sahne_sayisi_kirpildi", gelen: fazla.length, ust });
+  // modelin tarzı yok sayılır: aynı içerik, farklı model tarzı → aynı film.tarz (oto → otoTarz)
+  for (const mt of ["kinetik", "minimal", undefined]) {
+    const d2 = freshDb();
+    const r2 = await call(d2, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: mt, sahneler: fazla })] });
+    assert.equal(r2.body.film.tarz, r.body.film.tarz, `model tarzı ${mt}`);
+  }
+  assert.ok(!("tohum" in r.body.film) || r.body.film.tohum == null, "yaratıcı filmde tohum yok");
+  assert.deepEqual(Object.keys(r.body.yapi).sort(), ["alt", "sahne", "ust"]);
+  assert.deepEqual([r.body.yapi.alt, r.body.yapi.ust], [alt, ust]);
+  assert.ok(r.body.yapi.sahne >= alt && r.body.yapi.sahne <= ust);
+  assert.deepEqual(db.prepare("SELECT feature FROM llm_usage").all().map(x => x.feature), ["aivideo_plan_yar"]);
+  const satir = one(db, "SELECT sonuc FROM aivideo_sonuc WHERE proje_id = ?", p);
+  const kayit = JSON.parse(satir.sonuc);
+  assert.ok(!("ozel_aday" in kayit), "önbellek satırında ozel_aday yok");
+  assert.deepEqual(kayit.yapi, r.body.yapi);
+  // kullanıcının tarzı açıkça verilirse o kalır
+  const t = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", tarz: "kinetik" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: "veri", sahneler: S.map(s => ({ ...s, gorsel: "g" })) })] });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  assert.equal(t.body.film.tarz, "kinetik");
+  assert.ok(!t.body.uyarilar.some(u => u.kod === "sahne_sayisi_kirpildi" || u.kod === "sahne_sayisi"), "aralık içi: uyarı yok");
+  // alt sınırın altında: kabul + sahne_sayisi uyarısı
+  const az = [S[0], S[1], S.at(-1)].map(s => ({ ...s, vurus: 12, gorsel: "g" }));
+  const a = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, sahneler: az })] });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  const ss = a.body.uyarilar.find(u => u.kod === "sahne_sayisi");
+  assert.ok(ss && ss.gelen === a.body.film.sahneler.length && ss.gelen < alt && ss.istenen === a.body.yapi.sahne, JSON.stringify(a.body.uyarilar));
+  // yonetim.sahne_sayisi yapi.sahne'yi sabitler (aralığa kıstırılır)
+  const y = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", yonetim: { sahne_sayisi: 14 } }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  assert.equal(y.body.yapi.sahne, ust);
+  assert.deepEqual(y.body.uyarilar.find(u => u.kod === "sahne_sayisi"), { kod: "sahne_sayisi", istenen: ust, gelen: S.length }, "istenen sayıya uyulmadı: yalnız uyarı");
+  // standart plan: aivideo_plan + yapi {acilis, kapanis}, sahne_sayisi_kirpildi yok
+  const s = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(s.status, 200);
+  assert.deepEqual(Object.keys(s.body.yapi).sort(), ["acilis", "kapanis"]);
+  assert.ok(n(db, "SELECT COUNT(*) AS n FROM llm_usage WHERE feature = 'aivideo_plan'") >= 1);
+  // önbellek isabeti: yaratıcı yapi döner, LLM çağrılmaz
+  const h = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1 });
+  assert.deepEqual([h.status, h.f.llm, h.body.onbellek], [200, 0, true]);
+  assert.deepEqual(h.body.yapi, r.body.yapi);
+});
+
+test("F11c kapasite rezervasyonu ödemeden önce", async () => {
+  const db = freshDb();
+  // sahne alt tavanı: varsayılan 10 USD × SAHNE_TAVAN_ORAN 0,5 = 5 USD; 4,8 USD harcanmış → kalan 0,2 < N × SAHNE_USD_TAHMIN (N ≥ 4)
+  fiyat(db, "m-sahne");
+  kullanim(db, "aivideo_sahne", "m-sahne", 320_000);
+  const t = await AVM.tavanDurum({ db: d1(db), env: { GEN_MODEL: "m" } }, day());
+  assert.ok(Math.abs(t.sahneKalanUsd - 0.2) < 1e-9 && !t.dolu && !t.sahneDolu, JSON.stringify(t));
+  const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r.status, r.body.error, r.body.oneri, r.f.llm], [503, "yaratici_kapasite", "standart", 0]);
+  assert.equal(vg(db, 3), 0, "kredi kesilmez");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM gen_usage WHERE kind IN ('avy', 'avyu', 'avyt', 'avi', 'avp', 'u', 'avip') AND n > 0"), 0, "avy/avyu ve günlük sayaçlar yazılmaz");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_yaratici WHERE user_id = 3"), 0);
+  // standart kip aynı anda çalışır (öneri: standart)
+  const s = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(s.status, 200, JSON.stringify(s.body));
+  // eski istemci (ozel_sayi 3): N = 3 → 0,18 ≤ 0,2 yer var, plan geçer
+  const e = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", ozel_sayi: 3 }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(e.status, 200, JSON.stringify(e.body));
+  // yer açılınca (kalan 0,55 ≥ 9 × 0,06) yaratıcı plan geçer ve ilk ödemede avyu +1
+  db.prepare("UPDATE llm_usage SET tok_out = 30000 WHERE feature = 'aivideo_sahne'").run();
+  const vg0 = vg(db, 3);
+  const y = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([y.status, y.body.charged], [200, true], JSON.stringify(y.body));
+  assert.ok(vg(db, 3) > vg0);
+  assert.equal(await getUsage(db, "avyu", "3"), 2, "eski istemci + yeni istemci: iki ödenen yaratıcı video");
+  // tavan tamamen doluysa (sahneDolu) de 503
+  db.prepare("UPDATE llm_usage SET tok_out = 340000 WHERE feature = 'aivideo_sahne'").run();
+  const d = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([d.status, d.body.error, d.f.llm], [503, "yaratici_kapasite", 0]);
+});
+
+test("F11c ücretsiz yeniden plan sınırı", async () => {
+  const db = freshDb(), p = proje(), b = planBody({ kip: "yaratici", proje_id: p });
+  const avyt = () => getUsage(db, "avyt", `3|${p}`);
+  // ilk plan: vg_yar kesilir, avy 1, avyu 1, avyt 0
+  const r1 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r1.status, r1.body.charged], [200, true], JSON.stringify(r1.body));
+  const v1 = vg(db, 3), h1 = r1.body.kredi.harcanan;
+  assert.ok(v1 > 0 && h1 > 0);
+  assert.deepEqual([await getUsage(db, "avy", `u:3:${p}`), await getUsage(db, "avyu", "3"), await avyt()], [1, 1, 0]);
+  // 1. yeniden plan (önbellek isabeti): ücretsiz, avyt 1
+  const r2 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1 });
+  assert.deepEqual([r2.status, r2.f.llm, r2.body.onbellek, r2.body.charged, r2.body.kredi.harcanan], [200, 0, true, false, 0]);
+  assert.equal(vg(db, 3), v1);
+  assert.equal(await avyt(), 1);
+  // 2. yeniden plan (isabet olsa da): vg_yar yeniden kesilir, LLM çağrılır; avyt ve avy değişmez, avyu +1 (ödenen video)
+  const r3 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r3.status, r3.f.llm, r3.body.charged, r3.body.kredi.harcanan], [200, 1, true, h1], JSON.stringify(r3.body));
+  assert.equal(vg(db, 3), 2 * v1);
+  assert.deepEqual([await getUsage(db, "avy", `u:3:${p}`), await avyt(), await getUsage(db, "avyu", "3")], [1, 1, 2]);
+  // ücretli yeniden plan yeni ücretsiz hak açmaz: 3. yeniden plan yine ücretli
+  const r4 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r4.status, r4.body.charged], [200, true]);
+  assert.equal(vg(db, 3), 3 * v1);
+  // ödenmiş projede isabetsiz (gövde değişti) 1. yeniden plan ücretsiz; LLM hatasında avyt iade edilir
+  const p2 = proje(), b2 = planBody({ kip: "yaratici", proje_id: p2 });
+  await call(db, "/gen/aivideo", b2, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  const v2 = vg(db, 3);
+  const bozuk = await call(db, "/gen/aivideo", { ...b2, konu: "Bozuk yanıt veren yeniden plan" }, { who: "E", env: YAR1, q: [llmOk({ bozuk: 1 })] });
+  assert.notEqual(bozuk.status, 200);
+  assert.equal(await getUsage(db, "avyt", `3|${p2}`), 0, "hata: ücretsiz yeniden plan hakkı iade");
+  const yen = await call(db, "/gen/aivideo", { ...b2, konu: "Değişen konu ile yeniden plan" }, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([yen.status, yen.f.llm, yen.body.charged], [200, 1, false], JSON.stringify(yen.body));
+  assert.equal(vg(db, 3), v2);
+  assert.equal(await getUsage(db, "avyt", `3|${p2}`), 1);
+  assert.equal(await getUsage(db, "avyu", "3"), 4);
+  // standart kipte yeniden plan bedava kalır, avyt yazılmaz
+  const ps = proje();
+  const s1 = await plan(db, { proje_id: ps }, { who: "E", env: YAR1 });
+  const vs = vg(db, 3);
+  const s2 = await plan(db, { proje_id: ps, konu: "Standart yeniden plan bir" }, { who: "E", env: YAR1 });
+  const s3 = await plan(db, { proje_id: ps, konu: "Standart yeniden plan iki" }, { who: "E", env: YAR1 });
+  assert.deepEqual([s1.status, s1.body.charged, s2.body.charged, s3.body.charged], [200, true, false, false]);
+  assert.equal(vg(db, 3), vs);
+  assert.equal(await getUsage(db, "avyt", `3|${ps}`), 0);
+});

@@ -175,6 +175,8 @@
 .ad-m-filtre input[type="date"]{min-height:var(--dokunma)}
 .ad-m-satir{margin:0 0 var(--s2);color:var(--ink3);font:var(--t-12)}
 .ad-m-tavan>.ad-m-satir{margin:var(--s2) 0 0;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ad-m-dipnot{margin:0;padding:var(--s3) var(--s4) 0;color:var(--ink3);font:var(--t-12)}
+.ad-m-dipnot li+li{margin-top:var(--s1)}
 .ad-ozet .ad-kutu>.ad-m-alt{order:-1;color:var(--ink3);font:var(--t-12);letter-spacing:normal;overflow-wrap:anywhere}
 .ad-m-tavan,.ad-m-arac,#ad-m-grafik>.ad-m-grafik-cerceve,.ad-m-form{padding:var(--s3) var(--s4)}
 .ad-m-cubuk{position:relative;block-size:var(--s2);border-radius:var(--ck-r-full);background:var(--sunken);overflow:hidden}

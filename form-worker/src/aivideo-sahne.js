@@ -10,10 +10,15 @@
 
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahteKod } from "./aivideo-sahne-istem.js";
+import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE } from "./aivideo.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
+
+// F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
+// çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
+const MESGUL_BEKLE_MS = 2000;  // §2.5 ilk meşgulde istemciye önerilen bekleme (istemci üstel artırır, en çok 5 sn)
+export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -127,21 +132,26 @@ function tercihAl(tercih, k, tur, kullanilan) {
   return teknikBul(kod).uygun.includes(tur) ? kod : null;
 }
 const HASH_RE = /^[0-9a-f]{64}$/;
+// F11c: planın sahne başı görsel tarifi (A §1.2 `gorsel`); kontrol karakterleri boşluğa, ≤200 karakter
+export const gorselTarif = sh => String(sh?.gorsel ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200);
 
 // film yerinde değişir (seçilen sahneler tur "ozel" olur). → { atama, ozel } ; atama aivideo_yaratici.atama'ya JSON yazılır.
 // F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
 // F11b benzer: tercihTeknik (ebeveyn teknikleri), kutuphane:false (bu videoda kütüphane kapalı), ebeveynHashler (her llm öğesine; kopya
 // denetimi), eb (ebeveyn proje; sahne() ebeveyn kodlarını Jaccard için okur). Seçenekler yokken çıktı F11b A3 ile aynı.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb }) {
+// F11c (§1.1 [D#16]): hepsi:true → her indeks (0..n-1, kapanış dahil) sırayla özel; ozelAday/ozelSayi yok sayılır, kütüphane kodu
+// enjekte edilmez (§2.2), teknikSec yalnız iç etikettir. Her öğe sahnenin `gorsel` tarifini (≤200) taşır. hepsi yokken (Geliştir,
+// eski istemci ozel_sayi) eski seçim yolu birebir kalır: ≤ozelSayi sahne, 0 ve kapanış hariç, %50 tohumla bir kütüphane kodu.
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
-  const secilen = [];
-  for (const i of Array.isArray(ozelAday) ? ozelAday : []) {
+  const secilen = hepsi ? [...Array(n).keys()] : [];
+  for (const i of !hepsi && Array.isArray(ozelAday) ? ozelAday : []) {
     if (secilen.length >= ozelSayi) break;
     if (uygunMu(i) && !secilen.includes(i)) secilen.push(i);
   }
-  if (secilen.length < ozelSayi) {  // tohumlu doldurma: önce rakam/diyagram sahneleri
+  if (!hepsi && secilen.length < ozelSayi) {  // tohumlu doldurma: önce rakam/diyagram sahneleri
     const kalan = [];
     for (let i = 1; i < n - 1; i++) if (uygunMu(i) && !secilen.includes(i)) kalan.push(i);
     for (let i = kalan.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kalan[i], kalan[j]] = [kalan[j], kalan[i]]; }
@@ -151,8 +161,8 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   secilen.sort((a, b) => a - b);
   const son = secilen.length ? await sonTeknikler(c.db, uid, 8) : [];
   const kullanilan = new Set(), s = [];
-  const kutuphaneSira = rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
-  const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, 12) : null;
+  const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
+  const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, SURE_SAHNE[60][1]) : null;
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
@@ -162,13 +172,18 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     if (kay && kay.teknik !== teknik) kay = null;
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: kay ? "kutuphane" : "llm", ...(kay ? { kutuphane_id: kay.id } : {}), yedek_tur: tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
+      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh) } : {}),
+      ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
     sh.tur = "ozel";
     sh.ozel = { teknik, yedek_tur: tur };
     delete sh.hareket;
   }
-  const iz = [...izCikar(...brif, ...metinTopla(film, [], ""))];
-  return { atama: { v: 1, oran, dil, iz, s, ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  const brifler = (Array.isArray(brif) ? brif : [brif]).filter(x => typeof x === "string" && x);
+  // F11c (§2.2): hepsi'de sahne görsel tarifleri (kullanıcı metni) izin başına girer → 400 kelime sınırında kesilmez; kodda geçerse aday olmaz.
+  const iz = [...izCikar(...brifler, ...(hepsi ? s.map(x => x.gorsel) : []), ...metinTopla(film, [], ""))];
+  // F11c (§2.1): yaratıcı sahne istemine giden brif (≤400, VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
+  const brifMetin = hepsi ? brifler.join(" · ").slice(0, 400) : "";
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
 // Yaratıcı plan satırı. Aynı gün aynı projeye yeni (bedava) plan: atama ve sayaçlar yenilenir, vg birikir, iade bayrağı sıfırlanır
@@ -196,7 +211,7 @@ export function atamaUygula(film, r) {
   if (!at || !Array.isArray(sahneler)) return null;
   for (const x of at.s) {
     const sh = sahneler[x.sahne_i];
-    if (!sh || sh.tur !== x.yedek_tur || sh.tur === "kapanis" || !TEKNIK_KOD.has(x.teknik)) return null;
+    if (!sh || sh.tur !== x.yedek_tur || !TEKNIK_KOD.has(x.teknik)) return null;  // F11c: kapanış da özel olabilir (§1.1)
   }
   for (const x of at.s) {
     const sh = sahneler[x.sahne_i];
@@ -258,8 +273,10 @@ async function kopyaMi(db, uid, at, s, eski, kod) {
   if (eski && (h === await sha(eski.kod) || jaccard(t, kodTokenlar(eski.kod)) >= KOPYA_ESIK.gelistir)) return true;
   if (hs.includes(h)) return true;
   if (ebMi) {
-    const r = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND durum = 'cizildi' ORDER BY id DESC LIMIT 6").bind(uid, at.eb).all();
-    for (const x of r.results || []) if (jaccard(t, kodTokenlar(x.kod)) >= KOPYA_ESIK.benzer) return true;
+    // F11c (§2): ebeveyn ≤14 özel sahneli olabilir; birebir kopya 14 hash'le (hs) yakalanır, yakın kopya (Jaccard) indekse göre: aynı
+    // sahne_i'nin son çizilen ebeveyn kodu. 14 × 12 KB tokenleme sahne yolunda ~5 ms CPU (ücretsiz plan 10 ms), tek karşılaştırma ~0,4 ms.
+    const x = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'cizildi' ORDER BY id DESC LIMIT 1").bind(uid, at.eb, s.sahne_i).first();
+    if (typeof x?.kod === "string" && jaccard(t, kodTokenlar(x.kod)) >= KOPYA_ESIK.benzer) return true;
   }
   return false;
 }
@@ -269,6 +286,14 @@ const sahneIdGecerli = i => Number.isInteger(i) && i >= 0 && i < AV.SAHNE;
 
 function atamaOku(r) {
   try { const a = JSON.parse(r.atama || "{}"); return a && Array.isArray(a.s) ? a : null; } catch { return null; }
+}
+
+// [D#8] kullanıcının bugünkü aivideo_sahne maliyeti (µUSD, TAVAN_SQL ile aynı fiyat birleşimi; llm_usage PK önekiyle tek satır grubu)
+const KULLANICI_SAHNE_SQL = `SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m) AS musd
+  FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
+  WHERE l.day = ? AND l.user_id = ? AND l.feature = 'aivideo_sahne'`;
+async function kullaniciSahneUsd(db, day, uid) {
+  return Number((await db.prepare(KULLANICI_SAHNE_SQL).bind(day, uid).first())?.musd) || 0;
 }
 
 async function hataSay(c, uid, proje, r) {
@@ -287,16 +312,35 @@ async function kodKaydet(db, o) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uretildi', ?)`).bind(...ortak).run();
 }
 
+// F11c (§2.1): yaratıcı sahne mesajı girdisi. Komşu sahnelerin tarifi k5 kompozisyon çeşitliliği için (yalnız atamadaki hepsi öğeleri).
+export function yarMesajVeri(at, s, onceki) {
+  const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
+  return { i, n, tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, brif: at.brif, gorsel: s.gorsel,
+    gd: at.gd, komsu: { once: komsu(i - 1), sonra: komsu(i + 1) }, ...(onceki ? { onceki } : {}),
+    ...(typeof at.eb === "string" && PROJE_RE.test(at.eb) ? { kart: true } : {}) };  // Benzer: kart bağlayıcı (§1.5)
+}
+// F11c (§2.1 teknik etiketi): yanıttaki etiket TEKNIK_KOD'daysa o; değilse atamadaki iç teknik (hiçbir zaman 'oz'), serbest etiket loglanır.
+export function teknikEtiket(yanit, atanan) {
+  if (typeof yanit === "string" && TEKNIK_KOD.has(yanit)) return yanit;
+  if (typeof yanit === "string" && yanit) console.log("aivideo sahne serbest teknik", yanit.slice(0, 24));
+  return TEKNIK_KOD.has(atanan) ? atanan : TEKNIK[0].kod;
+}
+
 export async function sahne(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
   const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true;
   if (typeof proje !== "string" || !PROJE_RE.test(proje)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (!sahneIdGecerli(sahne_i)) return fail("bad_input", 400, origin, { field: "sahne_i" });
   if (body.tekrar !== undefined && typeof body.tekrar !== "boolean") return fail("bad_input", 400, origin, { field: "tekrar" });
+  // F11c §2.4 [D#14]: onceki_hata yalnız HATA_KODU beyaz listesinden (serbest metin isteme asla girmez)
+  const oncekiHata = body.onceki_hata;
+  if (oncekiHata !== undefined && !HATA_KODU.includes(oncekiHata)) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   if (!(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   let r;
   try { r = await sonSatir(db, uid, proje); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (!r) return fail("yaratici_yok", 404, origin);  // F11b: 403 → 404 (plan §2.4)
+  // F11c §2.4 [D#7]: iade edilmiş projede sahne yok (açık kalan sekme hem iade hem özel sahne alamaz). LLM, sayaç, bitti, hataSay yok.
+  if (r.iade) return json({ ok: false, error: "iade", yedek: true }, 200, origin);
   const at = atamaOku(r), s = at?.s.find(x => x.sahne_i === sahne_i);
   if (!s) return fail("bad_input", 400, origin, { field: "sahne_i" });
 
@@ -322,40 +366,85 @@ export async function sahne(c, a) {
     if (!eski) return fail("not_found", 404, origin);
   }
   const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eski ? { kod: eski.kod } : {}) } : null;
-  if (r.ozel_ok + r.ozel_hata >= r.ozel_plan + 2) return fail("sahne_limit", 429, origin);
-  const day = genDay();
-  const sK = await keyOf(env, day, "avs2", uid);
-  const g = await reserve(db, day, [{ name: "s", kind: "avs2", key: sK, inc: 1, max: AV.SAHNE_GUN }]);
-  if (!g.ok) return fail("daily_limit", 429, origin, { scope: "sahne" });
-  const bitti = async () => { await db.prepare("UPDATE aivideo_yaratici SET ozel_ok = ozel_ok + 1 WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, r.day).run(); };
+  // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
+  // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
+  if (r.day !== genDay() && r.day !== genDay(Date.now() - 864e5)) return json({ ok: false, error: "eski", yedek: true }, 200, origin);
+  // F11c §2.3–2.4: sahne başı deneme 'avsd' (plan günü r.day, anahtarda r.created_at → yeniden plan sayaçları sıfırlar [D#6]) proje +2 sınırının
+  // yerine; günlük 'avs2' etkin max = min(SAHNE_GUN, SAHNE_VIDEO × bugün ödenen yaratıcı video 'avyu') [D#9]. avyu en az 1 sayılır:
+  // dün planlanıp bugün çizilen proje de 20 sahne alır.
+  const day = genDay(), sahneAnahtar = `${uid}|${proje}|${r.created_at}|${sahne_i}`;
+  const [sK, dK, yuK, hK, bK] = await Promise.all([keyOf(env, day, "avs2", uid), keyOf(env, r.day, "avsd", sahneAnahtar), keyOf(env, day, "avyu", `${uid}`),
+    keyOf(env, r.day, "avsh", sahneAnahtar), keyOf(env, r.day, "avsb", sahneAnahtar)]);
+  const yu = await db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, yuK).first();
+  const sMax = Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
+  const sayac = [{ name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
+  const g = await reserve(db, day, sayac);
+  if (!g.ok) return g.failed.includes("d") ? fail("sahne_limit", 429, origin, { yedek: true }) : fail("daily_limit", 429, origin, { scope: "sahne" });
+  const geriAl = () => batchLater(c.ctx, db, decr(db, day, sayac));  // LLM'e gitmeyen hata: avs2 + avsd (her biri kendi günüyle)
+  // F11c §2.5: hataSay yalnız sahnenin bu plan turundaki İLK kesin hatasında ('avsh' max 1): ozel_hata = kesin başarısız AYRI sahne sayısı,
+  // N=14'te 7 sahne × 2 deneme erken iade etmez. Kesin: son deneme hatası, tavan/kullanici_tavan/limit/faturasız, aynı sahnede ikinci meşgul.
+  const kesin = async () => (await reserve(db, r.day, [{ name: "h", kind: "avsh", key: hK, inc: 1, max: 1 }])).ok ? hataSay(c, uid, proje, r) : 0;
+  const iadeAlan = iade => iade ? { iade: { kredi: iade } } : {};
+  // [D#11] ozel_ok yalnız sahnenin bu plan turundaki İLK kodunda artar (kodKaydet'ten önce bakılır)
+  const ilkKod = async () => !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? LIMIT 1")
+    .bind(uid, proje, sahne_i, r.created_at).first());
+  // F11c D (inceleme F2): ozel_ok artışı iade = 0 koşullu ve kod kaydından ÖNCE. İade bu sırada araya girdiyse (changes 0) kod verilmez:
+  // aynı projede hem iade hem özel sahne olmaz. İlk olmayan kodda +0 yalnız iade kontrolüdür.
+  const bitti = async ilk => !!(await db.prepare("UPDATE aivideo_yaratici SET ozel_ok = ozel_ok + ? WHERE user_id = ? AND proje_id = ? AND day = ? AND iade = 0")
+    .bind(ilk ? 1 : 0, uid, proje, r.day).run()).meta?.changes;
+  const iadeYanit = () => json({ ok: false, error: "iade", yedek: true }, 200, origin);
 
   if (s.kaynak === "kutuphane" && s.kutuphane_id && !tekrar) {
     const k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
     if (k) {
+      const ilk = await ilkKod();
+      if (!(await bitti(ilk))) return iadeYanit();
       const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false, gorsel_dil: at.gd });
       const now = Date.now();
       await db.batch([
         db.prepare("INSERT OR IGNORE INTO aivideo_kutuphane_kullanim (user_id, kutuphane_id, created_at) VALUES (?, ?, ?)").bind(uid, k.id, now),
         db.prepare("UPDATE aivideo_kutuphane SET kullanim = kullanim + 1 WHERE id = ?").bind(k.id),
       ]);
-      await bitti();
       return json({ ok: true, kod_id: ins.meta.last_row_id, kod: k.kod, teknik: k.teknik, kaynak: "kutuphane" }, 200, origin);
     }
   }
 
-  let t;
-  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  let t, ku;
+  try { [t, ku] = await Promise.all([tavanDurum(c, day), kullaniciSahneUsd(db, day, uid)]); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (t.sahneDolu) {
-    await batchLater(c.ctx, db, decr(db, day, [{ kind: "avs2", key: sK, inc: 1 }]));
-    const iade = await hataSay(c, uid, proje, r);
-    return json({ ok: false, error: "busy", yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 503, origin);
+    await geriAl();
+    return json({ ok: false, error: "busy", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
   }
-  const teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
+  // [D#8] kullanıcı alt tavanı: tek kullanıcı sahne alt tavanının en çok SAHNE_KULLANICI_ORAN'ını yer (µUSD)
+  if (ku >= AV.SAHNE_KULLANICI_ORAN * AV.SAHNE_TAVAN_ORAN * t.tavan * 1e6) {
+    await geriAl();
+    return json({ ok: false, error: "kullanici_tavan", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
+  }
+  let teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
+  // F11c (§2.1): yaratıcı öğe (atama hepsi → `gorsel` taşır, Geliştir değil) ayrı sistem bloğu + sahneMesajiYar; TEKNİK/son teknik yok.
+  const yar = !gelistirme && typeof s.gorsel === "string";
   let o, err, d;
   const sahte = sahteMi(env);
+  // F11c §2.4 ÖNCEKİ DENEME: kural cümlesi (istem dosyasındaki tablo); onceki_kod_id doğrulanırsa (aynı kullanıcı/proje/sahne, durum='hata')
+  // önceki kod da gider. Uymayan kimlik yok sayılır (400 yok). denetim:* kodu DB'ye yazılmadığından yalnız kural cümlesi.
+  let onceki = null;
+  if (yar && oncekiHata) {
+    onceki = { hata: oncekiHata };
+    const kid = body.onceki_kod_id;
+    if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
+      const ok = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
+        .bind(kid, uid, proje, sahne_i).first();
+      if (typeof ok?.kod === "string") onceki.kod = ok.kod;
+    }
+  }
   try {
     if (sahte) o = { obj: { kod: sahteKod, teknik, aciklama: "sahte" }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
-    else {
+    else if (yar) {
+      o = await llmJson(env, c.io.fetch, {
+        system: SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        user: sahneMesajiYar(yarMesajVeri(at, s, onceki)),
+      });
+    } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
       o = await llmJson(env, c.io.fetch, {
         system: SAHNE_SISTEM_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
@@ -374,13 +463,23 @@ export async function sahne(c, a) {
   }
   await olcum(c, "aivideo_sahne", uid, o, err);
   if (err) {
-    if (err.kind === "busy" || err.kind === "limit" || err.faturasiz) await batchLater(c.ctx, db, decr(db, day, [{ kind: "avs2", key: sK, inc: 1 }]));
-    const iade = await hataSay(c, uid, proje, r);
-    const kod = err.why?.startsWith?.("denetim:") ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
-    return json({ ok: false, error: kod, yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
+    const denetim = err.why?.startsWith?.("denetim:");
+    const kod = denetim ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
+    if (err.kind === "busy" || err.kind === "limit" || err.faturasiz) await geriAl();
+    // [D#10] Anthropic aşırı yükü geçici: sahnenin ilk meşgulü kesin hata değil (sayaçlar geri alındı), istemci bekleyip yeniden ister
+    if (err.kind === "busy" && (await reserve(db, r.day, [{ name: "b", kind: "avsb", key: bK, inc: 1, max: 1 }])).ok)
+      return json({ ok: false, error: kod, yedek: true, tekrar_var: true, bekle_ms: MESGUL_BEKLE_MS }, 200, origin);
+    // tekrar edilebilir ilk hata (denetim, zaman aşımı, faturalı fail): son deneme değilse hataSay yok, kural istemciye döner
+    if (err.kind !== "busy" && err.kind !== "limit" && !err.faturasiz && g.n.d < AV.SAHNE_DENEME) {
+      const kural = denetim ? "denetim:" + err.why.slice(8).split(":")[0] : null;
+      return json({ ok: false, error: kod, hata: kural || kod, yedek: true, tekrar_var: true, ...(kural ? { kural } : {}) }, 200, origin);
+    }
+    return json({ ok: false, error: kod, yedek: true, ...iadeAlan(await kesin()) }, 200, origin);
   }
+  if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
+  const ilk = await ilkKod();
+  if (!(await bitti(ilk))) return iadeYanit();
   const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
-  await bitti();
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
 }
 

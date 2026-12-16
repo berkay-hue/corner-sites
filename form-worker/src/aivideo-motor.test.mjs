@@ -522,7 +522,7 @@ test("F11 motor: ozelKareler kapak, geçiş ve düz karede ciz ile aynı sahnele
   assert.equal(o[0].i, 1);
   // sahne 2'nin geçiş karesinde önceki özel sahnenin son anı da istenir
   film.sahneler[2].gecis = "push";
-  const N = M.GECIS_KARE.push;
+  const N = M.GECIS_NOTR.kare; // F11c: yaratıcı filmde geçiş türü ne olursa olsun nötr çapraz geçiş
   assert.ok(N > 0);
   const g = M.ozelKareler(film, (K[2].bas + 1) / 30, 30);
   assert.deepEqual(g.map(x => x.id), ["s1_k9"]);
@@ -575,4 +575,141 @@ test("F11b motor: kart paleti ve doku katmanı; kartsız/bilinmeyen kartta çizi
     if (d === "vinyet") assert.ok(r.radyal > yok.radyal, k.kod + " vinyet");
     for (const [w, h] of Object.values(OLCU)) hepsiniCiz(fk, w, h, { adim: 11 });
   }
+});
+
+/* ---------- F11c [D#1] (§3.5): yaratıcıda paket yok, nötr geçiş; yedek sahne paketli; standart kip birebir ---------- */
+const paketYukle = () => { for (const t of ["retro", "kinetik"]) req(`../../sites/app.socialmediacorner.co/assets/aivideo-paket/${t}.js`); };
+/* tüm sahneleri özel (kod_id k0..kN, yedek_tur = sahnenin türü) film */
+const yaraticiFilm = (tarz, gecis) => {
+  const f = kopya(sablonFilm("rakamla-anlat", "tr", 30, { tarz }));
+  f.sahneler = f.sahneler.map((s, i) => {
+    const y = { ...s, tur: "ozel", ozel: { teknik: "abc", yedek_tur: s.tur, kod_id: "k" + i } };
+    if (gecis && i > 0) y.gecis = gecis;
+    delete y.hareket;
+    return y;
+  });
+  return f;
+};
+const bmpHarita = (f, w = 1080, h = 1920) => Object.fromEntries(f.sahneler.map((s, i) => [S.ozelId(s, i), { width: w, height: h, ad: "b" + i }]));
+const kayitCtx = (w, h) => {
+  const ctx = sahteCtx(w, h);
+  ctx.cizilen = [];
+  ctx.drawImage = (...a) => { ctx.cizilen.push(a); ctx.log.push(["drawImage", a[0] && a[0].ad, ctx.globalAlpha]); };
+  return ctx;
+};
+/* katman tuvali taklidi (nötr geçiş): getContext kayıt tutan ctx döndürür */
+const katmanli = fn => {
+  const eski = globalThis.OffscreenCanvas, uretilen = [];
+  globalThis.OffscreenCanvas = class {
+    constructor(w, h) { this.width = w; this.height = h; this.ad = "katman"; }
+    getContext() { const x = kayitCtx(this.width, this.height); x.canvas = this; uretilen.push(x); return x; }
+  };
+  try { return fn(uretilen); } finally { if (eski === undefined) delete globalThis.OffscreenCanvas; else globalThis.OffscreenCanvas = eski; }
+};
+
+test("F11c yaratıcıda paket yok", () => {
+  paketYukle();
+  assert.deepEqual(M.GECIS_NOTR, { ad: "capraz", kare: 8 });
+  const f = yaraticiFilm("retro"), H = bmpHarita(f), K = S.sahneKareleri(f, 30);
+  // 1) özel sahne pikselleri host bitmap'iyle birebir: zemin + tam kare drawImage, ardından paket/arka plan/üst çizimi yok
+  for (const i of [0, 3]) {
+    const t = i === 0 ? 0 : ortaT(f, i), a = kayitCtx(1080, 1920);
+    M.ciz(a, f, t, { w: 1080, h: 1920, ozel: H });
+    assert.deepEqual(a.cizilen, [[H["s" + i + "_k" + i], 0, 0, 1080, 1920]], "sahne " + i);
+    const j = a.log.findIndex(x => x[0] === "drawImage");
+    assert.deepEqual(a.log.slice(j + 1), [["restore"]], "drawImage sonrası çizim yok (sahne " + i + ")");
+    assert.ok(!a.log.slice(0, j).some(x => x[0] === "fillText" || x[0] === "createLinearGradient" || x[0] === "createRadialGradient"), "drawImage öncesi yalnız zemin");
+    // aynı film başka tarzla: çizim birebir (tarz paketi bitmap'e dokunmaz)
+    const b = kayitCtx(1080, 1920);
+    M.ciz(b, { ...kopya(f), tarz: "kinetik" }, t, { w: 1080, h: 1920, ozel: H });
+    assert.deepEqual(b.log, a.log, "tarz bağımsız (sahne " + i + ")");
+  }
+  // 2) yedek sahne paketli: bitmap'i olmayan sahne = standart retro filmde aynı türden düz sahne; kinetik tarzdan farklı
+  const H1 = { ...H }; delete H1.s3_k3;
+  const t3 = ortaT(f, 3), y = kayitCtx(1080, 1920);
+  M.ciz(y, f, t3, { w: 1080, h: 1920, ozel: H1 });
+  assert.equal(y.cizilen.length, 0);
+  const std = kopya(sablonFilm("rakamla-anlat", "tr", 30, { tarz: "retro" })); delete std.sahneler[3].hareket;
+  const z = kayitCtx(1080, 1920);
+  M.ciz(z, std, t3, { w: 1080, h: 1920 });
+  assert.deepEqual(y.log, z.log, "yedek sahne standart retro sahnesiyle birebir (paket + üst katman)");
+  const kin = kayitCtx(1080, 1920);
+  M.ciz(kin, { ...kopya(f), tarz: "kinetik" }, t3, { w: 1080, h: 1920, ozel: H1 });
+  assert.notDeepEqual(kin.log, y.log, "yedekte tarz paketi uygulanır");
+  // 3) özel→özel geçiş GECIS_NOTR: sahnenin geçiş türü ne olursa olsun 8 karelik çapraz geçiş (cut hariç)
+  const N = M.GECIS_NOTR.kare;
+  katmanli(uretilen => {
+    for (const g of ["flood", "push", "iris", "flash"]) {
+      const fg = yaraticiFilm("retro", g), Hg = bmpHarita(fg);
+      const a = kayitCtx(1080, 1920);
+      M.ciz(a, fg, (K[2].bas + 1) / 30, { w: 1080, h: 1920, ozel: Hg });
+      const x = uretilen[uretilen.length - 1];
+      assert.ok(x, "katman üretildi");
+      assert.deepEqual(a.cizilen.map(c => c[0].ad), ["b1", "katman"], g + ": önceki ana tuvalde, şimdiki katmandan");
+      assert.equal(a.log.find(e => e[1] === "katman")[2], 2 / (N + 1), g + ": katman alfası (gk+1)/(N+1)");
+      assert.ok(x.cizilen.some(c => c[0].ad === "b2"), g + ": şimdiki sahne katmanda");
+      assert.deepEqual(M.ozelKareler(fg, (K[2].bas + 1) / 30, 30).map(o => o.id).sort(), ["s1_k1", "s2_k2"]);
+      const son = kayitCtx(1080, 1920);
+      M.ciz(son, fg, (K[2].bas + N) / 30, { w: 1080, h: 1920, ozel: Hg });
+      assert.deepEqual(son.cizilen.map(c => c[0].ad), ["b2"], g + ": N. karede geçiş biter");
+      assert.equal(son.derinlik, 0);
+    }
+    const fc = yaraticiFilm("retro", "cut"), c = kayitCtx(1080, 1920);
+    M.ciz(c, fc, (K[2].bas + 1) / 30, { w: 1080, h: 1920, ozel: bmpHarita(fc) });
+    assert.deepEqual(c.cizilen.map(x => x[0].ad), ["b2"], "cut: geçiş yok");
+    // özel↔yedek geçişinde yedek sahne katmanda paketle çizilir, üst katman da katmanda (birlikte solar)
+    const fy = yaraticiFilm("retro", "push"), Hy = bmpHarita(fy); delete Hy.s2_k2;
+    const d = kayitCtx(1080, 1920);
+    M.ciz(d, fy, (K[2].bas + 3) / 30, { w: 1080, h: 1920, ozel: Hy });
+    const xk = uretilen[uretilen.length - 1];
+    assert.deepEqual(d.cizilen.map(x => x[0].ad), ["b1", "katman"]);
+    assert.ok(xk.log.some(e => e[0] === "fillText"), "yedek sahne katmanda şablonla");
+    assert.equal(xk.derinlik, 0); assert.equal(d.derinlik, 0);
+  });
+  // 4) standart kip: özel sahne yok → ozelKareler boş, geçişler eski GECIS_KARE süresinde, tarz paketi uygulanır
+  const st = sablonFilm("rakamla-anlat", "tr", 30, { tarz: "retro" });
+  for (let k = 0; k < K[K.length - 1].bas + K[K.length - 1].kare; k += 9) assert.deepEqual(M.ozelKareler(st, k / 30, 30), []);
+  const sr = kayitCtx(1080, 1920), sk = kayitCtx(1080, 1920);
+  M.ciz(sr, st, t3, { w: 1080, h: 1920 }); M.ciz(sk, { ...kopya(st), tarz: "kinetik" }, t3, { w: 1080, h: 1920 });
+  assert.notDeepEqual(sr.log, sk.log, "standartta paket uygulanır");
+  assert.equal(M.GECIS_KARE.flood, 11);
+  for (const [w, h] of Object.values(OLCU)) { hepsiniCiz(f, w, h, { adim: 13 }); hepsiniCiz(yaraticiFilm("retro", "flood"), w, h, { adim: 13 }); }
+});
+
+test("F11c ozel kapanis yedeği ve logo", () => {
+  paketYukle();
+  const D = req("../../sites/app.socialmediacorner.co/assets/aivideo-disa.js");
+  const f = yaraticiFilm("retro"), son = f.sahneler.length - 1, H = bmpHarita(f);
+  assert.equal(f.sahneler[son].ozel.yedek_tur, "kapanis");
+  // sema yedek_tur "kapanis"ı korur
+  assert.equal(S.sahneTemizle({ satirlar: ["Bize yazın"], bolum: "resolve", tur: "ozel", ozel: { teknik: "abc", yedek_tur: "kapanis" } }, {}).ozel.yedek_tur, "kapanis");
+  // bitmap yoksa motor normal kapanış sahnesini çizer (standart retro filmin kapanışıyla birebir)
+  const Hk = { ...H }; delete Hk[S.ozelId(f.sahneler[son], son)];
+  const std = kopya(sablonFilm("rakamla-anlat", "tr", 30, { tarz: "retro" }));
+  const K = S.sahneKareleri(f, 30), toplam = K[son].bas + K[son].kare;
+  for (const k of [K[son].bas + 12, K[son].bas + Math.floor(K[son].kare / 2), toplam - 1]) {
+    const a = kayitCtx(1080, 1920), b = kayitCtx(1080, 1920);
+    M.ciz(a, f, k / 30, { w: 1080, h: 1920, ozel: Hk });
+    M.ciz(b, std, k / 30, { w: 1080, h: 1920 });
+    assert.equal(a.cizilen.length, 0);
+    assert.deepEqual(a.log, b.log, "kapanış yedeği kare " + k);
+    assert.ok(a.log.some(x => x[0] === "fillText"), "kapanış metni çizildi");
+  }
+  // logo üst katmanı her karede (özel bitmap, yedek, geçiş, kapanış): kareCiz'in son drawImage'ı logo
+  const eski = globalThis.SmcAvMotor;
+  try {
+    globalThis.SmcAvMotor = M;
+    const logo = { width: 400, height: 100, ad: "logo" };
+    katmanli(() => {
+      for (const [harita, ad] of [[H, "bitmap"], [Hk, "kapanış yedeği"], [{}, "tümü yedek"]]) {
+        for (let k = 0; k < toplam; k += 4) {
+          const ctx = kayitCtx(1080, 1920);
+          D.kareCiz(ctx, f, k / 30, { w: 1080, h: 1920, logo, ozel: harita });
+          const sonCizim = ctx.cizilen[ctx.cizilen.length - 1];
+          assert.ok(sonCizim && sonCizim[0] === logo, ad + ": logo son katman, kare " + k);
+          assert.equal(ctx.derinlik, 0);
+        }
+      }
+    });
+  } finally { if (eski === undefined) delete globalThis.SmcAvMotor; else globalThis.SmcAvMotor = eski; }
 });

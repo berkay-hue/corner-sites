@@ -16,7 +16,7 @@
 // gösterimi), 1–3 sahne "ozel" olur. mod "sahne" o sahnenin çizim kodunu üretir (günlük 'avs2', plan başına ozel_plan+2 deneme,
 // USD tavanının %50 alt tavanı), mod "sahne_sonuc" istemcinin çizim sonucunu alır (hiç çizilemezse fark bir kez iade). Ayrıntı aivideo-sahne.js.
 
-import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesaji, revizeMesaji, istemSistemi, istemMesaji } from "./aivideo-istem.js";
+import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
@@ -58,11 +58,17 @@ export const AV = Object.freeze({
   ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
-  // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde 30 sahne kodu ('avs2')
-  SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 30, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
+  // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde en çok SAHNE_GUN sahne kodu ('avs2'; F11c 30 → 120)
+  SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 120, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
   // F11b: Geliştir günlük sınırı + gövde; beğeni listesi tavanı, kütüphane beğeni sinyali için hesap yaşı (gün), begen gövdesi
   GELISTIR_GUN: 20, GELISTIR_BODY: 8192, BEGENI_MAX: 200, BEGENI_SINYAL_GUN: 7, BEGEN_BODY: 1024,
+  // F11c (§2.3): yaratıcı planda tüm sahneler özel. SAHNE_GUN 'avs2' tavanı (etkin max = min(SAHNE_GUN, SAHNE_VIDEO × 'avyu'));
+  // SAHNE_DENEME sahne başı deneme ('avsd'); YAR_YENIDEN ücretsiz yeniden plan proje/gün ('avyt'); SAHNE_KULLANICI_ORAN kullanıcı
+  // başı sahne alt tavanı payı; SAHNE_USD_TAHMIN plan anı kapasite rezervasyonu (USD/sahne). OZEL_SAYI 3 yalnız Geliştir + eski istemci.
+  MAX_TOK_PLAN_YAR: 6000, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1, SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06,
 });
+// F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
+export const YAR_SURUM = "av1.3-y2";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -99,8 +105,10 @@ export const FILM_SEMA = O({
   v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), tarz: E(TARZ), muzik: O({ ruh: E(RUH) }), renkler: A(S),
   sahneler: A(SAHNE_SEMA), aciklama: S, etiketler: A(S),
 }, ["v", "baslik", "dil", "bpm", "palet", "tarz", "muzik", "sahneler", "aciklama", "etiketler"]);
-// F11 yaratıcı kip: model ayrıca özel kodla çizilecek sahne indekslerini önerir (sunucu doğrular, eksikse tohumla doldurur)
-export const FILM_SEMA_YAR = O({ ...FILM_SEMA.properties, ozel_aday: A(I) }, [...FILM_SEMA.required, "ozel_aday"]);
+// F11c yaratıcı kip: her sahne özel çizilir (seçim yok, ozel_aday kalktı); model sahne başına yazılana göre ne anlatıp
+// göstereceğini tek cümleyle yazar (gorsel, sunucu ≤200 karaktere kırpar). additionalProperties:false korunur.
+export const SAHNE_SEMA_YAR = O({ ...SAHNE_SEMA.properties, gorsel: S }, [...SAHNE_SEMA.required, "gorsel"]);
+export const FILM_SEMA_YAR = O({ ...FILM_SEMA.properties, sahneler: A(SAHNE_SEMA_YAR) }, FILM_SEMA.required);
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
 export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
@@ -180,7 +188,8 @@ export const TARZ_YAPI = Object.freeze({
   retro: { sahne: [6, 10], acilis: ["rakam", "sert"], kapanis: ["cta", "hap"], doruk: [0.35, 0.55] },
   organik: { sahne: [5, 9], acilis: ["soru", "rakam"], kapanis: ["hap", "cta", "sessiz"], doruk: [0.4, 0.6] },
 });
-const SURE_SAHNE = { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] };
+// süre → [en az, en çok] sahne. F11c: dışa açık (yaraticiYapi, Benzer ebeveyn sınırı ≤ SURE_SAHNE[60][1]); değerler F10 ile aynı.
+export const SURE_SAHNE = Object.freeze({ 15: Object.freeze([4, 6]), 30: Object.freeze([5, 9]), 45: Object.freeze([6, 12]), 60: Object.freeze([7, 14]) });
 // mulberry32: tohumdan deterministik dizi (Math.random/Date.now yok)
 export const mulberry = t => () => {
   t = (t + 0x6d2b79f5) >>> 0;
@@ -188,6 +197,23 @@ export const mulberry = t => () => {
   x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
   return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
 };
+// F11c (§1.2) yaratıcı sahne sayısı: [alt, ust] = SURE_SAHNE[sure] (bilinmeyen süre → 30). yonetim.sahne_sayisi (yonetimTemizle 4..14)
+// varsa [alt, ust]'e kıstırılır; yoksa tohumlu alt + floor(r × (ust − alt + 1)). Saf ve deterministik. → { sahne, alt, ust }
+export function yaraticiYapi(tohum, yonetim, sure) {
+  const [alt, ust] = SURE_SAHNE[sure] || SURE_SAHNE[30];
+  const ss = yonetim && typeof yonetim === "object" && Number.isInteger(yonetim.sahne_sayisi) ? yonetim.sahne_sayisi : null;
+  const sahne = ss !== null ? Math.min(ust, Math.max(alt, ss)) : alt + Math.floor(mulberry(tohumAl(tohum) ?? 0)() * (ust - alt + 1));
+  return { sahne, alt, ust };
+}
+// F11c (§1.2) model üst sınırdan fazla sahne döndürürse kırpma (aivideoTemizle'den ÖNCE): ilk ve son (kapanış) sahne korunur,
+// fazlalık sondan ikinciden geriye doğru atılır; uyarı sahne_sayisi_kirpildi. Girdi değişmez, yeni dizi döner.
+export function yaraticiKirp(sahneler, ust, uyarilar) {
+  if (!Array.isArray(sahneler)) return sahneler;
+  const n = sahneler.length;
+  if (!Number.isInteger(ust) || ust < 2 || n <= ust) return sahneler.slice();
+  uyarilar.push({ kod: "sahne_sayisi_kirpildi", gelen: n, ust });
+  return [...sahneler.slice(0, ust - 1), sahneler[n - 1]];
+}
 // arketipSec(tohum, yonetim, tarz, sure, rakamVar) → { sahne, acilis, doruk:[%a,%b], kapanis, tempo?, bpm?, vurgu?, ton? }. Saf ve
 // deterministik: rastgele seçimler hep aynı sırayla çekilir, yonetim yalnız üzerine yazar (aynı tohum = aynı iskelet). Sahne sayısı
 // tarz aralığı ∩ süre aralığı (kesişim boşsa süre aralığı); açılış/kapanış tarz setinden (oto tarzda tüm set); brifte sayı yoksa
@@ -278,7 +304,7 @@ function satirlar(v, tr) {
 }
 const tm = (v, max, tr) => { const s = metin(v, max); return tr && s ? metin(sayiDuzelt(s), max) : s; };
 
-// x: modelin ham sahnesi. opt: { tr, kaynakli (brifte kaynaklı rakam var mı) }. Geçersizse null.
+// x: modelin ham sahnesi. opt: { tr, kaynakli (brifte kaynaklı rakam var mı), ozelKapanis (F11c D: yaratıcı revizede kapanış özel kalır) }. Geçersizse null.
 export function sahneTemizle(x, opt = {}) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   // F11 özel sahne (istemciden gelir; model üretmez): yedek türle temizlenir, ozel { teknik, yedek_tur, kod_id?, kod? } korunur.
@@ -288,7 +314,7 @@ export function sahneTemizle(x, opt = {}) {
     const s = sahneTemizle(Object.assign({}, x, { tur: sec(o.yedek_tur, TUR, "kinetic"), ozel: undefined }), opt);
     if (!s) return null;
     const teknik = typeof o.teknik === "string" ? o.teknik.trim().toLocaleLowerCase("en-US") : "";
-    if (!TEKNIK_RE.test(teknik) || s.tur === "kapanis") return s;
+    if (!TEKNIK_RE.test(teknik) || (s.tur === "kapanis" && !opt.ozelKapanis)) return s;
     const oz = { teknik, yedek_tur: s.tur };
     if (kodIdGecerli(o.kod_id)) oz.kod_id = o.kod_id;
     if (typeof o.kod === "string" && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) oz.kod = o.kod;
@@ -351,6 +377,8 @@ export function sahneTemizle(x, opt = {}) {
   if (s.tur !== tur0 && !s.satirlar.length) return null;
   const not = metin(x.not, 200);
   if (not) s.not = not;
+  const gorsel = metin(x.gorsel, 200); // F11c yaratıcı: sahnenin yazılana göre anlamı (boşsa alan yok; standart şemada hiç gelmez)
+  if (gorsel) s.gorsel = gorsel;
   const h = hareketTemizle(x.hareket);
   if (h) s.hareket = h;
   return s;
@@ -547,22 +575,26 @@ function planGirdi(b) {
     // F10 U4: isteğe bağlı; geçersiz enum/sayı sessizce düşer (400 yok, eski istemci etkilenmez)
     // Konuya yazılan kurgu isteği ("hızlı, 5 sahne") de yonetim olur; formdaki açık seçim üstündür.
     yonetim: yonetimTemizle({ ...yonetimMetinden(konu), ...yonetimTemizle(b.yonetim) }), tohum: tohumAl(b.tohum),
-    // F11: kip standart|yaratici (yok = standart), ozel_sayi 1..OZEL_SAYI (yalnız yaratıcıda anlamlı)
+    // F11: kip standart|yaratici (yok = standart). F11c [D#16]: ozel_sayi artık gönderilmez; gelirse gövde eski istemcidir
+    // (eski sekme ≤3 özel sahne çizebilir): 400 yok, 1..OZEL_SAYI'ya kıstırılır (çöp → OZEL_SAYI), eski seçim yolu + ayrı önbellek.
     kip: b.kip === undefined || b.kip === null || b.kip === "" ? "standart" : KIP.includes(b.kip) ? b.kip : undefined,
-    ozel_sayi: b.ozel_sayi === undefined || b.ozel_sayi === null ? AV.OZEL_SAYI : Number.isInteger(b.ozel_sayi) && b.ozel_sayi >= 1 && b.ozel_sayi <= AV.OZEL_SAYI ? b.ozel_sayi : undefined,
+    ...(b.ozel_sayi === undefined || b.ozel_sayi === null ? {} : {
+      eski: true, ozel_sayi: Number.isInteger(b.ozel_sayi) ? Math.min(AV.OZEL_SAYI, Math.max(1, b.ozel_sayi)) : AV.OZEL_SAYI,
+    }),
     // F11b: istemcinin son kartları (localStorage smc-av-dil); katalog dışı kod sessizce düşer, 400 yok, anahtara girmez
     gecmis_dil: Array.isArray(b.gecmis_dil) ? b.gecmis_dil.filter(k => GORSEL_KOD.has(k)).slice(0, 5) : [],
   };
-  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip", "ozel_sayi"]) if (v[k] === undefined) return { field: k };
+  for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip"]) if (v[k] === undefined) return { field: k };
   return { v };
 }
 
-// F11: revize yanıtında özel sahneyi geri sar (yeni tür yedek olur; kapanışa dönen sahne düz kalır). ozel: Map(i → { teknik, kod_id? })
+// F11: revize yanıtında özel sahneyi geri sar (yeni tür yedek olur; kapanışa dönen sahne düz kalır). ozel: Map(i → { teknik, kod_id?, kapanis? })
+// F11c D (inceleme F3): yaratıcı revizede (kapanis: true) kapanış da özel geri sarılır; standartta F11 gibi düz kalır.
 export function ozelGeri(sahneler, ozel) {
   if (!ozel?.size) return sahneler;
   return sahneler.map(({ i, sahne: s }) => {
     const o = ozel.get(i);
-    if (!o || s.tur === "kapanis") return { i, sahne: s };
+    if (!o || (s.tur === "kapanis" && !o.kapanis)) return { i, sahne: s };
     const y = { ...s, tur: "ozel", ozel: { teknik: o.teknik, yedek_tur: s.tur, ...(o.kod_id ? { kod_id: o.kod_id } : {}) } };
     delete y.hareket;
     return { i, sahne: y };
@@ -570,6 +602,9 @@ export function ozelGeri(sahneler, ozel) {
 }
 
 function revizeGirdi(b) {
+  // F11c §1.4: kip isteğe bağlı; yoksa standart, bilinmeyen değer 400. Standart v'ye kip anahtarı girmez (kanon F10 ile aynı kalır).
+  const kip = b.kip === undefined || b.kip === null || b.kip === "" ? "standart" : KIP.includes(b.kip) ? b.kip : null;
+  if (kip === null) return { field: "kip" };
   const talimat = girdi(b.talimat, 1, 300);
   if (talimat === null) return { field: "talimat" };
   const o = b.film_ozet;
@@ -585,17 +620,17 @@ function revizeGirdi(b) {
   const gonderilen = new Map(), sahneler = [], ozel = new Map();
   for (const x of b.sahneler) {
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || x.i < 0 || x.i >= oz.sahne_sayisi || gonderilen.has(x.i)) return { field: "sahneler" };
-    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
+    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true, ozelKapanis: kip === "yaratici" });
     if (!s) return { field: "sahneler" };
     delete s.hareket; // kompozitör alanı modele gitmez (istemci düzeltilen sahnede eski hareketi korur)
     // F11: özel sahne modele yedek türüyle gider (kod ne modele ne önbellek anahtarına girer); yanıtta ozelGeri ile geri sarılır
     if (s.tur === "ozel") {
-      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}) });
+      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}), ...(kip === "yaratici" ? { kapanis: true } : {}) });
       s.tur = s.ozel.yedek_tur; delete s.ozel;
     }
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
   }
-  return { v: { talimat, film_ozet: oz, sahneler }, gonderilen, ozel };
+  return { v: { talimat, film_ozet: oz, sahneler, ...(kip === "yaratici" ? { kip } : {}) }, gonderilen, ozel };
 }
 
 // ---- bayrak, tavan, önbellek ----
@@ -639,7 +674,9 @@ export async function tavanDurum(c, day) {
   const istemDolu = dolu || (Number(r.musd_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tok;
   // F11 sahne kodu alt tavanı: aivideo_sahne en çok SAHNE_TAVAN_ORAN (dolunca istemci hazır türe düşer)
   const sahneDolu = dolu || (Number(r.musd_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tok;
-  return { model, dolu, istemDolu, sahneDolu, musd, fiyatsiz, tavan, tok };
+  // F11c [D#8]: sahne alt tavanında kalan USD (aynı sorgudan; plan anı kapasite rezervasyonu)
+  const sahneKalanUsd = (AV.SAHNE_TAVAN_ORAN * tavan * 1e6 - (Number(r.musd_sahne) || 0)) / 1e6;
+  return { model, dolu, istemDolu, sahneDolu, sahneKalanUsd, musd, fiyatsiz, tavan, tok };
 }
 
 async function onbellekOku(c, uid, proje, hash) {
@@ -681,10 +718,12 @@ async function modelCagir(c, mod, v, model) {
       system: ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
     });
   }
-  const plan = mod === "plan";
+  const plan = mod === "plan", yar = v.kip === "yaratici";
+  // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez
   return llmJson(c.env, c.io.fetch, {
-    system: SISTEM_BLOK, user: plan ? planMesaji(v) : revizeMesaji(v), schema: plan ? (v.kip === "yaratici" ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
-    maxTokens: plan ? AV.MAX_TOK_PLAN : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
+    system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
+    schema: plan ? (yar ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
+    maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
   });
 }
 
@@ -787,6 +826,9 @@ function benzerAl(b) {
     teknikler: Array.isArray(b.teknikler) ? b.teknikler.slice(0, 8) : [], ebeveyn_hashler: Array.isArray(b.ebeveyn_hashler) ? b.ebeveyn_hashler : [],
     uyari: typeof b.uyari === "string" && UYARI_RE.test(b.uyari) ? b.uyari : null };
 }
+// F11c §1.1/§1.3: yeni istemcide her sahne özel (hepsi:true, B1); eski istemci [D#16] hepsi olmadan bugünkü seçimle ≤ozel_sayi.
+// ozelSayi köprüsü: B1'in hepsi gövdesi gelene kadar yer tutucu seçim yolu bugünkü gibi ≤3 seçer (B1 hepsi'de ozelSayi'yi yok sayar).
+const ozelSecim = v => ({ hepsi: !v.eski, ozelSayi: v.ozel_sayi ?? AV.OZEL_SAYI });
 const benzerAta = ben => ben ? { tercihTeknik: ben.teknikler, kutuphane: false, ebeveynHashler: ben.ebeveyn_hashler, eb: ben.ebeveyn_id } : {};
 const benzerYanit = ben => ben ? { benzer: { ebeveyn_id: ben.ebeveyn_id, gorsel_dil: ben.gorsel_dil, imza: ben.imza }, ...(ben.uyari ? { uyari: ben.uyari } : {}) } : {};
 // İskelet ipucu (F10 U7 yapi yolu): imzanın açılış (5.) ve kapanışı (6.), sahne sayısı (1. alan uzunluğu; süre aralığındaysa ve kullanıcı
@@ -818,21 +860,23 @@ export async function plan(c, a, v, secenek = {}) {
   const uid = a.user.id, proje = ben ? ben.cocuk_id : body.proje_id, P = a.P;
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
+  if (yar && v.eski) console.log("aivideo eski_istemci"); // [D#16] uyumluluk dalı: 14 gün görülmezse kaldırılır (llm_usage ayrımı yok)
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? [v.kip, v.ozel_sayi] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
   const U = int(env.GEN_USER_PER_DAY, 40), PG = P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, mmax = P.video_gorsel;
-  const [uK, avpK, idK, ipK, yK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
-    keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
+  const [uK, avpK, idK, ipK, yK, ytK, yuK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
+    keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), keyOf(env, day, "avyt", `${uid}|${proje}`), keyOf(env, day, "avyu", `${uid}`),
+    ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
   const { m, off } = pc;
-  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(ben ? { avb: bK } : {}) });
-  const odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
+  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(yar && !ben ? { avyt: ytK } : {}), ...(ben ? { avb: bK } : {}) });
+  let odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
   const K = krediAyar(env);
   const kredi = (harcanan, vg) => ({ kredi: { harcanan: harcanan * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
@@ -841,6 +885,15 @@ export async function plan(c, a, v, secenek = {}) {
     try { await db.prepare("SELECT 1 FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, day).first(); }
     catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   }
+  // F11c [D#9]: ödenmiş yaratıcı projede (avy) her yeniden plan, isabet dahil, 'avyt' ile sayılır (max YAR_YENIDEN). Hak ayrılamazsa
+  // yeniden plan ücretlidir (vg_yar yeniden; avy/avyt'ye dokunmaz, yeni ücretsiz hak açmaz). Standart ve benzer kipte davranış aynı.
+  const avytIt = { name: "avyt", kind: "avyt", key: ytK, inc: 1, max: AV.YAR_YENIDEN };
+  let yenidenHak = false, ucretliYeniden = false;
+  if (yar && !ben && odendi) {
+    yenidenHak = n.avyt < AV.YAR_YENIDEN && (await reserve(db, day, [avytIt])).ok;
+    if (!yenidenHak) { ucretliYeniden = true; odendi = false; }
+  }
+  const avytIade = async yanit => { if (yenidenHak) await batchLater(c.ctx, db, decr(db, day, [avytIt])); return yanit; };
 
   // F11 D: yaratıcı isabet yalnız bu proje için BUGÜN yaratıcı ödendiyse ('avy') ücretsizdir. Önbellek 24 saat, atama satırı güne bağlı:
   // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
@@ -859,7 +912,7 @@ export async function plan(c, a, v, secenek = {}) {
     let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
     const onceki = [];
     if (!ozel) {
-      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ozelAday: o0.hit.ozel_aday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
       onceki.push(yaraticiDeyim(db, { uid, proje, day, vg: 0, atama: y.atama, ...(ben ? { tur: "benzer" } : {}) }));
       ozel = y.ozel;
     }
@@ -867,27 +920,36 @@ export async function plan(c, a, v, secenek = {}) {
     yanit.film.gorsel_dil = kart;
     return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben) }, 200, origin);
   }
-  if (t.dolu) return fail("daily_usd_cap", 503, origin);
+  if (t.dolu) return avytIade(fail("daily_usd_cap", 503, origin));
 
   // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
   // ücretsizdir. Uçuşta olan bir isteğin işaretine binilmez (o istek reddedilip iade alırsa bu istek bedava kalırdı). İşaretsiz eşzamanlı
   // istekler ayrı ayrı hak ayırır (her biri boş yer ister); işareti ikinci koyan kendi hakkını iade eder → proje başına günde tek düşüm.
   // F11: standart vg_std (bugün bu proje düştüyse 0); yaratıcı vg_yar, bugün standart ödendiyse yalnız fark, yaratıcı ödendiyse 0 ('avy').
   const ayrildi = n.idem >= 1;
-  const inc = !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ayrildi ? K.vg_yar - K.vg_std : K.vg_yar;
+  const inc = !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ucretliYeniden || !ayrildi ? K.vg_yar : K.vg_yar - K.vg_std;
+  const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
+  // F11c §1.2: yaratıcıda arketip yok; sahne sayısı yalnız süreden (yonetim.sahne_sayisi aralığa kıstırılır)
+  const yYapi = yar ? yaraticiYapi(tohum, v.yonetim, v.sure) : null;
+  // F11c [D#8] kapasite rezervasyonu: ödemeden (kredi + avy/avyu) ÖNCE sahne alt tavanında N sahnelik yer yoksa 503 (aynı tavanDurum okuması)
+  if (yar && inc > 0) {
+    const N = v.eski ? Math.min(yYapi.sahne, v.ozel_sayi ?? AV.OZEL_SAYI) : yYapi.sahne;
+    if (t.sahneDolu || !(t.sahneKalanUsd >= N * AV.SAHNE_USD_TAHMIN)) return fail("yaratici_kapasite", 503, origin, { oneri: "standart" });
+  }
   if (inc > 0 && m.vg + inc > mmax) {
     if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim, kalan: kalan(m.vg, n) });
     return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
   }
   const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
-  if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) });
+  if (full) return avytIade(fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) }));
 
-  if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return fail("bot", 403, origin);
+  if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return avytIade(fail("bot", 403, origin));
 
   const it = {
     mo: { name: "mo", month, user: uid, kind: "vg", inc, max: mmax - off.vg },
     avy: { name: "avy", kind: "avy", key: yK, inc: 1, max: 1 },
     avb: { name: "avb", kind: "avb", key: bK, inc: 1, max: 1 },
+    avyu: { name: "avyu", kind: "avyu", key: yuK, inc: 1, max: 1e9 },  // kullanıcı başı ödenen yaratıcı video (sınırsız); avs2 tavanı buna bağlı (B)
     idem: { name: "idem", kind: "avi", key: idK, inc: 1, max: 1 },
     avp: { name: "avp", kind: "avp", key: avpK, inc: 1, max: PG },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
@@ -895,7 +957,9 @@ export async function plan(c, a, v, secenek = {}) {
   };
   const hak = inc > 0 ? [it.mo] : [], gunluk = [it.avp, it.u, it.avip];
   const r = await reserve(db, day, [...hak, ...gunluk]);
+  if (yenidenHak) hak.push(avytIt);  // LLM hatasında ücretsiz yeniden plan hakkı da iade
   if (!r.ok) {
+    await avytIade();
     if (r.failed.includes("mo")) {
       if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: 0, kalan: kalan(mmax, n) });
       return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
@@ -907,8 +971,7 @@ export async function plan(c, a, v, secenek = {}) {
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
-  const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
-  v.yapi = arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
+  v.yapi = yar ? yYapi : arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
   if (ben) iskeletUygula(v, ben);
   let o, err, temiz;
   try {
@@ -916,7 +979,19 @@ export async function plan(c, a, v, secenek = {}) {
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
-  if (o) {
+  if (o && yar) {
+    // F11c §1.2: üst sınırı aşan sahneler temizlemeden ÖNCE kırpılır (ilk ve kapanış korunur); tohum verilmez (bpm 88–140, tarz aralığı
+    // bağlam sayılır); modelin tarzı yok sayılır (kullanıcının tarzı, oto'da otoTarz). n < alt kabul edilir, yalnız uyarı.
+    const ku = [];
+    const obj = o.obj && typeof o.obj === "object" ? { ...o.obj, sahneler: yaraticiKirp(o.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : o.obj;
+    temiz = aivideoTemizle(obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
+    else {
+      temiz.uyarilar.unshift(...ku);
+      const gelen = temiz.film.sahneler.length;
+      if (gelen < v.yapi.alt || (v.yonetim?.sahne_sayisi && gelen !== v.yapi.sahne)) temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yapi.sahne, gelen });
+    }
+  } else if (o) {
     temiz = aivideoTemizle({ ...o.obj, tohum, yonetim: v.yonetim }, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
     // istenen sahne sayısına uyulmadıysa ek çağrı yok, yalnız uyarı (kullanıcı sayıyı açıkça istediyse)
@@ -924,7 +999,8 @@ export async function plan(c, a, v, secenek = {}) {
       temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yonetim.sahne_sayisi, gelen: temiz.film.sahneler.length });
     }
   }
-  await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
+  if (yar) await olcum(c, "aivideo_plan_yar", uid, o, err);  // F11c §1.3: yaratıcı plan maliyeti ayrı (TAVAN_SQL LIKE toplamı içerir)
+  else await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
     if (!yar && charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
       await batchLater(c.ctx, db, decr(db, day, [it.mo]));
@@ -934,9 +1010,11 @@ export async function plan(c, a, v, secenek = {}) {
       if (!(await reserve(db, day, [it.avb])).ok) {
         await batchLater(c.ctx, db, decr(db, day, [it.mo]));
         charged = false;
-      } else await reserve(db, day, [it.avy, ...(ayrildi ? [] : [it.idem])]);
+      } else await reserve(db, day, [it.avy, it.avyu, ...(ayrildi ? [] : [it.idem])]);
+    } else if (yar && charged && ucretliYeniden) {  // ücretli yeniden plan: avy zaten dolu; yalnız ödenen video sayısı (avyu) +1
+      await reserve(db, day, [it.avyu]);
     } else if (yar && charged) {  // yaratıcı işareti (avy) ikinci koyan kendi kredisini iade eder; standart işareti (avi) de konur (sonra standart bedava)
-      if (!(await reserve(db, day, [it.avy])).ok) {
+      if (!(await reserve(db, day, [it.avy, it.avyu])).ok) {  // ilk ödeme: avyu +1 aynı batch'te (avy dolarsa geri alınır)
         await batchLater(c.ctx, db, decr(db, day, [it.mo]));
         charged = false;
       } else if (!ayrildi && !(await reserve(db, day, [it.idem])).ok) {
@@ -947,7 +1025,7 @@ export async function plan(c, a, v, secenek = {}) {
       }
     }
     // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
-    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
+    const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: yar ? { sahne: v.yapi.sahne, alt: v.yapi.alt, ust: v.yapi.ust } : { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
     if (!yar) {
       await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
       const kart = await yaraticiAcik(c, uid) ? await kartBelirle(db, uid, proje, day, v) : null;
@@ -956,11 +1034,10 @@ export async function plan(c, a, v, secenek = {}) {
       sonuc.film.gorsel_dil = kart;  // önbellek yazıldıktan sonra: kart önbelleğe girmez
       return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, ...kartYanit(kart, v.dil) }, 200, origin);
     }
-    // önbelleğe atamasız film + modelin adayları yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
-    const ozelAday = Array.isArray(o.obj?.ozel_aday) ? o.obj.ozel_aday.filter(Number.isInteger).slice(0, 8) : [];
-    await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film), ozel_aday: ozelAday });
+    // önbelleğe atamasız film yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
+    await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film) });
     const kart = ben ? ben.gorsel_dil : await kartBelirle(db, uid, proje, day, v);
-    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ozelAday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
     // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar; benzerde vg_ben): iade en çok tavan − taban (iadeSinir)
     await kartKaydet(c, uid, proje, v, sonuc.film, kart, [yaraticiDeyim(db, { uid, proje, day, vg: charged ? (ben ? K.vg_ben : K.vg_yar) : 0, atama: y.atama,
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);
@@ -988,8 +1065,14 @@ async function revize(c, a) {
   const { env, db, body, origin, ip } = c;
   const g = revizeGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
-  const v = g.v, uid = a.user.id, proje = body.proje_id, oz = v.film_ozet;
-  const o0 = await ortak(c, a, "revize", JSON.stringify(v));
+  let v = g.v;
+  const uid = a.user.id, proje = body.proje_id, oz = v.film_ozet;
+  // yaratıcı bayrağı kapalıysa kip yok sayılır (bayrak kapalıyken davranış F11b ile birebir: standart revize)
+  if (v.kip === "yaratici" && !(await yaraticiAcik(c, uid))) {
+    const { kip, ...std } = v; v = std;
+    for (const o of g.ozel.values()) delete o.kapanis;  // F11c D: kapanış F11b'deki gibi düz döner
+  }
+  const o0 = await ortak(c, a, "revize", v.kip === "yaratici" ? JSON.stringify([v, v.kip, YAR_SURUM]) : JSON.stringify(v));
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0;
   const [rK, ipK] = await Promise.all([keyOf(env, day, "avr", uid), keyOf(env, day, "avip", ipPrefix(ip))]);

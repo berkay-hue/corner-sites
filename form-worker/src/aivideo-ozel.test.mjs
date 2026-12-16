@@ -70,7 +70,7 @@ test("kredi: /gen/quota gövdesi anon UUID taşır (yoksa üretip smc-anon'a yaz
 
 test("modül: UMD dışa açık yüzey + güvenlik (innerHTML/eval yok, ağ yalnız API köküne)", () => {
   assert.equal(typeof OZ.kur, "function");
-  assert.deepEqual(OZ.SONUC_HATA, ["yasak", "derleme", "calisma", "zaman", "boyut"]);
+  assert.deepEqual(OZ.SONUC_HATA, ["yasak", "derleme", "calisma", "zaman", "boyut", "kayit_yok"]);
   assert.equal(OZ.kodIdSayi(5), true);
   assert.equal(OZ.kodIdSayi(0), false);
   assert.equal(OZ.kodIdSayi("p1"), false);
@@ -115,20 +115,20 @@ test("istek: 200 ve 503+yedek çözülür; 402 kredi_yetersiz ve biçimsiz yanı
   }
 });
 
-test("isaretle: sunucu ozel[] sahne_i → tur ozel + yer tutucu; kapanış ve sınır dışı atlanır", () => {
+test("isaretle: sunucu ozel[] sahne_i → tur ozel + yer tutucu; sınır dışı ve sayı olmayan dizin atlanır", () => {
   const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
   const film = { sahneler: [{ tur: "kanca" }, { tur: "madde" }, { tur: "kapanis" }] };
-  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "cv" }, { sahne_i: 2, teknik: "cv" }, { sahne_i: 9, teknik: "cv" }, { sahne_i: "0" }] });
+  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "cv" }, { sahne_i: 9, teknik: "cv" }, { sahne_i: "0" }] });
   assert.equal(film.sahneler[0].tur, "kanca");
   assert.deepEqual(film.sahneler[1], { tur: "ozel", ozel: { teknik: "cv", yedek_tur: "madde", kod_id: "p1" } });
-  assert.equal(film.sahneler[2].tur, "kapanis");
+  assert.equal(film.sahneler[2].tur, "kapanis", "listede olmayan kapanış dokunulmaz");
 });
 
 test("isaretle: sunucu filmi sahneyi zaten özel işaretlemişse yalnız yer tutucu eklenir; kodlu sahneye dokunulmaz", () => {
   const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
   const film = { sahneler: [{ tur: "kanca" }, { tur: "ozel", ozel: { teknik: "par", yedek_tur: "data" } },
     { tur: "ozel", ozel: { teknik: "ty", yedek_tur: "kinetic", kod_id: 7, kod: "sahne(function(){})" } }, { tur: "kapanis" }] };
-  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "par" }, { sahne_i: 2, teknik: "ty" }, { sahne_i: 3, teknik: "ln" }] });
+  o.isaretle(film, { ozel: [{ sahne_i: 1, teknik: "par" }, { sahne_i: 2, teknik: "ty" }] });
   assert.deepEqual(film.sahneler[1], { tur: "ozel", ozel: { teknik: "par", yedek_tur: "data", kod_id: "p1" } });
   assert.deepEqual(film.sahneler[2].ozel, { teknik: "ty", yedek_tur: "kinetic", kod_id: 7, kod: "sahne(function(){})" });
   assert.equal(film.sahneler[3].tur, "kapanis");
@@ -145,7 +145,7 @@ test("kodlar: paralel istek, TR ilerleme metinleri, başarıda kod yazılır ve 
   const not = await o.kodlar(film, { kredi: { kalan: 25 } }, "pid9", (m) => adim.push(m));
   assert.equal(not, "");
   assert.deepEqual(gonderilen.map((x) => [x.g.mod, x.g.proje_id, x.g.sahne_i]), [["sahne", "pid9", 1], ["sahne", "pid9", 2]]);
-  assert.equal(adim[0], "Özel sahneler çiziliyor (1/2)…");
+  assert.equal(adim[0], "Özel sahneler çiziliyor: 0/2 hazır");
   assert.equal(adim.at(-1), "Önizleme hazır");
   assert.equal(film.sahneler[1].ozel.kod, "kod1");
   assert.equal(film.sahneler[1].ozel.kod_id, 101);
@@ -159,10 +159,10 @@ test("kodlar: plan iadesi kalan krediye yeniden eklenmez; yalnız sahne iadeleri
   o.ayarla({ kalan: 30 });
   const adim = [];
   const not = await o.kodlar(filmYap(), { kredi: { kalan: 30 }, iade: { kredi: 5 } }, "p", (m) => adim.push(m));
-  assert.equal(adim[0], "Drawing custom scenes (1/2)…");
+  assert.equal(adim[0], "Drawing custom scenes: 0/2 ready");
   assert.equal(adim.at(-1), "Preview ready");
   assert.equal((await o.oku()).kalan, 35, "30 + sahne iadesi 5; plan iadesi 5 yeniden eklenmez");
-  assert.match(not, /1 scene|This scene/);
+  assert.match(not, /^1 of 2 scenes is shown with a fallback drawing\./);
   assert.match(not, /10 credits refunded\.$/);
 });
 
@@ -224,9 +224,311 @@ test("onizleme: sahne_sonuc kod_id başına bir kez; istemci kaynaklı hata yaz�
 
 test("kip: TR/EN eşliği — mod, kredi ve yetersiz kredi metinleri iki dilde; Yaratıcı yalnız yaratici_acik ile görünür", () => {
   for (const [tr, en] of [["'Video modu'", "'Video mode'"], ["'Standart · '", "'Standard · '"], ["'Yaratıcı · '", "'Creative · '"],
-    ["'Özel sahne sayısı'", "'Custom scenes'"], ["'Yaratıcı için '", "'Creative needs '"], ["'Kalan: '", "'Left: '"]]) {
+    ["'Yaratıcı için '", "'Creative needs '"], ["'Kalan: '", "'Left: '"]]) {
     assert.ok(KAYNAK.includes("T(" + tr) && KAYNAK.includes(en), tr + " / " + en);
   }
   assert.match(KAYNAK, /if \(!K\.acik \|\| !sayi\(K\.yaratici\)\) \{[^}]*kap\.hidden = true; return; \}/, "bayrak kapalıysa seçici gizli");
   assert.match(KAYNAK, /if \(K\.kalan < yr\) \{[^}]*r1\.disabled = true;/, "kredi yetmezse Yaratıcı pasif");
+});
+
+/* ---------- F11c (§3.1): seçici kalkar, metin değişir, kapanış da özel ---------- */
+const AV_JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
+const AV_CSS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.css", import.meta.url), "utf8");
+
+/* kip() için en küçük sahte DOM: el(etiket, sınıf, metin) + AR.segment (radyolu seçim) */
+function kipKurulum(EN = false, K = { birim: 5, standart: 5, yaratici: 15, kalan: 40, yaratici_acik: true }) {
+  const a = kurulum({ EN, kota: { aivideo_kredi: K }, cevap: () => yanitYap(200, {}) });
+  const segmentler = [];
+  function dugum(etiket, sinif, metin) {
+    const n = { etiket, sinif, textContent: metin || "", hidden: false, isConnected: true, childNodes: [], attr: {},
+      appendChild(x) { this.childNodes.push(x); return x; }, setAttribute(k, v) { this.attr[k] = String(v); }, addEventListener() {} };
+    Object.defineProperty(n, "textContent", { get() { return this._t; }, set(v) { this._t = v; if (v === "") this.childNodes = []; } });
+    n.textContent = metin || "";
+    return n;
+  }
+  a.c.el = dugum;
+  a.c.AR = { segment(o) { segmentler.push(o); const s = dugum("div", o.sinif); s.value = o.deger; s.radyolar = o.liste.map(() => ({ disabled: false, setAttribute() {} })); return s; } };
+  a.o = OZ.kur(a.c);
+  return { ...a, segmentler };
+}
+const bekle0 = () => new Promise((r) => setTimeout(r, 0));
+
+test("F11c seçici kalktı", async () => {
+  const { o, segmentler } = kipKurulum();
+  const k = o.kip();
+  await bekle0(); await bekle0();
+  assert.deepEqual(Object.keys(k).sort(), ["kok", "yaratici"], "kip() → { kok, yaratici() }; sayi() yok");
+  assert.ok(segmentler.length >= 1);
+  for (const sg of segmentler) assert.deepEqual(sg.liste.map((x) => x[0]), ["standart", "yaratici"], "her çizimde yalnız Standart / Yaratıcı segmenti");
+  assert.equal(k.kok.childNodes.length, 3, "kip kökünde segment + kredi notu + kalan; sayı seçicisi yok");
+  assert.equal(k.kok.hidden, false);
+  assert.doesNotMatch(KAYNAK, /av-ozel-sayi|ozS|sayi: function \(\)/, "1/2/3 seçicisi kaynakta yok");
+  assert.doesNotMatch(AV_JS, /ozel_sayi|kipU\.sayi/, "plan gövdesinde ozel_sayi yok");
+  assert.match(AV_JS, /if\(yar\)govde\.kip='yaratici'/, "yalnız kip=yaratici gider");
+  assert.doesNotMatch(AV_CSS, /av-ozel-sayi/, "ölü CSS seçici silindi");
+  k.kok.childNodes[0].value = "yaratici";
+  assert.equal(k.yaratici(), true);
+});
+
+test("F11c metin TR/EN", async () => {
+  for (const EN of [false, true]) {
+    const { o, segmentler } = kipKurulum(EN);
+    o.kip();
+    await bekle0(); await bekle0();
+    const y = segmentler[segmentler.length - 1].liste[1];
+    assert.equal(y[1], EN ? "Creative · 15 credits" : "Yaratıcı · 15 kredi", "fiyat satırı aivideo_kredi'den, değişmez");
+    assert.equal(y[2], EN ? "Every scene is drawn just for this video." : "Bütün sahneler bu video için özel çizilir.");
+  }
+  assert.ok(KAYNAK.includes("T('Bütün sahneler bu video için özel çizilir.', 'Every scene is drawn just for this video.')"), "TR/EN aynı T() çağrısında");
+  assert.doesNotMatch(KAYNAK, /1–3 sahne|1–3 scenes|Özel sahne sayısı|Custom scenes'/, "eski metinler kalktı");
+});
+
+test("F11c isaretle kapanis dahil", () => {
+  const { o } = kurulum({ cevap: () => yanitYap(200, {}) });
+  const film = { sahneler: [{ tur: "kanca" }, { tur: "madde" }, { tur: "data" }, { tur: "kapanis", cta: "Dene" }] };
+  o.isaretle(film, { ozel: [0, 1, 2, 3].map((i) => ({ sahne_i: i, teknik: "cv" })) });
+  assert.deepEqual(film.sahneler.map((s) => s.tur), ["ozel", "ozel", "ozel", "ozel"], "her indeks özel, kapanış dahil");
+  assert.deepEqual(film.sahneler[3], { tur: "ozel", cta: "Dene", ozel: { teknik: "cv", yedek_tur: "kapanis", kod_id: "p3" } }, "kapanış yedek_tur kapanis");
+  /* sunucu kapanışı zaten özel işaretlediyse yalnız yer tutucu */
+  const f2 = { sahneler: [{ tur: "kanca" }, { tur: "ozel", ozel: { teknik: "ty", yedek_tur: "kapanis" } }] };
+  o.isaretle(f2, { ozel: [{ sahne_i: 1, teknik: "ty" }] });
+  assert.deepEqual(f2.sahneler[1].ozel, { teknik: "ty", yedek_tur: "kapanis", kod_id: "p1" });
+});
+
+/* ---------- F11c §3.2: kod kuyruğu, otomatik tekrar, host hatası geri bildirimi, iptal/meşgul/429 ---------- */
+function ozelFilm(n) { return { sahneler: Array.from({ length: n }, (_, i) => ({ tur: "ozel", ozel: { teknik: "cv", yedek_tur: i === n - 1 ? "kapanis" : "madde", kod_id: "p" + i } })) }; }
+const gec = (ms) => new Promise((r) => setTimeout(r, ms));
+/* her Date.now() çağrısı 2 sn ilerler: ilerleme kısıtı (1/sn) her k'yı hemen yazar */
+function saatIleri(w) { let t = 0; w.Date = { now: () => (t += 2000) }; }
+
+test("F11c kod kuyruğu eşzamanlılık ve sıra", async () => {
+  let aktif = 0, enCok = 0;
+  const { o, gonderilen, w } = kurulum({ cevap: (u, g) => {
+    aktif++; enCok = Math.max(enCok, aktif);
+    return gec(3).then(() => { aktif--; return yanitYap(200, { ok: true, kod_id: 100 + g.sahne_i, kod: "k" + g.sahne_i, teknik: "cv" }); });
+  } });
+  saatIleri(w);
+  assert.equal(OZ.ESZAMANLI, 3);
+  const film = ozelFilm(6), adim = [];
+  const not = await o.kodlar(film, {}, "p6", (m) => adim.push(m));
+  assert.equal(not, "");
+  assert.equal(enCok, 3, "en çok 3 eşzamanlı istek");
+  assert.deepEqual(gonderilen.map((x) => x.g.sahne_i), [0, 5, 1, 2, 3, 4], "sıra: ilk, son (kapanış), sonra ortadakiler");
+  assert.deepEqual(adim, ["0/6", "1/6", "2/6", "3/6", "4/6", "5/6"].map((k) => "Özel sahneler çiziliyor: " + k + " hazır").concat(["Önizleme hazır"]), "k/N ilerleme");
+  assert.ok(film.sahneler.every((s, i) => s.ozel.kod === "k" + i && s.ozel.kod_id === 100 + i));
+  /* kısıt: saat ilerlemezse 1 sn içinde en çok 1 güncelleme */
+  const b = kurulum({ cevap: (u, g) => yanitYap(200, { ok: true, kod_id: 200 + g.sahne_i, kod: "k", teknik: "cv" }) });
+  b.w.Date = { now: () => 5000 };
+  const adim2 = [];
+  await b.o.kodlar(ozelFilm(5), {}, "q", (m) => adim2.push(m));
+  assert.deepEqual(adim2, ["Özel sahneler çiziliyor: 0/5 hazır", "Önizleme hazır"]);
+  /* EN */
+  const e = kurulum({ EN: true, cevap: (u, g) => yanitYap(200, { ok: true, kod_id: 300 + g.sahne_i, kod: "k", teknik: "cv" }) });
+  const adim3 = [];
+  await e.o.kodlar(ozelFilm(2), {}, "r", (m) => adim3.push(m));
+  assert.equal(adim3[0], "Drawing custom scenes: 0/2 ready");
+});
+
+test("F11c otomatik tekrar tek sahne", async () => {
+  const n = {};
+  const { o, gonderilen, w } = kurulum({ cevap: (u, g) => {
+    n[g.sahne_i] = (n[g.sahne_i] || 0) + 1;
+    if (g.sahne_i === 1 && n[1] === 1) return yanitYap(200, { ok: false, hata: "derleme", kural: "denetim:yasak", yedek: true, tekrar_var: true });
+    if (g.sahne_i === 2) return yanitYap(200, { ok: false, hata: n[2] === 1 ? "bilinmez" : "zaman", yedek: true, tekrar_var: true });
+    if (g.sahne_i === 4 && n[4] === 1) return yanitYap(200, { ok: false, hata: "calisma", yedek: true, tekrar_var: true });
+    return yanitYap(200, { ok: true, kod_id: 100 + g.sahne_i + 10 * n[g.sahne_i], kod: "k" + g.sahne_i, teknik: "cv" });
+  } });
+  saatIleri(w);
+  const film = ozelFilm(5);
+  const not = await o.kodlar(film, {}, "p", () => {});
+  const g = gonderilen.map((x) => x.g);
+  assert.deepEqual(g.map((x) => x.sahne_i), [0, 4, 1, 2, 3, 4, 1, 2], "tekrar kuyruğun SONUNA girer");
+  const tek = g.filter((x) => x.tekrar);
+  assert.deepEqual(tek.map((x) => [x.sahne_i, x.onceki_hata]), [[4, "calisma"], [1, "denetim:yasak"], [2, undefined]], "kural > hata; beyaz liste dışı kod gönderilmez");
+  assert.ok(tek.every((x) => x.mod === "sahne" && x.proje_id === "p" && !("onceki_kod_id" in x)));
+  assert.equal(n[2], 2, "sahne başına en çok 1 otomatik tekrar");
+  assert.equal(film.sahneler[1].ozel.kod, "k1");
+  assert.equal(film.sahneler[4].ozel.kod, "k4");
+  assert.equal(film.sahneler[2].ozel.kod, undefined, "ikinci hatada yalnız o sahne yedekte");
+  assert.equal(film.sahneler[2].ozel.kod_id, "p2");
+  assert.equal(not, "5 sahneden 1'i yedek çizimle gösteriliyor.");
+  /* TR iyelik eki ve EN çoğul */
+  const ek = (m, N, EN = false) => {
+    const { o: o2, w: w2 } = kurulum({ EN, cevap: (u, x) => (x.sahne_i < m ? yanitYap(200, { ok: false, error: "llm_hata", yedek: true }) : yanitYap(200, { ok: true, kod_id: 1 + x.sahne_i, kod: "k", teknik: "cv" })) });
+    saatIleri(w2);
+    return o2.kodlar(ozelFilm(N), {}, "z", () => {});
+  };
+  assert.equal(await ek(2, 14), "14 sahneden 2'si yedek çizimle gösteriliyor.");
+  assert.equal(await ek(3, 14), "14 sahneden 3'ü yedek çizimle gösteriliyor.");
+  assert.equal(await ek(6, 14), "14 sahneden 6'sı yedek çizimle gösteriliyor.");
+  assert.equal(await ek(9, 14), "14 sahneden 9'u yedek çizimle gösteriliyor.");
+  assert.equal(await ek(10, 14), "14 sahneden 10'u yedek çizimle gösteriliyor.");
+  assert.equal(await ek(1, 14, true), "1 of 14 scenes is shown with a fallback drawing.");
+  assert.equal(await ek(4, 14, true), "4 of 14 scenes are shown with a fallback drawing.");
+  assert.equal(await ek(14, 14), "14 sahne şablonla çizildi.", "hepsi düşerse sablonNot sürer");
+});
+
+test("F11c host hatası geri bildirimi", async () => {
+  const KODLAR = ["boyut", "yasak", "derleme", "kayit_yok", "calisma", "zaman"];
+  /* çapraz test: host'un ürettiği her kod eşleme tablosuyla HATA_KODU içindeki bir değere çevrilir */
+  const HOST = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-sahne-host.js", import.meta.url), "utf8");
+  for (const k of KODLAR) {
+    assert.ok(OZ.SONUC_HATA.includes(k), k + " sahne_sonuc'a yazılır");
+    assert.ok(OZ.HATA_KODU.includes(OZ.HOST_HATA[k]), k + " → " + OZ.HOST_HATA[k] + " HATA_KODU içinde");
+    assert.ok(HOST.includes("'" + k + "'"), k + " host kaynağında üretilir");
+  }
+  assert.deepEqual(OZ.HATA_KODU, ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
+  const durumlar = [], sira = [];
+  const SON = {};
+  const { o, gonderilen, w } = kurulum({ cevap: (u, g) => {
+    sira.push(g.mod + ":" + (g.kod_id || g.onceki_kod_id || g.sahne_i));
+    if (g.mod === "sahne_sonuc") { SON[g.kod_id] = g.ok ? "tamam" : "hata"; durumlar.push(200); return yanitYap(200, { ok: true }); }
+    /* sahte sunucu: onceki_kod_id yalnız durum='hata' ile geçerli; onceki_hata beyaz liste dışıysa 400 */
+    if (g.onceki_kod_id && SON[g.onceki_kod_id] !== "hata") { durumlar.push(409); return yanitYap(409, { error: "onceki_kod" }); }
+    if ("onceki_hata" in g && !OZ.HATA_KODU.includes(g.onceki_hata)) { durumlar.push(400); return yanitYap(400, { error: "bad_input" }); }
+    durumlar.push(200);
+    return yanitYap(200, { ok: true, kod_id: 500 + g.sahne_i, kod: "yeni" + g.sahne_i, teknik: "cv" });
+  } });
+  o.ayarla({ kalan: 0 });
+  const film = { sahneler: KODLAR.map((k, i) => ({ tur: "ozel", ozel: { kod_id: 10 + i, kod: "eski" } })).concat([{ tur: "ozel", ozel: { kod_id: 20, kod: "eski" } }]) };
+  let yuklemeler = 0;
+  w.SmcAvSahne = {
+    ac: () => Promise.resolve(),
+    yukle: (l) => { yuklemeler++; const r = {}; l.forEach((x) => { r[x.id] = x.kod === "eski" ? (x.i < KODLAR.length ? { ok: false, hata: KODLAR[x.i] } : { ok: false, hata: "kabuk" }) : { ok: true }; }); return Promise.resolve(r); },
+    on: () => () => {},
+    kapat() {},
+    sahnelerYap: (f) => f.sahneler.map((s, i) => ({ id: "s" + i, i, kod: s.ozel && s.ozel.kod })),
+    projeYap: () => ({ film: 1 }),
+  };
+  const P = { id: "pp", film, oran: "9:16" };
+  const N = o.onizleme({ P: () => P, oy: () => ({ cal: true }), liste: () => null, ciz() {} });
+  N.yukle();
+  for (let j = 0; j < 30; j++) await gec(0);
+  const tek = gonderilen.filter((x) => x.g.mod === "sahne").map((x) => x.g);
+  assert.equal(tek.length, KODLAR.length, "kabuk (ortam) hatası tekrar istemez; kod hatası sahne başına 1 tekrar");
+  KODLAR.forEach((k, i) => {
+    const t = tek.find((x) => x.sahne_i === i);
+    assert.deepEqual(t, { mod: "sahne", proje_id: "pp", sahne_i: i, tekrar: true, onceki_kod_id: 10 + i, onceki_hata: OZ.HOST_HATA[k] });
+    assert.ok(sira.indexOf("sahne_sonuc:" + (10 + i)) < sira.indexOf("sahne:" + (10 + i)), k + ": önce sahne_sonuc ok:false, sonra tekrar");
+    assert.equal(film.sahneler[i].ozel.kod, "yeni" + i);
+    assert.equal(film.sahneler[i].ozel.kod_id, 500 + i);
+  });
+  assert.deepEqual(gonderilen.filter((x) => x.g.mod === "sahne_sonuc" && !x.g.ok).map((x) => [x.g.kod_id, x.g.hata]), KODLAR.map((k, i) => [10 + i, k]));
+  assert.ok(durumlar.every((d) => d === 200), "sahte sunucu her isteğe 200: " + durumlar.join(","));
+  assert.ok(yuklemeler >= 2, "yeni kod gelince yeniden yüklenir");
+  /* ikinci yüklemede yeni kodlar çizildi: sahne_sonuc ok:true, ikinci otomatik tekrar YOK */
+  assert.deepEqual(gonderilen.filter((x) => x.g.mod === "sahne_sonuc" && x.g.ok).map((x) => x.g.kod_id).sort(), KODLAR.map((k, i) => 500 + i));
+  N.kapat();
+});
+
+test("F11c tembel havuz: yukle'de olmayan sahnelerin sonucu hazir/yedek olayıyla yazılır; eski yüklemenin olayı yeni koda yazılmaz", async () => {
+  const { o, gonderilen, w } = kurulum({ cevap: (u, g) => yanitYap(200, g.mod === "sahne_sonuc" ? { ok: true } : { ok: false }) });
+  o.ayarla({ kalan: 0 });
+  const film = { sahneler: [0, 1, 2, 3, 4].map((i) => ({ tur: "ozel", ozel: { kod_id: 30 + i, kod: "k" } })) };
+  const dinle = {};
+  w.SmcAvSahne = {
+    ac: () => Promise.resolve(),
+    yukle: () => Promise.resolve({ s0: { ok: true }, s1: { ok: true }, s2: { ok: true } }),
+    on: (t, f) => { dinle[t] = f; return () => { delete dinle[t]; }; },
+    kapat() {},
+    sahnelerYap: (f) => f.sahneler.map((s, i) => ({ id: "s" + i, i, kod: s.ozel.kod })),
+    projeYap: () => ({ film: 1 }),
+  };
+  const P = { id: "pt", film, oran: "9:16" };
+  const N = o.onizleme({ P: () => P, oy: () => ({ cal: true }), liste: () => null, ciz() {} });
+  N.yukle();
+  for (let j = 0; j < 10; j++) await gec(0);
+  const ss = () => gonderilen.filter((x) => x.g.mod === "sahne_sonuc").map((x) => [x.g.kod_id, x.g.ok, x.g.hata]);
+  assert.deepEqual(ss(), [[30, true, undefined], [31, true, undefined], [32, true, undefined]]);
+  dinle.hazir({ id: "s3" });
+  dinle.hazir({ id: "s0" });                                 // havuzdan çıkıp dönen sahne: ikinci kez yazılmaz
+  dinle.yedek({ id: "s4", neden: "sinir" });                  // ortam/sınır nedeni sunucuya yazılmaz
+  dinle.yedek({ id: "zz", neden: "derleme" });                // bilinmeyen id atlanır
+  for (let j = 0; j < 10; j++) await gec(0);
+  assert.deepEqual(ss(), [[30, true, undefined], [31, true, undefined], [32, true, undefined], [33, true, undefined]]);
+  assert.equal(N.durum("s3"), "hazir");
+  assert.equal(N.durum("s4"), "yedek");
+  /* sahne yeni kod aldıysa eski yüklemenin olayı yeni koda yazılmaz */
+  film.sahneler[4].ozel.kod_id = 99;
+  dinle.hazir({ id: "s4" });
+  for (let j = 0; j < 10; j++) await gec(0);
+  assert.ok(!ss().some((x) => x[0] === 99));
+  N.kapat();
+  assert.equal(Object.keys(dinle).length, 0, "kapat abonelikleri bırakır");
+});
+
+test("F11c iptal, meşgul ve k/N", async () => {
+  /* 1) istek(govde, ms, signal): önceden kesilmiş ya da yolda kesilen istek vazgec ile reddedilir */
+  let fetchSinyal = null;
+  const a = kurulum({ cevap: (u, g, n) => gec(20).then(() => yanitYap(200, { ok: true, kod_id: 900 + g.sahne_i, kod: "gec" + g.sahne_i, teknik: "cv" })) });
+  const ac0 = new AbortController(); ac0.abort();
+  await assert.rejects(a.o.istek({ mod: "sahne" }, 1000, ac0.signal), (e) => e.kod === "vazgec");
+  const ac1 = new AbortController();
+  const p1 = a.o.istek({ mod: "sahne", proje_id: "x", sahne_i: 0 }, 1000, ac1.signal);
+  fetchSinyal = a.gonderilen.at(-1).o.signal;
+  ac1.abort();
+  await assert.rejects(p1, (e) => e.kod === "vazgec");
+  assert.equal(fetchSinyal.aborted, true, "dış signal fetch'e geçen iç denetleyiciyi keser");
+  /* 2) yeni plan başlayınca eski kuyruk null ile çözülür; geç gelen eski yanıt eski filme yazılmaz */
+  saatIleri(a.w);
+  const fA = ozelFilm(4), fB = ozelFilm(2);
+  const pA = a.o.kodlar(fA, {}, "A", () => {});
+  await gec(0);
+  const sinyalA = a.gonderilen.filter((x) => x.g.proje_id === "A").map((x) => x.o.signal);
+  assert.equal(sinyalA.length, 3, "A kuyruğundan 3 istek yolda");
+  const pB = a.o.kodlar(fB, {}, "B", () => {});
+  assert.equal(await pA, null, "iptal edilen kuyruk null (düzenleyici açılmaz)");
+  assert.ok(sinyalA.every((s) => s.aborted), "bekleyen A istekleri kesildi");
+  assert.equal(await pB, "");
+  await gec(30);
+  assert.ok(fA.sahneler.every((s) => s.ozel.kod === undefined && /^p\d$/.test(s.ozel.kod_id)), "geç A yanıtı yazılmadı");
+  assert.equal(a.gonderilen.filter((x) => x.g.proje_id === "A").length, 3, "iptalden sonra A için yeni istek yok");
+  a.o.iptal();
+  /* 3) meşgul: bekle_ms (yoksa 2 sn) ile üstel bekleme 2→4→en çok 5 sn; ikinci meşgul kesin */
+  const bekler = [], m = {};
+  const b = kurulum({ cevap: (u, g) => {
+    m[g.sahne_i] = (m[g.sahne_i] || 0) + 1;
+    if (g.sahne_i === 3 || m[g.sahne_i] === 1) return yanitYap(200, { ok: false, error: "llm_busy", yedek: true, tekrar_var: true });
+    return yanitYap(200, { ok: true, kod_id: 40 + g.sahne_i, kod: "k", teknik: "cv" });
+  } });
+  saatIleri(b.w);
+  b.w.setTimeout = (f, ms) => { if (ms !== 70000) bekler.push(ms); return setTimeout(f, ms === 70000 ? ms : 0); };
+  const notB = await b.o.kodlar(ozelFilm(4), {}, "M", () => {});
+  assert.deepEqual(bekler, [2000, 4000, 5000, 5000], "üstel bekleme kuyruk geneli, en çok 5 sn");
+  assert.deepEqual(m, { 0: 2, 1: 2, 2: 2, 3: 2 }, "meşgul sahne en az 1 kez daha istenir");
+  assert.equal(notB, "Yoğun 4 sahneden 1'i yedek çizimle gösteriliyor.");
+  const c = kurulum({ cevap: (u, g) => yanitYap(200, { ok: false, error: "llm_busy", yedek: true, tekrar_var: true, bekle_ms: 1500 }) });
+  saatIleri(c.w);
+  const bek2 = [];
+  c.w.setTimeout = (f, ms) => { if (ms !== 70000) bek2.push(ms); return setTimeout(f, ms === 70000 ? ms : 0); };
+  assert.equal(await c.o.kodlar(ozelFilm(1), {}, "N", () => {}), "Yoğun");
+  assert.deepEqual(bek2, [1500], "sunucunun bekle_ms'i kullanılır");
+  /* 4) 429 sahne_limit → havuz 1 (kuyruk sonuna kadar) */
+  let akt = 0, gecmis = [];
+  const d = kurulum({ cevap: (u, g) => {
+    if (g.sahne_i === 0) return yanitYap(429, { error: "sahne_limit" });
+    akt++; gecmis.push([g.sahne_i, akt]);
+    return gec(3).then(() => { akt--; return yanitYap(200, { ok: true, kod_id: 60 + g.sahne_i, kod: "k", teknik: "cv" }); });
+  } });
+  saatIleri(d.w);
+  const notD = await d.o.kodlar(ozelFilm(6), {}, "L", () => {});
+  assert.deepEqual(gecmis.map((x) => x[0]), [5, 1, 2, 3, 4]);
+  assert.deepEqual(gecmis.slice(2).map((x) => x[1]), [1, 1, 1], "429 sonrası aynı anda tek istek");
+  assert.equal(notD, "6 sahneden 1'i yedek çizimle gösteriliyor.");
+  /* 5) 503 tavan: kalan sahneler yine istenir, hepsi düşerse sablonNot */
+  const t = kurulum({ cevap: () => yanitYap(503, { ok: false, error: "tavan", yedek: true }) });
+  saatIleri(t.w);
+  assert.equal(await t.o.kodlar(ozelFilm(3), {}, "T", () => {}), "3 sahne şablonla çizildi.");
+  assert.equal(t.gonderilen.length, 3);
+  /* 6) kart() k/N; aivideo.js signal, iptal ve null bağı */
+  assert.doesNotMatch(KAYNAK, /\(1\/1\)/, "sabit (1/1) metni kalktı");
+  assert.match(KAYNAK, /onm\.textContent = ilerleMetin\(0, 1\)/);
+  assert.match(KAYNAK, /onm\.textContent = ilerleMetin\(1, 1\)/);
+  assert.match(AV_JS, /function istek\(govde,ms,sg\)/);
+  assert.match(AV_JS, /sg\.addEventListener\('abort',kes\)/);
+  assert.match(AV_JS, /not\.hidden=true;OZ\.iptal\(\);/, "yeni plan eski kuyruğu keser");
+  assert.match(AV_JS, /addEventListener\('pagehide',function\(\)\{OZ\.iptal\(\)\}\)/, "sayfadan çıkışta kuyruk kesilir");
+  assert.match(AV_JS, /\.then\(function\(m\)\{[^}]*if\(m!==null\)ac\(m\)\}\)/);
+  assert.match(AV_JS, /yaratici_kapasite:\['Yaratıcı kip bugün dolu, standart kiple devam et\.','Creative mode is full today; continue with Standard mode\.'\]/);
+  assert.match(AV_JS, /tur==='ozel'\}\)\)govde\.kip='yaratici';/, "yaratıcı projenin revizesi kip taşır");
 });

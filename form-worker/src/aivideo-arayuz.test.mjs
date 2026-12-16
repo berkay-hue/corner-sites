@@ -935,6 +935,6 @@ test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen
   assert.ok(!/innerHTML/.test(kodB));
   // admin.html: Sıralama seçimi etiketli, katalog smc-admin.js'ten önce
   assert.match(HTML, /<label class="etiket" for="ad-sahne-sira">Sıralama<\/label>\s*<select class="kutu" id="ad-sahne-sira">\s*<option value="yeni">En yeni<\/option>\s*<option value="begeni">Beğeni<\/option>\s*<\/select>/);
-  const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a38" defer');
+  const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a39" defer');
   assert.ok(g > 0 && a > g, "görsel dil kataloğu smc-admin.js'ten önce");
 });
