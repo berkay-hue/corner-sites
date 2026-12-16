@@ -525,8 +525,8 @@
     /* görsel dil adı: A'nın istemci kataloğu (ad_tr/ad_en) varsa dile göre, yoksa sunucunun verdiği ad */
     function gdAd(g) {
       if (!g || typeof g !== 'object') return '';
-      const G = kok.SmcAvGorselDil, L = G && (G.GORSEL_DIL || G.liste);
-      if (Array.isArray(L)) for (const k of L) if (k && k.kod === g.kod) { const a = EN ? k.ad_en : k.ad_tr; if (typeof a === 'string' && a) return a.slice(0, 40); }
+      const G = kok.SmcAvGorselDil, k = G && typeof G.bul === 'function' ? G.bul(g.kod) : null;
+      if (k) { const a = EN ? k.ad_en : k.ad_tr; if (typeof a === 'string' && a) return a.slice(0, 40); }
       return typeof g.ad === 'string' ? g.ad.slice(0, 40) : '';
     }
     const HATA = {
@@ -539,6 +539,7 @@
       oturum: ['Oturumun kapanmış; yeniden giriş yap.', 'Your session has ended; sign in again.'],
       ag: ['Bağlantı kurulamadı; yeniden dene.', 'Could not connect; try again.'],
       zaman: ['Yanıt gecikti; yeniden dene.', 'The response took too long; try again.'],
+      zaten: ['Bu geliştirme bugün zaten yapıldı; Projelerim listesinden açabilirsin.', 'This improvement was already made today; open it from My projects.'],
     };
     function hataMetni(r) {
       const k = r && typeof r.kod === 'string' ? r.kod : '';
@@ -593,7 +594,7 @@
           hataYaz(not, r, m + ': '); not.hidden = false; duyur(m + '. ' + hataMetni(r));
         });
       });
-      return { kok: k, ayarla, begeni: () => durum, dugme: b };
+      return { kok: k, ayarla, begeni: () => durum, dugme: b, gelistir: gl, benzer: bz };
     }
 
     /* sekmeler(tum, beg, secim?) → role=tablist; ←/→/Home/End otomatik etkinleştirir; seçili olmayan panel hidden */
@@ -660,7 +661,7 @@
         yuk = true;
         if (!devam) { ul.textContent = ''; imlec = null; n = 0; }
         dur.hidden = false; dur.textContent = T('Yükleniyor…', 'Loading…'); daha.hidden = true;
-        const g = { mod: 'begeniler' }; if (devam && imlec !== null) g.once = imlec;
+        const g = { mod: 'begeniler', dil: EN ? 'en' : 'tr' }; if (devam && imlec !== null) g.once = imlec;
         return iste(g).then(y => {
           (Array.isArray(y.liste) ? y.liste : []).forEach(x => { const s = satir(x); if (s) { ul.appendChild(s); n++; } });
           imlec = typeof y.sonraki === 'string' || typeof y.sonraki === 'number' ? y.sonraki : null;
@@ -710,7 +711,82 @@
       return { dlg, govde, alt, baslik: h, ac, kapat, acik: () => acik };
     }
 
-    return { bar, sekmeler, liste, dialog, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
+
+    /* gelistirPanel(p, tetik) → Geliştir dialog'u (açılmış). p = { film, adaylar: [{i, yazi, ozel}], durum(secili[]) → {sinif, hepsiMetin},
+       gonder(dizin, istek, ilerle(metin)) → Promise, revize?(dizin, istek) }. En çok 3 sahne; 4.'sü devre dışı ve açıklamalı.
+       Hepsi "yalnız metin" ise onay düğmesi ücretsiz Revize'ye yönlendirir (sunucu 409 yalniz_metin_revize ile aynı karar). */
+    function gelistirPanel(p, tetik) {
+      const d = dialog(T('Geliştir', 'Improve'), 'av-turev-panel'), MAX = 3;
+      d.govde.appendChild(el('p', 'ipucu', T('En çok 3 sahne seç ve ne değişsin yaz. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Pick up to 3 scenes and say what should change. A new project is created; this one stays as it is.')));
+      const fs = el('fieldset', 'av-turev-sahneler'), lg = el('legend', null, T('Sahneler', 'Scenes')), ul = el('ul', 'av-turev-liste');
+      const ip = el('p', 'ipucu av-turev-sinir', T('En çok 3 sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.', 'You can pick up to 3 scenes. To pick another, clear one first.'));
+      ip.id = uid('tsn'); ip.hidden = true;
+      fs.appendChild(lg); fs.appendChild(ul); fs.appendChild(ip); d.govde.appendChild(fs);
+      const kutular = (Array.isArray(p.adaylar) ? p.adaylar : []).map(a => {
+        const li = el('li', 'av-turev-oge'), lb = el('label', 'av-turev-sec'), cb = el('input');
+        cb.type = 'checkbox'; cb.value = String(a.i); cb.id = uid('tsc'); lb.setAttribute('for', cb.id);
+        const ad = el('span', 'av-turev-ad', T('Sahne ' + (a.i + 1), 'Scene ' + (a.i + 1)));
+        const yz = el('span', 'av-turev-yazi', a.yazi || T('(metinsiz)', '(no text)'));
+        const rz = el('span', 'av-turev-rozet', a.ozel ? T('özel', 'custom') : ''); rz.hidden = !a.ozel;
+        const ym = el('span', 'av-turev-metin', T('yalnız metin', 'text only')); ym.hidden = true;
+        lb.appendChild(cb); lb.appendChild(ad); lb.appendChild(rz); lb.appendChild(ym); lb.appendChild(yz);
+        li.appendChild(lb); ul.appendChild(li);
+        cb.addEventListener('change', guncelle);
+        return { i: a.i, cb, ym };
+      });
+      const mid = uid('tmt'), ml = el('label', 'av-turev-etiket', T('Ne değişsin?', 'What should change?')), ta = el('textarea', 'av-turev-istek');
+      ml.setAttribute('for', mid); ta.id = mid; ta.setAttribute('maxlength', '300'); ta.setAttribute('rows', '3');
+      ta.setAttribute('placeholder', T('Örn. daha hızlı olsun, rakamı öne çıkar', 'e.g. make it faster, bring the number forward'));
+      const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('tsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
+      const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
+      ta.addEventListener('input', sayYaz); sayYaz();
+      const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
+      ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
+      [ml, ta, sy, not, ilk, hata].forEach(x => d.govde.appendChild(x));
+      let mesgul = false, zorla = false, hm = false;
+      const vaz = dugme(T('Vazgeç', 'Cancel'), 'btn-cizgi', () => { if (!mesgul) d.kapat(); });
+      const gb = dugme(etiket('gelistir'), 'btn-ana av-turev-gonder', gonder);
+      d.alt.appendChild(vaz); d.alt.appendChild(gb);
+      function secili() { return kutular.filter(k => k.cb.checked).map(k => k.i); }
+      function guncelle() {
+        const s = secili(), dl = typeof p.durum === 'function' ? p.durum : () => ({ sinif: {}, hepsiMetin: false }), D0 = dl(s), dolu = s.length >= MAX;
+        kutular.forEach(k => {
+          const c = k.cb.checked, sn = c ? D0.sinif[k.i] : dl(s.concat([k.i])).sinif[k.i];
+          k.ym.hidden = sn !== 'metin';
+          k.cb.disabled = mesgul || (!c && dolu);
+          if (!c && dolu) k.cb.setAttribute('aria-describedby', ip.id); else k.cb.removeAttribute('aria-describedby');
+        });
+        ip.hidden = !dolu;
+        hm = zorla || D0.hepsiMetin;
+        const n = fiyat('gelistir');
+        gb.textContent = hm ? T('Bunu ücretsiz Revize ile yap', 'Do this with free Revise') : etiket('gelistir');
+        not.textContent = hm ? T('Seçtiğin sahnelerde yalnız metin değişir; Revize kredi harcamaz.', 'Only the text changes in the scenes you picked; Revise uses no credits.')
+          : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
+      }
+      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function gonder() {
+        if (mesgul) return;
+        const s = secili(), t = ta.value.trim();
+        hata.hidden = true;
+        if (!s.length) { hata.textContent = T('En az 1 sahne seç.', 'Pick at least 1 scene.'); hata.hidden = false; duyur(hata.textContent); if (kutular[0]) kutular[0].cb.focus(); return; }
+        if (t.length < 3) { hata.textContent = T('Ne değişeceğini en az 3 karakterle yaz.', 'Describe the change in at least 3 characters.'); hata.hidden = false; duyur(hata.textContent); ta.focus(); return; }
+        if (hm) { if (typeof p.revize === 'function') { d.kapat(); p.revize(s, t); } return; }
+        mesgul = true; gb.setAttribute('aria-busy', 'true'); vaz.disabled = true; ta.readOnly = true; guncelle();
+        ilk.hidden = false; ilk.textContent = T('Geliştiriliyor…', 'Improving…'); duyur(ilk.textContent);
+        Promise.resolve().then(() => p.gonder(s, t, m => { ilk.textContent = m; duyur(m); })).then(() => {
+          mesgul = false; d.kapat();
+        }, r => {
+          mesgul = false; gb.removeAttribute('aria-busy'); vaz.disabled = false; ta.readOnly = false; ilk.hidden = true;
+          if (r && r.kod === 'yalniz_metin_revize') zorla = true;
+          guncelle(); hataGoster(r);
+        });
+      }
+      guncelle();
+      d.ac(tetik);
+      return { d, kutular, metin: ta, gonder: gb, onay: not, hata, guncelle, secili };
+    }
+
+    return { bar, sekmeler, liste, dialog, gelistirPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
   return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara, turev };

@@ -715,7 +715,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   const gelistirilen = [], benzeyen = [];
   const li = L.V.liste({ yerel: id => id === "yerelProje000001", gelistir: x => gelistirilen.push(x.proje_id), benzer: x => benzeyen.push(x.proje_id) });
   await li.yukle(false);
-  assert.deepEqual(L.giden[0], { mod: "begeniler" });
+  assert.deepEqual(L.giden[0], { mod: "begeniler", dil: "tr" });
   const satirlar = li.kok.sinifli("av-begeni");
   assert.equal(satirlar.length, 2, "geçersiz kimlik atlandı");
   const [yr, uz] = satirlar;
@@ -729,7 +729,7 @@ test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini
   assert.deepEqual(benzeyen, ["uzakProje0000002"]); assert.deepEqual(gelistirilen, ["yerelProje000001"]);
   const daha = li.kok.sinifli("av-begeni-daha")[0]; assert.equal(daha.hidden, false);
   daha.click(); await bekle(); await bekle();
-  assert.deepEqual(L.giden[1], { mod: "begeniler", once: 1734 });
+  assert.deepEqual(L.giden[1], { mod: "begeniler", dil: "tr", once: 1734 });
   assert.equal(daha.hidden, true);
   // boş liste metni
   const B = turevKur([{ ok: true, liste: [] }]); const bl = B.V.liste({ yerel: () => false }); await bl.yukle(false);
@@ -748,4 +748,78 @@ test("F11b bağlama: türev arayüzü yalnız aiAcik + Yaratıcı açıkken (bay
   assert.deepEqual(AK.tvAl({ tur: "gelistir", ebeveyn_id: "t0123456789abcdef0123456789abcde", ebeveyn_ad: " Ad ".padEnd(120, "y") }).ebeveyn_ad.length, 80);
   const OZ = readFileSync(new URL(KOK + "aivideo-ozel.js", import.meta.url), "utf8");
   assert.ok(OZ.includes("['birim', 'standart', 'yaratici', 'gelistir', 'benzer', 'kalan']"), "gelistir/benzer fiyatı /gen/quota'dan");
+});
+
+/* ---- F11b C2: Geliştir paneli (en çok 3 sahne, yalnız metin → Revize, 402 → Planlar; istek sahte) ---- */
+test("gelistirPanel: en çok 3 sahne (4. devre dışı + açıklama), yalnız metin rozeti, ücretsiz Revize yönlendirmesi, 409/402 hata metni, fiyat aivideo_kredi'den", async () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const sh = (tur, yazi, ozel) => ({ tur, satirlar: [yazi], ...(ozel ? { ozel: { teknik: "cv", yedek_tur: "kinetic" } } : {}) });
+  const film = { sahneler: [sh("kinetic", "Kanca"), sh("ozel", "Özel bir", true), sh("kinetic", "İki"), sh("kinetic", "Üç"), sh("grid", "Dört"), sh("kapanis", "Son")] };
+  const { V, duyuru } = turevKur([]);
+  const cagri = [], revize = [];
+  let cevap = () => Promise.resolve();
+  const tetik = new Dugum("button");
+  const P = V.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), revize: (s, t) => revize.push([s, t]), gonder: (s, t, ilerle) => { cagri.push([s, t]); ilerle("Özel sahneler çiziliyor (1/1)…"); return cevap(); } }, tetik);
+  const { d, kutular, metin, gonder, onay, hata } = P;
+  assert.equal(d.dlg.tagName, "DIALOG"); assert.equal(d.acik(), true); assert.equal(d.dlg.getAttribute("aria-labelledby"), d.baslik.id);
+  assert.equal(d.baslik.textContent, "Geliştir");
+  assert.deepEqual(kutular.map(k => k.i), [1, 2, 3, 4], "açılış ve kapanış seçilemez");
+  const lb = d.dlg.sinifli("av-turev-sec");
+  for (const [n, k] of kutular.entries()) { assert.equal(k.cb.type, "checkbox"); assert.equal(lb[n].getAttribute("for"), k.cb.id); }
+  assert.equal(d.dlg.sinifli("av-turev-rozet")[0].hidden, false, "özel sahne rozetli");
+  assert.equal(d.dlg.sinifli("av-turev-ad")[0].textContent, "Sahne 2");
+  assert.equal(metin.getAttribute("maxlength"), "300");
+  assert.equal(gonder.textContent, "Geliştir · 10 kredi");
+  assert.match(onay.textContent, /^10 kredi düşülecek\. Seçmediğin sahneler aynen kalır\.$/);
+  // seçim yok / kısa istek
+  gonder.click(); assert.equal(hata.hidden, false); assert.equal(hata.textContent, "En az 1 sahne seç."); assert.equal(cagri.length, 0);
+  // 3 seçilince 4. devre dışı, aria-describedby sınır ipucu
+  const sec = (k, v = true) => { k.cb.checked = v; k.cb.dispatchEvent(new Olay("change")); };
+  sec(kutular[0]); sec(kutular[1]); sec(kutular[2]);
+  const sinir = d.dlg.sinifli("av-turev-sinir")[0];
+  assert.equal(kutular[3].cb.disabled, true); assert.equal(kutular[3].cb.getAttribute("aria-describedby"), sinir.id); assert.equal(sinir.hidden, false);
+  assert.equal(kutular[0].cb.disabled, false);
+  assert.equal(kutular[3].ym.hidden, false, "ebeveynde 1 özel + 2 çevrim = 3: 4. sahne yalnız metin olurdu");
+  assert.ok(kutular.slice(0, 3).every(k => k.ym.hidden));
+  sec(kutular[2], false); assert.equal(kutular[3].cb.disabled, false); assert.equal(sinir.hidden, true); assert.equal(kutular[3].cb.getAttribute("aria-describedby"), null);
+  metin.value = "ab"; gonder.click(); assert.equal(hata.textContent, "Ne değişeceğini en az 3 karakterle yaz."); assert.equal(cagri.length, 0);
+  // 402: kredi metni + Planlar; düğme yeniden kullanılabilir
+  metin.value = "  daha hızlı  ";
+  cevap = () => Promise.reject({ kod: "kredi_yetersiz", durum: 402, gerek: 10, kalanKredi: 4 });
+  gonder.click();
+  assert.equal(gonder.getAttribute("aria-busy"), "true"); assert.ok(kutular.every(k => k.cb.disabled), "gönderirken seçim kilitli");
+  gonder.click(); await bekle(); await bekle();
+  assert.equal(cagri.length, 1, "meşgulken ikinci gönderim yok");
+  assert.deepEqual(cagri[0], [[1, 2], "daha hızlı"]);
+  assert.ok(duyuru.includes("Özel sahneler çiziliyor (1/1)…"));
+  assert.equal(gonder.getAttribute("aria-busy"), null); assert.equal(d.acik(), true);
+  assert.match(hata.textContent, /^Kredin yetmiyor: bu işlem 10 kredi ister, kalan 4\./);
+  assert.equal(hata.sinifli("bag")[0].getAttribute("href"), "/fiyatlar");
+  // 409 yalniz_metin_revize → düğme ücretsiz Revize'ye döner; basınca kapanır ve revize çağrılır (kredi isteği yok)
+  cevap = () => Promise.reject({ kod: "yalniz_metin_revize", durum: 409 });
+  gonder.click(); await bekle(); await bekle();
+  assert.equal(hata.textContent, "Seçtiğin sahnelerde yalnız metin değişir; bunu ücretsiz Revize ile yap.");
+  assert.equal(gonder.textContent, "Bunu ücretsiz Revize ile yap");
+  assert.match(onay.textContent, /Revize kredi harcamaz/);
+  gonder.click();
+  assert.equal(cagri.length, 2); assert.deepEqual(revize, [[[1, 2], "daha hızlı"]]); assert.equal(d.acik(), false);
+  assert.equal(globalThis.document.activeElement, tetik, "odak tetikleyiciye döner");
+
+  // hepsi yalnız metin (ebeveynde 3 özel): baştan Revize düğmesi
+  const f3 = { sahneler: [sh("kinetic", "a"), sh("ozel", "b", true), sh("ozel", "c", true), sh("ozel", "d", true), sh("kinetic", "e"), sh("kapanis", "f")] };
+  const Q = V.gelistirPanel({ film: f3, adaylar: AK.gelistirAdaylar(f3), durum: s => AK.gelistirDurum(f3, s), revize: () => {}, gonder: () => Promise.resolve() });
+  Q.kutular[3].cb.checked = true; Q.kutular[3].cb.dispatchEvent(new Olay("change"));
+  assert.equal(Q.kutular[3].ym.hidden, false); assert.equal(Q.gonder.textContent, "Bunu ücretsiz Revize ile yap");
+  Q.kutular[0].cb.checked = true; Q.kutular[0].cb.dispatchEvent(new Olay("change"));
+  assert.equal(Q.gonder.textContent, "Geliştir · 10 kredi", "özel sahne de seçilince Geliştir");
+  // başarı: kapanır
+  Q.metin.value = "daha net"; Q.gonder.click(); await bekle(); await bekle(); assert.equal(Q.d.acik(), false);
+
+  // EN + fiyatsız: kredi uydurulmaz
+  const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => null, kap: govdeYap() });
+  const R = E.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), gonder: () => Promise.resolve() });
+  assert.equal(R.d.baslik.textContent, "Improve"); assert.equal(R.gonder.textContent, "Improve");
+  assert.equal(R.onay.textContent, "Scenes you did not select stay the same.");
+  assert.equal(R.d.dlg.sinifli("av-turev-ad")[0].textContent, "Scene 2");
+  assert.ok(!/—/.test(R.d.dlg.textContent + P.d.dlg.textContent), "uzun tire yok");
 });

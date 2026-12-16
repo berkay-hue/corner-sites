@@ -3,7 +3,7 @@
    taslakları listeler. Kaynak: IndexedDB 'smc-aivideo-taslak' (aivideo.js ile AYNI ad, sürüm 1,
    'taslak' deposu, keyPath 'id'). Kayıtlar güvenilmez: id deseni, sahip eşleşmesi, uzunluk ve
    sayı sınırları burada uygulanır; çıktı yalnız textContent ile yazılmalıdır.
-   window.SmcAvProjeler: { ozet(kayit,sahip), sirala(liste,sahip), liste(), enSon(), al(id) } */
+   window.SmcAvProjeler: { ozet(kayit,sahip), etiket(ozet|kayit,EN), sirala(liste,sahip), liste(), enSon(), al(id) } */
 (function(kok,kur){var api=kur(kok);if(typeof module==='object'&&module&&module.exports)module.exports=api;else if(kok&&!kok.SmcAvProjeler)kok.SmcAvProjeler=api})(typeof globalThis!=='undefined'?globalThis:this,function(kok){
 'use strict';
 var DB_AD='smc-aivideo-taslak',DB_SURUM=1,DEPO='taslak',SAKLA=10,BASLIK_MAX=60,SAHNE_MAX=12;
@@ -32,7 +32,15 @@ function ozet(x,sahip){
   var sahne=Array.isArray(f.sahneler)?Math.min(f.sahneler.length,SAHNE_MAX):0;
   var sure=SURELER.indexOf(x.sure)>=0?x.sure:30;
   var tarih=typeof x.tarih==='number'&&isFinite(x.tarih)&&x.tarih>0&&x.tarih<8.64e15?Math.floor(x.tarih):0;
-  return {id:x.id,baslik:baslik,sahne:sahne,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:sure,tarih:tarih,renkler:renkler(f),dil:f.dil==='en'?'en':'tr'}}
+  var o={id:x.id,baslik:baslik,sahne:sahne,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:sure,tarih:tarih,renkler:renkler(f),dil:f.dil==='en'?'en':'tr'};
+  /* F11b: türev (çocuk) proje — kayıttaki tv {tur, ebeveyn_id, ebeveyn_ad}; yalnız geçerliyse eklenir (düz projenin özeti değişmez) */
+  var t=turev(x.tv);if(t){o.tur=t.tur;o.ebeveyn_id=t.ebeveyn_id;o.ebeveyn_ad=t.ebeveyn_ad}
+  return o}
+function turev(v){if(!v||typeof v!=='object'||(v.tur!=='gelistir'&&v.tur!=='benzer')||typeof v.ebeveyn_id!=='string'||!ID_RE.test(v.ebeveyn_id))return null;
+  return {tur:v.tur,ebeveyn_id:v.ebeveyn_id,ebeveyn_ad:metin(v.ebeveyn_ad,BASLIK_MAX)}}
+/* çocuk proje etiketi: "Geliştirilmiş · <ebeveyn adı>" / "Benzeri · <ebeveyn adı>"; düz projede ''. x = özet ya da ham kayıt (tv alanı) */
+function etiket(x,EN){var t=x&&typeof x==='object'?turev(x.tv&&typeof x.tv==='object'?x.tv:x):null;if(!t)return '';
+  var on=t.tur==='gelistir'?(EN?'Improved':'Geliştirilmiş'):(EN?'Similar':'Benzeri');return t.ebeveyn_ad?on+' · '+t.ebeveyn_ad:on}
 /* ham liste → geçerli, sahibe ait, yeniden eskiye, en çok n (varsayılan 10) */
 function sirala(a,sahip,n){if(!Array.isArray(a))return [];var l=[],g={};
   for(var i=0;i<a.length&&i<500;i++){var o=ozet(a[i],sahip);if(o&&!g[o.id]){g[o.id]=1;l.push(o)}}
@@ -55,5 +63,5 @@ function al(id){if(typeof id!=='string'||!ID_RE.test(id))return Promise.resolve(
   return hamListe().then(function(a){var l=sirala(a,sahipOku(),500);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null},function(){return null})}
 function destek(){return !!(kok&&kok.indexedDB)}
 
-return {DB_AD:DB_AD,DB_SURUM:DB_SURUM,DEPO:DEPO,SAKLA:SAKLA,ID_RE:ID_RE,ozet:ozet,sirala:sirala,liste:liste,enSon:enSon,al:al,destek:destek};
+return {DB_AD:DB_AD,DB_SURUM:DB_SURUM,DEPO:DEPO,SAKLA:SAKLA,ID_RE:ID_RE,ozet:ozet,etiket:etiket,sirala:sirala,liste:liste,enSon:enSon,al:al,destek:destek};
 });

@@ -163,6 +163,83 @@
     return t.begeni || t.tur ? t : null;
   }
 
+  /* ---------- F11b Geliştir: aday sahneler, seçim sınıfı, gövde ve çocuk film ---------- */
+  const OZEL_SAYI = 3;
+  const ozelMi = s => !!(s && s.tur === 'ozel' && s.ozel && typeof s.ozel === 'object');
+  function sahneYazi(s) {
+    if (!s) return '';
+    if (Array.isArray(s.satirlar) && s.satirlar.length) return s.satirlar.join(' ');
+    if (Array.isArray(s.dugumler)) return s.dugumler.map(x => x && x.e).filter(Boolean).join(' → ');
+    if (Array.isArray(s.kartlar)) return s.kartlar.map(x => x && x.b).filter(Boolean).join(' · ');
+    return '';
+  }
+  /* gelistirAdaylar(film) → [{i, yazi, ozel}]: 0 < i < n, kapanış hariç (sunucu 0<i<n ister; kapanış özele çevrilemez) */
+  function gelistirAdaylar(film) {
+    const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    return l.map((s, i) => ({ i, s })).filter(x => x.i > 0 && x.s && x.s.tur !== 'kapanis')
+      .map(x => ({ i: x.i, yazi: sahneYazi(x.s).trim().slice(0, 80), ozel: ozelMi(x.s) }));
+  }
+  /* gelistirDurum(film, secili[]) → {sinif: {i: 'ozel'|'cevir'|'metin'}, hepsiMetin}
+     çocuktaki özel sayısı ebeveyninkiyle başlar; özel olmayan seçim sınır (3) altındaysa özele çevrilir, değilse yalnız metin */
+  function gelistirDurum(film, secili) {
+    const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    let n = l.filter(ozelMi).length;
+    const sinif = {}, dz = Array.from(new Set((secili || []).filter(i => Number.isInteger(i) && l[i]))).sort((a, b) => a - b);
+    dz.forEach(i => {
+      if (ozelMi(l[i])) sinif[i] = 'ozel';
+      else if (n < OZEL_SAYI && l[i].tur !== 'kapanis') { sinif[i] = 'cevir'; n++; } else sinif[i] = 'metin';
+    });
+    return { sinif, hepsiMetin: dz.length > 0 && dz.every(i => sinif[i] === 'metin') };
+  }
+  /* gelistirGovde(film, ebeveynId, dizin, istek, sure) → {govde, gon: Map(i → gönderilen sahnenin tam kopyası)} | null
+     özel kod (≤12 KB) gövdeye girmez; film_ozet revize ile aynı */
+  function gelistirGovde(film, ebeveynId, dizin, istek, sure) {
+    if (!film || !Array.isArray(film.sahneler) || typeof ebeveynId !== 'string' || !PID.test(ebeveynId)) return null;
+    const ad = new Set(gelistirAdaylar(film).map(x => x.i));
+    const dz = Array.from(new Set(Array.isArray(dizin) ? dizin : [])).sort((a, b) => a - b);
+    const t = typeof istek === 'string' ? istek.trim() : '';
+    if (!dz.length || dz.length > 3 || !dz.every(i => ad.has(i)) || t.length < 3 || t.length > 300) return null;
+    const gon = new Map(), secili = dz.map(i => {
+      const c = kopyala(film.sahneler[i]); gon.set(i, c);
+      const g = kopyala(c); if (g.ozel) delete g.ozel.kod;
+      return { i, sahne: g };
+    });
+    const b = typeof film.baslik === 'string' ? film.baslik.trim().slice(0, 60) : '';
+    return { gon, govde: { mod: 'gelistir', ebeveyn_id: ebeveynId, sahneler: dz, istek: t,
+      film_ozet: { baslik: b, bpm: film.bpm, sure, dil: film.dil, palet: film.palet, tarz: film.tarz, sahne_sayisi: film.sahneler.length }, secili } };
+  }
+  /* cocukFilm(eb, temiz, y, o?) → {film, secili[]}: temiz = revizeTemizle(...).sahneler [{i, sahne}].
+     Seçilmeyen sahneler ebeveynin bayt kopyası; tohum (sunucu), tarz, yönetim, palet, bpm, imza ebeveynden.
+     Bütün özel sahnelerin kodu silinir ve "p<i>" yer tutucusu alır: kod HER ZAMAN mod "sahne" ile sunucudan gelir (yerel kod kullanılmaz).
+     o.isaretle(film, y): y.ozel ile özele çevrilen sahneleri işaretler (SmcAvOzel.isaretle). */
+  function cocukFilm(eb, temiz, y, o) {
+    const f = kopyala(eb), secili = [];
+    (Array.isArray(temiz) ? temiz : []).forEach(x => {
+      if (!x || !Number.isInteger(x.i) || !f.sahneler[x.i] || !x.sahne) return;
+      const c = f.sahneler[x.i], s = kopyala(x.sahne);
+      if (!ozelMi(s) && c.hareket && !s.hareket) s.hareket = kopyala(c.hareket);
+      f.sahneler[x.i] = s; secili.push(x.i);
+    });
+    if (y && Number.isInteger(y.tohum) && y.tohum >= 0 && y.tohum <= 0xffffffff) f.tohum = y.tohum;
+    if (o && typeof o.isaretle === 'function' && y) o.isaretle(f, { ozel: (Array.isArray(y.ozel) ? y.ozel : []).filter(z => z && secili.indexOf(z.sahne_i) >= 0) });
+    const TK = (o && o.S && o.S.TEKNIK_RE) || /^[a-z]{2,3}$/;
+    f.sahneler.forEach((s, i) => {
+      if (!ozelMi(s)) return;
+      /* tekniği bozuk çevrim: sahne yedek türünde düz şablon kalır (temizlikteki gibi) */
+      if (typeof s.ozel.teknik !== 'string' || !TK.test(s.ozel.teknik)) { s.tur = s.ozel.yedek_tur || 'kinetic'; delete s.ozel; return; }
+      s.ozel = { teknik: s.ozel.teknik, yedek_tur: s.ozel.yedek_tur, kod_id: 'p' + i };
+      delete s.hareket;
+    });
+    return { film: f, secili };
+  }
+
+  /* taslak satırındaki çocuk proje etiketi (aivideo-projeler.js etiket() ile aynı metin; ai-video sayfası o modülü yüklemez) */
+  function cocukEtiket(tv, EN) {
+    const t = tvAl(tv); if (!t || !t.tur) return '';
+    const on = t.tur === 'gelistir' ? (EN ? 'Improved' : 'Geliştirilmiş') : (EN ? 'Similar' : 'Benzeri');
+    return t.ebeveyn_ad ? on + ' · ' + t.ebeveyn_ad : on;
+  }
+
   /* o: { film: () => film, w, K: SmcAvKompozitor, S: SmcAvSema, EN, sesli: () => bool, sure: () => hedef sn, uygula: fn, duyur: fn, kilit? }
      kilit: null → eski kayıt; elle düzenlenmiş olabilir: yalnız hareket değişir. undefined → yeni video, kilit yok. */
   function varyasyon(o) {
@@ -290,5 +367,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket });
 });

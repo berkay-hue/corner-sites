@@ -250,3 +250,28 @@ test("F9A logoAyar: özet ayarlı/ayarsız kayıtta aynı; taslak kaydı yazar, 
   assert.deepEqual(D.logoAyar({ boyut: "35", konum: "<b>" }), { boyut: 20, konum: "sol-alt" });
   assert.deepEqual(D.logoAyar({ boyut: 35, konum: "sag-ust" }), { boyut: 35, konum: "sag-ust" });
 });
+
+test("çocuk proje etiketi", () => {
+  const eb = kayit(), ebOnce = JSON.stringify(eb);
+  const tv = { tur: "gelistir", ebeveyn_id: eb.id, ebeveyn_ad: "  Kampanya  " };
+  const cocuk = kayit({ id: "cocukZ9y8x7", tv });
+  const o = P.ozet(cocuk, "s1");
+  assert.equal(o.tur, "gelistir"); assert.equal(o.ebeveyn_id, eb.id); assert.equal(o.ebeveyn_ad, "Kampanya");
+  assert.equal(P.etiket(o, false), "Geliştirilmiş · Kampanya");
+  assert.equal(P.etiket(o, true), "Improved · Kampanya");
+  assert.equal(P.etiket(cocuk, false), "Geliştirilmiş · Kampanya", "ham kayıt da (tv) okunur");
+  assert.equal(P.etiket(kayit({ tv: { tur: "benzer", ebeveyn_id: eb.id } }), true), "Similar");
+  assert.equal(P.etiket(kayit({ tv: { tur: "benzer", ebeveyn_id: eb.id, ebeveyn_ad: "A" } }), false), "Benzeri · A");
+  /* ebeveyn bozulmaz: düz kaydın özeti F11 ile birebir, etiketi boş */
+  assert.deepEqual(P.ozet(eb, "s1"), { id: "abcdefgh1234", baslik: "Kampanya", sahne: 3, oran: "9:16", sure: 30, tarih: 1000, renkler: ["#0b1020", "#8aa6ff", "#eef2ff"], dil: "tr" });
+  assert.equal(P.etiket(P.ozet(eb, "s1"), false), "");
+  assert.equal(JSON.stringify(eb), ebOnce);
+  /* güvenilmez tv yok sayılır */
+  for (const t of [null, "x", { tur: "gelistir" }, { tur: "gelistir", ebeveyn_id: "<img src=x>" }, { tur: "sil", ebeveyn_id: eb.id }]) {
+    const z = P.ozet(kayit({ tv: t }), "s1");
+    assert.equal("tur" in z, false, JSON.stringify(t)); assert.equal(P.etiket(z, false), "");
+  }
+  assert.equal(P.ozet(kayit({ tv: { tur: "gelistir", ebeveyn_id: eb.id, ebeveyn_ad: "x".repeat(300) } }), "s1").ebeveyn_ad.length <= 80, true);
+  /* sıralama çocuk ve ebeveyni ayrı satır tutar */
+  assert.deepEqual(P.sirala([eb, cocuk], "s1").map(x => x.id).sort(), ["abcdefgh1234", "cocukZ9y8x7"]);
+});
