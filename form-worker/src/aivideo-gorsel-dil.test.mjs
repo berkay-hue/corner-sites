@@ -83,6 +83,23 @@ test("istem: 'GÖRSEL DİL' ile başlar; parantez, piksel, kod satırı ve fillR
   }
 });
 
+test("F11c ipucu: 12 kartta dolu, ≤120 karakter; soyut (parantez, px, kod, y. adı yok); istemden farklı ve istemin önekini taşımaz", () => {
+  const goruldu = new Set();
+  for (const k of GORSEL_DIL) {
+    assert.equal(typeof k.ipucu, "string", `${k.kod} ipucu yok`);
+    const t = k.ipucu.trim();
+    assert.ok(t.length >= 10 && k.ipucu.length <= 120, `${k.kod} ipucu uzunluğu ${k.ipucu.length}`);
+    assert.ok(!t.includes("(") && !t.includes(")"), `${k.kod} ipucu parantez`);
+    assert.ok(!/\bpx\b|\d\s*px/i.test(t), `${k.kod} ipucu px`);
+    assert.ok(!/\by\.[a-z]/.test(t) && !/[a-z]\.[a-z]+\(/i.test(t) && !/[{}=<>]/.test(t), `${k.kod} ipucu kod`);
+    assert.ok(!/\d/.test(t), `${k.kod} ipucu sayı`);
+    assert.notEqual(t, k.istem);
+    assert.ok(!t.startsWith("GÖRSEL DİL") && !k.istem.includes(t), `${k.kod} ipucu istemin kopyası`);
+    assert.ok(!goruldu.has(t), `${k.kod} ipucu tekrarlı`);
+    goruldu.add(t);
+  }
+});
+
 test("gorselSec: her zaman geçerli kod; haric'e uyar; 10 hariçte de kod; tarz tercihi; aynı rnd aynı sonuç; 1000 projede 12 kartın hepsi", async () => {
   const sabit = v => () => v;
   for (const v of [0, 0.5, 0.999999]) assert.ok(GORSEL_KOD.has(gorselSec(sabit(v))));

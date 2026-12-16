@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahteKod } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
@@ -177,8 +177,11 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     sh.ozel = { teknik, yedek_tur: tur };
     delete sh.hareket;
   }
-  const iz = [...izCikar(...brif, ...metinTopla(film, [], ""))];
-  return { atama: { v: 1, oran, dil, iz, s, ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  const brifler = (Array.isArray(brif) ? brif : [brif]).filter(x => typeof x === "string" && x);
+  const iz = [...izCikar(...brifler, ...metinTopla(film, [], ""))];
+  // F11c (§2.1): yaratıcı sahne istemine giden brif (≤400, VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
+  const brifMetin = hepsi ? brifler.join(" · ").slice(0, 400) : "";
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
 // Yaratıcı plan satırı. Aynı gün aynı projeye yeni (bedava) plan: atama ve sayaçlar yenilenir, vg birikir, iade bayrağı sıfırlanır
@@ -297,6 +300,19 @@ async function kodKaydet(db, o) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uretildi', ?)`).bind(...ortak).run();
 }
 
+// F11c (§2.1): yaratıcı sahne mesajı girdisi. Komşu sahnelerin tarifi k5 kompozisyon çeşitliliği için (yalnız atamadaki hepsi öğeleri).
+export function yarMesajVeri(at, s, onceki) {
+  const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
+  return { i, n, tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, brif: at.brif, gorsel: s.gorsel,
+    gd: at.gd, komsu: { once: komsu(i - 1), sonra: komsu(i + 1) }, ...(onceki ? { onceki } : {}) };
+}
+// F11c (§2.1 teknik etiketi): yanıttaki etiket TEKNIK_KOD'daysa o; değilse atamadaki iç teknik (hiçbir zaman 'oz'), serbest etiket loglanır.
+export function teknikEtiket(yanit, atanan) {
+  if (typeof yanit === "string" && TEKNIK_KOD.has(yanit)) return yanit;
+  if (typeof yanit === "string" && yanit) console.log("aivideo sahne serbest teknik", yanit.slice(0, 24));
+  return TEKNIK_KOD.has(atanan) ? atanan : TEKNIK[0].kod;
+}
+
 export async function sahne(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
   const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true;
@@ -360,12 +376,19 @@ export async function sahne(c, a) {
     const iade = await hataSay(c, uid, proje, r);
     return json({ ok: false, error: "busy", yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 503, origin);
   }
-  const teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
+  let teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
+  // F11c (§2.1): yaratıcı öğe (atama hepsi → `gorsel` taşır, Geliştir değil) ayrı sistem bloğu + sahneMesajiYar; TEKNİK/son teknik yok.
+  const yar = !gelistirme && typeof s.gorsel === "string";
   let o, err, d;
   const sahte = sahteMi(env);
   try {
     if (sahte) o = { obj: { kod: sahteKod, teknik, aciklama: "sahte" }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
-    else {
+    else if (yar) {
+      o = await llmJson(env, c.io.fetch, {
+        system: SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        user: sahneMesajiYar(yarMesajVeri(at, s)),
+      });
+    } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
       o = await llmJson(env, c.io.fetch, {
         system: SAHNE_SISTEM_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
@@ -389,6 +412,7 @@ export async function sahne(c, a) {
     const kod = err.why?.startsWith?.("denetim:") ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
     return json({ ok: false, error: kod, yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
   }
+  if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
   await bitti();
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
