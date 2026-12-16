@@ -823,3 +823,81 @@ test("gelistirPanel: en çok 3 sahne (4. devre dışı + açıklama), yalnız me
   assert.equal(R.d.dlg.sinifli("av-turev-ad")[0].textContent, "Scene 2");
   assert.ok(!/—/.test(R.d.dlg.textContent + P.d.dlg.textContent), "uzun tire yok");
 });
+
+/* ---- F11b C3: Benzerini yap (Beğendiklerim + çubuk → panel → benzer gövdesi ebeveyn_id ile; istek sahte) ---- */
+test("begeniler eylemleri ebeveyn_id: Beğendiklerim satırı benzer/gelistir doğru proje_id ile; benzerPanel aynı konu onayı, kısa konu, 402 Planlar; gövde ebeveyn_id = proje_id", async () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const L = turevKur([{ ok: true, liste: [
+    { proje_id: "yerelProje000001", baslik: "Yerel", gorsel_dil: { kod: "gd1", ad: "Kâğıt kesik" } },
+    { proje_id: "uzakProje0000002", baslik: "Uzak", gorsel_dil: { kod: "gd2", ad: "Neon" } },
+  ], sonraki: null }]);
+  const olaylar = [];
+  const li = L.V.liste({ yerel: id => id === "yerelProje000001", gelistir: x => olaylar.push(["gelistir", x.proje_id]), benzer: (x, b) => olaylar.push(["benzer", x.proje_id, x.baslik, b && b.tagName]) });
+  await li.yukle(false);
+  const [yr, uz] = li.kok.sinifli("av-begeni");
+  assert.equal(uz.sinifli("av-gelistir-ac").length, 0, "Geliştir yalnız yerel satırda");
+  uz.sinifli("av-benzer-ac")[0].click(); yr.sinifli("av-benzer-ac")[0].click(); yr.sinifli("av-gelistir-ac")[0].click();
+  assert.deepEqual(olaylar, [["benzer", "uzakProje0000002", "Uzak", "BUTTON"], ["benzer", "yerelProje000001", "Yerel", "BUTTON"], ["gelistir", "yerelProje000001"]]);
+  // çubukta beğenilmeden Benzerini yap kapalı
+  const cb = L.V.bar({ id: "abcDEF0123456789", baslik: "x", begeni: false, benzer: () => olaylar.push(["cubuk"]) });
+  const cbz = cb.kok.sinifli("av-benzer-ac")[0]; assert.equal(cbz.disabled, true); cbz.click(); assert.equal(olaylar.length, 3);
+
+  // panel: fiyat aivideo_kredi'den (sahte 20), aynı konu onayı
+  const { V, duyuru } = turevKur([]);
+  const x = { proje_id: "uzakProje0000002", baslik: "Uzak" };
+  const giden = []; let cevap = () => Promise.resolve();
+  const tetik = new Dugum("button");
+  const P = V.benzerPanel({ ad: x.baslik, gd: { kod: "gd2", ad: "Neon" }, ayniKonu: k => AK.ayniKonu(k, "Kahve: 3 fayda!"),
+    gonder: (al, ilerle) => { const g = AK.benzerGovde(al, x.proje_id, { sure: 45, oran: "4:5", dil: "tr" }); giden.push(g); ilerle("Sahneler kuruluyor…"); return cevap(); } }, tetik);
+  const { d, konu, kitle, gonder, onay, hata } = P;
+  assert.equal(d.baslik.textContent, "Benzerini yap"); assert.equal(d.acik(), true);
+  assert.equal(d.dlg.sinifli("av-taslak-ad")[0].textContent, "Uzak"); assert.equal(d.dlg.sinifli("av-gd-rozet")[0].textContent, "Neon");
+  assert.equal(konu.getAttribute("maxlength"), "300"); assert.equal(kitle.getAttribute("maxlength"), "120");
+  assert.equal(gonder.textContent, "Benzerini yap · 20 kredi"); assert.equal(onay.textContent, "20 kredi düşülecek.");
+  // kısa konu
+  konu.value = "ab"; gonder.click(); assert.equal(hata.hidden, false); assert.equal(hata.textContent, "Konuyu en az 3 karakterle yaz."); assert.equal(giden.length, 0);
+  // aynı konu (büyük/küçük harf + noktalama farkı): ilk basış uyarır, göndermez
+  konu.value = "kahve 3 FAYDA"; konu.dispatchEvent(new Olay("input"));
+  gonder.click(); await bekle();
+  assert.equal(giden.length, 0, "ilk basışta gönderim yok");
+  assert.equal(onay.textContent, "Konu öncekiyle aynı; yine de 20 kredi düşülecek."); assert.equal(gonder.textContent, "Yine de oluştur");
+  assert.ok(duyuru.includes(onay.textContent));
+  // konu değişince onay sıfırlanır
+  konu.value = "kahve 3 fayda."; konu.dispatchEvent(new Olay("input"));
+  assert.equal(gonder.textContent, "Benzerini yap · 20 kredi"); assert.equal(onay.textContent, "20 kredi düşülecek.");
+  gonder.click(); assert.equal(giden.length, 0, "yeniden sorulur");
+  // ikinci basış gönderir; 402 → Planlar, düğme yeniden kullanılabilir
+  cevap = () => Promise.reject({ kod: "kredi_yetersiz", durum: 402, gerek: 20, kalanKredi: 4 });
+  kitle.value = "  kafe sahipleri  ";
+  gonder.click(); assert.equal(gonder.getAttribute("aria-busy"), "true"); assert.equal(konu.readOnly, true);
+  gonder.click(); await bekle(); await bekle();
+  assert.equal(giden.length, 1, "meşgulken ikinci gönderim yok");
+  assert.equal(giden[0].ebeveyn_id, x.proje_id, "gövde ebeveyn_id = beğenilen proje");
+  assert.equal(giden[0].mod, "benzer"); assert.equal(giden[0].kip, "yaratici"); assert.equal(giden[0].proje_id, undefined);
+  assert.equal(giden[0].konu, "kahve 3 fayda."); assert.equal(giden[0].kitle, "kafe sahipleri"); assert.equal(giden[0].oran, "9:16"); assert.equal(giden[0].sure, 45);
+  assert.ok(duyuru.includes("Sahneler kuruluyor…"));
+  assert.equal(gonder.getAttribute("aria-busy"), null); assert.equal(konu.readOnly, false); assert.equal(d.acik(), true);
+  assert.match(hata.textContent, /^Kredin yetmiyor: bu işlem 20 kredi ister, kalan 4\./); assert.equal(hata.sinifli("bag")[0].getAttribute("href"), "/fiyatlar");
+  // başarı: kapanır, odak tetikleyiciye döner
+  cevap = () => Promise.resolve();
+  gonder.click(); await bekle(); await bekle();
+  assert.equal(giden.length, 2); assert.equal(d.acik(), false); assert.equal(globalThis.document.activeElement, tetik);
+
+  // EN + fiyatsız: kredi uydurulmaz; 402 → /en/pricing
+  const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), duyur: () => {}, fiyat: () => null, kap: govdeYap() });
+  const R = E.benzerPanel({ ad: "", gd: null, ayniKonu: () => true, gonder: () => Promise.reject({ durum: 402 }) });
+  assert.equal(R.d.baslik.textContent, "Make one like this"); assert.equal(R.gonder.textContent, "Make one like this"); assert.equal(R.onay.hidden, true);
+  assert.equal(R.d.dlg.sinifli("av-benzer-kaynak")[0].hidden, true);
+  R.konu.value = "ab"; R.gonder.click(); assert.equal(R.hata.textContent, "Write the topic in at least 3 characters.");
+  R.konu.value = "coffee"; R.gonder.click(); assert.equal(R.gonder.textContent, "Create anyway"); assert.equal(R.onay.textContent, "Same topic as before; credits will still be used.");
+  R.gonder.click(); await bekle(); await bekle();
+  assert.equal(R.hata.sinifli("bag")[0].getAttribute("href"), "/en/pricing");
+  assert.ok(!/—/.test(R.d.dlg.textContent + d.dlg.textContent), "uzun tire yok");
+
+  // aivideo.js bağı: liste ve çubuk aynı bzAc'ye proje_id'yi ebeveyn olarak verir
+  const AV = readFileSync(new URL(KOK + "aivideo.js", import.meta.url), "utf8");
+  assert.ok(AV.includes("AK.benzerGovde(al,x.proje_id,"), "gövde ebeveyni beğenilen satırın proje_id'si");
+  assert.ok(AV.includes("benzer:function(x,b){sonTaslaklar().then(function(l){bzAc(V,x,l.filter(function(z){return z.id===x.proje_id})[0]||null,b)}"));
+  assert.ok(AV.includes("benzer:function(b){bzAc(V,{proje_id:pp.id,baslik:pp.film.baslik},pp,b)}"));
+  assert.ok(AV.includes("tv:{tur:'benzer',ebeveyn_id:x.proje_id,ebeveyn_ad:x.baslik,konu:al.konu}"));
+});

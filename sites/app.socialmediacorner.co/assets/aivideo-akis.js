@@ -160,7 +160,9 @@
     if (!x || typeof x !== 'object') return null;
     const tur = x.tur === 'gelistir' || x.tur === 'benzer' ? x.tur : null, eb = typeof x.ebeveyn_id === 'string' && PID.test(x.ebeveyn_id) ? x.ebeveyn_id : null;
     const t = { begeni: x.begeni === true, tur: tur && eb ? tur : null, ebeveyn_id: tur && eb ? eb : null, ebeveyn_ad: tur && eb && typeof x.ebeveyn_ad === 'string' ? x.ebeveyn_ad.trim().slice(0, 80) : '' };
-    return t.begeni || t.tur ? t : null;
+    const k = typeof x.konu === 'string' ? x.konu.trim().slice(0, 300) : '';
+    if (k) t.konu = k; /* F11b benzer: yerel aynı konu kontrolü için planın konusu (yalnız doluysa yazılır) */
+    return t.begeni || t.tur || k ? t : null;
   }
 
   /* ---------- F11b Geliştir: aday sahneler, seçim sınıfı, gövde ve çocuk film ---------- */
@@ -238,6 +240,47 @@
     const t = tvAl(tv); if (!t || !t.tur) return '';
     const on = t.tur === 'gelistir' ? (EN ? 'Improved' : 'Geliştirilmiş') : (EN ? 'Similar' : 'Benzeri');
     return t.ebeveyn_ad ? on + ' · ' + t.ebeveyn_ad : on;
+  }
+
+  /* ---------- F11b Benzerini yap: aynı konu, görsel dil geçmişi, gövde ---------- */
+  /* konuNormal: küçük harf (tr), noktalama silinir, boşluk sıkışır (sunucudaki aynı konu uyarısının yerel ön kontrolü) */
+  const konuNormal = s => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase('tr').replace(/[\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim() : '');
+  function ayniKonu(a, b) { const x = konuNormal(a); return !!x && x === konuNormal(b); }
+  /* smc-av-dil: son görsel dil kartları (en yeni başta, tekil, ≤5). Studyo.depo varsa o, yoksa localStorage; hata sessiz. */
+  const DIL_ANAHTAR = 'smc-av-dil', DIL_RE = /^[a-z]{2}$/, DIL_N = 5;
+  const dilSuz = l => (Array.isArray(l) ? Array.from(new Set(l.filter(k => typeof k === 'string' && DIL_RE.test(k)))).slice(0, DIL_N) : []);
+  function dilOku(w) {
+    try {
+      const S = w && w.Studyo, ls = w && w.localStorage;
+      const h = S && typeof S.depo === 'function' ? S.depo(DIL_ANAHTAR) : ls ? ls.getItem(DIL_ANAHTAR) : null;
+      return h ? dilSuz(JSON.parse(h)) : [];
+    } catch (e) { return []; }
+  }
+  /* dilYaz(w, gd): gd = yanıttaki gorsel_dil ({kod}) ya da kod; başa eklenir. Yazılan listeyi döndürür. */
+  function dilYaz(w, gd) {
+    const kod = gd && typeof gd === 'object' ? gd.kod : gd;
+    if (typeof kod !== 'string' || !DIL_RE.test(kod)) return null;
+    const l = dilSuz([kod].concat(dilOku(w)));
+    try {
+      const S = w && w.Studyo;
+      if (S && typeof S.depo === 'function') S.depo(DIL_ANAHTAR, JSON.stringify(l));
+      else if (w && w.localStorage) w.localStorage.setItem(DIL_ANAHTAR, JSON.stringify(l));
+    } catch (e) { /* depo dolu ya da kapalı: geçmiş tamamlayıcıdır, sunucu son 5'i zaten tutar */ }
+    return l;
+  }
+  /* benzerGovde(alanlar {konu, kitle}, ebeveynId, temel {sure, oran, dil, palet, renkler, gecmis_dil}) → gövde | null
+     proje_id YOK (çocuk kimliğini sunucu türetir); kip zorla yaratıcı; JSON ≤4096 bayt */
+  const SURE = [15, 30, 45, 60], RENK_RE = /^#[0-9a-f]{6}$/;
+  function benzerGovde(al, ebeveynId, temel) {
+    if (typeof ebeveynId !== 'string' || !PID.test(ebeveynId) || !al) return null;
+    const konu = typeof al.konu === 'string' ? al.konu.trim() : '', kitle = typeof al.kitle === 'string' ? al.kitle.trim() : '';
+    if (konu.length < 3 || konu.length > 300 || kitle.length > 120) return null;
+    const t = temel || {}, oran = t.oran === '4:5' ? '9:16' : (['9:16', '1:1', '16:9'].indexOf(t.oran) >= 0 ? t.oran : '9:16');
+    const g = { mod: 'benzer', ebeveyn_id: ebeveynId, konu, kitle, sure: SURE.indexOf(t.sure) >= 0 ? t.sure : 30, oran, dil: t.dil === 'en' ? 'en' : 'tr', kip: 'yaratici' };
+    if (typeof t.palet === 'string' && /^[a-z0-9-]{2,24}$/.test(t.palet)) g.palet = t.palet;
+    if (g.palet === 'marka') { const r = (Array.isArray(t.renkler) ? t.renkler : []).map(x => (typeof x === 'string' ? x.trim().toLocaleLowerCase('tr') : '')).filter(x => RENK_RE.test(x)).slice(0, 5); if (r.length) g.renkler = r; else delete g.palet; }
+    const gd = dilSuz(t.gecmis_dil); if (gd.length) g.gecmis_dil = gd;
+    return new TextEncoder().encode(JSON.stringify(g)).length <= 4096 ? g : null;
   }
 
   /* o: { film: () => film, w, K: SmcAvKompozitor, S: SmcAvSema, EN, sesli: () => bool, sure: () => hedef sn, uygula: fn, duyur: fn, kilit? }
@@ -367,5 +410,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
 });

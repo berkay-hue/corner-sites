@@ -442,4 +442,8 @@
 .av-turev-istek{width:100%;min-height:calc(var(--dokunma) * 2);resize:vertical}
 .av-turev-sayac,.av-turev-sinir{margin:0}
 .av-turev-gonder[aria-busy="true"]{cursor:progress}
+.av-benzer-kaynak{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.av-benzer-kaynak[hidden],.av-turev-onay[hidden]{display:none}
+.av-benzer-kitle{width:100%;min-height:var(--dokunma)}
+.av-benzer-kitle:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-cocuk-etiket{color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);overflow-wrap:anywhere}

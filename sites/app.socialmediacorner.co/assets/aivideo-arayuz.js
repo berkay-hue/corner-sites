@@ -786,7 +786,68 @@
       return { d, kutular, metin: ta, gonder: gb, onay: not, hata, guncelle, secili };
     }
 
-    return { bar, sekmeler, liste, dialog, gelistirPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
+    /* benzerPanel(p, tetik) → Benzerini yap dialog'u (açılmış). p = { ad?, gd?: {kod, ad}, ayniKonu?(konu) → bool,
+       gonder({konu, kitle}, ilerle(metin)) → Promise }. Görsel dil ve kurgu iskeleti ebeveynden; konu yeni.
+       Konu öncekiyle aynıysa (yerel kontrol) gönderim önce onay ister: düğme onaya döner, ikinci basış gönderir (confirm() yok). */
+    function benzerPanel(p, tetik) {
+      const d = dialog(T('Benzerini yap', 'Make one like this'), 'av-turev-panel av-benzer-panel');
+      d.govde.appendChild(el('p', 'ipucu', T('Görsel dil ve kurgu iskeleti korunur, içerik yeni olur. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Keeps the visual language and edit structure with new content. A new project is created; this one stays as it is.')));
+      const bilgi = el('p', 'av-benzer-kaynak'), ad = typeof p.ad === 'string' && p.ad.trim() ? p.ad.trim().slice(0, 80) : '', gd = gdAd(p.gd);
+      if (ad) bilgi.appendChild(el('span', 'av-taslak-ad', ad));
+      if (gd) bilgi.appendChild(el('span', 'av-gd-rozet', gd));
+      bilgi.hidden = !ad && !gd; d.govde.appendChild(bilgi);
+      const kid = uid('bkn'), kl = el('label', 'av-turev-etiket', T('Yeni konu', 'New topic')), ta = el('textarea', 'av-turev-istek av-benzer-konu');
+      kl.setAttribute('for', kid); ta.id = kid; ta.setAttribute('maxlength', '300'); ta.setAttribute('rows', '3'); ta.required = true;
+      ta.setAttribute('placeholder', T('Örn. yeni ürünümüzün 3 faydası', 'e.g. 3 benefits of our new product'));
+      const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('bsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
+      const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
+      const tid = uid('bkt'), tl = el('label', 'av-turev-etiket', T('Hedef kitle (isteğe bağlı)', 'Audience (optional)')), ki = el('input', 'av-benzer-kitle');
+      tl.setAttribute('for', tid); ki.id = tid; ki.type = 'text'; ki.setAttribute('maxlength', '120'); ki.setAttribute('autocomplete', 'off');
+      const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
+      ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
+      [kl, ta, sy, tl, ki, not, ilk, hata].forEach(x => d.govde.appendChild(x));
+      let mesgul = false, onayli = false, soruldu = false;
+      const vaz = dugme(T('Vazgeç', 'Cancel'), 'btn-cizgi', () => { if (!mesgul) d.kapat(); });
+      const gb = dugme(etiket('benzer'), 'btn-ana av-turev-gonder', gonder);
+      d.alt.appendChild(vaz); d.alt.appendChild(gb);
+      const kredi = () => { const n = fiyat('benzer'); return n !== null ? T(n + ' kredi düşülecek.', n + (n === 1 ? ' credit' : ' credits') + ' will be used.') : ''; };
+      function guncelle() {
+        const n = fiyat('benzer');
+        if (soruldu && !onayli) {
+          gb.textContent = T('Yine de oluştur', 'Create anyway');
+          not.textContent = n !== null ? T('Konu öncekiyle aynı; yine de ' + n + ' kredi düşülecek.', 'Same topic as before; ' + n + (n === 1 ? ' credit' : ' credits') + ' will still be used.')
+            : T('Konu öncekiyle aynı; yine de kredi düşülecek.', 'Same topic as before; credits will still be used.');
+        } else { gb.textContent = etiket('benzer'); not.textContent = kredi(); }
+        not.hidden = !not.textContent;
+      }
+      /* konu değişince onay sıfırlanır: aynı konu yeniden sorulur */
+      ta.addEventListener('input', () => { sayYaz(); if (soruldu || onayli) { soruldu = false; onayli = false; guncelle(); } });
+      sayYaz();
+      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function gonder() {
+        if (mesgul) return;
+        const konu = ta.value.trim(), kitle = ki.value.trim();
+        hata.hidden = true;
+        if (konu.length < 3) { hata.textContent = T('Konuyu en az 3 karakterle yaz.', 'Write the topic in at least 3 characters.'); hata.hidden = false; duyur(hata.textContent); ta.focus(); return; }
+        if (!onayli && typeof p.ayniKonu === 'function' && p.ayniKonu(konu)) {
+          if (!soruldu) { soruldu = true; guncelle(); duyur(not.textContent); return; }
+          onayli = true;
+        }
+        mesgul = true; gb.setAttribute('aria-busy', 'true'); vaz.disabled = true; ta.readOnly = true; ki.readOnly = true;
+        ilk.hidden = false; ilk.textContent = T('Benzeri hazırlanıyor…', 'Preparing the new video…'); duyur(ilk.textContent);
+        Promise.resolve().then(() => p.gonder({ konu, kitle }, m => { ilk.textContent = m; duyur(m); })).then(() => {
+          mesgul = false; d.kapat();
+        }, r => {
+          mesgul = false; gb.removeAttribute('aria-busy'); vaz.disabled = false; ta.readOnly = false; ki.readOnly = false; ilk.hidden = true;
+          guncelle(); hataGoster(r);
+        });
+      }
+      guncelle();
+      d.ac(tetik);
+      return { d, konu: ta, kitle: ki, gonder: gb, onay: not, hata, guncelle };
+    }
+
+    return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
   return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara, turev };
