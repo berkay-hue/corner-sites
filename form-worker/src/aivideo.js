@@ -553,7 +553,8 @@ export function aivideoTemizle(raw, hedef = {}) {
   // başlık ve tarz zamanlamadan önce (satırlara bağlı; zamanlama satır değiştirmez): bpm sınırı tarza göre
   const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   // tarz aralığı yalnız kompozitörlü (tohumlu) filmde; tohumsuz (LLM ham çıktısı, şablon, eski proje) bugünkü 88–140
-  // F11d: yaratıcıda tarz yalnız yedek çizim içindir: kullanıcınınki, yoksa nötr "minimal" (model/otoTarz yok), bpm 88–140
+  // F11d: yaratıcıda tarz yalnız yedek çizim içindir: hedefinki, yoksa nötr "minimal" (model/otoTarz yok), bpm 88–140. İstemci
+  // aivideo-sema.js ile birebir kalır; F11d-5: plan() yaratıcı girdiyi yaraticiNotr ile tarz "oto" yapar → film.tarz hep "minimal".
   const tarz = yar ? sec(hedef.tarz, TARZ, "minimal") : filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum);
   const sinir = th !== null && !yar ? bpmSinir(tarz) : [88, 140];
   const b0 = Math.round(Number(raw.bpm));
@@ -658,6 +659,9 @@ function kacinGirdi(v) {
   }
   return out;
 }
+
+// F11d-5: yaratıcı plan girdisi tarz paketinden bağımsız: tarz oto, kacin boş (kanonda [..., "oto", [], ...]). Saf, yeni nesne.
+export const yaraticiNotr = v => ({ ...v, tarz: TARZ_OTO, kacin: [] });
 
 function planGirdi(b) {
   const konu = girdi(b.konu, 3, 300);
@@ -909,7 +913,9 @@ async function kartBelirle(db, uid, proje, day, v) {
   catch (e) { if (!semaEksik(e)) throw e; }
   if (GORSEL_KOD.has(r?.gorsel_dil)) return r.gorsel_dil;
   const haric = [...await sonGorseller(db, uid, 5, proje), ...(v.gecmis_dil || [])];
-  return gorselSec(mulberry(await gorselTohum(uid, proje, day)), { haric, tarz: v.tarz });
+  // F11d-5: yaratıcıda tarz verilmez (şablona uygun kart önceliği yok; yalnız çeşitlilik/haric); standartta bugünkü gibi tarz ile.
+  // Ek güvence: asıl nötrleştirme plan()'daki yaraticiNotr (v.tarz zaten "oto"; gorselSec oto'yu tarzsız sayar).
+  return gorselSec(mulberry(await gorselTohum(uid, proje, day)), v.kip === "yaratici" ? { haric } : { haric, tarz: v.tarz });
 }
 // aivideo_gorsel UPSERT'ü önceki deyimlerle (yaratıcı satırı) tek batch'te; 0040 yoksa yalnız önceki deyimler yazılır.
 // ebeveyn: benzer çocuğunda ebeveyn proje (aivideo_gorsel.ebeveyn_id); imza istemci kompozisyonundan sonra begen ile yazılır.
@@ -955,8 +961,8 @@ function iskeletUygula(v, ben) {
 
 // F11b sözleşmesi (plan §0.3): dışa açık; benzer (aivideo-turev.js) doğrulanmış v ve secenek.benzer = { ebeveyn_id, cocuk_id,
 // gorsel_dil, imza, tarz, yonetim, teknikler, ebeveyn_hashler, uyari? } ile çağırır. v verilmezse gövde planGirdi ile doğrulanır.
-// benzer: kip zorla yaratıcı; kredi vg_ben, idempotans 'avb' (çocuk proje + gün); kart ebeveynin kartı (son 5 kontrolü yok); tarz/yonetim
-// ebeveynden; iskelet ipucu imzadan (v.yapi açılış/kapanış/sahne + v.iskelet); kütüphane kapalı; tercih ebeveyn teknikleri; yaratıcı satırı
+// benzer: kip zorla yaratıcı; kredi vg_ben, idempotans 'avb' (çocuk proje + gün); kart ebeveynin kartı (son 5 kontrolü yok); yonetim
+// ebeveynden (F11d-5: tarz taşınmaz); iskelet ipucu imzadan (v.yapi açılış/kapanış/sahne + v.iskelet); kütüphane kapalı; tercih ebeveyn teknikleri; yaratıcı satırı
 // tur='benzer'; aivideo_gorsel.ebeveyn_id. kanon'a { benzer: { gd, imza6 } } yalnız benzer çağrısında eklenir (plan anahtarı değişmez).
 // aivideo_turev durumunu (tamam/hata + sonuc) çağıran (B) bu yanıttan yazar.
 export async function plan(c, a, v, secenek = {}) {
@@ -968,7 +974,11 @@ export async function plan(c, a, v, secenek = {}) {
   }
   const ben = benzerAl(secenek.benzer);
   if (ben === false) return fail("bad_input", 400, origin, { field: "benzer" });
-  if (ben) v = { ...v, kip: "yaratici", ...(ben.tarz ? { tarz: ben.tarz } : {}), yonetim: ben.yonetim ?? v.yonetim };
+  // F11d-5: benzerde ebeveynin tarzı taşınmaz (yaratıcı şablondan bağımsız); yalnız yonetim ebeveynden
+  if (ben) v = { ...v, kip: "yaratici", yonetim: ben.yonetim ?? v.yonetim };
+  // F11d-5: yaratıcı kip şablon/tarz paketinden bağımsızdır: istemcinin tarz ve kacin'i (son stiller) yok sayılır, kanon, görsel dil
+  // kartı (kartBelirle), temizleyici ve film.tarz (yedek çizim için hep "minimal") bunlardan etkilenmez. Standart v'ye dokunulmaz.
+  if (v.kip === "yaratici") v = yaraticiNotr(v);
   const uid = a.user.id, proje = ben ? ben.cocuk_id : body.proje_id, P = a.P;
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
@@ -1096,7 +1106,7 @@ export async function plan(c, a, v, secenek = {}) {
   let olculdu = false;
   if (o && yar) {
     // F11c §1.2: üst sınırı aşan sahneler temizlemeden ÖNCE kırpılır (ilk ve kapanış korunur); tohum verilmez (bpm 88–140, tarz aralığı
-    // bağlam sayılır); modelin tarzı yok sayılır (kullanıcının tarzı, oto'da otoTarz). n < alt kabul edilir, yalnız uyarı.
+    // bağlam sayılır); modelin tarzı yok sayılır; F11d-5: v.tarz hep oto → film.tarz nötr "minimal" (yalnız yedek çizim/müzik). n < alt kabul edilir, yalnız uyarı.
     // F11d §4b: yaratici: true → sade sahneler (tur/bolum/teknik alanlar sunucuda türer, akis/doruk yok).
     const yTemizle = (oo, ku) => aivideoTemizle(oo.obj && typeof oo.obj === "object" ? { ...oo.obj, sahneler: yaraticiKirp(oo.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : oo.obj,
       { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true });

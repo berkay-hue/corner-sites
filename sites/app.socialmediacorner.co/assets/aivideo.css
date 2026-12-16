@@ -156,6 +156,8 @@
 .av-ayar-izgara>.av-paletler{grid-column:1/-1}
 /* F9D3 tarz kartları (SmcAvArayuz.tarzSec): Otomatik + 11 paket; kartta 16:9 motor önizlemesi (aria-hidden), ad, kısa açıklama */
 .av-ayar-izgara>.av-tarzlar{grid-column:1/-1}
+/* F11d-5: yaratıcı kipte Stil ızgarası yerine not (tam satır); [hidden] genel kuralla gizlenir */
+.av-ayar-izgara>.av-tarz-yok{grid-column:1/-1;margin:0}
 .av-tarz-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:var(--s2);min-width:0}
 .av-tarzlar .cip{display:flex;min-width:0}
 .av-tarzlar .cip label{position:relative;display:grid;flex:1;align-content:start;justify-items:start;gap:var(--s0);min-width:0;min-height:0;padding:var(--s1b) var(--s1b) var(--s2);border-radius:var(--r-m);text-align:start;white-space:normal;font:var(--t-13-o)}

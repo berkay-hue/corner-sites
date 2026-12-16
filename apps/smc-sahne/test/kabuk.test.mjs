@@ -18,7 +18,7 @@ const STATIK_SATIR = "if (YASAK_RE.test(kod) || YASAK_BICIM.test(kod)) return 'y
 const ONSOZ = `
 var window = globalThis;
 (function () {
-  var g = globalThis, _ev = eval, dinle = { message: [], error: [] };
+  var g = globalThis, _ev = eval, dinle = { message: [], error: [] }, olcekli = false;
   g.__giden = []; g.__araliklar = []; g.__gecikmeler = []; g.__yuklenen = [];
   g.parent = { postMessage: function (m, hedef, aktar) { g.__giden.push({ m: m, hedef: hedef, aktar: aktar }); } };
   g.addEventListener = function (t, f) { if (dinle[t]) dinle[t].push(f); };
@@ -37,9 +37,21 @@ var window = globalThis;
     return 'nesne';
   }
   function yeniCtx(tuval) {
-    var ops = [], hedef = { canvas: tuval, __ops: ops };
+    // font, gerçek bağlamdaki gibi ön örnekte (prototip) erişimcidir: kabuğun font kelepçesi bunu bulup örneğe sarar.
+    // Yazım her zaman ['=font', v] olarak kaydedilir (kelepçeli ya da değil). __olcekliOlcumAc() sonrası genişlik
+    // fontun px boyutuyla ölçeklenir (karakter başına 0,5 em); kapalıyken eskisi gibi karakter başına 10.
+    var ops = [], fontDeger = '10px sans-serif', onOrnek = {};
+    Object.defineProperty(onOrnek, 'font', { configurable: true, enumerable: true,
+      get: function () { return fontDeger; },
+      set: function (v) { ops.push(['=font', norm(v)]); fontDeger = String(v); } });
+    var hedef = Object.create(onOrnek);
+    hedef.canvas = tuval; hedef.__ops = ops;
+    function pxAl() { var m = /([0-9]*[.]?[0-9]+)px/.exec(fontDeger); return m ? +m[1] : 10; }
     var ozel = {
-      measureText: function (s) { ops.push(['measureText', String(s)]); return { width: String(s).length * 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }; },
+      measureText: function (s) {
+        ops.push(['measureText', String(s)]);
+        return { width: String(s).length * (olcekli ? pxAl() * 0.5 : 10), actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 };
+      },
       createLinearGradient: function () { return { addColorStop: function () {} }; },
       createRadialGradient: function () { return { addColorStop: function () {} }; },
       createConicGradient: function () { return { addColorStop: function () {} }; },
@@ -55,7 +67,7 @@ var window = globalThis;
         if (ozel[p]) return ozel[p];
         return function () { ops.push([p].concat(Array.prototype.map.call(arguments, norm))); };
       },
-      set: function (t, p, v) { if (typeof p === 'string') ops.push(['=' + p, norm(v)]); t[p] = v; return true; }
+      set: function (t, p, v) { if (typeof p === 'string' && p !== 'font') ops.push(['=' + p, norm(v)]); t[p] = v; return true; }
     });
   }
   var bmpNo = 0;
@@ -85,11 +97,12 @@ var window = globalThis;
     dinle.message.slice().forEach(function (f) { f(olay); });
   };
   g.__dinleyiciSay = function (t) { return dinle[t].length; };
+  g.__olcekliOlcumAc = function () { olcekli = true; };
 })();
 `;
 
-function kabuk({ denetimsiz = false } = {}) {
-  let src = KAYNAK;
+function kabuk({ denetimsiz = false, kaynak = KAYNAK } = {}) {
+  let src = kaynak;
   if (denetimsiz) {
     assert.ok(src.includes(STATIK_SATIR), 'statik denetim satırı bulunamadı');
     src = src.replace(STATIK_SATIR, '');
@@ -447,4 +460,176 @@ test('k1.html eski istemciler için değişmeden durur; k2 ondan ayrı dosya', a
   assert.equal(createHash('sha256').update(k1).digest('hex'), 'f307f8cb5139c11dc33b54a0491302ddf87192cfe2eb83748c6938c96dcceb56');
   assert.notEqual(k1.toString('utf8'), HTML);
   assert.ok(HTML.includes('kabuğu k2'));
+});
+
+// ---------- okunurluk alt sınırı: MIN = y.w/34 (sistem istemi kural 12; 1080 → 31,8 px, önizleme 540 → 15,9 px) ----------
+const K1_KAYNAK = fs.readFileSync(path.join(KOK, '..', 'public', 'k1.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const OLCULER = [[1080, 1920], [540, 960]];
+const minPx = (w) => Math.ceil(w / 34 * 10) / 10;
+// Sahneyi w×h projede w×h karede çizer; ölçüm px'e göre ölçekli (karakter başına 0,5 em). İşlemleri döndürür.
+async function ciz(kod, w, h, { kaynak, t = 3.9, denetimsiz = false } = {}) {
+  const k = kabuk(kaynak ? { kaynak, denetimsiz } : { denetimsiz });
+  k.ctx.__olcekliOlcumAc();
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod, veri: { baslik: 'x' } }], { w, h });
+  assert.deepEqual(sonuc(hz), { a: 'ok' });
+  const r = k.kare(1, 'a', t, w, h);
+  assert.ok(r.m.bmp, 'kare hatası: ' + r.m.hata);
+  return JSON.parse(JSON.stringify(r.m.bmp.ops));
+}
+const fontPx = (ops) => ops.filter((o) => o[0] === '=font').map((o) => +/(\d*\.?\d+)px/.exec(o[1])[1]);
+const yazilar = (ops) => ops.filter((o) => o[0] === 'fillText').map((o) => o[1]);
+const sonFont = (ops) => ops.filter((o) => o[0] === '=font').pop()[1];
+
+test('MIN: istenen küçük boyut MIN\'e çıkar (y.metin, y.kinetik); ağırlık "normal" 500 olur (1080 ve 540)', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w);
+    const ops = await ciz(`sahne(function (c, t, y) {
+      var r = y.metin(c, 'Kısa yazı', { boyut: 5, agirlik: 'normal' });
+      c.fillText('R' + r.satir, 0, 0);
+    });`, w, h);
+    assert.ok(fontPx(ops).every((p) => p >= M), w + ': MIN altı font ' + fontPx(ops));
+    assert.ok(sonFont(ops).startsWith('500 ' + M.toFixed(1) + 'px '), w + ': ' + sonFont(ops));
+    assert.deepEqual(yazilar(ops), ['Kısa yazı', 'R1']);
+    const kin = await ciz(`sahne(function (c, t, y) { y.kinetik(c, 'Hızlı büyüme burada', t, { boyut: y.w / 100 }); });`, w, h);
+    assert.ok(fontPx(kin).length && fontPx(kin).every((p) => p >= M), w + ': kinetik ' + fontPx(kin));
+    assert.ok(sonFont(kin).startsWith('700 ' + M.toFixed(1) + 'px '), w + ': kinetik ' + sonFont(kin));
+    assert.deepEqual(yazilar(kin), ['Hızlı', 'büyüme', 'burada']);
+  }
+});
+
+test('MIN: uzun metin MIN\'de 3–4 satıra iner, hâlâ sığmazsa 4. satır "…" ile kesilir; hiçbir satır taşmaz (1080 ve 540)', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w), maxG = w / 2, kelime = (n) => Array(n).fill('kelime').join(' ');
+    for (const [n, satir] of [[12, 3], [14, 4], [40, 4]]) {
+      const ops = await ciz(`sahne(function (c, t, y) {
+        var r = y.metin(c, '${kelime(n)}', { boyut: y.w / 20, maxGenislik: y.w / 2 });
+        c.fillText('R' + r.satir, 0, 0);
+      });`, w, h);
+      assert.ok(fontPx(ops).every((p) => p >= M), w + '/' + n + ': MIN altı font ' + fontPx(ops));
+      assert.ok(sonFont(ops).startsWith('700 ' + M.toFixed(1) + 'px '), w + '/' + n + ': ' + sonFont(ops));
+      const s = yazilar(ops);
+      assert.equal(s.pop(), 'R' + satir, w + '/' + n);
+      assert.equal(s.length, satir);
+      for (const x of s) assert.ok(x.length * M * 0.5 <= maxG + 1e-9, w + '/' + n + ': taşan satır ' + x);
+      if (n === 40) assert.ok(s[3].endsWith('…') && !s.slice(0, 3).some((x) => x.includes('…')), w + ': kesme ' + s);
+      else assert.equal(s.join(' '), kelime(n), w + '/' + n + ': metin kaybolmamalı');
+    }
+    // tek sözcük bile sığmıyorsa o satır da "…" ile kısalır
+    const tek = await ciz(`sahne(function (c, t, y) { y.metin(c, '${'a'.repeat(80)}', { boyut: 1, maxGenislik: y.w / 4 }); });`, w, h);
+    const t1 = yazilar(tek);
+    assert.equal(t1.length, 1);
+    assert.ok(t1[0].endsWith('…') && t1[0].length * M * 0.5 <= w / 4 + 1e-9, w + ': ' + t1[0]);
+  }
+});
+
+test('MIN: sığan metin eskisiyle (k1 kabuğu) bayt bayt aynı çizilir (1080 ve 540)', async () => {
+  const kod = `sahne(function (c, t, y) {
+    y.metin(c, 'Büyük başlık burada', { boyut: y.w / 12, agirlik: 800 });
+    y.metin(c, 'İki satıra sarılan biraz daha uzun bir alt başlık', { boyut: y.w / 18, y: y.h * 0.7, hiza: 'sol', x: y.w * 0.1 });
+    y.metin(c, 'Sığmayıp biraz küçülen ama MIN üstünde kalan uzun bir metin satırı', { boyut: y.w / 14, satir: 2, y: y.h * 0.3 });
+    y.kinetik(c, 'Hızlı büyüme', t, { boyut: y.w / 15, stil: 'olcek' });
+    y.metin(c, 1250, { boyut: y.w / 10, agirlik: 600, buyuk: true });
+  });`;
+  for (const [w, h] of OLCULER) {
+    const yeni = await ciz(kod, w, h), eski = await ciz(kod, w, h, { kaynak: K1_KAYNAK });
+    assert.deepEqual(yeni, eski, w + ': sığan metin değişmemeli');
+    assert.ok(fontPx(yeni).every((p) => p >= minPx(w)));
+  }
+});
+
+test('MIN: kabuğun iç yazıları (efekt.ucAdim etiketi, efekt.kapanisHapi) MIN altına inmez; hap tek satır kalır (1080 ve 540)', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w);
+    const ops = await ciz(`sahne(function (c, t, y) {
+      y.efekt.ucAdim(c, t, { etiketler: ['Keşfet', 'Planla ve hazırla', 'Büyü'] });
+      y.efekt.kapanisHapi(c, 'Hemen ücretsiz deneyin ve farkı bugün kendiniz görün lütfen', t, { boyut: 4 });
+    });`, w, h);
+    const px = fontPx(ops);
+    assert.ok(px.length && px.every((p) => p >= M), w + ': MIN altı font ' + px);
+    const s = yazilar(ops);
+    assert.ok(s.includes('Keşfet') && s.includes('Büyü'), w + ': ' + s);
+    const hap = s.filter((x) => x.startsWith('Hemen'));
+    assert.equal(hap.length, 1, w + ': hap tek satır olmalı ' + s);
+    assert.ok(hap[0].endsWith('…') && hap[0].length * M * 0.35 <= w, w + ': ' + hap[0]);
+  }
+});
+
+test('MIN: sahne kodunun c.font yazımı MIN\'e kelepçelenir; büyük boyut ve px dışı değer dokunulmaz (1080 ve 540)', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w);
+    const ops = await ciz(`sahne(function (c, t, y) {
+      c.font = '700 10px ' + y.font; c.fillText('a', 0, 0);
+      c.font = '12px serif'; c.fillText(c.font, 0, 0);
+      c.font = 'italic bold 3.5px/1.2 ' + y.font;
+      c.font = '800 ' + (y.w / 10) + 'px ' + y.font;
+      c.font = 'bold 1em serif';
+    });`, w, h);
+    const f = ops.filter((o) => o[0] === '=font').map((o) => o[1]);
+    assert.ok(f[0].startsWith('700 ' + M + 'px '), w + ': ' + f[0]);
+    assert.equal(f[1], M + 'px serif');
+    assert.deepEqual(yazilar(ops), ['a', M + 'px serif'], 'okuma kelepçeli değeri verir');
+    assert.ok(f[2].startsWith('italic bold ' + M + 'px/1.2 '), w + ': ' + f[2]);
+    assert.ok(f[3].startsWith('800 ' + (w / 10) + 'px '), w + ': ' + f[3]);
+    assert.equal(f[4], 'bold 1em serif');
+  }
+});
+
+test('MIN: dönen ölçü MIN boyutla hesaplanır; açık satir:1 tek satırda kalır ve "…" ile kesilir (1080 ve 540)', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w), kelime = Array(40).fill('kelime').join(' ');
+    const ops = await ciz(`sahne(function (c, t, y) {
+      var r = y.metin(c, 'Kısa', { boyut: 2 });
+      c.fillText('H' + r.h, 0, 0);
+      var s = y.metin(c, '${kelime}', { boyut: y.w / 20, maxGenislik: y.w / 2, satir: 1 });
+      c.fillText('S' + s.satir, 0, 0);
+    });`, w, h);
+    const s = yazilar(ops);
+    assert.ok(+s[1].slice(1) >= M * 1.15 - 1e-9, w + ': h ' + s[1]);
+    assert.equal(s[s.length - 1], 'S1', w + ': açık satir:1 genişletilmemeli');
+    assert.equal(s.length, 4, w + ': ' + s);
+    assert.ok(s[2].endsWith('…') && s[2].length * M * 0.5 <= w / 2 + 1e-9, w + ': ' + s[2]);
+  }
+});
+
+test('MIN: "…" kesmesi vekil çiftini (emoji) bölmez', async () => {
+  for (const [w, h] of OLCULER) {
+    const ops = await ciz(`sahne(function (c, t, y) { y.metin(c, '${'😀'.repeat(60)}', { boyut: 1, maxGenislik: y.w / 4 }); });`, w, h);
+    const s = yazilar(ops);
+    assert.equal(s.length, 1);
+    assert.ok(s[0].endsWith('…'), w + ': ' + s[0]);
+    assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s[0]), w + ': yalnız vekil ' + s[0]);
+  }
+});
+
+test('ağırlık eşlemesi: adlar en az 500, tam yüzlük dizge sayı olur, bilinmeyen/onaltılık/prototip adları 700', async () => {
+  const beklenen = [[400, 400], [900, 900], [1000, 700], [50, 700], ["'normal'", 500], ["' NORMAL '", 500], ["'light'", 500],
+    ["'medium'", 500], ["'semibold'", 600], ["'bold'", 700], ["'black'", 800], ["'600'", 600], ["'0x1F4'", 700], ["'1e2'", 700],
+    ["'constructor'", 700], ["'__proto__'", 700], ['null', 700]];
+  const kod = 'sahne(function (c, t, y) {' + beklenen.map(([a]) => `y.metin(c, 'a', { boyut: y.w / 10, agirlik: ${a} });`).join('') + '});';
+  const ops = await ciz(kod, 1080, 1920, { denetimsiz: true }); // 'constructor'/'__proto__' statik denetimde yasak sözcük
+  const f = ops.filter((o) => o[0] === '=font').map((o) => +o[1].split(' ')[0]);
+  // her y.metin çağrısı fontu iki kez yazar (yerleşim + çizim)
+  assert.deepEqual(f.filter((_, i) => i % 2 === 0), beklenen.map(([, b]) => b));
+});
+
+test('font kelepçesi tuval örneğinde değiştirilemez erişimcidir; sahne kodu onu yeniden tanımlayıp silemez', async () => {
+  for (const [w, h] of OLCULER) {
+    const M = minPx(w);
+    const ops = await ciz(`sahne(function (c, t, y) {
+      var d = Object.getOwnPropertyDescriptor(c, 'font');
+      c.fillText(String(!!d) + '/' + String(d && d.configurable) + '/' + String(d && typeof d.set), 0, 0);
+      var tanim = 'ok';
+      try { Object.defineProperty(c, 'font', { value: '1px serif', writable: true }); tanim = 'acik'; } catch (e) { tanim = 'kapali'; }
+      var sil = 'ok';
+      try { sil = String(delete c.font); } catch (e) { sil = 'kapali'; }
+      c.fillText(tanim + '/' + sil + '/' + String(!!Object.getOwnPropertyDescriptor(c, 'font')), 0, 0);
+      c.font = '2px serif';
+      c.fillText(c.font, 0, 0);
+    });`, w, h, { denetimsiz: true });
+    const s = yazilar(ops);
+    assert.equal(s.length, 3, w + ': ' + s);
+    assert.equal(s[0], 'true/false/function');
+    assert.match(s[1], /^kapali[/](false|kapali)[/]true$/);
+    assert.equal(s[2], M + 'px serif');
+  }
 });

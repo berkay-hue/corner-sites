@@ -168,10 +168,21 @@
     }
 
     /* ---------- kip seçici: yalnız aivideo_kredi.yaratici_acik doğruysa görünür; kredi yetmezse Yaratıcı pasif + gerekçe ---------- */
-    function kip() {
-      var kap = el('div', 'av-kip'), sec = null;
+    /* F11d-5: degisti(kip) isteğe bağlı; seçim değişince 'yaratici' | 'standart' bildirir (radyo değişimi kapta dinlenir, ciz yeniden çizse de
+       kap kalır; kredi gelip Yaratıcı pasifleşir ya da kip gizlenirse 'standart'). Dönüş anahtarları {kok, yaratici} değişmez. */
+    function kip(degisti) {
+      var kap = el('div', 'av-kip'), sec = null, son = false;
       kap.hidden = true;
-      function ciz(K) {
+      function durum() { return !!(sec && !kap.hidden && sec.value === 'yaratici' && !sec.radyolar[1].disabled); }
+      function bildir() {
+        var d = durum();
+        if (d === son || typeof degisti !== 'function') { son = d; return; }
+        son = d;
+        try { degisti(d ? 'yaratici' : 'standart'); } catch (e) { if (w.console) w.console.warn('[aivideo] kip bildirimi', e); }
+      }
+      kap.addEventListener('change', bildir);
+      function ciz(K) { cizIc(K); bildir(); }
+      function cizIc(K) {
         if (!K || (!kap.isConnected && kap.childNodes.length)) return;
         var onc = sec ? sec.value : 'standart';
         kap.textContent = '';
@@ -199,7 +210,7 @@
       oku().then(function (K) { if (dinle === ciz && K) ciz(K); });
       return {
         kok: kap,
-        yaratici: function () { return !!(sec && !kap.hidden && sec.value === 'yaratici' && !sec.radyolar[1].disabled); }
+        yaratici: durum
       };
     }
 
