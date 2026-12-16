@@ -616,7 +616,9 @@
         const k = Math.max(0, Math.floor(t * FPS));
         if (k !== son) {
           son = k;
-          cizO.ozel = await ozelAl(film, k / FPS, w, h);
+          /* gerçek zamanlı kayıtta kabuk beklenmez (bekleme kaydı dondurur, ses akar): motor senkron ozelKaynak'ı kullanır
+             (önbellek ya da son kare; arka planda tek istek). Kare kesinliği WebCodecs yolunda (await ozelAl). */
+          cizO.ozel = null;
           kareCiz(ctx, film, k / FPS, cizO);
           if (vt.requestFrame) vt.requestFrame();
           if (o.ilerleme && k % 6 === 0) o.ilerleme(t / sure, 'kayit');

@@ -192,7 +192,8 @@ test('yasak: her yasak sözcük ve biçim (ters tırnak, \\u, ["x"], onclick=) r
     'localStorage', 'sessionStorage', 'indexedDB', 'postMessage', 'Worker', 'setTimeout', 'setInterval', 'requestAnimationFrame',
     'location', 'navigator', 'open', 'Image', 'while', 'do', 'with', 'debugger', 'async', 'await', 'class', 'this', 'frames',
     'addEventListener', 'currentTarget', 'srcElement', 'target', 'ownerDocument', 'defaultView', 'prepareStackTrace',
-    'captureStackTrace', 'getThis', 'getFunction'];
+    'captureStackTrace', 'getThis', 'getFunction', 'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange',
+    'Document', 'DOMParser', 'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'createContextualFragment', 'click', 'clientInformation'];
   const bicimler = ['var a = `x`;', 'var a = "\\u0041";', 'var a = "\\x41";', 'var a = c["fill"];', "var a = c[ 'fill'];",
     'var a = c.measureText("x")["width"];', 'var a = [c][0]["fill"];', 'var a = y.veri\n  ["baslik"];', 'c.onclick = 1;', 'c.onload=1;', 'c . onerror = 1;'];
   const kodlar = [...sozler.map((s) => 'var _ = "' + s + '";\n' + BASIT), ...bicimler.map((b) => b + '\n' + BASIT)];
@@ -205,7 +206,8 @@ test('yasak: her yasak sözcük ve biçim (ters tırnak, \\u, ["x"], onclick=) r
   // yanlış pozitif olmamalı: karşılaştırma (==) ve sözcük içi geçişler serbest
   const k = kabuk();
   const h = await k.yukle([{ id: 'a', kod: 'var onay = 1; if (onay == 1) {}\nvar topla = 2, dongu = 3, yeniden = 4;\n' +
-    'var e = ["a", \'b\'], f = [ "c" ]; function g() { return ["x"][0]; } var u = typeof ["y"]; var k0 = {}; if (k0.on == 1) {}\n' + BASIT }]);
+    'var e = ["a", \'b\'], f = [ "c" ]; function g() { return ["x"][0]; } var u = typeof ["y"]; var k0 = {}; if (k0.on == 1) {}\n' +
+    'function z0(c) { c.fillText("a", 0, 0); return c.measureText("a").width; } var clicks = 1, ranged = 2;\n' + BASIT }]);
   assert.deepEqual(sonuc(h), { a: 'ok' });
 });
 
@@ -335,7 +337,8 @@ test('kapatılan küreseller undefined, zamanlayıcılar etkisiz, gölgeli adlar
   const kod = 'sahne(function (c) { var a = [typeof fetch, typeof XMLHttpRequest, typeof Image, typeof setTimeout, typeof queueMicrotask, typeof Function, typeof kayit, typeof history]; c.fillText(a.join(","), 0, 0); });';
   await k.yukle([{ id: 'a', kod }]);
   assert.equal(k.kare(1, 'a').m.bmp.ops.find((o) => o[0] === 'fillText')[1], 'undefined,undefined,undefined,undefined,undefined,undefined,undefined,undefined');
-  for (const ad of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'open', 'Image', 'eval', 'RTCPeerConnection']) {
+  for (const ad of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'open', 'Image', 'eval', 'RTCPeerConnection',
+    'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document', 'DOMParser', 'clientInformation']) {
     assert.equal(k.ctx[ad], undefined, ad + ' kapatılmadı');
   }
   assert.equal(k.ctx.navigator.sendBeacon, undefined);

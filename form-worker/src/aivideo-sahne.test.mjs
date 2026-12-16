@@ -223,6 +223,51 @@ test("kredi farkı: standart sonra yaratıcı aynı proje → yalnız fark (10);
   assert.deepEqual([r.status, r.body.charged, vg(db, 3)], [200, false, 6]);
 });
 
+test("önbellek (D): gün dönümünde yaratıcı isabet ödemesiz satır açmaz; bugün avy yoksa ücretli plan yoluna düşer", async () => {
+  const db = freshDb();
+  const p1 = "proje-gun-0001";
+  let r = await yplan(db, { proje_id: p1 });
+  assert.deepEqual([r.status, vg(db, 3)], [200, 3]);
+  // "ertesi gün": dünün satırı ve işaretleri geçmişte; önbellek (24 saat) hâlâ geçerli
+  db.prepare("UPDATE aivideo_yaratici SET day = '2000-01-01' WHERE proje_id = ?").run(p1);
+  db.prepare("DELETE FROM gen_usage WHERE kind IN ('avy', 'avi')").run();
+  r = await yplan(db, { proje_id: p1 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.onbellek ?? false, r.body.charged, r.f.llm, vg(db, 3)], [false, true, 1, 6], "isabet değil, yeni gün ücretli");
+  const bugun = one(db, "SELECT * FROM aivideo_yaratici WHERE proje_id = ? AND day = ?", p1, genDay());
+  assert.equal(bugun.vg, 3, "bugünün satırı ödenmiş");
+  // aynı gün tekrar: artık isabet, ücretsiz
+  r = await yplan(db, { proje_id: p1 });
+  assert.deepEqual([r.body.onbellek, r.body.charged, r.f.llm, vg(db, 3)], [true, false, 0, 6]);
+  // standart kipte isabet gün dönümünde de ücretsiz kalır (F10 davranışı)
+  r = await call(db, "/gen/aivideo", planBody({ proje_id: "proje-gun-0002" }), { q: [llmOk(ORNEK_FILM_1)], who: "E", env: YENV });
+  const vg1 = vg(db, 3);
+  db.prepare("DELETE FROM gen_usage WHERE kind IN ('avy', 'avi')").run();
+  r = await call(db, "/gen/aivideo", planBody({ proje_id: "proje-gun-0002" }), { who: "E", env: YENV });
+  assert.deepEqual([r.status, r.body.onbellek, r.f.llm, vg(db, 3)], [200, true, 0, vg1]);
+});
+
+test("yarış (D): uçuştaki yaratıcı plan sırasında aynı projede standart plan öder → yaratıcı yalnız farkı öder, toplam 3 vg (4 değil)", async () => {
+  const db = freshDb();
+  const p1 = "proje-yaris-0001";
+  let birak, girdi;
+  const bekle = new Promise(r => { birak = r; }), icerde = new Promise(r => { girdi = r; });
+  const Y = call(db, "/gen/aivideo", planBody({ kip: "yaratici", proje_id: p1 }), { q: [{ ...LLM_YAR(), bekle, icerde: girdi }], who: "E", env: YENV });
+  await icerde;
+  assert.equal(vg(db, 3), 3, "yaratıcı uçuşta 3 vg ayırdı");
+  const s = await call(db, "/gen/aivideo", planBody({ proje_id: p1, konu: "Aynı proje, eşzamanlı standart plan" }), { q: [llmOk(ORNEK_FILM_1)], who: "E", env: YENV });
+  assert.deepEqual([s.status, s.body.charged, vg(db, 3)], [200, true, 4], JSON.stringify(s.body));
+  birak();
+  const y = await Y;
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  assert.deepEqual([y.body.charged, y.body.kredi.harcanan, y.body.kredi.kalan, vg(db, 3)], [true, 10, 135, 3], JSON.stringify(y.body.kredi));
+  assert.equal(satir(db, 3, p1).vg, 3, "satırdaki vg proje için bugün ödenen toplam (vg_yar)");
+  assert.deepEqual([await getUsage(db, "avi", `u:3:${p1}`), await getUsage(db, "avy", `u:3:${p1}`)], [1, 1]);
+  // sonraki standart ve yaratıcı istekler bedava
+  const t = await call(db, "/gen/aivideo", planBody({ proje_id: p1, konu: "Üçüncü istek" }), { q: [llmOk(ORNEK_FILM_1)], who: "E", env: YENV });
+  assert.deepEqual([t.body.charged, vg(db, 3)], [false, 3]);
+});
+
 test("kredi yetersiz: basic (10 kredi) yaratıcı → 402 kredi_yetersiz gerek 15, LLM yok; ozel_sayi 1 → yalnız ilk aday", async () => {
   const db = freshDb();
   let r = await yplan(db, {}, { who: "A" });
@@ -386,23 +431,46 @@ test("sahne_sonuc: tekil bildirim, başkasının kodu 404, girdi 400; başarıl�
   assert.deepEqual([kut[0].durum, kut[0].kaynak_user_id, kut[0].kaynak_kod_id, kut[0].teknik, kut[0].oran, kut[0].kod], ["aday", 3, k1.kod_id, a.teknik, "9:16", sahteKod]);
 });
 
-test("sahne_sonuc: üç çizim hatası → fark bir kez iade (10 kredi)", async () => {
+test("sahne_sonuc (D): istemcinin ok:false beyanı kredi sayaçlarına ve iadeye dokunmaz; hata olan kod yeniden üretilir", async () => {
   const db = freshDb();
   const p = await yplan(db);
   const pid = one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id;
   const ids = [];
   for (const o of p.body.ozel) ids.push((await sahneCall(db, { proje_id: pid, sahne_i: o.sahne_i }, { q: [kodLlm()] })).body.kod_id);
   assert.equal(satir(db, 3, pid).ozel_ok, 3);
+  const vg0 = vg(db, 3);
+  assert.equal(vg0, 3);
   const out = [];
   for (const id of ids) out.push((await sonuc(db, { kod_id: id, ok: false, hata: "TypeError" })).body);
-  assert.deepEqual(out, [{ ok: true }, { ok: true }, { ok: true, iade: { kredi: 10 } }]);
-  assert.equal(vg(db, 3), 1);
+  assert.deepEqual(out, [{ ok: true }, { ok: true }, { ok: true }], "kodu almış istemci beyanla fark iadesi alamaz");
+  assert.equal(vg(db, 3), vg0, "vg düşmez");
+  const s = satir(db, 3, pid);
+  assert.deepEqual([s.ozel_ok, s.ozel_hata, s.iade], [3, 0, 0], "sayaçlar sunucunun gördüğü sonuçtur");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod WHERE durum = 'hata'"), 3);
   const r = await sahneCall(db, { proje_id: pid, sahne_i: p.body.ozel[0].sahne_i }, { q: [kodLlm()] });
   assert.equal(r.status, 200, "hata olan kod önbellekten dönmez, yeniden üretilir");
   assert.equal(r.f.llm, 1);
   const r2 = await sonuc(db, { kod_id: r.body.kod_id, ok: false });
-  assert.deepEqual(r2.body, { ok: true }, "iade bir kez");
+  assert.deepEqual(r2.body, { ok: true });
+  assert.equal(vg(db, 3), vg0);
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_kutuphane"), 0);
+});
+
+test("sahne_sonuc (D): dünkü kodun ok:false beyanı bugünkü satırın sayaçlarını ve iadesini etkilemez", async () => {
+  const db = freshDb();
+  const p = await yplan(db);
+  const pid = one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id;
+  const eski = (await sahneCall(db, { proje_id: pid, sahne_i: p.body.ozel[0].sahne_i }, { q: [kodLlm()] })).body.kod_id;
+  // dünün satırı + bugünün (ödenmiş, 3 sahnesi çizilmiş) satırı
+  db.prepare("UPDATE aivideo_yaratici SET day = '2000-01-01' WHERE proje_id = ?").run(pid);
+  db.prepare(`INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, ozel_ok, ozel_hata, iade, atama, created_at)
+    SELECT user_id, proje_id, ?, 3, ozel_plan, ozel_plan, 0, 0, atama, ? FROM aivideo_yaratici WHERE proje_id = ?`).run(genDay(), Date.now() + 1, pid);
+  const vg0 = vg(db, 3);
+  const r = await sonuc(db, { kod_id: eski, ok: false, hata: "x" });
+  assert.deepEqual([r.status, r.body], [200, { ok: true }]);
+  const bugun = one(db, "SELECT * FROM aivideo_yaratici WHERE proje_id = ? AND day = ?", pid, genDay());
+  assert.deepEqual([bugun.ozel_ok, bugun.ozel_hata, bugun.iade, bugun.vg], [3, 0, 0, 3]);
+  assert.equal(vg(db, 3), vg0);
 });
 
 // ---- yönetim kütüphane uçları ----
@@ -475,8 +543,17 @@ test("kütüphane: onaylı kod başka kullanıcıya LLM'siz verilir, kullanım s
     assert.equal(r.body.kaynak, "kutuphane", `tur ${k}`);
     out.push((await sonuc(db, { kod_id: r.body.kod_id, ok: false }, { who: "P" })).body);
   }
-  assert.deepEqual(out.map(x => x.iade?.kredi ?? 0), [0, 0, 10]);
-  assert.deepEqual([kut().durum, kut().cizim_hata, kut().kullanim, kut().karar_admin], ["gizli", 3, 3, 0]);
+  assert.deepEqual(out, [{ ok: true }, { ok: true }, { ok: true }], "istemci beyanı iade doğurmaz");
+  // (D) tek hesabın tekrarlı ok:false'u gizlemeye yetmez
+  assert.deepEqual([kut().durum, kut().cizim_hata, kut().kullanim], ["onayli", 3, 3]);
+  // iki ayrı kullanıcı daha (A=1, E=3) aynı kütüphane kodunda hata bildirir → 3 ayrı kullanıcı, gizlenir
+  const kodEkle = uid => Number(db.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kutuphane_id, kod, boyut, durum, created_at)
+    VALUES (?, 'proje-baska-1', 1, ?, 'kutuphane', ?, 'x', 1, 'uretildi', ?)`).run(uid, s.teknik, s.kutuphane_id, Date.now()).lastInsertRowid);
+  r = await sonuc(db, { kod_id: kodEkle(1), ok: false }, { who: "A" });
+  assert.deepEqual([r.status, kut().durum, kut().cizim_hata], [200, "onayli", 4], "2 ayrı kullanıcı yetmez");
+  r = await sonuc(db, { kod_id: kodEkle(3), ok: false }, { who: "E" });
+  assert.equal(r.status, 200);
+  assert.deepEqual([kut().durum, kut().cizim_hata, kut().kullanim, kut().karar_admin], ["gizli", 5, 3, 0]);
   r = await sahneCall(db, { proje_id: pid, sahne_i: s.sahne_i }, { who: "P", q: [kodLlm()] });
   assert.deepEqual([r.status, r.body.kaynak, r.f.llm], [200, "llm", 1], "gizlenen kütüphane kodu artık sunulmaz, LLM'e düşer");
   // aynı kullanıcıya aynı kütüphane kodu tekrar seçilmez

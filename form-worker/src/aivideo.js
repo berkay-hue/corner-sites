@@ -767,7 +767,9 @@ async function plan(c, a) {
     catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   }
 
-  if (o0.hit?.film) {
+  // F11 D: yaratıcı isabet yalnız bu proje için BUGÜN yaratıcı ödendiyse ('avy') ücretsizdir. Önbellek 24 saat, atama satırı güne bağlı:
+  // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
+  if (o0.hit?.film && (!yar || n.avy >= 1)) {
     const yanit = { ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true };
     if (!yar) return json(yanit, 200, origin);
     // isabet: bugünkü atama bu filme uyuyorsa aynısı, yoksa yeni atama ücretsiz kaydedilir (vg 0, iade hakkı doğmaz)
@@ -815,7 +817,7 @@ async function plan(c, a) {
     const scope = r.failed.includes("avp") ? "plan" : r.failed.includes("u") ? "user" : "ip";
     return fail("daily_limit", 429, origin, { scope, kalan: kalan(m.vg, n) });
   }
-  let charged = inc > 0;
+  let charged = inc > 0, odenen = inc;
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
@@ -845,7 +847,12 @@ async function plan(c, a) {
       if (!(await reserve(db, day, [it.avy])).ok) {
         await batchLater(c.ctx, db, decr(db, day, [it.mo]));
         charged = false;
-      } else if (!ayrildi) await reserve(db, day, [it.idem]);
+      } else if (!ayrildi && !(await reserve(db, day, [it.idem])).ok) {
+        // F11 D: eşzamanlı standart plan bu proje için vg_std'yi bu arada ödedi ve işareti koydu: bu istek yalnız farkı öder
+        // (toplam vg_yar). Fazla vg_std iade edilir; satırdaki vg yine vg_yar (proje için bugün ödenen toplam).
+        await batchLater(c.ctx, db, decr(db, day, [{ ...it.mo, inc: K.vg_std }]));
+        odenen -= K.vg_std;  // vg aynı kalır: kendi fazlası iade (−vg_std), standart istek bu arada vg_std düştü (+vg_std)
+      }
     }
     // yapi: istemde istenen açılış/kapanış; kompozitör bunu izler (aksi halde kendi tohum akışından başka arketip çeker)
     const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
@@ -862,7 +869,7 @@ async function plan(c, a) {
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje);
     if (iade) vg = Math.max(0, vg - iade / K.birim);
-    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? inc - iade / K.birim : 0, vg),
+    return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
       ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);

@@ -519,8 +519,13 @@ test("ozelAl: özel sahne yoksa null; varsa kabuk karesi beklenir, gelmeyen/hata
   }
 });
 
-test("kaynak kuralları (F11): kapak ve iki dışa aktarma yolu ozelAl bekler; bitmap'ler burada kapatılmaz", () => {
-  assert.equal((KAYNAK.match(/await ozelAl\(/g) || []).length, 4, "kapak + webcodecs + kayıt (kapak + döngü)");
+test("kaynak kuralları (F11): kapak, webcodecs ve kayıt ilk karesi ozelAl bekler; gerçek zamanlı kayıt döngüsü beklemez; bitmap'ler burada kapatılmaz", () => {
+  assert.equal((KAYNAK.match(/await ozelAl\(/g) || []).length, 3, "kapak + webcodecs + kayıt ilk karesi");
+  // F11 D: MediaRecorder döngüsü duvar saatiyle akar; kabuğu beklemek kaydı dondurur → senkron ozelKaynak (cizO.ozel = null)
+  const kayit = KAYNAK.slice(KAYNAK.indexOf("async function kayitAktar"), KAYNAK.indexOf("function aktar(", KAYNAK.indexOf("async function kayitAktar")));
+  const dongu = kayit.slice(kayit.indexOf("for (;;)"));
+  assert.ok(dongu.length > 100 && !/await ozelAl\(/.test(dongu), "kayıt döngüsünde ozelAl beklenmez");
+  assert.match(dongu, /cizO\.ozel = null;\s*kareCiz\(ctx, film, k \/ FPS, cizO\)/);
   const govde = KAYNAK.slice(KAYNAK.indexOf("async function ozelAl"), KAYNAK.indexOf("function kareCiz"));
   assert.ok(!/\.close\(/.test(govde));
 });

@@ -10,6 +10,12 @@ export const YASAK = [
   "navigator", "open", "Image", "while", "do", "with", "debugger", "async", "await", "class", "this", "arguments", "callee",
   "caller", "importScripts", "WebAssembly", "Reflect", "Proxy", "SharedWorker", "BroadcastChannel", "MessageChannel",
   "RTCPeerConnection", "Notification", "defineProperty", "getPrototypeOf", "setPrototypeOf",
+  // kabuk (apps/smc-sahne/public/k1.html YASAK_SOZ) ile eş: olay hedefi / yığın izi yolları, WebRTC, FontFace
+  "frames", "addEventListener", "currentTarget", "srcElement", "target", "ownerDocument", "defaultView", "prepareStackTrace",
+  "captureStackTrace", "getThis", "getFunction", "webkitRTCPeerConnection", "FontFace", "fetchLater",
+  // belgeden bağımsız yaratılan DOM düğümleri gerçek belgeyi verir; HTML'den kurulan <a> tıklanınca çerçeve gezinir
+  "Option", "Audio", "Text", "Comment", "DocumentFragment", "Range", "StaticRange", "Document", "XMLDocument", "DOMParser",
+  "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "click", "clientInformation",
 ];
 // \b JS tanımlayıcısı için yetmez ($ ve _ kelime içi sayılmalı): elle sınır
 const YASAK_RE = new RegExp(`(?<![A-Za-z0-9_$])(${YASAK.join("|")})(?![A-Za-z0-9_$])`);

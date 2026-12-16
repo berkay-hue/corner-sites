@@ -1435,7 +1435,7 @@ window.smcAdminBasla=function(api){
       var t0=performance.now(),ist=false;
       function dongu(){if(o.bitti)return;o.saat=requestAnimationFrame(dongu);if(ist)return;ist=true;
         var t=((performance.now()-t0)/1000)%3;
-        H.kare(sid,t,SAHNE_PROJE.w,SAHNE_PROJE.h).then(function(bm){ist=false;if(o.bitti||!bm)return;cx.clearRect(0,0,tuval.width,tuval.height);cx.drawImage(bm,0,0,tuval.width,tuval.height);if(bm.close)bm.close()},function(){ist=false})}
+        H.kare(sid,t,SAHNE_PROJE.w,SAHNE_PROJE.h).then(function(bm){ist=false;if(o.bitti||!bm)return;cx.clearRect(0,0,tuval.width,tuval.height);cx.drawImage(bm,0,0,tuval.width,tuval.height)},function(){ist=false})}
       dongu();
     },function(){if(!o.bitti)dn.textContent='Önizleme açılamadı (kum havuzu kabuğu yanıt vermedi).'});
   }

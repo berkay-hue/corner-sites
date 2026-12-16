@@ -31,7 +31,11 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     /* sunucu denetimiyle (aivideo-sahne-kontrol.js) eş + CSP dışı kanallar (WebRTC, FontFace) */
     'arguments', 'callee', 'caller', 'importScripts', 'WebAssembly', 'Reflect', 'Proxy', 'SharedWorker', 'BroadcastChannel',
     'MessageChannel', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'Notification', 'defineProperty', 'getPrototypeOf',
-    'setPrototypeOf', 'FontFace', 'fetchLater'];
+    'setPrototypeOf', 'FontFace', 'fetchLater',
+    /* belgeden bağımsız yaratılan DOM düğümleri gerçek belgeyi verir (ownerDocument/startContainer), HTML'den <a> kurulup
+       tıklanırsa çerçeve gezinir: yapıcılar + HTML ayrıştırma + tıklama (test/kotu/eski-yapici.js, belge-anahtar.js) */
+    'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document', 'XMLDocument', 'DOMParser',
+    'innerHTML', 'outerHTML', 'insertAdjacentHTML', 'createContextualFragment', 'click', 'clientInformation'];
   var YASAK_RE = new RegExp('\\b(' + YASAK_SOZ.join('|') + ')\\b');
   // biçim: \u/\x kaçışı, ters tırnak, dizge sabitli üye erişimi (a["x"], f()['x']; dizi sabiti ["a"] serbest),
   // .onX = olay işleyici ataması
@@ -40,12 +44,15 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'importScripts', 'open', 'postMessage', 'setTimeout', 'setInterval',
     'requestAnimationFrame', 'localStorage', 'sessionStorage', 'indexedDB', 'Image', 'addEventListener', 'removeEventListener',
     'dispatchEvent', 'queueMicrotask', 'requestIdleCallback', 'kayit', 'Function', 'history', 'navigation', 'speechSynthesis',
-    'RTCPeerConnection', 'webkitRTCPeerConnection', 'fetchLater', 'FontFace', 'BroadcastChannel', 'SharedWorker', 'WebAssembly'];
+    'RTCPeerConnection', 'webkitRTCPeerConnection', 'fetchLater', 'FontFace', 'BroadcastChannel', 'SharedWorker', 'WebAssembly',
+    'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document', 'XMLDocument', 'DOMParser',
+    'clientInformation', 'MessageChannel', 'Notification'];
   /* WebRTC (STUN/TURN) CSP connect-src'ye takılmaz (Chrome 159'da webrtc 'block' de etkisiz: test/guvenlik.mjs);
      FontFace font-src 'self' ile kendi kökenine istek atabilir. İkisi de küresel nesneden kaldırılır. */
   var KAPAT = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'importScripts', 'open', 'postMessage', 'Image',
     'eval', 'fetchLater', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceCandidate', 'RTCSessionDescription',
-    'FontFace', 'BroadcastChannel'];
+    'FontFace', 'BroadcastChannel', 'Option', 'Audio', 'Text', 'Comment', 'DocumentFragment', 'Range', 'StaticRange', 'Document',
+    'XMLDocument', 'DOMParser', 'clientInformation', 'MessageChannel', 'Notification'];
   var PALET_ANAHTAR = ['bg', 'fg', 'vurgu', 'ikincil', 'vurguMetin', 'vurguUstu', 'soluk'];
 
   /* Sahne kodundan ÖNCE alınan referanslar */

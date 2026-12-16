@@ -146,6 +146,25 @@ test("akış: yukle → hazir sonucu; kare → bitmap; aynı kare önbellekten (
   assert.equal(E.giden("kare").length, 2);
 });
 
+test("sahiplik (D): kare() bitmap'i host önbelleğinin; yönetim önizlemesi (smc-admin.js sahneOniz) onu kapatmaz", async () => {
+  // host önbellekten aynı nesneyi döner: çağıran kapatırsa önbellek/son kare kapalı bitmap tutar (döngünün ikinci turunda boş kare)
+  const E = ortam();
+  await hazir(E);
+  const p = E.host.kare("s0", 0.25, 540, 960);
+  await bosalt();
+  const b = new Bmp(540, 960);
+  await E.mesaj({ v: 1, tur: "kare", n: E.giden("kare").at(-1).n, id: "s0", bmp: b });
+  assert.equal(await p, b);
+  assert.equal(await E.host.kare("s0", 0.25, 540, 960), b, "ikinci tur aynı nesne");
+  assert.equal(b.kapali, false);
+  const ADM = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/smc-admin.js", import.meta.url), "utf8");
+  const bas = ADM.indexOf("function sahneOniz("), son = ADM.indexOf("function sahneKarar(", bas);
+  assert.ok(bas > 0 && son > bas);
+  const govde = ADM.slice(bas, son);
+  assert.match(govde, /H\.kare\(/);
+  assert.ok(!/\.close\s*\(/.test(govde), "sahneOniz host'un bitmap'ini kapatmamalı");
+});
+
 test("süzgeç: yanlış kaynak/köken/v/tür/n/id yok sayılır; sahte ya da yanlış ölçülü bitmap kapatılır ve kabul edilmez", async () => {
   const E = ortam();
   await hazir(E);

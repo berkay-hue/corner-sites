@@ -2,7 +2,7 @@
 // Müşteri metni istemde YOK: model yalnız y.veri'nin şeklini (adet/uzunluk) görür, metinleri çalışma anında y.veri'den okur.
 // Bu sayede üretilen kod müşteri verisi taşımaz ve onaylanırsa başka kullanıcılara kütüphaneden verilebilir.
 
-export const SAHNE_ISTEM_SURUM = "av-sahne1";
+export const SAHNE_ISTEM_SURUM = "av-sahne2";
 
 // teknik kataloğu: kod 2–3 küçük harf (imza son alanı ile aynı alfabe), uygun = yedek sahne türleri
 export const TEKNIK = [
@@ -76,7 +76,7 @@ KURALLAR:
 4. Belirlenimci ol: rastgelelik yalnız y.rnd() veya y.gurultu; aynı t için aynı kare çizilir.
 5. Her karede önce arka planı y.palet.bg ile doldur. Renkler yalnız y.palet'ten.
 6. Metin boyutu en az y.h/28. Metin y.guvenli içinde kalır.
-7. YASAK kelimeler (kodda hiç geçmez): fetch, XMLHttpRequest, WebSocket, import, require, eval, Function, constructor, prototype, __proto__, window, self, top, parent, globalThis, document, cookie, localStorage, postMessage, Worker, setTimeout, setInterval, requestAnimationFrame, location, navigator, open, Image, while, do, with, async, await, class, this, arguments, Reflect, Proxy, WebAssembly, defineProperty. Ters tırnak, \\u ve \\x kaçışları, köşeli parantezle dizgi erişimi (a["x"]) yok.
+7. YASAK kelimeler (kodda hiç geçmez): fetch, XMLHttpRequest, WebSocket, import, require, eval, Function, constructor, prototype, __proto__, window, self, top, parent, globalThis, document, cookie, localStorage, postMessage, Worker, setTimeout, setInterval, requestAnimationFrame, location, navigator, open, Image, while, do, with, async, await, class, this, arguments, Reflect, Proxy, WebAssembly, defineProperty, target, ownerDocument, Option, Audio, Text, Range, Document, innerHTML, click. Ters tırnak, \\u ve \\x kaçışları, köşeli parantezle dizgi erişimi (a["x"]) yok.
 8. Kod en çok 10 KB. Yorum yazma.`;
 
 const SATIR = s => String(s ?? "");

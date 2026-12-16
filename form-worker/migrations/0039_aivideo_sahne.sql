@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS aivideo_sahne_kod (
 );
 CREATE INDEX IF NOT EXISTS aivideo_sahne_kod_user ON aivideo_sahne_kod (user_id, created_at);
 CREATE INDEX IF NOT EXISTS aivideo_sahne_kod_proje ON aivideo_sahne_kod (proje_id);
+CREATE INDEX IF NOT EXISTS aivideo_sahne_kod_kutuphane ON aivideo_sahne_kod (kutuphane_id, durum) WHERE kutuphane_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS aivideo_kutuphane (
   id INTEGER PRIMARY KEY,

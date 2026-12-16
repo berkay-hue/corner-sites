@@ -6,7 +6,7 @@
 // Özel sahnelerin hiçbiri çizilemezse fark (vg_yar − vg_std) bir kez iade edilir (aivideo_yaratici.iade).
 //
 // Kütüphane: müşteri metni taşımayan (denetle → aday) ve istemcide çizilebilen kod aday olarak kaydedilir; başka kullanıcılara yalnız
-// yönetim 'onayli' yaptıktan sonra verilir. Çizim hatası çoğalan onaylı kod kendiliğinden gizlenir.
+// yönetim 'onayli' yaptıktan sonra verilir. Çizim hatası çoğalan (en az 3 ayrı kullanıcı) onaylı kod kendiliğinden gizlenir.
 
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
@@ -271,16 +271,10 @@ export async function sahneSonuc(c, a) {
   if (!k) return fail("not_found", 404, origin);
   const u = await db.prepare("UPDATE aivideo_sahne_kod SET durum = ? WHERE id = ? AND durum = 'uretildi'").bind(body.ok ? "cizildi" : "hata", id).run();
   if (!u.meta?.changes) return json({ ok: true }, 200, origin);  // ikinci bildirim sayılmaz
-  let iade = 0;
-  if (!body.ok) {
-    if (body.hata) console.log("aivideo sahne cizim hatasi", id, body.hata.slice(0, 80));
-    const r = await sonSatir(db, uid, k.proje_id);
-    if (r) {
-      await db.prepare("UPDATE aivideo_yaratici SET ozel_ok = MAX(0, ozel_ok - 1), ozel_hata = ozel_hata + 1 WHERE user_id = ? AND proje_id = ? AND day = ?")
-        .bind(uid, k.proje_id, r.day).run();
-      iade = await iadeKontrol(c, uid, k.proje_id);
-    }
-  }
+  // İstemcinin ok:false beyanı yalnız kodu 'hata' yapar (önbellekten dönmez, yeniden üretilebilir) ve günlüğe düşer.
+  // Kredi sayaçlarına (ozel_ok/ozel_hata) ve iadeye DOKUNMAZ: kodu zaten almış istemci beyanla fark iadesi alamaz;
+  // iade yalnız sunucunun gördüğü hatalardan (LLM, denetim, tavan → hataSay) doğar.
+  if (!body.ok && body.hata) console.log("aivideo sahne cizim hatasi", id, body.hata.slice(0, 80));
   if (k.kaynak === "llm" && k.aday && body.ok && TEKNIK_KOD.has(k.teknik)) {
     const r = await sonSatir(db, uid, k.proje_id);
     const oran = (r && atamaOku(r)?.oran) || null;
@@ -290,10 +284,11 @@ export async function sahneSonuc(c, a) {
   if (k.kaynak === "kutuphane" && k.kutuphane_id) {
     await db.batch([
       db.prepare(`UPDATE aivideo_kutuphane SET ${body.ok ? "cizim_ok = cizim_ok + 1" : "cizim_hata = cizim_hata + 1"} WHERE id = ?`).bind(k.kutuphane_id),
+      // Kendiliğinden gizleme istemci beyanına dayanır: tek hesabın tekrarlı ok:false'u yetmesin, en az 3 ayrı kullanıcı gereksin.
       db.prepare(`UPDATE aivideo_kutuphane SET durum = 'gizli', karar_at = ?, karar_admin = 0 WHERE id = ? AND durum = 'onayli' AND cizim_hata >= 3
-        AND cizim_hata > cizim_ok`).bind(Date.now(), k.kutuphane_id),
+        AND cizim_hata > cizim_ok AND (SELECT COUNT(DISTINCT user_id) FROM aivideo_sahne_kod WHERE kutuphane_id = ? AND durum = 'hata') >= 3`)
+        .bind(Date.now(), k.kutuphane_id, k.kutuphane_id),
     ]);
   }
-  return json({ ok: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
+  return json({ ok: true }, 200, origin);
 }
-
