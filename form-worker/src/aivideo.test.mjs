@@ -1711,3 +1711,60 @@ test("F11c revize kip yaratici", async () => {
   assert.equal(st.f.bodies[0].max_tokens, AVM.AV.MAX_TOK_PLAN);
   assert.match(st.f.bodies[0].messages[0].content, /^PLAN\n/);
 });
+
+// ---- F11c A4: plan() yaratıcı yolu (F11c-PLAN §1.1–§1.3) ----
+test("F11c A4 plan yaratıcı yolu: kırpma, sahne_sayisi, tarz, yapi, aivideo_plan_yar, önbellekte ozel_aday yok", async () => {
+  const { SURE_SAHNE } = AVM;
+  const S = ORNEK_FILM_1.sahneler;
+  const fazla = [...S.slice(0, -1), ...S.slice(1, -1), ...S.slice(1, -1), S.at(-1)].map((s, i) => ({ ...s, vurus: 4, gorsel: `G${i}` }));
+  assert.ok(fazla.length > SURE_SAHNE[30][1]);
+  const db = freshDb(), p = proje();
+  const r = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: "veri", sahneler: fazla })] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const [alt, ust] = SURE_SAHNE[30];
+  assert.equal(r.body.film.sahneler.length, ust, "üst sınıra kırpıldı");
+  assert.equal(r.body.film.sahneler[0].gorsel, "G0", "ilk sahne korunur");
+  assert.equal(r.body.film.sahneler.at(-1).tur, "kapanis", "kapanış korunur");
+  assert.equal(r.body.film.sahneler.at(-1).gorsel, `G${fazla.length - 1}`);
+  assert.deepEqual(r.body.uyarilar.find(u => u.kod === "sahne_sayisi_kirpildi"), { kod: "sahne_sayisi_kirpildi", gelen: fazla.length, ust });
+  // modelin tarzı yok sayılır: aynı içerik, farklı model tarzı → aynı film.tarz (oto → otoTarz)
+  for (const mt of ["kinetik", "minimal", undefined]) {
+    const d2 = freshDb();
+    const r2 = await call(d2, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: mt, sahneler: fazla })] });
+    assert.equal(r2.body.film.tarz, r.body.film.tarz, `model tarzı ${mt}`);
+  }
+  assert.ok(!("tohum" in r.body.film) || r.body.film.tohum == null, "yaratıcı filmde tohum yok");
+  assert.deepEqual(Object.keys(r.body.yapi).sort(), ["alt", "sahne", "ust"]);
+  assert.deepEqual([r.body.yapi.alt, r.body.yapi.ust], [alt, ust]);
+  assert.ok(r.body.yapi.sahne >= alt && r.body.yapi.sahne <= ust);
+  assert.deepEqual(db.prepare("SELECT feature FROM llm_usage").all().map(x => x.feature), ["aivideo_plan_yar"]);
+  const satir = one(db, "SELECT sonuc FROM aivideo_sonuc WHERE proje_id = ?", p);
+  const kayit = JSON.parse(satir.sonuc);
+  assert.ok(!("ozel_aday" in kayit), "önbellek satırında ozel_aday yok");
+  assert.deepEqual(kayit.yapi, r.body.yapi);
+  // kullanıcının tarzı açıkça verilirse o kalır
+  const t = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", tarz: "kinetik" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: "veri", sahneler: S.map(s => ({ ...s, gorsel: "g" })) })] });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  assert.equal(t.body.film.tarz, "kinetik");
+  assert.ok(!t.body.uyarilar.some(u => u.kod === "sahne_sayisi_kirpildi" || u.kod === "sahne_sayisi"), "aralık içi: uyarı yok");
+  // alt sınırın altında: kabul + sahne_sayisi uyarısı
+  const az = [S[0], S[1], S.at(-1)].map(s => ({ ...s, vurus: 12, gorsel: "g" }));
+  const a = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, sahneler: az })] });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  const ss = a.body.uyarilar.find(u => u.kod === "sahne_sayisi");
+  assert.ok(ss && ss.gelen === a.body.film.sahneler.length && ss.gelen < alt && ss.istenen === a.body.yapi.sahne, JSON.stringify(a.body.uyarilar));
+  // yonetim.sahne_sayisi yapi.sahne'yi sabitler (aralığa kıstırılır)
+  const y = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", yonetim: { sahne_sayisi: 14 } }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  assert.equal(y.body.yapi.sahne, ust);
+  assert.deepEqual(y.body.uyarilar.find(u => u.kod === "sahne_sayisi"), { kod: "sahne_sayisi", istenen: ust, gelen: S.length }, "istenen sayıya uyulmadı: yalnız uyarı");
+  // standart plan: aivideo_plan + yapi {acilis, kapanis}, sahne_sayisi_kirpildi yok
+  const s = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(s.status, 200);
+  assert.deepEqual(Object.keys(s.body.yapi).sort(), ["acilis", "kapanis"]);
+  assert.ok(n(db, "SELECT COUNT(*) AS n FROM llm_usage WHERE feature = 'aivideo_plan'") >= 1);
+  // önbellek isabeti: yaratıcı yapi döner, LLM çağrılmaz
+  const h = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1 });
+  assert.deepEqual([h.status, h.f.llm, h.body.onbellek], [200, 0, true]);
+  assert.deepEqual(h.body.yapi, r.body.yapi);
+});
