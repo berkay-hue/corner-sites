@@ -178,7 +178,8 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     delete sh.hareket;
   }
   const brifler = (Array.isArray(brif) ? brif : [brif]).filter(x => typeof x === "string" && x);
-  const iz = [...izCikar(...brifler, ...metinTopla(film, [], ""))];
+  // F11c (§2.2): hepsi'de sahne görsel tarifleri (kullanıcı metni) izin başına girer → 400 kelime sınırında kesilmez; kodda geçerse aday olmaz.
+  const iz = [...izCikar(...brifler, ...(hepsi ? s.map(x => x.gorsel) : []), ...metinTopla(film, [], ""))];
   // F11c (§2.1): yaratıcı sahne istemine giden brif (≤400, VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   const brifMetin = hepsi ? brifler.join(" · ").slice(0, 400) : "";
   return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };

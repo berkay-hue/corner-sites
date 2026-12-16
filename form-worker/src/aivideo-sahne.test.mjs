@@ -1252,3 +1252,60 @@ test("F11c k6 kapanış özel çizim: CTA ortada, köşeler boş; logo disa.js'd
   const ciz = ic.indexOf("M.ciz(ctx, film, t, mo)"), logo = ic.indexOf("logoCiz(ctx, o.logo");
   assert.ok(ciz > 0 && logo > ciz, `ciz ${ciz} logo ${logo}`);
 });
+
+test("F11c kütüphane enjeksiyonu yok", async () => {
+  // onaylı kütüphane her tür/karta uygun dolu; hepsi'de 1000 tohumun hiçbirinde kütüphane öğesi atanmaz ve kütüphane sorgusu çalışmaz
+  const db = freshDb();
+  const ins = db.prepare("INSERT INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kaynak_user_id, created_at) VALUES (?, ?, ?, '9:16', 'onayli', 9, 1)");
+  TEKNIK.forEach((t, i) => { for (let j = 0; j < 3; j++) ins.run(sahteKod, `h${i}_${j}`, t.kod); });
+  const sql = [];
+  const izle = dd => ({ prepare: q => { sql.push(q); return dd.prepare(q); }, batch: x => dd.batch(x) });
+  let kutuphaneYok = 0;
+  for (let t = 0; t < 1000; t++) {
+    const pid = `proje-f11c-${String(t).padStart(5, "0")}`;
+    const a = await yaraticiAta({ db: izle(d1(db)), env: {} }, { uid: 3, proje: pid, day: genDay(), film: F11C_FILM(), oran: "9:16", dil: "tr", brif: ["b"], gd: t % 2 ? "gb" : undefined, hepsi: true });
+    if (a.atama.s.every(x => x.kaynak === "llm" && !("kutuphane_id" in x))) kutuphaneYok++;
+  }
+  assert.equal(kutuphaneYok, 1000);
+  assert.ok(!sql.some(q => /aivideo_kutuphane/.test(q)), "kütüphane sorgusu yok");
+  // eski yol (hepsi yok) aynı veride kütüphaneyi hâlâ kullanabilir: kontrol amaçlı en az bir tohumda kütüphane öğesi
+  let eski = 0;
+  for (let t = 0; t < 40 && !eski; t++) {
+    const a = await yaraticiAta({ db: d1(db), env: {} }, { uid: 3, proje: `proje-eski-${String(t).padStart(5, "0")}`, day: genDay(), film: structuredClone(ORNEK_FILM_1), oran: "9:16", dil: "tr", ozelAday: [2, 3], ozelSayi: 2 });
+    eski += a.atama.s.filter(x => x.kaynak === "kutuphane").length;
+  }
+  assert.ok(eski > 0, "hepsi dışı yol değişmedi");
+});
+
+test("F11c aday toplama iz gorsel dahil", async () => {
+  const { izCikar, izKod, denetle } = await import("./aivideo-sahne-kontrol.js");
+  // uzun film (400 kelime sınırı dolsa da) gorsel kelimeleri izde
+  const film = F11C_FILM();
+  film.sahneler.forEach(s => { s.satirlar = Array.from({ length: 6 }, (_, k) => Array.from({ length: 30 }, (_, j) => `dolgu${k}x${j}kelime`).join(" ")); });
+  film.sahneler[3].gorsel = "zikzaklı merdivenler basamaklar";
+  const db = freshDb();
+  const { a } = await hepsiAta(db, { film });
+  const iz = new Set(a.atama.iz);
+  for (const k of ["zikzaklı", "merdivenler", "basamaklar", "kapanış", "sırayla"]) assert.ok(iz.has(izKod(k.toLocaleLowerCase("tr-TR"))), k);
+  assert.ok(a.atama.iz.length <= 400);
+  // gorsel kelimesini dizgide taşıyan kod aday olmaz; taşımayan aday olur
+  const temiz = 'sahne(function(c,t,y){c.fillStyle=y.palet.bg;c.fillRect(0,0,y.w,y.h);})';
+  const kirli = 'sahne(function(c,t,y){var e="merdivenler";c.fillStyle=y.palet.bg;c.fillRect(0,0,y.w,y.h);})';
+  assert.equal(denetle(temiz, iz).aday, true);
+  assert.equal(denetle(kirli, iz).aday, false);
+  // standart (hepsi yok) iz değişmez
+  const f2 = structuredClone(ORNEK_FILM_1);
+  const b = await yaraticiAta({ db: d1(db), env: {} }, { uid: 3, proje: proje(), day: genDay(), film: f2, oran: "9:16", dil: "tr", brif: ["x"], ozelAday: [2], ozelSayi: 1 });
+  assert.deepEqual(b.atama.iz, [...izCikar("x", ...(() => { const o = []; const t = (x, k) => { if (typeof x === "string") { if (!["tur","bolum","gecis","kamera","efekt","mod","palet","tarz","dil","ruh","tip","imza","kip","gorsel_dil"].includes(k)) o.push(x); } else if (Array.isArray(x)) x.forEach(y => t(y, k)); else if (x && typeof x === "object") for (const [kk, y] of Object.entries(x)) t(y, kk); }; t(f2, ""); return o; })())]);
+  // uçtan uca: yaratıcı sahne kodu müşteri metni taşımıyorsa aday toplanır (sahne_sonuc ok → kütüphane 'aday')
+  const db2 = freshDb({ gd: true });
+  const { pid } = await hepsiKaydet(db2, { gd: "gb" });
+  const r = await sahneCall(db2, { proje_id: pid, sahne_i: 1 }, { q: [kodLlm(temiz)] });
+  assert.equal(r.body.ok, true, JSON.stringify(r.body));
+  assert.equal(one(db2, "SELECT aday FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).aday, 1);
+  await sonuc(db2, { kod_id: r.body.kod_id, ok: true });
+  assert.equal(one(db2, "SELECT durum FROM aivideo_kutuphane WHERE kaynak_kod_id = ?", r.body.kod_id).durum, "aday");
+  const r2 = await sahneCall(db2, { proje_id: pid, sahne_i: 3 }, { q: [kodLlm('sahne(function(c,t,y){var e="karşılaştırma";c.fillRect(0,0,y.w,y.h);})')] });
+  assert.equal(r2.body.ok, true, JSON.stringify(r2.body));
+  assert.equal(one(db2, "SELECT aday FROM aivideo_sahne_kod WHERE id = ?", r2.body.kod_id).aday, 0);
+});
