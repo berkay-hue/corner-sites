@@ -1295,13 +1295,14 @@ test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () =>
   const db = freshDb();
   let q = await call(db, "/gen/quota", { anon: ANON });
   assert.equal(q.status, 200);
-  assert.equal(q.body.aivideo_kredi.gelistir, 10);
-  assert.equal(q.body.aivideo_kredi.benzer, 15);
   assert.equal(q.body.aivideo_kredi.yaratici_acik, false);
-  assert.equal(q.body.begeni_n, 0);  // 0040 yok: semaEksik → 0
+  // bayrak kapalı: F11b alanları yok, yanıt F11 ile aynı (inceleme D bulgu 4)
+  assert.deepEqual(Object.keys(q.body.aivideo_kredi).sort(), ["birim", "kalan", "standart", "yaratici", "yaratici_acik"]);
+  assert.ok(!("begeni_n" in q.body));
   q = await call(db, "/gen/quota", { anon: ANON }, { env: { AIVIDEO_YARATICI: "1" } });
   assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
   assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [10, 15]);
+  assert.equal(q.body.begeni_n, 0);  // 0040 yok: semaEksik → 0
 });
 
 test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açık 501 (begen/begeniler B1 ile gerçek); LLM yok, hak düşmez", async () => {

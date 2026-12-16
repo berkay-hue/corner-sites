@@ -42,6 +42,12 @@ export const konuIz = async konu => (await sha(konuNormal(konu))).slice(0, 16);
 // ücretsizdir: 'bekliyor' satırı silinir (§3.2-7).
 const PLAN_HATA = new Set(["llm_busy", "llm_fail", "llm_timeout", "refused", "invalid_output"]);
 const BENZER_TEKNIK = 8, BENZER_HASH = 12;
+// Bayat 'bekliyor': işçi LLM sırasında öldüyse satır sonsuza dek 'isleniyor' kalmasın. Eşik en uzun LLM süresinin (AV.T_PLAN 90 sn)
+// çok üstünde; eşikten eski 'bekliyor' satırı koşullu UPDATE (created_at aynıysa) ile tek istek devralır.
+const TUREV_BAYAT_MS = 5 * 60 * 1000;
+const bayatMi = r => r?.durum === "bekliyor" && Number(r.created_at) < Date.now() - TUREV_BAYAT_MS;
+const bayatDevral = (db, uid, proje, r) => db.prepare("UPDATE aivideo_turev SET iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'bekliyor' AND created_at = ?")
+  .bind(Date.now(), uid, proje, r.created_at).run();
 // çocuk kimliği özeti: planGirdi alanları (gövde; metinler duz). proje_id/ts/mod girmez.
 const KANON_ALAN = ["kitle", "amac", "ton", "kaynakli_rakam", "sablon", "sure", "oran", "dil", "tarz", "kacin", "palet", "renkler", "yonetim", "tohum", "ozel_sayi"];
 const kanonDeger = x => typeof x === "string" ? duz(x) : x === undefined ? null : x;
@@ -110,7 +116,7 @@ async function benzerIs(c, a, v) {
   const ins = await turevYaz(db, { uid, proje, ebeveyn: v.ebeveyn, tur: "benzer", day }).run();
   let tamamdi = false;
   if (!Number(ins.meta?.changes)) {
-    const r = await db.prepare("SELECT durum, sonuc FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
+    const r = await db.prepare("SELECT durum, sonuc, created_at FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
     if (r?.durum === "tamam") {
       let s = null;
       try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
@@ -120,6 +126,9 @@ async function benzerIs(c, a, v) {
       }
       // sonuç saklanamadıysa (8 KB üstü) plan yeniden çağrılır: aynı gün aynı çocukta önbellek isabeti ücretsizdir (avy/avb)
       tamamdi = true;
+    } else if (bayatMi(r)) {
+      // kredi plan() içinde alınır ve kendi idempotansıyla korunur: devralmada iade yok
+      if (!Number((await bayatDevral(db, uid, proje, r)).meta?.changes)) return fail("isleniyor", 409, origin);
     } else if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
     else {
       const u = await db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'hata'")
@@ -285,17 +294,28 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   // 4) idempotans
   const ins = await turevYaz(db, { uid, proje, ebeveyn: v.ebeveyn, tur: "gelistir", day, sahneler: v.sahneler.join(","), istek_boy: [...v.istek].length }).run();
   if (!Number(ins.meta?.changes)) {
-    const r = await db.prepare("SELECT durum, sonuc FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
+    const r = await db.prepare("SELECT durum, sonuc, vg, day, created_at FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
     if (r?.durum === "tamam") {
       let s = null;
       try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
       if (s) return json({ ...s, ...kredi(0, m.vg), charged: false, tekrar: true }, 200, origin);
       return json({ ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, durum: "tamam", charged: false }, 200, origin);
     }
-    if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
-    const u = await db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'hata'")
-      .bind(Date.now(), uid, proje).run();
-    if (!Number(u.meta?.changes)) return fail("isleniyor", 409, origin);
+    if (bayatMi(r)) {
+      if (!Number((await bayatDevral(db, uid, proje, r)).meta?.changes)) return fail("isleniyor", 409, origin);
+      // ölen işin kredisi (mo) ve proje başına iş işareti (avg) geri; günlük sayaçlar (avgd/avip) kalır.
+      // Sınır: işçi reserve ile "vg" yazımı arasında öldüyse vg 0'dır, iade edilemez (avg o gün bu çocuğu kilitler; ertesi gün yeni kimlik).
+      const eskiVg = Number(r.vg) || 0, rd = typeof r.day === "string" && r.day ? r.day : day;
+      if (eskiVg > 0) {
+        const gK0 = await keyOf(env, rd, "avg", `${uid}|${proje}`);
+        await db.batch(decr(db, rd, [{ month: rd.slice(0, 7), user: uid, kind: "vg", inc: eskiVg }, { kind: "avg", key: gK0, inc: 1 }]));
+      }
+    } else if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
+    else {
+      const u = await db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'hata'")
+        .bind(Date.now(), uid, proje).run();
+      if (!Number(u.meta?.changes)) return fail("isleniyor", 409, origin);
+    }
   }
   const satirSil = () => db.prepare("DELETE FROM aivideo_turev WHERE user_id = ? AND proje_id = ? AND durum = 'bekliyor' AND vg = 0").bind(uid, proje).run();
   if (t.dolu) { await satirSil(); return fail("daily_usd_cap", 503, origin); }
@@ -350,7 +370,9 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const yonerge = new Map();
   for (const x of Array.isArray(o.obj?.sahneler) ? o.obj.sahneler : []) if (Number.isInteger(x?.i) && !yonerge.has(x.i)) yonerge.set(x.i, yonergeTemizle(x.yonerge));
   const donen = new Map(temiz.sahneler.map(x => [x.i, x.sahne]));
-  const out = v.secili.map(x => ({ i: x.i, sahne: donen.get(x.i) || x.sahne }));
+  // tür kilidi: seçili sahne kapanış olamaz (gelistirGirdi reddeder); model kapanışa çevirirse gönderilen sahne kalır,
+  // yoksa kod üretilecek sahne düşer ve kredi karşılıksız alınırdı (inceleme D bulgu 1)
+  const out = v.secili.map(x => { const d = donen.get(x.i); return { i: x.i, sahne: d && d.tur !== "kapanis" ? d : x.sahne }; });
   const sinifMap = new Map(sinif.map(x => [x.i, x.sinif]));
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|gelistir`)).slice(0, 8), 16) >>> 0);
   const ebOge = new Map((ebAtama?.s || []).filter(x => Number.isInteger(x?.sahne_i)).map(x => [x.sahne_i, x]));

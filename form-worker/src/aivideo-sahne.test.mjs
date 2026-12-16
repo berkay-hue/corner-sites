@@ -674,9 +674,10 @@ test("revize: özel sahne modele yedek türüyle gider, kod gönderilmez; yanıt
 test("/gen/quota aivideo_kredi: birim/standart/yaratıcı/kalan + yaratici_acik bayrağa göre", async () => {
   const db = freshDb();
   let q = await call(db, "/gen/quota", { anon: ANON });
-  assert.deepEqual(q.body.aivideo_kredi, { birim: 5, standart: 5, yaratici: 15, gelistir: 10, benzer: 15, kalan: 10, yaratici_acik: false });
+  assert.deepEqual(q.body.aivideo_kredi, { birim: 5, standart: 5, yaratici: 15, kalan: 10, yaratici_acik: false });
   q = await call(db, "/gen/quota", { anon: ANON }, { env: YENV });
   assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
+  assert.deepEqual(q.body.aivideo_kredi, { birim: 5, standart: 5, yaratici: 15, gelistir: 10, benzer: 15, kalan: 10, yaratici_acik: true });
   q = await call(db, "/gen/quota", { anon: ANON }, { who: "E", env: YENV });
   assert.equal(q.body.aivideo_kredi.kalan, 150);
   q = await call(db, "/gen/quota", { anon: ANON }, { who: "B" });

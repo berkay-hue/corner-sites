@@ -285,6 +285,26 @@ test("U7b varyasyon.stil + degistir: sunucu iskeleti (açılış/kapanış) koru
   assert.equal(n, S.TARZ.length * 9, "her bileşim ölçülür");
 });
 
+test("U7c 8 alanlı imza (F11b |g:xx): stil + degistir sunucu iskeletini (açılış/kapanış) korur", () => {
+  let n = 0;
+  for (const tarz of S.TARZ) for (const tohum of [7, 90001]) {
+    const r = S.sablonUret(S.SABLONLAR[0].id, {}, { dil: "tr", sure: 30, tarz }); assert.ok(r.ok);
+    const w = { SmcAvPaket: KY, localStorage: { getItem: () => null, setItem: () => {} } };
+    const f = K.yeniFilm({ ...kopya(r.film), gorsel_dil: "hy" }, w, { sure: 30, tohum, iskelet: { acilis: "soru", kapanis: "sessiz" } });
+    if (!f.imza) continue;
+    assert.equal(f.imza.split("|").length, 8, f.imza);
+    assert.match(f.imza, /\|soru\|sessiz\|[^|]+\|g:hy$/);
+    const P = kur(f);
+    P.film.tarz = S.TARZ[(S.TARZ.indexOf(tarz) + 1 + (tohum % 7)) % S.TARZ.length];
+    if (!P.v.stil()) continue;
+    n++;
+    assert.match(P.film.imza, /\|soru\|sessiz\|/, `${tarz} ${tohum} stil iskeleti korur`);
+    assert.equal(P.v.degistir(), true);
+    assert.match(P.film.imza, /\|soru\|sessiz\|/, `${tarz} ${tohum} Varyasyon iskeleti korur`);
+  }
+  assert.ok(n >= S.TARZ.length, "ölçülen bileşim " + n);
+});
+
 test("U7 varyasyon: hedef süredeki film basışlardan sonra da ±%10 içinde (15/30/60 sn, hızlı tempo)", () => {
   for (const sure of [15, 30, 60]) for (const tarz of ["neon", "kinetik", "organik", "sinematik"]) {
     const r = S.sablonUret(S.SABLONLAR[1].id, {}, { dil: "tr", sure, tarz }); assert.ok(r.ok);

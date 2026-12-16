@@ -1124,12 +1124,15 @@ export async function aivideoDurum(c, a, m, U) {
   const n = await counts(c.db, day, { avp: avpK, u: uK });
   const demo = a.P.plan === "demo" || a.P.trial_ended;
   const ay = demo ? 0 : Math.max(0, a.P.video_gorsel - (m?.vg || 0)), K = krediAyar(c.env);
-  return {
-    aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) },
-    // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
-    aivideo_kredi: { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: ay * K.birim,
-      yaratici_acik: await yaraticiAcik(c, uid) },
-    begeni_n: await begeniSay(c.db, uid),  // F11b: Beğendiklerim sayısı (0040 yoksa 0)
-  };
+  const yar = await yaraticiAcik(c, uid);
+  // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
+  const kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: yar };
+  const r = { aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) }, aivideo_kredi: kredi };
+  // F11b alanları yalnız Yaratıcı açıkken: bayrak kapalıyken yanıt F11 ile aynı kalır (begeni sorgusu da çalışmaz)
+  if (yar) {
+    r.aivideo_kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: kredi.kalan, yaratici_acik: true };
+    r.begeni_n = await begeniSay(c.db, uid);  // Beğendiklerim sayısı (0040 yoksa 0)
+  }
+  return r;
 }
 

@@ -328,9 +328,9 @@
       return { tarz: f.tarz, tohum: f.tohum, imza: f.imza, yonetim: f.yonetim, bpm: f.bpm, s };
     }
 
-    /* iskelet(imza) → { acilis, kapanis } | null: filmin açılış/kapanış arketipi (sunucunun yapi'si ya da tohumun seçtiği).
+    /* iskelet(imza) → { acilis, kapanis } | null (6/7/8 alanlı imza; 8. alan F11b |g:xx): filmin açılış/kapanış arketipi (sunucunun yapi'si ya da tohumun seçtiği).
        Metin bu iskelete göre yazıldığından stil değişikliği ve Varyasyon onu korur; Akış'ta elle seçilen yonetim yine önce gelir. */
-    const iskelet = imza => { const p = typeof imza === 'string' ? imza.split('|') : []; return p.length === 6 || p.length === 7 ? { acilis: p[4], kapanis: p[5] } : null; };
+    const iskelet = imza => { const p = typeof imza === 'string' ? imza.split('|') : []; return p.length >= 6 && p.length <= 8 ? { acilis: p[4], kapanis: p[5] } : null; };
     /* stilHareket(f) → bool: aynı tohum ve iskeletle yeni stilin paket yapısından hareket; metin, zamanlama, bölüm (doruk yeri),
        geçiş aynı kalır (kompozitör koru). Eski kayıt (tohumsuz) ve hareketi olmayan film değişmez. */
     function stilHareket(f) {
