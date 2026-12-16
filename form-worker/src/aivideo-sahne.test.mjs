@@ -29,6 +29,7 @@ const SCHEMA = read("../schema.sql");
 const M0036 = read("../migrations/0036_llm_usage.sql");
 const M0037 = read("../migrations/0037_aivideo_sonuc.sql");
 const M0039 = read("../migrations/0039_aivideo_sahne.sql");
+const M0040 = read("../migrations/0040_aivideo_turev.sql");
 const VEKTOR = JSON.parse(read("./aivideo-vektor-f11.json"));
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 
@@ -65,7 +66,7 @@ const b64u = b => Buffer.from(b).toString("base64url");
 const ANON = "11111111-2222-4333-8444-555555555555";
 
 // Kullanıcılar: A=1 basic, B=2 basic + admin, E=3 enterprise (vg 30), D=4 demo (deneme sürüyor), T=5 demo (deneme bitti), P=6 pro
-function freshDb({ llm = true, av = true, yar = true } = {}) {
+function freshDb({ llm = true, av = true, yar = true, gd = false } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
@@ -74,6 +75,7 @@ function freshDb({ llm = true, av = true, yar = true } = {}) {
   if (av) db.exec(M0037);
   else for (const t of ["aivideo_sonuc", "aivideo_proje"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
   if (yar) db.exec(M0039);  // F11 yaratıcı kip tabloları (0039); yar:false = göç öncesi
+  if (yar && gd) db.exec(M0040);  // F11b (0040); varsayılan göç öncesi: kodKaydet F11 INSERT'üne düşer
   const u = (ch, plan, lim = null, created = "datetime('now')") => {
     const id = Number(db.prepare(`INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, ?, ${created})`)
       .run(SMC, `${ch.toLowerCase()}@ornek.test`, plan, lim).lastInsertRowid);
@@ -155,6 +157,7 @@ const ayar = (db, k, v) => db.prepare("INSERT OR REPLACE INTO llm_ayar (anahtar,
 
 const { krediAyar, teknikSec, yaraticiAta, yaraticiKaydet } = await import("./aivideo-sahne.js");
 const { TEKNIK, sahteKod } = await import("./aivideo-sahne-istem.js");
+const { gorselBul } = await import("./aivideo-gorsel-dil.js");
 const { mulberry } = AVM;
 
 const YENV = { AIVIDEO_YARATICI: "1" };
@@ -399,6 +402,23 @@ test("sahne LLM meşgul → llm_busy, avs2 geri; USD tavanı dolu → 503 busy y
 });
 
 // ---- mod "sahne_sonuc" ----
+test("F11b kodKaydet: 0040 varken kod_hash = sha256(kod) ve gorsel_dil = atama.gd; kütüphane adayı kartı taşır", async () => {
+  const db = freshDb({ gd: true });
+  const p = await yplan(db);
+  assert.equal(p.status, 200, JSON.stringify(p.body));
+  const pid = one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id;
+  const gd = JSON.parse(satir(db, 3, pid).atama).gd;
+  assert.equal(gd, p.body.gorsel_dil.kod);
+  const r = await sahneCall(db, { proje_id: pid, sahne_i: p.body.ozel[0].sahne_i }, { q: [kodLlm()] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const k = one(db, "SELECT kod_hash, gorsel_dil FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id);
+  assert.deepEqual([k.kod_hash, k.gorsel_dil], [sha(sahteKod), gd]);
+  assert.ok(JSON.stringify(r.f.bodies).includes(JSON.stringify(gorselBul(gd).istem).slice(1, -1)), "kart satırı istemde");
+  assert.equal((await sonuc(db, { kod_id: r.body.kod_id, ok: true })).status, 200);
+  const lib = one(db, "SELECT gorsel_dil FROM aivideo_kutuphane");
+  if (lib) assert.equal(lib.gorsel_dil, gd);
+});
+
 test("sahne_sonuc: tekil bildirim, başkasının kodu 404, girdi 400; başarılı metinsiz kod kütüphaneye aday, müşteri kelimeli kod aday olmaz", async () => {
   const db = freshDb();
   const p = await yplan(db);

@@ -26,9 +26,9 @@ import {
   keyOf, genDay, ipPrefix, reserve, planCounts,
 } from "./generate.js";
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
-import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiKaydet, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
+import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
-import { semaEksik, GORSEL_KOD } from "./aivideo-gorsel-dil.js";
+import { semaEksik, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -550,6 +550,8 @@ function planGirdi(b) {
     // F11: kip standart|yaratici (yok = standart), ozel_sayi 1..OZEL_SAYI (yalnız yaratıcıda anlamlı)
     kip: b.kip === undefined || b.kip === null || b.kip === "" ? "standart" : KIP.includes(b.kip) ? b.kip : undefined,
     ozel_sayi: b.ozel_sayi === undefined || b.ozel_sayi === null ? AV.OZEL_SAYI : Number.isInteger(b.ozel_sayi) && b.ozel_sayi >= 1 && b.ozel_sayi <= AV.OZEL_SAYI ? b.ozel_sayi : undefined,
+    // F11b: istemcinin son kartları (localStorage smc-av-dil); katalog dışı kod sessizce düşer, 400 yok, anahtara girmez
+    gecmis_dil: Array.isArray(b.gecmis_dil) ? b.gecmis_dil.filter(k => GORSEL_KOD.has(k)).slice(0, 5) : [],
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip", "ozel_sayi"]) if (v[k] === undefined) return { field: k };
   return { v };
@@ -747,6 +749,26 @@ async function ortak(c, a, mod, kanon) {
   return { day, t, hash, hit: await onbellekOku(c, a.user.id, c.body.proje_id, hash) };
 }
 
+// ---- F11b görsel dil kartı (plan §1.3) ----
+// Yalnız AIVIDEO_YARATICI açık kullanıcıda, önbellek kontrolünden SONRA (kanon ve önbellek değişmez; kart önbelleğe yazılmaz).
+// Projenin kartı varsa o; yoksa tohumlu seçim: sunucunun son 5 projesi ∪ istemci gecmis_dil hariç. 0040 yoksa yalnız istemci geçmişi.
+async function kartBelirle(db, uid, proje, day, v) {
+  let r = null;
+  try { r = await db.prepare("SELECT gorsel_dil FROM aivideo_gorsel WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first(); }
+  catch (e) { if (!semaEksik(e)) throw e; }
+  if (GORSEL_KOD.has(r?.gorsel_dil)) return r.gorsel_dil;
+  const haric = [...await sonGorseller(db, uid, 5, proje), ...(v.gecmis_dil || [])];
+  return gorselSec(mulberry(await gorselTohum(uid, proje, day)), { haric, tarz: v.tarz });
+}
+// aivideo_gorsel UPSERT'ü önceki deyimlerle (yaratıcı satırı) tek batch'te; 0040 yoksa yalnız önceki deyimler yazılır.
+async function kartKaydet(c, uid, proje, v, film, kart, onceki = []) {
+  const gy = gorselYaz(c.db, { uid, proje, gorsel_dil: kart, kip: v.kip === "yaratici" ? "yaratici" : "standart", tohum: Number.isInteger(film?.tohum) ? film.tohum : null,
+    konu_iz: await konuIz(v.konu) });
+  try { await c.db.batch([...onceki, gy]); }
+  catch (e) { if (!semaEksik(e)) throw e; if (onceki.length) await c.db.batch(onceki); }
+}
+const kartYanit = (kod, dil) => { const k = gorselBul(kod); return { gorsel_dil: { kod, ad: dil === "en" ? k.ad_en : k.ad_tr } }; };
+
 async function aylik(c, a, month) {
   try { return await planCounts(c.db, month, a.user.id, a.user, a.P); } catch (e) { if (noTable(e)) return null; throw e; }
 }
@@ -791,16 +813,26 @@ export async function plan(c, a, v, secenek = {}) {
   // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
   if (o0.hit?.film && (!yar || n.avy >= 1)) {
     const yanit = { ok: true, film: o0.hit.film, uyarilar: o0.hit.uyarilar || [], ...(o0.hit.yapi ? { yapi: o0.hit.yapi } : {}), kalan: kalan(m.vg, n), charged: false, onbellek: true };
-    if (!yar) return json(yanit, 200, origin);
+    // F11b: isabette de kart seçilir ve yazılır (bayrak kapalıysa yanıt F11 ile aynı)
+    const kart = yar || await yaraticiAcik(c, uid) ? await kartBelirle(db, uid, proje, day, v) : null;
+    if (!yar) {
+      if (!kart) return json(yanit, 200, origin);
+      await kartKaydet(c, uid, proje, v, yanit.film, kart);
+      yanit.film.gorsel_dil = kart;
+      return json({ ...yanit, ...kartYanit(kart, v.dil) }, 200, origin);
+    }
     // isabet: bugünkü atama bu filme uyuyorsa aynısı, yoksa yeni atama ücretsiz kaydedilir (vg 0, iade hakkı doğmaz)
     const bugun = await yaraticiBugun(db, uid, proje, day);
     let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
+    const onceki = [];
     if (!ozel) {
-      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ozelAday: o0.hit.ozel_aday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam] });
-      await yaraticiKaydet(db, { uid, proje, day, vg: 0, atama: y.atama });
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ozelAday: o0.hit.ozel_aday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart });
+      onceki.push(yaraticiDeyim(db, { uid, proje, day, vg: 0, atama: y.atama }));
       ozel = y.ozel;
     }
-    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg) }, 200, origin);
+    await kartKaydet(c, uid, proje, v, yanit.film, kart, onceki);
+    yanit.film.gorsel_dil = kart;
+    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil) }, 200, origin);
   }
   if (t.dolu) return fail("daily_usd_cap", 503, origin);
 
@@ -878,19 +910,25 @@ export async function plan(c, a, v, secenek = {}) {
     const sonuc = { film: temiz.film, uyarilar: temiz.uyarilar, yapi: { acilis: v.yapi.acilis, kapanis: v.yapi.kapanis } };
     if (!yar) {
       await onbellekYaz(c, uid, proje, hash, "plan", sonuc);
-      return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
+      const kart = await yaraticiAcik(c, uid) ? await kartBelirle(db, uid, proje, day, v) : null;
+      if (!kart) return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged }, 200, origin);
+      await kartKaydet(c, uid, proje, v, sonuc.film, kart);
+      sonuc.film.gorsel_dil = kart;  // önbellek yazıldıktan sonra: kart önbelleğe girmez
+      return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, ...kartYanit(kart, v.dil) }, 200, origin);
     }
     // önbelleğe atamasız film + modelin adayları yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
     const ozelAday = Array.isArray(o.obj?.ozel_aday) ? o.obj.ozel_aday.filter(Number.isInteger).slice(0, 8) : [];
     await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film), ozel_aday: ozelAday });
-    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ozelAday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam] });
+    const kart = await kartBelirle(db, uid, proje, day, v);
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ozelAday, ozelSayi: v.ozel_sayi, oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart });
     // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar): iade en çok vg_yar − vg_std
-    await yaraticiKaydet(db, { uid, proje, day, vg: charged ? K.vg_yar : 0, atama: y.atama });
+    await kartKaydet(c, uid, proje, v, sonuc.film, kart, [yaraticiDeyim(db, { uid, proje, day, vg: charged ? K.vg_yar : 0, atama: y.atama })]);
+    sonuc.film.gorsel_dil = kart;
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje);
     if (iade) vg = Math.max(0, vg - iade / K.birim);
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
-      ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
+      ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil) }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   const iade = sinif === "hepsi" ? [...hak, ...gunluk] : hak;

@@ -133,7 +133,13 @@ export function gorselSec(rnd, { haric = [], tarz } = {}) {
 // Seçim tohumu (plan §1.3): aynı (uid, proje, day) her zaman aynı sayı. Çağıran mulberry(tohum) ile üreteç kurar.
 export const gorselTohum = async (uid, proje, day) => parseInt((await sha(`${uid}|${proje}|${day}|gorsel`)).slice(0, 8), 16) >>> 0;
 
-export const semaEksik = e => noTable(e) || /no such column/i.test(e?.message || "");
+// SQLite/D1: SELECT/UPDATE'te "no such column", INSERT'te "table … has no column named …".
+export const semaEksik = e => noTable(e) || /no such column|has no column named/i.test(e?.message || "");
+
+// konu izi (aivideo_gorsel.konu_iz, plan §0.2/§3.2-6): NFC + tr küçük harf + boşluk sadeleştirme; sha256 ilk 16 hane, metin saklanmaz.
+// benzer (aivideo-turev.js) "ayni_konu" karşılaştırmasında aynı işlevi kullanmalı.
+export const konuNormal = s => String(s ?? "").normalize("NFC").toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+export const konuIz = async konu => (await sha(konuNormal(konu))).slice(0, 16);
 
 // Kullanıcının son n projesinin kartları (yeniden eskiye). Satırlar proje başına tekil (PK); haricProje (aynı projenin yeniden
 // planı) sayılmaz. Şema eksikse [].

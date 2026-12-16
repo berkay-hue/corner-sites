@@ -13,6 +13,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
+import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -41,7 +42,7 @@ export const yaraticiAcik = (c, uid) => bayrakAcik(c, uid, "AIVIDEO_YARATICI");
 
 // ---- plan: özel sahne ataması ----
 const VERI_TUR = new Set(["data", "diagram"]);
-const ENUM_ALAN = new Set(["tur", "bolum", "gecis", "kamera", "efekt", "mod", "palet", "tarz", "dil", "ruh", "tip", "imza", "kip"]);
+const ENUM_ALAN = new Set(["tur", "bolum", "gecis", "kamera", "efekt", "mod", "palet", "tarz", "dil", "ruh", "tip", "imza", "kip", "gorsel_dil"]);
 
 // filmdeki müşteri metinleri (izCikar girdisi): enum alanları hariç tüm dizgiler
 function metinTopla(x, out, anahtar) {
@@ -88,7 +89,8 @@ async function kutuphaneSec(db, uid, tur, oran, rnd) {
 }
 
 // film yerinde değişir (seçilen sahneler tur "ozel" olur). → { atama, ozel } ; atama aivideo_yaratici.atama'ya JSON yazılır.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif }) {
+// F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
@@ -122,16 +124,18 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     delete sh.hareket;
   }
   const iz = [...izCikar(...brif, ...metinTopla(film, [], ""))];
-  return { atama: { v: 1, oran, dil, iz, s }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(GORSEL_KOD.has(gd) ? { gd } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
 // Yaratıcı plan satırı. Aynı gün aynı projeye yeni (bedava) plan: atama ve sayaçlar yenilenir, vg birikir, iade bayrağı sıfırlanır
 // (iade vg'yi de düşürdüğü için toplam iade hiçbir zaman ödenen farkı aşmaz).
-export function yaraticiKaydet(db, { uid, proje, day, vg, atama }) {
+// F11b: yaraticiDeyim bağlanmış deyimi döndürür (aivideo_gorsel yazımıyla aynı batch'e girer); yaraticiKaydet onu çalıştırır.
+export const yaraticiKaydet = (db, o) => yaraticiDeyim(db, o).run();
+export function yaraticiDeyim(db, { uid, proje, day, vg, atama }) {
   return db.prepare(`INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, ozel_ok, ozel_hata, iade, atama, created_at)
     VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?) ON CONFLICT(user_id, proje_id, day) DO UPDATE SET vg = vg + excluded.vg, ozel_plan = excluded.ozel_plan,
     ozel_ok = 0, ozel_hata = 0, iade = 0, atama = excluded.atama, created_at = excluded.created_at`)
-    .bind(uid, proje, day, vg, atama.s.length, JSON.stringify(atama), Date.now()).run();
+    .bind(uid, proje, day, vg, atama.s.length, JSON.stringify(atama), Date.now());
 }
 // önbellek isabeti: bugünkü satır (yoksa null)
 export async function yaraticiBugun(db, uid, proje, day) {
@@ -179,10 +183,15 @@ async function hataSay(c, uid, proje, r) {
   return iadeKontrol(c, uid, proje);
 }
 
-function kodKaydet(db, o) {
+// F11b: gorsel_dil (atama kartı) + kod_hash (sha256 hex) yazılır; 0040 yoksa F11 INSERT'üne düşer.
+async function kodKaydet(db, o) {
+  const ortak = [o.uid, o.proje, o.sahne_i, o.teknik, o.kaynak, o.kutuphane_id ?? null, o.istem_surum ?? null, o.model ?? null, o.kod, o.boyut, o.aday ? 1 : 0, Date.now()];
+  try {
+    return await db.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kutuphane_id, istem_surum, model, kod, boyut, aday, durum, created_at,
+      gorsel_dil, kod_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uretildi', ?, ?, ?)`).bind(...ortak, GORSEL_KOD.has(o.gorsel_dil) ? o.gorsel_dil : null, await sha(o.kod)).run();
+  } catch (e) { if (!semaEksik(e)) throw e; }
   return db.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kutuphane_id, istem_surum, model, kod, boyut, aday, durum, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uretildi', ?)`).bind(o.uid, o.proje, o.sahne_i, o.teknik, o.kaynak, o.kutuphane_id ?? null, o.istem_surum ?? null,
-    o.model ?? null, o.kod, o.boyut, o.aday ? 1 : 0, Date.now()).run();
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'uretildi', ?)`).bind(...ortak).run();
 }
 
 export async function sahne(c, a) {
@@ -213,7 +222,7 @@ export async function sahne(c, a) {
   if (s.kaynak === "kutuphane" && s.kutuphane_id && !tekrar) {
     const k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
     if (k) {
-      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false });
+      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false, gorsel_dil: at.gd });
       const now = Date.now();
       await db.batch([
         db.prepare("INSERT OR IGNORE INTO aivideo_kutuphane_kullanim (user_id, kutuphane_id, created_at) VALUES (?, ?, ?)").bind(uid, k.id, now),
@@ -239,7 +248,7 @@ export async function sahne(c, a) {
       const son = await sonTeknikler(db, uid, 5);
       o = await llmJson(env, c.io.fetch, {
         system: SAHNE_SISTEM_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
-        user: sahneMesaji({ tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, teknik, veri: s.veri, son }),
+        user: sahneMesaji({ tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, teknik, veri: s.veri, son, gd: at.gd }),
       });
     }
   } catch (e) {
@@ -256,7 +265,7 @@ export async function sahne(c, a) {
     const kod = err.why?.startsWith?.("denetim:") ? "denetim" : err.kind === "busy" || err.kind === "limit" ? "llm_busy" : err.why === "timeout" ? "llm_timeout" : "llm_fail";
     return json({ ok: false, error: kod, yedek: true, ...(iade ? { iade: { kredi: iade } } : {}) }, 200, origin);
   }
-  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday });
+  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
   await bitti();
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
 }
@@ -281,9 +290,18 @@ export async function sahneSonuc(c, a) {
   if (!body.ok && body.hata) console.log("aivideo sahne cizim hatasi", id, body.hata.slice(0, 80));
   if (k.kaynak === "llm" && k.aday && body.ok && TEKNIK_KOD.has(k.teknik)) {
     const r = await sonSatir(db, uid, k.proje_id);
-    const oran = (r && atamaOku(r)?.oran) || null;
-    await db.prepare(`INSERT OR IGNORE INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kaynak_kod_id, kaynak_user_id, created_at)
-      VALUES (?, ?, ?, ?, 'aday', ?, ?, ?)`).bind(k.kod, await sha(k.kod), k.teknik, oran, k.id, uid, Date.now()).run();
+    const at = r && atamaOku(r), oran = at?.oran || null, gd = GORSEL_KOD.has(at?.gd) ? at.gd : null;
+    const deger = [k.kod, await sha(k.kod), k.teknik, oran, k.id, uid, Date.now()];
+    let yazildi = false;
+    if (gd) {  // F11b: aday kartını taşır (kutuphaneSec aynı kartı öne alır); 0040 yoksa F11 INSERT'ü
+      try {
+        await db.prepare(`INSERT OR IGNORE INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kaynak_kod_id, kaynak_user_id, created_at, gorsel_dil)
+          VALUES (?, ?, ?, ?, 'aday', ?, ?, ?, ?)`).bind(...deger, gd).run();
+        yazildi = true;
+      } catch (e) { if (!semaEksik(e)) throw e; }
+    }
+    if (!yazildi) await db.prepare(`INSERT OR IGNORE INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kaynak_kod_id, kaynak_user_id, created_at)
+      VALUES (?, ?, ?, ?, 'aday', ?, ?, ?)`).bind(...deger).run();
   }
   if (k.kaynak === "kutuphane" && k.kutuphane_id) {
     await db.batch([
