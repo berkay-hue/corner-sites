@@ -2,7 +2,9 @@
 // Müşteri metni istemde YOK: model yalnız y.veri'nin şeklini (adet/uzunluk) görür, metinleri çalışma anında y.veri'den okur.
 // Bu sayede üretilen kod müşteri verisi taşımaz ve onaylanırsa başka kullanıcılara kütüphaneden verilebilir.
 
-export const SAHNE_ISTEM_SURUM = "av-sahne2";
+import { gorselBul } from "./aivideo-gorsel-dil.js";
+
+export const SAHNE_ISTEM_SURUM = "av-sahne2";  // F11b: KALİTE bloğu + görsel dil kartı satırı
 
 // teknik kataloğu: kod 2–3 küçük harf (imza son alanı ile aynı alfabe), uygun = yedek sahne türleri
 export const TEKNIK = [
@@ -77,19 +79,29 @@ KURALLAR:
 5. Her karede önce arka planı y.palet.bg ile doldur. Renkler yalnız y.palet'ten.
 6. Metin boyutu en az y.h/28. Metin y.guvenli içinde kalır.
 7. YASAK kelimeler (kodda hiç geçmez): fetch, XMLHttpRequest, WebSocket, import, require, eval, Function, constructor, prototype, __proto__, window, self, top, parent, globalThis, document, cookie, localStorage, postMessage, Worker, setTimeout, setInterval, requestAnimationFrame, location, navigator, open, Image, while, do, with, async, await, class, this, arguments, Reflect, Proxy, WebAssembly, defineProperty, target, ownerDocument, Option, Audio, Text, Range, Document, innerHTML, click. Ters tırnak, \\u ve \\x kaçışları, köşeli parantezle dizgi erişimi (a["x"]) yok.
-8. Kod en çok 10 KB. Yorum yazma.`;
+8. Kod en çok 10 KB. Yorum yazma.
+
+KALİTE (soyut ölçütler; hepsi birlikte aranır):
+1. Hareket akıcılığı: her öğenin giriş, tutuş ve çıkış evresi vardır. Hiçbir öğe ışınlanmaz; konum ve ölçek kolaylaştırma eğrisiyle değişir. Hız eğrisi görsel dil kartının hareket karakterine uyar.
+2. Kelime kelime zamanlama: metin kelime ya da satır olarak kademeli girer. Vurgu kelimesi sahnenin doruk anına denk gelir. Her metin en az 1,2 saniye tam ve okunur kalır.
+3. Katmanlı derinlik: en az üç düzlem bulunur (arka doku, orta şekil, ön metin). Düzlemler farklı hızda hareket eder.
+4. Ritim: sahne y.vurus ile bir ya da iki belirgin vurgu taşır. Sahnenin son yüzde onunda hareket sakinleşir ve geçişe hazırlanır.
+5. Tutarlılık: verilen görsel dil kartının ve zorunlu tekniğinin dışına çıkma; aynı videonun bütün özel sahneleri aynı kartı paylaşır.`;
 
 const SATIR = s => String(s ?? "");
 
-// v: { tur, bolum, sure, oran, dil, teknik, veri:{baslik:boy, metinler:[boy], sayilar:n, etiketler:[boy]}, son:[teknik] }
+// v: { tur, bolum, sure, oran, dil, teknik, veri:{baslik:boy, metinler:[boy], sayilar:n, etiketler:[boy]}, son:[teknik], gd?: kart kodu }
+// F11b: gd geçerli bir görsel dil kartıysa TEKNİK satırından sonra kartın istem metni eklenir; kart yoksa F11 metni birebir.
 export function sahneMesaji(v) {
   const t = teknikBul(v.teknik) || TEKNIK[0];
+  const gd = gorselBul(v.gd);
   const veri = v.veri || {};
   const boylar = a => (Array.isArray(a) && a.length ? a.map(n => `${n} karakter`).join(", ") : "yok");
   const son = (v.son || []).filter(k => k !== t.kod).slice(0, 5);
   return [
     `SAHNE: rol ${SATIR(v.tur)} / ${SATIR(v.bolum)}, süre ${Number(v.sure) || 3} sn, oran ${SATIR(v.oran)}, dil ${SATIR(v.dil)}.`,
     `TEKNİK: ${t.kod} — ${t.ad}: ${t.tarif}. Yanıttaki "teknik" alanı "${t.kod}" olsun.`,
+    gd ? gd.istem : "",
     `y.veri ŞEKLİ (içerik gizli; çalışma anında okunur): baslik ${veri.baslik ? `${veri.baslik} karakter` : "yok"}; metinler: ${boylar(veri.metinler)}; sayilar: ${Number(veri.sayilar) || 0} adet; etiketler: ${boylar(veri.etiketler)}.`,
     son.length ? `Bu kullanıcının son teknikleri: ${son.join(", ")} — bunlara benzeme, farklı bir kompozisyon kur.` : "",
   ].filter(Boolean).join("\n");

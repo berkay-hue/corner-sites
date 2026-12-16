@@ -7,7 +7,10 @@
 // palet_varyant: var olan rollere uygulanan yön (yüzde / derece); istemcide paletOnar ile ≥4,5:1 karşıtlığa onarılır.
 // teknik_zorunlu: kartın ayırt edici yöntemi; api ∪ sekil kümeleri kart çiftleri arasında Jaccard <0,5.
 // Şema eksikse (0040 uygulanmamış) sonGorseller [] döner, gorselYaz'ı çağıran semaEksik ile sarar; plan yolu bozulmaz.
-import { noTable, sha } from "./generate.js";
+// Bağımsız modül (generate.js'e bağlı değil): aivideo-sahne-istem.js bunu içe aktarır ve o dosya Worker dışı testlerde de yüklenir;
+// döngüsel içe aktarma da olmaz. sha/noTable generate.js'tekilerle aynı davranır.
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, "0")).join("");
+const noTable = e => /no such table/i.test(e?.message || "");
 
 const kart = (kod, ad_tr, ad_en, o) => Object.freeze({ kod, ad_tr, ad_en, zorunlu: true, ...o });
 

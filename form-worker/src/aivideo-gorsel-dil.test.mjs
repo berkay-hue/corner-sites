@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { registerHooks } from "node:module";
+import { registerHooks, createRequire } from "node:module";
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -44,7 +44,7 @@ function freshDb({ g40 = true } = {}) {
 const ZORUNLU = ["hy", "im", "kk", "ic", "vr", "kl", "ec", "ub", "gb", "rg", "fm", "ng"];
 const ALAN = ["kod", "ad_tr", "ad_en", "palet", "palet_varyant", "sekil", "hareket", "tipo", "kompozisyon", "teknik_zorunlu", "istem", "tarz_uyum"];
 
-test("katalog: 12 zorunlu kart, ek kart yok; kodlar 2 küçük harf, tekil, TEKNIK_KOD ile çakışmaz; tarz_uyum ⊂ TARZ; alanlar dolu", () => {
+test("katalog 12 zorunlu kart: ek kart yok; kodlar 2 küçük harf, tekil, TEKNIK_KOD ile çakışmaz; tarz_uyum ⊂ TARZ; alanlar dolu", () => {
   assert.deepEqual(GORSEL_DIL.map(k => k.kod), ZORUNLU);
   assert.ok(Object.isFrozen(GORSEL_DIL));
   assert.equal(GORSEL_KOD.size, 12);
@@ -184,4 +184,24 @@ test("0040: 0039 üstüne uygulanır; dört tablo WITHOUT ROWID; dört sütun ek
   // CHECK kısıtları
   assert.throws(() => db.prepare("INSERT INTO aivideo_turev (user_id, proje_id, ebeveyn_id, tur, day, created_at) VALUES (1, 'c', 'e', 'yanlis', 'd', 1)").run());
   assert.throws(() => db.prepare("INSERT INTO aivideo_gorsel (user_id, proje_id, kip, created_at) VALUES (1, 'c', 'yanlis', 1)").run());
+});
+
+test("worker ve istemci kart listeleri eşit (kod, tarz_uyum, palet_varyant)", () => {
+  const req = createRequire(import.meta.url);
+  const I = req("../../sites/app.socialmediacorner.co/assets/aivideo-gorsel-dil.js");
+  assert.deepEqual(I.KOD, GORSEL_DIL.map(k => k.kod));
+  assert.equal(I.KARTLAR.length, GORSEL_DIL.length);
+  for (const [i, k] of GORSEL_DIL.entries()) {
+    const c = I.KARTLAR[i];
+    // İstemci kopyası yalnız bu alanları taşır; istem metni istemciye gitmez.
+    assert.deepEqual(Object.keys(c).sort(), ["ad_en", "ad_tr", "hareket", "kod", "palet_varyant", "tarz_uyum"]);
+    assert.deepEqual({ ...c, palet_varyant: { ...c.palet_varyant }, tarz_uyum: [...c.tarz_uyum] },
+      { kod: k.kod, ad_tr: k.ad_tr, ad_en: k.ad_en, hareket: k.hareket, palet_varyant: { ...k.palet_varyant }, tarz_uyum: [...k.tarz_uyum] });
+    assert.equal(I.bul(k.kod), c);
+    assert.ok(["grain", "izgara", "cizgi", "vinyet", "duz"].includes(I.doku(k.kod)));
+  }
+  assert.equal(I.bul("zz"), null);
+  assert.equal(I.bul(undefined), null);
+  assert.equal(I.doku(""), null);
+  assert.ok(Object.isFrozen(I.KARTLAR) && Object.isFrozen(I.KARTLAR[0].palet_varyant));
 });

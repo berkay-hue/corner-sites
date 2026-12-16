@@ -667,3 +667,32 @@ test("imza vektörleri (A/C ile ortak): 7. alan teknik listesi", () => {
   for (const s of VEKTOR.imza_gecerli) assert.ok(AVM.IMZA_RE.test(s), s);
   for (const s of VEKTOR.imza_gecersiz) assert.ok(!AVM.IMZA_RE.test(s), s);
 });
+
+test("few-shot yok ve sürüm av-sahne2: sistem bloğu ve kart istemlerinde kod örneği/fillRect( yok, ≤6 KB; kart satırı TEKNİK'ten sonra, kartsız F11 ile aynı", async () => {
+  const SI = await import("./aivideo-sahne-istem.js");
+  const { GORSEL_DIL } = await import("./aivideo-gorsel-dil.js");
+  const ORNEK = /[a-z]\.[a-z]+\([^)]{3,}\)\s*;/;
+  assert.equal(SI.SAHNE_ISTEM_SURUM, "av-sahne2");
+  assert.ok(!ORNEK.test(SI.SAHNE_SISTEM_BLOK), "sistem bloğunda kod örneği");
+  assert.ok(!SI.SAHNE_SISTEM_BLOK.includes("fillRect("));
+  assert.ok(new TextEncoder().encode(SI.SAHNE_SISTEM_BLOK).length <= 6144, "blok 6 KB'ı aşıyor");
+  assert.match(SI.SAHNE_SISTEM_BLOK, /KALİTE/);
+  // Kod biçimli tek satır sözleşme satırıdır; örnek sahne verilmez.
+  assert.deepEqual(SI.SAHNE_SISTEM_BLOK.split("\n").filter(l => /^\s*sahne\(/.test(l)), ["sahne(function(c,t,y){ ... })"]);
+  for (const k of GORSEL_DIL) {
+    assert.ok(!ORNEK.test(k.istem) && !k.istem.includes("fillRect("), `${k.kod} istemi kod örneği taşıyor`);
+  }
+  // İz: kart istemi TEKNİK satırından hemen sonra; müşteri metni girmez; kartsız mesaj F11 biçiminde (kart satırı yok).
+  const v = { tur: "ozel", bolum: "kanca", sure: 3, oran: "9:16", dil: "tr", teknik: "bar", veri: { baslik: 12, metinler: [20], sayilar: 1, etiketler: [] } };
+  const kartsiz = SI.sahneMesaji(v);
+  const gb = GORSEL_DIL.find(k => k.kod === "gb");
+  const kartli = SI.sahneMesaji({ ...v, gd: "gb", baslik: "MÜŞTERİ_GİZLİ", metin: "gizli@ornek.com" });
+  const s = kartli.split("\n");
+  const ti = s.findIndex(l => l.startsWith("TEKNİK:"));
+  assert.equal(s[ti + 1], gb.istem);
+  assert.ok(kartli.replace(/\s/g, "").includes(`GÖRSELDİL—${gb.ad_tr.replace(/\s/g, "")}`));
+  assert.equal(s.filter((_, i) => i !== ti + 1).join("\n"), kartsiz);
+  assert.ok(!/MÜŞTERİ_GİZLİ|gizli@ornek/.test(kartli));
+  assert.ok(!kartsiz.includes("GÖRSEL DİL"));
+  assert.equal(SI.sahneMesaji({ ...v, gd: "zz" }), kartsiz);
+});
