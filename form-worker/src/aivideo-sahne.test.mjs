@@ -911,3 +911,76 @@ test("benzer hash/Jaccard kopya: ebeveyn koduyla aynı hash ya da ≥0,9 → den
   const k = await bplan(db, BENZER({ cocuk_id: "proje-cocuk-b002" }), { uid: 1, q: [] });
   assert.deepEqual([k.status, k.body.error, k.body.gerek, k.f.llm], [402, "kredi_yetersiz", 15, 0]);
 });
+
+// ---- F11b A5: kutuphaneSec ağırlıklı tohumlu (plan §4.4) ----
+const { kutuphaneSec, kutuphanePuan, agirlikliCek, KUTUPHANE_HAVUZ, KUTUPHANE_HEDEF } = await import("./aivideo-sahne.js");
+function kutuphaneDoldur(db, adet, { kullanim = () => 0, oran = () => "9:16", gd = () => null } = {}) {
+  const ins = db.prepare("INSERT INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kullanim, gorsel_dil, created_at) VALUES (?, ?, 'par', ?, 'onayli', ?, ?, 1)");
+  for (let i = 1; i <= adet; i++) ins.run(`k${i}`, `h${i}`, oran(i), kullanim(i), gd(i));
+}
+const begen = (db, kid, uidler, sektor) => { for (const u of uidler) db.prepare("INSERT INTO aivideo_kutuphane_begenen (kutuphane_id, user_id, sektor, ucretli, created_at) VALUES (?, ?, ?, 1, 1)").run(kid, u, sektor); };
+const kullandi = (db, uid, idler) => idler.forEach((id, j) => db.prepare("INSERT INTO aivideo_kutuphane_kullanim (user_id, kutuphane_id, created_at) VALUES (?, ?, ?)").run(uid, id, 1000 + j));
+async function cekilis(db, { uid = 3, tohum = 1000, oran = "9:16", gd = null } = {}) {
+  const say = new Map();
+  for (let t = 1; t <= tohum; t++) {
+    const k = await kutuphaneSec(d1(db), uid, "kinetic", oran, AVM.mulberry(t), gd);
+    say.set(k?.id ?? null, (say.get(k?.id ?? null) || 0) + 1);
+  }
+  return say;
+}
+
+test("kutuphaneSec ağırlıklı tohumlu: aynı sektörde beğenilen daha sık, beğenisiz de seçilir, son 20 hariç (10'a gevşer), havuz ≤30, aynı tohum aynı seçim", async () => {
+  // puan formülü
+  assert.equal(kutuphanePuan({ kullanim: 0 }, "9:16", null), 1);
+  assert.equal(kutuphanePuan({ kullanim: 0, sb: 1, gb: 1 }, "1:1", null), 1 + Math.log(4));
+  assert.equal(kutuphanePuan({ kullanim: 0, oran: "9:16", gorsel_dil: "ng" }, "9:16", "ng"), 2.25);
+  assert.equal(kutuphanePuan({ kullanim: 0, gorsel_dil: "ng" }, "9:16", null), 1, "kart yoksa çarpan yok");
+  assert.equal(kutuphanePuan({ kullanim: 50 }, "9:16", null), 0.1, "alt sınır: hiç kilitlenmez");
+  assert.equal(agirlikliCek(["a", "b"], [1, 3], () => 0.2), "a");
+  assert.equal(agirlikliCek(["a", "b"], [1, 3], () => 0.3), "b");
+  assert.deepEqual([KUTUPHANE_HAVUZ, KUTUPHANE_HEDEF], [30, 10]);
+
+  const db = freshDb({ gd: true });
+  kutuphaneDoldur(db, 12);
+  db.prepare("INSERT INTO brand_voice (user_id, site, sector) VALUES (3, ?, ' Tech ')").run(SMC);
+  begen(db, 5, [1, 2, 4, 5, 6], "tech");  // kod 5: aynı sektörde 5 beğeni
+  begen(db, 9, [1, 2, 4, 5, 6], "food");  // kod 9: başka sektörde 5 beğeni (yalnız genel)
+  const say = await cekilis(db);
+  const digerOrt = [1, 2, 3, 4, 6, 7, 8, 10, 11, 12].reduce((a, i) => a + (say.get(i) || 0), 0) / 10;
+  assert.ok(say.get(5) > say.get(9) && say.get(9) > digerOrt * 1.5, JSON.stringify([...say]));
+  for (let i = 1; i <= 12; i++) assert.ok((say.get(i) || 0) > 0, `beğenisiz kod ${i} de seçilir`);
+  assert.ok(say.get(5) < 400, "tek kod kilitlenmez");
+  // aynı tohum → aynı seçim
+  for (const t of [3, 77, 991]) assert.deepEqual(await kutuphaneSec(d1(db), 3, "kinetic", "9:16", AVM.mulberry(t), null), await kutuphaneSec(d1(db), 3, "kinetic", "9:16", AVM.mulberry(t), null));
+  // sektörü olmayan kullanıcı (1): sb = 0, iki beğenili kod eşit ağırlıkta
+  const s1 = await cekilis(db, { uid: 1 });
+  assert.ok(Math.abs(s1.get(5) - s1.get(9)) < 60, JSON.stringify([s1.get(5), s1.get(9)]));
+  // kart eşleşmesi öne alır
+  db.prepare("UPDATE aivideo_kutuphane SET gorsel_dil = 'ng' WHERE id = 1").run();
+  const sk = await cekilis(db, { uid: 1, gd: "ng" }), sz = await cekilis(db, { uid: 1 });
+  assert.ok(sk.get(1) > sz.get(1) * 1.3, JSON.stringify([sk.get(1), sz.get(1)]));
+
+  // son 20 hariç: 40 kod, kullanıcı 3 son 20'de 13..32'yi kullandı → seçim hiç onlardan değil
+  const db2 = freshDb({ gd: true });
+  kutuphaneDoldur(db2, 40);
+  kullandi(db2, 3, Array.from({ length: 20 }, (_, j) => 13 + j));
+  const s2 = await cekilis(db2, { tohum: 400 });
+  for (const id of s2.keys()) assert.ok(id < 13 || id > 32, `son 20 hariç: ${id}`);
+  // havuz ≤30: en az kullanılan 30; 31..40 kullanim yüksek → hiç seçilmez
+  const db3 = freshDb({ gd: true });
+  kutuphaneDoldur(db3, 40, { kullanim: i => (i > 30 ? 5 : 1) });
+  const s3 = await cekilis(db3, { tohum: 600 });
+  assert.ok([...s3.keys()].every(id => id >= 1 && id <= 30), JSON.stringify([...s3.keys()]));
+  assert.equal(s3.size, 30);
+  // gevşeme: 15 kod, son 20 kullanım 1..15'in hepsi (en yeni 15, 14, … 6) → taze 0 < 10 → yalnız son 10 hariç: 1..5 seçilir
+  const db4 = freshDb({ gd: true });
+  kutuphaneDoldur(db4, 15);
+  kullandi(db4, 3, Array.from({ length: 15 }, (_, j) => 1 + j));
+  const s4 = await cekilis(db4, { tohum: 300 });
+  assert.deepEqual([...s4.keys()].sort((a, b) => a - b), [1, 2, 3, 4, 5]);
+  // uygun teknik yoksa null; 0040 yokken F11 sıralaması (en az kullanılan, tohumlu eşitlik)
+  assert.equal(await kutuphaneSec(d1(db), 3, "yok", "9:16", AVM.mulberry(1), null), null);
+  const db5 = freshDb();
+  db5.prepare("INSERT INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kullanim, created_at) VALUES ('a', 'ha', 'par', '9:16', 'onayli', 3, 1), ('b', 'hb', 'par', '9:16', 'onayli', 1, 1)").run();
+  assert.equal((await kutuphaneSec(d1(db5), 3, "kinetic", "9:16", AVM.mulberry(1), "ng")).id, 2);
+});

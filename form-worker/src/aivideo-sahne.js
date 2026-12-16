@@ -75,17 +75,46 @@ export function teknikSec(rnd, tur, son, kullanilan) {
   return h[Math.floor(rnd() * h.length) % h.length].kod;
 }
 
-// Kütüphaneden en çok bir sahne (%50 tohumla): onaylı, türe uygun, kullanıcının son 20 kullanımında olmayan; en az kullanılan önce.
-async function kutuphaneSec(db, uid, tur, oran, rnd) {
+// Kütüphaneden en çok bir sahne (%50 tohumla): onaylı, türe uygun kod. F11b (plan §4.4): havuz en az kullanılan 30 kod; kullanıcının son
+// 20 kullanımı hariç (10'dan az aday kalırsa son 10'a gevşer). Puan JS'te: b = 2·sektör beğenisi + genel beğeni,
+// puan = max(0,1; 1 + ln(1 + b) − kullanim/10) × (oran eşit ? 1,5 : 1) × (kart eşit ? 1,5 : 1); tohumlu ağırlıklı çekiliş (tek rnd()).
+// Sektör brand_voice.sector'dan (küçük harf, kırpılmış, ≤40), yoksa '' ve sb = 0. 0040 yokken F11 sıralamasına düşer.
+export const KUTUPHANE_HAVUZ = 30, KUTUPHANE_HEDEF = 10;
+export function kutuphanePuan(x, oran, gd) {
+  const b = 2 * (Number(x.sb) || 0) + (Number(x.gb) || 0);
+  return Math.max(0.1, 1 + Math.log(1 + b) - (Number(x.kullanim) || 0) / 10) * (x.oran === oran ? 1.5 : 1) * (gd && x.gorsel_dil === gd ? 1.5 : 1);
+}
+export function agirlikliCek(l, puanlar, rnd) {
+  const top = puanlar.reduce((a, b) => a + b, 0);
+  let x = rnd() * top;
+  for (let i = 0; i < l.length; i++) { x -= puanlar[i]; if (x < 0) return l[i]; }
+  return l[l.length - 1];
+}
+export async function kutuphaneSec(db, uid, tur, oran, rnd, gd) {
   const uygun = TEKNIK.filter(t => t.uygun.includes(tur)).map(t => t.kod);
   if (!uygun.length) return null;
-  const r = await db.prepare(`SELECT id, teknik, kullanim FROM aivideo_kutuphane WHERE durum = 'onayli' AND teknik IN (${uygun.map(() => "?").join(",")})
-    AND id NOT IN (SELECT kutuphane_id FROM aivideo_kutuphane_kullanim WHERE user_id = ? ORDER BY created_at DESC LIMIT 20)
-    ORDER BY (oran = ?) DESC, kullanim ASC, id ASC LIMIT 8`).bind(...uygun, uid, oran).all();
-  const l = r.results || [];
+  const tk = uygun.map(() => "?").join(","), son = n => `SELECT kutuphane_id FROM aivideo_kutuphane_kullanim WHERE user_id = ? ORDER BY created_at DESC LIMIT ${n}`;
+  let l;
+  try {
+    const r = await db.prepare(`WITH s AS (SELECT COALESCE((SELECT substr(lower(trim(sector)), 1, 40) FROM brand_voice WHERE user_id = ?), '') AS v)
+      SELECT k.id, k.teknik, k.oran, k.gorsel_dil, k.kullanim, (k.id IN (${son(20)})) AS son20,
+        (SELECT COUNT(*) FROM aivideo_kutuphane_begenen b, s WHERE b.kutuphane_id = k.id AND s.v <> '' AND b.sektor = s.v) AS sb,
+        (SELECT COUNT(*) FROM aivideo_kutuphane_begenen b WHERE b.kutuphane_id = k.id) AS gb
+      FROM aivideo_kutuphane k WHERE k.durum = 'onayli' AND k.teknik IN (${tk}) AND k.id NOT IN (${son(10)})
+      ORDER BY son20 ASC, k.kullanim ASC, k.id ASC LIMIT ${KUTUPHANE_HAVUZ}`).bind(uid, uid, ...uygun, uid).all();
+    const hepsi = r.results || [], taze = hepsi.filter(x => !x.son20);
+    l = taze.length >= KUTUPHANE_HEDEF ? taze : hepsi;
+  } catch (e) {
+    if (!semaEksik(e)) throw e;
+    const r = await db.prepare(`SELECT id, teknik, kullanim FROM aivideo_kutuphane WHERE durum = 'onayli' AND teknik IN (${tk})
+      AND id NOT IN (${son(20)}) ORDER BY (oran = ?) DESC, kullanim ASC, id ASC LIMIT 8`).bind(...uygun, uid, oran).all();
+    const f = r.results || [];
+    if (!f.length) return null;
+    const en = f.filter(x => x.kullanim === f[0].kullanim);
+    return en[Math.floor(rnd() * en.length) % en.length];
+  }
   if (!l.length) return null;
-  const en = l.filter(x => x.kullanim === l[0].kullanim);
-  return en[Math.floor(rnd() * en.length) % en.length];
+  return agirlikliCek(l, l.map(x => kutuphanePuan(x, oran, gd)), rnd);
 }
 
 // Benzer (plan §3.2-8): tercihTeknik ebeveynin teknikleri (kod dizisi ya da {teknik, yedek_tur}); k. özel sahne için tercih[k] türe uygun,
@@ -127,7 +156,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
-    if (kutuphane && k === kutuphaneSira) kay = await kutuphaneSec(c.db, uid, tur, oran, rnd);
+    if (kutuphane && k === kutuphaneSira) kay = await kutuphaneSec(c.db, uid, tur, oran, rnd, GORSEL_KOD.has(gd) ? gd : null);
     const tercih = kay ? null : tercihAl(tercihTeknik, k, tur, kullanilan);
     const teknik = kay && !kullanilan.has(kay.teknik) ? kay.teknik : tercih || teknikSec(rnd, tur, son, kullanilan);
     if (kay && kay.teknik !== teknik) kay = null;
