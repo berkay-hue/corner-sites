@@ -154,6 +154,15 @@
     return { zaman: x.zaman === true, bolum: x.bolum === true, gecis: (Array.isArray(x.gecis) ? x.gecis : []).filter(i => Number.isInteger(i) && i >= 0 && i < 64).slice(0, 64) };
   }
 
+  /* F11b türev bilgisi (taslağa yazılır): { begeni, tur: 'gelistir'|'benzer'|null, ebeveyn_id, ebeveyn_ad }; bozuk/eksikse null */
+  const PID = /^[A-Za-z0-9_-]{8,64}$/;
+  function tvAl(x) {
+    if (!x || typeof x !== 'object') return null;
+    const tur = x.tur === 'gelistir' || x.tur === 'benzer' ? x.tur : null, eb = typeof x.ebeveyn_id === 'string' && PID.test(x.ebeveyn_id) ? x.ebeveyn_id : null;
+    const t = { begeni: x.begeni === true, tur: tur && eb ? tur : null, ebeveyn_id: tur && eb ? eb : null, ebeveyn_ad: tur && eb && typeof x.ebeveyn_ad === 'string' ? x.ebeveyn_ad.trim().slice(0, 80) : '' };
+    return t.begeni || t.tur ? t : null;
+  }
+
   /* o: { film: () => film, w, K: SmcAvKompozitor, S: SmcAvSema, EN, sesli: () => bool, sure: () => hedef sn, uygula: fn, duyur: fn, kilit? }
      kilit: null → eski kayıt; elle düzenlenmiş olabilir: yalnız hareket değişir. undefined → yeni video, kilit yok. */
   function varyasyon(o) {
@@ -281,5 +290,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl });
 });

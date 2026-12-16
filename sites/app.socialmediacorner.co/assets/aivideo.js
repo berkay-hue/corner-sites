@@ -239,7 +239,7 @@ function istek(govde,ms){
   }).then(function(y){clearTimeout(saat);aktif=null;tsSifirla();return y},function(r){clearTimeout(saat);aktif=null;tsSifirla();return Promise.reject(r&&r.kod?r:{kod:'ag'})});
 }
 function vazgec(){if(aktif){aktif.iz.vazgec=true;if(aktif.ac)aktif.ac.abort()}}
-/* F11 Yaratıcı mod: kredi, kip seçici, özel sahne istekleri ve kabuk bağı SmcAvOzel'de (aivideo-ozel.js) */var OZ=w.SmcAvOzel.kur({w:w,T:T,EN:EN,el:el,dugme:dugme,uid:uid,sayi:sayi,duyur:duyur,hataYazi:hataYazi,HATA:HATA,aiAcik:aiAcik,api:API,jeton:oturumJeton,ornek:ORNEK,AR:AR,S:S,M:M,FPS:FPS});
+/* F11 Yaratıcı mod: kredi, kip seçici, özel sahne istekleri ve kabuk bağı SmcAvOzel'de (aivideo-ozel.js) */var OZ=w.SmcAvOzel.kur({w:w,T:T,EN:EN,el:el,dugme:dugme,uid:uid,sayi:sayi,duyur:duyur,hataYazi:hataYazi,HATA:HATA,aiAcik:aiAcik,api:API,jeton:oturumJeton,ornek:ORNEK,AR:AR,S:S,M:M,FPS:FPS});/* F11b: türev arayüzü (♥/Geliştir/Benzerini yap) yalnız Yaratıcı mod açıkken; fiyat aivideo_kredi'den */var TV=null;function tvAl(fn){if(!aiAcik())return;OZ.oku().then(function(K){if(!K||K.acik!==true)return;if(!TV)TV=AR.turev({EN:EN,istek:OZ.istek,duyur:duyur,fiyat:OZ.K,kap:d.body,hataYazi:hataYazi});fn(TV)},function(){})}
 
 /* ---------- form yardımcıları ---------- */
 function alanK(etiket,kontrol,ipucu){
@@ -432,17 +432,17 @@ function kayitOku(x){
   if(ss.length===r.film.sahneler.length)r.film.sahneler=ss;
   return {id:x.id,film:r.film,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:S.SURE.indexOf(x.sure)>=0?x.sure:30,
     logo:typeof Blob!=='undefined'&&x.logo instanceof Blob?x.logo:null,logoAyar:logoAyarAl(x.logoAyar),tarih:typeof x.tarih==='number'&&isFinite(x.tarih)?x.tarih:0,
-    ses:SV?SV.durumTemizle(x.ses):null,parca:w.SmcAvSes&&typeof x.parca==='string'&&w.SmcAvSes.parcaGecerli(x.parca)?x.parca:'oto',kilit:AK.kilitAl(x.kilit)}}
+    ses:SV?SV.durumTemizle(x.ses):null,parca:w.SmcAvSes&&typeof x.parca==='string'&&w.SmcAvSes.parcaGecerli(x.parca)?x.parca:'oto',kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}
 function taslakKaydet(){if(!P||!w.indexedDB)return;var p=P;
   var kayit={id:P.id,ad:S.metin(P.film.baslik,60),film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,sure:P.sure,logo:P.logo||null,logoAyar:logoAyarAl(P.logoAyar),tarih:Date.now(),sahip:sahip(),
-    ses:P.sesDurum?P.sesDurum():null,parca:P.parca||'oto',kilit:P.vr?P.vr.kilit():null};
+    ses:P.sesDurum?P.sesDurum():null,parca:P.parca||'oto',kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)};
   islem('readwrite',function(st){return st.put(kayit)}).then(function(){return hamListe()}).then(function(a){
     var ben=sahip(),sil=[],benim=[];a.forEach(function(x){if(!x||typeof x.id!=='string')return;if(String(x.sahip||'')!==ben)sil.push(x.id);else benim.push(x)});
     benim.sort(function(p,q){return (q.tarih||0)-(p.tarih||0)});benim.slice(SAKLA).forEach(function(x){sil.push(x.id)});
     if(sil.length)return islem('readwrite',function(st){sil.forEach(function(id){st.delete(id)});return null});
   }).then(function(){if(P===p&&p.kayitDurum)p.kayitDurum.textContent=T('Taslak bu cihaza kaydedildi.','Draft saved on this device.')},function(){if(P===p&&p.kayitDurum)p.kayitDurum.textContent=T('Taslak kaydedilemedi.','Could not save the draft.')})}
 function sonTaslaklar(){return hamListe().then(function(ham){return ham.map(kayitOku).filter(Boolean).sort(function(p,q){return q.tarih-p.tarih}).slice(0,SAKLA)})}
-function acTaslak(t,sessiz,sonra){var go=function(bmp){duzenleyici({id:t.id,film:t.film,oran:t.oran,sure:t.sure,logo:bmp?t.logo:null,logoBmp:bmp||null,logoAyar:t.logoAyar,uyarilar:[],ses:t.ses,parca:t.parca,kilit:t.kilit||null},sessiz);if(sonra)sonra()};if(t.logo)logoDogrula(t.logo).then(go,function(){go(null)});else go(null)}
+function acTaslak(t,sessiz,sonra){var go=function(bmp){duzenleyici({id:t.id,film:t.film,oran:t.oran,sure:t.sure,logo:bmp?t.logo:null,logoBmp:bmp||null,logoAyar:t.logoAyar,uyarilar:[],ses:t.ses,parca:t.parca,kilit:t.kilit||null,tv:t.tv},sessiz);if(sonra)sonra()};if(t.logo)logoDogrula(t.logo).then(go,function(){go(null)});else go(null)}
 /* "Yeni oluştur": bekleyen kaydı hemen yaz, sonra seçim ekranı; kayitBosalt: ekran değişince, sekme gizlenince ya da sayfadan çıkınca da */
 function yeniOlustur(){if(zKayit){clearTimeout(zKayit);zKayit=0}if(P)taslakKaydet();baslangic()}
 function kayitZ(){zKayit=0;taslakKaydet()}function kayitBosalt(){if(zKayit){clearTimeout(zKayit);zKayit=0;if(P)taslakKaydet()}}
@@ -459,10 +459,10 @@ function tarihYaz(t){try{return new Date(t).toLocaleString(EN?'en-GB':'tr-TR',{d
 function taslaklar(){goster(function(a){
   var s=bolum('av-taslak-b',T('Taslaklar','Drafts'));
   s.appendChild(el('p','av-yazi',T('Bu cihazda son 10 proje saklanır; logo dahil hiçbiri sunucuya gönderilmez.','The last 10 projects are kept on this device; nothing, logo included, is sent to the server.')));
-  var ol=el('ul','av-taslaklar'),bos=el('p','not',T('Yükleniyor…','Loading…'));s.appendChild(bos);s.appendChild(ol);
+  var ol=el('ul','av-taslaklar'),bos=el('p','not',T('Yükleniyor…','Loading…')),tk=el('div','av-taslak-kap'),tp=el('div','av-sekme-panel');tp.appendChild(bos);tp.appendChild(ol);tk.appendChild(tp);s.appendChild(tk);var yerel={};tvAl(function(V){var bp=el('div','av-sekme-panel'),bl=V.liste({yerel:function(id){return yerel[id]===true}});bp.appendChild(bl.kok);tk.appendChild(V.sekmeler(tp,bp,function(i){if(i===1)bl.yukle(false)}).kok)});
   var sira=el('div','av-eylem');sira.appendChild(dugme(T('Geri','Back'),'btn-cizgi',baslangic));s.appendChild(sira);a.appendChild(s);
   function yukle(){sonTaslaklar().then(function(ham){
-    var l=ham;ol.textContent='';
+    var l=ham;ol.textContent='';yerel={};l.forEach(function(t){yerel[t.id]=true});
     bos.textContent=l.length?'':T('Henüz taslak yok.','No drafts yet.');bos.hidden=!!l.length;
     l.forEach(function(t){var li=el('li','av-taslak'),bilgi=el('div','av-taslak-bilgi');
       bilgi.appendChild(el('span','av-taslak-ad',t.film.baslik));
@@ -626,7 +626,7 @@ function disaPanel(sv,sesK){
   return {b:b,yenile:yenile,kapat:kapat,onizle:onizle,ms:ms,git:git,iptal:iptal}
 }
 function duzenleyici(o,sessiz){
-  kayitBosalt();var eb=P&&P.logoBmp;P={id:o.id,film:o.film,oran:o.oran,sure:o.sure,logo:o.logo||null,logoBmp:o.logoBmp||null,logoAyar:logoAyarAl(o.logoAyar),kapat:null,kayitDurum:null,parca:o.parca||'oto',sesDurum:null,sesDegisti:null,acikSahne:null};
+  kayitBosalt();var eb=P&&P.logoBmp;P={id:o.id,film:o.film,oran:o.oran,sure:o.sure,logo:o.logo||null,logoBmp:o.logoBmp||null,logoAyar:logoAyarAl(o.logoAyar),kapat:null,kayitDurum:null,parca:o.parca||'oto',sesDurum:null,sesDegisti:null,acikSahne:null,tv:AK.tvAl(o.tv)};
   /* F10 U1: proje değişince önceki projenin logo bitmap'i serbest bırakılır (aynı bitmap yeni projede sürüyorsa dokunulmaz) */
   if(eb&&eb!==P.logoBmp&&typeof eb.close==='function')try{eb.close()}catch(_){}
   var tr=function(){return P.film.dil==='tr'};
@@ -652,7 +652,7 @@ function duzenleyici(o,sessiz){
   var geriK=dugme(T('Önceki kare','Previous frame'),'btn-cizgi btn-kucuk',function(){adimAt(-1)}),ileriK=dugme(T('Sonraki kare','Next frame'),'btn-cizgi btn-kucuk',function(){adimAt(1)});
   var kay=girdi('range');kay.min='0';kay.step='1';kay.className='av-kaydirac';kay.setAttribute('aria-label',T('Zaman','Time'));
   var sure=el('span','av-sure');sure.setAttribute('aria-hidden','true');
-  kont.appendChild(oynat);kont.appendChild(geriK);kont.appendChild(ileriK);kont.appendChild(sus);kont.appendChild(kay);kont.appendChild(sure);on.appendChild(kont);on.appendChild(ip);
+  kont.appendChild(oynat);kont.appendChild(geriK);kont.appendChild(ileriK);kont.appendChild(sus);kont.appendChild(kay);kont.appendChild(sure);on.appendChild(kont);on.appendChild(ip);var pp=P;tvAl(function(V){if(P!==pp)return;pp.tb=V.bar({id:pp.id,baslik:pp.film.baslik,imza:pp.film.imza,begeni:!!(pp.tv&&pp.tv.begeni),degis:function(b){var t=pp.tv||{};t.begeni=b;pp.tv=AK.tvAl(t);if(P===pp)taslakKaydet()}});on.appendChild(pp.tb.kok)});
   var ga=kutucuk(T('Güvenli alanı göster','Show safe area'),false);on.appendChild(ga.k);
   var mh=el('h3','av-alt-baslik',T('Sahne metinleri','Scene text'));on.appendChild(mh);
   var metinler=el('ol','av-metinler');on.appendChild(metinler);

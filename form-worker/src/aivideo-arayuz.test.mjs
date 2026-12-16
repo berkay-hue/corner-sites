@@ -630,3 +630,122 @@ test("tarzSec F9: dokunmatikte (hover:none) seçili kart görünürken kendiliğ
   const m = tarzOrtam(); m.gor("veri"); assert.equal(m.kuyruk.length, 0, "fareli cihazda seçili kart da kendiliğinden oynamaz"); m.fs.kapat();
 });
 function fsSec(fs, d) { const r = fs.radyolar.find((x) => x.value === d); isaretle(r); fs.radyolar.forEach((x) => { if (x !== r) x.checked = false; }); }
+
+/* ---- F11b C1: ♥ Beğen + Beğendiklerim sekmesi (türev arayüzü; istek sahte, ağ yok) ---- */
+const bekle = () => new Promise(r => setImmediate(r));
+function turevKur(yanitlar, ek = {}) {
+  const giden = [], duyuru = [];
+  const istek = (g) => { giden.push(JSON.parse(JSON.stringify(g))); const y = yanitlar.shift(); return y instanceof Error ? Promise.reject({ kod: y.message, durum: y.durum }) : Promise.resolve(y); };
+  const V = AR.turev({ EN: false, istek, duyur: m => duyuru.push(m), fiyat: () => ({ gelistir: 10, benzer: 20, kalan: 50 }), kap: govdeYap(), ...ek });
+  return { V, giden, duyuru };
+}
+
+test("begen düğmesi ve sekme: aria-pressed iyimser, hata geri alır; Benzerini yap beğenmeden kapalı; fiyat aivideo_kredi'den; sekmeler ok tuşlu; Beğendiklerim 'Bu cihazda yok'", async () => {
+  const { V, giden, duyuru } = turevKur([{ ok: true }, new Error("begeni_dolu")]);
+  const degisen = [];
+  const b = V.bar({ id: "abcDEF0123456789", baslik: "Kahve " + "x".repeat(100), imza: "imza-1", begeni: false, degis: v => degisen.push(v), gelistir: () => {}, benzer: () => {} });
+  const dg = b.kok.sinifli("av-begen")[0], bz = b.kok.sinifli("av-benzer-ac")[0], gl = b.kok.sinifli("av-gelistir-ac")[0];
+  assert.equal(b.kok.getAttribute("role"), "group");
+  assert.equal(dg.getAttribute("aria-pressed"), "false");
+  assert.equal(dg.sinifli("av-begen-yazi")[0].textContent, "Beğen", "görünür etiket");
+  assert.equal(dg.hepsi(c => c.tagName === "SVG").length, 1, "kalp ikonu");
+  assert.equal(gl.textContent, "Geliştir · 10 kredi");
+  assert.equal(bz.textContent, "Benzerini yap · 20 kredi");
+  assert.equal(bz.disabled, true, "beğenilmeden Benzerini yap kapalı");
+  const ip = b.kok.sinifli("av-begen-ipucu")[0];
+  assert.equal(ip.textContent, "Önce beğen"); assert.equal(bz.getAttribute("aria-describedby"), ip.id); assert.equal(ip.hidden, false);
+  dg.click();
+  assert.equal(dg.getAttribute("aria-pressed"), "true", "iyimser: yanıt beklemeden basılı");
+  assert.equal(dg.getAttribute("aria-busy"), "true");
+  dg.click(); // meşgulken ikinci tık yok sayılır
+  await Promise.resolve(); assert.equal(giden.length, 1);
+  assert.deepEqual(giden[0], { mod: "begen", proje_id: "abcDEF0123456789", begen: true, baslik: ("Kahve " + "x".repeat(100)).slice(0, 80), imza: "imza-1" });
+  await bekle();
+  assert.deepEqual(degisen, [true]); assert.equal(dg.getAttribute("aria-busy"), null);
+  assert.equal(dg.sinifli("av-begen-yazi")[0].textContent, "Beğenildi");
+  assert.equal(bz.disabled, false); assert.equal(bz.getAttribute("aria-describedby"), null); assert.equal(ip.hidden, true);
+  dg.click(); // kaldır → sunucu reddeder → geri alınır
+  assert.equal(dg.getAttribute("aria-pressed"), "false");
+  await Promise.resolve(); assert.deepEqual(giden[1], { mod: "begen", proje_id: "abcDEF0123456789", begen: false }, "kaldırmada başlık/imza gitmez");
+  await bekle(); await bekle();
+  assert.equal(dg.getAttribute("aria-pressed"), "true", "hata: geri alındı");
+  assert.deepEqual(degisen, [true]);
+  assert.ok(duyuru.some(m => m.startsWith("Beğeni kaydedilemedi") && m.includes("en eskisinin")), duyuru.join(" | "));
+  const not = b.kok.sinifli("av-turev-not")[0]; assert.equal(not.hidden, false); assert.match(not.textContent, /^Beğeni kaydedilemedi: /);
+
+  // fiyat yoksa kredi sayısı uydurulmaz; EN etiketleri
+  const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => null, kap: govdeYap() });
+  assert.equal(E.etiket("gelistir"), "Improve"); assert.equal(E.etiket("benzer"), "Make one like this");
+  const E2 = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => ({ gelistir: 1, benzer: 4 }), kap: govdeYap() });
+  assert.equal(E2.etiket("gelistir"), "Improve · 1 credit"); assert.equal(E2.etiket("benzer"), "Make one like this · 4 credits");
+  const eb = E2.bar({ id: "abcDEF0123456789", baslik: "x", begeni: true, benzer: () => {} });
+  assert.equal(eb.kok.sinifli("av-begen-yazi")[0].textContent, "Liked"); assert.equal(eb.kok.sinifli("av-begen")[0].getAttribute("aria-pressed"), "true");
+  // 402 → Planlar bağlantısı (dile göre)
+  const p402 = V.hataYaz(new Dugum("p"), { kod: "kredi_yetersiz", gerek: 20, kalanKredi: 5, durum: 402 });
+  assert.match(p402.textContent, /20 kredi/); assert.equal(p402.sinifli("bag")[0].getAttribute("href"), "/fiyatlar");
+  assert.equal(E2.hataYaz(new Dugum("p"), { durum: 402 }).sinifli("bag")[0].getAttribute("href"), "/en/pricing");
+
+  // sekmeler: tablist, aria-selected + roving tabindex, ok tuşları otomatik etkinleştirir
+  const tum = new Dugum("div"), beg = new Dugum("div"), secilen = [];
+  const sk = V.sekmeler(tum, beg, i => secilen.push(i));
+  const tl = sk.kok.children[0]; assert.equal(tl.getAttribute("role"), "tablist");
+  const [s0, s1] = sk.sekmeler;
+  assert.equal(s0.textContent, "Tüm projeler"); assert.equal(s1.textContent, "Beğendiklerim");
+  assert.equal(s0.getAttribute("role"), "tab"); assert.equal(s0.getAttribute("aria-controls"), tum.id);
+  assert.equal(tum.getAttribute("role"), "tabpanel"); assert.equal(beg.getAttribute("aria-labelledby"), s1.id);
+  assert.equal(s0.getAttribute("aria-selected"), "true"); assert.equal(s1.getAttribute("tabindex"), "-1");
+  assert.equal(tum.hidden, false); assert.equal(beg.hidden, true); assert.deepEqual(secilen, [0]);
+  const tus = (k) => { const e = new Olay("keydown"); e.key = k; s0.dispatchEvent(e); return e; };
+  const e1 = tus("ArrowRight"); assert.equal(e1.engel, true);
+  assert.equal(s1.getAttribute("aria-selected"), "true"); assert.equal(s1.getAttribute("tabindex"), "0"); assert.equal(s0.getAttribute("tabindex"), "-1");
+  assert.equal(globalThis.document.activeElement, s1); assert.equal(tum.hidden, true); assert.equal(beg.hidden, false);
+  assert.deepEqual(secilen, [0, 1]);
+  const e2 = new Olay("keydown"); e2.key = "Home"; s1.dispatchEvent(e2); assert.equal(s0.getAttribute("aria-selected"), "true");
+  s1.click(); assert.deepEqual(secilen, [0, 1, 0, 1]);
+
+  // Beğendiklerim: yerelde olmayan satır yalnız Benzerini yap; geçersiz proje_id atlanır; sayfalama 'once' ile
+  const L = turevKur([
+    { ok: true, liste: [
+      { proje_id: "yerelProje000001", baslik: "Yerel", gorsel_dil: { kod: "gd1", ad: "Kâğıt kesik" }, tarz: "kinetik" },
+      { proje_id: "uzakProje0000002", baslik: "Uzak", gorsel_dil: { kod: "gd2", ad: "Neon" } },
+      { proje_id: "<kotu>", baslik: "X" },
+    ], sonraki: 1734 },
+    { ok: true, liste: [], sonraki: null },
+  ]);
+  const gelistirilen = [], benzeyen = [];
+  const li = L.V.liste({ yerel: id => id === "yerelProje000001", gelistir: x => gelistirilen.push(x.proje_id), benzer: x => benzeyen.push(x.proje_id) });
+  await li.yukle(false);
+  assert.deepEqual(L.giden[0], { mod: "begeniler" });
+  const satirlar = li.kok.sinifli("av-begeni");
+  assert.equal(satirlar.length, 2, "geçersiz kimlik atlandı");
+  const [yr, uz] = satirlar;
+  assert.equal(yr.getAttribute("data-proje"), "yerelProje000001");
+  assert.equal(yr.sinifli("av-gd-rozet")[0].textContent, "Kâğıt kesik");
+  assert.equal(yr.sinifli("av-yok").length, 0); assert.equal(yr.sinifli("av-gelistir-ac")[0].textContent, "Geliştir · 10 kredi");
+  assert.equal(uz.sinifli("av-yok")[0].textContent, "Bu cihazda yok");
+  assert.equal(uz.sinifli("av-gelistir-ac").length, 0, "yerelde yoksa Geliştir yok");
+  assert.equal(uz.sinifli("av-benzer-ac")[0].textContent, "Benzerini yap · 20 kredi");
+  uz.sinifli("av-benzer-ac")[0].click(); yr.sinifli("av-gelistir-ac")[0].click();
+  assert.deepEqual(benzeyen, ["uzakProje0000002"]); assert.deepEqual(gelistirilen, ["yerelProje000001"]);
+  const daha = li.kok.sinifli("av-begeni-daha")[0]; assert.equal(daha.hidden, false);
+  daha.click(); await bekle(); await bekle();
+  assert.deepEqual(L.giden[1], { mod: "begeniler", once: 1734 });
+  assert.equal(daha.hidden, true);
+  // boş liste metni
+  const B = turevKur([{ ok: true, liste: [] }]); const bl = B.V.liste({ yerel: () => false }); await bl.yukle(false);
+  assert.match(bl.kok.sinifli("av-begeni-durum")[0].textContent, /Henüz beğendiğin proje yok/);
+});
+
+test("F11b bağlama: türev arayüzü yalnız aiAcik + Yaratıcı açıkken (bayrak kapalıyken F11 birebir); beğeni taslağa tv olarak yazılır", () => {
+  const AV = readFileSync(new URL(KOK + "aivideo.js", import.meta.url), "utf8");
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  assert.match(AV, /function tvAl\(fn\)\{if\(!aiAcik\(\)\)return;OZ\.oku\(\)\.then\(function\(K\)\{if\(!K\|\|K\.acik!==true\)return;/);
+  assert.ok(AV.includes("fiyat:OZ.K"), "fiyat yalnız aivideo_kredi (SmcAvOzel)");
+  assert.ok(AV.includes("kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}") && AV.includes("kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)}") && AV.includes("tv:AK.tvAl(o.tv)}"));
+  assert.equal((AV.match(/fetch\(/g) || []).length, 1, "yeni ağ çağrısı yok");
+  assert.equal(AK.tvAl(null), null); assert.equal(AK.tvAl({ begeni: false }), null);
+  assert.deepEqual(AK.tvAl({ begeni: true, tur: "benzer", ebeveyn_id: "<x>" }), { begeni: true, tur: null, ebeveyn_id: null, ebeveyn_ad: "" });
+  assert.deepEqual(AK.tvAl({ tur: "gelistir", ebeveyn_id: "t0123456789abcdef0123456789abcde", ebeveyn_ad: " Ad ".padEnd(120, "y") }).ebeveyn_ad.length, 80);
+  const OZ = readFileSync(new URL(KOK + "aivideo-ozel.js", import.meta.url), "utf8");
+  assert.ok(OZ.includes("['birim', 'standart', 'yaratici', 'gelistir', 'benzer', 'kalan']"), "gelistir/benzer fiyatı /gen/quota'dan");
+});

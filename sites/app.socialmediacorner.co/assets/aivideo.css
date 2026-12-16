@@ -400,3 +400,27 @@
 .av-ozel-yedek>p{flex:1 1 100%;margin:0}
 .av-ozel-not{margin:0;overflow-wrap:anywhere}
 .av-sahne-kabuk{position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+/* F11b türev akışı: ♥ Beğen çubuğu, Taslaklar sekmeleri (Tüm projeler / Beğendiklerim), Geliştir ve Benzerini yap pencereleri */
+.av-turev-cubuk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);min-width:0;margin-top:var(--s2)}
+.av-turev-cubuk .btn,.av-begeniler .btn,.av-sekme,.av-turev-dlg .btn{min-height:var(--dokunma)}
+.av-begen{display:inline-flex;align-items:center;gap:var(--s1b)}
+.av-begen-ikon{width:var(--s4);height:var(--s4)}
+.av-begen[aria-pressed="true"]{background:var(--av-zemin-soft);border-color:var(--av-isaret)}
+.av-begen[aria-pressed="true"] .av-begen-ikon path{fill:currentColor}
+.av-begen[aria-busy="true"]{cursor:progress}
+.av-begen-ipucu{margin:0}
+.av-begen-ipucu[hidden],.av-turev-not[hidden],.av-begeni-durum[hidden],.av-begeni-daha[hidden],.av-begeni[hidden],.av-sekme-panel[hidden]{display:none}
+.av-turev-not{flex:1 1 100%;margin:0;overflow-wrap:anywhere}
+.av-sekmeli{display:grid;gap:var(--s3);min-width:0}
+.av-sekmeler{display:flex;flex-wrap:wrap;gap:var(--s1);border-bottom:1px solid var(--line)}
+.av-sekme{display:inline-flex;align-items:center;padding:var(--s1b) var(--s3);border:0;border-bottom:var(--odak-kalin) solid transparent;background:transparent;color:var(--ink2);font:var(--t-13);font-weight:var(--w-600);cursor:pointer}
+.av-sekme[aria-selected="true"]{border-bottom-color:var(--av-isaret);color:var(--ink)}
+.av-sekme:focus-visible,.av-sekme-panel:focus-visible,.av-begen:focus-visible,.av-turev-dlg .btn:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.av-sekme-panel,.av-begeni-kap{display:grid;gap:var(--s2);min-width:0}
+.av-begeni-durum{margin:0;overflow-wrap:anywhere}
+.av-begeni-alt{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);min-width:0}
+.av-gd-rozet{display:inline-block;padding:var(--s0) var(--s2);border:1px solid var(--accent-strong);border-radius:var(--ck-r-full);background:var(--av-zemin-soft);color:var(--ink);font:var(--t-12);font-weight:var(--w-600)}
+.av-yok{color:var(--ink2);font:var(--t-12)}
+.av-begeni-daha{justify-self:start}
+.av-turev-govde{display:grid;gap:var(--s3);min-width:0}
+.av-turev-govde>p{margin:0;overflow-wrap:anywhere}
