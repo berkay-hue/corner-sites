@@ -131,24 +131,26 @@ function tercihAl(tercih, k, tur, kullanilan) {
   return teknikBul(kod).uygun.includes(tur) ? kod : null;
 }
 const HASH_RE = /^[0-9a-f]{64}$/;
+// F11c: planın sahne başı görsel tarifi (A §1.2 `gorsel`); kontrol karakterleri boşluğa, ≤200 karakter
+export const gorselTarif = sh => String(sh?.gorsel ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200);
 
 // film yerinde değişir (seçilen sahneler tur "ozel" olur). → { atama, ozel } ; atama aivideo_yaratici.atama'ya JSON yazılır.
 // F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
 // F11b benzer: tercihTeknik (ebeveyn teknikleri), kutuphane:false (bu videoda kütüphane kapalı), ebeveynHashler (her llm öğesine; kopya
 // denetimi), eb (ebeveyn proje; sahne() ebeveyn kodlarını Jaccard için okur). Seçenekler yokken çıktı F11b A3 ile aynı.
-// F11c A0 sözleşmesi: hepsi:true her uygun indeksi özel yapacak (gövdeyi B yazar, §1.1 [D#16]). A0 yer tutucusu: hepsi kabul edilir
-// ama YOK SAYILIR, çıktı bugünkü seçim yoluyla (ozelSayi ≤3) birebir aynıdır. hepsi yokken eski yol uyumluluk için kalır.
+// F11c (§1.1 [D#16]): hepsi:true → her indeks (0..n-1, kapanış dahil) sırayla özel; ozelAday/ozelSayi yok sayılır, kütüphane kodu
+// enjekte edilmez (§2.2), teknikSec yalnız iç etikettir. Her öğe sahnenin `gorsel` tarifini (≤200) taşır. hepsi yokken (Geliştir,
+// eski istemci ozel_sayi) eski seçim yolu birebir kalır: ≤ozelSayi sahne, 0 ve kapanış hariç, %50 tohumla bir kütüphane kodu.
 export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false }) {
-  void hepsi;  // A0 yer tutucu (B: hepsi=true yolu)
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
-  const secilen = [];
-  for (const i of Array.isArray(ozelAday) ? ozelAday : []) {
+  const secilen = hepsi ? [...Array(n).keys()] : [];
+  for (const i of !hepsi && Array.isArray(ozelAday) ? ozelAday : []) {
     if (secilen.length >= ozelSayi) break;
     if (uygunMu(i) && !secilen.includes(i)) secilen.push(i);
   }
-  if (secilen.length < ozelSayi) {  // tohumlu doldurma: önce rakam/diyagram sahneleri
+  if (!hepsi && secilen.length < ozelSayi) {  // tohumlu doldurma: önce rakam/diyagram sahneleri
     const kalan = [];
     for (let i = 1; i < n - 1; i++) if (uygunMu(i) && !secilen.includes(i)) kalan.push(i);
     for (let i = kalan.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kalan[i], kalan[j]] = [kalan[j], kalan[i]]; }
@@ -158,7 +160,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   secilen.sort((a, b) => a - b);
   const son = secilen.length ? await sonTeknikler(c.db, uid, 8) : [];
   const kullanilan = new Set(), s = [];
-  const kutuphaneSira = rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
+  const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
   const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, 12) : null;
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
@@ -169,7 +171,8 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     if (kay && kay.teknik !== teknik) kay = null;
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: kay ? "kutuphane" : "llm", ...(kay ? { kutuphane_id: kay.id } : {}), yedek_tur: tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
+      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh) } : {}),
+      ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
     sh.tur = "ozel";
     sh.ozel = { teknik, yedek_tur: tur };
     delete sh.hareket;
@@ -203,7 +206,7 @@ export function atamaUygula(film, r) {
   if (!at || !Array.isArray(sahneler)) return null;
   for (const x of at.s) {
     const sh = sahneler[x.sahne_i];
-    if (!sh || sh.tur !== x.yedek_tur || sh.tur === "kapanis" || !TEKNIK_KOD.has(x.teknik)) return null;
+    if (!sh || sh.tur !== x.yedek_tur || !TEKNIK_KOD.has(x.teknik)) return null;  // F11c: kapanış da özel olabilir (§1.1)
   }
   for (const x of at.s) {
     const sh = sahneler[x.sahne_i];

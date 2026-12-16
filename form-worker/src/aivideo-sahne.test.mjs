@@ -985,3 +985,54 @@ test("kutuphaneSec ağırlıklı tohumlu: aynı sektörde beğenilen daha sık, 
   db5.prepare("INSERT INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kullanim, created_at) VALUES ('a', 'ha', 'par', '9:16', 'onayli', 3, 1), ('b', 'hb', 'par', '9:16', 'onayli', 1, 1)").run();
   assert.equal((await kutuphaneSec(d1(db5), 3, "kinetic", "9:16", AVM.mulberry(1), "ng")).id, 2);
 });
+
+// ======== F11c (plan §5 S1–S17 + ek kabul k1–k6) ========
+// A'nın plan() yolu (hepsi:true + ozel_plan = N) bu dalda yok: sahne testleri atamayı yaraticiAta(…,{hepsi:true}) + yaraticiKaydet ile kurar.
+const F11C_FILM = () => {
+  const f = structuredClone(ORNEK_FILM_1);
+  f.sahneler.forEach((s, i) => { s.gorsel = `sahne ${i} görsel tarifi: ${["dikey akış", "tek dev sayı", "üç adım sırayla", "iki sütun karşılaştırma", "liste", "önce sonra", "kapanış CTA"][i]}`; });
+  return f;
+};
+async function hepsiAta(db, { uid = 3, pid = proje(), film = F11C_FILM(), gd, kart, ...o } = {}) {
+  const a = await yaraticiAta({ db: d1(db), env: {} }, { uid, proje: pid, day: genDay(), film, oran: "9:16", dil: "tr", brif: ["Haftalık rapor"], gd, hepsi: true, ...o });
+  return { a, film, pid };
+}
+async function hepsiKaydet(db, o = {}) {
+  const { a, film, pid } = await hepsiAta(db, o);
+  await yaraticiKaydet(d1(db), { uid: o.uid ?? 3, proje: pid, day: genDay(), vg: 3, atama: a.atama });
+  return { a, film, pid };
+}
+
+test("F11c yaraticiAta hepsi: her indeks ozel, kapanis dahil", async () => {
+  const db = freshDb();
+  const { a, film } = await hepsiAta(db, { pid: "proje-hepsi-0001", ozelAday: [2], ozelSayi: 1 });
+  const n = film.sahneler.length;
+  assert.deepEqual(a.atama.s.map(x => x.sahne_i), [...Array(n).keys()], "0..n-1 sırayla; ozelAday/ozelSayi yok sayılır");
+  assert.ok(film.sahneler.every(s => s.tur === "ozel" && !("hareket" in s)));
+  const son = a.atama.s[n - 1];
+  assert.equal(son.yedek_tur, "kapanis", "kapanış yedeği kapanış");
+  assert.equal(film.sahneler[n - 1].ozel.yedek_tur, "kapanis");
+  assert.ok(a.atama.s.every(x => x.kaynak === "llm" && !("kutuphane_id" in x)), "kütüphane yok");
+  assert.ok(a.atama.s.every(x => TEKNIK.some(t => t.kod === x.teknik)), "teknik yalnız iç etiket, katalogda");
+  assert.ok(a.atama.s.every(x => typeof x.gorsel === "string" && x.gorsel.length <= 200 && x.gorsel.startsWith(`sahne ${x.sahne_i} `)));
+  // uzun/kontrol karakterli gorsel kırpılır
+  const f2 = F11C_FILM(); f2.sahneler[1].gorsel = "a\u0000b" + "x".repeat(400);
+  const { a: a2 } = await hepsiAta(db, { pid: "proje-hepsi-0002", film: f2 });
+  assert.equal(a2.atama.s[1].gorsel.length, 200);
+  assert.ok(!/[\u0000-\u001f]/.test(a2.atama.s[1].gorsel));
+  // deterministik: aynı girdi → aynı atama
+  const { a: a3 } = await hepsiAta(db, { pid: "proje-hepsi-0001" });
+  assert.deepEqual(a3.atama, a.atama);
+  // atamaUygula kapanışı kabul eder (önbellek isabeti yolu)
+  const { atamaUygula } = await import("./aivideo-sahne.js");
+  const f3 = structuredClone(ORNEK_FILM_1);
+  const oz = atamaUygula(f3, { atama: JSON.stringify(a.atama) });
+  assert.equal(oz.length, n);
+  assert.equal(f3.sahneler[n - 1].tur, "ozel");
+  // hepsi yokken eski yol: ≤3, 0 ve kapanış hariç
+  const { a: e } = await hepsiAta(db, { pid: "proje-hepsi-0003", hepsi: false, ozelAday: [2, 4], ozelSayi: 3 });
+  const ei = e.atama.s.map(x => x.sahne_i);
+  assert.equal(ei.length, 3);
+  assert.ok(ei.includes(2) && ei.includes(4) && !ei.includes(0) && !ei.includes(n - 1), JSON.stringify(ei));
+  assert.ok(e.atama.s.every(x => !("gorsel" in x)), "eski yol çıktısı değişmez");
+});
