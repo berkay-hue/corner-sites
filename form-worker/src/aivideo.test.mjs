@@ -1768,10 +1768,10 @@ test("F11c A4 plan yaratıcı yolu: kırpma, sahne_sayisi, tarz, yapi, aivideo_p
   const kayit = JSON.parse(satir.sonuc);
   assert.ok(!("ozel_aday" in kayit), "önbellek satırında ozel_aday yok");
   assert.deepEqual(kayit.yapi, r.body.yapi);
-  // kullanıcının tarzı açıkça verilirse o kalır
+  // F11d-5: yaratıcı şablondan bağımsız: kullanıcının tarzı da yok sayılır, film.tarz (yedek) hep nötr "minimal"
   const t = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", tarz: "kinetik" }), { who: "E", env: YAR1, q: [llmOk({ ...ORNEK_FILM_1, tarz: "veri", sahneler: S.map(s => ({ ...s, gorsel: "g" })) })] });
   assert.equal(t.status, 200, JSON.stringify(t.body));
-  assert.equal(t.body.film.tarz, "kinetik");
+  assert.equal(t.body.film.tarz, "minimal");
   assert.ok(!t.body.uyarilar.some(u => u.kod === "sahne_sayisi_kirpildi" || u.kod === "sahne_sayisi"), "aralık içi: uyarı yok");
   // alt sınırın altında: kabul + sahne_sayisi uyarısı
   const az = [S[0], S[1], S.at(-1)].map(s => ({ ...s, vurus: 12, gorsel: "g" }));
