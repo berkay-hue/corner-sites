@@ -209,6 +209,13 @@ const IYI = 'sahne(function (c, t, y) {\n  c.fillStyle = y.palet.bg; c.fillRect(
   '  for (var i = 0; i < 12; i++) { c.fillStyle = i % 2 ? y.palet.fg : y.palet.vurgu; c.fillRect(Math.floor(y.rnd() * 56), 8 + Math.floor(y.rnd() * 48), 6, 6); }\n' +
   '  c.fillStyle = y.palet.fg; c.fillRect(0, 60, 1 + Math.floor(t * 20), 2);\n});';
 const YAZI = 'sahne(function (c, t, y) { c.fillStyle = y.palet.fg; c.font = "700 20px " + y.font; c.fillText("Ağ İş", 2, 30); });';
+// Okunurluk ağı (k2 v=2): gerçek OffscreenCanvasRenderingContext2D'de c.font'a yazılan MIN (y.w/34; 64'te 1,9 px) altı boyut
+// MIN'e çıkar, büyük boyut olduğu gibi kalır. Başarıda ilk satır kırmızı boyanır.
+const KELEPCE = 'sahne(function (c, t, y) { var s = "MMMMMMMMMM";\n' +
+  '  c.font = "700 1px sans-serif"; var a = c.measureText(s).width;\n' +
+  '  c.font = "700 1.9px sans-serif"; var b = c.measureText(s).width;\n' +
+  '  c.font = "700 40px sans-serif"; var d = c.measureText(s).width;\n' +
+  '  if (a > 0 && a === b && d > b * 10) { c.fillStyle = "#ff0000"; c.fillRect(0, 0, y.w, 1); }\n});';
 
 async function kos(cesitAd, kod, ek = {}) {
   await ustAc();
@@ -253,6 +260,10 @@ try {
   const y = await kos('k2.html', YAZI, { ara: 800, son: 300 });
   bekle(y.gunluk.font.some((f) => f.startsWith('fonts/manrope-latin')), 'Manrope opak kökenden istenmedi (CSP font-src?)');
   console.log('  bitmap özet ' + a.kareler.map((k) => k && k.ozet).join(',') + ' · font ' + (y.gunluk.font.join('; ') || 'yok'));
+  const kl = await kos('k2.html', KELEPCE, { ara: 100, son: 100 });
+  bekle(kl.hz.a && kl.hz.a.ok === true, 'kelepçe sahnesi hazır değil: ' + JSON.stringify(kl.hz));
+  bekle(kl.kareler.every((k) => k && k.kirmizi === 64), 'c.font MIN kelepçesi gerçek bağlamda çalışmadı: ' + ozetle(kl));
+  console.log('  c.font MIN kelepçesi: ' + kl.kareler.map((k) => (k ? k.kirmizi : '-')).join('/'));
 
   /* 2) yayındaki kabuk: kötü sahnelerin hepsi statik denetimde */
   console.log('\n[k2.html — statik denetim]');

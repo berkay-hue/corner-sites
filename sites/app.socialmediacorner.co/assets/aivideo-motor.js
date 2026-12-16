@@ -44,8 +44,9 @@
     '16:9': Object.freeze({ w: 1920, h: 1080, ust: 60, alt: 1020, yan: 120 }),
   });
   const GECIS_KARE = Object.freeze({ cut: 0, flash: 7, flip: 6, flood: 11, iris: 10, whip: 8, push: 9 });
-  /* F11c [D#1] — yaratıcı filmde (özel sahnesi olan) paket geçişi yok: 'cut' (ya da bilinmeyen) kesme, ötekiler 8 karelik çapraz geçiş. */
-  const GECIS_NOTR = Object.freeze({ ad: 'capraz', kare: 8 });
+  /* F11c [D#1] — yaratıcı filmde (özel sahnesi olan) paket geçişi yok: 'cut' (ya da bilinmeyen) kesme, ötekiler 8 karelik zemin geçişi
+     (F11d-4: iki sahne hiçbir karede birlikte görünmez; notrGecis). tepe = zemin örtüsünün en yüksek saydamlığı (kare hiç düz zemin olmaz). */
+  const GECIS_NOTR = Object.freeze({ ad: 'zemin', kare: 8, tepe: 0.85 });
   const gecisKare = (S, i, yaratici) => { const g = S[i] && S[i].gecis; return yaratici ? (GECIS_KARE[g] ? GECIS_NOTR.kare : 0) : GECIS_KARE[g] || 0; };
   const FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const ROZET = { tr: 'Temsili veri', en: 'Illustrative data' };
@@ -190,7 +191,7 @@
     if (!d || d.imza !== imza) {
       const P0 = Palet.paletCoz(film);
       const P = kart && typeof Palet.paletVaryant === 'function' ? Palet.paletVaryant(P0, kart.palet_varyant) : P0;
-      d = { imza, P, K: Sema.sahneKareleri(film, fps), tohum: filmTohum(film), kart };
+      d = { imza, P, Z: P0.zemin, K: Sema.sahneKareleri(film, fps), tohum: filmTohum(film), kart };
       DURUM.set(film, d);
     }
     return d;
@@ -1031,7 +1032,7 @@
 
   /* bulanikKatman(c, b, ciz) → bool: içerik 1/2 ya da 1/4 tuvale bir kez çizilir, orada tek süzgeçle bulanıklaşır ve asıl tuvale
      büyütülür; öğe başına tam boy süzgeç yok. Bulanıklık küçükken (b < 2) ya da ortam desteklemiyorsa false: çağıran düz çizer. */
-  const KATMAN = [null, null, null]; // 0-1 bulanıklık, 2 nötr geçiş (notrGecis)
+  const KATMAN = [null, null]; // 0-1 bulanıklık
   function katman(i, w, h) {
     let x = KATMAN[i];
     if (!x) {
@@ -1294,21 +1295,23 @@
     if (Y && typeof Y === 'object' && g !== 'cut' && has(Y, g) && gorunumVar(Y[g]) && hareketCoz(c, c.film.sahneler[i])) return Y[g];
     return null;
   }
-  /* F11c [D#1] notrGecis(c, b, gk, N) — yaratıcı filmde çapraz geçiş: önceki sahnenin son anı, üstüne gelen sahne p saydamlıkla
-     (katman 2'de çizilip tek drawImage). Katman yoksa (eski ortam) yarıda sert kesme (iki sahne de çizilir, görünen üstte). Paket/hareket geçişi kullanılmaz. */
+  /* F11c [D#1] + F11d-4 notrGecis(c, b, gk, N) — yaratıcı filmde zemin üzerinden geçiş (dip): iki sahne hiçbir karede birlikte
+     çizilmez. p < 0.5: yalnız önceki sahnenin son anı, üstüne zemin örtüsü artar; p ≥ 0.5: yalnız gelen sahne, örtü azalır. Örtü rengi
+     kabuğun y.palet.bg'si (paletCoz zemini, kart varyantsız; c.Z), saydamlığı en çok GECIS_NOTR.tepe, icDis ile; ilk/son karede ~0.
+     Paket/hareket geçişi kullanılmaz. ozelKareler geçişte iki sahneyi de ister (üst küme; çizilmeyen kare önden ısınmadır).
+     Önizlemede (ozelHarita yok) p < 0.5 iken gelen özel sahnenin karesi de istenir ama çizilmez: host isteği önden başlatır,
+     p ≥ 0.5'te gelen sahne şablon yedeğine düşmeden hazır olur. */
   function notrGecis(c, b, gk, N) {
-    const ctx = c.ctx, K = c.K, p = clamp((gk + 1) / (N + 1), 0, 1);
-    const onceki = () => sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false);
-    const simdi = () => sahneCiz(c, b.i, b.yerel, b.sure, false);
-    let x = null;
-    try { x = typeof ctx.drawImage === 'function' ? katman(2, c.w, c.h) : null; } catch (e) { x = null; }
-    if (!x) { for (const f of p < 0.5 ? [simdi, onceki] : [onceki, simdi]) { ctx.save(); f(); ctx.restore(); } return; } // görünen üstte; ikisi de istenir (ozelKareler ile aynı)
-    ctx.save(); onceki(); ctx.restore();
-    x.lineCap = ctx.lineCap; x.lineJoin = ctx.lineJoin; x.textAlign = ctx.textAlign; x.textBaseline = ctx.textBaseline; x.direction = ctx.direction;
-    c.ctx = x;
-    try { simdi(); } finally { c.ctx = ctx; }
-    ctx.save(); ctx.globalAlpha = p; ctx.drawImage(x.canvas, 0, 0, c.w, c.h); ctx.restore();
+    const ctx = c.ctx, K = c.K, p = clamp((gk + 1) / (N + 1), 0, 1), once = p < 0.5;
+    if (once && !c.ozelHarita) { const s = c.film.sahneler[b.i]; if (s && s.tur === 'ozel') ozelKare(c, s, b.i, b.yerel); }
+    ctx.save();
+    if (once) sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false);
+    else sahneCiz(c, b.i, b.yerel, b.sure, false);
+    ctx.restore();
+    ortu(ctx, c.Z || c.P0.zemin, notrOrtu(p), c.w, c.h);
   }
+  /* notrOrtu(p) → zemin örtüsünün saydamlığı: 0 → tepe (p = 0.5) → 0, icDis ile simetrik. */
+  const notrOrtu = p => GECIS_NOTR.tepe * (p < 0.5 ? icDis(clamp(p * 2, 0, 1)) : 1 - icDis(clamp((p - 0.5) * 2, 0, 1)));
   function gecisCiz(c, b, gk, N) {
     const { ctx, P, w, h, u } = c, K = c.K;
     const g = c.film.sahneler[b.i].gecis;
@@ -1414,7 +1417,7 @@
     const b = Sema.sahneBul(film, t, fps, D.K);
     const G = guvenliAlan(w, h);
     const c = {
-      ctx, film, P: D.P, P0: D.P, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
+      ctx, film, P: D.P, P0: D.P, Z: D.Z, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
       dil: film.dil === 'en' ? 'en' : 'tr', tarz: film.tarz || 'kinetik', vurus: 60 / film.bpm,
       i: 0, s: null, yt: 0, sure: 1, kapak: false, a0: 1, hk: null,
       ozelHarita: olcu.ozel && typeof olcu.ozel === 'object' ? olcu.ozel : null,
@@ -1505,8 +1508,10 @@
   const olcuSec = oran => { const o = ORANLAR[oran] || ORANLAR['9:16']; return { w: o.w, h: o.h }; };
   const kareSayisi = (film, fps) => { const K = Sema.sahneKareleri(film, fps || FPS), s = K[K.length - 1]; return s.bas + s.kare; };
 
-  /* ozelKareler(film, t, fps) → [{ id, i, t }] — ciz'in bu karede isteyeceği özel sahne kareleri (ciz'in dallarıyla aynı:
-     kare 0 kapak, geçişte önceki sahnenin son anı + gelen sahne, yoksa yalnız sahnenin kendisi; geçiş uzunluğu GECIS_NOTR). Dışa aktarma kareden önce bekler. */
+  /* ozelKareler(film, t, fps) → [{ id, i, t }] — ciz'in bu karede isteyebileceği özel sahne kareleri (kare 0 kapak, geçişte önceki
+     sahnenin son anı + gelen sahne, yoksa yalnız sahnenin kendisi; geçiş uzunluğu GECIS_NOTR). Dışa aktarma kareden önce bekler.
+     F11d-4: zemin geçişinde ciz yalnız birini çizer (p < 0.5 önceki, p ≥ 0.5 gelen); liste bilerek üst küme kalır: fazla kare
+     haritada kullanılmadan durur, gelen sahne ilk görünmeden ısınır, aivideo-disa.js ILERI_GECIS/paralel istek mantığı değişmez. */
   function ozelKareler(film, t, fps) {
     fps = fps || FPS;
     const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];

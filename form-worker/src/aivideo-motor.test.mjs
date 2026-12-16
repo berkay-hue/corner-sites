@@ -522,7 +522,7 @@ test("F11 motor: ozelKareler kapak, geçiş ve düz karede ciz ile aynı sahnele
   assert.equal(o[0].i, 1);
   // sahne 2'nin geçiş karesinde önceki özel sahnenin son anı da istenir
   film.sahneler[2].gecis = "push";
-  const N = M.GECIS_NOTR.kare; // F11c: yaratıcı filmde geçiş türü ne olursa olsun nötr çapraz geçiş
+  const N = M.GECIS_NOTR.kare; // F11c: yaratıcı filmde geçiş türü ne olursa olsun nötr geçiş (F11d-4: zemin üzerinden)
   assert.ok(N > 0);
   const g = M.ozelKareler(film, (K[2].bas + 1) / 30, 30);
   assert.deepEqual(g.map(x => x.id), ["s1_k9"]);
@@ -532,14 +532,23 @@ test("F11 motor: ozelKareler kapak, geçiş ve düz karede ciz ile aynı sahnele
   const f0 = ozelFilm(); f0.sahneler[0] = { ...f0.sahneler[0], tur: "ozel", ozel: { teknik: "abc", yedek_tur: "kinetic" } };
   const k0 = M.ozelKareler(f0, 0, 30);
   assert.equal(k0[0].id, "s0");
-  // ciz'in istediği kimliklerle birebir: geçiş karesinde her iki kimlik de ozelKaynak'a gider
+  // ciz'in istediği kimlikler: düz karede birebir; F11d-4 zemin geçişinde ciz yalnız görünen sahneyi ister (p < 0.5 önceki,
+  // p ≥ 0.5 gelen), ozelKareler bilerek üst küme kalır (iki sahne; fazlası haritada kullanılmadan durur)
   const ist = [];
   try {
     M.ozelKaynak = id => { ist.push(id); return null; };
-    for (const f of [K[1].bas + 3, K[2].bas + 1, K[2].bas + N + 2]) {
+    for (const f of [K[1].bas + N + 3, K[2].bas + N + 2]) {
       ist.length = 0;
       M.ciz(cizimCtx(1080, 1920), film, f / 30, { w: 1080, h: 1920 });
       assert.deepEqual([...new Set(ist)].sort(), M.ozelKareler(film, f / 30, 30).map(x => x.id).sort(), "kare " + f);
+    }
+    for (let gk = 0; gk < N; gk++) {
+      const f = K[2].bas + gk, liste = M.ozelKareler(film, f / 30, 30).map(x => x.id);
+      ist.length = 0;
+      M.ciz(cizimCtx(1080, 1920), film, f / 30, { w: 1080, h: 1920 });
+      const once = (gk + 1) / (N + 1) < 0.5;
+      assert.deepEqual([...new Set(ist)], once ? ["s1_k9"] : [], "geçiş karesi " + gk + ": yalnız görünen sahne istenir");
+      assert.ok(ist.every(id => liste.includes(id)), "ozelKareler üst küme, kare " + gk);
     }
   } finally { M.ozelKaynak = null; }
 });
@@ -609,7 +618,7 @@ const katmanli = fn => {
 
 test("F11c yaratıcıda paket yok", () => {
   paketYukle();
-  assert.deepEqual(M.GECIS_NOTR, { ad: "capraz", kare: 8 });
+  assert.deepEqual(M.GECIS_NOTR, { ad: "zemin", kare: 8, tepe: 0.85 });
   const f = yaraticiFilm("retro"), H = bmpHarita(f), K = S.sahneKareleri(f, 30);
   // 1) özel sahne pikselleri host bitmap'iyle birebir: zemin + tam kare drawImage, ardından paket/arka plan/üst çizimi yok
   for (const i of [0, 3]) {
@@ -639,36 +648,86 @@ test("F11c yaratıcıda paket yok", () => {
   const kin = kayitCtx(1080, 1920);
   M.ciz(kin, { ...kopya(f), tarz: "kinetik" }, t3, { w: 1080, h: 1920, ozel: H1 });
   assert.deepEqual(kin.log, y.log, "sade yedek tarz paketinden bağımsız");
-  // 3) özel→özel geçiş GECIS_NOTR: sahnenin geçiş türü ne olursa olsun 8 karelik çapraz geçiş (cut hariç)
-  const N = M.GECIS_NOTR.kare;
+  // 3) özel→özel geçiş GECIS_NOTR (F11d-4 zemin üzerinden): sahnenin geçiş türü ne olursa olsun 8 kare (cut hariç); hiçbir karede
+  //    iki sahne birlikte çizilmez, üstte kabuğun y.palet.bg rengiyle (paletCoz zemini) icDis örtüsü: uçlarda ~0, tepede ≤ 0.85
+  const N = M.GECIS_NOTR.kare, zemin = P.paletCoz(f).zemin;
+  assert.equal(N, 8);
+  const ortuCtx = () => {
+    const x = kayitCtx(1080, 1920), fr = x.fillRect;
+    x.fillRect = (...q) => { x.log.push(["dolgu", x.fillStyle, x.globalAlpha]); fr(...q); };
+    return x;
+  };
+  /* geçiş karesi → { ad: çizilen bitmap'ler, ortu: drawImage/sahne sonrası son dolgunun saydamlığı } */
+  const gecisKaresi = (film, H, k) => {
+    const x = ortuCtx();
+    M.ciz(x, film, k / 30, { w: 1080, h: 1920, ozel: H });
+    assert.equal(x.derinlik, 0);
+    const son = x.log[x.log.length - 1 - [...x.log].reverse().findIndex(e => e[0] === "dolgu")];
+    return { x, ad: x.cizilen.map(c => c[0].ad), son };
+  };
   katmanli(uretilen => {
     for (const g of ["flood", "push", "iris", "flash"]) {
-      const fg = yaraticiFilm("retro", g), Hg = bmpHarita(fg);
-      const a = kayitCtx(1080, 1920);
-      M.ciz(a, fg, (K[2].bas + 1) / 30, { w: 1080, h: 1920, ozel: Hg });
-      const x = uretilen[uretilen.length - 1];
-      assert.ok(x, "katman üretildi");
-      assert.deepEqual(a.cizilen.map(c => c[0].ad), ["b1", "katman"], g + ": önceki ana tuvalde, şimdiki katmandan");
-      assert.equal(a.log.find(e => e[1] === "katman")[2], 2 / (N + 1), g + ": katman alfası (gk+1)/(N+1)");
-      assert.ok(x.cizilen.some(c => c[0].ad === "b2"), g + ": şimdiki sahne katmanda");
-      assert.deepEqual(M.ozelKareler(fg, (K[2].bas + 1) / 30, 30).map(o => o.id).sort(), ["s1_k1", "s2_k2"]);
-      const son = kayitCtx(1080, 1920);
+      const fg = yaraticiFilm("retro", g), Hg = bmpHarita(fg), zg = P.paletCoz(fg).zemin, alfa = [];
+      for (let gk = 0; gk < N; gk++) {
+        const p = (gk + 1) / (N + 1), r = gecisKaresi(fg, Hg, K[2].bas + gk);
+        assert.deepEqual(r.ad, p < 0.5 ? ["b1"] : ["b2"], g + " kare " + gk + ": yalnız tek sahne (p < 0.5 önceki, p ≥ 0.5 gelen)");
+        const j = r.x.log.findIndex(e => e[0] === "drawImage");
+        assert.ok(r.x.log.indexOf(r.son) > j, g + " kare " + gk + ": örtü sahnenin üstünde");
+        assert.equal(r.son[1], zg, g + ": örtü rengi kabuk zemini (y.palet.bg)");
+        assert.ok(r.son[2] > 0 && r.son[2] <= 0.85 + 1e-9, g + " kare " + gk + ": örtü ≤ 0.85 (" + r.son[2] + ")");
+        alfa.push(r.son[2]);
+      }
+      assert.ok(alfa[0] < 0.05 && alfa[N - 1] < 0.05, g + ": ilk/son karede örtü ~0 " + alfa);
+      assert.ok(Math.max(...alfa) >= 0.8, g + ": ortada örtü tepeye yakın " + alfa);
+      for (let gk = 1; gk < N / 2; gk++) assert.ok(alfa[gk] > alfa[gk - 1] && alfa[N - 1 - gk] > alfa[N - gk], g + ": örtü önce artar, sonra azalır");
+      assert.equal(uretilen.length, 0, g + ": geçiş katmanı (KATMAN[2]) kullanılmaz");
+      assert.deepEqual(M.ozelKareler(fg, (K[2].bas + 1) / 30, 30).map(o => o.id).sort(), ["s1_k1", "s2_k2"], "ozelKareler üst küme");
+      const son = ortuCtx();
       M.ciz(son, fg, (K[2].bas + N) / 30, { w: 1080, h: 1920, ozel: Hg });
       assert.deepEqual(son.cizilen.map(c => c[0].ad), ["b2"], g + ": N. karede geçiş biter");
+      const sj = son.log.findIndex(e => e[0] === "drawImage");
+      assert.ok(!son.log.slice(sj).some(e => e[0] === "dolgu"), g + ": geçiş bitince örtü yok");
       assert.equal(son.derinlik, 0);
     }
+    assert.ok(zemin && P.paletCoz(f).zemin === zemin);
     const fc = yaraticiFilm("retro", "cut"), c = kayitCtx(1080, 1920);
     M.ciz(c, fc, (K[2].bas + 1) / 30, { w: 1080, h: 1920, ozel: bmpHarita(fc) });
     assert.deepEqual(c.cizilen.map(x => x[0].ad), ["b2"], "cut: geçiş yok");
-    // özel↔yedek geçişinde yedek sahne katmanda paketle çizilir, üst katman da katmanda (birlikte solar)
+    // özel↔yedek geçişi: p < 0.5'te yalnız özel sahne (yedeğin metni yok), p ≥ 0.5'te yalnız sade yedek (bitmap yok); örtü ikisinde de üstte
     const fy = yaraticiFilm("retro", "push"), Hy = bmpHarita(fy); delete Hy.s2_k2;
-    const d = kayitCtx(1080, 1920);
-    M.ciz(d, fy, (K[2].bas + 3) / 30, { w: 1080, h: 1920, ozel: Hy });
-    const xk = uretilen[uretilen.length - 1];
-    assert.deepEqual(d.cizilen.map(x => x[0].ad), ["b1", "katman"]);
-    assert.ok(xk.log.some(e => e[0] === "fillText"), "yedek sahne katmanda (sade) metinle");
-    assert.equal(xk.derinlik, 0); assert.equal(d.derinlik, 0);
+    const d0 = gecisKaresi(fy, Hy, K[2].bas + 2), d1 = gecisKaresi(fy, Hy, K[2].bas + 5);
+    assert.deepEqual(d0.ad, ["b1"]);
+    assert.ok(!d0.x.log.some(e => e[0] === "fillText" && e[1] !== "Temsili veri"), "önceki özel sahne görünürken yedeğin metni çizilmez (yalnız rozet)");
+    assert.deepEqual(d1.ad, []);
+    assert.ok(d1.x.log.some(e => e[0] === "fillText"), "gelen sade yedek metniyle");
+    assert.ok(d1.x.log.indexOf(d1.son) > d1.x.log.findLastIndex(e => e[0] === "fillText" && e[1] !== "Temsili veri"), "örtü yedek sahnenin üstünde (rozet ciz'de en üstte, eskisi gibi)");
+    // iki sahne de yedekte: geçiş karesinde yalnız bir sahnenin metni (önceki/gelen sahnenin satırları birlikte çizilmez)
+    const H0 = {}, metin = k => { const x = ortuCtx(); M.ciz(x, fy, k / 30, { w: 1080, h: 1920, ozel: H0 }); return new Set(x.log.filter(e => e[0] === "fillText").map(e => e[1])); };
+    const once = metin(K[2].bas - 1), sonra = metin(K[2].bas + N), ortak = new Set([...once].filter(m => sonra.has(m)));
+    for (let gk = 0; gk < N; gk++) {
+      const m = [...metin(K[2].bas + gk)].filter(x => !ortak.has(x));
+      const kaynak = (gk + 1) / (N + 1) < 0.5 ? once : sonra, oteki = kaynak === once ? sonra : once;
+      assert.ok(m.length > 0 && m.every(x => kaynak.has(x) && !oteki.has(x)), "yedek→yedek kare " + gk + ": tek sahnenin metni " + m);
+    }
+    assert.equal(uretilen.length, 0);
   });
+  // 3b) önizleme (ozelHarita yok, api.ozelKaynak): p < 0.5'te gelen özel sahne de istenir (önden ısınma) ama çizilmez;
+  //     p ≥ 0.5'te yalnız gelen sahne istenir ve çizilir. İstenen kimlikler ozelKareler üst kümesiyle birebir.
+  {
+    const fp = yaraticiFilm("retro", "push"), Hp = bmpHarita(fp), ist = [];
+    try {
+      M.ozelKaynak = id => { ist.push(id); return Object.hasOwn(Hp, id) ? Hp[id] : null; };
+      for (let gk = 0; gk < N; gk++) {
+        const k = K[2].bas + gk, once = (gk + 1) / (N + 1) < 0.5, x = kayitCtx(1080, 1920);
+        ist.length = 0;
+        M.ciz(x, fp, k / 30, { w: 1080, h: 1920 });
+        assert.deepEqual(x.cizilen.map(c => c[0].ad), once ? ["b1"] : ["b2"], "önizleme kare " + gk + ": yalnız tek sahne çizilir");
+        assert.deepEqual([...new Set(ist)].sort(), once ? ["s1_k1", "s2_k2"] : ["s2_k2"], "önizleme kare " + gk + ": istenen kareler");
+        if (once) assert.deepEqual([...new Set(ist)].sort(), M.ozelKareler(fp, k / 30, 30).map(o => o.id).sort(), "ozelKareler ile birebir");
+        assert.equal(x.derinlik, 0);
+      }
+    } finally { M.ozelKaynak = null; }
+  }
   // 4) standart kip: özel sahne yok → ozelKareler boş, geçişler eski GECIS_KARE süresinde, tarz paketi uygulanır
   const st = sablonFilm("rakamla-anlat", "tr", 30, { tarz: "retro" });
   for (let k = 0; k < K[K.length - 1].bas + K[K.length - 1].kare; k += 9) assert.deepEqual(M.ozelKareler(st, k / 30, 30), []);

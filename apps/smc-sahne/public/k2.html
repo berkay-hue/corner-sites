@@ -66,6 +66,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   var _kaldir = _govde.removeChild.bind(_govde);
   var _Date = W.Date, _perf = W.performance || null, _Math = W.Math;
   var _dondur = Object.freeze, _tanimla = Object.defineProperty, _anahtarlar = Object.keys, _diziMi = Array.isArray;
+  var _tanimAl = Object.getOwnPropertyDescriptor, _protoAl = Object.getPrototypeOf, _uygula = W.Reflect ? W.Reflect.apply : null;
   var _sonlu = Number.isFinite;
   var gonder = function (m, aktar) { try { UST.postMessage(m, EBEVEYN, aktar || []); } catch (_) { /* ebeveyn yok */ } };
 
@@ -162,6 +163,19 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   function aralik(t, a, b) { return b > a ? kis((t - a) / (b - a)) : (t >= a ? 1 : 0); }
   function vurus(t, hz) { hz = sayi(hz) && hz > 0 ? hz : 2; var f = (t * hz) % 1; if (f < 0) f += 1; return _Math.pow(1 - f, 3); }
   function fontYap(agirlik, boyut) { return (agirlik | 0) + ' ' + _Math.max(1, boyut).toFixed(1) + 'px ' + FONT; }
+  /* Okunurluk alt sınırı (sistem istemi kural 12 ile eş): y.w/34, 0,1 px yukarı yuvarlı (1080 → 31,8; 540 → 15,9).
+     fontYap'ın toFixed(1)'i bu değeri değiştirmez, font kelepçesi kabuğun kendi yazısına dokunmaz. */
+  function minBoyut() { return sayi(Y.w) && Y.w > 0 ? _Math.ceil(Y.w / 34 * 10) / 10 : 0; }
+  /* Ağırlık: 100–900 sayı (ya da '600' gibi tam yüzlük dizge) olduğu gibi; adlar videoda okunur kalsın diye en az 500
+     ('normal' 400 sıkıştırılmış videoda ince kalır); bilinmeyen 700 (eski davranış). */
+  var AGIRLIK_AD = _dondur(Object.assign(Object.create(null), { thin: 500, light: 500, lighter: 500, normal: 500, regular: 500, medium: 500, semibold: 600, demibold: 600, bold: 700, bolder: 800, extrabold: 800, black: 800 }));
+  function agirlikAl(a) {
+    if (sayi(a)) return a >= 100 && a <= 900 ? a : 700;
+    if (typeof a !== 'string') return 700;
+    var k = a.trim().toLowerCase();
+    if (/^[1-9]00$/.test(k)) return +k;
+    return sayi(AGIRLIK_AD[k]) ? AGIRLIK_AD[k] : 700;
+  }
   function hizaAl(h) { return h === 'sol' || h === 'left' ? 'left' : h === 'sag' || h === 'right' ? 'right' : 'center'; }
   function secenek(o) { return o && typeof o === 'object' ? o : {}; }
   function sarmala(c, sozler, maxG) {
@@ -173,21 +187,43 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     if (s) satirlar.push(s);
     return satirlar;
   }
+  /* s + '…' maxG'ye sığacak en uzun baş (ikili arama; vekil çifti bölünmez) */
+  function kes(c, s, maxG) {
+    var a = 0, b = s.length;
+    while (a < b) { var m = (a + b + 1) >> 1; if (c.measureText(s.slice(0, m) + '…').width <= maxG) a = m; else b = m - 1; }
+    var k = s.charCodeAt(a - 1);
+    if (a > 0 && k >= 0xd800 && k <= 0xdbff) a--;
+    return s.slice(0, a).replace(/\s+$/, '') + '…';
+  }
+  /* Yerleşim: istenen boyut MIN'den küçükse MIN'e çıkar; sığmazsa 0,88 adımla küçülür ama MIN'de durur. MIN'de istenen
+     satıra sığmıyorsa satır sayısı en çok 4'e çıkar (yalnız o.satir verilmediyse; açık satir:N korunur); o da yetmezse son satır
+     '…' ile kesilir; tek sözcüğü bile sığmayan satır da '…' ile kısalır. Sığan metin eskisiyle aynı boyut ve satırlarla çıkar. */
   function yerlesim(c, yazi, o) {
+    var MIN = minBoyut();
     var boyut = sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.h / 20;
-    var agirlik = sayi(o.agirlik) && o.agirlik >= 100 && o.agirlik <= 900 ? o.agirlik : 700;
+    if (boyut < MIN) boyut = MIN;
+    var agirlik = agirlikAl(o.agirlik);
     var maxG = sayi(o.maxGenislik) && o.maxGenislik > 0 ? o.maxGenislik : Y.gv.w;
-    var satirMax = sayi(o.satir) && o.satir >= 1 && o.satir <= 4 ? (o.satir | 0) : 2;
-    var sozler = yazi.split(/\s+/).filter(function (x) { return x; }), satirlar = [];
-    for (var d = 0; d < 8; d++) {
+    var acik = sayi(o.satir) && o.satir >= 1 && o.satir <= 4, satirMax = acik ? (o.satir | 0) : 2;
+    var sozler = yazi.split(/\s+/).filter(function (x) { return x; }), satirlar = [], genis = 0, sigdi = false;
+    for (var d = 0; d < 24; d++) {
       c.font = fontYap(agirlik, boyut);
       satirlar = sarmala(c, sozler, maxG);
-      var genis = 0;
+      genis = 0;
       for (var i = 0; i < satirlar.length; i++) genis = _Math.max(genis, c.measureText(satirlar[i]).width);
-      if (satirlar.length <= satirMax && genis <= maxG) break;
-      boyut *= 0.88;
+      if (satirlar.length <= satirMax && genis <= maxG) { sigdi = true; break; }
+      if (boyut <= MIN) break;
+      boyut = _Math.max(MIN, boyut * 0.88);
     }
-    if (satirlar.length > satirMax) { satirlar = satirlar.slice(0, satirMax); satirlar[satirMax - 1] += '…'; }
+    if (!sigdi) {
+      if (!acik && satirlar.length > satirMax) satirMax = _Math.min(4, satirlar.length);
+      if (satirlar.length > satirMax) {
+        var son = satirlar.slice(satirMax - 1).join(' ');
+        satirlar = satirlar.slice(0, satirMax);
+        satirlar[satirMax - 1] = c.measureText(satirlar[satirMax - 1] + '…').width <= maxG ? satirlar[satirMax - 1] + '…' : kes(c, son, maxG);
+      }
+      for (var j = 0; j < satirlar.length; j++) if (c.measureText(satirlar[j]).width > maxG) satirlar[j] = kes(c, satirlar[j], maxG);
+    }
     return { boyut: boyut, agirlik: agirlik, satirlar: satirlar, maxG: maxG };
   }
   function metin(c, yazi, o) {
@@ -377,7 +413,13 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         var p = ease.out(aralik(t, i * sure / 3, i * sure / 3 + 0.4)), x = x0 + (x1 - x0) * i / 2;
         if (i > 0) cizgi(c, x0 + (x1 - x0) * (i - 1) / 2, y, x, y, { ilerleme: p, renk: Y.pal.ikincil, kalinlik: r * 0.25 });
         if (p > 0) daire(c, x, y, r * (0.5 + 0.5 * ease.back(p)), { dolgu: Y.pal.vurgu });
-        if (p > 0 && typeof etk[i] === 'string') { c.save(); c.globalAlpha *= p; metin(c, etk[i], { x: x, y: y + r * 2.4, boyut: r * 0.9, agirlik: 600, maxGenislik: (x1 - x0) / 2.2 }); c.restore(); }
+        if (p > 0 && typeof etk[i] === 'string') {
+          /* etiket en az MIN; 2'den çok satıra çıkarsa üst kenarı 2 satırlık yerde kalsın diye aşağı kayar (daireye binmez) */
+          var eo = { x: x, y: y + r * 2.4, boyut: _Math.max(r * 0.9, minBoyut()), agirlik: 600, maxGenislik: (x1 - x0) / 2.2 };
+          var eL = yerlesim(c, metinAl(etk[i], 300), eo);
+          if (eL.satirlar.length > 2) eo.y += (eL.satirlar.length - 2) * eL.boyut * 1.15 / 2;
+          c.save(); c.globalAlpha *= p; metin(c, etk[i], eo); c.restore();
+        }
       }
     },
     kapanisHapi: function (c, yazi, t, o) {
@@ -386,13 +428,17 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       if (!yazi) return;
       var p = ease.back(aralik(t, sayi(o.baslangic) ? o.baslangic : 0, (sayi(o.baslangic) ? o.baslangic : 0) + 0.5));
       if (p <= 0) return;
-      var boyut = sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.h / 26, x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.gv.y + Y.gv.h * 0.8;
+      var boyut = _Math.max(sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.h / 26, minBoyut()), x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.gv.y + Y.gv.h * 0.8;
+      /* hap yazının gerçek (küçülmüş/kesilmiş) tek satırına göre ölçülür; yazı en az MIN, satır artmaz */
+      var to = { x: x, y: y, boyut: boyut, agirlik: 700, renk: renkAl(o.renk) || Y.pal.vurguUstu, maxGenislik: Y.gv.w * 0.8, satir: 1 };
+      var L = yerlesim(c, yazi, to);
+      boyut = L.boyut;
       c.font = fontYap(700, boyut);
-      var tw = _Math.min(c.measureText(yazi).width, Y.gv.w * 0.8), hw = tw + boyut * 1.6, hh = boyut * 2;
+      var tw = _Math.min(c.measureText(L.satirlar[0] || '').width, Y.gv.w * 0.8), hw = tw + boyut * 1.6, hh = boyut * 2;
       c.save(); c.translate(x, y); c.scale(p, p);
       yolKutu(c, -hw / 2, -hh / 2, hw, hh, hh / 2); c.fillStyle = renkAl(o.dolgu) || Y.pal.vurgu; c.fill();
       c.restore();
-      if (p > 0.6) { c.save(); c.globalAlpha *= kis((p - 0.6) / 0.4); metin(c, yazi, { x: x, y: y, boyut: boyut, agirlik: 700, renk: renkAl(o.renk) || Y.pal.vurguUstu, maxGenislik: Y.gv.w * 0.8, satir: 1 }); c.restore(); }
+      if (p > 0.6) { c.save(); c.globalAlpha *= kis((p - 0.6) / 0.4); metin(c, yazi, to); c.restore(); }
     }
   });
   var YARDIM = _dondur({
@@ -501,7 +547,29 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     var el;
     if (_OC) el = new _OC(w, h); else { if (tuval && tuval.dom) { try { _kaldir(tuval.el); } catch (_) { /* yok */ } } el = tuvalYap(); el.width = w; el.height = h; }
     tuval = { w: w, h: h, el: el, c: el.getContext('2d'), oc: !!_OC, dom: !_OC };
+    fontKelepce(tuval.c);
     return tuval;
+  }
+  /* Okunurluk ağı: sahne kodu c.font'a MIN'den küçük px yazarsa (ör. '700 20px …' 1080'de) boyut MIN'e çıkar.
+     Tuvalin kendi örneğine, değiştirilemez (configurable:false) bir erişimci konur; okuma yerel getter'dır, yazma
+     yerel setter'a giden bir kabuk fonksiyonudur. Sahne zaten aynı realm'de kabuk fonksiyonlarına (y.*) erişir; bu
+     erişimci yeni bir yetki açmaz. Dönüşüm (scale) hesaba katılmaz: ölçekle açılan yazılar bozulmasın. */
+  function fontKelepce(c) {
+    if (!c || !_uygula) return;
+    try {
+      var p = _protoAl(c), d = null;
+      if (_tanimAl(c, 'font')) return;
+      for (var i = 0; i < 8 && p && !d; i++) { d = _tanimAl(p, 'font') || null; if (!d) p = _protoAl(p); }
+      if (!d || typeof d.get !== 'function' || typeof d.set !== 'function') return;
+      var yerelYaz = d.set;
+      _tanimla(c, 'font', { configurable: false, enumerable: false, get: d.get,
+        set: function (v) { _uygula(yerelYaz, c, [typeof v === 'string' ? fontSinirla(v) : v]); } });
+    } catch (_) { /* kelepçe yok: yalnız y.* yardımcıları alt sınırı uygular */ }
+  }
+  function fontSinirla(v) {
+    var m = minBoyut();
+    if (!(m > 0) || v.length > 400) return v;
+    return v.replace(/(^|\s)(\d*\.?\d+)px(?=\s|\/|$)/i, function (h, on, n) { return +n < m ? on + m + 'px' : h; });
   }
   function temizle(c, w, h) {
     if (typeof c.reset === 'function') { c.reset(); return; }
