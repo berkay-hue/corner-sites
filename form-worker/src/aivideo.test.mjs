@@ -1421,7 +1421,7 @@ test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HAT
   const { SURE_SAHNE, yaraticiYapi, YAR_SURUM, AV, ISTEM_SURUM: IS } = { ...AVM, ISTEM_SURUM };
   assert.deepEqual(JSON.parse(JSON.stringify(SURE_SAHNE)), { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] });
   assert.ok(Object.isFrozen(SURE_SAHNE) && Object.isFrozen(SURE_SAHNE[60]));
-  assert.equal(YAR_SURUM, "av1.3-y2");
+  assert.equal(YAR_SURUM, "av1.3-y3");
   assert.equal(IS, "av1.3");
   for (const [k, v] of Object.entries({ MAX_TOK_PLAN_YAR: 6000, SAHNE_GUN: 120, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1,
     SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06, OZEL_SAYI: 3, MAX_TOK_PLAN: 4000 })) assert.equal(AV[k], v, k);
