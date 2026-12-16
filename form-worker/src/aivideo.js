@@ -673,7 +673,9 @@ export async function tavanDurum(c, day) {
   const istemDolu = dolu || (Number(r.musd_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_istem) || 0) >= AV.ISTEM_TAVAN_ORAN * tok;
   // F11 sahne kodu alt tavanı: aivideo_sahne en çok SAHNE_TAVAN_ORAN (dolunca istemci hazır türe düşer)
   const sahneDolu = dolu || (Number(r.musd_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tok;
-  return { model, dolu, istemDolu, sahneDolu, musd, fiyatsiz, tavan, tok };
+  // F11c [D#8]: sahne alt tavanında kalan USD (aynı sorgudan; plan anı kapasite rezervasyonu)
+  const sahneKalanUsd = (AV.SAHNE_TAVAN_ORAN * tavan * 1e6 - (Number(r.musd_sahne) || 0)) / 1e6;
+  return { model, dolu, istemDolu, sahneDolu, sahneKalanUsd, musd, fiyatsiz, tavan, tok };
 }
 
 async function onbellekOku(c, uid, proje, hash) {
@@ -866,13 +868,14 @@ export async function plan(c, a, v, secenek = {}) {
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
   const U = int(env.GEN_USER_PER_DAY, 40), PG = P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, mmax = P.video_gorsel;
-  const [uK, avpK, idK, ipK, yK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
-    keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
+  const [uK, avpK, idK, ipK, yK, ytK, yuK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
+    keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), keyOf(env, day, "avyt", `${uid}|${proje}`), keyOf(env, day, "avyu", `${uid}`),
+    ...(ben ? [keyOf(env, day, "avb", `u:${uid}:${proje}`)] : [])]);
   const pc = await aylik(c, a, month);
   if (!pc) return fail("migration_pending", 503, origin);
   const { m, off } = pc;
-  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(ben ? { avb: bK } : {}) });
-  const odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
+  const n = await counts(db, day, { u: uK, avp: avpK, idem: idK, avip: ipK, ...(yar ? { avy: yK } : {}), ...(yar && !ben ? { avyt: ytK } : {}), ...(ben ? { avb: bK } : {}) });
+  let odendi = ben ? n.avb >= 1 : n.avy >= 1;  // yaratıcı/benzer bu proje için bugün ödendi mi (isabet ücretsiz)
   const kalan = (vg, nn) => ({ ay: Math.max(0, mmax - vg), gun: Math.max(0, Math.min(PG - nn.avp, U - nn.u)) });
   const K = krediAyar(env);
   const kredi = (harcanan, vg) => ({ kredi: { harcanan: harcanan * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
@@ -881,6 +884,15 @@ export async function plan(c, a, v, secenek = {}) {
     try { await db.prepare("SELECT 1 FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, day).first(); }
     catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   }
+  // F11c [D#9]: ödenmiş yaratıcı projede (avy) her yeniden plan, isabet dahil, 'avyt' ile sayılır (max YAR_YENIDEN). Hak ayrılamazsa
+  // yeniden plan ücretlidir (vg_yar yeniden; avy/avyt'ye dokunmaz, yeni ücretsiz hak açmaz). Standart ve benzer kipte davranış aynı.
+  const avytIt = { name: "avyt", kind: "avyt", key: ytK, inc: 1, max: AV.YAR_YENIDEN };
+  let yenidenHak = false, ucretliYeniden = false;
+  if (yar && !ben && odendi) {
+    yenidenHak = n.avyt < AV.YAR_YENIDEN && (await reserve(db, day, [avytIt])).ok;
+    if (!yenidenHak) { ucretliYeniden = true; odendi = false; }
+  }
+  const avytIade = async yanit => { if (yenidenHak) await batchLater(c.ctx, db, decr(db, day, [avytIt])); return yanit; };
 
   // F11 D: yaratıcı isabet yalnız bu proje için BUGÜN yaratıcı ödendiyse ('avy') ücretsizdir. Önbellek 24 saat, atama satırı güne bağlı:
   // gün dönümünde isabet ödemesiz yeni satır + sahne hakkı açmasın; avy yoksa normal (ücretli) plan yoluna düşer.
@@ -907,27 +919,36 @@ export async function plan(c, a, v, secenek = {}) {
     yanit.film.gorsel_dil = kart;
     return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben) }, 200, origin);
   }
-  if (t.dolu) return fail("daily_usd_cap", 503, origin);
+  if (t.dolu) return avytIade(fail("daily_usd_cap", 503, origin));
 
   // Proje anahtarı (avi) yalnız BAŞARILI faturalı plandan sonra konur: işaret varsa bu proje bugün aylık haktan düşmüştür, plan
   // ücretsizdir. Uçuşta olan bir isteğin işaretine binilmez (o istek reddedilip iade alırsa bu istek bedava kalırdı). İşaretsiz eşzamanlı
   // istekler ayrı ayrı hak ayırır (her biri boş yer ister); işareti ikinci koyan kendi hakkını iade eder → proje başına günde tek düşüm.
   // F11: standart vg_std (bugün bu proje düştüyse 0); yaratıcı vg_yar, bugün standart ödendiyse yalnız fark, yaratıcı ödendiyse 0 ('avy').
   const ayrildi = n.idem >= 1;
-  const inc = !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ayrildi ? K.vg_yar - K.vg_std : K.vg_yar;
+  const inc = !yar ? (ayrildi ? 0 : K.vg_std) : odendi ? 0 : ben ? K.vg_ben : ucretliYeniden || !ayrildi ? K.vg_yar : K.vg_yar - K.vg_std;
+  const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
+  // F11c §1.2: yaratıcıda arketip yok; sahne sayısı yalnız süreden (yonetim.sahne_sayisi aralığa kıstırılır)
+  const yYapi = yar ? yaraticiYapi(tohum, v.yonetim, v.sure) : null;
+  // F11c [D#8] kapasite rezervasyonu: ödemeden (kredi + avy/avyu) ÖNCE sahne alt tavanında N sahnelik yer yoksa 503 (aynı tavanDurum okuması)
+  if (yar && inc > 0) {
+    const N = v.eski ? Math.min(yYapi.sahne, v.ozel_sayi ?? AV.OZEL_SAYI) : yYapi.sahne;
+    if (t.sahneDolu || !(t.sahneKalanUsd >= N * AV.SAHNE_USD_TAHMIN)) return fail("yaratici_kapasite", 503, origin, { oneri: "standart" });
+  }
   if (inc > 0 && m.vg + inc > mmax) {
     if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim, kalan: kalan(m.vg, n) });
     return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(m.vg, n) });
   }
   const full = n.avp + 1 > PG ? "plan" : n.u + 1 > U ? "user" : n.avip + 1 > AV.IP_GUN ? "ip" : null;
-  if (full) return fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) });
+  if (full) return avytIade(fail("daily_limit", 429, origin, { scope: full, kalan: kalan(m.vg, n) }));
 
-  if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return fail("bot", 403, origin);
+  if (!(await turnstile(env, c.io.fetch, body.ts, ip))) return avytIade(fail("bot", 403, origin));
 
   const it = {
     mo: { name: "mo", month, user: uid, kind: "vg", inc, max: mmax - off.vg },
     avy: { name: "avy", kind: "avy", key: yK, inc: 1, max: 1 },
     avb: { name: "avb", kind: "avb", key: bK, inc: 1, max: 1 },
+    avyu: { name: "avyu", kind: "avyu", key: yuK, inc: 1, max: 1e9 },  // kullanıcı başı ödenen yaratıcı video (sınırsız); avs2 tavanı buna bağlı (B)
     idem: { name: "idem", kind: "avi", key: idK, inc: 1, max: 1 },
     avp: { name: "avp", kind: "avp", key: avpK, inc: 1, max: PG },
     u: { name: "u", kind: "u", key: uK, inc: 1, max: U },
@@ -935,7 +956,9 @@ export async function plan(c, a, v, secenek = {}) {
   };
   const hak = inc > 0 ? [it.mo] : [], gunluk = [it.avp, it.u, it.avip];
   const r = await reserve(db, day, [...hak, ...gunluk]);
+  if (yenidenHak) hak.push(avytIt);  // LLM hatasında ücretsiz yeniden plan hakkı da iade
   if (!r.ok) {
+    await avytIade();
     if (r.failed.includes("mo")) {
       if (yar) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: inc * K.birim, kalan_kredi: 0, kalan: kalan(mmax, n) });
       return fail("quota", 402, origin, { kind: "video_gorsel", kalan: kalan(mmax, n) });
@@ -947,9 +970,7 @@ export async function plan(c, a, v, secenek = {}) {
   let vg = charged ? r.n.mo + off.vg : m.vg;
   const nn = { avp: r.n.avp, u: r.n.u };
 
-  const tohum = v.tohum ?? (parseInt(hash.slice(0, 8), 16) >>> 0);
-  // F11c §1.2: yaratıcıda arketip yok; sahne sayısı yalnız süreden (yonetim.sahne_sayisi aralığa kıstırılır)
-  v.yapi = yar ? yaraticiYapi(tohum, v.yonetim, v.sure) : arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
+  v.yapi = yar ? yYapi : arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
   if (ben) iskeletUygula(v, ben);
   let o, err, temiz;
   try {
@@ -988,9 +1009,11 @@ export async function plan(c, a, v, secenek = {}) {
       if (!(await reserve(db, day, [it.avb])).ok) {
         await batchLater(c.ctx, db, decr(db, day, [it.mo]));
         charged = false;
-      } else await reserve(db, day, [it.avy, ...(ayrildi ? [] : [it.idem])]);
+      } else await reserve(db, day, [it.avy, it.avyu, ...(ayrildi ? [] : [it.idem])]);
+    } else if (yar && charged && ucretliYeniden) {  // ücretli yeniden plan: avy zaten dolu; yalnız ödenen video sayısı (avyu) +1
+      await reserve(db, day, [it.avyu]);
     } else if (yar && charged) {  // yaratıcı işareti (avy) ikinci koyan kendi kredisini iade eder; standart işareti (avi) de konur (sonra standart bedava)
-      if (!(await reserve(db, day, [it.avy])).ok) {
+      if (!(await reserve(db, day, [it.avy, it.avyu])).ok) {  // ilk ödeme: avyu +1 aynı batch'te (avy dolarsa geri alınır)
         await batchLater(c.ctx, db, decr(db, day, [it.mo]));
         charged = false;
       } else if (!ayrildi && !(await reserve(db, day, [it.idem])).ok) {

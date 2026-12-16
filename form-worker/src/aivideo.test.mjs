@@ -1568,8 +1568,11 @@ test("F11c ozel_sayi eski istemci uyumluluk yolu", async () => {
   assert.equal(eski.sonuc.status, 200);
   assert.equal(eski.sonuc.f.llm, 1, "eski istemci yeni istemcinin önbelleğini almaz");
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sonuc WHERE user_id = 3"), 2);
-  // her biri kendi önbelleğinden döner
+  // her biri kendi önbelleğinden döner (ücretsiz yeniden plan sınırı [D#9] ayrı testte; burada her isabet öncesi avyt sıfırlanır)
+  const avytSifir = () => db.prepare("DELETE FROM gen_usage WHERE kind = 'avyt'").run();
+  avytSifir();
   const y2 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1 });
+  avytSifir();
   const e2 = await logYakala(() => call(db, "/gen/aivideo", { ...b, ozel_sayi: 2 }, { who: "E", env: YAR1 }));
   assert.deepEqual([y2.status, y2.f.llm, y2.body.onbellek], [200, 0, true]);
   assert.deepEqual([e2.sonuc.status, e2.sonuc.f.llm, e2.sonuc.body.onbellek], [200, 0, true]);
@@ -1767,4 +1770,81 @@ test("F11c A4 plan yaratıcı yolu: kırpma, sahne_sayisi, tarz, yapi, aivideo_p
   const h = await call(db, "/gen/aivideo", planBody({ proje_id: p, kip: "yaratici" }), { who: "E", env: YAR1 });
   assert.deepEqual([h.status, h.f.llm, h.body.onbellek], [200, 0, true]);
   assert.deepEqual(h.body.yapi, r.body.yapi);
+});
+
+test("F11c kapasite rezervasyonu ödemeden önce", async () => {
+  const db = freshDb();
+  // sahne alt tavanı: varsayılan 10 USD × SAHNE_TAVAN_ORAN 0,5 = 5 USD; 4,8 USD harcanmış → kalan 0,2 < N × SAHNE_USD_TAHMIN (N ≥ 4)
+  fiyat(db, "m-sahne");
+  kullanim(db, "aivideo_sahne", "m-sahne", 320_000);
+  const t = await AVM.tavanDurum({ db: d1(db), env: { GEN_MODEL: "m" } }, day());
+  assert.ok(Math.abs(t.sahneKalanUsd - 0.2) < 1e-9 && !t.dolu && !t.sahneDolu, JSON.stringify(t));
+  const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r.status, r.body.error, r.body.oneri, r.f.llm], [503, "yaratici_kapasite", "standart", 0]);
+  assert.equal(vg(db, 3), 0, "kredi kesilmez");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM gen_usage WHERE kind IN ('avy', 'avyu', 'avyt', 'avi', 'avp', 'u', 'avip') AND n > 0"), 0, "avy/avyu ve günlük sayaçlar yazılmaz");
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_yaratici WHERE user_id = 3"), 0);
+  // standart kip aynı anda çalışır (öneri: standart)
+  const s = await plan(db, {}, { who: "E", env: YAR1 });
+  assert.equal(s.status, 200, JSON.stringify(s.body));
+  // eski istemci (ozel_sayi 3): N = 3 → 0,18 ≤ 0,2 yer var, plan geçer
+  const e = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", ozel_sayi: 3 }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.equal(e.status, 200, JSON.stringify(e.body));
+  // yer açılınca (kalan 0,55 ≥ 9 × 0,06) yaratıcı plan geçer ve ilk ödemede avyu +1
+  db.prepare("UPDATE llm_usage SET tok_out = 30000 WHERE feature = 'aivideo_sahne'").run();
+  const vg0 = vg(db, 3);
+  const y = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([y.status, y.body.charged], [200, true], JSON.stringify(y.body));
+  assert.ok(vg(db, 3) > vg0);
+  assert.equal(await getUsage(db, "avyu", "3"), 2, "eski istemci + yeni istemci: iki ödenen yaratıcı video");
+  // tavan tamamen doluysa (sahneDolu) de 503
+  db.prepare("UPDATE llm_usage SET tok_out = 340000 WHERE feature = 'aivideo_sahne'").run();
+  const d = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([d.status, d.body.error, d.f.llm], [503, "yaratici_kapasite", 0]);
+});
+
+test("F11c ücretsiz yeniden plan sınırı", async () => {
+  const db = freshDb(), p = proje(), b = planBody({ kip: "yaratici", proje_id: p });
+  const avyt = () => getUsage(db, "avyt", `3|${p}`);
+  // ilk plan: vg_yar kesilir, avy 1, avyu 1, avyt 0
+  const r1 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r1.status, r1.body.charged], [200, true], JSON.stringify(r1.body));
+  const v1 = vg(db, 3), h1 = r1.body.kredi.harcanan;
+  assert.ok(v1 > 0 && h1 > 0);
+  assert.deepEqual([await getUsage(db, "avy", `u:3:${p}`), await getUsage(db, "avyu", "3"), await avyt()], [1, 1, 0]);
+  // 1. yeniden plan (önbellek isabeti): ücretsiz, avyt 1
+  const r2 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1 });
+  assert.deepEqual([r2.status, r2.f.llm, r2.body.onbellek, r2.body.charged, r2.body.kredi.harcanan], [200, 0, true, false, 0]);
+  assert.equal(vg(db, 3), v1);
+  assert.equal(await avyt(), 1);
+  // 2. yeniden plan (isabet olsa da): vg_yar yeniden kesilir, LLM çağrılır; avyt ve avy değişmez, avyu +1 (ödenen video)
+  const r3 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r3.status, r3.f.llm, r3.body.charged, r3.body.kredi.harcanan], [200, 1, true, h1], JSON.stringify(r3.body));
+  assert.equal(vg(db, 3), 2 * v1);
+  assert.deepEqual([await getUsage(db, "avy", `u:3:${p}`), await avyt(), await getUsage(db, "avyu", "3")], [1, 1, 2]);
+  // ücretli yeniden plan yeni ücretsiz hak açmaz: 3. yeniden plan yine ücretli
+  const r4 = await call(db, "/gen/aivideo", b, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([r4.status, r4.body.charged], [200, true]);
+  assert.equal(vg(db, 3), 3 * v1);
+  // ödenmiş projede isabetsiz (gövde değişti) 1. yeniden plan ücretsiz; LLM hatasında avyt iade edilir
+  const p2 = proje(), b2 = planBody({ kip: "yaratici", proje_id: p2 });
+  await call(db, "/gen/aivideo", b2, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  const v2 = vg(db, 3);
+  const bozuk = await call(db, "/gen/aivideo", { ...b2, konu: "Bozuk yanıt veren yeniden plan" }, { who: "E", env: YAR1, q: [llmOk({ bozuk: 1 })] });
+  assert.notEqual(bozuk.status, 200);
+  assert.equal(await getUsage(db, "avyt", `3|${p2}`), 0, "hata: ücretsiz yeniden plan hakkı iade");
+  const yen = await call(db, "/gen/aivideo", { ...b2, konu: "Değişen konu ile yeniden plan" }, { who: "E", env: YAR1, q: [LLM_YAR2()] });
+  assert.deepEqual([yen.status, yen.f.llm, yen.body.charged], [200, 1, false], JSON.stringify(yen.body));
+  assert.equal(vg(db, 3), v2);
+  assert.equal(await getUsage(db, "avyt", `3|${p2}`), 1);
+  assert.equal(await getUsage(db, "avyu", "3"), 4);
+  // standart kipte yeniden plan bedava kalır, avyt yazılmaz
+  const ps = proje();
+  const s1 = await plan(db, { proje_id: ps }, { who: "E", env: YAR1 });
+  const vs = vg(db, 3);
+  const s2 = await plan(db, { proje_id: ps, konu: "Standart yeniden plan bir" }, { who: "E", env: YAR1 });
+  const s3 = await plan(db, { proje_id: ps, konu: "Standart yeniden plan iki" }, { who: "E", env: YAR1 });
+  assert.deepEqual([s1.status, s1.body.charged, s2.body.charged, s3.body.charged], [200, true, false, false]);
+  assert.equal(vg(db, 3), vs);
+  assert.equal(await getUsage(db, "avyt", `3|${ps}`), 0);
 });
