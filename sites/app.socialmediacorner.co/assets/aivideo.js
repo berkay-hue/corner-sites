@@ -72,7 +72,7 @@ var HATA={
   email_unverified:['Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from the Account page.'],
   ag:['Bağlantı kurulamadı; internetini kontrol et.','Could not connect; check your internet.'],zaman:['İstek zaman aşımına uğradı.','The request timed out.'],vazgec:['İstek iptal edildi.','Request cancelled.'],
   bicim:['Yanıt okunamadı.','The response could not be read.'],oturum:['Önce giriş yap.','Please sign in first.'],
-  kredi_yetersiz:['Yeterli kredin yok.','Not enough credits.'],yaratici_yok:['Yaratıcı mod bu hesapta açık değil.','Creative mode is not enabled for this account.'],busy:['Şu an yoğunluk var; sahne şablonla çizildi.','We\'re busy right now; the scene used a template.'],sahne_limit:['Bu proje için yeniden üretme hakkı doldu.','No more regenerations for this project.']
+  kredi_yetersiz:['Yeterli kredin yok.','Not enough credits.'],yaratici_kapasite:['Yaratıcı kip bugün dolu, standart kiple devam et.','Creative mode is full today; continue with Standard mode.'],yaratici_yok:['Yaratıcı mod bu hesapta açık değil.','Creative mode is not enabled for this account.'],busy:['Şu an yoğunluk var; sahne şablonla çizildi.','We\'re busy right now; the scene used a template.'],sahne_limit:['Bu proje için yeniden üretme hakkı doldu.','No more regenerations for this project.']
 };
 var GUNLUK={plan:['Bugünkü AI Video oluşturma hakkın bitti; yarın yenilenir.','You have used today\'s AI Video creations; they reset tomorrow.'],user:['Bugünkü üretim hakkın bitti; yarın yenilenir.','You have used today\'s generations; they reset tomorrow.'],
   revize:['Bugünkü düzeltme hakkın bitti.','You have used today\'s revisions.'],istem:['Bugünkü istem geliştirme hakkın bitti; yarın yenilenir.','You have used today\'s prompt improvements; they reset tomorrow.'],proje:['Bu projedeki düzeltme hakkın doldu.','This project\'s revisions are used up.'],ip:['Bu ağdan bugün çok istek geldi.','Too many requests from this network today.'],sahne:['Bugünkü özel sahne hakkın bitti; sahne şablonla çizildi.','You have used today\'s custom scenes; the scene used a template.']};
@@ -141,7 +141,7 @@ function studyoKur(kalan){
   cip=el('p','av-cip');sr=el('p','sr');sr.setAttribute('role','status');sr.setAttribute('aria-live','polite');
   alan=el('div','av-alan');tsKutu=el('div','av-ts');tsKutu.id='turnstile';
   kok.appendChild(cip);kok.appendChild(sr);kok.appendChild(alan);kok.appendChild(tsKutu);
-  cipYaz(kalan);otoAc();w.addEventListener('pagehide',kayitBosalt);
+  cipYaz(kalan);otoAc();w.addEventListener('pagehide',kayitBosalt);w.addEventListener('pagehide',function(){OZ.iptal()});
 }
 function cipYaz(k){
   if(k&&typeof k==='object'){var ay=sayi(k.ay),gun=sayi(k.gun);if(ay!==null&&gun!==null)KALAN={ay:ay,gun:gun}}
@@ -220,11 +220,12 @@ function projeId(){var a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01
   if(w.crypto&&w.crypto.getRandomValues)w.crypto.getRandomValues(b);else for(var j=0;j<16;j++)b[j]=Math.floor(Math.random()*256);
   for(var i=0;i<16;i++)s+=a.charAt(b[i]&63);return s}
 var aktif=null;
-/* istek(govde, ms) → Promise<yanıt>; hata: {kod, kapsam, kalan, ucret} */
-function istek(govde,ms){
-  var tok=oturumJeton();if(!tok)return Promise.reject({kod:'oturum'});
+/* istek(govde, ms, signal) → Promise<yanıt>; hata: {kod, kapsam, kalan, ucret}. F11c [D#18]: dış signal iç zaman aşımı denetleyicisiyle birleşir */
+function istek(govde,ms,sg){
+  var tok=oturumJeton();if(!tok)return Promise.reject({kod:'oturum'});if(sg&&sg.aborted)return Promise.reject({kod:'vazgec',mod:govde.mod});
   var ac=w.AbortController?new AbortController():null,iz={vazgec:false,zaman:false};aktif={ac:ac,iz:iz};
-  var saat=setTimeout(function(){iz.zaman=true;if(ac)ac.abort()},ms);
+  function kes(){iz.vazgec=true;if(ac)ac.abort()}if(sg&&sg.addEventListener)sg.addEventListener('abort',kes);
+  var saat=setTimeout(function(){iz.zaman=true;if(ac)ac.abort()},ms);function birak(){clearTimeout(saat);if(sg&&sg.removeEventListener)sg.removeEventListener('abort',kes)}
   return (govde.mod==='istem'?Promise.resolve(''):tsAl()).then(function(ts){
     govde.ts=ts;var metin=JSON.stringify(govde);
     var bayt=w.TextEncoder?new TextEncoder().encode(metin).length:metin.length;
@@ -236,7 +237,7 @@ function istek(govde,ms){
     if(x.s===200&&y&&y.ok===true)return y;
     var kod=y&&typeof y.error==='string'?y.error:'bicim';
     return Promise.reject({kod:kod,mod:govde.mod,kapsam:y&&y.scope,kalan:y&&y.kalan,ucret:y?y.charged:undefined,gerek:y&&y.gerek,kalanKredi:y&&y.kalan_kredi,durum:x.s});
-  }).then(function(y){clearTimeout(saat);aktif=null;tsSifirla();return y},function(r){clearTimeout(saat);aktif=null;tsSifirla();return Promise.reject(r&&r.kod?r:{kod:'ag'})});
+  }).then(function(y){birak();aktif=null;tsSifirla();return y},function(r){birak();aktif=null;tsSifirla();return Promise.reject(r&&r.kod?r:{kod:'ag'})});
 }
 function vazgec(){if(aktif){aktif.iz.vazgec=true;if(aktif.ac)aktif.ac.abort()}}
 /* F11 Yaratıcı mod: kredi, kip seçici, özel sahne istekleri ve kabuk bağı SmcAvOzel'de (aivideo-ozel.js) */var OZ=w.SmcAvOzel.kur({w:w,T:T,EN:EN,el:el,dugme:dugme,uid:uid,sayi:sayi,duyur:duyur,hataYazi:hataYazi,HATA:HATA,aiAcik:aiAcik,api:API,jeton:oturumJeton,ornek:ORNEK,AR:AR,S:S,M:M,FPS:FPS});/* F11b: türev arayüzü (♥/Geliştir/Benzerini yap) yalnız Yaratıcı mod açıkken; fiyat aivideo_kredi'den */var TV=null;function tvAl(fn){if(!aiAcik())return;OZ.oku().then(function(K){if(!K||K.acik!==true)return;if(!TV)TV=AR.turev({EN:EN,istek:OZ.istek,duyur:duyur,fiyat:OZ.K,kap:d.body,hataYazi:hataYazi});fn(TV)},function(){})}
@@ -377,7 +378,7 @@ function baslangic(k0){goster(function(a){
   /* F10 U7: plan tohumu istemciden (sözleşme: 32 bit tamsayı, önbellek anahtarında). Hata sonrası tekrar aynı tohumla gider (önbellek
      isabeti, hak düşmez); başarılı plandan sonra yeni gönderim yeni tohum = yeni iskelet. Kompozitör sunucunun tohumu ve iskeletiyle kurar. */
   var planTohum=null;
-  f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;not.hidden=true;
+  f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;not.hidden=true;OZ.iptal();
     if(planNot){yaz('not',planNot);return}
     var k=konuDogru();if(!k)return;
     var v=o.oku();if(!v){ay.open=true;o.renk.ilk.focus();return}var yar=kipU.yaratici();
@@ -396,7 +397,7 @@ function baslangic(k0){goster(function(a){
       var akisNot=AK.sahneNot(y.uyarilar,EN);
       function ac(ozelNot){bitir();duyur(T('Video oluşturuldu: '+r.film.sahneler.length+' sahne.','Video created: '+r.film.sahneler.length+' scenes.')+(akisNot?' '+akisNot:'')+(ozelNot?' '+ozelNot:''));
         duzenleyici({id:pid,film:r.film,oran:v.oran,sure:v.sure,logo:o.logo.blob,logoBmp:o.logo.bmp,logoAyar:o.logo.ayar,uyarilar:r.uyarilar,akisNot:akisNot,ozelNot:ozelNot,tv:OZ.K()&&OZ.K().acik?{konu:k}:null})}
-      /* özel sahne kodları paralel; Vazgeç bu aşamada yok (plan alındı, kredi harcandı) */if(!yar){ac('');return}iptal.hidden=true;OZ.kodlar(r.film,y,pid,function(m){adim.textContent=m;duyur(m)}).then(ac);
+      /* özel sahne kodları paralel; Vazgeç bu aşamada yok (plan alındı, kredi harcandı) */if(!yar){ac('');return}iptal.hidden=true;OZ.kodlar(r.film,y,pid,function(m){adim.textContent=m;duyur(m)}).then(function(m){/* F11c [D#18]: iptal edilen kuyruk null döner; eski plan düzenleyiciyi açmaz */if(m!==null)ac(m)});
     },function(r){bitir();if(r&&r.kalan)cipYaz(r.kalan);if(r&&sayi(r.kalanKredi)!==null)OZ.ayarla({kalan:r.kalanKredi});yaz('not not-hata',hataYazi(r));if(r&&r.kod==='quota')cipYaz({ay:0,gun:KALAN?KALAN.gun:0})});
   });
   s.appendChild(f);var orn=AR.ornek({M:M,S:S,EN:EN,AZ:AZ,genis:!!(w.matchMedia&&w.matchMedia('(min-width: 1024px)').matches),kap:kok});
@@ -862,7 +863,7 @@ function duzenleyici(o,sessiz){
     tetik.setAttribute('aria-busy','true');tum.setAttribute('aria-disabled','true');rv.setAttribute('aria-busy','true');
     var gon=new Map(),sahneler=dizin.map(function(i){var c=JSON.parse(JSON.stringify(P.film.sahneler[i]));gon.set(i,c);var g=c;/* F11: özel sahnenin kodu (≤12 KB) revizeye gitmez; yanıtta geri konur */if(c.ozel&&c.ozel.kod){g=JSON.parse(JSON.stringify(c));delete g.ozel.kod}return {i:i,sahne:g}});
     var f=P.film,govde={mod:'revize',proje_id:P.id,talimat:S.metin(talimat,300),sahneler:sahneler,
-      film_ozet:{baslik:S.metin(f.baslik,60),bpm:f.bpm,sure:P.sure,dil:f.dil,palet:f.palet,tarz:f.tarz,sahne_sayisi:f.sahneler.length}};
+      film_ozet:{baslik:S.metin(f.baslik,60),bpm:f.bpm,sure:P.sure,dil:f.dil,palet:f.palet,tarz:f.tarz,sahne_sayisi:f.sahneler.length}};/* F11c §2 P12: yaratıcı projenin revizesi yaratıcı kiple gider (sunucu kip'i okur) */if(f.sahneler.some(function(z){return z&&z.tur==='ozel'}))govde.kip='yaratici';
     function bitti(){rvMesgul=false;tetik.removeAttribute('aria-busy');tum.removeAttribute('aria-disabled');rv.removeAttribute('aria-busy')}
     istek(govde,65000).then(function(y){bitti();
       if(!P||P.film!==f){rvNot.textContent=T('Proje değişti; düzeltme uygulanmadı.','The project changed; the revision was not applied.');return}

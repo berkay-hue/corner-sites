@@ -13,14 +13,24 @@
   'use strict';
 
   /* kabuk hata kodlarından yalnız kodun kendisinden doğanlar sunucuya yazılır (kabuk/gezinme gibi istemci sorunu yazılmaz) */
-  var SONUC_HATA = ['yasak', 'derleme', 'calisma', 'zaman', 'boyut'];
+  var SONUC_HATA = ['yasak', 'derleme', 'calisma', 'zaman', 'boyut', 'kayit_yok'];
+  /* F11c §0.3 [D#14]: kabuk kodu → sunucu onceki_hata (HATA_KODU beyaz listesi). Tek kaynak burası; eşlemesiz kod onceki_hata'sız tekrar:true ile gider */
+  var HOST_HATA = { yasak: 'denetim:yasak', boyut: 'denetim:boyut', kayit_yok: 'derleme', derleme: 'derleme', calisma: 'calisma', zaman: 'zaman' };
+  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme'];
+  /* F11c §3.2: kod kuyruğunda en çok 3 eşzamanlı sahne isteği; sahne başı 70 sn; ilerleme en çok 1 güncelleme/sn */
+  var ESZAMANLI = 3, SAHNE_MS = 70000, ILERLE_MS = 1000, MESGUL_MS = 2000, MESGUL_MAX = 5000;
   function kodIdSayi(v) { return typeof v === 'number' && Number.isSafeInteger(v) && v > 0; }
   /* kodu henüz gelmemiş sahnede yer tutucu kod_id "p<sahne_i>" (sunucu filmindeki dizin) */
   function yerTutucu(o) { var m = /^p(\d{1,3})$/.exec(String(o && o.kod_id || '')); return m ? +m[1] : null; }
 
   function kur(c) {
     var w = c.w, T = c.T, el = c.el, sayi = c.sayi, duyur = c.duyur;
-    var KREDI = null, soz = null, dinle = null, OZSI = {}, SONUC = {};
+    var KREDI = null, soz = null, dinle = null, OZSI = {}, SONUC = {}, OTO = {};
+    /* F11c [D#18]: geçerli kod kuyruğu; yeni plan ya da sayfadan çıkış (iptal) turu artırır, bekleyen istekler kesilir */
+    var KUYRUK = { tur: 0, pid: null, ac: null };
+    function saat(f, ms) { return (w.setTimeout || setTimeout)(f, ms); }
+    function saatSil(t) { (w.clearTimeout || clearTimeout)(t); }
+    function simdi() { return (w.Date || Date).now(); }
 
     /* ---------- kredi: bir kez okunur; plan yanıtı (kredi.kalan) ve iadeler günceller ---------- */
     function ayarla(k) {
@@ -65,22 +75,28 @@
       return soz;
     }
 
-    /* istek(govde, ms) → Promise<yanıt>: mod "sahne" / "sahne_sonuc" (Turnstile yok, plan isteğini bozmaz).
-       200 ya da 503+yedek:true yanıtı (ok true|false) çözülür; ötekiler {kod, mod, kapsam, durum} ile reddedilir. */
-    function istek(govde, ms) {
+    /* istek(govde, ms, signal) → Promise<yanıt>: mod "sahne" / "sahne_sonuc" (Turnstile yok, plan isteğini bozmaz).
+       200 ya da 503+yedek:true yanıtı (ok true|false ya da tekrar_var:true) çözülür; ötekiler {kod, mod, kapsam, durum} ile reddedilir.
+       F11c [D#18]: iç zaman aşımı denetleyicisi dış signal ile birleşir; dış kesme {kod:'vazgec'} ile reddedilir. */
+    function istek(govde, ms, sg) {
       var tok = c.jeton();
       if (!tok || !c.api || !w.fetch) return Promise.reject({ kod: 'oturum', mod: govde.mod });
-      var ac = w.AbortController ? new w.AbortController() : null, zm = false;
-      var saat = setTimeout(function () { zm = true; if (ac) ac.abort(); }, ms || 70000);
+      if (sg && sg.aborted) return Promise.reject({ kod: 'vazgec', mod: govde.mod });
+      var ac = w.AbortController ? new w.AbortController() : null, zm = false, vz = false;
+      function kes() { vz = true; if (ac) ac.abort(); }
+      if (sg && sg.addEventListener) sg.addEventListener('abort', kes);
+      function birak() { saatSil(t); if (sg && sg.removeEventListener) sg.removeEventListener('abort', kes); }
+      var t = saat(function () { zm = true; if (ac) ac.abort(); }, ms || SAHNE_MS);
       return w.fetch(c.api + '/gen/aivideo', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(govde), credentials: 'omit', cache: 'no-store', signal: ac ? ac.signal : undefined })
         .then(function (r) { return r.json().then(function (y) { return { s: r.status, y: y }; }, function () { return { s: r.status, y: null }; }); },
-          function () { return Promise.reject({ kod: zm ? 'zaman' : 'ag', mod: govde.mod }); })
+          function () { return Promise.reject({ kod: vz ? 'vazgec' : zm ? 'zaman' : 'ag', mod: govde.mod }); })
         .then(function (x) {
-          clearTimeout(saat);
+          birak();
           var y = x.y;
-          if (y && typeof y.ok === 'boolean' && (x.s === 200 || (x.s === 503 && y.yedek === true))) return y;
+          if (vz) return Promise.reject({ kod: 'vazgec', mod: govde.mod });
+          if (y && typeof y === 'object' && (typeof y.ok === 'boolean' || y.tekrar_var === true) && (x.s === 200 || (x.s === 503 && y.yedek === true))) return y;
           return Promise.reject({ kod: y && typeof y.error === 'string' ? y.error : 'bicim', mod: govde.mod, kapsam: y && y.scope, durum: x.s });
-        }, function (r) { clearTimeout(saat); return Promise.reject(r && r.kod ? r : { kod: 'ag', mod: govde.mod }); });
+        }, function (r) { birak(); return Promise.reject(r && r.kod ? r : { kod: 'ag', mod: govde.mod }); });
     }
 
     /* sunucu sahne dizini: kod_id → OZSI; kodsuz sahnede yer tutucu; o da yoksa düzenleyicideki dizin */
@@ -106,6 +122,38 @@
         : T(n + ' sahne şablonla çizildi.', n + ' scenes were drawn with a template.');
     }
     function iadeNot(n) { return T('Özel sahneler üretilemedi; ' + n + ' kredi iade edildi.', 'Custom scenes failed; ' + n + ' credits refunded.'); }
+    /* F11c §3.2: kısmi yedek notu (yalnız 0<m<N). TR iyelik eki sayının okunuşuna göre: 1'i, 2'si, 3'ü, 6'sı, 9'u, 10'u … */
+    function sayiEk(m) {
+      var b = m % 10, o = m % 100 - b;
+      if (b) return ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'][b];
+      return { 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' }[o] || 'ü';
+    }
+    function yedekNot(n, m) {
+      return T(n + ' sahneden ' + m + "'" + sayiEk(m) + ' yedek çizimle gösteriliyor.',
+        m === 1 ? '1 of ' + n + ' scenes is shown with a fallback drawing.' : m + ' of ' + n + ' scenes are shown with a fallback drawing.');
+    }
+    function ilerleMetin(k, n) { return T('Özel sahneler çiziliyor: ' + k + '/' + n + ' hazır', 'Drawing custom scenes: ' + k + '/' + n + ' ready'); }
+    /* sunucunun tekrar_var yanıtındaki kural/hata beyaz listedeyse onceki_hata olur; değilse gönderilmez (400 almamak için) */
+    function oncekiKod(z) {
+      if (HATA_KODU.indexOf(z.kural) >= 0) return z.kural;
+      if (HATA_KODU.indexOf(z.hata) >= 0) return z.hata;
+      return null;
+    }
+    function uyu(ms, sg) {
+      return new Promise(function (ok) {
+        if (sg && sg.aborted) return ok();
+        var t = saat(bit, ms);
+        function bit() { saatSil(t); if (sg && sg.removeEventListener) sg.removeEventListener('abort', bit); ok(); }
+        if (sg && sg.addEventListener) sg.addEventListener('abort', bit);
+      });
+    }
+    /* F11c [D#18]: bekleyen kod kuyruğunu keser (yeni plan, sayfadan çıkış); geç gelen yanıt tur/proje_id ile elenir */
+    function iptal() {
+      KUYRUK.tur++;
+      KUYRUK.pid = null;
+      if (KUYRUK.ac) try { KUYRUK.ac.abort(); } catch (e) { if (w.console) w.console.warn('[aivideo] kuyruk kesilemedi', e); }
+      KUYRUK.ac = null;
+    }
 
     /* ---------- kip seçici: yalnız aivideo_kredi.yaratici_acik doğruysa görünür; kredi yetmezse Yaratıcı pasif + gerekçe ---------- */
     function kip() {
@@ -161,30 +209,84 @@
         }
       });
     }
-    /* temizlenmiş filmdeki yer tutuculu sahnelerin kodları paralel istenir; ilerle(metin) her adımda → Promise<not> */
+    /* F11c §3.2 kod kuyruğu: temizlenmiş filmdeki yer tutuculu sahnelerin kodları en çok ESZAMANLI istekle istenir.
+       Sıra: ilk, son (kapanış), sonra ortadakiler. Sahne başına en çok 1 otomatik tekrar (sunucu tekrar_var → kuyruğun sonuna,
+       tekrar:true + onceki_hata) ve en çok 1 meşgul tekrarı (bekle_ms, yoksa 2 sn; kuyrukta üstel 2→4→5 sn). 429 → havuz 1.
+       ilerle(metin) en çok 1/sn "k/N hazır" → Promise<not>; iptal edilen kuyruk null ile çözülür. */
     function kodlar(film, y, pid, ilerle) {
-      var hed = [], ilkIade = y.iade && sayi(y.iade.kredi) || 0;
-      film.sahneler.forEach(function (s) { var p = s.tur === 'ozel' && s.ozel ? yerTutucu(s.ozel) : null; if (p !== null) hed.push({ s: s, si: p }); });
+      iptal();
+      var ac = w.AbortController ? new w.AbortController() : null, sg = ac ? ac.signal : undefined;
+      KUYRUK.ac = ac;
+      KUYRUK.pid = pid;
+      var tur = KUYRUK.tur, hed = [], ilkIade = y.iade && sayi(y.iade.kredi) || 0;
+      function gecerli() { return KUYRUK.tur === tur && KUYRUK.pid === pid; }
+      film.sahneler.forEach(function (s) { var p = s.tur === 'ozel' && s.ozel ? yerTutucu(s.ozel) : null; if (p !== null) hed.push({ s: s, si: p, oto: 0, mes: 0 }); });
       /* plan yanıtındaki kredi.kalan ilk iadeyi zaten içerir: ilkIade yalnız metinde sayılır, kalan krediye yeniden eklenmez */
-      if (!hed.length) return Promise.resolve(ilkIade ? iadeNot(ilkIade) : '');
-      var N = hed.length, bitn = 0, basari = 0, top = ilkIade, yg = false, sonHata = null;
-      function say() {
-        ilerle(bitn >= N ? T('Önizleme hazır', 'Preview ready')
-          : T('Özel sahneler çiziliyor (' + (bitn + 1) + '/' + N + ')…', 'Drawing custom scenes (' + (bitn + 1) + '/' + N + ')…'));
+      if (!hed.length) { KUYRUK.ac = null; return Promise.resolve(ilkIade ? iadeNot(ilkIade) : ''); }
+      hed.sort(function (a, b) { return a.si - b.si; });
+      var sira = hed.length > 1 ? [hed[0], hed[hed.length - 1]].concat(hed.slice(1, -1)) : hed.slice();
+      var N = hed.length, k = 0, basari = 0, top = ilkIade, yg = false, sonHata = null, limit = ESZAMANLI, aktif = 0, mesN = 0;
+      var son = -Infinity, bekleyen = 0, kapandi = false;
+      function bildir() {
+        if (!gecerli() || bekleyen || k >= N) return;
+        var t = simdi();
+        if (t - son >= ILERLE_MS) { son = t; ilerle(ilerleMetin(k, N)); return; }
+        bekleyen = saat(function () { bekleyen = 0; if (!gecerli() || k >= N || kapandi) return; son = simdi(); ilerle(ilerleMetin(k, N)); }, ILERLE_MS - (t - son));
       }
-      say();
-      return Promise.all(hed.map(function (h) {
-        return istek({ mod: 'sahne', proje_id: pid, sahne_i: h.si }, 70000).then(function (z) {
-          if (z.iade && sayi(z.iade.kredi)) top += z.iade.kredi;
-          if (z.ok && kodYaz(h.s.ozel, z, h.si)) basari++;
-          else if (yogun(z)) yg = true;
-        }, function (e) { sonHata = e; }).then(function () { bitn++; say(); });
-      })).then(function () {
-        if (top > ilkIade) iade(top - ilkIade);
-        if (basari >= N) return '';
-        if (!basari && top) return iadeNot(top);
-        var m = yg ? c.HATA.busy[c.EN ? 1 : 0] : sonHata && c.HATA[sonHata.kod] && sonHata.kod !== 'ag' ? c.hataYazi(sonHata) : sablonNot(N - basari);
-        return top ? m + T(' ' + top + ' kredi iade edildi.', ' ' + top + ' credits refunded.') : m;
+      return new Promise(function (bitir) {
+        function kapat(v) {
+          if (kapandi) return;
+          kapandi = true;
+          if (bekleyen) { saatSil(bekleyen); bekleyen = 0; }
+          if (KUYRUK.ac === ac && gecerli()) KUYRUK.ac = null;
+          bitir(v);
+        }
+        function sonuc() {
+          ilerle(T('Önizleme hazır', 'Preview ready'));
+          if (top > ilkIade) iade(top - ilkIade);
+          var m = N - basari;
+          if (!m) return '';
+          if (!basari && top) return iadeNot(top);
+          var not;
+          if (m < N) not = (yg ? c.HATA.busy[c.EN ? 1 : 0] + ' ' : '') + yedekNot(N, m);
+          else not = yg ? c.HATA.busy[c.EN ? 1 : 0] : sonHata && c.HATA[sonHata.kod] && sonHata.kod !== 'ag' ? c.hataYazi(sonHata) : sablonNot(m);
+          return top ? not + T(' ' + top + ' kredi iade edildi.', ' ' + top + ' credits refunded.') : not;
+        }
+        function pompa() {
+          if (kapandi) return;
+          if (!gecerli()) return kapat(null);
+          if (k >= N) return kapat(sonuc());
+          while (aktif < limit && sira.length) calis(sira.shift());
+        }
+        function bitti(ok) { k++; if (ok) basari++; bildir(); }
+        function calis(h) {
+          aktif++;
+          var g = { mod: 'sahne', proje_id: pid, sahne_i: h.si }, bek = h.bekle || 0;
+          if (h.tekrar) { g.tekrar = true; if (h.onceki) g.onceki_hata = h.onceki; }
+          h.bekle = 0;
+          (bek ? uyu(bek, sg) : Promise.resolve()).then(function () {
+            return gecerli() ? istek(g, SAHNE_MS, sg) : null;
+          }).then(function (z) {
+            if (!z || !gecerli()) return;
+            if (z.iade && sayi(z.iade.kredi)) top += z.iade.kredi;
+            if (z.ok && kodYaz(h.s.ozel, z, h.si)) return bitti(true);
+            if (yogun(z)) {
+              /* ilk meşgul: sahne kuyruğun sonuna, bekleyerek (üstel); ikinci meşgul kesin hata (sunucu da öyle sayar) */
+              if (z.tekrar_var === true && h.mes < 1) { h.mes++; mesN++; h.bekle = Math.min(MESGUL_MAX, (sayi(z.bekle_ms) || MESGUL_MS) * Math.pow(2, mesN - 1)); sira.push(h); return; }
+              yg = true;
+              return bitti(false);
+            }
+            if (z.tekrar_var === true && h.oto < 1) { h.oto++; h.tekrar = true; h.onceki = oncekiKod(z); sira.push(h); return; }
+            bitti(false);
+          }, function (e) {
+            if (!gecerli()) return;
+            if (e && e.durum === 429) limit = 1;
+            sonHata = e;
+            bitti(false);
+          }).then(function () { aktif--; pompa(); });
+        }
+        bildir();
+        pompa();
       });
     }
 
@@ -195,18 +297,37 @@
       function notYaz(id, yedek) { var l = o.liste(), n = l && l.querySelector('[data-ozel-id="' + id + '"]'); if (n) n.hidden = !yedek; }
       function tazele() { var oy = o.oy(); if (oy && !oy.cal) o.ciz(); }
       function sonucYaz(kid, d0) {
-        if (!kodIdSayi(kid) || SONUC[kid] || !c.aiAcik()) return;
+        if (!kodIdSayi(kid) || SONUC[kid] || !c.aiAcik()) return Promise.resolve(false);
         var hk = d0.ok ? '' : String(d0.hata || '');
-        if (!d0.ok && SONUC_HATA.indexOf(hk) < 0) return;
+        if (!d0.ok && SONUC_HATA.indexOf(hk) < 0) return Promise.resolve(false);
         SONUC[kid] = 1;
         var g = { mod: 'sahne_sonuc', kod_id: kid, ok: !!d0.ok };
         if (hk) g.hata = hk.slice(0, 200);
-        istek(g, 20000).then(function (r) {
+        return istek(g, 20000).then(function (r) {
           if (r && r.iade && sayi(r.iade.kredi)) {
             iade(r.iade.kredi);
             duyur(T('Bu sahne şablonla çizildi; ' + r.iade.kredi + ' kredi iade edildi.', 'This scene was drawn with a template; ' + r.iade.kredi + ' credits refunded.'));
           }
-        }, function () { SONUC[kid] = 0; });
+          return true;
+        }, function () { SONUC[kid] = 0; return false; });
+      }
+      /* F11c §3.2 [D#14]: kodun kendisinden doğan host hatası → önce sahne_sonuc ok:false (sunucu onceki_kod_id'yi durum='hata' ile doğrular),
+         sonra sahne başına 1 kez tekrar:true + onceki_hata (HOST_HATA) + onceki_kod_id. İkinci hatada yalnız o sahne yedekte kalır. */
+      function hataTekrar(P, f0, x, s, kid, d0) {
+        var hk = String(d0.hata || ''), k = si(s.ozel, x.i), an = P.id + '|' + k;
+        if (d0.ok || SONUC_HATA.indexOf(hk) < 0 || !kodIdSayi(kid) || OTO[an] || !c.aiAcik()) return;
+        OTO[an] = 1;
+        sonucYaz(kid, d0).then(function () {
+          var g = { mod: 'sahne', proje_id: P.id, sahne_i: k, tekrar: true, onceki_kod_id: kid };
+          if (HOST_HATA[hk]) g.onceki_hata = HOST_HATA[hk];
+          return istek(g, SAHNE_MS);
+        }).then(function (z) {
+          if (!z) return;
+          if (z.iade && sayi(z.iade.kredi)) iade(z.iade.kredi);
+          var P1 = o.P();
+          if (!P1 || P1.film !== f0 || f0.sahneler[x.i] !== s || !s.ozel) return;
+          if (z.ok && kodYaz(s.ozel, z, k)) yukle();
+        }, function (e) { if (w.console) w.console.warn('[aivideo] sahne tekrarı alınamadı', e && e.kod); });
       }
       function yukle() {
         var P = o.P();
@@ -222,17 +343,21 @@
           H.on('hazir', function (e) { durum[e.id] = 'hazir'; notYaz(e.id, false); tazele(); }),
           H.on('yedek', function (e) { durum[e.id] = 'yedek'; notYaz(e.id, true); tazele(); })];
         var f0 = P.film;
+        /* F11c: yüklenen kodun kod_id'si yükleme anında alınır; yanıt gelene dek sahne yeni kod aldıysa eski sonuç yeni koda yazılmaz */
+        var kidler = l.map(function (x) { var s = f0.sahneler[x.i]; return s && s.ozel ? s.ozel.kod_id : null; });
         durum = {};
         H.ac({ proje: pr }).then(function () { return H.yukle(l); }).then(function (r) {
           var P1 = o.P();
           if (!o.oy() || !P1 || P1.film !== f0 || !r) return;
-          l.forEach(function (x) {
+          l.forEach(function (x, j) {
             var d0 = r[x.id];
             if (!d0) return;
             durum[x.id] = d0.ok ? 'hazir' : 'yedek';
             notYaz(x.id, !d0.ok);
-            var s = f0.sahneler[x.i];
-            sonucYaz(s && s.ozel && s.ozel.kod_id, d0);
+            var s = f0.sahneler[x.i], kid = s && s.ozel && s.ozel.kod_id;
+            if (kid !== kidler[j]) return;
+            if (!d0.ok && s && s.ozel && !OTO[P1.id + '|' + si(s.ozel, x.i)] && SONUC_HATA.indexOf(String(d0.hata || '')) >= 0) hataTekrar(P1, f0, x, s, kid, d0);
+            else sonucYaz(kid, d0);
           });
           tazele();
         }, function () { l.forEach(function (x) { durum[x.id] = 'yedek'; notYaz(x.id, true); }); });
@@ -272,14 +397,14 @@
         if (!c.aiAcik() || yen.getAttribute('aria-busy') === 'true') return;
         var P = o.P(), f0 = P.film, s0 = f0.sahneler[i], k = si(s0 && s0.ozel, i);
         yen.setAttribute('aria-busy', 'true');
-        onm.textContent = T('Özel sahneler çiziliyor (1/1)…', 'Drawing custom scenes (1/1)…');
+        onm.textContent = ilerleMetin(0, 1);
         duyur(onm.textContent);
         istek({ mod: 'sahne', proje_id: P.id, sahne_i: k, tekrar: true }, 70000).then(function (z) {
           yen.removeAttribute('aria-busy');
           if (z.iade && sayi(z.iade.kredi)) iade(z.iade.kredi);
           var P1 = o.P();
           if (!P1 || P1.film !== f0 || f0.sahneler[i] !== s0) return;
-          if (z.ok && kodYaz(s0.ozel, z, k)) { o.yenile(); duyur(T('Sahne ' + (i + 1) + ' yeniden üretildi.', 'Scene ' + (i + 1) + ' regenerated.')); return; }
+          if (z.ok && kodYaz(s0.ozel, z, k)) { onm.textContent = ilerleMetin(1, 1); o.yenile(); duyur(T('Sahne ' + (i + 1) + ' yeniden üretildi.', 'Scene ' + (i + 1) + ' regenerated.')); return; }
           onm.textContent = yogun(z) ? c.HATA.busy[c.EN ? 1 : 0] : sablonNot(1);
           duyur(onm.textContent);
         }, function (e) { yen.removeAttribute('aria-busy'); onm.textContent = c.hataYazi(e); duyur(onm.textContent); });
@@ -291,8 +416,8 @@
     }
 
     return { K: function () { return KREDI; }, ayarla: ayarla, yanit: yanit, iade: iade, oku: oku, istek: istek, si: si, kodYaz: kodYaz,
-      kip: kip, isaretle: isaretle, kodlar: kodlar, onizleme: onizleme, kart: kart };
+      kip: kip, isaretle: isaretle, kodlar: kodlar, iptal: iptal, onizleme: onizleme, kart: kart };
   }
 
-  return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA };
+  return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI };
 });
