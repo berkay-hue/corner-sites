@@ -1415,3 +1415,34 @@ test("0040 yokken plan 200 ve kart istemci geçmişiyle seçilir (geçersiz kod 
   const s = one(db, "SELECT atama FROM aivideo_yaratici WHERE user_id = 3");
   assert.equal(JSON.parse(s.atama).gd, r.body.gorsel_dil.kod);
 });
+
+// ---- F11c A0 sözleşmesi (F11c-PLAN §0.3, §1.2, §2.3) ----
+test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HATA_KODU", async () => {
+  const { SURE_SAHNE, yaraticiYapi, YAR_SURUM, AV, ISTEM_SURUM: IS } = { ...AVM, ISTEM_SURUM };
+  assert.deepEqual(JSON.parse(JSON.stringify(SURE_SAHNE)), { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] });
+  assert.ok(Object.isFrozen(SURE_SAHNE) && Object.isFrozen(SURE_SAHNE[60]));
+  assert.equal(YAR_SURUM, "av1.3-y2");
+  assert.equal(IS, "av1.3");
+  for (const [k, v] of Object.entries({ MAX_TOK_PLAN_YAR: 6000, SAHNE_GUN: 120, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1,
+    SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06, OZEL_SAYI: 3, MAX_TOK_PLAN: 4000 })) assert.equal(AV[k], v, k);
+  for (const sure of [15, 30, 45, 60]) {
+    const [alt, ust] = SURE_SAHNE[sure], gorulen = new Set();
+    for (let t = 0; t < 400; t++) {
+      const y = yaraticiYapi(t * 7919, null, sure);
+      assert.equal(y.alt, alt); assert.equal(y.ust, ust);
+      assert.ok(Number.isInteger(y.sahne) && y.sahne >= alt && y.sahne <= ust, `${sure}: ${y.sahne}`);
+      assert.deepEqual(yaraticiYapi(t * 7919, null, sure), y);  // deterministik
+      gorulen.add(y.sahne);
+    }
+    assert.equal(gorulen.size, ust - alt + 1, `${sure}: tüm aralık`);
+    assert.equal(yaraticiYapi(1, { sahne_sayisi: 4 }, sure).sahne, alt);
+    assert.equal(yaraticiYapi(1, { sahne_sayisi: 14 }, sure).sahne, ust);
+  }
+  assert.equal(yaraticiYapi(5, { sahne_sayisi: 8 }, 60).sahne, 8);
+  assert.deepEqual(yaraticiYapi(5, null, 99), yaraticiYapi(5, null, 30));
+  assert.deepEqual(yaraticiYapi(null, null, 30), yaraticiYapi(0, null, 30));
+  const { HATA_KODU, yaraticiAta } = await import("./aivideo-sahne.js");
+  assert.deepEqual([...HATA_KODU], ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
+  assert.ok(Object.isFrozen(HATA_KODU));
+  assert.equal(typeof yaraticiAta, "function");
+});

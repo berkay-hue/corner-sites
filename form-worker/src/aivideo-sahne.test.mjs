@@ -326,7 +326,7 @@ test("sahne: LLM kodu, istemde müşteri metni/e-posta yok; önbellek aynı kod_
   assert.equal(await getUsage(db, "avs2", 3), 2);
 });
 
-test("sahne sınırları: plan başına ozel_plan+2 deneme (429 sahne_limit), günlük 30 (429 scope sahne)", async () => {
+test("sahne sınırları: plan başına ozel_plan+2 deneme (429 sahne_limit), günlük AV.SAHNE_GUN (429 scope sahne)", async () => {
   const db = freshDb();
   const p = await yplan(db);
   const pid = one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id, i = p.body.ozel[0].sahne_i;
@@ -341,7 +341,7 @@ test("sahne sınırları: plan başına ozel_plan+2 deneme (429 sahne_limit), g�
   const db2 = freshDb();
   const p2 = await yplan(db2);
   const pid2 = one(db2, "SELECT proje_id FROM aivideo_yaratici").proje_id;
-  await setUsage(db2, "avs2", 3, 30);
+  await setUsage(db2, "avs2", 3, AV.SAHNE_GUN);  // F11c A0: tavan 30 → AV.SAHNE_GUN (120); avyu bağı B'de
   r = await sahneCall(db2, { proje_id: pid2, sahne_i: p2.body.ozel[0].sahne_i }, { q: [kodLlm()] });
   assert.deepEqual([r.status, r.body.error, r.body.scope, r.f.llm], [429, "daily_limit", "sahne", 0]);
 });
@@ -792,14 +792,14 @@ test("ebeveyn kaynağı satır yazmaz, sahne_sonuc no-op, 429'dan önce: kod LLM
   const db = freshDb({ gd: true });
   const eb = kodEkle(db, { kod: KOD2 });
   const p = await turSatir(db, { tur: "gelistir", vg: 2, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id: eb }), ozelOge(4)] });
-  await setUsage(db, "avs2", 3, 30);  // günlük sahne sınırı dolu
+  await setUsage(db, "avs2", 3, AV.SAHNE_GUN);  // günlük sahne sınırı dolu (F11c A0: AV.SAHNE_GUN)
   const adet = n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod");
   for (const tekrar of [false, true]) {
     const r = await sahneCall(db, { proje_id: p, sahne_i: 2, tekrar });
     assert.deepEqual([r.status, r.body.ok, r.body.kod_id, r.body.kod, r.body.teknik, r.body.kaynak, r.f.llm], [200, true, eb, KOD2, "par", "ebeveyn", 0]);
   }
   assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod"), adet, "yeni satır yok");
-  assert.equal(await getUsage(db, "avs2", 3), 30, "günlük sahne sayacı artmaz");
+  assert.equal(await getUsage(db, "avs2", 3), AV.SAHNE_GUN, "günlük sahne sayacı artmaz");
   let r = await sahneCall(db, { proje_id: p, sahne_i: 4 }, { q: [kodLlm(KOD3)] });
   assert.deepEqual([r.status, r.body.error, r.body.scope], [429, "daily_limit", "sahne"], "değişen sahne sınıra tabi");
   r = await sonuc(db, { kod_id: eb, ok: false, hata: "x" });

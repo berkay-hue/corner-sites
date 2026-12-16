@@ -58,11 +58,17 @@ export const AV = Object.freeze({
   ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
-  // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde 30 sahne kodu ('avs2')
-  SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 30, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
+  // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde en çok SAHNE_GUN sahne kodu ('avs2'; F11c 30 → 120)
+  SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 120, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
   // F11b: Geliştir günlük sınırı + gövde; beğeni listesi tavanı, kütüphane beğeni sinyali için hesap yaşı (gün), begen gövdesi
   GELISTIR_GUN: 20, GELISTIR_BODY: 8192, BEGENI_MAX: 200, BEGENI_SINYAL_GUN: 7, BEGEN_BODY: 1024,
+  // F11c (§2.3): yaratıcı planda tüm sahneler özel. SAHNE_GUN 'avs2' tavanı (etkin max = min(SAHNE_GUN, SAHNE_VIDEO × 'avyu'));
+  // SAHNE_DENEME sahne başı deneme ('avsd'); YAR_YENIDEN ücretsiz yeniden plan proje/gün ('avyt'); SAHNE_KULLANICI_ORAN kullanıcı
+  // başı sahne alt tavanı payı; SAHNE_USD_TAHMIN plan anı kapasite rezervasyonu (USD/sahne). OZEL_SAYI 3 yalnız Geliştir + eski istemci.
+  MAX_TOK_PLAN_YAR: 6000, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1, SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06,
 });
+// F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
+export const YAR_SURUM = "av1.3-y2";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -180,7 +186,8 @@ export const TARZ_YAPI = Object.freeze({
   retro: { sahne: [6, 10], acilis: ["rakam", "sert"], kapanis: ["cta", "hap"], doruk: [0.35, 0.55] },
   organik: { sahne: [5, 9], acilis: ["soru", "rakam"], kapanis: ["hap", "cta", "sessiz"], doruk: [0.4, 0.6] },
 });
-const SURE_SAHNE = { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] };
+// süre → [en az, en çok] sahne. F11c: dışa açık (yaraticiYapi, Benzer ebeveyn sınırı ≤ SURE_SAHNE[60][1]); değerler F10 ile aynı.
+export const SURE_SAHNE = Object.freeze({ 15: Object.freeze([4, 6]), 30: Object.freeze([5, 9]), 45: Object.freeze([6, 12]), 60: Object.freeze([7, 14]) });
 // mulberry32: tohumdan deterministik dizi (Math.random/Date.now yok)
 export const mulberry = t => () => {
   t = (t + 0x6d2b79f5) >>> 0;
@@ -188,6 +195,14 @@ export const mulberry = t => () => {
   x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
   return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
 };
+// F11c (§1.2) yaratıcı sahne sayısı: [alt, ust] = SURE_SAHNE[sure] (bilinmeyen süre → 30). yonetim.sahne_sayisi (yonetimTemizle 4..14)
+// varsa [alt, ust]'e kıstırılır; yoksa tohumlu alt + floor(r × (ust − alt + 1)). Saf ve deterministik. → { sahne, alt, ust }
+export function yaraticiYapi(tohum, yonetim, sure) {
+  const [alt, ust] = SURE_SAHNE[sure] || SURE_SAHNE[30];
+  const ss = yonetim && typeof yonetim === "object" && Number.isInteger(yonetim.sahne_sayisi) ? yonetim.sahne_sayisi : null;
+  const sahne = ss !== null ? Math.min(ust, Math.max(alt, ss)) : alt + Math.floor(mulberry(tohumAl(tohum) ?? 0)() * (ust - alt + 1));
+  return { sahne, alt, ust };
+}
 // arketipSec(tohum, yonetim, tarz, sure, rakamVar) → { sahne, acilis, doruk:[%a,%b], kapanis, tempo?, bpm?, vurgu?, ton? }. Saf ve
 // deterministik: rastgele seçimler hep aynı sırayla çekilir, yonetim yalnız üzerine yazar (aynı tohum = aynı iskelet). Sahne sayısı
 // tarz aralığı ∩ süre aralığı (kesişim boşsa süre aralığı); açılış/kapanış tarz setinden (oto tarzda tüm set); brifte sayı yoksa

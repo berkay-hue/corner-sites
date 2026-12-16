@@ -15,6 +15,10 @@ import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KO
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
+// F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
+// çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
+export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
+
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
 function krediSayi(env, ad) {
@@ -132,7 +136,10 @@ const HASH_RE = /^[0-9a-f]{64}$/;
 // F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
 // F11b benzer: tercihTeknik (ebeveyn teknikleri), kutuphane:false (bu videoda kütüphane kapalı), ebeveynHashler (her llm öğesine; kopya
 // denetimi), eb (ebeveyn proje; sahne() ebeveyn kodlarını Jaccard için okur). Seçenekler yokken çıktı F11b A3 ile aynı.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb }) {
+// F11c A0 sözleşmesi: hepsi:true her uygun indeksi özel yapacak (gövdeyi B yazar, §1.1 [D#16]). A0 yer tutucusu: hepsi kabul edilir
+// ama YOK SAYILIR, çıktı bugünkü seçim yoluyla (ozelSayi ≤3) birebir aynıdır. hepsi yokken eski yol uyumluluk için kalır.
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false }) {
+  void hepsi;  // A0 yer tutucu (B: hepsi=true yolu)
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
