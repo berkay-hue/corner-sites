@@ -1304,13 +1304,15 @@ test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () =>
   assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [10, 15]);
 });
 
-test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açık 501; LLM yok, hak düşmez", async () => {
+test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açık 501 (begen/begeniler B1 ile gerçek); LLM yok, hak düşmez", async () => {
   const db = freshDb();
   for (const mod of ["gelistir", "benzer", "begen", "begeniler"]) {
     let r = await call(db, "/gen/aivideo", { mod, proje_id: proje() });
     assert.deepEqual([mod, r.status, r.body.error], [mod, 404, "not_found"]);
     r = await call(db, "/gen/aivideo", { mod, proje_id: proje() }, { env: { AIVIDEO_YARATICI: "1" } });
-    assert.deepEqual([mod, r.status, r.body.error], [mod, 501, "not_implemented"]);
+    // F11b B1: begen girdi doğrulaması (begen alanı yok → 400), begeniler 0040'sız tabanda 503; gelistir/benzer B2/B3'e dek 501
+    const bek = { begen: [400, "bad_input"], begeniler: [503, "migration_pending"] }[mod] || [501, "not_implemented"];
+    assert.deepEqual([mod, r.status, r.body.error], [mod, ...bek]);
     assert.equal(r.f.llm, 0);
   }
   assert.equal(vg(db), 0);
