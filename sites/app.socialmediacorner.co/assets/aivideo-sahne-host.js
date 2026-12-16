@@ -1,5 +1,5 @@
 /* aivideo-sahne-host.js — SmcAvSahne (F11 Yaratıcı mod): özel sahne kodunu ayrı kökenli, kum havuzlu kabukta
-   (https://smc-sahne.pages.dev/k1.html) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
+   (https://smc-sahne.pages.dev/k1; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
    iframe: sandbox="allow-scripts" (allow-same-origin YOK → köken "null"), allow="" (izin yok), referrerpolicy no-referrer.
    Mesaj kabulü: e.source === iframe.contentWindow, e.origin === "null", v === 1, beklenen tür; kare yanıtında n bekleyen
    bir isteğe eşit, id aynı, bmp gerçek ImageBitmap ve istenen w×h. Mesaj metni DOM'a hiç yazılmaz.
@@ -17,7 +17,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/k1.html?v=1';
+  const KAYNAK = 'https://smc-sahne.pages.dev/k1?v=1';
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const YENIDEN_MAX = 2, CALISMA_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const SAHNE_MAX = 3, KOD_MAX = 12288, TOPLAM_MAX = 36864, VERI_MAX = 16384;
