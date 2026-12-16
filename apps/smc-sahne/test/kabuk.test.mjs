@@ -591,6 +591,21 @@ test('MIN: dönen ölçü MIN boyutla hesaplanır; açık satir:1 tek satırda k
   }
 });
 
+test('F11d-6: kesirli satir (1.2) satır sayısı değil — büyük başlık küçülmek yerine sarılır; tam sayı satir:1 yine tek satır', async () => {
+  for (const [w, h] of OLCULER) {
+    const ops = await ciz(`sahne(function (c, t, y) {
+      var a = y.metin(c, 'Gülümsemene yeniden güven.', { boyut: y.w / 12, maxGenislik: y.w * 0.8, satir: 1.2 });
+      c.fillText('A' + a.satir, 0, 0);
+      var b = y.metin(c, 'Gülümsemene yeniden güven.', { boyut: y.w / 12, maxGenislik: y.w * 0.8, satir: 1 });
+      c.fillText('B' + b.satir, 0, 0);
+    });`, w, h);
+    const s = yazilar(ops);
+    const ai = s.findIndex(x => /^A\d$/.test(x)), bi = s.findIndex(x => /^B\d$/.test(x));
+    assert.ok(+s[ai].slice(1) >= 2, w + ': kesirli satir sarılmalı ' + s);
+    assert.equal(s[bi], 'B1', w + ': tam sayı satir:1 korunur ' + s);
+  }
+});
+
 test('MIN: "…" kesmesi vekil çiftini (emoji) bölmez', async () => {
   for (const [w, h] of OLCULER) {
     const ops = await ciz(`sahne(function (c, t, y) { y.metin(c, '${'😀'.repeat(60)}', { boyut: 1, maxGenislik: y.w / 4 }); });`, w, h);

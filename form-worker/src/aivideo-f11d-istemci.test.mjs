@@ -190,7 +190,7 @@ test("F11d aivideo.js: yaratıcıda amaç/ton yalnız seçildiyse; yaratıcı te
 });
 
 test("F11d sahne-host: kabuk k2 ?v=2 (gorsel/satirlar düz metin kabukta; v=2 okunurluk alt sınırı y.w/34; k1 eski istemciler için durur)", () => {
-  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k2\?v=2'/);
+  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k2\?v=3'/);
 });
 
 /* ---------- 5) inceleme düzeltmeleri ---------- */
