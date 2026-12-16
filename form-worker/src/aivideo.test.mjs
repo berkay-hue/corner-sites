@@ -1235,6 +1235,47 @@ test("istem önbelleği: aynı fikir+dil → LLM yok, aynı brif, sayaç düşme
   assert.equal(r.status, 200);
 });
 
+// ---- F12-1 istem "koru" kipi ----
+test("F12-1 istemKoruMu: >180 kod noktası, ≥3 cümle ya da satır başında ≥2 madde → true; kısa tek fikir false", () => {
+  const { istemKoruMu } = AVM;
+  assert.equal(istemKoruMu("rapor paneli tanıtımı", "rapor paneli tanıtımı"), false);
+  const u181 = "ş".repeat(181), u180 = "ş".repeat(180);
+  assert.equal(istemKoruMu(u181, u181), true);
+  assert.equal(istemKoruMu(u180, u180), false, "sınır 180 dahil değil");
+  const c3 = "Panel hızlı. Rapor tek ekranda! Ekip mutlu mu?";
+  assert.equal(istemKoruMu(c3, c3), true);
+  const c2 = "Panel hızlı. Rapor tek ekranda.";
+  assert.equal(istemKoruMu(c2, c2), false);
+  assert.equal(istemKoruMu("v1.2 sürümü 3.5 kat hızlı", "v1.2 sürümü 3.5 kat hızlı"), false, "sayı içindeki nokta cümle değil");
+  const m = "Yeni panel:\n- hızlı rapor\n- tek ekran";
+  assert.equal(istemKoruMu(m, "Yeni panel: - hızlı rapor - tek ekran"), true, "maddeler ham metinde aranır");
+  assert.equal(istemKoruMu("1) kurulum\n2) rapor", "1) kurulum 2) rapor"), true);
+  assert.equal(istemKoruMu("- tek madde", "- tek madde"), false);
+  assert.equal(istemKoruMu("x", ""), false);
+  assert.equal(istemKoruMu(undefined, null), false);
+});
+
+test("F12-1 istem koru (d): 250 karakterlik fikirde brif.konu === fikir (yeni çağrı ve önbellek isabeti); kısa fikirde model konusu", async () => {
+  const db = freshDb();
+  const fikir = ("Muhasebe ekipleri için haftalık rapor panelini anlatan kısa bir tanıtım videosu ").repeat(4).slice(0, 250).trim();
+  assert.ok([...fikir].length > 180 && [...fikir].length <= 250);
+  let r = await istemCagir(db, { fikir });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.brif.konu, fikir);
+  assert.deepEqual({ ...r.body.brif, konu: BRIF.konu }, BRIF, "kitle/amaç/ton/tarz modelden");
+  // önbellekte modelin brifi durur; isabette yine konu = fikir
+  const kayit = JSON.parse(one(db, "SELECT sonuc FROM aivideo_sonuc WHERE proje_id = '~istem'").sonuc);
+  assert.equal(kayit.brif.konu, BRIF.konu);
+  r = await istemCagir(db, { fikir }, { q: [] });
+  assert.deepEqual([r.status, r.body.onbellek, r.f.llm, r.body.brif.konu], [200, true, 0, fikir]);
+  // maddeli fikir: satır sonları düzleşir, konu = düzleştirilmiş fikir
+  r = await istemCagir(db, { fikir: "Panel tanıtımı:\n- haftalık rapor\n- tek ekran" });
+  assert.equal(r.body.brif.konu, "Panel tanıtımı: - haftalık rapor - tek ekran");
+  // kısa tek fikir: model konusu kalır
+  r = await istemCagir(db, { fikir: "rapor paneli tanıtımı (kısa)" });
+  assert.equal(r.body.brif.konu, BRIF.konu);
+});
+
 test("istem reddi: oturumsuz 401, demo 402 plan, deneme bitmiş 403, bayrak kapalı 404 (LLM yok)", async () => {
   const db = freshDb();
   let r = await istemCagir(db, {}, { who: null });

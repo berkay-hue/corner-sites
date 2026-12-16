@@ -1036,7 +1036,7 @@ export async function plan(c, a, v, secenek = {}) {
     let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
     const onceki = [];
     if (!ozel) {
-      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben) });
       onceki.push(yaraticiDeyim(db, { uid, proje, day, vg: 0, atama: y.atama, ...(ben ? { tur: "benzer" } : {}) }));
       ozel = y.ozel;
     }
@@ -1194,7 +1194,7 @@ export async function plan(c, a, v, secenek = {}) {
     // önbelleğe atamasız film yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
     await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film) });
     const kart = ben ? ben.gorsel_dil : await kartBelirle(db, uid, proje, day, v);
-    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: [v.konu, v.kitle, v.kaynakli_rakam], gd: kart, ...benzerAta(ben) });
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben) });
     // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar; benzerde vg_ben): iade en çok tavan − taban (iadeSinir)
     await kartKaydet(c, uid, proje, v, sonuc.film, kart, [yaraticiDeyim(db, { uid, proje, day, vg: charged ? (ben ? K.vg_ben : K.vg_yar) : 0, atama: y.atama,
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);
@@ -1289,7 +1289,19 @@ function istemGirdi(b) {
   const fikir = girdi(b.fikir, 3, 300);
   if (fikir === null) return { field: "fikir" };
   if (!DIL.includes(b.dil)) return { field: "dil" };
-  return { v: { fikir, dil: b.dil } };
+  return { v: { fikir, dil: b.dil, koru: istemKoruMu(b.fikir, fikir) } };
+}
+
+// F12-1 "koru" kipi: kullanıcı fikri zaten ayrıntılıysa (>180 kod noktası, ≥3 cümle ya da satır başında ≥2 madde işareti) model
+// konuyu yeniden yazmaz: yanıtta brif.konu = fikir (düzleştirilmiş, 3..300 = plan konu sınırı). Önbellekte modelin brifi saklanır,
+// koru yanıt anında uygulanır → anahtar (ISTEM_FIKIR_SURUM) değişmez. Maddeler duz() ile düzleştiği için ham metinde aranır.
+const KORU_UZUN = 180, KORU_CUMLE = 3, KORU_MADDE = 2;
+const MADDE_RE = /^\s*(?:[-*•·–—▪►✓✔]|\d{1,2}[.)])\s+\S/;
+export function istemKoruMu(ham, fikir) {
+  if (typeof fikir !== "string" || !fikir) return false;
+  if ([...fikir].length > KORU_UZUN) return true;
+  if ((fikir.match(/[.!?…]+(?=\s|$)/g) || []).length >= KORU_CUMLE) return true;
+  return String(ham ?? "").split(/\r\n|[\r\n\u2028\u2029]/).filter(l => MADDE_RE.test(l)).length >= KORU_MADDE;
 }
 
 // Model çıktısı → brif. Metinler kesilir, enum dışı değer varsayılana düşer, tarz yoksa alan eklenmez; konu boşsa geçersiz.
@@ -1314,7 +1326,11 @@ async function istem(c, a) {
   const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON])}`);
   const hit = await onbellekOku(c, uid, ISTEM_PROJE, hash);
   // Fikirdeki kurgu isteği modelden geçmez (konu yeniden yazılınca kaybolurdu): forma ayrı alan olarak döner
-  const yn = yonetimTemizle(yonetimMetinden(v.fikir)), ekle = brif => (yn ? { ...brif, yonetim: yn } : brif);
+  // F12-1: koru kipinde konu = fikir (önbellek isabetinde de; önbellekte modelin dokunulmamış brifi durur)
+  const yn = yonetimTemizle(yonetimMetinden(v.fikir)), ekle = brif => {
+    const b = v.koru ? { ...brif, konu: v.fikir } : brif;
+    return yn ? { ...b, yonetim: yn } : b;
+  };
   const hitT = hit?.brif ? istemTemizle(hit.brif) : null;
   if (hitT?.ok) return json({ ok: true, brif: ekle(hitT.brif), charged: false, onbellek: true }, 200, origin);
   if (t.istemDolu) return fail("daily_usd_cap", 503, origin);

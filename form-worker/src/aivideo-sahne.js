@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
@@ -141,6 +141,27 @@ export const gorselTarif = sh => String(sh?.gorsel ?? "").replace(/[\u0000-\u001
 export const sahneMetni = sh => (Array.isArray(sh?.satirlar) ? sh.satirlar : []).map(x => String(x ?? "")).filter(Boolean).join(" / ")
   .replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200);
 
+// F12-1: yaratıcı sahne brifi. Etiketli satırlar, sıra konu | rakam | kitle | amaç | ton; boş alanın satırı yazılmaz. Toplam (etiket +
+// satır sonları dahil, kod noktası) ≤ SAHNE_BRIF_MAX. Fazlaysa sondan kesilir: ton, amaç, kitle, rakam, en son konu; kesilince 12 kod
+// noktasından kısa kalacak alanın satırı düşer (konu hariç). Plan sınırlarında (konu ≤300, rakam ≤600, kitle ≤120) konu ve rakam satırı kalır.
+const BRIF_ETIKET = [["konu", "konu"], ["rakam", "rakam"], ["kitle", "kitle"], ["amac", "amaç"], ["ton", "ton"]];
+const BRIF_OKUR = { tanitim: "tanıtım", egitim: "eğitim" };
+export function sahneBrif(b) {
+  const tek = x => String(x ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/ {2,}/g, " ").trim();
+  const alan = BRIF_ETIKET.map(([k, et]) => { const d = tek(b?.[k]); return { et, d: Array.from(k === "amac" ? BRIF_OKUR[d] || d : d) }; }).filter(a => a.d.length);
+  const boy = () => alan.reduce((t, a) => t + a.et.length + 2 + a.d.length, 0) + Math.max(0, alan.length - 1);
+  for (const et of ["ton", "amaç", "kitle", "rakam", "konu"]) {
+    const fazla = boy() - SAHNE_BRIF_MAX;
+    if (fazla <= 0) break;
+    const a = alan.find(x => x.et === et);
+    if (!a) continue;
+    const kalan = a.d.length - fazla;
+    if (kalan >= 12 || (et === "konu" && kalan > 0)) a.d = a.d.slice(0, kalan);
+    else alan.splice(alan.indexOf(a), 1);
+  }
+  return alan.map(a => `${a.et}: ${a.d.join("").trim()}`).join("\n");
+}
+
 // film yerinde değişir (seçilen sahneler tur "ozel" olur). → { atama, ozel } ; atama aivideo_yaratici.atama'ya JSON yazılır.
 // F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
 // F11b benzer: tercihTeknik (ebeveyn teknikleri), kutuphane:false (bu videoda kütüphane kapalı), ebeveynHashler (her llm öğesine; kopya
@@ -184,11 +205,15 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     sh.ozel = { teknik, yedek_tur: tur };
     delete sh.hareket;
   }
-  const brifler = (Array.isArray(brif) ? brif : [brif]).filter(x => typeof x === "string" && x);
+  // F12-1: brif nesne { konu, rakam, kitle, amac, ton } (yeni) ya da dizi/metin (eski çağıranlar). iz yalnız kullanıcı metninden
+  // (konu/kitle/rakam); amaç/ton enum kodudur, iz'e girmez.
+  const nesne = brif && typeof brif === "object" && !Array.isArray(brif);
+  const brifler = (nesne ? [brif.konu, brif.kitle, brif.rakam] : Array.isArray(brif) ? brif : [brif]).filter(x => typeof x === "string" && x);
   // F11c (§2.2): hepsi'de sahne görsel tarifleri (kullanıcı metni) izin başına girer → 400 kelime sınırında kesilmez; kodda geçerse aday olmaz.
   const iz = [...izCikar(...brifler, ...(hepsi ? s.map(x => x.gorsel) : []), ...metinTopla(film, [], ""))];
-  // F11c (§2.1): yaratıcı sahne istemine giden brif (≤400, VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
-  const brifMetin = hepsi ? brifler.join(" · ").slice(0, 400) : "";
+  // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
+  // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
+  const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
   return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
