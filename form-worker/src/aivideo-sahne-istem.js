@@ -4,6 +4,7 @@
 // Kod yine bütün metni `y.veri`'den okur (Kural 1). Kütüphane adaylığı `adayMi` ile korunur.
 // av-sahne4-y (F11d, yalnız yaratıcı; SAHNE_YAR_SURUM): rol etiketi yok, sahnenin kendi metni <sahne_metni> verisi, tek tırnak + `});`
 // sonu, 6 KB, koşullu CTA, kart yumuşak ipucu. Standart yol (SAHNE_ISTEM_SURUM av-sahne3, SAHNE_SISTEM_BLOK) bayt bayt aynı.
+// av-sahne6-y (F12-1): <brif> etiketli satırlar (konu / rakam / kitle / amaç / ton), ≤SAHNE_BRIF_MAX (800); satır sonları korunur.
 
 import { gorselBul } from "./aivideo-gorsel-dil.js";
 import { YASAK } from "./aivideo-sahne-kontrol.js";
@@ -16,7 +17,7 @@ export const YASAK_AD = ["top", "parent", "self", "opener", "frames", "target", 
   "Range", "Document", "Notification", "FontFace", "Reflect", "Proxy", "click"];
 
 export const SAHNE_ISTEM_SURUM = "av-sahne3";  // F11c: yaratıcı blok (TEKNİK satırı yok, brif + sahne_anlam veri); F11b: KALİTE + kart satırı
-export const SAHNE_YAR_SURUM = "av-sahne5-y";  // F11d-3: k7 tam YASAK listesi + ad uyarısı, tekrarda reddedilen kelime; F11d: yaratıcı öğenin kod satırına yazılır (SAHNE_SISTEM_YAR_BLOK + sahneMesajiYar)
+export const SAHNE_YAR_SURUM = "av-sahne6-y";  // F12-1: etiketli brif ≤800 (konu/rakam/kitle/amaç/ton); F11d-3: k7 tam YASAK listesi + ad uyarısı, tekrarda reddedilen kelime; F11d: yaratıcı öğenin kod satırına yazılır (SAHNE_SISTEM_YAR_BLOK + sahneMesajiYar)
 
 // teknik kataloğu: kod 2–3 küçük harf (imza son alanı ile aynı alfabe), uygun = yedek sahne türleri
 export const TEKNIK = [
@@ -163,6 +164,11 @@ export const ONCEKI_CUMLE = Object.freeze({
   derleme: "Önceki kod derlenemedi: sözdizimini denetle, parantez ve süslü parantezleri eşle.",
 });
 const KIRP = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
+// F12-1: yaratıcı brif (aivideo-sahne.js sahneBrif) etiketli satırlardır; satır sonu kalır, satır içi kontrol karakteri boşluk, boş satır
+// düşer, toplam ≤SAHNE_BRIF_MAX kod noktası. Eski atamalardaki tek satırlık " · " brifi de aynı yoldan geçer.
+export const SAHNE_BRIF_MAX = 800;
+const BRIF_KIRP = x => Array.from(String(x ?? "").split("\n").map(l => l.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()).filter(Boolean).join("\n"))
+  .slice(0, SAHNE_BRIF_MAX).join("").trim();
 const veriEtiket = x => String(x).replace(/</g, "‹").replace(/>/g, "›");
 // F11d §3: reddedilen kodun kuyruğu; satır sonu kalır (kodun biçimi görünsün), öteki kontrol karakterleri boşluk, son 300 karakter
 const KUYRUK = x => String(x ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").slice(-300);
@@ -191,7 +197,7 @@ export function sahneMesajiYar(v) {
   const veri = v.veri || {};
   const boylar = a => (Array.isArray(a) && a.length ? a.map(k => `${k} karakter`).join(", ") : "yok");
   const gd = gorselBul(v.gd);
-  const brif = veriEtiket(KIRP(v.brif, 400)), anlam = veriEtiket(KIRP(v.gorsel, 200)), metin = veriEtiket(KIRP(v.metin, 200));
+  const brif = veriEtiket(BRIF_KIRP(v.brif)), anlam = veriEtiket(KIRP(v.gorsel, 200)), metin = veriEtiket(KIRP(v.metin, 200));
   const once = veriEtiket(KIRP(v.komsu?.once, 200)), sonra = veriEtiket(KIRP(v.komsu?.sonra, 200));
   const baslik = veri.baslik ? `${veri.baslik} karakter (filmin başlığı${kapak ? "; bu kapak sahnesinde çiz" : "; bu sahnede ÇİZME"})` : "yok";
   const onc = v.onceki && Object.hasOwn(ONCEKI_CUMLE, v.onceki.hata) ? v.onceki : null;

@@ -358,21 +358,21 @@ function baslangic(k0){goster(function(a){
   /* AI kapalı gerekçesi (mevcut metinler): örnek kipte ikisi de, hak yoksa yalnız plan pasif (istem hak düşmez) */
   var aiNot=!aiAcik()?T('Örnek kipte AI kapalı.','AI is off in sample mode.'):'',planNot=aiNot||(hakYok()?T('Hakkın kalmadı.','No allowance left.'):'');
   if(planNot){gonder.setAttribute('aria-disabled','true');var gn=el('p','ipucu av-ai-not',planNot);f.insertBefore(gn,sira)}if(aiNot)gel.setAttribute('aria-disabled','true');
-  var adimSaat=0,mesgul=false,onceki=null;
+  var adimSaat=0,mesgul=false,onceki=null,kitleSv=null;
   function yaz(sinif,m){not.hidden=false;not.className=sinif;not.textContent=m;duyur(m)}
   function bitir(){mesgul=false;clearInterval(adimSaat);il.hidden=true;adim.hidden=true;iptal.hidden=true;[gonder,gel].forEach(function(b){b.removeAttribute('aria-busy')});
     if(!planNot)gonder.removeAttribute('aria-disabled');if(!aiNot)gel.removeAttribute('aria-disabled');f.removeAttribute('aria-busy')}
   function mesgulYap(b){mesgul=true;b.setAttribute('aria-busy','true');gonder.setAttribute('aria-disabled','true');gel.setAttribute('aria-disabled','true');f.setAttribute('aria-busy','true');iptal.hidden=false}
   function konuDogru(){var k=konu.value.trim();alanHata(konu,'');if([...k].length<3){alanHata(konu,T('Konu en az 3 karakter olmalı.','The topic must be at least 3 characters.'));konu.focus();return null}return k}
-  function anlik(){return {konu:konu.value,kitle:kitle.value,amac:amac.value,ton:ton.value,tarz:o.tarz.value,akis:ak.anlik(),amacSec:amacSec,tonSec:tonSec}}
-  function doldur(b){var n=0;konu.value=b.konu;kitle.value=b.kitle||'';if(AD.amac[b.amac]){amac.value=b.amac;amacSec=b.amacSec===true}if(AD.ton[b.ton]){ton.value=b.ton;tonSec=b.tonSec===true}/* F11d-5: yaratıcıda brif tarzı Stil seçimine yazılmaz (geri al eski değeri yazar) */if(b.tarz&&(b===onceki||!kipU.yaratici())&&(b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0))o.tarz.value=b.tarz;if(b.akis)ak.geri(b.akis);else n=ak.doldur(b.yonetim,b.konu);sayac();alanHata(konu,'');return n}
+  function anlik(){return {konu:konu.value,kitle:kitle.value,amac:amac.value,ton:ton.value,tarz:o.tarz.value,akis:ak.anlik(),amacSec:amacSec,tonSec:tonSec,kitleSv:kitleSv}}
+  function doldur(b,sv){var n=0;konu.value=b.konu;/* F12-1: sv = sunucu brifi (İstemi geliştir): elle yazılmış kitle ezilmez (boşsa ya da önceki Geliştir sonucu duruyorsa dolar; kitleSv), amaç/ton seçilmiş sayılır (yaratıcı gövdede kalır); Geri al (sv yok) eski değer ve bayrakları aynen yazar */if(!sv||!kitle.value.trim()||kitle.value===kitleSv){kitle.value=b.kitle||'';kitleSv=sv?kitle.value:b.kitleSv}if(AD.amac[b.amac]){amac.value=b.amac;amacSec=sv===true||b.amacSec===true}if(AD.ton[b.ton]){ton.value=b.ton;tonSec=sv===true||b.tonSec===true}/* F11d-5: yaratıcıda brif tarzı Stil seçimine yazılmaz (geri al eski değeri yazar) */if(b.tarz&&(b===onceki||!kipU.yaratici())&&(b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0))o.tarz.value=b.tarz;if(b.akis)ak.geri(b.akis);else n=ak.doldur(b.yonetim,b.konu);sayac();alanHata(konu,'');return n}
   function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;geriAl.hidden=true;yaz('not',T('Önceki istem geri yüklendi.','The previous prompt was restored.'));konu.focus()}
   /* İstemi geliştir: kısa fikir → brif (konu, kitle, amaç, ton, tarz); video hakkı düşmez, aynı fikir önbellekten gelir */
   function gelistir(){if(mesgul)return;not.hidden=true;if(aiNot){yaz('not',aiNot);return}var k=konuDogru();if(!k)return;
     mesgulYap(gel);duyur(T('İstem geliştiriliyor…','Improving the prompt…'));
     istek({mod:'istem',fikir:k,dil:o.dil.value},30000).then(function(y){bitir();var b=y&&y.brif;
       if(!b||typeof b.konu!=='string'||[...b.konu.trim()].length<3){yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'istem'}));return}
-      onceki=anlik();var an=doldur(b);ay.open=true;geriAl.hidden=false;yaz('not',an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved; Details and Flow filled in. Edit it or undo if you like.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved and Details filled in. Edit it or undo if you like.'));
+      onceki=anlik();var an=doldur(b,true);ay.open=true;geriAl.hidden=false;yaz('not',an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved; Details and Flow filled in. Edit it or undo if you like.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved and Details filled in. Edit it or undo if you like.'));
     },function(r){bitir();yaz('not not-hata',hataYazi(r))});
   }
   /* F10 U7: plan tohumu istemciden (sözleşme: 32 bit tamsayı, önbellek anahtarında). Hata sonrası tekrar aynı tohumla gider (önbellek

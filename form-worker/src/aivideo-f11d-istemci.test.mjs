@@ -178,8 +178,13 @@ test("F11d aivideo.js: yaratıcıda amaç/ton yalnız seçildiyse; yaratıcı te
   assert.ok(JS.split("\n").length <= 900, "satır sınırı");
   assert.match(JS, /var amacSec=false,tonSec=false;amac\.addEventListener\('change',function\(\)\{amacSec=true\}\);ton\.addEventListener\('change',function\(\)\{tonSec=true\}\);/);
   assert.match(JS, /if\(yar\)govde\.kip='yaratici';if\(yar&&!amacSec\)delete govde\.amac;if\(yar&&!tonSec\)delete govde\.ton;/, "yalnız yaratıcıda ve seçilmediyse düşer");
-  assert.match(JS, /akis:ak\.anlik\(\),amacSec:amacSec,tonSec:tonSec\}/, "İstemi geliştir/geri al anlık görüntüsü seçimi taşır");
-  assert.match(JS, /if\(AD\.amac\[b\.amac\]\)\{amac\.value=b\.amac;amacSec=b\.amacSec===true\}if\(AD\.ton\[b\.ton\]\)\{ton\.value=b\.ton;tonSec=b\.tonSec===true\}/, "yalnız açıkça seçilmiş anlık seçilmiş sayılır");
+  assert.match(JS, /akis:ak\.anlik\(\),amacSec:amacSec,tonSec:tonSec[,}]/, "İstemi geliştir/geri al anlık görüntüsü seçimi taşır");
+  assert.match(JS, /if\(AD\.amac\[b\.amac\]\)\{amac\.value=b\.amac;amacSec=sv===true\|\|b\.amacSec===true\}if\(AD\.ton\[b\.ton\]\)\{ton\.value=b\.ton;tonSec=sv===true\|\|b\.tonSec===true\}/, "yalnız açıkça seçilmiş anlık ya da sunucu brifi (F12-1) seçilmiş sayılır");
+  assert.match(JS, /function doldur\(b,sv\)\{var n=0;konu\.value=b\.konu;\/\*[^*]*\*\/if\(!sv\|\|!kitle\.value\.trim\(\)\|\|kitle\.value===kitleSv\)\{kitle\.value=b\.kitle\|\|'';kitleSv=sv\?kitle\.value:b\.kitleSv\}/, "F12-1: sunucu brifi elle yazılmış kitleyi ezmez; önceki Geliştir'in kitlesi güncellenir");
+  assert.match(JS, /onceki=null,kitleSv=null;/, "F12-1: kitleSv başlangıçta yok");
+  assert.match(JS, /amacSec:amacSec,tonSec:tonSec,kitleSv:kitleSv\}\}/, "F12-1: Geri al kitleSv'yi de geri getirir");
+  assert.match(JS, /onceki=anlik\(\);var an=doldur\(b,true\);/, "F12-1: İstemi geliştir sunucu brifiyle doldurur");
+  assert.match(JS, /function geriYukle\(\)\{if\(!onceki\)return;doldur\(onceki\);/, "F12-1: Geri al sv olmadan (eski bayraklar)");
   assert.match(JS, /S\.aivideoTemizle\(y\.film,yar\?\{dil:v\.dil,sure:v\.sure,palet:v\.palet,tarz:y\.film&&y\.film\.tarz,renkler:v\.renkler,kaynakli:true,yaratici:true\}:\{dil:v\.dil,sure:v\.sure,palet:v\.palet,tarz:v\.tarz,renkler:v\.renkler,kaynakli:true\}\)/, "plan: standart hedef birebir eski");
   assert.match(JS, /S\.aivideoTemizle\(f,OZ\.yaraticiFilm\(f\)\?\{dil:dil,tarz:f\.tarz,kaynakli:true,yaratici:true\}:\{dil:dil,kaynakli:true\}\)/, "kayıt okuma");
   assert.match(JS, /tarz:y\.film\.tarz,renkler:g\.renkler,kaynakli:true,yaratici:true\}\)/, "Benzerini yap");
@@ -257,12 +262,15 @@ test("F11d inceleme F2: düzenleyici (taşı/sil/kopyala/tür) filmin kipini çe
 test("F11d inceleme F4: eski anlık görüntü (amacSec/tonSec yok) amaç/tonu seçilmiş saymaz; yalnız true seçilmiş", () => {
   const m = JS.match(/if\(AD\.amac\[b\.amac\]\)\{[^}]*\}if\(AD\.ton\[b\.ton\]\)\{[^}]*\}/);
   assert.ok(m, "doldur parçası bulundu");
-  const calis = b => new Function("AD", "amac", "ton", "b", "var amacSec=false,tonSec=false;" + m[0] + ";return [amacSec,tonSec,amac.value,ton.value]")(
-    { amac: { satis: 1 }, ton: { samimi: 1 } }, { value: "" }, { value: "" }, b);
+  const calis = (b, sv) => new Function("AD", "amac", "ton", "b", "sv", "var amacSec=false,tonSec=false;" + m[0] + ";return [amacSec,tonSec,amac.value,ton.value]")(
+    { amac: { satis: 1 }, ton: { samimi: 1 } }, { value: "" }, { value: "" }, b, sv);
   assert.deepEqual(calis({ amac: "satis", ton: "samimi" }), [false, false, "satis", "samimi"], "eski anlık: değer dolar, seçim sayılmaz");
   assert.deepEqual(calis({ amac: "satis", ton: "samimi", amacSec: true, tonSec: false }), [true, false, "satis", "samimi"]);
   assert.deepEqual(calis({ amac: "satis", ton: "samimi", amacSec: "evet", tonSec: 1 }), [false, false, "satis", "samimi"], "yalnız true");
   assert.deepEqual(calis({ amac: "yok", ton: "yok", amacSec: true, tonSec: true }), [false, false, "", ""], "geçersiz değer seçim de getirmez");
+  // F12-1: sunucu brifi (sv=true) geçerli amaç/tonu seçilmiş sayar; geçersiz değer yine seçim getirmez
+  assert.deepEqual(calis({ amac: "satis", ton: "samimi" }, true), [true, true, "satis", "samimi"], "sunucu brifi seçilmiş");
+  assert.deepEqual(calis({ amac: "yok", ton: "yok" }, true), [false, false, "", ""], "sunucu brifinde geçersiz değer seçim getirmez");
 });
 
 /* ---------- F11d-2: yaratıcı filmde kalite kapısı / otomatik düzelt / düzenleyici rol izi ---------- */

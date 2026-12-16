@@ -159,7 +159,7 @@ test("F11d-5 baslangic: kip seçici eski yerinde (Ayrıntılar → Akış → ki
 /* ---------- 3) doldur ---------- */
 function doldurKur(yaratici) {
   const ctx = {
-    konu: { value: "" }, kitle: { value: "" }, amac: { value: "tanitim" }, ton: { value: "samimi" }, amacSec: false, tonSec: false,
+    konu: { value: "" }, kitle: { value: "" }, amac: { value: "tanitim" }, ton: { value: "samimi" }, amacSec: false, tonSec: false, kitleSv: null,
     AD: { amac: { tanitim: 1, egitim: 1 }, ton: { samimi: 1, resmi: 1 } },
     S: { TARZ_OTO: "oto", TARZ: ["kinetik", "neon", "minimal"] },
     o: { tarz: { value: "oto" } }, ak: { geri() {}, doldur() { return 0; } }, sayac() {}, alanHata() {},
@@ -188,16 +188,16 @@ test("F11d-5 İstemi geliştir: yaratıcıda brif tarzı Stil'e yazılmaz, Geri 
   assert.equal(yr.o.tarz.value, "minimal", "Geri al (b===onceki) önceki Stil değerini yazar");
   assert.equal(yr.konu.value, "eski");
   assert.ok(BAS.includes("function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;"), "geri al doldur(onceki) ile, onceki sonra sıfırlanır");
-  assert.ok(BAS.includes("onceki=anlik();var an=doldur(b);ay.open=true;geriAl.hidden=false;"));
+  assert.ok(BAS.includes("onceki=anlik();var an=doldur(b,true);ay.open=true;geriAl.hidden=false;"));
 });
 
 /* ---------- 4) plan gövdesi ---------- */
 const GOVDE_I = BAS.indexOf("var pid=projeId(),govde=");
 const GOVDE_SON = "if(yar){govde.tarz=S.TARZ_OTO;delete govde.kacin}";
 const GOVDE = BAS.slice(GOVDE_I, BAS.indexOf(GOVDE_SON, GOVDE_I) + GOVDE_SON.length);
-function govdeYap(GV, { yar, v, amacSec = false, tonSec = false, yn = null }) {
+function govdeYap(GV, { yar, v, amacSec = false, tonSec = false, yn = null, amacV = "tanitim", tonV = "samimi", kitleV = " Kitle " }) {
   const ctx = {
-    projeId: () => "p1", k: "Konu", kitle: { value: " Kitle " }, amac: { value: "tanitim" }, ton: { value: "samimi" }, rak: { value: "" },
+    projeId: () => "p1", k: "Konu", kitle: { value: kitleV }, amac: { value: amacV }, ton: { value: tonV }, rak: { value: "" },
     v, S: { TARZ_OTO: "oto" }, sonTarzlar: () => ["neon", "pop"], ak: { oku: () => yn }, w: {}, planTohum: 7, yar, amacSec, tonSec,
   };
   vm.createContext(ctx);
@@ -239,6 +239,73 @@ test("F11d-5 plan gövdesi: standart gövde birebir (86f9b36e sabit kopyasıyla 
     assert.ok(!("kip" in g));
   }
   assert.ok(JS.includes("if(v.tarz===S.TARZ_OTO)govde.kacin=sonTarzlar();"), "standart satır dokunulmadı");
+});
+
+/* ---------- F12-1: İstemi geliştir sonrası amaç/ton/kitle ---------- */
+const BRIF12 = { konu: "Kafe sadakat kartı", kitle: "Kafe sahipleri", amac: "egitim", ton: "resmi", tarz: "neon" };
+const ONCEKI12 = "onceki={konu:'eski',kitle:kitle.value,amac:amac.value,ton:ton.value,tarz:o.tarz.value,amacSec:amacSec,tonSec:tonSec};";
+
+test("F12-1 (a) yaratıcıda İstemi geliştir sonrası plan gövdesinde amac ve ton var; geliştirmeden önce yok", () => {
+  const yr = doldurKur(true);
+  const once = JSON.parse(govdeYap(GOVDE, { yar: true, v: VLER[0], amacSec: yr.amacSec, tonSec: yr.tonSec }));
+  assert.ok(!("amac" in once) && !("ton" in once), "seçilmemiş amaç/ton yaratıcıda gitmez (F11d §4c)");
+  vm.runInContext(ONCEKI12 + "doldur(" + JSON.stringify(BRIF12) + ",true)", yr);
+  assert.equal(yr.amacSec, true, "sunucu brifi amaç seçilmiş");
+  assert.equal(yr.tonSec, true, "sunucu brifi ton seçilmiş");
+  assert.equal(yr.amac.value, "egitim");
+  assert.equal(yr.ton.value, "resmi");
+  for (const v of VLER) {
+    const g = JSON.parse(govdeYap(GOVDE, { yar: true, v, amacSec: yr.amacSec, tonSec: yr.tonSec, amacV: yr.amac.value, tonV: yr.ton.value }));
+    assert.equal(g.amac, "egitim", "amaç gövdede");
+    assert.equal(g.ton, "resmi", "ton gövdede");
+    assert.equal(g.kip, "yaratici");
+  }
+});
+
+test("F12-1 (b) İstemi geliştir elle yazılmış kitleyi ezmez; kitle yalnız boşsa dolar", () => {
+  for (const yaratici of [true, false]) {
+    const el = doldurKur(yaratici);
+    el.kitle.value = "Elle yazılmış kitle";
+    vm.runInContext(ONCEKI12 + "doldur(" + JSON.stringify(BRIF12) + ",true)", el);
+    assert.equal(el.kitle.value, "Elle yazılmış kitle", "elle kitle korunur");
+    assert.equal(el.konu.value, BRIF12.konu, "konu yine dolar");
+    const bos = doldurKur(yaratici);
+    vm.runInContext(ONCEKI12 + "doldur(" + JSON.stringify(BRIF12) + ",true)", bos);
+    assert.equal(bos.kitle.value, "Kafe sahipleri", "boş kitle brifle dolar");
+    const bosluk = doldurKur(yaratici);
+    bosluk.kitle.value = "   ";
+    vm.runInContext("doldur(" + JSON.stringify(BRIF12) + ",true)", bosluk);
+    assert.equal(bosluk.kitle.value, "Kafe sahipleri", "yalnız boşluk = boş");
+    // ikinci Geliştir: önceki Geliştir'in yazdığı (dokunulmamış) kitle yeni brifle güncellenir; kullanıcı değiştirdiyse korunur
+    vm.runInContext("doldur(" + JSON.stringify({ ...BRIF12, kitle: "Restoran zincirleri" }) + ",true)", bos);
+    assert.equal(bos.kitle.value, "Restoran zincirleri", "Geliştir'in kitlesi bayat kalmaz");
+    bos.kitle.value = "Kendi kitlem";
+    vm.runInContext("doldur(" + JSON.stringify({ ...BRIF12, kitle: "Otel sahipleri" }) + ",true)", bos);
+    assert.equal(bos.kitle.value, "Kendi kitlem", "Geliştir sonrası elle değiştirilen kitle korunur");
+  }
+});
+
+test("F12-1 (c) Geri al eski değerleri ve amacSec/tonSec bayraklarını aynen geri getirir", () => {
+  const yr = doldurKur(true);
+  yr.kitle.value = "";
+  vm.runInContext(ONCEKI12 + "doldur(" + JSON.stringify(BRIF12) + ",true)", yr);
+  assert.deepEqual([yr.amacSec, yr.tonSec, yr.kitle.value], [true, true, "Kafe sahipleri"]);
+  vm.runInContext("doldur(onceki)", yr);
+  assert.deepEqual([yr.amacSec, yr.tonSec, yr.amac.value, yr.ton.value, yr.kitle.value, yr.konu.value], [false, false, "tanitim", "samimi", "", "eski"],
+    "Geri al: seçilmemiş bayraklar, eski amaç/ton ve boş kitle geri gelir");
+  const g = JSON.parse(govdeYap(GOVDE, { yar: true, v: VLER[0], amacSec: yr.amacSec, tonSec: yr.tonSec }));
+  assert.ok(!("amac" in g) && !("ton" in g), "Geri al sonrası yaratıcı gövdede amaç/ton yine yok");
+  // Geri al kitleSv'yi de geri getirir: geri alınan durumda boş kitle sonraki Geliştir'de dolar, elle yazılan korunur
+  const z = doldurKur(true);
+  vm.runInContext("onceki={konu:'eski',kitle:kitle.value,amac:amac.value,ton:ton.value,tarz:o.tarz.value,amacSec:amacSec,tonSec:tonSec,kitleSv:kitleSv};doldur(" + JSON.stringify(BRIF12) + ",true)", z);
+  assert.equal(z.kitleSv, "Kafe sahipleri");
+  vm.runInContext("doldur(onceki)", z);
+  assert.deepEqual([z.kitle.value, z.kitleSv], ["", null], "Geri al: kitle ve kitleSv önceki hâlinde");
+  const sec = doldurKur(true);                                 // kullanıcı önceden yalnız amacı seçmişti
+  sec.amacSec = true; sec.amac.value = "egitim";
+  vm.runInContext(ONCEKI12 + "doldur(" + JSON.stringify({ ...BRIF12, amac: "tanitim", ton: "samimi" }) + ",true)", sec);
+  vm.runInContext("doldur(onceki)", sec);
+  assert.deepEqual([sec.amacSec, sec.tonSec, sec.amac.value], [true, false, "egitim"], "önceki bayraklar birebir");
 });
 
 /* ---------- 5) son tarz listesi ---------- */
