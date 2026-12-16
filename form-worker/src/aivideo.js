@@ -68,7 +68,7 @@ export const AV = Object.freeze({
   MAX_TOK_PLAN_YAR: 6000, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1, SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06,
 });
 // F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
-export const YAR_SURUM = "av1.3-y2";
+export const YAR_SURUM = "av1.3-y3";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;

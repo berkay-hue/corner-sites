@@ -218,6 +218,7 @@ export const SISTEM_YAR = `Sen Social Media Corner'ın kısa video metin yazarı
 - Son sahne kapanıştır (tur kapanis): videoyu bağlar ve kullanıcının amacına uygun tek bir eylem çağrısı (CTA) taşır.
 - gorsel: Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1 cümle. Kalıp, tarz adı, teknik adı yazma.
 - Süre: bir vuruş 60/bpm saniyedir; vuruşların toplamı × 60/bpm mesajdaki hedef süreyi ±%10 içinde tutar. bpm 88–140 arasında bir tam sayıdır.
+- Okuma süresi: her sahne en az max(1,5 sn; 0,5 + 0,3 × kelime sayısı) ekranda kalır (satır, kart ve düğüm kelimeleri sayılır). Mesajdaki kelime bütçesini aşma; az kelime, net fikir.
 
 # Teknik alanlar
 tur, bolum, vurus, gecis, kamera, efekt, mod yalnız yedek çizim ve zamanlama içindir, yaratıcı karar değildir. İzinli değerler çıktı şemasındadır.
@@ -246,10 +247,13 @@ export const SISTEM_YAR_BLOK = Object.freeze([{ type: "text", text: SISTEM_YAR, 
 // YAPI KURALLARI ve şablon yoktur (film.tarz sunucuda doldurulur). Yönetim satırı yalnız kullanıcının metninden çıkan
 // tempo/ton/vurgu'dur. Benzerini yap: kullanıcı açıkça benzeri istediği için KURGU İSKELETİ satırı kalır.
 // Başlık "PLAN YARATICI": kip etiketi (bağlam taşımaz; günlük/test ayrımı için).
+// Yaratıcı kelime bütçesi: okuma süresi (0,5 + 0,3 × kelime) hedefi aşmasın diye saniye başına ~2,2 kelime (15 sn → 33, 60 sn → 132).
+// Yalnız sunucunun doğruladığı tam sayı süreden türetilir; süre yoksa satır yok.
+export const kelimeButcesi = T => (tam(T, 5, 600) ? `\nKelime bütçesi: tüm sahnelerde toplam en çok ${Math.max(8, Math.round(T * 2.2))} kelime.` : "");
 export function planMesajiYar(b) {
   const brif = { konu: b.konu, kitle: b.kitle, amac: b.amac, ton: b.ton, kaynakli_rakam: b.kaynakli_rakam };
   const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? `\nSahne sayısı: tam ${b.yapi.sahne}.` : "";
-  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}\nSMC-AV v1 JSON'u üret.`;
+  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}\nSMC-AV v1 JSON'u üret.`;
 }
 export function yonetimSatiriYar(y) {
   if (!y || typeof y !== "object") return "";

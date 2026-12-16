@@ -110,3 +110,14 @@ test("F11c standart istem baytları değişmez", () => {
   const m = planMesaji(V);
   assert.ok(m.startsWith("PLAN\n") && !m.startsWith("PLAN YARATICI"));
 });
+
+test("yaratıcı: kelime bütçesi süreden türetilir, okuma kuralı istemde", async () => {
+  const { kelimeButcesi, planMesajiYar } = await import("./aivideo-istem.js");
+  assert.match(kelimeButcesi(15), /toplam en çok 33 kelime/);
+  assert.match(kelimeButcesi(60), /toplam en çok 132 kelime/);
+  assert.equal(kelimeButcesi(undefined), "");
+  assert.equal(kelimeButcesi("15"), "");
+  assert.match(SISTEM_YAR, /0,5 \+ 0,3 × kelime/);
+  const m = planMesajiYar({ konu: "x", sure: 30, oran: "9:16", dil: "tr", palet: "p" });
+  assert.match(m, /Hedef süre: 30 sn\.[^\n]*\nKelime bütçesi: tüm sahnelerde toplam en çok 66 kelime\./);
+});
