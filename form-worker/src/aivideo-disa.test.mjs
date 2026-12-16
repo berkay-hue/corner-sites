@@ -529,3 +529,184 @@ test("kaynak kuralları (F11): kapak, webcodecs ve kayıt ilk karesi ozelAl bekl
   const govde = KAYNAK.slice(KAYNAK.indexOf("async function ozelAl"), KAYNAK.indexOf("function kareCiz"));
   assert.ok(!/\.close\(/.test(govde));
 });
+
+/* ---------- F11c (§3.4): paralel + önden okuma + hazirBekle + onden + kuyruk dolu yeniden isteği + MediaRecorder uyarısı ---------- */
+function ozelFilm() {
+  const f = film(null, 88);
+  f.sahneler = f.sahneler.map((s, i) => ({ ...s, tur: "ozel", ozel: { teknik: "par", yedek_tur: "kinetic", kod_id: "k" + i } }));
+  return f;
+}
+function sahteH(o = {}) {
+  const log = [], bmp = { width: 1080, height: 1920 };
+  const H = {
+    SURE: { ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 }, _aktif: 3, k: -1, bmp,
+    aktif(n) { if (Number.isInteger(n)) { log.push(["aktif", n]); H._aktif = n; } return H._aktif; },
+    dolu: () => (o.dolu ? o.dolu() : false),
+    durum: id => (o.durum ? o.durum(id) : "hazir"),
+    hazirBekle(id, ms) { log.push(["hazirBekle", id, ms, H.k]); return Promise.resolve(o.hazirBekle ? o.hazirBekle(id, ms) : "hazir"); },
+    onden(id) { log.push(["onden", id, H.k]); return true; },
+    kare(id, t, w, h) { log.push(["kare", id, t, H.k]); return Promise.resolve(o.kare ? o.kare(id, t, w, h) : bmp); },
+  };
+  return { H, log };
+}
+async function ortamla(H, f) {
+  const eskiM = globalThis.SmcAvMotor, eskiH = globalThis.SmcAvSahne;
+  globalThis.SmcAvMotor = req("../../sites/app.socialmediacorner.co/assets/aivideo-motor.js");
+  globalThis.SmcAvSahne = H;
+  try { return await f(globalThis.SmcAvMotor); } finally {
+    if (eskiM === undefined) delete globalThis.SmcAvMotor; else globalThis.SmcAvMotor = eskiM;
+    if (eskiH === undefined) delete globalThis.SmcAvSahne; else globalThis.SmcAvSahne = eskiH;
+  }
+}
+/* dışa aktarma döngüsü taklidi: her kare ozelAl(…, d) → sonunda d.bitir() */
+async function disaDongu(H, f, M, kareler) {
+  const d = D.disaDurum(f), toplam = M.kareSayisi(f, 30), H0 = [];
+  for (let k = 0; k < (kareler || toplam); k++) { H.k = k; H0.push(await D.ozelAl(f, k / 30, 1080, 1920, d)); }
+  return { d, haritalar: H0 };
+}
+
+test("F11c ozelAl paralel ve önden okuma", async () => {
+  const f = ozelFilm(), K = S.sahneKareleri(f, 30);
+  assert.equal(D.ONDEN_KARE, 90); assert.equal(D.ILERI_TEK, 4); assert.equal(D.ILERI_GECIS, 3); assert.equal(D.DOLU_BEKLE, 50);
+  assert.ok(K[0].kare > 90 && K[1].kare > 90, "sınama filmi: sahneler 3 sn'den uzun");
+  const gk = globalThis.SmcAvMotor; // yalnız geri yüklemede
+
+  /* 1) aynı karenin iki sahnesi paralel istenir (biri bitmeden öbürü başlar) — d ile ve d'siz */
+  for (const dli of [false, true]) {
+    const bekl = [];
+    const { H } = sahteH({ kare: () => new Promise(r => bekl.push(r)) });
+    await ortamla(H, async M => {
+      const tg = (K[1].bas + 2) / 30;
+      assert.equal(M.ozelKareler(f, tg, 30).length, 2, "geçiş karesi iki sahne");
+      const d = dli ? D.disaDurum(f) : undefined;
+      const p = D.ozelAl(f, tg, 1080, 1920, d);
+      for (let i = 0; i < 20 && bekl.length < 2; i++) await new Promise(r => setImmediate(r));
+      assert.ok(bekl.length >= 2, "iki istek de bekliyor (sıralı değil)");
+      bekl.forEach(r => r(H.bmp));
+      const h = await p;
+      assert.deepEqual(Object.keys(h).sort(), ["s0_k0", "s1_k1"]);
+      if (d) d.bitir();
+    });
+  }
+
+  /* 2) tam dışa aktarma: hazirBekle ilk kareden önce, onden kalan 90 karede, önden okuma, aktif 2 → geri, 0 yedek kare */
+  {
+    const { H, log } = sahteH(), bilgi = [], eskiInfo = console.info;
+    console.info = (...a) => bilgi.push(a.join(" "));
+    try {
+      await ortamla(H, async M => {
+        const toplam = M.kareSayisi(f, 30);
+        const { d, haritalar } = await disaDongu(H, f, M);
+        assert.equal(H._aktif, 2, "dışa aktarma boyunca en çok 2 canlı iframe");
+        assert.equal(d.bitir(), 0); assert.equal(d.bitir(), 0, "bitir iki kez çağrılabilir");
+        assert.equal(H._aktif, 3, "bitince eski sınır geri");
+        assert.deepEqual(log.filter(x => x[0] === "aktif").map(x => x[1]), [2, 3]);
+        assert.deepEqual(bilgi, ["aivideo-disa: 0 kare yedekle çizildi"]);
+        assert.equal(haritalar.length, toplam);
+        haritalar.forEach((h, k) => assert.equal(Object.keys(h).length, M.ozelKareler(f, k / 30, 30).length, "kare " + k));
+        // her sahne için hazirBekle tek kez, SURE.ac + SURE.hazir ile ve o sahnenin ilk karesinden önce
+        const hb = log.filter(x => x[0] === "hazirBekle");
+        assert.deepEqual(hb.map(x => x[1]), ["s0_k0", "s1_k1", "s2_k2"]);
+        hb.forEach(x => assert.equal(x[2], 10000));
+        for (const id of ["s0_k0", "s1_k1", "s2_k2"]) {
+          const ih = log.findIndex(x => x[0] === "hazirBekle" && x[1] === id), ik = log.findIndex(x => x[0] === "kare" && x[1] === id);
+          assert.ok(ih >= 0 && ik > ih, id + ": hazirBekle ilk kare isteğinden önce");
+        }
+        // onden: sonraki sahne kalan ONDEN_KARE (90) karede bir kez
+        const on = log.filter(x => x[0] === "onden");
+        assert.deepEqual(on.map(x => [x[1], x[2]]), [["s1_k1", K[1].bas - 90], ["s2_k2", K[2].bas - 90]]);
+        // önden okuma: tek sahnede k+1..k+4 aynı anahtarla (yerel t birebir) istenir
+        const k0 = 40, yerel = j => M.ozelKareler(f, (k0 + j) / 30, 30)[0].t;
+        const ileri = log.filter(x => x[0] === "kare" && x[3] === k0 && x[1] === "s0_k0").map(x => x[2]);
+        for (let j = 1; j <= 4; j++) assert.ok(ileri.includes(yerel(j)), "önden okuma k+" + j);
+        assert.ok(!ileri.includes(M.ozelKareler(f, (k0 + 5) / 30, 30)[0].t), "k+5 istenmez");
+        // geçişte sahne başına en çok 3 önden okuma
+        const kg = K[1].bas + 1, say = {};
+        log.filter(x => x[0] === "kare" && x[3] === kg).forEach(x => { say[x[1]] = (say[x[1]] || 0) + 1; });
+        assert.ok(say.s0_k0 >= 1 && say.s1_k1 >= 1);
+        // geçiş karesinde: o karenin kendi isteği (1) + ≤3 önden okuma
+        assert.ok(say.s0_k0 <= 1 + 3 && say.s1_k1 <= 1 + 3, JSON.stringify(say));
+      });
+    } finally { console.info = eskiInfo; }
+  }
+
+  /* 3) kuyruk doluyken gelen null hata değildir: 50 ms sonra yeniden istenir; dolu değilken null yeniden istenmez */
+  {
+    let n = 0;
+    const { H, log } = sahteH({ dolu: () => n < 2, kare: () => (++n <= 2 ? null : { width: 1080, height: 1920 }) });
+    await ortamla(H, async () => {
+      const t0 = Date.now(), h = await D.ozelAl(f, 1, 1080, 1920);
+      assert.ok(h.s0_k0, "üçüncü denemede kare geldi");
+      assert.equal(log.filter(x => x[0] === "kare").length, 3);
+      assert.ok(Date.now() - t0 >= 90, "iki kez DOLU_BEKLE beklendi");
+    });
+    const { H: H2, log: l2 } = sahteH({ kare: () => null });
+    await ortamla(H2, async () => {
+      assert.deepEqual(await D.ozelAl(f, 1, 1080, 1920), {});
+      assert.equal(l2.filter(x => x[0] === "kare").length, 1, "dolu değilken null = o karenin yedeği, yeniden istek yok");
+    });
+    const { H: H3, log: l3 } = sahteH({ dolu: () => true, durum: () => "yedek", kare: () => null });
+    await ortamla(H3, async () => {
+      assert.deepEqual(await D.ozelAl(f, 1, 1080, 1920), {});
+      assert.equal(l3.filter(x => x[0] === "kare").length, 1, "sahne yedeğe düştüyse bekleme yok");
+    });
+  }
+
+  /* 4) 8 sn'de açılan sahne (SURE.ac + SURE.hazir = 10 sn bütçe içinde) → 0 yedek kare; 11 sn'lik sahne → tümü yedek, kare istenmez */
+  {
+    const { H, log } = sahteH({ hazirBekle: (id, ms) => ((id === "s1_k1" ? 8000 : 100) <= ms ? "hazir" : "yedek") });
+    await ortamla(H, async M => {
+      const { d } = await disaDongu(H, f, M);
+      assert.equal(d.bitir(), 0, "yavaş açılan sahne yedeğe düşmedi");
+      assert.ok(log.some(x => x[0] === "kare" && x[1] === "s1_k1"));
+    });
+    const { H: H2, log: l2 } = sahteH({ hazirBekle: (id, ms) => ((id === "s1_k1" ? 11000 : 100) <= ms ? "hazir" : "yedek") });
+    await ortamla(H2, async M => {
+      const { d, haritalar } = await disaDongu(H2, f, M);
+      const s1 = haritalar.filter((h, k) => M.ozelKareler(f, k / 30, 30).some(x => x.id === "s1_k1")).length;
+      assert.equal(d.bitir(), s1, "s1'in her karesi yedek sayıldı");
+      assert.ok(!l2.some(x => x[0] === "kare" && x[1] === "s1_k1"), "yedek sahneye kare isteği yok");
+      assert.ok(haritalar.every(h => !h.s1_k1));
+    });
+  }
+
+  /* 5) tek kare zaman aşımı (null) → yalnız o kare yedek; sahne sürer */
+  {
+    const kotu = (K[0].bas + 50) / 30;
+    const { H } = sahteH({ kare: (id, t) => (id === "s0_k0" && t === kotu ? null : { width: 1080, height: 1920 }) });
+    await ortamla(H, async M => {
+      const { d, haritalar } = await disaDongu(H, f, M, 60);
+      assert.equal(d.bitir(), 1);
+      assert.ok(!haritalar[50].s0_k0 && haritalar[49].s0_k0 && haritalar[51].s0_k0);
+    });
+  }
+  assert.equal(globalThis.SmcAvMotor, gk);
+
+  /* 6) kaynak: webcodecs döngüsü d'yi geçirir, kapat bitir'i çağırır, sonuçta yedekKare var */
+  assert.match(KAYNAK, /const dd = disaDurum\(film\);/);
+  assert.match(KAYNAK, /cizO\.ozel = await ozelAl\(film, k \/ FPS, w, h, dd\);/);
+  assert.match(KAYNAK, /if \(dd\.bitir\) dd\.bitir\(\);/);
+  assert.match(KAYNAK, /yedekKare: dd\.yedekKare/);
+  assert.match(KAYNAK, /yedekKare: r\.yedekKare/);
+  assert.match(KAYNAK, /' kare yedekle çizildi'/);
+});
+
+test("F11c MediaRecorder uyarısı TR/EN", async () => {
+  const U = D.UYARI_METIN;
+  assert.ok(Object.isFrozen(U));
+  assert.equal(U.gercek_zaman[0], "Tarayıcın hızlı dışa aktarmayı desteklemiyor; video gerçek zamanlı kaydediliyor, bu sekmeyi açık tut.");
+  assert.ok(U.gercek_zaman[1].length > 20 && U.gercek_zaman[1] !== U.gercek_zaman[0] && /real time/.test(U.gercek_zaman[1]));
+  for (const k of Object.keys(U)) assert.equal(U[k].length, 2, k + ": TR + EN");
+  // matris: MediaRecorder yollarında gercek_zaman; WebCodecs yolunda yok
+  let m = await D.matris(sahteOrtam({ tipler: ["video/webm"] }).env, {});
+  assert.equal(m.yol, "mediarecorder-webm"); assert.ok(m.uyarilar.includes("gercek_zaman"));
+  m = await D.matris(sahteOrtam({ tipler: ["video/mp4;codecs=avc1,mp4a"] }).env, {});
+  assert.ok(m.yol.indexOf("mediarecorder") === 0); assert.ok(m.uyarilar.includes("gercek_zaman"));
+  m = await D.matris(sahteOrtam({ avc: ["avc1.640028"], aac: true, tipler: ["video/webm"] }).env, {});
+  assert.equal(m.yol, "webcodecs"); assert.ok(!m.uyarilar.includes("gercek_zaman"));
+  // yolSec saf kararı değişmedi (uyarı matriste eklenir)
+  assert.deepEqual(D.yolSec({ avc: null, mr: { mp4: null, webm: "video/webm" } }).uyarilar, ["webm"]);
+  // arayüz: DISA_UYARI'da olmayan kod SmcAvDisa.UYARI_METIN'den okunur (TR/EN aynı dizi)
+  const JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
+  assert.match(JS, /var m=DISA_UYARI\[k\]\|\|\(D\.UYARI_METIN\|\|\{\}\)\[k\];if\(m\)uy\.appendChild\(el\('li','ipucu',m\[EN\?1:0\]\)\)/);
+});

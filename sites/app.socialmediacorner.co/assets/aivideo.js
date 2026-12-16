@@ -546,7 +546,7 @@ function disaPanel(sv,sesK){
     if(y==='yok'){git.setAttribute('aria-disabled','true');yok.textContent=DISA_HATA.destek[EN?1:0];yok.hidden=false;git.setAttribute('aria-describedby',yok.id);bic.textContent='';return}
     yok.hidden=true;git.removeAttribute('aria-describedby');if(!ab)git.removeAttribute('aria-disabled');
     bic.textContent=T('Biçim: ','Format: ')+yolAdi(y)+' · '+mat.olcu.w+'×'+mat.olcu.h;
-    mat.uyarilar.forEach(function(k){if(DISA_UYARI[k])uy.appendChild(el('li','ipucu',DISA_UYARI[k][EN?1:0]))})}
+    mat.uyarilar.forEach(function(k){var m=DISA_UYARI[k]||(D.UYARI_METIN||{})[k];if(m)uy.appendChild(el('li','ipucu',m[EN?1:0]))})}
   /* E1.5: düşük bellekli cihazda (deviceMemory ≤ 4 ya da iOS) 60 sn üstü film varsayılan 720p; kullanıcı seçtiyse dokunulmaz */
   function kalVarsayilan(){if(kalElle||!D.varsayilanKalite)return;var v=D.varsayilanKalite({ios:IOS,dusuk:DUSUK,sureSn:filmSure()});if(kal.value!==v)kal.value=v}
   function yenile(){if(!P)return;kapakListe();kalVarsayilan();var s=ses.value;dK.hidden=s!=='dosya';dz.hidden=s==='yok';if(ms){ms.kok.hidden=s!=='sentez';if(s!=='sentez')ms.dur()}
