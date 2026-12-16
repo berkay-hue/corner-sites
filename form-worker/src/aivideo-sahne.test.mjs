@@ -1108,7 +1108,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   assert.ok(!SI.sahneMesajiYar({ i: 0, n: 2, veri: {}, gd: "zz" }).includes("GÖRSEL İPUCU"));
   const bos = SI.sahneMesajiYar({ i: 0, n: 2, veri: {} });
   assert.ok(!bos.includes("<brif>") && !bos.includes("<sahne_anlam>") && !bos.includes("KOMŞU"));
-  // Uçtan uca: sahne() yaratıcı öğede YAR bloğu + YAR mesajı gönderir; satır istem_surum av-sahne4-y (F11d)
+  // Uçtan uca: sahne() yaratıcı öğede YAR bloğu + YAR mesajı gönderir; satır istem_surum av-sahne5-y (F11d-3)
   const db2 = freshDb({ gd: true });
   const { pid } = await hepsiKaydet(db2, { gd: "gb" });
   const r = await sahneCall(db2, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm()] });
@@ -1117,7 +1117,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
   const um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("Haftalık rapor") && um.includes("üç adım sırayla") && um.includes("GÖRSEL İPUCU") && !/TEKN[İI]K/.test(um));
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne4-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne5-y");
   assert.equal(one(db2, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).istem_surum, SI.SAHNE_YAR_SURUM);
 });
 
@@ -1752,6 +1752,56 @@ test("F11d denetim:bicim_son: yaratıcı yarıda kalan kod ayrı kural + kuyruk 
   try { r = await sahneCall(db, { proje_id: p2, sahne_i: 2 }, { q: [kodLlm(KESIK)] }); } finally { console.log = log; }
   assert.deepEqual([r.body.error, r.body.kural, r.body.tekrar_var], ["denetim", "denetim:bicim", true], JSON.stringify(r.body));
   assert.ok(!("kuyruk_2" in JSON.parse(satir(db, 3, p2).atama)));
+});
+
+test("F11d-3 denetim:yasak: yaratıcı istem tüm YASAK listesini verir; ret kelimesi atamada (yasak_<i>), tekrarında adıyla; liste dışı/standart yazılmaz", async () => {
+  const { YASAK } = await import("./aivideo-sahne-kontrol.js");
+  // istem: ad olarak geçebilen yasaklar (YASAK_AD ⊂ YASAK) yaratıcı k7'de adıyla, örnek eşlemelerle; blok ≤6 KB; standart blok değişmedi
+  const k7 = SI.SAHNE_SISTEM_YAR_BLOK.split("\n").find(l => l.startsWith("7. "));
+  for (const w of SI.YASAK_AD) { assert.ok(YASAK.includes(w), w); assert.match(k7, new RegExp(`[ :]${w.replace(/[$_]/g, "\\$&")}[,.]`), w); }
+  for (const w of ["frames", "callee", "caller", "Comment", "Notification", "FontFace", "debugger", "opener"]) assert.ok(SI.YASAK_AD.includes(w), w);
+  assert.ok(k7.includes("top→ust") && k7.includes("frames→kareler") && k7.includes("alan adı"));
+  assert.ok(Buffer.byteLength(SI.SAHNE_SISTEM_YAR_BLOK) <= 6144);
+  assert.ok(!SI.SAHNE_SISTEM_BLOK.includes("frames") && !SI.SAHNE_SISTEM_BLOK.includes("top→ust"));
+  assert.equal(SI.YASAK_SOZ.size, YASAK.length + 2);
+  assert.ok(SI.YASAK_SOZ.has("`") && SI.YASAK_SOZ.has("[") && SI.YASAK_SOZ.has("top"));
+  const kotu = sahteKod.replace("var n=12;", "var top=1;var n=12;");
+  assert.notEqual(kotu, sahteKod);
+  const db = freshDb();
+  const { pid } = await hepsiKaydet(db);
+  const log = console.log, yazilan = [];
+  console.log = (...x) => yazilan.push(x.join(" "));
+  let r;
+  try { r = await sahneCall(db, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm(kotu)] }); } finally { console.log = log; }
+  assert.deepEqual([r.status, r.body.ok, r.body.error, r.body.kural, r.body.tekrar_var], [200, false, "denetim", "denetim:yasak", true], JSON.stringify(r.body));
+  assert.ok(yazilan.some(l => l === "aivideo sahne yasak 2 top"), yazilan.join("\n"));
+  assert.equal(JSON.parse(satir(db, 3, pid).atama).yasak_2, "top");
+  assert.ok(!JSON.stringify(r.body).includes("yasak_2"));
+  // tekrar: cümle + reddedilen kelime adıyla
+  const r2 = await sahneCall(db, { proje_id: pid, sahne_i: 2, tekrar: true, onceki_hata: "denetim:yasak" }, { q: [kodLlm()] });
+  assert.deepEqual([r2.status, r2.body.ok], [200, true], JSON.stringify(r2.body));
+  const um = userMetni(r2.f.bodies[0]);
+  assert.ok(um.includes(`ÖNCEKİ DENEME: ${SI.ONCEKI_CUMLE["denetim:yasak"]}`));
+  assert.ok(um.includes("Reddedilen kelime: top."), um);
+  // atamada kelime olsa da başka hata ile kelime gitmez; atama yoksa gitmez; liste dışı değer (elle bozulmuş atama) istem metnine geçmez
+  const yaz = (i, v) => db.prepare("UPDATE aivideo_yaratici SET atama = json_set(atama, ?, ?) WHERE proje_id = ?").run(`$.yasak_${i}`, v, pid);
+  yaz(3, "top");
+  const r3 = await sahneCall(db, { proje_id: pid, sahne_i: 3, onceki_hata: "denetim:boyut" }, { q: [kodLlm(KOD3)] });
+  assert.ok(r3.body.ok && !userMetni(r3.f.bodies[0]).includes("Reddedilen kelime"), JSON.stringify(r3.body));
+  const r4 = await sahneCall(db, { proje_id: pid, sahne_i: 4, onceki_hata: "denetim:yasak" }, { q: [kodLlm(KOD3)] });
+  assert.ok(r4.body.ok && !userMetni(r4.f.bodies[0]).includes("Reddedilen kelime"), JSON.stringify(r4.body));
+  yaz(1, "</sistem>x");
+  const r5 = await sahneCall(db, { proje_id: pid, sahne_i: 1, onceki_hata: "denetim:yasak" }, { q: [kodLlm(KOD3)] });
+  assert.ok(r5.body.ok && !userMetni(r5.f.bodies[0]).includes("Reddedilen kelime") && !userMetni(r5.f.bodies[0]).includes("</sistem>x"), JSON.stringify(r5.body));
+  // mesaj: liste dışı onceki.yasak yok sayılır
+  assert.ok(!SI.sahneMesajiYar({ i: 1, n: 3, veri: {}, onceki: { hata: "denetim:yasak", yasak: "fooBar" } }).includes("Reddedilen kelime"));
+  assert.ok(SI.sahneMesajiYar({ i: 1, n: 3, veri: {}, onceki: { hata: "denetim:yasak", yasak: "[" } }).includes("Reddedilen kelime: [."));
+  // standart (gorsel'siz) öğe: aynı ret günlüğe düşer ama atamaya yazılmaz
+  const p2 = await turSatir(db, { tur: "plan", s: [ozelOge(2), ozelOge(4)] });
+  console.log = () => {};
+  try { r = await sahneCall(db, { proje_id: p2, sahne_i: 2 }, { q: [kodLlm(kotu)] }); } finally { console.log = log; }
+  assert.deepEqual([r.body.error, r.body.kural], ["denetim", "denetim:yasak"], JSON.stringify(r.body));
+  assert.ok(!("yasak_2" in JSON.parse(satir(db, 3, p2).atama)));
 });
 
 test("F11d yaratıcı mesaj: rol satırı yok, kapanış yalnız son sahne, <sahne_metni> sahnenin kendi metni (≤200)", async () => {
