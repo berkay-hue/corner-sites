@@ -16,17 +16,22 @@
    F11: tur 'ozel' sahne, yalıtılmış kabukta (smc-sahne, aivideo-sahne-host.js) çizilmiş ImageBitmap'i zeminin üstüne basar.
    Kare kaynağı: olcu.ozel { [ozelId]: bitmap } (dışa aktarma, kareden önce beklenmiş) ya da yoksa api.ozelKaynak(id, t, w, h)
    (önizleme; senkron, önbellekten). Kare yoksa ya da çizilemezse sahne ozel.yedek_tur şablonuyla çizilir (hata → şablon sahne).
-   Bitmap'lerin sahibi host'tur: motor kapatmaz. 'ozel' DILLER'de değildir (dil değil, kaynak). */
+   Bitmap'lerin sahibi host'tur: motor kapatmaz. 'ozel' DILLER'de değildir (dil değil, kaynak).
+   F11b A6: film.gorsel_dil bilinen bir kartsa (SmcAvGorselDil yüklüyse) palet kartın palet_varyant'ıyla kaydırılır (yalnız var
+   olan roller, ardından paletOnar), giriş süresi kartın hareket karakteriyle ölçeklenir (keskin ×0.8, akışkan ×1.25) ve zeminin
+   üstüne doku katmanı çizilir (grain/izgara/cizgi/vinyet; duz = yok). Kart yoksa çizim birebir eskisi. Yükleme: aivideo-gorsel-dil.js
+   motordan önce. */
 (function (kok, kur) {
   'use strict';
   const node = typeof module === 'object' && module && module.exports && typeof require === 'function';
   const kayitNode = () => { try { return require('./aivideo-paket/kayit.js'); } catch (e) { return null; } };
   const hareketNode = () => { try { return require('./aivideo-hareket.js'); } catch (e) { return null; } };
-  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode, () => null)
-    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null, () => kok.SmcAvSahne || null);
+  const gdNode = () => { try { return require('./aivideo-gorsel-dil.js'); } catch (e) { return null; } };
+  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode, () => null, gdNode)
+    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null, () => kok.SmcAvSahne || null, () => kok.SmcAvGorselDil || null);
   if (node) module.exports = api;
   else if (kok && !kok.SmcAvMotor) kok.SmcAvMotor = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi, sahneKaydi) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi, sahneKaydi, gorselKaydi) {
   'use strict';
 
   const FPS = 30;
@@ -169,12 +174,20 @@
   /* F10 U3: film.tohum (kompozitörün 32 bit tohumu) varsa o; yoksa (eski projeler) başlık özeti — eski videolar birebir. */
   const DURUM = new WeakMap();
   const filmTohum = film => (Number.isInteger(film.tohum) && film.tohum >= 0 && film.tohum <= 0xffffffff ? film.tohum >>> 0 : ozet(film.baslik || 'smc'));
+  /* F11b A6: kartAl(film) → görsel dil kartı | null (kayıt yüklü değilse ya da kod bilinmiyorsa null: eski çizim) */
+  function kartAl(film) {
+    if (typeof film.gorsel_dil !== 'string' || typeof gorselKaydi !== 'function') return null;
+    try { const G = gorselKaydi(); return G && typeof G.bul === 'function' ? G.bul(film.gorsel_dil) : null; } catch (e) { return null; }
+  }
   function durum(film, fps) {
+    const kart = kartAl(film);
     const imza = film.bpm + '|' + fps + '|' + film.palet + '|' + (film.renkler || []).join(',') + '|'
-      + film.sahneler.map(s => s.vurus).join(',') + '|' + (film.baslik || '') + '|' + film.tohum;
+      + film.sahneler.map(s => s.vurus).join(',') + '|' + (film.baslik || '') + '|' + film.tohum + (kart ? '|' + kart.kod : '');
     let d = DURUM.get(film);
     if (!d || d.imza !== imza) {
-      d = { imza, P: Palet.paletCoz(film), K: Sema.sahneKareleri(film, fps), tohum: filmTohum(film) };
+      const P0 = Palet.paletCoz(film);
+      const P = kart && typeof Palet.paletVaryant === 'function' ? Palet.paletVaryant(P0, kart.palet_varyant) : P0;
+      d = { imza, P, K: Sema.sahneKareleri(film, fps), tohum: filmTohum(film), kart };
       DURUM.set(film, d);
     }
     return d;
@@ -901,6 +914,7 @@
     if (bmp) {
       try { ctx.drawImage(bmp, 0, 0, c.w, c.h); return; } catch (e) { /* kapanmış ya da bozuk bitmap → şablon sahne */ }
     }
+    if (c.doku) dokuCiz(c);
     ctx.save();
     kamera(c);
     efektArka(c);
@@ -956,6 +970,46 @@
     y.drawImage(x.canvas, 0, 0);
     ctx.drawImage(y.canvas, 0, 0, c.w, c.h);
     return true;
+  }
+
+  /* F11b A6: dokuCiz(c) — kartın doku katmanı, zeminin (ve paket arkasının) üstünde, içeriğin altında. Düşük opaklık, tohumsuz
+     (her karede aynı: titreşmez); desen/gradyan desteklemeyen ortamda o katman atlanır. */
+  const GS_KART = { keskin: 0.8, akiskan: 1.25, yayli: 1 };
+  function grenDoseme(x, n) {
+    const r = mulberry32(0x6772616e);
+    for (let i = 0; i < n * n / 6; i++) {
+      x.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)';
+      x.fillRect(Math.floor(r() * n), Math.floor(r() * n), 1, 1);
+    }
+  }
+  function dokuCiz(c) {
+    const { ctx, P, w, h, u } = c;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    if (c.doku === 'grain') {
+      const d = desen.call({ tarz: 'gd' }, ctx, 'gd-gren', 128, grenDoseme);
+      if (d) { ctx.globalAlpha = 0.1; ctx.fillStyle = d; ctx.fillRect(0, 0, w, h); }
+    } else if (c.doku === 'izgara' || c.doku === 'cizgi') {
+      ctx.strokeStyle = rgba(P.metin, c.doku === 'izgara' ? 0.06 : 0.05);
+      ctx.lineWidth = Math.max(1, u * 0.1);
+      ctx.beginPath();
+      if (c.doku === 'izgara') {
+        const ad = u * 8;
+        for (let x = ad; x < w; x += ad) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+        for (let y = ad; y < h; y += ad) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      } else {
+        const ad = u * 6;
+        for (let x = -h; x < w; x += ad) { ctx.moveTo(x, h); ctx.lineTo(x + h, 0); }
+      }
+      ctx.stroke();
+    } else if (c.doku === 'vinyet' && typeof ctx.createRadialGradient === 'function') {
+      const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.45)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
   }
 
   /* hareketCoz(c, s) → çözülmüş sahne.hareket | null (alan yoksa ya da kütüphane yüklenmediyse null: eski çizim). */
@@ -1271,6 +1325,13 @@
     c.tipo = pk && pk.tipo || null;
     c.aile = c.tipo && c.tipo.aile || null;
     c.gs = pk && pk.girisSure > 0 ? pk.girisSure : GIRIS;
+    /* F11b A6: kart varsa giriş süresi kartın hareket karakteriyle ölçeklenir ve doku katmanı açılır; yoksa alanlar eskisi gibi */
+    if (D.kart) {
+      c.gs *= GS_KART[D.kart.hareket] || 1;
+      const GD = gorselKaydi();
+      const dk = GD && typeof GD.doku === 'function' ? GD.doku(D.kart.kod) : null;
+      c.doku = dk && dk !== 'duz' ? dk : null;
+    }
     c.gecikme = pk && pk.gecikme > 0 ? pk.gecikme : 1;
     c.yumusat = pk && typeof pk.yumusat === 'function' ? x => { try { return pk.yumusat(x); } catch (e) { uyar(c.tarz, 'yumusat', e); return expoOut(x); } } : null;
     c.kose = pk && typeof pk.kose === 'number' ? pk.kose : 1;

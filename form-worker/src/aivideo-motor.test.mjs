@@ -548,3 +548,31 @@ test("F11 motor: özel sahneli film tüm ölçülerde dengeli çizilir", () => {
   const film = ozelFilm();
   for (const [w, h] of Object.values(OLCU)) hepsiniCiz(film, w, h, { adim: 5 });
 });
+
+/* F11b A6: kart (film.gorsel_dil) paleti kaydırır, doku katmanı ekler; kartsız ya da bilinmeyen kodda çizim birebir eskisi */
+test("F11b motor: kart paleti ve doku katmanı; kartsız/bilinmeyen kartta çizim birebir", () => {
+  const G = req("../../sites/app.socialmediacorner.co/assets/aivideo-gorsel-dil.js");
+  const izle = (film, t, w = 1080, h = 1920) => {
+    const ctx = sahteCtx(w, h), dolgu = [], fr = ctx.fillRect, rg = ctx.createRadialGradient;
+    let radyal = 0;
+    ctx.fillRect = (...a) => { dolgu.push(ctx.fillStyle); fr(...a); };
+    ctx.createRadialGradient = (...a) => { radyal++; return rg(...a); };
+    M.ciz(ctx, film, t, { w, h });
+    return { log: JSON.stringify(ctx.log), dolgu, radyal, cizgi: ctx.log.filter(x => x[0] === "lineTo").length };
+  };
+  const f = sablonFilm(S.SABLONLAR[0].id, "tr", 30, { tarz: "kinetik" });
+  const t = 1.5, yok = izle(f, t);
+  assert.equal(izle({ ...kopya(f), gorsel_dil: "zz" }, t).log, yok.log, "bilinmeyen kart = kartsız");
+  assert.equal(yok.dolgu[0], P.paletCoz(f).zemin);
+  for (const k of G.KARTLAR) {
+    const fk = { ...kopya(f), gorsel_dil: k.kod }, r = izle(fk, t);
+    const pv = P.paletVaryant(P.paletCoz(f), k.palet_varyant);
+    assert.equal(r.dolgu[0], pv.zemin, k.kod + " zemin varyantlı");
+    const iz = x => [0.2, 0.6, 4, 9].map(tt => { const q = izle(x, tt); return q.log + q.dolgu.join(); }).join();
+    assert.notEqual(iz(fk), iz(f), k.kod + " çizim farklı");
+    const d = G.doku(k.kod);
+    if (d === "izgara" || d === "cizgi") assert.ok(r.cizgi > yok.cizgi, k.kod + " çizgi katmanı");
+    if (d === "vinyet") assert.ok(r.radyal > yok.radyal, k.kod + " vinyet");
+    for (const [w, h] of Object.values(OLCU)) hepsiniCiz(fk, w, h, { adim: 11 });
+  }
+});

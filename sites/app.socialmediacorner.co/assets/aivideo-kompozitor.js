@@ -22,6 +22,7 @@
   'use strict';
   const semaAl = () => (kok && kok.SmcAvSema) || (node ? require('./aivideo-sema.js') : null);
   const kayitAl = () => (kok && kok.AVPaket) || (node ? require('./aivideo-paket/kayit.js') : null);
+  const gdAl = () => (kok && kok.SmcAvGorselDil) || (node ? require('./aivideo-gorsel-dil.js') : null);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function mulberry32(a) {
@@ -62,6 +63,23 @@
     ilham: ['bulanik_netles', 'yukselme', 'bulaniklas', 'icDis', 'uzaklas', 'yaklas'],
   };
   const GUCLU = ['sars', 'yaklas', 'egim'];
+  /* F11b A6: görsel dil kartının hareket karakteri → eğri ailesi (standart kipte de; motor girisSure'yi aynı karakterle ölçekler) */
+  const KART_EGRI = { yayli: ['geri', 'elastik', 'sekme'], keskin: ['expoOut', 'basamak'], akiskan: ['icDis'] };
+  const KART_KAT = 3;
+
+  /* kartEtkisi(kod) → { kod, hareket, egri, palet_varyant, doku, tarz_uyum } | null — kartın standart kipteki istemci etkileri */
+  function kartEtkisi(kod) {
+    const G = gdAl(), k = G && typeof kod === 'string' ? G.bul(kod) : null;
+    if (!k) return null;
+    return { kod: k.kod, hareket: k.hareket, egri: (KART_EGRI[k.hareket] || []).slice(), palet_varyant: Object.assign({}, k.palet_varyant),
+      doku: G.doku(k.kod), tarz_uyum: k.tarz_uyum.slice() };
+  }
+  /* kartEgri(liste, aile) → paketin eğri ağırlıkları; ailedekiler ×KART_KAT, pakette olmayan aile adı 1×KART_KAT ile eklenir */
+  function kartEgri(L, aile) {
+    const r = L.map(([k, a]) => [k, aile.includes(k) ? a * KART_KAT : a]);
+    for (const k of aile) if (!r.some(([x]) => x === k)) r.push([k, KART_KAT]);
+    return r;
+  }
 
   /* yapiAl(paket) → doğrulanmış yapi kopyası | null (bilinmeyen adlar düşer; eksik alan = kompozitör o alanı atlar) */
   function yapiAl(p) {
@@ -266,11 +284,13 @@
     /* 5) sahne başına hareket */
     const ton = yn && yn.ton ? TON[yn.ton] : null;
     const pi = ss.findIndex(s => s.bolum === 'peak');
+    /* F11b A6: kart varsa eğri ağırlığı kartın ailesine kayar (çekiliş sayısı aynı: tohum akışı korunur); kart yoksa F10 */
+    const ke = kartEtkisi(f.gorsel_dil), YE = ke && ke.egri.length ? kartEgri(Y.egri, ke.egri) : Y.egri;
     let once = {};
     for (let i = 0; i < n; i++) {
       const s = ss[i], h = {};
       for (const k of ['giris', 'cikis', 'egri', 'kamera_stil']) {
-        const v = cek(r, Y[k], once[k], ton);
+        const v = cek(r, k === 'egri' ? YE : Y[k], once[k], ton);
         if (v) h[k] = v;
       }
       const ar = i === 0 ? ARKETIP[acilis] : i === n - 1 ? ARKETIP[kapanis] : null;
@@ -296,6 +316,8 @@
   /* uret(film, o) → { film, tohum, imza, benzerlik, deneme } — o: { tohum?, yonetim?, sure? (hedef sn), gecmis?: [imza], paket?,
      iskelet?: { acilis, kapanis } (plan yanıtının yapi'si: sunucunun istemde istediği açılış/kapanış; yoksa tohumdan),
      koru?: true (stil değişikliği: zamanlama, doruk yeri ve geçiş aynı kalır; yalnız hareket ve imza yeni paketten),
+     tarzOto?: true (F11b A6: kullanıcı tarzı 'oto' bıraktı; film.gorsel_dil kartı varsa ve koru/benzer yoksa tarz, kartın
+     tarz_uyum listesinden ayrı bir tohum akışıyla seçilir ve paket o tarzın paketi olur — o.paket yok sayılır),
      benzer?: { imza } (F11b Benzerini yap: ebeveyn imzası geçmişten çıkar; ebeveyne ≤ESIK_EBEVEYN, diğerlerine ≤ESIK;
      aşılırsa tohum+1 ile açılış/kapanış/tempo korunarak en çok DENEME; hiçbiri olmazsa en az benzeyen + uyari 'benzer_yakin') }.
      Benzer dışı: 8. alan (kart) geçmişteki biriyle aynıysa benzerlik en az ESIK sayılır ve aday kabul edilmez (güvenlik ağı).
@@ -306,8 +328,16 @@
     if (!S || !film || !Array.isArray(film.sahneler) || !film.sahneler.length) return { film, tohum: null, imza: null, benzerlik: 0, deneme: 0 };
     const t0 = Number.isInteger(o.tohum) && o.tohum >= 0 && o.tohum <= 0xffffffff ? o.tohum : yeniTohum();
     const yn = S.yonetimTemizle(has(o, 'yonetim') ? o.yonetim : film.yonetim);
-    const K = kayitAl(), pk = o.paket || (K && K.al(film.tarz)), Y = yapiAl(pk);
     const ebeveyn = o.benzer && typeof o.benzer === 'object' && typeof o.benzer.imza === 'string' && S.IMZA_RE.test(o.benzer.imza) ? o.benzer.imza : null;
+    const K = kayitAl();
+    let pk = o.paket;
+    const ke = o.tarzOto === true && o.koru !== true && !ebeveyn ? kartEtkisi(film.gorsel_dil) : null;
+    if (ke && K) {
+      const uy = ke.tarz_uyum.filter(t => S.TARZ.includes(t)), t = birini(mulberry32((t0 ^ 0x5bd1e995) >>> 0), uy);
+      if (t && K.al(t)) { film = Object.assign({}, film, { tarz: t }); pk = K.al(t); }
+    }
+    pk = pk || (K && K.al(film.tarz));
+    const Y = yapiAl(pk);
     const gecmis = (Array.isArray(o.gecmis) ? o.gecmis : []).filter(x => typeof x === 'string' && S.IMZA_RE.test(x) && x !== ebeveyn).slice(0, GECMIS);
     if (!Y) {
       const f = JSON.parse(JSON.stringify(film));
@@ -395,5 +425,5 @@
     } catch (e) { return film; }
   }
 
-  return Object.freeze({ ESIK, ESIK_EBEVEYN, DENEME, GECMIS, ANAHTAR, mulberry32, yapiAl, benzerlik, imzaYap, kova, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
+  return Object.freeze({ ESIK, ESIK_EBEVEYN, DENEME, GECMIS, ANAHTAR, KART_EGRI, mulberry32, yapiAl, benzerlik, imzaYap, kova, kartEtkisi, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
 });
