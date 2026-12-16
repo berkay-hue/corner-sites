@@ -39,11 +39,27 @@
       if (KREDI && KREDI.birim && y.kalan && sayi(y.kalan.ay) !== null) ayarla({ kalan: y.kalan.ay * KREDI.birim });
     }
     function iade(k) { k = sayi(k); if (k && KREDI) ayarla({ kalan: KREDI.kalan + k }); }
+    /* /gen/quota gövdesinde anon (UUID) zorunlu; yoksa 400 bad_input döner ve seçici gizli kalır. Öteki sayfalarla aynı smc-anon anahtarı */
+    function anonKimlik() {
+      var a = '';
+      try { a = w.localStorage.getItem('smc-anon') || ''; } catch (e) { a = ''; }
+      if (/^[0-9a-f-]{36}$/.test(a)) return a;
+      var cr = w.crypto;
+      if (!cr) return '';
+      if (typeof cr.randomUUID === 'function') a = cr.randomUUID();
+      else {
+        var b = new Uint8Array(16); cr.getRandomValues(b); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+        var h = Array.prototype.map.call(b, function (x) { return (256 + x).toString(16).slice(1); }).join('');
+        a = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+      }
+      try { w.localStorage.setItem('smc-anon', a); } catch (e) {}
+      return a;
+    }
     function oku() {
       if (soz) return soz;
       var tok = c.jeton();
       if (c.ornek || !c.api || !w.fetch || !tok) return (soz = Promise.resolve(null));
-      soz = w.fetch(c.api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: '{}', credentials: 'omit', cache: 'no-store' })
+      soz = w.fetch(c.api + '/gen/quota', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ anon: anonKimlik() }), credentials: 'omit', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (y) { if (y && y.aivideo_kredi) ayarla(y.aivideo_kredi); return KREDI; }, function () { return null; });
       return soz;

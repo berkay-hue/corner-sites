@@ -13,14 +13,20 @@ const KAYNAK = readFileSync(new URL(YOL, import.meta.url), "utf8");
 
 function yanitYap(s, y) { return { ok: s >= 200 && s < 300, status: s, json: () => Promise.resolve(y) }; }
 
-function kurulum({ EN = false, cevap, ai = true, kota = {} } = {}) {
+function kurulum({ EN = false, cevap, ai = true, kota = {}, anon = null } = {}) {
   const gonderilen = [];
+  const bellek = new Map(anon ? [["smc-anon", anon]] : []);
+  const depo = { getItem: (k) => (bellek.has(k) ? bellek.get(k) : null), setItem: (k, v) => bellek.set(k, String(v)) };
   const w = {
     console: { warn() {} },
     TextEncoder,
     AbortController,
+    crypto: globalThis.crypto,
+    localStorage: depo,
     fetch(url, o) {
       const g = JSON.parse(o.body);
+      // sunucu gibi: /gen/quota gövdesinde anon UUID yoksa 400 bad_input
+      if (url.endsWith("/gen/quota") && !(typeof g.anon === "string" && /^[0-9a-f-]{36}$/.test(g.anon))) return Promise.resolve(yanitYap(400, { ok: false, error: "bad_input", field: "anon" }));
       if (kota && url.endsWith("/gen/quota")) return Promise.resolve(yanitYap(200, kota));
       gonderilen.push({ url, g, o });
       return Promise.resolve(cevap(url, g, gonderilen.length));
@@ -44,8 +50,23 @@ function kurulum({ EN = false, cevap, ai = true, kota = {} } = {}) {
     M: { olcuSec: () => ({ w: 1080, h: 1920 }) },
     FPS: 30,
   };
-  return { o: OZ.kur(c), gonderilen, duyurular, c, w };
+  return { o: OZ.kur(c), gonderilen, duyurular, c, w, bellek };
 }
+
+test("kredi: /gen/quota gövdesi anon UUID taşır (yoksa üretip smc-anon'a yazar, varsa aynısını yollar)", async () => {
+  const UU = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  let g1 = null;
+  const a = kurulum({ kota: null, cevap: (u, g) => { g1 = g; return yanitYap(200, { aivideo_kredi: { birim: 5, standart: 5, yaratici: 15, kalan: 40, yaratici_acik: true } }); } });
+  const K = await a.o.oku();
+  assert.match(g1.anon, UU);
+  assert.equal(a.bellek.get("smc-anon"), g1.anon, "üretilen anon saklanır");
+  assert.equal(K.acik, true, "anon ile kota okunur, seçici açılabilir");
+  const VAR = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  let g2 = null;
+  const b = kurulum({ anon: VAR, kota: null, cevap: (u, g) => { g2 = g; return yanitYap(200, { aivideo_kredi: { birim: 5, standart: 5, yaratici: 15, kalan: 40, yaratici_acik: true } }); } });
+  await b.o.oku();
+  assert.equal(g2.anon, VAR, "kayıtlı anon kullanılır");
+});
 
 test("modül: UMD dışa açık yüzey + güvenlik (innerHTML/eval yok, ağ yalnız API köküne)", () => {
   assert.equal(typeof OZ.kur, "function");
