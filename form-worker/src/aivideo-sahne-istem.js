@@ -92,6 +92,38 @@ const SATIR = s => String(s ?? "");
 
 // v: { tur, bolum, sure, oran, dil, teknik, veri:{baslik:boy, metinler:[boy], sayilar:n, etiketler:[boy]}, son:[teknik], gd?: kart kodu }
 // F11b: gd geçerli bir görsel dil kartıysa TEKNİK satırından sonra kartın istem metni eklenir; kart yoksa F11 metni birebir.
+// F11b Geliştir: yönerge enumlarının istem çevirisi. Serbest istek metni sahne istemine GİRMEZ; yalnız bu enumlar ve kullanıcının kendi
+// eski kodu girer (plan §2.2-10). "ayni"/"koru" satır üretmez.
+export const YONERGE_CEVIRI = {
+  tempo: { hizli: "belirgin biçimde daha hızlı", yavas: "belirgin biçimde daha yavaş ve sakin" },
+  yogunluk: { sade: "daha sade, daha az öğe", zengin: "daha zengin, daha çok katman ve öğe" },
+  vurgu: { metin: "vurgu metinde", sekil: "vurgu şekil ve harekette", sayi: "vurgu sayılarda" },
+  renk: { koyu: "daha koyu zemin", acik: "daha açık zemin", vurgu_fazla: "vurgu rengini daha çok kullan" },
+  derinlik: { artir: "daha çok derinlik (katman, gölge, perspektif)" },
+  teknik: { degistir: "tekniği değiştir (yeni teknik yukarıda)" },
+};
+export function yonergeSatiri(y) {
+  if (!y || typeof y !== "object") return "";
+  const p = [];
+  for (const [alan, tablo] of Object.entries(YONERGE_CEVIRI)) {
+    const d = typeof y[alan] === "string" && Object.hasOwn(tablo, y[alan]) ? tablo[y[alan]] : null;
+    if (d) p.push(`${alan}: ${d}`);
+  }
+  return p.join("; ");
+}
+// Eski kod yoksa (seçilen sahne standart şablondu) yalnız yönerge satırı girer: sahne baştan, istenen yönde yazılır.
+function gelistirmeBlok(g) {
+  if (!g || typeof g !== "object") return "";
+  const yon = yonergeSatiri(g.yonerge);
+  if (typeof g.kod !== "string") return `GELİŞTİRME: bu sahne kullanıcının önceki şablon sahnesinin yeni, özel sürümü. İstenen değişiklikler: ${yon || "küçük bir tazeleme"}.`;
+  return [
+    `GELİŞTİRME: bu sahne kullanıcının önceki sahnesinin yeni sürümü. İstenen değişiklikler: ${yon || "küçük bir tazeleme"}.`,
+    "Yapıyı ve görsel dili koru, yalnız yukarıdaki değişiklikleri uygula; değişiklik gerektirmeyen kısmı aynen bırakabilirsin.",
+    "DEĞİŞTİRİLECEK KOD:",
+    g.kod,
+  ].join("\n");
+}
+
 export function sahneMesaji(v) {
   const t = teknikBul(v.teknik) || TEKNIK[0];
   const gd = gorselBul(v.gd);
@@ -104,6 +136,7 @@ export function sahneMesaji(v) {
     gd ? gd.istem : "",
     `y.veri ŞEKLİ (içerik gizli; çalışma anında okunur): baslik ${veri.baslik ? `${veri.baslik} karakter` : "yok"}; metinler: ${boylar(veri.metinler)}; sayilar: ${Number(veri.sayilar) || 0} adet; etiketler: ${boylar(veri.etiketler)}.`,
     son.length ? `Bu kullanıcının son teknikleri: ${son.join(", ")} — bunlara benzeme, farklı bir kompozisyon kur.` : "",
+    v.gelistirme ? gelistirmeBlok(v.gelistirme) : "",
   ].filter(Boolean).join("\n");
 }
 

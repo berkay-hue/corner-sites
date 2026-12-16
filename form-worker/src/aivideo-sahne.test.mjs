@@ -346,10 +346,10 @@ test("sahne sınırları: plan başına ozel_plan+2 deneme (429 sahne_limit), g�
   assert.deepEqual([r.status, r.body.error, r.body.scope, r.f.llm], [429, "daily_limit", "sahne", 0]);
 });
 
-test("sahne girdi/kapı: yaratici_yok 403, atanmamış sahne 400, kötü proje_id/sahne_i/tekrar 400, bayrak kapalı 404, demo 402, deneme bitti 403, büyük gövde 413", async () => {
+test("sahne girdi/kapı: yaratici_yok 404 (başkasının/olmayan proje ayırt edilmez), atanmamış sahne 400, kötü proje_id/sahne_i/tekrar 400, bayrak kapalı 404, demo 402, deneme bitti 403, büyük gövde 413", async () => {
   const db = freshDb();
   let r = await sahneCall(db, { proje_id: "proje-yok-0001", sahne_i: 2 });
-  assert.deepEqual([r.status, r.body.error], [403, "yaratici_yok"]);
+  assert.deepEqual([r.status, r.body.error], [404, "yaratici_yok"]);
   await yplan(db);
   const pid = one(db, "SELECT proje_id FROM aivideo_yaratici").proje_id;
   for (const [o, f] of [[{ sahne_i: -1 }, "sahne_i"], [{ sahne_i: 99 }, "sahne_i"], [{ sahne_i: "2" }, "sahne_i"], [{ sahne_i: 0 }, "sahne_i"],
@@ -715,4 +715,199 @@ test("few-shot yok ve sürüm av-sahne2: sistem bloğu ve kart istemlerinde kod 
   assert.ok(!/MÜŞTERİ_GİZLİ|gizli@ornek/.test(kartli));
   assert.ok(!kartsiz.includes("GÖRSEL DİL"));
   assert.equal(SI.sahneMesaji({ ...v, gd: "zz" }), kartsiz);
+});
+
+// ---- F11b A4: tur'a göre iade, kaynak "ebeveyn", Geliştir istemi, Benzer (plan seçeneği) ve kopya denetimi ----
+const { iadeKontrol, iadeSinir, KOPYA_ESIK, kodTokenlar, jaccard, YARATICI_TUR } = await import("./aivideo-sahne.js");
+const { YONERGE_CEVIRI } = await import("./aivideo-sahne-istem.js");
+const { planLimits } = await import("./plans.js");
+const VEKTOR_B = JSON.parse(read("./aivideo-vektor-f11b.json"));
+const KOD2 = 'sahne(function(c,t,y){var p=y.palet;c.fillStyle=p.fg;c.fillRect(0,0,y.w*y.ilerleme,y.h/3);y.metin(c,y.veri.baslik||"",{x:y.w/2,y:y.h/2,boyut:y.h/12});})';
+const KOD3 = 'sahne(function(c,t,y){var q=y.palet,s=y.ilerleme;c.fillStyle=q.vurgu;c.fillRect(y.w*0.1,y.h*0.4,y.w*0.8*s,y.h*0.2);})';
+const KOTU = sahteKod.replace("var n=12;", "fetch('x');var n=12;");
+const YAKIN = sahteKod.replace("var n=12;", "var n=13;").replace("t*0.8", "t*0.7");  // sahteKod'a Jaccard ≈0,94: benzerde kopya, geliştirmede değil
+const ozelOge = (i, o = {}) => ({ sahne_i: i, teknik: TEKNIK[i % TEKNIK.length].kod, kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 2,
+  veri: { baslik: 10, metinler: [12], sayilar: 0, etiketler: [] }, ...o });
+// tur'lu yaratıcı satırı (B'nin gelistir/benzer yazımının yerine): vg aylık sayaca da yazılır
+async function turSatir(db, { tur, vg: v = 3, s, ...ek } = {}) {
+  const p = proje();
+  await yaraticiKaydet(d1(db), { uid: 3, proje: p, day: genDay(), vg: v, atama: { v: 1, oran: "9:16", dil: "tr", iz: [], s, ...ek }, tur });
+  db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 3, 'vg', ?) ON CONFLICT(month, user_id, kind) DO UPDATE SET n = n + excluded.n").run(genDay().slice(0, 7), v);
+  return p;
+}
+function kodEkle(db, { uid = 3, proje: p = "proje-ebeveyn-0001", kod = sahteKod, durum = "cizildi", sahne_i = 2 } = {}) {
+  return Number(db.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kod, boyut, durum, created_at)
+    VALUES (?, ?, ?, 'par', 'llm', ?, ?, ?, ?)`).run(uid, p, sahne_i, kod, Buffer.byteLength(kod), durum, Date.now()).lastInsertRowid);
+}
+// plan() doğrudan (B'nin benzer ucu bu şeritte yer tutucu): secenek.benzer ile
+async function bplan(db, benzer, { uid = 3, q = [LLM_YAR()], body = planBody(), env = YENV } = {}) {
+  const f = fakeFetch(q), pending = [];
+  const user = one(db, "SELECT * FROM users WHERE id = ?", uid);
+  const c = { env: ortam(db, env), db: d1(db), body, origin: APP, ip: "203.0.113.7", io: { fetch: f }, ctx: { waitUntil: p => pending.push(p) } };
+  const res = await AVM.plan(c, { user, site: SMC, P: planLimits(user) }, undefined, { benzer });
+  await Promise.all(pending.splice(0));
+  return { status: res.status, body: await res.json(), f };
+}
+
+test("iadeKontrol tur tablosu: plan vg3 → 10 kredi iade, benzer vg3 → 5 (net 10), gelistir vg2 → 10 (tam); tek iade", async () => {
+  const K = krediAyar({});
+  assert.deepEqual([iadeSinir(K, "plan"), iadeSinir(K, "benzer"), iadeSinir(K, "gelistir")], [{ tavan: 3, taban: 1 }, { tavan: 3, taban: 2 }, { tavan: 2, taban: 0 }]);
+  assert.deepEqual([...YARATICI_TUR], ["plan", "gelistir", "benzer"]);
+  const db = freshDb({ gd: true });
+  for (const [tur, v, kredi] of [[undefined, 3, 10], ["benzer", 3, 5], ["gelistir", 2, 10]]) {
+    const once = vg(db, 3);
+    const p = await turSatir(db, { tur, vg: v, s: [ozelOge(2)] });
+    assert.equal(vg(db, 3), once + v);
+    let r = await sahneCall(db, { proje_id: p, sahne_i: 2 }, { q: [kodLlm(KOTU)] });
+    assert.deepEqual([r.status, r.body.error, r.body.iade], [200, "denetim", { kredi }], String(tur));
+    const row = satir(db, 3, p);
+    assert.deepEqual([row.tur, row.iade, row.vg, vg(db, 3)], [tur ?? "plan", 1, v - kredi / 5, once + v - kredi / 5], String(tur));
+    r = await sahneCall(db, { proje_id: p, sahne_i: 2, tekrar: true }, { q: [kodLlm(KOTU)] });
+    assert.ok(!r.body.iade, "ikinci iade yok");
+    assert.equal(vg(db, 3), once + v - kredi / 5);
+  }
+});
+
+test("iadeKontrol ozel_plan=0 korunur: yalnız ebeveyn öğeli satır iade almaz, { bos: true } alır; F11 plan iadesi değişmedi", async () => {
+  const db = freshDb({ gd: true });
+  const eb = kodEkle(db);
+  const p = await turSatir(db, { tur: "gelistir", vg: 2, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id: eb })] });
+  assert.equal(satir(db, 3, p).ozel_plan, 0, "ebeveyn öğesi sayaca girmez");
+  const c = { env: ortam(db, YENV), db: d1(db) };
+  assert.equal(await iadeKontrol(c, 3, p), 0);
+  assert.deepEqual([satir(db, 3, p).iade, vg(db, 3)], [0, 2]);
+  assert.equal(await iadeKontrol(c, 3, p, { bos: true }), 10);
+  assert.deepEqual([satir(db, 3, p).iade, satir(db, 3, p).vg, vg(db, 3)], [1, 0, 0]);
+  assert.equal(await iadeKontrol(c, 3, p, { bos: true }), 0, "bir kez");
+  // F11 plan: iki özel sahne, ilki başarısız → iade yok; ikincisi de → 10 kredi
+  const p2 = await turSatir(db, { s: [ozelOge(2), ozelOge(4)] });
+  let r = await sahneCall(db, { proje_id: p2, sahne_i: 2 }, { q: [kodLlm(KOTU)] });
+  assert.deepEqual([r.body.error, r.body.iade], ["denetim", undefined]);
+  r = await sahneCall(db, { proje_id: p2, sahne_i: 4 }, { q: [kodLlm(KOTU)] });
+  assert.deepEqual([r.body.error, r.body.iade, vg(db, 3)], ["denetim", { kredi: 10 }, 1]);
+});
+
+test("ebeveyn kaynağı satır yazmaz, sahne_sonuc no-op, 429'dan önce: kod LLM'siz döner; başkasının kod_id'si 404", async () => {
+  const db = freshDb({ gd: true });
+  const eb = kodEkle(db, { kod: KOD2 });
+  const p = await turSatir(db, { tur: "gelistir", vg: 2, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id: eb }), ozelOge(4)] });
+  await setUsage(db, "avs2", 3, 30);  // günlük sahne sınırı dolu
+  const adet = n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod");
+  for (const tekrar of [false, true]) {
+    const r = await sahneCall(db, { proje_id: p, sahne_i: 2, tekrar });
+    assert.deepEqual([r.status, r.body.ok, r.body.kod_id, r.body.kod, r.body.teknik, r.body.kaynak, r.f.llm], [200, true, eb, KOD2, "par", "ebeveyn", 0]);
+  }
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod"), adet, "yeni satır yok");
+  assert.equal(await getUsage(db, "avs2", 3), 30, "günlük sahne sayacı artmaz");
+  let r = await sahneCall(db, { proje_id: p, sahne_i: 4 }, { q: [kodLlm(KOD3)] });
+  assert.deepEqual([r.status, r.body.error, r.body.scope], [429, "daily_limit", "sahne"], "değişen sahne sınıra tabi");
+  r = await sonuc(db, { kod_id: eb, ok: false, hata: "x" });
+  assert.deepEqual([r.status, r.body], [200, { ok: true }]);
+  assert.equal(one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", eb).durum, "cizildi");
+  const row = satir(db, 3, p);
+  assert.deepEqual([row.ozel_ok, row.ozel_hata, row.iade, row.vg], [0, 0, 0, 2]);
+  const yabanci = kodEkle(db, { uid: 1, proje: "proje-yabanci-0001" });
+  for (const kod_id of [yabanci, 999999, "1"]) {
+    const p2 = await turSatir(db, { tur: "gelistir", vg: 0, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id })] });
+    r = await sahneCall(db, { proje_id: p2, sahne_i: 2 });
+    assert.deepEqual([r.status, r.body.error, r.f.llm], [404, "not_found", 0], String(kod_id));
+  }
+});
+
+test("gelistir iz testi: istemde GELİŞTİRME + yönerge + eski kod; eski kodsuz şablon satırı; kopya ≥0,97 denetim; başkasının eski_kod_id'si 404", async () => {
+  const db = freshDb({ gd: true });
+  const eski = kodEkle(db, { kod: sahteKod });
+  const p = await turSatir(db, { tur: "gelistir", vg: 2, gd: "ng", s: [ozelOge(2, { eski_kod_id: eski, yonerge: { tempo: "hizli", renk: "koyu" } }),
+    ozelOge(4, { yonerge: { vurgu: "sayi" } }), ozelOge(6)] });  // 3 özel sahne: deneme tavanı ozel_plan + 2 = 5
+  let r = await sahneCall(db, { proje_id: p, sahne_i: 2 }, { q: [kodLlm(KOD2)] });
+  assert.deepEqual([r.status, r.body.ok, r.body.kaynak, r.body.kod], [200, true, "llm", KOD2], JSON.stringify(r.body));
+  let giden = JSON.stringify(r.f.bodies);
+  assert.ok(giden.includes("GELİŞTİRME") && giden.includes("DEĞİŞTİRİLECEK KOD"));
+  assert.ok(giden.includes(JSON.stringify(sahteKod).slice(1, -1)), "eski kod istemde");
+  assert.ok(giden.includes(YONERGE_CEVIRI.tempo.hizli) && giden.includes(YONERGE_CEVIRI.renk.koyu));
+  r = await sahneCall(db, { proje_id: p, sahne_i: 4 }, { q: [kodLlm(KOD3)] });
+  giden = JSON.stringify(r.f.bodies);
+  assert.equal(r.body.ok, true);
+  assert.ok(giden.includes("şablon sahnesinin") && giden.includes(YONERGE_CEVIRI.vurgu.sayi) && !giden.includes("DEĞİŞTİRİLECEK KOD"));
+  // kopya: birebir eski kod → denetim; ≥0,97 benzerlik → denetim; 0,9–0,97 arası geliştirmede serbest
+  const Y1 = sahteKod.replace("var n=12;", "var n=13;");
+  assert.ok(jaccard(kodTokenlar(Y1), kodTokenlar(sahteKod)) >= KOPYA_ESIK.gelistir);
+  const jy = jaccard(kodTokenlar(YAKIN), kodTokenlar(sahteKod));
+  assert.ok(jy >= KOPYA_ESIK.benzer && jy < KOPYA_ESIK.gelistir, String(jy));
+  for (const [kod, ok] of [[sahteKod, false], [Y1, false], [YAKIN, true]]) {
+    r = await sahneCall(db, { proje_id: p, sahne_i: 2, tekrar: true }, { q: [kodLlm(kod)] });
+    assert.deepEqual([r.body.ok, r.body.error], ok ? [true, undefined] : [false, "denetim"], kod.slice(60, 90));
+  }
+  const yabanci = kodEkle(db, { uid: 1, proje: "proje-yabanci-0002" });
+  const p2 = await turSatir(db, { tur: "gelistir", vg: 2, s: [ozelOge(2, { eski_kod_id: yabanci, yonerge: { tempo: "hizli" } })] });
+  r = await sahneCall(db, { proje_id: p2, sahne_i: 2 }, { q: [kodLlm(KOD2)] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [404, "not_found", 0]);
+  assert.equal(await getUsage(db, "avs2", 3), 5, "5 LLM çağrısı; 404 sahne sayacına girmez");
+});
+
+const BENZER = (o = {}) => ({ ebeveyn_id: "proje-ebeveyn-b001", cocuk_id: "proje-cocuk-b001", gorsel_dil: "ng", imza: "kdkgc|cfpoc|kom-s|orta|soru|cta|par|g:ng",
+  tarz: "kinetik", teknikler: ["par", "ty", { teknik: "glw", yedek_tur: "data" }], ebeveyn_hashler: [sha(sahteKod), sha(KOD2)], uyari: "benzer_yakin", ...o });
+
+test("benzer istemine ebeveyn kodu girmez: plan 15 kredi tur 'benzer', kart ebeveynden, avb tekil; plan ve sahne istemlerinde ebeveyn kodu yok", async () => {
+  const db = freshDb({ gd: true });
+  const EB = "proje-ebeveyn-b001";
+  kodEkle(db, { proje: EB, kod: sahteKod, sahne_i: 2 });
+  kodEkle(db, { proje: EB, kod: KOD2, sahne_i: 4 });
+  let r = await bplan(db, BENZER());
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.kip, r.body.charged, r.body.kredi.harcanan, vg(db, 3)], ["yaratici", true, 15, 3]);
+  assert.deepEqual(r.body.benzer, { ebeveyn_id: EB, gorsel_dil: "ng", imza: BENZER().imza });
+  assert.deepEqual([r.body.uyari, r.body.gorsel_dil.kod, r.body.film.gorsel_dil], ["benzer_yakin", "ng", "ng"]);
+  const row = satir(db, 3, "proje-cocuk-b001");
+  assert.deepEqual([row.tur, row.vg], ["benzer", 3]);
+  const at = JSON.parse(row.atama);
+  assert.equal(at.eb, EB);
+  assert.equal(at.gd, "ng");
+  assert.ok(at.s.length > 0 && at.s.every(x => x.kaynak === "llm" && x.ebeveyn_hashler.length === 2), "benzerde kütüphane kapalı, her öğe ebeveyn izli");
+  assert.deepEqual({ ...one(db, "SELECT gorsel_dil, ebeveyn_id FROM aivideo_gorsel WHERE user_id = 3 AND proje_id = ?", "proje-cocuk-b001") }, { gorsel_dil: "ng", ebeveyn_id: EB });
+  const kontrol = giden => {
+    assert.ok(!giden.includes("sahne(function(c,t,y){var p=y.palet"), "ebeveyn kodu yok");
+    for (const k of [sahteKod, KOD2]) for (let i = 0; i + 40 <= k.length; i += 20) assert.ok(!giden.includes(JSON.stringify(k.slice(i, i + 40)).slice(1, -1)), k.slice(i, i + 40));
+  };
+  const planGiden = JSON.stringify(r.f.bodies);
+  assert.ok(!planGiden.includes("sahne(function"));
+  kontrol(planGiden);
+  // aynı gün aynı çocuk: avb işaretli → önbellek, kredi yok
+  const r2 = await bplan(db, BENZER(), { q: [] });
+  assert.deepEqual([r2.status, r2.body.onbellek, r2.body.charged, r2.f.llm, vg(db, 3)], [200, true, false, 0, 3]);
+  assert.equal(await getUsage(db, "avb", "u:3:proje-cocuk-b001"), 1);
+  for (const o of r.body.ozel) {
+    const s = await sahneCall(db, { proje_id: "proje-cocuk-b001", sahne_i: o.sahne_i }, { q: [kodLlm(KOD3)] });
+    assert.equal(s.body.ok, true, JSON.stringify(s.body));
+    kontrol(JSON.stringify(s.f.bodies));
+  }
+});
+
+test("benzer hash/Jaccard kopya: ebeveyn koduyla aynı hash ya da ≥0,9 → denetim, farklı kod geçer; eşikler vektörle aynı; geçersiz benzer 400, kredi yetersiz 402 gerek 15", async () => {
+  assert.deepEqual({ ...KOPYA_ESIK }, { gelistir: VEKTOR_B.kopya_esik.gelistir, benzer: VEKTOR_B.kopya_esik.benzer });
+  assert.ok(Object.isFrozen(KOPYA_ESIK));
+  assert.equal(jaccard(kodTokenlar(sahteKod), kodTokenlar(sahteKod + " ")), 1, "boşluk token değil");
+  assert.equal(jaccard(kodTokenlar("a/*x*/b"), kodTokenlar("a b // y")), 1, "yorum token değil");
+  const db = freshDb({ gd: true });
+  const EB = "proje-ebeveyn-b001";
+  kodEkle(db, { proje: EB, kod: sahteKod, sahne_i: 2 });
+  kodEkle(db, { proje: EB, kod: KOD2, sahne_i: 4, durum: "hata" });  // çizilememiş ebeveyn kodu Jaccard karşılaştırmasına girmez
+  const r = await bplan(db, BENZER({ ebeveyn_hashler: [sha(KOD2)] }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const i = r.body.ozel[0].sahne_i, C = "proje-cocuk-b001";
+  for (const [kod, beklenen] of [[KOD2, "denetim"], [sahteKod, "denetim"], [YAKIN, "denetim"]]) {
+    const s = await sahneCall(db, { proje_id: C, sahne_i: i, tekrar: true }, { q: [kodLlm(kod)] });
+    assert.deepEqual([s.body.ok, s.body.error], [false, beklenen], kod.slice(60, 90));
+  }
+  let s = await sahneCall(db, { proje_id: C, sahne_i: i, tekrar: true }, { q: [kodLlm(KOD3)] });
+  assert.deepEqual([s.body.ok, s.body.kod], [true, KOD3]);
+  // sahte LLM ortamında (yerel geliştirme) kopya denetimi atlanır: sabit kod hep aynı
+  // girdi kapısı: geçersiz benzer seçeneği 400 field benzer, LLM yok
+  for (const o of [{ imza: "x" }, { cocuk_id: EB }, { gorsel_dil: "zz" }, { ebeveyn_id: "!!" }]) {
+    const b = await bplan(db, BENZER(o), { q: [] });
+    assert.deepEqual([b.status, b.body.field, b.f.llm], [400, "benzer", 0], JSON.stringify(o));
+  }
+  // basic (10 kredi): 402 gerek 15
+  const k = await bplan(db, BENZER({ cocuk_id: "proje-cocuk-b002" }), { uid: 1, q: [] });
+  assert.deepEqual([k.status, k.body.error, k.body.gerek, k.f.llm], [402, "kredi_yetersiz", 15, 0]);
 });

@@ -1,5 +1,10 @@
 {
  "aciklama": "F11b imza 8. alanı (g:kart). Worker IMZA_RE (aivideo.js) ve istemci S.IMZA_RE (aivideo-sema.js) aynı sonucu verir; benzerlik istemci kompozitörünün beklenen değerleri. f10/f11 vektör dosyaları değişmez.",
+ "kopya_esik": {
+  "aciklama": "Kopya denetimi Jaccard eşikleri (worker aivideo-sahne.js KOPYA_ESIK): gelistir yeni kod ↔ eski kod, benzer çocuk kod ↔ ebeveynin çizilmiş kodları (≤6). Hash eşitliği her iki durumda da kopyadır.",
+  "gelistir": 0.97,
+  "benzer": 0.9
+ },
  "imza_gecerli": [
   "kdkgc|cfpoc|kom-s|orta|soru|cta",
   "kdkgc|cfpoc|kom-s|orta|soru|cta|-",
