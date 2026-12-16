@@ -824,6 +824,40 @@ test("gelistirPanel: en çok 3 sahne (4. devre dışı + açıklama), yalnız me
   assert.ok(!/—/.test(R.d.dlg.textContent + P.d.dlg.textContent), "uzun tire yok");
 });
 
+/* ---- F11d §9: yaratıcı filmde Geliştir paneli p.max ile (sahne 0 + kapanış dahil), metin sınıfı yok; standartta 3 ---- */
+test("F11d gelistirPanel max: yaratıcı film tüm sahneler aday, sınır p.max, metin MAX'tan; geçersiz max → 3 (standart metin aynı)", () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const oz = (yazi, son) => ({ tur: "ozel", satirlar: [yazi], ozel: { teknik: "cv", yedek_tur: son ? "kapanis" : "kinetic" } });
+  const film = { sahneler: [oz("Açılış"), { tur: "kinetic", satirlar: ["Düz"] }, oz("Orta"), oz("Dört"), oz("Beş"), oz("Son", true)] };
+  assert.equal(AK.yaraticiMi(film), true);
+  const { V } = turevKur([]);
+  const P = V.gelistirPanel({ film, max: 4, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), revize: () => {}, gonder: () => Promise.resolve() });
+  assert.deepEqual(P.kutular.map(k => k.i), [0, 1, 2, 3, 4, 5], "yaratıcıda açılış ve kapanış da seçilir");
+  const ipucu = P.d.dlg.sinifli("ipucu").map(x => x.textContent);
+  assert.ok(ipucu.includes("En çok 4 sahne seç ve ne değişsin yaz. Yeni bir proje oluşur; bu proje olduğu gibi kalır."), ipucu.join(" | "));
+  const sinir = P.d.dlg.sinifli("av-turev-sinir")[0];
+  assert.equal(sinir.textContent, "En çok 4 sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.");
+  const sec = k => { k.cb.checked = true; k.cb.dispatchEvent(new Olay("change")); };
+  for (const k of P.kutular.slice(0, 3)) sec(k);
+  assert.ok(P.kutular.every(k => !k.cb.disabled), "3 seçimde sınır yok");
+  sec(P.kutular[5]);
+  assert.equal(P.kutular[4].cb.disabled, true, "4 seçilince 5. kapalı"); assert.equal(sinir.hidden, false);
+  assert.ok(P.kutular.every(k => k.ym.hidden), "yaratıcıda yalnız metin rozeti yok (düz sahne özele çevrilir)");
+  assert.equal(P.gonder.textContent, "Geliştir · 10 kredi");
+  // geçersiz max → 3; standart metin birebir eski
+  for (const max of [undefined, 0, 41, "5", 2.5]) {
+    const Q = V.gelistirPanel({ film, max, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), gonder: () => Promise.resolve() });
+    assert.equal(Q.d.dlg.sinifli("av-turev-sinir")[0].textContent, "En çok 3 sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.", String(max));
+    for (const k of Q.kutular.slice(0, 3)) sec(k);
+    assert.equal(Q.kutular[3].cb.disabled, true, String(max));
+  }
+  const E = AR.turev({ EN: true, istek: () => Promise.resolve({ ok: true }), fiyat: () => null, kap: govdeYap() });
+  const R = E.gelistirPanel({ film, max: 40, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), gonder: () => Promise.resolve() });
+  assert.equal(R.d.dlg.sinifli("av-turev-sinir")[0].textContent, "You can pick up to 40 scenes. To pick another, clear one first.");
+  const S = E.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), gonder: () => Promise.resolve() });
+  assert.ok(S.d.dlg.sinifli("ipucu").some(x => x.textContent === "Pick up to 3 scenes and say what should change. A new project is created; this one stays as it is."));
+});
+
 /* ---- F11b C3: Benzerini yap (Beğendiklerim + çubuk → panel → benzer gövdesi ebeveyn_id ile; istek sahte) ---- */
 test("begeniler eylemleri ebeveyn_id: Beğendiklerim satırı benzer/gelistir doğru proje_id ile; benzerPanel aynı konu onayı, kısa konu, 402 Planlar; gövde ebeveyn_id = proje_id", async () => {
   const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);

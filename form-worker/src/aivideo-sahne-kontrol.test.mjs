@@ -128,7 +128,7 @@ test("denetle (D): eski tip DOM yapıcıları, HTML ayrıştırma, tıklama ve b
     assert.equal(denetle(sar(ok)).ok, true, ok);
   }
   // kabuğun statik listesindeki her sözcük sunucuda da yasak (sunucu erken reddeder, kütüphaneye girmez)
-  const k1 = fs.readFileSync(new URL("../../apps/smc-sahne/public/k1.html", import.meta.url), "utf8");
+  const k1 = fs.readFileSync(new URL("../../apps/smc-sahne/public/k2.html", import.meta.url), "utf8");
   const blok = k1.match(/var YASAK_SOZ = \[([\s\S]*?)\];/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
   const sozler = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.ok(sozler.length > 60);

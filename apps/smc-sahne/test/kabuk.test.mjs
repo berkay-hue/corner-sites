@@ -1,4 +1,4 @@
-// smc-sahne kabuk k1 birim testleri (node:test + vm). Kabuğun <script>'i ayrı bir vm bağlamında (ayrı realm) çalışır;
+// smc-sahne kabuk k2 birim testleri (node:test + vm). Kabuğun <script>'i ayrı bir vm bağlamında (ayrı realm) çalışır;
 // tarayıcı nesneleri (document, parent, OffscreenCanvas, zamanlayıcılar) bağlamın İÇİNDE sahte olarak kurulur ki
 // sahne kodu ana realm'e (node process) hiçbir nesne üzerinden ulaşamasın. Gerçek tarayıcı güvenliği: test/guvenlik.mjs.
 import { test } from 'node:test';
@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
-const HTML = fs.readFileSync(path.join(KOK, '..', 'public', 'k1.html'), 'utf8');
+const HTML = fs.readFileSync(path.join(KOK, '..', 'public', 'k2.html'), 'utf8');
 const KAYNAK = HTML.match(/<script>([\s\S]*?)<\/script>/)[1];
 const EBEVEYN = 'https://app.socialmediacorner.co';
 const STATIK_SATIR = "if (YASAK_RE.test(kod) || YASAK_BICIM.test(kod)) return 'yasak';";
@@ -96,7 +96,7 @@ function kabuk({ denetimsiz = false } = {}) {
   }
   const ctx = vm.createContext({});
   vm.runInContext(ONSOZ, ctx);
-  vm.runInContext(src, ctx, { filename: 'k1.html' });
+  vm.runInContext(src, ctx, { filename: 'k2.html' });
   const gonder = (d, { kaynak = 'ust', koken = EBEVEYN } = {}) => {
     const json = JSON.stringify(d, (k, v) => (v === Infinity ? '__INF__' : Number.isNaN(v) ? '__NAN__' : v));
     ctx.__gonder(json, kaynak, koken);
@@ -307,6 +307,21 @@ test('veri ve proje süzülür: metin kırpılır, sayı olmayanlar düşer, pal
   assert.equal(op[1], '120|2|5|#111111|30|tr');
 });
 
+test('F11d veri: gorsel ve satirlar düz metin (kontrol karakteri boşluk, ≤200 / ≤6×120); alan yoksa veride de yok', async () => {
+  const k = kabuk();
+  const kod = 'sahne(function (c, t, y) { var v = y.veri; c.fillText(typeof v.gorsel + "|" + (v.gorsel || "").length + "|" + (v.gorsel || "").slice(0, 7) + "|" + (v.satirlar ? v.satirlar.length + ":" + v.satirlar[0].length + ":" + v.satirlar[1] : "yok"), 0, 0); });';
+  const satir0 = 'x'.repeat(300), satirlar = [satir0, 'a\nb\tc', 5, null, 'd', 'e', 'f', 'g', 'h'];
+  k.gonder({ v: 1, tur: 'yukle', proje: { w: 1080, h: 1920 }, sahneler: [
+    { id: 'a', kod, veri: { gorsel: 'mor\u0000\u001fzemin' + 'y'.repeat(400), satirlar } },
+    { id: 'b', kod, veri: { baslik: 'eski', metinler: ['a'] } },
+    { id: 'c', kod, veri: { gorsel: 7, satirlar: 'dizi değil' } }] });
+  await bekle();
+  const yazi = (id, n) => k.kare(n, id).m.bmp.ops.find((o) => o[0] === 'fillText')[1];
+  assert.equal(yazi('a', 1), 'string|200|mor zem|4:120:a b c', 'kontrol karakterleri tek boşluk; ilk 6 öğe alınır, dizgi olmayanlar düşer (metinler gibi)');
+  assert.equal(yazi('b', 2), 'undefined|0||yok', 'standart veride alan açılmaz');
+  assert.equal(yazi('c', 3), 'undefined|0||yok', 'yanlış türler düşer');
+});
+
 test('yardımcılar (metin, kinetik, şekiller, efekt) hatasız çizer', async () => {
   const k = kabuk();
   const kod = `sahne(function (c, t, y) {
@@ -423,4 +438,13 @@ test('_headers: CSP ağ/çerçeve/işçi kapalı, frame-ancestors yalnız ebevey
   // kabuk harici kaynak yüklemez
   assert.ok(!/<script[^>]+src=|<link[^>]+href=["']?https?:/i.test(HTML));
   for (const f of ['manrope-latin.woff2', 'manrope-latin-ext.woff2']) assert.ok(fs.statSync(path.join(KOK, '..', 'public', 'fonts', f)).size > 1000, f);
+});
+
+// F11d inceleme (F3): kabuk değişince yeni ad (k2); immutable önbellek yüzünden k1.html bir sürüm boyunca BAYT BAYT aynı durur
+test('k1.html eski istemciler için değişmeden durur; k2 ondan ayrı dosya', async () => {
+  const { createHash } = await import('node:crypto');
+  const k1 = fs.readFileSync(path.join(KOK, '..', 'public', 'k1.html'));
+  assert.equal(createHash('sha256').update(k1).digest('hex'), 'f307f8cb5139c11dc33b54a0491302ddf87192cfe2eb83748c6938c96dcceb56');
+  assert.notEqual(k1.toString('utf8'), HTML);
+  assert.ok(HTML.includes('kabuğu k2'));
 });

@@ -246,6 +246,8 @@
     if (s.tur !== tur0 && !s.satirlar.length) return null;
     const not = metin(x.not, 200);
     if (not) s.not = not;
+    const gorsel = metin(x.gorsel, 200); // F11c yaratıcı: sahnenin yazılana göre anlamı (boşsa alan yok; standart şemada hiç gelmez)
+    if (gorsel) s.gorsel = gorsel;
     const h = hareketTemizle(x.hareket);
     if (h) s.hareket = h;
     return s;
@@ -324,30 +326,64 @@
     return out;
   }
 
-  /* aivideoTemizle(raw, hedef?) → { ok:true, film, uyarilar } | { ok:false, neden } — worker ile aynı. */
+  /* ---------- F11d §4b: yaratıcı kipte yedek alanlar (worker yaraticiSahne / yaraticiTamamla ile birebir) ----------
+     Kanca/doruk/CTA zorlaması YOK (akis/doruk/filmTarz yalnız standartta); yalnız güvenlik ve sınır temizliği. */
+  const VERI_ALAN = ['grafik', 'dugumler', 'baglar', 'kartlar'];
+  const doluDizi = v => Array.isArray(v) && v.length > 0;
+  // Ham yaratıcı sahne → sahneTemizle biçimi; tur'u olan (özel, kayıtlı, şablon) sahne aynen geçer. Saf.
+  function yaraticiSahne(x, son) {
+    if (!x || typeof x !== 'object' || Array.isArray(x) || x.tur === 'ozel' || TUR.includes(x.tur)) return x;
+    const { veri, ...m } = x;
+    const vd = veri && typeof veri === 'object' && !Array.isArray(veri) ? veri : {};
+    for (const k of VERI_ALAN) if (vd[k] !== undefined && vd[k] !== null) m[k] = vd[k];
+    const g = m.grafik && typeof m.grafik === 'object' && !Array.isArray(m.grafik);
+    m.tur = son && doluDizi(m.satirlar) ? 'kapanis' : g ? 'data' : doluDizi(m.dugumler) ? 'diagram' : doluDizi(m.kartlar) ? 'grid' : 'kinetic';
+    return m;
+  }
+  // Temizlenmiş yaratıcı filmi yerinde tamamlar: son sahne (satırı varsa, özel değilse) kapanış, öncekiler kapanış değil;
+  // bolum build/resolve, gecis/kamera/efekt/mod nötr; film.tarz/muzik.ruh geçerli değerlere düşer.
+  function yaraticiTamamla(film) {
+    if (!film || typeof film !== 'object' || !Array.isArray(film.sahneler)) return film;
+    const n = film.sahneler.length;
+    film.sahneler.forEach((s, i) => {
+      if (!s || typeof s !== 'object') return;
+      const son = i === n - 1;
+      if (son && s.tur !== 'ozel' && doluDizi(s.satirlar)) { s.tur = 'kapanis'; for (const k of VERI_ALAN) delete s[k]; }
+      else if (!son && s.tur === 'kapanis') s.tur = 'kinetic';
+      s.bolum = son ? 'resolve' : 'build'; s.gecis = 'push'; s.kamera = 'sabit'; s.efekt = 'yok'; s.mod = 'rise';
+    });
+    film.tarz = sec(film.tarz, TARZ, 'minimal');
+    film.muzik = { ruh: sec(film.muzik && typeof film.muzik === 'object' ? film.muzik.ruh : null, RUH, 'kurumsal') };
+    return film;
+  }
+
+  /* aivideoTemizle(raw, hedef?) → { ok:true, film, uyarilar } | { ok:false, neden } — worker ile aynı.
+     F11d: hedef.yaratici === true → yaraticiSahne + yaraticiTamamla (akis/doruk/filmTarz yok, tarz hedef.tarz ya da minimal, bpm 88–140). */
   function aivideoTemizle(raw, hedef) {
     hedef = hedef || {};
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, neden: 'bicim' };
-    const uyarilar = [];
+    const uyarilar = [], yar = hedef.yaratici === true;
     const dil = sec(hedef.dil, DIL) || sec(raw.dil, DIL, 'tr'), tr = dil === 'tr';
     const opt = { tr, kaynakli: hedef.kaynakli !== false };
-    const sahneler = [];
-    for (const x of Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : []) {
-      const s = sahneTemizle(x, opt);
+    const sahneler = [], ham = Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : [];
+    for (let k = 0; k < ham.length; k++) {
+      const s = sahneTemizle(yar ? yaraticiSahne(ham[k], k === ham.length - 1) : ham[k], opt);
       if (s) sahneler.push(s);
       if (sahneler.length >= AV.SAHNE) break;
     }
     if (!sahneler.length) return { ok: false, neden: 'sahne_yok' };
-    akis(sahneler);
+    if (yar) yaraticiTamamla({ sahneler }); else akis(sahneler);
     const T = SURE.includes(hedef.sure) ? hedef.sure : null;
     // başlık ve tarz zamanlamadan önce (satırlara bağlı; zamanlama satır değiştirmez): bpm sınırı tarza göre
     const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(' '), 60) || 'AI video';
     // tarz aralığı yalnız kompozitörlü (tohumlu) filmde; tohumsuz (LLM ham çıktısı, şablon, eski proje) bugünkü 88–140
-    const tarz = filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum), sinir = th !== null ? bpmSinir(tarz) : [88, 140];
+    // F11d: yaratıcıda tarz yalnız yedek çizim içindir: kullanıcınınki, yoksa nötr 'minimal' (model/otoTarz yok), bpm 88–140
+    const tarz = yar ? sec(hedef.tarz, TARZ, 'minimal') : filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum);
+    const sinir = th !== null && !yar ? bpmSinir(tarz) : [88, 140];
     const b0 = Math.round(Number(raw.bpm));
     const z = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, sinir[0], sinir[1]), T, uyarilar, sinir);
     sahneler.forEach((s, i) => { s.vurus = z.v[i]; });
-    doruk(sahneler, uyarilar);
+    if (!yar) doruk(sahneler, uyarilar);
     let palet = sec(hedef.palet, PALET) || sec(raw.palet, PALET, 'smc-amber');
     let renk = [];
     if (palet === 'marka') {
@@ -398,8 +434,12 @@
     }
   }
 
-  /* revizeTemizle(raw, gonderilen: Map<i, sahne>, oz: {dil, bpm}) → { ok, sahneler:[{i, sahne}], uyarilar } — worker ile aynı. */
-  function revizeTemizle(raw, gonderilen, oz) {
+  /* revizeTemizle(raw, gonderilen: Map<i, sahne>, oz: {dil, bpm}, secenek?) → { ok, sahneler:[{i, sahne}], uyarilar } — worker ile aynı.
+     F11d: secenek.yaratici === true → revizeAkis (hook/peak/flash zorlaması) yok. Sunucu yaratıcı yanıtı zaten yaraticiRevize'den
+     geçirip özel biçimde döndürür; istemcide yeniden tür türetilmez (son özel sahne kapanışa çevrilmesin). Standart (3 argüman) aynen.
+     Yayın sırası: worker önce (eski worker kip'i yok sayar, yanıt standart biçimde gelir). */
+  function revizeTemizle(raw, gonderilen, oz, secenek) {
+    const yar = !!secenek && secenek.yaratici === true;
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.sahneler)) return { ok: false, neden: 'bicim' };
     const tr = oz.dil === 'tr', out = [], gor = new Set();
     for (const x of raw.sahneler.slice(0, AV.SAHNE_HAM)) {
@@ -413,7 +453,7 @@
     }
     if (!out.length) return { ok: false, neden: 'sahne_yok' };
     out.sort((a, b) => a.i - b.i);
-    revizeAkis(out, gonderilen);
+    if (!yar) revizeAkis(out, gonderilen);
     return { ok: true, sahneler: out, uyarilar: temsili(out.map(x => x.sahne), out.map(x => x.i)) };
   }
 
@@ -699,7 +739,7 @@
   return {
     PALET, TARZ, TARZ_OTO, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
     H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, GORSEL_KOD, OZEL_KOD_MAX, TEKNIK_RE, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
-    metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
+    metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle, yaraticiSahne, yaraticiTamamla,
     filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
   };
 });

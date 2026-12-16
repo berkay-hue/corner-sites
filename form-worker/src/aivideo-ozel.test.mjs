@@ -530,7 +530,7 @@ test("F11c iptal, meşgul ve k/N", async () => {
   assert.match(AV_JS, /addEventListener\('pagehide',function\(\)\{OZ\.iptal\(\)\}\)/, "sayfadan çıkışta kuyruk kesilir");
   assert.match(AV_JS, /\.then\(function\(m\)\{[^}]*if\(m!==null\)ac\(m\)\}\)/);
   assert.match(AV_JS, /yaratici_kapasite:\['Yaratıcı kip bugün dolu, standart kiple devam et\.','Creative mode is full today; continue with Standard mode\.'\]/);
-  assert.match(AV_JS, /tur==='ozel'\}\)\)govde\.kip='yaratici';/, "yaratıcı projenin revizesi kip taşır");
+  assert.match(AV_JS, /if\(AK\.yaraticiMi\(f\)\)govde\.kip='yaratici';/, "yaratıcı projenin revizesi kip taşır (F11d inceleme F1: ilk/son sahne kuralı, ortada özel sahne standart kalır)");
 });
 
 /* ---------- F11d [7]/§3: rozet gerçek durum, yalnız hazır sahne sayılır, yaratıcıda şablon dili yok, bicim_son tekrarda ---------- */
