@@ -960,6 +960,9 @@ async function exportData(c) {
       .map(r => { const { last_error, hint, ...o } = siteOut(r); return o; }),
     cms_posts: await listOr(env, `SELECT id, cms_site_id, title, slug, markdown, cover_url, cover_credit, state, mode, remote_url, created_at, updated_at
       FROM cms_posts WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
+    // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
+    aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
+      FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1048,6 +1051,11 @@ async function purgeUser(env, site, user) {
   add(["aivideo_sahne_kod"], q("DELETE FROM aivideo_sahne_kod WHERE user_id = ?", id));
   add(["aivideo_kutuphane_kullanim"], q("DELETE FROM aivideo_kutuphane_kullanim WHERE user_id = ?", id));
   add(["aivideo_kutuphane"], q("UPDATE aivideo_kutuphane SET kaynak_user_id = NULL, kaynak_kod_id = NULL WHERE kaynak_user_id = ?", id));
+  // F11b (0040): görsel dil/imza, türev işleri, beğeniler ve kişiye bağlı beğeni izi silinir (kütüphane sıralaması bu hesabın beğenisini kaybeder)
+  add(["aivideo_gorsel"], q("DELETE FROM aivideo_gorsel WHERE user_id = ?", id));
+  add(["aivideo_turev"], q("DELETE FROM aivideo_turev WHERE user_id = ?", id));
+  add(["aivideo_begeni"], q("DELETE FROM aivideo_begeni WHERE user_id = ?", id));
+  add(["aivideo_kutuphane_begenen"], q("DELETE FROM aivideo_kutuphane_begenen WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
@@ -2405,24 +2413,43 @@ const smcAdminCostAyar = costRoute(async c => {
 });
 
 // ---- F11 AI Video sahne kütüphanesi (0039 aivideo_kutuphane) ----
-// GET admin/sahne?durum=aday|onayli|gizli (varsayılan aday)&teknik=<2–3 harf>&cursor=<id> → 20'şer, id azalan; sayac üç durumun toplamı.
+// GET admin/sahne?durum=aday|onayli|gizli (varsayılan aday)&teknik=<2–3 harf>&sira=yeni|begeni&cursor=<id|sıra> → 20'şer; sayac üç durumun toplamı.
+//   sira=yeni (varsayılan): id azalan, cursor son id. sira=begeni: tekil beğenen azalan (eşitlikte id azalan), cursor atlanan satır sayısı.
+//   F11b (0040): her satıra begeni (tekil hesap), begeni_ucretli / begeni_deneme kırılımı, begeni_sektor (en çok beğenen sektör), gorsel_dil.
+//   0040 yoksa F11 sütunlarıyla döner (sira=begeni 503 migration_pending).
 // POST admin/sahne-karar {id, durum: onayli|gizli}: yalnız onaylı kod başka kullanıcıya sunulur; karar_at/karar_admin yazılır.
-const SAHNE_DURUM = ["aday", "onayli", "gizli"], SAHNE_SAYFA = 20;
+const SAHNE_DURUM = ["aday", "onayli", "gizli"], SAHNE_SIRA = ["yeni", "begeni"], SAHNE_SAYFA = 20;
+const SAHNE_F11 = "k.id, k.teknik, k.oran, k.durum, k.kullanim, k.cizim_ok, k.cizim_hata, k.created_at, k.karar_at, k.kod";
 const smcAdminSahne = costRoute(async c => {
   const { env } = c, q = c.query;
-  const durum = q.durum || "aday", teknik = q.teknik || "", cursor = q.cursor ?? "";
+  const durum = q.durum || "aday", teknik = q.teknik || "", cursor = q.cursor ?? "", sira = q.sira || "yeni";
   need(SAHNE_DURUM.includes(durum), "durum", 400);
   need(teknik === "" || /^[a-z]{2,3}$/.test(teknik), "teknik", 400);
+  need(SAHNE_SIRA.includes(sira), "sira", 400);
   need(cursor === "" || /^[1-9]\d{0,15}$/.test(cursor), "cursor", 400);
+  const begeniSira = sira === "begeni";
+  const filtre = `WHERE k.durum = ?${teknik ? " AND k.teknik = ?" : ""}${cursor && !begeniSira ? " AND k.id < ?" : ""}`;
+  const args = [durum, ...(teknik ? [teknik] : []), ...(cursor && !begeniSira ? [Number(cursor)] : [])];
+  const sayfa = `LIMIT ${SAHNE_SAYFA + 1}${begeniSira && cursor ? ` OFFSET ${Number(cursor)}` : ""}`;
   const [rows, say] = await Promise.all([
-    listAll(env, `SELECT id, teknik, oran, durum, kullanim, cizim_ok, cizim_hata, created_at, karar_at, kod FROM aivideo_kutuphane
-      WHERE durum = ?${teknik ? " AND teknik = ?" : ""}${cursor ? " AND id < ?" : ""} ORDER BY id DESC LIMIT ${SAHNE_SAYFA + 1}`,
-    durum, ...(teknik ? [teknik] : []), ...(cursor ? [Number(cursor)] : [])),
+    listAll(env, `SELECT ${SAHNE_F11}, k.gorsel_dil, COALESCE(b.n, 0) begeni, COALESCE(b.u, 0) begeni_ucretli,
+      COALESCE(b.n, 0) - COALESCE(b.u, 0) begeni_deneme,
+      (SELECT s.sektor FROM aivideo_kutuphane_begenen s WHERE s.kutuphane_id = k.id AND s.sektor <> ''
+        GROUP BY s.sektor ORDER BY COUNT(*) DESC, s.sektor LIMIT 1) begeni_sektor
+      FROM aivideo_kutuphane k
+      LEFT JOIN (SELECT kutuphane_id, COUNT(*) n, SUM(ucretli) u FROM aivideo_kutuphane_begenen GROUP BY kutuphane_id) b ON b.kutuphane_id = k.id
+      ${filtre} ORDER BY ${begeniSira ? "begeni DESC, " : ""}k.id DESC ${sayfa}`, ...args)
+      // 0040 öncesi: F11 biçimi (beğeni sütunu yok); beğeni sıralaması göç ister (costRoute → 503 migration_pending)
+      .catch(e => {
+        if (!missingSchema(e) || begeniSira) throw e;
+        return listAll(env, `SELECT ${SAHNE_F11} FROM aivideo_kutuphane k ${filtre} ORDER BY k.id DESC ${sayfa}`, ...args);
+      }),
     listAll(env, "SELECT durum, COUNT(*) n FROM aivideo_kutuphane GROUP BY durum"),
   ]);
   const liste = rows.slice(0, SAHNE_SAYFA);
   const sayac = Object.fromEntries(SAHNE_DURUM.map(d => [d, say.find(r => r.durum === d)?.n || 0]));
-  return ok(c, { liste, next: rows.length > SAHNE_SAYFA ? String(liste.at(-1).id) : null, sayac });
+  const next = rows.length > SAHNE_SAYFA ? String(begeniSira ? Number(cursor || 0) + SAHNE_SAYFA : liste.at(-1).id) : null;
+  return ok(c, { liste, next, sayac });
 });
 const smcAdminSahneKarar = costRoute(async c => {
   costYazma(c);

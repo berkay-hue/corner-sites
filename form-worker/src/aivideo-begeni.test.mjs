@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { registerHooks } from "node:module";
-import { createHash } from "node:crypto";
+import { createHash, pbkdf2Sync } from "node:crypto";
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -349,4 +349,57 @@ test("begen/begeniler: bayrak kapalı 404; göç öncesi (0040 yok) 503 migratio
   r = await liste(db);
   assert.deepEqual([r.status, r.body.error], [503, "migration_pending"]);
   assert.equal(n(db, "SELECT COALESCE(SUM(n), 0) n FROM gen_month"), 0);
+});
+
+// ---- hesap silme ve export (plan §1.6) ----
+const b64u = b => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function pcall(db, method, path, { who = "E", body } = {}) {
+  const headers = { "cf-connecting-ip": "10.0.0.1", authorization: `Bearer ${tok(who)}` };
+  if (body) headers["content-type"] = "application/json";
+  const req = new Request(`https://forms.test${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const res = await platform(req, new URL(req.url), { DB: d1(db), PBKDF2_ITER: "10000", ACCOUNTS_ENABLED: "1" }, APP, async () => {});
+  return { status: res.status, body: await res.json() };
+}
+
+test("purgeUser dört yeni tabloyu boşaltır", async () => {
+  const db = freshDb(), p = proje(), p2 = proje();
+  gorsel(db, 3, p, "hy", IMZA); gorsel(db, 6, p2);  // E=3 silinecek; P=6 kalır
+  const kid = kutup(db), k1 = kod(db, 3, p, 1, { kaynak: "kutuphane", kutuphane_id: kid });
+  db.prepare("UPDATE aivideo_kutuphane SET kaynak_user_id = 3 WHERE id = ?").run(kid);
+  let r = await bg(db, { proje_id: p, imza: IMZA, kod_idler: [k1], baslik: "Bahar kampanyası" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  db.prepare("INSERT INTO aivideo_begeni (user_id, proje_id, gorsel_dil, kutuphane_idler, sektor, created_at) VALUES (6, ?, 'hy', ?, 'saas', 1)").run(p2, `[${kid}]`);
+  db.prepare("INSERT INTO aivideo_kutuphane_begenen (kutuphane_id, user_id, sektor, ucretli, created_at) VALUES (?, 6, 'saas', 1, 1)").run(kid);
+  db.prepare("INSERT INTO aivideo_turev (user_id, proje_id, ebeveyn_id, tur, day, vg, durum, created_at) VALUES (3, 'cocuk-0001', ?, 'gelistir', '2026-12-16', 2, 'tamam', 1)").run(p);
+  db.prepare("INSERT INTO aivideo_turev (user_id, proje_id, ebeveyn_id, tur, day, vg, durum, created_at) VALUES (6, 'cocuk-0002', ?, 'benzer', '2026-12-16', 3, 'tamam', 1)").run(p2);
+  const TABLOLAR = ["aivideo_gorsel", "aivideo_turev", "aivideo_begeni", "aivideo_kutuphane_begenen"];
+  for (const t of TABLOLAR) assert.equal(n(db, `SELECT COUNT(*) n FROM ${t} WHERE user_id = 3`), 1, t);
+  assert.equal(begenen(db, kid), 2);
+
+  // export: aivideo_begeni satırları başlıkla gelir; kutuphane_idler (iç sıralama eşlemesi) ve başka hesabın satırı gelmez
+  r = await pcall(db, "GET", "/app/export");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.aivideo_begeni.length, 1);
+  const e = r.body.aivideo_begeni[0];
+  assert.deepEqual(Object.keys(e).sort(), ["baslik", "created_at", "gorsel_dil", "imza", "kod_idler", "proje_id", "sektor", "tarz", "teknikler"]);
+  assert.deepEqual([e.proje_id, e.baslik, e.imza, e.kod_idler], [p, "Bahar kampanyası", IMZA, `[${k1}]`]);
+  assert.ok(!JSON.stringify(r.body.aivideo_begeni).includes("kutuphane_idler"));
+
+  // hesap silme: dört tablo bu hesap için boş; öbür hesap dokunulmaz; kütüphane kaydı kalır, kaynak koparılır (F11 davranışı)
+  const salt = Buffer.alloc(16, 5), pw = "parola-12345";
+  db.prepare("UPDATE users SET pass = ? WHERE id = 3").run(`pbkdf2$10000$${b64u(salt)}$${b64u(pbkdf2Sync(pw, salt, 10000, 32, "sha256"))}`);
+  r = await pcall(db, "POST", "/app/account/delete", { body: { password: pw } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  for (const t of TABLOLAR) {
+    assert.equal(n(db, `SELECT COUNT(*) n FROM ${t} WHERE user_id = 3`), 0, t);
+    assert.equal(n(db, `SELECT COUNT(*) n FROM ${t} WHERE user_id = 6`), 1, t + " (öbür hesap)");
+  }
+  assert.equal(begenen(db, kid), 1);  // sıralama silinen hesabın beğenisini kaybeder
+  const kut = one(db, "SELECT kaynak_user_id, durum FROM aivideo_kutuphane WHERE id = ?", kid);
+  assert.deepEqual([kut.kaynak_user_id, kut.durum], [null, "onayli"]);
+
+  // 0040 yokken: export boş dizi, silme yine 200 (tablo yoksa atlanır)
+  const eski = freshDb({ turev: false });
+  r = await pcall(eski, "GET", "/app/export");
+  assert.deepEqual([r.status, r.body.aivideo_begeni], [200, []]);
 });
