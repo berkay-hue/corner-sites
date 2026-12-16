@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
@@ -464,6 +464,9 @@ export async function sahne(c, a) {
     // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
     const kuy = at["kuyruk_" + sahne_i];
     if (oncekiHata.startsWith("denetim:bicim") && typeof kuy === "string" && kuy) onceki.kuyruk = kuy.slice(-300);
+    // F11d-3: yasak reddinde tutan kelime atamada (yasak_<sahne_i>); yalnız sabit listedeyse tekrar istemine adıyla gider
+    const yk = at["yasak_" + sahne_i];
+    if (oncekiHata === "denetim:yasak" && YASAK_SOZ.has(yk)) onceki.yasak = yk;
   }
   try {
     if (sahte) o = { obj: { kod: sahteKod, teknik, aciklama: "sahte" }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
@@ -492,6 +495,17 @@ export async function sahne(c, a) {
       // F11d §1: biçim reddi günlüğü (yanıt, şema ve istem değişmez): dizgileri maskeli son 40 karakter, " sayısı, son ekin n'i, teknik/aciklama
       if (d.ayrinti) { err.ayrinti = d.ayrinti; console.log("aivideo sahne bicim", sahne_i, d.ayrinti, JSON.stringify(bicimIz(o.obj?.kod, o.obj))); }
       // F11d §3b: yaratıcı biçim reddinde kuyruk atamaya yazılır (göç yok; json_set). Yazılamazsa tekrar yalnız kural cümlesiyle gider.
+      // F11d-3: yasak reddinde tutan kelime günlüğe (sabit liste, müşteri metni değil) ve yaratıcıda atamaya (yasak_<sahne_i>) yazılır
+      if (d.hata.startsWith("yasak:")) {
+        const yk = d.hata.slice(6);
+        console.log("aivideo sahne yasak", sahne_i, yk);
+        if (yar && YASAK_SOZ.has(yk)) {
+          try {
+            await db.prepare("UPDATE aivideo_yaratici SET atama = json_set(atama, ?, ?) WHERE user_id = ? AND proje_id = ? AND day = ?")
+              .bind(`$.yasak_${sahne_i}`, yk, uid, proje, r.day).run();
+          } catch (e) { console.log("aivideo sahne yasak yaz", e?.message?.slice(0, 60)); }
+        }
+      }
       if (yar && d.hata === "bicim" && typeof o.obj?.kod === "string") {
         try {
           // yol JS'de kurulur: sayı REAL bağlanırsa '$.kuyruk_' || 2 → '$.kuyruk_2.0' (iç içe nesne) olurdu; sahne_i doğrulanmış tamsayı
