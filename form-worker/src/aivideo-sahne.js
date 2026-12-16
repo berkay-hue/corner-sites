@@ -12,7 +12,7 @@ import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genD
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
-import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
+import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
@@ -456,8 +456,13 @@ export async function sahne(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    d = denetle(o.obj?.kod, new Set(at.iz || []));
-    if (!d.ok) err = new LlmError("fail", `denetim:${d.hata}`, o.usage, { model: o.model, ms: o.ms });
+    // dizgi içi çıplak satır sonu ölçülü onarılır (denetleOnar); biçim hatasının alt nedeni (ayrinti) yanıta ve günlüğe gider
+    d = denetleOnar(o.obj?.kod, new Set(at.iz || []));
+    if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim satir", sahne_i); }
+    if (!d.ok) {
+      err = new LlmError("fail", `denetim:${d.hata}`, o.usage, { model: o.model, ms: o.ms });
+      if (d.ayrinti) { err.ayrinti = d.ayrinti; console.log("aivideo sahne bicim", sahne_i, d.ayrinti, typeof d.kod === "string" ? d.kod.length : -1); }
+    }
     // F11b kopya denetimi (sahte LLM sabit kod döndürdüğü için yerel geliştirmede atlanır); "+2 tekrar" hakkı F11'deki gibi
     else if (!sahte && await kopyaMi(db, uid, at, s, eski, o.obj.kod)) err = new LlmError("fail", "denetim:kopya", o.usage, { model: o.model, ms: o.ms });
   }
@@ -472,9 +477,9 @@ export async function sahne(c, a) {
     // tekrar edilebilir ilk hata (denetim, zaman aşımı, faturalı fail): son deneme değilse hataSay yok, kural istemciye döner
     if (err.kind !== "busy" && err.kind !== "limit" && !err.faturasiz && g.n.d < AV.SAHNE_DENEME) {
       const kural = denetim ? "denetim:" + err.why.slice(8).split(":")[0] : null;
-      return json({ ok: false, error: kod, hata: kural || kod, yedek: true, tekrar_var: true, ...(kural ? { kural } : {}) }, 200, origin);
+      return json({ ok: false, error: kod, hata: kural || kod, yedek: true, tekrar_var: true, ...(kural ? { kural } : {}), ...(err.ayrinti ? { ayrinti: err.ayrinti } : {}) }, 200, origin);
     }
-    return json({ ok: false, error: kod, yedek: true, ...iadeAlan(await kesin()) }, 200, origin);
+    return json({ ok: false, error: kod, yedek: true, ...(err.ayrinti ? { ayrinti: err.ayrinti } : {}), ...iadeAlan(await kesin()) }, 200, origin);
   }
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
