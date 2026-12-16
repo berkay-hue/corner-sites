@@ -1311,7 +1311,7 @@ test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açı
     assert.deepEqual([mod, r.status, r.body.error], [mod, 404, "not_found"]);
     r = await call(db, "/gen/aivideo", { mod, proje_id: proje() }, { env: { AIVIDEO_YARATICI: "1" } });
     // F11b B1: begen girdi doğrulaması (begen alanı yok → 400), begeniler 0040'sız tabanda 503; gelistir/benzer B2/B3'e dek 501
-    const bek = { begen: [400, "bad_input"], begeniler: [503, "migration_pending"] }[mod] || [501, "not_implemented"];
+    const bek = { begen: [400, "bad_input"], gelistir: [400, "bad_input"], begeniler: [503, "migration_pending"] }[mod] || [501, "not_implemented"];
     assert.deepEqual([mod, r.status, r.body.error], [mod, ...bek]);
     assert.equal(r.f.llm, 0);
   }

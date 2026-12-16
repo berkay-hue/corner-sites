@@ -6,11 +6,15 @@
 // Kütüphane sıralama sinyali (aivideo_kutuphane_begenen) kod başına TEKİL beğenen hesaptır, sayaç değil: aç-kapa şişirmez.
 // Yalnız uygun hesap (ücretli plan ya da ≥ AV.BEGENI_SINYAL_GUN günlük hesap) sinyal yazar; deneme hesabının beğenisi yalnız kendi
 // listesine girer. Şema eksikse (0040 uygulanmamış) 503 migration_pending.
-import { json, fail, sha, reserve, keyOf, genDay } from "./generate.js";
+import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCounts, ipPrefix } from "./generate.js";
 import { parseUtc } from "./plans.js";
-import { AV, PROJE_RE, TARZ, metin } from "./aivideo.js";
-import { yaraticiAcik } from "./aivideo-sahne.js";
-import { gorselBul, semaEksik } from "./aivideo-gorsel-dil.js";
+import { llmJson, LlmError } from "./llm.js";
+import { AV, PROJE_RE, TARZ, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, metin, sahneTemizle, revizeTemizle, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok } from "./aivideo.js";
+import { yaraticiAcik, krediAyar, teknikSec } from "./aivideo-sahne.js";
+import { izCikar } from "./aivideo-sahne-kontrol.js";
+import { TEKNIK_KOD } from "./aivideo-sahne-istem.js";
+import { gorselBul, gorselYaz, semaEksik } from "./aivideo-gorsel-dil.js";
+import { SISTEM_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE_VARSAYILAN } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
 export const IMZA_TAM_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2})(\|g:[a-z]{2})?)?$/;
@@ -32,8 +36,256 @@ const jsonDizi = s => { try { const a = JSON.parse(s || "[]"); return Array.isAr
 
 const yerTutucu = async (c, a) => (await yaraticiAcik(c, a.user.id)) ? fail("not_implemented", 501, c.origin) : fail("not_found", 404, c.origin);
 
-export async function gelistir(c, a) { return yerTutucu(c, a); }
 export async function benzer(c, a) { return yerTutucu(c, a); }
+
+// ---- Geliştir (§2) ----
+// Girdi temizliği aivideo.js girdi/duz ve revizeGirdi ile birebir (orada dışa açık değil; yerel kopya).
+const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+const SIL = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+const duz = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").replace(SIL, "").replace(/\s+/g, " ").trim();
+function girdi(v, min, max) {
+  if (v === undefined || v === null) v = "";
+  if (typeof v !== "string") return null;
+  const s = duz(v), n = [...s].length;
+  return n >= min && n <= max ? s : null;
+}
+// aivideo-sahne.js özel yardımcıları (orada dışa açık değil; birebir kopya): atama öğesinin veri şekli ve iz girdisi
+const ENUM_ALAN = new Set(["tur", "bolum", "gecis", "kamera", "efekt", "mod", "palet", "tarz", "dil", "ruh", "tip", "imza", "kip"]);
+function metinTopla(x, out, anahtar) {
+  if (typeof x === "string") { if (!ENUM_ALAN.has(anahtar)) out.push(x); return out; }
+  if (Array.isArray(x)) { for (const y of x) metinTopla(y, out, anahtar); return out; }
+  if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) metinTopla(y, out, k);
+  return out;
+}
+function veriSekli(s, baslik) {
+  const metinler = (s.satirlar || []).slice(0, 6).map(m => String(m).length);
+  const noktalar = s.grafik?.noktalar || [];
+  const etiketler = [...noktalar.map(p => String(p.e ?? "").length), ...(s.dugumler || []).map(d => String(d.e ?? "").length),
+    ...(s.kartlar || []).map(k => String(k.b ?? "").length)].slice(0, 8);
+  return { baslik: String(baslik || "").length, metinler, sayilar: Math.min(8, noktalar.length), etiketler };
+}
+// aivideo.js hataSinifi ile aynı: "hepsi" faturalanmadı (günlük sayaçlar da iade), "hak" faturalı olabilir (kredi iade)
+function hataSinifi(err) {
+  if (err.kind === "busy" || err.kind === "limit") return ["llm_busy", 503, "hepsi"];
+  if (err.faturasiz) return ["llm_fail", 502, "hepsi"];
+  if (err.why === "timeout") return ["llm_timeout", 503, "hak"];
+  if (err.kind === "refusal") return ["refused", 422, "hak"];
+  return ["invalid_output", 422, "hak"];
+}
+let _gelSema;
+const gelSema = () => _gelSema ??= gelistirSema(REVIZE_SEMA);  // aivideo.js ↔ turev döngüsü: şema ilk çağrıda kurulur
+const SONUC_MAX = 8192;
+const normIstek = s => s.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+const YARATICI_EKLE = `INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, ozel_ok, ozel_hata, iade, atama, created_at, tur)
+  VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?) ON CONFLICT(user_id, proje_id, day) DO UPDATE SET vg = vg + excluded.vg, ozel_plan = excluded.ozel_plan,
+  ozel_ok = 0, ozel_hata = 0, iade = 0, atama = excluded.atama, created_at = excluded.created_at`;
+
+// Saf doğrulama (DB yok): { v:{ ebeveyn, sahneler(sıralı), istek, film_ozet, secili:[{i,sahne}], gonderilen Map, ozel Map } } | { field }
+export function gelistirGirdi(b) {
+  if (typeof b.ebeveyn_id !== "string" || !PROJE_RE.test(b.ebeveyn_id)) return { field: "ebeveyn_id" };
+  const sec = b.sahneler;
+  if (!Array.isArray(sec) || sec.length < 1 || sec.length > AV.OZEL_SAYI || !sec.every(i => Number.isInteger(i) && i > 0) || new Set(sec).size !== sec.length)
+    return { field: "sahneler" };
+  const istek = girdi(b.istek, 3, 300);
+  if (istek === null) return { field: "istek" };
+  const o = b.film_ozet;
+  if (!o || typeof o !== "object" || Array.isArray(o)) return { field: "film_ozet" };
+  const oz = {
+    baslik: girdi(o.baslik, 0, 60), bpm: Number.isInteger(o.bpm) && o.bpm >= BPM_SINIR[0] && o.bpm <= BPM_SINIR[1] ? o.bpm : null,
+    sure: SURE.includes(o.sure) ? o.sure : null, dil: DIL.includes(o.dil) ? o.dil : null, palet: PALET.includes(o.palet) ? o.palet : null,
+    tarz: TARZ.includes(o.tarz) ? o.tarz : null,
+    sahne_sayisi: Number.isInteger(o.sahne_sayisi) && o.sahne_sayisi >= 1 && o.sahne_sayisi <= AV.SAHNE ? o.sahne_sayisi : null,
+  };
+  if (Object.values(oz).some(x => x === null)) return { field: "film_ozet" };
+  if (sec.some(i => i >= oz.sahne_sayisi)) return { field: "sahneler" };
+  if (!Array.isArray(b.secili) || b.secili.length !== sec.length) return { field: "secili" };
+  const gonderilen = new Map(), secili = [], ozel = new Map();
+  for (const x of b.secili) {
+    if (!x || typeof x !== "object" || !sec.includes(x.i) || gonderilen.has(x.i)) return { field: "secili" };
+    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
+    if (!s) return { field: "secili" };
+    delete s.hareket;
+    if (s.tur === "ozel") {
+      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}) });
+      s.tur = s.ozel.yedek_tur; delete s.ozel;
+    }
+    if (s.tur === "kapanis") return { field: "sahneler" };  // kapanış özel sahne olamaz
+    gonderilen.set(x.i, s); secili.push({ i: x.i, sahne: s });
+  }
+  secili.sort((p, q) => p.i - q.i);
+  return { v: { ebeveyn: b.ebeveyn_id, sahneler: [...sec].sort((p, q) => p - q), istek, film_ozet: oz, secili, gonderilen, ozel } };
+}
+
+// Seçili sahnelerin sınıfı (§2.1): yenile (ebeveynde özel: kodu yeni yönergeyle yeniden yazılır), cevir (özel değil, çocukta özel < OZEL_SAYI),
+// metin (yalnız metin/hareket). ebeveynKod: Map(sahne_i → {id, teknik}).
+export function gelistirSinif(v, ebeveynKod) {
+  const ozelI = new Set([...ebeveynKod.keys()].filter(i => i > 0 && i < v.film_ozet.sahne_sayisi));
+  for (const i of v.ozel.keys()) ozelI.add(i);
+  let say = ozelI.size;
+  return v.sahneler.map(i => {
+    if (ozelI.has(i)) return { i, sinif: "yenile" };
+    if (say < AV.OZEL_SAYI) { say++; return { i, sinif: "cevir" }; }
+    return { i, sinif: "metin" };
+  });
+}
+
+export async function gelistir(c, a) {
+  const { env, db, body, origin, ip } = c, uid = a.user.id;
+  if (!(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
+  const g = gelistirGirdi(body);
+  if (g.field) return fail("bad_input", 400, origin, { field: g.field });
+  const v = g.v, oz = v.film_ozet, day = genDay(), month = day.slice(0, 7);
+  const proje = await cocukId("gelistir", `${uid}|${v.ebeveyn}|${v.sahneler.join(",")}|${normIstek(v.istek)}|${day}`);
+  try {
+    return await gelistirIs(c, a, v, oz, proje, day, month);
+  } catch (e) {
+    const r = sema(e, origin);
+    if (r) return r;
+    throw e;
+  }
+}
+
+async function gelistirIs(c, a, v, oz, proje, day, month) {
+  const { env, db, body, origin, ip } = c, uid = a.user.id, P = a.P;
+  // 2) sahiplik: ebeveyn bu kullanıcının görsel satırı; kodlar yalnız bu kullanıcının çizilmiş kodları (sahne başına en yenisi)
+  const [gs, ks, ys] = await db.batch([
+    db.prepare("SELECT gorsel_dil, tohum, imza, kip, konu_iz FROM aivideo_gorsel WHERE user_id = ? AND proje_id = ?").bind(uid, v.ebeveyn),
+    db.prepare("SELECT id, sahne_i, teknik FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND durum = 'cizildi' ORDER BY sahne_i, id").bind(uid, v.ebeveyn),
+    db.prepare("SELECT atama FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? ORDER BY day DESC LIMIT 1").bind(uid, v.ebeveyn),
+  ]);
+  const eb = gs.results?.[0];
+  if (!eb) return fail("not_found", 404, origin);
+  const ebeveynKod = new Map();
+  for (const r of ks.results || []) ebeveynKod.set(Number(r.sahne_i), { id: Number(r.id), teknik: r.teknik });
+  let ebAtama = null;
+  try { const x = JSON.parse(ys.results?.[0]?.atama || "null"); if (x && Array.isArray(x.s)) ebAtama = x; } catch {}
+  // 3) yalnız metin: kod üretmeyen işe kredi alınmaz, satır yazılmaz
+  const sinif = gelistirSinif(v, ebeveynKod);
+  if (sinif.every(x => x.sinif === "metin")) return fail("yalniz_metin_revize", 409, origin);
+
+  const t = await tavanDurum(c, day);
+  const K = krediAyar(env), mmax = P.video_gorsel;
+  const { m, off } = await planCounts(db, month, uid, a.user, P);
+  const kredi = (h, vg) => ({ kredi: { harcanan: h * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
+
+  // 4) idempotans
+  const ins = await turevYaz(db, { uid, proje, ebeveyn: v.ebeveyn, tur: "gelistir", day, sahneler: v.sahneler.join(","), istek_boy: [...v.istek].length }).run();
+  if (!Number(ins.meta?.changes)) {
+    const r = await db.prepare("SELECT durum, sonuc FROM aivideo_turev WHERE user_id = ? AND proje_id = ?").bind(uid, proje).first();
+    if (r?.durum === "tamam") {
+      let s = null;
+      try { s = r.sonuc ? JSON.parse(r.sonuc) : null; } catch {}
+      if (s) return json({ ...s, ...kredi(0, m.vg), charged: false, tekrar: true }, 200, origin);
+      return json({ ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, durum: "tamam", charged: false }, 200, origin);
+    }
+    if (r?.durum !== "hata") return fail("isleniyor", 409, origin);
+    const u = await db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 0, created_at = ? WHERE user_id = ? AND proje_id = ? AND durum = 'hata'")
+      .bind(Date.now(), uid, proje).run();
+    if (!Number(u.meta?.changes)) return fail("isleniyor", 409, origin);
+  }
+  const satirSil = () => db.prepare("DELETE FROM aivideo_turev WHERE user_id = ? AND proje_id = ? AND durum = 'bekliyor' AND vg = 0").bind(uid, proje).run();
+  if (t.dolu) { await satirSil(); return fail("daily_usd_cap", 503, origin); }
+  // 5) Turnstile
+  if (!(await turnstile(env, c.io.fetch, body.ts, ip))) { await satirSil(); return fail("bot", 403, origin); }
+  // 6) kredi + günlük sınırlar
+  const [gK, gdK, ipK] = await Promise.all([keyOf(env, day, "avg", `${uid}|${proje}`), keyOf(env, day, "avgd", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
+  const it = {
+    mo: { name: "mo", month, user: uid, kind: "vg", inc: K.vg_gel, max: mmax - off.vg },
+    avg: { name: "avg", kind: "avg", key: gK, inc: 1, max: 1 },
+    avgd: { name: "avgd", kind: "avgd", key: gdK, inc: 1, max: AV.GELISTIR_GUN },
+    avip: { name: "avip", kind: "avip", key: ipK, inc: 1, max: AV.IP_GUN },
+  };
+  const r = await reserve(db, day, [it.mo, it.avg, it.avgd, it.avip]);
+  if (!r.ok) {
+    await satirSil();
+    if (r.failed.includes("mo")) return fail("kredi_yetersiz", 402, origin, { kind: "video_gorsel", gerek: K.vg_gel * K.birim, kalan_kredi: Math.max(0, mmax - m.vg) * K.birim });
+    if (r.failed.includes("avg")) return fail("isleniyor", 409, origin);
+    return fail("daily_limit", 429, origin, { scope: r.failed.includes("avgd") ? "gelistir" : "ip" });
+  }
+  let vg = r.n.mo + off.vg;
+  await db.prepare("UPDATE aivideo_turev SET vg = ? WHERE user_id = ? AND proje_id = ?").bind(K.vg_gel, uid, proje).run();
+
+  // 7) LLM (tek çağrı; serbest istek yalnız burada)
+  const mesaj = { film_ozet: oz, sahneler: v.secili, istek: v.istek };
+  let o, err, temiz;
+  try {
+    o = sahteMi(env)
+      ? { obj: { sahneler: v.secili.map(x => ({ ...x, yonerge: { ...YONERGE_VARSAYILAN } })) }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 }
+      : await llmJson(env, c.io.fetch, { system: SISTEM_BLOK, user: gelistirMesaji(mesaj), schema: gelSema(), maxTokens: revizeTok(v.secili.length),
+        timeout: AV.T_PLAN, model: t.model, tekDeneme: true });
+  } catch (e) {
+    err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
+  }
+  if (o) {
+    temiz = revizeTemizle(o.obj, v.gonderilen, oz);
+    if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
+  }
+  await olcum(c, "aivideo_gelistir", uid, o, err);
+  if (err) {
+    // §2.3: kredi (mo) her sınıfta iade; "hepsi"de günlük sayaçlar da. avg (proje başına tek iş işareti) her sınıfta geri alınır:
+    // yoksa 'hata' satırının yeniden denemesi bugün hiç geçemezdi.
+    const [kod, durum, sinifH] = hataSinifi(err);
+    const iade = sinifH === "hepsi" ? [it.mo, it.avg, it.avgd, it.avip] : [it.mo, it.avg];
+    await db.batch([...decr(db, day, iade),
+      db.prepare("UPDATE aivideo_turev SET durum = 'hata', iade = vg WHERE user_id = ? AND proje_id = ?").bind(uid, proje)]);
+    vg = Math.max(0, vg - K.vg_gel);
+    return json({ ok: false, error: kod, charged: false, proje_id: proje, ...kredi(0, vg) }, durum, origin);
+  }
+
+  // 8) çocuk kaydı: seçili sahneler (model + dönmeyenler gönderildiği gibi), atama v:2, görsel satırı, türev tamam
+  const yonerge = new Map();
+  for (const x of Array.isArray(o.obj?.sahneler) ? o.obj.sahneler : []) if (Number.isInteger(x?.i) && !yonerge.has(x.i)) yonerge.set(x.i, yonergeTemizle(x.yonerge));
+  const donen = new Map(temiz.sahneler.map(x => [x.i, x.sahne]));
+  const out = v.secili.map(x => ({ i: x.i, sahne: donen.get(x.i) || x.sahne }));
+  const sinifMap = new Map(sinif.map(x => [x.i, x.sinif]));
+  const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|gelistir`)).slice(0, 8), 16) >>> 0);
+  const ebOge = new Map((ebAtama?.s || []).filter(x => Number.isInteger(x?.sahne_i)).map(x => [x.sahne_i, x]));
+  const secSet = new Set(v.sahneler);
+  const s = [], kullanilan = new Set();
+  // seçilmeyen ebeveyn özel sahneleri: kod ebeveynden (sahne() LLM'e gitmez, §2.2-10)
+  for (const [i, k] of ebeveynKod) {
+    if (secSet.has(i) || i <= 0 || i >= oz.sahne_sayisi) continue;
+    const e = ebOge.get(i) || {};
+    s.push({ sahne_i: i, teknik: k.teknik, kaynak: "ebeveyn", kod_id: k.id,
+      ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}) });
+    kullanilan.add(k.teknik);
+  }
+  const son = await sonTeknikler(db, uid, 8);
+  const llmOz = new Map();
+  for (const { i, sahne: sh } of out) {
+    const sn = sinifMap.get(i);
+    if (sn === "metin" || sh.tur === "kapanis") continue;
+    const y = yonerge.get(i) || { ...YONERGE_VARSAYILAN };
+    const eski = ebeveynKod.get(i);
+    const onceki = eski?.teknik || (TEKNIK_KOD.has(v.ozel.get(i)?.teknik) ? v.ozel.get(i).teknik : null);
+    const teknik = sn === "yenile" && y.teknik === "koru" && onceki && !kullanilan.has(onceki) ? onceki : teknikSec(rnd, sh.tur, son, kullanilan);
+    kullanilan.add(teknik);
+    s.push({ sahne_i: i, teknik, kaynak: "llm", yonerge: y, ...(sn === "yenile" && eski ? { eski_kod_id: eski.id } : {}), yedek_tur: sh.tur, bolum: sh.bolum,
+      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik) });
+    llmOz.set(i, { teknik });
+  }
+  s.sort((p, q) => p.sahne_i - q.sahne_i);
+  const iz = new Set(Array.isArray(ebAtama?.iz) ? ebAtama.iz.slice(0, 400) : []);
+  for (const x of izCikar(v.istek, ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
+  const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s };
+  const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
+  const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
+    sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };
+  const sj = JSON.stringify(yanit);
+  const now = Date.now();
+  await db.batch([
+    db.prepare(YARATICI_EKLE).bind(uid, proje, day, K.vg_gel, llmOz.size, JSON.stringify(atama), now, "gelistir"),
+    gorselYaz(db, { uid, proje, gorsel_dil: eb.gorsel_dil, kip: "yaratici", tohum: eb.tohum, imza: eb.imza, konu_iz: eb.konu_iz, ebeveyn_id: v.ebeveyn }),
+    db.prepare("UPDATE aivideo_turev SET durum = 'tamam', sonuc = ? WHERE user_id = ? AND proje_id = ?")
+      .bind(new TextEncoder().encode(sj).length <= SONUC_MAX ? sj : null, uid, proje),
+  ]);
+  return json({ ...yanit, ...kredi(K.vg_gel, vg), charged: true }, 200, origin);
+}
+
+async function sonTeknikler(db, uid, n) {
+  const r = await db.prepare("SELECT teknik FROM aivideo_sahne_kod WHERE user_id = ? ORDER BY id DESC LIMIT ?").bind(uid, n).all();
+  return (r.results || []).map(x => x.teknik);
+}
 
 // ---- Beğen (§4.2) ----
 // kod satırları: bu kullanıcının bu projede çizilmiş (durum='cizildi') kodları ≤6; kid = kütüphane eşlemesi (§4.4): kaynak
