@@ -248,6 +248,9 @@
     if (not) s.not = not;
     const gorsel = metin(x.gorsel, 200); // F11c yaratıcı: sahnenin yazılana göre anlamı (boşsa alan yok; standart şemada hiç gelmez)
     if (gorsel) s.gorsel = gorsel;
+    // F12-3 yaratıcı: nesneler (sunucu sahneTemizle ile BİREBİR; yalnız dizgi, ≤24, boşlar atılır, en çok 3)
+    const nes = (Array.isArray(x.nesneler) ? x.nesneler.slice(0, 8) : []).filter(v => typeof v === 'string').map(v => metin(v, 24)).filter(Boolean).slice(0, 3);
+    if (nes.length) s.nesneler = nes;
     const h = hareketTemizle(x.hareket);
     if (h) s.hareket = h;
     return s;

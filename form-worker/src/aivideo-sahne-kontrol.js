@@ -2,6 +2,8 @@
 // bu denetim açık kaçışları erken reddeder ve kütüphane adaylığını (müşteri metni içermeyen kod) belirler.
 // CPU: 12 KB üstü kod baştan reddedilir; tüm taramalar doğrusal düzenli ifadelerdir (ücretsiz plan 10 ms).
 
+import { ikonCoz } from "./aivideo-ikon-esle.js";
+
 export const OZEL_KOD_MAX = 12288;
 export const YASAK = [
   "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "import", "require", "eval", "Function", "constructor",
@@ -16,6 +18,9 @@ export const YASAK = [
   // belgeden bağımsız yaratılan DOM düğümleri gerçek belgeyi verir; HTML'den kurulan <a> tıklanınca çerçeve gezinir
   "Option", "Audio", "Text", "Comment", "DocumentFragment", "Range", "StaticRange", "Document", "XMLDocument", "DOMParser",
   "innerHTML", "outerHTML", "insertAdjacentHTML", "createContextualFragment", "click", "clientInformation",
+  // F12-3: k3 ikon tablosuna erişim/kirletme yolları (test/kotu/ikon-*.js); kabuk zaten korur, sunucu erken reddeder. Object.create
+  // eklenmedi: `create` adı çok geniş (meşru değişken/alan adı), kabuk ayrıca dondurulmuş tablo kullanır.
+  "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__", "getOwnPropertyDescriptor", "getOwnPropertyDescriptors",
 ];
 // \b JS tanımlayıcısı için yetmez ($ ve _ kelime içi sayılmalı): elle sınır
 const YASAK_RE = new RegExp(`(?<![A-Za-z0-9_$])(${YASAK.join("|")})(?![A-Za-z0-9_$])`);
@@ -30,6 +35,15 @@ const KELIME_RE = /[\p{L}]{5,}/gu;
 export const DIZGI_TEK = 24, DIZGI_TOPLAM = 400;
 
 export const utf8Boy = s => new TextEncoder().encode(s).length;
+// F12-3: kodda dizgi sabitiyle çağrılan y.ikon adlarından k3 kabuğunun çözemeyeceği olanlar (kabuk leke çizer). Yalnız günlük içindir;
+// kod REDDEDİLMEZ. Çözüm k3 adCoz'un birebir eşi (ikonCoz: büyük/küçük, Türkçe ek, eş anlam); en çok 8 benzersiz ad.
+const IKON_CAGRI_RE = /\by\.ikon\(\s*[A-Za-z_$][\w$]*\s*,\s*(['"])([^'"\n]{1,60})\1/g;
+export function ikonBilinmeyen(kod) {
+  if (typeof kod !== "string" || kod.length > OZEL_KOD_MAX) return [];
+  const l = new Set();
+  for (const m of kod.matchAll(IKON_CAGRI_RE)) { if (!ikonCoz(m[2])) l.add(m[2]); if (l.size >= 8) break; }
+  return [...l];
+}
 const kucuk = s => s.toLocaleLowerCase("tr-TR");
 // kelime izi: FNV-1a 32 bit, base36 (müşteri kelimesi düz metin olarak saklanmaz)
 export function izKod(k) {

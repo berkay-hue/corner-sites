@@ -7,7 +7,7 @@
    Tek kaynak: ikon-adlari.json (kanonik ad, tabler adı ya da yerel path listesi, eşanlamlar, kategori).
    İki deterministik çıktı:
      1) apps/smc-sahne/public/k3.html içinde /*IKON-VERI-BASLA*\/ … /*IKON-VERI-BIT*\/ bloğu
-     2) form-worker/src/aivideo-ikon-adlari.js (yalnız ad + eşanlam + kategori; F12-3 için, hiçbir yerden import edilmez)
+     2) form-worker/src/aivideo-ikon-adlari.js (yalnız ad + eşanlam + kategori; F12-3 sahne istemi ve nesne eşleme kullanır)
    Veri biçimi (ikon başına): 'maske|uzunluklar|altyol1|altyol2|…'
      maske alt yol başına bir harf: k kapalı, i dolu bölgenin içinde kalan açık yol, a dışarıdaki açık yol
      uzunluklar: alt yol başına yol uzunluğu (24'lük kutu birimi, 1 ondalık; ilerleme çizimi için)
@@ -251,7 +251,7 @@ const kategoriler = [...new Set(kaynak.ikonlar.map(k => k.kategori))];
 const tirnak = s => "'" + s + "'";
 const worker = '/* ÜRETİLDİ: apps/smc-sahne/araclar/ikon-uret.mjs (kaynak apps/smc-sahne/araclar/ikon-adlari.json); elle düzenleme.\n' +
   '   smc-sahne k3 kabuğundaki y.ikon adları (F12-2): kanonik ad, eşanlamlar, kategori. Çizim verisi yalnız k3.html içindedir.\n' +
-  '   F12-3 sahne istemi kullanacak; şimdilik hiçbir yerden import edilmez. */\n' +
+  '   F12-3: aivideo-ikon-esle.js (ad çözme + nesne eşleme) ve aivideo-sahne-istem.js (k3 istem ikon listesi) kullanır. */\n' +
   'export const IKON_KATEGORILER = Object.freeze([' + kategoriler.map(tirnak).join(', ') + ']);\n' +
   'export const IKON_ADLARI = Object.freeze([\n' +
   kaynak.ikonlar.map(k => '  { ad: ' + tirnak(k.ad) + ', kategori: ' + tirnak(k.kategori) + ', esanlam: [' + k.esanlam.map(tirnak).join(', ') + '] }').join(',\n') +
