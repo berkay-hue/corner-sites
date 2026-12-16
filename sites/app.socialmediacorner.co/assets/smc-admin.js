@@ -1029,7 +1029,7 @@ window.smcAdminBasla=function(api){
         if(j._s===400){mHataYaz(mHata(j),kod(j)==='date'||kod(j)==='range');return}
         cevapHata(j);return;
       }
-      yuklendi.maliyet=true;MH.j=j;maliyetCiz(j);sekmeTaze('maliyet');
+      yuklendi.maliyet=true;MH.j=j;maliyetCiz(j);sekmeTaze('maliyet');puanYukle();
     });
   }
   function maliyetGoster(){
@@ -1178,6 +1178,56 @@ window.smcAdminBasla=function(api){
     cer.appendChild(lj);
     k.appendChild(cer);
   }
+  /* F13-1 AI video puanları (GET /app/admin/puan?gun=7|30|92): yönetim hesabı (asıl sinyal) ve diğer hesaplar ayrı; yalnız toplama, hiçbir şey otomatik kullanılmaz.
+     Not metni kullanıcı içeriğidir: tablo() hücreleri textContent ile yazar (HTML dizgisi yok). Etiket adları SmcAvPuanEtiket'ten (yoksa kod). */
+  var PU={nes:0},PU_HEDEF={istem:'İstem',film:'Film',sahne:'Sahne'};
+  var PU_NOT=['Puanlar yalnız toplanır; hiçbir istem ya da ayar kendiliğinden değişmez.',
+    'Yönetim hesabı asıl sinyaldir; diğer hesaplar ancak birkaç bağımsız uygun hesap aynı yönde olunca dikkate alınır.',
+    'Notlar yalnız burada okunur; hiçbir AI istemine girmez.'];
+  function puEtiket(k){var E=window.SmcAvPuanEtiket;return E&&typeof E.ad==='function'?E.ad(k,'tr'):String(k)}
+  function puHesap(r){return 'Kullanıcı #'+r.user_id+(r.uygun?' · uygun':'')}
+  function puBolum(kap,bas,kol,satir,bos){var b=el('div','ad-m-puan-bolum');b.appendChild(el('h4','ad-m-puan-bas',bas));var t=el('div');b.appendChild(t);kap.appendChild(b);tablo(t,kol,Array.isArray(satir)?satir:[],bos)}
+  function puGrup(kap,ad,g){
+    g=g&&typeof g==='object'?g:{};
+    var s=el('section','ad-m-puan-grup'),h=el('h3','ad-m-puan-grup-ad',ad);s.appendChild(h);
+    s.appendChild(el('p','ad-m-satir',sayi(g.hesap||0)+' hesap · '+sayi(g.uygun_hesap||0)+' uygun hesap'));
+    puBolum(s,'Hedefe göre',[{b:'Hedef',v:function(r){return PU_HEDEF[r.hedef]||r.hedef}},{b:'Puan',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'Ortalama',s:'ad-sayi',v:function(r){return ondalik(r.ort)}},{b:'Hesap',s:'ad-sayi',v:function(r){return sayi(r.hesap)}}],g.hedef,'Bu dönemde puan yok.');
+    puBolum(s,'Sürüme göre',[{b:'Hedef',v:function(r){return PU_HEDEF[r.hedef]||r.hedef}},{b:'Kip',v:function(r){return r.kip||'—'}},{b:'Sürüm',v:function(r){return r.surum||'—'}},
+      {b:'Puan',s:'ad-sayi',v:function(r){return sayi(r.n)}},{b:'Ortalama',s:'ad-sayi',v:function(r){return ondalik(r.ort)}}],g.surum,'Bu dönemde puan yok.');
+    puBolum(s,'Etiketler',[{b:'Etiket',v:function(r){return puEtiket(r.kod)}},{b:'Yön',v:function(r){return r.yon==='eksi'?'Sorunlu':r.yon==='arti'?'İyi':'—'}},
+      {b:'Sayı',s:'ad-sayi',v:function(r){return sayi(r.n)}}],g.etiket,'Bu dönemde etiket yok.');
+    puBolum(s,'Son notlar',[{b:'Zaman',v:function(r){return zamanTz(r.updated_at)}},{b:'Hedef',v:function(r){return PU_HEDEF[r.hedef]||r.hedef}},
+      {b:'Yıldız',s:'ad-sayi',v:function(r){return sayi(r.yildiz)}},{b:'Not',v:function(r){return r.not==null?'—':String(r.not)}},{b:'Hesap',v:puHesap},
+      {b:'Proje',v:function(r){return r.proje_id==null?'—':String(r.proje_id)}}],g.notlar,'Bu dönemde not yok.');
+    puBolum(s,'Düşük puanlı sahneler',[{b:'Zaman',v:function(r){return zamanTz(r.updated_at)}},{b:'Proje',v:function(r){return r.proje_id==null?'—':String(r.proje_id)}},
+      {b:'Sahne',s:'ad-sayi',v:function(r){return typeof r.sahne_i==='number'?sayi(r.sahne_i+1):'—'}},{b:'Sahne kodu',s:'ad-sayi',v:function(r){return r.kod_id==null?'—':sayi(r.kod_id)}},
+      {b:'Oy',v:function(r){return r.yildiz===5?'Beğendi':r.yildiz===1?'Beğenmedi':sayi(r.yildiz)}},
+      {b:'Etiketler',v:function(r){return Array.isArray(r.etiketler)&&r.etiketler.length?r.etiketler.map(puEtiket).join(', '):'—'}},{b:'Hesap',v:puHesap}],g.dusuk_sahneler,'Bu dönemde sahne puanı yok.');
+    kap.appendChild(s);
+  }
+  function puanCiz(j){
+    var k=$('#ad-m-puan');if(!k)return;
+    k.textContent='';
+    k.appendChild(el('p','ad-m-satir',(j.from||'')+' – '+(j.to||'')+' · son '+sayi(j.gun)+' gün (İstanbul)'));
+    var G=j.gruplar&&typeof j.gruplar==='object'?j.gruplar:{};
+    puGrup(k,'Yönetim hesabı (asıl sinyal)',G.yonetim);
+    puGrup(k,'Diğer hesaplar',G.diger);
+    var ul=el('ul','ad-m-dipnot');PU_NOT.forEach(function(t){ul.appendChild(el('li',null,t))});k.appendChild(ul);
+  }
+  function puanYukle(){
+    var k=$('#ad-m-puan');if(!k)return;
+    var s=$('#ad-m-puan-gun'),g=s&&/^(7|30|92)$/.test(s.value)?s.value:'30',n=++PU.nes;
+    k.setAttribute('aria-busy','true');
+    istek('/app/admin/puan?gun='+g).then(function(j){
+      if(n!==PU.nes)return;
+      k.removeAttribute('aria-busy');
+      if(j._s===200&&j.ok!==false){puanCiz(j);return}
+      k.textContent='';
+      k.appendChild(el('p','ad-bos',j._s===503&&j.error==='migration_pending'?'Puan tablosu henüz yok (Kod: migration_pending).':mHata(j)));
+    });
+  }
+  (function(){var s=$('#ad-m-puan-gun');if(s)s.addEventListener('change',puanYukle)})();
   /* kullanıcı tablosu: ilk hücre düğme (Enter/Boşluk ile açılır); açılan kırılım GET /app/admin/cost?user=ID (aynı süzgeç) */
   function maliyetKulTablo(j){
     $('#ad-m-kul-say').textContent=j.user_sayi>(j.by_user||[]).length?'· ilk '+sayi((j.by_user||[]).length)+' / toplam '+sayi(j.user_sayi):'· '+sayi(j.user_sayi||0);

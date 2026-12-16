@@ -284,3 +284,13 @@
 .ad-sahne-eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .ad-sahne-eylem .btn{min-height:var(--dokunma)}
 .av-sahne-kabuk{position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+/* F13-1 AI video puanları (Maliyet sekmesi) */
+.ad-m-puan{display:grid;gap:var(--s4);padding:var(--s3) var(--s4) var(--s4);min-width:0}
+.ad-m-puan>.ad-m-satir,.ad-m-puan>.ad-m-dipnot{margin:0;padding:0}
+.ad-m-puan-grup{display:grid;gap:var(--s3);min-width:0}
+.ad-m-puan-grup+.ad-m-puan-grup{padding-top:var(--s4);border-top:1px solid var(--line)}
+.ad-m-puan-grup-ad{margin:0;color:var(--ink);font:var(--t-13);font-weight:var(--ck-fw-kalin)}
+.ad-m-puan-grup>.ad-m-satir{margin:0}
+.ad-m-puan-bolum{display:grid;gap:var(--s2);min-width:0}
+.ad-m-puan-bas{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--ck-fw-kalin)}
+.ad-m-puan .ad-kaydir{border:1px solid var(--line);border-radius:var(--ck-r-md);max-height:var(--s-px360)}
