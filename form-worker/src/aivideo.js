@@ -28,7 +28,7 @@ import {
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiKaydet, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
-import { semaEksik } from "./aivideo-gorsel-dil.js";
+import { semaEksik, GORSEL_KOD } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -79,7 +79,7 @@ export const TARZ_BPM = Object.freeze({ kinetik: [116, 140], veri: [96, 120], ku
   minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
 export const BPM_SINIR = Object.freeze([80, 150]);
 // F11: tür harfi 'o' (özel sahne) + isteğe bağlı 7. alan: özel teknik kodları ("-" ya da en çok 3, virgüllü)
-export const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2}))?$/;
+export const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2})(\|g:[a-z]{2})?)?$/;
 // F11 özel sahne: teknik kodu (aivideo-sahne-istem.js TEKNIK) ve sunucunun verdiği kod_id
 const TEKNIK_RE = /^[a-z]{2,3}$/, KOD_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 const kodIdGecerli = v => (Number.isSafeInteger(v) && v > 0) || (typeof v === "string" && KOD_ID_RE.test(v));
@@ -476,6 +476,8 @@ export function aivideoTemizle(raw, hedef = {}) {
   if (th !== null) film.tohum = th;
   if (yn) film.yonetim = yn;
   if (typeof raw.imza === "string" && IMZA_RE.test(raw.imza)) film.imza = raw.imza;
+  // F11b: görsel dil kartı yalnız katalogdaysa (yoksa anahtar eklenmez; sıra değişmez)
+  if (typeof raw.gorsel_dil === "string" && GORSEL_KOD.has(raw.gorsel_dil)) film.gorsel_dil = raw.gorsel_dil;
   uyarilar.push(...temsili(sahneler));
   return { ok: true, film, uyarilar };
 }

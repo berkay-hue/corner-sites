@@ -1,0 +1,272 @@
+{
+ "aciklama": "F11b imza 8. alanı (g:kart). Worker IMZA_RE (aivideo.js) ve istemci S.IMZA_RE (aivideo-sema.js) aynı sonucu verir; benzerlik istemci kompozitörünün beklenen değerleri. f10/f11 vektör dosyaları değişmez.",
+ "imza_gecerli": [
+  "kdkgc|cfpoc|kom-s|orta|soru|cta",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|pa,ty",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gb",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|par|g:ng",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|pa,ty,glw|g:hy",
+  "kokc|cccc|k-mk|hizli|rakam|hap|ab|g:zz"
+ ],
+ "imza_gecersiz": [
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|gb",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gbx",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:GB",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|G:gb",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|g:gb",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta||g:gb",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:g",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gb|x",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:g1",
+  "kdkgc|cfpoc|kom-s|orta|soru|cta|pa,|g:gb"
+ ],
+ "benzerlik": [
+  {
+   "ad": "8 alan, aynı kart, iskelet farklı",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gb",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap|-|g:gb",
+   "beklenen": 0.659375
+  },
+  {
+   "ad": "8 alan, farklı kart",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gb",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap|-|g:rg",
+   "beklenen": 0.596875
+  },
+  {
+   "ad": "8 alan, teknik + kart aynı",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|pa,ty|g:ng",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap|pa,ty|g:ng",
+   "beklenen": 0.659375
+  },
+  {
+   "ad": "8 alan, teknik farklı kart aynı",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|pa|g:ng",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap|ty|g:ng",
+   "beklenen": 0.596875
+  },
+  {
+   "ad": "8'e 7: ilk 7 alanla F11",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|pa|g:gb",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap|pa",
+   "beklenen": 0.6392857142857142
+  },
+  {
+   "ad": "8'e 6: ilk 7 alanla F11, 7. alan '-'",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gb",
+   "b": "kkdgc|ccpoc|k-oms|hizli|soru|hap",
+   "beklenen": 0.6392857142857142
+  },
+  {
+   "ad": "aynı 8 alan",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:hy",
+   "b": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:hy",
+   "beklenen": 1
+  },
+  {
+   "ad": "aynı iskelet, yalnız kart farklı",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:hy",
+   "b": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:im",
+   "beklenen": 0.9375
+  },
+  {
+   "ad": "yalnız giriş ailesi farklı, kart aynı",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:hy",
+   "b": "kdkgc|cfpoc|mkosk|orta|soru|cta|-|g:hy",
+   "beklenen": 0.8208333333333333
+  },
+  {
+   "ad": "öneksiz 8. alan geçersiz",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|gb",
+   "b": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|gb",
+   "beklenen": 0
+  },
+  {
+   "ad": "g: + 3 harf geçersiz",
+   "a": "kdkgc|cfpoc|kom-s|orta|soru|cta|-|g:gbx",
+   "b": "kdkgc|cfpoc|kom-s|orta|soru|cta",
+   "beklenen": 0
+  }
+ ],
+ "kompozitor_altin_aciklama": "Kart (gorsel_dil) yokken F11 kompozitörünün çıktısı (9e9ed747 ile üretildi): uret(sablonUret(SABLONLAR[sablon], tr, 30 sn, tarz), {tohum}) → imza + JSON.stringify(film) sha256 birebir aynı kalmalı.",
+ "kompozitor_altin": [
+  {
+   "tarz": "neon",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cwcwfw|msmoss|sakin|sert|sessiz",
+   "deneme": 1,
+   "film_sha256": "1b2296f96b41d0b656fde06ccf1ca5d0c2a5bd863453569a768bb9ca799b978d"
+  },
+  {
+   "tarz": "neon",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cwffc|oomso|sakin|sert|cta",
+   "deneme": 1,
+   "film_sha256": "b625eb7289cfbd101e1dec9dacba770e467f1b8afb220653ee88eba79f7dfefa"
+  },
+  {
+   "tarz": "editoryal",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cuuuoi|mmmmss|sakin|soru|sessiz",
+   "deneme": 1,
+   "film_sha256": "cfc1e6317802bd75db543abf8b684f1ead8684d2b6667a9bf2f2383417c25c3e"
+  },
+  {
+   "tarz": "editoryal",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuoci|mkmmm|sakin|soru|hap",
+   "deneme": 1,
+   "film_sha256": "5af62dc2ec562ba5f9340af2ce8388fb209888d6f5fc63dbd09032f2acdfa34e"
+  },
+  {
+   "tarz": "brutal",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cfccfc|okokks|sakin|rakam|sessiz",
+   "deneme": 1,
+   "film_sha256": "f621db9ca959fc60cf7bda46089dfca22434916989bd6672dd87d88b3e8ce59e"
+  },
+  {
+   "tarz": "brutal",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cfcfc|okkoo|sakin|sert|cta",
+   "deneme": 1,
+   "film_sha256": "4d815f8104f3401e55ab9d9b09d952dcf7a4b7b7cdd70933a02a693b216fbc56"
+  },
+  {
+   "tarz": "sinematik",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|couuoi|msssmm|sakin|soru|hap",
+   "deneme": 1,
+   "film_sha256": "7a600169bcf9599a5d60f43e7befa1235183bb920ec08aba3507fa4559fc564d"
+  },
+  {
+   "tarz": "sinematik",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuoci|mssss|sakin|soru|sessiz",
+   "deneme": 1,
+   "film_sha256": "7b72b3f232df23041c821d7b044a35934de136d072fbd3bc8d1e2a5c10de2e03"
+  },
+  {
+   "tarz": "minimal",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|couuoi|mskssm|orta|soru|hap",
+   "deneme": 1,
+   "film_sha256": "d32e62ecf60f1b35bbc41e5a962c6fe827fc74d8c97172c3cfc86fc75cdb7e84"
+  },
+  {
+   "tarz": "minimal",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuoci|mksks|orta|soru|sessiz",
+   "deneme": 1,
+   "film_sha256": "579864b956d50fb89f783e8a08d77848c50d3b9b7c7e2664b9321fd8c7d3d461"
+  },
+  {
+   "tarz": "pop",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cwuufp|mkokko|sakin|soru|cta",
+   "deneme": 1,
+   "film_sha256": "fa8b6ccbfc447c559a7337609f2c96d3321e44f554a02e9aea848e1722694211"
+  },
+  {
+   "tarz": "pop",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cupfw|mokoo|sakin|soru|cta",
+   "deneme": 1,
+   "film_sha256": "5038857b87d158b4183d9e918a20ccfd1e08bb91da7aa9300d6a6dcf0ed3b75c"
+  },
+  {
+   "tarz": "retro",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cwcwcw|mkmkkm|sakin|sert|hap",
+   "deneme": 1,
+   "film_sha256": "4681d1c5b69f43315ec88eec9b8dab7f3669fc115dce5943d6f31be779f543c7"
+  },
+  {
+   "tarz": "retro",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cwpcp|okmkk|sakin|rakam|cta",
+   "deneme": 1,
+   "film_sha256": "208d3ca1fe998901ae6ce6a597c6af8d706df73920bf67afa80e9837353cb34a"
+  },
+  {
+   "tarz": "organik",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|couuoi|mkskos|sakin|soru|sessiz",
+   "deneme": 1,
+   "film_sha256": "ab7507bd96ccbf3245fd21cdf7f411cc83b0cc2eee6e8017e8d4135f5c983380"
+  },
+  {
+   "tarz": "organik",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuoci|moskm|sakin|soru|hap",
+   "deneme": 1,
+   "film_sha256": "30651ec73f134672f96339524f20f80e75657c100f69f69422729f2090b8f93a"
+  },
+  {
+   "tarz": "kinetik",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cwuufc|ookkmm|sakin|rakam|hap",
+   "deneme": 1,
+   "film_sha256": "f2e5962600c0d0748fb760baf13949e7af41399995bbc647287f54663eee7616"
+  },
+  {
+   "tarz": "kinetik",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuwfc|ookko|sakin|sert|cta",
+   "deneme": 1,
+   "film_sha256": "ad86a49a51c1ee5aa75353d4ffb2d816214c9c5b322f32c6f14d9464b87b0990"
+  },
+  {
+   "tarz": "veri",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cuuupu|mkmoko|sakin|soru|cta",
+   "deneme": 1,
+   "film_sha256": "9f9726dc8e34c403efc4fd296cfe81426235e049a7b94f64852bccd790c2ff64"
+  },
+  {
+   "tarz": "veri",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cupuc|momkm|sakin|soru|hap",
+   "deneme": 1,
+   "film_sha256": "2a4aca0b0f9a61697ac06dad367f6f83c09e4daf8f11a3b9d7bc23e1b712ffc5"
+  },
+  {
+   "tarz": "kurumsal",
+   "sablon": 0,
+   "tohum": 977,
+   "imza": "kkkkgc|cuuuii|mmsmkm|sakin|soru|hap",
+   "deneme": 1,
+   "film_sha256": "472a04b7e35d06a8b7703f8d7727ef2740598df12c39b5b279131bb01dc62e64"
+  },
+  {
+   "tarz": "kurumsal",
+   "sablon": 1,
+   "tohum": 978,
+   "imza": "kddkc|cuici|msmso|sakin|soru|cta",
+   "deneme": 1,
+   "film_sha256": "887db62128024942259f67ba357e297ae6b8ab732262cd7ae01f798be92c7469"
+  }
+ ]
+}

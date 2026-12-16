@@ -44,7 +44,9 @@
     minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
   const BPM_SINIR = Object.freeze([80, 150]);
   /* F11: 7. alan (isteğe bağlı) = özel sahne teknik kodları ('-' ya da en çok 3 kod); tür dizisinde özel sahne 'o'. Eski 6 alanlı imza geçerli. */
-  const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2}))?$/;
+  const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2})(\|g:[a-z]{2})?)?$/;
+  // F11b görsel dil kartları (sunucu kataloğu ve aivideo-gorsel-dil.js ile aynı 12 kod; testle eşlenir)
+  const GORSEL_KOD = Object.freeze(['hy', 'im', 'kk', 'ic', 'vr', 'kl', 'ec', 'ub', 'gb', 'rg', 'fm', 'ng']);
   /* F11 Yaratıcı mod: tur "ozel" = kabukta (smc-sahne) çizilen kodlu sahne; ozel = { teknik, yedek_tur, kod_id?, kod? }.
      yedek_tur TUR'dan biridir ve sahnenin geri kalanı (satırlar, grafik, kartlar...) o türün kurallarıyla temizlenir: kabuk
      çökerse motor aynı sahneyi şablonla çizer. kod yalnız istemci taslağında (IndexedDB) durur; ≤ 12 KB UTF-8. */
@@ -374,6 +376,7 @@
     if (th !== null) film.tohum = th;
     if (yn) film.yonetim = yn;
     if (typeof raw.imza === 'string' && IMZA_RE.test(raw.imza)) film.imza = raw.imza;
+    if (typeof raw.gorsel_dil === 'string' && GORSEL_KOD.includes(raw.gorsel_dil)) film.gorsel_dil = raw.gorsel_dil;
     uyarilar.push(...temsili(sahneler));
     return { ok: true, film, uyarilar };
   }
@@ -695,7 +698,7 @@
 
   return {
     PALET, TARZ, TARZ_OTO, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
-    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, OZEL_KOD_MAX, TEKNIK_RE, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
+    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, GORSEL_KOD, OZEL_KOD_MAX, TEKNIK_RE, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
     metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
     filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
   };
