@@ -109,15 +109,19 @@
     const t = film && Number.isInteger(film.tohum) && film.tohum >= 0 && film.tohum <= 0xffffffff ? film.tohum >>> 0 : ozet(film && film.baslik || 'smc');
     return projeTemizle({ w, h, fps, tohum: t, palet, font: FONT, guvenli: guvenli && { x: guvenli.x, y: guvenli.y, w: guvenli.w, h: guvenli.h }, dil: film && film.dil });
   }
-  /* sahneVeri(s) → kabuğun y.veri'si: başlık + metinler + sayılar + etiketler (sahnenin yedek şablon içeriğinden). */
-  function sahneVeri(s, film) {
+  /* sahneVeri(s, film, i?) → kabuğun y.veri'si: başlık + metinler + sayılar + etiketler (sahnenin yedek şablon içeriğinden).
+     Yaratıcı filmde (sahne 0 özel; standartta 0 hiç özel olmaz) film başlığı yalnız sahne 0'a verilir: istem "başlık yalnız sahne 0'da"
+     der, öteki sahnelerde başlık boş gelir (kod yedeği y.veri.baslik'e düşse de başlık her sahnede tekrarlanmaz). */
+  const yaraticiFilm = film => !!(film && Array.isArray(film.sahneler) && film.sahneler[0] && film.sahneler[0].tur === 'ozel');
+  function sahneVeri(s, film, i) {
     const metinler = [], sayilar = [], etiketler = [];
     for (const x of Array.isArray(s.satirlar) ? s.satirlar : []) if (typeof x === 'string' && x) metinler.push(x);
     for (const k of Array.isArray(s.kartlar) ? s.kartlar : []) { if (k && k.b) etiketler.push(k.b); if (k && k.a) metinler.push(k.a); }
     for (const d of Array.isArray(s.dugumler) ? s.dugumler : []) if (d && d.e) etiketler.push(d.e);
     const g = s.grafik;
     for (const p of g && Array.isArray(g.noktalar) ? g.noktalar : []) { if (p && sayi(p.d)) sayilar.push(p.d); if (p && p.e) etiketler.push(p.e); }
-    return { baslik: (film && typeof film.baslik === 'string' ? film.baslik : '') || metinler[0] || '', metinler: metinler.slice(0, 6), sayilar: sayilar.slice(0, 8), etiketler: etiketler.slice(0, 8) };
+    const baslik = yaraticiFilm(film) && Number.isInteger(i) && i > 0 ? '' : (film && typeof film.baslik === 'string' ? film.baslik : '') || metinler[0] || '';
+    return { baslik, metinler: metinler.slice(0, 6), sayilar: sayilar.slice(0, 8), etiketler: etiketler.slice(0, 8) };
   }
   /* sahnelerYap(film, {fps}) → [{id, sure, veri, kod, i}] — kodu olan tur:"ozel" sahneler (id = Sema.ozelId). */
   function sahnelerYap(film, o) {
@@ -126,7 +130,7 @@
     const K = S.sahneKareleri(film, fps), out = [];
     film.sahneler.forEach((s, i) => {
       if (!s || s.tur !== 'ozel' || !s.ozel || typeof s.ozel.kod !== 'string' || !s.ozel.kod) return;
-      out.push({ id: S.ozelId(s, i), sure: K[i].kare / fps, veri: sahneVeri(s, film), kod: s.ozel.kod, i });
+      out.push({ id: S.ozelId(s, i), sure: K[i].kare / fps, veri: sahneVeri(s, film, i), kod: s.ozel.kod, i });
     });
     return out;
   }

@@ -304,7 +304,7 @@ function satirlar(v, tr) {
 }
 const tm = (v, max, tr) => { const s = metin(v, max); return tr && s ? metin(sayiDuzelt(s), max) : s; };
 
-// x: modelin ham sahnesi. opt: { tr, kaynakli (brifte kaynaklı rakam var mı) }. Geçersizse null.
+// x: modelin ham sahnesi. opt: { tr, kaynakli (brifte kaynaklı rakam var mı), ozelKapanis (F11c D: yaratıcı revizede kapanış özel kalır) }. Geçersizse null.
 export function sahneTemizle(x, opt = {}) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   // F11 özel sahne (istemciden gelir; model üretmez): yedek türle temizlenir, ozel { teknik, yedek_tur, kod_id?, kod? } korunur.
@@ -314,7 +314,7 @@ export function sahneTemizle(x, opt = {}) {
     const s = sahneTemizle(Object.assign({}, x, { tur: sec(o.yedek_tur, TUR, "kinetic"), ozel: undefined }), opt);
     if (!s) return null;
     const teknik = typeof o.teknik === "string" ? o.teknik.trim().toLocaleLowerCase("en-US") : "";
-    if (!TEKNIK_RE.test(teknik) || s.tur === "kapanis") return s;
+    if (!TEKNIK_RE.test(teknik) || (s.tur === "kapanis" && !opt.ozelKapanis)) return s;
     const oz = { teknik, yedek_tur: s.tur };
     if (kodIdGecerli(o.kod_id)) oz.kod_id = o.kod_id;
     if (typeof o.kod === "string" && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) oz.kod = o.kod;
@@ -588,12 +588,13 @@ function planGirdi(b) {
   return { v };
 }
 
-// F11: revize yanıtında özel sahneyi geri sar (yeni tür yedek olur; kapanışa dönen sahne düz kalır). ozel: Map(i → { teknik, kod_id? })
+// F11: revize yanıtında özel sahneyi geri sar (yeni tür yedek olur; kapanışa dönen sahne düz kalır). ozel: Map(i → { teknik, kod_id?, kapanis? })
+// F11c D (inceleme F3): yaratıcı revizede (kapanis: true) kapanış da özel geri sarılır; standartta F11 gibi düz kalır.
 export function ozelGeri(sahneler, ozel) {
   if (!ozel?.size) return sahneler;
   return sahneler.map(({ i, sahne: s }) => {
     const o = ozel.get(i);
-    if (!o || s.tur === "kapanis") return { i, sahne: s };
+    if (!o || (s.tur === "kapanis" && !o.kapanis)) return { i, sahne: s };
     const y = { ...s, tur: "ozel", ozel: { teknik: o.teknik, yedek_tur: s.tur, ...(o.kod_id ? { kod_id: o.kod_id } : {}) } };
     delete y.hareket;
     return { i, sahne: y };
@@ -619,12 +620,12 @@ function revizeGirdi(b) {
   const gonderilen = new Map(), sahneler = [], ozel = new Map();
   for (const x of b.sahneler) {
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || x.i < 0 || x.i >= oz.sahne_sayisi || gonderilen.has(x.i)) return { field: "sahneler" };
-    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true });
+    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true, ozelKapanis: kip === "yaratici" });
     if (!s) return { field: "sahneler" };
     delete s.hareket; // kompozitör alanı modele gitmez (istemci düzeltilen sahnede eski hareketi korur)
     // F11: özel sahne modele yedek türüyle gider (kod ne modele ne önbellek anahtarına girer); yanıtta ozelGeri ile geri sarılır
     if (s.tur === "ozel") {
-      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}) });
+      ozel.set(x.i, { teknik: s.ozel.teknik, ...(s.ozel.kod_id ? { kod_id: s.ozel.kod_id } : {}), ...(kip === "yaratici" ? { kapanis: true } : {}) });
       s.tur = s.ozel.yedek_tur; delete s.ozel;
     }
     gonderilen.set(x.i, s); sahneler.push({ i: x.i, sahne: s });
@@ -1067,7 +1068,10 @@ async function revize(c, a) {
   let v = g.v;
   const uid = a.user.id, proje = body.proje_id, oz = v.film_ozet;
   // yaratıcı bayrağı kapalıysa kip yok sayılır (bayrak kapalıyken davranış F11b ile birebir: standart revize)
-  if (v.kip === "yaratici" && !(await yaraticiAcik(c, uid))) { const { kip, ...std } = v; v = std; }
+  if (v.kip === "yaratici" && !(await yaraticiAcik(c, uid))) {
+    const { kip, ...std } = v; v = std;
+    for (const o of g.ozel.values()) delete o.kapanis;  // F11c D: kapanış F11b'deki gibi düz döner
+  }
   const o0 = await ortak(c, a, "revize", v.kip === "yaratici" ? JSON.stringify([v, v.kip, YAR_SURUM]) : JSON.stringify(v));
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0;

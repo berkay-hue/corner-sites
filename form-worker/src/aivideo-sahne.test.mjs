@@ -1205,8 +1205,12 @@ test("F11c k3 okunurluk sayıları: en küçük metin 1080'de ≥32 px, karşıt
   assert.ok(Math.round(1080 / 34) >= 32);
   assert.ok(k12.includes("en az 4,5:1 karşıtlık"));
   assert.ok(k12.includes("üstüne binmez") && k12.includes("çerçeveden taşmaz") && k12.includes("maxGenislik"));
-  // standart blok kuralı (y.h/28) yaratıcıda da durur
-  assert.ok(SI.SAHNE_SISTEM_YAR_BLOK.includes("6. Metin boyutu en az y.h/28."));
+  // F11c D (inceleme F7): yaratıcıda 6. kural ana metin için y.h/28, ikincil metin için 12. kuraldaki alt sınıra bağlanır (çelişen iki
+  // "en az" yok); standart blok bayt bayt aynı kalır
+  const k6 = SI.SAHNE_SISTEM_YAR_BLOK.split("\n").find(l => l.startsWith("6. "));
+  assert.ok(k6.includes("Ana metin") && k6.includes("en az y.h/28") && k6.includes("12. kuraldaki alt sınırın altına inmez") && k6.includes("y.guvenli"), k6);
+  assert.ok(!SI.SAHNE_SISTEM_YAR_BLOK.includes("Metin boyutu en az y.h/28"));
+  assert.ok(SI.SAHNE_SISTEM_BLOK.includes("6. Metin boyutu en az y.h/28. Metin y.guvenli içinde kalır."));
 });
 
 test("F11c k4 yapı sadakati: '3 adım' sıralı akış, iki sütun değil; liste/karşılaştırma/önce-sonra", async () => {
@@ -1582,4 +1586,76 @@ test("F11c benzer kopya indekse göre: 14 ebeveyn hash'i birebir kopyayı yakala
   avsdSifirla(db);
   s = await sahneCall(db, { proje_id: C2, sahne_i: r2.body.ozel[0].sahne_i, tekrar: true }, { q: [kodLlm(KOD2)] });
   assert.deepEqual([s.body.ok, s.body.error], [false, "denetim"]);
+});
+
+// ---- F11c D: inceleme düzeltmeleri ----
+test("F11c D eski plan günü: dünden eski projede yeni sahne kodu yok (sayaç temizliği bedava LLM açmaz); önbellek ve dün planı geçer", async () => {
+  const db = freshDb();
+  const { pid } = await hepsiKaydet(db);
+  const gun = k => genDay(Date.now() - k * 864e5);
+  // önce bugün bir kod üret (önbellek denemesi için), sonra plan gününü geri çek
+  let r = await sahneCall(db, { proje_id: pid, sahne_i: 1 }, { q: [kodLlm()] });
+  assert.deepEqual([r.status, r.body.ok], [200, true], JSON.stringify(r.body));
+  const kodId = r.body.kod_id;
+  for (const k of [2, 3, 30]) {
+    db.prepare("DELETE FROM gen_usage").run();
+    db.prepare("UPDATE aivideo_yaratici SET day = ? WHERE proje_id = ?").run(gun(k), pid);
+    for (const o of [{ sahne_i: 2 }, { sahne_i: 1, tekrar: true }, { sahne_i: 3, tekrar: true, onceki_hata: "calisma" }]) {
+      r = await sahneCall(db, { proje_id: pid, ...o }, { q: [kodLlm()] });
+      assert.deepEqual([r.status, r.body, r.f.llm], [200, { ok: false, error: "eski", yedek: true }, 0], `${k} gün önce ${JSON.stringify(o)}`);
+    }
+    assert.equal(n(db, "SELECT COUNT(*) AS n FROM gen_usage"), 0, "eski projede sayaç yazılmaz");
+    r = await sahneCall(db, { proje_id: pid, sahne_i: 1 });
+    assert.deepEqual([r.status, r.body.kod_id, r.body.onbellek, r.f.llm], [200, kodId, true, 0], "önbellekteki kod bedava döner");
+  }
+  db.prepare("UPDATE aivideo_yaratici SET day = ? WHERE proje_id = ?").run(gun(1), pid);
+  r = await sahneCall(db, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm()] });
+  assert.deepEqual([r.status, r.body.ok, r.f.llm], [200, true, 1], "dün planlanıp bugün çizilen proje geçer");
+});
+
+test("F11c D iade yarışı: LLM uçuştayken iade olursa kod kaydedilmez, ozel_ok artmaz, yanıt 'iade'", async () => {
+  const db = freshDb();
+  const { pid } = await hepsiKaydet(db);
+  const iadeEt = () => db.prepare("UPDATE aivideo_yaratici SET iade = 1 WHERE proje_id = ?").run(pid);
+  let r = await sahneCall(db, { proje_id: pid, sahne_i: 1 }, { q: [{ ...kodLlm(), icerde: iadeEt }] });
+  assert.deepEqual([r.status, r.body, r.f.llm], [200, { ok: false, error: "iade", yedek: true }, 1]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod WHERE proje_id = ?", pid), 0, "iade edilmiş projeye kod yazılmaz");
+  assert.deepEqual({ ...one(db, "SELECT ozel_ok, iade FROM aivideo_yaratici WHERE proje_id = ?", pid) }, { ozel_ok: 0, iade: 1 });
+  // iade yoksa aynı yol kodu kaydeder ve ozel_ok yalnız ilk kodda artar (tekrar +0)
+  const db2 = freshDb();
+  const { pid: p2 } = await hepsiKaydet(db2);
+  r = await sahneCall(db2, { proje_id: p2, sahne_i: 1 }, { q: [kodLlm()] });
+  assert.equal(r.body.ok, true);
+  r = await sahneCall(db2, { proje_id: p2, sahne_i: 1, tekrar: true }, { q: [kodLlm()] });
+  assert.equal(r.body.ok, true);
+  assert.equal(one(db2, "SELECT ozel_ok FROM aivideo_yaratici WHERE proje_id = ?", p2).ozel_ok, 1);
+  // tekrar çağrısı uçuştayken iade: ilk olmayan kod da verilmez
+  avsdSifirla(db2);
+  r = await sahneCall(db2, { proje_id: p2, sahne_i: 1, tekrar: true }, { q: [{ ...kodLlm(), icerde: () => db2.prepare("UPDATE aivideo_yaratici SET iade = 1 WHERE proje_id = ?").run(p2) }] });
+  assert.deepEqual(r.body, { ok: false, error: "iade", yedek: true });
+  assert.equal(n(db2, "SELECT COUNT(*) AS n FROM aivideo_sahne_kod WHERE proje_id = ?", p2), 2);
+});
+
+test("F11c D yaratıcı revize: kapanış özel sahnesi özel kalır (ozel { teknik, yedek_tur: kapanis, kod_id }); standart ve bayrak kapalı F11 gibi düz", async () => {
+  const K = ORNEK_FILM_1.sahneler[6];
+  assert.equal(K.tur, "kapanis");
+  const oz = { ...K, tur: "ozel", ozel: { teknik: "bar", yedek_tur: "kapanis", kod_id: 9, kod: "KODISARET" } };
+  const govde = o => revizeBody({ proje_id: "proje-revize-kap", sahneler: [{ i: 6, sahne: oz }], ...o });
+  const yanit = () => [llmOk({ sahneler: [{ i: 6, sahne: { ...K, satirlar: ["Kısa kapanış"] } }] })];
+  const db = freshDb();
+  const y = await call(db, "/gen/aivideo", govde({ kip: "yaratici" }), { who: "E", env: YENV, q: yanit() });
+  assert.equal(y.status, 200, JSON.stringify(y.body));
+  const giden = JSON.stringify(y.f.bodies);
+  assert.ok(!giden.includes("KODISARET") && !giden.includes('"ozel"'), "kod ve ozel modele gitmez");
+  assert.deepEqual([y.body.sahneler[0].sahne.tur, y.body.sahneler[0].sahne.ozel], ["ozel", { teknik: "bar", yedek_tur: "kapanis", kod_id: 9 }]);
+  assert.ok(!("hareket" in y.body.sahneler[0].sahne));
+  const y2 = await call(db, "/gen/aivideo", govde({ kip: "yaratici" }), { who: "E", env: YENV });
+  assert.deepEqual([y2.f.llm, y2.body.sahneler[0].sahne.ozel], [0, { teknik: "bar", yedek_tur: "kapanis", kod_id: 9 }], "önbellek isabeti de geri sarar");
+  // standart revize ve bayrak kapalı yaratıcı: kapanış F11'deki gibi düz döner, modele giden gövde aynı
+  for (const [ad, o, env] of [["standart", {}, YENV], ["bayrak kapalı", { kip: "yaratici" }, {}]]) {
+    const s = await call(freshDb(), "/gen/aivideo", govde(o), { who: "E", env, q: yanit() });
+    assert.equal(s.status, 200, ad + JSON.stringify(s.body));
+    assert.deepEqual([s.body.sahneler[0].sahne.tur, "ozel" in s.body.sahneler[0].sahne], ["kapanis", false], ad);
+    assert.equal(s.f.bodies[0].messages[0].content, y.f.bodies[0].messages[0].content, ad + ": mesaj aynı (kip yalnız sistem bloğunu değiştirir)");
+  }
 });

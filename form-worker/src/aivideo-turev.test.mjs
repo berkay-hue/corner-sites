@@ -137,6 +137,8 @@ const YENV = { AIVIDEO_YARATICI: "1" };
 const IMZA = "kdr|cf|ko|orta|soru|cta|-|g:hy";
 const OZ = { baslik: "Haftalık rapor", bpm: 120, sure: 30, dil: "tr", palet: "smc-amber", tarz: "kinetik", sahne_sayisi: 7 };
 const S = ORNEK_FILM_1.sahneler;
+// yaraticiAta filmi yerinde özelleştirir (üretimde film istekten taze gelir); sıraya bağlı kalmamak için yükleme anı kopyası
+const S_TEMIZ = structuredClone(ORNEK_FILM_1.sahneler);
 let pN = 0;
 const proje = () => `ebeveyn-${String(++pN).padStart(6, "0")}`;
 const gorsel = (db, uid, p, gd = "hy", imza = IMZA) =>
@@ -552,3 +554,31 @@ test("F11c benzer kart bağlayıcı", async () => {
   }
 });
 const ben2 = (db, b) => call(db, "/gen/aivideo", b, { who: "E", env: YENV, q: [LLM_YAR()] });
+
+// ---- F11c D: inceleme düzeltmeleri ----
+test("F11c D gelistir yaratıcı ebeveyn: sahne 0 (açılış) ve kapanış kodu çocuğa ebeveynden geçer, sahne çağrısı şablona düşmez", async () => {
+  const db = freshDb(), p = proje();
+  gorsel(db, 3, p);
+  const k = [0, 1, 2, 4, 5, 6].map(i => [i, kod(db, 3, p, i, { teknik: i % 2 ? "dot" : "par" })]);
+  ebAtama(db, 3, p, k.map(([i]) => ({ sahne_i: i, teknik: i % 2 ? "dot" : "par", kaynak: "llm", yedek_tur: S_TEMIZ[i].tur, bolum: S_TEMIZ[i].bolum, sure: 2,
+    veri: { baslik: 0, metinler: [], sayilar: 0, etiketler: [] } })));
+  const temizGovde = q => govde(q, { secili: [{ i: 2, sahne: ozelSahne(S_TEMIZ[2], "par") }, { i: 3, sahne: structuredClone(S_TEMIZ[3]) }] });
+  const r = await gel(db, temizGovde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id).atama);
+  assert.deepEqual(at.s.map(x => [x.sahne_i, x.kaynak]), [[0, "ebeveyn"], [1, "ebeveyn"], [2, "llm"], [4, "ebeveyn"], [5, "ebeveyn"], [6, "ebeveyn"]]);
+  const k0 = k[0][1], k6 = k[5][1];
+  assert.deepEqual([at.s[0].kod_id, at.s[0].yedek_tur, at.s[5].kod_id, at.s[5].yedek_tur], [k0, "kinetic", k6, "kapanis"]);
+  for (const [i, id] of [[0, k0], [6, k6]]) {
+    const s = await call(db, "/gen/aivideo", { mod: "sahne", proje_id: r.body.proje_id, sahne_i: i }, { who: "E", env: YENV });
+    assert.deepEqual([s.status, s.body.ok, s.body.kaynak, s.body.kod_id, s.f.llm], [200, true, "ebeveyn", id, 0], `sahne ${i}`);
+  }
+  // standart ebeveynde (sahne 0 kodsuz) atama F11b ile aynı kalır
+  const { p: p2 } = ebeveyn(db);
+  const r2 = await gel(db, temizGovde(p2));
+  const at2 = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r2.body.proje_id).atama);
+  assert.deepEqual(at2.s.map(x => [x.sahne_i, x.kaynak]), [[2, "llm"], [3, "llm"], [4, "ebeveyn"]]);
+  // sınıflama: ebeveynde sahne 0 kodu özel sayılır (OZEL_SAYI bütçesi)
+  const v = gelistirGirdi(govde("ebeveyn-000001", { sahneler: [1, 3, 5], secili: [1, 3, 5].map(i => ({ i, sahne: structuredClone(S_TEMIZ[i]) })) })).v;
+  assert.deepEqual(gelistirSinif(v, new Map([[0, {}], [1, {}]])).map(x => x.sinif), ["yenile", "cevir", "metin"]);
+});

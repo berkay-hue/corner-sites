@@ -366,6 +366,9 @@ export async function sahne(c, a) {
     if (!eski) return fail("not_found", 404, origin);
   }
   const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eski ? { kod: eski.kod } : {}) } : null;
+  // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
+  // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
+  if (r.day !== genDay() && r.day !== genDay(Date.now() - 864e5)) return json({ ok: false, error: "eski", yedek: true }, 200, origin);
   // F11c §2.3–2.4: sahne başı deneme 'avsd' (plan günü r.day, anahtarda r.created_at → yeniden plan sayaçları sıfırlar [D#6]) proje +2 sınırının
   // yerine; günlük 'avs2' etkin max = min(SAHNE_GUN, SAHNE_VIDEO × bugün ödenen yaratıcı video 'avyu') [D#9]. avyu en az 1 sayılır:
   // dün planlanıp bugün çizilen proje de 20 sahne alır.
@@ -385,19 +388,23 @@ export async function sahne(c, a) {
   // [D#11] ozel_ok yalnız sahnenin bu plan turundaki İLK kodunda artar (kodKaydet'ten önce bakılır)
   const ilkKod = async () => !(await db.prepare("SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND created_at >= ? LIMIT 1")
     .bind(uid, proje, sahne_i, r.created_at).first());
-  const bitti = async () => { await db.prepare("UPDATE aivideo_yaratici SET ozel_ok = ozel_ok + 1 WHERE user_id = ? AND proje_id = ? AND day = ?").bind(uid, proje, r.day).run(); };
+  // F11c D (inceleme F2): ozel_ok artışı iade = 0 koşullu ve kod kaydından ÖNCE. İade bu sırada araya girdiyse (changes 0) kod verilmez:
+  // aynı projede hem iade hem özel sahne olmaz. İlk olmayan kodda +0 yalnız iade kontrolüdür.
+  const bitti = async ilk => !!(await db.prepare("UPDATE aivideo_yaratici SET ozel_ok = ozel_ok + ? WHERE user_id = ? AND proje_id = ? AND day = ? AND iade = 0")
+    .bind(ilk ? 1 : 0, uid, proje, r.day).run()).meta?.changes;
+  const iadeYanit = () => json({ ok: false, error: "iade", yedek: true }, 200, origin);
 
   if (s.kaynak === "kutuphane" && s.kutuphane_id && !tekrar) {
     const k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
     if (k) {
       const ilk = await ilkKod();
+      if (!(await bitti(ilk))) return iadeYanit();
       const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false, gorsel_dil: at.gd });
       const now = Date.now();
       await db.batch([
         db.prepare("INSERT OR IGNORE INTO aivideo_kutuphane_kullanim (user_id, kutuphane_id, created_at) VALUES (?, ?, ?)").bind(uid, k.id, now),
         db.prepare("UPDATE aivideo_kutuphane SET kullanim = kullanim + 1 WHERE id = ?").bind(k.id),
       ]);
-      if (ilk) await bitti();
       return json({ ok: true, kod_id: ins.meta.last_row_id, kod: k.kod, teknik: k.teknik, kaynak: "kutuphane" }, 200, origin);
     }
   }
@@ -471,8 +478,8 @@ export async function sahne(c, a) {
   }
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
+  if (!(await bitti(ilk))) return iadeYanit();
   const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
-  if (ilk) await bitti();
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
 }
 

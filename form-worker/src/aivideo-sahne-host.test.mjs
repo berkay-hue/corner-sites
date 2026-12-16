@@ -680,3 +680,23 @@ test("film yardımcıları: sahnelerYap yalnız kodlu ozel sahneleri ozelId ile 
   const t = S.sahneTemizle ? S.sahneTemizle(film.sahneler[1]) : null;
   if (t) assert.equal(t.tur, "ozel");
 });
+
+/* ---------- F11c D: inceleme düzeltmeleri ---------- */
+test("F11c D yaratıcı film: film başlığı yalnız sahne 0'ın y.veri'sine gider; standart film eskisi gibi her özel sahnede başlık", () => {
+  const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
+  assert.ok(r.ok);
+  const film = structuredClone(r.film), n = film.sahneler.length;
+  film.sahneler = film.sahneler.map((s, i) => Object.assign({}, s, { tur: "ozel", ozel: { teknik: "pa", yedek_tur: s.tur, kod_id: "k" + i, kod: "kayit(function(c){})" } }));
+  const L = H.sahnelerYap(film, { fps: 30 });
+  assert.equal(L.length, n);
+  assert.equal(L[0].veri.baslik, "Deneme");
+  for (const x of L.slice(1)) assert.equal(x.veri.baslik, "", `sahne ${x.i}`);
+  assert.equal(H.sahneVeri(film.sahneler[0], film, 0).baslik, "Deneme");
+  assert.equal(H.sahneVeri(film.sahneler[2], film, 2).baslik, "");
+  // standart (sahne 0 özel değil): her özel sahne başlığı alır; i verilmeyen eski çağrı da değişmez
+  const st = structuredClone(r.film);
+  st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k9", kod: "kayit(function(c){})" } });
+  st.sahneler[2] = Object.assign({}, st.sahneler[2], { tur: "ozel", ozel: { teknik: "ty", yedek_tur: st.sahneler[2].tur, kod_id: "k8", kod: "kayit(function(c){})" } });
+  assert.deepEqual(H.sahnelerYap(st, { fps: 30 }).map(x => x.veri.baslik), ["Deneme", "Deneme"]);
+  assert.equal(H.sahneVeri(film.sahneler[2], film).baslik, "Deneme");
+});

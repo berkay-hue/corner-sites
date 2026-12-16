@@ -115,7 +115,7 @@ KURALLAR:
 3. Döngüler sabit sınırlı for döngüsüdür (en çok 400 adım). while, do, özyineleme yok.
 4. Belirlenimci ol: rastgelelik yalnız y.rnd() veya y.gurultu; aynı t için aynı kare çizilir.
 5. Her karede önce arka planı y.palet.bg ile doldur. Renkler yalnız y.palet'ten.
-6. Metin boyutu en az y.h/28. Metin y.guvenli içinde kalır.
+6. Ana metin (başlık, vurgu satırı) en az y.h/28 boyutundadır; etiket ve birim gibi ikincil metin daha küçük olabilir ama 12. kuraldaki alt sınırın altına inmez. Metin y.guvenli içinde kalır.
 7. YASAK kelimeler (kodda hiç geçmez): fetch, XMLHttpRequest, WebSocket, import, require, eval, Function, constructor, prototype, __proto__, window, self, top, parent, globalThis, document, cookie, localStorage, postMessage, Worker, setTimeout, setInterval, requestAnimationFrame, location, navigator, open, Image, while, do, with, async, await, class, this, arguments, Reflect, Proxy, WebAssembly, defineProperty, target, ownerDocument, Option, Audio, Text, Range, Document, innerHTML, click. Ters tırnak, \\u ve \\x kaçışları, köşeli parantezle dizgi erişimi (a["x"]) yok.
 8. Kod en çok 10 KB. Yorum yazma.
 9. İlk kare dolu: t=0'da tam kare çiz; boş ya da düz arka planla başlama. Her sahnede ana öğe (ana metin ya da ana şekil) t=0'da görünür; giriş hareketi görünür bir hâlden başlar ya da en çok 0,3 saniyede biter. Sahne 0 videonun kapak karesidir.

@@ -247,7 +247,7 @@ export function gelistirGirdi(b) {
 // Seçili sahnelerin sınıfı (§2.1): yenile (ebeveynde özel: kodu yeni yönergeyle yeniden yazılır), cevir (özel değil, çocukta özel < OZEL_SAYI),
 // metin (yalnız metin/hareket). ebeveynKod: Map(sahne_i → {id, teknik}).
 export function gelistirSinif(v, ebeveynKod) {
-  const ozelI = new Set([...ebeveynKod.keys()].filter(i => i > 0 && i < v.film_ozet.sahne_sayisi));
+  const ozelI = new Set([...ebeveynKod.keys()].filter(i => i >= 0 && i < v.film_ozet.sahne_sayisi));
   for (const i of v.ozel.keys()) ozelI.add(i);
   let say = ozelI.size;
   return v.sahneler.map(i => {
@@ -385,7 +385,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const s = [], kullanilan = new Set();
   // seçilmeyen ebeveyn özel sahneleri: kod ebeveynden (sahne() LLM'e gitmez, §2.2-10)
   for (const [i, k] of ebeveynKod) {
-    if (secSet.has(i) || i <= 0 || i >= oz.sahne_sayisi) continue;
+    // yaratıcı ebeveynde sahne 0 da özeldir; i<=0 elemesi çocuğun açılış kodunu düşürüp şablona geri düşürüyordu (F11c D, inceleme F4)
+    if (secSet.has(i) || i < 0 || i >= oz.sahne_sayisi) continue;
     const e = ebOge.get(i) || {};
     s.push({ sahne_i: i, teknik: k.teknik, kaynak: "ebeveyn", kod_id: k.id,
       ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}) });
