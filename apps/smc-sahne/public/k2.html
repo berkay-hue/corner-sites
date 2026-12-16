@@ -204,7 +204,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     if (boyut < MIN) boyut = MIN;
     var agirlik = agirlikAl(o.agirlik);
     var maxG = sayi(o.maxGenislik) && o.maxGenislik > 0 ? o.maxGenislik : Y.gv.w;
-    var acik = sayi(o.satir) && o.satir >= 1 && o.satir <= 4, satirMax = acik ? (o.satir | 0) : 2;
+    var acik = sayi(o.satir) && o.satir >= 1 && o.satir <= 4 && o.satir % 1 === 0, satirMax = acik ? o.satir : 2; // F11d-6: 1.2 gibi kesirli değer satır yüksekliği niyetidir, satır sayısı sayılmaz
     var sozler = yazi.split(/\s+/).filter(function (x) { return x; }), satirlar = [], genis = 0, sigdi = false;
     for (var d = 0; d < 24; d++) {
       c.font = fontYap(agirlik, boyut);
