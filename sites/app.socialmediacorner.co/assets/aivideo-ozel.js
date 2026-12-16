@@ -16,7 +16,8 @@
   var SONUC_HATA = ['yasak', 'derleme', 'calisma', 'zaman', 'boyut', 'kayit_yok'];
   /* F11c §0.3 [D#14]: kabuk kodu → sunucu onceki_hata (HATA_KODU beyaz listesi). Tek kaynak burası; eşlemesiz kod onceki_hata'sız tekrar:true ile gider */
   var HOST_HATA = { yasak: 'denetim:yasak', boyut: 'denetim:boyut', kayit_yok: 'derleme', derleme: 'derleme', calisma: 'calisma', zaman: 'zaman' };
-  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme'];
+  /* F11d §3: denetim:bicim_son = biçim reddi + 'son:' ayrıntısı (kod yarıda kaldı / `});` ile bitmedi); sunucu kural olarak döner */
+  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son'];
   /* F11c §3.2: kod kuyruğunda en çok 3 eşzamanlı sahne isteği; sahne başı 70 sn; ilerleme en çok 1 güncelleme/sn */
   var ESZAMANLI = 3, SAHNE_MS = 70000, ILERLE_MS = 1000, MESGUL_MS = 2000, MESGUL_MAX = 5000;
   function kodIdSayi(v) { return typeof v === 'number' && Number.isSafeInteger(v) && v > 0; }
@@ -139,6 +140,17 @@
       if (HATA_KODU.indexOf(z.hata) >= 0) return z.hata;
       return null;
     }
+    /* F11d [7]: yaratıcı film = ilk ya da son sahne özel (motor yaraticiKip ile aynı ölçüt); orada yedek sahne sade çizilir */
+    function yaraticiFilm(f) {
+      var l = f && f.sahneler, a = l && l[0], b = l && l[l.length - 1];
+      return !!(l && l.length && ((a && a.tur === 'ozel') || (b && b.tur === 'ozel')));
+    }
+    /* F11d [7]: rozet gerçek durumu söyler: kodu çizilen sahne Özel; yedekte yaratıcı filmde Sade, karışık filmde Şablon */
+    function rozetMetin(yedek, yar) { return !yedek ? T('Özel', 'Custom') : yar ? T('Sade', 'Plain') : T('Şablon', 'Template'); }
+    /* F11d [7]: yaratıcı filmde yedek_tur/şablon dili yerine sade notu (kısmi not yedekNot: şablon demez) */
+    function sadeNot(n) {
+      return !n || n === 1 ? T('Bu sahne sade çizildi.', 'This scene was drawn plain.') : T(n + ' sahne sade çizildi.', n + ' scenes were drawn plain.');
+    }
     function uyu(ms, sg) {
       return new Promise(function (ok) {
         if (sg && sg.aborted) return ok();
@@ -218,7 +230,7 @@
       var ac = w.AbortController ? new w.AbortController() : null, sg = ac ? ac.signal : undefined;
       KUYRUK.ac = ac;
       KUYRUK.pid = pid;
-      var tur = KUYRUK.tur, hed = [], ilkIade = y.iade && sayi(y.iade.kredi) || 0;
+      var tur = KUYRUK.tur, hed = [], ilkIade = y.iade && sayi(y.iade.kredi) || 0, yar = yaraticiFilm(film);
       function gecerli() { return KUYRUK.tur === tur && KUYRUK.pid === pid; }
       film.sahneler.forEach(function (s) { var p = s.tur === 'ozel' && s.ozel ? yerTutucu(s.ozel) : null; if (p !== null) hed.push({ s: s, si: p, oto: 0, mes: 0 }); });
       /* plan yanıtındaki kredi.kalan ilk iadeyi zaten içerir: ilkIade yalnız metinde sayılır, kalan krediye yeniden eklenmez */
@@ -226,12 +238,14 @@
       hed.sort(function (a, b) { return a.si - b.si; });
       var sira = hed.length > 1 ? [hed[0], hed[hed.length - 1]].concat(hed.slice(1, -1)) : hed.slice();
       var N = hed.length, k = 0, basari = 0, top = ilkIade, yg = false, sonHata = null, limit = ESZAMANLI, aktif = 0, mesN = 0;
-      var son = -Infinity, bekleyen = 0, kapandi = false;
+      var son = -Infinity, bekleyen = 0, kapandi = false, yazilan = '';
+      /* F11d [7]: pay yalnız hazır (kodu gelen) sahneler; yedeğe düşen sahne sayılmaz, aynı metin iki kez yazılmaz */
+      function yaz() { var m = ilerleMetin(basari, N); if (m === yazilan) return; yazilan = m; ilerle(m); }
       function bildir() {
         if (!gecerli() || bekleyen || k >= N) return;
         var t = simdi();
-        if (t - son >= ILERLE_MS) { son = t; ilerle(ilerleMetin(k, N)); return; }
-        bekleyen = saat(function () { bekleyen = 0; if (!gecerli() || k >= N || kapandi) return; son = simdi(); ilerle(ilerleMetin(k, N)); }, ILERLE_MS - (t - son));
+        if (t - son >= ILERLE_MS) { son = t; yaz(); return; }
+        bekleyen = saat(function () { bekleyen = 0; if (!gecerli() || k >= N || kapandi) return; son = simdi(); yaz(); }, ILERLE_MS - (t - son));
       }
       return new Promise(function (bitir) {
         function kapat(v) {
@@ -249,7 +263,7 @@
           if (!basari && top) return iadeNot(top);
           var not;
           if (m < N) not = (yg ? c.HATA.busy[c.EN ? 1 : 0] + ' ' : '') + yedekNot(N, m);
-          else not = yg ? c.HATA.busy[c.EN ? 1 : 0] : sonHata && c.HATA[sonHata.kod] && sonHata.kod !== 'ag' ? c.hataYazi(sonHata) : sablonNot(m);
+          else not = yg ? c.HATA.busy[c.EN ? 1 : 0] : sonHata && c.HATA[sonHata.kod] && sonHata.kod !== 'ag' ? c.hataYazi(sonHata) : yar ? sadeNot(m) : sablonNot(m);
           return top ? not + T(' ' + top + ' kredi iade edildi.', ' ' + top + ' credits refunded.') : not;
         }
         function pompa() {
@@ -262,7 +276,10 @@
         function calis(h) {
           aktif++;
           var g = { mod: 'sahne', proje_id: pid, sahne_i: h.si }, bek = h.bekle || 0;
-          if (h.tekrar) { g.tekrar = true; if (h.onceki) g.onceki_hata = h.onceki; }
+          if (h.tekrar) {
+            g.tekrar = true;
+            if (h.onceki) g.onceki_hata = h.onceki;
+          }
           h.bekle = 0;
           (bek ? uyu(bek, sg) : Promise.resolve()).then(function () {
             return gecerli() ? istek(g, SAHNE_MS, sg) : null;
@@ -294,7 +311,11 @@
     function onizleme(o) {
       var H = w.SmcAvSahne && typeof w.SmcAvSahne.ac === 'function' ? w.SmcAvSahne : null;
       var abone = [], anahtar = '', z = 0, durum = {}, son0 = null;
-      function notYaz(id, yedek) { var l = o.liste(), n = l && l.querySelector('[data-ozel-id="' + id + '"]'); if (n) n.hidden = !yedek; }
+      function notYaz(id, yedek) {
+        var l = o.liste(), n = l && l.querySelector('[data-ozel-id="' + id + '"]'), r = l && l.querySelector('[data-ozel-rozet="' + id + '"]');
+        if (n) n.hidden = !yedek;
+        if (r) { var P = o.P(); r.textContent = rozetMetin(yedek, yaraticiFilm(P && P.film)); }   // F11d [7]: rozet gerçek durumla
+      }
       function tazele() { var oy = o.oy(); if (oy && !oy.cal) o.ciz(); }
       function sonucYaz(kid, d0) {
         if (!kodIdSayi(kid) || SONUC[kid] || !c.aiAcik()) return Promise.resolve(false);
@@ -306,7 +327,8 @@
         return istek(g, 20000).then(function (r) {
           if (r && r.iade && sayi(r.iade.kredi)) {
             iade(r.iade.kredi);
-            duyur(T('Bu sahne şablonla çizildi; ' + r.iade.kredi + ' kredi iade edildi.', 'This scene was drawn with a template; ' + r.iade.kredi + ' credits refunded.'));
+            var P = o.P(), ad = yaraticiFilm(P && P.film) ? T('sade', 'plain') : T('şablonla', 'with a template');   // F11d [7]
+            duyur(T('Bu sahne ' + ad + ' çizildi; ' + r.iade.kredi + ' kredi iade edildi.', 'This scene was drawn ' + ad + '; ' + r.iade.kredi + ' credits refunded.'));
           }
           return true;
         }, function () { SONUC[kid] = 0; return false; });
@@ -386,22 +408,29 @@
     /* ---------- sahne kartı: Özel rozeti + yedek notu (Bu sahneyi yeniden üret / Şablonla bırak).
        o = {s, i, P(), durum(id), guncelle(fn, yapi), yenile(), VARS} ---------- */
     function kart(o) {
-      var s = o.s, i = o.i, ob = el('div', 'av-ozel'), rz = el('span', 'av-ozel-rozet', T('Özel', 'Custom'));
+      /* F11d [7]: yaratıcı filmde yedek sahne sade çizilir: rozet Sade, not ve düğme yedek_tur/şablon dilini kullanmaz */
+      var s = o.s, i = o.i, P0 = o.P(), yar = yaraticiFilm(P0 && P0.film), oid = c.S.ozelId(s, i), yedek = !s.ozel.kod || o.durum(oid) === 'yedek';
+      var ob = el('div', 'av-ozel'), rz = el('span', 'av-ozel-rozet', rozetMetin(yedek, yar));
       rz.title = s.ozel.teknik || '';
+      rz.setAttribute('data-ozel-rozet', oid);
       ob.appendChild(rz);
-      var oid = c.S.ozelId(s, i), on = el('div', 'av-ozel-yedek'), onm = el('p', 'ipucu', T('Bu sahne şablonla çizildi.', 'This scene was drawn with a template.'));
+      var on = el('div', 'av-ozel-yedek'), onm = el('p', 'ipucu', yar ? sadeNot() : T('Bu sahne şablonla çizildi.', 'This scene was drawn with a template.'));
       onm.setAttribute('aria-live', 'polite');
       on.setAttribute('data-ozel-id', oid);
-      on.hidden = !!s.ozel.kod && o.durum(oid) !== 'yedek';
+      on.hidden = !yedek;
       on.appendChild(onm);
       var yen = c.dugme(T('Bu sahneyi yeniden üret', 'Regenerate this scene'), 'btn-cizgi btn-kucuk av-ai', null);
-      var bir = c.dugme(T('Şablonla bırak', 'Keep template'), 'btn-cizgi btn-kucuk', function () {
+      var bir = yar ? c.dugme(T('Sade bırak', 'Keep plain'), 'btn-cizgi btn-kucuk', function () {
+        /* sahne özel kalır (film yaratıcı kipten çıkmaz), yalnız düşen kod silinir: motor sahneyi sade çizer */
+        o.guncelle(function (x) { if (x.ozel) delete x.ozel.kod; }, 'tur');
+      }) : c.dugme(T('Şablonla bırak', 'Keep template'), 'btn-cizgi btn-kucuk', function () {
         o.guncelle(function (x) {
           x.tur = x.ozel && x.ozel.yedek_tur || 'kinetic';
           delete x.ozel;
           if (o.VARS[x.tur] && x.tur !== 'kinetic' && !x.grafik && !x.dugumler && !x.kartlar) Object.assign(x, o.VARS[x.tur](x));
         }, 'tur');
       });
+      if (yar && !s.ozel.kod) bir.hidden = true;   // kodu zaten yok: sahne sade; yalnız yeniden üretme kalır
       yen.setAttribute('data-k', 'ozel-yeniden');
       if (!c.aiAcik()) yen.setAttribute('aria-disabled', 'true');
       yen.addEventListener('click', function () {
@@ -416,7 +445,7 @@
           var P1 = o.P();
           if (!P1 || P1.film !== f0 || f0.sahneler[i] !== s0) return;
           if (z.ok && kodYaz(s0.ozel, z, k)) { onm.textContent = ilerleMetin(1, 1); o.yenile(); duyur(T('Sahne ' + (i + 1) + ' yeniden üretildi.', 'Scene ' + (i + 1) + ' regenerated.')); return; }
-          onm.textContent = yogun(z) ? c.HATA.busy[c.EN ? 1 : 0] : sablonNot(1);
+          onm.textContent = yogun(z) ? c.HATA.busy[c.EN ? 1 : 0] : yar ? sadeNot() : sablonNot(1);
           duyur(onm.textContent);
         }, function (e) { yen.removeAttribute('aria-busy'); onm.textContent = c.hataYazi(e); duyur(onm.textContent); });
       });
@@ -427,7 +456,8 @@
     }
 
     return { K: function () { return KREDI; }, ayarla: ayarla, yanit: yanit, iade: iade, oku: oku, istek: istek, si: si, kodYaz: kodYaz,
-      kip: kip, isaretle: isaretle, kodlar: kodlar, iptal: iptal, onizleme: onizleme, kart: kart };
+      kip: kip, isaretle: isaretle, kodlar: kodlar, iptal: iptal, onizleme: onizleme, kart: kart,
+      rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm };
   }
 
   return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI };

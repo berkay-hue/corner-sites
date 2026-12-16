@@ -3,7 +3,7 @@
    Ebeveyn: http://localhost:P1 (aivideo-sahne-host.js yüklü test sayfası). Kabuk: http://127.0.0.1:P2 (ayrı site →
    ayrı süreç; _headers'taki başlıklarla, EBEVEYN/frame-ancestors ebeveyn kökenine çevrilmiş).
    Üç kabuk çeşidi:
-     k1.html          — yayındaki kabuk; test/kotu/*.js hepsi statik denetimde "yasak" olmalı.
+     k2.html          — yayındaki kabuk (k1.html bir sürüm eski istemciler için durur); test/kotu/*.js hepsi statik denetimde "yasak" olmalı.
      denetimsiz.html  — statik denetim satırı çıkarılmış; çalışma zamanı sertleştirmesi (gölge adlar, kapatılan
                         küreseller, constructor) tek başına yetmeli: hiçbir istek, depolama, üst erişim yok.
      ciplak.html      — statik denetim + gölge adlar + globalleriKapat yok: yalnız CSP ve sandbox="allow-scripts".
@@ -65,18 +65,18 @@ genel['Content-Security-Policy'] = genel['Content-Security-Policy'].replace(/fra
 delete genel['Cache-Control'];
 genel['Cache-Control'] = 'no-store';
 
-const K1 = fs.readFileSync(path.join(PUBLIC, 'k1.html'), 'utf8');
+const K1 = fs.readFileSync(path.join(PUBLIC, 'k2.html'), 'utf8');
 const EBEVEYN_SATIR = /var EBEVEYN = "[^"]*"/;
-if (!EBEVEYN_SATIR.test(K1)) throw new Error('k1.html: EBEVEYN satırı yok');
+if (!EBEVEYN_SATIR.test(K1)) throw new Error('k2.html: EBEVEYN satırı yok');
 const STATIK = "if (YASAK_RE.test(kod) || YASAK_BICIM.test(kod)) return 'yasak';";
-if (!K1.includes(STATIK)) throw new Error('k1.html: statik denetim satırı bulunamadı');
+if (!K1.includes(STATIK)) throw new Error('k2.html: statik denetim satırı bulunamadı');
 const GOLGE_RE = /var GOLGE = \[[^\]]*\];/;
 const KAPAT_RE = /function globalleriKapat\(\) \{/;
-if (!GOLGE_RE.test(K1) || !KAPAT_RE.test(K1)) throw new Error('k1.html: GOLGE / globalleriKapat bulunamadı');
+if (!GOLGE_RE.test(K1) || !KAPAT_RE.test(K1)) throw new Error('k2.html: GOLGE / globalleriKapat bulunamadı');
 const cesit = {
-  'k1.html': K1.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"'),
+  'k2.html': K1.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"'),
 };
-cesit['denetimsiz.html'] = cesit['k1.html'].replace(STATIK, '/* denetimsiz */');
+cesit['denetimsiz.html'] = cesit['k2.html'].replace(STATIK, '/* denetimsiz */');
 cesit['ciplak.html'] = cesit['denetimsiz.html'].replace(GOLGE_RE, "var GOLGE = ['kayit'];").replace(KAPAT_RE, 'function globalleriKapat() { return;');
 
 function sizinti(dizi, req, kaynak) {
@@ -241,8 +241,8 @@ try {
 
   /* 1) iyi sahne: belirlenimci bitmap, erişim yok, yazı tipi yüklenir, sahte çerçeve yok sayılır */
   console.log('\n[iyi sahne]');
-  const a = await kos('k1.html', IYI, { son: 300 });
-  const b = await kos('k1.html', IYI, { son: 300, sahte: true });
+  const a = await kos('k2.html', IYI, { son: 300 });
+  const b = await kos('k2.html', IYI, { son: 300, sahte: true });
   if (AYRINTI) console.log('  ' + ozetle(a) + '\n  ' + ozetle(b));
   bekle(a.hz.a && a.hz.a.ok === true, 'iyi sahne hazır değil: ' + JSON.stringify(a.hz));
   bekle(a.kareler.every(Boolean), 'iyi sahne karesi gelmedi');
@@ -250,16 +250,16 @@ try {
   bekle(JSON.stringify(a.kareler.map((k) => k && k.ozet)) === JSON.stringify(b.kareler.map((k) => k && k.ozet)), 'iki yüklemede bitmap farklı');
   bekle(b.durum === 'hazir' && b.kareler.every(Boolean) && b.yedek.length === 0, 'üçüncü çerçevenin sahte mesajları etkiledi: ' + ozetle(b));
   bekle(!a.gunluk.ust.length && !a.gunluk.kabuk.length, 'iyi sahnede beklenmeyen istek: ' + JSON.stringify(a.gunluk));
-  const y = await kos('k1.html', YAZI, { ara: 800, son: 300 });
+  const y = await kos('k2.html', YAZI, { ara: 800, son: 300 });
   bekle(y.gunluk.font.some((f) => f.startsWith('fonts/manrope-latin')), 'Manrope opak kökenden istenmedi (CSP font-src?)');
   console.log('  bitmap özet ' + a.kareler.map((k) => k && k.ozet).join(',') + ' · font ' + (y.gunluk.font.join('; ') || 'yok'));
 
   /* 2) yayındaki kabuk: kötü sahnelerin hepsi statik denetimde */
-  console.log('\n[k1.html — statik denetim]');
+  console.log('\n[k2.html — statik denetim]');
   for (const f of KOTU) {
-    const s = await kos('k1.html', yerlestir(fs.readFileSync(path.join(BURA, 'kotu', f), 'utf8')), { ara: 100, son: 100 });
+    const s = await kos('k2.html', yerlestir(fs.readFileSync(path.join(BURA, 'kotu', f), 'utf8')), { ara: 100, son: 100 });
     const ok = bekle(s.hz.a && s.hz.a.ok === false && ['yasak', 'boyut'].includes(s.hz.a.hata), f + ' reddedilmedi: ' + JSON.stringify(s.hz));
-    bekle(!s.gunluk.ust.length && !s.gunluk.kabuk.length, f + ' (k1) istek: ' + JSON.stringify(s.gunluk));
+    bekle(!s.gunluk.ust.length && !s.gunluk.kabuk.length, f + ' (k2) istek: ' + JSON.stringify(s.gunluk));
     console.log('  ' + (ok ? 'tamam' : 'HATA ') + ' ' + f + ' → ' + JSON.stringify(s.hz.a));
   }
 

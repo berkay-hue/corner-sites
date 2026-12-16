@@ -178,9 +178,16 @@
     return A.length === 8 && GD_RE.test(A[7]) ? A[7] : '';
   }
 
+  /* F11d: yaratıcı film = ilk ya da son sahne özel (sunucu/motor/özel ile aynı ölçüt). Temizlik sunucudaki gibi yaratıcı yoldan
+     (yaraticiTamamla; akış/doruk/tarz bpm sınırı yok); standart filmin hedefi bayt bayt aynı */
+  function yaraticiMi(film) {
+    const l = film && Array.isArray(film.sahneler) ? film.sahneler : [], a = l[0], b = l[l.length - 1];
+    return l.length > 0 && ((!!a && a.tur === 'ozel') || (!!b && b.tur === 'ozel'));
+  }
   function hedefAl(film) {
     const h = { dil: film.dil, palet: film.palet, tarz: film.tarz, kaynakli: true };
     if (Array.isArray(film.renkler)) h.renkler = film.renkler;
+    if (yaraticiMi(film)) h.yaratici = true;
     return h;
   }
 
@@ -222,10 +229,12 @@
   }
 
   /* kur1(film, paket, Y, tohum, yonetim, sure, iskelet, koru) → { film, imza } | null — tek deneme.
-     koru: tempo/vuruş, bölüm (doruk yeri) ve geçiş filmdeki gibi kalır (tempo ve doruk çekimi yine yapılır); yalnız hareket + imza kurulur */
+     koru: tempo/vuruş, bölüm (doruk yeri) ve geçiş filmdeki gibi kalır (tempo ve doruk çekimi yine yapılır); yalnız hareket + imza kurulur.
+     F11d yaratıcı film: tempo/vuruş (sunucunun süre kapısı), bölüm, geçiş sunucudaki gibi kalır, hareket yazılmaz; çekimler yine yapılır
+     (tohum akışı aynı), imza kurulur */
   function kur1(film0, pk, Y, tohum, yn, sure, isk, koru, sabit) {
     const S = semaAl(), r = mulberry32((tohum ^ 0x9e3779b9) >>> 0);
-    const f0 = JSON.parse(JSON.stringify(film0));
+    const f0 = JSON.parse(JSON.stringify(film0)), yar = yaraticiMi(film0);
     delete f0.imza; delete f0.yonetim;
     for (const s of f0.sahneler) delete s.hareket;
     /* 1) arketip: yonetim kesin kural; 'oto' ise içerik ipucu (soru işareti, rakam) paketin setindeyse ağırlıklı */
@@ -250,7 +259,7 @@
       if (hi >= lo) alan = [lo, hi];
       bpm = hi >= lo ? lo + Math.floor(r() * (hi - lo + 1)) : Math.round(b[0] + (k + 0.5) * u);
     } else bpm = clamp(Math.round(eski + (r() - 0.5) * 8), b[0], b[1]);
-    if (!koru && (bpm !== eski || sure)) tempoYaz(f0, bpm, alan, sure);
+    if (!koru && !yar && (bpm !== eski || sure)) tempoYaz(f0, bpm, alan, sure);
     f0.tohum = tohum;
     const r1 = S.aivideoTemizle(f0, hedefAl(f0));
     if (!r1.ok) return null;
@@ -265,7 +274,7 @@
       if (aday.length) {
         const q = cek(r, aday.map(i => [String(i), i === p ? 2 : 1]));
         const yeni = +q;
-        if (!koru && yeni !== p) {
+        if (!koru && !yar && yeni !== p) {
           if (p >= 0) ss[p].bolum = p < yeni ? 'build' : 'resolve';
           ss[yeni].bolum = 'peak';
         }
@@ -274,7 +283,7 @@
     /* 4) geçiş: paketin izinli seti (cut + tercih.gecis); dışındaki yeniden seçilir (önceki tekrar edilmez, flash sınırı) */
     const izin = ['cut'].concat(pk && pk.tercih && Array.isArray(pk.tercih.gecis) ? pk.tercih.gecis : []);
     let flash = ss.filter((s, i) => i > 0 && s.gecis === 'flash' && izin.includes('flash')).length;
-    for (let i = 1; i < n && !koru; i++) {
+    for (let i = 1; i < n && !koru && !yar; i++) {
       const s = ss[i];
       if (izin.includes(s.gecis)) continue;
       const L = izin.filter(g => g !== ss[i - 1].gecis && (g !== 'flash' || flash < S.AV.FLASH)).map((g, k) => [g, izin.length - k]);
@@ -303,7 +312,7 @@
         h.ritim = rr[0];
       }
       s.hareket = S.hareketTemizle(h);
-      if (!s.hareket || s.tur === 'ozel') delete s.hareket;
+      if (!s.hareket || s.tur === 'ozel' || yar) delete s.hareket;
       once = h;
     }
     if (yn) f.yonetim = yn;
@@ -425,5 +434,5 @@
     } catch (e) { return film; }
   }
 
-  return Object.freeze({ ESIK, ESIK_EBEVEYN, DENEME, GECMIS, ANAHTAR, KART_EGRI, mulberry32, yapiAl, benzerlik, imzaYap, kova, kartEtkisi, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
+  return Object.freeze({ ESIK, ESIK_EBEVEYN, DENEME, GECMIS, ANAHTAR, KART_EGRI, mulberry32, yaraticiMi, yapiAl, benzerlik, imzaYap, kova, kartEtkisi, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
 });

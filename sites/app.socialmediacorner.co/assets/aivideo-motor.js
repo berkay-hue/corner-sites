@@ -880,7 +880,7 @@
 
   /* F11 — özel sahne. yedekSahne(s): ozel.yedek_tur şablonuyla çizilecek kopya (sahne başına bir kez; hareket yok).
      ozelKare(c, s, i, yt) → çizilebilir bitmap | null: önce olcu.ozel haritası, yoksa ozelKaynak (önizleme); hata → null. */
-  const YEDEK = new WeakMap();
+  const YEDEK = new WeakMap(), YEDEK_SADE = new WeakMap();
   function yedekSahne(s) {
     let y = YEDEK.get(s);
     if (!y) {
@@ -889,6 +889,72 @@
       YEDEK.set(s, y);
     }
     return y;
+  }
+  /* F11d [6b] — yaratıcı kipte yedek kopya: standart yedek_tur dili okunmaz; kapanışta 'kapanis', ötekilerde nötr düzen (tur yalnız
+     işaret; sade çizim DILLER'e gitmez). Kamera/efekt/hareket/mod/çıkış alanları atılır. */
+  function yedekSahneSade(s, son) {
+    let y = YEDEK_SADE.get(s);
+    if (!y) {
+      y = Object.assign({}, s, { tur: son ? 'kapanis' : 'kinetic' });
+      delete y.ozel; delete y.hareket; delete y.kamera; delete y.efekt; delete y.mod;
+      YEDEK_SADE.set(s, y);
+    }
+    return y;
+  }
+  /* F11d — yaratıcı kip: ilk ya da son sahne özel (standart Geliştir 0. sahneyi ve kapanışı özel yapamaz, F11b §2; yaratıcıda
+     hepsi özel, F11c M2). Karışık standart film (yalnız ortadaki sahneler özel) eski yedek şablon yolunda kalır. */
+  function yaraticiKip(film) {
+    const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    return S.length > 0 && !!((S[0] && S[0].tur === 'ozel') || (S[S.length - 1] && S[S.length - 1].tur === 'ozel'));
+  }
+  /* F11d [6a] sadeCiz(c) — yaratıcı kipte yedeğe düşen sahne: paletin zemini + ortalı, nötr metin düzeni (paket, tarz süsü, doku,
+     kamera, efekt, sayaç, hareket ve üst katman yok). Satırlar güvenli alanda ortalanır; uzun satır kelimeden 2–3 parçaya sarılır.
+     Giriş yalnız yumuşak saydamlık + küçük kayma (kapakta tam). Kapanışta ilk satır biraz büyük. Logo çizimin dışındadır (dışa aktarma). */
+  /* sadeSatirlar(s) → sade düzenin metinleri: sahnenin kendi satırları; satırsız veri/ızgara/diyagram sahnesinde grafik noktaları,
+     kartlar ya da düğümler düz metne çevrilir (en çok 5); grafik/kart çizimi yok */
+  function sadeSatirlar(s) {
+    const temiz = a => a.filter(m => typeof m === 'string' && m.trim());
+    let L = temiz(Array.isArray(s.satirlar) ? s.satirlar : []);
+    if (!L.length && s.grafik && Array.isArray(s.grafik.noktalar)) {
+      const b = typeof s.grafik.birim === 'string' ? s.grafik.birim.trim() : '';
+      L = temiz(s.grafik.noktalar.map(p => p && typeof p.e === 'string' && Number.isFinite(p.d) ? p.e + ' ' + p.d + b : ''));
+    }
+    if (!L.length && Array.isArray(s.kartlar)) L = temiz(s.kartlar.map(k => k && k.b));
+    if (!L.length && Array.isArray(s.dugumler)) L = temiz(s.dugumler.map(d => d && d.e));
+    return L.slice(0, 5);
+  }
+  function sadeCiz(c) {
+    const { ctx, P, G, u } = c;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = P.zemin;
+    ctx.fillRect(0, 0, c.w, c.h);
+    const S = sadeSatirlar(c.s);
+    const n = S.length;
+    if (!n) return;
+    const son = c.s.tur === 'kapanis', maxW = G.w * 0.9;
+    const parcalar = [];
+    S.forEach((m, k) => {
+      const wt = k === 0 ? 800 : 600, b = u * (k === 0 ? (son ? 10 : 9) : 6.2);
+      sarBol(ctx, m, wt, b, maxW).forEach(q => parcalar.push({ m: q, k, wt, px: sigdir(ctx, q, wt, b, maxW) }));
+    });
+    const N = parcalar.length;
+    let top = parcalar.reduce((a, q, v) => a + q.px * (v + 1 < N && parcalar[v + 1].k !== q.k ? 1.5 : 1.22), 0);
+    const olcek = top > G.h ? G.h / top : 1;
+    top *= olcek;
+    let y = G.y + (G.h - top) / 2;
+    const x = G.x + G.w / 2;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    for (let v = 0; v < N; v++) {
+      const q = parcalar[v], px = q.px * olcek;
+      const p = c.kapak ? 1 : expoOut(clamp((c.yt - q.k * 0.12) / c.gs, 0, 1));
+      ctx.globalAlpha = p;
+      ctx.fillStyle = P.metin;
+      ctx.font = font(q.wt, px);
+      ctx.fillText(q.m, x, y + px * 0.95 + (1 - p) * u * 2);
+      y += px * (v + 1 < N && parcalar[v + 1].k !== q.k ? 1.5 : 1.22);
+    }
+    ctx.globalAlpha = 1;
   }
   const cizilir = b => !!b && typeof b === 'object' && b.width > 0 && b.height > 0;
   function ozelKare(c, s, i, yt) {
@@ -907,10 +973,14 @@
 
   /* sahneCiz(c, i, yerel, sure, kapak) — sahneyi zemininden itibaren çizer (kamera + efekt + dil). */
   function sahneCiz(c, i, yt, sure, kapak) {
-    let s = c.film.sahneler[i], bmp = null;
-    if (s && s.tur === 'ozel') { bmp = ozelKare(c, s, i, yt); s = yedekSahne(s); }
+    let s = c.film.sahneler[i], bmp = null, sade = false;
+    if (s && s.tur === 'ozel') {
+      bmp = ozelKare(c, s, i, yt);
+      sade = !!c.sade; // F11d [6]: yaratıcı kipte yedek sade düzen (standart yedek_tur/tarz paketi yok)
+      s = sade ? yedekSahneSade(s, i === c.film.sahneler.length - 1) : yedekSahne(s);
+    }
     c.i = i; c.s = s; c.yt = yt; c.sure = sure; c.kapak = !!kapak;
-    c.hk = bmp ? null : hareketCoz(c, s);
+    c.hk = bmp || sade ? null : hareketCoz(c, s);
     const ctx = c.ctx;
     /* F11c [D#1]: özel sahnenin bitmap'i olduğu gibi çizilir (paket, arka plan, üst katman yok); paket yalnız yedeğe düşen sahnede */
     if (bmp) {
@@ -918,6 +988,7 @@
       ctx.globalAlpha = 1; ctx.fillStyle = c.P.zemin; ctx.fillRect(0, 0, c.w, c.h);
       try { ctx.drawImage(bmp, 0, 0, c.w, c.h); return; } catch (e) { /* kapanmış ya da bozuk bitmap → şablon sahne */ }
     }
+    if (sade) { paketKur(c, null); sadeCiz(c); return; }
     if (c.yaratici) paketKur(c, c.yedekPaket);
     if (c.paket) paketGorunum(c);
     arkaPlan(c);
@@ -1355,6 +1426,7 @@
        F11c [D#1]: yaratıcı filmde (özel sahnesi olan) film düzeyinde paket yok; tarz paketi yalnız yedeğe düşen sahnede (sahneCiz). */
     const pk = paketBul(c.tarz);
     c.yaratici = film.sahneler.some(s => s && s.tur === 'ozel'); c.yedekPaket = pk; c.kart = D.kart || null;
+    c.sade = c.yaratici && yaraticiKip(film); // F11d [6]: yaratıcı kipte yedeğe düşen sahne sade (sahneCiz)
     paketKur(c, c.yaratici ? null : pk);
     /* F11b A6: kart varsa doku katmanı açılır (giriş süresi ölçeği paketKur'da); yoksa alanlar eskisi gibi */
     if (D.kart) {
@@ -1421,7 +1493,8 @@
      uc_adim efektinin ortadaki adım çubukları (3,9). Film boyunca sabittir (logo sahneden sahneye zıplamaz). */
   function ustBosluk(film, sag) {
     const S = film && Array.isArray(film.sahneler) ? film.sahneler : [];
-    const pk = paketBul(film && film.tarz || 'kinetik');
+    /* F11d [6c]: yaratıcı kipte paket yok (özel sahne kendi çizer, yedek sade) → tarz paketinin ustYuk'u sayılmaz */
+    const pk = yaraticiKip(film) ? null : paketBul(film && film.tarz || 'kinetik');
     let y = pk && typeof pk.ustYuk === 'number' && pk.ustYuk > 0 ? Math.min(30, pk.ustYuk) : 0;
     if (sag && S.some(s => s && s.grafik && !s.grafik.kaynakli)) y = Math.max(y, ROZET_YUK + 1);
     if (S.some(s => s && s.efekt === 'uc_adim')) y = Math.max(y, 3.9);
@@ -1452,7 +1525,7 @@
   /* api dondurulmaz: aivideo-sahne-host.js motoraBagla ile ozelKaynak'ı yazar (önizleme kaynağı; null = şablon sahne). */
   const api = {
     FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
-    ROZET_YUK, ustBosluk, GECIS_STILLERI: Object.keys(GECIS_STIL),
+    ROZET_YUK, ustBosluk, yaraticiKip, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
     ozelKaynak: null, ozelKareler,
   };

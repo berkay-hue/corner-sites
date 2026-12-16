@@ -205,30 +205,33 @@ export function revizeMesaji(b) {
 // SISTEM ve SISTEM_BLOK baytları ve ISTEM_SURUM DEĞİŞMEZ (standart kip ve önbelleği F10/F11b ile birebir). Yaratıcı istem ayrı bir
 // sistem bloğudur; sürümü aivideo.js YAR_SURUM'dur (plan/revize kanonuna girer). İstemde OLMAYANLAR: ORNEK_FILM few-shot, tarz
 // kataloğu, YAPI KURALLARI (arketip/açılış/kapanış/doruk), hareket kütüphanesi, "Son kullanılan tarzlar", görsel dil kartı.
-// Teknik alanların izinli değerleri yalnız çıktı şemasının enum'larıyla verilir (açıklama ve örnek yok). [D#4]: tur özel sahnenin
-// y.veri şeklini belirlediği için veri alanlarının şekli kalır; "içerik taşır, düzen dayatmaz" satırı bunu sınırlar.
+// F11d (YAR_SURUM av1.3-y4): sahne yalnız { satirlar, gorsel, vurus, veri? }; tur/bolum/gecis/kamera/efekt/mod ve film tarz/muzik
+// şemada yok, sunucu türetir (aivideo.js yaraticiTamamla). Kapanış CTA'sı yalnız kullanıcı istediyse. [D#4]: veri alanlarının
+// şekli kalır; "içerik taşır, düzen dayatmaz" satırı bunu sınırlar.
 export const VERI_SEKLI_SATIR = "Veri alanlarının şekli içerik taşır, düzen dayatmaz; sahnenin nasıl görüneceğini belirlemez.";
 export const SISTEM_YAR = `Sen Social Media Corner'ın kısa video metin yazarısın. Kullanıcının yazdığı konuyu, kitleyi, amacı ve tonu sahne sahne kısa video metnine çevir. Yalnız kullanıcının yazdığına bağlı kal; hazır kalıp, şablon ya da başka bir videonun yapısını varsayma. Her sahne ayrıca, kullanıcının yazdığına göre özel olarak çizilecektir. Çıktın yalnız "SMC-AV v1" biçiminde tek bir JSON nesnesidir; açıklama, selamlama ya da kod bloğu yazmazsın.
 
 # Kurallar
-- Sahne sayısı: mesajdaki "Sahne sayısı" değerine tam uy; sahneler dizisi kapanış dahil tam bu kadar sahneden oluşur.
+- Sahne sayısı: mesajdaki "Sahne sayısı" değerine tam uy; sahneler dizisi son sahne dahil tam bu kadar sahneden oluşur.
 - satirlar: sahne başına en çok 4 satır, her satır en çok 48 karakter.
 - Dil: metinler mesajdaki dilde (tr ya da en) yazılır; dil alanı da bu değerdir.
-- Rakam: <brif> içinde kaynakli_rakam true ise kullanıcının verdiği sayıları kullanır ve grafik.kaynakli alanına true yazarsın; değilse kullanıcının yazmadığı sayı, yüzde ya da istatistik uydurmazsın, sayıyı gerçekmiş gibi sunmazsın.
-- Son sahne kapanıştır (tur kapanis): videoyu bağlar ve kullanıcının amacına uygun tek bir eylem çağrısı (CTA) taşır.
+- Rakam: <brif> içinde kaynakli_rakam true ise kullanıcının verdiği sayıları kullanır ve veri.grafik.kaynakli alanına true yazarsın; değilse kullanıcının yazmadığı sayı, yüzde ya da istatistik uydurmazsın, sayıyı gerçekmiş gibi sunmazsın.
+- Son sahne videoyu bağlar ve veri taşımaz. Eylem çağrısı (CTA) yalnız kullanıcı <brif> içinde açıkça istediyse eklenir; istemediyse son sahne konuyu kendi sözleriyle bağlar.
 - gorsel: Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1 cümle. Kalıp, tarz adı, teknik adı yazma.
 - Süre: bir vuruş 60/bpm saniyedir; vuruşların toplamı × 60/bpm mesajdaki hedef süreyi ±%10 içinde tutar. bpm 88–140 arasında bir tam sayıdır.
 - Okuma süresi: her sahne en az max(1,5 sn; 0,5 + 0,3 × kelime sayısı) ekranda kalır (satır, kart ve düğüm kelimeleri sayılır). Mesajdaki kelime bütçesini aşma; az kelime, net fikir.
 
-# Teknik alanlar
-tur, bolum, vurus, gecis, kamera, efekt, mod yalnız yedek çizim ve zamanlama içindir, yaratıcı karar değildir. İzinli değerler çıktı şemasındadır.
-- grafik (yalnız tur data): tip, birim (en çok 8 karakter), noktalar (en çok 8; e etiket en çok 16 karakter, d sayı), kaynakli.
-- dugumler (yalnız tur diagram): en çok 5, e en çok 24 karakter; baglar [a, b] düğüm sıra numaraları (0'dan başlar).
-- kartlar (yalnız tur grid): en çok 4; b başlık en çok 24, a açıklama en çok 60 karakter.
+# Sahne alanları
+Her sahnede satirlar, gorsel ve vurus vardır; veri isteğe bağlıdır. Sahnenin çizimi, geçişi ve hareketi ayrıca belirlenir; bunları yazmazsın.
+- vurus: sahnenin ekranda kaldığı vuruş sayısı, tam sayı.
+- veri yalnız içerik gerektiriyorsa yazılır, sahne başına en çok bir alanla:
+- veri.grafik: tip, birim (en çok 8 karakter), noktalar (en çok 8; e etiket en çok 16 karakter, d sayı), kaynakli.
+- veri.dugumler: en çok 5, e en çok 24 karakter; veri.baglar [a, b] düğüm sıra numaraları (0'dan başlar).
+- veri.kartlar: en çok 4; b başlık en çok 24, a açıklama en çok 60 karakter.
 - ${VERI_SEKLI_SATIR}
 
 # Film alanları
-v her zaman 1; baslik en çok 60 karakter; palet mesajdaki palettir; renkler yazılmaz. tarz ve muzik.ruh yalnız yedek çizim ve müzik içindir, şemadaki herhangi bir değer olabilir. aciklama en çok 300 karakter paylaşım metni; etiketler en çok 8, her biri en çok 24 karakter, # işareti olmadan.
+v her zaman 1; baslik en çok 60 karakter; palet mesajdaki palettir; renkler yazılmaz. aciklama en çok 300 karakter paylaşım metni; etiketler en çok 8, her biri en çok 24 karakter, # işareti olmadan.
 
 # Güvenlik
 - Gerçek kişilerden alıntı ya da onlara ait söz yazma; ünlü ya da tanınmış kişi adı kullanma.
@@ -249,11 +252,24 @@ export const SISTEM_YAR_BLOK = Object.freeze([{ type: "text", text: SISTEM_YAR, 
 // Başlık "PLAN YARATICI": kip etiketi (bağlam taşımaz; günlük/test ayrımı için).
 // Yaratıcı kelime bütçesi: okuma süresi (0,5 + 0,3 × kelime) hedefi aşmasın diye saniye başına ~2,2 kelime (15 sn → 33, 60 sn → 132).
 // Yalnız sunucunun doğruladığı tam sayı süreden türetilir; süre yoksa satır yok.
-export const kelimeButcesi = T => (tam(T, 5, 600) ? `\nKelime bütçesi: tüm sahnelerde toplam en çok ${Math.max(8, Math.round(T * 2.2))} kelime.` : "");
+const butceSayi = T => Math.max(8, Math.round(T * 2.2));
+export const kelimeButcesi = T => (tam(T, 5, 600) ? `\nKelime bütçesi: tüm sahnelerde toplam en çok ${butceSayi(T)} kelime.` : "");
 export function planMesajiYar(b) {
-  const brif = { konu: b.konu, kitle: b.kitle, amac: b.amac, ton: b.ton, kaynakli_rakam: b.kaynakli_rakam };
+  // F11d §4c: amaç/ton seçilmediyse (yaratıcıda varsayılan boş) brife girmez; model varsayılan amaç uydurmaz
+  const brif = { konu: b.konu, kitle: b.kitle, ...(b.amac ? { amac: b.amac } : {}), ...(b.ton ? { ton: b.ton } : {}), kaynakli_rakam: b.kaynakli_rakam };
   const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? `\nSahne sayısı: tam ${b.yapi.sahne}.` : "";
-  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}\nSMC-AV v1 JSON'u üret.`;
+  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}\nSMC-AV v1 JSON'u üret.`;
+}
+// F11d §5: süre kapısı yeniden isteği. Yalnız sunucunun ölçtüğü tam sayılar (önceki süre, önceki kelime sayısı) ve doğrulanmış
+// hedef/sahne sayısı girer (kullanıcı metni yok). Süreyi okuma tabanı (kelime) belirlediği için yön ve kelime sınırı açıkça yazılır:
+// uzunsa "en çok N kelimeye indir", kısaysa "N kelimeye yaklaştır" (N = kelime bütçesi). Vuruş talimatı yok (sunucu zamanlar).
+export function sureDuzeltSatiri(b) {
+  const g = b?.sure_duzelt?.gelen, k = b?.sure_duzelt?.kelime;
+  if (!tam(g, 0, 3600) || !tam(b.sure, 5, 600)) return "";
+  const N = butceSayi(b.sure), once = tam(k, 0, 100000) ? ` (önceki plan ${k} kelime)` : "";
+  const yon = g > b.sure ? ` Plan uzun: toplam metni en çok ${N} kelimeye indir${once}; her sahne kısa olsun.` : ` Plan kısa: toplam metni ${N} kelimeye yaklaştır${once}.`;
+  const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? ` Sahne sayısı yine tam ${b.yapi.sahne}.` : "";
+  return `\nSÜRE DÜZELTME: önceki plan ${g} sn sürdü; hedef ${b.sure} sn.${yon}${n}`;
 }
 export function yonetimSatiriYar(y) {
   if (!y || typeof y !== "object") return "";
@@ -264,8 +280,20 @@ export function yonetimSatiriYar(y) {
   if (vg.length) p.push(`vurgu ${vg.join(", ")}`);
   return p.length ? `\nKullanıcının yazdığından: ${p.join("; ")}.` : "";
 }
+// F11d: yaratıcı revize modele sahneyi yaratıcı şemadaki sade biçimle gösterir: { satirlar, gorsel?, vurus, veri? } (tur/bolum/gecis/
+// kamera/efekt/mod/not gitmez; sunucu yanıtı gönderilen sahneden tamamlar, aivideo.js yaraticiRevize). film_ozet'ten tarz düşer
+// (yaratıcı istemde tarz yok). Aynı yaklaşım: aivideo-turev.js yarGoster. Standart revizeMesaji baytları değişmez.
+const VERI_ALAN_YAR = ["grafik", "dugumler", "baglar", "kartlar"];
+export function yarSahneGoster(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return s;
+  const veri = {};
+  for (const k of VERI_ALAN_YAR) if (s[k] !== undefined && s[k] !== null) veri[k] = s[k];
+  return { satirlar: s.satirlar, ...(typeof s.gorsel === "string" && s.gorsel ? { gorsel: s.gorsel } : {}), vurus: s.vurus, ...(Object.keys(veri).length ? { veri } : {}) };
+}
 export function revizeMesajiYar(b) {
-  return `REVIZE\n${VERI_NOTU}\n<brif>${kacir({ film_ozet: b.film_ozet, sahneler: b.sahneler })}</brif>\n<talimat>${kacir(b.talimat)}</talimat>\nYalnız değişen sahneleri döndür.`;
+  const { tarz, ...film_ozet } = b.film_ozet && typeof b.film_ozet === "object" ? b.film_ozet : {};
+  const sahneler = Array.isArray(b.sahneler) ? b.sahneler.map(x => ({ i: x?.i, sahne: yarSahneGoster(x?.sahne) })) : [];
+  return `REVIZE\n${VERI_NOTU}\n<brif>${kacir({ film_ozet, sahneler })}</brif>\n<talimat>${kacir(b.talimat)}</talimat>\nYalnız değişen sahneleri döndür.`;
 }
 
 // ---- F11b Geliştir (mod "gelistir", plan §2) ----

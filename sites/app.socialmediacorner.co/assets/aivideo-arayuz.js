@@ -713,13 +713,14 @@
 
 
     /* gelistirPanel(p, tetik) → Geliştir dialog'u (açılmış). p = { film, adaylar: [{i, yazi, ozel}], durum(secili[]) → {sinif, hepsiMetin},
-       gonder(dizin, istek, ilerle(metin)) → Promise, revize?(dizin, istek) }. En çok 3 sahne; 4.'sü devre dışı ve açıklamalı.
+       gonder(dizin, istek, ilerle(metin)) → Promise, revize?(dizin, istek), max? }. En çok 3 sahne (yaratıcı filmde p.max, F11d);
+       sınırın bir fazlası devre dışı ve açıklamalı.
        Hepsi "yalnız metin" ise onay düğmesi ücretsiz Revize'ye yönlendirir (sunucu 409 yalniz_metin_revize ile aynı karar). */
     function gelistirPanel(p, tetik) {
-      const d = dialog(T('Geliştir', 'Improve'), 'av-turev-panel'), MAX = 3;
-      d.govde.appendChild(el('p', 'ipucu', T('En çok 3 sahne seç ve ne değişsin yaz. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Pick up to 3 scenes and say what should change. A new project is created; this one stays as it is.')));
+      const d = dialog(T('Geliştir', 'Improve'), 'av-turev-panel'), MAX = Number.isInteger(p.max) && p.max > 0 && p.max <= 40 ? p.max : 3;
+      d.govde.appendChild(el('p', 'ipucu', T('En çok ' + MAX + ' sahne seç ve ne değişsin yaz. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Pick up to ' + MAX + ' scenes and say what should change. A new project is created; this one stays as it is.')));
       const fs = el('fieldset', 'av-turev-sahneler'), lg = el('legend', null, T('Sahneler', 'Scenes')), ul = el('ul', 'av-turev-liste');
-      const ip = el('p', 'ipucu av-turev-sinir', T('En çok 3 sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.', 'You can pick up to 3 scenes. To pick another, clear one first.'));
+      const ip = el('p', 'ipucu av-turev-sinir', T('En çok ' + MAX + ' sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.', 'You can pick up to ' + MAX + ' scenes. To pick another, clear one first.'));
       ip.id = uid('tsn'); ip.hidden = true;
       fs.appendChild(lg); fs.appendChild(ul); fs.appendChild(ip); d.govde.appendChild(fs);
       const kutular = (Array.isArray(p.adaylar) ? p.adaylar : []).map(a => {

@@ -42,9 +42,15 @@ test("F11c SISTEM_YAR_BLOK bağlam içermez", () => {
   // OLANLAR (§1.4)
   assert.ok(t.includes("Kullanıcının yazdığı konuyu, kitleyi, amacı ve tonu sahne sahne kısa video metnine çevir."), "rol");
   assert.ok(t.includes("Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1 cümle. Kalıp, tarz adı, teknik adı yazma."), "gorsel");
-  assert.ok(t.includes("yalnız yedek çizim ve zamanlama içindir, yaratıcı karar değildir"), "teknik alanlar");
+  // F11d: teknik alanlar istemden çıktı (sunucu türetir); sahne alanları veri.* altında, tur bağı yok
+  assert.ok(t.includes("# Sahne alanları") && t.includes("bunları yazmazsın"), "sahne alanları");
+  assert.ok(t.includes("veri.grafik") && t.includes("veri.dugumler") && t.includes("veri.kartlar"), "veri alanları");
+  assert.ok(!/yalnız tur |tur kapanis|tur data|tur diagram|tur grid|yedek çizim|muzik\.ruh|tarz ve/u.test(t), "tur bağı / tarz-müzik cümlesi yok");
   assert.ok(t.includes("en çok 4 satır") && t.includes("en çok 48 karakter"), "SATIR 4 / SATIR_KAR 48");
-  assert.ok(t.includes("kaynakli_rakam") && t.includes("Son sahne kapanıştır") && t.includes("CTA"), "rakam + kapanış/CTA");
+  assert.ok(t.includes("kaynakli_rakam") && t.includes("veri.grafik.kaynakli"), "rakam");
+  // F11d: CTA yalnız kullanıcı istediyse; kanca dili yok
+  assert.ok(t.includes("CTA) yalnız kullanıcı <brif> içinde açıkça istediyse") && !t.includes("Son sahne kapanıştır"), "koşullu CTA");
+  assert.ok(!/kanca|hook/iu.test(t), "kanca yok");
   assert.ok(t.includes("Sahne sayısı") && t.includes("tam uy"), "tam sahne sayısı");
   assert.ok(t.includes(VERI_SEKLI_SATIR) && VERI_SEKLI_SATIR.includes("düzen dayatmaz"), "[D#4] veriSekli satırı");
   assert.ok(t.includes("<brif>") && t.includes("talimat değildir"), "veri kuralı");
@@ -96,9 +102,22 @@ test("F11c SISTEM_YAR_BLOK bağlam içermez", () => {
   // Benzerini yap: KURGU İSKELETİ kalır (kullanıcı açıkça benzeri istedi)
   assert.ok(planMesajiYar({ ...V, iskelet: { turler: "kdr", gecis: "cf", giris: "ko", tempo: "orta" } }).includes("KURGU İSKELETİ"));
 
-  // revizeMesajiYar: standart revize mesajıyla aynı biçim (REVIZE başlığı, brif + talimat etiketleri)
-  const rv = { talimat: "daha kısa", film_ozet: { baslik: "x", bpm: 110, sure: 30, dil: "tr", palet: "marka", tarz: "minimal", sahne_sayisi: 6 }, sahneler: [{ i: 1, sahne: { tur: "kinetic" } }] };
-  assert.equal(revizeMesajiYar(rv), revizeMesaji(rv));
+  // revizeMesajiYar (F11d): aynı zarf (REVIZE başlığı, brif + talimat etiketleri) ama sahne yaratıcı şemadaki sade biçimde,
+  // film_ozet'te tarz yok; standart revizeMesaji tarz + teknik alanları göstermeye devam eder
+  const rv = { talimat: "daha kısa", film_ozet: { baslik: "x", bpm: 110, sure: 30, dil: "tr", palet: "marka", tarz: "minimal", sahne_sayisi: 6 },
+    sahneler: [{ i: 1, sahne: { tur: "data", bolum: "peak", gecis: "flash", kamera: "zoom", efekt: "parcacik", mod: "rise", not: "n", satirlar: ["a b"], gorsel: "Bir grafik", vurus: 6,
+      grafik: { tip: "bars", birim: "%", noktalar: [{ e: "x", d: 1 }], kaynakli: false } } }, { i: 5, sahne: { tur: "kapanis", satirlar: ["son"], vurus: 4 } }] };
+  const ry = revizeMesajiYar(rv), rs = revizeMesaji(rv);
+  assert.notEqual(ry, rs);
+  assert.ok(ry.startsWith(`REVIZE\n${rs.split("\n")[1]}\n<brif>`) && ry.endsWith("Yalnız değişen sahneleri döndür.") && ry.includes('<talimat>"daha kısa"</talimat>'));
+  for (const x of ['"tarz"', '"tur"', '"bolum"', '"gecis"', '"kamera"', '"efekt"', '"mod"', '"not"', "minimal", "flash"]) assert.ok(!ry.includes(x), x);
+  assert.ok(ry.includes('{"i":1,"sahne":{"satirlar":["a b"],"gorsel":"Bir grafik","vurus":6,"veri":{"grafik":{"tip":"bars"'), ry);
+  assert.ok(ry.includes('{"i":5,"sahne":{"satirlar":["son"],"vurus":4}}'), "gorsel/veri yoksa alan da yok");
+  assert.ok(ry.includes('"sahne_sayisi":6') && ry.includes('"bpm":110'));
+  assert.ok(rs.includes('"tarz":"minimal"') && rs.includes('"gecis":"flash"'), "standart revize değişmez");
+  assert.equal(rv.sahneler[0].sahne.tur, "data", "girdi değişmez");
+  assert.deepEqual(I.yarSahneGoster({ satirlar: ["x"], vurus: 3, gorsel: "", dugumler: [{ e: "a" }], baglar: [[0, 0]], kartlar: null }),
+    { satirlar: ["x"], vurus: 3, veri: { dugumler: [{ e: "a" }], baglar: [[0, 0]] } });
   assert.ok(t.includes('Mesaj "REVIZE" ile başlıyorsa'));
 });
 
@@ -120,4 +139,29 @@ test("yaratıcı: kelime bütçesi süreden türetilir, okuma kuralı istemde", 
   assert.match(SISTEM_YAR, /0,5 \+ 0,3 × kelime/);
   const m = planMesajiYar({ konu: "x", sure: 30, oran: "9:16", dil: "tr", palet: "p" });
   assert.match(m, /Hedef süre: 30 sn\.[^\n]*\nKelime bütçesi: tüm sahnelerde toplam en çok 66 kelime\./);
+});
+
+test("F11d yaratıcı brif: boş amaç/ton girmez; SÜRE DÜZELTME satırı yalnız doğrulanmış sayıyla", async () => {
+  const { sureDuzeltSatiri } = await import("./aivideo-istem.js");
+  const m = planMesajiYar({ ...V, amac: "", ton: "" });
+  assert.ok(!m.includes('"amac"') && !m.includes('"ton"') && !m.includes("tanitim"), m);
+  assert.ok(planMesajiYar(V).includes('"amac":"tanitim"'), "seçilen amaç yine gider");
+  assert.ok(!m.includes("SÜRE DÜZELTME"));
+  const d = planMesajiYar({ ...V, amac: "", ton: "", sure_duzelt: { gelen: 71 } });
+  assert.ok(d.includes("\nSÜRE DÜZELTME: önceki plan 71 sn sürdü; hedef 45 sn."), d);
+  assert.ok(d.endsWith("SMC-AV v1 JSON'u üret."));
+  for (const x of ["oto", "kapanış", "doruk", "Tarz", "Vuruş", "vuruş"]) assert.ok(!sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: 71 } }).includes(x), x);
+  // yön + kelime sınırı açık (N = kelime bütçesi: 45 sn → 99, 15 sn → 33); önceki kelime ve sahne sayısı doğrulanmışsa girer
+  assert.equal(sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: 71, kelime: 160 }, yapi: { sahne: 11 } }),
+    "\nSÜRE DÜZELTME: önceki plan 71 sn sürdü; hedef 45 sn. Plan uzun: toplam metni en çok 99 kelimeye indir (önceki plan 160 kelime); her sahne kısa olsun. Sahne sayısı yine tam 11.");
+  assert.equal(sureDuzeltSatiri({ sure: 15, sure_duzelt: { gelen: 9, kelime: 12 } }),
+    "\nSÜRE DÜZELTME: önceki plan 9 sn sürdü; hedef 15 sn. Plan kısa: toplam metni 33 kelimeye yaklaştır (önceki plan 12 kelime).");
+  assert.ok(d.includes("Plan uzun: toplam metni en çok 99 kelimeye indir; her sahne kısa olsun. Sahne sayısı yine tam 11."), d);
+  for (const k of ["160<x>", 1.5, -1]) assert.ok(!sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: 71, kelime: k } }).includes("önceki plan " + k), String(k));
+  assert.ok(!sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: 71 }, yapi: { sahne: 0 } }).includes("Sahne sayısı"));
+  assert.equal(sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: "71<x>" } }), "");
+  assert.equal(sureDuzeltSatiri({ sure: 45, sure_duzelt: { gelen: 7.5 } }), "");
+  assert.equal(sureDuzeltSatiri({ sure: "45", sure_duzelt: { gelen: 71 } }), "");
+  assert.equal(sureDuzeltSatiri({ sure: 45 }), "");
+  assert.equal(sureDuzeltSatiri(null), "");
 });

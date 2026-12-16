@@ -1,5 +1,5 @@
 /* aivideo-sahne-host.js — SmcAvSahne (F11 Yaratıcı mod): özel sahne kodunu ayrı kökenli, kum havuzlu kabukta
-   (https://smc-sahne.pages.dev/k1; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
+   (https://smc-sahne.pages.dev/k2; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
    iframe: sandbox="allow-scripts" (allow-same-origin YOK → köken "null"), allow="" (izin yok), referrerpolicy no-referrer.
    F11c havuz: sahne başına bir iframe (IFRAME_SAHNE 1), aynı anda en çok AKTIF_IFRAME 3 canlı iframe (odak, sonraki, önceki);
    uzaktaki iframe kapanır, LRU kalır; geri dönülünce YENİ iframe açılır (k1 belge başına tek yukle). Tek "message" dinleyicisi
@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/k1?v=1';
+  const KAYNAK = 'https://smc-sahne.pages.dev/k2?v=1';
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
@@ -76,6 +76,9 @@
     out.metinler = liste(o.metinler, 6, x => typeof x === 'string').map(x => x.slice(0, 200));
     out.sayilar = liste(o.sayilar, 8, sayi);
     out.etiketler = liste(o.etiketler, 8, x => typeof x === 'string').map(x => x.slice(0, 200));
+    // F11d (yalnız yaratıcı sahneVeri bu alanları yazar; yoksa çıktı eskisiyle bayt bayt aynı)
+    if (typeof o.gorsel === 'string') out.gorsel = o.gorsel.slice(0, 200);
+    if (Array.isArray(o.satirlar)) out.satirlar = liste(o.satirlar, 6, x => typeof x === 'string').map(x => x.slice(0, 200));
     return out;
   }
   /* sahnelerTemizle(liste) → { tamam:[{id,sure,veri,kod}], red:[{id,hata}] } — sahne kodu ≤ 12 KB (iframe başı ≤ 36 KB; iframe'de
@@ -110,9 +113,17 @@
     return projeTemizle({ w, h, fps, tohum: t, palet, font: FONT, guvenli: guvenli && { x: guvenli.x, y: guvenli.y, w: guvenli.w, h: guvenli.h }, dil: film && film.dil });
   }
   /* sahneVeri(s, film, i?) → kabuğun y.veri'si: başlık + metinler + sayılar + etiketler (sahnenin yedek şablon içeriğinden).
-     Yaratıcı filmde (sahne 0 özel; standartta 0 hiç özel olmaz) film başlığı yalnız sahne 0'a verilir: istem "başlık yalnız sahne 0'da"
-     der, öteki sahnelerde başlık boş gelir (kod yedeği y.veri.baslik'e düşse de başlık her sahnede tekrarlanmaz). */
-  const yaraticiFilm = film => !!(film && Array.isArray(film.sahneler) && film.sahneler[0] && film.sahneler[0].tur === 'ozel');
+     F11d (yalnız yaratıcı film: ilk ya da son sahne özel; standartta ikisi de özel olmaz): her sahne film başlığını alır (F11c'de yalnız sahne 0
+     alıyordu; "başlığı yalnız sahne 0'da çiz" kararı istemdedir, veri eksik kalmaz) ve ek olarak `gorsel` (sahnenin görsel tarifi,
+     ≤200, yoksa '') ile `satirlar` (sahnenin kendi satırları, ≤6) gelir. Standart filmde çıktı eskisiyle aynı. i artık kullanılmaz. */
+  /* yaratıcı film = ilk ya da son sahne özel (aivideo-motor.js yaraticiKip ve aivideo-ozel.js yaraticiFilm ile aynı ölçüt; standart
+     Geliştir 0. sahneyi ve kapanışı özel yapamaz, F11b §2). Motor yüklü değilken de aynı sonuç için kural burada da yazılı. */
+  function yaraticiFilm(film) {
+    const L = film && Array.isArray(film.sahneler) ? film.sahneler : [], a = L[0], b = L[L.length - 1];
+    return L.length > 0 && !!((a && a.tur === 'ozel') || (b && b.tur === 'ozel'));
+  }
+  /* sahne koduna giden kullanıcı metni tek temizlikten geçer: kontrol karakterleri boşluğa, kırp, ≤200 */
+  const duzMetin = x => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200) : '');
   function sahneVeri(s, film, i) {
     const metinler = [], sayilar = [], etiketler = [];
     for (const x of Array.isArray(s.satirlar) ? s.satirlar : []) if (typeof x === 'string' && x) metinler.push(x);
@@ -120,8 +131,12 @@
     for (const d of Array.isArray(s.dugumler) ? s.dugumler : []) if (d && d.e) etiketler.push(d.e);
     const g = s.grafik;
     for (const p of g && Array.isArray(g.noktalar) ? g.noktalar : []) { if (p && sayi(p.d)) sayilar.push(p.d); if (p && p.e) etiketler.push(p.e); }
-    const baslik = yaraticiFilm(film) && Number.isInteger(i) && i > 0 ? '' : (film && typeof film.baslik === 'string' ? film.baslik : '') || metinler[0] || '';
-    return { baslik, metinler: metinler.slice(0, 6), sayilar: sayilar.slice(0, 8), etiketler: etiketler.slice(0, 8) };
+    const baslik = (film && typeof film.baslik === 'string' ? film.baslik : '') || metinler[0] || '';
+    const v = { baslik, metinler: metinler.slice(0, 6), sayilar: sayilar.slice(0, 8), etiketler: etiketler.slice(0, 8) };
+    if (!yaraticiFilm(film)) return v;
+    v.gorsel = duzMetin(s.gorsel);
+    v.satirlar = (Array.isArray(s.satirlar) ? s.satirlar : []).map(duzMetin).filter(x => x).slice(0, 6);
+    return v;
   }
   /* sahnelerYap(film, {fps}) → [{id, sure, veri, kod, i}] — kodu olan tur:"ozel" sahneler (id = Sema.ozelId). */
   function sahnelerYap(film, o) {

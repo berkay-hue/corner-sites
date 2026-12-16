@@ -176,11 +176,26 @@
     return '';
   }
   /* gelistirAdaylar(film) → [{i, yazi, ozel}]: 0 < i < n, kapanış hariç (sunucu 0<i<n ister; kapanış özele çevrilemez).
-     Yaratıcı filmde kapanış da özel sahnedir (ozel.yedek_tur 'kapanis'); sunucu onu da reddeder, aday olmaz. */
+     Standartta kapanış özel sahne olsa bile (ozel.yedek_tur 'kapanis') aday olmaz. Yaratıcı film: 0 ≤ i < SAHNE_MAX, kapanış dahil (F11d). */
   const kapanisMi = s => s.tur === 'kapanis' || (ozelMi(s) && s.ozel.yedek_tur === 'kapanis');
+  /* F11d (§9): yaratıcı film = ilk ya da son sahnesi özel (sunucu/motor/özel ile aynı ölçüt). Yaratıcıda sahne 0 ve kapanış da
+     seçilebilir; üst sınır OZEL_SAYI değil SAHNE_MAX (sunucu AV.SAHNE). Standart kurallar birebir F11b. */
+  const SAHNE_MAX = 40;
+  function yaraticiMi(film) {
+    const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
+    return l.length > 0 && (ozelMi(l[0]) || ozelMi(l[l.length - 1]));
+  }
+  /* F11d inceleme (F2): kip sahne sırasından okunur (ilk/son özel). Düzenleyicide taşı/sil/kopyala/tür değişimi filmi
+     Standart↔Yaratıcı arasında çevirmesin diye aday sahne listesi kipi koruyor mu bakılır; korumuyorsa değişiklik reddedilir. */
+  function kipKorur(onceSahneler, sonraSahneler) {
+    return yaraticiMi({ sahneler: onceSahneler }) === yaraticiMi({ sahneler: sonraSahneler });
+  }
+  /* F11d inceleme (F5): yaratıcı Geliştir'de seçilebilecek en çok sahne; sahne-host VIDEO_SAHNE_MAX (16) üstü video yedeğe düşerdi */
+  const GELISTIR_YAR_MAX = Math.min(SAHNE_MAX, 16);
   function gelistirAdaylar(film) {
     const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
-    return l.map((s, i) => ({ i, s })).filter(x => x.i > 0 && x.s && !kapanisMi(x.s))
+    const yar = yaraticiMi(film);
+    return l.map((s, i) => ({ i, s })).filter(x => (yar ? x.i < SAHNE_MAX : x.i > 0 && !kapanisMi(x.s || {})) && x.s)
       .map(x => ({ i: x.i, yazi: sahneYazi(x.s).trim().slice(0, 80), ozel: ozelMi(x.s) }));
   }
   /* gelistirDurum(film, secili[]) → {sinif: {i: 'ozel'|'cevir'|'metin'}, hepsiMetin}
@@ -189,8 +204,10 @@
     const l = film && Array.isArray(film.sahneler) ? film.sahneler : [];
     let n = l.filter(ozelMi).length;
     const sinif = {}, dz = Array.from(new Set((secili || []).filter(i => Number.isInteger(i) && l[i]))).sort((a, b) => a - b);
+    const yar = yaraticiMi(film);  /* F11d: yaratıcıda metin sınıfı yok; özel olmayan her seçim özele çevrilir (sunucu gelistirSinif) */
     dz.forEach(i => {
       if (ozelMi(l[i])) sinif[i] = 'ozel';
+      else if (yar) sinif[i] = 'cevir';
       else if (n < OZEL_SAYI && l[i].tur !== 'kapanis') { sinif[i] = 'cevir'; n++; } else sinif[i] = 'metin';
     });
     return { sinif, hepsiMetin: dz.length > 0 && dz.every(i => sinif[i] === 'metin') };
@@ -202,7 +219,7 @@
     const ad = new Set(gelistirAdaylar(film).map(x => x.i));
     const dz = Array.from(new Set(Array.isArray(dizin) ? dizin : [])).sort((a, b) => a - b);
     const t = typeof istek === 'string' ? istek.trim() : '';
-    if (!dz.length || dz.length > 3 || !dz.every(i => ad.has(i)) || t.length < 3 || t.length > 300) return null;
+    if (!dz.length || dz.length > (yaraticiMi(film) ? GELISTIR_YAR_MAX : 3) || !dz.every(i => ad.has(i)) || t.length < 3 || t.length > 300) return null;
     const gon = new Map(), secili = dz.map(i => {
       const c = kopyala(film.sahneler[i]); gon.set(i, c);
       const g = kopyala(c); if (g.ozel) delete g.ozel.kod;
@@ -412,5 +429,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, SAHNE_MAX, GELISTIR_YAR_MAX, yaraticiMi, kipKorur, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
 });

@@ -489,14 +489,15 @@ test("aivideo.js bağı: Benzerini yap (çubuk + Beğendiklerim), benzer gövdes
 });
 
 /* ---------- F11c D: inceleme düzeltmeleri ---------- */
-test("F11c D gelistir adaylar yaratıcı film: özel kapanış (yedek_tur kapanis) aday değil ve gövdeye girmez; öteki özel sahneler aday", () => {
+/* F11d §9 bu kuralı genişletti: yaratıcı filmde sahne 0 ve özel kapanış da aday (sunucu gelistirGirdi {yaratici:true} ile aynı) */
+test("F11c D → F11d gelistir adaylar yaratıcı film: sahne 0 ve özel kapanış (yedek_tur kapanis) dahil hepsi aday; gövdeye girer", () => {
   const f = yeni(), n = f.sahneler.length;
   f.sahneler = f.sahneler.map((s, i) => { const c = { ...s }; delete c.hareket; return { ...c, tur: "ozel", ozel: { teknik: "cv", yedek_tur: s.tur, kod_id: 100 + i } }; });
   assert.equal(f.sahneler[n - 1].ozel.yedek_tur, "kapanis");
   const ad = AK.gelistirAdaylar(f).map(x => x.i);
-  assert.deepEqual(ad, Array.from({ length: n - 2 }, (_, k) => k + 1));
+  assert.deepEqual(ad, Array.from({ length: n }, (_, k) => k));
   assert.ok(AK.gelistirAdaylar(f).every(x => x.ozel === true));
-  assert.equal(AK.gelistirGovde(f, EB_ID, [n - 1], "daha kısa", 30), null, "yaratıcı özel kapanış seçilemez");
+  assert.deepEqual(AK.gelistirGovde(f, EB_ID, [n - 1], "daha kısa", 30).govde.sahneler, [n - 1], "yaratıcı özel kapanış seçilebilir");
   assert.ok(AK.gelistirGovde(f, EB_ID, [1, n - 2], "daha kısa", 30));
   // standart film: aday listesi aynı (0<i<n-1)
   assert.deepEqual(AK.gelistirAdaylar(ebeveyn()).map(x => x.i), Array.from({ length: n - 2 }, (_, k) => k + 1));
