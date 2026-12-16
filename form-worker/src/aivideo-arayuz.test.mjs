@@ -901,3 +901,40 @@ test("begeniler eylemleri ebeveyn_id: Beğendiklerim satırı benzer/gelistir do
   assert.ok(AV.includes("benzer:function(b){bzAc(V,{proje_id:pp.id,baslik:pp.film.baslik},pp,b)}"));
   assert.ok(AV.includes("tv:{tur:'benzer',ebeveyn_id:x.proje_id,ebeveyn_ad:x.baslik,konu:al.konu}"));
 });
+
+test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen sektör, görsel dil adı; Beğeni sıralaması sira=begeni; alan yoksa F11 kartı birebir", () => {
+  const ADM = readFileSync(new URL(KOK + "smc-admin.js", import.meta.url), "utf8");
+  const HTML = readFileSync(new URL(KOK + "../hesap/admin.html", import.meta.url), "utf8");
+  const dilim = (ad, son) => { const b = ADM.indexOf("function " + ad + "("), e = ADM.indexOf(son, b); assert.ok(b > 0 && e > b, ad); return ADM.slice(b, e); };
+  const kodB = dilim("sahneBegeni", "\n  function sahneHata(");
+  const kodS = dilim("sahneSorgu", "\n  /* F11b beğeni");
+  const sayi = n => (n == null || n === "") ? "—" : Number(n).toLocaleString("tr-TR");
+  const kur = (pencere, alanlar) => new Function("window", "sayi", "$", kodB + kodS + "\nreturn {sahneBegeni, sahneSorgu};")(pencere, sayi, s => alanlar[s] || null);
+  // katalog (A'nın aivideo-gorsel-dil.js) yalnız bul(kod) → {kod, ad_tr} sözleşmesiyle kullanılır; burada saplama
+  const G = { bul: k => (k === "ng" ? { kod: "ng", ad_tr: "Neon / Gece", ad_en: "Neon / Night" } : null) };
+  const alan = { "#ad-sahne-durum": { value: "onayli" }, "#ad-sahne-teknik": { value: " PRT " }, "#ad-sahne-sira": { value: "yeni" } };
+  let F = kur({ SmcAvGorselDil: G }, alan);
+  // F11 yanıtı (begeni/gorsel_dil yok): ek satır yok, kart F11 ile aynı
+  assert.deepEqual(F.sahneBegeni({ id: 1, teknik: "prt" }), []);
+  assert.deepEqual(F.sahneBegeni(null), []);
+  assert.deepEqual(F.sahneBegeni({ id: 2, begeni: 1234, begeni_ucretli: 1000, begeni_deneme: 234, begeni_sektor: "e-ticaret", gorsel_dil: "ng" }), [
+    ["Beğeni", "1.234 hesap (1.000 ücretli · 234 deneme)"], ["En çok beğenen sektör", "e-ticaret"], ["Görsel dil", "Neon / Gece (ng)"]]);
+  assert.deepEqual(F.sahneBegeni({ id: 3, begeni: 0, gorsel_dil: null }), [["Beğeni", "0 hesap (0 ücretli · 0 deneme)"], ["En çok beğenen sektör", "—"], ["Görsel dil", "—"]]);
+  // bilinmeyen kod ve katalog yüklenmemişse kod yazılır (metin olarak; textContent ile çizilir)
+  assert.deepEqual(F.sahneBegeni({ id: 4, begeni: 2, gorsel_dil: "zz" }).at(-1), ["Görsel dil", "zz"]);
+  assert.deepEqual(kur({}, alan).sahneBegeni({ id: 5, gorsel_dil: "hy" }), [["Görsel dil", "hy"]]);
+  // sıralama: varsayılan (En yeni) sorguya girmez → F11 sorgusu birebir; Beğeni → sira=begeni
+  assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt");
+  alan["#ad-sahne-sira"].value = "begeni";
+  assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt&sira=begeni");
+  delete alan["#ad-sahne-sira"];
+  assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt", "seçim yoksa (eski HTML) eski sorgu");
+  // kart bağlantısı, değişince yeniden yükleme, yalnız textContent
+  assert.ok(ADM.includes("['Karar',sahneTarih(r.karar_at)]].concat(sahneBegeni(r)).forEach("));
+  assert.ok(ADM.includes("var si=$('#ad-sahne-sira');if(si)si.addEventListener('change',function(){sahneYukle(null,false)});"));
+  assert.ok(!/innerHTML/.test(kodB));
+  // admin.html: Sıralama seçimi etiketli, katalog smc-admin.js'ten önce
+  assert.match(HTML, /<label class="etiket" for="ad-sahne-sira">Sıralama<\/label>\s*<select class="kutu" id="ad-sahne-sira">\s*<option value="yeni">En yeni<\/option>\s*<option value="begeni">Beğeni<\/option>\s*<\/select>/);
+  const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a38" defer');
+  assert.ok(g > 0 && a > g, "görsel dil kataloğu smc-admin.js'ten önce");
+});
