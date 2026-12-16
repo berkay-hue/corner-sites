@@ -15,7 +15,7 @@ import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KO
 import { denetle, izCikar } from "./aivideo-sahne-kontrol.js";
 
 // ---- kredi ----
-const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15 };
+const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
 function krediSayi(env, ad) {
   const ham = env[ad];
   if (ham === undefined || ham === null || ham === "") return KREDI_VARSAYILAN[ad];
@@ -24,12 +24,16 @@ function krediSayi(env, ad) {
   console.warn("aivideo kredi ayarı geçersiz", ad);
   return KREDI_VARSAYILAN[ad];
 }
-// → { birim, standart, yaratici, vg_std, vg_yar } (vg_yar ≥ vg_std ≥ 1)
+// → { birim, standart, yaratici, vg_std, vg_yar, gelistir, benzer, vg_gel, vg_ben } (vg_yar ≥ vg_std ≥ 1; vg_gel ≥ 1; vg_ben ≥ vg_std)
+// F11b: AV_KREDI_GELISTIR (Geliştir, varsayılan 10) ve AV_KREDI_BENZER (Benzerini yap, varsayılan 15); wrangler.toml'a var eklenmez.
 export function krediAyar(env) {
   const birim = krediSayi(env, "AV_KREDI_BIRIM"), standart = krediSayi(env, "AV_KREDI_STANDART"), yaratici = krediSayi(env, "AV_KREDI_YARATICI");
+  const gel = krediSayi(env, "AV_KREDI_GELISTIR"), ben = krediSayi(env, "AV_KREDI_BENZER");
   const vg_std = Math.max(1, Math.round(standart / birim));
   const vg_yar = Math.max(vg_std, Math.round(yaratici / birim));
-  return { birim, standart: vg_std * birim, yaratici: vg_yar * birim, vg_std, vg_yar };
+  const vg_gel = Math.max(1, Math.round(gel / birim));
+  const vg_ben = Math.max(vg_std, Math.round(ben / birim));
+  return { birim, standart: vg_std * birim, yaratici: vg_yar * birim, vg_std, vg_yar, gelistir: vg_gel * birim, benzer: vg_ben * birim, vg_gel, vg_ben };
 }
 
 // AIVIDEO_YARATICI: "" yalnız yönetim, "1" herkes, "3,7" bu kullanıcılar + yönetim. AI Video kapalıysa çağıran zaten 404 verir.

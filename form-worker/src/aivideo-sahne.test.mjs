@@ -608,8 +608,12 @@ test("çeşitlilik: farklı tohumlarla teknik seçimi geniş; son kullanılanlar
 
 test("krediAyar: varsayılan 5/5/15, geçersiz değer varsayılana döner, YARATICI 20 → vg_yar 4", t => {
   t.mock.method(console, "warn", () => {});
-  assert.deepEqual(krediAyar({}), { birim: 5, standart: 5, yaratici: 15, vg_std: 1, vg_yar: 3 });
-  assert.deepEqual(krediAyar({ AV_KREDI_BIRIM: "0", AV_KREDI_STANDART: "x", AV_KREDI_YARATICI: "1.5" }), { birim: 5, standart: 5, yaratici: 15, vg_std: 1, vg_yar: 3 });
+  const V = { birim: 5, standart: 5, yaratici: 15, vg_std: 1, vg_yar: 3, gelistir: 10, benzer: 15, vg_gel: 2, vg_ben: 3 };
+  assert.deepEqual(krediAyar({}), V);
+  assert.deepEqual(krediAyar({ AV_KREDI_BIRIM: "0", AV_KREDI_STANDART: "x", AV_KREDI_YARATICI: "1.5", AV_KREDI_GELISTIR: "-1", AV_KREDI_BENZER: "y" }), V);
+  assert.equal(krediAyar({ AV_KREDI_GELISTIR: "2" }).vg_gel, 1, "geliştir en az 1 vg");
+  assert.equal(krediAyar({ AV_KREDI_BENZER: "2" }).vg_ben, 1, "benzer standarttan ucuz olamaz");
+  assert.equal(krediAyar({ AV_KREDI_BENZER: "2", AV_KREDI_STANDART: "10" }).vg_ben, 2);
   assert.equal(krediAyar({ AV_KREDI_YARATICI: "20" }).vg_yar, 4);
   assert.equal(krediAyar({ AV_KREDI_YARATICI: "2" }).vg_yar, 1, "yaratıcı standarttan ucuz olamaz");
 });
@@ -650,7 +654,7 @@ test("revize: özel sahne modele yedek türüyle gider, kod gönderilmez; yanıt
 test("/gen/quota aivideo_kredi: birim/standart/yaratıcı/kalan + yaratici_acik bayrağa göre", async () => {
   const db = freshDb();
   let q = await call(db, "/gen/quota", { anon: ANON });
-  assert.deepEqual(q.body.aivideo_kredi, { birim: 5, standart: 5, yaratici: 15, kalan: 10, yaratici_acik: false });
+  assert.deepEqual(q.body.aivideo_kredi, { birim: 5, standart: 5, yaratici: 15, gelistir: 10, benzer: 15, kalan: 10, yaratici_acik: false });
   q = await call(db, "/gen/quota", { anon: ANON }, { env: YENV });
   assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
   q = await call(db, "/gen/quota", { anon: ANON }, { who: "E", env: YENV });

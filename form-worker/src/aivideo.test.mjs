@@ -1287,3 +1287,31 @@ test("F10 istem: fikirdeki kurgu isteği brif.yonetim olarak döner (önbellekte
   assert.deepEqual([r.body.onbellek, r.body.brif.yonetim], [true, y]);
   assert.ok(!("yonetim" in (await call(db, "/gen/aivideo", { ...b, fikir: "Panel tanıtımı" }, { q: [cevap] })).body.brif));
 });
+
+// ---- F11b A0 sözleşme ----
+test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () => {
+  const db = freshDb();
+  let q = await call(db, "/gen/quota", { anon: ANON });
+  assert.equal(q.status, 200);
+  assert.equal(q.body.aivideo_kredi.gelistir, 10);
+  assert.equal(q.body.aivideo_kredi.benzer, 15);
+  assert.equal(q.body.aivideo_kredi.yaratici_acik, false);
+  assert.equal(q.body.begeni_n, 0);  // 0040 yok: semaEksik → 0
+  q = await call(db, "/gen/quota", { anon: ANON }, { env: { AIVIDEO_YARATICI: "1" } });
+  assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
+  assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [10, 15]);
+});
+
+test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açık 501; LLM yok, hak düşmez", async () => {
+  const db = freshDb();
+  for (const mod of ["gelistir", "benzer", "begen", "begeniler"]) {
+    let r = await call(db, "/gen/aivideo", { mod, proje_id: proje() });
+    assert.deepEqual([mod, r.status, r.body.error], [mod, 404, "not_found"]);
+    r = await call(db, "/gen/aivideo", { mod, proje_id: proje() }, { env: { AIVIDEO_YARATICI: "1" } });
+    assert.deepEqual([mod, r.status, r.body.error], [mod, 501, "not_implemented"]);
+    assert.equal(r.f.llm, 0);
+  }
+  assert.equal(vg(db), 0);
+  const r = await call(db, "/gen/aivideo", { mod: "begen", proje_id: proje(), x: "a".repeat(2000) });
+  assert.equal(r.status, 413);
+});

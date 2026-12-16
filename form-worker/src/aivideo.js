@@ -27,6 +27,8 @@ import {
 } from "./generate.js";
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiKaydet, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
+import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
+import { semaEksik } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -58,8 +60,11 @@ export const AV = Object.freeze({
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
   // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde 30 sahne kodu ('avs2')
   SAHNE_TAVAN_ORAN: 0.5, SAHNE_GUN: 30, MAX_TOK_SAHNE: 2500, T_SAHNE: 60000, SAHNE_BODY: 1024, SONUC_BODY: 512, OZEL_SAYI: 3,
+  // F11b: Geliştir günlük sınırı + gövde; beğeni listesi tavanı, kütüphane beğeni sinyali için hesap yaşı (gün), begen gövdesi
+  GELISTIR_GUN: 20, GELISTIR_BODY: 8192, BEGENI_MAX: 200, BEGENI_SINYAL_GUN: 7, BEGEN_BODY: 1024,
 });
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
+const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const SABLON_RE = /^[a-z0-9-]{1,32}$/, HEX_RE = /^#[0-9a-f]{6}$/;
 // F10 U3: kompozitör alanları (isteğe bağlı; istemci aivideo-sema.js ile birebir). FILM_SEMA'ya girmez (model üretmez).
@@ -717,6 +722,13 @@ export async function aivideoRoute(c) {
     if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
     return body.mod === "sahne" ? sahne(c, a) : sahneSonuc(c, a);
   }
+  if (TUREV_MOD.has(body.mod)) {  // F11b (aivideo-turev.js, B): Geliştir / Benzerini yap / Beğen / Beğendiklerim
+    const sinir = body.mod === "gelistir" ? AV.GELISTIR_BODY : body.mod === "benzer" ? AV.PLAN_BODY : AV.BEGEN_BODY;
+    if (c.size > sinir) return fail("too_large", 413, origin);
+    if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
+    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    return TUREV_MOD.get(body.mod)(c, a);
+  }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (body.mod === "plan" && c.size > AV.PLAN_BODY) return fail("too_large", 413, origin);
@@ -737,11 +749,17 @@ async function aylik(c, a, month) {
   try { return await planCounts(c.db, month, a.user.id, a.user, a.P); } catch (e) { if (noTable(e)) return null; throw e; }
 }
 
-async function plan(c, a) {
+// F11b sözleşmesi (plan §0.3): dışa açık; benzer (aivideo-turev.js) doğrulanmış v ve secenek.benzer = { ebeveyn_id, cocuk_id,
+// gorsel_dil, imza, tarz, yonetim, teknikler, ebeveyn_hashler } ile çağırır. v verilmezse gövde planGirdi ile doğrulanır.
+// A0: yalnız imza; secenek.benzer'in davranışı (vg_ben, 'avb', kart zorlama, kütüphane kapalı) A4'te gelir.
+export async function plan(c, a, v, secenek = {}) {
   const { env, db, body, origin, ip } = c;
-  const g = planGirdi(body);
-  if (g.field) return fail("bad_input", 400, origin, { field: g.field });
-  const v = g.v, uid = a.user.id, proje = body.proje_id, P = a.P;
+  if (v === undefined) {
+    const g = planGirdi(body);
+    if (g.field) return fail("bad_input", 400, origin, { field: g.field });
+    v = g.v;
+  }
+  const uid = a.user.id, proje = secenek.benzer?.cocuk_id ?? body.proje_id, P = a.P;
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
@@ -1008,6 +1026,11 @@ async function istem(c, a) {
   return json({ ok: false, error: kod, charged: false }, durum, origin);
 }
 
+async function begeniSay(db, uid) {
+  try { return (await db.prepare("SELECT COUNT(*) AS n FROM aivideo_begeni WHERE user_id = ?").bind(uid).first())?.n || 0; }
+  catch (e) { if (semaEksik(e)) return 0; throw e; }
+}
+
 // /gen/quota ek alanları: bayrak bu kullanıcıya açıksa { aivideo: true, aivideo_kalan: { ay, gun } } (yalnız uç listesinde olan sitede);
 // kapalıysa alan eklenmez (yanıt bayraksız hâliyle aynı kalır, arayüz alan yoksa özelliği gizler).
 export async function aivideoDurum(c, a, m, U) {
@@ -1023,7 +1046,9 @@ export async function aivideoDurum(c, a, m, U) {
   return {
     aivideo: true, aivideo_kalan: { ay, gun: demo ? 0 : Math.max(0, Math.min(PG - n.avp, U - n.u)) },
     // F11: kredi gösterimi (ay × birim); yaratıcı seçici yalnız yaratici_acik iken ve kalan ≥ yaratici iken etkin
-    aivideo_kredi: { birim: K.birim, standart: K.standart, yaratici: K.yaratici, kalan: ay * K.birim, yaratici_acik: await yaraticiAcik(c, uid) },
+    aivideo_kredi: { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: ay * K.birim,
+      yaratici_acik: await yaraticiAcik(c, uid) },
+    begeni_n: await begeniSay(c.db, uid),  // F11b: Beğendiklerim sayısı (0040 yoksa 0)
   };
 }
 
