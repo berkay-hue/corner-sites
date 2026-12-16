@@ -66,9 +66,13 @@ export const AV = Object.freeze({
   // SAHNE_DENEME sahne başı deneme ('avsd'); YAR_YENIDEN ücretsiz yeniden plan proje/gün ('avyt'); SAHNE_KULLANICI_ORAN kullanıcı
   // başı sahne alt tavanı payı; SAHNE_USD_TAHMIN plan anı kapasite rezervasyonu (USD/sahne). OZEL_SAYI 3 yalnız Geliştir + eski istemci.
   MAX_TOK_PLAN_YAR: 6000, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1, SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06,
+  // F11d §5: süre düzeltme yeniden çağrısı ilk plan çağrısıyla birlikte T_PLAN içinde kalır (istemci isteği 95 sn'de keser);
+  // ilk çağrıdan sonra bu kadar süre kalmadıysa yeniden çağrı yapılmaz (kod sabiti; wrangler değişkeni değil)
+  SURE_DUZELT_MIN_MS: 20000,
 });
 // F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
-export const YAR_SURUM = "av1.3-y3";
+// F11d: av1.3-y4 (sade yaratıcı şema; tur/bolum/tarz sunucuda). Eski y3 önbellek anahtarları kendiliğinden ıskalar.
+export const YAR_SURUM = "av1.3-y4";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -107,9 +111,16 @@ export const FILM_SEMA = O({
 }, ["v", "baslik", "dil", "bpm", "palet", "tarz", "muzik", "sahneler", "aciklama", "etiketler"]);
 // F11c yaratıcı kip: her sahne özel çizilir (seçim yok, ozel_aday kalktı); model sahne başına yazılana göre ne anlatıp
 // göstereceğini tek cümleyle yazar (gorsel, sunucu ≤200 karaktere kırpar). additionalProperties:false korunur.
-export const SAHNE_SEMA_YAR = O({ ...SAHNE_SEMA.properties, gorsel: S }, [...SAHNE_SEMA.required, "gorsel"]);
-export const FILM_SEMA_YAR = O({ ...FILM_SEMA.properties, sahneler: A(SAHNE_SEMA_YAR) }, FILM_SEMA.required);
+// F11d §4a: yaratıcı şema SAHNE_SEMA'dan türemez, sade: { satirlar, gorsel, vurus, veri? }. tur/bolum/gecis/kamera/efekt/mod ve
+// film tarz/muzik/renkler modele gösterilmez; yedek çizim için sunucu yaraticiTamamla ile deterministik doldurur. veri isteğe bağlı
+// (iç alanları da): grafik/dugumler+baglar/kartlar yedek türü belirler. Standart SAHNE_SEMA/FILM_SEMA/REVIZE_SEMA aynen kalır.
+const VERI_SEMA_YAR = O({
+  grafik: O({ tip: E(GRAFIK), birim: S, noktalar: A(O({ e: S, d: N })), kaynakli: B }), dugumler: A(O({ e: S })), baglar: A(A(I)), kartlar: A(O({ b: S, a: S })),
+}, []);
+export const SAHNE_SEMA_YAR = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR }, ["satirlar", "gorsel", "vurus"]);
+export const FILM_SEMA_YAR = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), sahneler: A(SAHNE_SEMA_YAR), aciklama: S, etiketler: A(S) });
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
+export const REVIZE_SEMA_YAR = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA_YAR })) });
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
 export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
 export const ISTEM_SISTEM_BLOK = istemSistemi({ TARZ, AMAC, TON });
@@ -389,6 +400,24 @@ const sahneKelime = s => s.satirlar.reduce((n, x) => n + kelime(x), 0)
   + (s.kartlar || []).reduce((n, k) => n + kelime(k.b) + kelime(k.a || ""), 0) + (s.dugumler || []).reduce((n, d) => n + kelime(d.e), 0);
 export const enAzVurus = (s, bpm) => clamp(Math.ceil(Math.max(1.5, 0.5 + 0.3 * sahneKelime(s)) * bpm / 60 - 1e-9), 1, 32);
 const topla = a => a.reduce((x, y) => x + y, 0);
+// Filmin okunan toplam kelimesi (enAzVurus ile aynı sayım); F11d süre düzeltme satırına girer
+export const planKelime = film => topla((film?.sahneler || []).map(s => (Array.isArray(s?.satirlar) ? sahneKelime(s) : 0)));
+
+// Vuruşları toplam hedef'e orantılı ölçekler (bpm sabit): her sahne [min[i], 32] içinde; yuvarlama farkı sondan başa birer vuruşla
+// kapatılır (≤ 64 tur). zamanla'nın son aşaması ve yaratıcı süre kapısı ortak kullanır. Saf; yeni dizi döner.
+export function vurusOlcekle(v0, min, hedef) {
+  const B = topla(v0);
+  const v = v0.map((x, i) => clamp(Math.round(x * hedef / B), min[i], 32));
+  let fark = hedef - topla(v);
+  for (let tur = 0; fark !== 0 && tur < 64; tur++) {
+    let oldu = false;
+    for (let i = v.length - 1; i >= 0 && fark !== 0; i--) {
+      if (fark > 0 && v[i] < 32) { v[i]++; fark--; oldu = true; } else if (fark < 0 && v[i] > min[i]) { v[i]--; fark++; oldu = true; }
+    }
+    if (!oldu) break;
+  }
+  return v;
+}
 
 // Süre: önce enaz vuruşlar; hedefin ±%10'unda değilse bpm, sonra vuruş ölçeklemesi. { bpm, vurus[] }
 function zamanla(sahneler, bpm0, T, uyarilar, sinir) {
@@ -400,18 +429,7 @@ function zamanla(sahneler, bpm0, T, uyarilar, sinir) {
     const b2 = clamp(Math.round(topla(v) * 60 / T), sinir[0], sinir[1]);
     const v2 = uygula(b2);
     bpm = b2; v = v2;
-    if (!icinde(v, bpm)) {
-      const min = sahneler.map(s => enAzVurus(s, bpm)), hedef = Math.round(T * bpm / 60), B = topla(v);
-      v = v.map((x, i) => clamp(Math.round(x * hedef / B), min[i], 32));
-      let fark = hedef - topla(v);
-      for (let tur = 0; fark !== 0 && tur < 64; tur++) {
-        let oldu = false;
-        for (let i = v.length - 1; i >= 0 && fark !== 0; i--) {
-          if (fark > 0 && v[i] < 32) { v[i]++; fark--; oldu = true; } else if (fark < 0 && v[i] > min[i]) { v[i]--; fark++; oldu = true; }
-        }
-        if (!oldu) break;
-      }
-    }
+    if (!icinde(v, bpm)) v = vurusOlcekle(v, sahneler.map(s => enAzVurus(s, bpm)), Math.round(T * bpm / 60));
   }
   if (!icinde(v, bpm)) uyarilar.push({ kod: "sure_hedef_disi", sure: Math.round(topla(v) * 60 / bpm * 10) / 10 });
   return { bpm, v };
@@ -455,29 +473,93 @@ function renkler(v) {
   return out;
 }
 
-// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz ("oto" = modelinki), kacin, renkler, kaynakli }. → { ok, film, uyarilar } | { ok:false, neden }
+// ---- F11d §4b: yaratıcı kipte yedek alanlar sunucuda ----
+// Yaratıcı şema (SAHNE_SEMA_YAR) tur/bolum/gecis/kamera/efekt/mod ve film tarz/muzik taşımaz; yedek çizim (özel sahne çizilemezse)
+// ve zamanlama için bunları sunucu deterministik doldurur. Kanca/doruk/CTA zorlaması YOK (akis/doruk/filmTarz yalnız standartta).
+const VERI_ALAN = ["grafik", "dugumler", "baglar", "kartlar"];
+const doluDizi = v => Array.isArray(v) && v.length > 0;
+// Ham yaratıcı sahne → sahneTemizle'nin okuduğu biçim. tur'u zaten olan sahne (eski av1.3-y3 kaydı, şablon, özel) aynen geçer.
+// veri.{grafik,dugumler,baglar,kartlar} üst düzeye açılır; tür: son sahne (satırı varsa) kapanış, yoksa verinin biçimi, yoksa kinetic.
+// Geçersiz veri sahneTemizle'de kinetic'e düşer (bugünkü kural). Saf; girdi değişmez.
+function yaraticiSahne(x, son) {
+  if (!x || typeof x !== "object" || Array.isArray(x) || x.tur === "ozel" || TUR.includes(x.tur)) return x;
+  const { veri, ...m } = x;
+  const vd = veri && typeof veri === "object" && !Array.isArray(veri) ? veri : {};
+  for (const k of VERI_ALAN) if (vd[k] !== undefined && vd[k] !== null) m[k] = vd[k];
+  const g = m.grafik && typeof m.grafik === "object" && !Array.isArray(m.grafik);
+  m.tur = son && doluDizi(m.satirlar) ? "kapanis" : g ? "data" : doluDizi(m.dugumler) ? "diagram" : doluDizi(m.kartlar) ? "grid" : "kinetic";
+  return m;
+}
+
+// Temizlenmiş yaratıcı filmi tamamlar (yerinde; aynı nesneyi döndürür). Kurallar indeksle, deterministik:
+// - son sahne satırı varsa kapanış (veri alanları düşer), sondan önceki kapanışlar kinetic; özel sahnenin türüne dokunulmaz
+// - bolum: son sahne resolve, diğerleri build (hook/peak yok); gecis/kamera/efekt/mod nötr: push/sabit/yok/rise
+// - film.tarz geçerli TARZ değilse "minimal", muzik.ruh geçerli değilse "kurumsal" (motor ikisini de ister)
+export function yaraticiTamamla(film) {
+  if (!film || typeof film !== "object" || !Array.isArray(film.sahneler)) return film;
+  const n = film.sahneler.length;
+  film.sahneler.forEach((s, i) => {
+    if (!s || typeof s !== "object") return;
+    const son = i === n - 1;
+    if (son && s.tur !== "ozel" && doluDizi(s.satirlar)) { s.tur = "kapanis"; for (const k of VERI_ALAN) delete s[k]; }
+    else if (!son && s.tur === "kapanis") s.tur = "kinetic";
+    s.bolum = son ? "resolve" : "build";
+    s.gecis = "push"; s.kamera = "sabit"; s.efekt = "yok"; s.mod = "rise";
+  });
+  film.tarz = sec(film.tarz, TARZ, "minimal");
+  film.muzik = { ruh: sec(film.muzik && typeof film.muzik === "object" ? film.muzik.ruh : null, RUH, "kurumsal") };
+  return film;
+}
+
+// F11d §5 süre kapısı (yalnız yaratıcı; plan() modeli bir kez yeniden çağırdıktan sonra). Film hâlâ [0,9T; 1,1T] dışındaysa vuruşlar
+// vurusOlcekle ile orantılı ölçeklenir (bpm sabit): uzatma serbest (vuruş tavanı 32), kısaltma enAzVurus tabanını korur; tabana
+// takılırsa sure_taban uyarısı + log. İçindeyse eski sure_hedef_disi uyarısı düşer. film/uyarilar yerinde değişir; { sure, icinde } döner.
+// Not: aivideoTemizle'den geçmiş filmde zamanla aynı ölçeklemeyi (aynı bpm ile) zaten yapmıştır; kapı o filmde pratikte ölçer ve
+// uyarıyı (sure_taban) ekler. Ölçekleme, zamanla'dan geçmemiş film (doğrudan çağrı) için güvencedir; kod tek yerde (vurusOlcekle).
+export function yaraticiSureKapisi(film, T, uyarilar) {
+  const sh = film?.sahneler, bpm = film?.bpm;
+  if (!SURE.includes(T) || !Array.isArray(sh) || !sh.length || !(bpm > 0)) return { sure: null, icinde: true };
+  const sure = () => topla(sh.map(s => s.vurus)) * 60 / bpm, icinde = () => Math.abs(sure() - T) <= 0.1 * T + 1e-9;
+  const temizle = () => { for (let i = uyarilar.length - 1; i >= 0; i--) if (uyarilar[i]?.kod === "sure_hedef_disi") uyarilar.splice(i, 1); };
+  if (!icinde()) {
+    const v = vurusOlcekle(sh.map(s => s.vurus), sh.map(s => enAzVurus(s, bpm)), Math.round(T * bpm / 60));
+    sh.forEach((s, i) => { s.vurus = v[i]; });
+  }
+  const t = Math.round(sure() * 10) / 10;
+  temizle();
+  if (icinde()) return { sure: t, icinde: true };
+  uyarilar.push({ kod: "sure_hedef_disi", sure: t });
+  if (t > T) { uyarilar.push({ kod: "sure_taban", sure: t }); console.log(`aivideo sure_taban ${t}/${T}`); }
+  return { sure: t, icinde: false };
+}
+
+// Tek temizleyici. raw: modelin film nesnesi; hedef: { sure, dil, palet, tarz ("oto" = modelinki), kacin, renkler, kaynakli, yaratici }.
+// F11d: hedef.yaratici === true → sade yaratıcı sahneler (yaraticiSahne), akis/doruk/filmTarz yok, yaraticiTamamla; standart yol aynen.
+// → { ok, film, uyarilar } | { ok:false, neden }
 export function aivideoTemizle(raw, hedef = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, neden: "bicim" };
-  const uyarilar = [];
+  const uyarilar = [], yar = hedef.yaratici === true;
   const dil = sec(hedef.dil, DIL) || sec(raw.dil, DIL, "tr"), tr = dil === "tr";
   const opt = { tr, kaynakli: hedef.kaynakli !== false };
-  const sahneler = [];
-  for (const x of Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : []) {
-    const s = sahneTemizle(x, opt);
+  const sahneler = [], ham = Array.isArray(raw.sahneler) ? raw.sahneler.slice(0, AV.SAHNE_HAM) : [];
+  for (let k = 0; k < ham.length; k++) {
+    const s = sahneTemizle(yar ? yaraticiSahne(ham[k], k === ham.length - 1) : ham[k], opt);
     if (s) sahneler.push(s);
     if (sahneler.length >= AV.SAHNE) break;
   }
   if (!sahneler.length) return { ok: false, neden: "sahne_yok" };
-  akis(sahneler);
+  if (yar) yaraticiTamamla({ sahneler }); else akis(sahneler);
   const T = SURE.includes(hedef.sure) ? hedef.sure : null;
   // başlık ve tarz zamanlamadan önce (satırlara bağlı; zamanlama satır değiştirmez): bpm sınırı tarza göre
   const baslik = tm(raw.baslik, 60, tr) || metin(sahneler[0].satirlar.join(" "), 60) || "AI video";
   // tarz aralığı yalnız kompozitörlü (tohumlu) filmde; tohumsuz (LLM ham çıktısı, şablon, eski proje) bugünkü 88–140
-  const tarz = filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum), sinir = th !== null ? bpmSinir(tarz) : [88, 140];
+  // F11d: yaratıcıda tarz yalnız yedek çizim içindir: kullanıcınınki, yoksa nötr "minimal" (model/otoTarz yok), bpm 88–140
+  const tarz = yar ? sec(hedef.tarz, TARZ, "minimal") : filmTarz(hedef, raw, baslik, sahneler), th = tohumAl(raw.tohum);
+  const sinir = th !== null && !yar ? bpmSinir(tarz) : [88, 140];
   const b0 = Math.round(Number(raw.bpm));
   const { bpm, v } = zamanla(sahneler, clamp(Number.isFinite(b0) ? b0 : 120, sinir[0], sinir[1]), T, uyarilar, sinir);
   sahneler.forEach((s, i) => { s.vurus = v[i]; });
-  doruk(sahneler, uyarilar);
+  if (!yar) doruk(sahneler, uyarilar);
 
   let palet = sec(hedef.palet, PALET) || sec(raw.palet, PALET, "smc-amber");
   let renk = [];
@@ -529,10 +611,14 @@ function revizeAkis(out, gonderilen) {
 
 // Revize: yalnız gönderilen i'ler, tekrarsız; vuruş film bpm'inde okuma süresine yükseltilir; akış kuralları revizeAkis'te.
 // gonderilen: Map(i → temizlenmiş gönderilen sahne); oz: film_ozet.
-export function revizeTemizle(raw, gonderilen, oz) {
+// F11d: secenek.yaratici → yanıt REVIZE_SEMA_YAR biçimindedir (tur/bolum/gecis… yok, veri iç içe): yaraticiRevize ile tamamlanır,
+// revizeAkis (hook/peak/flash zorlaması) uygulanmaz. Standart çağrı (3 argüman) aynen.
+export function revizeTemizle(raw, gonderilen, oz, secenek = {}) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.sahneler)) return { ok: false, neden: "bicim" };
+  const yar = secenek.yaratici === true;
   const tr = oz.dil === "tr", out = [], gor = new Set();
-  for (const x of raw.sahneler.slice(0, AV.SAHNE_HAM)) {
+  for (const x0 of raw.sahneler.slice(0, AV.SAHNE_HAM)) {
+    const x = yar ? yaraticiRevize(x0, gonderilen, oz.sahne_sayisi) : x0;
     if (!x || typeof x !== "object" || !Number.isInteger(x.i) || !gonderilen.has(x.i) || gor.has(x.i)) continue;
     const s = sahneTemizle(x.sahne, { tr, kaynakli: gonderilen.get(x.i)?.grafik?.kaynakli === true });
     if (!s) continue;
@@ -542,8 +628,23 @@ export function revizeTemizle(raw, gonderilen, oz) {
   }
   if (!out.length) return { ok: false, neden: "sahne_yok" };
   out.sort((a, b) => a.i - b.i);
-  revizeAkis(out, gonderilen);
+  if (!yar) revizeAkis(out, gonderilen);
   return { ok: true, sahneler: out, uyarilar: temsili(out.map(x => x.sahne), out.map(x => x.i)) };
+}
+
+// F11d: yaratıcı revize öğesi ({ i, sahne: { satirlar, gorsel, vurus, veri? } }) → sahneTemizle biçimi. Eksik alanlar gönderilen
+// (zaten tamamlanmış) sahneden kalıtılır; model gorsel yazmazsa gönderilenin tarifi kalır. Tür: filmin son sahnesi (n-1) kapanış,
+// diğerleri verinin biçimi, yoksa gönderilen tür (kapanışsa kinetic). Yaratıcı Geliştir (aivideo-turev.js yaraticiDoldur) da bunu kullanır. Saf.
+export function yaraticiRevize(x, gonderilen, n) {
+  if (!x || typeof x !== "object" || !Number.isInteger(x.i) || !gonderilen.has(x.i) || !x.sahne || typeof x.sahne !== "object" || Array.isArray(x.sahne)) return x;
+  const g = gonderilen.get(x.i), { veri, ...m } = x.sahne;
+  const vd = veri && typeof veri === "object" && !Array.isArray(veri) ? veri : {};
+  for (const k of VERI_ALAN) if (vd[k] !== undefined && vd[k] !== null) m[k] = vd[k];
+  const veriTur = vd.grafik ? "data" : vd.dugumler ? "diagram" : vd.kartlar ? "grid" : null;
+  const tur = x.i === n - 1 ? "kapanis" : TUR.includes(m.tur) && m.tur !== "kapanis" ? m.tur : veriTur || (g.tur !== "kapanis" ? g.tur : "kinetic");
+  const sahne = { ...g, ...m, tur };
+  if (typeof m.gorsel !== "string" || !m.gorsel.trim()) { if (typeof g.gorsel === "string") sahne.gorsel = g.gorsel; else delete sahne.gorsel; }
+  return { ...x, sahne };
 }
 
 // ---- girdi doğrulama ----
@@ -566,8 +667,10 @@ function planGirdi(b) {
   const kaynakli_rakam = girdi(b.kaynakli_rakam, 0, 600);
   if (kaynakli_rakam === null) return { field: "kaynakli_rakam" };
   const en = (k, list, d) => b[k] === undefined || b[k] === null || b[k] === "" ? d : list.includes(b[k]) ? b[k] : undefined;
+  // F11d §4c: yaratıcı kipte amaç/ton seçilmediyse boş kalır (varsayılan "tanitim"/"samimi" modele dayatılmaz); geçersiz değer yine 400
+  const yarK = b.kip === "yaratici";
   const v = {
-    konu, kitle, amac: en("amac", AMAC, "tanitim"), ton: en("ton", TON, "samimi"), kaynakli_rakam,
+    konu, kitle, amac: en("amac", AMAC, yarK ? "" : "tanitim"), ton: en("ton", TON, yarK ? "" : "samimi"), kaynakli_rakam,
     sablon: b.sablon === undefined || b.sablon === null || b.sablon === "" ? "" : typeof b.sablon === "string" && SABLON_RE.test(b.sablon) ? b.sablon : undefined,
     sure: SURE.includes(b.sure) ? b.sure : undefined, oran: en("oran", ORAN, "9:16"), dil: en("dil", DIL, "tr"),
     tarz: b.tarz === undefined || b.tarz === null || b.tarz === "" || b.tarz === TARZ_OTO ? TARZ_OTO : sec(b.tarz, TARZ) || undefined, kacin: kacinGirdi(b.kacin), palet: en("palet", PALET, "smc-amber"),
@@ -719,7 +822,8 @@ function sahte(mod, v) {
 // thinking parametresi gönderilmez (plan kararı; between_tools yalnız claude-sonnet-5-5'te geçerli, model llm_ayar'dan seçilebilir).
 export const revizeTok = k => clamp(200 + 150 * k, AV.MAX_TOK_REVIZE, AV.MAX_TOK_PLAN);
 
-async function modelCagir(c, mod, v, model) {
+// ms: isteğe bağlı zaman aşımı (yalnız F11d süre düzeltme yeniden çağrısı verir; diğer çağrılarda varsayılanlar aynen)
+async function modelCagir(c, mod, v, model, ms) {
   if (sahteMi(c.env)) return sahte(mod, v);
   if (mod === "istem") {
     return llmJson(c.env, c.io.fetch, {
@@ -730,8 +834,8 @@ async function modelCagir(c, mod, v, model) {
   // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez
   return llmJson(c.env, c.io.fetch, {
     system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
-    schema: plan ? (yar ? FILM_SEMA_YAR : FILM_SEMA) : REVIZE_SEMA,
-    maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: plan ? AV.T_PLAN : AV.T_REVIZE, model, tekDeneme: true,
+    schema: plan ? (yar ? FILM_SEMA_YAR : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
+    maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: ms || (plan ? AV.T_PLAN : AV.T_REVIZE), model, tekDeneme: true,
   });
 }
 
@@ -983,19 +1087,52 @@ export async function plan(c, a, v, secenek = {}) {
   v.yapi = yar ? yYapi : arketipSec(tohum, v.yonetim, v.tarz, v.sure, Boolean(v.kaynakli_rakam) || /\d/.test(v.konu));
   if (ben) iskeletUygula(v, ben);
   let o, err, temiz;
+  const t0 = Date.now();  // F11d §5: süre düzeltme çağrısının kalan süresi bundan ölçülür
   try {
     o = await modelCagir(c, "plan", v, t.model);
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
+  let olculdu = false;
   if (o && yar) {
     // F11c §1.2: üst sınırı aşan sahneler temizlemeden ÖNCE kırpılır (ilk ve kapanış korunur); tohum verilmez (bpm 88–140, tarz aralığı
     // bağlam sayılır); modelin tarzı yok sayılır (kullanıcının tarzı, oto'da otoTarz). n < alt kabul edilir, yalnız uyarı.
-    const ku = [];
-    const obj = o.obj && typeof o.obj === "object" ? { ...o.obj, sahneler: yaraticiKirp(o.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : o.obj;
-    temiz = aivideoTemizle(obj, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    // F11d §4b: yaratici: true → sade sahneler (tur/bolum/teknik alanlar sunucuda türer, akis/doruk yok).
+    const yTemizle = (oo, ku) => aivideoTemizle(oo.obj && typeof oo.obj === "object" ? { ...oo.obj, sahneler: yaraticiKirp(oo.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : oo.obj,
+      { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true });
+    let ku = [];
+    temiz = yTemizle(o, ku);
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
     else {
+      // F11d §5 süre kapısı: toplam hedefin ±%10'u dışındaysa plan BİR kez düzeltme mesajıyla yeniden istenir (her çağrı ayrı olcum
+      // satırı); hedefe yakın olan tutulur, sonra yaraticiSureKapisi orantılı ölçekler. Yeniden çağrı hatası ilk planı bozmaz.
+      const sureOf = f => topla(f.sahneler.map(s => s.vurus)) * 60 / f.bpm, uzak = f => Math.abs(sureOf(f) - v.sure);
+      if (SURE.includes(v.sure) && !sahteMi(c.env) && uzak(temiz.film) > 0.1 * v.sure + 1e-9) {  // sahte yanıt hep aynı: yeniden çağrı yok
+        await olcum(c, "aivideo_plan_yar", uid, o, null);
+        olculdu = true;
+        const gelen = Math.round(sureOf(temiz.film));
+        // İstemci isteği 95 sn'de keser: iki çağrı birlikte T_PLAN'ı aşmaz (ikinci çağrının zaman aşımı kalan süredir); kalan
+        // SURE_DUZELT_MIN_MS'den azsa ya da günlük USD/token tavanı (ilk çağrı ölçüldükten sonra) dolduysa yeniden çağrı yok.
+        const kalanMs = AV.T_PLAN - (Date.now() - t0);
+        let atla = kalanMs < AV.SURE_DUZELT_MIN_MS ? "sure" : null;
+        if (!atla) {
+          try { if ((await tavanDurum(c, day)).dolu) atla = "tavan"; }
+          catch (e) { console.log("aivideo sure_yeniden tavan", e?.message?.slice(0, 60)); atla = "tavan"; }  // ilk plan geçerli; hata onu bozmaz
+        }
+        if (atla) console.log(`aivideo sure_yeniden_atla ${atla} ${gelen}/${v.sure}`);
+        else {
+          let o2 = null, e2 = null;
+          try { o2 = await modelCagir(c, "plan", { ...v, sure_duzelt: { gelen, kelime: planKelime(temiz.film) } }, t.model, kalanMs); }
+          catch (e) { e2 = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error"); }
+          const ku2 = [];
+          const t2 = o2 ? yTemizle(o2, ku2) : null;
+          if (o2 && !t2.ok) e2 = new LlmError("fail", t2.neden, o2.usage, { model: o2.model, ms: o2.ms });
+          await olcum(c, "aivideo_plan_yar", uid, o2, e2);
+          console.log(`aivideo sure_yeniden ${gelen}/${v.sure} ${t2?.ok ? Math.round(sureOf(t2.film)) : "hata"}`);
+          if (t2?.ok && uzak(t2.film) < uzak(temiz.film)) { temiz = t2; ku = ku2; o = o2; }
+        }
+      }
+      yaraticiSureKapisi(temiz.film, v.sure, temiz.uyarilar);
       temiz.uyarilar.unshift(...ku);
       const gelen = temiz.film.sahneler.length;
       if (gelen < v.yapi.alt || (v.yonetim?.sahne_sayisi && gelen !== v.yapi.sahne)) temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yapi.sahne, gelen });
@@ -1008,7 +1145,7 @@ export async function plan(c, a, v, secenek = {}) {
       temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yonetim.sahne_sayisi, gelen: temiz.film.sahneler.length });
     }
   }
-  if (yar) await olcum(c, "aivideo_plan_yar", uid, o, err);  // F11c §1.3: yaratıcı plan maliyeti ayrı (TAVAN_SQL LIKE toplamı içerir)
+  if (yar) { if (!olculdu) await olcum(c, "aivideo_plan_yar", uid, o, err); }  // F11c §1.3: yaratıcı plan maliyeti ayrı (TAVAN_SQL LIKE toplamı içerir)
   else await olcum(c, "aivideo_plan", uid, o, err);  // temizleyiciden sonra: geçersiz çıktı faturalı ama n_fail sayılır (gen_* ile aynı)
   if (!err) {
     if (!yar && charged && !(await reserve(db, day, [it.idem])).ok) {  // eşzamanlı başka plan işareti önce koydu: bu hak iade
@@ -1119,7 +1256,7 @@ async function revize(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = revizeTemizle(o.obj, g.gonderilen, oz);
+    temiz = revizeTemizle(o.obj, g.gonderilen, oz, { yaratici: v.kip === "yaratici" });  // F11d: yaratıcı revize turu sunucu türetir
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
   }
   await olcum(c, "aivideo_revize", uid, o, err);

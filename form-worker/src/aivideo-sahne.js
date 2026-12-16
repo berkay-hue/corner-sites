@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
@@ -19,6 +19,9 @@ import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
 const MESGUL_BEKLE_MS = 2000;  // §2.5 ilk meşgulde istemciye önerilen bekleme (istemci üstel artırır, en çok 5 sn)
 export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
+// F11d §3: onceki_hata kabul listesi = HATA_KODU + "denetim:bicim_son" (yalnız yaratıcı yolda sunucu üretir: biçim reddi + 'son:' ayrıntısı,
+// yani kod yarıda kaldı / `});` ile bitmedi). HATA_KODU değişmez (site ve öteki testler onu birebir bekler).
+export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son"]);
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -134,6 +137,9 @@ function tercihAl(tercih, k, tur, kullanilan) {
 const HASH_RE = /^[0-9a-f]{64}$/;
 // F11c: planın sahne başı görsel tarifi (A §1.2 `gorsel`); kontrol karakterleri boşluğa, ≤200 karakter
 export const gorselTarif = sh => String(sh?.gorsel ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200);
+// F11d §2c: sahnenin okunacak metni (satirlar " / " ile, kontrol karakteri boşluk, ≤200); yaratıcı istemde <sahne_metni> VERİ etiketine gider
+export const sahneMetni = sh => (Array.isArray(sh?.satirlar) ? sh.satirlar : []).map(x => String(x ?? "")).filter(Boolean).join(" / ")
+  .replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200);
 
 // film yerinde değişir (seçilen sahneler tur "ozel" olur). → { atama, ozel } ; atama aivideo_yaratici.atama'ya JSON yazılır.
 // F11b: gd (görsel dil kartı, katalogdaysa) atamaya yazılır; mod "sahne" istemine kart yönergesi olarak girer.
@@ -172,7 +178,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     if (kay && kay.teknik !== teknik) kay = null;
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: kay ? "kutuphane" : "llm", ...(kay ? { kutuphane_id: kay.id } : {}), yedek_tur: tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh) } : {}),
+      sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}),
       ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
     sh.tur = "ozel";
     sh.ozel = { teknik, yedek_tur: tur };
@@ -250,8 +256,9 @@ export async function iadeKontrol(c, uid, proje, { bos = false } = {}) {
 
 // ---- kopya denetimi (F11b) ----
 // Token kümesi: tanımlayıcı, sayı, dizgi ve işleç belirteçleri; boşluk ve yorum atılır. Eşikler aivideo-vektor-f11b.json'da sabit:
-// Geliştir yeni kodu eski koda ≥0,97 (küçük düzenleme serbest, birebir kopya değil), Benzer çocuk kodu ebeveyn kodlarına ≥0,9.
-export const KOPYA_ESIK = Object.freeze({ gelistir: 0.97, benzer: 0.9 });
+// Geliştir yeni kodu eski koda ≥0,97 (küçük düzenleme serbest, birebir kopya değil), Benzer çocuk kodu ebeveyn kodlarına ≥0,95
+// (F11d §10: 0,9 aynı görsel dili paylaşan meşru çocukları da reddediyordu; yalnız neredeyse birebir kopya red).
+export const KOPYA_ESIK = Object.freeze({ gelistir: 0.97, benzer: 0.95 });
 const TOKEN_RE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|[A-Za-z_$][\w$]*|\d*\.?\d+(?:[eE][+-]?\d+)?|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|[^\s\w]+/g;
 export function kodTokenlar(kod) {
   const t = new Set();
@@ -313,11 +320,27 @@ async function kodKaydet(db, o) {
 }
 
 // F11c (§2.1): yaratıcı sahne mesajı girdisi. Komşu sahnelerin tarifi k5 kompozisyon çeşitliliği için (yalnız atamadaki hepsi öğeleri).
+// F11d §2b–c: rol (tur/bolum) gitmez, kapanış yalnız i === n-1; sahnenin metni (atamadaki `metin`, eski atamada yok) <sahne_metni>'ne.
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
-  return { i, n, tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, brif: at.brif, gorsel: s.gorsel,
+  return { i, n, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, metin: typeof s.metin === "string" ? s.metin : "", brif: at.brif, gorsel: s.gorsel,
     gd: at.gd, komsu: { once: komsu(i - 1), sonra: komsu(i + 1) }, ...(onceki ? { onceki } : {}),
     ...(typeof at.eb === "string" && PROJE_RE.test(at.eb) ? { kart: true } : {}) };  // Benzer: kart bağlayıcı (§1.5)
+}
+// F11d §1: biçim reddi günlük izi. Dizgi ve yorum içerikleri 'x' ile maskelenir (tırnak ve yorum işaretleri kalır; kapanmamış dizgi satır/kod
+// sonuna dek), teknik/aciklama'da harf ve rakam 'x' olur (noktalama kalır: kod sızması görünür); kullanıcı metni günlüğe girmez.
+// son_n aivideo-sahne-kontrol sonEki ile aynı: son "})"dan sonra kalan karakter (yoksa -1). Tek geçiş (kod ≤12 KB).
+const DIZGI_RE = /(["'])(?:(?!\1)[^\\\n]|\\.)*(?:\1|(?=\n)|$)|`(?:[^`\\]|\\[\s\S])*(?:`|$)|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
+const dizgiMaske = m => m.startsWith("//") ? "//" + "x".repeat(m.length - 2)
+  : m.startsWith("/*") ? "/*" + "x".repeat(Math.max(0, m.length - (m.length > 3 && m.endsWith("*/") ? 4 : 2))) + (m.length > 3 && m.endsWith("*/") ? "*/" : "")
+  : m.length < 2 ? m : m[0] + "x".repeat(m.length - 2) + (m.at(-1) === m[0] ? m[0] : "x");
+const izKirp = x => String(x ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 40).replace(/[^\s(){}[\];,.:'"`/*=<>+-]/g, "x");
+export function bicimIz(kod, obj) {
+  const k = typeof kod === "string" ? kod : "", t = k.trimEnd(), j = t.lastIndexOf("})");
+  const maske = k.replace(DIZGI_RE, dizgiMaske);
+  return { len: k.length, son40: maske.slice(-40), cift: (k.match(/"/g) || []).length, son_n: j < 0 ? -1 : t.length - j - 2,
+    teknik_len: typeof obj?.teknik === "string" ? obj.teknik.length : -1, teknik40: izKirp(obj?.teknik),
+    aciklama_len: typeof obj?.aciklama === "string" ? obj.aciklama.length : -1, aciklama40: izKirp(obj?.aciklama) };
 }
 // F11c (§2.1 teknik etiketi): yanıttaki etiket TEKNIK_KOD'daysa o; değilse atamadaki iç teknik (hiçbir zaman 'oz'), serbest etiket loglanır.
 export function teknikEtiket(yanit, atanan) {
@@ -332,9 +355,9 @@ export async function sahne(c, a) {
   if (typeof proje !== "string" || !PROJE_RE.test(proje)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (!sahneIdGecerli(sahne_i)) return fail("bad_input", 400, origin, { field: "sahne_i" });
   if (body.tekrar !== undefined && typeof body.tekrar !== "boolean") return fail("bad_input", 400, origin, { field: "tekrar" });
-  // F11c §2.4 [D#14]: onceki_hata yalnız HATA_KODU beyaz listesinden (serbest metin isteme asla girmez)
+  // F11c §2.4 [D#14]: onceki_hata yalnız beyaz listeden (serbest metin isteme asla girmez); F11d: + denetim:bicim_son (ONCEKI_HATA_KABUL)
   const oncekiHata = body.onceki_hata;
-  if (oncekiHata !== undefined && !HATA_KODU.includes(oncekiHata)) return fail("bad_input", 400, origin, { field: "onceki_hata" });
+  if (oncekiHata !== undefined && !ONCEKI_HATA_KABUL.includes(oncekiHata)) return fail("bad_input", 400, origin, { field: "onceki_hata" });
   if (!(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   let r;
   try { r = await sonSatir(db, uid, proje); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
@@ -422,8 +445,9 @@ export async function sahne(c, a) {
     return json({ ok: false, error: "kullanici_tavan", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
   }
   let teknik = teknikBul(s.teknik) ? s.teknik : TEKNIK[0].kod;
-  // F11c (§2.1): yaratıcı öğe (atama hepsi → `gorsel` taşır, Geliştir değil) ayrı sistem bloğu + sahneMesajiYar; TEKNİK/son teknik yok.
-  const yar = !gelistirme && typeof s.gorsel === "string";
+  // F11c (§2.1): yaratıcı öğe (atama hepsi → `gorsel` taşır) ayrı sistem bloğu + sahneMesajiYar; TEKNİK/son teknik yok.
+  // F11d: yaratıcı ebeveynin Geliştir öğesi de `gorsel` taşır (turev) → yaratıcı istem + GELİŞTİRME bloğu. Standart Geliştir (gorsel yok) aynı yol.
+  const yar = typeof s.gorsel === "string";
   let o, err, d;
   const sahte = sahteMi(env);
   // F11c §2.4 ÖNCEKİ DENEME: kural cümlesi (istem dosyasındaki tablo); onceki_kod_id doğrulanırsa (aynı kullanıcı/proje/sahne, durum='hata')
@@ -437,13 +461,16 @@ export async function sahne(c, a) {
         .bind(kid, uid, proje, sahne_i).first();
       if (typeof ok?.kod === "string") onceki.kod = ok.kod;
     }
+    // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
+    const kuy = at["kuyruk_" + sahne_i];
+    if (oncekiHata.startsWith("denetim:bicim") && typeof kuy === "string" && kuy) onceki.kuyruk = kuy.slice(-300);
   }
   try {
     if (sahte) o = { obj: { kod: sahteKod, teknik, aciklama: "sahte" }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
     else if (yar) {
       o = await llmJson(env, c.io.fetch, {
         system: SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
-        user: sahneMesajiYar(yarMesajVeri(at, s, onceki)),
+        user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}) }),
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
@@ -462,7 +489,16 @@ export async function sahne(c, a) {
     if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim", d.onarim, sahne_i); }
     if (!d.ok) {
       err = new LlmError("fail", `denetim:${d.hata}`, o.usage, { model: o.model, ms: o.ms });
-      if (d.ayrinti) { err.ayrinti = d.ayrinti; console.log("aivideo sahne bicim", sahne_i, d.ayrinti, typeof d.kod === "string" ? d.kod.length : -1); }
+      // F11d §1: biçim reddi günlüğü (yanıt, şema ve istem değişmez): dizgileri maskeli son 40 karakter, " sayısı, son ekin n'i, teknik/aciklama
+      if (d.ayrinti) { err.ayrinti = d.ayrinti; console.log("aivideo sahne bicim", sahne_i, d.ayrinti, JSON.stringify(bicimIz(o.obj?.kod, o.obj))); }
+      // F11d §3b: yaratıcı biçim reddinde kuyruk atamaya yazılır (göç yok; json_set). Yazılamazsa tekrar yalnız kural cümlesiyle gider.
+      if (yar && d.hata === "bicim" && typeof o.obj?.kod === "string") {
+        try {
+          // yol JS'de kurulur: sayı REAL bağlanırsa '$.kuyruk_' || 2 → '$.kuyruk_2.0' (iç içe nesne) olurdu; sahne_i doğrulanmış tamsayı
+          await db.prepare("UPDATE aivideo_yaratici SET atama = json_set(atama, ?, ?) WHERE user_id = ? AND proje_id = ? AND day = ?")
+            .bind(`$.kuyruk_${sahne_i}`, o.obj.kod.slice(-300), uid, proje, r.day).run();
+        } catch (e) { console.log("aivideo sahne kuyruk", e?.message?.slice(0, 60)); }
+      }
     }
     // F11b kopya denetimi (sahte LLM sabit kod döndürdüğü için yerel geliştirmede atlanır); "+2 tekrar" hakkı F11'deki gibi
     else if (!sahte && await kopyaMi(db, uid, at, s, eski, o.obj.kod)) err = new LlmError("fail", "denetim:kopya", o.usage, { model: o.model, ms: o.ms });
@@ -477,7 +513,9 @@ export async function sahne(c, a) {
       return json({ ok: false, error: kod, yedek: true, tekrar_var: true, bekle_ms: MESGUL_BEKLE_MS }, 200, origin);
     // tekrar edilebilir ilk hata (denetim, zaman aşımı, faturalı fail): son deneme değilse hataSay yok, kural istemciye döner
     if (err.kind !== "busy" && err.kind !== "limit" && !err.faturasiz && g.n.d < AV.SAHNE_DENEME) {
-      const kural = denetim ? "denetim:" + err.why.slice(8).split(":")[0] : null;
+      // F11d §3a: yaratıcıda 'son:' ayrıntılı biçim reddi ayrı kural (denetim:bicim_son, kendi düzeltme cümlesi); standart yol aynı
+      const kural = !denetim ? null : yar && err.why === "denetim:bicim" && String(err.ayrinti || "").startsWith("son:") ? "denetim:bicim_son"
+        : "denetim:" + err.why.slice(8).split(":")[0];
       return json({ ok: false, error: kod, hata: kural || kod, yedek: true, tekrar_var: true, ...(kural ? { kural } : {}), ...(err.ayrinti ? { ayrinti: err.ayrinti } : {}) }, 200, origin);
     }
     return json({ ok: false, error: kod, yedek: true, ...(err.ayrinti ? { ayrinti: err.ayrinti } : {}), ...iadeAlan(await kesin()) }, 200, origin);
@@ -485,7 +523,7 @@ export async function sahne(c, a) {
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
   if (!(await bitti(ilk))) return iadeYanit();
-  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
+  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: yar ? SAHNE_YAR_SURUM : SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
 }
 

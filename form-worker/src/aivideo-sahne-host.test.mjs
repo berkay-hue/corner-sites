@@ -682,7 +682,7 @@ test("film yardımcıları: sahnelerYap yalnız kodlu ozel sahneleri ozelId ile 
 });
 
 /* ---------- F11c D: inceleme düzeltmeleri ---------- */
-test("F11c D yaratıcı film: film başlığı yalnız sahne 0'ın y.veri'sine gider; standart film eskisi gibi her özel sahnede başlık", () => {
+test("F11c D → F11d yaratıcı film: film başlığı her sahnenin y.veri'sine gider; standart film eskisi gibi her özel sahnede başlık", () => {
   const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
   assert.ok(r.ok);
   const film = structuredClone(r.film), n = film.sahneler.length;
@@ -690,13 +690,77 @@ test("F11c D yaratıcı film: film başlığı yalnız sahne 0'ın y.veri'sine g
   const L = H.sahnelerYap(film, { fps: 30 });
   assert.equal(L.length, n);
   assert.equal(L[0].veri.baslik, "Deneme");
-  for (const x of L.slice(1)) assert.equal(x.veri.baslik, "", `sahne ${x.i}`);
+  // F11d §8: yaratıcıda başlık artık her sahneye gider (çizme kararı istemde: "yalnız sahne 0'da çizilir")
+  for (const x of L.slice(1)) assert.equal(x.veri.baslik, "Deneme", `sahne ${x.i}`);
   assert.equal(H.sahneVeri(film.sahneler[0], film, 0).baslik, "Deneme");
-  assert.equal(H.sahneVeri(film.sahneler[2], film, 2).baslik, "");
+  assert.equal(H.sahneVeri(film.sahneler[2], film, 2).baslik, "Deneme");
   // standart (sahne 0 özel değil): her özel sahne başlığı alır; i verilmeyen eski çağrı da değişmez
   const st = structuredClone(r.film);
   st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k9", kod: "kayit(function(c){})" } });
   st.sahneler[2] = Object.assign({}, st.sahneler[2], { tur: "ozel", ozel: { teknik: "ty", yedek_tur: st.sahneler[2].tur, kod_id: "k8", kod: "kayit(function(c){})" } });
   assert.deepEqual(H.sahnelerYap(st, { fps: 30 }).map(x => x.veri.baslik), ["Deneme", "Deneme"]);
   assert.equal(H.sahneVeri(film.sahneler[2], film).baslik, "Deneme");
+});
+
+/* ---------- F11d §8: sahneVeri gorsel + satirlar ---------- */
+test("F11d sahneVeri: yaratıcıda her sahne gorsel ve kendi satirlar'ını alır; standartta alan yok; veriTemizle taşır", () => {
+  const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
+  assert.ok(r.ok);
+  const film = structuredClone(r.film);
+  film.sahneler = film.sahneler.map((s, i) => Object.assign({}, s, {
+    tur: "ozel", satirlar: ["Satır " + i, "", 5, "İkinci " + i], gorsel: i === 1 ? "mavi\nzemin üstünde " + "x".repeat(300) : undefined,
+    ozel: { teknik: "pa", yedek_tur: s.tur, kod_id: "k" + i, kod: "kayit(function(c){})" },
+  }));
+  const L = H.sahnelerYap(film, { fps: 30 });
+  assert.equal(L.length, film.sahneler.length);
+  for (const x of L) {
+    assert.equal(typeof x.veri.gorsel, "string", `sahne ${x.i} gorsel`);
+    assert.deepEqual(x.veri.satirlar, ["Satır " + x.i, "İkinci " + x.i], `sahne ${x.i} satirlar`);
+    assert.equal(x.veri.baslik, "Deneme");
+  }
+  const v1 = H.sahneVeri(film.sahneler[1], film, 1);
+  assert.ok(v1.gorsel.startsWith("mavi zemin üstünde "), "kontrol karakteri boşluğa");
+  assert.equal(v1.gorsel.length, 200);
+  assert.equal(H.sahneVeri(film.sahneler[0], film, 0).gorsel, "");
+  // en çok 6 satır, satır başı ≤200
+  const uzun = Object.assign({}, film.sahneler[0], { satirlar: Array.from({ length: 9 }, (_, k) => "s" + k + "y".repeat(250)) });
+  const vu = H.sahneVeri(uzun, film, 0);
+  assert.equal(vu.satirlar.length, 6);
+  for (const x of vu.satirlar) assert.equal(x.length, 200);
+  // standart film: çıktı şekli eskisi gibi (gorsel/satirlar yok)
+  const st = structuredClone(r.film);
+  st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", gorsel: "g", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k9", kod: "kayit(function(c){})" } });
+  const vs = H.sahnelerYap(st, { fps: 30 })[0].veri;
+  assert.deepEqual(Object.keys(vs), ["baslik", "metinler", "sayilar", "etiketler"]);
+  // veriTemizle: yeni alanlar korunur ve kırpılır; yoksa eklenmez
+  const t = H.sahnelerTemizle([{ id: "a", kod: "x", veri: { baslik: "B", gorsel: "g".repeat(300), satirlar: ["a", 3, "b", "c", "d", "e", "f", "g"] } }]).tamam[0].veri;
+  assert.equal(t.gorsel.length, 200);
+  assert.deepEqual(t.satirlar, ["a", "b", "c", "d", "e"]);
+  const t2 = H.sahnelerTemizle([{ id: "b", kod: "x", veri: { baslik: "B", gorsel: 7, satirlar: "x" } }]).tamam[0].veri;
+  assert.deepEqual(Object.keys(t2), ["baslik", "metinler", "sayilar", "etiketler"]);
+});
+
+/* ---------- F11d §8 (gözden geçirme): yaratıcı ölçütü motorla aynı + satirlar da arındırılır ---------- */
+test("F11d sahneVeri: ilk sahne şablon + son sahne özel → yaratıcı (motor yaraticiKip ile aynı); satirlar kontrol karakterinden arınır", () => {
+  const r = S.sablonUret(S.SABLONLAR[0].id, { baslik: "Deneme" }, { dil: "tr", sure: 15 });
+  assert.ok(r.ok);
+  const film = structuredClone(r.film), n = film.sahneler.length;
+  assert.ok(n >= 3);
+  const son = n - 1;
+  film.sahneler[son] = Object.assign({}, film.sahneler[son], {
+    tur: "ozel", gorsel: "kapanış\tışığı", satirlar: ["Bir\nsatır\u0007", "  \n ", "Son"],
+    ozel: { teknik: "pa", yedek_tur: "kapanis", kod_id: "k" + son, kod: "kayit(function(c){})" },
+  });
+  assert.notEqual(film.sahneler[0].tur, "ozel");
+  const L = H.sahnelerYap(film, { fps: 30 });
+  assert.equal(L.length, 1);
+  assert.equal(L[0].veri.gorsel, "kapanış ışığı");
+  assert.deepEqual(L[0].veri.satirlar, ["Bir satır", "Son"]);
+  // motor yüklüyse aynı film için aynı karar
+  const M = globalThis.SmcAvMotor;
+  if (M && typeof M.yaraticiKip === "function") assert.equal(M.yaraticiKip(film), true);
+  // yalnız ortadaki sahne özel (standart Geliştir): alan yok
+  const st = structuredClone(r.film);
+  st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", gorsel: "g", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k1", kod: "kayit(function(c){})" } });
+  assert.deepEqual(Object.keys(H.sahnelerYap(st, { fps: 30 })[0].veri), ["baslik", "metinler", "sayilar", "etiketler"]);
 });
