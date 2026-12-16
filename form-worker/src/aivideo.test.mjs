@@ -1727,7 +1727,7 @@ test("F11c A4 plan yaratıcı yolu: kırpma, sahne_sayisi, tarz, yapi, aivideo_p
   const [alt, ust] = SURE_SAHNE[30];
   assert.equal(r.body.film.sahneler.length, ust, "üst sınıra kırpıldı");
   assert.equal(r.body.film.sahneler[0].gorsel, "G0", "ilk sahne korunur");
-  assert.equal(r.body.film.sahneler.at(-1).tur, "kapanis", "kapanış korunur");
+  assert.deepEqual([r.body.film.sahneler.at(-1).tur, r.body.film.sahneler.at(-1).ozel?.yedek_tur], ["ozel", "kapanis"], "kapanış korunur (F11c: özel, yedeği kapanış)");
   assert.equal(r.body.film.sahneler.at(-1).gorsel, `G${fazla.length - 1}`);
   assert.deepEqual(r.body.uyarilar.find(u => u.kod === "sahne_sayisi_kirpildi"), { kod: "sahne_sayisi_kirpildi", gelen: fazla.length, ust });
   // modelin tarzı yok sayılır: aynı içerik, farklı model tarzı → aynı film.tarz (oto → otoTarz)
