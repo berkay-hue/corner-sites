@@ -2,7 +2,7 @@
 // biçim, boyut, yasak kelimeler, kaçış, köşeli dizgi; kütüphane adaylığı (4+ rakam, uzun dizgi, müşteri kelimesi izi); iz; CPU.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle } from "./aivideo-sahne-kontrol.js";
+import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle, onar, denetleOnar } from "./aivideo-sahne-kontrol.js";
 import { sahteKod, TEKNIK, TEKNIK_KOD, teknikBul, SAHNE_KOD_SEMA, sahneMesaji } from "./aivideo-sahne-istem.js";
 
 const sar = govde => `sahne(function(c,t,y){${govde}})`;
@@ -133,4 +133,35 @@ test("denetle (D): eski tip DOM yapıcıları, HTML ayrıştırma, tıklama ve b
   const sozler = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.ok(sozler.length > 60);
   assert.deepEqual(sozler.filter(s => !YASAK.includes(s)), []);
+});
+
+test("denetle: biçim alt nedeni (ayrinti)", () => {
+  assert.equal(denetle("var a=1").ayrinti, "bas");
+  assert.equal(denetle("sahne(()=>{})").ayrinti, "bas");
+  assert.equal(denetle(sar("") + ";x=1").ayrinti, "son");
+  assert.match(denetle(sar("") + ";alert(1)").ayrinti, /^erken:/);
+  assert.equal(denetle(sar("var s='a\nb';")).ayrinti, "satir");
+  assert.equal(denetle(sar('var s="a')).ayrinti, "dizgi");
+  assert.equal(denetle(sar('f((1);')).ayrinti, "denge");
+  assert.match(denetle("sahne(function(c,t,y){}); sahne(function(c,t,y){})").ayrinti, /^erken:\d+$/);
+  assert.equal(denetle(sar("var a=1;")).ayrinti, undefined);
+});
+
+test("onar: yalnız dizgi içi çıplak satır sonu kaçışa döner; denetleOnar yalnız satir'da onarır", () => {
+  assert.equal(onar("sahne(function(c,t,y){var s='a\nb',u=\"c\\r\\nd\";})"), "sahne(function(c,t,y){var s='a\\nb',u=\"c\\r\\nd\";})");
+  assert.equal(onar("sahne(function(c,t,y){var s='a\r\nb';})"), "sahne(function(c,t,y){var s='a\\nb';})");
+  // dizgi dışı satır sonu ve yorum içi tırnak değişmez
+  const k = "sahne(function(c,t,y){\n// it's\nvar a=1;/* \"x\n */\n})";
+  assert.equal(onar(k), k);
+  assert.equal(denetle(k).ok, true);
+  const bozuk = sar("var m='Satır 1\nSatır 2';y.metin(c,m,{x:1});");
+  const r = denetleOnar(bozuk);
+  assert.equal(r.ok, true); assert.equal(r.onarim, true);
+  assert.equal(r.kod, sar("var m='Satır 1\\nSatır 2';y.metin(c,m,{x:1});"));
+  new Function("sahne", r.kod)(() => {});  // onarılan kod derlenir
+  const iyi = sar("var a=1;"), r2 = denetleOnar(iyi);
+  assert.equal(r2.kod, iyi); assert.equal(r2.onarim, undefined);
+  // onarım sonrası yine yasak varsa ilk hata döner, kod değişmez
+  const r3 = denetleOnar(sar("var s='a\nb';fetch(1);"));
+  assert.equal(r3.ok, false); assert.equal(r3.ayrinti, "satir"); assert.equal(r3.onarim, undefined);
 });

@@ -20,6 +20,7 @@ export const YASAK = [
 // \b JS tanımlayıcısı için yetmez ($ ve _ kelime içi sayılmalı): elle sınır
 const YASAK_RE = new RegExp(`(?<![A-Za-z0-9_$])(${YASAK.join("|")})(?![A-Za-z0-9_$])`);
 const BICIM_RE = /^\s*sahne\(\s*function\s*\([\s\S]*\)\s*;?\s*$/;
+const BAS_RE = /^\s*sahne\(\s*function\s*\(/;
 const KACIS_RE = /\\u|\\x/;
 const KOSELI_DIZGI_RE = /\[\s*['"`]/;
 const DIZGI_RE = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
@@ -51,12 +52,15 @@ export function izCikar(...metinler) {
   return iz;
 }
 
-// → { ok, hata?, boyut, aday }; hata: boyut | bicim | yasak:<kelime> | kacis | metin
+// → { ok, hata?, ayrinti?, boyut, aday }; hata: boyut | bicim | yasak:<kelime> | kacis | metin
+// ayrinti (yalnız bicim): bas | son | satir | dizgi | yorum | erken:<yüzde> | denge (tanı için; istemci kuralı değişmez)
 export function denetle(kod, iz = new Set()) {
   if (typeof kod !== "string") return { ok: false, hata: "bicim", boyut: 0, aday: false };
   const boyut = utf8Boy(kod);
   if (boyut < 1 || boyut > OZEL_KOD_MAX) return { ok: false, hata: "boyut", boyut, aday: false };
-  if (!BICIM_RE.test(kod) || !tekCagri(kod)) return { ok: false, hata: "bicim", boyut, aday: false };
+  if (!BICIM_RE.test(kod)) return { ok: false, hata: "bicim", ayrinti: BAS_RE.test(kod) ? "son" : "bas", boyut, aday: false };
+  const neden = tekCagri(kod);
+  if (neden) return { ok: false, hata: "bicim", ayrinti: neden, boyut, aday: false };
   if (kod.includes("`")) return { ok: false, hata: "yasak:`", boyut, aday: false };
   if (KACIS_RE.test(kod)) return { ok: false, hata: "kacis", boyut, aday: false };
   if (KOSELI_DIZGI_RE.test(kod)) return { ok: false, hata: "yasak:[", boyut, aday: false };
@@ -73,16 +77,49 @@ function tekCagri(kod) {
   for (let i = bas; i <= son; i++) {
     const ch = kod[i];
     if (ch === '"' || ch === "'") {
-      for (i++; i <= son && kod[i] !== ch; i++) { if (kod[i] === "\\") i++; else if (kod[i] === "\n") return false; }
+      for (i++; i <= son && kod[i] !== ch; i++) { if (kod[i] === "\\") i++; else if (kod[i] === "\n") return "satir"; }
+      if (i > son) return "dizgi";
       continue;
     }
-    if (ch === "/" && kod[i + 1] === "/") { const j = kod.indexOf("\n", i); if (j < 0 || j > son) return false; i = j; continue; }
-    if (ch === "/" && kod[i + 1] === "*") { const j = kod.indexOf("*/", i + 2); if (j < 0 || j > son) return false; i = j + 1; continue; }
+    if (ch === "/" && kod[i + 1] === "/") { const j = kod.indexOf("\n", i); if (j < 0 || j > son) return "yorum"; i = j; continue; }
+    if (ch === "/" && kod[i + 1] === "*") { const j = kod.indexOf("*/", i + 2); if (j < 0 || j > son) return "yorum"; i = j + 1; continue; }
     if (ch === "(") d++;
-    else if (ch === ")" && --d === 0 && i !== son) return false;
-    if (d < 0) return false;
+    else if (ch === ")" && --d === 0 && i !== son) return `erken:${Math.round((100 * i) / kod.length)}`;
+    if (d < 0) return "denge";
   }
-  return d === 0;
+  return d === 0 ? "" : "denge";
+}
+
+// Ölçülü onarım (yalnız denetim "satir" verdiyse çağrılır): model kodu JSON dizgisine yazarken JS'teki "\\n" kaçışını tek kaçışla yazınca
+// dizgi değişmezinin içine çıplak satır sonu düşer (JS'te sözdizimi hatası). Dizgi içindeki satır sonu "\\n" kaçışına çevrilir; anlam aynı kalır.
+// Dizgi dışı ve yorum içi hiçbir şey değişmez. Sonuç yine denetle'den geçmek zorunda (çağıran denetler). Doğrusal tarama.
+export function onar(kod) {
+  if (typeof kod !== "string" || kod.length > OZEL_KOD_MAX) return kod;
+  let out = "", q = "";
+  for (let i = 0; i < kod.length; i++) {
+    const ch = kod[i];
+    if (q) {
+      if (ch === "\\") { out += ch + (kod[i + 1] ?? ""); i++; continue; }
+      if (ch === "\r") { if (kod[i + 1] !== "\n") out += "\\n"; continue; }
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === q) q = "";
+      out += ch;
+      continue;
+    }
+    if (ch === "/" && kod[i + 1] === "/") { const j = kod.indexOf("\n", i); const e = j < 0 ? kod.length : j; out += kod.slice(i, e); i = e - 1; continue; }
+    if (ch === "/" && kod[i + 1] === "*") { const j = kod.indexOf("*/", i + 2); const e = j < 0 ? kod.length : j + 2; out += kod.slice(i, e); i = e - 1; continue; }
+    if (ch === '"' || ch === "'") q = ch;
+    out += ch;
+  }
+  return out;
+}
+
+// denetle + gerekirse onarım: { ...denetim, kod } (kod onarıldıysa yeni hali, onarim:true)
+export function denetleOnar(kod, iz = new Set()) {
+  const d = denetle(kod, iz);
+  if (d.ok || d.ayrinti !== "satir") return { ...d, kod };
+  const k2 = onar(kod), d2 = denetle(k2, iz);
+  return d2.ok ? { ...d2, kod: k2, onarim: true } : { ...d, kod };
 }
 
 function adayMi(kod, iz) {
