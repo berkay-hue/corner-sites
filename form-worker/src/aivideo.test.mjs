@@ -782,9 +782,14 @@ test("günlük: plan 6 (429 plan), enterprise 20; kullanıcı GEN_USER_PER_DAY (
   r = await plan(db, {}, { who: "P", env: { GEN_USER_PER_DAY: "41" } });
   assert.equal(r.status, 200);
   await setUsage(db, "avip", "203.0.113.7", 40);
-  r = await plan(db, {}, { who: "B" });
+  r = await plan(db, {}, { who: "P", env: { GEN_USER_PER_DAY: "50" } });
   assert.deepEqual([r.status, r.body.scope], [429, "ip"]);
-  assert.equal(vg(db, 2), 0);
+  // yönetim (user_perms admin, B=2; 16.12): plan/kullanıcı/IP/aylık sınırları yok; global USD tavanı ayrı testte
+  await setUsage(db, "avp", 2, 6); await setUsage(db, "u", 2, 40);
+  db.prepare("INSERT INTO gen_month (user_id, month, kind, n) VALUES (2, strftime('%Y-%m','now'), 'vg', 99)").run();
+  r = await plan(db, {}, { who: "B" });
+  assert.equal(r.status, 200, "yönetim sınırsız");
+  assert.ok(r.body.kalan.ay >= 90 && r.body.kalan.gun > 1000, JSON.stringify(r.body.kalan));
 });
 
 test("Turnstile zorunlu: başarısız → 403 bot; hak/sayaç düşmez, LLM yok (plan ve revize)", async () => {
@@ -876,8 +881,13 @@ test("revize sınırları: günde 30 (429 revize), proje 12 (429 proje), IP 40; 
   r = await call(db, "/gen/aivideo", revizeBody({ proje_id: "proje-revize-2", talimat: "Zaman" }), { who: "P", q: [{ throw: new DOMException("x", "TimeoutError") }] });
   assert.deepEqual([r.status, r.body.kalan.proje], [503, 10], "faturalı olabilir: proje sayacı kalır");
   await setUsage(db, "avip", "203.0.113.7", 40);
-  r = await call(db, "/gen/aivideo", revizeBody({ proje_id: "proje-revize-3" }), { who: "B", q: [revizeLlm()] });
+  r = await call(db, "/gen/aivideo", revizeBody({ proje_id: "proje-revize-3" }), { who: "P", q: [revizeLlm()] });
   assert.deepEqual([r.status, r.body.scope], [429, "ip"]);
+  // yönetim (B=2): revize günlük/proje/IP sınırı yok
+  await setUsage(db, "avr", 2, 30);
+  db.prepare("INSERT INTO aivideo_proje (user_id, proje_id, revize, created_at, updated_at) VALUES (2, 'proje-revize-4', 12, 0, 0)").run();
+  r = await call(db, "/gen/aivideo", revizeBody({ proje_id: "proje-revize-4" }), { who: "B", q: [revizeLlm()] });
+  assert.equal(r.status, 200, "yönetim revize sınırsız");
 });
 
 // ---- USD tavanı ----
