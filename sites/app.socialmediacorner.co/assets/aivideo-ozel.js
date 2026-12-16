@@ -293,7 +293,7 @@
     /* ---------- düzenleyici: kabuk bağı. o = {P(), oy(), liste(), ciz()} — P/oy düzenleyici değiştikçe değişir ---------- */
     function onizleme(o) {
       var H = w.SmcAvSahne && typeof w.SmcAvSahne.ac === 'function' ? w.SmcAvSahne : null;
-      var abone = [], anahtar = '', z = 0, durum = {};
+      var abone = [], anahtar = '', z = 0, durum = {}, son0 = null;
       function notYaz(id, yedek) { var l = o.liste(), n = l && l.querySelector('[data-ozel-id="' + id + '"]'); if (n) n.hidden = !yedek; }
       function tazele() { var oy = o.oy(); if (oy && !oy.cal) o.ciz(); }
       function sonucYaz(kid, d0) {
@@ -329,6 +329,18 @@
           if (z.ok && kodYaz(s.ozel, z, k)) yukle();
         }, function (e) { if (w.console) w.console.warn('[aivideo] sahne tekrarı alınamadı', e && e.kod); });
       }
+      /* F11c §3.3: havuz tembel — yukle() yalnız ilk sahnelerin sonucunu döndürür; kalanlar hazir/yedek olayıyla gelir.
+         Hepsi tek yoldan işlenir; SONUC/OTO aynı kod_id'nin ikinci kez yazılmasını önler. */
+      function isle(a, id, d0) {
+        var P1 = o.P();
+        if (!a || !o.oy() || !P1 || P1.film !== a.f0) return;
+        var j = a.harita[id];
+        if (j === undefined) return;
+        var x = a.l[j], s = a.f0.sahneler[x.i], kid = s && s.ozel && s.ozel.kod_id;
+        if (kid !== a.kidler[j]) return;
+        if (!d0.ok && s && s.ozel && !OTO[P1.id + '|' + si(s.ozel, x.i)] && SONUC_HATA.indexOf(String(d0.hata || '')) >= 0) hataTekrar(P1, a.f0, x, s, kid, d0);
+        else sonucYaz(kid, d0);
+      }
       function yukle() {
         var P = o.P();
         if (!H || !o.oy() || !P) return;
@@ -340,24 +352,23 @@
         if (ilk && !l.length) return;
         if (!abone.length) abone = [
           H.on('kare', tazele),
-          H.on('hazir', function (e) { durum[e.id] = 'hazir'; notYaz(e.id, false); tazele(); }),
-          H.on('yedek', function (e) { durum[e.id] = 'yedek'; notYaz(e.id, true); tazele(); })];
+          H.on('hazir', function (e) { durum[e.id] = 'hazir'; notYaz(e.id, false); isle(son0, e.id, { ok: true }); tazele(); }),
+          H.on('yedek', function (e) { durum[e.id] = 'yedek'; notYaz(e.id, true); isle(son0, e.id, { ok: false, hata: e.neden }); tazele(); })];
         var f0 = P.film;
         /* F11c: yüklenen kodun kod_id'si yükleme anında alınır; yanıt gelene dek sahne yeni kod aldıysa eski sonuç yeni koda yazılmaz */
-        var kidler = l.map(function (x) { var s = f0.sahneler[x.i]; return s && s.ozel ? s.ozel.kod_id : null; });
+        var kidler = l.map(function (x) { var s = f0.sahneler[x.i]; return s && s.ozel ? s.ozel.kod_id : null; }), harita = {};
+        l.forEach(function (x, j) { harita[x.id] = j; });
+        var a0 = son0 = { f0: f0, l: l, kidler: kidler, harita: harita };
         durum = {};
         H.ac({ proje: pr }).then(function () { return H.yukle(l); }).then(function (r) {
           var P1 = o.P();
           if (!o.oy() || !P1 || P1.film !== f0 || !r) return;
-          l.forEach(function (x, j) {
+          l.forEach(function (x) {
             var d0 = r[x.id];
             if (!d0) return;
             durum[x.id] = d0.ok ? 'hazir' : 'yedek';
             notYaz(x.id, !d0.ok);
-            var s = f0.sahneler[x.i], kid = s && s.ozel && s.ozel.kod_id;
-            if (kid !== kidler[j]) return;
-            if (!d0.ok && s && s.ozel && !OTO[P1.id + '|' + si(s.ozel, x.i)] && SONUC_HATA.indexOf(String(d0.hata || '')) >= 0) hataTekrar(P1, f0, x, s, kid, d0);
-            else sonucYaz(kid, d0);
+            isle(a0, x.id, d0);
           });
           tazele();
         }, function () { l.forEach(function (x) { durum[x.id] = 'yedek'; notYaz(x.id, true); }); });
@@ -367,7 +378,7 @@
         abone.forEach(function (f) { try { f(); } catch (e) { if (w.console) w.console.warn('[aivideo] kabuk aboneliği kapanamadı', e); } });
         abone = [];
         if (H && anahtar) try { H.kapat(); } catch (e) { if (w.console) w.console.warn('[aivideo] kabuk kapanamadı', e); }
-        anahtar = '';
+        anahtar = ''; son0 = null;
       }
       return { yukle: yukle, kapat: kapat, sonra: function () { clearTimeout(z); z = setTimeout(yukle, 400); }, durum: function (id) { return durum[id]; } };
     }

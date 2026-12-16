@@ -421,6 +421,42 @@ test("F11c host hatası geri bildirimi", async () => {
   N.kapat();
 });
 
+test("F11c tembel havuz: yukle'de olmayan sahnelerin sonucu hazir/yedek olayıyla yazılır; eski yüklemenin olayı yeni koda yazılmaz", async () => {
+  const { o, gonderilen, w } = kurulum({ cevap: (u, g) => yanitYap(200, g.mod === "sahne_sonuc" ? { ok: true } : { ok: false }) });
+  o.ayarla({ kalan: 0 });
+  const film = { sahneler: [0, 1, 2, 3, 4].map((i) => ({ tur: "ozel", ozel: { kod_id: 30 + i, kod: "k" } })) };
+  const dinle = {};
+  w.SmcAvSahne = {
+    ac: () => Promise.resolve(),
+    yukle: () => Promise.resolve({ s0: { ok: true }, s1: { ok: true }, s2: { ok: true } }),
+    on: (t, f) => { dinle[t] = f; return () => { delete dinle[t]; }; },
+    kapat() {},
+    sahnelerYap: (f) => f.sahneler.map((s, i) => ({ id: "s" + i, i, kod: s.ozel.kod })),
+    projeYap: () => ({ film: 1 }),
+  };
+  const P = { id: "pt", film, oran: "9:16" };
+  const N = o.onizleme({ P: () => P, oy: () => ({ cal: true }), liste: () => null, ciz() {} });
+  N.yukle();
+  for (let j = 0; j < 10; j++) await gec(0);
+  const ss = () => gonderilen.filter((x) => x.g.mod === "sahne_sonuc").map((x) => [x.g.kod_id, x.g.ok, x.g.hata]);
+  assert.deepEqual(ss(), [[30, true, undefined], [31, true, undefined], [32, true, undefined]]);
+  dinle.hazir({ id: "s3" });
+  dinle.hazir({ id: "s0" });                                 // havuzdan çıkıp dönen sahne: ikinci kez yazılmaz
+  dinle.yedek({ id: "s4", neden: "sinir" });                  // ortam/sınır nedeni sunucuya yazılmaz
+  dinle.yedek({ id: "zz", neden: "derleme" });                // bilinmeyen id atlanır
+  for (let j = 0; j < 10; j++) await gec(0);
+  assert.deepEqual(ss(), [[30, true, undefined], [31, true, undefined], [32, true, undefined], [33, true, undefined]]);
+  assert.equal(N.durum("s3"), "hazir");
+  assert.equal(N.durum("s4"), "yedek");
+  /* sahne yeni kod aldıysa eski yüklemenin olayı yeni koda yazılmaz */
+  film.sahneler[4].ozel.kod_id = 99;
+  dinle.hazir({ id: "s4" });
+  for (let j = 0; j < 10; j++) await gec(0);
+  assert.ok(!ss().some((x) => x[0] === 99));
+  N.kapat();
+  assert.equal(Object.keys(dinle).length, 0, "kapat abonelikleri bırakır");
+});
+
 test("F11c iptal, meşgul ve k/N", async () => {
   /* 1) istek(govde, ms, signal): önceden kesilmiş ya da yolda kesilen istek vazgec ile reddedilir */
   let fetchSinyal = null;

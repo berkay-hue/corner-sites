@@ -1,12 +1,15 @@
 /* aivideo-sahne-host.js — SmcAvSahne (F11 Yaratıcı mod): özel sahne kodunu ayrı kökenli, kum havuzlu kabukta
    (https://smc-sahne.pages.dev/k1; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
    iframe: sandbox="allow-scripts" (allow-same-origin YOK → köken "null"), allow="" (izin yok), referrerpolicy no-referrer.
-   Mesaj kabulü: e.source === iframe.contentWindow, e.origin === "null", v === 1, beklenen tür; kare yanıtında n bekleyen
-   bir isteğe eşit, id aynı, bmp gerçek ImageBitmap ve istenen w×h. Mesaj metni DOM'a hiç yazılmaz.
-   Bekçi: ilk nabız 5 sn, hazir 5 sn, nabız 3 sn, kare 2 sn. Kare zaman aşımında o sahne yedeğe düşer, kabuk en çok 2 kez
-   yeniden kurulur (öteki sahneler yeniden yüklenir); üçüncüde tüm sahneler yedek. Üst üste 3 çalışma hatası → yedek.
+   F11c havuz: sahne başına bir iframe (IFRAME_SAHNE 1), aynı anda en çok AKTIF_IFRAME 3 canlı iframe (odak, sonraki, önceki);
+   uzaktaki iframe kapanır, LRU kalır; geri dönülünce YENİ iframe açılır (k1 belge başına tek yukle). Tek "message" dinleyicisi
+   örneği e.source ile bulur; tanımsız kaynak yok sayılır. Mesaj kabulü: e.origin === "null", v === 1, beklenen tür; kare yanıtında
+   n bekleyen bir isteğe eşit, aynı örnek ve id, bmp gerçek ImageBitmap ve istenen w×h. Mesaj metni DOM'a hiç yazılmaz.
+   Bekçi (örnek başına, yalıtılmış): ilk nabız 5 sn, hazir 5 sn, nabız 3 sn, kare 2 sn. Kare zaman aşımında YALNIZ o kare yedektir;
+   üst üste 3 aşım, nabız kaybı, gezinme ya da 3 çalışma hatası YALNIZ o sahneyi yedeğe düşürür. ceil(N/2) iframe bekçiyle düşerse
+   sinir_video: yeni iframe açılmaz, bitmap'i olan sahne özel kalır, olmayan yedek. N > 16 ya da toplam kod > 192 KB → fazlası 'sinir'.
    Yedek = motor sahneyi ozel.yedek_tur şablonuyla çizer; video her durumda çıkar.
-   Bitmap sahipliği bu modüldedir: önbellek (LRU 90, piksel bütçesi) çıkardığı bitmap'i kapatır; çağıran kapatmaz.
+   Bitmap sahipliği bu modüldedir: önbellek (havuz geneli LRU 90, piksel bütçesi) çıkardığı bitmap'i kapatır; çağıran kapatmaz.
    Klasik <script defer>; tek genel ad window.SmcAvSahne; Node'da module.exports (olustur ile sahte pencereyle test). */
 (function (kok, kur) {
   'use strict';
@@ -19,8 +22,9 @@
 
   const KAYNAK = 'https://smc-sahne.pages.dev/k1?v=1';
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
-  const YENIDEN_MAX = 2, CALISMA_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
-  const SAHNE_MAX = 3, KOD_MAX = 12288, TOPLAM_MAX = 36864, VERI_MAX = 16384;
+  const YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
+  const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
+  const KOD_MAX = 12288, TOPLAM_MAX = 36864, VIDEO_KOD_MAX = 196608, VERI_MAX = 16384;
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/, HEX_RE = /^#[0-9a-f]{6}$/i, FONT_RE = /^[A-Za-z0-9 ,"'-]+$/;
   const HATA = ['boyut', 'yasak', 'derleme', 'kayit_yok', 'calisma'];
   const PALET_ANAHTAR = ['bg', 'fg', 'vurgu', 'ikincil', 'vurguMetin', 'vurguUstu', 'soluk'];
@@ -74,15 +78,17 @@
     out.etiketler = liste(o.etiketler, 8, x => typeof x === 'string').map(x => x.slice(0, 200));
     return out;
   }
-  /* sahnelerTemizle(liste) → { tamam:[{id,sure,veri,kod}], red:[{id,hata}] } — en çok 3 sahne, toplam kod ≤ 36 KB. */
+  /* sahnelerTemizle(liste) → { tamam:[{id,sure,veri,kod}], red:[{id,hata}] } — sahne kodu ≤ 12 KB (iframe başı ≤ 36 KB; iframe'de
+     tek sahne). Sessiz kesme yok: 17. sahne ya da toplam kodu 192 KB'ı aşan sahne red'e 'sinir' ile girer (yedeğe düşer). */
   function sahnelerTemizle(liste) {
     const tamam = [], red = [], gor = new Set();
     let toplam = 0;
-    for (const s of Array.isArray(liste) ? liste.slice(0, SAHNE_MAX) : []) {
+    for (const s of Array.isArray(liste) ? liste : []) {
       if (!duzNesne(s) || typeof s.id !== 'string' || !ID_RE.test(s.id) || gor.has(s.id)) continue;
       gor.add(s.id);
       const n = typeof s.kod === 'string' && s.kod.length ? utf8(s.kod) : -1;
-      if (n < 0 || n > KOD_MAX || toplam + n > TOPLAM_MAX) { red.push({ id: s.id, hata: 'boyut' }); continue; }
+      if (n < 0 || n > KOD_MAX || n > TOPLAM_MAX) { red.push({ id: s.id, hata: 'boyut' }); continue; }
+      if (tamam.length >= VIDEO_SAHNE_MAX || toplam + n > VIDEO_KOD_MAX) { red.push({ id: s.id, hata: 'sinir' }); continue; }
       toplam += n;
       tamam.push({ id: s.id, sure: sayi(s.sure) && s.sure > 0 && s.sure <= 120 ? s.sure : 4, veri: veriTemizle(s.veri), kod: s.kod });
     }
@@ -122,11 +128,12 @@
       if (!s || s.tur !== 'ozel' || !s.ozel || typeof s.ozel.kod !== 'string' || !s.ozel.kod) return;
       out.push({ id: S.ozelId(s, i), sure: K[i].kare / fps, veri: sahneVeri(s, film), kod: s.ozel.kod, i });
     });
-    return out.slice(0, SAHNE_MAX);
+    return out;
   }
 
   /* ---------- örnek ---------- */
-  /* olustur(ortam) → bağımsız host. ortam: { pencere, belge, zaman:{kur,sil}, ImageBitmap, kaynak, motor:() => SmcAvMotor }. */
+  /* olustur(ortam) → bağımsız host (F11c havuz). ortam: { pencere, belge, zaman:{kur,sil}, ImageBitmap, kaynak, motor:() => SmcAvMotor }.
+     Sahne durumu: bekliyor → hazir | yedek (yedek kesin). Örnek (iframe) durumu: aciliyor → hazir → kapali (kapanan örnek bir daha kullanılmaz). */
   function olustur(ortam) {
     ortam = ortam || {};
     const W = ortam.pencere || kok, D = ortam.belge || (W && W.document);
@@ -136,27 +143,26 @@
     const motorAl = ortam.motor || Motor;
     const kaynak = ortam.kaynak || KAYNAK;
 
-    let proje = null, projeAnahtar = '';
-    let ifr = null, cw = null, canli = false, yuklendi = false, dinliyor = false;
-    let acSoz = null, acCoz = null, yukCoz = null;
-    const Z = { ac: null, hazir: null, nabiz: null };
-    let sahneler = new Map();               // id → { tanim, durum, neden, calisma }
+    let proje = null, projeAnahtar = '', dinliyor = false;
+    let sahneler = new Map();               // id → { tanim, i, durum, neden, calisma, zaman, ornek, bekleyenler, acildi }
+    let sira = [];                          // kabul edilen sahne id'leri video sırasıyla
+    const ornekler = new Map(), cwHarita = new Map();   // örnek no → örnek; contentWindow → örnek
     const bekleyen = new Map(), bekAnahtar = new Map();
-    let sayac = 0, yeniden = 0, yenileniyor = false, arka = 0;
+    let sayac = 0, ornekSay = 0, yeniden = 0, arka = 0, odak = 0, aktifMax = AKTIF_IFRAME, dusme = 0, sinirVideo = false, kusak = 0;
     const onbellek = new Map(), sonlar = new Map();
     let piksel = 0;
-    const olaylar = { yedek: [], hazir: [], kare: [] };
+    const olaylar = { yedek: [], hazir: [], kare: [], sinir: [], sinir_video: [], kare_yedek: [] };
 
-    const zSifirla = k => { if (Z[k] !== null) { zSil(Z[k]); Z[k] = null; } };
     const yay = (olay, x) => { for (const f of olaylar[olay].slice()) { try { f(x); } catch (e) { /* dinleyici hatası */ } } };
     const IBmi = b => { const C = IB(); return !!C && b instanceof C; };
     const kapatBmp = b => { if (b && typeof b.close === 'function') { try { b.close(); } catch (e) { /* zaten kapalı */ } } };
     const sonMu = b => { for (const v of sonlar.values()) if (v === b) return true; return false; };
-    const anahtar = (id, t, w, h) => id + '|' + t + '|' + w + '|' + h;
+    const anahtar = (id, t, w, h) => id + '|' + t + '|' + w + '|' + h;   // [D#15] boyut anahtarda: önizleme yarım, dışa aktarım tam boy
+    const zSifirla = (O, k) => { if (O.Z[k] !== null) { zSil(O.Z[k]); O.Z[k] = null; } };
 
-    function gonder(m) { if (cw) { try { cw.postMessage(m, '*'); } catch (e) { /* kabuk gitti */ } } }
+    function gonder(O, m) { if (O && O.cw) { try { O.cw.postMessage(m, '*'); } catch (e) { /* kabuk gitti */ } } }
 
-    /* önbellek (LRU + piksel bütçesi) */
+    /* önbellek (havuz geneli LRU + piksel bütçesi) */
     function onbellekKoy(k, b) {
       if (onbellek.has(k)) { const e = onbellek.get(k); onbellek.delete(k); piksel -= e.width * e.height; if (e !== b && !sonMu(e)) kapatBmp(e); }
       onbellek.set(k, b); piksel += b.width * b.height;
@@ -178,51 +184,117 @@
       if (e && e !== b && !onbellekIcinde(e)) kapatBmp(e);
     }
     function sonlarBosalt() { for (const b of sonlar.values()) if (!onbellekIcinde(b)) kapatBmp(b); sonlar.clear(); }
+    function bmpVar(id) {
+      if (sonlar.has(id)) return true;
+      for (const k of onbellek.keys()) if (k.startsWith(id + '|')) return true;
+      return false;
+    }
 
-    /* sahne durumu */
+    /* sahne durumu — sonuc() henüz açılmamış (bekliyor) sahneleri içermez; onlar sonra "hazir"/"yedek" olayıyla gelir */
     function sonuc() {
       const o = {};
-      for (const [id, s] of sahneler) o[id] = s.durum === 'hazir' ? { ok: true } : { ok: false, hata: s.neden || 'kabuk' };
+      for (const [id, s] of sahneler) if (s.durum !== 'bekliyor') o[id] = s.durum === 'hazir' ? { ok: true } : { ok: false, hata: s.neden || 'kabuk' };
       return o;
     }
+    function sahneCoz(s, deger) {
+      const l = s.bekleyenler; s.bekleyenler = [];
+      for (const f of l) { try { f(deger); } catch (e) { /* bekleyen hatası */ } }
+    }
+    /* yedekYap: YALNIZ bu sahne yedeğe düşer; bekleyen kareleri null, örneği kapanır, hazirBekle'ler 'yedek' alır */
     function yedekYap(id, neden) {
       const s = sahneler.get(id);
       if (!s || s.durum === 'yedek') return;
       s.durum = 'yedek'; s.neden = neden;
       yay('yedek', { id, neden });
+      sahneBekleyenBitir(id, neden);
+      if (s.ornek) ornekKapat(s.ornek, neden);
+      sahneCoz(s, 'yedek');
     }
-    function tumYedek(neden) { for (const id of sahneler.keys()) yedekYap(id, neden); }
 
-    /* bekleyen kare istekleri */
-    function bitir(b, deger) {
+    /* bekleyen kare istekleri (havuz geneli BEKLEYEN_MAX) */
+    function bitir(b, deger, neden) {
+      if (b.bitti) return;
+      b.bitti = true;
       if (b.zm !== null) { zSil(b.zm); b.zm = null; }
       bekleyen.delete(b.n); bekAnahtar.delete(b.k);
+      if (deger === null && neden) yay('kare_yedek', { id: b.id, n: b.n, neden });
       b.coz(deger);
     }
     function bekleyenBitir() { for (const b of [...bekleyen.values()]) bitir(b, null); }
+    function sahneBekleyenBitir(id, neden) { for (const b of [...bekleyen.values()]) if (b.id === id) bitir(b, null, neden); }
+    function ornekBekleyenBitir(O, neden) { for (const b of [...bekleyen.values()]) if (b.O === O) bitir(b, null, neden); }
     function kareGonder(b) {
-      gonder({ v: 1, tur: 'kare', n: b.n, id: b.id, t: b.t, w: b.w, h: b.h });
+      b.gitti = true;
+      gonder(b.O, { v: 1, tur: 'kare', n: b.n, id: b.id, t: b.t, w: b.w, h: b.h });
       b.zm = zKur(() => { b.zm = null; kareZaman(b); }, SURE.kare);
     }
+    /* kare 2 sn: YALNIZ o kare yedek; aynı sahnede üst üste ZAMAN_MAX aşım → sahne yedek ('zaman') */
+    function kareZaman(b) {
+      const s = sahneler.get(b.id);
+      bitir(b, null, 'zaman');
+      if (s && s.durum !== 'yedek' && ++s.zaman >= ZAMAN_MAX) { if (s.ornek) ornekDus(s.ornek, 'zaman'); else yedekYap(b.id, 'zaman'); }
+    }
 
-    /* kabuk yaşam döngüsü */
+    /* örnek (iframe) yaşam döngüsü */
     function dinle() {
       if (dinliyor || !W || typeof W.addEventListener !== 'function') return;
       W.addEventListener('message', mesaj); dinliyor = true;
     }
-    function kabukKaldir() {
-      zSifirla('ac'); zSifirla('hazir'); zSifirla('nabiz');
-      for (const b of bekleyen.values()) if (b.zm !== null) { zSil(b.zm); b.zm = null; }
-      if (ifr) {
-        gonder({ v: 1, tur: 'kapat' });
-        try { if (ifr.parentNode) ifr.parentNode.removeChild(ifr); } catch (e) { /* yok */ }
-      }
-      ifr = null; cw = null; canli = false; yuklendi = false;
-      if (acCoz) { const f = acCoz; acCoz = null; f(); }
-      if (yukCoz) { const f = yukCoz; yukCoz = null; f(sonuc()); }
+    function ornekKapat(O, neden) {
+      if (!O || O.durum === 'kapali') return;
+      O.durum = 'kapali';
+      zSifirla(O, 'ac'); zSifirla(O, 'hazir'); zSifirla(O, 'nabiz');
+      gonder(O, { v: 1, tur: 'kapat' });
+      try { if (O.el.parentNode) O.el.parentNode.removeChild(O.el); } catch (e) { /* yok */ }
+      ornekler.delete(O.no);
+      if (O.cw) cwHarita.delete(O.cw);
+      O.cw = null; O.canli = false;
+      const s = sahneler.get(O.sahne);
+      if (s && s.ornek === O) s.ornek = null;
+      ornekBekleyenBitir(O, neden || 'havuz');
     }
-    function kabukKur() {
-      kabukKaldir();
+    function hepsiniKapat(neden) { for (const O of [...ornekler.values()]) ornekKapat(O, neden); }
+    /* bekçi düşüşü: o sahne yedek; ceil(N/2) düşüşte sinir_video (yeni iframe yok; bitmap'i olan özel kalır, olmayan yedek) */
+    function ornekDus(O, neden) {
+      if (O.durum === 'kapali') return;
+      dusme++;
+      yedekYap(O.sahne, neden);
+      ornekKapat(O, neden);
+      if (!sinirVideo && sira.length && dusme >= Math.ceil(sira.length / 2)) {
+        sinirVideo = true;
+        for (const [id, s] of sahneler) if (s.durum !== 'yedek' && !bmpVar(id)) yedekYap(id, 'sinir_video');
+        yay('sinir_video', { dusme, n: sira.length });
+      }
+    }
+    /* havuz sınırı: hedef dışında, odaktan en uzak örnek kapanır (önce boşta olan). Önden açmada yalnız boştaki, hazır, odak dışı örnek. */
+    function kurbanSec(hedef, onden) {
+      let en = null, enP = -Infinity;
+      for (const O of ornekler.values()) {
+        if (O.sahne === hedef) continue;
+        const so = sahneler.get(O.sahne), i = so ? so.i : -1;
+        let mesgul = false;
+        for (const b of bekleyen.values()) if (b.O === O) { mesgul = true; break; }
+        if (onden && (mesgul || O.durum !== 'hazir' || i === odak)) continue;
+        const p = Math.abs(i - odak) - (mesgul ? 1000 : 0) - (i === odak ? 10000 : 0);
+        if (p > enP) { enP = p; en = O; }
+      }
+      return en;
+    }
+    function ornekAc(id, onden) {
+      const s = sahneler.get(id);
+      if (!s || s.durum === 'yedek' || !proje || !D) return null;
+      if (s.ornek && s.ornek.durum !== 'kapali') return s.ornek;
+      if (sinirVideo) return null;
+      while (ornekler.size >= aktifMax) {
+        const k = kurbanSec(id, onden);
+        if (!k) return null;
+        ornekKapat(k, 'havuz');
+      }
+      if (s.acildi) yeniden++;
+      s.acildi = true;
+      return ornekKur(s);
+    }
+    function ornekKur(s) {
       dinle();
       const el = D.createElement('iframe');
       el.setAttribute('sandbox', 'allow-scripts');
@@ -236,84 +308,56 @@
       el.setAttribute('title', '');
       el.className = 'av-sahne-kabuk';
       el.setAttribute('src', kaynak);
+      const O = { no: ++ornekSay, sahne: s.tanim.id, el, cw: null, durum: 'aciliyor', canli: false, yuklendi: false, yukleme: 0, Z: { ac: null, hazir: null, nabiz: null } };
       // kabuk belgesi bir kez yüklenir; ikinci "load" = çerçeve kendi kendine gezindi (location=, meta refresh). Sandbox bunu
-      // engellemez; gezinilen belge de köken "null" ve aynı contentWindow ile konuşabilir → çerçeveyi kaldır, yeniden kurma.
-      let yuklemeSay = 0;
+      // engellemez; gezinilen belge de köken "null" ve aynı contentWindow ile konuşabilir → YALNIZ bu örnek kalkar, sahnesi yedek.
       if (typeof el.addEventListener === 'function') {
-        el.addEventListener('load', () => { if (ifr === el && ++yuklemeSay > 1) gezinme(); });
+        el.addEventListener('load', () => { if (O.durum !== 'kapali' && ++O.yukleme > 1) ornekDus(O, 'gezinme'); });
       }
       (D.body || D.documentElement).appendChild(el);
-      ifr = el; cw = el.contentWindow || null;
-      acSoz = new Promise(r => { acCoz = r; });
-      Z.ac = zKur(() => { Z.ac = null; if (!canli) { kabukKaldir(); } }, SURE.ac);
-      return acSoz;
+      O.cw = el.contentWindow || null;
+      if (O.cw) cwHarita.set(O.cw, O);
+      ornekler.set(O.no, O); s.ornek = O;
+      O.Z.ac = zKur(() => { O.Z.ac = null; if (!O.canli) ornekDus(O, 'kabuk'); }, SURE.ac);
+      return O;
     }
-    function gezinme() { tumYedek('gezinme'); kabukKaldir(); bekleyenBitir(); }
-    function nabizKur() {
-      zSifirla('nabiz');
-      Z.nabiz = zKur(() => { Z.nabiz = null; nabizZaman(); }, SURE.nabiz);
+    function nabizKur(O) {
+      zSifirla(O, 'nabiz');
+      O.Z.nabiz = zKur(() => {
+        O.Z.nabiz = null;
+        if (O.durum === 'kapali') return;
+        if (D && D.hidden) { nabizKur(O); return; }        // gizli sekmede zamanlayıcılar kısılır; yanlış alarm verme
+        ornekDus(O, 'nabiz');
+      }, SURE.nabiz);
     }
-    function nabizZaman() {
-      if (!ifr) return;
-      if (D && D.hidden) { nabizKur(); return; }            // gizli sekmede zamanlayıcılar kısılır; yanlış alarm verme
-      const ucan = [...bekleyen.values()].find(b => b.zm !== null);
-      if (ucan) { zSil(ucan.zm); ucan.zm = null; kareZaman(ucan); return; }
-      tumYedek('nabiz'); kabukKaldir(); bekleyenBitir();
+    /* [D#15] iframe başına TEK tam çözünürlüklü yukle (k1 belge başına bir yukle); kare istekleri w×h ile ölçeklenir */
+    function yukleGonder(O) {
+      const s = sahneler.get(O.sahne);
+      if (!s || s.durum === 'yedek' || O.yuklendi) return;
+      O.yuklendi = true;
+      const t = s.tanim;
+      gonder(O, { v: 1, tur: 'yukle', proje, sahneler: [{ id: t.id, sure: t.sure, veri: t.veri, kod: t.kod }] });
+      O.Z.hazir = zKur(() => { O.Z.hazir = null; if (O.durum === 'aciliyor') ornekDus(O, 'hazir'); }, SURE.hazir);
     }
-    function kareZaman(b) {
-      yedekYap(b.id, 'zaman');
-      bitir(b, null);
-      for (const x of [...bekleyen.values()]) { if (x.zm !== null) { zSil(x.zm); x.zm = null; } if (x.id === b.id) bitir(x, null); }
-      yenidenKur();
-    }
-    function yenidenKur() {
-      const kalan = [...sahneler.values()].filter(s => s.durum === 'hazir');
-      if (yeniden >= YENIDEN_MAX) { if (kalan.length) tumYedek('sinir'); kabukKaldir(); bekleyenBitir(); return; }
-      if (!kalan.length) { kabukKaldir(); bekleyenBitir(); return; }
-      yeniden++;
-      yenileniyor = true;
-      for (const s of kalan) s.durum = 'bekliyor';
-      kabukKur().then(() => yukleGonder(kalan.map(s => s.tanim))).then(() => {
-        yenileniyor = false;
-        for (const b of [...bekleyen.values()]) {
-          const s = sahneler.get(b.id);
-          if (s && s.durum === 'hazir' && cw) kareGonder(b); else bitir(b, null);
-        }
-      });
-    }
-    function yukleGonder(tanimlar) {
-      if (!canli || !cw) { for (const t of tanimlar) yedekYap(t.id, 'kabuk'); return Promise.resolve(sonuc()); }
-      if (!tanimlar.length) return Promise.resolve(sonuc());
-      gonder({ v: 1, tur: 'yukle', proje, sahneler: tanimlar.map(t => ({ id: t.id, sure: t.sure, veri: t.veri, kod: t.kod })) });
-      yuklendi = true;
-      return new Promise(r => {
-        yukCoz = r;
-        Z.hazir = zKur(() => {
-          Z.hazir = null;
-          for (const t of tanimlar) { const s = sahneler.get(t.id); if (s && s.durum === 'bekliyor') yedekYap(t.id, 'hazir'); }
-          kabukKaldir();
-        }, SURE.hazir);
-      });
-    }
-    function hazirAl(liste) {
-      if (!yukCoz) return;
-      zSifirla('hazir');
-      for (const x of liste) {
-        if (!duzNesne(x) || typeof x.id !== 'string') continue;
-        const s = sahneler.get(x.id);
-        if (!s || s.durum !== 'bekliyor') continue;
-        if (x.ok === true) { s.durum = 'hazir'; s.neden = null; s.calisma = 0; yay('hazir', { id: x.id }); }
-        else yedekYap(x.id, HATA.includes(x.hata) ? x.hata : 'derleme');
-      }
-      for (const [id, s] of sahneler) if (s.durum === 'bekliyor') yedekYap(id, 'kayit_yok');
-      const f = yukCoz; yukCoz = null; f(sonuc());
+    function hazirAl(O, liste) {
+      if (O.durum !== 'aciliyor' || !O.yuklendi) return;
+      zSifirla(O, 'hazir');
+      const s = sahneler.get(O.sahne);
+      if (!s || s.ornek !== O || s.durum === 'yedek') { ornekKapat(O, 'havuz'); return; }
+      const x = liste.find(x => duzNesne(x) && x.id === O.sahne);
+      if (!x) { yedekYap(O.sahne, 'kayit_yok'); return; }
+      if (x.ok !== true) { yedekYap(O.sahne, HATA.includes(x.hata) ? x.hata : 'derleme'); return; }
+      O.durum = 'hazir';
+      if (s.durum === 'bekliyor') { s.durum = 'hazir'; s.neden = null; s.calisma = 0; s.zaman = 0; yay('hazir', { id: O.sahne }); }
+      for (const b of [...bekleyen.values()]) if (b.O === O && !b.gitti) kareGonder(b);
+      sahneCoz(s, 'hazir');
     }
     function kareAl(b, d) {
       const s = sahneler.get(b.id);
       const bmp = d.bmp;
       if (bmp !== undefined) {
         if (IBmi(bmp) && bmp.width === b.w && bmp.height === b.h && s && s.durum === 'hazir') {
-          s.calisma = 0;
+          s.calisma = 0; s.zaman = 0;
           onbellekKoy(b.k, bmp); sonKoy(b.id, bmp);
           bitir(b, bmp);
           yay('kare', { id: b.id });
@@ -322,54 +366,74 @@
         if (IBmi(bmp)) kapatBmp(bmp);
       }
       if (s && s.durum === 'hazir') {
-        if (d.hata === 'kayit_yok') yedekYap(b.id, 'kayit_yok');
-        else if (++s.calisma >= CALISMA_MAX) yedekYap(b.id, 'calisma');
+        if (d.hata === 'kayit_yok') { yedekYap(b.id, 'kayit_yok'); return; }
+        if (++s.calisma >= CALISMA_MAX) { if (s.ornek) ornekDus(s.ornek, 'calisma'); else yedekYap(b.id, 'calisma'); return; }
       }
       const yedek = sonlar.get(b.id);
-      bitir(b, s && s.durum === 'hazir' && yedek && yedek.width === b.w && yedek.height === b.h ? yedek : null);
+      const v = s && s.durum === 'hazir' && yedek && yedek.width === b.w && yedek.height === b.h ? yedek : null;
+      bitir(b, v, 'calisma');
     }
+    /* tek dinleyici: örnek e.source ile bulunur; tanımsız kaynak yok sayılır */
     function mesaj(e) {
-      if (!ifr || !cw || !e || e.source !== cw || e.origin !== 'null') return;
+      if (!e || e.origin !== 'null' || !e.source) return;
+      const O = cwHarita.get(e.source);
+      if (!O || O.durum === 'kapali' || O.cw !== e.source) return;
       const d = e.data;
       if (!duzNesne(d) || d.v !== 1 || typeof d.tur !== 'string') { if (d && IBmi(d.bmp)) kapatBmp(d.bmp); return; }
       if (d.tur === 'nabiz') {
         if (!sayi(d.t)) return;
-        nabizKur();
-        if (!canli) { canli = true; zSifirla('ac'); if (acCoz) { const f = acCoz; acCoz = null; f(); } }
+        nabizKur(O);
+        if (!O.canli) { O.canli = true; zSifirla(O, 'ac'); yukleGonder(O); }
       } else if (d.tur === 'hazir') {
-        if (Array.isArray(d.sahneler)) hazirAl(d.sahneler);
+        if (Array.isArray(d.sahneler)) hazirAl(O, d.sahneler);
       } else if (d.tur === 'kare') {
         const b = Number.isInteger(d.n) ? bekleyen.get(d.n) : null;
-        if (!b || b.zm === null || d.id !== b.id) { if (IBmi(d.bmp)) kapatBmp(d.bmp); return; }
+        if (!b || b.O !== O || b.zm === null || d.id !== b.id) { if (IBmi(d.bmp)) kapatBmp(d.bmp); return; }
         kareAl(b, d);
       } else if (IBmi(d.bmp)) kapatBmp(d.bmp);
     }
 
     /* ---------- genel API ---------- */
+    /* ac: proje süzülür; iframe açmaz (havuz yukle/kare/hazirBekle ile tembel açar). Proje değişirse tüm örnekler kapanır. */
     function ac(opt) {
       const p = projeTemizle(opt && opt.proje);
       if (!p) return Promise.reject(new Error('proje'));
       const k = JSON.stringify(p);
       motoraBagla();
-      if (ifr && k === projeAnahtar && acSoz) return acSoz;
-      proje = p; projeAnahtar = k;
-      return kabukKur();
+      dinle();
+      if (k !== projeAnahtar) {
+        hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
+        proje = p; projeAnahtar = k;
+      }
+      return Promise.resolve();
     }
+    /* yukle(liste) → { id: {ok} | {ok:false, hata} } — ilk aktifMax sahne açılıp sonuçlanana dek bekler; kalanlar tembel açılır */
     async function yukle(liste) {
       if (!proje) throw new Error('ac');
       const { tamam, red } = sahnelerTemizle(liste);
-      bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
-      sahneler = new Map(); yeniden = 0; yenileniyor = false;
-      for (const t of tamam) sahneler.set(t.id, { tanim: t, durum: 'bekliyor', neden: null, calisma: 0 });
-      for (const r of red) sahneler.set(r.id, { tanim: null, durum: 'yedek', neden: r.hata, calisma: 0 });
-      const bu = sahneler;
-      if (yuklendi || !ifr) await kabukKur(); else await acSoz;
-      if (bu !== sahneler) return sonuc();               // bu sırada yeni yukle geldi
-      return yukleGonder(tamam);
+      hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
+      for (const s of sahneler.values()) sahneCoz(s, 'yedek');
+      sahneler = new Map(); sira = []; yeniden = 0; dusme = 0; sinirVideo = false; odak = 0;
+      const bu = ++kusak;
+      tamam.forEach((t, i) => {
+        sahneler.set(t.id, { tanim: t, i, durum: 'bekliyor', neden: null, calisma: 0, zaman: 0, ornek: null, bekleyenler: [], acildi: false });
+        sira.push(t.id);
+      });
+      const sinirlar = [];
+      for (const r of red) {
+        sahneler.set(r.id, { tanim: null, i: -1, durum: 'yedek', neden: r.hata, calisma: 0, zaman: 0, ornek: null, bekleyenler: [], acildi: false });
+        if (r.hata === 'sinir') sinirlar.push(r.id);
+      }
+      // sınır aşımı görünür: sessiz kesme yok; her sahne 'yedek' + toplu 'sinir' olayı
+      for (const id of sinirlar) yay('yedek', { id, neden: 'sinir' });
+      if (sinirlar.length) yay('sinir', { ids: sinirlar, sahne_max: VIDEO_SAHNE_MAX, kod_max: VIDEO_KOD_MAX });
+      await Promise.all(sira.slice(0, aktifMax).map(id => hazirBekle(id, SURE.ac + SURE.hazir + SURE.nabiz)));
+      if (bu !== kusak) return sonuc();                 // bu sırada yeni yukle geldi
+      return sonuc();
     }
     function kare(id, t, w, h) {
       const s = sahneler.get(id);
-      if (!s || !(s.durum === 'hazir' || (yenileniyor && s.durum === 'bekliyor'))) return Promise.resolve(null);
+      if (!s || s.durum === 'yedek' || !proje) return Promise.resolve(null);
       if (!sayi(t) || t < 0 || !Number.isInteger(w) || !Number.isInteger(h) || w < 16 || h < 16 || w > 4096 || h > 4096) return Promise.resolve(null);
       const k = anahtar(id, t, w, h);
       const c = onbellekAl(k);
@@ -377,19 +441,46 @@
       const var0 = bekAnahtar.get(k);
       if (var0) return var0.soz;
       if (bekleyen.size >= BEKLEYEN_MAX) return Promise.resolve(null);
-      const b = { n: ++sayac, id, t, w, h, k, zm: null, coz: null, soz: null };
+      odak = s.i;
+      const O = ornekAc(id, false);
+      if (!O) return Promise.resolve(null);
+      const b = { n: ++sayac, id, t, w, h, k, O, zm: null, gitti: false, bitti: false, coz: null, soz: null };
       b.soz = new Promise(r => { b.coz = r; });
       bekleyen.set(b.n, b); bekAnahtar.set(k, b);
-      if (!yenileniyor) kareGonder(b);
+      if (O.durum === 'hazir') kareGonder(b);
       return b.soz;
     }
+    /* hazirBekle(id, ms) → Promise<'hazir'|'yedek'> — sahnenin örneğini açar; ms dolarsa 'yedek' (host durumu değişmez) */
+    function hazirBekle(id, ms) {
+      const s = sahneler.get(id);
+      if (!s || s.durum === 'yedek') return Promise.resolve('yedek');
+      if (s.durum === 'hazir') { ornekAc(id, false); return Promise.resolve('hazir'); }
+      if (!ornekAc(id, false)) return Promise.resolve('yedek');
+      const sure = sayi(ms) && ms >= 0 ? ms : SURE.ac + SURE.hazir;
+      return new Promise(r => {
+        let bitti = false, zm = null;
+        const f = v => { if (bitti) return; bitti = true; if (zm !== null) zSil(zm); r(v); };
+        s.bekleyenler.push(f);
+        zm = zKur(() => { zm = null; f('yedek'); }, sure);
+      });
+    }
+    /* onden(id): sonraki sahnenin örneğini önceden açar (yalnız boştaki uzak örneği kapatır) → true|false */
+    function onden(id) { return !!(typeof id === 'string' && sahneler.has(id) && ornekAc(id, true)); }
+    /* aktif(n): canlı iframe üst sınırı 1..AKTIF_IFRAME (dışa aktarımda 2) */
+    function aktif(n) {
+      if (Number.isInteger(n)) aktifMax = Math.max(1, Math.min(AKTIF_IFRAME, n));
+      while (ornekler.size > aktifMax) { const k = kurbanSec(null, false); if (!k) break; ornekKapat(k, 'havuz'); }
+      return aktifMax;
+    }
+    const dolu = () => bekleyen.size >= BEKLEYEN_MAX;
     const son = id => sonlar.get(id) || null;
     function durum(id) { const s = sahneler.get(id); return s ? s.durum : 'yedek'; }
     function kapat() {
-      kabukKaldir(); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
-      for (const id of sahneler.keys()) { const s = sahneler.get(id); if (s.durum !== 'yedek') { s.durum = 'yedek'; s.neden = 'kapali'; } }
+      kusak++;
+      hepsiniKapat('kapali'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
+      for (const s of sahneler.values()) { if (s.durum !== 'yedek') { s.durum = 'yedek'; s.neden = 'kapali'; } sahneCoz(s, 'yedek'); }
       if (dinliyor) { try { W.removeEventListener('message', mesaj); } catch (e) { /* yok */ } dinliyor = false; }
-      proje = null; projeAnahtar = ''; acSoz = null;
+      proje = null; projeAnahtar = ''; aktifMax = AKTIF_IFRAME;
       const M = motorAl();
       if (M && M.ozelKaynak === ozelKaynak) M.ozelKaynak = null;
     }
@@ -399,30 +490,37 @@
       return () => { const i = olaylar[olay].indexOf(fn); if (i >= 0) olaylar[olay].splice(i, 1); };
     }
     /* ozelKaynak(id, t, w, h) → ImageBitmap|null (senkron; motorun önizleme yolu). Önbellekte yoksa son kareyi verir ve
-       arka planda en çok 1 istek açar; kare gelince "kare" olayı yayılır (önizleme yeniden çizer). */
+       arka planda en çok 1 istek açar (sahnenin iframe'i yoksa açılır); sonraki sahne önden açılır. Kare gelince "kare" olayı. */
     function ozelKaynak(id, t, w, h) {
       const s = sahneler.get(id);
       if (!s || s.durum === 'yedek' || !proje) return null;
+      odak = s.i;
       w = Math.round(w); h = Math.round(h);
       const tq = Math.round((sayi(t) ? Math.max(0, t) : 0) * proje.fps) / proje.fps;
       const c = onbellekAl(anahtar(id, tq, w, h));
-      if (c) return c;
-      if (s.durum === 'hazir' && arka < 1) {
+      if (!c && arka < 1) {
         arka++;
         kare(id, tq, w, h).then(() => { arka--; }, () => { arka--; });
       }
-      return son(id);
+      if (sira[s.i + 1]) onden(sira[s.i + 1]);
+      return c || son(id);
     }
     function motoraBagla() {
       const M = motorAl();
       if (M && typeof M === 'object' && 'ozelKaynak' in M && !Object.isFrozen(M)) M.ozelKaynak = ozelKaynak;
     }
-    const ic = () => ({ canli, yeniden, bekleyen: bekleyen.size, onbellek: onbellek.size, piksel, iframe: ifr, yenileniyor });
-    return { ac, yukle, kare, son, durum, kapat, on, ozelKaynak, motoraBagla, _ic: ic };
+    const ic = () => {
+      let canli = false, el = null;
+      for (const O of ornekler.values()) { if (O.canli) canli = true; el = O.el; }
+      return { canli, yeniden, bekleyen: bekleyen.size, onbellek: onbellek.size, piksel, iframe: el, iframeSay: ornekler.size,
+        havuz: [...ornekler.values()].map(O => ({ id: O.sahne, durum: O.durum })), sinirVideo, dusme, aktif: aktifMax, yenileniyor: false };
+    };
+    return { ac, yukle, kare, son, durum, kapat, on, ozelKaynak, motoraBagla, hazirBekle, onden, aktif, dolu, _ic: ic };
   }
 
   const ortak = { olustur, projeYap, sahnelerYap, sahneVeri, projeTemizle, sahnelerTemizle, veriTemizle, utf8,
-    SURE, YENIDEN_MAX, CALISMA_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT };
+    SURE, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT,
+    IFRAME_SAHNE, AKTIF_IFRAME, VIDEO_SAHNE_MAX, KOD_MAX, TOPLAM_MAX, VIDEO_KOD_MAX };
   /* Tarayıcıda varsayılan örnek (window.SmcAvSahne.ac/yukle/...) + yardımcılar; Node'da yalnız yardımcılar ve olustur. */
   const tarayici = !gerek && kok && kok.document && typeof kok.document.createElement === 'function';
   if (!tarayici) return ortak;
