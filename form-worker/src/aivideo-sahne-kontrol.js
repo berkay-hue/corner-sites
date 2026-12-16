@@ -58,7 +58,7 @@ export function denetle(kod, iz = new Set()) {
   if (typeof kod !== "string") return { ok: false, hata: "bicim", boyut: 0, aday: false };
   const boyut = utf8Boy(kod);
   if (boyut < 1 || boyut > OZEL_KOD_MAX) return { ok: false, hata: "boyut", boyut, aday: false };
-  if (!BICIM_RE.test(kod)) return { ok: false, hata: "bicim", ayrinti: BAS_RE.test(kod) ? "son" : "bas", boyut, aday: false };
+  if (!BICIM_RE.test(kod)) return { ok: false, hata: "bicim", ayrinti: BAS_RE.test(kod) ? sonEki(kod) : "bas", boyut, aday: false };
   const neden = tekCagri(kod);
   if (neden) return { ok: false, hata: "bicim", ayrinti: neden, boyut, aday: false };
   if (kod.includes("`")) return { ok: false, hata: "yasak:`", boyut, aday: false };
@@ -115,11 +115,42 @@ export function onar(kod) {
 }
 
 // denetle + gerekirse onarım: { ...denetim, kod } (kod onarıldıysa yeni hali, onarim:true)
+// "son:<ek>": kod doğru başlıyor ama ")" ya da ");" ile bitmiyor; ek son 3 dolu karakterdir, noktalama dışı "x" olur (tanı içindir,
+// kullanıcı metni taşımaz).
+function sonEki(kod) {
+  const t = kod.trimEnd().slice(-3);
+  return "son:" + t.replace(/[^(){}[\];,.'"/*`]/g, "x");
+}
+
+// Ölçülü son onarımı (yalnız denetim "son" verdiyse): sondaki yorum ve fazla ";"/"," atılır, kapanmamış çağrıya ")" eklenir.
+// Gövdeye dokunmaz; sonuç yine denetle'den geçmek zorunda (tek çağrı + denge burada da aranır).
+export function onarSon(kod) {
+  if (typeof kod !== "string" || kod.length > OZEL_KOD_MAX) return kod;
+  let t = kod.trimEnd();
+  for (let tur = 0; tur < 4; tur++) {
+    const once = t;
+    if (t.endsWith("*/")) { const j = t.lastIndexOf("/*"); if (j > 0) t = t.slice(0, j).trimEnd(); }
+    const sat = t.lastIndexOf("\n");
+    if (sat >= 0 && /^\s*\/\//.test(t.slice(sat + 1))) t = t.slice(0, sat).trimEnd();
+    t = t.replace(/[;,]+$/, "").trimEnd();
+    if (t === once) break;
+  }
+  if (t.endsWith("}")) t += ")";
+  return t + ";";
+}
+
+// Biçim reddinde yalnız iki ölçülü onarım denenir: "satir" (onar) ve "son" (onarSon; ardından gerekirse onar). Geçemezse ilk ret döner.
+// onarim: uygulanan onarım(lar)ın adı.
 export function denetleOnar(kod, iz = new Set()) {
   const d = denetle(kod, iz);
-  if (d.ok || d.ayrinti !== "satir") return { ...d, kod };
-  const k2 = onar(kod), d2 = denetle(k2, iz);
-  return d2.ok ? { ...d2, kod: k2, onarim: true } : { ...d, kod };
+  if (d.ok || d.hata !== "bicim" || typeof kod !== "string") return { ...d, kod };
+  let k2, ad;
+  if (d.ayrinti === "satir") { k2 = onar(kod); ad = "satir"; }
+  else if (typeof d.ayrinti === "string" && d.ayrinti.startsWith("son")) { k2 = onarSon(kod); ad = "son"; }
+  else return { ...d, kod };
+  let d2 = denetle(k2, iz);
+  if (!d2.ok && d2.ayrinti === "satir") { k2 = onar(k2); d2 = denetle(k2, iz); ad += "+satir"; }
+  return d2.ok ? { ...d2, kod: k2, onarim: ad } : { ...d, kod };
 }
 
 function adayMi(kod, iz) {

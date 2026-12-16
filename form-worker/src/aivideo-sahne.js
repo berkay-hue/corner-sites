@@ -458,7 +458,7 @@ export async function sahne(c, a) {
   if (o) {
     // dizgi içi çıplak satır sonu ölçülü onarılır (denetleOnar); biçim hatasının alt nedeni (ayrinti) yanıta ve günlüğe gider
     d = denetleOnar(o.obj?.kod, new Set(at.iz || []));
-    if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim satir", sahne_i); }
+    if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim", d.onarim, sahne_i); }
     if (!d.ok) {
       err = new LlmError("fail", `denetim:${d.hata}`, o.usage, { model: o.model, ms: o.ms });
       if (d.ayrinti) { err.ayrinti = d.ayrinti; console.log("aivideo sahne bicim", sahne_i, d.ayrinti, typeof d.kod === "string" ? d.kod.length : -1); }
