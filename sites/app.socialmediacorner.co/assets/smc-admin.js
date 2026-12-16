@@ -1363,7 +1363,14 @@ window.smcAdminBasla=function(api){
   var SAHNE_PROJE={w:540,h:960,fps:30,tohum:1,palet:{bg:'#0f172a',fg:'#f8fafc',vurgu:'#ffb71b',ikincil:'#334155'},dil:'tr'};
   var SAHNE_VERI={baslik:'Örnek başlık',metinler:['Birinci madde','İkinci madde','Üçüncü madde'],sayilar:[42,68,91],etiketler:['Ocak','Şubat','Mart']};
   function sahneSorgu(){var p=[],du=$('#ad-sahne-durum').value,te=$('#ad-sahne-teknik').value.trim().toLowerCase(); /* lint-izin: teknik ASCII anahtar (/^[a-z]{2,3}$/), Türkçe harf içermez */
-    p.push('durum='+encodeURIComponent(du||'aday'));if(te)p.push('teknik='+encodeURIComponent(te));return '?'+p.join('&')}
+    p.push('durum='+encodeURIComponent(du||'aday'));if(te)p.push('teknik='+encodeURIComponent(te));
+    var si=$('#ad-sahne-sira');if(si&&si.value==='begeni')p.push('sira=begeni');return '?'+p.join('&')}
+  /* F11b beğeni sütunları (0040 aivideo_kutuphane_begenen): begeni = tekil hesap, kırılım ücretli/deneme, en çok beğenen sektör, görsel dil.
+     Sunucu alanları göndermezse (F11b kapalı ya da 0040 yok) satır eklenmez; görsel dil adı SmcAvGorselDil yüklüyse ondan, yoksa kod. */
+  function sahneBegeni(r){if(!r||(r.begeni==null&&r.gorsel_dil==null))return [];var o=[];
+    if(r.begeni!=null)o.push(['Beğeni',sayi(r.begeni||0)+' hesap ('+sayi(r.begeni_ucretli||0)+' ücretli · '+sayi(r.begeni_deneme||0)+' deneme)'],['En çok beğenen sektör',r.begeni_sektor?String(r.begeni_sektor):'—']);
+    var G=window.SmcAvGorselDil,k=r.gorsel_dil&&G&&typeof G.bul==='function'?G.bul(r.gorsel_dil):null;
+    o.push(['Görsel dil',k?k.ad_tr+' ('+k.kod+')':(r.gorsel_dil?String(r.gorsel_dil):'—')]);return o}
   function sahneHata(m,alan){var h=$('#ad-sahne-hata'),t=$('#ad-sahne-teknik');h.textContent=m||'';if(alan){t.setAttribute('aria-invalid','true');odakVer(['#ad-sahne-teknik'])}else t.removeAttribute('aria-invalid')}
   function sahneYukle(dugme,devam){
     var te=$('#ad-sahne-teknik').value.trim();
@@ -1402,7 +1409,7 @@ window.smcAdminBasla=function(api){
     var ust=el('div','ad-sahne-ust');ust.appendChild(el('strong','ad-sahne-teknik',String(r.teknik||'—')));
     ust.appendChild(el('span','rozet ad-sahne-durum',SAHNE_DURUM[r.durum]||String(r.durum||'')));li.appendChild(ust);
     var dl=el('dl','ad-sahne-olcu');
-    [['Kimlik','#'+r.id],['Oran',r.oran||'—'],['Kullanım',sayi(r.kullanim||0)],['Çizim',sayi(r.cizim_ok||0)+' başarılı · '+sayi(r.cizim_hata||0)+' hata'],['Eklendi',sahneTarih(r.created_at)],['Karar',sahneTarih(r.karar_at)]].forEach(function(x){
+    [['Kimlik','#'+r.id],['Oran',r.oran||'—'],['Kullanım',sayi(r.kullanim||0)],['Çizim',sayi(r.cizim_ok||0)+' başarılı · '+sayi(r.cizim_hata||0)+' hata'],['Eklendi',sahneTarih(r.created_at)],['Karar',sahneTarih(r.karar_at)]].concat(sahneBegeni(r)).forEach(function(x){
       var w=el('div');w.appendChild(el('dt',null,x[0]));w.appendChild(el('dd',null,x[1]));dl.appendChild(w)});
     li.appendChild(dl);
     var tuval=el('canvas','ad-sahne-tuval');tuval.width=SAHNE_PROJE.w/2;tuval.height=SAHNE_PROJE.h/2;tuval.hidden=true;
@@ -1452,6 +1459,7 @@ window.smcAdminBasla=function(api){
   (function(){var fm=$('#ad-sahne-filtre');if(!fm)return;
     fm.addEventListener('submit',function(ev){ev.preventDefault();var b=$('#ad-sahne-uygula');if(bosMu(b))return;sahneYukle(b,false)});
     $('#ad-sahne-durum').addEventListener('change',function(){sahneYukle(null,false)});
+    var si=$('#ad-sahne-sira');if(si)si.addEventListener('change',function(){sahneYukle(null,false)});
     $('#ad-sahne-daha').addEventListener('click',function(){var b=$('#ad-sahne-daha');if(bosMu(b))return;sahneYukle(b,true)});
   })();
 

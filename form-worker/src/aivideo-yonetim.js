@@ -86,3 +86,15 @@ export function yonetimMetinden(metin) {
   if (kp) o.kapanis = kp;
   return Object.keys(o).length ? o : null;
 }
+
+// F11b maliyet etiketleri: llm_usage.feature → yönetim Maliyet sekmesindeki ad (TR/EN). Hepsi 'aivideo_' önekli olduğu için günlük
+// AI video tavanına (TAVAN_SQL, LIKE 'aivideo\_%') kendiliğinden girer. Benzerini yap ayrı ölçülmez: plan() üzerinden
+// aivideo_plan satırına yazılır (çocuk proje yeni bir plandır). Yeni bir olcum(c, "aivideo_…") eklenirse buraya da eklenir
+// (aivideo-yonetim.test.mjs › "maliyet etiketleri her aivideo ölçümünü kapsar").
+export const MALIYET_ETIKET = Object.freeze({
+  aivideo_plan: { tr: "AI video planı", en: "AI video plan" },
+  aivideo_revize: { tr: "AI video revize", en: "AI video revision" },
+  aivideo_istem: { tr: "AI video istem", en: "AI video prompt" },
+  aivideo_sahne: { tr: "AI video özel sahne", en: "AI video custom scene" },
+  aivideo_gelistir: { tr: "AI video Geliştir", en: "AI video Improve" },
+});

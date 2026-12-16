@@ -285,6 +285,26 @@ test("U7b varyasyon.stil + degistir: sunucu iskeleti (açılış/kapanış) koru
   assert.equal(n, S.TARZ.length * 9, "her bileşim ölçülür");
 });
 
+test("U7c 8 alanlı imza (F11b |g:xx): stil + degistir sunucu iskeletini (açılış/kapanış) korur", () => {
+  let n = 0;
+  for (const tarz of S.TARZ) for (const tohum of [7, 90001]) {
+    const r = S.sablonUret(S.SABLONLAR[0].id, {}, { dil: "tr", sure: 30, tarz }); assert.ok(r.ok);
+    const w = { SmcAvPaket: KY, localStorage: { getItem: () => null, setItem: () => {} } };
+    const f = K.yeniFilm({ ...kopya(r.film), gorsel_dil: "hy" }, w, { sure: 30, tohum, iskelet: { acilis: "soru", kapanis: "sessiz" } });
+    if (!f.imza) continue;
+    assert.equal(f.imza.split("|").length, 8, f.imza);
+    assert.match(f.imza, /\|soru\|sessiz\|[^|]+\|g:hy$/);
+    const P = kur(f);
+    P.film.tarz = S.TARZ[(S.TARZ.indexOf(tarz) + 1 + (tohum % 7)) % S.TARZ.length];
+    if (!P.v.stil()) continue;
+    n++;
+    assert.match(P.film.imza, /\|soru\|sessiz\|/, `${tarz} ${tohum} stil iskeleti korur`);
+    assert.equal(P.v.degistir(), true);
+    assert.match(P.film.imza, /\|soru\|sessiz\|/, `${tarz} ${tohum} Varyasyon iskeleti korur`);
+  }
+  assert.ok(n >= S.TARZ.length, "ölçülen bileşim " + n);
+});
+
 test("U7 varyasyon: hedef süredeki film basışlardan sonra da ±%10 içinde (15/30/60 sn, hızlı tempo)", () => {
   for (const sure of [15, 30, 60]) for (const tarz of ["neon", "kinetik", "organik", "sinematik"]) {
     const r = S.sablonUret(S.SABLONLAR[1].id, {}, { dil: "tr", sure, tarz }); assert.ok(r.ok);
@@ -296,4 +316,174 @@ test("U7 varyasyon: hedef süredeki film basışlardan sonra da ±%10 içinde (1
       assert.ok(Math.abs(sn - sure) <= 0.1 * sure + 1e-6, `${tarz} ${sure} basış ${i} → ${sn}`);
     }
   }
+});
+
+/* ---------- F11b Geliştir: çocuk proje (ebeveyn bozulmaz, kodlar hep sunucudan) ---------- */
+const OZ = req(KOK + "aivideo-ozel.js");
+const EB_ID = "ebeveynA1b2", COCUK_ID = "cocukZ9y8x7";
+function ebeveyn() {
+  const f = yeni();
+  /* 1. sahne ebeveynde özel, kodu yerelde (kompozitör özel sahneye hareket vermez) */
+  const s = f.sahneler[1]; delete s.hareket;
+  f.sahneler[1] = { ...s, tur: "ozel", ozel: { teknik: "cv", yedek_tur: s.tur, kod_id: 41, kod: "sahne(function(){/*ebeveyn*/})" } };
+  return f;
+}
+/* sunucu taklidi: geliştir yanıtı → seçilen sahneler; 4. sahne özele çevrilir */
+function gelistirYanit(eb) {
+  const s3 = kopya(eb.sahneler[3]); s3.satirlar = ["Yeni satır üç"];
+  const s4 = kopya(eb.sahneler[4]); s4.satirlar = ["Yeni dört"];
+  return { ok: true, proje_id: COCUK_ID, ebeveyn_id: EB_ID, tohum: 777, sahneler: [{ i: 3, sahne: s3 }, { i: 4, sahne: s4 }], ozel: [{ sahne_i: 4, teknik: "par" }, { sahne_i: 1, teknik: "zz" }] };
+}
+function ozelKur(cevap) {
+  const giden = [];
+  const w = { console: { warn() {} }, TextEncoder, AbortController,
+    fetch(url, o) { const g = JSON.parse(o.body); giden.push({ url, g }); const y = cevap(g); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(y) }); } };
+  const o = OZ.kur({ w, EN: false, T: (tr) => tr, el: () => { throw new Error("DOM yok"); }, uid: p => p, sayi: v => (typeof v === "number" && Number.isFinite(v) ? v : null),
+    duyur() {}, hataYazi: e => e.kod, HATA: {}, aiAcik: () => true, api: "https://api.example", jeton: () => "tok", ornek: false,
+    S: { OZEL_KOD_MAX: 12288, TEKNIK_RE: S.TEKNIK_RE }, M: {}, FPS: 30 });
+  return { o, giden };
+}
+
+test("gelistir adaylar + govde: 0<i<n, kapanış hariç, en çok 3 sahne, istek 3..300, kod gövdeye girmez, ≤8192 bayt", () => {
+  const eb = ebeveyn(), n = eb.sahneler.length;
+  const ad = AK.gelistirAdaylar(eb).map(x => x.i);
+  assert.ok(!ad.includes(0) && !ad.includes(n - 1) && ad.length === n - 2);
+  assert.equal(AK.gelistirAdaylar(eb).find(x => x.i === 1).ozel, true);
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [0], "daha kısa", 30), null, "açılış seçilemez");
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [n - 1], "daha kısa", 30), null, "kapanış seçilemez");
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [1, 2, 3, 4], "daha kısa", 30), null, "4 sahne olmaz");
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [2], "ab", 30), null);
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [2], "x".repeat(301), 30), null);
+  assert.equal(AK.gelistirGovde(eb, "kısa", [2], "daha kısa", 30), null, "ebeveyn kimliği biçimi");
+  const g = AK.gelistirGovde(eb, EB_ID, [3, 1, 3], "  daha kısa  ", 30);
+  assert.deepEqual(g.govde.sahneler, [1, 3]);
+  assert.equal(g.govde.mod, "gelistir"); assert.equal(g.govde.ebeveyn_id, EB_ID); assert.equal(g.govde.istek, "daha kısa");
+  assert.ok(!JSON.stringify(g.govde).includes("sahne(function"), "özel kod gövdeye girmez");
+  assert.equal(g.gon.get(1).ozel.kod, eb.sahneler[1].ozel.kod, "gönderilen kopya revize temizliği için tam");
+  assert.ok(Buffer.byteLength(JSON.stringify(g.govde)) <= 8192);
+  const d = AK.gelistirDurum(eb, [1, 2, 3, 4]);
+  assert.deepEqual(d.sinif, { 1: "ozel", 2: "cevir", 3: "cevir", 4: "metin" }, "ebeveynde 1 özel: en çok 2 çevrim");
+  assert.equal(d.hepsiMetin, false);
+  assert.equal(AK.gelistirDurum({ sahneler: [{}, { tur: "ozel", ozel: {} }, { tur: "ozel", ozel: {} }, { tur: "ozel", ozel: {} }, { tur: "kinetic" }] }, [4]).hepsiMetin, true);
+});
+
+test("gelistir seçilmeyen sahneler bayt eşit", async () => {
+  const eb = ebeveyn(), ebOnce = JSON.stringify(eb), y = gelistirYanit(eb);
+  const g = AK.gelistirGovde(eb, EB_ID, [3, 4], "daha vurucu", 30);
+  const r = S.revizeTemizle(y, g.gon, { dil: eb.dil, bpm: eb.bpm }); assert.ok(r.ok);
+  const { o } = ozelKur(b => ({ ok: true, kod: b.sahne_i === 1 ? eb.sahneler[1].ozel.kod : "sahne(function(){/*yeni4*/})", kod_id: b.sahne_i === 1 ? 41 : 90 }));
+  const c = AK.cocukFilm(eb, r.sahneler, y, { isaretle: o.isaretle, S });
+  await o.kodlar(c.film, y, COCUK_ID, () => {});
+  assert.equal(JSON.stringify(eb), ebOnce, "ebeveyn bozulmaz");
+  assert.deepEqual(c.secili, [3, 4]);
+  for (let i = 0; i < eb.sahneler.length; i++) if (i !== 3 && i !== 4) assert.equal(JSON.stringify(c.film.sahneler[i]), JSON.stringify(eb.sahneler[i]), "sahne " + i);
+  assert.equal(c.film.tohum, 777, "tohum sunucudan");
+  for (const a of ["tarz", "palet", "bpm", "dil", "imza", "baslik"]) assert.deepEqual(c.film[a], eb[a], a);
+  assert.deepEqual(c.film.sahneler[3].satirlar, ["Yeni satır üç"]);
+  assert.deepEqual(c.film.sahneler[3].hareket, eb.sahneler[3].hareket, "metin revizesi hareketi korur");
+  assert.equal(c.film.sahneler[4].tur, "ozel"); assert.equal(c.film.sahneler[4].ozel.teknik, "par");
+  assert.equal(c.film.sahneler[4].hareket, undefined);
+});
+
+test("çocuk sahneleri sunucudan", async () => {
+  const eb = ebeveyn(), y = gelistirYanit(eb);
+  const g = AK.gelistirGovde(eb, EB_ID, [3, 4], "daha vurucu", 30);
+  const r = S.revizeTemizle(y, g.gon, { dil: eb.dil, bpm: eb.bpm });
+  const { o, giden } = ozelKur(b => ({ ok: true, kod: "sahne(function(){/*sunucu " + b.sahne_i + "*/})", kod_id: 100 + b.sahne_i }));
+  const c = AK.cocukFilm(eb, r.sahneler, y, { isaretle: o.isaretle, S });
+  /* gelmeden önce: bütün özel sahneler yer tutuculu, yerel kod yok */
+  const oz = c.film.sahneler.map((s, i) => [s, i]).filter(([s]) => s.tur === "ozel");
+  assert.deepEqual(oz.map(([, i]) => i), [1, 4]);
+  for (const [s, i] of oz) { assert.deepEqual(Object.keys(s.ozel).sort(), ["kod_id", "teknik", "yedek_tur"]); assert.equal(s.ozel.kod_id, "p" + i); }
+  assert.ok(!JSON.stringify(c.film).includes("ebeveyn*/"), "ebeveynin yerel kodu çocuğa geçmez");
+  await o.kodlar(c.film, y, COCUK_ID, () => {});
+  assert.deepEqual(giden.map(x => x.g).sort((a, b) => a.sahne_i - b.sahne_i), [{ mod: "sahne", proje_id: COCUK_ID, sahne_i: 1 }, { mod: "sahne", proje_id: COCUK_ID, sahne_i: 4 }]);
+  for (const x of giden) assert.equal(x.url, "https://api.example/gen/aivideo");
+  assert.equal(c.film.sahneler[1].ozel.kod, "sahne(function(){/*sunucu 1*/})");
+  assert.equal(c.film.sahneler[1].ozel.kod_id, 101);
+  assert.equal(c.film.sahneler[4].ozel.kod_id, 104);
+  assert.equal(eb.sahneler[1].ozel.kod_id, 41, "ebeveyn kodu yerinde");
+  /* sunucu tekniği bozuk çevrim: yedek türde düz sahne */
+  const y2 = { ...y, ozel: [{ sahne_i: 4, teknik: "BOZUK!" }] };
+  const c2 = AK.cocukFilm(eb, r.sahneler, y2, { isaretle: o.isaretle, S });
+  assert.notEqual(c2.film.sahneler[4].tur, "ozel");
+  assert.equal(c2.film.sahneler[4].ozel, undefined);
+});
+
+test("çocuk etiketi (akis) + tvAl: geliştir/benzer, ebeveyn kimliği biçimi, TR/EN", () => {
+  assert.equal(AK.cocukEtiket({ tur: "gelistir", ebeveyn_id: EB_ID, ebeveyn_ad: " Ana " }, false), "Geliştirilmiş · Ana");
+  assert.equal(AK.cocukEtiket({ tur: "gelistir", ebeveyn_id: EB_ID, ebeveyn_ad: "Ana" }, true), "Improved · Ana");
+  assert.equal(AK.cocukEtiket({ tur: "benzer", ebeveyn_id: EB_ID }, true), "Similar");
+  assert.equal(AK.cocukEtiket({ tur: "benzer", ebeveyn_id: EB_ID }, false), "Benzeri");
+  for (const x of [null, {}, { tur: "gelistir", ebeveyn_id: "x" }, { tur: "baska", ebeveyn_id: EB_ID }]) assert.equal(AK.cocukEtiket(x, false), "");
+});
+
+test("aivideo.js bağı: Geliştir paneli, gelistir gövde sınırı 8192, kodlar çocuk proje kimliğiyle, tv gelistir", () => {
+  assert.match(JS, /govde\.mod==='gelistir'&&bayt>8192/);
+  assert.match(JS, /V\.gelistirPanel\(\{film:f,adaylar:AK\.gelistirAdaylar\(f\)/);
+  assert.match(JS, /AK\.gelistirGovde\(f,pid,dz,t,pp\.sure\)/);
+  assert.match(JS, /OZ\.kodlar\(c\.film,y,y\.proje_id,ilerle\)/);
+  assert.match(JS, /tv:\{tur:'gelistir',ebeveyn_id:pid,ebeveyn_ad:f\.baslik,konu:pp\.tv&&pp\.tv\.konu\}/);
+  assert.match(JS, /AK\.cocukEtiket\(t\.tv,EN\)/);
+  assert.equal((JS.match(/fetch\(/g) || []).length, 1);
+});
+
+/* ---------- F11b C3: Benzerini yap gövdesi, aynı konu, görsel dil geçmişi ---------- */
+test("benzerGovde: plan alanları + ebeveyn_id, kip yaratici, proje_id yok, ≤4096 bayt, 4:5→9:16, marka renkleri", () => {
+  const g = AK.benzerGovde({ konu: "  Yeni ürünün 3 faydası ", kitle: "KOBİ" }, EB_ID, { sure: 45, oran: "4:5", dil: "en", palet: "marka", renkler: ["#AABBCC", "red", " #112233 ", "#123"], gecmis_dil: ["ab", "XX", "ab", "cd"] });
+  assert.deepEqual(g, { mod: "benzer", ebeveyn_id: EB_ID, konu: "Yeni ürünün 3 faydası", kitle: "KOBİ", sure: 45, oran: "9:16", dil: "en", kip: "yaratici", palet: "marka", renkler: ["#aabbcc", "#112233"], gecmis_dil: ["ab", "cd"] });
+  assert.equal("proje_id" in g, false);
+  assert.ok(new TextEncoder().encode(JSON.stringify(g)).length <= 4096);
+  const v = AK.benzerGovde({ konu: "abc" }, EB_ID, null);
+  assert.deepEqual(v, { mod: "benzer", ebeveyn_id: EB_ID, konu: "abc", kitle: "", sure: 30, oran: "9:16", dil: "tr", kip: "yaratici" });
+  assert.equal(AK.benzerGovde({ konu: "abc" }, EB_ID, { palet: "marka", renkler: ["kirmizi"] }).palet, undefined, "renksiz marka paleti gönderilmez");
+  assert.equal(AK.benzerGovde({ konu: "abc" }, EB_ID, { palet: "smc-amber", oran: "1:1", sure: 17 }).palet, "smc-amber");
+  assert.equal(AK.benzerGovde({ konu: "abc" }, EB_ID, { oran: "1:1", sure: 17 }).sure, 30);
+  for (const [al, id] of [[{ konu: "ab" }, EB_ID], [{ konu: "x".repeat(301) }, EB_ID], [{ konu: "abc", kitle: "k".repeat(121) }, EB_ID], [{ konu: "abc" }, "kisa"], [null, EB_ID]]) assert.equal(AK.benzerGovde(al, id, {}), null);
+});
+
+test("ayniKonu: küçük harf (tr), noktalama ve boşluk farkı yok sayılır", () => {
+  assert.equal(AK.konuNormal("  İSTANBUL'da   Kahve! "), "istanbul da kahve");
+  assert.equal(AK.ayniKonu("Yeni ürünün 3 faydası.", "yeni  ürünün 3 FAYDASI"), true);
+  assert.equal(AK.ayniKonu("Yeni ürün", "Eski ürün"), false);
+  assert.equal(AK.ayniKonu("", ""), false);
+  assert.equal(AK.ayniKonu("...", "!!!"), false);
+});
+
+test("dilOku/dilYaz: Studyo.depo metin saklar, son 5, tekrar yok, geçersiz kod yazılmaz, depo hatası sessiz", () => {
+  const kayit = {}, w = { Studyo: { depo: (k, v) => { if (v === undefined) return kayit[k]; assert.equal(typeof v, "string"); kayit[k] = v; } } };
+  assert.deepEqual(AK.dilOku(w), []);
+  for (const k of ["aa", "bb", "cc", "dd", "ee", "ff"]) AK.dilYaz(w, { kod: k, ad: "x" });
+  assert.deepEqual(AK.dilOku(w), ["ff", "ee", "dd", "cc", "bb"]);
+  assert.deepEqual(AK.dilYaz(w, "cc"), ["cc", "ff", "ee", "dd", "bb"]);
+  assert.equal(AK.dilYaz(w, { kod: "ABC" }), null);
+  assert.equal(AK.dilYaz(w, undefined), null);
+  assert.deepEqual(AK.dilOku(w), ["cc", "ff", "ee", "dd", "bb"]);
+  kayit["smc-av-dil"] = "{bozuk";
+  assert.deepEqual(AK.dilOku(w), []);
+  const bozuk = { Studyo: { depo: () => { throw new Error("dolu"); } } };
+  assert.deepEqual(AK.dilOku(bozuk), []);
+  assert.deepEqual(AK.dilYaz(bozuk, "aa"), ["aa"]);
+});
+
+test("tvAl konu: kırpılır, yalnız konu da saklanır; yoksa eski biçim", () => {
+  assert.deepEqual(AK.tvAl({ konu: "  Kahve  " }), { begeni: false, tur: null, ebeveyn_id: null, ebeveyn_ad: "", konu: "Kahve" });
+  assert.equal(AK.tvAl({ konu: "x".repeat(400) }).konu.length, 300);
+  assert.equal("konu" in AK.tvAl({ begeni: true }), false);
+  assert.equal(AK.tvAl({ konu: "   " }), null);
+});
+
+test("aivideo.js bağı: Benzerini yap (çubuk + Beğendiklerim), benzer gövdesi, gecmis_dil yalnız Yaratıcı açıkken, dilYaz, tv benzer", () => {
+  assert.match(JS, /benzer:function\(b\)\{bzAc\(V,\{proje_id:pp\.id,baslik:pp\.film\.baslik\},pp,b\)\}/);
+  assert.match(JS, /benzer:function\(x,b\)\{sonTaslaklar\(\)\.then/);
+  assert.match(JS, /V\.benzerPanel\(\{ad:x\.baslik,gd:x\.gorsel_dil,ayniKonu:/);
+  assert.match(JS, /AK\.benzerGovde\(al,x\.proje_id,/);
+  assert.match(JS, /govde\.mod==='benzer'&&bayt>4096/);
+  assert.match(JS, /if\(OZ\.K\(\)&&OZ\.K\(\)\.acik\)\{var gdl=AK\.dilOku\(w\);if\(gdl\.length\)govde\.gecmis_dil=gdl\}/);
+  assert.equal((JS.match(/AK\.dilYaz\(w,y\.gorsel_dil\)/g) || []).length, 2, "plan ve benzer yanıtı görsel dili geçmişe yazar");
+  assert.match(JS, /iskelet:y\.yapi,benzer:\{imza:y\.benzer&&y\.benzer\.imza\}/);
+  assert.match(JS, /tv:\{tur:'benzer',ebeveyn_id:x\.proje_id,ebeveyn_ad:x\.baslik,konu:al\.konu\}/);
+  assert.match(JS, /tv:OZ\.K\(\)&&OZ\.K\(\)\.acik\?\{konu:k\}:null/);
+  assert.equal((JS.match(/fetch\(/g) || []).length, 1);
+  assert.ok(JS.split("\n").length <= 900);
 });

@@ -1,0 +1,497 @@
+// node --test src/aivideo-turev.test.mjs — F11b Geliştir (src/aivideo-turev.js gelistir; plan §2): ebeveynden tohum/kart, idempotans
+// (paralel tek düşüm, tekrar ücretsiz, hata sonrası yeniden deneme), iade sınıfları, yalnız metin 409, yetki, kredi ve girdi sınırları.
+// D1 yerine node:sqlite; gerçek ağ yok (sahte fetch, ücretli çağrı yok).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { registerHooks } from "node:module";
+import { createHash } from "node:crypto";
+
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (spec === "cloudflare:sockets") return { url: "data:text/javascript,export const connect=()=>{throw new Error('sockets')}", shortCircuit: true };
+    if (spec === "cloudflare:email") return { url: "data:text/javascript,export class EmailMessage{}", shortCircuit: true };
+    return next(spec, ctx);
+  },
+});
+globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
+
+const AVM = await import("./aivideo.js");
+const { AV } = AVM;
+const { generate } = await import("./generate.js");
+const { platform } = await import("./platform.js");
+
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const SCHEMA = read("../schema.sql");
+const M0036 = read("../migrations/0036_llm_usage.sql");
+const M0037 = read("../migrations/0037_aivideo_sonuc.sql");
+const M0039 = read("../migrations/0039_aivideo_sahne.sql");
+const M0040 = read("../migrations/0040_aivideo_turev.sql");
+const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
+
+function d1(db, c = { n: 0 }) {
+  const stmt = (sql, args = []) => ({
+    sql, args,
+    bind: (...a) => stmt(sql, a),
+    all: async () => { c.n++; return { results: db.prepare(sql).all(...args).map(r => ({ ...r })), success: true }; },
+    first: async () => { c.n++; const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
+    run: async () => { c.n++; const i = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(i.changes), last_row_id: Number(i.lastInsertRowid) } }; },
+    raw: () => ({ sql, args }),
+  });
+  const batch = async list => {
+    c.n += list.length;
+    db.exec("BEGIN");
+    try {
+      const out = list.map(s => {
+        const p = db.prepare(s.sql);
+        if (p.columns().length) return { results: p.all(...s.args).map(r => ({ ...r })), success: true, meta: {} };
+        const i = p.run(...s.args);
+        return { results: [], success: true, meta: { changes: Number(i.changes) } };
+      });
+      db.exec("COMMIT");
+      return out;
+    } catch (e) { db.exec("ROLLBACK"); throw e; }
+  };
+  return { prepare: sql => stmt(sql), batch };
+}
+
+const APP = "https://app.socialmediacorner.co", SMC = "app.socialmediacorner.co";
+const sha = t => createHash("sha256").update(t).digest("hex");
+const tok = ch => ch.repeat(43);
+
+// Kullanıcılar: A=1 basic, B=2 basic + admin, E=3 enterprise (vg 30), D=4 demo (deneme sürüyor), T=5 demo (deneme bitti), P=6 pro
+function freshDb({ llm = true, av = true, yar = true, turev = true } = {}) {
+  const db = new DatabaseSync(":memory:");
+  db.exec(SCHEMA);
+  for (const m of BASE) db.exec(m);
+  if (llm) db.exec(M0036);
+  else for (const t of ["llm_usage", "llm_price", "llm_ayar", "llm_ayar_log"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
+  if (av) db.exec(M0037);
+  else for (const t of ["aivideo_sonuc", "aivideo_proje"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
+  if (yar) db.exec(M0039);  // F11 yaratıcı kip tabloları (0039); yar:false = göç öncesi
+  if (yar && turev) db.exec(M0040);  // F11b türev + beğeni tabloları (0040); turev:false = göç öncesi
+  const u = (ch, plan, lim = null, created = "datetime('now')") => {
+    const id = Number(db.prepare(`INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, ?, ${created})`)
+      .run(SMC, `${ch.toLowerCase()}@ornek.test`, plan, lim).lastInsertRowid);
+    db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))").run(sha(tok(ch)), id);
+    return id;
+  };
+  u("A", "basic"); u("B", "basic"); u("E", "enterprise", '{"linkedin_blog":5,"video_gorsel":30}'); u("D", "demo");
+  u("T", "demo", null, "datetime('now', '-20 days')"); u("P", "pro");
+  db.prepare("INSERT INTO user_perms (user_id, perm) VALUES (2, 'admin')").run();
+  return db;
+}
+const one = (db, sql, ...a) => db.prepare(sql).get(...a);
+const n = (db, sql, ...a) => Number(one(db, sql, ...a)?.n ?? 0);
+
+const USAGE = { input_tokens: 900, output_tokens: 1500, cache_read_input_tokens: 2400, cache_creation_input_tokens: 0 };
+const llmOk = (obj, extra = {}) => ({ status: 200, body: { id: "msg_av", model: "claude-sonnet-5-5-20261201", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(obj) }], usage: USAGE, ...extra } });
+const BUSY = { status: 529, body: { type: "error", error: { type: "overloaded_error" } }, headers: { "retry-after": "0" } };
+
+// fetch sahtesi: Turnstile sonucu + LLM yanıt kuyruğu; giden gövdeler kayıtlı
+function fakeFetch(q = [], { bot = true } = {}) {
+  const f = async (url, init) => {
+    if (url.startsWith("https://challenges.cloudflare.com/")) { f.ts++; return Response.json({ success: bot }); }
+    if (url === "https://api.anthropic.com/v1/messages") {
+      f.llm++;
+      f.bodies.push(JSON.parse(init.body));
+      f.signals.push(init.signal);
+      const r = q.shift();
+      if (!r) throw new Error("LLM kuyruğu boş");
+      if (r.icerde) r.icerde();  // eşzamanlılık testi: istek LLM çağrısında, bekle sözü çözülene dek bekletilir
+      if (r.bekle) await r.bekle;
+      if (r.throw) throw r.throw;
+      return new Response(JSON.stringify(r.body), { status: r.status, headers: r.headers || {} });
+    }
+    throw new Error("beklenmeyen fetch " + url);
+  };
+  f.llm = 0; f.ts = 0; f.bodies = []; f.signals = [];
+  return f;
+}
+
+function ortam(db, extra = {}, c = { n: 0 }) {
+  return {
+    DB: d1(db, c), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "s", TURNSTILE_SECRET: "t",
+    GEN_MODEL: "claude-sonnet-5-5", GEN_PER_DAY: "3", GEN_IP_PER_DAY: "10", GEN_DAILY_CAP: "300", AIVIDEO_ENABLED: "1", ...extra,
+  };
+}
+
+async function call(db, path, body, { who = "A", q = [], bot = true, env = {}, raw = null, c = { n: 0 } } = {}) {
+  const e = ortam(db, env, c), f = fakeFetch(q, { bot });
+  const pending = [], ctx = { waitUntil: p => pending.push(p) };
+  const text = raw ?? JSON.stringify(body);
+  const headers = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.7", "content-length": String(Buffer.byteLength(text)) };
+  if (who) headers.authorization = `Bearer ${tok(who)}`;
+  const req = new Request(`https://forms.test${path}`, { method: "POST", headers, body: text });
+  const res = await generate(req, new URL(req.url), e, APP, ctx, { fetch: f });
+  await Promise.all(pending.splice(0));
+  return { status: res.status, body: await res.json(), f, d1: c.n };
+}
+
+
+const { ORNEK_FILM_1, planMesaji, iskeletSatiri } = await import("./aivideo-istem.js");
+const { gelistirGirdi, gelistirSinif, cocukId, benzerGirdi, konuIz } = await import("./aivideo-turev.js");
+
+const YENV = { AIVIDEO_YARATICI: "1" };
+const IMZA = "kdr|cf|ko|orta|soru|cta|-|g:hy";
+const OZ = { baslik: "Haftalık rapor", bpm: 120, sure: 30, dil: "tr", palet: "smc-amber", tarz: "kinetik", sahne_sayisi: 7 };
+const S = ORNEK_FILM_1.sahneler;
+let pN = 0;
+const proje = () => `ebeveyn-${String(++pN).padStart(6, "0")}`;
+const gorsel = (db, uid, p, gd = "hy", imza = IMZA) =>
+  db.prepare("INSERT INTO aivideo_gorsel (user_id, proje_id, gorsel_dil, kip, tohum, imza, konu_iz, ebeveyn_id, created_at) VALUES (?, ?, ?, 'yaratici', 7, ?, 'abcd', NULL, ?)")
+    .run(uid, p, gd, imza, Date.now());
+const kod = (db, uid, p, sahne_i, { teknik = "par", durum = "cizildi" } = {}) =>
+  Number(db.prepare(`INSERT INTO aivideo_sahne_kod (user_id, proje_id, sahne_i, teknik, kaynak, kutuphane_id, kod, boyut, durum, created_at)
+    VALUES (?, ?, ?, ?, 'llm', NULL, 'y.kod()', 7, ?, ?)`).run(uid, p, sahne_i, teknik, durum, Date.now()).lastInsertRowid);
+const ebAtama = (db, uid, p, s) => db.prepare(`INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, atama, created_at) VALUES (?, ?, '2026-12-01', 3, ?, ?, ?)`)
+  .run(uid, p, s.length, JSON.stringify({ v: 1, oran: "1:1", dil: "tr", iz: ["eski"], s }), Date.now());
+// Ebeveyn: E (3) için görsel satırı, sahne 2 (par) ve 4 (dot) çizilmiş özel; atama oran 1:1
+function ebeveyn(db, uid = 3, p = proje()) {
+  gorsel(db, uid, p);
+  const k2 = kod(db, uid, p, 2, { teknik: "par" }), k4 = kod(db, uid, p, 4, { teknik: "dot" });
+  ebAtama(db, uid, p, [
+    { sahne_i: 2, teknik: "par", kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 4, veri: { baslik: 14, metinler: [12], sayilar: 3, etiketler: [4, 5, 4] } },
+    { sahne_i: 4, teknik: "dot", kaynak: "llm", yedek_tur: "diagram", bolum: "peak", sure: 4, veri: { baslik: 14, metinler: [], sayilar: 0, etiketler: [] } },
+  ]);
+  return { p, k2, k4 };
+}
+const ozelSahne = (s, teknik, kod_id) => ({ ...s, tur: "ozel", ozel: { teknik, yedek_tur: s.tur, ...(kod_id ? { kod_id } : {}) } });
+const govde = (p, o = {}) => ({ mod: "gelistir", ebeveyn_id: p, sahneler: [2, 3], istek: "Daha hızlı ve daha zengin olsun", film_ozet: OZ,
+  secili: [{ i: 2, sahne: ozelSahne(S[2], "par") }, { i: 3, sahne: S[3] }], ts: "tok", ...o });
+const Y = { tempo: "hizli", yogunluk: "zengin", vurgu: "ayni", renk: "ayni", derinlik: "ayni", teknik: "koru" };
+const llmGel = (o = {}) => llmOk({ sahneler: [{ i: 2, sahne: { ...S[2], satirlar: ["Okunma hızla arttı"] }, yonerge: Y },
+  { i: 3, sahne: { ...S[3], satirlar: ["Tek sayfa."] }, yonerge: { ...Y, teknik: "degistir" } }], ...o });
+const gel = (db, b, opt = {}) => call(db, "/gen/aivideo", b, { who: "E", env: YENV, q: [llmGel()], ...opt });
+const vg = (db, uid = 3) => n(db, "SELECT n FROM gen_month WHERE user_id = ? AND kind = 'vg'", uid);
+const sayac = (db, kind) => n(db, "SELECT COALESCE(SUM(n), 0) n FROM gen_usage WHERE kind = ?", kind);
+const turev = (db, uid = 3) => db.prepare("SELECT * FROM aivideo_turev WHERE user_id = ?").all(uid).map(r => ({ ...r }));
+
+test("gelistir tohum ve kart ebeveynden", async () => {
+  const db = freshDb(), { p, k2, k4 } = ebeveyn(db);
+  const r = await gel(db, govde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const b = r.body;
+  assert.deepEqual([b.ok, b.charged, b.ebeveyn_id, b.tohum, b.gorsel_dil, b.kredi.harcanan, b.kredi.kalan], [true, true, p, 7, "hy", 10, (30 - 2) * 5]);
+  assert.match(b.proje_id, /^t[0-9a-f]{31}$/);
+  assert.equal(b.proje_id, await cocukId("gelistir", `3|${p}|2,3|daha hızlı ve daha zengin olsun|${one(db, "SELECT day FROM aivideo_turev").day}`));
+  assert.deepEqual([r.f.llm, r.f.ts, vg(db)], [1, 1, 2]);
+  // çocuk görsel satırı: tohum, görsel dil ve imza (kart dahil) ebeveynden
+  const g = one(db, "SELECT * FROM aivideo_gorsel WHERE user_id = 3 AND proje_id = ?", b.proje_id);
+  assert.deepEqual([g.tohum, g.gorsel_dil, g.imza, g.kip, g.ebeveyn_id, g.konu_iz], [7, "hy", IMZA, "yaratici", p, "abcd"]);
+  const t = one(db, "SELECT * FROM aivideo_turev WHERE proje_id = ?", b.proje_id);
+  assert.deepEqual([t.tur, t.durum, t.vg, t.iade, t.sahneler, t.istek_boy, t.ebeveyn_id], ["gelistir", "tamam", 2, 0, "2,3", 31, p]);
+  assert.ok(t.sonuc && JSON.parse(t.sonuc).proje_id === b.proje_id);
+  // atama v:2 — seçili 2 yenilenir (koru → ebeveyn tekniği), 3 özel olur (ebeveynde 2 özel < 3), 4 ebeveynden kod
+  const y = one(db, "SELECT * FROM aivideo_yaratici WHERE proje_id = ?", b.proje_id);
+  assert.deepEqual([y.tur, y.vg, y.ozel_plan], ["gelistir", 2, 2]);
+  const at = JSON.parse(y.atama);
+  assert.deepEqual([at.v, at.oran, at.dil, at.gd], [2, "1:1", "tr", "hy"]);
+  assert.ok(at.iz.includes("eski"));
+  assert.deepEqual(at.s.map(x => [x.sahne_i, x.kaynak]), [[2, "llm"], [3, "llm"], [4, "ebeveyn"]]);
+  const [s2, s3, s4] = at.s;
+  assert.deepEqual([s2.teknik, s2.eski_kod_id, s2.yonerge.tempo, s2.yedek_tur], ["par", k2, "hizli", "data"]);
+  assert.ok(s3.teknik && s3.teknik !== "par" && s3.teknik !== "dot" && s3.eski_kod_id === undefined && s3.yonerge.teknik === "degistir");
+  assert.deepEqual([s4.teknik, s4.kod_id, s4.yedek_tur], ["dot", k4, "diagram"]);
+  // yanıt: seçili sahneler özel olarak döner, ozel listesi atamayla aynı
+  assert.deepEqual(b.sahneler.map(x => [x.i, x.sahne.tur, x.sahne.ozel?.teknik]), [[2, "ozel", "par"], [3, "ozel", s3.teknik]]);
+  assert.deepEqual(b.ozel, at.s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })));
+  // istem: GELISTIR başlığı + istek etiketi; şema yonerge ister
+  const giden = r.f.bodies[0];
+  const metin = JSON.stringify(giden.messages);
+  assert.ok(metin.includes("GELISTIR") && metin.includes("<istek>"), metin.slice(0, 300));
+  assert.equal(giden.max_tokens, AVM.revizeTok(2));
+});
+
+test("paralel gelistir tek düşüm", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  let gir, birak;
+  const icerde = new Promise(r => { gir = r; }), bekle = new Promise(r => { birak = r; });
+  const ilk = gel(db, govde(p), { q: [{ ...llmGel(), icerde: gir, bekle }] });
+  await icerde;
+  const ikinci = await gel(db, govde(p), { q: [llmGel()] });
+  assert.deepEqual([ikinci.status, ikinci.body.error, ikinci.f.llm], [409, "isleniyor", 0]);
+  birak();
+  const r1 = await ilk;
+  assert.equal(r1.status, 200, JSON.stringify(r1.body));
+  assert.deepEqual([vg(db), turev(db).length], [2, 1]);
+  // tamamlandıktan sonra aynı istek: kayıtlı sonuç, ücretsiz
+  const r3 = await gel(db, govde(p), { q: [] });
+  assert.deepEqual([r3.status, r3.body.charged, r3.body.kredi.harcanan, r3.body.proje_id, r3.f.llm, vg(db)], [200, false, 0, r1.body.proje_id, 0, 2]);
+  assert.deepEqual(r3.body.sahneler, r1.body.sahneler);
+  // sonuç saklanamadıysa (8 KB üstü → NULL) tekrar yine ücretsiz, yalnız durum döner
+  db.prepare("UPDATE aivideo_turev SET sonuc = NULL").run();
+  const r4 = await gel(db, govde(p), { q: [] });
+  assert.deepEqual([r4.status, r4.body.charged, r4.body.durum, r4.body.proje_id, vg(db)], [200, false, "tamam", r1.body.proje_id, 2]);
+  // farklı istek = farklı çocuk, yeniden ücretli
+  const r5 = await gel(db, govde(p, { istek: "Renkleri koyulaştır" }));
+  assert.deepEqual([r5.status, r5.body.charged, vg(db)], [200, true, 4]);
+  assert.notEqual(r5.body.proje_id, r1.body.proje_id);
+});
+
+test("gelistir iade", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  // meşgul (faturasız): kredi + günlük sayaçlar iade, satır hata, iade = vg
+  let r = await gel(db, govde(p), { q: [BUSY] });
+  assert.deepEqual([r.status, r.body.error, r.body.charged, r.body.kredi.harcanan, r.body.kredi.kalan], [503, "llm_busy", false, 0, 150], JSON.stringify(r.body));
+  assert.deepEqual([vg(db), sayac(db, "avgd"), sayac(db, "avip"), sayac(db, "avg")], [0, 0, 0, 0]);
+  let t = turev(db)[0];
+  assert.deepEqual([t.durum, t.vg, t.iade], ["hata", 2, 2]);
+  assert.equal(n(db, "SELECT COUNT(*) n FROM aivideo_gorsel WHERE ebeveyn_id = ?", p), 0);
+  // zaman aşımı (faturalı olabilir): kredi iade, günlük sayaçlar kalır
+  r = await gel(db, govde(p), { q: [{ throw: new DOMException("süre doldu", "TimeoutError") }] });
+  assert.deepEqual([r.status, r.body.error, r.body.charged], [503, "llm_timeout", false], JSON.stringify(r.body));
+  assert.deepEqual([vg(db), sayac(db, "avgd"), sayac(db, "avip")], [0, 1, 1]);
+  t = turev(db)[0];
+  assert.deepEqual([t.durum, t.iade], ["hata", 2]);
+  // geçersiz çıktı: kredi iade
+  r = await gel(db, govde(p), { q: [llmOk({ sahneler: "yok" })] });
+  assert.deepEqual([r.status, r.body.charged, vg(db)], [422, false, 0], JSON.stringify(r.body));
+  // hatadan sonra yeniden deneme geçer, tek düşüm
+  r = await gel(db, govde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  t = turev(db)[0];
+  assert.deepEqual([t.durum, t.vg, t.iade, vg(db), turev(db).length], ["tamam", 2, 0, 2, 1]);
+});
+
+test("gelistir kapanış kilidi: model seçili sahneyi kapanışa çevirse de sahne özel kalır, kredi karşılıksız alınmaz", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  const KAP = S.find(x => x.tur === "kapanis");
+  const q = [llmOk({ sahneler: [{ i: 2, sahne: { ...KAP }, yonerge: Y }, { i: 3, sahne: { ...KAP, satirlar: ["Son."] }, yonerge: Y }] })];
+  const r = await gel(db, govde(p), { q });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.charged, r.body.kredi.harcanan, vg(db)], [true, 10, 2]);
+  // gönderilen sahneler kalır: ikisi de özel (kapanış değil), özel plan boş değil
+  assert.deepEqual(r.body.sahneler.map(x => [x.i, x.sahne.tur]), [[2, "ozel"], [3, "ozel"]]);
+  assert.ok(r.body.sahneler.every(x => x.sahne.tur !== "kapanis"));
+  const y = one(db, "SELECT * FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id);
+  assert.equal(y.ozel_plan, 2);
+  assert.deepEqual(JSON.parse(y.atama).s.filter(x => x.kaynak === "llm").map(x => x.sahne_i), [2, 3]);
+});
+
+test("gelistir bayat bekliyor: taze satır 409, 5 dk üstü devralınır, ölen işin kredisi iade, tek düşüm", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  // ölen işi kur: meşgul hatası satırı + sayaçları oluşturur, sonra durum "LLM sırasında öldü" hâline getirilir
+  let r = await gel(db, govde(p), { q: [BUSY] });
+  assert.equal(r.status, 503);
+  db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', iade = 0, vg = 2, created_at = ?").run(Date.now() - 60_000);
+  db.prepare("UPDATE gen_month SET n = 2 WHERE user_id = 3 AND kind = 'vg'").run();
+  db.prepare("UPDATE gen_usage SET n = 1 WHERE kind IN ('avg', 'avgd', 'avip')").run();
+  r = await gel(db, govde(p), { q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, vg(db)], [409, "isleniyor", 0, 2], "taze bekliyor işleniyor sayılır");
+  db.prepare("UPDATE aivideo_turev SET created_at = ?").run(Date.now() - 6 * 60_000);
+  r = await gel(db, govde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.charged, r.body.kredi.harcanan, r.f.llm], [true, 10, 1]);
+  assert.deepEqual([vg(db), sayac(db, "avg"), sayac(db, "avgd"), sayac(db, "avip")], [2, 1, 2, 2], "kredi tek düşüm; günlük sayaçlar kalır");
+  const t = turev(db);
+  assert.deepEqual([t.length, t[0].durum, t[0].vg, t[0].iade], [1, "tamam", 2, 0]);
+  // tamamlanınca tekrar ücretsiz
+  r = await gel(db, govde(p), { q: [] });
+  assert.deepEqual([r.status, r.body.charged, vg(db)], [200, false, 2]);
+});
+
+test("yalniz_metin_revize 409 kredi yok", async () => {
+  const db = freshDb(), p = proje();
+  gorsel(db, 3, p);
+  kod(db, 3, p, 1); kod(db, 3, p, 2, { teknik: "dot" }); kod(db, 3, p, 4, { teknik: "orb" });
+  const r = await gel(db, govde(p, { sahneler: [3], secili: [{ i: 3, sahne: S[3] }] }));
+  assert.deepEqual([r.status, r.body.error, r.f.llm, r.f.ts, vg(db), turev(db).length], [409, "yalniz_metin_revize", 0, 0, 0, 0]);
+  // aynı ebeveynde özel sahne seçilince yenilenir (409 değil)
+  const r2 = await gel(db, govde(p, { sahneler: [2, 3], secili: [{ i: 2, sahne: S[2] }, { i: 3, sahne: S[3] }] }));
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r2.body.proje_id).atama);
+  assert.deepEqual(at.s.map(x => [x.sahne_i, x.kaynak]), [[1, "ebeveyn"], [2, "llm"], [4, "ebeveyn"]]);
+  assert.equal(r2.body.sahneler.find(x => x.i === 3).sahne.tur, "kinetic");
+});
+
+test("gelistir sınıflama: yenile / cevir / metin (OZEL_SAYI sınırı)", () => {
+  const v = gelistirGirdi(govde("ebeveyn-000001", { sahneler: [1, 3, 5], secili: [1, 3, 5].map(i => ({ i, sahne: S[i] })) })).v;
+  assert.deepEqual(gelistirSinif(v, new Map([[1, {}], [4, {}]])).map(x => x.sinif), ["yenile", "cevir", "metin"]);
+  assert.deepEqual(gelistirSinif(v, new Map()).map(x => x.sinif), ["cevir", "cevir", "cevir"]);
+});
+
+test("gelistir yetki: başka kullanıcı 404, bayrak kapalı 404, demo 402, deneme bitti 403", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  let r = await gel(db, govde(p), { who: "P" });  // P'nin ebeveyni değil
+  assert.deepEqual([r.status, r.body.error, r.f.llm, r.f.ts, turev(db, 6).length], [404, "not_found", 0, 0, 0]);
+  r = await gel(db, govde("yok-boyle-proje"));
+  assert.deepEqual([r.status, r.f.llm], [404, 0]);
+  r = await gel(db, govde(p), { env: {} });
+  assert.deepEqual([r.status, r.body.error], [404, "not_found"]);
+  r = await gel(db, govde(p), { who: "D" });
+  assert.deepEqual([r.status, r.body.need], [402, "basic"]);
+  r = await gel(db, govde(p), { who: "T" });
+  assert.equal(r.status, 403);
+  r = await gel(db, govde(p), { who: null });
+  assert.equal(r.status, 401);
+  assert.deepEqual([vg(db), turev(db).length], [0, 0]);
+});
+
+test("gelistir kredi yetersiz 402 gerek 10, Turnstile 403; ikisinde de satır silinir", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  let r = await gel(db, govde(p), { bot: false });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, turev(db).length, vg(db)], [403, "bot", 0, 0, 0]);
+  const ay = new Date().toISOString().slice(0, 7);
+  db.prepare("INSERT INTO gen_month (month, user_id, kind, n) VALUES (?, 3, 'vg', 29)").run(ay);
+  r = await gel(db, govde(p));
+  assert.deepEqual([r.status, r.body.error, r.body.kind, r.body.gerek, r.body.kalan_kredi, r.f.llm], [402, "kredi_yetersiz", "video_gorsel", 10, 5, 0], JSON.stringify(r.body));
+  assert.deepEqual([turev(db).length, vg(db)], [0, 29]);
+});
+
+test("gelistir girdi: 0/4 sahne, kapanış, 0 ve son sıra, 301 karakter istek 400; 8 KB üstü 413", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  const durum = async (b, alan) => {
+    const r = await gel(db, b, { q: [] });
+    assert.deepEqual([r.status, r.body.error, r.body.field], [400, "bad_input", alan], JSON.stringify(b).slice(0, 120));
+  };
+  await durum(govde(p, { sahneler: [], secili: [] }), "sahneler");
+  await durum(govde(p, { sahneler: [1, 2, 3, 4], secili: [1, 2, 3, 4].map(i => ({ i, sahne: S[i] })) }), "sahneler");
+  await durum(govde(p, { sahneler: [0], secili: [{ i: 0, sahne: S[0] }] }), "sahneler");
+  await durum(govde(p, { sahneler: [7], secili: [{ i: 7, sahne: S[3] }] }), "sahneler");
+  await durum(govde(p, { sahneler: [5], secili: [{ i: 5, sahne: S[6] }] }), "sahneler");  // kapanış özel olamaz
+  await durum(govde(p, { sahneler: [2, 2] }), "sahneler");
+  await durum(govde(p, { istek: "x".repeat(301) }), "istek");
+  await durum(govde(p, { istek: "ab" }), "istek");
+  await durum(govde(p, { secili: [{ i: 2, sahne: S[2] }] }), "secili");
+  await durum(govde(p, { film_ozet: { ...OZ, bpm: 300 } }), "film_ozet");
+  await durum(govde("x"), "ebeveyn_id");
+  const r = await gel(db, govde(p, { dolgu: "x".repeat(8300) }), { q: [] });
+  assert.equal(r.status, 413);
+  assert.deepEqual([vg(db), turev(db).length], [0, 0]);
+});
+
+test("gelistir göç öncesi 503 migration_pending, hak düşmez", async () => {
+  const db = freshDb({ turev: false });
+  const r = await gel(db, govde("ebeveyn-000009"), { q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, r.f.ts], [503, "migration_pending", 0, 0]);
+});
+
+// ---- Benzerini yap (§3) ----
+const begeniYaz = (db, uid, p, { tarz = "kinetik", imza = IMZA } = {}) =>
+  db.prepare(`INSERT INTO aivideo_begeni (user_id, proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, kutuphane_idler, sektor, baslik, created_at)
+    VALUES (?, ?, 'hy', ?, ?, 'par,dot', '[]', '[]', '', 'Haftalık rapor', ?)`).run(uid, p, imza, tarz, Date.now());
+const KONU = "Yeni ürün lansmanı duyurusu";
+const LLM_YAR = () => llmOk({ ...ORNEK_FILM_1, ozel_aday: [2, 4] });
+const bgovde = (p, o = {}) => ({ mod: "benzer", ebeveyn_id: p, konu: KONU, sure: 30, ts: "tok", ...o });
+const ben = (db, b, opt = {}) => call(db, "/gen/aivideo", b, { who: "E", env: YENV, q: [LLM_YAR()], ...opt });
+
+test("benzer iskelet ve kart korunur", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  begeniYaz(db, 3, p);
+  const r = await ben(db, bgovde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const b = r.body;
+  assert.match(b.proje_id, /^t[0-9a-f]{31}$/);
+  assert.notEqual(b.proje_id, p);
+  assert.deepEqual([b.ok, b.charged, b.kip, b.ebeveyn_id, b.kredi.harcanan, b.kredi.kalan], [true, true, "yaratici", p, 15, (30 - 3) * 5]);
+  assert.deepEqual([b.benzer.ebeveyn_id, b.benzer.gorsel_dil, b.benzer.imza], [p, "hy", IMZA]);
+  assert.equal(b.uyari, undefined, "konu farklı: uyarı yok");
+  assert.deepEqual([r.f.llm, r.f.ts, vg(db)], [1, 1, 3]);
+  const t = turev(db);
+  assert.equal(t.length, 1);
+  assert.deepEqual([t[0].tur, t[0].durum, t[0].vg, t[0].iade, t[0].ebeveyn_id, t[0].proje_id], ["benzer", "tamam", 3, 0, p, b.proje_id]);
+  assert.ok(t[0].sonuc && JSON.parse(t[0].sonuc).proje_id === b.proje_id && !("kredi" in JSON.parse(t[0].sonuc)));
+  // istem yaratıcı kipte; ebeveyn kodu (kod metni) istemde yok
+  const metin = JSON.stringify(r.f.bodies[0].messages);
+  assert.ok(metin.includes("YARATICI"), metin.slice(0, 300));
+  assert.ok(!metin.includes("y.kod()"), "ebeveyn kodu istemde olmamalı");
+  // KURGU İSKELETİ satırı: iskelet verilince eklenir, verilmezse istem birebir aynı (ISTEM_SURUM değişmez)
+  const v = { konu: KONU, kitle: "", amac: "", ton: "", kaynakli_rakam: "", sablon: "otomatik", sure: 30, oran: "9:16", dil: "tr" };
+  const duzMesaj = planMesaji(v);
+  const iskMesaj = planMesaji({ ...v, iskelet: { turler: "kdr", gecis: "cf", giris: "ko", tempo: "orta" } });
+  assert.notEqual(iskMesaj, duzMesaj);
+  assert.ok(iskMesaj.includes("KURGU İSKELETİ (koru"), iskMesaj);
+  assert.ok(iskMesaj.includes("kinetic, data, diagram") && iskMesaj.includes("cut, flash") && iskMesaj.includes("tempo orta"));
+  assert.equal(planMesaji({ ...v, iskelet: null }), duzMesaj);
+  assert.equal(iskeletSatiri({ turler: "kdz<", gecis: "x", tempo: "uçuk" }), "");
+  assert.equal(iskeletSatiri("kdr"), "");
+});
+
+test("benzer begeni_yok 409", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  const r = await ben(db, bgovde(p), { q: [] });
+  assert.deepEqual([r.status, r.body.error, r.body.charged, r.f.llm, r.f.ts, vg(db), turev(db).length], [409, "begeni_yok", false, 0, 0, 0, 0]);
+});
+
+test("paralel benzer tek düşüm", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  begeniYaz(db, 3, p);
+  let gir, birak;
+  const icerde = new Promise(r => { gir = r; }), bekle = new Promise(r => { birak = r; });
+  const ilk = ben(db, bgovde(p), { q: [{ ...LLM_YAR(), icerde: gir, bekle }] });
+  await icerde;
+  const ikinci = await ben(db, bgovde(p));
+  assert.deepEqual([ikinci.status, ikinci.body.error, ikinci.f.llm], [409, "isleniyor", 0]);
+  birak();
+  const r1 = await ilk;
+  assert.equal(r1.status, 200, JSON.stringify(r1.body));
+  assert.deepEqual([vg(db), turev(db).length], [3, 1]);
+  // tamamlandıktan sonra aynı istek: kayıtlı sonuç, ücretsiz, LLM yok
+  const r3 = await ben(db, bgovde(p), { q: [] });
+  assert.deepEqual([r3.status, r3.body.charged, r3.body.tekrar, r3.body.kredi.harcanan, r3.body.proje_id, r3.f.llm, vg(db)], [200, false, true, 0, r1.body.proje_id, 0, 3]);
+  assert.deepEqual(r3.body.film, r1.body.film);
+  // farklı konu = farklı çocuk, yeniden ücretli
+  const r4 = await ben(db, bgovde(p, { konu: "Kış kampanyası ve indirimler" }));
+  assert.deepEqual([r4.status, r4.body.charged, vg(db), turev(db).length], [200, true, 6, 2]);
+  assert.notEqual(r4.body.proje_id, r1.body.proje_id);
+});
+
+test("benzer: aynı konu uyarısı (ücretli), imzasız 409, LLM meşgul → hata + yeniden deneme", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  begeniYaz(db, 3, p);
+  db.prepare("UPDATE aivideo_gorsel SET konu_iz = ? WHERE proje_id = ?").run(await konuIz(KONU), p);
+  let r = await ben(db, bgovde(p, { konu: "  yeni ÜRÜN lansmanı   duyurusu " }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.uyari, r.body.charged, vg(db)], ["ayni_konu", true, 3]);
+  // imza ne görselde ne beğenide → 409, ücretsiz
+  const q = proje();
+  db.prepare("INSERT INTO aivideo_gorsel (user_id, proje_id, gorsel_dil, kip, tohum, imza, konu_iz, created_at) VALUES (3, ?, NULL, 'yaratici', 1, NULL, NULL, ?)").run(q, Date.now());
+  begeniYaz(db, 3, q, { imza: null });
+  r = await ben(db, bgovde(q), { q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, vg(db)], [409, "ebeveyn_imzasiz", 0, 3]);
+  // meşgul: kredi iade, satır hata; aynı gövde yeniden denenince geçer, tek satır
+  const k = "Bahar koleksiyonu tanıtımı";
+  r = await ben(db, bgovde(p, { konu: k }), { q: [BUSY] });
+  assert.deepEqual([r.status, r.body.error, r.body.charged, vg(db)], [503, "llm_busy", false, 3], JSON.stringify(r.body));
+  const h = turev(db).find(x => x.proje_id === r.body.proje_id);
+  assert.equal(h.durum, "hata");
+  r = await ben(db, bgovde(p, { konu: k }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([vg(db), turev(db).filter(x => x.proje_id === h.proje_id).map(x => [x.durum, x.vg])], [6, [["tamam", 3]]]);
+});
+
+test("benzer bayat bekliyor: taze satır 409, 5 dk üstü devralınır, tek düşüm", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  begeniYaz(db, 3, p);
+  let r = await ben(db, bgovde(p), { q: [BUSY] });
+  assert.equal(r.status, 503);
+  db.prepare("UPDATE aivideo_turev SET durum = 'bekliyor', created_at = ?").run(Date.now());
+  r = await ben(db, bgovde(p), { q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, vg(db)], [409, "isleniyor", 0, 0]);
+  db.prepare("UPDATE aivideo_turev SET created_at = ?").run(Date.now() - 6 * 60_000);
+  r = await ben(db, bgovde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.charged, vg(db), turev(db).map(x => [x.durum, x.vg])], [true, 3, [["tamam", 3]]]);
+});
+
+test("benzer yetki ve girdi: başka kullanıcı 404, bayrak kapalı 404, demo 402, alan hataları 400, Turnstile 403 satır silinir", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  begeniYaz(db, 3, p);
+  let r = await ben(db, bgovde(p), { who: "P", q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm, turev(db, 6).length], [404, "not_found", 0, 0]);
+  r = await ben(db, bgovde(p), { env: {}, q: [] });
+  assert.deepEqual([r.status, r.body.error], [404, "not_found"]);
+  r = await ben(db, bgovde(p), { who: "D", q: [] });
+  assert.deepEqual([r.status, r.body.need], [402, "basic"]);
+  r = await ben(db, bgovde("x"), { q: [] });
+  assert.deepEqual([r.status, r.body.field], [400, "ebeveyn_id"]);
+  r = await ben(db, bgovde(p, { konu: "ab" }), { q: [] });
+  assert.deepEqual([r.status, r.body.field], [400, "konu"]);
+  r = await ben(db, bgovde(p), { bot: false, q: [] });
+  assert.deepEqual([r.status, r.body.error, r.f.llm], [403, "bot", 0]);
+  assert.deepEqual([vg(db), turev(db).length], [0, 0]);
+  assert.deepEqual(benzerGirdi({ ebeveyn_id: p, konu: "  Merhaba  dünya " }), { v: { ebeveyn: p, konu: "Merhaba dünya" } });
+  assert.deepEqual(benzerGirdi({ ebeveyn_id: p }), { field: "konu" });
+});

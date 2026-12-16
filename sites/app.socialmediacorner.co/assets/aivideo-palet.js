@@ -78,5 +78,34 @@
     return paletOnar(PALETLER[ad] || PALETLER['smc-amber']);
   }
 
-  return { PALETLER, ESIK, parlaklik, karsitlik, karistir, paletOnar, fixPalette: paletOnar, markaPaleti, paletCoz };
+  /* HSL yardımcıları (0..360, 0..1, 0..1) — paletVaryant için. */
+  function hsl(h) {
+    const [r, g, b] = hexRgb(h).map(x => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), L = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, L];
+    const S = L > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const H = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [H * 60, S, L];
+  }
+  function hslHex(H, S, L) {
+    const k = n => (n + H / 30) % 12, a = S * Math.min(L, 1 - L);
+    const f = n => L - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return rgbHex([f(0), f(8), f(4)].map(x => x * 255));
+  }
+  const kis = x => Math.min(1, Math.max(0, x));
+  const sayi = x => (typeof x === 'number' && isFinite(x) ? Math.max(-100, Math.min(100, x)) : 0);
+
+  /* F11b A6 — paletVaryant(p, v) → görsel dil kartının palet_varyant'ı uygulanmış, onarılmış palet. Yalnız var olan roller
+     değişir (yeni renk yok): bg_L zemin açıklığını % (açık zeminde beyaza uzaklık ölçeklenir; eksi hep koyulaştırır), bg_hue zemin tonunu derece, vurgu_S vurgu doygunluğunu %, kontrast metni
+     zeminden % uzaklaştırır (eksi: yaklaştırır). Sonuç paletOnar'dan geçer (metin/zemin ≥4.5:1). v yoksa/boşsa p onarılmış döner. */
+  function paletVaryant(p, v) {
+    const ham = paletOnar(p), d = v && typeof v === 'object' ? v : {};
+    let { zemin, metin, vurgu } = ham;
+    const bgL = sayi(d.bg_L), bgH = sayi(d.bg_hue), vS = sayi(d.vurgu_S), kt = sayi(d.kontrast);
+    if (bgL || bgH) { const [H, S, L] = hsl(zemin); zemin = hslHex((H + bgH + 360) % 360, S, kis(L <= 0.5 ? L * (1 + bgL / 100) : 1 - (1 - L) * (1 - bgL / 100))); }
+    if (vS) { const [H, S, L] = hsl(vurgu); vurgu = hslHex(H, kis(S * (1 + vS / 100)), L); }
+    if (kt || bgL || bgH) { const z = hsl(zemin)[2], [H, S, L] = hsl(metin); metin = hslHex(H, S, kis(L + (L - z) * kt / 100)); }
+    return paletOnar({ zemin, metin, vurgu, ikincil: ham.ikincil });
+  }
+
+  return { PALETLER, ESIK, parlaklik, karsitlik, karistir, paletOnar, fixPalette: paletOnar, markaPaleti, paletCoz, paletVaryant };
 });

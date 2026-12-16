@@ -22,6 +22,7 @@
   'use strict';
   const semaAl = () => (kok && kok.SmcAvSema) || (node ? require('./aivideo-sema.js') : null);
   const kayitAl = () => (kok && kok.AVPaket) || (node ? require('./aivideo-paket/kayit.js') : null);
+  const gdAl = () => (kok && kok.SmcAvGorselDil) || (node ? require('./aivideo-gorsel-dil.js') : null);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   function mulberry32(a) {
@@ -34,6 +35,9 @@
   }
 
   const ESIK = 0.8, DENEME = 5, GECMIS = 5, ANAHTAR = 'smc-av-imza';
+  /* F11b Benzerini yap: çocuk ebeveynine en çok bu kadar benzeyebilir (diğer son imzalara ESIK) */
+  const ESIK_EBEVEYN = 0.95;
+  const GD_RE = /^g:[a-z]{2}$/;
   const TUR_K = { kinetic: 'k', data: 'd', diagram: 'r', grid: 'g', kapanis: 'c', ozel: 'o' };
   const GECIS_K = { cut: 'c', flash: 'f', flip: 'p', flood: 'o', iris: 'i', whip: 'w', push: 'u' };
   const AILE = {
@@ -59,6 +63,23 @@
     ilham: ['bulanik_netles', 'yukselme', 'bulaniklas', 'icDis', 'uzaklas', 'yaklas'],
   };
   const GUCLU = ['sars', 'yaklas', 'egim'];
+  /* F11b A6: görsel dil kartının hareket karakteri → eğri ailesi (standart kipte de; motor girisSure'yi aynı karakterle ölçekler) */
+  const KART_EGRI = { yayli: ['geri', 'elastik', 'sekme'], keskin: ['expoOut', 'basamak'], akiskan: ['icDis'] };
+  const KART_KAT = 3;
+
+  /* kartEtkisi(kod) → { kod, hareket, egri, palet_varyant, doku, tarz_uyum } | null — kartın standart kipteki istemci etkileri */
+  function kartEtkisi(kod) {
+    const G = gdAl(), k = G && typeof kod === 'string' ? G.bul(kod) : null;
+    if (!k) return null;
+    return { kod: k.kod, hareket: k.hareket, egri: (KART_EGRI[k.hareket] || []).slice(), palet_varyant: Object.assign({}, k.palet_varyant),
+      doku: G.doku(k.kod), tarz_uyum: k.tarz_uyum.slice() };
+  }
+  /* kartEgri(liste, aile) → paketin eğri ağırlıkları; ailedekiler ×KART_KAT, pakette olmayan aile adı 1×KART_KAT ile eklenir */
+  function kartEgri(L, aile) {
+    const r = L.map(([k, a]) => [k, aile.includes(k) ? a * KART_KAT : a]);
+    for (const k of aile) if (!r.some(([x]) => x === k)) r.push([k, KART_KAT]);
+    return r;
+  }
 
   /* yapiAl(paket) → doğrulanmış yapi kopyası | null (bilinmeyen adlar düşer; eksik alan = kompozitör o alanı atlar) */
   function yapiAl(p) {
@@ -107,26 +128,33 @@
     const S = film.sahneler;
     return S.map(s => TUR_K[s.tur] || 'k').join('') + '|' + S.map(s => GECIS_K[s.gecis] || 'c').join('') + '|'
       + S.map(s => (s.hareket && AILE[s.hareket.giris]) || '-').join('') + '|' + kova(film.bpm, Y.bpm) + '|' + acilis + '|' + kapanis
-      + teknikAlani(S);
+      + teknikAlani(S, gorselAlani(film)) + gorselAlani(film);
+  }
+
+  /* gorselAlani(film) → '' (kart yok) | '|g:gb' — F11b 8. alan; 7. alan yoksa teknikAlani '-' yazar */
+  function gorselAlani(film) {
+    const g = film && film.gorsel_dil;
+    return typeof g === 'string' && /^[a-z]{2}$/.test(g) ? '|g:' + g : '';
   }
 
   /* teknikAlani(sahneler) → '' (özel sahne yok) | '|pa,ty' — sahne sırasıyla tekil teknikler, en çok 3 */
-  function teknikAlani(S) {
+  function teknikAlani(S, gd) {
     const t = [];
     for (const s of S) {
       const k = s && s.tur === 'ozel' && s.ozel && typeof s.ozel.teknik === 'string' ? s.ozel.teknik : '';
       if (/^[a-z]{2,3}$/.test(k) && !t.includes(k) && t.length < 3) t.push(k);
     }
-    return t.length ? '|' + t.join(',') : '';
+    return t.length ? '|' + t.join(',') : gd ? '|-' : '';
   }
 
   /* benzerlik(a, b) → 0..1: (aynı konumda aynı değer oranı, üç dizi ortalaması + küme Jaccard'ı ve kova/açılış/kapanış eşitliği) / 2.
-     İki imza da 6 alanlıysa F10 formülü aynen; biri 7 alanlıysa 7. alan (teknikler; yoksa '-') da eşitlikle sayılır, kume/7. */
+     İki imza da 6 alanlıysa F10 formülü aynen; biri 7 alanlıysa 7. alan (teknikler; yoksa '-') da eşitlikle sayılır, kume/7.
+     F11b: ikisi de 8 alanlıysa (g:kart) kart da eşitlikle sayılır, kume/8; yalnız biri 8 alanlıysa ilk 7 alanla F11 formülü. */
   function benzerlik(a, b) {
     const A = String(a || '').split('|'), B = String(b || '').split('|');
-    const gec = x => x.length === 6 || x.length === 7;
+    const gec = x => x.length === 6 || x.length === 7 || (x.length === 8 && GD_RE.test(x[7]));
     if (!gec(A) || !gec(B)) return 0;
-    const yedi = A.length === 7 || B.length === 7;
+    const yedi = A.length >= 7 || B.length >= 7, sekiz = A.length === 8 && B.length === 8;
     let dizi = 0, kume = 0;
     for (let k = 0; k < 3; k++) {
       const x = A[k], y = B[k], n = Math.max(x.length, y.length);
@@ -139,7 +167,15 @@
     for (let k = 3; k < 6; k++) kume += A[k] === B[k] ? 1 : 0;
     if (!yedi) return (dizi / 3 + kume / 6) / 2;
     kume += (A[6] || '-') === (B[6] || '-') ? 1 : 0;
-    return (dizi / 3 + kume / 7) / 2;
+    if (!sekiz) return (dizi / 3 + kume / 7) / 2;
+    kume += A[7] === B[7] ? 1 : 0;
+    return (dizi / 3 + kume / 8) / 2;
+  }
+
+  /* kartAl(imza) → 'g:gb' | '' — 8. alan */
+  function kartAl(imza) {
+    const A = String(imza || '').split('|');
+    return A.length === 8 && GD_RE.test(A[7]) ? A[7] : '';
   }
 
   function hedefAl(film) {
@@ -187,7 +223,7 @@
 
   /* kur1(film, paket, Y, tohum, yonetim, sure, iskelet, koru) → { film, imza } | null — tek deneme.
      koru: tempo/vuruş, bölüm (doruk yeri) ve geçiş filmdeki gibi kalır (tempo ve doruk çekimi yine yapılır); yalnız hareket + imza kurulur */
-  function kur1(film0, pk, Y, tohum, yn, sure, isk, koru) {
+  function kur1(film0, pk, Y, tohum, yn, sure, isk, koru, sabit) {
     const S = semaAl(), r = mulberry32((tohum ^ 0x9e3779b9) >>> 0);
     const f0 = JSON.parse(JSON.stringify(film0));
     delete f0.imza; delete f0.yonetim;
@@ -202,11 +238,14 @@
     /* U7: sunucunun istemde kullandığı iskelet (yanıttaki yapi) seçimi bağlar; çekim yine yapılır, tohum akışı kaymaz */
     if (isk && !(yn && yn.acilis && yn.acilis !== 'oto') && ['soru', 'rakam', 'sert'].includes(isk.acilis)) acilis = isk.acilis;
     if (isk && !(yn && yn.kapanis && yn.kapanis !== 'oto') && ['cta', 'hap', 'sessiz'].includes(isk.kapanis)) kapanis = isk.kapanis;
+    /* F11b benzer yeniden denemesi: ilk denemenin açılış/kapanış/tempo iskeleti korunur; yalnız giriş ailesi ve geçiş değişir */
+    if (sabit) { acilis = sabit.acilis; kapanis = sabit.kapanis; }
+    const tempo = yn && yn.tempo ? yn.tempo : sabit ? sabit.tempo : null;
     /* 2) tempo: yonetim varsa paket aralığının o üçte biri, yoksa modelin bpm'i aralığa kıstırılır (küçük tohumlu oynama) */
     const b = Y.bpm || S.bpmSinir(f0.tarz), eski = f0.bpm;
     let bpm, alan = [Math.round(b[0]), Math.round(b[1])];
-    if (yn && yn.tempo) {
-      const k = ['sakin', 'orta', 'hizli'].indexOf(yn.tempo), u = (b[1] - b[0]) / 3;
+    if (tempo) {
+      const k = ['sakin', 'orta', 'hizli'].indexOf(tempo), u = (b[1] - b[0]) / 3;
       const lo = Math.ceil(b[0] + k * u), hi = Math.floor(b[0] + (k + 1) * u - (k < 2 ? 1e-9 : 0));
       if (hi >= lo) alan = [lo, hi];
       bpm = hi >= lo ? lo + Math.floor(r() * (hi - lo + 1)) : Math.round(b[0] + (k + 0.5) * u);
@@ -245,11 +284,13 @@
     /* 5) sahne başına hareket */
     const ton = yn && yn.ton ? TON[yn.ton] : null;
     const pi = ss.findIndex(s => s.bolum === 'peak');
+    /* F11b A6: kart varsa eğri ağırlığı kartın ailesine kayar (çekiliş sayısı aynı: tohum akışı korunur); kart yoksa F10 */
+    const ke = kartEtkisi(f.gorsel_dil), YE = ke && ke.egri.length ? kartEgri(Y.egri, ke.egri) : Y.egri;
     let once = {};
     for (let i = 0; i < n; i++) {
       const s = ss[i], h = {};
       for (const k of ['giris', 'cikis', 'egri', 'kamera_stil']) {
-        const v = cek(r, Y[k], once[k], ton);
+        const v = cek(r, k === 'egri' ? YE : Y[k], once[k], ton);
         if (v) h[k] = v;
       }
       const ar = i === 0 ? ARKETIP[acilis] : i === n - 1 ? ARKETIP[kapanis] : null;
@@ -274,7 +315,12 @@
 
   /* uret(film, o) → { film, tohum, imza, benzerlik, deneme } — o: { tohum?, yonetim?, sure? (hedef sn), gecmis?: [imza], paket?,
      iskelet?: { acilis, kapanis } (plan yanıtının yapi'si: sunucunun istemde istediği açılış/kapanış; yoksa tohumdan),
-     koru?: true (stil değişikliği: zamanlama, doruk yeri ve geçiş aynı kalır; yalnız hareket ve imza yeni paketten) }.
+     koru?: true (stil değişikliği: zamanlama, doruk yeri ve geçiş aynı kalır; yalnız hareket ve imza yeni paketten),
+     tarzOto?: true (F11b A6: kullanıcı tarzı 'oto' bıraktı; film.gorsel_dil kartı varsa ve koru/benzer yoksa tarz, kartın
+     tarz_uyum listesinden ayrı bir tohum akışıyla seçilir ve paket o tarzın paketi olur — o.paket yok sayılır),
+     benzer?: { imza } (F11b Benzerini yap: ebeveyn imzası geçmişten çıkar; ebeveyne ≤ESIK_EBEVEYN, diğerlerine ≤ESIK;
+     aşılırsa tohum+1 ile açılış/kapanış/tempo korunarak en çok DENEME; hiçbiri olmazsa en az benzeyen + uyari 'benzer_yakin') }.
+     Benzer dışı: 8. alan (kart) geçmişteki biriyle aynıysa benzerlik en az ESIK sayılır ve aday kabul edilmez (güvenlik ağı).
      Paketin yapi'si yoksa yalnız tohum/yonetim yazılır (hareket yok: bugünkü çizim). */
   function uret(film, o) {
     o = o || {};
@@ -282,8 +328,17 @@
     if (!S || !film || !Array.isArray(film.sahneler) || !film.sahneler.length) return { film, tohum: null, imza: null, benzerlik: 0, deneme: 0 };
     const t0 = Number.isInteger(o.tohum) && o.tohum >= 0 && o.tohum <= 0xffffffff ? o.tohum : yeniTohum();
     const yn = S.yonetimTemizle(has(o, 'yonetim') ? o.yonetim : film.yonetim);
-    const K = kayitAl(), pk = o.paket || (K && K.al(film.tarz)), Y = yapiAl(pk);
-    const gecmis = (Array.isArray(o.gecmis) ? o.gecmis : []).filter(x => typeof x === 'string' && S.IMZA_RE.test(x)).slice(0, GECMIS);
+    const ebeveyn = o.benzer && typeof o.benzer === 'object' && typeof o.benzer.imza === 'string' && S.IMZA_RE.test(o.benzer.imza) ? o.benzer.imza : null;
+    const K = kayitAl();
+    let pk = o.paket;
+    const ke = o.tarzOto === true && o.koru !== true && !ebeveyn ? kartEtkisi(film.gorsel_dil) : null;
+    if (ke && K) {
+      const uy = ke.tarz_uyum.filter(t => S.TARZ.includes(t)), t = birini(mulberry32((t0 ^ 0x5bd1e995) >>> 0), uy);
+      if (t && K.al(t)) { film = Object.assign({}, film, { tarz: t }); pk = K.al(t); }
+    }
+    pk = pk || (K && K.al(film.tarz));
+    const Y = yapiAl(pk);
+    const gecmis = (Array.isArray(o.gecmis) ? o.gecmis : []).filter(x => typeof x === 'string' && S.IMZA_RE.test(x) && x !== ebeveyn).slice(0, GECMIS);
     if (!Y) {
       const f = JSON.parse(JSON.stringify(film));
       f.tohum = t0;
@@ -291,16 +346,42 @@
       const r = S.aivideoTemizle(f, hedefAl(f));
       return { film: r.ok ? r.film : film, tohum: t0, imza: null, benzerlik: 0, deneme: 1 };
     }
+    const isk = o.iskelet && typeof o.iskelet === 'object' ? o.iskelet : null;
+    if (ebeveyn) return uretBenzer(film, pk, Y, t0, yn, o, isk, gecmis, ebeveyn);
     let en = null;
     for (let d = 0; d < DENEME; d++) {
-      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, o.iskelet && typeof o.iskelet === 'object' ? o.iskelet : null, o.koru === true);
+      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, isk, o.koru === true);
       if (!k) continue;
-      const b = gecmis.reduce((a, g) => Math.max(a, benzerlik(k.imza, g)), 0);
+      let b = gecmis.reduce((a, g) => Math.max(a, benzerlik(k.imza, g)), 0);
+      const kart = kartAl(k.imza), kartTekrar = !!kart && gecmis.some(g => kartAl(g) === kart);
+      if (kartTekrar) b = Math.max(b, ESIK);
       const sonuc = { film: k.film, tohum: t, imza: k.imza, benzerlik: b, deneme: d + 1 };
       if (!en || b < en.benzerlik) en = sonuc;
-      if (b <= ESIK) return sonuc;
+      if (b <= ESIK && !kartTekrar) return sonuc;
     }
     return en || { film, tohum: null, imza: null, benzerlik: 0, deneme: DENEME };
+  }
+
+  /* uretBenzer: ilk deneme serbest; sonrakiler ilk denemenin açılış/kapanış/tempo iskeletiyle (sabit).
+     Sonuçta ebeveyn_benzerlik da döner; ebeveyne eşik aşılırsa uyari 'benzer_yakin'. */
+  function uretBenzer(film, pk, Y, t0, yn, o, isk, gecmis, ebeveyn) {
+    let en = null, sabit = null;
+    const ceza = x => Math.max(0, x.ebeveyn_benzerlik - ESIK_EBEVEYN) * 10 + Math.max(0, x.benzerlik - ESIK);
+    for (let d = 0; d < DENEME; d++) {
+      const t = (t0 + d) >>> 0, k = kur1(film, pk, Y, t, yn, o.sure, isk, o.koru === true, sabit);
+      if (!k) continue;
+      if (!sabit) {
+        const A = k.imza.split('|');
+        sabit = { tempo: A[3], acilis: A[4], kapanis: A[5] };
+      }
+      const b = gecmis.reduce((a, g) => Math.max(a, benzerlik(k.imza, g)), 0), be = benzerlik(k.imza, ebeveyn);
+      const sonuc = { film: k.film, tohum: t, imza: k.imza, benzerlik: b, ebeveyn_benzerlik: be, deneme: d + 1 };
+      if (!en || ceza(sonuc) < ceza(en) || (ceza(sonuc) === ceza(en) && be < en.ebeveyn_benzerlik)) en = sonuc;
+      if (be <= ESIK_EBEVEYN && b <= ESIK) return sonuc;
+    }
+    if (!en) return { film, tohum: null, imza: null, benzerlik: 0, deneme: DENEME };
+    if (en.ebeveyn_benzerlik > ESIK_EBEVEYN) en.uyari = 'benzer_yakin';
+    return en;
   }
 
   /* yeniTohum() → 32 bit; crypto yoksa (çok eski tarayıcı) sabit değil, performans sayacından türetilir */
@@ -344,5 +425,5 @@
     } catch (e) { return film; }
   }
 
-  return Object.freeze({ ESIK, DENEME, GECMIS, ANAHTAR, mulberry32, yapiAl, benzerlik, imzaYap, kova, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
+  return Object.freeze({ ESIK, ESIK_EBEVEYN, DENEME, GECMIS, ANAHTAR, KART_EGRI, mulberry32, yapiAl, benzerlik, imzaYap, kova, kartEtkisi, uret, yeniTohum, gecmisOku, gecmisYaz, yeniFilm });
 });

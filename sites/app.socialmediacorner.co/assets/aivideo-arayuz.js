@@ -295,6 +295,7 @@
     asagi: 'M6 9l6 6 6-6',
     oynat: 'M8 5v14l11-7z',
     dur: 'M8 5v14M16 5v14',
+    kalp: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   };
   /* ikon(ad, sinif?) → aria-hidden SVG (createElementNS; çizgi currentColor) */
   function ikon(ad, sinif) {
@@ -502,5 +503,352 @@
     return iz;
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara };
+  /* ---------- F11b: türev akışı — ♥ Beğen, Beğendiklerim sekmesi, Geliştir / Benzerini yap panelleri ----------
+     turev({EN, istek, duyur, fiyat, kap, hataYazi?}) → { bar, sekmeler, liste, dialog, hataMetni, hataYaz, gdAd, etiket }.
+     istek(govde, ms) → Promise<yanıt> (SmcAvOzel.istek: begen/begeniler Turnstile'sız); bu dosyada ağ yok.
+     fiyat() → aivideo_kredi ({gelistir, benzer}); kredi sayısı yalnız oradan gelir, sabit fiyat yazılmaz. */
+  const PROJE = /^[A-Za-z0-9_-]{8,64}$/;
+  function turev(o) {
+    const EN = !!o.EN, T = (tr, en) => (EN ? en : tr), D = kok.document;
+    const duyur = m => { if (typeof o.duyur === 'function') o.duyur(m); };
+    const PLANLAR = EN ? '/en/pricing' : '/fiyatlar';
+    function fiyat(a) {
+      const K = typeof o.fiyat === 'function' ? o.fiyat() : null, n = K ? K[a] : null;
+      return typeof n === 'number' && isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    }
+    /* etiket('gelistir') → "Geliştir · 10 kredi"; fiyat bilinmiyorsa yalnız ad */
+    function etiket(a) {
+      const ad = a === 'gelistir' ? T('Geliştir', 'Improve') : T('Benzerini yap', 'Make one like this'), n = fiyat(a);
+      return n === null ? ad : ad + ' · ' + n + (EN ? (n === 1 ? ' credit' : ' credits') : ' kredi');
+    }
+    function dugme(yazi, sinif, fn) { const b = el('button', 'btn ' + (sinif || 'btn-cizgi'), yazi); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
+    /* görsel dil adı: A'nın istemci kataloğu (ad_tr/ad_en) varsa dile göre, yoksa sunucunun verdiği ad */
+    function gdAd(g) {
+      if (!g || typeof g !== 'object') return '';
+      const G = kok.SmcAvGorselDil, k = G && typeof G.bul === 'function' ? G.bul(g.kod) : null;
+      if (k) { const a = EN ? k.ad_en : k.ad_tr; if (typeof a === 'string' && a) return a.slice(0, 40); }
+      return typeof g.ad === 'string' ? g.ad.slice(0, 40) : '';
+    }
+    const HATA = {
+      begeni_yok: ['Önce beğen: Benzerini yap yalnız beğendiğin projede açılır.', 'Like it first: Make one like this only works on projects you liked.'],
+      begeni_dolu: ['Beğeni sınırı doldu. Beğendiklerim listesinde en eskisinin beğenisini kaldırıp yeniden dene.', 'You have reached the like limit. Remove the like from your oldest item in My likes and try again.'],
+      yalniz_metin_revize: ['Seçtiğin sahnelerde yalnız metin değişir; bunu ücretsiz Revize ile yap.', 'Only the text changes in the scenes you picked; do this with free Revise.'],
+      isleniyor: ['Hâlâ hazırlanıyor; birazdan yeniden dene.', 'Still in progress; try again in a moment.'],
+      ebeveyn_imzasiz: ['Bu projenin görsel dili kayıtlı değil; Benzerini yap bu projede açılmaz.', 'This project has no saved visual language, so Make one like this is not available for it.'],
+      not_found: ['Proje sunucuda bulunamadı. Daha önce oluşturulmuş projelerde bu özellik açılmaz.', 'The project was not found on the server. This is not available for older projects.'],
+      oturum: ['Oturumun kapanmış; yeniden giriş yap.', 'Your session has ended; sign in again.'],
+      ag: ['Bağlantı kurulamadı; yeniden dene.', 'Could not connect; try again.'],
+      zaman: ['Yanıt gecikti; yeniden dene.', 'The response took too long; try again.'],
+      zaten: ['Bu geliştirme bugün zaten yapıldı; Projelerim listesinden açabilirsin.', 'This improvement was already made today; open it from My projects.'],
+    };
+    function hataMetni(r) {
+      const k = r && typeof r.kod === 'string' ? r.kod : '';
+      if (k === 'kredi_yetersiz' || (r && r.durum === 402)) {
+        const g = r && typeof r.gerek === 'number' ? r.gerek : null, kl = r && typeof r.kalanKredi === 'number' ? r.kalanKredi : null;
+        return T('Kredin yetmiyor', 'You do not have enough credits') + (g !== null ? T(': bu işlem ' + g + ' kredi ister', ': this needs ' + g + ' credits') + (kl !== null ? T(', kalan ' + kl, ', you have ' + kl) : '') : '') + '.';
+      }
+      if (HATA[k]) return HATA[k][EN ? 1 : 0];
+      if (typeof o.hataYazi === 'function') { const m = o.hataYazi(r); if (typeof m === 'string' && m) return m; }
+      return T('Bir sorun oluştu; yeniden dene.', 'Something went wrong; try again.');
+    }
+    /* hataYaz(p, r, on?) → p'ye metin; 402'de Planlar bağlantısı */
+    function hataYaz(p, r, on) {
+      p.textContent = (on || '') + hataMetni(r);
+      if ((r && r.kod === 'kredi_yetersiz') || (r && r.durum === 402)) {
+        const a = el('a', 'bag', T('Planları gör', 'See plans')); a.setAttribute('href', PLANLAR); p.appendChild(D.createTextNode ? D.createTextNode(' ') : el('span', null, ' ')); p.appendChild(a);
+      }
+      return p;
+    }
+    function iste(g) { return Promise.resolve().then(() => o.istek(g, 15000)).then(y => (y && y.ok === true ? y : Promise.reject({ kod: y && typeof y.error === 'string' ? y.error : 'bicim', mod: g.mod }))); }
+
+    /* bar(p) → önizleme altındaki eylem çubuğu: ♥ Beğen (aria-pressed, iyimser), Geliştir ve Benzerini yap (beğenilmeden kapalı).
+       p = { id, baslik, imza?, begeni, degis(bool)?, gelistir?(), benzer?() } */
+    function bar(p) {
+      const k = el('div', 'av-turev-cubuk'); k.setAttribute('role', 'group'); k.setAttribute('aria-label', T('Proje eylemleri', 'Project actions'));
+      const b = el('button', 'btn btn-cizgi btn-kucuk av-begen'); b.type = 'button'; b.appendChild(ikon('kalp', 'av-ikon av-begen-ikon'));
+      const yb = el('span', 'av-begen-yazi'); b.appendChild(yb); k.appendChild(b);
+      const gl = p.gelistir ? dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(gl)) : null;
+      const bz = p.benzer ? dugme(etiket('benzer'), 'btn-cizgi btn-kucuk av-benzer-ac', () => { if (durum) p.benzer(bz); }) : null;
+      const ipB = el('span', 'ipucu av-begen-ipucu', T('Önce beğen', 'Like it first')); ipB.id = uid('bip');
+      if (gl) k.appendChild(gl); if (bz) { k.appendChild(bz); k.appendChild(ipB); }
+      const not = el('p', 'not not-hata av-turev-not'); not.hidden = true; k.appendChild(not);
+      let durum = false, mesgul = false;
+      function ayarla(v) {
+        durum = !!v; b.setAttribute('aria-pressed', String(durum)); yb.textContent = durum ? T('Beğenildi', 'Liked') : T('Beğen', 'Like');
+        if (bz) { bz.disabled = !durum; if (durum) bz.removeAttribute('aria-describedby'); else bz.setAttribute('aria-describedby', ipB.id); }
+        ipB.hidden = durum || !bz;
+      }
+      ayarla(p.begeni);
+      b.addEventListener('click', () => {
+        if (mesgul) return;
+        mesgul = true; const yeni = !durum; ayarla(yeni); b.setAttribute('aria-busy', 'true'); not.hidden = true;
+        const g = { mod: 'begen', proje_id: p.id, begen: yeni };
+        if (yeni) { g.baslik = String(p.baslik || '').slice(0, 80); if (typeof p.imza === 'string' && p.imza) g.imza = p.imza; }
+        iste(g).then(() => {
+          mesgul = false; b.removeAttribute('aria-busy');
+          if (typeof p.degis === 'function') p.degis(yeni);
+          duyur(yeni ? T('Beğenildi; Beğendiklerim listesine eklendi.', 'Liked; added to My likes.') : T('Beğeni kaldırıldı.', 'Like removed.'));
+        }, r => {
+          mesgul = false; b.removeAttribute('aria-busy'); ayarla(!yeni);
+          const m = T('Beğeni kaydedilemedi', 'Could not save like');
+          hataYaz(not, r, m + ': '); not.hidden = false; duyur(m + '. ' + hataMetni(r));
+        });
+      });
+      return { kok: k, ayarla, begeni: () => durum, dugme: b, gelistir: gl, benzer: bz };
+    }
+
+    /* sekmeler(tum, beg, secim?) → role=tablist; ←/→/Home/End otomatik etkinleştirir; seçili olmayan panel hidden */
+    function sekmeler(tum, beg, secim) {
+      const k = el('div', 'av-sekmeli'), tl = el('div', 'av-sekmeler'); tl.setAttribute('role', 'tablist'); tl.setAttribute('aria-label', T('Proje listesi', 'Project list'));
+      const pan = [tum, beg], sek = [];
+      [T('Tüm projeler', 'All projects'), T('Beğendiklerim', 'My likes')].forEach((ad, i) => {
+        const t = el('button', 'av-sekme', ad); t.type = 'button'; t.id = uid('sek'); t.setAttribute('role', 'tab');
+        if (!pan[i].id) pan[i].id = uid('spn');
+        t.setAttribute('aria-controls', pan[i].id); pan[i].setAttribute('role', 'tabpanel'); pan[i].setAttribute('aria-labelledby', t.id); pan[i].setAttribute('tabindex', '0');
+        t.addEventListener('click', () => sec(i, false)); sek.push(t); tl.appendChild(t);
+      });
+      let simdi = -1;
+      function sec(i, odak) {
+        sek.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.setAttribute('tabindex', j === i ? '0' : '-1'); pan[j].hidden = j !== i; });
+        if (odak) sek[i].focus();
+        if (i !== simdi) { simdi = i; if (typeof secim === 'function') secim(i); }
+      }
+      tl.addEventListener('keydown', e => {
+        const i = sek.indexOf(e.target); if (i < 0) return;
+        const n = e.key === 'ArrowRight' ? (i + 1) % 2 : e.key === 'ArrowLeft' ? (i + 1) % 2 : e.key === 'Home' ? 0 : e.key === 'End' ? 1 : -1;
+        if (n < 0) return; e.preventDefault(); sec(n, true);
+      });
+      k.appendChild(tl); k.appendChild(tum); k.appendChild(beg); sec(0, false);
+      return { kok: k, sec, sekmeler: sek };
+    }
+
+    /* liste(p) → Beğendiklerim: sunucu listesi (50'lik sayfa, sonraki imleci). Yerelde karşılığı olmayan satır "Bu cihazda yok":
+       yalnız Benzerini yap (Geliştir yerel film ister). p = { yerel(id)→bool, gelistir?(x, düğme), benzer?(x, düğme), tarzAd?(t), kaldirildi?(id) } */
+    function liste(p) {
+      const k = el('div', 'av-begeni-kap'), dur = el('p', 'not av-begeni-durum'), ul = el('ul', 'av-taslaklar av-begeniler');
+      dur.setAttribute('role', 'status');
+      const daha = dugme(T('Daha fazla göster', 'Show more'), 'btn-cizgi btn-kucuk av-begeni-daha', () => yukle(true)); daha.hidden = true;
+      k.appendChild(dur); k.appendChild(ul); k.appendChild(daha);
+      let imlec = null, yuk = false, n = 0;
+      function bosYaz() { dur.hidden = !!n; dur.textContent = n ? '' : T('Henüz beğendiğin proje yok. Düzenleyicide Beğen düğmesiyle ekleyebilirsin.', 'No liked projects yet. Add one with the Like button in the editor.'); }
+      function satir(x) {
+        if (!x || typeof x.proje_id !== 'string' || !PROJE.test(x.proje_id)) return null;
+        const yerel = !!(typeof p.yerel === 'function' && p.yerel(x.proje_id));
+        const ad = (typeof x.baslik === 'string' && x.baslik.trim() ? x.baslik.trim() : T('Adsız proje', 'Untitled project')).slice(0, 80);
+        const li = el('li', 'av-taslak av-begeni'), bilgi = el('div', 'av-taslak-bilgi'), alt = el('span', 'av-begeni-alt');
+        li.setAttribute('data-proje', x.proje_id);
+        bilgi.appendChild(el('span', 'av-taslak-ad', ad));
+        const gd = gdAd(x.gorsel_dil); if (gd) alt.appendChild(el('span', 'av-gd-rozet', gd));
+        if (typeof x.tarz === 'string' && x.tarz) alt.appendChild(el('span', 'ipucu', (typeof p.tarzAd === 'function' && p.tarzAd(x.tarz)) || x.tarz.slice(0, 40)));
+        if (!yerel) alt.appendChild(el('span', 'av-yok', T('Bu cihazda yok', 'Not on this device')));
+        bilgi.appendChild(alt); li.appendChild(bilgi);
+        const ey = el('div', 'av-eylem');
+        if (yerel && typeof p.gelistir === 'function') { const g = dugme(etiket('gelistir'), 'btn-cizgi btn-kucuk av-gelistir-ac', () => p.gelistir(x, g)); g.setAttribute('aria-label', etiket('gelistir') + ': ' + ad); ey.appendChild(g); }
+        if (typeof p.benzer === 'function') { const b = dugme(etiket('benzer'), 'btn-cizgi btn-kucuk av-benzer-ac', () => p.benzer(x, b)); b.setAttribute('aria-label', etiket('benzer') + ': ' + ad); ey.appendChild(b); }
+        const kal = dugme(T('Beğeniyi kaldır', 'Remove like'), 'btn-cizgi btn-kucuk av-begeni-kaldir', () => {
+          if (kal.disabled) return; kal.disabled = true;
+          iste({ mod: 'begen', proje_id: x.proje_id, begen: false }).then(() => {
+            li.hidden = true; n = Math.max(0, n - 1); bosYaz(); duyur(T('Beğeni kaldırıldı: ', 'Like removed: ') + ad);
+            if (typeof p.kaldirildi === 'function') p.kaldirildi(x.proje_id);
+          }, r => { kal.disabled = false; duyur(T('Beğeni kaldırılamadı. ', 'Could not remove the like. ') + hataMetni(r)); });
+        });
+        kal.setAttribute('aria-label', T('Beğeniyi kaldır: ', 'Remove like: ') + ad); ey.appendChild(kal);
+        li.appendChild(ey);
+        return li;
+      }
+      function yukle(devam) {
+        if (yuk) return Promise.resolve();
+        yuk = true;
+        if (!devam) { ul.textContent = ''; imlec = null; n = 0; }
+        dur.hidden = false; dur.textContent = T('Yükleniyor…', 'Loading…'); daha.hidden = true;
+        const g = { mod: 'begeniler', dil: EN ? 'en' : 'tr' }; if (devam && imlec !== null) g.once = imlec;
+        return iste(g).then(y => {
+          (Array.isArray(y.liste) ? y.liste : []).forEach(x => { const s = satir(x); if (s) { ul.appendChild(s); n++; } });
+          imlec = typeof y.sonraki === 'string' || typeof y.sonraki === 'number' ? y.sonraki : null;
+          daha.hidden = imlec === null; bosYaz();
+        }, r => { dur.hidden = false; hataYaz(dur, r, T('Beğendiklerin yüklenemedi. ', 'Could not load your likes. ')); daha.hidden = imlec === null; })
+          .then(() => { yuk = false; });
+      }
+      return { kok: k, yukle, liste: ul };
+    }
+
+    /* dialog(baslik, sinif) → yerel <dialog> (showModal; yoksa open özniteliği), Tab odak tuzağı, Esc kapatır, kapanınca odak tetikleyiciye döner */
+    function dialog(baslik, sinif) {
+      const dlg = el('dialog', 'av-turev-dlg' + (sinif ? ' ' + sinif : '')), ic = el('div', 'dlg'), bas = el('div', 'dlg-bas'), h = el('h2', null, baslik);
+      h.id = uid('dh'); h.setAttribute('tabindex', '-1'); dlg.setAttribute('aria-labelledby', h.id);
+      const kapatB = dugme(T('Kapat', 'Close'), 'btn-cizgi btn-kucuk av-dlg-kapat', () => kapat());
+      bas.appendChild(h); bas.appendChild(kapatB); ic.appendChild(bas);
+      const govde = el('div', 'av-turev-govde'), alt = el('div', 'dlg-alt');
+      ic.appendChild(govde); ic.appendChild(alt); dlg.appendChild(ic);
+      let donus = null, acik = false, sonra = null;
+      function odaklar() {
+        const L = typeof dlg.querySelectorAll === 'function' ? Array.prototype.slice.call(dlg.querySelectorAll('button,input,textarea,select,a[href]')) : [];
+        return L.filter(x => !x.disabled && !x.hidden && (typeof x.getClientRects !== 'function' || x.getClientRects().length > 0));
+      }
+      dlg.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); kapat(); return; }
+        if (e.key !== 'Tab') return;
+        const L = odaklar(); if (!L.length) return;
+        const ilk = L[0], son = L[L.length - 1], a = D.activeElement;
+        if (e.shiftKey && (a === ilk || a === h)) { e.preventDefault(); son.focus(); }
+        else if (!e.shiftKey && a === son) { e.preventDefault(); ilk.focus(); }
+      });
+      dlg.addEventListener('cancel', e => { e.preventDefault(); kapat(); });
+      function ac(tetik, kapaninca) {
+        donus = tetik || D.activeElement || null; sonra = kapaninca || null;
+        (o.kap || D.body).appendChild(dlg);
+        if (typeof dlg.showModal === 'function') { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
+        acik = true; h.focus();
+      }
+      function kapat() {
+        if (!acik) return;
+        acik = false;
+        if (typeof dlg.close === 'function' && dlg.open) dlg.close(); else dlg.removeAttribute('open');
+        if (dlg.parentNode && typeof dlg.parentNode.removeChild === 'function') dlg.parentNode.removeChild(dlg);
+        if (donus && typeof donus.focus === 'function') { try { donus.focus(); } catch (e) { donus = null; } }
+        if (typeof sonra === 'function') sonra();
+      }
+      return { dlg, govde, alt, baslik: h, ac, kapat, acik: () => acik };
+    }
+
+
+    /* gelistirPanel(p, tetik) → Geliştir dialog'u (açılmış). p = { film, adaylar: [{i, yazi, ozel}], durum(secili[]) → {sinif, hepsiMetin},
+       gonder(dizin, istek, ilerle(metin)) → Promise, revize?(dizin, istek) }. En çok 3 sahne; 4.'sü devre dışı ve açıklamalı.
+       Hepsi "yalnız metin" ise onay düğmesi ücretsiz Revize'ye yönlendirir (sunucu 409 yalniz_metin_revize ile aynı karar). */
+    function gelistirPanel(p, tetik) {
+      const d = dialog(T('Geliştir', 'Improve'), 'av-turev-panel'), MAX = 3;
+      d.govde.appendChild(el('p', 'ipucu', T('En çok 3 sahne seç ve ne değişsin yaz. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Pick up to 3 scenes and say what should change. A new project is created; this one stays as it is.')));
+      const fs = el('fieldset', 'av-turev-sahneler'), lg = el('legend', null, T('Sahneler', 'Scenes')), ul = el('ul', 'av-turev-liste');
+      const ip = el('p', 'ipucu av-turev-sinir', T('En çok 3 sahne seçebilirsin. Başka bir sahne için önce birinin seçimini kaldır.', 'You can pick up to 3 scenes. To pick another, clear one first.'));
+      ip.id = uid('tsn'); ip.hidden = true;
+      fs.appendChild(lg); fs.appendChild(ul); fs.appendChild(ip); d.govde.appendChild(fs);
+      const kutular = (Array.isArray(p.adaylar) ? p.adaylar : []).map(a => {
+        const li = el('li', 'av-turev-oge'), lb = el('label', 'av-turev-sec'), cb = el('input');
+        cb.type = 'checkbox'; cb.value = String(a.i); cb.id = uid('tsc'); lb.setAttribute('for', cb.id);
+        const ad = el('span', 'av-turev-ad', T('Sahne ' + (a.i + 1), 'Scene ' + (a.i + 1)));
+        const yz = el('span', 'av-turev-yazi', a.yazi || T('(metinsiz)', '(no text)'));
+        const rz = el('span', 'av-turev-rozet', a.ozel ? T('özel', 'custom') : ''); rz.hidden = !a.ozel;
+        const ym = el('span', 'av-turev-metin', T('yalnız metin', 'text only')); ym.hidden = true;
+        lb.appendChild(cb); lb.appendChild(ad); lb.appendChild(rz); lb.appendChild(ym); lb.appendChild(yz);
+        li.appendChild(lb); ul.appendChild(li);
+        cb.addEventListener('change', guncelle);
+        return { i: a.i, cb, ym };
+      });
+      const mid = uid('tmt'), ml = el('label', 'av-turev-etiket', T('Ne değişsin?', 'What should change?')), ta = el('textarea', 'av-turev-istek');
+      ml.setAttribute('for', mid); ta.id = mid; ta.setAttribute('maxlength', '300'); ta.setAttribute('rows', '3');
+      ta.setAttribute('placeholder', T('Örn. daha hızlı olsun, rakamı öne çıkar', 'e.g. make it faster, bring the number forward'));
+      const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('tsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
+      const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
+      ta.addEventListener('input', sayYaz); sayYaz();
+      const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
+      ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
+      [ml, ta, sy, not, ilk, hata].forEach(x => d.govde.appendChild(x));
+      let mesgul = false, zorla = false, hm = false;
+      const vaz = dugme(T('Vazgeç', 'Cancel'), 'btn-cizgi', () => { if (!mesgul) d.kapat(); });
+      const gb = dugme(etiket('gelistir'), 'btn-ana av-turev-gonder', gonder);
+      d.alt.appendChild(vaz); d.alt.appendChild(gb);
+      function secili() { return kutular.filter(k => k.cb.checked).map(k => k.i); }
+      function guncelle() {
+        const s = secili(), dl = typeof p.durum === 'function' ? p.durum : () => ({ sinif: {}, hepsiMetin: false }), D0 = dl(s), dolu = s.length >= MAX;
+        kutular.forEach(k => {
+          const c = k.cb.checked, sn = c ? D0.sinif[k.i] : dl(s.concat([k.i])).sinif[k.i];
+          k.ym.hidden = sn !== 'metin';
+          k.cb.disabled = mesgul || (!c && dolu);
+          if (!c && dolu) k.cb.setAttribute('aria-describedby', ip.id); else k.cb.removeAttribute('aria-describedby');
+        });
+        ip.hidden = !dolu;
+        hm = zorla || D0.hepsiMetin;
+        const n = fiyat('gelistir');
+        gb.textContent = hm ? T('Bunu ücretsiz Revize ile yap', 'Do this with free Revise') : etiket('gelistir');
+        not.textContent = hm ? T('Seçtiğin sahnelerde yalnız metin değişir; Revize kredi harcamaz.', 'Only the text changes in the scenes you picked; Revise uses no credits.')
+          : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
+      }
+      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function gonder() {
+        if (mesgul) return;
+        const s = secili(), t = ta.value.trim();
+        hata.hidden = true;
+        if (!s.length) { hata.textContent = T('En az 1 sahne seç.', 'Pick at least 1 scene.'); hata.hidden = false; duyur(hata.textContent); if (kutular[0]) kutular[0].cb.focus(); return; }
+        if (t.length < 3) { hata.textContent = T('Ne değişeceğini en az 3 karakterle yaz.', 'Describe the change in at least 3 characters.'); hata.hidden = false; duyur(hata.textContent); ta.focus(); return; }
+        if (hm) { if (typeof p.revize === 'function') { d.kapat(); p.revize(s, t); } return; }
+        mesgul = true; gb.setAttribute('aria-busy', 'true'); vaz.disabled = true; ta.readOnly = true; guncelle();
+        ilk.hidden = false; ilk.textContent = T('Geliştiriliyor…', 'Improving…'); duyur(ilk.textContent);
+        Promise.resolve().then(() => p.gonder(s, t, m => { ilk.textContent = m; duyur(m); })).then(() => {
+          mesgul = false; d.kapat();
+        }, r => {
+          mesgul = false; gb.removeAttribute('aria-busy'); vaz.disabled = false; ta.readOnly = false; ilk.hidden = true;
+          if (r && r.kod === 'yalniz_metin_revize') zorla = true;
+          guncelle(); hataGoster(r);
+        });
+      }
+      guncelle();
+      d.ac(tetik);
+      return { d, kutular, metin: ta, gonder: gb, onay: not, hata, guncelle, secili };
+    }
+
+    /* benzerPanel(p, tetik) → Benzerini yap dialog'u (açılmış). p = { ad?, gd?: {kod, ad}, ayniKonu?(konu) → bool,
+       gonder({konu, kitle}, ilerle(metin)) → Promise }. Görsel dil ve kurgu iskeleti ebeveynden; konu yeni.
+       Konu öncekiyle aynıysa (yerel kontrol) gönderim önce onay ister: düğme onaya döner, ikinci basış gönderir (confirm() yok). */
+    function benzerPanel(p, tetik) {
+      const d = dialog(T('Benzerini yap', 'Make one like this'), 'av-turev-panel av-benzer-panel');
+      d.govde.appendChild(el('p', 'ipucu', T('Görsel dil ve kurgu iskeleti korunur, içerik yeni olur. Yeni bir proje oluşur; bu proje olduğu gibi kalır.', 'Keeps the visual language and edit structure with new content. A new project is created; this one stays as it is.')));
+      const bilgi = el('p', 'av-benzer-kaynak'), ad = typeof p.ad === 'string' && p.ad.trim() ? p.ad.trim().slice(0, 80) : '', gd = gdAd(p.gd);
+      if (ad) bilgi.appendChild(el('span', 'av-taslak-ad', ad));
+      if (gd) bilgi.appendChild(el('span', 'av-gd-rozet', gd));
+      bilgi.hidden = !ad && !gd; d.govde.appendChild(bilgi);
+      const kid = uid('bkn'), kl = el('label', 'av-turev-etiket', T('Yeni konu', 'New topic')), ta = el('textarea', 'av-turev-istek av-benzer-konu');
+      kl.setAttribute('for', kid); ta.id = kid; ta.setAttribute('maxlength', '300'); ta.setAttribute('rows', '3'); ta.required = true;
+      ta.setAttribute('placeholder', T('Örn. yeni ürünümüzün 3 faydası', 'e.g. 3 benefits of our new product'));
+      const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('bsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
+      const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
+      const tid = uid('bkt'), tl = el('label', 'av-turev-etiket', T('Hedef kitle (isteğe bağlı)', 'Audience (optional)')), ki = el('input', 'av-benzer-kitle');
+      tl.setAttribute('for', tid); ki.id = tid; ki.type = 'text'; ki.setAttribute('maxlength', '120'); ki.setAttribute('autocomplete', 'off');
+      const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
+      ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
+      [kl, ta, sy, tl, ki, not, ilk, hata].forEach(x => d.govde.appendChild(x));
+      let mesgul = false, onayli = false, soruldu = false;
+      const vaz = dugme(T('Vazgeç', 'Cancel'), 'btn-cizgi', () => { if (!mesgul) d.kapat(); });
+      const gb = dugme(etiket('benzer'), 'btn-ana av-turev-gonder', gonder);
+      d.alt.appendChild(vaz); d.alt.appendChild(gb);
+      const kredi = () => { const n = fiyat('benzer'); return n !== null ? T(n + ' kredi düşülecek.', n + (n === 1 ? ' credit' : ' credits') + ' will be used.') : ''; };
+      function guncelle() {
+        const n = fiyat('benzer');
+        if (soruldu && !onayli) {
+          gb.textContent = T('Yine de oluştur', 'Create anyway');
+          not.textContent = n !== null ? T('Konu öncekiyle aynı; yine de ' + n + ' kredi düşülecek.', 'Same topic as before; ' + n + (n === 1 ? ' credit' : ' credits') + ' will still be used.')
+            : T('Konu öncekiyle aynı; yine de kredi düşülecek.', 'Same topic as before; credits will still be used.');
+        } else { gb.textContent = etiket('benzer'); not.textContent = kredi(); }
+        not.hidden = !not.textContent;
+      }
+      /* konu değişince onay sıfırlanır: aynı konu yeniden sorulur */
+      ta.addEventListener('input', () => { sayYaz(); if (soruldu || onayli) { soruldu = false; onayli = false; guncelle(); } });
+      sayYaz();
+      function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
+      function gonder() {
+        if (mesgul) return;
+        const konu = ta.value.trim(), kitle = ki.value.trim();
+        hata.hidden = true;
+        if (konu.length < 3) { hata.textContent = T('Konuyu en az 3 karakterle yaz.', 'Write the topic in at least 3 characters.'); hata.hidden = false; duyur(hata.textContent); ta.focus(); return; }
+        if (!onayli && typeof p.ayniKonu === 'function' && p.ayniKonu(konu)) {
+          if (!soruldu) { soruldu = true; guncelle(); duyur(not.textContent); return; }
+          onayli = true;
+        }
+        mesgul = true; gb.setAttribute('aria-busy', 'true'); vaz.disabled = true; ta.readOnly = true; ki.readOnly = true;
+        ilk.hidden = false; ilk.textContent = T('Benzeri hazırlanıyor…', 'Preparing the new video…'); duyur(ilk.textContent);
+        Promise.resolve().then(() => p.gonder({ konu, kitle }, m => { ilk.textContent = m; duyur(m); })).then(() => {
+          mesgul = false; d.kapat();
+        }, r => {
+          mesgul = false; gb.removeAttribute('aria-busy'); vaz.disabled = false; ta.readOnly = false; ki.readOnly = false; ilk.hidden = true;
+          guncelle(); hataGoster(r);
+        });
+      }
+      guncelle();
+      d.ac(tetik);
+      return { d, konu: ta, kitle: ki, gonder: gb, onay: not, hata, guncelle };
+    }
+
+    return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
+  }
+
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ORNEKLER, ornekler, ornek, ornekKapat, basIzgara, turev };
 });

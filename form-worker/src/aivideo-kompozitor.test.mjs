@@ -402,3 +402,205 @@ test("F11 uret: özel sahne 'o' harfi, 7. alan teknikleri, hareket yok, doruk ad
     assert.deepEqual(a.film, b.film, "aynı tohum aynı film");
   }
 });
+
+/* ---------- F11b: imza 8. alanı (g:kart), kart temizleyicide, benzer seçeneği ---------- */
+const V11 = JSON.parse(readFileSync(new URL("./aivideo-vektor-f11.json", import.meta.url), "utf8"));
+const V11B = JSON.parse(readFileSync(new URL("./aivideo-vektor-f11b.json", import.meta.url), "utf8"));
+const { createHash } = await import("node:crypto");
+const kartli = (tarz, sablon = 0, kod = "gb") => ({ ...film(tarz, sablon), gorsel_dil: kod });
+
+test("f10/f11 vektörleri yeşil: F10 temizleyici vektörleri ve F11 imza vektörleri yeni IMZA_RE ile istemci = worker", () => {
+  for (const v of VEKTOR) {
+    assert.deepEqual(S.aivideoTemizle(structuredClone(v.raw), v.hedef), v.beklenen, v.ad);
+    assert.deepEqual(W.aivideoTemizle(structuredClone(v.raw), v.hedef), v.beklenen, v.ad + " worker");
+  }
+  for (const x of V11.imza_gecerli) { assert.ok(S.IMZA_RE.test(x), x); assert.ok(W.IMZA_RE.test(x), "worker " + x); }
+  for (const x of V11.imza_gecersiz) { assert.ok(!S.IMZA_RE.test(x), x); assert.ok(!W.IMZA_RE.test(x), "worker " + x); }
+  assert.equal(String(S.IMZA_RE), String(W.IMZA_RE), "iki taraf birebir aynı ifade");
+});
+
+test("F11b imza vektörleri (aivideo-vektor-f11b.json): 6/7/8 alan geçerli/geçersiz istemci = worker; benzerlik beklenen", async () => {
+  assert.ok(V11B.imza_gecerli.some(x => x.split("|").length === 8) && V11B.imza_gecersiz.length >= 4);
+  for (const x of V11B.imza_gecerli) { assert.ok(S.IMZA_RE.test(x), x); assert.ok(W.IMZA_RE.test(x), "worker " + x); }
+  for (const x of V11B.imza_gecersiz) { assert.ok(!S.IMZA_RE.test(x), x); assert.ok(!W.IMZA_RE.test(x), "worker " + x); }
+  assert.ok(V11B.benzerlik.length >= 8);
+  for (const v of V11B.benzerlik) {
+    assert.ok(Math.abs(C.benzerlik(v.a, v.b) - v.beklenen) < 1e-12, `${v.ad}: ${C.benzerlik(v.a, v.b)} ≠ ${v.beklenen}`);
+    assert.ok(Math.abs(C.benzerlik(v.b, v.a) - v.beklenen) < 1e-12, v.ad + " simetrik");
+  }
+  /* kart temizleyicide: yalnız katalog kodu, imzadan sonra; geçersiz kodda anahtar yok; istemci = worker */
+  const { GORSEL_KOD } = await import("./aivideo-gorsel-dil.js");
+  assert.deepEqual([...S.GORSEL_KOD].sort(), [...GORSEL_KOD].sort(), "sema kart listesi = sunucu kataloğu");
+  assert.deepEqual([...S.GORSEL_KOD].sort(), [...req(KOK + "aivideo-gorsel-dil.js").KOD].sort(), "sema = istemci kataloğu");
+  const f = C.uret(kartli("pop"), { tohum: 3 }).film;
+  for (const T of [S, W]) {
+    const r = T.aivideoTemizle(structuredClone(f), hedef(f)).film;
+    assert.equal(r.gorsel_dil, "gb");
+    assert.deepEqual(Object.keys(r).slice(-2), ["imza", "gorsel_dil"]);
+    for (const kotu of ["zz", "GB", "g:gb", 5, null]) assert.ok(!("gorsel_dil" in T.aivideoTemizle({ ...structuredClone(f), gorsel_dil: kotu }, hedef(f)).film), String(kotu));
+  }
+  assert.deepEqual(S.aivideoTemizle(structuredClone(f), hedef(f)), W.aivideoTemizle(structuredClone(f), hedef(f)));
+});
+
+test("kart yoksa F10 vektörleri birebir: kartsız kompozitör çıktısı F11 altın değerleriyle aynı (imza + film sha256); kartlıda 8. alan", () => {
+  assert.equal(V11B.kompozitor_altin.length, 22);
+  for (const a of V11B.kompozitor_altin) {
+    const r = C.uret(film(a.tarz, a.sablon), { tohum: a.tohum });
+    assert.equal(r.imza, a.imza, `${a.tarz}/${a.sablon}`);
+    assert.equal(r.deneme, a.deneme);
+    assert.equal(createHash("sha256").update(JSON.stringify(r.film)).digest("hex"), a.film_sha256, `${a.tarz}/${a.sablon} film`);
+    assert.ok(!("gorsel_dil" in r.film));
+    assert.ok(r.imza.split("|").length <= 7);
+  }
+  for (const ad of ADLAR) {
+    const r = C.uret(kartli(ad, 1, "ng"), { tohum: 41 }), A = r.imza.split("|");
+    assert.equal(A.length, 8, r.imza);
+    assert.equal(A[6], "-", "özel sahne yoksa 7. alan '-'");
+    assert.equal(A[7], "g:ng");
+    assert.ok(S.IMZA_RE.test(r.imza) && W.IMZA_RE.test(r.imza));
+    assert.equal(r.film.gorsel_dil, "ng");
+    assert.deepEqual(S.aivideoTemizle(structuredClone(r.film), hedef(r.film)).film, r.film, "sabit nokta");
+    /* kart yalnız 8. alanı ekler: ilk 6 alan kartsız çıktıyla aynı */
+    assert.equal(A.slice(0, 6).join("|"), C.uret(film(ad, 1), { tohum: 41 }).imza);
+  }
+  /* özel sahne + kart: 7. alan teknik, 8. alan kart */
+  const f = kartli("neon", 0, "hy"), oi = f.sahneler.findIndex((s, i) => i > 0 && s.bolum !== "peak" && s.tur !== "kapanis");
+  f.sahneler[oi] = { ...f.sahneler[oi], tur: "ozel", ozel: { teknik: "par", yedek_tur: f.sahneler[oi].tur } };
+  assert.match(C.uret(f, { tohum: 2 }).imza, /\|par\|g:hy$/);
+});
+
+test("F11b güvenlik ağı: benzer dışında geçmişte aynı kart varsa benzerlik en az ESIK sayılır, aday kabul edilmez; kart farklıysa F11 davranışı", () => {
+  for (const ad of ["minimal", "pop", "veri"]) {
+    const f = kartli(ad, 0, "gb"), t = 700;
+    const ilk = C.uret(structuredClone(f), { tohum: t });
+    const uzak = ilk.imza.replace(/^[^|]+\|[^|]+\|[^|]+/, "ddddddd|ppppppp|kkkkkkk").replace(/\|g:gb$/, "|g:gb");
+    assert.ok(C.benzerlik(ilk.imza, uzak) <= C.ESIK, "iskelet uzak");
+    const r = C.uret(structuredClone(f), { tohum: t, gecmis: [uzak] });
+    assert.ok(r.benzerlik >= C.ESIK, ad + " kart tekrarı ESIK sayılır");
+    assert.equal(r.imza.split("|")[7], "g:gb");
+    /* aynı geçmiş, farklı kart: ilk deneme kabul */
+    const r2 = C.uret(structuredClone(f), { tohum: t, gecmis: [uzak.replace(/g:gb$/, "g:rg")] });
+    assert.equal(r2.deneme, 1);
+    assert.equal(r2.imza, ilk.imza);
+    /* benzer kipinde kart tekrarı serbest (kart ebeveynden gelir) */
+    const r3 = C.uret(structuredClone(f), { tohum: t, gecmis: [uzak], benzer: { imza: uzak.replace(/^[^|]+/, "ddddddd") } });
+    assert.ok(!r3.uyari && r3.benzerlik <= C.ESIK);
+  }
+});
+
+test("benzer eşikleri: ebeveyn geçmişten çıkar, ebeveyne ≤0,95 (tohum+1, iskelet sabit), diğer son videolara 0,8; olmazsa en az benzeyen + benzer_yakin", () => {
+  assert.equal(C.ESIK_EBEVEYN, 0.95);
+  let n = 0, ilkte = 0, ikisi = 0;
+  for (const ad of ADLAR) for (const sb of [0, 2, 4]) for (const t of [5, 977]) {
+    const f = kartli(ad, sb, "kl");
+    const ebeveyn = C.uret(structuredClone(f), { tohum: t });
+    /* aynı tohumla başlar: ilk aday ebeveynle birebir (1 > 0,95) → yeniden denenir */
+    const r = C.uret(structuredClone(f), { tohum: t, benzer: { imza: ebeveyn.imza }, gecmis: [ebeveyn.imza] });
+    const A = r.imza.split("|"), E = ebeveyn.imza.split("|");
+    assert.ok(r.deneme >= 2, `${ad}/${sb}/${t} deneme ${r.deneme}`);
+    assert.equal(r.ebeveyn_benzerlik, C.benzerlik(r.imza, ebeveyn.imza));
+    assert.equal(r.benzerlik, 0, "ebeveyn geçmiş sayılmaz");
+    assert.deepEqual([A[0], A[3], A[4], A[5], A[7]], [E[0], E[3], E[4], E[5], E[7]], "tür, tempo, açılış, kapanış ve kart korunur");
+    if (r.uyari) assert.equal(r.uyari, "benzer_yakin");
+    else { assert.ok(r.ebeveyn_benzerlik <= 0.95); n++; }
+    /* adaylar t..t+4 arasından eşiği geçen ilk aday */
+    const b2 = C.uret(structuredClone(f), { tohum: t + 50, benzer: { imza: ebeveyn.imza } });
+    if (b2.deneme === 1) ilkte++;
+    /* diğer son videolara ESIK: ilk benzer sonucu geçmişe girince aynı tohum başka sonuca kayar */
+    const r2 = C.uret(structuredClone(f), { tohum: t, benzer: { imza: ebeveyn.imza }, gecmis: [ebeveyn.imza, r.imza] });
+    assert.equal(r2.benzerlik, C.benzerlik(r2.imza, r.imza));
+    /* kardeş (aynı iskelet) geçmişteyken ikisi birlikte nadiren tutar; gerçek durum: geçmişte başka bir video */
+    const baska = C.uret(structuredClone(kartli(ad, sb, "rg")), { tohum: t + 300 }).imza;
+    const r3 = C.uret(structuredClone(f), { tohum: t, benzer: { imza: ebeveyn.imza }, gecmis: [ebeveyn.imza, baska] });
+    assert.equal(r3.benzerlik, C.benzerlik(r3.imza, baska));
+    if (r3.benzerlik <= C.ESIK && r3.ebeveyn_benzerlik <= 0.95) ikisi++;
+    assert.equal(r2.uyari === "benzer_yakin", r2.ebeveyn_benzerlik > 0.95, "uyari yalnız ebeveyn eşiği aşılınca");
+    /* r2 = r ancak hiçbir aday iki eşiği birlikte geçemediyse (en az ceza) olabilir */
+    if (r2.imza === r.imza) assert.equal(r2.benzerlik, 1);
+  }
+  assert.ok(n >= 60, "çoğunlukla eşik altında: " + n);
+  assert.ok(ilkte >= 40, "farklı tohumda çoğu ilk denemede geçer: " + ilkte);
+  assert.ok(ikisi >= 50, "iki eşik birlikte çoğunlukla sağlanır: " + ikisi);
+  /* her deneme ebeveynle aynı (tek giriş ailesi, tek geçiş): en az benzeyen + benzer_yakin, film yine döner */
+  const pk = PK.minimal, sahte = { ...pk, tercih: { ...pk.tercih, gecis: [] }, yapi: { ...pk.yapi, giris: { solma: 1 } } };
+  const f = kartli("minimal", 0, "gb"), e = C.uret(structuredClone(f), { tohum: 9, paket: sahte });
+  const y = C.uret(structuredClone(f), { tohum: 9, paket: sahte, benzer: { imza: e.imza } });
+  assert.equal(y.uyari, "benzer_yakin");
+  assert.equal(y.ebeveyn_benzerlik, 1);
+  assert.ok(y.film && y.imza);
+  /* benzer yoksa ya da imza geçersizse: F11 yolu, uyari/ebeveyn_benzerlik alanı yok */
+  for (const bz of [undefined, { imza: "çöp" }, { imza: 5 }, "x"]) {
+    const z = C.uret(structuredClone(f), { tohum: 9, benzer: bz });
+    assert.ok(!("uyari" in z) && !("ebeveyn_benzerlik" in z));
+  }
+});
+
+/* F11b A6 (plan §1.5): standart kipte kart etkileri istemcide — tarz 'oto' ise paket kartın tarz_uyum'undan, eğri ağırlığı kartın
+   hareket ailesine, palet_varyant (yalnız var olan roller, sonra paletOnar ≥4,5), doku katmanı (motor). Kart yoksa F10 yolu. */
+test("standart kipte iki farklı kart aynı tohumda farklı eğri/palet/doku verir", () => {
+  const P = req(KOK + "aivideo-palet.js"), G = req(KOK + "aivideo-gorsel-dil.js");
+  const ea = C.kartEtkisi("hy"), eb = C.kartEtkisi("ic");
+  assert.deepEqual(ea, { kod: "hy", hareket: "keskin", egri: ["expoOut", "basamak"], palet_varyant: { kontrast: 10 }, doku: "duz", tarz_uyum: ["kinetik", "brutal", "neon"] });
+  assert.deepEqual(eb, { kod: "ic", hareket: "akiskan", egri: ["icDis"], palet_varyant: { bg_L: 10, vurgu_S: -5 }, doku: "cizgi", tarz_uyum: ["minimal", "editoryal", "kurumsal"] });
+  for (const kotu of ["zz", "", undefined, null, 5]) assert.equal(C.kartEtkisi(kotu), null);
+  for (const k of G.KARTLAR) assert.ok(C.kartEtkisi(k.kod).egri.every(e => S.H_EGRI.includes(e)), k.kod);
+  const egri = f => f.sahneler.map(s => s.hareket && s.hareket.egri).filter(Boolean);
+  const say = (L, aile) => L.filter(e => aile.includes(e)).length;
+  for (const sb of [0, 1, 2, 3, 4]) for (const t of [3, 77, 1234, 99991, 4e9]) {
+    const f0 = film("kinetik", sb);
+    const a = C.uret({ ...structuredClone(f0), gorsel_dil: "hy" }, { tohum: t, tarzOto: true });
+    const b = C.uret({ ...structuredClone(f0), gorsel_dil: "ic" }, { tohum: t, tarzOto: true });
+    assert.notEqual(JSON.stringify(a.film), JSON.stringify(b.film), `${sb}/${t} çıktı farklı`);
+    /* tarz: kartın tarz_uyum'undan (iki kartınki ayrık → tarz farklı); kart 8. alanda */
+    assert.ok(ea.tarz_uyum.includes(a.film.tarz) && eb.tarz_uyum.includes(b.film.tarz), `${a.film.tarz}/${b.film.tarz}`);
+    assert.equal(a.imza.split("|")[7], "g:hy");
+    assert.equal(b.imza.split("|")[7], "g:ic");
+    assert.deepEqual(S.aivideoTemizle(structuredClone(a.film), hedef(a.film)).film, a.film, "sabit nokta");
+    /* aynı girdi → aynı sonuç */
+    assert.deepEqual(C.uret({ ...structuredClone(f0), gorsel_dil: "hy" }, { tohum: t, tarzOto: true }), a);
+    const aYok = C.uret(film(a.film.tarz, sb), { tohum: t });
+    assert.equal(a.imza.split("|").slice(0, 6).join("|"), aYok.imza.split("|").slice(0, 6).join("|"), "eğri imzada yok: ilk 6 alan kartsızla aynı");
+    /* palet: aynı temel palet, farklı varyant; ikisi de ≥4,5 */
+    const pa = P.paletVaryant(P.paletCoz(a.film), G.bul("hy").palet_varyant), pb = P.paletVaryant(P.paletCoz(b.film), G.bul("ic").palet_varyant);
+    assert.notDeepEqual(pa, pb);
+    assert.ok(P.karsitlik(pa.metin, pa.zemin) >= 4.5 && P.karsitlik(pb.metin, pb.zemin) >= 4.5);
+  }
+  /* eğri: her pakette aynı tarz + tohumla hy (keskin) ve ic (akışkan) kendi ailesini kartsızdan az seçmez, birbirinden fazla seçer;
+     toplamda kartsıza göre artar (icDis art arda tekrar edilmediği için bazı paketlerde tavanda kalır) */
+  const top = { hyK: 0, icK: 0, yokK: 0, hyA: 0, icA: 0, yokA: 0 };
+  for (const tarz of ADLAR) {
+    const c = { hyK: 0, icK: 0, yokK: 0, hyA: 0, icA: 0, yokA: 0 };
+    for (const sb of [0, 1, 2, 3, 4]) for (const t of [3, 77, 1234, 99991, 4e9]) {
+      const f0 = film(tarz, sb);
+      const a = egri(C.uret({ ...structuredClone(f0), gorsel_dil: "hy" }, { tohum: t }).film);
+      const b = egri(C.uret({ ...structuredClone(f0), gorsel_dil: "ic" }, { tohum: t }).film);
+      const y = egri(C.uret(structuredClone(f0), { tohum: t }).film);
+      c.hyK += say(a, ea.egri); c.icK += say(b, ea.egri); c.yokK += say(y, ea.egri);
+      c.hyA += say(a, eb.egri); c.icA += say(b, eb.egri); c.yokA += say(y, eb.egri);
+    }
+    assert.ok(c.hyK > c.icK && c.icA > c.hyA, `${tarz} ${JSON.stringify(c)}`);
+    assert.ok(c.hyK >= c.yokK && c.icA >= c.yokA, `${tarz} ${JSON.stringify(c)}`);
+    for (const k of Object.keys(top)) top[k] += c[k];
+  }
+  assert.ok(top.hyK > top.yokK && top.icA > top.yokA, JSON.stringify(top));
+  /* doku: hy düz, ic çizgi */
+  assert.notEqual(ea.doku, eb.doku);
+  /* palet varyantı: 6 palet × 12 kart her biri ≥4,5; boş varyant = paletOnar; yeni renk rolü yok */
+  for (const ad of Object.keys(P.PALETLER)) {
+    const p0 = P.paletCoz({ palet: ad });
+    assert.deepEqual(P.paletVaryant(p0, {}), p0);
+    for (const k of G.KARTLAR) {
+      const q = P.paletVaryant(p0, k.palet_varyant);
+      assert.deepEqual(Object.keys(q), Object.keys(p0));
+      assert.equal(q.ikincil, p0.ikincil, "ikincil değişmez");
+      assert.ok(P.karsitlik(q.metin, q.zemin) >= 4.5, ad + "/" + k.kod);
+    }
+  }
+  /* tarzOto yalnız kart varken; koru ve benzerde tarz değişmez; tarzOto yoksa tarz filmdeki */
+  const f = film("veri", 2);
+  assert.deepEqual(C.uret(structuredClone(f), { tohum: 5, tarzOto: true }), C.uret(structuredClone(f), { tohum: 5 }));
+  assert.equal(C.uret({ ...structuredClone(f), gorsel_dil: "hy" }, { tohum: 5 }).film.tarz, "veri");
+  assert.equal(C.uret({ ...structuredClone(f), gorsel_dil: "hy" }, { tohum: 5, tarzOto: true, koru: true }).film.tarz, "veri");
+  const ebeveyn = C.uret({ ...structuredClone(f), gorsel_dil: "hy" }, { tohum: 5 }).imza;
+  assert.equal(C.uret({ ...structuredClone(f), gorsel_dil: "hy" }, { tohum: 5, tarzOto: true, benzer: { imza: ebeveyn } }).film.tarz, "veri");
+});

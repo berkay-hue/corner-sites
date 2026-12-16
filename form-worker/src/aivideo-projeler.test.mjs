@@ -190,7 +190,7 @@ for (const [d, H] of Object.entries(SAYFA)) {
     assert.ok(/<div class="avp-bos" id="avp-bos" hidden>/.test(H));
     assert.ok(H.includes('<input type="radio" id="p-aivideo" name="plat" value="aivideo"><label for="p-aivideo">AI Video</label>'));
     assert.equal((H.match(/<h1[\s>]/g) || []).length, 1);
-    const m = H.indexOf('/assets/aivideo-projeler.js?v=f1" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f25" defer');
+    const m = H.indexOf('/assets/aivideo-projeler.js?v=f2" defer'), h = H.indexOf('/assets/smc-hesap.js?v=f25" defer');
     assert.ok(m > 0 && h > m, "modül smc-hesap.js'ten önce (defer)");
     assert.ok(!/\/assets\/aivideo\.js/.test(H), "geçmiş sayfası motoru yüklemez");
     assert.ok(!/style=|<script>(?!<)/.test(H.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")), "satır içi stil/betik yok");
@@ -249,4 +249,29 @@ test("F9A logoAyar: özet ayarlı/ayarsız kayıtta aynı; taslak kaydı yazar, 
   assert.deepEqual(D.logoAyar(kayit().logoAyar), { boyut: 20, konum: "sol-alt" });
   assert.deepEqual(D.logoAyar({ boyut: "35", konum: "<b>" }), { boyut: 20, konum: "sol-alt" });
   assert.deepEqual(D.logoAyar({ boyut: 35, konum: "sag-ust" }), { boyut: 35, konum: "sag-ust" });
+});
+
+test("çocuk proje etiketi", () => {
+  const eb = kayit(), ebOnce = JSON.stringify(eb);
+  const tv = { tur: "gelistir", ebeveyn_id: eb.id, ebeveyn_ad: "  Kampanya  " };
+  const cocuk = kayit({ id: "cocukZ9y8x7", tv });
+  const o = P.ozet(cocuk, "s1");
+  assert.equal(o.tur, "gelistir"); assert.equal(o.ebeveyn_id, eb.id); assert.equal(o.ebeveyn_ad, "Kampanya");
+  assert.equal(P.etiket(o, false), "Geliştirilmiş · Kampanya");
+  assert.equal(P.etiket(o, true), "Improved · Kampanya");
+  assert.equal(P.etiket(cocuk, false), "Geliştirilmiş · Kampanya", "ham kayıt da (tv) okunur");
+  assert.equal(P.etiket(kayit({ tv: { tur: "benzer", ebeveyn_id: eb.id } }), true), "Similar");
+  assert.equal(P.etiket(kayit({ tv: { tur: "benzer", ebeveyn_id: eb.id, ebeveyn_ad: "A" } }), false), "Benzeri · A");
+  /* ebeveyn bozulmaz: düz kaydın özeti F11 ile birebir, etiketi boş */
+  assert.deepEqual(P.ozet(eb, "s1"), { id: "abcdefgh1234", baslik: "Kampanya", sahne: 3, oran: "9:16", sure: 30, tarih: 1000, renkler: ["#0b1020", "#8aa6ff", "#eef2ff"], dil: "tr" });
+  assert.equal(P.etiket(P.ozet(eb, "s1"), false), "");
+  assert.equal(JSON.stringify(eb), ebOnce);
+  /* güvenilmez tv yok sayılır */
+  for (const t of [null, "x", { tur: "gelistir" }, { tur: "gelistir", ebeveyn_id: "<img src=x>" }, { tur: "sil", ebeveyn_id: eb.id }]) {
+    const z = P.ozet(kayit({ tv: t }), "s1");
+    assert.equal("tur" in z, false, JSON.stringify(t)); assert.equal(P.etiket(z, false), "");
+  }
+  assert.equal(P.ozet(kayit({ tv: { tur: "gelistir", ebeveyn_id: eb.id, ebeveyn_ad: "x".repeat(300) } }), "s1").ebeveyn_ad.length <= 80, true);
+  /* sıralama çocuk ve ebeveyni ayrı satır tutar */
+  assert.deepEqual(P.sirala([eb, cocuk], "s1").map(x => x.id).sort(), ["abcdefgh1234", "cocukZ9y8x7"]);
 });

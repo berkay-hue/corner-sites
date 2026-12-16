@@ -26,7 +26,7 @@
     function ayarla(k) {
       if (!k || typeof k !== 'object') return;
       var n = KREDI || {};
-      ['birim', 'standart', 'yaratici', 'kalan'].forEach(function (a) { var v = sayi(k[a]); if (v !== null) n[a] = v; });
+      ['birim', 'standart', 'yaratici', 'gelistir', 'benzer', 'kalan'].forEach(function (a) { var v = sayi(k[a]); if (v !== null) n[a] = v; });
       if (typeof k.yaratici_acik === 'boolean') n.acik = k.yaratici_acik;
       if (n.kalan === undefined) return;
       KREDI = n;

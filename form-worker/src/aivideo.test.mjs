@@ -30,6 +30,7 @@ const SCHEMA = read("../schema.sql");
 const M0036 = read("../migrations/0036_llm_usage.sql");
 const M0037 = read("../migrations/0037_aivideo_sonuc.sql");
 const M0039 = read("../migrations/0039_aivideo_sahne.sql");
+const M0040 = read("../migrations/0040_aivideo_turev.sql");
 const VEKTOR = JSON.parse(read("./aivideo-vektor.json"));
 const BASE = ["0001_metrics", "0002_oauth", "0003_sync", "0004_sync_changes", "0006_posts", "0018_plans", "0025_user_disable"].map(n => read(`../migrations/${n}.sql`));
 
@@ -66,7 +67,7 @@ const b64u = b => Buffer.from(b).toString("base64url");
 const ANON = "11111111-2222-4333-8444-555555555555";
 
 // Kullanıcılar: A=1 basic, B=2 basic + admin, E=3 enterprise (vg 30), D=4 demo (deneme sürüyor), T=5 demo (deneme bitti), P=6 pro
-function freshDb({ llm = true, av = true, yar = true } = {}) {
+function freshDb({ llm = true, av = true, yar = true, gd = false } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
@@ -75,6 +76,7 @@ function freshDb({ llm = true, av = true, yar = true } = {}) {
   if (av) db.exec(M0037);
   else for (const t of ["aivideo_sonuc", "aivideo_proje"]) db.exec(`DROP TABLE IF EXISTS ${t}`);
   if (yar) db.exec(M0039);  // F11 yaratıcı kip tabloları (0039); yar:false = göç öncesi
+  if (yar && gd) db.exec(M0040);  // F11b görsel dil + türev tabloları (0040); varsayılan göç öncesi
   const u = (ch, plan, lim = null, created = "datetime('now')") => {
     const id = Number(db.prepare(`INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, ?, ${created})`)
       .run(SMC, `${ch.toLowerCase()}@ornek.test`, plan, lim).lastInsertRowid);
@@ -1286,4 +1288,130 @@ test("F10 istem: fikirdeki kurgu isteği brif.yonetim olarak döner (önbellekte
   const r = await call(db, "/gen/aivideo", b);
   assert.deepEqual([r.body.onbellek, r.body.brif.yonetim], [true, y]);
   assert.ok(!("yonetim" in (await call(db, "/gen/aivideo", { ...b, fikir: "Panel tanıtımı" }, { q: [cevap] })).body.brif));
+});
+
+// ---- F11b A0 sözleşme ----
+test("aivideo_kredi gelistir=10 benzer=15 ve yaratici_acik korunur", async () => {
+  const db = freshDb();
+  let q = await call(db, "/gen/quota", { anon: ANON });
+  assert.equal(q.status, 200);
+  assert.equal(q.body.aivideo_kredi.yaratici_acik, false);
+  // bayrak kapalı: F11b alanları yok, yanıt F11 ile aynı (inceleme D bulgu 4)
+  assert.deepEqual(Object.keys(q.body.aivideo_kredi).sort(), ["birim", "kalan", "standart", "yaratici", "yaratici_acik"]);
+  assert.ok(!("begeni_n" in q.body));
+  q = await call(db, "/gen/quota", { anon: ANON }, { env: { AIVIDEO_YARATICI: "1" } });
+  assert.equal(q.body.aivideo_kredi.yaratici_acik, true);
+  assert.deepEqual([q.body.aivideo_kredi.gelistir, q.body.aivideo_kredi.benzer], [10, 15]);
+  assert.equal(q.body.begeni_n, 0);  // 0040 yok: semaEksik → 0
+});
+
+test("F11b yer tutucu: gelistir/benzer/begen/begeniler bayrak kapalı 404, açık 501 (begen/begeniler B1 ile gerçek); LLM yok, hak düşmez", async () => {
+  const db = freshDb();
+  for (const mod of ["gelistir", "benzer", "begen", "begeniler"]) {
+    let r = await call(db, "/gen/aivideo", { mod, proje_id: proje() });
+    assert.deepEqual([mod, r.status, r.body.error], [mod, 404, "not_found"]);
+    r = await call(db, "/gen/aivideo", { mod, proje_id: proje() }, { env: { AIVIDEO_YARATICI: "1" } });
+    // F11b B1–B3: begen/gelistir/benzer girdi doğrulaması (zorunlu alan yok → 400), begeniler 0040'sız tabanda 503
+    const bek = { begen: [400, "bad_input"], gelistir: [400, "bad_input"], benzer: [400, "bad_input"], begeniler: [503, "migration_pending"] }[mod];
+    assert.deepEqual([mod, r.status, r.body.error], [mod, ...bek]);
+    assert.equal(r.f.llm, 0);
+  }
+  assert.equal(vg(db), 0);
+  const r = await call(db, "/gen/aivideo", { mod: "begen", proje_id: proje(), x: "a".repeat(2000) });
+  assert.equal(r.status, 413);
+});
+
+// ---- F11b A3: her planda görsel dil kartı (plan §1.3) ----
+const YAR1 = { AIVIDEO_YARATICI: "1" };
+const LLM_YAR = () => llmOk({ ...ORNEK_FILM_1, ozel_aday: [2, 4] });
+const { GORSEL_KOD, gorselBul } = await import("./aivideo-gorsel-dil.js");
+const kartlar = rs => rs.map(r => r.body.gorsel_dil.kod);
+const son5Tekrarsiz = kodlar => kodlar.every((k, i) => !kodlar.slice(Math.max(0, i - 5), i).includes(k));
+
+test("yaratıcı 6 plan tekrar yok: art arda 6 videoda son 5'te kart tekrarı yok; film.gorsel_dil, aivideo_gorsel kip, atama.gd", async () => {
+  const db = freshDb({ gd: true }), rs = [];
+  for (let i = 0; i < 6; i++) {
+    const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici" }), { who: "E", env: YAR1, q: [LLM_YAR()] });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.kip, "yaratici");
+    assert.ok(GORSEL_KOD.has(r.body.gorsel_dil.kod));
+    assert.equal(r.body.film.gorsel_dil, r.body.gorsel_dil.kod);
+    assert.equal(r.body.gorsel_dil.ad, gorselBul(r.body.gorsel_dil.kod).ad_tr);
+    rs.push(r);
+  }
+  const kodlar = kartlar(rs);
+  assert.ok(son5Tekrarsiz(kodlar), kodlar.join(","));
+  const satirlar = db.prepare("SELECT proje_id, gorsel_dil, kip, konu_iz FROM aivideo_gorsel WHERE user_id = 3").all();
+  assert.equal(satirlar.length, 6);
+  assert.ok(satirlar.every(s => s.kip === "yaratici" && /^[0-9a-f]{16}$/.test(s.konu_iz)));
+  for (const s of db.prepare("SELECT proje_id, atama FROM aivideo_yaratici WHERE user_id = 3").all())
+    assert.equal(JSON.parse(s.atama).gd, satirlar.find(x => x.proje_id === s.proje_id).gorsel_dil);
+  // aynı proje yeniden: önbellek isabeti, aynı kart, yeni satır yok
+  const p = rs[0].body;
+  const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", proje_id: one(db, "SELECT proje_id FROM aivideo_gorsel WHERE gorsel_dil = ?", p.gorsel_dil.kod).proje_id }), { who: "E", env: YAR1 });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.gorsel_dil.kod, p.gorsel_dil.kod);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_gorsel"), 6);
+});
+
+test("standart kipte art arda 6 plan, son 5'te kart tekrarı yok; ad TR/EN, kip standart", async () => {
+  const db = freshDb({ gd: true }), rs = [];
+  for (let i = 0; i < 6; i++) {
+    const r = await plan(db, { dil: i % 2 ? "en" : "tr" }, { who: "E", env: YAR1 });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(!("kip" in r.body) || r.body.kip !== "yaratici");
+    const k = gorselBul(r.body.gorsel_dil.kod);
+    assert.equal(r.body.gorsel_dil.ad, i % 2 ? k.ad_en : k.ad_tr);
+    assert.equal(r.body.film.gorsel_dil, k.kod);
+    rs.push(r);
+  }
+  const kodlar = kartlar(rs);
+  assert.ok(son5Tekrarsiz(kodlar), kodlar.join(","));
+  assert.deepEqual(db.prepare("SELECT DISTINCT kip FROM aivideo_gorsel").all().map(r => r.kip), ["standart"]);
+  assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_yaratici"), 0);
+});
+
+test("bayrak kapalı standart plan yanıtı F11 ile bayt eşit (önbellek isabeti dahil); kart önbelleğe girmez", async () => {
+  const kapali = freshDb({ gd: true }), acik = freshDb({ gd: true }), b = planBody();
+  const k1 = await call(kapali, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)] });
+  const a1 = await call(acik, "/gen/aivideo", b, { q: [llmOk(ORNEK_FILM_1)], env: YAR1 });
+  assert.equal(k1.status, 200);
+  assert.ok(!("gorsel_dil" in k1.body) && !("gorsel_dil" in k1.body.film));
+  assert.equal(n(kapali, "SELECT COUNT(*) AS n FROM aivideo_gorsel"), 0);
+  const kartsiz = r => { const x = structuredClone(r.body); delete x.gorsel_dil; delete x.film.gorsel_dil; return JSON.stringify(x); };
+  assert.ok(GORSEL_KOD.has(a1.body.gorsel_dil.kod));
+  assert.equal(kartsiz(a1), JSON.stringify(k1.body));
+  // önbellekte kart yok
+  for (const db of [kapali, acik]) {
+    assert.equal(n(db, "SELECT COUNT(*) AS n FROM aivideo_sonuc"), 1);
+    for (const r of db.prepare("SELECT sonuc FROM aivideo_sonuc").all()) assert.ok(!r.sonuc.includes("gorsel_dil"), r.sonuc.slice(0, 80));
+  }
+  const k2 = await call(kapali, "/gen/aivideo", b), a2 = await call(acik, "/gen/aivideo", b, { env: YAR1 });
+  assert.equal(k2.body.onbellek, true);
+  assert.ok(!("gorsel_dil" in k2.body) && !("gorsel_dil" in k2.body.film));
+  assert.equal(a2.body.gorsel_dil.kod, a1.body.gorsel_dil.kod);
+  assert.equal(kartsiz(a2), JSON.stringify(k2.body));
+  assert.equal(n(kapali, "SELECT COUNT(*) AS n FROM aivideo_gorsel"), 0);
+  // istemci geçmişi bayrak kapalıyken yanıtı değiştirmez
+  const k3 = await call(kapali, "/gen/aivideo", { ...b, gecmis_dil: ["hy", "zz"] });
+  assert.equal(JSON.stringify(k3.body), JSON.stringify(k2.body));
+});
+
+test("0040 yokken plan 200 ve kart istemci geçmişiyle seçilir (geçersiz kod sessizce düşer; yaratıcı kip de 200)", async () => {
+  const db = freshDb(), tum = [...GORSEL_KOD];
+  assert.throws(() => db.prepare("SELECT 1 FROM aivideo_gorsel").get(), /no such table/);
+  for (let i = 0; i < 6; i++) {
+    const gecmis = tum.slice(i, i + 5);
+    const r = await plan(db, { gecmis_dil: [...gecmis, "zz", 7] }, { who: "E", env: YAR1 });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(GORSEL_KOD.has(r.body.gorsel_dil.kod));
+    assert.ok(!gecmis.includes(r.body.gorsel_dil.kod), `${r.body.gorsel_dil.kod} ∈ ${gecmis}`);
+  }
+  const gecmis = tum.slice(0, 5);
+  const r = await call(db, "/gen/aivideo", planBody({ kip: "yaratici", gecmis_dil: gecmis }), { who: "E", env: YAR1, q: [LLM_YAR()] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.kip, "yaratici");
+  assert.ok(!gecmis.includes(r.body.gorsel_dil.kod));
+  const s = one(db, "SELECT atama FROM aivideo_yaratici WHERE user_id = 3");
+  assert.equal(JSON.parse(s.atama).gd, r.body.gorsel_dil.kod);
 });
