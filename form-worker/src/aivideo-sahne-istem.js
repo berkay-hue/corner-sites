@@ -1,0 +1,99 @@
+// AI Video F11 — özel sahne (yaratıcı kip) istemi. Model tek sahne için kanvas çizim kodu yazar; kod istemcide sandbox'ta çalışır.
+// Müşteri metni istemde YOK: model yalnız y.veri'nin şeklini (adet/uzunluk) görür, metinleri çalışma anında y.veri'den okur.
+// Bu sayede üretilen kod müşteri verisi taşımaz ve onaylanırsa başka kullanıcılara kütüphaneden verilebilir.
+
+export const SAHNE_ISTEM_SURUM = "av-sahne1";
+
+// teknik kataloğu: kod 2–3 küçük harf (imza son alanı ile aynı alfabe), uygun = yedek sahne türleri
+export const TEKNIK = [
+  { kod: "par", ad: "parçacık akışı", tarif: "y.parcacik ile yönlü akış; metin akışın ortasında belirir", uygun: ["kinetic", "grid"] },
+  { kod: "ty", ad: "tipografik patlama", tarif: "kelimeler sırayla büyüyüp yerine oturur (y.kinetik)", uygun: ["kinetic"] },
+  { kod: "glw", ad: "ışıma halkaları", tarif: "merkezden dışa yayılan halkalar, vurguda parlar", uygun: ["kinetic", "data"] },
+  { kod: "orb", ad: "yörünge", tarif: "noktalar merkez etrafında döner, ilerledikçe yarıçap açılır", uygun: ["kinetic", "diagram"] },
+  { kod: "bar", ad: "yükselen çubuklar", tarif: "y.cubuk ile sayılar sırayla yükselir, etiketler altta", uygun: ["data"] },
+  { kod: "rng", ad: "halka göstergeler", tarif: "y.halka ile oranlar yan yana dolar, sayaç ortada", uygun: ["data"] },
+  { kod: "cnt", ad: "dev sayaç", tarif: "tek büyük sayı y.sayac ile sayar, arkada ritmik vuruş", uygun: ["data", "kinetic"] },
+  { kod: "ln", ad: "çizgi grafik çizimi", tarif: "y.cizgi ile noktalar ilerlemeyle birleşir", uygun: ["data"] },
+  { kod: "dot", ad: "nokta matrisi", tarif: "ızgara noktalar oran kadar renklenir (100 nokta)", uygun: ["data", "grid"] },
+  { kod: "flw", ad: "akış şeması", tarif: "kutular soldan sağa açılır, oklar ilerlemeyle çizilir", uygun: ["diagram"] },
+  { kod: "hub", ad: "merkez ve uydular", tarif: "ortada başlık, çevrede etiketler; çizgiler merkeze bağlanır", uygun: ["diagram", "grid"] },
+  { kod: "stp", ad: "basamaklar", tarif: "merdiven basamakları sırayla yükselir, her basamakta bir metin", uygun: ["diagram"] },
+  { kod: "tl", ad: "zaman çizgisi", tarif: "yatay çizgi uzar, düğümler sırayla düşer", uygun: ["diagram"] },
+  { kod: "vs", ad: "karşılaştırma", tarif: "ekran ikiye bölünür, iki taraf farklı hızda dolar", uygun: ["data", "diagram"] },
+  { kod: "grd", ad: "dalgalı ızgara", tarif: "y.izgara dalga ile kıvrılır, metin üstte sabit", uygun: ["grid", "kinetic"] },
+  { kod: "til", ad: "kart döşeme", tarif: "kartlar sırayla dönerek yerine oturur", uygun: ["grid"] },
+  { kod: "msk", ad: "maske açılışı", tarif: "geniş şerit ekranı silerek metni ortaya çıkarır", uygun: ["kinetic"] },
+  { kod: "spl", ad: "bölünen ekran", tarif: "ekran dikey dilimlere ayrılır, dilimler kayar", uygun: ["kinetic", "grid"] },
+  { kod: "wav", ad: "ses dalgası", tarif: "sinüs çizgileri vuruşla genişler", uygun: ["kinetic"] },
+  { kod: "pls", ad: "nabız", tarif: "vurguda tüm sahne hafif büyür (y.vurus), daireler atar", uygun: ["kinetic", "data"] },
+  { kod: "spt", ad: "spot ışığı", tarif: "karanlıkta dolaşan ışık metni sırayla aydınlatır", uygun: ["kinetic"] },
+  { kod: "zom", ad: "sonsuz yakınlaşma", tarif: "iç içe kareler merkeze doğru akar", uygun: ["kinetic", "grid"] },
+  { kod: "pie", ad: "dilim grafiği", tarif: "dilimler sırayla açılır, en büyük dilim öne çıkar", uygun: ["data"] },
+  { kod: "stk", ad: "yığılan bloklar", tarif: "bloklar yukarıdan düşüp yığılır (y.ease.back)", uygun: ["data", "grid"] },
+  { kod: "net", ad: "ağ", tarif: "noktalar rastgele (y.rnd) yerleşir, yakın olanlar çizgiyle bağlanır", uygun: ["diagram", "grid"] },
+  { kod: "map", ad: "ısı haritası", tarif: "ızgara hücreleri değerlere göre renk tonu alır", uygun: ["data", "grid"] },
+  { kod: "arw", ad: "ok yağmuru", tarif: "oklar tek hedefe doğru akar, hedefte metin", uygun: ["diagram", "kinetic"] },
+  { kod: "chk", ad: "kontrol listesi", tarif: "maddeler sırayla işaretlenir, işaret çizilerek gelir", uygun: ["diagram", "grid"] },
+  { kod: "fun", ad: "huni", tarif: "geniş üstten dar alta katmanlar daralır, sayılar yanda", uygun: ["data", "diagram"] },
+  { kod: "rad", ad: "radar taraması", tarif: "dönen tarama çizgisi noktaları yakalar", uygun: ["data", "kinetic"] },
+  { kod: "kal", ad: "kaleydoskop", tarif: "simetrik şekiller merkez etrafında yansır", uygun: ["kinetic"] },
+  { kod: "typ", ad: "daktilo", tarif: "metin harf harf yazılır, imleç yanıp söner", uygun: ["kinetic"] },
+  { kod: "bub", ad: "balon kümesi", tarif: "boyutu sayıyla orantılı balonlar yüzer", uygun: ["data", "grid"] },
+  { kod: "ctr", ad: "kontur çizgileri", tarif: "katman katman eğriler yavaşça kayar, metin önde", uygun: ["kinetic", "grid"] },
+];
+export const TEKNIK_KOD = new Set(TEKNIK.map(t => t.kod));
+export const teknikBul = kod => TEKNIK.find(t => t.kod === kod) || null;
+
+export const SAHNE_KOD_SEMA = {
+  type: "object",
+  properties: { kod: { type: "string" }, teknik: { type: "string" }, aciklama: { type: "string" } },
+  required: ["kod", "teknik", "aciklama"],
+  additionalProperties: false,
+};
+
+// Sistem bloğu sabit (önbelleklenir): çalışma zamanı sözleşmesi + yasaklar.
+export const SAHNE_SISTEM_BLOK = `Sen kısa dikey videolar için tek bir animasyonlu sahne yazan bir hareket tasarımcısı ve JavaScript ustasısın.
+Çıktın JSON: { "kod": "...", "teknik": "<istenen teknik kodu>", "aciklama": "<en çok 80 karakter, ne çizdiğin>" }.
+
+KOD BİÇİMİ: kod tam olarak şu biçimdedir ve başka hiçbir şey içermez:
+sahne(function(c,t,y){ ... })
+Fonksiyon her karede çağrılır. c: CanvasRenderingContext2D. t: sahne başından beri saniye. y: yardımcılar.
+
+y ALANLARI: y.w, y.h (piksel), y.sure (saniye), y.ilerleme (0..1), y.fps, y.guvenli {x,y,w,h} (metin bu alanın dışına çıkmaz),
+y.rnd() (tohumlu 0..1; Math.random KULLANMA), y.tohum, y.palet {bg,fg,vurgu,ikincil,vurguMetin,vurguUstu,soluk}, y.font, y.dil,
+y.veri {baslik, metinler[], sayilar[], etiketler[]}.
+y YARDIMCILARI: y.ease.inOut/out/back/elastic(x), y.aralik(t,a,b) (0..1), y.vurus(t,hz),
+y.metin(c,yazi,{x,y,boyut,agirlik,renk,hiza,maxGenislik,satir,buyuk}), y.kinetik(c,yazi,t,{x,y,boyut,hiz,stil,renk,baslangic,hiza}),
+y.daire(c,x,y,r,{dolgu,cizgi,kalinlik}), y.kutu(c,x,y,w,h,{r,dolgu,cizgi}), y.cizgi(c,x1,y1,x2,y2,{ilerleme,renk,kalinlik}),
+y.ok(c,x1,y1,x2,y2,o), y.cubuk(c,x,y,w,h,oran,{iz,r,yatay,dolgu}), y.halka(c,x,y,r,oran,{kalinlik,iz,renk}),
+y.parcacik(c,n,t,{alan,tohum,boyut,hiz,yon,renk}) (n ≤ 400), y.gurultu(x,y), y.izgara(c,t,{aralik,dalga,renk,kalinlik}),
+y.sayac(deger,ilerleme,{ondalik,onEk,sonEk}) (dizgi döner), y.efekt.sarkac/spot/ucAdim/kapanisHapi.
+
+KURALLAR:
+1. Ekranda görünen her yazı y.veri'den gelir (y.veri.baslik, y.veri.metinler[i], y.veri.etiketler[i], y.veri.sayilar[i]). Kendi cümleni, marka adını, sayı uydurma. Dizi boşsa o öğeyi çizme.
+2. Kod içinde dizgi yalnız kısa teknik değerdir (ör. "bold", "center"); 24 karakteri geçen dizgi yazma. 4+ basamaklı sayı yazma.
+3. Döngüler sabit sınırlı for döngüsüdür (en çok 400 adım). while, do, özyineleme yok.
+4. Belirlenimci ol: rastgelelik yalnız y.rnd() veya y.gurultu; aynı t için aynı kare çizilir.
+5. Her karede önce arka planı y.palet.bg ile doldur. Renkler yalnız y.palet'ten.
+6. Metin boyutu en az y.h/28. Metin y.guvenli içinde kalır.
+7. YASAK kelimeler (kodda hiç geçmez): fetch, XMLHttpRequest, WebSocket, import, require, eval, Function, constructor, prototype, __proto__, window, self, top, parent, globalThis, document, cookie, localStorage, postMessage, Worker, setTimeout, setInterval, requestAnimationFrame, location, navigator, open, Image, while, do, with, async, await, class, this, arguments, Reflect, Proxy, WebAssembly, defineProperty. Ters tırnak, \\u ve \\x kaçışları, köşeli parantezle dizgi erişimi (a["x"]) yok.
+8. Kod en çok 10 KB. Yorum yazma.`;
+
+const SATIR = s => String(s ?? "");
+
+// v: { tur, bolum, sure, oran, dil, teknik, veri:{baslik:boy, metinler:[boy], sayilar:n, etiketler:[boy]}, son:[teknik] }
+export function sahneMesaji(v) {
+  const t = teknikBul(v.teknik) || TEKNIK[0];
+  const veri = v.veri || {};
+  const boylar = a => (Array.isArray(a) && a.length ? a.map(n => `${n} karakter`).join(", ") : "yok");
+  const son = (v.son || []).filter(k => k !== t.kod).slice(0, 5);
+  return [
+    `SAHNE: rol ${SATIR(v.tur)} / ${SATIR(v.bolum)}, süre ${Number(v.sure) || 3} sn, oran ${SATIR(v.oran)}, dil ${SATIR(v.dil)}.`,
+    `TEKNİK: ${t.kod} — ${t.ad}: ${t.tarif}. Yanıttaki "teknik" alanı "${t.kod}" olsun.`,
+    `y.veri ŞEKLİ (içerik gizli; çalışma anında okunur): baslik ${veri.baslik ? `${veri.baslik} karakter` : "yok"}; metinler: ${boylar(veri.metinler)}; sayilar: ${Number(veri.sayilar) || 0} adet; etiketler: ${boylar(veri.etiketler)}.`,
+    son.length ? `Bu kullanıcının son teknikleri: ${son.join(", ")} — bunlara benzeme, farklı bir kompozisyon kur.` : "",
+  ].filter(Boolean).join("\n");
+}
+
+// sahte LLM (yerel geliştirme ve testler): yasak kelime içermez, y.veri dışında metin basmaz
+export const sahteKod = 'sahne(function(c,t,y){var p=y.palet,k=y.ilerleme,g=y.guvenli;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);var n=12;for(var i=0;i<n;i++){var a=i/n*6.283+t*0.8;var r=y.w*0.25*y.ease.out(k);y.daire(c,y.w/2+Math.cos(a)*r,y.h/2+Math.sin(a)*r,y.w*0.02,{dolgu:i%2?p.vurgu:p.fg});}var m=y.veri.metinler[0]||y.veri.baslik||"";y.metin(c,m,{x:y.w/2,y:g.y+g.h*0.85,boyut:y.h/20});})';

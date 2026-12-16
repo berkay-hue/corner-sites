@@ -336,3 +336,69 @@ test("U7b koru: bpm, vuruş, bölüm (doruk yeri) ve geçiş girdideki gibi kal�
   }
   assert.ok(n >= 50, "doruklu film: " + n);
 });
+
+/* ---------- F11: özel sahne imzası (7. alan), doruk/hareket dışı ---------- */
+test("F11 IMZA_RE: 6 alanlı eski imza ve 7 alanlı (teknikler) imza geçerli; bozuk 7. alan reddedilir", () => {
+  const alti = "kodkc|cfpcc|kom-s|orta|soru|cta";
+  for (const x of [alti, alti + "|-", alti + "|par", alti + "|pa,ty", alti + "|pa,ty,glw", "kokc|cccc|k-mk|hizli|rakam|hap|ab"]) assert.ok(S.IMZA_RE.test(x), x);
+  for (const x of [alti + "|", alti + "|p", alti + "|PAR", alti + "|pa,ty,gl,zz", alti + "|pa,,ty", alti + "|pa|ty", alti + "|abcd", alti + "|pa,"]) assert.ok(!S.IMZA_RE.test(x), x);
+});
+
+test("F11 benzerlik: 6 alanlı formül değişmez; 7. alan eşitlikle /7 sayılır, yoksa '-'", () => {
+  const f10 = (a, b) => {
+    const A = a.split("|"), B = b.split("|");
+    let dizi = 0, kume = 0;
+    for (let k = 0; k < 3; k++) {
+      const x = A[k], y = B[k], n = Math.max(x.length, y.length);
+      let es = 0;
+      for (let i = 0; i < n; i++) if (x[i] === y[i]) es++;
+      dizi += n ? es / n : 1;
+      const X = new Set(x), Y = new Set(y), bir = new Set([...X, ...Y]);
+      kume += [...X].filter(c => Y.has(c)).length / bir.size;
+    }
+    for (let k = 3; k < 6; k++) kume += A[k] === B[k] ? 1 : 0;
+    return { dizi, kume };
+  };
+  const a = "kdkgc|cfpoc|kom-s|orta|soru|cta", b = "kkdgc|ccpoc|k-oms|hizli|soru|hap";
+  const { dizi, kume } = f10(a, b);
+  assert.equal(C.benzerlik(a, b), (dizi / 3 + kume / 6) / 2);
+  assert.equal(C.benzerlik(a + "|-", b), (dizi / 3 + (kume + 1) / 7) / 2, "7. alan yok = '-'");
+  assert.equal(C.benzerlik(a + "|pa", b + "|pa"), (dizi / 3 + (kume + 1) / 7) / 2);
+  assert.equal(C.benzerlik(a + "|pa", b + "|ty"), (dizi / 3 + kume / 7) / 2);
+  assert.equal(C.benzerlik(a + "|pa", a + "|pa"), 1);
+  assert.ok(C.benzerlik(a + "|pa", a + "|ty") < 1);
+  assert.equal(C.benzerlik(a + "|pa|x", a), 0, "8 alan geçersiz");
+});
+
+test("F11 uret: özel sahne 'o' harfi, 7. alan teknikleri, hareket yok, doruk adayı değil; sabit nokta; özelsiz film imzası 6 alanlı", () => {
+  for (const ad of ["neon", "minimal", "kinetik", "veri"]) {
+    const f = structuredClone(film(ad, 0));
+    assert.equal(C.uret(f, { tohum: 7 }).imza.split("|").length, 6, ad + " özelsiz");
+    const oi = f.sahneler.findIndex((s, i) => i > 0 && s.bolum !== "peak" && s.tur !== "kapanis");
+    assert.ok(oi > 0);
+    f.sahneler[oi] = { ...f.sahneler[oi], tur: "ozel", ozel: { teknik: "par", yedek_tur: f.sahneler[oi].tur, kod_id: "k1" } };
+    const oj = f.sahneler.findIndex((s, i) => i > oi && s.bolum !== "peak" && s.tur !== "kapanis");
+    if (oj > 0) f.sahneler[oj] = { ...f.sahneler[oj], tur: "ozel", ozel: { teknik: "ty", yedek_tur: f.sahneler[oj].tur } };
+    const ozelSay = f.sahneler.filter(s => s.tur === "ozel").length;
+    for (let t = 1; t <= 12; t++) {
+      const r = C.uret(structuredClone(f), { tohum: t * 977 });
+      assert.ok(r && r.film, ad + "/" + t);
+      const A = r.imza.split("|");
+      assert.ok(S.IMZA_RE.test(r.imza), r.imza);
+      assert.equal(A.length, 7, r.imza);
+      assert.equal(A[6], ozelSay === 2 ? "par,ty" : "par");
+      const ss = r.film.sahneler;
+      ss.forEach((s, i) => {
+        if (s.tur !== "ozel") return;
+        assert.equal(A[0][i], "o");
+        assert.equal(A[2][i], "-", "özel sahneye hareket harfi yok");
+        assert.ok(!("hareket" in s));
+        assert.notEqual(s.bolum, "peak", `${ad}/${t}: özel sahne doruk olmamalı`);
+      });
+      assert.equal(ss.filter(s => s.tur === "ozel").length, ozelSay);
+      assert.deepEqual(S.aivideoTemizle(structuredClone(r.film), hedef(r.film)).film, r.film, "sabit nokta");
+    }
+    const a = C.uret(structuredClone(f), { tohum: 31 }), b = C.uret(structuredClone(f), { tohum: 31 });
+    assert.deepEqual(a.film, b.film, "aynı tohum aynı film");
+  }
+});

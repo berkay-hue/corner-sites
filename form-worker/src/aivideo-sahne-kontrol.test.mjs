@@ -1,0 +1,115 @@
+// node --test src/aivideo-sahne-kontrol.test.mjs — F11 sahne kodu durağan denetimi (src/aivideo-sahne-kontrol.js):
+// biçim, boyut, yasak kelimeler, kaçış, köşeli dizgi; kütüphane adaylığı (4+ rakam, uzun dizgi, müşteri kelimesi izi); iz; CPU.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle } from "./aivideo-sahne-kontrol.js";
+import { sahteKod, TEKNIK, TEKNIK_KOD, teknikBul, SAHNE_KOD_SEMA, sahneMesaji } from "./aivideo-sahne-istem.js";
+
+const sar = govde => `sahne(function(c,t,y){${govde}})`;
+
+test("denetle: sahte kod geçer ve aday; boyut UTF-8 bayt", () => {
+  const d = denetle(sahteKod);
+  assert.deepEqual(d, { ok: true, boyut: utf8Boy(sahteKod), aday: true });
+  assert.equal(denetle(sar("var a=1;") + ";").ok, true);
+  assert.equal(denetle("  " + sar("var a=1;") + "\n").ok, true);
+});
+
+test("denetle: biçim ve boyut", () => {
+  assert.equal(denetle(null).hata, "bicim");
+  assert.equal(denetle(42).hata, "bicim");
+  assert.equal(denetle("").hata, "boyut");
+  assert.equal(denetle("var a=1").hata, "bicim");
+  assert.equal(denetle("x;" + sar("")).hata, "bicim");
+  assert.equal(denetle(sar("") + ";alert(1)").hata, "bicim");
+  assert.equal(denetle("sahne(()=>{})").hata, "bicim");
+  // tek çağrı: sahne(...) kapandıktan sonra başka çağrı yok; dizgi/yorum içindeki parantez sayılmaz
+  assert.equal(denetle(sar("") + ";x(function(){})").hata, "bicim");
+  assert.equal(denetle("sahne(function(c,t,y){}); sahne(function(c,t,y){})").hata, "bicim");
+  assert.equal(denetle(sar('var s=")(";var u=\'(\';')).ok, true);
+  assert.equal(denetle(sar("// ) yorum\nvar a=1;/* ( */")).ok, true);
+  assert.equal(denetle(sar('var s="a')).hata, "bicim");
+  const uzun = sar("var a=0;" + "a=a+1;".repeat(Math.ceil(OZEL_KOD_MAX / 6)));
+  assert.equal(denetle(uzun).hata, "boyut");
+  // çok baytlı karakter bayt olarak sayılır
+  const tam = sar(`var s="${"ş".repeat(10)}";`);
+  assert.equal(denetle(tam).boyut, utf8Boy(tam));
+  assert.ok(utf8Boy(tam) > tam.length);
+});
+
+test("denetle: ters tırnak, kaçış, köşeli dizgi, yasak kelimeler", () => {
+  assert.equal(denetle(sar("var s=`x`;")).hata, "yasak:`");
+  assert.equal(denetle(sar('var s="\\u0066";')).hata, "kacis");
+  assert.equal(denetle(sar('var s="\\x66";')).hata, "kacis");
+  assert.equal(denetle(sar('var s=y["con"+"structor"];')).hata, "yasak:[");
+  assert.equal(denetle(sar("var s=y[ 'a'];")).hata, "yasak:[");
+  for (const w of ["fetch", "this", "while", "eval", "Function", "constructor", "__proto__", "globalThis", "document", "setTimeout", "import", "do", "with", "arguments"]) {
+    assert.equal(denetle(sar(`var q=${w};`)).hata, `yasak:${w}`, w);
+  }
+  assert.ok(YASAK.includes("WebAssembly") && YASAK.includes("postMessage"));
+  // tanımlayıcı sınırı: $ ve _ kelime içi; benzer adlar serbest
+  for (const ok of ["var dolgu=1;", "var fetcher=1;", "var _this=1;", "var this_=1;", "var $self=1;", "var opened=1;", "var tops=1;", "var y2=y.dolgu;"]) {
+    assert.equal(denetle(sar(ok)).ok, true, ok);
+  }
+  assert.equal(denetle(sar("y.fetch(1);")).hata, "yasak:fetch");  // özellik erişimi de yasak
+  assert.equal(denetle(sar("var a=1;/* this */")).hata, "yasak:this");  // yorum içi de taranır (bilerek sıkı)
+});
+
+test("denetle: kütüphane adaylığı (4+ rakam, uzun dizgi, toplam dizgi, müşteri kelimesi izi)", () => {
+  assert.equal(denetle(sar("var a=123;")).aday, true);
+  assert.equal(denetle(sar("var a=1234;")).aday, false);
+  assert.equal(denetle(sar(`var s="${"a".repeat(DIZGI_TEK)}";`)).aday, true);
+  assert.equal(denetle(sar(`var s="${"a".repeat(DIZGI_TEK + 1)}";`)).aday, false);
+  assert.equal(denetle(sar(Array.from({ length: 20 }, (_, i) => `var s${i}="${"b".repeat(21)}";`).join(""))).aday, false);  // 420 > 400
+  const iz = izCikar("Haftalık raporlama özelliği", "Müşteri paneli");
+  assert.equal(denetle(sar('var s="raporlama";'), iz).aday, false);
+  assert.equal(denetle(sar("var s='RAPORLAMA';"), iz).aday, false);  // küçük harfe indirgenir
+  assert.equal(denetle(sar('var s="paneli";'), iz).aday, false);
+  assert.equal(denetle(sar("var s=1;// müşteri notu"), iz).aday, false);  // yorum da taranır
+  assert.equal(denetle(sar('var s="grafik";'), iz).aday, true);
+  assert.equal(denetle(sar("var raporlama=1;"), iz).aday, true);  // tanımlayıcı müşteri metni değil
+  assert.equal(denetle(sar('var s="raporlama";')).aday, true);  // iz yoksa yalnız biçim kuralları
+});
+
+test("izCikar / izKod: ≥5 harf, tr-TR küçük harf, en çok 400, deterministik", () => {
+  assert.equal(izKod("rapor"), izKod("rapor"));
+  assert.notEqual(izKod("rapor"), izKod("rapoR"));
+  assert.match(izKod("örnek"), /^[0-9a-z]+$/);
+  const iz = izCikar("İSTANBUL ofis raporu", null, 5, "");
+  assert.ok(iz.has(izKod("istanbul")));
+  assert.ok(iz.has(izKod("raporu")));
+  assert.ok(!iz.has(izKod("ofis")));
+  assert.equal(iz.size, 2);
+  const cok = izCikar(Array.from({ length: 900 }, (_, i) => "kelime" + String.fromCharCode(97 + (i % 26)) + String.fromCharCode(97 + Math.floor(i / 26) % 26)).join(" "));
+  assert.ok(cok.size <= 400);
+});
+
+test("istem: 34 teknik, kodlar tekil 2–3 harf, her türe en az 5 teknik; şema kod+teknik; mesajda müşteri metni yok", () => {
+  assert.equal(TEKNIK.length, 34);
+  assert.equal(TEKNIK_KOD.size, 34);
+  for (const t of TEKNIK) assert.match(t.kod, /^[a-z]{2,3}$/);
+  for (const tur of ["kinetic", "data", "diagram", "grid"]) assert.ok(TEKNIK.filter(t => t.uygun.includes(tur)).length >= 5, tur);
+  assert.equal(teknikBul("par").kod, "par");
+  assert.equal(teknikBul("zzz"), null);
+  assert.ok(SAHNE_KOD_SEMA.required.includes("kod"));
+  const m = sahneMesaji({ tur: "data", bolum: "build", sure: 2, oran: "9:16", dil: "tr", teknik: "bar", veri: { baslik: 14, metinler: [12, 8], sayilar: 3, etiketler: [5, 6, 7] }, son: ["par"] });
+  assert.equal(typeof m, "string");
+  assert.ok(!/@|ornek\.test/.test(m));
+});
+
+test("CPU: ~12 KB kod denetimi 10 ms altında (ısınmadan sonra)", () => {
+  const parca = 'var a=y.w*0.5,b=y.h*0.5;y.daire(c,a,b,4,{dolgu:"#fff"});';
+  let kod = sar(parca.repeat(Math.floor((OZEL_KOD_MAX - 40) / parca.length)));
+  assert.ok(utf8Boy(kod) <= OZEL_KOD_MAX && utf8Boy(kod) > 11000);
+  const iz = izCikar("Haftalık raporlama özelliği tek ekranda ".repeat(60));
+  for (let i = 0; i < 3; i++) denetle(kod, iz);
+  const t0 = performance.now();
+  const d = denetle(kod, iz);
+  const ms = performance.now() - t0;
+  assert.equal(d.ok, true);
+  assert.ok(ms < 10, `denetle ${ms.toFixed(2)} ms`);
+  // en kötü: uzun yorum + çok dizgi (reddedilmeden önce tümü taranır)
+  kod = sar(Array.from({ length: 300 }, (_, i) => `var s${i}="ab";`).join("") + "/*" + "x ".repeat(4000) + "*/");
+  const t1 = performance.now();
+  denetle(kod, iz);
+  assert.ok(performance.now() - t1 < 10);
+});

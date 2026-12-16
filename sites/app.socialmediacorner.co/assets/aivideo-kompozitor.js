@@ -6,6 +6,10 @@
    LLM'in yazdığı içerik (metin, rakam, tür, bölüm sırası) değişmez. Sonuç aivideoTemizle'den bir daha geçince aynı kalır.
    Benzerlik: imza = tür dizisi | geçiş dizisi | giriş ailesi dizisi | tempo kovası | açılış | kapanış. Son 5 imza (localStorage,
    Studyo.depo) ile örtüşme %80'i aşarsa tohum+1 denenir (en çok 5 deneme; hepsi aşarsa en az benzeyen).
+   F11: tur 'ozel' (kabukta çizilen özel sahne) harfi 'o'; özel sahne varsa imzaya 7. alan eklenir: tekniklerin sahne
+   sırasıyla tekilleşmiş listesi (en çok 3, virgülle; ör. "|pa,ty"). 6 alanlı eski imzalar aynen geçerli ve aynı benzerliği
+   verir; 7 alanlıda 7. alan eşitlikle karşılaştırılır (yoksa '-'). Özel sahne doruk adayı olmaz ve hareket almaz (tohum
+   akışı korunsun diye çekiliş yine yapılır).
    Yükleme: aivideo-sema.js, aivideo-paket/*, aivideo-motor.js'ten sonra (defer). Tek genel ad window.SmcAvKompozitor;
    Node'da module.exports (sema ve paket kaydı require ile). */
 (function (kok, kur) {
@@ -30,7 +34,7 @@
   }
 
   const ESIK = 0.8, DENEME = 5, GECMIS = 5, ANAHTAR = 'smc-av-imza';
-  const TUR_K = { kinetic: 'k', data: 'd', diagram: 'r', grid: 'g', kapanis: 'c' };
+  const TUR_K = { kinetic: 'k', data: 'd', diagram: 'r', grid: 'g', kapanis: 'c', ozel: 'o' };
   const GECIS_K = { cut: 'c', flash: 'f', flip: 'p', flood: 'o', iris: 'i', whip: 'w', push: 'u' };
   const AILE = {
     yukselme: 'k', dusme: 'k', soldan: 'k', sagdan: 'k',
@@ -102,13 +106,27 @@
   function imzaYap(film, Y, acilis, kapanis) {
     const S = film.sahneler;
     return S.map(s => TUR_K[s.tur] || 'k').join('') + '|' + S.map(s => GECIS_K[s.gecis] || 'c').join('') + '|'
-      + S.map(s => (s.hareket && AILE[s.hareket.giris]) || '-').join('') + '|' + kova(film.bpm, Y.bpm) + '|' + acilis + '|' + kapanis;
+      + S.map(s => (s.hareket && AILE[s.hareket.giris]) || '-').join('') + '|' + kova(film.bpm, Y.bpm) + '|' + acilis + '|' + kapanis
+      + teknikAlani(S);
   }
 
-  /* benzerlik(a, b) → 0..1: (aynı konumda aynı değer oranı, üç dizi ortalaması + küme Jaccard'ı ve kova/açılış/kapanış eşitliği) / 2 */
+  /* teknikAlani(sahneler) → '' (özel sahne yok) | '|pa,ty' — sahne sırasıyla tekil teknikler, en çok 3 */
+  function teknikAlani(S) {
+    const t = [];
+    for (const s of S) {
+      const k = s && s.tur === 'ozel' && s.ozel && typeof s.ozel.teknik === 'string' ? s.ozel.teknik : '';
+      if (/^[a-z]{2,3}$/.test(k) && !t.includes(k) && t.length < 3) t.push(k);
+    }
+    return t.length ? '|' + t.join(',') : '';
+  }
+
+  /* benzerlik(a, b) → 0..1: (aynı konumda aynı değer oranı, üç dizi ortalaması + küme Jaccard'ı ve kova/açılış/kapanış eşitliği) / 2.
+     İki imza da 6 alanlıysa F10 formülü aynen; biri 7 alanlıysa 7. alan (teknikler; yoksa '-') da eşitlikle sayılır, kume/7. */
   function benzerlik(a, b) {
     const A = String(a || '').split('|'), B = String(b || '').split('|');
-    if (A.length !== 6 || B.length !== 6) return 0;
+    const gec = x => x.length === 6 || x.length === 7;
+    if (!gec(A) || !gec(B)) return 0;
+    const yedi = A.length === 7 || B.length === 7;
     let dizi = 0, kume = 0;
     for (let k = 0; k < 3; k++) {
       const x = A[k], y = B[k], n = Math.max(x.length, y.length);
@@ -119,7 +137,9 @@
       kume += bir.size ? [...X].filter(c => Yk.has(c)).length / bir.size : 1;
     }
     for (let k = 3; k < 6; k++) kume += A[k] === B[k] ? 1 : 0;
-    return (dizi / 3 + kume / 6) / 2;
+    if (!yedi) return (dizi / 3 + kume / 6) / 2;
+    kume += (A[6] || '-') === (B[6] || '-') ? 1 : 0;
+    return (dizi / 3 + kume / 7) / 2;
   }
 
   function hedefAl(film) {
@@ -202,7 +222,7 @@
       let bas = 0;
       const m = ss.map(s => { const c = (bas + s.vurus / 2) / T; bas += s.vurus; return c; });
       const p = ss.findIndex(s => s.bolum === 'peak');
-      const aday = ss.map((s, i) => i).filter(i => i > 0 && ss[i].tur !== 'kapanis' && m[i] >= Y.doruk[0] - 1e-9 && m[i] <= Y.doruk[1] + 1e-9);
+      const aday = ss.map((s, i) => i).filter(i => i > 0 && ss[i].tur !== 'kapanis' && ss[i].tur !== 'ozel' && m[i] >= Y.doruk[0] - 1e-9 && m[i] <= Y.doruk[1] + 1e-9);
       if (aday.length) {
         const q = cek(r, aday.map(i => [String(i), i === p ? 2 : 1]));
         const yeni = +q;
@@ -242,7 +262,7 @@
         h.ritim = rr[0];
       }
       s.hareket = S.hareketTemizle(h);
-      if (!s.hareket) delete s.hareket;
+      if (!s.hareket || s.tur === 'ozel') delete s.hareket;
       once = h;
     }
     if (yn) f.yonetim = yn;

@@ -268,3 +268,17 @@
   .ad-sekmeler .segment .secim input:checked+label{outline:2px solid Highlight;outline-offset:-2px}
   .ad-sohbet-satir[aria-current="true"],.ad-sohbet-cip[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
 }
+/* F11 Sahne kütüphanesi: kart ızgarası + kum havuzu önizlemesi (kabuk iframe ekran dışında, görünmez) */
+.ad-sahne-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--s-px160)*1.6),1fr));gap:var(--s3);margin:0;padding:0;list-style:none}
+.ad-sahne-kart{display:grid;align-content:start;gap:var(--s2);min-width:0;padding:var(--s3)}
+.ad-sahne-ust{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2)}
+.ad-sahne-teknik{font:var(--t-13);font-weight:var(--w-600);font-variant-numeric:tabular-nums}
+.ad-sahne-olcu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s1) var(--s3);margin:0}
+.ad-sahne-olcu dt{color:var(--ink3);font:var(--t-12)}
+.ad-sahne-olcu dd{margin:0;color:var(--ink);font:var(--t-13);overflow-wrap:anywhere}
+.ad-sahne-tuval{display:block;width:100%;max-width:var(--s-px160);height:auto;border:1px solid var(--line);border-radius:var(--ck-r-sm);background:var(--surface)}
+.ad-sahne-tuval[hidden],.ad-sahne-oniz-not[hidden]{display:none}
+.ad-sahne-oniz-not,.ad-sahne-sayac{margin:0}
+.ad-sahne-eylem{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.ad-sahne-eylem .btn{min-height:var(--dokunma)}
+.av-sahne-kabuk{position:fixed;left:-9999px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}

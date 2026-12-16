@@ -471,3 +471,56 @@ test("logoCiz: drawImage logoKutu ile aynı kutuya; bozuk bitmap çizilmez; kare
   assert.equal((KAYNAK.match(/logoAyar: o\.logoAyar/g) || []).length, 3, "kapak + iki dışa aktarma yolu logoAyar geçirir");
   assert.ok(!/G\.w \* 0\.2/.test(KAYNAK), "eski sabit logo yerleşimi kalmadı");
 });
+
+/* ---------- F11: özel sahne kareleri dışa aktarmada kabuktan beklenir ---------- */
+test("ozelAl: özel sahne yoksa null; varsa kabuk karesi beklenir, gelmeyen/hatalı kare haritada olmaz; kareCiz motora geçirir", async () => {
+  const M = req("../../sites/app.socialmediacorner.co/assets/aivideo-motor.js");
+  const eskiM = globalThis.SmcAvMotor, eskiH = globalThis.SmcAvSahne;
+  try {
+    delete globalThis.SmcAvMotor; delete globalThis.SmcAvSahne;
+    const f = film();
+    assert.equal(await D.ozelAl(f, 1, 1080, 1920), null, "motor yok");
+    globalThis.SmcAvMotor = M;
+    assert.equal(await D.ozelAl(f, 1, 1080, 1920), null, "özel sahne yok");
+    f.sahneler[1] = { ...f.sahneler[1], tur: "ozel", ozel: { teknik: "par", yedek_tur: "kinetic", kod_id: "k2" } };
+    const K = S.sahneKareleri(f, 30), t = (K[1].bas + 4) / 30;
+    assert.deepEqual(await D.ozelAl(f, t, 1080, 1920), {}, "kabuk yok → boş harita (şablon)");
+    const bmp = { width: 1080, height: 1920 }, cagri = [];
+    let kip = "ok";
+    globalThis.SmcAvSahne = {
+      async kare(id, yt, w, h) {
+        cagri.push([id, yt, w, h]);
+        await new Promise(r => setTimeout(r, 2));
+        if (kip === "hata") throw new Error("zaman");
+        return kip === "ok" ? bmp : null;
+      },
+    };
+    const h = await D.ozelAl(f, t, 1080, 1920);
+    assert.deepEqual(Object.keys(h), ["s1_k2"]);
+    assert.equal(h.s1_k2, bmp);
+    assert.equal(cagri[0][0], "s1_k2");
+    assert.ok(Math.abs(cagri[0][1] - 4 / 30) < 1e-9);
+    assert.deepEqual(cagri[0].slice(2), [1080, 1920]);
+    kip = "hata";
+    assert.deepEqual(await D.ozelAl(f, t, 1080, 1920), {});
+    kip = "null";
+    assert.deepEqual(await D.ozelAl(f, t, 1080, 1920), {});
+    assert.equal(await D.ozelAl(f, (K[0].bas + 4) / 30, 1080, 1920), null, "özel olmayan sahne karesi");
+    // kareCiz: ozel haritası motora olcu.ozel olarak gider
+    const giden = [];
+    globalThis.SmcAvMotor = { ciz: (ctx, fl, tt, mo) => giden.push(mo), ustBosluk: () => 0 };
+    D.kareCiz({}, f, t, { w: 1080, h: 1920, ozel: h });
+    D.kareCiz({}, f, t, { w: 1080, h: 1920 });
+    assert.equal(giden[0].ozel, h);
+    assert.ok(!("ozel" in giden[1]));
+  } finally {
+    if (eskiM === undefined) delete globalThis.SmcAvMotor; else globalThis.SmcAvMotor = eskiM;
+    if (eskiH === undefined) delete globalThis.SmcAvSahne; else globalThis.SmcAvSahne = eskiH;
+  }
+});
+
+test("kaynak kuralları (F11): kapak ve iki dışa aktarma yolu ozelAl bekler; bitmap'ler burada kapatılmaz", () => {
+  assert.equal((KAYNAK.match(/await ozelAl\(/g) || []).length, 4, "kapak + webcodecs + kayıt (kapak + döngü)");
+  const govde = KAYNAK.slice(KAYNAK.indexOf("async function ozelAl"), KAYNAK.indexOf("function kareCiz"));
+  assert.ok(!/\.close\(/.test(govde));
+});

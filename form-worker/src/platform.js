@@ -156,7 +156,9 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   // Faz 14 firma takibi (takip + 1–6 rakip; APP_RE bölüm/:id/eylem kalıbı → ayrı bölüm radartakip)
   "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete",
   // F2 Maliyet sekmesi (APP_RE üç parçalı yol taşımaz: /app/admin/cost, /app/admin/cost-price, /app/admin/cost-ayar)
-  "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar"]);
+  "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar",
+  // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
+  "GET /app/admin/sahne", "POST /app/admin/sahne-karar"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -752,6 +754,9 @@ const ACCT = {
   "GET admin/cost": c => smcAdminCost(c),
   "POST admin/cost-price": c => smcAdminCostPrice(c),
   "POST admin/cost-ayar": c => smcAdminCostAyar(c),
+  // F11 sahne kütüphanesi (SMC_EXTRA; 0039 yoksa 503 migration_pending)
+  "GET admin/sahne": c => smcAdminSahne(c),
+  "POST admin/sahne-karar": c => smcAdminSahneKarar(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -1038,6 +1043,11 @@ async function purgeUser(env, site, user) {
   // F3 AI Video (0037): plan önbelleği ve proje revize sayacı
   add(["aivideo_sonuc"], q("DELETE FROM aivideo_sonuc WHERE user_id = ?", id));
   add(["aivideo_proje"], q("DELETE FROM aivideo_proje WHERE user_id = ?", id));
+  // F11 yaratıcı kip (0039): kullanıcının satırları silinir; kütüphaneye geçmiş (müşteri metni taşımayan) kod kalır, kaynağı koparılır
+  add(["aivideo_yaratici"], q("DELETE FROM aivideo_yaratici WHERE user_id = ?", id));
+  add(["aivideo_sahne_kod"], q("DELETE FROM aivideo_sahne_kod WHERE user_id = ?", id));
+  add(["aivideo_kutuphane_kullanim"], q("DELETE FROM aivideo_kutuphane_kullanim WHERE user_id = ?", id));
+  add(["aivideo_kutuphane"], q("UPDATE aivideo_kutuphane SET kaynak_user_id = NULL, kaynak_kod_id = NULL WHERE kaynak_user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?
@@ -2392,6 +2402,36 @@ const smcAdminCostAyar = costRoute(async c => {
     env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, k, eski[k]?.deger ?? null, String(b[k])),
   ]));
   return ok(c, { degisen, ayar: ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar")) });
+});
+
+// ---- F11 AI Video sahne kütüphanesi (0039 aivideo_kutuphane) ----
+// GET admin/sahne?durum=aday|onayli|gizli (varsayılan aday)&teknik=<2–3 harf>&cursor=<id> → 20'şer, id azalan; sayac üç durumun toplamı.
+// POST admin/sahne-karar {id, durum: onayli|gizli}: yalnız onaylı kod başka kullanıcıya sunulur; karar_at/karar_admin yazılır.
+const SAHNE_DURUM = ["aday", "onayli", "gizli"], SAHNE_SAYFA = 20;
+const smcAdminSahne = costRoute(async c => {
+  const { env } = c, q = c.query;
+  const durum = q.durum || "aday", teknik = q.teknik || "", cursor = q.cursor ?? "";
+  need(SAHNE_DURUM.includes(durum), "durum", 400);
+  need(teknik === "" || /^[a-z]{2,3}$/.test(teknik), "teknik", 400);
+  need(cursor === "" || /^[1-9]\d{0,15}$/.test(cursor), "cursor", 400);
+  const [rows, say] = await Promise.all([
+    listAll(env, `SELECT id, teknik, oran, durum, kullanim, cizim_ok, cizim_hata, created_at, karar_at, kod FROM aivideo_kutuphane
+      WHERE durum = ?${teknik ? " AND teknik = ?" : ""}${cursor ? " AND id < ?" : ""} ORDER BY id DESC LIMIT ${SAHNE_SAYFA + 1}`,
+    durum, ...(teknik ? [teknik] : []), ...(cursor ? [Number(cursor)] : [])),
+    listAll(env, "SELECT durum, COUNT(*) n FROM aivideo_kutuphane GROUP BY durum"),
+  ]);
+  const liste = rows.slice(0, SAHNE_SAYFA);
+  const sayac = Object.fromEntries(SAHNE_DURUM.map(d => [d, say.find(r => r.durum === d)?.n || 0]));
+  return ok(c, { liste, next: rows.length > SAHNE_SAYFA ? String(liste.at(-1).id) : null, sayac });
+});
+const smcAdminSahneKarar = costRoute(async c => {
+  costYazma(c);
+  const { env } = c, b = c.body;
+  need(Number.isSafeInteger(b.id) && b.id > 0, "id", 400);
+  need(b.durum === "onayli" || b.durum === "gizli", "durum", 400);
+  const r = await env.DB.prepare("UPDATE aivideo_kutuphane SET durum = ?, karar_at = ?, karar_admin = ? WHERE id = ?").bind(b.durum, Date.now(), c.user.id, b.id).run();
+  need(r.meta?.changes, "not_found", 404);
+  return ok(c, { id: b.id, durum: b.durum });
 });
 
 // Index modülü kapısı: istek app.socialmediacorner.co'dan ve istemci IP'si ip_bans'ta ise true. Öbür siteler sorgusuz false;

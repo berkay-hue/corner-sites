@@ -151,7 +151,14 @@ export function planMesaji(b) {
   const brif = { konu: b.konu, kitle: b.kitle, amac: b.amac, ton: b.ton, kaynakli_rakam: b.kaynakli_rakam, sablon: b.sablon };
   const oto = b.tarz === "oto";
   const kacin = oto && Array.isArray(b.kacin) && b.kacin.length ? `\nSon kullanılan tarzlar (oto ise bunlardan farklı seç): ${b.kacin.join(", ")}.` : "";
-  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}\nSMC-AV v1 film JSON'u üret.`;
+  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}${yaraticiSatiri(b)}\nSMC-AV v1 film JSON'u üret.`;
+}
+
+// F11 yaratıcı kip satırı <brif> DIŞINDA; yalnız tam sayı girer (kullanıcı metni yok). Standart kipte boş (istem F10 ile birebir).
+export function yaraticiSatiri(b) {
+  if (b?.kip !== "yaratici") return "";
+  const n = Number.isInteger(b.ozel_sayi) && b.ozel_sayi >= 1 && b.ozel_sayi <= 3 ? b.ozel_sayi : 3;
+  return `\nYARATICI KİP: ozel_aday alanına özel kodla çizilecek 1–${n} sahne indeksi yaz (0. sahne ve kapanış hariç; rakam/diyagram sahneleri tercih).`;
 }
 
 // F10 U4: YAPI KURALLARI satırı <brif> DIŞINDA. y: aivideo.js arketipSec() çıktısı; yalnız beyaz listeli enum ve tam sayı

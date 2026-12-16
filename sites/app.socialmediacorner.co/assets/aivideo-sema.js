@@ -43,7 +43,14 @@
   const TARZ_BPM = Object.freeze({ kinetik: [116, 140], veri: [96, 120], kurumsal: [86, 108], neon: [124, 148], editoryal: [84, 104], brutal: [120, 150],
     minimal: [80, 100], pop: [120, 136], sinematik: [86, 110], retro: [100, 124], organik: [88, 110] });
   const BPM_SINIR = Object.freeze([80, 150]);
-  const IMZA_RE = /^[kdrgc]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)$/;
+  /* F11: 7. alan (isteğe bağlı) = özel sahne teknik kodları ('-' ya da en çok 3 kod); tür dizisinde özel sahne 'o'. Eski 6 alanlı imza geçerli. */
+  const IMZA_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2}))?$/;
+  /* F11 Yaratıcı mod: tur "ozel" = kabukta (smc-sahne) çizilen kodlu sahne; ozel = { teknik, yedek_tur, kod_id?, kod? }.
+     yedek_tur TUR'dan biridir ve sahnenin geri kalanı (satırlar, grafik, kartlar...) o türün kurallarıyla temizlenir: kabuk
+     çökerse motor aynı sahneyi şablonla çizer. kod yalnız istemci taslağında (IndexedDB) durur; ≤ 12 KB UTF-8. */
+  const OZEL_KOD_MAX = 12288;
+  const TEKNIK_RE = /^[a-z]{2,3}$/;
+  const KOD_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
   /* ---------- metin temizliği ---------- */
   const BOSLUK_YAP = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
@@ -153,9 +160,35 @@
   }
   const tm = (v, max, tr) => { const s = metin(v, max); return tr && s ? metin(sayiDuzelt(s), max) : s; };
 
+  const utf8Boy = str => {
+    let n = 0;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      if (c < 0x80) n += 1; else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) { n += 4; i++; } else n += 3;
+    }
+    return n;
+  };
+  const kodIdGecerli = v => (Number.isSafeInteger(v) && v > 0) || (typeof v === 'string' && KOD_ID_RE.test(v));
+  /* ozelId(sahne, i) → kabuktaki sahne kimliği: 's<i>' (+ '_<kod_id>'); kabuk ID_RE /^[A-Za-z0-9_-]{1,40}$/ ile uyumlu. */
+  const ozelId = (s, i) => 's' + i + (s && s.ozel && kodIdGecerli(s.ozel.kod_id) ? '_' + s.ozel.kod_id : '');
+
   function sahneTemizle(x, opt) {
     opt = opt || {};
     if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    if (sec(x.tur, ['ozel'])) {
+      const o = x.ozel && typeof x.ozel === 'object' && !Array.isArray(x.ozel) ? x.ozel : {};
+      const s = sahneTemizle(Object.assign({}, x, { tur: sec(o.yedek_tur, TUR, 'kinetic'), ozel: undefined }), opt);
+      if (!s) return null;
+      const teknik = typeof o.teknik === 'string' ? o.teknik.trim().toLocaleLowerCase('en-US') : '';
+      if (!TEKNIK_RE.test(teknik)) return s;           // teknik yoksa düz şablon sahnesi
+      const oz = { teknik, yedek_tur: s.tur };
+      if (kodIdGecerli(o.kod_id)) oz.kod_id = o.kod_id;
+      if (typeof o.kod === 'string' && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) oz.kod = o.kod;
+      s.tur = 'ozel'; s.ozel = oz;
+      delete s.hareket;                                // özel sahneye hareket paketi atanmaz
+      return s;
+    }
     const tur0 = sec(x.tur, TUR);
     if (!tur0) return null;
     const v = Number(x.vurus);
@@ -662,7 +695,7 @@
 
   return {
     PALET, TARZ, TARZ_OTO, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
-    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, bpmSinir, hareketTemizle, yonetimTemizle,
+    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, OZEL_KOD_MAX, TEKNIK_RE, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
     metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle,
     filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
   };

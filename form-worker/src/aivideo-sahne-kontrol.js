@@ -1,0 +1,97 @@
+// AI Video F11 — model kodunun durağan denetimi (sunucu). Asıl sınır istemcideki sandbox'tır (apps/smc-sahne, A şeridi);
+// bu denetim açık kaçışları erken reddeder ve kütüphane adaylığını (müşteri metni içermeyen kod) belirler.
+// CPU: 12 KB üstü kod baştan reddedilir; tüm taramalar doğrusal düzenli ifadelerdir (ücretsiz plan 10 ms).
+
+export const OZEL_KOD_MAX = 12288;
+export const YASAK = [
+  "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "import", "require", "eval", "Function", "constructor",
+  "__proto__", "prototype", "parent", "top", "opener", "window", "self", "globalThis", "document", "cookie", "localStorage",
+  "sessionStorage", "indexedDB", "postMessage", "Worker", "setTimeout", "setInterval", "requestAnimationFrame", "location",
+  "navigator", "open", "Image", "while", "do", "with", "debugger", "async", "await", "class", "this", "arguments", "callee",
+  "caller", "importScripts", "WebAssembly", "Reflect", "Proxy", "SharedWorker", "BroadcastChannel", "MessageChannel",
+  "RTCPeerConnection", "Notification", "defineProperty", "getPrototypeOf", "setPrototypeOf",
+];
+// \b JS tanımlayıcısı için yetmez ($ ve _ kelime içi sayılmalı): elle sınır
+const YASAK_RE = new RegExp(`(?<![A-Za-z0-9_$])(${YASAK.join("|")})(?![A-Za-z0-9_$])`);
+const BICIM_RE = /^\s*sahne\(\s*function\s*\([\s\S]*\)\s*;?\s*$/;
+const KACIS_RE = /\\u|\\x/;
+const KOSELI_DIZGI_RE = /\[\s*['"`]/;
+const DIZGI_RE = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
+const YORUM_RE = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const RAKAM4_RE = /\d{4,}/;
+const KELIME_RE = /[\p{L}]{5,}/gu;
+export const DIZGI_TEK = 24, DIZGI_TOPLAM = 400;
+
+export const utf8Boy = s => new TextEncoder().encode(s).length;
+const kucuk = s => s.toLocaleLowerCase("tr-TR");
+// kelime izi: FNV-1a 32 bit, base36 (müşteri kelimesi düz metin olarak saklanmaz)
+export function izKod(k) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+
+// Brif/plan metninden ≥5 harfli kelimelerin izleri (küçük harf → izKod). Kodun dizgi/yorumlarında bunlardan biri varsa kod müşteri metni taşıyor
+// sayılır ve kütüphaneye aday olmaz. En çok 400 kelime (CPU).
+export function izCikar(...metinler) {
+  const iz = new Set();
+  for (const m of metinler) {
+    if (typeof m !== "string" || !m) continue;
+    for (const k of kucuk(m.slice(0, 8000)).matchAll(KELIME_RE)) {
+      iz.add(izKod(k[0]));
+      if (iz.size >= 400) return iz;
+    }
+  }
+  return iz;
+}
+
+// → { ok, hata?, boyut, aday }; hata: boyut | bicim | yasak:<kelime> | kacis | metin
+export function denetle(kod, iz = new Set()) {
+  if (typeof kod !== "string") return { ok: false, hata: "bicim", boyut: 0, aday: false };
+  const boyut = utf8Boy(kod);
+  if (boyut < 1 || boyut > OZEL_KOD_MAX) return { ok: false, hata: "boyut", boyut, aday: false };
+  if (!BICIM_RE.test(kod) || !tekCagri(kod)) return { ok: false, hata: "bicim", boyut, aday: false };
+  if (kod.includes("`")) return { ok: false, hata: "yasak:`", boyut, aday: false };
+  if (KACIS_RE.test(kod)) return { ok: false, hata: "kacis", boyut, aday: false };
+  if (KOSELI_DIZGI_RE.test(kod)) return { ok: false, hata: "yasak:[", boyut, aday: false };
+  const y = YASAK_RE.exec(kod);
+  if (y) return { ok: false, hata: `yasak:${y[1]}`, boyut, aday: false };
+  return { ok: true, boyut, aday: adayMi(kod, iz) };
+}
+
+// sahne( ile açılan parantez yalnız son ")" ile kapanmalı: "sahne(function(){});başka()" gibi çağrı dışı kod biçim hatasıdır.
+// Dizgi ve yorum içi parantezler sayılmaz; düzenli ifade değişmezindeki dengesiz parantez reddedilir (güvenli yön). Doğrusal tarama.
+function tekCagri(kod) {
+  const bas = kod.indexOf("("), son = kod.lastIndexOf(")");
+  let d = 0;
+  for (let i = bas; i <= son; i++) {
+    const ch = kod[i];
+    if (ch === '"' || ch === "'") {
+      for (i++; i <= son && kod[i] !== ch; i++) { if (kod[i] === "\\") i++; else if (kod[i] === "\n") return false; }
+      continue;
+    }
+    if (ch === "/" && kod[i + 1] === "/") { const j = kod.indexOf("\n", i); if (j < 0 || j > son) return false; i = j; continue; }
+    if (ch === "/" && kod[i + 1] === "*") { const j = kod.indexOf("*/", i + 2); if (j < 0 || j > son) return false; i = j + 1; continue; }
+    if (ch === "(") d++;
+    else if (ch === ")" && --d === 0 && i !== son) return false;
+    if (d < 0) return false;
+  }
+  return d === 0;
+}
+
+function adayMi(kod, iz) {
+  if (RAKAM4_RE.test(kod)) return false;
+  let toplam = 0;
+  const parca = [];
+  for (const m of kod.matchAll(DIZGI_RE)) {
+    const ic = m[0].length - 2;
+    if (ic > DIZGI_TEK) return false;
+    toplam += ic;
+    if (toplam > DIZGI_TOPLAM) return false;
+    parca.push(m[0]);
+  }
+  for (const m of kod.matchAll(YORUM_RE)) parca.push(m[0]);
+  if (!iz.size || !parca.length) return true;
+  for (const k of kucuk(parca.join(" ")).matchAll(KELIME_RE)) if (iz.has(izKod(k[0]))) return false;
+  return true;
+}
