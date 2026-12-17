@@ -24,6 +24,7 @@ function ortam(opt = {}) {
   const zaman = {
     kur(f, ms) { const id = ++sira; zamanlar.set(id, { f, t: simdi + ms }); return id; },
     sil(id) { zamanlar.delete(id); },
+    simdi: () => simdi,
   };
   async function ilerle(ms) {
     const hedef = simdi + ms;
@@ -31,12 +32,14 @@ function ortam(opt = {}) {
       let en = null;
       for (const [id, z] of zamanlar) if (z.t <= hedef && (!en || z.t < en[1].t || (z.t === en[1].t && id < en[0]))) en = [id, z];
       if (!en) break;
-      zamanlar.delete(en[0]); simdi = en[1].t; en[1].f();
+      zamanlar.delete(en[0]); simdi = Math.max(simdi, en[1].t); en[1].f();
       await bosalt();
     }
     simdi = hedef;
     await bosalt();
   }
+  /* sayfa askıda: saat ilerler, zamanlayıcı tetiklenmez (örtülü pencere / App Nap); sonraki ilerle geç tetikleri işler */
+  function askida(ms) { simdi += ms; }
   const dinleyiciler = new Set();
   const pencere = {
     addEventListener(t, f) { if (t === "message") dinleyiciler.add(f); },
@@ -79,7 +82,7 @@ function ortam(opt = {}) {
   const tum = tur => iframeler.flatMap(el => el.giden.filter(x => x.m.tur === tur).map(x => ({ m: x.m, el, s: x.s }))).sort((a, b) => a.s - b.s);
   const canli = () => iframeler.filter(el => el.parentNode);
   const sahneEl = id => canli().find(el => el.giden.some(x => x.m.tur === "yukle" && x.m.sahneler[0].id === id)) || null;
-  return { host, zaman, ilerle, pencere, belge, iframeler, son, mesaj, giden, tum, canli, sahneEl, dinleyiciler, bekleyenZaman: () => zamanlar.size };
+  return { host, zaman, ilerle, askida, pencere, belge, iframeler, son, mesaj, giden, tum, canli, sahneEl, dinleyiciler, bekleyenZaman: () => zamanlar.size };
 }
 
 const PROJE = { w: 1080, h: 1920, fps: 30, tohum: 7, palet: { bg: "#101010", fg: "#FFFFFF", kotu: "red" }, dil: "tr" };
@@ -426,6 +429,7 @@ test("F11c video üst sınırı: ceil(N/2) iframe düşüşünde sinir_video; ye
   assert.equal(H.YENIDEN_MAX, 2);
   assert.ok(H.CALISMA_MAX === 3 && H.ZAMAN_MAX === 3);
   assert.deepEqual({ ...H.SURE }, { ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
+  assert.equal(H.GEC_MAX, 3);
 });
 
 test("F11c sınır aşımı görünür: N=17 → 17. sahne 'sinir' ile yedek + 'sinir' olayı; sessiz kesme yok", async () => {
@@ -763,4 +767,88 @@ test("F11d sahneVeri: ilk sahne şablon + son sahne özel → yaratıcı (motor 
   const st = structuredClone(r.film);
   st.sahneler[1] = Object.assign({}, st.sahneler[1], { tur: "ozel", gorsel: "g", ozel: { teknik: "pa", yedek_tur: st.sahneler[1].tur, kod_id: "k1", kod: "kayit(function(c){})" } });
   assert.deepEqual(Object.keys(H.sahnelerYap(st, { fps: 30 })[0].veri), ["baslik", "metinler", "sayilar", "etiketler"]);
+});
+
+test("F12-4c geç tetik: sayfa 160 sn askıda kalınca bekçi yanlış alarm vermez; askı sonrası nabız gelirse sahneler ve bekleyen kare sürer", async () => {
+  const E = ortam();
+  const yedekler = [], ky = [];
+  E.host.on("yedek", x => yedekler.push(x));
+  E.host.on("kare_yedek", x => ky.push(x));
+  await hazir(E, ["s0", "s1", "s2"]);
+  const p = E.host.kare("s1", 0, 64, 64);
+  await bosalt();
+  assert.equal(E.tum("kare").length, 1);
+  E.askida(160000);
+  await E.ilerle(0);                                      // nabız + kare bekçileri geç tetiklenir → yeniden kurulur
+  for (const id of ["s0", "s1", "s2"]) assert.equal(E.host.durum(id), "hazir");
+  assert.deepEqual(yedekler, []);
+  assert.deepEqual(ky, []);
+  assert.equal(E.host._ic().sinirVideo, false);
+  await nabizlar(E, 5);                                   // askı biter, kabuk mesajları kuyruktan gelir
+  await kareYanit(E);
+  assert.ok(await p, "bekleyen kare çözülür");
+  await E.ilerle(2999);
+  for (const id of ["s0", "s1", "s2"]) assert.equal(E.host.durum(id), "hazir");
+  assert.equal(E.canli().length, 3);
+});
+
+test("F12-4c geç tetik: askıdan sonra kabuk sessizse nabız süresi dolunca düşer ('nabiz'); kare de bir kez ertelenir", async () => {
+  const E = ortam();
+  const yedekler = [], ky = [];
+  E.host.on("yedek", x => yedekler.push(x));
+  E.host.on("kare_yedek", x => ky.push(x));
+  await hazir(E);
+  const p = E.host.kare("s0", 0, 64, 64);
+  await bosalt();
+  E.askida(60000);
+  await E.ilerle(0);
+  assert.equal(E.host.durum("s0"), "hazir");
+  await E.ilerle(1999);
+  assert.deepEqual(ky, []);
+  await E.ilerle(1);
+  assert.equal(await p, null, "ertelenen kare de yanıtsızsa yedek");
+  assert.deepEqual(ky.map(x => x.neden), ["zaman"]);
+  assert.equal(E.host.durum("s0"), "hazir");
+  await E.ilerle(1000);
+  assert.equal(E.host.durum("s0"), "yedek");
+  assert.deepEqual(yedekler, [{ id: "s0", neden: "nabiz" }]);
+});
+
+test("F12-4c geç tetik sınırı: nabızsız üst üste GEC_MAX geç tetik ertelenir, sonraki düşürür; nabız gelince hak sıfırlanır", async () => {
+  const E = ortam();
+  const yedekler = [];
+  E.host.on("yedek", x => yedekler.push(x));
+  await hazir(E);
+  for (let i = 0; i < H.GEC_MAX; i++) { E.askida(10000); await E.ilerle(0); }
+  assert.equal(E.host.durum("s0"), "hazir");
+  await nabizlar(E, 7);                                   // hak sıfırlanır
+  for (let i = 0; i < H.GEC_MAX; i++) { E.askida(10000); await E.ilerle(0); }
+  assert.equal(E.host.durum("s0"), "hazir");
+  E.askida(10000); await E.ilerle(0);
+  assert.equal(E.host.durum("s0"), "yedek");
+  assert.deepEqual(yedekler, [{ id: "s0", neden: "nabiz" }]);
+});
+
+test("F12-4c geç tetik: ilk nabız (ac) ve hazir bekçileri askıda bir kez ertelenir, sonra yine düşürür", async () => {
+  const E = ortam();
+  const yedekler = [];
+  E.host.on("yedek", x => yedekler.push(x));
+  await E.host.ac({ proje: PROJE });
+  E.host.yukle(["a", "b", "c", "d", "e", "f"].map(id => sahne(id)));
+  await bosalt();
+  const [ea, eb] = E.iframeler;
+  await E.mesaj({ v: 1, tur: "nabiz", t: 0 }, { source: eb.contentWindow });   // b canlı, yukle gitti; a hiç konuşmadı
+  assert.equal(E.giden("yukle", eb).length, 1);
+  E.askida(120000);
+  await E.ilerle(0);
+  assert.equal(E.host.durum("a"), "bekliyor");
+  assert.equal(E.host.durum("b"), "bekliyor");
+  assert.deepEqual(yedekler, []);
+  await E.mesaj({ v: 1, tur: "nabiz", t: 1 }, { source: eb.contentWindow });
+  await E.ilerle(2500);
+  await E.mesaj({ v: 1, tur: "nabiz", t: 2 }, { source: eb.contentWindow });
+  await E.ilerle(2500);
+  const ol = yedekler.map(x => x.id + ":" + x.neden);
+  assert.ok(ol.includes("a:kabuk") && ol.includes("b:hazir"), ol.join(","));
+  assert.ok(!ea.parentNode && !eb.parentNode);
 });
