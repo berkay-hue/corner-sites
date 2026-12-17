@@ -6,7 +6,9 @@
    örneği e.source ile bulur; tanımsız kaynak yok sayılır. Mesaj kabulü: e.origin === "null", v === 1, beklenen tür; kare yanıtında
    n bekleyen bir isteğe eşit, aynı örnek ve id, bmp gerçek ImageBitmap ve istenen w×h. Mesaj metni DOM'a hiç yazılmaz.
    Bekçi (örnek başına, yalıtılmış): ilk nabız 5 sn, hazir 5 sn, nabız 3 sn, kare 2 sn. Kare zaman aşımında YALNIZ o kare yedektir;
-   üst üste 3 aşım, nabız kaybı, gezinme ya da 3 çalışma hatası YALNIZ o sahneyi yedeğe düşürür. ceil(N/2) iframe bekçiyle düşerse
+   üst üste 3 aşım, nabız kaybı, gezinme ya da 3 çalışma hatası YALNIZ o sahneyi yedeğe düşürür.
+   F12-4c geç tetik: sayfa askıya alınınca (örtülü pencere, App Nap, uyku) zamanlayıcılar geç tetiklenir; geçen süre beklenenin
+   2 katını aşarsa bekçi düşürmez, süreyi yeniden kurar (ac/hazir/kare/hazirBekle 1 kez, nabız üst üste GEC_MAX 3 kez; nabız gelince sıfırlanır). ceil(N/2) iframe bekçiyle düşerse
    sinir_video: yeni iframe açılmaz, bitmap'i olan sahne özel kalır, olmayan yedek. N > 16 ya da toplam kod > 192 KB → fazlası 'sinir'.
    Yedek = motor sahneyi ozel.yedek_tur şablonuyla çizer; video her durumda çıkar.
    Bitmap sahipliği bu modüldedir: önbellek (havuz geneli LRU 90, piksel bütçesi) çıkardığı bitmap'i kapatır; çağıran kapatmaz.
@@ -22,7 +24,7 @@
 
   const KAYNAK = 'https://smc-sahne.pages.dev/k3?v=1';
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
-  const YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
+  const GEC_MAX = 3, YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
   const KOD_MAX = 12288, TOPLAM_MAX = 36864, VIDEO_KOD_MAX = 196608, VERI_MAX = 16384;
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/, HEX_RE = /^#[0-9a-f]{6}$/i, FONT_RE = /^[A-Za-z0-9 ,"'-]+$/;
@@ -158,6 +160,7 @@
     const W = ortam.pencere || kok, D = ortam.belge || (W && W.document);
     const zKur = ortam.zaman && ortam.zaman.kur || ((f, ms) => W.setTimeout(f, ms));
     const zSil = ortam.zaman && ortam.zaman.sil || (id => W.clearTimeout(id));
+    const simdi = ortam.zaman && ortam.zaman.simdi || (() => Date.now());   // duvar saati: uyku ve kısma ikisini de gösterir
     const IB = () => ortam.ImageBitmap || (W && W.ImageBitmap) || null;
     const motorAl = ortam.motor || Motor;
     const kaynak = ortam.kaynak || KAYNAK;
@@ -178,6 +181,16 @@
     const sonMu = b => { for (const v of sonlar.values()) if (v === b) return true; return false; };
     const anahtar = (id, t, w, h) => id + '|' + t + '|' + w + '|' + h;   // [D#15] boyut anahtarda: önizleme yarım, dışa aktarım tam boy
     const zSifirla = (O, k) => { if (O.Z[k] !== null) { zSil(O.Z[k]); O.Z[k] = null; } };
+    /* F12-4c bekçi zamanlayıcısı: sahip[k] = kimlik. Tetik beklenenin 2 katından geç gelirse (sayfa askıdaydı) f çağrılmaz,
+       süre baştan kurulur (en çok hak kez); kabuğun mesajları askıdan sonra kuyruktan gelip bekçiyi zamanında sıfırlar. */
+    function bekciKur(sahip, k, f, ms, hak) {
+      const t0 = simdi();
+      sahip[k] = zKur(() => {
+        sahip[k] = null;
+        if (hak > 0 && simdi() - t0 > 2 * ms) { bekciKur(sahip, k, f, ms, hak - 1); return; }
+        f();
+      }, ms);
+    }
 
     function gonder(O, m) { if (O && O.cw) { try { O.cw.postMessage(m, '*'); } catch (e) { /* kabuk gitti */ } } }
 
@@ -245,7 +258,7 @@
     function kareGonder(b) {
       b.gitti = true;
       gonder(b.O, { v: 1, tur: 'kare', n: b.n, id: b.id, t: b.t, w: b.w, h: b.h });
-      b.zm = zKur(() => { b.zm = null; kareZaman(b); }, SURE.kare);
+      bekciKur(b, 'zm', () => kareZaman(b), SURE.kare, 1);
     }
     /* kare 2 sn: YALNIZ o kare yedek; aynı sahnede üst üste ZAMAN_MAX aşım → sahne yedek ('zaman') */
     function kareZaman(b) {
@@ -337,17 +350,16 @@
       O.cw = el.contentWindow || null;
       if (O.cw) cwHarita.set(O.cw, O);
       ornekler.set(O.no, O); s.ornek = O;
-      O.Z.ac = zKur(() => { O.Z.ac = null; if (!O.canli) ornekDus(O, 'kabuk'); }, SURE.ac);
+      bekciKur(O.Z, 'ac', () => { if (!O.canli) ornekDus(O, 'kabuk'); }, SURE.ac, 1);
       return O;
     }
     function nabizKur(O) {
       zSifirla(O, 'nabiz');
-      O.Z.nabiz = zKur(() => {
-        O.Z.nabiz = null;
+      bekciKur(O.Z, 'nabiz', () => {
         if (O.durum === 'kapali') return;
         if (D && D.hidden) { nabizKur(O); return; }        // gizli sekmede zamanlayıcılar kısılır; yanlış alarm verme
         ornekDus(O, 'nabiz');
-      }, SURE.nabiz);
+      }, SURE.nabiz, GEC_MAX);
     }
     /* [D#15] iframe başına TEK tam çözünürlüklü yukle (k1 belge başına bir yukle); kare istekleri w×h ile ölçeklenir */
     function yukleGonder(O) {
@@ -356,7 +368,7 @@
       O.yuklendi = true;
       const t = s.tanim;
       gonder(O, { v: 1, tur: 'yukle', proje, sahneler: [{ id: t.id, sure: t.sure, veri: t.veri, kod: t.kod }] });
-      O.Z.hazir = zKur(() => { O.Z.hazir = null; if (O.durum === 'aciliyor') ornekDus(O, 'hazir'); }, SURE.hazir);
+      bekciKur(O.Z, 'hazir', () => { if (O.durum === 'aciliyor') ornekDus(O, 'hazir'); }, SURE.hazir, 1);
     }
     function hazirAl(O, liste) {
       if (O.durum !== 'aciliyor' || !O.yuklendi) return;
@@ -477,10 +489,11 @@
       if (!ornekAc(id, false)) return Promise.resolve('yedek');
       const sure = sayi(ms) && ms >= 0 ? ms : SURE.ac + SURE.hazir;
       return new Promise(r => {
-        let bitti = false, zm = null;
-        const f = v => { if (bitti) return; bitti = true; if (zm !== null) zSil(zm); r(v); };
+        let bitti = false;
+        const Z = { zm: null };
+        const f = v => { if (bitti) return; bitti = true; if (Z.zm !== null) zSil(Z.zm); r(v); };
         s.bekleyenler.push(f);
-        zm = zKur(() => { zm = null; f('yedek'); }, sure);
+        bekciKur(Z, 'zm', () => f('yedek'), sure, 1);
       });
     }
     /* onden(id): sonraki sahnenin örneğini önceden açar (yalnız boştaki uzak örneği kapatır) → true|false */
@@ -538,7 +551,7 @@
   }
 
   const ortak = { olustur, projeYap, sahnelerYap, sahneVeri, projeTemizle, sahnelerTemizle, veriTemizle, utf8,
-    SURE, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT,
+    SURE, GEC_MAX, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT,
     IFRAME_SAHNE, AKTIF_IFRAME, VIDEO_SAHNE_MAX, KOD_MAX, TOPLAM_MAX, VIDEO_KOD_MAX };
   /* Tarayıcıda varsayılan örnek (window.SmcAvSahne.ac/yukle/...) + yardımcılar; Node'da yalnız yardımcılar ve olustur. */
   const tarayici = !gerek && kok && kok.document && typeof kok.document.createElement === 'function';
