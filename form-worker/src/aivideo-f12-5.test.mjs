@@ -23,7 +23,7 @@ const { AV, YAR_SURUM, ISTEM_SISTEM_BLOK, ISTEM_SEMA, ISTEM_SISTEM_YAR_BLOK, IST
 const IST = await import("./aivideo-istem.js");
 const { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, ORNEK_FILM_1, planMesajiYar } = IST;
 const SI = await import("./aivideo-sahne-istem.js");
-const { sekilAl, sekilMesaj } = await import("./aivideo-sahne.js");
+const { sekilAl, sekilMesaj, K3_DAMGA } = await import("./aivideo-sahne.js");
 const { SEKIL_DILI, FOTO_HISSI, SEKIL_DILI_AILE, SEKIL_AILE, aileSirala } = await import("./aivideo-gorsel-dil.js");
 const { mulberry } = AVM;
 const { generate } = await import("./generate.js");
@@ -118,11 +118,12 @@ async function call(db, body, { who = "E", q = [], env = {} } = {}) {
 const h16 = x => createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x)).digest("hex").slice(0, 16);
 
 // ======== sabitler ve standart kip baytları ========
-test("F12-5 sabitler: avf4, av1.3-y7, av-sahne9-y; PLAN_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
+test("F12-5 sabitler: avf4, av1.3-y7, av-sahne9-y; PLAN_BODY 4096 / PLAN_YAR_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
   assert.equal(ISTEM_FIKIR_SURUM, "avf4");
   assert.equal(YAR_SURUM, "av1.3-y7");
   assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne9-y");
-  assert.equal(AV.PLAN_BODY, 6144);
+  assert.equal(AV.PLAN_BODY, 4096);
+  assert.equal(AV.PLAN_YAR_BODY, 6144);
   assert.equal(AV.MAX_TOK_ISTEM, 1000);
   assert.equal(ISTEM_SURUM, "av1.4");
   assert.equal(h16(SISTEM_BLOK), "242f1b67a9b3f8ef", "SISTEM_BLOK aynı");
@@ -227,6 +228,56 @@ test("sadakat: zorunlu ifade film satırlarında (Türkçe katlamalı) geçiyor 
   const film = { sahneler: [{ satirlar: ["AĞRISIZ tedavi", "x"] }, { satirlar: ["Bizi arayın"] }, { satirlar: "bozuk" }] };
   assert.deepEqual(sadakat(film, ["ağrısız", "10 yıl garanti"]), { gecen: 1, toplam: 2, eksik: ["10 yıl garanti"] });
   assert.deepEqual(sadakat(null, []), { gecen: 0, toplam: 0, eksik: [] });
+});
+
+// ======== F12-5 inceleme düzeltmeleri ========
+test("inceleme G1: zorunluCikar ilk belirteç garanti/sayı iken çökmez", () => {
+  assert.deepEqual(zorunluCikar("Garanti kapsamında ücretsiz bakım"), ["Garanti", "ücretsiz bakım"]);
+  assert.deepEqual(zorunluCikar("Yıllık garanti ile klima bakımı"), ["Yıllık garanti"]);
+  assert.deepEqual(zorunluCikar("garanti"), ["garanti"]);
+  assert.deepEqual(zorunluCikar("₺"), []);
+  assert.deepEqual(zorunluCikar("%"), []);
+  const k = brifAlanTemizle({ zorunlu_ifadeler: ["Garanti"] }, "Garanti kapsamında bakım");
+  assert.deepEqual(k.zorunlu_ifadeler, ["Garanti"]);
+});
+
+test("inceleme I1/G2: kesme işareti tırnak sayılmaz; kelime sınırındaki tek tırnak sayılır", () => {
+  assert.deepEqual(zorunluCikar("Kadıköy'deki ve Ataşehir'den müşteriler"), []);
+  assert.deepEqual(zorunluCikar("Ali'nin ve Ayşe'nin dükkânı"), []);
+  assert.deepEqual(zorunluCikar("İstanbul'da 15 dakikada teslimat, 'Lezzet kapında' sloganı"), ["Lezzet kapında", "15 dakikada"]);
+  assert.deepEqual(zorunluCikar("Slogan: 'Ayşe'nin mutfağı' olsun"), ["Ayşe'nin mutfağı"]);
+});
+
+test("inceleme I2/G3: güçlü ifadeler önce; yıl, meta birim, aralık, yalın sayı atılır; telefon tek parça", () => {
+  assert.deepEqual(zorunluCikar("Kadıköy'de 3 şube, 20 yıllık tecrübe, 5 uzman hekim, ağrısız implant ve 10 yıl garanti"),
+    ["ağrısız", "10 yıl garanti", "3 şube", "20 yıllık"]);
+  assert.deepEqual(zorunluCikar("25-35 yaş kadınlara 30 saniyelik video, 6 sahne"), []);
+  assert.deepEqual(zorunluCikar("2025 yılında açıldık, 2000 TL'ye"), ["2000 TL'ye"]);
+  assert.deepEqual(zorunluCikar("2026 yılında 3 şube, bizi 0212 555 12 34 numarasından arayın"), ["0212 555 12 34", "3 şube"]);
+  assert.deepEqual(zorunluCikar("444 1 234 hattı, ₺99'a, 1.000.000 müşteri, 2025-2026 sezonu"), ["444 1 234", "₺99", "1.000.000 müşteri"]);
+  assert.deepEqual(zorunluCikar("Kodlar 42, 7 ve 1990, 42 ile 50 arası"), []);  // yalın sayı, yıl, bağlaç
+  // brif sırası: güçlü sunucu > kaynakta geçen model maddesi > zayıf sunucu (zayıf yer kalırsa)
+  const o = brifAlanTemizle({ zorunlu_ifadeler: ["uzman hekim", "implant"] }, "3 şube, 20 yıllık tecrübe, uzman hekim, ağrısız implant, 10 yıl garanti");
+  assert.deepEqual(o.zorunlu_ifadeler, ["ağrısız", "10 yıl garanti", "uzman hekim", "implant"]);
+  const o2 = brifAlanTemizle({ zorunlu_ifadeler: ["uzman hekim"] }, "3 şube, uzman hekim, 10 yıl garanti");
+  assert.deepEqual(o2.zorunlu_ifadeler, ["10 yıl garanti", "uzman hekim", "3 şube"]);
+});
+
+test("inceleme I3: görselde rakamlı kelime ve birimi düşer, 3 harften azı atılır, EN gülen yüz eş anlamları atılır", () => {
+  assert.deepEqual(gorselOnerTemizle(["3D kutu", "%50 indirim etiketi", "3 adet fincan", "2x", "A4", "smiling face", "happy face icon", "emoticon", "masa"]),
+    ["kutu", "indirim etiketi", "fincan", "masa"]);
+});
+
+test("inceleme I4/G5: sadakat sahneler arası birleştirmez", () => {
+  const film = { sahneler: [{ satirlar: ["10 yıl"] }, { satirlar: ["garanti"] }, { satirlar: ["Ağrısız", "tedavi"] }] };
+  assert.deepEqual(sadakat(film, ["10 yıl garanti", "ağrısız tedavi"]), { gecen: 1, toplam: 2, eksik: ["10 yıl garanti"] });
+});
+
+test("inceleme A2: k3 damga listesi F12-3/F12-4/F12-5 damgalarını içerir, k2 damgasını içermez", () => {
+  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
+  assert.ok(K3_DAMGA.includes(SI.SAHNE_YAR_SURUM));
+  assert.ok(!K3_DAMGA.includes(SI.SAHNE_YAR2_SURUM) && !K3_DAMGA.includes("av-sahne6-y"));
+  assert.ok(Object.isFrozen(K3_DAMGA));
 });
 
 test("istemTemizle: standartta yeni alan yok; yar'da brif alanları fikirden temizlenir", () => {
@@ -341,4 +392,15 @@ test("plan yaratıcı brif_ek: plan isteminde alanlar, atamada sd/fh/go, yanıtt
   assert.deepEqual([at2.sd, at2.fh, at2.go], [undefined, undefined, undefined]);
   assert.notEqual(one(db, "SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?", "f125-yar0001").istem_hash,
     one(db2, "SELECT istem_hash FROM aivideo_sonuc WHERE proje_id = ?", "f125-yar0001").istem_hash, "brif_ek kanonda");
+});
+
+test("inceleme G4: plan gövde sınırı standartta 4096 (eski), yaratıcıda 6144 (brif_ek için)", async () => {
+  const db = freshDb();
+  const dolgu = n => "x".repeat(n);
+  const std = await call(db, planBody("f125-sz00001", { dolgu: dolgu(4300) }));
+  assert.deepEqual([std.status, std.body.error, std.f.llm], [413, "too_large", 0]);
+  const yar = await call(db, planBody("f125-sz00002", { kip: "yaratici", dolgu: dolgu(4300) }), { q: [LLM_YAR()] });
+  assert.equal(yar.status, 200, JSON.stringify(yar.body));
+  const cok = await call(db, planBody("f125-sz00003", { kip: "yaratici", dolgu: dolgu(6200) }));
+  assert.deepEqual([cok.status, cok.body.error, cok.f.llm], [413, "too_large", 0]);
 });

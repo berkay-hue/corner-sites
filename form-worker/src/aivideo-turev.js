@@ -10,7 +10,7 @@ import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCo
 import { parseUtc } from "./plans.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
-import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni } from "./aivideo-sahne.js";
+import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
@@ -488,7 +488,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const iz = new Set(Array.isArray(ebAtama?.iz) ? ebAtama.iz.slice(0, 400) : []);
   // F11d (§9): yaratıcıda sahne görsel tarifleri (kullanıcı metni) de izne girer (yaraticiAta hepsi ile aynı); dil ebeveyn atamasından kalıtılır
   for (const x of izCikar(v.istek, ...(yar ? s.filter(x => x.gorsel).map(x => x.gorsel) : []), ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
-  const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s };
+  const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s,
+    ...(yar ? sekilAl(ebAtama, false) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
   const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
   const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
     sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };

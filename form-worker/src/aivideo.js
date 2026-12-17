@@ -55,7 +55,7 @@ export const KIP = ["standart", "yaratici"];
 
 export const AV = Object.freeze({
   PLAN_GUN: 6, PLAN_GUN_ENT: 20, REVIZE_GUN: 30, REVIZE_PROJE: 12, IP_GUN: 40,
-  PLAN_BODY: 6144, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
+  PLAN_BODY: 4096, PLAN_YAR_BODY: 6144, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
   ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 1000, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
@@ -703,62 +703,104 @@ function tekil(liste, n) {
   }
   return out.slice(0, n);
 }
-// Sunucu tarafı zorunlu ifade çıkarımı (modelden bağımsız): tırnak içi ifadeler, rakamlı ifadeler (rakam + en çok 1 kelime, ardından
-// anahtar kelime gelirse o da: "10 yıl garanti", "%20 indirim") ve anahtar kelimeler ("ağrısız"; ücretsiz/bedava + sonraki kelime; garanti için önceki ≤2 kelime:
-// "ömür boyu garanti"). Sonuç hep kaynağın alt dizgisi (dizin aralığından kesilir), en çok 4 × 48.
-const TIRNAK_RE = /["“”«»„]([^"“”«»„\n]{2,48})["“”«»„]|[‘’']([^‘’'\n]{2,48})[‘’']/gu;
+// Sunucu tarafı zorunlu ifade çıkarımı (modelden bağımsız). İki sınıf; önce güçlüler, kalan yere zayıflar (en çok 4 × 48):
+//  güçlü: tırnak içi ifade; anahtar kelime ("ağrısız"; ücretsiz/bedava + sonraki kelime; garanti + önceki ≤2 kelime: "ömür boyu garanti");
+//         %/para birimli sayı ("%20 indirim", "500 TL", "₺99"); sayı + anahtar isim ("3 taksit", "10 yıl garanti"); telefon (≥7 rakamlı dizi)
+//  zayıf: sayı + sıradan kelime ("15 dakikada", "3 şube"); bağlaç/edat ("7 ve", "42 ile") sayılmaz
+//  atılır: yalın sayı, yıl ("2025 yılında"), video/kitle meta birimi ("30 saniyelik", "25-35 yaş", "5 sahne")
+// Sonuç hep kaynağın alt dizgisi (dizin aralığından kesilir). Tek tırnak yalnız kelime sınırında açılır/kapanır (İstanbul'da, Ali'nin ekleri tırnak sayılmaz).
+const TIRNAK_RE = /["“”«»„]([^"“”«»„\n]{2,48})["“”«»„]|(?<![\p{L}\p{N}])[‘’']((?:[^‘’'\n]|(?<=[\p{L}\p{N}])['’](?=\p{L})){2,48}?)[‘’'](?![\p{L}\p{N}])/gu;
 const TOK_RE = /%\s?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*(?:\s?%)?|[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)?|[^\s\p{L}\p{M}\d]/gu;
 const KELIME_RE = /^[\p{L}\p{M}]/u, ZSAYI_RE = /^[%\d]/;
+const TEL_RE = /(?<![\p{L}\p{N}])(?:\(|\+)?\d(?:[\d \-().]*\d)?(?![\p{L}\p{N}])/gu;
+// telefon: ≥10 rakam ya da +/0/444 ile başlayan ≥7 rakam ("0212 555 12 34", "444 1 234"); "1.000.000" ve "2025-2026" telefon değildir
+const telMi = s => { const r = s.replace(/\D/g, ""); return r.length >= 10 || (r.length >= 7 && /^(?:\(?\+|\(?0|444)/u.test(s)); };
 const ANAHTAR_TEK = /^(?:ağrısız|acısız|sızısız|ücretsiz|bedava|garantili|sınırsız|kalıcı)$/u;
 const ANAHTAR_ISIM = /^(?:garanti|garantisi|iade|indirim|indirimi|taksit|hediye|ücretsiz|bedava)$/u;
-export function zorunluCikar(kaynak) {
-  if (typeof kaynak !== "string") return [];
-  const d = duz(kaynak), out = [];
-  const ekle = (a, b) => { const x = d.slice(a, b).trim(); if ([...x].length >= 2 && [...x].length <= BRIF_SINIR.zorunlu_ifadeler[1]) out.push(x); };
-  for (const m of d.matchAll(TIRNAK_RE)) { const g = m[1] ?? m[2], a = m.index + m[0].indexOf(g); ekle(a, a + g.length); }
-  const t = [...d.matchAll(TOK_RE)].map(m => ({ s: m[0], a: m.index, b: m.index + m[0].length, k: m[0].toLocaleLowerCase("tr") }));
-  const kelime = j => j < t.length && KELIME_RE.test(t[j].s);
+const PARA_RE = /^(?:tl|₺|lira|liraya|liradan|dolar|euro|avro|usd|eur|try|\$|€)$/u;
+const META_RE = /^(?:saniye\p{L}*|sn|sahne\p{L}*|yaş\p{L}*|kare|fps|px|piksel)$/u;
+const YIL_RE = /^(?:19|20)\d\d$/u;
+// bağlaç/edat: "7 ve", "42 ile" zayıf ifade olmaz (yalın sayı gibi atılır)
+const BAG_RE = /^(?:ve|veya|ya|ile|ila|ama|için|gibi|de|da|ki|mi|bir|bu|şu|o|en|daha|her|olan|olarak|kadar|arası|üzeri|altı)$/u;
+function zorunluSinif(kaynak) {
+  const guclu = [], zayif = [];
+  if (typeof kaynak !== "string") return { guclu, zayif };
+  const d = duz(kaynak);
+  const ekle = (l, a, b) => { const x = d.slice(a, b).trim(); if ([...x].length >= 2 && [...x].length <= BRIF_SINIR.zorunlu_ifadeler[1]) l.push(x); };
+  for (const m of d.matchAll(TIRNAK_RE)) { const g = m[1] ?? m[2], a = m.index + m[0].indexOf(g); ekle(guclu, a, a + g.length); }
+  // telefon tek parça (boşluk/tire/parantezli); içindeki sayı belirteçleri ayrıca değerlendirilmez
+  const tel = [];
+  for (const m of d.matchAll(TEL_RE)) if (telMi(m[0])) { tel.push([m.index, m.index + m[0].length]); ekle(guclu, m.index, m.index + m[0].length); }
+  const t = [...d.matchAll(TOK_RE)].map(m => ({ s: m[0], a: m.index, b: m.index + m[0].length, k: m[0].toLocaleLowerCase("tr") }))
+    .filter(x => !tel.some(([a, b]) => x.a >= a && x.b <= b));
+  const kelime = j => j >= 0 && j < t.length && KELIME_RE.test(t[j].s);
+  const sayi = j => j >= 0 && j < t.length && ZSAYI_RE.test(t[j].s);
   for (let i = 0; i < t.length; i++) {
-    if (ZSAYI_RE.test(t[i].s)) {
-      let son = i;
-      if (kelime(i + 1)) son = i + 1;
-      if (son === i + 1 && kelime(i + 2) && ANAHTAR_ISIM.test(t[i + 2].k)) son = i + 2;
-      ekle(t[i].a, t[son].b);
-    } else if (ANAHTAR_TEK.test(t[i].k)) ekle(t[i].a, t[/^(?:ücretsiz|bedava)$/u.test(t[i].k) && kelime(i + 1) ? i + 1 : i].b);  // "ücretsiz kargo"
+    if (sayi(i)) {
+      let bas = i, son = i;
+      // aralık: "25-35", "%20-30"
+      if (t[i + 1] && /^[-–]$/u.test(t[i + 1].s) && t[i + 1].a === t[i].b && sayi(i + 2) && t[i + 2].a === t[i + 1].b) son = i + 2;
+      const yuzde = t.slice(bas, son + 1).some(x => x.s.includes("%"));
+      const once = t[i - 1] && PARA_RE.test(t[i - 1].k) && t[i - 1].b === t[i].a;  // "₺99", "$5"
+      if (once) bas = i - 1;
+      const j = son + 1;
+      if (kelime(j) && META_RE.test(t[j].k)) { i = j; continue; }  // meta birim
+      const para = t[j] && PARA_RE.test(t[j].k.split(/['’]/u)[0]);  // "2000 TL'ye"
+      if (para) { ekle(guclu, t[bas].a, t[j].b); i = j; continue; }
+      if (kelime(j) && ANAHTAR_ISIM.test(t[j].k)) { ekle(guclu, t[bas].a, t[j].b); i = j; continue; }
+      if (kelime(j) && kelime(j + 1) && ANAHTAR_ISIM.test(t[j + 1].k)) { ekle(guclu, t[bas].a, t[j + 1].b); i = j + 1; continue; }
+      if (yuzde || once) { ekle(guclu, t[bas].a, t[kelime(j) ? j : son].b); i = kelime(j) ? j : son; continue; }
+      if (YIL_RE.test(t[i].s) && YIL_RE.test(t[son].s)) { i = son; continue; }  // yıl ("2025 yılında", "2025-2026"); "2000 TL" yukarıda para
+      if (kelime(j) && !BAG_RE.test(t[j].k)) { ekle(zayif, t[bas].a, t[j].b); i = j; continue; }
+      i = son;  // yalın sayı atılır
+    } else if (ANAHTAR_TEK.test(t[i].k)) ekle(guclu, t[i].a, t[/^(?:ücretsiz|bedava)$/u.test(t[i].k) && kelime(i + 1) ? i + 1 : i].b);  // "ücretsiz kargo"
     else if (/^garanti/.test(t[i].k)) {
       let bas = i;
       while (bas > i - 2 && kelime(bas - 1) && !ANAHTAR_TEK.test(t[bas - 1].k)) bas--;
-      ekle(t[bas].a, t[i].b);
+      ekle(guclu, t[bas].a, t[i].b);
     }
   }
-  return tekil(out, BRIF_SINIR.zorunlu_ifadeler[0]);
+  return { guclu, zayif };
+}
+export function zorunluCikar(kaynak) {
+  const { guclu, zayif } = zorunluSinif(kaynak);
+  return tekil([...guclu, ...zayif], BRIF_SINIR.zorunlu_ifadeler[0]);
 }
 const metinListe = (l, [n, max], min = 2) => {
   const out = [];
   for (const x of l) { const m = metin(x, max); if ([...m].length >= min) out.push(m); }
   return tekil(out, n);
 };
-// Görsel öneri: rakamlar silinir; logo / marka / gülen yüz (ve eş anlamları) içeren madde atılır
-const GORSEL_YASAK_RE = /logo|marka|brand|gülen\s*yüz|gulen\s*yuz|gülümseyen\s*yüz|smiley|emoji|surat/u;
+// Görsel öneri: rakam içeren kelime (ve ardından gelen birim: "3 adet", "%50", "3D") silinir; 3 harften azı kalan madde atılır;
+// logo / marka / gülen yüz (ve TR/EN eş anlamları) içeren madde atılır
+const GORSEL_YASAK_RE = /logo|marka|brand|gülen\s*yüz|gulen\s*yuz|gülümseyen\s*yüz|smil|happy\s*face|emoji|emoticon|surat/u;
+const GORSEL_BIRIM_RE = /^(?:%|tl|₺|\$|€|x|adet|tane|kg|gr?|ml|lt?|cm|mm|m)$/u;
 export function gorselOnerTemizle(l) {
   const out = [];
   for (const x of Array.isArray(l) ? l : []) {
     if (typeof x !== "string") continue;
-    const s = duz(x.replace(/\p{Nd}+/gu, " "));
-    if (!s || GORSEL_YASAK_RE.test(s.toLocaleLowerCase("tr"))) continue;
+    const kel = duz(x).split(" "), kalan = [];
+    for (let i = 0; i < kel.length; i++) {
+      if (!/\p{Nd}/u.test(kel[i])) { kalan.push(kel[i]); continue; }
+      if (kel[i + 1] && GORSEL_BIRIM_RE.test(kel[i + 1].toLocaleLowerCase("tr"))) i++;
+    }
+    const s = kalan.join(" ");
+    if ((s.match(/\p{L}/gu) || []).length < 3 || GORSEL_YASAK_RE.test(s.toLocaleLowerCase("tr"))) continue;
     out.push(s);
   }
   return metinListe(out, BRIF_SINIR.gorsel_oneriler);
 }
 // Ortak temizleyici (istem çıktısı ve plan brif_ek): { ana_mesajlar, zorunlu_ifadeler, gorsel_oneriler, sekil_dili, foto_hissi }.
-// zorunlu: önce sunucu çıkarımı (kaynaktan), sonra kaynakta geçen gelen maddeler (kaynak yazımıyla).
+// zorunlu: önce sunucunun güçlü çıkarımı (garanti, %, para, tırnak…), sonra kaynakta geçen gelen maddeler (kaynak yazımıyla),
+// en son zayıf çıkarım (sayı + sıradan kelime); en çok 4.
 export function brifAlanTemizle(o, kaynak) {
   const liste = k => (Array.isArray(o?.[k]) ? o[k].filter(x => typeof x === "string") : []);
   const gelen = liste("zorunlu_ifadeler").map(x => metin(x, 200)).map(x => kaynaktaBul(x, kaynak)).filter(Boolean)
     .filter(x => [...x].length <= BRIF_SINIR.zorunlu_ifadeler[1]);
+  const { guclu, zayif } = zorunluSinif(kaynak);
   return {
     ana_mesajlar: metinListe(liste("ana_mesajlar"), BRIF_SINIR.ana_mesajlar, 3),
-    zorunlu_ifadeler: tekil([...zorunluCikar(kaynak), ...gelen], BRIF_SINIR.zorunlu_ifadeler[0]),
+    zorunlu_ifadeler: tekil([...guclu, ...gelen, ...zayif], BRIF_SINIR.zorunlu_ifadeler[0]),
     gorsel_oneriler: gorselOnerTemizle(liste("gorsel_oneriler")),
     sekil_dili: sec(o?.sekil_dili, SEKIL_DILI, "oto"), foto_hissi: sec(o?.foto_hissi, FOTO_HISSI, "yok"),
   };
@@ -766,7 +808,7 @@ export function brifAlanTemizle(o, kaynak) {
 const BRIF_EK_LISTE = ["ana_mesajlar", "zorunlu_ifadeler", "gorsel_oneriler"];
 // Plan gövdesi brif_ek (yalnız yaratıcı; F12-6 istemcisi gönderir): yok/null → null. Nesne değilse, liste alanı dizi değilse ya da
 // string olmayan madde içeriyorsa, sekil_dili/foto_hissi enum dışıysa → false (400 brif_ek). Bilinmeyen anahtar sessizce düşer,
-// fazla/uzun maddeler brifAlanTemizle ile kesilir. Liste tavanı 4× (PLAN_BODY zaten sınırlar).
+// fazla/uzun maddeler brifAlanTemizle ile kesilir. Liste tavanı 4× (PLAN_YAR_BODY zaten sınırlar).
 export function brifEkTemizle(b, konu) {
   if (b === undefined || b === null) return null;
   if (typeof b !== "object" || Array.isArray(b)) return false;
@@ -789,11 +831,12 @@ export function brifYar(v) {
   if (t.foto_hissi === "his") o.foto_hissi = "his"; else delete o.foto_hissi;
   return o;
 }
-// Sadakat: her zorunlu ifade film satırlarında (sahneler[].satirlar) geçiyor mu (Türkçe katlamalı alt dizgi)
+// Sadakat: her zorunlu ifade TEK bir sahnenin satırlarında (satırlar boşlukla birleşir) geçiyor mu (Türkçe katlamalı alt dizgi).
+// Sahneler arası birleştirilmez: "10 yıl" sahne 1'de, "garanti" sahne 2'de ise ifade ekranda bütün görünmez → eksik.
 export function sadakat(film, zorunlu) {
   const z = Array.isArray(zorunlu) ? zorunlu : [];
-  const metinler = katla((film?.sahneler || []).flatMap(s => (Array.isArray(s?.satirlar) ? s.satirlar : [])).filter(x => typeof x === "string").join("\n"));
-  const eksik = z.filter(x => !metinler.includes(katla(x)));
+  const sahne = (film?.sahneler || []).map(s => katla((Array.isArray(s?.satirlar) ? s.satirlar : []).filter(x => typeof x === "string").join(" ")));
+  const eksik = z.filter(x => { const k = katla(x); return !sahne.some(m => m.includes(k)); });
   return { gecen: z.length - eksik.length, toplam: z.length, eksik };
 }
 const brifYanit = (v, film) => (v.zorunlu_ifadeler?.length ? { brif: { zorunlu: v.zorunlu_ifadeler, sadakat: sadakat(film, v.zorunlu_ifadeler) } } : {});
@@ -1025,7 +1068,7 @@ export async function aivideoRoute(c) {
     return body.mod === "sahne" ? sahne(c, a) : sahneSonuc(c, a);
   }
   if (TUREV_MOD.has(body.mod)) {  // F11b (aivideo-turev.js, B): Geliştir / Benzerini yap / Beğen / Beğendiklerim
-    const sinir = body.mod === "gelistir" ? AV.GELISTIR_BODY : body.mod === "benzer" ? AV.PLAN_BODY : AV.BEGEN_BODY;
+    const sinir = body.mod === "gelistir" ? AV.GELISTIR_BODY : body.mod === "benzer" ? AV.PLAN_YAR_BODY : AV.BEGEN_BODY;
     if (c.size > sinir) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
     if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
@@ -1037,7 +1080,8 @@ export async function aivideoRoute(c) {
   }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
-  if (body.mod === "plan" && c.size > AV.PLAN_BODY) return fail("too_large", 413, origin);
+  // F12-5 inceleme: brif_ek yalnız yaratıcıda okunur → 6 KB yalnız yaratıcı (ve hep yaratıcı olan benzer) gövdeye; standart 4 KB kalır
+  if (body.mod === "plan" && c.size > (body.kip === "yaratici" ? AV.PLAN_YAR_BODY : AV.PLAN_BODY)) return fail("too_large", 413, origin);
   if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
   if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
   return body.mod === "plan" ? plan(c, a) : revize(c, a);

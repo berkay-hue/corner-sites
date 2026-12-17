@@ -27,10 +27,16 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-const K3_KUTUPHANE_SQL = "SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum = ?";
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y…); eski k3 damgalı
+// satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
+// av-sahne4..6-y k2 damgalarıdır, listeye girmez.
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", K3_SURUM])]);
+const k3Damga = x => K3_DAMGA.includes(x);
+const K3_YER = K3_DAMGA.map(() => "?").join(", ");
+const K3_KUTUPHANE_SQL = `SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum IN (${K3_YER})`;
 // İnceleme: hesap silmede kaynak_kod_id NULL'lanır, damga zinciri kopar; k3 olup olmadığı ayrıca koddan (k3Kod: k3 yardımcı adı geçer mi) okunur.
-const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_SQL).bind(id, K3_SURUM).first());
-const k3Satir = async (db, k) => !!k && (k.istem_surum === K3_SURUM || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
+const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_SQL).bind(id, ...K3_DAMGA).first());
+const k3Satir = async (db, k) => !!k && (k3Damga(k.istem_surum) || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -437,9 +443,9 @@ export async function sahne(c, a) {
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
     // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
     const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
-      AND created_at >= ?${k3 ? "" : ` AND (istem_surum IS NULL OR istem_surum != ?) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
-      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum = ?))`} ORDER BY id DESC LIMIT 1`)
-      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [] : [K3_SURUM, K3_SURUM])).first();
+      AND created_at >= ?${k3 ? "" : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
+      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum IN (${K3_YER})))`} ORDER BY id DESC LIMIT 1`)
+      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [] : [...K3_DAMGA, ...K3_DAMGA])).first();
     // İnceleme: SQL damga/kütüphane zinciriyle eler; zinciri kopmuş (NULL kaynak_kod_id) k3 kod içerikle elenir, yeniden üretime düşer
     if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
   }
@@ -451,7 +457,7 @@ export async function sahne(c, a) {
     if (!eski) return fail("not_found", 404, origin);
   }
   // F12-3: k2 istemcide k3 eski kod istemde örnek olmaz (y.ikon kopyalanırdı); kopya denetimi yine eski kodla yapılır
-  const eskiIstem = eski && (k3 || (eski.istem_surum !== K3_SURUM && !k3Kod(eski.kod))) ? eski : null;
+  const eskiIstem = eski && (k3 || (!k3Damga(eski.istem_surum) && !k3Kod(eski.kod))) ? eski : null;
   const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eskiIstem ? { kod: eskiIstem.kod } : {}) } : null;
   // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
   // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
@@ -527,7 +533,7 @@ export async function sahne(c, a) {
     if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
       const ok = await db.prepare("SELECT kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
         .bind(kid, uid, proje, sahne_i).first();
-      if (typeof ok?.kod === "string" && (k3 || (ok.istem_surum !== K3_SURUM && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
+      if (typeof ok?.kod === "string" && (k3 || (!k3Damga(ok.istem_surum) && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
     }
     // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
     const kuy = at["kuyruk_" + sahne_i];
