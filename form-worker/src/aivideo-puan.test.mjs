@@ -225,6 +225,15 @@ test("puan akışı: yaz → puanlar; aynı hedefe ikinci puan upsert (created_a
   r = await pu(db, { proje_id: p, hedef: "sahne", sahne_i: 0, yildiz: 5 });
   assert.equal(r.status, 200);
   assert.equal(satir(db, 1, p, "sahne", 0).kod_id, null);
+  // inceleme (F12-3): sahne sürümü puanlanan kodun damgası (k2 istemci kodu av-sahne6-y); damgasız/standart kodda sabit
+  assert.equal(JSON.parse(satir(db, 1, p, "sahne", 2).surum).SAHNE_YAR_SURUM, SAHNE_YAR_SURUM, "damgasız kod → sabit");
+  db.prepare("UPDATE aivideo_sahne_kod SET istem_surum = 'av-sahne6-y' WHERE id = ?").run(k2eski);
+  r = await pu(db, { proje_id: p, hedef: "sahne", sahne_i: 2, yildiz: 5 });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(JSON.parse(satir(db, 1, p, "sahne", 2).surum), { ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM: "av-sahne6-y", GELISTIR_SURUM });
+  db.prepare("UPDATE aivideo_sahne_kod SET istem_surum = 'av-sahne3' WHERE id = ?").run(k2eski);
+  await pu(db, { proje_id: p, hedef: "sahne", sahne_i: 2, yildiz: 1, etiketler: ["metin_binmis", "bos_kare"] });
+  assert.equal(JSON.parse(satir(db, 1, p, "sahne", 2).surum).SAHNE_YAR_SURUM, SAHNE_YAR_SURUM, "standart damga → sabit");
   r = await pu(db, { proje_id: p, hedef: "istem", yildiz: 5, etiketler: ["brif_iyi"], not: "net" });
   assert.equal(r.status, 200);
   // puanlar: istem, film, sahneler sırayla; yalnız çağıranın satırları

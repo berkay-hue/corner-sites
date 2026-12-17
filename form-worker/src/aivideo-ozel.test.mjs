@@ -210,6 +210,7 @@ test("onizleme: sahne_sonuc kod_id başına bir kez; istemci kaynaklı hata yaz�
   await bekle(); await bekle(); await bekle();
   const ss = () => gonderilen.filter((x) => x.g.mod === "sahne_sonuc").map((x) => [x.g.kod_id, x.g.ok, x.g.hata]);
   assert.deepEqual(ss(), [[5, true, undefined], [6, false, "derleme"], [7, false, "calisma"]], "kabuk (istemci) hatası yazılmaz");
+  assert.ok(gonderilen.filter((x) => x.g.mod === "sahne_sonuc").every((x) => x.g.kabuk === 3), "F12-3 inceleme: sahne_sonuc kabuk:3 taşır");
   assert.equal(N.durum("a"), "hazir");
   assert.equal(N.durum("b"), "yedek");
   assert.equal(duyurular.length, 1, "iade duyurusu");

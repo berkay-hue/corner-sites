@@ -32,7 +32,11 @@ const SIL = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u
 export const notTemizle = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").replace(SIL, "").replace(/\s+/g, " ").trim();
 
 // Puan anındaki istem sürümleri (üretim anındaki değil: F13-1 üretim sürümünü proje başına saklamaz). Anahtar sırası sabit.
-export const puanSurum = () => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM, GELISTIR_SURUM });
+// İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y); damgasız
+// (kütüphane) ya da standart kodda sabit kalır.
+const SAHNE_YAR_RE = /^av-sahne\d+-y$/;
+export const puanSurum = sahne => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,
+  SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : SAHNE_YAR_SURUM, GELISTIR_SURUM });
 
 // Saf doğrulama (DB yok): { v:{ proje, hedef, sahne_i, yildiz, etiketler, not } } | { field }
 export function puanGirdi(b) {
@@ -80,7 +84,7 @@ const SAHIP_SQL = `SELECT 1 FROM aivideo_sonuc WHERE user_id = ? AND proje_id = 
   UNION ALL SELECT 1 FROM aivideo_proje WHERE user_id = ? AND proje_id = ?
   UNION ALL SELECT 1 FROM aivideo_puan WHERE user_id = ? AND proje_id = ? LIMIT 1`;
 // sahnenin kodu: çizilmiş kod önce, sonra en yeni (aynı sahne yeniden üretildiyse son hâli)
-const KOD_SQL = "SELECT id FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? ORDER BY durum = 'cizildi' DESC, id DESC LIMIT 1";
+const KOD_SQL = "SELECT id, istem_surum FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? ORDER BY durum = 'cizildi' DESC, id DESC LIMIT 1";
 
 export async function puan(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
@@ -108,7 +112,7 @@ export async function puan(c, a) {
     const now = Date.now();
     const kod_id = kod?.results?.[0]?.id ?? null;
     await db.prepare(UPSERT).bind(uid, v.proje, v.hedef, v.sahne_i, v.yildiz, JSON.stringify(v.etiketler), v.not, satir.kip ?? null,
-      satir.gorsel_dil ?? null, kod_id === null ? null : Number(kod_id), puanSurum(), yon ? 1 : 0, uygun(a.user, now).uygun ? 1 : 0, day, now, now).run();
+      satir.gorsel_dil ?? null, kod_id === null ? null : Number(kod_id), puanSurum(kod?.results?.[0]?.istem_surum), yon ? 1 : 0, uygun(a.user, now).uygun ? 1 : 0, day, now, now).run();
     return json({ ok: true, puan: puanOut(v) }, 200, origin);
   } catch (e) {
     const r = sema(e, origin);

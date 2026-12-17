@@ -335,7 +335,7 @@
         var hk = d0.ok ? '' : String(d0.hata || '');
         if (!d0.ok && SONUC_HATA.indexOf(hk) < 0) return Promise.resolve(false);
         SONUC[kid] = 1;
-        var g = { mod: 'sahne_sonuc', kod_id: kid, ok: !!d0.ok };
+        var g = { mod: 'sahne_sonuc', kod_id: kid, ok: !!d0.ok, kabuk: KABUK };
         if (hk) g.hata = hk.slice(0, 200);
         return istek(g, 20000).then(function (r) {
           if (r && r.iade && sayi(r.iade.kredi)) {
@@ -470,7 +470,7 @@
 
     return { K: function () { return KREDI; }, ayarla: ayarla, yanit: yanit, iade: iade, oku: oku, istek: istek, si: si, kodYaz: kodYaz,
       kip: kip, isaretle: isaretle, kodlar: kodlar, iptal: iptal, onizleme: onizleme, kart: kart,
-      rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm };
+      rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm, kabuk: KABUK };
   }
 
   return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI };

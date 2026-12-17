@@ -85,7 +85,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f20", "aivideo.css": "f15", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f9", "aivideo-motor.js": "f8", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f21", "aivideo.css": "f15", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f9", "aivideo-motor.js": "f8", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f5", "aivideo-akis.js": "f6", "aivideo-disa.js": "f6",
     "aivideo-sahne-host.js": "f8", "aivideo-ozel.js": "f7", "aivideo-gorsel-dil.js": "f1",
     /* F13-1: puan bileşeni + etiket kataloğu */

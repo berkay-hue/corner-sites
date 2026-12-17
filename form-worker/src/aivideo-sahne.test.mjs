@@ -1957,8 +1957,11 @@ test("F12-3 k3 bloğu: ≤6 KB, k3 API + ikon listesi + kurallar 16–18; k2 YAR
   assert.equal(sha256(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b93ce27db691fcc71ad442a3c4fe087bc31efd6aaedabd8ea2");
   assert.notEqual(B3, B2);
   for (const p of ["ikon(c,ad,x,y,boyut,{stil:", "sekil(c,tur,x,y,w,h,", "hacim(c,tur,x,y,w,h,", "egri(c,", "gradyan(c,", "golge(c,", "doku(c,", "titre}",
-    "İKON ADLARI", "16. İnsan, nesne ve kavramı y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz", "17. daire ve kutu yalnız nokta, vurgu, arka plan ve kap içindir",
-    "18. Yumuşak ailede", "12. Metin satırları birbirinin, ikonun ya da şeklin üstüne binmez"]) assert.ok(B3.includes(p), p);
+    "İKON ADLARI", "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz", "17. daire ve kutu yalnız nokta, vurgu, arka plan ve kap içindir",
+    "18. Yumuşak ailede", "12. Metin satırları birbirinin ya da ikonun üstüne binmez", "kaptaki metin kenara pay bırakır",
+    // inceleme: gradyan yalnız palet anahtarı + fillStyle; veri yardımcıları ana şekil; 3 adım iki sütun değil; kapanış hapı yok
+    "['bg','vurgu']) (yalnız anahtar; c.fillStyle'a yazar", "veride cubuk/halka/sayac", "sıralı bağlı akıştır, iki sütun değil", "kapanış hapı yok"]) assert.ok(B3.includes(p), p);
+  assert.ok(!B3.includes("kavram"), "soyut kavram için ikon zorlanmaz");
   // listedeki her ad gerçek ikon; yuz_* listede yok; k3'teki yaratıcı yasak adlar yine yok
   const { IKON_AD_SET } = createRequire(import.meta.url)("./aivideo-ikon-esle.js");
   const liste = B3.slice(B3.indexOf("İKON ADLARI"), B3.indexOf("KURALLAR:")).split("\n").slice(1).filter(Boolean).flatMap(l => l.split(": ")[1].split(" "));
@@ -2107,7 +2110,12 @@ test("F12-3 k3 kodu k2'ye hiçbir yoldan gitmez: ebeveyn (error kabuk), kütüph
   const KOD_A = "sahne(function(c,t,y){c.fillStyle=y.palet.bg;c.fillRect(0,0,y.w,y.h);/*izA*/});";
   const r1 = await sahneCall(db2, { proje_id: p2, sahne_i: 2, kabuk: 3 }, { q: [kodLlm(KOD_A)] });
   assert.equal(r1.body.ok, true, JSON.stringify(r1.body));
-  await sonuc(db2, { kod_id: r1.body.kod_id, ok: false, hata: "calisma" });
+  // inceleme: k2 kabuğun (eski sekme) k3 koda ok:false beyanı no-op (durum 'uretildi' kalır); k3 kabuğun beyanı sayılır
+  console.log = () => {};
+  try { r = await sonuc(db2, { kod_id: r1.body.kod_id, ok: false, hata: "calisma" }); } finally { console.log = log; }
+  assert.deepEqual([r.status, r.body.ok, one(db2, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", r1.body.kod_id).durum], [200, true, "uretildi"]);
+  await sonuc(db2, { kod_id: r1.body.kod_id, ok: false, hata: "calisma", kabuk: 3 });
+  assert.equal(one(db2, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", r1.body.kod_id).durum, "hata");
   for (const [kabuk, var_] of [[undefined, false], [3, true]]) {
     avsdSifirla(db2);
     r = await sahneCall(db2, { proje_id: p2, sahne_i: 2, tekrar: true, onceki_hata: "calisma", onceki_kod_id: r1.body.kod_id, ...(kabuk ? { kabuk } : {}) }, { q: [kodLlm()] });
@@ -2115,4 +2123,66 @@ test("F12-3 k3 kodu k2'ye hiçbir yoldan gitmez: ebeveyn (error kabuk), kütüph
     assert.ok(um.includes(`ÖNCEKİ DENEME: ${SI.ONCEKI_CUMLE.calisma}`), String(kabuk));
     assert.equal(um.includes("<onceki_kod>") && um.includes("/*izA*/"), var_, String(kabuk));
   }
+});
+
+test("F12-3 inceleme: damga zinciri kopsa da k3 kodu k2'ye gitmez (kütüphane ebeveyni, NULL kaynak, içerik); k2 beyanı k3 kodu hata saymaz", async () => {
+  const db = freshDb({ gd: true });
+  const kut = (kod, kaynak) => Number(db.prepare("INSERT INTO aivideo_kutuphane (kod, kod_hash, teknik, oran, durum, kaynak_user_id, kaynak_kod_id, created_at) VALUES (?, ?, 'par', '9:16', 'onayli', 3, ?, 1)")
+    .run(kod, sha(kod), kaynak).lastInsertRowid);
+  // 1) ebeveyn kütüphaneden gelmiş (kaynak 'kutuphane', damgasız): kaynağı k3 olan kütüphane satırı k2'ye verilmez
+  const kaynak3 = kodEkle(db, { proje: "proje-kaynak-0013", kod: KOD2 }); k3Yap(db, kaynak3);
+  const kidK3 = kut(KOD2, kaynak3);
+  const eb = kodEkle(db, { kod: KOD2 });
+  db.prepare("UPDATE aivideo_sahne_kod SET kaynak = 'kutuphane', kutuphane_id = ? WHERE id = ?").run(kidK3, eb);
+  const p = await turSatir(db, { tur: "gelistir", vg: 0, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id: eb })] });
+  let r = await sahneCall(db, { proje_id: p, sahne_i: 2 });
+  assert.deepEqual([r.body, r.f.llm], [{ ok: false, error: "kabuk", yedek: true }, 0]);
+  r = await sahneCall(db, { proje_id: p, sahne_i: 2, kabuk: 3 });
+  assert.deepEqual([r.body.ok, r.body.kod_id], [true, eb]);
+  // ebeveyn kodunun kendisi k3 yardımcısı çağırıyorsa (damga yok) yine k2'ye yok
+  const ebI = kodEkle(db, { kod: IKONLU });
+  const pI = await turSatir(db, { tur: "gelistir", vg: 0, s: [ozelOge(2, { kaynak: "ebeveyn", kod_id: ebI })] });
+  r = await sahneCall(db, { proje_id: pI, sahne_i: 2 });
+  assert.equal(r.body.error, "kabuk");
+
+  // 2) hesap silme kaynak_kod_id'yi NULL yaptı: içerik k3 → k2'ye verilmez, k3'e verilir ve satır K3 damgası alır; k2 içerik → ikisine
+  const kidI = kut(IKONLU, null), kid2 = kut(KOD3, null);
+  const s2 = () => [ozelOge(2, { kaynak: "kutuphane", kutuphane_id: kidI }), ozelOge(3, { kaynak: "kutuphane", kutuphane_id: kid2 })];
+  const pk = await turSatir(db, { s: s2() });
+  r = await sahneCall(db, { proje_id: pk, sahne_i: 2 }, { q: [kodLlm(sahteKod)] });
+  assert.deepEqual([r.body.ok, r.body.kaynak, r.f.llm], [true, "llm", 1], JSON.stringify(r.body));
+  r = await sahneCall(db, { proje_id: pk, sahne_i: 3 });
+  assert.deepEqual([r.body.kaynak, r.body.kod], ["kutuphane", KOD3]);
+  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).istem_surum, null);
+  const pk3 = await turSatir(db, { s: s2() });
+  r = await sahneCall(db, { proje_id: pk3, sahne_i: 2, kabuk: 3 });
+  assert.deepEqual([r.body.kaynak, r.body.kod, r.f.llm], ["kutuphane", IKONLU, 0]);
+  const kutKod = r.body.kod_id;
+  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", kutKod).istem_surum, K3_SURUM);
+  // 3) önbellek: damgasız ama içerik k3 satır k2'ye önbellekten dönmez
+  db.prepare("UPDATE aivideo_sahne_kod SET istem_surum = NULL, kutuphane_id = NULL WHERE id = ?").run(kutKod);
+  avsdSifirla(db);
+  r = await sahneCall(db, { proje_id: pk3, sahne_i: 2 }, { q: [kodLlm(sahteKod)] });
+  assert.deepEqual([r.body.ok, r.body.onbellek, r.f.llm], [true, undefined, 1]);
+  r = await sahneCall(db, { proje_id: pk3, sahne_i: 2, kabuk: 3 });
+  assert.deepEqual([r.body.onbellek, r.f.llm], [true, 0]);
+
+  // 4) sahne_sonuc: k2 beyanı (kabuk yok) k3 kütüphane koduna ok:false → durum ve cizim_hata değişmez; ok:true ve kabuk:3 beyanı sayılır
+  const pk4 = await turSatir(db, { s: s2() });
+  const a1 = (await sahneCall(db, { proje_id: pk4, sahne_i: 2, kabuk: 3 })).body.kod_id;
+  const pk5 = await turSatir(db, { s: s2() });
+  const a2 = (await sahneCall(db, { proje_id: pk5, sahne_i: 2, kabuk: 3 })).body.kod_id;
+  const ch = () => one(db, "SELECT cizim_ok, cizim_hata FROM aivideo_kutuphane WHERE id = ?", kidI);
+  const once = ch(), log = console.log, yazilan = [];
+  console.log = (...x) => yazilan.push(x.join(" "));
+  try { r = await sonuc(db, { kod_id: a1, ok: false, hata: "calisma", kabuk: 2 }); } finally { console.log = log; }
+  assert.deepEqual([r.status, r.body.ok, ch(), one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", a1).durum], [200, true, once, "uretildi"]);
+  assert.deepEqual(yazilan, [`aivideo sahne kabuk_uyumsuz ${a1}`]);
+  await sonuc(db, { kod_id: a1, ok: true });
+  await sonuc(db, { kod_id: a2, ok: false, hata: "calisma", kabuk: 3 });
+  assert.deepEqual({ ...ch() }, { cizim_ok: once.cizim_ok + 1, cizim_hata: once.cizim_hata + 1 });
+  // k2 kodun k2 beyanı eskisi gibi sayılır
+  const k2kod = kodEkle(db, { kod: KOD3, durum: "uretildi" });
+  await sonuc(db, { kod_id: k2kod, ok: false, hata: "calisma" });
+  assert.equal(one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", k2kod).durum, "hata");
 });

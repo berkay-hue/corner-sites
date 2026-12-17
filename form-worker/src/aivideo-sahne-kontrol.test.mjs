@@ -2,7 +2,7 @@
 // biçim, boyut, yasak kelimeler, kaçış, köşeli dizgi; kütüphane adaylığı (4+ rakam, uzun dizgi, müşteri kelimesi izi); iz; CPU.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle, onar, onarSon, denetleOnar, ikonBilinmeyen } from "./aivideo-sahne-kontrol.js";
+import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle, onar, onarSon, denetleOnar, ikonBilinmeyen, k3Kod } from "./aivideo-sahne-kontrol.js";
 import { sahteKod, TEKNIK, TEKNIK_KOD, teknikBul, SAHNE_KOD_SEMA, sahneMesaji } from "./aivideo-sahne-istem.js";
 
 const sar = govde => `sahne(function(c,t,y){${govde}})`;
@@ -230,4 +230,13 @@ test("F12-3 ikonBilinmeyen: yalnız çözülemeyen y.ikon adlarını döner (en 
   assert.deepEqual(ikonBilinmeyen(sar("y.ikon(c,ad,1,1,9);c.fillText('ikon',0,0);")), [], "değişkenli ad ya da düz metin sayılmaz");
   for (const x of [null, undefined, 42, {}, ["y.ikon(c,'qqq')"]]) assert.deepEqual(ikonBilinmeyen(x), []);
   assert.deepEqual(ikonBilinmeyen("y.ikon(c,'qqq'".padEnd(OZEL_KOD_MAX + 1, " ")), [], "boyut üstü kod taranmaz");
+});
+
+test("F12-3 inceleme: ikonBilinmeyen ters tırnaklı adı sayar, ${ şablonunu saymaz; k3Kod yalnız k3 yardımcı erişimini görür", () => {
+  assert.deepEqual(ikonBilinmeyen("y.ikon(c,`qqqtt`,1,1,9);y.ikon(c,`roket`,1,1,9);"), ["qqqtt"]);
+  assert.deepEqual(ikonBilinmeyen("y.ikon(c,`a${b}`,1,1,9);"), [], "şablon ifadesi ad sayılmaz");
+  for (const k of ["y.ikon(c,'kisi',1,1,9)", "y . sekil(c,'blob',1,1,2,2)", "y['hacim'](c,'daire',1,1,2,2)", "y.gradyan(c,'radyal',0,0,1,1,['bg','vurgu'])",
+    "const {doku,daire}=y;doku(c)", "y.egri(c,[[0,0],[1,1]])", "y.golge(c,{bulaniklik:4})"]) assert.equal(k3Kod(k), true, k);
+  for (const k of ["const doku=1;y.daire(c,doku)", "c.fillText('ikon',0,0)", "y.daire(c,1,1,2);y.metin(c,'hacim',0,0)", "if({a:hacim}=={})x", "", null, 42, {}])
+    assert.equal(k3Kod(k), false, String(k));
 });

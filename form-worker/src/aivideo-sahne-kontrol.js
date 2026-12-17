@@ -37,13 +37,21 @@ export const DIZGI_TEK = 24, DIZGI_TOPLAM = 400;
 export const utf8Boy = s => new TextEncoder().encode(s).length;
 // F12-3: kodda dizgi sabitiyle çağrılan y.ikon adlarından k3 kabuğunun çözemeyeceği olanlar (kabuk leke çizer). Yalnız günlük içindir;
 // kod REDDEDİLMEZ. Çözüm k3 adCoz'un birebir eşi (ikonCoz: büyük/küçük, Türkçe ek, eş anlam); en çok 8 benzersiz ad.
-const IKON_CAGRI_RE = /\by\.ikon\(\s*[A-Za-z_$][\w$]*\s*,\s*(['"])([^'"\n]{1,60})\1/g;
+// İnceleme: ters tırnaklı ad da sayılır (`${` içeren şablon sayılmaz: ad sınıfında $ yok). Kod ters tırnakla zaten reddedilir; ölçüm içindir.
+const IKON_CAGRI_RE = /\by\.ikon\(\s*[A-Za-z_$][\w$]*\s*,\s*(['"`])([^'"`\n$]{1,60})\1/g;
 export function ikonBilinmeyen(kod) {
   if (typeof kod !== "string" || kod.length > OZEL_KOD_MAX) return [];
   const l = new Set();
   for (const m of kod.matchAll(IKON_CAGRI_RE)) { if (!ikonCoz(m[2])) l.add(m[2]); if (l.size >= 8) break; }
   return [...l];
 }
+// F12-3 inceleme: k3'e özgü yardımcı (y.ikon, y.sekil, y.egri, y.gradyan, y.golge, y.hacim, y.doku) özellik erişimiyle (.ad, ['ad'])
+// ya da { … ad … } = yıkımıyla geçiyorsa kod k3 sayılır; düz değişken adı (const doku=…) sayılmaz. Damga (istem_surum) ya da kütüphane
+// kaynağı kaybolduğunda (hesap silme kaynak_kod_id'yi NULL yapar) yedek kapıdır: k2 kabukta bu yardımcılar yok. Yanlış pozitif yalnız k2
+// istemcinin o kodu almamasıdır (güvenli yön).
+const K3_AD = "(?:ikon|sekil|egri|gradyan|golge|hacim|doku)";
+const K3_YARDIM_RE = new RegExp(`(?:\\.\\s*|\\[\\s*['"])${K3_AD}\\b|\\{[^{}]*\\b${K3_AD}\\b[^{}]*\\}\\s*=(?!=)`);
+export const k3Kod = kod => typeof kod === "string" && K3_YARDIM_RE.test(kod);
 const kucuk = s => s.toLocaleLowerCase("tr-TR");
 // kelime izi: FNV-1a 32 bit, base36 (müşteri kelimesi düz metin olarak saklanmaz)
 export function izKod(k) {
