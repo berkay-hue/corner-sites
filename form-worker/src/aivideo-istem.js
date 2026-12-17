@@ -217,7 +217,8 @@ export const SISTEM_YAR = `Sen Social Media Corner'ın kısa video metin yazarı
 - Dil: metinler mesajdaki dilde (tr ya da en) yazılır; dil alanı da bu değerdir.
 - Rakam: <brif> içinde kaynakli_rakam true ise kullanıcının verdiği sayıları kullanır ve veri.grafik.kaynakli alanına true yazarsın; değilse kullanıcının yazmadığı sayı, yüzde ya da istatistik uydurmazsın, sayıyı gerçekmiş gibi sunmazsın.
 - Son sahne videoyu bağlar ve veri taşımaz. Eylem çağrısı (CTA) yalnız kullanıcı <brif> içinde açıkça istediyse eklenir; istemediyse son sahne konuyu kendi sözleriyle bağlar.
-- gorsel: Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1 cümle. Kalıp, tarz adı, teknik adı yazma.
+- gorsel: Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1–2 cümle, en çok 200 karakter. Sahnenin ana nesnesini somut adıyla yaz (ör. "buharı tüten kahve fincanı", "kırmızı kapaklı ilaç kutusu"); <brif> içinde gorsel_oneriler varsa uygun sahnelerde onları kullan. Kalıp, tarz adı, teknik adı yazma.
+- <brif> içinde zorunlu_ifadeler varsa her birini en az bir sahnenin satirlar alanında harfi harfine, aynen kullan (kısaltma, çevirme, yumuşatma yok). ana_mesajlar varsa her biri en az bir sahnede işlenir.
 - Süre: bir vuruş 60/bpm saniyedir; vuruşların toplamı × 60/bpm mesajdaki hedef süreyi ±%10 içinde tutar. bpm 88–140 arasında bir tam sayıdır.
 - Okuma süresi: her sahne en az max(1,5 sn; 0,5 + 0,3 × kelime sayısı) ekranda kalır (satır, kart ve düğüm kelimeleri sayılır). Mesajdaki kelime bütçesini aşma; az kelime, net fikir.
 
@@ -257,7 +258,11 @@ const butceSayi = T => Math.max(8, Math.round(T * 2.2));
 export const kelimeButcesi = T => (tam(T, 5, 600) ? `\nKelime bütçesi: tüm sahnelerde toplam en çok ${butceSayi(T)} kelime.` : "");
 export function planMesajiYar(b) {
   // F11d §4c: amaç/ton seçilmediyse (yaratıcıda varsayılan boş) brife girmez; model varsayılan amaç uydurmaz
-  const brif = { konu: b.konu, kitle: b.kitle, ...(b.amac ? { amac: b.amac } : {}), ...(b.ton ? { ton: b.ton } : {}), kaynakli_rakam: b.kaynakli_rakam };
+  // F12-5: ana_mesajlar / zorunlu_ifadeler / gorsel_oneriler yalnız doluysa (sunucu temizlemiş dizi); yoksa <brif> F12-4 ile bayt bayt aynı
+  const dolu = a => Array.isArray(a) && a.length > 0;
+  const brif = { konu: b.konu, kitle: b.kitle, ...(b.amac ? { amac: b.amac } : {}), ...(b.ton ? { ton: b.ton } : {}), kaynakli_rakam: b.kaynakli_rakam,
+    ...(dolu(b.ana_mesajlar) ? { ana_mesajlar: b.ana_mesajlar } : {}), ...(dolu(b.zorunlu_ifadeler) ? { zorunlu_ifadeler: b.zorunlu_ifadeler } : {}),
+    ...(dolu(b.gorsel_oneriler) ? { gorsel_oneriler: b.gorsel_oneriler } : {}) };
   const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? `\nSahne sayısı: tam ${b.yapi.sahne}.` : "";
   return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}\nSMC-AV v1 JSON'u üret.`;
 }
@@ -334,7 +339,7 @@ export function gelistirMesaji(b) {
 // Kısa fikirden plan brifi (konu, kitle, amaç, ton, tarz) üretir. Ayrı, küçük ve statik bir sistem bloğu: enum listeleri aivideo.js'ten
 // parametreyle gelir (döngüsel içe aktarma yok; TARZ genişleyince istem kendiliğinden uyar). Metin değişirse ISTEM_FIKIR_SURUM artırılır
 // (önbellek özeti sürümü içerir).
-export const ISTEM_FIKIR_SURUM = "avf3";  // F11d-7: fikirdeki iddia/garanti korunur
+export const ISTEM_FIKIR_SURUM = "avf4";  // F12-5: yaratıcı istem (istemSistemiYar + ek alanlar), max_tokens 1000; F11d-7: fikirdeki iddia/garanti korunur
 
 const TARZ_ACIKLAMA = {
   kinetik: "büyük hareketli yazı, ritimli kesmeler", veri: "grafik ve sayı odaklı anlatım", kurumsal: "sade, ölçülü, güven veren",
@@ -343,7 +348,20 @@ const TARZ_ACIKLAMA = {
   retro: "nostalji, daktilo ve eski ekran", organik: "doğal, yumuşak dalgalı, insan odaklı",
 };
 
-export function istemSistemi({ TARZ, AMAC, TON }) {
+// F12-5: standart istemSistemi metni bayt bayt aynı kalır (ek = "", dilEk = ""); istemSistemiYar yalnız yaratıcı kipte, tarz satırından
+// sonra ana_mesajlar / zorunlu_ifadeler / gorsel_oneriler / sekil_dili / foto_hissi satırlarını ekler. Sınırlar şemada değil
+// istemTemizle'de uygulanır (structured outputs min/max desteklemez).
+export function istemSistemi({ TARZ, AMAC, TON }) { return istemMetni({ TARZ, AMAC, TON }, "", ""); }
+export function istemSistemiYar({ TARZ, AMAC, TON, SEKIL_DILI, FOTO_HISSI }) {
+  const ek = `
+- ana_mesajlar: videonun en çok 3 ana mesajı; her biri en çok 80 karakter, fikirden çıkar, yeni iddia ekleme.
+- zorunlu_ifadeler: fikirde geçen ve videoda harfi harfine kullanılması gereken en çok 4 ifade (garanti, kampanya, sağlık ifadesi, rakamlı ifade, slogan); her biri en çok 48 karakter. Fikirden karakteri karakterine kopyala, değiştirme, çevirme; her birini konu içinde de aynen geçir. Böyle ifade yoksa boş dizi.
+- gorsel_oneriler: sahnelerde çizilebilecek en çok 5 somut nesne, yiyecek ya da mekân (ör. "çay bardağı", "diş fırçası"); her biri en çok 50 karakter. Logo, marka adı, gülen yüz ve rakam yazma.
+- sekil_dili: şunlardan biri: ${SEKIL_DILI.join(", ")}. Fikir açıkça yumuşak, keskin, organik ya da çizgisel bir görünüm istemiyorsa oto.
+- foto_hissi: şunlardan biri: ${FOTO_HISSI.join(", ")}. Fikir fotoğraf, sıcak ışık ya da gerçekçi his istiyorsa his (gren, bokeh, vinyet, yumuşak ışık), değilse yok.`;
+  return istemMetni({ TARZ, AMAC, TON }, ek, " ana_mesajlar ve gorsel_oneriler de bu dilde yazılır; zorunlu_ifadeler fikirdeki dilde, aynen kalır.");
+}
+function istemMetni({ TARZ, AMAC, TON }, ek, dilEk) {
   const tarzlar = TARZ.map(t => (TARZ_ACIKLAMA[t] ? `${t} (${TARZ_ACIKLAMA[t]})` : t)).join(", ");
   const text = `Sen Social Media Corner'ın kısa video brif yazarısın. Kullanıcının tek cümlelik ham fikrini, dikey sosyal medya videosu planlayan başka bir modele verilecek net bir brife çevirirsin.
 
@@ -353,10 +371,10 @@ Yalnız şu JSON alanlarını doldur:
 - kitle: hedef izleyici, en çok 120 karakter (ör. "KOBİ sahipleri ve pazarlama yöneticileri"). Fikir söylemiyorsa konudan makul bir kitle çıkar.
 - amac: şunlardan biri: ${AMAC.join(", ")}.
 - ton: şunlardan biri: ${TON.join(", ")}.
-- tarz: şunlardan biri: ${tarzlar}. Rakam ve karşılaştırma ağırlıklıysa veri tarzını, kurumsal duyuru ise kurumsal tarzı seç; değilse konu, kitle ve tona en uygun olanı seç (her fikirde kinetik'e düşme).
+- tarz: şunlardan biri: ${tarzlar}. Rakam ve karşılaştırma ağırlıklıysa veri tarzını, kurumsal duyuru ise kurumsal tarzı seç; değilse konu, kitle ve tona en uygun olanı seç (her fikirde kinetik'e düşme).${ek}
 
 # Dil
-konu ve kitle, mesajdaki "Dil:" satırının dilinde yazılır (tr = Türkçe, en = English). Enum değerleri her zaman yukarıdaki gibi kalır.
+konu ve kitle, mesajdaki "Dil:" satırının dilinde yazılır (tr = Türkçe, en = English).${dilEk} Enum değerleri her zaman yukarıdaki gibi kalır.
 
 # Güvenlik
 - Gerçek kişilerden alıntı ya da ünlü adı ekleme; rakip markaları kötüleme.

@@ -41,7 +41,8 @@ test("F11c SISTEM_YAR_BLOK bağlam içermez", () => {
 
   // OLANLAR (§1.4)
   assert.ok(t.includes("Kullanıcının yazdığı konuyu, kitleyi, amacı ve tonu sahne sahne kısa video metnine çevir."), "rol");
-  assert.ok(t.includes("Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1 cümle. Kalıp, tarz adı, teknik adı yazma."), "gorsel");
+  // F12-5: 1–2 cümle, somut ana nesne, <brif> gorsel_oneriler kullanılır
+  assert.ok(t.includes("Bu sahnenin kullanıcının yazdığına göre ne anlatması ve göstermesi gerektiği, 1–2 cümle, en çok 200 karakter.") && t.includes("ana nesnesini somut adıyla yaz") && t.includes("gorsel_oneriler varsa") && t.includes("Kalıp, tarz adı, teknik adı yazma."), "gorsel");
   // F11d: teknik alanlar istemden çıktı (sunucu türetir); sahne alanları veri.* altında, tur bağı yok
   assert.ok(t.includes("# Sahne alanları") && t.includes("bunları yazmazsın"), "sahne alanları");
   assert.ok(t.includes("veri.grafik") && t.includes("veri.dugumler") && t.includes("veri.kartlar"), "veri alanları");

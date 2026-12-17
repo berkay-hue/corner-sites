@@ -14,7 +14,7 @@ import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yo
 import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
-import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
+import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
@@ -27,10 +27,16 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-const K3_KUTUPHANE_SQL = "SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum = ?";
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y…); eski k3 damgalı
+// satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
+// av-sahne4..6-y k2 damgalarıdır, listeye girmez.
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", K3_SURUM])]);
+const k3Damga = x => K3_DAMGA.includes(x);
+const K3_YER = K3_DAMGA.map(() => "?").join(", ");
+const K3_KUTUPHANE_SQL = `SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum IN (${K3_YER})`;
 // İnceleme: hesap silmede kaynak_kod_id NULL'lanır, damga zinciri kopar; k3 olup olmadığı ayrıca koddan (k3Kod: k3 yardımcı adı geçer mi) okunur.
-const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_SQL).bind(id, K3_SURUM).first());
-const k3Satir = async (db, k) => !!k && (k.istem_surum === K3_SURUM || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
+const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_SQL).bind(id, ...K3_DAMGA).first());
+const k3Satir = async (db, k) => !!k && (k3Damga(k.istem_surum) || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -178,7 +184,10 @@ export function sahneBrif(b) {
 // F11c (§1.1 [D#16]): hepsi:true → her indeks (0..n-1, kapanış dahil) sırayla özel; ozelAday/ozelSayi yok sayılır, kütüphane kodu
 // enjekte edilmez (§2.2), teknikSec yalnız iç etikettir. Her öğe sahnenin `gorsel` tarifini (≤200) taşır. hepsi yokken (Geliştir,
 // eski istemci ozel_sayi) eski seçim yolu birebir kalır: ≤ozelSayi sahne, 0 ve kapanış hariç, %50 tohumla bir kütüphane kodu.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false }) {
+// F12-5: sekil { sd?, fh?, go? } (kullanıcının şekil dili / foto hissi / görsel önerileri; plan brifinden). Yalnız hepsi'de atamaya girer.
+// Çakışma: yaratıcıda kullanıcının şekil dili kazanır (aileler SEKIL_DILI_AILE[sd] içinden, kart ailelerinin yerine); Benzerini yap'ta (eb)
+// kart kazanır → sd ve fh atamaya yazılmaz, aileler kartın; go (içerik nesneleri) iki yolda da kalır.
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
@@ -199,7 +208,9 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   const kullanilan = new Set(), s = [];
   const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
   // F12-4: hepsi'de sahne başına şekil ailesi (sa); ayrı tohum → teknik/kütüphane seçimi (rnd) eskisiyle bayt bayt aynı
-  const aileler = hepsi ? aileSirala(mulberry(parseInt((await sha(`${uid}|${proje}|${day}|aile`)).slice(0, 8), 16) >>> 0), GORSEL_KOD.has(gd) ? gd : null, secilen.length) : [];
+  const benzer = typeof eb === "string" && PROJE_RE.test(eb), sk = hepsi ? sekilAl(sekil, benzer) : {};
+  const aileler = hepsi ? aileSirala(mulberry(parseInt((await sha(`${uid}|${proje}|${day}|aile`)).slice(0, 8), 16) >>> 0), GORSEL_KOD.has(gd) ? gd : null, secilen.length,
+    sk.sd ? SEKIL_DILI_AILE[sk.sd] : undefined) : [];
   const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, SURE_SAHNE[60][1]) : null;
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
@@ -226,7 +237,17 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
   const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
-  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+}
+
+// F12-5: atamaya yazılacak sd/fh/go (yalnız geçerli ve varsayılan dışı değerler; benzer'de sd/fh yok)
+const GO_MAX = 5, GO_KAR = 50;
+export function sekilAl(sekil, benzer) {
+  if (!sekil || typeof sekil !== "object") return {};
+  const sd = !benzer && Object.hasOwn(SEKIL_DILI_AILE, sekil.sd) ? sekil.sd : null;
+  const fh = !benzer && sekil.fh === "his" ? "his" : null;
+  const go = Array.isArray(sekil.go) ? sekil.go.filter(x => typeof x === "string" && x).map(x => Array.from(x).slice(0, GO_KAR).join("")).slice(0, GO_MAX) : [];
+  return { ...(sd ? { sd } : {}), ...(fh ? { fh } : {}), ...(go.length ? { go } : {}) };
 }
 
 // Yaratıcı plan satırı. Aynı gün aynı projeye yeni (bedava) plan: atama ve sayaçlar yenilenir, vg birikir, iade bayrağı sıfırlanır
@@ -358,6 +379,9 @@ async function kodKaydet(db, o) {
 
 // F11c (§2.1): yaratıcı sahne mesajı girdisi. Komşu sahnelerin tarifi k5 kompozisyon çeşitliliği için (yalnız atamadaki hepsi öğeleri).
 // F11d §2b–c: rol (tur/bolum) gitmez, kapanış yalnız i === n-1; sahnenin metni (atamadaki `metin`, eski atamada yok) <sahne_metni>'ne.
+// F12-5: atamadaki şekil dili / foto hissi / görsel fikirler → sahneMesajiYar alanları (yalnız k3 çağrısında eklenir)
+export const sekilMesaj = at => ({ ...(typeof at.sd === "string" ? { sekilDili: at.sd } : {}), ...(at.fh === "his" ? { fotoHissi: true } : {}),
+  ...(Array.isArray(at.go) && at.go.length ? { gorselFikir: at.go } : {}) });
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
   return { i, n, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, metin: typeof s.metin === "string" ? s.metin : "", brif: at.brif, gorsel: s.gorsel,
@@ -419,9 +443,9 @@ export async function sahne(c, a) {
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
     // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
     const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
-      AND created_at >= ?${k3 ? "" : ` AND (istem_surum IS NULL OR istem_surum != ?) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
-      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum = ?))`} ORDER BY id DESC LIMIT 1`)
-      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [] : [K3_SURUM, K3_SURUM])).first();
+      AND created_at >= ?${k3 ? "" : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
+      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum IN (${K3_YER})))`} ORDER BY id DESC LIMIT 1`)
+      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [] : [...K3_DAMGA, ...K3_DAMGA])).first();
     // İnceleme: SQL damga/kütüphane zinciriyle eler; zinciri kopmuş (NULL kaynak_kod_id) k3 kod içerikle elenir, yeniden üretime düşer
     if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
   }
@@ -433,7 +457,7 @@ export async function sahne(c, a) {
     if (!eski) return fail("not_found", 404, origin);
   }
   // F12-3: k2 istemcide k3 eski kod istemde örnek olmaz (y.ikon kopyalanırdı); kopya denetimi yine eski kodla yapılır
-  const eskiIstem = eski && (k3 || (eski.istem_surum !== K3_SURUM && !k3Kod(eski.kod))) ? eski : null;
+  const eskiIstem = eski && (k3 || (!k3Damga(eski.istem_surum) && !k3Kod(eski.kod))) ? eski : null;
   const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eskiIstem ? { kod: eskiIstem.kod } : {}) } : null;
   // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
   // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
@@ -509,7 +533,7 @@ export async function sahne(c, a) {
     if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
       const ok = await db.prepare("SELECT kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
         .bind(kid, uid, proje, sahne_i).first();
-      if (typeof ok?.kod === "string" && (k3 || (ok.istem_surum !== K3_SURUM && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
+      if (typeof ok?.kod === "string" && (k3 || (!k3Damga(ok.istem_surum) && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
     }
     // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
     const kuy = at["kuyruk_" + sahne_i];
@@ -525,7 +549,8 @@ export async function sahne(c, a) {
         // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
         system: k3 ? SAHNE_SISTEM_YAR3_BLOK : SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
-          ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}) }),  // F12-4: k3 + atamada sa
+          ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
+          ...(k3 ? sekilMesaj(at) : {}) }),  // F12-5: k3 + atamada sd/fh/go (k2 mesajı birebir)
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok

@@ -664,6 +664,22 @@ test("F11d gelistir yaratıcı ebeveyn: system SISTEM_YAR, gorsel'li şema, sahn
   assert.deepEqual(at2.s.map(x => [x.sahne_i, x.kaynak]), [[1, "llm"], [2, "ebeveyn"], [4, "ebeveyn"]]);
 });
 
+test("F12-5 inceleme A1: yaratıcı Geliştir ebeveynin sd/fh/go'sunu kalıtır; alansız ebeveynde çocukta da yok", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  db.prepare("UPDATE aivideo_yaratici SET atama = json_set(atama, '$.sd', 'keskin', '$.fh', 'his', '$.go', json('[\"diş fırçası\",\"ayna\"]')) WHERE proje_id = ?").run(p);
+  const tek = () => govde(p, { sahneler: [1], secili: [{ i: 1, sahne: structuredClone(S_TEMIZ[1]) }] });
+  const cevap = () => [llmOk({ sahneler: [{ i: 1, sahne: { ...S_TEMIZ[1] }, yonerge: Y }] })];
+  const r = await gel(db, tek(), { q: cevap() });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id).atama);
+  assert.deepEqual([at.sd, at.fh, at.go], ["keskin", "his", ["diş fırçası", "ayna"]]);
+  const db2 = freshDb(), e2 = ebeveyn(db2);
+  const r2 = await gel(db2, govde(e2.p, { sahneler: [1], secili: [{ i: 1, sahne: structuredClone(S_TEMIZ[1]) }] }), { q: cevap() });
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  const at2 = JSON.parse(one(db2, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r2.body.proje_id).atama);
+  assert.deepEqual(["sd", "fh", "go"].filter(k => k in at2), []);
+});
+
 test("F11d gelistirGirdi/gelistirSinif yaratıcı: 0 ve kapanış seçilir, sınır AV.SAHNE, metin yok; varsayılan F11b", () => {
   const sec = [0, 1, 2, 3, 4, 5, 6];
   const b = govde("ebeveyn-000001", { sahneler: sec, secili: sec.map(i => ({ i, sahne: i === 6 ? ozelSahne(S_TEMIZ[6], "dot") : structuredClone(S_TEMIZ[i]) })) });
