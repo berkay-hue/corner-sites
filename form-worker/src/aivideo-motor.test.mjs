@@ -618,7 +618,7 @@ const katmanli = fn => {
 
 test("F11c yaratıcıda paket yok", () => {
   paketYukle();
-  assert.deepEqual(M.GECIS_NOTR, { ad: "zemin", kare: 8, tepe: 0.85 });
+  assert.deepEqual(M.GECIS_NOTR, { ad: "zemin", kare: 8, tepe: 0.45 }); // F12-8a: 0.85 → 0.45
   const f = yaraticiFilm("retro"), H = bmpHarita(f), K = S.sahneKareleri(f, 30);
   // 1) özel sahne pikselleri host bitmap'iyle birebir: zemin + tam kare drawImage, ardından paket/arka plan/üst çizimi yok
   for (const i of [0, 3]) {
@@ -649,7 +649,7 @@ test("F11c yaratıcıda paket yok", () => {
   M.ciz(kin, { ...kopya(f), tarz: "kinetik" }, t3, { w: 1080, h: 1920, ozel: H1 });
   assert.deepEqual(kin.log, y.log, "sade yedek tarz paketinden bağımsız");
   // 3) özel→özel geçiş GECIS_NOTR (F11d-4 zemin üzerinden): sahnenin geçiş türü ne olursa olsun 8 kare (cut hariç); hiçbir karede
-  //    iki sahne birlikte çizilmez, üstte kabuğun y.palet.bg rengiyle (paletCoz zemini) icDis örtüsü: uçlarda ~0, tepede ≤ 0.85
+  //    iki sahne birlikte çizilmez, üstte kabuğun y.palet.bg rengiyle (paletCoz zemini) icDis örtüsü: uçlarda ~0, tepede ≤ 0.45 (F12-8a)
   const N = M.GECIS_NOTR.kare, zemin = P.paletCoz(f).zemin;
   assert.equal(N, 8);
   const ortuCtx = () => {
@@ -674,11 +674,11 @@ test("F11c yaratıcıda paket yok", () => {
         const j = r.x.log.findIndex(e => e[0] === "drawImage");
         assert.ok(r.x.log.indexOf(r.son) > j, g + " kare " + gk + ": örtü sahnenin üstünde");
         assert.equal(r.son[1], zg, g + ": örtü rengi kabuk zemini (y.palet.bg)");
-        assert.ok(r.son[2] > 0 && r.son[2] <= 0.85 + 1e-9, g + " kare " + gk + ": örtü ≤ 0.85 (" + r.son[2] + ")");
+        assert.ok(r.son[2] > 0 && r.son[2] <= 0.45 + 1e-9, g + " kare " + gk + ": örtü ≤ 0.45 (" + r.son[2] + ")");
         alfa.push(r.son[2]);
       }
       assert.ok(alfa[0] < 0.05 && alfa[N - 1] < 0.05, g + ": ilk/son karede örtü ~0 " + alfa);
-      assert.ok(Math.max(...alfa) >= 0.8, g + ": ortada örtü tepeye yakın " + alfa);
+      assert.ok(Math.max(...alfa) >= 0.4, g + ": ortada örtü tepeye yakın " + alfa);
       for (let gk = 1; gk < N / 2; gk++) assert.ok(alfa[gk] > alfa[gk - 1] && alfa[N - 1 - gk] > alfa[N - gk], g + ": örtü önce artar, sonra azalır");
       assert.equal(uretilen.length, 0, g + ": geçiş katmanı (KATMAN[2]) kullanılmaz");
       assert.deepEqual(M.ozelKareler(fg, (K[2].bas + 1) / 30, 30).map(o => o.id).sort(), ["s1_k1", "s2_k2"], "ozelKareler üst küme");
