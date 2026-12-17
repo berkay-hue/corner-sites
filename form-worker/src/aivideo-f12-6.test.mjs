@@ -56,7 +56,11 @@ const maddeler = (F, k) => grup(F, k).hepsi(x => x.className === "av-brif-madde"
 
 test("F12-6 tablolar taşındı: KOD/HATA/GUNLUK/AI_HATA SmcAvBrif içinde, aivideo.js takma adları BR'den alır", () => {
   assert.ok(BR.KOD.kanca && BR.HATA.yaratici_kapasite && BR.GUNLUK.istem && BR.AI_HATA.includes("llm_busy"));
-  assert.match(JS, /var BR=w\.SmcAvBrif\|\|\{\},KOD=BR\.KOD\|\|\{\},HATA=BR\.HATA\|\|\{\},GUNLUK=BR\.GUNLUK\|\|\{\},AI_HATA=BR\.AI_HATA\|\|\[\];/);
+  assert.match(JS, /var BR=w\.SmcAvBrif\|\|\{\},KOD=BR\.KOD\|\|\{\},HATA=BR\.HATA\|\|\{\},GUNLUK=BR\.GUNLUK\|\|\{\},AI_HATA=BR\.AI_HATA\|\|\['llm_busy','llm_timeout','llm_fail','invalid_output','refused'\];/);
+  // inceleme G2: dosya yüklenemezse ücret notu kodları satır içi yedekte aynı, bir kez konsol uyarısı
+  assert.deepEqual(BR.AI_HATA, ['llm_busy', 'llm_timeout', 'llm_fail', 'invalid_output', 'refused']);
+  assert.match(JS, /if\(!w\.SmcAvBrif&&w\.console&&w\.console\.warn\)w\.console\.warn\('\[aivideo\] aivideo-brif\.js yüklenemedi/);
+  assert.match(JS, /aivideo-ozel\.js → studyo-kurgu-yayin\.js → aivideo-puan-etiket\.js → aivideo-puan\.js → aivideo-brif\.js/, "başlık yorumu gerçek yükleme sırası");
   assert.doesNotMatch(JS, /var KOD=\{/, "tablo aivideo.js içinde ikinci kez tanımlı olmamalı");
   const satir = JS.split("\n").length;
   assert.ok(satir <= 900, "aivideo.js ≤900 satır (şu an " + satir + ")");
@@ -96,7 +100,7 @@ test("F12-6 form: ekle (düğme + Enter), kırpma, tekilleştirme, sınır, sil"
   ekle(F, "ana_mesajlar", "x".repeat(200));
   assert.equal(F.oku().ana_mesajlar[2].length, 80, "80 karaktere kırpılır");
   const g = grup(F, "ana_mesajlar"), ekB = g.hepsi(x => x.tagName === "BUTTON" && x.textContent === "Ekle")[0];
-  assert.equal(ekB.disabled, true, "sınırda Ekle kapalı");
+  assert.equal(ekB.disabled, false, "sınırda Ekle odakta kalır (inceleme A3)"); assert.equal(ekB.getAttribute("aria-disabled"), "true");
   assert.equal(g.hepsi(x => x.name === "brif_ana_mesajlar")[0].disabled, false, "giriş kutusu odak kaybetmesin diye açık kalır");
   ekle(F, "ana_mesajlar", "Dördüncü mesaj");
   assert.equal(F.oku().ana_mesajlar.length, 3);
@@ -106,7 +110,7 @@ test("F12-6 form: ekle (düğme + Enter), kırpma, tekilleştirme, sınır, sil"
   assert.equal(sil.getAttribute("aria-label"), "Sil: Hızlı kurulum");
   sil.olay("click");
   assert.deepEqual(F.oku().ana_mesajlar.slice(0, 1), ["Uygun fiyat"]);
-  assert.equal(ekB.disabled, false);
+  assert.equal(ekB.getAttribute("aria-disabled"), "false");
   // kendi eklenen madde "senin ifaden"
   const r = maddeler(F, "ana_mesajlar")[0].hepsi(x => x.className === "av-brif-rozet")[0];
   assert.equal(r.getAttribute("data-kaynak"), "sen"); assert.equal(r.textContent, "senin ifaden");
@@ -114,7 +118,7 @@ test("F12-6 form: ekle (düğme + Enter), kırpma, tekilleştirme, sınır, sil"
   for (let i = 0; i < 7; i++) ekle(F, "zorunlu_ifadeler", "ifade " + i);
   for (let i = 0; i < 9; i++) ekle(F, "gorsel_oneriler", "görsel fikir " + i);
   assert.equal(F.oku().zorunlu_ifadeler.length, 4); assert.equal(F.oku().gorsel_oneriler.length, 5);
-  assert.equal(grup(F, "zorunlu_ifadeler").hepsi(x => x.name === "brif_zorunlu_ifadeler")[0].maxLength, 48);
+  assert.equal(grup(F, "zorunlu_ifadeler").hepsi(x => x.name === "brif_zorunlu_ifadeler")[0].maxLength, 96, "UTF-16 sınırı 2×; asıl kırpma kod noktasıyla (inceleme A5)");
 });
 
 test("F12-6 form: doldur (istem yanıtı) rozetler + sayı, anlik/geri tam durum, select'ler", () => {
@@ -184,12 +188,12 @@ test("F12-6 aivideo.js kaynak pinleri: brif_ek yalnız yaratıcıda, istem kip, 
   assert.match(JS, /gonder:function\(dz,t,ilerle,sk\)\{var g=AK\.gelistirGovde\(f,pid,dz,t,pp\.sure,sk\)/);
 });
 
-test("F12-6 sayfalar: brif f1 aivideo.js f22'den hemen önce, ?v değerleri TR/EN aynı", () => {
+test("F12-6 sayfalar: brif f2 aivideo.js f23'ten hemen önce, ?v değerleri TR/EN aynı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.match(h, /aivideo\.css\?v=f16"/, p);
-    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f1" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f22" defer><\/script>/, p);
-    assert.match(h, /aivideo-arayuz\.js\?v=f6"/, p); assert.match(h, /aivideo-akis\.js\?v=f7"/, p);
+    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f23" defer><\/script>/, p);
+    assert.match(h, /aivideo-arayuz\.js\?v=f7"/, p); assert.match(h, /aivideo-akis\.js\?v=f7"/, p);
     assert.equal((h.match(/aivideo-brif\.js/g) || []).length, 1, p);
   }
 });
@@ -202,4 +206,95 @@ test("F12-6 CSS: .av-brif kuralları yalnız belirteç, z-index yok, zorla renk 
   assert.doesNotMatch(b, /(gap|padding|margin):\s*[1-9][\d.]*(px|rem|em)/, "boşluklar belirteçle");
   assert.match(b, /forced-colors:active/);
   assert.match(b, /\.av-brif\[hidden\]/);
+});
+
+/* ---- inceleme düzeltmeleri (D4, A1–A5, A7) ---- */
+const durum = (F, k) => grup(F, k).hepsi(x => (" " + x.className + " ").includes(" av-brif-durum "))[0];
+const kutu = (F, k) => grup(F, k).hepsi(x => x.name === "brif_" + k)[0];
+
+test("inceleme A1–A3/A5: ekle/sil duyurulur; tekrar, kısa ve dolu listede yazı kutuda kalır ve nedeni söylenir", () => {
+  const F = BR.form({ EN: false }), dr = durum(F, "ana_mesajlar"), gi = kutu(F, "ana_mesajlar");
+  assert.equal(dr.getAttribute("role"), "status"); assert.equal(dr.getAttribute("aria-live"), "polite");
+  ekle(F, "ana_mesajlar", "Hızlı kurulum");
+  assert.equal(dr.textContent, "Eklendi: Hızlı kurulum"); assert.equal(gi.value, "");
+  ekle(F, "ana_mesajlar", "HIZLI kurulum");
+  assert.equal(dr.textContent, "Bu madde zaten listede."); assert.equal(gi.value, "HIZLI kurulum", "tekrar: yazı silinmez");
+  ekle(F, "ana_mesajlar", "ab");
+  assert.equal(dr.textContent, "Madde en az 3 karakter olmalı."); assert.equal(gi.value, "ab");
+  ekle(F, "ana_mesajlar", "İkinci"); ekle(F, "ana_mesajlar", "Üçüncü");
+  ekle(F, "ana_mesajlar", "Dördüncü");
+  assert.match(dr.textContent, /^Liste dolu \(3\/3\)\. Yeni madde için önce birini sil\.$/); assert.equal(gi.value, "Dördüncü");
+  assert.ok(gi.getAttribute("aria-describedby").split(" ").includes(dr.id), "doluyken kutu durumu okur");
+  maddeler(F, "ana_mesajlar")[0].hepsi(x => x.tagName === "BUTTON")[0].olay("click");
+  assert.equal(dr.textContent, "Silindi: Hızlı kurulum");
+  assert.ok(!gi.getAttribute("aria-describedby").includes(dr.id));
+  assert.deepEqual(F.oku().ana_mesajlar, ["İkinci", "Üçüncü"]);
+  // emoji 2 UTF-16 birimi: 48 emoji tarayıcıda kesilmez, madde() 48 kod noktası tutar
+  const Z = BR.form({ EN: false });
+  ekle(Z, "zorunlu_ifadeler", "😀".repeat(60));
+  assert.equal(Array.from(Z.oku().zorunlu_ifadeler[0]).length, 48);
+  // EN metinleri
+  const E = BR.form({ EN: true });
+  ekle(E, "ana_mesajlar", "Fast setup"); assert.equal(durum(E, "ana_mesajlar").textContent, "Added: Fast setup");
+  ekle(E, "ana_mesajlar", "fast setup"); assert.equal(durum(E, "ana_mesajlar").textContent, "This item is already in the list.");
+  ekle(E, "ana_mesajlar", "ab"); assert.equal(durum(E, "ana_mesajlar").textContent, "An item needs at least 3 characters.");
+});
+
+test("inceleme A4: IME onay Enter'ı (isComposing / 229) madde eklemez, form da gönderilmez", () => {
+  const F = BR.form({ EN: false }), gi = kutu(F, "ana_mesajlar");
+  gi.value = "変換中";
+  const a = gi.olay("keydown", { key: "Enter", isComposing: true, preventDefault() { this.onlendi = true; } });
+  const b = gi.olay("keydown", { key: "Enter", keyCode: 229, preventDefault() { this.onlendi = true; } });
+  assert.equal(a.onlendi, true); assert.equal(b.onlendi, true);
+  assert.equal(F.oku(), null); assert.equal(gi.value, "変換中");
+  gi.olay("keydown", { key: "Enter", preventDefault() {} });
+  assert.deepEqual(F.oku().ana_mesajlar, ["変換中"]);
+});
+
+test("inceleme A7: zorunlu ifade ipucu net (istemde aynen geçmeyen yok sayılır) TR/EN", () => {
+  const L = BR.LISTE.find(x => x[0] === "zorunlu_ifadeler");
+  assert.equal(L[7], "En çok 4. Yalnız istemde aynen geçen ifadeler kullanılır; istemde olmayan ifade yok sayılır.");
+  assert.equal(L[8], "Up to 4. Only phrases that appear word for word in your prompt are used; others are ignored.");
+});
+
+test("inceleme D4: İstemi geliştir elle eklenen maddeleri ve elle seçilen şekil/foto'yu silmez; Geri al hepsini döndürür; silinen madde oku()'da yok", () => {
+  const F = BR.form({ EN: false });
+  ekle(F, "ana_mesajlar", "Benim mesajım");
+  ekle(F, "gorsel_oneriler", "Benim görselim");
+  ekle(F, "zorunlu_ifadeler", "10 yıl garanti");
+  ad(F, "brif_foto_hissi").value = "his"; ad(F, "brif_foto_hissi").olay("change");
+  const once = F.anlik();
+  assert.deepEqual(once.ana_mesajlar, [{ m: "Benim mesajım", k: "sen", e: true }]);
+  assert.deepEqual(once.elle, { sekil_dili: false, foto_hissi: true });
+  const n = F.doldur({ ana_mesajlar: ["Model bir", "benim MESAJIM", "Model iki", "Model üç"], zorunlu_ifadeler: ["10 YIL garanti", "ücretsiz muayene"],
+    gorsel_oneriler: ["Model görsel"], sekil_dili: "organik", foto_hissi: "yok" });
+  const y = F.oku();
+  assert.deepEqual(y.ana_mesajlar, ["Benim mesajım", "Model bir", "Model iki"], "elle önce, tekrar düşer, sınır 3");
+  assert.deepEqual(y.zorunlu_ifadeler, ["10 yıl garanti", "ücretsiz muayene"]);
+  assert.deepEqual(y.gorsel_oneriler, ["Benim görselim", "Model görsel"]);
+  assert.equal(y.sekil_dili, "organik", "elle seçilmeyen şekil modelden");
+  assert.equal(y.foto_hissi, "his", "elle seçilen foto korunur");
+  assert.equal(n, 5);
+  const rz = maddeler(F, "ana_mesajlar").map(m => m.hepsi(x => x.className === "av-brif-rozet")[0].getAttribute("data-kaynak"));
+  assert.deepEqual(rz, ["sen", "oneri", "oneri"]);
+  // ikinci doldur: elle olan yine kalır, eski model önerileri yenisiyle değişir
+  F.doldur({ ana_mesajlar: ["Yeni öneri"], gorsel_oneriler: [], zorunlu_ifadeler: [] });
+  assert.deepEqual(F.oku().ana_mesajlar, ["Benim mesajım", "Yeni öneri"]);
+  assert.deepEqual(F.oku().gorsel_oneriler, ["Benim görselim"]);
+  // Geri al: ilk durum birebir (elle bayrakları dahil)
+  F.geri(once);
+  assert.deepEqual(F.anlik(), once);
+  // silinen elle madde sonraki doldur'da geri gelmez ve oku()'da yok
+  maddeler(F, "ana_mesajlar")[0].hepsi(x => x.tagName === "BUTTON")[0].olay("click");
+  F.doldur({ ana_mesajlar: ["Model bir"] });
+  assert.deepEqual(F.oku().ana_mesajlar, ["Model bir"]);
+  // elle şekil seçimi de korunur
+  const G = BR.form({ EN: false });
+  ad(G, "brif_sekil_dili").value = "keskin"; ad(G, "brif_sekil_dili").olay("change");
+  G.doldur({ sekil_dili: "yumusak", foto_hissi: "his" });
+  assert.equal(G.oku().sekil_dili, "keskin"); assert.equal(G.oku().foto_hissi, "his");
+  // eski anlık (elle alanı yok) geri yüklenebilir: bayraklar kapalı
+  G.geri({ ana_mesajlar: [{ m: "Eski", k: "oneri" }], sekil_dili: "oto" });
+  assert.deepEqual(G.anlik().elle, { sekil_dili: false, foto_hissi: false });
+  G.doldur({ sekil_dili: "yumusak" }); assert.equal(G.oku().sekil_dili, "yumusak");
 });

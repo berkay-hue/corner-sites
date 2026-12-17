@@ -5,7 +5,7 @@
    window.smcHak.av(r) ile window.smcHak.aivideo = {acik, kalan} yazar + document'a 'smc:aivideo' olayı atar.
    acik: true → araç; false → "Çok yakında" duvarı (uç zaten 404 döner); null → yanıt alınamadı.
    Motor: aivideo-palet.js → aivideo-sema.js → aivideo-motor.js (window.SmcAvPalet/SmcAvSema/SmcAvMotor), ardından aivideo-mux.js →
-   aivideo-ses.js → aivideo-seslendir.js → aivideo-arayuz.js → aivideo-akis.js → aivideo-disa.js → aivideo-ozel.js → aivideo-brif.js (window.AivideoMux/SmcAvSes/SmcAvSeslendir/SmcAvArayuz/SmcAvAkis/SmcAvDisa/SmcAvOzel/SmcAvBrif; F11 kabuk köprüsü SmcAvSahne motordan önce); hepsi bu dosyadan önce defer yüklenir.
+   aivideo-ses.js → aivideo-seslendir.js → aivideo-arayuz.js → aivideo-akis.js → aivideo-disa.js → aivideo-ozel.js → studyo-kurgu-yayin.js → aivideo-puan-etiket.js → aivideo-puan.js → aivideo-brif.js (window.AivideoMux/SmcAvSes/SmcAvSeslendir/SmcAvArayuz/SmcAvAkis/SmcAvDisa/SmcAvOzel/SmcAvPuan/SmcAvBrif; F11 kabuk köprüsü SmcAvSahne motordan önce); hepsi bu dosyadan önce defer yüklenir.
    Ağ: bu dosyadan yalnız POST /gen/aivideo (mod plan|revize|istem; F11 sahne/sahne_sonuc + /gen/quota kredisi SmcAvOzel'de; F13-1 puan/puanlar SmcAvPuan'da (aivideo-puan.js); Bearer oturum jetonu + Turnstile, istem Turnstile'sız). İstem ve elle düzenleme hak harcamaz.
    Seslendirme (F8) isteklerini SmcAvSeslendir yapar (/gen/tts; hak harcayan istek yalnız kullanıcı onayıyla).
    Güvenlik (PLAN E4): DOM yalnız createElement/textContent/setAttribute; IndexedDB taslakları güvenilmez sayılır, açılırken aivideoTemizle'den
@@ -45,7 +45,7 @@ var AD={
 function ad(grup,k){var g=AD[grup]&&AD[grup][k];return g?g[EN?1:0]:String(k)}
 function secenek(grup,liste){return liste.map(function(k){return [k,ad(grup,k)]})}
 var ORANLAR=['9:16','4:5','1:1','16:9'];
-/* F12-6: KOD/HATA/GUNLUK/AI_HATA tabloları + Brif ayrıntıları formu SmcAvBrif içinde (aivideo-brif.js, bu dosyadan önce yüklenir) */var BR=w.SmcAvBrif||{},KOD=BR.KOD||{},HATA=BR.HATA||{},GUNLUK=BR.GUNLUK||{},AI_HATA=BR.AI_HATA||[];
+/* F12-6: KOD/HATA/GUNLUK/AI_HATA tabloları + Brif ayrıntıları formu SmcAvBrif içinde (aivideo-brif.js, bu dosyadan önce yüklenir) */var BR=w.SmcAvBrif||{},KOD=BR.KOD||{},HATA=BR.HATA||{},GUNLUK=BR.GUNLUK||{},AI_HATA=BR.AI_HATA||['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];/* inceleme G2: dosya yüklenemezse sessiz kalmaz (genel hata metinleri, Brif ayrıntıları yok) */if(!w.SmcAvBrif&&w.console&&w.console.warn)w.console.warn('[aivideo] aivideo-brif.js yüklenemedi: hata metinleri genel, Brif ayrıntıları gizli.');
 function kodYazi(x){var k=KOD[x&&x.kod];if(!k)return T('Kalite uyarısı.','Quality warning.');var m=k[EN?1:0];
   if(x.kod==='sure_hedef_disi'&&typeof x.sure==='number')m+=T(' (şu an '+String(x.sure).replace('.',',')+' sn, hedef '+P.sure+' sn).',' (now '+x.sure+' s, target '+P.sure+' s).');else if(x.kod==='sure_hedef_disi')m+='.';
   return m}

@@ -741,10 +741,14 @@
       const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('tsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
       const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
       ta.addEventListener('input', sayYaz); sayYaz();
-      /* F12-6: Şekil yönergesi (sunucu enum'u yumusak|ikon|organik|keskin; "ayni" gövdeye girmez) */
+      /* F12-6: Şekil yönergesi (sunucu enum'u yumusak|ikon|organik|keskin; "ayni" gövdeye girmez). İnceleme: varsayılan "Otomatik" —
+         seçim yokken model yazdığın isteğe göre şekli değiştirebilir ("Aynı kalsın" etiketi bunu saklıyordu). Seçim yalnız yeniden
+         çizilen sahnelere uygulanır; Revize'ye (yalnız metin) yönlendirmede devre dışı. */
       const sk = segment({ baslik: T('Şekil', 'Shape'), sinif: 'av-turev-sekil', deger: 'ayni', EN,
-        liste: [['ayni', T('Aynı kalsın', 'Keep as is')], ['yumusak', T('Daha yumuşak', 'Softer')], ['ikon', T('İkonlu', 'Icons')],
+        ipucu: T('Otomatik: yazdığın isteğe göre karar verilir. Seçtiğin şekil yalnız yeniden çizilen sahnelere uygulanır.', 'Auto: decided from what you write. The shape you pick applies only to scenes that are redrawn.'),
+        liste: [['ayni', T('Otomatik', 'Auto')], ['yumusak', T('Daha yumuşak', 'Softer')], ['ikon', T('İkonlu', 'Icons')],
           ['organik', T('Organik', 'Organic')], ['keskin', T('Keskin', 'Sharp')]] });
+      sk.addEventListener('change', guncelle);
       const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
       ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
       [ml, ta, sy, sk, not, ilk, hata].forEach(x => d.govde.appendChild(x));
@@ -761,11 +765,12 @@
           k.cb.disabled = mesgul || (!c && dolu);
           if (!c && dolu) k.cb.setAttribute('aria-describedby', ip.id); else k.cb.removeAttribute('aria-describedby');
         });
-        ip.hidden = !dolu; sk.disabled = mesgul;
-        hm = zorla || D0.hepsiMetin;
+        ip.hidden = !dolu;
+        hm = zorla || D0.hepsiMetin; sk.disabled = mesgul || hm;
         const n = fiyat('gelistir');
         gb.textContent = hm ? T('Bunu ücretsiz Revize ile yap', 'Do this with free Revise') : etiket('gelistir');
         not.textContent = hm ? T('Seçtiğin sahnelerde yalnız metin değişir; Revize kredi harcamaz.', 'Only the text changes in the scenes you picked; Revise uses no credits.')
+          + (sk.value && sk.value !== 'ayni' ? T(' Şekil seçimi Revize\'de kullanılmaz.', ' The shape choice is not used in Revise.') : '')
           : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
       }
       function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }

@@ -46,7 +46,7 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
   /* [anahtar, en çok madde, en çok karakter, en az karakter, rozet kaynağı (istem yanıtı), TR ad, EN ad, TR ipucu, EN ipucu] */
   const LISTE = [
     ['ana_mesajlar', 3, 80, 3, 'oneri', 'Ana mesajlar', 'Key messages', 'En çok 3. Sahneler bu mesajları taşır.', 'Up to 3. The scenes carry these messages.'],
-    ['zorunlu_ifadeler', 4, 48, 2, 'sen', 'Aynen kullanılacak ifadeler', 'Exact phrases', 'En çok 4. İstemde geçen ifadeler aynen kullanılır; istemde olmayan ifade gönderilse de kullanılmaz.', 'Up to 4. Phrases from your prompt are kept word for word; a phrase that is not in your prompt is not used.'],
+    ['zorunlu_ifadeler', 4, 48, 2, 'sen', 'Aynen kullanılacak ifadeler', 'Exact phrases', 'En çok 4. Yalnız istemde aynen geçen ifadeler kullanılır; istemde olmayan ifade yok sayılır.', 'Up to 4. Only phrases that appear word for word in your prompt are used; others are ignored.'],
     ['gorsel_oneriler', 5, 50, 3, 'oneri', 'Görsel fikirler', 'Visual ideas', 'En çok 5. Rakam, logo ve emoji yazma.', 'Up to 5. No numbers, logos or emoji.'],
   ];
   const SEKIL = [['oto', 'Otomatik', 'Auto'], ['yumusak', 'Yumuşak', 'Soft'], ['keskin', 'Keskin', 'Sharp'], ['organik', 'Organik', 'Organic'], ['cizgisel', 'Çizgisel', 'Line']];
@@ -57,14 +57,16 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
   /* tek madde: boşluk sadeleşir, en çok mx karakter (kod noktası), en az mn karakter yoksa '' */
   function madde(s, mx, mn) { const a = Array.from(duz(s)).slice(0, mx).join('').trim(); return Array.from(a).length >= mn ? a : ''; }
   const katla = s => s.toLocaleLowerCase('tr');
-  /* liste: [{m, k}] → temiz, tekil (büyük/küçük harf duyarsız), en çok n */
+  /* liste: [{m, k, e}] → temiz, tekil (büyük/küçük harf duyarsız), en çok n. e: kullanıcı elle ekledi (İstemi geliştir silmez) */
   function temizle(l, L) {
     const out = [];
     for (const x of Array.isArray(l) ? l : []) {
       const o = typeof x === 'string' ? { m: x, k: L[4] } : x && typeof x === 'object' ? x : null;
       const m = o ? madde(o.m, L[2], L[3]) : '';
       if (!m || out.some(y => katla(y.m) === katla(m))) continue;
-      out.push({ m, k: o.k === 'sen' ? 'sen' : 'oneri' });
+      const y = { m, k: o.k === 'sen' ? 'sen' : 'oneri' };
+      if (o.e === true) y.e = true;
+      out.push(y);
       if (out.length >= L[1]) break;
     }
     return out;
@@ -79,23 +81,37 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
     sm.appendChild(ozet); det.appendChild(sm); det.appendChild(ic); det.hidden = true;
     ic.appendChild(el('p', 'ipucu', T('İstemi geliştir bu alanları doldurur; madde ekleyip silebilirsin. Yalnız Yaratıcı kipte kullanılır.',
       'Improve prompt fills these in; you can add and remove items. Used in Creative mode only.')));
-    const veri = {}, ciz = {};
+    const veri = {}, ciz = {}, elle = { sekil_dili: false, foto_hissi: false };
     for (const L of LISTE) {
       const k = L[0], fs = el('fieldset', 'av-brif-grup'), lg = el('legend'), say = el('span', 'av-brif-sayi');
       lg.appendChild(doc.createTextNode(L[5 + d] + ' ')); lg.appendChild(say); fs.appendChild(lg);
       const ip = el('p', 'ipucu', L[7 + d]); ip.id = uid('ip'); fs.appendChild(ip);
       const ul = el('ul', 'av-brif-liste'), sat = el('div', 'av-brif-ekle'), gi = el('input'), ek = el('button', 'btn btn-cizgi btn-kucuk', T('Ekle', 'Add'));
-      gi.type = 'text'; gi.maxLength = L[2]; gi.id = uid(k); gi.name = 'brif_' + k; gi.setAttribute('aria-label', T('Yeni madde: ', 'New item: ') + L[5 + d]);
+      /* maxLength UTF-16 birimi sayar (emoji 2); asıl sınır madde() kod noktasıyla → tarayıcı sınırı geniş tutulur */
+      const dr = el('p', 'ipucu av-brif-durum'); dr.setAttribute('role', 'status'); dr.setAttribute('aria-live', 'polite');
+      const bildir = t => { dr.textContent = t; };
+      gi.type = 'text'; gi.maxLength = L[2] * 2; gi.id = uid(k); gi.name = 'brif_' + k; gi.setAttribute('aria-label', T('Yeni madde: ', 'New item: ') + L[5 + d]);
       gi.setAttribute('aria-describedby', ip.id); ek.type = 'button';
+      /* inceleme A1–A3/A5: her sonuç duyurulur; tekrar ya da kısa maddede yazı kutuda kalır */
       const ekle = () => {
+        if (!duz(gi.value)) { bildir(''); return; }
+        if (veri[k].length >= L[1]) { bildir(T('Liste dolu (' + L[1] + '/' + L[1] + '). Yeni madde için önce birini sil.', 'The list is full (' + L[1] + '/' + L[1] + '). Remove an item first.')); return; }
         const m = madde(gi.value, L[2], L[3]);
-        if (!m || veri[k].length >= L[1]) return;
-        veri[k] = temizle(veri[k].concat([{ m, k: 'sen' }]), L); gi.value = ''; ciz[k](); ozetle(); gi.focus();
+        if (!m) { bildir(T('Madde en az ' + L[3] + ' karakter olmalı.', 'An item needs at least ' + L[3] + ' characters.')); return; }
+        if (veri[k].some(y => katla(y.m) === katla(m))) { bildir(T('Bu madde zaten listede.', 'This item is already in the list.')); return; }
+        veri[k] = temizle(veri[k].concat([{ m, k: 'sen', e: true }]), L); gi.value = ''; ciz[k](); ozetle(); gi.focus();
+        bildir(T('Eklendi: ', 'Added: ') + m);
       };
       ek.addEventListener('click', ekle);
       /* Enter formu göndermesin (gönderim hak düşer): maddeyi ekler */
-      gi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ekle(); } });
-      sat.appendChild(gi); sat.appendChild(ek); fs.appendChild(ul); fs.appendChild(sat); ic.appendChild(fs);
+      gi.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        /* IME (Türkçe dışı klavye) seçimini onaylayan Enter madde eklemez */
+        if (e.isComposing || e.keyCode === 229) return;
+        ekle();
+      });
+      sat.appendChild(gi); sat.appendChild(ek); fs.appendChild(ul); fs.appendChild(sat); fs.appendChild(dr); ic.appendChild(fs);
       veri[k] = [];
       ciz[k] = () => {
         while (ul.firstChild) ul.removeChild(ul.firstChild);
@@ -103,21 +119,25 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
           const li = el('li', 'av-brif-madde'), r = el('span', 'av-brif-rozet', x.k === 'sen' ? T('senin ifaden', 'your wording') : T('öneri', 'suggestion'));
           const sil = el('button', 'btn btn-hafif btn-kucuk', T('Sil', 'Remove'));
           r.setAttribute('data-kaynak', x.k); sil.type = 'button'; sil.setAttribute('aria-label', T('Sil: ', 'Remove: ') + x.m);
-          sil.addEventListener('click', () => { veri[k].splice(i, 1); ciz[k](); ozetle(); gi.focus(); });
+          sil.addEventListener('click', () => { veri[k].splice(i, 1); ciz[k](); ozetle(); gi.focus(); bildir(T('Silindi: ', 'Removed: ') + x.m); });
           li.appendChild(el('span', 'av-brif-metin', x.m)); li.appendChild(r); li.appendChild(sil); ul.appendChild(li);
         });
         ul.hidden = !veri[k].length;
         say.textContent = '(' + veri[k].length + '/' + L[1] + ')';
+        /* dolu listede Ekle kapanmaz (odakta kalır, basınca neden söylenir); kutu ipucuyla birlikte durumu da okur */
         const dolu = veri[k].length >= L[1];
-        ek.disabled = dolu;
+        ek.setAttribute('aria-disabled', dolu ? 'true' : 'false');
+        gi.setAttribute('aria-describedby', dolu ? ip.id + ' ' + dr.id : ip.id);
+        if (!dolu && /^(Liste dolu|The list is full)/.test(dr.textContent)) bildir('');
       };
+      dr.id = uid('dr');
     }
     const izgara = el('div', 'av-izgara');
     const secKur = (ad, liste, isim) => {
       const kap = el('div', 'alan-k'), l = el('label', null, ad), s = el('select');
       for (const x of liste) { const op = el('option', null, x[d + 1]); op.value = x[0]; s.appendChild(op); }
       s.id = uid(isim); s.name = 'brif_' + isim; l.htmlFor = s.id; s.value = liste[0][0];
-      s.addEventListener('change', ozetle);
+      s.addEventListener('change', () => { elle[isim] = true; ozetle(); });
       kap.appendChild(l); kap.appendChild(s); izgara.appendChild(kap);
       return s;
     };
@@ -134,21 +154,27 @@ var AI_HATA=['llm_busy','llm_timeout','llm_fail','invalid_output','refused'];
     function cizHepsi() { for (const L of LISTE) ciz[L[0]](); ozetle(); }
     /* anlik/geri: Geri al için tam durum (rozetlerle) */
     function anlik() {
-      const y = { sekil_dili: sekil.value, foto_hissi: foto.value };
-      for (const L of LISTE) y[L[0]] = veri[L[0]].map(x => ({ m: x.m, k: x.k }));
+      const y = { sekil_dili: sekil.value, foto_hissi: foto.value, elle: { sekil_dili: elle.sekil_dili, foto_hissi: elle.foto_hissi } };
+      for (const L of LISTE) y[L[0]] = veri[L[0]].map(x => (x.e ? { m: x.m, k: x.k, e: true } : { m: x.m, k: x.k }));
       return y;
     }
     function geri(x) {
       const b = x && typeof x === 'object' ? x : {};
       for (const L of LISTE) veri[L[0]] = temizle(b[L[0]], L);
       sekil.value = enumSec(b.sekil_dili, SEKIL, 'oto'); foto.value = enumSec(b.foto_hissi, FOTO, 'yok');
+      const e = b.elle && typeof b.elle === 'object' ? b.elle : {};
+      elle.sekil_dili = e.sekil_dili === true; elle.foto_hissi = e.foto_hissi === true;
       cizHepsi();
     }
-    /* doldur(brif): İstemi geliştir (yaratıcı) yanıtı; zorunlu ifadeler kullanıcınındır, öteki maddeler model önerisi → yazılan alan sayısı */
+    /* doldur(brif): İstemi geliştir (yaratıcı) yanıtı; zorunlu ifadeler kullanıcınındır, öteki maddeler model önerisi → yazılan alan sayısı.
+       İnceleme D4: elle eklenen maddeler ve elle seçilen şekil/foto korunur; önce elle olanlar, sonra model (tekrar ve sınır temizle'de) */
     function doldur(b) {
-      const x = b && typeof b === 'object' ? b : {}, y = {};
-      for (const L of LISTE) y[L[0]] = (Array.isArray(x[L[0]]) ? x[L[0]] : []).filter(s => typeof s === 'string').map(m => ({ m, k: L[4] }));
-      y.sekil_dili = x.sekil_dili; y.foto_hissi = x.foto_hissi;
+      const x = b && typeof b === 'object' ? b : {}, y = { elle: { sekil_dili: elle.sekil_dili, foto_hissi: elle.foto_hissi } };
+      for (const L of LISTE) {
+        const el2 = veri[L[0]].filter(z => z.e);
+        y[L[0]] = el2.concat((Array.isArray(x[L[0]]) ? x[L[0]] : []).filter(s => typeof s === 'string').map(m => ({ m, k: L[4] })));
+      }
+      y.sekil_dili = elle.sekil_dili ? sekil.value : x.sekil_dili; y.foto_hissi = elle.foto_hissi ? foto.value : x.foto_hissi;
       geri(y);
       let n = 0;
       for (const L of LISTE) if (veri[L[0]].length) n++;

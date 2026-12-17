@@ -13,7 +13,7 @@ import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
-import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
+import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
@@ -466,6 +466,9 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const secSet = new Set(v.sahneler);
   // F12-4: ebeveyn atamasındaki şekil ailesi (sa) çocuğa aynen geçer (Geliştir aileyi korur; eski ebeveynde yok → alan yok)
   const saAl = i => { const a = ebOge.get(i)?.sa; return typeof a === "string" && Object.hasOwn(SEKIL_AILE, a) ? { sa: a } : {}; };
+  // F12-6 inceleme (doğruluk 1): yaratıcıda sahnenin etkin şekil yönergesi (kullanıcı seçimi ya da modelin isteğe göre yazdığı) ayni değilse
+  // ebeveynin ailesi (sa) yerine yönergeye eşlenen aile gider; yoksa k3 mesajında GELİŞTİRME ile ŞEKİL AİLESİ satırları çelişirdi.
+  const saYon = (i, sk) => yar && Object.hasOwn(GELISTIR_SEKIL_AILE, sk) ? { sa: GELISTIR_SEKIL_AILE[sk] } : saAl(i);
   const s = [], kullanilan = new Set();
   // seçilmeyen ebeveyn özel sahneleri: kod ebeveynden (sahne() LLM'e gitmez, §2.2-10)
   for (const [i, k] of ebeveynKod) {
@@ -489,7 +492,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       : sn === "yenile" && y.teknik === "koru" && onceki && !kullanilan.has(onceki) ? onceki : teknikSec(rnd, sh.tur, son, kullanilan);
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: "llm", yonerge: y, ...(sn === "yenile" && eski ? { eski_kod_id: eski.id } : {}), yedek_tur: sh.tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}), ...saAl(i) });
+      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}), ...saYon(i, y.sekil) });
     llmOz.set(i, { teknik, ...(yar ? { kapanis: true } : {}) });
   }
   s.sort((p, q) => p.sahne_i - q.sahne_i);
@@ -497,7 +500,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   // F11d (§9): yaratıcıda sahne görsel tarifleri (kullanıcı metni) de izne girer (yaraticiAta hepsi ile aynı); dil ebeveyn atamasından kalıtılır
   for (const x of izCikar(v.istek, ...(yar ? s.filter(x => x.gorsel).map(x => x.gorsel) : []), ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
   const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s,
-    ...(yar ? sekilAl(ebAtama, false) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
+    ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
   const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
   const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
     sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };
@@ -510,6 +513,18 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       .bind(new TextEncoder().encode(sj).length <= SONUC_MAX ? sj : null, uid, proje),
   ]);
   return json({ ...yanit, ...kredi(K.vg_gel, vg), charged: true }, 200, origin);
+}
+
+// F12-6 inceleme (doğruluk 1): Geliştir şekil yönergesi → k3 şekil ailesi (SEKIL_AILE anahtarı). "ayni" yok: ebeveynin ailesi kalır.
+export const GELISTIR_SEKIL_AILE = Object.freeze({ yumusak: "yumusak", ikon: "dolu_ikon", organik: "organik", keskin: "keskin_geometrik" });
+// Çocuk atamasının şekil dili (sd): kod yazılacak (llm) sahnelerin hepsi aynı ayni-dışı şekil yönergesini taşıyorsa ve o yönerge bir
+// şekil diliyse sd = yönerge (ebeveynin sd'si ezilir); ayni-dışı yönerge var ama tek tip değilse ya da ikon ise sd düşer. Hiç ayni-dışı
+// yönerge yoksa ebeveynin sd'si aynen kalır (F12-5 davranışı). fh/go her durumda ebeveynden.
+export function gelistirSekilDili(sk, s) {
+  const llm = s.filter(x => x.kaynak === "llm"), ayri = new Set(llm.map(x => x.yonerge?.sekil).filter(x => x && x !== "ayni"));
+  if (!ayri.size) return sk;
+  const { sd, ...kalan } = sk, tek = ayri.size === 1 && llm.every(x => x.yonerge?.sekil !== "ayni") ? [...ayri][0] : null;
+  return { ...kalan, ...(tek && Object.hasOwn(SEKIL_DILI_AILE, tek) ? { sd: tek } : {}) };
 }
 
 async function sonTeknikler(db, uid, n) {
