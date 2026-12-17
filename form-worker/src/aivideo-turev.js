@@ -13,7 +13,7 @@ import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni } from "./aivideo-sahne.js";
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
-import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD } from "./aivideo-gorsel-dil.js";
+import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
 import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
@@ -456,6 +456,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|gelistir`)).slice(0, 8), 16) >>> 0);
   const ebOge = new Map((ebAtama?.s || []).filter(x => Number.isInteger(x?.sahne_i)).map(x => [x.sahne_i, x]));
   const secSet = new Set(v.sahneler);
+  // F12-4: ebeveyn atamasındaki şekil ailesi (sa) çocuğa aynen geçer (Geliştir aileyi korur; eski ebeveynde yok → alan yok)
+  const saAl = i => { const a = ebOge.get(i)?.sa; return typeof a === "string" && Object.hasOwn(SEKIL_AILE, a) ? { sa: a } : {}; };
   const s = [], kullanilan = new Set();
   // seçilmeyen ebeveyn özel sahneleri: kod ebeveynden (sahne() LLM'e gitmez, §2.2-10)
   for (const [i, k] of ebeveynKod) {
@@ -463,7 +465,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
     if (secSet.has(i) || i < 0 || i >= oz.sahne_sayisi) continue;
     const e = ebOge.get(i) || {};
     s.push({ sahne_i: i, teknik: k.teknik, kaynak: "ebeveyn", kod_id: k.id,
-      ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}) });
+      ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}), ...saAl(i) });
     kullanilan.add(k.teknik);
   }
   const son = yar ? [] : await sonTeknikler(db, uid, 8);  // yaratıcı etiket son tekniklere bakmaz (D1 okuması yok)
@@ -479,7 +481,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       : sn === "yenile" && y.teknik === "koru" && onceki && !kullanilan.has(onceki) ? onceki : teknikSec(rnd, sh.tur, son, kullanilan);
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: "llm", yonerge: y, ...(sn === "yenile" && eski ? { eski_kod_id: eski.id } : {}), yedek_tur: sh.tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}) });
+      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}), ...saAl(i) });
     llmOz.set(i, { teknik, ...(yar ? { kapanis: true } : {}) });
   }
   s.sort((p, q) => p.sahne_i - q.sahne_i);

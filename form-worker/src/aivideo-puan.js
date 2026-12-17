@@ -32,7 +32,7 @@ const SIL = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u
 export const notTemizle = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").replace(SIL, "").replace(/\s+/g, " ").trim();
 
 // Puan anındaki istem sürümleri (üretim anındaki değil: F13-1 üretim sürümünü proje başına saklamaz). Anahtar sırası sabit.
-// İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y); damgasız
+// İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y, F12-4 sonrası av-sahne8-y); damgasız
 // (kütüphane) ya da standart kodda sabit kalır.
 const SAHNE_YAR_RE = /^av-sahne\d+-y$/;
 export const puanSurum = sahne => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,

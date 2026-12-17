@@ -811,3 +811,18 @@ test("F11d gelistir standart ebeveyn: kullanıcı mesajı gelistirMesaji ile bir
   assert.deepEqual([x2.status, x2.body.field, x2.f.llm], [400, "sahneler", 0]);
   assert.deepEqual([vg(db), turev(db).length], [2, 1]);
 });
+
+test("F12-4 gelistir: ebeveyn atamasındaki geçerli sa (şekil ailesi) çocuğa geçer, geçersiz/yeni sahnede sa yok", async () => {
+  const db = freshDb(), p = proje();
+  gorsel(db, 3, p, "hy", IMZA, "yaratici");
+  kod(db, 3, p, 2, { teknik: "par" }); kod(db, 3, p, 4, { teknik: "dot" });
+  ebAtama(db, 3, p, [
+    { sahne_i: 2, teknik: "par", kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 4, veri: { baslik: 14, metinler: [12], sayilar: 3, etiketler: [4, 5, 4] }, sa: "organik" },
+    { sahne_i: 4, teknik: "dot", kaynak: "llm", yedek_tur: "diagram", bolum: "peak", sure: 4, veri: { baslik: 14, metinler: [], sayilar: 0, etiketler: [] }, sa: "xx" },
+  ]);
+  const r = await gel(db, govde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id).atama);
+  assert.deepEqual(at.s.map(x => [x.sahne_i, x.sa]), [[2, "organik"], [3, undefined], [4, undefined]]);
+  assert.ok(at.s.every(x => x.sahne_i === 2 || !("sa" in x)));
+});
