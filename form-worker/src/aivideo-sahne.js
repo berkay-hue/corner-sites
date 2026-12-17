@@ -27,10 +27,10 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y…); eski k3 damgalı
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", K3_SURUM])]);
 const k3Damga = x => K3_DAMGA.includes(x);
 const K3_YER = K3_DAMGA.map(() => "?").join(", ");
 const K3_KUTUPHANE_SQL = `SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum IN (${K3_YER})`;
@@ -382,6 +382,29 @@ async function kodKaydet(db, o) {
 // F12-5: atamadaki şekil dili / foto hissi / görsel fikirler → sahneMesajiYar alanları (yalnız k3 çağrısında eklenir)
 export const sekilMesaj = at => ({ ...(typeof at.sd === "string" ? { sekilDili: at.sd } : {}), ...(at.fh === "his" ? { fotoHissi: true } : {}),
   ...(Array.isArray(at.go) && at.go.length ? { gorselFikir: at.go } : {}) });
+// F12-8d §4: k3 sahne kodu denetim sayaçları (yalnız günlük; hiçbiri reddetmez, F12-8e'ye kadar). Saf, tek geçişli regex sayımları (kod ≤12 KB).
+// ikonSay y.ikon( çağrısı; susSekil y.sekil/y.hacim'de blob/damla/bulut/yildiz ve sahne metni o kavramı anmıyor; dokuYuksek y.doku yogunluk >0.15;
+// alfaDusuk globalAlpha 0..0.3 atanıp 1'e dönmüyor (c.restore da döndürür); disAtama sahne( öncesinde let/var/const ya da y.<alan>= (kareler
+// arası durum: önizleme ile dışa aktarma ayrışır); paletDisi renk/dolgu/cizgi/iz ya da fillStyle/strokeStyle'da 7 anahtar ve hex dışı dizgi;
+// ikonYok bilinmeyen ikon adı. Müşteri metni günlüğe girmez: yalnız sayılar.
+const DENETIM_PALET = new Set(["bg", "fg", "vurgu", "ikincil", "vurguMetin", "vurguUstu", "soluk", "mevcut"]);
+const SUS_KAVRAM = { blob: /blob|leke/, damla: /damla|\bsu\b|yağmur/, bulut: /bulut/, yildiz: /yıldız|yildiz/ };
+export function kodDenetim(kod, metin) {
+  const d = { ikonSay: 0, susSekil: 0, dokuYuksek: 0, alfaDusuk: 0, disAtama: 0, paletDisi: 0, ikonYok: 0 };
+  if (typeof kod !== "string" || !kod || kod.length > 12288) return d;
+  const m = typeof metin === "string" ? metin.toLocaleLowerCase("tr-TR") : "";
+  d.ikonSay = (kod.match(/\by\.ikon\s*\(/g) || []).length;
+  for (const x of kod.matchAll(/\by\.(?:sekil|hacim)\s*\(\s*[\w$]+\s*,\s*['"](blob|damla|bulut|yildiz)['"]/g)) if (!SUS_KAVRAM[x[1]].test(m)) d.susSekil++;
+  for (const x of kod.matchAll(/\by\.doku\s*\([^)]*?yogunluk\s*:\s*([0-9]*\.?[0-9]+)/g)) if (Number(x[1]) > 0.15) d.dokuYuksek++;
+  const alfa = (kod.match(/globalAlpha\s*=\s*0?\.[0-3]/g) || []).length;
+  if (alfa && !/globalAlpha\s*=\s*1(?![\d.])/.test(kod) && !/\.restore\s*\(/.test(kod)) d.alfaDusuk = alfa;
+  const bas = kod.indexOf("sahne(");
+  d.disAtama = (bas > 0 ? (kod.slice(0, bas).match(/\b(?:let|var|const)\s/g) || []).length : 0) + (kod.match(/\by\.[A-Za-z_$][\w$]*\s*(?:[-+*/]?=(?!=)|\+\+|--)/g) || []).length;
+  for (const x of kod.matchAll(/(?:\b(?:renk|dolgu|cizgi|iz)\s*:|(?:fill|stroke)Style\s*=)\s*['"]([^'"]*)['"]/g)) if (!DENETIM_PALET.has(x[1]) && !/^#[0-9a-f]{3,8}$/i.test(x[1])) d.paletDisi++;
+  d.ikonYok = ikonBilinmeyen(kod).length;
+  return d;
+}
+
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
   return { i, n, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, metin: typeof s.metin === "string" ? s.metin : "", brif: at.brif, gorsel: s.gorsel,
@@ -595,6 +618,11 @@ export async function sahne(c, a) {
     else if (!sahte && await kopyaMi(db, uid, at, s, eski, o.obj.kod)) err = new LlmError("fail", "denetim:kopya", o.usage, { model: o.model, ms: o.ms });
     // F12-3: bilinmeyen y.ikon adı yalnız günlüğe (kabuk leke çizer, kod reddedilmez); ad ≤24 karakter
     if (!err) for (const ad of ikonBilinmeyen(o.obj.kod)) console.log("aivideo ikon_bilinmeyen", sahne_i, ad.slice(0, 24));
+    // F12-8d §4: k3 yaratıcı kodda denetim sayaçları yalnız günlüğe (yalnız sıfır olmayanlar; reddetmez, göç yok)
+    if (!err && yar && k3) {
+      const dn = Object.fromEntries(Object.entries(kodDenetim(o.obj.kod, s.metin)).filter(([, n]) => n));
+      if (Object.keys(dn).length) console.log("aivideo sahne denetim", sahne_i, JSON.stringify(dn));
+    }
   }
   await olcum(c, "aivideo_sahne", uid, o, err);
   if (err) {

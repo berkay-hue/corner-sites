@@ -142,9 +142,9 @@ export const GORSEL_DIL = Object.freeze([
 // F12-4 şekil ailesi ekseni: sahne başına bir aile (yaraticiAta `sa`); kart ailelerin 3'ünü taşır (sekil_aileleri, yalnız worker).
 // Açıklama sahne istemine ŞEKİL AİLESİ satırı olarak gider (öneridir); renk ve hareket dili karttan gelir, aile yalnız biçimi çeşitlendirir.
 export const SEKIL_AILE = Object.freeze({
-  organik: "organik lekeler ve damla biçimleri; düzensiz kapalı yollar (bezier), dairesel değil",
+  organik: "yumuşak köşeler ve akış çizgileri; kavramı taşıyan şekilde, süs için değil",
   yumusak: "yuvarlak köşeli yumuşak bloklar ve hap biçimleri; dolgun, sıcak",
-  kesik_katman: "kesik kenarlı üst üste katmanlar; kaydırılmış gölge, kâğıt kesik hissi",
+  kesik_katman: "iki üç düz katman, hafif kaydırılmış gölge; kâğıt kesik hissi",
   cizgi_ikon: "tek kalınlıkta çizgi ikonlar ve konturlar; dolgu az, çizgi çok",
   akiskan_egri: "akışkan eğriler, dalgalar ve şerit yollar; uzun kıvrımlar sahneyi taşır",
   izometrik: "izometrik bloklar ve düzlemler; üç yüz tonu, derinlik",

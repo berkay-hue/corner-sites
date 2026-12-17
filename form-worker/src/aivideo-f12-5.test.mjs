@@ -118,10 +118,10 @@ async function call(db, body, { who = "E", q = [], env = {} } = {}) {
 const h16 = x => createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x)).digest("hex").slice(0, 16);
 
 // ======== sabitler ve standart kip baytları ========
-test("F12-5 sabitler: avf4, av1.3-y7, av-sahne9-y; PLAN_BODY 4096 / PLAN_YAR_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
+test("F12-5 sabitler: avf4, av1.3-y7, av-sahne10-y (F12-8d); PLAN_BODY 4096 / PLAN_YAR_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
   assert.equal(ISTEM_FIKIR_SURUM, "avf4");
   assert.equal(YAR_SURUM, "av1.3-y7");
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne9-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne10-y");
   assert.equal(AV.PLAN_BODY, 4096);
   assert.equal(AV.PLAN_YAR_BODY, 6144);
   assert.equal(AV.MAX_TOK_ISTEM, 1000);
@@ -129,9 +129,9 @@ test("F12-5 sabitler: avf4, av1.3-y7, av-sahne9-y; PLAN_BODY 4096 / PLAN_YAR_BOD
   assert.equal(h16(SISTEM_BLOK), "242f1b67a9b3f8ef", "SISTEM_BLOK aynı");
   assert.equal(h16(ISTEM_SISTEM_BLOK), "359f5da099511cf0", "standart istem sistemi aynı");
   assert.equal(h16(ISTEM_SEMA), "62d9e0c329ca5173", "standart istem şeması aynı");
-  // k3 bloğu sınırda: tam 6144 bayt, değişmedi; k2 ve standart sahne blokları aynı
+  // k3 bloğu sınırda: tam 6144 bayt (F12-8d sadeleşmesiyle içerik değişti, bayt aynı); k2 ve standart sahne blokları aynı
   assert.equal(Buffer.byteLength(SI.SAHNE_SISTEM_YAR3_BLOK), 6144);
-  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "443e1c47242c107a");
+  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "e0e0f3f808e91c28");
   assert.equal(h16(SI.SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.deepEqual(BRIF_SINIR, { ana_mesajlar: [3, 80], zorunlu_ifadeler: [4, 48], gorsel_oneriler: [5, 50] });
@@ -155,7 +155,7 @@ test("F12-5 yaratıcı istem şeması/sistemi: yeni alanlar enum'lu, standarttan
   const m = planMesajiYar({ ...b, ana_mesajlar: ["tek ekranda rapor"], zorunlu_ifadeler: ["10 yıl garanti"], gorsel_oneriler: ["çay bardağı"] });
   const ic = m.slice(m.indexOf("<brif>"), m.indexOf("</brif>"));
   assert.ok(ic.includes("ana_mesajlar") && ic.includes("10 yıl garanti") && ic.includes("çay bardağı"), ic);
-  assert.ok(SI.SAHNE_SISTEM_YAR3_BLOK && !SI.SAHNE_SISTEM_YAR3_BLOK.includes("GÖRSEL FİKİRLER"), "yeni bilgi blokta değil, mesajda");
+  assert.ok(SI.SAHNE_SISTEM_YAR3_BLOK && !SI.SAHNE_SISTEM_YAR3_BLOK.includes("GÖRSEL FİKİRLER ("), "fikir verisi blokta değil, mesajda (F12-8d k17 yalnız adını anar)");
 });
 
 // ======== zorunlu ifade çıkarımı ========
@@ -274,7 +274,7 @@ test("inceleme I4/G5: sadakat sahneler arası birleştirmez", () => {
 });
 
 test("inceleme A2: k3 damga listesi F12-3/F12-4/F12-5 damgalarını içerir, k2 damgasını içermez", () => {
-  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
+  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne10-y", "av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
   assert.ok(K3_DAMGA.includes(SI.SAHNE_YAR_SURUM));
   assert.ok(!K3_DAMGA.includes(SI.SAHNE_YAR2_SURUM) && !K3_DAMGA.includes("av-sahne6-y"));
   assert.ok(Object.isFrozen(K3_DAMGA));
@@ -310,7 +310,7 @@ test("sekilAl + aileSirala: şekil dili ailesi kart ailelerini geçersiz kılar;
 
 test("k3 sahne mesajı: ŞEKİL DİLİ / FOTO HİSSİ / GÖRSEL FİKİRLER satırları yalnız alan verilince; alansız mesaj F12-4 ile aynı", () => {
   const v = { i: 1, n: 5, sure: 3, oran: "9:16", dil: "tr", brif: "konu: k", gorsel: "g", metin: "m", veri: { metinler: [3] }, aile: "organik", onceAile: "yumusak", ikonlar: ["kalp"] };
-  assert.equal(h16(SI.sahneMesajiYar(v)), "e4df0e587d46ef6f");
+  assert.equal(h16(SI.sahneMesajiYar(v)), "59ef7ba351ec99a7");  // F12-8d: ŞEKİL AİLESİ satırına süs uyarısı eklendi
   const v2 = { i: 1, n: 5, sure: 3, oran: "9:16", dil: "tr", brif: "konu: k", gorsel: "g", metin: "m", veri: { metinler: [3] } };
   assert.equal(h16(SI.sahneMesajiYar(v2)), "e528952995c4bb5e");
   assert.deepEqual(sekilMesaj({ s: [] }), {});
