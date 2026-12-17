@@ -42,6 +42,18 @@ test("denetle: ters tırnak, kaçış, köşeli dizgi, yasak kelimeler", () => {
   assert.equal(denetle(sar('var s="\\x66";')).hata, "kacis");
   assert.equal(denetle(sar('var s=y["con"+"structor"];')).hata, "yasak:[");
   assert.equal(denetle(sar("var s=y[ 'a'];")).hata, "yasak:[");
+  // F12-4b: erişim reddedilir (her önek türü), dizi değişmezi serbest (kabuk YASAK_BICIM ilkesi)
+  for (const k of ['var s=f()["x"];', 'var s=a[0]["x"];', "var s=ığ['x'];", 'var s=k2 ["x"];', 'var s=$["x"];', 'var s=_["x"];',
+    'var s="a"["length"];', "var s='a'['length'];", 'var s=a.b\n["x"];', 'var s={}["x"];', 'var s=5.["x"];', 'var s=x.return["y"];',
+    'var s=x.in ["y"];', 'var s=(a)["x"];', 'var s=y[\n"x"];']) {
+    assert.equal(denetle(sar(k)).hata, "yasak:[", k);
+  }
+  for (const ok of ['var a=["kahve","ekmek"];', "var a=['kahve'];", 'y.ikon(c,["fincan"][0],1,1,1);', 'f(["a"]);', 'var a=[["a",1],["b",2]];',
+    'var a=k?["a"]:["b"];', 'var o={ad:["a"]};', 'var a=\n["a"];', 'var a=1,b=["a"];', 'function g(){return ["a"];}', 'var t=typeof ["a"];',
+    'var a=[1,"b"];', 'var a=b||["c"];', 'var a=!["c"];']) {
+    const d = denetle(sar(ok));
+    assert.ok(d.hata !== "yasak:[", ok);
+  }
   for (const w of ["fetch", "this", "while", "eval", "Function", "constructor", "__proto__", "globalThis", "document", "setTimeout", "import", "do", "with", "arguments"]) {
     assert.equal(denetle(sar(`var q=${w};`)).hata, `yasak:${w}`, w);
   }

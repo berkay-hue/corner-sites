@@ -27,7 +27,10 @@ const YASAK_RE = new RegExp(`(?<![A-Za-z0-9_$])(${YASAK.join("|")})(?![A-Za-z0-9
 const BICIM_RE = /^\s*sahne\(\s*function\s*\([\s\S]*\)\s*;?\s*$/;
 const BAS_RE = /^\s*sahne\(\s*function\s*\(/;
 const KACIS_RE = /\\u|\\x/;
-const KOSELI_DIZGI_RE = /\[\s*['"`]/;
+// F12-4b: köşeli parantezle dizgi ERİŞİMİ (a["x"], f()["x"], a[0]['x']) reddedilir; dizi değişmezi (["kahve","ekmek"], f(["a"]), return ["a"])
+// serbesttir (kabuk k1–k3 YASAK_BICIM ile aynı ilke; F12-3 ikon önerisiyle model ad dizisi yazınca 7 sahneden 6'sı reddediliyordu).
+// Kabuktan sıkı: Unicode harf/rakam, } ' " . sonrası da erişim sayılır; anahtar kelime istisnası nokta sonrası (x.return["a"]) geçmez.
+const KOSELI_DIZGI_RE = /[\p{L}\p{N}_$)\]}'".](?<!(?<![\p{L}\p{N}_$.])(?:return|typeof|in|of|case|void|else|yield))\s*\[\s*['"`]/u;
 const DIZGI_RE = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
 const YORUM_RE = /\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const RAKAM4_RE = /\d{4,}/;
