@@ -1958,8 +1958,8 @@ test("F12-3 k3 bloğu: ≤6 KB, k3 API + ikon listesi + kurallar 16–17 (F12-8d
   assert.notEqual(B3, B2);
   for (const p of ["ikon(c,ad,x,y,boyut,{stil:", "sekil(c,tur,x,y,w,h,", "hacim(c,tur,x,y,w,h,", "egri(c,", "gradyan(c,", "golge(c,", "doku(c,", "titre}",
     "İKON ADLARI", "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz", "17. Her eleman <sahne_metni> ya da GÖRSEL FİKİRLER'den bir kavram gösterir", "sahnede en çok 4 ikon", "Kavramsız en çok 1 soluk arka plan şekli, bant dışında",
-    "12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz", "kutu x,y SOL-ÜST köşe", "durum yalnız t'den hesaplanır",
-    "globalAlpha'yı çizimden sonra 1'e döndür", "7 palet anahtarı", "{yogunluk ≤0.15}",
+    "12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz", "kutu/cubuk x,y SOL-ÜST köşe", "durum yalnız t'den hesaplanır",
+    "globalAlpha'yı çizimden sonra 1'e döndür", "renk/dolgu/cizgi/iz: y.palet.<ad> (hex)", "{yogunluk ≤0.15}",
     // inceleme: gradyan yalnız palet anahtarı + fillStyle; veri yardımcıları ana şekil; 3 adım iki sütun değil; kapanış hapı yok
     "['bg','vurgu']) (yalnız anahtar; c.fillStyle'a yazar", "veride cubuk/halka/sayac", "sıralı bağlı akıştır, iki sütun değil", "kapanış hapı yok"]) assert.ok(B3.includes(p), p);
   // F12-8d: her eleman bir kavram gösterir (süs yok); kural 18 kalktı

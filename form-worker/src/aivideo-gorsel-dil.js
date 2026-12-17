@@ -146,7 +146,7 @@ export const SEKIL_AILE = Object.freeze({
   yumusak: "yuvarlak köşeli yumuşak bloklar ve hap biçimleri; dolgun, sıcak",
   kesik_katman: "iki üç düz katman, hafif kaydırılmış gölge; kâğıt kesik hissi",
   cizgi_ikon: "tek kalınlıkta çizgi ikonlar ve konturlar; dolgu az, çizgi çok",
-  akiskan_egri: "akışkan eğriler, dalgalar ve şerit yollar; uzun kıvrımlar sahneyi taşır",
+  akiskan_egri: "akışkan eğriler, dalgalar ve şerit yollar; kıvrım akışı ya da yolu anlatır",
   izometrik: "izometrik bloklar ve düzlemler; üç yüz tonu, derinlik",
   dolu_ikon: "dolu ikonlar ve düz piktogramlar; net siluet, büyük ölçek",
   keskin_geometrik: "keskin üçgenler, eşkenar dörtgenler, kesik çokgenler; daire ve kutudan kaçın",
