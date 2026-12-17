@@ -27,10 +27,10 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y…); eski k3 damgalı
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", K3_SURUM])]);
 const k3Damga = x => K3_DAMGA.includes(x);
 const K3_YER = K3_DAMGA.map(() => "?").join(", ");
 const K3_KUTUPHANE_SQL = `SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum IN (${K3_YER})`;
@@ -382,6 +382,47 @@ async function kodKaydet(db, o) {
 // F12-5: atamadaki şekil dili / foto hissi / görsel fikirler → sahneMesajiYar alanları (yalnız k3 çağrısında eklenir)
 export const sekilMesaj = at => ({ ...(typeof at.sd === "string" ? { sekilDili: at.sd } : {}), ...(at.fh === "his" ? { fotoHissi: true } : {}),
   ...(Array.isArray(at.go) && at.go.length ? { gorselFikir: at.go } : {}) });
+// F12-8d §4: k3 sahne kodu denetim sayaçları (yalnız günlük; hiçbiri reddetmez, F12-8e'ye kadar). Saf, sınırlı regex sayımları (kod ≤12 KB;
+// çağrı penceresi ≤240/400 karakter, geri izleme karesel büyümez). Eşik uygulanmaz: §9 ortalama ölçütü (ikon ≤4 ort.) ham sayıyı ister.
+// ikonSay y.ikon( çağrısı; susSekil blob/damla/bulut/yildiz dizgisi (y.ikon'un ad argümanı hariç; değişkene atanıp y.sekil'e verilse de) ve
+// sahne metni o kavramı anmıyor; dokuYuksek y.doku yogunluk >0.15 ya da yogunluk yok (kabuk varsayılanı 0.35); alfaDusuk globalAlpha
+// 0..0.3x atanıp ARDINDAN 1'e (1, 1.0) dönmüyor ya da c.restore gelmiyor; disAtama y.<alan>= / ++ / -- (kareler arası durum; sahne( dışı
+// kod BICIM_RE + tekCagri ile zaten reddedilir); paletDisi renk/dolgu/cizgi/iz ya da fillStyle/strokeStyle'da 7 anahtar, 'mevcut' (sekil
+// renk:'mevcut' geçerli) ve hex dışı dizgi; anahtarRenk renkAl'lı yardımcıda (metin/kinetik/daire/kutu/cizgi/ok/cubuk/halka/parcacik/izgara/
+// efekt) düz palet anahtarı: k3 renkAl yalnız hex kabul eder, anahtar varsayılan renge (çoğu vurgu sarısı) düşer; istem y.palet.<ad> öğretir.
+// ikonYok bilinmeyen ikon adı. Müşteri metni günlüğe girmez: yalnız sayılar.
+const DENETIM_PALET = new Set(["bg", "fg", "vurgu", "ikincil", "vurguMetin", "vurguUstu", "soluk", "mevcut"]);
+const SUS_KAVRAM = { blob: /blob|leke/, damla: /damla|\bsu\b|yağmur/, bulut: /bulut/, yildiz: /yıldız|yildiz/ };
+const RENKAL_YARDIMCI = new Set(["metin", "kinetik", "daire", "kutu", "cizgi", "ok", "cubuk", "halka", "parcacik", "izgara", "efekt"]);
+const ANAHTAR_RENK_RE = /\b(?:renk|dolgu|cizgi|iz)\s*:\s*['"](?:bg|fg|vurgu|ikincil|vurguMetin|vurguUstu|soluk)['"]/g;
+const ALFA_DUSUK_RE = /globalAlpha\s*=\s*0?\.[0-3]/g, ALFA_GERI_RE = /globalAlpha\s*=\s*1(?:\.0*)?(?![\d.])|\.restore\s*\(/g;
+export function kodDenetim(kod, metin) {
+  const d = { ikonSay: 0, susSekil: 0, dokuYuksek: 0, alfaDusuk: 0, disAtama: 0, paletDisi: 0, anahtarRenk: 0, ikonYok: 0 };
+  if (typeof kod !== "string" || !kod || kod.length > 12288) return d;
+  const m = typeof metin === "string" ? metin.toLocaleLowerCase("tr-TR") : "";
+  d.ikonSay = (kod.match(/\by\.ikon\s*\(/g) || []).length;
+  if (/\by\.(?:sekil|hacim)\s*\(/.test(kod))
+    for (const x of kod.matchAll(/(\by\.ikon\s*\(\s*[\w$]+\s*,\s*)?['"](blob|damla|bulut|yildiz)['"]/g)) if (!x[1] && !SUS_KAVRAM[x[2]].test(m)) d.susSekil++;
+  for (const x of kod.matchAll(/\by\.doku\s*\(([^)]{0,240})/g)) {
+    const y = /yogunluk\s*:\s*([^,}\s]{1,24})/.exec(x[1]), u = /^[^,]*,[^,]*,\s*(\S)/.exec(x[1]);
+    if (y ? /^[0-9]*\.?[0-9]+$/.test(y[1]) && Number(y[1]) > 0.15 : !u || u[1] === "{") d.dokuYuksek++;  // değişken seçenek: bilinmez, sayılmaz
+  }
+  const geri = [...kod.matchAll(ALFA_GERI_RE)].map(x => x.index);
+  for (const x of kod.matchAll(ALFA_DUSUK_RE)) if (!geri.some(i => i > x.index)) d.alfaDusuk++;
+  d.disAtama = (kod.match(/\by\.[A-Za-z_$][\w$]*\s*(?:[-+*/]?=(?!=)|\+\+|--)/g) || []).length;
+  for (const x of kod.matchAll(/(?:\b(?:renk|dolgu|cizgi|iz)\s*:|(?:fill|stroke)Style\s*=)\s*['"]([^'"\n]{0,40})['"]/g)) if (!DENETIM_PALET.has(x[1]) && !/^#[0-9a-f]{3,8}$/i.test(x[1])) d.paletDisi++;
+  const anahtar = new Set();  // iç içe çağrıda aynı eşleşme bir kez sayılır
+  for (const x of kod.matchAll(/\by\.([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)?\s*\(/g)) {
+    if (!RENKAL_YARDIMCI.has(x[1])) continue;
+    let i = x.index + x[0].length, der = 1;
+    for (const son = Math.min(kod.length, i + 400); i < son && der; i++) der += kod[i] === "(" ? 1 : kod[i] === ")" ? -1 : 0;
+    for (const a of kod.slice(x.index, i).matchAll(ANAHTAR_RENK_RE)) anahtar.add(x.index + a.index);
+  }
+  d.anahtarRenk = anahtar.size;
+  d.ikonYok = ikonBilinmeyen(kod).length;
+  return d;
+}
+
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
   return { i, n, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, metin: typeof s.metin === "string" ? s.metin : "", brif: at.brif, gorsel: s.gorsel,
@@ -550,7 +591,7 @@ export async function sahne(c, a) {
         system: k3 ? SAHNE_SISTEM_YAR3_BLOK : SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
           ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
-          ...(k3 ? sekilMesaj(at) : {}) }),  // F12-5: k3 + atamada sd/fh/go (k2 mesajı birebir)
+          ...(k3 ? { ...sekilMesaj(at), k3: true } : {}) }),  // F12-5: k3 + atamada sd/fh/go; F12-8d: k3 KOMŞU "ana şekli" demez (k2 birebir)
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
@@ -595,6 +636,11 @@ export async function sahne(c, a) {
     else if (!sahte && await kopyaMi(db, uid, at, s, eski, o.obj.kod)) err = new LlmError("fail", "denetim:kopya", o.usage, { model: o.model, ms: o.ms });
     // F12-3: bilinmeyen y.ikon adı yalnız günlüğe (kabuk leke çizer, kod reddedilmez); ad ≤24 karakter
     if (!err) for (const ad of ikonBilinmeyen(o.obj.kod)) console.log("aivideo ikon_bilinmeyen", sahne_i, ad.slice(0, 24));
+    // F12-8d §4: k3 yaratıcı kodda denetim sayaçları yalnız günlüğe (yalnız sıfır olmayanlar; reddetmez, göç yok)
+    if (!err && yar && k3) {
+      const dn = Object.fromEntries(Object.entries(kodDenetim(o.obj.kod, s.metin)).filter(([, n]) => n));
+      if (Object.keys(dn).length) console.log("aivideo sahne denetim", sahne_i, JSON.stringify(dn));
+    }
   }
   await olcum(c, "aivideo_sahne", uid, o, err);
   if (err) {

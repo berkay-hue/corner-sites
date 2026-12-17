@@ -45,8 +45,9 @@
   });
   const GECIS_KARE = Object.freeze({ cut: 0, flash: 7, flip: 6, flood: 11, iris: 10, whip: 8, push: 9 });
   /* F11c [D#1] — yaratıcı filmde (özel sahnesi olan) paket geçişi yok: 'cut' (ya da bilinmeyen) kesme, ötekiler 8 karelik zemin geçişi
-     (F11d-4: iki sahne hiçbir karede birlikte görünmez; notrGecis). tepe = zemin örtüsünün en yüksek saydamlığı (kare hiç düz zemin olmaz). */
-  const GECIS_NOTR = Object.freeze({ ad: 'zemin', kare: 8, tepe: 0.85 });
+     (F11d-4: iki sahne hiçbir karede birlikte görünmez; notrGecis). tepe = zemin örtüsünün en yüksek saydamlığı (kare hiç düz zemin olmaz).
+     F12-8a: tepe 0.85 → 0.45 (geçişte kare gözle görülür kararmasın; kosu-24 sn-013 parlaklığı sahne ortasının ~%63'ü idi). */
+  const GECIS_NOTR = Object.freeze({ ad: 'zemin', kare: 8, tepe: 0.45 });
   const gecisKare = (S, i, yaratici) => { const g = S[i] && S[i].gecis; return yaratici ? (GECIS_KARE[g] ? GECIS_NOTR.kare : 0) : GECIS_KARE[g] || 0; };
   const FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const ROZET = { tr: 'Temsili veri', en: 'Illustrative data' };
@@ -1532,7 +1533,7 @@
     FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
     ROZET_YUK, ustBosluk, yaraticiKip, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
-    ozelKaynak: null, ozelKareler,
+    ozelKaynak: null, ozelKareler, gecisKare,
   };
   return api;
 });

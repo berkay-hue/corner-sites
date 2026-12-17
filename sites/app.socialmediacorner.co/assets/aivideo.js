@@ -751,7 +751,8 @@ function duzenleyici(o,sessiz){
     ih.forEach(function(x){satir(x,'ih')});onr.forEach(function(x){satir(x,'on')});dk.forEach(function(x){satir(x,'on')});
     oto.hidden=!ih.length;
   }
-  function sahneyeGit(n){oynatDur();kareye(K[n]?K[n].bas:0);var c=liste.children[n];if(c){if(c.ac)c.ac(true);var f=c.querySelector('select,input,textarea');if(f)f.focus()}}
+  /* F12-8a [E18] sahneye git geçişin bittiği kareye iner (geçiş ortasındaki zemin örtüsüne değil); sahne içinde kalır; kip motorun c.yaratici'siyle aynı (herhangi bir özel sahne) */
+  function sahneyeGit(n){oynatDur();var k=K[n],g=k&&n>0&&M.gecisKare?M.gecisKare(P.film.sahneler,n,P.film.sahneler.some(function(s){return s&&s.tur==='ozel'})):0;kareye(k?k.bas+Math.max(0,Math.min(g,k.kare-1)):0);var c=liste.children[n];if(c){if(c.ac)c.ac(true);var f=c.querySelector('select,input,textarea');if(f)f.focus()}}
   function degisti(yapi){if(yapi!==false)metinYaz();cizKare();dp.yenile();clearTimeout(zKalite);zKalite=setTimeout(kalite,300);clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent='';if(sv)sv.filmDegisti();sesTaze();AR.temaUygula(duz,PL.paletCoz(P.film));OZN.sonra()}
 
   /* --- sahne kartları --- */
