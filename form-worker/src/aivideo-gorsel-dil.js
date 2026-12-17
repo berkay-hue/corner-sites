@@ -153,11 +153,25 @@ export const SEKIL_AILE = Object.freeze({
 });
 export const SEKIL_AILE_KOD = Object.freeze(Object.keys(SEKIL_AILE));
 
+// F12-5 yaratıcı brif alanları (yalnız worker): kullanıcının/İstemi geliştir'in şekil dili ve foto hissi. sekil_dili "oto" değilse
+// yaratıcı atamada aile listesi SEKIL_DILI_AILE'den gelir (kullanıcı kazanır); Benzerini yap'ta (eb) kart kazanır, liste kullanılmaz.
+// foto_hissi "his": gren, bokeh, vinyet, yumuşak ışık (sahne istemine FOTO HİSSİ satırı, yalnız k3).
+export const SEKIL_DILI = Object.freeze(["oto", "yumusak", "keskin", "organik", "cizgisel"]);
+export const FOTO_HISSI = Object.freeze(["yok", "his"]);
+export const SEKIL_DILI_AILE = Object.freeze({
+  yumusak: Object.freeze(["yumusak", "akiskan_egri", "dolu_ikon"]),
+  keskin: Object.freeze(["keskin_geometrik", "kesik_katman", "izometrik"]),
+  organik: Object.freeze(["organik", "akiskan_egri", "yumusak"]),
+  cizgisel: Object.freeze(["cizgi_ikon", "akiskan_egri", "keskin_geometrik"]),
+});
+
 // Sahne başına aile dizisi (n uzunlukta). Liste = kartın sekil_aileleri (kart yoksa 8 aile), tohumla karıştırılır; ilk L sahne sırayla
 // karışık listeyi alır (ilk = videonun ana ailesi), sonrası bir önceki sahnenin ailesi hariç rastgele. Ardışık tekrar yok; liste ≥3 ise
 // n ≥ 3 için en az 3 aile. rnd: tohumlu üreteç (mulberry); yaratıcı atama tohumundan ayrı tohum kullanılır (eski vektörler değişmez).
-export function aileSirala(rnd, gd, n) {
-  const k = gorselBul(gd), L = [...(k && Array.isArray(k.sekil_aileleri) && k.sekil_aileleri.length >= 2 ? k.sekil_aileleri : SEKIL_AILE_KOD)];
+// F12-5: liste (≥2 geçerli SEKIL_AILE kodu) verilirse kart yerine o kullanılır (kullanıcının sekil_dili seçimi, SEKIL_DILI_AILE).
+export function aileSirala(rnd, gd, n, liste) {
+  const ozel = Array.isArray(liste) ? liste.filter(a => Object.hasOwn(SEKIL_AILE, a)) : [];
+  const k = gorselBul(gd), L = [...(ozel.length >= 2 ? ozel : k && Array.isArray(k.sekil_aileleri) && k.sekil_aileleri.length >= 2 ? k.sekil_aileleri : SEKIL_AILE_KOD)];
   for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
   const out = [];
   for (let i = 0; i < n; i++) {

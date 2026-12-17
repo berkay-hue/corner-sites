@@ -14,7 +14,7 @@ import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yo
 import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
-import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
+import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
@@ -178,7 +178,10 @@ export function sahneBrif(b) {
 // F11c (§1.1 [D#16]): hepsi:true → her indeks (0..n-1, kapanış dahil) sırayla özel; ozelAday/ozelSayi yok sayılır, kütüphane kodu
 // enjekte edilmez (§2.2), teknikSec yalnız iç etikettir. Her öğe sahnenin `gorsel` tarifini (≤200) taşır. hepsi yokken (Geliştir,
 // eski istemci ozel_sayi) eski seçim yolu birebir kalır: ≤ozelSayi sahne, 0 ve kapanış hariç, %50 tohumla bir kütüphane kodu.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false }) {
+// F12-5: sekil { sd?, fh?, go? } (kullanıcının şekil dili / foto hissi / görsel önerileri; plan brifinden). Yalnız hepsi'de atamaya girer.
+// Çakışma: yaratıcıda kullanıcının şekil dili kazanır (aileler SEKIL_DILI_AILE[sd] içinden, kart ailelerinin yerine); Benzerini yap'ta (eb)
+// kart kazanır → sd ve fh atamaya yazılmaz, aileler kartın; go (içerik nesneleri) iki yolda da kalır.
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
@@ -199,7 +202,9 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   const kullanilan = new Set(), s = [];
   const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
   // F12-4: hepsi'de sahne başına şekil ailesi (sa); ayrı tohum → teknik/kütüphane seçimi (rnd) eskisiyle bayt bayt aynı
-  const aileler = hepsi ? aileSirala(mulberry(parseInt((await sha(`${uid}|${proje}|${day}|aile`)).slice(0, 8), 16) >>> 0), GORSEL_KOD.has(gd) ? gd : null, secilen.length) : [];
+  const benzer = typeof eb === "string" && PROJE_RE.test(eb), sk = hepsi ? sekilAl(sekil, benzer) : {};
+  const aileler = hepsi ? aileSirala(mulberry(parseInt((await sha(`${uid}|${proje}|${day}|aile`)).slice(0, 8), 16) >>> 0), GORSEL_KOD.has(gd) ? gd : null, secilen.length,
+    sk.sd ? SEKIL_DILI_AILE[sk.sd] : undefined) : [];
   const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, SURE_SAHNE[60][1]) : null;
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
@@ -226,7 +231,17 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
   const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
-  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(typeof eb === "string" && PROJE_RE.test(eb) ? { eb } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+}
+
+// F12-5: atamaya yazılacak sd/fh/go (yalnız geçerli ve varsayılan dışı değerler; benzer'de sd/fh yok)
+const GO_MAX = 5, GO_KAR = 50;
+export function sekilAl(sekil, benzer) {
+  if (!sekil || typeof sekil !== "object") return {};
+  const sd = !benzer && Object.hasOwn(SEKIL_DILI_AILE, sekil.sd) ? sekil.sd : null;
+  const fh = !benzer && sekil.fh === "his" ? "his" : null;
+  const go = Array.isArray(sekil.go) ? sekil.go.filter(x => typeof x === "string" && x).map(x => Array.from(x).slice(0, GO_KAR).join("")).slice(0, GO_MAX) : [];
+  return { ...(sd ? { sd } : {}), ...(fh ? { fh } : {}), ...(go.length ? { go } : {}) };
 }
 
 // Yaratıcı plan satırı. Aynı gün aynı projeye yeni (bedava) plan: atama ve sayaçlar yenilenir, vg birikir, iade bayrağı sıfırlanır
@@ -358,6 +373,9 @@ async function kodKaydet(db, o) {
 
 // F11c (§2.1): yaratıcı sahne mesajı girdisi. Komşu sahnelerin tarifi k5 kompozisyon çeşitliliği için (yalnız atamadaki hepsi öğeleri).
 // F11d §2b–c: rol (tur/bolum) gitmez, kapanış yalnız i === n-1; sahnenin metni (atamadaki `metin`, eski atamada yok) <sahne_metni>'ne.
+// F12-5: atamadaki şekil dili / foto hissi / görsel fikirler → sahneMesajiYar alanları (yalnız k3 çağrısında eklenir)
+export const sekilMesaj = at => ({ ...(typeof at.sd === "string" ? { sekilDili: at.sd } : {}), ...(at.fh === "his" ? { fotoHissi: true } : {}),
+  ...(Array.isArray(at.go) && at.go.length ? { gorselFikir: at.go } : {}) });
 export function yarMesajVeri(at, s, onceki) {
   const i = s.sahne_i, n = at.s.length, komsu = j => at.s.find(x => x.sahne_i === j)?.gorsel;
   return { i, n, sure: s.sure, oran: at.oran, dil: at.dil, veri: s.veri, metin: typeof s.metin === "string" ? s.metin : "", brif: at.brif, gorsel: s.gorsel,
@@ -525,7 +543,8 @@ export async function sahne(c, a) {
         // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
         system: k3 ? SAHNE_SISTEM_YAR3_BLOK : SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
-          ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}) }),  // F12-4: k3 + atamada sa
+          ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
+          ...(k3 ? sekilMesaj(at) : {}) }),  // F12-5: k3 + atamada sd/fh/go (k2 mesajı birebir)
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok

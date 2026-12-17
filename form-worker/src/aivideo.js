@@ -16,7 +16,7 @@
 // gösterimi), 1–3 sahne "ozel" olur. mod "sahne" o sahnenin çizim kodunu üretir (günlük 'avs2', plan başına ozel_plan+2 deneme,
 // USD tavanının %50 alt tavanı), mod "sahne_sonuc" istemcinin çizim sonucunu alır (hiç çizilemezse fark bir kez iade). Ayrıntı aivideo-sahne.js.
 
-import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemMesaji } from "./aivideo-istem.js";
+import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemSistemiYar, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js";
 import { siteConf } from "./sites.js";
@@ -29,7 +29,7 @@ import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
 import { puan, puanlar } from "./aivideo-puan.js";
-import { semaEksik, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
+import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
 export const PALET = ["smc-amber", "gece", "kagit", "okyanus", "orman", "mono", "marka"];
@@ -55,8 +55,8 @@ export const KIP = ["standart", "yaratici"];
 
 export const AV = Object.freeze({
   PLAN_GUN: 6, PLAN_GUN_ENT: 20, REVIZE_GUN: 30, REVIZE_PROJE: 12, IP_GUN: 40,
-  PLAN_BODY: 4096, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
-  ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 500, T_ISTEM: 30000,
+  PLAN_BODY: 6144, MAX_TOK_PLAN: 4000, MAX_TOK_REVIZE: 1200, T_PLAN: 90000, T_REVIZE: 60000,
+  ISTEM_GUN: 30, ISTEM_IP_GUN: 60, ISTEM_TAVAN_ORAN: 0.2, ISTEM_BODY: 2048, MAX_TOK_ISTEM: 1000, T_ISTEM: 30000,
   ONBELLEK_MS: 24 * 3600e3, TAVAN_ORAN: 0.9, USD_VARSAYILAN: 10, TOK_VARSAYILAN: 2000000,
   SAHNE: 40, SAHNE_HAM: 80, SATIR: 4, SATIR_KAR: 48, FLASH: 2,
   // F11 yaratıcı kip: sahne kodu çağrıları USD tavanının en çok yarısı; kullanıcı günde en çok SAHNE_GUN sahne kodu ('avs2'; F11c 30 → 120)
@@ -76,7 +76,8 @@ export const AV = Object.freeze({
 // F11d: av1.3-y4 (sade yaratıcı şema; tur/bolum/tarz sunucuda). Eski y3 önbellek anahtarları kendiliğinden ıskalar.
 // F11d-7: av1.3-y5 (Güvenlik: kullanıcının yazdığı iddia/garanti ifadeleri aynen kullanılır; yeni iddia uydurulmaz).
 // F12-3: av1.3-y6 (yaratıcı şemada isteğe bağlı nesneler: sahnede çizilecek ≤3 somut nesne/kişi; sunucu ikon adına eşler).
-export const YAR_SURUM = "av1.3-y6";
+// F12-5: av1.3-y7 (<brif> isteğe bağlı ana_mesajlar / zorunlu_ifadeler / gorsel_oneriler; gorsel kuralı 1–2 cümle + somut ana nesne).
+export const YAR_SURUM = "av1.3-y7";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -129,6 +130,12 @@ export const REVIZE_SEMA_YAR = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA_YAR }
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
 export const ISTEM_SEMA = O({ konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ) });
 export const ISTEM_SISTEM_BLOK = istemSistemi({ TARZ, AMAC, TON });
+// F12-5: yaratıcı istem ayrı şema + ayrı blok (standart ISTEM_SEMA / ISTEM_SISTEM_BLOK bayt bayt aynı). Alanların hepsi zorunlu
+// (structured outputs); sınırlar şemada değil istemTemizle/brifEkTemizle'de.
+export const ISTEM_SEMA_YAR = O({
+  konu: S, kitle: S, amac: E(AMAC), ton: E(TON), tarz: E(TARZ), ana_mesajlar: A(S), zorunlu_ifadeler: A(S), gorsel_oneriler: A(S), sekil_dili: E(SEKIL_DILI), foto_hissi: E(FOTO_HISSI),
+});
+export const ISTEM_SISTEM_YAR_BLOK = istemSistemiYar({ TARZ, AMAC, TON, SEKIL_DILI, FOTO_HISSI });
 const ISTEM_PROJE = "~istem";  // önbellek satırının proje_id'si (PROJE_RE ile hiç eşleşmez, gerçek projeyle çakışmaz)
 
 // ---- metin ----
@@ -672,6 +679,126 @@ function kacinGirdi(v) {
 // F11d-5: yaratıcı plan girdisi tarz paketinden bağımsız: tarz oto, kacin boş (kanonda [..., "oto", [], ...]). Saf, yeni nesne.
 export const yaraticiNotr = v => ({ ...v, tarz: TARZ_OTO, kacin: [] });
 
+// ---- F12-5: yaratıcı brif alanları (İstemi geliştir avf4 + plan gövdesi brif_ek) ----
+// [adet, karakter]: model çıktısında da istemci gövdesinde de aynı temizleyici (fazlası kesilir/atılır, 400 yalnız tip/enum hatasında).
+export const BRIF_SINIR = Object.freeze({ ana_mesajlar: [3, 80], zorunlu_ifadeler: [4, 48], gorsel_oneriler: [5, 50] });
+const katla = s => duz(s).toLocaleLowerCase("tr");
+// Kullanıcı ifadeleri (F11d-7) aynen: madde kaynak metnin (fikir/konu) alt dizgisi değilse atılır (Türkçe büyük/küçük harf duyarsız);
+// eşleşirse kaynaktaki yazımıyla döner. Uzunluk katlamada değişirse (tr dışı özel harf) maddenin kendisi kalır.
+function kaynaktaBul(m, kaynak) {
+  const d = duz(kaynak), km = katla(m), kd = d.toLocaleLowerCase("tr");
+  if (!km) return null;
+  const i = kd.indexOf(km);
+  if (i < 0) return null;
+  return kd.length === d.length && km.length === m.length ? d.slice(i, i + m.length) : m;
+}
+// Liste birleştir: katlanmış hâliyle başka bir maddenin içinde geçen madde atılır (uzun olan kalır), en çok n.
+function tekil(liste, n) {
+  const out = [];
+  for (const x of liste) {
+    const k = katla(x);
+    if (!k || out.some(o => katla(o).includes(k))) continue;
+    for (let i = out.length - 1; i >= 0; i--) if (k.includes(katla(out[i]))) out.splice(i, 1);
+    out.push(x);
+  }
+  return out.slice(0, n);
+}
+// Sunucu tarafı zorunlu ifade çıkarımı (modelden bağımsız): tırnak içi ifadeler, rakamlı ifadeler (rakam + en çok 1 kelime, ardından
+// anahtar kelime gelirse o da: "10 yıl garanti", "%20 indirim") ve anahtar kelimeler ("ağrısız"; ücretsiz/bedava + sonraki kelime; garanti için önceki ≤2 kelime:
+// "ömür boyu garanti"). Sonuç hep kaynağın alt dizgisi (dizin aralığından kesilir), en çok 4 × 48.
+const TIRNAK_RE = /["“”«»„]([^"“”«»„\n]{2,48})["“”«»„]|[‘’']([^‘’'\n]{2,48})[‘’']/gu;
+const TOK_RE = /%\s?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*(?:\s?%)?|[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)?|[^\s\p{L}\p{M}\d]/gu;
+const KELIME_RE = /^[\p{L}\p{M}]/u, ZSAYI_RE = /^[%\d]/;
+const ANAHTAR_TEK = /^(?:ağrısız|acısız|sızısız|ücretsiz|bedava|garantili|sınırsız|kalıcı)$/u;
+const ANAHTAR_ISIM = /^(?:garanti|garantisi|iade|indirim|indirimi|taksit|hediye|ücretsiz|bedava)$/u;
+export function zorunluCikar(kaynak) {
+  if (typeof kaynak !== "string") return [];
+  const d = duz(kaynak), out = [];
+  const ekle = (a, b) => { const x = d.slice(a, b).trim(); if ([...x].length >= 2 && [...x].length <= BRIF_SINIR.zorunlu_ifadeler[1]) out.push(x); };
+  for (const m of d.matchAll(TIRNAK_RE)) { const g = m[1] ?? m[2], a = m.index + m[0].indexOf(g); ekle(a, a + g.length); }
+  const t = [...d.matchAll(TOK_RE)].map(m => ({ s: m[0], a: m.index, b: m.index + m[0].length, k: m[0].toLocaleLowerCase("tr") }));
+  const kelime = j => j < t.length && KELIME_RE.test(t[j].s);
+  for (let i = 0; i < t.length; i++) {
+    if (ZSAYI_RE.test(t[i].s)) {
+      let son = i;
+      if (kelime(i + 1)) son = i + 1;
+      if (son === i + 1 && kelime(i + 2) && ANAHTAR_ISIM.test(t[i + 2].k)) son = i + 2;
+      ekle(t[i].a, t[son].b);
+    } else if (ANAHTAR_TEK.test(t[i].k)) ekle(t[i].a, t[/^(?:ücretsiz|bedava)$/u.test(t[i].k) && kelime(i + 1) ? i + 1 : i].b);  // "ücretsiz kargo"
+    else if (/^garanti/.test(t[i].k)) {
+      let bas = i;
+      while (bas > i - 2 && kelime(bas - 1) && !ANAHTAR_TEK.test(t[bas - 1].k)) bas--;
+      ekle(t[bas].a, t[i].b);
+    }
+  }
+  return tekil(out, BRIF_SINIR.zorunlu_ifadeler[0]);
+}
+const metinListe = (l, [n, max], min = 2) => {
+  const out = [];
+  for (const x of l) { const m = metin(x, max); if ([...m].length >= min) out.push(m); }
+  return tekil(out, n);
+};
+// Görsel öneri: rakamlar silinir; logo / marka / gülen yüz (ve eş anlamları) içeren madde atılır
+const GORSEL_YASAK_RE = /logo|marka|brand|gülen\s*yüz|gulen\s*yuz|gülümseyen\s*yüz|smiley|emoji|surat/u;
+export function gorselOnerTemizle(l) {
+  const out = [];
+  for (const x of Array.isArray(l) ? l : []) {
+    if (typeof x !== "string") continue;
+    const s = duz(x.replace(/\p{Nd}+/gu, " "));
+    if (!s || GORSEL_YASAK_RE.test(s.toLocaleLowerCase("tr"))) continue;
+    out.push(s);
+  }
+  return metinListe(out, BRIF_SINIR.gorsel_oneriler);
+}
+// Ortak temizleyici (istem çıktısı ve plan brif_ek): { ana_mesajlar, zorunlu_ifadeler, gorsel_oneriler, sekil_dili, foto_hissi }.
+// zorunlu: önce sunucu çıkarımı (kaynaktan), sonra kaynakta geçen gelen maddeler (kaynak yazımıyla).
+export function brifAlanTemizle(o, kaynak) {
+  const liste = k => (Array.isArray(o?.[k]) ? o[k].filter(x => typeof x === "string") : []);
+  const gelen = liste("zorunlu_ifadeler").map(x => metin(x, 200)).map(x => kaynaktaBul(x, kaynak)).filter(Boolean)
+    .filter(x => [...x].length <= BRIF_SINIR.zorunlu_ifadeler[1]);
+  return {
+    ana_mesajlar: metinListe(liste("ana_mesajlar"), BRIF_SINIR.ana_mesajlar, 3),
+    zorunlu_ifadeler: tekil([...zorunluCikar(kaynak), ...gelen], BRIF_SINIR.zorunlu_ifadeler[0]),
+    gorsel_oneriler: gorselOnerTemizle(liste("gorsel_oneriler")),
+    sekil_dili: sec(o?.sekil_dili, SEKIL_DILI, "oto"), foto_hissi: sec(o?.foto_hissi, FOTO_HISSI, "yok"),
+  };
+}
+const BRIF_EK_LISTE = ["ana_mesajlar", "zorunlu_ifadeler", "gorsel_oneriler"];
+// Plan gövdesi brif_ek (yalnız yaratıcı; F12-6 istemcisi gönderir): yok/null → null. Nesne değilse, liste alanı dizi değilse ya da
+// string olmayan madde içeriyorsa, sekil_dili/foto_hissi enum dışıysa → false (400 brif_ek). Bilinmeyen anahtar sessizce düşer,
+// fazla/uzun maddeler brifAlanTemizle ile kesilir. Liste tavanı 4× (PLAN_BODY zaten sınırlar).
+export function brifEkTemizle(b, konu) {
+  if (b === undefined || b === null) return null;
+  if (typeof b !== "object" || Array.isArray(b)) return false;
+  for (const k of BRIF_EK_LISTE) {
+    const l = b[k];
+    if (l === undefined || l === null) continue;
+    if (!Array.isArray(l) || l.length > BRIF_SINIR[k][0] * 4 || !l.every(x => typeof x === "string")) return false;
+  }
+  for (const [k, L] of [["sekil_dili", SEKIL_DILI], ["foto_hissi", FOTO_HISSI]]) {
+    if (b[k] !== undefined && b[k] !== null && !L.includes(b[k])) return false;
+  }
+  return brifAlanTemizle(b, konu);
+}
+// plan(): yaratıcı v'ye brif alanları (brif_ek yoksa yalnız konudan zorunlu ifadeler; boş liste/oto/yok alan olarak eklenmez)
+export function brifYar(v) {
+  const t = v.brif_ek || { ...brifAlanTemizle({}, v.konu) };
+  const o = { ...v };
+  for (const k of BRIF_EK_LISTE) { if (t[k]?.length) o[k] = t[k]; else delete o[k]; }
+  if (t.sekil_dili && t.sekil_dili !== "oto") o.sekil_dili = t.sekil_dili; else delete o.sekil_dili;
+  if (t.foto_hissi === "his") o.foto_hissi = "his"; else delete o.foto_hissi;
+  return o;
+}
+// Sadakat: her zorunlu ifade film satırlarında (sahneler[].satirlar) geçiyor mu (Türkçe katlamalı alt dizgi)
+export function sadakat(film, zorunlu) {
+  const z = Array.isArray(zorunlu) ? zorunlu : [];
+  const metinler = katla((film?.sahneler || []).flatMap(s => (Array.isArray(s?.satirlar) ? s.satirlar : [])).filter(x => typeof x === "string").join("\n"));
+  const eksik = z.filter(x => !metinler.includes(katla(x)));
+  return { gecen: z.length - eksik.length, toplam: z.length, eksik };
+}
+const brifYanit = (v, film) => (v.zorunlu_ifadeler?.length ? { brif: { zorunlu: v.zorunlu_ifadeler, sadakat: sadakat(film, v.zorunlu_ifadeler) } } : {});
+const sekilAta = v => ({ ...(v.sekil_dili ? { sd: v.sekil_dili } : {}), ...(v.foto_hissi ? { fh: v.foto_hissi } : {}), ...(v.gorsel_oneriler?.length ? { go: v.gorsel_oneriler } : {}) });
+
 function planGirdi(b) {
   const konu = girdi(b.konu, 3, 300);
   if (konu === null) return { field: "konu" };
@@ -701,6 +828,12 @@ function planGirdi(b) {
     gecmis_dil: Array.isArray(b.gecmis_dil) ? b.gecmis_dil.filter(k => GORSEL_KOD.has(k)).slice(0, 5) : [],
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip"]) if (v[k] === undefined) return { field: k };
+  // F12-5: brif_ek yalnız yaratıcıda okunur (standartta yok sayılır, v'ye anahtar girmez → standart kanon/istem aynı)
+  if (yarK) {
+    const be = brifEkTemizle(b.brif_ek, konu);
+    if (be === false) return { field: "brif_ek" };
+    if (be) v.brif_ek = be;
+  }
   return { v };
 }
 
@@ -826,7 +959,8 @@ export const sahteMi = env => env.GEN_PROVIDER === "fake" && Boolean(env.DEV_ORI
 // Yalnız yerel geliştirme (canlıda DEV_ORIGINS yok): model çağrılmaz, örnek film/gönderilen sahneler döner; kaydet "fake"i yazmaz.
 function sahte(mod, v) {
   const obj = mod === "plan" ? structuredClone(ORNEK_FILM_1) : mod === "istem"
-    ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0] }
+    ? { konu: v.fikir, kitle: v.dil === "en" ? "Small business owners" : "KOBİ sahipleri", amac: "tanitim", ton: "samimi", tarz: TARZ[0],
+      ...(v.yar ? { ana_mesajlar: [v.fikir.slice(0, 80)], zorunlu_ifadeler: [], gorsel_oneriler: [], sekil_dili: "oto", foto_hissi: "yok" } : {}) }
     : { sahneler: v.sahneler };
   return { obj, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
 }
@@ -840,7 +974,7 @@ async function modelCagir(c, mod, v, model, ms) {
   if (sahteMi(c.env)) return sahte(mod, v);
   if (mod === "istem") {
     return llmJson(c.env, c.io.fetch, {
-      system: ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
+      system: v.yar ? ISTEM_SISTEM_YAR_BLOK : ISTEM_SISTEM_BLOK, user: istemMesaji(v), schema: v.yar ? ISTEM_SEMA_YAR : ISTEM_SEMA, maxTokens: AV.MAX_TOK_ISTEM, timeout: AV.T_ISTEM, model, tekDeneme: true,
     });
   }
   const plan = mod === "plan", yar = v.kip === "yaratici";
@@ -991,7 +1125,7 @@ export async function plan(c, a, v, secenek = {}) {
   if (ben) v = { ...v, kip: "yaratici", yonetim: ben.yonetim ?? v.yonetim };
   // F11d-5: yaratıcı kip şablon/tarz paketinden bağımsızdır: istemcinin tarz ve kacin'i (son stiller) yok sayılır, kanon, görsel dil
   // kartı (kartBelirle), temizleyici ve film.tarz (yedek çizim için hep "minimal") bunlardan etkilenmez. Standart v'ye dokunulmaz.
-  if (v.kip === "yaratici") v = yaraticiNotr(v);
+  if (v.kip === "yaratici") v = brifYar(yaraticiNotr(v));
   const uid = a.user.id, proje = ben ? ben.cocuk_id : body.proje_id, P = a.P;
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
@@ -999,7 +1133,7 @@ export async function plan(c, a, v, secenek = {}) {
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
@@ -1048,13 +1182,13 @@ export async function plan(c, a, v, secenek = {}) {
     let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
     const onceki = [];
     if (!ozel) {
-      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben) });
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v) });
       onceki.push(yaraticiDeyim(db, { uid, proje, day, vg: 0, atama: y.atama, ...(ben ? { tur: "benzer" } : {}) }));
       ozel = y.ozel;
     }
     await kartKaydet(c, uid, proje, v, yanit.film, kart, onceki, ben?.ebeveyn_id);
     yanit.film.gorsel_dil = kart;
-    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben) }, 200, origin);
+    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, yanit.film) }, 200, origin);
   }
   if (t.dolu) return avytIade(fail("daily_usd_cap", 503, origin));
 
@@ -1206,7 +1340,7 @@ export async function plan(c, a, v, secenek = {}) {
     // önbelleğe atamasız film yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
     await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film) });
     const kart = ben ? ben.gorsel_dil : await kartBelirle(db, uid, proje, day, v);
-    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben) });
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v) });
     // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar; benzerde vg_ben): iade en çok tavan − taban (iadeSinir)
     await kartKaydet(c, uid, proje, v, sonuc.film, kart, [yaraticiDeyim(db, { uid, proje, day, vg: charged ? (ben ? K.vg_ben : K.vg_yar) : 0, atama: y.atama,
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);
@@ -1215,7 +1349,7 @@ export async function plan(c, a, v, secenek = {}) {
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
-      ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben) }, 200, origin);
+      ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, sonuc.film) }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   const iade = sinif === "hepsi" ? [...hak, ...gunluk] : hak;
@@ -1301,7 +1435,8 @@ function istemGirdi(b) {
   const fikir = girdi(b.fikir, 3, 300);
   if (fikir === null) return { field: "fikir" };
   if (!DIL.includes(b.dil)) return { field: "dil" };
-  return { v: { fikir, dil: b.dil, koru: istemKoruMu(b.fikir, fikir) } };
+  // F12-5: kip "yaratici" yalnız istem() içinde yaraticiAcik ile doğrulanınca yar olur; diğer değerler sessizce standart
+  return { v: { fikir, dil: b.dil, koru: istemKoruMu(b.fikir, fikir), ...(b.kip === "yaratici" ? { yarIstek: true } : {}) } };
 }
 
 // F12-1 "koru" kipi: kullanıcı fikri zaten ayrıntılıysa (>180 kod noktası, ≥3 cümle ya da satır başında ≥2 madde işareti) model
@@ -1317,13 +1452,15 @@ export function istemKoruMu(ham, fikir) {
 }
 
 // Model çıktısı → brif. Metinler kesilir, enum dışı değer varsayılana düşer, tarz yoksa alan eklenmez; konu boşsa geçersiz.
-export function istemTemizle(o) {
+// F12-5: yar (yaratıcı) ise brifAlanTemizle alanları eklenir; zorunlu_ifadeler fikirden (sunucu çıkarımı + fikirde geçen model maddeleri).
+export function istemTemizle(o, fikir, yar) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return { ok: false, neden: "shape" };
   const konu = metin(o.konu, 300);
   if ([...konu].length < 3) return { ok: false, neden: "konu" };
   const brif = { konu, kitle: metin(o.kitle, 120), amac: sec(o.amac, AMAC, AMAC[0]), ton: sec(o.ton, TON, TON[0]) };
   const tarz = sec(o.tarz, TARZ);
   if (tarz) brif.tarz = tarz;
+  if (yar) Object.assign(brif, brifAlanTemizle(o, fikir));
   return { ok: true, brif };
 }
 
@@ -1331,11 +1468,14 @@ async function istem(c, a) {
   const { env, db, body, origin, ip } = c;
   const g = istemGirdi(body);
   if (g.field) return fail("bad_input", 400, origin, { field: g.field });
-  const v = g.v, uid = a.user.id, day = genDay();
+  const uid = a.user.id, day = genDay();
+  const v = { ...g.v, yar: Boolean(g.v.yarIstek) && await yaraticiAcik(c, uid) };
+  delete v.yarIstek;
   let t;
   try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   // Anahtarda enum'lar da var (TARZ/AMAC/TON değişince istem metni değişir, eski yanıt kullanılmaz); isabet yine istemTemizle'den geçer
-  const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON])}`);
+  // F12-5: yaratıcı istem ayrı anahtar (|yar + şekil/foto enum'ları); standart anahtar dizgisi yalnız sürümle (avf4) değişti
+  const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON, ...(v.yar ? ["yar", SEKIL_DILI, FOTO_HISSI] : [])])}`);
   const hit = await onbellekOku(c, uid, ISTEM_PROJE, hash);
   // Fikirdeki kurgu isteği modelden geçmez (konu yeniden yazılınca kaybolurdu): forma ayrı alan olarak döner
   // F12-1: koru kipinde konu = fikir (önbellek isabetinde de; önbellekte modelin dokunulmamış brifi durur)
@@ -1343,7 +1483,7 @@ async function istem(c, a) {
     const b = v.koru ? { ...brif, konu: v.fikir } : brif;
     return yn ? { ...b, yonetim: yn } : b;
   };
-  const hitT = hit?.brif ? istemTemizle(hit.brif) : null;
+  const hitT = hit?.brif ? istemTemizle(hit.brif, v.fikir, v.yar) : null;
   if (hitT?.ok) return json({ ok: true, brif: ekle(hitT.brif), charged: false, onbellek: true }, 200, origin);
   if (t.istemDolu) return fail("daily_usd_cap", 503, origin);
 
@@ -1364,7 +1504,7 @@ async function istem(c, a) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = istemTemizle(o.obj);
+    temiz = istemTemizle(o.obj, v.fikir, v.yar);
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
   }
   await olcum(c, "aivideo_istem", uid, o, err);
