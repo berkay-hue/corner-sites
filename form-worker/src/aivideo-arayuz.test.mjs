@@ -972,3 +972,40 @@ test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen
   const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a40" defer');
   assert.ok(g > 0 && a > g, "görsel dil kataloğu smc-admin.js'ten önce");
 });
+
+/* ---- F12-6: Geliştir panelinde Şekil yönergesi (segment; "ayni" varsayılan, değer gonder'in 4. bağımsız değişkeni) ---- */
+test("F12-6 gelistirPanel Şekil: 5 seçenek TR/EN, varsayılan Aynı kalsın, seçilen değer gonder'e gider, gönderirken kilitli", async () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const sh = (tur, yazi) => ({ tur, satirlar: [yazi] });
+  const film = { sahneler: [sh("kinetic", "Kanca"), sh("kinetic", "Bir"), sh("kinetic", "İki"), sh("kapanis", "Son")] };
+  const kur = (EN) => {
+    const cagri = [];
+    let coz;
+    const V = AR.turev({ EN, istek: () => Promise.resolve({ ok: true }), duyur() {}, fiyat: () => ({ gelistir: 10, benzer: 20 }), kap: govdeYap() });
+    const P = V.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s),
+      gonder: (...a) => { cagri.push(a); return new Promise(r => { coz = r; }); } }, new Dugum("button"));
+    return { P, cagri, coz: () => coz() };
+  };
+  const { P, cagri, coz } = kur(false);
+  const sk = P.sekil;
+  assert.equal(sk.tagName, "FIELDSET"); assert.match(sk.className, /av-segment av-turev-sekil/);
+  assert.equal(sk.children[0].textContent, "Şekil");
+  assert.deepEqual(sk.radyolar.map(r => r.value), ["ayni", "yumusak", "ikon", "organik", "keskin"]);
+  assert.deepEqual(sk.children[1].children.map(c => c.children[1].children[0].textContent), ["Aynı kalsın", "Daha yumuşak", "İkonlu", "Organik", "Keskin"]);
+  assert.equal(sk.value, "ayni", "varsayılan: değişmesin");
+  assert.ok(P.d.govde.children.includes(sk), "panelde");
+  assert.ok(P.d.govde.children.indexOf(sk) > P.d.govde.children.indexOf(P.metin) && P.d.govde.children.indexOf(sk) < P.d.govde.children.indexOf(P.onay), "istek alanından sonra, onaydan önce");
+  fsSec(sk, "organik"); assert.equal(sk.value, "organik");
+  P.kutular[0].cb.checked = true; P.kutular[0].cb.dispatchEvent(new Olay("change"));
+  P.metin.value = "daha sade"; P.gonder.click();
+  await bekle();
+  assert.equal(cagri.length, 1);
+  assert.deepEqual(cagri[0][0], [1]); assert.equal(cagri[0][1], "daha sade"); assert.equal(typeof cagri[0][2], "function");
+  assert.equal(cagri[0][3], "organik", "şekil 4. bağımsız değişken");
+  assert.equal(sk.disabled, true, "gönderirken şekil seçimi kilitli");
+  coz(); await bekle(); await bekle();
+  // EN etiketleri
+  const E = kur(true).P.sekil;
+  assert.equal(E.children[0].textContent, "Shape");
+  assert.deepEqual(E.children[1].children.map(c => c.children[1].children[0].textContent), ["Keep as is", "Softer", "Icons", "Organic", "Sharp"]);
+});

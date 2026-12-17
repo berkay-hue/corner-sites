@@ -379,12 +379,12 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
   assert.match(P, /min-(width|height):var\(--dokunma\)/);
 });
 
-test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f21, css f15; admin.html etiket kataloğu smc-admin a40'tan önce", () => {
+test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a40'tan önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f1" defer'), c = h.indexOf('/assets/aivideo.js?v=f21" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f1" defer'), c = h.indexOf('/assets/aivideo.js?v=f22" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f15"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f16"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");

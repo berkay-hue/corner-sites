@@ -14,7 +14,7 @@ import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } 
 import { izCikar } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE } from "./aivideo-gorsel-dil.js";
-import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
+import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
 export const IMZA_TAM_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2})(\|g:[a-z]{2})?)?$/;
@@ -248,7 +248,14 @@ export function gelistirGirdi(b, { yaratici = false } = {}) {
     gonderilen.set(x.i, s); secili.push({ i: x.i, sahne: s });
   }
   secili.sort((p, q) => p.i - q.i);
-  return { v: { ebeveyn: b.ebeveyn_id, sahneler: [...sec].sort((p, q) => p - q), istek, film_ozet: oz, secili, gonderilen, ozel } };
+  // F12-6: kullanıcının Şekil seçimi (Geliştir paneli). Yok/null/"ayni" = modelin yönergesi kalır; geçerli değer modelin sekil'ini ezer;
+  // bilinmeyen değer 400 (diğer alanlarla aynı). Sahne istemine yalnız enum girer (YONERGE_CEVIRI.sekil).
+  let sekil = null;
+  if (b.sekil !== undefined && b.sekil !== null && b.sekil !== "ayni") {
+    if (typeof b.sekil !== "string" || !YONERGE.sekil.includes(b.sekil)) return { field: "sekil" };
+    sekil = b.sekil;
+  }
+  return { v: { ebeveyn: b.ebeveyn_id, sahneler: [...sec].sort((p, q) => p - q), istek, film_ozet: oz, secili, gonderilen, ozel, ...(sekil ? { sekil } : {}) } };
 }
 
 // Seçili sahnelerin sınıfı (§2.1): yenile (ebeveynde özel: kodu yeni yönergeyle yeniden yazılır), cevir (özel değil, çocukta özel < OZEL_SAYI),
@@ -280,7 +287,8 @@ export async function gelistir(c, a) {
   const g = gelistirGirdi(body, { yaratici: true });
   if (g.field) return fail("bad_input", 400, origin, { field: gelistirGirdi(body).field || g.field });
   const v = g.v, oz = v.film_ozet, day = genDay(), month = day.slice(0, 7);
-  const proje = await cocukId("gelistir", `${uid}|${v.ebeveyn}|${v.sahneler.join(",")}|${normIstek(v.istek)}|${day}`);
+  // F12-6: Şekil seçimi kimliğe yalnız seçiliyse eklenir (seçimsiz gövdenin kimliği F12-5 ile aynı kalır)
+  const proje = await cocukId("gelistir", `${uid}|${v.ebeveyn}|${v.sahneler.join(",")}|${normIstek(v.istek)}|${day}${v.sekil ? `|sk:${v.sekil}` : ""}`);
   try {
     return await gelistirIs(c, a, v, oz, proje, day, month);
   } catch (e) {
@@ -324,7 +332,7 @@ export function gelistirMesajiYar(b) {
     + "Gönderilen HER sahneyi {\"sahneler\":[{\"i\":..., \"sahne\":{\"satirlar\":[...], \"gorsel\":\"...\", \"vurus\":..., \"veri\":{...}}, \"yonerge\":{...}}]} "
     + "biçiminde döndür; veri yalnız sahne sayı (grafik), ilişki (dugumler+baglar) ya da kart (kartlar) gösteriyorsa yazılır. yonerge, sahnenin görsel "
     + "kodu için kapalı değişiklik listesidir: tempo (hizli|yavas|ayni), yogunluk (sade|zengin|ayni), vurgu (metin|sekil|sayi|ayni), renk "
-    + "(koyu|acik|vurgu_fazla|ayni), derinlik (artir|ayni), teknik (koru|degistir). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz.";
+    + "(koyu|acik|vurgu_fazla|ayni), derinlik (artir|ayni), teknik (koru|degistir), sekil (yumusak|ikon|organik|keskin|ayni). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz.";
 }
 
 // F11d (§9): yaratıcı Geliştir tekniği yalnız iç etikettir (teknikSec/son teknikler yok, rnd tüketmez). koru: önceki geçerliyse aynen
@@ -474,7 +482,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
     const sn = sinifMap.get(i);
     // F11d (§9): yaratıcıda metin sınıfı ve kapanış atlaması yok (kapanış da özel, F11c M2)
     if (!yar && (sn === "metin" || sh.tur === "kapanis")) continue;
-    const y = yonerge.get(i) || { ...YONERGE_VARSAYILAN };
+    const y = { ...(yonerge.get(i) || YONERGE_VARSAYILAN), ...(v.sekil ? { sekil: v.sekil } : {}) };  // F12-6: kullanıcının Şekil seçimi modeli ezer
     const eski = ebeveynKod.get(i);
     const onceki = eski?.teknik || (TEKNIK_KOD.has(v.ozel.get(i)?.teknik) ? v.ozel.get(i).teknik : null);
     const teknik = yar ? yaraticiTeknik(sh.tur, y.teknik === "koru" ? onceki : null, onceki, kullanilan)

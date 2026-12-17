@@ -108,13 +108,14 @@ test("F11d-5 kip(): geri çağrısız eski kullanım aynı; geri çağrı hatas�
 });
 
 /* ---------- 2) Stil ızgarası ↔ not ---------- */
-function tarzKipKur(EN) {
+function tarzKipKur(EN, br) {
   const kardes = { ad: "dil" }, ekler = [];
   const parent = { insertBefore(x, ref) { ekler.push({ x, ref }); x.parentNode = parent; return x; } };
   const tarz = { hidden: false, value: "kinetik", parentNode: parent, nextSibling: kardes };
   const duyurular = [];
   const ctx = { o: { tarz }, T: (tr, en) => (EN ? en : tr), el: (t, s, m) => ({ etiket: t, sinif: s, textContent: m, hidden: false }), duyur: (m) => duyurular.push(m) };
   vm.createContext(ctx);
+  ctx.br = br || null;  // F12-6: Brif ayrıntıları (yoksa null: eski davranış)
   const fn = vm.runInContext("var tarzYok=null;" + kes(BAS, "function tarzKip(") + ";tarzKip", ctx);
   return { fn, tarz, ekler, kardes, duyurular };
 }
@@ -157,8 +158,9 @@ test("F11d-5 baslangic: kip seçici eski yerinde (Ayrıntılar → Akış → ki
 });
 
 /* ---------- 3) doldur ---------- */
-function doldurKur(yaratici) {
+function doldurKur(yaratici, br) {
   const ctx = {
+    br: br || null,  // F12-6
     konu: { value: "" }, kitle: { value: "" }, amac: { value: "tanitim" }, ton: { value: "samimi" }, amacSec: false, tonSec: false, kitleSv: null,
     AD: { amac: { tanitim: 1, egitim: 1 }, ton: { samimi: 1, resmi: 1 } },
     S: { TARZ_OTO: "oto", TARZ: ["kinetik", "neon", "minimal"] },
