@@ -1123,7 +1123,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
   const um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("Haftalık rapor") && um.includes("üç adım sırayla") && um.includes("GÖRSEL İPUCU") && !/TEKN[İI]K/.test(um));
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne7-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne8-y");
   assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
   assert.equal(one(db2, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).istem_surum, SI.SAHNE_YAR2_SURUM);
   assert.ok(!um.includes("ÖNERİLEN İKONLAR"));
@@ -2008,7 +2008,7 @@ test("F12-3 nesneler: yaraticiAta hepsi'de ik (yalnız kanonik ikon adı), bilin
   assert.deepEqual(sahneTemizle({ ...taban, nesneler: ["  roket  ", "", 5, "kalp", "ev", "araba"] }).nesneler, ["roket", "kalp", "ev"]);
 });
 
-test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + av-sahne7-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
+test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİL AİLESİ + av-sahne8-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
   const db = freshDb({ gd: true });
   const { pid } = await hepsiKaydet(db, { film: NES_FILM(), gd: "gb" });
   const log = console.log, yazilan = [];
@@ -2019,7 +2019,12 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + av-sah
   assert.equal(r3.f.bodies[0].system, SI.SAHNE_SISTEM_YAR3_BLOK);
   const um3 = userMetni(r3.f.bodies[0]);
   assert.ok(um3.includes("ÖNERİLEN İKONLAR: musteri, roket") && !um3.includes("rocket") && !um3.includes("bilinmeyen"));
-  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne7-y");
+  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne8-y");
+  // F12-4: atamadaki sa (sahne 2) k3 mesajında ŞEKİL AİLESİ satırı olur; önceki sahnenin (1) ailesi de yazılır
+  const atS = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", pid).atama).s;
+  const sa2 = atS.find(x => x.sahne_i === 2).sa, sa1 = atS.find(x => x.sahne_i === 1).sa;
+  assert.ok(SEKIL_AILE[sa2] && SEKIL_AILE[sa1] && sa1 !== sa2, JSON.stringify([sa1, sa2]));
+  assert.ok(um3.includes(`ŞEKİL AİLESİ: ${sa2} — ${SEKIL_AILE[sa2]} (önceki sahne: ${sa1})`), um3);
   assert.equal(K3_SURUM, SI.SAHNE_YAR_SURUM);
   // bilinmeyen y.ikon adı yalnız loglanır (kod reddedilmez); çözülen adlar (roket, müşteriler) loglanmaz
   assert.deepEqual(yazilan.filter(l => l.includes("ikon_bilinmeyen")), ["aivideo ikon_bilinmeyen 2 qqqzzz"]);
@@ -2030,6 +2035,7 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + av-sah
   assert.equal(r2.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
   assert.ok(!userMetni(r2.f.bodies[0]).includes("ÖNERİLEN İKONLAR"));
   assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r2.body.kod_id).istem_surum, "av-sahne6-y");
+  assert.ok(!userMetni(r2.f.bodies[0]).includes("ŞEKİL AİLESİ"), "k2 mesajında aile satırı yok");
   // k2 tekrar → kendi k2 kodu önbellekten; k3 → en yeni uygun satır (k2 kodu k3 kabukta çizilir)
   for (const kabuk of [undefined, 2, "3", 3.5, true, 3]) {
     const r = await sahneCall(db, { proje_id: pid, sahne_i: 2, ...(kabuk === undefined ? {} : { kabuk }) });
@@ -2185,4 +2191,44 @@ test("F12-3 inceleme: damga zinciri kopsa da k3 kodu k2'ye gitmez (kütüphane e
   const k2kod = kodEkle(db, { kod: KOD3, durum: "uretildi" });
   await sonuc(db, { kod_id: k2kod, ok: false, hata: "calisma" });
   assert.equal(one(db, "SELECT durum FROM aivideo_sahne_kod WHERE id = ?", k2kod).durum, "hata");
+});
+
+// ======== F12-4 şekil ailesi ekseni (plan §F12-4) ========
+const { SEKIL_AILE } = await import("./aivideo-gorsel-dil.js");
+
+test("F12-4 yaraticiAta: hepsi'de her sahne sa taşır (kart aileleri), ardışık tekrar yok, ≥5 sahnede ≥3 aile, tohumlu; hepsi yokken sa yok; teknikler aile ekseninden bağımsız", async () => {
+  const db = freshDb({ gd: true });
+  const { GORSEL_DIL } = await import("./aivideo-gorsel-dil.js");
+  const gbAile = GORSEL_DIL.find(k => k.kod === "gb").sekil_aileleri;
+  for (let i = 0; i < 12; i++) {
+    const pid = `proje-aile-${String(i).padStart(4, "0")}`;
+    const { a } = await hepsiAta(db, { pid, gd: "gb" });
+    const sa = a.atama.s.map(x => x.sa);
+    assert.ok(sa.every(x => gbAile.includes(x)), JSON.stringify(sa));
+    assert.ok(sa.every((x, k) => k === 0 || x !== sa[k - 1]), `ardışık tekrar ${sa}`);
+    if (sa.length >= 5) assert.ok(new Set(sa).size >= 3, `aile çeşidi ${sa}`);
+    const { a: b } = await hepsiAta(db, { pid, gd: "gb" });
+    assert.deepEqual(b.atama.s.map(x => [x.sa, x.teknik]), a.atama.s.map(x => [x.sa, x.teknik]), "aynı tohum → aynı aile + teknik");
+    // görsel dil yokken 8 ailenin hepsi aday; teknik dizisi kartla aynı (aile ayrı tohumdan)
+    const { a: c } = await hepsiAta(db, { pid });
+    assert.ok(c.atama.s.every(x => Object.hasOwn(SEKIL_AILE, x.sa)));
+    assert.deepEqual(c.atama.s.map(x => x.teknik), a.atama.s.map(x => x.teknik));
+  }
+  const { a: eski } = await hepsiAta(db, { pid: "proje-aile-eski", hepsi: false, ozelAday: [2], ozelSayi: 2 });
+  assert.ok(eski.atama.s.length && eski.atama.s.every(x => !("sa" in x)), "hepsi yokken sa yok");
+});
+
+test("F12-4 sahneMesajiYar: ŞEKİL AİLESİ yalnız geçerli ailede; önceki aile geçersizse 'yok'; aile yokken mesaj bayt bayt aynı; YAR3 KALİTE aile serbest, k2 blok değişmez", () => {
+  const v = { i: 2, n: 6, sure: 3, oran: "9:16", dil: "tr", veri: { baslik: 10, metinler: [], sayilar: 0, etiketler: [] }, brif: "x", gorsel: "tek dev sayı", ikonlar: ["roket"] };
+  const yalin = SI.sahneMesajiYar(v);
+  assert.ok(!yalin.includes("ŞEKİL AİLESİ"));
+  for (const bozuk of ["", "daire", "__proto__", "constructor", 5, null, ["organik"]]) assert.equal(SI.sahneMesajiYar({ ...v, aile: bozuk, onceAile: "organik" }), yalin, String(bozuk));
+  const m = SI.sahneMesajiYar({ ...v, aile: "izometrik", onceAile: "organik" });
+  assert.ok(m.includes(`ŞEKİL AİLESİ: izometrik — ${SEKIL_AILE.izometrik} (önceki sahne: organik). Öneridir`), m);
+  assert.ok(m.indexOf("ÖNERİLEN İKONLAR") < m.indexOf("ŞEKİL AİLESİ"));
+  assert.ok(SI.sahneMesajiYar({ ...v, aile: "izometrik", onceAile: "toString" }).includes("(önceki sahne: yok)"));
+  assert.ok(SI.sahneMesajiYar({ ...v, aile: "izometrik" }).includes("(önceki sahne: yok)"));
+  assert.ok(SI.SAHNE_SISTEM_YAR3_BLOK.includes("şekil ailesi değişir"));
+  assert.ok(!SI.SAHNE_SISTEM_YAR_BLOK.includes("şekil ailesi"));
+  assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
 });

@@ -222,3 +222,34 @@ test("worker ve istemci kart listeleri eşit (kod, tarz_uyum, palet_varyant)", (
   assert.equal(I.doku(""), null);
   assert.ok(Object.isFrozen(I.KARTLAR) && Object.isFrozen(I.KARTLAR[0].palet_varyant));
 });
+
+// ======== F12-4 şekil aileleri ========
+test("F12-4 SEKIL_AILE: 8 aile, donuk; her kartta sekil_aileleri ⊂ SEKIL_AILE, 3 tekil aile; istemci kopyasına girmez", () => {
+  assert.deepEqual(G.SEKIL_AILE_KOD, ["organik", "yumusak", "kesik_katman", "cizgi_ikon", "akiskan_egri", "izometrik", "dolu_ikon", "keskin_geometrik"]);
+  assert.ok(Object.isFrozen(G.SEKIL_AILE) && Object.isFrozen(G.SEKIL_AILE_KOD));
+  for (const a of G.SEKIL_AILE_KOD) assert.ok(typeof G.SEKIL_AILE[a] === "string" && G.SEKIL_AILE[a].length >= 20, a);
+  const kullanilan = new Set();
+  for (const k of GORSEL_DIL) {
+    assert.ok(Array.isArray(k.sekil_aileleri) && k.sekil_aileleri.length === 3 && new Set(k.sekil_aileleri).size === 3, k.kod);
+    for (const a of k.sekil_aileleri) { assert.ok(Object.hasOwn(G.SEKIL_AILE, a), `${k.kod} ${a}`); kullanilan.add(a); }
+  }
+  assert.equal(kullanilan.size, 8, "her aile en az bir kartta");
+});
+
+test("F12-4 aileSirala: ardışık tekrar yok, n≥5'te ≥3 aile, tohumlu, kart aileleri; bilinmeyen kartta 8 aile", () => {
+  for (const gd of [...GORSEL_KOD, null, "zz"]) {
+    const havuz = gorselBul(gd)?.sekil_aileleri || G.SEKIL_AILE_KOD;
+    for (let s = 1; s <= 40; s++) for (let n = 0; n <= 12; n++) {
+      const L = G.aileSirala(mulberry(s), gd, n);
+      assert.equal(L.length, n);
+      assert.ok(L.every(x => havuz.includes(x)), `${gd} ${L}`);
+      assert.ok(L.every((x, i) => i === 0 || x !== L[i - 1]), `${gd} s${s} ${L}`);
+      if (n >= 5) assert.ok(new Set(L).size >= 3, `${gd} s${s} ${L}`);
+      if (n >= 3 && havuz.length >= 3) assert.equal(new Set(L.slice(0, 3)).size, 3, "ilk 3 sahne üç ayrı aile");
+      assert.deepEqual(G.aileSirala(mulberry(s), gd, n), L);
+    }
+  }
+  const hepsi = new Set();
+  for (let s = 1; s <= 60; s++) G.aileSirala(mulberry(s), null, 8).forEach(x => hepsi.add(x));
+  assert.equal(hepsi.size, 8);
+});
