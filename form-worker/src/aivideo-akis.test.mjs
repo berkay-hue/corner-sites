@@ -421,7 +421,7 @@ test("çocuk etiketi (akis) + tvAl: geliştir/benzer, ebeveyn kimliği biçimi, 
 test("aivideo.js bağı: Geliştir paneli, gelistir gövde sınırı 8192, kodlar çocuk proje kimliğiyle, tv gelistir", () => {
   assert.match(JS, /govde\.mod==='gelistir'&&bayt>8192/);
   assert.match(JS, /V\.gelistirPanel\(\{film:f,adaylar:AK\.gelistirAdaylar\(f\)/);
-  assert.match(JS, /AK\.gelistirGovde\(f,pid,dz,t,pp\.sure\)/);
+  assert.match(JS, /gonder:function\(dz,t,ilerle,sk\)\{var g=AK\.gelistirGovde\(f,pid,dz,t,pp\.sure,sk\)/, 'F12-6: Şekil seçimi gövdeye');
   assert.match(JS, /OZ\.kodlar\(c\.film,y,y\.proje_id,ilerle\)/);
   assert.match(JS, /tv:\{tur:'gelistir',ebeveyn_id:pid,ebeveyn_ad:f\.baslik,konu:pp\.tv&&pp\.tv\.konu\}/);
   assert.match(JS, /AK\.cocukEtiket\(t\.tv,EN\)/);
@@ -501,4 +501,19 @@ test("F11c D → F11d gelistir adaylar yaratıcı film: sahne 0 ve özel kapanı
   assert.ok(AK.gelistirGovde(f, EB_ID, [1, n - 2], "daha kısa", 30));
   // standart film: aday listesi aynı (0<i<n-1)
   assert.deepEqual(AK.gelistirAdaylar(ebeveyn()).map(x => x.i), Array.from({ length: n - 2 }, (_, k) => k + 1));
+});
+
+/* ---- F12-6: gelistirGovde şekil yönergesi: yalnız yumusak|ikon|organik|keskin gövdeye girer; ayni/bilinmeyen/yok → alan yok ---- */
+test("F12-6 gelistirGovde sekil: geçerli değer govde.sekil, 'ayni'/bilinmeyen/yok alan eklemez; sözlük sunucu enum'u ile aynı", () => {
+  const eb = ebeveyn();
+  assert.deepEqual([...AK.SEKIL_YONERGE], ["yumusak", "ikon", "organik", "keskin"]);
+  assert.ok(Object.isFrozen(AK));
+  for (const v of AK.SEKIL_YONERGE) assert.equal(AK.gelistirGovde(eb, EB_ID, [2], "daha sade", 30, v).govde.sekil, v);
+  for (const v of ["ayni", "YUMUSAK", "kare", "", null, undefined, 3, ["ikon"]]) {
+    const g = AK.gelistirGovde(eb, EB_ID, [2], "daha sade", 30, v);
+    assert.ok(g && !("sekil" in g.govde), "alan yok: " + String(v));
+  }
+  const tam = AK.gelistirGovde(eb, EB_ID, [2], "daha sade", 30, "ikon").govde, yok = AK.gelistirGovde(eb, EB_ID, [2], "daha sade", 30).govde;
+  delete tam.sekil; assert.deepEqual(tam, yok, "şekil dışındaki gövde aynı");
+  assert.equal(AK.gelistirGovde(eb, EB_ID, [0], "daha sade", 30, "ikon"), null, "geçersiz seçim şekille de null");
 });

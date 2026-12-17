@@ -972,3 +972,70 @@ test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen
   const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a40" defer');
   assert.ok(g > 0 && a > g, "görsel dil kataloğu smc-admin.js'ten önce");
 });
+
+/* ---- F12-6: Geliştir panelinde Şekil yönergesi (segment; "ayni" varsayılan, değer gonder'in 4. bağımsız değişkeni) ---- */
+test("F12-6 gelistirPanel Şekil: 5 seçenek TR/EN, varsayılan Otomatik (inceleme G1), seçilen değer gonder'e gider, gönderirken kilitli", async () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const sh = (tur, yazi) => ({ tur, satirlar: [yazi] });
+  const film = { sahneler: [sh("kinetic", "Kanca"), sh("kinetic", "Bir"), sh("kinetic", "İki"), sh("kapanis", "Son")] };
+  const kur = (EN) => {
+    const cagri = [];
+    let coz;
+    const V = AR.turev({ EN, istek: () => Promise.resolve({ ok: true }), duyur() {}, fiyat: () => ({ gelistir: 10, benzer: 20 }), kap: govdeYap() });
+    const P = V.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s),
+      gonder: (...a) => { cagri.push(a); return new Promise(r => { coz = r; }); } }, new Dugum("button"));
+    return { P, cagri, coz: () => coz() };
+  };
+  const { P, cagri, coz } = kur(false);
+  const sk = P.sekil;
+  assert.equal(sk.tagName, "FIELDSET"); assert.match(sk.className, /av-segment av-turev-sekil/);
+  assert.equal(sk.children[0].textContent, "Şekil");
+  assert.deepEqual(sk.radyolar.map(r => r.value), ["ayni", "yumusak", "ikon", "organik", "keskin"]);
+  assert.deepEqual(sk.children[1].children.map(c => c.children[1].children[0].textContent), ["Otomatik", "Daha yumuşak", "İkonlu", "Organik", "Keskin"]);
+  assert.equal(sk.value, "ayni", "varsayılan: Otomatik (gövdeye şekil girmez)");
+  assert.ok(sk.textContent.includes("Seçtiğin şekil yalnız yeniden çizilen sahnelere uygulanır."), "ipucu: kapsam (inceleme D2)");
+  assert.ok(P.d.govde.children.includes(sk), "panelde");
+  assert.ok(P.d.govde.children.indexOf(sk) > P.d.govde.children.indexOf(P.metin) && P.d.govde.children.indexOf(sk) < P.d.govde.children.indexOf(P.onay), "istek alanından sonra, onaydan önce");
+  fsSec(sk, "organik"); assert.equal(sk.value, "organik");
+  P.kutular[0].cb.checked = true; P.kutular[0].cb.dispatchEvent(new Olay("change"));
+  P.metin.value = "daha sade"; P.gonder.click();
+  await bekle();
+  assert.equal(cagri.length, 1);
+  assert.deepEqual(cagri[0][0], [1]); assert.equal(cagri[0][1], "daha sade"); assert.equal(typeof cagri[0][2], "function");
+  assert.equal(cagri[0][3], "organik", "şekil 4. bağımsız değişken");
+  assert.equal(sk.disabled, true, "gönderirken şekil seçimi kilitli");
+  coz(); await bekle(); await bekle();
+  // EN etiketleri
+  const E = kur(true).P.sekil;
+  assert.equal(E.children[0].textContent, "Shape");
+  assert.deepEqual(E.children[1].children.map(c => c.children[1].children[0].textContent), ["Auto", "Softer", "Icons", "Organic", "Sharp"]);
+  assert.ok(E.textContent.includes("The shape you pick applies only to scenes that are redrawn."));
+});
+
+/* inceleme D3: Revize'ye yönlendirmede Şekil seçimi devre dışı + notta kullanılmayacağı yazar */
+test("F12-6 gelistirPanel Şekil: hepsi metin / 409 yalniz_metin_revize → segment kapalı, not şeklin Revize'de kullanılmadığını söyler", async () => {
+  const AK = req(new URL(KOK + "aivideo-akis.js", import.meta.url).pathname);
+  const sh = (tur, yazi, ozel) => ({ tur, satirlar: [yazi], ...(ozel ? { ozel: { teknik: "cv", yedek_tur: "kinetic" } } : {}) });
+  const film = { sahneler: [sh("kinetic", "Kanca"), sh("kinetic", "Bir"), sh("kinetic", "İki"), sh("kapanis", "Son")] };
+  let cevap = () => Promise.reject({ kod: "yalniz_metin_revize", durum: 409 });
+  const revize = [];
+  const V = AR.turev({ EN: false, istek: () => Promise.resolve({ ok: true }), duyur() {}, fiyat: () => ({ gelistir: 10, benzer: 20 }), kap: govdeYap() });
+  const P = V.gelistirPanel({ film, adaylar: AK.gelistirAdaylar(film), durum: s => AK.gelistirDurum(film, s), revize: (s, t) => revize.push([s, t]),
+    gonder: () => cevap() }, new Dugum("button"));
+  const sk = P.sekil;
+  assert.equal(sk.disabled, false, "kod sahnesi seçiliyken açık");
+  fsSec(sk, "keskin");
+  P.kutular[0].cb.checked = true; P.kutular[0].cb.dispatchEvent(new Olay("change"));
+  assert.doesNotMatch(P.onay.textContent, /Revize/);
+  P.metin.value = "daha sade"; P.gonder.click(); await bekle(); await bekle();
+  assert.equal(sk.disabled, true, "Revize'ye dönünce şekil kapalı");
+  assert.match(P.onay.textContent, /Revize kredi harcamaz\. Şekil seçimi Revize'de kullanılmaz\.$/);
+  fsSec(sk, "ayni"); P.guncelle();
+  assert.doesNotMatch(P.onay.textContent, /Şekil seçimi/, "Otomatik'te ek not yok");
+  // hepsi metin film (ebeveynde 3 özel çevrim): baştan kapalı
+  const f3 = { sahneler: [sh("kinetic", "a"), sh("ozel", "b", true), sh("ozel", "c", true), sh("ozel", "d", true), sh("kinetic", "e"), sh("kapanis", "f")] };
+  const P3 = V.gelistirPanel({ film: f3, adaylar: AK.gelistirAdaylar(f3), durum: s => AK.gelistirDurum(f3, s), revize() {}, gonder: () => Promise.resolve() }, new Dugum("button"));
+  const m = P3.kutular.find(k => !k.ym.hidden);
+  assert.ok(m, "yalnız metin rozetli aday var");
+  m.cb.checked = true; m.cb.dispatchEvent(new Olay("change")); assert.equal(P3.sekil.disabled, true, "yalnız metin seçimde baştan kapalı");
+});

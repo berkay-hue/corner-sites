@@ -212,9 +212,11 @@
     });
     return { sinif, hepsiMetin: dz.length > 0 && dz.every(i => sinif[i] === 'metin') };
   }
-  /* gelistirGovde(film, ebeveynId, dizin, istek, sure) → {govde, gon: Map(i → gönderilen sahnenin tam kopyası)} | null
-     özel kod (≤12 KB) gövdeye girmez; film_ozet revize ile aynı */
-  function gelistirGovde(film, ebeveynId, dizin, istek, sure) {
+  /* gelistirGovde(film, ebeveynId, dizin, istek, sure, sekil?) → {govde, gon: Map(i → gönderilen sahnenin tam kopyası)} | null
+     özel kod (≤12 KB) gövdeye girmez; film_ozet revize ile aynı. F12-6: sekil yalnız SEKIL_YONERGE değerlerinden biriyse
+     gövdeye girer ("ayni"/bilinmeyen = alan yok; sunucu bilinmeyene 400 döner) */
+  const SEKIL_YONERGE = ['yumusak', 'ikon', 'organik', 'keskin'];
+  function gelistirGovde(film, ebeveynId, dizin, istek, sure, sekil) {
     if (!film || !Array.isArray(film.sahneler) || typeof ebeveynId !== 'string' || !PID.test(ebeveynId)) return null;
     const ad = new Set(gelistirAdaylar(film).map(x => x.i));
     const dz = Array.from(new Set(Array.isArray(dizin) ? dizin : [])).sort((a, b) => a - b);
@@ -226,8 +228,10 @@
       return { i, sahne: g };
     });
     const b = typeof film.baslik === 'string' ? film.baslik.trim().slice(0, 60) : '';
-    return { gon, govde: { mod: 'gelistir', ebeveyn_id: ebeveynId, sahneler: dz, istek: t,
-      film_ozet: { baslik: b, bpm: film.bpm, sure, dil: film.dil, palet: film.palet, tarz: film.tarz, sahne_sayisi: film.sahneler.length }, secili } };
+    const govde = { mod: 'gelistir', ebeveyn_id: ebeveynId, sahneler: dz, istek: t,
+      film_ozet: { baslik: b, bpm: film.bpm, sure, dil: film.dil, palet: film.palet, tarz: film.tarz, sahne_sayisi: film.sahneler.length }, secili };
+    if (SEKIL_YONERGE.indexOf(sekil) >= 0) govde.sekil = sekil;
+    return { gon, govde };
   }
   /* cocukFilm(eb, temiz, y, o?) → {film, secili[]}: temiz = revizeTemizle(...).sahneler [{i, sahne}].
      Seçilmeyen sahneler ebeveynin bayt kopyası; tohum (sunucu), tarz, yönetim, palet, bpm, imza ebeveynden.
@@ -429,5 +433,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, SAHNE_MAX, GELISTIR_YAR_MAX, yaraticiMi, kipKorur, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, SAHNE_MAX, GELISTIR_YAR_MAX, SEKIL_YONERGE, yaraticiMi, kipKorur, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
 });

@@ -305,13 +305,15 @@ export function revizeMesajiYar(b) {
 // ---- F11b Geliştir (mod "gelistir", plan §2) ----
 // SISTEM ve ISTEM_SURUM değişmez (plan/revize önbellek özeti ve A'nın sabit testleri onlara bağlı). GELİŞTİR yönergesi tamamen
 // kullanıcı mesajındadır; metin değişirse GELISTIR_SURUM artırılır. Serbest istek metni yalnız bu çağrıya girer (sahne kodu istemine değil).
-export const GELISTIR_SURUM = "av-gel1";
+// F12-6: sekil yönergesi (yumusak|ikon|organik|keskin|ayni) eklendi → av-gel2.
+export const GELISTIR_SURUM = "av-gel2";
 // Kapalı yönerge: sahne kodu istemine (A, sahneMesaji GELİŞTİRME bloğu) yalnız bu enumlar gider. "ayni"/"koru" = değişiklik yok.
 export const YONERGE = Object.freeze({
   tempo: ["hizli", "yavas", "ayni"], yogunluk: ["sade", "zengin", "ayni"], vurgu: ["metin", "sekil", "sayi", "ayni"],
   renk: ["koyu", "acik", "vurgu_fazla", "ayni"], derinlik: ["artir", "ayni"], teknik: ["koru", "degistir"],
+  sekil: ["yumusak", "ikon", "organik", "keskin", "ayni"],
 });
-export const YONERGE_VARSAYILAN = Object.freeze({ tempo: "ayni", yogunluk: "ayni", vurgu: "ayni", renk: "ayni", derinlik: "ayni", teknik: "koru" });
+export const YONERGE_VARSAYILAN = Object.freeze({ tempo: "ayni", yogunluk: "ayni", vurgu: "ayni", renk: "ayni", derinlik: "ayni", teknik: "koru", sekil: "ayni" });
 // Yönergeyi beyaz listeye süz: geçersiz/eksik alan varsayılana düşer (model çıktısı ya da kayıtlı atama).
 export function yonergeTemizle(y) {
   const o = y && typeof y === "object" && !Array.isArray(y) ? y : {};
@@ -332,7 +334,7 @@ export function gelistirMesaji(b) {
     + "hareketini gerekirse yenile; isteğin gerektirmediği alanı değiştirme. Gönderilen HER sahneyi {\"sahneler\":[{\"i\":..., \"sahne\":{...}, "
     + "\"yonerge\":{...}}]} biçiminde döndür; sahne yukarıdaki sahne dilini izler. yonerge, sahnenin görsel kodu için kapalı değişiklik "
     + "listesidir: tempo (hizli|yavas|ayni), yogunluk (sade|zengin|ayni), vurgu (metin|sekil|sayi|ayni), renk (koyu|acik|vurgu_fazla|ayni), "
-    + "derinlik (artir|ayni), teknik (koru|degistir). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz.";
+    + "derinlik (artir|ayni), teknik (koru|degistir), sekil (yumusak|ikon|organik|keskin|ayni). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz.";
 }
 
 // ---- F9B istem geliştirici (mod "istem") ----

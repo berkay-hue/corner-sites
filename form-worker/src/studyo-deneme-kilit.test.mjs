@@ -85,9 +85,11 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f21", "aivideo.css": "f15", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f9", "aivideo-motor.js": "f8", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f5", "aivideo-akis.js": "f6", "aivideo-disa.js": "f6",
+    "aivideo.js": "f23", "aivideo.css": "f16", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f9", "aivideo-motor.js": "f8", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f6",
     "aivideo-sahne-host.js": "f9", "aivideo-ozel.js": "f7", "aivideo-gorsel-dil.js": "f1",
+    /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
+    "aivideo-brif.js": "f2",
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f1", "aivideo-puan-etiket.js": "f1",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
@@ -126,7 +128,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F10 U5: akış formu + varyasyon, aivideo.js'ten önce */
     "aivideo-akis.js",
     /* F11: özel sahne modülü */
-    "aivideo-ozel.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-ozel.js",
+    /* F12-6: brif modülü */
+    "aivideo-brif.js"]) assert.equal(sayi[m], 2, m);
   /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
   assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* F11b: görsel dil kataloğu iki AI Video sayfasında (paletten önce) + yönetim Sahne kütüphanesinde (görsel dil adı) */

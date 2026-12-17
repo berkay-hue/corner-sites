@@ -303,6 +303,9 @@ export const YONERGE_CEVIRI = {
   renk: { koyu: "daha koyu zemin", acik: "daha açık zemin", vurgu_fazla: "vurgu rengini daha çok kullan" },
   derinlik: { artir: "daha çok derinlik (katman, gölge, perspektif)" },
   teknik: { degistir: "tekniği değiştir (yeni teknik yukarıda)" },
+  // F12-6: kullanıcının Geliştir panelindeki Şekil seçimi (ya da modelin yönergesi); yalnız enum girer
+  sekil: { yumusak: "daha yumuşak şekiller (yuvarlak köşeler, akışkan eğriler)", ikon: "anlamı taşıyan basit ikon/sembol çizimleri kullan",
+    organik: "organik, doğal formlar (düzensiz eğriler)", keskin: "keskin, köşeli geometrik şekiller" },
 };
 export function yonergeSatiri(y) {
   if (!y || typeof y !== "object") return "";

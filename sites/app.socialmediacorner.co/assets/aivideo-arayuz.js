@@ -713,7 +713,7 @@
 
 
     /* gelistirPanel(p, tetik) → Geliştir dialog'u (açılmış). p = { film, adaylar: [{i, yazi, ozel}], durum(secili[]) → {sinif, hepsiMetin},
-       gonder(dizin, istek, ilerle(metin)) → Promise, revize?(dizin, istek), max? }. En çok 3 sahne (yaratıcı filmde p.max, F11d);
+       gonder(dizin, istek, ilerle(metin), sekil) → Promise, revize?(dizin, istek), max? }. sekil: 'ayni'|'yumusak'|'ikon'|'organik'|'keskin' (F12-6). En çok 3 sahne (yaratıcı filmde p.max, F11d);
        sınırın bir fazlası devre dışı ve açıklamalı.
        Hepsi "yalnız metin" ise onay düğmesi ücretsiz Revize'ye yönlendirir (sunucu 409 yalniz_metin_revize ile aynı karar). */
     function gelistirPanel(p, tetik) {
@@ -741,9 +741,17 @@
       const sy = el('p', 'ipucu av-turev-sayac'); sy.id = uid('tsy'); sy.setAttribute('aria-live', 'polite'); ta.setAttribute('aria-describedby', sy.id);
       const sayYaz = () => { sy.textContent = T(ta.value.length + '/300 karakter', ta.value.length + '/300 characters'); };
       ta.addEventListener('input', sayYaz); sayYaz();
+      /* F12-6: Şekil yönergesi (sunucu enum'u yumusak|ikon|organik|keskin; "ayni" gövdeye girmez). İnceleme: varsayılan "Otomatik" —
+         seçim yokken model yazdığın isteğe göre şekli değiştirebilir ("Aynı kalsın" etiketi bunu saklıyordu). Seçim yalnız yeniden
+         çizilen sahnelere uygulanır; Revize'ye (yalnız metin) yönlendirmede devre dışı. */
+      const sk = segment({ baslik: T('Şekil', 'Shape'), sinif: 'av-turev-sekil', deger: 'ayni', EN,
+        ipucu: T('Otomatik: yazdığın isteğe göre karar verilir. Seçtiğin şekil yalnız yeniden çizilen sahnelere uygulanır.', 'Auto: decided from what you write. The shape you pick applies only to scenes that are redrawn.'),
+        liste: [['ayni', T('Otomatik', 'Auto')], ['yumusak', T('Daha yumuşak', 'Softer')], ['ikon', T('İkonlu', 'Icons')],
+          ['organik', T('Organik', 'Organic')], ['keskin', T('Keskin', 'Sharp')]] });
+      sk.addEventListener('change', guncelle);
       const not = el('p', 'not av-turev-onay'), ilk = el('p', 'not av-turev-ilerle'), hata = el('p', 'not not-hata av-turev-hata');
       ilk.setAttribute('role', 'status'); ilk.hidden = true; hata.hidden = true; hata.setAttribute('tabindex', '-1');
-      [ml, ta, sy, not, ilk, hata].forEach(x => d.govde.appendChild(x));
+      [ml, ta, sy, sk, not, ilk, hata].forEach(x => d.govde.appendChild(x));
       let mesgul = false, zorla = false, hm = false;
       const vaz = dugme(T('Vazgeç', 'Cancel'), 'btn-cizgi', () => { if (!mesgul) d.kapat(); });
       const gb = dugme(etiket('gelistir'), 'btn-ana av-turev-gonder', gonder);
@@ -758,10 +766,11 @@
           if (!c && dolu) k.cb.setAttribute('aria-describedby', ip.id); else k.cb.removeAttribute('aria-describedby');
         });
         ip.hidden = !dolu;
-        hm = zorla || D0.hepsiMetin;
+        hm = zorla || D0.hepsiMetin; sk.disabled = mesgul || hm;
         const n = fiyat('gelistir');
         gb.textContent = hm ? T('Bunu ücretsiz Revize ile yap', 'Do this with free Revise') : etiket('gelistir');
         not.textContent = hm ? T('Seçtiğin sahnelerde yalnız metin değişir; Revize kredi harcamaz.', 'Only the text changes in the scenes you picked; Revise uses no credits.')
+          + (sk.value && sk.value !== 'ayni' ? T(' Şekil seçimi Revize\'de kullanılmaz.', ' The shape choice is not used in Revise.') : '')
           : (n !== null ? T(n + ' kredi düşülecek. ', n + (n === 1 ? ' credit' : ' credits') + ' will be used. ') : '') + T('Seçmediğin sahneler aynen kalır.', 'Scenes you did not select stay the same.');
       }
       function hataGoster(r) { hataYaz(hata, r); hata.hidden = false; duyur(hata.textContent); hata.focus(); }
@@ -774,7 +783,7 @@
         if (hm) { if (typeof p.revize === 'function') { d.kapat(); p.revize(s, t); } return; }
         mesgul = true; gb.setAttribute('aria-busy', 'true'); vaz.disabled = true; ta.readOnly = true; guncelle();
         ilk.hidden = false; ilk.textContent = T('Geliştiriliyor…', 'Improving…'); duyur(ilk.textContent);
-        Promise.resolve().then(() => p.gonder(s, t, m => { ilk.textContent = m; duyur(m); })).then(() => {
+        Promise.resolve().then(() => p.gonder(s, t, m => { ilk.textContent = m; duyur(m); }, sk.value)).then(() => {
           mesgul = false; d.kapat();
         }, r => {
           mesgul = false; gb.removeAttribute('aria-busy'); vaz.disabled = false; ta.readOnly = false; ilk.hidden = true;
@@ -784,7 +793,7 @@
       }
       guncelle();
       d.ac(tetik);
-      return { d, kutular, metin: ta, gonder: gb, onay: not, hata, guncelle, secili };
+      return { d, kutular, metin: ta, sekil: sk, gonder: gb, onay: not, hata, guncelle, secili };
     }
 
     /* benzerPanel(p, tetik) → Benzerini yap dialog'u (açılmış). p = { ad?, gd?: {kod, ad}, ayniKonu?(konu) → bool,

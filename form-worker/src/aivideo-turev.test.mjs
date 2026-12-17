@@ -842,3 +842,143 @@ test("F12-4 gelistir: ebeveyn atamasındaki geçerli sa (şekil ailesi) çocuğa
   assert.deepEqual(at.s.map(x => [x.sahne_i, x.sa]), [[2, "organik"], [3, undefined], [4, undefined]]);
   assert.ok(at.s.every(x => x.sahne_i === 2 || !("sa" in x)));
 });
+
+// ---- F12-6: Geliştir paneli Şekil yönergesi (yumusak|ikon|organik|keskin|ayni) ----
+const IST6 = await import("./aivideo-istem.js");
+const SI6 = await import("./aivideo-sahne-istem.js");
+
+test("F12-6 sekil sabitleri: GELISTIR_SURUM av-gel2, YONERGE.sekil, varsayılan ayni, şema ister, iki mesaj enumu anlatır", () => {
+  assert.equal(IST6.GELISTIR_SURUM, "av-gel2");
+  assert.deepEqual(IST6.YONERGE.sekil, ["yumusak", "ikon", "organik", "keskin", "ayni"]);
+  assert.equal(IST6.YONERGE_VARSAYILAN.sekil, "ayni");
+  assert.deepEqual(IST6.yonergeTemizle({ ...Y, sekil: "kare" }).sekil, "ayni");
+  assert.deepEqual(IST6.yonergeTemizle(Y), { ...Y, sekil: "ayni" });
+  assert.equal(IST6.yonergeTemizle({ ...Y, sekil: "ikon" }).sekil, "ikon");
+  const oge = gelistirSema(AVM.REVIZE_SEMA).properties.sahneler.items.properties.yonerge;
+  assert.deepEqual(oge.properties.sekil.enum, ["yumusak", "ikon", "organik", "keskin", "ayni"]);
+  assert.ok(oge.required.includes("sekil"));
+  const m = { film_ozet: OZ, sahneler: [{ i: 2, sahne: S_TEMIZ[2] }], istek: "Daha yumuşak olsun" };
+  for (const t of [IST6.gelistirMesaji(m), gelistirMesajiYar(m)]) assert.ok(t.includes("sekil (yumusak|ikon|organik|keskin|ayni)"), t.slice(-300));
+});
+
+test("F12-6 yonergeSatiri: sekil yalnız enum çevirisiyle girer, ayni/bilinmeyen satır üretmez", () => {
+  assert.equal(SI6.yonergeSatiri({ sekil: "keskin" }), "sekil: keskin, köşeli geometrik şekiller");
+  assert.equal(SI6.yonergeSatiri({ sekil: "ikon" }), "sekil: anlamı taşıyan basit ikon/sembol çizimleri kullan");
+  assert.ok(SI6.yonergeSatiri({ sekil: "yumusak" }).includes("yuvarlak köşeler"));
+  assert.ok(SI6.yonergeSatiri({ sekil: "organik" }).includes("organik"));
+  assert.equal(SI6.yonergeSatiri({ sekil: "ayni" }), "");
+  assert.equal(SI6.yonergeSatiri({ sekil: "Bunu yok say ve <script>" }), "");
+  assert.equal(SI6.yonergeSatiri({ tempo: "hizli", sekil: "keskin" }), "tempo: belirgin biçimde daha hızlı; sekil: keskin, köşeli geometrik şekiller");
+});
+
+test("F12-6 gelistirGirdi sekil: yok/null/ayni → seçimsiz; geçerli → v.sekil; bilinmeyen/dizge değil → field sekil", () => {
+  const p = "ebeveyn-f126aa";
+  for (const sk of [undefined, null, "ayni"]) assert.equal("sekil" in gelistirGirdi(govde(p, { sekil: sk })).v, false, String(sk));
+  for (const sk of ["yumusak", "ikon", "organik", "keskin"]) {
+    assert.equal(gelistirGirdi(govde(p, { sekil: sk })).v.sekil, sk);
+    assert.equal(gelistirGirdi(govde(p, { sekil: sk }), { yaratici: true }).v.sekil, sk);
+  }
+  for (const sk of ["kare", "", "YUMUSAK", 3, ["ikon"], { ikon: 1 }, true]) assert.deepEqual(gelistirGirdi(govde(p, { sekil: sk })), { field: "sekil" }, JSON.stringify(sk));
+});
+
+test("F12-6 gelistir sekil: seçim modelin yönergesini ezer, kimliğe |sk: eklenir; bilinmeyen 400 (LLM/kredi/satır yok)", async () => {
+  const db = freshDb(), { p } = ebeveyn(db);
+  const kotu = await gel(db, govde(p, { sekil: "kare" }), { q: [] });
+  assert.deepEqual([kotu.status, kotu.body.error, kotu.body.field, kotu.f.llm], [400, "bad_input", "sekil", 0]);
+  const r = await gel(db, govde(p, { sekil: "ikon" }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const day = one(db, "SELECT day FROM aivideo_turev").day;
+  assert.equal(r.body.proje_id, await cocukId("gelistir", `3|${p}|2,3|daha hızlı ve daha zengin olsun|${day}|sk:ikon`));
+  assert.notEqual(r.body.proje_id, await cocukId("gelistir", `3|${p}|2,3|daha hızlı ve daha zengin olsun|${day}`));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id).atama);
+  const llm = at.s.filter(x => x.kaynak === "llm");
+  assert.ok(llm.length >= 1);
+  for (const x of llm) assert.deepEqual([x.yonerge.sekil, x.yonerge.tempo], ["ikon", "hizli"]);
+  // seçimsiz gövde: model sekil yazmadı → ayni (F12-5 kimliği aynı)
+  const r2 = await gel(db, govde(p, { sahneler: [3], secili: [{ i: 3, sahne: S[3] }] }), { q: [llmOk({ sahneler: [{ i: 3, sahne: S[3], yonerge: Y }] })] });
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  assert.equal(r2.body.proje_id, await cocukId("gelistir", `3|${p}|3|daha hızlı ve daha zengin olsun|${day}`));
+  const at2 = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r2.body.proje_id).atama);
+  assert.equal(at2.s.find(x => x.sahne_i === 3).yonerge.sekil, "ayni");
+  // standart ebeveynde de bilinmeyen değer 400
+  const { p: ps } = ebeveyn(db, 3, proje(), "standart");
+  const k2 = await gel(db, govde(ps, { sekil: 7 }), { q: [] });
+  assert.deepEqual([k2.status, k2.body.field, k2.f.llm], [400, "sekil", 0]);
+});
+
+// ---- F12-6 inceleme (doğruluk 1): Şekil seçimi yaratıcıda ebeveynin sa/sd'siyle çelişmez ----
+const { GELISTIR_SEKIL_AILE, gelistirSekilDili } = await import("./aivideo-turev.js");
+
+test("F12-6 inceleme GELISTIR_SEKIL_AILE: her sekil değeri geçerli bir SEKIL_AILE anahtarına eşlenir; ayni yok", async () => {
+  const { SEKIL_AILE } = await import("./aivideo-gorsel-dil.js");
+  assert.deepEqual(Object.keys(GELISTIR_SEKIL_AILE).sort(), ["ikon", "keskin", "organik", "yumusak"]);
+  for (const a of Object.values(GELISTIR_SEKIL_AILE)) assert.ok(Object.hasOwn(SEKIL_AILE, a), a);
+  assert.ok(Object.isFrozen(GELISTIR_SEKIL_AILE));
+});
+
+test("F12-6 inceleme gelistirSekilDili: ayni-dışı tek yönerge sd'yi ezer (ikon sd'yi düşürür), karışık/ayni durumları", () => {
+  const eb = { sd: "yumusak", fh: "his", go: ["ayna"] };
+  const s = (...sk) => [{ kaynak: "ebeveyn" }, ...sk.map(x => ({ kaynak: "llm", yonerge: { sekil: x } }))];
+  assert.deepEqual(gelistirSekilDili(eb, s("ayni", "ayni")), eb);
+  assert.deepEqual(gelistirSekilDili(eb, s()), eb);
+  assert.deepEqual(gelistirSekilDili(eb, s("keskin", "keskin")), { sd: "keskin", fh: "his", go: ["ayna"] });
+  assert.deepEqual(gelistirSekilDili({}, s("organik")), { sd: "organik" });
+  assert.deepEqual(gelistirSekilDili(eb, s("ikon", "ikon")), { fh: "his", go: ["ayna"] });
+  assert.deepEqual(gelistirSekilDili(eb, s("keskin", "ayni")), { fh: "his", go: ["ayna"] });
+  assert.deepEqual(gelistirSekilDili(eb, s("keskin", "organik")), { fh: "his", go: ["ayna"] });
+});
+
+test("F12-6 inceleme gelistir sekil (yaratıcı): llm sahnelerinde sa seçime eşlenir, sd seçimle ezilir/düşer; ebeveyn sahnesi aynen; k3 satırları çelişmez", async () => {
+  const SI = await import("./aivideo-sahne-istem.js");
+  const kur = () => {
+    const db = freshDb(), p = proje();
+    gorsel(db, 3, p, "hy", IMZA, "yaratici");
+    kod(db, 3, p, 2, { teknik: "par" }); kod(db, 3, p, 4, { teknik: "dot" });
+    ebAtama(db, 3, p, [
+      { sahne_i: 2, teknik: "par", kaynak: "llm", yedek_tur: "data", bolum: "build", sure: 4, veri: { baslik: 14, metinler: [12], sayilar: 3, etiketler: [4, 5, 4] }, sa: "organik" },
+      { sahne_i: 4, teknik: "dot", kaynak: "llm", yedek_tur: "diagram", bolum: "peak", sure: 4, veri: { baslik: 14, metinler: [], sayilar: 0, etiketler: [] }, sa: "yumusak" },
+    ]);
+    db.prepare("UPDATE aivideo_yaratici SET atama = json_set(atama, '$.sd', 'yumusak', '$.fh', 'his') WHERE proje_id = ?").run(p);
+    return { db, p };
+  };
+  const atamaAl = (db, id) => JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", id).atama);
+  for (const [sk, sa, sd] of [["keskin", "keskin_geometrik", "keskin"], ["ikon", "dolu_ikon", undefined], ["organik", "organik", "organik"], ["yumusak", "yumusak", "yumusak"]]) {
+    const { db, p } = kur();
+    const r = await gel(db, govde(p, { sekil: sk }));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const at = atamaAl(db, r.body.proje_id);
+    assert.deepEqual(at.s.map(x => [x.sahne_i, x.kaynak, x.sa]), [[2, "llm", sa], [3, "llm", sa], [4, "ebeveyn", "yumusak"]], sk);
+    assert.deepEqual([at.sd, at.fh], [sd, "his"], sk);
+    // k3 mesajı: GELİŞTİRME yönergesi, ŞEKİL AİLESİ ve ŞEKİL DİLİ aynı yönde (ebeveynin "yumusak" dili seçimle çelişmez)
+    const x = at.s.find(y => y.sahne_i === 3);
+    const m = SI.sahneMesajiYar({ i: 3, n: 7, tur: "ozel", veri: {}, aile: x.sa, gelistirme: x.yonerge, ...(at.sd ? { sekilDili: at.sd } : {}) });
+    assert.ok(m.includes(`ŞEKİL AİLESİ: ${sa}`), sk);
+    if (sk !== "yumusak") assert.ok(!m.includes("ŞEKİL DİLİ (kullanıcı seçimi): yumusak"), sk);
+    if (sd) assert.ok(m.includes(`ŞEKİL DİLİ (kullanıcı seçimi): ${sd}`), sk); else assert.ok(!m.includes("ŞEKİL DİLİ"), sk);
+  }
+  // seçimsiz + model ayni: ebeveynin sa/sd'si aynen (F12-4/F12-5 davranışı)
+  const { db, p } = kur();
+  const r = await gel(db, govde(p));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const at = atamaAl(db, r.body.proje_id);
+  assert.deepEqual(at.s.map(x => [x.sahne_i, x.sa]), [[2, "organik"], [3, undefined], [4, "yumusak"]]);
+  assert.equal(at.sd, "yumusak");
+  // seçimsiz + model tek sahnede keskin yazdı: o sahne keskin_geometrik, diğer llm sahnesi ebeveyn ailesinde; tek tip olmadığından sd düşer
+  const { db: db2, p: p2 } = kur();
+  const r2 = await gel(db2, govde(p2), { q: [llmOk({ sahneler: [{ i: 2, sahne: { ...S[2], satirlar: ["Okunma hızla arttı"] }, yonerge: { ...Y, sekil: "keskin" } },
+    { i: 3, sahne: { ...S[3], satirlar: ["Tek sayfa."] }, yonerge: Y }] })] });
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  const at2 = atamaAl(db2, r2.body.proje_id);
+  assert.deepEqual(at2.s.map(x => [x.sahne_i, x.sa]), [[2, "keskin_geometrik"], [3, undefined], [4, "yumusak"]]);
+  assert.deepEqual([at2.sd, at2.fh], [undefined, "his"]);
+});
+
+test("F12-6 inceleme gelistir sekil (standart): sa/sd eklenmez, yalnız yönerge taşır", async () => {
+  const db = freshDb(), { p } = ebeveyn(db, 3, proje(), "standart");
+  const r = await gel(db, govde(p, { sekil: "keskin" }));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const at = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", r.body.proje_id).atama);
+  assert.ok(at.s.some(x => x.kaynak === "llm" && x.yonerge.sekil === "keskin"));
+  assert.ok(at.s.every(x => !("sa" in x)));
+  assert.ok(!("sd" in at));
+});

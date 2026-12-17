@@ -234,6 +234,8 @@ test("kip: TR/EN eşliği — mod, kredi ve yetersiz kredi metinleri iki dilde; 
 
 /* ---------- F11c (§3.1): seçici kalkar, metin değişir, kapanış da özel ---------- */
 const AV_JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
+// F12-6: KOD/HATA/GUNLUK/AI_HATA tabloları aivideo-brif.js'e taşındı (aivideo.js ≤900 satır)
+const BRIF_JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-brif.js", import.meta.url), "utf8");
 const AV_CSS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.css", import.meta.url), "utf8");
 
 /* kip() için en küçük sahte DOM: el(etiket, sınıf, metin) + AR.segment (radyolu seçim) */
@@ -530,7 +532,7 @@ test("F11c iptal, meşgul ve k/N", async () => {
   assert.match(AV_JS, /not\.hidden=true;OZ\.iptal\(\);/, "yeni plan eski kuyruğu keser");
   assert.match(AV_JS, /addEventListener\('pagehide',function\(\)\{OZ\.iptal\(\)\}\)/, "sayfadan çıkışta kuyruk kesilir");
   assert.match(AV_JS, /\.then\(function\(m\)\{[^}]*if\(m!==null\)ac\(m\)\}\)/);
-  assert.match(AV_JS, /yaratici_kapasite:\['Yaratıcı kip bugün dolu, standart kiple devam et\.','Creative mode is full today; continue with Standard mode\.'\]/);
+  assert.match(BRIF_JS, /yaratici_kapasite:\['Yaratıcı kip bugün dolu, standart kiple devam et\.','Creative mode is full today; continue with Standard mode\.'\]/);
   assert.match(AV_JS, /if\(AK\.yaraticiMi\(f\)\)govde\.kip='yaratici';/, "yaratıcı projenin revizesi kip taşır (F11d inceleme F1: ilk/son sahne kuralı, ortada özel sahne standart kalır)");
 });
 
