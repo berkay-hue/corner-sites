@@ -2,7 +2,7 @@
 // biçim, boyut, yasak kelimeler, kaçış, köşeli dizgi; kütüphane adaylığı (4+ rakam, uzun dizgi, müşteri kelimesi izi); iz; CPU.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle, onar, onarSon, denetleOnar } from "./aivideo-sahne-kontrol.js";
+import { OZEL_KOD_MAX, YASAK, DIZGI_TEK, utf8Boy, izKod, izCikar, denetle, onar, onarSon, denetleOnar, ikonBilinmeyen, k3Kod } from "./aivideo-sahne-kontrol.js";
 import { sahteKod, TEKNIK, TEKNIK_KOD, teknikBul, SAHNE_KOD_SEMA, sahneMesaji } from "./aivideo-sahne-istem.js";
 
 const sar = govde => `sahne(function(c,t,y){${govde}})`;
@@ -128,11 +128,13 @@ test("denetle (D): eski tip DOM yapıcıları, HTML ayrıştırma, tıklama ve b
     assert.equal(denetle(sar(ok)).ok, true, ok);
   }
   // kabuğun statik listesindeki her sözcük sunucuda da yasak (sunucu erken reddeder, kütüphaneye girmez)
-  const k1 = fs.readFileSync(new URL("../../apps/smc-sahne/public/k2.html", import.meta.url), "utf8");
-  const blok = k1.match(/var YASAK_SOZ = \[([\s\S]*?)\];/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
-  const sozler = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert.ok(sozler.length > 60);
-  assert.deepEqual(sozler.filter(s => !YASAK.includes(s)), []);
+  for (const kabuk of ["k2", "k3"]) {
+    const k1 = fs.readFileSync(new URL(`../../apps/smc-sahne/public/${kabuk}.html`, import.meta.url), "utf8");
+    const blok = k1.match(/var YASAK_SOZ = \[([\s\S]*?)\];/)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+    const sozler = [...blok.matchAll(/'([^']+)'/g)].map(m => m[1]);
+    assert.ok(sozler.length > 60, kabuk);
+    assert.deepEqual(sozler.filter(s => !YASAK.includes(s)), [], kabuk);
+  }
 });
 
 test("denetle: biçim alt nedeni (ayrinti)", () => {
@@ -207,4 +209,34 @@ test("denetleOnar: son '})' sonrası kuyruk metni kesilir", () => {
   const yarim = "sahne(function(c,t,y){var a=f(1);y.metin(c,'x',{x:1";
   assert.equal(denetleOnar(yarim).ok, false); assert.equal(denetleOnar(yarim).kod, yarim);
   assert.match(denetle(yarim).ayrinti, /^son:x1x:-1$|^son:/);
+});
+
+test("F12-3 YASAK ek sözcükleri (getter/setter ve özellik tanımlayıcı erişimi) reddedilir", () => {
+  for (const w of ["__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__", "getOwnPropertyDescriptor", "getOwnPropertyDescriptors"]) {
+    assert.ok(YASAK.includes(w), w);
+    const d = denetle(sar(`var o={};o.${w}('a',function(){});`));
+    assert.equal(d.ok, false, w);
+    assert.equal(d.hata, `yasak:${w}`, w);
+  }
+  assert.equal(denetle(sar("var d=Object.getOwnPropertyDescriptor;")).ok, false);
+});
+
+test("F12-3 ikonBilinmeyen: yalnız çözülemeyen y.ikon adlarını döner (en çok 8), kodu reddetmez", () => {
+  const k = sar("y.ikon(c,'roket',1,1,9);y.ikon(c,\"müşteriler\",1,1,9,{stil:'dolu'});y.ikon(c,'qqqzzz',1,1,9);y.ikon(c,'qqqzzz',2,2,9);y.ikon(c,'Kalp',1,1,9);");
+  assert.deepEqual(ikonBilinmeyen(k), ["qqqzzz"]);
+  assert.equal(denetle(k).ok, true, "bilinmeyen ikon adı denetimi bozmaz");
+  const cok = sar(Array.from({ length: 12 }, (_, i) => `y.ikon(c,'yok${"abcdefghijkl"[i]}x',1,1,9);`).join(""));
+  assert.equal(ikonBilinmeyen(cok).length, 8);
+  assert.deepEqual(ikonBilinmeyen(sar("y.ikon(c,ad,1,1,9);c.fillText('ikon',0,0);")), [], "değişkenli ad ya da düz metin sayılmaz");
+  for (const x of [null, undefined, 42, {}, ["y.ikon(c,'qqq')"]]) assert.deepEqual(ikonBilinmeyen(x), []);
+  assert.deepEqual(ikonBilinmeyen("y.ikon(c,'qqq'".padEnd(OZEL_KOD_MAX + 1, " ")), [], "boyut üstü kod taranmaz");
+});
+
+test("F12-3 inceleme: ikonBilinmeyen ters tırnaklı adı sayar, ${ şablonunu saymaz; k3Kod yalnız k3 yardımcı erişimini görür", () => {
+  assert.deepEqual(ikonBilinmeyen("y.ikon(c,`qqqtt`,1,1,9);y.ikon(c,`roket`,1,1,9);"), ["qqqtt"]);
+  assert.deepEqual(ikonBilinmeyen("y.ikon(c,`a${b}`,1,1,9);"), [], "şablon ifadesi ad sayılmaz");
+  for (const k of ["y.ikon(c,'kisi',1,1,9)", "y . sekil(c,'blob',1,1,2,2)", "y['hacim'](c,'daire',1,1,2,2)", "y.gradyan(c,'radyal',0,0,1,1,['bg','vurgu'])",
+    "const {doku,daire}=y;doku(c)", "y.egri(c,[[0,0],[1,1]])", "y.golge(c,{bulaniklik:4})"]) assert.equal(k3Kod(k), true, k);
+  for (const k of ["const doku=1;y.daire(c,doku)", "c.fillText('ikon',0,0)", "y.daire(c,1,1,2);y.metin(c,'hacim',0,0)", "if({a:hacim}=={})x", "", null, 42, {}])
+    assert.equal(k3Kod(k), false, String(k));
 });

@@ -1,6 +1,6 @@
 /* ÜRETİLDİ: apps/smc-sahne/araclar/ikon-uret.mjs (kaynak apps/smc-sahne/araclar/ikon-adlari.json); elle düzenleme.
    smc-sahne k3 kabuğundaki y.ikon adları (F12-2): kanonik ad, eşanlamlar, kategori. Çizim verisi yalnız k3.html içindedir.
-   F12-3 sahne istemi kullanacak; şimdilik hiçbir yerden import edilmez. */
+   F12-3: aivideo-ikon-esle.js (ad çözme + nesne eşleme) ve aivideo-sahne-istem.js (k3 istem ikon listesi) kullanır. */
 export const IKON_KATEGORILER = Object.freeze(['is', 'insanlar', 'iletisim', 'grafik', 'finans', 'teknoloji', 'saglik', 'egitim', 'yemek', 'emlak', 'oto', 'guzellik', 'spor', 'seyahat', 'kultur']);
 export const IKON_ADLARI = Object.freeze([
   { ad: 'canta', kategori: 'is', esanlam: ['is_cantasi', 'kariyer'] },

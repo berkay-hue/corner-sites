@@ -222,8 +222,9 @@ export const SISTEM_YAR = `Sen Social Media Corner'ın kısa video metin yazarı
 - Okuma süresi: her sahne en az max(1,5 sn; 0,5 + 0,3 × kelime sayısı) ekranda kalır (satır, kart ve düğüm kelimeleri sayılır). Mesajdaki kelime bütçesini aşma; az kelime, net fikir.
 
 # Sahne alanları
-Her sahnede satirlar, gorsel ve vurus vardır; veri isteğe bağlıdır. Sahnenin çizimi, geçişi ve hareketi ayrıca belirlenir; bunları yazmazsın.
+Her sahnede satirlar, gorsel ve vurus vardır; veri ve nesneler isteğe bağlıdır. Sahnenin çizimi, geçişi ve hareketi ayrıca belirlenir; bunları yazmazsın.
 - vurus: sahnenin ekranda kaldığı vuruş sayısı, tam sayı.
+- nesneler: gorsel'de çizilecek en çok 3 somut nesne ya da kişi (ör. kahve fincanı, telefon, müşteri); her biri en çok 24 karakter, tek kısa ad. Soyut kavram yazılmaz; yoksa alan yazılmaz.
 - veri yalnız içerik gerektiriyorsa yazılır, sahne başına en çok bir alanla:
 - veri.grafik: tip, birim (en çok 8 karakter), noktalar (en çok 8; e etiket en çok 16 karakter, d sayı), kaynakli.
 - veri.dugumler: en çok 5, e en çok 24 karakter; veri.baglar [a, b] düğüm sıra numaraları (0'dan başlar).

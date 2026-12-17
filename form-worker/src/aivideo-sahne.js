@@ -11,8 +11,9 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
-import { denetleOnar, izCikar } from "./aivideo-sahne-kontrol.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ } from "./aivideo-sahne-istem.js";
+import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod } from "./aivideo-sahne-kontrol.js";
+import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik } from "./aivideo-gorsel-dil.js";
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
@@ -22,6 +23,14 @@ export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denet
 // F11d §3: onceki_hata kabul listesi = HATA_KODU + "denetim:bicim_son" (yalnız yaratıcı yolda sunucu üretir: biçim reddi + 'son:' ayrıntısı,
 // yani kod yarıda kaldı / `});` ile bitmedi). HATA_KODU değişmez (site ve öteki testler onu birebir bekler).
 export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son"]);
+// F12-3: kabuk kapısı. İstemci mod "sahne" gövdesinde kabuk:3 gönderirse k3 istemi (y.ikon/y.sekil/y.hacim…) kullanılır ve kod
+// SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
+// kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
+export const K3_SURUM = SAHNE_YAR_SURUM;
+const K3_KUTUPHANE_SQL = "SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum = ?";
+// İnceleme: hesap silmede kaynak_kod_id NULL'lanır, damga zinciri kopar; k3 olup olmadığı ayrıca koddan (k3Kod: k3 yardımcı adı geçer mi) okunur.
+const k3Kutuphane = async (db, id) => !!id && !!(await db.prepare(K3_KUTUPHANE_SQL).bind(id, K3_SURUM).first());
+const k3Satir = async (db, k) => !!k && (k.istem_surum === K3_SURUM || k3Kod(k.kod) || await k3Kutuphane(db, k.kutuphane_id));
 
 // ---- kredi ----
 const KREDI_VARSAYILAN = { AV_KREDI_BIRIM: 5, AV_KREDI_STANDART: 5, AV_KREDI_YARATICI: 15, AV_KREDI_GELISTIR: 10, AV_KREDI_BENZER: 15 };
@@ -194,12 +203,13 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
     if (kutuphane && k === kutuphaneSira) kay = await kutuphaneSec(c.db, uid, tur, oran, rnd, GORSEL_KOD.has(gd) ? gd : null);
-    const tercih = kay ? null : tercihAl(tercihTeknik, k, tur, kullanilan);
+    const tercih = kay ? null : tercihAl(tercihTeknik, k, tur, kullanilan), ik = hepsi ? ikonEsle(sh.nesneler) : [];
     const teknik = kay && !kullanilan.has(kay.teknik) ? kay.teknik : tercih || teknikSec(rnd, tur, son, kullanilan);
     if (kay && kay.teknik !== teknik) kay = null;
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: kay ? "kutuphane" : "llm", ...(kay ? { kutuphane_id: kay.id } : {}), yedek_tur: tur, bolum: sh.bolum,
       sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}),
+      ...(ik.length ? { ik } : {}),
       ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
     sh.tur = "ozel";
     sh.ozel = { teknik, yedek_tur: tur };
@@ -376,7 +386,7 @@ export function teknikEtiket(yanit, atanan) {
 
 export async function sahne(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
-  const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true;
+  const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true, k3 = body.kabuk === 3;
   if (typeof proje !== "string" || !PROJE_RE.test(proje)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (!sahneIdGecerli(sahne_i)) return fail("bad_input", 400, origin, { field: "sahne_i" });
   if (body.tekrar !== undefined && typeof body.tekrar !== "boolean") return fail("bad_input", 400, origin, { field: "tekrar" });
@@ -396,24 +406,33 @@ export async function sahne(c, a) {
   // 429 sınırından ve günlük sahne sayacından ÖNCE (bedava). Bu kod_id'ye gelen sahne_sonuc no-op (durum zaten 'cizildi').
   if (s.kaynak === "ebeveyn") {
     const k = Number.isSafeInteger(s.kod_id) && s.kod_id > 0
-      ? await db.prepare("SELECT id, kod, teknik FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(s.kod_id, uid).first() : null;
+      ? await db.prepare("SELECT id, kod, teknik, istem_surum, kutuphane_id FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(s.kod_id, uid).first() : null;
     if (!k) return fail("not_found", 404, origin);
+    // F12-3: k3 ebeveyn kodu k2 istemciye verilmez; şablona düşer (LLM, sayaç, hataSay yok). İnceleme: kütüphaneden gelen (damgasız) ebeveyn
+    // de kaynak kütüphane satırına ve kodun kendisine bakılarak elenir.
+    if (!k3 && await k3Satir(db, k)) return json({ ok: false, error: "kabuk", yedek: true }, 200, origin);
     return json({ ok: true, kod_id: k.id, kod: k.kod, teknik: k.teknik, kaynak: "ebeveyn" }, 200, origin);
   }
 
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
+    // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
     const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
-      AND created_at >= ? ORDER BY id DESC LIMIT 1`).bind(uid, proje, sahne_i, r.created_at).first();
-    if (eski) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
+      AND created_at >= ?${k3 ? "" : ` AND (istem_surum IS NULL OR istem_surum != ?) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
+      JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum = ?))`} ORDER BY id DESC LIMIT 1`)
+      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [] : [K3_SURUM, K3_SURUM])).first();
+    // İnceleme: SQL damga/kütüphane zinciriyle eler; zinciri kopmuş (NULL kaynak_kod_id) k3 kod içerikle elenir, yeniden üretime düşer
+    if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
   }
   // F11b Geliştir: değiştirilecek eski kod (kullanıcının kendi kodu; başkasınınki 404). Ebeveynde standart olan sahnede eski kod yok.
   let eski = null;
   if (s.eski_kod_id !== undefined && s.eski_kod_id !== null) {
     eski = Number.isSafeInteger(s.eski_kod_id) && s.eski_kod_id > 0
-      ? await db.prepare("SELECT id, kod FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(s.eski_kod_id, uid).first() : null;
+      ? await db.prepare("SELECT id, kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(s.eski_kod_id, uid).first() : null;
     if (!eski) return fail("not_found", 404, origin);
   }
-  const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eski ? { kod: eski.kod } : {}) } : null;
+  // F12-3: k2 istemcide k3 eski kod istemde örnek olmaz (y.ikon kopyalanırdı); kopya denetimi yine eski kodla yapılır
+  const eskiIstem = eski && (k3 || (eski.istem_surum !== K3_SURUM && !k3Kod(eski.kod))) ? eski : null;
+  const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eskiIstem ? { kod: eskiIstem.kod } : {}) } : null;
   // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
   // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
   if (r.day !== genDay() && r.day !== genDay(Date.now() - 864e5)) return json({ ok: false, error: "eski", yedek: true }, 200, origin);
@@ -444,11 +463,15 @@ export async function sahne(c, a) {
   const iadeYanit = () => json({ ok: false, error: "iade", yedek: true }, 200, origin);
 
   if (s.kaynak === "kutuphane" && s.kutuphane_id && !tekrar) {
-    const k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
+    let k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
+    // F12-3: kaynağı k3 damgalı kütüphane kodu k2 istemciye verilmez; aday LLM üretimine düşer (kütüphane kodu yokmuş gibi).
+    // İnceleme: kaynak zinciri kopmuşsa koddan okunur; k3 kütüphane kodu kullanıcı satırına K3_SURUM damgasıyla yazılır (zincir orada sürer)
+    const kK3 = !!k && (k3Kod(k.kod) || await k3Kutuphane(db, k.id));
+    if (k && !k3 && kK3) k = null;
     if (k) {
       const ilk = await ilkKod();
       if (!(await bitti(ilk))) return iadeYanit();
-      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false, gorsel_dil: at.gd });
+      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik: k.teknik, kaynak: "kutuphane", kutuphane_id: k.id, kod: k.kod, boyut: new TextEncoder().encode(k.kod).length, aday: false, gorsel_dil: at.gd, ...(kK3 ? { istem_surum: K3_SURUM } : {}) });
       const now = Date.now();
       await db.batch([
         db.prepare("INSERT OR IGNORE INTO aivideo_kutuphane_kullanim (user_id, kutuphane_id, created_at) VALUES (?, ?, ?)").bind(uid, k.id, now),
@@ -482,9 +505,9 @@ export async function sahne(c, a) {
     onceki = { hata: oncekiHata };
     const kid = body.onceki_kod_id;
     if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
-      const ok = await db.prepare("SELECT kod FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
+      const ok = await db.prepare("SELECT kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
         .bind(kid, uid, proje, sahne_i).first();
-      if (typeof ok?.kod === "string") onceki.kod = ok.kod;
+      if (typeof ok?.kod === "string" && (k3 || (ok.istem_surum !== K3_SURUM && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
     }
     // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
     const kuy = at["kuyruk_" + sahne_i];
@@ -497,8 +520,9 @@ export async function sahne(c, a) {
     if (sahte) o = { obj: { kod: sahteKod, teknik, aciklama: "sahte" }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 };
     else if (yar) {
       o = await llmJson(env, c.io.fetch, {
-        system: SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
-        user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}) }),
+        // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
+        system: k3 ? SAHNE_SISTEM_YAR3_BLOK : SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}) }),
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
@@ -541,6 +565,8 @@ export async function sahne(c, a) {
     }
     // F11b kopya denetimi (sahte LLM sabit kod döndürdüğü için yerel geliştirmede atlanır); "+2 tekrar" hakkı F11'deki gibi
     else if (!sahte && await kopyaMi(db, uid, at, s, eski, o.obj.kod)) err = new LlmError("fail", "denetim:kopya", o.usage, { model: o.model, ms: o.ms });
+    // F12-3: bilinmeyen y.ikon adı yalnız günlüğe (kabuk leke çizer, kod reddedilmez); ad ≤24 karakter
+    if (!err) for (const ad of ikonBilinmeyen(o.obj.kod)) console.log("aivideo ikon_bilinmeyen", sahne_i, ad.slice(0, 24));
   }
   await olcum(c, "aivideo_sahne", uid, o, err);
   if (err) {
@@ -562,7 +588,7 @@ export async function sahne(c, a) {
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
   if (!(await bitti(ilk))) return iadeYanit();
-  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: yar ? SAHNE_YAR_SURUM : SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
+  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: yar ? (k3 ? SAHNE_YAR_SURUM : SAHNE_YAR2_SURUM) : SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: d.aday, gorsel_dil: at.gd });
   return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
 }
 
@@ -575,9 +601,15 @@ export async function sahneSonuc(c, a) {
   if (body.hata !== undefined && (typeof body.hata !== "string" || body.hata.length > 200)) return fail("bad_input", 400, origin, { field: "hata" });
   let k;
   try {
-    k = await db.prepare("SELECT id, proje_id, teknik, kaynak, kutuphane_id, kod, aday, durum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(id, uid).first();
+    k = await db.prepare("SELECT id, proje_id, teknik, kaynak, kutuphane_id, kod, aday, durum, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ?").bind(id, uid).first();
   } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (!k) return fail("not_found", 404, origin);
+  // İnceleme: k3 kodu k2 kabukta (eski sekme, geri alınmış istemci) çizilemez; bu beyan kodu 'hata' yapmaz ve kütüphane hata sayacına
+  // girmez (sağlam k3 kütüphane kodu k2 beyanlarıyla gizlenmesin). Yeni istemci kabuk:3 gönderir; ok:true beyanı her zaman sayılır.
+  if (!body.ok && body.kabuk !== 3 && await k3Satir(db, k)) {
+    console.log("aivideo sahne kabuk_uyumsuz", id);
+    return json({ ok: true }, 200, origin);
+  }
   const u = await db.prepare("UPDATE aivideo_sahne_kod SET durum = ? WHERE id = ? AND durum = 'uretildi'").bind(body.ok ? "cizildi" : "hata", id).run();
   if (!u.meta?.changes) return json({ ok: true }, 200, origin);  // ikinci bildirim sayılmaz
   // İstemcinin ok:false beyanı yalnız kodu 'hata' yapar (önbellekten dönmez, yeniden üretilebilir) ve günlüğe düşer.

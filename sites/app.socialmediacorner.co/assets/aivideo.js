@@ -430,12 +430,12 @@ function kayitOku(x){
      sahneler yalnız sahne bazında temizlenir (düzenleyicideki sahneDene ile aynı) */
   var ham=Array.isArray(f.sahneler)?f.sahneler.slice(0,S.AV.SAHNE_HAM):[],ss=[];
   for(var i=0;i<ham.length&&ss.length<S.AV.SAHNE;i++){var sh=S.sahneTemizle(ham[i],{tr:dil==='tr',kaynakli:true});if(sh)ss.push(sh)}
-  if(ss.length===r.film.sahneler.length)r.film.sahneler=ss;
+  if(ss.length===r.film.sahneler.length)r.film.sahneler=ss;if(typeof x.kabuk==='number'&&typeof OZ.kabuk==='number'&&x.kabuk>OZ.kabuk)r.film.sahneler.forEach(function(sh){if(sh&&sh.ozel&&sh.ozel.kod)delete sh.ozel.kod}); /* F12-3: daha yeni kabukla yazılmış özel kod bu istemcide çizilemez → kod düşer, sunucudan yeniden istenir */
   return {id:x.id,film:r.film,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:S.SURE.indexOf(x.sure)>=0?x.sure:30,
     logo:typeof Blob!=='undefined'&&x.logo instanceof Blob?x.logo:null,logoAyar:logoAyarAl(x.logoAyar),tarih:typeof x.tarih==='number'&&isFinite(x.tarih)?x.tarih:0,
     ses:SV?SV.durumTemizle(x.ses):null,parca:w.SmcAvSes&&typeof x.parca==='string'&&w.SmcAvSes.parcaGecerli(x.parca)?x.parca:'oto',kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}
 function taslakKaydet(){if(!P||!w.indexedDB)return;var p=P;
-  var kayit={id:P.id,ad:S.metin(P.film.baslik,60),film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,sure:P.sure,logo:P.logo||null,logoAyar:logoAyarAl(P.logoAyar),tarih:Date.now(),sahip:sahip(),
+  var kayit={id:P.id,ad:S.metin(P.film.baslik,60),film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,sure:P.sure,logo:P.logo||null,logoAyar:logoAyarAl(P.logoAyar),tarih:Date.now(),sahip:sahip(),kabuk:OZ.kabuk,
     ses:P.sesDurum?P.sesDurum():null,parca:P.parca||'oto',kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)};
   islem('readwrite',function(st){return st.put(kayit)}).then(function(){return hamListe()}).then(function(a){
     var ben=sahip(),sil=[],benim=[];a.forEach(function(x){if(!x||typeof x.id!=='string')return;if(String(x.sahip||'')!==ben)sil.push(x.id);else benim.push(x)});

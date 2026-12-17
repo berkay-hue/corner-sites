@@ -397,7 +397,7 @@ test("çocuk sahneleri sunucudan", async () => {
   for (const [s, i] of oz) { assert.deepEqual(Object.keys(s.ozel).sort(), ["kod_id", "teknik", "yedek_tur"]); assert.equal(s.ozel.kod_id, "p" + i); }
   assert.ok(!JSON.stringify(c.film).includes("ebeveyn*/"), "ebeveynin yerel kodu çocuğa geçmez");
   await o.kodlar(c.film, y, COCUK_ID, () => {});
-  assert.deepEqual(giden.map(x => x.g).sort((a, b) => a.sahne_i - b.sahne_i), [{ mod: "sahne", proje_id: COCUK_ID, sahne_i: 1 }, { mod: "sahne", proje_id: COCUK_ID, sahne_i: 4 }]);
+  assert.deepEqual(giden.map(x => x.g).sort((a, b) => a.sahne_i - b.sahne_i), [{ mod: "sahne", kabuk: 3, proje_id: COCUK_ID, sahne_i: 1 }, { mod: "sahne", kabuk: 3, proje_id: COCUK_ID, sahne_i: 4 }]);
   for (const x of giden) assert.equal(x.url, "https://api.example/gen/aivideo");
   assert.equal(c.film.sahneler[1].ozel.kod, "sahne(function(){/*sunucu 1*/})");
   assert.equal(c.film.sahneler[1].ozel.kod_id, 101);

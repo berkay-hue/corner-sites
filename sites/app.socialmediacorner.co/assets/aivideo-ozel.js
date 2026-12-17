@@ -20,6 +20,8 @@
   var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son'];
   /* F11c §3.2: kod kuyruğunda en çok 3 eşzamanlı sahne isteği; sahne başı 70 sn; ilerleme en çok 1 güncelleme/sn */
   var ESZAMANLI = 3, SAHNE_MS = 70000, ILERLE_MS = 1000, MESGUL_MS = 2000, MESGUL_MAX = 5000;
+  /* F12-3: sahne isteği kabuk sürümünü söyler (host KAYNAK k3 ile aynı). Sunucu k3 istemini ve k3 kodunu yalnız kabuk:3'e verir */
+  var KABUK = 3;
   function kodIdSayi(v) { return typeof v === 'number' && Number.isSafeInteger(v) && v > 0; }
   /* kodu henüz gelmemiş sahnede yer tutucu kod_id "p<sahne_i>" (sunucu filmindeki dizin) */
   function yerTutucu(o) { var m = /^p(\d{1,3})$/.exec(String(o && o.kod_id || '')); return m ? +m[1] : null; }
@@ -286,7 +288,7 @@
         function bitti(ok) { k++; if (ok) basari++; bildir(); }
         function calis(h) {
           aktif++;
-          var g = { mod: 'sahne', proje_id: pid, sahne_i: h.si }, bek = h.bekle || 0;
+          var g = { mod: 'sahne', kabuk: KABUK, proje_id: pid, sahne_i: h.si }, bek = h.bekle || 0;
           if (h.tekrar) {
             g.tekrar = true;
             if (h.onceki) g.onceki_hata = h.onceki;
@@ -333,7 +335,7 @@
         var hk = d0.ok ? '' : String(d0.hata || '');
         if (!d0.ok && SONUC_HATA.indexOf(hk) < 0) return Promise.resolve(false);
         SONUC[kid] = 1;
-        var g = { mod: 'sahne_sonuc', kod_id: kid, ok: !!d0.ok };
+        var g = { mod: 'sahne_sonuc', kod_id: kid, ok: !!d0.ok, kabuk: KABUK };
         if (hk) g.hata = hk.slice(0, 200);
         return istek(g, 20000).then(function (r) {
           if (r && r.iade && sayi(r.iade.kredi)) {
@@ -351,7 +353,7 @@
         if (d0.ok || SONUC_HATA.indexOf(hk) < 0 || !kodIdSayi(kid) || OTO[an] || !c.aiAcik()) return;
         OTO[an] = 1;
         sonucYaz(kid, d0).then(function () {
-          var g = { mod: 'sahne', proje_id: P.id, sahne_i: k, tekrar: true, onceki_kod_id: kid };
+          var g = { mod: 'sahne', kabuk: KABUK, proje_id: P.id, sahne_i: k, tekrar: true, onceki_kod_id: kid };
           if (HOST_HATA[hk]) g.onceki_hata = HOST_HATA[hk];
           return istek(g, SAHNE_MS);
         }).then(function (z) {
@@ -450,7 +452,7 @@
         yen.setAttribute('aria-busy', 'true');
         onm.textContent = ilerleMetin(0, 1);
         duyur(onm.textContent);
-        istek({ mod: 'sahne', proje_id: P.id, sahne_i: k, tekrar: true }, 70000).then(function (z) {
+        istek({ mod: 'sahne', kabuk: KABUK, proje_id: P.id, sahne_i: k, tekrar: true }, 70000).then(function (z) {
           yen.removeAttribute('aria-busy');
           if (z.iade && sayi(z.iade.kredi)) iade(z.iade.kredi);
           var P1 = o.P();
@@ -468,7 +470,7 @@
 
     return { K: function () { return KREDI; }, ayarla: ayarla, yanit: yanit, iade: iade, oku: oku, istek: istek, si: si, kodYaz: kodYaz,
       kip: kip, isaretle: isaretle, kodlar: kodlar, iptal: iptal, onizleme: onizleme, kart: kart,
-      rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm };
+      rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm, kabuk: KABUK };
   }
 
   return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI };

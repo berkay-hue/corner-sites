@@ -1472,7 +1472,7 @@ test("F11c A0 sözleşme: SURE_SAHNE, yaraticiYapi, AV sabitleri, YAR_SURUM, HAT
   const { SURE_SAHNE, yaraticiYapi, YAR_SURUM, AV, ISTEM_SURUM: IS } = { ...AVM, ISTEM_SURUM };
   assert.deepEqual(JSON.parse(JSON.stringify(SURE_SAHNE)), { 15: [4, 6], 30: [5, 9], 45: [6, 12], 60: [7, 14] });
   assert.ok(Object.isFrozen(SURE_SAHNE) && Object.isFrozen(SURE_SAHNE[60]));
-  assert.equal(YAR_SURUM, "av1.3-y5");  // F11d: sade yaratıcı şema; F11d-7: iddia/garanti satırı
+  assert.equal(YAR_SURUM, "av1.3-y6");  // F11d: sade yaratıcı şema; F11d-7: iddia/garanti satırı; F12-3: isteğe bağlı nesneler
   assert.equal(IS, "av1.4");
   for (const [k, v] of Object.entries({ MAX_TOK_PLAN_YAR: 6000, SAHNE_GUN: 120, SAHNE_DENEME: 2, SAHNE_VIDEO: 20, YAR_YENIDEN: 1,
     SAHNE_KULLANICI_ORAN: 0.25, SAHNE_USD_TAHMIN: 0.06, OZEL_SAYI: 3, MAX_TOK_PLAN: 4000 })) assert.equal(AV[k], v, k);
@@ -1660,7 +1660,7 @@ test("F11c yaratıcı şema ozel_aday yok gorsel zorunlu", async () => {
   assert.equal(ss, SAHNE_SEMA_YAR);
   assert.ok(ss.required.includes("gorsel") && ss.properties.gorsel.type === "string");
   assert.equal(ss.additionalProperties, false);
-  assert.deepEqual(Object.keys(ss.properties), ["satirlar", "gorsel", "vurus", "veri"]);
+  assert.deepEqual(Object.keys(ss.properties), ["satirlar", "gorsel", "vurus", "veri", "nesneler"]);  // F12-3: nesneler isteğe bağlı
   assert.deepEqual(ss.required, ["satirlar", "gorsel", "vurus"]);
   for (const k of ["tur", "bolum", "gecis", "kamera", "efekt", "mod"]) assert.ok(!(k in ss.properties), k);
   for (const k of ["grafik", "dugumler", "baglar", "kartlar"]) assert.ok(k in ss.properties.veri.properties, `veri.${k}`);

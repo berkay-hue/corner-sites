@@ -210,6 +210,7 @@ test("onizleme: sahne_sonuc kod_id başına bir kez; istemci kaynaklı hata yaz�
   await bekle(); await bekle(); await bekle();
   const ss = () => gonderilen.filter((x) => x.g.mod === "sahne_sonuc").map((x) => [x.g.kod_id, x.g.ok, x.g.hata]);
   assert.deepEqual(ss(), [[5, true, undefined], [6, false, "derleme"], [7, false, "calisma"]], "kabuk (istemci) hatası yazılmaz");
+  assert.ok(gonderilen.filter((x) => x.g.mod === "sahne_sonuc").every((x) => x.g.kabuk === 3), "F12-3 inceleme: sahne_sonuc kabuk:3 taşır");
   assert.equal(N.durum("a"), "hazir");
   assert.equal(N.durum("b"), "yedek");
   assert.equal(duyurular.length, 1, "iade duyurusu");
@@ -408,7 +409,7 @@ test("F11c host hatası geri bildirimi", async () => {
   assert.equal(tek.length, KODLAR.length, "kabuk (ortam) hatası tekrar istemez; kod hatası sahne başına 1 tekrar");
   KODLAR.forEach((k, i) => {
     const t = tek.find((x) => x.sahne_i === i);
-    assert.deepEqual(t, { mod: "sahne", proje_id: "pp", sahne_i: i, tekrar: true, onceki_kod_id: 10 + i, onceki_hata: OZ.HOST_HATA[k] });
+    assert.deepEqual(t, { mod: "sahne", kabuk: 3, proje_id: "pp", sahne_i: i, tekrar: true, onceki_kod_id: 10 + i, onceki_hata: OZ.HOST_HATA[k] });
     assert.ok(sira.indexOf("sahne_sonuc:" + (10 + i)) < sira.indexOf("sahne:" + (10 + i)), k + ": önce sahne_sonuc ok:false, sonra tekrar");
     assert.equal(film.sahneler[i].ozel.kod, "yeni" + i);
     assert.equal(film.sahneler[i].ozel.kod_id, 500 + i);
@@ -576,7 +577,7 @@ test("F11d §3: bicim_son beyaz listede; tekrar onceki_hata ile gider, kuyruk/ko
   const film = ozelFilm(3);
   assert.equal(await o.kodlar(film, {}, "pb", () => {}), "");
   const tek = gonderilen.map((x) => x.g).filter((x) => x.tekrar);
-  assert.deepEqual(tek, [{ mod: "sahne", proje_id: "pb", sahne_i: 1, tekrar: true, onceki_hata: "denetim:bicim_son" }]);
+  assert.deepEqual(tek, [{ mod: "sahne", kabuk: 3, proje_id: "pb", sahne_i: 1, tekrar: true, onceki_hata: "denetim:bicim_son" }]);
   assert.equal(film.sahneler[1].ozel.kod, "k1");
   assert.doesNotMatch(KAYNAK, /onceki_kuyruk/);
 });

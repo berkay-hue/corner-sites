@@ -75,7 +75,8 @@ export const AV = Object.freeze({
 // F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
 // F11d: av1.3-y4 (sade yaratıcı şema; tur/bolum/tarz sunucuda). Eski y3 önbellek anahtarları kendiliğinden ıskalar.
 // F11d-7: av1.3-y5 (Güvenlik: kullanıcının yazdığı iddia/garanti ifadeleri aynen kullanılır; yeni iddia uydurulmaz).
-export const YAR_SURUM = "av1.3-y5";
+// F12-3: av1.3-y6 (yaratıcı şemada isteğe bağlı nesneler: sahnede çizilecek ≤3 somut nesne/kişi; sunucu ikon adına eşler).
+export const YAR_SURUM = "av1.3-y6";
 const VURUS0 = { kinetic: 4, data: 6, diagram: 6, grid: 6, kapanis: 4 };
 const TUREV_MOD = new Map([["gelistir", gelistir], ["benzer", benzer], ["begen", begen], ["begeniler", begeniler]]);
 export const PROJE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -120,7 +121,8 @@ export const FILM_SEMA = O({
 const VERI_SEMA_YAR = O({
   grafik: O({ tip: E(GRAFIK), birim: S, noktalar: A(O({ e: S, d: N })), kaynakli: B }), dugumler: A(O({ e: S })), baglar: A(A(I)), kartlar: A(O({ b: S, a: S })),
 }, []);
-export const SAHNE_SEMA_YAR = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR }, ["satirlar", "gorsel", "vurus"]);
+// F12-3: nesneler isteğe bağlı (≤3 kısa ad); sunucu yalnız TR+EN eş anlam sözlüğüyle gerçek ikon adına eşler (aivideo-ikon-esle.js).
+export const SAHNE_SEMA_YAR = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR, nesneler: A(S) }, ["satirlar", "gorsel", "vurus"]);
 export const FILM_SEMA_YAR = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), sahneler: A(SAHNE_SEMA_YAR), aciklama: S, etiketler: A(S) });
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 export const REVIZE_SEMA_YAR = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA_YAR })) });
@@ -393,6 +395,10 @@ export function sahneTemizle(x, opt = {}) {
   if (not) s.not = not;
   const gorsel = metin(x.gorsel, 200); // F11c yaratıcı: sahnenin yazılana göre anlamı (boşsa alan yok; standart şemada hiç gelmez)
   if (gorsel) s.gorsel = gorsel;
+  // F12-3 yaratıcı: çizilecek somut nesneler (yalnız dizgi, ≤24 kod noktası, boşlar atılır, en çok 3). İstemde serbest metin olarak
+  // asla geçmez; sahne() bunları ikonEsle ile gerçek ikon adına çevirir, eşleşmeyen sessizce düşer.
+  const nes = (Array.isArray(x.nesneler) ? x.nesneler.slice(0, 8) : []).filter(v => typeof v === "string").map(v => metin(v, 24)).filter(Boolean).slice(0, 3);
+  if (nes.length) s.nesneler = nes;
   const h = hareketTemizle(x.hareket);
   if (h) s.hareket = h;
   return s;
