@@ -303,10 +303,11 @@ test("GET /app/niches: üç rol aynı 17 öğeyi alır, anahtarlar panel NICHES 
     first = r.body.niches;
   }
   assert.deepEqual(first[0], { key: "cilt bakımı", en: "skincare" });
-  const panel = new URL("../../sites/brandcorner.co/panel.html", import.meta.url);
+  // #809'dan beri panelin satır içi JS'i panel-app/panel.js'te
+  const panel = new URL("../../sites/brandcorner.co/panel-app/panel.js", import.meta.url);
   if (existsSync(panel)) {
     const m = readFileSync(panel, "utf8").match(/var NICHES = (\[[^\]]*\]);/);
-    assert.ok(m, "panel.html'de var NICHES bulunamadı");
+    assert.ok(m, "panel-app/panel.js'te var NICHES bulunamadı");
     assert.deepEqual(first.map(x => x.key), JSON.parse(m[1]));
   }
   fails(await call("GET", "/app/niches"), 401, "auth");
