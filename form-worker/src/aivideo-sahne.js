@@ -11,7 +11,7 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
@@ -34,10 +34,10 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y…); eski k3 damgalı
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", K3_SURUM])]);
 // F14-3: klip damgalı kod (av-sahne10-yk) da k3'tür (k3 bloğundan türer); K3_DAMGA listesi birebir kalır (F12-5 testi), kapı K3_TUM'e bakar
 const K3_TUM = Object.freeze([...K3_DAMGA, SAHNE_YARK_SURUM]);
 const k3Damga = x => K3_TUM.includes(x);
@@ -661,7 +661,8 @@ export async function sahne(c, a) {
       o = await llmJson(env, c.io.fetch, {
         // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
         system: klip ? SAHNE_SISTEM_YARK_ONB : k3 ? SAHNE_SISTEM_YAR3_ONB : SAHNE_SISTEM_YAR_ONB, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
-        user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
+        // F12-7c: klipsiz k3 → üç content bloğu (sabit + video-ortak önbellekli, sahne kuyruğu sonda); k2 ve klip tek dizgi, birebir
+        user: (k3 && !klip ? sahneMesajiYarBloklar : sahneMesajiYar)({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
           ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
           ...(k3 ? { ...sekilMesaj(at), k3: true } : {}),  // F12-5: k3 + atamada sd/fh/go; F12-8d: k3 KOMŞU "ana şekli" demez (k2 birebir)
           ...(klip ? { klip: true, fotoHissi: false, ...(klipKisi ? { klipKisi: true } : {}) } : {}) }),  // F14-3: KLİP satırı, foto hissi (doku) yok
