@@ -166,9 +166,13 @@ const KL = (id, o = {}) => ({ id, url: `https://videos.pexels.com/video-files/${
 const ANON = "11111111-2222-4333-8444-555555555555";
 
 // Plan aramasıyla kurulmuş satır: klip_1..3 = 11, 13, 14 (12 sahneye yetmez), klip_sorgu "warehouse"
+// F16: klipEsle artık tüm sahneleri ≤3 ardışık gruba böler (5 sahnede gruplar video paylaşırdı). Bu dosya tek sahnenin sayfa/sayaç/kredi
+// davranışını sınar; kurulu satır yalnız 3 sahne (1..3) taşır → her sahne kendi grubu, eski düzen [[1,11],[2,13],[3,14]] aynen kalır.
+// Grup birlikte değişimi aivideo-f16-arka.test.mjs'de.
 async function kurulu(db, p = "proje-deg-1", o = {}) {
   ayar(db, "aivideo_klip", "1");
-  yazAtama(db, 2, p, ATAMA({ go: ["Depo rafları"], ...o }));
+  const a0 = ATAMA({ go: ["Depo rafları"], ...o });
+  yazAtama(db, 2, p, { ...a0, s: a0.s.filter(x => x.sahne_i <= 3) });
   const r = await klipYanit(ctxOf(db).c, { uid: 2, proje: p, day: genDay(), n: 7 });
   assert.deepEqual(r.klip.map(k => [k.sahne_i, k.id]), [[1, 11], [2, 13], [3, 14]]);
   return r;

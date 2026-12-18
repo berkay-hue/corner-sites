@@ -48,6 +48,9 @@
      (F11d-4: iki sahne hiçbir karede birlikte görünmez; notrGecis). tepe = zemin örtüsünün en yüksek saydamlığı (kare hiç düz zemin olmaz).
      F12-8a: tepe 0.85 → 0.45 (geçişte kare gözle görülür kararmasın; kosu-24 sn-013 parlaklığı sahne ortasının ~%63'ü idi). */
   const GECIS_NOTR = Object.freeze({ ad: 'zemin', kare: 8, tepe: 0.45 });
+  /* F16: iki yanı da klipli geçişte dip tepesi 0.45 → 0.2 (arka plan video sürer; "karanlık olup açılma" kalmasın). Klipsiz filmde
+     GECIS_NOTR.tepe değişmez (çizim birebir eskisi). */
+  const GECIS_KLIP = 0.2;
   const gecisKare = (S, i, yaratici) => { const g = S[i] && S[i].gecis; return yaratici ? (GECIS_KARE[g] ? GECIS_NOTR.kare : 0) : GECIS_KARE[g] || 0; };
   const FONT = '"Manrope","Manrope Yedek",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   const ROZET = { tr: 'Temsili veri', en: 'Illustrative data' };
@@ -928,12 +931,17 @@
   /* F14-5: gerçek video klibi (SmcAvKlip yüklüyse; aivideo-klip.js motordan önce) zeminin üstüne + perde. Modül yoksa ya da sahnenin
      klibi yoksa hiçbir şey yapmaz (çizim birebir eskisi). klipCiz senkron, fırlatmaz; ctx durumunu save/restore ile korur.
      F14-5b acilis: klibin siyahtan açılışı gelen sahnenin ilk görünen karesinden başlar (yaratıcıda notrGecis p ≥ 0.5 → gk ≥ ⌈(N−1)/2⌉;
-     N = 8 → 4. kare); dip örtüsüyle çift karartma olmaz. Sahne sonunda solma yok (kesin geçiş / 0.45 dip korunur). */
+     N = 8 → 4. kare); dip örtüsüyle çift karartma olmaz. Sahne sonunda solma yok (kesin geçiş / 0.45 dip korunur).
+     F16 arka plan sürekliliği: (1) filmin ilk sahnesi ya da önceki sahnesi klipli olan sahne siyahtan/zeminden açılmaz (onceKlip);
+     (2) kapak karesi (kare 0) klibi t = 0'da çizer (sahne sonunun karesi değil); (3) notrGecis önceki sahneyi çizerken c.klipEk =
+     gelen sahnenin yerel anı: önceki sahnenin videosu geçişte donmaz, aynı videoyu paylaşan sahnelerde iki yan aynı ana düşer. */
   function klipZemin(c, perde) {
     const KL = klipKaydi && klipKaydi();
     if (!KL || typeof KL.klipCiz !== 'function') return;
     const N = c.yaratici && c.i > 0 ? gecisKare(c.film.sahneler, c.i, true) : 0;
-    KL.klipCiz(c, c.i, c.yt, { perde, acilis: Math.max(0, Math.ceil((N - 1) / 2)) / c.fps });
+    const onceKlip = c.i === 0 || (typeof KL.klipVar === 'function' && KL.klipVar(c.film, c.i - 1));
+    const t = c.kapak ? 0 : c.yt + (c.klipEk || 0);
+    KL.klipCiz(c, c.i, t, { perde, acilis: Math.max(0, Math.ceil((N - 1) / 2)) / c.fps, onceKlip });
   }
   function sadeCiz(c) {
     const { ctx, P, G, u } = c;
@@ -1313,18 +1321,26 @@
      kabuğun y.palet.bg'si (paletCoz zemini, kart varyantsız; c.Z), saydamlığı en çok GECIS_NOTR.tepe, icDis ile; ilk/son karede ~0.
      Paket/hareket geçişi kullanılmaz. ozelKareler geçişte iki sahneyi de ister (üst küme; çizilmeyen kare önden ısınmadır).
      Önizlemede (ozelHarita yok) p < 0.5 iken gelen özel sahnenin karesi de istenir ama çizilmez: host isteği önden başlatır,
-     p ≥ 0.5'te gelen sahne şablon yedeğine düşmeden hazır olur. */
+     p ≥ 0.5'te gelen sahne şablon yedeğine düşmeden hazır olur.
+     F16: iki yan da klipliyse (SmcAvKlip.klipVar) tepe GECIS_KLIP; önceki sahne çizilirken c.klipEk = b.yerel (klipZemin). */
   function notrGecis(c, b, gk, N) {
     const ctx = c.ctx, K = c.K, p = clamp((gk + 1) / (N + 1), 0, 1), once = p < 0.5;
     if (once && !c.ozelHarita) { const s = c.film.sahneler[b.i]; if (s && s.tur === 'ozel') ozelKare(c, s, b.i, b.yerel); }
     ctx.save();
-    if (once) sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false);
-    else sahneCiz(c, b.i, b.yerel, b.sure, false);
+    if (once) {
+      c.klipEk = b.yerel;
+      try { sahneCiz(c, b.i - 1, K[b.i - 1].kare / c.fps, K[b.i - 1].kare / c.fps, false); } finally { c.klipEk = 0; }
+    } else sahneCiz(c, b.i, b.yerel, b.sure, false);
     ctx.restore();
-    ortu(ctx, c.Z || c.P0.zemin, notrOrtu(p), c.w, c.h);
+    ortu(ctx, c.Z || c.P0.zemin, notrOrtu(p, klipliGecis(c.film, b.i) ? GECIS_KLIP : GECIS_NOTR.tepe), c.w, c.h);
   }
-  /* notrOrtu(p) → zemin örtüsünün saydamlığı: 0 → tepe (p = 0.5) → 0, icDis ile simetrik. */
-  const notrOrtu = p => GECIS_NOTR.tepe * (p < 0.5 ? icDis(clamp(p * 2, 0, 1)) : 1 - icDis(clamp((p - 0.5) * 2, 0, 1)));
+  /* notrOrtu(p, tepe) → zemin örtüsünün saydamlığı: 0 → tepe (p = 0.5) → 0, icDis ile simetrik (tepe verilmezse GECIS_NOTR.tepe). */
+  const notrOrtu = (p, tepe = GECIS_NOTR.tepe) => tepe * (p < 0.5 ? icDis(clamp(p * 2, 0, 1)) : 1 - icDis(clamp((p - 0.5) * 2, 0, 1)));
+  /* F16 klipliGecis(film, i) → i − 1 ve i sahnelerinin ikisi de klipli mi (SmcAvKlip yoksa / klip yoksa false). */
+  function klipliGecis(film, i) {
+    const KL = klipKaydi && klipKaydi();
+    return !!(KL && typeof KL.klipVar === 'function' && i > 0 && KL.klipVar(film, i - 1) && KL.klipVar(film, i));
+  }
   function gecisCiz(c, b, gk, N) {
     const { ctx, P, w, h, u } = c, K = c.K;
     const g = c.film.sahneler[b.i].gecis;
@@ -1438,7 +1454,7 @@
     const c = {
       ctx, film, P: D.P, P0: D.P, Z: D.Z, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
       dil: film.dil === 'en' ? 'en' : 'tr', tarz: film.tarz || 'kinetik', vurus: 60 / film.bpm,
-      i: 0, s: null, yt: 0, sure: 1, kapak: false, a0: 1, hk: null,
+      i: 0, s: null, yt: 0, sure: 1, kapak: false, klipEk: 0, a0: 1, hk: null,
       ozelHarita: olcu.ozel && typeof olcu.ozel === 'object' ? olcu.ozel : null,
     };
     /* F10 U2: hareket kütüphanesi (yüklenmediyse null: sahne.hareket yok sayılır) */
@@ -1548,7 +1564,7 @@
 
   /* api dondurulmaz: aivideo-sahne-host.js motoraBagla ile ozelKaynak'ı yazar (önizleme kaynağı; null = şablon sahne). */
   const api = {
-    FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, payliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
+    FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, GECIS_KLIP, DILLER: Object.keys(DILLER), ciz, guvenliAlan, payliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
     ROZET_YUK, ustBosluk, yaraticiKip, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
     ozelKaynak: null, ozelKareler, gecisKare,

@@ -15,6 +15,8 @@
   'use strict';
 
   var SURE = 20000, URL_MAX = 500, AD_MAX = 120;
+  /* F16: sunucu artık her sahneye kayıt döndürür (en çok 100 sahne, farklı video ≤3); eski üst sınır 8 idi */
+  var KLIP_KAYIT = 100;
 
   /* httpsMi(u) → yalnız https:// ile başlayan, boşluksuz, ≤500 karakter adres */
   function httpsMi(u) {
@@ -127,7 +129,7 @@
        aynı dizinde aynı sorgu duran sahneyi eşler (temizlik sahne düşürür/kaydırırsa yanlış sahneye video binmez) */
     function yanit(y, pid) {
       var S = y && y.film && Array.isArray(y.film.sahneler) ? y.film.sahneler : null;
-      var L = S && Array.isArray(y.klip) ? y.klip.slice(0, 8).filter(function (r) { return r && Number.isInteger(r.sahne_i) && S[r.sahne_i] && typeof S[r.sahne_i].klip === 'string' && S[r.sahne_i].klip; }) : [];
+      var L = S && Array.isArray(y.klip) ? y.klip.slice(0, KLIP_KAYIT).filter(function (r) { return r && Number.isInteger(r.sahne_i) && S[r.sahne_i] && typeof S[r.sahne_i].klip === 'string' && S[r.sahne_i].klip; }) : [];
       bekleyen = L.length ? { pid: pid, liste: L, sorgu: L.map(function (r) { return S[r.sahne_i].klip; }) } : null;
     }
     /* eşleşme: {s: sahne nesnesi, r: sunucu kaydı (r.sahne_i sunucu dizini, isteklerde o gider), q: sorgu, j: son dizin, n: son sahne sayısı} */
@@ -158,14 +160,14 @@
       });
       esler.forEach(function (e) { e.n = S.length; });
     }
-    /* şimdiki film sırasına göre kayıt listesi: sahne nesnesi filmde (≥1. dizin) ve klip sorgusu duruyorsa, sahne_i = şimdiki dizin */
+    /* şimdiki film sırasına göre kayıt listesi: sahne nesnesi filmde (≥0. dizin; F16: kapak da klip alabilir) ve klip sorgusu duruyorsa, sahne_i = şimdiki dizin */
     function guncelListe() {
       if (!P || !P.film || !Array.isArray(P.film.sahneler)) return [];
       bagla();
       var S = P.film.sahneler, out = [];
       esler.forEach(function (e) {
         var j = S.indexOf(e.s);
-        if (j >= 1 && typeof e.s.klip === 'string' && e.s.klip) out.push(Object.assign({}, e.r, { sahne_i: j }));
+        if (j >= 0 && typeof e.s.klip === 'string' && e.s.klip) out.push(Object.assign({}, e.r, { sahne_i: j }));
       });
       return out.sort(function (a, b) { return a.sahne_i - b.sahne_i; });
     }
@@ -189,7 +191,7 @@
       if (atifEl) atifEl.hidden = true;
       if (KL && p && p.film && Array.isArray(p.film.sahneler) && bekleyen && bekleyen.pid === p.id) {
         kokS = p.film.sahneler.slice(); izin = {};
-        bekleyen.liste.forEach(function (r, k) { var s = kokS[r.sahne_i]; if (r.sahne_i >= 1 && s && s.klip === bekleyen.sorgu[k]) izin[r.sahne_i] = true; });
+        bekleyen.liste.forEach(function (r, k) { var s = kokS[r.sahne_i]; if (r.sahne_i >= 0 && s && s.klip === bekleyen.sorgu[k]) izin[r.sahne_i] = true; });
         eslesKur(bekleyen.liste);
       }
       var yukle = !bekleyen || bekleyen.pid !== (p && p.id);
@@ -206,7 +208,7 @@
     function oku(p) {
       if (!KL || !OZ || typeof OZ.istek !== 'function' || !p || typeof p.id !== 'string' || !p.film || !Array.isArray(p.film.sahneler)) return;
       var S = p.film.sahneler.slice();
-      if (!S.some(function (s, j) { return j >= 1 && s && typeof s.klip === 'string' && s.klip; })) return;
+      if (!S.some(function (s, j) { return j >= 0 && s && typeof s.klip === 'string' && s.klip; })) return;
       var n = nesil;
       okuyor = true;
       /* kartlar istek sürerken çizilir (sahneListe ac'tan sonra): dugme() boş yer tutucu döndürür, yanıt gelince doldurulur */
@@ -220,7 +222,7 @@
       OZ.istek({ mod: 'klip_oku', klip: true, proje_id: p.id }, SURE).then(function (z) {
         if (n !== nesil || P !== p || esler.length || !z || z.ok !== true || !Array.isArray(z.klip)) { bitir(); return; }
         var q = z.sorgu && typeof z.sorgu === 'object' ? z.sorgu : {};
-        var L = z.klip.slice(0, 8).filter(function (r) { return r && Number.isInteger(r.sahne_i) && r.sahne_i >= 1; });
+        var L = z.klip.slice(0, KLIP_KAYIT).filter(function (r) { return r && Number.isInteger(r.sahne_i) && r.sahne_i >= 0; });
         kokS = S; izin = {};
         L.forEach(function (r) {
           var s = kokS[r.sahne_i], k = q[r.sahne_i];
