@@ -447,7 +447,10 @@
     const M = kok.SmcAvMotor, w = o.w, h = o.h;
     const mo = { w, h, fps: FPS };
     if (o.ozel && typeof o.ozel === 'object') mo.ozel = o.ozel;
-    M.ciz(ctx, film, t, mo);
+    /* F14-6: dışa aktarmanın karesi klip kilidinden muaf (önizleme kilitliyken havuzu yalnız bu çizim düzenler) */
+    const KL = kok.SmcAvKlip;
+    if (KL && typeof KL.disaCiz === 'function') KL.disaCiz(() => M.ciz(ctx, film, t, mo));
+    else M.ciz(ctx, film, t, mo);
     const k = logoCiz(ctx, o.logo, w, h, film, o.logoAyar);
     if (o.yak) {
       /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla) */
@@ -461,6 +464,12 @@
 
   /* kapak(film, {oran, kalite, sahne, logo, logoAyar, yak}) → Promise<Blob JPEG 0,9> — sahne 0 → kare 0 (kapak), diğerleri sahnenin ortası. */
   async function kapak(film, o) {
+    return sirala(async () => {
+      const bitir = klipKilit();
+      try { return await kapakIc(film, o); } finally { bitir(); }
+    });
+  }
+  async function kapakIc(film, o) {
     o = o || {};
     const M = kok.SmcAvMotor, ol = olcu(o.oran, o.kalite), cv = tuval(ol.w, ol.h);
     await M.fontlarHazir();
@@ -475,6 +484,22 @@
   /* ---------- ortak ---------- */
   /* F14-5: gerçek video klibi (SmcAvKlip yüklüyse) bu karede hazır olsun diye beklenir (seek + seeked, zaman aşımlı; asla reddetmez).
      Modül yoksa hiçbir şey beklenmez, dışa aktarma birebir eskisi. */
+  /* F14-6: dışa aktarma/kapak süresince klip kilidi — önizlemenin klipCiz'i dışa aktarmanın videolarını serbest bırakamaz.
+     Döndürdüğü işlev kilidi bir kez açar (finally'de çağrılır). Modül yoksa ya da eskiyse (önbellek) hiçbir şey yapmaz. */
+  /* F14-6: kapak ve aktar sırayla çalışır — ikisi aynı klip videolarını (havuz) paylaşır; biri ötekinin videosunu bırakamaz */
+  let sira = Promise.resolve();
+  function sirala(fn) {
+    const p = sira.then(fn, fn);
+    sira = p.then(() => {}, () => {});
+    return p;
+  }
+  function klipKilit() {
+    const KL = kok.SmcAvKlip;
+    if (!KL || typeof KL.disaBasla !== 'function' || typeof KL.disaBitir !== 'function') return () => {};
+    KL.disaBasla();
+    let acik = false;
+    return () => { if (acik) return; acik = true; try { KL.disaBitir(); } catch (e) { /* yok */ } };
+  }
   async function klipBekle(film, t) {
     const KL = kok.SmcAvKlip;
     if (KL && typeof KL.klipHazir === 'function') await KL.klipHazir(film, t, { fps: FPS, motor: kok.SmcAvMotor });
@@ -732,6 +757,12 @@
   /* aktar(film, {yol, mime, codec, olcu, ses:AudioBuffer|null, baglam:AudioContext (MediaRecorder + ses), logo, logoAyar, yak, sinyal,
      ilerleme(oran, asama), gorunurluk(gizli), ios}) → Promise<{blob, uzanti, tur, boyut, sure, sesVar, ...}> */
   async function aktar(film, o) {
+    return sirala(async () => {
+      const bitir = klipKilit();
+      try { return await aktarIc(film, o); } finally { bitir(); }
+    });
+  }
+  async function aktarIc(film, o) {
     o = o || {};
     if (!film || !film.sahneler || !kok.SmcAvMotor) throw hataYap('film');
     await kok.SmcAvMotor.fontlarHazir();

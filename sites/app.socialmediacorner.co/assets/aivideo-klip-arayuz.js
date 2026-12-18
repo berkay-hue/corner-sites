@@ -108,6 +108,21 @@
 
     /* ---------- plan yanıtı → düzenleyici ---------- */
     var bekleyen = null, P = null, kokS = null, izin = null, esler = [], imza = '', atifEl = null, kirli = null, nesil = 0, okuyor = false, yerler = [];
+    /* F14-6: dışa aktarma sürerken KL.kur ertelenir; o arada KL.atiflar()/KL.atif() eski kayıttır. ertelendi doğruyken atıf satırı
+       çizilmez, yeni kart düğmeleri gizli yer tutucu olur (ertYer); kur uygulanınca uygulandi() ikisini yeni kayıtla tazeler. */
+    var ertelendi = false, ertYer = [];
+    function klipKur(L) {
+      var n = nesil;
+      var ert = typeof KL.disaMi === 'function' && KL.disaMi();
+      KL.kur(L, { kirli: kirli, uygulandi: function () { if (n === nesil) uygulandi(); } });
+      if (ert) ertelendi = true;
+    }
+    function uygulandi() {
+      ertelendi = false;
+      atifCiz();
+      var y = ertYer; ertYer = [];
+      y.forEach(function (x) { if (x.kap.isConnected === false) return; x.kap.textContent = ''; x.kap.hidden = !dugmeKur(x.kap, x.i); });
+    }
     /* yanit(y, pid) → temizlik/kompozitörden ÖNCE çağrılır: her kaydın sunucu filmindeki sahne sorgusu (klip) not edilir; ac() yalnız
        aynı dizinde aynı sorgu duran sahneyi eşler (temizlik sahne düşürür/kaydırırsa yanlış sahneye video binmez) */
     function yanit(y, pid) {
@@ -154,7 +169,7 @@
       });
       return out.sort(function (a, b) { return a.sahne_i - b.sahne_i; });
     }
-    function atifCiz() { if (atifEl && d) atifSatiri(d, KL ? KL.atiflar() : [], atifEl); }
+    function atifCiz() { if (atifEl && d && !ertelendi) atifSatiri(d, KL ? KL.atiflar() : [], atifEl); }
     /* esitle() → kayıtlar değiştiyse SmcAvKlip.kur ile yeniden kurar (sahne silme/taşıma/kopya sonrası); değişmediyse videolara dokunmaz */
     function esitle() {
       if (!KL || !P) return false;
@@ -162,14 +177,14 @@
       var im = L.map(function (x) { return x.sahne_i + ':' + x.id + ':' + x.url; }).join('|');
       if (im === imza) return false;
       imza = im;
-      KL.kur(L, { kirli: kirli });
+      klipKur(L);
       atifCiz();
       return true;
     }
     /* ac(P, kirli) → atıf satırı öğesi; bekleyen yanıt bu projeye aitse kayıtlar kurulur, değilse temizlenir */
     function ac(p, k) {
       nesil++;
-      P = p; kirli = typeof k === 'function' ? k : null; imza = ''; esler = []; kokS = null; izin = null; okuyor = false; yerler = [];
+      P = p; kirli = typeof k === 'function' ? k : null; imza = ''; esler = []; kokS = null; izin = null; okuyor = false; yerler = []; ertelendi = false; ertYer = [];
       atifEl = d ? el('p', 'ipucu av-klip-atif') : null;
       if (atifEl) atifEl.hidden = true;
       if (KL && p && p.film && Array.isArray(p.film.sahneler) && bekleyen && bekleyen.pid === p.id) {
@@ -179,7 +194,7 @@
       }
       var yukle = !bekleyen || bekleyen.pid !== (p && p.id);
       bekleyen = null;
-      if (KL) { var L = guncelListe(); imza = L.map(function (x) { return x.sahne_i + ':' + x.id + ':' + x.url; }).join('|'); KL.kur(L, { kirli: kirli }); }
+      if (KL) { var L = guncelListe(); imza = L.map(function (x) { return x.sahne_i + ':' + x.id + ':' + x.url; }).join('|'); klipKur(L); }
       atifCiz();
       if (yukle) oku(p);
       return atifEl;
@@ -199,6 +214,7 @@
         if (n !== nesil) return;
         okuyor = false;
         var y = yerler; yerler = [];
+        if (ertelendi) { ertYer = ertYer.concat(y); return; }
         y.forEach(function (x) { if (dugmeKur(x.kap, x.i)) x.kap.hidden = false; });
       }
       OZ.istek({ mod: 'klip_oku', klip: true, proje_id: p.id }, SURE).then(function (z) {
@@ -217,7 +233,7 @@
     }
     function kapat() {
       nesil++;
-      P = null; kokS = null; izin = null; esler = []; imza = ''; atifEl = null; kirli = null; okuyor = false; yerler = [];
+      P = null; kokS = null; izin = null; esler = []; imza = ''; atifEl = null; kirli = null; okuyor = false; yerler = []; ertelendi = false; ertYer = [];
       if (KL) KL.kur([], { kirli: null });
     }
     function birak() { if (KL) KL.birak(); }
@@ -262,6 +278,7 @@
     function dugme(i) {
       if (!KL || !OZ || typeof OZ.istek !== 'function') return null;
       var kap = el('div', 'av-klip-deg');
+      if (ertelendi) { kap.hidden = true; ertYer.push({ i: i, kap: kap }); return kap; }
       if (dugmeKur(kap, i)) return kap;
       if (!okuyor) return null;
       kap.hidden = true; yerler.push({ i: i, kap: kap });
