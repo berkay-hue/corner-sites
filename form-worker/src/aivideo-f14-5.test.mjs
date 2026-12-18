@@ -382,7 +382,7 @@ test("/gen/quota klip_acik: yalnız yönetim + PEXELS_API_KEY + llm_ayar aivideo
 test("F14-5b klip_degistir: insansız adaylarda ekran/klavye kısa adlı klip sona; tek aday ekranlıysa yine verilir", async () => {
   const db = freshDb();
   await kurulu(db);
-  const ekranli = video(15, { url: "https://www.pexels.com/video/typing-on-a-keyboard-15/" });
+  const ekranli = video(15, { url: "https://www.pexels.com/video/typing-on-a-keyboard-in-a-warehouse-15/" });
   let r = await deg(db, {}, { pex: { status: 200, body: { videos: [ekranli, video(16)] } } });
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(r.body.klip.map(k => [k.sahne_i, k.id]), [[1, 11], [2, 16], [3, 14]], "Pexels sırası ekranlı önce olsa da temiz klip");
