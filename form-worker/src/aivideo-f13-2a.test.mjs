@@ -430,7 +430,7 @@ test("statik: not_metin sızmaz, satır sınırları, D1 bütçe satırı, yöne
   for (const s of [OG.UYGUN_GENIS_SQL, OG.KAYNAK_SOSYAL_SQL, OG.PUAN_BAYRAK_SQL, ...OG.PUAN_TEMIZLIK.map(x => x[0])]) assert.ok(!/not_metin/.test(s));
   const satir = p => read(p).split("\n").length - (read(p).endsWith("\n") ? 1 : 0);
   assert.ok(satir("./aivideo.js") <= 1614, `aivideo.js ${satir("./aivideo.js")} > 1614`);
-  assert.ok(satir("../../sites/app.socialmediacorner.co/assets/aivideo.js") <= 872, "istemci aivideo.js > 872");
+  assert.ok(satir("../../sites/app.socialmediacorner.co/assets/aivideo.js") <= 887, "istemci aivideo.js > 887 (F15 bütçesi 872+15)");
   assert.match(read("./index.js"), /let d1 = Math\.max\(0, 50 - 1 - results\.length - 5 - 5 - 6 - 2 - 4 - 1\);[\s\S]*const pt = puanTemizlikDeyim\(env\.DB, Date\.now\(\)\);\s*if \(d1 >= pt\.length\) \{/);
   const admin = read("../../sites/app.socialmediacorner.co/hesap/admin.html");
   const alanlar = [...admin.matchAll(/<[^>]*class="[^"]*\bad-m-bayrak\b[^"]*"[^>]*>/g)].map(m => m[0]);
