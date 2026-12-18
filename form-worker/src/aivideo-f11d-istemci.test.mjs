@@ -195,7 +195,7 @@ test("F11d aivideo.js: yaratıcıda amaç/ton yalnız seçildiyse; yaratıcı te
 });
 
 test("F12-8 sahne-host: kabuk k5 ?v=1 (k3'ün üst kümesi + kayıt/oynatma, kare olcum'u; k3, k2 ve k1 eski istemciler için durur)", () => {
-  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k5\?v=1'/);
+  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k5\?v=2'/);
 });
 
 /* ---------- 5) inceleme düzeltmeleri ---------- */

@@ -125,7 +125,7 @@ test("iframe: sandbox yalnız allow-scripts, allow boş, no-referrer, kaynak sab
   assert.equal(el.attrs.allow, "");
   assert.equal(el.attrs.referrerpolicy, "no-referrer");
   assert.equal(el.attrs.src, H.KAYNAK);
-  assert.equal(H.KAYNAK, "https://smc-sahne.pages.dev/k5?v=1");
+  assert.equal(H.KAYNAK, "https://smc-sahne.pages.dev/k5?v=2");
   assert.equal(el.className, "av-sahne-kabuk");
   assert.ok(!JSON.stringify(el.attrs).includes("kayit("));
   const y = E.giden("yukle");
