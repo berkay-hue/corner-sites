@@ -11,17 +11,18 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay, M_DECR } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip } from "./aivideo-sahne-istem.js";
-import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli } from "./aivideo-sahne-kontrol.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA } from "./aivideo-sahne-istem.js";
+import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 import { kol as puanKol, kutuphaneKip, kutuphaneP, kutuphaneCarpan, KUTUPHANE_PUAN_JOIN, KUTUPHANE_PUAN_SUTUN, kutuphaneIkiHavuz, ozetYok, ozetYokIsaretle } from "./aivideo-puan-ogren.js";
 
 // Madde 10: sahne çağrılarında sistem bloğu Anthropic istem önbelleğine girer (aivideo-istem.js SISTEM_BLOK kalıbı). Sabit metinler
 // aivideo-sahne-istem.js'de dizgi kalır (hash/uzunluk testleri); dizi yalnız çağrı yerinde, modül yüklenirken bir kez dondurulur.
-const onbBlok = text => Object.freeze([Object.freeze({ type: "text", text, cache_control: Object.freeze({ type: "ephemeral" }) })]);
+// F12-7d 3b: yalnız k3 (klipsiz) sistem bloğu 1 saat (ONB_1SA); B1 de 1 saat, B2 5 dk (sahneMesajiYarBloklar). Öteki üç blok 5 dk, aynen.
+const onbBlok = (text, cc = Object.freeze({ type: "ephemeral" })) => Object.freeze([Object.freeze({ type: "text", text, cache_control: cc })]);
 export const SAHNE_SISTEM_ONB = onbBlok(SAHNE_SISTEM_BLOK), SAHNE_SISTEM_YAR_ONB = onbBlok(SAHNE_SISTEM_YAR_BLOK),
-  SAHNE_SISTEM_YAR3_ONB = onbBlok(SAHNE_SISTEM_YAR3_BLOK), SAHNE_SISTEM_YARK_ONB = onbBlok(SAHNE_SISTEM_YARK_BLOK);
+  SAHNE_SISTEM_YAR3_ONB = onbBlok(SAHNE_SISTEM_YAR3_BLOK, ONB_1SA), SAHNE_SISTEM_YARK_ONB = onbBlok(SAHNE_SISTEM_YARK_BLOK);
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
@@ -29,15 +30,16 @@ const MESGUL_BEKLE_MS = 2000;  // §2.5 ilk meşgulde istemciye önerilen beklem
 export const HATA_KODU = Object.freeze(["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme"]);
 // F11d §3: onceki_hata kabul listesi = HATA_KODU + "denetim:bicim_son" (yalnız yaratıcı yolda sunucu üretir: biçim reddi + 'son:' ayrıntısı,
 // yani kod yarıda kaldı / `});` ile bitmedi). HATA_KODU değişmez (site ve öteki testler onu birebir bekler).
-export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son"]);
+// F12-7d 2c: "denetim:ikon" (kodDenetim ikon döngüsü, yalnız ilk deneme reddi) da kabul edilir
+export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son", "denetim:ikon"]);
 // F12-3: kabuk kapısı. İstemci mod "sahne" gövdesinde kabuk:3 gönderirse k3 istemi (y.ikon/y.sekil/y.hacim…) kullanılır ve kod
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y…); eski k3 damgalı
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y, F12-7d av-sahne13-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y", K3_SURUM])]);
 // F14-3: klip damgalı kod (av-sahne10-yk) da k3'tür (k3 bloğundan türer); K3_DAMGA listesi birebir kalır (F12-5 testi), kapı K3_TUM'e bakar
 const K3_TUM = Object.freeze([...K3_DAMGA, SAHNE_YARK_SURUM]);
 const k3Damga = x => K3_TUM.includes(x);
@@ -448,7 +450,8 @@ async function kodKaydet(db, o) {
 // F12-5: atamadaki şekil dili / foto hissi / görsel fikirler → sahneMesajiYar alanları (yalnız k3 çağrısında eklenir)
 export const sekilMesaj = at => ({ ...(typeof at.sd === "string" ? { sekilDili: at.sd } : {}), ...(at.fh === "his" ? { fotoHissi: true } : {}),
   ...(Array.isArray(at.go) && at.go.length ? { gorselFikir: at.go } : {}) });
-// F12-8d §4: k3 sahne kodu denetim sayaçları (yalnız günlük; hiçbiri reddetmez, F12-8e'ye kadar). Saf, sınırlı regex sayımları (kod ≤12 KB;
+// F12-8d §4: k3 sahne kodu denetim sayaçları (yalnız günlük; hiçbiri reddetmez, F12-8e'ye kadar). F12-7d 2c dar istisna (B-2): ikonDongu
+// (aşağıda) yalnız ilk denemede 'denetim:ikon' ile reddeder; son denemede yalnız günlük (yedek şablona düşmektense k5'in ilk 6 tavanı). Saf, sınırlı regex sayımları (kod ≤12 KB;
 // çağrı penceresi ≤240/400 karakter, geri izleme karesel büyümez). Eşik uygulanmaz: §9 ortalama ölçütü (ikon ≤4 ort.) ham sayıyı ister.
 // ikonSay y.ikon( çağrısı; susSekil blob/damla/bulut/yildiz dizgisi (y.ikon'un ad argümanı hariç; değişkene atanıp y.sekil'e verilse de) ve
 // sahne metni o kavramı anmıyor; dokuYuksek y.doku yogunluk >0.15 ya da yogunluk yok (kabuk varsayılanı 0.35); alfaDusuk globalAlpha
@@ -487,6 +490,61 @@ export function kodDenetim(kod, metin) {
   d.anahtarRenk = anahtar.size;
   d.ikonYok = ikonBilinmeyen(kod).length;
   return d;
+}
+
+// F12-7d 2c: kare başı y.ikon çağrısı üst sınırı (k5.html:1337 kare başı ilk 6 ikonu çizer, sonrakileri atlar; sahne-02'de 4x6 soluk
+// kalabalık odak ikonlarını yedi). Dizgi/yorum örtülü kodda for döngüleri bulunur; sınır yalnız sayı değişmezli klasik for (i = a; i < / <= / > / >= b;
+// i++ / i-- / i += k / i -= k) ya da dizi değişmezi üstünde for…of ise statiktir. dongu: en az bir döngü içindeki ve bütün çevreleyen döngüleri
+// statik çağrıların döngü çarpımları toplamı; duz: döngü/geri çağırım dışı çağrılar; statikDisi: statik olmayan döngü (forEach/map/… dahil)
+// içindeki çağrı sayısı (toplama girmez, ret doğurmaz). asim: dongu > 0 ve dongu + duz > IKON_KARE. Koşullu (if) çağrı da sayılır (üst sınır).
+export const IKON_KARE = 6;
+const GERI_CAGIRIM_RE = /\.\s*(?:forEach|map|flatMap|filter|reduce|reduceRight|some|every|find|findIndex|sort)\s*\(/g;
+function kapanis(m, i, ac, kp) {  // m[i] === ac; eşleşen kapanışın dizini (yoksa m.length - 1)
+  let d = 0;
+  for (let j = i; j < m.length; j++) { if (m[j] === ac) d++; else if (m[j] === kp && --d === 0) return j; }
+  return m.length - 1;
+}
+function forSayi(bas) {
+  const k = /^\s*(?:let|var|const)?\s*([\p{L}_$][\p{L}\p{N}_$]*)\s*=\s*(-?\d+(?:\.\d+)?)\s*;\s*\1\s*(<=?|>=?)\s*(-?\d+(?:\.\d+)?)\s*;\s*(?:\1\s*(\+\+|--|[+-]=\s*(\d+(?:\.\d+)?))|(\+\+|--)\s*\1)\s*$/u.exec(bas);
+  if (k) {
+    const a = Number(k[2]), b = Number(k[4]), op = k[3], adim = k[5] === "++" || k[7] === "++" ? 1 : k[5] === "--" || k[7] === "--" ? -1
+      : k[5]?.startsWith("+") ? Number(k[6]) : -Number(k[6]);
+    if (!adim || !Number.isFinite(adim)) return null;
+    const ileri = op[0] === "<";
+    if (ileri !== adim > 0) return null;
+    const fark = (b - a) / adim, n = op.length === 2 ? Math.floor(fark + 1e-9) + 1 : Math.ceil(fark - 1e-9);
+    return Math.max(0, Math.min(n, 1e6));
+  }
+  const o = /^\s*(?:let|var|const)?\s*[\p{L}_$][\p{L}\p{N}_$]*\s+of\s*\[([^[\]]*)\]\s*$/u.exec(bas);
+  if (o && !o[1].includes("...")) {
+    // dizi değişmezi: üst düzey virgül sayısı (iç parantez/süslü içindekiler sayılmaz)
+    let d = 0, n = o[1].trim() ? 1 : 0;
+    for (const ch of o[1]) { if (ch === "(" || ch === "{") d++; else if (ch === ")" || ch === "}") d--; else if (ch === "," && d === 0) n++; }
+    if (/,\s*$/.test(o[1])) n--;
+    return n;
+  }
+  return null;
+}
+export function ikonDongu(kod) {
+  const r = { dongu: 0, duz: 0, statikDisi: 0, asim: false };
+  if (typeof kod !== "string" || !kod || kod.length > 12288) return r;
+  const m = maskele(kod), bolge = [];  // { a, b, n }  n null = statik değil
+  for (const x of m.matchAll(/(?<![\p{L}\p{N}_$.])for\s*\(/gu)) {
+    const ha = x.index + x[0].length - 1, hb = kapanis(m, ha, "(", ")");
+    let i = hb + 1;
+    while (i < m.length && /\s/.test(m[i])) i++;
+    const b = m[i] === "{" ? kapanis(m, i, "{", "}") : (() => { const j = m.indexOf(";", i); return j < 0 ? m.length - 1 : j; })();
+    bolge.push({ a: x.index, b, n: forSayi(m.slice(ha + 1, hb)) });
+  }
+  for (const x of m.matchAll(GERI_CAGIRIM_RE)) { const ha = x.index + x[0].length - 1; bolge.push({ a: x.index, b: kapanis(m, ha, "(", ")"), n: null }); }
+  for (const x of m.matchAll(/\by\.ikon\s*\(/g)) {
+    const ic = bolge.filter(z => z.a < x.index && x.index <= z.b);
+    if (!ic.length) r.duz++;
+    else if (ic.some(z => z.n === null)) r.statikDisi++;
+    else r.dongu += ic.reduce((c, z) => Math.min(c * z.n, 1e6), 1);
+  }
+  r.asim = r.dongu > 0 && r.dongu + r.duz > IKON_KARE;
+  return r;
 }
 
 export function yarMesajVeri(at, s, onceki) {
@@ -682,6 +740,7 @@ export async function sahne(c, a) {
     // dizgi içi çıplak satır sonu ölçülü onarılır (denetleOnar); biçim hatasının alt nedeni (ayrinti) yanıta ve günlüğe gider
     d = denetleOnar(o.obj?.kod, new Set(at.iz || []));
     if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim", d.onarim, sahne_i); }
+    if (d.ciplak) console.log("aivideo sahne onar:ciplak", d.ciplak, sahne_i);  // F12-7d 2b: çıplak yardımcıya y. öneki
     if (!d.ok) {
       err = new LlmError("fail", `denetim:${d.hata}`, o.usage, { model: o.model, ms: o.ms });
       // F11d §1: biçim reddi günlüğü (yanıt, şema ve istem değişmez): dizgileri maskeli son 40 karakter, " sayısı, son ekin n'i, teknik/aciklama
@@ -719,6 +778,13 @@ export async function sahne(c, a) {
     if (!err && yar && k3) {
       const dn = Object.fromEntries(Object.entries(kodDenetim(o.obj.kod, s.metin)).filter(([, n]) => n));
       if (Object.keys(dn).length) console.log("aivideo sahne denetim", sahne_i, JSON.stringify(dn));
+      // F12-7d 2c (B-2): statik ikon döngüsü kare başı 6'yı aşarsa yalnız ilk denemede ret (tekrar ONCEKI_CUMLE "denetim:ikon" ile gider);
+      // son denemede kod kabul edilir, yalnız günlük (yedek şablona düşmez, k5 ilk 6'yı çizer)
+      const ik = ikonDongu(o.obj.kod);
+      if (ik.asim && g.n.d === 1 && g.n.d < AV.SAHNE_DENEME) {
+        err = new LlmError("fail", "denetim:ikon", o.usage, { model: o.model, ms: o.ms });
+        console.log("aivideo sahne ikon_red", sahne_i, ik.dongu, ik.duz);
+      } else if (ik.asim) console.log("aivideo sahne ikon_asim", sahne_i, ik.dongu, ik.duz);
     }
   }
   await olcum(c, "aivideo_sahne", uid, o, err);

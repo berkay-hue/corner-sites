@@ -17,9 +17,13 @@
   /* F11c §0.3 [D#14]: kabuk kodu → sunucu onceki_hata (HATA_KODU beyaz listesi). Tek kaynak burası; eşlemesiz kod onceki_hata'sız tekrar:true ile gider */
   var HOST_HATA = { yasak: 'denetim:yasak', boyut: 'denetim:boyut', kayit_yok: 'derleme', derleme: 'derleme', calisma: 'calisma', zaman: 'zaman' };
   /* F11d §3: denetim:bicim_son = biçim reddi + 'son:' ayrıntısı (kod yarıda kaldı / `});` ile bitmedi); sunucu kural olarak döner */
-  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son'];
+  var HATA_KODU = ['denetim:bicim', 'denetim:boyut', 'denetim:yasak', 'denetim:kacis', 'calisma', 'zaman', 'derleme', 'denetim:bicim_son', 'denetim:ikon'];
+  /* F12-7d 2c: denetim:ikon = statik y.ikon döngüsü kare başı 6'yı aştı (yalnız ilk denemede ret); sunucu kural olarak döner */
   /* F11c §3.2: kod kuyruğunda en çok 3 eşzamanlı sahne isteği; sahne başı 70 sn; ilerleme en çok 1 güncelleme/sn */
   var ESZAMANLI = 3, SAHNE_MS = 70000, ILERLE_MS = 1000, MESGUL_MS = 2000, MESGUL_MAX = 5000;
+  /* F12-7d 3a: ilk sahne isteği tek başına gider (sunucu istem önbelleğini bir kez yazar, ötekiler okur); ilk yanıt (başarı, hata,
+     meşgul) gelince havuz ESZAMANLI olur. İlk yanıt 429 ise havuz 1 kalır (429 davranışı aynen). Ek bekleme en çok bir sahne (≤SAHNE_MS) */
+  var ILK_TEK = true;
   /* F12-3: sahne isteği kabuk sürümünü söyler (host KAYNAK k3 ile aynı). Sunucu k3 istemini ve k3 kodunu yalnız kabuk:3'e verir */
   var KABUK = 3;
   function kodIdSayi(v) { return typeof v === 'number' && Number.isSafeInteger(v) && v > 0; }
@@ -251,8 +255,8 @@
       if (!hed.length) { KUYRUK.ac = null; return Promise.resolve(ilkIade ? iadeNot(ilkIade) : ''); }
       hed.sort(function (a, b) { return a.si - b.si; });
       var sira = hed.length > 1 ? [hed[0], hed[hed.length - 1]].concat(hed.slice(1, -1)) : hed.slice();
-      var N = hed.length, k = 0, basari = 0, top = ilkIade, yg = false, sonHata = null, limit = ESZAMANLI, aktif = 0, mesN = 0;
-      var son = -Infinity, bekleyen = 0, kapandi = false, yazilan = '';
+      var N = hed.length, k = 0, basari = 0, top = ilkIade, yg = false, sonHata = null, limit = ILK_TEK ? 1 : ESZAMANLI, aktif = 0, mesN = 0;
+      var ilk = ILK_TEK, son = -Infinity, bekleyen = 0, kapandi = false, yazilan = '';
       /* F11d [7]: pay yalnız hazır (kodu gelen) sahneler; yedeğe düşen sahne sayılmaz, aynı metin iki kez yazılmaz */
       function yaz() { var m = ilerleMetin(basari, N); if (m === yazilan) return; yazilan = m; ilerle(m); }
       function bildir() {
@@ -299,6 +303,7 @@
             return gecerli() ? istek(g, SAHNE_MS, sg) : null;
           }).then(function (z) {
             if (!z || !gecerli()) return;
+            if (ilk) { ilk = false; limit = ESZAMANLI; }
             if (z.iade && sayi(z.iade.kredi)) top += z.iade.kredi;
             if (z.ok && kodYaz(h.s.ozel, z, h.si)) return bitti(true);
             if (yogun(z)) {
@@ -311,6 +316,7 @@
             bitti(false);
           }, function (e) {
             if (!gecerli()) return;
+            if (ilk) { ilk = false; limit = ESZAMANLI; }
             if (e && e.durum === 429) limit = 1;
             sonHata = e;
             bitti(false);
@@ -474,5 +480,5 @@
       rozetMetin: rozetMetin, yaraticiFilm: yaraticiFilm, kabuk: KABUK };
   }
 
-  return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI };
+  return { kur: kur, kodIdSayi: kodIdSayi, SONUC_HATA: SONUC_HATA, HOST_HATA: HOST_HATA, HATA_KODU: HATA_KODU, ESZAMANLI: ESZAMANLI, ILK_TEK: ILK_TEK };
 });

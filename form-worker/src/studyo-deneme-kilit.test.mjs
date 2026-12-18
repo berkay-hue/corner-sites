@@ -87,7 +87,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f10", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f26", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f11", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f9",
-    "aivideo-sahne-host.js": "f11", "aivideo-ozel.js": "f8", "aivideo-gorsel-dil.js": "f1",
+    "aivideo-sahne-host.js": "f11", "aivideo-ozel.js": "f9", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
     "aivideo-brif.js": "f2",
     /* F13-1: puan bileşeni + etiket kataloğu */

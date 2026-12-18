@@ -380,7 +380,7 @@ test("F11c host hatası geri bildirimi", async () => {
     assert.ok(OZ.HATA_KODU.includes(OZ.HOST_HATA[k]), k + " → " + OZ.HOST_HATA[k] + " HATA_KODU içinde");
     assert.ok(HOST.includes("'" + k + "'"), k + " host kaynağında üretilir");
   }
-  assert.deepEqual(OZ.HATA_KODU, ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme", "denetim:bicim_son"]);
+  assert.deepEqual(OZ.HATA_KODU, ["denetim:bicim", "denetim:boyut", "denetim:yasak", "denetim:kacis", "calisma", "zaman", "derleme", "denetim:bicim_son", "denetim:ikon"]);  // F12-7d 2b: ikon döngüsü reddi
   const durumlar = [], sira = [];
   const SON = {};
   const { o, gonderilen, w } = kurulum({ cevap: (u, g) => {
@@ -460,6 +460,22 @@ test("F11c tembel havuz: yukle'de olmayan sahnelerin sonucu hazir/yedek olayıyl
   assert.equal(Object.keys(dinle).length, 0, "kapat abonelikleri bırakır");
 });
 
+test("F12-7d 2c ILK_TEK: ilk istek tek başına (önbellek yazımı), yanıt gelince havuz ESZAMANLI'ya açılır; ilk istek hatada da açılır", async () => {
+  assert.equal(OZ.ILK_TEK, true);
+  for (const ilkHata of [false, true]) {
+    let aktif = 0;
+    const baslangic = [];
+    const { o } = kurulum({ cevap: (u, g) => {
+      aktif++; baslangic.push([g.sahne_i, aktif]);
+      return gec(3).then(() => { aktif--; return ilkHata && g.sahne_i === 0 ? yanitYap(500, { error: "x" }) : yanitYap(200, { ok: true, kod_id: 300 + g.sahne_i, kod: "k" + g.sahne_i, teknik: "cv" }); });
+    } });
+    await o.kodlar(ozelFilm(6), {}, "IT" + ilkHata, () => {});
+    assert.deepEqual(baslangic[0], [0, 1], "ilk istek tek");
+    assert.equal(baslangic[1][1], 1, "ikinci istek ilk yanıt gelince başlar");
+    assert.ok(Math.max(...baslangic.map(x => x[1])) === OZ.ESZAMANLI, JSON.stringify(baslangic));
+  }
+});
+
 test("F11c iptal, meşgul ve k/N", async () => {
   /* 1) istek(govde, ms, signal): önceden kesilmiş ya da yolda kesilen istek vazgec ile reddedilir */
   let fetchSinyal = null;
@@ -478,14 +494,14 @@ test("F11c iptal, meşgul ve k/N", async () => {
   const pA = a.o.kodlar(fA, {}, "A", () => {});
   await gec(0);
   const sinyalA = a.gonderilen.filter((x) => x.g.proje_id === "A").map((x) => x.o.signal);
-  assert.equal(sinyalA.length, 3, "A kuyruğundan 3 istek yolda");
+  assert.equal(sinyalA.length, 1, "F12-7d 2c: ilk istek tek başına yolda (ILK_TEK), A kuyruğundan 1 istek");
   const pB = a.o.kodlar(fB, {}, "B", () => {});
   assert.equal(await pA, null, "iptal edilen kuyruk null (düzenleyici açılmaz)");
   assert.ok(sinyalA.every((s) => s.aborted), "bekleyen A istekleri kesildi");
   assert.equal(await pB, "");
   await gec(30);
   assert.ok(fA.sahneler.every((s) => s.ozel.kod === undefined && /^p\d$/.test(s.ozel.kod_id)), "geç A yanıtı yazılmadı");
-  assert.equal(a.gonderilen.filter((x) => x.g.proje_id === "A").length, 3, "iptalden sonra A için yeni istek yok");
+  assert.equal(a.gonderilen.filter((x) => x.g.proje_id === "A").length, 1, "iptalden sonra A için yeni istek yok");
   a.o.iptal();
   /* 3) meşgul: bekle_ms (yoksa 2 sn) ile üstel bekleme 2→4→en çok 5 sn; ikinci meşgul kesin */
   const bekler = [], m = {};

@@ -176,11 +176,11 @@ test("istem: YARK ≤6144 B, sabit iz; YAR3/YAR/SISTEM bayt bayt aynı; YARK zem
   const boy = x => Buffer.byteLength(x);
   assert.ok(boy(SAHNE_SISTEM_YARK_BLOK) <= 6144, String(boy(SAHNE_SISTEM_YARK_BLOK)));
   assert.equal(h16(SAHNE_SISTEM_YARK_BLOK), "bd54fce1570b5687", "F14-5b inceleme yk3: kart dolgusu bg/fg ya da vurgu/vurguUstu + son %25 donma yok");
-  assert.equal(h16(SAHNE_SISTEM_YAR3_BLOK), "2c7d43e16b37d974", "YAR3 (F12-7c av-sahne12-y); YARK eski YAR3 tabanından türer, yukarıdaki iz aynı");
+  assert.equal(h16(SAHNE_SISTEM_YAR3_BLOK), "592e3fba448c4e6f", "YAR3 (F12-7d av-sahne13-y); YARK eski YAR3 tabanından türer, yukarıdaki iz aynı");
   assert.equal(h16(SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.equal(SAHNE_YARK_SURUM, "av-sahne10-yk3");
-  assert.equal(SAHNE_YAR_SURUM, "av-sahne12-y");
+  assert.equal(SAHNE_YAR_SURUM, "av-sahne13-y");
   assert.notEqual(SAHNE_SISTEM_YARK_BLOK, SAHNE_SISTEM_YAR3_BLOK);
   assert.ok(!SAHNE_SISTEM_YARK_BLOK.includes("doku("), "doku yardımcısı yok");
   assert.ok(!SAHNE_SISTEM_YARK_BLOK.includes("önce zemini"));

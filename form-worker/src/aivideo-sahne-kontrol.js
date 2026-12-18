@@ -139,6 +139,76 @@ export function onar(kod) {
   return out;
 }
 
+// F12-7d 2b: dizgi ve yorum içi aynı uzunlukta boşlukla örtülür (satır sonu kalır); kalan kod yalnız tanımlayıcı/parantez taraması içindir.
+// Kapanmamış dizgi/yorum sonuna dek örtülür. Doğrusal tarama.
+export function maskele(kod) {
+  if (typeof kod !== "string") return "";
+  let out = "";
+  for (let i = 0; i < kod.length; i++) {
+    const ch = kod[i];
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      for (; j < kod.length && kod[j] !== ch && kod[j] !== "\n"; j++) if (kod[j] === "\\") j++;
+      const e = Math.min(kod.length, j + 1);
+      out += ch + " ".repeat(Math.max(0, e - i - 2)) + (e - i >= 2 ? kod[e - 1] : "");
+      i = e - 1;
+      continue;
+    }
+    if (ch === "/" && (kod[i + 1] === "/" || kod[i + 1] === "*")) {
+      const j = kod[i + 1] === "/" ? kod.indexOf("\n", i) : kod.indexOf("*/", i + 2);
+      const e = j < 0 ? kod.length : kod[i + 1] === "/" ? j : j + 2;
+      out += kod.slice(i, e).replace(/[^\n]/g, " ");
+      i = e - 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+// F12-7d 2b: çıplak yardımcı onarımı. İstem listesi y. öneksiz yazıldığında model golge(c,{…}) yazdı ve kabukta ReferenceError oldu
+// (kosu-26/27). k5 YARDIM anahtarlarından biri önünde '.' ya da harf/rakam/_/$ olmadan ve ardından '(' ile (ease/efekt nesnesinde '.' ile)
+// geçiyorsa başına y. eklenir. Kodun herhangi bir yerinde yerel tanımlı ad (function ad, const/let/var ad, {…}/[…] yıkımı, parametre,
+// ad = atama) hiç dokunulmaz (güvenli yön). Dizgi/yorum içi değişmez. Belirlenimci, LLM yok, ret yok: { kod, n } (n eklenen önek sayısı).
+export const CIPLAK_AD = Object.freeze(["ease", "aralik", "vurus", "metin", "kinetik", "daire", "kutu", "ok", "cizgi", "cubuk", "halka", "parcacik",
+  "izgara", "gurultu", "sayac", "efekt", "ikon", "sekil", "egri", "gradyan", "golge", "hacim", "doku"]);
+const CIPLAK_RE = new RegExp(`(?<![\\p{L}\\p{N}_$.])(?:(${CIPLAK_AD.join("|")})(?=\\s*\\()|(ease|efekt)(?=\\s*\\.))`, "gu");
+const AD_RE = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
+function yerelAdlar(m) {
+  const s = new Set(), ekle = t => { for (const a of t.matchAll(AD_RE)) s.add(a[0]); };
+  for (const x of m.matchAll(/\b(?:const|let|var)\s+([\p{L}_$][\p{L}\p{N}_$]*)/gu)) s.add(x[1]);
+  for (const x of m.matchAll(/\b(?:const|let|var)\s*([{[][^=;]*?[}\]])\s*=/gu)) ekle(x[1]);
+  for (const x of m.matchAll(/\bfunction\b\s*([\p{L}_$][\p{L}\p{N}_$]*)?\s*\(([^)]*)\)/gu)) { if (x[1]) s.add(x[1]); ekle(x[2]); }
+  for (const x of m.matchAll(/\(([^()]*)\)\s*=>/gu)) ekle(x[1]);
+  for (const x of m.matchAll(/([\p{L}_$][\p{L}\p{N}_$]*)\s*=>/gu)) s.add(x[1]);
+  for (const x of m.matchAll(/(?<![\p{L}\p{N}_$.])([\p{L}_$][\p{L}\p{N}_$]*)\s*=(?![=>])/gu)) s.add(x[1]);
+  for (const x of m.matchAll(/\bcatch\s*\(([^)]*)\)/gu)) ekle(x[1]);
+  return s;
+}
+// İnceleme W1: ad(…) ardından '{' geliyorsa bu bir çağrı değil, nesne/sınıf metot kısayoludur ({ daire(c){…} }, get/set/async/*);
+// önüne y. eklemek SyntaxError olur. Kapanış maskeli metinde parantez dengesiyle bulunur; dengesizse de dokunulmaz (güvenli yön).
+// (CF Workers'ta new Function yasak, bu yüzden ayrıştırma denetimi yerine yapısal bakılır.)
+function metotMu(m, i) {
+  let j = m.indexOf("(", i);
+  if (j < 0) return true;
+  for (let d = 0; j < m.length; j++) {
+    if (m[j] === "(") d++;
+    else if (m[j] === ")" && --d === 0) break;
+  }
+  if (j >= m.length) return true;
+  for (j++; j < m.length && /\s/.test(m[j]); j++);
+  return m[j] === "{";
+}
+export function ciplakOnar(kod) {
+  if (typeof kod !== "string" || !kod || kod.length > OZEL_KOD_MAX) return { kod, n: 0 };
+  const m = maskele(kod), yerel = yerelAdlar(m), yer = [];
+  for (const x of m.matchAll(CIPLAK_RE)) if (!yerel.has(x[1] || x[2]) && !(x[1] && metotMu(m, x.index))) yer.push(x.index);
+  if (!yer.length) return { kod, n: 0 };
+  let out = "", i = 0;
+  for (const j of yer) { out += kod.slice(i, j) + "y."; i = j; }
+  return { kod: out + kod.slice(i), n: yer.length };
+}
+
 // denetle + gerekirse onarım: { ...denetim, kod } (kod onarıldıysa yeni hali, onarim:true)
 // "son:<ek>": kod doğru başlıyor ama ")" ya da ");" ile bitmiyor; ek son 3 dolu karakterdir, noktalama dışı "x" olur (tanı içindir,
 // kullanıcı metni taşımaz).
@@ -180,7 +250,17 @@ export function onarSon(kod) {
 
 // Biçim reddinde yalnız iki ölçülü onarım denenir: "satir" (onar) ve "son" (onarSon; ardından gerekirse onar). Geçemezse ilk ret döner.
 // onarim: uygulanan onarım(lar)ın adı.
+// F12-7d 2b: önce çıplak yardımcı onarımı denenir; onarılan kod denetimden geçerse o döner (ciplak: n, onarim adına "ciplak" eklenir),
+// geçmezse (ör. önek 12 KB'ı aştırdı) özgün kodla eski yol aynen çalışır.
 export function denetleOnar(kod, iz = new Set()) {
+  const c = ciplakOnar(kod);
+  if (c.n) {
+    const r = denetleOnarBicim(c.kod, iz);
+    if (r.ok) return { ...r, ciplak: c.n, onarim: r.onarim ? `${r.onarim}+ciplak` : "ciplak" };
+  }
+  return denetleOnarBicim(kod, iz);
+}
+function denetleOnarBicim(kod, iz) {
   const d = denetle(kod, iz);
   if (d.ok || d.hata !== "bicim" || typeof kod !== "string") return { ...d, kod };
   let k2, ad;
