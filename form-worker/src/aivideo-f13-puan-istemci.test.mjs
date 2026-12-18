@@ -165,16 +165,16 @@ test("film kartı: yıldız → 700 ms sonra tek istek (Bearer, omit, no-store);
   assert.equal(c.o.credentials, "omit"); assert.equal(c.o.cache, "no-store");
   assert.deepEqual(c.g, { mod: "puan", proje_id: 42, hedef: "film", yildiz: 4, etiketler: [], not: "" });
   assert.equal(dur.textContent, "Puanın kaydedildi.");
-  // etiket + not; Notu kaydet hemen gönderir
+  // etiket + not; Yorumu kaydet hemen gönderir (F15: çip kendiliğinden kaydetmez)
   const cip = K.C.dugmeler.find((b) => b.getAttribute("data-kod") === "renk_guzel");
   assert.equal(cip.getAttribute("aria-pressed"), "false");
   cip.click(); assert.equal(cip.getAttribute("aria-pressed"), "true");
   K.not.value = "Renkler çok iyi";
-  const kd = K.kok.tum((x) => x.tagName === "BUTTON" && x.textContent === "Notu kaydet")[0];
+  const kd = K.kok.tum((x) => x.tagName === "BUTTON" && x.textContent === "Yorumu kaydet")[0];
   kd.click(); await sindir();
   assert.equal(cagri.length, 2);
   assert.deepEqual(cagri[1].g, { mod: "puan", proje_id: 42, hedef: "film", yildiz: 4, etiketler: ["renk_guzel"], not: "Renkler çok iyi" });
-  assert.equal(Z.bekleyen(), 0, "Notu kaydet bekleyen saati iptal eder");
+  assert.equal(Z.bekleyen(), 0, "Yorumu kaydet bekleyen saati iptal eder");
   // aynı yıldız = sil: etiket/not temizlenir, ek alan kapanır, gövde yalnız yildiz 0
   K.Y.dugmeler[3].click();
   assert.equal(K.Y.oku(), 0); assert.equal(ek.hidden, true); assert.equal(K.not.value, ""); assert.deepEqual(K.C.oku(), []);
@@ -382,9 +382,9 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
 test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
-    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f1" defer'), c = h.indexOf('/assets/aivideo.js?v=f25" defer');
+    const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f2" defer'), c = h.indexOf('/assets/aivideo.js?v=f26" defer');
     assert.ok(a > 0 && b > a && c > b, f);
-    assert.ok(h.includes('/assets/aivideo.css?v=f16"'), f);
+    assert.ok(h.includes('/assets/aivideo.css?v=f17"'), f);
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");
@@ -452,4 +452,105 @@ test("yönetim Puanlar: iki grup (yönetim önce), etiket adı katalogdan, not d
   F.puanYukle(); await bekle();
   assert.equal(istekler[2], "/app/admin/puan?gun=30", "geçersiz dönem 30'a düşer");
   assert.equal(kap.cocuk[0].textContent, "hata 404");
+});
+
+/* ---------- 9) F15: "Yorumu kaydet" (yalnız film/istem kartı; sahne kartı aynen) ---------- */
+const kdBul = (K) => K.kok.sinif("av-puan-kaydet")[0];
+const kirliBul = (K) => K.kok.sinif("av-puan-kirli")[0];
+
+test("F15 Yorumu kaydet: yıldız 700 ms'de tek istek (o anki çip+not ile) → Kaydedildi ✓; çip/not yalnız düğmeyle; Ctrl/Cmd+Enter", async () => {
+  const { P, Z, cagri } = ortam({ yanit: (g) => ({ s: 200, y: g.yildiz ? { ok: true, puan: g } : { ok: true, silindi: true } }) });
+  const K = P.kart({ hedef: "film", pid: () => 8 });
+  const kd = kdBul(K), ky = kirliBul(K);
+  assert.equal(kd.textContent, "Yorumu kaydet");
+  assert.equal(kd.getAttribute("aria-disabled"), "true", "temiz+boş: etkisiz");
+  assert.equal(kd.hidden, false); assert.equal(ky.hidden, true);
+  kd.click(); Z.akit(); await sindir();
+  assert.equal(cagri.length, 0, "aria-disabled iken tıklama istek göndermez");
+  // yıldız: düğme kirli, 700 ms sonra tek istek
+  K.Y.dugmeler[3].click();
+  assert.equal(kd.getAttribute("aria-disabled"), null); assert.equal(ky.hidden, false);
+  assert.equal(ky.textContent, "Kaydedilmemiş değişiklik var.");
+  Z.akit(); await sindir();
+  assert.equal(cagri.length, 1);
+  assert.equal(kd.textContent, "Kaydedildi ✓"); assert.equal(kd.getAttribute("aria-disabled"), "true"); assert.equal(ky.hidden, true);
+  assert.equal(kd.getAttribute("aria-busy"), null);
+  // çip: 700 ms sonra istek YOK, bekleyen saat yok; düğme etkin
+  const cA = K.C.dugmeler.find((b) => b.getAttribute("data-kod") === "renk_guzel");
+  const cB = K.C.dugmeler.find((b) => b.getAttribute("data-yon") === "eksi");
+  cA.click(); cB.click();
+  assert.equal(Z.bekleyen(), 0, "çip kendiliğinden kaydetmez (K3)");
+  Z.akit(); await sindir();
+  assert.equal(cagri.length, 1);
+  assert.equal(kd.textContent, "Yorumu kaydet"); assert.equal(kd.getAttribute("aria-disabled"), null);
+  // not girişi + Ctrl+Enter = tek istek; gövdede kullanıcı sırası (sıralanmamış)
+  K.not.value = "İyi ama yazı küçük";
+  K.not.tetikle("input");
+  let onlendi = false;
+  K.not.tetikle("keydown", { key: "Enter", ctrlKey: true, preventDefault() { onlendi = true; } });
+  assert.ok(onlendi);
+  assert.equal(kd.textContent, "Kaydediliyor…"); assert.equal(kd.getAttribute("aria-busy"), "true"); assert.equal(kd.getAttribute("aria-disabled"), "true");
+  await sindir();
+  assert.equal(cagri.length, 2);
+  assert.deepEqual(cagri[1].g.etiketler, ["renk_guzel", cB.getAttribute("data-kod")]);
+  assert.equal(cagri[1].g.not, "İyi ama yazı küçük");
+  assert.equal(kd.textContent, "Kaydedildi ✓");
+  // aynı küme farklı sırada + sondaki boşluk → temiz, istek yok
+  K.goster({ yildiz: 4, etiketler: [cB.getAttribute("data-kod"), "renk_guzel"], not: "İyi ama yazı küçük  " });
+  assert.equal(kd.getAttribute("aria-disabled"), "true"); assert.equal(kd.textContent, "Kaydedildi ✓");
+  K.Y.dugmeler[3].tus("End"); K.Y.dugmeler[4].tus("ArrowLeft"); Z.akit(); await sindir();
+  assert.equal(cagri.length, 2, "aynı küme, farklı sıra/boşluk: istek yok");
+  // Meta+Enter da çalışır; düz Enter değil
+  K.not.value = "değişti"; K.not.tetikle("input");
+  K.not.tetikle("keydown", { key: "Enter", preventDefault() {} }); await sindir();
+  assert.equal(cagri.length, 2);
+  K.not.tetikle("keydown", { key: "Enter", metaKey: true, preventDefault() {} }); await sindir();
+  assert.equal(cagri.length, 3);
+  // EN
+  const E = ortam({ EN: true }).P.kart({ hedef: "film", pid: () => 1 });
+  assert.equal(kdBul(E).textContent, "Save feedback");
+  E.Y.dugmeler[1].click();
+  assert.equal(kirliBul(E).textContent, "You have unsaved changes.");
+});
+
+test("F15 hata: yalnız yıldız kayıtlıya döner, not ve çipler korunur, ek görünür, düğme etkin; email_unverified metni", async () => {
+  const { P, Z } = ortam({ yanit: () => ({ s: 403, y: { error: "email_unverified" } }) });
+  const K = P.kart({ hedef: "film", pid: () => 3 });
+  K.yaz({ yildiz: 2, etiketler: [], not: "" });
+  const kd = kdBul(K), ek = K.kok.sinif("av-puan-ek")[0];
+  assert.equal(kd.textContent, "Kaydedildi ✓");
+  const cip = K.C.dugmeler[0]; cip.click();
+  K.not.value = "kaybolmasın"; K.not.tetikle("input");
+  kd.click(); await sindir();
+  assert.equal(K.Y.oku(), 2);
+  assert.equal(K.not.value, "kaybolmasın");
+  assert.deepEqual(K.C.oku(), [cip.getAttribute("data-kod")]);
+  assert.equal(ek.hidden, false);
+  assert.equal(kd.getAttribute("aria-disabled"), null, "hata sonrası kirli: etkin");
+  assert.equal(K.kok.sinif("av-puan-durum")[0].textContent, "Puanı kaydetmek için e-postanı doğrula.");
+  // sıfır yıldızlı kayıtta yıldız silinip hata gelirse yazılan not yine görünür kalır
+  const K2 = P.kart({ hedef: "film", pid: () => 3 });
+  K2.Y.dugmeler[2].click(); K2.not.value = "not"; K2.not.tetikle("input");
+  Z.akit(); await sindir();
+  assert.equal(K2.Y.oku(), 0); assert.equal(K2.not.value, "not");
+  assert.equal(K2.kok.sinif("av-puan-ek")[0].hidden, false);
+  assert.equal(ortam({ EN: true }).P.hataMetni({ kod: "email_unverified", durum: 403 }), "Verify your email to save your rating.");
+});
+
+test("F15 pid yokken düğme gizli, aktar sonrası görünür; sahne kartında çip hâlâ 700 ms'de kaydeder", async () => {
+  let pid = null;
+  const { P, Z, cagri } = ortam();
+  const K = P.kart({ hedef: "istem", pid: () => pid });
+  K.Y.dugmeler[4].click();
+  assert.equal(kdBul(K).hidden, true); assert.equal(kirliBul(K).hidden, true);
+  pid = 12; K.aktar({ yildiz: 5, etiketler: [], not: "" });
+  assert.equal(kdBul(K).hidden, false);
+  await sindir();
+  assert.equal(cagri.length, 1); assert.equal(kdBul(K).textContent, "Kaydedildi ✓");
+  const S = P.sahne({ i: 0, pid: () => 12 });
+  S.up.click(); Z.akit(); await sindir();
+  S.C.dugmeler.find((b) => b.getAttribute("data-yon") === "arti").click();
+  assert.equal(Z.bekleyen(), 1, "sahne kartı değişmedi: çip 700 ms'de kaydeder");
+  Z.akit(); await sindir();
+  assert.equal(cagri.length, 3);
 });

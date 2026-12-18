@@ -467,7 +467,7 @@ test("logoCiz: drawImage logoKutu ile aynı kutuya; bozuk bitmap çizilmez; kare
   assert.equal(D.logoCiz(ctx, { width: 0, height: 5 }, 1080, 1920), null);
   assert.equal(D.logoCiz({ drawImage() { throw new Error("x"); } }, bmp, 1080, 1920).konum, "sol-alt", "drawImage hatası yutulur");
   assert.equal(cagri.length, 1);
-  assert.ok(KAYNAK.includes("logoCiz(ctx, o.logo, w, h, film, o.logoAyar)"), "kareCiz ortak logoCiz");
+  assert.ok(KAYNAK.includes("logoCiz(ctx, o.logo, w, h, film, o.logoAyar, t, o.logoKarar)"), "kareCiz ortak logoCiz (F15: t + oto kararı)");
   assert.equal((KAYNAK.match(/logoAyar: o\.logoAyar/g) || []).length, 3, "kapak + iki dışa aktarma yolu logoAyar geçirir");
   assert.ok(!/G\.w \* 0\.2/.test(KAYNAK), "eski sabit logo yerleşimi kalmadı");
 });

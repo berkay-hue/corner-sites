@@ -69,6 +69,7 @@
     }
     function hataMetni(r) {
       var k = r && r.kod, s = r && r.durum;
+      if (k === 'email_unverified') return T('Puanı kaydetmek için e-postanı doğrula.', 'Verify your email to save your rating.');
       if (k === 'migration_pending' || s === 503) return T('Puanlama şu an bakımda; birazdan tekrar dene.', 'Ratings are under maintenance; try again shortly.');
       if (k === 'daily_limit' || s === 429) return T('Bugünkü puanlama sınırına ulaştın (300); yarın devam edebilirsin.', 'You reached today\'s rating limit (300); you can continue tomorrow.');
       if (k === 'not_found' || s === 404) return T('Bu proje için puan kaydedilemiyor.', 'Ratings can\'t be saved for this project.');
@@ -85,7 +86,13 @@
         not: typeof p.not === 'string' ? p.not : '' };
     }
     function kopya(p) { return { yildiz: p.yildiz, etiketler: p.etiketler.slice(), not: p.not }; }
-    function esit(a, b) { return a.yildiz === b.yildiz && a.not === b.not && a.etiketler.join(',') === b.etiketler.join(','); }
+    /* F15: yalnız KARŞILAŞTIRMA için normalleştirme (gövde aynen gider): not boşluk/görünmez karakter, etiket kümesi sırasız */
+    function notNorm(s) {
+      return String(s || '').normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+    }
+    function esit(a, b) {
+      return a.yildiz === b.yildiz && notNorm(a.not) === notNorm(b.not) && a.etiketler.slice().sort().join(',') === b.etiketler.slice().sort().join(',');
+    }
 
     /* ---------- kayıt kuyruğu: art arda değişiklikler birleşir, uçuştaki istek bitince son durum gider; hata = son kayıtlıya dön ---------- */
     function kaydedici(o) {
@@ -99,21 +106,25 @@
         if (esit(p, kayitli)) return;
         ucus = true;
         o.durumYaz(T('Kaydediliyor…', 'Saving…'));
+        if (o.degisim) o.degisim();
         gonder(govdeKur(pid, o.hedef, o.sahneI, p)).then(function (y) {
           ucus = false;
           kayitli = y && y.silindi ? { yildiz: 0, etiketler: [], not: '' } : kopya(p);
           if (o.kaydedildi) o.kaydedildi(kopya(kayitli));
           o.durumYaz(kayitli.yildiz ? T('Puanın kaydedildi.', 'Rating saved.') : T('Puan silindi.', 'Rating removed.'));
+          if (o.degisim) o.degisim();
           if (tekrar) { tekrar = false; yolla(); }
         }, function (r) {
           ucus = false; tekrar = false;
           o.geriYaz(kopya(kayitli));
           o.durumYaz(hataMetni(r), true);
+          if (o.degisim) o.degisim();
         });
       }
       return {
         planla: function (hemen) { if (saat) zaman.sil(saat); if (hemen) yolla(); else saat = zaman.kur(yolla, GECIKME); },
         kayitli: function (p) { if (p) kayitli = kopya(temiz(p)); return kopya(kayitli); },
+        ucus: function () { return ucus; },
       };
     }
 
@@ -213,11 +224,12 @@
       h.id = hid; kap.appendChild(h);
       var Y = yildizlar(hedef === 'istem' ? T('İstem puanı', 'Prompt rating') : T('Video puanı', 'Video rating'), function (n) {
         if (!n) { C.yaz([]); not.value = ''; sayac(); }
-        ek.hidden = !n; K.planla(false);
+        ek.hidden = !n; K.planla(false); dugmeYenile();
       });
       kap.appendChild(Y.kok);
       var ek = el('div', 'av-puan-ek'); ek.hidden = true;
-      var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } K.planla(false); });
+      /* F15 (K3): çip ve not "Yorumu kaydet" ile gider; yalnız yıldız 700 ms'de kendiliğinden kaydedilir */
+      var C = cipler(hedef, function (l, uyari) { if (uyari) { D.yaz(uyari); return; } dugmeYenile(); });
       if (!C.bos) ek.appendChild(C.kok);
       var nk = el('div', 'alan-k av-puan-not'), nid = uid('n'), nl = el('label', null, T('Not (isteğe bağlı)', 'Note (optional)'));
       nl.htmlFor = nid; nk.appendChild(nl);
@@ -225,27 +237,46 @@
       var ipu = el('p', 'ipucu', T('Notun yalnız ürün ekibince okunur; AI\'a gönderilmez.', 'Only our product team reads your note; it is never sent to AI.'));
       ipu.id = nid + '-i'; not.setAttribute('aria-describedby', ipu.id);
       nk.appendChild(not); nk.appendChild(ipu);
-      var alt = el('div', 'av-puan-alt'), sy = el('span', 'ipucu av-puan-sayac');
-      var kd = dugme(T('Notu kaydet', 'Save note'), 'btn btn-cizgi btn-kucuk');
-      kd.addEventListener('click', function () { not.value = kirp(not.value); sayac(); K.planla(true); });
-      alt.appendChild(kd); alt.appendChild(sy); nk.appendChild(alt);
+      var alt = el('div', 'av-puan-alt'), sy = el('span', 'ipucu av-puan-sayac'), ky = el('span', 'ipucu av-puan-kirli', T('Kaydedilmemiş değişiklik var.', 'You have unsaved changes.'));
+      var kd = dugme(T('Yorumu kaydet', 'Save feedback'), 'btn btn-cizgi btn-kucuk av-puan-kaydet');
+      function kaydet() { if (kd.getAttribute('aria-disabled') === 'true') return; not.value = kirp(not.value); sayac(); K.planla(true); dugmeYenile(); }
+      kd.addEventListener('click', kaydet);
+      ky.hidden = true; alt.appendChild(kd); alt.appendChild(sy); alt.appendChild(ky); nk.appendChild(alt);
       function sayac() { sy.textContent = uzun(not.value) + ' / ' + NOT_MAX; }
-      not.addEventListener('input', function () { if (uzun(not.value) > NOT_MAX) not.value = kirp(not.value); sayac(); });
+      not.addEventListener('input', function () { if (uzun(not.value) > NOT_MAX) not.value = kirp(not.value); sayac(); dugmeYenile(); });
+      /* Ctrl/Cmd+Enter = Yorumu kaydet */
+      not.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { if (e.preventDefault) e.preventDefault(); kaydet(); } });
       sayac(); ek.appendChild(nk); kap.appendChild(ek);
       var D = durumSatiri(); kap.appendChild(D.kok);
       function oku() { return { yildiz: Y.oku(), etiketler: C.oku(), not: kirp(not.value) }; }
-      function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; }
-      var K = kaydedici({ hedef: hedef, sahneI: null, pid: function () { return o.pid ? o.pid() : null; }, oku: oku, geriYaz: goster, durumYaz: D.yaz, kaydedildi: o.kaydedildi });
+      function goster(p) { Y.yaz(p.yildiz); C.yaz(p.etiketler); not.value = p.not || ''; sayac(); ek.hidden = !p.yildiz; dugmeYenile(); }
+      /* hata: yalnız yıldız son kayıtlıya döner; not ve çipler korunur (kullanıcının yazdığı kaybolmaz) */
+      function geriYildiz(p) { Y.yaz(p.yildiz); ek.hidden = !Y.oku() && !not.value && !C.oku().length; dugmeYenile(); }
+      function pidVar() { return !!(o.pid && o.pid()); }
+      /* düğme durumu: kirli → etkin; uçuşta → Kaydediliyor…; temiz+kayıtlı → Kaydedildi ✓; temiz+boş → Yorumu kaydet (etkisiz). disabled değil aria-disabled (odak düşmesin) */
+      function dugmeYenile() {
+        if (!K) return;
+        var u = K.ucus(), kirli = !esit(oku(), K.kayitli()), kay = K.kayitli().yildiz > 0;
+        kd.hidden = !pidVar();
+        kd.textContent = u ? T('Kaydediliyor…', 'Saving…') : (!kirli && kay ? T('Kaydedildi ✓', 'Saved ✓') : T('Yorumu kaydet', 'Save feedback'));
+        if (u) kd.setAttribute('aria-busy', 'true'); else kd.removeAttribute('aria-busy');
+        if (u || !kirli) kd.setAttribute('aria-disabled', 'true'); else kd.removeAttribute('aria-disabled');
+        ky.hidden = kd.hidden || u || !kirli;
+      }
+      var K = null;
+      K = kaydedici({ hedef: hedef, sahneI: null, pid: function () { return o.pid ? o.pid() : null; }, oku: oku, geriYaz: geriYildiz, durumYaz: D.yaz, kaydedildi: o.kaydedildi, degisim: dugmeYenile });
+      dugmeYenile();
       return {
         kok: kap,
         /* sunucudan gelen kayıtlı puan (puanlar yanıtı) */
-        yaz: function (p) { var t = K.kayitli(temiz(p)); goster(t); D.yaz(''); },
+        yaz: function (p) { var t = K.kayitli(temiz(p)); goster(t); D.yaz(''); dugmeYenile(); },
         /* yerel durum (bekleyen istem puanı) */
         durum: function () { var p = oku(); return p.yildiz ? p : null; },
         /* yerel durumu yaz ve hemen kaydet (pid artık var) */
-        aktar: function (p) { goster(temiz(p)); K.planla(true); },
-        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); },
-        goster: function (p) { goster(temiz(p)); },
+        aktar: function (p) { goster(temiz(p)); K.planla(true); dugmeYenile(); },
+        sifirla: function () { K.kayitli({ yildiz: 0 }); goster(temiz(null)); D.yaz(''); dugmeYenile(); },
+        goster: function (p) { goster(temiz(p)); dugmeYenile(); },
+        kaydet: kd,
         mesaj: D.yaz,
         Y: Y, C: C, not: not,
       };

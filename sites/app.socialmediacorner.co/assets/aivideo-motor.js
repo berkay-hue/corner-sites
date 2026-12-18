@@ -1419,8 +1419,14 @@
     if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
   }
 
+  /* F15 K5: payliAlan(G, pay?) → alt köşe logosunun payı kadar alttan kısaltılmış güvenli alan (pay tavanı G.h·%30); pay yoksa G aynen */
+  function payliAlan(G, p) {
+    const a = p && typeof p.alt === 'number' && isFinite(p.alt) && p.alt > 0 ? Math.min(p.alt, G.h * 0.30) : 0;
+    return a > 0 ? Object.assign({}, G, { h: G.h - a }) : G;
+  }
   /* ciz(ctx, film, t, olcu?) → { sahne, kare, toplamKare, temsili }
-     olcu: { w, h (yoksa ctx.canvas), fps=30, onizleme (güvenli alan çerçevesi), kulp ("@hesap" yazısı) }.
+     olcu: { w, h (yoksa ctx.canvas), fps=30, onizleme (güvenli alan çerçevesi), kulp ("@hesap" yazısı),
+     logoPay ({alt} — F15: açıkça seçili alt köşe logosu; içerik logonun üstünde biter, SmcAvDisa.logoPay) }.
      film: aivideoTemizle çıktısı (SMC-AV v1). t saniye; filmin dışındaysa ilk/son kareye kıstırılır. */
   function ciz(ctx, film, t, olcu) {
     olcu = olcu || {};
@@ -1428,7 +1434,7 @@
     const w = olcu.w || cv.width || 1080, h = olcu.h || cv.height || 1920, fps = olcu.fps || FPS;
     const D = durum(film, fps);
     const b = Sema.sahneBul(film, t, fps, D.K);
-    const G = guvenliAlan(w, h);
+    const G = payliAlan(guvenliAlan(w, h), olcu.logoPay);
     const c = {
       ctx, film, P: D.P, P0: D.P, Z: D.Z, K: D.K, w, h, G, u: Math.min(w, h) / 100, fps, kare: b.kare, tohum: D.tohum,
       dil: film.dil === 'en' ? 'en' : 'tr', tarz: film.tarz || 'kinetik', vurus: 60 / film.bpm,
@@ -1542,7 +1548,7 @@
 
   /* api dondurulmaz: aivideo-sahne-host.js motoraBagla ile ozelKaynak'ı yazar (önizleme kaynağı; null = şablon sahne). */
   const api = {
-    FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
+    FPS, ORANLAR, GECIS_KARE, GECIS_NOTR, DILLER: Object.keys(DILLER), ciz, guvenliAlan, payliAlan, oranBul, olcuSec, kareSayisi, mulberry32, fontlarHazir,
     ROZET_YUK, ustBosluk, yaraticiKip, GECIS_STILLERI: Object.keys(GECIS_STIL),
     GECIS_GORUNUM: Object.freeze([...YERLESIK, ...Object.keys(GECIS_STIL), ...HG]),
     ozelKaynak: null, ozelKareler, gecisKare,

@@ -300,18 +300,25 @@
      Yükseklik tavanı boyutla büyür: %20 → güvenli alan yüksekliğinin %8'i (F9 öncesi görünüm), %40 → %25.
      Üst köşedeki logo motorun üst öğelerinin altına iner: SmcAvMotor.ustBosluk(film, sag) → paketin üst süsü (paket.ustYuk),
      sağ üstte "Temsili veri" rozeti, uc_adim çubukları. Pay film boyunca sabittir (logo zıplamaz).
-     Alttaki logo altyazı bandına uzanırsa yakılan altyazı logonun üstüne kalkar (kareCiz). */
+     Alttaki logo altyazı bandına uzanırsa yakılan altyazı logonun üstüne kalkar (kareCiz).
+     F15 §4: konum ayrıca 'son' (Sonda: son sahnenin sonunda ortada, zemin levhasıyla) ve 'oto' (Otomatik: logoOtoKarar boş köşe
+     seçer, yoksa 'son'). Açıkça seçili alt köşede motor içeriği logonun üstünde biter (logoPay → SmcAvMotor.ciz olcu.logoPay).
+     F15 §5: renk 'uyum' → logoTuret düz arka planı saydamlaştırır, logo zeminde okunmuyorsa paletin rengine boyar (cihazda). */
   const LOGO_KONUM = Object.freeze(['sol-alt', 'sag-alt', 'sol-ust', 'sag-ust']);
+  const LOGO_KONUM_TUM = Object.freeze([...LOGO_KONUM, 'son', 'oto']);
   const LOGO_BOYUT = Object.freeze({ min: 8, max: 40, varsayilan: 20 });
   /* Rozet yüksekliği motordan okunur (SmcAvMotor.ROZET_YUK); motor yoksa aynı değer: px·1,9, px = u·2,6 (u = kısa kenar / 100) */
   const rozetYuk = () => { const M = kok.SmcAvMotor; return M && typeof M.ROZET_YUK === 'number' ? M.ROZET_YUK : 2.6 * 1.9; };
   const ALTYAZI_PAY = 0.1;        // altyazı kutusunun alt kenarı: güvenli alan altının G.h·%10 üstü
 
-  /* logoAyar(x) → {boyut, konum} — güvenilmez (IndexedDB) değer; eksik/bozuk alan varsayılana düşer (F9 öncesi kayıtlar ayarsız) */
+  /* logoAyar(x) → {boyut, konum, renk?} — güvenilmez (IndexedDB) değer; eksik/bozuk alan varsayılana düşer (F9 öncesi kayıtlar ayarsız).
+     F15: konum LOGO_KONUM_TUM'dan; renk yalnız 'uyum' ise yazılır ('ozgun' varsayılan, eski kayıtlarla birebir) */
   function logoAyar(x) {
     const a = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
     const b = typeof a.boyut === 'number' && isFinite(a.boyut) ? Math.round(a.boyut) : LOGO_BOYUT.varsayilan;
-    return { boyut: Math.min(LOGO_BOYUT.max, Math.max(LOGO_BOYUT.min, b)), konum: LOGO_KONUM.indexOf(a.konum) >= 0 ? a.konum : 'sol-alt' };
+    const r = { boyut: Math.min(LOGO_BOYUT.max, Math.max(LOGO_BOYUT.min, b)), konum: LOGO_KONUM_TUM.indexOf(a.konum) >= 0 ? a.konum : 'sol-alt' };
+    if (a.renk === 'uyum') r.renk = 'uyum';
+    return r;
   }
   /* logoTavan(boyut) → güvenli alan yüksekliğinin oranı: %8–20 doğrusal (20 → 0,08), %20–40 → 0,08…0,25 */
   const logoTavan = b => (b <= 20 ? 0.004 * b : 0.08 + (b - 20) * 0.0085);
@@ -328,6 +335,12 @@
     if (!(W > 0) || !(H > 0)) return null;
     const G = ol.G || kok.SmcAvMotor.guvenliAlan(W, H), A = logoAyar(ayar), u = Math.min(W, H) / 100;
     const oran = bw / bh;
+    if (A.konum === 'oto') return null;
+    if (A.konum === 'son') {
+      /* F15 §4.2 Sonda: G'nin ortası, genişlik min(G.w·%50, G.h·%35·enBoy); boyut kaydırıcısı kullanılmaz */
+      const sw = Math.min(G.w * 0.5, G.h * 0.35 * oran), sh = sw / oran;
+      return { x: G.x + (G.w - sw) / 2, y: G.y + (G.h - sh) / 2, w: sw, h: sh, konum: 'son' };
+    }
     let lw = G.w * A.boyut / 100, lh = lw / oran;
     const tavan = G.h * logoTavan(A.boyut);
     if (lh > tavan) { lh = tavan; lw = lh * oran; }
@@ -344,15 +357,282 @@
     const v = G.y + G.h - G.h * ALTYAZI_PAY;
     return typeof taban === 'number' && isFinite(taban) && taban < v ? Math.max(G.y, taban) : v;
   }
-  /* logoCiz(ctx, bmp, w, h, film, ayar) → kutu | null — önizleme ve kareCiz ortak çizim */
-  function logoCiz(ctx, L, w, h, film, ayar) {
+  /* logoSecim(film, sag) → logoKutu'nun {rozet, ustYuk} seçeneği (üst köşede motorun üst öğelerinin altı) */
+  function logoSecim(film, sag) {
+    const M = kok.SmcAvMotor;
+    return { rozet: rozetVar(film), ustYuk: M && typeof M.ustBosluk === 'function' ? M.ustBosluk(film, sag) : undefined };
+  }
+  /* zeminRenk(film) → paletin zemin rengi '#rrggbb' (SmcAvPalet yoksa ya da film bozuksa '#000000') */
+  function zeminRenk(film) {
+    const PL = kok.SmcAvPalet;
+    try { const z = PL && film ? PL.paletCoz(film).zemin : null; return typeof z === 'string' && /^#[0-9a-f]{6}$/i.test(z) ? z : '#000000'; } catch (_) { return '#000000'; }
+  }
+  /* logoSonAralik(film) → {bas, son} saniye | null — Sonda penceresi (§4.2): son sahne ≥1,6 sn ise L = min(1,5, süre−1)
+     (kapanış metni en az 1 sn yalnız görünür), daha kısaysa L = max(0,6, süre·%40); bas = toplam − L */
+  function logoSonAralik(film) {
+    if (!film || !Array.isArray(film.sahneler) || !film.sahneler.length) return null;
+    let K;
+    try { K = Sema.sahneKareleri(film, FPS); } catch (_) { return null; }
+    const z = K[K.length - 1], T = (z.bas + z.kare) / FPS, ss = z.kare / FPS;
+    const L = ss >= 1.6 ? Math.min(1.5, ss - 1.0) : Math.max(0.6, ss * 0.4);
+    return { bas: Math.max(0, T - L), son: T };
+  }
+  /* levhaCiz — seçili köşe içerikle çakışan özel/klip sahnede logonun arkasına zemin renginde yuvarlak levha (alfa 0,88, dolgu u) */
+  function levhaCiz(ctx, k, u, renk) {
+    try {
+      ctx.save(); ctx.globalAlpha = 0.88; ctx.fillStyle = renk; ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(k.x - u, k.y - u, k.w + 2 * u, k.h + 2 * u, u);
+      else ctx.rect(k.x - u, k.y - u, k.w + 2 * u, k.h + 2 * u);
+      ctx.fill();
+    } catch (_) { /* levha isteğe bağlı */ } finally { try { ctx.restore(); } catch (_) { /* yok */ } }
+  }
+  /* sahneNo(film, t) → t anındaki sahnenin indisi (bozuk filmde -1) */
+  function sahneNo(film, t) { try { return Sema.sahneBul(film, t, FPS).i; } catch (_) { return -1; } }
+  /* logoCiz(ctx, bmp, w, h, film, ayar, t?, karar?) → kutu | null — önizleme ve kareCiz ortak çizim.
+     t verilmezse eski davranış: köşe çizilir; 'son' → null; 'oto' → kararın köşesi varsa o, yoksa null.
+     t verilirse: 'oto' → karar ? karar.konum : 'son' (ölçüm bitmeden Sonda gibi); 'son' → pencere dışında null, içinde tam kare zemin
+     levhası (0,88·a) + easeOut alfa/ölçek girişi; köşe → karar.levha o sahneyi içeriyorsa levha. Dönen k.konum ETKİN konumdur. */
+  function logoCiz(ctx, L, w, h, film, ayar, t, karar) {
     if (!L || !L.width || !L.height) return null;
-    const M = kok.SmcAvMotor, sag = logoAyar(ayar).konum.indexOf('sag') === 0;
-    const ustYuk = M && typeof M.ustBosluk === 'function' ? M.ustBosluk(film, sag) : undefined;
-    const k = logoKutu({ w, h }, L.width, L.height, ayar, { rozet: rozetVar(film), ustYuk });
+    const A = logoAyar(ayar), zt = typeof t === 'number' && isFinite(t);
+    const kk = karar && typeof karar === 'object' && LOGO_KONUM_TUM.indexOf(karar.konum) >= 0 && karar.konum !== 'oto' ? karar.konum : null;
+    let kon = A.konum;
+    if (kon === 'oto') kon = kk || (zt ? 'son' : null);
+    if (!kon || (kon === 'son' && !zt)) return null;
+    const k = logoKutu({ w, h }, L.width, L.height, { boyut: A.boyut, konum: kon }, logoSecim(film, kon.indexOf('sag') === 0));
     if (!k) return null;
+    const u = Math.min(w, h) / 100;
+    if (kon === 'son') {
+      const P = logoSonAralik(film);
+      if (!P || t < P.bas) return null;
+      const S = P.son - P.bas, x = Math.min(1, Math.max(0, (t - P.bas) / (S < 0.8 ? S / 2 : 0.4)));
+      const a = 1 - Math.pow(1 - x, 3), o = 0.92 + 0.08 * a, cx = k.x + k.w / 2, cy = k.y + k.h / 2;
+      try {
+        ctx.save(); ctx.globalAlpha = 0.88 * a; ctx.fillStyle = zeminRenk(film); ctx.fillRect(0, 0, w, h);
+        ctx.globalAlpha = a; ctx.drawImage(L, cx - k.w * o / 2, cy - k.h * o / 2, k.w * o, k.h * o);
+      } catch (_) { /* logo çizilemedi */ } finally { try { ctx.restore(); } catch (_) { /* yok */ } }
+      k.alfa = a;
+      return k;
+    }
+    if (zt && kk === kon && Array.isArray(karar.levha) && karar.levha.length && karar.levha.indexOf(sahneNo(film, t)) >= 0) levhaCiz(ctx, k, u, zeminRenk(film));
     try { ctx.drawImage(L, k.x, k.y, k.w, k.h); } catch (_) { /* logo çizilemedi */ }
     return k;
+  }
+  /* F15 K5 logoPay(w, h, film, ayar, bmp) → {alt} | null — konum AÇIKÇA 'sol-alt'/'sag-alt' ve logo varken motorun G'si logonun
+     üstünde (u·1,5 boşlukla) biter; üst köşe, 'son', 'oto' ya da logo yoksa null (motor çizimi birebir eskisi) */
+  function logoPay(w, h, film, ayar, bmp) {
+    const kn = ayar && typeof ayar === 'object' ? ayar.konum : null, M = kok.SmcAvMotor;
+    if ((kn !== 'sol-alt' && kn !== 'sag-alt') || !bmp || !bmp.width || !bmp.height || !M || typeof M.guvenliAlan !== 'function') return null;
+    const G = M.guvenliAlan(w, h), k = logoKutu({ w, h, G }, bmp.width, bmp.height, ayar, logoSecim(film, kn === 'sag-alt'));
+    return k ? { alt: (G.y + G.h) - (k.y - Math.min(w, h) / 100 * 1.5) } : null;
+  }
+
+  /* ---------- F15 §4.3 Otomatik: köşe doluluğu ---------- */
+  const OTO_SIRA = Object.freeze(['sag-ust', 'sol-ust', 'sag-alt', 'sol-alt']);
+  const OTO_ESIK = 0.02, OTO_FARK = 48, OTO_MS = 1500;
+  const hexRgb = x => (Array.isArray(x) ? x : [1, 3, 5].map(i => parseInt(String(x).slice(i, i + 2), 16) || 0));
+  /* kutuDoluluk(px RGBA, w, h, kutu, zemin) → 0..1: kutudaki, zeminden RGB fark toplamı > 48 olan piksel oranı */
+  function kutuDoluluk(px, w, h, kutu, zemin) {
+    if (!px || !kutu) return 1;
+    const z = hexRgb(zemin), x0 = Math.max(0, Math.floor(kutu.x)), y0 = Math.max(0, Math.floor(kutu.y));
+    const x1 = Math.min(w, Math.ceil(kutu.x + kutu.w)), y1 = Math.min(h, Math.ceil(kutu.y + kutu.h));
+    let n = 0, d = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4;
+      n++;
+      if (Math.abs(px[i] - z[0]) + Math.abs(px[i + 1] - z[1]) + Math.abs(px[i + 2] - z[2]) > OTO_FARK) d++;
+    }
+    return n ? d / n : 1;
+  }
+  /* otoSec([{köşe: doluluk}]) → sağ üst, sol üst, sağ alt, sol alt sırasıyla TÜM örneklerde ≤ 0,02 olan ilk köşe; yoksa 'son' */
+  function otoSec(olc) {
+    const L = Array.isArray(olc) ? olc : [];
+    for (const k of OTO_SIRA) if (L.every(r => r && typeof r[k] === 'number' && r[k] <= OTO_ESIK)) return k;
+    return 'son';
+  }
+  /* sinirli(söz, ms) → {v} | null (zaman aşımı ya da ret) */
+  const sinirli = (p, ms) => Promise.race([Promise.resolve(p).then(v => ({ v }), () => null), new Promise(r => setTimeout(() => r(null), ms))]);
+  /* logoOtoKarar(film, {oran, logo, logoAyar, anahtar, gecerli?}) → Promise<{konum, levha, anahtar} | null> — sırası gelince gecerli()
+     yanlışsa (istek eskidi) ölçmeden null; sırada (kapak/aktar ile çakışmaz) ve klip
+     kilidi altında; her sahnede 2 an (kare·%35, %80), 1/4 ölçek logosuz kare. 'oto' → 4 köşe tüm sahneler → otoSec; açık köşe → yalnız
+     özel/klip sahneleri, köşesi dolu olanlar levha. Kare 1500 ms'de gelmezse ya da özel karesi eksikse sahne dolu sayılır. */
+  async function logoOtoKarar(film, o) {
+    return sirala(async () => {
+      if (o && typeof o.gecerli === 'function' && !o.gecerli()) return null;
+      const bitir = klipKilit();
+      try { return await otoOlc(film, o || {}); } finally { bitir(); }
+    });
+  }
+  async function otoOlc(film, o) {
+    const L = o.logo, A = logoAyar(o.logoAyar), oto = A.konum === 'oto';
+    const r = { konum: oto ? 'son' : A.konum, levha: [], anahtar: o.anahtar == null ? null : o.anahtar };
+    if (!L || !L.width || !L.height || !film || !Array.isArray(film.sahneler) || !film.sahneler.length || A.konum === 'son') return r;
+    const M = kok.SmcAvMotor, ol = olcu(o.oran), s = Math.max(0.25, 270 / Math.max(ol.w, ol.h));
+    const w = Math.round(ol.w * s), h = Math.round(ol.h * s), cv = tuval(w, h), ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (fn(M, 'fontlarHazir')) await M.fontlarHazir();
+    const zemin = zeminRenk(film), K = Sema.sahneKareleri(film, FPS), S = film.sahneler, kos = oto ? OTO_SIRA : [A.konum], kutu = {}, olc = [];
+    kos.forEach(kn => { kutu[kn] = logoKutu({ w, h }, L.width, L.height, { boyut: A.boyut, konum: kn }, logoSecim(film, kn.indexOf('sag') === 0)); });
+    for (let i = 0; i < S.length; i++) {
+      if (!oto && !(S[i] && (S[i].tur === 'ozel' || S[i].klip))) continue;
+      let dolu = false;
+      for (const f of [0.35, 0.8]) {
+        const t = (K[i].bas + K[i].kare * f) / FPS, d = {};
+        const oz = await sinirli(ozelAl(film, t, w, h), OTO_MS), kb = oz ? await sinirli(klipBekle(film, t), OTO_MS) : null;
+        const eksik = !oz || !kb || !!(oz.v && fn(M, 'ozelKareler') && M.ozelKareler(film, t, FPS).some(x => !oz.v[x.id]));
+        let px = null;
+        if (!eksik) {
+          try { ctx.clearRect(0, 0, w, h); kareCiz(ctx, film, t, { w, h, ozel: oz.v }); px = ctx.getImageData(0, 0, w, h).data; } catch (_) { px = null; }
+        }
+        kos.forEach(kn => { d[kn] = px && kutu[kn] ? kutuDoluluk(px, w, h, kutu[kn], zemin) : 1; if (d[kn] > OTO_ESIK) dolu = true; });
+        olc.push(d);
+      }
+      if (!oto && dolu) r.levha.push(i);
+    }
+    if (oto) r.konum = otoSec(olc);
+    return r;
+  }
+
+  /* ---------- F15 §5 renge uyumlu logo (cihazda; ağ yok) ---------- */
+  const kFark = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  /* logoArkaPlan(px, w, h) → {saydam:true} | {renk:[r,g,b]} | null — 4 köşede 3×3 ortalama: ≥2 köşe alfa < 16 → saydam (geniş
+     logo alt köşelere uzanabilir); ≥3 opak köşe ikişer ikişer en büyük kanal farkı ≤ 24 → düz renk; düz renk yoksa ve en az bir köşe
+     saydamsa yine saydam (saydam zeminli PNG); aksi halde null (düz değil) */
+  function logoArkaPlan(px, w, h) {
+    if (!px || !(w >= 3) || !(h >= 3)) return null;
+    const ort = (x0, y0) => {
+      const t = [0, 0, 0, 0];
+      for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 3; x++) for (let c = 0; c < 4; c++) t[c] += px[(y * w + x) * 4 + c];
+      return t.map(v => v / 9);
+    };
+    const K = [ort(0, 0), ort(w - 3, 0), ort(0, h - 3), ort(w - 3, h - 3)];
+    const sk = K.filter(k => k[3] < 16).length;
+    if (sk >= 2) return { saydam: true };
+    const gruplar = [[0, 1, 2, 3], [1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]];
+    for (const g of gruplar) {
+      const Q = g.map(j => K[j]);
+      if (Q.some(q => q[3] < 16)) continue;
+      if (Q.every((a, i) => Q.every((b, j) => j <= i || kFark(a, b) <= 24))) return { renk: [0, 1, 2].map(c => Math.round(Q.reduce((s, q) => s + q[c], 0) / Q.length)) };
+    }
+    return sk ? { saydam: true } : null;
+  }
+  /* logoSaydam(px, w, h, arka[r,g,b]) → yeni RGBA dizisi: yalnız kenardan başlayan taşma dolgusu (fark < 56; iç delikler korunur).
+     Kenar yumuşatması: dolgudaki fark ≥ 28 pikseller ve dolguya 2 piksele kadar yakın, fark ≥ 56 dolgu dışı pikseller için 5×5 komşulukta
+     zeminden en uzak dolgu dışı piksel mürekkep sayılır; kaplama a = fark / mürekkep farkı (≤ 1), renk zeminden ayrıştırılır
+     c' = arka + (c − arka)/a, alfa·a (açık hale kalmaz). Mürekkep bulunamazsa dolgu pikseli 28–56 doğrusal alfa; fark < 28 → alfa 0. */
+  function logoSaydam(px, w, h, arka) {
+    const out = new Uint8ClampedArray(px), n = w * h, gor = new Uint8Array(n), q = new Int32Array(n);
+    let bas = 0, son = 0;
+    const fark = i => Math.max(Math.abs(px[i * 4] - arka[0]), Math.abs(px[i * 4 + 1] - arka[1]), Math.abs(px[i * 4 + 2] - arka[2]));
+    const ekle = i => { if (!gor[i] && fark(i) < 56) { gor[i] = 1; q[son++] = i; } };
+    for (let x = 0; x < w; x++) { ekle(x); ekle((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { ekle(y * w); ekle(y * w + w - 1); }
+    while (bas < son) {
+      const i = q[bas++], x = i % w;
+      if (x > 0) ekle(i - 1);
+      if (x < w - 1) ekle(i + 1);
+      if (i >= w) ekle(i - w);
+      if (i < n - w) ekle(i + w);
+    }
+    /* dolguya uzaklık (8 komşu, en çok 2): 0 dolgu, 1–2 kenar halkası, 3 iç */
+    const uz = new Uint8Array(n);
+    for (let i = 0; i < n; i++) uz[i] = gor[i] ? 0 : 3;
+    for (let t = 1; t <= 2; t++) for (let i = 0; i < n; i++) {
+      if (uz[i] !== 3) continue;
+      const x = i % w, y = (i - x) / w;
+      let yakin = false;
+      for (let dy = -1; dy <= 1 && !yakin; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        if (uz[yy * w + xx] === t - 1) { yakin = true; break; }
+      }
+      if (yakin) uz[i] = t;
+    }
+    const murekkep = (i) => {
+      const x = i % w, y = (i - x) / w;
+      let ef = -1;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const k = yy * w + xx;
+        if (gor[k]) continue;
+        const f = fark(k);
+        if (f > ef) ef = f;
+      }
+      return ef;
+    };
+    for (let i = 0; i < n; i++) {
+      const j = i * 4, d = fark(i);
+      if (gor[i] && d < 28) { out[j + 3] = 0; continue; }
+      if (uz[i] === 3 || (!gor[i] && d < 56)) continue; /* iç (ya da iç delik: dolgu dışı, zemine yakın) aynen */
+      const mf = murekkep(i);
+      let a;
+      if (mf > d) a = d / mf;
+      else if (gor[i]) a = (d - 28) / 28;
+      else continue;
+      if (a <= 0) { out[j + 3] = 0; continue; }
+      for (let c = 0; c < 3; c++) out[j + c] = arka[c] + (px[j + c] - arka[c]) / a;
+      out[j + 3] = px[j + 3] * a;
+    }
+    return out;
+  }
+  /* logoRenkUyum(px, palet{zemin, metin, vurgu}) → ton '#rrggbb' | null — saydam olmayan piksellerin alfa ağırlıklı ortalamasının
+     zemine karşıtlığı ≥ 3 ise null (boyama yok); değilse metin, metin < 3 ise vurgu, o da < 3 ise null */
+  function logoRenkUyum(px, palet) {
+    const PL = kok.SmcAvPalet;
+    if (!px || !palet || !PL || typeof PL.karsitlik !== 'function') return null;
+    let s = 0;
+    const t = [0, 0, 0];
+    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; if (a <= 0) continue; s += a; for (let c = 0; c < 3; c++) t[c] += px[i + c] * a; }
+    if (!(s > 0)) return null;
+    const hex = '#' + t.map(v => Math.round(v / s).toString(16).padStart(2, '0')).join('');
+    if (PL.karsitlik(hex, palet.zemin) >= 3) return null;
+    if (PL.karsitlik(palet.metin, palet.zemin) >= 3) return palet.metin;
+    if (PL.karsitlik(palet.vurgu, palet.zemin) >= 3) return palet.vurgu;
+    return null;
+  }
+  /* logoBoya(px, ton, zemin) → yeni RGBA: tek ton; alfa pikselin kendi alfası × mürekkep maskesi. Mürekkep = alfa ağırlıklı
+     parlaklık histogramında en ağır kova (logonun ana gövdesi); pikselin mürekkepten parlaklık uzaklığı / max(en büyük uzaklık, 0,5)
+     maskeyi azaltır: gövde ve kenar yumuşatması (alfası logoSaydam'dan) korunur, gövdeden çok farklı iç ayrıntı (ör. koyu logodaki
+     beyaz yazı) saydamlaşır, şekil korunur; düz tek renkli logoda tam ton */
+  function logoBoya(px, ton, zemin) {
+    const T = hexRgb(ton), out = new Uint8ClampedArray(px.length);
+    const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, KV = 32, hs = new Float64Array(KV);
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 0) hs[Math.min(KV - 1, Math.floor(lum(px[i], px[i + 1], px[i + 2]) * KV))] += px[i + 3];
+    let kb = 0;
+    for (let k = 1; k < KV; k++) if (hs[k] > hs[kb]) kb = k;
+    let sw = 0, sl = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!(px[i + 3] > 0)) continue;
+      const l = lum(px[i], px[i + 1], px[i + 2]);
+      if (Math.min(KV - 1, Math.floor(l * KV)) === kb) { sw += px[i + 3]; sl += l * px[i + 3]; }
+    }
+    const lm = sw > 0 ? sl / sw : 0;
+    let mx = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 0) mx = Math.max(mx, Math.abs(lum(px[i], px[i + 1], px[i + 2]) - lm));
+    const bol = Math.max(mx, 0.5);
+    for (let i = 0; i < px.length; i += 4) {
+      const m = 1 - Math.min(1, Math.abs(lum(px[i], px[i + 1], px[i + 2]) - lm) / bol);
+      out[i] = T[0]; out[i + 1] = T[1]; out[i + 2] = T[2]; out[i + 3] = px[i + 3] * m;
+    }
+    return out;
+  }
+  /* logoTuret(bmpOz, palet, renk) → Promise<{bmp, durum}> — renk 'uyum' değilse {bmpOz, 'ozgun'}. Değilse en uzun kenar
+     min(özgün, 1024) tuvalde: düz arka plan saydamlaşır, gerekirse boyanır, yeni ImageBitmap. durum: 'ozgun' (zaten saydam, boyama
+     gerekmedi; bmpOz aynen) | 'duz-degil' (arka plan düz değil; bmpOz aynen) | 'saydam' | 'boyandi'. bmpOz asla kapatılmaz. */
+  async function logoTuret(bmpOz, palet, renk) {
+    if (renk !== 'uyum' || !bmpOz || !bmpOz.width || !bmpOz.height) return { bmp: bmpOz || null, durum: 'ozgun' };
+    const k = Math.min(1, 1024 / Math.max(bmpOz.width, bmpOz.height)), w = Math.max(1, Math.round(bmpOz.width * k)), h = Math.max(1, Math.round(bmpOz.height * k));
+    const cv = typeof kok.OffscreenCanvas === 'function' ? new kok.OffscreenCanvas(w, h) : tuval(w, h), ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.clearRect(0, 0, w, h); ctx.drawImage(bmpOz, 0, 0, w, h);
+    let px = ctx.getImageData(0, 0, w, h).data;
+    const arka = logoArkaPlan(px, w, h);
+    if (!arka) return { bmp: bmpOz, durum: 'duz-degil' };
+    if (arka.renk) px = logoSaydam(px, w, h, arka.renk);
+    const ton = logoRenkUyum(px, palet);
+    if (ton) px = logoBoya(px, ton, palet.zemin);
+    else if (arka.saydam) return { bmp: bmpOz, durum: 'ozgun' };
+    const bmp = await kok.createImageBitmap(new kok.ImageData(px, w, h));
+    return { bmp, durum: ton ? 'boyandi' : 'saydam' };
   }
 
   /* F11 — ozelAl(film, t, w, h, d?) → Promise<{ [ozelId]: ImageBitmap } | null>: bu karede çizilecek özel sahne karelerini kabuktan
@@ -447,14 +727,15 @@
     const M = kok.SmcAvMotor, w = o.w, h = o.h;
     const mo = { w, h, fps: FPS };
     if (o.ozel && typeof o.ozel === 'object') mo.ozel = o.ozel;
+    if (o.logoPay) mo.logoPay = o.logoPay;
     /* F14-6: dışa aktarmanın karesi klip kilidinden muaf (önizleme kilitliyken havuzu yalnız bu çizim düzenler) */
     const KL = kok.SmcAvKlip;
     if (KL && typeof KL.disaCiz === 'function') KL.disaCiz(() => M.ciz(ctx, film, t, mo));
     else M.ciz(ctx, film, t, mo);
-    const k = logoCiz(ctx, o.logo, w, h, film, o.logoAyar);
+    const k = logoCiz(ctx, o.logo, w, h, film, o.logoAyar, t, o.logoKarar);
     if (o.yak) {
-      /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla) */
-      const taban = k && k.konum.slice(-3) === 'alt' ? k.y - Math.min(w, h) / 100 : null;
+      /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla); Sonda'da ('son') taban yok */
+      const taban = k && k.konum !== 'son' && k.konum.slice(-3) === 'alt' ? k.y - Math.min(w, h) / 100 : null;
       altyaziCiz(ctx, cueBul(o.cueler || [], t), w, h, M, taban);
     }
   }
@@ -477,7 +758,8 @@
     const t = i === 0 ? 0 : (K[i].bas + Math.floor(K[i].kare / 2)) / FPS;
     const oz = await ozelAl(film, t, ol.w, ol.h);
     await klipBekle(film, t);
-    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film), ozel: oz });
+    kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film), ozel: oz,
+      logoKarar: o.logoKarar, logoPay: logoPay(ol.w, ol.h, film, o.logoAyar, o.logo) });
     return blobAl(cv, 'image/jpeg', 0.9);
   }
 
@@ -620,7 +902,8 @@
       });
       ve.configure({ codec: o.codec, width: w, height: h, bitrate: bit, framerate: FPS, avc: { format: 'avc' }, latencyMode: 'quality' });
       const cv = tuval(w, h), ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
-      const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
+      const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
+        logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
       for (let k = 0; k < toplam; k++) {
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
         if (gizli) await gorunurBekle();
@@ -672,7 +955,8 @@
     const M = kok.SmcAvMotor, w = o.olcu.w, h = o.olcu.h, toplam = M.kareSayisi(film, FPS), sure = toplam / FPS;
     const cv = tuval(w, h);
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
-    const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
+    const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
+        logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
     cizO.ozel = await ozelAl(film, 0, w, h);
     await klipBekle(film, 0);
     kareCiz(ctx, film, 0, cizO);
@@ -782,5 +1066,6 @@
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
     kareCiz, kapak, aktar, ozelAl, disaDurum, UYARI_METIN, ONDEN_KARE, ILERI_TEK, ILERI_GECIS, DOLU_BEKLE,
     LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
+    LOGO_KONUM_TUM, logoSonAralik, logoPay, kutuDoluluk, otoSec, logoOtoKarar, logoArkaPlan, logoSaydam, logoRenkUyum, logoBoya, logoTuret,
   };
 });

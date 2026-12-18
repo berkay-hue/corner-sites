@@ -449,6 +449,12 @@
 .av-benzer-kitle{width:100%;min-height:var(--dokunma)}
 .av-benzer-kitle:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 .av-cocuk-etiket{color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);overflow-wrap:anywhere}
+/* F15 üretim kilidi: kilitli formda radyo çipleri soluk, örnek döşemeleri etkisiz; bilgi satırı formun üstünde */
+form[data-av-kilit] .av-secici input:disabled+label{color:var(--ink2);cursor:not-allowed}
+form[data-av-kilit] .av-secici input:disabled:checked+label{opacity:.7}
+.av-ornekler[aria-disabled="true"]{opacity:.55;pointer-events:none}
+.av-kilit-bilgi{margin:0 0 var(--s3)}
+.av-kilit-bilgi[hidden]{display:none}
 /* F13-1 puanlama: istem/film yıldızları, etiket çipleri, sahne oyları; yalnız kit sınıfları + belirteçler (form dışında da çalışsın diye --accent-*) */
 .av-puan-kap{display:grid;gap:var(--s3);min-width:0}
 .av-puan{display:grid;gap:var(--s2);min-width:0;padding:var(--s3);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
