@@ -16,6 +16,12 @@ import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli }
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 
+// Madde 10: sahne çağrılarında sistem bloğu Anthropic istem önbelleğine girer (aivideo-istem.js SISTEM_BLOK kalıbı). Sabit metinler
+// aivideo-sahne-istem.js'de dizgi kalır (hash/uzunluk testleri); dizi yalnız çağrı yerinde, modül yüklenirken bir kez dondurulur.
+const onbBlok = text => Object.freeze([Object.freeze({ type: "text", text, cache_control: Object.freeze({ type: "ephemeral" }) })]);
+export const SAHNE_SISTEM_ONB = onbBlok(SAHNE_SISTEM_BLOK), SAHNE_SISTEM_YAR_ONB = onbBlok(SAHNE_SISTEM_YAR_BLOK),
+  SAHNE_SISTEM_YAR3_ONB = onbBlok(SAHNE_SISTEM_YAR3_BLOK), SAHNE_SISTEM_YARK_ONB = onbBlok(SAHNE_SISTEM_YARK_BLOK);
+
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
 const MESGUL_BEKLE_MS = 2000;  // §2.5 ilk meşgulde istemciye önerilen bekleme (istemci üstel artırır, en çok 5 sn)
@@ -597,7 +603,7 @@ export async function sahne(c, a) {
     else if (yar) {
       o = await llmJson(env, c.io.fetch, {
         // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
-        system: klip ? SAHNE_SISTEM_YARK_BLOK : k3 ? SAHNE_SISTEM_YAR3_BLOK : SAHNE_SISTEM_YAR_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        system: klip ? SAHNE_SISTEM_YARK_ONB : k3 ? SAHNE_SISTEM_YAR3_ONB : SAHNE_SISTEM_YAR_ONB, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         user: sahneMesajiYar({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
           ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
           ...(k3 ? { ...sekilMesaj(at), k3: true } : {}),  // F12-5: k3 + atamada sd/fh/go; F12-8d: k3 KOMŞU "ana şekli" demez (k2 birebir)
@@ -606,7 +612,7 @@ export async function sahne(c, a) {
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
       o = await llmJson(env, c.io.fetch, {
-        system: SAHNE_SISTEM_BLOK, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        system: SAHNE_SISTEM_ONB, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         user: sahneMesaji({ tur: s.yedek_tur, bolum: s.bolum, sure: s.sure, oran: at.oran, dil: at.dil, teknik, veri: s.veri, son, gd: at.gd,
           ...(gelistirme ? { gelistirme } : {}) }),
       });

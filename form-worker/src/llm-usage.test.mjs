@@ -255,6 +255,19 @@ test("llmJson: dönüş usage/model/ms taşır; LlmError fail/refusal usage+mode
   assert.deepEqual([d.kind, d.faturasiz, faturali(d)], ["fail", true, false], "4xx: tür fail (iade mantığı aynı) ama faturasız");
 });
 
+test("llmJson: system olduğu gibi gider — dizgi çağıranlar dizgi (cache_control yok), dizi (sahne önbelleği) aynen", async () => {
+  const env = { ANTHROPIC_API_KEY: "k", GEN_MODEL: "m0" };
+  const bodies = [];
+  const io = async (url, init) => { bodies.push(JSON.parse(init.body)); return new Response(JSON.stringify({ model: "m1", stop_reason: "end_turn", content: [{ type: "text", text: "{\"a\":1}" }], usage: USAGE }), { status: 200 }); };
+  const opts = { user: "u", schema: { type: "object" }, maxTokens: 10, timeout: 5000 };
+  await llmJson(env, io, { ...opts, system: "s" });
+  assert.equal(bodies[0].system, "s");
+  assert.ok(!JSON.stringify(bodies[0]).includes("cache_control"), "dizgi çağrıda önbellek işareti yok");
+  const blok = [{ type: "text", text: "uzun sistem", cache_control: { type: "ephemeral" } }];
+  await llmJson(env, io, { ...opts, system: blok });
+  assert.deepEqual(bodies[1].system, blok);
+});
+
 test("chatbot botAi: kullanıcı = bot sahibi, site = sahibin sitesi; refusal/bos/leak n_fail; busy yazılmaz", async () => {
   const db = freshDb();
   const env = { DB: d1(db), ANTHROPIC_API_KEY: "k", GEN_MODEL: "m0" };
