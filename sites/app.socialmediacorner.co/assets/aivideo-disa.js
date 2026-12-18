@@ -303,7 +303,9 @@
      Alttaki logo altyazı bandına uzanırsa yakılan altyazı logonun üstüne kalkar (kareCiz).
      F15 §4: konum ayrıca 'son' (Sonda: son sahnenin sonunda ortada, zemin levhasıyla) ve 'oto' (Otomatik: logoOtoKarar boş köşe
      seçer, yoksa 'son'). Açıkça seçili alt köşede motor içeriği logonun üstünde biter (logoPay → SmcAvMotor.ciz olcu.logoPay).
-     F15 §5: renk 'uyum' → logoTuret düz arka planı saydamlaştırır, logo zeminde okunmuyorsa paletin rengine boyar (cihazda). */
+     F15 §5: renk 'uyum' → logoTuret düz arka planı saydamlaştırır, logo zeminde okunmuyorsa paletin rengine boyar (cihazda).
+     F17: renk 'saydam' (Arka planı kaldır) → yalnız düz arka plan saydamlaşır, renkler aynen. Sonda kartında arka plan her renk
+     ayarında kaldırılır ve kart rengi logoyla uyumlu seçilir (sonKart); kart tam opak (kapanış metni soluk görünmez). */
   const LOGO_KONUM = Object.freeze(['sol-alt', 'sag-alt', 'sol-ust', 'sag-ust']);
   const LOGO_KONUM_TUM = Object.freeze([...LOGO_KONUM, 'son', 'oto']);
   const LOGO_BOYUT = Object.freeze({ min: 8, max: 40, varsayilan: 20 });
@@ -312,12 +314,12 @@
   const ALTYAZI_PAY = 0.1;        // altyazı kutusunun alt kenarı: güvenli alan altının G.h·%10 üstü
 
   /* logoAyar(x) → {boyut, konum, renk?} — güvenilmez (IndexedDB) değer; eksik/bozuk alan varsayılana düşer (F9 öncesi kayıtlar ayarsız).
-     F15: konum LOGO_KONUM_TUM'dan; renk yalnız 'uyum' ise yazılır ('ozgun' varsayılan, eski kayıtlarla birebir) */
+     F15: konum LOGO_KONUM_TUM'dan; renk yalnız 'uyum' ya da 'saydam' (F17) ise yazılır ('ozgun' varsayılan, eski kayıtlarla birebir) */
   function logoAyar(x) {
     const a = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
     const b = typeof a.boyut === 'number' && isFinite(a.boyut) ? Math.round(a.boyut) : LOGO_BOYUT.varsayilan;
     const r = { boyut: Math.min(LOGO_BOYUT.max, Math.max(LOGO_BOYUT.min, b)), konum: LOGO_KONUM_TUM.indexOf(a.konum) >= 0 ? a.konum : 'sol-alt' };
-    if (a.renk === 'uyum') r.renk = 'uyum';
+    if (a.renk === 'uyum' || a.renk === 'saydam') r.renk = a.renk;
     return r;
   }
   /* logoTavan(boyut) → güvenli alan yüksekliğinin oranı: %8–20 doğrusal (20 → 0,08), %20–40 → 0,08…0,25 */
@@ -390,8 +392,9 @@
   function sahneNo(film, t) { try { return Sema.sahneBul(film, t, FPS).i; } catch (_) { return -1; } }
   /* logoCiz(ctx, bmp, w, h, film, ayar, t?, karar?) → kutu | null — önizleme ve kareCiz ortak çizim.
      t verilmezse eski davranış: köşe çizilir; 'son' → null; 'oto' → kararın köşesi varsa o, yoksa null.
-     t verilirse: 'oto' → karar ? karar.konum : 'son' (ölçüm bitmeden Sonda gibi); 'son' → pencere dışında null, içinde tam kare zemin
-     levhası (0,88·a) + easeOut alfa/ölçek girişi; köşe → karar.levha o sahneyi içeriyorsa levha. Dönen k.konum ETKİN konumdur. */
+     t verilirse: 'oto' → karar ? karar.konum : 'son' (ölçüm bitmeden Sonda gibi); 'son' → pencere dışında null, içinde tam kare kart
+     (F17: sonKart rengi, alfa a — tam opak, altındaki kapanış metni soluk kalmaz) + arka planı kaldırılmış logo (kart önce, logo D/2 gecikmeli), easeOut alfa/ölçek
+     girişi; köşe → karar.levha o sahneyi içeriyorsa levha. Dönen k.konum ETKİN konumdur (Sonda'da k.kart = kart rengi). */
   function logoCiz(ctx, L, w, h, film, ayar, t, karar) {
     if (!L || !L.width || !L.height) return null;
     const A = logoAyar(ayar), zt = typeof t === 'number' && isFinite(t);
@@ -405,13 +408,14 @@
     if (kon === 'son') {
       const P = logoSonAralik(film);
       if (!P || t < P.bas) return null;
-      const S = P.son - P.bas, x = Math.min(1, Math.max(0, (t - P.bas) / (S < 0.8 ? S / 2 : 0.4)));
-      const a = 1 - Math.pow(1 - x, 3), o = 0.92 + 0.08 * a, cx = k.x + k.w / 2, cy = k.y + k.h / 2;
+      /* önce kart (D sn), logo D/2'den 3D/2'ye: geçişin ortasında logo kapanış metninin üstüne binmez (3D/2 ≤ ¾·S) */
+      const S = P.son - P.bas, D = S < 0.8 ? S / 2 : 0.4, gir = v => 1 - Math.pow(1 - Math.min(1, Math.max(0, v)), 3);
+      const a = gir((t - P.bas) / D), la = gir((t - P.bas - D / 2) / D), o = 0.92 + 0.08 * la, cx = k.x + k.w / 2, cy = k.y + k.h / 2, SK = sonKart(L, film);
       try {
-        ctx.save(); ctx.globalAlpha = 0.88 * a; ctx.fillStyle = zeminRenk(film); ctx.fillRect(0, 0, w, h);
-        ctx.globalAlpha = a; ctx.drawImage(L, cx - k.w * o / 2, cy - k.h * o / 2, k.w * o, k.h * o);
+        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = SK.kart; ctx.fillRect(0, 0, w, h);
+        if (la > 0) { ctx.globalAlpha = la; ctx.drawImage(SK.img, cx - k.w * o / 2, cy - k.h * o / 2, k.w * o, k.h * o); }
       } catch (_) { /* logo çizilemedi */ } finally { try { ctx.restore(); } catch (_) { /* yok */ } }
-      k.alfa = a;
+      k.alfa = a; k.logoAlfa = la; k.kart = SK.kart;
       return k;
     }
     if (zt && kk === kon && Array.isArray(karar.levha) && karar.levha.length && karar.levha.indexOf(sahneNo(film, t)) >= 0) levhaCiz(ctx, k, u, zeminRenk(film));
@@ -515,17 +519,19 @@
     }
     return sk ? { saydam: true } : null;
   }
-  /* logoSaydam(px, w, h, arka[r,g,b]) → yeni RGBA dizisi: yalnız kenardan başlayan taşma dolgusu (fark < 56; iç delikler korunur).
+  /* logoSaydam(px, w, h, arka[r,g,b], ic?) → yeni RGBA dizisi: kenardan başlayan taşma dolgusu (fark < 56; ic yoksa iç delikler korunur;
+     F17 ic=true → zemine çok yakın (fark < 28) her piksel de tohumdur: harf içleri (O, R, A) gibi kapalı zemin parçaları da kalkar).
      Kenar yumuşatması: dolgudaki fark ≥ 28 pikseller ve dolguya 2 piksele kadar yakın, fark ≥ 56 dolgu dışı pikseller için 5×5 komşulukta
      zeminden en uzak dolgu dışı piksel mürekkep sayılır; kaplama a = fark / mürekkep farkı (≤ 1), renk zeminden ayrıştırılır
      c' = arka + (c − arka)/a, alfa·a (açık hale kalmaz). Mürekkep bulunamazsa dolgu pikseli 28–56 doğrusal alfa; fark < 28 → alfa 0. */
-  function logoSaydam(px, w, h, arka) {
+  function logoSaydam(px, w, h, arka, ic) {
     const out = new Uint8ClampedArray(px), n = w * h, gor = new Uint8Array(n), q = new Int32Array(n);
     let bas = 0, son = 0;
     const fark = i => Math.max(Math.abs(px[i * 4] - arka[0]), Math.abs(px[i * 4 + 1] - arka[1]), Math.abs(px[i * 4 + 2] - arka[2]));
     const ekle = i => { if (!gor[i] && fark(i) < 56) { gor[i] = 1; q[son++] = i; } };
     for (let x = 0; x < w; x++) { ekle(x); ekle((h - 1) * w + x); }
     for (let y = 0; y < h; y++) { ekle(y * w); ekle(y * w + w - 1); }
+    if (ic) for (let i = 0; i < n; i++) if (!gor[i] && fark(i) < 28) { gor[i] = 1; q[son++] = i; }
     while (bas < son) {
       const i = q[bas++], x = i % w;
       if (x > 0) ekle(i - 1);
@@ -575,16 +581,39 @@
     }
     return out;
   }
+  /* murekkepRenk(px) → saydam olmayan piksellerin alfa ağırlıklı ortalaması '#rrggbb' | null (tümü saydam) */
+  function murekkepRenk(px) {
+    if (!px) return null;
+    let s = 0;
+    const t = [0, 0, 0];
+    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; if (a <= 0) continue; s += a; for (let c = 0; c < 3; c++) t[c] += px[i + c] * a; }
+    if (!(s > 0)) return null;
+    return '#' + t.map(v => Math.min(255, Math.max(0, Math.round(v / s))).toString(16).padStart(2, '0')).join('');
+  }
+  /* baskinRenk(px) → '#rrggbb' | null — alfa ağırlıklı parlaklık histogramında (32 kova) en ağır kovanın ortalama rengi: logonun ana
+     gövdesi. Ortalamadan farkı: koyu yazı + küçük açık ayrıntı/renkli işaret ortalamayı ortaya çekip karşıtlığı yanlış ölçtürmez. */
+  function baskinRenk(px) {
+    if (!px) return null;
+    const KV = 32, hs = new Float64Array(KV), lum = (j) => (0.2126 * px[j] + 0.7152 * px[j + 1] + 0.0722 * px[j + 2]) / 255;
+    for (let j = 0; j < px.length; j += 4) if (px[j + 3] > 0) hs[Math.min(KV - 1, Math.floor(lum(j) * KV))] += px[j + 3];
+    let kb = 0;
+    for (let k = 1; k < KV; k++) if (hs[k] > hs[kb]) kb = k;
+    if (!(hs[kb] > 0)) return null;
+    let s = 0;
+    const t = [0, 0, 0];
+    for (let j = 0; j < px.length; j += 4) {
+      if (!(px[j + 3] > 0) || Math.min(KV - 1, Math.floor(lum(j) * KV)) !== kb) continue;
+      const a = px[j + 3] / 255; s += a; for (let c = 0; c < 3; c++) t[c] += px[j + c] * a;
+    }
+    return '#' + t.map(v => Math.min(255, Math.max(0, Math.round(v / s))).toString(16).padStart(2, '0')).join('');
+  }
   /* logoRenkUyum(px, palet{zemin, metin, vurgu}) → ton '#rrggbb' | null — saydam olmayan piksellerin alfa ağırlıklı ortalamasının
      zemine karşıtlığı ≥ 3 ise null (boyama yok); değilse metin, metin < 3 ise vurgu, o da < 3 ise null */
   function logoRenkUyum(px, palet) {
     const PL = kok.SmcAvPalet;
     if (!px || !palet || !PL || typeof PL.karsitlik !== 'function') return null;
-    let s = 0;
-    const t = [0, 0, 0];
-    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; if (a <= 0) continue; s += a; for (let c = 0; c < 3; c++) t[c] += px[i + c] * a; }
-    if (!(s > 0)) return null;
-    const hex = '#' + t.map(v => Math.round(v / s).toString(16).padStart(2, '0')).join('');
+    const hex = murekkepRenk(px);
+    if (!hex) return null;
     if (PL.karsitlik(hex, palet.zemin) >= 3) return null;
     if (PL.karsitlik(palet.metin, palet.zemin) >= 3) return palet.metin;
     if (PL.karsitlik(palet.vurgu, palet.zemin) >= 3) return palet.vurgu;
@@ -616,19 +645,56 @@
     }
     return out;
   }
-  /* logoTuret(bmpOz, palet, renk) → Promise<{bmp, durum}> — renk 'uyum' değilse {bmpOz, 'ozgun'}. Değilse en uzun kenar
+  /* F17 Sonda kartı. sonHazirla(L) → {img, arka, ink} — logo bir kez (en uzun kenar ≤ 1024) tuvalde çizilir; düz arka planı varsa
+     logoSaydam(ic) ile harf içleri dahil kaldırılır (img = tuval), ink = mürekkebin baskın rengi (baskinRenk). Bitmap başına WeakMap önbelleği (önizleme ve dışa
+     aktarma aynı sonucu çizer). Tuval/okuma yoksa (Node testi) ya da hata → {img: L, arka: null, ink: null}. L asla kapatılmaz. */
+  const SON_ON = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function sonHazirla(L) {
+    let r = null;
+    try { r = SON_ON ? SON_ON.get(L) : null; } catch (_) { r = null; }
+    if (r) return r;
+    r = { img: L, arka: null, ink: null };
+    try {
+      const k = Math.min(1, 1024 / Math.max(L.width, L.height)), w = Math.max(1, Math.round(L.width * k)), h = Math.max(1, Math.round(L.height * k));
+      const cv = tuval(w, h), c = cv.getContext('2d', { willReadFrequently: true });
+      c.clearRect(0, 0, w, h); c.drawImage(L, 0, 0, w, h);
+      let px = c.getImageData(0, 0, w, h).data;
+      const arka = logoArkaPlan(px, w, h);
+      if (arka) {
+        if (arka.renk) { px = logoSaydam(px, w, h, arka.renk, true); c.clearRect(0, 0, w, h); c.putImageData(new kok.ImageData(px, w, h), 0, 0); r.img = cv; }
+        r.arka = arka; r.ink = baskinRenk(px);
+      }
+    } catch (_) { r = { img: L, arka: null, ink: null }; }
+    try { if (SON_ON) SON_ON.set(L, r); } catch (_) { /* önbelleksiz */ }
+    return r;
+  }
+  /* sonKart(L, film) → {img, kart '#rrggbb'} — kart rengi paletle uyumlu: mürekkep zemine karşıt (≥3) → zemin; değilse paletin metin
+     rengi mürekkebe karşıt (≥3) → metin (ters kart); değilse logonun kendi düz arka plan rengi (logo özgün haliyle, beyaz kutu görünmez);
+     arka planı düz değilse ya da ölçülemezse zemin + özgün logo. */
+  function sonKart(L, film) {
+    const r = sonHazirla(L), z = zeminRenk(film), PL = kok.SmcAvPalet, hx = /^#[0-9a-f]{6}$/i;
+    if (!r.arka || !r.ink || !PL || typeof PL.karsitlik !== 'function') return { img: r.arka ? r.img : L, kart: z };
+    const ks = (a, b) => { try { const v = PL.karsitlik(a, b); return typeof v === 'number' && isFinite(v) ? v : 0; } catch (_) { return 0; } };
+    if (ks(r.ink, z) >= 3) return { img: r.img, kart: z };
+    let m = null;
+    try { const pl = PL.paletCoz(film); m = pl && typeof pl.metin === 'string' && hx.test(pl.metin) ? pl.metin : null; } catch (_) { m = null; }
+    if (m && ks(r.ink, m) >= 3) return { img: r.img, kart: m };
+    if (r.arka.renk) return { img: L, kart: '#' + r.arka.renk.map(v => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, '0')).join('') };
+    return { img: r.img, kart: z };
+  }
+  /* logoTuret(bmpOz, palet, renk) → Promise<{bmp, durum}> — renk 'uyum' ya da 'saydam' (F17: boyama yok) değilse {bmpOz, 'ozgun'}. Değilse en uzun kenar
      min(özgün, 1024) tuvalde: düz arka plan saydamlaşır, gerekirse boyanır, yeni ImageBitmap. durum: 'ozgun' (zaten saydam, boyama
      gerekmedi; bmpOz aynen) | 'duz-degil' (arka plan düz değil; bmpOz aynen) | 'saydam' | 'boyandi'. bmpOz asla kapatılmaz. */
   async function logoTuret(bmpOz, palet, renk) {
-    if (renk !== 'uyum' || !bmpOz || !bmpOz.width || !bmpOz.height) return { bmp: bmpOz || null, durum: 'ozgun' };
+    if ((renk !== 'uyum' && renk !== 'saydam') || !bmpOz || !bmpOz.width || !bmpOz.height) return { bmp: bmpOz || null, durum: 'ozgun' };
     const k = Math.min(1, 1024 / Math.max(bmpOz.width, bmpOz.height)), w = Math.max(1, Math.round(bmpOz.width * k)), h = Math.max(1, Math.round(bmpOz.height * k));
     const cv = typeof kok.OffscreenCanvas === 'function' ? new kok.OffscreenCanvas(w, h) : tuval(w, h), ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.clearRect(0, 0, w, h); ctx.drawImage(bmpOz, 0, 0, w, h);
     let px = ctx.getImageData(0, 0, w, h).data;
     const arka = logoArkaPlan(px, w, h);
     if (!arka) return { bmp: bmpOz, durum: 'duz-degil' };
-    if (arka.renk) px = logoSaydam(px, w, h, arka.renk);
-    const ton = logoRenkUyum(px, palet);
+    if (arka.renk) px = logoSaydam(px, w, h, arka.renk, true);
+    const ton = renk === 'uyum' ? logoRenkUyum(px, palet) : null;
     if (ton) px = logoBoya(px, ton, palet.zemin);
     else if (arka.saydam) return { bmp: bmpOz, durum: 'ozgun' };
     const bmp = await kok.createImageBitmap(new kok.ImageData(px, w, h));
@@ -1066,6 +1132,6 @@
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
     kareCiz, kapak, aktar, ozelAl, disaDurum, UYARI_METIN, ONDEN_KARE, ILERI_TEK, ILERI_GECIS, DOLU_BEKLE,
     LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
-    LOGO_KONUM_TUM, logoSonAralik, logoPay, kutuDoluluk, otoSec, logoOtoKarar, logoArkaPlan, logoSaydam, logoRenkUyum, logoBoya, logoTuret,
+    LOGO_KONUM_TUM, logoSonAralik, logoPay, kutuDoluluk, otoSec, logoOtoKarar, logoArkaPlan, logoSaydam, logoRenkUyum, logoBoya, logoTuret, murekkepRenk, baskinRenk, sonHazirla, sonKart,
   };
 });
