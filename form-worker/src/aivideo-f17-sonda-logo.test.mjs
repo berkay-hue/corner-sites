@@ -56,6 +56,18 @@ function tarayiciKur() {
   return () => { globalThis.document = eski.document; globalThis.ImageData = eski.ImageData; };
 }
 const logo = (zemin, ink) => ({ width: 16, height: 16, __px: px(16, 16, zemin, ink) });
+/* 12×12 beyaz zeminde koyu halka (harf içi = kapalı beyaz parça) */
+function halka() {
+  const w = 12, h = 12, p = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let y = 3; y < 9; y++) for (let x = 3; x < 9; x++) if (x === 3 || x === 8 || y === 3 || y === 8) p.set([20, 26, 34, 255], (y * w + x) * 4);
+  return p;
+}
+function bitmapKur() {
+  const eski = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = async (id) => ({ width: id.width, height: id.height, __px: id.data });
+  return () => { globalThis.createImageBitmap = eski; };
+}
+const paletKoy = (pl) => { const eski = globalThis.SmcAvPalet.paletCoz; globalThis.SmcAvPalet.paletCoz = () => pl; return () => { globalThis.SmcAvPalet.paletCoz = eski; }; };
 
 test("logoAyar F17: renk 'saydam' yazılır, 'ozgun' yazılmaz", () => {
   assert.deepEqual(D.logoAyar({ boyut: 20, konum: "son", renk: "saydam" }), { boyut: 20, konum: "son", renk: "saydam" });
@@ -86,30 +98,84 @@ test("sonHazirla: tuval yoksa özgün logo, arka/ink null; L kapatılmaz", () =>
 });
 
 test("sonHazirla + sonKart: beyaz kutulu koyu logo koyu filmde → arka plan kaldırılır, kart açık metin rengi", () => {
-  const geri = tarayiciKur();
+  const geri = tarayiciKur(), pg = paletKoy({ zemin: "#15120e", metin: "#fbf6ee", vurgu: "#ffb71b" });
   try {
-    const f = film(), p = PL.paletCoz(f), L = logo([255, 255, 255], [20, 26, 34]);
+    const L = logo([255, 255, 255], [20, 26, 34]);
     const r = D.sonHazirla(L);
     assert.deepEqual(r.arka, { renk: [255, 255, 255] });
     assert.notEqual(r.img, L, "saydamlaştırılmış tuval");
     assert.equal(r.img.yazilan[3], 0, "köşe pikseli saydam");
-    const K = D.sonKart(L, f), ks = (a, b) => PL.karsitlik(a, b);
-    if (ks(r.ink, p.zemin) >= 3) assert.equal(K.kart, p.zemin);
-    else if (ks(r.ink, p.metin) >= 3) assert.equal(K.kart, p.metin);
+    assert.equal(r.ink, "#141a22");
+    const K = D.sonKart(L, film());
+    assert.equal(K.kart, "#fbf6ee", "koyu mürekkep koyu zeminde → açık metin kartı");
     assert.equal(K.img, r.img);
-    assert.ok(ks(r.ink, K.kart) >= 3 || K.img === L, "logo kartta okunur");
-  } finally { geri(); }
+    assert.ok(PL.karsitlik(r.ink, K.kart) >= 3, "logo kartta okunur");
+  } finally { pg(); geri(); }
 });
 
-test("sonKart: koyu zemin + koyu metin + koyu mürekkep → logonun kendi düz arka planı, özgün logo", () => {
-  const geri = tarayiciKur(), eski = globalThis.SmcAvPalet.paletCoz;
+test("sonKart: koyu zemin + koyu metin + koyu mürekkep → logonun kendi düz arka planı, arka planı kaldırılmış logo (solarken kutu yok)", () => {
+  const geri = tarayiciKur(), pg = paletKoy({ zemin: "#101820", metin: "#151b22", vurgu: "#ffb71b" });
   try {
-    globalThis.SmcAvPalet.paletCoz = () => ({ zemin: "#101820", metin: "#151b22", vurgu: "#ffb71b" });
     const L = logo([250, 250, 250], [20, 26, 34]);
     const K = D.sonKart(L, film());
     assert.equal(K.kart, "#fafafa");
-    assert.equal(K.img, L);
-  } finally { globalThis.SmcAvPalet.paletCoz = eski; geri(); }
+    assert.notEqual(K.img, L);
+    assert.equal(K.img.yazilan[3], 0, "kutu saydam");
+  } finally { pg(); geri(); }
+});
+
+test("sonKart: mürekkep tümüyle kalkarsa (ink null) boş tuval değil özgün logo", () => {
+  const geri = tarayiciKur();
+  try {
+    const L = { width: 8, height: 8, __px: px(8, 8, [255, 255, 255], [255, 255, 255]) };
+    const r = D.sonHazirla(L);
+    assert.ok(r.arka && r.ink === null);
+    assert.equal(D.sonKart(L, film()).img, L);
+  } finally { geri(); }
+});
+
+test("logoTuret gerçek tuvalle: 'saydam' harf içi dahil kaldırır; 'uyum' F15 yolunda (harf içi korunur); Sonda özgünün rengini bulur", async () => {
+  const geri = tarayiciKur(), gb = bitmapKur(), pg = paletKoy({ zemin: "#101820", metin: "#151b22", vurgu: "#ffb71b" });
+  try {
+    const oz = { width: 12, height: 12, __px: halka() }, ic = (5 * 12 + 5) * 4 + 3;
+    const s = await D.logoTuret(oz, { zemin: "#ffffff", metin: "#000000", vurgu: "#ffb71b" }, "saydam");
+    assert.equal(s.durum, "saydam");
+    assert.equal(s.bmp.__px[3], 0, "köşe saydam");
+    assert.equal(s.bmp.__px[ic], 0, "harf içi saydam");
+    const u = await D.logoTuret(oz, { zemin: "#ffffff", metin: "#000000", vurgu: "#ffb71b" }, "uyum");
+    assert.equal(u.durum, "saydam", "karşıt mürekkep boyanmaz");
+    assert.equal(u.bmp.__px[ic], 255, "F15 'Renge uyumlu': harf içi korunur");
+    /* türetilmiş bitmap zaten saydam: kart 3. dalda özgünün beyaz zeminini kullanır */
+    const K = D.sonKart(s.bmp, film());
+    assert.equal(K.kart, "#ffffff");
+    assert.equal(K.img.yazilan[3], 0);
+  } finally { pg(); gb(); geri(); }
+});
+
+test("sonIsit: önbelleği doldurur (bitmap + özgün), hatayı yutar", async () => {
+  const geri = tarayiciKur(), gb = bitmapKur();
+  try {
+    assert.doesNotThrow(() => D.sonIsit(null));
+    const oz = { width: 12, height: 12, __px: halka() };
+    const s = await D.logoTuret(oz, null, "saydam");
+    D.sonIsit(s.bmp);
+    const r1 = D.sonHazirla(oz);
+    oz.__px = null;
+    assert.equal(D.sonHazirla(oz), r1, "özgün önceden hazırlandı");
+  } finally { gb(); geri(); }
+});
+
+test("logoCiz 'son' gerçek tuvalle: kart rengi sonKart.kart, logo arka planı kaldırılmış tuval", () => {
+  const geri = tarayiciKur(), pg = paletKoy({ zemin: "#15120e", metin: "#fbf6ee", vurgu: "#ffb71b" });
+  try {
+    const f = film(), P = D.logoSonAralik(f), L = logo([255, 255, 255], [20, 26, 34]), c = sahteCtx();
+    const k = D.logoCiz(c, L, 1080, 1920, f, { boyut: 20, konum: "son" }, P.son - 0.01), K = D.sonKart(L, f);
+    assert.equal(c.c.find(x => x[0] === "fillRect")[6], K.kart);
+    assert.equal(k.kart, "#fbf6ee");
+    const di = c.c.find(x => x[0] === "drawImage");
+    assert.equal(di[1], K.img);
+    assert.notEqual(di[1], L);
+  } finally { pg(); geri(); }
 });
 
 test("sonKart: açık mürekkep koyu zeminde → zemin kartı; düz olmayan arka plan → zemin + özgün", () => {
@@ -176,6 +242,11 @@ test("logoCiz 'son': önce kart, logo D/2 gecikmeli; sonda ikisi de tam", () => 
 test("aivideo.js: renk 3 seçenek, türetim seçili kipe göre, durum satırı TR/EN", () => {
   assert.ok(JS.includes("['saydam',T('Arka planı kaldır','Remove background')]"));
   assert.ok(/rr==='uyum'\|\|rr==='saydam'/.test(JS));
+  assert.ok(JS.includes("an=u?(rr==='saydam'?rr:rr+JSON.stringify(pa)):''"), "saydam önbellek anahtarı paletten bağımsız");
+  assert.ok(JS.includes("o.renkDurum==='boyandi'&&A.renk==='uyum'"), "boyandı yalnız uyumda");
+  assert.ok(/D\.sonIsit\(L\)/.test(JS), "önizleme Sonda'yı önceden hazırlar");
+  const DISA = oku("assets/aivideo-disa.js");
+  assert.equal((DISA.match(/sonIsit\(o\.logo\);/g) || []).length, 2, "iki dışa aktarma yolu önceden hazırlar");
   for (const s of ["Arka plan video açılınca kaldırılır.", "The background is removed when the video opens.", "Logonun arka planı kaldırıldı.", "The logo background was removed."]) assert.ok(JS.includes(s), s);
 });
 

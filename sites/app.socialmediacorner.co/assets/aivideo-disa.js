@@ -649,6 +649,10 @@
      logoSaydam(ic) ile harf içleri dahil kaldırılır (img = tuval), ink = mürekkebin baskın rengi (baskinRenk). Bitmap başına WeakMap önbelleği (önizleme ve dışa
      aktarma aynı sonucu çizer). Tuval/okuma yoksa (Node testi) ya da hata → {img: L, arka: null, ink: null}. L asla kapatılmaz. */
   const SON_ON = typeof WeakMap === 'function' ? new WeakMap() : null;
+  /* KAYNAK: logoTuret'in ürettiği bitmap → özgün bitmap (Arka planı kaldır / Renge uyumlu seçiliyken Sonda kartı logonun özgün düz
+     arka plan rengini yine bulabilsin) */
+  const KAYNAK = typeof WeakMap === 'function' ? new WeakMap() : null;
+  const kaynak = L => { try { return (KAYNAK && L && KAYNAK.get(L)) || null; } catch (_) { return null; } };
   function sonHazirla(L) {
     let r = null;
     try { r = SON_ON ? SON_ON.get(L) : null; } catch (_) { r = null; }
@@ -669,21 +673,29 @@
     return r;
   }
   /* sonKart(L, film) → {img, kart '#rrggbb'} — kart rengi paletle uyumlu: mürekkep zemine karşıt (≥3) → zemin; değilse paletin metin
-     rengi mürekkebe karşıt (≥3) → metin (ters kart); değilse logonun kendi düz arka plan rengi (logo özgün haliyle, beyaz kutu görünmez);
-     arka planı düz değilse ya da ölçülemezse zemin + özgün logo. */
+     rengi mürekkebe karşıt (≥3) → metin (ters kart); değilse logonun (türetilmişse özgününün) kendi düz arka plan rengi + arka planı
+     kaldırılmış logo (kart solarken kutu görünmez); arka planı düz değilse ya da ölçülemezse zemin + özgün logo. */
   function sonKart(L, film) {
     const r = sonHazirla(L), z = zeminRenk(film), PL = kok.SmcAvPalet, hx = /^#[0-9a-f]{6}$/i;
-    if (!r.arka || !r.ink || !PL || typeof PL.karsitlik !== 'function') return { img: r.arka ? r.img : L, kart: z };
+    if (!r.arka || !r.ink || !PL || typeof PL.karsitlik !== 'function') return { img: r.arka && r.ink ? r.img : L, kart: z };
     const ks = (a, b) => { try { const v = PL.karsitlik(a, b); return typeof v === 'number' && isFinite(v) ? v : 0; } catch (_) { return 0; } };
     if (ks(r.ink, z) >= 3) return { img: r.img, kart: z };
     let m = null;
     try { const pl = PL.paletCoz(film); m = pl && typeof pl.metin === 'string' && hx.test(pl.metin) ? pl.metin : null; } catch (_) { m = null; }
     if (m && ks(r.ink, m) >= 3) return { img: r.img, kart: m };
-    if (r.arka.renk) return { img: L, kart: '#' + r.arka.renk.map(v => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, '0')).join('') };
+    const O = kaynak(L), ro = O ? sonHazirla(O) : r;
+    if (ro.arka && ro.arka.renk && ro.ink) return { img: ro.img, kart: '#' + ro.arka.renk.map(v => Math.min(255, Math.max(0, Math.round(v))).toString(16).padStart(2, '0')).join('') };
     return { img: r.img, kart: z };
   }
+  /* sonIsit(L) — Sonda hazırlığını (bitmap + varsa özgünü) önceden yapar: ilk Sonda karesinde (önizleme, gerçek zamanlı kayıt)
+     eşzamanlı tuval okuma + taşma doldurma takılması olmaz. Hata yutulur. */
+  function sonIsit(L) {
+    if (!L || !L.width || !L.height) return;
+    try { sonHazirla(L); const O = kaynak(L); if (O) sonHazirla(O); } catch (_) { /* önbelleksiz devam */ }
+  }
   /* logoTuret(bmpOz, palet, renk) → Promise<{bmp, durum}> — renk 'uyum' ya da 'saydam' (F17: boyama yok) değilse {bmpOz, 'ozgun'}. Değilse en uzun kenar
-     min(özgün, 1024) tuvalde: düz arka plan saydamlaşır, gerekirse boyanır, yeni ImageBitmap. durum: 'ozgun' (zaten saydam, boyama
+     min(özgün, 1024) tuvalde: düz arka plan saydamlaşır ('saydam' harf içleri dahil; 'uyum' F15 gibi yalnız kenardan), gerekirse
+     boyanır, yeni ImageBitmap (KAYNAK'a özgünüyle yazılır). durum: 'ozgun' (zaten saydam, boyama
      gerekmedi; bmpOz aynen) | 'duz-degil' (arka plan düz değil; bmpOz aynen) | 'saydam' | 'boyandi'. bmpOz asla kapatılmaz. */
   async function logoTuret(bmpOz, palet, renk) {
     if ((renk !== 'uyum' && renk !== 'saydam') || !bmpOz || !bmpOz.width || !bmpOz.height) return { bmp: bmpOz || null, durum: 'ozgun' };
@@ -693,11 +705,12 @@
     let px = ctx.getImageData(0, 0, w, h).data;
     const arka = logoArkaPlan(px, w, h);
     if (!arka) return { bmp: bmpOz, durum: 'duz-degil' };
-    if (arka.renk) px = logoSaydam(px, w, h, arka.renk, true);
+    if (arka.renk) px = logoSaydam(px, w, h, arka.renk, renk === 'saydam');
     const ton = renk === 'uyum' ? logoRenkUyum(px, palet) : null;
     if (ton) px = logoBoya(px, ton, palet.zemin);
     else if (arka.saydam) return { bmp: bmpOz, durum: 'ozgun' };
     const bmp = await kok.createImageBitmap(new kok.ImageData(px, w, h));
+    try { if (KAYNAK && bmp && typeof bmp === 'object') KAYNAK.set(bmp, bmpOz); } catch (_) { /* yok */ }
     return { bmp, durum: ton ? 'boyandi' : 'saydam' };
   }
 
@@ -968,6 +981,7 @@
       });
       ve.configure({ codec: o.codec, width: w, height: h, bitrate: bit, framerate: FPS, avc: { format: 'avc' }, latencyMode: 'quality' });
       const cv = tuval(w, h), ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+      sonIsit(o.logo);
       const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
         logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
       for (let k = 0; k < toplam; k++) {
@@ -1021,6 +1035,7 @@
     const M = kok.SmcAvMotor, w = o.olcu.w, h = o.olcu.h, toplam = M.kareSayisi(film, FPS), sure = toplam / FPS;
     const cv = tuval(w, h);
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
+    sonIsit(o.logo);
     const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
         logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
     cizO.ozel = await ozelAl(film, 0, w, h);
@@ -1132,6 +1147,6 @@
     dusukBellek, varsayilanKalite, yayinMetni, sesKuyrukSiniri, AAC_ONCU,
     kareCiz, kapak, aktar, ozelAl, disaDurum, UYARI_METIN, ONDEN_KARE, ILERI_TEK, ILERI_GECIS, DOLU_BEKLE,
     LOGO_KONUM, LOGO_BOYUT, logoAyar, logoTavan, rozetVar, logoKutu, logoCiz, altyaziTaban,
-    LOGO_KONUM_TUM, logoSonAralik, logoPay, kutuDoluluk, otoSec, logoOtoKarar, logoArkaPlan, logoSaydam, logoRenkUyum, logoBoya, logoTuret, murekkepRenk, baskinRenk, sonHazirla, sonKart,
+    LOGO_KONUM_TUM, logoSonAralik, logoPay, kutuDoluluk, otoSec, logoOtoKarar, logoArkaPlan, logoSaydam, logoRenkUyum, logoBoya, logoTuret, murekkepRenk, baskinRenk, sonHazirla, sonKart, sonIsit,
   };
 });
