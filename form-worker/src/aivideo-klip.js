@@ -1,9 +1,10 @@
 // F14-2: AI Video yaratıcı kip — Pexels gerçek video klip araması (gizli; varsayılan KAPALI).
 // Kapı (üçü birden, yoksa Pexels çağrısı yok, yanıt baytı baytına aynı): istekte klip:true + llm_ayar aivideo_klip = "1" + yaratıcı açık
 // ve yönetim hesabı (Berkay 17.12 geçici varsayılanı: yalnız yönetim). PEXELS_API_KEY yoksa da kapalı.
-// Akış: yaratıcı atama yazıldıktan SONRA (kartKaydet) satırın atamasından ≤KLIP_MAX ara sahne seçilir (yaraticiAta uygunMu kuralı:
-// kapak 0, son sahne ve kapanış hariç), tek kısa İngilizce sorgu üretilir (önce insansız nesne/mekân), TEK Pexels araması yapılır
-// (tek sorgu + tek sayfa, KLIP_PER_PAGE), her sahneye ayrı video eşlenir ve sonuç json_set $.klip_<i> ile aynı satıra yazılır
+// Akış: yaratıcı atama yazıldıktan SONRA (kartKaydet) satırın atamasındaki TÜM sahneler seçilir (F16: kapak ve kapanış dahil; önce
+// yalnız ≤KLIP_MAX ara sahne), tek kısa İngilizce sorgu üretilir (önce insansız nesne/mekân), TEK Pexels araması yapılır
+// (tek sorgu + tek sayfa, KLIP_PER_PAGE), ≤KLIP_MAX farklı video ardışık sahne gruplarına eşlenir (aynı video bas kayığıyla sürer)
+// ve sonuç json_insert $.klip_<i> ile aynı satıra yazılır
 // (göç/yeni sütun/sqlite_sequence yok). Maliyet: tek AI Video kalemi 'avk' (kullanıcı/gün) + Stok genel 'sa' (GEN_STOCK_PER_DAY) +
 // saatlik 'sh' (GEN_STOCK_PER_HOUR; Pexels anahtarının 200/saat kotası Stüdyo ile ortak). stockRoute/stock_trial/'su','st','sk' kullanılmaz.
 // Pexels hatası, 429 ya da zaman aşımında kota iade edilir ve plan klipsiz sürer: klip yüzünden iş asla düşmez (her hata → null).
@@ -162,36 +163,87 @@ export function klipOut(v, oran) {
   };
 }
 
-// Klip alacak sahneler: atama.s içinden yaraticiAta uygunMu kuralı (0 < i < n−1, özgün tür kapanış değil; tur artık "ozel" olduğundan
-// yedek_tur'a bakılır). Önce rakamı az olan sahneler (kişili klibin üstüne rakam/iddia yazılmasın), sonra sıra; ≤KLIP_MAX, sahne sırasıyla.
+// Klip alacak sahneler. F16 (arka plan sürekliliği): atama.s'teki TÜM sahneler (kapak 0 ve kapanış dahil), sahne sırasıyla.
+// Önce yalnız ≤KLIP_MAX ara sahne klip alıyordu; klipsiz sahnelerde zemin kararıp klipli sahnede açılıyordu (QrwEB2Ljc4w9E8CK teşhisi).
+// Farklı video sayısı yine ≤KLIP_MAX: klipEsle ardışık sahneleri gruplar, aynı videoyu kayık (bas) ile sürdürür.
 export function klipSahneler(n, atama) {
-  const s = Array.isArray(atama?.s) ? atama.s : [];
-  const uygun = s.filter(x => x && Number.isInteger(x.sahne_i) && x.sahne_i > 0 && x.sahne_i < n - 1 && x.yedek_tur !== "kapanis" && x.yedek_tur !== "kapak");
-  return uygun.map((x, k) => [Number(x.veri?.sayilar) || 0, k, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, KLIP_MAX)
-    .map(a => a[2]).sort((a, b) => a.sahne_i - b.sahne_i);
+  const s = Array.isArray(atama?.s) ? atama.s : [], gor = new Set();
+  return s.filter(x => x && Number.isInteger(x.sahne_i) && x.sahne_i >= 0 && x.sahne_i < n && !gor.has(x.sahne_i) && gor.add(x.sahne_i))
+    .sort((a, b) => a.sahne_i - b.sahne_i);
 }
 // F14-3 (Ö7): sahnede rakam ya da iddia var mı — varsa insanlı klip verilmez (insan üstüne rakam/iddia yazılmaz).
 const IDDIA_RE = /[0-9%]|garanti|kesin|en iyi|en ucuz|en hızlı|1 numara|lider|kanıtlanmış|guarantee|proven|best|cheapest|fastest|number one|leader|#1/i;
 export const klipIddia = x => (Number(x?.veri?.sayilar) || 0) > 0 || IDDIA_RE.test(typeof x?.metin === "string" ? x.metin : "");
-// Videoları sahnelere eşle: her sahneye ayrı video; önce süresi sahneye yeten (kısa klip istemcide ping-pong döner), yoksa sıradaki.
-// F14-3: önce insansız klip; rakam/iddia taşıyan sahneye insanlı klip hiç verilmez (uygun yoksa sahne klipsiz kalır).
-// F14-5b: insansız adaylar içinde ekran/klavye kısa adlı olanlar sona (klipEkran); kişili sıra ve süre önceliği aynı.
-export function klipEsle(sahneler, videolar, oran) {
+// Videoları sahnelere eşle (F16): ≤KLIP_MAX farklı video (sabit'teki var olan klipler de sayılır), tek Pexels sonucundan.
+// 1) Sahneler süreye göre dengeli ARDIŞIK gruplara bölünür (grup sayısı = kalan bütçe); her grup bir video alır, gruptaki sahneler aynı
+//    videoyu kesintisiz sürdürür: bas = grubun önceki sahnelerinin toplam süresi (istemci klip zamanı = bas + yerel t, ping-pong).
+//    Önce toplam grup süresine yeten video (yoksa sıradaki).
+// 2) Hâlâ klipsiz kalan sahne (aday az / bütçe dolu) en yakın klipli komşunun videosunu (eşitlikte öncekini) kayıkla yeniden kullanır.
+// F14-3 kuralı her adımda: önce insansız klip; rakam/iddia taşıyan sahneye insanlı klip hiç verilmez (yeniden kullanım dahil).
+// F14-5b: insansız adaylar içinde ekran/klavye kısa adlı olanlar sona (klipEkran).
+// sahneler: klip alacak sahneler (sabit'te kaydı olanlar yalnız konum/süre için kullanılır, yeniden yazılmaz). Dönüş: yalnız yeni kayıtlar.
+export const KLIP_BAS_MAX = 600;
+const ondalik = x => Math.round(x * 10) / 10;
+const sahneSure = x => { const d = Number(x?.sure); return Number.isFinite(d) && d > 0 ? d : 0; };
+export function klipEsle(sahneler, videolar, oran, sabit = []) {
   const aday = [], ekran = new Set();
   for (const v of Array.isArray(videolar) ? videolar : []) {
     const o = klipOut(v, oran);
     if (o && !aday.some(a => a.id === o.id)) { aday.push(o); if (klipEkran(v)) ekran.add(o.id); }
   }
+  const S = (Array.isArray(sahneler) ? sahneler : []).filter(x => x && Number.isInteger(x.sahne_i)).sort((a, b) => a.sahne_i - b.sahne_i);
+  const atandi = new Map();  // sahne_i → kayıt (sabit + yeni)
+  for (const k of Array.isArray(sabit) ? sabit : []) if (k && Number.isInteger(k.sahne_i)) atandi.set(k.sahne_i, k);
+  const bos = S.filter(x => !atandi.has(x.sahne_i));
   const out = [];
-  for (const x of sahneler) {
-    const sure = Number(x.sure) || 0, iddia = klipIddia(x);
-    const sira = [...ekranSona(aday.filter(a => !a.kisi), ekran), ...(iddia ? [] : aday.filter(a => a.kisi))];
-    const a = sira.find(a => a.sure >= sure) || sira[0];
-    if (!a) continue;
-    const j = aday.indexOf(a);
-    out.push({ sahne_i: x.sahne_i, ...aday.splice(j, 1)[0] });
+  const ver = (x, a, bas) => {
+    const b = ondalik(Math.min(KLIP_BAS_MAX, Math.max(0, Number(bas) || 0)));
+    const { bas: _b, sahne_i: _s, ...o } = a;
+    const k = { sahne_i: x.sahne_i, ...o, ...(b > 0 ? { bas: b } : {}) };
+    atandi.set(x.sahne_i, k);
+    out.push(k);
+  };
+  const sec = (insanli, sure) => {
+    const sira = [...ekranSona(aday.filter(a => !a.kisi), ekran), ...(insanli ? aday.filter(a => a.kisi) : [])];
+    return sira.find(a => a.sure >= sure) || sira[0] || null;
+  };
+  // 1) ardışık gruplar (ağırlık = süre; süresiz sahne 1 sn sayılır)
+  const butce = Math.max(0, KLIP_MAX - new Set([...atandi.values()].map(k => k.id)).size), G = Math.min(butce, bos.length);
+  if (G > 0) {
+    const w = x => sahneSure(x) || 1, toplam = bos.reduce((t, x) => t + w(x), 0), gruplar = [];
+    let g = [], birikim = 0;
+    bos.forEach((x, k) => {
+      g.push(x); birikim += w(x);
+      const kalanGrup = G - gruplar.length - 1;
+      if (kalanGrup > 0 && (bos.length - k - 1 === kalanGrup || birikim >= toplam * (gruplar.length + 1) / G - 1e-9)) { gruplar.push(g); g = []; }
+    });
+    if (g.length) gruplar.push(g);
+    for (const grup of gruplar) {
+      let hedef = grup, a = sec(!grup.some(klipIddia), grup.reduce((t, x) => t + sahneSure(x), 0));
+      if (!a) { hedef = grup.filter(x => !klipIddia(x)); a = hedef.length ? sec(true, hedef.reduce((t, x) => t + sahneSure(x), 0)) : null; }
+      if (!a) continue;
+      aday.splice(aday.indexOf(a), 1);
+      let t = 0;
+      for (const x of hedef) { ver(x, a, t); t += sahneSure(x); }
+    }
   }
-  return out;
+  // 2) yeniden kullanım: en yakın uygun komşu; önceki komşudan sürdürür (bas + aradaki süre), sonrakinden geri sayar (negatifse 0)
+  const sureI = new Map(S.map(x => [x.sahne_i, sahneSure(x)]));
+  const arasi = (p, q) => { let t = 0; for (let j = p; j < q; j++) t += sureI.get(j) || 0; return t; };
+  for (const x of bos) {
+    if (atandi.has(x.sahne_i)) continue;
+    const iddia = klipIddia(x);
+    let en = null, d0 = Infinity;
+    for (const k of atandi.values()) {
+      if (iddia && k.kisi) continue;
+      const d = Math.abs(k.sahne_i - x.sahne_i);
+      if (d < d0 || (d === d0 && k.sahne_i < x.sahne_i)) { en = k; d0 = d; }
+    }
+    if (!en) continue;
+    const b0 = Number(en.bas) || 0;
+    ver(x, en, en.sahne_i < x.sahne_i ? b0 + arasi(en.sahne_i, x.sahne_i) : b0 - arasi(x.sahne_i, en.sahne_i));
+  }
+  return out.sort((a, b) => a.sahne_i - b.sahne_i);
 }
 
 // Kapı. klip:true değilse DB'ye bile gidilmez (bayrak kapalı yolun maliyeti sıfır). Her hata → kapalı.
@@ -283,8 +335,9 @@ export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif }) {
     const sorgu = klipSorgu([...go, ...eksik.map(x => x.gorsel), ...eksik.map(x => x.metin)], ip);
     const { videolar, durum } = await klipAra(c, { uid, day, sorgu, oran });
     if (durum !== "ok") return yanit(mevcut);
+    // F16: var olan klipler sabit (yeniden yazılmaz, farklı video bütçesine sayılır); yeni benzersiz videolar onların dışından seçilir
     const kullanilan = new Set(mevcut.map(k => k.id));
-    const klipler = klipEsle(eksik, videolar.filter(v => !kullanilan.has(v?.id)), oran);
+    const klipler = klipEsle(sahneler, videolar.filter(v => !kullanilan.has(v?.id)), oran, mevcut);
     await klipYazDeyim(c.db, { uid, proje, day }, klipler, { ara: true, sorgu }).run();
     return yanit([...mevcut, ...klipler]);
   } catch (e) {
@@ -335,7 +388,7 @@ export async function klipDegistir(c, a) {
   if (!(await klipAcik(c, uid))) return fail("not_found", 404, origin);
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
   const i = body.sahne_i;
-  if (!Number.isInteger(i) || i < 1 || i > 99) return fail("bad_input", 400, origin, { field: "sahne_i" });
+  if (!Number.isInteger(i) || i < 0 || i > 99) return fail("bad_input", 400, origin, { field: "sahne_i" });
   const sat = await klipSatir(c, uid, body.proje_id);
   if (!sat) return fail("not_found", 404, origin);
   const { atama } = sat;
@@ -386,7 +439,12 @@ export async function klipDegistir(c, a) {
     return durum === "kota" ? fail("daily_limit", 429, origin, { scope: "klip" }) : fail("busy", 503, origin, { scope: "klip" });
   }
   const kullanilan = new Set(klipListe(atama).map(k => k.id));
-  const kisiOk = eski.kisi === true && !klipIddia(x), sure = Number(x.sure) || 0;
+  // F16: aynı videoyu paylaşan sahne grubu birlikte değişir (farklı video sayısı ≤KLIP_MAX kalır; her sahne kendi bas kayığını korur).
+  // Kişili klip yalnız gruptaki HİÇBİR sahnede rakam/iddia yoksa; süre önceliği grubun toplam süresine göre.
+  const grup = klipListe(atama).filter(k => k.id === eski.id).map(k => k.sahne_i);
+  if (!grup.includes(i)) grup.push(i);
+  const gs = grup.map(j => s.find(y => y && y.sahne_i === j) || (j === i ? x : null));
+  const kisiOk = eski.kisi === true && !gs.some(y => y && klipIddia(y)), sure = gs.reduce((t, y) => t + (Number(y?.sure) || 0), 0);
   const aday0 = [], ekran = new Set();
   for (const v of videolar) {
     if (kullanilan.has(v?.id)) continue;
@@ -400,8 +458,10 @@ export async function klipDegistir(c, a) {
     await krediIade();
     return json({ ok: false, durum: "yok", sahne_i: i }, 200, origin);
   }
-  await db.prepare(`UPDATE aivideo_yaratici SET atama = json_set(atama, '$.klip_${i}', json(?))` + where).bind(JSON.stringify(yeni), ...W).run();
-  atama[`klip_${i}`] = yeni;
+  // yollar JS'de tamsayı j ile kurulur; tek deyim (grup birlikte yazılır)
+  const yaz = grup.map(j => { const b = Number(atama[`klip_${j}`]?.bas) || 0, k = b > 0 ? { ...yeni, bas: b } : yeni; atama[`klip_${j}`] = k; return [j, k]; });
+  await db.prepare(`UPDATE aivideo_yaratici SET atama = json_set(atama, ${yaz.map(([j]) => `'$.klip_${j}', json(?)`).join(", ")})` + where)
+    .bind(...yaz.map(([, k]) => JSON.stringify(k)), ...W).run();
   return json({
     ok: true, sahne_i: i, klip: klipListe(atama), charged: !!kr, ucretsiz_kalan: Math.max(0, KLIP_UCRETSIZ - deg0 - 1),
     ...(kr ? { kredi: { harcanan: KLIP_KREDI * kr.K.birim, kalan: kr.kalan * kr.K.birim } } : {}),

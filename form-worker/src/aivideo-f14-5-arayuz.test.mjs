@@ -178,11 +178,11 @@ test("esitle: yer değiştirme dizini izler; silme düşürür; kopya klipsiz; y
   S.splice(2, 1);
   U.esitle();
   assert.deepEqual(kurlar.at(-1), ["3:1001"]);
-  // sahne 0'a taşınırsa (kapak/ilk sahne) klip çizilmez
+  // F16: sahne 0'a taşınırsa (kapak/ilk sahne) klip artık korunur (arka plan sürekliliği: kapak da klip alabilir; eski beklenti [] idi)
   const s = S.splice(3, 1)[0]; S.unshift(s);
   U.esitle();
-  assert.deepEqual(kurlar.at(-1), []);
-  assert.equal(U.metin(), "");
+  assert.deepEqual(kurlar.at(-1), ["0:1001"]);
+  assert.equal(U.metin(), "Video: Ad 1 / Pexels");
 });
 
 test("revize (tüm film yeni nesneler, aynı uzunluk): aynı sorgulu sahneler yeniden bağlanır; farklı uzunluk → düşer", () => {
@@ -376,8 +376,8 @@ test("aivideo.js: ≤900 satır, tüm F14-5 kancaları KA ile korunur; ai-video 
     const h = kaynak(s), yer = (y) => h.indexOf('<script src="/assets/' + y + '" defer></script>');
     assert.equal((h.match(/\/assets\/aivideo-klip\.js/g) || []).length, 1, s);
     assert.equal((h.match(/\/assets\/aivideo-klip-arayuz\.js/g) || []).length, 1, s);
-    const sema = yer("aivideo-sema.js?v=f10"), klip = yer("aivideo-klip.js?v=f2"), motor = yer("aivideo-motor.js?v=f11");
-    const brif = yer("aivideo-brif.js?v=f2"), ka = yer("aivideo-klip-arayuz.js?v=f2"), av = yer("aivideo.js?v=f26");
+    const sema = yer("aivideo-sema.js?v=f10"), klip = yer("aivideo-klip.js?v=f3"), motor = yer("aivideo-motor.js?v=f12");
+    const brif = yer("aivideo-brif.js?v=f2"), ka = yer("aivideo-klip-arayuz.js?v=f3"), av = yer("aivideo.js?v=f26");
     assert.ok(sema > 0 && klip > sema && motor > klip, s + ": sema < klip < motor");
     assert.ok(brif > 0 && ka > brif && av > ka, s + ": brif < klip-arayuz < aivideo.js");
   }

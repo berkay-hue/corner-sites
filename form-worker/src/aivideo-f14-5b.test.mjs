@@ -256,7 +256,9 @@ function kareAl(film, i, t, opt) {
   const r = KL.klipCiz(c, i, t, opt);
   for (const v of videolar) if (v.seeking) v.seekBitir();
   const d = c.ctx.cagri.findIndex(x => x[0] === "drawImage");
-  return { r, c, d, alfa: d >= 0 ? c.ctx.cagri[d][1] : null, siyah: c.ctx.cagri.slice(0, Math.max(0, d)).filter(x => x[0] === "fillRect" && x[1] === "#000") };
+  return { r, c, d, alfa: d >= 0 ? c.ctx.cagri[d][1] : null, siyah: c.ctx.cagri.slice(0, Math.max(0, d)).filter(x => x[0] === "fillRect" && (x[1] === "#000" || x[1] === "#101820")) };
+  // F16: açılışın altındaki dolgu siyah değil sahne zemini (c.Z || c.P.zemin; cYap P.zemin "#101820"): "siyah" burada klip katmanının
+  // altındaki tam kare dolgudur, ikisi de sayılır (renk ayrıca denetlenir)
 }
 
 test("açılış: acilis=0 → t=0 alfa 0 + altında siyah; ACILIS/2 → 0,5; ≥ ACILIS → 1 ve siyah yok; sonda solma yok; ctx durumu geri gelir", () => {
@@ -266,8 +268,9 @@ test("açılış: acilis=0 → t=0 alfa 0 + altında siyah; ACILIS/2 → 0,5; �
   let k = kareAl(film, 1, 0, { perde: "bitmap", acilis: 0 });
   assert.equal(k.r, true);
   assert.equal(k.alfa, 0);
-  assert.equal(k.siyah.length, 1, "klip katmanının altında tam kare siyah");
-  assert.deepEqual(k.siyah[0].slice(2), [1, 0, 0, 1080, 1920], "siyah tam opak, tam kare");
+  assert.equal(k.siyah.length, 1, "klip katmanının altında tam kare dolgu");
+  assert.equal(k.siyah[0][1], "#101820", "F16: dolgu siyah değil sahne zemini (P.zemin)");
+  assert.deepEqual(k.siyah[0].slice(2), [1, 0, 0, 1080, 1920], "dolgu tam opak, tam kare");
   k = kareAl(film, 1, 0.125, { perde: "bitmap", acilis: 0 });
   assert.ok(Math.abs(k.alfa - 0.5) < 1e-9, String(k.alfa));
   for (const t of [0.25, 0.5, 1.0, 1.9, 1.99]) {

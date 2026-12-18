@@ -67,10 +67,12 @@ test("klipZaman: kısa klipte ping-pong, sürekli (sıçrama yok), hedef = +0,00
   assert.ok(KL.hedefZaman(100, 3) <= 2.95);
 });
 
-test("kur: yalnız videos.pexels.com https + sonlu id + sahne_i ≥ 1, tekrarsız, ≤3; atif", () => {
+/* F16: sahne 0 (kapak) artık klip alabilir (arka plan sürekliliği; sınır sahne_i ≥ 0). Eski { ...kayit(0) } reddi yerine negatif ve
+   kesirli dizin reddedilir; sahne 0 kabulü aivideo-f16-arka.test.mjs'te. ≤3 artık farklı video id sayısıdır (burada her kayıt ayrı id). */
+test("kur: yalnız videos.pexels.com https + sonlu id + tamsayı sahne_i ≥ 0, tekrarsız, ≤3; atif", () => {
   const n = KL.kur([
     kayit(1), { ...kayit(2), url: "http://videos.pexels.com/x.mp4" }, { ...kayit(2), url: "https://evil.example/videos.pexels.com/x.mp4" },
-    { ...kayit(2), url: "javascript:alert(1)" }, { ...kayit(2), id: NaN }, { ...kayit(0) }, { ...kayit(1), id: 5 }, kayit(2), kayit(3), kayit(4), null, "x",
+    { ...kayit(2), url: "javascript:alert(1)" }, { ...kayit(2), id: NaN }, { ...kayit(-1) }, { ...kayit(1), sahne_i: 1.5 }, { ...kayit(1), id: 5 }, kayit(2), kayit(3), kayit(4), null, "x",
   ]);
   assert.equal(n, 3);
   assert.deepEqual(KL.durum().kayit, [1, 2, 3]);
@@ -250,7 +252,8 @@ test("kur yeniden çağrılınca eski videolar bırakılır; modül dondurulmuş
   KL.klipCiz(cYap(film), 1, 0);
   assert.equal(KL.durum().havuz.length, 1);
   KL.kur([]);
-  assert.deepEqual(KL.durum(), { kayit: [], havuz: [], bozuk: [] });
+  // F16: durum() havuzdaki video id'lerini de verir (video alanı; havuz id ile anahtarlı, sahneler aynı öğeyi paylaşabilir)
+  assert.deepEqual(KL.durum(), { kayit: [], havuz: [], bozuk: [], video: [] });
   assert.equal(videolar[0].src, "");
   assert.ok(Object.isFrozen(KL));
 });

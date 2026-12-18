@@ -1,5 +1,5 @@
 // node --test src/aivideo-klip.test.mjs — F14-2 Pexels gerçek video klip araması (src/aivideo-klip.js): sorgu üretimi + kısaltma,
-// kapak/kapanış dışlama, ≤3 sınırı, dosya seçimi (yön, 720/1080 tavanı, mp4, yalnız videos.pexels.com), json_set SQL biçimi,
+// F16 tüm sahne seçimi, ≤3 farklı video sınırı, dosya seçimi (yön, 720/1080 tavanı, mp4, yalnız videos.pexels.com), json_set SQL biçimi,
 // 429/zaman aşımı iadesi, bayrak kapalıyken sıfır Pexels çağrısı ve aynı yanıt, /gen/aivideo yaratıcı plan uçtan uca.
 // D1 yerine node:sqlite; gerçek ağ yok (PEXELS_API_KEY sahte, Pexels yanıtı taklit).
 import { test } from "node:test";
@@ -168,16 +168,17 @@ test("sorgu kısaltma: yasak karakter atılır, ≤4 kelime, ≤40 karakter; ipu
 });
 
 // ---------- sahne seçimi ----------
-test("sahne seçimi: kapak (0), son sahne ve kapanış dışlanır; ≤3; rakamı az olan önce, sonuç sahne sırasıyla", () => {
-  const a = ATAMA({ s: [0, 1, 2, 3, 4, 5, 6].map(i => ({ sahne_i: i, yedek_tur: i === 4 ? "kapanis" : "kinetic", sure: 4, veri: { sayilar: i === 1 ? 2 : 0 } })) });
-  const s = klipSahneler(7, a);
-  assert.equal(s.length, KLIP_MAX);
-  assert.deepEqual(s.map(x => x.sahne_i), [2, 3, 5], "0 kapak, 6 son, 4 kapanış dışı; 1 iki rakamlı olduğu için sona kaldı");
-  assert.deepEqual(klipSahneler(7, ATAMA({ s: [{ sahne_i: 0 }, { sahne_i: 6 }, { sahne_i: 2, yedek_tur: "kapanis" }] })), []);
-  assert.deepEqual(klipSahneler(3, ATAMA()).map(x => x.sahne_i), [1], "n=3: yalnız orta sahne");
-  assert.deepEqual(klipSahneler(7, ATAMA({ s: [{ sahne_i: 2.5 }, { sahne_i: "3" }, null] })), [], "tamsayı olmayan sahne_i yok sayılır");
+// F16 (arka plan sürekliliği): eski değişmez "kapak/son/kapanış dışlanır, ≤3 sahne" kaldırıldı — klipsiz sahnelerde zemin kararıp
+// klipli sahnede açılıyordu. Artık tüm sahneler seçilir; farklı video sınırı (≤KLIP_MAX) klipEsle'de korunur.
+test("sahne seçimi (F16): kapak, son ve kapanış dahil TÜM sahneler; sahne sırasıyla, tekrar/aralık dışı/tamsayı olmayan yok", () => {
+  const a = ATAMA({ s: [6, 0, 1, 2, 3, 4, 5].map(i => ({ sahne_i: i, yedek_tur: i === 4 ? "kapanis" : "kinetic", sure: 4, veri: { sayilar: i === 1 ? 2 : 0 } })) });
+  assert.deepEqual(klipSahneler(7, a).map(x => x.sahne_i), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(klipSahneler(7, ATAMA({ s: [{ sahne_i: 0 }, { sahne_i: 6 }, { sahne_i: 2, yedek_tur: "kapanis" }] })).map(x => x.sahne_i), [0, 2, 6]);
+  assert.deepEqual(klipSahneler(3, ATAMA()).map(x => x.sahne_i), [1, 2], "n=3: sahne_i < n");
+  assert.deepEqual(klipSahneler(7, ATAMA({ s: [{ sahne_i: 2.5 }, { sahne_i: "3" }, { sahne_i: -1 }, null] })), [], "tamsayı olmayan / negatif sahne_i yok sayılır");
+  assert.deepEqual(klipSahneler(7, ATAMA({ s: [{ sahne_i: 2 }, { sahne_i: 2 }] })).length, 1, "tekrar sahne bir kez");
   assert.deepEqual(klipSahneler(7, null), []);
-  assert.deepEqual(klipSahneler(7, ATAMA()).map(x => x.sahne_i), [1, 2, 3], "eşitlikte sahne sırası");
+  assert.deepEqual(klipSahneler(7, ATAMA()).map(x => x.sahne_i), [1, 2, 3, 4, 5]);
 });
 
 // ---------- dosya seçimi ----------
@@ -203,11 +204,13 @@ test("dosya: dikey 9:16 mobil 720p, masaüstü ≤1080; 4K/yabancı bağlantı/w
   const fps = video(6, { video_files: [dosya(720, 1280, { fps: 60, link: "https://videos.pexels.com/60.mp4" }), dosya(720, 1280, { fps: 25, link: "https://videos.pexels.com/25.mp4" })] });
   assert.equal(klipDosya(fps, "9:16").link, "https://videos.pexels.com/25.mp4", "eşit boyutta ≤31 fps önce");
 });
-test("eşleme: her sahneye ayrı video, tekrar id yok, süresi yeten önce", () => {
+test("eşleme: 3 sahne 3 grup → her sahneye ayrı video, tekrar id yok, süresi yeten önce", () => {
   const s = [{ sahne_i: 1, sure: 5 }, { sahne_i: 2, sure: 2 }, { sahne_i: 3, sure: 4 }];
   const e = klipEsle(s, VIDEOLAR, "9:16");
-  assert.deepEqual(e.map(x => [x.sahne_i, x.id]), [[1, 11], [2, 12], [3, 13]]);
-  assert.deepEqual(klipEsle(s, [video(1, { duration: 2 })], "9:16").map(x => [x.sahne_i, x.id]), [[1, 1]], "tek video tek sahneye; kısa klip ping-pong istemcide");
+  assert.deepEqual(e.map(x => [x.sahne_i, x.id, x.bas]), [[1, 11, undefined], [2, 12, undefined], [3, 13, undefined]]);
+  // F16: eskiden tek video yalnız bir sahneye gidiyordu (diğerleri klipsiz → zemin kararıyordu); artık komşular aynı videoyu kayıkla sürdürür
+  assert.deepEqual(klipEsle(s, [video(1, { duration: 2 })], "9:16").map(x => [x.sahne_i, x.id, x.bas]), [[1, 1, undefined], [2, 1, 5], [3, 1, 7]],
+    "tek video tüm sahnelere; bas = önceki sahnelerin süresi; kısa klip ping-pong istemcide");
   assert.deepEqual(klipEsle(s, [], "9:16"), []);
 });
 
@@ -292,18 +295,20 @@ test("kapı: klip:true değil / anahtar yok → DB'ye bile gidilmez; llm_ayar yo
   const yok = new DatabaseSync(":memory:");
   assert.equal(await klipAcik(ctxOf(yok).c, 2), false, "tablo yok → kapalı, atmaz");
 });
-test("klipYanit: ≤3 klip yazılır ve döner; ikinci çağrı aramasız aynı klipler (kota yok); 429'da {} ve iade", async () => {
+// F16: eskiden ≤3 SAHNE klip alıyordu (klip_4 yok); artık tüm sahneler, ≤3 FARKLI video, ardışık gruplar aynı videoyu bas kayığıyla sürdürür
+test("klipYanit: tüm sahnelere klip (≤3 farklı video) yazılır ve döner; ikinci çağrı aramasız aynı klipler (kota yok); 429'da {} ve iade", async () => {
   const db = freshDb();
   ayar(db, "aivideo_klip", "1");
   yazAtama(db, 2, "p-y", ATAMA({ go: ["Depo rafları"] }));
   let x = ctxOf(db);
   const r = await klipYanit(x.c, { uid: 2, proje: "p-y", day: genDay(), n: 7 });
-  assert.equal(r.klip.length, 3);
-  assert.deepEqual(r.klip.map(k => k.sahne_i), [1, 2, 3]);
+  assert.deepEqual(r.klip.map(k => [k.sahne_i, k.id, k.bas]), [[1, 11, undefined], [2, 11, 4], [3, 13, undefined], [4, 13, 4], [5, 14, undefined]]);
+  assert.ok(new Set(r.klip.map(k => k.id)).size <= KLIP_MAX);
   assert.equal(x.f.pex[0].url.searchParams.get("query"), "warehouse", "kullanıcı görsel önerisi (go) sorguya girer");
   const a = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = 'p-y'").atama);
-  assert.deepEqual([a.klip_1.id, a.klip_2.id, a.klip_3.id], r.klip.map(k => k.id));
-  assert.equal(a.klip_4, undefined);
+  assert.deepEqual([1, 2, 3, 4, 5].map(j => a[`klip_${j}`].id), r.klip.map(k => k.id));
+  assert.equal(a.klip_2.bas, 4);
+  assert.equal(a.klip_6, undefined, "atama.s'te olmayan sahne yazılmaz");
   x = ctxOf(db);
   assert.deepEqual(await klipYanit(x.c, { uid: 2, proje: "p-y", day: genDay(), n: 7 }), r);
   assert.equal(x.f.pex.length, 0);
@@ -321,18 +326,19 @@ test("klipYanit: ≤3 klip yazılır ve döner; ikinci çağrı aramasız aynı 
 });
 
 // ---------- uçtan uca /gen/aivideo ----------
-test("plan uçtan uca: yönetim + llm_ayar + klip:true → yanıtta ≤3 klip (kapak/kapanış yok), atamada klip_i, tek Pexels çağrısı", async () => {
+// F16: kapak/kapanış dışlaması kalktı; değişmez artık "≤3 farklı video, tek Pexels çağrısı"
+test("plan uçtan uca: yönetim + llm_ayar + klip:true → yanıtta ≤3 farklı video, atamada klip_i, tek Pexels çağrısı", async () => {
   const db = freshDb();
   ayar(db, "aivideo_klip", "1");
   const b = yBody({ klip: true });
   const r = await call(db, b);
   assert.equal(r.status, 200, r.text);
   const j = JSON.parse(r.text);
-  assert.ok(Array.isArray(j.klip) && j.klip.length >= 1 && j.klip.length <= 3, r.text);
+  assert.ok(Array.isArray(j.klip) && j.klip.length >= 1, r.text);
+  assert.ok(new Set(j.klip.map(k => k.id)).size <= KLIP_MAX, r.text);
   const n = j.film.sahneler.length;
   for (const k of j.klip) {
-    assert.ok(k.sahne_i > 0 && k.sahne_i < n - 1, String(k.sahne_i));
-    assert.notEqual(ORNEK_FILM_1.sahneler[k.sahne_i].tur, "kapanis");
+    assert.ok(k.sahne_i >= 0 && k.sahne_i < n, String(k.sahne_i));
     assert.match(k.url, /^https:\/\/videos\.pexels\.com\//);
   }
   assert.equal(r.f.pex.length, 1);
@@ -381,7 +387,8 @@ test("inceleme 1: Pexels az klip döndürürse satır başına tek arama — iki
   yazAtama(db, 2, "p-az", ATAMA());
   let x = ctxOf(db, { pex: { status: 200, body: { videos: [video(21)] } } });
   const r = await klipYanit(x.c, { uid: 2, proje: "p-az", day: genDay(), n: 7 });
-  assert.deepEqual(r.klip.map(k => [k.sahne_i, k.id]), [[1, 21]]);
+  // F16: tek video tüm sahnelere (kayıkla); eskiden yalnız sahne 1
+  assert.deepEqual(r.klip.map(k => [k.sahne_i, k.id, k.bas]), [[1, 21, undefined], [2, 21, 4], [3, 21, 8], [4, 21, 12], [5, 21, 16]]);
   assert.equal(x.f.pex.length, 1);
   const a = atamaOku(db, "p-az");
   assert.equal(a.klip_ara, 1, "arama işareti yazıldı");
@@ -392,7 +399,7 @@ test("inceleme 1: Pexels az klip döndürürse satır başına tek arama — iki
     assert.equal(x.f.pex.length, 0, "yeniden arama yok");
   }
   assert.deepEqual(await sayac(db), { avk: 1, sa: 1 }, "kota bir kez");
-  assert.equal(atamaOku(db, "p-az").klip_2, undefined);
+  assert.equal(atamaOku(db, "p-az").klip_6, undefined);
 
   yazAtama(db, 2, "p-bos", ATAMA());
   x = ctxOf(db, { pex: { status: 200, body: { videos: [] } } });
@@ -404,7 +411,9 @@ test("inceleme 1: Pexels az klip döndürürse satır başına tek arama — iki
   assert.deepEqual(await sayac(db), { avk: 2, sa: 2 });
 });
 
-test("inceleme 1: var olan klip_<i> ezilmez; arama yalnız eksik sahneler için, var olan id yeniden verilmez; 429'da işaret yok", async () => {
+// F16: "var olan id başka sahneye verilmez" yerine: yeni BENZERSİZ videolar var olan id'nin dışından seçilir ve var olan video farklı video
+// bütçesine sayılır (≤3 toplam); komşu sahne var olan videoyu yeniden kullanabilir.
+test("inceleme 1: var olan klip_<i> ezilmez; arama yalnız eksik sahneler için, yeni videolar var olan id dışından; 429'da işaret yok", async () => {
   const db = freshDb();
   ayar(db, "aivideo_klip", "1");
   const eski = { id: 11, url: "https://videos.pexels.com/video-files/1/eski.mp4", w: 720, h: 1280, sure: 12, yazar: "Eski", yazar_url: "", pexels_url: "" };
@@ -415,9 +424,10 @@ test("inceleme 1: var olan klip_<i> ezilmez; arama yalnız eksik sahneler için,
   x = ctxOf(db);
   const r = await klipYanit(x.c, { uid: 2, proje: "p-ek", day: genDay(), n: 7 });
   assert.equal(x.f.pex.length, 1);
-  assert.deepEqual(r.klip.map(k => k.sahne_i), [1, 2, 3]);
+  assert.deepEqual(r.klip.map(k => k.sahne_i), [1, 2, 3, 4, 5]);
   assert.deepEqual(r.klip[1], { sahne_i: 2, ...eski }, "klip_2 aynen");
-  assert.ok(!r.klip.some((k, j) => j !== 1 && k.id === 11), "var olan id başka sahneye verilmez");
+  assert.ok(new Set(r.klip.map(k => k.id)).size <= KLIP_MAX, "var olan dahil ≤3 farklı video");
+  assert.ok(!r.klip.some((k, j) => j !== 1 && k.id === 11), "bu düzende yeni gruplar var olan id'yi almaz");
   const a = atamaOku(db, "p-ek");
   assert.deepEqual(a.klip_2, eski, "satırda ezilmedi");
   assert.equal(a.klip_ara, 1);
@@ -459,6 +469,6 @@ test("inceleme 4: acik verilirse kapı yeniden sorgulanmaz; acik:false → DB'ye
   // llm_ayar satırı yok (klipAcik false olurdu) ama çağıran açık dedi: kapı sorgusu yapılmaz, arama yapılır
   x = ctxOf(db);
   const r = await klipYanit(x.c, { uid: 2, proje: "p-ac", day: genDay(), n: 7, acik: true });
-  assert.equal(r.klip.length, 3);
+  assert.equal(r.klip.length, 5, "F16: tüm sahneler (eskiden 3)");
   assert.equal(x.f.pex.length, 1);
 });
