@@ -710,3 +710,27 @@ test("F11c MediaRecorder uyarısı TR/EN", async () => {
   const JS = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/aivideo.js", import.meta.url), "utf8");
   assert.match(JS, /var m=DISA_UYARI\[k\]\|\|\(D\.UYARI_METIN\|\|\{\}\)\[k\];if\(m\)uy\.appendChild\(el\('li','ipucu',m\[EN\?1:0\]\)\)/);
 });
+
+test("F14-6: aktar/kapak klip kilidini açar ve fırlatsa da kapatır; kareCiz motoru disaCiz içinde çağırır; eski klip modülünde sessiz", async () => {
+  const eskiK = globalThis.SmcAvKlip, eskiM = globalThis.SmcAvMotor;
+  const iz = [];
+  try {
+    globalThis.SmcAvKlip = { disaBasla: () => iz.push("bas"), disaBitir: () => iz.push("bit"), disaCiz: fn => { iz.push("izin"); return fn(); } };
+    globalThis.SmcAvMotor = undefined;
+    await assert.rejects(D.aktar({ sahneler: [] }, {}));
+    assert.deepEqual(iz, ["bas", "bit"], "aktar hata verse de kilit kalkar");
+    iz.length = 0;
+    globalThis.SmcAvMotor = { fontlarHazir: async () => { throw new Error("font"); } };
+    await assert.rejects(D.kapak({ sahneler: [] }, {}));
+    assert.deepEqual(iz, ["bas", "bit"], "kapak hata verse de kilit kalkar");
+    iz.length = 0;
+    globalThis.SmcAvMotor = { ciz: () => iz.push("ciz") };
+    D.kareCiz({}, { sahneler: [] }, 0, { w: 10, h: 10 });
+    assert.deepEqual(iz, ["izin", "ciz"]);
+    iz.length = 0;
+    globalThis.SmcAvKlip = { klipHazir: async () => 0 }; // önbellekteki eski klip.js: kilit işlevleri yok
+    D.kareCiz({}, { sahneler: [] }, 0, { w: 10, h: 10 });
+    await assert.rejects(D.aktar(null, {}));
+    assert.deepEqual(iz, ["ciz"]);
+  } finally { globalThis.SmcAvKlip = eskiK; globalThis.SmcAvMotor = eskiM; }
+});

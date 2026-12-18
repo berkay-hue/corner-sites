@@ -272,3 +272,61 @@ test("F14 inceleme 3: aynı klip 2 kez zaman aşımına düşerse bozuk sayılı
   KL.kur([kayit(1)]);
   assert.deepEqual(KL.durum().bozuk, [], "yeni kur sayaçları sıfırlar");
 });
+
+test("F14-6 kilit: dışa aktarma sürerken önizlemenin klipCiz'i havuza dokunmaz (canlı teşhis: sahne 6 önizlemesi klipleri serbest bırakıyordu)", async () => {
+  const film = filmYap(8, [1, 2, 3]); // bpm 120 → sahne 2 sn
+  KL.kur([kayit(1), kayit(2), kayit(3)]);
+  const c = cYap(film);
+  const motor = { ozelKareler: (f, t) => [{ id: "s1", i: 1, t: t - 2 }] };
+  // kilitsiz eski davranış: önizleme sahne 6'da çizince havuz boşalır (dışa aktarmanın sahne 1 videosu serbest)
+  assert.equal(await KL.klipHazir(film, 2.1, { motor, sure: 20 }), 0);
+  assert.ok(KL.durum().havuz.includes(1));
+  KL.klipCiz(c, 6, 0.5);
+  assert.deepEqual(KL.durum().havuz, [], "kilitsiz önizleme havuzu boşaltır (hata kaynağı)");
+  // kilitli: önizleme çağrısı false, duzenle/seek yok; dışa aktarmanın videosu yerinde kalır
+  KL.kur([kayit(1), kayit(2), kayit(3)]); log.length = 0; videolar.length = 0;
+  assert.equal(KL.disaMi(), false);
+  assert.equal(KL.disaBasla(), 1);
+  assert.equal(KL.disaMi(), true);
+  try {
+    const bek = KL.klipHazir(film, 2.1, { motor, sure: 1000 });
+    const v = videolar[0];
+    v.metadata(3);
+    for (let k = 0; k < 50; k++) assert.equal(KL.klipCiz(c, 6, 0.5 + k / 30), false, "önizleme kilitte çizmez");
+    assert.deepEqual(KL.durum().havuz, [1, 2], "dışa aktarmanın videoları serbest bırakılmadı");
+    assert.ok(!log.some(x => x[0] === "src-bos"), "hiç serbest bırakma yok");
+    if (v.seeking) v.seekBitir();
+    assert.equal(await bek, 1);
+    // dışa aktarmanın kendi çizimi disaCiz içinde çalışır
+    assert.equal(KL.disaCiz(() => KL.klipCiz(c, 1, 0.1, { perde: "bitmap" })), true);
+    assert.equal(KL.klipCiz(c, 1, 0.1), false, "disaCiz dışında yine kilitli");
+  } finally { assert.equal(KL.disaBitir(), 0); }
+  assert.equal(KL.disaMi(), false);
+  assert.equal(KL.klipCiz(c, 1, 0.1), true, "kilit kalkınca önizleme yine çizer");
+});
+
+test("F14-6 kilit: kirli kilitte susar, kilit kalkınca bir kez çağrılır; sayaç iç içe, alttan taşmaz; disaCiz fırlatsa da izin geri alınır", () => {
+  const film = filmYap(4, [1]);
+  const cagri = [];
+  KL.kur([kayit(1)], { olustur: () => { const v = new SahteVideo(videolar.length); videolar.push(v); return v; }, kirli: i => cagri.push(i) });
+  const c = cYap(film);
+  KL.klipCiz(c, 1, 0); const v = videolar[0];
+  v.metadata(3); v.veri();
+  assert.deepEqual(cagri, [1], "kilitsiz kirli çalışır");
+  KL.disaBasla(); KL.disaBasla();
+  v.seekBitir(); v.veri();
+  assert.deepEqual(cagri, [1], "kilitte kirli yok");
+  assert.equal(KL.disaBitir(), 1);
+  assert.deepEqual(cagri, [1], "iç içe: dış kilit sürerken yine yok");
+  assert.equal(KL.disaBitir(), 0);
+  assert.deepEqual(cagri, [1, -1], "son kilit kalkınca bir kez tazele");
+  assert.equal(KL.disaBitir(), 0, "alttan taşmaz");
+  assert.deepEqual(cagri, [1, -1]);
+  KL.disaBasla();
+  assert.throws(() => KL.disaCiz(() => { throw new Error("x"); }), /x/);
+  assert.equal(KL.klipCiz(c, 1, 0.1), false, "fırlatan disaCiz sonrası izin kalmadı");
+  assert.equal(KL.disaCiz(() => KL.disaCiz(() => 7)), 7, "iç içe disaCiz");
+  assert.equal(KL.klipCiz(c, 1, 0.1), false);
+  KL.disaBitir();
+  assert.equal(KL.disaMi(), false);
+});

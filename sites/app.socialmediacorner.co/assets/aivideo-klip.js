@@ -25,6 +25,11 @@
      geçişli sahnede gelen sahnenin ilk görünen karesini verir (dip örtüsünün görünmez ilk yarısında rampa harcanmaz).
      Sahne sonunda solma yok: klip son kareye dek tam görünür, geçiş kesin (ya da motorun 0.45 dip örtüsü).
    Atıf (F14-5): atif(sahne_i) / atiflar() → { yazar, yazar_url, pexels_url } ("Video: Ad / Pexels").
+   F14-6 dışa aktarma kilidi: disaBasla()/disaBitir() (sayaç; disa.js aktar/kapak başında/sonunda) arasında yalnız
+     disaCiz(fn) içindeki klipCiz havuzu düzenler/çizer; önizlemenin klipCiz'i false döner (duzenle yok, seek yok), kirli geri
+     çağrısı susar. Yoksa önizleme (kirli → cizKare → klipCiz → duzenle) dışa aktarmanın videolarını serbest bırakıp her kareyi
+     zaman aşımına düşürüyordu (canlı teşhis: sahne 6'da 1136 çağrının 997'si önizlemeden; tüm klipler bozuk). Kilit kalkınca
+     kirli bir kez çağrılır (önizleme tazelenir).
    Tek genel ad window.SmcAvKlip; Node'da module.exports (test: sahte video/tuval, ayarla({ olustur })). */
 (function (kok, kur) {
   'use strict';
@@ -50,6 +55,7 @@
   let kayit = new Map();    // sahne_i → kayıt
   const havuz = new Map();  // sahne_i → { i, v, k, hata }
   const ayar = { belge: null, olustur: null, kirli: null };
+  let disa = 0, izin = false; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
 
   const sonlu = x => typeof x === 'number' && Number.isFinite(x);
   const metin = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
@@ -142,7 +148,7 @@
       v.playsInline = true;
       if (typeof v.setAttribute === 'function') { v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); } // F14-5b inceleme: iOS Safari öznitelik ister
       v.addEventListener('error', () => { g.hata = true; k.bozuk = true; if (havuz.get(i) === g) serbest(i); });
-      const kirli = () => { if (ayar.kirli) try { ayar.kirli(i); } catch (e) { /* yok */ } };
+      const kirli = () => { if (ayar.kirli && !disa) try { ayar.kirli(i); } catch (e) { /* yok */ } };
       v.addEventListener('seeked', kirli);
       v.addEventListener('loadeddata', kirli);
       havuz.set(i, g);
@@ -226,6 +232,7 @@
   function klipCiz(c, sahne, t, opt) {
     try {
       if (!c || !c.ctx || !kayit.size) return false;
+      if (disa > 0 && !izin) return false; // F14-6: dışa aktarma sürerken önizleme havuza dokunmaz
       duzenle(c.film, sahne, t, c.fps, c.K);
       if (!klipli(c.film, sahne)) return false;
       const g = havuz.get(sahne);
@@ -307,6 +314,22 @@
     } catch (e) { return 0; }
   }
 
+  /* F14-6 dışa aktarma kilidi. disaBasla/disaBitir iç içe çağrılabilir (sayaç); disaBitir sıfıra inince kirli bir kez çağrılır.
+     disaCiz(fn) → fn() sonucu; fn içindeki klipCiz kilitten muaf (dışa aktarmanın kendi kareleri). */
+  function disaBasla() { disa++; return disa; }
+  function disaBitir() {
+    if (disa <= 0) { disa = 0; return 0; }
+    disa--;
+    if (!disa && ayar.kirli) try { ayar.kirli(-1); } catch (e) { /* yok */ }
+    return disa;
+  }
+  function disaCiz(fn) {
+    const once = izin;
+    izin = true;
+    try { return fn(); } finally { izin = once; }
+  }
+  const disaMi = () => disa > 0;
+
   function atif(i) {
     const k = kayit.get(i);
     return k ? { sahne_i: i, yazar: k.yazar, yazar_url: k.yazar_url, pexels_url: k.pexels_url } : null;
@@ -317,5 +340,6 @@
   return Object.freeze({
     AZAMI_VIDEO, AZAMI_KLIP, ESIK, PAY, ILERI, GECIS_PAY, ZAMAN_ASIMI, ONCEDEN, ACILIS, PERDE_BITMAP, PERDE_SADE_ALFA,
     kur, ayarla, kapak, klipZaman, hedefZaman, klipCiz, klipHazir, birak, atif, atiflar, durum,
+    disaBasla, disaBitir, disaCiz, disaMi,
   });
 });
