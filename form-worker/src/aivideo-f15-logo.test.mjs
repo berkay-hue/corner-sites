@@ -189,7 +189,7 @@ test("logoTuret: 'uyum' değilse özgün aynen; ağ/eval/innerHTML yok, özgün 
 test("aivideo.js K4/K6: konum 6 seçenek (Sonda, Otomatik), renk Özgün / Renge uyumlu, ilk logo Otomatik ile başlar", () => {
   assert.ok(JS.includes("'son':['Sonda','At the end','sonda','at the end'],'oto':['Otomatik','Auto','otomatik','automatically']"));
   assert.ok(JS.includes("liste:['sol-ust','sag-ust','sol-alt','sag-alt','son','oto'].map("));
-  assert.ok(JS.includes("sinif:'av-logo-renk',deger:o.ayar.renk||'ozgun',liste:[['ozgun',T('Özgün','Original')],['uyum',T('Renge uyumlu','Match colours')]]"));
+  assert.ok(JS.includes("sinif:'av-logo-renk',deger:o.ayar.renk||'ozgun',liste:[['ozgun',T('Özgün','Original')],['saydam',T('Arka planı kaldır','Remove background')],['uyum',T('Renge uyumlu','Match colours')]]"));
   assert.ok(JS.includes("if(ilk&&o.ilkOto)o.ayarKur({boyut:o.ayar.boyut,konum:'oto',renk:o.ayar.renk});else o.goster();"));
   assert.ok(JS.includes("lg.ilkOto=!P.logo;"), "kayıtlı logolu projede seçili konum korunur");
   assert.ok(JS.includes("byK.hidden=a===LOGO_KONUM_AD.son;"), "Sonda boyut kaydırıcısını gizler");
@@ -207,7 +207,7 @@ test("aivideo.js bağlantı: önizleme = kapak = dışa aktarma = yayın kartı 
   assert.ok(JS.includes("logoBmp:o.logoBmp||null,logoBmpOz:o.logoBmp||null,logoKarar:null,"), "özgün ayrı tutulur");
   assert.ok(JS.includes("&&!(FL&&FL.bmp===eb)"), "formdaki logo bitmapi kapatılmaz");
   assert.ok(/function kararAl\(arka\)\{[^\n]*p\.logoAyar\.konum==='son'\)return Promise\.resolve\(null\)/.test(JS), "Sonda ölçülmez");
-  assert.ok(/function turet\(\)\{[^\n]*D\.logoTuret\(b,pa,'uyum'\)/.test(JS), "türetim özgünden");
+  assert.ok(/function turet\(\)\{[^\n]*D\.logoTuret\(b,pa,rr\)/.test(JS), "türetim özgünden");
   assert.ok(JS.includes("OZN.sonra();logoTaze()}") && JS.includes("sahneListe();logoTaze();cizKare();"), "film değişince ve açılışta tazelenir");
 });
 
