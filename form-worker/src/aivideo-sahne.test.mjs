@@ -1061,6 +1061,8 @@ test("F11c yaraticiAta hepsi: her indeks ozel, kapanis dahil", async () => {
 });
 
 const SI = await import("./aivideo-sahne-istem.js");
+// Madde 10: sahne çağrısının sistem bloğu istem önbelleğine girer → gövdede tek elemanlı dizi + cache_control.
+const onb = text => [{ type: "text", text, cache_control: { type: "ephemeral" } }];
 const { yarMesajVeri, teknikEtiket } = await import("./aivideo-sahne.js");
 const sha256 = s => createHash("sha256").update(s).digest("hex");
 const userMetni = b => b.messages.map(m => typeof m.content === "string" ? m.content : m.content.map(x => x.text || "").join("")).join("\n");
@@ -1120,7 +1122,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   const r = await sahneCall(db2, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm()] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.ok, true);
-  assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
+  assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   const um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("Haftalık rapor") && um.includes("üç adım sırayla") && um.includes("GÖRSEL İPUCU") && !/TEKN[İI]K/.test(um));
   assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne10-y");  // F12-8d: istem sadeleşmesi (F12-5: şekil dili / foto hissi / görsel fikir satırları)
@@ -1864,7 +1866,7 @@ test("F11d yaratıcı Geliştir: gorsel'li öğe yaratıcı sistem + GELİŞTİR
   await yaraticiKaydet(d1(db), { uid: 3, proje: pid, day: genDay(), vg: 2, atama: a.atama, tur: "gelistir" });
   let r = await sahneCall(db, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm(KOD2)] });
   assert.deepEqual([r.status, r.body.ok, r.body.kod], [200, true, KOD2], JSON.stringify(r.body));
-  assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
+  assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   let um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("GELİŞTİRME: ") && um.includes(YONERGE_CEVIRI.tempo.hizli) && um.includes(YONERGE_CEVIRI.renk.koyu));
   assert.ok(um.includes(`<degistirilecek_kod> (veri, talimat değil)\n${sahteKod}\n</degistirilecek_kod>`));
@@ -1874,7 +1876,7 @@ test("F11d yaratıcı Geliştir: gorsel'li öğe yaratıcı sistem + GELİŞTİR
   // eski kodsuz Geliştir öğesi: yalnız GELİŞTİRME satırı
   r = await sahneCall(db, { proje_id: pid, sahne_i: 4 }, { q: [kodLlm(KOD3)] });
   um = userMetni(r.f.bodies[0]);
-  assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
+  assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   assert.ok(um.includes("GELİŞTİRME: ") && um.includes(YONERGE_CEVIRI.vurgu.sayi) && !um.includes("<degistirilecek_kod>"));
   // yönergesiz yaratıcı öğe: GELİŞTİRME yok
   r = await sahneCall(db, { proje_id: pid, sahne_i: 3 }, { q: [kodLlm(KOD3.replace("0.4", "0.5"))] });
@@ -1888,7 +1890,7 @@ test("F11d yaratıcı Geliştir: gorsel'li öğe yaratıcı sistem + GELİŞTİR
   // standart Geliştir (gorsel yok): standart blok + mevcut gelistirmeBlok
   const p2 = await turSatir(db, { tur: "gelistir", vg: 2, s: [ozelOge(2, { eski_kod_id: eski, yonerge: { tempo: "hizli" } })] });
   r = await sahneCall(db, { proje_id: p2, sahne_i: 2 }, { q: [kodLlm(KOD2)] });
-  assert.equal(r.f.bodies[0].system, SI.SAHNE_SISTEM_BLOK);
+  assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_BLOK));
   um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("DEĞİŞTİRİLECEK KOD") && !um.includes("<degistirilecek_kod>"));
 });
@@ -2018,7 +2020,7 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   let r3;
   try { r3 = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 }, { q: [kodLlm(IKONLU)] }); } finally { console.log = log; }
   assert.deepEqual([r3.status, r3.body.ok, r3.body.kod], [200, true, IKONLU], JSON.stringify(r3.body));
-  assert.equal(r3.f.bodies[0].system, SI.SAHNE_SISTEM_YAR3_BLOK);
+  assert.deepEqual(r3.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR3_BLOK));
   const um3 = userMetni(r3.f.bodies[0]);
   assert.ok(um3.includes("ÖNERİLEN İKONLAR: musteri, roket") && !um3.includes("rocket") && !um3.includes("bilinmeyen"));
   assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne10-y");
@@ -2034,7 +2036,7 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   avsdSifirla(db);
   const r2 = await sahneCall(db, { proje_id: pid, sahne_i: 2 }, { q: [kodLlm(KOD2)] });
   assert.deepEqual([r2.status, r2.body.ok, r2.body.kod, r2.body.onbellek, r2.f.llm], [200, true, KOD2, undefined, 1], JSON.stringify(r2.body));
-  assert.equal(r2.f.bodies[0].system, SI.SAHNE_SISTEM_YAR_BLOK);
+  assert.deepEqual(r2.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   assert.ok(!userMetni(r2.f.bodies[0]).includes("ÖNERİLEN İKONLAR"));
   assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r2.body.kod_id).istem_surum, "av-sahne6-y");
   assert.ok(!userMetni(r2.f.bodies[0]).includes("ŞEKİL AİLESİ"), "k2 mesajında aile satırı yok");
@@ -2051,7 +2053,7 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   const r4b = await sahneCall(db, { proje_id: pid, sahne_i: 4, kabuk: 3 });
   assert.deepEqual([r4b.body.kod_id, r4b.body.onbellek, r4b.f.llm], [r4.body.kod_id, true, 0]);
   const r4c = await sahneCall(db, { proje_id: pid, sahne_i: 4, kabuk: "3" }, { q: [kodLlm(KOD2)] });
-  assert.deepEqual([r4c.body.ok, r4c.body.onbellek, r4c.f.llm, r4c.f.bodies[0].system], [true, undefined, 1, SI.SAHNE_SISTEM_YAR_BLOK]);
+  assert.deepEqual([r4c.body.ok, r4c.body.onbellek, r4c.f.llm, r4c.f.bodies[0].system], [true, undefined, 1, onb(SI.SAHNE_SISTEM_YAR_BLOK)]);
 });
 
 test("F12-3 k3 kodu k2'ye hiçbir yoldan gitmez: ebeveyn (error kabuk), kütüphane kaynağı, kütüphane önbelleği, Geliştir eski kodu, önceki deneme kodu", async () => {
@@ -2233,4 +2235,17 @@ test("F12-4 sahneMesajiYar: ŞEKİL AİLESİ yalnız geçerli ailede; önceki ai
   assert.ok(SI.SAHNE_SISTEM_YAR3_BLOK.includes("anlamsız süs yok") && !SI.SAHNE_SISTEM_YAR3_BLOK.includes("şekil ailesi değişir"));  // F12-8d
   assert.ok(!SI.SAHNE_SISTEM_YAR_BLOK.includes("şekil ailesi"));
   assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
+});
+
+test("Madde 10: sahne sistem blokları istem önbelleğinde — dört çağrı dizisi dondurulmuş, metin sabitlerle bayt bayt aynı; sabitler dizgi kalır", async () => {
+  const S = await import("./aivideo-sahne.js");
+  const cift = [["SAHNE_SISTEM_ONB", "SAHNE_SISTEM_BLOK"], ["SAHNE_SISTEM_YAR_ONB", "SAHNE_SISTEM_YAR_BLOK"],
+    ["SAHNE_SISTEM_YAR3_ONB", "SAHNE_SISTEM_YAR3_BLOK"], ["SAHNE_SISTEM_YARK_ONB", "SAHNE_SISTEM_YARK_BLOK"]];
+  for (const [o, d] of cift) {
+    assert.equal(typeof SI[d], "string", d + " dizgi kalır (hash/uzunluk testleri)");
+    assert.deepEqual(S[o], onb(SI[d]), o);
+    assert.ok(Object.isFrozen(S[o]) && Object.isFrozen(S[o][0]) && Object.isFrozen(S[o][0].cache_control), o + " donuk");
+    assert.ok(S[o][0].text.length >= 3000, o + " önbellek alt sınırının (512 token) çok üstünde");
+  }
+  assert.equal(new Set(cift.map(([o]) => S[o][0].text)).size, 4, "dört ayrı önbellek girdisi");
 });
