@@ -1620,3 +1620,5 @@ export async function genCleanup(env) {
 
 // F3 aivideo.js bu yardımcıları kullanır (döngüsel içe aktarım: yalnız fonksiyon içinde çağrılır)
 export { json, fail, int, sha, counts, decr, noTable, trialOut, batchLater, turnstile, account, olcum };
+// F14-2: AI Video klip araması (aivideo-klip.js) aynı Pexels süzgeçlerini paylaşır; yalnız dışa aktarım, davranış aynı
+export { stockVidSrc, stockVidOk, stockVidFiles, stockShort, stockLink, STOCK_ASPECT_ORIENT, OFFSET };

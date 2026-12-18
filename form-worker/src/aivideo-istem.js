@@ -264,8 +264,10 @@ export function planMesajiYar(b) {
     ...(dolu(b.ana_mesajlar) ? { ana_mesajlar: b.ana_mesajlar } : {}), ...(dolu(b.zorunlu_ifadeler) ? { zorunlu_ifadeler: b.zorunlu_ifadeler } : {}),
     ...(dolu(b.gorsel_oneriler) ? { gorsel_oneriler: b.gorsel_oneriler } : {}) };
   const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? `\nSahne sayısı: tam ${b.yapi.sahne}.` : "";
-  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}\nSMC-AV v1 JSON'u üret.`;
+  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}${b.klip === true ? KLIP_PLAN_SATIRI : ""}\nSMC-AV v1 JSON'u üret.`;
 }
+// F14-3 (yalnız klip açık plan; kapalıyken mesaj bayt bayt aynı): sahne altında stok video oynar, model sahne başına insansız sorgu yazar
+export const KLIP_PLAN_SATIRI = `\nKLİP: her sahnede "klip" alanına altta oynayacak stok video için İngilizce, insansız nesne/mekân sorgusu yaz (en çok 4 kelime, örn. "laptop on desk").`;
 // F11d §5: süre kapısı yeniden isteği. Yalnız sunucunun ölçtüğü tam sayılar (önceki süre, önceki kelime sayısı) ve doğrulanmış
 // hedef/sahne sayısı girer (kullanıcı metni yok). Süreyi okuma tabanı (kelime) belirlediği için yön ve kelime sınırı açıkça yazılır:
 // uzunsa "en çok N kelimeye indir", kısaysa "N kelimeye yaklaştır" (N = kelime bütçesi). Vuruş talimatı yok (sunucu zamanlar).

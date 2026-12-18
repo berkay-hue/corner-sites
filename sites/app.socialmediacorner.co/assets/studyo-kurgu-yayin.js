@@ -963,13 +963,15 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
 }else{
   /* GENEL kip API'si (AI Video F7): hazır video Blob'u ile kartı o.kok içine kurar. Dışa aktarma yeniden yapılmaz;
      M.exportVideo hazır Blob'u döndürür. {kok:kart, kapat()} döner. */
+  /* F14-5: o.atif ("Video: Ad / Pexels" satırları, düz metin) varsa açıklamanın sonuna boş satırla eklenir; yoksa açıklama aynen */
+  function atifEkle(m,a){a=typeof a==='string'?a.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,'').trim():'';if(!a)return m;var g=String(m).replace(/\s+$/,'');return g?g+'\n\n'+a:a}
   window.SmcYayin={
     ac:function(o){
       o=o||{};var blob=o.blob,host=o.kok;
       if(!blob||!host||!host.appendChild)return null;
       var ext=/webm/i.test(String(o.mime||blob.type||''))?'webm':'mp4';
       if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
-      c.st={aciklama:String(o.caption||''),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
+      c.st={aciklama:atifEkle(String(o.caption||''),o.atif),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
       c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
       c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.MUZIK=!!o.kullaniciMuzik;
       c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
@@ -978,7 +980,7 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       var kk=host.querySelector('.kr-yayin');
       return {kok:kk,yol:ky.yol,kapat:function(){if(kk)kk.remove();if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}}};
     },
-    _aiEkle:aiEkle,_slug:slugYap,
+    _aiEkle:aiEkle,_atifEkle:atifEkle,_slug:slugYap,
     _plan:{oku:istOku,deger:istDeger,denetle:planDenetle,hata:planHata,ERKEN:ERKEN_GENEL,UZAK:UZAK_MEDYA}
   };
 }

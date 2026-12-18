@@ -27,11 +27,11 @@
   const kayitNode = () => { try { return require('./aivideo-paket/kayit.js'); } catch (e) { return null; } };
   const hareketNode = () => { try { return require('./aivideo-hareket.js'); } catch (e) { return null; } };
   const gdNode = () => { try { return require('./aivideo-gorsel-dil.js'); } catch (e) { return null; } };
-  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode, () => null, gdNode)
-    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null, () => kok.SmcAvSahne || null, () => kok.SmcAvGorselDil || null);
+  const api = node ? kur(require('./aivideo-sema.js'), require('./aivideo-palet.js'), kayitNode, hareketNode, () => null, gdNode, () => kok.SmcAvKlip || null)
+    : kur(kok.SmcAvSema, kok.SmcAvPalet, () => kok.AVPaket || null, () => kok.SmcAvHareket || null, () => kok.SmcAvSahne || null, () => kok.SmcAvGorselDil || null, () => kok.SmcAvKlip || null);
   if (node) module.exports = api;
   else if (kok && !kok.SmcAvMotor) kok.SmcAvMotor = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi, sahneKaydi, gorselKaydi) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Sema, Palet, paketKaydi, hareketKaydi, sahneKaydi, gorselKaydi, klipKaydi) {
   'use strict';
 
   const FPS = 30;
@@ -925,11 +925,22 @@
     if (!L.length && Array.isArray(s.dugumler)) L = temiz(s.dugumler.map(d => d && d.e));
     return L.slice(0, 5);
   }
+  /* F14-5: gerçek video klibi (SmcAvKlip yüklüyse; aivideo-klip.js motordan önce) zeminin üstüne + perde. Modül yoksa ya da sahnenin
+     klibi yoksa hiçbir şey yapmaz (çizim birebir eskisi). klipCiz senkron, fırlatmaz; ctx durumunu save/restore ile korur.
+     F14-5b acilis: klibin siyahtan açılışı gelen sahnenin ilk görünen karesinden başlar (yaratıcıda notrGecis p ≥ 0.5 → gk ≥ ⌈(N−1)/2⌉;
+     N = 8 → 4. kare); dip örtüsüyle çift karartma olmaz. Sahne sonunda solma yok (kesin geçiş / 0.45 dip korunur). */
+  function klipZemin(c, perde) {
+    const KL = klipKaydi && klipKaydi();
+    if (!KL || typeof KL.klipCiz !== 'function') return;
+    const N = c.yaratici && c.i > 0 ? gecisKare(c.film.sahneler, c.i, true) : 0;
+    KL.klipCiz(c, c.i, c.yt, { perde, acilis: Math.max(0, Math.ceil((N - 1) / 2)) / c.fps });
+  }
   function sadeCiz(c) {
     const { ctx, P, G, u } = c;
     ctx.globalAlpha = 1;
     ctx.fillStyle = P.zemin;
     ctx.fillRect(0, 0, c.w, c.h);
+    klipZemin(c, 'sade');
     const S = sadeSatirlar(c.s);
     const n = S.length;
     if (!n) return;
@@ -988,6 +999,7 @@
     if (bmp) {
       paketKur(c, null);
       ctx.globalAlpha = 1; ctx.fillStyle = c.P.zemin; ctx.fillRect(0, 0, c.w, c.h);
+      klipZemin(c, 'bitmap');
       try { ctx.drawImage(bmp, 0, 0, c.w, c.h); return; } catch (e) { /* kapanmış ya da bozuk bitmap → şablon sahne */ }
     }
     if (sade) { paketKur(c, null); sadeCiz(c); return; }

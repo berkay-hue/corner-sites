@@ -34,7 +34,7 @@ export const notTemizle = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").repla
 // Puan anındaki istem sürümleri (üretim anındaki değil: F13-1 üretim sürümünü proje başına saklamaz). Anahtar sırası sabit.
 // İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y, F12-4 sonrası av-sahne8-y); damgasız
 // (kütüphane) ya da standart kodda sabit kalır.
-const SAHNE_YAR_RE = /^av-sahne\d+-y$/;
+const SAHNE_YAR_RE = /^av-sahne\d+-y(?:k\d*)?$/;  // F14-3: klip damgası (av-sahne10-yk) da yaratıcı sahne sürümü; F14-5b: yk2, yk3…
 export const puanSurum = sahne => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,
   SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : SAHNE_YAR_SURUM, GELISTIR_SURUM });
 

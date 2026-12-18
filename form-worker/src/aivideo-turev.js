@@ -11,7 +11,7 @@ import { parseUtc } from "./plans.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
-import { izCikar } from "./aivideo-sahne-kontrol.js";
+import { izCikar, klipGecerli } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
 import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
@@ -500,7 +500,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   // F11d (§9): yaratıcıda sahne görsel tarifleri (kullanıcı metni) de izne girer (yaraticiAta hepsi ile aynı); dil ebeveyn atamasından kalıtılır
   for (const x of izCikar(v.istek, ...(yar ? s.filter(x => x.gorsel).map(x => x.gorsel) : []), ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
   const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s,
-    ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
+    ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}), ...(yar ? klipKalit(ebAtama, s) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
   const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
   const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
     sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };
@@ -513,6 +513,19 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       .bind(new TextEncoder().encode(sj).length <= SONUC_MAX ? sj : null, uid, proje),
   ]);
   return json({ ...yanit, ...kredi(K.vg_gel, vg), charged: true }, 200, origin);
+}
+
+// F14-5 inceleme (F3): Geliştir çocuğu ebeveynin Pexels kliplerini kalıtır. Seçilmeyen sahne ebeveynin (klip damgalı) kodunu yeniden
+// kullanır; klip_<i> çocuk satırında yoksa o kod zeminsiz kalırdı. Yalnız çocukta bulunan sahneler + geçerli kayıt; klip_sorgu (Klibi değiştir
+// aynı sorguyla sürer) ve klip_ara (çocukta yeniden arama yok) da geçer. Sayfa/değişim sayaçları (klip_sayfa_<i>, klip_deg_<i>) geçmez.
+export function klipKalit(eb, s) {
+  const o = {};
+  if (!eb || typeof eb !== "object") return o;
+  for (const x of s) { const k = eb["klip_" + x.sahne_i]; if (klipGecerli(k)) o["klip_" + x.sahne_i] = k; }
+  if (!Object.keys(o).length) return o;
+  if (eb.klip_ara === 1) o.klip_ara = 1;
+  if (typeof eb.klip_sorgu === "string" && eb.klip_sorgu) o.klip_sorgu = eb.klip_sorgu.slice(0, 200);
+  return o;
 }
 
 // F12-6 inceleme (doğruluk 1): Geliştir şekil yönergesi → k3 şekil ailesi (SEKIL_AILE anahtarı). "ayni" yok: ebeveynin ailesi kalır.

@@ -2411,6 +2411,8 @@ const AYAR_KURAL = {
   kur_try: v => sayiIn(v, 1, 1000),
   gunluk_usd_tavan: v => sayiIn(v, 0, 10000),
   aivideo_model: v => typeof v === "string" && AIVIDEO_MODELLER.includes(v),
+  // F14-2: Pexels gerçek video klip (yalnız yönetim + yaratıcı + istekte klip:true); 0/yok = kapalı
+  aivideo_klip: v => v === 0 || v === 1,
 };
 const smcAdminCostAyar = costRoute(async c => {
   costYazma(c);

@@ -467,11 +467,18 @@
     const K = Sema.sahneKareleri(film, FPS), i = Math.max(0, Math.min(K.length - 1, Math.floor(Number(o.sahne) || 0)));
     const t = i === 0 ? 0 : (K[i].bas + Math.floor(K[i].kare / 2)) / FPS;
     const oz = await ozelAl(film, t, ol.w, ol.h);
+    await klipBekle(film, t);
     kareCiz(cv.getContext('2d'), film, t, { w: ol.w, h: ol.h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film), ozel: oz });
     return blobAl(cv, 'image/jpeg', 0.9);
   }
 
   /* ---------- ortak ---------- */
+  /* F14-5: gerçek video klibi (SmcAvKlip yüklüyse) bu karede hazır olsun diye beklenir (seek + seeked, zaman aşımlı; asla reddetmez).
+     Modül yoksa hiçbir şey beklenmez, dışa aktarma birebir eskisi. */
+  async function klipBekle(film, t) {
+    const KL = kok.SmcAvKlip;
+    if (KL && typeof KL.klipHazir === 'function') await KL.klipHazir(film, t, { fps: FPS, motor: kok.SmcAvMotor });
+  }
   const bekle = ms => new Promise(r => setTimeout(r, ms));
   const iptalMi = s => !!(s && s.aborted);
   /* ver() → bir sonraki göreve bırakır. MessageChannel görevleri arka plan zamanlayıcı kısıtına (setTimeout ≥1 sn) takılmaz. */
@@ -594,6 +601,7 @@
         if (gizli) await gorunurBekle();
         if (hata) throw hataYap('kodlama', hata);
         cizO.ozel = await ozelAl(film, k / FPS, w, h, dd);
+        await klipBekle(film, k / FPS);
         kareCiz(ctx, film, k / FPS, cizO);
         const vf = new kok.VideoFrame(cv, { timestamp: Math.round(k * kareUs), duration: Math.round(kareUs) });
         try { ve.encode(vf, { keyFrame: k % anahtar === 0 }); } finally { vf.close(); }
@@ -641,6 +649,7 @@
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
     const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film) };
     cizO.ozel = await ozelAl(film, 0, w, h);
+    await klipBekle(film, 0);
     kareCiz(ctx, film, 0, cizO);
     const vs = cv.captureStream(0), vt = vs.getVideoTracks()[0], akis = new kok.MediaStream([vt]);
     const ac = o.ses ? o.baglam : null;
