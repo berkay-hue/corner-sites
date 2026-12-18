@@ -734,3 +734,28 @@ test("F14-6: aktar/kapak klip kilidini açar ve fırlatsa da kapatır; kareCiz m
     assert.deepEqual(iz, ["ciz"]);
   } finally { globalThis.SmcAvKlip = eskiK; globalThis.SmcAvMotor = eskiM; }
 });
+
+test("F14-6 inceleme: kapak çalışan aktarın bitmesini bekler (sırayla; ikisi aynı klip havuzunu paylaşır), hata sırayı kilitlemez", async () => {
+  const eskiK = globalThis.SmcAvKlip, eskiM = globalThis.SmcAvMotor;
+  const iz = [];
+  let ac;
+  try {
+    globalThis.SmcAvKlip = { disaBasla: () => iz.push("bas"), disaBitir: () => iz.push("bit") };
+    const kapi = new Promise(r => { ac = r; });
+    let n = 0;
+    globalThis.SmcAvMotor = { fontlarHazir: async () => { n++; iz.push("font" + n); if (n === 1) await kapi; else throw new Error("font"); } };
+    const a = D.aktar({ sahneler: [] }, {});
+    const k = D.kapak({ sahneler: [] }, {});
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(iz, ["bas", "font1"], "kapak aktar sürerken başlamadı");
+    ac();
+    await assert.rejects(a);
+    await assert.rejects(k);
+    assert.deepEqual(iz.slice(0, 3), ["bas", "font1", "bit"], "önce aktar bitti");
+    assert.equal(iz[3], "bas", "sonra kapak başladı");
+    assert.equal(iz.at(-1), "bit");
+    iz.length = 0;
+    await assert.rejects(D.aktar(null, {}));
+    assert.deepEqual(iz, ["bas", "bit"], "hata sonrası sıra açık");
+  } finally { globalThis.SmcAvKlip = eskiK; globalThis.SmcAvMotor = eskiM; }
+});

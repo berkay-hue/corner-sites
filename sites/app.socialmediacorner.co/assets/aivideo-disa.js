@@ -464,8 +464,10 @@
 
   /* kapak(film, {oran, kalite, sahne, logo, logoAyar, yak}) → Promise<Blob JPEG 0,9> — sahne 0 → kare 0 (kapak), diğerleri sahnenin ortası. */
   async function kapak(film, o) {
-    const bitir = klipKilit();
-    try { return await kapakIc(film, o); } finally { bitir(); }
+    return sirala(async () => {
+      const bitir = klipKilit();
+      try { return await kapakIc(film, o); } finally { bitir(); }
+    });
   }
   async function kapakIc(film, o) {
     o = o || {};
@@ -484,6 +486,13 @@
      Modül yoksa hiçbir şey beklenmez, dışa aktarma birebir eskisi. */
   /* F14-6: dışa aktarma/kapak süresince klip kilidi — önizlemenin klipCiz'i dışa aktarmanın videolarını serbest bırakamaz.
      Döndürdüğü işlev kilidi bir kez açar (finally'de çağrılır). Modül yoksa ya da eskiyse (önbellek) hiçbir şey yapmaz. */
+  /* F14-6: kapak ve aktar sırayla çalışır — ikisi aynı klip videolarını (havuz) paylaşır; biri ötekinin videosunu bırakamaz */
+  let sira = Promise.resolve();
+  function sirala(fn) {
+    const p = sira.then(fn, fn);
+    sira = p.then(() => {}, () => {});
+    return p;
+  }
   function klipKilit() {
     const KL = kok.SmcAvKlip;
     if (!KL || typeof KL.disaBasla !== 'function' || typeof KL.disaBitir !== 'function') return () => {};
@@ -748,8 +757,10 @@
   /* aktar(film, {yol, mime, codec, olcu, ses:AudioBuffer|null, baglam:AudioContext (MediaRecorder + ses), logo, logoAyar, yak, sinyal,
      ilerleme(oran, asama), gorunurluk(gizli), ios}) → Promise<{blob, uzanti, tur, boyut, sure, sesVar, ...}> */
   async function aktar(film, o) {
-    const bitir = klipKilit();
-    try { return await aktarIc(film, o); } finally { bitir(); }
+    return sirala(async () => {
+      const bitir = klipKilit();
+      try { return await aktarIc(film, o); } finally { bitir(); }
+    });
   }
   async function aktarIc(film, o) {
     o = o || {};

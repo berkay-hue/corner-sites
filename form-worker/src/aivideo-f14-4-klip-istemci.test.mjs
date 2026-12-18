@@ -330,3 +330,57 @@ test("F14-6 kilit: kirli kilitte susar, kilit kalkınca bir kez çağrılır; sa
   KL.disaBitir();
   assert.equal(KL.disaMi(), false);
 });
+
+test("F14-6 inceleme: kilitte kur ertelenir (aktarmanın videoları kalır), son istek kilit kalkınca uygulanır, sonra kirli", async () => {
+  const film = filmYap(8, [1, 2, 3]);
+  const cagri = [];
+  const olustur = () => { const v = new SahteVideo(videolar.length); videolar.push(v); return v; };
+  KL.kur([kayit(1), kayit(2)], { olustur, kirli: i => cagri.push([i, KL.durum().kayit.join(",")]) });
+  const motor = { ozelKareler: (f, t) => [{ id: "s1", i: 1, t: t - 2 }] };
+  KL.disaBasla();
+  const bek = KL.klipHazir(film, 2.1, { motor, sure: 1000 });
+  videolar[0].metadata(3);
+  log.length = 0;
+  assert.equal(KL.kur([kayit(3)]), 2, "kilitte kur eski kayıt sayısını döndürür");
+  assert.equal(KL.kur([kayit(5)], { olustur, kirli: i => cagri.push([i, KL.durum().kayit.join(",")]) }), 2);
+  assert.deepEqual(KL.durum().kayit, [1, 2], "kayıt yeniden kurulmadı");
+  assert.ok(KL.durum().havuz.includes(1), "aktarmanın videosu yerinde");
+  assert.ok(!log.some(x => x[0] === "src-bos"), "hiç serbest bırakma yok");
+  if (videolar[0].seeking) videolar[0].seekBitir();
+  assert.equal(await bek, 1);
+  assert.equal(KL.disaBitir(), 0);
+  assert.deepEqual(KL.durum().kayit, [5], "son bekleyen kur uygulandı");
+  assert.deepEqual(KL.durum().havuz, [], "eski videolar kilit kalkınca bırakıldı");
+  assert.deepEqual(cagri.at(-1), [-1, "5"], "kirli yeni kayıtla bir kez");
+  // kur([], {kirli:null}) kilitte: kilit kalkınca temizlenir, kirli çağrılmaz
+  cagri.length = 0;
+  KL.disaBasla(); KL.kur([], { kirli: null }); assert.deepEqual(KL.durum().kayit, [5]);
+  KL.disaBitir();
+  assert.deepEqual(KL.durum().kayit, []);
+  assert.deepEqual(cagri, []);
+  // kilitsiz kur hemen uygulanır
+  KL.kur([kayit(2)]); assert.deepEqual(KL.durum().kayit, [2]);
+});
+
+test("F14-6 inceleme: video başka çağrıyla bırakılınca zaman aşımı sayılmaz; başarı sayacı sıfırlar (iki ayrı yavaşlık bozuk saymaz)", async () => {
+  const film = filmYap(4, [1]);
+  const motor = { ozelKareler: (f, t) => [{ id: "s1", i: 1, t: t - 2 }] };
+  KL.kur([kayit(1)]);
+  for (let k = 0; k < 3; k++) {
+    const bek = KL.klipHazir(film, 2.1, { motor, sure: 20 });
+    KL.birak(); // ör. kapak/önizleme videoyu bıraktı: klibin suçu değil
+    assert.equal(await bek, 0);
+  }
+  assert.deepEqual(KL.durum().bozuk, [], "bırakılan videonun zaman aşımı sayılmadı");
+  // bir zaman aşımı → başarı → bir zaman aşımı: bozuk değil
+  assert.equal(await KL.klipHazir(film, 2.2, { motor, sure: 20 }), 0);
+  const v = videolar.at(-1);
+  const bek = KL.klipHazir(film, 2.3, { motor, sure: 1000 });
+  v.metadata(3);
+  if (v.seeking) v.seekBitir();
+  assert.equal(await bek, 1);
+  assert.equal(await KL.klipHazir(film, 3.9, { motor, sure: 20 }), 0);
+  assert.deepEqual(KL.durum().bozuk, [], "başarı sayacı sıfırladı");
+  assert.equal(await KL.klipHazir(film, 3.95, { motor, sure: 20 }), 0);
+  assert.deepEqual(KL.durum().bozuk, [1], "art arda iki zaman aşımı yine bozuk");
+});

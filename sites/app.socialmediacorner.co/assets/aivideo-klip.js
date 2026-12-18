@@ -55,7 +55,7 @@
   let kayit = new Map();    // sahne_i → kayıt
   const havuz = new Map();  // sahne_i → { i, v, k, hata }
   const ayar = { belge: null, olustur: null, kirli: null };
-  let disa = 0, izin = false; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
+  let disa = 0, izin = false, bekleyenKur = null; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
 
   const sonlu = x => typeof x === 'number' && Number.isFinite(x);
   const metin = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
@@ -77,6 +77,8 @@
 
   /* kur(liste, o?) → kayıtlı klip sayısı. Her yeni film/yanıtta çağrılır; kur([]) temizler. Eski videolar bırakılır. */
   function kur(liste, o) {
+    /* F14-6: dışa aktarma sürerken kayıt yeniden kurulmaz (aktarma eski film kopyasının videolarını kullanır); son istek disaBitir'de uygulanır */
+    if (disa > 0) { bekleyenKur = [liste, o]; return kayit.size; }
     birak();
     kayit = new Map();
     kOnbellek = { film: null, imza: '', K: null };
@@ -276,6 +278,7 @@
         bitti = true;
         if (zam) clearTimeout(zam);
         for (const a of olaylar) v.removeEventListener(a, dinle);
+        if (ok && g.k) g.k.asim = 0;
         coz(ok);
       };
       function dinle(e) {
@@ -289,6 +292,7 @@
       for (const a of olaylar) v.addEventListener(a, dinle);
       zam = setTimeout(() => {
         son(false);
+        if (havuz.get(i) !== g) return; /* video başka çağrıyla bırakıldı: klibin suçu değil, sayılmaz */
         g.k.asim = (g.k.asim || 0) + 1;
         if (g.k.asim >= ZAMAN_ASIMI) { g.hata = true; g.k.bozuk = true; if (havuz.get(i) === g) serbest(i); }
       }, ms);
@@ -320,6 +324,7 @@
   function disaBitir() {
     if (disa <= 0) { disa = 0; return 0; }
     disa--;
+    if (!disa && bekleyenKur) { const b = bekleyenKur; bekleyenKur = null; try { kur(b[0], b[1]); } catch (e) { /* yok */ } }
     if (!disa && ayar.kirli) try { ayar.kirli(-1); } catch (e) { /* yok */ }
     return disa;
   }
