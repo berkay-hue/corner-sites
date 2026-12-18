@@ -1849,14 +1849,85 @@ test('k5 T4 altlikCek: kapatılınca hap metni açıkta bırakır (testin ayırt
   const karesiz = await hapKareleri(K5_KARESIZ, HAP_T);
   assert.ok(karesiz.every((r) => icerir(r.hap.b, r.yazi.b)), 'yerel kaydırma (L) ölçek boyunca metni içerir');
 });
-test('k5 T4 silikMi: metni kesen soluk (α < %25) gruplanmamış bant atlanmaz, delinir (E14: metnin altında öğe pikseli yok); opak bant ve silikMi kapalıyken soluk bant atlanır', async () => {
+test('k5 T4 silikMi (M4 daraltma 18.12, madde 5a): metni kesen soluk (α < %25) gruplanmamış dolgu bandı halka değildir, opak bant gibi atlanır (metnin altında delinmiş silik dolgu kalmaz); eski geniş muafiyetle delinirdi', async () => {
   const bant = (a) => BUYUK + 'c.globalAlpha = ' + a + '; c.fillStyle = "#ffffff"; c.fillRect(100, 290, 800, 8); c.globalAlpha = 1;' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 200, 280);';
-  const soluk = await kareT2(bant(0.15));
-  assert.equal(soluk.olcum.atlanan, 0, 'soluk bant silinmez');
-  assert.ok(eoKlip(soluk.bmp.ops) >= 1, 'soluk bant metnin altında kalmaz: delinir (E14 kesişim 0)');
+  assert.ok((await kareT2(bant(0.15))).olcum.atlanan >= 1, 'soluk dolgu bandı silik muafiyeti almaz: atlanır');
   assert.ok((await kareT2(bant(1))).olcum.atlanan >= 1, 'opak bant metne dokunamaz');
-  const SILIKSIZ = yerine(K5_KAYNAK, 'if (op.g || op.tam || !op.b || !DI) return false;', 'return false;');
-  assert.ok((await kareT2(bant(0.15), PAL8, RASTER_EK, SILIKSIZ)).olcum.atlanan >= 1, 'silikMi yokken soluk bant da atlanır (ayırt edicilik)');
+  /* ayırt edicilik: daraltma öncesi silikMi (gruplanmamış her silik op) soluk bandı atlamaz, delerdi */
+  const GENIS = yerine(K5_KAYNAK, 'if (op.tam || !op.b || !DI || !halkaMi(op, op.g ? grupTurAd(op.g) : null)) return false;', 'if (op.g || op.tam || !op.b || !DI) return false;');
+  const genis = await kareT2(bant(0.15), PAL8, RASTER_EK, GENIS);
+  assert.equal(genis.olcum.atlanan, 0, 'eski kapsamda soluk bant silinmezdi');
+  assert.ok(eoKlip(genis.bmp.ops) >= 1, 'eski kapsamda soluk bant metnin altında delinirdi');
+});
+/* silikMi + halkaMi k5 kaynağından alınıp bağımlılıkları taklit edilerek tek başına çalıştırılır (birim) */
+const SILIK_KAYNAK = (() => {
+  const b = K5_KAYNAK.indexOf('  function halkaMi('), s0 = K5_KAYNAK.indexOf('  function silikMi('), son = K5_KAYNAK.indexOf('\n  }\n', s0);
+  assert.ok(b > 0 && s0 > b && son > s0, 'halkaMi/silikMi kaynakta');
+  return K5_KAYNAK.slice(b, son + 4);
+})();
+const silikBirim = (px = 0) => {
+  const ctx = vm.createContext({ _Math: Math, DI: {}, gruplar: [{ id: 1, tur: 'halka', ad: 'halka' }, { id: 2, tur: 'ikon', ad: 'yildiz' }, { id: 3, tur: 'daire', ad: 'daire' }],
+    kutuK: (b) => b, kesKutu: (a, b) => (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3] ? [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])] : null),
+    pikselKap: () => px, rasterOk: () => true });
+  vm.runInContext(SILIK_KAYNAK + '\nthis.silikMi = silikMi; this.halkaMi = halkaMi; this.grupTurAd = grupTurAd;', ctx);
+  return ctx;
+};
+const ZS = { ad: 'translate' };
+const sOp = (ad, yol, ek) => Object.assign({ ad, a: [], d: {}, yol, n: yol ? yol.length : 0, tam: 0, g: 0, b: [60, 60, 140, 140] }, ek || {});
+const sArc = (x, y, r, a0, a1) => ['arc', [x, y, r, a0, a1], ZS, null];
+const TB = [80, 80, 200, 120];
+test('k5 T4 silikMi birim: yalnız silik halka (gruplanmamış arc/ellipse stroke ya da halka grubu) muaftır; silik dolgu, çizgi, panel, Path2D, başka grup muaf değil', () => {
+  const { silikMi } = silikBirim(0);
+  const muaf = {
+    'arc halka': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)]),
+    'yay başına moveTo + arc': sOp('stroke', [['moveTo', [140, 100], ZS, null], sArc(100, 100, 40, 0, 6.2832)]),
+    'ellipse halka': sOp('stroke', [['ellipse', [100, 100, 40, 20, 0, 0, 6.2832], ZS, null]]),
+    'halka grubunda stroke': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)], { g: 1 })
+  };
+  const degil = {
+    'arc dolgusu (disk)': sOp('fill', [sArc(100, 100, 40, 0, 6.2832)]),
+    'fillRect dolgu': sOp('fillRect', null),
+    'rect dolgu': sOp('fill', [['rect', [60, 60, 80, 80], ZS, null]]),
+    'strokeRect kutu': sOp('strokeRect', null),
+    'lineTo çizgisi': sOp('stroke', [['moveTo', [60, 100], ZS, null], ['lineTo', [140, 100], ZS, null]]),
+    'roundRect panel': sOp('stroke', [['roundRect', [60, 60, 80, 80, 8], ZS, null]]),
+    'yay + çizgi': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832), ['lineTo', [0, 0], ZS, null]]),
+    'moveTo merkezde (dilim)': sOp('stroke', [['moveTo', [100, 100], ZS, null], sArc(100, 100, 40, 0, 1)]),
+    'moveTo\'suz iki yay': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832), sArc(120, 100, 40, 0, 6.2832)]),
+    'Path2D': sOp('stroke', null, { tam: 1 }),
+    'ikon grubunda yay': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)], { g: 2 }),
+    'daire grubunda yay': sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)], { g: 3 }),
+    'halka grubunda dolgu': sOp('fill', [sArc(100, 100, 40, 0, 6.2832)], { g: 1 })
+  };
+  for (const [ad, op] of Object.entries(muaf)) assert.equal(silikMi(op, TB), true, 'muaf: ' + ad);
+  for (const [ad, op] of Object.entries(degil)) assert.equal(silikMi(op, TB), false, 'muaf değil: ' + ad);
+  /* silik değilse (metin kutusunda α ≥ %25 piksel) halka da muaf değil; metin kutusuna değmeyen halka muaf değil */
+  assert.equal(silikBirim(0.3).silikMi(muaf['arc halka'], TB), false, 'opak halka muaf değil');
+  assert.equal(silikMi(muaf['arc halka'], [300, 300, 400, 340]), false, 'metne değmeyen halka');
+});
+test('k5 T4 halkaMi: test/kahin.mjs kahinHalka ile aynı karar (M4 daraltma birebir kapsam)', async () => {
+  const { kahinHalka } = await import('./kahin.mjs');
+  const { halkaMi, grupTurAd } = silikBirim(0);
+  assert.equal(grupTurAd(1), 'halka:halka'); assert.equal(grupTurAd(2), 'ikon:yildiz'); assert.equal(grupTurAd(9), null);
+  const Z2 = { ad: 'rotate' }, el = (a0) => ['ellipse', [100, 100, 40, 20, 0.3, a0, a0 + 6.2832], ZS, null];
+  const elBas = (a0) => [100 + 40 * Math.cos(a0) * Math.cos(0.3) - 20 * Math.sin(a0) * Math.sin(0.3), 100 + 40 * Math.cos(a0) * Math.sin(0.3) + 20 * Math.sin(a0) * Math.cos(0.3)];
+  const vakalar = [
+    [sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)]), null],
+    [sOp('stroke', [sArc(100, 100, 40, 0, 6.2832), ['moveTo', [160, 100], ZS, null], sArc(100, 100, 60, 0, 6.2832)]), null],
+    [sOp('stroke', [['moveTo', elBas(1), ZS, null], el(1)]), null],
+    [sOp('stroke', [['moveTo', [elBas(1)[0] + 2, elBas(1)[1]], ZS, null], el(1)]), null],
+    [sOp('stroke', [['moveTo', [140, 100], Z2, null], sArc(100, 100, 40, 0, 6.2832)]), null],
+    [sOp('stroke', [['moveTo', [140, 100], ZS, null], ['=T', 'translate', [5, 0], Z2], sArc(100, 100, 40, 0, 6.2832)]), null],
+    [sOp('stroke', [sArc(100, 100, 40, 0, 6.2832), ['=M', null, null, ZS], ['moveTo', [140, 100], ZS, null], sArc(100, 100, 40, 0, 6.2832)]), null],
+    [sOp('stroke', [sArc(100, 100, 40, 0, 3.14), ['closePath', [], ZS, null]]), null],
+    [sOp('stroke', [['bezierCurveTo', [1, 2, 3, 4, 5, 6], ZS, null]]), null],
+    [sOp('stroke', []), null],
+    [sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)], { g: 1 }), 'halka:halka'],
+    [sOp('stroke', [sArc(100, 100, 40, 0, 6.2832)], { g: 2 }), 'ikon:yildiz'],
+    [sOp('fill', [sArc(100, 100, 40, 0, 6.2832)]), null],
+    [sOp('strokeRect', null), null]
+  ];
+  for (const [op, gt] of vakalar) assert.equal(halkaMi(op, gt), kahinHalka(op, gt), JSON.stringify([op.ad, op.yol, gt]));
 });
 test('k5 T4 rasterOk: ara tuval opak kareyi geri okuyamıyorsa (boş getImageData) sıfır okuma "boyamıyor/örtmüyor" sayılmaz; piksel altlık (kapsül) kararı verilmez', async () => {
   const SINAMASIZ = yerine(K5_KAYNAK, 'aTuval.ok = !!d && d.length >= 16 && d[3] === 255 && d[15] === 255;', 'aTuval.ok = true;');

@@ -2160,7 +2160,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   var seqNo = 0, mAkt = null, mNo = 0, zeminDer = 0, gradyanlar = [], cozBloklar = [], cozGruplar = [], dTuval = null;
   var CAKIS_TUR = _nullYap(), KAP_TUR = _nullYap(), OLCEKLER = [1, 0.85, 0.7], KISMI_UST = 0.5;
   CAKIS_TUR.ikon = 1; CAKIS_TUR.sekil = 1; CAKIS_TUR.hacim = 1; KAP_TUR.kutu = 1; KAP_TUR.sekil = 1;
-  var DELIK_TUR = _nullYap(), DELIK_METIN = 0.2, METIN_SOLUK = 0.5;
+  var DELIK_TUR = _nullYap(), DELIK_METIN = 0.2, METIN_SOLUK = 0.5, CAKIS_ALFA = 0.5;
   DELIK_TUR.ikon = 1; DELIK_TUR.daire = 1; DELIK_TUR.halka = 1; DELIK_TUR.sekil = 1; DELIK_TUR.hacim = 1;
   function metinla(f) {
     return function () {
@@ -2435,6 +2435,10 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
            D1 (G1 yan etkisi): önce çizilmiş yumuşak zemin şekli (blob/damla/bulut) üstündeki ikon da içeriktir; dönen/dalgalanan
            blob kutusundan birkaç px taşan ya da üst üste binen blob'lara uzanan ikon kırpılıp silinmez (kosu-24 s06/s08). */
         if (!kesisir(gb, eb) || (G.tur !== E.tur && (G.tur === 'ikon' ? (icinde(gb, eb, 0) || YUMUSAK[E.ad]) : icinde(eb, gb, 0)))) continue;
+        /* F12-7 k5 kırpma (kosu-25/26): görünmez öğe (α·255 < 0,5: henüz belirmemiş, hiç piksel yok) çakışma değildir; ikonun
+           altındaki yarı saydam (α ≤ CAKIS_ALFA) şekil/hacim dekor zemindir (dalga şeritleri), ikon kırpılıp silinmez. */
+        var eAl = grupAlfa(E);
+        if (eAl * 255 < 0.5 || (G.tur === 'ikon' && E.tur !== 'ikon' && eAl <= CAKIS_ALFA)) continue;
         /* düzelt-t5 madde 5 (E14 ile tutarlı): kartından birkaç px taşan ikon muaf sayılmaz, kart kutusuna kırpılır: kartın dışında
            kalan şeritler delik olur (kırpılan alan sayılır; ATLA_ORAN'ı aşarsa eski kural, atlanır), ikon kutusu kart kutusuna iner. */
         if (G.tur === 'ikon' && E.tur !== 'ikon' && kartPayli(gb, eb)) {
@@ -2833,6 +2837,13 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   }
   /* D1 (k24-s07): altlık ve metni aynı globalAlpha ile birlikte beliriyorsa (metin α'sı altlığınkini aşmıyor) altlık eşiği
      α'ya göre ölçeklenir: belirme sırasında bant altlık sayılır, delinmez/atlanmaz. Döner: ölçek (1 = normal). */
+  /* grubun (öğenin) en yüksek globalAlpha'sı (DI yoksa ya da ölçülemezse 1) */
+  function grupAlfa(G) {
+    var ai = DI ? DI.globalAlpha : undefined, ta = 0, v, j;
+    if (ai === undefined || !G.ops || !G.ops.length) return 1;
+    for (j = 0; j < G.ops.length; j++) { v = G.ops[j].d ? G.ops[j].d[ai] : 1; ta = _Math.max(ta, v >= 0 ? v : 1); }
+    return ta;
+  }
   /* metin bloğunun en yüksek globalAlpha'sı (DI yoksa 1) */
   function metinAlfa(bl) {
     var ai = DI ? DI.globalAlpha : undefined, ta = 0, v, j;
@@ -2908,8 +2919,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     return false;
   }
   /* T3: işlemlerin metin kutusunda (+pay) gerçekten boyadığı oran (α ≥ MUR_ALFA, işlem başına en büyük); piksel yoksa kutu kesişimi */
-  /* T4 silik çizim: gruplanmamış işlem metin kutusunda (+pay) hiçbir pikseli α ≥ SILIK_ALFA (%25) ile boyamıyorsa (soluk halka /
-     çizgi dokusu) zemin dokusudur: atlanmaz (silinmez), yalnız metin kutusunda delinir. Metnin altına bırakılmaz: E14 (plan 12.4)
+  /* T4 silik çizim: halka işlemi (halkaMi) metin kutusunda (+pay) hiçbir pikseli α ≥ SILIK_ALFA (%25) ile boyamıyorsa (soluk halka
+     dokusu) zemin dokusudur: atlanmaz (silinmez), yalnız metin kutusunda delinir. Silik dolgu, panel/kutu, çizgi, Path2D halka
+     değildir: metne değiyorsa eski kurala (atla) düşer (M4 daraltma 18.12, madde 5a: kahin silik muafiyetiyle aynı kapsam). Metnin altına bırakılmaz: E14 (plan 12.4)
      metin ile metin dışı alfa maskelerinin kesişimini > 0 px hata sayar. Ölçülemezse (bütçe / DI yok) silik değildir.
      "Hiç boyamıyor" sıfır okumaya dayandığından ara tuval bir kez sınanır: bilinen opak kare geri okunamıyorsa (boş/sahte
      getImageData, gizlilik kipleri) piksel okuması güvenilmez sayılır ve silik kararı verilmez. */
@@ -2926,8 +2938,47 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     } catch (_) { aTuval.ok = false; }
     return aTuval.ok;
   }
+  /* halka işlemi: test/kahin.mjs kahinHalka ile birebir aynı tanım (M4 daraltma 18.12, Berkay onayı madde 5a). Kabuğun 'halka'
+     grubundaki stroke ya da gruplanmamış, yolu yalnız arc/ellipse yaylarından oluşan stroke (her yay ya alt yolun ilk komutu ya da
+     tam yay başlangıcına moveTo ile açılır; bağlantı çizgisi yok). Dolgu (fill/fillRect), panel/kutu (rect/roundRect/strokeRect),
+     çizgi (lineTo/eğri/arcTo/closePath), Path2D ve başka gruptaki (ikon, daire …) yaylar halka değildir. gt: grup türü 'tur:ad'. */
+  function halkaMi(o, gt) {
+    if (!o || o.ad !== 'stroke' || o.tam) return false;
+    if (o.g) return typeof gt === 'string' && gt.slice(0, 6) === 'halka:';
+    var y = o.yol, n = o.n | 0, i, k, yay = 0, mv = null, mvGecersiz = false;
+    if (!y || n <= 0) return false;
+    for (i = 0; i < n && i < y.length; i++) {
+      k = y[i];
+      if (!k) return false;
+      if (k[0] === '=T' || k[0] === '=M') { if (mv) mvGecersiz = true; continue; }
+      if (k[0] === 'moveTo') { mv = k; mvGecersiz = false; continue; }
+      if (k[0] !== 'arc' && k[0] !== 'ellipse') return false;
+      var a = k[1];
+      if (!a) return false;
+      if (mv) {
+        /* moveTo yayın başlangıcında değilse (ya da araya dönüşüm girdiyse) moveTo→yay bağlantı çizgisi çizilir: halka değil */
+        if (mvGecersiz || mv[2] !== k[2]) return false;
+        var a0, x0, y0;
+        if (k[0] === 'arc') { a0 = +a[3]; x0 = +a[0] + (+a[2]) * _Math.cos(a0); y0 = +a[1] + (+a[2]) * _Math.sin(a0); }
+        else {
+          a0 = +a[5]; var rx = +a[2], ry = +a[3], ro = +a[4] || 0;
+          x0 = +a[0] + rx * _Math.cos(a0) * _Math.cos(ro) - ry * _Math.sin(a0) * _Math.sin(ro);
+          y0 = +a[1] + rx * _Math.cos(a0) * _Math.sin(ro) + ry * _Math.sin(a0) * _Math.cos(ro);
+        }
+        var mx = +mv[1][0] - x0, my = +mv[1][1] - y0;
+        if (!(mx * mx + my * my <= 0.25)) return false;
+      } else if (yay) return false;   /* moveTo'suz ikinci yay: önceki yayın sonundan bağlantı çizgisi */
+      yay++; mv = null; mvGecersiz = false;
+    }
+    return yay > 0;
+  }
+  /* kayıttaki grubun 'tur:ad' türü (kahin GT biçimi); id = gruplar sırası + 1 (grupla) */
+  function grupTurAd(id) {
+    var g = gruplar[id - 1];
+    return g && g.id === id ? g.tur + ':' + g.ad : null;
+  }
   function silikMi(op, tb) {
-    if (op.g || op.tam || !op.b || !DI) return false;
+    if (op.tam || !op.b || !DI || !halkaMi(op, op.g ? grupTurAd(op.g) : null)) return false;
     var K = kutuK(tb), kk;
     if (!K || !(kk = kesKutu(op.b, K))) return false;
     return pikselKap(op, K, 2) === 0 && rasterOk();
@@ -3098,7 +3149,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       }
       for (i = 0; i < cozGruplar.length; i++) {
         G = cozGruplar[i];
-        ekleD(go, { id: G.id, tur: G.tur, ad: G.ad, atla: G.atla, kirp: _Math.round(G.kirp), b: G.b ? [G.b[0], G.b[1], G.b[2], G.b[3]] : null });
+        ekleD(go, { id: G.id, tur: G.tur, ad: G.ad, atla: G.atla, kirp: _Math.round(G.kirp), al: grupAlfa(G), b: G.b ? [G.b[0], G.b[1], G.b[2], G.b[3]] : null });
       }
       sonuc = { metin: mt, disi: ds, sayim: { metinPx: mp, disiPx: dp, kesisimPx: kp }, grupKesisim: gk, bloklar: bo, gruplar: go };
     } finally { oynatta = false; }

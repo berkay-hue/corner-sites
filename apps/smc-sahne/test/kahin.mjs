@@ -302,7 +302,8 @@ export { kahinHalka, kahinSilik, kahinDelik };
 /* k5 (ya da k3d) metnine kahini enjekte eder; degis(K, a, b, ad) a'nın tam bir kez bulunmasını ister */
 export function kahinCesit(K, degis, ad) {
   /* T4: kayıt düzeyinde bilerek çizilmeyen öğeler (8b tavanı: kare başına en çok 6 ikon) kare başına işaretlenir; M2 bunları ayrı
-     sütunda gösterir ama video silme bütçesine (M2_VIDEO) sayar (D1; k3d'de tavan 1e9, işaret hiç düşmez). D1: yumuşak şekil tavanı
+     sütunda (ikonSinir) gösterir, video silme bütçesine (M2_VIDEO) ve en büyük öğe sayacına SAYMAZ (18.12 madde 9; önce D1 sayıyordu;
+     k3d'de tavan 1e9, işaret hiç düşmez). D1: yumuşak şekil tavanı
      kaldırıldı (metne değmeyen blob silinmez; değen çözücüye kalır). */
   for (const t of ['++kSay.ikon > 6)', '++kSay.ikon > 1e9)']) {
     const a = t + ' { olcum.atlanan++; olcum.kural++; return; }', b = t + ' { olcum.atlanan++; olcum.kural++; if (gAkt && kahin8b) kahin8b[gAkt.id] = 1; return; }';
@@ -415,12 +416,14 @@ export function blokIhlal(b) {
 
 /* hedef (k5k ya da k3k) + referans (k3k) sahne sonuçları → video raporu */
 export function videoDegerlendir(hedef, ref) {
-  const R = { sahne: [], m1: 0, m3: 0, m4: 0, m2: 0, silinen: [], tavan8b: [], hata: 0, kaldi: false,
+  /* 18.12 madde 9 (Berkay): ikon>6 kuralıyla (8b tavanı) bilerek çizilmeyen ikonlar M2'ye sayılmaz; ikonSinir ayrı bilgi sayacıdır,
+     hiçbir şeyi düşürmez. ikonSinirBuyuk: karenin en büyük öğesi 8b tavanıyla çizilmediyse m2Buyuk yerine burada sayılır. */
+  const R = { sahne: [], m1: 0, m3: 0, m4: 0, m2: 0, silinen: [], tavan8b: [], ikonSinir: 0, ikonSinirBuyuk: 0, hata: 0, kaldi: false,
     m4Muaf: 0, m2Buyuk: 0, t8: { sil: 0, sert: 0, yum: 0, gecis: 0, tek: 0 } };
   const refS = new Map((ref || []).map((s) => [s.id, s]));
   for (const s of hedef) {
     const S = { id: s.id, hazir: s.hazir, n: s.kareler.length, m1: 0, m3: 0, m4: 0, hata: 0, olcBlok: 0, ornek: [], silinen: [], tavan8b: [],
-      m4Muaf: 0, muafOrnek: [], m2Buyuk: 0, buyukOrnek: [], t8: { sil: 0, sert: 0, yum: 0, gecis: 0, tek: 0 }, t8Ornek: [] };
+      m4Muaf: 0, muafOrnek: [], m2Buyuk: 0, buyukOrnek: [], ikonSinirBuyuk: 0, t8: { sil: 0, sert: 0, yum: 0, gecis: 0, tek: 0 }, t8Ornek: [] };
     if (s.hazir !== 'ok') { S.hata++; R.hata++; }
     for (const k of s.kareler) {
       if (k.hata) { S.hata++; R.hata++; continue; }
@@ -457,8 +460,8 @@ export function videoDegerlendir(hedef, ref) {
           const o3 = u3.gor / u3.opak, o5 = u5 && u5.opak ? u5.gor / u5.opak : 0;
           const x = sayac.get(u3.key) || { tur: u3.tur, gor: 0, sil: 0, en: 1, t8: 0 };
           x.gor++;
-          const sil = o5 < ESIK.M2_ORAN * o3;
-          if (sil) { if (T8.has(u3.key) && !(u5 && u5.opak)) x.t8++; else { x.sil++; x.en = Math.min(x.en, o5 / o3); } }
+          const sil = o5 < ESIK.M2_ORAN * o3, t8 = sil && T8.has(u3.key) && !(u5 && u5.opak);
+          if (sil) { if (t8) x.t8++; else { x.sil++; x.en = Math.min(x.en, o5 / o3); } }
           sayac.set(u3.key, x);
           /* onay-t6 T8: kare düzeyinde her silme sayılır (video eşiğinin altındakiler, 8b tavanı ve yumuşak şekiller dahil) */
           if (sil) {
@@ -468,9 +471,10 @@ export function videoDegerlendir(hedef, ref) {
           if (!durum.has(u3.key)) durum.set(u3.key, { tur: u3.tur, d: [] });
           durum.get(u3.key).d[j] = sil ? 1 : 0;
           /* onay-t6 M2: karenin en büyük alanlı öğesi (k3'te görünen, opak piksel en çok) silinemez */
-          if (!buyuk || u3.opak > buyuk.u3.opak) buyuk = { u3, o3, o5, sil };
+          if (!buyuk || u3.opak > buyuk.u3.opak) buyuk = { u3, o3, o5, sil, t8 };
         }
-        if (buyuk && buyuk.sil) {
+        if (buyuk && buyuk.t8) S.ikonSinirBuyuk++;   /* 8b tavanı: kural gereği çizilmedi, m2Buyuk değil (madde 9) */
+        else if (buyuk && buyuk.sil) {
           S.m2Buyuk++;
           if (S.buyukOrnek.length < 4) S.buyukOrnek.push('t=' + k5.t + ' ' + buyuk.u3.key + ' ' + buyuk.u3.tur + ' opak ' + buyuk.u3.opak + ' oran ×' + (buyuk.o5 / buyuk.o3).toFixed(2));
         }
@@ -491,8 +495,8 @@ export function videoDegerlendir(hedef, ref) {
         if (x.sil >= Math.max(2, Math.ceil(0.25 * x.gor))) { S.silinen.push(key + ' ' + x.tur + ' ' + x.sil + '/' + x.gor + ' kare (en düşük oran ×' + x.en.toFixed(2) + ')'); R.silinen.push(s.id + ':' + key); }
       }
     }
-    R.m1 += S.m1; R.m3 += S.m3; R.m4 += S.m4; R.m2 += S.silinen.length + S.tavan8b.length;
-    R.m4Muaf += S.m4Muaf; R.m2Buyuk += S.m2Buyuk;
+    R.m1 += S.m1; R.m3 += S.m3; R.m4 += S.m4; R.m2 += S.silinen.length; R.ikonSinir += S.tavan8b.length;
+    R.m4Muaf += S.m4Muaf; R.m2Buyuk += S.m2Buyuk; R.ikonSinirBuyuk += S.ikonSinirBuyuk;
     for (const k of ['sil', 'sert', 'yum', 'gecis', 'tek']) R.t8[k] += S.t8[k];
     S.kaldi = !!(S.hata || S.m1 || S.m3 || S.m4 || S.m2Buyuk || S.n < 11);
     R.sahne.push(S);
