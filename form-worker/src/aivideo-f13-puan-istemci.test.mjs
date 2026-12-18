@@ -379,7 +379,7 @@ test("aivideo.css puan kuralları: yalnız token; odak görünür; [hidden] gizl
   assert.match(P, /min-(width|height):var\(--dokunma\)/);
 });
 
-test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a40'tan önce", () => {
+test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (F12-6); admin.html etiket kataloğu smc-admin a41'den önce", () => {
   for (const f of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(f);
     const a = h.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), b = h.indexOf('/assets/aivideo-puan.js?v=f1" defer'), c = h.indexOf('/assets/aivideo.js?v=f25" defer');
@@ -388,7 +388,7 @@ test("?v: ai-video (TR+en) puan-etiket f1 → puan f1 → aivideo f22, css f16 (
     assert.ok(h.indexOf("/assets/studyo-kurgu-yayin.js?v=") < a, f);
   }
   const A = oku("hesap/admin.html");
-  const e = A.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), s = A.indexOf('/assets/smc-admin.js?v=a40" defer'), g = A.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer');
+  const e = A.indexOf('/assets/aivideo-puan-etiket.js?v=f1" defer'), s = A.indexOf('/assets/smc-admin.js?v=a41" defer'), g = A.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer');
   assert.ok(g > 0 && e > g && s > e);
   assert.ok(A.includes('/assets/smc-admin.css?v=f20"'));
   assert.ok(!A.includes("aivideo-puan.js"), "yönetimde puan bileşeni yok, yalnız katalog");

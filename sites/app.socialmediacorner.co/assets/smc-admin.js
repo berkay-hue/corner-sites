@@ -956,7 +956,8 @@ window.smcAdminBasla=function(api){
     out:'Çıkış fiyatı 0 ile 1000 arasında olmalı.',cache_read:'Önbellek okuma fiyatı 0 ile 1000 arasında olmalı.',
     cache_write_5m:'Önbellek yazma (5 dk) fiyatı 0 ile 1000 arasında olmalı.',cache_write_1h:'Önbellek yazma (1 sa) fiyatı 0 ile 1000 arasında olmalı.',
     kaynak:'Kaynak en çok 120 karakter olabilir ve denetim karakteri içeremez.',kur_try:'Kur 1 ile 1000 arasında olmalı.',
-    gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',empty:'Değiştirilecek bir alan yok.',
+    gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',
+    puan_kutuphane:'Kütüphane bayrağı 0–3 olmalı.',puan_ornek:'Örnek bayrağı 0–3 olmalı.',puan_agirlik:'Ağırlık bayrağı 0–3 olmalı.',puan_rapor:'Rapor bayrağı 0 ya da 1 olmalı.',puan_kontrol_pay:'Kontrol kolu payı 0 ile 50 arasında tam sayı olmalı.',empty:'Değiştirilecek bir alan yok.',
     date:'Tarih geçersiz.',gecerli_gun:'Geçerli gün 14.12.2026 ile bugün arasında olmalı.',
     gecerli_gun_dolu:'Bu modelin o günde ya da öncesinde zaten fiyatı var; geçmiş fiyat değiştirilemez. Geçmiş gün yalnız fiyatsız günleri doldurmak içindir.',range:'Aralık geçersiz: başlangıç bitişten sonra olamaz ve en çok 92 gün seçilebilir.',grup:'Gruplama geçersiz.',
     tz:'Gün etiketi geçersiz.',site:'Site geçersiz.',user:'Kullanıcı geçersiz.',not_found:'Kayıt bulunamadı.',
@@ -1029,7 +1030,7 @@ window.smcAdminBasla=function(api){
         if(j._s===400){mHataYaz(mHata(j),kod(j)==='date'||kod(j)==='range');return}
         cevapHata(j);return;
       }
-      yuklendi.maliyet=true;MH.j=j;maliyetCiz(j);sekmeTaze('maliyet');puanYukle();
+      yuklendi.maliyet=true;MH.j=j;maliyetCiz(j);sekmeTaze('maliyet');puanYukle();puanRaporYukle();
     });
   }
   function maliyetGoster(){
@@ -1183,7 +1184,8 @@ window.smcAdminBasla=function(api){
   var PU={nes:0},PU_HEDEF={istem:'İstem',film:'Film',sahne:'Sahne'};
   var PU_NOT=['Puanlar yalnız toplanır; hiçbir istem ya da ayar kendiliğinden değişmez.',
     'Yönetim hesabı asıl sinyaldir; diğer hesaplar ancak birkaç bağımsız uygun hesap aynı yönde olunca dikkate alınır.',
-    'Notlar yalnız burada okunur; hiçbir AI istemine girmez.'];
+    'Notlar yalnız burada okunur; hiçbir AI istemine girmez.',
+    'Haftalık rapor (aşağıda) yalnız görünür; hiçbir istemi ya da seçimi etkilemez.'];
   function puEtiket(k){var E=window.SmcAvPuanEtiket;return E&&typeof E.ad==='function'?E.ad(k,'tr'):String(k)}
   function puHesap(r){return 'Kullanıcı #'+r.user_id+(r.uygun?' · uygun':'')}
   function puBolum(kap,bas,kol,satir,bos){var b=el('div','ad-m-puan-bolum');b.appendChild(el('h4','ad-m-puan-bas',bas));var t=el('div');b.appendChild(t);kap.appendChild(b);tablo(t,kol,Array.isArray(satir)?satir:[],bos)}
@@ -1210,6 +1212,11 @@ window.smcAdminBasla=function(api){
     var k=$('#ad-m-puan');if(!k)return;
     k.textContent='';
     k.appendChild(el('p','ad-m-satir',(j.from||'')+' – '+(j.to||'')+' · son '+sayi(j.gun)+' gün (İstanbul)'));
+    /* F13-2a tüm zamanların puan sayısı (hedef × yönetim/uygun/diğer): gölge sürelerini bu sayı belirler */
+    var T=j.toplam&&typeof j.toplam==='object'?j.toplam:null;
+    if(T)puBolum(k,'Toplam puan sayısı (tüm zamanlar)',[{b:'Hedef',v:function(r){return PU_HEDEF[r.h]||r.h}},{b:'Yönetim',s:'ad-sayi',v:function(r){return sayi(r.yonetim)}},
+      {b:'Uygun',s:'ad-sayi',v:function(r){return sayi(r.uygun)}},{b:'Diğer',s:'ad-sayi',v:function(r){return sayi(r.diger)}}],
+      ['istem','film','sahne'].map(function(h){var x=T[h]||{};return {h:h,yonetim:x.yonetim||0,uygun:x.uygun||0,diger:x.diger||0}}),'Henüz puan yok.');
     var G=j.gruplar&&typeof j.gruplar==='object'?j.gruplar:{};
     puGrup(k,'Yönetim hesabı (asıl sinyal)',G.yonetim);
     puGrup(k,'Diğer hesaplar',G.diger);
@@ -1228,6 +1235,85 @@ window.smcAdminBasla=function(api){
     });
   }
   (function(){var s=$('#ad-m-puan-gun');if(s)s.addEventListener('change',puanYukle)})();
+  /* F13-2b haftalık puan raporu (GET /app/admin/puan-rapor?hafta=YYYY-Www): cron'un yazdığı rapor JSON'u yalnız gösterilir; hiçbir
+     istem, seçim ya da ayar değişmez. Notlar kullanıcı içeriğidir: tablo() textContent ile yazar. Çeşitlilik bozulduysa kırmızı uyarı. */
+  var PR={nes:0},PR_TUR={kart:'Görsel dil kartı',teknik:'Teknik',sekil_aile:'Şekil ailesi',kutuphane:'Kütüphane kodu',kod:'Sahne kodu'};
+  var PR_IHLAL={yetersiz_ornek:'örnek sayısı 30\'un altında',en_sik_pay:'en sık kartın payı üst sınırı aştı',entropi:'çeşitlilik (entropi) düştü',farkli_kart:'farklı kart sayısı düştü'};
+  function prYuzde(v){return typeof v==='number'&&isFinite(v)?'%'+(Math.round(v*1000)/10).toLocaleString('tr-TR'):'—'}
+  function prYon(v){return v===1?'İyi':v===-1?'Sorunlu':'—'}
+  function prDizi(x){return Array.isArray(x)?x:[]}
+  function prCiz(j){
+    var k=$('#ad-m-puan-rapor');if(!k)return;
+    k.textContent='';
+    var R=j.rapor&&typeof j.rapor==='object'?j.rapor:null;
+    if(!j.hafta){k.appendChild(el('p','ad-bos','Henüz haftalık rapor yok. Haftalık rapor bayrağı (puan_rapor) açıkken Pazartesi sabahı oluşur.'));return}
+    k.appendChild(el('p','ad-m-satir',j.hafta+(R&&R.bas?' · '+R.bas+' – '+R.son:'')+' · adım '+sayi(j.adim||0)+'/5'+(j.olusma?' · '+zamanTz(j.olusma):'')));
+    if(!R){k.appendChild(el('p','ad-bos','Bu hafta için rapor verisi yok.'));return}
+    if(R.hata==='rapor_buyuk')k.appendChild(el('p','ad-hata','Rapor 16 KB sınırına sığmadı; yalnız başlık saklandı.'));
+    if((j.adim||0)<5)k.appendChild(el('p','ad-m-satir','Rapor henüz tamamlanmadı; kalan adımlar bir sonraki saatlik çalışmada eklenir.'));
+    var C=R.cesitlilik&&typeof R.cesitlilik==='object'?R.cesitlilik:null;
+    if(C&&C.ihlal){var u=el('p','ad-hata','Çeşitlilik uyarısı: '+prDizi(C.ihlaller).map(function(x){return PR_IHLAL[x]||x}).join(', ')+'. Bu hafta bütün çarpanlar 1 (etkisiz).');u.setAttribute('role','alert');k.appendChild(u)}
+    var H=R.hesap||{};
+    puBolum(k,'Puan veren hesaplar',[{b:'Yönetim',s:'ad-sayi',v:function(r){return sayi(r.yonetim)}},{b:'Uygun',s:'ad-sayi',v:function(r){return sayi(r.uygun)}},
+      {b:'Diğer',s:'ad-sayi',v:function(r){return sayi(r.diger)}}],[{yonetim:H.yonetim||0,uygun:H.uygun||0,diger:H.diger||0}],'Puan yok.');
+    puBolum(k,'Kol ve sürüme göre',[{b:'Kol',v:function(r){return r.kol||'—'}},{b:'Hedef',v:function(r){return PU_HEDEF[r.hedef]||r.hedef}},{b:'Sürüm',v:function(r){return r.surum||'—'}},
+      {b:'Aile',v:function(r){return r.aile||'—'}},{b:'Puan',s:'ad-sayi',v:function(r){return sayi(r.n)}},{b:'Ortalama',s:'ad-sayi',v:function(r){return ondalik(r.ort)}},
+      {b:'Beğeni oranı',s:'ad-sayi',v:function(r){return prYuzde(r.oran)}}],prDizi(R.kol),'Bu hafta puan yok.');
+    if(C)puBolum(k,'Görsel dil çeşitliliği',[{b:'Örnek',s:'ad-sayi',v:function(r){return sayi(r.toplam)}},{b:'Farklı kart',s:'ad-sayi',v:function(r){return sayi(r.farkli)+' / '+sayi(r.N)}},
+      {b:'En sık pay',s:'ad-sayi',v:function(r){return prYuzde(r.en_sik_pay)+' (üst '+prYuzde(r.pay_ust)+')'}},{b:'Entropi',s:'ad-sayi',v:function(r){return ondalik(r.entropi)+(r.taban?' (taban '+ondalik(r.taban.entropi)+')':'')}},
+      {b:'Durum',v:function(r){return r.ihlal?'Bozuldu':'Normal'}}],[C],'');
+    var B=R.birim&&typeof R.birim==='object'?R.birim:{};
+    ['kart','teknik','sekil_aile','kutuphane','kod'].forEach(function(t){
+      if(!prDizi(B[t]).length)return;
+      puBolum(k,'Birimler: '+PR_TUR[t],[{b:'Değer',v:function(r){return String(r.deger)}},{b:'Aile',v:function(r){return r.aile||'—'}},
+        {b:'Oy',s:'ad-sayi',v:function(r){return sayi(r.n)}},{b:'Oran',s:'ad-sayi',v:function(r){return prYuzde(r.oran)}},{b:'Wilson alt',s:'ad-sayi',v:function(r){return prYuzde(r.wilson)}},
+        {b:'Kaynak + / −',s:'ad-sayi',v:function(r){return sayi(r.kaynak_art)+' / '+sayi(r.kaynak_eks)}},{b:'Yönetim',v:function(r){return prYon(r.yon)}},
+        {b:'Çarpan',s:'ad-sayi',v:function(r){return ondalik(r.eski)+' → '+ondalik(r.yeni)}},{b:'Durum',v:function(r){return r.kara?'Kara liste':r.onayli?'Onaylı':'Onaysız'}}],B[t],'');
+    });
+    if(!Object.keys(B).length)k.appendChild(el('p','ad-bos','Bu hafta özet birimi yok.'));
+    var E=R.etiket||{},etKol=[{b:'Etiket',v:function(r){return puEtiket(r.kod)}},{b:'Bu hafta',s:'ad-sayi',v:function(r){return sayi(r.bu)}},
+      {b:'Önceki hafta',s:'ad-sayi',v:function(r){return sayi(r.onceki)}},{b:'Değişim',s:'ad-sayi',v:function(r){return (r.degisim>0?'+':'')+sayi(r.degisim)}}];
+    puBolum(k,'En sık sorun etiketleri',etKol,prDizi(E.eksi),'Bu hafta sorun etiketi yok.');
+    puBolum(k,'En sık beğeni etiketleri',etKol,prDizi(E.arti),'Bu hafta beğeni etiketi yok.');
+    var HT=R.hata||{};
+    puBolum(k,'AI çağrıları ve hata oranı',[{b:'Özellik',v:function(r){return r.feature}},{b:'Çağrı',s:'ad-sayi',v:function(r){return sayi(r.n)}},
+      {b:'Hata',s:'ad-sayi',v:function(r){return sayi(r.n_fail)}}],prDizi(R.llm).concat([{feature:'Toplam · '+prYuzde(HT.oran),n:HT.cagri||0,n_fail:HT.hata||0}]),'');
+    puBolum(k,'Geliştir / Benzerini yap',[{b:'Tür',v:function(r){return r.tur==='benzer'?'Benzerini yap':r.tur==='gelistir'?'Geliştir':r.tur}},{b:'Durum',v:function(r){return r.durum}},
+      {b:'Sayı',s:'ad-sayi',v:function(r){return sayi(r.n)}}],prDizi(R.gelistir),'Bu hafta türev yok.');
+    var O=R.ornek;
+    if(O&&typeof O==='object')puBolum(k,'Örnek havuzu',[{b:'Aktif',s:'ad-sayi',v:function(r){return sayi(r.aktif)}},{b:'Gizli',s:'ad-sayi',v:function(r){return sayi(r.gizli)}},
+      {b:'Eklenen',s:'ad-sayi',v:function(r){return sayi(r.eklenen)}},{b:'Örnekli üretim',s:'ad-sayi',v:function(r){return sayi(r.iz)}},{b:'Kopyaya yakın',s:'ad-sayi',v:function(r){return sayi(r.kopya)}}],[O],'');
+    puBolum(k,'Kural adayları',[{b:'Etiket',v:function(r){return puEtiket(r.etiket)}},{b:'Yön',v:function(r){return r.yon==='eks'?'Sorunlu':'İyi'}},
+      {b:'Hedef',v:function(r){return r.hedef?(PU_HEDEF[r.hedef]||r.hedef):'—'}},{b:'Aile',v:function(r){return r.aile||'—'}},{b:'Durum',v:function(r){return r.durum}}],prDizi(R.aday),'Bu hafta kural adayı yok.');
+    puBolum(k,'Serbest notlar',[{b:'Gün',v:function(r){return r.day}},{b:'Hedef',v:function(r){return PU_HEDEF[r.hedef]||r.hedef}},{b:'Yıldız',s:'ad-sayi',v:function(r){return sayi(r.yildiz)}},
+      {b:'Hesap',v:function(r){return r.yonetim?'Yönetim':'Diğer'}},{b:'Not',v:function(r){return r.not==null?'—':String(r.not)}}],prDizi(R.notlar),'Bu hafta not yok.');
+    if(R.kirpildi)k.appendChild(el('p','ad-m-satir','Rapor 16 KB sınırı için kısaltıldı; listelerin sonu kırpıldı.'));
+    var ul=el('ul','ad-m-dipnot');
+    ['Rapor yalnız görünür; hiçbir istem, seçim ya da ayar kendiliğinden değişmez.',
+     'Onay: 28 günde en az 3 bağımsız uygun kaynak aynı yönde, karşı yön en çok %25, en az 2 farklı gün; ya da yönetim oyu. Yönetim reddi müşteri çoğunluğunu geçer.',
+     'Çarpan son 12 hafta, yönetim ×3; 5 oydan azsa ya da onaysızsa 1. Haftalık değişim en çok ±0,2.'].forEach(function(t){ul.appendChild(el('li',null,t))});
+    k.appendChild(ul);
+  }
+  function prHaftalar(j){
+    var s=$('#ad-m-puan-hafta');if(!s)return;
+    var sec=s.value;s.textContent='';
+    var o=el('option',null,'Son hafta');o.value='';s.appendChild(o);
+    prDizi(j.haftalar).forEach(function(h){var x=el('option',null,h.hafta+(h.adim<5?' (eksik)':''));x.value=h.hafta;s.appendChild(x)});
+    s.value=sec;if(s.value!==sec)s.value='';
+  }
+  function puanRaporYukle(){
+    var k=$('#ad-m-puan-rapor');if(!k)return;
+    var s=$('#ad-m-puan-hafta'),h=s&&/^\d{4}-W\d{2}$/.test(s.value)?s.value:'',n=++PR.nes;
+    k.setAttribute('aria-busy','true');
+    istek('/app/admin/puan-rapor'+(h?'?hafta='+h:'')).then(function(j){
+      if(n!==PR.nes)return;
+      k.removeAttribute('aria-busy');
+      if(j._s===200&&j.ok!==false){prHaftalar(j);prCiz(j);return}
+      k.textContent='';
+      k.appendChild(el('p','ad-bos',j._s===503&&j.error==='migration_pending'?'Rapor tablosu henüz yok (Kod: migration_pending).':mHata(j)));
+    });
+  }
+  (function(){var s=$('#ad-m-puan-hafta');if(s)s.addEventListener('change',puanRaporYukle)})();
   /* kullanıcı tablosu: ilk hücre düğme (Enter/Boşluk ile açılır); açılan kırılım GET /app/admin/cost?user=ID (aynı süzgeç) */
   function maliyetKulTablo(j){
     $('#ad-m-kul-say').textContent=j.user_sayi>(j.by_user||[]).length?'· ilk '+sayi((j.by_user||[]).length)+' / toplam '+sayi(j.user_sayi):'· '+sayi(j.user_sayi||0);
@@ -1341,6 +1427,9 @@ window.smcAdminBasla=function(api){
     $('#ad-m-kur').value=A.kur_try?A.kur_try.deger:'';
     $('#ad-m-tavan-g').value=A.gunluk_usd_tavan?A.gunluk_usd_tavan.deger:'';
     s.value=L.indexOf(mevcut)>=0?mevcut:'';
+    /* F13-2a puan bayrakları: kayıtlı değer yoksa 0 (pay boş = 20); data-ilk yalnız değişeni göndermek için */
+    $$('.ad-m-bayrak').forEach(function(x){var a=A[x.getAttribute('data-anahtar')],v=a&&/^\d{1,2}$/.test(String(a.deger))?String(a.deger):(x.tagName==='SELECT'?'0':'');
+      if(x.tagName==='SELECT'&&!x.querySelector('option[value="'+v+'"]'))v='0';x.value=v;x.setAttribute('data-ilk',v)});
     MH.ayarDoldu=true;
   }
   function ayarGonder(){
@@ -1349,6 +1438,10 @@ window.smcAdminBasla=function(api){
     if(!k.bos){if(!k.ok){alanHata(f,k.x,M_HATA.kur_try,'#ad-m-ayar-hata');return}g.kur_try=k.v}
     if(!t.bos){if(!t.ok){alanHata(f,t.x,M_HATA.gunluk_usd_tavan,'#ad-m-ayar-hata');return}g.gunluk_usd_tavan=t.v}
     if(m)g.aivideo_model=m;
+    var BU={puan_kontrol_pay:50,puan_rapor:1},bh=null;
+    $$('.ad-m-bayrak').forEach(function(x){if(bh)return;var a=x.getAttribute('data-anahtar'),v=x.value.trim();if(v===''||v===x.getAttribute('data-ilk'))return;
+      var n=Number(v);if(!/^\d{1,2}$/.test(v)||n>(BU[a]==null?3:BU[a])){bh=x;return}g[a]=n});
+    if(bh){alanHata(f,bh,M_HATA[bh.getAttribute('data-anahtar')],'#ad-m-ayar-hata');return}
     if(!Object.keys(g).length){alanHata(f,null,M_HATA.empty,'#ad-m-ayar-hata');return}
     alanHata(f,null,'','#ad-m-ayar-hata');
     function gonder(){
@@ -1356,17 +1449,17 @@ window.smcAdminBasla=function(api){
       istek('/app/admin/cost-ayar','POST',g).then(function(j){
         bitir();
         if(j._s!==200){if(j._s===503&&j.error==='migration_pending'){bildir('Maliyet tabloları henüz yok (Kod: migration_pending).','uyari');return}
-          if(j._s===400||j._s===403||j._s===415||j._s===0){var c=kod(j),hx={kur_try:'#ad-m-kur',gunluk_usd_tavan:'#ad-m-tavan-g',aivideo_model:'#ad-m-avmodel'};alanHata(f,hx[c]?$(hx[c]):null,mHata(j),'#ad-m-ayar-hata');return}
+          if(j._s===400||j._s===403||j._s===415||j._s===0){var c=kod(j),hx={kur_try:'#ad-m-kur',gunluk_usd_tavan:'#ad-m-tavan-g',aivideo_model:'#ad-m-avmodel'};if(/^puan_[a-z_]+$/.test(c))hx[c]='#ad-m-'+c;alanHata(f,hx[c]?$(hx[c]):null,mHata(j),'#ad-m-ayar-hata');return}
           cevapHata(j);return}
-        var ad={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'günlük tavan',aivideo_model:'AI video modeli'},dg=(j.degisen||[]).map(function(x){return ad[x]||x});
+        var ad={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'günlük tavan',aivideo_model:'AI video modeli',puan_kutuphane:'puan kütüphane bayrağı',puan_ornek:'puan örnek bayrağı',puan_agirlik:'puan ağırlık bayrağı',puan_rapor:'puan rapor bayrağı',puan_kontrol_pay:'kontrol kolu payı'},dg=(j.degisen||[]).map(function(x){return ad[x]||x});
         bildir(dg.length?'Ayarlar kaydedildi: '+dg.join(', ')+'.':'Değişiklik yok; değerler zaten aynı.',dg.length?'ok':'uyari');
         MH.ayarDoldu=false;maliyetYukle(null);
       });
     }
-    if(onayVar())onaySor(b,{baslik:'Ayarlar kaydedilsin mi?',metin:'Kur, günlük AI video tavanı ve model seçimi hemen geçerli olur; değişiklik kayda geçer.',tamam:'Kaydet'},gonder);
+    if(onayVar())onaySor(b,{baslik:'Ayarlar kaydedilsin mi?',metin:'Kur, günlük AI video tavanı, model seçimi ve puan bayrakları hemen geçerli olur; değişiklik kayda geçer.',tamam:'Kaydet'},gonder);
     else gonder();
   }
-  var LOG_AD={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'Günlük AI video tavanı',aivideo_model:'AI video modeli'};
+  var LOG_AD={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'Günlük AI video tavanı',aivideo_model:'AI video modeli',puan_kutuphane:'Puan: sahne kütüphanesi',puan_ornek:'Puan: örnek sahne kodları',puan_agirlik:'Puan: seçim ağırlıkları',puan_rapor:'Puan: haftalık rapor',puan_kontrol_pay:'Puan: kontrol kolu payı'};
   function logDeger(s,fiyat){
     if(s==null||s==='')return '—';
     if(!fiyat)return String(s);
@@ -1437,13 +1530,15 @@ window.smcAdminBasla=function(api){
   var SAHNE_VERI={baslik:'Örnek başlık',metinler:['Birinci madde','İkinci madde','Üçüncü madde'],sayilar:[42,68,91],etiketler:['Ocak','Şubat','Mart']};
   function sahneSorgu(){var p=[],du=$('#ad-sahne-durum').value,te=$('#ad-sahne-teknik').value.trim().toLowerCase(); /* lint-izin: teknik ASCII anahtar (/^[a-z]{2,3}$/), Türkçe harf içermez */
     p.push('durum='+encodeURIComponent(du||'aday'));if(te)p.push('teknik='+encodeURIComponent(te));
-    var si=$('#ad-sahne-sira');if(si&&si.value==='begeni')p.push('sira=begeni');return '?'+p.join('&')}
+    var si=$('#ad-sahne-sira');if(si&&(si.value==='begeni'||si.value==='puan'))p.push('sira='+si.value);return '?'+p.join('&')}
   /* F11b beğeni sütunları (0040 aivideo_kutuphane_begenen): begeni = tekil hesap, kırılım ücretli/deneme, en çok beğenen sektör, görsel dil.
      Sunucu alanları göndermezse (F11b kapalı ya da 0040 yok) satır eklenmez; görsel dil adı SmcAvGorselDil yüklüyse ondan, yoksa kod. */
   function sahneBegeni(r){if(!r||(r.begeni==null&&r.gorsel_dil==null))return [];var o=[];
     if(r.begeni!=null)o.push(['Beğeni',sayi(r.begeni||0)+' hesap ('+sayi(r.begeni_ucretli||0)+' ücretli · '+sayi(r.begeni_deneme||0)+' deneme)'],['En çok beğenen sektör',r.begeni_sektor?String(r.begeni_sektor):'—']);
     var G=window.SmcAvGorselDil,k=r.gorsel_dil&&G&&typeof G.bul==='function'?G.bul(r.gorsel_dil):null;
-    o.push(['Görsel dil',k?k.ad_tr+' ('+k.kod+')':(r.gorsel_dil?String(r.gorsel_dil):'—')]);return o}
+    o.push(['Görsel dil',k?k.ad_tr+' ('+k.kod+')':(r.gorsel_dil?String(r.gorsel_dil):'—')]);
+    /* F13-2c sira=puan: sunucu p ve çarpanı hazır gönderir; Beğenmedim (kara) kod havuz dışıdır, onay durumu değişmez */
+    if(r.puan_p!=null)o.push(['Puan','p '+(r.puan_p>0?'+':'')+sayi(r.puan_p)+' · çarpan '+Number(r.puan_carpan||1).toFixed(2).replace('.',',')+(r.puan_kara>0?' · Beğenmedim (havuz dışı)':'')]);return o}
   function sahneHata(m,alan){var h=$('#ad-sahne-hata'),t=$('#ad-sahne-teknik');h.textContent=m||'';if(alan){t.setAttribute('aria-invalid','true');odakVer(['#ad-sahne-teknik'])}else t.removeAttribute('aria-invalid')}
   function sahneYukle(dugme,devam){
     var te=$('#ad-sahne-teknik').value.trim();

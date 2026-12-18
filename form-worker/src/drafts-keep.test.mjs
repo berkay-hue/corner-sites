@@ -20,6 +20,7 @@ const { keepDays, cleanup, smcRetention, DRAFT_KEEP_DAYS, CMS_DONE_STATES } = aw
 const { genCleanup } = await import("./generate.js");
 const { ytRetention } = await import("./oauth.js");
 const { botCleanup } = await import("./chatbot.js");
+const { puanTemizlikDeyim } = await import("./aivideo-puan-ogren.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -129,18 +130,26 @@ test("A15: 0020 0017 tablosunu yeniden kurar: satırlar ve kimlikler korunur, bl
 
 test("A15: saatlik cron D1 bütçesi: sabit ifadeler index.js'deki düşümle aynı, toplam 50'yi aşmaz", async () => {
   const src = read("./index.js");
-  const m = src.match(/const d1 = 50 - 1 - results\.length((?: - \d+)+);/);
+  // F13-2b düzeltme: sabit temizlikler başta düşülür; puan saklama, ödeme, senkron, radar ve rapor kalan d1'den (kalan()) harcar
+  const m = src.match(/let d1 = Math\.max\(0, 50 - 1 - results\.length((?: - \d+)+)\);/);
   assert.ok(m, "index.js d1 bütçe satırı");
+  assert.match(src, /if \(d1 >= pt\.length\) \{\s*kalan\(pt\.length\);/, "puan saklama yalnız bütçe yetiyorsa");
   const dusum = m[1].match(/\d+/g).map(Number);
   const db = freshDb();
   const say = async fn => { const c = { n: 0 }; await fn({ DB: d1(db, c) }); return c.n; };
-  const gercek = [await say(cleanup), await say(ytRetention), await say(genCleanup), await say(keepDays), await say(botCleanup), await say(smcRetention)];
-  assert.deepEqual(dusum, gercek, "index.js düşümü: cleanup, ytRetention, genCleanup, keepDays, botCleanup, smcRetention");
+  const gercek = [await say(cleanup), await say(ytRetention), await say(genCleanup), await say(keepDays), await say(botCleanup), await say(smcRetention),
+    await say(async env => { puanTemizlikDeyim(env.DB, Date.now()); })];  // F13-2a puan saklama: tek batch, ifadeler hazırlanınca sayılır
+  assert.deepEqual(dusum, gercek.slice(0, 6), "index.js düşümü: cleanup, ytRetention, genCleanup, keepDays, botCleanup, smcRetention");
+  assert.equal(gercek[6], 3, "puanTemizlik (pt.length)");
   const sabit = 1 + gercek.reduce((a, b) => a + b, 0);
-  assert.equal(sabit, 24); // F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log); F3 (0037): 4 → 6 (aivideo_sonuc, aivideo_proje)
+  assert.equal(sabit, 27); // F13-2a: puan saklama +3 (ip_iz boşaltma, eski/sahipsiz puan, örnek izi); F1 (0036): genCleanup 2 → 4 ifade (llm_usage, llm_ayar_log); F3 (0037): 4 → 6 (aivideo_sonuc, aivideo_proje)
   // bekleyen e-posta yokken senkrona kalan pay + sabitler = 50
   assert.equal(sabit + (50 - sabit), 50);
   assert.ok(50 - sabit > 0);
+  // F13-2b: rapor adımı en çok PUAN_RAPOR_D1_MAX ifade; en kötü durumda da senkrona pay kalır
+  const { PUAN_RAPOR_D1_MAX } = await import("./aivideo-puan-rapor.js");
+  assert.equal(PUAN_RAPOR_D1_MAX, 10);
+  assert.ok(50 - sabit - PUAN_RAPOR_D1_MAX > 0);
 });
 
 test("A15: postOut content_deleted yalnız içeriği olmuş ve boşaltılmış yazıda; istemci yeniden göndermeyi gizler", async () => {
