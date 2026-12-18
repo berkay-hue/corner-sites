@@ -377,10 +377,69 @@ test("aivideo.js: ≤900 satır, tüm F14-5 kancaları KA ile korunur; ai-video 
     assert.equal((h.match(/\/assets\/aivideo-klip\.js/g) || []).length, 1, s);
     assert.equal((h.match(/\/assets\/aivideo-klip-arayuz\.js/g) || []).length, 1, s);
     const sema = yer("aivideo-sema.js?v=f10"), klip = yer("aivideo-klip.js?v=f2"), motor = yer("aivideo-motor.js?v=f10");
-    const brif = yer("aivideo-brif.js?v=f2"), ka = yer("aivideo-klip-arayuz.js?v=f1"), av = yer("aivideo.js?v=f25");
+    const brif = yer("aivideo-brif.js?v=f2"), ka = yer("aivideo-klip-arayuz.js?v=f2"), av = yer("aivideo.js?v=f25");
     assert.ok(sema > 0 && klip > sema && motor > klip, s + ": sema < klip < motor");
     assert.ok(brif > 0 && ka > brif && av > ka, s + ": brif < klip-arayuz < aivideo.js");
   }
   const ar = kaynak("assets/aivideo-klip-arayuz.js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""); // yorumlar hariç
   assert.doesNotMatch(ar, /innerHTML|insertAdjacentHTML|outerHTML|document\.write|fetch\(/);
+});
+
+/* ---------- F14-6 inceleme: dışa aktarma sürerken ertelenen kur → atıf + kart düğmeleri kur uygulanınca tazelenir ---------- */
+test("F14-6: dışa aktarma sürerken başka proje açılır → eski atıf çizilmez, disaBitir'de yeni atıf + düğmeler gelir", () => {
+  const U = arayuz();
+  const yA = yanitYap(4, { 1: "ocean" }, [kayit(1, 1101, "Alice")]);
+  U.yanit(yA, "pA");
+  const atA = U.ac({ id: "pA", film: kopyaFilm(yA) }, null);
+  assert.equal(atA.textContent, "Video: Alice / Pexels");
+  KL.disaBasla();
+  try {
+    U.kapat();
+    const yB = yanitYap(4, { 2: "city" }, [kayit(2, 2202, "Bob")]);
+    U.yanit(yB, "pB");
+    const atB = U.ac({ id: "pB", film: kopyaFilm(yB) }, null);
+    assert.equal(atB.hidden, true, "kilitte eski filmin atıfı yeni satıra yazılmaz");
+    assert.equal(atB.textContent, "");
+    const k2 = U.dugme(2);
+    assert.ok(k2, "kilitte düğme gizli yer tutucu");
+    assert.equal(k2.hidden, true);
+    assert.equal(k2.childNodes.length, 0);
+    const k1 = U.dugme(1);
+    assert.equal(k1.hidden, true);
+    KL.disaBitir();
+    assert.equal(atB.hidden, false);
+    assert.equal(atB.textContent, "Video: Bob / Pexels");
+    assert.equal(k2.hidden, false);
+    assert.equal(k2.bul(x => x.tagName === "button").textContent, "Klibi değiştir");
+    assert.equal(k1.hidden, true, "klipsiz sahnenin yer tutucusu gizli kalır");
+    // kilit kalktı: sonraki düğmeler doğrudan
+    assert.ok(U.dugme(2) && !U.dugme(2).hidden);
+    assert.equal(U.dugme(1), null);
+  } finally { while (KL.disaMi()) KL.disaBitir(); }
+});
+
+test("F14-6: dışa aktarma sürerken Klibi değiştir → atıf eski kalmaz, disaBitir'de yeni yazar; kapatılan düzenleyiciye geri çağrı dokunmaz", async () => {
+  const U = arayuz();
+  const { at } = hazir(U);
+  assert.equal(at.textContent, "Video: Ad 2 / Pexels · Video: Ad 4 / Pexels");
+  const g = dugmeAl(U, 2);
+  cevap = () => Promise.resolve({ ok: true, klip: [kayit(2, 8888, "Veli"), kayit(4)] });
+  KL.disaBasla();
+  try {
+    g.b.click();
+    await bekle();
+    assert.equal(g.not.textContent, "Klip değiştirildi.");
+    assert.equal(at.textContent, "Video: Ad 2 / Pexels · Video: Ad 4 / Pexels", "kilitte satır yeniden çizilmez (eski kayıt okunmaz)");
+    KL.disaBitir();
+    assert.equal(at.textContent, "Video: Veli / Pexels · Video: Ad 4 / Pexels");
+    // kapatıldıktan sonra uygulanan ertelenmiş kur eski düzenleyicinin geri çağrısını çalıştırmaz
+    const U2 = arayuz();
+    const h2 = hazir(U2);
+    KL.disaBasla();
+    const S = h2.P.film.sahneler; S.splice(2, 1); U2.esitle();
+    U2.kapat();
+    KL.disaBitir();
+    assert.equal(KL.atiflar().length, 0);
+    assert.equal(h2.at.textContent, "Video: Ad 2 / Pexels · Video: Ad 4 / Pexels");
+  } finally { while (KL.disaMi()) KL.disaBitir(); }
 });

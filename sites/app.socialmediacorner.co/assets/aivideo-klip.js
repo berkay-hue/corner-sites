@@ -75,7 +75,8 @@
     };
   }
 
-  /* kur(liste, o?) → kayıtlı klip sayısı. Her yeni film/yanıtta çağrılır; kur([]) temizler. Eski videolar bırakılır. */
+  /* kur(liste, o?) → kayıtlı klip sayısı. Her yeni film/yanıtta çağrılır; kur([]) temizler. Eski videolar bırakılır.
+     Dışa aktarma sürerken ertelenir (eski kayıt sayısı döner); disaBitir'de uygulanınca o.uygulandi() çağrılır. */
   function kur(liste, o) {
     /* F14-6: dışa aktarma sürerken kayıt yeniden kurulmaz (aktarma eski film kopyasının videolarını kullanır); son istek disaBitir'de uygulanır */
     if (disa > 0) { bekleyenKur = [liste, o]; return kayit.size; }
@@ -324,7 +325,13 @@
   function disaBitir() {
     if (disa <= 0) { disa = 0; return 0; }
     disa--;
-    if (!disa && bekleyenKur) { const b = bekleyenKur; bekleyenKur = null; try { kur(b[0], b[1]); } catch (e) { /* yok */ } }
+    if (!disa && bekleyenKur) {
+      const b = bekleyenKur; bekleyenKur = null;
+      try { kur(b[0], b[1]); } catch (e) { /* yok */ }
+      /* ertelenen kur uygulandı: çağıran (klip arayüzü) atıf satırını ve kart düğmelerini yeni kayıtla tazeler */
+      const u = b[1] && b[1].uygulandi;
+      if (typeof u === 'function') try { u(); } catch (e) { /* yok */ }
+    }
     if (!disa && ayar.kirli) try { ayar.kirli(-1); } catch (e) { /* yok */ }
     return disa;
   }
