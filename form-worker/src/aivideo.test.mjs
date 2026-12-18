@@ -930,11 +930,16 @@ test("USD tavanı yedeği: fiyatı olmayan model çıkış tokeni ≥1,8 M (vars
   r = await plan(db, {}, { who: "P" });
   assert.equal(r.status, 200);
   ayar(db, "gunluk_cikis_token_tavani", "1000");
-  r = await plan(db, {}, { who: "B" });
+  r = await plan(db, {}, { who: "P" });
   assert.equal(r.status, 503);
+  // 18.12: yönetim (B) ayrı havuzda; kullanıcı 9'un fiyatsız tokeni sayılmaz, token tavanı × YONETIM_TAVAN_KAT
+  r = await plan(db, {}, { who: "B" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
   const t = await AVM.tavanDurum({ db: d1(db), env: { GEN_MODEL: "m" } }, day());
   assert.equal(t.tok, 1000);
   assert.equal(t.dolu, true);
+  const ty = await AVM.tavanDurum({ db: d1(db), env: { GEN_MODEL: "m" } }, day(), true);
+  assert.deepEqual([ty.tok, ty.fiyatsiz, ty.dolu], [1000 * AVM.AV.YONETIM_TAVAN_KAT, 1500, false], "yalnız B'nin az önceki planı (1500 < 1800)");
 });
 
 // ---- göç yokken ----

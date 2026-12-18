@@ -72,6 +72,7 @@ export const AV = Object.freeze({
   // F11d §5: süre düzeltme yeniden çağrısı ilk plan çağrısıyla birlikte T_PLAN içinde kalır (istemci isteği 95 sn'de keser);
   // ilk çağrıdan sonra bu kadar süre kalmadıysa yeniden çağrı yapılmaz (kod sabiti; wrangler değişkeni değil)
   SURE_DUZELT_MIN_MS: 20000,
+  YONETIM_TAVAN_KAT: 2,  // Berkay 18.12 "benimkini 2x, bu hesaba özel": yönetim (user_perms admin) ayrı günlük havuz, USD + token tavanı × 2 (tavanDurum)
 });
 // F11c: yaratıcı plan istem sürümü (yaratıcı önbellek anahtarına girer; standart ISTEM_SURUM "av1.3" değişmez)
 // F11d: av1.3-y4 (sade yaratıcı şema; tur/bolum/tarz sunucuda). Eski y3 önbellek anahtarları kendiliğinden ıskalar.
@@ -943,7 +944,7 @@ export async function bayrakAcik(c, uid, ad = "AIVIDEO_ENABLED") {
   return yonetimMi(c, uid);
 }
 // Yönetim test hesabı (user_perms admin; 16.12 Berkay "limit olmasın, deneyebilelim"): kullanıcı başı günlük/aylık AI Video sınırları
-// (plan/revize/istem/sahne/geliştir sayaçları, aylık kredi, IP) uygulanmaz. Site geneli günlük USD tavanı (tavanDurum) aynen kalır.
+// (plan/revize/istem/sahne/geliştir sayaçları, aylık kredi, IP) uygulanmaz. Günlük USD tavanı kalır; 18.12'den beri ayrı havuz (tavanDurum).
 export const SINIRSIZ = 1e6;
 export async function yonetimMi(c, uid) {
   try {
@@ -957,8 +958,8 @@ export async function yonetimMi(c, uid) {
 export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(Number(P.video_gorsel) || 0, 100) : P.video_gorsel;
 
 // 0036 tabloları: ayarlar + bugünkü aivideo_* maliyeti (µUSD = token × USD/MTok, platform.js costCte ile aynı formül) ve fiyatsız
-// modellerin çıkış tokeni. Tablo yoksa atar (çağıran 503 migration_pending).
-const TAVAN_SQL = `SELECT
+// modellerin çıkış tokeni. Tablo yoksa atar (çağıran 503 migration_pending). 18.12 kapsam: TAVAN_SQL anahtarı (sabit, ek sorgu/bind yok).
+const tavanSql = kosul => `SELECT
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan') AS tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_cikis_token_tavani') AS tok_tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_model') AS model, ${PUAN_BAYRAK_SQL},
@@ -967,15 +968,16 @@ const TAVAN_SQL = `SELECT
           SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem,
           SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_sahne
      FROM llm_usage l JOIN llm_price p ON p.model = l.model AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\') m,
+     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\'${kosul}) m,
   (SELECT SUM(l.tok_out) AS tok_fiyatsiz, SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_out END) AS tok_istem,
           SUM(CASE WHEN l.feature = 'aivideo_sahne' THEN l.tok_out END) AS tok_sahne FROM llm_usage l
-     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
+     WHERE l.day = ? AND l.feature LIKE 'aivideo\\_%' ESCAPE '\\'${kosul} AND NOT EXISTS (SELECT 1 FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)) f`;
+export const TAVAN_SQL = (k => Object.freeze({ ortak: tavanSql(""), yonetim: tavanSql(` AND l.user_id IN ${k}`), diger: tavanSql(` AND l.user_id NOT IN ${k}`) }))("(SELECT up.user_id FROM user_perms up WHERE up.perm = 'admin')");
 const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
-export async function tavanDurum(c, day) {
-  const r = await c.db.prepare(TAVAN_SQL).bind(day, day).first() || {};
-  const tavan = sayiAyar(r.tavan, AV.USD_VARSAYILAN), tok = sayiAyar(r.tok_tavan, AV.TOK_VARSAYILAN);
+export async function tavanDurum(c, day, yon) {  // yon: true = yalnız yönetim satırları, tavan/tok × KAT; false = yönetim hariç; yoksa ortak (eski)
+  const r = await c.db.prepare(TAVAN_SQL[yon === true ? "yonetim" : yon === false ? "diger" : "ortak"]).bind(day, day).first() || {};
+  const kat = yon === true ? AV.YONETIM_TAVAN_KAT : 1, tavan = sayiAyar(r.tavan, AV.USD_VARSAYILAN) * kat, tok = sayiAyar(r.tok_tavan, AV.TOK_VARSAYILAN) * kat;
   const musd = Number(r.musd) || 0, fiyatsiz = Number(r.tok_fiyatsiz) || 0;
   const model = AIVIDEO_MODELLER.includes(r.model) ? r.model : c.env.GEN_MODEL;
   const dolu = tavan <= 0 || musd >= AV.TAVAN_ORAN * tavan * 1e6 || fiyatsiz >= AV.TAVAN_ORAN * tok;
@@ -1103,11 +1105,11 @@ export async function aivideoRoute(c) {
 }
 
 async function ortak(c, a, mod, kanon, proje = c.body.proje_id) {
-  const day = genDay();
+  const day = genDay(), yon = await yonetimMi(c, a.user.id);  // 18.12: tavan havuzu kapsamı; plan/revize bunu yeniden sorgulamaz
   let t;
-  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return { yanit: fail("migration_pending", 503, c.origin) }; throw e; }
+  try { t = await tavanDurum(c, day, yon); } catch (e) { if (noTable(e)) return { yanit: fail("migration_pending", 503, c.origin) }; throw e; }
   const hash = await sha(`${ISTEM_SURUM}|${mod}|${t.model}|${kanon}`);
-  return { day, t, hash, hit: await onbellekOku(c, a.user.id, proje, hash) };
+  return { day, t, yon, hash, hit: await onbellekOku(c, a.user.id, proje, hash) };
 }
 
 // ---- F11b görsel dil kartı (plan §1.3) ----
@@ -1196,8 +1198,7 @@ export async function plan(c, a, v, secenek = {}) {
     v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
-  const { day, t, hash } = o0, month = day.slice(0, 7);
-  const yon = await yonetimMi(c, uid);
+  const { day, t, yon, hash } = o0, month = day.slice(0, 7);
   const U = yon ? SINIRSIZ : int(env.GEN_USER_PER_DAY, 40), PG = yon ? SINIRSIZ : P.plan === "enterprise" ? AV.PLAN_GUN_ENT : AV.PLAN_GUN, IPG = yon ? SINIRSIZ : AV.IP_GUN;
   const [uK, avpK, idK, ipK, yK, ytK, yuK, bK] = await Promise.all([keyOf(env, day, "u", uid), keyOf(env, day, "avp", uid), keyOf(env, day, "avi", `u:${uid}:${proje}`),
     keyOf(env, day, "avip", ipPrefix(ip)), keyOf(env, day, "avy", `u:${uid}:${proje}`), keyOf(env, day, "avyt", `${uid}|${proje}`), keyOf(env, day, "avyu", `${uid}`),
@@ -1334,7 +1335,7 @@ export async function plan(c, a, v, secenek = {}) {
         const kalanMs = AV.T_PLAN - (Date.now() - t0);
         let atla = kalanMs < AV.SURE_DUZELT_MIN_MS ? "sure" : null;
         if (!atla) {
-          try { if ((await tavanDurum(c, day)).dolu) atla = "tavan"; }
+          try { if ((await tavanDurum(c, day, yon)).dolu) atla = "tavan"; }
           catch (e) { console.log("aivideo sure_yeniden tavan", e?.message?.slice(0, 60)); atla = "tavan"; }  // ilk plan geçerli; hata onu bozmaz
         }
         if (atla) console.log(`aivideo sure_yeniden_atla ${atla} ${gelen}/${v.sure}`);
@@ -1439,11 +1440,10 @@ async function revize(c, a) {
   }
   const o0 = await ortak(c, a, "revize", v.kip === "yaratici" ? JSON.stringify([v, v.kip, YAR_SURUM]) : JSON.stringify(v));
   if (o0.yanit) return o0.yanit;
-  const { day, t, hash } = o0;
+  const { day, t, yon, hash } = o0;
   const [rK, ipK] = await Promise.all([keyOf(env, day, "avr", uid), keyOf(env, day, "avip", ipPrefix(ip))]);
   const n = await counts(db, day, { avr: rK, avip: ipK });
   const pc = await aylik(c, a, day.slice(0, 7));
-  const yon = await yonetimMi(c, uid);
   const RG = yon ? SINIRSIZ : AV.REVIZE_GUN, RP = yon ? SINIRSIZ : AV.REVIZE_PROJE, IPG = yon ? SINIRSIZ : AV.IP_GUN;
   const ay = pc ? Math.max(0, ayTavan(a.P, pc.m.vg, yon) - pc.m.vg) : null;
   let projeN = null;
@@ -1533,8 +1533,8 @@ async function istem(c, a) {
   const uid = a.user.id, day = genDay();
   const v = { ...g.v, yar: Boolean(g.v.yarIstek) && await yaraticiAcik(c, uid) };
   delete v.yarIstek;
-  let t;
-  try { t = await tavanDurum(c, day); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  let t; const yon = await yonetimMi(c, uid);  // 18.12: tavan havuzu kapsamı + aşağıdaki günlük sınırlar (tek sorgu)
+  try { t = await tavanDurum(c, day, yon); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   // Anahtarda enum'lar da var (TARZ/AMAC/TON değişince istem metni değişir, eski yanıt kullanılmaz); isabet yine istemTemizle'den geçer
   // F12-5: yaratıcı istem ayrı anahtar (|yar + şekil/foto enum'ları); standart anahtar dizgisi yalnız sürümle (avf4) değişti
   const hash = await sha(`${ISTEM_FIKIR_SURUM}|istem|${t.model}|${JSON.stringify([v.fikir, v.dil, TARZ, AMAC, TON, ...(v.yar ? ["yar", SEKIL_DILI, FOTO_HISSI] : [])])}`);
@@ -1552,7 +1552,7 @@ async function istem(c, a) {
   // IP sayacı ayrı ('avsip'): ucuz istem, plan/revize'nin 'avip' havuzunu yemez
   const [sK, ipK] = await Promise.all([keyOf(env, day, "avs", uid), keyOf(env, day, "avsip", ipPrefix(ip))]);
   const n = await counts(db, day, { avs: sK, avsip: ipK });
-  const yon = await yonetimMi(c, uid), SG = yon ? SINIRSIZ : AV.ISTEM_GUN, SIP = yon ? SINIRSIZ : AV.ISTEM_IP_GUN;
+  const SG = yon ? SINIRSIZ : AV.ISTEM_GUN, SIP = yon ? SINIRSIZ : AV.ISTEM_IP_GUN;
   const full = n.avs + 1 > SG ? "istem" : n.avsip + 1 > SIP ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full });
   const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: SG }, { name: "avsip", kind: "avsip", key: ipK, inc: 1, max: SIP }];

@@ -22,6 +22,7 @@ import { RADAR_ROUTES } from "./radar.js";
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
 import { sesDurum } from "./generate.js";
+import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
 import { etiketYon } from "./aivideo-puan-etiket.js";
@@ -2306,6 +2307,7 @@ function costQuery(c) {
   return { from, to, grup, tz, site, user: u === "" ? null : Number(u), bugun };
 }
 
+const YONETIM_UID = "(SELECT up.user_id FROM user_perms up WHERE up.perm = 'admin')";  // aivideo.js TAVAN_SQL ile aynı küme
 const smcAdminCost = costRoute(async c => {
   const { env } = c, f = costQuery(c);
   const where = `l.day BETWEEN ? AND ?${f.site ? " AND l.site = ?" : ""}`, args = [f.from, f.to, ...(f.site ? [f.site] : [])];
@@ -2340,8 +2342,10 @@ const smcAdminCost = costRoute(async c => {
       SUM(CASE WHEN ${sf}r.day >= ? THEN r.musd END) ay_m, SUM(CASE WHEN ${sf}r.day >= ? THEN r.n ELSE 0 END) ay_n,
       SUM(CASE WHEN ${sf}r.day < ? THEN r.musd END) gecen_m, SUM(CASE WHEN ${sf}r.day < ? THEN r.n ELSE 0 END) gecen_n,
       SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.musd END) av_m,
-      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n FROM r`,
-    gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun),
+      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' THEN r.n ELSE 0 END) av_n,
+      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.musd END) av_y_m,
+      SUM(CASE WHEN r.day = ? AND r.feature LIKE 'aivideo\\_%' ESCAPE '\\' AND r.user_id IN ${YONETIM_UID} THEN r.n ELSE 0 END) av_y_n FROM r`,
+    gecenBas, f.bugun, ...sa, f.bugun, ...sa, f.bugun, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, ...sa, ayBas, f.bugun, f.bugun, f.bugun, f.bugun),
     all("SELECT model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at FROM llm_price ORDER BY model, gecerli_gun DESC"),
     all("SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar"),
     all(`SELECT g.id, g.ts, g.admin_id, (SELECT u.email FROM users u WHERE u.id = g.admin_id) admin_email, g.alan, g.eski, g.yeni
@@ -2361,6 +2365,8 @@ const smcAdminCost = costRoute(async c => {
       // Ay sonu tahmini: bu ayın ortalama günlük maliyeti × ayın gün sayısı (bugün tam gün sayılır)
       ay_sonu_tahmin: buAy == null ? null : buAy / gunNo * ayGun, ay_gun: ayGun, ay_gecen_gun: gunNo,
       aivideo_bugun: usdOf(d.av_m, d.av_n),
+      // 18.12 ayrı havuz (aivideo.js tavanDurum): yönetim (user_perms admin) satırları tavan × KAT ile ayrı ölçülür; aivideo_bugun toplam kalır
+      aivideo_bugun_yonetim: usdOf(d.av_y_m, d.av_y_n), aivideo_yonetim_kat: AV.YONETIM_TAVAN_KAT,
     },
     totals: aggOut(totals[0] || {}),
     by_day: byDay.map(r => ({ gun: r.gun, feature: r.feature, ...aggOut(r) })),

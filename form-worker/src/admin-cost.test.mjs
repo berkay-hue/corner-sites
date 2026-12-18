@@ -298,6 +298,25 @@ test("cost-ayar: aralıklar, aivideo_model beyaz listesi, boş gövde 400; yaln�
   assert.equal(g.log[0].alan, "aivideo_model");
 });
 
+test("18.12 tavan havuzları: aivideo_bugun toplam, aivideo_bugun_yonetim yalnız user_perms admin satırları, kat AV.YONETIM_TAVAN_KAT", async () => {
+  const { db, call } = setup();  // setup: 1 ve 4 admin
+  const bugun = istGun();
+  db.prepare("INSERT INTO llm_price (model, gecerli_gun, in_per_m, out_per_m, cr_per_m, cw5_per_m, cw1h_per_m, kaynak, updated_at) VALUES ('claude-a', '2020-01-01', 1, 1, 1, 1, 1, '', 1)").run();
+  const u = db.prepare("INSERT INTO llm_usage (day, user_id, site, feature, model, n, tok_in) VALUES (?, ?, ?, ?, 'claude-a', 1, ?)");
+  u.run(bugun, 1, SMC, "aivideo_sahne", 4_670_000);  // yönetim 4,67 $
+  u.run(bugun, 4, SMC, "aivideo_plan", 330_000);     // yönetim 0,33 $
+  u.run(bugun, 3, SMC, "aivideo_plan", 2_000_000);   // kullanıcı 2 $
+  u.run(bugun, 0, SMC, "aivideo_istem", 500_000);    // anonim 0,5 $ → kullanıcı havuzu
+  u.run(bugun, 1, SMC, "seo", 9_000_000);            // aivideo dışı: sayılmaz
+  const d = (await call("GET", "/app/admin/cost")).body.donem;
+  near(d.aivideo_bugun, 7.5, "toplam");
+  near(d.aivideo_bugun_yonetim, 5, "yönetim");
+  assert.equal(d.aivideo_yonetim_kat, 2);
+  const b0 = (await setup().call("GET", "/app/admin/cost")).body.donem;  // satır yok → 0 (usdOf n=0)
+  assert.equal(b0.aivideo_bugun, 0);
+  assert.equal(b0.aivideo_bugun_yonetim, 0);
+});
+
 test("ileri tarihli fiyat satırı (kullanım gününden sonra ya da bugünden sonra) hesaba girmez; bugün girilen fiyat bugünkü kullanımı fiyatlar", async () => {
   const { db, call } = setup();
   seed(db);
