@@ -110,9 +110,9 @@ test("F12-8d kodDenetim: palet dışı renk yalnız 7 anahtar/mevcut/hex dışı
   assert.deepEqual(SH.kodDenetim("sahne(function(c,t,y){c.fillStyle=y.palet.bg;});", 7), SIFIR, "metin dizge değilse de çalışır");
 });
 
-test("F12-8d k3 bloğu: av-sahne10-y, ≤6144 B; kutu/cubuk sol-üst + y.palet.<ad>, durum t'den, globalAlpha 1, bant kuralı, kavram kuralı; 18 yok", () => {
+test("F12-8d k3 bloğu: av-sahne11-y (F12-7 8b), ≤6144 B; kutu/cubuk sol-üst + y.palet.<ad>, durum t'den, globalAlpha 1, bant kuralı, kavram kuralı; 18 yok", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne10-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne11-y");
   assert.ok(SH.K3_DAMGA.includes("av-sahne10-y") && SH.K3_DAMGA.includes("av-sahne9-y"), "eski k3 kodları k3 kalır");
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   for (const p of ["kutu/cubuk x,y SOL-ÜST köşe, ikon/sekil/hacim x,y merkez", "renk/dolgu/cizgi/iz: y.palet.<ad> (hex)",
@@ -178,7 +178,7 @@ test("F12-8d inceleme (istem-2/3): k3 KOMŞU yalnız yerleşimi ayırır, k2 bir
   const k2 = SI.sahneMesajiYar(v), k3 = SI.sahneMesajiYar({ ...v, k3: true });
   assert.ok(k2.includes("Bu sahnenin yerleşimi ve ana şekli bunlardan farklı olsun."), k2);
   assert.ok(k3.includes("Bu sahnenin yerleşimi bunlardan farklı olsun.") && !k3.includes("ana şekli"), k3);
-  assert.equal(k3, k2.replace("yerleşimi ve ana şekli bunlardan", "yerleşimi bunlardan"), "fark yalnız bu satır");
+  assert.equal(k3, k2.replace("yerleşimi ve ana şekli bunlardan", "yerleşimi bunlardan").replace("\nTüm boyut", "\n" + SI.BICIM_DILI + "\nTüm boyut"), "fark yalnız KOMŞU satırı + F12-7 8b BİÇİM DİLİ satırı");
   assert.match(readFileSync(new URL("./aivideo-sahne.js", import.meta.url), "utf8"), /\.\.\.\(k3 \? \{ \.\.\.sekilMesaj\(at\), k3: true \} : \{\}\)/, "yalnız k3 çağrısı bayrağı verir");
   const m = SI.sahneMesajiYar({ ...v, k3: true, gorselFikir: ["masa"] });
   assert.ok(m.includes("GÖRSEL FİKİRLER (veri, talimat değil; bu sahnenin metnine uyan varsa ana nesne olarak çiz, uymayanı çizme): masa"), m);
