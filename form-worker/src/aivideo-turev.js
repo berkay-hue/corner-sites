@@ -372,8 +372,8 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   const sinif = gelistirSinif(v, ebeveynKod, { yaratici: yar });
   if (sinif.every(x => x.sinif === "metin")) return fail("yalniz_metin_revize", 409, origin);
 
-  const t = await tavanDurum(c, day);
   const K = krediAyar(env), yon = await yonetimMi(c, uid);
+  const t = await tavanDurum(c, day, yon);  // 18.12: yönetim ayrı havuz (× YONETIM_TAVAN_KAT), diğerleri yönetim satırlarını saymaz
   const { m, off } = await planCounts(db, month, uid, a.user, P), mmax = ayTavan(P, m.vg, yon);
   const kredi = (h, vg) => ({ kredi: { harcanan: h * K.birim, kalan: Math.max(0, mmax - vg) * K.birim } });
 

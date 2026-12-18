@@ -1088,19 +1088,27 @@ window.smcAdminBasla=function(api){
     ayarDoldur(j);
     logCiz(j);
   }
+  /* 18.12 ayrı havuz: sunucu aivideo_yonetim_kat verirse iki çubuk (kullanıcılar: toplam − yönetim / tavan; yönetim: yönetim / tavan × kat).
+     Alan yoksa (eski sunucu) tek çubuk toplam / tavan. */
   function tavanCiz(j){
-    var k=$('#ad-m-tavan'),a=j.ayar&&j.ayar.gunluk_usd_tavan,t=a?Number(a.deger):NaN,b=(j.donem||{}).aivideo_bugun;
+    var k=$('#ad-m-tavan'),a=j.ayar&&j.ayar.gunluk_usd_tavan,t=a?Number(a.deger):NaN,D=j.donem||{},b=D.aivideo_bugun,kat=Number(D.aivideo_yonetim_kat);
     k.textContent='';
     if(!isFinite(t)){k.appendChild(el('p','ad-bos','Günlük tavan tanımlı değil; Ayarlar bölümünden girebilirsin.'));return}
+    if(!(kat>0)){tavanCubuk(k,b,t,'Bugünkü AI video harcamasının günlük tavana oranı','Tüm siteler, bugün (İstanbul)');return}
+    var y=D.aivideo_bugun_yonetim,dg=sonlu(b)&&sonlu(y)?Math.max(0,b-y):null;
+    tavanCubuk(k,dg,t,'Kullanıcıların bugünkü AI video harcamasının günlük tavana oranı','Kullanıcılar (yönetim hariç), tüm siteler, bugün (İstanbul)');
+    tavanCubuk(k,y,t*kat,'Yönetim hesaplarının bugünkü AI video harcamasının ayrı tavana oranı','Yönetim hesapları, ayrı havuz (tavan × '+sayi(kat)+')');
+  }
+  function tavanCubuk(k,b,t,etiket,kapsam){
     var h=sonlu(b)?b:0,oran=t>0?h/t:(h>0?1:0),pct=Math.min(100,Math.max(0,oran*100));
     var bar=el('div','ad-m-cubuk'+(oran>=1?' ad-m-cubuk-asim':oran>=0.8?' ad-m-cubuk-uyari':''));
-    bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Bugünkü AI video harcamasının günlük tavana oranı');
+    bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',etiket);
     bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(Math.round(pct)));
     bar.setAttribute('aria-valuetext',usd(b)+' / '+usd(t)+' ('+yuzde(oran)+')');
     bar.style.setProperty('--ad-m-oran',pct.toFixed(2)+'%');
     bar.appendChild(el('span','ad-m-cubuk-dolu'));
     k.appendChild(bar);
-    k.appendChild(el('p','ad-m-satir',altMetin([usd(b)+' / '+usd(t),yuzde(oran),oran>=1?'Tavan aşıldı':oran>=0.8?'Tavana yaklaşıldı':'','Tüm siteler, bugün (İstanbul)'])));
+    k.appendChild(el('p','ad-m-satir',altMetin([usd(b)+' / '+usd(t),yuzde(oran),oran>=1?'Tavan aşıldı':oran>=0.8?'Tavana yaklaşıldı':'',kapsam])));
   }
   /* F11c Yaratıcı kartı: sunucu j.yaratici={g7,g30} (§2.6 rapor sorgusu satırı; oranlar 0–1, USD null = fiyatsız/payda 0 → "—").
      Alan yoksa (eski sunucu) kart "henüz yok" der; değerler yalnız textContent ile yazılır. */

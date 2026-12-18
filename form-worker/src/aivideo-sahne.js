@@ -582,7 +582,7 @@ export async function sahne(c, a) {
   const [sK, dK, yuK, hK, bK] = await Promise.all([keyOf(env, day, "avs2", uid), keyOf(env, r.day, "avsd", sahneAnahtar), keyOf(env, day, "avyu", `${uid}`),
     keyOf(env, r.day, "avsh", sahneAnahtar), keyOf(env, r.day, "avsb", sahneAnahtar)]);
   const yu = await db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").bind(day, yuK).first();
-  const yon = await yonetimMi(c, uid);  // yönetim test hesabı: günlük sahne ve kullanıcı USD payı sınırı yok (site tavanı kalır)
+  const yon = await yonetimMi(c, uid);  // yönetim test hesabı: günlük sahne ve kullanıcı USD payı sınırı yok (18.12: tavan kendi havuzunda, × YONETIM_TAVAN_KAT)
   const sMax = yon ? SINIRSIZ : Math.min(AV.SAHNE_GUN, AV.SAHNE_VIDEO * Math.max(1, Number(yu?.n) || 0));
   const sayac = [{ name: "d", kind: "avsd", key: dK, inc: 1, max: AV.SAHNE_DENEME, day: r.day }, { name: "s", kind: "avs2", key: sK, inc: 1, max: sMax }];
   const g = await reserve(db, day, sayac);
@@ -621,7 +621,7 @@ export async function sahne(c, a) {
   }
 
   let t, ku;
-  try { [t, ku] = await Promise.all([tavanDurum(c, day), kullaniciSahneUsd(db, day, uid)]); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+  try { [t, ku] = await Promise.all([tavanDurum(c, day, yon), kullaniciSahneUsd(db, day, uid)]); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
   if (t.sahneDolu) {
     await geriAl();
     return json({ ok: false, error: "busy", yedek: true, ...iadeAlan(await kesin()) }, 503, origin);
