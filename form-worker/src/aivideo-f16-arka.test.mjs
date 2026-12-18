@@ -289,14 +289,16 @@ test("F16 seek titremesi: seek öncesi görünen kare küçük tuvale alınır, 
   const v = videolar[0];
   v.metadata(12); v.veri();
   KL.klipCiz(c, 0, 1); v.seekBitir();
-  // her seek'ten önce görünen kare alınır (ilk seek'te tuval kurulur, sonra aynı tuval yeniden kullanılır)
-  const son = tuvaller.find(t => t.width !== 8);
-  assert.ok(son, "son kare tuvali");
-  assert.ok(son.height <= 540 && son.width === Math.round(1080 * 540 / 1920));
-  const tuvalSay = tuvaller.length, once = son.cizim.length;
+  // her seek'ten önce görünen kare alınır (titreme düzeltmesi: iki tuval sırayla — kare önce yedek olmayan tuvale çizilir, doluysa yer değiştirir)
+  KL.klipCiz(c, 0, 3); v.seekBitir();
+  const iki = tuvaller.filter(t => t.width !== 8);
+  assert.equal(iki.length, 2, "son kare için iki tuval");
+  for (const t of iki) assert.ok(t.height <= 540 && t.width === Math.round(1080 * 540 / 1920));
+  const tuvalSay = tuvaller.length, cizSay = iki.map(t => t.cizim.length);
   KL.klipCiz(c, 0, 6); // uzak bir ana atla
   assert.equal(tuvaller.length, tuvalSay, "yeni tuval yok");
-  assert.equal(son.cizim.length, once + 1);
+  const son = iki.find((t, j) => t.cizim.length === cizSay[j] + 1);
+  assert.ok(son, "tuvallerden birine çizildi");
   assert.equal(son.cizim.at(-1)[0], 0, "videodan alındı");
   // tarayıcı seek sırasında kare verisini bıraktı
   v.readyState = 1;
@@ -305,7 +307,7 @@ test("F16 seek titremesi: seek öncesi görünen kare küçük tuvale alınır, 
   const d = c.ctx.cagri.find(x => x[0] === "drawImage");
   assert.equal(d[2], son.no, "son kare çizildi (boş/siyah kare yok)");
   assert.deepEqual(d.slice(3), [0, 0, son.width, son.height, 0, 0, 1080, 1920]);
-  assert.equal(seekler(0).length, 2, "seeking sürerken yeni seek yok");
+  assert.equal(seekler(0).length, 3, "seeking sürerken yeni seek yok");
   // kare verisi ve yedek yoksa çizim yok (dolgu da yok)
   const id2 = yeniId();
   KL.kur([gk(0, id2)], { tuval: () => null });

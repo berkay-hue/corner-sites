@@ -71,6 +71,7 @@
   const havuz = new Map();  // F16: video id → { id, i (açan sahne), v, k, hata, konum, yuk, son }
   const parlak = new Map(); // F16: video id → ölçülen ortalama parlaklık Y (0–255; ölçülemediyse null). kur() silmez (aynı video aynı perde)
   const ayar = { belge: null, olustur: null, kirli: null, tuval: null };
+  let sonEkran = null;      // titreme: bırakılan videonun son geçerli karesi { t (tuval), id } — yeni klip kare verene dek yedek
   let disa = 0, izin = false, bekleyenKur = null; // F14-6: dışa aktarma kilidi (sayaç) + disaCiz içindeyiz
 
   const sonlu = x => typeof x === 'number' && Number.isFinite(x);
@@ -98,6 +99,7 @@
     /* F14-6: dışa aktarma sürerken kayıt yeniden kurulmaz (aktarma eski film kopyasının videolarını kullanır); son istek disaBitir'de uygulanır */
     if (disa > 0) { bekleyenKur = [liste, o]; return kayit.size; }
     birak();
+    sonEkran = null;
     kayit = new Map();
     kOnbellek = { film: null, imza: '', K: null };
     if (o) ayarla(o);
@@ -154,6 +156,7 @@
     const g = havuz.get(id);
     if (!g) return;
     havuz.delete(id);
+    if (g.sonVar && g.son) sonEkran = { t: g.son, id }; // titreme: öğe bırakılınca son geçerli karesi yedekte kalır
     try { g.v.pause(); } catch (e) { /* yok */ }
     try { g.v.removeAttribute('src'); g.v.load(); } catch (e) { /* yok */ }
   }
@@ -191,8 +194,9 @@
         x.drawImage(v, 0, 0, 8, 8);
         const d = x.getImageData(0, 0, 8, 8).data;
         let top = 0, n = 0;
-        for (let j = 0; j + 2 < d.length; j += 4) { top += 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; n++; }
-        if (n) Y = top / n;
+        for (let j = 0; j + 3 < d.length; j += 4) if (d[j + 3] > 0) { top += 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; n++; }
+        if (!n) return; // titreme: saydam (çözülmemiş) kare ölçülmez, sonra yine denenir — yoksa Y = 0 kalıcı en koyu perde olur
+        Y = top / n;
       }
     } catch (e) { Y = null; }
     parlak.set(id, sonlu(Y) ? Y : null);
@@ -204,7 +208,16 @@
     const a = Y > 0 ? 1 - PARLAK_ESIK / Y : -Infinity;
     return yuvarla(Math.min(A[1], Math.max(A[0], a)));
   }
-  /* sonKareAl(g, w, h) — F16: seek isteğinden önce görünen kare küçük tuvale alınır (en çok 540 px yükseklik; seeking'de yedek) */
+  /* doluMu(t) → tuvalin ortası boyalı mı (alfa > 0). Titreme: hiç çözülmemiş / tarayıcının askıya aldığı duran video drawImage'da
+     saydam kare verir; bu kare yedek alınırsa seeking boyunca siyah perde görünür. Okuma hatasında (CORS) dolu sayılır. */
+  function doluMu(t) {
+    try {
+      const d = t.getContext('2d').getImageData(t.width >> 1, t.height >> 1, 1, 1).data;
+      return !(d && d.length >= 4) || d[3] > 0;
+    } catch (e) { return true; }
+  }
+  /* sonKareAl(g, c) — F16: seek isteğinden önce görünen kare küçük tuvale alınır (en çok 540 px yükseklik; seeking'de yedek).
+     Titreme düzeltmesi: kare önce ikinci tuvale çizilir, yalnız doluysa yedekle yer değiştirir — boş kare eski geçerli yedeği ezmez. */
   function sonKareAl(g, c) {
     const v = g.v;
     if (!(v.readyState >= 2) || !(v.videoWidth > 0)) return;
@@ -212,11 +225,13 @@
       const r = kapak(v.videoWidth, v.videoHeight, c.w, c.h);
       if (!r) return;
       const o = Math.min(1, 540 / c.h), w = Math.max(1, Math.round(c.w * o)), h = Math.max(1, Math.round(c.h * o));
-      if (!g.son || g.son.width !== w || g.son.height !== h) g.son = tuvalYap(w, h);
-      if (!g.son) return;
-      g.son.getContext('2d').drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h);
+      if (!g.yeni || g.yeni.width !== w || g.yeni.height !== h) g.yeni = tuvalYap(w, h);
+      if (!g.yeni) return;
+      g.yeni.getContext('2d').drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, w, h);
+      if (!doluMu(g.yeni)) return;
+      const t = g.son; g.son = g.yeni; g.yeni = t && t.width === w && t.height === h ? t : null;
       g.sonVar = true;
-    } catch (e) { g.sonVar = false; }
+    } catch (e) { /* eski yedek kalır */ }
   }
 
   function videoAl(i) {
@@ -259,8 +274,8 @@
     if (!(v.readyState >= 1)) { if (!g.yuk) { g.yuk = true; try { v.load(); } catch (e) { /* yok */ } } return; }
     if (g.konum || v.seeking) return;
     g.konum = true;
-    const h = hedefZaman(0, sureAl(g), bas); // F16: paylaşılan videoda sahnenin başladığı yer
-    if (Math.abs((Number(v.currentTime) || 0) - h) > ESIK || v.readyState < 2) v.currentTime = h;
+    /* titreme: konum zaten ilk kareyse de bir kez seek edilir — hiç seek edilmemiş duran video Chrome'da çizilince saydam kare verir */
+    v.currentTime = hedefZaman(0, sureAl(g), bas); // F16: paylaşılan videoda sahnenin başladığı yer
   }
   /* kAl(film, fps) → Sema.sahneKareleri, film + fps + bpm + vuruşlar imzasıyla önbellekli (F14-5b inceleme: kare başına yeniden hesap yok) */
   let kOnbellek = { film: null, imza: '', K: null };
@@ -357,6 +372,14 @@
     return { Y, bitmap: b == null ? 0.4 : b, sade: s == null ? PERDE_SADE_ALFA : s };
   };
 
+  /* yedekAl(g, once) → { t, id } çizilecek yedek kare ya da null. Kendi geçerli karesi her zaman; başka videonunki yalnız önceki sahne
+     klipliyse (klipsiz sahneden gelişte normal siyahtan açılış sürer). */
+  function yedekAl(g, once) {
+    if (g.sonVar && g.son) return { t: g.son, id: g.id };
+    if (!once) return null;
+    for (const x of havuz.values()) if (x !== g && x.sonVar && x.son) return { t: x.son, id: x.id };
+    return sonEkran && sonEkran.t ? sonEkran : null;
+  }
   /* klipCiz(c, sahne, t, opt) → bool. Senkron; asla fırlatmaz. ctx durumu (globalAlpha/fillStyle) save/restore ile korunur.
      F14-5b: klipsiz sahnede de (kayıt varsa) havuzu düzenler ve sıradakini ısıtır, ama çizmez (false).
      F16: opt.onceKlip → açılış rampası yok (önceki sahnenin klibi kesintisiz sürer); rampa varsa altı zemin rengi (c.Z || c.P.zemin).
@@ -374,9 +397,14 @@
         sonKareAl(g, c); // F16: seek'ten önce görünen kare (seeking sırasında yedek)
         g.konum = true; v.currentTime = hedef;
       }
-      let kaynak = null, r = null;
+      let kaynak = null, r = null, pid = g.id;
       if (v.readyState >= 2) { kaynak = v; r = kapak(v.videoWidth, v.videoHeight, c.w, c.h); }
-      else if (v.seeking && g.sonVar && g.son) { kaynak = g.son; r = { sx: 0, sy: 0, sw: g.son.width, sh: g.son.height }; }
+      else {
+        /* titreme: kare verisi yok (seeking ya da yavaş ağda readyState < 2) → zemine düşmek yerine son geçerli kare: önce bu videonun,
+           önceki sahne klipliyse (onceKlip) havuzdaki öteki videonun ya da bırakılan son videonun karesi */
+        const y = yedekAl(g, opt && opt.onceKlip);
+        if (y) { kaynak = y.t; pid = y.id; r = { sx: 0, sy: 0, sw: y.t.width, sh: y.t.height }; }
+      }
       if (!kaynak || !r) return false;
       if (kaynak === v) parlakOlc(g); // F16: loadeddata kaçtıysa ilk çizimde (id başına bir kez)
       const ctx = c.ctx, k = opt && opt.onceKlip ? 1 : opt && sonlu(opt.acilis) ? acilisK(t, opt.acilis) : 1;
@@ -386,7 +414,7 @@
         if (k < 1) { ctx.fillStyle = c.Z || c.P && c.P.zemin || '#000'; ctx.fillRect(0, 0, c.w, c.h); ctx.globalAlpha = k; }
         ctx.drawImage(kaynak, r.sx, r.sy, r.sw, r.sh, 0, 0, c.w, c.h);
         ctx.globalAlpha = 1;
-        perde(c, opt && opt.perde, g.id);
+        perde(c, opt && opt.perde, pid);
       } finally { ctx.restore(); }
       return true;
     } catch (e) { return false; }
