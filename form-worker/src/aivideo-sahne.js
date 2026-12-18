@@ -15,6 +15,7 @@ import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, S
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
+import { kol as puanKol, kutuphaneKip, kutuphaneP, kutuphaneCarpan, KUTUPHANE_PUAN_JOIN, KUTUPHANE_PUAN_SUTUN, kutuphaneIkiHavuz, ozetYok, ozetYokIsaretle } from "./aivideo-puan-ogren.js";
 
 // Madde 10: sahne çağrılarında sistem bloğu Anthropic istem önbelleğine girer (aivideo-istem.js SISTEM_BLOK kalıbı). Sabit metinler
 // aivideo-sahne-istem.js'de dizgi kalır (hash/uzunluk testleri); dizi yalnız çağrı yerinde, modül yüklenirken bir kez dondurulur.
@@ -121,7 +122,48 @@ export function agirlikliCek(l, puanlar, rnd) {
   for (let i = 0; i < l.length; i++) { x -= puanlar[i]; if (x < 0) return l[i]; }
   return l[l.length - 1];
 }
-export async function kutuphaneSec(db, uid, tur, oran, rnd, gd) {
+// F13-2c (plan §F13-2c): kb = { b: puan_kutuphane 1..3, k: kol 'k'|'o', yon, rndG: gölge tohumu }. kb yoksa ya da b = 0 → eski yol
+// (SQL metni ve sonuç birebir). b ≥ 1: eski sorgunun havuzu (WHERE/ORDER) + aivideo_puan_ozet LEFT JOIN; tek sorguda iki havuz döner
+// (kutuphaneIkiHavuz): eski = ilk 30 (karalar dahil, eski LIMIT 30 ile aynı), yeni = kara olmayanların ilk 30'u (ONAY 12/2: kara havuza ve
+// taze sayımına girmez). Sıra: dışlama listeleri (son 20/10, SQL) → kara liste → ağırlıklı çekiliş. Uygulanan kipin seçimi ana rnd ile,
+// ötekisi rndG ile kendi havuzundan hesaplanır → kb.kg = { b, k, u: 'e'|'y', e: eski id, y: yeni id } kipten bağımsız aynı anlamı taşır.
+// Ana rnd her kipte eski yolla aynı sayıda (havuz doluysa tam bir kez) tüketilir. 0042 yoksa (tablo/sütun eksik) eski yola düşer ve
+// eksiklik kısa süre önbelleğe alınır (ONAY 12/4).
+export async function kutuphaneSec(db, uid, tur, oran, rnd, gd, kb) {
+  const b = Number.isInteger(kb?.b) && kb.b >= 1 && kb.b <= 3 ? kb.b : 0;
+  if (!b || ozetYok(db)) return kutuphaneSecEski(db, uid, tur, oran, rnd, gd);   // ONAY 12/4: 0042 eksik önbellekte → doğrudan eski yol
+  const kip = kutuphaneKip(b, kb.k, kb.yon);
+  const uygun = TEKNIK.filter(t => t.uygun.includes(tur)).map(t => t.kod);
+  if (!uygun.length) return null;
+  const tk = uygun.map(() => "?").join(","), son = n => `SELECT kutuphane_id FROM aivideo_kutuphane_kullanim WHERE user_id = ? ORDER BY created_at DESC LIMIT ${n}`;
+  let r;
+  try {
+    r = await db.prepare(`WITH s AS (SELECT COALESCE((SELECT substr(lower(trim(sector)), 1, 40) FROM brand_voice WHERE user_id = ?), '') AS v),
+      h AS (SELECT k.id, k.teknik, k.oran, k.gorsel_dil, k.kullanim, (k.id IN (${son(20)})) AS son20,
+        (SELECT COUNT(*) FROM aivideo_kutuphane_begenen b, s WHERE b.kutuphane_id = k.id AND s.v <> '' AND b.sektor = s.v) AS sb,
+        (SELECT COUNT(*) FROM aivideo_kutuphane_begenen b WHERE b.kutuphane_id = k.id) AS gb, ${KUTUPHANE_PUAN_SUTUN}
+      FROM aivideo_kutuphane k ${KUTUPHANE_PUAN_JOIN} WHERE k.durum = 'onayli' AND k.teknik IN (${tk}) AND k.id NOT IN (${son(10)})),
+      ${kutuphaneIkiHavuz(KUTUPHANE_HAVUZ)}`).bind(uid, uid, ...uygun, uid).all();
+  } catch (e) {
+    if (!semaEksik(e)) throw e;
+    ozetYokIsaretle(db);
+    return kutuphaneSecEski(db, uid, tur, oran, rnd, gd);
+  }
+  const satir = r.results || [];
+  const havuz = ok => { const h = satir.filter(ok), taze = h.filter(x => !x.son20); return taze.length >= KUTUPHANE_HEDEF ? taze : h; };
+  const le = havuz(x => Number(x.rn_e) <= KUTUPHANE_HAVUZ), ly = havuz(x => Number(x.temiz) === 1 && Number(x.rn_y) <= KUTUPHANE_HAVUZ);
+  const g = typeof kb.rndG === "function" ? kb.rndG : () => 0;
+  const eski = rr => (le.length ? agirlikliCek(le, le.map(x => kutuphanePuan(x, oran, gd)), rr) : null);
+  const yeni = rr => {
+    if (!ly.length) { if (le.length) rr(); return null; }  // tüm havuz kara: rnd eski yoldaki gibi yine bir kez tüketilir
+    return agirlikliCek(ly, ly.map(x => kutuphanePuan(x, oran, gd) * kutuphaneCarpan(kutuphaneP(x))), rr);
+  };
+  const ek = kip === "yeni" ? yeni(rnd) : eski(rnd), gk = kip === "yeni" ? eski(g) : yeni(g);
+  const se = kip === "yeni" ? gk : ek, sy = kip === "yeni" ? ek : gk;
+  kb.kg = { b, k: kb.k === "k" ? "k" : "o", u: kip === "yeni" ? "y" : "e", e: se ? se.id : null, y: sy ? sy.id : null };
+  return ek;
+}
+async function kutuphaneSecEski(db, uid, tur, oran, rnd, gd) {
   const uygun = TEKNIK.filter(t => t.uygun.includes(tur)).map(t => t.kod);
   if (!uygun.length) return null;
   const tk = uygun.map(() => "?").join(","), son = n => `SELECT kutuphane_id FROM aivideo_kutuphane_kullanim WHERE user_id = ? ORDER BY created_at DESC LIMIT ${n}`;
@@ -146,6 +188,15 @@ export async function kutuphaneSec(db, uid, tur, oran, rnd, gd) {
   }
   if (!l.length) return null;
   return agirlikliCek(l, l.map(x => kutuphanePuan(x, oran, gd)), rnd);
+}
+
+// F13-2c: tavanDurum.bayrak + yönetim → kutuphaneSec'in kb'si. Bayrak 0/okunamaz → null (eski yol). Kol ve gölge tohumu SHA ile (D1 yok);
+// gölge ayrı tohum (…|kutuphane-golge) → ana rnd akışı kaymaz.
+export async function kutuphaneKb(bayrak, yon, uid, proje, day) {
+  const b = bayrak?.puan_kutuphane;
+  if (!(Number.isInteger(b) && b >= 1 && b <= 3)) return null;
+  return { b, k: await puanKol(proje, bayrak.puan_kontrol_pay), yon: !!yon,
+    rndG: mulberry(parseInt((await sha(`${uid}|${proje}|${day}|kutuphane-golge`)).slice(0, 8), 16) >>> 0) };
 }
 
 // Benzer (plan §3.2-8): tercihTeknik ebeveynin teknikleri (kod dizisi ya da {teknik, yedek_tur}); k. özel sahne için tercih[k] türe uygun,
@@ -195,7 +246,7 @@ export function sahneBrif(b) {
 // F12-5: sekil { sd?, fh?, go? } (kullanıcının şekil dili / foto hissi / görsel önerileri; plan brifinden). Yalnız hepsi'de atamaya girer.
 // Çakışma: yaratıcıda kullanıcının şekil dili kazanır (aileler SEKIL_DILI_AILE[sd] içinden, kart ailelerinin yerine); Benzerini yap'ta (eb)
 // kart kazanır → sd ve fh atamaya yazılmaz, aileler kartın; go (içerik nesneleri) iki yolda da kalır.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil }) {
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil, kb: bayrak, kyon }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
@@ -214,6 +265,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   secilen.sort((a, b) => a - b);
   const son = secilen.length ? await sonTeknikler(c.db, uid, 8) : [];
   const kullanilan = new Set(), s = [];
+  let kg = null;
   const kutuphaneSira = hepsi ? -1 : rnd() < 0.5 ? Math.floor(rnd() * Math.max(1, secilen.length)) : -1;
   // F12-4: hepsi'de sahne başına şekil ailesi (sa); ayrı tohum → teknik/kütüphane seçimi (rnd) eskisiyle bayt bayt aynı
   const benzer = typeof eb === "string" && PROJE_RE.test(eb), sk = hepsi ? sekilAl(sekil, benzer) : {};
@@ -223,10 +275,15 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
-    if (kutuphane && k === kutuphaneSira) kay = await kutuphaneSec(c.db, uid, tur, oran, rnd, GORSEL_KOD.has(gd) ? gd : null);
+    let kk = null;
+    if (kutuphane && k === kutuphaneSira) {
+      kk = await kutuphaneKb(bayrak, kyon, uid, proje, day);
+      kay = await kutuphaneSec(c.db, uid, tur, oran, rnd, GORSEL_KOD.has(gd) ? gd : null, kk);
+    }
     const tercih = kay ? null : tercihAl(tercihTeknik, k, tur, kullanilan), ik = hepsi ? ikonEsle(sh.nesneler) : [];
     const teknik = kay && !kullanilan.has(kay.teknik) ? kay.teknik : tercih || teknikSec(rnd, tur, son, kullanilan);
     if (kay && kay.teknik !== teknik) kay = null;
+    if (kk?.kg) kg = { ...kk.kg, s: kay ? kay.id : null };  // F13-2c gölge/fark kaydı: s = teknik denetiminden sonra uygulanan id
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: kay ? "kutuphane" : "llm", ...(kay ? { kutuphane_id: kay.id } : {}), yedek_tur: tur, bolum: sh.bolum,
       sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}),
@@ -246,7 +303,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
   const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
-  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk, ...(kg ? { kg } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
 // F12-5: atamaya yazılacak sd/fh/go (yalnız geçerli ve varsayılan dışı değerler; benzer'de sd/fh yok)

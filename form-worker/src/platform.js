@@ -25,6 +25,7 @@ import { sesDurum } from "./generate.js";
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
 import { etiketYon } from "./aivideo-puan-etiket.js";
+import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -162,8 +163,8 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar",
   // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
   "GET /app/admin/sahne", "POST /app/admin/sahne-karar",
-  // F13-1 AI Video puanlama yönetim özeti (yalnız okuma)
-  "GET /app/admin/puan"]);
+  // F13-1 AI Video puanlama yönetim özeti (yalnız okuma); F13-2b haftalık rapor (yalnız okuma)
+  "GET /app/admin/puan", "GET /app/admin/puan-rapor"]);
 
 // Cloudflare Turnstile doğrulaması (generate modülü turnstile ile aynı kalıp; döngüsel import olmasın diye küçük kopya).
 // fetch genel fetch: testte t.mock.method(globalThis, "fetch") ile sahtesi verilir.
@@ -764,6 +765,8 @@ const ACCT = {
   "POST admin/sahne-karar": c => smcAdminSahneKarar(c),
   // F13-1 AI Video puanlama özeti (SMC_EXTRA; 0041 yoksa 503 migration_pending)
   "GET admin/puan": c => smcAdminPuan(c),
+  // F13-2b haftalık puan raporu (cron yazar, burası yalnız okur; 0042 yoksa 503 migration_pending)
+  "GET admin/puan-rapor": c => smcAdminPuanRapor(c),
 };
 
 // A14 otomatik blog yazarı (cms modülü): uçlar yalnız izin listeli sitede (ACCT gibi), kendi kapısı (CMS_ENABLED, 503) ile.
@@ -940,6 +943,8 @@ async function deleteDraft(c, id) {
 
 const firstOr = async (q, d) => { try { return await q.first(); } catch (e) { if (noTable(e)) return d; throw e; } };
 
+const puanExportSql = iz => `SELECT proje_id, hedef, CASE WHEN hedef = 'sahne' THEN sahne_i END sahne_i, yildiz, etiketler, not_metin,
+  ${iz ? "ip_iz, " : ""}created_at, updated_at FROM aivideo_puan WHERE user_id = ? ORDER BY created_at, proje_id, hedef, sahne_i LIMIT ${EXPORT_MAX}`;
 // Kullanıcının verileri tek JSON dosyası olarak (KVKK m.11 / GDPR m.20). Şifre özeti, token, oturum, sağlayıcı
 // hesap kimliği (external_id, scoped_id) ve hata metinleri hiç seçilmez; yalnız aşağıdaki sütunlar.
 async function exportData(c) {
@@ -970,9 +975,9 @@ async function exportData(c) {
     // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
     aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
       FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, user.id),
-    // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez)
-    aivideo_puan: await listOr(env, `SELECT proje_id, hedef, CASE WHEN hedef = 'sahne' THEN sahne_i END sahne_i, yildiz, etiketler,
-      not_metin, created_at, updated_at FROM aivideo_puan WHERE user_id = ? ORDER BY created_at, proje_id, hedef, sahne_i LIMIT ${EXPORT_MAX}`, user.id),
+    // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
+    // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez)
+    aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1058,6 +1063,12 @@ async function purgeUser(env, site, user) {
   add(["aivideo_proje"], q("DELETE FROM aivideo_proje WHERE user_id = ?", id));
   // F11 yaratıcı kip (0039): kullanıcının satırları silinir; kütüphaneye geçmiş (müşteri metni taşımayan) kod kalır, kaynağı koparılır
   add(["aivideo_yaratici"], q("DELETE FROM aivideo_yaratici WHERE user_id = ?", id));
+  // F13-2a (0042): bu hesabın kodlarından çıkan örnekler ve kod özetleri (sahne_kod silinmeden önce), örnekli üretim izi; karar veren kopar
+  add(["aivideo_puan_ornek", "aivideo_sahne_kod"], q("DELETE FROM aivideo_puan_ornek WHERE kod_id IN (SELECT id FROM aivideo_sahne_kod WHERE user_id = ?)", id));
+  add(["aivideo_puan_ozet", "aivideo_sahne_kod"], q(`DELETE FROM aivideo_puan_ozet WHERE tur = 'kod'
+    AND deger IN (SELECT CAST(id AS TEXT) FROM aivideo_sahne_kod WHERE user_id = ?)`, id));
+  add(["aivideo_ornek_iz"], q("DELETE FROM aivideo_ornek_iz WHERE user_id = ?", id));
+  add(["aivideo_kural_aday"], q("UPDATE aivideo_kural_aday SET karar_user = NULL WHERE karar_user = ?", id));
   add(["aivideo_sahne_kod"], q("DELETE FROM aivideo_sahne_kod WHERE user_id = ?", id));
   add(["aivideo_kutuphane_kullanim"], q("DELETE FROM aivideo_kutuphane_kullanim WHERE user_id = ?", id));
   add(["aivideo_kutuphane"], q("UPDATE aivideo_kutuphane SET kaynak_user_id = NULL, kaynak_kod_id = NULL WHERE kaynak_user_id = ?", id));
@@ -2413,6 +2424,8 @@ const AYAR_KURAL = {
   aivideo_model: v => typeof v === "string" && AIVIDEO_MODELLER.includes(v),
   // F14-2: Pexels gerçek video klip (yalnız yönetim + yaratıcı + istekte klip:true); 0/yok = kapalı
   aivideo_klip: v => v === 0 || v === 1,
+  // F13-2a puandan öğrenme bayrakları (aivideo-puan-ogren.js; 0 = kapalı, tavanDurum okur, F13-2a'da hiçbir yol kullanmaz)
+  ...BAYRAK_KURAL,
 };
 const smcAdminCostAyar = costRoute(async c => {
   costYazma(c);
@@ -2431,12 +2444,14 @@ const smcAdminCostAyar = costRoute(async c => {
 });
 
 // ---- F11 AI Video sahne kütüphanesi (0039 aivideo_kutuphane) ----
-// GET admin/sahne?durum=aday|onayli|gizli (varsayılan aday)&teknik=<2–3 harf>&sira=yeni|begeni&cursor=<id|sıra> → 20'şer; sayac üç durumun toplamı.
+// GET admin/sahne?durum=aday|onayli|gizli (varsayılan aday)&teknik=<2–3 harf>&sira=yeni|begeni|puan&cursor=<id|sıra> → 20'şer; sayac üç durumun toplamı.
 //   sira=yeni (varsayılan): id azalan, cursor son id. sira=begeni: tekil beğenen azalan (eşitlikte id azalan), cursor atlanan satır sayısı.
 //   F11b (0040): her satıra begeni (tekil hesap), begeni_ucretli / begeni_deneme kırılımı, begeni_sektor (en çok beğenen sektör), gorsel_dil.
 //   0040 yoksa F11 sütunlarıyla döner (sira=begeni 503 migration_pending).
+//   F13-2c sira=puan: haftalık puan özetine göre (kara en sonda, p azalan, eşitlikte id azalan); her satıra puan_ya/ye/oa/oe/kara.
+//   Aday kod için kaynak kodun ('kod') satırı da sayılır. cursor atlanan satır sayısı. 0042 yoksa 503 migration_pending. Onay yine tek tık.
 // POST admin/sahne-karar {id, durum: onayli|gizli}: yalnız onaylı kod başka kullanıcıya sunulur; karar_at/karar_admin yazılır.
-const SAHNE_DURUM = ["aday", "onayli", "gizli"], SAHNE_SIRA = ["yeni", "begeni"], SAHNE_SAYFA = 20;
+const SAHNE_DURUM = ["aday", "onayli", "gizli"], SAHNE_SIRA = ["yeni", "begeni", "puan"], SAHNE_SAYFA = 20;
 const SAHNE_F11 = "k.id, k.teknik, k.oran, k.durum, k.kullanim, k.cizim_ok, k.cizim_hata, k.created_at, k.karar_at, k.kod";
 const smcAdminSahne = costRoute(async c => {
   const { env } = c, q = c.query;
@@ -2445,28 +2460,33 @@ const smcAdminSahne = costRoute(async c => {
   need(teknik === "" || /^[a-z]{2,3}$/.test(teknik), "teknik", 400);
   need(SAHNE_SIRA.includes(sira), "sira", 400);
   need(cursor === "" || /^[1-9]\d{0,15}$/.test(cursor), "cursor", 400);
-  const begeniSira = sira === "begeni";
-  const filtre = `WHERE k.durum = ?${teknik ? " AND k.teknik = ?" : ""}${cursor && !begeniSira ? " AND k.id < ?" : ""}`;
-  const args = [durum, ...(teknik ? [teknik] : []), ...(cursor && !begeniSira ? [Number(cursor)] : [])];
-  const sayfa = `LIMIT ${SAHNE_SAYFA + 1}${begeniSira && cursor ? ` OFFSET ${Number(cursor)}` : ""}`;
+  const begeniSira = sira === "begeni", puanSira = sira === "puan", ofs = begeniSira || puanSira;
+  const filtre = `WHERE k.durum = ?${teknik ? " AND k.teknik = ?" : ""}${cursor && !ofs ? " AND k.id < ?" : ""}`;
+  const args = [durum, ...(teknik ? [teknik] : []), ...(cursor && !ofs ? [Number(cursor)] : [])];
+  const sayfa = `LIMIT ${SAHNE_SAYFA + 1}${ofs && cursor ? ` OFFSET ${Number(cursor)}` : ""}`;
   const [rows, say] = await Promise.all([
     listAll(env, `SELECT ${SAHNE_F11}, k.gorsel_dil, COALESCE(b.n, 0) begeni, COALESCE(b.u, 0) begeni_ucretli,
       COALESCE(b.n, 0) - COALESCE(b.u, 0) begeni_deneme,
       (SELECT s.sektor FROM aivideo_kutuphane_begenen s WHERE s.kutuphane_id = k.id AND s.sektor <> ''
-        GROUP BY s.sektor ORDER BY COUNT(*) DESC, s.sektor LIMIT 1) begeni_sektor
+        GROUP BY s.sektor ORDER BY COUNT(*) DESC, s.sektor LIMIT 1) begeni_sektor${puanSira ? `, ${KUTUPHANE_YONETIM_SUTUN}` : ""}
       FROM aivideo_kutuphane k
-      LEFT JOIN (SELECT kutuphane_id, COUNT(*) n, SUM(ucretli) u FROM aivideo_kutuphane_begenen GROUP BY kutuphane_id) b ON b.kutuphane_id = k.id
-      ${filtre} ORDER BY ${begeniSira ? "begeni DESC, " : ""}k.id DESC ${sayfa}`, ...args)
+      LEFT JOIN (SELECT kutuphane_id, COUNT(*) n, SUM(ucretli) u FROM aivideo_kutuphane_begenen GROUP BY kutuphane_id) b ON b.kutuphane_id = k.id${puanSira ? ` ${KUTUPHANE_YONETIM_JOIN}` : ""}
+      ${filtre} ORDER BY ${puanSira ? `${KUTUPHANE_YONETIM_SIRA} ` : `${begeniSira ? "begeni DESC, " : ""}k.id DESC `}${sayfa}`, ...args)
       // 0040 öncesi: F11 biçimi (beğeni sütunu yok); beğeni sıralaması göç ister (costRoute → 503 migration_pending)
       .catch(e => {
-        if (!missingSchema(e) || begeniSira) throw e;
+        if (!missingSchema(e) || ofs) throw e;
         return listAll(env, `SELECT ${SAHNE_F11} FROM aivideo_kutuphane k ${filtre} ORDER BY k.id DESC ${sayfa}`, ...args);
       }),
     listAll(env, "SELECT durum, COUNT(*) n FROM aivideo_kutuphane GROUP BY durum"),
   ]);
   const liste = rows.slice(0, SAHNE_SAYFA);
+  // F13-2c: puan sırasında p ve çarpan yanıtta hazır gelir (istemci formülü yeniden yazmaz)
+  if (puanSira) for (const r of liste) {
+    r.puan_p = kutuphaneP({ ya: r.puan_ya, ye: r.puan_ye, oa: r.puan_oa, oe: r.puan_oe });
+    r.puan_carpan = kutuphaneCarpan(r.puan_p);
+  }
   const sayac = Object.fromEntries(SAHNE_DURUM.map(d => [d, say.find(r => r.durum === d)?.n || 0]));
-  const next = rows.length > SAHNE_SAYFA ? String(begeniSira ? Number(cursor || 0) + SAHNE_SAYFA : liste.at(-1).id) : null;
+  const next = rows.length > SAHNE_SAYFA ? String(ofs ? Number(cursor || 0) + SAHNE_SAYFA : liste.at(-1).id) : null;
   return ok(c, { liste, next, sayac });
 });
 const smcAdminSahneKarar = costRoute(async c => {
@@ -2495,7 +2515,10 @@ const smcAdminPuan = costRoute(async c => {
   need(/^[1-9]\d?$/.test(g) && Number(g) <= COST_MAX_GUN, "gun", 400);
   const gun = Number(g), to = istGun(), from = gunEkle(to, -(gun - 1));
   const all = (sql, ...a) => listAll(env, sql, ...a);
-  const [hesap, hedef, surum, etiket, ...listeler] = await Promise.all([
+  const [toplam, hesap, hedef, surum, etiket, ...listeler] = await Promise.all([
+    // F13-2a: tüm zamanlar toplam puan sayısı (hedef × yönetim/uygun/diğer; gölge sürelerini bu sayı belirler)
+    all(`SELECT hedef, CASE WHEN yonetim = 1 THEN 'yonetim' WHEN uygun = 1 THEN 'uygun' ELSE 'diger' END grp, COUNT(*) n
+      FROM aivideo_puan GROUP BY hedef, grp`),
     all(`SELECT yonetim, COUNT(DISTINCT user_id) hesap, COUNT(DISTINCT CASE WHEN uygun = 1 THEN user_id END) uygun_hesap
       FROM aivideo_puan WHERE day >= ? GROUP BY yonetim`, from),
     all(`SELECT yonetim, hedef, COUNT(*) n, AVG(yildiz) ort, COUNT(DISTINCT user_id) hesap
@@ -2530,7 +2553,27 @@ const smcAdminPuan = costRoute(async c => {
         etiketler: puanEtiketDizi(r.etiketler), user_id: r.user_id, uygun: !!r.uygun, updated_at: r.updated_at })),
     };
   };
-  return ok(c, { from, to, gun, gruplar: { yonetim: grup(1, listeler[0], listeler[1]), diger: grup(0, listeler[2], listeler[3]) } });
+  const tp = Object.fromEntries(["istem", "film", "sahne"].map(h => [h, Object.fromEntries(["yonetim", "uygun", "diger"]
+    .map(g => [g, Number(toplam.find(r => r.hedef === h && r.grp === g)?.n) || 0]))]));
+  return ok(c, { from, to, gun, toplam: tp, gruplar: { yonetim: grup(1, listeler[0], listeler[1]), diger: grup(0, listeler[2], listeler[3]) } });
+});
+
+// F13-2b haftalık puan raporu: aivideo_puan_rapor (cron puanRaporTick yazar; Pazartesi UTC 03–14, 4 adım, puan_rapor bayrağı 1 iken).
+// ?hafta=YYYY-Www (yoksa en son hafta). Yalnız okuma; rapor JSON'u serbest notları içerir (kullanıcı içeriği: istemci kaçışlar).
+// Bu uç ve rapor hiçbir isteme, seçime ya da kütüphaneye etki etmez. Tablo yoksa 503 migration_pending (costRoute).
+const PUAN_RAPOR_HAFTA_RE = /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
+const smcAdminPuanRapor = costRoute(async c => {
+  const { env } = c, h = c.query.hafta;
+  need(h === undefined || h === "" || PUAN_RAPOR_HAFTA_RE.test(h), "hafta", 400);
+  const haftalar = await listAll(env, "SELECT hafta, adim FROM aivideo_puan_rapor ORDER BY hafta DESC LIMIT 26");
+  const hafta = h || haftalar[0]?.hafta || null;
+  const r = hafta ? await env.DB.prepare("SELECT hafta, veri, adim, created_at FROM aivideo_puan_rapor WHERE hafta = ?").bind(hafta).first() : null;
+  let rapor = null;
+  if (r?.veri) { try { rapor = JSON.parse(r.veri); } catch { rapor = null; } }
+  // Ara kayıtlar: adım 1 hesap→kaynak eşlemesini (kaynak), adım 2 hesap bazlı oy paketini (oy) taşır; panele gönderilmez
+  if (rapor && typeof rapor === "object") { delete rapor.kaynak; delete rapor.oy; }
+  return ok(c, { hafta, adim: r ? Number(r.adim) || 0 : null, olusma: r?.created_at ?? null, rapor,
+    haftalar: haftalar.map(x => ({ hafta: x.hafta, adim: Number(x.adim) || 0 })) });
 });
 
 // Index modülü kapısı: istek app.socialmediacorner.co'dan ve istemci IP'si ip_bans'ta ise true. Öbür siteler sorgusuz false;

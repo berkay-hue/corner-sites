@@ -2,8 +2,9 @@
 // Kapılar (görünürlük 404, oturum 401, gövde 400, 413 AV.PUAN_BODY) aivideoRoute'ta. Puanlama HERKESE açıktır (Berkay 16.12): deneme
 // bitmiş ve demo hesap da puan verir; yaratıcı bayrağı (AIVIDEO_YARATICI) sorulmaz. Kredi, Turnstile ve LLM yok.
 //
-// F13-1 yalnız toplama + yönetim özetidir (GET /app/admin/puan, platform.js): hiçbir otomatik yol puanları okumaz. Serbest not hiçbir
-// zaman LLM istemine girmez. Her satır yonetim (user_perms admin) ve uygun (ücretli ya da ≥7 günlük hesap; aivideo-turev.js uygun)
+// F13-1 toplama + yönetim özetidir (GET /app/admin/puan, platform.js). F13-2a yalnız veri ekler (ip_iz, surum.kabuk/kol; bayraklar
+// aivideo-puan-ogren.js, varsayılan 0). F13-2b haftalık cron (aivideo-puan-rapor.js, puan_rapor bayrağı) özet/rapor tablolarını yazar.
+// F13-2c: kütüphane seçimi (puan_kutuphane ≥ 1) özeti okur; yönetimin kütüphane koduna Beğenmedim'i burada kara = 1 yazar (karaYaz). Serbest not hiçbir zaman LLM istemine girmez. Her satır yonetim (user_perms admin) ve uygun (ücretli ya da ≥7 günlük hesap; aivideo-turev.js uygun)
 // bayraklarını ve puan anındaki istem sürümlerini taşır; F13-2 kuralı: yönetim puanı asıl sinyal, öteki hesapların puanı ancak birden
 // çok bağımsız uygun hesap aynı yönde olunca sayılır.
 //
@@ -18,7 +19,10 @@ import { semaEksik } from "./aivideo-gorsel-dil.js";
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, GELISTIR_SURUM } from "./aivideo-istem.js";
 import { SAHNE_YAR_SURUM } from "./aivideo-sahne-istem.js";
 import { PUAN_HEDEF, etiketBul, etiketUyar } from "./aivideo-puan-etiket.js";
-// Not: aivideo.js ↔ bu dosya döngüsel içe aktarım; AV, PROJE_RE, YAR_SURUM yalnız işlev içinde okunur (modül yüklenirken yok).
+import { ipNet } from "./platform.js";
+import { ipIz, kol, kabukAd, puanBayrak, KUTUPHANE_KARA_SQL, KUTUPHANE_KARA_SIL_SQL, ozetYok, ozetYokIsaretle } from "./aivideo-puan-ogren.js";
+import { raporHafta } from "./aivideo-puan-rapor.js";
+// Not: aivideo.js ↔ bu dosya döngüsel içe aktarım; AV, PROJE_RE, YAR_SURUM, ipNet yalnız işlev içinde okunur (modül yüklenirken yok).
 
 export const PUAN_SAHNE_MAX = 63, PUAN_ETIKET_MAX = 6, PUAN_NOT_MAX = 280;
 const SAHNE_YILDIZ = new Set([0, 1, 5]);
@@ -33,10 +37,16 @@ export const notTemizle = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").repla
 
 // Puan anındaki istem sürümleri (üretim anındaki değil: F13-1 üretim sürümünü proje başına saklamaz). Anahtar sırası sabit.
 // İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y, F12-4 sonrası av-sahne8-y); damgasız
-// (kütüphane) ya da standart kodda sabit kalır.
+// (kütüphane) ya da standart kodda sabit kalır. F13-2a: ek = { kabuk, kol } sonda (kabuk k3/k5/null beyaz liste, kol k/o; ek yoksa eski biçim).
 const SAHNE_YAR_RE = /^av-sahne\d+-y(?:k\d*)?$/;  // F14-3: klip damgası (av-sahne10-yk) da yaratıcı sahne sürümü; F14-5b: yk2, yk3…
-export const puanSurum = sahne => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,
-  SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : SAHNE_YAR_SURUM, GELISTIR_SURUM });
+export const puanSurum = (sahne, ek) => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,
+  SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : SAHNE_YAR_SURUM, GELISTIR_SURUM,
+  ...(ek ? { kabuk: kabukAd(ek.kabuk), kol: ek.kol === "k" ? "k" : "o" } : {}) });
+// Kontrol payı (puan yolu, üretim değil): okunamazsa varsayılan 20
+const kontrolPay = async db => {
+  try { return puanBayrak({ puan_kontrol_pay: (await db.prepare("SELECT deger FROM llm_ayar WHERE anahtar = 'puan_kontrol_pay'").first())?.deger }).puan_kontrol_pay; }
+  catch { return puanBayrak({}).puan_kontrol_pay; }
+};
 
 // Saf doğrulama (DB yok): { v:{ proje, hedef, sahne_i, yildiz, etiketler, not } } | { field }
 export function puanGirdi(b) {
@@ -73,18 +83,36 @@ const puanOut = r => ({
 });
 const jsonDizi = s => { try { const a = JSON.parse(s || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } };
 
-const UPSERT = `INSERT INTO aivideo_puan (user_id, proje_id, hedef, sahne_i, yildiz, etiketler, not_metin, kip, gorsel_dil, kod_id, surum,
-  yonetim, uygun, day, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+// F13-2a: ip_iz (IP öneki izi, ham IP yok) 17. sütun; 0042 uygulanmamışsa (sütun yok) eski 16 sütunlu yazıma düşülür.
+const upsertSql = iz => `INSERT INTO aivideo_puan (user_id, proje_id, hedef, sahne_i, yildiz, etiketler, not_metin, kip, gorsel_dil, kod_id, surum,
+  yonetim, uygun, day, created_at, updated_at${iz ? ", ip_iz" : ""}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?${iz ? ",?" : ""})
   ON CONFLICT (user_id, proje_id, hedef, sahne_i) DO UPDATE SET yildiz = excluded.yildiz, etiketler = excluded.etiketler,
   not_metin = excluded.not_metin, kip = excluded.kip, gorsel_dil = excluded.gorsel_dil, kod_id = excluded.kod_id, surum = excluded.surum,
-  yonetim = excluded.yonetim, uygun = excluded.uygun, day = excluded.day, updated_at = excluded.updated_at`;
+  yonetim = excluded.yonetim, uygun = excluded.uygun, day = excluded.day, updated_at = excluded.updated_at${iz ? ", ip_iz = excluded.ip_iz" : ""}`;
+const UPSERT_IZ = upsertSql(true), UPSERT = upsertSql(false);
 // Standart plan (yaratıcı bayrağı kapalı hesap) aivideo_gorsel yazmaz: sahiplik yedeği aynı hesabın plan önbelleği (aivideo_sonuc,
 // 1 gün), revize sayacı (aivideo_proje, 30 gün) ya da bu projeye daha önce yazdığı puan. Kart yoksa kip "standart" sayılır.
 const SAHIP_SQL = `SELECT 1 FROM aivideo_sonuc WHERE user_id = ? AND proje_id = ? AND mod = 'plan'
   UNION ALL SELECT 1 FROM aivideo_proje WHERE user_id = ? AND proje_id = ?
   UNION ALL SELECT 1 FROM aivideo_puan WHERE user_id = ? AND proje_id = ? LIMIT 1`;
 // sahnenin kodu: çizilmiş kod önce, sonra en yeni (aynı sahne yeniden üretildiyse son hâli)
-const KOD_SQL = "SELECT id, istem_surum FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? ORDER BY durum = 'cizildi' DESC, id DESC LIMIT 1";
+const KOD_SQL = "SELECT id, istem_surum, kaynak, kutuphane_id FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? ORDER BY durum = 'cizildi' DESC, id DESC LIMIT 1";
+
+// F13-2c: yönetimin kütüphane kodlu sahneye "Beğenmedim"i (yıldız 1) → ozet (tur 'kutuphane') kara = 1, tek UPSERT; "Beğendim" (5) → kara = 0.
+// Yalnız yönetim, yalnız hedef kütüphane kodu (aivideo_sahne_kod.kaynak = 'kutuphane'). Kütüphane durumu (onayli/gizli) DEĞİŞMEZ; kod
+// yalnız seçim havuzundan çıkar (puan_kutuphane ≥ 2, kol 'o'). aile rapordaki AILE_SQL'in aynısı (istem_surum '-yk' → klip, yoksa kabuk).
+// 0042 yoksa sessizce geçer. Silme (yıldız 0) kara'ya dokunmaz; haftalık cron kara'yı son yönetim oyundan yeniden türetir.
+async function karaYaz(db, v, k, body, now) {
+  const kid = Number(k?.kutuphane_id);
+  if (v.hedef !== "sahne" || k?.kaynak !== "kutuphane" || !Number.isSafeInteger(kid) || kid <= 0 || (v.yildiz !== 1 && v.yildiz !== 5)) return;
+  const ist = typeof k.istem_surum === "string" ? k.istem_surum : SAHNE_YAR_SURUM;
+  const aile = /-yk/i.test(ist) ? "klip" : kabukAd(body?.kabuk) ?? "";
+  if (ozetYok(db, now)) return;                       // ONAY 12/4: 0042 eksikliği bu istekte/kısa süre önce görüldü → sorgu yok
+  try {
+    if (v.yildiz === 1) await db.prepare(KUTUPHANE_KARA_SQL).bind(String(kid), aile, raporHafta(now).hafta, now).run();
+    else await db.prepare(KUTUPHANE_KARA_SIL_SQL).bind(now, String(kid)).run();
+  } catch (e) { if (!semaEksik(e)) throw e; ozetYokIsaretle(db, now); }
+}
 
 export async function puan(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
@@ -111,8 +139,16 @@ export async function puan(c, a) {
     }
     const now = Date.now();
     const kod_id = kod?.results?.[0]?.id ?? null;
-    await db.prepare(UPSERT).bind(uid, v.proje, v.hedef, v.sahne_i, v.yildiz, JSON.stringify(v.etiketler), v.not, satir.kip ?? null,
-      satir.gorsel_dil ?? null, kod_id === null ? null : Number(kod_id), puanSurum(kod?.results?.[0]?.istem_surum), yon ? 1 : 0, uygun(a.user, now).uygun ? 1 : 0, day, now, now).run();
+    const surum = puanSurum(kod?.results?.[0]?.istem_surum, { kabuk: body.kabuk, kol: await kol(v.proje, await kontrolPay(db)) });
+    const deger = [uid, v.proje, v.hedef, v.sahne_i, v.yildiz, JSON.stringify(v.etiketler), v.not, satir.kip ?? null,
+      satir.gorsel_dil ?? null, kod_id === null ? null : Number(kod_id), surum, yon ? 1 : 0, uygun(a.user, now).uygun ? 1 : 0, day, now, now];
+    // 0042 öncesi: ip_iz sütunu yoksa iz'siz UPSERT; eksiklik önbelleğe alınır (ONAY 12/4) → karaYaz ve kısa süre içindeki istekler denemez
+    if (ozetYok(db, now)) await db.prepare(UPSERT).bind(...deger).run();
+    else {
+      try { await db.prepare(UPSERT_IZ).bind(...deger, await ipIz(env, ipNet(c.ip))).run(); }
+      catch (e) { if (!/ip_iz/.test(String(e?.message ?? e))) throw e; ozetYokIsaretle(db, now); await db.prepare(UPSERT).bind(...deger).run(); }
+    }
+    if (yon) await karaYaz(db, v, kod?.results?.[0], body, now);
     return json({ ok: true, puan: puanOut(v) }, 200, origin);
   } catch (e) {
     const r = sema(e, origin);

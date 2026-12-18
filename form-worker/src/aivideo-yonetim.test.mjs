@@ -196,7 +196,9 @@ test("admin sahne beğeni sütunu", async () => {
   assert.deepEqual(r.body.sayac, { aday: 24, onayli: 1, gizli: 0 });
 
   // girdi ve yetki
-  for (const q of ["?sira=puan", "?sira=begeni&cursor=0"]) assert.equal((await sahneListe(db, q)).status, 400, q);
+  for (const q of ["?sira=hepsi", "?sira=begeni&cursor=0"]) assert.equal((await sahneListe(db, q)).status, 400, q);
+  // F13-2c: sira=puan artık geçerli; bu veritabanında 0042 yok → 503 migration_pending (eski sorguya düşmez)
+  assert.equal((await sahneListe(db, "?sira=puan")).status, 503);
   assert.equal((await sahneListe(db, "", "A")).status, 404);
 
   // 0040 yokken: F11 sütunlarıyla döner (beğeni alanı yok); beğeni sıralaması 503 migration_pending

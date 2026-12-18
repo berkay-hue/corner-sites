@@ -205,8 +205,11 @@ test("puan akışı: yaz → puanlar; aynı hedefe ikinci puan upsert (created_a
   assert.equal(r.f.llm + r.f.ts, 0);
   let s = satir(db, 1, p, "film");
   assert.deepEqual([s.yildiz, s.etiketler, s.not_metin, s.kip, s.gorsel_dil, s.kod_id, s.yonetim, s.uygun], [4, '["renk_guzel","sure_uyumsuz"]', "Güzel film", "yaratici", "ne", null, 0, 1]);
-  assert.deepEqual(JSON.parse(s.surum), { ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM, GELISTIR_SURUM });
-  for (const v of Object.values(JSON.parse(s.surum))) assert.ok(typeof v === "string" && v.length > 0);
+  // F13-2a: surum sonunda kabuk (istemci göndermedikçe null) + kol (h16(proje) % 100 < 20 → k)
+  const kolB = BigInt("0x" + createHash("sha256").update(p).digest("hex").slice(0, 16)) % 100n < 20n ? "k" : "o";
+  assert.deepEqual(JSON.parse(s.surum), { ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM, GELISTIR_SURUM, kabuk: null, kol: kolB });
+  assert.deepEqual(Object.keys(JSON.parse(s.surum)).slice(-2), ["kabuk", "kol"]);
+  for (const v of Object.values(JSON.parse(s.surum)).slice(0, 5)) assert.ok(typeof v === "string" && v.length > 0);
   assert.match(s.day, /^\d{4}-\d{2}-\d{2}$/);
   const ilk = s.created_at;
   db.prepare("UPDATE aivideo_puan SET created_at = created_at - 5000, updated_at = updated_at - 5000").run();
@@ -230,7 +233,7 @@ test("puan akışı: yaz → puanlar; aynı hedefe ikinci puan upsert (created_a
   db.prepare("UPDATE aivideo_sahne_kod SET istem_surum = 'av-sahne6-y' WHERE id = ?").run(k2eski);
   r = await pu(db, { proje_id: p, hedef: "sahne", sahne_i: 2, yildiz: 5 });
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.deepEqual(JSON.parse(satir(db, 1, p, "sahne", 2).surum), { ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM: "av-sahne6-y", GELISTIR_SURUM });
+  assert.deepEqual(JSON.parse(satir(db, 1, p, "sahne", 2).surum), { ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM, SAHNE_YAR_SURUM: "av-sahne6-y", GELISTIR_SURUM, kabuk: null, kol: kolB });
   db.prepare("UPDATE aivideo_sahne_kod SET istem_surum = 'av-sahne3' WHERE id = ?").run(k2eski);
   await pu(db, { proje_id: p, hedef: "sahne", sahne_i: 2, yildiz: 1, etiketler: ["metin_binmis", "bos_kare"] });
   assert.equal(JSON.parse(satir(db, 1, p, "sahne", 2).surum).SAHNE_YAR_SURUM, SAHNE_YAR_SURUM, "standart damga → sabit");

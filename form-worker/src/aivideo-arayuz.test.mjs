@@ -961,6 +961,10 @@ test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen
   assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt");
   alan["#ad-sahne-sira"].value = "begeni";
   assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt&sira=begeni");
+  alan["#ad-sahne-sira"].value = "puan"; // F13-2c
+  assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt&sira=puan");
+  assert.deepEqual(F.sahneBegeni({ id: 6, begeni: 0, puan_p: 2, puan_carpan: 1.3, puan_kara: 0 }).at(-1), ["Puan", "p +2 · çarpan 1,30"]);
+  assert.deepEqual(F.sahneBegeni({ id: 7, begeni: 0, puan_p: -3, puan_carpan: 0.7, puan_kara: 1 }).at(-1), ["Puan", "p -3 · çarpan 0,70 · Beğenmedim (havuz dışı)"]);
   delete alan["#ad-sahne-sira"];
   assert.equal(F.sahneSorgu(), "?durum=onayli&teknik=prt", "seçim yoksa (eski HTML) eski sorgu");
   // kart bağlantısı, değişince yeniden yükleme, yalnız textContent
@@ -968,8 +972,8 @@ test("yönetim sahne beğeni sütunu: begeni (ücretli/deneme), en çok beğenen
   assert.ok(ADM.includes("var si=$('#ad-sahne-sira');if(si)si.addEventListener('change',function(){sahneYukle(null,false)});"));
   assert.ok(!/innerHTML/.test(kodB));
   // admin.html: Sıralama seçimi etiketli, katalog smc-admin.js'ten önce
-  assert.match(HTML, /<label class="etiket" for="ad-sahne-sira">Sıralama<\/label>\s*<select class="kutu" id="ad-sahne-sira">\s*<option value="yeni">En yeni<\/option>\s*<option value="begeni">Beğeni<\/option>\s*<\/select>/);
-  const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a40" defer');
+  assert.match(HTML, /<label class="etiket" for="ad-sahne-sira">Sıralama<\/label>\s*<select class="kutu" id="ad-sahne-sira">\s*<option value="yeni">En yeni<\/option>\s*<option value="begeni">Beğeni<\/option>\s*<option value="puan">Puan<\/option>\s*<\/select>/);
+  const g = HTML.indexOf('/assets/aivideo-gorsel-dil.js?v=f1" defer'), a = HTML.indexOf('/assets/smc-admin.js?v=a41" defer');
   assert.ok(g > 0 && a > g, "görsel dil kataloğu smc-admin.js'ten önce");
 });
 

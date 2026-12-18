@@ -13,6 +13,8 @@ import { radarTick } from "./radar.js";
 import { odeme, odemeCron } from "./odeme.js";
 import { chatbot, botCleanup } from "./chatbot.js";
 import { SITES } from "./sites.js";
+import { puanTemizlikDeyim } from "./aivideo-puan-ogren.js";
+import { puanRaporTick, PUAN_RAPOR_D1_MAX } from "./aivideo-puan-rapor.js";
 
 // 10 dakikada IP başına en fazla RATE, ağ öneki (IPv4 /24, IPv6 /48) başına NET_RATE gönderim;
 // site başına günde en fazla SUBMIT_MAIL_DAY (varsayılan MAIL_DAY) bildirim e-postası
@@ -244,25 +246,50 @@ export default {
     try { await botCleanup(env); } catch (e) { console.log("bot cleanup", e?.message?.slice(0, 80)); }
     // smc form kayıtları saklama (platform modülü smcRetention, 1 ifade): 12 aydan eski socialmediacorner submissions satırları
     try { await smcRetention(env); } catch (e) { console.log("smc saklama", e?.message?.slice(0, 80)); }
-    // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Ücretsiz plan çağrı başına 50 alt
-    // istek ve 50 D1 sorgusu veriyor; gönderilen her e-postayı bir istek sayıp kalanı senkrona bırakıyoruz. D1'de
-    // bekleyen listesi (1), e-posta başına işaret (1), cleanup (5 ifade), YouTube saklama (5 ifade),
-    // taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği (6 ifade), 3 gün saklama (2 ifade), chatbot saklama (4 ifade) ve smc form saklama (1 ifade) düşülür.
-    const d1 = 50 - 1 - results.length - 5 - 5 - 6 - 2 - 4 - 1;
-    // syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır (radar o saat çalışmaz)
+    // D1 bütçesi (ücretsiz plan çağrı başına 50 alt istek, 50 D1 sorgusu): bekleyen listesi (1), e-posta başına işaret (1),
+    // cleanup (5 ifade), YouTube saklama (5 ifade), taslak sayaç + F1 LLM ölçümü + F3 AI Video temizliği (6 ifade), 3 gün saklama
+    // (2 ifade), chatbot saklama (4 ifade), smc form saklama (1 ifade) düşülür; kalan d1 sırayla puan saklamaya, ödemeye, senkrona,
+    // radara ve haftalık rapora gider. Her adımdan sonra harcanan düşülür, d1 hiçbir yolda 0'ın altına inmez; bütçesi yetmeyen iş
+    // o saat atlanır, sonraki saat dener. (Bekleyen e-posta > 26 ise sabit işler yine çalışır: önceden var olan sınır, LIMIT 50.)
+    let d1 = Math.max(0, 50 - 1 - results.length - 5 - 5 - 6 - 2 - 4 - 1);
+    const kalan = n => { d1 = Math.max(0, d1 - (Number(n) || 0)); };
+    // F13-2a puan saklama (aivideo-puan-ogren modülü puanTemizlikDeyim, 3 ifade): 92 günden eski ip_iz boşaltılır,
+    // 365 günden eski ya da kullanıcısı silinmiş puan satırı ve 90 günden eski örnek izi silinir. 0042 yoksa sessiz.
+    // Yalnız kalan bütçe yetiyorsa (saklama günlük değil saatlik; atlanan tur sonraki saatte tamamlanır).
+    const pt = puanTemizlikDeyim(env.DB, Date.now());
+    if (d1 >= pt.length) {
+      kalan(pt.length);
+      try { await env.DB.batch(pt); }
+      catch (e) { if (!/no such (table|column)|ip_iz/.test(String(e?.message ?? e))) console.log("puan saklama", e?.message?.slice(0, 80)); }
+    }
     // iyzico abonelik dönem sonu (odeme modülü odemeCron): iptal/ödenmedi + 3 gün → bitti (plan demo), webhook'u kaçmış aktif
-    // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı syncDue ve radar bütçesinden düşülür. 0031 yoksa sessiz.
+    // abonelik iyzico'dan teyit. En çok 6 alt istek / 14 D1 ifadesi; harcadığı senkron, radar ve rapor bütçesinden düşülür. 0031 yoksa sessiz.
     let o = { sub: 0, d1: 0 };
-    try { o = (await odemeCron(env, { sub: Math.max(0, Math.min(6, 40 - results.length)), d1: Math.max(0, Math.min(14, d1)) })) || o; }
+    try { o = (await odemeCron(env, { sub: Math.max(0, Math.min(6, 40 - results.length)), d1: Math.min(14, d1) })) || o; }
     catch (e) { o = { sub: 6, d1: 14 }; console.log("odeme cron", e?.message?.slice(0, 80)); }
+    kalan(o.d1);
+    // Günlük metrik senkronu (oauth modülü syncDue), METRICS_ENABLED "1" ise. Gönderilen her e-postayı bir alt istek sayıp kalanı
+    // senkrona bırakıyoruz. syncDue harcadığı alt istek/D1'i döndürür (sub/d1); hata atarsa tam bütçe harcanmış sayılır.
     let s = { sub: 0, d1: 0 };
     if (metricsEnabled(env)) {
-      try { s = (await syncDue(env, fetch, { budget: 40 - results.length - o.sub, d1: d1 - o.d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
+      try { s = (await syncDue(env, fetch, { budget: Math.max(0, 40 - results.length - o.sub), d1 })) || s; } catch (e) { s = { sub: 40, d1: 50 }; console.log("sync", e?.message?.slice(0, 80)); }
     }
-    // Faz 13 Rakip Radarı (radar modülü radarTick): syncDue'dan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
-    // istek, ≤4 D1); 0029 göçü yoksa sessiz. Ücretli servis/LLM yok.
-    try { await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - o.sub - (s.sub || 0)), d1: Math.max(0, d1 - o.d1 - (s.d1 || 0)) }); }
-    catch (e) { console.log("radar", e?.message?.slice(0, 80)); }
+    kalan(s.d1);
+    // Faz 13 Rakip Radarı (radar modülü radarTick): senkrondan kalan bütçeyle saatte ≤3 firma taranır (firma başına ≤8 alt
+    // istek, ≤4 D1); 0029 göçü yoksa sessiz. Ücretli servis/LLM yok. Harcadığını döner; hata = kalan bütçe harcanmış + ağır iş.
+    let r = { sub: 0, d1: 0, tarandi: 0 };
+    try { r = (await radarTick(env, fetch, { sub: Math.max(0, 40 - results.length - o.sub - (s.sub || 0)), d1 })) || r; }
+    catch (e) { r = { sub: 0, d1, tarandi: 1 }; console.log("radar", e?.message?.slice(0, 80)); }
+    kalan(r.d1);
+    // F13-2b haftalık puan raporu (aivideo-puan-rapor modülü puanRaporTick): yalnız Pazartesi UTC 03–14 ve puan_rapor bayrağı 1 iken,
+    // her saat sıradaki tek adım (≤ PUAN_RAPOR_D1_MAX ifade, kapı dahil); başka gün/saatte 0 ifade. Yalnız yönetim raporu yazar,
+    // hiçbir istem ya da seçim bunu okumaz. CPU (cron turu p99 ≤ 8 ms): aynı turda ağır iş çalıştıysa (ödeme/senkron/radar alt isteği
+    // ya da radar taraması) ya da kalan D1 < PUAN_RAPOR_D1_MAX ise adım bu saat ertelenir (0 ifade). En sonda çalışır, kendinden
+    // sonra D1 harcayan iş yok; beklenmedik hata = tavan harcanmış sayılır.
+    const agir = (o.sub || 0) > 0 || (s.sub || 0) > 0 || (r.sub || 0) > 0 || (r.tarandi || 0) > 0;
+    let rp = { d1: 0 };
+    try { rp = await puanRaporTick(env, Date.now(), { d1, agir }); if (rp.hata) console.log("puan rapor", rp.hata.slice(0, 80)); }
+    catch (e) { rp = { d1: PUAN_RAPOR_D1_MAX }; console.log("puan rapor", e?.message?.slice(0, 80)); }
   },
 };
 

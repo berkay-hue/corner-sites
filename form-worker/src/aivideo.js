@@ -29,7 +29,7 @@ import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
 import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js";
-import { puan, puanlar } from "./aivideo-puan.js";
+import { puan, puanlar } from "./aivideo-puan.js"; import { PUAN_BAYRAK_SQL, puanBayrak } from "./aivideo-puan-ogren.js";  // F13-2a bayraklar (yaprak modül)
 import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
@@ -961,7 +961,7 @@ export const ayTavan = (P, vg, yon) => yon ? (Number(vg) || 0) + Math.max(Number
 const TAVAN_SQL = `SELECT
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_usd_tavan') AS tavan,
   (SELECT deger FROM llm_ayar WHERE anahtar = 'gunluk_cikis_token_tavani') AS tok_tavan,
-  (SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_model') AS model,
+  (SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_model') AS model, ${PUAN_BAYRAK_SQL},
   m.musd, m.musd_istem, m.musd_sahne, f.tok_fiyatsiz, f.tok_istem, f.tok_sahne
   FROM (SELECT SUM(l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m) AS musd,
           SUM(CASE WHEN l.feature = 'aivideo_istem' THEN l.tok_in * p.in_per_m + l.tok_out * p.out_per_m + l.cache_read * p.cr_per_m + l.cache_w5m * p.cw5_per_m + l.cache_w1h * p.cw1h_per_m END) AS musd_istem,
@@ -985,7 +985,7 @@ export async function tavanDurum(c, day) {
   const sahneDolu = dolu || (Number(r.musd_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tavan * 1e6 || (Number(r.tok_sahne) || 0) >= AV.SAHNE_TAVAN_ORAN * tok;
   // F11c [D#8]: sahne alt tavanında kalan USD (aynı sorgudan; plan anı kapasite rezervasyonu)
   const sahneKalanUsd = (AV.SAHNE_TAVAN_ORAN * tavan * 1e6 - (Number(r.musd_sahne) || 0)) / 1e6;
-  return { model, dolu, istemDolu, sahneDolu, sahneKalanUsd, musd, fiyatsiz, tavan, tok };
+  return { model, dolu, istemDolu, sahneDolu, sahneKalanUsd, musd, fiyatsiz, tavan, tok, bayrak: puanBayrak(r) };  // F13-2c: plan() yaraticiAta'ya geçirir (puan_kutuphane)
 }
 
 async function onbellekOku(c, uid, proje, hash) {
@@ -1242,7 +1242,7 @@ export async function plan(c, a, v, secenek = {}) {
     let ozel = bugun ? atamaUygula(yanit.film, bugun) : null;
     const onceki = [];
     if (!ozel) {
-      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v) });
+      const y = await yaraticiAta(c, { uid, proje, day, film: yanit.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v), kb: t?.bayrak, kyon: yon });
       onceki.push(yaraticiDeyim(db, { uid, proje, day, vg: 0, atama: y.atama, ...(ben ? { tur: "benzer" } : {}) }));
       ozel = y.ozel;
     }
@@ -1401,7 +1401,7 @@ export async function plan(c, a, v, secenek = {}) {
     // önbelleğe atamasız film yazılır (isabette atama yeniden kurulur); yanıttaki film özel sahneli
     await onbellekYaz(c, uid, proje, hash, "plan", { ...sonuc, film: structuredClone(temiz.film) });
     const kart = ben ? ben.gorsel_dil : await kartBelirle(db, uid, proje, day, v);
-    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v) });
+    const y = await yaraticiAta(c, { uid, proje, day, film: sonuc.film, ...ozelSecim(v), oran: v.oran, dil: v.dil, brif: { konu: v.konu, rakam: v.kaynakli_rakam, kitle: v.kitle, amac: v.amac, ton: v.ton }, gd: kart, ...benzerAta(ben), sekil: sekilAta(v), kb: t?.bayrak, kyon: yon });
     // satırdaki vg = bu proje için bugün ödenen toplam (fark ödendiyse de vg_yar; benzerde vg_ben): iade en çok tavan − taban (iadeSinir)
     await kartKaydet(c, uid, proje, v, sonuc.film, kart, [yaraticiDeyim(db, { uid, proje, day, vg: charged ? (ben ? K.vg_ben : K.vg_yar) : 0, atama: y.atama,
       ...(ben ? { tur: "benzer" } : {}) })], ben?.ebeveyn_id);

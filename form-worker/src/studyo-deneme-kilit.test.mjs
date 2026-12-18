@@ -78,7 +78,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-hesap.js": "f25", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f20",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a40", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a41", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
     "smc-en.js": "ak5", "bilesenler.css": "f2",

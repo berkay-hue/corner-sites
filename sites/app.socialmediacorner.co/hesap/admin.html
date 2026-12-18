@@ -30,7 +30,7 @@
 <script src="/assets/aivideo-sahne-host.js?v=f11" defer></script>
 <script src="/assets/aivideo-gorsel-dil.js?v=f1" defer></script>
 <script src="/assets/aivideo-puan-etiket.js?v=f1" defer></script>
-<script src="/assets/smc-admin.js?v=a40" defer></script>
+<script src="/assets/smc-admin.js?v=a41" defer></script>
 <script src="/assets/smc-hesap.js?v=f25" defer></script>
 <script src="/assets/ust-hesap.js?v=f19" defer></script>
 <script src="/assets/hak-cip.js?v=f13" defer></script>
@@ -255,6 +255,7 @@
             <select class="kutu" id="ad-sahne-sira">
               <option value="yeni">En yeni</option>
               <option value="begeni">Beğeni</option>
+              <option value="puan">Puan</option>
             </select>
           </div>
           <div class="alan-k">
@@ -311,6 +312,7 @@
           <div class="ad-bolum ad-bolum-tam"><h2>Günlük AI video tavanı</h2><div class="ad-m-tavan" id="ad-m-tavan"></div></div>
           <div class="ad-bolum ad-bolum-tam"><h2>Yaratıcı AI video</h2><div id="ad-m-yaratici"></div></div>
           <div class="ad-bolum ad-bolum-tam"><h2>AI video puanları</h2><div class="ad-m-arac"><div class="alan-k"><label class="etiket" for="ad-m-puan-gun">Dönem</label><select class="kutu" id="ad-m-puan-gun"><option value="7">Son 7 gün</option><option value="30" selected>Son 30 gün</option><option value="92">Son 92 gün</option></select></div></div><div class="ad-m-puan" id="ad-m-puan" aria-live="polite"></div></div>
+          <div class="ad-bolum ad-bolum-tam"><h2>Haftalık rapor</h2><div class="ad-m-arac"><div class="alan-k"><label class="etiket" for="ad-m-puan-hafta">Hafta</label><select class="kutu" id="ad-m-puan-hafta"><option value="">Son hafta</option></select></div></div><div class="ad-m-puan" id="ad-m-puan-rapor" aria-live="polite"></div></div>
           <div class="ad-bolum ad-bolum-tam">
             <h2 id="ad-m-grafik-bas">Günlük maliyet (özelliğe göre)</h2>
             <div class="ad-m-arac"><button type="button" class="btn btn-cizgi btn-kucuk" id="ad-m-gorunum" aria-pressed="false" aria-controls="ad-m-grafik">Tablo görünümü</button></div>
@@ -356,6 +358,11 @@
                 <div class="alan-k"><label class="etiket" for="ad-m-kur">USD/TRY kuru</label><input class="kutu" type="number" id="ad-m-kur" min="1" max="1000" step="any" inputmode="decimal" aria-describedby="ad-m-kur-ipucu"><p class="ince" id="ad-m-kur-ipucu">Yalnız TL bilgisi için; boş bırakılırsa TL gösterilmez.</p></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-tavan-g">Günlük AI video tavanı (USD)</label><input class="kutu" type="number" id="ad-m-tavan-g" min="0" max="10000" step="any" inputmode="decimal"></div>
                 <div class="alan-k"><label class="etiket" for="ad-m-avmodel">AI video modeli</label><select class="kutu" id="ad-m-avmodel"><option value="">Seçilmedi</option></select></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-puan_kutuphane">Puan: sahne kütüphanesi</label><select class="kutu ad-m-bayrak" id="ad-m-puan_kutuphane" data-anahtar="puan_kutuphane"><option value="0">0 · Kapalı</option><option value="1">1 · Gölge</option><option value="2">2 · Yalnız yönetim</option><option value="3">3 · Herkes</option></select></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-puan_ornek">Puan: örnek sahne kodları</label><select class="kutu ad-m-bayrak" id="ad-m-puan_ornek" data-anahtar="puan_ornek"><option value="0">0 · Kapalı</option><option value="1">1 · Gölge</option><option value="2">2 · Yalnız yönetim</option><option value="3">3 · Herkes</option></select></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-puan_agirlik">Puan: seçim ağırlıkları</label><select class="kutu ad-m-bayrak" id="ad-m-puan_agirlik" data-anahtar="puan_agirlik"><option value="0">0 · Kapalı</option><option value="1">1 · Gölge</option><option value="2">2 · Yalnız yönetim</option><option value="3">3 · Herkes</option></select></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-puan_rapor">Puan: haftalık rapor</label><select class="kutu ad-m-bayrak" id="ad-m-puan_rapor" data-anahtar="puan_rapor"><option value="0">0 · Kapalı</option><option value="1">1 · Açık</option></select></div>
+                <div class="alan-k"><label class="etiket" for="ad-m-puan_kontrol_pay">Puan: kontrol kolu payı (%)</label><input class="kutu ad-m-bayrak" type="number" id="ad-m-puan_kontrol_pay" data-anahtar="puan_kontrol_pay" min="0" max="50" step="1" inputmode="numeric" aria-describedby="ad-m-pay-ipucu"><p class="ince" id="ad-m-pay-ipucu">0–50; boşsa 20. Kontrol kolundaki projelerde puandan öğrenme etkileri kapalıdır.</p></div>
               </div>
               <p class="ad-hata" id="ad-m-ayar-hata" role="alert"></p>
               <div class="ad-m-gonder"><button type="submit" class="btn btn-ana" id="ad-m-ayar-kaydet">Ayarları kaydet</button></div>
