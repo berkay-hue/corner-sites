@@ -212,3 +212,102 @@ function adayMi(kod, iz) {
   for (const k of kucuk(parca.join(" ")).matchAll(KELIME_RE)) if (iz.has(izKod(k[0]))) return false;
   return true;
 }
+
+// F14-3 klip sahnesi (k5 (b) seçeneği): atamadaki klip kaydı geçerli mi (aivideo-klip.js de bunu kullanır; döngüsel içe aktarma olmasın diye burada).
+export const klipGecerli = o => !!o && typeof o === "object" && Number.isFinite(o.id) && typeof o.url === "string" && /^https:\/\/videos\.pexels\.com\//.test(o.url);
+
+// Klip sahnesi kodunun belirlenimci denetimi (denetle()'den SONRA, yalnız klip sahnesinde). "" geçer; yoksa ret nedeni:
+// "klip:zemin" tam kare dolgu ya da doku (klibi örter), "klip:kart" bir metin çağrısından (y.metin, y.kinetik, fillText/strokeText) önce
+// (bir önceki metinden beri) geçerli kart yok, "klip:rakam" insanlı klipte sayı/sayac (Ö7: insan üstüne rakam/iddia yazılmaz).
+// F14-5c (R1/R2, k5 uyumu): kart YALNIZ y.kutu'dur (k5 G4b grupsuz ham fillRect/roundRect'i atlayabilir); dolgusuz yalnız cizgi'li
+// kutu kart değildir; statik çözülen globalAlpha < 1 ya da dolgu dizgisinde α < 0.9 (rgba/hsla, #RGBA/#RRGGBBAA, transparent) kart
+// sayılmaz. Çözülemeyen değer (ifade, değişken, palet) eski davranışta kalır: kart sayılır. Dizgi ve yorumlar taranmadan önce atılır.
+const KLIP_TAM_RE = /(?:\.(?:fillRect|rect|roundRect)\(|(?<![A-Za-z0-9_$])y\.kutu\(\s*[A-Za-z_$][\w$]*\s*,)\s*(?:0|-[\w.$]+)\s*,\s*(?:0|-[\w.$]+)\s*,\s*(?:y\.w|c\.canvas\.width|[wW])(?![\w$.])[^,;)]*,\s*(?:y\.h|c\.canvas\.height|[hH])(?![\w$.])/;
+const KLIP_DOKU_RE = /(?<![A-Za-z0-9_$])y\.doku\(/;
+const KLIP_SIRA_RE = /(?<![A-Za-z0-9_$])y\.(metin|kinetik|kutu)\(|\.(?:fillText|strokeText)\(|\.globalAlpha\s*([*\/+-]?)=(?!=)\s*([^;,)}\n]*)|\.(save|restore)\(\s*\)/g;
+const KLIP_RAKAM_RE = /(?<![A-Za-z0-9_$])sayilar(?![A-Za-z0-9_$])|\.sayac\(/;
+const KLIP_SAYI_RE = /^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+const KLIP_ACIK = { "(": ")", "[": "]", "{": "}" };
+// Tek doğrusal geçiş: her açılan parantez için kapanış konumu ve üst düzey virgülleri (iç içe çağrıda ikinci dereceye düşmez).
+function klipParantez(k) {
+  const harita = new Map(), yigin = [];
+  for (let i = 0; i < k.length; i++) {
+    const ch = k[i];
+    if (KLIP_ACIK[ch]) yigin.push({ i, ch, v: [] });
+    else if (ch === ",") { if (yigin.length) yigin[yigin.length - 1].v.push(i); }
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      const u = yigin.pop();
+      if (u && KLIP_ACIK[u.ch] === ch) harita.set(u.i, { son: i, v: u.v });
+      else if (u) yigin.push(u);
+    }
+  }
+  return harita;
+}
+// Dolgu dizgisinin statik α'sı (bilinmiyorsa 1): hex alfa, rgba/hsla (virgül ya da "/" sözdizimi, yüzde), transparent.
+function klipAlfa(r) {
+  const s = r.trim().toLowerCase();
+  if (s === "transparent") return 0;
+  let m = /^#([0-9a-f]{4}|[0-9a-f]{8})$/.exec(s);
+  if (m) return m[1].length === 4 ? parseInt(m[1][3] + m[1][3], 16) / 255 : parseInt(m[1].slice(6), 16) / 255;
+  m = /^(?:rgb|hsl)a?\(([^)]*)\)$/.exec(s);
+  if (!m) return 1;
+  const p = m[1].includes("/") ? m[1].split("/")[1] : m[1].split(",")[3];
+  if (p === undefined) return 1;
+  const a = p.trim(), n = parseFloat(a);
+  if (!/^[+]?(?:\d+\.?\d*|\.\d+)%?$/.test(a) || !Number.isFinite(n)) return 1;
+  return a.endsWith("%") ? n / 100 : n;
+}
+// y.kutu çağrısı kart mı: seçeneksiz / dolgulu / çözülemeyen seçenek → evet; yalnız cizgi (dolgu yok ya da null/undefined/'') → hayır;
+// dolgu tek dizgi değişmeziyse α < 0.9 → hayır.
+function klipKutuKart(k, ac, harita, dizgi) {
+  const a = harita.get(ac);
+  if (!a || a.v.length < 5) return true;
+  const o = k.slice(a.v[4] + 1, a.v[5] ?? a.son), bas = o.search(/\S/);
+  if (bas < 0 || o[bas] !== "{") return true;
+  const ob = a.v[4] + 1 + bas, oh = harita.get(ob);
+  if (!oh || k.slice(oh.son + 1, a.v[5] ?? a.son).trim()) return true;
+  let dolgu, cizgi = false, belirsiz = false;
+  for (let j = 0, i0 = ob + 1; j <= oh.v.length; j++) {
+    const i1 = j < oh.v.length ? oh.v[j] : oh.son, g = k.slice(i0, i1);
+    i0 = i1 + 1;
+    const m = /^\s*([A-Za-z_$][\w$]*)\s*(:?)/.exec(g);
+    if (!m) { if (g.trim()) belirsiz = true; continue; }
+    if (!m[2]) { if (m[1] === "dolgu") dolgu = null; else if (m[1] === "cizgi") cizgi = true; continue; }
+    if (m[1] === "cizgi") cizgi = true;
+    if (m[1] !== "dolgu") continue;
+    const d = g.slice(m[0].length).trim(), i = i1 - g.length + g.indexOf(d, m[0].length);
+    if (d === "null" || d === "undefined" || d === "void 0") dolgu = "";
+    else if (d === "''") dolgu = dizgi.has(i) ? dizgi.get(i) : null;
+    else dolgu = null;
+  }
+  if (dolgu === undefined || dolgu === "") return belirsiz || !cizgi;
+  return dolgu === null || klipAlfa(dolgu) >= 0.9;
+}
+export function klipDenetle(kod, { kisi = false } = {}) {
+  if (typeof kod !== "string") return "klip:zemin";
+  const k0 = kod.replace(YORUM_RE, " "), dizgi = new Map();
+  let k = "", son = 0;
+  for (const m of k0.matchAll(DIZGI_RE)) { k += k0.slice(son, m.index); dizgi.set(k.length, m[0].slice(1, -1)); k += "''"; son = m.index + m[0].length; }
+  k += k0.slice(son);
+  if (KLIP_TAM_RE.test(k) || KLIP_DOKU_RE.test(k)) return "klip:zemin";
+  let kart = false, alfa = 1, harita = null;
+  const yigin = [];
+  for (const m of k.matchAll(KLIP_SIRA_RE)) {
+    if (m[4]) { if (m[4] === "save") yigin.push(alfa); else if (yigin.length) alfa = yigin.pop(); continue; }
+    if (m[3] !== undefined) {
+      const v = m[3].trim(), n = KLIP_SAYI_RE.test(v) ? Number(v) : NaN;
+      alfa = !Number.isFinite(n) ? null : !m[2] ? n : m[2] === "*" && alfa !== null ? alfa * n : null;
+      continue;
+    }
+    if (m[1] === "kutu") {
+      if (alfa !== null && alfa < 1) continue;
+      harita ??= klipParantez(k);
+      if (klipKutuKart(k, m.index + m[0].length - 1, harita, dizgi)) kart = true;
+      continue;
+    }
+    if (!kart) return "klip:kart";
+    kart = false;
+  }
+  if (kisi && KLIP_RAKAM_RE.test(k)) return "klip:rakam";
+  return "";
+}

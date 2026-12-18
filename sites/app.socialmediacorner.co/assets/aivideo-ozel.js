@@ -40,7 +40,8 @@
       if (!k || typeof k !== 'object') return;
       var n = KREDI || {};
       ['birim', 'standart', 'yaratici', 'gelistir', 'benzer', 'kalan'].forEach(function (a) { var v = sayi(k[a]); if (v !== null) n[a] = v; });
-      if (typeof k.yaratici_acik === 'boolean') n.acik = k.yaratici_acik;
+      /* F14-5: gerçek video anahtarı (sunucu bayrağı). Tam kota yanıtında (yaratici_acik var) her seferinde yeniden kurulur: bayrak kapanınca düşer; kısmi {kalan} çağrıları dokunmaz */
+      if (typeof k.yaratici_acik === 'boolean') { n.acik = k.yaratici_acik; if (k.klip_acik === true) n.klip = true; else if (n.klip) n.klip = false; }
       if (n.kalan === undefined) return;
       KREDI = n;
       if (dinle) try { dinle(KREDI); } catch (e) { if (w.console) w.console.warn('[aivideo] kredi gösterilemedi', e); }

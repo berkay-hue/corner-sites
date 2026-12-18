@@ -84,14 +84,16 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
-    "studyo-kurgu-yayin.js": "f9", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f24", "aivideo.css": "f16", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f9", "aivideo-motor.js": "f9", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f6",
-    "aivideo-sahne-host.js": "f10", "aivideo-ozel.js": "f7", "aivideo-gorsel-dil.js": "f1",
+    "studyo-kurgu-yayin.js": "f10", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
+    "aivideo.js": "f25", "aivideo.css": "f16", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f10", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f7",
+    "aivideo-sahne-host.js": "f10", "aivideo-ozel.js": "f8", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
     "aivideo-brif.js": "f2",
     /* F13-1: puan bileşeni + etiket kataloğu */
     "aivideo-puan.js": "f1", "aivideo-puan-etiket.js": "f1",
+    /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
+    "aivideo-klip.js": "f1", "aivideo-klip-arayuz.js": "f1",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
     "aivideo-paket/minimal.js": "f2", "aivideo-paket/pop.js": "f2", "aivideo-paket/retro.js": "f2", "aivideo-paket/organik.js": "f2", "aivideo-paket/kinetik.js": "f2", "aivideo-paket/veri.js": "f2", "aivideo-paket/kurumsal.js": "f2",
   };
@@ -130,7 +132,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F11: özel sahne modülü */
     "aivideo-ozel.js",
     /* F12-6: brif modülü */
-    "aivideo-brif.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-brif.js",
+    /* F14: klip katmanı + klip arayüzü yalnız iki AI Video sayfasında */
+    "aivideo-klip.js", "aivideo-klip-arayuz.js"]) assert.equal(sayi[m], 2, m);
   /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
   assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* F11b: görsel dil kataloğu iki AI Video sayfasında (paletten önce) + yönetim Sahne kütüphanesinde (görsel dil adı) */

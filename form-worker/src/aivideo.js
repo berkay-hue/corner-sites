@@ -28,6 +28,7 @@ import {
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
+import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js";
 import { puan, puanlar } from "./aivideo-puan.js";
 import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
@@ -125,6 +126,10 @@ const VERI_SEMA_YAR = O({
 // F12-3: nesneler isteğe bağlı (≤3 kısa ad); sunucu yalnız TR+EN eş anlam sözlüğüyle gerçek ikon adına eşler (aivideo-ikon-esle.js).
 export const SAHNE_SEMA_YAR = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR, nesneler: A(S) }, ["satirlar", "gorsel", "vurus"]);
 export const FILM_SEMA_YAR = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), sahneler: A(SAHNE_SEMA_YAR), aciklama: S, etiketler: A(S) });
+// F14-3 (bayrak arkasında, yalnız klip açık plan): sahne başına zorunlu klip = altta oynayacak stok video için insansız İngilizce sorgu
+// (≤4 kelime; sahneTemizle küçültür/kırpar). Klip kapalıyken FILM_SEMA_YAR birebir gider.
+export const SAHNE_SEMA_YARK = O({ satirlar: A(S), gorsel: S, vurus: I, veri: VERI_SEMA_YAR, nesneler: A(S), klip: S }, ["satirlar", "gorsel", "vurus", "klip"]);
+export const FILM_SEMA_YARK = O({ v: I, baslik: S, dil: E(DIL), bpm: I, palet: E(PALET), sahneler: A(SAHNE_SEMA_YARK), aciklama: S, etiketler: A(S) });
 export const REVIZE_SEMA = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA })) });
 export const REVIZE_SEMA_YAR = O({ sahneler: A(O({ i: I, sahne: SAHNE_SEMA_YAR })) });
 // İstem: enum'lar tek yerden (TARZ/AMAC/TON genişleyince şema ve sistem istemi kendiliğinden uyar)
@@ -406,6 +411,10 @@ export function sahneTemizle(x, opt = {}) {
   // asla geçmez; sahne() bunları ikonEsle ile gerçek ikon adına çevirir, eşleşmeyen sessizce düşer.
   const nes = (Array.isArray(x.nesneler) ? x.nesneler.slice(0, 8) : []).filter(v => typeof v === "string").map(v => metin(v, 24)).filter(Boolean).slice(0, 3);
   if (nes.length) s.nesneler = nes;
+  // F14-3 (yalnız klip açık planda gelir): stok klip sorgusu; küçük harf [a-z0-9], ≤4 kelime, ≤40 karakter (sözcük bütün). İstemci birebir.
+  const kq = typeof x.klip === "string" ? x.klip.slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean).slice(0, 4) : [];
+  while (kq.length && kq.join(" ").length > 40) kq.pop();
+  if (kq.length) s.klip = kq.join(" ");
   const h = hareketTemizle(x.hareket);
   if (h) s.hareket = h;
   return s;
@@ -1024,7 +1033,7 @@ async function modelCagir(c, mod, v, model, ms) {
   // F11c §1.4: yaratıcı kip (plan + revize) bağlamsız SISTEM_YAR_BLOK ile gider; standart istek baytları değişmez
   return llmJson(c.env, c.io.fetch, {
     system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: plan ? (yar ? planMesajiYar(v) : planMesaji(v)) : yar ? revizeMesajiYar(v) : revizeMesaji(v),
-    schema: plan ? (yar ? FILM_SEMA_YAR : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
+    schema: plan ? (yar ? (v.klip === true ? FILM_SEMA_YARK : FILM_SEMA_YAR) : FILM_SEMA) : yar ? REVIZE_SEMA_YAR : REVIZE_SEMA,
     maxTokens: plan ? (yar ? AV.MAX_TOK_PLAN_YAR : AV.MAX_TOK_PLAN) : revizeTok(v.sahneler.length), timeout: ms || (plan ? AV.T_PLAN : AV.T_REVIZE), model, tekDeneme: true,
   });
 }
@@ -1077,6 +1086,12 @@ export async function aivideoRoute(c) {
   if (body.mod === "puan" || body.mod === "puanlar") {  // F13-1 (aivideo-puan.js): herkese açık; deneme bitmiş/demo hesap da puanlar
     if (c.size > AV.PUAN_BODY) return fail("too_large", 413, origin);
     return body.mod === "puan" ? puan(c, a) : puanlar(c, a);
+  }
+  if (body.mod === "klip_degistir" || body.mod === "klip_oku") {  // F14-5 (aivideo-klip.js): değiştir = başka Pexels klibi; oku = yeniden açılışta kayıtlı klipler
+    if (c.size > KLIP_DEG_BODY) return fail("too_large", 413, origin);
+    if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
+    if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
+    return body.mod === "klip_oku" ? klipOku(c, a) : klipDegistir(c, a);
   }
   if (body.mod !== "plan" && body.mod !== "revize") return fail("bad_input", 400, origin, { field: "mod" });
   if (typeof body.proje_id !== "string" || !PROJE_RE.test(body.proje_id)) return fail("bad_input", 400, origin, { field: "proje_id" });
@@ -1173,11 +1188,12 @@ export async function plan(c, a, v, secenek = {}) {
   const uid = a.user.id, proje = ben ? ben.cocuk_id : body.proje_id, P = a.P;
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
+  if (yar && await klipAcik(c, uid)) v = { ...v, klip: true };  // F14-3: klip kapısı (F14-2) açıksa plan şeması/istemi klip sorgusu ister
   if (yar && v.eski) console.log("aivideo eski_istemci"); // [D#16] uyumluluk dalı: 14 gün görülmezse kaldırılır (llm_usage ayrımı yok)
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, hash } = o0, month = day.slice(0, 7);
@@ -1232,7 +1248,8 @@ export async function plan(c, a, v, secenek = {}) {
     }
     await kartKaydet(c, uid, proje, v, yanit.film, kart, onceki, ben?.ebeveyn_id);
     yanit.film.gorsel_dil = kart;
-    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, yanit.film) }, 200, origin);
+    const kl = await klipYanit(c, { uid, proje, day, n: yanit.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v] });  // F14-2: kapı kapalıysa {} (yanıt aynı)
+    return json({ ...yanit, kip: "yaratici", ozel, ...kredi(0, m.vg), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, yanit.film), ...kl }, 200, origin);
   }
   if (t.dolu) return avytIade(fail("daily_usd_cap", 503, origin));
 
@@ -1392,8 +1409,9 @@ export async function plan(c, a, v, secenek = {}) {
     // film özel sahneye uygun değilse (çok kısa) fark hemen iade edilir (bos: ozel_plan = 0 korumasının tek istisnası)
     const iade = y.atama.s.length ? 0 : await iadeKontrol(c, uid, proje, { bos: true });
     if (iade) vg = Math.max(0, vg - iade / K.birim);
+    const kl = iade ? {} : await klipYanit(c, { uid, proje, day, n: sonuc.film.sahneler.length, acik: v.klip === true, brif: [v.konu, v.kitle, v.kaynakli_rakam, v.brif_ek, v] });  // F14-2: kapı kapalıysa {} (yanıt aynı)
     return json({ ok: true, ...sonuc, kalan: kalan(vg, nn), charged, kip: "yaratici", ozel: y.ozel, ...kredi(charged ? odenen - iade / K.birim : 0, vg),
-      ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, sonuc.film) }, 200, origin);
+      ...(iade ? { iade: { kredi: iade } } : {}), ...kartYanit(kart, v.dil), ...benzerYanit(ben), ...brifYanit(v, sonuc.film), ...kl }, 200, origin);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   const iade = sinif === "hepsi" ? [...hak, ...gunluk] : hak;
@@ -1588,6 +1606,7 @@ export async function aivideoDurum(c, a, m, U) {
   // F11b alanları yalnız Yaratıcı açıkken: bayrak kapalıyken yanıt F11 ile aynı kalır (begeni sorgusu da çalışmaz)
   if (yar) {
     r.aivideo_kredi = { birim: K.birim, standart: K.standart, yaratici: K.yaratici, gelistir: K.gelistir, benzer: K.benzer, kalan: kredi.kalan, yaratici_acik: true };
+    if (await klipGosterilir(c, yon)) r.aivideo_kredi.klip_acik = true;  // F14-5: "Gerçek video" anahtarı; kapalıyken alan yok (yanıt aynı)
     r.begeni_n = await begeniSay(c.db, uid);  // Beğendiklerim sayısı (0040 yoksa 0)
   }
   return r;

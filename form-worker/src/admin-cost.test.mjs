@@ -395,3 +395,14 @@ test("cost-price gecerli_gun: geçmiş gün yalnız F1 canlı günü (2026-12-14
     Date.now = gercek;
   }
 });
+
+test("cost-ayar F14-2: aivideo_klip yalnız 0/1 (sayı); '1' olarak yazılır, 0 ile kapanır", async () => {
+  const { db, call } = setup();
+  const A = "/app/admin/cost-ayar";
+  for (const v of ["1", true, 2, -1, null]) assert.deepEqual(fail(await call("POST", A, { body: { aivideo_klip: v } })), [400, "aivideo_klip"], String(v));
+  let r = await call("POST", A, { body: { aivideo_klip: 1 } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.ayar.aivideo_klip.deger, "1");
+  r = await call("POST", A, { body: { aivideo_klip: 0 } });
+  assert.equal(db.prepare("SELECT deger FROM llm_ayar WHERE anahtar = 'aivideo_klip'").get().deger, "0");
+});
