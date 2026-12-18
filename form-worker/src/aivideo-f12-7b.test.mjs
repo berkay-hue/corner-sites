@@ -16,12 +16,12 @@ const h16 = x => createHash("sha256").update(x).digest("hex").slice(0, 16);
 
 test("8b blok: av-sahne11-y, ≤6144 B; k15 biçim kuralı; k12/k16/k17 (≤4 ikon, ≤1 soluk şekil) aynı; YARK/k2/standart izleri aynı", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne11-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne12-y"); // F12-7c: k17 döngü ikon sınırı + klipsiz k3 mesajı bloklu
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   assert.match(B, /\n15\. Biçimi y\.sekil, y\.egri, y\.hacim, y\.ikon kurar; kutu\/daire yalnız metin kartı\.\n/);
   assert.ok(!B.includes("Kompozisyonu"), "eski k15 yok (k13 + k17 taşır)");
   for (const p of ["12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz (istisna: metnin zemin kartı)",
-    "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz", "gülen yüz, surat ya da daire+göz çizme", "sahnede en çok 4 ikon",
+    "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz", "gülen yüz, surat ya da daire+göz çizme", "≤4 y.ikon, döngüde de.",
     "Kavramsız en çok 1 soluk arka plan şekli, bant dışında. blob/damla/bulut/yildiz yalnız metin anarsa.", "baslik, metinler[]",
     "her sahne şablonsuz yazılır."]) assert.ok(B.includes(p), p);
   assert.ok(!B.includes("\n18. ") && !B.includes("daire ve kutu yalnız") && !B.includes("fillRect("));
@@ -54,11 +54,11 @@ test("8b mesaj: BİÇİM DİLİ yalnız klipsiz k3'te; k2 ve klip mesajı aynı;
   const D = SI.BICIM_DILI;
   assert.equal(D, SI.bicimDili(), "aile/şekil dili yokken yumuşak liste");
   for (const p of ["y.sekil (squircle, kapsul, kemer, yaprak, dalga)", "y.egri", "c.bezierCurveTo", "y.hacim", "adıyla y.ikon",
-    "stil:'rozet'", "gölge y.golge, kopya kutu yok", "süs noktası yok"]) assert.ok(D.includes(p), p);
+    "stil:'dolu'/'rozet'", "odak nesne dolgulu", "ikon altına ayrı kart/hale yok", "gölge y.golge, kopya kutu yok", "süs noktası yok"]) assert.ok(D.includes(p), p);
   for (const y of ["blob", "damla", "bulut", "yildiz", "yuz_", "daire ve kutu yalnız"]) assert.ok(!D.includes(y), y);
 });
 
-test("8b inceleme: BİÇİM DİLİ ŞEKİL AİLESİ / ŞEKİL DİLİ ile çelişmez (kesik_katman kaydırılmış katman, keskin köşeli, çizgisel kontur); ≤330 B", () => {
+test("8b inceleme: BİÇİM DİLİ ŞEKİL AİLESİ / ŞEKİL DİLİ ile çelişmez (kesik_katman kaydırılmış katman, keskin köşeli, çizgisel kontur); ≤370 B (F12-7c BICIM_ODAK)", () => {
   const v = { i: 1, n: 6, sure: 3, oran: "9:16", dil: "tr", metin: "m", veri: { metinler: [3] } };
   const yumusakListe = /squircle|kapsul|yaprak/;
   // keskin seçimi + kesik_katman (SEKIL_DILI_AILE.keskin) — incelemedeki senaryo
@@ -76,11 +76,11 @@ test("8b inceleme: BİÇİM DİLİ ŞEKİL AİLESİ / ŞEKİL DİLİ ile çeliş
   assert.equal(SI.bicimDili("kesik_katman", "organik"), SI.bicimDili("kesik_katman"), "kesik_katman + yumuşak dil → yumuşak liste");
   assert.equal(SI.bicimDili("yok_boyle", "yok"), SI.BICIM_DILI, "geçersiz değer varsayılana düşer");
   assert.equal(SI.sahneMesajiYar({ ...v, k3: true, aile: "yok_boyle", sekilDili: "keskin" }).includes(SI.bicimDili(null, "keskin")), true, "geçersiz aile mesajda yok sayılır");
-  // önbelleksiz girdi bütçesi: her birleşim ≤330 B (eski sabit 446 B), hiçbirinde süs şekli/kaydırılmış kopya kutu yok
+  // önbelleksiz girdi bütçesi: her birleşim ≤370 B (F12-7c odak dolgu/kontur cümlesi +≤44 B; eski sabit 446 B), hiçbirinde süs şekli/kaydırılmış kopya kutu yok
   for (const a of [null, "organik", "yumusak", "kesik_katman", "cizgi_ikon", "akiskan_egri", "izometrik", "dolu_ikon", "keskin_geometrik"])
     for (const d of [null, "yumusak", "keskin", "organik", "cizgisel"]) {
       const t = SI.bicimDili(a, d);
-      assert.ok(Buffer.byteLength(t) <= 330, `${a}/${d} ${Buffer.byteLength(t)}`);
+      assert.ok(Buffer.byteLength(t) <= 370, `${a}/${d} ${Buffer.byteLength(t)}`);
       for (const y of ["blob", "damla", "bulut", "yildiz"]) assert.ok(!t.includes(y), `${a}/${d} ${y}`);
     }
   // klip ve k2 mesajı aile/şekil diliyle de BİÇİM DİLİ almaz

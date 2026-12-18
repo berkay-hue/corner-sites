@@ -386,8 +386,8 @@ test("motor: gerçek SmcAvKlip kur([]) ve klipsiz filmde kayıtlıyken kare, mod
 test("YARK yk3: sürüm, kural 11 tek anlamlı (kart bg/fg ya da vurgu/vurguUstu, en az biri vurgu) + sona dek hareket; ≤ 6144 B; YAR3 izi pinli (F12-7 8b)", () => {
   const Y = SI.SAHNE_SISTEM_YARK_BLOK, Y3 = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.equal(SI.SAHNE_YARK_SURUM, "av-sahne10-yk3");
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne11-y", "YAR3 sürümü (F12-7 8b)");
-  assert.equal(h16(Y3), "027f58c6bf7d8c2a", "YAR3 bloğu (F12-7 8b k15; YARK aynı kaldı)");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne12-y", "YAR3 sürümü (F12-7c)");
+  assert.equal(h16(Y3), "2c7d43e16b37d974", "YAR3 bloğu (F12-7c k17 döngü; YARK aynı kaldı)");
   assert.ok(Buffer.byteLength(Y) <= 6144, String(Buffer.byteLength(Y)));
   const k11 = Y.match(/\n11\.[^\n]*/)[0];
   assert.match(k11, /Kart dolgusu y\.palet\.bg \(metin fg\) ya da y\.palet\.vurgu \(metin vurguUstu\); en az bir kart vurgu dolgulu\./);
