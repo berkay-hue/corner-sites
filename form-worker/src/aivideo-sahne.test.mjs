@@ -1063,6 +1063,8 @@ test("F11c yaraticiAta hepsi: her indeks ozel, kapanis dahil", async () => {
 const SI = await import("./aivideo-sahne-istem.js");
 // Madde 10: sahne çağrısının sistem bloğu istem önbelleğine girer → gövdede tek elemanlı dizi + cache_control.
 const onb = text => [{ type: "text", text, cache_control: { type: "ephemeral" } }];
+// F12-7d 3b: yalnız k3 (klipsiz) sistem bloğu 1 saat önbellek
+const onb1sa = text => [{ type: "text", text, cache_control: { type: "ephemeral", ttl: "1h" } }];
 const { yarMesajVeri, teknikEtiket } = await import("./aivideo-sahne.js");
 const sha256 = s => createHash("sha256").update(s).digest("hex");
 const userMetni = b => b.messages.map(m => typeof m.content === "string" ? m.content : m.content.map(x => x.text || "").join("")).join("\n");
@@ -1125,7 +1127,7 @@ test("F11c sahneMesaji av-sahne3 içeriği", async () => {
   assert.deepEqual(r.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR_BLOK));
   const um = userMetni(r.f.bodies[0]);
   assert.ok(um.includes("Haftalık rapor") && um.includes("üç adım sırayla") && um.includes("GÖRSEL İPUCU") && !/TEKN[İI]K/.test(um));
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne12-y");  // F12-7c: k3 mesajı önbellekli bloklar + BICIM_ODAK; F12-7 8b: k15 biçim kuralı + BİÇİM DİLİ; F12-8d: istem sadeleşmesi (F12-5: şekil dili / foto hissi / görsel fikir satırları)
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne13-y");  // F12-7d: y. önekli yardımcılar + k9/k17 + ANA ÖĞE + 1 saat önbellek; F12-7c: k3 mesajı önbellekli bloklar + BICIM_ODAK; F12-7 8b: k15 biçim kuralı + BİÇİM DİLİ; F12-8d: istem sadeleşmesi (F12-5: şekil dili / foto hissi / görsel fikir satırları)
   assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
   assert.equal(one(db2, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r.body.kod_id).istem_surum, SI.SAHNE_YAR2_SURUM);
   assert.ok(!um.includes("ÖNERİLEN İKONLAR"));
@@ -1959,7 +1961,7 @@ test("F12-3 k3 bloğu: ≤6 KB, k3 API + ikon listesi + kurallar 16–17 (F12-8d
   assert.equal(sha256(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b93ce27db691fcc71ad442a3c4fe087bc31efd6aaedabd8ea2");
   assert.notEqual(B3, B2);
   for (const p of ["ikon(c,ad,x,y,boyut,{stil:", "sekil(c,tur,x,y,w,h,", "hacim(c,tur,x,y,w,h,", "egri(c,", "gradyan(c,", "golge(c,", "doku(c,", "titre}",
-    "İKON ADLARI", "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz", "17. Her eleman <sahne_metni> ya da GÖRSEL FİKİRLER'den bir kavram gösterir", "≤4 y.ikon, döngüde de.", "Kavramsız en çok 1 soluk arka plan şekli, bant dışında",
+    "İKON ADLARI", "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz", "17. Her eleman <sahne_metni> ya da GÖRSEL FİKİRLER'den bir kavram gösterir", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil.", "Kavramsız en çok 1 soluk arka plan şekli, bant dışında",
     "12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz", "kutu/cubuk x,y SOL-ÜST köşe", "durum yalnız t'den hesaplanır",
     "globalAlpha'yı çizimden sonra 1'e döndür", "renk/dolgu/cizgi/iz: y.palet.<ad> (hex)", "{yogunluk ≤0.15}",
     // inceleme: gradyan yalnız palet anahtarı + fillStyle; veri yardımcıları ana şekil; 3 adım iki sütun değil; kapanış hapı yok
@@ -2012,7 +2014,7 @@ test("F12-3 nesneler: yaraticiAta hepsi'de ik (yalnız kanonik ikon adı), bilin
   assert.deepEqual(sahneTemizle({ ...taban, nesneler: ["  roket  ", "", 5, "kalp", "ev", "araba"] }).nesneler, ["roket", "kalp", "ev"]);
 });
 
-test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİL AİLESİ + av-sahne12-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
+test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİL AİLESİ + av-sahne13-y; diğer her değer k2 (eski blok, satır yok, av-sahne6-y); önbellek k3 kodunu k2'ye vermez", async () => {
   const db = freshDb({ gd: true });
   const { pid } = await hepsiKaydet(db, { film: NES_FILM(), gd: "gb" });
   const log = console.log, yazilan = [];
@@ -2020,16 +2022,17 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   let r3;
   try { r3 = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 }, { q: [kodLlm(IKONLU)] }); } finally { console.log = log; }
   assert.deepEqual([r3.status, r3.body.ok, r3.body.kod], [200, true, IKONLU], JSON.stringify(r3.body));
-  assert.deepEqual(r3.f.bodies[0].system, onb(SI.SAHNE_SISTEM_YAR3_BLOK));
+  assert.deepEqual(r3.f.bodies[0].system, onb1sa(SI.SAHNE_SISTEM_YAR3_BLOK));
   const um3 = userMetni(r3.f.bodies[0]);
   // F12-7c: klipsiz k3 gövdesi üç content bloğu; ilk ikisi önbellekli, sahne kuyruğu sonda önbelleksiz; sistem dahil ≤4 kırılma noktası
   const c3 = r3.f.bodies[0].messages[0].content;
   assert.ok(Array.isArray(c3) && c3.length === 3 && c3.every(x => x.type === "text"), JSON.stringify(c3).slice(0, 200));
   assert.deepEqual(c3.map(x => x.cache_control?.type ?? null), ["ephemeral", "ephemeral", null]);
+  assert.deepEqual(c3.map(x => x.cache_control?.ttl ?? null), ["1h", null, null], "F12-7d 3b: B1 1 saat, B2 5 dk");
   assert.equal(c3[0].text, SI.SAHNE_MESAJ_SABIT_K3);
   assert.ok(JSON.stringify(r3.f.bodies[0]).split('"cache_control"').length - 1 <= 4);
   assert.ok(um3.includes("ÖNERİLEN İKONLAR: musteri, roket") && !um3.includes("rocket") && !um3.includes("bilinmeyen"));
-  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne12-y");
+  assert.equal(one(db, "SELECT istem_surum FROM aivideo_sahne_kod WHERE id = ?", r3.body.kod_id).istem_surum, "av-sahne13-y");
   // F12-4: atamadaki sa (sahne 2) k3 mesajında ŞEKİL AİLESİ satırı olur; önceki sahnenin (1) ailesi de yazılır
   const atS = JSON.parse(one(db, "SELECT atama FROM aivideo_yaratici WHERE proje_id = ?", pid).atama).s;
   const sa2 = atS.find(x => x.sahne_i === 2).sa, sa1 = atS.find(x => x.sahne_i === 1).sa;
@@ -2061,6 +2064,31 @@ test("F12-3 kabuk kapısı: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR + ŞEKİ
   assert.deepEqual([r4b.body.kod_id, r4b.body.onbellek, r4b.f.llm], [r4.body.kod_id, true, 0]);
   const r4c = await sahneCall(db, { proje_id: pid, sahne_i: 4, kabuk: "3" }, { q: [kodLlm(KOD2)] });
   assert.deepEqual([r4c.body.ok, r4c.body.onbellek, r4c.f.llm, r4c.f.bodies[0].system], [true, undefined, 1, onb(SI.SAHNE_SISTEM_YAR_BLOK)]);
+});
+
+// F12-7d 2c (B-2): statik ikon döngüsü kare başı >6 → yalnız ilk denemede denetim:ikon; son denemede kabul + günlük; statik olmayan döngü reddedilmez
+const IKON_DONGU = "sahne(function(c,t,y){c.fillStyle=y.palet.bg;c.fillRect(0,0,y.w,y.h);for(var i=0;i<4;i++){for(var j=0;j<6;j++){y.ikon(c,'roket',y.w*(0.1+0.2*i),y.h*(0.2+0.1*j),y.w*0.05);}}y.ikon(c,'roket',y.w*0.5,y.h*0.5,y.w*0.35,{stil:'dolu'});});";
+const IKON_DINAMIK = "sahne(function(c,t,y){var a=y.veri.maddeler||[];c.fillStyle=y.palet.bg;c.fillRect(0,0,y.w,y.h);for(var i=0;i<a.length;i++){y.ikon(c,'roket',y.w*0.2,y.h*(0.2+0.1*i),y.w*0.05);}y.ikon(c,'roket',y.w*0.5,y.h*0.5,y.w*0.35);});";
+test("F12-7d ikon döngüsü: k3 ilk deneme denetim:ikon (tekrar_var), tekrar:true kabul + ikon_asim günlüğü; statik olmayan döngü geçer; k2 kapı dışı", async () => {
+  const db = freshDb({ gd: true });
+  const { pid } = await hepsiKaydet(db, { film: NES_FILM(), gd: "gb" });
+  const log = console.log, yazilan = [];
+  console.log = (...x) => yazilan.push(x.join(" "));
+  let a, b, d, k2;
+  try {
+    a = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3 }, { q: [kodLlm(IKON_DONGU)] });
+    b = await sahneCall(db, { proje_id: pid, sahne_i: 2, kabuk: 3, tekrar: true, onceki_hata: "denetim:ikon" }, { q: [kodLlm(IKON_DONGU)] });
+    d = await sahneCall(db, { proje_id: pid, sahne_i: 3, kabuk: 3 }, { q: [kodLlm(IKON_DINAMIK)] });
+    k2 = await sahneCall(db, { proje_id: pid, sahne_i: 4 }, { q: [kodLlm(IKON_DONGU)] });
+  } finally { console.log = log; }
+  assert.deepEqual([a.status, a.body.ok, a.body.error, a.body.kural, a.body.tekrar_var, a.body.iade], [200, false, "denetim", "denetim:ikon", true, undefined], JSON.stringify(a.body));
+  assert.deepEqual([b.status, b.body.ok, b.body.kod], [200, true, IKON_DONGU], JSON.stringify(b.body));
+  // ikinci istekte önceki hata cümlesi (ONCEKI_CUMLE) kullanıcı mesajına girer
+  assert.ok(userMetni(b.f.bodies[0]).includes(SI.ONCEKI_CUMLE["denetim:ikon"]), "denetim:ikon düzeltme cümlesi");
+  assert.deepEqual([d.status, d.body.ok], [200, true], "y.veri uzunluğuna bağlı döngü statik değil → ret yok");
+  assert.deepEqual([k2.status, k2.body.ok], [200, true], "k2 (kabuk:3 değil) ikon kapısına girmez");
+  assert.deepEqual(yazilan.filter(l => l.includes("ikon_red")), ["aivideo sahne ikon_red 2 24 1"]);
+  assert.deepEqual(yazilan.filter(l => l.includes("ikon_asim")), ["aivideo sahne ikon_asim 2 24 1"]);
 });
 
 test("F12-3 k3 kodu k2'ye hiçbir yoldan gitmez: ebeveyn (error kabuk), kütüphane kaynağı, kütüphane önbelleği, Geliştir eski kodu, önceki deneme kodu", async () => {
@@ -2250,7 +2278,7 @@ test("Madde 10: sahne sistem blokları istem önbelleğinde — dört çağrı d
     ["SAHNE_SISTEM_YAR3_ONB", "SAHNE_SISTEM_YAR3_BLOK"], ["SAHNE_SISTEM_YARK_ONB", "SAHNE_SISTEM_YARK_BLOK"]];
   for (const [o, d] of cift) {
     assert.equal(typeof SI[d], "string", d + " dizgi kalır (hash/uzunluk testleri)");
-    assert.deepEqual(S[o], onb(SI[d]), o);
+    assert.deepEqual(S[o], o === "SAHNE_SISTEM_YAR3_ONB" ? onb1sa(SI[d]) : onb(SI[d]), o);  // F12-7d 3b: YAR3 1 saat
     assert.ok(Object.isFrozen(S[o]) && Object.isFrozen(S[o][0]) && Object.isFrozen(S[o][0].cache_control), o + " donuk");
     assert.ok(S[o][0].text.length >= 3000, o + " önbellek alt sınırının (512 token) çok üstünde");
   }

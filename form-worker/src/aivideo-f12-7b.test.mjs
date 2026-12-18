@@ -16,12 +16,12 @@ const h16 = x => createHash("sha256").update(x).digest("hex").slice(0, 16);
 
 test("8b blok: av-sahne11-y, ≤6144 B; k15 biçim kuralı; k12/k16/k17 (≤4 ikon, ≤1 soluk şekil) aynı; YARK/k2/standart izleri aynı", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne12-y"); // F12-7c: k17 döngü ikon sınırı + klipsiz k3 mesajı bloklu
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne13-y"); // F12-7d: y. önekli yardımcılar, k9/k17 yeni metin (F12-7c: k17 döngü ikon sınırı + bloklu mesaj)
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   assert.match(B, /\n15\. Biçimi y\.sekil, y\.egri, y\.hacim, y\.ikon kurar; kutu\/daire yalnız metin kartı\.\n/);
   assert.ok(!B.includes("Kompozisyonu"), "eski k15 yok (k13 + k17 taşır)");
   for (const p of ["12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz (istisna: metnin zemin kartı)",
-    "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz", "gülen yüz, surat ya da daire+göz çizme", "≤4 y.ikon, döngüde de.",
+    "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz", "gülen yüz, surat ya da daire+göz çizme", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil.",
     "Kavramsız en çok 1 soluk arka plan şekli, bant dışında. blob/damla/bulut/yildiz yalnız metin anarsa.", "baslik, metinler[]",
     "her sahne şablonsuz yazılır."]) assert.ok(B.includes(p), p);
   assert.ok(!B.includes("\n18. ") && !B.includes("daire ve kutu yalnız") && !B.includes("fillRect("));
@@ -33,12 +33,12 @@ test("8b blok: av-sahne11-y, ≤6144 B; k15 biçim kuralı; k12/k16/k17 (≤4 ik
   assert.equal(SI.SAHNE_YAR2_SURUM, "av-sahne6-y");
 });
 
-test("8b damga + önbellek: eski av-sahne10-y kodu k3 kalır; dört ONB cache_control ephemeral, YAR3_ONB yeni blok", () => {
+test("8b damga + önbellek: eski av-sahne10-y kodu k3 kalır; dört ONB cache_control ephemeral (F12-7d: YAR3 1 saat), YAR3_ONB yeni blok", () => {
   for (const d of ["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
   assert.ok(!SH.K3_DAMGA.includes("av-sahne6-y"));
   for (const [o, b] of [[SH.SAHNE_SISTEM_YAR3_ONB, SI.SAHNE_SISTEM_YAR3_BLOK], [SH.SAHNE_SISTEM_YARK_ONB, SI.SAHNE_SISTEM_YARK_BLOK],
     [SH.SAHNE_SISTEM_YAR_ONB, SI.SAHNE_SISTEM_YAR_BLOK], [SH.SAHNE_SISTEM_ONB, SI.SAHNE_SISTEM_BLOK]]) {
-    assert.deepEqual(o, [{ type: "text", text: b, cache_control: { type: "ephemeral" } }]);
+    assert.deepEqual(o, [{ type: "text", text: b, cache_control: o === SH.SAHNE_SISTEM_YAR3_ONB ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" } }]);
     assert.ok(Object.isFrozen(o) && Object.isFrozen(o[0]));
   }
 });

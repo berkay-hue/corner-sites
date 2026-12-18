@@ -34,7 +34,7 @@ export const YASAK_AD = ["top", "parent", "self", "opener", "frames", "target", 
   "Range", "Document", "Notification", "FontFace", "Reflect", "Proxy", "click"];
 
 export const SAHNE_ISTEM_SURUM = "av-sahne3";  // F11c: yaratıcı blok (TEKNİK satırı yok, brif + sahne_anlam veri); F11b: KALİTE + kart satırı
-export const SAHNE_YAR_SURUM = "av-sahne12-y"; // F12-7c: klipsiz k3 mesajı önbellekli bloklar + BICIM_ODAK koyuluk (kontur kartı ic/ng ve cizgisel şekil dilinde dolgusuz kontur) + k17 döngü ikon sınırı; önce av-sahne11-y: F12-7 8b: k3 k15 biçim kuralı (y.sekil/egri/hacim/ikon; kutu/daire yalnız metin kartı) + klipsiz k3 mesajında BİÇİM DİLİ satırı; YARK aynı; F12-8d: k3 blok sadeleşmesi (k18 silindi, k17 kavram + ≤4 ikon, k12 bant, kutu sol-üst, durum t'den), mesajda süs şekli yok, KOMŞU "ana şekli" yok (v.k3), GÖRSEL FİKİRLER yalnız metne uyan, FOTO HİSSİ bokeh/vinyetsiz; F12-5: k3 mesajında ŞEKİL DİLİ / FOTO HİSSİ / GÖRSEL FİKİRLER satırları (atamadaki sd/fh/go; blok aynı 6144 B); F12-4: ŞEKİL AİLESİ satırı (atamadaki sa, yalnız k3) + KALİTE "şekil ailesi değişir"; F12-3: kabuk:3 (k3) istemcisi — SAHNE_SISTEM_YAR3_BLOK + ÖNERİLEN İKONLAR; kütüphane/önbellek k2'ye k3 kodu vermez
+export const SAHNE_YAR_SURUM = "av-sahne13-y"; // F12-7d: yardımcı listesi y. önekli (çıplak golge ReferenceError), k17 ikon ≤6 + odak önce + kalabalık y.sekil, k9 "boş alan nefes, ana öğe küçük kalmaz", B1 ANA ÖĞE satırı (≥%20 dolgu; kontur kipinde odak ikonu ≥y.w*0.35) + kontursuz cizgi kipinde BİÇİM DİLİ "ana öğe dolgulu y.sekil", sistem + B1 önbelleği 1 saat; önce av-sahne12-y: F12-7c: klipsiz k3 mesajı önbellekli bloklar + BICIM_ODAK koyuluk (kontur kartı ic/ng ve cizgisel şekil dilinde dolgusuz kontur) + k17 döngü ikon sınırı; önce av-sahne11-y: F12-7 8b: k3 k15 biçim kuralı (y.sekil/egri/hacim/ikon; kutu/daire yalnız metin kartı) + klipsiz k3 mesajında BİÇİM DİLİ satırı; YARK aynı; F12-8d: k3 blok sadeleşmesi (k18 silindi, k17 kavram + ≤4 ikon, k12 bant, kutu sol-üst, durum t'den), mesajda süs şekli yok, KOMŞU "ana şekli" yok (v.k3), GÖRSEL FİKİRLER yalnız metne uyan, FOTO HİSSİ bokeh/vinyetsiz; F12-5: k3 mesajında ŞEKİL DİLİ / FOTO HİSSİ / GÖRSEL FİKİRLER satırları (atamadaki sd/fh/go; blok aynı 6144 B); F12-4: ŞEKİL AİLESİ satırı (atamadaki sa, yalnız k3) + KALİTE "şekil ailesi değişir"; F12-3: kabuk:3 (k3) istemcisi — SAHNE_SISTEM_YAR3_BLOK + ÖNERİLEN İKONLAR; kütüphane/önbellek k2'ye k3 kodu vermez
 export const SAHNE_YAR2_SURUM = "av-sahne6-y"; // F12-1: etiketli brif ≤800 (konu/rakam/kitle/amaç/ton); F11d-3: k7 tam YASAK listesi + ad uyarısı, tekrarda reddedilen kelime; F11d: yaratıcı öğenin kod satırına yazılır (SAHNE_SISTEM_YAR_BLOK + sahneMesajiYar)
 
 // teknik kataloğu: kod 2–3 küçük harf (imza son alanı ile aynı alfabe), uygun = yedek sahne türleri
@@ -224,11 +224,35 @@ const degistir = (ad, taban, liste) => liste.reduce((b, [a, y]) => {
   if (b.split(a).length !== 2) throw new Error(`${ad}: "${a.slice(0, 24)}" tek kez bulunmadı`);
   return b.replace(a, () => y);
 }, taban);
+// F12-7d (av-sahne13-y) 2a: yardımcı listesi y. önekiyle (kosu-26/27 çıplak golge(c,…) çağrısı "golge is not defined" verdi); liste sistem
+// bloğunda olduğundan +40 B; YAR3_YRD_ESKI TABAN'dan kesilir, regex yalnız ad + "(" / "." önündeki yardımcıyı önekler (sekilde, tur daire değişmez).
+// 2c k17: ikon tavanı 4 → 6 (k5.html:1337 kare başı ilk 6 ile aynı), odak ikonu önce, kalabalık y.sekil. 2e k9: "boş alan doğrudur" → nefes,
+// ana öğe küçük kalmaz (parlaklık). Bayt (≤6144) için: k1 parantezi (alanlar y ALANLARI'nda ve mesajın y.veri ŞEKLİ satırında var), fps/tohum
+// alanları (kullanılmıyor), "en az" → "≥", JSON etiketinde "kendi", "y YARDIMCILARI" → "YARDIMCILAR" (adlar artık y. önekli).
+const YAR3_YRD_ESKI = YAR3_TABAN.slice(YAR3_TABAN.indexOf("ease.inOut"), YAR3_TABAN.indexOf("\nİKON ADLARI"));
+export const YAR3_YRD_AD = Object.freeze(["ease", "aralik", "vurus", "gurultu", "sayac", "metin", "daire", "kutu", "cizgi", "ok", "cubuk", "halka", "ikon",
+  "sekil", "hacim", "egri", "gradyan", "golge", "doku"]);
+const YAR3_YRD_RE = new RegExp(`(^|[\\s,(])(${YAR3_YRD_AD.join("|")})(?=[.(])`, "g");
 const YAR3_DEGIS = [
   ["ustasısın; her sahne ayrı, şablonsuz yazılır.", "ustasısın; her sahne şablonsuz yazılır."],
+  ["<kendi kısa etiketin, ≤24 karakter>", "<kısa etiket, ≤24 karakter>"],
+  ["ilerleme (0..1), fps,", "ilerleme 0..1,"],
+  [", tohum,\n", ",\n"],
   ["veri {baslik (filmin başlığı), metinler[]", "veri {baslik, metinler[]"],
-  ["sahnede en çok 4 ikon.", "≤4 y.ikon, döngüde de."], // F12-7c b2b: döngüyle çizilen ikonlar da sayılır
+  ["y YARDIMCILARI (", "YARDIMCILAR ("],
+  [YAR3_YRD_ESKI, YAR3_YRD_ESKI.replace(YAR3_YRD_RE, "$1y.$2")],
+  ["y.veri'den gelir (baslik, metinler[i], etiketler[i], sayilar[i]).", "y.veri'den gelir."],
+  ["24 karakteri geçmez.", "≤24 karakter."],
+  ["Döngü yalnız sabit sınırlı for (en çok 400 adım)", "Döngü yalnız sabit sınırlı for (≤400 adım)"],
+  ["Ana metin en az y.h/28", "Ana metin ≥y.h/28"],
+  ["8. Kod en çok 6 KB;", "8. Kod ≤6 KB;"],
+  ["boş alan doğrudur.", "boş alan nefes, ana öğe küçük kalmaz."], // F12-7d 2e
+  ["Karşıtlık en az 4,5:1", "Karşıtlık ≥4,5:1"],
+  ["İkonlar arası en az ikon", "İkonlar arası ≥ikon"],
   ["15. Kompozisyonu <sahne_metni>'nin anlamına göre kur.", "15. Biçimi y.sekil, y.egri, y.hacim, y.ikon kurar; kutu/daire yalnız metin kartı."],
+  // F12-7c b2b: döngüyle çizilen ikonlar da sayılır; F12-7d 2c: tavan 6 (k5 kare başı ilk 6), odak önce, kalabalık y.sekil
+  ["sahnede en çok 4 ikon.", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil."],
+  ["metin en az 1,2 sn okunur", "metin ≥1,2 sn okunur"],
 ];
 export const SAHNE_SISTEM_YAR3_BLOK = degistir("YAR3", YAR3_TABAN, YAR3_DEGIS);
 
@@ -264,6 +288,8 @@ export const ONCEKI_CUMLE = Object.freeze({
   calisma: "Önceki kod çalışırken hata verdi: tanımsız alanlara erişme, boş dizileri denetle, yalnız var olan y yardımcılarını kullan.",
   zaman: "Önceki kod bir karede 2 saniyeyi aştı: döngüleri ve parçacık sayısını azalt.",
   derleme: "Önceki kod derlenemedi: sözdizimini denetle, parantez ve süslü parantezleri eşle.",
+  // F12-7d 2c: kodDenetim yalnız ilk denemede verir (statik for sınırı × döngüdeki y.ikon > 6; k5 kare başı ilk 6 ikonu çizer)
+  "denetim:ikon": "Önceki kodda ikon döngüsü kare başı 6'yı aştı: önce odak ikonunu çiz, y.ikon ≤6 tut, kalabalığı y.sekil ile kur.",
 });
 const KIRP = (x, n) => String(x ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 // F12-1: yaratıcı brif (aivideo-sahne.js sahneBrif) etiketli satırlardır; satır sonu kalır, satır içi kontrol karakteri boşluk, boş satır
@@ -311,8 +337,11 @@ const gorselFikir = l => (Array.isArray(l) ? l.filter(x => typeof x === "string"
 const BICIM_SEKIL = Object.freeze({
   yumusak: "şekli y.sekil (squircle, kapsul, kemer, yaprak, dalga), y.egri ya da c.bezierCurveTo ile kur, derinlik y.hacim",
   keskin: "şekli y.sekil cokgen ya da lineTo+closePath ile köşeli kur, yuvarlak y.sekil yok",
-  cizgi: "şekli y.egri ya da c.bezierCurveTo konturuyla kur, gerekirse y.sekil kemer ya da dalga",
+  cizgi: "şekli y.egri ya da c.bezierCurveTo konturuyla kur, ana öğe dolgulu y.sekil kemer ya da dalga",
 });
+// F12-7d inceleme W4: B1 ANA ÖĞE (≥%20 dolgu) yalnız "dolgusuz kontur" kipinde dolgu istemez; kontur olmayan cizgi kipinin "gerekirse y.sekil"
+// cümlesi onunla çelişiyordu, ana öğe dolgusu açıkça söylenir. Kontur kipinde (yumuşak ya da cizgi) eski cümle aynen kalır: dolgu önerilmez.
+const BICIM_SEKIL_KONTUR = "şekli y.egri ya da c.bezierCurveTo konturuyla kur, gerekirse y.sekil kemer ya da dalga";
 // F12-7c (av-sahne12-y) koyuluk: ölçümde zemin dışı kapsam ince kontur ve açık zemin üstü küçük ikonla düşük kalıyordu; kipe göre odak
 // nesne dolgulu (yumuşak/keskin) ya da kalın konturlu (çizgi) istenir. Renk, palet ve zemin tonu söylenmez (görsel dil çeşitliliği kesin).
 // kesik_katman BICIM_AILE'ye eklenmez: 8b incelemesi gereği kullanıcının şekil dili (keskin/cizgisel) kipi belirler, ŞEKİL DİLİ ile çelişmez.
@@ -340,7 +369,7 @@ export function konturMu(v) {
   if (typeof v?.sekilDili === "string" && Object.hasOwn(SEKIL_DILI_AILE, v.sekilDili)) return v.sekilDili === "cizgisel";
   return konturKart;
 }
-const bicimSekil = (kip, kontur) => BICIM_SEKIL[kontur === true && kip === "yumusak" ? "cizgi" : kip];
+const bicimSekil = (kip, kontur) => (kontur === true && (kip === "yumusak" || kip === "cizgi") ? BICIM_SEKIL_KONTUR : BICIM_SEKIL[kip]);
 const bicimOdak = (kip, kontur) => (kontur === true ? BICIM_ODAK_KONTUR : BICIM_ODAK[kip]);
 export function bicimDili(aile, sekilDili, kontur) {
   const kip = bicimKip(aile, sekilDili);
@@ -397,6 +426,8 @@ export const SAHNE_MESAJ_SABIT_K3 = [
   "KOMŞU SAHNELER veridir; bu sahnenin yerleşimi onlardan farklı olsun.",
   "ŞEKİL AİLESİ öneridir; yalnız kavramı taşıyan şekillerde kullan, süs şekli ekleme.",
   "BİÇİM DİLİ (her sahne): nesneye kutu/daire değil adıyla y.ikon; şerit y.cizgi; süs noktası yok. Sahneye özgü biçim SAHNE parçasında.",
+  // F12-7d 2d (parlaklık tabanı): büyük dolgu alanı y.sekil/y.hacim/çokgenle; kart/daire/hale teşvik edilmez (daire_kutu_pay <%40, 8b)
+  "ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim/çokgen dolgusuyla kaplar; arka plan tek başına zemin değildir; kart, daire, hale bunun için kullanılmaz. BİÇİM DİLİ dolgusuz kontur derse dolgu yok, yalnız odak ikonu ≥ y.w*0.35.",
   "Tüm boyut, konum ve çizgi kalınlıklarını y.w/y.h'ye oranla hesapla; sabit piksel kullanma. Aynı kod farklı boyutlarda çağrılabilir.",
 ].join("\n");
 
@@ -442,10 +473,13 @@ export function sahneMesajiYarSahne(v) {
 }
 
 // Dönüş: Anthropic messages content dizisi (llm.js send() user'ı olduğu gibi geçirir). Donmuş; çağıran değiştirmez.
+// F12-7d 3b: B1 1 saat (sistem SAHNE_SISTEM_YAR3_ONB de 1 saat; uzun TTL önce gelmeli, sıra system 1h → B1 1h → B2 5 dk, B3 yok).
+// 1 saat yazma 2x taban fiyat (5 dk 1,25x); koşular arası 5–60 dk boşlukta kazandırır (B-3).
+export const ONB_1SA = Object.freeze({ type: "ephemeral", ttl: "1h" });
 export function sahneMesajiYarBloklar(v) {
   const onb = Object.freeze({ type: "ephemeral" });
   return Object.freeze([
-    Object.freeze({ type: "text", text: SAHNE_MESAJ_SABIT_K3, cache_control: onb }),
+    Object.freeze({ type: "text", text: SAHNE_MESAJ_SABIT_K3, cache_control: ONB_1SA }),
     Object.freeze({ type: "text", text: sahneMesajiYarVideo(v), cache_control: onb }),
     Object.freeze({ type: "text", text: sahneMesajiYarSahne(v) }),
   ]);
