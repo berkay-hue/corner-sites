@@ -1,5 +1,5 @@
 /* aivideo-sahne-host.js — SmcAvSahne (F11 Yaratıcı mod): özel sahne kodunu ayrı kökenli, kum havuzlu kabukta
-   (https://smc-sahne.pages.dev/k3, F12-3; k2'nin üst kümesi, y.ikon vb.; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
+   (https://smc-sahne.pages.dev/k5, F12-8; k3'ün üst kümesi + kayıt/oynatma ve kare olcum'u; Pages .html'yi 308 ile yönlendirir) çizdirir ve kareleri ImageBitmap olarak alır. Kod bu sayfada ASLA çalışmaz.
    iframe: sandbox="allow-scripts" (allow-same-origin YOK → köken "null"), allow="" (izin yok), referrerpolicy no-referrer.
    F11c havuz: sahne başına bir iframe (IFRAME_SAHNE 1), aynı anda en çok AKTIF_IFRAME 3 canlı iframe (odak, sonraki, önceki);
    uzaktaki iframe kapanır, LRU kalır; geri dönülünce YENİ iframe açılır (k1 belge başına tek yukle). Tek "message" dinleyicisi
@@ -22,7 +22,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/k3?v=1';
+  const KAYNAK = 'https://smc-sahne.pages.dev/k5?v=1';
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const GEC_MAX = 3, YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
@@ -383,6 +383,20 @@
       for (const b of [...bekleyen.values()]) if (b.O === O && !b.gitti) kareGonder(b);
       sahneCoz(s, 'hazir');
     }
+    /* k5 (F12-8b): kare yanıtındaki olcum yalnız düz sayılar + kısa ikon adları olarak geçer; yoksa olay eskisi gibi */
+    function olcumTemiz(o) {
+      if (!duzNesne(o)) return null;
+      const t = {};
+      let say = 0;
+      for (const ad of Object.keys(o)) {
+        if (++say > 32) break;
+        if (!/^[a-zA-Z]{1,24}$/.test(ad)) continue;
+        const x = o[ad];
+        if (sayi(x)) t[ad] = Math.max(0, Math.min(1e9, x));
+        else if (ad === 'ikonAd' && Array.isArray(x)) t.ikonAd = x.slice(0, 8).filter(a => typeof a === 'string').map(a => a.slice(0, 40));
+      }
+      return t;
+    }
     function kareAl(b, d) {
       const s = sahneler.get(b.id);
       const bmp = d.bmp;
@@ -391,7 +405,8 @@
           s.calisma = 0; s.zaman = 0;
           onbellekKoy(b.k, bmp); sonKoy(b.id, bmp);
           bitir(b, bmp);
-          yay('kare', { id: b.id });
+          const ol = olcumTemiz(d.olcum);
+          yay('kare', ol ? { id: b.id, olcum: ol } : { id: b.id });
           return;
         }
         if (IBmi(bmp)) kapatBmp(bmp);

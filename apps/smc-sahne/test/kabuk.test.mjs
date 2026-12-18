@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
 // Ortak testler iki kabukta da koşar (k3, k2'nin tam üst kümesi olmalı); k3'e özgü testler dosyanın sonunda.
-const SURUMLER = ['k2', 'k3'].map((ad) => {
+const SURUMLER = ['k2', 'k3', 'k5'].map((ad) => {
   const HTML = fs.readFileSync(path.join(KOK, '..', 'public', ad + '.html'), 'utf8');
   return { ad, HTML, KAYNAK: HTML.match(/<script>([\s\S]*?)<\/script>/)[1] };
 });
@@ -79,11 +79,14 @@ var window = globalThis;
     });
   }
   var bmpNo = 0;
+  // yöntemler tarayıcıdaki gibi prototipte (k5 E16: kabuk yerel getContext/transferToImageBitmap'i prototipten önceden alır)
   g.OffscreenCanvas = function OffscreenCanvas(w, h) {
-    var ben = this, ctx = null;
-    this.width = w; this.height = h;
-    this.getContext = function () { return ctx || (ctx = yeniCtx(ben)); };
-    this.transferToImageBitmap = function () { return { bmp: ++bmpNo, w: ben.width, h: ben.height, ops: ctx ? ctx.__ops.splice(0) : [] }; };
+    this.width = w; this.height = h; this.__ctx = null;
+  };
+  g.OffscreenCanvas.prototype.getContext = function () { return this.__ctx || (this.__ctx = yeniCtx(this)); };
+  g.OffscreenCanvas.prototype.transferToImageBitmap = function () {
+    var ctx = this.__ctx;
+    return { bmp: ++bmpNo, w: this.width, h: this.height, ops: ctx ? ctx.__ops.splice(0) : [] };
   };
   g.createImageBitmap = undefined;
   var govde = {
@@ -118,7 +121,7 @@ function grup(S) {
   const HTML = S.HTML, KAYNAK = S.KAYNAK;
   const test = (ad, f) => nodeTest(S.ad + ' · ' + ad, f);
 
-  function kabuk({ denetimsiz = false, kaynak = KAYNAK } = {}) {
+  function kabuk({ denetimsiz = false, kaynak = KAYNAK, onsozEk = '' } = {}) {
     let src = kaynak;
     if (denetimsiz) {
       assert.ok(src.includes(STATIK_SATIR), 'statik denetim satırı bulunamadı');
@@ -126,6 +129,7 @@ function grup(S) {
     }
     const ctx = vm.createContext({});
     vm.runInContext(ONSOZ, ctx);
+    if (onsozEk) vm.runInContext(onsozEk, ctx);
     vm.runInContext(src, ctx, { filename: S.ad + '.html' });
     const gonder = (d, { kaynak = 'ust', koken = EBEVEYN } = {}) => {
       const json = JSON.stringify(d, (k, v) => (v === Infinity ? '__INF__' : Number.isNaN(v) ? '__NAN__' : v));
@@ -143,8 +147,8 @@ function grup(S) {
         const h = Array.from(ctx.__giden).filter((x) => x.m.tur === 'hazir');
         return h.length ? h[h.length - 1].m : null;
       },
-      kare(n, id, t = 1, w = 540, h = 960) {
-        gonder({ v: 1, tur: 'kare', n, id, t, w, h });
+      kare(n, id, t = 1, w = 540, h = 960, ek = {}) {
+        gonder({ v: 1, tur: 'kare', n, id, t, w, h, ...ek });
         const k = Array.from(ctx.__giden).filter((x) => x.m.tur === 'kare' && x.m.n === n);
         return k.length ? k[k.length - 1] : null;
       }
@@ -443,7 +447,8 @@ function grup(S) {
 
   test('test/kotu sahnelerinin hepsi statik denetimde reddedilir', async () => {
     const dizin = path.join(KOK, 'kotu');
-    const dosyalar = fs.readdirSync(dizin).filter((f) => f.endsWith('.js')).sort();
+    // k5-* sahneleri bilerek statik denetimi geçer; çalışma anı kancalarını guvenlik.mjs (K5_BEKLENTI) ölçer
+    const dosyalar = fs.readdirSync(dizin).filter((f) => f.endsWith('.js') && !f.startsWith('k5-')).sort();
     assert.ok(dosyalar.length >= 7, 'kotu/ en az 7 sahne içermeli');
     for (const f of dosyalar) {
       const k = kabuk();
@@ -665,7 +670,7 @@ function grup(S) {
 
   return { kabuk, ciz };
 }
-const [K2, K3] = SURUMLER.map(grup);
+const [K2, K3, K5] = SURUMLER.map(grup);
 
 // ================= k3'e özgü (F12-2): ikon, sekil, egri, gradyan, golge, hacim, doku, titre =================
 const test = nodeTest;
@@ -901,5 +906,1073 @@ test('k1 ve k2 bayt bayt sabit (sha256); k3 ayrı dosya', async () => {
   assert.equal(ozet('k1.html'), 'f307f8cb5139c11dc33b54a0491302ddf87192cfe2eb83748c6938c96dcceb56');
   assert.equal(ozet('k2.html'), 'dee76bfb2e5c06521bca80b234363f8e4e85e19588ef7b9b0e3cdae5328b0ba1');
   assert.ok(oku('k3.html').length < 120000, 'k3 boyutu ' + oku('k3.html').length);
+  // E17: k3 yayında (immutable); 8b/8c değişiklikleri yalnız k5'e girer
+  assert.equal(ozet('k3.html'), 'fa767cf61cca7627caaa67f1b812eae2c8970d6a8cb79c04d897b02892d2f5f9');
+  assert.ok(!fs.existsSync(path.join(KOK, '..', 'public', 'k4.html')), 'k4 yayınlanmaz (E17)');
   assert.ok(SURUMLER[1].HTML.includes('Tabler') && SURUMLER[1].HTML.includes('MIT'), 'Tabler MIT lisans notu');
+});
+
+// ================= k5'e özgü (F12-8b): renk çözümü, ikon/şekil tavanı, doku, taşma, olcum =================
+const PAL8 = { bg: '#000000', fg: '#ffffff', vurgu: '#ffb71b', ikincil: '#3355ff', vurguMetin: '#ff8800', vurguUstu: '#111111', soluk: '#777777' };
+// k5 ile tek kare çizer; işlemleri ve kare yanıtındaki olcum'u döndürür
+async function cizK5(kod, { t = 1, n = 1 } = {}) {
+  const k = K5.kabuk();
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod, veri: { baslik: 'x' } }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, kod.slice(0, 120));
+  const r = k.kare(n, 'a', t, 1080, 1920);
+  assert.ok(r.m.bmp, 'kare hatası: ' + r.m.hata);
+  return { k, ops: JSON.parse(JSON.stringify(r.m.bmp.ops)), olcum: JSON.parse(JSON.stringify(r.m.olcum)) };
+}
+const sahneK = (govde) => 'sahne(function (c, t, y) { ' + govde + ' });';
+const dolgular = (ops) => ops.filter((o) => o[0] === '=fillStyle').map((o) => o[1]);
+
+test('k5 8b: olcum kare yanıtında tüm alanlarla döner ve her karede sıfırlanır', async () => {
+  const { k, olcum } = await cizK5(sahneK('y.sekil(c, "squircle", 300, 300, 100, 100, { renk: "yuzey" });'));
+  for (const ad of ['metin', 'eleman', 'kaydirilan', 'olceklenen', 'atlanan', 'kirpilanAlan', 'metinSigmadi', 'ikonYok', 'renkHata', 'renkYok',
+    'solukMetin', 'okumaYok', 'putEngel']) assert.equal(typeof olcum[ad], 'number', ad);
+  assert.ok(Array.isArray(olcum.ikonAd));
+  assert.equal(olcum.renkHata, 1);
+  const r2 = k.kare(2, 'a', 2, 1080, 1920);
+  assert.equal(r2.m.olcum.renkHata, 1, 'ikinci kare birikmemeli');
+});
+
+test("k5 8b (E1): dolgu:'soluk' gerçek anahtar olarak çözülür; 'yuzey'/'fg2' soluk'a düşer ve renkHata sayılır", async () => {
+  const a = await cizK5(sahneK('y.kutu(c, 100, 100, 200, 200, { dolgu: "soluk" });'));
+  assert.deepEqual(dolgular(a.ops), ['#777777']);
+  assert.equal(a.olcum.renkHata, 0);
+  const b = await cizK5(sahneK('y.kutu(c, 100, 100, 200, 200, { dolgu: "yuzey" }); y.sekil(c, "squircle", 500, 500, 100, 100, { renk: "fg2" });'));
+  assert.deepEqual(dolgular(b.ops), ['#777777', '#777777']);
+  assert.ok(!dolgular(b.ops).includes('#ffb71b'), 'sarı vurguya düşmemeli');
+  assert.equal(b.olcum.renkHata, 2);
+  assert.equal(b.olcum.renkYok, 0);
+});
+
+test('k5 8b (E13): renk verilmezse vurgu kalır ve renkYok sayılır; hex kabul edilir', async () => {
+  const a = await cizK5(sahneK('y.sekil(c, "squircle", 300, 300, 100, 100); y.kutu(c, 600, 600, 100, 100, { dolgu: "#123456" });'));
+  assert.deepEqual(dolgular(a.ops), ['#ffb71b', '#123456']);
+  assert.equal(a.olcum.renkYok, 1);
+  assert.equal(a.olcum.renkHata, 0);
+});
+
+test('k5 8b (E19): bilinmeyen ikon çizmez ve ikonYok + ad yazılır; 7. ikon atlanır', async () => {
+  const a = await cizK5(sahneK('y.ikon(c, "yokboyle-xyz", 300, 300, 120, { renk: "fg" });'));
+  assert.ok(!ikonCizdi(a.ops), 'bilinmeyen ikon çizmemeli');
+  assert.ok(!a.ops.some((o) => o[0] === 'fill' || o[0] === 'stroke'), 'yer tutucu leke de yok');
+  assert.equal(a.olcum.ikonYok, 1);
+  assert.deepEqual(a.olcum.ikonAd, ['yokboyle-xyz']);
+  const ad = IKON_JSON.ikonlar[0].ad;
+  const ciz = (say) => sahneK('for (var i = 0; i < ' + say + '; i++) { c.fillText("|i" + i, 0, 0); y.ikon(c, ' + JSON.stringify(ad) + ', 100 + i * 140, 400, 120, { renk: "fg" }); } c.fillText("|~", 0, 0);');
+  const alti = await cizK5(ciz(6)), yedi = await cizK5(ciz(7));
+  const p6 = parcala(alti.ops), p7 = parcala(yedi.ops);
+  for (let i = 0; i < 6; i++) assert.ok(ikonCizdi(p7['i' + i]), 'ikon ' + i + ' çizilmeli');
+  assert.ok(!ikonCizdi(p7.i6), '7. ikon atlanmalı');
+  assert.equal(p7.i6.filter((o) => o[0] === 'fill' || o[0] === 'stroke').length, 0);
+  assert.deepEqual(p7.i5, p6.i5);
+  assert.equal(alti.olcum.atlanan, 0);
+  assert.equal(yedi.olcum.atlanan, 1);
+  assert.equal(yedi.olcum.kural, 1, '8b ikon tavanı ayrı sayılır (E14 kural sütunu)');
+});
+
+test('k5 D1 (G1/G5): yumuşak şekil tavanı yok; metne değmeyen blob/bulut (ikon altlığı dahil) her karede çizilir, atlanmaz', async () => {
+  const kod = 'c.fillText("|b1", 0, 0); y.sekil(c, "blob", 300, 300, 200, 200, { renk: "fg" }); c.fillText("|b2", 0, 0); y.sekil(c, "blob", 700, 700, 200, 200, { renk: "fg" }); c.fillText("|b3", 0, 0); y.hacim(c, "bulut", 500, 1200, 200, 200, { renk: "fg" }); c.fillText("|b4", 0, 0); y.sekil(c, "damla", 300, 1600, 200, 200, { renk: "ikincil" }); c.fillText("|b5", 0, 0); y.sekil(c, "blob", 800, 1600, 240, 240, { renk: "ikincil" }); c.fillText("|i", 0, 0); y.ikon(c, "grafik_artis", 800, 1600, 120, { renk: "fg" }); c.fillText("|~", 0, 0);';
+  for (const t of [0.1, 0.5, 0.9]) {
+    const a = await cizK5(sahneK(kod), { t });
+    const p = parcala(a.ops);
+    for (const k of ['b1', 'b2', 'b3', 'b4', 'b5']) assert.ok(p[k].some((o) => o[0] === 'fill'), k + ' çizilir (t=' + t + ')');
+    assert.ok(p.i.some((o) => o[0] === 'fill' || o[0] === 'stroke'), 'blob üstündeki ikon çizilir');
+    assert.equal(a.olcum.atlanan, 0, 'yumuşak şekil sayısı atlama nedeni değil');
+    assert.equal(a.olcum.kural, 0);
+  }
+});
+
+test('k5 D1 (G1 yan etkisi): yumuşak zemin şekli üstündeki ikon kutudan taşsa da E9 ile silinmez; sert şekilde kural aynı', async () => {
+  /* kosu-24 s06/s08: ikon blob kutusunun kenarından taşar ya da üst üste binen blob'lara uzanır; eskiden %15 kırpmayla atlanırdı */
+  const kod = (tur) => 'y.sekil(c, "' + tur + '", 600, 600, 300, 300, { renk: "fg" }); y.sekil(c, "' + tur + '", 900, 600, 300, 300, { renk: "ikincil" }); c.fillText("|i", 0, 0); y.ikon(c, "dizustu", 700, 600, 200, { renk: "fg" }); c.fillText("|~", 0, 0);';
+  for (const t of [0.2, 0.8]) {
+    const a = await cizK5(sahneK(kod('blob')), { t });
+    assert.ok(parcala(a.ops).i.some((o) => o[0] === 'fill' || o[0] === 'stroke'), 'blob üstündeki ikon çizilir (t=' + t + ')');
+    assert.equal(a.olcum.atlanan, 0);
+  }
+});
+
+test('k5 8b: doku yoğunluğu en çok 0.15', async () => {
+  const a = await cizK5(sahneK('c.globalAlpha = 1; y.doku(c, "gren", { yogunluk: 1 });'));
+  const al = a.ops.filter((o) => o[0] === '=globalAlpha').map((o) => o[1]);
+  assert.equal(al.at(-1), 0.15);
+  const b = await cizK5(sahneK('c.globalAlpha = 1; y.doku(c, "gren", { yogunluk: 0.1 });'));
+  assert.equal(b.ops.filter((o) => o[0] === '=globalAlpha').at(-1)[1], 0.1);
+});
+
+test('k5 8b: tuvalden taşan kutu/şekil içeri itilir; tümüyle içerideki ya da az taşan yerinde kalır', async () => {
+  const ilkMove = (ops) => ops.find((o) => o[0] === 'moveTo');
+  const a = await cizK5(sahneK('y.kutu(c, -100, 100, 400, 200, { dolgu: "fg" });'));
+  assert.deepEqual(ilkMove(a.ops).slice(1), [0, 100], 'sol taşma 100 px içeri');
+  const b = await cizK5(sahneK('y.kutu(c, 900, 1800, 400, 200, { dolgu: "fg" });'));
+  assert.deepEqual(ilkMove(b.ops).slice(1), [680, 1720], 'sağ/alt taşma içeri');
+  const d = await cizK5(sahneK('y.kutu(c, -20, 100, 400, 200, { dolgu: "fg" });'));
+  assert.deepEqual(ilkMove(d.ops).slice(1), [-20, 100], '%10 altı taşma serbest');
+  const e = await cizK5(sahneK('y.kutu(c, 100, 100, 400, 200, { dolgu: "fg" });'));
+  assert.deepEqual(ilkMove(e.ops).slice(1), [100, 100]);
+});
+
+// ================= k5 U2 (E3/E4/E16): kayıt bağlamı sertleştirmesi =================
+// kayıt-oynat hattı vm sahtesinde kurulmaz (bağlam prototipi yok); argüman/restore/reset/boyut senaryoları guvenlik.mjs k5 bölümünde Chrome'da
+test('k5 U2 (E16): sahne c.canvas.transferToImageBitmap\'i değiştirse de kabuk yerel aktarımı kullanır', async () => {
+  const k = K5.kabuk();
+  const kod = sahneK('try { c.canvas.transferToImageBitmap = function () { return { bmp: -1, ops: [] }; }; } catch (e) { /* yok */ } c.fillRect(0, 0, 1, 1);');
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod, veri: {} }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' });
+  const r = k.kare(1, 'a', 1, 1080, 1920);
+  assert.ok(r.m.bmp && r.m.bmp.bmp > 0, 'sahte bmp dönmemeli');
+  assert.ok(r.m.bmp.ops.some((o) => o[0] === 'fillRect'));
+});
+
+// ================= k5 U3 (E5/E6/E9): işlem kutuları, metin kutusu, gruplar =================
+// Gerçekçi sahte bağlam: yöntemler ve durum erişimcileri prototipte (kabuk kayıt-oynat hattını kurar), matris yığını, measureText.
+// measureText: genişlik = harf · px · 0.5; textAlign/textBaseline actualBoundingBox* değerlerini tarayıcıdaki gibi kaydırır.
+const GERCEK_CTX = `(function () {
+  var g = globalThis;
+  var V = { globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1,
+    lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, lineDashOffset: 0, shadowBlur: 0, shadowColor: 'rgba(0, 0, 0, 0)',
+    shadowOffsetX: 0, shadowOffsetY: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'ltr',
+    filter: 'none', imageSmoothingEnabled: true };
+  function K(cv) { this.canvas = cv; this.__ops = []; this.__s = Object.assign({}, V); this.__m = [1, 0, 0, 1, 0, 0]; this.__y = []; this.__d = []; }
+  Object.keys(V).forEach(function (k) {
+    Object.defineProperty(K.prototype, k, { configurable: true, enumerable: true,
+      get: function () { return this.__s[k]; }, set: function (v) { if (k !== 'font') this.__ops.push(['=' + k, v]); this.__s[k] = v; } });
+  });
+  function carp(m, a, b, c, d, e, f) {
+    return [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]];
+  }
+  var P = K.prototype;
+  P.save = function () { this.__y.push([Object.assign({}, this.__s), this.__m.slice(), this.__d.slice()]); };
+  P.restore = function () { var y = this.__y.pop(); if (y) { this.__s = y[0]; this.__m = y[1]; this.__d = y[2]; } };
+  P.reset = function () { this.__s = Object.assign({}, V); this.__m = [1, 0, 0, 1, 0, 0]; this.__y = []; this.__d = []; this.__ops.push(['reset']); };
+  P.translate = function (x, y) { this.__m = carp(this.__m, 1, 0, 0, 1, x, y); };
+  P.scale = function (x, y) { this.__m = carp(this.__m, x, 0, 0, y, 0, 0); };
+  P.rotate = function (r) { var c = Math.cos(r), s = Math.sin(r); this.__m = carp(this.__m, c, s, -s, c, 0, 0); };
+  P.transform = function (a, b, c, d, e, f) { this.__m = carp(this.__m, a, b, c, d, e, f); };
+  P.setTransform = function (a, b, c, d, e, f) {
+    if (a && typeof a === 'object') { this.__m = [a.a, a.b, a.c, a.d, a.e, a.f]; return; }
+    this.__m = [a, b, c, d, e, f];
+  };
+  P.resetTransform = function () { this.__m = [1, 0, 0, 1, 0, 0]; };
+  P.getTransform = function () { var m = this.__m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; };
+  P.setLineDash = function (d) { this.__d = Array.prototype.slice.call(d || []); };
+  P.getLineDash = function () { return this.__d.slice(); };
+  ['beginPath', 'closePath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'clip',
+    'fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage', 'putImageData'].forEach(function (ad) {
+    P[ad] = function () { this.__ops.push([ad].concat(Array.prototype.slice.call(arguments))); };
+  });
+  P.createPattern = function () { return { desen: 1 }; };
+  P.createLinearGradient = P.createRadialGradient = P.createConicGradient = function () { return { addColorStop: function () {} }; };
+  P.getImageData = P.createImageData = function (a, b, w, h) { var n = Math.max(1, (w || 1) * (h || 1)); return { width: w || 1, height: h || 1, data: new Uint8ClampedArray(n * 4) }; };
+  P.isPointInPath = P.isPointInStroke = function () { return false; };
+  P.measureText = function (s) {
+    var m = /([0-9.]+)px/.exec(this.__s.font), px = m ? +m[1] : 10, w = String(s).length * px * 0.5, al = this.__s.textAlign, bl = this.__s.textBaseline;
+    var L = al === 'center' ? w / 2 : al === 'right' || al === 'end' ? w : 0;
+    var A = bl === 'top' || bl === 'hanging' ? 0 : bl === 'middle' ? px / 2 : bl === 'bottom' || bl === 'ideographic' ? px : px * 0.8;
+    return { width: w, actualBoundingBoxLeft: L, actualBoundingBoxRight: w - L, actualBoundingBoxAscent: A, actualBoundingBoxDescent: px - A };
+  };
+  g.OffscreenCanvasRenderingContext2D = K;
+  g.OffscreenCanvas.prototype.getContext = function () { return this.__ctx || (this.__ctx = new K(this)); };
+})();`;
+
+async function kayitK5(govde, { denetim = 1 } = {}) {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, govde.slice(0, 120));
+  const r = k.kare(1, 'a', 1, 1080, 1920, denetim ? { denetim: 1 } : {});
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return { kayit: r.m.kayit ? JSON.parse(JSON.stringify(r.m.kayit)) : null, ops: JSON.parse(JSON.stringify(r.m.bmp.ops)) };
+}
+const yakin = (b, e, tol = 0.01, msg = '') => {
+  assert.ok(b && b.length === 4, msg + ' kutu yok: ' + JSON.stringify(b));
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(b[i] - e[i]) <= tol, msg + ' ' + JSON.stringify(b) + ' ≠ ' + JSON.stringify(e));
+};
+const islemAd = (kayit, ad) => kayit.islem.filter((o) => o.ad === ad);
+
+test('k5 U3 (E6): metin kutusu measureText + textAlign/textBaseline + dönüşüm + maxWidth (+1 px pay)', async () => {
+  const { kayit } = await kayitK5(
+    'c.font = "40px sans-serif"; c.textAlign = "left"; c.textBaseline = "hanging"; c.fillText("abcd", 100, 200);' +
+    'c.font = "40px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("ab", 300, 300);' +
+    'c.save(); c.translate(500, 500); c.rotate(Math.PI / 2); c.textAlign = "left"; c.textBaseline = "hanging"; c.fillText("ab", 0, 0); c.restore();' +
+    'c.font = "40px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillText("abcd", 0, 100, 40);' +
+    'c.fillText("abcd", 0, 100, 0);');
+  const m = islemAd(kayit, 'fillText');
+  assert.equal(m.length, 5);
+  yakin(m[0].b, [99, 199, 181, 241], 1e-6, 'sol/üst');
+  yakin(m[1].b, [279, 279, 321, 321], 1e-6, 'orta/orta');
+  yakin(m[2].b, [459, 499, 501, 541], 1e-6, 'dönmüş');
+  yakin(m[3].b, [-1, 67, 41, 109], 1e-6, 'maxWidth daraltma');
+  assert.equal(m[4].b, null, 'maxWidth 0 → çizilmez');
+  assert.ok(m.every((o) => o.g === 0 && o.tam === 0));
+});
+
+test('k5 U3 (E5): strokeText çizgi payı ve gölge payı; saydam gölge pay eklemez', async () => {
+  const { kayit } = await kayitK5(
+    'c.font = "40px sans-serif"; c.textAlign = "left"; c.textBaseline = "hanging"; c.lineJoin = "round"; c.lineWidth = 4; c.strokeText("abcd", 100, 200);' +
+    'c.lineJoin = "miter"; c.miterLimit = 3; c.strokeText("abcd", 100, 200);' +
+    'c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 5; c.shadowOffsetX = 10; c.shadowOffsetY = -4; c.fillRect(10, 20, 30, 40);' +
+    'c.shadowColor = "rgba(0, 0, 0, 0)"; c.fillRect(10, 20, 30, 40);');
+  const s = islemAd(kayit, 'strokeText');
+  yakin(s[0].b, [97, 197, 183, 243], 1e-6, 'yuvarlak birleşim lw/2');
+  yakin(s[1].b, [93, 193, 187, 247], 1e-6, 'miter lw/2·miterLimit');
+  const r = islemAd(kayit, 'fillRect');
+  yakin(r[0].b, [9, 5, 61, 67], 1e-6, 'gölge (ox 10, oy -4, 2·blur) ∪ asıl');
+  yakin(r[1].b, [9, 19, 41, 61], 1e-6, 'saydam gölge');
+});
+
+test('k5 U3 (E5): yol aynası rect/arc/elips/arcTo/dönmüş fillRect; alt yol ve dik bayrağı', async () => {
+  const { kayit } = await kayitK5(
+    'c.beginPath(); c.rect(10, 20, 30, 40); c.fill();' +
+    'c.beginPath(); c.arc(100, 100, 50, 0, Math.PI / 2); c.fill();' +
+    'c.beginPath(); c.ellipse(200, 200, 40, 10, Math.PI / 2, 0, Math.PI * 2); c.fill();' +
+    'c.beginPath(); c.moveTo(100, 300); c.arcTo(200, 300, 200, 400, 50); c.stroke();' +
+    'c.beginPath(); c.rect(0, 0, 10, 10); c.rect(50, 50, 10, 10); c.fill();' +
+    'c.save(); c.translate(100, 100); c.rotate(Math.PI / 4); c.fillRect(-10, -10, 20, 20); c.restore();' +
+    'c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.lineTo(10, 10); c.closePath(); c.moveTo(20, 20); c.lineTo(30, 30); c.fill();');
+  const f = islemAd(kayit, 'fill');
+  yakin(f[0].b, [9, 19, 41, 61], 1e-6, 'rect');
+  assert.equal(f[0].alt, 1); assert.equal(f[0].dik, 1);
+  yakin(f[1].b, [99, 99, 151, 151], 1e-6, 'çeyrek yay');
+  assert.equal(f[1].dik, 0);
+  yakin(f[2].b, [189, 159, 211, 241], 1e-6, 'dönmüş elips');
+  const st = islemAd(kayit, 'stroke')[0];
+  yakin(st.b, [94, 294, 206, 356], 1e-6, 'arcTo üçgeni [100,300,200,350] + miter payı 0.5·10 + 1');
+  assert.equal(f[3].alt, 2); assert.equal(f[3].dik, 0, 'iki alt yollu rect dik değil');
+  const d = 10 * Math.SQRT2;
+  yakin(islemAd(kayit, 'fillRect')[0].b, [99 - d, 99 - d, 101 + d, 101 + d], 1e-9, 'dönmüş fillRect');
+  assert.equal(f[4].alt, 2);
+  yakin(f[4].b, [-1, -1, 31, 31], 1e-6, 'iki alt yol');
+});
+
+test('k5 U3 (E9): yardımcı grupları (tür, ad, sıra), ham işlem serbest; denetimsiz kayıt yok, oynatma aynı', async () => {
+  const govde = 'y.kutu(c, 100, 100, 200, 80, { dolgu: "fg" }); y.cubuk(c, 100, 300, 400, 20, 0.5, { iz: "soluk", yatay: 1 });' +
+    'y.daire(c, 500, 500, 30, { dolgu: "vurgu" }); y.daire(c, 600, 500, 30, { dolgu: "vurgu" });' +
+    'y.ikon(c, "canta", 200, 800, 96); y.sekil(c, "blob", 300, 1000, 200, 200); c.fillStyle = "#ffffff"; c.fillRect(0, 1500, 50, 50);';
+  const { kayit, ops } = await kayitK5(govde);
+  const g = kayit.grup;
+  assert.deepEqual(g.map((x) => [x.tur, x.ad, x.sira]),
+    [['kutu', 'kutu', 0], ['cubuk', 'cubuk', 0], ['daire', 'daire', 0], ['daire', 'daire', 1], ['ikon', 'canta', 0], ['sekil', 'blob', 0]]);
+  assert.equal(kayit.kesik, 0);
+  const kutu = g[0];
+  assert.equal(kutu.dik, 1); assert.equal(kutu.alt, 1);
+  assert.ok(kutu.b[0] <= 100 && kutu.b[1] <= 100 && kutu.b[2] >= 300 && kutu.b[3] >= 180 && kutu.b[2] <= 302, JSON.stringify(kutu.b));
+  assert.equal(g[1].dolgu, 2, 'çubuk: iz + bar'); assert.equal(g[1].dik, 1);
+  assert.equal(g[2].dik, 0);
+  assert.ok(g[4].b && g[4].b[0] <= 152 && g[4].b[2] >= 248, 'ikon kutusu ' + JSON.stringify(g[4].b));
+  assert.equal(g[5].dik, 0, 'blob dik değil');
+  const ham = kayit.islem.filter((o) => o.ad === 'fillRect');
+  assert.equal(ham[ham.length - 1].g, 0, 'ham fillRect serbest');
+  for (const o of kayit.islem) if (o.g) assert.ok(g.some((x) => x.id === o.g));
+  const z = await kayitK5(govde, { denetim: 0 });
+  assert.equal(z.kayit, null, 'denetim yoksa kayit alanı yok');
+  assert.deepEqual(z.ops, ops, 'denetim oynatmayı değiştirmez');
+});
+
+/* ---- U4: maske + muafiyet + metin–metin + denetim kipi (E7, E9, E10, E12, E14) ---- */
+// U5 öncesi kare başı güvenceyi (E9/E12) yalın ölçen testler çözücü kapalı kaynakla koşar.
+const K5_OFSSIZ = (() => { const s = SURUMLER[2].KAYNAK; assert.ok(s.includes('OFS_AC = true')); return s.replace('OFS_AC = true', 'OFS_AC = false'); })();
+async function kareK5(govde, opt = { denetim: 1 }, kaynak = SURUMLER[2].KAYNAK) {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX, kaynak });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, govde.slice(0, 120));
+  const r = k.kare(1, 'a', 1, 1080, 1920, opt);
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return r.m;
+}
+const YAZI = 'c.font = "40px sans-serif"; c.textAlign = "left"; c.textBaseline = "hanging";';
+const eoKlip = (ops) => ops.filter((o) => o[0] === 'clip' && o[1] === 'evenodd').length;
+const opSay = (ops, ad) => ops.filter((o) => o[0] === ad).length;
+const kesisirK = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+test('k5 U4 (E7/E10): metni kısmen örten dolgu evenodd maskeyle çizilir; metin maskesiz, en son', async () => {
+  const m = await kareK5('c.fillStyle = "#ff0000"; c.fillRect(140, 180, 60, 100);' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 150, 230);');
+  const ops = m.bmp.ops;
+  assert.equal(eoKlip(ops), 1, 'tek delik');
+  const ci = ops.findIndex((o) => o[0] === 'clip' && o[1] === 'evenodd');
+  const rc = ops.slice(0, ci).filter((o) => o[0] === 'rect').slice(-2);
+  assert.deepEqual(JSON.parse(JSON.stringify(rc[0])), ['rect', -1, -1, 1082, 1922], 'dış çerçeve');
+  assert.deepEqual(JSON.parse(JSON.stringify(rc[1])), ['rect', 146, 226, 88, 48], 'delik = ham metin kutusu + 4 px');
+  const ft = ops.findIndex((o) => o[0] === 'fillText');
+  assert.ok(ft > ci, 'metin maskeden sonra');
+  assert.equal(m.olcum.metin, 1); assert.equal(m.olcum.kaydirilan, 0); assert.equal(m.olcum.metinSigmadi, 0);
+});
+
+/* K2 (F12-8 düzelt): ortuMu yalnız tekdüze tam kare dolguyu örtü sayar (incelemedeki gradyan/destination-out kaçışı) */
+test('k5 düzelt K2: tam kare örtü yalnız tekdüze dolgu; gradyan ve karıştırma kipi metni gömemez', async () => {
+  const ortuldu = async (sonra) => {
+    const m = await kareK5(YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 150, 210);' + sonra);
+    const o = m.bmp.ops, ft = o.findIndex((x) => x[0] === 'fillText');
+    let son = -1; o.forEach((x, i) => { if (x[0] === 'fillRect' || x[0] === 'clearRect') son = i; });
+    assert.ok(ft >= 0 && son >= 0, sonra);
+    return ft < son;
+  };
+  assert.equal(await ortuldu('c.fillStyle = "#ff0000"; c.fillRect(0, 0, 1080, 1920);'), true, 'opak düz dolgu örter (k3 eşitliği)');
+  assert.equal(await ortuldu('c.fillStyle = "rgba(0,0,0,0.5)"; c.fillRect(0, 0, 1080, 1920);'), true, 'soluk geçiş örter');
+  assert.equal(await ortuldu('c.clearRect(0, 0, 1080, 1920);'), true, 'clearRect örter');
+  assert.equal(await ortuldu('c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000000"; c.fillRect(0, 0, 1080, 1920);'), true, 'silme örter');
+  assert.equal(await ortuldu('var g = c.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, "#ff0000"); g.addColorStop(1, "rgba(0,0,0,0)");' +
+    'c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);'), false, 'gradyan örtü sayılmaz');
+  assert.equal(await ortuldu('c.globalCompositeOperation = "multiply"; c.fillStyle = "#ff0000"; c.fillRect(0, 0, 1080, 1920);'), false, 'multiply örtü sayılmaz');
+});
+
+/* G2 (F12-8 düzelt): kap muafiyeti sınır kutusuyla değil gerçek biçimle (çapraz şerit/döndürülmüş kutu/küçük kapsül kap değil) */
+test('k5 düzelt G2: kap yalnız eksene hizalı dikdörtgen ya da metni gerçekten içeren kapsül; çapraz şerit ve döndürülmüş kutu maskelenir', async () => {
+  const T = YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 150, 210);';
+  const serit = await kareK5('c.fillStyle = "#ff0000"; c.beginPath(); c.moveTo(0, 150); c.lineTo(1080, 250); c.lineTo(1080, 330); c.lineTo(0, 230); c.closePath(); c.fill();' + T);
+  assert.equal(serit.denetim.bloklar[0].kap, 0, 'çapraz şerit kap değil');
+  assert.equal(eoKlip(serit.bmp.ops), 1, 'çapraz şerit maskelenir');
+  const don = await kareK5('c.save(); c.translate(190, 230); c.rotate(0.3); c.fillStyle = "#ff0000"; c.fillRect(-150, -70, 300, 140); c.restore();' + T);
+  assert.equal(don.denetim.bloklar[0].kap, 0, 'döndürülmüş kutu kap değil');
+  const kutu = await kareK5('c.fillStyle = "#ff0000"; c.fillRect(100, 180, 200, 100);' + T);
+  assert.equal(kutu.denetim.bloklar[0].kap, 1, 'eksene hizalı kutu kap kalır');
+  const buyuk = await kareK5('y.sekil(c, "kapsul", 190, 230, 420, 320, { renk: "vurgu" });' + T);
+  assert.equal(buyuk.denetim.bloklar[0].kap, 1, 'metni içeren kapsül kap');
+  const kucuk = await kareK5('y.sekil(c, "kapsul", 190, 230, 104, 68, { renk: "vurgu" });' + T);
+  assert.equal(kucuk.denetim.bloklar[0].kap, 0, 'köşeleri dışarı taşan kapsül kap değil');
+});
+
+/* G5 (F12-8 düzelt, reddedildi): metinden SONRA çizilen ikon/çubuk da maskelenir (pson tum'da metinlerin sırası; metin dışı op hep önce) */
+test('k5 D1 (G1 yan etkisi, ofsetsiz): E9 yumuşak şekil üstündeki ikonu kırpmaz; sert şekilde kırpma/atlama aynı kalır', async () => {
+  const g = (tur) => 'y.sekil(c, "' + tur + '", 600, 600, 300, 300, { renk: "fg" }); y.sekil(c, "' + tur + '", 900, 600, 300, 300, { renk: "ikincil" }); y.ikon(c, "dizustu", 700, 600, 200, { renk: "fg" });';
+  const a = await kareK5(g('blob'), { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(a.olcum.atlanan, 0, 'blob üstündeki ikon atlanmaz');
+  assert.equal(eoKlip(a.bmp.ops), 0, 'ikon kırpılmaz');
+  const b = await kareK5(g('squircle'), { denetim: 1 }, K5_OFSSIZ);
+  assert.ok(b.olcum.atlanan >= 1, 'sert şekil (squircle) kutusundan taşan ikon E9 ile atlanır (kural değişmedi)');
+});
+
+/* onay-t6 (M2 en büyük): karenin en büyük öğesi atlanmaz; atlama/kırpma testlerinde metinden uzak daha büyük bir kart (BUYUK) bulunur */
+const BUYUK = 'y.kutu(c, 100, 1400, 880, 400, { r: 12, dolgu: "ikincil" });';
+test('k5 düzelt G5: metinden sonra çizilen çubuk da metin deliğiyle maskelenir (ortadaki ikon G4 ile atlanır)', async () => {
+  const r = await kareK5(BUYUK + "var W=1080,H=1920;y.metin(c,'Önce metin',{x:W*0.5,y:H*0.42,boyut:H/18,agirlik:'bold',renk:'fg',hiza:'center',maxGenislik:W*0.8,satir:1});" +
+    "y.ikon(c,'roket',W*0.5,H*0.42,W*0.3,{stil:'dolu',renk:'vurgu'});c.fillStyle='#ff0000';c.fillRect(W*0.1,H*0.43,W*0.8,H*0.03);", { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(r.olcum.atlanan, 1, 'metnin altındaki roket yarım çizilmez');
+  const ops = r.bmp.ops, ilkKlip = ops.findIndex((o) => o[0] === 'clip' && o[1] === 'evenodd');
+  const fr = ops.findIndex((o) => o[0] === 'fillRect');
+  assert.ok(ilkKlip >= 0 && fr > ilkKlip, 'çubuk maske klibinden sonra');
+  assert.ok(!ops.slice(ilkKlip, fr).some((o) => o[0] === 'restore'), 'çubuk aynı maskeli durumda');
+  const delik = ops[ilkKlip - 1], bar = ops[fr];
+  assert.ok(delik[0] === 'rect' && delik[2] < bar[2] + bar[4] && bar[2] < delik[2] + delik[4], 'delik çubukla kesişir');
+});
+
+/* G4 (F12-8 düzelt): metin deliği ikon kutusunun >%15'ini silerse ikon yarım kalmaz, atlanır; az örtüşmede ikon kırpılarak kalır */
+test('k5 düzelt G4: metin ikonun ortasındaysa ikon atlanır; kenarına değiyorsa kırpılır', async () => {
+  const orta = await kareK5(BUYUK + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefg", 230, 780); y.ikon(c, "roket", 300, 800, 120);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(orta.olcum.atlanan, 1, 'ortadaki metin ikonu atlatır');
+  assert.equal(orta.denetim.gruplar.filter((g) => g.tur === 'ikon' && g.atla).length, 1);
+  const tek = await kareK5('y.ikon(c, "roket", 300, 800, 120);', { denetim: 1 }, K5_OFSSIZ);
+  const b = tek.denetim.gruplar[0].b;
+  const kenar = await kareK5(BUYUK + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("ab", ' + (b[2] - 10) + ', ' + (b[3] - 12) + '); y.ikon(c, "roket", 300, 800, 120);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(kenar.olcum.atlanan, 0, 'köşeye değen metin ikonu atlatmaz');
+  assert.ok(eoKlip(kenar.bmp.ops) >= 1, 'ikon metin deliğiyle kırpılır');
+});
+
+/* G6 (F12-8 düzelt): içerme muafiyeti yalnız ikon şeklin içindeyken; ikonun kutusuna sonradan çizilen küçük şekil muaf değil */
+test('k5 düzelt G6: kart içi ikon muaf, ikonun üstüne çizilen şekil muaf değil', async () => {
+  const kart = await kareK5('y.sekil(c, "kapsul", 300, 800, 400, 400); y.ikon(c, "canta", 300, 800, 96);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(kart.olcum.atlanan, 0); assert.equal(kart.olcum.kirpilanAlan, 0, 'kart içi ikon içeriktir');
+  const ust = await kareK5('y.ikon(c, "canta", 300, 800, 200); y.sekil(c, "kapsul", 280, 780, 40, 40);', { denetim: 1 }, K5_OFSSIZ);
+  const s = ust.denetim.gruplar.find((g) => g.tur === 'sekil');
+  assert.ok(s && (s.atla === 1 || s.kirp > 0), 'ikonun içindeki şekil kırpılır ya da atlanır: ' + JSON.stringify(s));
+});
+
+test('k5 U4 (E10): kap (metni ≥4 px içeren tek alt yollu dolgu) ve zemin (≥%90 kare) maskelenmez', async () => {
+  const kap = await kareK5('c.fillStyle = "#ff0000"; c.fillRect(100, 180, 200, 100);' + YAZI + 'c.fillText("abcd", 150, 210);');
+  assert.equal(eoKlip(kap.bmp.ops), 0, 'kap muaf');
+  assert.equal(kap.denetim.bloklar[0].kap, 1);
+  const dar = await kareK5('c.fillStyle = "#ff0000"; c.fillRect(148, 206, 86, 46);' + YAZI + 'c.fillText("abcd", 150, 210);');
+  assert.equal(eoKlip(dar.bmp.ops), 1, '4 px payı yoksa kap değil → maske');
+  const zem = await kareK5('c.fillStyle = "#000000"; c.fillRect(0, 0, 1080, 1920); c.fillStyle = "#ff0000"; c.fillRect(100, 180, 200, 100);' +
+    YAZI + 'c.fillText("abcd", 150, 210);');
+  assert.equal(eoKlip(zem.bmp.ops), 0, 'zemin + kap muaf');
+  const grd = await kareK5('y.gradyan(c, "dogrusal", 0, 0, 0, 1920); c.beginPath(); c.moveTo(0, 0); c.lineTo(600, 0); c.lineTo(0, 600); c.fill();' +
+    YAZI + 'c.fillText("abcd", 560, 20);');
+  assert.equal(eoKlip(grd.bmp.ops), 0, 'gradyan dolgusu zemin');
+  const duz = await kareK5('c.fillStyle = "#123456"; c.beginPath(); c.moveTo(0, 0); c.lineTo(600, 0); c.lineTo(0, 600); c.fill();' +
+    YAZI + 'c.fillText("abcd", 560, 20);');
+  assert.equal(eoKlip(duz.bmp.ops), 1, 'düz renkli üçgen maskelenir');
+});
+
+test('k5 U4 (E12): üst üste binen ikinci metin kaydırılır; ikiz (aynı yazı, kesişen) aynı yerde, sayılmaz', async () => {
+  const m = await kareK5(YAZI + 'c.fillText("abcd", 100, 200); c.fillText("efgh", 120, 210);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(m.olcum.metin, 2);
+  assert.equal(m.olcum.kaydirilan + m.olcum.olceklenen, 1);
+  assert.equal(m.olcum.metinSigmadi, 0);
+  const [a, b] = m.denetim.bloklar;
+  assert.ok(a.yer && b.yer && !kesisirK(a.yer, b.yer), 'yerleşik kutular kesişmez ' + JSON.stringify([a.yer, b.yer]));
+  assert.ok(b.dx || b.dy || b.sk !== 1);
+  assert.equal(opSay(m.bmp.ops, 'fillText'), 2);
+  const g = m.bmp.ops.filter((o) => o[0] === 'fillText');
+  assert.deepEqual(JSON.parse(JSON.stringify(g[1].slice(1, 4))), ['efgh', 120, 210], 'koordinat aynı; kayma dönüşümle');
+  const ik = await kareK5(YAZI + 'c.lineWidth = 6; c.strokeText("abcd", 100, 200); c.fillText("abcd", 100, 200);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(ik.olcum.metin, 1, 'ikiz sayılmaz'); assert.equal(ik.olcum.kaydirilan, 0);
+});
+
+test('k5 U4 (E12): taşınamayan (kırpılmış) çakışan metin çizilmez, metinSigmadi++', async () => {
+  const m = await kareK5(YAZI + 'c.fillText("abcd", 100, 200);' +
+    'c.save(); c.beginPath(); c.rect(0, 0, 1080, 1920); c.clip(); c.fillText("efgh", 110, 205); c.restore();');
+  assert.equal(m.olcum.metinSigmadi, 1);
+  assert.equal(opSay(m.bmp.ops, 'fillText'), 1);
+  assert.equal(m.bmp.ops.filter((o) => o[0] === 'fillText')[0][1], 'abcd');
+  assert.equal(m.denetim.bloklar[1].at, 1);
+});
+
+test('k5 U4 (E9): ikon–ikon çok örtüşürse sonraki atlanır, az örtüşürse kırpılır; içerik ikon kırpılmaz', async () => {
+  const atla = await kareK5('y.ikon(c, "canta", 300, 800, 96); y.ikon(c, "canta", 320, 810, 96);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(atla.olcum.atlanan, 1);
+  assert.equal(atla.denetim.gruplar.filter((g) => g.atla).length, 1);
+  const tek = await kareK5('y.ikon(c, "canta", 300, 800, 96);', { denetim: 1 }, K5_OFSSIZ);
+  const g0 = tek.denetim.gruplar[0].b, en = g0[2] - g0[0];
+  const kir = await kareK5('y.ikon(c, "canta", 300, 800, 96); y.ikon(c, "canta", ' + (300 + en - 8) + ', 800, 96);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(kir.olcum.atlanan, 0);
+  assert.ok(kir.olcum.kirpilanAlan > 0, 'kırpılan alan ' + kir.olcum.kirpilanAlan);
+  assert.ok(eoKlip(kir.bmp.ops) >= 1, 'kırpma evenodd ile');
+  assert.equal(eoKlip(tek.bmp.ops), 0);
+  const ic = await kareK5('y.sekil(c, "daire", 100, 600, 400, 400); y.ikon(c, "canta", 300, 800, 96);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(ic.olcum.atlanan, 0); assert.equal(ic.olcum.kirpilanAlan, 0, 'şeklin içindeki ikon içeriktir');
+});
+
+test('k5 U4 (E14): denetim yalnız {denetim:1} ile; çakışmasız sahnede maske yok ve oynatma aynı', async () => {
+  const govde = 'y.kutu(c, 100, 100, 300, 120, { dolgu: "fg" });' + YAZI + 'c.fillText("abcd", 150, 140); y.ikon(c, "canta", 600, 800, 96);';
+  const d = await kareK5(govde);
+  assert.ok(d.denetim && d.denetim.metin && d.denetim.disi && d.denetim.sayim && Array.isArray(d.denetim.grupKesisim));
+  assert.equal(d.denetim.metin.width, 1080);
+  const n = await kareK5(govde, {});
+  assert.equal(n.denetim, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(n.bmp.ops)), JSON.parse(JSON.stringify(d.bmp.ops)), 'denetim ana çizimi değiştirmez');
+  assert.equal(eoKlip(n.bmp.ops), 0, 'kutu kap, ikon uzak → maske yok');
+});
+
+/* ---- U5 (E8, E11): çözücü — kopya kapanış, 12 örnek, (sahne, w, h) önbelleği, ofset oynatma ---- */
+// Çizim anındaki CTM'yi işleme ekler; ayrıca her yeni tuval bağlamını sayar (örnek tuvali = hesap sayısı).
+const U5_EK = `(function () {
+  var g = globalThis, P = g.OffscreenCanvasRenderingContext2D.prototype;
+  ['fillText', 'strokeText', 'fill', 'stroke', 'fillRect', 'strokeRect'].forEach(function (ad) {
+    var o = P[ad];
+    P[ad] = function () { o.apply(this, arguments); this.__ops[this.__ops.length - 1].push('M', this.__m.slice()); };
+  });
+  var OP = g.OffscreenCanvas.prototype, og = OP.getContext;
+  OP.getContext = function () { if (!this.__ctx) g.__ocSay = (g.__ocSay || 0) + 1; return og.apply(this, arguments); };
+})();`;
+async function kabukU5(kod, { kaynak = SURUMLER[2].KAYNAK, sure = 4, ek = U5_EK } = {}) {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX + ek, kaynak });
+  const hz = await k.yukle([{ id: 'a', sure, kod, veri: {} }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, kod.slice(0, 120));
+  let n = 0;
+  k.kareAl = (t, w = 1080, h = 1920, opt = { denetim: 1 }) => {
+    const r = k.kare(++n, 'a', t, w, h, opt);
+    assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+    return { olcum: r.m.olcum, denetim: r.m.denetim, ops: JSON.parse(JSON.stringify(r.m.bmp.ops)) };
+  };
+  return k;
+}
+const ctm = (o) => { const i = o.indexOf('M'); return i < 0 ? null : o[i + 1]; };
+const metinOp = (ops, s) => ops.filter((o) => (o[0] === 'fillText' || o[0] === 'strokeText') && o[1] === s);
+const birim = (M) => M && M[0] === 1 && M[1] === 0 && M[2] === 0 && M[3] === 1 && M[4] === 0 && M[5] === 0;
+const mKutu = (M, b) => [M[0] * b[0] + M[4], M[3] * b[1] + M[5], M[0] * b[2] + M[4], M[3] * b[3] + M[5]];
+
+test('k5 U5 (E11): metin–metin çakışması önceden en az kaydırmayla çözülür; kare başı E12 boşta kalır', async () => {
+  const k = await kabukU5(sahneK(YAZI + 'c.fillText("abcd", 100, 200); c.fillText("efgh", 120, 225);'));
+  const m = k.kareAl(1);
+  assert.equal(m.olcum.kaydirilan, 1, JSON.stringify(m.olcum)); assert.equal(m.olcum.olceklenen, 0);
+  const a = ctm(metinOp(m.ops, 'abcd')[0]), b = ctm(metinOp(m.ops, 'efgh')[0]);
+  assert.ok(birim(a), 'ilk metin yerinde');
+  assert.ok(!birim(b), 'ikinci metin taşındı');
+  assert.ok(!kesisirK(mKutu(b, [120, 225, 200, 265]), [100, 200, 180, 240]), 'kesişmez ' + JSON.stringify(b));
+  assert.ok(m.denetim.bloklar.every((x) => !x.dx && !x.dy && x.sk === 1 && !x.at), 'E12 eylemsiz ' + JSON.stringify(m.denetim.bloklar));
+  assert.equal(eoKlip(m.ops), 0, 'maske gerekmedi');
+  assert.deepEqual(b, [1, 0, 0, 1, 0, 19], 'en az hareket: (240 + 1) + METIN_ARA − (225 − 1) aşağı');
+  const k2 = await kabukU5(sahneK(YAZI + 'c.lineWidth = 6; c.strokeText("abcd", 100, 200); c.fillText("abcd", 100, 200);'));
+  const ik = k2.kareAl(1);
+  assert.equal(ik.olcum.kaydirilan + ik.olcum.olceklenen, 0, 'ikiz taşınmaz');
+});
+
+test('k5 U5 (E8): metin–eleman ve ikon–ikon çakışması taşınarak çözülür (kırpma/atlama gerekmez)', async () => {
+  const k = await kabukU5(sahneK('y.ikon(c, "canta", 300, 800, 96);' + YAZI + 'c.fillText("abcd", 340, 820);'));
+  const m = k.kareAl(1);
+  const t = ctm(metinOp(m.ops, 'abcd')[0]);
+  /* T3: metni kesen altlık olmayan öğe taşınır; metin yerinde kalır */
+  assert.ok(birim(t), 'metin yerinde');
+  const ik = m.denetim.gruplar[0];
+  assert.ok(!ik.atla && !kesisirK(ik.b, [340, 820, 420, 860]), 'ikon taşındı, metni kesmez ' + JSON.stringify(ik));
+  assert.equal(m.olcum.kaydirilan + m.olcum.olceklenen, 1);
+  assert.equal(eoKlip(m.ops), 0, 'ikonu maskelemeye gerek kalmadı');
+  const tek = (await kabukU5(sahneK('y.ikon(c, "canta", 300, 800, 96);'))).kareAl(1);
+  const g0 = tek.denetim.gruplar[0].b, en = g0[2] - g0[0];
+  const ki = (await kabukU5(sahneK('y.ikon(c, "canta", 300, 800, 96); y.ikon(c, "canta", ' + (300 + en - 8) + ', 800, 96);'))).kareAl(1);
+  assert.equal(ki.olcum.atlanan, 0); assert.equal(ki.olcum.kirpilanAlan, 0, 'kırpma yok');
+  assert.equal(ki.olcum.kaydirilan + ki.olcum.olceklenen, 1);
+  const gr = ki.denetim.gruplar;
+  assert.ok(gr.length === 2 && !kesisirK([gr[0].b[0] + 1, gr[0].b[1] + 1, gr[0].b[2] - 1, gr[0].b[3] - 1], gr[1].b), 'gruplar ayrık ' + JSON.stringify(gr.map((x) => x.b)));
+  const cok = (await kabukU5(sahneK('y.ikon(c, "canta", 300, 800, 96); y.ikon(c, "canta", 320, 810, 96);'))).kareAl(1);
+  assert.equal(cok.olcum.atlanan, 1, 'sınırı aşan taşıma yapılmaz; kare başı E9 güvencesi sürer');
+});
+
+test('k5 U5: kaydırma yetmezse ölçek denenir; olceklenen sayılır', async () => {
+  /* T3: engeller taşınamaz olsun diye (klipli = hareketsiz) klip içinde çizilir; yoksa metin yerine ikonlar taşınır */
+  const KL = (s) => 'c.save(); c.beginPath(); c.rect(0, 0, 1080, 1920); c.clip(); ' + s + ' c.restore();';
+  const tek = (await kabukU5(sahneK(KL('y.ikon(c, "canta", 380, 300, 96);')))).kareAl(1);
+  const b = tek.denetim.gruplar[0].b, ust = 402 - b[3], alt = 438 - b[1];
+  const kod = sahneK(KL('y.ikon(c, "canta", 380, ' + (300 + ust) + ', 96);') + KL('y.ikon(c, "canta", 380, ' + (300 + alt) + ', 96);') +
+    YAZI + 'c.fillText("abcd", 400, 400);');
+  const m = (await kabukU5(kod)).kareAl(1);
+  const gr = m.denetim.gruplar;
+  assert.ok(gr[0].b[3] > 400 && gr[1].b[1] < 440, 'iki yandan sıkışık ' + JSON.stringify(gr.map((x) => x.b)));
+  assert.equal(m.olcum.olceklenen, 1, JSON.stringify(m.olcum)); assert.equal(m.olcum.kaydirilan, 0);
+  const M = ctm(metinOp(m.ops, 'abcd')[0]);
+  assert.ok(M[0] < 1 && M[0] >= 0.7 && M[0] === M[3], 'tekdüze ölçek ' + JSON.stringify(M));
+});
+
+test('k5 U5: örnekler arasında sayısı değişen aileye ofset verilmez (kare başı E12 kalır)', async () => {
+  const kod = sahneK(YAZI + 'c.fillText("abcd", 100, 200); if (t > 2) c.fillText("efgh", 120, 210);');
+  const on = (await kabukU5(kod)).kareAl(3);
+  const off = (await kabukU5(kod, { kaynak: K5_OFSSIZ })).kareAl(3);
+  assert.deepEqual(on.ops, off.ops, 'çözücü dokunmadı');
+  assert.equal(on.olcum.kaydirilan + on.olcum.olceklenen, 1, 'E12 yine çözdü');
+  assert.ok(on.denetim.bloklar[1].dx || on.denetim.bloklar[1].dy || on.denetim.bloklar[1].sk !== 1);
+  const sabit = sahneK(YAZI + 'c.fillText("abcd", 100, 200); c.fillText("efgh", 120, 210); y.ikon(c, "canta", 600, 800 + (t > 2 ? 0 : 400), 96);' +
+    'if (t > 2) y.ikon(c, "canta", 620, 810, 96);');
+  const s = (await kabukU5(sabit)).kareAl(3);
+  assert.ok(!birim(ctm(metinOp(s.ops, 'efgh')[0])), 'kararlı metin ailesi yine taşınır');
+  assert.equal(s.olcum.atlanan, 1, 'kararsız ikon ailesi taşınmaz, E9 atlar');
+});
+
+test('k5 U5: ana sahne işlevi kare başına bir kez koşar; kopya ayrı kapanış; hesap (sahne, w, h) başına bir kez', async () => {
+  const kod = 'var n = 0; sahne(function (c, t, y) { n++; ' + YAZI + ' c.fillText("s" + n, 100, 200); c.fillText("efgh", 110, 205); });';
+  const k = await kabukU5(kod), z = await kabukU5(kod, { kaynak: K5_OFSSIZ });
+  const fark = () => (k.ctx.__ocSay || 0) - (z.ctx.__ocSay || 0), adim = [];
+  const ad = (m) => m.ops.filter((o) => o[0] === 'fillText')[0][1];
+  const a = k.kareAl(1); z.kareAl(1); adim.push(fark());
+  const b = k.kareAl(2); z.kareAl(2); const c = k.kareAl(0.5); z.kareAl(0.5); adim.push(fark());
+  assert.deepEqual([a, b, c].map(ad), ['s1', 's2', 's3'], 'örnekler ana kapanışı ilerletmez');
+  k.kareAl(3, 540, 960); z.kareAl(3, 540, 960); adim.push(fark());
+  const d = k.kareAl(1.5); z.kareAl(1.5); adim.push(fark());
+  assert.equal(ad(d), 's5');
+  assert.deepEqual(adim, [1, 1, 2, 2], 'örnek tuvali yalnız yeni (w, h) için kurulur');
+  assert.ok(!birim(ctm(metinOp(d.ops, 'efgh')[0])), 'ofset önbellekten uygulanır');
+});
+
+test('k5 U5: sırasız kare istekleri aynı (sahne, t) için aynı çizimi verir', async () => {
+  const kod = sahneK('var p = y.ease.inOut(y.ilerleme); y.ikon(c, "canta", 300 + 40 * p, 800, 96); y.ikon(c, "kalp", 360 + 40 * p, 820, 96);' +
+    YAZI + 'c.fillText("abcd", 100, 200 + 10 * p); c.fillText("efgh", 120, 215 + 10 * p); y.metin(c, "Merhaba dünya", { x: 400, y: 830, boyut: 48 });');
+  const T = [0.3, 1.7, 3.4], S = [2, 0, 1];
+  const k1 = await kabukU5(kod), k2 = await kabukU5(kod);
+  const AK = T.map((t) => k1.kareAl(t, 1080, 1920, {})), A = AK.map((x) => x.ops);
+  assert.ok(AK.every((x) => x.olcum.kaydirilan + x.olcum.olceklenen > 0), 'çözücü bu sahnede çalışıyor ' + JSON.stringify(AK.map((x) => x.olcum.kaydirilan + '/' + x.olcum.olceklenen)));
+  const B = []; for (const i of S) B[i] = k2.kareAl(T[i], 1080, 1920, {}).ops;
+  for (let i = 0; i < T.length; i++) assert.deepEqual(B[i], A[i], 't=' + T[i]);
+  const k3 = await kabukU5(kod);
+  k3.kareAl(2.2, 540, 960, {});
+  assert.deepEqual(k3.kareAl(T[1], 1080, 1920, {}).ops, A[1], 'başka boyut önce istense de aynı');
+});
+
+/* ---- T2 (F12-8 k5): piksel altlık + gerçek piksele göre metin kontrastı ----
+   RASTER_EK: GERCEK_CTX'in üstüne yalnız willReadFrequently ile alınan (kabuğun ara tuvali) bağlamlara küçük bir
+   tarayıcı ekler: yol (moveTo/lineTo/rect/roundRect/arc/ellipse/eğriler), sıfırdan farklı / evenodd dolgu, fillRect,
+   clearRect, klip (save/restore ile), düz renk + doğrusal gradyan, globalAlpha source-over, getImageData. Metin çizilmez. */
+const RASTER_EK = `(function () {
+  var g = globalThis, P = g.OffscreenCanvasRenderingContext2D.prototype, gc = g.OffscreenCanvas.prototype.getContext;
+  g.OffscreenCanvas.prototype.getContext = function (t, o) {
+    var c = gc.call(this, t, o);
+    if (o && o.willReadFrequently && !c.__r) {
+      c.__w = this.width; c.__h = this.height; c.__r = new Uint8ClampedArray(this.width * this.height * 4);
+      c.__yp = []; c.__kl = null; c.__ky = [];
+    }
+    return c;
+  };
+  function tp(c, x, y) { var m = c.__m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+  function dEkle(c, p) { var y = c.__yp; if (!y.length) y.push([]); y[y.length - 1].push(p); }
+  function son(c) { var y = c.__yp, s = y.length ? y[y.length - 1] : null; return s && s.length ? s[s.length - 1] : null; }
+  function sar(ad, f) { var o = P[ad]; P[ad] = function () { var r = o.apply(this, arguments); if (this.__r) f.apply(this, arguments); return r; }; }
+  function yay(c, x, y, rx, ry, rot, a0, a1, ccw) {
+    var T = 2 * Math.PI, d = a1 - a0;
+    if (!ccw) { if (d >= T) d = T; else { d = d % T; if (d < 0) d += T; } } else { if (-d >= T) d = -T; else { d = d % T; if (d > 0) d -= T; } }
+    var n = Math.max(8, Math.ceil(Math.abs(d) / T * 96)), cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+    for (var i = 0; i <= n; i++) { var a = a0 + d * i / n, px = rx * Math.cos(a), py = ry * Math.sin(a); dEkle(c, tp(c, x + px * cr - py * sr, y + px * sr + py * cr)); }
+  }
+  function rgba(s) {
+    var m = /^#([0-9a-f]{6})$/i.exec(s); if (m) { var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255, 1]; }
+    m = /^#([0-9a-f]{3})$/i.exec(s); if (m) return [0, 1, 2].map(function (i) { return parseInt(m[1][i], 16) * 17; }).concat(1);
+    m = /^rgba?\\(([^)]*)\\)$/.exec(s); if (m) { var p = m[1].split(/[ ,\\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+    return [0, 0, 0, 0];
+  }
+  P.createLinearGradient = function (x0, y0, x1, y1) {
+    var st = [];
+    return { __lg: [x0, y0, x1, y1], __st: st, addColorStop: function (o, r) { st.push([o, rgba(r)]); st.sort(function (a, b) { return a[0] - b[0]; }); } };
+  };
+  function boyaF(c) {
+    var s = c.__s.fillStyle, ga = c.__s.globalAlpha;
+    if (typeof s === 'string') { var r = rgba(s); return function () { return r; }; }
+    if (s && s.__lg && s.__st.length) {
+      var a = tp(c, s.__lg[0], s.__lg[1]), b = tp(c, s.__lg[2], s.__lg[3]), dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, st = s.__st;
+      return function (x, y) {
+        var t = ((x - a[0]) * dx + (y - a[1]) * dy) / L, i;
+        if (t <= st[0][0]) return st[0][1];
+        for (i = 1; i < st.length; i++) if (t <= st[i][0]) {
+          var u = (t - st[i - 1][0]) / ((st[i][0] - st[i - 1][0]) || 1), p = st[i - 1][1], q = st[i][1];
+          return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u, p[3] + (q[3] - p[3]) * u];
+        }
+        return st[st.length - 1][1];
+      };
+    }
+    return null;
+  }
+  /* tarama çizgisi: piksel merkezi (x+.5, y+.5) içerideyse f(x, y) */
+  function tara(c, yp, kural, f) {
+    var E = [], y0 = Infinity, y1 = -Infinity, W = c.__w, H = c.__h, kb = c.__kl ? c.__kl.b : null;
+    yp.forEach(function (s) {
+      if (s.length < 2) return;
+      for (var i = 0; i < s.length; i++) {
+        var a = s[i], b = s[(i + 1) % s.length];
+        y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]);
+        if (a[1] !== b[1]) E.push(a[1] < b[1] ? [a[0], a[1], b[0], b[1], 1] : [b[0], b[1], a[0], a[1], -1]);
+      }
+    });
+    var ya = Math.max(0, Math.floor(y0), kb ? kb[1] : 0), yb = Math.min(H, Math.ceil(y1), kb ? kb[3] : H);
+    var xa0 = kb ? kb[0] : 0, xb0 = kb ? kb[2] : W;
+    for (var y = ya; y < yb; y++) {
+      var yc = y + 0.5, X = [], i, w = 0;
+      for (i = 0; i < E.length; i++) { var e = E[i]; if (yc >= e[1] && yc < e[3]) X.push([e[0] + (yc - e[1]) * (e[2] - e[0]) / (e[3] - e[1]), e[4]]); }
+      X.sort(function (p, q) { return p[0] - q[0]; });
+      for (i = 0; i < X.length - 1; i++) {
+        w += X[i][1];
+        if (kural === 'evenodd' ? i % 2 : w === 0) continue;
+        var xa = Math.max(xa0, Math.ceil(X[i][0] - 0.5)), xb = Math.min(xb0, Math.ceil(X[i + 1][0] - 0.5));
+        for (var x = xa; x < xb; x++) f(x, y);
+      }
+    }
+  }
+  function boya(c, yp, kural) {
+    var F = boyaF(c), r = c.__r, W = c.__w, kl = c.__kl, ga = c.__s.globalAlpha;
+    if (!F) return;
+    tara(c, yp, kural, function (x, y) {
+      var j = y * W + x; if (kl && !kl.m[j]) return;
+      var s = F(x + 0.5, y + 0.5), sa = s[3] * ga, p = j * 4, da = r[p + 3] / 255, oa = sa + da * (1 - sa);
+      if (oa <= 0) return;
+      for (var k = 0; k < 3; k++) r[p + k] = (s[k] * sa + r[p + k] * da * (1 - sa)) / oa;
+      r[p + 3] = oa * 255;
+    });
+  }
+  function dik(c, x, y, w, h) { return [[tp(c, x, y), tp(c, x + w, y), tp(c, x + w, y + h), tp(c, x, y + h)]]; }
+  sar('beginPath', function () { this.__yp = []; });
+  sar('moveTo', function (x, y) { this.__yp.push([tp(this, x, y)]); });
+  sar('lineTo', function (x, y) { dEkle(this, tp(this, x, y)); });
+  sar('closePath', function () { var s = son(this), y = this.__yp; if (s) y.push([y[y.length - 1][0]]); });
+  sar('rect', function (x, y, w, h) { this.__yp.push(dik(this, x, y, w, h)[0]); this.__yp.push([tp(this, x, y)]); });
+  sar('roundRect', function (x, y, w, h, r) {
+    r = Array.isArray(r) ? r[0] : r; r = Math.max(0, Math.min(+r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+    var H = Math.PI / 2; this.__yp.push([]);
+    yay(this, x + w - r, y + r, r, r, 0, -H, 0); yay(this, x + w - r, y + h - r, r, r, 0, 0, H);
+    yay(this, x + r, y + h - r, r, r, 0, H, 2 * H); yay(this, x + r, y + r, r, r, 0, 2 * H, 3 * H);
+    this.__yp.push([tp(this, x, y)]);
+  });
+  sar('arc', function (x, y, r, a0, a1, ccw) { yay(this, x, y, r, r, 0, a0, a1, ccw); });
+  sar('ellipse', function (x, y, rx, ry, rot, a0, a1, ccw) { yay(this, x, y, rx, ry, rot, a0, a1, ccw); });
+  sar('quadraticCurveTo', function (cx, cy, x, y) {
+    var p1 = tp(this, cx, cy), p0 = son(this) || p1, p2 = tp(this, x, y);
+    for (var i = 1; i <= 24; i++) { var t = i / 24, u = 1 - t; dEkle(this, [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]); }
+  });
+  sar('bezierCurveTo', function (ax, ay, bx, by, x, y) {
+    var p1 = tp(this, ax, ay), p0 = son(this) || p1, p2 = tp(this, bx, by), p3 = tp(this, x, y);
+    for (var i = 1; i <= 24; i++) {
+      var t = i / 24, u = 1 - t, A = u * u * u, B = 3 * u * u * t, C = 3 * u * t * t, D = t * t * t;
+      dEkle(this, [A * p0[0] + B * p1[0] + C * p2[0] + D * p3[0], A * p0[1] + B * p1[1] + C * p2[1] + D * p3[1]]);
+    }
+  });
+  sar('fill', function (a, b) { if (a && typeof a === 'object') return; boya(this, this.__yp, a); });
+  sar('fillRect', function (x, y, w, h) { boya(this, dik(this, x, y, w, h), 'nonzero'); });
+  sar('clearRect', function (x, y, w, h) {
+    var r = this.__r, W = this.__w, kl = this.__kl;
+    tara(this, dik(this, x, y, w, h), 'nonzero', function (px, py) { var j = py * W + px; if (kl && !kl.m[j]) return; r[j * 4] = r[j * 4 + 1] = r[j * 4 + 2] = r[j * 4 + 3] = 0; });
+  });
+  sar('clip', function (a) {
+    if (a && typeof a === 'object') return;
+    var W = this.__w, eski = this.__kl, m = new Uint8Array(W * this.__h), b = [Infinity, Infinity, -Infinity, -Infinity];
+    tara(this, this.__yp, a, function (x, y) {
+      var j = y * W + x; if (eski && !eski.m[j]) return;
+      m[j] = 1; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x + 1 > b[2]) b[2] = x + 1; if (y + 1 > b[3]) b[3] = y + 1;
+    });
+    if (b[0] === Infinity) b = [0, 0, 0, 0];
+    this.__kl = { m: m, b: b };
+  });
+  sar('save', function () { this.__ky.push(this.__kl); });
+  sar('restore', function () { if (this.__ky.length) this.__kl = this.__ky.pop(); });
+  sar('reset', function () { this.__kl = null; this.__ky = []; this.__yp = []; this.__r.fill(0); });
+  var gid = P.getImageData;
+  P.getImageData = function (x, y, w, h) {
+    if (!this.__r) return gid.apply(this, arguments);
+    var o = new Uint8ClampedArray(w * h * 4), W = this.__w, H = this.__h;
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      var sx = x + i, sy = y + j; if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+      var p = (sy * W + sx) * 4, q = (j * w + i) * 4; o[q] = this.__r[p]; o[q + 1] = this.__r[p + 1]; o[q + 2] = this.__r[p + 2]; o[q + 3] = this.__r[p + 3];
+    }
+    return { width: w, height: h, data: o };
+  };
+})();`;
+async function kareT2(govde, palet = PAL8, ek = RASTER_EK, kaynak = SURUMLER[2].KAYNAK) {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX + ek, kaynak });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet });
+  assert.deepEqual(sonuc(hz), { a: 'ok' }, govde.slice(0, 120));
+  const r = k.kare(1, 'a', 1, 1080, 1920, { denetim: 1 });
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return r.m;
+}
+/* fillText anındaki fillStyle (ana tuvaldeki son '=fillStyle' kaydı) */
+const metinRengi = (ops) => { let r = null; for (const o of ops) { if (o[0] === '=fillStyle') r = o[1]; if (o[0] === 'fillText') return r; } return null; };
+const lumT = (h) => { const v = parseInt(h.slice(1), 16), f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(v >> 16 & 255) + 0.7152 * f(v >> 8 & 255) + 0.0722 * f(v & 255); };
+const oranT = (a, b) => { const x = lumT(a), y = lumT(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const BLOB = 'c.fillStyle = "#111111"; c.beginPath(); c.arc(300, 300, 200, 0, Math.PI * 2); c.fill();';
+
+test('k5 T2 (a): metni tümüyle örten blob (arc) piksel ölçümüyle altlık sayılır, delinmez; raster yoksa eski delik kalır', async () => {
+  const govde = BLOB + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 260, 280);';
+  const m = await kareT2(govde);
+  assert.equal(eoKlip(m.bmp.ops), 0, 'altlık delinmez');
+  assert.equal(metinRengi(m.bmp.ops), '#ffffff', 'yeterli kontrastta renk kalır');
+  assert.equal(m.olcum.kontrastDuzelt, 0); assert.equal(m.olcum.plaka, 0);
+  const ft = m.bmp.ops.findIndex((o) => o[0] === 'fillText'), fl = m.bmp.ops.findIndex((o) => o[0] === 'fill');
+  assert.ok(fl >= 0 && fl < ft, 'blob metinden önce');
+  const eski = await kareT2(govde, PAL8, '');
+  assert.equal(eoKlip(eski.bmp.ops), 1, 'piksel okunamazsa (sıfır piksel) geometrik kural: delik');
+});
+
+test('k5 T2 (b): koyu altlıkta koyu yazı açık palet rengine döner (kontrastDuzelt)', async () => {
+  const m = await kareT2(BLOB + YAZI + 'c.fillStyle = "#222222"; c.fillText("abcd", 260, 280);');
+  assert.equal(eoKlip(m.bmp.ops), 0, 'altlık delinmez');
+  const r = metinRengi(m.bmp.ops);
+  assert.equal(r, '#ffffff', 'en yüksek kontrastlı palet rengi (fg)');
+  assert.ok(oranT(r, '#111111') >= 4.5);
+  assert.equal(m.olcum.kontrastDuzelt, 1); assert.equal(m.olcum.plaka, 0);
+});
+
+test('k5 T2 (b): açık zeminde düşük kontrastlı yazının palet rengi değişir; hedefi tutan renk kalır', async () => {
+  const m = await kareT2('c.fillStyle = "#eeeeee"; c.fillRect(100, 100, 600, 400);' + YAZI + 'c.fillStyle = "#bbbbbb"; c.fillText("abcd", 200, 200);');
+  const r = metinRengi(m.bmp.ops);
+  assert.ok(Object.values(PAL8).includes(r), 'yeni renk paletten: ' + r);
+  assert.ok(oranT(r, '#eeeeee') >= 4.5, 'kontrast ≥ 4,5: ' + r);
+  assert.equal(m.olcum.kontrastDuzelt, 1); assert.equal(m.olcum.plaka, 0);
+  const k = await kareT2('c.fillStyle = "#eeeeee"; c.fillRect(100, 100, 600, 400);' + YAZI + 'c.fillStyle = "#111111"; c.fillText("abcd", 200, 200);');
+  assert.equal(metinRengi(k.bmp.ops), '#111111', 'yeterli kontrastta yazarın rengi korunur');
+  assert.equal(k.olcum.kontrastDuzelt, 0);
+});
+
+test('k5 T2 (b): hiçbir palet rengi en az 3 vermezse okuma plakası (Y.pal.bg, α 0,85) metnin hemen altına çizilir', async () => {
+  const SB = { bg: '#000000', fg: '#ffffff', vurgu: '#ffffff', ikincil: '#000000', vurguMetin: '#ffffff', vurguUstu: '#000000', soluk: '#ffffff' };
+  const m = await kareT2('var g = c.createLinearGradient(400, 0, 480, 0); g.addColorStop(0, "#000000"); g.addColorStop(1, "#ffffff");' +
+    'c.fillStyle = g; c.fillRect(0, 380, 1080, 120);' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 400, 400);', SB);
+  const ops = m.bmp.ops;
+  assert.equal(m.olcum.plaka, 1, 'plaka sayılır');
+  assert.equal(eoKlip(ops), 0, 'gradyan altlık delinmez');
+  const ft = ops.findIndex((o) => o[0] === 'fillText'), rr = ops.findIndex((o) => o[0] === 'roundRect');
+  assert.ok(rr >= 0 && rr < ft, 'plaka metinden önce');
+  assert.equal(ops[rr + 1][0], 'fill', 'plaka dolgusu');
+  const [, x, y, w, h, rad] = ops[rr];
+  assert.ok(x < 400 && y < 400 && x + w > 480 && y + h > 440 && rad > 0, 'plaka metin kutusunu payla örter: ' + [x, y, w, h, rad]);
+  const ara = ops.slice(0, rr);
+  const son = (ad) => { for (let i = ara.length - 1; i >= 0; i--) if (ara[i][0] === '=' + ad) return ara[i][1]; };
+  assert.equal(son('fillStyle'), '#000000', 'plaka rengi Y.pal.bg');
+  assert.ok(Math.abs(son('globalAlpha') - 0.85) < 1e-9, 'plaka α 0,85');
+  assert.equal(metinRengi(ops.slice(rr)), '#ffffff', 'plaka üstünde açık yazı');
+});
+
+test('k5 T2 (a): E10 kabı (gölge kutusu) olsa da kabın üstüne çizilen blob altlıktır, delinmez; renk kalır', async () => {
+  const m = await kareT2('c.fillStyle = "#ffb71b"; c.fillRect(60, 60, 500, 500);' + BLOB + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 260, 280);');
+  assert.equal(eoKlip(m.bmp.ops), 0, 'blob (kabın üstünde) delinmez');
+  assert.equal(metinRengi(m.bmp.ops), '#ffffff', 'blob üstünde açık yazı kalır');
+  assert.equal(m.olcum.kontrastDuzelt, 0); assert.equal(m.olcum.plaka, 0);
+});
+
+/* ---- T3: silme yerine taşıma (karar 3–5) ---- */
+const T3_DAIRE = 'y.daire(c, 540, 900, 90, { renk: "vurgu" }); y.ikon(c, "canta", 540, 900, 90);';
+const fillM = (ops) => { const o = ops.find((x) => x[0] === 'fill'); return o && ctm(o); };
+test('k5 T3: başlığı kesen daire+ikon kümesi silinmez, birlikte taşınır', async () => {
+  const k = await kabukU5(sahneK(T3_DAIRE + YAZI + 'c.fillText("abcdefghijklmnop", 300, 880);'));
+  const m = k.kareAl(1);
+  assert.equal(m.olcum.atlanan, 0, 'silinen yok');
+  assert.equal(m.olcum.kaydirilan, 2, 'daire ve ikon taşındı');
+  assert.ok(birim(ctm(metinOp(m.ops, 'abcdefghijklmnop')[0])), 'metin yerinde');
+  const [d, i] = m.denetim.gruplar, yer = [300, 880, 620, 920];
+  assert.ok(!d.atla && !i.atla);
+  assert.ok(!kesisirK(d.b, yer) && !kesisirK(i.b, yer), 'küme metni kesmez ' + JSON.stringify([d.b, i.b]));
+  assert.equal(d.b[1] - 809, i.b[1] - 846.5, 'küme aynı ofsetle taşındı');
+  assert.equal(eoKlip(m.ops), 0, 'delik yok');
+});
+test('k5 T3: kartın içindeki tek ikon atlanmaz (piksel kart muafiyeti)', async () => {
+  const g = 'y.ikon(c, "canta", 540, 900, 200); y.sekil(c, "squircle", 540, 900, 400, 400, { renk: "vurgu" }); y.ikon(c, "kalp", 600, 960, 120);';
+  const kart = [339, 699, 741, 1101], icinde = (b) => b[0] >= kart[0] && b[1] >= kart[1] && b[2] <= kart[2] && b[3] <= kart[3];
+  for (const kaynak of [K5_OFSSIZ, SURUMLER[2].KAYNAK]) {
+    const m = await kareT2(g, PAL8, RASTER_EK, kaynak);
+    assert.equal(m.olcum.atlanan, 0, 'ikon atlanmadı');
+    const kalp = m.denetim.gruplar[2];
+    assert.ok(!kalp.atla && icinde(kalp.b), 'kalp kartında kalır ' + JSON.stringify(kalp.b));
+  }
+});
+test('k5 T3: taşınan küme başka metnin üstüne konmaz', async () => {
+  const k = await kabukU5(sahneK(T3_DAIRE + YAZI + 'c.fillText("abcdefghijklmnop", 300, 880); c.fillText("qrstuvwxyzabcdef", 300, 700); c.fillText("qrstuvwxyzabcdef", 300, 1060);'));
+  const m = k.kareAl(1);
+  assert.equal(m.olcum.atlanan, 0);
+  assert.equal(m.olcum.kaydirilan, 2);
+  const metinler = [[300, 880, 620, 920], [299, 699, 621, 741], [299, 1059, 621, 1101]];
+  for (const gr of m.denetim.gruplar) for (const yer of metinler) assert.ok(!kesisirK(gr.b, yer), JSON.stringify([gr.b, yer]));
+});
+test('k5 T3: ofset önbellekli; art arda karelerde titreme yok', async () => {
+  const k = await kabukU5(sahneK(T3_DAIRE + YAZI + 'c.fillText("abcdefghijklmnop", 300, 880);'));
+  const a = fillM(k.kareAl(1).ops), b = fillM(k.kareAl(1 + 1 / 30).ops), c = fillM(k.kareAl(1 + 2 / 30).ops);
+  assert.ok(a && a[5] < 0, 'ofset uygulandı ' + JSON.stringify(a));
+  assert.deepEqual(b, a); assert.deepEqual(c, a);
+});
+
+/* D1 (k12-s08): iki teker (y.daire grubu) + gruplanmamış y.cizgi teller/kadro metni keser; teker kümeleri ayrı taşınıp çizgiler
+   yerinde kalınca G4b çizgileri kare kare atlıyordu (0↔2 titreme). Çizgiler dokundukları kümeyle tek parça taşınır. */
+const BISIKLET = 'var r = 70, a = t * 6; for (var j = 0; j < 2; j++) { var cx = 400 + j * 224; y.daire(c, cx, 900, r, { cizgi: "fg", kalinlik: 12 });' +
+  ' for (var s = 0; s < 4; s++) { var q = a + s * 1.5708; y.cizgi(c, cx, 900, cx + Math.cos(q) * r, 900 + Math.sin(q) * r, { renk: "fg", kalinlik: 4 }); } }' +
+  ' y.cizgi(c, 400, 900, 512, 820, { renk: "fg", kalinlik: 10 }); y.cizgi(c, 512, 820, 624, 900, { renk: "fg", kalinlik: 10 });';
+test('k5 D1 (k12-s08): tekerler ve gruplanmamış çizgiler tek parça taşınır; atlama yok, kareden kareye titreme yok', async () => {
+  const k = await kabukU5(sahneK(BISIKLET + YAZI + 'c.fillText("abcdefghijklmnop", 300, 880);'));
+  const kayma = (ops) => ops.filter((o) => o[0] === 'stroke').map((o) => { const m = ctm(o); return m ? m[4] + ',' + m[5] : '0,0'; });
+  let ilk = null;
+  for (let i = 0; i < 6; i++) {
+    const m = k.kareAl(1 + i / 30);
+    assert.equal(m.olcum.atlanan, 0, 'kare ' + i + ' silinen yok');
+    const ky = kayma(m.ops), tek = [...new Set(ky)];
+    assert.equal(ky.length, 12, 'iki teker + 8 tel + 2 kadro çizildi');
+    assert.equal(tek.length, 1, 'tüm parçalar aynı ofset: ' + JSON.stringify(tek));
+    assert.notEqual(tek[0], '0,0', 'küme metinden taşındı');
+    if (ilk === null) ilk = tek[0]; else assert.equal(tek[0], ilk, 'ofset kareden kareye sabit');
+  }
+});
+
+test('k5 D1 (k21-s01): kümenin kutusundan taşan ek birim (tüm genişlikte zemin çizgisi) kümeye katılmaz, yerinde kalır', async () => {
+  const zemin = 'y.cizgi(c, 60, 972, 1020, 972, { renk: "fg", kalinlik: 8 });';
+  const k = await kabukU5(sahneK(BISIKLET + zemin + YAZI + 'c.fillText("abcdefghijklmnop", 300, 880);'));
+  const m = k.kareAl(1), st = m.ops.filter((o) => o[0] === 'stroke');
+  const ky = st.map((o) => { const q = ctm(o); return q ? q[4] + ',' + q[5] : '0,0'; });
+  assert.equal(m.olcum.atlanan, 0);
+  assert.equal(ky.length, 13, 'bisiklet 12 + zemin 1');
+  assert.equal(new Set(ky.slice(0, 12)).size, 1, 'bisiklet tek parça: ' + JSON.stringify(ky));
+  assert.notEqual(ky[0], '0,0', 'bisiklet taşındı');
+  assert.equal(ky[12], '0,0', 'zemin çizgisi yerinde');
+});
+
+/* D1 (k24-s07): eğik bant ve metni aynı globalAlpha ile beliriyor; α<1 iken bant altlık sayılmayınca bantta delik açılıyor
+   ya da bant atlanıyordu, sonra birden geri geliyordu */
+test('k5 D1 (k24-s07): belirirken (globalAlpha<1) eğik bant altlık sayılır; delinmez, atlanmaz', async () => {
+  const govde = 'c.save(); c.globalAlpha = Math.min(1, t / 2); c.fillStyle = "#ffb71b"; c.beginPath(); c.moveTo(100, 820); c.lineTo(980, 800);' +
+    ' c.lineTo(980, 1000); c.lineTo(100, 1020); c.closePath(); c.fill();' + YAZI + 'c.fillStyle = "#111111"; c.fillText("abcdefghijklmnop", 300, 890); c.restore();';
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX + RASTER_EK, kaynak: SURUMLER[2].KAYNAK });
+  assert.deepEqual(sonuc(await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 })), { a: 'ok' });
+  for (const [n, t] of [0.6, 1, 1.6, 2.5].entries()) {
+    const r = k.kare(n + 1, 'a', t, 1080, 1920, { denetim: 1 });
+    assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+    assert.equal(r.m.olcum.atlanan, 0, 't=' + t + ' bant atlanmadı');
+    assert.equal(eoKlip(r.m.bmp.ops), 0, 't=' + t + ' bantta delik yok');
+  }
+});
+
+/* D1 (k12-s06): yorum kartı tek klip altında (save; rect; clip; dolgu + kabarcıklar; restore) çiziliyordu; klipli ek birimler taşınamadığından
+   kart silinip üstündeki avatar yetim kalıyordu. Klip kümesi klibiyle birlikte taşınır. */
+const KART = 'c.save(); c.beginPath(); c.rect(100, 780, 560, 250); c.clip(); c.fillStyle = "#3355ff"; c.fillRect(100, 780, 560, 250);' +
+  ' c.fillStyle = "#000000"; for (var q = 0; q < 6; q++) { c.beginPath(); c.arc(80 + q * 110 + t * 20, 900, 40, 0, 6.283); c.fill(); } c.restore();' +
+  ' y.daire(c, 160, 905, 26, { dolgu: "fg" }); y.kutu(c, 220, 870, 300, 22, { r: 11, dolgu: "vurguUstu" }); y.kutu(c, 220, 925, 210, 22, { r: 11, dolgu: "vurguUstu" });';
+test('k5 D1 (k12-s06): klipli kart (klip + dolgu + kabarcık) avatarı ve çubuklarıyla tek parça taşınır; atlama yok, yetim avatar yok', async () => {
+  const k = await kabukU5(sahneK(KART + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijklmnop", 300, 1010);'), { ek: U5_EK.replace("'strokeRect']", "'strokeRect', 'rect']") });
+  let ilk = null;
+  for (let i = 0; i < 4; i++) {
+    const m = k.kareAl(1 + i / 30);
+    assert.equal(m.olcum.atlanan, 0, 'kare ' + i + ' silinen yok: ' + JSON.stringify(m.olcum));
+    let s = 0; for (let j = 0; j < m.ops.length; j++) if (m.ops[j][0] === 'reset') s = j;
+    const cz = m.ops.slice(s).filter((o) => o[0] === 'fillRect' || o[0] === 'fill' || o[0] === 'rect');
+    const ky = [...new Set(cz.map((o) => { const q = ctm(o); return q ? q.join(',') : 'yok'; }))];
+    assert.equal(cz.filter((o) => o[0] === 'rect').length, 1, 'klip yolu çizildi');
+    assert.equal(cz.length, 1 + 1 + 6 + 1 + 2, 'klip + kart + 6 kabarcık + avatar + 2 çubuk');
+    assert.equal(ky.length, 1, 'klip, kart, kabarcıklar, avatar ve çubuklar aynı dönüşüm: ' + JSON.stringify(ky));
+    assert.notEqual(ky[0], '1,0,0,1,0,0', 'kart metinden taşındı');
+    if (ilk === null) ilk = ky[0]; else assert.equal(ky[0], ilk, 'ofset kareden kareye sabit');
+  }
+});
+
+/* ---- T4: kahin kalanları ---- */
+/* kosu-21 sahne 5 (yazarın kodu, metinler gömülü): hap (y.kutu) metinle birlikte ölçekle büyür (t 2,2–2,8 ease.back, öncesi ölçek 0);
+   çözücü hapı ikondan uzağa taşır, altlikCek metni yeniden içine alır */
+const K21_S05 = "sahne(function(c,t,y){var w=y.w,h=y.h,g=y.guvenli,P=y.palet;c.fillStyle=P.bg;c.fillRect(0,0,w,h);var cx=w/2,cy=h*0.45,R=w*0.27;var m=[\"Lastik: patlak derdi bitsin.\",\"Yola tam gaz!\"];var pr=y.ease.out(y.aralik(t,0,0.3));var sis=y.aralik(t,0.6,3.6);var s=1+0.04*Math.sin(t*6)*(sis>0&&sis<1?1:0);c.save();c.translate(cx,cy);c.scale(s,s);y.daire(c,0,0,R*0.62,{cizgi:'soluk',kalinlik:w*0.012});for(var i=0;i<12;i++){var a=i/12*6.283+t*0.4;y.cizgi(c,Math.cos(a)*R*0.1,Math.sin(a)*R*0.1,Math.cos(a)*R*0.62,Math.sin(a)*R*0.62,{renk:'soluk',kalinlik:w*0.004})}y.halka(c,0,0,R,Math.max(0.02,y.ease.inOut(y.aralik(t,0,1.6))),{kalinlik:w*0.07,iz:'soluk',renk:'vurgu'});y.halka(c,0,0,R*1.18,sis,{kalinlik:w*0.012,iz:'bg',renk:'ikincil'});y.daire(c,0,0,w*0.025,{dolgu:'fg'});c.restore();var px=cx+R*1.35,py=cy+R*0.9;y.ikon(c,'bisiklet'==='x'?'':'bisiklet',w*0.5,h*0.78,w*0.2,{stil:'cizgi',renk:'ikincil',kalinlik:w*0.008});if(m[0]){var k=y.ease.out(y.aralik(t,0.3,1.0));c.globalAlpha=k;y.metin(c,m[0],{x:cx,y:g.y+h*0.09+(1-k)*h*0.03,boyut:h/28,agirlik:'bold',renk:'fg',hiza:'center',maxGenislik:g.w*0.9,satir:2});c.globalAlpha=1}if(m[1]){var q=y.ease.back(y.aralik(t,2.2,2.8));var bw=w*0.6,bh=h*0.08;c.save();c.translate(cx,h*0.66);c.scale(q,q);y.kutu(c,0,0,bw,bh,{r:bh/2,dolgu:'vurgu'});y.metin(c,m[1],{x:0,y:bh*0.18,boyut:h/28,agirlik:'bold',renk:'vurguUstu',hiza:'center',maxGenislik:bw*0.9});c.restore()}});";
+const K5_KAYNAK = SURUMLER[2].KAYNAK;
+const yerine = (s, a, b) => { assert.equal(s.split(a).length, 2, 'kaynakta tek: ' + a); return s.replace(a, b); };
+const K5_CEKSIZ = yerine(K5_KAYNAK, 'sayi += altlikCek(S, K, BL, O, gv, w, h);', '');
+const K5_KARESIZ = yerine(K5_KAYNAK, 'Pt = o.ta ? cekKare(u, T.U[o.ta], o.P) : null', 'Pt = null');
+const hapKareleri = async (kaynak, tler) => {
+  const k = await kabukU5(K21_S05, { kaynak, sure: 5.35 }), r = [];
+  for (const t of tler) {
+    const m = k.kareAl(t), hap = m.denetim.gruplar.filter((g) => g.tur === 'kutu');
+    const yazi = m.denetim.bloklar.filter((b) => b.yazi && b.yazi.startsWith('Yola tam gaz!'));
+    r.push({ t, m, hap: hap[0], yazi: yazi[0] });
+  }
+  return r;
+};
+const icerir = (d, i, pay = 0) => d[0] <= i[0] - pay && d[1] <= i[1] - pay && d[2] >= i[2] + pay && d[3] >= i[3] + pay;
+const HAP_T = [2.2273, 2.3, 2.4, 2.6727, 3.1182, 4.9];
+/* hap dolgusu (metinden önceki son fill) ile ondan önceki çizim arasında evenodd kırpma (maske deliği) var mı; sahte bağlam save/restore
+   kaydetmez, maske kırpması işlemin yolundan hemen önce yazılır */
+const CIZIM = ['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText'];
+const hapKirpik = (ops) => {
+  const mt = ops.findIndex((o) => o[0] === 'fillText' && o[1] === 'Yola tam gaz!');
+  let son = -1;
+  for (let i = mt - 1; i >= 0 && son < 0; i--) if (ops[i][0] === 'fill') son = i;
+  assert.ok(son >= 0, 'hap dolgusu bulundu');
+  let n = 0;
+  for (let i = son - 1; i >= 0 && !CIZIM.includes(ops[i][0]); i--) if (ops[i][0] === 'clip' && ops[i][1] === 'evenodd') n++;
+  return n;
+};
+test('k5 T4 altlikCek: taşınan hap ölçekle büyürken de metni her karede içine alır (silme yok, delik yok)', async () => {
+  for (const { t, m, hap, yazi } of await hapKareleri(K5_KAYNAK, HAP_T)) {
+    assert.ok(hap && yazi && hap.b && yazi.b, 't=' + t);
+    assert.ok(!hap.atla, 'hap silinmez t=' + t);
+    assert.equal(m.olcum.atlanan, 0, 't=' + t);
+    assert.ok(icerir(hap.b, yazi.b), 'hap metni örter t=' + t + ' ' + JSON.stringify([hap.b, yazi.b]));
+    assert.equal(hapKirpik(m.ops), 0, 'altlık (hap dolgusu) delinmez t=' + t);
+  }
+});
+test('k5 T4 altlikCek: ölçek 0 karelerindeki nokta kutular (CEK_MIN) "metni içeriyor" sayılmaz; o karelerde hata yok', async () => {
+  for (const { t, m, hap } of await hapKareleri(K5_KAYNAK, [0.5, 1.5, 2.1])) {
+    assert.equal(m.olcum.atlanan, 0, 't=' + t);
+    assert.ok(!hap || !hap.b || hap.b[2] - hap.b[0] < 4, 'ölçek 0: hap görünmez t=' + t);
+  }
+  const sonra = await hapKareleri(K5_KAYNAK, [3.1182]);
+  assert.ok(icerir(sonra[0].hap.b, sonra[0].yazi.b), 'nokta kutular yön bulmayı bozmaz');
+});
+test('k5 T4 altlikCek: kapatılınca hap metni açıkta bırakır (testin ayırt ediciliği); yerel kip ölçekle doğru ölçeklenir', async () => {
+  const ceksiz = await hapKareleri(K5_CEKSIZ, [3.1182]);
+  assert.ok(!icerir(ceksiz[0].hap.b, ceksiz[0].yazi.b), 'altlikCek yokken hap metni içermez ' + JSON.stringify([ceksiz[0].hap.b, ceksiz[0].yazi.b]));
+  /* yerel kaydırma (cekKare'siz) bu ortamın yazı ölçüsünde tek başına yetiyor; Chrome'daki kırpık kutu farkı kahin ile ölçülür (k21 t=2,2273) */
+  const karesiz = await hapKareleri(K5_KARESIZ, HAP_T);
+  assert.ok(karesiz.every((r) => icerir(r.hap.b, r.yazi.b)), 'yerel kaydırma (L) ölçek boyunca metni içerir');
+});
+test('k5 T4 silikMi: metni kesen soluk (α < %25) gruplanmamış bant atlanmaz, delinir (E14: metnin altında öğe pikseli yok); opak bant ve silikMi kapalıyken soluk bant atlanır', async () => {
+  const bant = (a) => BUYUK + 'c.globalAlpha = ' + a + '; c.fillStyle = "#ffffff"; c.fillRect(100, 290, 800, 8); c.globalAlpha = 1;' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 200, 280);';
+  const soluk = await kareT2(bant(0.15));
+  assert.equal(soluk.olcum.atlanan, 0, 'soluk bant silinmez');
+  assert.ok(eoKlip(soluk.bmp.ops) >= 1, 'soluk bant metnin altında kalmaz: delinir (E14 kesişim 0)');
+  assert.ok((await kareT2(bant(1))).olcum.atlanan >= 1, 'opak bant metne dokunamaz');
+  const SILIKSIZ = yerine(K5_KAYNAK, 'if (op.g || op.tam || !op.b || !DI) return false;', 'return false;');
+  assert.ok((await kareT2(bant(0.15), PAL8, RASTER_EK, SILIKSIZ)).olcum.atlanan >= 1, 'silikMi yokken soluk bant da atlanır (ayırt edicilik)');
+});
+test('k5 T4 rasterOk: ara tuval opak kareyi geri okuyamıyorsa (boş getImageData) sıfır okuma "boyamıyor/örtmüyor" sayılmaz; piksel altlık (kapsül) kararı verilmez', async () => {
+  const SINAMASIZ = yerine(K5_KAYNAK, 'aTuval.ok = !!d && d.length >= 16 && d[3] === 255 && d[15] === 255;', 'aTuval.ok = true;');
+  const T = YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcd", 150, 210);', KAPSUL = 'y.sekil(c, "kapsul", 190, 230, 420, 320, { renk: "vurgu" });';
+  assert.equal((await kareK5(KAPSUL + T)).denetim.bloklar[0].kap, 1, 'raster yokken metni içeren kapsül kap (çözücü taşımaz)');
+  assert.equal((await kareK5(KAPSUL + T, { denetim: 1 }, SINAMASIZ)).denetim.bloklar[0].kap, 0, 'sınama yokken boş okuma kapsülü "örtmüyor" sayıp taşır (ayırt edicilik)');
+});
+/* D1 (İ2 K1/K4) */
+const GID_SAY = `(function () { var P = globalThis.OffscreenCanvasRenderingContext2D.prototype, o = P.getImageData;
+  globalThis.__gidSay = 0; P.getImageData = function () { globalThis.__gidSay++; return o.apply(this, arguments); }; })();`;
+const gidSay = async (govde, kaynak) => {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX + RASTER_EK + GID_SAY, kaynak });
+  const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' });
+  const r = k.kare(1, 'a', 1, 1080, 1920, { denetim: 1 });
+  assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+  return k.ctx.__gidSay;
+};
+test('k5 D1 (İ2 K1): altlikPiksel ara tuval ölçümü örnek başına tek bütçe (PIK_ORNEK_BUTCE); çift başına yeniden kurulmaz', async () => {
+  /* yarıçap t'ye bağlı: her örnekte önbellek anahtarı yeni (kapOnb isabet etmez); 40 daire × 8 metin = 320 çift/örnek */
+  const govde = 'for (var i = 0; i < 40; i++) y.daire(c, 540, 400, 300 + i * 0.37 + t * 3, { dolgu: "vurgu" });' + YAZI +
+    'c.fillStyle = "#ffffff"; for (var j = 0; j < 8; j++) c.fillText("A" + j, 300 + (j % 4) * 120, 300 + ((j / 4) | 0) * 120);';
+  const n = await gidSay(govde);
+  assert.ok(n <= 12 * 48 + 200, 'ara tuval okuması sınırlı: ' + n);
+  const ESKI = yerine(K5_KAYNAK, 'if (pikBut <= 0) { u.pk[t.an] = -1; continue; }', 'pikBut = PIK_BUTCE;');
+  const e = await gidSay(govde, ESKI);
+  assert.ok(e > 2 * n, 'çift başına bütçe kurulunca okuma katlanır (ayırt edicilik): eski ' + e + ' yeni ' + n);
+});
+test('k5 D1 (İ2 K4): kırpılı işlemin piksel ölçümü önbelleğe alınmaz; kırpma kareden kareye değişince karar taze kareyle aynı', async () => {
+  const govde = BUYUK + 'c.save(); c.beginPath(); c.rect(0, 0, t < 1 ? 60 : 1080, 1920); c.clip(); c.fillStyle = "#ffffff"; c.fillRect(100, 290, 800, 8); c.restore();' +
+    YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 200, 280);';
+  const iki = async (kaynak) => {
+    const k = K5.kabuk({ onsozEk: GERCEK_CTX + RASTER_EK, kaynak });
+    const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 });
+    assert.deepEqual(sonuc(hz), { a: 'ok' });
+    const a = k.kare(1, 'a', 0.5, 1080, 1920, { denetim: 1 }), b = k.kare(2, 'a', 2, 1080, 1920, { denetim: 1 });
+    assert.ok(a && a.m.bmp && b && b.m.bmp);
+    return b.m;
+  };
+  const taze = async (kaynak) => {
+    const k = K5.kabuk({ onsozEk: GERCEK_CTX + RASTER_EK, kaynak });
+    await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri: {} }], { palet: PAL8 });
+    return k.kare(1, 'a', 2, 1080, 1920, { denetim: 1 }).m;
+  };
+  const sira = await iki(), yeni = await taze();
+  assert.equal(sira.olcum.atlanan, yeni.olcum.atlanan, 'önceki karenin kırpılı ölçümü sonraki kareye taşınmaz');
+  assert.equal(eoKlip(sira.bmp.ops), eoKlip(yeni.bmp.ops));
+  const ESKI = yerine(K5_KAYNAK, 'if (op.k && op.k.length) return null;', '');
+  const es = await iki(ESKI), ey = await taze(ESKI);
+  assert.notEqual(es.olcum.atlanan + '/' + eoKlip(es.bmp.ops), ey.olcum.atlanan + '/' + eoKlip(ey.bmp.ops), 'kırpma anahtarsız önbellekte bayat karar (ayırt edicilik)');
+});
+
+/* onay-t6 (Berkay 18.12, kahin M2 en büyük): çakışma çözümü karenin en büyük alanlı öğesini asla silmez; küçük olan kırpılır,
+   taşınır ya da silinir. Ayırt edicilik: bekçi kapatılınca (EB/EO seçilmez) eski davranış (büyük öğe atlanır) geri gelir. */
+const BEKCISIZ = () => yerine(yerine(K5_KAYNAK, 'if (ea0 > ebA) { ebA = ea0; EB = G; }', ''), 'if (ea0 > ebA) { ebA = ea0; EO = op; EB = null; }', '');
+const grupAtla = (m, ad) => m.denetim.gruplar.filter((g) => g.ad === ad && g.atla).length;
+test('k5 onay-t6 M2: E9 ikon üstüne çizilen daha büyük ikon atlanmaz; küçük olan atlanır (bekçisiz eski davranış büyük ikonu atlar)', async () => {
+  const g = 'y.ikon(c, "ampul", 540, 800, 200, { stil: "dolu" }); y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" });';
+  const m = await kareK5(g, { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(grupAtla(m, 'roket'), 0, 'en büyük öğe (roket) silinmez');
+  assert.equal(grupAtla(m, 'ampul'), 1, 'küçük öğe (ampul) büyüğün kutusuyla kırpılır, çoğu giderse atlanır');
+  const e = await kareK5(g, { denetim: 1 }, yerine(BEKCISIZ(), 'OFS_AC = true', 'OFS_AC = false'));
+  assert.equal(grupAtla(e, 'roket'), 1, 'bekçisiz: sonra çizilen büyük ikon atlanır (ayırt edicilik)');
+});
+test('k5 onay-t6 M2: taşınamayan metin tek (en büyük) ikonun ortasındaysa ikon atlanmaz, metnin altlığı olur; opak bant da atlanmaz', async () => {
+  const orta = await kareK5(YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefg", 230, 780); y.ikon(c, "roket", 300, 800, 120);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(orta.olcum.atlanan, 0, 'en büyük ikon atlanmaz');
+  const e = await kareK5(YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefg", 230, 780); y.ikon(c, "roket", 300, 800, 120);', { denetim: 1 },
+    yerine(BEKCISIZ(), 'OFS_AC = true', 'OFS_AC = false'));
+  assert.equal(e.olcum.atlanan, 1, 'bekçisiz: ikon G4 ile atlanır (ayırt edicilik)');
+  const bant = 'c.fillStyle = "#ffffff"; c.fillRect(100, 290, 800, 8);' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 200, 280);';
+  assert.equal((await kareT2(bant)).olcum.atlanan, 0, 'tek (en büyük) opak bant G4b ile atlanmaz');
+  assert.ok((await kareT2(bant, PAL8, RASTER_EK, BEKCISIZ())).olcum.atlanan >= 1, 'bekçisiz: opak bant atlanır (ayırt edicilik)');
+});
+/* M4 daraltma (18.12, doğrula-t6 DÜŞÜK): EB/EO altlığa çevrildiğinde olcum.altlik sayılır (atlanan'a girmez, görünür kalır) */
+test('k5 M4 daraltma: altlığa çevrilen en büyük öğe olcum.altlik ile sayılır (grup EB ve ham işlem EO)', async () => {
+  const ikon = YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefg", 230, 780); y.ikon(c, "roket", 300, 800, 120);';
+  const m = await kareK5(ikon, { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(m.olcum.altlik, 1, 'EB (ikon grubu) altlık oldu');
+  assert.equal(m.olcum.atlanan, 0);
+  /* klipli metin taşınamaz (metin kaçışı yok) → G4b'de EO (ham bant) altlikYap yoluna düşer; klipsiz metin bantdan kaçar (altlik 0) */
+  const bant = 'c.fillStyle = "#ffffff"; c.fillRect(100, 290, 800, 8);' + YAZI +
+    'c.save(); c.beginPath(); c.rect(0, 0, 1080, 1920); c.clip(); c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 200, 280); c.restore();';
+  const b = await kareT2(bant);
+  assert.equal(b.olcum.altlik, 1, 'EO (ham bant) altlık oldu');
+  assert.equal(b.olcum.atlanan, 0);
+  assert.equal(eoKlip(b.bmp.ops), 0, 'altlık delinmez');
+  const be = await kareT2(bant, PAL8, RASTER_EK, BEKCISIZ());
+  assert.equal(be.olcum.altlik, 0, 'bekçisiz: EO yok, bant atlanır (ayırt edicilik)');
+  assert.equal(be.olcum.atlanan, 1);
+  const e = await kareK5(ikon, { denetim: 1 }, yerine(BEKCISIZ(), 'OFS_AC = true', 'OFS_AC = false'));
+  assert.equal(e.olcum.altlik, 0, 'bekçisiz: altlık yok, ikon atlanır (ayırt edicilik)');
+  assert.equal(e.olcum.atlanan, 1);
+  const s = await kareK5('c.fillStyle = "#ffffff"; c.fillRect(0, 0, 10, 10);', { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(s.olcum.altlik, 0, 'metinsiz karede altlık sayılmaz');
+  assert.ok(Object.keys(m.olcum).length <= 32, 'host olcumTemiz 32 anahtar sınırı');
+});
+test('k5 onay-t6 M2: en büyük öğe alanı gölgeyi saymaz (gölgeli küçük kutu, gölgesiz büyük bandı geçemez)', async () => {
+  const g = 'c.fillStyle = "#ff0000"; c.fillRect(200, 885, 700, 60); c.save(); c.shadowColor = "rgba(0,0,0,0.5)"; c.shadowBlur = 60;' +
+    'y.kutu(c, 340, 850, 400, 80, { r: 12, dolgu: "ikincil" }); c.restore();' + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefgh", 380, 870);';
+  const bantVar = (m) => m.bmp.ops.some((o) => o[0] === 'fillRect' && o.includes(885) && o.includes(700));
+  assert.ok(bantVar(await kareT2(g)), 'en büyük öğe gölgesiz bant: çizilir (silinmez)');
+  const GOLGELI = yerine(K5_KAYNAK, 'op.bc = [b[0], b[1], b[2], b[3]];', '');
+  assert.ok(!bantVar(await kareT2(g, PAL8, RASTER_EK, GOLGELI)), 'gölge sayılınca kutu en büyük olur, bant atlanır (ayırt edicilik)');
+});
+
+/* D1 (k24-s02): metin globalAlpha 0'dan belirirken altından 7 blob aşağıdan giriyordu; görünmez/soluk metin engel sayılıp blob'lar
+   birkaç kare atlanıyor (sonra birden beliriyor), α=0 metin için bloblarda maske deliği açılıyordu. Sahne kosu-24 s02'nin kodu. */
+const K24_S02 = "sahne(function(c,t,y){var W=y.w,H=y.h,P=y.palet;c.fillStyle=P.bg;c.fillRect(0,0,W,H);y.doku(c,'kagit',{yogunluk:0.3});var g=y.guvenli;var cx=W/2,cy=H*0.42;var n=7;for(var i=0;i<n;i++){var a=y.ease.out(y.aralik(t,i*0.06,i*0.06+0.3));var sal=Math.sin(t*2+i)*W*0.01;var ang=(y.rnd()*0+((i*53)%40)-20)*Math.PI/180*(0.5+0.5*Math.sin(t*1.5+i));var dx=(((i*37)%11)-5)*W*0.025;var dy=(((i*29)%9)-4)*H*0.018;c.save();c.translate(cx+dx+sal,cy+dy+(1-a)*H*0.3);c.rotate(ang);var k=i%3;var renk=k==0?'vurgu':(k==1?'ikincil':'soluk');y.sekil(c,'blob',0,0,W*0.5,H*0.2,{renk:renk,cizgi:'fg',kalinlik:W*0.006,titre:1});c.restore();}var s=1+0.05*Math.sin(t*6);y.golge(c,{bulaniklik:W*0.03,dx:0,dy:W*0.01});y.sekil(c,'blob',cx,cy,W*0.4*s,H*0.2*s,{renk:'vurgu',cizgi:'fg',kalinlik:W*0.008,titre:2});y.golge(c);y.ikon(c,'sunum',cx,cy,W*0.2,{stil:'cizgi',renk:'vurguUstu',kalinlik:W*0.008});for(var j=0;j<3;j++){var q=Math.sin(t*5+j*2)*W*0.02;y.ikon(c,'uyari',cx+(j-1)*W*0.2+q,cy-H*0.16,W*0.07,{stil:'dolu',renk:'fg'});}var m=y.ease.out(y.aralik(t,0.3,0.8));c.globalAlpha=m;y.metin(c,y.veri.metinler[0],{x:cx,y:H*0.72+(1-m)*H*0.03,boyut:W*0.085,agirlik:'bold',renk:'fg',hiza:'center',maxGenislik:g.w*0.9,satir:2});c.globalAlpha=1;});";
+test('k5 D1 (k24-s02): görünmez metin delik/atlama doğurmaz; soluk (belirmekte olan) metin şekli atlatmaz', async () => {
+  const k = K5.kabuk({ onsozEk: GERCEK_CTX + RASTER_EK, kaynak: SURUMLER[2].KAYNAK });
+  assert.deepEqual(sonuc(await k.yukle([{ id: 'a', sure: 4, kod: K24_S02, veri: { metinler: ['Sonuç: karışan öncelikler.'] } }], { palet: PAL8 })), { a: 'ok' });
+  for (const [n, t] of [0.1, 0.2, 0.3, 0.3645, 0.4, 0.45].entries()) {
+    const r = k.kare(n + 1, 'a', t, 1080, 1920, { denetim: 1 });
+    assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata));
+    assert.equal(r.m.olcum.atlanan, 0, 't=' + t + ' blob atlanmadı');
+    if (t <= 0.3) assert.equal(eoKlip(r.m.bmp.ops), 0, 't=' + t + ' görünmez metin için delik yok');
+  }
 });

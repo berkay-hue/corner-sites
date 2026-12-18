@@ -125,7 +125,7 @@ test("iframe: sandbox yalnız allow-scripts, allow boş, no-referrer, kaynak sab
   assert.equal(el.attrs.allow, "");
   assert.equal(el.attrs.referrerpolicy, "no-referrer");
   assert.equal(el.attrs.src, H.KAYNAK);
-  assert.equal(H.KAYNAK, "https://smc-sahne.pages.dev/k3?v=1");
+  assert.equal(H.KAYNAK, "https://smc-sahne.pages.dev/k5?v=1");
   assert.equal(el.className, "av-sahne-kabuk");
   assert.ok(!JSON.stringify(el.attrs).includes("kayit("));
   const y = E.giden("yukle");
@@ -851,4 +851,26 @@ test("F12-4c geç tetik: ilk nabız (ac) ve hazir bekçileri askıda bir kez ert
   const ol = yedekler.map(x => x.id + ":" + x.neden);
   assert.ok(ol.includes("a:kabuk") && ol.includes("b:hazir"), ol.join(","));
   assert.ok(!ea.parentNode && !eb.parentNode);
+});
+
+test("F12-8b kare olcum'u: k5 yanıtındaki olcum 'kare' olayına süzülerek geçer; olcum yoksa olay eskisi gibi yalnız id", async () => {
+  const E = ortam();
+  const olay = [];
+  E.host.on("kare", x => olay.push(x));
+  await hazir(E);
+  const p = E.host.kare("s0", 0.5, 540, 960);
+  await bosalt();
+  await kareYanit(E, { olcum: { metin: 3, atlanan: 1, renkHata: 2, kotu: "x", "a-b": 4, sonsuz: Infinity, ikonAd: ["roket", 7, "y".repeat(60), "a", "b", "c", "d", "e", "f", "g"] } });
+  assert.ok(await p);
+  assert.deepEqual(olay.at(-1), { id: "s0", olcum: { metin: 3, atlanan: 1, renkHata: 2, ikonAd: ["roket", "y".repeat(40), "a", "b", "c", "d", "e"] } });
+  const p2 = E.host.kare("s0", 1, 540, 960);
+  await bosalt();
+  await kareYanit(E);
+  assert.ok(await p2);
+  assert.deepEqual(olay.at(-1), { id: "s0" });
+  const p3 = E.host.kare("s0", 1.5, 540, 960);
+  await bosalt();
+  await kareYanit(E, { olcum: [1, 2] });
+  assert.ok(await p3);
+  assert.deepEqual(olay.at(-1), { id: "s0" });
 });

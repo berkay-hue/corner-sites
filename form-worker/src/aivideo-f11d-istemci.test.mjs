@@ -194,8 +194,8 @@ test("F11d aivideo.js: yaratıcıda amaç/ton yalnız seçildiyse; yaratıcı te
   assert.ok(!/console\.log\([^)]*(konu|istek|metin)/.test(JS), "kullanıcı metni log'a yazılmaz");
 });
 
-test("F12-3 sahne-host: kabuk k3 ?v=1 (k2'nin üst kümesi: gorsel/satirlar düz metin, y.ikon/sekil/hacim; k2 ve k1 eski istemciler için durur)", () => {
-  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k3\?v=1'/);
+test("F12-8 sahne-host: kabuk k5 ?v=1 (k3'ün üst kümesi + kayıt/oynatma, kare olcum'u; k3, k2 ve k1 eski istemciler için durur)", () => {
+  assert.match(oku("aivideo-sahne-host.js"), /'https:\/\/smc-sahne\.pages\.dev\/k5\?v=1'/);
 });
 
 /* ---------- 5) inceleme düzeltmeleri ---------- */
