@@ -49,7 +49,7 @@ const PERF = !var_('--perf-yok') && KABUK_AD === 'k5' && !KAHIN;
 const DENETIM = !var_('--yalniz-perf') && !KAHIN;
 const PNG = arg('--png');
 const W = 1080, HH = 1920;
-const KIRP_MAX = 0.15, ATLA_VIDEO = 2, P95_ORAN = 1.6, P95_MS = 45;
+const KIRP_MAX = 0.15, CAKIS_ALFA = 0.5, ATLA_VIDEO = 2, P95_ORAN = 1.6, P95_MS = 45;
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 const require = createRequire(import.meta.url);
 const HOST = require(path.join(VARLIK, 'aivideo-sahne-host.js'));
@@ -278,7 +278,7 @@ const DEN = String(async function den(o) {
           const G = {}; for (const g of D.gruplar || []) G[g.id] = g;
           k.gruplar = (D.gruplar || []).filter((g) => g.tur === 'ikon' || g.tur === 'sekil' || g.tur === 'hacim')
             .map((g) => ({ id: g.id, tur: g.tur, atla: g.atla | 0, kirp: g.kirp || 0, b: g.b }));
-          k.gk = (D.grupKesisim || []).filter((x) => x.px > 0).map((x) => ({ a: x.a, b: x.b, aTur: x.aTur, bTur: x.bTur, px: x.px, ba: G[x.a] && G[x.a].b, bb: G[x.b] && G[x.b].b, aAd: G[x.a] && G[x.a].ad }));
+          k.gk = (D.grupKesisim || []).filter((x) => x.px > 0).map((x) => ({ a: x.a, b: x.b, aTur: x.aTur, bTur: x.bTur, px: x.px, ba: G[x.a] && G[x.a].b, bb: G[x.b] && G[x.b].b, aAd: G[x.a] && G[x.a].ad, aAl: G[x.a] && G[x.a].al }));
           k.blok = (D.bloklar || []).length; k.blokAt = (D.bloklar || []).filter((x) => x.at).length;
         }
         if (o.png && png.length < 40 && (k.hata || (k.sayim && k.sayim.kesisimPx) || (k.gk && k.gk.length) || o.hepsiPng)) {
@@ -387,6 +387,8 @@ try {
             if (ikA !== ikB && (ikA ? icinde(kucult(p.ba), kucult(p.bb)) : icinde(kucult(p.bb), kucult(p.ba)))) { icPx += p.px; continue; }
             /* D1 (k5 E9 ile aynı): önce çizilmiş yumuşak zemin şekli (blob/damla/bulut) üstündeki ikon içeriktir (Berkay onay listesinde) */
             if (!ikA && ikB && YUMUSAK_AD.has(p.aAd)) { icPx += p.px; continue; }
+            /* F12-7 (k5 CAKIS_ALFA ile aynı): önce çizilmiş yarı saydam (α ≤ 0,5) şekil/hacim üstündeki ikon dekor zemin üstündedir */
+            if (!ikA && ikB && typeof p.aAl === 'number' && p.aAl <= CAKIS_ALFA) { icPx += p.px; continue; }
             gkPx += p.px; if (gkOrnek.length < 3) gkOrnek.push('t=' + x.t + ' ' + p.aTur + '#' + p.a + '×' + p.bTur + '#' + p.b + '=' + p.px + 'px');
           }
           for (const g of x.gruplar || []) {
@@ -445,18 +447,18 @@ try {
       return ev('(' + KAH + ')(' + JSON.stringify(o) + ')');
     };
     const hedefAd = KABUK_AD === 'k3' ? 'k3k' : 'k5k';
-    const kalan = [], ozet = { m1: 0, m2: 0, m3: 0, m4: 0, hata: 0, m4Muaf: 0, m2Buyuk: 0 }, ozT8 = { sil: 0, sert: 0, yum: 0, gecis: 0, tek: 0 };
+    const kalan = [], ozet = { m1: 0, m2: 0, m3: 0, m4: 0, hata: 0, m4Muaf: 0, m2Buyuk: 0, ikonSinir: 0 }, ozT8 = { sil: 0, sert: 0, yum: 0, gecis: 0, tek: 0 };
     for (const v of videolar) {
       const ref = await kos('k3k', v, !!PNG && KABUK_AD === 'k3');
       const hed = KABUK_AD === 'k3' ? ref : await kos('k5k', v, !!PNG);
       if (PNG) { fs.mkdirSync(PNG, { recursive: true }); for (const p of hed.png) fs.writeFileSync(path.join(PNG, 'kahin-' + KABUK_AD + '-' + p.ad + '.png'), Buffer.from(p.url.split(',')[1], 'base64')); }
       const R = videoDegerlendir(hed.sonuc, ref.sonuc);
-      for (const k of ['m1', 'm2', 'm3', 'm4', 'hata', 'm4Muaf', 'm2Buyuk']) ozet[k] += R[k];
+      for (const k of ['m1', 'm2', 'm3', 'm4', 'hata', 'm4Muaf', 'm2Buyuk', 'ikonSinir']) ozet[k] += R[k];
       for (const k in ozT8) ozT8[k] += R.t8[k];
       const kSahne = R.sahne.filter((S) => S.kaldi).map((S) => S.id);
       if (R.kaldi) kalan.push(v.ad);
       console.log('\n[kahin ' + v.ad + '] ' + (R.kaldi ? 'KALDI' : 'GEÇTİ') + ' · M1 ' + R.m1 + ' · M2 silinen ' + R.m2 + (R.m2 > ESIK.M2_VIDEO ? ' > ' + ESIK.M2_VIDEO : '') +
-        ' · M2 en büyük silindi ' + R.m2Buyuk + ' · M3 ' + R.m3 + ' · M4 ' + R.m4 + ' (silik muaf ' + R.m4Muaf + ')' + (R.tavan8b.length ? ' · 8b tavanı ' + R.tavan8b.length : '') +
+        ' · M2 en büyük silindi ' + R.m2Buyuk + ' · M3 ' + R.m3 + ' · M4 ' + R.m4 + ' (silik muaf ' + R.m4Muaf + ')' + (R.ikonSinir ? ' · ikon_sinir ' + R.ikonSinir + (R.ikonSinirBuyuk ? ' (en büyük ' + R.ikonSinirBuyuk + ')' : '') : '') +
         ' · T8 kare-silme ' + R.t8.sil + ' (sert ' + R.t8.sert + ', yumuşak ' + R.t8.yum + ') geçiş ' + R.t8.gecis + ' (tek kare ' + R.t8.tek + ')' +
         (R.hata ? ' · hata ' + R.hata : '') + (kSahne.length && v.sahneler.length > 1 ? ' · kalan sahneler ' + kSahne.join(',') : ''));
       for (const S of R.sahne) {
@@ -470,7 +472,7 @@ try {
         for (const x of S.buyukOrnek) console.log('      M2 en büyük öğe silindi: ' + x);
         for (const x of S.t8Ornek) console.log('      T8 tek kare geçiş: ' + x);
         for (const x of S.silinen) console.log('      M2 silindi: ' + x);
-        for (const x of S.tavan8b) console.log('      8b tavanı (ikon>6; M2 bütçesine sayılır): ' + x);
+        for (const x of S.tavan8b) console.log('      ikon_sinir (8b tavanı, ikon>6; M2\'ye sayılmaz, bilgi): ' + x);
       }
       if (AYRINTI) {
         for (const s of hed.sonuc) for (const k of s.kareler) if (k.kahin) console.log('      ▫ ' + s.id + ' t=' + k.t + ' birim ' + k.kahin.birimler.map((u) => u.key + ' ' + u.tur + ' g' + u.gor + '/' + u.opak + (u.amax != null ? ' amax' + u.amax + (u.silik ? ' silik' : '') : '') + (u.at && u.at[0] !== '0' ? ' at' + u.at : '') + (u.b ? ' @' + u.b.map(Math.round).join(',') : '')).join(' | '));
@@ -481,10 +483,10 @@ try {
       }
     }
     console.log('\n[kahin özet · ' + KABUK_AD + ' (' + hedefAd + '; M2 referansı k3k)] ' + videolar.length + ' video · M1 ' + ozet.m1 + ' · M2 ' + ozet.m2 + ' · M3 ' + ozet.m3 +
-      ' · M4 ' + ozet.m4 + ' (silik muaf ' + ozet.m4Muaf + ') · M2 en büyük silindi ' + ozet.m2Buyuk + ' · hata ' + ozet.hata +
+      ' · M4 ' + ozet.m4 + ' (silik muaf ' + ozet.m4Muaf + ') · M2 en büyük silindi ' + ozet.m2Buyuk + ' · ikon_sinir ' + ozet.ikonSinir + ' · hata ' + ozet.hata +
       ' · T8 kare-silme ' + ozT8.sil + ' (sert ' + ozT8.sert + ', yumuşak ' + ozT8.yum + ') geçiş ' + ozT8.gecis + ' (tek kare ' + ozT8.tek + ')');
     console.log('  ' + (kalan.length ? 'KALDI: ' + kalan.join(', ') : 'GEÇTİ: tüm videolar'));
-    console.log('KAHIN_JSON ' + JSON.stringify({ kabuk: KABUK_AD, kalan, m4Muaf: ozet.m4Muaf, m2Buyuk: ozet.m2Buyuk, t8: ozT8 }));
+    console.log('KAHIN_JSON ' + JSON.stringify({ kabuk: KABUK_AD, kalan, m4Muaf: ozet.m4Muaf, m2Buyuk: ozet.m2Buyuk, ikonSinir: ozet.ikonSinir, t8: ozT8 }));
     if (kalan.length) cikis = 1;
   }
 

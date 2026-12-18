@@ -117,3 +117,35 @@ test('sentetik M4: opak halka (α ≥ 0,25) deliği yine M4 sayılır', () => {
   const b = kareOlc([yolOp('stroke', [arc(20, 10, 15, 0, 6.2832)], { d: { globalAlpha: 0.6, strokeStyle: '#ffffff' } })]);
   assert.ok(blokIhlal(b).includes('M4'));
 });
+
+/* 18.12 madde 9: 8b tavanıyla (ikon>6) çizilmeyen ikon M2'ye ve en büyük öğe sayacına sayılmaz; ikonSinir'de bilgi olarak görünür */
+const kare = (t, birimler, tavan8b) => ({ t, kahin: { bloklar: [], birimler, tavan8b } });
+const sahne = (id, kareler) => ({ id, hazir: 'ok', kareler });
+const uc = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+test('M2: 8b tavanı ikonu (en büyük öğe dahil) M2 değil, ikonSinir; gerçek silme yine M2', () => {
+  const k3 = [sahne('s', uc(12, (t) => kare(t, [{ key: 'g31', tur: 'ikon:buyutec', opak: 5000, gor: 5000 }, { key: 'g2', tur: 'daire:daire', opak: 800, gor: 800 }])))];
+  /* k5: g31 hiç çizilmedi (8b tavanında), g2 yerinde → M2 0, ikonSinir 1, m2Buyuk 0, geçer */
+  const k5a = [sahne('s', uc(12, (t) => kare(t, [{ key: 'g2', tur: 'daire:daire', opak: 800, gor: 800 }], ['g31'])))];
+  const A = videoDegerlendir(k5a, k3);
+  assert.equal(A.m2, 0);
+  assert.equal(A.ikonSinir, 1);
+  assert.equal(A.ikonSinirBuyuk, 12);
+  assert.equal(A.m2Buyuk, 0);
+  assert.equal(A.kaldi, false);
+  /* k5: g31 tavanda değil ama silinmiş → eski davranış: M2 1 ve en büyük öğe silindi → KALDI */
+  const k5b = [sahne('s', uc(12, (t) => kare(t, [{ key: 'g2', tur: 'daire:daire', opak: 800, gor: 800 }], [])))];
+  const B = videoDegerlendir(k5b, k3);
+  assert.equal(B.m2, 1);
+  assert.equal(B.ikonSinir, 0);
+  assert.equal(B.m2Buyuk, 12);
+  assert.equal(B.kaldi, true);
+});
+
+test('M2: tavanda olup k5\'te opak çizilen öğe silinmişse 8b sayılmaz, M2 sayılır', () => {
+  const k3 = [sahne('s', uc(12, (t) => kare(t, [{ key: 'g9', tur: 'ikon:yildiz', opak: 900, gor: 900 }])))];
+  const k5 = [sahne('s', uc(12, (t) => kare(t, [{ key: 'g9', tur: 'ikon:yildiz', opak: 900, gor: 100 }], ['g9'])))];
+  const R = videoDegerlendir(k5, k3);
+  assert.equal(R.m2, 1);
+  assert.equal(R.ikonSinir, 0);
+});
