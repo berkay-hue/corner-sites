@@ -71,7 +71,7 @@ function setup(db = freshDb(), extra = {}) {
 
 const fail = r => [r.status, r.body.error];
 const ROUTES = [["GET", "/app/admin"], ["GET", "/app/admin/users"], ["GET", "/app/admin/submissions"], ["GET", "/app/admin/drafts"],
-  ["GET", "/app/admin/jobs"], ["POST", "/app/admin/2/plan"], ["POST", "/app/admin/2/ses-ek"]];
+  ["GET", "/app/admin/jobs"], ["POST", "/app/admin/2/plan"], ["POST", "/app/admin/2/ses-ek"], ["POST", "/app/admin/2/viral-ver"]];
 
 test("A13: izin listesinde yönetim uçları var; brandcorner'ın admin/:id/* uçları yok", () => {
   for (const [m, p] of ROUTES) assert.ok(APP_ROUTES.includes(`${m} ${p.replace("/2/", "/:id/")}`), p);

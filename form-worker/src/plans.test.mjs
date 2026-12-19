@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK, ENTERPRISE_RAKIP_RADAR } from "./plans.js";
+import { PLANS, MONTH_KIND, KIND_NAME, planOf, planLimits, ENTERPRISE_CMS_SITES, CMS_FREQS, ENTERPRISE_CMS_PER_WEEK, SES_EK, ENTERPRISE_RAKIP_RADAR, VIRAL_DAHIL, VIRAL_PAKET, ENTERPRISE_VIRAL, ENTERPRISE_VIRAL_PRO, viralHak } from "./plans.js";
 
 const SRC = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/plans.js", import.meta.url), "utf8");
 const site = () => { const window = {}; vm.runInNewContext(SRC, { window }); return window.SMC_PLANS; };
@@ -20,8 +20,8 @@ test("plans.js ↔ PLANS: basic/pro aylık sayılar ve Pexels erişimi aynı", (
   assert.equal(S.enterprise.pro_dahil, true);
   assert.equal(S.enterprise.sozlesme, true);
   assert.equal(PLANS.enterprise.stock, true);
-  // seslendirme_ek plan değil, ek paket bilgisi (SES_EK)
-  assert.deepEqual(Object.keys(S).filter(k => k !== "seslendirme_ek").sort(), Object.keys(PLANS).sort());
+  // seslendirme_ek plan değil, ek paket bilgisi (SES_EK); viral (F18-8) Viral hakları/paketleri (VIRAL_DAHIL/VIRAL_PAKET)
+  assert.deepEqual(Object.keys(S).filter(k => k !== "seslendirme_ek" && k !== "viral").sort(), Object.keys(PLANS).sort());
 });
 
 test("26.11: Enterprise'da içeriği kullanıcı hazırlar — ekip_hazirlar false (worker ve site aynı), planLimits'e girmez", () => {
@@ -142,4 +142,40 @@ test("rakip_radar (Faz 13): demo/basic 1, pro 5, enterprise plan_limits ya da 5;
     assert.ok(m, `${p} rakip_radar bulunamadı`);
     assert.equal(Number(m[1]), p === "enterprise" ? ENTERPRISE_RAKIP_RADAR : PLANS[p].rakip_radar);
   }
+});
+
+test("F18-8: Viral hakları ve paket fiyatları worker ile site aynı; Pro 1 Viral, hiçbir planda Viral Pro yok", () => {
+  const S = site();
+  for (const p of ["demo", "basic", "pro"]) {
+    assert.equal(S.viral.dahil[p], VIRAL_DAHIL[p].vr, `${p} vr`);
+    assert.equal(S.viral.pro_dahil[p], VIRAL_DAHIL[p].vp, `${p} vp`);
+  }
+  assert.equal(S.viral.dahil.enterprise, ENTERPRISE_VIRAL);
+  assert.equal(S.viral.pro_dahil.enterprise, ENTERPRISE_VIRAL_PRO);
+  assert.deepEqual([VIRAL_DAHIL.demo.vr, VIRAL_DAHIL.basic.vr, VIRAL_DAHIL.pro.vr, ENTERPRISE_VIRAL], [0, 0, 1, 2]);
+  assert.deepEqual([VIRAL_DAHIL.demo.vp, VIRAL_DAHIL.basic.vp, VIRAL_DAHIL.pro.vp, ENTERPRISE_VIRAL_PRO], [0, 0, 0, 0]);
+  assert.deepEqual(JSON.parse(JSON.stringify(S.viral.paket)), JSON.parse(JSON.stringify({ vr: VIRAL_PAKET.vr, vp: VIRAL_PAKET.vp })));
+  assert.deepEqual(VIRAL_PAKET.vr, { tekli: { adet: 1, tl: 239, usd: 5 }, besli: { adet: 5, tl: 899, usd: 19 } });
+  assert.deepEqual(VIRAL_PAKET.vp, { tekli: { adet: 1, tl: 899, usd: 19 }, uclu: { adet: 3, tl: 2299, usd: 49 } });
+  assert.equal(S.viral.gecerlilik_ay, 12);
+  assert.equal(VIRAL_PAKET.gecerlilik_ay, 12);
+  // planLimits (ve /gen/quota limits) değişmez: viral alanı girmez
+  for (const p of ["demo", "basic", "pro", "enterprise"]) assert.ok(!("viral" in planLimits({ plan: p })), p);
+});
+
+test("F18-8: viralHak — demo/basic 0, pro 1/0, enterprise plan_limits.viral/viral_pro (0 geçerli), geçersizse 2/0", () => {
+  assert.deepEqual(viralHak(null), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ id: 1 }), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "demo" }), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "basic" }), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "pro" }), { vr: 1, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "gold" }), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "enterprise" }), { vr: 2, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "enterprise", plan_limits: '{"viral":5,"viral_pro":2}' }), { vr: 5, vp: 2 });
+  assert.deepEqual(viralHak({ plan: "enterprise", plan_limits: '{"viral":0}' }), { vr: 0, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "enterprise", plan_limits: '{"viral":-1,"viral_pro":1.5}' }), { vr: 2, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "enterprise", plan_limits: '{"viral":"3","viral_pro":99999}' }), { vr: 2, vp: 0 });
+  assert.deepEqual(viralHak({ plan: "enterprise", plan_limits: "bozuk" }), { vr: 2, vp: 0 });
+  // dönen nesne paylaşılan sabit değil
+  const h = viralHak({ plan: "pro" }); h.vr = 9; assert.equal(VIRAL_DAHIL.pro.vr, 1);
 });

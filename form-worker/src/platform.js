@@ -27,6 +27,7 @@ import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
 import { etiketYon } from "./aivideo-puan-etiket.js";
 import { BAYRAK_KURAL, KUTUPHANE_YONETIM_JOIN, KUTUPHANE_YONETIM_SUTUN, KUTUPHANE_YONETIM_SIRA, kutuphaneP, kutuphaneCarpan } from "./aivideo-puan-ogren.js";
+import { viralDurum, sonKullanma, VIRAL_TUR, VIRAL_VER_MAX } from "./aivideo-viral-kota.js";  // F18-8 Viral hakkı ver
 
 const ROLES = ["brand", "influencer", "agency"];
 const PLATFORMS = LISTED; // instagram, tiktok, youtube, x, linkedin, twitch (profil ve bağlantı listesi aynı)
@@ -751,6 +752,7 @@ const ACCT = {
   "GET admin/jobs": c => smcAdminJobs(c),
   "POST admin/:id/plan": (c, id) => smcAdminPlan(c, id),
   "POST admin/:id/ses-ek": (c, id) => smcAdminSesEk(c, id),
+  "POST admin/:id/viral-ver": (c, id) => smcAdminViralVer(c, id),
   "POST admin/:id/submission-delete": (c, id) => smcAdminSubmissionDelete(c, id),
   "POST admin/:id/delete": (c, id) => smcAdminDelete(c, id),
   "POST admin/:id/verify-resend": (c, id) => smcAdminVerifyResend(c, id),
@@ -980,6 +982,9 @@ async function exportData(c) {
     // F11b beğeniler (0040; tablo yoksa boş). kutuphane_idler iç sıralama eşlemesi olduğu için verilmez
     aivideo_begeni: await listOr(env, `SELECT proje_id, gorsel_dil, imza, tarz, teknikler, kod_idler, sektor, baslik, created_at
       FROM aivideo_begeni WHERE user_id = ? ORDER BY created_at, proje_id LIMIT ${EXPORT_MAX}`, user.id),
+    // F18-8 (0044): Viral / Viral Pro paket bakiyeleri (tablo yoksa boş; ödeme referansı ve tutar kullanıcının kendi satın alması)
+    aivideo_bakiye: await listOr(env, `SELECT id, tur, adet, kalan, kaynak, odeme_ref, tutar, para, created_at, son_kullanma FROM aivideo_bakiye
+      WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
     // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
     // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez)
     aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
@@ -1057,6 +1062,9 @@ async function purgeUser(env, site, user) {
   // Aynı ay satırında kullanıcı/ay karakter ("c:u:<id>", kind sc) ve harcanan ek ("e:u:<id>", kind sx) de durur.
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key = ? AND (day = 'ses_ek' OR day GLOB 'ses:*')", "u:" + id));
   add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'ses:*'", "c:u:" + id, "e:u:" + id));
+  // F18-8 (0044): Viral / Viral Pro aylık dahil hak sayaçları ("viral:YYYY-MM", key u:<id> ve p:u:<id>) ve paket bakiyeleri
+  add(["gen_usage"], q("DELETE FROM gen_usage WHERE key IN (?, ?) AND day GLOB 'viral:*'", "u:" + id, "p:u:" + id));
+  add(["aivideo_bakiye"], q("DELETE FROM aivideo_bakiye WHERE user_id = ?", id));
   // Faz 13 Rakip Radarı (0029): içerik ve durum firma üzerinden, elle kayıtlar ve firmalar user_id ile
   add(["radar_blog", "radar_firma"], q("DELETE FROM radar_blog WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
   add(["radar_durum", "radar_firma"], q("DELETE FROM radar_durum WHERE firma_id IN (SELECT id FROM radar_firma WHERE user_id = ?)", id));
@@ -2046,6 +2054,7 @@ const smcAdminJobs = adminRoute(async c => {
 // A14 cms_sites isteğe bağlı, yoksa plans.js varsayılanı 1; ek site iletişimle buradan verilir; 27.11 seslendirme isteğe bağlı 0..100,
 // yoksa Pro'nun ayda 6'sı),
 // diğerlerinde verilirse 400 bad_limits; plan_limits enterprise dışında NULL. Hedef bu sitenin kullanıcısı değilse 404.
+// F18-8 viral/viral_pro 0..100 isteğe bağlı; gönderilmezse kullanıcı zaten Enterprise ise mevcut değerleri korunur.
 // A15 demo: deneme created_at + 14 günden sayılır (yeniden demo vermek süreyi uzatmaz); basic|pro|enterprise deneme sınırını kaldırır.
 // Plan gerçekten değişiyorsa perm_log'a 'plan:<plan>' satırı (değişiklikten önce, aynı batch'te; perm_log yoksa günlüksüz).
 const smcAdminPlan = adminRoute(async (c, id) => {
@@ -2054,14 +2063,24 @@ const smcAdminPlan = adminRoute(async (c, id) => {
   let limits = null;
   if (b.plan === "enterprise") {
     const l = b.limits;
-    need(l && typeof l === "object" && !Array.isArray(l) && Object.keys(l).every(k => k === "linkedin_blog" || k === "video_gorsel" || k === "cms_sites" || k === "seslendirme"), "bad_limits", 400);
+    need(l && typeof l === "object" && !Array.isArray(l) && Object.keys(l).every(k => k === "linkedin_blog" || k === "video_gorsel" || k === "cms_sites" || k === "seslendirme" || k === "viral" || k === "viral_pro"), "bad_limits", 400);
     const keys = ["linkedin_blog", "video_gorsel", ...(l.cms_sites === undefined ? [] : ["cms_sites"])];
     need(keys.every(k => Number.isSafeInteger(l[k]) && l[k] > 0 && l[k] <= LIMIT_MAX), "bad_limits", 400);
-    const ses = l.seslendirme === undefined ? [] : ["seslendirme"];
-    need(ses.every(k => Number.isSafeInteger(l[k]) && l[k] >= 0 && l[k] <= SES_MAX), "bad_limits", 400);
-    limits = JSON.stringify(Object.fromEntries([...keys, ...ses].map(k => [k, l[k]])));
+    const ses = [...(l.seslendirme === undefined ? [] : ["seslendirme"]), ...["viral", "viral_pro"].filter(k => l[k] !== undefined)];  // F18-8 viral/viral_pro 0..100
+    need(ses.every(k => Number.isSafeInteger(l[k]) && l[k] >= 0 && l[k] <= (k === "seslendirme" ? SES_MAX : VIRAL_VER_MAX)), "bad_limits", 400);
+    limits = Object.fromEntries([...keys, ...ses].map(k => [k, l[k]]));
   } else need(b.limits === undefined || b.limits === null, "bad_limits", 400);
-  need(await siteUser(c, id), "not_found", 404);
+  const onceki = await env.DB.prepare("SELECT plan, plan_limits FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(onceki, "not_found", 404);
+  if (limits) {
+    // F18-8: viral/viral_pro gönderilmediyse Enterprise'ın mevcut değeri korunur (eski form yalnız temel limitleri yollar; sessiz sıfırlanmasın)
+    const eski = onceki.plan === "enterprise" ? jsonOr(onceki.plan_limits, null) : null;
+    for (const k of ["viral", "viral_pro"]) {
+      const v = eski && typeof eski === "object" ? eski[k] : undefined;
+      if (limits[k] === undefined && Number.isSafeInteger(v) && v >= 0 && v <= VIRAL_VER_MAX) limits[k] = v;
+    }
+    limits = JSON.stringify(limits);
+  }
   const log = env.DB.prepare(`INSERT INTO perm_log (actor_id, user_id, perm, granted) SELECT ?, ?, 'plan:' || ?, 1
     WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = ? AND plan = ? AND plan_limits IS ?)`).bind(c.user.id, id, b.plan, id, b.plan, limits);
   const change = env.DB.prepare("UPDATE users SET plan = ?, plan_limits = ? WHERE id = ? AND site = ?").bind(b.plan, limits, id, c.site);
@@ -2090,6 +2109,28 @@ const smcAdminSesEk = adminRoute(async (c, id) => {
   await batchOr(env, "perm_log", ed => ed ? [log, add] : [add]);
   const s = await sesDurum(env.DB, id, planLimits(u));
   return ok(c, { user_id: id, ses: { plan: s.limit, used_month: s.used, extra: s.ek, kalan: s.kalan } });
+});
+
+// F18-8 Viral hakkı ver (elle; ödeme sonrası 1 iş günü): gövde {adet 1..100, tur "vr"|"vp", son_kullanma? "YYYY-MM-DD"} — son kullanma
+// İstanbul günü (o gün dahil geçerli), yoksa bugün + 12 ay; geçmiş, takvimde olmayan ya da 36 aydan uzak tarih 400 bad_tarih.
+// Hedef bu sitenin kullanıcısı değilse 404. aivideo_bakiye'ye kaynak 'elle' satırı (0044 yoksa 503 not_ready); perm_log'a
+// 'viral:+<adet>:<tur>' (aynı batch'te; perm_log yoksa günlüksüz). Dönüş {user_id, bakiye_id, son_kullanma, viral: viralDurum}.
+const smcAdminViralVer = adminRoute(async (c, id) => {
+  const { env } = c, b = c.body, now = Date.now();
+  need(b && typeof b === "object" && !Array.isArray(b), "json", 400);
+  need(Number.isSafeInteger(b.adet) && b.adet >= 1 && b.adet <= VIRAL_VER_MAX, "bad_adet", 400);
+  need(typeof b.tur === "string" && VIRAL_TUR.includes(b.tur), "bad_tur", 400);
+  const sk = sonKullanma(b.son_kullanma, now);
+  need(sk, "bad_tarih", 400);
+  const u = await env.DB.prepare("SELECT id, plan, plan_limits, created_at FROM users WHERE id = ? AND site = ?").bind(id, c.site).first();
+  need(u, "not_found", 404);
+  const log = env.DB.prepare("INSERT INTO perm_log (actor_id, user_id, perm, granted) VALUES (?, ?, ?, 1)").bind(c.user.id, id, `viral:+${b.adet}:${b.tur}`);
+  const add = env.DB.prepare(`INSERT INTO aivideo_bakiye (user_id, tur, adet, kalan, kaynak, created_at, son_kullanma) VALUES (?, ?, ?, ?, 'elle', ?, ?)
+    RETURNING id`).bind(id, b.tur, b.adet, b.adet, now, sk.ms);
+  const r = await batchOr(env, "perm_log", ed => ed ? [log, add] : [add]);
+  const bid = r?.[r.length - 1]?.results?.[0]?.id ?? null;
+  const v = await viralDurum(env.DB, u, planLimits(u), now);
+  return ok(c, { user_id: id, bakiye_id: bid, son_kullanma: sk.gun, viral: v });
 });
 
 // Yönetim panelinden tek form kaydını silme (KVKK silme talebi vb.): yalnız smc'nin form sitelerindeki (sites.js submitSites)
