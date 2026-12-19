@@ -450,9 +450,10 @@ function hakemCiz(h,id,r){h.textContent='';
       kd.appendChild(bt)});
     dt.appendChild(kd)}
   h.appendChild(dt);h.hidden=false}
-/* ilk satırı kancayla değiştirir (sunucu ilkSatir ile aynı: ilk \n'e kadar); tek paragrafsa yalnız ilk cümle değişir */
-function kancaDegis(metin,k){metin=String(metin==null?'':metin);k=String(k==null?'':k).replace(/[\r\n]+/g,' ').trim();if(!k)return metin;
-  var i=metin.indexOf('\n');if(i>=0)return k+metin.slice(i);
+/* ilk satırı kancayla değiştirir (sunucu gonderi-hakem ilkSatir ile aynı tanım: ilk \n'e kadar; satır sonu yoksa ilk cümle).
+   tum: metnin tamamı kancadır (Reels ekran metni; sunucuda gövde "kanca\n\nsöz" olduğundan ilk satır kancanın tamamı) */
+function kancaDegis(metin,k,tum){metin=String(metin==null?'':metin);k=String(k==null?'':k).replace(/[\r\n]+/g,' ').trim();if(!k)return metin;
+  var i=metin.indexOf('\n');if(i>=0)return k+metin.slice(i);if(tum)return k;
   var m=/^[\s\S]*?[.!?…](?=\s+\S)/.exec(metin);return m?k+metin.slice(m[0].length):k}
 function planlaYaz(id){avptYaz(id);hakemYaz(id);var a=$('#kayit-planla');if(!a)return;id=String(id==null?'':id);
   if(!TASLAK_RE.test(id)){a.hidden=true;a.removeAttribute('href');return}

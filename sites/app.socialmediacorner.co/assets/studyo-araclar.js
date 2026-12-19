@@ -309,7 +309,7 @@ S.kaydet({
   taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}return st.tids[st.i]},
   /* F18-5 hakem kanca varyantı: seçili taslağın ilk satırı (Reels'te ekran metni) değişir; geri al eski metne döner */
   kancaUygula:function(k){var x=aktif();if(!x||st.mesgul)return false;if(st.duzen)duzenBitir();
-    var y=S.kancaDegis(x.text,k);if(y===x.text)return false;
+    var y=S.kancaDegis(x.text,k,REELS);if(y===x.text)return false;
     st.onceki={i:st.i,text:x.text,say:x.say,flags:x.flags};st.oncekiId=null;x.text=y;st.acik=true;ciz();geriYaz();
     not(T('Kanca değişti. İstersen geri alabilirsin.','Hook replaced. You can undo it.'),'ok');return true},
   basla:kur

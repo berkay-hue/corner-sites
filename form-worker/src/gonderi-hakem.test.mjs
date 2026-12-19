@@ -177,6 +177,10 @@ test("tur / ilkSatir / etiketSay / garantiSil", () => {
   assert.equal(tur("instagram", { format: "reels" }), "reels");
   assert.equal(ilkSatir("  Kanca  \nGövde"), "Kanca");
   assert.equal(ilkSatir(null), "");
+  // satır sonu yoksa ilk cümle (istemci kancaDegis ile aynı); Reels gövdesi "kanca\n\nsöz" → kancanın tamamı
+  assert.equal(ilkSatir("Birinci cümle. İkinci cümle."), "Birinci cümle.");
+  assert.equal(ilkSatir("Tek cümle"), "Tek cümle");
+  assert.equal(ilkSatir("Reklama para gömmeyi bırak. Önce bu 3 soruyu sor.\n\nSöz metni"), "Reklama para gömmeyi bırak. Önce bu 3 soruyu sor.");
   assert.equal(etiketSay("#a #b metin#c &#38; x/#d #ç_1"), 3);
   assert.equal(garantiSil("Bu gönderi garanti viral olur!"), "Bu gönderi!");
   assert.equal(garantiSil("guaranteed to go viral, maybe"), ", maybe");
@@ -446,13 +450,19 @@ test("istemci: rozet metni deneysel + garanti değil, jeton yolu, kanca seçici 
   assert.match(KABUK, /post\('\/gen\/hakem',\{draft_id:id/);
   assert.match(KABUK, /kancaDegis:kancaDegis/);
   for (const m of [LI, AR]) assert.match(m, /kancaUygula:function\(k\)/);
+  // Reels kipinde kancanın tamamı değişir; LinkedIn/IG açıklamasında ilk satır
+  assert.match(AR, /S\.kancaDegis\(x\.text,k,REELS\)/);
+  assert.match(LI, /S\.kancaDegis\(x\.text,k\)/);
+  // Reels kipinde kancanın tamamı değişir; LinkedIn/IG açıklamasında ilk satır
+  assert.match(AR, /S\.kancaDegis\(x\.text,k,REELS\)/);
+  assert.match(LI, /S\.kancaDegis\(x\.text,k\)/);
   const html = read("../../sites/app.socialmediacorner.co/index.html");
   assert.match(html, /studyo-kabuk\.js\?v=f21/);
   assert.match(html, /studyo-linkedin\.js\?v=f18/);
 });
 
 test("istemci kancaDegis: ilk satır değişir, tek paragrafta ilk cümle, boş kanca dokunmaz, satır sonu düzleşir", () => {
-  const src = KABUK.match(/function kancaDegis\(metin,k\)\{[\s\S]*?\n {2}var m=[^\n]*\n?/);
+  const src = KABUK.match(/function kancaDegis\(metin,k,tum\)\{[\s\S]*?\n {2}var m=[^\n]*\n?/);
   assert.ok(src, "kancaDegis bulundu");
   const ctx = {};
   vm.runInNewContext(`${src[0]}\nthis.f=kancaDegis;`, ctx);
@@ -464,4 +474,12 @@ test("istemci kancaDegis: ilk satır değişir, tek paragrafta ilk cümle, boş 
   assert.equal(f("Eski\nGövde", "a\nb"), "a b\nGövde");
   // sunucu ilkSatir ile tutarlı
   assert.equal(ilkSatir(f(LI_GOVDE, "Yeni kanca")), "Yeni kanca");
+  // tek paragraf: sunucu da ilk cümleyi ilk satır sayar
+  assert.equal(ilkSatir(f("Eski cümle. İkinci cümle.", "Yeni kanca.")), "Yeni kanca.");
+  // Reels (tum): kancanın tamamı değişir, eski kancanın kalan cümleleri eklenmez
+  const reels = "Reklama para gömmeyi bırak. Önce bu 3 soruyu sor.";
+  assert.equal(f(reels, "Bütçen eriyor mu?", true), "Bütçen eriyor mu?");
+  assert.equal(ilkSatir(`${f(reels, "Bütçen eriyor mu?", true)}\n\nSöz`), "Bütçen eriyor mu?");
+  assert.equal(f("Eski\nikinci", "Yeni", true), "Yeni\nikinci");
+  assert.equal(f(reels, " ", true), reels);
 });

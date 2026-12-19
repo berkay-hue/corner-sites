@@ -67,6 +67,7 @@ Her ölçüte 1–5 tam sayı puan ver (1 çok zayıf, 3 idare eder, 5 çok gü�
 - L6 niş netliği: hedef kitle ve sektör/rol açık mı; algoritma kime göstereceğini anlar mı.
 - L7 yorum potansiyeli: uzmanların düşünerek yorum yazacağı bir görüş, soru ya da tartışma noktası var mı (yem olmadan).
 <bicim>karusel</bicim> verildiyse k12 alanında açıklamadan anlaşılan 1. ve 2. slaytın gücünü puanla: 1. slayt kanca, 2. slayt kaydırmayı sürdüren karşılık.
+İlk satır: gönderinin ilk satır sonuna kadarki kısmı; gönderide satır sonu yoksa ilk cümlesi.
 kancalar: ilk satırın yerine geçebilecek tam 3 farklı kanca yaz.
 - Her biri tek satır, en çok kanca_max karakter, gönderinin diliyle (dil) yazılır.
 - Gönderide olmayan bilgi, rakam, müşteri adı ya da iddia uydurma; yalnız gönderideki içerikten türet.
@@ -90,7 +91,15 @@ function hataSinifi(err) {
 const GARANTI_RE = /(?:garanti(?:li)?\s+viral(?:\s+(?:olur|olacak|olacaktır))?|viral\s+(?:olması\s+)?garanti(?:si|li|dir)?|guaranteed(?:\s+to\s+go)?\s+viral|viral\s+guarantee(?:d)?)/giu;
 const GARANTI_VAR = new RegExp(GARANTI_RE.source, "iu");
 export const garantiSil = s => String(s).replace(GARANTI_RE, "").replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
-export const ilkSatir = body => String(body ?? "").split("\n")[0].trim();
+// İlk satır = kanca: ilk \n'e kadar; gövdede satır sonu yoksa ilk cümle (istemci studyo-kabuk.js kancaDegis ile aynı tanım).
+// Reels gövdesi "kanca\n\nsöz" olduğundan Reels'te ilk satır ekran metninin tamamıdır.
+const CUMLE_RE = /^[\s\S]*?[.!?…](?=\s+\S)/;
+export const ilkSatir = body => {
+  const s = String(body ?? "");
+  if (s.includes("\n")) return s.split("\n")[0].trim();
+  const m = CUMLE_RE.exec(s);
+  return (m ? m[0] : s).trim();
+};
 const ETIKET_RE = /(?:^|[^\p{L}\p{N}_&/])#([\p{L}\p{N}_]+)/gu;
 export const etiketSay = body => Array.from(String(body ?? "").matchAll(ETIKET_RE)).length;
 
