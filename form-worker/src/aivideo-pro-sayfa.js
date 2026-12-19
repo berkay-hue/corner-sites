@@ -118,15 +118,18 @@ async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   const set = yeni === "bitti" ? ["durum = 'bitti', bitis = ?", [now]] : yeni === "taslak" ? [TASLAK_SET, [now]] : ["durum = 'tur'", []];
   const yamaKayit = { uygulanan: y.uygulanan, hatalar: y.hatalar };
   const degisen = new Set(y.uygulanan.map(i => e.yamalar[i]?.sahne));
-  const bekci = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND tur_no = ? AND son_hash = ?)";
+  // bekçi: istek başına rastgele yazım işareti. Sahne/yama yazımları yalnız BU istekte ana UPDATE uygulandıysa geçer; aynı (tur, sha)
+  // eşzamanlı ikinci istek (eski is okuyup erken tekrar denetimini geçen) zaten yamalı kodu bir kez daha yamalayamaz.
+  const yazim = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const bekci = "EXISTS (SELECT 1 FROM aivideo_pro_is WHERE is_id = ? AND yazim = ?)";
   const sorgular = [
-    c.db.prepare(`UPDATE aivideo_pro_is SET tur_no = ?, son_hash = ?, ${set[0]} WHERE is_id = ? AND durum = 'tur' AND tur_no = ?`)
-      .bind(tur, sha, ...set[1], isId, tur - 1),
+    c.db.prepare(`UPDATE aivideo_pro_is SET tur_no = ?, son_hash = ?, yazim = ?, ${set[0]} WHERE is_id = ? AND durum = 'tur' AND tur_no = ?`)
+      .bind(tur, sha, yazim, ...set[1], isId, tur - 1),
     ...y.sahneler.filter(s => degisen.has(s.id)).map(s =>
       c.db.prepare(`UPDATE aivideo_pro_sahne SET kod = ?, guncelleme = ? WHERE is_id = ? AND sahne = ? AND ${bekci}`)
-        .bind(s.kod, now, isId, s.id, isId, tur, sha)),
+        .bind(s.kod, now, isId, s.id, isId, yazim)),
     c.db.prepare(`INSERT OR REPLACE INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) SELECT ?, ?, 'yama', ?, 0, ? WHERE ${bekci}`)
-      .bind(isId, tur, JSON.stringify(yamaKayit), now, isId, tur, sha),
+      .bind(isId, tur, JSON.stringify(yamaKayit), now, isId, yazim),
   ];
   const sonuc = await c.db.batch(sorgular);
   if (Number(sonuc?.[0]?.meta?.changes) !== 1) {

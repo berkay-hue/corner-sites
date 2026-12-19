@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  freshDb, call, callHam, sahteFetch, HATA_YOK, akis, RED, F18, isEkle, isOku, kullanim, hepsiKod, png, ozet, KOD, OPUS_MUSD,
+  freshDb, d1, call, callHam, sahteFetch, HATA_YOK, akis, RED, F18, isEkle, isOku, kullanim, hepsiKod, png, ozet, KOD, OPUS_MUSD,
 } from "./aivideo-pro-test-ortam.mjs";
 // ortam cloudflare:* saplarını kurduktan sonra (statik içe aktarma bağlamada çözülürdü)
 const { b64, pngMi, imzala } = await import("./aivideo-pro-sayfa.js");
@@ -131,6 +131,46 @@ test("sayfa: PNG Opus'a base64 görsel blok gider; yamalar sunucuda uygulanır, 
   const z = await callHam(db, p2, { is: isId, tur: "1", imza: i2 });
   assert.equal(z.status, 409);
   assert.equal(z.body.error, "tur_sira");
+});
+
+test("yarış: aynı (tur, sha) eşzamanlı ikinci istek eski is'i okusa da sahne kodunu iki kez yamalamaz (yazım işareti)", async () => {
+  const db = freshDb();
+  const isId = turIs(db), p = png(20000, 9);
+  const eskiIs = isOku(db, isId);                       // B'nin A commit etmeden önce okuduğu satır (tur_no = 0)
+  const { body: { imza } } = await imzaAl(db, isId, 1, p);
+  const q = { is: isId, tur: "1", imza };
+  // eski metin yeni metnin alt dizesi: ikinci uygulama yine tek eşleşir ve kodu bozardı
+  const yama = [{ sahne: "kapak", eski: "var n=12;", yeni: "var n=12;var q=1;" }];
+  const a = await callHam(db, p, q, { f: sahteFetch(elestiri({ yamalar: yama })).f });
+  assert.equal(a.status, 200, JSON.stringify(a.body));
+  assert.equal(a.body.tekrar, false);
+  const tekYamali = sahneKod(db, isId, "kapak");
+  assert.equal(tekYamali.split("var q=1;").length - 1, 1);
+  const yamaKaydi = db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 1 AND adim = 'yama'").get(isId).sonuc;
+  // B: isYukle A'dan önceki satırı görür (erken tekrar denetimini geçer); sonrası gerçek DB (A'nın commit'i)
+  const gercek = d1(db);
+  let bayat = true;
+  const DB = {
+    batch: gercek.batch,
+    prepare: sql => {
+      const st = gercek.prepare(sql);
+      if (bayat && /^SELECT \* FROM aivideo_pro_is WHERE is_id = \? AND kullanici = \?/.test(sql)) {
+        bayat = false;
+        return { ...st, bind: (...x) => ({ ...st.bind(...x), first: async () => ({ ...eskiIs }) }) };
+      }
+      return st;
+    },
+  };
+  const b = await callHam(db, p, q, { env: { DB }, f: HATA_YOK });
+  assert.equal(bayat, false, "bayat okuma kullanılmadı");
+  assert.equal(b.status, 200, JSON.stringify(b.body));
+  assert.equal(b.body.tekrar, true);
+  assert.equal(sahneKod(db, isId, "kapak"), tekYamali);
+  assert.equal(b.body.sahneler.find(x => x.id === "kapak").kod, tekYamali);
+  assert.equal(db.prepare("SELECT sonuc FROM aivideo_pro_adim WHERE is_id = ? AND tur_no = 1 AND adim = 'yama'").get(isId).sonuc, yamaKaydi);
+  assert.equal(isOku(db, isId).tur_no, 1);
+  assert.equal(isOku(db, isId).usd, OPUS_MUSD);
+  assert.equal(kullanim(db, "avpro_elestiri").length, 1);
 });
 
 test("kalite kapısı: eşik + bitti → bitti; son turda eşik altı → taslak (iadesiz, 1 ücretsiz deneme hakkı)", async () => {

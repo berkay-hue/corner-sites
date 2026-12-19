@@ -5,6 +5,7 @@
 -- durum: yonetmen | sahne | tur | bitti | taslak | ariza. tur_no = son tamamlanan eleştiri turu (0 = henüz tur yok).
 -- son_hash = son kabul edilen temas sayfasının SHA-256'sı. girdi = {istem,bicim,dil,sure_sn} JSON (ücretsiz deneme aynı istemle açılır).
 -- deneme_hak: 0 yok, 1 kalite kapısı geçilmedi → 1 ücretsiz deneme hakkı, 2 kullanıldı. kaynak_is: ücretsiz denemenin kaynağı.
+-- yazim: son başarılı tur yazımının istek başına rastgele işareti; sahne/yama yazımları yalnız bu istekte ana UPDATE uygulandıysa geçer.
 -- iade: 0 yok, 1 iade (sunucu doğrulamalı arıza, ayda ≤2), 2 yönetim incelemesi (aylık sınır aşıldı). hata_say: geçici LLM arızası sayısı.
 CREATE TABLE IF NOT EXISTS aivideo_pro_is (
   is_id TEXT PRIMARY KEY,
@@ -22,7 +23,8 @@ CREATE TABLE IF NOT EXISTS aivideo_pro_is (
   hata_say INTEGER NOT NULL DEFAULT 0,
   iade INTEGER NOT NULL DEFAULT 0,
   deneme_hak INTEGER NOT NULL DEFAULT 0,
-  kaynak_is TEXT
+  kaynak_is TEXT,
+  yazim TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_aivideo_pro_is_kul ON aivideo_pro_is(kullanici, olusturma);
 
