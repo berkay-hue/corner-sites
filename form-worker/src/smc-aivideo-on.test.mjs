@@ -166,8 +166,8 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f29', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f20', 'hak-cip.js': 'f14', 'ust-hesap.js': 'f19' });
-    const sira = ['/assets/hak-cip.js?v=f14" defer', '/assets/studyo-kabuk.js?v=f20" defer', '/assets/ust-hesap.js?v=f19" defer',
+    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f29', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f21', 'hak-cip.js': 'f14', 'ust-hesap.js': 'f19' });
+    const sira = ['/assets/hak-cip.js?v=f14" defer', '/assets/studyo-kabuk.js?v=f21" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f10" defer', '/assets/aivideo-klip.js?v=f4" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
       '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',

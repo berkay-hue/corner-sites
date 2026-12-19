@@ -72,7 +72,7 @@ async function counter(env, day, item) {
 // Doğrulama kapısındaki uçlar: taslak/video/seslendirme/SEO üretimi, Pexels araması (GET /gen/stock; deneme hakkı aramada düşer)
 // ve deneme görseli (POST /gen/stock/use). generate() yolu birebir eşler (ROUTES[pathname]), sondaki eğik çizgi 404 olur.
 // Video yükleme (POST /publish/media; publish() da birebir eşler) KV yazması harcar: kapıda.
-const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/aivideo", "/gen/stock/use", "/publish/media"].map(p => `POST ${p}`).concat("GET /gen/stock"));
+const GATED = new Set(["/gen/linkedin", "/gen/instagram", "/gen/blog", "/gen/video", "/gen/refine", "/gen/tts", "/gen/seo", "/gen/aivideo", "/gen/hakem", "/gen/stock/use", "/publish/media"].map(p => `POST ${p}`).concat("GET /gen/stock"));
 // Chatbot paneli: bot oluşturma (POST /gen/bot), güncelleme (/gen/bot/:id; chatbot() GET dışı her yöntemi güncellemeye verir),
 // test sohbeti (LLM harcar), web anahtarı yenileme ve Instagram kanalı bağlama. Serbest: bütün GET'ler, sil, konusma/:kid ve
 // lead/:lid alt yolları (kullanıcı botunu her zaman silebilir, devralabilir). chatbot() /gen/bot sonrasını baştaki ve sondaki
