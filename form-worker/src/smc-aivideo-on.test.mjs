@@ -174,7 +174,7 @@ for (const dil of ['tr', 'en']) {
       '/assets/aivideo-paket/minimal.js?v=f2" defer', '/assets/aivideo-paket/pop.js?v=f2" defer', '/assets/aivideo-paket/retro.js?v=f2" defer',
       '/assets/aivideo-paket/organik.js?v=f2" defer', '/assets/aivideo-paket/kinetik.js?v=f2" defer',
       '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-sahne-host.js?v=f11" defer', '/assets/aivideo-motor.js?v=f12" defer', '/assets/aivideo-kompozitor.js?v=f4" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f7" defer', '/assets/aivideo-akis.js?v=f7" defer', '/assets/aivideo-disa.js?v=f10" defer', '/assets/aivideo-ozel.js?v=f9" defer', '/assets/aivideo-platform.js?v=f1" defer', '/assets/studyo-kurgu-yayin.js?v=f11" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f2" defer', '/assets/aivideo-brif.js?v=f2" defer', '/assets/aivideo-klip-arayuz.js?v=f3" defer', '/assets/aivideo.js?v=f28" defer'].map((s) => H.indexOf(s));
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f4" defer', '/assets/aivideo-arayuz.js?v=f7" defer', '/assets/aivideo-akis.js?v=f7" defer', '/assets/aivideo-disa.js?v=f10" defer', '/assets/aivideo-ozel.js?v=f9" defer', '/assets/aivideo-platform.js?v=f1" defer', '/assets/studyo-kurgu-yayin.js?v=f11" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f2" defer', '/assets/aivideo-brif.js?v=f2" defer', '/assets/aivideo-klip-arayuz.js?v=f3" defer', '/assets/aivideo.js?v=f28" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((x) => x > 0), 'otuz altı defer script var (F14: klip + klip-arayuz)');
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, gorsel-dil (F11b), palet, sema, klip (F14), paket kaydı + 11 paket (F9D2/D3/S), hareket (F10 U2), sahne-host (F11), motor, kompozitör (F10 U3), mux, ses, seslendir, arayuz, akis (F10 U5), disa, ozel (F11), kurgu-yayin, puan-etiket + puan (F13-1), brif (F12-6), klip-arayuz (F14), aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
@@ -511,6 +511,6 @@ test('F11c Maliyet Yaratıcı kartı: 7/30 gün alanları, boş/eksik veri, dipn
   // bağlantı: maliyetCiz tavandan sonra kartı çizer; admin.html kap + ?v; css dipnot kit belirteçli
   assert.ok(ADM.includes('    tavanCiz(j);\n    yaraticiCiz(j);\n    grafikCiz(j);'));
   assert.ok(HTML.includes('<div class="ad-bolum ad-bolum-tam"><h2>Yaratıcı AI video</h2><div id="ad-m-yaratici"></div></div>'));
-  assert.ok(HTML.includes('/assets/smc-admin.js?v=a42" defer') && HTML.includes('/assets/smc-admin.css?v=f21"'));
+  assert.ok(HTML.includes('/assets/smc-admin.js?v=a43" defer') && HTML.includes('/assets/smc-admin.css?v=f21"'));
   assert.ok(/\.ad-m-dipnot\{margin:0;padding:var\(--s3\) var\(--s4\) 0;color:var\(--ink3\);font:var\(--t-12\)\}/.test(ACSS));
 });

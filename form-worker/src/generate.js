@@ -1343,6 +1343,70 @@ export const ttsBody = (metin, v, model) => ({
   voice_settings: { ...TTS_SETTINGS },
   apply_text_normalization: "on",
 });
+// F18-9 (19.12) TTS model seçimi. Beyaz liste yalnız v2 (varsayılan) ve v3. Yönetim Maliyet › Ayarlar llm_ayar 'tts_model';
+// isteğe bağlı mod üstü 'tts_model_<mod>' (TTS_MOD_AYAR; şimdilik viral, gövdede mod:"viral" gelirse önce o okunur).
+// Ayar yok/beyaz liste dışı/okunamadı → ttsModel(env) (ELEVENLABS_MODEL yoksa v2): varsayılan v2 kalır, v3'e geçiş yalnız ayarla.
+export const TTS_MODELLER = Object.freeze(["eleven_multilingual_v2", "eleven_v3"]);
+export const TTS_MOD_AYAR = Object.freeze({ viral: "tts_model_viral" });
+const TTS_AYAR_ANAHTAR = ["tts_model", ...Object.values(TTS_MOD_AYAR)];
+export async function ttsModelSec(env, db, mod) {
+  const modK = typeof mod === "string" && Object.hasOwn(TTS_MOD_AYAR, mod) ? TTS_MOD_AYAR[mod] : null;
+  try {
+    const { results } = await db.prepare(`SELECT anahtar, deger FROM llm_ayar WHERE anahtar IN (${TTS_AYAR_ANAHTAR.map(() => "?").join(", ")})`).bind(...TTS_AYAR_ANAHTAR).all();
+    const a = Object.fromEntries((results || []).map(r => [r.anahtar, r.deger]));
+    for (const k of [modK, "tts_model"]) if (k && TTS_MODELLER.includes(a[k])) return a[k];
+  } catch (e) { if (!noTable(e)) console.log("tts model", e?.message?.slice(0, 80)); }
+  return ttsModel(env);
+}
+// Tek ElevenLabs çağrısı → {ok:true, audio} | {ok:false, status, code} (HTTP hata) | {ok:false, hata} (istisna/boş ses)
+async function ttsCagir(get, env, vid, metin, dil, model, ms = TTS_TIMEOUT) {
+  try {
+    const res = await get(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=${ttsFormat(env)}`, {
+      method: "POST",
+      headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg", "User-Agent": "corner-forms-tts" },
+      body: JSON.stringify(ttsBody(metin, { dil }, model)),
+      signal: AbortSignal.timeout(ms),
+    });
+    if (!res.ok) {
+      let code = "";
+      try { const j = await res.json(); code = j?.detail?.code || j?.detail?.status || j?.detail?.type || ""; } catch { /* gövde JSON değil */ }
+      return { ok: false, status: res.status, code };
+    }
+    const audio = await res.arrayBuffer();
+    return audio && audio.byteLength ? { ok: true, audio } : { ok: false, hata: "bos" };
+  } catch (e) {
+    return { ok: false, hata: e?.name || "error" };
+  }
+}
+// v2 dışı model (v3) başarısızsa (4xx/5xx, istisna, boş ses) bir kez v2 ile yeniden denenir ve loglanır; sayaç/hak zaten ayrılmış,
+// ikinci çağrı aynı karakterler için ek kullanıcı sayacı yemez. voice_not_found model değil ses sorunudur: yedek denenmez.
+// Süre bütçesi: istemci (aivideo-seslendir.js ZAMAN_ASIMI 30 sn) yanıtı kaybetmesin diye iki deneme toplamı TTS_TOPLAM (25 sn) altında
+// kalır: v3 denemesi TTS_V3_TIMEOUT (10 sn), v2 yedeği kalan süre (en çok TTS_TIMEOUT); kalan TTS_YEDEK_MIN'den azsa yedek denenmez.
+// Tek v2 çağrısı eskisi gibi TTS_TIMEOUT (20 sn). ilkUcretli: başarısız ilk deneme ElevenLabs'te ücretlenmiş olabilir (istisna/zaman
+// aşımı/boş ses/5xx; 4xx ücretlenmez) → çağıran aylık 'tc' sayacına ekler.
+// cagir(model, ms) → {ok, ...}; F18-1 with-timestamps de aynı sarmalı kullanabilir (alignment null → cagir ok:false dönsün).
+export const TTS_V3_TIMEOUT = 10000, TTS_TOPLAM = 25000, TTS_YEDEK_MIN = 5000;
+export const ttsUcretOlasi = x => !!x && (x.ok || x.status === undefined || x.status >= 500);
+export async function ttsYedekli(model, cagir, simdi = Date.now) {
+  if (model === TTS_MODEL_DEFAULT) return { ...(await cagir(model, TTS_TIMEOUT)), model };
+  const t0 = simdi();
+  const r = await cagir(model, TTS_V3_TIMEOUT);
+  if (r.ok || r.code === "voice_not_found") return { ...r, model };
+  const kalan = TTS_TOPLAM - (simdi() - t0), ilkUcretli = ttsUcretOlasi(r);
+  if (kalan < TTS_YEDEK_MIN) {
+    console.log("tts yedek yok (süre)", model, r.status ?? "-", String(r.code || r.hata || "").slice(0, 40));
+    return { ...r, model, ilkUcretli };
+  }
+  console.log("tts yedek", model, "->", TTS_MODEL_DEFAULT, r.status ?? "-", String(r.code || r.hata || "").slice(0, 40));
+  return { ...(await cagir(TTS_MODEL_DEFAULT, Math.min(TTS_TIMEOUT, kalan))), model: TTS_MODEL_DEFAULT, yedek: true, ilkUcretli };
+}
+// Aylık 'tc' karakter sayacına koşulsuz ekleme (ücretlenmiş olabilecek ek ElevenLabs çağrısı; tavanı geçebilir, yalnız muhasebe)
+async function tcEkle(env, db, n, neden) {
+  try {
+    const month = "tts:" + genDay().slice(0, 7);
+    await db.prepare(UPSERT).bind(month, await keyOf(env, month, "tc", "global"), "tc", n, Number.MAX_SAFE_INTEGER).run();
+  } catch (e) { console.log("tts tc ek", neden, e?.message?.slice(0, 80)); }
+}
 // Metin: NFC; kontrol karakterleri (satır sonu ve sekme dışı) boşluk; kenar boşluğu kırpılır.
 const ttsText = v => typeof v === "string" ? v.normalize("NFC").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f￾￿]/g, " ").trim() : null;
 
@@ -1515,32 +1579,21 @@ async function ttsRoute(c) {
     try { await db.batch(back); } catch (e) { console.log("tts iade", e?.message?.slice(0, 80)); }
     return ttsFail("tts_hata", 502, origin, neden ? { neden } : undefined);
   };
-  let audio;
-  try {
-    const get = io.fetch; // ayrık çağrı (Illegal invocation)
-    const res = await get(`https://api.elevenlabs.io/v1/text-to-speech/${v.vid}?output_format=${ttsFormat(env)}`, {
-      method: "POST",
-      headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg", "User-Agent": "corner-forms-tts" },
-      body: JSON.stringify(ttsBody(metin, { dil }, ttsModel(env))),
-      signal: AbortSignal.timeout(TTS_TIMEOUT),
-    });
-    if (!res.ok) {
-      let code = "";
-      try { const j = await res.json(); code = j?.detail?.code || j?.detail?.status || j?.detail?.type || ""; } catch { /* gövde JSON değil */ }
-      const neden = ttsNeden(res.status, code);
-      console.log("tts", res.status, String(code).slice(0, 40), neden);
-      if (code === "voice_not_found" && (ttsSesYok.size < TTS_TABLE.length * 2 || ttsSesYok.has(v.vid))) {
-        ttsSesYok.set(v.vid, Date.now() + TTS_SES_YOK_MS);
-        console.log("tts ses_yok gizlendi", v.id);
-      }
-      return iade(neden);
+  const get = io.fetch; // ayrık çağrı (Illegal invocation)
+  const sonuc = await ttsYedekli(await ttsModelSec(env, db, body?.mod), (m, ms) => ttsCagir(get, env, v.vid, metin, dil, m, ms));
+  // v3 düşüp v2 yedeği çalıştıysa ilk deneme de ücretlenmiş olabilir: tc ayrıca n karakter (iade olsa bile kalır)
+  if (sonuc.ilkUcretli) await tcEkle(env, db, n, "yedek");
+  if (!sonuc.ok) {
+    if (sonuc.status === undefined) { console.log("tts", sonuc.hata); return iade(); }
+    const { code } = sonuc, neden = ttsNeden(sonuc.status, code);
+    console.log("tts", sonuc.status, String(code).slice(0, 40), neden);
+    if (code === "voice_not_found" && (ttsSesYok.size < TTS_TABLE.length * 2 || ttsSesYok.has(v.vid))) {
+      ttsSesYok.set(v.vid, Date.now() + TTS_SES_YOK_MS);
+      console.log("tts ses_yok gizlendi", v.id);
     }
-    audio = await res.arrayBuffer();
-  } catch (e) {
-    console.log("tts", e?.name || "error");
-    return iade();
+    return iade(neden);
   }
-  if (!audio || !audio.byteLength) return iade();
+  const audio = sonuc.audio;
   const headers = { "content-type": "audio/mpeg", "cache-control": "no-store", ...(origin && { "access-control-allow-origin": origin, vary: "Origin" }) };
   if (rid) {
     headers["x-ses-rid"] = rid;
@@ -1553,7 +1606,61 @@ async function ttsRoute(c) {
     headers["x-ses-kisaltildi"] = kisaltildi ? "1" : "0";
     headers["access-control-expose-headers"] = (headers["access-control-expose-headers"] ? headers["access-control-expose-headers"] + ", " : "") + "x-ses-tahmini, x-ses-kisaltildi";
   }
+  // F18-9: kullanılan model v2 değilse (v3 seçili ve yedeğe düşmedi) x-ses-model; istemci ses önbelleği anahtarına modeli katar
+  // (başlık yok = v2). v2 yanıtı başlık bakımından eskisiyle aynı kalır.
+  if (sonuc.model !== TTS_MODEL_DEFAULT) {
+    headers["x-ses-model"] = sonuc.model;
+    headers["access-control-expose-headers"] = (headers["access-control-expose-headers"] ? headers["access-control-expose-headers"] + ", " : "") + "x-ses-model";
+  }
   return new Response(audio, { status: 200, headers });
+}
+
+// F18-9 yönetim TTS A/B (platform.js POST /app/admin/tts-ab; yönetim kapısı, köken ve içerik türü orada denetlenir).
+// Aynı kısa metin (≤ TTS_AB_MAX kod noktası) aynı sesle iki modelde (TTS_MODELLER) paralel üretilir; yedek YOK (v3 hatası olduğu
+// gibi görünür). Günlük tavan TTS_AB_GUN (gen_usage kind 'tb', global; ikisi de düşerse iade). Ses verilmezse ilk açık Türkçe yuva;
+// çok dilli yuvada dil varsayılanı tr. Kullanıcı hakkı/karakter sayaçları yemez (ElevenLabs kredisini yalnız yönetim harcar).
+// → {ok:true, ses, dil, kalan, sonuc:[{model, ok, b64?, bayt?, ms, status?, code?, hata?}]} | {hata, status}
+export const TTS_AB_MAX = 300, TTS_AB_GUN = 5;
+const b64 = buf => {
+  const u = new Uint8Array(buf);
+  if (typeof u.toBase64 === "function") return u.toBase64();
+  let s = "";
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+export async function ttsAb(env, db, get, b) {
+  if (!ttsOn(env)) return { hata: "tts_kapali", status: 503 };
+  const metin = ttsText(b?.metin);
+  if (!metin) return { hata: "metin_bos", status: 400 };
+  if (cp(metin) > TTS_AB_MAX) return { hata: "metin_uzun", status: 400 };
+  const acik = ttsSlots(env).filter(x => !ttsGizli(x.vid));
+  const verildi = b?.ses !== undefined && b?.ses !== null && b?.ses !== "";
+  const sid = verildi ? ttsAlias(b.ses) : acik.find(x => x.dil.startsWith("tr"))?.id;
+  const v = typeof sid === "string" ? acik.find(x => x.id === sid) : null;
+  if (!v) return { hata: "ses_gecersiz", status: 400 };
+  const dil = v.cok ? (typeof b?.dil === "string" && Object.hasOwn(TTS_ORNEK, b.dil) ? b.dil : "tr") : v.dil.slice(0, 2);
+  const day = genDay(), month = "tts:" + day.slice(0, 7), n = cp(metin), M = TTS_MODELLER.length;
+  const items = [
+    { name: "ab", kind: "tb", key: await keyOf(env, day, "tb", "global"), inc: 1, max: TTS_AB_GUN },
+    // ElevenLabs kredisi: her model çağrısı n karakter → aylık global 'tc' (kullanıcı seslendirmesiyle aynı havuz/tavan)
+    { name: "chars", kind: "tc", key: await keyOf(env, month, "tc", "global"), inc: n * M, max: int(env.GEN_TTS_CHARS_PER_MONTH, 108000), day: month },
+  ];
+  const r = await reserve(db, day, items);
+  if (!r.ok) return { hata: r.failed.includes("chars") ? "tts_ab_kredi" : "tts_ab_limit", status: 429 };
+  const sonuc = await Promise.all(TTS_MODELLER.map(async model => {
+    const t0 = Date.now(), x = await ttsCagir(get, env, v.vid, metin, dil, model), ms = Date.now() - t0;
+    if (x.ok) return { model, ok: true, b64: b64(x.audio), bayt: x.audio.byteLength, ms };
+    console.log("tts ab", model, x.status ?? "-", String(x.code || x.hata || "").slice(0, 40));
+    return { model, ok: false, ms, ...(x.status !== undefined ? { status: x.status, code: String(x.code || "").slice(0, 60), neden: ttsNeden(x.status, x.code) } : { hata: x.hata }) };
+  }));
+  // iade: hiçbiri sesi vermediyse günlük deneme; ücretlenmemiş (4xx) her çağrının karakterleri (istisna/5xx/boş ses ücretli sayılır)
+  let kalan = TTS_AB_GUN - r.n.ab;
+  const hicbiri = !sonuc.some(x => x.ok), bos = M - sonuc.filter(ttsUcretOlasi).length;
+  const back = [...(hicbiri ? [items[0]] : []), ...(bos > 0 ? [{ ...items[1], inc: n * bos }] : [])];
+  if (back.length) {
+    try { await db.batch(decr(db, day, back)); if (hicbiri) kalan++; } catch (e) { console.log("tts ab iade", e?.message?.slice(0, 80)); }
+  }
+  return { ok: true, ses: v.id, dil, kalan, sonuc };
 }
 
 const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: bearerToken(req) });

@@ -154,7 +154,36 @@
     }
   }
 
-  /* ttsIste({api, jeton, govde, fetch, sinyal}) → Promise<{ab, rid, kalan}> | ret {kod, scope, max, neden, kalan, ek_paket, plan, field} */
+  /* F18-9: ses modeli (sunucu x-ses-model başlığı; yoksa varsayılan v2). Önbellek anahtarı modeli İÇERMEZ (ses + metin): sunucu
+     sahne başına v3'ten v2'ye düşebilir, yönetim ayarı oturum ortasında değişebilir; aynı ses + metnin klibi hangi modelden gelmiş
+     olursa olsun geçerlidir (aksi halde karışık modelli toplu işte klipler gizlenir, yeniden seslendirme rid bütçesini yer).
+     Model klip başına ayrıca tutulur; yalnız dışa aktarma imzasına (v2 dışı sahneler) girer. */
+  const MODEL_VARS = 'eleven_multilingual_v2', MODEL_RE = /^eleven_[a-z0-9_]{2,40}$/;
+  const modelAl = m => (typeof m === 'string' && MODEL_RE.test(m) ? m : MODEL_VARS);
+  const kAnahtar = (ses, metin) => ses + '\u0001' + String(metin).trim();
+  /* klipDeposu(sinir) → {koy(ses, metin, buffer, model), al, has, model, size}; sinir aşılınca en eski klip (modeliyle) atılır */
+  function klipDeposu(sinir) {
+    const buf = new Map(), mod = new Map();
+    return {
+      koy(ses, metin, b, model) {
+        const k = kAnahtar(ses, metin);
+        buf.delete(k); buf.set(k, b); mod.set(k, modelAl(model));
+        while (buf.size > sinir) { const e = buf.keys().next().value; buf.delete(e); mod.delete(e); }
+      },
+      al(ses, metin) { return buf.get(kAnahtar(ses, metin)) || null; },
+      has(ses, metin) { return buf.has(kAnahtar(ses, metin)); },
+      model(ses, metin) { return mod.get(kAnahtar(ses, metin)) || MODEL_VARS; },
+      get size() { return buf.size; },
+    };
+  }
+  /* modelIzi(depo, ses, metinler) → '' (hepsi v2 ya da klipsiz: imza F18-9 öncesiyle aynı) | "i=model,…" (v2 dışı klipli sahneler) */
+  function modelIzi(depo, ses, metinler) {
+    const iz = [];
+    metinler.forEach((m, i) => { if (m && depo.has(ses, m) && depo.model(ses, m) !== MODEL_VARS) iz.push(i + '=' + depo.model(ses, m)); });
+    return iz.join(',');
+  }
+
+  /* ttsIste({api, jeton, govde, fetch, sinyal}) → Promise<{ab, rid, kalan, model}> | ret {kod, scope, max, neden, kalan, ek_paket, plan, field} */
   async function ttsIste(o) {
     const f = o.fetch || kok.fetch;
     if (!o.jeton) throw { kod: 'oturum' };
@@ -180,7 +209,7 @@
         try { ab = await r.arrayBuffer(); } catch (_) { throw agHata(); }
         if (!ab || !ab.byteLength) throw { kod: 'tts_hata' };
         const rid = bas('x-ses-rid');
-        return { ab, rid: RID_RE.test(rid) ? rid : '', kalan: sayi(bas('x-ses-kalan')) };
+        return { ab, rid: RID_RE.test(rid) ? rid : '', kalan: sayi(bas('x-ses-kalan')), model: modelAl(bas('x-ses-model')) };
       }
       let j = null;
       try { j = await r.json(); } catch (_) { j = null; }
@@ -236,7 +265,7 @@
   }
 
   /* calistir({maddeler:[{i, metin}], durum, ses, dil?, onayli, api, jeton, fetch, coz, sinyal, ilerle, simdi}) — dil: film dili (cok yuvada) 
-     → Promise<{hazir:[{i, metin, buffer}], atlanan:[{i, hata}], hata, kalan}>
+     → Promise<{hazir:[{i, metin, buffer, model}], atlanan:[{i, hata}], hata, kalan}>
      Geçerli rid yoksa ve onayli değilse HİÇ istek atmadan {kod:'hak_onay_gerek'} ile ret eder (hak harcanmaz). */
   async function calistir(o) {
     const d = o.durum, M = Array.isArray(o.maddeler) ? o.maddeler : [], simdi = o.simdi || Date.now;
@@ -271,7 +300,7 @@
       if (d.rid) d.ridKar = (d.ridKar || 0) + m.metin.length;
       let buf;
       try { buf = await (o.coz || sesCoz)(r.ab); } catch (_) { s.hata = { kod: 'coz', i: m.i }; break; }
-      s.hazir.push({ i: m.i, metin: m.metin, buffer: buf });
+      s.hazir.push({ i: m.i, metin: m.metin, buffer: buf, model: modelAl(r.model) });
       if (yeni && !r.rid) { s.hata = { kod: 'rid_yok' }; break; }
     }
     return s;
@@ -467,7 +496,7 @@
   function seslendirme(o) {
     const EN = !!o.EN, T = (tr, en) => (EN ? en : tr), SS = o.SS, w = kok, doc = kok.document;
     const st = durumTemizle(o.durum) || { acik: false, ses: '', metinler: [], rid: '', ridSon: 0, ridKar: 0 };
-    const onbellek = new Map(), ornekOn = new Map();
+    const onbellek = klipDeposu(120), ornekOn = new Map();
     let sesDurum = 'yukleniyor', sesler = [], dilSon = '', ab = null, sonKalan = null, kapali = false;
     const metinAl = i => {
       const m = st.metinler[i];
@@ -475,7 +504,6 @@
       const f = o.film(), s = f && f.sahneler ? f.sahneler[i] : null;
       return varsayilanMetin(s);
     };
-    const kAnahtar = (ses, metin) => ses + '\u0001' + metin.trim();
 
     const b = el('section', 'ck-kart av-kart av-sv');
     const h = el('h2', 'av-baslik', T('Seslendirme', 'Voiceover'));
@@ -619,7 +647,7 @@
       satirYaz();
     }
     function metinDegisti() { satirYaz(); if (o.degisti) o.degisti(); }
-    function klipSuresi(i) { const buf = onbellek.get(kAnahtar(st.ses, metinAl(i))); return buf ? buf.duration : null; }
+    function klipSuresi(i) { const buf = onbellek.al(st.ses, metinAl(i)); return buf ? buf.duration : null; }
     function satirYaz() {
       const Z = o.zaman ? o.zaman() : [];
       satirlar.forEach((r, i) => {
@@ -643,7 +671,7 @@
       const M = [];
       for (let i = 0; i < sahneSay(); i++) {
         const m = metinAl(i).trim();
-        if (m && !onbellek.has(kAnahtar(st.ses, m))) M.push({ i, metin: m });
+        if (m && !onbellek.has(st.ses, m)) M.push({ i, metin: m });
       }
       return M;
     }
@@ -731,8 +759,7 @@
       ab = null;
       if (kapali) return;
       iptal.hidden = true; iptal.disabled = false; ilerleme.hidden = true; olustur.removeAttribute('aria-busy');
-      s.hazir.forEach(x => { onbellek.set(kAnahtar(st.ses, x.metin), x.buffer); });
-      while (onbellek.size > 120) onbellek.delete(onbellek.keys().next().value);
+      s.hazir.forEach(x => { onbellek.koy(st.ses, x.metin, x.buffer, x.model); });
       if (s.kalan != null) sonKalan = s.kalan;
       hakYaz();
       const parca = [];
@@ -795,7 +822,7 @@
       const Z = o.zaman ? o.zaman() : [], out = [];
       for (let i = 0; i < Math.min(sahneSay(), Z.length); i++) {
         const m = metinAl(i).trim();
-        const buf = m ? onbellek.get(kAnahtar(st.ses, m)) : null;
+        const buf = m ? onbellek.al(st.ses, m) : null;
         if (buf) out.push({ bas: Z[i].bas, bit: Z[i].bit, buffer: buf });
       }
       return out;
@@ -818,9 +845,10 @@
       anahtar() {
         const k = klipler();
         if (!k.length) return '';
-        const ids = [];
-        for (let i = 0; i < sahneSay(); i++) ids.push(i + ':' + metinAl(i).trim());
-        return fnv32(st.ses + '|' + ids.join('\u0002') + '|' + k.map(x => x.bas.toFixed(3) + '-' + x.bit.toFixed(3)).join(','));
+        const ids = [], mt = [];
+        for (let i = 0; i < sahneSay(); i++) { mt.push(metinAl(i).trim()); ids.push(i + ':' + mt[i]); }
+        const iz = modelIzi(onbellek, st.ses, mt);
+        return fnv32((iz ? iz + '|' : '') + st.ses + '|' + ids.join('\u0002') + '|' + k.map(x => x.bas.toFixed(3) + '-' + x.bit.toFixed(3)).join(','));
       },
       durum() {
         return { acik: st.acik, ses: st.ses, metinler: st.metinler.slice(0, SAHNE_MAX), rid: st.rid, ridSon: st.ridSon, ridKar: st.ridKar };
@@ -839,6 +867,6 @@
   return {
     TTS_MAX, TTS_ID, RID_RE, RID_OM, RID_KAR, SAHNE_MAX, HIZ_SINIR, YEDEK, LINK, tanitimKoku,
     varsayilanMetin, varsayilanMetinler, ridGecerli, durumTemizle, sureUydurVurus, sigar, sesFiltre, sesGrupla, SES_MAX, hataMetni,
-    ttsIste, sesCoz, seslerAl, calistir, fnv32, ornekDur, muzikSecici, onSes, seslendirme,
+    ttsIste, sesCoz, seslerAl, calistir, fnv32, kAnahtar, modelAl, klipDeposu, modelIzi, ornekDur, muzikSecici, onSes, seslendirme,
   };
 });
