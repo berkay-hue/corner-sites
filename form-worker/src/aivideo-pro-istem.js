@@ -26,7 +26,7 @@ Her video bir biçimle başlar. Kullanıcı biçim seçtiyse (bicim parametresi 
 2) sohbet — markasız bir mesajlaşma ekranı. Gelen ve giden balonlar sırayla düşer; toplam ${L.SOHBET_MESAJ_MIN}–${L.SOHBET_MESAJ_MAX} mesaj (rol "gelen" / "giden"). En az bir sahnenin duzen değeri "sohbet". Uygulama adı, logo, gerçek kişi adı veya gerçek telefon numarası yok. Örnek: "Müşteri indirim gününde satış ekibine yazıyor".
 3) burc_izgara (beta) — karakter skeci: tam ${L.BURC_SECENEK} karakter (burç benzeri tipler, ör. "Müşteri tipleri indirim gününde"). Kapakta 12'si birden 3×4 ızgarada; sonra her karakter kendi sahnesinde kısa bir tepkiyle. Her seçenek bir karaktere bağlanır (secenekler[].karakter). Burç simgesi karakteri veya emoji hiçbir metinde yazılmaz: işaretleri sahne yazarı çizer; etiket ve adlarda yalnız kelime kullan (ör. "Koç", "Aries").
 4) ilk_ne_gordun (beta) — algı testi: kapakta tek bir yoğun algı resmi (birkaç basit siluet iç içe: kuş, balık, ağaç, yüz, ev gibi; yonerge ile tarif edilir, sahne yazarının hazır motif kütüphanesi var) ve "İlk ne gördün?" kancası. ${L.ILK_SECENEK_MIN}–${L.ILK_SECENEK_MAX} seçenek, her biri resimdeki bir okuma (ör. "Kuş", "Yüz"); kapakta hepsi görünür. Sonra her seçenek kapak dışı bir sahnede (id'si o sahnenin secenekler alanında) rol "cevap" olan kısa bir metinle açılır: "Önce kuşu gördüysen …". Eğlence tonunda; kesin kişilik hükmü yok, ayrıntı açıklamada.
-5) test (beta) — "Bir mum seç, cevap sonraki videoda": kapakta ${L.TEST_SECENEK_MIN}–${L.TEST_SECENEK_MAX} seçenek (mum, kart, kapı gibi nesneler) ve "Birini seç, yorumlara yaz" kancası; isteğe bağlı kısa bir sayaç ya da merak sahnesi. Bu videoda rol "cevap" olan metin YOK; kapanış cta metni cevabın sonraki videoda geleceğini açıkça söyler (ör. "Cevaplar sonraki videoda, takip et").
+5) test (beta) — "Bir mum seç, cevap sonraki videoda": kapakta ${L.TEST_SECENEK_MIN}–${L.TEST_SECENEK_MAX} seçenek (mum, kart, kapı gibi nesneler) ve "Birini seç, yorumlara yaz" kancası; isteğe bağlı kısa bir sayaç ya da merak sahnesi; toplam en çok ${L.TEST_SURE_MAX_MS / 1000} sn. Bu videoda rol "cevap" olan metin YOK; kapanış cta metni cevabın sonraki videoda geleceğini açıkça söyler (ör. "Cevaplar sonraki videoda, takip et").
 Sunucu her biçim için iskelet kuralı denetler; kurala uymayan proje reddedilir ve yeniden yazdırılır.
 
 # 2. Öğrenilmiş kurallar (ölçülmüş izlenme verisinden)
@@ -89,7 +89,9 @@ export function istemTemizle(v) {
 export function proIstem({ istem, bicim, dil, sure_sn, tohum }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
   const d = dil === "en" ? "en" : "tr";
-  const sn = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30;
+  const sn0 = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30;
+  // test (beta) kısa biçim: 2–3 sahne × ≤15 sn; daha uzun hedef istemle çelişir → TEST_SURE_MAX_MS'e kırpılır (sema test_sure ile eş)
+  const sn = b === "test" ? Math.min(sn0, PRO_SINIR.TEST_SURE_MAX_MS / 1000) : sn0;
   const t = Number.isInteger(tohum) && tohum >= 0 && tohum <= 0xffffffff ? tohum : 0;
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
