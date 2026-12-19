@@ -29,7 +29,7 @@ import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
 import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js"; import { posttan, f18Acik } from "./aivideo-posttan.js";  // F18-2
-import { puan, puanlar } from "./aivideo-puan.js"; import { PUAN_BAYRAK_SQL, puanBayrak } from "./aivideo-puan-ogren.js";  // F13-2a bayraklar (yaprak modül)
+import { puan, puanlar } from "./aivideo-puan.js"; import { PUAN_BAYRAK_SQL, puanBayrak } from "./aivideo-puan-ogren.js"; import { platformKod, etiketSiniri } from "./aivideo-platform.js";  // F13-2a bayraklar, F18-6 platform tablosu (yaprak modüller)
 import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
 // ---- sabitler ----
@@ -594,12 +594,12 @@ export function aivideoTemizle(raw, hedef = {}) {
     renk = renkler(Array.isArray(hedef.renkler) && hedef.renkler.length ? hedef.renkler : raw.renkler);
     if (renk.length < 2) { palet = "smc-amber"; renk = []; uyarilar.push({ kod: "marka_renk_yok" }); }
   }
-  const etiketler = [], gor = new Set();
+  const etiketler = [], gor = new Set(), eMax = etiketSiniri(hedef.platform);  // F18-6: platform varsa tablodan (≤8), yoksa 8 (eski çıktı)
   for (const x of Array.isArray(raw.etiketler) ? raw.etiketler.slice(0, 32) : []) {
     const e = metin(typeof x === "string" ? x.replace(/^[#\s]+/, "") : "", 24);
     const k = e.toLocaleLowerCase(tr ? "tr" : "en");
     if (e && !gor.has(k)) { gor.add(k); etiketler.push(e); }
-    if (etiketler.length >= 8) break;
+    if (etiketler.length >= eMax) break;
   }
   const film = {
     v: 1, baslik, dil, bpm,
@@ -879,6 +879,7 @@ function planGirdi(b) {
     }),
     // F11b: istemcinin son kartları (localStorage smc-av-dil); katalog dışı kod sessizce düşer, 400 yok, anahtara girmez
     gecmis_dil: Array.isArray(b.gecmis_dil) ? b.gecmis_dil.filter(k => GORSEL_KOD.has(k)).slice(0, 5) : [],
+    ...(platformKod(b.platform) ? { platform: platformKod(b.platform) } : {}),  // F18-6: isteğe bağlı hedef platform; geçersiz sessizce düşer, yoksa v'ye anahtar girmez
   };
   for (const k of ["amac", "ton", "sablon", "sure", "oran", "dil", "tarz", "palet", "renkler", "kip"]) if (v[k] === undefined) return { field: k };
   // F12-5: brif_ek yalnız yaratıcıda okunur (standartta yok sayılır, v'ye anahtar girmez → standart kanon/istem aynı)
@@ -1192,11 +1193,12 @@ export async function plan(c, a, v, secenek = {}) {
   const yar = v.kip === "yaratici";
   if (yar && !(await yaraticiAcik(c, uid))) return fail("not_found", 404, origin);
   if (yar && await klipAcik(c, uid)) v = { ...v, klip: true };  // F14-3: klip kapısı (F14-2) açıksa plan şeması/istemi klip sorgusu ister
+  if (v.platform && !(await f18Acik(c, uid, "platform"))) { v = { ...v }; delete v.platform; }  // F18-6: AIVIDEO_F18.platform kapalıysa yok sayılır
   if (yar && v.eski) console.log("aivideo eski_istemci"); // [D#16] uyumluluk dalı: 14 gün görülmezse kaldırılır (llm_usage ayrımı yok)
   // kacin yalnız oto'da istemi değiştirir (planMesaji); sabit tarzda anahtara girmez, önbellek isabeti boşa bölünmez.
   // F10 U4: tohum + yonetim anahtarda; tohumsuz istekte tohum bu özetten türer (aynı gövde = aynı iskelet = önbellek isabeti).
   const kanon = JSON.stringify([v.konu, v.kitle, v.amac, v.ton, v.kaynakli_rakam, v.sablon, v.sure, v.oran, v.dil, v.tarz, v.tarz === TARZ_OTO ? v.kacin : [], v.palet, v.renkler,
-    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
+    v.tohum, v.yonetim, ...(yar ? (v.eski ? [v.kip, YAR_SURUM, "e"] : [v.kip, YAR_SURUM]) : []), ...(yar && v.brif_ek ? [{ be: v.brif_ek }] : []), ...(ben ? [{ benzer: { gd: ben.gorsel_dil, imza6: ben.imza6 } }] : []), ...(v.klip === true ? [{ k: 1 }] : []), ...(v.platform ? [{ p: v.platform }] : [])]);  // standart kipte anahtar F10 ile aynı (eski önbellek geçerli)
   const o0 = await ortak(c, a, "plan", kanon, proje);
   if (o0.yanit) return o0.yanit;
   const { day, t, yon, hash } = o0, month = day.slice(0, 7);
@@ -1319,7 +1321,7 @@ export async function plan(c, a, v, secenek = {}) {
     // bağlam sayılır); modelin tarzı yok sayılır; F11d-5: v.tarz hep oto → film.tarz nötr "minimal" (yalnız yedek çizim/müzik). n < alt kabul edilir, yalnız uyarı.
     // F11d §4b: yaratici: true → sade sahneler (tur/bolum/teknik alanlar sunucuda türer, akis/doruk yok).
     const yTemizle = (oo, ku) => aivideoTemizle(oo.obj && typeof oo.obj === "object" ? { ...oo.obj, sahneler: yaraticiKirp(oo.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : oo.obj,
-      { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true });
+      { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true, platform: v.platform });
     let ku = [];
     temiz = yTemizle(o, ku);
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
@@ -1358,7 +1360,7 @@ export async function plan(c, a, v, secenek = {}) {
       if (gelen < v.yapi.alt || (v.yonetim?.sahne_sayisi && gelen !== v.yapi.sahne)) temiz.uyarilar.push({ kod: "sahne_sayisi", istenen: v.yapi.sahne, gelen });
     }
   } else if (o) {
-    temiz = aivideoTemizle({ ...o.obj, tohum, yonetim: v.yonetim }, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam) });
+    temiz = aivideoTemizle({ ...o.obj, tohum, yonetim: v.yonetim }, { sure: v.sure, dil: v.dil, palet: v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), platform: v.platform });
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
     // istenen sahne sayısına uyulmadıysa ek çağrı yok, yalnız uyarı (kullanıcı sayıyı açıkça istediyse)
     else if (v.yonetim?.sahne_sayisi && temiz.film.sahneler.length !== v.yonetim.sahne_sayisi) {

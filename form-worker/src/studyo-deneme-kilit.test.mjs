@@ -84,7 +84,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
-    "studyo-kurgu-yayin.js": "f10", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
+    "studyo-kurgu-yayin.js": "f11", "studyo-linkedin-yayin.js": "f2",
+    /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
+    "aivideo-platform.js": "f1", "studyo-blog-yayin.js": "f1",
     "aivideo.js": "f28", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f10",
     "aivideo-sahne-host.js": "f11", "aivideo-ozel.js": "f9", "aivideo-gorsel-dil.js": "f1",
@@ -153,6 +155,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
   assert.equal(sayi["studyo-kurgu.js"], 4);
   /* "Yayınla / Paylaş" kartı video ve görsel sayfalarında (TR + en; 10.12 görsel), kurgudan sonra; 14.12 AI Video F7: ai-video (TR + en) GENEL kipte, aivideo.js'ten önce */
   assert.equal(sayi["studyo-kurgu-yayin.js"], 6);
+  assert.equal(sayi["aivideo-platform.js"], 6);
   /* LinkedIn ve Blog "Yayınla / Paylaş" kartları yalnız kendi sayfalarında (TR + en), ana betikten hemen sonra, defer */
   assert.equal(sayi["studyo-linkedin-yayin.js"], 2);
   assert.equal(sayi["studyo-blog-yayin.js"], 2);

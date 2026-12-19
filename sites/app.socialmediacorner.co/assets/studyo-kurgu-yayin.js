@@ -78,6 +78,10 @@ var PL=GORSEL?[{k:'ig_post',p:'instagram',f:'post',ad:T('Instagram Gönderi','In
   {k:'linkedin',p:'linkedin',ad:'LinkedIn',elle:true,lim:3000,url:'https://www.linkedin.com/feed/?shareActive=true',ac:T('LinkedIn’de paylaş','Share on LinkedIn')},
   {k:'ig_elle',p:'instagram',ad:'Instagram',elle:true,yedek:true,lim:UZ,url:'https://www.instagram.com/',ac:T('Instagram’ı aç','Open Instagram')},
   {k:'tt_elle',p:'tiktok',ad:'TikTok',elle:true,yedek:true,lim:UZ,url:'https://www.tiktok.com/upload',ac:T('TikTok’u aç','Open TikTok')}];
+/* F18-6: platform kuralları tek kaynaktan (aivideo-platform.js → window.SmcAvPlatform); yoksa yukarıdaki sabitler kalır */
+function plt(){var P=window.SmcAvPlatform;return P&&P.TABLO?P:null}
+(function(){var P=plt();if(P)PL.forEach(function(x){var t=P.TABLO[x.p];if(t&&t.aciklama_max)x.lim=t.aciklama_max})})();
+var PL_AD={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube Shorts',linkedin:'LinkedIn'};
 function dogru(l){return l.filter(function(p){return !p.elle})}
 function elleL(l){return l.filter(function(p){return !!p.elle})}
 /* TikTok Direct Post incelemesi sürerken yalnız "Sadece ben" (studyo-kuyruk.js TT_DENETIMSIZ ile aynı) */
@@ -304,8 +308,27 @@ function kartKur(pn){
   var asr=el('div','kr-yy-say-sira');var hikP=el('p','ipucu kr-yy-hik',T('Hikâyede açıklama görünmez','The caption is not shown in a Story'));hikP.hidden=true;
   var say=el('span','sayac');say.id=on+'ack-say';ta.setAttribute('aria-describedby',say.id);
   asr.appendChild(hikP);asr.appendChild(say);ak.appendChild(al);ak.appendChild(ta);ak.appendChild(asr);form.appendChild(ak);
+  /* F18-6: yumuşak uyarı (gönderimi engellemez): kanal başına önerilen etiket sayısı + etkileşim yemi ifadeleri */
+  var plP=el('p','ipucu kr-yy-pl-uyari');plP.id=on+'pl-uyari';plP.hidden=true;ak.appendChild(plP);
+  var aiP=null;
+  function plUyar(){
+    var P=plt();if(!P)return;
+    var s=secili().filter(function(p){return p.f!=='story'}),m=[],gor={},enAz=0,adlar=[];
+    s.forEach(function(p){var t=P.TABLO[p.p];if(!t||gor[p.p])return;gor[p.p]=1;if(!enAz||t.hashtag_max<enAz){enAz=t.hashtag_max;adlar=[PL_AD[p.p]]}else if(t.hashtag_max===enAz)adlar.push(PL_AD[p.p])});
+    var n=(ta.value.match(/#[\p{L}\p{N}_]+/gu)||[]).length;
+    if(enAz&&n>enAz)m.push(T(n+' etiket var; '+adlar.join(', ')+' için en çok '+enAz+' önerilir.',n+' hashtags; at most '+enAz+' are recommended for '+adlar.join(', ')+'.'));
+    var y=P.yemBul(ta.value);
+    if(y.length)m.push(T('Etkileşim yemi gibi görünen ifade: “'+y.join('”, “')+'”. Platformlar bu tür çağrıların erişimini düşürebilir.','Looks like engagement bait: “'+y.join('”, “')+'”. Platforms may reduce reach for such calls.'));
+    plP.textContent=m.join(' ');plP.hidden=!m.length;
+    if(aiP){
+      /* API ile etiket yalnız TikTok doğrudan kanalda açılır (post_info.is_aigc); diğerlerinde uygulamada elle açılmalı */
+      var ea=[],ga={};secili().forEach(function(p){if((p.p!=='tiktok'||p.elle)&&!ga[p.p]){ga[p.p]=1;ea.push(PL_AD[p.p])}});
+      var ac=!!(aiK&&aiK.k.checked&&ea.length);aiP.hidden=!ac;
+      aiP.textContent=ac?T(ea.join(', ')+': bu etiketi API açmaz; video gerçekçi AI görüntü içeriyorsa platform uygulamasında “AI ile oluşturuldu” etiketini açın.',ea.join(', ')+': the API does not set this label; if the video contains realistic AI imagery, turn on the “Made with AI” label in the platform app.'):'';
+    }
+  }
   /* sayaç gönderilecek metni sayar: GENEL kipte etiket işaretliyse "AI ile üretildi" eki de dahil (gonder() aynı uzunlukla denetler) */
-  function sayYaz(){var u=uzunluk(aiK&&aiK.k.checked?aiEkle(ta.value,EN):ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim)}
+  function sayYaz(){var u=uzunluk(aiK&&aiK.k.checked?aiEkle(ta.value,EN):ta.value);say.textContent=u+' / '+lim;say.classList.toggle('sayac-uyari',u>lim);plUyar()}
   ta.addEventListener('input',function(){ackElle=true;sayYaz()});
   /* stüdyo açıklaması değişince (kart açıklamasına elle dokunulmadıysa) eşitlenir; kok dinleyicisi tek (dosya sonunda), son kart bağlanır */
   ackEsitle=function(ev){var t=ev.target;if(!ackElle&&k.isConnected&&t&&t.classList&&t.classList.contains('kr-ack')){ta.value=t.value;sayYaz()}};
@@ -316,6 +339,7 @@ function kartKur(pn){
     aiK=onay(T('“AI ile üretildi” etiketini açıklamaya ekle','Add the “Made with AI” label to the caption'),c.AI);aiK.l.classList.add('kr-yy-ai');
     form.appendChild(aiK.l);aiK.k.addEventListener('change',sayYaz);
     form.appendChild(el('p','ipucu kr-yy-ai-ip',T('İşaretliyse paylaşımda açıklamanın sonuna eklenir; TikTok’ta ayrıca “Yapay zekâ ile üretildi” etiketi açılır.','When ticked it is added to the end of the caption when posting; on TikTok the “AI-generated” label is also turned on.')));
+    aiP=el('p','ipucu kr-yy-ai-pl');aiP.hidden=true;form.appendChild(aiP);plUyar();
     if(c.MUZIK)form.appendChild(el('p','not not-uyari kr-yy-muzik',T('Kendi müziğinizi kullandınız; yayın hakkınız olduğundan emin olun.','You used your own music; make sure you have the rights to publish it.')));
     if(c.KAPAK){
       var kpk=el('div','kr-yy-kapak'),kpu=URL.createObjectURL(c.KAPAK),kpi=el('img');kpi.src=kpu;kpi.alt=T('Kapak görseli','Cover image');kpi.decoding='async';

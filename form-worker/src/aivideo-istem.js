@@ -4,6 +4,7 @@
 // Örnek filmler aivideoTemizle()'den değişmeden geçer (aivideo.test.mjs denetler). F10 U4 (av1.3): üç örnek üç ayrı iskelet
 // (açılış soru/rakam/sert, kapanış hap/hap/cta, 7/4/5 sahne); iskeleti mesajdaki YAPI KURALLARI satırı belirler (aivideo.js arketipSec).
 
+import { platformSatiri } from "./aivideo-platform.js";  // F18-6: hedef platform satırı (platform yoksa "", mesaj bayt bayt aynı)
 export const ISTEM_SURUM = "av1.4";  // F11d-7: kullanıcının iddia/garanti ifadeleri korunur (önceki av1.3)
 
 export const ORNEK_FILM_1 = {
@@ -151,7 +152,7 @@ export function planMesaji(b) {
   const brif = { konu: b.konu, kitle: b.kitle, amac: b.amac, ton: b.ton, kaynakli_rakam: b.kaynakli_rakam, sablon: b.sablon };
   const oto = b.tarz === "oto";
   const kacin = oto && Array.isArray(b.kacin) && b.kacin.length ? `\nSon kullanılan tarzlar (oto ise bunlardan farklı seç): ${b.kacin.join(", ")}.` : "";
-  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}${iskeletSatiri(b.iskelet)}${yaraticiSatiri(b)}\nSMC-AV v1 film JSON'u üret.`;
+  return `PLAN\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Tarz: ${oto ? "oto (katalogdan sen seç)" : b.tarz}. Palet: ${b.palet}.${kacin}${yapiSatiri(b.yapi)}${iskeletSatiri(b.iskelet)}${yaraticiSatiri(b)}${platformSatiri(b.platform)}\nSMC-AV v1 film JSON'u üret.`;
 }
 
 // F11 yaratıcı kip satırı <brif> DIŞINDA; yalnız tam sayı girer (kullanıcı metni yok). Standart kipte boş (istem F10 ile birebir).
@@ -264,7 +265,7 @@ export function planMesajiYar(b) {
     ...(dolu(b.ana_mesajlar) ? { ana_mesajlar: b.ana_mesajlar } : {}), ...(dolu(b.zorunlu_ifadeler) ? { zorunlu_ifadeler: b.zorunlu_ifadeler } : {}),
     ...(dolu(b.gorsel_oneriler) ? { gorsel_oneriler: b.gorsel_oneriler } : {}) };
   const n = b.yapi && tam(b.yapi.sahne, 1, 40) ? `\nSahne sayısı: tam ${b.yapi.sahne}.` : "";
-  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}${b.klip === true ? KLIP_PLAN_SATIRI : ""}\nSMC-AV v1 JSON'u üret.`;
+  return `PLAN YARATICI\n${VERI_NOTU}\n<brif>${kacir(brif)}</brif>\nHedef süre: ${b.sure} sn. Oran: ${b.oran}. Dil: ${b.dil}. Palet: ${b.palet}.${kelimeButcesi(b.sure)}${n}${yonetimSatiriYar(b.yonetim)}${iskeletSatiri(b.iskelet)}${sureDuzeltSatiri(b)}${b.klip === true ? KLIP_PLAN_SATIRI : ""}${platformSatiri(b.platform)}\nSMC-AV v1 JSON'u üret.`;
 }
 // F14-3 (yalnız klip açık plan; kapalıyken mesaj bayt bayt aynı): sahne altında stok video oynar, model sahne başına insansız sorgu yazar
 export const KLIP_PLAN_SATIRI = `\nKLİP: her sahnede "klip" alanına altta oynayacak stok video için İngilizce, insansız nesne/mekân sorgusu yaz (en çok 4 kelime, örn. "laptop on desk").`;
