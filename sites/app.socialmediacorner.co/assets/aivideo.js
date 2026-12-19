@@ -711,7 +711,7 @@ function duzenleyici(o,sessiz){
     revize(P.film.sahneler.map(function(_,i){return i}),t,tum)});
   rvE.appendChild(tum);rv.appendChild(rvE);
   if(!aiAcik()){rvNot.hidden=false;rvNot.textContent=T('Örnek kipte AI düzeltmesi kapalı.','AI revision is off in sample mode.')}
-  sag.appendChild(rv);
+  sag.appendChild(rv);/* F18-4: viral puanı (deneysel) — yalnız viral kipte ve AIVIDEO_F18.viral açıkken görünür (kipGoster); K sinyalleri istemcide, L1–L7 /gen/aivideo mod viralpuan (Sonnet hakem); K10 geçmişi = bu tarayıcıdaki son taslakların açılış sahneleri (açık proje hariç, en çok 10) */var VP=w.SmcAvViralPuan,vpGecmis=null,vp=VP?VP.bagla({w:w,d:d,EN:EN,film:function(){return P.film},ctx:vpCtx,VRM:VRM,api:API,jeton:oturumJeton,aiAcik:aiAcik,S:S,yenile:function(){sahneListe();degisti()},sahne:function(i){sahneyeGit(i)},bolum:function(id){var b=d.getElementById(id);if(!b)return;try{b.scrollIntoView({block:'start'})}catch(_){}var f=b.querySelector('input,select,textarea,button');if(f)f.focus()},talimat:function(){return tal},duyur:duyur,paylasKart:function(){return d.getElementById('av-paylas-kart')}}):null;if(vp)sag.insertBefore(vp.kok,kal.nextSibling);function vpCtx(){var f=P.film||{},sd=sv&&sv.durum?sv.durum():null,tts=sv?!!(sd&&sd.acik):null,kon=[],KL=w.SmcAvKlip,ay=P.logoAyar||{};if(tts)(f.sahneler||[]).forEach(function(s,i){var m=sd.metinler&&sd.metinler[i];kon.push(typeof m==='string'?m:(SV&&SV.varsayilanMetin?SV.varsayilanMetin(s):''))});if(!vpGecmis)vpGecmis=sonTaslaklar().then(function(l){return l.filter(function(x){return x.id!==P.id}).slice(0,10).map(function(x){return VP.sahneMetni(x.film.sahneler&&x.film.sahneler[0])}).filter(Boolean)},function(){return[]});return vpGecmis.then(function(g){return{platform:typeof f.platform==='string'?f.platform:'instagram',tts:tts,konusma:kon,kisi0:KL&&KL.kisi?KL.kisi(0):null,gecmis:g,logo:!!(P.logoBmpOz&&(ay.konum==='son'||ay.konum==='oto')),PL:w.SmcAvPlatform,enAzVurus:S.enAzVurus}})}
 
   /* --- oynatıcı --- */
   var cx=cv.getContext('2d'),K=[],toplam=1,sonSahne=-1;
@@ -749,7 +749,7 @@ function duzenleyici(o,sessiz){
   kutu.addEventListener('click',function(e){if(e.target===cv){kutu.focus();dokun()}});
   function gizlen(){if(d.hidden){oynatDur();kayitBosalt()}}d.addEventListener('visibilitychange',gizlen);
   /* F11 özel sahneler: kodlu tur "ozel" sahneler smc-sahne kabuğunda (ayrı köken, sandbox iframe) çizilir; kod bu sayfada çalışmaz */var OZN=OZ.onizleme({P:function(){return P},oy:function(){return oy},liste:function(){return liste},ciz:function(){cizKare()}});
-  P.kapat=function(){OZN.kapat();d.removeEventListener('visibilitychange',gizlen);clearTimeout(zKalite);clearTimeout(zKayit);clearTimeout(zSes);onS.kapat();if(sv)sv.kapat();dp.kapat();if(fTarz&&fTarz.kapat)fTarz.kapat();if(KA)KA.kapat();oy=null};
+  P.kapat=function(){OZN.kapat();d.removeEventListener('visibilitychange',gizlen);clearTimeout(zKalite);clearTimeout(zKayit);clearTimeout(zSes);onS.kapat();if(sv)sv.kapat();dp.kapat();if(fTarz&&fTarz.kapat)fTarz.kapat();if(KA)KA.kapat();if(vp)vp.kapat();oy=null};
 
   function sahneMetni(s){var p=(s.satirlar||[]).slice();
     if(s.grafik)p.push(s.grafik.noktalar.map(function(x){return x.e+': '+sayiYaz(x.d)+(s.grafik.birim?' '+s.grafik.birim:'')}).join(', ')+(s.grafik.kaynakli?'':T(' (temsili)',' (representative)')));
@@ -770,7 +770,7 @@ function duzenleyici(o,sessiz){
   }
   /* F12-8a [E18] sahneye git geçişin bittiği kareye iner (geçiş ortasındaki zemin örtüsüne değil); sahne içinde kalır; kip motorun c.yaratici'siyle aynı (herhangi bir özel sahne) */
   function sahneyeGit(n){oynatDur();var k=K[n],g=k&&n>0&&M.gecisKare?M.gecisKare(P.film.sahneler,n,P.film.sahneler.some(function(s){return s&&s.tur==='ozel'})):0;kareye(k?k.bas+Math.max(0,Math.min(g,k.kare-1)):0);var c=liste.children[n];if(c){if(c.ac)c.ac(true);var f=c.querySelector('select,input,textarea');if(f)f.focus()}}
-  function degisti(yapi){if(yapi!==false)metinYaz();cizKare();if(KA&&KA.esitle())cizKare();dp.yenile();clearTimeout(zKalite);zKalite=setTimeout(kalite,300);clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent='';if(sv)sv.filmDegisti();sesTaze();AR.temaUygula(duz,PL.paletCoz(P.film));OZN.sonra();logoTaze()}
+  function degisti(yapi){if(yapi!==false)metinYaz();cizKare();if(KA&&KA.esitle())cizKare();dp.yenile();clearTimeout(zKalite);zKalite=setTimeout(kalite,300);clearTimeout(zKayit);zKayit=setTimeout(kayitZ,800);if(P.kayitDurum)P.kayitDurum.textContent='';if(sv)sv.filmDegisti();sesTaze();AR.temaUygula(duz,PL.paletCoz(P.film));if(vp)vp.tazele();OZN.sonra();logoTaze()}
 
   /* --- sahne kartları --- */
   var VARS=AR.VARS(T,S);/* F11d inceleme (F2): kip sahne sırasından okunur; taşı/sil/kopyala/tür değişimi filmi Standart↔Yaratıcı çevirmesin */function kipRed(sonra){if(AK.kipKorur(P.film.sahneler,sonra))return false;duyur(T('Bu değişiklik filmin kipini (Standart/Yaratıcı) değiştirir; yapılamaz.','This change would switch the film\'s mode (Standard/Creative); not allowed.'));return true}

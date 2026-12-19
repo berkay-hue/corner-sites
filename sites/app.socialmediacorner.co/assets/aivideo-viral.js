@@ -127,8 +127,12 @@
     if (!b || !a) return null;
     s0.satirlar = b; film.kanca_b = a;
     film.kanca_sec = film.kanca_sec === 'b' ? 'a' : 'b';
+    KD_YAZ.forEach(function (f) { try { f(); } catch (_) {} });
     return film.kanca_sec;
   }
+  /* F18-4 inceleme: değişim başka yerden (viral puanı Düzelt) yapılsa da açık kanca düğmelerinin etiketi tazelenir;
+     DOM'dan çıkmış düğmeler listeden düşer */
+  var KD_YAZ = [];
   /* kancaDugme(d, en, film, sonra, duyur) → <span> (düğme + deneysel notu) ya da null; film nesne ya da güncel filmi veren işlev
      (düzenleyicide P.film yeniden atanabilir); tıklama: değiştir → sonra() */
   function kancaDugme(d, en, film, sonra, duyur) {
@@ -139,6 +143,8 @@
     var bt = d.createElement('button'); bt.type = 'button'; bt.className = 'btn-cizgi btn-kucuk';
     var yaz = function () { var f = F(); bt.textContent = f && f.kanca_sec === 'b' ? M.a : M.b; };
     yaz();
+    KD_YAZ = KD_YAZ.filter(function (x) { return !x.bt || x.bt.isConnected !== false; });
+    yaz.bt = bt; KD_YAZ.push(yaz);
     bt.addEventListener('click', function () {
       var k = kancaDegistir(F()); if (!k) return;
       yaz(); if (typeof sonra === 'function') sonra(k);
