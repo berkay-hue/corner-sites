@@ -1,0 +1,296 @@
+// F19-4: aivideo-pro.js (SmcAvPro, yalnız yönetim) — kp1 kaynağı, Pro sınırları, temas sayfası (sahte host + sahte tuval),
+// F19-7 kancaları (yamaUygula, dongu), ağ isteği yok, yalnız hesap/admin.html yükler.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const SITE = fileURLToPath(new URL("../../sites/app.socialmediacorner.co/", import.meta.url));
+const YOL = join(SITE, "assets/aivideo-pro.js");
+const P = require(YOL);
+const KAYNAK_METIN = readFileSync(YOL, "utf8");
+
+const kod = (n, c = "a") => "sahne(function (c, t, y) { /*" + c.repeat(Math.max(0, n - 35)) + "*/ });";
+const sahne = (id, sure = 4, ek = {}) => Object.assign({ id, sure, kod: "sahne(function (c, t, y) { c.fillRect(0, 0, 1, 1); });" }, ek);
+
+test("pro istemci: sabitler — kp1?v=1, Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
+  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=1");
+  assert.equal(P.SURUM, "pro1");
+  assert.deepEqual([P.PRO_SAHNE_MAX, P.AKTIF_IFRAME, P.VERI_MAX, P.KOD_MAX, P.TOPLAM_MAX], [24, 3, 16384, 12288, 40960]);
+  assert.deepEqual({ ...P.SAYFA }, { w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
+  assert.equal(P.KARE_SAYI, 12);
+  assert.equal(P.SAYFA.sutun * P.SAYFA.kw, P.SAYFA.w);
+  assert.equal(P.SAYFA.satir * P.SAYFA.kh, P.SAYFA.h);
+  assert.ok(Object.isFrozen(P) && Object.isFrozen(P.SAYFA));
+});
+
+test("pro istemci: zamanlar — 12 an (k+0,5)/12, doğru sahne, 1/30 sn yuvarlama, sahne sonunu aşmaz; geçersiz → []", () => {
+  const Z = P.zamanlar([6, 6]);
+  assert.equal(Z.length, 12);
+  Z.forEach((z, k) => {
+    assert.equal(z.k, k);
+    assert.ok(Math.abs(z.t - (k + 0.5) / 12 * 12) < 1e-9);
+    assert.equal(z.sahne, k < 6 ? 0 : 1);
+    assert.ok(Math.abs(z.yerel * 30 - Math.round(z.yerel * 30)) < 1e-9);
+    assert.ok(z.yerel >= 0 && z.yerel < 6);
+  });
+  assert.equal(Z[0].yerel, 0.5);
+  assert.equal(Z[6].yerel, 0.5);
+  // tek kısa sahne: tüm anlar aynı sahnede, sınırın altında
+  const K = P.zamanlar([0.1]);
+  assert.ok(K.every((z) => z.sahne === 0 && z.yerel <= 2 / 30));
+  // çok sahne: her sahne sırası artan, 24 sahnede 12 örnek
+  const C = P.zamanlar(Array(24).fill(1));
+  assert.deepEqual(C.map((z) => z.sahne), [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]);
+  assert.equal(P.zamanlar([2, 2], 4).length, 4);
+  for (const bozuk of [[], null, [0], [-1, 2], [NaN], ["3"]]) assert.deepEqual(P.zamanlar(bozuk), []);
+});
+
+test("pro istemci: hucre — satır satır, soldan sağa", () => {
+  assert.deepEqual(P.hucre(0), { x: 0, y: 0, w: 360, h: 640 });
+  assert.deepEqual(P.hucre(2), { x: 720, y: 0, w: 360, h: 640 });
+  assert.deepEqual(P.hucre(3), { x: 0, y: 640, w: 360, h: 640 });
+  assert.deepEqual(P.hucre(11), { x: 720, y: 1920, w: 360, h: 640 });
+});
+
+test("pro istemci: sahnelerDenetle — 25. sahne, 40 KB toplam, 12 KB sahne, 16 KB veri, biçim; sessiz kesme yok", () => {
+  const L = Array.from({ length: 25 }, (_, i) => sahne("s" + i));
+  const D = P.sahnelerDenetle(L);
+  assert.equal(D.tamam.length, 24);
+  assert.deepEqual(D.red, [{ id: "s24", hata: "sinir" }]);
+  // tek sahne kodu 12 KB üstü → boyut
+  const B = P.sahnelerDenetle([sahne("b", 4, { kod: kod(12289) })]);
+  assert.deepEqual(B.red, [{ id: "b", hata: "boyut" }]);
+  assert.equal(P.sahnelerDenetle([sahne("b", 4, { kod: kod(12288) })]).tamam.length, 1);
+  // toplam 40 KB: 4 × 10 KB = 40 KB kabul, 5. sahne sinir
+  const T = P.sahnelerDenetle(Array.from({ length: 5 }, (_, i) => sahne("t" + i, 4, { kod: kod(10240) })));
+  assert.equal(T.tamam.length, 4);
+  assert.equal(T.toplam, 40960);
+  assert.deepEqual(T.red, [{ id: "t4", hata: "sinir" }]);
+  // çok baytlı karakterler UTF-8 ile sayılır
+  assert.equal(P.utf8("ğüş"), 6);
+  assert.equal(P.utf8("😀"), 4);
+  // veri: 16 KB üstü, dizi, serileşmez → veri
+  const V = P.sahnelerDenetle([
+    sahne("v1", 4, { veri: { m: "x".repeat(16400) } }),
+    sahne("v2", 4, { veri: [1] }),
+    sahne("v3", 4, { veri: { n: 1n } }),
+    sahne("v4", 4, { veri: { m: "ok" } }),
+  ]);
+  assert.deepEqual(V.red.map((r) => r.hata), ["veri", "veri", "veri"]);
+  assert.deepEqual(V.tamam[0].veri, { m: "ok" });
+  // biçim: id yok/yinelenen/geçersiz, kod yok
+  const F = P.sahnelerDenetle([{ kod: "x" }, sahne("a"), sahne("a"), sahne("a b"), { id: "k" }, null]);
+  assert.deepEqual(F.tamam.map((s) => s.id), ["a"]);
+  assert.ok(F.red.every((r) => r.hata === "bicim") && F.red.length === 5);
+  // süre: geçersiz → 4, 120 üstü → 4
+  assert.deepEqual(P.sahnelerDenetle([sahne("x", -1), sahne("y", 500), sahne("z", 2.5)]).tamam.map((s) => s.sure), [4, 4, 2.5]);
+});
+
+test("pro istemci: yamaUygula — tam bir kez eşleşme, yok/cok/boyut/sinir/sahne/bicim/kod_boyut; girdi değişmez", () => {
+  const L = [sahne("a", 4, { kod: "sahne(function (c, t, y) { c.fillRect(0, 0, 10, 10); c.fillRect(0, 0, 10, 10); var r = 1; });" }), sahne("b")];
+  const once = JSON.stringify(L);
+  const Y = P.yamaUygula(L, [
+    { sahne: "a", eski: "var r = 1;", yeni: "var r = 2;" },
+    { sahne: "a", eski: "c.fillRect(0, 0, 10, 10);", yeni: "" },
+    { sahne: "a", eski: "yokyok", yeni: "x" },
+    { sahne: "z", eski: "a", yeni: "b" },
+    { sahne: "a", eski: "x".repeat(2000), yeni: "y".repeat(100) },
+    { sahne: "a", eski: "", yeni: "x" },
+    { sahne: "b", eski: "c.fillRect", yeni: "c.fillRect" + " ".repeat(1900) + "" },
+  ]);
+  assert.deepEqual(Y.uygulanan, [0, 6]);
+  assert.deepEqual(Y.hatalar.map((h) => [h.i, h.hata]), [[1, "cok"], [2, "yok"], [3, "sahne"], [4, "boyut"], [5, "bicim"]]);
+  assert.ok(Y.sahneler[0].kod.includes("var r = 2;"));
+  assert.equal(JSON.stringify(L), once, "girdi değişmedi");
+  // 8'den fazla yama → sinir
+  const cok = Array.from({ length: 10 }, (_, i) => ({ sahne: "b", eski: "fillRect", yeni: "fillRect" }));
+  const S = P.yamaUygula([sahne("b")], cok);
+  assert.equal(S.uygulanan.length, 8);
+  assert.deepEqual(S.hatalar.map((h) => h.hata), ["sinir", "sinir"]);
+  // kod 12 KB'ı aşarsa yama geri alınır
+  const buyuk = sahne("g", 4, { kod: kod(12000, "q") + "/*SON*/" });
+  const G = P.yamaUygula([buyuk], [{ sahne: "g", eski: "/*SON*/", yeni: "/*" + "w".repeat(1500) + "*/" }]);
+  assert.deepEqual(G.hatalar.map((h) => h.hata), ["kod_boyut"]);
+  assert.equal(G.sahneler[0].kod, buyuk.kod);
+  // toplam 40 KB'ı aşarsa geri alınır
+  const dort = Array.from({ length: 4 }, (_, i) => sahne("t" + i, 4, { kod: kod(10200) + "/*S*/" }));
+  const T = P.yamaUygula(dort, [{ sahne: "t0", eski: "/*S*/", yeni: "/*" + "e".repeat(200) + "*/" }]);
+  assert.deepEqual(T.hatalar.map((h) => h.hata), ["kod_boyut"]);
+  assert.deepEqual(P.yamaUygula(null, null), { sahneler: [], uygulanan: [], hatalar: [] });
+});
+
+/* sahte host + sahte tuval */
+function sahteHost(o = {}) {
+  const kayit = { ac: [], yukle: [], kare: [], kapat: 0 };
+  return {
+    kayit,
+    ac: async (x) => { kayit.ac.push(x); },
+    // gerçek host gibi: yukle yalnız ilk aktifMax (3) sahneyi bekler; kalanlar sonuçta YOK ('bekliyor', kare tembel açar)
+    yukle: async (liste) => {
+      kayit.yukle.push(liste);
+      const r = {}, aktif = o.aktif === undefined ? 3 : o.aktif;
+      liste.forEach((s, i) => {
+        if (o.red && o.red.includes(s.id)) r[s.id] = { ok: false, hata: "yasak" };
+        else if (i < aktif) r[s.id] = { ok: true };
+      });
+      return r;
+    },
+    kare: async (id, t, w, h) => {
+      kayit.kare.push([id, t, w, h]);
+      if (o.red && o.red.includes(id)) return null;   // gerçek host: yedek/reddedilen sahnede null
+      if (o.bos && o.bos.includes(id)) return null;
+      if (o.hata && o.hata.includes(id)) throw new Error("kare");
+      return { bmp: id, t };
+    },
+    kapat: () => { kayit.kapat++; },
+  };
+}
+function sahteTuval() {
+  const cagri = [];
+  const ctx = {
+    set fillStyle(v) { cagri.push(["fillStyle", v]); },
+    fillRect: (...a) => cagri.push(["fillRect", ...a]),
+    drawImage: (...a) => cagri.push(["drawImage", ...a]),
+  };
+  const cv = { width: 0, height: 0, getContext: (t) => (t === "2d" ? ctx : null), convertToBlob: async (o) => ({ type: o.type, size: 4321 }) };
+  return { cagri, tuval: (w, h) => { cv.width = w; cv.height = h; return cv; }, cv };
+}
+
+test("pro istemci: temasSayfasi — sahte host ile 12 kare doğru hücrelere, 360×640 istek, yer tutucu, PNG, host kapatılmaz", async () => {
+  const H = sahteHost({ bos: ["c"], red: ["d"] }), T = sahteTuval(), ilerleme = [];
+  const L = [sahne("a", 3), sahne("b", 3), sahne("c", 3), sahne("d", 3)];
+  const proje = { w: 1080, h: 1920, fps: 30, tohum: 7 };
+  const S = await P.temasSayfasi(proje, L, { host: H, tuval: T.tuval, ilerleme: (x) => ilerleme.push(x) });
+  assert.deepEqual(H.kayit.ac, [{ proje }]);
+  assert.deepEqual(H.kayit.yukle[0].map((s) => s.id), ["a", "b", "c", "d"]);
+  assert.equal(T.cv.width, 1080);
+  assert.equal(T.cv.height, 2560);
+  assert.deepEqual(T.cagri.slice(0, 2), [["fillStyle", "#16181d"], ["fillRect", 0, 0, 1080, 2560]]);
+  const ciz = T.cagri.filter((c) => c[0] === "drawImage");
+  assert.equal(ciz.length, 6, "a ve b: 3'er kare");
+  for (const c of ciz) assert.equal(c[1].bmp === "a" || c[1].bmp === "b", true);
+  assert.deepEqual(ciz.map((c) => c.slice(2)), [0, 1, 2, 3, 4, 5].map((k) => [P.hucre(k).x, P.hucre(k).y, 360, 640]));
+  const yer = T.cagri.filter((c) => c[0] === "fillRect").slice(1);
+  assert.deepEqual(yer.map((c) => c.slice(1)), [6, 7, 8, 9, 10, 11].map((k) => [P.hucre(k).x + 8, P.hucre(k).y + 8, 344, 624]));
+  assert.ok(H.kayit.kare.every(([, , w, h]) => w === 360 && h === 640));
+  assert.ok(!H.kayit.kare.some(([id]) => id === "d"), "reddedilen sahneye kare istenmez");
+  assert.deepEqual(S.kareler.map((k) => k.durum), [...Array(6).fill("ok"), ...Array(6).fill("yedek")]);
+  assert.deepEqual(S.blob, { type: "image/png", size: 4321 });
+  assert.equal(S.boyut, 4321);
+  assert.equal(ilerleme.length, 12);
+  assert.equal(ilerleme[11], 1);
+  assert.equal(H.kayit.kapat, 0, "verilen host kapatılmaz");
+});
+
+test("pro istemci: temasSayfasi — 24 sahnede yalnız gereken ≤ 12 sahne yüklenir; kare hatası yer tutucuya düşer; sahne yoksa hata", async () => {
+  const H = sahteHost({ hata: ["s1"] }), T = sahteTuval();
+  const L = Array.from({ length: 24 }, (_, i) => sahne("s" + i, 1));
+  const S = await P.temasSayfasi({ w: 1080, h: 1920 }, L, { host: H, tuval: T.tuval });
+  assert.deepEqual(H.kayit.yukle[0].map((s) => s.id), [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23].map((i) => "s" + i));
+  assert.equal(S.kareler[0].durum, "yedek");
+  assert.equal(S.kareler.filter((k) => k.durum === "ok").length, 11);
+  assert.ok(H.kayit.kare.some(([id]) => id === "s23"), "yukle'nin beklemediği (aktifMax sonrası) sahneye de kare istenir");
+  assert.deepEqual(S.kareler.slice(3).map((k) => k.durum), Array(9).fill("ok"), "4. sahneden sonrası yer tutucu kalmaz");
+  await assert.rejects(P.temasSayfasi({}, [], { host: H, tuval: T.tuval }), /sahne/);
+});
+
+test("pro istemci: temasSayfasi — host verilmezse SmcAvSahne.olustur({kaynak: kp1, motor}) açılır ve sonunda kapanır (hatada da)", async () => {
+  const eski = globalThis.SmcAvSahne;
+  const acilan = [];
+  globalThis.SmcAvSahne = { olustur: (o) => { const h = sahteHost({}); acilan.push({ o, h }); return h; } };
+  try {
+    const T = sahteTuval();
+    await P.temasSayfasi({ w: 1080, h: 1920 }, [sahne("a", 2)], { tuval: T.tuval });
+    assert.equal(acilan.length, 1);
+    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=1");
+    assert.equal(acilan[0].o.motor(), null, "motor bağlanmaz (k5 varsayılan örneğine dokunulmaz)");
+    assert.equal(acilan[0].o.sahneMax, 24, "Pro hattı 24 sahne ister (host yalnız 24'ü tanır)");
+    assert.equal(acilan[0].h.kayit.kapat, 1);
+    const T2 = sahteTuval();
+    T2.cv.convertToBlob = async () => { throw new Error("blob"); };
+    await assert.rejects(P.temasSayfasi({ w: 1080, h: 1920 }, [sahne("a", 2)], { tuval: T2.tuval }), /blob/);
+    assert.equal(acilan[1].h.kayit.kapat, 1, "hatada da kapanır");
+  } finally {
+    if (eski === undefined) delete globalThis.SmcAvSahne; else globalThis.SmcAvSahne = eski;
+  }
+});
+
+test("pro istemci: dongu — eleştiri dışarıdan; yama uygulanır, bitti/tur_max/durdu; turMax ≤ 6", async () => {
+  const H = sahteHost({}), T = sahteTuval();
+  const L = [sahne("a", 2, { kod: "sahne(function (c, t, y) { var r = 0; });" })];
+  await assert.rejects(P.dongu({}, L, { host: H, tuval: T.tuval }), /elestir/);
+  let n = 0;
+  const elestir = async (sayfa, b) => {
+    n++;
+    assert.equal(sayfa.kareler.length, 12);
+    return { yamalar: [{ sahne: "a", eski: "var r = " + (b.tur - 1) + ";", yeni: "var r = " + b.tur + ";" }] };
+  };
+  const turlar = [];
+  const R = await P.dongu({}, L, { host: H, tuval: T.tuval, elestir, turMax: 99, onTur: (k) => turlar.push(k.tur) });
+  assert.equal(R.durum, "tur_max");
+  assert.equal(n, 6);
+  assert.deepEqual(turlar, [1, 2, 3, 4, 5, 6]);
+  assert.ok(R.sahneler[0].kod.includes("var r = 6;"));
+  assert.ok(L[0].kod.includes("var r = 0;"), "girdi değişmez");
+  const B = await P.dongu({}, L, { host: H, tuval: T.tuval, elestir: async () => ({ yamalar: [], bitti: false }) });
+  assert.equal(B.durum, "bitti");
+  assert.equal(B.turlar.length, 1);
+  const B2 = await P.dongu({}, L, { host: H, tuval: T.tuval, elestir: async () => ({ yamalar: [{ sahne: "a", eski: "var r = 0;", yeni: "var r = 9;" }], bitti: true }) });
+  assert.equal(B2.durum, "bitti");
+  assert.ok(B2.sahneler[0].kod.includes("var r = 9;"));
+  const D = await P.dongu({}, L, { host: H, tuval: T.tuval, elestir, dur: () => true });
+  assert.equal(D.durum, "durdu");
+  assert.equal(D.turlar.length, 0);
+  const V = await P.dongu({}, L, { host: H, tuval: T.tuval, elestir: async () => ({ yamalar: [{ sahne: "a", eski: "var r = 0;", yeni: "var r = 1;" }] }) });
+  assert.equal(V.turlar.length, 2, "varsayılan turMax 3; ikinci turda eşleşme yok → bitti");
+  assert.equal(V.durum, "bitti");
+});
+
+test("pro istemci: sayfaOzet — SHA-256 onaltılık", async () => {
+  const blob = new Blob(["abc"]);
+  assert.equal(await P.sayfaOzet(blob), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  await assert.rejects(P.sayfaOzet(null), /ozet/);
+});
+
+test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (?v=p1, sahne host'tan sonra)", () => {
+  const govde = KAYNAK_METIN.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  for (const yasak of [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /EventSource/, /\beval\s*\(/, /new Function/, /innerHTML/, /importScripts/]) {
+    assert.ok(!yasak.test(govde), String(yasak));
+  }
+  const html = [];
+  const gez = (d) => {
+    for (const ad of readdirSync(d)) {
+      const y = join(d, ad);
+      if (statSync(y).isDirectory()) gez(y);
+      else if (ad.endsWith(".html") && readFileSync(y, "utf8").includes("aivideo-pro.js")) html.push(y.slice(SITE.length));
+    }
+  };
+  gez(SITE);
+  assert.deepEqual(html, ["hesap/admin.html"]);
+  const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
+  const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f12" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p1" defer></script>');
+  assert.ok(h > 0 && p > h);
+  for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
+});
+
+test("pro istemci: host (f12) — veri.pro düz nesnesi geçer, yoksa çıktı aynı; sahneMax yalnız 24 tanınır, varsayılan 16", () => {
+  const H = require(join(SITE, "assets/aivideo-sahne-host.js"));
+  assert.equal(H.PRO_SAHNE_MAX, 24);
+  assert.equal(H.VIDEO_SAHNE_MAX, 16);
+  const eski = { baslik: "b", metinler: ["m"], sayilar: [1], etiketler: ["e"] };
+  assert.deepEqual(H.veriTemizle(eski), { baslik: "b", metinler: ["m"], sayilar: [1], etiketler: ["e"] });
+  assert.ok(!("pro" in H.veriTemizle(eski)));
+  const pro = { mesajlar: ["a", { yazi: "b", ben: true }], puan: 3 };
+  assert.deepEqual(H.veriTemizle({ ...eski, pro }).pro, pro);
+  for (const bozuk of [[1], "x", 3, null]) assert.ok(!("pro" in H.veriTemizle({ pro: bozuk })), String(bozuk));
+  const L = Array.from({ length: 25 }, (_, i) => ({ id: "s" + i, sure: 1, kod: "sahne(function (c, t, y) {});" }));
+  assert.equal(H.sahnelerTemizle(L).tamam.length, 16);
+  assert.equal(H.sahnelerTemizle(L, 24).tamam.length, 24);
+  assert.equal(H.sahnelerTemizle(L, 30).tamam.length, 16);
+  assert.equal(H.sahnelerTemizle(L, 24).red.length, 1);
+});

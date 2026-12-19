@@ -10,6 +10,7 @@
    F12-4c geç tetik: sayfa askıya alınınca (örtülü pencere, App Nap, uyku) zamanlayıcılar geç tetiklenir; geçen süre beklenenin
    2 katını aşarsa bekçi düşürmez, süreyi yeniden kurar (ac/hazir/kare/hazirBekle 1 kez, nabız üst üste GEC_MAX 3 kez; nabız gelince sıfırlanır). ceil(N/2) iframe bekçiyle düşerse
    sinir_video: yeni iframe açılmaz, bitmap'i olan sahne özel kalır, olmayan yedek. N > 16 ya da toplam kod > 192 KB → fazlası 'sinir'.
+   F19-4: olustur({sahneMax: 24}) yalnız yönetim Pro hattında (kp1) 24 sahneye izin verir; veri.pro düz nesnesi geçer (yoksa çıktı aynı).
    Yedek = motor sahneyi ozel.yedek_tur şablonuyla çizer; video her durumda çıkar.
    Bitmap sahipliği bu modüldedir: önbellek (havuz geneli LRU 90, piksel bütçesi) çıkardığı bitmap'i kapatır; çağıran kapatmaz.
    Klasik <script defer>; tek genel ad window.SmcAvSahne; Node'da module.exports (olustur ile sahte pencereyle test). */
@@ -26,6 +27,7 @@
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const GEC_MAX = 3, YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
+  const PRO_SAHNE_MAX = 24;   // F19-4: yalnız yönetim Pro hattı (aivideo-pro.js, kp1) olustur({sahneMax: 24}) ile ister; başka değer 16'da kalır
   const KOD_MAX = 12288, TOPLAM_MAX = 36864, VIDEO_KOD_MAX = 196608, VERI_MAX = 16384;
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/, HEX_RE = /^#[0-9a-f]{6}$/i, FONT_RE = /^[A-Za-z0-9 ,"'-]+$/;
   const HATA = ['boyut', 'yasak', 'derleme', 'kayit_yok', 'calisma'];
@@ -81,19 +83,21 @@
     // F11d (yalnız yaratıcı sahneVeri bu alanları yazar; yoksa çıktı eskisiyle bayt bayt aynı)
     if (typeof o.gorsel === 'string') out.gorsel = o.gorsel.slice(0, 200);
     if (Array.isArray(o.satirlar)) out.satirlar = liste(o.satirlar, 6, x => typeof x === 'string').map(x => x.slice(0, 200));
+    // F19-4 (plan §2.2c): Pro sahne durumu (yalnız aivideo-pro.js yazar; kp1 kabuğu ayrıca süzer). Yoksa çıktı eskisiyle aynı.
+    if (duzNesne(o.pro)) out.pro = o.pro;
     return out;
   }
   /* sahnelerTemizle(liste) → { tamam:[{id,sure,veri,kod}], red:[{id,hata}] } — sahne kodu ≤ 12 KB (iframe başı ≤ 36 KB; iframe'de
      tek sahne). Sessiz kesme yok: 17. sahne ya da toplam kodu 192 KB'ı aşan sahne red'e 'sinir' ile girer (yedeğe düşer). */
-  function sahnelerTemizle(liste) {
-    const tamam = [], red = [], gor = new Set();
+  function sahnelerTemizle(liste, sahneMax) {
+    const tamam = [], red = [], gor = new Set(), smax = sahneMax === PRO_SAHNE_MAX ? PRO_SAHNE_MAX : VIDEO_SAHNE_MAX;
     let toplam = 0;
     for (const s of Array.isArray(liste) ? liste : []) {
       if (!duzNesne(s) || typeof s.id !== 'string' || !ID_RE.test(s.id) || gor.has(s.id)) continue;
       gor.add(s.id);
       const n = typeof s.kod === 'string' && s.kod.length ? utf8(s.kod) : -1;
       if (n < 0 || n > KOD_MAX || n > TOPLAM_MAX) { red.push({ id: s.id, hata: 'boyut' }); continue; }
-      if (tamam.length >= VIDEO_SAHNE_MAX || toplam + n > VIDEO_KOD_MAX) { red.push({ id: s.id, hata: 'sinir' }); continue; }
+      if (tamam.length >= smax || toplam + n > VIDEO_KOD_MAX) { red.push({ id: s.id, hata: 'sinir' }); continue; }
       toplam += n;
       tamam.push({ id: s.id, sure: sayi(s.sure) && s.sure > 0 && s.sure <= 120 ? s.sure : 4, veri: veriTemizle(s.veri), kod: s.kod });
     }
@@ -164,6 +168,7 @@
     const IB = () => ortam.ImageBitmap || (W && W.ImageBitmap) || null;
     const motorAl = ortam.motor || Motor;
     const kaynak = ortam.kaynak || KAYNAK;
+    const sahneMax = ortam.sahneMax === PRO_SAHNE_MAX ? PRO_SAHNE_MAX : VIDEO_SAHNE_MAX;
 
     let proje = null, projeAnahtar = '', dinliyor = false;
     let sahneler = new Map();               // id → { tanim, i, durum, neden, calisma, zaman, ornek, bekleyenler, acildi }
@@ -456,7 +461,7 @@
     /* yukle(liste) → { id: {ok} | {ok:false, hata} } — ilk aktifMax sahne açılıp sonuçlanana dek bekler; kalanlar tembel açılır */
     async function yukle(liste) {
       if (!proje) throw new Error('ac');
-      const { tamam, red } = sahnelerTemizle(liste);
+      const { tamam, red } = sahnelerTemizle(liste, sahneMax);
       hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
       for (const s of sahneler.values()) sahneCoz(s, 'yedek');
       sahneler = new Map(); sira = []; yeniden = 0; dusme = 0; sinirVideo = false; odak = 0;
@@ -472,7 +477,7 @@
       }
       // sınır aşımı görünür: sessiz kesme yok; her sahne 'yedek' + toplu 'sinir' olayı
       for (const id of sinirlar) yay('yedek', { id, neden: 'sinir' });
-      if (sinirlar.length) yay('sinir', { ids: sinirlar, sahne_max: VIDEO_SAHNE_MAX, kod_max: VIDEO_KOD_MAX });
+      if (sinirlar.length) yay('sinir', { ids: sinirlar, sahne_max: sahneMax, kod_max: VIDEO_KOD_MAX });
       await Promise.all(sira.slice(0, aktifMax).map(id => hazirBekle(id, SURE.ac + SURE.hazir + SURE.nabiz)));
       if (bu !== kusak) return sonuc();                 // bu sırada yeni yukle geldi
       return sonuc();
@@ -567,7 +572,7 @@
 
   const ortak = { olustur, projeYap, sahnelerYap, sahneVeri, projeTemizle, sahnelerTemizle, veriTemizle, utf8,
     SURE, GEC_MAX, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT,
-    IFRAME_SAHNE, AKTIF_IFRAME, VIDEO_SAHNE_MAX, KOD_MAX, TOPLAM_MAX, VIDEO_KOD_MAX };
+    IFRAME_SAHNE, AKTIF_IFRAME, VIDEO_SAHNE_MAX, PRO_SAHNE_MAX, KOD_MAX, TOPLAM_MAX, VIDEO_KOD_MAX };
   /* Tarayıcıda varsayılan örnek (window.SmcAvSahne.ac/yukle/...) + yardımcılar; Node'da yalnız yardımcılar ve olustur. */
   const tarayici = !gerek && kok && kok.document && typeof kok.document.createElement === 'function';
   if (!tarayici) return ortak;
