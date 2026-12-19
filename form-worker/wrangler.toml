@@ -161,6 +161,9 @@ AIVIDEO_ENABLED = "1"
 # AV_KREDI_BIRIM: standart plan AV_KREDI_STANDART, yaratıcı AV_KREDI_YARATICI (aynı gün aynı proje standart ödendiyse yalnız fark).
 # AV_KREDI_* burada YOK: kod varsayılanı 5/5/15 (aivideo-sahne.js krediAyar); değiştirmek gerekirse buraya eklenir (secret+var ≤64).
 AIVIDEO_YARATICI = "6"
+# F18 tek JSON bayrak (aivideo-posttan.js f18Deger): her anahtar ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
+# posttan: "Posttan videoya" (F18-2, Berkay onayı 18.12 "1"); viral/altyazi/hakem sonraki F18 adımlarının yeri (henüz okunmaz).
+AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":""}'
 
 # cornergroup.co'da Email Routing açık, berkay@saascorner.co doğrulanmış hedef adres
 [[send_email]]

@@ -52,6 +52,7 @@ function kodYazi(x){var k=KOD[x&&x.kod];if(!k)return T('Kalite uyarısı.','Qual
 function hataYazi(r){var k=r&&typeof r.kod==='string'?r.kod:'',m;
   if(k==='daily_limit'){var g=GUNLUK[r.kapsam]||['Bugünkü hakkın bitti.','Today\'s allowance is used up.'];m=g[EN?1:0]}
   else if(r.mod==='istem'&&(k==='llm_fail'||k==='invalid_output'))m=T('AI istemi geliştiremedi; istemi değiştirip tekrar dene.','AI could not improve the prompt; change it and try again.');
+  else if(r.mod==='posttan'&&/^(not_found|bad_input|llm_fail|invalid_output)$/.test(k))m=k==='not_found'?T('Kaynak gönderi bulunamadı ya da süresi doldu.','The source post was not found or has expired.'):k==='bad_input'?T('Bu gönderi videoya çevrilemiyor: metni boş ya da bağlantı geçersiz.','This post cannot be turned into a video: its text is empty or the link is invalid.'):T('AI gönderiden brif çıkaramadı; tekrar dene.','AI could not draft a brief from the post; try again.');
   else if(k==='too_large'&&r.mod==='revize')m=T('Tek istekte gönderilen sahneler çok uzun; sahneleri tek tek ya da daha az sahneyle düzelt.','The scenes sent in one request are too long; fix them one at a time or fewer at once.');else if(k==='kredi_yetersiz'&&sayi(r.kalanKredi)!==null&&sayi(r.gerek)!==null)m=T('Yeterli kredin yok. Gerekli: '+r.gerek+', kalan: '+r.kalanKredi+'.','Not enough credits. Needed: '+r.gerek+', you have '+r.kalanKredi+'.');
   else m=HATA[k]?HATA[k][EN?1:0]:T('Bir sorun oluştu; tekrar dene.','Something went wrong; try again.');
   /* ücret notu yalnız AI'ın çalıştığı hatalarda anlamlı; fail() her ön kontrolde charged:false döner */
@@ -198,7 +199,7 @@ function istek(govde,ms,sg){
   var ac=w.AbortController?new AbortController():null,iz={vazgec:false,zaman:false};aktif={ac:ac,iz:iz};
   function kes(){iz.vazgec=true;if(ac)ac.abort()}if(sg&&sg.addEventListener)sg.addEventListener('abort',kes);
   var saat=setTimeout(function(){iz.zaman=true;if(ac)ac.abort()},ms);function birak(){clearTimeout(saat);if(sg&&sg.removeEventListener)sg.removeEventListener('abort',kes)}
-  return (govde.mod==='istem'?Promise.resolve(''):tsAl()).then(function(ts){
+  return ((govde.mod==='istem'||govde.mod==='posttan')?Promise.resolve(''):tsAl()).then(function(ts){
     govde.ts=ts;var metin=JSON.stringify(govde);
     var bayt=w.TextEncoder?new TextEncoder().encode(metin).length:metin.length;
     if((govde.mod==='plan'&&bayt>(govde.kip==='yaratici'?6144:4096))||(govde.mod==='gelistir'&&bayt>8192)||(govde.mod==='benzer'&&bayt>4096)||bayt>16384)return Promise.reject({kod:'too_large',mod:govde.mod});
@@ -333,7 +334,7 @@ function baslangic(k0){goster(function(a){
   /* AI kapalı gerekçesi (mevcut metinler): örnek kipte ikisi de, hak yoksa yalnız plan pasif (istem hak düşmez) */
   var aiNot=!aiAcik()?T('Örnek kipte AI kapalı.','AI is off in sample mode.'):'',planNot=aiNot||(hakYok()?T('Hakkın kalmadı.','No allowance left.'):'');
   if(planNot){gonder.setAttribute('aria-disabled','true');var gn=el('p','ipucu av-ai-not',planNot);f.insertBefore(gn,sira)}if(aiNot)gel.setAttribute('aria-disabled','true');
-  var adimSaat=0,mesgul=false,onceki=null,kitleSv=null;var ornK=null;
+  var adimSaat=0,mesgul=false,ptSecim=null,onceki=null,kitleSv=null;var ornK=null;
   /* F15 §2 üretim kilidi: form alanları disabled + data-av-kilit (yalnız kendi kapattığını açar); gonder/gel aria-disabled, Vazgeç ve istem puanı açık; bilgi satırı formun üstünde */var kb=el('p','ipucu av-kilit-bilgi');kb.setAttribute('role','status');kb.setAttribute('aria-live','polite');kb.hidden=true;s.appendChild(kb);var KB={u:T('Üretim sürüyor; değişiklikler sonraki videoya uygulanır. Düzenlemek için Vazgeç\'e bas.','Generation in progress; changes apply to the next video. Press Cancel to edit.'),g:T('İstem geliştiriliyor; bitince form yeniden düzenlenebilir.','Improving the prompt; the form unlocks when it\'s done.'),k:T('Sahneler hazırlanıyor; kredi harcandı, video açılınca form yeniden düzenlenebilir.','Scenes are being prepared; credits are spent, the form unlocks when the video opens.')};
   function kilit(k,m){var ae=d.activeElement;f.querySelectorAll('input,select,textarea,button').forEach(function(e){if(e===gonder||e===gel||e===iptal||(puIst&&puIst.kok.contains(e)))return;if(k){if(!e.disabled){e.disabled=true;e.setAttribute('data-av-kilit','')}}else if(e.hasAttribute('data-av-kilit')){e.disabled=false;e.removeAttribute('data-av-kilit')}});o.logo.kilit(k);if(k){f.setAttribute('data-av-kilit','');if(ornK)ornK.setAttribute('aria-disabled','true')}else{f.removeAttribute('data-av-kilit');if(ornK)ornK.removeAttribute('aria-disabled')}kb.textContent=k?m:'';kb.hidden=!k;if(k&&ae&&ae.hasAttribute&&ae.hasAttribute('data-av-kilit'))try{if(!iptal.hidden)iptal.focus();else{adim.tabIndex=-1;adim.focus()}}catch(_){}}
   function yaz(sinif,m){not.hidden=false;not.className=sinif;not.textContent=m;duyur(m)}
@@ -343,19 +344,19 @@ function baslangic(k0){goster(function(a){
   function konuDogru(){var k=konu.value.trim();alanHata(konu,'');if([...k].length<3){alanHata(konu,T('Konu en az 3 karakter olmalı.','The topic must be at least 3 characters.'));konu.focus();return null}return k}
   function anlik(){return {konu:konu.value,kitle:kitle.value,amac:amac.value,ton:ton.value,tarz:o.tarz.value,akis:ak.anlik(),amacSec:amacSec,tonSec:tonSec,kitleSv:kitleSv,brif:br?br.anlik():null}}
   function doldur(b,sv){var n=0;konu.value=b.konu;/* F12-1: sv = sunucu brifi (İstemi geliştir): elle yazılmış kitle ezilmez (boşsa ya da önceki Geliştir sonucu duruyorsa dolar; kitleSv), amaç/ton seçilmiş sayılır (yaratıcı gövdede kalır); Geri al (sv yok) eski değer ve bayrakları aynen yazar */if(!sv||!kitle.value.trim()||kitle.value===kitleSv){kitle.value=b.kitle||'';kitleSv=sv?kitle.value:b.kitleSv}if(AD.amac[b.amac]){amac.value=b.amac;amacSec=sv===true||b.amacSec===true}if(AD.ton[b.ton]){ton.value=b.ton;tonSec=sv===true||b.tonSec===true}/* F11d-5: yaratıcıda brif tarzı Stil seçimine yazılmaz (geri al eski değeri yazar) */if(b.tarz&&(b===onceki||!kipU.yaratici())&&(b.tarz===S.TARZ_OTO||S.TARZ.indexOf(b.tarz)>=0))o.tarz.value=b.tarz;if(b.akis)ak.geri(b.akis);else n=ak.doldur(b.yonetim,b.konu);/* F12-6: Geri al brif durumunu aynen yazar; yaratıcı istem yanıtı (liste alanlı) Brif ayrıntılarını doldurur */if(br){if(b.brif)br.geri(b.brif);else if(sv&&Array.isArray(b.ana_mesajlar))br.doldur(b)}sayac();alanHata(konu,'');return n}
-  function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;geriAl.hidden=true;if(puIst){puIst.sifirla();puIst.kok.hidden=true}yaz('not',T('Önceki istem geri yüklendi.','The previous prompt was restored.'));konu.focus()}
+  function geriYukle(){if(!onceki)return;doldur(onceki);onceki=null;/* F18-2: posttan dil/süre/oran seçimlerini de değiştirdiyse eskisi yazılır, adresteki ?kaynak= silinir */var sc=ptSecim;ptSecim=null;if(sc){o.dil.value=sc.dil;o.sure.value=sc.sure;o.oran.value=sc.oran;kaynakUrl('')}geriAl.hidden=true;if(puIst){puIst.sifirla();puIst.kok.hidden=true}yaz('not',T('Önceki istem geri yüklendi.','The previous prompt was restored.'));konu.focus()}
   /* İstemi geliştir: kısa fikir → brif (konu, kitle, amaç, ton, tarz); video hakkı düşmez, aynı fikir önbellekten gelir */
   function gelistir(){if(mesgul)return;not.hidden=true;if(aiNot){yaz('not',aiNot);return}var k=konuDogru();if(!k)return;
     mesgulYap(gel);duyur(T('İstem geliştiriliyor…','Improving the prompt…'));
     var ig={mod:'istem',fikir:k,dil:o.dil.value};if(kipU.yaratici())ig.kip='yaratici';istek(ig,30000).then(function(y){bitir();var b=y&&y.brif;
       if(!b||typeof b.konu!=='string'||[...b.konu.trim()].length<3){yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'istem'}));return}
-      onceki=anlik();var an=doldur(b,true);ay.open=true;geriAl.hidden=false;if(puIst){puIst.sifirla();puIst.kok.hidden=false}yaz('not',an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved; Details and Flow filled in. Edit it or undo if you like.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved and Details filled in. Edit it or undo if you like.'));
+      ptSecim=null;onceki=anlik();var an=doldur(b,true);ay.open=true;geriAl.hidden=false;if(puIst){puIst.sifirla();puIst.kok.hidden=false}yaz('not',an?T('İstem geliştirildi; Ayrıntılar ve Akış da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved; Details and Flow filled in. Edit it or undo if you like.'):T('İstem geliştirildi; Ayrıntılar da dolduruldu. İstersen düzenle ya da geri al.','Prompt improved and Details filled in. Edit it or undo if you like.'));
     },function(r){bitir();yaz('not not-hata',hataYazi(r))});
   }
   /* F10 U7: plan tohumu istemciden (sözleşme: 32 bit tamsayı, önbellek anahtarında). Hata sonrası tekrar aynı tohumla gider (önbellek
      isabeti, hak düşmez); başarılı plandan sonra yeni gönderim yeni tohum = yeni iskelet. Kompozitör sunucunun tohumu ve iskeletiyle kurar. */
   var planTohum=null;
-  f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;not.hidden=true;OZ.iptal();
+  f.addEventListener('submit',function(e){e.preventDefault();if(mesgul)return;not.hidden=true;OZ.iptal();kaynakUrl('');
     if(planNot){yaz('not',planNot);return}
     var k=konuDogru();if(!k)return;
     var v=o.oku();if(!v){ay.open=true;o.renk.ilk.focus();return}var yar=kipU.yaratici(),lgA={blob:o.logo.blob,bmp:o.logo.bmp,ayar:o.logo.ayar};
@@ -380,6 +381,14 @@ function baslangic(k0){goster(function(a){
   s.appendChild(f);var orn=AR.ornek({M:M,S:S,EN:EN,AZ:AZ,genis:!!(w.matchMedia&&w.matchMedia('(min-width: 1024px)').matches),kap:kok});
   /* örnek döşemesi yalnız istemi doldurur; planı başlatmaz */
   ornK=AR.ornekler({EN:EN,sec:function(k){if(mesgul)return;konu.value=k;sayac();ak.konu(k);alanHata(konu,'');try{konu.focus()}catch(_){}}});AR.basIzgara(s,ornK,orn.kok);a.appendChild(s);
+  /* F18-2: gönderiden brif (istem hakkı; video hakkı düşmez). Başarılıysa İstemi geliştir gibi doldurur, Geri al açılır; süre/oran/dil önerisi seçimlere yazılır */function posttanDoldur(pk){if(mesgul)return;not.hidden=true;mesgulYap(gel);duyur(T('Gönderi brife çevriliyor…','Turning the post into a brief…'));
+    istek({mod:'posttan',kaynak:pk,dil:o.dil.value},30000).then(function(y){bitir();var b=y&&y.brif;
+      if(!b||typeof b.konu!=='string'||[...b.konu.trim()].length<3){yaz('not not-hata',hataYazi({kod:'invalid_output',mod:'posttan'}));return}
+      onceki=anlik();ptSecim={dil:o.dil.value,sure:o.sure.value,oran:o.oran.value};if(b.dil==='tr'||b.dil==='en')o.dil.value=b.dil;if(S.SURE.indexOf(b.sure)>=0)o.sure.value=String(b.sure);if(ORANLAR.indexOf(b.oran)>=0)o.oran.value=b.oran;
+      var an=doldur(b,true);ay.open=true;geriAl.hidden=false;if(typeof y.kaynak==='string'&&/^k:[1-9][0-9]{0,11}$/.test(y.kaynak))kaynakUrl(y.kaynak);yaz('not',an?T('Gönderiden brif hazırlandı; Ayrıntılar ve Akış da dolduruldu. Düzenle, sonra Videoyu oluştur.','A brief was drafted from the post; Details and Flow are filled in too. Edit it, then create the video.'):T('Gönderiden brif hazırlandı; Ayrıntılar da dolduruldu. Düzenle, sonra Videoyu oluştur.','A brief was drafted from the post and Details filled in. Edit it, then create the video.'));
+    },function(r){bitir();yaz('not not-hata',hataYazi(r&&r.kod?Object.assign({},r,{mod:'posttan'}):{kod:'ag',mod:'posttan'}))});
+  }/* F18-2 [plan §2B]: başarılı doldurmadan sonra adres ?kaynak=k:<id> (EN ?source=) olur: yenileme/paylaşılan bağlantı taslak silinse de aynı brifi (24 saat önbellekten, hak düşmeden) getirir; Oluştur ve Geri al adresi temizler */function kaynakUrl(v){try{var q=new URLSearchParams(w.location.search);q.delete('kaynak');q.delete('source');if(v)q.set(T('kaynak','source'),v);var k=q.toString();w.history.replaceState(w.history.state,'',w.location.pathname+(k?'?'+k:'')+w.location.hash)}catch(_){}}
+  if(ptBekle){var pk=ptBekle;ptBekle='';posttanDoldur(pk)}
   /* F15: bfcache dönüşünde kilit kalmaz */w.addEventListener('pageshow',function(e){if(e.persisted&&mesgul&&f.isConnected){if(aktif)vazgec();else bitir()}});
 })}
 
@@ -426,11 +435,11 @@ function acTaslak(t,sessiz,sonra){var go=function(bmp){duzenleyici({id:t.id,film
 function yeniOlustur(){if(zKayit){clearTimeout(zKayit);zKayit=0}if(P)taslakKaydet();baslangic()}
 function kayitZ(){zKayit=0;taslakKaydet()}function kayitBosalt(){if(zKayit){clearTimeout(zKayit);zKayit=0;if(P)taslakKaydet()}}
 /* açılış: ?taslak=<id> (EN ?draft=) o taslağı, ?yeni=1 (EN ?new=1) seçim ekranını, yoksa bu cihazdaki son projeyi açar (sayfa başına bir kez) */
-var otoYapildi=false;
+var otoYapildi=false,ptBekle='';/* F18-2 Posttan videoya: ?kaynak=d:|k:|j:<id> (EN ?source=) bir kez okunur, adres çubuğundan silinir; boş başlangıç formu açılınca brif sunucudan doldurulur (video kendiliğinden üretilmez) */
 function otoParam(){var r={id:'',var_:false,yeni:false};try{
-  var q=new URLSearchParams(w.location.search),ad=['taslak','draft','yeni','new'],v=false;r.id=q.get('taslak')||q.get('draft')||'';r.var_=q.has('taslak')||q.has('draft');r.yeni=q.has('yeni')||q.has('new');ad.forEach(function(k){if(q.has(k)){v=true;q.delete(k)}});if(v){var k=q.toString();w.history.replaceState(w.history.state,'',w.location.pathname+(k?'?'+k:'')+w.location.hash)}}catch(_){}if(!/^[A-Za-z0-9_-]{8,64}$/.test(r.id))r.id='';return r}
+  var q=new URLSearchParams(w.location.search),ad=['taslak','draft','yeni','new','kaynak','source'],v=false,kq=q.get('kaynak')||q.get('source')||'';if(/^[dkj]:[1-9][0-9]{0,11}$/.test(kq))ptBekle=kq;r.id=q.get('taslak')||q.get('draft')||'';r.var_=q.has('taslak')||q.has('draft');r.yeni=q.has('yeni')||q.has('new');ad.forEach(function(k){if(q.has(k)){v=true;q.delete(k)}});if(v){var k=q.toString();w.history.replaceState(w.history.state,'',w.location.pathname+(k?'?'+k:'')+w.location.hash)}}catch(_){}if(!/^[A-Za-z0-9_-]{8,64}$/.test(r.id))r.id='';return r}
 function otoNot(m,t){var k=el('div','av-oto');k.appendChild(el('p','not',m));var e=t?alan.querySelector('.av-ust > .av-eylem'):null;if(e&&e.parentNode)e.parentNode.insertBefore(k,e);else alan.insertBefore(k,alan.firstChild);duyur(m)}
-function otoAc(){if(otoYapildi){baslangic();return}otoYapildi=true;var r=otoParam();if(r.yeni||!w.indexedDB){baslangic();if(r.var_&&!w.indexedDB)otoNot(T('Bu tarayıcı taslak saklamıyor; yeni bir proje başlatabilirsin.','This browser cannot store drafts; you can start a new project.'),null);return}
+function otoAc(){if(otoYapildi){baslangic();return}otoYapildi=true;var r=otoParam();if(ptBekle||r.yeni||!w.indexedDB){baslangic();if(r.var_&&!w.indexedDB)otoNot(T('Bu tarayıcı taslak saklamıyor; yeni bir proje başlatabilirsin.','This browser cannot store drafts; you can start a new project.'),null);return}
   var karar=false,yer=el('p','not',T('Projelerin kontrol ediliyor…','Checking your projects…'));alan.textContent='';var zYer=setTimeout(function(){if(!karar)alan.appendChild(yer)},300);
   function bitir(t,m){if(karar)return;karar=true;clearTimeout(saat);clearTimeout(zYer);if(!t){baslangic();if(m)otoNot(m,null);return}acTaslak(t,true,function(){otoNot(m||T('Son projen açıldı · ','Your latest project opened · ')+t.film.baslik,t)})}var saat=setTimeout(function(){bitir(null,'')},4000);
   sonTaslaklar().then(function(l){var t=l[0]||null,m='';if(r.var_){var b=null;for(var i=0;i<l.length;i++)if(l[i].id===r.id)b=l[i];if(b){t=b;m=T('Proje açıldı · ','Project opened · ')+b.film.baslik}else m=T('İstenen proje bu cihazda bulunamadı. ','The requested project was not found on this device. ')+(t?T('Son projen açıldı · ','Your latest project opened · ')+t.film.baslik:T('Yeni bir proje başlatabilirsin.','You can start a new project.'))}bitir(t,m)},function(){bitir(null,'')})}

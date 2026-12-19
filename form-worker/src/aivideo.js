@@ -28,7 +28,7 @@ import {
 import { OZEL_KOD_MAX, utf8Boy } from "./aivideo-sahne-kontrol.js";
 import { krediAyar, yaraticiAcik, yaraticiAta, yaraticiDeyim, yaraticiBugun, atamaUygula, iadeKontrol, sahne, sahneSonuc } from "./aivideo-sahne.js";
 import { gelistir, benzer, begen, begeniler } from "./aivideo-turev.js";
-import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js";
+import { klipYanit, klipAcik, klipDegistir, klipOku, klipGosterilir, KLIP_DEG_BODY } from "./aivideo-klip.js"; import { posttan, f18Acik } from "./aivideo-posttan.js";  // F18-2
 import { puan, puanlar } from "./aivideo-puan.js"; import { PUAN_BAYRAK_SQL, puanBayrak } from "./aivideo-puan-ogren.js";  // F13-2a bayraklar (yaprak modül)
 import { semaEksik, SEKIL_DILI, FOTO_HISSI, GORSEL_KOD, gorselBul, gorselSec, gorselTohum, gorselYaz, sonGorseller, konuIz } from "./aivideo-gorsel-dil.js";
 
@@ -1072,6 +1072,7 @@ export async function aivideoRoute(c) {
     if (a.P.plan === "demo") return fail("plan", 402, origin, { need: "basic" });
     return istem(c, a);
   }
+  if (body.mod === "posttan") return posttan(c, a);  // F18-2 Posttan videoya: kapı (bayrak 404, 413, 403, 402) aivideo-posttan.js içinde
   if (body.mod === "sahne" || body.mod === "sahne_sonuc") {  // F11 yaratıcı kip (Turnstile yok; günlük 'avs2' + plan başına sınır)
     if (c.size > (body.mod === "sahne" ? AV.SAHNE_BODY : AV.SONUC_BODY)) return fail("too_large", 413, origin);
     if (a.P.trial_ended) return fail("trial_ended", 403, origin, { plan: a.P.plan, ...trialOut(a.P) });
@@ -1609,6 +1610,7 @@ export async function aivideoDurum(c, a, m, U) {
     if (await klipGosterilir(c, yon)) r.aivideo_kredi.klip_acik = true;  // F14-5: "Gerçek video" anahtarı; kapalıyken alan yok (yanıt aynı)
     r.begeni_n = await begeniSay(c.db, uid);  // Beğendiklerim sayısı (0040 yoksa 0)
   }
+  if (await f18Acik(c, uid, "posttan")) r.aivideo_posttan = true;  // F18-2: "Videoya çevir" düğmeleri (kapalıyken alan yok)
   return r;
 }
 

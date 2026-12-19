@@ -2319,6 +2319,14 @@
         h('div', { class: 'kq-dugmeler' }, [kopyalaDugmesi(j), h('a', { class: 'btn btn-metin', href: lnk('yeni'), text: L('Yeni gönderi ekle', 'Add a new post') })])
       ]);
     }
+    // F18-2 Videoya çevir: bu gönderinin metni (ve görseli 1. sahne arka planı önerisi) AI Video brifine (?kaynak=j:<id>, EN ?source=).
+    // Metin boşsa ya da örnek kipteyse yok; yalnız /gen/quota aivideo_posttan:true iken görünür (hak-cip.js [data-avpt])
+    if (!ORNEK && /^[1-9]\d{0,11}$/.test(String(j.id)) && typeof j.body === 'string' && j.body.trim()) {
+      var avH = window.smcHak, avpt = h('a', { class: 'btn btn-cizgi', href: (EN ? '/en/ai-video?source=j:' : '/ai-video?kaynak=j:') + j.id, text: L('Videoya çevir', 'Turn into video') });
+      var avK = h('div', { class: 'kq-dugmeler' }, avpt);
+      avK.setAttribute('data-avpt', ''); avK.hidden = !(avH && typeof avH.avpt === 'function' && avH.avpt());
+      eylem.appendChild(avK);
+    }
 
     // Bilgiler
     var dl = h('dl', { class: 'dokum' });

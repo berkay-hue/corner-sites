@@ -979,6 +979,8 @@ async function exportData(c) {
     // F13-1 (0041): kullanıcının verdiği puanlar ve notları (iç alanlar yonetim/uygun/surum/kod_id verilmez); F13-2a (0042): ip_iz (IP öneki
     // izi, ham IP saklanmaz; 0042 öncesi sütun yoksa alan verilmez)
     aivideo_puan: await listOr(env, puanExportSql(true), user.id).catch(e => { if (/ip_iz/.test(String(e?.message))) return listOr(env, puanExportSql(false), user.id); throw e; }),
+    // F18-2 (0043): "Posttan videoya" kaynak kopyaları (30 gün; tablo yoksa boş)
+    aivideo_kaynak: await listOr(env, `SELECT id, tur, kaynak_id, platform, topic, body, created_at FROM aivideo_kaynak WHERE user_id = ? ORDER BY id LIMIT ${EXPORT_MAX}`, user.id),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -1080,6 +1082,8 @@ async function purgeUser(env, site, user) {
   add(["aivideo_kutuphane_begenen"], q("DELETE FROM aivideo_kutuphane_begenen WHERE user_id = ?", id));
   // F13-1 (0041): puanlar ve notları silinir (yönetim özeti bu hesabın puanını kaybeder)
   add(["aivideo_puan"], q("DELETE FROM aivideo_puan WHERE user_id = ?", id));
+  // F18-2 (0043): "Posttan videoya" kaynak kopyaları
+  add(["aivideo_kaynak"], q("DELETE FROM aivideo_kaynak WHERE user_id = ?", id));
   // F1 LLM token ölçümü (0036): maliyet toplamı bozulmasın diye satırlar silinmez, anonim user_id 0'a toplanarak taşınır
   if (id !== 0) add(["llm_usage"], q(`INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms)
     SELECT day, 0, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms FROM llm_usage WHERE user_id = ?

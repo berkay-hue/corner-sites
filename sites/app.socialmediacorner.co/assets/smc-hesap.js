@@ -54,6 +54,8 @@ var EN={"AI Video projeleri":"AI Video projects","1 AI Video projesi":"1 AI Vide
 "Kopyala: {k}":"Copy: {k}",
 "Planla":"Schedule",
 "Planla: {k}":"Schedule: {k}",
+"Videoya çevir":"Turn into video",
+"Videoya çevir: {k}":"Turn into video: {k}",
 "Kopyalanamadı. Metni seçip elle kopyala.":"Couldn’t copy. Select the text and copy it manually.",
 "Kopyalandı.":"Copied.",
 "Kurumsal":"Corporate",
@@ -790,6 +792,8 @@ function gecmisCiz(){
       if(!d.querySelector('main#icerik [data-birincil]'))sa.setAttribute('data-birincil','');ey.appendChild(sa)}
     // Planla: yalnız LinkedIn/Instagram taslağı; kuyruk sayfası ?taslak=<id> (EN ?draft=<id>) ile taslağı forma doldurur
     if(PAD[x.p]&&/^[1-9]\d{0,14}$/.test(String(x.id))){ey.appendChild(el('a','btn btn-cizgi btn-kucuk',t('Planla'),{href:yol('kuyruk')+(dil==='en'?'?draft=':'?taslak=')+x.id+(ORNEK&&MOCKHOST?'#ornek':''),'aria-label':t('Planla: {k}',{k:konu})}))}
+    // F18-2 Videoya çevir: AI Video brifi bu taslaktan (?kaynak=d:<id>, EN ?source=); yalnız /gen/quota aivideo_posttan:true iken görünür (hak-cip [data-avpt])
+    if(!ORNEK&&/^[1-9]\d{0,14}$/.test(String(x.id))){var H=window.smcHak,va=el('a','btn btn-cizgi btn-kucuk',t('Videoya çevir'),{href:yol('aivideo')+(dil==='en'?'?source=d:':'?kaynak=d:')+x.id,'aria-label':t('Videoya çevir: {k}',{k:konu}),'data-avpt':''});va.hidden=!(H&&typeof H.avpt==='function'&&H.avpt());ey.appendChild(va)}
     ey.appendChild(durumP);
     var sb=btn('btn-cizgi btn-kucuk','Sil',null,function(b){silAc(x,b)});sb.setAttribute('aria-label',t('Sil: {k}',{k:konu}));sb.setAttribute('data-sil',String(x.id));ey.appendChild(sb);
     a.appendChild(ey);kap.appendChild(a);
