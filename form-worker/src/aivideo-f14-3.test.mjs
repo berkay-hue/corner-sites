@@ -176,7 +176,7 @@ test("istem: YARK ≤6144 B, sabit iz; YAR3/YAR/SISTEM bayt bayt aynı; YARK zem
   const boy = x => Buffer.byteLength(x);
   assert.ok(boy(SAHNE_SISTEM_YARK_BLOK) <= 6144, String(boy(SAHNE_SISTEM_YARK_BLOK)));
   assert.equal(h16(SAHNE_SISTEM_YARK_BLOK), "bd54fce1570b5687", "F14-5b inceleme yk3: kart dolgusu bg/fg ya da vurgu/vurguUstu + son %25 donma yok");
-  assert.equal(h16(SAHNE_SISTEM_YAR3_BLOK), "56c80cebe0aabb4b", "YAR3 (F12-7e av-sahne14-y); YARK eski YAR3 tabanından türer, yukarıdaki iz aynı");
+  assert.equal(h16(SAHNE_SISTEM_YAR3_BLOK), "708281afc41ff6ae", "YAR3 (F12-7e av-sahne14-y); YARK eski YAR3 tabanından türer, yukarıdaki iz aynı");
   assert.equal(h16(SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.equal(SAHNE_YARK_SURUM, "av-sahne10-yk3");

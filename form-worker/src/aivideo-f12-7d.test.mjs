@@ -124,7 +124,7 @@ test("F12-7d sürüm + damga: av-sahne13-y; av-sahne12-y k3 sayılır", () => {
 test("F12-7d YAR3 bloğu: tam 6144 B, y. önekli yardımcı listesi, k9/k17 yeni metin; YARK, k2 ve standart birebir", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.equal(boy(B), 6144);
-  assert.equal(h16(B), "56c80cebe0aabb4b");
+  assert.equal(h16(B), "708281afc41ff6ae");
   assert.deepEqual([boy(SI.SAHNE_SISTEM_YARK_BLOK), h16(SI.SAHNE_SISTEM_YARK_BLOK)], [6139, "bd54fce1570b5687"]);
   assert.deepEqual([boy(SI.SAHNE_SISTEM_YAR_BLOK), h16(SI.SAHNE_SISTEM_YAR_BLOK)], [6091, "61960b7ec2983d95"]);
   assert.deepEqual([boy(SI.SAHNE_SISTEM_BLOK), h16(SI.SAHNE_SISTEM_BLOK)], [3648, "a92abfef3424c1b9"]);

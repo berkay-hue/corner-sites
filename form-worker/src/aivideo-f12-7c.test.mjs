@@ -127,7 +127,7 @@ test("F12-7c YAR3: k17 ikon sınırı döngüye de uygulanır; ≤6144 B; iz", (
   const B3 = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.ok(B3.includes("≤6 y.ikon, döngüde de; kalabalık y.sekil.") && !B3.includes("sahnede en çok 4 ikon"));  // F12-7d: ≤4 → ≤6 (k5 kare tavanı)
   assert.ok(boy(B3) <= 6144, String(boy(B3)));
-  assert.equal(h16(B3), "56c80cebe0aabb4b");
+  assert.equal(h16(B3), "708281afc41ff6ae");
   assert.ok(!SI.SAHNE_SISTEM_YARK_BLOK.includes("döngüde de"), "YARK değişmedi");
 });
 

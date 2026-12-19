@@ -552,17 +552,21 @@ export function ikonDongu(kod) {
   return r;
 }
 
-// F12-7e 2B: yalnız günlük sayaçları (reddetmez, onarmaz; 2A istem maddelerinin canlı etkisini ölçer, 19.12 kod taramasıyla aynı tanım).
-// ikon_iri: y.ikon boyut argümanında (5.) y.w*K (ya da W/w takma adı, K*y.w) K > 0.5 olan çağrı; ham_yol: moveTo/lineTo/fill/fillRect
-// çağrısı; dongu_yol: bunların for gövdesindekiler. Dizgi/yorum maskeli koddan sayılır; kod ≤12 KB. kodDenetim çıktısı birebir kalır.
-const HAM_YOL_RE = /(?<![\w$.])(?!y\s*\.)[A-Za-z_$][\w$]*\s*\.\s*(?:moveTo|lineTo|fill|fillRect)\s*\(/g;  // alıcı tanımlayıcı (Array(n).fill sayılmaz)
+// F12-7e 2B: yalnız günlük sayaçları (reddetmez, onarmaz; 2A istem maddelerinin canlı etkisini ölçer). Tanım worker'ındır; 19.12 taraması
+// (atlama-iz/ozellik.mjs) kaba regex'ti, §6.3 karşılaştırmasının tabanı aynı fonksiyonla kayıtlı 44 sahneden alınır (atlama-iz/yol-taban.mjs).
+// ham_yol: moveTo/lineTo/fill/fillRect/arc/bezierCurveTo/quadraticCurveTo çağrısı (ozellik.mjs ile aynı küme; alıcı y. dışı tanımlayıcı);
+// dongu_yol: bunların for gövdesindekiler; ikon_dongu: for gövdesindeki y.ikon çağrısı; ikon_iri: y.ikon boyut argümanında (5.) y.w*K
+// (ya da W/w takma adı, K*y.w) K > 0.5 olan çağrı (2A-2 sınırını aşan; s/S gibi yerel boyut değişkenleri çözülmez). Dizgi/yorum maskeli koddan
+// sayılır; kod ≤12 KB. kodDenetim çıktısı birebir kalır.
+const HAM_YOL_RE = /(?<![\w$.])(?!y\s*\.)[A-Za-z_$][\w$]*\s*\.\s*(?:moveTo|lineTo|fill|fillRect|arc|bezierCurveTo|quadraticCurveTo)\s*\(/g;  // alıcı tanımlayıcı (Array(n).fill sayılmaz)
 const IKON_IRI_RE = /(?<![\w$.])(?:y\s*\.\s*w|W|w)\s*\*\s*(\d*\.?\d+)(?![\d.])|(?<![\w$.])(\d*\.?\d+)\s*\*\s*(?:y\s*\.\s*w|W|w)(?![\w$])/g;
 export function yolDenetim(kod) {
-  const r = { ikon_iri: 0, ham_yol: 0, dongu_yol: 0 };
+  const r = { ikon_iri: 0, ham_yol: 0, dongu_yol: 0, ikon_dongu: 0 };
   if (typeof kod !== "string" || !kod || kod.length > 12288) return r;
-  const m = maskele(kod), bolge = forBolge(m);
-  for (const x of m.matchAll(HAM_YOL_RE)) { r.ham_yol++; if (bolge.some(z => z.a < x.index && x.index <= z.b)) r.dongu_yol++; }
+  const m = maskele(kod), bolge = forBolge(m), ic = i => bolge.some(z => z.a < i && i <= z.b);
+  for (const x of m.matchAll(HAM_YOL_RE)) { r.ham_yol++; if (ic(x.index)) r.dongu_yol++; }
   for (const x of m.matchAll(/\by\.ikon\s*\(/g)) {
+    if (ic(x.index)) r.ikon_dongu++;
     const ha = x.index + x[0].length - 1, hb = kapanis(m, ha, "(", ")"), arg = [];
     let d = 0, bas = ha + 1;
     for (let i = ha + 1; i <= hb; i++) {

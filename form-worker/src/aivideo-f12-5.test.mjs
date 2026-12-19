@@ -131,7 +131,7 @@ test("F12-5 sabitler: avf4, av1.3-y7, av-sahne12-y (F12-7c); PLAN_BODY 4096 / PL
   assert.equal(h16(ISTEM_SEMA), "62d9e0c329ca5173", "standart istem şeması aynı");
   // k3 bloğu ≤6144 bayt (F12-8d sadeleşmesi + inceleme: renk y.palet.<ad> (hex), kutu/cubuk sol-üst → 6140; F12-7 8b k15 biçim kuralı → 6141; F12-7c k17 "≤4 y.ikon, döngüde de." → 6144; F12-7d y. önekli yardımcılar + k9/k17 yeni metin, tasarrufla → 6144); k2 ve standart sahne blokları aynı
   assert.equal(Buffer.byteLength(SI.SAHNE_SISTEM_YAR3_BLOK), 6144);
-  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "56c80cebe0aabb4b");
+  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "708281afc41ff6ae");
   assert.equal(h16(SI.SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.deepEqual(BRIF_SINIR, { ana_mesajlar: [3, 80], zorunlu_ifadeler: [4, 48], gorsel_oneriler: [5, 50] });

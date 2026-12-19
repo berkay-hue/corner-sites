@@ -254,11 +254,14 @@ const YAR3_DEGIS = [
   ["sahnede en çok 4 ikon.", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil."],
   ["metin en az 1,2 sn okunur", "metin ≥1,2 sn okunur"],
   // F12-7e 2A-4 (av-sahne14-y): k5 metin bandına giren ham yolu (G4b) ve gölgeli öğeyi de atlar; son konum (animasyon sonu) da bant dışı.
-  // Bayt (≤6144) için: "Bütün dizgiler" → "Dizgiler", k12 istisnası "metin kartı" (k15 ile aynı ad), k1 "o öğeyi", k13 "zamanda" (k16/k17 test pinli metinler aynı)
+  // Bayt (≤6144) için: "Bütün dizgiler" → "Dizgiler", k12 istisnası "metin kartı" (k15 ile aynı ad), k1 "o öğeyi", k3 "while/do/", k11 "maxGenislik/satir",
+  // KALİTE "renk/hareket" (anlam aynı; k13 "önce/sonra zamanda sırayla" zamansal sıra bilgisi korunur; k16/k17 test pinli metinler aynı)
   ["bant içine ikon, şekil, kutu konmaz (istisna: metnin zemin kartı).", "bant içine ikon, şekil, ham yol, gölge konmaz; son konumda da (metin kartı hariç)."],
   ["Bütün dizgiler tek tırnaklı.", "Dizgiler tek tırnaklı."],
   ["Dizi boşsa o öğeyi çizme.", "Dizi boşsa öğeyi çizme."],
-  ["önce/sonra zamanda sırayla.", "önce/sonra sırayla."],
+  ["while, do, özyineleme yok.", "while/do/özyineleme yok."],
+  ["maxGenislik ve satir ile böl.", "maxGenislik/satir ile böl."],
+  ["renk ve hareket ortak,", "renk/hareket ortak,"],
 ];
 export const SAHNE_SISTEM_YAR3_BLOK = degistir("YAR3", YAR3_TABAN, YAR3_DEGIS);
 
@@ -435,8 +438,9 @@ export const SAHNE_MESAJ_SABIT_K3 = [
   // F12-7d 2d (parlaklık tabanı): büyük dolgu alanı y.sekil/y.hacim/çokgenle; kart/daire/hale teşvik edilmez (daire_kutu_pay <%40, 8b).
   // F12-7e 2A-5: ham yol (lineTo/fill) yerine yardımcı (k5 G4b ham yolu op op atlar, yardımcı grubu kırpılır); 2A-2 odak ikonu ≤ y.w*0.5
   "ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar; arka plan tek başına zemin değildir; kart, daire, hale bunun için kullanılmaz. BİÇİM DİLİ dolgusuz kontur derse dolgu yok, yalnız odak ikonu ≥ y.w*0.35. Odak ikonu ≤ y.w*0.5; ikinci ikon ≤ odağın yarısı, odak kutusunun dışında.",
-  // F12-7e 2A-1/2A-3/2A-4 (av-sahne14-y): k5 kabuğu binen y.ikon/y.sekil/y.hacim kutusunu (sonra çizileni) ve metin bandına giren ham yolu atlar
-  "YERLEŞİM: y.ikon/y.sekil/y.hacim kutuları binmez (binen görünmez): ikon üstüne ikon, ekrana grafik koyma, yan yana diz; şekildeki ikon tamamen içinde kalır. Önerilen ikonlar 2+ ise biri odak, öteki ayrı bölgede küçük; sığmazsa yalnız biri. Döngüyle dizilen öğeler metin bandına girmez; sığmazsa aralığı ya da sayıyı küçült.",
+  // F12-7e 2A-1/2A-3/2A-4 (av-sahne14-y): k5 kabuğu binen y.ikon/y.sekil/y.hacim kutusunu (sonra çizileni) ve metin bandına giren ham yolu atlar.
+  // "ekran ikonuna grafik": yasak yalnız ikon içine bindirme (veri sahnesinde y.cubuk/y.halka serbest, k17); B1 eklemesi ≤450 B
+  "YERLEŞİM: y.ikon/y.sekil/y.hacim kutuları birbirine binmez (sonra çizilen görünmez): ikona ikon, ekran ikonuna grafik koyma, yan yana diz; şekildeki ikon tam içinde kalır. Önerilen ikonlar 2+ ise biri odak, öteki ayrı bölgede küçük; sığmazsa yalnız biri. Döngüdeki öğeler metin bandına girmez; sığmazsa aralığı/sayıyı küçült.",
   "Tüm boyut, konum ve çizgi kalınlıklarını y.w/y.h'ye oranla hesapla; sabit piksel kullanma. Aynı kod farklı boyutlarda çağrılabilir.",
 ].join("\n");
 

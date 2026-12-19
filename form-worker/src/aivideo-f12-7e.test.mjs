@@ -1,6 +1,6 @@
 // node --test src/aivideo-f12-7e.test.mjs — F12-7e (av-sahne14-y): 2A istem (B1 YERLEŞİM + ANA ÖĞE boyut bütçesi + "ham yol değil",
 // k12 bant kuralı ham yol/gölge + son konum, keskin şekil/odak satırında ham yol yok), 2B yalnız günlük sayaçları (yolDenetim:
-// ikon_iri, ham_yol, dongu_yol; kodDenetim çıktısı ve davranış aynı).
+// ikon_iri, ham_yol, dongu_yol, ikon_dongu; kodDenetim çıktısı ve davranış aynı).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -30,9 +30,12 @@ test("F12-7e sürüm + damga: av-sahne14-y; av-sahne13-y ve eski k3 damgaları k
 test("F12-7e YAR3: ≤6144 B, yeni iz; k12 ham yol/gölge + son konum; k15/k16/k17 korunur; YARK, k2, standart birebir", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.ok(boy(B) <= 6144, String(boy(B)));
-  assert.equal(h16(B), "56c80cebe0aabb4b");
+  assert.equal(h16(B), "708281afc41ff6ae");
   assert.ok(B.includes("12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, ham yol, gölge konmaz; son konumda da (metin kartı hariç)."));
   assert.ok(!B.includes("kutu konmaz"));
+  // inceleme: k13 zamansal sıra korunur; bayt için yalnız anlam-nötr kısaltmalar (k3, k11, KALİTE)
+  for (const p of ["karşılaştırma iki tarafı karşı karşıya, önce/sonra zamanda sırayla.", "while/do/özyineleme yok.", "maxGenislik/satir ile böl.", "renk/hareket ortak,"])
+    assert.ok(B.includes(p), p);
   for (const p of ["15. Biçimi y.sekil, y.egri, y.hacim, y.ikon kurar; kutu/daire yalnız metin kartı.", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil.",
     "gülen yüz, surat ya da daire+göz çizme", "Kavramsız en çok 1 soluk arka plan şekli, bant dışında.", "boş alan nefes, ana öğe küçük kalmaz."]) assert.ok(B.includes(p), p);
   assert.deepEqual([boy(SI.SAHNE_SISTEM_YARK_BLOK), h16(SI.SAHNE_SISTEM_YARK_BLOK)], [6139, "bd54fce1570b5687"]);
@@ -48,8 +51,10 @@ test("F12-7e B1: YERLEŞİM satırı ANA ÖĞE'den sonra; boyut bütçesi, ham y
   assert.ok(ana && yer && satir.indexOf(yer) === satir.indexOf(ana) + 1, "YERLEŞİM ANA ÖĞE'nin hemen ardından");
   assert.ok(ana.includes("y.sekil/y.hacim ile (ham yol değil) kaplar") && !ana.includes("çokgen dolgusuyla"));
   assert.ok(ana.includes("yalnız odak ikonu ≥ y.w*0.35") && ana.includes("Odak ikonu ≤ y.w*0.5") && ana.includes("ikinci ikon ≤ odağın yarısı, odak kutusunun dışında"));
-  for (const p of ["kutuları binmez", "ikon üstüne ikon", "yan yana diz", "şekildeki ikon tamamen içinde kalır", "Önerilen ikonlar 2+ ise biri odak",
-    "sığmazsa yalnız biri", "Döngüyle dizilen öğeler metin bandına girmez"]) assert.ok(yer.includes(p), p);
+  for (const p of ["kutuları birbirine binmez (sonra çizilen görünmez)", "ikona ikon", "ekran ikonuna grafik koyma", "yan yana diz", "şekildeki ikon tam içinde kalır",
+    "Önerilen ikonlar 2+ ise biri odak", "sığmazsa yalnız biri", "Döngüdeki öğeler metin bandına girmez; sığmazsa aralığı/sayıyı küçült."]) assert.ok(yer.includes(p), p);
+  // inceleme: genel "ekrana grafik" yasağı yok (veri sahnesinde y.cubuk/y.halka serbest; yasak yalnız ekran ikonuna bindirme)
+  assert.ok(!yer.includes("ekrana grafik"));
   // ik'siz sahnede "ÖNERİLEN İKONLAR" satırı yok testi B1 yüzünden bozulmaz (büyük harf etiket yalnız veri satırında)
   assert.ok(!B1.includes("ÖNERİLEN İKONLAR"));
   assert.ok(boy(B1) <= B1_ONCE + 450, String(boy(B1)));
@@ -70,15 +75,19 @@ test("F12-7e BİÇİM DİLİ: keskin şekil y.sekil cokgen (lineTo yok), keskin 
 });
 
 /* ---------- 2B: yalnız günlük sayaçları ---------- */
-test("F12-7e yolDenetim: ham_yol / dongu_yol / ikon_iri sayılır; dizgi maskelenir, y. yardımcısı ve Array.fill sayılmaz", () => {
-  const SIFIR = { ikon_iri: 0, ham_yol: 0, dongu_yol: 0 };
+test("F12-7e yolDenetim: ham_yol / dongu_yol / ikon_dongu / ikon_iri sayılır; dizgi maskelenir, y. yardımcısı ve Array.fill sayılmaz", () => {
+  const SIFIR = { ikon_iri: 0, ham_yol: 0, dongu_yol: 0, ikon_dongu: 0 };
   for (const x of [undefined, null, 5, "", "x".repeat(12289)]) assert.deepEqual(SH.yolDenetim(x), SIFIR);
   assert.deepEqual(SH.yolDenetim(sar("c.fillStyle=y.palet.bg;y.sekil(c,'cokgen',1,2,3,4,{});y.ikon(c,'kalp',0,0,y.w*0.5,{});")), SIFIR);
   // ham yol: dışarıda 2, döngüde 2 (gövdeli) + 1 (gövdesiz tek deyim)
   const k = sar("c.beginPath();c.moveTo(0,0);c.lineTo(1,1);c.fill();" +
     "for(let i=0;i<3;i++){c.moveTo(i,0);c.lineTo(i,1);}" +
     "for(let j=0;j<2;j++)c.fillRect(j,0,1,1);var a=Array(3).fill(0);");
-  assert.deepEqual(SH.yolDenetim(k), { ikon_iri: 0, ham_yol: 6, dongu_yol: 3 });
+  assert.deepEqual(SH.yolDenetim(k), { ikon_iri: 0, ham_yol: 6, dongu_yol: 3, ikon_dongu: 0 });
+  // inceleme: ham yol kümesi atlama-iz/ozellik.mjs ile aynı (arc/bezierCurveTo/quadraticCurveTo da); döngüdeki y.ikon ayrı sayılır
+  const e = sar("c.beginPath();c.arc(W*0.5,H*0.5,W*0.3,0,6.28);c.fill();c.bezierCurveTo(1,2,3,4,5,6);c.quadraticCurveTo(1,2,3,4);" +
+    "for(let i=0;i<3;i++){y.ikon(c,'a',W*0.2*i,H*0.6,W*0.1,{});}y.ikon(c,'b',0,0,W*0.2,{});");
+  assert.deepEqual(SH.yolDenetim(e), { ikon_iri: 0, ham_yol: 4, dongu_yol: 0, ikon_dongu: 1 });
   // dizgi ve yorum içi sayılmaz
   assert.deepEqual(SH.yolDenetim(sar("var s='c.lineTo(1,1)';/* c.fill() */")), SIFIR);
   // ikon_iri: boyut bağımsız değişkeni >0.5 W; 0.5 ve altı, ikinci argümandaki çarpım sayılmaz
