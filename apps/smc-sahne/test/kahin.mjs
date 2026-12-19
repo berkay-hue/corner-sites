@@ -309,6 +309,8 @@ export function kahinCesit(K, degis, ad) {
     const a = t + ' { olcum.atlanan++; olcum.kural++; return; }', b = t + ' { olcum.atlanan++; olcum.kural++; if (gAkt && kahin8b) kahin8b[gAkt.id] = 1; return; }';
     K = K.split(a).join(b);
   }
+  /* F12-7f k6: tavan satırı atKaydet('tavan', …) da çağırır; işaret aynı yere, atKaydet'ten önce konur */
+  K = K.replace(/(\+\+kSay\.ikon > (?:6|1e9)\) \{ olcum\.atlanan\+\+; olcum\.kural\+\+; )(atKaydet\('tavan')/g, '$1if (gAkt && kahin8b) kahin8b[gAkt.id] = 1; $2');
   if (K.split('kahin8b[gAkt.id]').length !== 2) throw new Error(ad + ': 8b tavan işareti 1 yerde beklenirdi');
   /* onay-t6 (İ1 KRİTİK kapanışı): kayıt düzeyinde yumuşak şekil tavanı geri gelirse kahin bunu işaretsiz bırakmasın: çeşit kurulmaz.
      (Yumuşak şekil silmeleri M2'de 8b muafiyeti almaz, x.sil'e düşer; T8 raporu bunları 'yum' sütununda kare kare sayar.) */

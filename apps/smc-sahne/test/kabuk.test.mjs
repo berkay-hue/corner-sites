@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const KOK = path.dirname(fileURLToPath(import.meta.url));
 // Ortak testler iki kabukta da koşar (k3, k2'nin tam üst kümesi olmalı); k3'e özgü testler dosyanın sonunda.
-const SURUMLER = ['k2', 'k3', 'k5', 'kp1'].map((ad) => {
+const SURUMLER = ['k2', 'k3', 'k5', 'kp1', 'k6'].map((ad) => {
   const HTML = fs.readFileSync(path.join(KOK, '..', 'public', ad + '.html'), 'utf8');
   return { ad, HTML, KAYNAK: HTML.match(/<script>([\s\S]*?)<\/script>/)[1] };
 });
@@ -670,7 +670,7 @@ function grup(S) {
 
   return { kabuk, ciz };
 }
-const [K2, K3, K5, KP1] = SURUMLER.map(grup);
+const [K2, K3, K5, KP1, K6] = SURUMLER.map(grup);
 
 // ================= k3'e özgü (F12-2): ikon, sekil, egri, gradyan, golge, hacim, doku, titre =================
 const test = nodeTest;
@@ -2195,4 +2195,192 @@ test('kp1: y.veri.pro düz JSON süzgeci — derin dondurulur, sınırlar (derin
   assert.deepEqual(yazilarP(ana.ops), ['baslik+metinler+sayilar+etiketler+pro']);
   const k5 = await kareP('c.fillText(typeof y.veri.pro, 0, 0);', { veri: { pro: { a: 1 } }, kabukYap: K5.kabuk, onsoz: '', denetim: 0 });
   assert.deepEqual(yazilarP(k5.ops), ['undefined'], 'k5 veri.pro geçirmez');
+});
+
+/* ---- k6 (F12-7f): atlama dökümü + Berkay onaylı 2D-2 a/b/e bayrakları + ikon takma adları ---- */
+const K6_KAYNAK = SURUMLER[4].KAYNAK;
+const K6_BAYRAK = ['K6_ALFA_MUAF', 'K6_GOLGE_PAY', 'K6_KUME', 'K6_TAKMA'];
+const k6Kapat = (s, ...adlar) => adlar.reduce((x, a) => yerine(x, a + ' = true', a + ' = false'), s);
+const ofssuz = (s) => yerine(s, 'OFS_AC = true', 'OFS_AC = false');
+const K6_KAPALI = k6Kapat(K6_KAYNAK, ...K6_BAYRAK);
+const K6_OFSSIZ = ofssuz(K6_KAYNAK);
+const atOzet = (m) => [...(m.denetim.atlamalar || [])].map((a) => a.yer + ':' + a.tur + ':' + a.ad);
+const ikonAtla = (m, ad) => m.denetim.gruplar.some((g) => g.ad === ad && g.atla);
+const K6_ALFA = (a) => 'y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); c.globalAlpha = ' + a + '; y.ikon(c, "ampul", 540, 800, 200, { stil: "dolu" }); c.globalAlpha = 1;';
+const K6_E9_GOLGE = 'y.ikon(c, "roket", 400, 800, 400, { stil: "dolu" }); y.golge(c, { bulaniklik: 50, dx: -40, dy: 0 }); y.ikon(c, "ampul", 720, 800, 200, { stil: "dolu" }); y.golge(c);';
+const K6_ZEMIN = 'c.fillStyle = "#3355ff"; c.beginPath(); c.ellipse(540, 1500, 400, 250, 0, 0, 7); c.fill();';
+const K6_G4B_GOLGE = K6_ZEMIN + 'c.save(); y.golge(c, { bulaniklik: 0, dx: 0, dy: 60 }); c.fillStyle = "#ffb71b"; c.fillRect(600, 200, 400, 84); c.restore();' +
+  YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijkl", 600, 285);';
+const K6_KUME_SAHNE = K6_ZEMIN + 'c.fillStyle = "#ffb71b"; c.fillRect(150, 250, 300, 90); y.ikon(c, "roket", 190, 295, 60, { stil: "dolu" });' +
+  YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijkl", 330, 275);';
+
+test('k6 2D-1: tüm K6_ bayrakları kapalıyken çizim ve ölçüm k5 ile özdeş (atlanan_oge dışında); denetim atlamalar[] verir', async () => {
+  const sahneler = [K6_ALFA(0.05), K6_ALFA(0.5), K6_E9_GOLGE, K6_G4B_GOLGE, K6_KUME_SAHNE,
+    'y.ikon(c, "kanepe", 300, 300, 200); y.ikon(c, "rozet", 700, 300, 200);',
+    BUYUK + YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefg", 230, 1500); y.ikon(c, "roket", 300, 1520, 120);'];
+  for (const g of sahneler) {
+    for (const [a, b, kipi] of [[K5_OFSSIZ, ofssuz(K6_KAPALI), 'ofssuz'], [K5_KAYNAK, K6_KAPALI, 'ofslu']]) {
+      for (const kare of [kareK5, (x, o, k) => kareT2(x, PAL8, RASTER_EK, k)]) {
+        const m5 = await kare(g, { denetim: 1 }, a), m6 = await kare(g, { denetim: 1 }, b);
+        assert.equal(JSON.stringify(m6.bmp.ops), JSON.stringify(m5.bmp.ops), kipi + ': ' + g.slice(0, 80));
+        const o6 = { ...m6.olcum }; delete o6.atlanan_oge;
+        assert.equal(JSON.stringify(o6), JSON.stringify(m5.olcum), kipi + ' ölçüm: ' + g.slice(0, 80));
+        assert.ok(Array.isArray(m6.denetim.atlamalar) && m6.denetim.atlamalar.length >= (m6.olcum.atlanan ? 1 : 0));
+        assert.ok(m6.olcum.atlanan_oge <= m6.olcum.atlanan, 'mantıksal öğe ≤ atlanan işlem');
+        for (const x of m6.denetim.atlamalar) assert.deepEqual(Object.keys(x), ['yer', 'id', 'tur', 'ad', 'b', 'kume']);
+        assert.ok(Object.keys(m6.olcum).length <= 32, 'ölçüm anahtar tavanı');
+      }
+    }
+  }
+});
+
+test('k6 2D-2a (K6_ALFA_MUAF): kendi α ≤ 0.1 olan atlanacak öğe muaf, sayılmaz; α 0.5 yine atlanır; bayrak kapalı → k5 gibi atlanır', async () => {
+  const k5 = await kareK5(K6_ALFA(0.05), { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(k5.olcum.atlanan, 1, 'k5 soluk ampulü atlar');
+  const m = await kareK5(K6_ALFA(0.05), { denetim: 1 }, K6_OFSSIZ);
+  assert.equal(m.olcum.atlanan, 0); assert.equal(m.olcum.atlanan_oge, 0); assert.ok(!ikonAtla(m, 'ampul'));
+  assert.ok(opSay(m.bmp.ops, 'fill') > opSay(k5.bmp.ops, 'fill'), 'soluk ampul çizilir');
+  const y = await kareK5(K6_ALFA(0.5), { denetim: 1 }, K6_OFSSIZ);
+  assert.equal(y.olcum.atlanan, 1); assert.equal(y.olcum.atlanan_oge, 1); assert.deepEqual(atOzet(y), ['icAt:ikon:ampul']);
+  const kapali = await kareK5(K6_ALFA(0.05), { denetim: 1 }, k6Kapat(K6_OFSSIZ, 'K6_ALFA_MUAF'));
+  assert.equal(kapali.olcum.atlanan, 1, 'bayrak kapalı → atlanır');
+});
+
+test('k6 2D-2b (K6_GOLGE_PAY): E9 ve G4b kutularından y.golge payı düşülür; bayrak kapalı → k5 gibi atlanır', async () => {
+  const e5 = await kareK5(K6_E9_GOLGE, { denetim: 1 }, K5_OFSSIZ);
+  assert.equal(e5.olcum.atlanan, 1, 'k5: gölge payı E9 kutusunu şişirir, ampul atlanır');
+  const e6 = await kareK5(K6_E9_GOLGE, { denetim: 1 }, K6_OFSSIZ);
+  assert.equal(e6.olcum.atlanan, 0); assert.ok(!ikonAtla(e6, 'ampul'));
+  const e6k = await kareK5(K6_E9_GOLGE, { denetim: 1 }, k6Kapat(K6_OFSSIZ, 'K6_GOLGE_PAY'));
+  assert.equal(e6k.olcum.atlanan, 1, 'E9 bayrak kapalı → atlanır');
+  const g5 = await kareT2(K6_G4B_GOLGE, PAL8, RASTER_EK, K5_KAYNAK);
+  assert.equal(g5.olcum.atlanan, 1, 'k5: gölgeli şerit (gölge metne iniyor) G4b ile atlanır');
+  const g6 = await kareT2(K6_G4B_GOLGE, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.equal(g6.olcum.atlanan, 0, 'k6: gövde metne yalnız sınırda değiyor → çizilir');
+  assert.ok(opSay(g6.bmp.ops, 'fillRect') > opSay(g5.bmp.ops, 'fillRect'));
+  const g6k = await kareT2(K6_G4B_GOLGE, PAL8, RASTER_EK, k6Kapat(K6_KAYNAK, 'K6_GOLGE_PAY'));
+  assert.equal(g6k.olcum.atlanan, 1); assert.deepEqual(atOzet(g6k), ['G4b:fillRect:r2']);
+});
+
+test('k6 2D-2b: taşınan (kutuP) ikonun gölgesiz kutusu op.b ile kayar; dıştaki E9 grupları ve kırpma k5 ile aynı (ekran-4)', async () => {
+  const g = 'var W = 1080, H = 1920; y.ikon(c, "huni", W * 0.5, H * 0.36, W * 0.72, { stil: "ton", renk: "ikincil" }); var r = ["vurgu", "ikincil", "fg"], a = ["eposta", "mesaj", "telefon"];' +
+    'for (var i = 0; i < 3; i++) { y.kutu(c, W * (0.22 + 0.08 * i), H * (0.22 + 0.06 * i), W * 0.36, H * 0.1, { r: 18, dolgu: r[i] }); y.ikon(c, a[i], W * (0.52 + 0.08 * i), H * (0.22 + 0.06 * i), W * 0.14, { stil: "dolu", renk: "vurgu" }); }' +
+    'y.ikon(c, "hedef", W * 0.62, H * 0.42, W * 0.2, { stil: "rozet", renk: "vurgu" }); y.ikon(c, "grafik_artis", W * 0.70, H * 0.46, W * 0.2, { stil: "rozet", renk: "ikincil" });' +
+    'y.kutu(c, W * 0.06, H * 0.62, W * 0.14, H * 0.2, { dolgu: "vurgu" }); y.kutu(c, W * 0.06, H * 0.74, W * 0.8, H * 0.08, { dolgu: "vurgu" });' +
+    'y.metin(c, "Fırsatları yapay zekâ sıralasın", { x: W * 0.5, y: H * 0.70, boyut: H / 20, agirlik: "bold", renk: "fg", hiza: "center", maxGenislik: W * 0.85, satir: 2 });' +
+    'y.metin(c, "En sıcak müşteri önce", { x: W * 0.5, y: H * 0.78, boyut: H / 30, renk: "fg", hiza: "center", maxGenislik: W * 0.85, satir: 1 });';
+  const ozet = (m) => JSON.stringify([...m.denetim.gruplar].map((x) => [x.id, x.tur, x.ad, x.atla ? 1 : 0, x.kirp, x.b]));
+  const m5 = await kareK5(g, { denetim: 1 }, K5_KAYNAK), m6 = await kareK5(g, { denetim: 1 }, K6_KAYNAK);
+  assert.ok(m6.olcum.kaydirilan + m6.olcum.olceklenen > 0, 'taşıma yolu çalışmalı');
+  assert.equal(ozet(m6), ozet(m5), 'gölgesiz sahnede gölge payı düşmek E9 kutularını/kırpmayı değiştirmez');
+});
+
+test('k6 2D-2b: kapsayan şeklin kutusu gölgeli kalır; gövdeden taşıp gölgesinde duran ikon k5 gibi içerik sayılır, atlanmaz; denetim bg/alfaEsik verir', async () => {
+  const g = 'y.golge(c, { bulaniklik: 0, dx: 0, dy: 140 }); y.sekil(c, "squircle", 500, 800, 600, 400, { renk: "ikincil" }); y.golge(c);' +
+    'y.ikon(c, "roket", 500, 1010, 120, { stil: "dolu" });';
+  const m5 = await kareK5(g, { denetim: 1 }, K5_KAYNAK), m6 = await kareK5(g, { denetim: 1 }, K6_KAYNAK);
+  assert.equal(m5.olcum.atlanan, 0); assert.equal(m6.olcum.atlanan, 0, 'gölge payı içerik muafiyetini daraltmamalı');
+  assert.ok(!ikonAtla(m6, 'roket'));
+  const sekil = [...m6.denetim.gruplar].find((x) => x.tur !== 'ikon' && x.bg);
+  assert.ok(sekil && sekil.bg[3] < sekil.b[3], 'gölgesiz kutu gölgeli kutudan kısa');
+  assert.equal(m6.denetim.alfaEsik, 0.1);
+  assert.equal(m5.denetim.alfaEsik, undefined);
+  const kapali = await kareK5(g, { denetim: 1 }, k6Kapat(K6_KAYNAK, ...K6_BAYRAK));
+  assert.equal(kapali.denetim.alfaEsik, undefined);
+  assert.ok(![...kapali.denetim.gruplar].some((x) => x.bg), 'bayraklar kapalı → bg yok');
+});
+
+test('k6 2D-2e (K6_KUME):G4b gövdesi atlanan kart kümesinin ikonu da atlanır, tek öğe sayılır (yüzen ikon yok); bayrak kapalı → ikon kalır', async () => {
+  const k5 = await kareT2(K6_KUME_SAHNE, PAL8, RASTER_EK, K5_KAYNAK);
+  assert.equal(k5.olcum.atlanan, 1); assert.ok(!ikonAtla(k5, 'roket'), 'k5: gövde gider, ikon yüzer');
+  const m = await kareT2(K6_KUME_SAHNE, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.equal(m.olcum.atlanan, 2, 'gövde + ikon'); assert.equal(m.olcum.atlanan_oge, 1, 'küme tek öğe');
+  assert.ok(ikonAtla(m, 'roket'));
+  assert.deepEqual(atOzet(m).sort(), ['G4b:fillRect:r2', 'kume:ikon:roket']);
+  const ks = [...m.denetim.atlamalar].map((a) => a.kume);
+  assert.ok(ks[0] > 0 && ks[0] === ks[1], 'aynı küme kimliği');
+  const kapali = await kareT2(K6_KUME_SAHNE, PAL8, RASTER_EK, k6Kapat(K6_KAYNAK, 'K6_KUME'));
+  assert.equal(kapali.olcum.atlanan, 1); assert.ok(!ikonAtla(kapali, 'roket'));
+});
+
+test('k6 2D-1: aynı save/restore bloğunda atlanan işlemler tek mantıksal öğe sayılır (atlanan değişmez)', async () => {
+  const g = K6_ZEMIN + 'c.save(); c.fillStyle = "#ffb71b"; c.fillRect(600, 260, 100, 60); c.fillRect(720, 260, 100, 60); c.restore();' +
+    YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijkl", 600, 285);';
+  const m5 = await kareT2(g, PAL8, RASTER_EK, K5_KAYNAK), m6 = await kareT2(g, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.equal(m5.olcum.atlanan, 2); assert.equal(m6.olcum.atlanan, 2);
+  assert.equal(m6.olcum.atlanan_oge, 1);
+  const ayri = await kareT2(g.replace('c.fillRect(720', 'c.restore(); c.save(); c.fillRect(720'), PAL8, RASTER_EK, K6_KAYNAK);
+  assert.equal(ayri.olcum.atlanan, 2); assert.equal(ayri.olcum.atlanan_oge, 2, 'ayrı bloklar iki öğe');
+});
+
+/* F12-7f inceleme 1: sahne kodu y.ikon'u kare başına binlerce kez çağırırsa döküm ve atlanan_oge doğrusal kalır (önce O(n²): N=50000'de 3,3 sn) */
+test('k6 inceleme 1: N=30000 y.ikon (tavan) — süre k5 düzeyinde, ölçüm k5 ile özdeş, atlanan_oge = atlanan, döküm sınırlı', async () => {
+  const N = 30000;
+  const g = 'for (var i = 0; i < ' + N + '; i++) y.ikon(c, "roket", 90 + (i % 6) * 170, 200, 60);';
+  const sure = async (kay) => { const t0 = performance.now(); const m = await kareK5(g, { denetim: 1 }, kay); return { m, ms: performance.now() - t0 }; };
+  const a5 = await sure(K5_KAYNAK), a6 = await sure(K6_KAYNAK);
+  const o6 = { ...a6.m.olcum }; delete o6.atlanan_oge;
+  assert.equal(JSON.stringify(o6), JSON.stringify(a5.m.olcum), 'ölçüm k5 ile özdeş');
+  assert.equal(JSON.stringify(a6.m.bmp.ops), JSON.stringify(a5.m.bmp.ops), 'çizim k5 ile özdeş');
+  assert.equal(a6.m.olcum.atlanan, N - 6); assert.equal(a6.m.olcum.atlanan_oge, N - 6, 'her tavan kaydı ayrı öğe');
+  assert.ok(a6.m.denetim.atlamalar.length <= 8, 'tavan dökümü ilk 8 kayıt');
+  assert.equal(a6.m.denetim.atlamaTavan, N - 6);
+  /* vm'de k5 ≈ 0,7 sn, k6 ≈ 0,9 sn (eski O(n²) birleşimle 30000 kayıtta saniyeler) */
+  assert.ok(a6.ms < a5.ms * 2 + 300, 'k6 ' + a6.ms.toFixed(0) + ' ms, k5 ' + a5.ms.toFixed(0) + ' ms');
+});
+
+test('k6 inceleme 1: ATLAMA_SINIR (256) üstü atlama dökülmez, atTasan ile ayrı öğe sayılır; atlanan_oge = atlanan', async () => {
+  const g = K6_ZEMIN + YAZI + 'for (var i = 0; i < 300; i++) { c.save(); c.fillStyle = "#ffb71b"; c.fillRect(40 + (i % 30) * 30, 100 + Math.floor(i / 30) * 60, 24, 40); c.restore(); }' +
+    'c.fillStyle = "#ffffff"; for (var r = 0; r < 10; r++) c.fillText("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrst", 40, 100 + r * 60);';
+  const m = await kareT2(g, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.ok(m.olcum.atlanan > 256, 'atlanan ' + m.olcum.atlanan);
+  assert.equal(m.denetim.atlamalar.length, 256);
+  assert.equal(m.denetim.atlamaTasan, m.olcum.atlanan - 256);
+  assert.equal(m.olcum.atlanan_oge, m.olcum.atlanan, 'ayrı bloklar, iç içe kutu yok: her biri bir öğe');
+});
+
+/* F12-7f inceleme 4: plan 2D-1 tanımı: atlanmış HERHANGİ bir kaydın kutusunun tamamen içindeki kayıt aynı öğedir (yalnız G4b değil) */
+test('k6 inceleme 4: E9 ile atlanan ikon, yine atlanan iri ikonun kutusu içindeyse tek öğe; ayrık kutular iki öğe', async () => {
+  const govde = (son) => 'y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); y.ikon(c, "ampul", 540, 800, 300, { stil: "dolu" }); ' + son;
+  /* ampul [366,626,714,974] ⊃ onay [394,654,686,946]: ikisi de icAt (G4b yok); eski birleşim yalnız G4b kapsayanla 2 sayardı */
+  const ic = await kareK5(govde('y.ikon(c, "onay", 540, 800, 250, { stil: "dolu" });'), { denetim: 1 }, K6_OFSSIZ);
+  assert.deepEqual(atOzet(ic), ['icAt:ikon:ampul', 'icAt:ikon:onay']);
+  assert.equal(ic.olcum.atlanan_oge, 1, 'iç içe kutular tek öğe');
+  /* hedef [397,637,723,963] ampulün kutusundan taşar → ayrı öğe */
+  const ayri = await kareK5(govde('y.ikon(c, "hedef", 560, 800, 280, { stil: "dolu" });'), { denetim: 1 }, K6_OFSSIZ);
+  assert.deepEqual(atOzet(ayri), ['icAt:ikon:ampul', 'icAt:ikon:hedef']);
+  assert.equal(ayri.olcum.atlanan_oge, 2, 'ayrık kutular iki öğe');
+});
+
+/* F12-7f inceleme 3: iri panel (tuvalin > KUME_ALAN_ORAN 0,12'si) G4b ile atlanırsa içindeki ikonlar küme olarak atlanmaz */
+test('k6 inceleme 3: iri panel gövdesi küme kurmaz (ikon kalır); KUME_ALAN_ORAN yükseltilince eski davranış (ikon atlanır)', async () => {
+  const g = K6_ZEMIN + 'c.fillStyle = "#ffb71b"; c.fillRect(150, 250, 600, 500); y.ikon(c, "roket", 300, 600, 60, { stil: "dolu" });' +
+    YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijkl", 650, 275);';   /* metin panel kenarından taşar: kap değil, G4b atlar */
+  const m = await kareT2(g, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.deepEqual(atOzet(m), ['G4b:fillRect:r2'], 'yalnız panel atlanır');
+  assert.ok(!ikonAtla(m, 'roket'));
+  const eski = await kareT2(g, PAL8, RASTER_EK, yerine(K6_KAYNAK, 'KUME_ALAN_ORAN = 0.12', 'KUME_ALAN_ORAN = 1'));
+  assert.ok(ikonAtla(eski, 'roket'), 'sınır kalkınca küme ikonu da götürür');
+  assert.equal(eski.olcum.atlanan_oge, 1);
+});
+
+test('k6 karar 20: köşe rozeti (küçük ikon ≤ 1/3, köşede, ≤ %15 örtüşme) ATLA_ORAN altında kalır, çizilir', async () => {
+  const g = 'y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); y.ikon(c, "onay", 805, 535, 130, { stil: "dolu" });';
+  for (const kay of [K5_OFSSIZ, K6_OFSSIZ, K5_KAYNAK, K6_KAYNAK]) {
+    const m = await kareK5(g, { denetim: 1 }, kay);
+    assert.equal(m.olcum.atlanan, 0); assert.ok(!ikonAtla(m, 'onay'));
+  }
+  const ic = await kareK5('y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); y.ikon(c, "onay", 790, 550, 130, { stil: "dolu" });', { denetim: 1 }, K6_OFSSIZ);
+  assert.equal(ic.olcum.atlanan, 1, '%15 üstü örtüşen rozet yine atlanır (karar 20 sınırı)');
+});
+
+test('k6 K6_TAKMA: canlıda görülen kanepe → koltuk, rozet → sertifika çizilir; k5 ve bayrak kapalı → bilinmeyen', async () => {
+  const g = 'y.ikon(c, "kanepe", 300, 300, 200); y.ikon(c, "rozet", 700, 300, 200);';
+  const m5 = await kareK5(g, { denetim: 1 }, K5_KAYNAK), m6 = await kareK5(g, { denetim: 1 }, K6_KAYNAK);
+  assert.equal(m5.olcum.ikonYok, 2); assert.deepEqual([...m5.olcum.ikonAd], ['kanepe', 'rozet']);
+  assert.equal(m6.olcum.ikonYok, 0); assert.ok(opSay(m6.bmp.ops, 'fill') + opSay(m6.bmp.ops, 'stroke') > 0);
+  const es = await kareK5('y.ikon(c, "koltuk", 300, 300, 200); y.ikon(c, "sertifika", 700, 300, 200);', { denetim: 1 }, K6_KAYNAK);
+  assert.equal(JSON.stringify(m6.bmp.ops), JSON.stringify(es.bmp.ops), 'takma ad = hedef ikon');
+  const kapali = await kareK5(g, { denetim: 1 }, k6Kapat(K6_KAYNAK, 'K6_TAKMA'));
+  assert.equal(kapali.olcum.ikonYok, 2);
 });

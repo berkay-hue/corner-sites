@@ -5,13 +5,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { IKON_ADLARI } from "./aivideo-ikon-adlari.js";
-import { IKON_AD_SET, IKON_EN, IKON_ONERI_MAX, ikonCoz, ikonEsle, ikonSuz, katla } from "./aivideo-ikon-esle.js";
+import { IKON_AD_SET, IKON_EN, IKON_ONERI_MAX, IKON_TAKMA_K6, ikonCoz, ikonEsle, ikonSuz, katla } from "./aivideo-ikon-esle.js";
 
-const K3 = readFileSync(new URL("../../apps/smc-sahne/public/k3.html", import.meta.url), "utf8");
+const K3_KAYNAK = readFileSync(new URL("../../apps/smc-sahne/public/k3.html", import.meta.url), "utf8");
+const K6 = readFileSync(new URL("../../apps/smc-sahne/public/k6.html", import.meta.url), "utf8");
 const JSON_ADLAR = JSON.parse(readFileSync(new URL("../../apps/smc-sahne/araclar/ikon-adlari.json", import.meta.url), "utf8"));
 
 // k3.html'in ikon bloğunu (IKON_VERI … adCoz) kabuğun yardımcı işlevleriyle vm'de çalıştırır: kabuğun gerçek çözümleyicisi
-function k3Coz() {
+function k3Coz(K3 = K3_KAYNAK) {
   const bas = K3.indexOf("/*IKON-VERI-BASLA*/"), son = K3.indexOf("function ikonOn(");
   assert.ok(bas > 0 && son > bas, "k3 ikon bloğu bulunamadı");
   const kod = `var _nullYap = function () { return Object.create(null); }, _anahtarlar = Object.keys, _P2 = null;
@@ -54,6 +55,20 @@ test("F12-3 ikonCoz = k3 adCoz (ad, eşanlam, ek, yumuşama, çok parçalı, Tü
   assert.ok(cozulen > 300, String(cozulen));
   for (const s of [null, undefined, 5, {}, [], "constructor", "__proto__"]) assert.equal(ikonCoz(s), "", String(s));
   assert.equal(katla("Büyük Çay-Bardağı!"), "buyuk_cay_bardagi");
+});
+
+test("F12-7f ikonCoz(ad, IKON_TAKMA_K6) = k6 adCoz; takmasız ikonCoz k3 ile aynı kalır (kanepe/rozet bilinmez)", () => {
+  const K6B = k3Coz(K6);
+  assert.deepEqual({ ...IKON_TAKMA_K6 }, { kanepe: "koltuk", rozet: "sertifika" });
+  for (const [a, h] of Object.entries(IKON_TAKMA_K6)) { assert.ok(IKON_AD_SET.has(h), h); assert.ok(!IKON_AD_SET.has(a), a); }
+  const ornek = new Set(["kanepe", "Kanepeler", "kanepesi", "rozet", "ROZETLER", "rozeti", "yeşil_rozet", "kanepe-koltuk", "roket", "qqq", "constructor", "__proto__"]);
+  for (const x of IKON_ADLARI) { ornek.add(x.ad); for (const e of x.esanlam) ornek.add(e); }
+  for (const s of ornek) assert.equal(ikonCoz(s, IKON_TAKMA_K6), K6B.adCoz(s), JSON.stringify(s));
+  assert.equal(ikonCoz("kanepe", IKON_TAKMA_K6), "koltuk");
+  assert.equal(ikonCoz("rozetler", IKON_TAKMA_K6), "sertifika");
+  assert.equal(ikonCoz("kanepe"), "");
+  assert.equal(ikonCoz("rozet"), "");
+  assert.equal(KB.adCoz("kanepe"), "");
 });
 
 test("F12-3 ikonEsle: ≤3 öğe, ≤24 karakter, TR+EN sözlük, yalnız kanonik ad, yuz_* yok, bilinmeyen sessizce düşer", () => {

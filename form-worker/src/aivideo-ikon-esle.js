@@ -17,25 +17,28 @@ export function katla(s) {
   s = s.replace(/İ/g, "i").toLowerCase().replace(/[çğıöşüâîûéèê]/g, h => KATLA_HARF[h] || "");
   return s.replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "").replace(/_+/g, "_").replace(/^_|_$/g, "");
 }
-const bul = k => (!k ? "" : IKON_AD_SET.has(k) ? k : ESANLAM.get(k) || "");
-function kokBul(k) {
-  let r = bul(k);
+// F12-7f: k6 kabuğu (K6_TAKMA) canlıda görülen iki bilinmeyen adı (kosu-17 "kanepe", kosu-27 "rozet") eşler. Yalnız ikonBilinmeyen
+// günlüğü kullanır (t = IKON_TAKMA_K6); ikonEsle/istem baytı değişmez, k3/k5 adCoz eşliği (t yok) aynen kalır.
+export const IKON_TAKMA_K6 = Object.freeze({ kanepe: "koltuk", rozet: "sertifika" });
+const bul = (k, t) => (!k ? "" : IKON_AD_SET.has(k) ? k : ESANLAM.get(k) || (t && Object.hasOwn(t, k) ? t[k] : ""));
+function kokBul(k, t) {
+  let r = bul(k, t);
   if (r) return r;
   for (const e of EKLER) {
     if (k.length - e.length < 3 || k.slice(-e.length) !== e) continue;
     const kok = k.slice(0, -e.length), son = Object.hasOwn(YUMUSA, kok.charAt(kok.length - 1)) ? YUMUSA[kok.charAt(kok.length - 1)] : "";
-    r = bul(kok) || bul(kok + "i") || bul(kok + "u") || (son ? bul(kok.slice(0, -1) + son) : "");
+    r = bul(kok, t) || bul(kok + "i", t) || bul(kok + "u", t) || (son ? bul(kok.slice(0, -1) + son, t) : "");
     if (r) return r;
   }
   return "";
 }
 // k3 adCoz: 1..60 karakter; çözülemezse "" (kabuk tohumlu leke çizer)
-export function ikonCoz(ad) {
+export function ikonCoz(ad, t) {
   if (typeof ad !== "string" || !ad.length || ad.length > 60) return "";
   const k = katla(ad);
   if (!k) return "";
-  let r = kokBul(k);
-  if (!r) { const p = k.split("_"); if (p.length > 1) r = kokBul(p[p.length - 1]) || kokBul(p[0]); }
+  let r = kokBul(k, t);
+  if (!r) { const p = k.split("_"); if (p.length > 1) r = kokBul(p[p.length - 1], t) || kokBul(p[0], t); }
   return r;
 }
 
