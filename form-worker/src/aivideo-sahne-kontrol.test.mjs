@@ -242,6 +242,8 @@ test("F12-3 ikonBilinmeyen: yalnız çözülemeyen y.ikon adlarını döner (en 
   assert.deepEqual(ikonBilinmeyen(sar("y.ikon(c,ad,1,1,9);c.fillText('ikon',0,0);")), [], "değişkenli ad ya da düz metin sayılmaz");
   for (const x of [null, undefined, 42, {}, ["y.ikon(c,'qqq')"]]) assert.deepEqual(ikonBilinmeyen(x), []);
   assert.deepEqual(ikonBilinmeyen("y.ikon(c,'qqq'".padEnd(OZEL_KOD_MAX + 1, " ")), [], "boyut üstü kod taranmaz");
+  // F12-7f: k6 takma adları (kosu-17 kanepe, kosu-27 rozet) artık bilinmeyen sayılmaz
+  assert.deepEqual(ikonBilinmeyen(sar("y.ikon(c,'kanepe',1,1,9);y.ikon(c,'rozet',1,1,9);y.ikon(c,'Kanepeler',1,1,9);y.ikon(c,'qqqzzz',1,1,9);")), ["qqqzzz"]);
 });
 
 test("F12-3 inceleme: ikonBilinmeyen ters tırnaklı adı sayar, ${ şablonunu saymaz; k3Kod yalnız k3 yardımcı erişimini görür", () => {

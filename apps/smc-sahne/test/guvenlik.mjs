@@ -14,7 +14,7 @@
    ebeveyn akıcı kalır ve çerçeve kaldırılır. İlk bölüm 1080x1920 kare süresi: aynı ebeveynde k2 ve k3 sırayla, ağır
    (k2 uyumlu) sahnede k3 medyanı k2'nin en çok 1,3 katı; ikon ve doku ağır k3 sahnelerinin medyanı raporlanır (hedef <16 ms;
    süre ebeveynden ölçülür: gidiş-dönüş ImageBitmap aktarımı dahil, "piksel okumalı" ayrıca bitmap çizilip bir piksel okunana dek).
-   Kullanım: node apps/smc-sahne/test/guvenlik.mjs [--profil <dizin>] [--ayrinti] [--yalniz k2|k3|k5] [--sure] [--kotu <ad>.js]
+   Kullanım: node apps/smc-sahne/test/guvenlik.mjs [--profil <dizin>] [--ayrinti] [--yalniz k2|k3|k5|kp1|k6] [--sure] [--kotu <ad>.js]
    Tek Chrome, tek sekme; profil klasörü bitince trash ile Çöp'e taşınır. Çıkış kodu 0 = tüm beklentiler tuttu. */
 import http from 'node:http';
 import dgram from 'node:dgram';
@@ -31,8 +31,8 @@ const VARLIK = path.join(KOK, 'sites', 'app.socialmediacorner.co', 'assets');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const arg = (ad) => { const i = process.argv.indexOf(ad); return i > 0 ? process.argv[i + 1] : null; };
 const AYRINTI = process.argv.includes('--ayrinti');
-/* --yalniz k2|k3|k5|kp1: tek sürüm; --sure: yalnız kare süresi bölümü (zamanlama oynarsa tek başına yeniden koşmak için) */
-const SURUMLER = arg('--yalniz') ? [arg('--yalniz')] : ['k2', 'k3', 'k5', 'kp1'];
+/* --yalniz k2|k3|k5|kp1|k6: tek sürüm; --sure: yalnız kare süresi bölümü (zamanlama oynarsa tek başına yeniden koşmak için) */
+const SURUMLER = arg('--yalniz') ? [arg('--yalniz')] : ['k2', 'k3', 'k5', 'kp1', 'k6'];
 const YALNIZ_SURE = process.argv.includes('--sure');
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,8 +77,9 @@ const KAPAT_RE = /function globalleriKapat\(\) \{/;
 const cesit = {};
 /* surum: 'k2' → k2.html, denetimsiz.html, ciplak.html; 'k3' → k3.html, k3-denetimsiz.html, k3-ciplak.html */
 const CESIT_AD = { k2: ['k2.html', 'denetimsiz.html', 'ciplak.html'], k3: ['k3.html', 'k3-denetimsiz.html', 'k3-ciplak.html'],
-  k5: ['k5.html', 'k5-denetimsiz.html', 'k5-ciplak.html'], kp1: ['kp1.html', 'kp1-denetimsiz.html', 'kp1-ciplak.html'] };
-for (const surum of ['k2', 'k3', 'k5', 'kp1']) {
+  k5: ['k5.html', 'k5-denetimsiz.html', 'k5-ciplak.html'], kp1: ['kp1.html', 'kp1-denetimsiz.html', 'kp1-ciplak.html'],
+  k6: ['k6.html', 'k6-denetimsiz.html', 'k6-ciplak.html'] };
+for (const surum of ['k2', 'k3', 'k5', 'kp1', 'k6']) {
   const K = fs.readFileSync(path.join(PUBLIC, surum + '.html'), 'utf8');
   if (!EBEVEYN_SATIR.test(K)) throw new Error(surum + '.html: EBEVEYN satırı yok');
   if (K.split(STATIK).length !== 2) throw new Error(surum + '.html: statik denetim satırı tam bir kez bulunamadı');
@@ -516,8 +517,8 @@ try {
   bekle(kl.hz.a && kl.hz.a.ok === true, 'kelepçe sahnesi hazır değil: ' + JSON.stringify(kl.hz));
   bekle(kl.kareler.every((k) => k && k.kirmizi === 64), 'c.font MIN kelepçesi gerçek bağlamda çalışmadı: ' + ozetle(kl));
   console.log('  c.font MIN kelepçesi: ' + kl.kareler.map((k) => (k ? k.kirmizi : '-')).join('/'));
-  if (surum === 'k3' || surum === 'k5' || surum === 'kp1') {
-    // k3 yardımcıları (k5 ve kp1'de de) gerçek bağlamda: hazır, kare gelir, iki yüklemede aynı bitmap, istek yok, kırmızı yok
+  if (surum === 'k3' || surum === 'k5' || surum === 'kp1' || surum === 'k6') {
+    // k3 yardımcıları (k5, kp1 ve k6'da da) gerçek bağlamda: hazır, kare gelir, iki yüklemede aynı bitmap, istek yok, kırmızı yok
     const i1 = await kos(KAD, IYI3, { ara: 100, son: 100 });
     const i2 = await kos(KAD, IYI3, { ara: 100, son: 100 });
     bekle(i1.hz.a && i1.hz.a.ok === true, 'k3 yardımcı sahnesi hazır değil: ' + JSON.stringify(i1.hz));
@@ -596,8 +597,8 @@ try {
     }
   }
 
-  /* 5) k5'e özgü kötü sahneler (E3/E4/E16; kp1 k5 tabanlı, aynısı): yayındaki kabuk + denetimsiz */
-  if (surum === 'k5' || surum === 'kp1') {
+  /* 5) k5'e özgü kötü sahneler (E3/E4/E16; kp1 ve k6 k5 tabanlı, aynısı): yayındaki kabuk + denetimsiz */
+  if (surum === 'k5' || surum === 'kp1' || surum === 'k6') {
     for (const cAd of [KAD, DAD]) {
       console.log('\n[' + cAd + ' — k5 kayıt/oynatma kancaları (E3/E4/E16)]');
       for (const f of K5_KOTU) {

@@ -6,7 +6,9 @@
    GEÇTİ: her kare, her kanal için ortalama ≤ 1/255 ve en çok ≤ 8/255.
    Ek çeşit k5s: k5 ile aynı, yalnız METIN_SON=false (metin sıralı çizilir) — farkın metin kuyruğundan gelip gelmediğini ayırmak için.
    Sağlama çeşidi k5b: oynatma çağrısı kapalı; hiçbir sahnede GEÇMEMELİ (geçerse kare k3 yedek yolundan çiziliyor demektir).
-   Kullanım: node apps/smc-sahne/test/esitlik.mjs [--kosu 24,21,23] [--t 8] [--yalniz k5|k5s|k5m|k5c|k5o|k3k] [--kaynak k4] [--ayrinti]
+   F12-7f: --taban <ad> karşılaştırma tabanını değiştirir (varsayılan k3); --sifir her karede piksel farkı 0 ister (px1 = 0, kanal farkı 0).
+   Ek çeşit <yeni>0: kabuktaki tüm K6_* bayrakları kapalı (2D-2 a/b/e + takma ad); kanıt: --taban k5 --kaynak k6 --yalniz k60,k6b --sifir.
+   Kullanım: node apps/smc-sahne/test/esitlik.mjs [--kosu 24,21,23] [--t 8] [--yalniz k5|k5s|k5m|k5c|k5o|k3k] [--kaynak k4] [--taban k3] [--sifir] [--ayrinti]
    Tek Chrome, tek sekme; profil klasörü bitince trash ile Çöp'e taşınır. Çıkış kodu 0 = tüm kareler geçti. */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -27,6 +29,8 @@ const AYRINTI = process.argv.includes('--ayrinti');
 const KOSULAR = (arg('--kosu') || '24,21,23').split(',').map((x) => x.trim()).filter(Boolean);
 const T_SAY = Math.max(2, Number(arg('--t')) || 8);
 const YENI = arg('--kaynak') || 'k5';                       // ölçülen yeni kabuk dosyası (public/<ad>.html)
+const TABAN = arg('--taban') || 'k3';                     // karşılaştırma tabanı (F12-7f: k6 ↔ k5)
+const SIFIR = process.argv.includes('--sifir');             // F12-7f: piksel farkı tam 0 olmalı
 const CESITLER = arg('--yalniz') ? arg('--yalniz').split(',') : [YENI, YENI + 's', YENI + 'b'];
 const ORT_MAX = 1, EN_MAX = 8;                              // 0–255 biriminde
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,7 +84,7 @@ genel['Cache-Control'] = 'no-store';
 
 const EBEVEYN_SATIR = /var EBEVEYN = "[^"]*"/;
 const cesit = {};
-for (const ad of ['k3', YENI]) {
+for (const ad of [...new Set(['k3', TABAN, YENI])]) {
   const K = fs.readFileSync(path.join(PUBLIC, ad + '.html'), 'utf8');
   if (!EBEVEYN_SATIR.test(K)) throw new Error(ad + '.html: EBEVEYN satırı yok');
   cesit[ad + '.html'] = K.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"');
@@ -102,6 +106,11 @@ for (const ad of ['k3', YENI]) {
   /* U5 çeşidi <yeni>o: çözücü (12 örnekli ofset) kapalı; kare başı E9/E12/maske açık → çözücünün süre/piksel etkisi */
   const OK = K.replace('OFS_AC = true', 'OFS_AC = false');
   if (OK !== K) cesit[YENI + 'o.html'] = OK;
+  /* F12-7f çeşidi <yeni>0: K6_* bayraklarının hepsi kapalı (k6 ↔ k5 davranış eşitliği kanıtı) */
+  const SK = K.replace(/\b(K6_[A-Z_]+) = true\b/g, '$1 = false');
+  if (SK !== K) cesit[YENI + '0.html'] = SK;
+  /* F12-7f taban gürültüsü: tabanın ikinci kopyası <taban>x (kendi kendine belirlenimlilik; --sifir ile ölçülür) */
+  cesit[TABAN + 'x.html'] = cesit[TABAN + '.html'];
   /* denetim çeşidi k3k: k3'ün ikinci kopyası → k3'ün kendi kendine belirlenimliliğini ölçer (taban gürültüsü) */
   cesit['k3k.html'] = cesit['k3.html'];
   /* tanı çeşidi k3m: k3, ama her dönüşüm çağrısından sonra setTransform(getTransform()) — dönüşümü çift duyarlıklı matristen
@@ -199,13 +208,13 @@ const KOS = String(async function kos(o) {
         veri[ad] = b ? tuv[ad].getImageData(0, 0, W, Hh).data : null;
         if (!b) veri[ad + ':hata'] = hata || 'bitmap yok';
       }
-      const a = veri.k3;
+      const a = veri[o.taban];
       const kayit = { id: s.id, t, fark: {}, dolu: null };
       if (a) { let f = 0, n = 0; for (let i = 0; i < a.length; i += 4 * 101) { n++; if (Math.abs(a[i] - a[0]) + Math.abs(a[i + 1] - a[1]) + Math.abs(a[i + 2] - a[2]) > 24) f++; } kayit.dolu = f / n; }
       for (const ad of o.adlar) {
-        if (ad === 'k3') continue;
+        if (ad === o.taban) continue;
         const b = veri[ad];
-        if (!a || !b) { kayit.fark[ad] = { hata: (veri['k3:hata'] || '') + ' / ' + (veri[ad + ':hata'] || '') }; continue; }
+        if (!a || !b) { kayit.fark[ad] = { hata: (veri[o.taban + ':hata'] || '') + ' / ' + (veri[ad + ':hata'] || '') }; continue; }
         const top = [0, 0, 0, 0], en = [0, 0, 0, 0]; let px8 = 0, px1 = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
         for (let i = 0; i < a.length; i += 4) {
           let m = 0;
@@ -233,7 +242,7 @@ try {
   let ver = null;
   for (let i = 0; i < 60 && !ver; i++) { try { ver = await (await fetch('http://127.0.0.1:' + PORT + '/json/version')).json(); } catch (e) { await uyu(200); } }
   if (!ver) throw new Error('Chrome başlamadı');
-  console.log('Chrome ' + ver.Browser + ' · kosular ' + KOSULAR.join(',') + ' · çeşitler k3 vs ' + CESITLER.join(',') + ' · sahne başına ' + T_SAY + ' kare');
+  console.log('Chrome ' + ver.Browser + ' · kosular ' + KOSULAR.join(',') + ' · çeşitler ' + TABAN + ' vs ' + CESITLER.join(',') + ' · sahne başına ' + T_SAY + ' kare');
   const t = await (await fetch('http://127.0.0.1:' + PORT + '/json/new?about:blank', { method: 'PUT' })).json();
   ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
@@ -243,13 +252,13 @@ try {
     if (x.type === 'page' && x.id !== t.id) await fetch('http://127.0.0.1:' + PORT + '/json/close/' + x.id);
   }
   // ısınma: ilk host/iframe/yazı tipi maliyeti ölçüme girmesin
-  const adlar = ['k3', ...CESITLER];
+  const adlar = [TABAN, ...CESITLER.filter((x) => x !== TABAN)];
   const tumSure = {}; for (const ad of adlar) tumSure[ad] = [];
   const kodOzet = [];   // { id, ad, n, ortMax[4], enMax[4], gecti }
   for (const is of isler) {
     await ustAc();
     const kaynak = {}; for (const ad of adlar) kaynak[ad] = KABUK + '/' + ad + '.html?r=' + id;
-    const o = { adlar, kaynak, proje: is.proje, sahneler: is.sahneler, tSay: T_SAY };
+    const o = { adlar, kaynak, taban: TABAN, proje: is.proje, sahneler: is.sahneler, tSay: T_SAY };
     const r = await ev('(' + KOS + ')(' + JSON.stringify(o) + ')');
     console.log('\n[kosu-' + is.kosu + '] ' + is.sahneler.length + ' sahne');
     for (const ad of adlar) {
@@ -260,6 +269,10 @@ try {
     }
     for (const s of is.sahneler) {
       const k = r.kareler.filter((x) => x.id === s.id);
+      /* --sifir: kare farkı 0 olmalı; tek istisna taban gürültüsü — aynı karede tabanın kendi kopyası (<taban>x) da fark veriyorsa
+         ve fark kanal başına ≤ 1 ise (rasterleyici belirlenimsizliği) kare geçer */
+      const sifirMi = (x, ad) => { const f = x.fark[ad], g = x.fark[TABAN + 'x'];
+        return !!f && !f.hata && (f.px1 === 0 || (ad !== TABAN + 'x' && !!g && !g.hata && g.px1 > 0 && Math.max(...f.en) <= 1)); };
       for (const ad of CESITLER) {
         const ks = k.map((x) => x.fark[ad]);
         const hatali = ks.filter((x) => x.hata);
@@ -267,13 +280,14 @@ try {
         const ortMax = [0, 1, 2, 3].map((c) => Math.max(0, ...ok.map((x) => x.ort[c])));
         const enMax = [0, 1, 2, 3].map((c) => Math.max(0, ...ok.map((x) => x.en[c])));
         const dolu = Math.max(0, ...k.map((x) => x.dolu || 0));
-        const durum = r.durum[ad] && r.durum[ad][s.id], durum3 = r.durum.k3 && r.durum.k3[s.id];
-        const gecti = durum === 'hazir' && durum3 === 'hazir' && dolu > 0.01 && !hatali.length && ortMax.every((x) => x <= ORT_MAX) && enMax.every((x) => x <= EN_MAX);
+        const durum = r.durum[ad] && r.durum[ad][s.id], durum3 = r.durum[TABAN] && r.durum[TABAN][s.id];
+        const gecti = durum === 'hazir' && durum3 === 'hazir' && dolu > 0.01 && !hatali.length && ortMax.every((x) => x <= ORT_MAX) && enMax.every((x) => x <= EN_MAX) &&
+          (!SIFIR || k.every((x) => sifirMi(x, ad)));
         kodOzet.push({ id: s.id, ad, n: ok.length, hatali: hatali.length, ortMax, enMax, gecti, px8: Math.max(0, ...ok.map((x) => x.px8)) });
         const kotu = k.filter((x) => x.fark[ad].hata || x.fark[ad].px8 || AYRINTI);
         const satir = '  ' + (gecti ? 'GEÇTİ' : 'KALDI') + ' ' + s.id + ' ' + ad.padEnd(4) + ' n=' + ok.length + (hatali.length ? ' hata=' + hatali.length : '') +
-          ' ort(RGBA)≤' + ortMax.map((x) => x.toFixed(3)).join('/') + ' en(RGBA)≤' + enMax.join('/') + ' px>8≤' + Math.max(0, ...ok.map((x) => x.px8)) +
-          ' dolu≤%' + Math.round(dolu * 100) + (durum !== 'hazir' || durum3 !== 'hazir' ? ' durum k3=' + durum3 + ' ' + ad + '=' + durum : '');
+          ' ort(RGBA)≤' + ortMax.map((x) => x.toFixed(3)).join('/') + ' en(RGBA)≤' + enMax.join('/') + ' px>8≤' + Math.max(0, ...ok.map((x) => x.px8)) + ' px>0≤' + Math.max(0, ...ok.map((x) => x.px1)) +
+          ' dolu≤%' + Math.round(dolu * 100) + (durum !== 'hazir' || durum3 !== 'hazir' ? ' durum ' + TABAN + '=' + durum3 + ' ' + ad + '=' + durum : '');
         console.log(satir);
         if (!gecti || AYRINTI) for (const x of kotu) console.log('      t=' + x.t + ' ' + JSON.stringify(x.fark[ad]));
       }
@@ -285,19 +299,19 @@ try {
     const g = L.filter((x) => x.gecti).length;
     console.log('  ' + ad + ': ' + g + '/' + L.length + ' sahne geçti, ' + L.reduce((a, x) => a + x.n, 0) + ' kare; en kötü ortalama ' +
       Math.max(...L.map((x) => Math.max(...x.ortMax))).toFixed(3) + ' / en kötü en çok ' + Math.max(...L.map((x) => Math.max(...x.enMax))));
-    if (g !== L.length && ad === YENI) cikis = 1;
-    if (ad === YENI + 'b' && g) { console.log('  SAĞLAMA KALDI: oynatma kapalıyken ' + g + ' sahne yine k3 ile aynı — kayıt yolu kullanılmıyor olabilir'); cikis = 1; }
+    if (g !== L.length && (ad === YENI || ad === YENI + '0')) cikis = 1;
+    if (ad === YENI + 'b' && g) { console.log('  SAĞLAMA KALDI: oynatma kapalıyken ' + g + ' sahne yine ' + TABAN + ' ile aynı — kayıt yolu kullanılmıyor olabilir'); cikis = 1; }
   }
-  const m3 = medyan(tumSure.k3), p3 = yuzdelik(tumSure.k3, 0.95);
-  console.log('  süre (gidiş-dönüş + rasterleme, ms): k3 medyan ' + m3.toFixed(1) + ' p95 ' + p3.toFixed(1) + ' (n=' + tumSure.k3.length + ')');
+  const m3 = medyan(tumSure[TABAN]), p3 = yuzdelik(tumSure[TABAN], 0.95);
+  console.log('  süre (gidiş-dönüş + rasterleme, ms): ' + TABAN + ' medyan ' + m3.toFixed(1) + ' p95 ' + p3.toFixed(1) + ' (n=' + tumSure[TABAN].length + ')');
   for (const ad of CESITLER) {
     const m = medyan(tumSure[ad]), p = yuzdelik(tumSure[ad], 0.95);
-    console.log('  ' + ad + ' medyan ' + m.toFixed(1) + ' p95 ' + p.toFixed(1) + ' · oran ' + ad + '/k3 medyan ' + (m / m3).toFixed(3) + ' p95 ' + (p / p3).toFixed(3));
+    console.log('  ' + ad + ' medyan ' + m.toFixed(1) + ' p95 ' + p.toFixed(1) + ' · oran ' + ad + '/' + TABAN + ' medyan ' + (m / m3).toFixed(3) + ' p95 ' + (p / p3).toFixed(3));
   }
   /* toplam ve sahnenin ilk karesi (U5 çözücüsü (sahne, w, h) başına ilk istekte hesaplar; maliyet burada görünür) */
   const top = (a) => a.reduce((x, y) => x + (y || 0), 0), ilk = (a) => a.filter((_, i) => i % T_SAY === 0);
-  const T3 = top(tumSure.k3), I3 = medyan(ilk(tumSure.k3));
-  console.log('  toplam ms: k3 ' + T3.toFixed(0) + ' · ilk kare medyan k3 ' + I3.toFixed(1));
+  const T3 = top(tumSure[TABAN]), I3 = medyan(ilk(tumSure[TABAN]));
+  console.log('  toplam ms: ' + TABAN + ' ' + T3.toFixed(0) + ' · ilk kare medyan ' + TABAN + ' ' + I3.toFixed(1));
   for (const ad of CESITLER) {
     const T = top(tumSure[ad]), I = ilk(tumSure[ad]);
     console.log('  ' + ad + ' toplam ' + T.toFixed(0) + ' (oran ' + (T / T3).toFixed(3) + ') · ilk kare medyan ' + medyan(I).toFixed(1) +
