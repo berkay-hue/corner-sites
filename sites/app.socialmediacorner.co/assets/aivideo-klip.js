@@ -524,10 +524,13 @@
     video: [...havuz.keys()],
   });
 
+  /* F18-4 K9: kisi(i) → sahne i'nin Pexels klibinde insan etiketi var mı (true/false); kayıt yoksa null ("ölçülemedi") */
+  const kisi = i => { const k = kayit.get(i); return k ? k.kisi === true : null; };
+
   return Object.freeze({
     AZAMI_VIDEO, AZAMI_KLIP, ESIK, PAY, ILERI, GECIS_PAY, ZAMAN_ASIMI, ONCEDEN, ACILIS, PERDE_BITMAP, PERDE_SADE_ALFA,
     PARLAK_ESIK, ZINCIR_PAY, PERDE_BITMAP_ARALIK, PERDE_SADE_ARALIK,
     kur, ayarla, kapak, klipZaman, hedefZaman, basAl, klipCiz, klipHazir, klipVar, birak, atif, atiflar, durum, perdeAlfa, perdeDurum,
-    disaBasla, disaBitir, disaCiz, disaMi,
+    disaBasla, disaBitir, disaCiz, disaMi, kisi,
   });
 });
