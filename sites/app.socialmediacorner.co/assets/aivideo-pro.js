@@ -116,7 +116,9 @@
       for (const z of Z) {
         const s = D.tamam[z.sahne], r = hucre(z.k);
         let bmp = null;
-        if (sonuc && sonuc[s.id] && sonuc[s.id].ok !== false) {
+        // yukle yalnız ilk aktifMax sahneyi bekler; kalanlar sonuc'ta yoktur ('bekliyor') ve host.kare onları tembel açar.
+        // Bu yüzden YALNIZ açıkça reddedilen (ok === false) sahne atlanır; yedek/reddedilen sahnede host.kare zaten null döner.
+        if (!(sonuc && sonuc[s.id] && sonuc[s.id].ok === false)) {
           try { bmp = await H.kare(s.id, z.yerel, SAYFA.kw, SAYFA.kh); } catch (e) { bmp = null; }
         }
         if (bmp) ctx.drawImage(bmp, r.x, r.y, r.w, r.h);    // bitmap sahibi host'tur; burada kapatılmaz

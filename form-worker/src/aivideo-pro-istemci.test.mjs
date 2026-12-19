@@ -129,14 +129,19 @@ function sahteHost(o = {}) {
   return {
     kayit,
     ac: async (x) => { kayit.ac.push(x); },
+    // gerçek host gibi: yukle yalnız ilk aktifMax (3) sahneyi bekler; kalanlar sonuçta YOK ('bekliyor', kare tembel açar)
     yukle: async (liste) => {
       kayit.yukle.push(liste);
-      const r = {};
-      for (const s of liste) r[s.id] = o.red && o.red.includes(s.id) ? { ok: false, hata: "yasak" } : { ok: true };
+      const r = {}, aktif = o.aktif === undefined ? 3 : o.aktif;
+      liste.forEach((s, i) => {
+        if (o.red && o.red.includes(s.id)) r[s.id] = { ok: false, hata: "yasak" };
+        else if (i < aktif) r[s.id] = { ok: true };
+      });
       return r;
     },
     kare: async (id, t, w, h) => {
       kayit.kare.push([id, t, w, h]);
+      if (o.red && o.red.includes(id)) return null;   // gerçek host: yedek/reddedilen sahnede null
       if (o.bos && o.bos.includes(id)) return null;
       if (o.hata && o.hata.includes(id)) throw new Error("kare");
       return { bmp: id, t };
@@ -188,6 +193,8 @@ test("pro istemci: temasSayfasi — 24 sahnede yalnız gereken ≤ 12 sahne yük
   assert.deepEqual(H.kayit.yukle[0].map((s) => s.id), [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23].map((i) => "s" + i));
   assert.equal(S.kareler[0].durum, "yedek");
   assert.equal(S.kareler.filter((k) => k.durum === "ok").length, 11);
+  assert.ok(H.kayit.kare.some(([id]) => id === "s23"), "yukle'nin beklemediği (aktifMax sonrası) sahneye de kare istenir");
+  assert.deepEqual(S.kareler.slice(3).map((k) => k.durum), Array(9).fill("ok"), "4. sahneden sonrası yer tutucu kalmaz");
   await assert.rejects(P.temasSayfasi({}, [], { host: H, tuval: T.tuval }), /sahne/);
 });
 
