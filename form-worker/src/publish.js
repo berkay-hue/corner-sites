@@ -205,16 +205,21 @@ export function cleanOpts(v) {
     brand_organic_toggle: bool("brand_organic_toggle", false), brand_content_toggle: bool("brand_content_toggle", false),
     is_aigc: bool("is_aigc", false),
   };
+  // F18-15: ai_uretim (gerçekçi üretken AI medya; aivideo-platform.js aiUretimMi) is_aigc'i zorla açar. Yalnız true iken kanonik
+  // JSON'a girer: false/yok iken çıktı (ve body_hash) öncekiyle bayt bayt aynı.
+  const aiU = bool("ai_uretim", false);
+  if (aiU) o.is_aigc = true;
   if (o.brand_content_toggle && pl === "SELF_ONLY") throw new Bad("tt_branded_private");
   if (v.duration_sec != null && v.duration_sec !== "") {
     const d = Number(v.duration_sec);
     if (!Number.isFinite(d) || d <= 0 || d > 36000) throw new Bad("platform_opts");
     o.duration_sec = Math.round(d * 10) / 10;
   }
+  if (aiU) o.ai_uretim = true;
   return JSON.stringify(o);
 }
 
-// YouTube ayarları (platform_opts): { title, privacy_status, made_for_kids } → kanonik JSON (sabit sıra) ya da null.
+// YouTube ayarları (platform_opts): { title, privacy_status, made_for_kids, ai_uretim? } → kanonik JSON (sabit sıra) ya da null.
 // title 1–100 karakter, < ve > içeremez (YouTube reddeder: 400 yt_title); taslakta boş kalabilir, gönderme/onayda zorunlu
 // (yt_opts). privacy_status varsayılanı "public". made_for_kids'in varsayılanı yok (COPPA beyanı): onayda zorunlu.
 export const YT_TITLE_MAX = 100;
@@ -231,7 +236,9 @@ export function cleanYtOpts(v) {
   const ps = v.privacy_status == null || v.privacy_status === "" ? "public" : v.privacy_status;
   if (!YT_PRIVACY.includes(ps)) throw new Bad("platform_opts");
   if (v.made_for_kids != null && typeof v.made_for_kids !== "boolean") throw new Bad("platform_opts");
-  return JSON.stringify({ title, privacy_status: ps, made_for_kids: v.made_for_kids ?? null });
+  // F18-15: ai_uretim → yüklemede status.containsSyntheticMedia: true. Yalnız true iken kanonik JSON'a girer (false/yok → eski çıktı).
+  if (v.ai_uretim != null && typeof v.ai_uretim !== "boolean") throw new Bad("platform_opts");
+  return JSON.stringify({ title, privacy_status: ps, made_for_kids: v.made_for_kids ?? null, ...(v.ai_uretim === true ? { ai_uretim: true } : {}) });
 }
 // Gönderme ve onay için: başlık ve çocuklara özel beyanı dolu mu
 const ytReady = opts => { const o = parseOpts(opts); return !!(o && typeof o.title === "string" && o.title && typeof o.made_for_kids === "boolean"); };
@@ -252,9 +259,14 @@ export function cleanIgItems(items) {
     return m;
   });
 }
+// F18-15: ai_uretim (gerçekçi üretken AI medya) Instagram/LinkedIn doğrudan kanalında beyan edilemez: Instagram'ın AI etiketi
+// alanı (is_ai_generated) Meta App Review bitene kadar bağlı değil, LinkedIn API'sinde alan yok; iş cron ile API'den etiketsiz
+// yayımlanırdı. Bu yüzden 400 ai_uretim_dogrudan: bu içerik yalnız hızlı paylaşla (uygulamada etiket elle açılarak) paylaşılır.
+const aiDogrudanYok = v => { if (v && typeof v === "object" && !Array.isArray(v) && v.ai_uretim === true) throw new Bad("ai_uretim_dogrudan"); };
 export function cleanIgOpts(v, media, mediaType) {
   if (v == null) return { opts: null, media, mediaType };
   if (typeof v !== "object" || Array.isArray(v)) throw new Bad("platform_opts");
+  aiDogrudanYok(v);
   if (v.format == null) return { opts: null, media, mediaType }; // {} ya da biçimsiz nesne (ör. TikTok ayarı) → yok sayılır
   if (!IG_FORMATS.includes(v.format)) throw new Bad("platform_opts");
   if (v.format === "post") {
@@ -305,6 +317,7 @@ export function cleanLiOpts(v, media, mediaType) {
   };
   if (v == null) return legacy();
   if (typeof v !== "object" || Array.isArray(v)) throw new Bad("li_opts");
+  aiDogrudanYok(v);
   if (v.format == null) return legacy(); // {} ya da biçimsiz nesne (ör. TikTok ayarı) → yok sayılır
   if (v.format === "text") return { opts: null, media: null, mediaType: "image" };
   if (!LI_FORMATS.includes(v.format)) throw new Bad("li_opts");
@@ -523,8 +536,13 @@ async function edit(c, job) {
   const runAt = "run_at" in b ? optRunAt(b.run_at) : job.run_at;
   // b.kaynak bilerek okunmaz: kaynak yalnız oluşturmada yazılır, UPDATE o sütuna dokunmaz (silinmez, değişmez)
   // platform_opts TikTok'ta, YouTube'da, Instagram'da ve LinkedIn'de okunur/yazılır
-  let opts = tt ? ("platform_opts" in b ? cleanOpts(b.platform_opts) : job.platform_opts ?? null)
-    : yt ? ("platform_opts" in b ? cleanYtOpts(b.platform_opts) : job.platform_opts ?? null) : null;
+  // F18-15: ai_uretim yapışkan: bir kez beyan edilen gerçekçi AI medya, düzenlemede alan gönderilmese de (kuyruk arayüzü) düşmez
+  // platform_opts: null (ayarları sil) da beyanı silmez: { ai_uretim: true } kalır (eksik beyan yerine fazla beyan; plan sapması 4).
+  // Nesne olmayan diğer değerler (dizi, metin) olduğu gibi geçer ve cleanOpts/cleanYtOpts 400 platform_opts verir.
+  const aiYap = v => !((tt || yt) && parseOpts(job.platform_opts)?.ai_uretim === true) ? v
+    : v == null ? { ai_uretim: true } : typeof v === "object" && !Array.isArray(v) ? { ...v, ai_uretim: true } : v;
+  let opts = tt ? ("platform_opts" in b ? cleanOpts(aiYap(b.platform_opts)) : job.platform_opts ?? null)
+    : yt ? ("platform_opts" in b ? cleanYtOpts(aiYap(b.platform_opts)) : job.platform_opts ?? null) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(igRaw, media, mediaType));
   if (li) ({ opts, media, mediaType } = cleanLiOpts(liRaw, media, mediaType));
   // IG/LinkedIn'de sütun yalnız biçim varsa ya da vardıysa yazılır (0027'siz ortamda biçimsiz düzenleme çalışmaya devam eder)

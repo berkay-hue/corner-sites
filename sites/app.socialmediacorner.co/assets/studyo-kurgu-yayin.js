@@ -29,7 +29,7 @@ function yerel(){
   function ikon(ad,cls){var s=dd.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('focusable','false');
     s.setAttribute('class','ikon'+(cls?' '+cls:''));var p=dd.createElementNS(NS,'path');p.setAttribute('d',IK[ad]||'');s.appendChild(p);return s}
   function dugme(cls,ik,metin){var b=e1('button','btn '+cls);b.type='button';b.appendChild(ikon(ik));b.appendChild(e1('span',null,metin));return b}
-  var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,MUZIK:false,slugMetin:'',onSonuc:null,
+  var x={T:t,el:e1,d:dd,EN:en,VID:true,kok:null,st:null,M:null,R:{kayit:{hidden:true}},KAYNAK:null,KAPAK:null,AI:false,AIU:false,MUZIK:false,slugMetin:'',onSonuc:null,
     DOGRULA:t('Önce e-posta adresini doğrula. Doğrulama e-postasını Hesap sayfasından yeniden gönderebilirsin.','Please verify your email first. You can resend the verification email from your Account page.'),
     MESGUL_NEDEN:t('Önceki istek sürüyor.','The previous request is still running.'),
     hesapYolu:function(){return en?'/en/hesap/settings':'/hesap/ayarlar'},
@@ -151,6 +151,7 @@ var HATA={
   tt_opts:T('TikTok paylaşım ayarları eksik: kimlerin görebileceğini seç, sonra onayla.','TikTok posting settings are missing: choose who can view the post, then approve.'),
   tt_branded_private:T('Markalı içerik (ücretli ortaklık) "Sadece ben" ile paylaşılamaz; başka bir görünürlük seç.','Branded content (paid partnership) cannot be posted as "Only me"; choose another visibility.'),
   platform_opts:T('Kanal paylaşım ayarları geçersiz (TikTok ya da YouTube). Ayarları yeniden seç.','The channel posting settings are invalid (TikTok or YouTube). Choose the settings again.'),
+  ai_uretim_dogrudan:T('Gerçekçi AI görüntü içeren video Instagram ya da LinkedIn’e otomatik paylaşılamaz. Hızlı paylaşı kullan ve uygulamada “AI ile oluşturuldu” etiketini aç.','A video with realistic AI imagery can’t be posted automatically to Instagram or LinkedIn. Use quick share and turn on the “Made with AI” label in the app.'),
   yt_opts:T('YouTube ayarları eksik: başlık yaz ve videonun çocuklara özel olup olmadığını seç.','YouTube settings are missing: enter a title and choose whether the video is made for kids.'),
   yt_title:T('YouTube başlığında < ve > karakterleri kullanılamaz.','The YouTube title cannot contain < or > characters.'),
   yt_description:T('YouTube açıklamasında < ve > kullanılamaz.','The YouTube description cannot contain < or >.'),
@@ -284,6 +285,10 @@ function kartKur(pn){
   var kgo=el('p','kr-yy-grup',T('Otomatik paylaş','Auto-post'));kgo.id=on+'g-oto';kf.appendChild(kgo);
   var ks=el('div','cip-sira');ks.setAttribute('role','group');ks.setAttribute('aria-labelledby',kgo.id);kf.appendChild(ks);
   var webmP=el('p','ipucu kr-yy-webm',WEBM);webmP.hidden=true;kf.appendChild(webmP);
+  /* F18-15: gerçekçi AI medyada (c.AIU) Instagram/LinkedIn otomatik kanalı yok: API etiketi açamaz (IG is_ai_generated bağlı değil),
+     cron etiketsiz yayımlardı. Yalnız hızlı paylaş (uygulamada etiket elle açılır); sunucu da 400 ai_uretim_dogrudan verir. */
+  var aiuP=el('p','ipucu kr-yy-aiu',T('Bu video gerçekçi AI görüntü içerdiği için Instagram ve LinkedIn’e otomatik paylaşım kapalı: bu kanallarda “AI ile oluşturuldu” etiketi yalnız uygulamada açılabiliyor. Hızlı paylaşı kullan ve etiketi paylaşırken aç.','Because this video contains realistic AI imagery, automatic posting to Instagram and LinkedIn is off: on these channels the “Made with AI” label can only be turned on in the app. Use quick share and turn the label on when posting.'));
+  aiuP.hidden=!c.AIU;kf.appendChild(aiuP);
   var bosP=el('p','ipucu kr-yy-bos');bosP.hidden=true;kf.appendChild(bosP);
   var kgh=el('p','kr-yy-grup',T('Hızlı paylaş','Quick share'));kgh.id=on+'g-hz';kf.appendChild(kgh);
   var ks2=el('div','cip-sira');ks2.setAttribute('role','group');ks2.setAttribute('aria-labelledby',kgh.id);kf.appendChild(ks2);
@@ -321,7 +326,13 @@ function kartKur(pn){
     var y=P.yemBul(ta.value);
     if(y.length)m.push(T('Etkileşim yemi gibi görünen ifade: “'+y.join('”, “')+'”. Platformlar bu tür çağrıların erişimini düşürebilir.','Looks like engagement bait: “'+y.join('”, “')+'”. Platforms may reduce reach for such calls.'));
     plP.textContent=m.join(' ');plP.hidden=!m.length;
-    if(aiP){
+    if(aiP&&c.AIU){
+      /* F18-15: gerçekçi üretken AI medya (aiUretimMi) → beyan TikTok (is_aigc) ve YouTube (containsSyntheticMedia) doğrudan kanalda
+         API ile gider; Instagram/LinkedIn ve hızlı paylaş kanallarında etiket uygulamada elle açılmalı: zorunlu hatırlatma */
+      var zu=[],gz={};secili().forEach(function(p){if(((p.p!=='tiktok'&&p.p!=='youtube')||p.elle)&&!gz[p.p]){gz[p.p]=1;zu.push(PL_AD[p.p])}});
+      aiP.hidden=!zu.length;
+      aiP.textContent=zu.length?T('Zorunlu: bu video gerçekçi AI görüntü içeriyor. '+zu.join(', ')+': API bu etiketi açmaz; paylaşırken platform uygulamasında “AI ile oluşturuldu” etiketini açın.','Required: this video contains realistic AI imagery. '+zu.join(', ')+': the API does not set this label; turn on the “Made with AI” label in the platform app when posting.'):'';
+    }else if(aiP){
       /* API ile etiket yalnız TikTok doğrudan kanalda açılır (post_info.is_aigc); diğerlerinde uygulamada elle açılmalı */
       var ea=[],ga={};secili().forEach(function(p){if((p.p!=='tiktok'||p.elle)&&!ga[p.p]){ga[p.p]=1;ea.push(PL_AD[p.p])}});
       var ac=!!(aiK&&aiK.k.checked&&ea.length);aiP.hidden=!ac;
@@ -337,7 +348,8 @@ function kartKur(pn){
   /* GENEL (AI Video): "AI ile üretildi" etiketi (E13), kendi müzik uyarısı, kapak önizlemesi + indir. Köprü sayfalarında yok. */
   var aiK=null;
   if(GENEL){
-    aiK=onay(T('“AI ile üretildi” etiketini açıklamaya ekle','Add the “Made with AI” label to the caption'),c.AI);aiK.l.classList.add('kr-yy-ai');
+    aiK=onay(T('“AI ile üretildi” etiketini açıklamaya ekle','Add the “Made with AI” label to the caption'),c.AI||c.AIU);aiK.l.classList.add('kr-yy-ai');
+    if(c.AIU)aiK.k.disabled=true; /* F18-15: gerçekçi AI medyada etiket kaldırılamaz */
     form.appendChild(aiK.l);aiK.k.addEventListener('change',sayYaz);
     form.appendChild(el('p','ipucu kr-yy-ai-ip',T('İşaretliyse paylaşımda açıklamanın sonuna eklenir; TikTok’ta ayrıca “Yapay zekâ ile üretildi” etiketi açılır.','When ticked it is added to the end of the caption when posting; on TikTok the “AI-generated” label is also turned on.')));
     aiP=el('p','ipucu kr-yy-ai-pl');aiP.hidden=true;form.appendChild(aiP);plUyar();
@@ -385,6 +397,7 @@ function kartKur(pn){
   /* GENEL: üstteki etiket ile TikTok AI etiketi iki yönlü eşit (çelişen beyan olmasın: açıklamada etiket + is_aigc=false) */
   if(aiK){ttYz.k.checked=aiK.k.checked;aiK.k.addEventListener('change',function(){ttYz.k.checked=aiK.k.checked});
     ttYz.k.addEventListener('change',function(){if(aiK.k.checked!==ttYz.k.checked){aiK.k.checked=ttYz.k.checked;sayYaz()}})}
+  if(c.AIU){ttYz.k.checked=true;ttYz.k.disabled=true}
   var sureNot=el('p','ipucu');sureNot.hidden=true;tf.appendChild(sureNot);
   var rizaP=el('p','ipucu kr-yy-riza');tf.appendChild(rizaP);
   tf.appendChild(el('p','ipucu',T('Onaylanınca video seçtiğin saatte TikTok\'a yüklenir; TikTok videoyu işlediği için paylaşım birkaç dakika sürebilir.','Once approved, the video is uploaded to TikTok at the time you picked; posting can take a few minutes while TikTok processes the video.')));
@@ -413,7 +426,9 @@ function kartKur(pn){
   yf.appendChild(el('p','ipucu',T('Onaylanınca video seçtiğin saatte YouTube kanalına yüklenir; 3 dakikaya kadar dikey ya da kare videolar Shorts olarak görünür. Açıklama videonun açıklaması olur (en çok 5000 karakter).','Once approved, the video is uploaded to the YouTube channel at the time you picked; vertical or square videos up to 3 minutes appear as Shorts. The caption becomes the video description (at most 5000 characters).')));
   form.appendChild(yf);
   function ytAyar(){
-    return {title:yb.value.trim(),privacy_status:yg.value||'public',made_for_kids:ycEvet.checked?true:ycHayir.checked?false:null};
+    var o={title:yb.value.trim(),privacy_status:yg.value||'public',made_for_kids:ycEvet.checked?true:ycHayir.checked?false:null};
+    if(c.AIU)o.ai_uretim=true; /* F18-15: sunucu status.containsSyntheticMedia: true gönderir */
+    return o;
   }
   function disBag(href,metin){var a=el('a','kr-yy-bag',metin);a.href=href;a.target='_blank';a.rel='noopener';return a}
   function rizaYaz(){
@@ -482,9 +497,11 @@ function kartKur(pn){
   }
   function ttAyar(){
     var marka=ttMarka.k.checked;
-    return {privacy_level:gs.value||null,disable_comment:!ttYorum.k.checked,disable_duet:!ttDuet.k.checked,disable_stitch:!ttStitch.k.checked,
+    var o={privacy_level:gs.value||null,disable_comment:!ttYorum.k.checked,disable_duet:!ttDuet.k.checked,disable_stitch:!ttStitch.k.checked,
       brand_organic_toggle:marka&&ttKendi.k.checked,brand_content_toggle:marka&&ttUcretli.k.checked,is_aigc:ttYz.k.checked,
       duration_sec:Math.max(0.1,Math.round((Number(c.st&&c.st.toplam)||0)*10)/10)};
+    if(c.AIU){o.ai_uretim=true;o.is_aigc=true} /* F18-15: sunucu da is_aigc'i zorlar */
+    return o;
   }
 
   form.appendChild(hata);
@@ -575,6 +592,7 @@ function kartKur(pn){
     dogru(PL).forEach(function(p){
       if(acik.indexOf(p.p)<0)return;
       if(p.p==='instagram'&&!video)return;
+      if(c.AIU&&(p.p==='instagram'||p.p==='linkedin'))return; /* F18-15: yalnız hızlı paylaş (aiuP) */
       var i=cip(p,ks);
       /* Pro gerekli: otomatik kanallar görünür ama kapalı (yükseltme bağlantısı çıktıda) */
       if(plan)kapat(i);else kullan[p.p]=true;
@@ -998,7 +1016,7 @@ if(window.MutationObserver)new MutationObserver(kur).observe(kok,{childList:true
       if(c.kapakUrl){try{URL.revokeObjectURL(c.kapakUrl)}catch(_u){}c.kapakUrl=null}
       c.st={aciklama:atifEkle(String(o.caption||''),o.atif),toplam:Math.max(0,Number(o.sureSn)||0),sahneler:[],mesgul:false,t:null};
       c.M={videoFormat:function(){return {ext:ext}},exportVideo:function(){return Promise.resolve({blob:blob,ext:ext})}};
-      c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.MUZIK=!!o.kullaniciMuzik;
+      c.KAYNAK=o.kaynak==='aivideo'?'aivideo':null;c.KAPAK=o.kapak&&o.kapak.size?o.kapak:null;c.AI=!!o.aiEtiketi;c.AIU=o.aiUretim===true;c.MUZIK=!!o.kullaniciMuzik;
       c.slugMetin=String(o.baslik||'');c.onSonuc=typeof o.onSonuc==='function'?o.onSonuc:null;
       var eski=host.querySelectorAll('.kr-yayin');for(var i=0;i<eski.length;i++)eski[i].remove();
       var ky=kartKur(host);

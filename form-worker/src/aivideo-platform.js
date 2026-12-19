@@ -75,6 +75,19 @@ export function platformKod(p) {
 }
 export const etiketSiniri = p => { const k = platformKod(p); return k ? Math.min(ETIKET_VARSAYILAN, TABLO[k].hashtag_max) : ETIKET_VARSAYILAN; };
 
+// ---- F18-15 uyum: ai_uretim (platform AI beyanı; publish_jobs.platform_opts içinde taşınır, yeni sütun yok) ----
+// Gerçekçi üretken medya (AI görsel / AI klip / avatar) üreten bir adım filmde çalıştıysa true. BUGÜN HİÇBİRİ YOK (karar 28/29/30/32
+// HAYIR, 19.12: fal.ai, Veo/Kling, avatar, müzik yok): standart, yaratıcı ve viral filmler tuval çizimidir, Pexels klipleri gerçek çekim
+// stok videodur → hepsi false. İleride üretken bir adım eklenirse o adım sahneye uretim: "<kaynak>" yazar ve kaynak adı
+// AI_URETIM_KAYNAKLARI'na eklenir (ör. "fal", "veo", "kling", "flux", "heygen"); beyan o zaman YouTube status.containsSyntheticMedia ve
+// TikTok post_info.is_aigc ile gider, Instagram/LinkedIn için paylaş kartında zorunlu hatırlatma çıkar. Girdi: film ya da { film }.
+export const AI_URETIM_KAYNAKLARI = d([]);
+export function aiUretimMi(proje) {
+  const f = proje && typeof proje === "object" ? (proje.film && typeof proje.film === "object" ? proje.film : proje) : null;
+  const s = f && Array.isArray(f.sahneler) ? f.sahneler : [];
+  return s.some(x => !!x && typeof x.uretim === "string" && AI_URETIM_KAYNAKLARI.includes(x.uretim));
+}
+
 // Bayrak: AIVIDEO_F18.platform, aivideo.js içinde f18Acik(c, uid, "platform") ile okunur (aivideo-posttan.js; F18 anahtarlarıyla aynı anlam).
 
 // ---- istem uyarlaması: kullanıcı mesajında <brif> DIŞINDA; yalnız tablodaki sabit metin + tam sayı girer. Platform yoksa "" (istem bayt bayt aynı) ----

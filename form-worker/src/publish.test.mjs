@@ -2978,3 +2978,122 @@ test("kaynak: 0038 uygulanmadan (sütun yok) kaynaklı istek yedek INSERT ile a�
   } finally { console.error = err; }
   assert.equal(z.n.sql.filter(q => /INSERT INTO publish_jobs/.test(q)).length, 1);
 });
+
+// F18-15 uyum: ai_uretim (gerçekçi üretken AI medya) → TikTok post_info.is_aigc, YouTube status.containsSyntheticMedia.
+// Yalnız true iken kanonik JSON'a girer; false/yok iken çıktı ve sağlayıcı gövdesi öncekiyle aynı kalır.
+test("F18-15 cleanOpts/cleanYtOpts: ai_uretim yalnız true iken yazılır, is_aigc'i zorla açar, yanlış tür platform_opts", () => {
+  const ttEski = cleanOpts({ privacy_level: "SELF_ONLY", is_aigc: false, duration_sec: 9 });
+  assert.equal(cleanOpts({ privacy_level: "SELF_ONLY", is_aigc: false, duration_sec: 9, ai_uretim: false }), ttEski);
+  assert.equal(JSON.parse(ttEski).ai_uretim, undefined);
+  const ttAi = JSON.parse(cleanOpts({ privacy_level: "SELF_ONLY", is_aigc: false, duration_sec: 9, ai_uretim: true }));
+  assert.deepEqual(Object.keys(ttAi).slice(-2), ["duration_sec", "ai_uretim"]);
+  assert.equal(ttAi.is_aigc, true);
+  assert.equal(ttAi.ai_uretim, true);
+  // Kanonik çıktı yeniden temizlenince aynı kalır (gidiş-dönüş)
+  assert.equal(cleanOpts(ttAi), JSON.stringify(ttAi));
+  const ytEski = cleanYtOpts({ title: "Başlık", made_for_kids: false });
+  assert.equal(cleanYtOpts({ title: "Başlık", made_for_kids: false, ai_uretim: false }), ytEski);
+  assert.equal(ytEski, JSON.stringify({ title: "Başlık", privacy_status: "public", made_for_kids: false }));
+  const ytAi = cleanYtOpts({ title: "Başlık", made_for_kids: false, ai_uretim: true });
+  assert.equal(ytAi, JSON.stringify({ title: "Başlık", privacy_status: "public", made_for_kids: false, ai_uretim: true }));
+  assert.equal(cleanYtOpts(JSON.parse(ytAi)), ytAi);
+  for (const v of ["evet", 1, 0, [], {}]) {
+    assert.throws(() => cleanOpts({ ai_uretim: v }), badCode("platform_opts"), JSON.stringify(v));
+    assert.throws(() => cleanYtOpts({ ai_uretim: v }), badCode("platform_opts"), JSON.stringify(v));
+  }
+});
+
+test("F18-15 TikTok tur: ai_uretim true → post_info.is_aigc true (is_aigc false gönderilse de); yok → kullanıcı seçimi aynen", async () => {
+  const { s, u } = await ttSetup();
+  const id = await ttJob(s, u, { opts: { privacy_level: "SELF_ONLY", is_aigc: false, ai_uretim: true } });
+  assert.equal(JSON.parse(s.row(id).platform_opts).ai_uretim, true);
+  const f = ttFake();
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+  const init = JSON.parse(f.calls.find(c => c.url === `${TT_API}/post/publish/video/init/`).body);
+  assert.equal(init.post_info.is_aigc, true);
+  assert.equal("ai_uretim" in init.post_info, false, "ai_uretim sağlayıcıya gitmez");
+  const id2 = await ttJob(s, u, { opts: { privacy_level: "SELF_ONLY", is_aigc: false } });
+  const f2 = ttFake();
+  assert.deepEqual((await s.tick(f2)).done, [{ id: id2, to: "yayinlandi", code: null }]);
+  assert.equal(JSON.parse(f2.calls.find(c => c.url === `${TT_API}/post/publish/video/init/`).body).post_info.is_aigc, false);
+});
+
+test("F18-15 YouTube tur: ai_uretim true → status.containsSyntheticMedia true; false/yok → status öncekiyle aynı (alan yok)", async () => {
+  const { s, u } = await ytSetup();
+  const id = await ytJob(s, u, { opts: { title: "AI", made_for_kids: false, ai_uretim: true } });
+  const f = ytFake();
+  assert.deepEqual((await s.tick(f)).done, [{ id, to: "yayinlandi", code: null }]);
+  assert.deepEqual(JSON.parse(f.calls[1].body).status, { privacyStatus: "public", selfDeclaredMadeForKids: false, containsSyntheticMedia: true });
+  for (const opts of [{ title: "Tuval", made_for_kids: false, ai_uretim: false }, { title: "Tuval", made_for_kids: false }]) {
+    const idN = await ytJob(s, u, { opts });
+    const fN = ytFake();
+    assert.deepEqual((await s.tick(fN)).done, [{ id: idN, to: "yayinlandi", code: null }]);
+    assert.deepEqual(JSON.parse(fN.calls[1].body).status, { privacyStatus: "public", selfDeclaredMadeForKids: false });
+  }
+});
+
+test("F18-15 düzenleme: ai_uretim yapışkan (ayar alanı gönderilmese de düşmez), beyansız iş beyansız kalır", async () => {
+  const { s, u } = await ytSetup();
+  const id = await ytJob(s, u, { opts: { title: "AI", made_for_kids: false, ai_uretim: true }, approve: false });
+  ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { platform_opts: { title: "Yeni başlık", made_for_kids: false } } }));
+  assert.deepEqual(JSON.parse(s.row(id).platform_opts), { title: "Yeni başlık", privacy_status: "public", made_for_kids: false, ai_uretim: true });
+  ok(await s.call("PUT", `/publish/jobs/${id}`, { token: u.token, body: { platform_opts: { title: "Yine", made_for_kids: false, ai_uretim: false } } }));
+  assert.equal(JSON.parse(s.row(id).platform_opts).ai_uretim, true);
+  const id2 = await ytJob(s, u, { opts: { title: "Tuval", made_for_kids: false }, approve: false });
+  ok(await s.call("PUT", `/publish/jobs/${id2}`, { token: u.token, body: { platform_opts: { title: "Tuval 2", made_for_kids: false } } }));
+  assert.equal(JSON.parse(s.row(id2).platform_opts).ai_uretim, undefined);
+  const t = await ttSetup();
+  const id3 = await ttJob(t.s, t.u, { opts: { privacy_level: "SELF_ONLY", ai_uretim: true }, approve: false });
+  ok(await t.s.call("PUT", `/publish/jobs/${id3}`, { token: t.u.token, body: { platform_opts: { privacy_level: "SELF_ONLY", is_aigc: false } } }));
+  const o3 = JSON.parse(t.s.row(id3).platform_opts);
+  assert.deepEqual([o3.is_aigc, o3.ai_uretim], [true, true]);
+});
+
+// F18-15 inceleme düzeltmeleri: (1) IG/LinkedIn doğrudan kanalda ai_uretim 400; (2) platform_opts: null beyanı silmez.
+test("F18-15 IG/LinkedIn: ai_uretim true → 400 ai_uretim_dogrudan (oluştur + düzenle); false/yok → eskisi gibi", async () => {
+  const { cleanLiOpts } = await import("./publish.js");
+  for (const v of [{ ai_uretim: true }, { format: "reels", ai_uretim: true }, { format: "story", ai_uretim: true }]) {
+    assert.throws(() => cleanIgOpts(v, GV(1), "video"), badCode("ai_uretim_dogrudan"), JSON.stringify(v));
+  }
+  for (const v of [{ ai_uretim: true }, { format: "video", ai_uretim: true }, { format: "text", ai_uretim: true }]) {
+    assert.throws(() => cleanLiOpts(v, GV(1).replace("v1", "klip"), "video"), badCode("ai_uretim_dogrudan"), JSON.stringify(v));
+  }
+  // false/yok: çıktı öncekiyle birebir
+  assert.deepEqual(cleanIgOpts({ format: "reels", ai_uretim: false }, GV(1), "video"), cleanIgOpts({ format: "reels" }, GV(1), "video"));
+  assert.deepEqual(cleanLiOpts({ format: "video", ai_uretim: false }, GV(1), "video"), cleanLiOpts({ format: "video" }, GV(1), "video"));
+  const s = setup();
+  const u = s.user("aiu@x.co");
+  await s.connect(u, "instagram", "1789");
+  await s.connect(u, "linkedin", "urn:li:person:aiu");
+  const mk = (rid, platform, body) => s.call("POST", "/publish/jobs", { token: u.token, body: { rid, platform, ...body } });
+  fails(await mk("aiu-ig1", "instagram", { body: "AI", media_url: GV(1), platform_opts: { format: "reels", ai_uretim: true } }), 400, "ai_uretim_dogrudan");
+  fails(await mk("aiu-li1", "linkedin", { body: "AI", media_url: GV(1), platform_opts: { format: "video", ai_uretim: true } }), 400, "ai_uretim_dogrudan");
+  const ig = ok(await mk("aiu-ig2", "instagram", { body: "Reel", media_url: GV(1), platform_opts: { format: "reels", ai_uretim: false } })).body.job;
+  assert.equal(s.row(ig.id).platform_opts, null);
+  fails(await s.call("PUT", `/publish/jobs/${ig.id}`, { token: u.token, body: { platform_opts: { format: "reels", ai_uretim: true } } }), 400, "ai_uretim_dogrudan");
+  assert.equal(s.row(ig.id).platform_opts, null);
+});
+
+test("F18-15 düzenleme: platform_opts null beyanı silmez (TikTok + YouTube), is_aigc açık kalır", async () => {
+  const t = await ttSetup();
+  const id = await ttJob(t.s, t.u, { opts: { privacy_level: "SELF_ONLY", ai_uretim: true }, approve: false });
+  ok(await t.s.call("PUT", `/publish/jobs/${id}`, { token: t.u.token, body: { platform_opts: null } }));
+  const o = JSON.parse(t.s.row(id).platform_opts);
+  assert.equal(o.ai_uretim, true);
+  assert.equal(o.is_aigc, true);
+  ok(await t.s.call("PUT", `/publish/jobs/${id}`, { token: t.u.token, body: { platform_opts: { privacy_level: "SELF_ONLY", is_aigc: false } } }));
+  const o2 = JSON.parse(t.s.row(id).platform_opts);
+  assert.deepEqual([o2.is_aigc, o2.ai_uretim], [true, true]);
+  const y = await ytSetup();
+  const yid = await ytJob(y.s, y.u, { opts: { title: "AI", made_for_kids: false, ai_uretim: true }, approve: false });
+  const r = await y.s.call("PUT", `/publish/jobs/${yid}`, { token: y.u.token, body: { platform_opts: null } });
+  // YouTube başlık zorunluysa null 400 verir (beyan zaten durur); kabul edilirse beyan kalmalı
+  const oy = JSON.parse(y.s.row(yid).platform_opts);
+  assert.equal(oy.ai_uretim, true, JSON.stringify(r.body));
+  // Beyansız işte null eskisi gibi
+  const id2 = await ttJob(t.s, t.u, { opts: { privacy_level: "SELF_ONLY" }, approve: false });
+  const once = t.s.row(id2).platform_opts;
+  const r2 = await t.s.call("PUT", `/publish/jobs/${id2}`, { token: t.u.token, body: { platform_opts: null } });
+  const sonra = t.s.row(id2).platform_opts;
+  assert.equal(sonra == null || JSON.parse(sonra).ai_uretim === undefined, true, `${once} → ${sonra} ${r2.status}`);
+});

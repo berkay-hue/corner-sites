@@ -1290,7 +1290,11 @@
     var ttUcretli = ttKutu('ucretli', L('Markalı içerik: video "Ücretli ortaklık" etiketiyle yayınlanır', 'Branded content: the video is labeled "Paid partnership"'), !!ttOn.brand_content_toggle);
     var ttMarkaAlt = h('div', { class: 'kq-tt-alt' }, [ttKendi.el, ttUcretli.el]);
     var ttMarkaNot = h('p', { class: 'ipucu', id: 'kq-tt-marka-i' });
-    var ttYz = ttKutu('yz', L('Yapay zekâyla üretildi (TikTok "Yapay zekâ ile üretildi" etiketi ekler)', 'Made with AI (TikTok adds an "AI-generated" label)'), !!ttOn.is_aigc);
+    // F18-15: ai_uretim (gerçekçi AI medya beyanı, AI Video paylaş kartından) varsa etiket kilitli: sunucu is_aigc'i zaten zorla açar
+    var ttAiU = ttOn.ai_uretim === true;
+    var ttYz = ttKutu('yz', L('Yapay zekâyla üretildi (TikTok "Yapay zekâ ile üretildi" etiketi ekler)', 'Made with AI (TikTok adds an "AI-generated" label)'), !!ttOn.is_aigc || ttAiU);
+    var ttYzNot = h('p', { class: 'ipucu', id: 'kq-tt-yz-i', hidden: !ttAiU, text: L('Bu video gerçekçi AI görüntü içeriyor: yapay zekâ etiketi zorunlu, kaldırılamaz.', 'This video contains realistic AI imagery: the AI-generated label is required and cannot be removed.') });
+    if (ttAiU) { ttYz.k.disabled = true; ttYz.k.setAttribute('aria-describedby', 'kq-tt-yz-i'); }
     var ttSureNot = h('p', { class: 'ipucu', hidden: true });
     var ttRiza = h('p', { class: 'ipucu kq-tt-riza' });
     var ttHata = h('p', { class: 'alan-hata', id: 'kq-tt-h', role: 'alert' });
@@ -1300,7 +1304,7 @@
       TT_DENETIMSIZ ? h('p', { class: 'bildirim bildirim-bilgi', text: L('TikTok onayı bekleniyor: şimdilik yalnız "Sadece ben" paylaşılabilir; TikTok hesabı gizli olmalı.', 'Waiting for TikTok approval: for now only "Only me" can be posted, and the TikTok account must be private.') }) : null,
       h('div', { class: 'alan-k' }, [h('label', { class: 'etiket', for: 'kq-tt-gizlilik', text: L('Bu videoyu kimler görebilir?', 'Who can view this video?') }), ttSec, ttSecIpucu]),
       h('div', { class: 'kq-tt-blok', role: 'group', 'aria-labelledby': 'kq-tt-izin-b' }, [h('p', { class: 'etiket', id: 'kq-tt-izin-b', text: L('Kullanıcılar ne yapabilir?', 'Allow users to') }), ttYorum.el, ttDuet.el, ttStitch.el, ttIzinNot]),
-      h('div', { class: 'kq-tt-blok', role: 'group', 'aria-labelledby': 'kq-tt-marka-b' }, [h('p', { class: 'etiket', id: 'kq-tt-marka-b', text: L('İçerik açıklaması', 'Disclose video content') }), ttMarka.el, ttMarkaAlt, ttMarkaNot, ttYz.el]),
+      h('div', { class: 'kq-tt-blok', role: 'group', 'aria-labelledby': 'kq-tt-marka-b' }, [h('p', { class: 'etiket', id: 'kq-tt-marka-b', text: L('İçerik açıklaması', 'Disclose video content') }), ttMarka.el, ttMarkaAlt, ttMarkaNot, ttYz.el, ttYzNot]),
       ttSureNot,
       h('p', { class: 'ipucu', text: L('Onaylanınca video seçtiğin saatte TikTok\'a yüklenir; TikTok videoyu işlediği için paylaşım birkaç dakika sürebilir.', 'Once approved, the video is uploaded to TikTok at the time you picked; posting can take a few minutes while TikTok processes the video.') }),
       ttRiza,
@@ -1413,8 +1417,9 @@
         privacy_level: ttSec.value || null,
         disable_comment: !ttYorum.k.checked, disable_duet: !ttDuet.k.checked, disable_stitch: !ttStitch.k.checked,
         brand_organic_toggle: marka && ttKendi.k.checked, brand_content_toggle: marka && ttUcretli.k.checked,
-        is_aigc: ttYz.k.checked
+        is_aigc: ttYz.k.checked || ttAiU
       };
+      if (ttAiU) o.ai_uretim = true;
       if (ttSure.durum === 'tamam' && ttSure.sn > 0 && ttSure.url === gorsel.value.trim()) o.duration_sec = ttSure.sn;
       return o;
     }
@@ -1454,12 +1459,15 @@
         h('div', { class: 'secim-sira' }, [ytEvet.el, ytHayir.el]),
         h('p', { class: 'ipucu', id: 'kq-yt-cocuk-i', text: L('YouTube her video için bu beyanı ister (ABD COPPA kuralı); varsayılan yok.', 'YouTube requires this declaration for every video (US COPPA rule); there is no default.') })
       ]),
+      ytOn.ai_uretim === true ? h('p', { class: 'ipucu kq-yt-aiu', text: L('Bu video gerçekçi AI görüntü içeriyor: YouTube\'a "değiştirilmiş ya da sentetik içerik" beyanıyla yüklenir (zorunlu, kaldırılamaz).', 'This video contains realistic AI imagery: it is uploaded to YouTube with the "altered or synthetic content" disclosure (required, cannot be removed).') }) : null,
       h('p', { class: 'ipucu', text: L('Gönderi metni videonun açıklaması olur. Onaylanınca video seçtiğin saatte YouTube kanalına Shorts olarak yüklenir.', 'The post text becomes the video description. Once approved, the video is uploaded to the YouTube channel as a Short at the time you picked.') }),
       ytHata
     ]);
     function ytAyarlar() {
       var t = ytBaslik.value.trim();
-      return { title: t || null, privacy_status: ytSec.value || 'public', made_for_kids: ytEvet.k.checked ? true : ytHayir.k.checked ? false : null };
+      var o = { title: t || null, privacy_status: ytSec.value || 'public', made_for_kids: ytEvet.k.checked ? true : ytHayir.k.checked ? false : null };
+      if (ytOn.ai_uretim === true) o.ai_uretim = true; // F18-15: beyan korunur (sunucu da yapışkan tutar)
+      return o;
     }
     ytBaslik.addEventListener('input', function () { ytBaslik.removeAttribute('aria-invalid'); ytHata.textContent = ''; ytSayacYaz(); });
     ytPanel.addEventListener('change', function () {
