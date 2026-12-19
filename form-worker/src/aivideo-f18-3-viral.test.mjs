@@ -513,3 +513,17 @@ test("istemci bağlantısı: aivideo.js viral anahtarı + govde.kip + B kancası
     assert.ok(H.indexOf("/assets/aivideo-viral.js?v=") < H.indexOf("/assets/aivideo.js?v="), h);
   }
 });
+
+test("düzenleyici: kayıt durumu öğesi (kd) B kancası düğmesiyle ezilmez; AR.cubuk kayıt durumu <p>'sini alır", () => {
+  const JS = oku("assets/aivideo.js");
+  const bas = JS.indexOf("function duzenleyici(");
+  assert.ok(bas > 0);
+  const cub = JS.indexOf("AR.cubuk({EN:EN,kd:kd", bas);
+  assert.ok(cub > bas, "AR.cubuk kd:kd ile çağrılır");
+  const govde = JS.slice(bas, cub);
+  const kdTanim = govde.match(/\bvar kd=/g) || [];
+  assert.equal(kdTanim.length, 1, "duzenleyici içinde AR.cubuk'tan önce tek 'var kd=' olmalı");
+  assert.match(govde, /var kd=el\('p','ipucu'\);P\.kayitDurum=kd;/);
+  assert.match(govde, /var kbd=VRM\?VRM\.kancaDugme\(/);
+  assert.match(govde, /if\(kbd\)ustE\.appendChild\(kbd\)/);
+});

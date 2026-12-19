@@ -624,7 +624,7 @@ function duzenleyici(o,sessiz){
   var ust=bolum('av-duz-b',T('AI Video düzenleyici','AI Video editor'),'av-ust');
   var ustYazi=el('p','av-yazi',T('Yazıları değiştirdikçe önizleme anında güncellenir; elle düzenleme hak harcamaz.','The preview updates as you edit; manual edits are free.'));ust.appendChild(ustYazi);
   var kd=el('p','ipucu');P.kayitDurum=kd;
-  var ustE=el('div','av-eylem');ustE.appendChild(dugme(T('Yeni oluştur','Create new'),'btn-cizgi btn-kucuk av-yeni',yeniOlustur));ustE.appendChild(dugme(T('Taslaklar','Drafts'),'btn-cizgi btn-kucuk',taslaklar));/* F18-3: viral filmde B kancası ↔ A kancası (açılış satırları) */var kd=VRM?VRM.kancaDugme(d,EN,function(){return P&&P.film},function(){sahneListe();degisti()},duyur):null;if(kd)ustE.appendChild(kd);ust.appendChild(ustE);if(o.akisNot)ust.appendChild(el('p','not av-akis-not',o.akisNot));if(o.ozelNot)ust.appendChild(el('p','not av-ozel-not',o.ozelNot));
+  var ustE=el('div','av-eylem');ustE.appendChild(dugme(T('Yeni oluştur','Create new'),'btn-cizgi btn-kucuk av-yeni',yeniOlustur));ustE.appendChild(dugme(T('Taslaklar','Drafts'),'btn-cizgi btn-kucuk',taslaklar));/* F18-3: viral filmde B kancası ↔ A kancası (açılış satırları) */var kbd=VRM?VRM.kancaDugme(d,EN,function(){return P&&P.film},function(){sahneListe();degisti()},duyur):null;if(kbd)ustE.appendChild(kbd);ust.appendChild(ustE);if(o.akisNot)ust.appendChild(el('p','not av-akis-not',o.akisNot));if(o.ozelNot)ust.appendChild(el('p','not av-ozel-not',o.ozelNot));
   a.appendChild(ust);
   var duz=el('div','av-duzen');a.appendChild(duz);
   var sol=el('div','av-sol'),sag=el('div','av-sag');
