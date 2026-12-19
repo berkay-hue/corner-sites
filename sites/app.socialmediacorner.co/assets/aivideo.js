@@ -607,7 +607,7 @@ function disaPanel(sv,sesK){
     PY.video({url:url,ad:D.dosyaAdi(f.baslik,r.uzanti,f.tohum),kur:function(host){
       return D.kapak(JSON.parse(JSON.stringify(f)),{oran:anl.oran,kalite:anl.kalite,sahne:anl.sahne,logo:anl.logo,logoAyar:anl.logoAyar,yak:anl.yak,logoKarar:anl.logoKarar}).then(null,function(){return null}).then(function(kapak){
         if(no!==isNo)return null;
-        return w.SmcYayin.ac({blob:r.blob,mime:'video/'+r.uzanti,sureSn:r.sure,caption:D.yayinMetni(f,KA&&KA.metin()?{en:EN,pay:24+KA.metin().length+2}:{en:EN}),atif:KA?KA.metin():'',kapak:kapak,baslik:f.baslik,kaynak:'aivideo',aiEtiketi:true,kullaniciMuzik:s==='dosya',kok:host});
+        return w.SmcYayin.ac({blob:r.blob,mime:'video/'+r.uzanti,sureSn:r.sure,caption:D.yayinMetni(f,KA&&KA.metin()?{en:EN,pay:24+KA.metin().length+2}:{en:EN}),atif:KA?KA.metin():'',kapak:kapak,baslik:f.baslik,kaynak:'aivideo',aiEtiketi:true,aiUretim:!!(w.SmcAvPlatform&&typeof w.SmcAvPlatform.aiUretimMi==='function'&&w.SmcAvPlatform.aiUretimMi(f)),kullaniciMuzik:s==='dosya',kok:host});
       })}});
   }
   /* F8 önizleme sesi: anahtar yalnız sesi değiştiren alanlardan; 'Ses yok' (ya da dosyasız 'Kendi ses dosyam') → sessiz */

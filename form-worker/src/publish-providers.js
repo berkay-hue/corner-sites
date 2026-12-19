@@ -683,7 +683,7 @@ async function ttUpload({ job, token, f, saveContainer, pollWait, onWrite, opts,
       disable_duet: c.creator.duet_disabled || opts.disable_duet !== false,
       disable_stitch: c.creator.stitch_disabled || opts.disable_stitch !== false,
       brand_organic_toggle: opts.brand_organic_toggle === true, brand_content_toggle: opts.brand_content_toggle === true,
-      is_aigc: opts.is_aigc === true,
+      is_aigc: opts.is_aigc === true || opts.ai_uretim === true, // F18-15: ai_uretim beyanı her zaman AI etiketi açar
     },
     source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: size, total_chunk_count: 1 },
   });
@@ -790,7 +790,10 @@ async function ytUpload({ job, token, f, onWrite, opts, ac, media: reader, setLi
       headers: { ...ttJson(token), "x-upload-content-type": type, "x-upload-content-length": String(size) },
       body: JSON.stringify({
         snippet: { title: opts.title, description: job.body ?? "", categoryId: "22" },
-        status: { privacyStatus: want, selfDeclaredMadeForKids: opts.made_for_kids },
+        // F18-15: gerçekçi üretken AI medya beyanı (https://developers.google.com/youtube/v3/docs/videos, status.containsSyntheticMedia;
+        // 2026-12-19). Yalnız ai_uretim true iken gönderilir: false/yok iken gövde öncekiyle aynı (kullanıcının dışarıda ürettiği
+        // videolar için "sentetik değil" beyanı bizim adımıza verilmez; alan verilmezse YouTube beyan yok sayar).
+        status: { privacyStatus: want, selfDeclaredMadeForKids: opts.made_for_kids, ...(opts.ai_uretim === true ? { containsSyntheticMedia: true } : {}) },
       }),
       signal: AbortSignal.timeout(PREP_TIMEOUT),
     });
