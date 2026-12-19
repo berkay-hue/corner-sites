@@ -303,7 +303,7 @@ test("bayrak: posttan '' → yalnız yönetim; '3' listesi → 3 + yönetim; kap
   assert.equal((await kota("E", F18("3"))).aivideo_posttan, true);
 });
 
-test("gövde 512 bayt üstü 413; demo 402; model hatası → kaynak döner, meşgulde sayaç iade", async () => {
+test("gövde 512 bayt üstü 413; demo 402; ilk kullanımda model hatası → kopya yazılmaz, kaynak yok, meşgulde sayaç iade", async () => {
   const db = freshDb();
   const id = taslak(db, 3);
   let r = await post(db, "/gen/aivideo", { mod: "posttan", kaynak: `d:${id}`, dolgu: "x".repeat(POSTTAN_BODY) });
@@ -314,8 +314,80 @@ test("gövde 512 bayt üstü 413; demo 402; model hatası → kaynak döner, me�
   r = await pt(db, `d:${id}`, { q: [{ status: 529, body: { type: "error", error: { type: "overloaded_error", message: "x" } } }] });
   assert.equal(r.status, 503, JSON.stringify(r.body));
   assert.equal(r.body.error, "llm_busy");
-  assert.match(r.body.kaynak, /^k:\d+$/);
+  assert.ok(!("kaynak" in r.body), "başarısız ilk kullanım k: vermez");
+  assert.equal(one(db, "SELECT COUNT(*) AS n FROM aivideo_kaynak").n, 0, "hatada kopya yok");
   assert.deepEqual(avs(db), [["avs", 0], ["avsip", 0]], "meşgulde iade");
+  // Önceki başarıdan kopya varsa hata yanıtı onun k:<id>'sini verir
+  const ok = await pt(db, `d:${id}`, { q: [llmOk(CIKTI())] });
+  assert.equal(ok.status, 200);
+  db.prepare("DELETE FROM aivideo_sonuc").run();
+  r = await pt(db, `d:${id}`, { q: [{ status: 529, body: { type: "error", error: { type: "overloaded_error", message: "x" } } }] });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.kaynak, ok.body.kaynak);
+});
+
+test("önbellek: aynı kaynak+dil 24 saat → model yok, sayaç değişmez, tavan doluyken de döner; gövde/dil değişince yeniden model; süresi geçince model", async () => {
+  const db = freshDb();
+  const id = taslak(db, 3, { meta: '{"kind":"video"}' });
+  const r1 = await pt(db, `d:${id}`, { q: [llmOk(CIKTI())] });
+  assert.equal(r1.status, 200, JSON.stringify(r1.body));
+  assert.deepEqual(avs(db), [["avs", 1], ["avsip", 1]]);
+  const row = one(db, "SELECT proje_id, mod FROM aivideo_sonuc WHERE user_id = 3");
+  assert.deepEqual({ ...row }, { proje_id: "~posttan", mod: "plan" });
+  const r2 = await pt(db, `d:${id}`);
+  assert.equal(r2.status, 200, JSON.stringify(r2.body));
+  assert.equal(r2.f.llm, 0, "isabet: model çağrılmaz");
+  assert.deepEqual(r2.body, r1.body, "aynı yanıt");
+  assert.deepEqual(avs(db), [["avs", 1], ["avsip", 1]], "sayaç değişmez");
+  // k: ile aynı içerik → aynı önbellek
+  const r3 = await pt(db, r1.body.kaynak);
+  assert.equal(r3.status, 200); assert.equal(r3.f.llm, 0);
+  // İstem sayacı doluyken bile isabet döner (429 değil)
+  db.prepare("UPDATE users SET plan = 'basic' WHERE id = 3").run();
+  const { keyOf, genDay } = await import("./generate.js");
+  const day = genDay(), k = await keyOf(ortam(db), day, "avs", 3);
+  db.prepare("UPDATE gen_usage SET n = ? WHERE kind = 'avs' AND key = ?").run(AVM.AV.ISTEM_GUN, k);
+  assert.equal((await pt(db, `d:${id}`)).status, 200, "isabet sayaçtan önce");
+  db.prepare("UPDATE gen_usage SET n = 0 WHERE kind = 'avs'").run();
+  // Dil değişince (taslak meta.lang yok, istek dili) yeniden model
+  const en = await pt(db, `d:${id}`, { dil: "en", q: [llmOk(CIKTI())] });
+  assert.equal(en.f.llm, 1);
+  // Gövde değişince yeniden model
+  db.prepare("UPDATE drafts SET body = body || ? WHERE id = ?").run("\nYeni satır — ek", id);
+  const r4 = await pt(db, `d:${id}`, { q: [llmOk(CIKTI())] });
+  assert.equal(r4.status, 200); assert.equal(r4.f.llm, 1);
+  // 24 saatten eski önbellek kullanılmaz
+  db.prepare("UPDATE aivideo_sonuc SET created_at = ?").run(Date.now() - 25 * 3600e3);
+  const r5 = await pt(db, `d:${id}`, { q: [llmOk(CIKTI())] });
+  assert.equal(r5.f.llm, 1);
+  // Başka kullanıcı aynı içerikte önbelleği görmez (kendi taslağı)
+  const idA = taslak(db, 1);
+  const a = await pt(db, `d:${idA}`, { who: "A", q: [llmOk(CIKTI())] });
+  assert.equal(a.f.llm, 1);
+});
+
+test("sayaç doluyken (429) kopya yazılmaz, model çağrılmaz", async () => {
+  const db = freshDb();
+  const id = taslak(db, 3);
+  db.prepare("UPDATE users SET plan = 'basic' WHERE id = 3").run();
+  const { keyOf, genDay } = await import("./generate.js");
+  const day = genDay(), k = await keyOf(ortam(db), day, "avs", 3);
+  db.prepare("INSERT INTO gen_usage (day, kind, key, n) VALUES (?, 'avs', ?, ?)").run(day, k, AVM.AV.ISTEM_GUN);
+  const r = await pt(db, `d:${id}`);
+  assert.equal(r.status, 429);
+  assert.equal(r.f.llm, 0);
+  assert.ok(!("kaynak" in r.body));
+  assert.equal(one(db, "SELECT COUNT(*) AS n FROM aivideo_kaynak").n, 0);
+});
+
+test("video taslağında 'metin — alt' satırı yoksa sabit sahne yok: model sahne çıkarır, <sahneler> gönderilmez", async () => {
+  const db = freshDb();
+  const id = taslak(db, 3, { body: "\n\nSadece açıklama metni, sahne satırı yok." });
+  const sah = [{ metin: "Model sahnesi", alt: "alt", seslendirme: "ses" }];
+  const r = await pt(db, `d:${id}`, { q: [llmOk(CIKTI({ sahneler: sah }))] });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(!r.f.bodies[0].messages[0].content.includes("<sahneler>"));
+  assert.deepEqual(r.body.sahneler.map(s => s.metin), ["Model sahnesi"]);
 });
 
 test("istem sayacı ortak: avs ISTEM_GUN'e dolunca posttan 429", async () => {
@@ -375,6 +447,12 @@ test("kaynak: wrangler AIVIDEO_F18 posttan=1; 0043 yalnız ekleme, sqlite_sequen
   assert.ok(av.includes("mod:'posttan'"), "istemci posttan çağırır");
   assert.ok(/q\.get\('kaynak'\)\|\|q\.get\('source'\)/.test(av), "?kaynak= / ?source=");
   assert.ok(av.includes("govde.mod==='posttan'"), "Turnstile yok");
+  // Geri al posttan'ın değiştirdiği dil/süre/oran seçimlerini de geri yazar; başarıda adres ?kaynak=k:<id>, Oluştur'da temizlenir
+  assert.ok(av.includes("onceki=anlik();ptSecim={dil:o.dil.value,sure:o.sure.value,oran:o.oran.value};"), "secim saklanır");
+  assert.ok(av.includes("doldur(onceki);onceki=null;/*") && /var sc=ptSecim;ptSecim=null;if\(sc\)\{o\.dil\.value=sc\.dil;o\.sure\.value=sc\.sure;o\.oran\.value=sc\.oran/.test(av), "Geri al secim yazar");
+  assert.ok(av.includes("ptSecim=null;onceki=anlik();var an=doldur(b,true)"), "İstemi geliştir posttan seçimini unutur");
+  assert.ok(av.includes("kaynakUrl(y.kaynak)") && av.includes("q.set(T('kaynak','source'),v)"), "adres k:<id>");
+  assert.ok(av.includes("OZ.iptal();kaynakUrl('');"), "Oluştur adresi temizler");
   assert.ok(A("hak-cip.js").includes("aivideo_posttan"));
   for (const [f, on] of [["studyo-kabuk.js", "kaynak=d:"], ["smc-hesap.js", "kaynak=d:"], ["studyo-kuyruk.js", "kaynak=j:"]]) {
     const s = A(f);

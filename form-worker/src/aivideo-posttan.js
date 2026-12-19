@@ -2,11 +2,12 @@
 // kuyruk işinden (j:<publish_jobs.id>) ya da kayıtlı kopyasından (k:<aivideo_kaynak.id>, ≤30 gün) AI Video brif formunu doldurur.
 // Üretim başlatmaz: yanıt { brif, sahneler, arka_plan?, kaynak:"k:<id>" } istemcide F12-6 formuna yazılır, kullanıcı "Oluştur"a basar.
 // Her arama WHERE id = ? AND user_id = ? (başkasının kimliği 404, biçim dışı önek 400). d:/j: ilk kullanımda aivideo_kaynak'a
-// kopyalanır (0043; saatlik cron 30 günden eskiyi siler), istemci URL'yi k:<id>'ye çevirir: taslak silinse de bağlantı çalışır.
+// kopyalanır (yalnız başarılı yanıtta; 0043, saatlik cron 30 günden eskiyi siler), istemci URL'yi k:<id>'ye çevirir: taslak silinse de
+// bağlantı çalışır. Aynı kaynak+dil 24 saat önbellekte (aivideo_sonuc "~posttan"): isabet model çağırmaz, sayaç düşmez.
 // Model claude-haiku-5-5 (ucuz çıkarım), sayaç istem ile ortak (avs/avsip), ölçüm aivideo_istem (istem alt tavanına girer).
 // Video/karusel taslağında sahneler gövdeden belirlenimli çıkar (metin — alt satırları); model yalnız seslendirme yazar.
 // Bayrak AIVIDEO_F18.posttan (f18Acik): ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
-import { json, fail, counts, decr, noTable, batchLater, olcum, keyOf, genDay, ipPrefix, reserve, trialOut } from "./generate.js";
+import { json, fail, sha, counts, decr, noTable, batchLater, olcum, keyOf, genDay, ipPrefix, reserve, trialOut } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, AMAC, TON, SURE, SURE_SAHNE, metin, brifAlanTemizle, yonetimMi, tavanDurum, sahteMi, SINIRSIZ } from "./aivideo.js";
 import { kacir } from "./aivideo-istem.js";
@@ -14,6 +15,11 @@ import { kacir } from "./aivideo-istem.js";
 export const POSTTAN_BODY = 512;
 export const POSTTAN_MODEL = "claude-haiku-5-5";
 export const KAYNAK_RE = /^([dkj]):([1-9]\d{0,11})$/;
+// Önbellek: aynı kaynak (platform+konu+gövde) + dil 24 saat aivideo_sonuc'ta (proje_id "~posttan"; 0037 CHECK plan|revize
+// olduğundan mod='plan', ~istem gibi). İsabet tavan/sayaç/rezervasyondan önce döner: model çağrılmaz, hak düşmez.
+// Ham model çıktısı saklanır, her isabette posttanTemizle yeniden koşar. İstem/şema değişince POSTTAN_SURUM artırılır.
+export const POSTTAN_SURUM = "pt1";
+const POSTTAN_PROJE = "~posttan";
 const GUN = 864e5, KAYNAK_GUN = 30, KAYNAK_MAX = 12000, LLM_MAX = 4000, SAHNE_MAX = 14, LLM_SAHNE = 8, MAX_TOK = 1200;
 
 // ---- bayrak ----
@@ -90,8 +96,18 @@ export function sureSec(sahneler) {
   return s;
 }
 
-// Kaynağı bul: { tur, kaynakId, platform, topic, body, meta, kid? } | { hata:[kod, durum, ek] }
+// Kaynağı bul: { tur, kaynakId, platform, topic, body, meta, kid?, onceki? } | null
+// d:/j: için var olan kopyanın kimliği "onceki"ye yazılır (hata yanıtında k:<id> döner; tablo yoksa burada noTable → 503, model çağrılmadan).
 async function kaynakBul(c, a, tur, id) {
+  const k = await kaynakOku(c, a, tur, id);
+  if (k && !k.kid) {
+    const r = await c.db.prepare("SELECT id FROM aivideo_kaynak WHERE user_id = ? AND tur = ? AND kaynak_id = ? AND created_at >= ?")
+      .bind(a.user.id, k.tur, k.kaynakId, Date.now() - KAYNAK_GUN * GUN).first();
+    if (r) k.onceki = r.id;
+  }
+  return k;
+}
+async function kaynakOku(c, a, tur, id) {
   const uid = a.user.id;
   if (tur === "d") {
     const r = await c.db.prepare("SELECT id, platform, topic, body, meta FROM drafts WHERE id = ? AND user_id = ? AND site = ? AND created_at >= datetime('now', '-3 days')")
@@ -191,7 +207,23 @@ export async function posttan(c, a) {
   if (!k) return fail("not_found", 404, origin);
   if (!k.body.trim()) return fail("bad_input", 400, origin, { field: "kaynak" });
   const dil = ["tr", "en"].includes(k.meta.lang) ? k.meta.lang : body.dil === "en" ? "en" : "tr";
-  const sabit = k.tur === "d" && k.platform === "video" ? sahneCoz(k.body) : null;
+  // Gövdede "metin — alt" satırı yoksa sahneCoz [] döner: boş dizi sabit sayılmaz, model sahne çıkarır
+  const s0 = k.tur === "d" && k.platform === "video" ? sahneCoz(k.body) : null;
+  const sabit = s0 && s0.length ? s0 : null;
+  const ap = k.tur === "j" ? arkaPlan(k.meta) : null;
+  const tamam = (temiz, kid) => json({ ok: true, brif: temiz.brif, sahneler: temiz.sahneler, ...(ap && { arka_plan: ap }), kaynak: `k:${kid}`, charged: false }, 200, origin);
+  const kaydet = async () => k.kid || kaynakKaydet(c, uid, k);  // d:/j: her başarıda kopya tazelenir (30 gün yeniden başlar)
+
+  const hash = await sha(`${POSTTAN_SURUM}|posttan|${POSTTAN_MODEL}|${dil}|${sabit ? "sabit" : "model"}|${JSON.stringify([k.platform, k.topic, k.body.slice(0, LLM_MAX)])}`);
+  const onb = await onbellekOku(c, uid, hash);
+  if (onb) {
+    const temiz = posttanTemizle(onb, k, dil, sabit);
+    if (temiz.ok) {
+      let kid;
+      try { kid = await kaydet(); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+      return tamam(temiz, kid);
+    }
+  }
 
   let t; const yon = await yonetimMi(c, uid);
   try { t = await tavanDurum(c, day, yon); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
@@ -202,15 +234,11 @@ export async function posttan(c, a) {
   const full = n.avs + 1 > SG ? "istem" : n.avsip + 1 > SIP ? "ip" : null;
   if (full) return fail("daily_limit", 429, origin, { scope: full });
 
-  // Kopya önce (model hatasında da k:<id> döner; aynı kaynak tek satır, 30 gün sayacı yenilenir)
-  let kid = k.kid;
-  if (!kid) {
-    try { kid = await kaynakKaydet(c, uid, k); } catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
-  }
-  const kaynak = `k:${kid}`;
+  // Kopya yalnız başarıda yazılır (ret/hata satır bırakmaz); k: ile gelindiyse hata yanıtında da aynı k:<id> döner (d:/j: için önceki başarıdan kalan kopya varsa o)
+  const once = k.kid || k.onceki ? { kaynak: `k:${k.kid || k.onceki}` } : {};
   const it = [{ name: "avs", kind: "avs", key: sK, inc: 1, max: SG }, { name: "avsip", kind: "avsip", key: ipK, inc: 1, max: SIP }];
   const r = await reserve(db, day, it);
-  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avs") ? "istem" : "ip", kaynak });
+  if (!r.ok) return fail("daily_limit", 429, origin, { scope: r.failed.includes("avs") ? "istem" : "ip", ...once });
 
   let o, err, temiz;
   try {
@@ -226,10 +254,35 @@ export async function posttan(c, a) {
   }
   await olcum(c, "aivideo_istem", uid, o, err);
   if (!err) {
-    const ap = k.tur === "j" ? arkaPlan(k.meta) : null;
-    return json({ ok: true, brif: temiz.brif, sahneler: temiz.sahneler, ...(ap && { arka_plan: ap }), kaynak, charged: false }, 200, origin);
+    let kid;
+    try { kid = await kaydet(); } catch (e) {
+      if (!noTable(e)) throw e;
+      await batchLater(c.ctx, db, decr(db, day, it));
+      return fail("migration_pending", 503, origin);
+    }
+    await onbellekYaz(c, uid, hash, o.obj);
+    return tamam(temiz, kid);
   }
   const [kod, durum, sinif] = hataSinifi(err);
   if (sinif === "hepsi") await batchLater(c.ctx, db, decr(db, day, it));
-  return json({ ok: false, error: kod, kaynak, charged: false }, durum, origin);
+  return json({ ok: false, error: kod, ...once, charged: false }, durum, origin);
+}
+
+async function onbellekOku(c, uid, hash) {
+  try {
+    const r = await c.db.prepare("SELECT sonuc FROM aivideo_sonuc WHERE user_id = ? AND proje_id = ? AND istem_hash = ? AND created_at > ?")
+      .bind(uid, POSTTAN_PROJE, hash, Date.now() - AV.ONBELLEK_MS).first();
+    return r ? JSON.parse(r.sonuc) : null;
+  } catch (e) {
+    if (noTable(e) || e instanceof SyntaxError) return null;
+    throw e;
+  }
+}
+async function onbellekYaz(c, uid, hash, obj) {
+  try {
+    await c.db.prepare("INSERT OR REPLACE INTO aivideo_sonuc (user_id, proje_id, istem_hash, mod, sonuc, created_at) VALUES (?, ?, ?, 'plan', ?, ?)")
+      .bind(uid, POSTTAN_PROJE, hash, JSON.stringify(obj), Date.now()).run();
+  } catch (e) {
+    console.log("posttan onbellek", e?.message?.slice(0, 80));
+  }
 }
