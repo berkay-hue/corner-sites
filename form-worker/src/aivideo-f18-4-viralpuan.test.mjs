@@ -455,14 +455,14 @@ function sahteDom() {
 }
 const bekle = (ms = 0) => new Promise(r => setTimeout(r, ms));
 
-async function panel({ film, quota, fetchYanit, aiAcik = true, ctx = {} }) {
+async function panel({ film, quota, fetchYanit, aiAcik = true, ctx = {}, duyur = () => {} }) {
   const d = sahteDom(), istek = [], eylem = [];
   const govdeEl = d.createElement("div"), kart = d.createElement("div"); kart.id = "av-paylas-kart"; govdeEl.appendChild(kart);
   const ta = d.createElement("textarea");
   const w = { fetch: async (u, i) => { istek.push({ u, b: JSON.parse(i.body) }); return { json: async () => fetchYanit }; }, AbortController };
   const V = { ...VRM, quotaAl: async () => quota };
   const p = C.bagla({ w, d, EN: false, film: () => film, ctx: () => Promise.resolve(CTX(ctx)), VRM: V, api: "https://api.test", jeton: () => "tok", aiAcik: () => aiAcik,
-    S: { enAzVurus: () => 1 }, yenile: () => eylem.push("yenile"), sahne: i => eylem.push("sahne:" + i), bolum: id => eylem.push("bolum:" + id), talimat: () => ta, duyur: () => {}, paylasKart: () => kart });
+    S: { enAzVurus: () => 1 }, yenile: () => eylem.push("yenile"), sahne: i => eylem.push("sahne:" + i), bolum: id => eylem.push("bolum:" + id), talimat: () => ta, duyur, paylasKart: () => kart });
   await bekle(5); await bekle(5);
   return { p, istek, kart, govdeEl, ta, eylem };
 }
@@ -506,6 +506,30 @@ test("panel: puan < 50 → paylaş kartının hemen önünde sarı uyarı (engel
   assert.equal(x.govdeEl.children.includes(u), false, "kapatınca uyarı kalkar");
 });
 
+test("inceleme: L1 Düzelt yalnız A açılıştayken B kancasına geçer; zaten B'deyse geri çevirmez, öneriyi talimata yazar; üst kanca düğmesi tazelenir", async () => {
+  const f = IYI(), a0 = [...f.sahneler[0].satirlar]; f.kanca_b = ["Bunu bilmeden fatura kesme"];
+  const olc = Object.fromEntries(OLCUTLER.map(k => [k, { puan: k === "L1" ? 1 : 5, gerekce: k + " g", oneri: k === "L1" ? "Kancayı sayıyla aç" : "" }]));
+  const duy = [], d = sahteDom();
+  const kbd = VRM.kancaDugme(d, false, () => f, () => {}, () => {});
+  assert.equal(kbd.children[0].textContent, "B kancasını dene");
+  const x = await panel({ film: f, quota: Q_VIRAL, fetchYanit: { ok: true, olcutler: olc }, duyur: m => duy.push(m) });
+  const bt = x.p.kok.bul(e => e.tagName === "BUTTON" && e.attr["aria-label"] === "Düzelt: Kanca netliği");
+  assert.ok(bt, "L1 Düzelt düğmesi en düşük 3'te");
+  bt.click();
+  assert.deepEqual(f.sahneler[0].satirlar, ["Bunu bilmeden fatura kesme"]); assert.equal(f.kanca_sec, "b"); assert.deepEqual(f.kanca_b, a0);
+  assert.equal(duy.at(-1), "B kancası açılışa alındı."); assert.ok(x.eylem.includes("yenile"));
+  assert.equal(kbd.children[0].textContent, "A kancasına dön", "üst düğme etiketi Düzelt sonrası tazelenir");
+  // ikinci basış: B zaten açılışta → A'ya geri dönmez, LLM önerisi talimata yazılır
+  bt.click();
+  assert.deepEqual(f.sahneler[0].satirlar, ["Bunu bilmeden fatura kesme"]); assert.equal(f.kanca_sec, "b");
+  assert.equal(x.ta.value, "Kancayı sayıyla aç"); assert.match(duy.at(-1), /talimatına yazıldı/);
+  assert.equal(kbd.children[0].textContent, "A kancasına dön");
+  // üst düğmeyle A'ya dönülünce etiket yine doğru
+  kbd.children[0].on.click[0]();
+  assert.deepEqual(f.sahneler[0].satirlar, a0); assert.equal(kbd.children[0].textContent, "B kancasını dene");
+  x.p.kapat();
+});
+
 // ---- bağlantı / ?v ----
 test("istemci bağlantısı: aivideo.js viral puan paneli + tazele + kapat; ≤889 satır; ?v pinleri ve yükleme sırası (TR/EN)", () => {
   const js = read(A + "aivideo.js");
@@ -517,10 +541,10 @@ test("istemci bağlantısı: aivideo.js viral puan paneli + tazele + kapat; ≤8
   assert.ok(/AIVIDEO_F18\.viral/.test(js));
   for (const h of ["../../sites/app.socialmediacorner.co/ai-video.html", "../../sites/app.socialmediacorner.co/en/ai-video.html"]) {
     const html = read(h);
-    assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f1" defer></script>'), h);
+    assert.ok(html.includes('<script src="/assets/aivideo-viral-puan.js?v=f2" defer></script>'), h);
     assert.ok(html.includes("/assets/aivideo.js?v=f32"), h); assert.ok(html.includes("/assets/aivideo-klip.js?v=f5"), h);
     const s = x => html.indexOf(x);
-    assert.ok(s("aivideo-viral.js?v=f2") < s("aivideo-viral-puan.js?v=f1"), "viral modülü önce (VRM)");
+    assert.ok(s("aivideo-viral.js?v=f3") < s("aivideo-viral-puan.js?v=f2"), "viral modülü önce (VRM)");
     assert.ok(s("aivideo-viral-puan.js") < s("/assets/aivideo.js?v="), "aivideo.js'den önce (SmcAvPlatform çağrı anında ctx'ten okunur, sıra gerekmez)");
   }
   const src = read(A + "aivideo-viral-puan.js");

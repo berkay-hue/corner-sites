@@ -406,7 +406,7 @@ test("istemci aivideo-viral.js: kart yalnız basic + bakiye 0 + alan varken; ba�
   assert.ok(AV.METIN.tr.govde.includes(`${vr.tekli.tl} TL`) && AV.METIN.tr.govde.includes(`${vr.besli.tl} TL`) && AV.METIN.tr.govde.includes("KDV dahil"));
   assert.ok(AV.METIN.en.govde.includes(`$${vr.tekli.usd}`) && AV.METIN.en.govde.includes(`$${vr.besli.usd}`) && AV.METIN.en.govde.includes("VAT included"));
   assert.match(AV.METIN.tr.not, /1 iş günü içinde tanımlanır/);
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f2" defer><\/script>/, p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.match(SITE(p), /<script src="\/assets\/aivideo-viral\.js\?v=f3" defer><\/script>/, p);
 });
 
 test("fiyat sayfaları: Viral paket notu gizli başlar, fiyatlar VIRAL_PAKET ile aynı (TR TL, EN USD, KDV dahil); yönetim formu yüklenir", () => {

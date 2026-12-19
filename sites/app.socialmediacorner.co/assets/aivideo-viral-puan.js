@@ -51,6 +51,7 @@
       kisaltildi: 'Sahne kısaltıldı.',
       kisaltilamadi: 'Sahne daha fazla kısaltılamıyor; ekran yazısını kısalt.',
       kancaDegisti: 'B kancası açılışa alındı.',
+      kancaGeri: 'A kancası geri alındı.',
       ad: {
         K1: 'Kanca ilk 3 sn’de', K2: 'Her sahnede hareket', K3: 'Kesme temposu', K4: 'Seslendirme ve ses efekti',
         K5: 'Ekran yazısı seslendirmeden farklı', K6: 'Okuma hızı (≤3 kelime/sn)', K7: 'Platform süre aralığı', K8: 'Kısa kapanış',
@@ -82,6 +83,7 @@
       kisaltildi: 'Scene shortened.',
       kisaltilamadi: 'This scene can’t get shorter; shorten its on-screen text.',
       kancaDegisti: 'Hook B moved to the opening.',
+      kancaGeri: 'Hook A restored.',
       ad: {
         K1: 'Hook in the first 3 s', K2: 'Motion in every scene', K3: 'Cut pace', K4: 'Voiceover and sound effects',
         K5: 'On-screen text differs from voiceover', K6: 'Reading pace (≤3 words/s)', K7: 'Platform length range', K8: 'Short ending',
@@ -340,7 +342,10 @@
     function duzelt(x) {
       var ey = x.eylem, f = o.film(); if (!ey || !f) return;
       if (ey.tur === 'kanca') {
-        if (o.VRM && typeof o.VRM.kancaDegistir === 'function' && o.VRM.kancaDegistir(f)) { if (o.yenile) o.yenile(); bildir(M.kancaDegisti); return; }
+        /* inceleme: kancaDegistir A ↔ B arasında gidip gelir; yalnız A açılıştayken ve B varken B'ye geçilir. Zaten B'deyse
+           (ya da B yoksa) değiştirmek eski kancayı geri getirirdi → öneri talimata yazılır */
+        var k = f.kanca_sec !== 'b' && f.kanca_b && o.VRM && typeof o.VRM.kancaDegistir === 'function' ? o.VRM.kancaDegistir(f) : null;
+        if (k) { if (o.yenile) o.yenile(); bildir(k === 'b' ? M.kancaDegisti : M.kancaGeri); return; }
         talimatYaz(ey.oneri || M.talimat[ey.metin || 'K10'] || M.talimat.K10); return;
       }
       if (ey.tur === 'talimat') { talimatYaz(ey.oneri || M.talimat[ey.metin] || ''); return; }
