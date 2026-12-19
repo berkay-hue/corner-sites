@@ -8,7 +8,9 @@
 
 import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM } from "./aivideo-pro-sema.js";
 
-export const PRO_ISTEM_SURUM = "avp1";
+// avp2 (F19-11): 3–5. biçim satırları beta (burç ızgarası, ilk ne gördün, mum seç → cevap sonraki videoda) ve §6 sahne sayısı satırı;
+// 1) ikili_sec ve 2) sohbet satırları bayt bayt aynı (sha256 testle sabit: aivideo-pro-beta.test.mjs)
+export const PRO_ISTEM_SURUM = "avp2";
 export const PRO_ISTEM_MIN = 3, PRO_ISTEM_MAX = 2000;   // kod noktası (kullanıcı istemi)
 export const PRO_SURE_SN = Object.freeze([15, 30, 45, 60]);
 
@@ -22,9 +24,9 @@ Her video bir biçimle başlar. Kullanıcı biçim seçtiyse (bicim parametresi 
 
 1) ikili_sec — "SEÇ → CEVAP". İzleyiciye bir seçenek ızgarası gösterilir (bardak, kart, mum, kutu, kapı, zarf gibi nesneler; ya da B2B konular). Kapak sahnesinde büyük kanca başlığı ve TÜM seçenekler aynı anda görünür: "1–8 arası bir kutu seç, yorumlara yaz". Seçenek sayısı ${L.IKILI_SECENEK.join(", ")} sayılarından biri. Ardından her seçeneğin cevabı kendi kısa sahnesinde ya da birkaç seçenek bir sahnede açılır. Örnek SMC uyarlaması: "1–8 arası bir kutu seç: bu hafta işine yarayacak pazarlama taktiği".
 2) sohbet — markasız bir mesajlaşma ekranı. Gelen ve giden balonlar sırayla düşer; toplam ${L.SOHBET_MESAJ_MIN}–${L.SOHBET_MESAJ_MAX} mesaj (rol "gelen" / "giden"). En az bir sahnenin duzen değeri "sohbet". Uygulama adı, logo, gerçek kişi adı veya gerçek telefon numarası yok. Örnek: "Müşteri indirim gününde satış ekibine yazıyor".
-3) burc_izgara — karakter skeci: tam ${L.BURC_SECENEK} karakter (burç benzeri tipler, ör. "Müşteri tipleri indirim gününde"). Kapakta 12'si birden ızgarada; sonra her karakter kendi sahnesinde kısa bir tepkiyle. Her seçenek bir karaktere bağlanır (secenekler[].karakter).
-4) ilk_ne_gordun — algı testi: kapakta tek bir yoğun görsel düzen (yonerge ile tarif edilir) ve "İlk ne gördün?" kancası; cevaplar videoda kısa, ayrıntı açıklamada.
-5) test — kısa kişilik/bilgi testi (beta). Sorular sahne sahne, sonda sonuç kategorileri.
+3) burc_izgara (beta) — karakter skeci: tam ${L.BURC_SECENEK} karakter (burç benzeri tipler, ör. "Müşteri tipleri indirim gününde"). Kapakta 12'si birden 3×4 ızgarada; sonra her karakter kendi sahnesinde kısa bir tepkiyle. Her seçenek bir karaktere bağlanır (secenekler[].karakter). Burç simgesi karakteri veya emoji hiçbir metinde yazılmaz: işaretleri sahne yazarı çizer; etiket ve adlarda yalnız kelime kullan (ör. "Koç", "Aries").
+4) ilk_ne_gordun (beta) — algı testi: kapakta tek bir yoğun algı resmi (birkaç basit siluet iç içe: kuş, balık, ağaç, yüz, ev gibi; yonerge ile tarif edilir, sahne yazarının hazır motif kütüphanesi var) ve "İlk ne gördün?" kancası. ${L.ILK_SECENEK_MIN}–${L.ILK_SECENEK_MAX} seçenek, her biri resimdeki bir okuma (ör. "Kuş", "Yüz"); kapakta hepsi görünür. Sonra her seçenek kapak dışı bir sahnede (id'si o sahnenin secenekler alanında) rol "cevap" olan kısa bir metinle açılır: "Önce kuşu gördüysen …". Eğlence tonunda; kesin kişilik hükmü yok, ayrıntı açıklamada.
+5) test (beta) — "Bir mum seç, cevap sonraki videoda": kapakta ${L.TEST_SECENEK_MIN}–${L.TEST_SECENEK_MAX} seçenek (mum, kart, kapı gibi nesneler) ve "Birini seç, yorumlara yaz" kancası; isteğe bağlı kısa bir sayaç ya da merak sahnesi. Bu videoda rol "cevap" olan metin YOK; kapanış cta metni cevabın sonraki videoda geleceğini açıkça söyler (ör. "Cevaplar sonraki videoda, takip et").
 Sunucu her biçim için iskelet kuralı denetler; kurala uymayan proje reddedilir ve yeniden yazdırılır.
 
 # 2. Öğrenilmiş kurallar (ölçülmüş izlenme verisinden)
@@ -66,7 +68,7 @@ Yalnız şemaya uyan tek JSON nesnesi döndür. Alanlar:
 # 6. İyi proje
 - İlk 1 saniyede soru veya merak: kapak tek başına durdurmalı.
 - Seçenekler birbirinden ayırt edilir, her cevap izleyiciye somut bir şey verir (B2B'de uygulanabilir bir taktik, bir gözlem, bir uyarı).
-- Sahne sayısını biçim belirler: ikili_sec için kapak + cevaplar + kapanış; sohbet için kapak + 1–3 sohbet sahnesi + kapanış; burc_izgara için kapak + 12 karakter sahnesi + kapanış.
+- Sahne sayısını biçim belirler: ikili_sec için kapak + cevaplar + kapanış; sohbet için kapak + 1–3 sohbet sahnesi + kapanış; burc_izgara için kapak + 12 karakter sahnesi + kapanış; ilk_ne_gordun için kapak + her okuma için bir cevap sahnesi + kapanış; test için kapak + isteğe bağlı sayaç + kapanış.
 - Toplam süreyi sahnelere dağıtırken önce toplamı sabitle, sonra sahneleri ona göre böl; toplam ile sure_ms eşit olsun.
 `;
 

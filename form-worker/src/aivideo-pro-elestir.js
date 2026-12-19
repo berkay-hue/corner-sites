@@ -7,7 +7,7 @@ import { ONB_1SA } from "./aivideo-sahne-istem.js";
 import { PRO_DOC } from "./aivideo-pro-kutuphane-doc.js";
 import { YAMA_BOY, YAMA_MAX } from "./aivideo-pro-yama.js";
 
-export const PRO_ELESTIRI_SURUM = "avpe1";
+export const PRO_ELESTIRI_SURUM = "avpe2";
 export const ELESTIRI_MAX_TOKENS = 12000;   // plan §2.1 g
 export const KURAL_MAX = 8192;               // istemcinin kural ölçümü JSON'u (bayt)
 

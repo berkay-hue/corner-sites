@@ -12,8 +12,8 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
 </head>
 <body>
 <script>
-/* SMC AI Video sahne kabuğu kp1 (F19-4; k5 + y.pro elle çizilmiş kütüphane: karakter, balon, kafes, kapak, sohbet, skor, gecis;
-   k5.html bayt bayt durur, yalnız yönetim (pro) hattı kp1'i yükler). Taban k5 (F12-8; k3 + kayıt-oynat çizim hattı: sahne kodu kare başına bir kez kayıt bağlamında koşar,
+/* SMC AI Video sahne kabuğu kp1 (F19-4; k5 + y.pro elle çizilmiş kütüphane: karakter, balon, kafes, kapak, sohbet, skor, gecis,
+   F19-11 beta: burc, burcIzgara, ilkGor, mum; k5.html bayt bayt durur, yalnız yönetim (pro) hattı kp1'i yükler). Taban k5 (F12-8; k3 + kayıt-oynat çizim hattı: sahne kodu kare başına bir kez kayıt bağlamında koşar,
    tüm çizim tek kapıdan (kapi) kaydedilir, sonra yerel yöntemlerle oynatılır; metin kuyruğu en son çizilir. k3 = 8c-0 spike
    eşitlik tabanı). k1.html, k2.html ve k3.html eski istemciler için bayt bayt durur. Ebeveyn app.socialmediacorner.co; sandbox="allow-scripts" iframe içinde opak kökenle
    çalışır. Ağ/depolama/üst pencere erişimini asıl kesen CSP (_headers) ve sandbox'tır; buradaki kapatmalar derinlemesine savunma.
@@ -1908,6 +1908,301 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     } catch (_) { return undefined; }
     finally { proBitir(c, S); }
   }
+  /* ---- kp1 F19-11 (beta biçimler): elle çizilmiş vektör çizgi tabloları ----
+     Birim kare [-1, 1], y aşağı. Her çizgi düz dizi [tür, x0, y0, x1, y1, …]; tür 0 yumuşak açık (Catmull-Rom → Bezier),
+     1 köşeli, 2 yumuşak kapalı. Yazı tipi/simge karakteri yok: burç ve motifler yalnız yol olarak çizilir. El titremesi
+     tohumdan (aynı tohum aynı çizgi); ilerleme çizgileri uzunluk sırasıyla çizer (yalnız son kısmi çizgide kesik çizgi). */
+  function elDaire(cx, cy, r) {
+    var o = [2];
+    for (var i = 0; i < 8; i++) { var a = i / 8 * TAM_TUR - _Math.PI / 2; o[o.length] = cx + _Math.cos(a) * r; o[o.length] = cy + _Math.sin(a) * r; }
+    return o;
+  }
+  /* c null ise yalnız uzunluğu ölçer (tablo kurulurken) */
+  function elYol(c, s, r, j) {
+    var k = s[0], n = (s.length - 1) / 2, P = [], L = 0, i;
+    for (i = 0; i < n; i++) { P[2 * i] = s[1 + 2 * i] + (r ? (r() * 2 - 1) * j : 0); P[2 * i + 1] = s[2 + 2 * i] + (r ? (r() * 2 - 1) * j : 0); }
+    if (c) c.moveTo(P[0], P[1]);
+    if (k === 1 || n < 3) {
+      for (i = 1; i < n; i++) {
+        if (c) c.lineTo(P[2 * i], P[2 * i + 1]);
+        L += _Math.sqrt((P[2 * i] - P[2 * i - 2]) * (P[2 * i] - P[2 * i - 2]) + (P[2 * i + 1] - P[2 * i - 1]) * (P[2 * i + 1] - P[2 * i - 1]));
+      }
+      return L;
+    }
+    var kap = k === 2, seg = kap ? n : n - 1;
+    function al(q) { return kap ? (q + n) % n : q < 0 ? 0 : q > n - 1 ? n - 1 : q; }
+    for (var s2 = 0; s2 < seg; s2++) {
+      var a0 = al(s2 - 1), a1 = s2, a2 = al(s2 + 1), a3 = al(s2 + 2);
+      var c1x = P[2 * a1] + (P[2 * a2] - P[2 * a0]) / 6, c1y = P[2 * a1 + 1] + (P[2 * a2 + 1] - P[2 * a0 + 1]) / 6;
+      var c2x = P[2 * a2] - (P[2 * a3] - P[2 * a1]) / 6, c2y = P[2 * a2 + 1] - (P[2 * a3 + 1] - P[2 * a1 + 1]) / 6;
+      if (c) c.bezierCurveTo(c1x, c1y, c2x, c2y, P[2 * a2], P[2 * a2 + 1]);
+      L += bzUz(P[2 * a1], P[2 * a1 + 1], c1x, c1y, c2x, c2y, P[2 * a2], P[2 * a2 + 1]);
+    }
+    if (kap && c) c.closePath();
+    return L;
+  }
+  /* tablo: { c: çizgiler, u: uzunluklar, T: toplam } */
+  function elTablo(cizgiler) {
+    var u = [], T = 0;
+    for (var i = 0; i < cizgiler.length; i++) { u[i] = elYol(null, cizgiler[i], null, 0); T += u[i]; }
+    return { c: cizgiler, u: u, T: T };
+  }
+  /* f (0..1) kadarını çizer; titreme her çizgi için hep aynı sırada tüketilir (f'den bağımsız aynı biçim) */
+  function elCiz(c, tb, f, r, j) {
+    var hedef = f * tb.T, once = 0;
+    for (var i = 0; i < tb.c.length; i++) {
+      var Li = tb.u[i], q = Li > 0 ? (hedef - once) / Li : 1;
+      once += Li;
+      if (q <= 0) return;
+      c.beginPath();
+      var L = elYol(c, tb.c[i], r, j);
+      if (q < 1) { c.setLineDash([L * q, L + 1]); c.stroke(); return; }
+      c.stroke();
+    }
+  }
+
+  /* ---- burc: 12 burç işareti, elle çizilmiş yol (simge yazı tipi yok) ---- */
+  var BURC_AD = ['koc', 'boga', 'ikizler', 'yengec', 'aslan', 'basak', 'terazi', 'akrep', 'yay', 'oglak', 'kova', 'balik'];
+  var BURC_YOL = [
+    [[0, -0.42, -0.2, -0.7, -0.46, -0.52, -0.75, -0.22, -0.62, -0.04, -0.2, 0, 0.75], [0, 0.42, -0.2, 0.7, -0.46, 0.52, -0.75, 0.22, -0.62, 0.04, -0.2]],
+    [elDaire(0, 0.3, 0.44), [0, -0.72, -0.74, -0.46, -0.36, 0, -0.18, 0.46, -0.36, 0.72, -0.74]],
+    [[0, -0.62, -0.74, 0, -0.6, 0.62, -0.74], [0, -0.62, 0.74, 0, 0.6, 0.62, 0.74], [1, -0.3, -0.64, -0.3, 0.64], [1, 0.3, -0.64, 0.3, 0.64]],
+    [elDaire(-0.38, -0.24, 0.2), [0, -0.38, -0.44, 0, -0.58, 0.4, -0.52, 0.74, -0.3], elDaire(0.38, 0.24, 0.2), [0, 0.38, 0.44, 0, 0.58, -0.4, 0.52, -0.74, 0.3]],
+    [elDaire(-0.44, 0.26, 0.22), [0, -0.28, 0.1, -0.22, -0.4, 0.12, -0.72, 0.46, -0.46, 0.26, 0.18, 0.34, 0.6, 0.6, 0.66, 0.76, 0.46]],
+    [[0, -0.74, -0.52, -0.62, -0.46, -0.6, 0.62], [0, -0.6, -0.2, -0.42, -0.56, -0.22, -0.46, -0.2, 0.62],
+      [0, -0.2, -0.2, 0, -0.56, 0.2, -0.46, 0.2, 0.28, 0.36, 0.56, 0.62, 0.46, 0.56, 0.14, 0.34, 0.24, 0.24, 0.54, 0.14, 0.78]],
+    [[1, -0.74, 0.52, 0.74, 0.52], [0, -0.74, 0.12, -0.3, 0.12, -0.38, -0.24, -0.2, -0.56, 0, -0.64, 0.2, -0.56, 0.38, -0.24, 0.3, 0.12, 0.74, 0.12]],
+    [[0, -0.74, -0.52, -0.62, -0.46, -0.6, 0.62], [0, -0.6, -0.2, -0.42, -0.56, -0.22, -0.46, -0.2, 0.62],
+      [0, -0.2, -0.2, 0, -0.56, 0.2, -0.46, 0.2, 0.44, 0.38, 0.62, 0.72, 0.5], [1, 0.5, 0.3, 0.74, 0.5, 0.54, 0.72]],
+    [[1, -0.66, 0.66, 0.66, -0.66], [1, 0.1, -0.66, 0.66, -0.66, 0.66, -0.1], [1, -0.46, -0.06, 0.06, 0.46]],
+    [[1, -0.74, -0.5, -0.52, -0.62, -0.26, 0.56], [0, -0.26, 0.56, -0.06, -0.36, 0.14, -0.56, 0.3, -0.3, 0.3, 0.34, 0.5, 0.6, 0.72, 0.42, 0.6, 0.14, 0.36, 0.24, 0.2, 0.6, 0, 0.76]],
+    [[1, -0.74, -0.12, -0.44, -0.4, -0.15, -0.12, 0.15, -0.4, 0.44, -0.12, 0.74, -0.4], [1, -0.74, 0.34, -0.44, 0.06, -0.15, 0.34, 0.15, 0.06, 0.44, 0.34, 0.74, 0.06]],
+    [[0, -0.56, -0.72, -0.24, 0, -0.56, 0.72], [0, 0.56, -0.72, 0.24, 0, 0.56, 0.72], [1, -0.42, 0, 0.42, 0]]
+  ];
+  var BURC_TB = [], BURC_NO = _nullYap();
+  for (var bi0 = 0; bi0 < BURC_AD.length; bi0++) { BURC_TB[bi0] = elTablo(BURC_YOL[bi0]); BURC_NO[BURC_AD[bi0]] = bi0; }
+  /* ad ya da tamsayı (mod 12); bilinmeyen ad → -1 */
+  function burcNo(ad) {
+    if (sayi(ad) && ad % 1 === 0) return ((ad % 12) + 12) % 12;
+    if (typeof ad === 'string' && BURC_NO[ad] !== undefined) return BURC_NO[ad];
+    return -1;
+  }
+  /* tek işaret: (x, y) merkez, boy kutu kenarı; zemin verilirse rozet dairesi, işaret rengi kontrastla */
+  function burcIsaret(c, S, no, x, y, boy, renk, zemin, kal, f, don, r) {
+    proSak(c, S);
+    c.translate(x, y);
+    if (don) c.rotate(don);
+    if (zemin) { c.beginPath(); c.arc(0, 0, boy / 2, 0, TAM_TUR); c.fillStyle = zemin; c.fill(); }
+    var k = boy / 2 * (zemin ? 0.62 : 0.92);
+    c.scale(k, k);
+    c.strokeStyle = renk; c.lineWidth = kal / k; c.lineCap = 'round'; c.lineJoin = 'round';
+    elCiz(c, BURC_TB[no], f, r, 0.035);
+    proGeri(c, S);
+  }
+  function burcCiz(c, ad, x, y, boy, o) {
+    var S = { n: 0 };
+    try {
+      if (!proBag(c) || !sayi(x) || !sayi(y) || !sayi(boy) || boy <= 0) return undefined;
+      var no = burcNo(ad);
+      if (no < 0) return undefined;
+      o = secenek(o);
+      var rO = o.renk, kO = o.kalinlik, zO = o.zemin, iO = o.ilerleme, tO = o.t;
+      var f = oranAl(iO, 1), zemin = zO ? renkSay(zO === true ? '' : zO, 'ikincil') : null;
+      var renk = rO ? renkSay(rO, 'fg') : zemin ? kontrast(zemin) : renkSay(null, 'fg');
+      var kal = sayi(kO) && kO > 0 ? kO : _Math.max(2, boy * 0.06), r = mulberry32(tohumAl(o, 0xb0c1 + no));
+      var don = sayi(tO) ? _Math.sin(tO * 1.7 + no) * 0.05 : 0;
+      if (f > 0) burcIsaret(c, S, no, x, y, boy, renk, zemin, kal, f, don, r);
+      return _dondur({ x: x - boy / 2, y: y - boy / 2, w: boy, h: boy, ad: BURC_AD[no] });
+    } catch (_) { return undefined; }
+    finally { proBitir(c, S); }
+  }
+
+  /* ---- burcIzgara: 3 × 4 burç ızgarası; hücre başına işaret + etiket + kısa satır, sırayla açılır ---- */
+  function burcIzgaraCiz(c, o) {
+    var S = { n: 0 };
+    try {
+      if (!proBag(c)) return undefined;
+      o = secenek(o);
+      var gv = proGv(), alan = proAlan(o.alan, { x: gv.x, y: gv.y + gv.h * 0.1, w: gv.w, h: gv.h * 0.8 }), etk = proDizi(o.etiketler, 12), str = proDizi(o.satirlar, 12);
+      var iO = o.ilerleme, secili = o.secili, dO = o.dolgu, vO = o.vurgu, rO = o.renk, yr = o.yaziRenk, bos = o.bosluk;
+      var P = oranAl(iO, 1), sec = sayi(secili) && secili % 1 === 0 && secili >= 0 && secili < 12 ? secili : -1;
+      bos = sayi(bos) && bos >= 0 ? bos : _Math.min(alan.w, alan.h) * 0.025;
+      var cw = (alan.w - 2 * bos) / 3, ch = (alan.h - 3 * bos) / 4;
+      if (!(cw > 0) || !(ch > 0)) return undefined;
+      var dolgu = renkSay(dO, 'ikincil'), vurgu = renkSay(vO, 'vurgu'), yaziR = renkSay(yr, null), isaretR = rO ? renkSay(rO, 'fg') : null;
+      var bo = _Math.max(_Math.min(ch * 0.13, cw * 0.15), minBoyut()), bo2 = _Math.max(bo * 0.72, minBoyut());
+      var ib = _Math.min(cw * 0.62, ch * (str.length ? 0.42 : 0.5)), r = mulberry32(tohumAl(o, 0xb1c0)), out = [];
+      for (var i = 0; i < 12; i++) {
+        var cx = alan.x + (i % 3) * (cw + bos), cy = alan.y + _Math.floor(i / 3) * (ch + bos);
+        out[i] = _dondur({ x: cx, y: cy, w: cw, h: ch, i: i, ad: BURC_AD[i] });
+        var bas = i / 11 * 0.55, a0 = aralik(P, bas, bas + 0.35), p = a0 > 0 ? ease.back(a0) : 0, f = aralik(P, bas + 0.1, bas + 0.4), ya = aralik(P, bas + 0.3, bas + 0.45);
+        var ir = mulberry32(tohumAl(o, 0xb0c1 + i)), don = (r() - 0.5) * 0.08;
+        if (p <= 0) continue;
+        var bu = i === sec, renk = bu ? vurgu : dolgu, soluk = sec >= 0 && !bu;
+        var e = etk[i], sa = str[i], varE = typeof e === 'string' && e, varS = typeof sa === 'string' && sa;
+        var gy = cy + ch * (varS ? 0.34 : varE ? 0.4 : 0.5);
+        proSak(c, S);
+        if (soluk) c.globalAlpha *= 0.38;
+        c.translate(cx + cw / 2, cy + ch / 2); c.scale(p, p);
+        yolKutu(c, -cw / 2, -ch / 2, cw, ch, _Math.min(cw, ch) * 0.12); c.fillStyle = renk; c.fill();
+        if (bu) { c.lineWidth = _Math.max(2, _Math.min(cw, ch) * 0.035); c.strokeStyle = proTon(vurgu, -0.25); c.stroke(); }
+        proGeri(c, S);
+        if (f > 0) {
+          proSak(c, S);
+          if (soluk) c.globalAlpha *= 0.38;
+          burcIsaret(c, S, i, cx + cw / 2, gy, ib * p, isaretR || kontrast(renk), null, _Math.max(2, ib * 0.06), f, don, ir);
+          proGeri(c, S);
+        }
+        if (ya > 0 && (varE || varS)) {
+          proSak(c, S); c.globalAlpha *= ya * (soluk ? 0.38 : 1);
+          var yR = yaziR || kontrast(renk);
+          if (varE) metin(c, e, { x: cx + cw / 2, y: cy + ch * (varS ? 0.68 : 0.8), boyut: bo, agirlik: 800, maxGenislik: cw * 0.9, satir: 1, renk: yR });
+          if (varS) metin(c, sa, { x: cx + cw / 2, y: cy + ch * (varE ? 0.86 : 0.78), boyut: bo2, agirlik: 600, maxGenislik: cw * 0.92, satir: varE ? 1 : 2, renk: yR });
+          proGeri(c, S);
+        }
+      }
+      return _dondur(out);
+    } catch (_) { return undefined; }
+    finally { proBitir(c, S); }
+  }
+
+  /* ---- ilkGor: "ilk ne gördün?" — 1..4 motifin iç içe geçtiği elle çizilmiş algı resmi ---- */
+  var MOTIF_AD = ['kus', 'balik', 'kalp', 'ay', 'yildiz', 'goz', 'agac', 'ev', 'kedi', 'yuz'];
+  var MOTIF_YOL = [
+    [[0, -0.82, -0.04, -0.46, -0.44, -0.02, -0.06], [0, -0.02, -0.06, 0.44, -0.44, 0.82, -0.04], [0, -0.16, 0.02, -0.02, 0.2, 0.14, 0.02]],
+    [[2, -0.62, 0, -0.12, -0.42, 0.44, 0, -0.12, 0.42], [1, 0.42, 0, 0.82, -0.38, 0.82, 0.38, 0.42, 0], elDaire(-0.32, -0.08, 0.06)],
+    [[2, 0, -0.36, 0.34, -0.72, 0.76, -0.42, 0.56, 0.14, 0, 0.72, -0.56, 0.14, -0.76, -0.42, -0.34, -0.72]],
+    [[0, 0.22, -0.76, -0.5, -0.52, -0.66, 0.1, -0.3, 0.6, 0.26, 0.72], [0, 0.22, -0.76, -0.14, -0.4, -0.24, 0.1, -0.04, 0.5, 0.26, 0.72]],
+    [[1, 0, -0.8, 0.19, -0.26, 0.76, -0.25, 0.31, 0.1, 0.47, 0.65, 0, 0.33, -0.47, 0.65, -0.31, 0.1, -0.76, -0.25, -0.19, -0.26, 0, -0.8]],
+    [[0, -0.82, 0, -0.4, -0.4, 0.4, -0.4, 0.82, 0], [0, -0.82, 0, -0.4, 0.4, 0.4, 0.4, 0.82, 0], elDaire(0, 0, 0.26), elDaire(0, 0, 0.08)],
+    [[2, 0, -0.82, 0.46, -0.62, 0.62, -0.2, 0.4, 0.14, 0, 0.1, -0.4, 0.14, -0.62, -0.2, -0.46, -0.62], [1, -0.1, 0.82, -0.08, 0.12], [1, 0.1, 0.82, 0.08, 0.12]],
+    [[1, -0.6, 0.76, -0.6, -0.1, 0, -0.7, 0.6, -0.1, 0.6, 0.76, -0.6, 0.76], [1, -0.15, 0.76, -0.15, 0.3, 0.15, 0.3, 0.15, 0.76], [1, 0.26, -0.1, 0.44, -0.1, 0.44, 0.08, 0.26, 0.08, 0.26, -0.1]],
+    [[1, -0.56, -0.14, -0.6, -0.76, -0.2, -0.42], [1, 0.2, -0.42, 0.6, -0.76, 0.56, -0.14], [0, -0.2, -0.42, 0, -0.46, 0.2, -0.42],
+      [0, -0.56, -0.14, -0.5, 0.3, 0, 0.6, 0.5, 0.3, 0.56, -0.14], elDaire(-0.22, 0, 0.07), elDaire(0.22, 0, 0.07), [1, -0.14, 0.26, -0.62, 0.2], [1, 0.14, 0.26, 0.62, 0.2]],
+    [elDaire(0, 0, 0.76), elDaire(-0.26, -0.2, 0.07), elDaire(0.26, -0.2, 0.07), [0, -0.36, 0.2, 0, 0.42, 0.36, 0.2]]
+  ];
+  var MOTIF_TB = [], MOTIF_NO = _nullYap();
+  for (var mi0 = 0; mi0 < MOTIF_AD.length; mi0++) { MOTIF_TB[mi0] = elTablo(MOTIF_YOL[mi0]); MOTIF_NO[MOTIF_AD[mi0]] = mi0; }
+  function motifNo(ad) {
+    if (sayi(ad) && ad % 1 === 0) return ((ad % 10) + 10) % 10;
+    if (typeof ad === 'string' && MOTIF_NO[ad] !== undefined) return MOTIF_NO[ad];
+    return -1;
+  }
+  /* parça sayısına göre yerleşim [mx, my, ölçek] (resim yarıçapı biriminde; parçalar bilerek üst üste biner) */
+  var ILK_DUZEN = [
+    [[0, 0, 0.9]],
+    [[-0.26, -0.1, 0.7], [0.28, 0.14, 0.68]],
+    [[0, -0.3, 0.6], [-0.32, 0.24, 0.6], [0.34, 0.22, 0.58]],
+    [[-0.28, -0.28, 0.56], [0.3, -0.26, 0.56], [-0.26, 0.3, 0.56], [0.3, 0.3, 0.56]]
+  ];
+  function ilkGorCiz(c, parcalar, t, o) {
+    var S = { n: 0 };
+    try {
+      if (!proBag(c) || !_diziMi(parcalar)) return undefined;
+      var ham = proDizi(parcalar, 5), n = ham.length, nolar = [];
+      if (n < 1 || n > 4) return undefined;
+      for (var i = 0; i < n; i++) { nolar[i] = motifNo(ham[i]); if (nolar[i] < 0) return undefined; }
+      o = secenek(o);
+      t = sayi(t) ? t : 0;
+      var gv = proGv(), kenar = _Math.min(gv.w * 0.9, gv.h * 0.55);
+      var alan = proAlan(o.alan, { x: Y.w / 2 - kenar / 2, y: gv.y + gv.h * 0.45 - kenar / 2, w: kenar, h: kenar });
+      var rO = o.renk, zO = o.zemin, vO = o.vurgu, vrO = o.vurguRenk, kmO = o.kamuflaj, iO = o.ilerleme, kO = o.kalinlik;
+      var P = oranAl(iO, 1), km = oranAl(kmO, 0.4), vur = sayi(vO) && vO % 1 === 0 && vO >= 0 && vO < n ? vO : -1;
+      var zemin = zO ? renkSay(zO === true ? '' : zO, 'ikincil') : null, renk = rO ? renkSay(rO, 'fg') : zemin ? kontrast(zemin) : renkSay(null, 'fg');
+      var vRenk = renkSay(vrO, 'vurgu'), R = _Math.min(alan.w, alan.h) / 2, mx = alan.x + alan.w / 2, my = alan.y + alan.h / 2;
+      var kal = sayi(kO) && kO > 0 ? kO : _Math.max(2, R * 0.03), r = mulberry32(tohumAl(o, 0x11c0 + n)), nefes = 1 + 0.015 * _Math.sin(t * 1.6);
+      var duz = ILK_DUZEN[n - 1], kutular = [];
+      proSak(c, S);
+      if (zemin) { c.beginPath(); c.arc(mx, my, R, 0, TAM_TUR); c.fillStyle = zemin; c.fill(); }
+      c.translate(mx, my); c.scale(nefes, nefes);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      /* kamuflaj: parçaları birbirine bağlayan, aynı kalemle çizilmiş dolgu eğrileri */
+      var dn = _Math.round(km * 14), df = aralik(P, 0.3, 1);
+      for (var d = 0; d < dn; d++) {
+        var a = r() * TAM_TUR, u = R * (0.25 + r() * 0.6), b = a + (r() - 0.5) * 2.2, v = R * (0.2 + r() * 0.65), e = (a + b) / 2 + (r() - 0.5);
+        var dz = [0, _Math.cos(a) * u, _Math.sin(a) * u, _Math.cos(e) * R * 0.45, _Math.sin(e) * R * 0.45, _Math.cos(b) * v, _Math.sin(b) * v];
+        if (df <= 0) continue;
+        proSak(c, S);
+        c.globalAlpha *= vur >= 0 ? 0.18 : 0.85;
+        c.strokeStyle = renk; c.lineWidth = kal * 0.85;
+        elCiz(c, elTablo([dz]), df, null, 0);
+        proGeri(c, S);
+      }
+      for (var k = 0; k < n; k++) {
+        var D = duz[k], ox = (D[0] + (r() - 0.5) * 0.08) * R, oy = (D[1] + (r() - 0.5) * 0.08) * R, ol = D[2] * R, don = (r() - 0.5) * 0.5;
+        var ir = mulberry32(tohumAl(o, 0x11c1 + k * 31 + nolar[k])), f = aralik(P, k * 0.12, k * 0.12 + 0.55), bu = k === vur;
+        kutular[k] = _dondur({ x: mx + ox * nefes - ol * nefes, y: my + oy * nefes - ol * nefes, w: 2 * ol * nefes, h: 2 * ol * nefes, i: k, ad: MOTIF_AD[nolar[k]] });
+        if (f <= 0) continue;
+        proSak(c, S);
+        if (vur >= 0 && !bu) c.globalAlpha *= 0.25;
+        c.translate(ox, oy); c.rotate(don); c.scale(ol, ol);
+        c.strokeStyle = bu ? vRenk : renk; c.lineWidth = (bu ? kal * 1.6 : kal) / ol;
+        elCiz(c, MOTIF_TB[nolar[k]], f, ir, 0.03);
+        proGeri(c, S);
+      }
+      proGeri(c, S);
+      return _dondur({ x: alan.x, y: alan.y, w: alan.w, h: alan.h, parcalar: _dondur(kutular) });
+    } catch (_) { return undefined; }
+    finally { proBitir(c, S); }
+  }
+
+  /* ---- mum: titreyen alevli mum (test biçimi "bir mum seç"); (x, y) kutu merkezi, boy yükseklik ---- */
+  function mumCiz(c, x, y, boy, o) {
+    var S = { n: 0 };
+    try {
+      if (!proBag(c) || !sayi(x) || !sayi(y) || !sayi(boy) || boy <= 0) return undefined;
+      o = secenek(o);
+      var rO = o.renk, tO = o.t, yO = o.yanik, iO = o.ilerleme, sO = o.secili;
+      var t = sayi(tO) ? tO : 0, P = oranAl(iO, 1), yanik = yO !== false, renk = renkSay(rO, 'vurgu');
+      var r = mulberry32(tohumAl(o, 0x3c3)), f1 = r() * TAM_TUR, f2 = r() * TAM_TUR, f3 = r() * TAM_TUR;
+      var w = boy * 0.5, gw = boy * 0.22, gh = boy * 0.6, tab = y + boy / 2, ust = tab - gh;
+      var a0 = aralik(P, 0, 0.5), p = a0 > 0 ? ease.back(a0) : 0, ap = ease.out(aralik(P, 0.45, 0.8));
+      var soluk = sO === false ? 0.4 : 1;
+      proSak(c, S);
+      c.globalAlpha *= soluk;
+      if (p > 0) {
+        proSak(c, S);
+        c.translate(x, tab); c.scale(1, p); c.translate(-x, -tab);
+        yolKutu(c, x - gw / 2, ust, gw, gh, gw * 0.18); c.fillStyle = renk; c.fill();
+        /* erimiş damla + gölge şeridi */
+        c.beginPath(); c.moveTo(x - gw / 2, ust + gw * 0.12);
+        c.bezierCurveTo(x - gw * 0.2, ust + gw * 0.2, x - gw * 0.25, ust + gh * 0.28, x - gw * 0.12, ust + gh * 0.3);
+        c.bezierCurveTo(x, ust + gh * 0.32, x - gw * 0.02, ust + gw * 0.2, x + gw / 2, ust + gw * 0.12);
+        c.lineTo(x + gw / 2, ust); c.lineTo(x - gw / 2, ust); c.closePath();
+        c.fillStyle = proTon(renk, 0.35); c.fill();
+        c.fillStyle = rgba(duzHex(proTon(renk, -0.4)), 0.35); c.fillRect(x + gw * 0.22, ust + gw * 0.2, gw * 0.16, gh - gw * 0.3);
+        c.beginPath(); c.moveTo(x, ust); c.quadraticCurveTo(x + gw * 0.08, ust - boy * 0.04, x + gw * 0.02, ust - boy * 0.07);
+        c.strokeStyle = PRO_KOYU; c.lineWidth = _Math.max(1.5, boy * 0.014); c.lineCap = 'round'; c.stroke();
+        proGeri(c, S);
+      }
+      if (yanik && ap > 0) {
+        var sal = _Math.sin(t * 7 + f1) * 0.06 + _Math.sin(t * 13 + f2) * 0.03, bk = (1 + 0.08 * _Math.sin(t * 9 + f3)) * ap;
+        var ax = x + gw * 0.02, ay = ust - boy * 0.07, ah = boy * 0.26 * bk, aw = boy * 0.075 * bk;
+        proSak(c, S);
+        for (var h = 3; h >= 1; h--) {
+          c.beginPath(); c.arc(ax, ay - ah * 0.35, ah * (0.45 + h * 0.3) * (sO === true ? 1.35 : 1), 0, TAM_TUR);
+          c.fillStyle = rgba('#ffd166', 0.07 * ap); c.fill();
+        }
+        c.translate(ax, ay); c.rotate(sal);
+        c.beginPath(); c.moveTo(0, 0);
+        c.bezierCurveTo(-aw * 1.3, -ah * 0.12, -aw * 0.6, -ah * 0.62, 0, -ah);
+        c.bezierCurveTo(aw * 0.6, -ah * 0.62, aw * 1.3, -ah * 0.12, 0, 0);
+        c.fillStyle = '#ff9f1c'; c.fill();
+        c.beginPath(); c.moveTo(0, -ah * 0.04);
+        c.bezierCurveTo(-aw * 0.7, -ah * 0.14, -aw * 0.3, -ah * 0.5, 0, -ah * 0.66);
+        c.bezierCurveTo(aw * 0.3, -ah * 0.5, aw * 0.7, -ah * 0.14, 0, -ah * 0.04);
+        c.fillStyle = '#fff3b0'; c.fill();
+        proGeri(c, S);
+      }
+      if (sO === true && p > 0) {
+        c.beginPath(); c.ellipse(x, tab, w * 0.55, boy * 0.035, 0, 0, TAM_TUR);
+        c.fillStyle = rgba(duzHex(renk), 0.35 * p); c.fill();
+      }
+      proGeri(c, S);
+      return _dondur({ x: x - w / 2, y: y - boy / 2, w: w, h: boy });
+    } catch (_) { return undefined; }
+    finally { proBitir(c, S); }
+  }
   /* E9: grup sarmalayıcıları YARDIM ve kare y'sinden önce kurulur (iç çağrılar da aynı sarmalayıcıdan geçer) */
   daire = grupla('daire', daire); kutu = grupla('kutu', kutu); cubuk = grupla('cubuk', cubuk); halka = grupla('halka', halka);
   ikon = grupla('ikon', ikon); sekil = grupla('sekil', sekil); hacim = grupla('hacim', hacim);
@@ -1916,7 +2211,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   var PRO = _dondur({
     karakter: grupla('karakter', karakterCiz), balon: grupla('balon', balonCiz), kafes: grupla('kafes', kafesCiz),
     kapak: grupla('kapak', kapakCiz), sohbet: grupla('sohbet', sohbetCiz), skor: grupla('skor', skorCiz), gecis: grupla('gecis', gecisCiz),
-    karakterler: _dondur(KARAKTER_AD.slice()), ifadeler: _dondur(IFADE_AD.slice()), gecisler: _dondur(GECIS_AD.slice())
+    burc: grupla('burc', burcCiz), burcIzgara: grupla('burcIzgara', burcIzgaraCiz), ilkGor: grupla('ilkGor', ilkGorCiz), mum: grupla('mum', mumCiz),
+    karakterler: _dondur(KARAKTER_AD.slice()), ifadeler: _dondur(IFADE_AD.slice()), gecisler: _dondur(GECIS_AD.slice()),
+    burclar: _dondur(BURC_AD.slice()), motifler: _dondur(MOTIF_AD.slice())
   });
   var YARDIM = _dondur({
     ease: ease, aralik: aralik, vurus: vurus, metin: metin, kinetik: kinetik, daire: daire, kutu: kutu, ok: ok, cizgi: cizgi,

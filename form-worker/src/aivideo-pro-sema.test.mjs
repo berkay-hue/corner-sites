@@ -232,7 +232,7 @@ test("proIstem: statik sistem bloğu tek parça, cache_control, girdiden bağım
   assert.equal(JSON.stringify(a.system), JSON.stringify(b.system), "önbellek öneki bayt bayt aynı");
   assert.ok(PRO_SISTEM_BLOK.length > 4500, `blok ${PRO_SISTEM_BLOK.length} karakter`);
   assert.ok(!PRO_SISTEM_BLOK.includes("kedi"));
-  assert.equal(PRO_ISTEM_SURUM, "avp1");
+  assert.equal(PRO_ISTEM_SURUM, "avp2");
   // biçim sırası: ikili_sec ilk sırada anlatılır
   const sira = PRO_BICIM.map(x => PRO_SISTEM_BLOK.indexOf(x));
   assert.ok(sira.every(i => i > 0));

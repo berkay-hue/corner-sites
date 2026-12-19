@@ -350,6 +350,24 @@ const PRO_AGIR = 'sahne(function (c, t, y) {\n' +
   '  P.gecis(c, "perde", 0.6 * y.aralik(t, 0.2, 6));\n' + // tam kapanmasın: son ölçüm karesi (t≈2,5) boş sayılmasın
   '});';
 
+// Beta ağır (kp1, F19-11): tam ekran burç ızgarası (12 işaret, etiket + satır) + 4 parçalı ilkGor (en yüksek kamuflaj) + 12 rozetli burç + 3 mum
+const BETA_AGIR = 'sahne(function (c, t, y) {\n' +
+  '  var P = y.pro, g = y.guvenli, bz = P.burclar, et = [], st = [];\n' +
+  '  for (var e = 0; e < 12; e++) { et.push("Burç " + (e + 1)); st.push("Kısa satır " + (e + 1)); }\n' +
+  '  c.fillStyle = y.palet.bg; c.fillRect(0, 0, y.w, y.h);\n' +
+  '  P.burcIzgara(c, { alan: { x: g.x, y: g.y, w: g.w, h: g.h * 0.5 }, etiketler: et, satirlar: st, secili: Math.floor(t * 2) % 12, ilerleme: y.aralik(t, 0, 1.5) });\n' +
+  '  P.ilkGor(c, ["kedi", "kus", "agac", "yuz"], t, { alan: { x: g.x + g.w * 0.2, y: g.y + g.h * 0.52, w: g.w * 0.6, h: g.w * 0.6 }, kamuflaj: 1, vurgu: Math.floor(t) % 4, zemin: true, ilerleme: y.aralik(t, 0, 2) });\n' +
+  '  for (var i = 0; i < 12; i++) P.burc(c, bz[i], g.x + 45 + i * (g.w - 90) / 11, g.y + g.h * 0.84, 80, { zemin: true, t: t, ilerleme: y.aralik(t, i * 0.1, i * 0.1 + 1) });\n' +
+  '  for (var m = 0; m < 3; m++) P.mum(c, g.x + g.w * (0.25 + m * 0.25), g.y + g.h * 0.95, 220, { t: t, secili: m === 1 ? true : m === 2 ? false : undefined, ilerleme: y.aralik(t, 0, 1) });\n' +
+  '});';
+// kp1 beta öğeleri gerçek bağlamda (64x64): hazır, belirlenimci, zamanla değişir, istek yok
+const IYI_BETA = 'sahne(function (c, t, y) {\n' +
+  '  var P = y.pro, g = y.guvenli;\n' +
+  '  P.burcIzgara(c, { etiketler: ["Koç", "Boğa", "İkizler"], satirlar: ["a", "b", "c"], secili: 2, ilerleme: y.aralik(t, 0, 1) });\n' +
+  '  P.ilkGor(c, ["kus", "yuz"], t, { kamuflaj: 0.5, vurgu: 1, ilerleme: y.aralik(t, 0, 1) });\n' +
+  '  P.burc(c, "yay", 12, 12, 20, { zemin: true, t: t });\n' +
+  '  P.mum(c, 52, 50, 24, { t: t, secili: true });\n});';
+
 /* Ebeveyn içinde: iki host (k2, k3) aynı sayfada; işler sırayla, her karede ayrı t (host LRU önbelleğe takılmasın). */
 const SURE = String(async function sure(o) {
   const proje = { w: 1080, h: 1920, fps: 30, tohum: 11, palet: { bg: '#101820', fg: '#f5f5f5', vurgu: '#ff7a00', ikincil: '#2a9d8f' }, dil: 'tr' };
@@ -467,9 +485,10 @@ try {
       kaynak: { k5: KABUK + '/k5.html?r=p' + id, kp1: KABUK + '/kp1.html?r=p' + id },
       sahneler: {
         k5: [{ id: 'agir', sure: 8, veri: {}, kod: AGIR }],
-        kp1: [{ id: 'agir', sure: 8, veri: {}, kod: AGIR }, { id: 'pro', sure: 8, veri: {}, kod: PRO_AGIR }],
+        kp1: [{ id: 'agir', sure: 8, veri: {}, kod: AGIR }, { id: 'pro', sure: 8, veri: {}, kod: PRO_AGIR }, { id: 'beta', sure: 8, veri: {}, kod: BETA_AGIR }],
       },
-      isler: [{ ad: 'agir-k5', kabuk: 'k5', id: 'agir' }, { ad: 'agir-kp1', kabuk: 'kp1', id: 'agir' }, { ad: 'pro-kp1', kabuk: 'kp1', id: 'pro' }],
+      isler: [{ ad: 'agir-k5', kabuk: 'k5', id: 'agir' }, { ad: 'agir-kp1', kabuk: 'kp1', id: 'agir' }, { ad: 'pro-kp1', kabuk: 'kp1', id: 'pro' },
+        { ad: 'beta-kp1', kabuk: 'kp1', id: 'beta' }],
       isinma: 6, olcum: 40,
     };
     simdiki = 'kp1 süre ölçümü (SURE)';
@@ -490,6 +509,8 @@ try {
     bekle(oran <= 1.3 && oranS <= 1.3, 'kp1 ağır sahnede k5\'ten %30\'dan fazla yavaş: ' + oran.toFixed(3) + ' / ' + oranS.toFixed(3));
     bulgular.push('pro-kp1 (Pro ağır, 1080x1920) piksel okumalı medyan ' + MS['pro-kp1'].toFixed(1) + ' ms, p90 ' + P90['pro-kp1'].toFixed(1) +
       ' ms (hedef ≤33 ms/kare @30 fps' + (MS['pro-kp1'] <= 33 ? ', tuttu' : ', AŞILDI') + '; yalnız bu makine, plan 3 cihaz ister)');
+    bulgular.push('beta-kp1 (F19-11 burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan ' + MS['beta-kp1'].toFixed(1) + ' ms, p90 ' + P90['beta-kp1'].toFixed(1) +
+      ' ms (hedef ≤33 ms/kare @30 fps' + (MS['beta-kp1'] <= 33 ? ', tuttu' : ', AŞILDI') + '; yalnız bu makine)');
     bekle(!gunluk.ust.length && !gunluk.kabuk.length, 'kp1 süre sahnelerinde istek: ' + JSON.stringify(gunluk));
   }
 
@@ -538,6 +559,15 @@ try {
     bekle(new Set(p1.kareler.map((k) => k && k.ozet)).size > 1, 'y.pro sahnesi zamanla değişmiyor');
     bekle(!p1.gunluk.ust.length && !p1.gunluk.kabuk.length && !p1.gunluk.ws.length && !p1.gunluk.stun.length, 'y.pro sahnesinde istek: ' + JSON.stringify(p1.gunluk));
     console.log('  y.pro (karakter/balon/kafes/kapak/sohbet/skor/gecis) bitmap özet ' + p1.kareler.map((k) => k && k.ozet).join(','));
+    // F19-11 beta öğeleri (burcIzgara/ilkGor/burc/mum) gerçek bağlamda: aynı beklentiler
+    const b1 = await kos(KAD, IYI_BETA, { ara: 100, son: 100 });
+    const b2 = await kos(KAD, IYI_BETA, { ara: 100, son: 100 });
+    bekle(b1.hz.a && b1.hz.a.ok === true, 'y.pro beta sahnesi hazır değil: ' + JSON.stringify(b1.hz));
+    bekle(b1.durum === 'hazir' && b1.kareler.every((k) => k && k.w === 64 && k.h === 64), 'y.pro beta sahnesi karesi gelmedi: ' + ozetle(b1));
+    bekle(JSON.stringify(b1.kareler.map((k) => k && k.ozet)) === JSON.stringify(b2.kareler.map((k) => k && k.ozet)), 'y.pro beta iki yüklemede farklı bitmap');
+    bekle(new Set(b1.kareler.map((k) => k && k.ozet)).size > 1, 'y.pro beta sahnesi zamanla değişmiyor');
+    bekle(!b1.gunluk.ust.length && !b1.gunluk.kabuk.length && !b1.gunluk.ws.length && !b1.gunluk.stun.length, 'y.pro beta sahnesinde istek: ' + JSON.stringify(b1.gunluk));
+    console.log('  y.pro beta (burcIzgara/ilkGor/burc/mum) bitmap özet ' + b1.kareler.map((k) => k && k.ozet).join(','));
   }
 
   /* 2) yayındaki kabuk: kötü sahnelerin hepsi statik denetimde */
