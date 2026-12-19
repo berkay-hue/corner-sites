@@ -957,7 +957,8 @@ window.smcAdminBasla=function(api){
     cache_write_5m:'Önbellek yazma (5 dk) fiyatı 0 ile 1000 arasında olmalı.',cache_write_1h:'Önbellek yazma (1 sa) fiyatı 0 ile 1000 arasında olmalı.',
     kaynak:'Kaynak en çok 120 karakter olabilir ve denetim karakteri içeremez.',kur_try:'Kur 1 ile 1000 arasında olmalı.',
     gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',
-    puan_kutuphane:'Kütüphane bayrağı 0–3 olmalı.',puan_ornek:'Örnek bayrağı 0–3 olmalı.',puan_agirlik:'Ağırlık bayrağı 0–3 olmalı.',puan_rapor:'Rapor bayrağı 0 ya da 1 olmalı.',puan_kontrol_pay:'Kontrol kolu payı 0 ile 50 arasında tam sayı olmalı.',empty:'Değiştirilecek bir alan yok.',
+    puan_kutuphane:'Kütüphane bayrağı 0–3 olmalı.',puan_ornek:'Örnek bayrağı 0–3 olmalı.',puan_agirlik:'Ağırlık bayrağı 0–3 olmalı.',puan_rapor:'Rapor bayrağı 0 ya da 1 olmalı.',puan_kontrol_pay:'Kontrol kolu payı 0 ile 50 arasında tam sayı olmalı.',tts_model:'Bu seslendirme modeli izin listesinde yok.',tts_model_viral:'Bu seslendirme modeli izin listesinde yok.',
+    metin_bos:'Metin boş olamaz.',metin_uzun:'Metin en çok 300 karakter olabilir.',ses_gecersiz:'Ses bulunamadı.',tts_kapali:'Seslendirme şu an kapalı (anahtar tanımlı değil).',tts_ab_limit:'Bugünkü A/B deneme sınırı doldu (günde 5). Yarın yeniden dene.',empty:'Değiştirilecek bir alan yok.',
     date:'Tarih geçersiz.',gecerli_gun:'Geçerli gün 14.12.2026 ile bugün arasında olmalı.',
     gecerli_gun_dolu:'Bu modelin o günde ya da öncesinde zaten fiyatı var; geçmiş fiyat değiştirilemez. Geçmiş gün yalnız fiyatsız günleri doldurmak içindir.',range:'Aralık geçersiz: başlangıç bitişten sonra olamaz ve en çok 92 gün seçilebilir.',grup:'Gruplama geçersiz.',
     tz:'Gün etiketi geçersiz.',site:'Site geçersiz.',user:'Kullanıcı geçersiz.',not_found:'Kayıt bulunamadı.',
@@ -1438,7 +1439,56 @@ window.smcAdminBasla=function(api){
     /* F13-2a puan bayrakları: kayıtlı değer yoksa 0 (pay boş = 20); data-ilk yalnız değişeni göndermek için */
     $$('.ad-m-bayrak').forEach(function(x){var a=A[x.getAttribute('data-anahtar')],v=a&&/^\d{1,2}$/.test(String(a.deger))?String(a.deger):(x.tagName==='SELECT'?'0':'');
       if(x.tagName==='SELECT'&&!x.querySelector('option[value="'+v+'"]'))v='0';x.value=v;x.setAttribute('data-ilk',v)});
+    /* F18-9 seslendirme modeli: izin listesi sunucudan (tts_modeller); boş = varsayılan/genel ayar */
+    var TL=j.tts_modeller||[];
+    $$('.ad-m-tts').forEach(function(x){while(x.options.length>1)x.remove(1);TL.forEach(function(m){var o=el('option',null,m);o.value=m;x.appendChild(o)});
+      var a=A[x.getAttribute('data-anahtar')],v=a&&TL.indexOf(String(a.deger))>=0?String(a.deger):'';x.value=v;x.setAttribute('data-ilk',v)});
+    ttsAbDoldur(j);
     MH.ayarDoldu=true;
+  }
+  /* ---- F18-9 Ses modeli A/B: POST /app/admin/tts-ab → iki modelin MP3'ü base64 (yalnız yönetim, günde 5, ≤300 karakter).
+     CSP media-src data: içermez; base64 Blob'a çevrilip blob: URL ile çalınır, yeni sonuçta eskiler bırakılır. */
+  var AB={url:[],max:300};
+  function ttsAbDoldur(j){
+    var t=j.tts_ab||{},s=$('#ad-m-ttsab-ses'),L=t.sesler||[];
+    if(sonlu(t.max_metin))AB.max=t.max_metin;
+    $('#ad-m-ttsab-metin').setAttribute('maxlength',String(AB.max));
+    while(s.options.length>1)s.remove(1);
+    L.forEach(function(v){var o=el('option',null,v.ad+' · '+(v.cok?'çok dilli':String(v.dil||'').toUpperCase()));o.value=v.id;s.appendChild(o)});
+    ttsAbSay();
+  }
+  function ttsAbSay(){var m=$('#ad-m-ttsab-metin').value;$('#ad-m-ttsab-say').textContent=Array.from(m).length+'/'+AB.max+' karakter'}
+  function ttsAbBirak(){AB.url.forEach(function(u){try{URL.revokeObjectURL(u)}catch(pz){}});AB.url=[]}
+  function b64Blob(b){var s=atob(b),n=s.length,a=new Uint8Array(n);for(var i=0;i<n;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:'audio/mpeg'})}
+  function ttsAbCiz(j){
+    var k=$('#ad-m-ttsab-sonuc');ttsAbBirak();k.textContent='';
+    (j.sonuc||[]).forEach(function(r){
+      var w=el('div','alan-k');w.appendChild(el('p','ad-m-form-bas',r.model));
+      if(r.ok&&typeof r.b64==='string'){
+        var a=el('audio');a.controls=true;a.preload='metadata';a.setAttribute('aria-label',r.model+' ses örneği');
+        try{var u=URL.createObjectURL(b64Blob(r.b64));AB.url.push(u);a.src=u}catch(pz){}
+        w.appendChild(a);w.appendChild(el('p','ince',altMetin([sayi(r.ms)+' ms',sayi(Math.round((r.bayt||0)/1024))+' KB'])));
+      }else w.appendChild(el('p','ad-hata','Üretilemedi'+(r.neden||r.code||r.hata?' ('+(r.neden||r.code||r.hata)+')':'')+(r.status?' · HTTP '+r.status:'')+(sonlu(r.ms)?' · '+sayi(r.ms)+' ms':'')));
+      k.appendChild(w);
+    });
+    k.appendChild(el('p','ince','Ses: '+(j.ses||'—')+' · dil: '+(j.dil||'—')+' · bugün kalan deneme: '+sayi(j.kalan)));
+    k.hidden=false;
+  }
+  function ttsAbGonder(){
+    var f=$('#ad-m-ttsab-form'),b=$('#ad-m-ttsab-kaydet');if(bosMu(b))return;
+    var mx=$('#ad-m-ttsab-metin'),m=mx.value.trim(),g={metin:m},sv=$('#ad-m-ttsab-ses').value;
+    if(!m){alanHata(f,mx,M_HATA.metin_bos,'#ad-m-ttsab-hata');return}
+    if(Array.from(m).length>AB.max){alanHata(f,mx,M_HATA.metin_uzun,'#ad-m-ttsab-hata');return}
+    if(sv)g.ses=sv;
+    alanHata(f,null,'','#ad-m-ttsab-hata');
+    var bitir=mesgul(b,'Seslendiriliyor…');
+    istek('/app/admin/tts-ab','POST',g).then(function(j){
+      bitir();
+      if(j._s!==200){if(j._s===400||j._s===403||j._s===415||j._s===429||j._s===503||j._s===0){var c=kod(j);alanHata(f,c==='metin_bos'||c==='metin_uzun'?mx:c==='ses_gecersiz'?$('#ad-m-ttsab-ses'):null,mHata(j),'#ad-m-ttsab-hata');return}
+        cevapHata(j);return}
+      ttsAbCiz(j);
+      bildir('İki model hazır; dinleyip karşılaştır. Kalan deneme: '+sayi(j.kalan)+'.','ok');
+    });
   }
   function ayarGonder(){
     var f=$('#ad-m-ayar-form'),b=$('#ad-m-ayar-kaydet');if(bosMu(b))return;
@@ -1450,6 +1500,7 @@ window.smcAdminBasla=function(api){
     $$('.ad-m-bayrak').forEach(function(x){if(bh)return;var a=x.getAttribute('data-anahtar'),v=x.value.trim();if(v===''||v===x.getAttribute('data-ilk'))return;
       var n=Number(v);if(!/^\d{1,2}$/.test(v)||n>(BU[a]==null?3:BU[a])){bh=x;return}g[a]=n});
     if(bh){alanHata(f,bh,M_HATA[bh.getAttribute('data-anahtar')],'#ad-m-ayar-hata');return}
+    $$('.ad-m-tts').forEach(function(x){var v=x.value;if(v&&v!==x.getAttribute('data-ilk'))g[x.getAttribute('data-anahtar')]=v});
     if(!Object.keys(g).length){alanHata(f,null,M_HATA.empty,'#ad-m-ayar-hata');return}
     alanHata(f,null,'','#ad-m-ayar-hata');
     function gonder(){
@@ -1457,17 +1508,17 @@ window.smcAdminBasla=function(api){
       istek('/app/admin/cost-ayar','POST',g).then(function(j){
         bitir();
         if(j._s!==200){if(j._s===503&&j.error==='migration_pending'){bildir('Maliyet tabloları henüz yok (Kod: migration_pending).','uyari');return}
-          if(j._s===400||j._s===403||j._s===415||j._s===0){var c=kod(j),hx={kur_try:'#ad-m-kur',gunluk_usd_tavan:'#ad-m-tavan-g',aivideo_model:'#ad-m-avmodel'};if(/^puan_[a-z_]+$/.test(c))hx[c]='#ad-m-'+c;alanHata(f,hx[c]?$(hx[c]):null,mHata(j),'#ad-m-ayar-hata');return}
+          if(j._s===400||j._s===403||j._s===415||j._s===0){var c=kod(j),hx={kur_try:'#ad-m-kur',gunluk_usd_tavan:'#ad-m-tavan-g',aivideo_model:'#ad-m-avmodel',tts_model:'#ad-m-tts_model',tts_model_viral:'#ad-m-tts_model_viral'};if(/^puan_[a-z_]+$/.test(c))hx[c]='#ad-m-'+c;alanHata(f,hx[c]?$(hx[c]):null,mHata(j),'#ad-m-ayar-hata');return}
           cevapHata(j);return}
-        var ad={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'günlük tavan',aivideo_model:'AI video modeli',puan_kutuphane:'puan kütüphane bayrağı',puan_ornek:'puan örnek bayrağı',puan_agirlik:'puan ağırlık bayrağı',puan_rapor:'puan rapor bayrağı',puan_kontrol_pay:'kontrol kolu payı'},dg=(j.degisen||[]).map(function(x){return ad[x]||x});
+        var ad={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'günlük tavan',aivideo_model:'AI video modeli',puan_kutuphane:'puan kütüphane bayrağı',puan_ornek:'puan örnek bayrağı',puan_agirlik:'puan ağırlık bayrağı',puan_rapor:'puan rapor bayrağı',puan_kontrol_pay:'kontrol kolu payı',tts_model:'seslendirme modeli',tts_model_viral:'viral mod seslendirme modeli'},dg=(j.degisen||[]).map(function(x){return ad[x]||x});
         bildir(dg.length?'Ayarlar kaydedildi: '+dg.join(', ')+'.':'Değişiklik yok; değerler zaten aynı.',dg.length?'ok':'uyari');
         MH.ayarDoldu=false;maliyetYukle(null);
       });
     }
-    if(onayVar())onaySor(b,{baslik:'Ayarlar kaydedilsin mi?',metin:'Kur, günlük AI video tavanı, model seçimi ve puan bayrakları hemen geçerli olur; değişiklik kayda geçer.',tamam:'Kaydet'},gonder);
+    if(onayVar())onaySor(b,{baslik:'Ayarlar kaydedilsin mi?',metin:'Kur, günlük AI video tavanı, model seçimleri (seslendirme dahil) ve puan bayrakları hemen geçerli olur; değişiklik kayda geçer.',tamam:'Kaydet'},gonder);
     else gonder();
   }
-  var LOG_AD={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'Günlük AI video tavanı',aivideo_model:'AI video modeli',puan_kutuphane:'Puan: sahne kütüphanesi',puan_ornek:'Puan: örnek sahne kodları',puan_agirlik:'Puan: seçim ağırlıkları',puan_rapor:'Puan: haftalık rapor',puan_kontrol_pay:'Puan: kontrol kolu payı'};
+  var LOG_AD={kur_try:'USD/TRY kuru',gunluk_usd_tavan:'Günlük AI video tavanı',aivideo_model:'AI video modeli',puan_kutuphane:'Puan: sahne kütüphanesi',puan_ornek:'Puan: örnek sahne kodları',puan_agirlik:'Puan: seçim ağırlıkları',puan_rapor:'Puan: haftalık rapor',puan_kontrol_pay:'Puan: kontrol kolu payı',tts_model:'Seslendirme modeli',tts_model_viral:'Seslendirme modeli: viral mod'};
   function logDeger(s,fiyat){
     if(s==null||s==='')return '—';
     if(!fiyat)return String(s);
@@ -1513,6 +1564,8 @@ window.smcAdminBasla=function(api){
     $('#ad-m-kdetay').addEventListener('keydown',function(ev){if(ev.key==='Escape'){ev.preventDefault();detayKapat(true)}});
     $('#ad-m-fiyat-form').addEventListener('submit',function(ev){ev.preventDefault();fiyatGonder()});
     $('#ad-m-ayar-form').addEventListener('submit',function(ev){ev.preventDefault();ayarGonder()});
+    $('#ad-m-ttsab-form').addEventListener('submit',function(ev){ev.preventDefault();ttsAbGonder()});
+    $('#ad-m-ttsab-metin').addEventListener('input',function(){this.removeAttribute('aria-invalid');ttsAbSay()});
     $$('#ad-m-fiyat-form .kutu, #ad-m-ayar-form .kutu').forEach(function(x){x.addEventListener('input',function(){x.removeAttribute('aria-invalid')})});
   })();
 

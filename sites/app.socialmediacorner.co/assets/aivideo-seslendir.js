@@ -154,7 +154,12 @@
     }
   }
 
-  /* ttsIste({api, jeton, govde, fetch, sinyal}) → Promise<{ab, rid, kalan}> | ret {kod, scope, max, neden, kalan, ek_paket, plan, field} */
+  /* F18-9: ses modeli (sunucu x-ses-model başlığı; yoksa varsayılan v2). Önbellek anahtarı modeli içerir. */
+  const MODEL_VARS = 'eleven_multilingual_v2', MODEL_RE = /^eleven_[a-z0-9_]{2,40}$/;
+  const modelAl = m => (typeof m === 'string' && MODEL_RE.test(m) ? m : MODEL_VARS);
+  const kAnahtar = (model, ses, metin) => modelAl(model) + '\u0001' + ses + '\u0001' + String(metin).trim();
+
+  /* ttsIste({api, jeton, govde, fetch, sinyal}) → Promise<{ab, rid, kalan, model}> | ret {kod, scope, max, neden, kalan, ek_paket, plan, field} */
   async function ttsIste(o) {
     const f = o.fetch || kok.fetch;
     if (!o.jeton) throw { kod: 'oturum' };
@@ -180,7 +185,7 @@
         try { ab = await r.arrayBuffer(); } catch (_) { throw agHata(); }
         if (!ab || !ab.byteLength) throw { kod: 'tts_hata' };
         const rid = bas('x-ses-rid');
-        return { ab, rid: RID_RE.test(rid) ? rid : '', kalan: sayi(bas('x-ses-kalan')) };
+        return { ab, rid: RID_RE.test(rid) ? rid : '', kalan: sayi(bas('x-ses-kalan')), model: modelAl(bas('x-ses-model')) };
       }
       let j = null;
       try { j = await r.json(); } catch (_) { j = null; }
@@ -236,7 +241,7 @@
   }
 
   /* calistir({maddeler:[{i, metin}], durum, ses, dil?, onayli, api, jeton, fetch, coz, sinyal, ilerle, simdi}) — dil: film dili (cok yuvada) 
-     → Promise<{hazir:[{i, metin, buffer}], atlanan:[{i, hata}], hata, kalan}>
+     → Promise<{hazir:[{i, metin, buffer, model}], atlanan:[{i, hata}], hata, kalan}>
      Geçerli rid yoksa ve onayli değilse HİÇ istek atmadan {kod:'hak_onay_gerek'} ile ret eder (hak harcanmaz). */
   async function calistir(o) {
     const d = o.durum, M = Array.isArray(o.maddeler) ? o.maddeler : [], simdi = o.simdi || Date.now;
@@ -271,7 +276,7 @@
       if (d.rid) d.ridKar = (d.ridKar || 0) + m.metin.length;
       let buf;
       try { buf = await (o.coz || sesCoz)(r.ab); } catch (_) { s.hata = { kod: 'coz', i: m.i }; break; }
-      s.hazir.push({ i: m.i, metin: m.metin, buffer: buf });
+      s.hazir.push({ i: m.i, metin: m.metin, buffer: buf, model: modelAl(r.model) });
       if (yeni && !r.rid) { s.hata = { kod: 'rid_yok' }; break; }
     }
     return s;
@@ -468,14 +473,13 @@
     const EN = !!o.EN, T = (tr, en) => (EN ? en : tr), SS = o.SS, w = kok, doc = kok.document;
     const st = durumTemizle(o.durum) || { acik: false, ses: '', metinler: [], rid: '', ridSon: 0, ridKar: 0 };
     const onbellek = new Map(), ornekOn = new Map();
-    let sesDurum = 'yukleniyor', sesler = [], dilSon = '', ab = null, sonKalan = null, kapali = false;
+    let sesDurum = 'yukleniyor', sesler = [], dilSon = '', ab = null, sonKalan = null, kapali = false, model = MODEL_VARS;
     const metinAl = i => {
       const m = st.metinler[i];
       if (typeof m === 'string') return m;
       const f = o.film(), s = f && f.sahneler ? f.sahneler[i] : null;
       return varsayilanMetin(s);
     };
-    const kAnahtar = (ses, metin) => ses + '\u0001' + metin.trim();
 
     const b = el('section', 'ck-kart av-kart av-sv');
     const h = el('h2', 'av-baslik', T('Seslendirme', 'Voiceover'));
@@ -619,7 +623,7 @@
       satirYaz();
     }
     function metinDegisti() { satirYaz(); if (o.degisti) o.degisti(); }
-    function klipSuresi(i) { const buf = onbellek.get(kAnahtar(st.ses, metinAl(i))); return buf ? buf.duration : null; }
+    function klipSuresi(i) { const buf = onbellek.get(kAnahtar(model, st.ses, metinAl(i))); return buf ? buf.duration : null; }
     function satirYaz() {
       const Z = o.zaman ? o.zaman() : [];
       satirlar.forEach((r, i) => {
@@ -643,7 +647,7 @@
       const M = [];
       for (let i = 0; i < sahneSay(); i++) {
         const m = metinAl(i).trim();
-        if (m && !onbellek.has(kAnahtar(st.ses, m))) M.push({ i, metin: m });
+        if (m && !onbellek.has(kAnahtar(model, st.ses, m))) M.push({ i, metin: m });
       }
       return M;
     }
@@ -731,7 +735,7 @@
       ab = null;
       if (kapali) return;
       iptal.hidden = true; iptal.disabled = false; ilerleme.hidden = true; olustur.removeAttribute('aria-busy');
-      s.hazir.forEach(x => { onbellek.set(kAnahtar(st.ses, x.metin), x.buffer); });
+      s.hazir.forEach(x => { model = modelAl(x.model); onbellek.set(kAnahtar(x.model, st.ses, x.metin), x.buffer); });
       while (onbellek.size > 120) onbellek.delete(onbellek.keys().next().value);
       if (s.kalan != null) sonKalan = s.kalan;
       hakYaz();
@@ -795,7 +799,7 @@
       const Z = o.zaman ? o.zaman() : [], out = [];
       for (let i = 0; i < Math.min(sahneSay(), Z.length); i++) {
         const m = metinAl(i).trim();
-        const buf = m ? onbellek.get(kAnahtar(st.ses, m)) : null;
+        const buf = m ? onbellek.get(kAnahtar(model, st.ses, m)) : null;
         if (buf) out.push({ bas: Z[i].bas, bit: Z[i].bit, buffer: buf });
       }
       return out;
@@ -820,7 +824,7 @@
         if (!k.length) return '';
         const ids = [];
         for (let i = 0; i < sahneSay(); i++) ids.push(i + ':' + metinAl(i).trim());
-        return fnv32(st.ses + '|' + ids.join('\u0002') + '|' + k.map(x => x.bas.toFixed(3) + '-' + x.bit.toFixed(3)).join(','));
+        return fnv32((model === MODEL_VARS ? '' : model + '|') + st.ses + '|' + ids.join('\u0002') + '|' + k.map(x => x.bas.toFixed(3) + '-' + x.bit.toFixed(3)).join(','));
       },
       durum() {
         return { acik: st.acik, ses: st.ses, metinler: st.metinler.slice(0, SAHNE_MAX), rid: st.rid, ridSon: st.ridSon, ridKar: st.ridKar };
@@ -839,6 +843,6 @@
   return {
     TTS_MAX, TTS_ID, RID_RE, RID_OM, RID_KAR, SAHNE_MAX, HIZ_SINIR, YEDEK, LINK, tanitimKoku,
     varsayilanMetin, varsayilanMetinler, ridGecerli, durumTemizle, sureUydurVurus, sigar, sesFiltre, sesGrupla, SES_MAX, hataMetni,
-    ttsIste, sesCoz, seslerAl, calistir, fnv32, ornekDur, muzikSecici, onSes, seslendirme,
+    ttsIste, sesCoz, seslerAl, calistir, fnv32, kAnahtar, modelAl, ornekDur, muzikSecici, onSes, seslendirme,
   };
 });

@@ -21,7 +21,7 @@ import { RADAR_ROUTES } from "./radar.js";
 // iyzico aboneliği (odeme modülü platform.js'ten import eder; döngü yalnız çağrı anında kullanılır)
 import { aboneOzet, abonelikIptalHesap, aktifAbonelikVar } from "./odeme.js";
 // sesDurum yalnız istek anında çağrılır (döngü yukarıdaki gibi; generate.js zaten cms.js üzerinden yüklenmiş olur)
-import { sesDurum } from "./generate.js";
+import { sesDurum, TTS_MODELLER, TTS_AB_MAX, TTS_AB_GUN, ttsAb, ttsSesler } from "./generate.js";
 import { AV } from "./aivideo.js";  // döngü generate.js üzerinden zaten var; AV yalnız istek anında okunur
 import { yaraticiMaliyet, YARATICI_DIPNOT } from "./aivideo-yonetim.js";
 // F13-1 puan etiket listesi (tek kaynak; yalnız sabit, döngü yok)
@@ -162,6 +162,8 @@ const SMC_EXTRA = new Set(["POST /auth/verify", "POST /auth/verify/resend", "POS
   "POST /app/radartakip/add", "POST /app/radartakip/:id/edit", "POST /app/radartakip/:id/delete",
   // F2 Maliyet sekmesi (APP_RE üç parçalı yol taşımaz: /app/admin/cost, /app/admin/cost-price, /app/admin/cost-ayar)
   "GET /app/admin/cost", "POST /app/admin/cost-price", "POST /app/admin/cost-ayar",
+  // F18-9 TTS A/B (yönetim; v2 ve v3 aynı metin)
+  "POST /app/admin/tts-ab",
   // F11 AI Video yaratıcı sahne kütüphanesi (aday → onayli/gizli)
   "GET /app/admin/sahne", "POST /app/admin/sahne-karar",
   // F13-1 AI Video puanlama yönetim özeti (yalnız okuma); F13-2b haftalık rapor (yalnız okuma)
@@ -761,6 +763,8 @@ const ACCT = {
   "GET admin/cost": c => smcAdminCost(c),
   "POST admin/cost-price": c => smcAdminCostPrice(c),
   "POST admin/cost-ayar": c => smcAdminCostAyar(c),
+  // F18-9 TTS A/B (SMC_EXTRA; günde TTS_AB_GUN, metin ≤ TTS_AB_MAX)
+  "POST admin/tts-ab": c => smcAdminTtsAb(c),
   // F11 sahne kütüphanesi (SMC_EXTRA; 0039 yoksa 503 migration_pending)
   "GET admin/sahne": c => smcAdminSahne(c),
   "POST admin/sahne-karar": c => smcAdminSahneKarar(c),
@@ -2385,6 +2389,9 @@ const smcAdminCost = costRoute(async c => {
     ayar: ayarOf(ayar),
     log,
     aivideo_modeller: AIVIDEO_MODELLER,
+    // F18-9: TTS model beyaz listesi + A/B kartı (açık yuvalar; vid dönmez)
+    tts_modeller: TTS_MODELLER,
+    tts_ab: { max_metin: TTS_AB_MAX, gunluk: TTS_AB_GUN, sesler: ttsSesler(env).map(v => ({ id: v.id, ad: v.ad, dil: v.dil, cok: v.cok })) },
     yaratici,
     yaratici_dipnot: YARATICI_DIPNOT,
   });
@@ -2434,6 +2441,9 @@ const AYAR_KURAL = {
   aivideo_model: v => typeof v === "string" && AIVIDEO_MODELLER.includes(v),
   // F14-2: Pexels gerçek video klip (yalnız yönetim + yaratıcı + istekte klip:true); 0/yok = kapalı
   aivideo_klip: v => v === 0 || v === 1,
+  // F18-9: ElevenLabs TTS modeli (generate.js ttsModelSec; yok = v2). tts_model_viral yalnız viral mod isteğinde öncelikli
+  tts_model: v => typeof v === "string" && TTS_MODELLER.includes(v),
+  tts_model_viral: v => typeof v === "string" && TTS_MODELLER.includes(v),
   // F13-2a puandan öğrenme bayrakları (aivideo-puan-ogren.js; 0 = kapalı, tavanDurum okur, F13-2a'da hiçbir yol kullanmaz)
   ...BAYRAK_KURAL,
 };
@@ -2451,6 +2461,15 @@ const smcAdminCostAyar = costRoute(async c => {
     env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, k, eski[k]?.deger ?? null, String(b[k])),
   ]));
   return ok(c, { degisen, ayar: ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar")) });
+});
+
+// F18-9 {metin ≤ 300, ses?, dil?}: aynı metin v2 ve v3 ile (yedeksiz), iki klip base64 mp3. Yalnız yönetim + tam köken + JSON;
+// günde TTS_AB_GUN (gen_usage 'tb', global). Fetch genel fetch (testte globalThis.fetch sahtesi).
+const smcAdminTtsAb = costRoute(async c => {
+  costYazma(c);
+  const r = await ttsAb(c.env, c.env.DB, (u, o) => fetch(u, o), c.body);
+  need(!r.hata, r.hata, r.status);
+  return ok(c, r);
 });
 
 // ---- F11 AI Video sahne kütüphanesi (0039 aivideo_kutuphane) ----
