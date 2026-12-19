@@ -2,8 +2,9 @@
 // Kapı (üçü birden, yoksa Pexels çağrısı yok, yanıt baytı baytına aynı): istekte klip:true + llm_ayar aivideo_klip = "1" + yaratıcı açık
 // ve yönetim hesabı (Berkay 17.12 geçici varsayılanı: yalnız yönetim). PEXELS_API_KEY yoksa da kapalı.
 // Akış: yaratıcı atama yazıldıktan SONRA (kartKaydet) satırın atamasındaki TÜM sahneler seçilir (F16: kapak ve kapanış dahil; önce
-// yalnız ≤KLIP_MAX ara sahne), tek kısa İngilizce sorgu üretilir (önce insansız nesne/mekân), TEK Pexels araması yapılır
-// (tek sorgu + tek sayfa, KLIP_PER_PAGE), ≤KLIP_MAX farklı video ardışık sahne gruplarına eşlenir (aynı video bas kayığıyla sürer)
+// yalnız ≤KLIP_MAX ara sahne), kısa İngilizce sorgular üretilir (önce insansız nesne/mekân), Pexels araması yapılır
+// (F14-7: sahne sorgularıyla ≤KLIP_ARAMA arama, tek sayfa, KLIP_PER_PAGE; sonuçlar alaka süzgecinden geçer — klipAlaka),
+// ≤KLIP_MAX farklı video ardışık sahne gruplarına eşlenir (aynı video bas kayığıyla sürer)
 // ve sonuç json_insert $.klip_<i> ile aynı satıra yazılır
 // (göç/yeni sütun/sqlite_sequence yok). Maliyet: tek AI Video kalemi 'avk' (kullanıcı/gün) + Stok genel 'sa' (GEN_STOCK_PER_DAY) +
 // saatlik 'sh' (GEN_STOCK_PER_HOUR; Pexels anahtarının 200/saat kotası Stüdyo ile ortak). stockRoute/stock_trial/'su','st','sk' kullanılmaz.
@@ -17,6 +18,7 @@ import { yonetimMi, PROJE_RE, ayTavan } from "./aivideo.js";
 import { yaraticiAcik, krediAyar } from "./aivideo-sahne.js";
 import { klipGecerli } from "./aivideo-sahne-kontrol.js";
 
+export const KLIP_ARAMA = 3;  // F14-7: plan başına en çok Pexels araması (her biri avk + sa + sh sayar)
 export const KLIP_MAX = 3, KLIP_PER_PAGE = 10, KLIP_KELIME = 4, KLIP_KAR = 40, KLIP_GUN = 30, KLIP_SAAT = 180;
 export const KLIP_TAVAN = { mobil: 720, masaustu: 1080 };
 export const KLIP_YEDEK = "abstract background";
@@ -145,6 +147,36 @@ export function klipEkran(v) {
   const m = /\/video\/([a-z0-9-]{1,200})/i.exec(u);
   return !!m && m[1].toLowerCase().split("-").some(t => EKRAN_SOZ.has(t));
 }
+// F14-7 (alaka süzgeci): Pexels sorgunun genel kelimesine (window, interior…) de eşleşir; "space station window" metro/tren penceresi
+// döndürdü ve klipler hiç denetlenmeden 8 sahneye dağıldı (6LNQwH19QT9esSBw, 19.12). Videonun kısa adındaki kelimeler (Pexels başlığı)
+// planın konu kelimeleriyle (tüm sahne sorguları + arama sorgusu; genel kelimeler hariç, çoğul eki atılarak) karşılaştırılır:
+// en az bir ortak konu kelimesi → "uygun"; kısa adda genel olmayan kelime yoksa (başlıksız video) → "bilinmez" (yalnız uygunlardan sonra, son çare);
+// kelimesi olup hiç ortak konu kelimesi olmayan → "ret" (klip verilmez; sahne kendi çizimiyle kalır).
+const ALAKA_GENEL = new Set(("the and for with from into onto over under through near inside outside top view views shot shots footage video videos "
+  + "clip clips closeup close macro detail details background backgrounds interior interiors exterior wall walls window windows room rooms scene "
+  + "scenes slow motion aerial light lights dark bright modern small big large new old beautiful empty minimal texture day night morning evening "
+  + "front side back looking person people man woman hands hand working using").split(" "));
+// çoğul eki: -ies → y; -sses/-xes/-zes/-ches/-shes → -es atılır (glasses → glass, boxes → box); diğer tek -s atılır (ss ile biten tekil kalır)
+const alakaKok = t => t.length > 4 && t.endsWith("ies") ? t.slice(0, -3) + "y" : t.length > 4 && /(ss|x|z|ch|sh)es$/.test(t) ? t.slice(0, -2)
+  : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t;
+const alakaKelime = s => String(s ?? "").toLowerCase().split(/[^a-z]+/).filter(t => t.length >= 3 && !ALAKA_GENEL.has(t)).map(alakaKok);
+// Konu kelimeleri: verilen sorgulardan (dizi/dize karışık) genel olmayan kökler.
+export function klipKonu(...sorgular) {
+  const out = new Set();
+  for (const q of sorgular.flat(2)) for (const t of alakaKelime(typeof q === "string" ? q : "")) out.add(t);
+  return out;
+}
+// "uygun" | "bilinmez" | "ret". konu boşsa (sorgular yalnız genel kelimeden: "dark room light", "woman") süzgeç uygulanmaz → "uygun"
+// (F14-7 öncesi davranış: tek arama, sonuç verilir; aksi halde 3 arama kotası harcanıp film klipsiz kalırdı — inceleme 19.12).
+export function klipAlaka(v, konu) {
+  const u = typeof v?.url === "string" ? v.url : "";
+  const m = /\/video\/([a-z0-9-]{1,200})/i.exec(u);
+  // genel kelimeler (man, working, close…) konu hakkında bilgi vermez: yalnız onlardan oluşan ad "bilinmez" sayılır
+  const ad = m ? m[1].toLowerCase().split("-").filter(t => /^[a-z]{3,}$/.test(t) && !ALAKA_GENEL.has(t)) : [];
+  if (!konu?.size) return "uygun";
+  if (!ad.length) return "bilinmez";
+  return ad.map(alakaKok).some(t => konu.has(t)) ? "uygun" : "ret";
+}
 // Kararlı sıralama: ekransız adaylar önce, ekranlılar sonra (kendi aralarında Pexels sırası korunur). ekran: Set<id>.
 const ekranSona = (liste, ekran) => [...liste.filter(a => !ekran.has(a.id)), ...liste.filter(a => ekran.has(a.id))];
 // Sonuç nesnesi {id,url,w,h,sure,yazar,yazar_url,pexels_url} (+ masaüstü için ayrı ≤1080 dosya varsa hd {url,w,h}; F14-3: insanlıysa kisi:true);
@@ -185,7 +217,8 @@ export const klipIddia = x => (Number(x?.veri?.sayilar) || 0) > 0 || IDDIA_RE.te
 export const KLIP_BAS_MAX = 600;
 const ondalik = x => Math.round(x * 10) / 10;
 const sahneSure = x => { const d = Number(x?.sure); return Number.isFinite(d) && d > 0 ? d : 0; };
-export function klipEsle(sahneler, videolar, oran, sabit = []) {
+// yedek: "son çare" video id kümesi (F14-7 bilinmez). Seçimde önce yedek olmayanlar (süre ölçütü katman içinde), sonra yedekler.
+export function klipEsle(sahneler, videolar, oran, sabit = [], yedek = new Set()) {
   const aday = [], ekran = new Set();
   for (const v of Array.isArray(videolar) ? videolar : []) {
     const o = klipOut(v, oran);
@@ -204,8 +237,9 @@ export function klipEsle(sahneler, videolar, oran, sabit = []) {
     out.push(k);
   };
   const sec = (insanli, sure) => {
-    const sira = [...ekranSona(aday.filter(a => !a.kisi), ekran), ...(insanli ? aday.filter(a => a.kisi) : [])];
-    return sira.find(a => a.sure >= sure) || sira[0] || null;
+    const katman = l => [...ekranSona(l.filter(a => !a.kisi), ekran), ...(insanli ? l.filter(a => a.kisi) : [])];
+    const ana = katman(aday.filter(a => !yedek.has(a.id))), son = katman(aday.filter(a => yedek.has(a.id)));
+    return ana.find(a => a.sure >= sure) || ana[0] || son.find(a => a.sure >= sure) || son[0] || null;
   };
   // 1) ardışık gruplar (ağırlık = süre; süresiz sahne 1 sn sayılır)
   const butce = Math.max(0, KLIP_MAX - new Set([...atandi.values()].map(k => k.id)).size), G = Math.min(butce, bos.length);
@@ -308,6 +342,9 @@ export function klipYazDeyim(db, { uid, proje, day }, klipler, { ara = false, so
 }
 
 
+// F14-7: planın tüm sahne sorguları (alaka için konu kaynağı; brif kelimelerinden arınmış)
+const S_klip = (atama, yasak) => (Array.isArray(atama?.s) ? atama.s : []).slice(0, 40).map(x => sorguTemiz(x?.klip, yasak)).filter(Boolean);
+
 // plan() kancası: kapı kapalıysa {} (yanıt aynı kalır). Açıksa satırın atamasını okur; bu sahnelerin klibi zaten varsa onları döner
 // (arama yok, kota yok), yoksa arar + yazar. { klip: [...] } yalnız boş değilse. Hiçbir hata dışarı sızmaz.
 // F14 inceleme 1: arama satır (atama) başına en çok BİR kez yapılır: başarılı aramadan sonra $.klip_ara = 1 yazılır (sonuç az/boş olsa da);
@@ -331,13 +368,35 @@ export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif }) {
     const go = Array.isArray(atama.go) ? atama.go : [];
     const yasak = brifYasak(brif, go);
     // F14-3: modelin sahne başına insansız İngilizce sorgusu (atama.s[].klip) ipucundan önce gelir; ikisi de brif kelimelerinden arınır
-    const ip = eksik.map(x => sorguTemiz(x.klip, yasak)).find(Boolean) || sorguTemiz(ipucu, yasak);
-    const sorgu = klipSorgu([...go, ...eksik.map(x => x.gorsel), ...eksik.map(x => x.metin)], ip);
-    const { videolar, durum } = await klipAra(c, { uid, day, sorgu, oran });
-    if (durum !== "ok") return yanit(mevcut);
+    // F14-7: tek sorgu yerine sahne sırasıyla farklı sorgular (≤KLIP_ARAMA arama); her sonuç alaka süzgecinden geçer, yeterli uygun video
+    // bulununca durulur (gündelik konularda yine tek arama). İlk arama başarısızsa eski davranış (işaret yazılmaz, sonraki istek dener).
+    const ipler = [...new Set([...eksik.map(x => sorguTemiz(x.klip, yasak)), sorguTemiz(ipucu, yasak)].filter(Boolean))];
+    const sorgular = ipler.length ? ipler : [klipSorgu([...go, ...eksik.map(x => x.gorsel), ...eksik.map(x => x.metin)])];
+    const konu = klipKonu(sorgular, S_klip(atama, yasak));
     // F16: var olan klipler sabit (yeniden yazılmaz, farklı video bütçesine sayılır); yeni benzersiz videolar onların dışından seçilir
     const kullanilan = new Set(mevcut.map(k => k.id));
-    const klipler = klipEsle(sahneler, videolar.filter(v => !kullanilan.has(v?.id)), oran, mevcut);
+    const gerek = Math.min(Math.max(0, KLIP_MAX - kullanilan.size), eksik.length);
+    const uygun = [], bilinmez = [], gor = new Set();
+    let sorgu = sorgular[0], ret = 0, arama = 0, bulanSorgu = "";
+    for (const q of sorgular.slice(0, KLIP_ARAMA)) {
+      const { videolar, durum } = await klipAra(c, { uid, day, sorgu: q, oran });
+      // ilk arama ya da elde hiç aday yokken hata: işaret yazılmaz (kota iade edildi; sonraki istek yeniden dener)
+      if (durum !== "ok") { if (!arama || !(uygun.length + bilinmez.length)) return yanit(mevcut); break; }
+      arama++;
+      for (const v of videolar) {
+        if (!v || kullanilan.has(v.id) || gor.has(v.id)) continue;
+        gor.add(v.id);
+        const al = klipAlaka(v, konu);
+        if (al === "ret") { ret++; continue; }
+        if (al === "bilinmez") { bilinmez.push(v); continue; }
+        uygun.push(v);  // bu oranda dosyası olmayanı klipEsle zaten eler
+        if (!bulanSorgu && klipOut(v, oran)) bulanSorgu = q;
+      }
+      if (uygun.filter(v => klipOut(v, oran)).length >= gerek) break;
+    }
+    if (bulanSorgu) sorgu = bulanSorgu;
+    if (ret) console.log("klip alaka ret", ret, "arama", arama);
+    const klipler = klipEsle(sahneler, [...uygun, ...bilinmez], oran, mevcut, new Set(bilinmez.map(v => v?.id)));
     await klipYazDeyim(c.db, { uid, proje, day }, klipler, { ara: true, sorgu }).run();
     return yanit([...mevcut, ...klipler]);
   } catch (e) {
@@ -445,14 +504,17 @@ export async function klipDegistir(c, a) {
   if (!grup.includes(i)) grup.push(i);
   const gs = grup.map(j => s.find(y => y && y.sahne_i === j) || (j === i ? x : null));
   const kisiOk = eski.kisi === true && !gs.some(y => y && klipIddia(y)), sure = gs.reduce((t, y) => t + (Number(y?.sure) || 0), 0);
-  const aday0 = [], ekran = new Set();
+  const aday0 = [], ekran = new Set(), yedek = new Set();
+  const konu = klipKonu(sorgu, S_klip(atama, brifYasak(go)));  // F14-7: değiştirmede de alakasız klip verilmez
   for (const v of videolar) {
-    if (kullanilan.has(v?.id)) continue;
+    const al = kullanilan.has(v?.id) ? "ret" : klipAlaka(v, konu);
+    if (al === "ret") continue;
     const o = klipOut(v, oran);
-    if (o && (!o.kisi || kisiOk) && !aday0.some(y => y.id === o.id)) { aday0.push(o); if (klipEkran(v)) ekran.add(o.id); }
+    if (o && (!o.kisi || kisiOk) && !aday0.some(y => y.id === o.id)) { aday0.push(o); if (klipEkran(v)) ekran.add(o.id); if (al === "bilinmez") yedek.add(o.id); }
   }
-  const aday = ekranSona(aday0, ekran);  // F14-5b: ekran/klavye kısa adlı adaylar sona (eleme yok)
-  const yeni = aday.find(y => y.sure >= sure) || aday[0] || null;
+  // F14-5b: ekran/klavye kısa adlı adaylar sona (eleme yok); F14-7: bilinmez (başlıksız) adaylar uygunlardan sonra, son çare
+  const ana = ekranSona(aday0.filter(y => !yedek.has(y.id)), ekran), son = ekranSona(aday0.filter(y => yedek.has(y.id)), ekran);
+  const yeni = ana.find(y => y.sure >= sure) || ana[0] || son.find(y => y.sure >= sure) || son[0] || null;
   if (!yeni) {
     await degGeri().run();  // sayfa ilerlemiş kalır
     await krediIade();
