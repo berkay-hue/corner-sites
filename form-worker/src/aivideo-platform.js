@@ -36,7 +36,7 @@
 
 const d = o => Object.freeze(o);
 
-// Güvenli alan px değerleri 1080×1920 tuvaline göredir (guvenliAlan başka boyuta ölçekler).
+// Güvenli alan px değerleri her platformun KENDİ çözünürlüğüne göredir (cozunurluk; LinkedIn 1080×1350 → %5 = 68/54); guvenliAlan başka boyuta ölçekler.
 export const TABLO = d({
   instagram: d({
     ad: "Instagram Reels", sure_hedef: d([15, 30]), sure_max_sn: 900, oran: "9:16", cozunurluk: d([1080, 1920]), oran_kabul: d(["9:16", "1:1", "4:5"]),
@@ -58,7 +58,7 @@ export const TABLO = d({
   }),
   linkedin: d({
     ad: "LinkedIn video", sure_hedef: d([20, 45]), sure_max_sn: 1800, oran: "4:5", cozunurluk: d([1080, 1350]), oran_kabul: d(["4:5", "1:1", "9:16", "16:9"]),
-    boyut_max_mb: 500, guvenli: d({ ust: 96, alt: 96, sag: 54, sol: 54 }), altyazi: d({ konum: "alt_yuzde", yuzde: 10 }),
+    boyut_max_mb: 500, guvenli: d({ ust: 68, alt: 68, sag: 54, sol: 54 }), altyazi: d({ konum: "alt_yuzde", yuzde: 10 }),
     aciklama_max: 3000, baslik_max: null, hashtag_max: 3, hashtag_api_max: null,
     ai_etiket: d({ mekanizma: "hatirlatma", alan: null }), kapak: "thumbnail yüklemesi", ab: null,
   }),
@@ -89,16 +89,26 @@ export function platformSatiri(p) {
 // Geriye bakış (lookbehind) yok: eski Safari istemci kopyasında sözdizimi hatası vermesin; ön sınır yakalanır, ifade 1. gruptan okunur
 const SINIR_ONCE = "(?:^|[^\\p{L}\\p{N}])", SINIR_SONRA = "(?![\\p{L}\\p{N}])";
 const YEM_TR = [
-  "beğen(?:in|meyi unutma(?:yın)?)?", "beğeni bırak(?:ın)?", "yorum(?:a|lara)? (?:yaz|yap|bırak)(?:ın)?",
-  "kaydet(?:in|meyi unutma(?:yın)?)?", "kaydedin", "paylaş(?:ın|mayı unutma(?:yın)?)?", "(?:arkadaşını |arkadaşlarını )?etiketle(?:yin)?",
-  "takip et(?:in|meyi unutma(?:yın)?)?", "abone ol(?:un|mayı unutma(?:yın)?)?",
+  // Yalın emir yalnız "beğen(in)" (B2B metninde başka anlamı yok); kaydet/paylaş/takip et/abone ol/etiketle ürün dilinde de geçer
+  // ("tek tıkla kaydedin", "raporu paylaş", "siparişi takip et", "plana abone olun", "ürünleri etiketle") → yalnız çağrı kalıbı.
+  "beğen(?:in)? ve paylaş(?:ın)?", "beğen(?:in)?", "beğenmeyi unutma(?:yın)?", "beğeni bırak(?:ın)?", "yorum(?:a|lara)? (?:yaz|yap|bırak)(?:ın)?",
+  "kaydetmeyi unutma(?:yın)?", "(?:kaydet|kaydedin) ki kaybolmasın", "(?:bu )?(?:gönderiyi|videoyu|postu) (?:kaydet|kaydedin)",
+  "paylaşmayı unutma(?:yın)?", "(?:bu )?(?:gönderiyi|videoyu|postu) paylaş(?:ın)?", "arkadaşların(?:ız)?la paylaş(?:ın)?",
+  "(?:arkadaşını|arkadaşınızı|arkadaşlarını|arkadaşlarınızı|birini) etiketle(?:yin)?",
+  "takip etmeyi unutma(?:yın)?", "(?:bizi|beni) takip (?:et|edin)", "daha fazlası için takip (?:et|edin)",
+  "abone olmayı unutma(?:yın)?", "kanal(?:ım|ımız)?a abone ol(?:un)?",
 ];
 const YEM_EN = [
-  "like (?:this|if|and|for)", "(?:drop|leave) a (?:comment|like)", "comment (?:below|if|down)", "tag (?:a friend|someone|your)",
-  "share (?:this|with your|if)", "follow (?:for|us|me)", "smash (?:that|the) like", "save (?:this|for later)", "subscribe",
+  // Yalın "like this", "subscribe", "tag your" sıradan cümlede de geçer → yalnız emir bağlamı
+  "like (?:this (?:post|video|reel)|if you|and (?:share|subscribe|follow|comment)|for (?:more|part|like))", "(?:drop|leave) a (?:comment|like)",
+  "comment (?:below|down|if you)", "tag (?:a friend|someone (?:who|that)|your (?:friends?|bestie|bff|partner))",
+  "share (?:this (?:post|video|reel)|with (?:your )?friends|if you)", "follow (?:for (?:more|part)|me for|us for)", "smash (?:that|the) like",
+  "save (?:this (?:post|video|reel)|this for later|for later)", "subscribe (?:for more|now|to (?:my|our) channel)",
+  "don['’]?t forget to (?:like|comment|share|subscribe|follow|save)",
 ];
 const YEM_RE = new RegExp(`${SINIR_ONCE}(${[...YEM_TR, ...YEM_EN].join("|")})${SINIR_SONRA}`, "gu");
 const yemTara = t => Array.from(t.matchAll(YEM_RE), x => x[1]);
+export const YEM_KAYNAK = YEM_RE.source;  // eşlik testi: iki kopyadaki desen birebir aynı olmalı
 export function yemBul(metin) {
   if (typeof metin !== "string" || !metin) return [];
   // TR katlama "I"yı "ı" yapar (SUBSCRIBE → subscrıbe); İngilizce ifadeler için kök katlama da taranır, sonuç birleşir

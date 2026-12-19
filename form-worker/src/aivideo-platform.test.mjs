@@ -73,6 +73,10 @@ test("sunucu ve istemci tabloları eşit; yardımcılar aynı sonucu verir", () 
   }
   for (const m of ["Beğen ve paylaş!", "SUBSCRIBE now", "Tag a friend who needs this", "Paylaşım takvimi", ""])
     assert.deepEqual(C.yemBul(m), S.yemBul(m), m);
+  // yem listesi örnek cümlelerle değil desenin kendisiyle eşlenir: bir kopyaya eklenen/silinen ifade testi düşürür
+  assert.equal(typeof S.YEM_KAYNAK, "string");
+  assert.ok(S.YEM_KAYNAK.length > 200);
+  assert.equal(C.YEM_KAYNAK, S.YEM_KAYNAK);
   // istemci gövdesi sunucudan üretilir: bayrak okuyucu ve export yok, geriye bakış yok (eski Safari)
   assert.doesNotMatch(ISTEMCI_KAYNAK, /\bexport\b|\(\?<[!=]/);
   assert.doesNotMatch(SUNUCU_KAYNAK, /\(\?<[!=]/);
@@ -155,14 +159,23 @@ test("bayrak: AIVIDEO_F18.platform — F18-2 okuyucusu (f18Deger/f18Acik) ile ay
 test("etkileşim yemi: TR/EN çağrılar bulunur, sıradan kelimeler bulunmaz", () => {
   assert.deepEqual(S.yemBul("Beğen, yorum yap ve arkadaşını etiketle!"), ["beğen", "yorum yap", "arkadaşını etiketle"]);
   assert.deepEqual(S.yemBul("KAYDETMEYİ UNUTMA"), ["kaydetmeyi unutma"]);
-  assert.deepEqual(S.yemBul("beğen,paylaş"), ["beğen", "paylaş"]);
-  assert.deepEqual(S.yemBul("Abone olun"), ["abone olun"]);
-  assert.ok(S.yemBul("SUBSCRIBE for more").includes("subscribe"));
+  assert.deepEqual(S.yemBul("beğen,paylaşmayı unutma"), ["beğen", "paylaşmayı unutma"]);
+  assert.deepEqual(S.yemBul("Beğen ve paylaş!"), ["beğen ve paylaş"]);
+  assert.deepEqual(S.yemBul("Abone olmayı unutmayın"), ["abone olmayı unutmayın"]);
+  assert.deepEqual(S.yemBul("Kanalımıza abone olun, bizi takip edin"), ["kanalımıza abone olun", "bizi takip edin"]);
+  assert.deepEqual(S.yemBul("Bu videoyu kaydedin, arkadaşlarınla paylaş"), ["bu videoyu kaydedin", "arkadaşlarınla paylaş"]);
+  assert.ok(S.yemBul("SUBSCRIBE for more").includes("subscribe for more"));
   assert.ok(S.yemBul("Drop a comment below").includes("drop a comment"));
   assert.ok(S.yemBul("Tag a friend").includes("tag a friend"));
-  assert.ok(S.yemBul("follow for part 2").includes("follow for"));
+  assert.ok(S.yemBul("follow for part 2").includes("follow for part"));
+  assert.deepEqual(S.yemBul("Like this post if you agree"), ["like this post"]);
+  assert.deepEqual(S.yemBul("Don’t forget to subscribe"), ["don’t forget to subscribe"]);
+  // yanlış pozitif yok: ürün/B2B dilinde aynı kelimeler emir kalıbı olmadan geçer (F18-6 inceleme bulgusu)
   for (const m of ["Paylaşım takvimini planlayın; beğendiğiniz şablonu seçin. Save time, share of voice.", "Yorumlar ve beğeniler raporda.",
-    "Kaydedilen içerik oranı arttı.", "Takipçi sayısı", "Likely to subscribers", "", null])
+    "Kaydedilen içerik oranı arttı.", "Takipçi sayısı", "Likely to subscribers", "", null,
+    "E-faturanızı tek tıkla kaydedin.", "Things like this happen", "Here is what it looks like this year", "Raporu paylaş, ekibin görsün",
+    "Subscribe-based pricing for SaaS", "Tag your products in posts", "Siparişlerinizi anlık takip edin.", "Siparişi takip et",
+    "Planlara abone olun", "Ürünlerini etiketle", "Follow us on LinkedIn", "I would like for you to see the report", "Share of wallet rose"])
     assert.deepEqual(S.yemBul(m), [], String(m));
 });
 
@@ -170,6 +183,11 @@ test("güvenli alan: platform çözünürlüğüne göre ölçeklenir; altyazı 
   assert.deepEqual(S.guvenliAlan("tt"), { ...S.TABLO.tiktok.guvenli });
   assert.deepEqual(S.guvenliAlan("tt", 720, 1280), { ust: 100, alt: 320, sag: 93, sol: 40 });
   assert.deepEqual(S.guvenliAlan("li"), { ...S.TABLO.linkedin.guvenli }, "LinkedIn 1080×1350 tabanı");
+  // LinkedIn "kenar %5" kendi tuvalinde (1080×1350): üst/alt 1350'nin, sağ/sol 1080'in %5'i; 1080×1920'ye ölçeklenince de %5 kalır
+  const li = S.guvenliAlan("li");
+  for (const [k, taban] of [["ust", 1350], ["alt", 1350], ["sag", 1080], ["sol", 1080]]) assert.ok(Math.abs(li[k] / taban - 0.05) < 0.002, `li.${k}`);
+  const li9 = S.guvenliAlan("li", 1080, 1920);
+  assert.ok(Math.abs(li9.ust / 1920 - 0.05) < 0.002 && Math.abs(li9.alt / 1920 - 0.05) < 0.002, "li 1080×1920");
   assert.equal(S.guvenliAlan("", 1080, 1920), null);
   assert.equal(S.guvenliAlan("ig", 0, 1920), null);
   assert.equal(S.altyaziY("yt"), 1920 - S.TABLO.youtube.guvenli.alt);

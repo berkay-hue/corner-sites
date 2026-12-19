@@ -308,7 +308,8 @@ function kartKur(pn){
   var asr=el('div','kr-yy-say-sira');var hikP=el('p','ipucu kr-yy-hik',T('Hikâyede açıklama görünmez','The caption is not shown in a Story'));hikP.hidden=true;
   var say=el('span','sayac');say.id=on+'ack-say';ta.setAttribute('aria-describedby',say.id);
   asr.appendChild(hikP);asr.appendChild(say);ak.appendChild(al);ak.appendChild(ta);ak.appendChild(asr);form.appendChild(ak);
-  /* F18-6: yumuşak uyarı (gönderimi engellemez): kanal başına önerilen etiket sayısı + etkileşim yemi ifadeleri */
+  /* F18-6: yumuşak uyarı (gönderimi engellemez): kanal başına önerilen etiket sayısı + etkileşim yemi ifadeleri. AIVIDEO_F18.platform'a
+     bağlı değil (bilinçli: sunucu verisi istemez; geri alma bu dosyanın önceki ?v'si). IG gönderi/karusel için de 3–5 önerisi geçerli → tavan 5 */
   var plP=el('p','ipucu kr-yy-pl-uyari');plP.id=on+'pl-uyari';plP.hidden=true;ak.appendChild(plP);
   var aiP=null;
   function plUyar(){
