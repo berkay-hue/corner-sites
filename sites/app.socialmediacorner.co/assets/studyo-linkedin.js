@@ -1188,6 +1188,11 @@ S.kaydet({
   sonAl:sonAl,sonVer:sonVer,temizle:function(){gSifir();st.ek=[null,null,null];ek.nesil++;ekYaz()},
   /* Planla: üretimde 3 kimlik sekmelerle aynı sırada; düzenleme (refine) seçili sekmeye yeni kimlik yazar, geri al eskisine döner */
   taslakId:function(ids,tek){if(tek){st.oncekiId=st.tids[st.i]||null;st.tids[st.i]=ids[0]}else{st.tids=ids.slice(0,3);st.oncekiId=null}if(tek&&st.ek[st.i])ekKalici(st.i);if(!tek&&st.ek.some(Boolean))ekKaliciHepsi();var r=st.tids[st.i];kopruYenile();return r},
+  /* F18-5 hakem kanca varyantı: seçili taslağın ilk satırı değişir; geri al eski metne döner (kimlik değişmez) */
+  kancaUygula:function(k){var x=st.ds[st.i];if(!x||st.mesgul)return false;if(st.duzen)duzenBitir();
+    var y=S.kancaDegis(x.text,k);if(y===x.text)return false;
+    st.onceki={i:st.i,text:x.text};st.oncekiId=null;x.text=y;st.acik=true;govdeYaz();olcuYaz();geriYaz();
+    not(T('Kanca değişti. İstersen geri alabilirsin.','Hook replaced. You can undo it.'),'ok');return true},
   basla:kur
 });
 })();

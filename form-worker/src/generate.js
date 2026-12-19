@@ -34,6 +34,7 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
 import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
 import { f18Acik } from "./aivideo-posttan.js";
+import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur } from "./aivideo-pro.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
@@ -51,7 +52,7 @@ const DAILY = new Set(["ok", "fail", "refused", "busy", "refine_ok", "tok_in", "
 export const GEN_UNITS = 3, REFINE_UNITS = 1, MIN_T = 1500, EV_PER_DAY = 30;
 // ISTEM-IG §3.2 madde 1: /gen/instagram gövdesi 8 KB (marka sesi)
 // A8: linkedin/blog/video 12 KB (3000 karakterlik style, Türkçe 2 bayt/karakter + öbür alanlar sığsın)
-const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384 };
+const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384, hakem: 512 };
 const LLM_ERR = { busy: ["llm_busy", 503], limit: ["llm_limit", 503], fail: ["llm_fail", 502], refusal: ["refused", 422] };
 
 const json = (body, status, origin) => new Response(status === 204 ? null : JSON.stringify(body), {
@@ -657,7 +658,7 @@ async function produce(c, v, req, post = d => d, save) {
     if (L.cap - (after.all - GEN_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
     await batchLater(ctx, db, [daily(db, day, inc)]);
     const ids = await saveDrafts(c, save, out.drafts);
-    return json({ ok: true, drafts: out.drafts, charged, ...quota(L, after), ...(ids && { draft_ids: ids }) }, 200, origin);
+    return json({ ok: true, drafts: out.drafts, charged, ...quota(L, after), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, save.platform, ids)) }) }, 200, origin);
   }
 
   const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
@@ -746,7 +747,7 @@ async function producePlan(c, v, req, post, save, a) {
     if (L.cap - (after.all - GEN_UNITS) >= GEN_UNITS && L.cap - after.all < GEN_UNITS) inc.cap_hit = 1;
     await batchLater(ctx, db, [daily(db, day, inc)]);
     const ids = await saveDrafts(c, save, out.drafts);
-    return json({ ok: true, drafts: out.drafts, charged, ...pq(after, after.mo), ...(ids && { draft_ids: ids }) }, 200, origin);
+    return json({ ok: true, drafts: out.drafts, charged, ...pq(after, after.mo), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, save.platform, ids)) }) }, 200, origin);
   }
 
   const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
@@ -824,7 +825,7 @@ async function refine(c) {
       platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0,
       meta: pickMeta({ kind: v.kind, op: v.op, tone: v.tone, format: v.format, lang: v.lang }),
     }, out.drafts);
-    return json({ ok: true, drafts: out.drafts, charged: false, ...quota(L, after), ...(ids && { draft_ids: ids }) }, 200, origin);
+    return json({ ok: true, drafts: out.drafts, charged: false, ...quota(L, after), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, v.kind === "li" ? "linkedin" : "instagram", ids)) }) }, 200, origin);
   }
   const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
   // refine üretim hakkı düşürmez; faturalanmamış hatada üç sayaç iade, diğerinde iade yok
@@ -881,7 +882,7 @@ async function refinePlan(c, v, a) {
       platform: v.kind === "li" ? "linkedin" : "instagram", topic: "", max: 0,
       meta: pickMeta({ kind: v.kind, op: v.op, tone: v.tone, format: v.format, lang: v.lang }),
     }, out.drafts);
-    return json({ ok: true, drafts: out.drafts, charged: false, ...pq(after), ...(ids && { draft_ids: ids }) }, 200, origin);
+    return json({ ok: true, drafts: out.drafts, charged: false, ...pq(after), ...(ids && { draft_ids: ids, ...(await hakemIsaret(c, v.kind === "li" ? "linkedin" : "instagram", ids)) }) }, 200, origin);
   }
   const [code, status] = LLM_ERR[err.kind] || LLM_ERR.fail;
   const refund = err.kind === "busy" || err.kind === "limit" ? items : [];
@@ -1694,7 +1695,7 @@ const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: beare
 export const aivideoGizli = async (env, req, origin) => !(await aivideoGorunur(aivideoOn(env, req, origin)).catch(() => false));
 
 // [ad, işleyici, yöntem (yoksa POST), görünürlük kapısı (varsa kapalıyken kökten/gövde/oturum kapılarından önce 404)]
-const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur] };
+const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur], "/gen/hakem": ["hakem", hakemRoute] };
 
 export async function generate(req, url, env, origin, ctx, io = {}) {
   const route = ROUTES[url.pathname];
