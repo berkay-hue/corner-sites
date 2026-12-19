@@ -100,3 +100,47 @@ test("kart: ai_uretim false iken F18-6 genel hatırlatma aynen kalır; true iken
   const kod = KART.replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(kod, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
+
+// İnceleme düzeltmeleri (F18-15): kartta IG/LinkedIn doğrudan kanal gizli, kuyrukta TikTok etiketi kilitli + beyan korunur
+const KUYRUK = oku("assets/studyo-kuyruk.js");
+test("kart: ai_uretim true iken Instagram/LinkedIn doğrudan kanalı yok (yalnız hızlı paylaş), sunucu hatası eşlenmiş", () => {
+  assert.ok(KART.includes("if(c.AIU&&(p.p==='instagram'||p.p==='linkedin'))return;"));
+  assert.ok(KART.includes("aiuP.hidden=!c.AIU;kf.appendChild(aiuP);"));
+  assert.match(KART, /ai_uretim_dogrudan:T\('Gerçekçi AI görüntü[^']*','A video with realistic AI imagery[^']*'\)/);
+});
+
+test("kuyruk: TikTok/YouTube işinde ai_uretim varsa etiket kilitli, not görünür, ayar gövdesinde beyan korunur; ?v f22", () => {
+  assert.ok(KUYRUK.includes("var ttAiU = ttOn.ai_uretim === true;"));
+  assert.ok(KUYRUK.includes("!!ttOn.is_aigc || ttAiU);"));
+  assert.ok(KUYRUK.includes("if (ttAiU) { ttYz.k.disabled = true; ttYz.k.setAttribute('aria-describedby', 'kq-tt-yz-i'); }"));
+  assert.ok(KUYRUK.includes("ttYz.el, ttYzNot]"));
+  assert.ok(KUYRUK.includes("is_aigc: ttYz.k.checked || ttAiU"));
+  assert.ok(KUYRUK.includes("if (ttAiU) o.ai_uretim = true;"));
+  assert.ok(KUYRUK.includes("if (ytOn.ai_uretim === true) o.ai_uretim = true;"));
+  assert.ok(KUYRUK.includes("ytOn.ai_uretim === true ? h('p', { class: 'ipucu kq-yt-aiu'"));
+  for (const f of ["yayin-kuyrugu.html", "en/publish-queue.html"]) {
+    const html = oku(f);
+    assert.ok(html.includes("assets/studyo-kuyruk.js?v=f22"), f);
+    assert.ok(!html.includes("studyo-kuyruk.js?v=f21"), f);
+  }
+  const kod = KUYRUK.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(kod, /innerHTML|insertAdjacentHTML|outerHTML/);
+});
+
+// Viral olmayan istemler bu pakette değişmez: sürüm aynı kaldıkça baytları origin/main (6c191472) ile aynı.
+test("viral olmayan istem baytları değişmedi (standart/yaratıcı SISTEM, sahne istem aileleri)", async () => {
+  const { createHash } = await import("node:crypto");
+  const h = t => createHash("sha256").update(t).digest("hex");
+  const I = await import("./aivideo-istem.js");
+  const SI = await import("./aivideo-sahne-istem.js");
+  if (I.ISTEM_SURUM === "av1.4") {
+    assert.equal(h(I.SISTEM), "dfcbc5ac47b2cd98684d36360bb48824b7516ab1790502895602b9aa056411a8");
+    assert.equal(h(I.SISTEM_YAR), "61d1b2b57c1069e394d5115bd4dabaf9626418f2ffb4b5a8209dfe2c728541ed");
+  }
+  if (SI.SAHNE_YAR_SURUM === "av-sahne14-y") {
+    assert.equal(h(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b93ce27db691fcc71ad442a3c4fe087bc31efd6aaedabd8ea2");
+    assert.equal(h(SI.SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95307558cede191705a81661a817776bd5d4f05c1ef3ebc01e");
+    assert.equal(h(SI.SAHNE_SISTEM_YAR3_BLOK), "708281afc41ff6ae1afff9c9d5d18691dcb8110b564de194eafd192d3694d387");
+    assert.equal(h(SI.SAHNE_SISTEM_YARK_BLOK), "bd54fce1570b5687154adece428c3a8167409de6560a911322508ffcc8648031");
+  }
+});

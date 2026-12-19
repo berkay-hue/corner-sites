@@ -259,9 +259,14 @@ export function cleanIgItems(items) {
     return m;
   });
 }
+// F18-15: ai_uretim (gerçekçi üretken AI medya) Instagram/LinkedIn doğrudan kanalında beyan edilemez: Instagram'ın AI etiketi
+// alanı (is_ai_generated) Meta App Review bitene kadar bağlı değil, LinkedIn API'sinde alan yok; iş cron ile API'den etiketsiz
+// yayımlanırdı. Bu yüzden 400 ai_uretim_dogrudan: bu içerik yalnız hızlı paylaşla (uygulamada etiket elle açılarak) paylaşılır.
+const aiDogrudanYok = v => { if (v && typeof v === "object" && !Array.isArray(v) && v.ai_uretim === true) throw new Bad("ai_uretim_dogrudan"); };
 export function cleanIgOpts(v, media, mediaType) {
   if (v == null) return { opts: null, media, mediaType };
   if (typeof v !== "object" || Array.isArray(v)) throw new Bad("platform_opts");
+  aiDogrudanYok(v);
   if (v.format == null) return { opts: null, media, mediaType }; // {} ya da biçimsiz nesne (ör. TikTok ayarı) → yok sayılır
   if (!IG_FORMATS.includes(v.format)) throw new Bad("platform_opts");
   if (v.format === "post") {
@@ -312,6 +317,7 @@ export function cleanLiOpts(v, media, mediaType) {
   };
   if (v == null) return legacy();
   if (typeof v !== "object" || Array.isArray(v)) throw new Bad("li_opts");
+  aiDogrudanYok(v);
   if (v.format == null) return legacy(); // {} ya da biçimsiz nesne (ör. TikTok ayarı) → yok sayılır
   if (v.format === "text") return { opts: null, media: null, mediaType: "image" };
   if (!LI_FORMATS.includes(v.format)) throw new Bad("li_opts");
@@ -531,7 +537,10 @@ async function edit(c, job) {
   // b.kaynak bilerek okunmaz: kaynak yalnız oluşturmada yazılır, UPDATE o sütuna dokunmaz (silinmez, değişmez)
   // platform_opts TikTok'ta, YouTube'da, Instagram'da ve LinkedIn'de okunur/yazılır
   // F18-15: ai_uretim yapışkan: bir kez beyan edilen gerçekçi AI medya, düzenlemede alan gönderilmese de (kuyruk arayüzü) düşmez
-  const aiYap = v => (tt || yt) && parseOpts(job.platform_opts)?.ai_uretim === true && v && typeof v === "object" && !Array.isArray(v) ? { ...v, ai_uretim: true } : v;
+  // platform_opts: null (ayarları sil) da beyanı silmez: { ai_uretim: true } kalır (eksik beyan yerine fazla beyan; plan sapması 4).
+  // Nesne olmayan diğer değerler (dizi, metin) olduğu gibi geçer ve cleanOpts/cleanYtOpts 400 platform_opts verir.
+  const aiYap = v => !((tt || yt) && parseOpts(job.platform_opts)?.ai_uretim === true) ? v
+    : v == null ? { ai_uretim: true } : typeof v === "object" && !Array.isArray(v) ? { ...v, ai_uretim: true } : v;
   let opts = tt ? ("platform_opts" in b ? cleanOpts(aiYap(b.platform_opts)) : job.platform_opts ?? null)
     : yt ? ("platform_opts" in b ? cleanYtOpts(aiYap(b.platform_opts)) : job.platform_opts ?? null) : null;
   if (ig) ({ opts, media, mediaType } = cleanIgOpts(igRaw, media, mediaType));

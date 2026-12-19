@@ -151,6 +151,7 @@ var HATA={
   tt_opts:T('TikTok paylaşım ayarları eksik: kimlerin görebileceğini seç, sonra onayla.','TikTok posting settings are missing: choose who can view the post, then approve.'),
   tt_branded_private:T('Markalı içerik (ücretli ortaklık) "Sadece ben" ile paylaşılamaz; başka bir görünürlük seç.','Branded content (paid partnership) cannot be posted as "Only me"; choose another visibility.'),
   platform_opts:T('Kanal paylaşım ayarları geçersiz (TikTok ya da YouTube). Ayarları yeniden seç.','The channel posting settings are invalid (TikTok or YouTube). Choose the settings again.'),
+  ai_uretim_dogrudan:T('Gerçekçi AI görüntü içeren video Instagram ya da LinkedIn’e otomatik paylaşılamaz. Hızlı paylaşı kullan ve uygulamada “AI ile oluşturuldu” etiketini aç.','A video with realistic AI imagery can’t be posted automatically to Instagram or LinkedIn. Use quick share and turn on the “Made with AI” label in the app.'),
   yt_opts:T('YouTube ayarları eksik: başlık yaz ve videonun çocuklara özel olup olmadığını seç.','YouTube settings are missing: enter a title and choose whether the video is made for kids.'),
   yt_title:T('YouTube başlığında < ve > karakterleri kullanılamaz.','The YouTube title cannot contain < or > characters.'),
   yt_description:T('YouTube açıklamasında < ve > kullanılamaz.','The YouTube description cannot contain < or >.'),
@@ -284,6 +285,10 @@ function kartKur(pn){
   var kgo=el('p','kr-yy-grup',T('Otomatik paylaş','Auto-post'));kgo.id=on+'g-oto';kf.appendChild(kgo);
   var ks=el('div','cip-sira');ks.setAttribute('role','group');ks.setAttribute('aria-labelledby',kgo.id);kf.appendChild(ks);
   var webmP=el('p','ipucu kr-yy-webm',WEBM);webmP.hidden=true;kf.appendChild(webmP);
+  /* F18-15: gerçekçi AI medyada (c.AIU) Instagram/LinkedIn otomatik kanalı yok: API etiketi açamaz (IG is_ai_generated bağlı değil),
+     cron etiketsiz yayımlardı. Yalnız hızlı paylaş (uygulamada etiket elle açılır); sunucu da 400 ai_uretim_dogrudan verir. */
+  var aiuP=el('p','ipucu kr-yy-aiu',T('Bu video gerçekçi AI görüntü içerdiği için Instagram ve LinkedIn’e otomatik paylaşım kapalı: bu kanallarda “AI ile oluşturuldu” etiketi yalnız uygulamada açılabiliyor. Hızlı paylaşı kullan ve etiketi paylaşırken aç.','Because this video contains realistic AI imagery, automatic posting to Instagram and LinkedIn is off: on these channels the “Made with AI” label can only be turned on in the app. Use quick share and turn the label on when posting.'));
+  aiuP.hidden=!c.AIU;kf.appendChild(aiuP);
   var bosP=el('p','ipucu kr-yy-bos');bosP.hidden=true;kf.appendChild(bosP);
   var kgh=el('p','kr-yy-grup',T('Hızlı paylaş','Quick share'));kgh.id=on+'g-hz';kf.appendChild(kgh);
   var ks2=el('div','cip-sira');ks2.setAttribute('role','group');ks2.setAttribute('aria-labelledby',kgh.id);kf.appendChild(ks2);
@@ -587,6 +592,7 @@ function kartKur(pn){
     dogru(PL).forEach(function(p){
       if(acik.indexOf(p.p)<0)return;
       if(p.p==='instagram'&&!video)return;
+      if(c.AIU&&(p.p==='instagram'||p.p==='linkedin'))return; /* F18-15: yalnız hızlı paylaş (aiuP) */
       var i=cip(p,ks);
       /* Pro gerekli: otomatik kanallar görünür ama kapalı (yükseltme bağlantısı çıktıda) */
       if(plan)kapat(i);else kullan[p.p]=true;
