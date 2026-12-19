@@ -73,19 +73,19 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
-    "studyo.css": "f21", "studyo-kabuk.js": "f19", "hak-cip.js": "f13", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
+    "studyo.css": "f21", "studyo-kabuk.js": "f20", "hak-cip.js": "f14", "studyo-araclar.js": "f13", "studyo-araclar.css": "f11", "studyo-kurgu.js": "f18", "studyo-medya.js": "ap10", "studyo-motor.js": "f8",
     "studyo-blog.js": "f13", "studyo-linkedin.js": "f17", "smc-ses.js": "f9", "smc-ses-hazir.js": "ap9",
-    "smc-hesap.js": "f25", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
+    "smc-hesap.js": "f26", "ust-hesap.js": "f19", "studyo-hesap.css": "f15",
     "panel.css": "f18", "studyo-kuyruk.css": "f19", "studyo-linkedin.css": "f13", "theme.js": "f18", "smc-admin.css": "f21",
     "tokens.css": "f15", "studyo-auth.css": "f14", "smc-hesap.css": "f16", "chatbot.js": "f23", "chatbot.css": "f20", "chatbot-paket.js": "p1", "cms.js": "f15", "seo-analiz.js": "f16",
-    "studyo-kuyruk.js": "f20", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a42", "smc-app.css": "f5",
+    "studyo-kuyruk.js": "f21", "studyo-video.css": "f20", "studyo-gorsel.css": "f14", "smc-admin.js": "a42", "smc-app.css": "f5",
     "cms.css": "f13", "fiyat-plan.css": "f13", "seo-analiz.css": "f16", "studyo-blog.css": "f14",
     "panel.js": "f18", "boot.css": "f3", "studyo-kurgu.css": "f3", "studyo-kurgu-ses.js": "f3", "studyo-kurgu-ek.js": "f4", "studyo-kuyruk-ornek.js": "f5", "studyo-medya-sec.js": "m1",
     "smc-en.js": "ak5", "bilesenler.css": "f2",
     "odeme.js": "f1", "odeme.css": "f1", "fiyat-plan.js": "fp2",
     "rakip-radar.js": "f3", "rakip-radar.css": "f3",
     "studyo-kurgu-yayin.js": "f10", "studyo-linkedin-yayin.js": "f2", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f27", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo.js": "f28", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f3", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f10",
     "aivideo-sahne-host.js": "f11", "aivideo-ozel.js": "f9", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */

@@ -1597,8 +1597,9 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
 
 // Saatlik cron (index.js scheduled): 2 günden eski sayaç satırları ve 13 aydan eski aylık plan sayaçları (0018 gen_month)
 // silinir; gen_daily süresiz kalır. Her tablo için tek DELETE (6 D1 ifadesi); tablo yoksa sessiz. Pexels deneme sayacı (day STOCK_TRIAL_DAY, tarih değil)
-// ömür boyu kalır: yalnız tarih biçimli günler silinir.
-export async function genCleanup(env) {
+// ömür boyu kalır: yalnız tarih biçimli günler silinir. 30 günlük iki temizlik (aivideo_proje, F18-2 aivideo_kaynak) saat tek/çift
+// sırayla döner (saat: UTC saat, verilmezse şimdiki): saatlik D1 bütçesi değişmez, 30 güne en çok 1 saat eklenir.
+export async function genCleanup(env, saat = new Date().getUTCHours()) {
   if (!env?.DB) return;
   for (const sql of [
     "DELETE FROM gen_usage WHERE day GLOB '[0-9]*' AND day < date('now', '-2 days')",
@@ -1608,7 +1609,9 @@ export async function genCleanup(env) {
     "DELETE FROM llm_ayar_log WHERE ts < CAST(strftime('%s', 'now', '-13 months') AS INTEGER) * 1000",
     // F3 (0037): AI Video sonuç önbelleği 24 saat, proje revize sayacı son değişiklikten 30 gün
     "DELETE FROM aivideo_sonuc WHERE created_at < CAST(strftime('%s', 'now', '-1 day') AS INTEGER) * 1000",
-    "DELETE FROM aivideo_proje WHERE updated_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000",
+    ...(saat % 2 === 0 ? ["DELETE FROM aivideo_proje WHERE updated_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000"] : []),
+    // F18-2 (0043): "Posttan videoya" kaynak kopyası 30 gün (tek saatlerde)
+    ...(saat % 2 === 1 ? ["DELETE FROM aivideo_kaynak WHERE created_at < CAST(strftime('%s', 'now', '-30 days') AS INTEGER) * 1000"] : []),
   ]) {
     try {
       await env.DB.prepare(sql).run();

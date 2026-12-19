@@ -135,15 +135,21 @@ if(k&&p){
   /* doğrulayıcı K3: balon metnine tıklamak (relatedTarget null) balonu kapatmasın; odak dışarı geçince kapanır, dış tıklamayı document click kapatır */
   k.addEventListener('focusout',function(){setTimeout(function(){var a=d.activeElement;if(a&&a!==d.body&&!k.contains(a))kapat()},0)});
 }
-var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null};
+var H=window.smcHak={yaz:yaz,son:null,hazir:false,av:av,aivideo:null,avpt:avpt};
 /* AI Video F5: menüdeki AI Video bağlantısı (a.st-link[data-aivideo], statikte hidden) yalnız /gen/quota yanıtı aivideo:true taşırsa
    görünür (sunucu bayrağı AIVIDEO_ENABLED: "" yalnız yönetici, "6" gibi virgüllü kullanıcı id listesi, "1" herkes). Son açık durum
    sessionStorage smc-aivideo'da: sayfa geçişinde bağlantı yanıtı beklemeden görünür, yanıt kapalı derse gizlenir. Hata (r null)
    görünürlüğü değiştirmez. Stüdyo sayfalarında studyo-kabuk.js çağırır. Olay: document 'smc:aivideo' {acik:true|false|null,kalan}. */
 var AVK='smc-aivideo';
 function avLink(acik){[].forEach.call(d.querySelectorAll('.st-rail a.st-link[data-aivideo]'),function(a){a.hidden=!acik&&a.getAttribute('aria-current')!=='page'})} /* kendi sayfasında menüdeki yer kaybolmasın */
+/* F18-2 Videoya çevir: [data-avpt] öğeleri yalnız /gen/quota aivideo_posttan:true iken görünür; son durum sessionStorage smc-avpt'de
+   (sonradan çizilen düğme smcHak.avpt() ile okur). Hata (r null) durumu değiştirmez */
+var AVPT='smc-avpt',avptAcik=false;try{avptAcik=sessionStorage.getItem(AVPT)==='1'}catch(e){}
+function avpt(){return avptAcik}
+function avptYaz(){[].forEach.call(d.querySelectorAll('[data-avpt]'),function(x){x.hidden=!avptAcik})}
 function av(r){var acik=r&&typeof r==='object'?r.aivideo===true:null,k=acik&&r.aivideo_kalan&&typeof r.aivideo_kalan==='object'?r.aivideo_kalan:null;
-  if(acik!==null){avLink(acik);try{if(acik)sessionStorage.setItem(AVK,'1');else sessionStorage.removeItem(AVK)}catch(e){}}
+  if(acik!==null){avLink(acik);try{if(acik)sessionStorage.setItem(AVK,'1');else sessionStorage.removeItem(AVK)}catch(e){}
+    avptAcik=acik&&r.aivideo_posttan===true;try{if(avptAcik)sessionStorage.setItem(AVPT,'1');else sessionStorage.removeItem(AVPT)}catch(e){}avptYaz()}
   H.aivideo={acik:acik,kalan:k};try{d.dispatchEvent(new CustomEvent('smc:aivideo',{detail:H.aivideo}))}catch(e){}}
 try{if(sessionStorage.getItem(AVK)==='1')avLink(true)}catch(e){}
 /* stüdyo sayfası: çizim ve /gen/quota studyo-kabuk.js'te */

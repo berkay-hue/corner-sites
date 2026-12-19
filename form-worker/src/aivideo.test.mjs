@@ -1007,7 +1007,7 @@ test("genCleanup: 1 günden eski aivideo_sonuc ve 30 günden eski aivideo_proje 
     db.prepare("INSERT INTO aivideo_sonuc (user_id, proje_id, istem_hash, mod, sonuc, created_at) VALUES (1, ?, 'h', 'plan', '{}', ?)").run(p, t);
   for (const [p, t] of [["eski", now - 31 * gun], ["yeni", now - 29 * gun]])
     db.prepare("INSERT INTO aivideo_proje (user_id, proje_id, revize, created_at, updated_at) VALUES (1, ?, 3, ?, ?)").run(p, t, t);
-  await genCleanup({ DB: d1(db) });
+  await genCleanup({ DB: d1(db) }, 0);  // F18-2: aivideo_proje çift saatlerde (aivideo_kaynak ile sırayla)
   assert.deepEqual(db.prepare("SELECT proje_id FROM aivideo_sonuc").all().map(r => r.proje_id), ["yeni"]);
   assert.deepEqual(db.prepare("SELECT proje_id FROM aivideo_proje").all().map(r => r.proje_id), ["yeni"]);
   await genCleanup({ DB: d1(freshDb({ av: false })) });

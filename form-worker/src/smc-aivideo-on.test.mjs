@@ -166,15 +166,15 @@ for (const dil of ['tr', 'en']) {
     assert.deepEqual({
       'aivideo.css': v('/assets/aivideo.css'), 'aivideo.js': v('/assets/aivideo.js'), 'studyo.css': v('/assets/studyo.css'),
       'studyo-kabuk.js': v('/assets/studyo-kabuk.js'), 'hak-cip.js': v('/assets/hak-cip.js'), 'ust-hesap.js': v('/assets/ust-hesap.js'),
-    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f27', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f19', 'hak-cip.js': 'f13', 'ust-hesap.js': 'f19' });
-    const sira = ['/assets/hak-cip.js?v=f13" defer', '/assets/studyo-kabuk.js?v=f19" defer', '/assets/ust-hesap.js?v=f19" defer',
+    }, { 'aivideo.css': 'f17', 'aivideo.js': 'f28', 'studyo.css': 'f21', 'studyo-kabuk.js': 'f20', 'hak-cip.js': 'f14', 'ust-hesap.js': 'f19' });
+    const sira = ['/assets/hak-cip.js?v=f14" defer', '/assets/studyo-kabuk.js?v=f20" defer', '/assets/ust-hesap.js?v=f19" defer',
       '/assets/aivideo-gorsel-dil.js?v=f1" defer', '/assets/aivideo-palet.js?v=f2" defer', '/assets/aivideo-sema.js?v=f10" defer', '/assets/aivideo-klip.js?v=f4" defer',
       '/assets/aivideo-paket/kayit.js?v=f1" defer', '/assets/aivideo-paket/neon.js?v=f2" defer', '/assets/aivideo-paket/editoryal.js?v=f2" defer',
       '/assets/aivideo-paket/brutal.js?v=f2" defer', '/assets/aivideo-paket/sinematik.js?v=f2" defer',
       '/assets/aivideo-paket/minimal.js?v=f2" defer', '/assets/aivideo-paket/pop.js?v=f2" defer', '/assets/aivideo-paket/retro.js?v=f2" defer',
       '/assets/aivideo-paket/organik.js?v=f2" defer', '/assets/aivideo-paket/kinetik.js?v=f2" defer',
       '/assets/aivideo-paket/veri.js?v=f2" defer', '/assets/aivideo-paket/kurumsal.js?v=f2" defer', '/assets/aivideo-hareket.js?v=f1" defer', '/assets/aivideo-sahne-host.js?v=f11" defer', '/assets/aivideo-motor.js?v=f12" defer', '/assets/aivideo-kompozitor.js?v=f4" defer',
-      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f7" defer', '/assets/aivideo-akis.js?v=f7" defer', '/assets/aivideo-disa.js?v=f10" defer', '/assets/aivideo-ozel.js?v=f9" defer', '/assets/studyo-kurgu-yayin.js?v=f10" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f2" defer', '/assets/aivideo-brif.js?v=f2" defer', '/assets/aivideo-klip-arayuz.js?v=f3" defer', '/assets/aivideo.js?v=f27" defer'].map((s) => H.indexOf(s));
+      '/assets/aivideo-mux.js?v=f2" defer', '/assets/aivideo-ses.js?v=f3" defer', '/assets/aivideo-seslendir.js?v=f3" defer', '/assets/aivideo-arayuz.js?v=f7" defer', '/assets/aivideo-akis.js?v=f7" defer', '/assets/aivideo-disa.js?v=f10" defer', '/assets/aivideo-ozel.js?v=f9" defer', '/assets/studyo-kurgu-yayin.js?v=f10" defer', '/assets/aivideo-puan-etiket.js?v=f1" defer', '/assets/aivideo-puan.js?v=f2" defer', '/assets/aivideo-brif.js?v=f2" defer', '/assets/aivideo-klip-arayuz.js?v=f3" defer', '/assets/aivideo.js?v=f28" defer'].map((s) => H.indexOf(s));
     assert.ok(sira.every((x) => x > 0), 'otuz altı defer script var (F14: klip + klip-arayuz)');
     assert.deepEqual([...sira].sort((a, b) => a - b), sira, 'sıra: hak-cip, studyo-kabuk, ust-hesap, gorsel-dil (F11b), palet, sema, klip (F14), paket kaydı + 11 paket (F9D2/D3/S), hareket (F10 U2), sahne-host (F11), motor, kompozitör (F10 U3), mux, ses, seslendir, arayuz, akis (F10 U5), disa, ozel (F11), kurgu-yayin, puan-etiket + puan (F13-1), brif (F12-6), klip-arayuz (F14), aivideo');
     assert.ok(H.indexOf('/assets/panel.css') < H.indexOf('/assets/aivideo.css'), 'aivideo.css panel.css\'ten sonra');
@@ -183,10 +183,10 @@ for (const dil of ['tr', 'en']) {
 }
 
 /* ---- vm: hak-cip.js av() ---- */
-function hakBaglam(depo, linkler) {
+function hakBaglam(depo, linkler, avptler = []) {
   const olaylar = [];
   const d = {
-    querySelectorAll: (s) => { assert.equal(s, '.st-rail a.st-link[data-aivideo]'); return linkler },
+    querySelectorAll: (s) => { if (s === '[data-avpt]') return avptler; assert.equal(s, '.st-rail a.st-link[data-aivideo]'); return linkler },
     dispatchEvent: (e) => { olaylar.push(e) },
   };
   const ss = { getItem: (k) => (k in depo ? depo[k] : null), setItem: (k, v) => { depo[k] = String(v) }, removeItem: (k) => { delete depo[k] } };
@@ -195,7 +195,9 @@ function hakBaglam(depo, linkler) {
   vm.createContext(c);
   const avk = HAK.match(/^var AVK='smc-aivideo';$/m);
   assert.ok(avk, 'AVK satırı');
-  vm.runInContext([avk[0], kes(HAK, 'function avLink('), kes(HAK, 'function av(')].join('\n'), c);
+  const avpt = HAK.match(/^var AVPT='smc-avpt',avptAcik=false;.*$/m);  // F18-2 Videoya çevir durumu
+  assert.ok(avpt, 'AVPT satırı');
+  vm.runInContext([avk[0], kes(HAK, 'function avLink('), avpt[0], kes(HAK, 'function avpt('), kes(HAK, 'function avptYaz('), kes(HAK, 'function av(')].join('\n'), c);
   return c;
 }
 
@@ -225,6 +227,31 @@ test('hak-cip av(): açık → bağlantı görünür + önbellek + olay; kapalı
   c.av({ aivideo: true, aivideo_kalan: 'x' });
   assert.equal(c.H.aivideo.kalan, null);
   assert.equal(c.olaylar.length, 7);
+});
+
+test('hak-cip av() F18-2: aivideo_posttan:true → [data-avpt] görünür + smc-avpt; yoksa gizli + silinir; hata değiştirmez; olay sayısı aynı', () => {
+  const depo = {}, at = () => null, linkler = [{ hidden: true, getAttribute: at }], dug = [{ hidden: true }, { hidden: true }];
+  const c = hakBaglam(depo, linkler, dug);
+  assert.equal(c.avpt(), false);
+  c.av({ aivideo: true, aivideo_posttan: true });
+  assert.ok(dug.every((x) => x.hidden === false));
+  assert.equal(depo['smc-avpt'], '1');
+  assert.equal(c.avpt(), true);
+  c.av(null);
+  assert.ok(dug.every((x) => x.hidden === false));
+  assert.equal(depo['smc-avpt'], '1');
+  for (const r of [{ aivideo: true }, { aivideo: true, aivideo_posttan: 'true' }, { aivideo: false, aivideo_posttan: true }, {}]) {
+    dug.forEach((x) => { x.hidden = false }); depo['smc-avpt'] = '1';
+    c.av(r);
+    assert.ok(dug.every((x) => x.hidden === true), JSON.stringify(r));
+    assert.ok(!('smc-avpt' in depo), JSON.stringify(r));
+    assert.equal(c.avpt(), false);
+  }
+  assert.equal(c.olaylar.length, 6);
+  // önbellekte açıksa açılışta avpt() true
+  const c2 = hakBaglam({ 'smc-avpt': '1' }, linkler, []);
+  assert.equal(c2.avpt(), true);
+  assert.match(HAK, /window\.smcHak=\{[^}]*avpt:avpt/);
 });
 
 test('hak-cip av(): kapalıyken de kendi sayfasındaki (aria-current="page") bağlantı gizlenmez', () => {
@@ -382,7 +409,7 @@ test('F9B başlangıç: yalnız istemden video — şablon kartı yok, tek istem
   assert.ok(BRIF.includes("istem:['Bugünkü istem geliştirme hakkın bitti; yarın yenilenir.','You have used today\\'s prompt improvements; they reset tomorrow.']"));
   assert.ok(JS.includes("r.mod==='istem'&&(k==='llm_fail'||k==='invalid_output')"));
   // istem Turnstile istemez
-  assert.ok(JS.includes("(govde.mod==='istem'?Promise.resolve(''):tsAl())"));
+  assert.ok(JS.includes("((govde.mod==='istem'||govde.mod==='posttan')?Promise.resolve(''):tsAl())"), 'F18-2: posttan da Turnstile istemez');
   // HTML giriş metinleri yeni akışa göre
   assert.ok(!SAYFA.tr.includes('şablon seç') && !SAYFA.en.includes('pick a template'));
   assert.ok(SAYFA.tr.includes('istemini AI ile geliştir') && SAYFA.en.includes('let AI improve your prompt'));
