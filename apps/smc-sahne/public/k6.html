@@ -1611,7 +1611,10 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   var islemler = [], metinler = [], yol = [], klip = [], yigin = [], mKirli = true, mSon = null, zin = null;
   var OLCUM_AD = ['metin', 'eleman', 'kaydirilan', 'olceklenen', 'atlanan', 'kirpilanAlan', 'metinSigmadi', 'ikonYok', 'renkHata', 'renkYok',
     'solukMetin', 'okumaYok', 'putEngel', 'kontrastDuzelt', 'plaka', 'kural', 'altlik', 'atlanan_oge'];
-  var olcum = null, kSay = { ikon: 0, yum: 0 }, atlamalar = [];
+  var olcum = null, kSay = { ikon: 0, yum: 0 }, atlamalar = [], atTavan = 0, atTasan = 0;
+  /* F12-7f inceleme 1: döküm kare başına en çok ATLAMA_SINIR kayıt tutar (sahne kodu y.ikon'u binlerce kez çağırabilir); tavan (ikon>6)
+     kayıtlarından yalnız ilk TAVAN_DOKUM'u dökülür, hepsi atTavan'da sayılır; sınırı aşan kayıt atTasan'da sayılır. İkisi de tek öğedir. */
+  var ATLAMA_SINIR = 256, TAVAN_DOKUM = 8;
   /* iç dizilere yazım yöntem/indis zinciri kullanmaz: sahne kodu Array.prototype'a indis setter'ı ya da push/concat/pop
      koyabilir; null-prototipli tanımlayıcıyla öz özellik tanımlanır (setter çağrılmaz, prototip yöntemi aranmaz). */
   function ekleD(a, v) {
@@ -1625,29 +1628,37 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     olcum = _nullYap(); olcum.ikonAd = [];
     for (var i = 0; i < OLCUM_AD.length; i++) olcum[OLCUM_AD[i]] = 0;
     kSay = _nullYap(); kSay.ikon = 0; kSay.yum = 0;
-    atlamalar = [];
+    atlamalar = []; atTavan = 0; atTasan = 0;
   }
   /* F12-7f 2D-1: atlama dökümü. yer: kucuk | E9 | icAt | IC | G4 | G4b | tavan; id/tur/ad grup ya da işlem ('o' + sıra, tür = yöntem,
      ad = blok); b ekran kutusu; kume ≠ 0 aynı kart kümesi (2D-2e); sb gruplanmamış işlemin en içteki save bloğu (yalnız sayım için). */
   function atKaydet(yer, X, kume, sb) {
+    if (yer === 'tavan' && ++atTavan > TAVAN_DOKUM) return;
+    if (atlamalar.length >= ATLAMA_SINIR) { atTasan++; return; }
     var b = X.b;
     ekleD(atlamalar, { yer: yer, id: X.id, tur: X.tur, ad: X.ad, b: b ? [b[0], b[1], b[2], b[3]] : null, kume: kume || 0, sb: sb || 0 });
   }
-  /* olcum.atlanan_oge: mantıksal öğe sayısı. Aynı kümedeki, aynı save/restore bloğundaki işlemler ya da atlanmış bir işlemin kutusunun
-     tamamen içindeki kayıtlar tek öğe sayılır (birleşim-bul). olcum.atlanan eski sayımdır (geri uyum). */
+  /* olcum.atlanan_oge: mantıksal öğe sayısı. Aynı kümedeki, aynı save/restore bloğundaki (G4b) işlemler ya da atlanmış herhangi bir
+     kaydın kutusunun tamamen içindeki kayıtlar tek öğe sayılır (birleşim-bul; plan 2D-1). Küme/blok birleşimi eşlemle O(n); kutu
+     birleşimi en çok ATLAMA_SINIR kutulu kayıtta. Tavan kayıtları (kutusuz) birleşime girmez: hepsi (atTavan) ayrı öğe sayılır; dökümü
+     aşan kayıtlar (atTasan) da ayrı öğedir. olcum.atlanan eski sayımdır (geri uyum). */
   function atlananOge() {
-    var n = atlamalar.length, ata = _nullYap(), i, j, a, c, s = 0;   /* null prototipli: sahnenin Array indis setter'ı çağrılmaz */
-    if (!n) return 0;
-    for (i = 0; i < n; i++) ata[i] = i;
-    var kok = function (x) { while (ata[x] !== x) { ata[x] = ata[ata[x]]; x = ata[x]; } return x; };
-    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
-      a = atlamalar[i]; c = atlamalar[j];
-      var ok = (a.kume && a.kume === c.kume) || (a.sb && a.sb === c.sb && a.yer === 'G4b' && c.yer === 'G4b') ||
-        (a.b && c.b && ((a.yer === 'G4b' && icinde(c.b, a.b, 0)) || (c.yer === 'G4b' && icinde(a.b, c.b, 0))));
-      if (ok) ata[kok(i)] = kok(j);
+    var n = atlamalar.length, ata = _nullYap(), kmE = _nullYap(), sbE = _nullYap(), kut = [], i, j, a, c, s = 0, x;   /* null prototipli */
+    var kok = function (q) { while (ata[q] !== q) { ata[q] = ata[ata[q]]; q = ata[q]; } return q; };
+    var bir = function (p, q) { p = kok(p); q = kok(q); if (p !== q) ata[p] = q; };
+    for (i = 0; i < n; i++) {
+      a = atlamalar[i]; ata[i] = i;
+      if (a.yer === 'tavan') continue;
+      if (a.kume) { x = 'k' + a.kume; if (kmE[x] === undefined) kmE[x] = i; else bir(i, kmE[x]); }
+      if (a.sb && a.yer === 'G4b') { x = 's' + a.sb; if (sbE[x] === undefined) sbE[x] = i; else bir(i, sbE[x]); }
+      if (a.b) ekleD(kut, i);
     }
-    for (i = 0; i < n; i++) if (kok(i) === i) s++;
-    return s;
+    for (i = 0; i < kut.length; i++) for (j = i + 1; j < kut.length; j++) {
+      a = atlamalar[kut[i]]; c = atlamalar[kut[j]];
+      if (icinde(c.b, a.b, 0) || icinde(a.b, c.b, 0)) bir(kut[i], kut[j]);
+    }
+    for (i = 0; i < n; i++) if (atlamalar[i].yer !== 'tavan' && kok(i) === i) s++;
+    return s + atTavan + atTasan;
   }
   /* kare yanıtına giden düz kopya (12.2/4; isteğe bağlı alan, eski host yok sayar) */
   function olcumKopya() {
@@ -2219,7 +2230,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
      taşar; ikon kendi kartıyla çakışıyor sayılıp tek kare atlanır (0→1→0 titreme, yarım çözünürlükte). Kartından küçük ikon, kart
      kutusunu en çok ICK_PAY_ORAN × kısa kenar (≤ ICK_PAY_PX) aşıyorsa atlanmaz, kart kutusuna kırpılır (E9 döngüsü; E14 kutu ölçüsüyle
      tutarlı: kırpılan ikonun kutusu kartın içindedir). */
-  var ICK_PAY_ORAN = 0.15, ICK_PAY_PX = 3;
+  var ICK_PAY_ORAN = 0.15, ICK_PAY_PX = 3, KUME_ALAN_ORAN = 0.12;
   function kartPayli(a, b) {
     var p = _Math.min(ICK_PAY_ORAN * _Math.min(a[2] - a[0], a[3] - a[1]), ICK_PAY_PX);
     return p > 0 && alan(a) < alan(b) && icinde(a, b, -p);
@@ -2716,6 +2727,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
        kalmaz); küme kimliği gövdenin sırasıdır, atlanan_oge kümeyi tek öğe sayar. En büyük öğe (EB) atlanmaz. */
     var kumeAt = function (o2, ob2) {
       var km = 0, z, w, gb2 = genis(ob2, -1), H, hb;
+      /* inceleme 3: yalnız kart boyu gövde (tuvalin ≤ KUME_ALAN_ORAN'ı) küme kurar; iri panel atlanınca içindeki ikonlar atlanmaz
+         (panelin içindeki ikon+etiket çiftleri yetim kalmaz). Metin hiçbir zaman atlanmaz: küme yalnız ikonu götürür. */
+      if (alan(ob2) > KUME_ALAN_ORAN * kW * kH) return 0;
       for (z = 0; z < GL.length; z++) {
         H = GL[z];
         if (H.tur !== 'ikon' || H.atla || H.tam || !H.b || H === EB || H.s < o2.s) continue;
@@ -3239,6 +3253,8 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         ekleD(ao, { yer: at0.yer, id: at0.id, tur: at0.tur, ad: at0.ad, b: at0.b ? [at0.b[0], at0.b[1], at0.b[2], at0.b[3]] : null, kume: at0.kume });
       }
       sonuc = { metin: mt, disi: ds, sayim: { metinPx: mp, disiPx: dp, kesisimPx: kp }, grupKesisim: gk, bloklar: bo, gruplar: go, atlamalar: ao };
+      if (atTavan > TAVAN_DOKUM) sonuc.atlamaTavan = atTavan;   /* dökülmeyen tavan kayıtları dahil toplam */
+      if (atTasan) sonuc.atlamaTasan = atTasan;
       if (K6_ALFA_MUAF) sonuc.alfaEsik = K6_ALFA_ESIK;   /* 2D-2a: denetleyici α ≤ eşik grubun çakışmasını görünmez sayar */
     } finally { oynatta = false; golgeSus = false; }
     return sonuc;

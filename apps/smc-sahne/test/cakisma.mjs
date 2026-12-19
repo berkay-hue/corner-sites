@@ -133,8 +133,19 @@ const DENEME = [
     "c.fillStyle=P.vurgu;c.beginPath();c.moveTo(W*0.38,H*0.555);c.lineTo(W*0.62,H*0.555);c.lineTo(W*0.62,H*0.595);c.lineTo(W*0.38,H*0.595);c.fill();" +
     "y.metin(c,'Ham yol metnin üstünde',{x:W*0.5,y:H*0.575,boyut:H/18,agirlik:'bold',renk:'fg',hiza:'center',maxGenislik:g.w*0.95,satir:1});")]
 ];
-/* öz-test beklentileri (--kabuk k5 ve k6): sahne başına en çok sütun değerleri */
-const OZ_BEKLE = { 'cak-7': { grupDisi: 1, kural: 0 } };
+/* öz-test beklentileri (--kabuk k5 ve k6): sahne başına en çok sütun değerleri (tam eşit); enAz: en az bu kadar (kaydır/ölçek,
+   kural zorlanıyor mu). F12-7f inceleme 2: cak-1..6 da kilitlendi (19.12 k5 = k6 ölçümü, --t 12); her kod beklenen kuralı zorlamalı. */
+const OZ_BEKLE = {
+  'cak-1': { grupAtla: 1, kural: 0, grupDisi: 0, net: 1, enAz: { olcek: 1 } },
+  'cak-2': { grupAtla: 1, kural: 0, grupDisi: 0, net: 1 },
+  'cak-3': { grupAtla: 0, kural: 0, grupDisi: 0, net: 0, enAz: { kaydir: 1 } },
+  'cak-4': { grupAtla: 0, kural: 0, grupDisi: 0, net: 0, enAz: { kaydir: 1 } },
+  'cak-5': { grupAtla: 0, kural: 1, grupDisi: 0, net: 0, enAz: { kaydir: 1 } },
+  'cak-6': { grupAtla: 1, kural: 0, grupDisi: 0, net: 1, enAz: { kaydir: 1 } },
+  'cak-7': { grupAtla: 0, kural: 0, grupDisi: 1, net: 1 }
+};
+/* F12-7f inceleme 2: α muafiyeti eşiği kabuğun bildirdiği değerden değil, buradan gelir (k6 K6_ALFA_ESIK ile aynı); yalnız --kabuk k6 */
+const ALFA_ESIK_K6 = 0.1;
 
 /* ---------- sunucular ---------- */
 function dinle(srv, host) { return new Promise((r) => srv.listen(0, host, () => r(srv.address().port))); }
@@ -393,7 +404,7 @@ try {
         const K = s.kareler;
         const hatali = K.filter((x) => x.hata);
         const kes = K.reduce((a, x) => a + (x.sayim ? x.sayim.kesisimPx : 0), 0);
-        let gkPx = 0, icPx = 0, kirpEn = 0, kirpKotu = 0;
+        let gkPx = 0, icPx = 0, alfaPx = 0, kirpEn = 0, kirpKotu = 0;
         const gkOrnek = [];
         for (const x of K) {
           for (const p of x.gk || []) {
@@ -402,7 +413,8 @@ try {
             /* F12-7f (k6 2D-2b, E9 ile aynı): kabuk gölgesiz kutuyu (bg) verdiyse içteki ikon gölgesiz, kapsayan şekil gölgeli kutuyla sınanır */
             if (ikA !== ikB && (ikA ? icinde(kucult(p.bga || p.ba), kucult(p.bb)) : icinde(kucult(p.bgb || p.bb), kucult(p.ba)))) { icPx += p.px; continue; }
             /* F12-7f (k6 2D-2a): kabuk α eşiği verdiyse α ≤ eşik grubun (neredeyse görünmez) çakışması kusur değildir */
-            if (typeof p.alfaEsik === 'number' && ((typeof p.aAl === 'number' && p.aAl <= p.alfaEsik) || (typeof p.bAl === 'number' && p.bAl <= p.alfaEsik))) { icPx += p.px; continue; }
+            /* inceleme 2: eşik bu dosyanın sabiti; kabuk farklı eşik bildirirse muafiyet yok (çakışma sayılır); muaf pikseller ayrı sütunda */
+            if (KABUK_AD === 'k6' && p.alfaEsik === ALFA_ESIK_K6 && ((typeof p.aAl === 'number' && p.aAl <= ALFA_ESIK_K6) || (typeof p.bAl === 'number' && p.bAl <= ALFA_ESIK_K6))) { icPx += p.px; alfaPx += p.px; continue; }
             /* D1 (k5 E9 ile aynı): önce çizilmiş yumuşak zemin şekli (blob/damla/bulut) üstündeki ikon içeriktir (Berkay onay listesinde) */
             if (!ikA && ikB && YUMUSAK_AD.has(p.aAd)) { icPx += p.px; continue; }
             /* F12-7 (k5 CAKIS_ALFA ile aynı): önce çizilmiş yarı saydam (α ≤ 0,5) şekil/hacim üstündeki ikon dekor zemin üstündedir */
@@ -432,14 +444,14 @@ try {
         const sigma = enCok('metinSigmadi'), iy = enCok('ikonYok'), rh = enCok('renkHata'), ry = enCok('renkYok');
         const ikonAd = [...new Set(ol.flatMap((x) => x.ikonAd))];
         videoAtla += netEn; videoKural += kuralEn; videoGrupDisi += grupDisiEn; videoHam += atlEn; if (ogeVar) { videoOge += ogeEn; ogeVideo = true; }
-        sut[s.id] = { kural: kuralEn, grupAtla: grupAtlaEn, grupDisi: grupDisiEn, net: netEn };
+        sut[s.id] = { kural: kuralEn, grupAtla: grupAtlaEn, grupDisi: grupDisiEn, net: netEn, kaydir: enCok('kaydirilan'), olcek: enCok('olceklenen'), oge: ogeVar ? ogeEn : -1 };
         const gecti = s.hazir === 'ok' && K.length >= 11 && !hatali.length && kes === 0 && gkPx === 0 && !kirpKotu && sigma === 0;
         if (!gecti) { videoKaldi = true; top.kaldiSahne++; }
         top.kare += K.length; top.kesisim += kes; top.gk += gkPx; top.icerik += icPx; top.kirp += kirpKotu; top.sigma += sigma; top.hata += hatali.length;
         top.ikonYok += iy; top.renkHata += rh; top.renkYok += ry;
         const kesKare = K.filter((x) => x.sayim && x.sayim.kesisimPx).map((x) => 't=' + x.t + ':' + x.sayim.kesisimPx);
         satirlar.push('  ' + (gecti ? 'GEÇTİ' : 'KALDI') + ' ' + s.id.padEnd(9) + ' n=' + K.length + (hatali.length ? ' hata=' + hatali.length + '(' + hatali[0].hata + ')' : '') +
-          (s.hazir !== 'ok' ? ' hazır=' + s.hazir : '') + ' metin∩dışı=' + kes + 'px ikon-çakışma=' + gkPx + 'px (içerik ' + icPx + 'px) kırpEn=%' +
+          (s.hazir !== 'ok' ? ' hazır=' + s.hazir : '') + ' metin∩dışı=' + kes + 'px ikon-çakışma=' + gkPx + 'px (içerik ' + icPx + 'px' + (alfaPx ? ', α≤' + ALFA_ESIK_K6 + ' ' + alfaPx + 'px' : '') + ') kırpEn=%' +
           (kirpEn * 100).toFixed(1) + (kirpKotu ? ' kırp>%15=' + kirpKotu : '') + ' atlanan(grup)≤' + grupAtlaEn + ' kural (ikon>6)≤' + kuralEn +
           ' grup dışı (G4b ham yol / G4 daire-halka)≤' + grupDisiEn + ' net(atlanan−kural)≤' + netEn + (ogeVar ? ' öğe≤' + ogeEn : '') + ' sığmadı≤' + sigma +
           ' ikonYok≤' + iy + (ikonAd.length ? '[' + ikonAd.join(',') + ']' : '') + ' renkHata≤' + rh + ' renkYok≤' + ry +
@@ -461,7 +473,8 @@ try {
       for (const [ad, bek] of Object.entries(OZ_BEKLE)) {
         if (VIDEO.length && !VIDEO.includes(ad)) continue;
         const g = sut[ad];
-        const hata = !g ? ['sonuç yok'] : Object.keys(bek).filter((f) => g[f] !== bek[f]).map((f) => f + ' ' + g[f] + ' ≠ ' + bek[f]);
+        const hata = !g ? ['sonuç yok'] : Object.keys(bek).filter((f) => f !== 'enAz' && g[f] !== bek[f]).map((f) => f + ' ' + g[f] + ' ≠ ' + bek[f])
+          .concat(Object.entries(bek.enAz || {}).filter(([f, n]) => !(g[f] >= n)).map(([f, n]) => f + ' ' + g[f] + ' < ' + n));
         console.log('  öz-test ' + ad + ': ' + (hata.length ? 'KALDI (' + hata.join(', ') + ')' : 'GEÇTİ ' + JSON.stringify(bek)));
         if (hata.length) top.ozKaldi = (top.ozKaldi || 0) + 1;
       }

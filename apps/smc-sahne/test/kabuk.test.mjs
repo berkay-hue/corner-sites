@@ -2313,6 +2313,57 @@ test('k6 2D-1: aynı save/restore bloğunda atlanan işlemler tek mantıksal ö�
   assert.equal(ayri.olcum.atlanan, 2); assert.equal(ayri.olcum.atlanan_oge, 2, 'ayrı bloklar iki öğe');
 });
 
+/* F12-7f inceleme 1: sahne kodu y.ikon'u kare başına binlerce kez çağırırsa döküm ve atlanan_oge doğrusal kalır (önce O(n²): N=50000'de 3,3 sn) */
+test('k6 inceleme 1: N=30000 y.ikon (tavan) — süre k5 düzeyinde, ölçüm k5 ile özdeş, atlanan_oge = atlanan, döküm sınırlı', async () => {
+  const N = 30000;
+  const g = 'for (var i = 0; i < ' + N + '; i++) y.ikon(c, "roket", 90 + (i % 6) * 170, 200, 60);';
+  const sure = async (kay) => { const t0 = performance.now(); const m = await kareK5(g, { denetim: 1 }, kay); return { m, ms: performance.now() - t0 }; };
+  const a5 = await sure(K5_KAYNAK), a6 = await sure(K6_KAYNAK);
+  const o6 = { ...a6.m.olcum }; delete o6.atlanan_oge;
+  assert.equal(JSON.stringify(o6), JSON.stringify(a5.m.olcum), 'ölçüm k5 ile özdeş');
+  assert.equal(JSON.stringify(a6.m.bmp.ops), JSON.stringify(a5.m.bmp.ops), 'çizim k5 ile özdeş');
+  assert.equal(a6.m.olcum.atlanan, N - 6); assert.equal(a6.m.olcum.atlanan_oge, N - 6, 'her tavan kaydı ayrı öğe');
+  assert.ok(a6.m.denetim.atlamalar.length <= 8, 'tavan dökümü ilk 8 kayıt');
+  assert.equal(a6.m.denetim.atlamaTavan, N - 6);
+  /* vm'de k5 ≈ 0,7 sn, k6 ≈ 0,9 sn (eski O(n²) birleşimle 30000 kayıtta saniyeler) */
+  assert.ok(a6.ms < a5.ms * 2 + 300, 'k6 ' + a6.ms.toFixed(0) + ' ms, k5 ' + a5.ms.toFixed(0) + ' ms');
+});
+
+test('k6 inceleme 1: ATLAMA_SINIR (256) üstü atlama dökülmez, atTasan ile ayrı öğe sayılır; atlanan_oge = atlanan', async () => {
+  const g = K6_ZEMIN + YAZI + 'for (var i = 0; i < 300; i++) { c.save(); c.fillStyle = "#ffb71b"; c.fillRect(40 + (i % 30) * 30, 100 + Math.floor(i / 30) * 60, 24, 40); c.restore(); }' +
+    'c.fillStyle = "#ffffff"; for (var r = 0; r < 10; r++) c.fillText("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrst", 40, 100 + r * 60);';
+  const m = await kareT2(g, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.ok(m.olcum.atlanan > 256, 'atlanan ' + m.olcum.atlanan);
+  assert.equal(m.denetim.atlamalar.length, 256);
+  assert.equal(m.denetim.atlamaTasan, m.olcum.atlanan - 256);
+  assert.equal(m.olcum.atlanan_oge, m.olcum.atlanan, 'ayrı bloklar, iç içe kutu yok: her biri bir öğe');
+});
+
+/* F12-7f inceleme 4: plan 2D-1 tanımı: atlanmış HERHANGİ bir kaydın kutusunun tamamen içindeki kayıt aynı öğedir (yalnız G4b değil) */
+test('k6 inceleme 4: E9 ile atlanan ikon, yine atlanan iri ikonun kutusu içindeyse tek öğe; ayrık kutular iki öğe', async () => {
+  const govde = (son) => 'y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); y.ikon(c, "ampul", 540, 800, 300, { stil: "dolu" }); ' + son;
+  /* ampul [366,626,714,974] ⊃ onay [394,654,686,946]: ikisi de icAt (G4b yok); eski birleşim yalnız G4b kapsayanla 2 sayardı */
+  const ic = await kareK5(govde('y.ikon(c, "onay", 540, 800, 250, { stil: "dolu" });'), { denetim: 1 }, K6_OFSSIZ);
+  assert.deepEqual(atOzet(ic), ['icAt:ikon:ampul', 'icAt:ikon:onay']);
+  assert.equal(ic.olcum.atlanan_oge, 1, 'iç içe kutular tek öğe');
+  /* hedef [397,637,723,963] ampulün kutusundan taşar → ayrı öğe */
+  const ayri = await kareK5(govde('y.ikon(c, "hedef", 560, 800, 280, { stil: "dolu" });'), { denetim: 1 }, K6_OFSSIZ);
+  assert.deepEqual(atOzet(ayri), ['icAt:ikon:ampul', 'icAt:ikon:hedef']);
+  assert.equal(ayri.olcum.atlanan_oge, 2, 'ayrık kutular iki öğe');
+});
+
+/* F12-7f inceleme 3: iri panel (tuvalin > KUME_ALAN_ORAN 0,12'si) G4b ile atlanırsa içindeki ikonlar küme olarak atlanmaz */
+test('k6 inceleme 3: iri panel gövdesi küme kurmaz (ikon kalır); KUME_ALAN_ORAN yükseltilince eski davranış (ikon atlanır)', async () => {
+  const g = K6_ZEMIN + 'c.fillStyle = "#ffb71b"; c.fillRect(150, 250, 600, 500); y.ikon(c, "roket", 300, 600, 60, { stil: "dolu" });' +
+    YAZI + 'c.fillStyle = "#ffffff"; c.fillText("abcdefghijkl", 650, 275);';   /* metin panel kenarından taşar: kap değil, G4b atlar */
+  const m = await kareT2(g, PAL8, RASTER_EK, K6_KAYNAK);
+  assert.deepEqual(atOzet(m), ['G4b:fillRect:r2'], 'yalnız panel atlanır');
+  assert.ok(!ikonAtla(m, 'roket'));
+  const eski = await kareT2(g, PAL8, RASTER_EK, yerine(K6_KAYNAK, 'KUME_ALAN_ORAN = 0.12', 'KUME_ALAN_ORAN = 1'));
+  assert.ok(ikonAtla(eski, 'roket'), 'sınır kalkınca küme ikonu da götürür');
+  assert.equal(eski.olcum.atlanan_oge, 1);
+});
+
 test('k6 karar 20: köşe rozeti (küçük ikon ≤ 1/3, köşede, ≤ %15 örtüşme) ATLA_ORAN altında kalır, çizilir', async () => {
   const g = 'y.ikon(c, "roket", 540, 800, 420, { stil: "dolu" }); y.ikon(c, "onay", 805, 535, 130, { stil: "dolu" });';
   for (const kay of [K5_OFSSIZ, K6_OFSSIZ, K5_KAYNAK, K6_KAYNAK]) {
