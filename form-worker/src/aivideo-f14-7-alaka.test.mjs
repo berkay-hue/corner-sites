@@ -21,7 +21,7 @@ await import("./aivideo.js");
 const { ORNEK_FILM_1 } = await import("./aivideo-istem.js");
 const { generate, genDay, keyOf } = await import("./generate.js");
 const K = await import("./aivideo-klip.js");
-const { klipYanit, klipKonu, klipAlaka, KLIP_ARAMA } = K;
+const { klipYanit, klipKonu, klipAlaka, klipEsle, KLIP_ARAMA } = K;
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -174,7 +174,7 @@ test("klipKonu: genel kelimeler (window, interior, close…) atılır, çoğul e
   assert.equal(klipKonu().size, 0);
 });
 
-test("klipAlaka: ortak konu kelimesi → uygun; yalnız genel ya da başlıksız → bilinmez; ortak yok → ret; konu boş → ret", () => {
+test("klipAlaka: ortak konu kelimesi → uygun; yalnız genel ya da başlıksız → bilinmez; ortak yok → ret; konu boş → süzgeç yok (uygun)", () => {
   const konu = klipKonu("space station window", "astronaut helmet");
   assert.equal(klipAlaka(V(1, "people-in-a-subway-train-window"), konu), "ret", "19.12 metro penceresi");
   assert.equal(klipAlaka(V(2, "international-space-station-orbit"), konu), "uygun");
@@ -182,8 +182,8 @@ test("klipAlaka: ortak konu kelimesi → uygun; yalnız genel ya da başlıksız
   assert.equal(klipAlaka(video(4), konu), "bilinmez", "v-4 başlıksız");
   assert.equal(klipAlaka(V(5, "a-man-working"), konu), "bilinmez", "yalnız genel kelime");
   assert.equal(klipAlaka({ id: 6 }, konu), "bilinmez", "url yok");
-  assert.equal(klipAlaka(V(7, "space-station"), new Set()), "ret");
-  assert.equal(klipAlaka(video(8), new Set()), "ret");
+  assert.equal(klipAlaka(V(7, "space-station"), new Set()), "uygun", "konu boş: F14-7 öncesi davranış");
+  assert.equal(klipAlaka(video(8), new Set()), "uygun");
   assert.equal(klipAlaka(null, konu), "bilinmez");
 });
 
@@ -273,4 +273,52 @@ test("klip_degistir: alakasız aday atlanır; yalnız alakasız varsa 'yok'", as
   yazAtama(db, 2, "proje-deg-2", { ...t });
   r = await deg(db, { proje_id: "proje-deg-2" }, { pex: ok([V(31, "subway-train-window")]) });
   assert.deepEqual(r.body, { ok: false, durum: "yok", sahne_i: 2 });
+});
+
+test("alakaKok: -es çoğulları (glasses, boxes, watches) köke iner; tekil -ss bozulmaz", () => {
+  assert.equal(klipAlaka(V(1, "glasses-of-water-on-table"), klipKonu("glass of water")), "uygun");
+  assert.equal(klipAlaka(V(2, "stacked-cardboard-boxes"), klipKonu("cardboard box")), "uygun");
+  assert.equal(klipAlaka(V(3, "luxury-watches-display"), klipKonu("watch")), "uygun");
+  assert.equal(klipAlaka(V(4, "houses-in-a-row"), klipKonu("house")), "uygun");
+  assert.ok(klipKonu("glass business").has("glass") && klipKonu("glass business").has("business"));
+});
+
+test("klipEsle: yedek (bilinmez) video süresi yetse bile uygun videonun önüne geçmez", () => {
+  const sah = [0, 1, 2, 3, 4, 5].map(i => ({ sahne_i: i, sure: 4 }));
+  const uy = [video(11, { duration: 5 }), video(12, { duration: 6 }), video(13, { duration: 4 })];
+  const bi = [video(21, { duration: 30 }), video(22, { duration: 30 }), video(23, { duration: 30 })];
+  const k = klipEsle(sah, [...uy, ...bi], "9:16", [], new Set([21, 22, 23]));
+  assert.deepEqual([...new Set(k.map(x => x.id))].sort(), [11, 12, 13], JSON.stringify(k.map(x => [x.sahne_i, x.id])));
+  const k2 = klipEsle(sah, [uy[0], ...bi], "9:16", [], new Set([21, 22, 23]));
+  assert.ok(k2.some(x => x.id === 11) && k2.some(x => x.id === 21), "uygun yetmezse yedek tamamlar");
+  assert.deepEqual([...new Set(klipEsle(sah, [...uy, ...bi], "9:16").map(x => x.id))].sort(), [21, 22, 23], "yedek verilmezse eski süre önceliği");
+});
+
+test("klipYanit: konu boş (yalnız genel kelimeli sorgular) → süzgeç yok, tek arama", async () => {
+  const db = freshDb();
+  kur(db, S3(["dark room light", "slow motion night", "empty room window"]));
+  const { r, f } = await yan(db, { q: { "dark room light": ok([V(1, "candle-flame"), V(2, "neon-sign"), video(3)]) } });
+  assert.equal(f.pex.length, 1);
+  assert.deepEqual([...new Set(ids(r))].sort(), [1, 2, 3]);
+  assert.deepEqual(await sayac(db), { avk: 1, sa: 1 });
+});
+
+test("klipYanit: önceki aramalar hep ret, sonraki arama hata → işaret yazılmaz (elde aday yok)", async () => {
+  const db = freshDb();
+  kur(db, S3(["space station window", "astronaut helmet", "rocket launch"]));
+  const x = await yan(db, { q: { "space station window": ok([V(1, "subway-train-window")]), "astronaut helmet": { status: 429, body: {} } } });
+  assert.deepEqual(x.r, {});
+  assert.equal(x.f.pex.length, 2);
+  assert.equal(atamaOku(db, "proje-alaka-1").klip_ara, undefined, "sonraki istek yeniden dener");
+});
+
+test("klip_degistir: başlıksız (bilinmez) aday uygun adaydan sonra gelir", async () => {
+  const db = freshDb();
+  ayar(db, "aivideo_klip", "1");
+  const KL = id => ({ id, url: `https://videos.pexels.com/video-files/${id}/a.mp4`, w: 720, h: 1280, sure: 12, yazar: "Y", yazar_url: `https://www.pexels.com/@y${id}`, pexels_url: `https://www.pexels.com/video/v-${id}/` });
+  const a = S3(["space station window", "astronaut helmet", "rocket launch"]);
+  yazAtama(db, 2, "proje-deg-1", { ...a, s: a.s.filter(s => s.sahne_i <= 3), klip_1: KL(21), klip_2: KL(22), klip_3: KL(23), klip_ara: 1, klip_sorgu: "space station window" });
+  const r = await deg(db, {}, { pex: ok([video(41, { duration: 60 }), V(42, "space-station-module", ), V(43, "subway-window")].map((v, j) => j === 1 ? { ...v, duration: 3 } : v)) });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.klip.find(k => k.sahne_i === 2).id, 42);
 });

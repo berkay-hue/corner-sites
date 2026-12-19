@@ -156,7 +156,9 @@ const ALAKA_GENEL = new Set(("the and for with from into onto over under through
   + "clip clips closeup close macro detail details background backgrounds interior interiors exterior wall walls window windows room rooms scene "
   + "scenes slow motion aerial light lights dark bright modern small big large new old beautiful empty minimal texture day night morning evening "
   + "front side back looking person people man woman hands hand working using").split(" "));
-const alakaKok = t => t.length > 4 && t.endsWith("ies") ? t.slice(0, -3) + "y" : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t;
+// çoğul eki: -ies → y; -sses/-xes/-zes/-ches/-shes → -es atılır (glasses → glass, boxes → box); diğer tek -s atılır (ss ile biten tekil kalır)
+const alakaKok = t => t.length > 4 && t.endsWith("ies") ? t.slice(0, -3) + "y" : t.length > 4 && /(ss|x|z|ch|sh)es$/.test(t) ? t.slice(0, -2)
+  : t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t;
 const alakaKelime = s => String(s ?? "").toLowerCase().split(/[^a-z]+/).filter(t => t.length >= 3 && !ALAKA_GENEL.has(t)).map(alakaKok);
 // Konu kelimeleri: verilen sorgulardan (dizi/dize karışık) genel olmayan kökler.
 export function klipKonu(...sorgular) {
@@ -164,14 +166,15 @@ export function klipKonu(...sorgular) {
   for (const q of sorgular.flat(2)) for (const t of alakaKelime(typeof q === "string" ? q : "")) out.add(t);
   return out;
 }
-// "uygun" | "bilinmez" | "ret". konu boşsa ret (hiçbir şeye dayanmayan klip verilmez).
+// "uygun" | "bilinmez" | "ret". konu boşsa (sorgular yalnız genel kelimeden: "dark room light", "woman") süzgeç uygulanmaz → "uygun"
+// (F14-7 öncesi davranış: tek arama, sonuç verilir; aksi halde 3 arama kotası harcanıp film klipsiz kalırdı — inceleme 19.12).
 export function klipAlaka(v, konu) {
   const u = typeof v?.url === "string" ? v.url : "";
   const m = /\/video\/([a-z0-9-]{1,200})/i.exec(u);
   // genel kelimeler (man, working, close…) konu hakkında bilgi vermez: yalnız onlardan oluşan ad "bilinmez" sayılır
   const ad = m ? m[1].toLowerCase().split("-").filter(t => /^[a-z]{3,}$/.test(t) && !ALAKA_GENEL.has(t)) : [];
-  if (!ad.length) return konu?.size ? "bilinmez" : "ret";
-  if (!konu?.size) return "ret";
+  if (!konu?.size) return "uygun";
+  if (!ad.length) return "bilinmez";
   return ad.map(alakaKok).some(t => konu.has(t)) ? "uygun" : "ret";
 }
 // Kararlı sıralama: ekransız adaylar önce, ekranlılar sonra (kendi aralarında Pexels sırası korunur). ekran: Set<id>.
@@ -214,7 +217,8 @@ export const klipIddia = x => (Number(x?.veri?.sayilar) || 0) > 0 || IDDIA_RE.te
 export const KLIP_BAS_MAX = 600;
 const ondalik = x => Math.round(x * 10) / 10;
 const sahneSure = x => { const d = Number(x?.sure); return Number.isFinite(d) && d > 0 ? d : 0; };
-export function klipEsle(sahneler, videolar, oran, sabit = []) {
+// yedek: "son çare" video id kümesi (F14-7 bilinmez). Seçimde önce yedek olmayanlar (süre ölçütü katman içinde), sonra yedekler.
+export function klipEsle(sahneler, videolar, oran, sabit = [], yedek = new Set()) {
   const aday = [], ekran = new Set();
   for (const v of Array.isArray(videolar) ? videolar : []) {
     const o = klipOut(v, oran);
@@ -233,8 +237,9 @@ export function klipEsle(sahneler, videolar, oran, sabit = []) {
     out.push(k);
   };
   const sec = (insanli, sure) => {
-    const sira = [...ekranSona(aday.filter(a => !a.kisi), ekran), ...(insanli ? aday.filter(a => a.kisi) : [])];
-    return sira.find(a => a.sure >= sure) || sira[0] || null;
+    const katman = l => [...ekranSona(l.filter(a => !a.kisi), ekran), ...(insanli ? l.filter(a => a.kisi) : [])];
+    const ana = katman(aday.filter(a => !yedek.has(a.id))), son = katman(aday.filter(a => yedek.has(a.id)));
+    return ana.find(a => a.sure >= sure) || ana[0] || son.find(a => a.sure >= sure) || son[0] || null;
   };
   // 1) ardışık gruplar (ağırlık = süre; süresiz sahne 1 sn sayılır)
   const butce = Math.max(0, KLIP_MAX - new Set([...atandi.values()].map(k => k.id)).size), G = Math.min(butce, bos.length);
@@ -375,7 +380,8 @@ export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif }) {
     let sorgu = sorgular[0], ret = 0, arama = 0, bulanSorgu = "";
     for (const q of sorgular.slice(0, KLIP_ARAMA)) {
       const { videolar, durum } = await klipAra(c, { uid, day, sorgu: q, oran });
-      if (durum !== "ok") { if (!arama) return yanit(mevcut); break; }
+      // ilk arama ya da elde hiç aday yokken hata: işaret yazılmaz (kota iade edildi; sonraki istek yeniden dener)
+      if (durum !== "ok") { if (!arama || !(uygun.length + bilinmez.length)) return yanit(mevcut); break; }
       arama++;
       for (const v of videolar) {
         if (!v || kullanilan.has(v.id) || gor.has(v.id)) continue;
@@ -390,7 +396,7 @@ export async function klipYanit(c, { uid, proje, day, n, ipucu, acik, brif }) {
     }
     if (bulanSorgu) sorgu = bulanSorgu;
     if (ret) console.log("klip alaka ret", ret, "arama", arama);
-    const klipler = klipEsle(sahneler, [...uygun, ...bilinmez], oran, mevcut);
+    const klipler = klipEsle(sahneler, [...uygun, ...bilinmez], oran, mevcut, new Set(bilinmez.map(v => v?.id)));
     await klipYazDeyim(c.db, { uid, proje, day }, klipler, { ara: true, sorgu }).run();
     return yanit([...mevcut, ...klipler]);
   } catch (e) {
@@ -498,15 +504,17 @@ export async function klipDegistir(c, a) {
   if (!grup.includes(i)) grup.push(i);
   const gs = grup.map(j => s.find(y => y && y.sahne_i === j) || (j === i ? x : null));
   const kisiOk = eski.kisi === true && !gs.some(y => y && klipIddia(y)), sure = gs.reduce((t, y) => t + (Number(y?.sure) || 0), 0);
-  const aday0 = [], ekran = new Set();
+  const aday0 = [], ekran = new Set(), yedek = new Set();
   const konu = klipKonu(sorgu, S_klip(atama, brifYasak(go)));  // F14-7: değiştirmede de alakasız klip verilmez
   for (const v of videolar) {
-    if (kullanilan.has(v?.id) || klipAlaka(v, konu) === "ret") continue;
+    const al = kullanilan.has(v?.id) ? "ret" : klipAlaka(v, konu);
+    if (al === "ret") continue;
     const o = klipOut(v, oran);
-    if (o && (!o.kisi || kisiOk) && !aday0.some(y => y.id === o.id)) { aday0.push(o); if (klipEkran(v)) ekran.add(o.id); }
+    if (o && (!o.kisi || kisiOk) && !aday0.some(y => y.id === o.id)) { aday0.push(o); if (klipEkran(v)) ekran.add(o.id); if (al === "bilinmez") yedek.add(o.id); }
   }
-  const aday = ekranSona(aday0, ekran);  // F14-5b: ekran/klavye kısa adlı adaylar sona (eleme yok)
-  const yeni = aday.find(y => y.sure >= sure) || aday[0] || null;
+  // F14-5b: ekran/klavye kısa adlı adaylar sona (eleme yok); F14-7: bilinmez (başlıksız) adaylar uygunlardan sonra, son çare
+  const ana = ekranSona(aday0.filter(y => !yedek.has(y.id)), ekran), son = ekranSona(aday0.filter(y => yedek.has(y.id)), ekran);
+  const yeni = ana.find(y => y.sure >= sure) || ana[0] || son.find(y => y.sure >= sure) || son[0] || null;
   if (!yeni) {
     await degGeri().run();  // sayfa ilerlemiş kalır
     await krediIade();
