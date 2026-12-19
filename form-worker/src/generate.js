@@ -37,6 +37,8 @@ import { f18Acik } from "./aivideo-posttan.js";
 import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur } from "./aivideo-pro.js";
+import { proIsRoute, proSahneRoute } from "./aivideo-pro-is.js";
+import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
@@ -52,7 +54,7 @@ const DAILY = new Set(["ok", "fail", "refused", "busy", "refine_ok", "tok_in", "
 export const GEN_UNITS = 3, REFINE_UNITS = 1, MIN_T = 1500, EV_PER_DAY = 30;
 // ISTEM-IG §3.2 madde 1: /gen/instagram gövdesi 8 KB (marka sesi)
 // A8: linkedin/blog/video 12 KB (3000 karakterlik style, Türkçe 2 bayt/karakter + öbür alanlar sığsın)
-const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384, hakem: 512 };
+const BODY_MAX = { linkedin: 12288, blog: 12288, video: 12288, instagram: 8192, refine: 16384, quota: 4096, event: 4096, stock_use: 1024, tts: 8192, seo: 4096, aivideo: 16384, aivideo_pro: 16384, aivideo_pro_is: 4096, aivideo_pro_sahne: 4096, aivideo_pro_imza: 16384, aivideo_pro_sayfa: 1572864, hakem: 512 };
 const LLM_ERR = { busy: ["llm_busy", 503], limit: ["llm_limit", 503], fail: ["llm_fail", 502], refusal: ["refused", 422] };
 
 const json = (body, status, origin) => new Response(status === 204 ? null : JSON.stringify(body), {
@@ -97,7 +99,7 @@ async function sha(s) {
 export const keyOf = (env, day, kind, value) => kind === "all" ? Promise.resolve("all") : sha(`${env.GEN_SALT}|${day}|${kind}|${value}`);
 
 // content-length yoksa ya da sınırı aşıyorsa okumadan 413; gövde bayt sayılarak okunur
-async function readBody(req, max) {
+async function readBody(req, max, ham = false) {
   const cl = Number(req.headers.get("content-length"));
   if (!req.headers.has("content-length") || !Number.isFinite(cl) || cl > max) return { tooLarge: true };
   if (!req.body) return { body: null };
@@ -113,6 +115,7 @@ async function readBody(req, max) {
   const buf = new Uint8Array(size);
   let o = 0;
   for (const p of parts) { buf.set(p, o); o += p.byteLength; }
+  if (ham) return { body: buf, size };   // ham ikili gövde (Pro temas sayfası PNG; çözülmez)
   try { return { body: JSON.parse(new TextDecoder().decode(buf)), size }; } catch { return { body: null, size }; }
 }
 
@@ -1694,8 +1697,8 @@ const aivideoOn = (env, req, origin) => ({ env, db: env.DB, origin, token: beare
 // index.js e-posta kapısı: kapalı /gen/aivideo doğrulanmamış oturuma 403 değil generate()'in 404'ünü versin
 export const aivideoGizli = async (env, req, origin) => !(await aivideoGorunur(aivideoOn(env, req, origin)).catch(() => false));
 
-// [ad, işleyici, yöntem (yoksa POST), görünürlük kapısı (varsa kapalıyken kökten/gövde/oturum kapılarından önce 404)]
-const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur], "/gen/hakem": ["hakem", hakemRoute] };
+// [ad, işleyici, yöntem (yoksa POST), görünürlük kapısı (varsa kapalıyken kökten/gövde/oturum kapılarından önce 404), "ham" (gövde JSON değil ikili)]
+const ROUTES = { "/gen/stock": ["stock", stockRoute, "GET"], "/gen/stock/use": ["stock_use", stockUseRoute], "/gen/tts": ["tts", ttsRoute], "/gen/tts/sesler": ["tts_voices", ttsVoicesRoute, "GET"], "/gen/linkedin": ["linkedin", linkedin], "/gen/instagram": ["instagram", instagram], "/gen/blog": ["blog", blog], "/gen/video": ["video", video], "/gen/refine": ["refine", refine], "/gen/quota": ["quota", quotaRoute], "/gen/event": ["event", event], "/gen/seo": ["seo", seoRoute], "/gen/aivideo": ["aivideo", aivideoRoute], "/gen/aivideo/pro/yonet": ["aivideo_pro", proYonetRoute, "POST", proGorunur], "/gen/aivideo/pro/is": ["aivideo_pro_is", proIsRoute, "POST", proGorunur], "/gen/aivideo/pro/sahne": ["aivideo_pro_sahne", proSahneRoute, "POST", proGorunur], "/gen/aivideo/pro/imza": ["aivideo_pro_imza", proImzaRoute, "POST", proGorunur], "/gen/aivideo/pro/sayfa": ["aivideo_pro_sayfa", proSayfaRoute, "POST", proGorunur, "ham"], "/gen/hakem": ["hakem", hakemRoute] };
 
 export async function generate(req, url, env, origin, ctx, io = {}) {
   const route = ROUTES[url.pathname];
@@ -1716,7 +1719,7 @@ export async function generate(req, url, env, origin, ctx, io = {}) {
   }
   if (!origin) return fail("origin", 403, null);
   const [name, handler] = route;
-  const { tooLarge, body, size = 0 } = isGet ? { tooLarge: false, body: null } : await readBody(req, BODY_MAX[name]);
+  const { tooLarge, body, size = 0 } = isGet ? { tooLarge: false, body: null } : await readBody(req, BODY_MAX[name], route[4] === "ham");
   if (tooLarge) return fail("too_large", 413, origin);
   try {
     const c = { env, db: env.DB, body, size, query: url.searchParams, origin, ctx, io: { fetch: io.fetch || ((u, i) => fetch(u, i)) }, ip: req.headers.get("cf-connecting-ip") || "", token: bearerToken(req), ...(acct !== undefined && { acct }) };
