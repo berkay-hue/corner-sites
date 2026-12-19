@@ -121,7 +121,7 @@ const h16 = x => createHash("sha256").update(typeof x === "string" ? x : JSON.st
 test("F12-5 sabitler: avf4, av1.3-y7, av-sahne12-y (F12-7c); PLAN_BODY 4096 / PLAN_YAR_BODY 6144, MAX_TOK_ISTEM 1000; ISTEM_SURUM/SISTEM_BLOK ve standart istem baytları aynı", () => {
   assert.equal(ISTEM_FIKIR_SURUM, "avf4");
   assert.equal(YAR_SURUM, "av1.3-y7");
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne13-y");  // F12-7d
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
   assert.equal(AV.PLAN_BODY, 4096);
   assert.equal(AV.PLAN_YAR_BODY, 6144);
   assert.equal(AV.MAX_TOK_ISTEM, 1000);
@@ -131,7 +131,7 @@ test("F12-5 sabitler: avf4, av1.3-y7, av-sahne12-y (F12-7c); PLAN_BODY 4096 / PL
   assert.equal(h16(ISTEM_SEMA), "62d9e0c329ca5173", "standart istem şeması aynı");
   // k3 bloğu ≤6144 bayt (F12-8d sadeleşmesi + inceleme: renk y.palet.<ad> (hex), kutu/cubuk sol-üst → 6140; F12-7 8b k15 biçim kuralı → 6141; F12-7c k17 "≤4 y.ikon, döngüde de." → 6144; F12-7d y. önekli yardımcılar + k9/k17 yeni metin, tasarrufla → 6144); k2 ve standart sahne blokları aynı
   assert.equal(Buffer.byteLength(SI.SAHNE_SISTEM_YAR3_BLOK), 6144);
-  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "592e3fba448c4e6f");
+  assert.equal(h16(SI.SAHNE_SISTEM_YAR3_BLOK), "708281afc41ff6ae");
   assert.equal(h16(SI.SAHNE_SISTEM_YAR_BLOK), "61960b7ec2983d95");
   assert.equal(h16(SI.SAHNE_SISTEM_BLOK), "a92abfef3424c1b9");
   assert.deepEqual(BRIF_SINIR, { ana_mesajlar: [3, 80], zorunlu_ifadeler: [4, 48], gorsel_oneriler: [5, 50] });
@@ -274,7 +274,7 @@ test("inceleme I4/G5: sadakat sahneler arası birleştirmez", () => {
 });
 
 test("inceleme A2: k3 damga listesi F12-3/F12-4/F12-5 damgalarını içerir, k2 damgasını içermez", () => {
-  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
+  assert.deepEqual([...K3_DAMGA].sort(), ["av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", "av-sahne7-y", "av-sahne8-y", "av-sahne9-y"]);
   assert.ok(K3_DAMGA.includes(SI.SAHNE_YAR_SURUM));
   assert.ok(!K3_DAMGA.includes(SI.SAHNE_YAR2_SURUM) && !K3_DAMGA.includes("av-sahne6-y"));
   assert.ok(Object.isFrozen(K3_DAMGA));

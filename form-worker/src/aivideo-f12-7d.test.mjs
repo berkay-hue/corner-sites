@@ -116,15 +116,15 @@ test("F12-7d denetim:ikon tekrar kuralı: ONCEKI_HATA_KABUL + ONCEKI_CUMLE; HATA
 });
 
 test("F12-7d sürüm + damga: av-sahne13-y; av-sahne12-y k3 sayılır", () => {
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne13-y");
-  assert.equal(SH.K3_SURUM, "av-sahne13-y");
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y");  // F12-7e
+  assert.equal(SH.K3_SURUM, "av-sahne14-y");
   for (const d of ["av-sahne12-y", "av-sahne13-y"]) assert.ok(SH.K3_DAMGA.includes(d), d);
 });
 
 test("F12-7d YAR3 bloğu: tam 6144 B, y. önekli yardımcı listesi, k9/k17 yeni metin; YARK, k2 ve standart birebir", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
   assert.equal(boy(B), 6144);
-  assert.equal(h16(B), "592e3fba448c4e6f");
+  assert.equal(h16(B), "708281afc41ff6ae");
   assert.deepEqual([boy(SI.SAHNE_SISTEM_YARK_BLOK), h16(SI.SAHNE_SISTEM_YARK_BLOK)], [6139, "bd54fce1570b5687"]);
   assert.deepEqual([boy(SI.SAHNE_SISTEM_YAR_BLOK), h16(SI.SAHNE_SISTEM_YAR_BLOK)], [6091, "61960b7ec2983d95"]);
   assert.deepEqual([boy(SI.SAHNE_SISTEM_BLOK), h16(SI.SAHNE_SISTEM_BLOK)], [3648, "a92abfef3424c1b9"]);
@@ -135,12 +135,12 @@ test("F12-7d YAR3 bloğu: tam 6144 B, y. önekli yardımcı listesi, k9/k17 yeni
   assert.ok(!B.includes("sahnede en çok 4 ikon") && !B.includes("boş alan doğrudur."));
 });
 
-test("F12-7d B1 (SAHNE_MESAJ_SABIT_K3): ANA ÖĞE satırı BİÇİM DİLİ'nden sonra, ≤1500 B", () => {
+test("F12-7d B1 (SAHNE_MESAJ_SABIT_K3): ANA ÖĞE satırı BİÇİM DİLİ'nden sonra, ≤1908 B (F12-7e)", () => {
   const B1 = SI.SAHNE_MESAJ_SABIT_K3;
-  const i = B1.indexOf("ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim/çokgen dolgusuyla kaplar");
+  const i = B1.indexOf("ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar");
   assert.ok(i > 0 && i > B1.indexOf("BİÇİM DİLİ"), B1);
   assert.ok(B1.includes("yalnız odak ikonu ≥ y.w*0.35"));
-  assert.ok(boy(B1) <= 1500, String(boy(B1)));
+  assert.ok(boy(B1) <= 1908, String(boy(B1)));
 });
 
 test("F12-7d BİÇİM DİLİ (inceleme W4): kontursuz cizgi kipi ana öğe dolgusunu söyler (B1 ANA ÖĞE ile uyumlu); kontur kipi dolgu önermez", () => {

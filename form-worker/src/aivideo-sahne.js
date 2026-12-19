@@ -36,10 +36,10 @@ export const ONCEKI_HATA_KABUL = Object.freeze([...HATA_KODU, "denetim:bicim_son
 // SAHNE_YAR_SURUM ile damgalanır. Başka her değer (yok, 2, metin) k2 sayılır: eski istem birebir, k3 damgalı kod (önbellek, ebeveyn,
 // kütüphane kaynağı) k2 istemciye hiç verilmez (k2 kabukta y.ikon yok, sahne çöker). k2 kodu k3 kabukta çizilir (geriye uyumlu).
 export const K3_SURUM = SAHNE_YAR_SURUM;
-// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y, F12-7d av-sahne13-y…); eski k3 damgalı
+// F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y, F12-7d av-sahne13-y, F12-7e av-sahne14-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", K3_SURUM])]);
 // F14-3: klip damgalı kod (av-sahne10-yk) da k3'tür (k3 bloğundan türer); K3_DAMGA listesi birebir kalır (F12-5 testi), kapı K3_TUM'e bakar
 const K3_TUM = Object.freeze([...K3_DAMGA, SAHNE_YARK_SURUM]);
 const k3Damga = x => K3_TUM.includes(x);
@@ -525,10 +525,9 @@ function forSayi(bas) {
   }
   return null;
 }
-export function ikonDongu(kod) {
-  const r = { dongu: 0, duz: 0, statikDisi: 0, asim: false };
-  if (typeof kod !== "string" || !kod || kod.length > 12288) return r;
-  const m = maskele(kod), bolge = [];  // { a, b, n }  n null = statik değil
+// for döngüsü bölgeleri (maskeli kodda): { a: 'for' dizini, b: gövde sonu, n: statik yineleme sayısı ya da null }
+function forBolge(m) {
+  const bolge = [];
   for (const x of m.matchAll(/(?<![\p{L}\p{N}_$.])for\s*\(/gu)) {
     const ha = x.index + x[0].length - 1, hb = kapanis(m, ha, "(", ")");
     let i = hb + 1;
@@ -536,6 +535,12 @@ export function ikonDongu(kod) {
     const b = m[i] === "{" ? kapanis(m, i, "{", "}") : (() => { const j = m.indexOf(";", i); return j < 0 ? m.length - 1 : j; })();
     bolge.push({ a: x.index, b, n: forSayi(m.slice(ha + 1, hb)) });
   }
+  return bolge;
+}
+export function ikonDongu(kod) {
+  const r = { dongu: 0, duz: 0, statikDisi: 0, asim: false };
+  if (typeof kod !== "string" || !kod || kod.length > 12288) return r;
+  const m = maskele(kod), bolge = forBolge(m);  // { a, b, n }  n null = statik değil
   for (const x of m.matchAll(GERI_CAGIRIM_RE)) { const ha = x.index + x[0].length - 1; bolge.push({ a: x.index, b: kapanis(m, ha, "(", ")"), n: null }); }
   for (const x of m.matchAll(/\by\.ikon\s*\(/g)) {
     const ic = bolge.filter(z => z.a < x.index && x.index <= z.b);
@@ -544,6 +549,34 @@ export function ikonDongu(kod) {
     else r.dongu += ic.reduce((c, z) => Math.min(c * z.n, 1e6), 1);
   }
   r.asim = r.dongu > 0 && r.dongu + r.duz > IKON_KARE;
+  return r;
+}
+
+// F12-7e 2B: yalnız günlük sayaçları (reddetmez, onarmaz; 2A istem maddelerinin canlı etkisini ölçer). Tanım worker'ındır; 19.12 taraması
+// (atlama-iz/ozellik.mjs) kaba regex'ti, §6.3 karşılaştırmasının tabanı aynı fonksiyonla kayıtlı 44 sahneden alınır (atlama-iz/yol-taban.mjs).
+// ham_yol: moveTo/lineTo/fill/fillRect/arc/bezierCurveTo/quadraticCurveTo çağrısı (ozellik.mjs ile aynı küme; alıcı y. dışı tanımlayıcı);
+// dongu_yol: bunların for gövdesindekiler; ikon_dongu: for gövdesindeki y.ikon çağrısı; ikon_iri: y.ikon boyut argümanında (5.) y.w*K
+// (ya da W/w takma adı, K*y.w) K > 0.5 olan çağrı (2A-2 sınırını aşan; s/S gibi yerel boyut değişkenleri çözülmez). Dizgi/yorum maskeli koddan
+// sayılır; kod ≤12 KB. kodDenetim çıktısı birebir kalır.
+const HAM_YOL_RE = /(?<![\w$.])(?!y\s*\.)[A-Za-z_$][\w$]*\s*\.\s*(?:moveTo|lineTo|fill|fillRect|arc|bezierCurveTo|quadraticCurveTo)\s*\(/g;  // alıcı tanımlayıcı (Array(n).fill sayılmaz)
+const IKON_IRI_RE = /(?<![\w$.])(?:y\s*\.\s*w|W|w)\s*\*\s*(\d*\.?\d+)(?![\d.])|(?<![\w$.])(\d*\.?\d+)\s*\*\s*(?:y\s*\.\s*w|W|w)(?![\w$])/g;
+export function yolDenetim(kod) {
+  const r = { ikon_iri: 0, ham_yol: 0, dongu_yol: 0, ikon_dongu: 0 };
+  if (typeof kod !== "string" || !kod || kod.length > 12288) return r;
+  const m = maskele(kod), bolge = forBolge(m), ic = i => bolge.some(z => z.a < i && i <= z.b);
+  for (const x of m.matchAll(HAM_YOL_RE)) { r.ham_yol++; if (ic(x.index)) r.dongu_yol++; }
+  for (const x of m.matchAll(/\by\.ikon\s*\(/g)) {
+    if (ic(x.index)) r.ikon_dongu++;
+    const ha = x.index + x[0].length - 1, hb = kapanis(m, ha, "(", ")"), arg = [];
+    let d = 0, bas = ha + 1;
+    for (let i = ha + 1; i <= hb; i++) {
+      const ch = m[i];
+      if (ch === "(" || ch === "[" || ch === "{") d++;
+      else if ((ch === ")" || ch === "]" || ch === "}") && d > 0) d--;
+      else if ((ch === "," && d === 0) || i === hb) { arg.push(m.slice(bas, i)); bas = i + 1; }
+    }
+    if (arg.length > 4 && [...arg[4].matchAll(IKON_IRI_RE)].some(k => Number(k[1] ?? k[2]) > 0.5)) r.ikon_iri++;
+  }
   return r;
 }
 
@@ -774,9 +807,9 @@ export async function sahne(c, a) {
     }
     // F12-3: bilinmeyen y.ikon adı yalnız günlüğe (kabuk leke çizer, kod reddedilmez); ad ≤24 karakter
     if (!err) for (const ad of ikonBilinmeyen(o.obj.kod)) console.log("aivideo ikon_bilinmeyen", sahne_i, ad.slice(0, 24));
-    // F12-8d §4: k3 yaratıcı kodda denetim sayaçları yalnız günlüğe (yalnız sıfır olmayanlar; reddetmez, göç yok)
+    // F12-8d §4: k3 yaratıcı kodda denetim sayaçları yalnız günlüğe (yalnız sıfır olmayanlar; reddetmez, göç yok); F12-7e 2B yol sayaçları da
     if (!err && yar && k3) {
-      const dn = Object.fromEntries(Object.entries(kodDenetim(o.obj.kod, s.metin)).filter(([, n]) => n));
+      const dn = Object.fromEntries(Object.entries({ ...kodDenetim(o.obj.kod, s.metin), ...yolDenetim(o.obj.kod) }).filter(([, n]) => n));
       if (Object.keys(dn).length) console.log("aivideo sahne denetim", sahne_i, JSON.stringify(dn));
       // F12-7d 2c (B-2): statik ikon döngüsü kare başı 6'yı aşarsa yalnız ilk denemede ret (tekrar ONCEKI_CUMLE "denetim:ikon" ile gider);
       // son denemede kod kabul edilir, yalnız günlük (yedek şablona düşmez, k5 ilk 6'yı çizer)
