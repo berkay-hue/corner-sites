@@ -2050,7 +2050,7 @@ test('k5 D1 (k24-s02): görünmez metin delik/atlama doğurmaz; soluk (belirmekt
 
 // ================= kp1'e özgü (F19-4): y.pro elle çizilmiş kütüphane =================
 const KP1_HTML = SURUMLER[3].HTML, K5_HTML = SURUMLER[2].HTML;
-const PRO_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis'];
+const PRO_AD = ['karakter', 'balon', 'kafes', 'kapak', 'sohbet', 'skor', 'gecis', 'burc', 'burcIzgara', 'ilkGor', 'mum'];
 async function kareP(govde, { t = 1, tohum = 42, denetim = 1, onsoz = GERCEK_CTX, kabukYap = KP1.kabuk, veri = {} } = {}) {
   const k = kabukYap({ onsozEk: onsoz });
   const hz = await k.yukle([{ id: 'a', sure: 4, kod: sahneK(govde), veri }], { palet: PAL8, tohum });
@@ -2094,14 +2094,15 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   assert.equal(s, K5_HTML, 'kp1 eksi eklemeler = k5');
 });
 
-test('kp1: y.pro dondurulmuş; 7 işlev + 16 karakter, 8 ifade, 6 geçiş listesi; k5 y.pro vermez', async () => {
+test('kp1: y.pro dondurulmuş; 11 işlev + 16 karakter, 8 ifade, 6 geçiş, 12 burç, 10 motif listesi; k5 y.pro vermez', async () => {
   const govde = 'var P = y.pro; c.fillText(Object.keys(P).join(","), 0, 0); c.fillText(String(Object.isFrozen(P) && Object.isFrozen(P.karakterler)), 0, 0);' +
-    'c.fillText(P.karakterler.length + "/" + P.ifadeler.length + "/" + P.gecisler.length, 0, 0); c.fillText(String(Object.isFrozen(P.ifadeler) && Object.isFrozen(P.gecisler)), 0, 0);';
+    'c.fillText(P.karakterler.length + "/" + P.ifadeler.length + "/" + P.gecisler.length + "/" + P.burclar.length + "/" + P.motifler.length, 0, 0);' +
+    'c.fillText(String(Object.isFrozen(P.ifadeler) && Object.isFrozen(P.gecisler) && Object.isFrozen(P.burclar) && Object.isFrozen(P.motifler)), 0, 0);';
   const { ops } = await kareP(govde);
   const s = yazilarP(ops);
-  assert.deepEqual(s[0].split(','), [...PRO_AD, 'karakterler', 'ifadeler', 'gecisler']);
+  assert.deepEqual(s[0].split(','), [...PRO_AD, 'karakterler', 'ifadeler', 'gecisler', 'burclar', 'motifler']);
   assert.equal(s[1], 'true');
-  assert.equal(s[2], '16/8/6');
+  assert.equal(s[2], '16/8/6/12/10');
   assert.equal(s[3], 'true');
   const k5 = await kareP('c.fillText(typeof y.pro, 0, 0);', { kabukYap: K5.kabuk });
   assert.deepEqual(yazilarP(k5.ops), ['undefined']);
@@ -2195,4 +2196,102 @@ test('kp1: y.veri.pro düz JSON süzgeci — derin dondurulur, sınırlar (derin
   assert.deepEqual(yazilarP(ana.ops), ['baslik+metinler+sayilar+etiketler+pro']);
   const k5 = await kareP('c.fillText(typeof y.veri.pro, 0, 0);', { veri: { pro: { a: 1 } }, kabukYap: K5.kabuk, onsoz: '', denetim: 0 });
   assert.deepEqual(yazilarP(k5.ops), ['undefined'], 'k5 veri.pro geçirmez');
+});
+
+// ================= F19-11 (beta biçimler): burç ızgarası, ilk ne gördün, mum =================
+const BURC_VERI = { baslik: 'Burcuna göre satış tarzın', pro: {
+  burclar: ['Koç', 'Boğa', 'İkizler', 'Yengeç', 'Aslan', 'Başak', 'Terazi', 'Akrep', 'Yay', 'Oğlak', 'Kova', 'Balık'],
+  satirlar: ['Hemen kapatır', 'Sabırla bekler', 'İki teklif yollar', 'Güven kurar', 'Sahneyi alır', 'Excel ister',
+    'Orta yolu bulur', 'Sırrı çözer', 'Yeni pazar arar', 'Hedefi tutturur', 'Kuralı bozar', 'Sezgiyle satar'] } };
+const BETA_HEPSI = 'var P = y.pro, g = y.guvenli, v = y.veri.pro;' +
+  'var iz = P.burcIzgara(c, { etiketler: v.burclar, satirlar: v.satirlar, ilerleme: t / 3, secili: 4 });' +
+  'var ig = P.ilkGor(c, ["kus", "yuz", "agac"], t, { alan: { x: g.x + g.w * 0.1, y: g.y, w: g.w * 0.8, h: g.w * 0.8 }, kamuflaj: 0.6, vurgu: 1, zemin: true });' +
+  'var bc = P.burc(c, "akrep", g.x + 120, g.y + 120, 200, { zemin: true, t: t, ilerleme: 0.7 });' +
+  'var m = [P.mum(c, g.x + g.w * 0.25, g.y + g.h * 0.8, 300, { t: t, renk: "vurgu" }), P.mum(c, g.x + g.w * 0.5, g.y + g.h * 0.8, 300, { t: t, secili: true }),' +
+  ' P.mum(c, g.x + g.w * 0.75, g.y + g.h * 0.8, 300, { t: t, secili: false, yanik: false })];';
+
+test('kp1 F19-11: burç işaretleri yalnız yol (simge yazı tipi/emoji yok); 12 işaret birbirinden farklı; ad ve tamsayı (mod 12)', async () => {
+  const govde = 'var P = y.pro; for (var i = 0; i < 12; i++) P.burc(c, P.burclar[i], 100 + i * 80, 300, 70);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  assert.equal(yazilarP(ops).length, 0, 'işaret metin değil yoldur');
+  assert.equal(ops.filter((o) => o[0] === 'drawImage' || o[0] === 'createPattern').length, 0);
+  // her işaret: save … restore arası yol komutları; translate x'e göre ayrılır, birim uzaydaki komutlar karşılaştırılır
+  const parca = [];
+  let cur = null;
+  for (const o of ops) {
+    if (o[0] === 'translate') { cur = []; parca.push(cur); continue; }
+    if (cur && ['moveTo', 'lineTo', 'bezierCurveTo'].includes(o[0])) cur.push(o[0] + ':' + o.slice(1).map((v) => Math.round(v * 10)).join(','));
+  }
+  assert.equal(parca.length, 12);
+  assert.equal(new Set(parca.map((p) => p.join(' '))).size, 12, '12 ayrı işaret');
+  for (const p of parca) assert.ok(p.length >= 3, 'el çizimi yol');
+  const g2 = 'var P = y.pro, a = P.burc(c, 2, 100, 100, 50), b = P.burc(c, 14, 100, 100, 50), d = P.burc(c, -10, 100, 100, 50);' +
+    'c.fillText(a.ad + "/" + b.ad + "/" + d.ad + "/" + typeof P.burc(c, "gunes", 1, 1, 10), 0, 0);';
+  assert.deepEqual(yazilarP((await kareP(g2, { onsoz: '', denetim: 0 })).ops), ['ikizler/ikizler/ikizler/undefined']);
+});
+
+test('kp1 F19-11: beta öğeleri hata atmadan çizer; dış görsel yok; save/restore dengeli; dondurulmuş kutular; ızgara 12 hücre 3 × 4', async () => {
+  const govde = BETA_HEPSI + 'c.fillText([iz.length, Object.isFrozen(iz) && Object.isFrozen(iz[0]), iz[0].ad, iz[11].ad, iz[1].x > iz[0].x, iz[3].y > iz[0].y, iz[3].x === iz[0].x,' +
+    ' ig.parcalar.length, Object.isFrozen(ig.parcalar[1]), ig.parcalar[1].ad, bc.ad, m.every(function (k) { return k && Object.isFrozen(k); })].join("|"), 0, 0);';
+  for (const onsoz of ['', GERCEK_CTX]) {
+    const { ops } = await kareP(govde, { onsoz, veri: BURC_VERI, t: 3.5, denetim: onsoz ? 1 : 0 });
+    assert.ok(yazilarP(ops).includes('12|true|koc|balik|true|true|true|3|true|yuz|akrep|true'), JSON.stringify(yazilarP(ops)));
+    assert.equal(ops.filter((o) => o[0] === 'drawImage' || o[0] === 'createPattern').length, 0, 'dış görsel/desen yok');
+    if (!onsoz) assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'save/restore dengesi');
+    assert.ok(ops.length > 300);
+  }
+});
+
+test('kp1 F19-11: belirlenimci (aynı tohum aynı işlemler); tohum el titremesini ve ilkGor yerleşimini değiştirir', async () => {
+  const a = await kareP(BETA_HEPSI, { veri: BURC_VERI, t: 2.2 }), b = await kareP(BETA_HEPSI, { veri: BURC_VERI, t: 2.2 });
+  assert.deepEqual(a.ops, b.ops);
+  for (const k of ['y.pro.burc(c, "aslan", 540, 900, 400);', 'y.pro.ilkGor(c, ["kedi", "ay"], 0);', 'y.pro.mum(c, 540, 900, 500, { t: 1 });']) {
+    const x = await kareP(k, { tohum: 1 }), z = await kareP(k, { tohum: 2 });
+    assert.notDeepEqual(x.ops, z.ops, k);
+  }
+});
+
+test('kp1 F19-11: ızgara açılış sırası — ilerleme 0 boş, ara değerde ilk hücreler önce, 1 tamamı; secili dışı soluk', async () => {
+  const yap = (p) => 'y.pro.burcIzgara(c, { etiketler: y.veri.pro.burclar, satirlar: y.veri.pro.satirlar, ilerleme: ' + p + ' });';
+  const o0 = await kareP(yap(0), { veri: BURC_VERI, onsoz: '', denetim: 0 });
+  assert.equal(opSay(o0.ops, 'fill') + yazilarP(o0.ops).length, 0, 'ilerleme 0: çizim yok');
+  const o5 = await kareP(yap(0.35), { veri: BURC_VERI, onsoz: '', denetim: 0 }), o1 = await kareP(yap(1), { veri: BURC_VERI, onsoz: '', denetim: 0 });
+  assert.ok(opSay(o5.ops, 'fill') > 0 && opSay(o5.ops, 'fill') < opSay(o1.ops, 'fill'));
+  assert.equal(opSay(o1.ops, 'fill'), 12);
+  const y1 = yazilarP(o1.ops);
+  for (const s of [...BURC_VERI.pro.burclar, ...BURC_VERI.pro.satirlar]) assert.ok(y1.some((x) => x === s || s.startsWith(x.replace('…', '').trim())), 'yazı yok: ' + s);
+  const sec = await kareP('y.pro.burcIzgara(c, { secili: 3 });', { onsoz: GERCEK_CTX });
+  const al = sec.ops.filter((o) => o[0] === '=globalAlpha').map((o) => o[1]);
+  assert.ok(al.some((v) => v < 0.5), 'secili dışı soluk');
+});
+
+test('kp1 F19-11: yanlış argüman undefined döner (hata atmaz)', async () => {
+  const govde = 'var P = y.pro, h = function () { throw 1; }, kotu = { get renk() { return h(); } };' +
+    'var r = [P.burc(c, "yok", 1, 1, 10), P.burc(c, {}, 1, 1, 10), P.burc(c, 1, 1, 1, 0), P.burc(c, 1, "1", 1, 10), P.burc(c, 1, 1, 1, 10, kotu), P.burc(null, 1, 1, 1, 10),' +
+    'P.burcIzgara(null), P.burcIzgara(c, kotu), P.burcIzgara(c, { alan: { x: 0, y: 0, w: 1, h: 1 }, bosluk: 5 }),' +
+    'P.ilkGor(c, [], 0), P.ilkGor(c, ["kus", "kus", "kus", "kus", "kus"], 0), P.ilkGor(c, ["ejderha"], 0), P.ilkGor(c, "kus", 0), P.ilkGor(c, ["kus"], 0, { get vurgu() { return h(); } }),' +
+    'P.mum(c, 1, 1, -3), P.mum(c, NaN, 1, 10), P.mum({}, 1, 1, 10), P.mum(c, 1, 1, 10, { get t() { return h(); } })];' +
+    'c.fillText(r.map(function (v) { return typeof v; }).join(","), 0, 0);' +
+    'c.fillText([P.ilkGor(c, [0, 9, 12], 0).parcalar.length, P.ilkGor(c, [12], 0).parcalar[0].ad, typeof P.burcIzgara(c)].join("/"), 0, 0);';
+  const { ops } = await kareP(govde, { onsoz: '', denetim: 0 });
+  const s = yazilarP(ops);
+  assert.deepEqual(s[0].split(','), Array(18).fill('undefined'));
+  assert.equal(s[1], '3/kalp/object');
+  assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'hata yolunda da restore');
+});
+
+test('kp1 F19-11: denetim grupları (burcIzgara, ilkGor, burc, mum); dilsiz — yalnız sahnenin verdiği dizgiler', async () => {
+  const { kayit } = await kareP(BETA_HEPSI, { veri: BURC_VERI, t: 3.5 });
+  assert.deepEqual(kayit.grup.map((x) => [x.tur, x.sira]), [['burcIzgara', 0], ['ilkGor', 0], ['burc', 0], ['mum', 0], ['mum', 1], ['mum', 2]]);
+  const { ops } = await kareP(BETA_HEPSI, { veri: BURC_VERI, t: 3.5, onsoz: '', denetim: 0 });
+  const verilen = [...BURC_VERI.pro.burclar, ...BURC_VERI.pro.satirlar];
+  for (const s of yazilarP(ops)) assert.ok(verilen.some((v) => v === s || v.startsWith(s.replace('…', '').trim())), 'kütüphane kendi metnini çizdi: ' + s);
+});
+
+test('kp1 F19-11: ilkGor vurgu: seçilen motif vurgu renginde ve kalın, diğerleri soluk; ilerleme 0 boş', async () => {
+  const bos = await kareP('y.pro.ilkGor(c, ["kus", "balik"], 0, { ilerleme: 0 });', { onsoz: '', denetim: 0 });
+  assert.equal(opSay(bos.ops, 'stroke'), 0);
+  const { ops } = await kareP('y.pro.ilkGor(c, ["kus", "balik"], 0, { vurgu: 0, kamuflaj: 0 });', { onsoz: GERCEK_CTX });
+  const ss = ops.filter((o) => o[0] === '=strokeStyle').map((o) => String(o[1]).toLowerCase());
+  assert.ok(ss.includes(PAL8.vurgu.toLowerCase()), JSON.stringify(ss));
 });

@@ -102,7 +102,7 @@ test("sayfa: PNG Opus'a base64 görsel blok gider; yamalar sunucuda uygulanır, 
   assert.equal(r.body.durum, "tur");
   assert.equal(r.body.puan, 6);
   assert.equal(r.body.esik, 8);
-  assert.equal(r.body.surum, "avpe1");
+  assert.equal(r.body.surum, "avpe2");
   assert.deepEqual(r.body.uygulanan, [0]);
   assert.deepEqual(r.body.hatalar.map(h => [h.i, h.hata]), [[1, "denetim:yasak:window"], [2, "yok"]]);
   assert.equal(r.body.tekrar, false);

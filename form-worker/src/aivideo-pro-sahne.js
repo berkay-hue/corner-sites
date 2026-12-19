@@ -9,7 +9,7 @@ import { SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, ONB_1SA } from "./aivideo-sahne-iste
 import { PRO_DOC, PRO_KABUK } from "./aivideo-pro-kutuphane-doc.js";
 import { utf8 } from "./aivideo-pro-yama.js";
 
-export const PRO_SAHNE_SURUM = "avps1";
+export const PRO_SAHNE_SURUM = "avps2";
 export const SAHNE_MAX_TOKENS = 8000;   // plan §2.1 e
 export const SAHNE_DENEME_MAX = 3;      // 1 yazım + en çok 2 yeniden yazım; sonra kütüphane sahnesi (yedek)
 export { SAHNE_KOD_SEMA };
@@ -19,7 +19,7 @@ const kes = (s, n) => (typeof s === "string" ? [...s.replace(/[\u0000-\u001f\u00
 const dizi = v => (Array.isArray(v) ? v : []);
 
 export const PRO_SAHNE_EK = `PRO KABUK (${PRO_KABUK}) EKLERİ — yukarıdaki kurallarla birlikte geçerlidir, çelişirse bunlar geçer:
-A. Tuval 1080x1920. y.pro kütüphanesi (aşağıda) karakter, balon, ızgara, kapak, sohbet, skor ve geçişi hazır çizer; önce onu kullan, elle çizimi süs için kullan.
+A. Tuval 1080x1920. y.pro kütüphanesi (aşağıda) karakter, balon, ızgara, kapak, sohbet, skor, geçiş, burç işareti ve burç ızgarası, algı resmi (ilkGor) ve mumu hazır çizer; önce onu kullan, elle çizimi süs için kullan. Burç işaretini yazı ya da emoji olarak yazma, y.pro.burc ile çiz.
 B. Ekrandaki her yazı y.veri'den gelir: y.veri.baslik, y.veri.metinler[i], y.veri.etiketler[i] ya da y.veri.pro (metinler [{rol, metin}], secenekler [{id, etiket, karakter}], karakterler [{id, ad, rol, ifade}], sahne, duzen, sira, toplam, sure). Kendi metnini yazma.
 C. y.veri.pro yoksa ya da alan boşsa o öğeyi çizme; her erişimi denetle (var v = y.veri.pro || {}).
 D. Kod en çok 12 KB; KURALLAR 8'deki 10 KB hedeftir. "teknik" alanına "pro" yaz.

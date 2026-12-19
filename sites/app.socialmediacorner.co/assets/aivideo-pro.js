@@ -8,6 +8,8 @@
      Sahneler arası durum (plan §2.2c) veri.pro altında gider: host (f12) düz nesneyi geçirir, kp1 düz JSON olarak süzer → y.veri.pro.
    - F19-7 kancaları: yamaUygula (eski tam bir kez eşleşir, yama ≤ 2 KB, tur ≤ 8 yama, tur sonu sınır denetimi), dongu (eleştiri
      çağrısı DIŞARIDAN verilir; bu dosya ağ isteği yapmaz), sayfaOzet (F19-6 iş imzası için SHA-256 onaltılık).
+   - F19-11: BICIMLER (id, tr, en, beta; sunucu PRO_BICIM_BILGI ile aynı) + bicimBilgi(id): Pro arayüzü beta biçimlere "beta" çipi koyar
+     (burç ızgarası, ilk ne gördün, mum seç testi). kp1?v=2 bu biçimlerin çizimlerini (y.pro.burc/burcIzgara/ilkGor/mum) taşır.
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -19,7 +21,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=1';
+  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=2';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum)
   const SURUM = 'pro1';
   const PRO_SAHNE_MAX = 24, AKTIF_IFRAME = 3, VERI_MAX = 16384, KOD_MAX = 12288, TOPLAM_MAX = 40960;
   const SAYFA = Object.freeze({ w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
@@ -27,6 +29,15 @@
   const YAMA_BOY = 2048, YAMA_MAX = 8, TUR_MAX = 6;
   const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
   const YER_TUTUCU = '#3a3d44', ZEMIN = '#16181d';
+  // F19-11: biçim üst verisi (sunucu PRO_BICIM_BILGI ile aynı; parite testi). beta=true → arayüzde "beta" etiketi gösterilir.
+  const BICIMLER = Object.freeze([
+    Object.freeze({ id: 'ikili_sec', tr: 'İkili SEÇ', en: 'Pick one', beta: false }),
+    Object.freeze({ id: 'sohbet', tr: 'Sohbet', en: 'Chat', beta: false }),
+    Object.freeze({ id: 'burc_izgara', tr: 'Burç ızgarası', en: 'Zodiac grid', beta: true }),
+    Object.freeze({ id: 'ilk_ne_gordun', tr: 'İlk ne gördün?', en: 'What did you see first?', beta: true }),
+    Object.freeze({ id: 'test', tr: 'Mum seç (cevap sonraki videoda)', en: 'Pick a candle (answer in the next video)', beta: true }),
+  ]);
+  const bicimBilgi = id => BICIMLER.find(b => b.id === id) || null;
 
   const sayi = x => typeof x === 'number' && Number.isFinite(x);
   const duzNesne = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -192,5 +203,5 @@
   }
 
   return Object.freeze({ KAYNAK, SURUM, PRO_SAHNE_MAX, AKTIF_IFRAME, VERI_MAX, KOD_MAX, TOPLAM_MAX, SAYFA, KARE_SAYI, YAMA_BOY, YAMA_MAX, TUR_MAX,
-    sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
+    BICIMLER, bicimBilgi, sahnelerDenetle, zamanlar, hucre, temasSayfasi, yamaUygula, sayfaOzet, dongu, utf8 });
 });
