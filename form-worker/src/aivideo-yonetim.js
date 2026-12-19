@@ -98,6 +98,8 @@ export const MALIYET_ETIKET = Object.freeze({
   aivideo_sahne: { tr: "AI video özel sahne", en: "AI video custom scene" },
   aivideo_gelistir: { tr: "AI video Geliştir", en: "AI video Improve" },
   aivideo_plan_yar: { tr: "AI video yaratıcı plan", en: "AI video creative plan" },  // F11c §2.6 (olcum A4'te, aivideo.js)
+  aivideo_plan_viral: { tr: "AI video viral planı", en: "AI video viral plan" },  // F18-3 A1 (aivideo.js)
+  aivideo_viral_hakem: { tr: "AI video viral kanca hakemi", en: "AI video viral hook judge" },  // F18-3 A1 (aivideo-viral-kanca.js)
 });
 
 // ---- F11c §2.6 yaratıcı maliyet raporu (göç yok) ----

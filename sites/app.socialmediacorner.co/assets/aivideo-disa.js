@@ -370,13 +370,15 @@
     try { const z = PL && film ? PL.paletCoz(film).zemin : null; return typeof z === 'string' && /^#[0-9a-f]{6}$/i.test(z) ? z : '#000000'; } catch (_) { return '#000000'; }
   }
   /* logoSonAralik(film) → {bas, son} saniye | null — Sonda penceresi (§4.2): son sahne ≥1,6 sn ise L = min(1,5, süre−1)
-     (kapanış metni en az 1 sn yalnız görünür), daha kısaysa L = max(0,6, süre·%40); bas = toplam − L */
+     (kapanış metni en az 1 sn yalnız görünür), daha kısaysa L = max(0,6, süre·%40); bas = toplam − L.
+     F18-3 A3: viral kipte (film.kip === 'viral') üst sınır 1,0 sn (kısa sahne yedeği de 1,0'a kırpılır). */
   function logoSonAralik(film) {
     if (!film || !Array.isArray(film.sahneler) || !film.sahneler.length) return null;
     let K;
     try { K = Sema.sahneKareleri(film, FPS); } catch (_) { return null; }
     const z = K[K.length - 1], T = (z.bas + z.kare) / FPS, ss = z.kare / FPS;
-    const L = ss >= 1.6 ? Math.min(1.5, ss - 1.0) : Math.max(0.6, ss * 0.4);
+    const ust = film.kip === 'viral' ? 1.0 : 1.5;
+    const L = ss >= 1.6 ? Math.min(ust, ss - 1.0) : Math.min(ust, Math.max(0.6, ss * 0.4));
     return { bas: Math.max(0, T - L), son: T };
   }
   /* levhaCiz — seçili köşe içerikle çakışan özel/klip sahnede logonun arkasına zemin renginde yuvarlak levha (alfa 0,88, dolgu u) */
