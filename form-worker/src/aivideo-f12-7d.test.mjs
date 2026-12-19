@@ -135,12 +135,12 @@ test("F12-7d YAR3 bloğu: tam 6144 B, y. önekli yardımcı listesi, k9/k17 yeni
   assert.ok(!B.includes("sahnede en çok 4 ikon") && !B.includes("boş alan doğrudur."));
 });
 
-test("F12-7d B1 (SAHNE_MESAJ_SABIT_K3): ANA ÖĞE satırı BİÇİM DİLİ'nden sonra, ≤1878 B (F12-7e)", () => {
+test("F12-7d B1 (SAHNE_MESAJ_SABIT_K3): ANA ÖĞE satırı BİÇİM DİLİ'nden sonra, ≤1908 B (F12-7e)", () => {
   const B1 = SI.SAHNE_MESAJ_SABIT_K3;
   const i = B1.indexOf("ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar");
   assert.ok(i > 0 && i > B1.indexOf("BİÇİM DİLİ"), B1);
   assert.ok(B1.includes("yalnız odak ikonu ≥ y.w*0.35"));
-  assert.ok(boy(B1) <= 1878, String(boy(B1)));
+  assert.ok(boy(B1) <= 1908, String(boy(B1)));
 });
 
 test("F12-7d BİÇİM DİLİ (inceleme W4): kontursuz cizgi kipi ana öğe dolgusunu söyler (B1 ANA ÖĞE ile uyumlu); kontur kipi dolgu önermez", () => {

@@ -437,10 +437,10 @@ export const SAHNE_MESAJ_SABIT_K3 = [
   "BİÇİM DİLİ (her sahne): nesneye kutu/daire değil adıyla y.ikon; şerit y.cizgi; süs noktası yok. Sahneye özgü biçim SAHNE parçasında.",
   // F12-7d 2d (parlaklık tabanı): büyük dolgu alanı y.sekil/y.hacim/çokgenle; kart/daire/hale teşvik edilmez (daire_kutu_pay <%40, 8b).
   // F12-7e 2A-5: ham yol (lineTo/fill) yerine yardımcı (k5 G4b ham yolu op op atlar, yardımcı grubu kırpılır); 2A-2 odak ikonu ≤ y.w*0.5
-  "ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar; arka plan tek başına zemin değildir; kart, daire, hale bunun için kullanılmaz. BİÇİM DİLİ dolgusuz kontur derse dolgu yok, yalnız odak ikonu ≥ y.w*0.35. Odak ikonu ≤ y.w*0.5; ikinci ikon ≤ odağın yarısı, odak kutusunun dışında.",
+  "ANA ÖĞE: ana öğe tuvalin ≥%20'sini y.sekil/y.hacim ile (ham yol değil) kaplar; arka plan tek başına zemin değildir; kart, daire, hale bunun için kullanılmaz. BİÇİM DİLİ dolgusuz kontur derse dolgu yok, yalnız odak ikonu ≥ y.w*0.35. Odak ikonu ≤ y.w*0.5; ikinci ikon ≤ yarısı, odak dışında (rozet hariç).",
   // F12-7e 2A-1/2A-3/2A-4 (av-sahne14-y): k5 kabuğu binen y.ikon/y.sekil/y.hacim kutusunu (sonra çizileni) ve metin bandına giren ham yolu atlar.
-  // "ekran ikonuna grafik": yasak yalnız ikon içine bindirme (veri sahnesinde y.cubuk/y.halka serbest, k17); B1 eklemesi ≤450 B
-  "YERLEŞİM: y.ikon/y.sekil/y.hacim kutuları birbirine binmez (sonra çizilen görünmez): ikona ikon, ekran ikonuna grafik koyma, yan yana diz; şekildeki ikon tam içinde kalır. Önerilen ikonlar 2+ ise biri odak, öteki ayrı bölgede küçük; sığmazsa yalnız biri. Döngüdeki öğeler metin bandına girmez; sığmazsa aralığı/sayıyı küçült.",
+  // "ekran ikonuna grafik": yasak yalnız ikon içine bindirme (veri sahnesinde y.cubuk/y.halka serbest, k17); B1 eklemesi ≤480 B; köşe rozeti (≤1/3, köşede) k5 E9 rozet istisnasıyla aynı, Berkay 19.12
+  "YERLEŞİM: y.ikon/y.sekil/y.hacim kutuları birbirine binmez (sonra çizilen görünmez): ikona ikon (köşede ≤1/3 rozet hariç), ekran ikonuna grafik koyma, yan yana diz; şekildeki ikon tam içinde kalır. Önerilen ikonlar 2+ ise biri odak, öteki ayrı bölgede küçük; sığmazsa yalnız biri. Döngüdeki öğeler metin bandına girmez; sığmazsa aralığı/sayıyı küçült.",
   "Tüm boyut, konum ve çizgi kalınlıklarını y.w/y.h'ye oranla hesapla; sabit piksel kullanma. Aynı kod farklı boyutlarda çağrılabilir.",
 ].join("\n");
 

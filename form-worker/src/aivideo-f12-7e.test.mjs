@@ -45,19 +45,19 @@ test("F12-7e YAR3: ≤6144 B, yeni iz; k12 ham yol/gölge + son konum; k15/k16/k
 });
 
 /* ---------- 2A: B1 ---------- */
-test("F12-7e B1: YERLEŞİM satırı ANA ÖĞE'den sonra; boyut bütçesi, ham yol değil, döngü bant dışı; eklenen ≤450 B", () => {
+test("F12-7e B1: YERLEŞİM satırı ANA ÖĞE'den sonra; boyut bütçesi, ham yol değil, döngü bant dışı; eklenen ≤480 B (köşe rozeti istisnası dahil)", () => {
   const B1 = SI.SAHNE_MESAJ_SABIT_K3, satir = B1.split("\n");
   const ana = satir.find(x => x.startsWith("ANA ÖĞE:")), yer = satir.find(x => x.startsWith("YERLEŞİM:"));
   assert.ok(ana && yer && satir.indexOf(yer) === satir.indexOf(ana) + 1, "YERLEŞİM ANA ÖĞE'nin hemen ardından");
   assert.ok(ana.includes("y.sekil/y.hacim ile (ham yol değil) kaplar") && !ana.includes("çokgen dolgusuyla"));
-  assert.ok(ana.includes("yalnız odak ikonu ≥ y.w*0.35") && ana.includes("Odak ikonu ≤ y.w*0.5") && ana.includes("ikinci ikon ≤ odağın yarısı, odak kutusunun dışında"));
+  assert.ok(ana.includes("yalnız odak ikonu ≥ y.w*0.35") && ana.includes("Odak ikonu ≤ y.w*0.5") && ana.includes("ikinci ikon ≤ yarısı, odak dışında (rozet hariç)"));
   for (const p of ["kutuları birbirine binmez (sonra çizilen görünmez)", "ikona ikon", "ekran ikonuna grafik koyma", "yan yana diz", "şekildeki ikon tam içinde kalır",
     "Önerilen ikonlar 2+ ise biri odak", "sığmazsa yalnız biri", "Döngüdeki öğeler metin bandına girmez; sığmazsa aralığı/sayıyı küçült."]) assert.ok(yer.includes(p), p);
   // inceleme: genel "ekrana grafik" yasağı yok (veri sahnesinde y.cubuk/y.halka serbest; yasak yalnız ekran ikonuna bindirme)
   assert.ok(!yer.includes("ekrana grafik"));
   // ik'siz sahnede "ÖNERİLEN İKONLAR" satırı yok testi B1 yüzünden bozulmaz (büyük harf etiket yalnız veri satırında)
   assert.ok(!B1.includes("ÖNERİLEN İKONLAR"));
-  assert.ok(boy(B1) <= B1_ONCE + 450, String(boy(B1)));
+  assert.ok(boy(B1) <= B1_ONCE + 480, String(boy(B1)));
   assert.ok(boy(B1) - B1_ONCE > 0);
 });
 
@@ -96,4 +96,10 @@ test("F12-7e yolDenetim: ham_yol / dongu_yol / ikon_dongu / ikon_iri sayılır; 
   assert.equal(SH.yolDenetim(ik).ikon_iri, 3);
   // kodDenetim çıktısı değişmedi (2B yeni anahtar eklemez)
   assert.deepEqual(Object.keys(SH.kodDenetim(k, "m")), ["ikonSay", "susSekil", "dokuYuksek", "alfaDusuk", "disAtama", "paletDisi", "anahtarRenk", "ikonYok"]);
+});
+
+test("F12-7e rozet: ikon üstüne ikon yalnız köşe rozeti olarak serbest (k5 E9 istisnası ile aynı)", () => {
+  const B1 = SI.SAHNE_MESAJ_SABIT_K3;
+  assert.ok(B1.includes("ikona ikon (köşede ≤1/3 rozet hariç)"));
+  assert.ok(B1.includes("ikinci ikon ≤ yarısı, odak dışında (rozet hariç)"));
 });

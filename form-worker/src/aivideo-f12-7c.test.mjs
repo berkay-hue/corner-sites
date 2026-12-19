@@ -83,10 +83,10 @@ test("F12-7c içerik eşdeğerliği: eski k3 mesajının veri satırları (ŞEK�
   assert.notEqual(g[2].text, SI.sahneMesajiYarBloklar(V)[2].text);
 });
 
-test("F12-7c bayt: önbelleksiz kısım (B3) eski tek dizgi k3 mesajından küçük; B1 ≤1878 B (F12-7d ANA ÖĞE cümlesi 1428 + F12-7e bütçesi 450)", () => {
+test("F12-7c bayt: önbelleksiz kısım (B3) eski tek dizgi k3 mesajından küçük; B1 ≤1908 B (F12-7d ANA ÖĞE cümlesi 1428 + F12-7e bütçesi 480)", () => {
   const eski = boy(SI.sahneMesajiYar(V)), B = SI.sahneMesajiYarBloklar(V);
   assert.ok(boy(B[2].text) < eski, `${boy(B[2].text)} < ${eski}`);
-  assert.ok(boy(SI.SAHNE_MESAJ_SABIT_K3) <= 1878, String(boy(SI.SAHNE_MESAJ_SABIT_K3)));
+  assert.ok(boy(SI.SAHNE_MESAJ_SABIT_K3) <= 1908, String(boy(SI.SAHNE_MESAJ_SABIT_K3)));
 });
 
 test("F12-7c k2, klip ve standart mesaj değişmedi (tek dizgi; k2 BİÇİM DİLİ içermez)", () => {
@@ -174,9 +174,9 @@ test("F12-7c inceleme: kontur kartı (ic/ng) ve cizgisel şekil dili BICIM_ODAK'
   kontur(SI.sahneMesajiYarBloklar(y).at(-1).text.split("\n").at(-1), "eb uçtan uca");
 });
 
-test("F12-7c inceleme: B1 öncelik cümlesi — SAHNE parçası kazanır, ama GÖRSEL DİL KARTI ve ŞEKİL DİLİ hep üstün; B1 ≤1878 B (F12-7d ANA ÖĞE cümlesi 1428 + F12-7e bütçesi 450)", () => {
+test("F12-7c inceleme: B1 öncelik cümlesi — SAHNE parçası kazanır, ama GÖRSEL DİL KARTI ve ŞEKİL DİLİ hep üstün; B1 ≤1908 B (F12-7d ANA ÖĞE cümlesi 1428 + F12-7e bütçesi 480)", () => {
   const B1 = SI.SAHNE_MESAJ_SABIT_K3;
   assert.ok(B1.includes("Çelişkide SAHNE kazanır; yalnız GÖRSEL DİL KARTI ve ŞEKİL DİLİ hep üstündür."), B1);
   assert.ok(!B1.includes("Çelişkide SAHNE parçası kazanır."));
-  assert.ok(boy(B1) <= 1878, String(boy(B1)));
+  assert.ok(boy(B1) <= 1908, String(boy(B1)));
 });
