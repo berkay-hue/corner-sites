@@ -1,0 +1,219 @@
+// AI Video Pro (F19-3) — yönetmen modelinin yazdığı proje JSON'u, şema sürümü "pro1" (plan: ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.2 b).
+// Şema yapılandırılmış çıktı için (output_config.format); aivideo.js geleneği: uzunluk/sayı sınırı şemada YOK (API desteklemiyor
+// ya da sessizce yok sayıyor), sınırlar burada proDenetle ile deterministik denetlenir. Bu modül yalnız saf fonksiyondur:
+// D1, ağ, LLM yok. Kullanıcı istemi VERİDİR: modelin çıktısındaki metinlerde kod, etiket, bağlantı veya istem etiketi yankısı
+// görülürse proje reddedilir (istem enjeksiyonu savunması; asıl çizim sınırı kp1 kabuğundaki sandbox).
+// CPU: girdi en çok VERI_MAX (16 KB); tüm taramalar doğrusal düzenli ifade, döngüler ≤24 sahne × ≤8 metin.
+
+import { YASAK, utf8Boy } from "./aivideo-sahne-kontrol.js";
+
+export const PRO_SEMA_SURUM = "pro1";
+// Plan #49 sırası: ikili SEÇ önce, sonra sohbet, sonra burç ızgarası / ilk ne gördün; test beta
+export const PRO_BICIM = Object.freeze(["ikili_sec", "sohbet", "burc_izgara", "ilk_ne_gordun", "test"]);
+export const PRO_DIL = Object.freeze(["tr", "en"]);
+export const PRO_DUZEN = Object.freeze(["kapak", "izgara", "secim", "cevap", "sohbet", "karakter", "metin", "sayac", "kapanis"]);
+export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek", "cevap", "gelen", "giden", "cta", "not"]);
+export const PRO_PALET = Object.freeze(["zemin", "metin", "vurgu", "ikincil"]);
+
+export const PRO_SINIR = Object.freeze({
+  SAHNE_MIN: 2, SAHNE_MAX: 24,          // kp1 profili (§2.3): VIDEO_SAHNE_MAX 24
+  SURE_MIN_MS: 8000, SURE_MAX_MS: 90000, // Shorts/Reels hedefi
+  SAHNE_MS_MIN: 500, SAHNE_MS_MAX: 15000,
+  SURE_TOLERANS_MS: 250,                // sahne süreleri toplamı ile sure_ms farkı
+  METIN_SAHNE_MAX: 16,                  // 16'lı ızgara tek sahnede 16 seçenek metni taşıyabilir
+  METIN_MAX: 120, BASLIK_MAX: 80, KAPANIS_MAX: 120, YONERGE_MAX: 400, SESLENDIRME_MAX: 300, ACIKLAMA_MAX: 2200,
+  ETIKET_SAY: 10, ETIKET_MAX: 40,
+  KARAKTER_MAX: 16, AD_MAX: 40, ROL_MAX: 80, IFADE_MAX: 40,
+  SECENEK_MAX: 16, SECENEK_ETIKET_MAX: 40,
+  IKILI_SECENEK: Object.freeze([4, 6, 8, 16]), BURC_SECENEK: 12,
+  SOHBET_MESAJ_MIN: 6, SOHBET_MESAJ_MAX: 12,
+  VERI_MAX: 16384,                      // kabuğa veri olarak verilen proje JSON'u (§2.2 c, değişmez)
+});
+
+// ---- yapılandırılmış çıktı şeması (aivideo.js:106-109 yardımcılarıyla aynı biçim) ----
+const S = { type: "string" }, I = { type: "integer" };
+const E = list => ({ type: "string", enum: [...list] });
+const O = (properties, required = Object.keys(properties)) => ({ type: "object", properties, required, additionalProperties: false });
+const A = items => ({ type: "array", items });
+
+const METIN_SEMA = O({ rol: E(PRO_METIN_ROL), metin: S });
+const SAHNE_SEMA = O({
+  id: S, duzen: E(PRO_DUZEN), sure_ms: I, metinler: A(METIN_SEMA), karakterler: A(S), secenekler: A(S), yonerge: S, seslendirme: S,
+});
+export const PRO_SEMA = O({
+  sema: E([PRO_SEMA_SURUM]),
+  bicim: E(PRO_BICIM),
+  dil: E(PRO_DIL),
+  baslik: S,
+  sure_ms: I,
+  tohum: I,
+  palet: O(Object.fromEntries(PRO_PALET.map(k => [k, S]))),
+  karakterler: A(O({ id: S, ad: S, rol: S, ifade: S })),
+  secenekler: A(O({ id: S, etiket: S, karakter: S })),
+  sahneler: A(SAHNE_SEMA),
+  kapanis: S,
+  aciklama: S,
+  etiketler: A(S),
+});
+
+// ---- deterministik kural denetimi ----
+// Kimlikler sahne kodunda alan/değişken adı olarak kullanılabilir: küçük harf ASCII ve YASAK listesi dışı (büyük/küçük harf duyarsız)
+const ID_RE = /^[a-z][a-z0-9_]{0,23}$/;
+const YASAK_KUCUK = new Set(YASAK.map(s => s.toLowerCase()));
+// Görünür metinde kod biçimi: YASAK adının hemen ardından çağrı/erişim (fetch( · document.cookie · window[ ); prose'daki "open." gibi
+// cümle sonları yakalanmasın diye nokta ardından boşluksuz tanımlayıcı aranır.
+const KOD_RE = new RegExp(`(?<![A-Za-z0-9_$])(?:${YASAK.join("|")})(?:\\(|\\[|\\.[A-Za-z_$])`);
+const ETIKET_RE = /<\s*\/?\s*[A-Za-z!?]/;   // HTML/XML etiketi, istem etiketi yankısı (<kullanici_istemi>, </system> …)
+const KACIS_RE = /`|\$\{|=>|\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|javascript\s*:|data\s*:\s*text\/html/i;
+const BAGLANTI_RE = /https?:\/\/|\bwww\.[a-z0-9-]+\.[a-z]/i;  // öğrenilen kural: sonda uygulama/mağaza bağlantısı yok
+const KONTROL_RE = /[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;  // \n serbest; yön/ayraç hileleri yok
+const IST_RE = /kullanici_istemi|kullanıcı_istemi/i;
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+const cp = s => [...s].length;
+const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// Tek metin alanı: tür, uzunluk (kod noktası), içerik güvenliği. bos=true ise "" kabul.
+function metinDenetle(h, yol, v, max, bos = false) {
+  if (typeof v !== "string") return h.push({ yol, kod: "tur" });
+  const n = cp(v);
+  if (n === 0 ? !bos : v.trim() === "" && !bos) return h.push({ yol, kod: "bos" });
+  if (n > max) return h.push({ yol, kod: "uzun", max, n });
+  if (KONTROL_RE.test(v)) return h.push({ yol, kod: "kontrol" });
+  if (ETIKET_RE.test(v) || IST_RE.test(v)) return h.push({ yol, kod: "etiket" });
+  if (KACIS_RE.test(v) || KOD_RE.test(v)) return h.push({ yol, kod: "kod" });
+  if (BAGLANTI_RE.test(v)) return h.push({ yol, kod: "baglanti" });
+}
+function idDenetle(h, yol, v) {
+  if (typeof v !== "string" || !ID_RE.test(v)) return h.push({ yol, kod: "id" });
+  if (YASAK_KUCUK.has(v)) return h.push({ yol, kod: "yasak_id" });
+}
+
+// obj: modelin çıktısı (JSON.parse sonrası). opt.bicim: kullanıcının seçtiği biçim ("oto"/yok = model seçer).
+// Dönüş { ok, hatalar: [{yol, kod, …}] }. Hiç fırlatmaz; ilk 40 hatadan sonra durur (çıktı boyu sınırlı kalsın).
+export function proDenetle(obj, opt = {}) {
+  const h = [];
+  const sonuc = () => ({ ok: h.length === 0, hatalar: h.slice(0, 40) });
+  if (!nesne(obj)) { h.push({ yol: "", kod: "tur" }); return sonuc(); }
+  let boy;
+  try { boy = utf8Boy(JSON.stringify(obj)); } catch { h.push({ yol: "", kod: "json" }); return sonuc(); }
+  if (boy > PRO_SINIR.VERI_MAX) { h.push({ yol: "", kod: "veri_buyuk", max: PRO_SINIR.VERI_MAX, n: boy }); return sonuc(); }
+
+  if (obj.sema !== PRO_SEMA_SURUM) h.push({ yol: "sema", kod: "surum" });
+  if (!PRO_BICIM.includes(obj.bicim)) h.push({ yol: "bicim", kod: "enum" });
+  else if (opt.bicim && opt.bicim !== "oto" && opt.bicim !== obj.bicim) h.push({ yol: "bicim", kod: "secilen_degil", beklenen: opt.bicim });
+  if (!PRO_DIL.includes(obj.dil)) h.push({ yol: "dil", kod: "enum" });
+  else if (opt.dil && opt.dil !== obj.dil) h.push({ yol: "dil", kod: "secilen_degil", beklenen: opt.dil });
+  metinDenetle(h, "baslik", obj.baslik, PRO_SINIR.BASLIK_MAX);
+  metinDenetle(h, "kapanis", obj.kapanis, PRO_SINIR.KAPANIS_MAX);
+  metinDenetle(h, "aciklama", obj.aciklama, PRO_SINIR.ACIKLAMA_MAX, true);
+  if (!Number.isInteger(obj.tohum) || obj.tohum < 0 || obj.tohum > 0xffffffff) h.push({ yol: "tohum", kod: "aralik" });
+
+  if (!nesne(obj.palet)) h.push({ yol: "palet", kod: "tur" });
+  else for (const k of PRO_PALET) if (typeof obj.palet[k] !== "string" || !HEX_RE.test(obj.palet[k])) h.push({ yol: `palet.${k}`, kod: "renk" });
+
+  if (!Array.isArray(obj.etiketler)) h.push({ yol: "etiketler", kod: "tur" });
+  else {
+    if (obj.etiketler.length > PRO_SINIR.ETIKET_SAY) h.push({ yol: "etiketler", kod: "cok", max: PRO_SINIR.ETIKET_SAY });
+    obj.etiketler.slice(0, PRO_SINIR.ETIKET_SAY).forEach((e, i) => metinDenetle(h, `etiketler.${i}`, e, PRO_SINIR.ETIKET_MAX));
+  }
+
+  // karakterler
+  const kar = new Set();
+  if (!Array.isArray(obj.karakterler)) h.push({ yol: "karakterler", kod: "tur" });
+  else {
+    if (obj.karakterler.length > PRO_SINIR.KARAKTER_MAX) h.push({ yol: "karakterler", kod: "cok", max: PRO_SINIR.KARAKTER_MAX });
+    obj.karakterler.slice(0, PRO_SINIR.KARAKTER_MAX).forEach((k, i) => {
+      const y = `karakterler.${i}`;
+      if (!nesne(k)) return h.push({ yol: y, kod: "tur" });
+      idDenetle(h, `${y}.id`, k.id);
+      if (kar.has(k.id)) h.push({ yol: `${y}.id`, kod: "tekrar" });
+      kar.add(k.id);
+      metinDenetle(h, `${y}.ad`, k.ad, PRO_SINIR.AD_MAX);
+      metinDenetle(h, `${y}.rol`, k.rol, PRO_SINIR.ROL_MAX, true);
+      metinDenetle(h, `${y}.ifade`, k.ifade, PRO_SINIR.IFADE_MAX, true);
+    });
+  }
+
+  // seçenekler (ızgara biçimleri)
+  const sec = new Set();
+  if (!Array.isArray(obj.secenekler)) h.push({ yol: "secenekler", kod: "tur" });
+  else {
+    if (obj.secenekler.length > PRO_SINIR.SECENEK_MAX) h.push({ yol: "secenekler", kod: "cok", max: PRO_SINIR.SECENEK_MAX });
+    obj.secenekler.slice(0, PRO_SINIR.SECENEK_MAX).forEach((s, i) => {
+      const y = `secenekler.${i}`;
+      if (!nesne(s)) return h.push({ yol: y, kod: "tur" });
+      idDenetle(h, `${y}.id`, s.id);
+      if (sec.has(s.id)) h.push({ yol: `${y}.id`, kod: "tekrar" });
+      sec.add(s.id);
+      metinDenetle(h, `${y}.etiket`, s.etiket, PRO_SINIR.SECENEK_ETIKET_MAX);
+      if (s.karakter !== "" && !kar.has(s.karakter)) h.push({ yol: `${y}.karakter`, kod: "bilinmeyen" });
+    });
+  }
+
+  // sahneler + zaman
+  const sahneler = Array.isArray(obj.sahneler) ? obj.sahneler : null;
+  if (!sahneler) h.push({ yol: "sahneler", kod: "tur" });
+  else if (sahneler.length < PRO_SINIR.SAHNE_MIN || sahneler.length > PRO_SINIR.SAHNE_MAX)
+    h.push({ yol: "sahneler", kod: "sahne_sayisi", min: PRO_SINIR.SAHNE_MIN, max: PRO_SINIR.SAHNE_MAX, n: sahneler.length });
+  let toplam = 0, mesaj = 0, sohbetSahne = 0;
+  const sid = new Set();
+  if (sahneler && sahneler.length <= PRO_SINIR.SAHNE_MAX) sahneler.forEach((s, i) => {
+    const y = `sahneler.${i}`;
+    if (!nesne(s)) return h.push({ yol: y, kod: "tur" });
+    idDenetle(h, `${y}.id`, s.id);
+    if (sid.has(s.id)) h.push({ yol: `${y}.id`, kod: "tekrar" });
+    sid.add(s.id);
+    if (!PRO_DUZEN.includes(s.duzen)) h.push({ yol: `${y}.duzen`, kod: "enum" });
+    if (!Number.isInteger(s.sure_ms) || s.sure_ms < PRO_SINIR.SAHNE_MS_MIN || s.sure_ms > PRO_SINIR.SAHNE_MS_MAX)
+      h.push({ yol: `${y}.sure_ms`, kod: "aralik", min: PRO_SINIR.SAHNE_MS_MIN, max: PRO_SINIR.SAHNE_MS_MAX });
+    else toplam += s.sure_ms;
+    metinDenetle(h, `${y}.yonerge`, s.yonerge, PRO_SINIR.YONERGE_MAX, true);
+    metinDenetle(h, `${y}.seslendirme`, s.seslendirme, PRO_SINIR.SESLENDIRME_MAX, true);
+    if (s.duzen === "sohbet") sohbetSahne++;
+    if (!Array.isArray(s.metinler)) h.push({ yol: `${y}.metinler`, kod: "tur" });
+    else {
+      if (s.metinler.length > PRO_SINIR.METIN_SAHNE_MAX) h.push({ yol: `${y}.metinler`, kod: "cok", max: PRO_SINIR.METIN_SAHNE_MAX });
+      s.metinler.slice(0, PRO_SINIR.METIN_SAHNE_MAX).forEach((m, j) => {
+        const ym = `${y}.metinler.${j}`;
+        if (!nesne(m)) return h.push({ yol: ym, kod: "tur" });
+        if (!PRO_METIN_ROL.includes(m.rol)) h.push({ yol: `${ym}.rol`, kod: "enum" });
+        if (m.rol === "gelen" || m.rol === "giden") mesaj++;
+        metinDenetle(h, `${ym}.metin`, m.metin, PRO_SINIR.METIN_MAX);
+      });
+    }
+    for (const [alan, kume] of [["karakterler", kar], ["secenekler", sec]]) {
+      if (!Array.isArray(s[alan])) { h.push({ yol: `${y}.${alan}`, kod: "tur" }); continue; }
+      if (s[alan].length > PRO_SINIR.SECENEK_MAX) { h.push({ yol: `${y}.${alan}`, kod: "cok", max: PRO_SINIR.SECENEK_MAX }); continue; }
+      s[alan].forEach((r, j) => { if (!kume.has(r)) h.push({ yol: `${y}.${alan}.${j}`, kod: "bilinmeyen" }); });
+    }
+  });
+  if (!Number.isInteger(obj.sure_ms) || obj.sure_ms < PRO_SINIR.SURE_MIN_MS || obj.sure_ms > PRO_SINIR.SURE_MAX_MS)
+    h.push({ yol: "sure_ms", kod: "aralik", min: PRO_SINIR.SURE_MIN_MS, max: PRO_SINIR.SURE_MAX_MS });
+  else if (sahneler && Math.abs(toplam - obj.sure_ms) > PRO_SINIR.SURE_TOLERANS_MS) h.push({ yol: "sure_ms", kod: "toplam", n: toplam });
+
+  // biçim kuralları (Fallansana'dan öğrenilenler: F18-FALLANSANA-NOT.md)
+  if (sahneler && sahneler.length && h.length === 0) bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne });
+  return sonuc();
+}
+
+function bicimKurallari(h, obj, sahneler, { mesaj, sohbetSahne }) {
+  const ilk = sahneler[0], son = sahneler[sahneler.length - 1];
+  // kapak = kare 0: büyük kanca başlığı (karanlık açılış izlenmeyi düşürdü; parlaklık kp1 kabuğunda ölçülür)
+  if (!ilk.metinler.some(m => m.rol === "baslik")) h.push({ yol: "sahneler.0", kod: "kapak_baslik" });
+  // sonda takip/paylaş/yorum çağrısı; uygulama/mağaza kartı yok (bağlantı zaten metin denetiminde reddedilir)
+  if (son.duzen !== "kapanis" || !son.metinler.some(m => m.rol === "cta")) h.push({ yol: `sahneler.${sahneler.length - 1}`, kod: "kapanis_cta" });
+  const n = obj.secenekler.length;
+  if (obj.bicim === "ikili_sec") {
+    if (!PRO_SINIR.IKILI_SECENEK.includes(n)) h.push({ yol: "secenekler", kod: "secenek_sayisi", izin: PRO_SINIR.IKILI_SECENEK, n });
+    // kare 0 tüm seçenekleri gösterir (kapak = ızgara); "1–N arası seç, yorumlara yaz"
+    else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+  } else if (obj.bicim === "burc_izgara") {
+    if (n !== PRO_SINIR.BURC_SECENEK) h.push({ yol: "secenekler", kod: "secenek_sayisi", izin: [PRO_SINIR.BURC_SECENEK], n });
+    else if (new Set(ilk.secenekler).size !== n) h.push({ yol: "sahneler.0.secenekler", kod: "kapak_tum_secenek" });
+  } else if (obj.bicim === "sohbet") {
+    if (!sohbetSahne) h.push({ yol: "sahneler", kod: "sohbet_sahnesi_yok" });
+    if (mesaj < PRO_SINIR.SOHBET_MESAJ_MIN || mesaj > PRO_SINIR.SOHBET_MESAJ_MAX)
+      h.push({ yol: "sahneler", kod: "mesaj_sayisi", min: PRO_SINIR.SOHBET_MESAJ_MIN, max: PRO_SINIR.SOHBET_MESAJ_MAX, n: mesaj });
+  }
+}

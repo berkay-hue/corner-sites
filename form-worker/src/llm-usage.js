@@ -39,19 +39,35 @@ const UPSERT = "INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_
   + " cache_read = cache_read + excluded.cache_read, cache_w5m = cache_w5m + excluded.cache_w5m, cache_w1h = cache_w1h + excluded.cache_w1h,"
   + " ms = ms + excluded.ms";
 
+// F19-2 (migrations/0045_llm_usage_dusunme.sql): düşünme token'ı tok_think'e (tok_out'un alt kümesi; maliyet tok_out'tan hesaplanır,
+// tok_think yalnız ölçüm). Yalnız dusunme > 0 verilen çağrı bu deyimi kullanır; öteki çağıranların SQL'i değişmez. Göç uygulanmadan
+// "no such column/has no column" hatası gelirse eski UPSERT'e düşülür (token yine yazılır, düşünme kırılımı kaybolur).
+const UPSERT_D = "INSERT INTO llm_usage (day, user_id, site, feature, model, n, n_fail, tok_in, tok_out, cache_read, cache_w5m, cache_w1h, ms, tok_think)"
+  + " VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (day, user_id, site, feature, model) DO UPDATE SET"
+  + " n = n + excluded.n, n_fail = n_fail + excluded.n_fail, tok_in = tok_in + excluded.tok_in, tok_out = tok_out + excluded.tok_out,"
+  + " cache_read = cache_read + excluded.cache_read, cache_w5m = cache_w5m + excluded.cache_w5m, cache_w1h = cache_w1h + excluded.cache_w1h,"
+  + " ms = ms + excluded.ms, tok_think = tok_think + excluded.tok_think";
+const sutunYok = e => /no such column|has no column/i.test(String(e?.message || e));
+
 const yut = e => console.log("llm usage", String(e?.message || e).slice(0, 80));
 
 // ozellik: gen_linkedin, seo, chatbot, cms_blog …; kullanici: user_id (anonim/sahipsiz 0); site: host ya da "".
 // model: yanıttaki model (yoksa env.GEN_MODEL). usage: ham ya da usageNorm'lu; ms: çağrı süresi; basarili false → n_fail.
 // ctx.waitUntil varsa yanıtı bekletmez, yoksa (cron) beklenir. Hiçbir koşulda fırlatmaz.
-export async function kaydet(env, ctx, { ozellik, kullanici, site, model } = {}, usage, ms, basarili) {
+// dusunme (F19-2, isteğe bağlı): API'nin bildirdiği düşünme token'ı; 0/yok ise eski deyim aynen çalışır.
+export async function kaydet(env, ctx, { ozellik, kullanici, site, model, dusunme } = {}, usage, ms, basarili) {
   try {
     if (!env?.DB || model === "fake") return; // yerel sahte sağlayıcı (GEN_PROVIDER=fake) ölçülmez
     const u = usageNorm(usage);
-    const p = env.DB.prepare(UPSERT).bind(
+    const ortak = [
       gun(), Number(kullanici) || 0, String(site || ""), String(ozellik || ""), String(model || env.GEN_MODEL || ""),
       basarili ? 0 : 1, u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_w5m, u.cache_w1h, say(ms),
-    ).run().catch(yut);
+    ];
+    const th = Math.min(say(dusunme), u.output_tokens);
+    const eski = () => env.DB.prepare(UPSERT).bind(...ortak).run();
+    const p = (th > 0
+      ? env.DB.prepare(UPSERT_D).bind(...ortak, th).run().catch(e => { if (sutunYok(e)) return eski(); throw e; })
+      : eski()).catch(yut);
     if (ctx?.waitUntil) ctx.waitUntil(p); else await p;
   } catch (e) { yut(e); }
 }
