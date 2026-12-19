@@ -11,7 +11,10 @@
    seslendirme (27.11): ayda seslendirilebilen video (1 hak = bir videonun tüm sahneleri; "Dinle" örneği ücretsiz); demo 0, basic 1,
    pro 6, enterprise 'teklif' (sözleşmeye göre; worker plan_limits.seslendirme, yoksa 6). seslendirme_ek: ek paket (+6 hak, 299 TL / $7,
    KDV dahil; ödeme akışı yok → iletişim formu, hak elle verilir). Sayılar worker plans.js PLANS/SES_EK ile aynı (plans.test.mjs).
-   rakip_radar (Faz 13): Rakip Radarı'nda izlenen rakip firma sayısı; demo/basic 1, pro 5, enterprise 5 (sözleşmeyle artar). */
+   rakip_radar (Faz 13): Rakip Radarı'nda izlenen rakip firma sayısı; demo/basic 1, pro 5, enterprise 5 (sözleşmeyle artar).
+   viral (F18-8): aylık dahil Viral (dahil) ve Viral Pro (pro_dahil) hakkı; demo kilitli, basic paket alabilir, enterprise varsayılanı
+   (sözleşmeyle değişir). paket: Viral tekli/5'li, Viral Pro tekli/3'lü fiyatları (KDV dahil, 12 ay geçerli). Worker plans.js
+   VIRAL_DAHIL/VIRAL_PAKET ile aynı (plans.test.mjs). */
 (function(){'use strict';
 function don(o){Object.keys(o).forEach(function(k){if(o[k]&&typeof o[k]==='object')don(o[k])});return Object.freeze(o)}
 window.SMC_PLANS=don({
@@ -19,6 +22,7 @@ window.SMC_PLANS=don({
   basic:{linkedin_blog:8,video_gorsel:2,marka_sesi:1,pexels:false,pexels_deneme:1,kuyruk:false,otomatik_paylasim:false,cms_sites:0,cms_per_week:0,seslendirme:1,rakip_radar:1},
   pro:{linkedin_blog:40,video_gorsel:12,marka_sesi:3,pexels:true,pexels_deneme:0,kuyruk:'yakinda',otomatik_paylasim:'yakinda',cms_sites:1,cms_per_week:3,seslendirme:6,rakip_radar:5},
   enterprise:{pro_dahil:true,sozlesme:true,ekip_hazirlar:false,cms_sites:1,cms_per_week:7,seslendirme:'teklif',rakip_radar:5},
-  seslendirme_ek:{adet:6,tl:299,usd:7}
+  seslendirme_ek:{adet:6,tl:299,usd:7},
+  viral:{dahil:{demo:0,basic:0,pro:1,enterprise:2},pro_dahil:{demo:0,basic:0,pro:0,enterprise:0},paket:{vr:{tekli:{adet:1,tl:239,usd:5},besli:{adet:5,tl:899,usd:19}},vp:{tekli:{adet:1,tl:899,usd:19},uclu:{adet:3,tl:2299,usd:49}}},gecerlilik_ay:12}
 });
 })();

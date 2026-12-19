@@ -32,6 +32,25 @@ export const PLANS = Object.freeze({
 });
 export const SES_EK = Object.freeze({ adet: 6, tl: 299, usd: 7 });
 
+// F18-8 Viral hakları (karar 24–27): planın aylık DAHİL Viral (vr) ve Viral Pro (vp) sayısı; demo 0 (kilitli), basic 0 (paket
+// alabilir), pro 1 Viral / 0 Viral Pro; enterprise users.plan_limits.viral (yoksa ENTERPRISE_VIRAL) ve plan_limits.viral_pro (yoksa
+// ENTERPRISE_VIRAL_PRO). Hiçbir planda Viral Pro dahil değil. planLimits'e (ve /gen/quota limits'ine) girmez: viralHak ayrı okur.
+// Ay dönümünde (Europe/Istanbul, genDay ayı) sıfırlanır; sayaç gen_usage day "viral:YYYY-MM" (aivideo-viral-kota.js).
+// VIRAL_PAKET: satın alınan paketler (KDV dahil, 12 ay geçerli; ödeme akışı yok, hak yönetimden elle verilir, aivideo_bakiye 0043).
+// Sitedeki karşılığı SMC_PLANS.viral (plans.test.mjs).
+export const VIRAL_DAHIL = Object.freeze({
+  demo: Object.freeze({ vr: 0, vp: 0 }),
+  basic: Object.freeze({ vr: 0, vp: 0 }),
+  pro: Object.freeze({ vr: 1, vp: 0 }),
+});
+export const ENTERPRISE_VIRAL = 2;
+export const ENTERPRISE_VIRAL_PRO = 0;
+export const VIRAL_PAKET = Object.freeze({
+  vr: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 239, usd: 5 }), besli: Object.freeze({ adet: 5, tl: 899, usd: 19 }) }),
+  vp: Object.freeze({ tekli: Object.freeze({ adet: 1, tl: 899, usd: 19 }), uclu: Object.freeze({ adet: 3, tl: 2299, usd: 49 }) }),
+  gecerlilik_ay: 12,
+});
+
 // Yayın kuyruğu (src/publish.js, app.socialmediacorner.co) yalnız bu planlarda; fiyat sayfası ve assets/plans.js kuyruk
 // alanı ile aynı (demo/basic false). planOf null ise (0018 yok) kapalı.
 export const QUEUE_PLANS = Object.freeze(["pro", "enterprise"]);
@@ -98,4 +117,15 @@ export function planLimits(user, now = Date.now()) {
     seslendirme: nonneg(j?.seslendirme) ?? PLANS.pro.seslendirme,
     rakip_radar: pos(j?.rakip_radar) ?? ENTERPRISE_RAKIP_RADAR,
   };
+}
+
+// F18-8: planın aylık dahil Viral hakları {vr, vp}; plan null (0018 yok) ya da demo ise {0, 0}. Enterprise plan_limits.viral /
+// viral_pro (0 geçerli, en çok 1000), yoksa/geçersizse ENTERPRISE_VIRAL / ENTERPRISE_VIRAL_PRO.
+export function viralHak(user) {
+  const plan = planOf(user);
+  if (!plan) return { vr: 0, vp: 0 };
+  if (plan !== "enterprise") return { ...VIRAL_DAHIL[plan] };
+  let j = null;
+  try { j = JSON.parse(user.plan_limits || "null"); } catch { j = null; }
+  return { vr: nonneg(j?.viral) ?? ENTERPRISE_VIRAL, vp: nonneg(j?.viral_pro) ?? ENTERPRISE_VIRAL_PRO };
 }
