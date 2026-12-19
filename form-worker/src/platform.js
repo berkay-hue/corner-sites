@@ -2441,12 +2441,15 @@ const AYAR_KURAL = {
   aivideo_model: v => typeof v === "string" && AIVIDEO_MODELLER.includes(v),
   // F14-2: Pexels gerçek video klip (yalnız yönetim + yaratıcı + istekte klip:true); 0/yok = kapalı
   aivideo_klip: v => v === 0 || v === 1,
-  // F18-9: ElevenLabs TTS modeli (generate.js ttsModelSec; yok = v2). tts_model_viral yalnız viral mod isteğinde öncelikli
-  tts_model: v => typeof v === "string" && TTS_MODELLER.includes(v),
-  tts_model_viral: v => typeof v === "string" && TTS_MODELLER.includes(v),
+  // F18-9: ElevenLabs TTS modeli (generate.js ttsModelSec; yok = v2). tts_model_viral yalnız viral mod isteğinde öncelikli.
+  // "" / null = anahtarı sil (AYAR_SILINIR: varsayılana / genel ayara dönüş)
+  tts_model: v => v === "" || v === null || (typeof v === "string" && TTS_MODELLER.includes(v)),
+  tts_model_viral: v => v === "" || v === null || (typeof v === "string" && TTS_MODELLER.includes(v)),
   // F13-2a puandan öğrenme bayrakları (aivideo-puan-ogren.js; 0 = kapalı, tavanDurum okur, F13-2a'da hiçbir yol kullanmaz)
   ...BAYRAK_KURAL,
 };
+// F18-9: bu anahtarlarda "" / null = llm_ayar satırını sil (log yeni = null); satır yoksa değişiklik sayılmaz
+const AYAR_SILINIR = new Set(["tts_model", "tts_model_viral"]);
 const smcAdminCostAyar = costRoute(async c => {
   costYazma(c);
   const { env } = c, b = c.body;
@@ -2454,11 +2457,13 @@ const smcAdminCostAyar = costRoute(async c => {
   need(alanlar.length, "empty", 400);
   for (const k of alanlar) need(AYAR_KURAL[k](b[k]), k, 400);
   const eski = ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar WHERE anahtar IN (SELECT value FROM json_each(?))", JSON.stringify(alanlar)));
-  const ts = Date.now(), degisen = alanlar.filter(k => eski[k]?.deger !== String(b[k]));
+  const sil = k => AYAR_SILINIR.has(k) && (b[k] === "" || b[k] === null);
+  const ts = Date.now(), degisen = alanlar.filter(k => sil(k) ? eski[k] !== undefined : eski[k]?.deger !== String(b[k]));
   if (degisen.length) await env.DB.batch(degisen.flatMap(k => [
-    env.DB.prepare("INSERT INTO llm_ayar (anahtar, deger, updated_at) VALUES (?, ?, ?) ON CONFLICT (anahtar) DO UPDATE SET deger = excluded.deger, updated_at = excluded.updated_at")
-      .bind(k, String(b[k]), ts),
-    env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, k, eski[k]?.deger ?? null, String(b[k])),
+    sil(k) ? env.DB.prepare("DELETE FROM llm_ayar WHERE anahtar = ?").bind(k)
+      : env.DB.prepare("INSERT INTO llm_ayar (anahtar, deger, updated_at) VALUES (?, ?, ?) ON CONFLICT (anahtar) DO UPDATE SET deger = excluded.deger, updated_at = excluded.updated_at")
+        .bind(k, String(b[k]), ts),
+    env.DB.prepare("INSERT INTO llm_ayar_log (ts, admin_id, alan, eski, yeni) VALUES (?, ?, ?, ?, ?)").bind(ts, c.user.id, k, eski[k]?.deger ?? null, sil(k) ? null : String(b[k])),
   ]));
   return ok(c, { degisen, ayar: ayarOf(await listAll(env, "SELECT anahtar, deger, updated_at FROM llm_ayar ORDER BY anahtar")) });
 });

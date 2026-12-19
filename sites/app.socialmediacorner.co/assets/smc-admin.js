@@ -958,7 +958,7 @@ window.smcAdminBasla=function(api){
     kaynak:'Kaynak en çok 120 karakter olabilir ve denetim karakteri içeremez.',kur_try:'Kur 1 ile 1000 arasında olmalı.',
     gunluk_usd_tavan:'Günlük tavan 0 ile 10000 USD arasında olmalı.',aivideo_model:'Bu model AI video listesinde yok.',
     puan_kutuphane:'Kütüphane bayrağı 0–3 olmalı.',puan_ornek:'Örnek bayrağı 0–3 olmalı.',puan_agirlik:'Ağırlık bayrağı 0–3 olmalı.',puan_rapor:'Rapor bayrağı 0 ya da 1 olmalı.',puan_kontrol_pay:'Kontrol kolu payı 0 ile 50 arasında tam sayı olmalı.',tts_model:'Bu seslendirme modeli izin listesinde yok.',tts_model_viral:'Bu seslendirme modeli izin listesinde yok.',
-    metin_bos:'Metin boş olamaz.',metin_uzun:'Metin en çok 300 karakter olabilir.',ses_gecersiz:'Ses bulunamadı.',tts_kapali:'Seslendirme şu an kapalı (anahtar tanımlı değil).',tts_ab_limit:'Bugünkü A/B deneme sınırı doldu (günde 5). Yarın yeniden dene.',empty:'Değiştirilecek bir alan yok.',
+    metin_bos:'Metin boş olamaz.',metin_uzun:'Metin en çok 300 karakter olabilir.',ses_gecersiz:'Ses bulunamadı.',tts_kapali:'Seslendirme şu an kapalı (anahtar tanımlı değil).',tts_ab_limit:'Bugünkü A/B deneme sınırı doldu (günde 5). Yarın yeniden dene.',tts_ab_kredi:'Bu ayın seslendirme karakter bütçesi dolu; A/B denemesi yapılamaz.',empty:'Değiştirilecek bir alan yok.',
     date:'Tarih geçersiz.',gecerli_gun:'Geçerli gün 14.12.2026 ile bugün arasında olmalı.',
     gecerli_gun_dolu:'Bu modelin o günde ya da öncesinde zaten fiyatı var; geçmiş fiyat değiştirilemez. Geçmiş gün yalnız fiyatsız günleri doldurmak içindir.',range:'Aralık geçersiz: başlangıç bitişten sonra olamaz ve en çok 92 gün seçilebilir.',grup:'Gruplama geçersiz.',
     tz:'Gün etiketi geçersiz.',site:'Site geçersiz.',user:'Kullanıcı geçersiz.',not_found:'Kayıt bulunamadı.',
@@ -1500,7 +1500,7 @@ window.smcAdminBasla=function(api){
     $$('.ad-m-bayrak').forEach(function(x){if(bh)return;var a=x.getAttribute('data-anahtar'),v=x.value.trim();if(v===''||v===x.getAttribute('data-ilk'))return;
       var n=Number(v);if(!/^\d{1,2}$/.test(v)||n>(BU[a]==null?3:BU[a])){bh=x;return}g[a]=n});
     if(bh){alanHata(f,bh,M_HATA[bh.getAttribute('data-anahtar')],'#ad-m-ayar-hata');return}
-    $$('.ad-m-tts').forEach(function(x){var v=x.value;if(v&&v!==x.getAttribute('data-ilk'))g[x.getAttribute('data-anahtar')]=v});
+    $$('.ad-m-tts').forEach(function(x){var v=x.value;if(v!==(x.getAttribute('data-ilk')||''))g[x.getAttribute('data-anahtar')]=v});
     if(!Object.keys(g).length){alanHata(f,null,M_HATA.empty,'#ad-m-ayar-hata');return}
     alanHata(f,null,'','#ad-m-ayar-hata');
     function gonder(){

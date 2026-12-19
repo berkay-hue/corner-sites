@@ -17,7 +17,7 @@ registerHooks({
   },
 });
 
-const { generate, TTS_MODELLER, TTS_MOD_AYAR, TTS_MODEL_DEFAULT, TTS_AB_MAX, TTS_AB_GUN, ttsModelSec, ttsYedekli } = await import("./generate.js");
+const { generate, TTS_MODELLER, TTS_MOD_AYAR, TTS_MODEL_DEFAULT, TTS_AB_MAX, TTS_AB_GUN, ttsModelSec, ttsYedekli, TTS_V3_TIMEOUT, TTS_TOPLAM, TTS_YEDEK_MIN, ttsUcretOlasi } = await import("./generate.js");
 const { platform } = await import("./platform.js");
 const { APP_ROUTES } = await import("./sites.js");
 const SV = createRequire(import.meta.url)(new URL("../../sites/app.socialmediacorner.co/assets/aivideo-seslendir.js", import.meta.url).pathname);
@@ -229,13 +229,42 @@ test("/gen/tts: viral mod tts_model_viral ile v3, diğer modlar genel v2", async
 
 /* ---------- istemci önbellek anahtarı ---------- */
 
-test("istemci: önbellek anahtarı modeli içerir; geçersiz/boş model → v2", () => {
-  assert.notEqual(SV.kAnahtar(V2, "tr-TR-Kadin", "Merhaba"), SV.kAnahtar(V3, "tr-TR-Kadin", "Merhaba"));
-  assert.equal(SV.kAnahtar(V2, "tr-TR-Kadin", " Merhaba "), SV.kAnahtar(V2, "tr-TR-Kadin", "Merhaba"));
-  assert.equal(SV.kAnahtar("", "s", "m"), SV.kAnahtar(V2, "s", "m"));
-  assert.equal(SV.kAnahtar(undefined, "s", "m"), SV.kAnahtar(V2, "s", "m"));
+test("istemci: önbellek anahtarı modelsiz (ses + metin, F18-9 öncesiyle aynı); geçersiz/boş model → v2", () => {
+  assert.equal(SV.kAnahtar("tr-TR-Kadin", " Merhaba "), SV.kAnahtar("tr-TR-Kadin", "Merhaba"));
+  assert.equal(SV.kAnahtar("tr-TR-Kadin", "Merhaba"), "tr-TR-Kadin\u0001Merhaba");
+  assert.notEqual(SV.kAnahtar("a", "m"), SV.kAnahtar("b", "m"));
   for (const k of ["", null, 3, "bozuk", "eleven_<x>", "ELEVEN_V3"]) assert.equal(SV.modelAl(k), V2, String(k));
   assert.equal(SV.modelAl(V3), V3);
+});
+
+test("istemci: karışık modelli toplu iş (1. sahne v3, 2. sahne v2 yedeği) — iki klip de bulunur, bekleyen yok", () => {
+  const d = SV.klipDeposu(120), ses = "tr-TR-Kadin";
+  const hazir = [{ i: 0, metin: "Bir", buffer: { duration: 1.5 }, model: V3 }, { i: 1, metin: "İki", buffer: { duration: 2 }, model: V2 }];
+  hazir.forEach(x => d.koy(ses, x.metin, x.buffer, x.model));
+  assert.equal(d.al(ses, "Bir").duration, 1.5);
+  assert.equal(d.al(ses, " İki ").duration, 2);
+  assert.ok(d.has(ses, "Bir") && d.has(ses, "İki"), "hiçbir sahne yeniden seslendirilecek görünmez");
+  assert.equal(d.model(ses, "Bir"), V3);
+  assert.equal(d.model(ses, "İki"), V2);
+  assert.equal(d.al("en-US-Anlatici", "Bir"), null, "başka ses ayrı");
+  // sonra yalnız 2. sahne v3 ile yeniden gelirse 1. sahne de görünür kalır
+  d.koy(ses, "İki", { duration: 2.1 }, V3);
+  assert.equal(d.al(ses, "Bir").duration, 1.5);
+  assert.equal(d.model(ses, "İki"), V3);
+  // imza: hepsi v2 → boş iz (eski imza aynen); v2 dışı sahne → iz
+  const v2 = SV.klipDeposu(5);
+  v2.koy(ses, "Bir", {}, V2); v2.koy(ses, "İki", {}, "");
+  assert.equal(SV.modelIzi(v2, ses, ["Bir", "İki"]), "");
+  assert.equal(SV.modelIzi(d, ses, ["Bir", "İki", "", "Yok"]), "0=" + V3 + ",1=" + V3);
+});
+
+test("istemci: klip deposu sınırı en eskiyi modeliyle birlikte atar", () => {
+  const d = SV.klipDeposu(2);
+  d.koy("s", "a", 1, V3); d.koy("s", "b", 2, V2); d.koy("s", "c", 3, V3);
+  assert.equal(d.size, 2);
+  assert.equal(d.has("s", "a"), false);
+  assert.equal(d.model("s", "a"), V2, "atılan klibin modeli de silinir");
+  assert.equal(d.al("s", "c"), 3);
 });
 
 test("istemci: ttsIste modeli x-ses-model başlığından alır (yoksa v2)", async () => {
@@ -379,4 +408,113 @@ test("cost-ayar: tts_model / tts_model_viral yalnız beyaz liste; GET tts_modell
   assert.equal(r.body.ayar.tts_model.deger, V3);
   assert.equal(await ttsModelSec({}, s.env.DB), V3);
   assert.equal(await ttsModelSec({}, s.env.DB, "viral"), V2);
+});
+
+/* ---------- inceleme düzeltmeleri: süre bütçesi, tc muhasebesi, ayar sıfırlama ---------- */
+
+const tcToplam = db => Number(db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM gen_usage WHERE kind = 'tc'").get().n);
+
+test("ttsYedekli süre bütçesi: v3 10 sn ile, v2 yedeği kalan süreyle (≤ 20 sn); toplam ≤ 25 sn < istemci 30 sn", async () => {
+  assert.equal(TTS_V3_TIMEOUT, 10000);
+  assert.equal(TTS_TOPLAM, 25000);
+  assert.equal(TTS_YEDEK_MIN, 5000);
+  assert.ok(TTS_TOPLAM < 30000, "istemci ZAMAN_ASIMI 30 sn");
+  const SV_SRC = read("../../sites/app.socialmediacorner.co/assets/aivideo-seslendir.js");
+  assert.match(SV_SRC, /ZAMAN_ASIMI\s*=\s*30000/);
+  // tek v2 çağrısı: eski 20 sn
+  let ms = [];
+  await ttsYedekli(V2, async (m, t) => { ms.push([m, t]); return { ok: true }; });
+  assert.deepEqual(ms, [[V2, 20000]]);
+  // v3 4 sn'de düştü → v2 min(20000, 21000) = 20000
+  for (const [gecen, bekl] of [[4000, 20000], [10000, 15000], [19000, 6000]]) {
+    let saat = 1000; ms = [];
+    const r = (await loglu(() => ttsYedekli(V3, async (m, t) => { ms.push([m, t]); if (m === V3) { saat += gecen; return { ok: false, hata: "TimeoutError" }; } return { ok: true }; }, () => saat))).r;
+    assert.deepEqual(ms, [[V3, 10000], [V2, bekl]], String(gecen));
+    assert.equal(r.yedek, true);
+    assert.equal(r.ilkUcretli, true);
+  }
+  // kalan < 5 sn → yedek denenmez, v3 hatası döner (ilkUcretli bilgisiyle)
+  let saat = 0; ms = [];
+  const { r, satir } = await loglu(() => ttsYedekli(V3, async (m, t) => { ms.push([m, t]); saat += 20001; return { ok: false, status: 500, code: "" }; }, () => saat));
+  assert.deepEqual(ms, [[V3, 10000]]);
+  assert.equal(r.ok, false);
+  assert.equal(r.model, V3);
+  assert.equal(r.yedek, undefined);
+  assert.equal(r.ilkUcretli, true);
+  assert.ok(satir.some(x => x.startsWith("tts yedek yok")));
+});
+
+test("ttsUcretOlasi: başarı / istisna / boş ses / 5xx ücretli sayılır; 4xx sayılmaz", () => {
+  for (const x of [{ ok: true }, { ok: false, hata: "TimeoutError" }, { ok: false, hata: "bos" }, { ok: false, status: 500 }, { ok: false, status: 503 }]) assert.equal(ttsUcretOlasi(x), true, JSON.stringify(x));
+  for (const x of [{ ok: false, status: 400 }, { ok: false, status: 422 }, { ok: false, status: 429 }, null, undefined]) assert.equal(ttsUcretOlasi(x), false, JSON.stringify(x));
+});
+
+test("/gen/tts: v3 5xx'te düşüp v2 yedeği çalışırsa aylık tc iki çağrıyı sayar; v3 4xx'te yalnız bir kez", async () => {
+  const n = Array.from("Merhaba dünya").length;
+  const s5 = genKur(m => (m === V3 ? { status: 500, body: "{}" } : { status: 200, body: MP3 }));
+  ayarYaz(s5.db, "tts_model", V3);
+  assert.equal((await loglu(() => s5.tts())).r.status, 200);
+  assert.equal(tcToplam(s5.db), 2 * n);
+  const s4 = genKur(m => (m === V3 ? { status: 422, body: "{}" } : { status: 200, body: MP3 }));
+  ayarYaz(s4.db, "tts_model", V3);
+  assert.equal((await loglu(() => s4.tts())).r.status, 200);
+  assert.equal(tcToplam(s4.db), n);
+  // yalnız v2 (ayar yok): tc = n
+  const s2 = genKur();
+  await s2.tts();
+  assert.equal(tcToplam(s2.db), n);
+});
+
+test("A/B: aylık tc iki model için 2n ayırır; 4xx model iade edilir; 5xx ücretli kalır", async () => {
+  const metin = "Merhaba", n = Array.from(metin).length;
+  const ok = adminKur();
+  assert.equal((await ok.call("POST", AB, { body: { metin } })).status, 200);
+  assert.equal(tcToplam(ok.db), 2 * n);
+  const d4 = adminKur(m => (m === V3 ? { status: 400, body: "{}" } : { status: 200, body: MP3 }));
+  await loglu(() => d4.call("POST", AB, { body: { metin } }));
+  assert.equal(tcToplam(d4.db), n);
+  const d5 = adminKur(() => ({ status: 500, body: "{}" }));
+  await loglu(() => d5.call("POST", AB, { body: { metin } }));
+  assert.equal(tcToplam(d5.db), 2 * n, "5xx ücretlenmiş olabilir: iade yok");
+  const d44 = adminKur(() => ({ status: 401, body: "{}" }));
+  const r = (await loglu(() => d44.call("POST", AB, { body: { metin } }))).r;
+  assert.equal(tcToplam(d44.db), 0);
+  assert.equal(r.body.kalan, TTS_AB_GUN, "hiçbiri ses vermedi: günlük deneme de iade");
+});
+
+test("A/B: aylık seslendirme karakter bütçesi doluysa 429 tts_ab_kredi; ElevenLabs çağrılmaz, günlük deneme yenmez", async () => {
+  const s = adminKur();
+  s.env.GEN_TTS_CHARS_PER_MONTH = "10";
+  const r = await s.call("POST", AB, { body: { metin: "Beş k" } });
+  assert.equal(r.status, 200);
+  assert.equal(tcToplam(s.db), 10);
+  const once = s.el.calls.length;
+  assert.deepEqual(hataOf(await s.call("POST", AB, { body: { metin: "A" } })), [429, "tts_ab_kredi"]);
+  assert.equal(s.el.calls.length, once);
+  assert.equal(tcToplam(s.db), 10);
+  assert.equal(Number(s.db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM gen_usage WHERE kind = 'tb'").get().n), 1, "günlük deneme geri alındı");
+  const A = read("../../sites/app.socialmediacorner.co/assets/smc-admin.js");
+  assert.match(A, /tts_ab_kredi:'/);
+});
+
+test("cost-ayar: tts_model / tts_model_viral \"\" veya null → satır silinir (varsayılana dönüş), log yeni = null; satır yoksa değişiklik yok", async () => {
+  const s = adminKur();
+  await s.call("POST", "/app/admin/cost-ayar", { body: { tts_model: V3, tts_model_viral: V3 } });
+  assert.equal(await ttsModelSec({}, s.env.DB), V3);
+  const r = await s.call("POST", "/app/admin/cost-ayar", { body: { tts_model: "", tts_model_viral: null } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.degisen.sort(), ["tts_model", "tts_model_viral"]);
+  assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM llm_ayar WHERE anahtar IN ('tts_model','tts_model_viral')").get().n, 0);
+  assert.equal(await ttsModelSec({}, s.env.DB), V2);
+  assert.equal(await ttsModelSec({}, s.env.DB, "viral"), V2);
+  const log = s.db.prepare("SELECT alan, eski, yeni FROM llm_ayar_log WHERE yeni IS NULL ORDER BY alan").all().map(x => ({ ...x }));
+  assert.deepEqual(log, [{ alan: "tts_model", eski: V3, yeni: null }, { alan: "tts_model_viral", eski: V3, yeni: null }]);
+  const t = await s.call("POST", "/app/admin/cost-ayar", { body: { tts_model: "" } });
+  assert.equal(t.status, 200);
+  assert.deepEqual(t.body.degisen, []);
+  // silinemeyen anahtarlarda "" yine geçersiz
+  assert.equal((await s.call("POST", "/app/admin/cost-ayar", { body: { aivideo_model: "" } })).status, 400);
+  // istemci: seçim boşa çekilince "" gönderilir
+  const A = read("../../sites/app.socialmediacorner.co/assets/smc-admin.js");
+  assert.ok(A.includes("$$('.ad-m-tts').forEach(function(x){var v=x.value;if(v!==(x.getAttribute('data-ilk')||''))g["));
 });
