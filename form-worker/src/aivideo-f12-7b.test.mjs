@@ -16,11 +16,11 @@ const h16 = x => createHash("sha256").update(x).digest("hex").slice(0, 16);
 
 test("8b blok: av-sahne11-y, ≤6144 B; k15 biçim kuralı; k12/k16/k17 (≤4 ikon, ≤1 soluk şekil) aynı; YARK/k2/standart izleri aynı", () => {
   const B = SI.SAHNE_SISTEM_YAR3_BLOK;
-  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne13-y"); // F12-7d: y. önekli yardımcılar, k9/k17 yeni metin (F12-7c: k17 döngü ikon sınırı + bloklu mesaj)
+  assert.equal(SI.SAHNE_YAR_SURUM, "av-sahne14-y"); // F12-7e: k12 ham yol/gölge; F12-7d: y. önekli yardımcılar, k9/k17 yeni metin (F12-7c: k17 döngü ikon sınırı + bloklu mesaj)
   assert.ok(Buffer.byteLength(B) <= 6144, String(Buffer.byteLength(B)));
   assert.match(B, /\n15\. Biçimi y\.sekil, y\.egri, y\.hacim, y\.ikon kurar; kutu\/daire yalnız metin kartı\.\n/);
   assert.ok(!B.includes("Kompozisyonu"), "eski k15 yok (k13 + k17 taşır)");
-  for (const p of ["12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, kutu konmaz (istisna: metnin zemin kartı)",
+  for (const p of ["12. Metin kendi bandında (üst/orta/alt, ±%6) durur; bant içine ikon, şekil, ham yol, gölge konmaz; son konumda da (metin kartı hariç)",
     "16. İnsan ve nesneyi listedeki adla y.ikon ile çiz", "gülen yüz, surat ya da daire+göz çizme", "odak ikonu önce; ≤6 y.ikon, döngüde de; kalabalık y.sekil.",
     "Kavramsız en çok 1 soluk arka plan şekli, bant dışında. blob/damla/bulut/yildiz yalnız metin anarsa.", "baslik, metinler[]",
     "her sahne şablonsuz yazılır."]) assert.ok(B.includes(p), p);
@@ -67,7 +67,7 @@ test("8b inceleme: BİÇİM DİLİ ŞEKİL AİLESİ / ŞEKİL DİLİ ile çeliş
   assert.equal(sat, SI.bicimDili("kesik_katman", "keskin"));
   assert.ok(kk.indexOf("ŞEKİL AİLESİ: kesik_katman") < kk.indexOf("BİÇİM DİLİ:"), "aile satırı önce");
   assert.ok(sat.includes("katmanlar y.sekil/y.egri, hafif kaydırılmış; gölge y.golge") && !sat.includes("kopya kutu yok"), "kesik_katman gölgesi yasaklanmaz");
-  assert.ok(sat.includes("cokgen ya da lineTo+closePath ile köşeli") && !yumusakListe.test(sat), "keskin seçimde yuvarlak şekil önerilmez");
+  assert.ok(sat.includes("y.sekil cokgen ile köşeli") && !sat.includes("lineTo") && !yumusakListe.test(sat), "keskin seçimde yuvarlak şekil önerilmez");
   // aile kipi şekil dilinden önce gelir; aile yoksa şekil dili; ikisi de yoksa yumuşak
   for (const a of ["keskin_geometrik", "izometrik"]) assert.ok(SI.bicimDili(a, null).includes("köşeli") && !yumusakListe.test(SI.bicimDili(a, null)), a);
   for (const a of ["cizgi_ikon", "akiskan_egri"]) assert.ok(SI.bicimDili(a, "yumusak").includes("konturuyla") && !SI.bicimDili(a).includes("y.hacim"), a);
