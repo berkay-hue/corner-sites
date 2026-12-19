@@ -1,7 +1,7 @@
 // AI Video Pro (F19-3) — yönetmen ucu POST /gen/aivideo/pro/yonet. Plan: ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.1 b, §2.2 b/f, §2.4.
-// Bu aşamada proje/iş kaydı yaratmaz (iş/tur tablosu F19-5'te): istem → Opus 5.5 yönetmen (akışlı, aivideo-pro-istem.js) →
-// pro1 proje JSON'u → deterministik denetim (aivideo-pro-sema.js) → yanıt. Yazılanlar: llm_usage ölçümü (özellik avpro_yonet) ve
-// harcama rezervi (aivideo_pro_rezerv, göç 0046).
+// İstem → Opus 5.5 yönetmen (akışlı, aivideo-pro-istem.js) → pro1 proje JSON'u → deterministik denetim (aivideo-pro-sema.js) → yanıt.
+// Yazılanlar: llm_usage ölçümü (özellik avpro_yonet), harcama rezervi (aivideo_pro_rezerv, göç 0046) ve F19-5'ten beri iş kaydı
+// (aivideo_pro_is, göç 0047; yanıtta is_id). Sahne/eleştiri adımları: aivideo-pro-is.js, -sahne.js, -sayfa.js.
 // Kapı: AIVIDEO_F18 JSON var'ının "pro" anahtarı (yeni var açılmaz, plan §4). Öteki F18 anahtarlarıyla (f18Acik) aynı anlam:
 // pro.acik "" = yalnız yönetim, "3,7" = bu kullanıcılar + yönetim (gölge liste), "1" = herkes. "pro" anahtarı yoksa, dizgiyse
 // ("pro":"" / "pro":"1" kısa biçimi = acik) ya da JSON bozuksa varsayılan yalnız yönetim. Yönetim dahil herkese kapatmak: "pro":false.
@@ -25,10 +25,18 @@ import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle } from "./aivideo-pro-s
 import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
-export const PRO_VARSAYILAN = Object.freeze({ model: "claude-opus-5-5", effort: "medium", tavan_usd: 20, max_tokens: 16000, gunluk: 10 });
+// tavan_usd: eski ad (F19-3), havuz yoksa günlük havuz olarak okunur. tavan = video başı sert tavan (USD), tur = eleştiri turu sayısı,
+// esik = eleştiri puanı kalite kapısı (0–10), sahne_model/sahne_effort = sahne yazarı (plan §2.1 e: Sonnet).
+export const PRO_VARSAYILAN = Object.freeze({ model: "claude-opus-5-5", effort: "medium", tavan_usd: 20, max_tokens: 16000, gunluk: 10,
+  havuz: 20, tavan: 4.5, tur: 4, esik: 8, sahne_model: "claude-sonnet-5-5", sahne_effort: "low" });
+export const PRO_TUR_UST = 6;   // istemci TUR_MAX ile eş; ayar bunu aşamaz
 const EFFORT = ["low", "medium", "high"];
 // µUSD/token = USD/MTok. llm_price satırı yoksa kullanılır (Opus 5.5: 4 / 20; önbellek okuma 0,1×, yazma 5 dk 1,25×, 1 sa 2×)
 export const YEDEK_FIYAT = Object.freeze({ in: 4, out: 20, cr: 0.2, cw5: 5, cw1h: 8 });
+// İş başı USD sayacı (video tavanı) model fiyatıyla sayılır; bilinmeyen model Opus fiyatına düşer (temkinli). Günlük havuz (TAVAN_SQL)
+// llm_price'ı, yoksa YEDEK_FIYAT'ı kullanır.
+const MODEL_FIYAT = Object.freeze({ "claude-sonnet-5-5": Object.freeze({ in: 2, out: 10, cr: 0.1, cw5: 2.5, cw1h: 4 }) });
+export const fiyatOf = model => MODEL_FIYAT[model] || YEDEK_FIYAT;
 const SMC_APP = "app.socialmediacorner.co";
 const BEKLE_ARALIK = 5000;   // NDJSON canlı tutma satırı en sık 5 sn'de bir (CPU)
 export const PRO_KILIT_MS = 300000;   // kullanıcı başı açık iş kilidi: llm.js AKIS_TOPLAM (240 sn) + 60 sn pay; sonra kilit düşer, rezerv kalır
@@ -62,37 +70,59 @@ const TAVAN_SQL = `SELECT SUM(l.tok_in * COALESCE(p.in_per_m, ?) + l.tok_out * C
   FROM llm_usage l LEFT JOIN llm_price p ON p.model = l.model
     AND p.gecerli_gun = (SELECT MAX(q.gecerli_gun) FROM llm_price q WHERE q.model = l.model AND q.gecerli_gun <= l.day)
   WHERE l.day = ? AND l.feature LIKE 'avpro\\_%' ESCAPE '\\'`;
-const gun = (now = Date.now()) => new Date(now + 3 * 3600e3).toISOString().slice(0, 10);
-const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
+export const gun = (now = Date.now()) => new Date(now + 3 * 3600e3).toISOString().slice(0, 10);
+export const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
 const FIYAT_BIND = () => { const F = YEDEK_FIYAT; return [F.in, F.out, F.cr, F.cw5, F.cw1h]; };
 const REZ_TOPLAM = "SELECT SUM(musd) FROM aivideo_pro_rezerv WHERE day = ?";
 
+// ---- ayar okuyucular (AIVIDEO_F18.pro; istemci hiçbirini söyleyemez) ----
+export const havuzUsd = pro => sayiAyar(pro?.havuz, sayiAyar(pro?.tavan_usd, PRO_VARSAYILAN.havuz));
+export const videoTavanMusd = pro => Math.floor(sayiAyar(pro?.tavan, PRO_VARSAYILAN.tavan) * 1e6);
+export const turMax = pro => Math.min(PRO_TUR_UST, Math.max(1, Math.floor(sayiAyar(pro?.tur, PRO_VARSAYILAN.tur)) || 1));
+export const kaliteEsik = pro => Math.min(10, sayiAyar(pro?.esik, PRO_VARSAYILAN.esik));
+export const elestiriModel = pro => ({ model: AIVIDEO_MODELLER.includes(pro?.model) ? pro.model : PRO_VARSAYILAN.model,
+  effort: EFFORT.includes(pro?.effort) ? pro.effort : PRO_VARSAYILAN.effort });
+export const sahneModel = pro => ({ model: AIVIDEO_MODELLER.includes(pro?.sahne_model) ? pro.sahne_model : PRO_VARSAYILAN.sahne_model,
+  effort: EFFORT.includes(pro?.sahne_effort) ? pro.sahne_effort : PRO_VARSAYILAN.sahne_effort });
+
 // Günlük Pro havuzu durumu (ölçülen + açık/kalan rezervler). Bilgi amaçlı; asıl kapı rezervAl'daki tek deyim.
 export async function proTavan(c, pro) {
-  const tavan = sayiAyar(pro?.tavan_usd, PRO_VARSAYILAN.tavan_usd);
+  const tavan = havuzUsd(pro);
   const g = gun();
   const r = await c.db.prepare(`SELECT COALESCE((${TAVAN_SQL}), 0) + COALESCE((${REZ_TOPLAM}), 0) AS musd`).bind(...FIYAT_BIND(), g, g).first() || {};
   const usd = (Number(r.musd) || 0) / 1e6;
   return { tavan, usd, dolu: usd >= tavan };
 }
 
-// usage (usageNorm biçimi) → µUSD, YEDEK_FIYAT ile (USD/MTok = µUSD/token)
-export const musdOf = u => { const F = YEDEK_FIYAT; return Math.ceil((u?.input_tokens || 0) * F.in + (u?.output_tokens || 0) * F.out
+// usage (usageNorm biçimi) → µUSD (USD/MTok = µUSD/token); F varsayılan YEDEK_FIYAT
+export const musdOf = (u, F = YEDEK_FIYAT) => { return Math.ceil((u?.input_tokens || 0) * F.in + (u?.output_tokens || 0) * F.out
   + (u?.cache_read_input_tokens || 0) * F.cr + (u?.cache_w5m || 0) * F.cw5 + (u?.cache_w1h || 0) * F.cw1h); };
 // Azami maliyet: girdinin tamamı önbelleğe yazılır (5 dk, 1,25×) varsayımı, ≈2 karakter/token (temkinli) + max_tokens'ın tamamı çıktı.
-export const rezervTahmin = (istem, maxTokens) => Math.ceil(Math.ceil(JSON.stringify(istem).length / 2) * YEDEK_FIYAT.cw5 + maxTokens * YEDEK_FIYAT.out);
+// Görsel blok (temas sayfası) base64 uzunluğuyla değil sabit token payıyla sayılır (1080×2560 ≈ 3,6–4,8 bin token; pay 6000) ve
+// 1,5 MB'lık dizgi JSON'a çevrilmez (CPU).
+export const GORSEL_TOKEN = 6000;
+function girdiKar(istem) {
+  if (!Array.isArray(istem?.user)) return JSON.stringify(istem).length;
+  let n = JSON.stringify(istem.system ?? "").length, gorsel = 0;
+  for (const b of istem.user) { if (b?.type === "image") gorsel++; else n += JSON.stringify(b).length; }
+  return n + gorsel * GORSEL_TOKEN * 2;
+}
+export const rezervTahmin = (istem, maxTokens, F = YEDEK_FIYAT) => Math.ceil(Math.ceil(girdiKar(istem) / 2) * F.cw5 + maxTokens * F.out);
 
 const REZ_AL = `INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti) SELECT ?, ?, ?, ?, 0
-  WHERE NOT EXISTS (SELECT 1 FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ?)
-    AND (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ?) < ?
+  WHERE NOT EXISTS (SELECT 1 FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ? AND adim = 0)
+    AND (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ? AND adim = 0) < ?
     AND COALESCE((${TAVAN_SQL}), 0) + COALESCE((${REZ_TOPLAM}), 0) + ? <= ?`;
-const REZ_NEDEN = `SELECT (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ?) AS acik,
-  (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ?) AS adet`;
+const REZ_NEDEN = `SELECT (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ? AND adim = 0) AS acik,
+  (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ? AND adim = 0) AS adet`;
+// Adım rezervi (sahne/eleştiri, adim = 1): yalnız günlük havuz; iş zaten açık olduğundan kilit ve günlük adet sayılmaz.
+const REZ_ADIM = `INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti, adim) SELECT ?, ?, ?, ?, 0, 1
+  WHERE COALESCE((${TAVAN_SQL}), 0) + COALESCE((${REZ_TOPLAM}), 0) + ? <= ?`;
 
 // → { id, musd } ya da { hata: [kod, durum] }. Tablo yoksa "no such table" fırlar (çağıran migration_pending).
 export async function rezervAl(c, pro, uid, musd, now = Date.now()) {
-  const tavan = Math.floor(sayiAyar(pro?.tavan_usd, PRO_VARSAYILAN.tavan_usd) * 1e6);
+  const tavan = Math.floor(havuzUsd(pro) * 1e6);
   const gunluk = Math.floor(sayiAyar(pro?.gunluk, PRO_VARSAYILAN.gunluk));
   const g = gun(now), esik = now - PRO_KILIT_MS;
   const r = await c.db.prepare(REZ_AL).bind(uid, g, now, musd, uid, esik, uid, g, gunluk, ...FIYAT_BIND(), g, g, musd, tavan).run();
@@ -102,12 +132,17 @@ export async function rezervAl(c, pro, uid, musd, now = Date.now()) {
   if (Number(n.adet) >= gunluk) return { hata: ["pro_gunluk", 429] };
   return { hata: ["tavan", 503] };
 }
+export async function rezervAdim(c, pro, uid, musd, now = Date.now()) {
+  const g = gun(now);
+  const r = await c.db.prepare(REZ_ADIM).bind(uid, g, now, musd, ...FIYAT_BIND(), g, g, musd, Math.floor(havuzUsd(pro) * 1e6)).run();
+  return Number(r?.meta?.changes) === 1 ? { id: Number(r.meta.last_row_id), musd } : { hata: ["tavan", 503] };
+}
 // Rezervi kapatır; kalan = gün boyu sayılmaya devam edecek pay (tam ölçülen çağrıda 0)
 export const rezervKapat = (c, id, kalan) => c.db.prepare("UPDATE aivideo_pro_rezerv SET bitti = 1, musd = ? WHERE id = ?").bind(Math.max(0, Math.ceil(kalan)), id).run();
 
-const noTable = e => /no such (table|column)/i.test(String(e?.message || ""));
-const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
-const LLM_HATA = e => e.kind === "busy" || e.kind === "limit" ? ["llm_busy", 503] : e.kind === "refusal" ? ["refused", 422]
+export const noTable = e => /no such (table|column)/i.test(String(e?.message || ""));
+export const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
+export const LLM_HATA = e => e.kind === "busy" || e.kind === "limit" ? ["llm_busy", 503] : e.kind === "refusal" ? ["refused", 422]
   : e.why === "timeout" || e.why === "idle" ? ["llm_timeout", 503] : ["llm_fail", 502];
 
 // Gövde denetimi → { girdi } ya da { hata: [kod, durum, ek] }
@@ -126,33 +161,74 @@ export function proGovde(body) {
 }
 
 const tohumUret = () => crypto.getRandomValues(new Uint32Array(1))[0];
+export const isIdUret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+export const IS_ID_RE = /^[0-9a-f]{32}$/;
 
-// Asıl iş: rezerv (tavan/kilit/adet) → yönetmen çağrısı → ölçüm → rezerv kapanışı → denetim. Dönüş { durum, govde } (yanıt biçiminden
-// bağımsız; JSON ve NDJSON paylaşır). kaydet ctx'siz çağrılır (beklenir): rezerv ancak gerçek ölçüm yazıldıktan sonra düşer.
-async function yonet(c, a, pro, g, ilerle) {
-  const model = AIVIDEO_MODELLER.includes(pro.model) ? pro.model : PRO_VARSAYILAN.model;
-  const effort = EFFORT.includes(pro.effort) ? pro.effort : PRO_VARSAYILAN.effort;
-  const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens;
+// ---- iş kaydı (göç 0047) ----
+// İade (ONAY #39): yalnız sunucunun doğruladığı arıza (API hatası, model reddi, zaman aşımı) iş 'ariza'ya düşünce yazılır. Kullanıcı
+// başı TR takvim ayında en çok 2 iade (durum 1); fazlası yönetim incelemesine (durum 2). Tek deyim + iş satırı aynı toplu işte (atomik);
+// aynı iş ikinci kez yazılmaz (is_id birincil anahtar). → 1 | 2 | 0 (zaten vardı)
+export async function iadeYaz(c, isId, uid, neden, now = Date.now()) {
+  const ay = gun(now).slice(0, 7);
+  const [r] = await c.db.batch([
+    c.db.prepare(`INSERT OR IGNORE INTO aivideo_pro_iade (is_id, kullanici, ay, neden, durum, zaman)
+      SELECT ?, ?, ?, ?, CASE WHEN (SELECT COUNT(*) FROM aivideo_pro_iade WHERE kullanici = ? AND ay = ? AND durum = 1) < 2 THEN 1 ELSE 2 END, ?`)
+      .bind(isId, uid, ay, String(neden).slice(0, 40), uid, ay, now),
+    c.db.prepare("UPDATE aivideo_pro_is SET iade = COALESCE((SELECT durum FROM aivideo_pro_iade WHERE is_id = ?), iade) WHERE is_id = ?").bind(isId, isId),
+  ]);
+  if (Number(r?.meta?.changes) !== 1) return 0;
+  const d = await c.db.prepare("SELECT durum FROM aivideo_pro_iade WHERE is_id = ?").bind(isId).first();
+  return Number(d?.durum) || 0;
+}
+// Sunucu doğrulamalı arıza: iş durur ('ariza', bitis) ve iade/inceleme kaydı açılır. Bitmiş iş (bitti/taslak/ariza) değişmez.
+export async function arizaYaz(c, isId, uid, kod, now = Date.now()) {
+  const r = await c.db.prepare(`UPDATE aivideo_pro_is SET durum = 'ariza', ariza = ?, bitis = ?
+    WHERE is_id = ? AND durum NOT IN ('bitti', 'taslak', 'ariza')`).bind(kod, now, isId).run();
+  return Number(r?.meta?.changes) === 1 ? iadeYaz(c, isId, uid, kod, now) : 0;
+}
+// Kalite kapısı geçilmedi / video tavanı doldu / tur bitti: son geçerli sürüm iadesiz teslim; iş ücretsiz denemenin kendisi değilse
+// 1 ücretsiz yeniden deneme hakkı (aynı istem, yeni tohum). ek: aynı UPDATE'e eklenecek "sütun = ?" çiftleri.
+export const TASLAK_SET = `durum = 'taslak', bitis = ?, deneme_hak = CASE WHEN kaynak_is IS NULL AND deneme_hak = 0 THEN 1 ELSE deneme_hak END`;
+
+// Asıl iş: rezerv (tavan/kilit/adet) → iş kaydı → yönetmen çağrısı → ölçüm → rezerv kapanışı → denetim → iş kaydı güncellemesi.
+// Dönüş { durum, govde } (yanıt biçiminden bağımsız; JSON ve NDJSON paylaşır). kaydet ctx'siz çağrılır (beklenir): rezerv ancak gerçek
+// ölçüm yazıldıktan sonra düşer. kaynak: ücretsiz yeniden denemede kaynak iş (girdi onun girdisidir; hak rezerv alındıktan sonra atomik düşer).
+async function yonet(c, a, pro, g, ilerle, kaynak = null) {
+  const { model, effort } = elestiriModel(pro);
+  const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens, F = fiyatOf(model);
   const istem = proIstem({ ...g, tohum });
+  const uid = a.user.id, isId = isIdUret(), now = Date.now();
   let rez;
-  try { rez = await rezervAl(c, pro, a.user.id, rezervTahmin(istem, maxTokens)); }
+  try { rez = await rezervAl(c, pro, uid, rezervTahmin(istem, maxTokens)); }
   catch (e) { if (noTable(e)) return { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } }; throw e; }
   if (rez.hata) return { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } };
-  const olc = { ozellik: PRO_OZELLIK, kullanici: a.user.id, site: siteOf(c.origin) };
+  const olc = { ozellik: PRO_OZELLIK, kullanici: uid, site: siteOf(c.origin) };
+  const tahmin = rezervTahmin(istem, maxTokens, F);
   let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
   let r;
   try {
+    if (kaynak) {
+      const h = await c.db.prepare("UPDATE aivideo_pro_is SET deneme_hak = 2 WHERE is_id = ? AND kullanici = ? AND deneme_hak = 1").bind(kaynak, uid).run();
+      if (Number(h?.meta?.changes) !== 1) { kalan = 0; return { durum: 409, govde: { ok: false, error: "deneme_yok", charged: false } }; }
+    }
+    await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
+      VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now, JSON.stringify(g), tohum, kaynak).run();
     try {
       r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
     } catch (e) {
       if (!(e instanceof LlmError)) throw e;
       kalan = 0;
+      let fatura = 0;
       if (faturali(e)) {
         await kaydet(c.env, null, { ...olc, model: e.model || model }, e.usage, e.ms, false);
         // yarıda kalan akış: kaydedilen kısmi tahmin ile rezerv arasındaki fark gün boyu sayılır (toplam = azami tahmin)
         if (e.eksik) kalan = rez.musd - musdOf(e.usage);
+        fatura = e.eksik ? tahmin : musdOf(e.usage, F);
       }
       const [kod, durum] = LLM_HATA(e);
+      // yönetmen arızası iş kaydına yazılır (usd = faturalanan) ve iade/inceleme açılır; yanıt biçimi değişmez
+      await c.db.prepare("UPDATE aivideo_pro_is SET usd = ? WHERE is_id = ?").bind(fatura, isId).run();
+      await arizaYaz(c, isId, uid, kod);
       return { durum, govde: { ok: false, error: kod, charged: false } };
     }
     await kaydet(c.env, null, { ...olc, model: r.model, dusunme: r.dusunme }, r.usage, r.ms, true);
@@ -162,18 +238,23 @@ async function yonet(c, a, pro, g, ilerle) {
   }
   const proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
   const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil });
+  const usd = musdOf(r.usage, fiyatOf(r.model));
+  // denetimi geçmeyen proje sahne aşamasına geçmez: taslak (iadesiz) + ücretsiz deneme hakkı
+  await c.db.prepare(denetim.ok ? "UPDATE aivideo_pro_is SET usd = ?, proje = ?, durum = 'sahne' WHERE is_id = ?"
+    : `UPDATE aivideo_pro_is SET usd = ?, proje = ?, ${TASLAK_SET} WHERE is_id = ?`)
+    .bind(...(denetim.ok ? [usd, JSON.stringify(proje), isId] : [usd, JSON.stringify(proje), Date.now(), isId])).run();
   const u = r.usage;
   return {
     durum: 200,
     govde: {
-      ok: true, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje, denetim,
+      ok: true, is_id: isId, sema: PRO_SEMA_SURUM, istem_surum: PRO_ISTEM_SURUM, proje, denetim,
       kullanim: { model: r.model, effort, tok_in: u.input_tokens, tok_out: u.output_tokens, cache_read: u.cache_read_input_tokens,
         cache_w: u.cache_creation_input_tokens, dusunme: r.dusunme, ms: r.ms },
     },
   };
 }
 
-function ndjson(c, is) {
+export function ndjson(c, is) {
   const { readable, writable } = new TransformStream();
   const w = writable.getWriter(), enc = new TextEncoder();
   const yaz = o => w.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
@@ -201,10 +282,24 @@ export async function proYonetRoute(c) {
   if (!a) return fail("login_required", 401, origin);
   // e-posta kapısı: index.js GATED bu yolu içermez (paylaşılan dosya değişmesin); aynı koşul burada (platform.js emailUnverified)
   if (a.site === SMC_APP && a.user.email_verified === 0 && smtpReady(env)) return fail("email_unverified", 403, origin);
-  const { hata, girdi } = proGovde(body);
-  if (hata) return fail(hata[0], hata[1], origin, hata[2]);
+  // ücretsiz yeniden deneme: { tekrar: is_id } — aynı istem (kaynak işin girdisi), yeni tohum; hak kaynakta 1 ise
+  let girdi, kaynak = null;
+  if (body && typeof body === "object" && "tekrar" in body) {
+    if (typeof body.tekrar !== "string" || !IS_ID_RE.test(body.tekrar)) return fail("bad_input", 400, origin, { field: "tekrar" });
+    let k;
+    try { k = await c.db.prepare("SELECT girdi, deneme_hak FROM aivideo_pro_is WHERE is_id = ? AND kullanici = ?").bind(body.tekrar, a.user.id).first(); }
+    catch (e) { if (noTable(e)) return fail("migration_pending", 503, origin); throw e; }
+    if (!k) return fail("not_found", 404, origin);
+    if (Number(k.deneme_hak) !== 1) return fail("deneme_yok", 409, origin);
+    try { girdi = JSON.parse(k.girdi); } catch { return fail("server", 500, origin); }
+    kaynak = body.tekrar;
+  } else {
+    const g = proGovde(body);
+    if (g.hata) return fail(g.hata[0], g.hata[1], origin, g.hata[2]);
+    girdi = g.girdi;
+  }
   const pro = proAyar(env);
-  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle));
-  const s = await yonet(c, a, pro, girdi);
+  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak));
+  const s = await yonet(c, a, pro, girdi, undefined, kaynak);
   return json(s.govde, s.durum, origin);
 }

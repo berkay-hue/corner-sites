@@ -1,0 +1,328 @@
+// node --test src/aivideo-pro-is.test.mjs — F19-5 + F19-6: iş kaydı (/pro/is), sahne yazarı (/pro/sahne), idempotent LLM adımı,
+// iş başı video tavanı, günlük Pro havuzu, arıza + iade (ONAY #39), ücretsiz yeniden deneme. D1 yerine node:sqlite; gerçek ağ/LLM yok.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  freshDb, call, sahteFetch, HATA_YOK, akis, sahneAkis, RED, F18, isEkle, isOku, kullanim, hepsiKod, SAHNE_IDLER,
+  SONNET_MUSD, OPUS_MUSD, KOD,
+} from "./aivideo-pro-test-ortam.mjs";
+
+const SAHNE = "/gen/aivideo/pro/sahne", YONET = "/gen/aivideo/pro/yonet";
+const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", dil: "tr", sure_sn: 30 };
+const adimlar = (db, isId) => db.prepare("SELECT tur_no, adim, sonuc IS NOT NULL AS dolu, musd FROM aivideo_pro_adim WHERE is_id = ? ORDER BY adim").all(isId).map(r => ({ ...r }));
+const iadeler = (db, uid) => db.prepare("SELECT * FROM aivideo_pro_iade WHERE kullanici = ? ORDER BY zaman").all(uid).map(r => ({ ...r }));
+const acikRezerv = db => db.prepare("SELECT COUNT(*) AS n FROM aivideo_pro_rezerv WHERE bitti = 0").get().n;
+
+test("akış: /yonet iş kaydı açar (durum sahne, usd = ölçüm) → /is proje + sunucunun kurduğu sahne verisi", async () => {
+  const db = freshDb();
+  const { f } = sahteFetch(akis());
+  const y = await call(db, GOVDE, { path: YONET, f });
+  assert.equal(y.status, 200);
+  assert.match(y.body.is_id, /^[0-9a-f]{32}$/);
+  const is = isOku(db, y.body.is_id);
+  assert.equal(is.durum, "sahne");
+  assert.equal(is.kullanici, 2);
+  assert.equal(is.usd, OPUS_MUSD);
+  assert.equal(JSON.parse(is.proje).tohum, is.tohum);
+  const r = await call(db, { is_id: y.body.is_id });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.durum, "sahne");
+  assert.equal(r.body.tur_no, 0);
+  assert.equal(r.body.tur_max, 4);
+  assert.deepEqual(r.body.sahneler.map(s => s.id), SAHNE_IDLER);
+  const k = r.body.sahneler[0];
+  assert.equal(k.kod, null);
+  assert.equal(k.yedek, false);
+  assert.equal(k.veri.pro.sahne, "kapak");
+  assert.equal(k.sure, 3);
+  // yönetici: usd + video tavanı görünür
+  assert.equal(r.body.usd, OPUS_MUSD / 1e6);
+  assert.equal(r.body.tavan_usd, 4.5);
+});
+
+test("erişim: üye (yönetim değil) 404; başkasının işi 404; bozuk is_id 400; olmayan iş 404; oturumsuz 404", async () => {
+  const db = freshDb();
+  const benim = isEkle(db), onun = isEkle(db, { kullanici: 3 });
+  assert.equal((await call(db, { is_id: benim }, { who: "A" })).status, 404);
+  assert.equal((await call(db, { is_id: benim }, { who: null })).status, 404);
+  const b = await call(db, { is_id: onun });
+  assert.equal(b.status, 404);
+  assert.equal(b.body.error, "not_found");
+  assert.equal((await call(db, { is_id: "0".repeat(32) })).status, 404);
+  const k = await call(db, { is_id: "XYZ" });
+  assert.equal(k.status, 400);
+  assert.equal(k.body.field, "is_id");
+  // sahne ucu da aynı
+  assert.equal((await call(db, { is_id: onun, sahne: "kapak" }, { path: SAHNE })).status, 404);
+  assert.equal((await call(db, { is_id: benim, sahne: "Kapak!" }, { path: SAHNE })).body.field, "sahne");
+  // gölge liste: kullanıcı 3 kendi işini görür, B'ninkini görmez
+  const env = { AIVIDEO_F18: F18({ acik: "3" }) };
+  assert.equal((await call(db, { is_id: onun }, { who: "P", env })).status, 200);
+  const p = await call(db, { is_id: benim }, { who: "P", env });
+  assert.equal(p.status, 404);
+  // yönetici olmayan: usd alanı yok
+  assert.equal((await call(db, { is_id: onun }, { who: "P", env })).body.usd, undefined);
+});
+
+test("göç öncesi: 0047 yoksa /is ve /sahne 503 migration_pending", async () => {
+  const db = freshDb({ is: false });
+  const r = await call(db, { is_id: "a".repeat(32) });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "migration_pending");
+  assert.equal((await call(db, { is_id: "a".repeat(32), sahne: "kapak" }, { path: SAHNE })).status, 503);
+});
+
+test("sahne: Sonnet yazar → kod kaydı, usd += ölçüm; aynı istek yeniden → kayıtlı sonuç, fetch yok, ücret yok", async () => {
+  const db = freshDb();
+  const isId = isEkle(db, { usd: 1000 });
+  const { f, istekler } = sahteFetch(sahneAkis());
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.kod, KOD);
+  assert.equal(r.body.yedek, false);
+  assert.equal(r.body.deneme, 1);
+  assert.equal(r.body.hata, null);
+  assert.equal(r.body.tekrar, false);
+  assert.equal(r.body.durum, "sahne");
+  assert.equal(istekler.length, 1);
+  const b = istekler[0].body;
+  assert.equal(b.model, "claude-sonnet-5-5");
+  assert.equal(b.output_config.effort, "low");
+  assert.equal(b.stream, true);
+  assert.match(b.messages[0].content, /<yonerge>/);
+  assert.equal(isOku(db, isId).usd, 1000 + SONNET_MUSD);
+  assert.deepEqual(adimlar(db, isId), [{ tur_no: 0, adim: "sahne:kapak:0", dolu: 1, musd: SONNET_MUSD }]);
+  assert.equal(kullanim(db, "avpro_sahne").length, 1);
+  assert.equal(acikRezerv(db), 0);
+  const t = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f: HATA_YOK });
+  assert.equal(t.status, 200);
+  assert.equal(t.body.kod, KOD);
+  assert.equal(t.body.tekrar, true);
+  assert.equal(isOku(db, isId).usd, 1000 + SONNET_MUSD);
+  assert.equal(kullanim(db, "avpro_sahne").length, 1);
+  // /is sahne satırını gösterir
+  const s = (await call(db, { is_id: isId })).body.sahneler.find(x => x.id === "kapak");
+  assert.equal(s.kod, KOD);
+  assert.equal(s.deneme, 1);
+});
+
+test("sahne: denetimden geçmeyen kod → 2 yeniden yazım (önceki hata istemde), 3.'de kütüphane sahnesi (yedek)", async () => {
+  const db = freshDb();
+  const isId = isEkle(db);
+  const kotu = "x";
+  const { f, istekler } = sahteFetch(sahneAkis(kotu), sahneAkis(kotu), sahneAkis(kotu));
+  const r1 = await call(db, { is_id: isId, sahne: "cevap_1" }, { path: SAHNE, f });
+  assert.equal(r1.status, 200);
+  assert.equal(r1.body.kod, null);
+  assert.equal(r1.body.yedek, false);
+  assert.equal(r1.body.deneme, 1);
+  assert.ok(r1.body.hata);
+  assert.doesNotMatch(istekler[0].body.messages[0].content, /Önceki yazım/);
+  const r2 = await call(db, { is_id: isId, sahne: "cevap_1" }, { path: SAHNE, f });
+  assert.equal(r2.body.deneme, 2);
+  assert.match(istekler[1].body.messages[0].content, /Önceki yazım/);
+  const r3 = await call(db, { is_id: isId, sahne: "cevap_1" }, { path: SAHNE, f });
+  assert.equal(r3.body.deneme, 3);
+  assert.equal(r3.body.yedek, true);
+  assert.equal(r3.body.kod, null);
+  assert.equal(istekler.length, 3);
+  // yedek kesin: dördüncü istek kayıtlı sonuç (fetch yok)
+  const r4 = await call(db, { is_id: isId, sahne: "cevap_1" }, { path: SAHNE, f: HATA_YOK });
+  assert.equal(r4.body.tekrar, true);
+  assert.equal(r4.body.yedek, true);
+  assert.equal(isOku(db, isId).usd, 3 * SONNET_MUSD);
+});
+
+test("sahne: model reddi başarısız yazım sayılır (hata red), iş arızaya düşmez, iade yok", async () => {
+  const db = freshDb();
+  const isId = isEkle(db);
+  const { f, istekler } = sahteFetch(RED("claude-sonnet-5-5"), sahneAkis());
+  const r = await call(db, { is_id: isId, sahne: "kapanis" }, { path: SAHNE, f });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.hata, "red");
+  assert.equal(r.body.deneme, 1);
+  assert.equal(isOku(db, isId).durum, "sahne");
+  assert.equal(isOku(db, isId).hata_say, 0);
+  const r2 = await call(db, { is_id: isId, sahne: "kapanis" }, { path: SAHNE, f });
+  assert.equal(r2.body.kod, KOD);
+  assert.equal(r2.body.deneme, 2);
+  assert.match(istekler[1].body.messages[0].content, /model reddi/);
+  assert.deepEqual(iadeler(db, 2), []);
+});
+
+test("sahne: son sahne yazılınca iş 'tur'a geçer; 'tur'da yazılmamış sahne 409 durum; olmayan sahne 404", async () => {
+  const db = freshDb();
+  const kodlar = hepsiKod();
+  delete kodlar.kapanis;
+  kodlar.cevap_4 = null;   // yedek
+  const isId = isEkle(db, { kodlar });
+  assert.equal((await call(db, { is_id: isId, sahne: "yok_boyle" }, { path: SAHNE })).body.error, "sahne_yok");
+  const { f } = sahteFetch(sahneAkis());
+  const r = await call(db, { is_id: isId, sahne: "kapanis" }, { path: SAHNE, f });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.durum, "tur");
+  assert.equal(isOku(db, isId).durum, "tur");
+  const i = await call(db, { is_id: isId });
+  assert.equal(i.body.durum, "tur");
+  assert.equal(i.body.sahneler.find(s => s.id === "cevap_4").yedek, true);
+  const db2 = freshDb();
+  const t = isEkle(db2, { durum: "tur" });
+  const d = await call(db2, { is_id: t, sahne: "kapak" }, { path: SAHNE });
+  assert.equal(d.status, 409);
+  assert.equal(d.body.error, "durum");
+});
+
+test("tavan (video): azami tahmin iş tavanını aşarsa çağrı yok, iş taslak + 1 ücretsiz deneme hakkı, 409 tavan_video", async () => {
+  const db = freshDb();
+  const isId = isEkle(db, { usd: 5000 });
+  const env = { AIVIDEO_F18: F18({ acik: "", tavan: 0.01 }) };
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, env, f: HATA_YOK });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, "tavan_video");
+  assert.equal(r.body.taslak, true);
+  const is = isOku(db, isId);
+  assert.equal(is.durum, "taslak");
+  assert.equal(is.deneme_hak, 1);
+  assert.equal(is.usd, 5000);
+  assert.ok(is.bitis > 0);
+  assert.deepEqual(adimlar(db, isId), []);
+  // ücretsiz denemenin kendisi taslağa düşerse yeni hak doğmaz
+  const db2 = freshDb();
+  const k = isEkle(db2, { kaynak_is: "b".repeat(32) });
+  await call(db2, { is_id: k, sahne: "kapak" }, { path: SAHNE, env });
+  assert.equal(isOku(db2, k).deneme_hak, 0);
+});
+
+test("tavan (havuz): günlük Pro havuzu dolu → 503 tavan, fetch yok, usd ve adım geri alınır", async () => {
+  const db = freshDb();
+  const isId = isEkle(db, { usd: 777 });
+  const env = { AIVIDEO_F18: F18({ acik: "", havuz: 0.01 }) };
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, env, f: HATA_YOK });
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "tavan");
+  assert.equal(isOku(db, isId).usd, 777);
+  assert.equal(isOku(db, isId).durum, "sahne");
+  assert.deepEqual(adimlar(db, isId), []);
+  assert.equal(acikRezerv(db), 0);
+});
+
+test("arıza: 3. geçici LLM hatası (API 500) → iş 'ariza' + iade 1; usd faturasız hatada değişmez; adım kilidi bırakılır", async () => {
+  const db = freshDb();
+  const isId = isEkle(db, { usd: 100 });
+  const { f } = sahteFetch({ status: 500 }, { status: 529 }, { status: 500 });
+  const r1 = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r1.status, 503);
+  assert.equal(r1.body.error, "llm_busy");
+  assert.equal(r1.body.ariza, undefined);
+  assert.equal(isOku(db, isId).hata_say, 1);
+  assert.equal(isOku(db, isId).usd, 100);
+  assert.deepEqual(adimlar(db, isId), []);
+  await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  const r3 = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r3.status, 503);
+  assert.equal(r3.body.ariza, true);
+  assert.equal(r3.body.iade, 1);
+  const is = isOku(db, isId);
+  assert.equal(is.durum, "ariza");
+  assert.equal(is.ariza, "llm_busy");
+  assert.equal(is.iade, 1);
+  assert.equal(acikRezerv(db), 0);
+  // arızalı işte sahne yazılmaz
+  const s = await call(db, { is_id: isId, sahne: "cevap_1" }, { path: SAHNE });
+  assert.equal(s.status, 409);
+  assert.equal((await call(db, { is_id: isId })).body.ariza, "llm_busy");
+});
+
+test("iade: ayda en çok 2 iade (durum 1); üçüncü arıza yönetim incelemesine (durum 2)", async () => {
+  const db = freshDb();
+  const sonuc = [];
+  for (let n = 0; n < 3; n++) {
+    const isId = isEkle(db, { kodlar: null });
+    db.prepare("UPDATE aivideo_pro_is SET hata_say = 2 WHERE is_id = ?").run(isId);
+    const { f } = sahteFetch({ status: 500 });
+    const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+    sonuc.push(r.body.iade);
+    assert.equal(isOku(db, isId).iade, r.body.iade);
+  }
+  assert.deepEqual(sonuc, [1, 1, 2]);
+  assert.deepEqual(iadeler(db, 2).map(r => r.durum), [1, 1, 2]);
+  // başka kullanıcının sayacı ayrı
+  const env = { AIVIDEO_F18: F18({ acik: "3" }) };
+  const p = isEkle(db, { kullanici: 3 });
+  db.prepare("UPDATE aivideo_pro_is SET hata_say = 2 WHERE is_id = ?").run(p);
+  const r = await call(db, { is_id: p, sahne: "kapak" }, { who: "P", env, path: SAHNE, f: sahteFetch({ status: 500 }).f });
+  assert.equal(r.body.iade, 1);
+});
+
+test("hata: faturasız 400 (llm_fail) da arıza sayacını artırır; 4xx ölçüm yazmaz", async () => {
+  const db = freshDb();
+  const isId = isEkle(db);
+  const { f } = sahteFetch({ status: 400 });
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, "llm_fail");
+  assert.equal(isOku(db, isId).hata_say, 1);
+  assert.equal(isOku(db, isId).usd, 0);
+  assert.equal(kullanim(db, "avpro_sahne").length, 0);
+});
+
+test("idempotent: sürmekte olan adım (taze kilit) → 409 suruyor, fetch yok; bayat kilit devralınır", async () => {
+  const db = freshDb();
+  const isId = isEkle(db);
+  db.prepare("INSERT INTO aivideo_pro_adim (is_id, tur_no, adim, sonuc, musd, zaman) VALUES (?, 0, 'sahne:kapak:0', NULL, 0, ?)").run(isId, Date.now());
+  const r = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f: HATA_YOK });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, "suruyor");
+  db.prepare("UPDATE aivideo_pro_adim SET zaman = ? WHERE is_id = ?").run(Date.now() - 10 * 60e3, isId);
+  const { f } = sahteFetch(sahneAkis());
+  const r2 = await call(db, { is_id: isId, sahne: "kapak" }, { path: SAHNE, f });
+  assert.equal(r2.status, 200);
+  assert.equal(r2.body.kod, KOD);
+});
+
+test("NDJSON: akis:true → bekle satırı + son satırı (kod)", async () => {
+  const db = freshDb();
+  const isId = isEkle(db);
+  const { f } = sahteFetch(sahneAkis());
+  const r = await call(db, { is_id: isId, sahne: "kapak", akis: true }, { path: SAHNE, f, ham: true });
+  assert.equal(r.status, 200);
+  assert.match(r.type, /ndjson/);
+  const satir = r.metin.trim().split("\n").map(s => JSON.parse(s));
+  assert.equal(satir[0].t, "bekle");
+  const son = satir.at(-1);
+  assert.equal(son.t, "son");
+  assert.equal(son.kod, KOD);
+});
+
+test("yeniden deneme: taslak işte {tekrar} → yeni iş (kaynak_is, aynı girdi), kaynakta hak 2; ikinci deneme 409 deneme_yok", async () => {
+  const db = freshDb();
+  const k = isEkle(db, { durum: "taslak", deneme_hak: 1 });
+  const { f } = sahteFetch(akis());
+  const r = await call(db, { tekrar: k }, { path: YONET, f });
+  assert.equal(r.status, 200);
+  const yeni = isOku(db, r.body.is_id);
+  assert.equal(yeni.kaynak_is, k);
+  assert.equal(yeni.girdi, isOku(db, k).girdi);
+  assert.equal(isOku(db, k).deneme_hak, 2);
+  const r2 = await call(db, { tekrar: k }, { path: YONET, f: HATA_YOK });
+  assert.equal(r2.status, 409);
+  assert.equal(r2.body.error, "deneme_yok");
+  // başkasının işi 404, hakkı olmayan iş 409
+  const o = isEkle(db, { kullanici: 3, durum: "taslak", deneme_hak: 1 });
+  assert.equal((await call(db, { tekrar: o }, { path: YONET })).status, 404);
+  const h = isEkle(db, { durum: "bitti" });
+  assert.equal((await call(db, { tekrar: h }, { path: YONET })).body.error, "deneme_yok");
+  assert.equal((await call(db, { tekrar: "x" }, { path: YONET })).body.field, "tekrar");
+});
+
+test("yönetmen arızası: model reddi → iş 'ariza' + iade 1 (yanıt biçimi değişmez: 422 refused)", async () => {
+  const db = freshDb();
+  const { f } = sahteFetch(RED());
+  const r = await call(db, GOVDE, { path: YONET, f });
+  assert.equal(r.status, 422);
+  assert.equal(r.body.error, "refused");
+  const is = db.prepare("SELECT * FROM aivideo_pro_is").get();
+  assert.equal(is.durum, "ariza");
+  assert.equal(is.iade, 1);
+  assert.equal(iadeler(db, 2).length, 1);
+});
