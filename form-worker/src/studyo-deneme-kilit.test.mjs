@@ -87,8 +87,8 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f11", "studyo-linkedin-yayin.js": "f2",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f1", "studyo-blog-yayin.js": "f1",
-    "aivideo.js": "f28", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f4", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f10",
+    "aivideo.js": "f29", "aivideo.css": "f17", "aivideo-projeler.js": "f3", "aivideo-palet.js": "f2", "aivideo-sema.js": "f10", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f3", "aivideo-seslendir.js": "f5", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f7", "aivideo-akis.js": "f7", "aivideo-disa.js": "f11",
     "aivideo-sahne-host.js": "f11", "aivideo-ozel.js": "f9", "aivideo-gorsel-dil.js": "f1",
     /* F12-6: Brif ayrıntıları + KOD/HATA tabloları (aivideo.js 900 satır sınırı) */
     "aivideo-brif.js": "f2",
@@ -136,7 +136,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* F12-6: brif modülü */
     "aivideo-brif.js",
     /* F14: klip katmanı + klip arayüzü yalnız iki AI Video sayfasında */
-    "aivideo-klip.js", "aivideo-klip-arayuz.js"]) assert.equal(sayi[m], 2, m);
+    "aivideo-klip.js", "aivideo-klip-arayuz.js",
+    /* F18-1: kelime kelime altyazı katmanı yalnız iki AI Video sayfasında */
+    "aivideo-altyazi.js"]) assert.equal(sayi[m], 2, m);
   /* F11: sahne sandbox host iki AI Video sayfasında + yönetim Sahne kütüphanesi önizlemesinde */
   assert.equal(sayi["aivideo-sahne-host.js"], 3);
   /* F11b: görsel dil kataloğu iki AI Video sayfasında (paletten önce) + yönetim Sahne kütüphanesinde (görsel dil adı) */

@@ -800,8 +800,10 @@
     return harita;
   }
 
-  /* kareCiz(ctx, film, t, {w, h, logo, logoAyar, cueler, yak, ozel}) — önizlemeyle aynı: motor + logo (logoCiz) + altyazı.
-     ozel: ozelAl çıktısı (dışa aktarma); yoksa motor önizleme kaynağını (ozelKaynak) kullanır. */
+  /* kareCiz(ctx, film, t, {w, h, logo, logoAyar, cueler, yak, ozel, kelime, platform}) — önizlemeyle aynı: motor + logo (logoCiz) + altyazı.
+     ozel: ozelAl çıktısı (dışa aktarma); yoksa motor önizleme kaynağını (ozelKaynak) kullanır.
+     F18-1: kelime (SmcAvAltyazi.cizelge) varsa seslendirilen sahnelerde kelime kelime altyazı (platform güvenli alanında);
+     kelimesiz sahnede / modül yoksa sahne altyazısı aynen. */
   function kareCiz(ctx, film, t, o) {
     const M = kok.SmcAvMotor, w = o.w, h = o.h;
     const mo = { w, h, fps: FPS };
@@ -815,6 +817,8 @@
     if (o.yak) {
       /* alttaki logo altyazı bandına uzanıyorsa altyazı logonun üstüne kalkar (u boşlukla); Sonda'da ('son') taban yok */
       const taban = k && k.konum !== 'son' && k.konum.slice(-3) === 'alt' ? k.y - Math.min(w, h) / 100 : null;
+      const AY = kok.SmcAvAltyazi;
+      if (o.kelime && AY && typeof AY.ciz === 'function' && AY.ciz(ctx, o.kelime, t, w, h, { taban, platform: o.platform })) return;
       altyaziCiz(ctx, cueBul(o.cueler || [], t), w, h, M, taban);
     }
   }
@@ -983,7 +987,7 @@
       const cv = tuval(w, h), ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
       sonIsit(o.logo);
       const qmax = o.ios ? 2 : 6, anahtar = FPS * ANAHTAR_SN, cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
-        logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
+        kelime: o.kelime || null, platform: o.platform, logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
       for (let k = 0; k < toplam; k++) {
         if (iptalMi(o.sinyal)) throw hataYap('iptal');
         if (gizli) await gorunurBekle();
@@ -1037,7 +1041,7 @@
     if (typeof cv.captureStream !== 'function') throw hataYap('destek');
     sonIsit(o.logo);
     const ctx = cv.getContext('2d'), cizO = { w, h, logo: o.logo, logoAyar: o.logoAyar, yak: o.yak, cueler: cueler(film),
-        logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
+        kelime: o.kelime || null, platform: o.platform, logoKarar: o.logoKarar, logoPay: logoPay(w, h, film, o.logoAyar, o.logo) };
     cizO.ozel = await ozelAl(film, 0, w, h);
     await klipBekle(film, 0);
     kareCiz(ctx, film, 0, cizO);

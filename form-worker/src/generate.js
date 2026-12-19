@@ -33,6 +33,8 @@ import { makeLlm, LlmError, SPECS, videoSpec } from "./llm.js";
 import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { seoRoute } from "./seo.js";
 import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
+import { f18Acik } from "./aivideo-posttan.js";
+import { zamanliYanit } from "./aivideo-altyazi.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
 import { siteConf } from "./sites.js";
 import { MONTH_KIND, KIND_NAME, planLimits, trialMonth, SES_EK } from "./plans.js";
@@ -1358,12 +1360,14 @@ export async function ttsModelSec(env, db, mod) {
   } catch (e) { if (!noTable(e)) console.log("tts model", e?.message?.slice(0, 80)); }
   return ttsModel(env);
 }
-// Tek ElevenLabs çağrısı → {ok:true, audio} | {ok:false, status, code} (HTTP hata) | {ok:false, hata} (istisna/boş ses)
-async function ttsCagir(get, env, vid, metin, dil, model, ms = TTS_TIMEOUT) {
+// Tek ElevenLabs çağrısı → {ok:true, audio, kelime?} | {ok:false, status, code} (HTTP hata) | {ok:false, hata} (istisna/boş ses)
+// F18-1 zamanli: /with-timestamps (JSON audio_base64 + alignment). Ses yok/JSON bozuk → {ok:false, hata:"zamanli"} (yedek/iade);
+// alignment null → ses yine kullanılır, kelime null (istemci sahne altyazısına düşer; ikinci ücretli çağrı yapılmaz).
+async function ttsCagir(get, env, vid, metin, dil, model, ms = TTS_TIMEOUT, zamanli = false) {
   try {
-    const res = await get(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=${ttsFormat(env)}`, {
+    const res = await get(`https://api.elevenlabs.io/v1/text-to-speech/${vid}${zamanli ? "/with-timestamps" : ""}?output_format=${ttsFormat(env)}`, {
       method: "POST",
-      headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: "audio/mpeg", "User-Agent": "corner-forms-tts" },
+      headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "Content-Type": "application/json", Accept: zamanli ? "application/json" : "audio/mpeg", "User-Agent": "corner-forms-tts" },
       body: JSON.stringify(ttsBody(metin, { dil }, model)),
       signal: AbortSignal.timeout(ms),
     });
@@ -1371,6 +1375,12 @@ async function ttsCagir(get, env, vid, metin, dil, model, ms = TTS_TIMEOUT) {
       let code = "";
       try { const j = await res.json(); code = j?.detail?.code || j?.detail?.status || j?.detail?.type || ""; } catch { /* gövde JSON değil */ }
       return { ok: false, status: res.status, code };
+    }
+    if (zamanli) {
+      let j = null;
+      try { j = await res.json(); } catch { j = null; }
+      const z = zamanliYanit(j);
+      return z && z.audio.byteLength ? { ok: true, audio: z.audio, kelime: z.kelime } : { ok: false, hata: "zamanli" };
     }
     const audio = await res.arrayBuffer();
     return audio && audio.byteLength ? { ok: true, audio } : { ok: false, hata: "bos" };
@@ -1579,8 +1589,12 @@ async function ttsRoute(c) {
     try { await db.batch(back); } catch (e) { console.log("tts iade", e?.message?.slice(0, 80)); }
     return ttsFail("tts_hata", 502, origin, neden ? { neden } : undefined);
   };
+  // F18-1: AI Video kelime kelime altyazı — zaman:true + AIVIDEO_F18.altyazi açıksa /with-timestamps (JSON: audio_base64 + alignment).
+  // Ücret farkı belgede yok (doğrulanamadı) → yalnız bayrakla; bayrak/oturum hatası normal yola düşer. Örnek dinlemede yok.
+  let zamanli = false;
+  if (!ornek && body?.zaman === true) { try { zamanli = await f18Acik(c, uid, "altyazi"); } catch (e) { console.log("tts altyazi bayrak", e?.message?.slice(0, 80)); } }
   const get = io.fetch; // ayrık çağrı (Illegal invocation)
-  const sonuc = await ttsYedekli(await ttsModelSec(env, db, body?.mod), (m, ms) => ttsCagir(get, env, v.vid, metin, dil, m, ms));
+  const sonuc = await ttsYedekli(await ttsModelSec(env, db, body?.mod), (m, ms) => ttsCagir(get, env, v.vid, metin, dil, m, ms, zamanli));
   // v3 düşüp v2 yedeği çalıştıysa ilk deneme de ücretlenmiş olabilir: tc ayrıca n karakter (iade olsa bile kalır)
   if (sonuc.ilkUcretli) await tcEkle(env, db, n, "yedek");
   if (!sonuc.ok) {
@@ -1611,6 +1625,11 @@ async function ttsRoute(c) {
   if (sonuc.model !== TTS_MODEL_DEFAULT) {
     headers["x-ses-model"] = sonuc.model;
     headers["access-control-expose-headers"] = (headers["access-control-expose-headers"] ? headers["access-control-expose-headers"] + ", " : "") + "x-ses-model";
+  }
+  // F18-1: kelime zamanları (base64 UTF-8 JSON {v, k:[[kelime, bas_ms, bit_ms]]}, son metne göre); yoksa başlık yok → sahne altyazısı
+  if (sonuc.kelime) {
+    headers["x-ses-kelime"] = sonuc.kelime;
+    headers["access-control-expose-headers"] = (headers["access-control-expose-headers"] ? headers["access-control-expose-headers"] + ", " : "") + "x-ses-kelime";
   }
   return new Response(audio, { status: 200, headers });
 }

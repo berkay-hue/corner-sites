@@ -5,7 +5,7 @@
    window.smcHak.av(r) ile window.smcHak.aivideo = {acik, kalan} yazar + document'a 'smc:aivideo' olayı atar.
    acik: true → araç; false → "Çok yakında" duvarı (uç zaten 404 döner); null → yanıt alınamadı.
    Motor: aivideo-palet.js → aivideo-sema.js → aivideo-motor.js (window.SmcAvPalet/SmcAvSema/SmcAvMotor), ardından aivideo-mux.js →
-   aivideo-ses.js → aivideo-seslendir.js → aivideo-arayuz.js → aivideo-akis.js → aivideo-disa.js → aivideo-ozel.js → studyo-kurgu-yayin.js → aivideo-puan-etiket.js → aivideo-puan.js → aivideo-brif.js (window.AivideoMux/SmcAvSes/SmcAvSeslendir/SmcAvArayuz/SmcAvAkis/SmcAvDisa/SmcAvOzel/SmcAvPuan/SmcAvBrif; F11 kabuk köprüsü SmcAvSahne motordan önce); hepsi bu dosyadan önce defer yüklenir.
+   aivideo-ses.js → aivideo-seslendir.js → aivideo-altyazi.js (F18-1 SmcAvAltyazi) → aivideo-arayuz.js → aivideo-akis.js → aivideo-disa.js → aivideo-ozel.js → studyo-kurgu-yayin.js → aivideo-puan-etiket.js → aivideo-puan.js → aivideo-brif.js (window.AivideoMux/SmcAvSes/SmcAvSeslendir/SmcAvArayuz/SmcAvAkis/SmcAvDisa/SmcAvOzel/SmcAvPuan/SmcAvBrif; F11 kabuk köprüsü SmcAvSahne motordan önce); hepsi bu dosyadan önce defer yüklenir.
    Ağ: bu dosyadan yalnız POST /gen/aivideo (mod plan|revize|istem; F11 sahne/sahne_sonuc + /gen/quota kredisi SmcAvOzel'de; F13-1 puan/puanlar SmcAvPuan'da (aivideo-puan.js); Bearer oturum jetonu + Turnstile, istem Turnstile'sız). İstem ve elle düzenleme hak harcamaz.
    Seslendirme (F8) isteklerini SmcAvSeslendir yapar (/gen/tts; hak harcayan istek yalnız kullanıcı onayıyla).
    Güvenlik (PLAN E4): DOM yalnız createElement/textContent/setAttribute; IndexedDB taslakları güvenilmez sayılır, açılırken aivideoTemizle'den
@@ -552,6 +552,8 @@ function disaPanel(sv,sesK){
     if(!dosya){var x=new Error('bos');x.kod='bos';x.ses=true;return Promise.reject(x)}
     var p=sonSes&&sonSes.dosya===dosya&&Math.abs(sonSes.sure-sr)<0.01?Promise.resolve(sonSes.r):SS.kullaniciSes(dosya,{sure:sr,dusuk:DUSUK}).then(function(r){sonSes={dosya:dosya,sure:sr,r:r};return r});
     return p.then(function(r){if(!onizle&&(r.kirpildi||r.donguldu))notYaz('not',r.kirpildi?MT.kirpildi:MT.donguldu);o.dosya=r;return SS.hazirla(film,o)}).catch(isle)}
+  /* F18-1: kelime kelime altyazı çizelgesi — yalnız altyazı yakılıyor + ses videoda + seslendirme klipleri kelime zamanlıysa; yoksa null (sahne altyazısı) */
+  function kelimeAl(s){var A=w.SmcAvAltyazi;if(s==='yok'||!A||!sv||!yak.i.checked)return null;try{return A.cizelge(sv.klipler(),filmSure())}catch(_){return null}}
   function ilerle(o,asama){var y=Math.max(0,Math.min(100,Math.round(o*100)));pr.value=y;pr.setAttribute('aria-valuenow',String(y));if(PY)PY.ilerle(y);
     var m=asama==='ses'?T('Ses hazırlanıyor…','Preparing audio…'):asama==='yaziliyor'?T('Dosya yazılıyor…','Writing the file…'):asama==='yeniden'?T('Dosya 25 MB\'ı aştı; daha düşük bit hızıyla yeniden kodlanıyor: %','The file exceeded 25 MB; re-encoding at a lower bitrate: ')+y+(EN?'%':''):asama==='kayit'?T('Kaydediliyor: %','Recording: ')+y+(EN?'%':''):T('Kodlanıyor: %','Encoding: ')+y+(EN?'%':'');
     if(asama==='kayit'||asama==='kodlama'||asama==='yeniden'){if(Math.floor(y/10)===sonYuzde)return;sonYuzde=Math.floor(y/10)}ilD.textContent=m}
@@ -572,7 +574,7 @@ function disaPanel(sv,sesK){
     /* ilD aria-live + role=status: metin değişimi kendiliğinden duyurulur; ayrıca duyur() çağrılmaz (çift okuma olmasın) */
     ilerle(0,'ses');
     /* F15: ses + Otomatik kararı + renge uyumlu logo birlikte beklenir; yayın kartı aynı karar ve logoyu alır */Promise.all([s==='yok'?null:sesHazirla(film),kararAl(),P.turP]).then(function(x){var buf=x[0];sesBuf=buf;anl.logoKarar=x[1];anl.logo=P.logoBmp;if(sin.aborted){var x=new Error('iptal');x.kod='iptal';throw x}
-      return D.aktar(film,{yol:yol,mime:m.mime,codec:m.avc,olcu:m.olcu,ses:buf,baglam:bag,logo:P.logoBmp,logoAyar:P.logoAyar,yak:yak.i.checked,logoKarar:x[1],sinyal:sin,ios:IOS,dusuk:DUSUK,ilerleme:ilerle,
+      return D.aktar(film,{yol:yol,mime:m.mime,codec:m.avc,olcu:m.olcu,ses:buf,baglam:bag,logo:P.logoBmp,logoAyar:P.logoAyar,yak:yak.i.checked,logoKarar:x[1],sinyal:sin,kelime:kelimeAl(s),ios:IOS,dusuk:DUSUK,ilerleme:ilerle,
         gorunurluk:function(g){if(no!==isNo)return;bant.textContent=kayit?(g?T('Kayıt duraklatıldı; devam etmesi için bu sekmeye dön.','Recording paused; return to this tab to continue.'):T('Kayıt sürüyor; sayfa açık kalsın.','Recording resumed; keep the page open.'))
           :(g?T('Dışa aktarma duraklatıldı; devam etmesi için bu sekmeye dön.','Export paused; return to this tab to continue.'):T('Dışa aktarma sürüyor; sayfa açık kalsın.','Export resumed; keep the page open.'));duyur(bant.textContent)}})
     }).then(function(r){if(no!==isNo)return;if(sin.aborted){bitir();if(PY){PY.altan();PY.hazir(git)}notYaz('not',hata({kod:'iptal'}));return}bitir();sonuc(r,ad,sesBuf,s,anl)},function(x){if(no!==isNo)return;bitir();if(PY)PY.hazir(git);notYaz(x&&x.kod==='iptal'?'not':'not not-hata',hata(x));if(PY&&PY.altan())PY.git();else git.focus()});
