@@ -71,7 +71,7 @@ test("F12-8a ?v: motor f10, aivideo.js f25 (F14 birleştirme) (TR+EN)", () => {
   for (const y of ["ai-video.html", "en/ai-video.html"]) {
     const h = readFileSync(new URL("../../sites/app.socialmediacorner.co/" + y, import.meta.url), "utf8");
     assert.ok(h.includes('/assets/aivideo-motor.js?v=f12"'), y);
-    assert.ok(h.includes('/assets/aivideo.js?v=f28"'), y);
+    assert.ok(h.includes('/assets/aivideo.js?v=f29"'), y);
   }
   assert.ok(KAYNAK.split("\n").length <= 900, "aivideo.js ≤ 900 satır");
 });

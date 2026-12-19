@@ -188,11 +188,11 @@ test("F12-6 aivideo.js kaynak pinleri: brif_ek yalnız yaratıcıda, istem kip, 
   assert.match(JS, /gonder:function\(dz,t,ilerle,sk\)\{var g=AK\.gelistirGovde\(f,pid,dz,t,pp\.sure,sk\)/);
 });
 
-test("F12-6 sayfalar: brif f2 → klip-arayuz f2 (F14) → aivideo.js f28 (F18-2) art arda, ?v değerleri TR/EN aynı", () => {
+test("F12-6 sayfalar: brif f2 → klip-arayuz f2 (F14) → aivideo.js f29 (F18-1) art arda, ?v değerleri TR/EN aynı", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(p);
     assert.match(h, /aivideo\.css\?v=f17"/, p);
-    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f28" defer><\/script>/, p);
+    assert.match(h, /<script src="\/assets\/aivideo-brif\.js\?v=f2" defer><\/script>\n<script src="\/assets\/aivideo-klip-arayuz\.js\?v=f3" defer><\/script>\n<script src="\/assets\/aivideo\.js\?v=f29" defer><\/script>/, p);
     assert.match(h, /aivideo-arayuz\.js\?v=f7"/, p); assert.match(h, /aivideo-akis\.js\?v=f7"/, p);
     assert.equal((h.match(/aivideo-brif\.js/g) || []).length, 1, p);
   }
