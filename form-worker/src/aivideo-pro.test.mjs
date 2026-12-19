@@ -18,7 +18,7 @@ registerHooks({
 globalThis.fetch = async () => { throw new Error("gerçek ağ çağrısı yasak"); };
 
 const { generate } = await import("./generate.js");
-const { proAyar, proGovde, PRO_OZELLIK, PRO_VARSAYILAN } = await import("./aivideo-pro.js");
+const { proAyar, proGovde, proTavan, rezervAl, rezervKapat, musdOf, PRO_OZELLIK, PRO_VARSAYILAN, PRO_KILIT_MS } = await import("./aivideo-pro.js");
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const SCHEMA = read("../schema.sql");
@@ -54,13 +54,14 @@ const sha = t => createHash("sha256").update(t).digest("hex");
 const tok = ch => ch.repeat(43);
 const IP = "203.0.113.7";
 
-// Kullanıcılar: A=1 basic, B=2 basic + admin, P=3 pro. usage: 0036 (llm_usage); dusunme: 0045; dogrula: 0023
-function freshDb({ usage = true, dusunme = true, dogrula = false } = {}) {
+// Kullanıcılar: A=1 basic, B=2 basic + admin, P=3 pro. usage: 0036 (llm_usage); dusunme: 0045; rezerv: 0046; dogrula: 0023
+function freshDb({ usage = true, dusunme = true, rezerv = true, dogrula = false } = {}) {
   const db = new DatabaseSync(":memory:");
   db.exec(SCHEMA);
   for (const m of BASE) db.exec(m);
   if (usage) db.exec(M("0036_llm_usage"));
   if (usage && dusunme) db.exec(M("0045_llm_usage_dusunme"));
+  if (rezerv) db.exec(M("0046_aivideo_pro_rezerv"));
   if (dogrula) db.exec(M("0023_email_verify"));
   const u = (ch, plan) => {
     const id = Number(db.prepare("INSERT INTO users (site, email, name, role, pass, plan, plan_limits, created_at) VALUES (?, ?, 'Ad', 'brand', 'x', ?, NULL, datetime('now'))")
@@ -135,22 +136,39 @@ const GOVDE = { istem: "Pazarlama için 4 kutulu seç videosu", bicim: "oto", di
 const kullanim = db => db.prepare("SELECT * FROM llm_usage WHERE feature = ?").all(PRO_OZELLIK).map(r => ({ ...r }));
 
 // ---- kapı ----
-test("proAyar: bozuk/eksik JSON ya da pro anahtarı yok → null", () => {
-  assert.equal(proAyar({}), null);
-  assert.equal(proAyar({ AIVIDEO_F18: "" }), null);
-  assert.equal(proAyar({ AIVIDEO_F18: "{bozuk" }), null);
-  assert.equal(proAyar({ AIVIDEO_F18: JSON.stringify({ baska: 1 }) }), null);
-  assert.equal(proAyar({ AIVIDEO_F18: JSON.stringify({ pro: [1] }) }), null);
+test("proAyar: yalnız \"pro\":false null; eksik/bozuk/dizi → yalnız yönetim ({acik:\"\"}); dizgi/sayı kısa biçim = acik", () => {
+  for (const v of [undefined, "", "{bozuk", "null", "[1]", JSON.stringify({ baska: 1 }), JSON.stringify({ pro: [1] }), JSON.stringify({ pro: null })])
+    assert.deepEqual(proAyar({ AIVIDEO_F18: v }), { acik: "" }, String(v));
+  assert.deepEqual(proAyar({}), { acik: "" });
+  assert.equal(proAyar({ AIVIDEO_F18: F18(false) }), null);
+  assert.deepEqual(proAyar({ AIVIDEO_F18: F18("") }), { acik: "" });
+  assert.deepEqual(proAyar({ AIVIDEO_F18: F18(" 1 ") }), { acik: "1" });
+  assert.deepEqual(proAyar({ AIVIDEO_F18: F18("3,7") }), { acik: "3,7" });
+  assert.deepEqual(proAyar({ AIVIDEO_F18: F18(1) }), { acik: "1" });
   assert.deepEqual(proAyar({ AIVIDEO_F18: F18({ acik: "1" }) }), { acik: "1" });
 });
 
-test("kapı: pro kapalıyken yönetici dahil herkese 404 (fetch çağrılmaz)", async () => {
+test("kapı: \"pro\":false → yönetici dahil herkese 404 (fetch çağrılmaz)", async () => {
   const db = freshDb();
-  for (const env of [{ AIVIDEO_F18: undefined }, { AIVIDEO_F18: "" }, { AIVIDEO_F18: "{bozuk" }, { AIVIDEO_F18: JSON.stringify({ k5: 1 }) }]) {
-    const r = await call(db, GOVDE, { env });
+  for (const who of ["B", "A", "P"]) {
+    const r = await call(db, GOVDE, { who, env: { AIVIDEO_F18: F18(false) } });
+    assert.equal(r.status, 404, who);
+    assert.equal(r.body.error, "not_found");
+  }
+});
+
+test("kapı: pro anahtarı yok/bozuk/dizgi \"\" → varsayılan yalnız yönetim: yönetici 200, üye 404; dizgi \"1\" herkese açık", async () => {
+  const db = freshDb();
+  for (const env of [{ AIVIDEO_F18: undefined }, { AIVIDEO_F18: "" }, { AIVIDEO_F18: "{bozuk" }, { AIVIDEO_F18: JSON.stringify({ k5: 1 }) }, { AIVIDEO_F18: F18("") }]) {
+    assert.equal((await call(db, GOVDE, { who: "B", env, f: sahteFetch().f })).status, 200, JSON.stringify(env));
+    const r = await call(db, GOVDE, { who: "A", env });
     assert.equal(r.status, 404, JSON.stringify(env));
     assert.equal(r.body.error, "not_found");
   }
+  // canlı wrangler.toml biçimi (pro anahtarı yok) → yalnız yönetim
+  const canli = { AIVIDEO_F18: '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1"}' };
+  assert.equal((await call(db, GOVDE, { who: "P", env: canli })).status, 404);
+  assert.equal((await call(db, GOVDE, { who: "A", env: { AIVIDEO_F18: F18("1") }, f: sahteFetch().f })).status, 200);
 });
 
 test("kapı: acik \"\" → yönetici geçer, üye ve oturumsuz 404; AI Video kapalıysa yönetici de 404", async () => {
@@ -217,11 +235,32 @@ test("gövde: bad_input alanları (fetch çağrılmaz)", async () => {
   assert.equal(r.status, 400);
 });
 
-test("gövde: 8 KB üstü → 413", async () => {
+test("gövde: 16 KB üstü → 413", async () => {
   const db = freshDb();
-  const r = await call(db, { ...GOVDE, dolgu: "x".repeat(9000) });
+  const r = await call(db, { ...GOVDE, dolgu: "x".repeat(17000) });
   assert.equal(r.status, 413);
   assert.equal(r.body.error, "too_large");
+});
+
+test("gövde: yalnız denetim/yön karakterinden istem → 400 (temizlenmiş uzunluk), fetch yok", async () => {
+  const db = freshDb();
+  for (const istem of ["\u0001\u0002\u0003\u0004", "\u202e\u202d\u2066\u2069\u200e", "a\u0007\u0008", " \u2028 \u2029 b "]) {
+    const r = await call(db, { ...GOVDE, istem });
+    assert.equal(r.status, 400, JSON.stringify(istem));
+    assert.equal(r.body.field, "istem");
+  }
+  assert.equal(proGovde({ istem: "&<>" }).girdi.istem, "&<>");   // kaçışlı karakter tek sayılır, 3 geçerli
+  assert.equal(proGovde({ istem: "a\u0001b\u0002c" }).girdi.istem, "a\u0001b\u0002c");   // temizlenmiş "abc" yeter; ham metin istemTemizle'ye gider
+});
+
+test("gövde: 2000 kod noktası emoji (8 KB üstü gövde) 413 almaz → 200", async () => {
+  const db = freshDb();
+  const istem = "\u{1F3AC}".repeat(2000);
+  const { istekler, f } = sahteFetch();
+  const r = await call(db, { ...GOVDE, istem, not: "ğ".repeat(1500) }, { f });
+  assert.equal(r.status, 200);
+  assert.equal(istekler.length, 1);
+  assert.equal((await call(db, { ...GOVDE, istem: istem + "\u{1F3AC}" })).status, 400);   // 2001 kod noktası
 });
 
 // ---- başarılı yönetmen çağrısı ----
@@ -271,7 +310,7 @@ test("ayar: pro.model/effort geçerliyse kullanılır, değilse varsayılan", as
   assert.equal(s.istekler[0].body.model, "claude-opus-5-5");
 });
 
-test("denetim: kuralı çiğneyen proje yine 200 döner, hatalar listelenir (kalıcı kayıt yok)", async () => {
+test("denetim: kuralı çiğneyen proje yine 200 döner, hatalar listelenir (proje/iş kaydı yok)", async () => {
   const db = freshDb();
   const p = ikili();
   p.sahneler[0].metinler[0].metin = "<script>alert(1)</script>";
@@ -320,12 +359,138 @@ test("tavan: llm_price satırı varsa o fiyat kullanılır", async () => {
   assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);
 });
 
+test("göç öncesi: 0046 (aivideo_pro_rezerv) yoksa 503 migration_pending, fetch yok", async () => {
+  const db = freshDb({ rezerv: false });
+  const r = await call(db, GOVDE);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "migration_pending");
+  assert.equal(r.body.charged, false);
+});
+
 test("göç öncesi: llm_usage yoksa 503 migration_pending, fetch yok", async () => {
   const db = freshDb({ usage: false });
   db.exec("DROP TABLE llm_usage");   // schema.sql da kurar; canlıda 0036 öncesi durum
   const r = await call(db, GOVDE);
   assert.equal(r.status, 503);
   assert.equal(r.body.error, "migration_pending");
+});
+
+// ---- rezerv (atomik tavan + kullanıcı kilidi + günlük adet) ----
+const rezervler = db => db.prepare("SELECT * FROM aivideo_pro_rezerv ORDER BY id").all().map(r => ({ ...r }));
+
+test("rezerv: başarılı çağrı sonrası satır kapanır (bitti 1, musd 0), havuzda yalnız ölçüm kalır", async () => {
+  const db = freshDb();
+  assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);
+  const r = rezervler(db);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].user_id, 2);
+  assert.equal(r[0].bitti, 1);
+  assert.equal(r[0].musd, 0);
+  const t = await proTavan({ db: d1(db) }, {});
+  assert.equal(Math.round(t.usd * 1e6), musdOf({ input_tokens: 900, output_tokens: 6200, cache_read_input_tokens: 5200 }));
+});
+
+test("rezerv: aynı kullanıcının açık işi varken 429 pro_mesgul (fetch yok); kilit 5 dk sonra düşer, rezerv sayılmaya devam eder", async () => {
+  const db = freshDb();
+  const simdi = Date.now(), g = new Date(simdi + 3 * 3600e3).toISOString().slice(0, 10);
+  db.prepare("INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti) VALUES (2, ?, ?, 400000, 0)").run(g, simdi - 1000);
+  const r = await call(db, GOVDE);
+  assert.equal(r.status, 429);
+  assert.equal(r.body.error, "pro_mesgul");
+  assert.equal(r.body.charged, false);
+  // başka kullanıcı (gölge liste 3) etkilenmez
+  assert.equal((await call(db, GOVDE, { who: "P", env: { AIVIDEO_F18: F18({ acik: "3" }) }, f: sahteFetch().f })).status, 200);
+  // kilit süresi dolmuş açık rezerv (öldürülmüş worker): yeni iş geçer, eski rezervin tutarı havuzda kalır
+  db.prepare("UPDATE aivideo_pro_rezerv SET bas = ? WHERE user_id = 2").run(simdi - PRO_KILIT_MS - 1);
+  assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);
+  const t = await proTavan({ db: d1(db) }, {});
+  assert.ok(t.usd >= 0.4, String(t.usd));
+});
+
+test("rezerv: eşzamanlı iki istek → biri 200, öteki 429 pro_mesgul; tek LLM çağrısı", async () => {
+  const db = freshDb();
+  let birak;
+  const kapi = new Promise(r => { birak = r; });
+  const s = sahteFetch();
+  const yavas = async (u, i) => { await kapi; return s.f(u, i); };
+  const p1 = call(db, GOVDE, { f: yavas });
+  await new Promise(r => setTimeout(r, 20));
+  const r2 = await call(db, GOVDE, { f: yavas });
+  birak();
+  const r1 = await p1;
+  assert.equal(r1.status, 200);
+  assert.equal(r2.status, 429);
+  assert.equal(r2.body.error, "pro_mesgul");
+  assert.equal(s.istekler.length, 1);
+});
+
+test("rezerv: günlük adet (pro.gunluk) dolunca 429 pro_gunluk; varsayılan 10", async () => {
+  const db = freshDb();
+  const env = { AIVIDEO_F18: F18({ acik: "", gunluk: 2 }) };
+  assert.equal((await call(db, GOVDE, { env, f: sahteFetch().f })).status, 200);
+  assert.equal((await call(db, GOVDE, { env, f: sahteFetch([], { status: 400 }).f })).status, 502);   // başarısız deneme de adetten düşer
+  const r = await call(db, GOVDE, { env });
+  assert.equal(r.status, 429);
+  assert.equal(r.body.error, "pro_gunluk");
+  assert.equal(PRO_VARSAYILAN.gunluk, 10);
+  assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);   // varsayılan 10'a göre yine geçer
+});
+
+test("rezerv: ölçüm + açık rezervler + bu tahmin tavanı aşarsa 503 tavan (fetch yok)", async () => {
+  const db = freshDb();
+  const g = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  // başka kullanıcının açık rezervi $19,8: bu çağrının tahmini (~$0,33+) sığmaz
+  db.prepare("INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti) VALUES (3, ?, ?, 19800000, 0)").run(g, Date.now());
+  const r = await call(db, GOVDE);
+  assert.equal(r.status, 503);
+  assert.equal(r.body.error, "tavan");
+  assert.equal(rezervler(db).length, 1);   // reddedilen istek satır yazmaz
+  db.prepare("UPDATE aivideo_pro_rezerv SET musd = 15000000").run();
+  assert.equal((await call(db, GOVDE, { f: sahteFetch().f })).status, 200);
+});
+
+test("rezerv: rezervAl/rezervKapat doğrudan — kilit, adet, tavan sırası; kapanmayan rezerv (öldürülen worker) gün boyu sayılır", async () => {
+  const db = freshDb(), c = { db: d1(db) }, now = Date.now();
+  const a = await rezervAl(c, {}, 2, 1_000_000, now);
+  assert.ok(a.id > 0);
+  assert.deepEqual((await rezervAl(c, {}, 2, 1, now + 1)).hata, ["pro_mesgul", 429]);
+  assert.ok((await rezervAl(c, {}, 3, 1_000_000, now)).id > 0);
+  assert.equal((await proTavan(c, {})).usd, 2);
+  assert.deepEqual((await rezervAl(c, { tavan_usd: 2.5 }, 1, 600_000, now)).hata, ["tavan", 503]);
+  assert.deepEqual((await rezervAl(c, { gunluk: 1 }, 3, 1, now + PRO_KILIT_MS + 1)).hata, ["pro_gunluk", 429]);
+  await rezervKapat(c, a.id, 250_000.2);
+  assert.equal(rezervler(db)[0].musd, 250_001);
+  assert.equal(rezervler(db)[0].bitti, 1);
+  await rezervKapat(c, a.id, -5);
+  assert.equal(rezervler(db)[0].musd, 0);
+});
+
+test("rezerv: akış yarıda kesilir (eof) → llm_fail 502; çıktı karakterden tahmin yazılır, rezervin kalanı gün boyu sayılır", async () => {
+  const db = freshDb();
+  const s = JSON.stringify(ikili());
+  const yarim = [BASLA, PING, MET_BAS, MET(s.slice(0, 1500)), MET(s.slice(1500, 3000))];   // message_delta/stop yok
+  const r = await call(db, GOVDE, { f: sahteFetch(yarim).f });
+  assert.equal(r.status, 502);
+  assert.equal(r.body.error, "llm_fail");
+  const k = kullanim(db);
+  assert.equal(k.length, 1);
+  assert.equal(k[0].n_fail, 1);
+  assert.equal(k[0].tok_out, Math.ceil(Math.min(3000, s.length) / 3));   // message_start'taki 1 değil
+  const rz = rezervler(db);
+  assert.equal(rz[0].bitti, 1);
+  const olculen = musdOf({ input_tokens: 900, output_tokens: k[0].tok_out, cache_read_input_tokens: 5200 });
+  // kalan = tahmin − ölçülen; tahmin ≥ max_tokens × 20 µUSD → toplam en az azami çıktı maliyeti
+  assert.ok(rz[0].musd + olculen >= PRO_VARSAYILAN.max_tokens * 20, String(rz[0].musd));
+  const t = await proTavan({ db: d1(db) }, {});
+  assert.ok(t.usd * 1e6 >= PRO_VARSAYILAN.max_tokens * 20);
+});
+
+test("rezerv: tamamlanmış akışın hatası (bozuk JSON/ret) eksik sayılmaz → rezerv 0'a kapanır", async () => {
+  const db = freshDb();
+  const bozuk = [BASLA, MET_BAS, MET("{\"sema\": \"pro1\", "), DUR, SON, BITTI];
+  assert.equal((await call(db, GOVDE, { f: sahteFetch(bozuk).f })).status, 502);
+  assert.equal(rezervler(db)[0].musd, 0);
+  assert.equal(rezervler(db)[0].bitti, 1);
 });
 
 // ---- hata eşlemesi ----

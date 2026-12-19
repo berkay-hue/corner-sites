@@ -1,12 +1,17 @@
 // AI Video Pro (F19-3) — yönetmen ucu POST /gen/aivideo/pro/yonet. Plan: ~/smc-ai-video/F19-YONETMEN-PLAN.md §2.1 b, §2.2 b/f, §2.4.
-// Bu aşamada KALICI hiçbir şey yaratmaz (iş/tur tablosu F19-5'te): istem → Opus 5.5 yönetmen (akışlı, aivideo-pro-istem.js) →
-// pro1 proje JSON'u → deterministik denetim (aivideo-pro-sema.js) → yanıt. Tek yazılan satır llm_usage ölçümü (özellik avpro_yonet).
-// Kapı: AIVIDEO_F18 JSON var'ının "pro" anahtarı (yeni var açılmaz, plan §4). pro.acik: "" = yalnız yönetim, "3,7" = bu kullanıcılar
-// + yönetim (gölge liste), "1" = herkes. "pro" anahtarı yoksa ya da JSON bozuksa uç herkese 404. AI Video'nun kendisi de bu kullanıcıya
-// açık olmalı (aivideoGorunur). Kapalı uç generate() içinde kökten/gövde/oturum kapılarından önce 404 verir (varlığı sızmaz).
+// Bu aşamada proje/iş kaydı yaratmaz (iş/tur tablosu F19-5'te): istem → Opus 5.5 yönetmen (akışlı, aivideo-pro-istem.js) →
+// pro1 proje JSON'u → deterministik denetim (aivideo-pro-sema.js) → yanıt. Yazılanlar: llm_usage ölçümü (özellik avpro_yonet) ve
+// harcama rezervi (aivideo_pro_rezerv, göç 0046).
+// Kapı: AIVIDEO_F18 JSON var'ının "pro" anahtarı (yeni var açılmaz, plan §4). Öteki F18 anahtarlarıyla (f18Acik) aynı anlam:
+// pro.acik "" = yalnız yönetim, "3,7" = bu kullanıcılar + yönetim (gölge liste), "1" = herkes. "pro" anahtarı yoksa, dizgiyse
+// ("pro":"" / "pro":"1" kısa biçimi = acik) ya da JSON bozuksa varsayılan yalnız yönetim. Yönetim dahil herkese kapatmak: "pro":false.
+// AI Video'nun kendisi de bu kullanıcıya açık olmalı (aivideoGorunur). Kapalı uç generate() içinde kökten/gövde/oturum kapılarından önce
+// 404 verir (varlığı sızmaz).
 // Tavan: avpro_* özellikleri aivideo_* havuzlarına girmez (aivideo.js tavanSql 'aivideo\_%' süzer); ayrı günlük havuz pro.tavan_usd
 // (varsayılan 20, plan ONAY #41 "viral_pro ~$20/gün"). Fiyatı girilmemiş model YEDEK_FIYAT (Opus 5.5 liste fiyatı) ile sayılır, böylece
-// llm_price satırı eksikken tavan sessizce devre dışı kalmaz.
+// llm_price satırı eksikken tavan sessizce devre dışı kalmaz. Çağrıdan ÖNCE azami maliyet tahmini tek koşullu INSERT ile rezerve edilir
+// (tavan + kullanıcı başı tek açık iş + günlük adet aynı deyimde, atomik); eşzamanlı istekler havuzu aşamaz. Çağrı bitince rezerv gerçek
+// ölçüme göre kapanır; worker yarıda öldürülürse rezerv gün boyu tam sayılır (plan §2.4 "zaman aşımı da sayaca yazılır").
 // Yanıt: varsayılan tek JSON. Gövdede akis:true → NDJSON akışı ({"t":"bekle"} canlı tutma satırları, sonda {"t":"son",…} ya da
 // {"t":"hata",…}); yönetmen çağrısı 1–3 dk sürebilir, istemcinin 95 sn sınırı ilk bayta göre değil toplam süreye göre işler.
 
@@ -17,24 +22,25 @@ import { kaydet, faturali, siteOf } from "./llm-usage.js";
 import { smtpReady } from "./smtp.js";
 import { AIVIDEO_MODELLER } from "./platform.js";
 import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, proDenetle } from "./aivideo-pro-sema.js";
-import { proIstem, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
+import { proIstem, istemTemizle, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 
 export const PRO_OZELLIK = "avpro_yonet";
-export const PRO_VARSAYILAN = Object.freeze({ model: "claude-opus-5-5", effort: "medium", tavan_usd: 20, max_tokens: 16000 });
+export const PRO_VARSAYILAN = Object.freeze({ model: "claude-opus-5-5", effort: "medium", tavan_usd: 20, max_tokens: 16000, gunluk: 10 });
 const EFFORT = ["low", "medium", "high"];
 // µUSD/token = USD/MTok. llm_price satırı yoksa kullanılır (Opus 5.5: 4 / 20; önbellek okuma 0,1×, yazma 5 dk 1,25×, 1 sa 2×)
 export const YEDEK_FIYAT = Object.freeze({ in: 4, out: 20, cr: 0.2, cw5: 5, cw1h: 8 });
 const SMC_APP = "app.socialmediacorner.co";
 const BEKLE_ARALIK = 5000;   // NDJSON canlı tutma satırı en sık 5 sn'de bir (CPU)
+export const PRO_KILIT_MS = 300000;   // kullanıcı başı açık iş kilidi: llm.js AKIS_TOPLAM (240 sn) + 60 sn pay; sonra kilit düşer, rezerv kalır
 
-// AIVIDEO_F18 → pro nesnesi ya da null (bozuk JSON / anahtar yok / nesne değil)
+// AIVIDEO_F18 → pro ayar nesnesi; null yalnız "pro":false (herkese kapalı). Eksik/bozuk/dizgi değer yalnız yönetim varsayılanına
+// düşer (aivideo-posttan.js f18Deger ile aynı: bozuk/eksik → ""), böylece "pro":"" yazmak da yönetime açık kalır.
 export function proAyar(env) {
-  const ham = env?.AIVIDEO_F18;
-  if (typeof ham !== "string" || !ham.trim()) return null;
-  try {
-    const p = JSON.parse(ham)?.pro;
-    return p && typeof p === "object" && !Array.isArray(p) ? p : null;
-  } catch { return null; }
+  let p;
+  try { const o = JSON.parse(String(env?.AIVIDEO_F18 ?? "") || "{}"); p = o && typeof o === "object" ? o.pro : undefined; } catch { p = undefined; }
+  if (p === false) return null;
+  if (typeof p === "string" || typeof p === "number") return { acik: String(p).trim() };
+  return p && typeof p === "object" && !Array.isArray(p) ? p : { acik: "" };
 }
 
 // c: { env, db, origin, token } (account c.acct'e önbellekler). Oturumsuz istek her zaman false (pro herkese açık olsa da giriş ister).
@@ -59,13 +65,45 @@ const TAVAN_SQL = `SELECT SUM(l.tok_in * COALESCE(p.in_per_m, ?) + l.tok_out * C
 const gun = (now = Date.now()) => new Date(now + 3 * 3600e3).toISOString().slice(0, 10);
 const sayiAyar = (v, d) => { const n = Number(v); return v !== null && v !== undefined && v !== "" && Number.isFinite(n) && n >= 0 ? n : d; };
 
+const FIYAT_BIND = () => { const F = YEDEK_FIYAT; return [F.in, F.out, F.cr, F.cw5, F.cw1h]; };
+const REZ_TOPLAM = "SELECT SUM(musd) FROM aivideo_pro_rezerv WHERE day = ?";
+
+// Günlük Pro havuzu durumu (ölçülen + açık/kalan rezervler). Bilgi amaçlı; asıl kapı rezervAl'daki tek deyim.
 export async function proTavan(c, pro) {
   const tavan = sayiAyar(pro?.tavan_usd, PRO_VARSAYILAN.tavan_usd);
-  const F = YEDEK_FIYAT;
-  const r = await c.db.prepare(TAVAN_SQL).bind(F.in, F.out, F.cr, F.cw5, F.cw1h, gun()).first() || {};
+  const g = gun();
+  const r = await c.db.prepare(`SELECT COALESCE((${TAVAN_SQL}), 0) + COALESCE((${REZ_TOPLAM}), 0) AS musd`).bind(...FIYAT_BIND(), g, g).first() || {};
   const usd = (Number(r.musd) || 0) / 1e6;
   return { tavan, usd, dolu: usd >= tavan };
 }
+
+// usage (usageNorm biçimi) → µUSD, YEDEK_FIYAT ile (USD/MTok = µUSD/token)
+export const musdOf = u => { const F = YEDEK_FIYAT; return Math.ceil((u?.input_tokens || 0) * F.in + (u?.output_tokens || 0) * F.out
+  + (u?.cache_read_input_tokens || 0) * F.cr + (u?.cache_w5m || 0) * F.cw5 + (u?.cache_w1h || 0) * F.cw1h); };
+// Azami maliyet: girdinin tamamı önbelleğe yazılır (5 dk, 1,25×) varsayımı, ≈2 karakter/token (temkinli) + max_tokens'ın tamamı çıktı.
+export const rezervTahmin = (istem, maxTokens) => Math.ceil(Math.ceil(JSON.stringify(istem).length / 2) * YEDEK_FIYAT.cw5 + maxTokens * YEDEK_FIYAT.out);
+
+const REZ_AL = `INSERT INTO aivideo_pro_rezerv (user_id, day, bas, musd, bitti) SELECT ?, ?, ?, ?, 0
+  WHERE NOT EXISTS (SELECT 1 FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ?)
+    AND (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ?) < ?
+    AND COALESCE((${TAVAN_SQL}), 0) + COALESCE((${REZ_TOPLAM}), 0) + ? <= ?`;
+const REZ_NEDEN = `SELECT (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND bitti = 0 AND bas > ?) AS acik,
+  (SELECT COUNT(*) FROM aivideo_pro_rezerv WHERE user_id = ? AND day = ?) AS adet`;
+
+// → { id, musd } ya da { hata: [kod, durum] }. Tablo yoksa "no such table" fırlar (çağıran migration_pending).
+export async function rezervAl(c, pro, uid, musd, now = Date.now()) {
+  const tavan = Math.floor(sayiAyar(pro?.tavan_usd, PRO_VARSAYILAN.tavan_usd) * 1e6);
+  const gunluk = Math.floor(sayiAyar(pro?.gunluk, PRO_VARSAYILAN.gunluk));
+  const g = gun(now), esik = now - PRO_KILIT_MS;
+  const r = await c.db.prepare(REZ_AL).bind(uid, g, now, musd, uid, esik, uid, g, gunluk, ...FIYAT_BIND(), g, g, musd, tavan).run();
+  if (Number(r?.meta?.changes) === 1) return { id: Number(r.meta.last_row_id), musd };
+  const n = await c.db.prepare(REZ_NEDEN).bind(uid, esik, uid, g).first() || {};
+  if (Number(n.acik) > 0) return { hata: ["pro_mesgul", 429] };
+  if (Number(n.adet) >= gunluk) return { hata: ["pro_gunluk", 429] };
+  return { hata: ["tavan", 503] };
+}
+// Rezervi kapatır; kalan = gün boyu sayılmaya devam edecek pay (tam ölçülen çağrıda 0)
+export const rezervKapat = (c, id, kalan) => c.db.prepare("UPDATE aivideo_pro_rezerv SET bitti = 1, musd = ? WHERE id = ?").bind(Math.max(0, Math.ceil(kalan)), id).run();
 
 const noTable = e => /no such (table|column)/i.test(String(e?.message || ""));
 const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -77,8 +115,10 @@ export function proGovde(body) {
   if (!nesne(body)) return { hata: ["bad_input", 400, { field: "json" }] };
   const { istem, bicim = "oto", dil = "tr", sure_sn = 30 } = body;
   if (typeof istem !== "string") return { hata: ["bad_input", 400, { field: "istem" }] };
+  // üst sınır ham metinde (istemTemizle keser), alt sınır temizlenmiş metinde: yalnız denetim/yön karakterinden oluşan istem LLM'e gitmez
   const n = [...istem.normalize("NFC").trim()].length;
-  if (n < PRO_ISTEM_MIN || n > PRO_ISTEM_MAX) return { hata: ["bad_input", 400, { field: "istem", min: PRO_ISTEM_MIN, max: PRO_ISTEM_MAX }] };
+  const temiz = [...istemTemizle(istem).replace(/&(?:amp|lt|gt);/g, "x")].length;
+  if (temiz < PRO_ISTEM_MIN || n > PRO_ISTEM_MAX) return { hata: ["bad_input", 400, { field: "istem", min: PRO_ISTEM_MIN, max: PRO_ISTEM_MAX }] };
   if (bicim !== "oto" && !PRO_BICIM.includes(bicim)) return { hata: ["bad_input", 400, { field: "bicim" }] };
   if (dil !== "tr" && dil !== "en") return { hata: ["bad_input", 400, { field: "dil" }] };
   if (!PRO_SURE_SN.includes(sure_sn)) return { hata: ["bad_input", 400, { field: "sure_sn" }] };
@@ -87,25 +127,39 @@ export function proGovde(body) {
 
 const tohumUret = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
-// Asıl iş: tavan → yönetmen çağrısı → ölçüm → denetim. Dönüş { durum, govde } (yanıt biçiminden bağımsız; JSON ve NDJSON paylaşır).
+// Asıl iş: rezerv (tavan/kilit/adet) → yönetmen çağrısı → ölçüm → rezerv kapanışı → denetim. Dönüş { durum, govde } (yanıt biçiminden
+// bağımsız; JSON ve NDJSON paylaşır). kaydet ctx'siz çağrılır (beklenir): rezerv ancak gerçek ölçüm yazıldıktan sonra düşer.
 async function yonet(c, a, pro, g, ilerle) {
-  let t;
-  try { t = await proTavan(c, pro); } catch (e) { if (noTable(e)) return { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } }; throw e; }
-  if (t.dolu) return { durum: 503, govde: { ok: false, error: "tavan", charged: false } };
   const model = AIVIDEO_MODELLER.includes(pro.model) ? pro.model : PRO_VARSAYILAN.model;
   const effort = EFFORT.includes(pro.effort) ? pro.effort : PRO_VARSAYILAN.effort;
-  const tohum = tohumUret();
+  const tohum = tohumUret(), maxTokens = PRO_VARSAYILAN.max_tokens;
+  const istem = proIstem({ ...g, tohum });
+  let rez;
+  try { rez = await rezervAl(c, pro, a.user.id, rezervTahmin(istem, maxTokens)); }
+  catch (e) { if (noTable(e)) return { durum: 503, govde: { ok: false, error: "migration_pending", charged: false } }; throw e; }
+  if (rez.hata) return { durum: rez.hata[1], govde: { ok: false, error: rez.hata[0], charged: false } };
   const olc = { ozellik: PRO_OZELLIK, kullanici: a.user.id, site: siteOf(c.origin) };
+  let kalan = rez.musd;   // beklenmeyen hata: rezerv tam kalır (temkinli)
   let r;
   try {
-    r = await llmJsonAkis(c.env, c.io.fetch, { ...proIstem({ ...g, tohum }), schema: PRO_SEMA, maxTokens: PRO_VARSAYILAN.max_tokens, model, effort, ilerle });
-  } catch (e) {
-    if (!(e instanceof LlmError)) throw e;
-    if (faturali(e)) await kaydet(c.env, c.ctx, { ...olc, model: e.model || model }, e.usage, e.ms, false);
-    const [kod, durum] = LLM_HATA(e);
-    return { durum, govde: { ok: false, error: kod, charged: false } };
+    try {
+      r = await llmJsonAkis(c.env, c.io.fetch, { ...istem, schema: PRO_SEMA, maxTokens, model, effort, ilerle });
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+      kalan = 0;
+      if (faturali(e)) {
+        await kaydet(c.env, null, { ...olc, model: e.model || model }, e.usage, e.ms, false);
+        // yarıda kalan akış: kaydedilen kısmi tahmin ile rezerv arasındaki fark gün boyu sayılır (toplam = azami tahmin)
+        if (e.eksik) kalan = rez.musd - musdOf(e.usage);
+      }
+      const [kod, durum] = LLM_HATA(e);
+      return { durum, govde: { ok: false, error: kod, charged: false } };
+    }
+    await kaydet(c.env, null, { ...olc, model: r.model, dusunme: r.dusunme }, r.usage, r.ms, true);
+    kalan = 0;
+  } finally {
+    await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
   }
-  await kaydet(c.env, c.ctx, { ...olc, model: r.model, dusunme: r.dusunme }, r.usage, r.ms, true);
   const proje = { ...r.obj, tohum };   // tohum sunucunun: model yanlış yazsa da üzerine yazılır
   const denetim = proDenetle(proje, { bicim: g.bicim, dil: g.dil });
   const u = r.usage;

@@ -82,6 +82,7 @@ export class LlmError extends Error {
     this.model = meta?.model || "";
     this.ms = meta?.ms || 0;
     this.faturasiz = !!meta?.faturasiz; // HTTP 4xx ret (401/400/404/413…): API faturalamaz, llm_usage'a yazılmaz (iade kararı kind'a göre aynı)
+    this.eksik = !!meta?.eksik;         // F19-2 akış yarıda kaldı (zaman aşımı/kesilme): usage kısmi, çıktı karakterden tahmin
   }
 }
 
@@ -314,7 +315,14 @@ export async function llmJsonAkis(env, f, { system, user, schema, maxTokens, mod
   const bitir = () => { clearTimeout(tToplam); clearTimeout(tBos); };
   const d = sseDurum();
   const meta = () => ({ model: d.model || M, ms: Date.now() - t0 });
-  const hata = (kind, why, ek) => { bitir(); console.log("gen llm akis", kind, why, Date.now() - t0); return new LlmError(kind, why, d.basladi ? usageNorm(d.usage) : null, { ...meta(), ...ek }); };
+  // Yarıda kalan akış (zaman aşımı/boşta/kesilme/eof): message_start usage'ı output_tokens≈1 taşır. Görülen metin + düşünme karakterinden
+  // tahmin (≈3 karakter/token, yukarı yuvarlanır) daha büyükse o yazılır ve LlmError.eksik işaretlenir (çağıran rezervi tam tutar).
+  // Düşünme gösterimi kapalıysa düşünme karakteri görünmez; bu yüzden tahmin alt sınırdır, üst sınır çağıranın rezervidir.
+  const kismi = () => { const u = usageNorm(d.usage); const t = Math.ceil((d.metinKar + d.dusunmeKar) / 3); if (t > u.output_tokens) u.output_tokens = t; return u; };
+  const hata = (kind, why, ek) => {
+    bitir(); console.log("gen llm akis", kind, why, Date.now() - t0);
+    return new LlmError(kind, why, d.basladi ? kismi() : null, { ...meta(), eksik: d.basladi && !d.bitti, ...ek });
+  };
   let r;
   try {
     r = await f(API, {
