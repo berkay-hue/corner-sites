@@ -1319,6 +1319,7 @@ export const ttsNeden = (status, code) => {
   return "diger";
 };
 export const TTS_MAX = 1500;
+export const TTS_ZAMANLI_MAX = 600;
 const TTS_TIMEOUT = 20000;
 export const TTS_FORMATS = Object.freeze(["mp3_44100_128", "mp3_44100_192"]);
 export const TTS_FORMAT_DEFAULT = "mp3_44100_192";
@@ -1591,13 +1592,18 @@ async function ttsRoute(c) {
   };
   // F18-1: AI Video kelime kelime altyazı — zaman:true + AIVIDEO_F18.altyazi açıksa /with-timestamps (JSON: audio_base64 + alignment).
   // Ücret farkı belgede yok (doğrulanamadı) → yalnız bayrakla; bayrak/oturum hatası normal yola düşer. Örnek dinlemede yok.
+  // CPU: zamanlı yanıt JSON içinde base64 ses (192 kbps'de ~32 KB/sn); JSON.parse + base64 çözümü uzun metinde 10 ms CPU sınırını
+  // zorlar → TTS_ZAMANLI_MAX (600 kod noktası, ~40 sn ses) üstünde zamanlı yol kullanılmaz (normal ses, kelime başlığı yok).
   let zamanli = false;
-  if (!ornek && body?.zaman === true) { try { zamanli = await f18Acik(c, uid, "altyazi"); } catch (e) { console.log("tts altyazi bayrak", e?.message?.slice(0, 80)); } }
+  if (!ornek && body?.zaman === true && n <= TTS_ZAMANLI_MAX) { try { zamanli = await f18Acik(c, uid, "altyazi"); } catch (e) { console.log("tts altyazi bayrak", e?.message?.slice(0, 80)); } }
   const get = io.fetch; // ayrık çağrı (Illegal invocation)
   const sonuc = await ttsYedekli(await ttsModelSec(env, db, body?.mod), (m, ms) => ttsCagir(get, env, v.vid, metin, dil, m, ms, zamanli));
   // v3 düşüp v2 yedeği çalıştıysa ilk deneme de ücretlenmiş olabilir: tc ayrıca n karakter (iade olsa bile kalır)
   if (sonuc.ilkUcretli) await tcEkle(env, db, n, "yedek");
   if (!sonuc.ok) {
+    // F18-1: zamanlı yolda 200 geldi ama gövde bozuk/ses yok → ElevenLabs ücretlemiş sayılır; iade 'tc'yi de geri aldığı için
+    // maliyet ölçümü (aylık tc) n karakteri ayrıca kaydeder (kullanıcı hakkı/sayaçları yine iade).
+    if (sonuc.hata === "zamanli") await tcEkle(env, db, n, "zamanli");
     if (sonuc.status === undefined) { console.log("tts", sonuc.hata); return iade(); }
     const { code } = sonuc, neden = ttsNeden(sonuc.status, code);
     console.log("tts", sonuc.status, String(code).slice(0, 40), neden);

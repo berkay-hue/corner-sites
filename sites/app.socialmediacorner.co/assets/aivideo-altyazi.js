@@ -130,24 +130,36 @@
   }
   const fontYaz = fs => '800 ' + fs + 'px "Manrope", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
 
-  /* yerlesim(ctx, kelimeler, maxW, fs0) → {fs, satirlar:[[{k, w}]], bosluk} — sığmazsa önce küçülür (≥ %72), sonra iki satıra kırılır */
+  /* yerlesim(ctx, kelimeler, maxW, fs0) → {fs, satirlar:[[{k, w}]], bosluk} — sığmazsa önce küçülür (≥ %72), sonra iki satıra
+     kırılır; kırılımdan sonra en geniş satır (ör. tek uzun kelime) yine maxW'yi aşarsa yazı orantılı küçültülür (taşma yok) */
   function yerlesim(ctx, K, maxW, fs0) {
+    const olc = f => {
+      ctx.font = fontYaz(f);
+      return { bos: Math.max(ctx.measureText(' ').width, f * 0.4), W: K.map(k => ({ k, w: ctx.measureText(k).width })) };
+    };
+    const gen = (s, bos) => s.reduce((n, x) => n + x.w, 0) + bos * (s.length - 1);
     let fs = fs0;
     for (let d = 0; d < 8; d++) {
-      ctx.font = fontYaz(fs);
-      const bos = Math.max(ctx.measureText(' ').width, fs * 0.4), W = K.map(k => ({ k, w: ctx.measureText(k).width }));
-      const top = W.reduce((n, x) => n + x.w, 0) + bos * (W.length - 1);
-      if (top <= maxW) return { fs, satirlar: [W], bosluk: bos };
+      const { bos, W } = olc(fs);
+      if (gen(W, bos) <= maxW) return { fs, satirlar: [W], bosluk: bos };
       if (fs <= Math.round(fs0 * 0.72) || d === 7) {
-        /* iki satır: dengeli kırılım */
+        /* iki satır: dengeli kırılım (kırılım yeri i; tek kelimede kırılım yok) */
         let en = null;
         for (let i = 1; i < W.length; i++) {
-          const a = W.slice(0, i), b = W.slice(i);
-          const ga = a.reduce((n, x) => n + x.w, 0) + bos * (a.length - 1), gb = b.reduce((n, x) => n + x.w, 0) + bos * (b.length - 1);
-          const m = Math.max(ga, gb);
-          if (!en || m < en.m) en = { m, s: [a, b] };
+          const m = Math.max(gen(W.slice(0, i), bos), gen(W.slice(i), bos));
+          if (!en || m < en.m) en = { m, i };
         }
-        return { fs, satirlar: en ? en.s : [W], bosluk: bos };
+        const bol = (W2) => en ? [W2.slice(0, en.i), W2.slice(en.i)] : [W2];
+        let L = { fs, satirlar: bol(W), bosluk: bos };
+        for (let k = 0; k < 4; k++) {
+          const m = Math.max.apply(null, L.satirlar.map(s => gen(s, L.bosluk)));
+          if (!(m > maxW) || L.fs <= 1) break;
+          const f2 = Math.max(1, Math.min(L.fs - 1, Math.floor(L.fs * maxW / m)));
+          const o = olc(f2);
+          L = { fs: f2, satirlar: bol(o.W), bosluk: o.bos };
+        }
+        ctx.font = fontYaz(L.fs);
+        return L;
       }
       fs = Math.max(Math.round(fs0 * 0.72), Math.round(fs * 0.92));
     }

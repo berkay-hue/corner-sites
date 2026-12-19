@@ -18,7 +18,7 @@ registerHooks({
 });
 
 const { kelimeZamanlari, kelimeBaslik, sesB64, zamanliYanit, KELIME_MAX, KELIME_BASLIK_MAX } = await import("./aivideo-altyazi.js");
-const { generate, sesAy } = await import("./generate.js");
+const { generate, sesAy, TTS_ZAMANLI_MAX } = await import("./generate.js");
 
 const req = createRequire(import.meta.url);
 const ASSET = new URL("../../sites/app.socialmediacorner.co/assets/", import.meta.url);
@@ -205,7 +205,8 @@ function kur({ f18, el = sahteEL() } = {}) {
     const uid = db.prepare("SELECT id FROM users WHERE email = ?").get(`${who}@ornek.test`).id;
     return Number(db.prepare("SELECT n FROM gen_usage WHERE day = ? AND key = ?").get(sesAy(), "u:" + uid)?.n ?? 0);
   };
-  return { tts, calls: el.calls, ay };
+  const tc = () => Number(db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM gen_usage WHERE kind = 'tc'").get().n);
+  return { tts, calls: el.calls, ay, tc };
 }
 const GOVDE = { metin: "Merhaba dünya", ses: "tr-TR-Kadin", yeni: true, zaman: true };
 
@@ -266,6 +267,7 @@ test("ttsRoute: zamanlı yanıt bozuk JSON / ses yok → 502 tts_hata ve aylık 
     assert.equal(JSON.parse(new TextDecoder().decode(r.bytes)).error, "tts_hata");
     assert.equal(r.headers.get("x-ses-rid"), null);
     assert.equal(s.ay("pro"), 0, "hak iade");
+    assert.equal(s.tc(), Array.from("Merhaba dünya").length, "200 alındı → ElevenLabs ücreti maliyet sayacında kalır");
   }
   const s = kur({ f18: JSON.stringify({ altyazi: "1" }), el: sahteEL(() => ({ audio_base64: b64(MP3), alignment: null, normalized_alignment: null })) });
   const r = await s.tts(GOVDE);
@@ -278,6 +280,24 @@ test("ttsRoute: zamanlı yanıt bozuk JSON / ses yok → 502 tts_hata ve aylık 
   const ru = await u.tts(GOVDE);
   assert.equal(ru.status, 200);
   assert.equal(ru.headers.get("x-ses-kelime"), null);
+});
+
+test("ttsRoute: TTS_ZAMANLI_MAX üstü metin zamanlı yol kullanmaz (CPU); normal ses, kelime başlığı yok; sınırda zamanlı", async () => {
+  assert.equal(TTS_ZAMANLI_MAX, 600);
+  const uzun = "a ".repeat(300) + "b"; // 601 kod noktası
+  const s = kur({ f18: JSON.stringify({ altyazi: "1" }) });
+  const r = await s.tts({ ...GOVDE, metin: uzun });
+  assert.equal(r.status, 200);
+  assert.ok(!s.calls[0].url.includes("/with-timestamps"));
+  assert.equal(r.headers.get("x-ses-kelime"), null);
+  const sinir = "a ".repeat(299) + "bc"; // 600
+  const s2 = kur({ f18: JSON.stringify({ altyazi: "1" }), el: sahteEL(() => ({ audio_base64: b64(MP3), alignment: hizala(sinir) })) });
+  const r2 = await s2.tts({ ...GOVDE, metin: sinir });
+  assert.equal(r2.status, 200);
+  assert.ok(s2.calls[0].url.includes("/with-timestamps"));
+  assert.ok(r2.headers.get("x-ses-kelime"));
+  // normal yolda boş olmayan başarılı yanıt tc'yi değiştirmez (yalnız rezervasyon)
+  assert.equal(s.tc(), 601);
 });
 
 /* ---------- istemci: seslendir ---------- */
@@ -460,6 +480,29 @@ test("ciz: aralık dışı false (sahne altyazısı), gruplar arası true ama ç
   const { ctx: c4, iz: i4 } = sahteCtx();
   AY.ciz(c4, uzun, 0.1, 540, 960, {});
   assert.ok(i4.dolgu[0].w <= 540 - 2 * Math.round(60 * 540 / 1080) + 1);
+});
+
+test("ciz: uzun tek kelime / iki uzun kelime kırılımdan sonra da güvenli alanda kalır (yazı orantılı küçülür)", () => {
+  for (const [w, h, kel1] of [[540, 960, ["Sürdürülebilirlikçilerimizdenmişsiniz"]], [1080, 1920, ["Sürdürülebilirliği", "Kurumsallaştırma"]],
+    [640, 640, ["Sürdürülebilirlik", "Dönüştürülebilirlik"]], [480, 270, ["Sürdürülebilirlikçilerimizden"]]]) {
+    const cz = AY.cizelge([{ bas: 0, bit: 3, buffer: buf(2), kelimeler: kel(...kel1.map((k, i) => [k, i * 0.4, i * 0.4 + 0.35])) }], 3);
+    const { ctx, iz } = sahteCtx();
+    assert.equal(AY.ciz(ctx, cz, 0.1, w, h, {}), true);
+    const g = AY.guvenliAlt(w, h);
+    assert.ok(iz.yazi.length >= 1, `${w}x${h}`);
+    for (const y of iz.yazi) {
+      const gen = Array.from(y.s).length * y.fs * 0.6;
+      assert.ok(y.x >= g.sol - 0.5, `${w}x${h} ${y.s} sol taşma x=${y.x}`);
+      assert.ok(y.x + gen <= w - g.sag + 0.5, `${w}x${h} ${y.s} sağ taşma ${y.x + gen} > ${w - g.sag}`);
+    }
+    const z = iz.dolgu[0];
+    assert.ok(z.x >= g.sol - 0.5 && z.x + z.w <= w - g.sag + 0.5);
+  }
+  // sığan kısa grupta boyut değişmez (kırpma yalnız taşmada)
+  const k = AY.cizelge([{ bas: 0, bit: 3, buffer: buf(2), kelimeler: kel(["Merhaba", 0, 0.4]) }], 3);
+  const { ctx, iz } = sahteCtx();
+  AY.ciz(ctx, k, 0.1, 1080, 1920, {});
+  assert.equal(iz.yazi[0].fs, Math.round(1080 * 0.058));
 });
 
 test("disa.kareCiz: kelime çizimi true ise sahne altyazısı atlanır, false/yoksa eski altyaziCiz; cizO kelime+platform taşır", () => {
