@@ -1,0 +1,462 @@
+/* F19-9 Viral Pro istemci sürücüsü (yalnız yönetim hesabı; aivideo-vp-kapi.js /gen/quota aivideo_pro alanı gelince yükler).
+   Akış: /pro/yonet (NDJSON) → sahne sahne /pro/sahne → /pro/is → tur döngüsü: kp1 temas sayfası (SmcAvPro.temasSayfasi) →
+   sayfaOzet → /pro/imza → /pro/sayfa (ham PNG, NDJSON) → sunucunun döndürdüğü sahne kodu → sunucu bitti/taslak deyince son.
+   Tur sayısı, harcama ve kalite eşiği SUNUCUDADIR: istemci bunları hiç göndermez, yalnız gösterir.
+   Sekme kapanır/yenilenirse is_id localStorage'dan okunur, D1'deki iş /pro/is ile son turundan sürer (plan #44 seçenek A).
+   İnsan mesajı en çok 90 sn'de bir (#47). Klasik <script defer>; window.SmcAvProSurucu; Node'da module.exports (test). */
+(function (kok, fab) {
+  const api = fab(kok);
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else if (kok && !kok.SmcAvProSurucu) kok.SmcAvProSurucu = api;
+})(typeof window !== 'undefined' ? window : globalThis, function (kok) {
+  'use strict';
+  const SURUM = 'p1';
+  const DEPO_ANAHTAR = 'smc-avpro-is';
+  const DEPO_OMUR = 24 * 3600 * 1000;
+  const MESAJ_ARALIK = 90 * 1000;
+  const SAHNE_DENEME = 4;          // sunucu 3 başarısız denemede yedek=true der; 4. çağrı kayıtlı sonucu okur
+  const DONGU_UST = 40;            // savunma: sunucu durumu ilerlemezse sonsuz döngü yok
+  const IS_RE = /^[0-9a-f]{32}$/;   // sunucu IS_ID_RE (aivideo-pro.js)
+  const YENIDEN_OKU = ['durum', 'tur_sira', 'tavan_video'];   // iş başka yere geçti: /pro/is yeniden okunur
+  const YOL = {
+    yonet: '/gen/aivideo/pro/yonet', is: '/gen/aivideo/pro/is', sahne: '/gen/aivideo/pro/sahne',
+    imza: '/gen/aivideo/pro/imza', sayfa: '/gen/aivideo/pro/sayfa',
+  };
+  const SON_DURUM = ['bitti', 'taslak'];
+  const KABUK = { w: 1080, h: 1920, fps: 30, guvenli: { x: 80, y: 200, w: 920, h: 1520 } };
+
+  /* Sunucu kod üretemeyip yedek=true dediği sahne için deterministik kp1 kodu (LLM yok). Sunucu denetimi
+     (aivideo-sahne-kontrol.js denetleOnar) bu metni kabul eder: test aivideo-pro-surucu.test.mjs. */
+  const YEDEK_KOD = [
+    'sahne(function (c, t, y) {',
+    '  var v = y.veri || {}, p = v.pro || {}, m = p.metinler || [], d = p.duzen || "metin", k = y.palet || {}, P = y.pro;',
+    '  var g = y.guvenli || {x: 0, y: 0, w: y.w, h: y.h}, s = y.sure > 0 ? y.sure : 1;',
+    '  function al(r) { for (var i = 0; i < m.length; i++) { if (m[i] && m[i].rol === r && m[i].metin) return m[i].metin; } return ""; }',
+    '  function yazi(z, yy, bo) {',
+    '    if (!z) return;',
+    '    c.fillStyle = k.fg || "white"; c.font = "700 " + bo + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";',
+    '    var sz = String(z).split(" "), sat = [], cur = "";',
+    '    for (var i = 0; i < sz.length; i++) { var dn = cur ? cur + " " + sz[i] : sz[i]; if (c.measureText(dn).width > g.w && cur) { sat.push(cur); cur = sz[i]; } else cur = dn; }',
+    '    if (cur) sat.push(cur);',
+    '    for (var j = 0; j < sat.length && j < 5; j++) c.fillText(sat[j], y.w / 2, yy + j * bo * 1.2);',
+    '  }',
+    '  var bas = al("baslik") || v.baslik || "", alt = al("alt") || al("not") || al("cta");',
+    '  c.fillStyle = k.bg || "black"; c.fillRect(0, 0, y.w, y.h);',
+    '  if (d === "sohbet") {',
+    '    var ms = [];',
+    '    for (var i = 0; i < m.length && ms.length < 12; i++) { var r = m[i] && m[i].rol; if ((r === "gelen" || r === "giden") && m[i].metin) ms.push({yazi: m[i].metin, ben: r === "giden", zaman: 0.3 + ms.length * 0.9}); }',
+    '    P.sohbet(c, ms.length ? ms : [bas || "..."], t, {baslik: bas || "Sohbet"});',
+    '  } else if (d === "izgara" || d === "secim") {',
+    '    var sc = p.secenekler || [], et = [];',
+    '    for (var a = 0; a < sc.length && et.length < 16; a++) if (sc[a] && sc[a].etiket) et.push(sc[a].etiket);',
+    '    for (var b = 0; b < m.length && !et.length; b++) if (m[b] && m[b].rol === "secenek") et.push(m[b].metin);',
+    '    var n = Math.max(1, Math.min(16, et.length || 2)), su = n <= 2 ? n : n <= 4 ? 2 : n <= 9 ? 3 : 4, sa = Math.max(1, Math.min(4, Math.ceil(n / su)));',
+    '    P.kafes(c, su, sa, {etiketler: et, ilerleme: y.aralik(t, 0, s * 0.5), alan: {x: g.x, y: g.y + g.h * 0.24, w: g.w, h: g.h * 0.7}});',
+    '    yazi(bas, g.y + g.h * 0.08, 64);',
+    '  } else if (d === "karakter" || d === "cevap") {',
+    '    var kr = p.karakterler || [], ki = kr[0] || {}, o = {t: t, konus: true, ifade: P.ifadeler.indexOf(ki.ifade) >= 0 ? ki.ifade : "mutlu"};',
+    '    var kb = P.karakter(c, ki.id, y.w / 2, g.y + g.h, g.h * 0.55, o) || P.karakter(c, (p.sira || 0) % 16, y.w / 2, g.y + g.h, g.h * 0.55, o);',
+    '    var soz = al("balon") || al("cevap") || bas;',
+    '    if (kb && soz) P.balon(c, soz, kb.agizX, kb.agizY, {ilerleme: y.aralik(t, 0.2, Math.min(1, s * 0.4))});',
+    '    else yazi(soz, g.y + g.h * 0.2, 64);',
+    '  } else if (d === "sayac") {',
+    '    var sy = (v.sayilar || [])[0];',
+    '    P.skor(c, typeof sy === "number" ? sy : 100, y.aralik(t, 0, s * 0.7), {etiket: alt || undefined});',
+    '    yazi(bas, g.y + g.h * 0.15, 64);',
+    '  } else if (d === "kapak" || d === "kapanis") {',
+    '    P.kapak(c, bas || alt || "...", t, {alt: d === "kapanis" ? al("cta") || alt || undefined : alt || undefined});',
+    '  } else {',
+    '    yazi(bas, g.y + g.h * 0.36, 84);',
+    '    yazi(alt, g.y + g.h * 0.6, 52);',
+    '  }',
+    '});',
+  ].join('\n');
+
+  /* ---- TR/EN metinler (aynı anahtarlar; parite testi) ---- */
+  const HATA = {
+    tr: {
+      not_found: 'Viral Pro bu hesapta açık değil.',
+      login_required: 'Viral Pro için giriş yapman gerekiyor.',
+      email_unverified: 'Önce e-posta adresini doğrula; sonra Pro video hazırlayabilirsin.',
+      bad_input: 'İstem geçersiz. 3 ile 2000 karakter arasında bir anlatım yaz.',
+      migration_pending: 'Pro altyapısı henüz hazır değil. Biraz sonra tekrar dene.',
+      pro_mesgul: 'Şu anda başka bir Pro işin sürüyor. O bitince yenisini başlatabilirsin.',
+      pro_gunluk: 'Bugünkü Pro video sınırına ulaştın. Yarın yeniden deneyebilirsin.',
+      tavan: 'Günlük Pro bütçe tavanı doldu. Yarın yeniden deneyebilirsin.',
+      tavan_video: 'Bu video için bütçe tavanı doldu; elimizdeki en iyi sürüm gösteriliyor.',
+      kilit: 'Bu iş başka bir sekmede ilerliyor. Birkaç dakika sonra tekrar dene.',
+      durum: 'İş beklenen aşamada değil; durum yeniden okunuyor.',
+      tur_sira: 'Tur sırası kaydı; iş son kaydedilen turdan sürecek.',
+      suruyor: 'Yönetmen hâlâ planı yazıyor. Birkaç dakika sonra sayfayı yenile.',
+      deneme_yok: 'Bu iş için ücretsiz yeniden deneme hakkı yok.',
+      sahne_yok: 'Sahne bulunamadı.',
+      imza: 'Sayfa doğrulaması tutmadı. Tekrar dene.',
+      ariza: 'Bu iş bir arıza yüzünden durdu.',
+      llm_busy: 'Model şu anda yoğun. Birkaç dakika sonra tekrar dene.',
+      llm_timeout: 'Model zamanında yanıt vermedi. Tekrar dene.',
+      llm_fail: 'Model yanıtı alınamadı. Tekrar dene.',
+      refused: 'Bu istemle video hazırlanamıyor. Anlatımı değiştirip tekrar dene.',
+      server: 'Sunucu hatası. Biraz sonra tekrar dene.',
+      ag: 'Bağlantı koptu. İnternetini kontrol edip tekrar dene.',
+      iptal: 'Pro video iptal edildi.',
+      temas: 'Sahneler tarayıcıda çizilemedi. Sayfayı yenileyip tekrar dene.',
+      genel: 'Beklenmedik bir hata oluştu. Tekrar dene.',
+    },
+    en: {
+      not_found: 'Viral Pro is not enabled for this account.',
+      login_required: 'Please sign in to use Viral Pro.',
+      email_unverified: 'Verify your email address first, then you can create a Pro video.',
+      bad_input: 'Invalid prompt. Write a description between 3 and 2000 characters.',
+      migration_pending: 'Pro is not ready yet. Please try again shortly.',
+      pro_mesgul: 'Another Pro job is already running. You can start a new one when it finishes.',
+      pro_gunluk: 'You have reached today’s Pro video limit. Try again tomorrow.',
+      tavan: 'The daily Pro budget cap is reached. Try again tomorrow.',
+      tavan_video: 'This video reached its budget cap; showing the best version so far.',
+      kilit: 'This job is progressing in another tab. Try again in a few minutes.',
+      durum: 'The job is not at the expected step; reloading its state.',
+      tur_sira: 'Round order shifted; the job will continue from the last saved round.',
+      suruyor: 'The director is still writing the plan. Reload the page in a few minutes.',
+      deneme_yok: 'There is no free retry left for this job.',
+      sahne_yok: 'Scene not found.',
+      imza: 'Page verification failed. Please try again.',
+      ariza: 'This job stopped because of a failure.',
+      llm_busy: 'The model is busy right now. Try again in a few minutes.',
+      llm_timeout: 'The model did not respond in time. Please try again.',
+      llm_fail: 'Could not get a model response. Please try again.',
+      refused: 'A video cannot be made from this prompt. Change the description and try again.',
+      server: 'Server error. Please try again shortly.',
+      ag: 'Connection lost. Check your internet and try again.',
+      iptal: 'Pro video cancelled.',
+      temas: 'Scenes could not be drawn in the browser. Reload the page and try again.',
+      genel: 'Something unexpected happened. Please try again.',
+    },
+  };
+  const ADIM = {
+    tr: { yonet: 'Yönetmen planı yazıyor', sahne: 'Sahneler kodlanıyor', temas: 'Sahneler çiziliyor', imza: 'Sayfa doğrulanıyor',
+      elestiri: 'Eleştirmen inceliyor', son: 'Son video hazırlanıyor', bitti: 'Hazır', devam: 'Kaldığın yerden sürüyor' },
+    en: { yonet: 'Director is writing the plan', sahne: 'Coding the scenes', temas: 'Drawing the scenes', imza: 'Verifying the page',
+      elestiri: 'Critic is reviewing', son: 'Preparing the final video', bitti: 'Ready', devam: 'Resuming where you left off' },
+  };
+  const MESAJ = {
+    tr: {
+      yonet: ['Yönetmen hikâyeyi sahnelere bölüyor.', 'Kanca, akış ve kapanış planlanıyor.', 'Plan neredeyse hazır; sahneler sırada.'],
+      sahne: ['Her sahne kendi kodunu alıyor.', 'Karakterler, balonlar ve geçişler yerleşiyor.', 'Sahne kodları denetimden geçiyor.'],
+      temas: ['Sahneler tarayıcında kare kare çiziliyor.'],
+      imza: ['Temas sayfası mühürleniyor.'],
+      elestiri: ['Eleştirmen kareleri tek tek inceliyor.', 'Okunurluk ve tempo puanlanıyor.', 'Düzeltmeler bir sonraki tura işleniyor.'],
+      son: ['Son dokunuşlar yapılıyor.'],
+    },
+    en: {
+      yonet: ['The director is splitting the story into scenes.', 'Planning the hook, flow and ending.', 'The plan is almost ready; scenes are next.'],
+      sahne: ['Each scene is getting its own code.', 'Placing characters, bubbles and transitions.', 'Scene code is being checked.'],
+      temas: ['Your browser is drawing the scenes frame by frame.'],
+      imza: ['Sealing the contact sheet.'],
+      elestiri: ['The critic is reviewing every frame.', 'Scoring readability and pacing.', 'Fixes go into the next round.'],
+      son: ['Final touches.'],
+    },
+  };
+
+  function metin(tablo, en, k) { const t = tablo[en ? 'en' : 'tr']; return t[k] || t.genel || ''; }
+  function hataMetni(kod, en) { return metin(HATA, en, HATA.tr[kod] ? kod : 'genel'); }
+
+  function ProHata(kod, http, ek, en) {
+    const e = new Error(String(kod || 'genel'));
+    e.name = 'ProHata';
+    e.kod = String(kod || 'genel');
+    e.http = Number(http) || 0;
+    e.ek = ek && typeof ek === 'object' ? ek : {};
+    e.metin = hataMetni(e.kod, en);
+    e.is_id = typeof e.ek.is_id === 'string' ? e.ek.is_id : null;
+    return e;
+  }
+
+  /* NDJSON okuyucu: {"t":"bekle"} satırları canlı tutma (cb), son satır {"t":"son"|"hata", durum, ...govde}.
+     govde.durum (iş durumu dizgisi) HTTP durumunu ezer: http sayısı yalnız sayı olduğunda alınır. */
+  async function ndjsonOku(yanit, bekleCb) {
+    let son = null;
+    const isle = satir => {
+      const s = satir.trim();
+      if (!s) return;
+      let o;
+      try { o = JSON.parse(s); } catch (e) { return; }
+      if (!o || typeof o !== 'object') return;
+      if (o.t === 'bekle') { if (bekleCb) { try { bekleCb(o); } catch (e) { /* arayüz */ } } return; }
+      if (o.t === 'son' || o.t === 'hata') son = o;
+    };
+    const govde = yanit && yanit.body;
+    if (govde && typeof govde.getReader === 'function' && typeof TextDecoder === 'function') {
+      const r = govde.getReader(), dec = new TextDecoder();
+      let tampon = '';
+      for (;;) {
+        const { value, done } = await r.read();
+        if (done) break;
+        tampon += dec.decode(value, { stream: true });
+        let i;
+        while ((i = tampon.indexOf('\n')) >= 0) { isle(tampon.slice(0, i)); tampon = tampon.slice(i + 1); }
+      }
+      tampon += dec.decode();
+      isle(tampon);
+    } else {
+      const tum = await yanit.text();
+      tum.split('\n').forEach(isle);
+    }
+    if (!son) throw ProHata('ag', 0);
+    const t = son.t, http = typeof son.durum === 'number' ? son.durum : (t === 'son' ? 200 : 500);
+    const o = Object.assign({}, son);
+    delete o.t;
+    if (typeof o.durum === 'number') delete o.durum;
+    return { tamam: t === 'son' && o.ok !== false, http, govde: o };
+  }
+
+  function kabukProje(proje) {
+    const p = proje && typeof proje === 'object' ? proje : {}, pl = p.palet && typeof p.palet === 'object' ? p.palet : {};
+    const palet = {};
+    if (pl.zemin) palet.bg = pl.zemin;
+    if (pl.metin) palet.fg = pl.metin;
+    if (pl.vurgu) palet.vurgu = pl.vurgu;
+    if (pl.ikincil) palet.ikincil = pl.ikincil;
+    return { w: KABUK.w, h: KABUK.h, fps: KABUK.fps, tohum: Number.isInteger(p.tohum) ? p.tohum >>> 0 : 1, palet,
+      guvenli: Object.assign({}, KABUK.guvenli), dil: p.dil === 'en' ? 'en' : 'tr' };
+  }
+  function sahneListe(L) {
+    return (Array.isArray(L) ? L : []).filter(s => s && typeof s.id === 'string').map(s => ({
+      id: s.id, sure: Number(s.sure) > 0 ? Number(s.sure) : 3, veri: s.veri && typeof s.veri === 'object' ? s.veri : {},
+      kod: typeof s.kod === 'string' && s.kod ? s.kod : YEDEK_KOD, yedek: !(typeof s.kod === 'string' && s.kod),
+    }));
+  }
+
+  function olustur(o) {
+    o = o || {};
+    const en = !!o.en;
+    const api0 = String(o.api || '').replace(/\/+$/, '');
+    const getir = o.fetch || (typeof fetch === 'function' ? (u, i) => fetch(u, i) : null);
+    const jeton = typeof o.jeton === 'function' ? o.jeton : () => null;
+    const simdi = typeof o.simdi === 'function' ? o.simdi : () => Date.now();
+    const olayCb = typeof o.olay === 'function' ? o.olay : () => {};
+    const depo = o.depo || null;
+    const aralik = Number(o.mesajAralik) > 0 ? Number(o.mesajAralik) : MESAJ_ARALIK;
+    const Pro = () => o.Pro || kok.SmcAvPro;
+    const D = { calisiyor: false, adim: '', tur: 0, tur_max: 0, is_id: null, sahneI: 0, sahneN: 0, iptal: false, ac: null,
+      mesajSon: -Infinity, mesajSay: {}, sonuc: null, hata: null };
+
+    function olay(tip, veri) { try { olayCb(tip, veri); } catch (e) { /* arayüz hatası sürücüyü durdurmaz */ } }
+    function mesajDene(adim) {
+      const t = simdi();
+      if (t - D.mesajSon < aralik) return;
+      const liste = metin(MESAJ, en, adim);
+      if (!Array.isArray(liste) || !liste.length) return;
+      const n = D.mesajSay[adim] || 0;
+      D.mesajSay[adim] = n + 1;
+      D.mesajSon = t;
+      olay('mesaj', { metin: liste[n % liste.length], adim });
+    }
+    function adim(a, ek) {
+      D.adim = a;
+      olay('adim', Object.assign({ adim: a, metin: metin(ADIM, en, a), tur: D.tur, tur_max: D.tur_max, is_id: D.is_id,
+        sahne_i: D.sahneI, sahne_n: D.sahneN }, ek || {}));
+      mesajDene(a);
+    }
+    function depoYaz(is_id) {
+      if (!depo) return;
+      try { depo.setItem(DEPO_ANAHTAR, JSON.stringify({ is_id, zaman: simdi() })); } catch (e) { /* özel kip */ }
+    }
+    function depoSil() { if (depo) { try { depo.removeItem(DEPO_ANAHTAR); } catch (e) { /* yok */ } } }
+    function depoOku() {
+      if (!depo) return null;
+      let v = null;
+      try { v = JSON.parse(depo.getItem(DEPO_ANAHTAR) || 'null'); } catch (e) { v = null; }
+      if (!v || typeof v.is_id !== 'string' || !IS_RE.test(v.is_id) || !(simdi() - Number(v.zaman) < DEPO_OMUR)) { if (v) depoSil(); return null; }
+      return v.is_id;
+    }
+    function kontrol() { if (D.iptal) throw ProHata('iptal', 0, null, en); }
+
+    async function istek(yol, govde, s) {
+      s = s || {};
+      kontrol();
+      if (!getir || !api0) throw ProHata('ag', 0, null, en);
+      const h = {};
+      const tk = jeton();
+      if (tk) h.authorization = 'Bearer ' + tk;
+      h['content-type'] = s.ham ? 'image/png' : 'application/json';
+      const init = { method: 'POST', headers: h, body: s.ham ? govde : JSON.stringify(govde), credentials: 'omit', cache: 'no-store' };
+      if (D.ac) init.signal = D.ac.signal;
+      let yanit;
+      try { yanit = await getir(api0 + yol, init); } catch (e) { throw ProHata(D.iptal ? 'iptal' : 'ag', 0, null, en); }
+      kontrol();
+      let r;
+      const ct = (yanit.headers && typeof yanit.headers.get === 'function' && yanit.headers.get('content-type')) || '';
+      try {
+        if (yanit.status === 200 && /ndjson/i.test(ct)) {
+          r = await ndjsonOku(yanit, b => { olay('bekle', b); mesajDene(D.adim); });
+        } else {
+          let j = null;
+          try { j = await yanit.json(); } catch (e) { j = null; }
+          r = { tamam: !!yanit.ok && !!j && j.ok !== false, http: yanit.status, govde: j || {} };
+        }
+      } catch (e) {
+        if (e && e.name === 'ProHata') throw e;
+        throw ProHata(D.iptal ? 'iptal' : 'ag', 0, null, en);
+      }
+      kontrol();
+      if (!r.tamam) throw ProHata(r.govde.error || (r.http === 404 ? 'not_found' : 'server'), r.http, r.govde, en);
+      return r.govde;
+    }
+
+    async function isOku(is_id) { return istek(YOL.is, { is_id }); }
+
+    async function sahnelerYap(is_id, d) {
+      const bekleyen = (d.sahneler || []).filter(s => s && !s.kod && !s.yedek);
+      D.sahneN = (d.sahneler || []).length;
+      D.sahneI = D.sahneN - bekleyen.length;
+      for (const s of bekleyen) {
+        adim('sahne');
+        for (let k = 0; k < SAHNE_DENEME; k++) {
+          let r;
+          try { r = await istek(YOL.sahne, { is_id, sahne: s.id, akis: true }); } catch (e) {
+            if (YENIDEN_OKU.indexOf(e.kod) >= 0) return;  // iş artık 'sahne' değil (taslak/tur): /pro/is yeniden okunur
+            throw e;
+          }
+          if (r.kod || r.yedek) break;
+          if (typeof r.durum === 'string' && r.durum !== 'sahne') return;
+        }
+        D.sahneI++;
+        olay('adim', { adim: 'sahne', metin: metin(ADIM, en, 'sahne'), tur: D.tur, tur_max: D.tur_max, is_id, sahne_i: D.sahneI, sahne_n: D.sahneN });
+      }
+    }
+
+    async function turYap(is_id, proje, L, tur_no) {
+      const P = Pro();
+      if (!P || typeof P.temasSayfasi !== 'function' || typeof P.sayfaOzet !== 'function') throw ProHata('temas', 0, null, en);
+      const kabuk = kabukProje(proje);
+      D.tur = tur_no + 1;
+      adim('temas');
+      let ts;
+      try {
+        ts = await P.temasSayfasi(kabuk, L.map(s => ({ id: s.id, sure: s.sure, veri: s.veri, kod: s.kod })),
+          { host: o.host || undefined, ilerleme: p => olay('ilerleme', { adim: 'temas', oran: p }) });
+      } catch (e) { throw ProHata('temas', 0, null, en); }
+      kontrol();
+      if (!ts || !ts.blob) throw ProHata('temas', 0, null, en);
+      const sha = await P.sayfaOzet(ts.blob);
+      adim('imza');
+      const im = await istek(YOL.imza, { is_id, tur_no: D.tur, sha256: sha });
+      adim('elestiri');
+      const q = '?is=' + encodeURIComponent(is_id) + '&tur=' + D.tur + '&imza=' + encodeURIComponent(im.imza) + '&akis=1';
+      const r = await istek(YOL.sayfa + q, ts.blob, { ham: true });
+      olay('tur', { tur: D.tur, tur_max: D.tur_max, puan: r.puan, esik: r.esik, durum: r.durum, notlar: r.notlar, uygulanan: r.uygulanan });
+      return r;
+    }
+
+    function sonYap(is_id, durum, proje, L, ek) {
+      adim('bitti');
+      const kabuk = kabukProje(proje);
+      D.sonuc = Object.assign({ is_id, durum, proje, kabuk, sahneler: L, tur: D.tur, tur_max: D.tur_max }, ek || {});
+      olay('son', D.sonuc);
+      return D.sonuc;
+    }
+
+    async function ilerlet(is_id) {
+      D.is_id = is_id;
+      let d = null, L = null, proje = null;
+      for (let dongu = 0; dongu < DONGU_UST; dongu++) {
+        kontrol();
+        if (!d) {
+          try { d = await isOku(is_id); } catch (e) {
+            if (e.kod === 'not_found') depoSil();
+            throw e;
+          }
+          D.tur_max = Number(d.tur_max) || D.tur_max;
+          D.tur = Number(d.tur_no) || 0;
+          proje = d.proje;
+          L = sahneListe(d.sahneler);
+        }
+        const durum = d.durum;
+        if (SON_DURUM.indexOf(durum) >= 0) {
+          return sonYap(is_id, durum, proje, L, { deneme_hak: Number(d.deneme_hak) || 0 });
+        }
+        if (durum === 'ariza') throw ProHata(d.ariza === 'tavan' ? 'tavan_video' : 'ariza', 0, { is_id, deneme_hak: d.deneme_hak }, en);
+        if (durum === 'sahne') { await sahnelerYap(is_id, d); d = null; continue; }
+        if (durum !== 'tur') throw ProHata('suruyor', 0, { is_id }, en);
+        if (D.tur >= D.tur_max) { d = null; throw ProHata('tur_sira', 409, { is_id }, en); }
+        let r;
+        try { r = await turYap(is_id, proje, L, D.tur); } catch (e) {
+          if (YENIDEN_OKU.indexOf(e.kod) >= 0) { d = null; continue; }   // başka sekme ilerletti ya da tavan → taslak: durumu yeniden oku
+          throw e;
+        }
+        D.tur = Number(r.tur) || D.tur;
+        D.tur_max = Number(r.tur_max) || D.tur_max;
+        const yeni = new Map((Array.isArray(r.sahneler) ? r.sahneler : []).map(s => [s.id, s]));
+        L = L.map(s => {
+          const y = yeni.get(s.id);
+          if (!y) return s;
+          const kod = typeof y.kod === 'string' && y.kod ? y.kod : null;
+          return Object.assign({}, s, { kod: kod || YEDEK_KOD, yedek: !kod });
+        });
+        if (SON_DURUM.indexOf(r.durum) >= 0 || r.bitti === true) {
+          return sonYap(is_id, SON_DURUM.indexOf(r.durum) >= 0 ? r.durum : 'bitti', proje, L,
+            { deneme_hak: Number(r.deneme_hak) || 0, puan: r.puan, esik: r.esik, notlar: r.notlar });
+        }
+        if (r.durum === 'ariza') throw ProHata('ariza', 0, { is_id, deneme_hak: r.deneme_hak }, en);
+        d = { durum: r.durum || 'tur', tur_no: D.tur, tur_max: D.tur_max, deneme_hak: r.deneme_hak };
+      }
+      throw ProHata('server', 0, { is_id }, en);
+    }
+
+    async function calistir(f) {
+      if (D.calisiyor) throw ProHata('pro_mesgul', 0, null, en);
+      D.calisiyor = true; D.iptal = false; D.hata = null; D.sonuc = null; D.tur = 0; D.sahneI = 0; D.sahneN = 0;
+      D.mesajSon = -Infinity; D.mesajSay = {};
+      D.ac = typeof AbortController === 'function' ? new AbortController() : null;
+      try { return await f(); } catch (e) {
+        const h = e && e.name === 'ProHata' ? e : ProHata(D.iptal ? 'iptal' : 'genel', 0, null, en);
+        if (!h.is_id && D.is_id) h.is_id = D.is_id;
+        D.hata = h;
+        olay('hata', h);
+        throw h;
+      } finally { D.calisiyor = false; D.ac = null; }
+    }
+
+    function yonetBasla(govde) {
+      return calistir(async () => {
+        D.is_id = null;
+        adim('yonet');
+        const r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true }));
+        if (typeof r.is_id !== 'string' || !IS_RE.test(r.is_id)) throw ProHata('server', 0, null, en);
+        D.is_id = r.is_id;
+        depoYaz(r.is_id);
+        olay('is', { is_id: r.is_id, proje: r.proje });
+        return ilerlet(r.is_id);
+      });
+    }
+
+    return Object.freeze({
+      /* yalnız kullanıcı girdisi; tur/harcama/kalite sunucuda */
+      baslat(g) {
+        g = g || {};
+        const govde = { istem: String(g.istem || ''), bicim: typeof g.bicim === 'string' ? g.bicim : 'oto', dil: g.dil === 'en' ? 'en' : 'tr' };
+        if (Number.isInteger(g.sure_sn)) govde.sure_sn = g.sure_sn;
+        return yonetBasla(govde);
+      },
+      tekrar(is_id) { return yonetBasla({ tekrar: String(is_id || '') }); },
+      bekleyen() { return depoOku(); },
+      devam() {
+        const is_id = depoOku();
+        if (!is_id) return Promise.resolve(null);
+        return calistir(async () => { adim('devam'); return ilerlet(is_id); });
+      },
+      iptal() {
+        D.iptal = true;
+        depoSil();
+        if (D.ac) { try { D.ac.abort(); } catch (e) { /* yok */ } }
+      },
+      temizle() { if (!D.calisiyor) { depoSil(); D.sonuc = null; D.hata = null; } },
+      durum() {
+        return { calisiyor: D.calisiyor, adim: D.adim, tur: D.tur, tur_max: D.tur_max, is_id: D.is_id, sahne_i: D.sahneI,
+          sahne_n: D.sahneN, sonuc: D.sonuc, hata: D.hata ? { kod: D.hata.kod, metin: D.hata.metin } : null };
+      },
+    });
+  }
+
+  return Object.freeze({ SURUM, DEPO_ANAHTAR, MESAJ_ARALIK, YEDEK_KOD, HATA, ADIM, MESAJ, YOL, olustur, hataMetni, kabukProje,
+    sahneListe, ndjsonOku, ProHata });
+});

@@ -36,7 +36,9 @@ import { aivideoRoute, aivideoDurum, aivideoGorunur } from "./aivideo.js";
 import { f18Acik } from "./aivideo-posttan.js";
 import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
-import { proYonetRoute, proGorunur } from "./aivideo-pro.js";
+import { proYonetRoute, proGorunur, proAyar, turMax, sayiAyar, PRO_VARSAYILAN } from "./aivideo-pro.js";
+import { PRO_BICIM } from "./aivideo-pro-sema.js";
+import { PRO_SURE_SN } from "./aivideo-pro-istem.js";
 import { proIsRoute, proSahneRoute } from "./aivideo-pro-is.js";
 import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
 import { platformSite, bearerToken, sessionUser } from "./platform.js";
@@ -894,6 +896,14 @@ async function refinePlan(c, v, a) {
   return json({ ok: false, error: code, charged: false, ...pq(after) }, status, origin);
 }
 
+// F19-9: Pro kartının sunucu bilgisi. Biçim sırası plan #49 (PRO_BICIM); "test" beta. Pro AI Video hakkından düşmez,
+// kullanıcı başı günlük Pro işi sınırı (gunluk) ve tur üst sınırı sunucu ayarından gelir; istemci bunları göndermez, yalnız gösterir.
+function proBilgi(env) {
+  const p = proAyar(env);
+  if (!p) return null;
+  return { bicim: [...PRO_BICIM], beta: ["test"], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p), gunluk: Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0 };
+}
+
 async function quotaRoute(c) {
   const { env, db, body, origin, ip } = c;
   if (!body || typeof body.anon !== "string" || !UUID.test(body.anon)) return fail("bad_input", 400, origin, { field: "anon" });
@@ -915,7 +925,9 @@ async function quotaRoute(c) {
       }
       // F3 AI Video: { aivideo, aivideo_kalan } yalnız POST /gen/aivideo uç listesinde olan sitede
       const av = await aivideoDurum(c, a, m, int(env.GEN_USER_PER_DAY, 40));
-      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av }, 200, origin);
+      // F19-9 Viral Pro: istemci yalnız bu alan varken Pro kartını/varlıklarını yükler (kapı proGorunur; yönetim dışı hesapta alan yok)
+      const pro = av && (await proGorunur(c)) ? proBilgi(env) : null;
+      return json({ ok: true, charged: false, ...planQuota(L, int(env.GEN_USER_PER_DAY, 40), a.P, n, m), stock, ...(t && { stock_trial: trialView(t) }), ...(ses && { seslendirme: ses }), ...av, ...(pro && { aivideo_pro: pro }) }, 200, origin);
     }
   }
   const [anonK, ipK, allK] = await Promise.all([keyOf(env, day, "anon", body.anon), keyOf(env, day, "ip", ipPrefix(ip)), keyOf(env, day, "all")]);

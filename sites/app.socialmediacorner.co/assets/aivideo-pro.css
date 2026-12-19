@@ -1,0 +1,26 @@
+/* F19-9 Viral Pro kartı (aivideo-pro-arayuz.js). Yalnız avp-* sınıfları; aivideo.css'e dokunmaz.
+   Yalnız Pro kapısını geçen hesapta yüklenir (aivideo-vp-kapi.js). Görünürlük hidden özniteliğiyle. */
+.avp-kart{margin-block-end:var(--s4)}
+.avp-ust{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+.avp-ust .av-baslik{margin:0}
+.avp-ust .av-baslik:focus{outline:none}
+.avp-ust .av-baslik:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
+.avp-govde{display:grid;gap:var(--s3);min-width:0}
+.avp-form{display:grid;gap:var(--s3);min-width:0}
+.avp-istem textarea{width:100%;min-height:7rem;resize:vertical}
+.avp-istem .alan-hata:empty,.avp-istem .alan-hata[hidden]{display:none}
+.avp-beta{display:inline-block;margin-inline-start:var(--s1);padding:0 var(--s1b);border:1px solid var(--line);border-radius:var(--r-hap);color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);text-transform:uppercase;letter-spacing:.04em}
+.avp-not{margin:0;color:var(--ink2);font:var(--t-13)}
+.avp-bekle{display:grid;gap:var(--s2);min-width:0}
+.avp-tur{margin:0;color:var(--ink2);font:var(--t-12);font-weight:var(--w-600);letter-spacing:.04em;text-transform:uppercase}
+.avp-adim{margin:0}
+.avp-sahne,.avp-mesaj{margin:0}
+.avp-mesaj{min-height:1.5em;color:var(--ink2)}
+.avp-onizleme{display:grid;justify-items:center;min-width:0}
+.avp-tuval{aspect-ratio:9/16;max-height:min(70vh,40rem);background:var(--sunken)}
+.avp-disa{margin:0;min-height:1.5em;color:var(--ink2)}
+.avp-disa:empty{min-height:0}
+.avp-yayin{display:grid;gap:var(--s3);min-width:0}
+.avp-yayin:empty{display:none}
+.avp-govde .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){.avp-kart *{scroll-behavior:auto}}
